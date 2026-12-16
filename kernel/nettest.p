@@ -74,6 +74,14 @@ fn net_tests !hw
   end
   call t_begin ok
   call pr_T_PING
+  call knl
+  st = call net_status
+  ok = 0
+  if eq st 3
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_NETSTAT
   call pr_N_RTT
   call kdec r
   call knl

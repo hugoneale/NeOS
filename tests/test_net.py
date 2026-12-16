@@ -110,6 +110,7 @@ def main():
         check(ad + ': dhcp lease 10.0.2.15', 'ok  dhcp' in o and 'net: ip 10.0.2.15' in o, o[-800:])
         check(ad + ': arp for the gateway', 'ok  gateway hardware address' in o)
         check(ad + ': icmp echo to the gateway', 'ok  icmp echo' in o)
+        check(ad + ': network status word is 3', 'ok  network status word' in o)
         check(ad + ': ipv6 router advertisement, neighbour discovery, echo', 'ok  ipv6:' in o, o[-500:])
         check(ad + ': udp echo', 'ok  udp echo' in o)
         check(ad + ': dns', 'ok  dns resolves' in o)

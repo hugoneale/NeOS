@@ -628,8 +628,22 @@ fn draw_topbar fb:buf
   call utr F_SMALL F_SMALL_ASC cx 5 T_CLOCK INKC
   ; connectivity (wifi bars) and battery
   wx = sub W 168
-  call sty 1 0x300f12 235
+  ns = call gget G_NET
+  lit = 0
+  if eq ns 1
+    lit = 1
+  end
+  if eq ns 2
+    lit = 3
+  end
+  if eq ns 3
+    lit = 4
+  end
   for i 0 4
+    call sty 1 0x300f12 235
+    if lt i lit
+      call sty 1 0xc8102e 255
+    end
     bh = mul i 3
     bh = add bh 4
     by = sub 20 bh
