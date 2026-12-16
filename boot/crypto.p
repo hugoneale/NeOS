@@ -307,3 +307,61 @@ fn crypt_sector sec:i64
     end
   end
 endfn
+
+; SHA-256 of b[0..n) where n is a multiple of 64 (the asset pack and Bedrock image are sector padded). Digest in DIG.
+fn sha_buf b:buf n:i64
+  c = static SHC
+  m = static SHM
+  call sha_k c
+  call sha_h c
+  s = slice b 0 n
+  call sha256 c s
+  st8 m 0 0x80
+  for i 1 56
+    st8 m i 0
+  end
+  bits = shl n 3
+  for i 0 8
+    k = sub 7 i
+    k = shl k 3
+    v = shr bits k
+    v = and v 255
+    j = add 56 i
+    st8 m j v
+  end
+  call sha256 c m
+  d = static DIG
+  for i 0 8
+    x = ld32 c i
+    x = bswap32 x
+    st32 d i x
+  end
+endfn
+
+; does DIG equal the digest compiled in (as four little-endian words)? 1 or 0
+fn dig_eq h0:i64 h1:i64 h2:i64 h3:i64 -> i64
+  d = static DIG
+  x = ld64 d 0
+  if ne x h0
+    ret 0
+  end
+  x = ld64 d 1
+  if ne x h1
+    ret 0
+  end
+  x = ld64 d 2
+  if ne x h2
+    ret 0
+  end
+  x = ld64 d 3
+  if ne x h3
+    ret 0
+  end
+  ret 1
+endfn
+
+; drive layout: sector 0 NeSecure header, 16.. asset pack (plain, hash-checked), BR_LBA.. Bedrock (read-only, hash-checked),
+; VOL_LBA.. the encrypted NeOS volume (volume sector s lives at VOL_LBA + s - 1)
+const ASSET_LBA 16
+const BR_LBA 8208
+const VOL_LBA 8336

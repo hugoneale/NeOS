@@ -2,11 +2,11 @@ target bare
 ; ---------------------------------------------------------------- NeBoot hardware layer, all P-Type
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
-const SW 1024
-const SH 768
-static FB 3145728
-static BASE 3145728
-mmio LFB 0xfd000000 3145728
+const SW 1920
+const SH 1080
+static FB 8294400
+static BASE 8294400
+mmio LFB 0xfd000000 8294400
 const DBG 0xe9
 const EXITPORT 0xf4
 
@@ -119,6 +119,12 @@ fn kbd_poll !hw -> i64
   if eq sc 0x01
     ret 27
   end
+  if eq sc 0x0f
+    ret 9
+  end
+  if eq sc 0x42
+    ret 204
+  end
   a = static KMAP
   shf = ld64 k 0
   if ne shf 0
@@ -215,7 +221,19 @@ fn ata_read lba:i64 buf512:buf !hw -> i64
   ret 1
 endfn
 
+static RO 8
+; set while Bedrock runs: every write to the drive is refused
+fn ata_ro on:i64
+  r = static RO
+  st64 r 0 on
+endfn
+
 fn ata_write lba:i64 buf512:buf !hw -> i64
+  ro = static RO
+  q = ld64 ro 0
+  if ne q 0
+    ret 0
+  end
   w = call ata_wait
   if eq w 0
     ret 0
@@ -264,4 +282,52 @@ fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
       st32 lfb k c
     end
   end
+endfn
+
+; read n sectors starting at lba into b (which holds at least n*512 bytes)
+fn ata_read_n lba:i64 n:i64 b:buf !hw -> i64
+  for k 0 n
+    w = call ata_wait
+    if eq w 0
+      ret 0
+    end
+    sl = add lba k
+    call ata_setup sl 0x20
+    d = call ata_drq
+    if eq d 0
+      ret 0
+    end
+    base = mul k 256
+    for i 0 256
+      x = inw 0x1f0
+      j = add base i
+      st16 b j x
+    end
+  end
+  ret 1
+endfn
+
+; CMOS clock: hours*100 + minutes (BCD decoded)
+fn rtc_hm !hw -> i64
+  outb 0x70 4
+  h = inb 0x71
+  outb 0x70 2
+  m = inb 0x71
+  hh = shr h 4
+  hh = mul hh 10
+  h = and h 15
+  hh = add hh h
+  mm = shr m 4
+  mm = mul mm 10
+  m = and m 15
+  mm = add mm m
+  r = mul hh 100
+  r = add r mm
+  ret r
+endfn
+
+fn rtc_sec !hw -> i64
+  outb 0x70 0
+  s = inb 0x71
+  ret s
 endfn

@@ -1,24 +1,50 @@
 # NeBoot and NeSecure
 
 NeBoot is the first thing NeOS shows. NeSecure runs in front of it and unlocks the drive. Both are written in
-P-Type and its sisters and compiled by the self-hosted `pc` (no C, no assembler, no linker): the glass is `lib/fx.p`
-(dP, the design sister), the sound belongs to mP, the crypto is plain P-Type.
+P-Type and its sisters and compiled by the self-hosted `pc` (no C, no assembler, no linker): shapes, shadows and the
+morph animation are `lib/fx.p` plus `boot/gfx.p` (dP, the design sister), the sound belongs to mP, the crypto is plain
+P-Type. It runs at 1920x1080 with Inter and JetBrains Mono, styled on the NeoGlass Light tokens in the design document
+(accent #C8102E, background #FDF6F6, ink #300F12, hairline #EBD5DA, 60 degree facet texture).
 
 ```sh
-tools/build-boot.sh                 # build/neboot.bin
+tools/build-boot.sh                 # build/neboot.bin, build/assets.bin (fonts, marks, morph path), build/bedrock.img
 python3 tools/mkdisk.py build/disk.img
 qemu-system-x86_64 -kernel build/neboot.bin -m 256 -vga std -drive file=build/disk.img,format=raw,if=ide
 tests/test_neboot.py                # boots QEMU, sets a password by keyboard, checks the drive from outside in Python
 tests/record_demo.py out.mp4        # the full-screen capture
 ```
 
+## Drive layout
+
+| LBA | What | Checked by |
+|---|---|---|
+| 0 | NeSecure header | verifier hash of the password key |
+| 16 .. | asset pack: font atlases rasterised from Inter / JetBrains Mono, the flat and glass marks, the morph path | SHA-256 compiled into NeBoot; mismatch shows *ASSET FAILED* |
+| 8208 .. 8335 | Bedrock partition (64 KiB): responder manifest and recovery shell descriptor | SHA-256 compiled into NeBoot; mounted read-only, the ATA driver refuses writes while Bedrock runs |
+| 8336 .. | the NeOS volume (4096 sectors), encrypted in place | ChaCha20, per-sector signature |
+
+## Brand
+
+`assets/src/neos-mark-flat.svg` is the flat vector mark, traced from the brand sheet and smoothed with a Fourier fit.
+NeSecure and the NeBoot menu use it. `assets/glass_mark.py` renders the realistic glass version from that SVG (a 2.5D
+tube with refraction, Fresnel rim, speculars, contact shadow) into `assets/src/neos-mark-glass.png`. The NeOS start-up
+uses that one. `tools/mkassets.py` packs both, at the exact sizes used, into the asset pack.
+
 ## Flow
 
 1. **NeSecure.** No header on the drive: *Set a Secure Password* ("can be changed from inside NeOS but not from outside"),
    confirm, then the whole volume is encrypted with a progress bar. Header present: *Type Password to Access*. A wrong
    password shakes the field and the drive stays sealed.
-2. **NeBoot menu** (liquid glass on cherry red with a white texture): **NeOS** (normal shell start), **Bedrock** (safe
-   mode, read-only), **Terminal** (direct terminal, no shell), **Exit** (power off).
+2. **NeBoot menu**, laid out as in the boot-menu reference: **NeOS** (default, auto-boots after 5 s by the CMOS clock;
+   any key stops the countdown), **NeOS Bedrock**, **NeOS Terminal**, **Exit / Shutdown**. F8 jumps to Bedrock.
+3. **NeOS start-up**, morph-drawn: the mark's outline is drawn by a pen along its own contours, the cherry body pours
+   in, then it turns into the glass mark from the centre out, and the wordmark and progress fade in.
+4. **Bedrock**: a graphical recovery shell (window, dock, taskbar, clock) on its own read-only partition. The four
+   cold-stored responders from the design document wake one at a time and do real checks: **Quack · DEBUGGER** reads the
+   NeSecure header, **Gremlin · TESTER** decrypts 64 sample sectors and checks their signatures, **Wrench · DEVOPS**
+   tries a write and shows the read-only partition refusing it, **Town Crier · HERALD** summarises and asks once:
+   *Load into Normal OS* or *Stay in Bedrock*. Every step is logged in the Smart Trace window.
+5. **Terminal**: dark FORGE console, `help ver drive lock clear menu reboot poweroff`.
 
 ## Cryptography
 
@@ -46,8 +72,12 @@ tests/record_demo.py out.mp4        # the full-screen capture
 - **"Can be changed from inside NeOS but not from outside"**: there is no recovery or reset path in NeBoot at all, which
   is the "not from outside" half. The "from inside" half (a NeOS settings action that re-wraps the master key) is not
   written yet.
-- **Bedrock** is a read-only check screen inside the loader (header, counts, key, volume signature). The separate
-  read-only Bedrock partition and A/B slots are the 0.16 work in the prompt pack.
+- **Bedrock responders are deterministic programs, not LLM agents.** They do the checks described above and nothing
+  else. Running real AI agents needs the NeOS kernel, its model runtime and the agent framework; the partition, the
+  read-only mount, the shell and the "load or stay" hand-off are in place for them. Bedrock is still drawn by the
+  loader's code; the partition holds the manifest, not a separate shell binary yet. A/B slots are not done.
+- **The unlock design in the document** (Argon2id plus ML-KEM) is not implemented; this build uses the iterated
+  SHA-256 KDF and ChaCha20 described above.
 - **Terminal** is a built-in console with `help ver drive lock clear menu reboot poweroff`; the real terminal comes with
   the kernel.
 - **NeOS** shows the start-up splash; handing over to the kernel from the other thread (PR 1) is the next step.

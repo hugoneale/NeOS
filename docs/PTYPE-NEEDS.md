@@ -15,3 +15,7 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 8. No string literals (see 1). `boot/gentexts.py` packs every string into `st64` stores and also emits the SHA-256 constants and the keyboard maps.
 9. The self-hosted `pc` runs about 20 to 50 times slower than the optimising toolchain on pixel loops under QEMU's software emulation, so NeBoot caches the glass scene and redraws only small rectangles. Porting the optimiser into `pc` (5) would remove that workaround.
 10. Parameter names that are operation names (`sub`, `add`, ...) are silently treated as the operation.
+11. The self-hosted `pc` does not know `sext8/16/32` or `zext8/16/32` (error 55), although the language reference lists them. NeBoot uses `shl 48` then `sar 48`.
+12. `pc` error codes are bare numbers (26, 4, 34, 43, 55). A one-line message per code ("missing !hw capability", "unknown operation") would make the self-hosted compiler much quicker to use.
+13. `lib/fx.p` names: `FX_RAD` is the material blur radius and `FX_RR` the corner radius. Reading `FX_RAD` as the corner radius made a skipped-interior loop write past the frame buffer. Clearer names, or a `fx_rect_get` helper, would prevent that.
+14. Binary assets have no language support: NeBoot packs fonts and images into a hash-checked pack on the drive and reads it into a `static`. An `embed "file"` form that puts bytes into the image would remove the extra drive area for small assets.

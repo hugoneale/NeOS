@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Records the full NeBoot demo as a screen capture: first-time NeSecure setup, encryption, boot menu, Bedrock,
-Terminal, a real reboot into the NeSecure unlock screen, a wrong then a right password, NeOS and Exit.
+"""Records the full NeBoot demo as a 1920x1080 screen capture: first-time NeSecure setup, encryption, the boot menu,
+Bedrock (responders check the drive, then Load into Normal OS plays the start-up), Terminal, a real reboot into
+NeSecure unlock, a wrong then a right password, the 5 s auto-boot into NeOS, and Exit.
 Frames come from QEMU's own screendump of the guest display (no overlay, no edits)."""
 import os, subprocess, sys, threading, time
 from PIL import Image
@@ -10,30 +11,28 @@ from qemu_driver import Q
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'build/neboot-demo.mp4'
 DISK = 'build/demo-disk.img'
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
-FPS = 12
-ff = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1024x768', '-r', str(FPS),
-    '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '/tmp/neboot-video-only.mp4'], stdin=subprocess.PIPE)
+FRAMES = '/tmp/neboot-frames'
+os.makedirs(FRAMES, exist_ok=True)
+for f in os.listdir(FRAMES): os.remove(os.path.join(FRAMES, f))
 q = Q(DISK, no_reboot=False)
 stop = False
 t_start = time.time()
+shots = []   # (time, png) for every frame that changed: captured first, encoded afterwards, so capture never stalls the guest
 def grab():
-    n = 0
     last = None
     while not stop:
-        try: q.cmd("screendump", filename="/dev/shm/nb.ppm")
-        except Exception: pass
+        t = time.time() - t_start
         try:
-            im = Image.open('/dev/shm/nb.ppm').convert('RGB')
-            if im.size != (1024, 768): im = im.resize((1024, 768))
-            last = im.tobytes()
+            q.cmd('screendump', filename='/dev/shm/nb.ppm')
+            raw = Image.open('/dev/shm/nb.ppm').convert('RGB')
         except Exception:
-            pass
-        if last is None: continue
-        if not q.alive(): time.sleep(0.05)
-        due = int((time.time() - t_start) * FPS)
-        while n <= due:
-            ff.stdin.write(last); n += 1
-        time.sleep(0.01)
+            time.sleep(0.05); continue
+        if raw.size != (1920, 1080): raw = raw.resize((1920, 1080))
+        b = raw.tobytes()
+        if b != last:
+            p = os.path.join(FRAMES, '%05d.png' % len(shots))
+            raw.save(p, compress_level=1); shots.append((t, p)); last = b
+        time.sleep(0.03)
 th = threading.Thread(target=grab); th.start()
 
 def wait(s): time.sleep(s)
@@ -49,19 +48,32 @@ q.typ('NeOS-Quantum-2026', 0.1); wait(0.6); q.press('ret'); scr(C); wait(1.2)
 q.typ('NeOS-Quantum-2027', 0.08); wait(0.5); q.press('ret', settle=3)   # confirmation differs: refused, start again
 scr(B, 2); q.typ('NeOS-Quantum-2026', 0.1); wait(0.5); q.press('ret'); scr(C, 2); wait(1)
 q.typ('NeOS-Quantum-2026', 0.08); wait(0.5); q.press('ret')              # set the password
-scr(D); scr(E); wait(4)                          # key derivation, the whole drive is encrypted, then the NeBoot menu
-q.press('down', settle=2.5); q.press('ret'); scr(G); wait(4); q.press('esc'); scr(E, 2); wait(1.5)   # Bedrock checks, back
-q.press('down', settle=2.5); q.press('ret'); scr(F); wait(2)                                      # Terminal
+scr(D); scr(E); wait(2.5)                        # key derivation, the whole drive is encrypted, then the NeBoot menu
+q.press('down', settle=2.5)                      # any key stops the 5 s auto-boot countdown
+q.press('ret'); scr(G); wait(12)                 # Bedrock: Quack, Gremlin, Wrench and Town Crier check the drive read-only
+q.press('right', settle=1.2); q.press('left', settle=1.2)
+q.press('ret'); scr(H); wait(13)                 # Load into Normal OS: the morph-drawn start-up
+q.press('esc'); scr(E, 2); wait(1.5)
+q.press('down', settle=1.2); q.press('down', settle=1.5); q.press('ret'); scr(F); wait(2)   # Terminal
 for c in ('help', 'ver', 'drive'):
     q.typ(c, 0.1); wait(0.4); q.press('ret', settle=2)
 q.typ('reboot', 0.1); wait(0.5); q.press('ret')                                                   # real machine reset
 scr(A); wait(4)                                  # drive is encrypted now: NeSecure asks for the password at boot
 q.typ('wrongpass', 0.1); wait(0.4); q.press('ret', settle=4)
-q.typ('NeOS-Quantum-2026', 0.1); wait(0.5); q.press('ret'); scr(E, 3); wait(3)                 # unlocked
-q.press('down', settle=2); q.press('up', settle=1.5); q.press('ret'); scr(H); wait(8); q.press('esc'); scr(E, 4); wait(1.5)  # NeOS
-for _ in range(3): q.press('down', settle=1.8)
+q.typ('NeOS-Quantum-2026', 0.1); wait(0.5); q.press('ret'); scr(E, 3)                           # unlocked
+scr(H, 2); wait(13)                              # no key pressed: NeOS auto-boots after 5 s
+q.press('esc'); scr(E, 4); wait(1.5)
+for _ in range(3): q.press('down', settle=1.5)
 q.press('ret'); scr(I); wait(3)                  # Exit: power off
-stop = True; th.join(); ff.stdin.close(); ff.wait(); q.close()
+stop = True; th.join(); q.close()
+end = time.time() - t_start
+with open('/tmp/neboot-frames.txt', 'w') as f:
+    for n, (t, p) in enumerate(shots):
+        nxt = shots[n + 1][0] if n + 1 < len(shots) else end
+        f.write("file '%s'\nduration %.4f\n" % (p, max(nxt - t, 0.001)))
+    f.write("file '%s'\n" % shots[-1][1])
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', '/tmp/neboot-frames.txt',
+    '-vf', 'fps=30', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '/tmp/neboot-video-only.mp4'], check=True)
 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', '/tmp/neboot-video-only.mp4', '-i', sys.argv[2] if len(sys.argv) > 2 else '/mnt/project-files/p-type/neos-boot-chime.wav',
     '-filter_complex', '[1:a]adelay=700|700,apad[a]', '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-shortest', OUT], check=True)
-print('wrote', OUT, round(time.time() - t_start), 's')
+print('wrote', OUT, round(end), 's of capture,', len(shots), 'distinct frames')
