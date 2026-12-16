@@ -8,7 +8,7 @@ NeOS today is a **boot-and-shell prototype with a first kernel**, not yet an ope
 
 **Estimated total built: about 11% of the design document by effort (weights in section 3). Kernel proper (Layer 0 plus HAL): about 7%. Boot, security UI and shell: about 40%.** These are judgement estimates from reading the code, not measurements; the method is below so they can be argued with.
 
-One architectural deviation to decide on: the document says the kernel is written in **Rust**; the repo is written in **P-Type** (Hugo's direction since K0). This roadmap assumes P-Type stays the implementation language and the P-Type track below closes the gaps. If Rust is wanted for the trusted core, say so, because it changes workstream WS1.
+**Decided (Hugo, 2026-12-16): NeOS is written entirely in P-Type, not Rust.** The design document says Rust, so the document is amended to say P-Type (and its sisters); "unsafe block" rules become the equivalent P-Type rule: every `!hw` function and `mmio` region carries a justification comment and is counted by CI. **Target hardware: 64-bit common desktop and laptop computers (x86-64) and ARM computers first, then as many other platforms as possible.** That moves aarch64 (WS9) from a late phase to a first-wave target, developed in parallel with x86-64 from the kernel core onward.
 
 ## 2. Audit, section by section
 
@@ -51,7 +51,7 @@ Status: **Built** (works, tested), **Partial** (some of it works), **Mock** (loo
 | D Graphics and shell | 0.4 | 35% | Shell and compositor-like effects work, but in the loader / simulator, not as services; no input drivers beyond PS/2, no real GPU service |
 | E Hive v1, agents move in | 0.5 | 0% | |
 | F Self-healing, ABI freeze | 1.0 | 5% | |
-| G aarch64 | 1.1 | 0% | |
+| G aarch64 (now first-wave, started in B) | 1.1 | 0% | Pulled earlier by the platform decision |
 | H Hive multi-node | 1.2 | 0% | |
 | I Twin Kernel Fleet | 1.3 | 0% | |
 | J Install pipeline | 1.4 | 0% | |
@@ -77,7 +77,7 @@ The order of phases A to L stays as the document defines it, because each phase 
 | WS6 | Bedrock and self-healing: Smart Trace, real responders, watchdog, A/B slots, trial boot | Quack, Gremlin, Town Crier | C, F |
 | WS7 | Networking and Hive Bridge: TCP/IP, TLS, model router, cloud and local models | Sparkplug, Pit Boss | E |
 | WS8 | Hive Intelligence: manifests, VEGA, specialists, tool sandboxes, Reflex Engine (JEPA) | Geppetto, Loom, Abacus | E, F |
-| WS9 | Multi-arch: aarch64 HAL and image, then RISC-V, Apple Silicon, phones | Sparkplug | G, K |
+| WS9 | Multi-arch: aarch64 HAL and image from Phase B (first wave with x86-64), then RISC-V, Apple Silicon, phones, everything else | Sparkplug | B to K |
 | WS10 | Hive OS: pairing, CRDT store, content-addressed store, Smart Call | Pigeon, Dewey | H |
 | WS11 | Twin Kernel Fleet and install pipeline: hypervisor, NT/Linux/macOS twins, Compatibility Router, quarantine, analysis | Corkscrew, Dennis, Bjorn, Sharpie | I, J, K |
 | WS12 | Compute Chain (design now, build later) | Rusty, Bouncer | L |
@@ -153,10 +153,14 @@ Hugo's standing ask: keep shipping, and keep NeOS and P-Type moving together unt
 5. WS4/5: keep building the shell and apps on the current host (the UI fixes Hugo asked for are in the "Build NeOS in P-Type" thread), but behind a draw-and-input interface so it can move out of the loader unchanged.
 6. WS3: Argon2id and ML-KEM in P-Type with test vectors, independent of the kernel.
 
-## 8. Decisions needed from Hugo
+## 8. Decisions
 
-1. **Rust or P-Type** for the trusted core (design doc says Rust; repo is P-Type). Recommendation: stay P-Type, make the document match.
-2. **Wipe policy** (§7.3): always silent crypto-erase, or an optional owner-armed mode. Needed before Phase C.
-3. **Hardware list** (CPU/GPU of desktop and laptop, USB size) for the first real-hardware target.
-4. Release cadence: tag every milestone as an alpha (proposed), and 1.0.0 only at the Phase F gate.
-5. Compute Chain open questions (§7.3) can wait until after v1.0.
+Decided:
+1. Language: all of NeOS in P-Type and its sisters.
+2. Platforms: 64-bit x86 and ARM computers first, then everything else as far as possible. aarch64 boots on QEMU virt alongside x86-64 from Phase B, Raspberry Pi 5 and an ARM laptop-class target as the first real ARM hardware.
+
+Open:
+3. **Wipe policy.** NeSecure can destroy the encryption key after 5 wrong passwords, which makes the drive permanently unreadable. Options: (a) always on, silent; (b) off by default, owner turns it on; (c) off, with only a slowing lockout. Recommendation: (b), because a mistyped keyboard layout or a child pressing keys would otherwise destroy everything. Needed before Phase C.
+4. Hardware list (CPU/GPU of the desktop, the laptop and any ARM board, USB size) for the first real-hardware targets.
+5. Release cadence: tag every milestone as an alpha, 1.0.0 only at the Phase F gate.
+6. Compute Chain open questions can wait until after v1.0.
