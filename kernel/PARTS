@@ -19,6 +19,8 @@ ktest3.p
 pci.p
 nic.p
 virtio.p
+e1000.p
+rtl8139.p
 stubs_net.p
 net.p
 dhcp.p

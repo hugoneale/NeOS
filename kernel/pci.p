@@ -110,6 +110,12 @@ fn pci_nic_kind v:i64 d:i64 -> i64
     if eq d 0x1019
       r = 2
     end
+    if eq d 0x10d3
+      r = 2
+    end
+    if eq d 0x10f6
+      r = 2
+    end
   end
   if eq v 0x10ec
     if eq d 0x8139

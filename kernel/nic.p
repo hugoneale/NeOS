@@ -49,10 +49,10 @@ endfn
 
 ; busy-wait about n PIT ticks (10 ms each) while still polling nothing; used by drivers during reset
 fn nic_delay n:i64 !hw
-  t0 = call kst_get 0
+  t0 = call kst_get 2
   lim = add t0 n
   loop
-    now = call kst_get 0
+    now = call kst_get 2
     if uge now lim
       break
     end

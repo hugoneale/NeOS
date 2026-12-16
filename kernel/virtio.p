@@ -162,7 +162,7 @@ fn vio_send a:i64 ln:i64 -> i64 !hw
   seen = ld64 io 8
   uidx = shr uo 1
   uidx = add uidx 1
-  t0 = call kst_get 0
+  t0 = call kst_get 2
   ok = 0
   loop
     u = ld16 qa uidx
@@ -170,7 +170,7 @@ fn vio_send a:i64 ln:i64 -> i64 !hw
       ok = 1
       break
     end
-    now = call kst_get 0
+    now = call kst_get 2
     dt = sub now t0
     if ugt dt 100
       break

@@ -268,7 +268,7 @@ endfn
 
 ; ---- timing ----
 fn net_now -> i64 !hw
-  t = call kst_get 0
+  t = call kst_get 2
   ret t
 endfn
 
