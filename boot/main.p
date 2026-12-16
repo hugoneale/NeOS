@@ -1293,7 +1293,7 @@ fn mouse_dispatch !hw
   end
 endfn
 
-fn main -> i64 !hw
+fn neboot_main -> i64 !hw
   fb = static FB
   base = static BASE
   bar = call findlfb

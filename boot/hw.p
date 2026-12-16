@@ -1,4 +1,3 @@
-target bare
 ; ---------------------------------------------------------------- NeBoot hardware layer, all P-Type
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
@@ -12,11 +11,6 @@ static FB 8294400
 static BASE 8294400
 mmio LFB 0xf4000000 8294400
 const DBG 0xe9
-const EXITPORT 0xf4
-
-fn putc c:i64 !hw
-  outb DBG c
-endfn
 
 fn vbe i:i64 v:i64 !hw
   outw 0x1ce i
@@ -89,7 +83,9 @@ fn present fb:buf !hw
 endfn
 
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right
-static KST 64
+static NKST 64
+; KIN: 1 when the NeOS kernel owns the input hardware (PS/2 interrupts, xHCI): keys come from kbd_read, pointers from mouse_read and ptr_read
+static KIN 8
 ; ---- PS/2 mouse (also what a trackpad or a captured VM pointer sends): 3-byte packets on the aux port
 static MST 128
 const M_PH 0
@@ -115,6 +111,12 @@ fn mouse_init !hw
   m = static MST
   st64 m M_X 960
   st64 m M_Y 540
+  kin = static KIN
+  ki = ld64 kin 0
+  if ne ki 0
+    st64 m M_ON 1
+    ret
+  end
   call kbc_wait
   outb 0x64 0xa8
   call kbc_wait
@@ -220,20 +222,73 @@ fn mouse_byte c:i64 !hw
   st64 m M_MV 1
 endfn
 
+; pointer input from the kernel rings: relative packets (PS/2 mice, USB mice, touchpads) and absolute events (USB tablet)
+fn kin_pointer !hw
+  m = static MST
+  for i 0 16
+    q = call mouse_read
+    if lt q 0
+      break
+    end
+    b0 = and q 255
+    call mouse_byte b0
+    b1 = shr q 8
+    b1 = and b1 255
+    call mouse_byte b1
+    b2 = shr q 16
+    b2 = and b2 255
+    call mouse_byte b2
+  end
+  for i 0 16
+    e = call ptr_read
+    if lt e 0
+      break
+    end
+    k = and e 15
+    if eq k 1
+      bt = shr e 4
+      bt = and bt 7
+      x = shr e 16
+      x = and x 0xffff
+      y = shr e 32
+      y = and y 0xffff
+      x = mul x 1919
+      x = shr x 15
+      y = mul y 1079
+      y = shr y 15
+      st64 m M_X x
+      st64 m M_Y y
+      st64 m M_BT bt
+      st64 m M_MV 1
+    end
+  end
+endfn
+
 fn kbd_poll !hw -> i64
-  st = inb 0x64
-  s1 = and st 1
-  if eq s1 0
-    ret 0
+  kin = static KIN
+  ki = ld64 kin 0
+  sc = 0
+  if ne ki 0
+    call kin_pointer
+    sc = call kin_scan
+    if lt sc 0
+      ret 0
+    end
+  else
+    st = inb 0x64
+    s1 = and st 1
+    if eq s1 0
+      ret 0
+    end
+    aux = and st 0x20
+    if ne aux 0
+      mb = inb 0x60
+      call mouse_byte mb
+      ret 0
+    end
+    sc = inb 0x60
   end
-  aux = and st 0x20
-  if ne aux 0
-    mb = inb 0x60
-    call mouse_byte mb
-    ret 0
-  end
-  sc = inb 0x60
-  k = static KST
+  k = static NKST
   if eq sc 0xe0
     st64 k 1 1
     ret 0
@@ -337,7 +392,7 @@ fn kbd_poll !hw -> i64
 endfn
 
 fn entropy_word !hw -> i64
-  k = static KST
+  k = static NKST
   e = ld64 k 2
   t = rdtsc
   e = xor e t
@@ -609,7 +664,7 @@ endfn
 
 ; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl
 fn kbd_mods -> i64
-  k = static KST
+  k = static NKST
   m = 0
   s = ld64 k 3
   if ne s 0
