@@ -22,6 +22,10 @@ static HDR 32
 static CUR 8
 
 ; the asset pack (build/assets.bin) comes first on stdin, then the script
+fn cursor_in_fb -> i64
+  ret 1
+endfn
+
 fn rd_assets !os
   a = static ASSETS
   tot = len a

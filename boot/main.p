@@ -1163,6 +1163,136 @@ fn fail_screen !hw
   end
 endfn
 
+; ---------------------------------------------------------------- pointer: mouse and trackpad
+; Moves and clicks become the same events the keyboard makes, so every screen works with a pointer.
+const M_PB 8
+
+; the shell draws no pointer of its own here: the screen overlay (cursor_draw) does
+fn cursor_in_fb -> i64
+  ret 0
+endfn
+
+fn mouse_dispatch !hw
+  m = static MST
+  mv = ld64 m M_MV
+  bt = ld64 m M_BT
+  lb = ld64 m M_PB
+  if eq mv 0
+    if eq bt lb
+      ret
+    end
+  end
+  st64 m M_MV 0
+  st64 m M_PB bt
+  x = ld64 m M_X
+  y = ld64 m M_Y
+  scr = call sget S_SCR
+  down = and bt 1
+  was = and lb 1
+  if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      if eq mv 1
+        call shell_event 1 x y
+      end
+      if ne down was
+        if ne down 0
+          call shell_event 2 x y
+        else
+          call shell_event 3 x y
+        end
+      end
+      ret
+    end
+  end
+  if lt scr SC_ENC
+    if ne down was
+      if ne down 0
+        if ge x 740
+          if lt x 1180
+            if ge y 650
+              if lt y 702
+                call handle_key 10
+                call sset S_FORCE 1
+              end
+            end
+          end
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_MENU
+    if ge x 586
+      if lt x 1334
+        r = sub y 398
+        if ge r 0
+          i = udiv r 106
+          rr = urem r 106
+          if lt i 4
+            if lt rr 92
+              sel = call sget S_SEL
+              if ne sel i
+                call sset S_SEL i
+                call sset S_CD -1
+                call sset S_FORCE 1
+              end
+              if ne down was
+                if ne down 0
+                  call handle_key 10
+                  call sset S_FORCE 1
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_TERM
+    if ne down was
+      if ne down 0
+        n = call sget S_NT
+        for i 0 n
+          call tile_geom i
+          tx = call sget S_G
+          ty = call sget 71
+          tw = call sget 72
+          th = call sget 73
+          dx = sub x tx
+          dy = sub y ty
+          if ult dx tw
+            if ult dy th
+              call sset S_FT i
+              call sset S_TT i
+              call tclear_in
+              call sset S_FORCE 1
+            end
+          end
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_BED
+    if ne down was
+      if ne down 0
+        st0 = call sget S_BST
+        if ge st0 8
+          bs = 0
+          if gt x 960
+            bs = 1
+          end
+          call sset S_BSEL bs
+          call handle_key 10
+          call sset S_FORCE 1
+        end
+      end
+    end
+  end
+endfn
+
 fn main -> i64 !hw
   fb = static FB
   base = static BASE
@@ -1173,6 +1303,7 @@ fn main -> i64 !hw
   end
   call video_init
   call keymap_init
+  call mouse_init
   p = call ata_present
   if eq p 0
     call fail_screen
@@ -1203,6 +1334,7 @@ fn main -> i64 !hw
         call sset S_FORCE 1
       end
     end
+    call mouse_dispatch
     t = call ms_now
     call mo_clock_set t
     call work_step
@@ -1331,6 +1463,7 @@ fn main -> i64 !hw
       call sset S_FORCE 0
       call putc 46
     end
+    call cursor_draw
     sh = call sget S_SHAKE
     if gt sh 0
       sh = sub sh 1
