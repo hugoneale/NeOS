@@ -112,6 +112,7 @@ T_NETSTAT|network status word for the shell tray
 T_SHA|sha-256, hmac, hkdf known answers
 T_X25519|x25519 known answers (rfc 7748)
 T_POLY|chacha20-poly1305 known answer (rfc 8439)
+N_LISTEN|net: listening on port 8080
 N_RTT| rtt ticks 
 N_TXRX| frames sent/received 
 """.strip().splitlines()

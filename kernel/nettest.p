@@ -1,3 +1,6 @@
+static NTB 4096
+static NTR 4096
+static NTN 64
 ; Network boot tests (run with the `nettest` kernel switch; tests/test_net.py boots QEMU with a NIC and host-side
 ; servers on 10.0.2.2).
 fn print_ip v:i64 !hw
@@ -74,4 +77,133 @@ fn net_tests !hw
   call pr_N_RTT
   call kdec r
   call knl
+  call net_tests2
+endfn
+
+; name bytes "neos.test" packed into NTN
+fn name_neos -> i64 !hw
+  n = static NTN
+  st64 n 0 0x74736574
+  ; "neos.test" = 6e 65 6f 73 2e 74 65 73 74
+  st64 n 0 0x2e736f656e
+  st8 n 5 0x74
+  st8 n 6 0x65
+  st8 n 7 0x73
+  st8 n 8 0x74
+  a = addr n
+  ret a
+endfn
+
+fn net_tests2 !hw
+  gw = call net_get 2
+  ; --- UDP echo on the host (10.0.2.2:7001)
+  sock = call udp_open 4001
+  tb = static NTB
+  ta = addr tb
+  for i 0 200
+    x = mul i 7
+    st8 tb i x
+  end
+  call udp_send gw 4001 7001 ta 200
+  nr = static NTR
+  ra = addr nr
+  n = call udp_recv sock ra 4096 300
+  ok = 0
+  if eq n 200
+    ok = 1
+    for i 0 200
+      x = ld8 nr i
+      y = mul i 7
+      y = and y 255
+      if ne x y
+        ok = 0
+      end
+    end
+  end
+  call udp_close sock
+  call t_begin ok
+  call pr_T_UDP
+  call knl
+  ; --- DNS through the host-side server (gateway:5353)
+  call net_set 3 gw
+  call net_set 30 5353
+  na = call name_neos
+  ip = call dns_resolve na 9
+  ok = 0
+  if eq ip 0xc0000207
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_DNS
+  call knl
+  ; the numeric form needs no server
+  ; --- TCP client: echo 4096 bytes
+  s = call tcp_connect gw 7000
+  ok = 0
+  if ge s 0
+    for i 0 4096
+      x = mul i 13
+      x = add x 5
+      st8 tb i x
+    end
+    sent = call tcp_send s ta 4096
+    got = 0
+    while ult got 4096
+      r = call tcp_recv s ra 4096 300
+      if le r 0
+        break
+      end
+      ; compare as we go
+      for i 0 r
+        e = add got i
+        x = ld8 nr i
+        y = mul e 13
+        y = add y 5
+        y = and y 255
+        if ne x y
+          got = 100000
+        end
+      end
+      got = add got r
+    end
+    if eq sent 4096
+      if eq got 4096
+        ok = 1
+      end
+    end
+    call tcp_close s
+  end
+  call t_begin ok
+  call pr_T_TCP
+  call knl
+  ; --- TCP to a closed port is refused with a reset
+  s = call tcp_connect gw 7999
+  ok = 0
+  if lt s 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_TCPRST
+  call knl
+  ; --- TCP server on 8080 (the test script connects through a host forward)
+  p = 0x767273706374
+  x = call cmd_has p 6
+  if ne x 0
+    ls = call tcp_listen 8080
+    call pr_N_LISTEN
+    call knl
+    ok = 0
+    a = call tcp_accept ls 3000
+    if ne a 0
+      n = call tcp_recv ls ra 64 300
+      if gt n 0
+        call tcp_send ls ra n
+        ok = 1
+      end
+      call tcp_close ls
+    end
+    call t_begin ok
+    call pr_T_TCPSRV
+    call knl
+  end
 endfn
