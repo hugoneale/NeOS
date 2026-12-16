@@ -18,8 +18,15 @@ pci.p
 virtio.p
 ahci.p
 nvme.p
+boot/crypto.p
+vol.p
+nefs_blk.p
+nefs.p
+vfs.p
+settings.p
 blk.p
 ktest2.p
 ktest3.p
 ktest4.p
+ktest5.p
 main.p

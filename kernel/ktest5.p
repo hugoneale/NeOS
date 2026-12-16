@@ -1,0 +1,582 @@
+; WS3 boot tests: NeSecure volume, NeFS, VFS, settings and accounts, across reboots.
+; The kernel command line picks a stage; tests/test_storage.py runs the stages on one disk image in order:
+;   fs=1  seal and format the drive, create files, settings and an account
+;   fs=2  reboot: wrong password refused, right one opens it, everything is still there
+;   fs=3  journal commit, then the machine "loses power" (exit) before the blocks are applied
+;   fs=4  reboot: the journal is replayed and the interrupted change is whole
+static FP1 64
+static FP2 64
+static FB1 64
+static TBIG 131072
+static TRD 131072
+static TSM 128
+const FSROUNDS 40
+
+fn fs_stage -> i64 !hw
+  p = 0x313d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 1
+  end
+  p = 0x323d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 2
+  end
+  p = 0x333d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 3
+  end
+  p = 0x343d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 4
+  end
+  ret 0
+endfn
+
+; deterministic content for the big file
+fn fill_big n:i64 !hw
+  b = static TBIG
+  for i 0 n
+    x = mul i 31
+    x = add x 7
+    x = and x 255
+    st8 b i x
+  end
+endfn
+
+fn bytes_eq a:buf b:buf n:i64 -> i64 !hw
+  for i 0 n
+    x = ld8 a i
+    y = ld8 b i
+    if ne x y
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+fn path_into dst:buf which:i64 -> i64 !hw
+  n = 0
+  if eq which 1
+    n = call str_p_docs dst
+  end
+  if eq which 2
+    n = call str_p_deep dst
+  end
+  if eq which 3
+    n = call str_p_hello dst
+  end
+  if eq which 4
+    n = call str_p_hello2 dst
+  end
+  if eq which 5
+    n = call str_p_big dst
+  end
+  if eq which 6
+    n = call str_p_a dst
+  end
+  if eq which 7
+    n = call str_p_b dst
+  end
+  if eq which 8
+    n = call str_p_dotdot dst
+  end
+  if eq which 9
+    n = call str_p_missing dst
+  end
+  if eq which 10
+    n = call str_p_over dst
+  end
+  ret n
+endfn
+
+; create path (which) with text content (what: 1 hello, 2 AAAA, 3 BBBB); returns 1 when the call sequence succeeded
+fn make_text which:i64 what:i64 -> i64 !hw
+  p = static FP1
+  d = static FB1
+  pn = call path_into p which
+  n = 0
+  if eq what 1
+    n = call str_t_hello d
+  end
+  if eq what 2
+    n = call str_t_aaa d
+  end
+  if eq what 3
+    n = call str_t_bbb d
+  end
+  fd = call vfs_open p pn 14
+  if lt fd 0
+    ret 0
+  end
+  w = call vfs_write fd d n
+  c = call vfs_close fd
+  if ne w n
+    ret 0
+  end
+  ret 1
+endfn
+
+; is the file at path (which) exactly the text (what)?
+fn text_is which:i64 what:i64 -> i64 !hw
+  p = static FP1
+  d = static FB1
+  r = static TRD
+  pn = call path_into p which
+  n = 0
+  if eq what 1
+    n = call str_t_hello d
+  end
+  if eq what 2
+    n = call str_t_aaa d
+  end
+  if eq what 3
+    n = call str_t_bbb d
+  end
+  fd = call vfs_open p pn 1
+  if lt fd 0
+    ret 0
+  end
+  g = call vfs_read fd r 4096
+  c = call vfs_close fd
+  if ne g n
+    ret 0
+  end
+  e = call bytes_eq r d n
+  ret e
+endfn
+
+fn exists which:i64 -> i64 !hw
+  p = static FP1
+  pn = call path_into p which
+  rc = call vfs_stat p pn
+  if eq rc 0
+    ret 1
+  end
+  ret 0
+endfn
+
+fn volume_pw w:buf -> i64 !hw
+  n = call str_w_vol w
+  ret n
+endfn
+
+fn fs_stage1 dev:i64 !hw
+  pwb = static FP2
+  pn = call volume_pw pwb
+  rc = call vfs_format dev pwb pn FSROUNDS 16384
+  ok = 0
+  if eq rc 1
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_FSFORMAT
+  call knl
+  p = static FP1
+  n = call path_into p 1
+  r1 = call vfs_mkdir p n
+  n = call path_into p 2
+  r2 = call vfs_mkdir p n
+  n = call path_into p 1
+  r3 = call vfs_mkdir p n
+  ok = 0
+  if eq r1 0
+    if eq r2 0
+      if eq r3 -17
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_FSMKDIR
+  call knl
+  ; the file with text, read back
+  ok = call make_text 3 1
+  if ne ok 0
+    ok = call text_is 3 1
+  end
+  call t_begin ok
+  call pr_T_FSFILE
+  call knl
+  ; a 100000-byte file crosses the direct and indirect pointers; written in uneven chunks
+  free0 = call vfs_free_blocks
+  big = 100000
+  call fill_big big
+  d = static TBIG
+  bp = static FP1
+  bn = call path_into bp 5
+  fd = call vfs_open bp bn 14
+  tot = 0
+  k = 0
+  while ult tot big
+    c = 7001
+    left = sub big tot
+    if ugt c left
+      c = left
+    end
+    sl = slice d tot c
+    w = call vfs_write fd sl c
+    if ne w c
+      break
+    end
+    tot = add tot c
+  end
+  cl = call vfs_close fd
+  ok = 0
+  if eq tot big
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_FSBIG
+  call knl
+  ; read it back in other chunk sizes
+  rd = static TRD
+  fd = call vfs_open bp bn 1
+  tot = 0
+  ok = 1
+  while ult tot big
+    c = 12345
+    left = sub big tot
+    if ugt c left
+      c = left
+    end
+    sl = slice rd tot c
+    g = call vfs_read fd sl c
+    if ne g c
+      ok = 0
+      break
+    end
+    tot = add tot c
+  end
+  cl = call vfs_close fd
+  if ne ok 0
+    ok = call bytes_eq rd d big
+  end
+  call t_begin ok
+  call pr_T_FSBIGREAD
+  call knl
+  ; unlink gives the blocks back
+  rc = call vfs_unlink bp bn
+  free1 = call vfs_free_blocks
+  ok = 0
+  if eq rc 0
+    if eq free1 free0
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_FSLEAK
+  call knl
+  ; rewrite it so stage 2 can check it after the reboot
+  fd = call vfs_open bp bn 14
+  tot = 0
+  while ult tot big
+    c = 8192
+    left = sub big tot
+    if ugt c left
+      c = left
+    end
+    sl = slice d tot c
+    w = call vfs_write fd sl c
+    tot = add tot c
+  end
+  cl = call vfs_close fd
+  ; '..' in a path, rename, atomic replace
+  n = call path_into p 8
+  rc = call vfs_stat p n
+  ok = 0
+  if eq rc 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_FSDOTDOT
+  call knl
+  ok = call make_text 6 2
+  ok = call make_text 7 3
+  a = static FP1
+  b = static FP2
+  an = call path_into a 6
+  bn2 = call path_into b 7
+  rc = call vfs_rename a an b bn2
+  ok = 0
+  if eq rc 0
+    gone = call exists 6
+    if eq gone 0
+      ok = call text_is 7 2
+    end
+  end
+  call t_begin ok
+  call pr_T_FSRENAME
+  call knl
+  ; error cases
+  n = call path_into p 9
+  rc = call vfs_stat p n
+  e1 = rc
+  n = call path_into p 1
+  rc = call vfs_unlink p n
+  e2 = rc
+  n = call path_into p 10
+  rc = call vfs_mkdir p n
+  e3 = rc
+  ok = 0
+  if eq e1 -2
+    if eq e2 -39
+      if eq e3 -2
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_FSERR
+  call knl
+  ; a directory with 100 entries spills over a block
+  ok = 1
+  nm = static FB1
+  for i 0 100
+    n = call path_into p 1
+    st8 p n 47
+    q = add n 1
+    st8 p q 102
+    q = add n 2
+    t = udiv i 10
+    t = add t 48
+    st8 p q t
+    q = add n 3
+    t = urem i 10
+    t = add t 48
+    st8 p q t
+    q = add n 4
+    fd = call vfs_open p q 6
+    if lt fd 0
+      ok = 0
+    else
+      cl = call vfs_close fd
+    end
+  end
+  cnt = 0
+  n = call path_into p 1
+  loop
+    ty = call vfs_readdir p n cnt
+    if le ty 0
+      break
+    end
+    cnt = add cnt 1
+  end
+  if ne cnt 104
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_FSDIRBIG
+  call knl
+  call fs_settings_put
+endfn
+
+fn fs_settings_put !hw
+  k = static FP1
+  v = static FP2
+  kn = call str_k_theme k
+  vn = call str_v_light v
+  r1 = call set_put k kn v vn
+  kn = call str_k_accent k
+  vn = call str_v_cherry v
+  r2 = call set_put k kn v vn
+  kn = call str_k_theme k
+  vn = call str_v_dark v
+  r3 = call set_put k kn v vn
+  ok = 0
+  if eq r1 0
+    if eq r2 0
+      if eq r3 0
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_SETPUT
+  call knl
+  nm = static FP1
+  pw = static FP2
+  nn = call str_u_hugo nm
+  pn = call str_w_good pw
+  rc = call acct_req nm nn pw pn
+  r1 = call acct_add 1000 FSROUNDS
+  r2 = call acct_add 1000 FSROUNDS
+  ok = 0
+  if eq r1 0
+    if eq r2 -17
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_ACCADD
+  call knl
+  call fs_check_auth
+endfn
+
+fn fs_check_auth !hw
+  nm = static FP1
+  pw = static FP2
+  nn = call str_u_hugo nm
+  pn = call str_w_good pw
+  rc = call acct_req nm nn pw pn
+  good = call acct_auth
+  pn = call str_w_bad pw
+  rc = call acct_req nm nn pw pn
+  bad = call acct_auth
+  nn = call str_u_guest nm
+  pn = call str_w_good pw
+  rc = call acct_req nm nn pw pn
+  unk = call acct_auth
+  ok = 0
+  if eq good 1000
+    if eq bad -1
+      if eq unk -1
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_ACCAUTH
+  call knl
+endfn
+
+fn fs_check_settings !hw
+  k = static FP1
+  v = static FP2
+  o = static TRD
+  kn = call str_k_theme k
+  g = call set_get k kn o 64
+  vn = call str_v_dark v
+  ok = 0
+  if eq g vn
+    ok = call bytes_eq o v vn
+  end
+  kn = call str_k_accent k
+  g2 = call set_get k kn o 64
+  vn2 = call str_v_cherry v
+  if eq g2 vn2
+    e = call bytes_eq o v vn2
+    if eq e 0
+      ok = 0
+    end
+  else
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_SETGET
+  call knl
+endfn
+
+fn fs_stage2 dev:i64 !hw
+  w = static FP2
+  pw = static FP1
+  bn = call str_w_volbad pw
+  rc = call vfs_mount dev pw bn
+  ok = 0
+  if eq rc 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_FSBADPW
+  call knl
+  pn = call volume_pw w
+  rc = call vfs_mount dev w pn
+  ok = 0
+  if eq rc 1
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_FSMOUNT
+  call knl
+  ok = call text_is 3 1
+  if ne ok 0
+    ok = call text_is 7 2
+  end
+  call t_begin ok
+  call pr_T_FSPERSIST
+  call knl
+  ; the big file is intact
+  big = 100000
+  call fill_big big
+  d = static TBIG
+  rd = static TRD
+  bp = static FP1
+  bq = call path_into bp 5
+  fd = call vfs_open bp bq 1
+  ok = 0
+  if ge fd 0
+    g = call vfs_read fd rd big
+    cl = call vfs_close fd
+    if eq g big
+      ok = call bytes_eq rd d big
+    end
+  end
+  call t_begin ok
+  call pr_T_FSBIGPERSIST
+  call knl
+  call fs_check_settings
+  call fs_check_auth
+endfn
+
+fn fs_stage3 dev:i64 !hw
+  w = static FP2
+  pn = call volume_pw w
+  rc = call vfs_mount dev w pn
+  s = static NFS
+  st64 s 20 1
+  ; this one commits its journal and then the machine stops before the blocks are written in place
+  p = static FP1
+  n = call path_into p 2
+  st8 p 14 0
+  call str_p_deep p
+  rc = call make_text 6 3
+  call pr_T_FSNOTREACHED
+  call knl
+endfn
+
+fn fs_stage4 dev:i64 !hw
+  w = static FP2
+  pn = call volume_pw w
+  rc = call vfs_mount dev w pn
+  s = static NFS
+  rp = ld64 s 19
+  ok = 0
+  if ne rp 0
+    ok = call text_is 6 3
+  end
+  call t_begin ok
+  call pr_T_FSREPLAY
+  call knl
+  ok = call text_is 3 1
+  call t_begin ok
+  call pr_T_FSAFTERREPLAY
+  call knl
+endfn
+
+fn k5_tests !hw
+  st = call fs_stage
+  if eq st 0
+    ret
+  end
+  n = call blk_count
+  if eq n 0
+    call pr_NODISK
+    call knl
+    ret
+  end
+  if eq st 1
+    call fs_stage1 0
+  end
+  if eq st 2
+    call fs_stage2 0
+  end
+  if eq st 3
+    call fs_stage3 0
+  end
+  if eq st 4
+    call fs_stage4 0
+  end
+endfn
