@@ -96,6 +96,16 @@ endfn
 
 fn net_tests2 !hw
   gw = call net_get 2
+  ; --- IPv6: router advertisement, global address, neighbour discovery, echo to the router
+  ok = call ip6_autoconf 300
+  if ne ok 0
+    v = call v6a_addr
+    rt = add v 32
+    ok = call ip6_ping rt 300
+  end
+  call t_begin ok
+  call pr_T_IP6
+  call knl
   ; --- UDP echo on the host (10.0.2.2:7001)
   sock = call udp_open 4001
   tb = static NTB

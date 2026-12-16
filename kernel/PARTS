@@ -25,6 +25,7 @@ stubs_net.p
 net.p
 dhcp.p
 tcp.p
+ip6.p
 netinit.p
 nettest.p
 main.p
