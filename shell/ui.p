@@ -477,6 +477,51 @@ fn draw_window fb:buf id:i64
   h = call wget id W_H
   a = call wget id W_APP
   f = call gget G_FOCUS
+  ; motion: draw where the window is NOW (it springs towards where the window manager put it), faded by its opacity
+  held = 0
+  dg = call gget G_DRAG
+  if eq dg id
+    held = 1
+  end
+  call win_follow id x y w h held
+  s = add mo.win_x id
+  x = call mo_px s
+  s = add mo.win_y id
+  y = call mo_px s
+  s = add mo.win_w id
+  w = call mo_px s
+  s = add mo.win_h id
+  h = call mo_px s
+  s = add mo.win_oy id
+  oy = call mo_px s
+  y = add y oy
+  ; a spring may overshoot: the renderer never draws past the frame
+  w = call clamp w 64 SW
+  h = call clamp h 64 SH
+  mx = sub SW w
+  my = sub SH h
+  x = call clamp x 0 mx
+  y = call clamp y 0 my
+  al = call win_alpha id
+  bx = 0
+  by = 0
+  bw = 0
+  bh = 0
+  if lt al 255
+    bx = sub x 48
+    by = sub y 48
+    bw = add w 96
+    bh = add h 112
+    x1 = add bx bw
+    y1 = add by bh
+    bx = call clamp bx 0 SW
+    by = call clamp by 0 SH
+    x1 = call clamp x1 0 SW
+    y1 = call clamp y1 0 SH
+    bw = sub x1 bx
+    bh = sub y1 by
+    call snap_rect bx by bw bh
+  end
   call fx_rect x y w h 12
   sh = 60
   if eq f id
@@ -506,6 +551,12 @@ fn draw_window fb:buf id:i64
   if eq a 3
     call draw_terminal fb x y
   end
+  if lt al 255
+    ; al is 0..255; the blend wants 0..256
+    ab = shr al 7
+    ab = add al ab
+    call blend_rect bx by bw bh ab
+  end
 endfn
 
 fn draw_windows fb:buf
@@ -515,9 +566,9 @@ fn draw_windows fb:buf
     bz = 1000000000
     for i 1 WMAXW
       u = call wget i W_USED
-      m = call wget i W_MIN
+      m = call win_visible i
       if ne u 0
-        if eq m 0
+        if ne m 0
           z = call wget i W_Z
           if gt z last
             if lt z bz
@@ -685,6 +736,8 @@ endfn
 fn draw_start fb:buf
   x = call sp_x
   y = call sp_y
+  oy = call mo_px mo.st_oy
+  y = add y oy
   call fx_rect x y SP_W SP_H 28
   call fx_shadow fb 20 44 90
   call fxset FX_STR 420
@@ -827,11 +880,19 @@ endfn
 fn shell_draw fb:buf
   W = call gget G_W
   H = call gget G_H
+  ; a change of stage (setup, login, desktop) fades from the frame that was on screen to the new one
+  st = call gget G_STAGE
+  ls = call gget G_LSTAGE
+  if ne st ls
+    call gset G_LSTAGE st
+    if ne ls 99
+      call xfade_start
+    end
+  end
   call fx_init W H
   t = call gget G_TICK
   call fxset FX_T t
   call wallpaper fb t
-  st = call gget G_STAGE
   if eq st ST_SETUP
     call draw_setup fb
   end
@@ -843,10 +904,46 @@ fn shell_draw fb:buf
     call draw_preview fb
     call draw_topbar fb
     call draw_taskbar fb
+    ; the start menu rises in and sinks away on its own clock
     s = call gget G_START
+    now = call mo_clock
+    tg = call mo_target mo.st_a
     if ne s 0
+      if lt tg 16711680
+        call anim_start_show now
+      end
+    else
+      if gt tg 0
+        call anim_start_hide now
+      end
+    end
+    sa = call mo_px mo.st_a
+    if gt sa 0
+      px0 = call sp_x
+      py0 = call sp_y
+      bx = sub px0 60
+      by = sub py0 60
+      bw = add SP_W 120
+      bh = add SP_H 140
+      bx = call clamp bx 0 SW
+      by = call clamp by 0 SH
+      x1 = add bx bw
+      y1 = add by bh
+      x1 = call clamp x1 0 SW
+      y1 = call clamp y1 0 SH
+      bw = sub x1 bx
+      bh = sub y1 by
+      if lt sa 255
+        call snap_rect bx by bw bh
+      end
       call draw_start fb
+      if lt sa 255
+        ab = shr sa 7
+        ab = add sa ab
+        call blend_rect bx by bw bh ab
+      end
     end
   end
   call draw_cursor fb
+  call xfade_apply
 endfn

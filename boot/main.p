@@ -455,6 +455,25 @@ const S_FULL 30
 const S_BROK 31
 const S_RS 32
 const S_SHELL 90
+const S_XON 91
+const S_XOK 92
+
+; Cross-fade from the kept frame (XOLD) to FB straight onto the screen. FB is the retained scene (partial redraws build on it), so
+; it is never blended in place; the blend is written to the display only.
+fn xfade_present !hw
+  a = call xfade_alpha
+  lfb = mmio LFB
+  fb = static FB
+  old = static XOLD
+  m = mul SW SH
+  m = shr m 1
+  for i 0 m
+    o = ld64 old i
+    n = ld64 fb i
+    v = call blend2 o n a
+    st64 lfb i v
+  end
+endfn
 
 ; draw the static layer of a screen into FB, then cache it in SCN
 fn build_static scr:i64 !hw
@@ -1072,7 +1091,9 @@ fn work_step !hw
     t = sub t t0
     t = shr t NEOS_TS
     if gt t 760
+      ; the lava-lamp start-up dissolves into the desktop
       call shell_init
+      call xfade_start
       call sset S_SHELL 1
       call sset S_FORCE 1
     end
@@ -1182,7 +1203,13 @@ fn main -> i64 !hw
         call sset S_FORCE 1
       end
     end
+    t = call ms_now
+    call mo_clock_set t
     call work_step
+    xon = call sget S_XON
+    if ne xon 0
+      call mo_step
+    end
     scr = call sget S_SCR
     sel = call sget S_SEL
     ls = call sget S_LS
@@ -1231,6 +1258,14 @@ fn main -> i64 !hw
       f = 1
     end
     if eq full 1
+      xok = call sget S_XOK
+      if ne scr ls
+        if eq xok 1
+          ; a new screen: keep the frame that is showing and fade from it to the new one
+          call xfade_keep
+          call sset S_XON 2
+        end
+      end
       call build_static scr
       if ne scr ls
         mk = add scr 65
@@ -1239,6 +1274,10 @@ fn main -> i64 !hw
       call sset S_LS scr
       call sset S_LSEL sel
       call sset S_FULL 0
+      f = 1
+    end
+    xon = call sget S_XON
+    if ne xon 0
       f = 1
     end
     if eq f 1
@@ -1250,8 +1289,33 @@ fn main -> i64 !hw
         call clock_dyn hm
       end
       rw = call sget R_W
+      if ne xon 0
+        if eq xon 2
+          ; first frame of a fade: start its clock, show it, and see how long a frame takes here
+          call xfade_arm
+          ta = call ms_now
+          call xfade_present
+          tb = call ms_now
+          dt = sub tb ta
+          if gt dt 30
+            dt = mul dt 6
+            dt = call clamp dt 340 1200
+            call xfade_retime dt
+          end
+          call sset S_XON 1
+        else
+          busy = call xfade_busy
+          if eq busy 1
+            call xfade_present
+          else
+            call sset S_XON 0
+            call present fb
+          end
+        end
+      else
       if eq full 1
         call present fb
+        call sset S_XOK 1
       else
         if gt rw 0
           rx = call sget R_X
@@ -1262,6 +1326,7 @@ fn main -> i64 !hw
         if eq scr SC_BED
           call present_rect 1760 1036 150 40
         end
+      end
       end
       call sset S_FORCE 0
       call putc 46

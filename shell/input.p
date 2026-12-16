@@ -25,6 +25,9 @@ fn wipe_pw
 endfn
 
 fn shell_init
+  call mo_init
+  call xfade_init
+  call gset G_LSTAGE 99
   call gset G_W SW
   call gset G_H SH
   call gset G_STAGE ST_SETUP
@@ -499,5 +502,7 @@ fn shell_tick
   t = call gget G_TICK
   t = add t 1
   call gset G_TICK t
+  call mo_step
   call wm_clients
+  call wm_reap
 endfn

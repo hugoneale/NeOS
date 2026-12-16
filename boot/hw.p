@@ -71,6 +71,14 @@ fn video_init !hw
   call vbe 4 0x41
 endfn
 
+; milliseconds for the motion system (shell/motion.p): 2^(NEOS_TS-5) TSC cycles each, so a start-up that runs at quarter speed
+; for the recorder (NEOS_TS 27) slows every animation by the same factor
+fn ms_now !hw -> i64
+  t = rdtsc
+  t = shr t NEOS_MS
+  ret t
+endfn
+
 fn present fb:buf !hw
   lfb = mmio LFB
   m = mul SW SH

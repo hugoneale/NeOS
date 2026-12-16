@@ -1,0 +1,271 @@
+; motion.p: how NeOS moves. Written in oP (Motion P-Type): expand it with `p op shell/motion.p -o build/motion.p`
+; (tools/build-boot.sh and tools/build_sim.sh do that) before it is concatenated with the rest.
+;
+; One rule: nothing on screen jumps. A window opens by rising and fading in on a spring, closes and minimises by sinking away,
+; follows a snap or maximise on a spring that keeps its velocity if you change your mind, the start menu rises in, and every full
+; screen change (NeSecure, NeBoot, Bedrock, the terminal, the desktop) cross-fades from the last frame to the next.
+;
+; The host owns the clock and pushes it in with mo_clock_set (boot/main.p reads the TSC once per loop, sim/sim_linux.p counts ticks),
+; so none of the shell code needs the hardware capability just to know what time it is.
+use motion
+
+slot win_a[16]          ; opacity of each window, 0..255
+slot win_oy[16]         ; extra vertical offset while it appears or leaves, px
+slot win_x[16]          ; where each window is drawn (it springs towards where the window manager says it is)
+slot win_y[16]
+slot win_w[16]
+slot win_h[16]
+slot scr_a              ; screen change: 0 shows the old frame, 256 the new one
+slot st_a               ; start menu / spotlight opacity
+slot st_oy              ; ... and how far below its place it still is
+
+spring pop stiffness 320 damping 26      ; a little overshoot: windows settle instead of stopping
+motion fade ease out_cubic 180
+motion sink ease in_cubic 170
+motion cross ease inout_sine 340
+
+anim win_open id
+  track win_a[id] from 0 to 255 motion fade
+  track win_oy[id] from 30 to 0 spring pop
+endanim
+
+anim win_hide id
+  track win_a[id] to 0 motion sink
+  track win_oy[id] to 36 motion sink
+endanim
+
+anim win_show id
+  track win_a[id] to 255 motion fade
+  track win_oy[id] to 0 spring pop
+endanim
+
+anim screen_cross
+  track scr_a from 0 to 256 motion cross
+endanim
+
+anim start_show
+  track st_a to 255 motion fade
+  track st_oy to 0 spring pop
+endanim
+
+anim start_hide
+  track st_a to 0 motion sink
+  track st_oy to 24 motion sink
+endanim
+
+static SNAP 8294400
+
+static MOCLK 8
+
+fn mo_clock_set ms:i64
+  c = static MOCLK
+  st64 c 0 ms
+endfn
+
+fn mo_clock -> i64
+  c = static MOCLK
+  t = ld64 c 0
+  ret t
+endfn
+
+fn mo_step
+  t = call mo_clock
+  call mo_tick t
+endfn
+
+; blend two 0x00RRGGBB pixel pairs (two pixels per 64-bit word): a at weight 256-al, b at weight al, al in 0..256.
+; Each colour channel sits in its own 16-bit lane, so the products cannot carry into a neighbour.
+fn blend2 a:i64 b:i64 al:i64 -> i64
+  ia = sub 256 al
+  rbA = and a 0x00ff00ff00ff00ff
+  rbB = and b 0x00ff00ff00ff00ff
+  rb = mul rbA ia
+  q = mul rbB al
+  rb = add rb q
+  rb = shr rb 8
+  rb = and rb 0x00ff00ff00ff00ff
+  ga = shr a 8
+  ga = and ga 0x00ff00ff00ff00ff
+  gb = shr b 8
+  gb = and gb 0x00ff00ff00ff00ff
+  g = mul ga ia
+  q = mul gb al
+  g = add g q
+  g = and g 0xff00ff00ff00ff00
+  r = or rb g
+  ret r
+endfn
+
+; remember a rectangle of the frame (what is behind a window that is about to be drawn)
+fn snap_rect x:i64 y:i64 w:i64 h:i64
+  fb = static FB
+  sn = static SNAP
+  x0 = and x -2
+  w0 = add x w
+  w0 = add w0 1
+  w0 = and w0 -2
+  w0 = sub w0 x0
+  w0 = shr w0 1
+  for j 0 h
+    yy = add y j
+    row = mul yy SW
+    row = add row x0
+    row = shr row 1
+    for i 0 w0
+      k = add row i
+      v = ld64 fb k
+      st64 sn k v
+    end
+  end
+endfn
+
+; fade what was drawn over the remembered rectangle in: al 0 leaves the snapshot, 256 keeps the drawing
+fn blend_rect x:i64 y:i64 w:i64 h:i64 al:i64
+  fb = static FB
+  sn = static SNAP
+  x0 = and x -2
+  w0 = add x w
+  w0 = add w0 1
+  w0 = and w0 -2
+  w0 = sub w0 x0
+  w0 = shr w0 1
+  for j 0 h
+    yy = add y j
+    row = mul yy SW
+    row = add row x0
+    row = shr row 1
+    for i 0 w0
+      k = add row i
+      a = ld64 sn k
+      b = ld64 fb k
+      v = call blend2 a b al
+      st64 fb k v
+    end
+  end
+endfn
+
+; ---------------------------------------------------------------- windows
+fn win_alpha id:i64 -> i64
+  s = add mo.win_a id
+  a = call mo_px s
+  ret a
+endfn
+
+; a window is drawn while it has any opacity left (so minimise and close can finish)
+fn win_visible id:i64 -> i64
+  a = call win_alpha id
+  r = 0
+  if gt a 0
+    r = 1
+  end
+  ret r
+endfn
+
+fn win_born id:i64 x:i64 y:i64 w:i64 h:i64
+  now = call mo_clock
+  s = add mo.win_x id
+  call mo_set s x
+  s = add mo.win_y id
+  call mo_set s y
+  s = add mo.win_w id
+  call mo_set s w
+  s = add mo.win_h id
+  call mo_set s h
+  play win_open now id
+endfn
+
+; per frame: make the drawn rectangle chase the real one, as a nearly critically damped spring (stiffness 260, damping 32: snaps and
+; maximise settle with no wobble, and a change of mind keeps the velocity). While the pointer holds the window it follows exactly.
+fn win_follow id:i64 x:i64 y:i64 w:i64 h:i64 held:i64
+  now = call mo_clock
+  s = add mo.win_x id
+  if eq held 1
+    call mo_set s x
+    s = add mo.win_y id
+    call mo_set s y
+    s = add mo.win_w id
+    call mo_set s w
+    s = add mo.win_h id
+    call mo_set s h
+    ret
+  end
+  call mo_follow s x 260 32 now
+  s = add mo.win_y id
+  call mo_follow s y 260 32 now
+  s = add mo.win_w id
+  call mo_follow s w 260 32 now
+  s = add mo.win_h id
+  call mo_follow s h 260 32 now
+endfn
+
+; ---------------------------------------------------------------- whole-frame cross-fade
+static XOLD 8294400
+
+fn xfade_init
+  set scr_a 256
+endfn
+
+; keep the frame that is on screen now (the next frames fade from it to whatever is drawn)
+fn xfade_keep
+  fb = static FB
+  old = static XOLD
+  m = mul SW SH
+  m = shr m 1
+  for i 0 m
+    v = ld64 fb i
+    st64 old i v
+  end
+  call mo_set mo.scr_a 0
+endfn
+
+fn xfade_start
+  call xfade_keep
+  now = call mo_clock
+  play screen_cross now
+endfn
+
+; start the fade clock now (boot: only once the first blended frame is ready, so slow drawing cannot eat the fade)
+fn xfade_arm
+  now = call mo_clock
+  play screen_cross now
+endfn
+
+; stretch the running fade to dur ms, from the start (a machine that needs 400 ms per frame still shows several frames of it)
+fn xfade_retime dur:i64
+  now = call mo_clock
+  call mo_set mo.scr_a 0
+  call mo_tween mo.scr_a 16777216 dur 18 now 0
+endfn
+
+fn xfade_alpha -> i64
+  a = call mo_px mo.scr_a
+  ret a
+endfn
+
+; 1 while a cross-fade is still running
+fn xfade_busy -> i64
+  a = call xfade_alpha
+  r = 0
+  if lt a 256
+    r = 1
+  end
+  ret r
+endfn
+
+; blend the kept frame into the finished new frame (the shell redraws every frame, so doing it in place is safe)
+fn xfade_apply
+  a = call xfade_alpha
+  if ge a 256
+    ret
+  end
+  fb = static FB
+  old = static XOLD
+  m = mul SW SH
+  m = shr m 1
+  for i 0 m
+    o = ld64 old i
+    n = ld64 fb i
+    v = call blend2 o n a
+    st64 fb i v
+  end
+endfn

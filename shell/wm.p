@@ -7,6 +7,7 @@ static G 256
 static WT 2048
 static QB 128
 static PB 128
+static DIE 128
 const WMAXW 16
 ; SW and SH (frame size) are defined by the host: sim/sim_linux.p or boot/hw.p
 ; session fields (G)
@@ -37,6 +38,7 @@ const G_SEL 23
 const G_SR 24
 const G_SC 25
 const G_SA 26
+const G_LSTAGE 27
 ; stages
 const ST_SETUP 0
 const ST_LOGIN 1
@@ -107,6 +109,27 @@ fn wset id:i64 f:i64 v:i64
   i = shl id 4
   i = add i f
   st64 t i v
+endfn
+
+; a window that is closing stays in the table while it fades; it is invisible to every query until it is reaped
+fn wm_dying id:i64 -> i64
+  d = static DIE
+  r = ld64 d id
+  ret r
+endfn
+
+fn wm_reap
+  d = static DIE
+  for id 1 WMAXW
+    f = ld64 d id
+    if ne f 0
+      a = call win_alpha id
+      if eq a 0
+        call wset id W_USED 0
+        st64 d id 0
+      end
+    end
+  end
 endfn
 
 ; ---------------------------------------------------------------- work area
@@ -209,6 +232,7 @@ fn wm_open app:i64 -> i64
   call wset id W_SER 0
   call wset id W_ACK 0
   call wm_raise id
+  call win_born id x y 640 400
   ret id
 endfn
 
@@ -218,6 +242,10 @@ fn wm_find app:i64 -> i64
   bz = 0
   for i 1 WMAXW
     u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
     if ne u 0
       a = call wget i W_APP
       if eq a app
@@ -238,6 +266,10 @@ fn wm_top_visible -> i64
   for i 1 WMAXW
     u = call wget i W_USED
     m = call wget i W_MIN
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
     if ne u 0
       if eq m 0
         z = call wget i W_Z
@@ -252,7 +284,10 @@ fn wm_top_visible -> i64
 endfn
 
 fn wm_close id:i64
-  call wset id W_USED 0
+  d = static DIE
+  st64 d id 1
+  now = call mo_clock
+  call anim_win_hide now id
   f = call gget G_FOCUS
   if eq f id
     t = call wm_top_visible
@@ -262,6 +297,8 @@ endfn
 
 fn wm_minimise id:i64
   call wset id W_MIN 1
+  now = call mo_clock
+  call anim_win_hide now id
   f = call gget G_FOCUS
   if eq f id
     t = call wm_top_visible
@@ -271,6 +308,8 @@ endfn
 
 fn wm_restore id:i64
   call wset id W_MIN 0
+  now = call mo_clock
+  call anim_win_show now id
   call wm_raise id
 endfn
 
@@ -407,6 +446,10 @@ fn wm_hit x:i64 y:i64 -> i64
   reg = H_NONE
   for i 1 WMAXW
     u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
     m = call wget i W_MIN
     if ne u 0
       if eq m 0
@@ -465,6 +508,10 @@ fn wm_tile
   n = 0
   for i 1 WMAXW
     u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
     a = call wget i W_APP
     m = call wget i W_MIN
     if ne u 0
@@ -487,6 +534,10 @@ fn wm_tile
   k = 0
   for i 1 WMAXW
     u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
     a = call wget i W_APP
     m = call wget i W_MIN
     if ne u 0

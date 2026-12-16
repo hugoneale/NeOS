@@ -6,6 +6,13 @@
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
+; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+fn sim_clock
+  t = call gget G_TICK
+  t = add t 1
+  t = mul t 33
+  call mo_clock_set t
+endfn
 const SH 1080
 static FB 8294400
 static PPM 6220900
@@ -176,9 +183,11 @@ fn main -> i64 !os
       call shell_event 4 a bb
     end
     if eq op 84
+      call sim_clock
       call shell_tick
     end
     if eq op 83
+      call sim_clock
       call shell_tick
       call shell_draw fb
       call emit_ppm fb

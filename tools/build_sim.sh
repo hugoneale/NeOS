@@ -7,6 +7,7 @@ PC=${PC:-$PTYPE/bootstrap/pc-x86_64}
 mkdir -p build
 python3 boot/gentexts.py build/texts.p
 [ -f build/assets_gen.p ] || python3 tools/mkassets.py build/assets.bin build/assets_gen.p
-cat "$PTYPE/lib/fx.p" build/assets_gen.p build/texts.p boot/gfx.p shell/text.p shell/wm.p shell/ui.p shell/input.p sim/sim_linux.p | "$PC" > build/neos-sim
+python3 "$PTYPE/bin/p" op shell/motion.p -o build/motion.p   # oP (Motion P-Type) -> core P
+cat "$PTYPE/lib/fx.p" build/assets_gen.p build/texts.p boot/gfx.p shell/text.p build/motion.p shell/wm.p shell/ui.p shell/input.p sim/sim_linux.p | "$PC" > build/neos-sim
 chmod +x build/neos-sim
 echo "built build/neos-sim ($(wc -c < build/neos-sim) bytes)"

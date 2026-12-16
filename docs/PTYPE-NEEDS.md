@@ -21,3 +21,5 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 14. Binary assets have no language support: NeBoot packs fonts and images into a hash-checked pack on the drive and reads it into a `static`. An `embed "file"` form that puts bytes into the image would remove the extra drive area for small assets.
 15. (shell) Function calls are limited to 6 parameter slots, so style/state has to go through globals (see `sty` in `shell/ui.p`). A struct/record argument form would fix this.
 16. (shell) The 5x7 built-in font has no lowercase `x` and no real anti-aliased type; the shell needs the high-resolution font from the asset pack (NeBoot thread).
+17. (fixed in P-Type, with the oP PR) `lib/fx.p` panels were limited to about one million pixels including the blur margin (4 MiB buffers), so a maximised or half-screen window trapped in the renderer. The buffers are 10 MiB now.
+18. (oP) `ms_now`-style clocks need `!hw`, which would spread through the whole shell; the host pushes the time in with `mo_clock_set` instead.
