@@ -14,6 +14,10 @@ heap.p
 sched.p
 cap.p
 ipc.p
+pci.p
+virtio.p
+blk.p
 ktest2.p
 ktest3.p
+ktest4.p
 main.p
