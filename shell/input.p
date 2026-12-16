@@ -406,14 +406,16 @@ fn shell_down x:i64 y:i64
     call gset G_START 0
   end
   ; taskbar
-  tx0 = sub W 420
+  tx0 = sub W 336
   tx0 = shr tx0 1
-  ty0 = sub H 64
+  ty0 = sub H TASKBAND
   dx = sub x tx0
-  dy = sub y ty0
-  if ult dx 420
-    if ult dy 56
-      i = udiv dx 56
+  if ge y ty0
+    if lt y H
+      i = 9
+      if ult dx 336
+        i = udiv dx 48
+      end
       if lt i 7
         if eq i 0
           call taskbar_click 0

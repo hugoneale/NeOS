@@ -71,7 +71,7 @@ const M_BL 6
 const M_BR 7
 ; layout
 const TOPH 28
-const TASKBAND 72
+const TASKBAND 48
 const TITLEH 36
 const BTNW 46
 const MINW 260
