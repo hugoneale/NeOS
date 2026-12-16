@@ -107,7 +107,7 @@ fn forced_panic !hw
   p = 0x70673d63696e6170
   x = call cmd_has p 8
   if ne x 0
-    setcr4 0x80000000
+    ltr 0
   end
   p = 0x66703d63696e6170
   x = call cmd_has p 8
