@@ -8,8 +8,7 @@ static WT 2048
 static QB 128
 static PB 128
 const WMAXW 16
-const SW 1280
-const SH 720
+; SW and SH (frame size) are defined by the host: sim/sim_linux.p or boot/hw.p
 ; session fields (G)
 const G_STAGE 0
 const G_STEP 1

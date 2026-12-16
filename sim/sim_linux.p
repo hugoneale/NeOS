@@ -5,8 +5,10 @@
 ;   S                         render the frame and write it to stdout as a PPM
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
-static FB 3686400
-static PPM 2764900
+const SW 1920
+const SH 1080
+static FB 8294400
+static PPM 6220900
 static IN 65536
 static OUTB 8
 static HDR 32
@@ -31,29 +33,25 @@ endfn
 
 fn emit_ppm fb:buf !os
   o = static PPM
-  ; header "P6\n1280 720\n255\n" = 16 bytes
-  st64 o 0 0x3231203630500a36
-  st64 o 1 0x0a303432372030
-  k = 16
-  st8 o 2 54
-  st8 o 3 0
-  ; rewrite exactly: P6\n1280 720\n255\n
+  ; header: P6, 1920 1080, 255
   st8 o 0 80
   st8 o 1 54
   st8 o 2 10
   st8 o 3 49
-  st8 o 4 50
-  st8 o 5 56
+  st8 o 4 57
+  st8 o 5 50
   st8 o 6 48
   st8 o 7 32
-  st8 o 8 55
-  st8 o 9 50
-  st8 o 10 48
-  st8 o 11 10
-  st8 o 12 50
-  st8 o 13 53
+  st8 o 8 49
+  st8 o 9 48
+  st8 o 10 56
+  st8 o 11 48
+  st8 o 12 10
+  st8 o 13 50
   st8 o 14 53
-  st8 o 15 10
+  st8 o 15 53
+  st8 o 16 10
+  k = 17
   m = mul SW SH
   for i 0 m
     c = ld32 fb i

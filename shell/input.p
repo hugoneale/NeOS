@@ -138,6 +138,10 @@ fn do_enter_login
 endfn
 
 fn key_setup c:i64
+  if eq c 10
+    call do_enter_setup
+    ret
+  end
   if eq c 13
     call do_enter_setup
     ret
@@ -158,6 +162,10 @@ fn key_setup c:i64
 endfn
 
 fn key_login c:i64
+  if eq c 10
+    call do_enter_login
+    ret
+  end
   if eq c 13
     call do_enter_login
     ret
@@ -175,6 +183,17 @@ fn key_start c:i64
     ret
   end
   ql = call gget G_QLEN
+  if eq c 10
+    ql = call gget G_QLEN
+    for a 1 7
+      m = call app_matches a ql
+      if ne m 0
+        call launch a
+        ret
+      end
+    end
+    ret
+  end
   if eq c 13
     for a 1 7
       m = call app_matches a ql
@@ -215,7 +234,7 @@ fn key_desk c:i64 mods:i64
     ret
   end
   if eq mods 2
-    if eq c 204
+    if ge c 204
       if ne f 0
         call wm_close f
       end
