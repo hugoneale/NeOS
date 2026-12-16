@@ -100,7 +100,7 @@ fn bottom_pill k:i64
   pw = add w 64
   hw = shr pw 1
   x = sub 960 hw
-  call card x 1006 pw 48 24
+  call ncard x 1006 pw 48 24
   call txc F_MONO 960 1036 k 0x5a3a40
 endfn
 
@@ -111,7 +111,7 @@ fn img_c ofs:i64 cx:i64 y:i64 w:i64 h:i64
   call img ofs x y w h 256
 endfn
 
-fn button x:i64 y:i64 w:i64 k:i64
+fn nbutton x:i64 y:i64 w:i64 k:i64
   call glow x y w 52 26 CHERRY
   call pill_grad x y w 52 26
   hw = shr w 1
@@ -123,7 +123,7 @@ endfn
 ; ---------------------------------------------------------------- NeSecure
 fn sec_card tk:i64 sk:i64
   call topbar T_BAR_SEC_L T_BAR_SEC_R
-  call card CX CY CW CH 24
+  call ncard CX CY CW CH 24
   call img_c I_MARK86 960 294 I_MARK86_W I_MARK86_H
   call txc F_H2 960 432 tk INK
   call txc F_BODY 960 468 sk MUTED
@@ -144,7 +144,7 @@ fn pw_static first:i64
     bk = T_BTN_SET
   end
   call sec_card tk sk
-  call button 740 650 440 bk
+  call nbutton 740 650 440 bk
   call txc F_TINY 960 760 T_PQ MUTED
   call bottom_pill T_HINT_PW
 endfn
@@ -248,7 +248,7 @@ fn work_static act:i64
 endfn
 
 fn msg_static tk:i64 sk:i64
-  call card 720 330 480 360 24
+  call ncard 720 330 480 360 24
   call img_c I_MARK86 960 380 I_MARK86_W I_MARK86_H
   call txc F_H2 960 540 tk INK
   call txc F_BODY 960 580 sk MUTED
@@ -309,7 +309,7 @@ fn menu_static sel:i64 cd:i64
   w = call tx F_TITLE x 204 T_WORD INK
   call txc F_SUB 960 284 T_TAG1 INK
   call txc F_SUB2 960 318 T_TAG2 MUTED
-  call card 550 366 820 560 24
+  call ncard 550 366 820 560 24
   call txc F_MONO 960 886 T_MENU_HINT 0x7d5c62
   call bottom_pill T_PILL
 endfn
@@ -320,8 +320,8 @@ fn menu_dyn cd:i64
     ret
   end
   b = static TP
-  n = call text T_O_NEOS3
-  tx0 = static TXT
+  n = call ntext T_O_NEOS3
+  tx0 = static NTXT
   for i 0 n
     c = ld8 tx0 i
     st8 b i c
@@ -619,7 +619,7 @@ fn bed_static !hw
   call txr F_MONO 1884 36 T_BEDBAR_R 0x5a3a40
   call rr 0 58 1920 1 0 0xffebd5da
   ; agent dock: the four responders and the shell
-  call card 22 286 76 448 38
+  call ncard 22 286 76 448 38
   call chip 60 342 0x9f0b24 81 0
   call chip 60 424 0x7c4dff 71 0
   call chip 60 506 0xd99400 87 0
@@ -629,7 +629,7 @@ fn bed_static !hw
   mx = sub 60 mx
   call img I_MARK30 mx 664 I_MARK30_W I_MARK30_H 256
   ; main window
-  call card 128 92 1130 892 18
+  call ncard 128 92 1130 892 18
   call disc_aa 156 122 7 0xff5f57
   call disc_aa 180 122 7 0xfebc2e
   call disc_aa 204 122 7 0x28c840
@@ -644,11 +644,11 @@ fn bed_static !hw
     call row_card 168 y 1050 96 16
   end
   ; trace window
-  call card 1282 92 616 892 18
+  call ncard 1282 92 616 892 18
   w = call tx F_ROWT 1310 130 T_TRACE INK
   call rr 1282 152 616 1 0 0xffebd5da
   ; taskbar
-  call card -4 1030 1928 54 0
+  call ncard -4 1030 1928 54 0
   call img I_MARK22 24 1046 I_MARK22_W I_MARK22_H 256
   w = call tx F_BODY 62 1063 T_TASK INK
 endfn
@@ -780,7 +780,7 @@ fn bed_dyn
   else
     call rr 732 810 264 64 32 0x50c8102e
   end
-  call button 406 816 300 T_BTN_LOAD
+  call nbutton 406 816 300 T_BTN_LOAD
   call row_card 738 816 252 52 26
   call txc F_BTN 864 849 T_BTN_STAY INK
 endfn

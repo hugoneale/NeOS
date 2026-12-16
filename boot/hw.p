@@ -72,6 +72,17 @@ fn kbd_poll !hw -> i64
   st64 k 1 0
   if ge sc 0x80
     rel = sub sc 0x80
+    if ne e0 0
+      if eq rel 0x5b
+        st64 k 3 0
+      end
+    end
+    if eq rel 0x1d
+      st64 k 4 0
+    end
+    if eq rel 0x38
+      st64 k 5 0
+    end
     if eq rel 0x2a
       st64 k 0 0
     end
@@ -95,7 +106,19 @@ fn kbd_poll !hw -> i64
   e = xor e t
   e = mul e 0x9e3779b97f4a7c15
   st64 k 2 e
+  if eq sc 0x1d
+    st64 k 4 1
+    ret 0
+  end
+  if eq sc 0x38
+    st64 k 5 1
+    ret 0
+  end
   if ne e0 0
+    if eq sc 0x5b
+      st64 k 3 1
+      ret 255
+    end
     if eq sc 0x48
       ret 200
     end
@@ -339,4 +362,23 @@ fn rtc_sec !hw -> i64
   outb 0x70 0
   s = inb 0x71
   ret s
+endfn
+
+; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl
+fn kbd_mods -> i64
+  k = static KST
+  m = 0
+  s = ld64 k 3
+  if ne s 0
+    m = or m 1
+  end
+  a = ld64 k 5
+  if ne a 0
+    m = or m 2
+  end
+  c = ld64 k 4
+  if ne c 0
+    m = or m 4
+  end
+  ret m
 endfn

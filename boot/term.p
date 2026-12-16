@@ -63,7 +63,7 @@ fn tile_geom i:i64
   call sset b h
 endfn
 
-fn gget k:i64 -> i64
+fn tgeo k:i64 -> i64
   b = add S_G k
   r = call sget b
   ret r
@@ -511,10 +511,10 @@ endfn
 
 fn draw_tile i:i64 ph:i64
   call tile_geom i
-  x = call gget 0
-  y = call gget 1
-  w = call gget 2
-  h = call gget 3
+  x = call tgeo 0
+  y = call tgeo 1
+  w = call tgeo 2
+  h = call tgeo 3
   f = call sget S_FT
   foc = 0
   if eq f i

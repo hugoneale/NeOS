@@ -267,9 +267,9 @@ endfn
 
 fn tprint k:i64
   o = call tslot
-  n = call text k
+  n = call ntext k
   tl = static TL
-  tx = static TXT
+  tx = static NTXT
   for j 0 n
     c = ld8 tx j
     p = add o j
@@ -280,8 +280,8 @@ endfn
 fn tprint_cmd
   o = call tslot
   tl = static TL
-  tx = static TXT
-  n = call text T_PROMPT
+  tx = static NTXT
+  n = call ntext T_PROMPT
   for j 0 n
     c = ld8 tx j
     p = add o j
@@ -344,7 +344,7 @@ fn term_exec !hw
   end
   hit = 0
   if eq w0 0x706c6568
-    call tprint T_HELP
+    call tprint T_THELP
     hit = 1
   end
   if eq w0 0x726576
@@ -454,6 +454,7 @@ const S_PI 29
 const S_FULL 30
 const S_BROK 31
 const S_RS 32
+const S_SHELL 90
 
 ; draw the static layer of a screen into FB, then cache it in SCN
 fn build_static scr:i64 !hw
@@ -541,7 +542,14 @@ fn draw_dyn scr:i64 ph:i64 !hw
     call trace_dyn
   end
   if eq scr SC_NEOS
-    call neos_frame
+    sh = call sget S_SHELL
+    if eq sh 1
+      fb = static FB
+      call shell_draw fb
+      call rect 0 0 1920 1080
+    else
+      call neos_frame
+    end
   end
 endfn
 
@@ -636,7 +644,7 @@ fn neos_frame !hw
   t0 = call sget S_T0
   t = rdtsc
   t = sub t t0
-  t = shr t 25
+  t = shr t NEOS_TS
   call prev_box_restore
   call box_clear
   if ge t 84
@@ -847,6 +855,13 @@ fn handle_key key:i64 !hw
     ret
   end
   if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      ; the NeOS shell owns the keyboard now
+      md = call kbd_mods
+      call shell_event 4 key md
+      ret
+    end
     if eq key 27
       call sset S_SEL 0
       call sset S_CD -1
@@ -875,6 +890,7 @@ fn menu_go sel:i64 !hw
 endfn
 
 fn neos_enter !hw
+  call sset S_SHELL 0
   call sset S_TMR 0
   call sset S_PI 0
   t = rdtsc
@@ -964,7 +980,7 @@ endfn
 ; 1 when a new ~33 ms tick has begun
 fn pulse !hw -> i64
   t = rdtsc
-  t = shr t 25
+  t = shr t NEOS_TS
   l = call sget S_LP
   if eq t l
     ret 0
@@ -1031,8 +1047,24 @@ fn work_step !hw
     ret
   end
   if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      call shell_tick
+      call sset S_FORCE 1
+      ret
+    end
     if eq pl 1
       call tick_tmr pl
+      call sset S_FORCE 1
+    end
+    ; the start-up has played: hand over to the NeOS shell
+    t0 = call sget S_T0
+    t = rdtsc
+    t = sub t t0
+    t = shr t NEOS_TS
+    if gt t 760
+      call shell_init
+      call sset S_SHELL 1
       call sset S_FORCE 1
     end
     ret

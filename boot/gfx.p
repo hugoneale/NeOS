@@ -100,16 +100,16 @@ fn tbuf_w fnt:i64 s:buf -> i64
 endfn
 
 fn tx fnt:i64 x:i64 y:i64 k:i64 col:i64 -> i64
-  b = static TXT
-  n = call text k
+  b = static NTXT
+  n = call ntext k
   s = slice b 0 n
   w = call tbuf fnt x y s col
   ret w
 endfn
 
 fn tx_w fnt:i64 k:i64 -> i64
-  b = static TXT
-  n = call text k
+  b = static NTXT
+  n = call ntext k
   s = slice b 0 n
   w = call tbuf_w fnt s
   ret w
@@ -277,7 +277,7 @@ fn span_aa py:i64 xa:i64 xb:i64 col:i64 a:i64
 endfn
 
 ; glass card: drop shadow, hairline edge, frosted white body, top gloss line
-fn card x:i64 y:i64 w:i64 h:i64 r:i64
+fn ncard x:i64 y:i64 w:i64 h:i64 r:i64
   fb = static FB
   call fx_rect x y w h r
   call soft_shadow 24 64 22 0x5a1020
