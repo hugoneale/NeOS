@@ -470,27 +470,31 @@ fn text k:i64 -> i64
     st64 b 2 0x656369
     n = 19
   end
-  ; 'Wipe after 10 failed sign-ins'
+  ; 'Wipe drive key after 5 wrong passwords'
   if eq k T_WIPE1
-    st64 b 0 0x7466612065706957
-    st64 b 1 0x6166203031207265
-    st64 b 2 0x6769732064656c69
-    st64 b 3 0x736e692d6e
-    n = 29
+    st64 b 0 0x6972642065706957
+    st64 b 1 0x612079656b206576
+    st64 b 2 0x7720352072657466
+    st64 b 3 0x73617020676e6f72
+    st64 b 4 0x7364726f7773
+    n = 38
   end
-  ; 'Wipe only when I choose'
+  ; 'Opt-in wipe, only when I choose'
   if eq k T_WIPE2
-    st64 b 0 0x6c6e6f2065706957
-    st64 b 1 0x49206e6568772079
-    st64 b 2 0x65736f6f686320
-    n = 23
+    st64 b 0 0x77206e692d74704f
+    st64 b 1 0x6c6e6f202c657069
+    st64 b 2 0x49206e6568772079
+    st64 b 3 0x65736f6f686320
+    n = 31
   end
-  ; 'Never wipe (recommended)'
+  ; 'Never wipe, growing delay (default)'
   if eq k T_WIPE3
     st64 b 0 0x697720726576654e
-    st64 b 1 0x6f63657228206570
-    st64 b 2 0x296465646e656d6d
-    n = 24
+    st64 b 1 0x776f7267202c6570
+    st64 b 2 0x616c656420676e69
+    st64 b 3 0x7561666564282079
+    st64 b 4 0x29746c
+    n = 35
   end
   ; 'Wipe on failed sign-ins'
   if eq k T_SETWIPE

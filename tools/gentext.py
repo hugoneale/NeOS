@@ -65,9 +65,9 @@ PREFT|Make it yours
 LAVA_T|Animated lava lamp background
 TIPS_T|Show tips at sign-in
 WIPET|Protect this device
-WIPE1|Wipe after 10 failed sign-ins
-WIPE2|Wipe only when I choose
-WIPE3|Never wipe (recommended)
+WIPE1|Wipe drive key after 5 wrong passwords
+WIPE2|Opt-in wipe, only when I choose
+WIPE3|Never wipe, growing delay (default)
 SETWIPE|Wipe on failed sign-ins
 STEPN|You can change all of this later in Settings
 NOTE1|New note

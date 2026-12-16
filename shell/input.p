@@ -139,6 +139,11 @@ fn wipe_device
 endfn
 
 fn do_enter_login
+  lk = call pget 4
+  now = call mo_clock
+  if lt now lk
+    ret
+  end
   n = call gget G_PWLEN
   h = call pw_hash
   want = call gget G_PWHASH
@@ -157,8 +162,19 @@ fn do_enter_login
     f = add f 1
     call pset P_FAILS f
     wm = call wipe_mode
+    if eq wm 3
+      d = f
+      if gt d 10
+        d = 10
+      end
+      d = shl 1 d
+      d = mul d 1000
+      now = call mo_clock
+      d = add d now
+      call pset 4 d
+    end
     if eq wm 1
-      if ge f 10
+      if ge f 5
         call wipe_device
       end
     end
