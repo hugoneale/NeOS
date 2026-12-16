@@ -2,6 +2,10 @@ target bare
 ; ---------------------------------------------------------------- NeBoot hardware layer, all P-Type
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
+; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
+; address of the FIRST static (0x248000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
+static DISK 12582912
+const RD_MARK 0x4d4152534f454e
 const SW 1920
 const SH 1080
 static FB 8294400
@@ -20,6 +24,8 @@ fn vbe i:i64 v:i64 !hw
 endfn
 
 ; BAR0 of the first PCI display with vendor 0x1234 device 0x1111, or 0
+; Finds the first PCI VGA-class display (QEMU std, virtio-vga, QXL, Boxes/virt-manager defaults), moves its BAR0 to
+; 0xfd000000 and turns memory decoding on, so the same constant-address framebuffer works everywhere. Returns the BAR.
 fn findlfb -> i64 !hw
   r = 0
   for dev 0 32
@@ -27,11 +33,31 @@ fn findlfb -> i64 !hw
     a = or a 0x80000000
     outl 0xcf8 a
     id = inl 0xcfc
-    if eq id 0x11111234
-      a = or a 0x10
-      outl 0xcf8 a
-      r = inl 0xcfc
-      r = and r 0xfffffff0
+    if ne id 0xffffffff
+      c = or a 8
+      outl 0xcf8 c
+      cl = inl 0xcfc
+      cl = shr cl 16
+      if eq cl 0x300
+        if eq r 0
+          cm = or a 4
+          outl 0xcf8 cm
+          outl 0xcfc 0
+          b0 = or a 0x10
+          outl 0xcf8 b0
+          old = inl 0xcfc
+          outl 0xcfc 0xfd000000
+          t = and old 6
+          if eq t 4
+            b1 = or a 0x14
+            outl 0xcf8 b1
+            outl 0xcfc 0
+          end
+          outl 0xcf8 cm
+          outl 0xcfc 7
+          r = 0xfd000000
+        end
+      end
     end
   end
   ret r
@@ -197,7 +223,57 @@ fn ata_wait !hw -> i64
   ret 0
 endfn
 
+fn ram_on -> i64
+  d = static DISK
+  m = ld64 d 0
+  if eq m RD_MARK
+    ret 1
+  end
+  ret 0
+endfn
+
+; sector lba of the RAM drive, 64 quadwords at DISK + 512 + lba*512
+fn ram_get lba:i64 b:buf -> i64
+  d = static DISK
+  top = len d
+  top = shr top 9
+  top = sub top 1
+  if uge lba top
+    ret 0
+  end
+  q = shl lba 6
+  q = add q 64
+  for i 0 64
+    j = add q i
+    v = ld64 d j
+    st64 b i v
+  end
+  ret 1
+endfn
+
+fn ram_put lba:i64 b:buf -> i64
+  d = static DISK
+  top = len d
+  top = shr top 9
+  top = sub top 1
+  if uge lba top
+    ret 0
+  end
+  q = shl lba 6
+  q = add q 64
+  for i 0 64
+    j = add q i
+    v = ld64 b i
+    st64 d j v
+  end
+  ret 1
+endfn
+
 fn ata_present !hw -> i64
+  rm = call ram_on
+  if ne rm 0
+    ret 1
+  end
   s = inb 0x1f7
   if eq s 0xff
     ret 0
@@ -237,6 +313,11 @@ fn ata_drq !hw -> i64
 endfn
 
 fn ata_read lba:i64 buf512:buf !hw -> i64
+  rm = call ram_on
+  if ne rm 0
+    r = call ram_get lba buf512
+    ret r
+  end
   w = call ata_wait
   if eq w 0
     ret 0
@@ -265,6 +346,11 @@ fn ata_write lba:i64 buf512:buf !hw -> i64
   q = ld64 ro 0
   if ne q 0
     ret 0
+  end
+  rm = call ram_on
+  if ne rm 0
+    r = call ram_put lba buf512
+    ret r
   end
   w = call ata_wait
   if eq w 0
@@ -318,6 +404,19 @@ endfn
 
 ; read n sectors starting at lba into b (which holds at least n*512 bytes)
 fn ata_read_n lba:i64 n:i64 b:buf !hw -> i64
+  rm = call ram_on
+  if ne rm 0
+    for k 0 n
+      sl = add lba k
+      off = shl k 9
+      sb = slice b off 512
+      r = call ram_get sl sb
+      if eq r 0
+        ret 0
+      end
+    end
+    ret 1
+  end
   for k 0 n
     w = call ata_wait
     if eq w 0

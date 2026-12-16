@@ -1,13 +1,14 @@
 # Running NeOS in a virtual machine
 
-You need two files: `neos.iso` (boots NeBoot through GRUB) and `neos-disk.img` (the NeOS drive: NeSecure header,
-asset pack, Bedrock, encrypted volume). NeBoot reads the drive over legacy IDE, so it must be the **primary IDE master**.
+`neos.iso` is self-contained: the NeOS drive (NeSecure header, asset pack, Bedrock, encrypted volume) is inside the boot
+file and runs from RAM, so no disk has to be attached. Changes (such as your password) last until the VM is shut down.
 
 | VM | Settings |
 |---|---|
-| QEMU | `qemu-system-x86_64 -cdrom neos.iso -boot d -m 512 -vga std -drive file=neos-disk.img,format=raw,if=ide,index=0` |
-| VirtualBox | Type Other/Unknown (64-bit), 512 MB RAM, graphics VBoxVGA, EFI **off**. Storage: IDE controller with `neos-disk.img` converted by `VBoxManage convertfromraw neos-disk.img neos-disk.vdi` as primary master, `neos.iso` as the optical drive. Boot order: optical first. |
-| VMware | Legacy BIOS (not UEFI), IDE disk using the converted image (`qemu-img convert -O vmdk`), ISO in the CD drive. |
+| GNOME Boxes / virt-manager (q35) | Create a VM from the ISO. Display: **virtio** or **VGA** (not QXL). 2 GB RAM is plenty. BIOS firmware, not UEFI. |
+| QEMU | `qemu-system-x86_64 -machine q35 -cdrom neos.iso -boot d -m 1024 -device virtio-vga` (or `-vga std`) |
+| VirtualBox | Type Other/Unknown 64-bit, 1 GB RAM, EFI off, graphics VBoxVGA, ISO in the optical drive. |
 
-Known limits: the display is the Bochs/QEMU VBE adapter at 1920x1080 (VirtualBox "VBoxVGA" and VMware may not expose it; QEMU does);
-no mouse yet (keyboard only: Super opens Start, Super+Arrows snap, Super+T new tiled terminal); no network.
+Keys: Enter continues; NeSecure wants a password of 8+ characters. In NeOS, Super opens Start, Super+Arrows snap windows,
+Super+T opens a tiled terminal. There is no mouse or network yet. Tested: QEMU q35 with virtio-vga and with std VGA, and
+the old pc machine with an IDE disk (`neos-disk.img`, still built by `tools/build-iso.sh`). QXL shows a black screen.
