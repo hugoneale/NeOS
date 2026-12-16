@@ -20,6 +20,7 @@ python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic
 | K1: IDT, exception stubs, panic bundle, PIC/PIT, LAPIC timer, PS/2 keyboard and mouse interrupts (P-Type 1.1 `isr`/`esr` functions) | done, see [docs/KERNEL.md](docs/KERNEL.md) |
 | K2: physical frame allocator, 4-level paging above 4 GiB with null guard and read-only code, kernel heap | done |
 | K3: preemptive scheduler with priority classes and a policy table, kernel threads, capabilities, synchronous IPC with capability transfer and revocation | done |
+| ST1: PCI, virtio-blk, AHCI and NVMe drivers; NeSecure volume in the kernel; NeFS with a journal; VFS; saved settings and accounts that survive reboot | done, see [docs/STORAGE.md](docs/STORAGE.md) |
 | K3b: ring 3, syscalls, per-process address spaces; AArch64 kernel | next |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
