@@ -1,0 +1,489 @@
+; apps/sdk.p: the NeOS app SDK, written in compact P-Type (lowered by `p op`, see tools/build_sim.sh).
+; An app is four handlers the shell calls, dispatched by app id in apps/apps.p:
+;     <app>_draw  win x y w h     draw into the frame; register hit regions while drawing
+;     <app>_click win hit x y     a click landed on region `hit` (0 = background) at window-relative x y
+;     <app>_key   win c mods      the focused window got a key
+;     <app>_tick  win             once per shell tick, for apps that animate or sample
+; State lives in per-window cells (as_get / as_set) or in the app's own static buffers; the framework
+; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
+; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
+; See docs/APPS.md.
+const NAPPS 10
+const A_START 0
+const A_FILES 1
+const A_BROWSER 2
+const A_TERM 3
+const A_SET 4
+const A_EDIT 5
+const A_VEGA 6
+const A_CALC 7
+const A_IMG 8
+const A_TASK 9
+; per-window state: 128 cells each, 16 windows
+static AST 16384
+; persistent settings (Settings app, read by the shell): 64 cells
+static SETS 512
+const S_DARK 0
+const S_ACC 1
+const S_BRIGHT 2
+const S_VOL 3
+const S_WIFI 4
+const S_BT 5
+const S_NOTIF 6
+const S_WIPE 7
+const S_WIPEN 8
+const S_TELEM 9
+const S_REDUCE 10
+const S_VEGA 11
+const S_LOCK 12
+const S_CONTRAST 13
+const S_BIGTEXT 14
+const S_NIGHT 15
+const S_CLOCK24 16
+const S_INIT 63
+const APP_CARD 8
+; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
+static AX 64
+const X_WIN 0
+const X_HOT 1
+const X_KIND 2
+const IC_FILE 0
+const IC_DIR 1
+
+fn as_get id:i64 k:i64 -> i64
+  t = static AST
+  ret t.u64[id * 128 + k]
+endfn
+
+fn as_set id:i64 k:i64 v:i64
+  t = static AST
+  t.u64[id * 128 + k] = v
+endfn
+
+fn set_get k:i64 -> i64
+  t = static SETS
+  ret t.u64[k]
+endfn
+
+fn set_put k:i64 v:i64
+  t = static SETS
+  t.u64[k] = v
+endfn
+
+fn sets_init
+  t = static SETS
+  if t.u64[S_INIT] != 0
+    ret
+  end
+  t.u64[S_INIT] = 1
+  t.u64[S_ACC] = 0
+  t.u64[S_BRIGHT] = 100
+  t.u64[S_VOL] = 60
+  t.u64[S_WIFI] = 1
+  t.u64[S_BT] = 1
+  t.u64[S_NOTIF] = 1
+  t.u64[S_WIPE] = 0
+  t.u64[S_WIPEN] = 10
+  t.u64[S_TELEM] = 0
+  t.u64[S_VEGA] = 1
+endfn
+
+; ---------------------------------------------------------------- theme
+fn th_dark -> i64
+  ret set_get(S_DARK)
+endfn
+
+fn th_ink -> i64
+  if set_get(S_DARK) != 0
+    ret 0xf6eaec
+  end
+  ret 0x300f12
+endfn
+
+fn th_muted -> i64
+  if set_get(S_DARK) != 0
+    ret 0xb9a2a8
+  end
+  ret 0x7d5c62
+endfn
+
+fn th_line -> i64
+  if set_get(S_DARK) != 0
+    ret 0x4a3a40
+  end
+  ret 0xebd5da
+endfn
+
+; the content card behind every app: light or dark glass
+fn th_card -> i64
+  if set_get(S_DARK) != 0
+    ret 0x1b1218
+  end
+  ret 0xffffff
+endfn
+
+fn th_card_a -> i64
+  if set_get(S_DARK) != 0
+    ret 240
+  end
+  ret 150
+endfn
+
+fn th_acc -> i64
+  a = set_get(S_ACC)
+  c = 0xc8102e
+  if a == 1
+    c = 0xf0932f
+  end
+  if a == 2
+    c = 0x2f80ed
+  end
+  if a == 3
+    c = 0x2f9e55
+  end
+  if a == 4
+    c = 0x9b51e0
+  end
+  if a == 5
+    c = 0x7d8594
+  end
+  ret c
+endfn
+
+; ---------------------------------------------------------------- text
+fn fasc f:i64 -> i64
+  if f == F_BODY
+    ret F_BODY_ASC
+  end
+  if f == F_SMALL
+    ret F_SMALL_ASC
+  end
+  if f == F_ROWT
+    ret F_ROWT_ASC
+  end
+  if f == F_MONO
+    ret F_MONO_ASC
+  end
+  if f == F_MONO2
+    ret F_MONO2_ASC
+  end
+  if f == F_H2
+    ret F_H2_ASC
+  end
+  if f == F_BTN
+    ret F_BTN_ASC
+  end
+  if f == F_SUB
+    ret F_SUB_ASC
+  end
+  if f == F_TINY
+    ret F_TINY_ASC
+  end
+  if f == F_SUB2
+    ret F_SUB2_ASC
+  end
+  ret F_BODY_ASC
+endfn
+
+; widget context: the window a handler is working for; one-shot hot and kind flags for the next widget
+fn cw_set win:i64
+  a = static AX
+  a.u64[X_WIN] = win
+endfn
+
+fn cw -> i64
+  a = static AX
+  ret a.u64[X_WIN]
+endfn
+
+fn hot_set v:i64
+  a = static AX
+  a.u64[X_HOT] = v
+endfn
+
+fn hot_take -> i64
+  a = static AX
+  v = a.u64[X_HOT]
+  a.u64[X_HOT] = 0
+  ret v
+endfn
+
+fn kind_set v:i64
+  a = static AX
+  a.u64[X_KIND] = v
+endfn
+
+fn kind_take -> i64
+  a = static AX
+  v = a.u64[X_KIND]
+  a.u64[X_KIND] = 0
+  ret v
+endfn
+
+; pack width and colour into one argument (fit) and radius, colour and opacity (pk): P-Type calls take 6 argument slots
+fn fit w:i64 col:i64 -> i64
+  ret (w << 24) | col
+endfn
+
+fn pk r:i64 col:i64 a:i64 -> i64
+  ret (r << 40) | (a << 24) | col
+endfn
+
+; ---------------------------------------------------------------- text
+; draw s with its top at y; returns the width
+fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
+  pc = cw() * 128 + 127
+  a = static AST
+  a.u64[pc] = a.u64[pc] + len(s) * 140
+  yy = y + fasc(f)
+  ret tbuf(f, x, yy, s, col)
+endfn
+
+fn dtw f:i64 s:buf -> i64
+  ret tbuf_w(f, s)
+endfn
+
+; draw at most (wc >> 24) pixels of s in colour wc & 0xffffff: cuts, never wraps
+fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
+  n = len(s)
+  maxw = wc >> 24
+  while n > 0
+    t = slice s 0 n
+    if tbuf_w(f, t) <= maxw
+      break
+    end
+    n -= 1
+  end
+  t = slice s 0 n
+  ret dt(f, x, y, t, wc & 0xffffff)
+endfn
+
+; an app string by key
+fn dk f:i64 x:i64 y:i64 k:i64 col:i64 -> i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  ret dt(f, x, y, s, col)
+endfn
+
+fn dkw f:i64 k:i64 -> i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  ret tbuf_w(f, s)
+endfn
+
+; centred in [x, x+w)
+fn dkc f:i64 x:i64 w:i64 y:i64 k:i64 col:i64
+  tw = dkw(f, k)
+  dk(f, x + (w - tw) / 2, y, k, col)
+endfn
+
+; s centred in the width packed in wc (fit)
+fn dsc f:i64 x:i64 y:i64 s:buf wc:i64
+  tw = tbuf_w(f, s)
+  dt(f, x + ((wc >> 24) - tw) / 2, y, s, wc & 0xffffff)
+endfn
+
+fn dkr f:i64 rx:i64 y:i64 k:i64 col:i64
+  tw = dkw(f, k)
+  dk(f, rx - tw, y, k, col)
+endfn
+
+; right edge at rx
+fn dsr f:i64 rx:i64 y:i64 s:buf col:i64
+  tw = tbuf_w(f, s)
+  dt(f, rx - tw, y, s, col)
+endfn
+
+; ---------------------------------------------------------------- hit regions (window id in the high bits)
+fn hit id:i64 x:i64 y:i64 rw:i64 rh:i64
+  uw_hit_add((cw() << 12) | id, x, y, rw, rh)
+endfn
+
+; the region id under (x, y) that belongs to window w, or 0
+fn hit_at w:i64 x:i64 y:i64 -> i64
+  h = uw_hit_at(x, y)
+  if h >> 12 != w
+    ret 0
+  end
+  ret h & 4095
+endfn
+
+; ---------------------------------------------------------------- widgets
+; a rounded rectangle; p = pk(radius, colour, opacity 0..256)
+fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
+  fb = static FB
+  ; paint accounting for the Task Manager: pixels filled by the window being drawn
+  pc = cw() * 128 + 127
+  a = static AST
+  a.u64[pc] = a.u64[pc] + w * h
+  sty(p >> 40, p & 0xffffff, (p >> 24) & 0xffff)
+  flat(fb, x, y, w, h)
+endfn
+
+; the card behind an app's content: x y is the window origin, w h its size
+fn appcard x:i64 y:i64 w:i64 h:i64
+  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(12, th_card(), th_card_a()))
+endfn
+
+fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
+  if hot != 0
+    rrect(x, y, w, h, pk(h / 2, th_acc(), 256))
+    rrect(x, y, w, h / 2, pk(h / 2, 0xffffff, 40))
+  else
+    if set_get(S_DARK) != 0
+      rrect(x, y, w, h, pk(h / 2, 0xffffff, 28))
+    else
+      rrect(x, y, w, h, pk(h / 2, th_ink(), 14))
+      rrect(x, y, w, h, pk(h / 2, th_acc(), 10))
+    end
+  end
+endfn
+
+; glass button with an app-string label (hot_set(1) first for the accent look)
+fn btn id:i64 x:i64 y:i64 w:i64 k:i64
+  hot = hot_take()
+  btn_box(x, y, w, 34, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  dkc(F_BTN, x, w, y + 7, k, col)
+  hit(id, x, y, w, 34)
+endfn
+
+; button with a dynamic label
+fn btns id:i64 x:i64 y:i64 w:i64 s:buf
+  hot = hot_take()
+  btn_box(x, y, w, 34, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  dsc(F_BTN, x, y + 7, s, fit(w, col))
+  hit(id, x, y, w, 34)
+endfn
+
+; square key (calculator); kind_set(1) = function key, kind_set(2) = accent key
+fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
+  kind = kind_take()
+  w = wh >> 16
+  h = wh & 65535
+  r = h / 4
+  col = th_ink()
+  if kind == 2
+    rrect(x, y, w, h, pk(r, th_acc(), 256))
+    rrect(x, y, w, h / 2, pk(r, 0xffffff, 36))
+    col = 0xffffff
+  else
+    if kind == 1
+      rrect(x, y, w, h, pk(r, th_ink(), 22))
+    else
+      if set_get(S_DARK) != 0
+        rrect(x, y, w, h, pk(r, 0xffffff, 40))
+      else
+        rrect(x, y, w, h, pk(r, 0xffffff, 255))
+        rrect(x, y, w, h, pk(r, th_ink(), 10))
+      end
+    end
+  end
+  dsc(F_ROWT, x, y + (h - 26) / 2, s, fit(w, col))
+  hit(id, x, y, w, h)
+endfn
+
+fn toggle id:i64 x:i64 y:i64 on:i64
+  if on != 0
+    rrect(x, y, 46, 26, pk(13, th_acc(), 256))
+    rrect(x + 22, y + 3, 20, 20, pk(10, 0xffffff, 256))
+  else
+    rrect(x, y, 46, 26, pk(13, th_muted(), 120))
+    rrect(x + 4, y + 3, 20, 20, pk(10, 0xffffff, 256))
+  end
+  hit(id, x, y, 46, 26)
+endfn
+
+; slider 0..100: the whole track is one region; the click position sets the value
+fn slider id:i64 x:i64 y:i64 w:i64 v:i64
+  rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
+  fw = w * v / 100
+  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, 0xffffff, 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 60))
+  hit(id, x - 6, y, w + 12, 24)
+endfn
+
+fn slider_val x0:i64 w:i64 x:i64 -> i64
+  v = (x - x0) * 100 / w
+  ret clamp(v, 0, 100)
+endfn
+
+fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
+  if sel != 0
+    rrect(x, y, w, h, pk(8, th_acc(), 40))
+  end
+endfn
+
+; file / folder glyph in a 24 px box
+fn file_icon x:i64 y:i64 kind:i64
+  if kind == IC_DIR
+    rrect(x, y + 4, 12, 6, pk(3, 0xf2c744, 256))
+    rrect(x, y + 7, 24, 16, pk(4, 0xf7d46a, 256))
+    rrect(x, y + 7, 24, 6, pk(4, 0xffffff, 60))
+  else
+    rrect(x + 3, y, 18, 23, pk(4, 0xffffff, 256))
+    rrect(x + 3, y, 18, 23, pk(4, th_muted(), 70))
+    rrect(x + 7, y + 7, 10, 2, pk(1, th_muted(), 200))
+    rrect(x + 7, y + 12, 10, 2, pk(1, th_muted(), 200))
+    rrect(x + 7, y + 17, 6, 2, pk(1, th_muted(), 200))
+  end
+endfn
+
+; text field: s typed so far, a caret when focused
+fn tfield x:i64 y:i64 w:i64 s:buf focus:i64
+  rrect(x, y, w, 36, pk(18, 0xffffff, 235))
+  if focus != 0
+    rrect(x, y, w, 36, pk(18, th_acc(), 40))
+  end
+  rrect(x + 18, y + 35, w - 36, 1, pk(0, th_line(), 256))
+  cw2 = dtf(F_BODY, x + 16, y + 8, s, fit(w - 32, 0x300f12))
+  if focus != 0
+    rrect(x + 18 + cw2, y + 8, 2, 20, pk(1, th_acc(), 256))
+  end
+endfn
+
+fn sep x:i64 y:i64 w:i64
+  rrect(x, y, w, 1, pk(0, th_line(), 256))
+endfn
+
+; progress bar 0..100
+fn bar x:i64 y:i64 w:i64 v:i64 col:i64
+  rrect(x, y, w, 8, pk(4, th_muted(), 70))
+  fw = w * v / 100
+  if fw > 0
+    rrect(x, y, imax(fw, 8), 8, pk(4, col, 256))
+  end
+endfn
+
+; a number as text
+static NB2 64
+fn dnum f:i64 x:i64 y:i64 v:i64 col:i64 -> i64
+  b = static NB2
+  n = uw_itoa(b, 0, v)
+  s = slice b 0 n
+  ret dt(f, x, y, s, col)
+endfn
+
+fn imax a:i64 b:i64 -> i64
+  if a > b
+    ret a
+  end
+  ret b
+endfn
+
+fn imin a:i64 b:i64 -> i64
+  if a < b
+    ret a
+  end
+  ret b
+endfn

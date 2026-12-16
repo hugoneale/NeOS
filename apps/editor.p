@@ -1,0 +1,530 @@
+; apps/editor.p: Text Editor. One document in a 16 KiB buffer, line numbers, monospace text, caret you can move with the
+; arrow keys or the mouse, insert/delete/Enter/Tab, Ctrl+S save, Ctrl+F find (Enter = next match), New and Save as in the
+; toolbar. Files and the Terminal open documents here with app_open_file.
+const E_INO 0
+const E_CUR 1
+const E_LEN 2
+const E_TOP 3
+const E_MODE 4
+const E_DIRTY 5
+const E_PCOL 6
+const E_QLEN 7
+const E_NLEN 8
+const E_MSG 9
+const E_MSGT 10
+const E_VISL 11
+const E_LEFTW 12
+const ECAP 16384
+static EBUF 16384
+static EQ 40
+static EN 40
+static ETMP 64
+
+fn edit_init win:i64
+  for k 0 16
+    as_set(win, k, 0)
+  end
+  e = static EBUF
+  for i 0 ECAP
+    e[i] = 0
+  end
+endfn
+
+fn edit_say win:i64 k:i64
+  as_set(win, E_MSG, k + 1)
+  as_set(win, E_MSGT, 120)
+endfn
+
+; write the document back to its file; a new document needs a name first
+fn edit_save win:i64
+  ino = as_get(win, E_INO)
+  if ino == 0
+    as_set(win, E_MODE, 2)
+    as_set(win, E_NLEN, 0)
+    ret
+  end
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  s = slice e 0 n
+  vfs_trunc(ino, 0)
+  vfs_write(ino, 0, s, n)
+  as_set(win, E_DIRTY, 0)
+endfn
+
+; load file ino (called from apps_load); saves the current document first when it has a file and changes
+fn edit_load win:i64 ino:i64
+  if as_get(win, E_DIRTY) != 0
+    if as_get(win, E_INO) != 0
+      edit_save(win)
+    end
+  end
+  e = static EBUF
+  sz = vfs_size(ino)
+  if sz > ECAP
+    edit_say(win, AT_EDIT_TOOBIG)
+    ret
+  end
+  s = slice e 0 sz
+  n = vfs_read(ino, 0, s, sz)
+  as_set(win, E_INO, ino)
+  as_set(win, E_LEN, n)
+  as_set(win, E_CUR, 0)
+  as_set(win, E_TOP, 0)
+  as_set(win, E_DIRTY, 0)
+  as_set(win, E_MODE, 0)
+endfn
+
+fn edit_new win:i64
+  if as_get(win, E_DIRTY) != 0
+    if as_get(win, E_INO) != 0
+      edit_save(win)
+    end
+  end
+  as_set(win, E_INO, 0)
+  as_set(win, E_LEN, 0)
+  as_set(win, E_CUR, 0)
+  as_set(win, E_TOP, 0)
+  as_set(win, E_DIRTY, 0)
+  as_set(win, E_MODE, 0)
+endfn
+
+fn edit_insert win:i64 c:i64
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  cur = as_get(win, E_CUR)
+  if n >= ECAP - 1
+    ret
+  end
+  k = n
+  while k > cur
+    e[k] = e[k - 1]
+    k -= 1
+  end
+  e[cur] = c
+  as_set(win, E_LEN, n + 1)
+  as_set(win, E_CUR, cur + 1)
+  as_set(win, E_DIRTY, 1)
+endfn
+
+fn edit_delete win:i64 at:i64
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  if at < 0
+    ret
+  end
+  if at >= n
+    ret
+  end
+  for k at n
+    e[k] = e[k + 1]
+  end
+  as_set(win, E_LEN, n - 1)
+  as_set(win, E_DIRTY, 1)
+endfn
+
+; start of the line holding offset p
+fn edit_ls p:i64 -> i64
+  e = static EBUF
+  while p > 0
+    if e[p - 1] == 10
+      break
+    end
+    p -= 1
+  end
+  ret p
+endfn
+
+; end of the line holding offset p (the offset of its newline or the buffer end)
+fn edit_le win:i64 p:i64 -> i64
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  while p < n
+    if e[p] == 10
+      break
+    end
+    p += 1
+  end
+  ret p
+endfn
+
+fn edit_line_of win:i64 p:i64 -> i64
+  e = static EBUF
+  ln = 0
+  for i 0 p
+    if e[i] == 10
+      ln += 1
+    end
+  end
+  ret ln
+endfn
+
+; offset of the start of line number ln
+fn edit_line_start win:i64 ln:i64 -> i64
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  cur = 0
+  p = 0
+  while cur < ln
+    if p >= n
+      break
+    end
+    if e[p] == 10
+      cur += 1
+    end
+    p += 1
+  end
+  ret p
+endfn
+
+fn edit_find win:i64 from:i64 -> i64
+  e = static EBUF
+  q = static EQ
+  ql = as_get(win, E_QLEN)
+  n = as_get(win, E_LEN)
+  if ql == 0
+    ret 0 - 1
+  end
+  if n == 0
+    ret 0 - 1
+  end
+  for k 0 n
+    p = (from + k) % n
+    if p + ql <= n
+      ok = 1
+      for j 0 ql
+        a = e[p + j]
+        b = q[j]
+        if a >= 65
+          if a <= 90
+            a += 32
+          end
+        end
+        if b >= 65
+          if b <= 90
+            b += 32
+          end
+        end
+        if a != b
+          ok = 0
+          break
+        end
+      end
+      if ok != 0
+        ret p
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+
+fn edit_key win:i64 c:i64 mods:i64
+  mode = as_get(win, E_MODE)
+  if mods == 4
+    if c == 115
+      edit_save(win)
+      ret
+    end
+    if c == 102
+      as_set(win, E_MODE, 1)
+      ret
+    end
+    ret
+  end
+  if mode == 1
+    if c == 27
+      as_set(win, E_MODE, 0)
+      ret
+    end
+    if c == 13
+      cur = as_get(win, E_CUR)
+      f = edit_find(win, cur + 1)
+      if f >= 0
+        as_set(win, E_CUR, f)
+        as_set(win, E_MSGT, 0)
+      else
+        edit_say(win, AT_EDIT_NOTFOUND)
+      end
+      ret
+    end
+    q = static EQ
+    as_set(win, E_QLEN, uw_edit(q, as_get(win, E_QLEN), 38, c))
+    ret
+  end
+  if mode == 2
+    if c == 27
+      as_set(win, E_MODE, 0)
+      ret
+    end
+    if c == 13
+      edit_saveas(win)
+      ret
+    end
+    nb = static EN
+    as_set(win, E_NLEN, uw_edit(nb, as_get(win, E_NLEN), 31, c))
+    ret
+  end
+  cur = as_get(win, E_CUR)
+  n = as_get(win, E_LEN)
+  e = static EBUF
+  if c >= 32
+    if c <= 126
+      edit_insert(win, c)
+      as_set(win, E_PCOL, 0 - 1)
+      ret
+    end
+  end
+  if c == 13
+    edit_insert(win, 10)
+    ret
+  end
+  if c == 9
+    edit_insert(win, 32)
+    edit_insert(win, 32)
+    ret
+  end
+  if c == 8
+    if cur > 0
+      edit_delete(win, cur - 1)
+      as_set(win, E_CUR, cur - 1)
+    end
+    ret
+  end
+  if c == 127
+    edit_delete(win, cur)
+    ret
+  end
+  if c == 200
+    if cur > 0
+      as_set(win, E_CUR, cur - 1)
+    end
+    as_set(win, E_PCOL, 0 - 1)
+  end
+  if c == 201
+    if cur < n
+      as_set(win, E_CUR, cur + 1)
+    end
+    as_set(win, E_PCOL, 0 - 1)
+  end
+  if c == 202
+    edit_vert(win, 0 - 1)
+  end
+  if c == 203
+    edit_vert(win, 1)
+  end
+endfn
+
+fn edit_vert win:i64 d:i64
+  cur = as_get(win, E_CUR)
+  ls = edit_ls(cur)
+  col = as_get(win, E_PCOL)
+  if col < 0
+    col = cur - ls
+    as_set(win, E_PCOL, col)
+  end
+  if d < 0
+    if ls == 0
+      ret
+    end
+    ps = edit_ls(ls - 1)
+    pl = ls - 1 - ps
+    as_set(win, E_CUR, ps + imin(col, pl))
+  else
+    lnend = edit_le(win, cur)
+    if lnend >= as_get(win, E_LEN)
+      ret
+    end
+    ns = lnend + 1
+    nl = edit_le(win, ns) - ns
+    as_set(win, E_CUR, ns + imin(col, nl))
+  end
+endfn
+
+fn edit_saveas win:i64
+  n = as_get(win, E_NLEN)
+  if n == 0
+    ret
+  end
+  nb = static EN
+  s = slice nb 0 n
+  dir = files_path(AT_P_DOCS)
+  f = vfs_make(dir, s, VKIND_FILE)
+  if f == 0
+    ret
+  end
+  as_set(win, E_INO, f)
+  as_set(win, E_MODE, 0)
+  edit_save(win)
+endfn
+
+fn edit_click win:i64 hit:i64 x:i64 y:i64
+  if hit == 1
+    edit_new(win)
+  end
+  if hit == 2
+    edit_save(win)
+  end
+  if hit == 3
+    if as_get(win, E_MODE) == 1
+      as_set(win, E_MODE, 0)
+    else
+      as_set(win, E_MODE, 1)
+    end
+  end
+  if hit == 4
+    edit_saveas(win)
+  end
+  if hit == 5
+    as_set(win, E_MODE, 0)
+  end
+  if hit >= 200
+    ; a click in the text: line = top + row, column from the monospace advance
+    row = hit - 200
+    ln = as_get(win, E_TOP) + row
+    ls = edit_line_start(win, ln)
+    lnend = edit_le(win, ls)
+    cw1 = edit_cw()
+    col = (x - as_get(win, E_LEFTW) + cw1 / 2) / cw1
+    if col < 0
+      col = 0
+    end
+    as_set(win, E_CUR, ls + imin(col, lnend - ls))
+    as_set(win, E_PCOL, 0 - 1)
+  end
+endfn
+
+fn edit_tick win:i64
+  t = as_get(win, E_MSGT)
+  if t > 0
+    as_set(win, E_MSGT, t - 1)
+  end
+endfn
+
+fn edit_cw -> i64
+  b = static ETMP
+  b[0] = 77
+  s = slice b 0 1
+  ret dtw(F_MONO, s)
+endfn
+
+fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  appcard(x, y, w, h)
+  ink = th_ink()
+  mut = th_muted()
+  ino = as_get(win, E_INO)
+  mode = as_get(win, E_MODE)
+  top = y + TITLEH + 12
+  ; toolbar
+  bx = x + 24
+  btn(1, bx, top, 80, AT_EDIT_NEW)
+  btn(2, bx + 88, top, 80, AT_EDIT_SAVE)
+  if mode == 1
+    hot_set(1)
+  end
+  btn(3, bx + 176, top, 80, AT_EDIT_FIND)
+  ; document name and state
+  nm = static ETMP
+  nx = bx + 276
+  if ino == 0
+    dk(F_BODY, nx, top + 5, AT_EDIT_UNTITLED, ink)
+  else
+    nn = vfs_name(ino, nm)
+    ns = slice nm 0 nn
+    dtf(F_BODY, nx, top + 5, ns, fit(w - 480, ink))
+  end
+  if as_get(win, E_DIRTY) != 0
+    rrect(x + w - 44, top + 12, 10, 10, pk(5, th_acc(), 256))
+  end
+  ; find or save-as bar
+  ty0 = top + 48
+  if mode == 1
+    q = static EQ
+    _so = 0
+    _sl = as_get(win, E_QLEN)
+    qs = slice q _so _sl
+    dk(F_SMALL, bx + 4, ty0 + 8, AT_EDIT_FINDQ, mut)
+    tfield(bx + 56, ty0, 320, qs, 1)
+    ty0 += 46
+  end
+  if mode == 2
+    nb = static EN
+    _so = 0
+    _sl = as_get(win, E_NLEN)
+    ns2 = slice nb _so _sl
+    dk(F_SMALL, bx + 4, ty0 + 8, AT_EDIT_SAVEAS, mut)
+    tfield(bx + 56, ty0, 320, ns2, 1)
+    hot_set(1)
+    btn(4, bx + 388, ty0 + 1, 80, AT_EDIT_SAVE)
+    btn(5, bx + 476, ty0 + 1, 90, AT_FILES_CANCEL)
+    ty0 += 46
+  end
+  ; text area
+  rrect(x + 16, ty0, w - 32, y + h - 48 - ty0, pk(10, th_ink(), 10))
+  cw1 = edit_cw()
+  gutter = 56
+  textx = x + 16 + gutter
+  as_set(win, E_LEFTW, textx)
+  lh = 22
+  vis = (y + h - 48 - ty0 - 12) / lh
+  as_set(win, E_VISL, vis)
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  cur = as_get(win, E_CUR)
+  curline = edit_line_of(win, cur)
+  tp = uw_scroll_to(as_get(win, E_TOP), curline, vis, edit_line_of(win, n) + 1)
+  as_set(win, E_TOP, tp)
+  ls = edit_line_start(win, tp)
+  p = ls
+  maxc = (w - 32 - gutter - 16) / cw1
+  lb = static ETMP
+  blink = (gget(G_TICK) / 18) % 2
+  for r 0 vis
+    ry = ty0 + 8 + r * lh
+    if p <= n
+      lnend = edit_le(win, p)
+      ln = tp + r
+      if ln == curline
+        rrect(x + 20, ry - 1, w - 40, lh, pk(6, th_acc(), 22))
+      end
+      ; line number
+      lnn = uw_utoa(lb, 0, ln + 1)
+      lns = slice lb 0 lnn
+      dsr(F_MONO, x + 16 + gutter - 14, ry, lns, mut)
+      ll = lnend - p
+      shown = imin(ll, maxc)
+      ts = slice e p shown
+      dt(F_MONO, textx, ry, ts, ink)
+      if ln == curline
+        if mode == 0
+          if blink == 0
+            col = cur - p
+            if col <= maxc
+              rrect(textx + col * cw1, ry, 2, lh - 4, pk(1, th_acc(), 256))
+            end
+          end
+        end
+      end
+      hit(200 + r, x + 16, ry - 1, w - 32, lh)
+      p = lnend + 1
+    end
+  end
+  ; status bar
+  sy = y + h - 40
+  col2 = cur - edit_ls(cur)
+  dk(F_SMALL, x + 28, sy, AT_EDIT_LN, mut)
+  wl = dkw(F_SMALL, AT_EDIT_LN)
+  sb = static ETMP
+  a1 = dnum(F_SMALL, x + 28 + wl, sy, curline + 1, mut)
+  wc = dkw(F_SMALL, AT_EDIT_COL)
+  dk(F_SMALL, x + 28 + wl + a1, sy, AT_EDIT_COL, mut)
+  a2 = dnum(F_SMALL, x + 28 + wl + a1 + wc, sy, col2 + 1, mut)
+  a3 = dnum(F_SMALL, x + 220, sy, n, mut)
+  dk(F_SMALL, x + 220 + a3, sy, AT_EDIT_CHARS, mut)
+  k2 = AT_EDIT_SAVED
+  if as_get(win, E_DIRTY) != 0
+    k2 = AT_EDIT_MODIFIED
+  end
+  dkr(F_SMALL, x + w - 28, sy, k2, mut)
+  if as_get(win, E_MSGT) > 0
+    dk(F_SMALL, x + 420, sy, as_get(win, E_MSG) - 1, th_acc())
+  end
+endfn

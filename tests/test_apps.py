@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""App tests: drive the real shell (build/neos-sim) through Start, keys and clicks and check app state with the simulator's E checks.
+   E 6 win used | E 11 cell value (per-window app state, cell = window * 128 + k) | E 12 inode size | E 13 setting value
+Run: python3 tests/test_apps.py  (builds the simulator first)"""
+import os, subprocess, sys, re
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+os.chdir(ROOT)
+from shotlib import Sc
+import shot
+
+subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
+S = open('apps/strings.txt').read()
+def string(key):
+    return re.search(r'^%s\|(.*)$' % key, S, re.M).group(1).replace('\\n', '\n')
+fails = 0
+def run(name, sc):
+    global fails
+    lines = shot.login() + sc.c
+    data = open('build/assets.bin', 'rb').read() + ('\n'.join(lines) + '\n').encode()
+    p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
+    ok = p.returncode == 0
+    print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  ' + p.stderr.decode().strip() + f' (exit {p.returncode})'))
+    if not ok: fails += 1
+
+# window ids: Getting Started is 1, the first app opened is 2, the next 3 ...
+# inodes: root 1, home 2, neo 3, Documents 4, Pictures 5, Desktop 6, Downloads 7, etc 8, system 9, welcome.txt 10 ... images 18-21, first new file 22
+
+s = Sc().app('calc').t(10)
+for ch in '12*3.5+7=': s.key(ord(ch), 0, 1)
+s.check(11, 2 * 128 + 1, 490000).check(11, 2 * 128 + 6, 0)
+for ch in 'c1/0=': s.key(ord(ch), 0, 1)
+s.check(11, 2 * 128 + 6, 2)
+run('calculator: 12*3.5+7 = 49, divide by zero is an error', s)
+
+s = Sc().app('calc').t(10)
+for ch in '9999999999*9999999999=': s.key(ord(ch), 0, 1)
+run('calculator: overflow does not trap', s)
+
+s = Sc().app('term').t(8)
+for c in ['echo hi > t.txt', 'mkdir d', 'cp t.txt d', 'cd d', 'ls', 'cd ..', 'rm t.txt', 'echo more >> d/t.txt']:
+    s.typ(c, 1).key(13, 0, 2)
+s.check(12, 24, 7)      # d/t.txt (a copy of t.txt) got 'more' appended: 2 + 4 + newline
+run('terminal: echo, mkdir, cp, cd, rm', s)
+
+s = Sc().app('term').t(8)
+for c in ['echo hi > t.txt', 'calc (12.5+7.5)*3/4', 'nosuchcommand', 'history', 'ps', 'tree', 'free', 'help']:
+    s.typ(c, 1).key(13, 0, 2)
+s.check(12, 22, 2).check(11, 2 * 128 + 4, 8)      # 2-byte file; 8 commands in the history
+run('terminal: files, calc, errors, history', s)
+
+n = len(string('C_WELCOME'))
+s = Sc().app('term').t(8)
+for c in ['cd Documents', 'edit welcome.txt']:
+    s.typ(c, 1).key(13, 0, 3)
+s.t(10).typ('abc', 1).key(115, 4, 3).check(12, 10, n + 3)     # Ctrl+S wrote the 3 typed bytes
+run('editor: open from the terminal, type, Ctrl+S saves', s)
+
+s = Sc().app('files').t(10)
+s.check(11, 2 * 128 + 0, 3)                       # F_DIR = home (inode 3)
+s.key(13, 0, 3).check(11, 2 * 128 + 0, 6)         # Enter on the first row (Desktop) goes in
+s.key(8, 0, 3).check(11, 2 * 128 + 0, 3)          # Backspace goes up
+run('files: open the home folder, Enter goes in, Backspace goes up', s)
+
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 314).check(13, 1, 2)
+run('settings: personalisation, accent swatch', s)
+s = Sc().app('sett').t(10).click(1002, 258).check(13, 2, 50)
+run('settings: brightness slider', s)
+
+s = Sc().app('calc').t(8).app('task').t(10).key(203, 0, 2).key(203, 0, 2).key(127, 0, 2).t(60).check(6, 2, 0).check(6, 3, 1)
+run('task manager: Down, Down, Delete ends the calculator', s)
+
+s = Sc().app('term').t(8)
+for c in ['cd Pictures', 'view lava.nim']: s.typ(c, 1).key(13, 0, 3)
+s.t(20).check(11, 3 * 128 + 1, 192).check(11, 3 * 128 + 2, 120)
+run('image viewer: lava.nim decodes to 192 x 120', s)
+
+s = Sc()
+for a in ['files', 'sett', 'edit', 'term', 'calc', 'imag', 'task']: s.app(a).t(6)
+s.shot(2)
+run('smoke: all apps open and render', s)
+
+print('apps: all passed' if fails == 0 else f'apps: {fails} failed')
+sys.exit(1 if fails else 0)

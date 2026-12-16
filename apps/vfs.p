@@ -1,0 +1,492 @@
+; apps/vfs.p: the NeOS virtual file system the apps use: a tree of files and folders in RAM.
+; This is the interface the storage work plugs into (NeoFS): apps only ever call the vfs_* functions below,
+; so replacing the bodies with block-device-backed ones changes nothing in Files, Editor, Terminal or Viewer.
+;   inodes are small integers (root = 1, 0 = none)    paths use '/' and may be relative to a folder inode
+;   vfs_find/vfs_make/vfs_read/vfs_write/vfs_trunc/vfs_remove/vfs_rename/vfs_copy/vfs_list/vfs_path/vfs_resolve
+const VKIND_FILE 1
+const VKIND_DIR 2
+const VMAXINO 160
+const VSTRIDE 12
+const VARENA 1048576
+const V_KIND 0
+const V_PARENT 1
+const V_OFF 2
+const V_SIZE 3
+const V_CAP 4
+const V_TIME 5
+const V_NLEN 6
+const V_NAME 7
+static VN 15360
+static VD 1048576
+static VX 256
+static VNB 64
+static VNB2 64
+
+fn vget i:i64 k:i64 -> i64
+  t = static VN
+  ret t.u64[i * VSTRIDE + k]
+endfn
+
+fn vset i:i64 k:i64 v:i64
+  t = static VN
+  t.u64[i * VSTRIDE + k] = v
+endfn
+
+fn vfs_kind i:i64 -> i64
+  ret vget(i, V_KIND)
+endfn
+
+fn vfs_size i:i64 -> i64
+  ret vget(i, V_SIZE)
+endfn
+
+fn vfs_parent i:i64 -> i64
+  ret vget(i, V_PARENT)
+endfn
+
+fn vfs_time i:i64 -> i64
+  ret vget(i, V_TIME)
+endfn
+
+; arena bytes in use (bump pointer lives in VX cell 0)
+fn vfs_used -> i64
+  x = static VX
+  ret x.u64[0]
+endfn
+
+fn vfs_files -> i64
+  n = 0
+  for i 1 VMAXINO
+    if vget(i, V_KIND) != 0
+      n += 1
+    end
+  end
+  ret n
+endfn
+
+; copy the name of i into dst, returns its length
+fn vfs_name i:i64 dst:buf -> i64
+  n = vget(i, V_NLEN)
+  t = static VN
+  for k 0 n
+    dst[k] = t.u8[(i * VSTRIDE + V_NAME) * 8 + k]
+  end
+  ret n
+endfn
+
+fn vsetname i:i64 s:buf
+  n = len(s)
+  if n > 31
+    n = 31
+  end
+  t = static VN
+  for k 0 n
+    t.u8[(i * VSTRIDE + V_NAME) * 8 + k] = s[k]
+  end
+  vset(i, V_NLEN, n)
+endfn
+
+; the child of dir called name, or 0
+fn vfs_find dir:i64 name:buf -> i64
+  b = static VNB
+  for i 1 VMAXINO
+    if vget(i, V_KIND) != 0
+      if vget(i, V_PARENT) == dir
+        n = vfs_name(i, b)
+        s = slice b 0 n
+        if uw_eq(s, n, name, len(name)) != 0
+          ret i
+        end
+      end
+    end
+  end
+  ret 0
+endfn
+
+; new file or folder under dir; 0 when the name is taken, empty, too long, or the table is full
+fn vfs_make dir:i64 name:buf kind:i64 -> i64
+  n = len(name)
+  if n == 0
+    ret 0
+  end
+  if n > 31
+    ret 0
+  end
+  if vget(dir, V_KIND) != VKIND_DIR
+    ret 0
+  end
+  if vfs_find(dir, name) != 0
+    ret 0
+  end
+  id = 0
+  for i 2 VMAXINO
+    if id == 0
+      if vget(i, V_KIND) == 0
+        id = i
+      end
+    end
+  end
+  if id == 0
+    ret 0
+  end
+  for k 0 VSTRIDE
+    vset(id, k, 0)
+  end
+  vset(id, V_KIND, kind)
+  vset(id, V_PARENT, dir)
+  vset(id, V_TIME, gget(G_TICK))
+  vsetname(id, name)
+  ret id
+endfn
+
+; make sure file i can hold cap bytes: move it to the end of the arena when it has to grow; 1 on success
+fn vgrow i:i64 cap:i64 -> i64
+  old = vget(i, V_CAP)
+  if cap <= old
+    ret 1
+  end
+  x = static VX
+  top = x.u64[0]
+  off = vget(i, V_OFF)
+  nc = (cap + 255) / 256 * 256
+  if nc < 256
+    nc = 256
+  end
+  d = static VD
+  ; the last block grows in place
+  if off + old == top
+    if off + nc <= VARENA
+      vset(i, V_CAP, nc)
+      x.u64[0] = off + nc
+      ret 1
+    end
+  end
+  if top + nc > VARENA
+    ret 0
+  end
+  sz = vget(i, V_SIZE)
+  for k 0 sz
+    d[top + k] = d[off + k]
+  end
+  vset(i, V_OFF, top)
+  vset(i, V_CAP, nc)
+  x.u64[0] = top + nc
+  ret 1
+endfn
+
+fn vfs_read i:i64 off:i64 dst:buf n:i64 -> i64
+  sz = vget(i, V_SIZE)
+  if off >= sz
+    ret 0
+  end
+  if off + n > sz
+    n = sz - off
+  end
+  d = static VD
+  base = vget(i, V_OFF) + off
+  for k 0 n
+    dst[k] = d[base + k]
+  end
+  ret n
+endfn
+
+; write n bytes of src at off (the file grows); returns bytes written
+fn vfs_write i:i64 off:i64 src:buf n:i64 -> i64
+  if vget(i, V_KIND) != VKIND_FILE
+    ret 0
+  end
+  if vgrow(i, off + n) == 0
+    ret 0
+  end
+  d = static VD
+  base = vget(i, V_OFF) + off
+  for k 0 n
+    d[base + k] = src[k]
+  end
+  if off + n > vget(i, V_SIZE)
+    vset(i, V_SIZE, off + n)
+  end
+  vset(i, V_TIME, gget(G_TICK))
+  ret n
+endfn
+
+fn vfs_trunc i:i64 n:i64
+  if n < vget(i, V_SIZE)
+    vset(i, V_SIZE, n)
+  end
+endfn
+
+; unlink a file or a folder with everything in it; 0 for the root
+fn vfs_remove i:i64 -> i64
+  if i <= 1
+    ret 0
+  end
+  if vget(i, V_KIND) == VKIND_DIR
+    for c 2 VMAXINO
+      if vget(c, V_KIND) != 0
+        if vget(c, V_PARENT) == i
+          vfs_remove(c)
+        end
+      end
+    end
+  end
+  vset(i, V_KIND, 0)
+  ret 1
+endfn
+
+fn vfs_rename i:i64 name:buf -> i64
+  p = vget(i, V_PARENT)
+  e = vfs_find(p, name)
+  if e != 0
+    ret 0
+  end
+  if len(name) == 0
+    ret 0
+  end
+  vsetname(i, name)
+  ret 1
+endfn
+
+fn vfs_is_under i:i64 anc:i64 -> i64
+  c = i
+  while c > 0
+    if c == anc
+      ret 1
+    end
+    c = vget(c, V_PARENT)
+  end
+  ret 0
+endfn
+
+; copy file or folder i under dir as name; returns the new inode
+fn vfs_copy i:i64 dir:i64 name:buf -> i64
+  if vfs_is_under(dir, i) != 0
+    if vget(i, V_KIND) == VKIND_DIR
+      ret 0
+    end
+  end
+  k = vget(i, V_KIND)
+  j = vfs_make(dir, name, k)
+  if j == 0
+    ret 0
+  end
+  if k == VKIND_FILE
+    sz = vget(i, V_SIZE)
+    vgrow(j, sz)
+    d = static VD
+    s = vget(i, V_OFF)
+    t = vget(j, V_OFF)
+    for q 0 sz
+      d[t + q] = d[s + q]
+    end
+    vset(j, V_SIZE, sz)
+  else
+    nb = static VNB2
+    for c 2 VMAXINO
+      if vget(c, V_KIND) != 0
+        if vget(c, V_PARENT) == i
+          n = vfs_name(c, nb)
+          s = slice nb 0 n
+          vfs_copy(c, j, s)
+        end
+      end
+    end
+  end
+  ret j
+endfn
+
+; children of dir sorted (folders first, then by name, ignoring case) as inode numbers into out cells; returns the count
+fn vfs_list dir:i64 out:buf64 -> i64
+  n = 0
+  cap = len(out) / 8
+  for i 2 VMAXINO
+    if vget(i, V_KIND) != 0
+      if vget(i, V_PARENT) == dir
+        if n < cap
+          out[n] = i
+          n += 1
+        end
+      end
+    end
+  end
+  ; insertion sort
+  for a 1 n
+    v = out[a]
+    b = a
+    while b > 0
+      if vless(v, out[b - 1]) == 0
+        break
+      end
+      out[b] = out[b - 1]
+      b -= 1
+    end
+    out[b] = v
+  end
+  ret n
+endfn
+
+; 1 when a sorts before b
+fn vless a:i64 b:i64 -> i64
+  ka = vget(a, V_KIND)
+  kb = vget(b, V_KIND)
+  if ka != kb
+    if ka == VKIND_DIR
+      ret 1
+    end
+    ret 0
+  end
+  p = static VNB
+  q = static VNB2
+  na = vfs_name(a, p)
+  nb = vfs_name(b, q)
+  m = imin(na, nb)
+  for k 0 m
+    x = p[k]
+    y = q[k]
+    if x >= 65
+      if x <= 90
+        x += 32
+      end
+    end
+    if y >= 65
+      if y <= 90
+        y += 32
+      end
+    end
+    if x != y
+      if x < y
+        ret 1
+      end
+      ret 0
+    end
+  end
+  if na < nb
+    ret 1
+  end
+  ret 0
+endfn
+
+; absolute path of i into dst ("/" for the root); returns the length
+fn vfs_path i:i64 dst:buf -> i64
+  if i <= 1
+    dst[0] = 47
+    ret 1
+  end
+  ; collect parents on a stack in VX cells 8..
+  x = static VX
+  d = 0
+  c = i
+  while c > 1
+    x.u64[8 + d] = c
+    d += 1
+    c = vget(c, V_PARENT)
+  end
+  n = 0
+  while d > 0
+    d -= 1
+    dst[n] = 47
+    n += 1
+    c = x.u64[8 + d]
+    rest = len(dst) - n
+    t = slice dst n rest
+    n += vfs_name(c, t)
+  end
+  ret n
+endfn
+
+; resolve path p (absolute, or relative to cwd; "." and ".." work); 0 when it does not exist
+fn vfs_resolve cwd:i64 p:buf -> i64
+  n = len(p)
+  cur = cwd
+  i = 0
+  if n > 0
+    if p[0] == 47
+      cur = 1
+      i = 1
+    end
+  end
+  nb = static VNB2
+  while i < n
+    k = 0
+    while i < n
+      if p[i] == 47
+        break
+      end
+      if k < 40
+        nb[k] = p[i]
+      end
+      k += 1
+      i += 1
+    end
+    i += 1
+    if k > 0
+      s = slice nb 0 k
+      if k == 1
+        if nb[0] == 46
+          s = slice nb 0 0
+          k = 0
+        end
+      end
+      if k == 2
+        if nb[0] == 46
+          if nb[1] == 46
+            cur = imax(vget(cur, V_PARENT), 1)
+            k = 0
+          end
+        end
+      end
+      if k > 0
+        if k > 31
+          ret 0
+        end
+        cur = vfs_find(cur, s)
+        if cur == 0
+          ret 0
+        end
+      end
+    end
+  end
+  ret cur
+endfn
+
+; ---------------------------------------------------------------- seed content
+fn vseed_dir dir:i64 k:i64 -> i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  ret vfs_make(dir, s, VKIND_DIR)
+endfn
+
+fn vseed_file dir:i64 kname:i64 ktext:i64 -> i64
+  b = static ATB
+  n = atext(kname)
+  s = slice b 0 n
+  f = vfs_make(dir, s, VKIND_FILE)
+  n = atext(ktext)
+  s = slice b 0 n
+  vfs_write(f, 0, s, n)
+  ret f
+endfn
+
+fn vfs_init
+  vset(1, V_KIND, VKIND_DIR)
+  vset(1, V_PARENT, 0)
+  vset(1, V_NLEN, 0)
+  home = vseed_dir(1, AT_D_HOME)
+  neo = vseed_dir(home, AT_D_NEO)
+  doc = vseed_dir(neo, AT_D_DOCS)
+  pic = vseed_dir(neo, AT_D_PICS)
+  vseed_dir(neo, AT_D_DESK)
+  vseed_dir(neo, AT_D_DOWN)
+  etc = vseed_dir(1, AT_D_ETC)
+  sysd = vseed_dir(1, AT_D_SYSTEM)
+  vseed_file(doc, AT_F_WELCOME, AT_C_WELCOME)
+  vseed_file(doc, AT_F_TODO, AT_C_TODO)
+  vseed_file(doc, AT_F_POEM, AT_C_POEM)
+  vseed_file(neo, AT_F_README, AT_C_README)
+  vseed_file(etc, AT_F_HOST, AT_C_HOST)
+  vseed_file(etc, AT_F_OSREL, AT_C_OSREL)
+  vseed_file(sysd, AT_F_KERN, AT_C_KERN)
+  vseed_file(sysd, AT_F_BEDROCK, AT_C_BEDROCK)
+  img_seed(pic)
+endfn

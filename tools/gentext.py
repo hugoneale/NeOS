@@ -9,8 +9,11 @@ APP1|Files
 APP2|Browser
 APP3|Terminal
 APP4|Settings
-APP5|Notes
+APP5|Editor
 APP6|VEGA
+APP7|Calculator
+APP8|Images
+APP9|Task Manager
 FILE|File
 EDIT|Edit
 VIEW|View

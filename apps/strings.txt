@@ -1,0 +1,260 @@
+# apps/strings.txt: every string the apps draw or seed (KEY|text). \n is a newline. Run apps/gentexts.py to regenerate.
+CALC_OVF|Too big
+CALC_DIV0|Cannot divide by 0
+HISTORY|History
+NOHIST|Calculations appear here.
+D_HOME|home
+D_NEO|neo
+D_DOCS|Documents
+D_PICS|Pictures
+D_DESK|Desktop
+D_DOWN|Downloads
+D_ETC|etc
+D_SYSTEM|system
+F_WELCOME|welcome.txt
+C_WELCOME|Welcome to NeOS.\n\nThis is your home folder. Files you save here live on the NeOS drive.\n\nTry the Terminal (Super+T), Files, Settings, the Calculator and the Task Manager.
+F_TODO|todo.txt
+C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hive\n- Ask VEGA to restyle the desktop
+F_POEM|lava.txt
+C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
+F_README|README.txt
+C_README|NeOS 0.4 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+F_HOST|hostname
+C_HOST|neos
+F_OSREL|os-release
+C_OSREL|NAME=NeOS\nVERSION=0.4.0\nBUILT_WITH=P-Type 1.1
+F_KERN|kernel.p
+C_KERN|NeOS kernel image, signed. Read-only.
+F_BEDROCK|bedrock.img
+C_BEDROCK|Bedrock recovery partition. Read-only.
+P_HOME|/home/neo
+P_DOCS|/home/neo/Documents
+P_PICS|/home/neo/Pictures
+P_DESK|/home/neo/Desktop
+P_DOWN|/home/neo/Downloads
+P_ROOT|/
+FILES_HOME|Home
+FILES_DOCS|Documents
+FILES_PICS|Pictures
+FILES_DESK|Desktop
+FILES_DOWN|Downloads
+FILES_SYS|System
+FILES_PLACES|Places
+FILES_BACK|Back
+FILES_UP|Up
+FILES_NEWDIR|New folder
+FILES_NEWFILE|New file
+FILES_RENAME|Rename
+FILES_COPY|Copy
+FILES_PASTE|Paste
+FILES_DELETE|Delete
+FILES_NAME|Name
+FILES_SIZE|Size
+FILES_KIND|Kind
+FILES_EMPTY|This folder is empty.
+FILES_ITEMS| items
+FILES_ITEM| item
+FILES_OK|OK
+FILES_CANCEL|Cancel
+FILES_NAMEQ|Name:
+FILES_KFOLDER|Folder
+FILES_KTEXT|Text
+FILES_KIMAGE|Image
+FILES_KFILE|File
+FILES_DRIVE|NeOS drive
+FILES_USED| used
+FILES_OF| of 1 MB
+FILES_NODEL|That one is protected.
+FILES_COPIED|Copied
+P_SYSTEM|/system
+EDIT_NEW|New
+EDIT_SAVE|Save
+EDIT_SAVEAS|Save as
+EDIT_FIND|Find
+EDIT_UNTITLED|Untitled
+EDIT_LN|Ln 
+EDIT_COL|, Col 
+EDIT_CHARS| characters
+EDIT_SAVED|Saved
+EDIT_MODIFIED|Modified
+EDIT_FINDQ|Find
+EDIT_NAMEQ|Save as (in Documents)
+EDIT_NOTFOUND|Not found
+EDIT_TOOBIG|File is too big for the editor
+EDIT_RO|Read-only file
+TERM_PROMPT_USER|neo@neos
+TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scroll.
+TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock
+TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
+TERM_HELP2B|rm [-r] x  cp a b  mv a b
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>
+TERM_NOTFOUND|command not found: 
+TERM_NOFILE|no such file or directory: 
+TERM_NOTDIR|not a directory: 
+TERM_ISDIR|is a directory: 
+TERM_RO|read-only: 
+TERM_EXISTS|already exists: 
+TERM_USAGE|usage: 
+TERM_VER|NeOS 0.4.0 neosh 0.4 built with P-Type 1.1
+TERM_ABOUT1|NeOS: an operating system written in P-Type.
+TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
+TERM_UNAME|NeOS neos 0.4.0 x86_64 P-Type
+TERM_WHOAMI|neo
+TERM_HOSTNAME|neos
+TERM_UP|up 
+TERM_SEC| seconds
+TERM_FREE|drive: 
+TERM_PSHDR|WIN  APP
+TERM_KILLED|closed window 
+TERM_OPENED|opened 
+TERM_NOAPP|unknown app: 
+TERM_DONE|done
+TERM_BADEXPR|bad expression
+TERM_LOCKING|locking
+T_C_HELP|help
+T_C_VER|ver
+T_C_ABOUT|about
+T_C_WHOAMI|whoami
+T_C_HOSTNAME|hostname
+T_C_UNAME|uname
+T_C_UPTIME|uptime
+T_C_FREE|free
+T_C_PS|ps
+T_C_HISTORY|history
+T_C_CLEAR|clear
+T_C_LOCK|lock
+T_C_LS|ls
+T_C_CD|cd
+T_C_PWD|pwd
+T_C_TREE|tree
+T_C_CAT|cat
+T_C_ECHO|echo
+T_C_MKDIR|mkdir
+T_C_TOUCH|touch
+T_C_RM|rm
+T_C_CP|cp
+T_C_MV|mv
+T_C_OPEN|open
+T_C_EDIT|edit
+T_C_VIEW|view
+T_C_CALC|calc
+T_C_KILL|kill
+VIEW_PREV|Previous
+VIEW_NEXT|Next
+VIEW_FIT|Fit
+VIEW_NONE|No image open. Open one from Files.
+VIEW_BADFMT|This image format is not supported.
+VIEW_TOOBIG|Image is larger than 640 x 480.
+VIEW_ZOOM|Zoom 
+VIEW_INFO|Images: .nim (NeOS raw) and .bmp (24-bit)
+IMG_LAVA|lava.nim
+IMG_SUNSET|sunset.nim
+IMG_BARS|bars.nim
+IMG_PHOTO|photo.bmp
+TM_PROC|Processes
+TM_PERF|Performance
+TM_NAME|Name
+TM_WIN|Window
+TM_PAINT|Paint (Mpx)
+TM_MEM|Memory
+TM_STATE|State
+TM_RUNNING|Running
+TM_MINIMISED|Minimised
+TM_END|End task
+TM_APPS| apps running
+TM_APP| app running
+TM_UP|Uptime
+TM_FILES|Files in RAM
+TM_DRIVE|File system
+TM_PAINTL|Paint load (Mpx per frame)
+TM_WINS|Open windows
+TM_MPX| Mpx
+TM_KB| KB
+TM_NOTE|Paint is the pixels an app filled in its last frame. Memory is the app's own state buffers.
+TM_SEC|s
+ST_SYSTEM|System
+ST_PERSONAL|Personalisation
+ST_NETWORK|Network
+ST_PRIVACY|Privacy and security
+ST_APPS|Apps
+ST_ACCESS|Accessibility
+ST_TIME|Time and language
+ST_ACCOUNTS|Accounts
+ST_ABOUT|About and updates
+ST_DISPLAY|Display
+ST_BRIGHT|Brightness
+ST_BRIGHT_D|Dims the whole screen.
+ST_NIGHT|Night light
+ST_NIGHT_D|Warmer colours for the evening.
+ST_SOUND|Sound
+ST_VOLUME|Volume
+ST_VOLUME_D|Applies once the audio driver lands.
+ST_THEME|Theme
+ST_THEME_D|Light or dark glass for app windows.
+ST_LIGHT|Light
+ST_DARK|Dark
+ST_ACCENT|Accent colour
+ST_ACCENT_D|Buttons, selections and highlights.
+ST_WALL|Wallpaper
+ST_WALL_V|Lava Lamp Liquid
+ST_WIFI|Wi-Fi
+ST_WIFI_D|Wireless networks.
+ST_BT|Bluetooth
+ST_BT_D|Keyboards, mice and headphones.
+ST_NETNOTE|The network stack is being built. These switches are saved and take effect when it lands.
+ST_WIPE|If the drive password is wrong
+ST_WIPE_D|NeSecure never erases your drive unless you choose to.
+ST_WIPE0|Never wipe (default)
+ST_WIPE1|Wipe after wrong attempts
+ST_WIPE2|Owner-armed only
+ST_WIPEN|Attempts before wiping
+ST_TELEM|Share diagnostics
+ST_TELEM_D|Off by default. Nothing leaves this computer.
+ST_VEGA|VEGA assistant
+ST_VEGA_D|Lets VEGA see your windows to help you.
+ST_LOCK|Lock after
+ST_LOCK_D|Locks when you stop using the computer.
+ST_LOCK0|Never
+ST_LOCKM| min
+ST_APPS_H|Installed apps
+ST_APPS_D|Core apps that ship with NeOS.
+ST_REDUCE|Reduce motion
+ST_REDUCE_D|Windows appear instantly instead of springing.
+ST_CONTRAST|High contrast
+ST_CONTRAST_D|Stronger text and borders in apps.
+ST_CLOCK24|24-hour clock
+ST_CLOCK24_D|Shown in the top bar.
+ST_LANG|Language
+ST_LANG_V|English
+ST_KEYB|Keyboard
+ST_KEYB_V|US layout
+ST_USER|Account
+ST_USER_V|Neo (administrator)
+ST_PW|Change password
+ST_PW_D|This is the password that unlocks the drive.
+ST_PW_OLD|Current password
+ST_PW_NEW|New password
+ST_PW_CONF|Confirm new password
+ST_PW_SAVE|Change password
+ST_PW_OK|Password changed
+ST_PW_WRONG|Current password is wrong
+ST_PW_MISMATCH|The new passwords do not match
+ST_PW_SHORT|Use at least 4 characters
+ST_PW_FIELD|Click a field, then type
+ST_GS|Run Getting Started again
+ST_UPD|Check for updates
+ST_UPD_OK|NeOS 0.4.0 is the newest release.
+ST_NAME|NeOS
+ST_VER|Version 0.4.0
+ST_PTYPE|Built with P-Type 1.1
+ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
+ST_DRIVE|Drive
+ST_DRIVE_V|NeSecure: ChaCha20-256, SHA-256 key stretching
+ST_HOST|Hostname
+ST_HOST_V|neos
+ST_CPU|Architecture
+ST_CPU_V|x86-64 (AArch64 next)
+ST_ON|On
+ST_OFF|Off
+CLOCK12|9:41 AM
+CLOCK24|09:41

@@ -292,6 +292,15 @@ fn app_col a:i64 -> i64
   if eq a 6
     c = 0x9b51e0
   end
+  if eq a 7
+    c = 0x2f9e55
+  end
+  if eq a 8
+    c = 0xe0568a
+  end
+  if eq a 9
+    c = 0x1f9cae
+  end
   ret c
 endfn
 
@@ -547,9 +556,12 @@ fn draw_window fb:buf id:i64
   r = call t_btn tx ty k col
   call draw_winbtns fb x y w
   call gset G_SEL id
-  call draw_app fb x y a
-  if eq a 3
-    call draw_terminal fb x y
+  hd = call apps_draw id x y w h a
+  if eq hd 0
+    call draw_app fb x y a
+    if eq a 3
+      call draw_terminal fb x y
+    end
   end
   if lt al 255
     ; al is 0..255; the blend wants 0..256
@@ -560,6 +572,7 @@ fn draw_window fb:buf id:i64
 endfn
 
 fn draw_windows fb:buf
+  call uw_hits_clear
   last = 0
   loop
     best = 0
@@ -625,7 +638,7 @@ fn draw_topbar fb:buf
   x = add x 22
   w = call t_small x 5 T_HELP INKC
   cx = sub W 28
-  call utr F_SMALL F_SMALL_ASC cx 5 T_CLOCK INKC
+  call topbar_clock cx
   ; connectivity (wifi bars) and battery
   wx = sub W 168
   call sty 1 0x300f12 235
@@ -653,23 +666,24 @@ endfn
 ; ---------------------------------------------------------------- taskbar and Start fused with Spotlight
 const TB_X0 430
 const TB_ITEM 56
+const TBW 588
 
 fn draw_taskbar fb:buf
   W = call gget G_W
   H = call gget G_H
-  x0 = sub W 420
+  x0 = sub W TBW
   x0 = shr x0 1
   y0 = sub H 64
-  call fx_rect x0 y0 420 56 28
+  call fx_rect x0 y0 TBW 56 28
   call fx_shadow fb 8 22 80
   call fxset FX_STR 520
   call material 0xffffff 40 4 3 28
   call fxset FX_KIND KIND_LIQUID
-  call fx_panel fb x0 y0 420 56
+  call fx_panel fb x0 y0 TBW 56
   sx = add x0 28
   sy = add y0 28
   call mark fb sx sy
-  for a 1 7
+  for a 1 NAPPS
     ix = mul a TB_ITEM
     ix = add ix x0
     ix = add ix 10
@@ -717,7 +731,7 @@ fn app_matches a:i64 ql:i64 -> i64
 endfn
 
 const SP_W 640
-const SP_H 360
+const SP_H 500
 
 fn sp_x -> i64
   W = call gget G_W
@@ -770,7 +784,7 @@ fn draw_start fb:buf
   end
   ry = add y 124
   n = 0
-  for a 1 7
+  for a 1 NAPPS
     m = call app_matches a ql
     if ne m 0
       if eq ql 0
@@ -944,6 +958,7 @@ fn shell_draw fb:buf
       end
     end
   end
+  call apps_post fb
   call draw_cursor fb
   call xfade_apply
 endfn

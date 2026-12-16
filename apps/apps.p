@@ -1,0 +1,262 @@
+; apps/apps.p: the app dispatcher. The shell calls these entry points; each forwards to the app by id.
+; (P-Type has no function pointers yet, PTYPE-NEEDS 22, so dispatch is an if-chain: adding an app = one line per entry point.)
+
+; default window size of an app, packed w << 16 | h
+fn app_size a:i64 -> i64
+  if a == A_FILES
+    ret (940 << 16) | 620
+  end
+  if a == A_SET
+    ret (1020 << 16) | 660
+  end
+  if a == A_EDIT
+    ret (840 << 16) | 600
+  end
+  if a == A_TERM
+    ret (760 << 16) | 460
+  end
+  if a == A_CALC
+    ret (760 << 16) | 640
+  end
+  if a == A_IMG
+    ret (860 << 16) | 620
+  end
+  if a == A_TASK
+    ret (900 << 16) | 600
+  end
+  ret (640 << 16) | 400
+endfn
+
+; 1 when the app draws itself, 0 when the shell's placeholder should
+fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
+  cw_set(win)
+  as_set(win, 126, as_get(win, 127))
+  as_set(win, 127, 0)
+  if a == A_FILES
+    files_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_SET
+    set_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_EDIT
+    edit_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_TERM
+    term_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_CALC
+    calc_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_IMG
+    view_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_TASK
+    task_draw(win, x, y, w, h)
+    ret 1
+  end
+  ret 0
+endfn
+
+fn apps_click win:i64 x:i64 y:i64
+  a = wget(win, W_APP)
+  hit = hit_at(win, x, y)
+  cw_set(win)
+  if a == A_FILES
+    files_click(win, hit, x, y)
+  end
+  if a == A_SET
+    set_click(win, hit, x, y)
+  end
+  if a == A_EDIT
+    edit_click(win, hit, x, y)
+  end
+  if a == A_TERM
+    term_click(win, hit, x, y)
+  end
+  if a == A_CALC
+    calc_click(win, hit, x, y)
+  end
+  if a == A_IMG
+    view_click(win, hit, x, y)
+  end
+  if a == A_TASK
+    task_click(win, hit, x, y)
+  end
+endfn
+
+fn apps_key win:i64 c:i64 mods:i64
+  a = wget(win, W_APP)
+  cw_set(win)
+  if a == A_FILES
+    files_key(win, c, mods)
+  end
+  if a == A_SET
+    set_key(win, c, mods)
+  end
+  if a == A_EDIT
+    edit_key(win, c, mods)
+  end
+  if a == A_TERM
+    nsh_key(win, c, mods)
+  end
+  if a == A_CALC
+    calc_key(win, c, mods)
+  end
+  if a == A_IMG
+    view_key(win, c, mods)
+  end
+  if a == A_TASK
+    task_key(win, c, mods)
+  end
+endfn
+
+fn apps_tick
+  for win 1 WMAXW
+    if wget(win, W_USED) != 0
+      a = wget(win, W_APP)
+      if a == A_FILES
+        files_tick(win)
+      end
+      if a == A_EDIT
+        edit_tick(win)
+      end
+      if a == A_TASK
+        task_tick(win)
+      end
+    end
+  end
+  ; auto-lock: Settings > Privacy and security
+  lm = lock_min(set_get(S_LOCK))
+  if lm > 0
+    if gget(G_STAGE) == ST_DESK
+      idle = gget(G_TICK) - gget(G_LASTIN)
+      if idle > lm * 60 * 30
+        gset(G_STAGE, ST_LOGIN)
+        gset(G_BAD, 0)
+        gset(G_LASTIN, gget(G_TICK))
+      end
+    end
+  end
+endfn
+
+; the whole frame after the shell drew it, before the cursor: brightness and night light
+fn apps_post fb:buf
+  b = set_get(S_BRIGHT)
+  n = set_get(S_NIGHT)
+  if b >= 100
+    if n == 0
+      ret
+    end
+  end
+  total = SW * SH
+  rm = b * 256 / 100
+  gm = rm
+  bm = rm
+  if n != 0
+    gm = rm * 235 / 256
+    bm = rm * 175 / 256
+  end
+  for i 0 total
+    c = fb.u32[i]
+    r = ((c >> 16) & 255) * rm >> 8
+    g = ((c >> 8) & 255) * gm >> 8
+    bl = (c & 255) * bm >> 8
+    fb.u32[i] = (r << 16) | (g << 8) | bl
+  end
+endfn
+
+; a window was just opened for app a
+fn apps_open win:i64 a:i64
+  for k 0 128
+    as_set(win, k, 0)
+  end
+  if a == A_FILES
+    files_init(win)
+  end
+  if a == A_SET
+    set_init(win)
+  end
+  if a == A_EDIT
+    edit_init(win)
+  end
+  if a == A_TERM
+    term_init(win)
+  end
+  if a == A_CALC
+    calc_init(win)
+  end
+  if a == A_IMG
+    view_init(win)
+  end
+  if a == A_TASK
+    task_init(win)
+  end
+endfn
+
+; a window is closing
+fn apps_closed win:i64
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    if as_get(win, E_DIRTY) != 0
+      if as_get(win, E_INO) != 0
+        edit_save(win)
+      end
+    end
+  end
+endfn
+
+; open document ino in app a (a new window, or the one already open)
+fn app_open_file a:i64 ino:i64
+  id = wm_find(a)
+  if id == 0
+    id = wm_open(a)
+  else
+    wm_restore(id)
+  end
+  if id == 0
+    ret
+  end
+  wm_raise(id)
+  apps_load(id, a, ino)
+endfn
+
+fn apps_load win:i64 a:i64 ino:i64
+  if a == A_EDIT
+    edit_load(win, ino)
+  end
+  if a == A_IMG
+    view_load(win, ino)
+  end
+endfn
+
+; name of app a into dst (from the shell's string table)
+fn app_name a:i64 dst:buf -> i64
+  b = static TXT
+  n = text(T_APP0 + a)
+  for i 0 n
+    dst[i] = b[i]
+  end
+  ret n
+endfn
+
+; the top bar clock, right edge at rx: "9:41 AM" or, with Settings > Time and language > 24-hour clock, "09:41"
+fn topbar_clock rx:i64
+  b = static ATB
+  n = atext(AT_CLOCK12)
+  if set_get(S_CLOCK24) != 0
+    n = atext(AT_CLOCK24)
+  end
+  s = slice b 0 n
+  dsr(F_SMALL, rx, 5, s, 0x300f12)
+endfn
+
+fn apps_init
+  sets_init()
+  vfs_init()
+endfn

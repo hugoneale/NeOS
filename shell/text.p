@@ -9,62 +9,65 @@ const T_APP3 5
 const T_APP4 6
 const T_APP5 7
 const T_APP6 8
-const T_FILE 9
-const T_EDIT 10
-const T_VIEW 11
-const T_GO 12
-const T_WINDOW 13
-const T_HELP 14
-const T_CLOCK 15
-const T_PROMPT 16
-const T_LS 17
-const T_GS0 18
-const T_WALL 19
-const T_SIDE 20
-const T_USER 21
-const T_SLEEP 22
-const T_GSH 23
-const T_TYPE 24
-const T_SHELLV 25
-const T_OFFLINE 26
-const T_WELCOME 27
-const T_WEL2 28
-const T_NAMEQ 29
-const T_NAME_DEF 30
-const T_PWQ 31
-const T_PW2 32
-const T_PWHINT 33
-const T_DONE 34
-const T_DONE2 35
-const T_CONT 36
-const T_LOGIN_T 37
-const T_LOGIN_H 38
-const T_LOGIN_BAD 39
-const T_SEARCH 40
-const T_PINNED 41
-const T_RESULTS 42
-const T_WEBQ 43
-const T_GS1 44
-const T_GS2 45
-const T_GS3 46
-const T_GS4 47
-const T_GS5 48
-const T_FILES1 49
-const T_FILES2 50
-const T_FILES3 51
-const T_FILES4 52
-const T_TERM1 53
-const T_TERM2 54
-const T_SET1 55
-const T_SET2 56
-const T_SET3 57
-const T_SET4 58
-const T_NOTE1 59
-const T_VEGA1 60
-const T_BROW1 61
-const T_X 62
-const T_MINUS 63
-const T_SHUT 64
+const T_APP7 9
+const T_APP8 10
+const T_APP9 11
+const T_FILE 12
+const T_EDIT 13
+const T_VIEW 14
+const T_GO 15
+const T_WINDOW 16
+const T_HELP 17
+const T_CLOCK 18
+const T_PROMPT 19
+const T_LS 20
+const T_GS0 21
+const T_WALL 22
+const T_SIDE 23
+const T_USER 24
+const T_SLEEP 25
+const T_GSH 26
+const T_TYPE 27
+const T_SHELLV 28
+const T_OFFLINE 29
+const T_WELCOME 30
+const T_WEL2 31
+const T_NAMEQ 32
+const T_NAME_DEF 33
+const T_PWQ 34
+const T_PW2 35
+const T_PWHINT 36
+const T_DONE 37
+const T_DONE2 38
+const T_CONT 39
+const T_LOGIN_T 40
+const T_LOGIN_H 41
+const T_LOGIN_BAD 42
+const T_SEARCH 43
+const T_PINNED 44
+const T_RESULTS 45
+const T_WEBQ 46
+const T_GS1 47
+const T_GS2 48
+const T_GS3 49
+const T_GS4 50
+const T_GS5 51
+const T_FILES1 52
+const T_FILES2 53
+const T_FILES3 54
+const T_FILES4 55
+const T_TERM1 56
+const T_TERM2 57
+const T_SET1 58
+const T_SET2 59
+const T_SET3 60
+const T_SET4 61
+const T_NOTE1 62
+const T_VEGA1 63
+const T_BROW1 64
+const T_X 65
+const T_MINUS 66
+const T_SHUT 67
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -106,15 +109,32 @@ fn text k:i64 -> i64
     st64 b 0 0x73676e6974746553
     n = 8
   end
-  ; 'Notes'
+  ; 'Editor'
   if eq k T_APP5
-    st64 b 0 0x7365746f4e
-    n = 5
+    st64 b 0 0x726f74696445
+    n = 6
   end
   ; 'VEGA'
   if eq k T_APP6
     st64 b 0 0x41474556
     n = 4
+  end
+  ; 'Calculator'
+  if eq k T_APP7
+    st64 b 0 0x74616c75636c6143
+    st64 b 1 0x726f
+    n = 10
+  end
+  ; 'Images'
+  if eq k T_APP8
+    st64 b 0 0x736567616d49
+    n = 6
+  end
+  ; 'Task Manager'
+  if eq k T_APP9
+    st64 b 0 0x6e614d206b736154
+    st64 b 1 0x72656761
+    n = 12
   end
   ; 'File'
   if eq k T_FILE

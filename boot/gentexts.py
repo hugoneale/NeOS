@@ -2,7 +2,7 @@
 """Generates boot/texts.p: core P-Type has no string literals yet (see docs/PTYPE-NEEDS.md), so every
 string is packed into st64 stores here. Also emits the SHA-256 constants and the PS/2 scancode maps."""
 import sys
-EXTRA = '•·↑↓—…▶✓○●→»'
+EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
 T = [
  ('T_NESECURE','NeSecure'),('T_TYPEPW','Type Password to Access'),('T_SETPW','Set a Secure Password'),
  ('T_SETSUB','Can be changed from inside NeOS, but not from outside.'),('T_CONFIRM','Confirm Password'),
