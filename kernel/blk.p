@@ -164,11 +164,7 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret 0
 endfn
 
-; stubs until the AHCI and NVMe drivers land in the next commits
-fn ahci_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
-  ret -9
-endfn
-
+; stub until the NVMe driver lands
 fn nvme_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   ret -9
 endfn

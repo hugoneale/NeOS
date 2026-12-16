@@ -16,6 +16,7 @@ cap.p
 ipc.p
 pci.p
 virtio.p
+ahci.p
 blk.p
 ktest2.p
 ktest3.p

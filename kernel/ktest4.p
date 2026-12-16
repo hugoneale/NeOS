@@ -44,6 +44,15 @@ fn k4_tests !hw
   call pr_T_PCI
   call knl
   r = call vio_init
+  if lt r 0
+    na = call ahci_init
+    if ne na 0
+      r = 0
+      call pr_AHCI
+      call kdec na
+      call knl
+    end
+  end
   if ge r 0
     cap = call blk_sectors r
     call pr_BLKCAP

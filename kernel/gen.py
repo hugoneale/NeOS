@@ -89,10 +89,11 @@ T_SPACE|spare
 PCIN|pci: functions found 
 T_PCI|pci configuration space scanned
 BLKCAP|blk0: sectors 
-T_VIO|virtio-blk writes and reads back 24 sectors across chunks
-T_BLK1|virtio-blk single sector write and read
+T_VIO|block driver writes and reads back 24 sectors across chunks
+T_BLK1|single sector write and read
 T_BLKEND|a read past the end of the device is refused
 NODISK|(no block device attached)
+AHCI|ahci: disks found 
 CMD|cmdline: 
 FRAME|frame check
 """.strip().splitlines()
