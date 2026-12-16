@@ -928,6 +928,7 @@ fn neos_enter !hw
 endfn
 
 fn bed_enter !hw
+  call vega_init
   call sset S_TT 0
   call tclear_all
   call sset S_TMR 0
@@ -997,6 +998,34 @@ fn bed_tick !hw
     if gt t 480
       call tprint T_TR7
       nx = 8
+    end
+  end
+  if eq st0 8
+    ag = call vg_get 14
+    if eq ag 0
+      if gt t 560
+        ok = call vega_present
+        if ne ok 0
+          c1 = call sget S_C1
+          c3 = call sget S_C3
+          c4 = call sget S_BROK
+          call vega_bed_start c1 c3 c4
+          call vg_set 14 1
+        else
+          call vg_set 14 2
+        end
+      end
+    end
+    if eq ag 1
+      ; Quack asks the local model about the checks, one token per tick; the answer scrolls into the trace
+      call vega_tick
+      call vega_bed_pump 0
+      call sset S_FORCE 1
+      bz = call vega_busy
+      if eq bz 0
+        call vega_bed_pump 1
+        call vg_set 14 2
+      end
     end
   end
   if ne nx st0

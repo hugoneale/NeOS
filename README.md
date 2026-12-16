@@ -21,6 +21,7 @@ tests/test_boot.sh  # boot test
 | K2: memory above 4 GiB, physical page allocator | planned |
 | K3: timer, keyboard, scheduler | planned |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
+| AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done in the shell simulator, see [docs/AI.md](docs/AI.md); ISO boot not yet tested |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
 The previous Rust prototype of the desktop lives in the original local NeOS folder; it is the design

@@ -37,6 +37,7 @@ fn shell_init
   call gset G_NEXTZ 0
   call gset G_FOCUS 0
   call fx_font
+  call vega_init
 endfn
 
 fn start_toggle
@@ -399,6 +400,13 @@ fn key_desk c:i64 mods:i64
   end
   if ne s 0
     call key_start c
+    ret
+  end
+  if ne f 0
+    fa = call wget f W_APP
+    if eq fa 6
+      call vega_key c
+    end
   end
 endfn
 
@@ -639,6 +647,7 @@ fn shell_up x:i64 y:i64
 endfn
 
 fn shell_event kind:i64 a:i64 b:i64
+  call vega_note_event
   if eq kind 1
     call shell_move a b
   end
@@ -660,4 +669,6 @@ fn shell_tick
   call mo_step
   call wm_clients
   call wm_reap
+  call vega_tick
+  call vega_reflex_tick
 endfn
