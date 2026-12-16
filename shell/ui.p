@@ -1414,6 +1414,9 @@ fn shell_draw fb:buf
       end
     end
   end
-  call draw_cursor fb
+  ci = call cursor_in_fb
+  if ne ci 0
+    call draw_cursor fb
+  end
   call xfade_apply
 endfn
