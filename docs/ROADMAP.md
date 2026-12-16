@@ -134,7 +134,17 @@ Cadence: a P-Type point release per NeOS phase gate (1.1 for B, 1.2 for C, and s
 | NeOS G to K | aarch64 and RISC-V back ends inside `pc`; GPU back end; the eight planned specialist extensions as they become needed (crypto, embedded, hardware description first) |
 | Research, always on | Measure how often a model writes correct P-Type first time (AI playbook), keep the compact form shrinking token counts, keep the gap to gcc -O2 under 1.4x |
 
-## 6. Next 30 days (proposed order)
+## 6. Release and GitHub page rule (every milestone)
+
+Hugo's standing ask: keep shipping, and keep NeOS and P-Type moving together until the whole document is built.
+
+- **Every milestone ships a tagged release** (`vX.Y.Z-alpha.N` before 1.0, matching the document's SemVer), with the ISO, release notes written by Town Crier, screenshots or video from the VM pipeline, and the gate result (section 6 of the design document).
+- **Every release updates the NeOS GitHub page** (status table, screenshots, download and RUN-IN-VM steps, this roadmap's progress percentage) and rebrands it in the current NeoGlass look and Lava Lamp Liquid logo.
+- **When the language changes, P-Type ships a matching release and its GitHub page is updated too** (CHANGELOG, benchmarks, gap analysis, family page). A NeOS release names the P-Type version it was built with.
+- **Order of a release:** P-Type release first if needed, then NeOS pins it, then NeOS tag, then both pages. One checklist per release lives in `docs/RELEASING.md` (to be added in WS0).
+- **Progress is re-measured at every release**: the section 2 table and the overall percentage in this file are updated in the same PR as the tag.
+
+## 7. Next 30 days (proposed order)
 
 1. WS0: decide Rust vs P-Type, wipe policy and hardware list; add STATE, WORKLOG, DECISIONS, RISKS; tokens.json plus codegen; CI.
 2. WS-P: P-Type 1.1 with `iret`/IDT, >4 GiB paging helpers and structs in `pc`.
@@ -143,9 +153,10 @@ Cadence: a P-Type point release per NeOS phase gate (1.1 for B, 1.2 for C, and s
 5. WS4/5: keep building the shell and apps on the current host (the UI fixes Hugo asked for are in the "Build NeOS in P-Type" thread), but behind a draw-and-input interface so it can move out of the loader unchanged.
 6. WS3: Argon2id and ML-KEM in P-Type with test vectors, independent of the kernel.
 
-## 7. Decisions needed from Hugo
+## 8. Decisions needed from Hugo
 
 1. **Rust or P-Type** for the trusted core (design doc says Rust; repo is P-Type). Recommendation: stay P-Type, make the document match.
 2. **Wipe policy** (§7.3): always silent crypto-erase, or an optional owner-armed mode. Needed before Phase C.
 3. **Hardware list** (CPU/GPU of desktop and laptop, USB size) for the first real-hardware target.
-4. Compute Chain open questions (§7.3) can wait until after v1.0.
+4. Release cadence: tag every milestone as an alpha (proposed), and 1.0.0 only at the Phase F gate.
+5. Compute Chain open questions (§7.3) can wait until after v1.0.
