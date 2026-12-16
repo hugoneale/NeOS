@@ -61,6 +61,15 @@ SET1|Display
 SET2|Network
 SET3|NeSecure
 SET4|About NeOS
+PREFT|Make it yours
+LAVA_T|Animated lava lamp background
+TIPS_T|Show tips at sign-in
+WIPET|Protect this device
+WIPE1|Wipe after 10 failed sign-ins
+WIPE2|Wipe only when I choose
+WIPE3|Never wipe (recommended)
+SETWIPE|Wipe on failed sign-ins
+STEPN|You can change all of this later in Settings
 NOTE1|New note
 VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address

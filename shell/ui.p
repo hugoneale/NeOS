@@ -192,7 +192,7 @@ fn lava_field t:i64
         if lt k 3
           r2 = 1800
         end
-        n = mul r2 190
+        n = mul r2 150
         r4 = shr r2 2
         d2 = add d2 r4
         n = udiv n d2
@@ -256,6 +256,10 @@ endfn
 
 fn wallpaper fb:buf t:i64
   ms = call mo_clock
+  nl = call pget P_NOLAVA
+  if ne nl 0
+    ms = 0
+  end
   call lava_lut
   call lava_field ms
   for cy 0 135
@@ -332,6 +336,43 @@ fn button fb:buf cx:i64 y:i64 k:i64
   call utc F_BTN F_BTN_ASC cx ty k 0xffffff
 endfn
 
+; selectable row: radio (kind 0) or switch (kind 1), x centred-left origin, width w
+fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
+  k = and kon 1023
+  on = shr kon 10
+  hh = 50
+  if gt w 400
+    hh = 34
+  end
+  hm = shr hh 1
+  call sty 14 0xffffff 255
+  call flat fb x y w hh
+  if ne on 0
+    call sty 14 0xc8102e 26
+    call flat fb x y w hh
+    call sty 14 0xc8102e 255
+    call flat fb x y 3 hh
+  end
+  call sty 14 0xebd5da 255
+  call flat fb x y w 1
+  dx = add x 28
+  dy = add y hm
+  call sty 0 0xd9c3c8 255
+  call disc fb dx dy 10
+  call sty 0 0xffffff 255
+  call disc fb dx dy 8
+  if ne on 0
+    call sty 0 0xc8102e 255
+    call disc fb dx dy 6
+  end
+  tx = add x 54
+  ty = add y 13
+  if gt w 400
+    ty = add y 5
+  end
+  r = call utx F_ROWT F_ROWT_ASC tx ty k INKC
+endfn
+
 fn draw_setup fb:buf
   H = call gget G_H
   cx = call card_cx
@@ -380,6 +421,61 @@ fn draw_setup fb:buf
     call button fb cx yb T_CONT
   end
   if eq st 3
+    call utc F_H2 F_H2_ASC cx ys T_WIPET INKC
+    wm = call wipe_mode
+    rx = sub cx 190
+    ry = add ys 56
+    o = 0
+    if eq wm 1
+      o = 1
+    end
+    onx = shl o 10
+    onx = add onx T_WIPE1
+    call opt_row fb rx ry 380 onx
+    ry = add ry 56
+    o = 0
+    if eq wm 2
+      o = 1
+    end
+    onx = shl o 10
+    onx = add onx T_WIPE2
+    call opt_row fb rx ry 380 onx
+    ry = add ry 56
+    o = 0
+    if eq wm 3
+      o = 1
+    end
+    onx = shl o 10
+    onx = add onx T_WIPE3
+    call opt_row fb rx ry 380 onx
+    call button fb cx yb T_CONT
+  end
+  if eq st 4
+    call utc F_H2 F_H2_ASC cx ys T_PREFT INKC
+    rx = sub cx 190
+    ry = add ys 56
+    nl = call pget P_NOLAVA
+    o = 1
+    if ne nl 0
+      o = 0
+    end
+    onx = shl o 10
+    onx = add onx T_LAVA_T
+    call opt_row fb rx ry 380 onx
+    ry = add ry 56
+    nt = call pget P_NOTIPS
+    o = 1
+    if ne nt 0
+      o = 0
+    end
+    onx = shl o 10
+    onx = add onx T_TIPS_T
+    call opt_row fb rx ry 380 onx
+    ry = add ry 66
+    call utc F_SMALL F_SMALL_ASC cx ry T_STEPN MUTEDC
+    call button fb cx yb T_CONT
+  end
+  if eq st 5
     call utc F_H2 F_H2_ASC cx ys T_DONE INKC
     y2 = add ys 62
     call utc F_BODY F_BODY_ASC cx y2 T_DONE2 MUTEDC
@@ -729,8 +825,30 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
     call row fb bx by T_SET2 320
     by = add by 40
     call row fb bx by T_SET3 320
-    by = add by 40
-    call row fb bx by T_SET4 320
+    by = add by 48
+    r = call t_small bx by T_SETWIPE MUTEDC
+    by = add by 26
+    wm = call wipe_mode
+    for i 1 4
+      o = 0
+      if eq wm i
+        o = 1
+      end
+      k = add T_WIPE1 i
+      k = sub k 1
+      onx = shl o 10
+      onx = add onx k
+      call opt_row fb bx by 560 onx
+      by = add by 36
+    end
+    nl = call pget P_NOLAVA
+    o = 1
+    if ne nl 0
+      o = 0
+    end
+    onx = shl o 10
+    onx = add onx T_LAVA_T
+    call opt_row fb bx by 560 onx
   end
   if eq a 5
     r = call utx F_H2 F_H2_ASC bx by T_NOTE1 INKC
@@ -1215,9 +1333,8 @@ fn draw_cursor fb:buf
     w = mul r 5
     w = shr w 3
     w = add w 2
-    xo = sub x 1
     yo = add y r
-    call flat fb xo yo w 1
+    call flat fb x yo w 1
   end
   call sty 0 0xffffff 255
   for r 2 17
