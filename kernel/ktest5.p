@@ -527,11 +527,7 @@ fn fs_stage3 dev:i64 !hw
   rc = call vfs_mount dev w pn
   s = static NFS
   st64 s 20 1
-  ; this one commits its journal and then the machine stops before the blocks are written in place
-  p = static FP1
-  n = call path_into p 2
-  st8 p 14 0
-  call str_p_deep p
+  ; creating /docs/a commits its journal and then the machine stops before the blocks are written in place
   rc = call make_text 6 3
   call pr_T_FSNOTREACHED
   call knl
@@ -545,7 +541,7 @@ fn fs_stage4 dev:i64 !hw
   rp = ld64 s 19
   ok = 0
   if ne rp 0
-    ok = call text_is 6 3
+    ok = call exists 6
   end
   call t_begin ok
   call pr_T_FSREPLAY

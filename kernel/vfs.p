@@ -598,3 +598,18 @@ fn vfs_free_blocks -> i64
   r = call nf_get 10
   ret r
 endfn
+
+; put a fresh NeFS on an already unlocked volume (a drive sealed by NeBoot has the volume but no file system yet)
+fn vfs_mkfs ninodes:i64 -> i64 !hw
+  rc = call nf_format ninodes
+  if ne rc 0
+    ret rc
+  end
+  f = static VFD
+  for i 0 64
+    st64 f i 0
+  end
+  m = static VMNT
+  st64 m 0 1
+  ret 1
+endfn

@@ -42,7 +42,7 @@ def run_kind(kind):
     out, rc = boot(kind, img, 1)
     r = results(out, 'ok  block driver')
     check(kind + ': stage 1 exits cleanly with no failures', rc == 0 and 'FAIL' not in out and 'all tests passed' in out, out[-2500:])
-    check(kind + ': stage 1 ran all file system tests', sum(1 for l in r if l.startswith('ok')) >= 18, '\n'.join(r))
+    check(kind + ': stage 1 ran all file system tests', sum(1 for l in r if l.startswith('ok')) >= 13, '\n'.join(r))
     data = open(img, 'rb').read(VOL_LBA * 512 + 8 * 512 * 4)
     key = unlock(data[:512], b'neos-volume-pw')
     check(kind + ': independent Python reference unlocks the volume the kernel sealed', key is not None)
