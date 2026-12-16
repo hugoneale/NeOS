@@ -89,6 +89,9 @@ T_SPACE|spare
 CMD|cmdline: 
 FRAME|frame check
 """.strip().splitlines()
+import glob, os
+for _f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strings_*.txt'))):
+    STRINGS += [l for l in open(_f).read().splitlines() if '|' in l]
 EXC = ["#DE divide error","#DB debug","NMI","#BP breakpoint","#OF overflow","#BR bound range","#UD invalid opcode",
  "#NM device not available","#DF double fault","coprocessor overrun","#TS invalid TSS","#NP segment not present",
  "#SS stack fault","#GP general protection","#PF page fault","reserved 15","#MF x87","#AC alignment check",
