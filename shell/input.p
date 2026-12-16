@@ -360,7 +360,7 @@ fn shell_down x:i64 y:i64
     cy = shr H 1
     by = add cy 110
     dy = sub y by
-    cx = shr W 1
+    cx = call card_cx
     dx = sub x cx
     dx = add dx 100
     if ult dy 46

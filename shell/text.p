@@ -16,44 +16,55 @@ const T_GO 12
 const T_WINDOW 13
 const T_HELP 14
 const T_CLOCK 15
-const T_WELCOME 16
-const T_WEL2 17
-const T_NAMEQ 18
-const T_NAME_DEF 19
-const T_PWQ 20
-const T_PW2 21
-const T_PWHINT 22
-const T_DONE 23
-const T_DONE2 24
-const T_CONT 25
-const T_LOGIN_T 26
-const T_LOGIN_H 27
-const T_LOGIN_BAD 28
-const T_SEARCH 29
-const T_PINNED 30
-const T_RESULTS 31
-const T_WEBQ 32
-const T_GS1 33
-const T_GS2 34
-const T_GS3 35
-const T_GS4 36
-const T_GS5 37
-const T_FILES1 38
-const T_FILES2 39
-const T_FILES3 40
-const T_FILES4 41
-const T_TERM1 42
-const T_TERM2 43
-const T_SET1 44
-const T_SET2 45
-const T_SET3 46
-const T_SET4 47
-const T_NOTE1 48
-const T_VEGA1 49
-const T_BROW1 50
-const T_X 51
-const T_MINUS 52
-const T_SHUT 53
+const T_PROMPT 16
+const T_LS 17
+const T_GS0 18
+const T_WALL 19
+const T_SIDE 20
+const T_USER 21
+const T_SLEEP 22
+const T_GSH 23
+const T_TYPE 24
+const T_SHELLV 25
+const T_OFFLINE 26
+const T_WELCOME 27
+const T_WEL2 28
+const T_NAMEQ 29
+const T_NAME_DEF 30
+const T_PWQ 31
+const T_PW2 32
+const T_PWHINT 33
+const T_DONE 34
+const T_DONE2 35
+const T_CONT 36
+const T_LOGIN_T 37
+const T_LOGIN_H 38
+const T_LOGIN_BAD 39
+const T_SEARCH 40
+const T_PINNED 41
+const T_RESULTS 42
+const T_WEBQ 43
+const T_GS1 44
+const T_GS2 45
+const T_GS3 46
+const T_GS4 47
+const T_GS5 48
+const T_FILES1 49
+const T_FILES2 50
+const T_FILES3 51
+const T_FILES4 52
+const T_TERM1 53
+const T_TERM2 54
+const T_SET1 55
+const T_SET2 56
+const T_SET3 57
+const T_SET4 58
+const T_NOTE1 59
+const T_VEGA1 60
+const T_BROW1 61
+const T_X 62
+const T_MINUS 63
+const T_SHUT 64
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -139,6 +150,67 @@ fn text k:i64 -> i64
   if eq k T_CLOCK
     st64 b 0 0x31343a39
     n = 4
+  end
+  ; 'neos $'
+  if eq k T_PROMPT
+    st64 b 0 0x2420736f656e
+    n = 6
+  end
+  ; 'ls'
+  if eq k T_LS
+    st64 b 0 0x736c
+    n = 2
+  end
+  ; 'Welcome to NeOS'
+  if eq k T_GS0
+    st64 b 0 0x20656d6f636c6557
+    st64 b 1 0x534f654e206f74
+    n = 15
+  end
+  ; 'Lava Lamp Liquid'
+  if eq k T_WALL
+    st64 b 0 0x6d614c206176614c
+    st64 b 1 0x64697571694c2070
+    n = 16
+  end
+  ; 'Favourites'
+  if eq k T_SIDE
+    st64 b 0 0x746972756f766146
+    st64 b 1 0x7365
+    n = 10
+  end
+  ; 'Neo'
+  if eq k T_USER
+    st64 b 0 0x6f654e
+    n = 3
+  end
+  ; 'Sleep'
+  if eq k T_SLEEP
+    st64 b 0 0x7065656c53
+    n = 5
+  end
+  ; 'Quick start'
+  if eq k T_GSH
+    st64 b 0 0x7473206b63697551
+    st64 b 1 0x747261
+    n = 11
+  end
+  ; 'Type here'
+  if eq k T_TYPE
+    st64 b 0 0x7265682065707954
+    st64 b 1 0x65
+    n = 9
+  end
+  ; 'neosh 0.1'
+  if eq k T_SHELLV
+    st64 b 0 0x2e302068736f656e
+    st64 b 1 0x31
+    n = 9
+  end
+  ; 'Offline'
+  if eq k T_OFFLINE
+    st64 b 0 0x656e696c66664f
+    n = 7
   end
   ; 'Welcome to NeOS'
   if eq k T_WELCOME
@@ -277,19 +349,19 @@ fn text k:i64 -> i64
     st64 b 5 0x70616e
     n = 43
   end
-  ; 'Super+Arrows snap and maXimise windows'
+  ; 'Super+Arrows snap and maximise windows'
   if eq k T_GS3
     st64 b 0 0x72412b7265707553
     st64 b 1 0x616e732073776f72
     st64 b 2 0x616d20646e612070
-    st64 b 3 0x77206573696d6958
+    st64 b 3 0x77206573696d6978
     st64 b 4 0x73776f646e69
     n = 38
   end
-  ; 'Minimise, maXimise and close are top right'
+  ; 'Minimise, maximise and close are top right'
   if eq k T_GS4
     st64 b 0 0x6573696d696e694d
-    st64 b 1 0x696d6958616d202c
+    st64 b 1 0x696d6978616d202c
     st64 b 2 0x6320646e61206573
     st64 b 3 0x6572612065736f6c
     st64 b 4 0x67697220706f7420
@@ -333,10 +405,10 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.1 X86_64 P-Type'
+  ; 'NeOS 0.1 x86_64 P-Type'
   if eq k T_TERM2
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x2034365f36385820
+    st64 b 1 0x2034365f36387820
     st64 b 2 0x657079542d50
     n = 22
   end

@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 PTYPE=${PTYPE:-../pl}   # needs P-Language with the fx buffer fix (hugoneale/P-Language, claude/project-thread-qjgxdl) until it is merged
 PC=${PC:-$PTYPE/bootstrap/pc-x86_64}
 mkdir -p build
-cat "$PTYPE/lib/fx.p" shell/text.p shell/wm.p shell/ui.p shell/input.p sim/sim_linux.p | "$PC" > build/neos-sim
+python3 boot/gentexts.py build/texts.p
+[ -f build/assets_gen.p ] || python3 tools/mkassets.py build/assets.bin build/assets_gen.p
+cat "$PTYPE/lib/fx.p" build/assets_gen.p build/texts.p boot/gfx.p shell/text.p shell/wm.p shell/ui.p shell/input.p sim/sim_linux.p | "$PC" > build/neos-sim
 chmod +x build/neos-sim
 echo "built build/neos-sim ($(wc -c < build/neos-sim) bytes)"

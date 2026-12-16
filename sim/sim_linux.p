@@ -14,6 +14,26 @@ static OUTB 8
 static HDR 32
 static CUR 8
 
+; the asset pack (build/assets.bin) comes first on stdin, then the script
+fn rd_assets !os
+  a = static ASSETS
+  tot = len a
+  n = 0
+  while lt n tot
+    r0 = sub tot n
+    r1 = r0
+    if gt r1 1048576
+      r1 = 1048576
+    end
+    s = slice a n r1
+    r = syscall 0 0 s
+    if le r 0
+      ret
+    end
+    n = add n r
+  end
+endfn
+
 fn rd_all -> i64 !os
   b = static IN
   n = 0
@@ -97,6 +117,7 @@ endfn
 fn main -> i64 !os
   fb = static FB
   in = static IN
+  call rd_assets
   n = call rd_all
   call shell_init
   bad = 0
