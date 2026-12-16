@@ -357,8 +357,10 @@ endfn
 
 ; Composite the logo layers over the restored background. Every pixel has a flow value u (0..65535, distance along
 ; the tube from the pour point). fd: how far the flat ink has run, rv: how far the glass has formed,
-; fr: how far the cherry liquid has poured (the loader), ph: phase of the flowing lava blobs.
-fn lava_draw fd:i64 rv:i64 fr:i64 ph:i64
+; fr: how far the cherry liquid has poured (the loader), ph: phase of the flowing lava blobs,
+; du: how much of each blob cycle is liquid (38000 while pumping; 65536 and up: the liquid settles, as in the reference).
+; The glass goes down first and the liquid over it: both at full strength give back the reference render.
+fn lava_draw fd:i64 rv:i64 fr:i64 ph:i64 du:i64
   fb = static FB
   a = static ASSETS
   bs = shr I_LSHELL 2
@@ -392,17 +394,24 @@ fn lava_draw fd:i64 rv:i64 fr:i64 ph:i64
           d = call blend_pm d s kf
         end
         if gt ks 0
+          sq = add bs q
+          s = ld32 a sq
+          d = call blend_pm d s ks
+          sa = s
           e = sub fr u
           lk = call ramp e 900
           if gt lk 0
             v = mul u 3
             v = sub v ph
             v = and v 0xffff
-            e = sub 38000 v
-            b1 = call ramp e 2400
-            b2 = call ramp v 2400
-            if lt b2 b1
-              b1 = b2
+            b1 = 256
+            if lt du 65536
+              e = sub du v
+              b1 = call ramp e 5000
+              b2 = call ramp v 5000
+              if lt b2 b1
+                b1 = b2
+              end
             end
             lk = mul lk b1
             lk = shr lk 8
@@ -414,17 +423,14 @@ fn lava_draw fd:i64 rv:i64 fr:i64 ph:i64
               d = call blend_pm d s lk
             end
           end
-          sq = add bs q
-          s = ld32 a sq
-          d = call blend_pm d s ks
           ; the glass arriving: a bright leading edge
           e = sub rv u
           if ge e 0
             if lt e 2600
               w = sub 2600 e
-              w = mul w 210
+              w = mul w 120
               w = div w 2600
-              al = shr s 24
+              al = shr sa 24
               w = mul w al
               w = shr w 8
               d = call mix d 0xffffff w

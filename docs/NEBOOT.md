@@ -30,10 +30,13 @@ Lava Lamp Liquid is the name of the full-NeOS look: a thick, clear glass tube in
 liquid flowing inside it. NeSecure, the NeBoot menu, Bedrock and the Terminal keep the flat, abstract mark
 (`assets/src/neos-mark-flat.svg`, traced from the brand sheet and smoothed with a Fourier fit).
 
-`assets/lava_mark.py` renders the Lava Lamp Liquid logo from that same SVG as three layers: the clear glass shell
-(rim light, inner channel walls, speculars, small trapped bubbles, floor shadow), the liquid as seen through the glass
-(plus its red caustic on the floor), and a flow map: for every pixel, how far along the tube it is from the pour point,
-going the long way round. `tools/mkassets.py` packs those layers, the flat layer, the Outfit lockup
+The finished glass logo is Hugo's own reference render (`assets/src/lava-reference.jpg`): thick clear glass with
+cherry liquid pooled in the curves and the centre cross, on warm white. `assets/lava_ref.py` cuts it into the layers
+NeBoot animates: the glass with the liquid taken out (an empty, clear tube), the liquid itself (the reference pixels,
+weighted by how red they are), the flat mark fitted over the glass (its strands line up with the tube), and a flow map:
+for every pixel, how far along the mark it is from the pour point, going the long way round. Glass plus liquid at full
+strength gives back the reference exactly, so the start-up settles on that image. (`assets/lava_mark.py`, the earlier
+procedural renderer, is kept for reference.) `tools/mkassets.py` packs those layers, the flat layer, the Outfit lockup
 ("NeOS" / "OPERATING SYSTEM") and the comet's sweep path into the asset pack.
 
 ### The start-up (only when full NeOS loads)

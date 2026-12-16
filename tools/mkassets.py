@@ -91,7 +91,7 @@ def bedrock_image():
     while len(img) < 65536: img.append(0)
     return bytes(img)
 
-L_X, L_Y = 640, 150          # where the Lava Lamp Liquid layers sit on the 1920x1080 start-up screen
+L_X, L_Y = 560, 120          # where the Lava Lamp Liquid layers sit on the 1920x1080 start-up screen
 
 def lava_layers():
     src = os.path.join(ROOT, 'assets/src')

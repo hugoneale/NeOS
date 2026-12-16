@@ -53,9 +53,8 @@ scr(D); scr(E); wait(2.5)                        # key derivation, the whole dri
 q.press('down', settle=2.5)                      # any key stops the 5 s auto-boot countdown
 q.press('ret'); scr(G); wait(12)                 # Bedrock: Quack, Gremlin, Wrench and Town Crier check the drive read-only
 q.press('right', settle=1.2); q.press('left', settle=1.2)
-q.press('ret'); scr(H); wait(14)                 # Load into Normal OS: the morph-drawn start-up
-q.press('esc'); scr(E, 2); wait(1.5)
-q.press('down', settle=1.2); q.press('down', settle=1.5); q.press('ret'); scr(F); wait(2)   # Terminal
+q.press('esc'); scr(E, 2); wait(1.5)             # back to the menu (Load into Normal OS is shown in the start-up below)
+q.press('down', settle=1.5); q.press('ret'); scr(F); wait(2)   # Terminal
 for c in ('help', 'drive'):
     q.typ(c, 0.1); wait(0.4); q.press('ret', settle=1.5)
 q.press('f3', settle=1.5); q.press('ret', settle=1.2); q.press('down', settle=1.2)     # file manager tile: open boot/
@@ -68,10 +67,8 @@ q.typ('reboot', 0.1); wait(0.5); q.press('ret')                                 
 scr(A); wait(4)                                  # drive is encrypted now: NeSecure asks for the password at boot
 q.typ('wrongpass', 0.1); wait(0.4); q.press('ret', settle=4)
 q.typ('NeOS-Quantum-2026', 0.1); wait(0.5); q.press('ret'); scr(E, 3)                           # unlocked
-scr(H, 2); wait(14)                              # no key pressed: NeOS auto-boots after 5 s
-q.press('esc'); scr(E, 4); wait(1.5)
-for _ in range(3): q.press('down', settle=1.5)
-q.press('ret'); scr(I); wait(3)                  # Exit: power off
+scr(H); wait(16)                                 # no key pressed: NeOS auto-boots after 5 s into the Lava Lamp Liquid start-up
+q.key('ret'); wait(3)                            # the NeOS shell has taken over: its setup screen
 stop = True; th.join(); q.close()
 end = time.time() - t_start
 with open('/tmp/neboot-frames.txt', 'w') as f:

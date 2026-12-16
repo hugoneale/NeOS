@@ -488,6 +488,13 @@ fn build_static scr:i64 !hw
   if eq scr SC_BED
     call bed_static
   end
+  if eq scr SC_NEOS
+    ; the plain warm white of the Lava Lamp Liquid render
+    n = mul SW SH
+    for i 0 n
+      st32 fb i 0xf8f3f2
+    end
+  end
   if eq scr SC_OFF
     act = call sget S_ACT
     if eq act 2
@@ -664,7 +671,9 @@ fn neos_frame !hw
     s2 = sar s 1
     pump = add pump s2
     ph = add ph pump
-    call lava_draw fd rv fr ph
+    du = call tween t 560 700 30000
+    du = add du 38000
+    call lava_draw fd rv fr ph du
   end
   if lt t 104
     head = call tween t 0 90 899

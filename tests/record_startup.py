@@ -36,7 +36,7 @@ def grab():
 th = threading.Thread(target=grab); th.start()
 time.sleep(1.2)
 q.press('ret'); q.wait_for('H', 1, 30)          # choose NeOS
-time.sleep(36)                                   # the whole start-up at quarter speed, then the shell takes over
+time.sleep(46)                                   # the whole start-up at quarter speed, then the shell takes over
 stop = True; th.join(); end = time.time() - t_start; q.close()
 with open('/tmp/neos-startup-frames.txt', 'w') as f:
     for n, (t, p) in enumerate(shots):
