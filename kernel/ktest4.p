@@ -53,6 +53,14 @@ fn k4_tests !hw
       call knl
     end
   end
+  if lt r 0
+    nn = call nvme_init
+    if ne nn 0
+      r = 0
+      call pr_NVME
+      call knl
+    end
+  end
   if ge r 0
     cap = call blk_sectors r
     call pr_BLKCAP

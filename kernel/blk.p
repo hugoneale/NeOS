@@ -163,8 +163,3 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   end
   ret 0
 endfn
-
-; stub until the NVMe driver lands
-fn nvme_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
-  ret -9
-endfn

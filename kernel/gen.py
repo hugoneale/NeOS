@@ -94,6 +94,7 @@ T_BLK1|single sector write and read
 T_BLKEND|a read past the end of the device is refused
 NODISK|(no block device attached)
 AHCI|ahci: disks found 
+NVME|nvme: namespace 1 attached
 CMD|cmdline: 
 FRAME|frame check
 """.strip().splitlines()

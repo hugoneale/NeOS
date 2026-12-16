@@ -17,6 +17,7 @@ ipc.p
 pci.p
 virtio.p
 ahci.p
+nvme.p
 blk.p
 ktest2.p
 ktest3.p
