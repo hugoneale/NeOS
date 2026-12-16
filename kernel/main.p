@@ -107,7 +107,9 @@ fn forced_panic !hw
   p = 0x70673d63696e6170
   x = call cmd_has p 8
   if ne x 0
-    ltr 0
+    v = shl 1 62
+    w = phys v 8
+    y = ld64 w 0
   end
   p = 0x66703d63696e6170
   x = call cmd_has p 8
@@ -165,8 +167,10 @@ fn main -> i64 !hw
   call pic_mask 0 1
   sti
   call k1_tests
+  call k2_tests
   call input_test
   call forced_panic
+  call k2_forced
   t = static TS
   f = ld64 t 0
   if eq f 0

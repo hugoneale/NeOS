@@ -53,6 +53,25 @@ CR0|cr0
 CR2|cr2
 CR3|cr3
 CR4|cr4
+MEMFREE|pmm: usable frames 
+MEMTOP|pmm: top of usable memory, MiB 
+PAGING|paging: new tables loaded, identity map to MiB 
+T_PMM|frame allocator accounting
+T_PMMLOW|page-table frames come from below 4 GiB
+T_HIGH|frames above 4 GiB reachable through the new tables
+T_VM|virtual mapping aliases its physical frame
+T_VMUNMAP|unmap removes the mapping and returns the frame
+T_GUARD|null page is unmapped, kernel code is mapped
+T_HEAP|heap blocks keep their contents across free and reuse
+T_HEAPBIG|large heap blocks map and unmap whole pages
+T_HEAPLEAK|heap and frame counts return to their start
+SKIPHIGH|(no RAM above 4 GiB in this VM)
+REASON|reason=
+R_HEAP|heap block corrupt or freed twice
+R_FRAME|physical frame freed twice
+R_OOM|out of memory
+R_CAP|invalid capability use
+R_SCHED|scheduler state corrupt
 T_BP|int3 breakpoint handled and resumed
 T_PIT|pit interrupts reach the kernel
 T_APIC|lapic timer ticks

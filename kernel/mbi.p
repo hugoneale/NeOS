@@ -1,7 +1,7 @@
 ; Multiboot information: command line and memory map.
 static CMD 256
 static MBS 64
-; MBS words: 0 mbinfo address, 1 flags, 2 cmdline length, 3 mmap address, 4 mmap length
+; MBS words: 0 mbinfo address, 1 flags, 2 cmdline length, 3 mmap address, 4 mmap length, 5 cmdline address
 
 fn mb_init !hw
   m = static MBS
@@ -14,6 +14,7 @@ fn mb_init !hw
   t = and fl 4
   if ne t 0
     cp = ld32 w 4
+    st64 m 5 cp
     src = phys cp 255
     n = 0
     for i 0 255

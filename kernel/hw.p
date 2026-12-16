@@ -83,3 +83,17 @@ fn kexit code:i64 !hw
     hlt
   end
 endfn
+
+; interrupt state around a critical section on this CPU: f = irq_save, then irq_restore f
+fn irq_save -> i64 !hw
+  f = rflags
+  f = and f 0x200
+  cli
+  ret f
+endfn
+
+fn irq_restore f:i64 !hw
+  if ne f 0
+    sti
+  end
+endfn
