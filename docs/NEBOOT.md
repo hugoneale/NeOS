@@ -3,8 +3,9 @@
 NeBoot is the first thing NeOS shows. NeSecure runs in front of it and unlocks the drive. Both are written in
 P-Type and its sisters and compiled by the self-hosted `pc` (no C, no assembler, no linker): shapes, shadows and the
 morph animation are `lib/fx.p` plus `boot/gfx.p` (dP, the design sister), the sound belongs to mP, the crypto is plain
-P-Type. It runs at 1920x1080 with Inter and JetBrains Mono, styled on the NeoGlass Light tokens in the design document
-(accent #C8102E, background #FDF6F6, ink #300F12, hairline #EBD5DA, 60 degree facet texture).
+P-Type. It runs at 1920x1080 with Outfit (the UI and wordmark face) and JetBrains Mono, styled on the NeoGlass Light
+tokens in the design document (accent #C8102E, background #FDF6F6, ink #300F12, hairline #EBD5DA, 60 degree facets).
+Outfit is under the SIL Open Font License 1.1 (assets/fonts); Inter only fills in the few symbols Outfit lacks.
 
 ```sh
 tools/build-boot.sh                 # build/neboot.bin, build/assets.bin (fonts, marks, morph path), build/bedrock.img
@@ -20,15 +21,31 @@ tests/record_demo.py out.mp4        # the full-screen capture
 |---|---|---|
 | 0 | NeSecure header | verifier hash of the password key |
 | 16 .. | asset pack: font atlases rasterised from Inter / JetBrains Mono, the flat and glass marks, the morph path | SHA-256 compiled into NeBoot; mismatch shows *ASSET FAILED* |
-| 8208 .. 8335 | Bedrock partition (64 KiB): responder manifest and recovery shell descriptor | SHA-256 compiled into NeBoot; mounted read-only, the ATA driver refuses writes while Bedrock runs |
-| 8336 .. | the NeOS volume (4096 sectors), encrypted in place | ChaCha20, per-sector signature |
+| 16400 .. 16527 | Bedrock partition (64 KiB): responder manifest and recovery shell descriptor | SHA-256 compiled into NeBoot; mounted read-only, the ATA driver refuses writes while Bedrock runs |
+| 16528 .. | the NeOS volume (4096 sectors), encrypted in place | ChaCha20, per-sector signature |
 
-## Brand
+## Brand: Lava Lamp Liquid
 
-`assets/src/neos-mark-flat.svg` is the flat vector mark, traced from the brand sheet and smoothed with a Fourier fit.
-NeSecure and the NeBoot menu use it. `assets/glass_mark.py` renders the realistic glass version from that SVG (a 2.5D
-tube with refraction, Fresnel rim, speculars, contact shadow) into `assets/src/neos-mark-glass.png`. The NeOS start-up
-uses that one. `tools/mkassets.py` packs both, at the exact sizes used, into the asset pack.
+Lava Lamp Liquid is the name of the full-NeOS look: a thick, clear glass tube in the shape of the mark, with cherry
+liquid flowing inside it. NeSecure, the NeBoot menu, Bedrock and the Terminal keep the flat, abstract mark
+(`assets/src/neos-mark-flat.svg`, traced from the brand sheet and smoothed with a Fourier fit).
+
+`assets/lava_mark.py` renders the Lava Lamp Liquid logo from that same SVG as three layers: the clear glass shell
+(rim light, inner channel walls, speculars, small trapped bubbles, floor shadow), the liquid as seen through the glass
+(plus its red caustic on the floor), and a flow map: for every pixel, how far along the tube it is from the pour point,
+going the long way round. `tools/mkassets.py` packs those layers, the flat layer, the Outfit lockup
+("NeOS" / "OPERATING SYSTEM") and the comet's sweep path into the asset pack.
+
+### The start-up (only when full NeOS loads)
+
+Timed by the TSC, so it plays at the same speed however fast the frames draw:
+
+1. A cherry comet sweeps in from the lower left, circles the screen and lands on the pour point.
+2. The abstract logo is inked from there, along the tube.
+3. It morphs into the clear glass. The glass arrives along the same path with a bright leading edge.
+4. The cherry liquid is pumped in and round the logo in beats. How far it has travelled is the loading progress, and it
+   keeps flowing in lava-lamp blobs afterwards.
+5. The NeOS / OPERATING SYSTEM lockup rises in.
 
 ## Flow
 
@@ -37,14 +54,20 @@ uses that one. `tools/mkassets.py` packs both, at the exact sizes used, into the
    password shakes the field and the drive stays sealed.
 2. **NeBoot menu**, laid out as in the boot-menu reference: **NeOS** (default, auto-boots after 5 s by the CMOS clock;
    any key stops the countdown), **NeOS Bedrock**, **NeOS Terminal**, **Exit / Shutdown**. F8 jumps to Bedrock.
-3. **NeOS start-up**, morph-drawn: the mark's outline is drawn by a pen along its own contours, the cherry body pours
-   in, then it turns into the glass mark from the centre out, and the wordmark and progress fade in.
+3. **NeOS start-up** in Lava Lamp Liquid (see Brand above): comet sweep, abstract logo, glass, pumped liquid as the
+   loader, lockup.
 4. **Bedrock**: a graphical recovery shell (window, dock, taskbar, clock) on its own read-only partition. The four
    cold-stored responders from the design document wake one at a time and do real checks: **Quack · DEBUGGER** reads the
    NeSecure header, **Gremlin · TESTER** decrypts 64 sample sectors and checks their signatures, **Wrench · DEVOPS**
    tries a write and shows the read-only partition refusing it, **Town Crier · HERALD** summarises and asks once:
    *Load into Normal OS* or *Stay in Bedrock*. Every step is logged in the Smart Trace window.
-5. **Terminal**: dark FORGE console, `help ver drive lock clear menu reboot poweroff`.
+5. **Terminal**: a tiled, keyboard-first environment. Up to four tiles are laid out the way a tiling Wayland compositor
+   does it: full, side by side, master and stack, or 2x2. **F2** opens a shell tile (`neosh`), **F3** a file manager
+   tile, **F4** closes the focused tile, **Tab** moves focus, **Esc** goes back to the menu. The shell knows `help ver
+   drive files split close clear lock menu reboot poweroff`. The file manager browses the real areas of the NeOS disk
+   (boot image, asset pack, NeSecure header, Bedrock's manifest and responders, the encrypted volume) with icons, sizes
+   and kinds. The top bar shows the workspaces, then the network (offline: QEMU gives NeBoot no network device), power
+   (on mains) and the clock from the CMOS RTC.
 
 ## Cryptography
 
@@ -78,8 +101,9 @@ uses that one. `tools/mkassets.py` packs both, at the exact sizes used, into the
   loader's code; the partition holds the manifest, not a separate shell binary yet. A/B slots are not done.
 - **The unlock design in the document** (Argon2id plus ML-KEM) is not implemented; this build uses the iterated
   SHA-256 KDF and ChaCha20 described above.
-- **Terminal** is a built-in console with `help ver drive lock clear menu reboot poweroff`; the real terminal comes with
-  the kernel.
+- **Terminal** tiles and the file manager are drawn by the loader. The file manager shows the disk's areas, not a
+  filesystem: NeOS has no filesystem yet. Workspaces 2 and 3 are shown but not switchable. The network and battery
+  icons are honest about QEMU (no network device, mains power); there are no network or battery drivers yet.
 - **NeOS** shows the start-up splash; handing over to the kernel from the other thread (PR 1) is the next step.
 - Keyboard only (PS/2 / QEMU). USB keyboards and real-hardware GOP framebuffer are not done (dP effects doc: the boot demo
   finds the QEMU/Bochs display adapter).

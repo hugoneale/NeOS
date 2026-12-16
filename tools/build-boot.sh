@@ -11,7 +11,7 @@ python3 boot/gentexts.py build/texts.p
 python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 case "$1" in
   crypto) OUT=build/crypto-test.bin; MAIN=boot/test_crypto_main.p; PARTS="boot/hw.p $PL/lib/fx.p build/texts.p boot/crypto.p" ;;
-  *)      OUT=build/neboot.bin; MAIN=boot/main.p; PARTS="boot/hw.p $PL/lib/fx.p build/assets_gen.p build/texts.p boot/crypto.p boot/gfx.p boot/ui.p" ;;
+  *)      OUT=build/neboot.bin; MAIN=boot/main.p; PARTS="boot/hw.p $PL/lib/fx.p build/assets_gen.p build/texts.p boot/crypto.p boot/gfx.p boot/ui.p boot/term.p" ;;
 esac
 cat $PARTS $MAIN | "$PC" > $OUT
 echo "built $OUT ($(wc -c < $OUT) bytes)"

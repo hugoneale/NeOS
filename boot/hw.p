@@ -125,6 +125,15 @@ fn kbd_poll !hw -> i64
   if eq sc 0x42
     ret 204
   end
+  if eq sc 0x3c
+    ret 205
+  end
+  if eq sc 0x3d
+    ret 206
+  end
+  if eq sc 0x3e
+    ret 207
+  end
   a = static KMAP
   shf = ld64 k 0
   if ne shf 0

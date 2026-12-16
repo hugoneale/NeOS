@@ -10,30 +10,40 @@ import cairosvg
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INTER = '/usr/share/fonts/opentype/inter/Inter-%s.otf'
+# Outfit (SIL Open Font License 1.1, assets/fonts): the Lava Lamp Liquid UI face. Inter fills the few symbols it lacks.
+OUTFIT = os.path.join(ROOT, 'assets/fonts/Outfit-%s.ttf')
+OUT_W = {'300': 'Light', '400': 'Regular', '500': 'Medium', '600': 'SemiBold'}
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-%s.ttf'
 # code points above ASCII, packed into single bytes 128.. (gentexts.py uses the same table)
 EXTRA = '•·↑↓—…▶✓○●→»'
 FONTS = [  # name, file, px
-    ('F_BODY', INTER % 'Regular', 17), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'SemiBold', 21),
-    ('F_TITLE', INTER % 'SemiBold', 72), ('F_SUB', INTER % 'SemiBold', 23), ('F_SUB2', INTER % 'Regular', 20),
-    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'SemiBold', 30),
-    ('F_BTN', INTER % 'SemiBold', 18), ('F_WORD', INTER % 'SemiBold', 54), ('F_TINY', INTER % 'Medium', 13),
+    ('F_BODY', OUTFIT % '400', 18), ('F_SMALL', OUTFIT % '400', 16), ('F_ROWT', OUTFIT % '500', 22),
+    ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
+    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', OUTFIT % '500', 31),
+    ('F_BTN', OUTFIT % '500', 19), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', OUTFIT % '500', 14),
 ]
 BG = (253, 246, 246)
 
 def font_blob(path, px):
     f = ImageFont.truetype(path, px)
     asc, desc = f.getmetrics()
+    from fontTools.ttLib import TTFont
+    cmap = TTFont(path).getBestCmap()
+    fb = None
+    if 'Outfit' in path:
+        w = OUT_W[path.rsplit('-', 1)[1][:3]]
+        fb = ImageFont.truetype(INTER % w, px)
     recs, bmps = [], b''
     for code in range(140):
         ch = chr(code) if code < 128 else (EXTRA[code - 128] if code - 128 < len(EXTRA) else ' ')
         if code < 32: ch = ' '
-        m = f.getmask2(ch, mode='L')
+        g = f if (ord(ch) in cmap or fb is None) else fb
+        m = g.getmask2(ch, mode='L')
         mask, (ox, oy) = m[0], m[1]
         w, h = mask.size
         data = bytes(mask) if w and h else b''
-        adv = int(round(f.getlength(ch) * 4))
-        recs.append((len(bmps), w, h, ox, oy - asc, adv))   # oy - asc: top of bitmap relative to the baseline
+        adv = int(round(g.getlength(ch) * 4))
+        recs.append((len(bmps), w, h, ox, oy - g.getmetrics()[0], adv))   # oy - asc: top of bitmap relative to the baseline
         bmps += data
     return recs, bmps, asc, desc
 
@@ -64,12 +74,6 @@ def mark_path(h, step=2.0):
         out.append(np.stack([np.interp(u, d, pts[:, 0]), np.interp(u, d, pts[:, 1])], 1))
     return out
 
-def glass_mark(target_w):
-    # assets/glass_mark.py already renders unpremultiplied RGBA over transparent, matched to the boot background
-    img = Image.open(os.path.join(ROOT, 'assets/src/neos-mark-glass.png')).convert('RGBA')
-    h = int(round(target_w * img.height / img.width))
-    return img.resize((target_w, h), Image.LANCZOS)
-
 RESPONDERS = [  # cold-stored in Bedrock, per the NeOS design document
     ('Quack', 'DEBUGGER', 'Reads the NeSecure header and checks magic, size and encryption progress.'),
     ('Gremlin', 'TESTER', 'Decrypts 64 sample sectors across the volume and checks every signature.'),
@@ -87,6 +91,52 @@ def bedrock_image():
     while len(img) < 65536: img.append(0)
     return bytes(img)
 
+L_X, L_Y = 640, 150          # where the Lava Lamp Liquid layers sit on the 1920x1080 start-up screen
+
+def lava_layers():
+    src = os.path.join(ROOT, 'assets/src')
+    shell = Image.open(os.path.join(src, 'lava-shell.png')).convert('RGBA')
+    liq = Image.open(os.path.join(src, 'lava-liquid.png')).convert('RGBA')
+    flat = Image.open(os.path.join(src, 'lava-flat.png')).convert('RGBA')
+    u = np.load(os.path.join(src, 'lava-flow.npy'))
+    px, py = [int(v) for v in open(os.path.join(src, 'lava-pour.txt')).read().split()]
+    return shell, liq, flat, u, px + L_X, py + L_Y
+
+def lockup_text(text, wt, px, track, color=(48, 15, 18)):
+    """a line of Outfit, letter-spaced, as an image (the NeOS / OPERATING SYSTEM lockup)"""
+    f = ImageFont.truetype(OUTFIT % wt, px)
+    widths = [f.getlength(c) for c in text]
+    w = int(sum(widths) + track * (len(text) - 1)) + 8
+    asc, desc = f.getmetrics()
+    from PIL import ImageDraw
+    m = Image.new('L', (w, asc + desc + 4), 0); d = ImageDraw.Draw(m)
+    x = 4.0
+    for c, cw in zip(text, widths):
+        d.text((x, 2), c, font=f, fill=255); x += cw + track
+    bb = m.getbbox(); m = m.crop(bb)
+    img = Image.new('RGBA', m.size, color + (0,)); img.putalpha(m)
+    return img
+
+def sweep_path(px, py):
+    """the opening sweep: a cherry comet swings in from the lower left, circles the logo and lands on the pour point"""
+    wp = np.array([(-120, 1000), (360, 1040), (1080, 980), (1560, 700), (1500, 300), (1100, 110), (640, 150),
+                   (420, 420), (560, 640), (px - 60, py + 30), (px, py)], float)
+    pts = []
+    P = np.vstack([wp[:1], wp, wp[-1:]])
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for t in np.linspace(0, 1, 200, endpoint=False):
+            t2, t3 = t * t, t * t * t
+            pts.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    pts.append(wp[-1])
+    pts = np.array(pts)
+    dd = np.r_[0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
+    # ease-in-out along the arc: slow start, fast swing, gentle landing
+    n = 900
+    s = np.linspace(0, 1, n); s = s * s * (3 - 2 * s)
+    uu = s * dd[-1]
+    return np.stack([np.interp(uu, dd, pts[:, 0]), np.interp(uu, dd, pts[:, 1])], 1)
+
 def main(out_bin, out_p):
     pack = bytearray(b'NEOSAST1' + bytes(56))
     consts = []
@@ -99,19 +149,22 @@ def main(out_bin, out_p):
         pack += tbl + bmps
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
-              ('I_MARK104', flat_mark(104)), ('I_MARKBIG', flat_mark(300)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
+              ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
               ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22))]
-    gw = glass_mark(560); images.append(('I_GLASS', gw))
+    shell, liq, flat, uflow, lpx, lpy = lava_layers()
+    images += [('I_LSHELL', shell), ('I_LLIQ', liq), ('I_LFLAT', flat),
+               ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]
     for name, img in images:
         align(); base = len(pack); pack += premul(img)
         consts += [(name, base), (name + '_W', img.width), (name + '_H', img.height)]
-    # morph path: contours of the 300 px mark, i16 pairs, a contour ends with (-32768, n)
-    align(); base = len(pack); n = 0
-    for c in mark_path(300):
-        for x, y in c:
-            pack += struct.pack('<hh', int(round(x * 4)), int(round(y * 4))); n += 1
-        pack += struct.pack('<hh', -32768, 0); n += 1
-    consts += [('P_MARK', base), ('P_MARK_N', n)]
+    align(); base = len(pack); pack += uflow.astype('<u2').tobytes()
+    consts += [('U_FLOW', base), ('L_W', shell.width), ('L_H', shell.height), ('L_X', L_X), ('L_Y', L_Y),
+               ('L_PX', lpx), ('L_PY', lpy)]
+    sw = sweep_path(lpx, lpy)
+    align(); base = len(pack)
+    for x, y in sw:
+        pack += struct.pack('<hh', int(round(x * 4)), int(round(y * 4)))
+    consts += [('P_SWEEP', base), ('P_SWEEP_N', len(sw))]
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

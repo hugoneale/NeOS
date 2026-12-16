@@ -17,6 +17,9 @@ const S_CD 14
 const S_BSEL 15
 const S_BST 16
 const S_HM 17
+const S_BB 40
+const S_PB 44
+const S_T0 48
 const SC_LOCK 0
 const SC_SET1 1
 const SC_SET2 2
@@ -33,7 +36,7 @@ static ST 1024
 static SCN 8294400
 static PW2 64
 static TIN 64
-static TL 2880
+static TL 11520
 static BRIMG 65536
 static TP 256
 ; card geometry of the NeSecure screens
@@ -338,11 +341,238 @@ fn menu_dyn cd:i64
   w = call tbuf F_BODY 650 468 sl 0xffe3e8
 endfn
 
-; ---------------------------------------------------------------- NeOS start-up: the mark draws itself, fills, turns to glass
-fn mark_x -> i64
-  hw = shr I_MARKBIG_W 1
-  x = sub 960 hw
+; ---------------------------------------------------------------- NeOS start-up: Lava Lamp Liquid
+; soft ramp: 0 when e <= 0, 256 when e >= w
+fn ramp e:i64 w:i64 -> i64
+  if le e 0
+    ret 0
+  end
+  if ge e w
+    ret 256
+  end
+  r = mul e 256
+  r = div r w
+  ret r
+endfn
+
+; Composite the logo layers over the restored background. Every pixel has a flow value u (0..65535, distance along
+; the tube from the pour point). fd: how far the flat ink has run, rv: how far the glass has formed,
+; fr: how far the cherry liquid has poured (the loader), ph: phase of the flowing lava blobs.
+fn lava_draw fd:i64 rv:i64 fr:i64 ph:i64
+  fb = static FB
+  a = static ASSETS
+  bs = shr I_LSHELL 2
+  bl = shr I_LLIQ 2
+  bf = shr I_LFLAT 2
+  bu = shr U_FLOW 1
+  for j 0 L_H
+    yy = add L_Y j
+    row = mul yy SW
+    row = add row L_X
+    src = mul j L_W
+    for i 0 L_W
+      q = add src i
+      uq = add bu q
+      u = ld16 a uq
+      e = sub rv u
+      ks = call ramp e 1300
+      e = sub fd u
+      kf = call ramp e 900
+      any = or ks kf
+      if ne any 0
+        p = add row i
+        d = ld32 fb p
+        if gt kf 0
+          kf = mul kf 256
+          t = sub 256 ks
+          kf = mul kf t
+          kf = shr kf 16
+          sq = add bf q
+          s = ld32 a sq
+          d = call blend_pm d s kf
+        end
+        if gt ks 0
+          e = sub fr u
+          lk = call ramp e 900
+          if gt lk 0
+            v = mul u 3
+            v = sub v ph
+            v = and v 0xffff
+            e = sub 38000 v
+            b1 = call ramp e 2400
+            b2 = call ramp v 2400
+            if lt b2 b1
+              b1 = b2
+            end
+            lk = mul lk b1
+            lk = shr lk 8
+            lk = mul lk ks
+            lk = shr lk 8
+            if gt lk 0
+              sq = add bl q
+              s = ld32 a sq
+              d = call blend_pm d s lk
+            end
+          end
+          sq = add bs q
+          s = ld32 a sq
+          d = call blend_pm d s ks
+          ; the glass arriving: a bright leading edge
+          e = sub rv u
+          if ge e 0
+            if lt e 2600
+              w = sub 2600 e
+              w = mul w 210
+              w = div w 2600
+              al = shr s 24
+              w = mul w al
+              w = shr w 8
+              d = call mix d 0xffffff w
+            end
+          end
+        end
+        st32 fb p d
+      end
+    end
+  end
+endfn
+
+; a soft glowing dot of radius r px at quarter-pixel (x4, y4), strength a (0..256)
+fn glowdot x4:i64 y4:i64 r:i64 a:i64 col:i64
+  fb = static FB
+  cx = shr x4 2
+  cy = shr y4 2
+  r4 = shl r 2
+  rr2 = mul r4 r4
+  x0 = sub cx r
+  x1 = add cx r
+  x1 = add x1 1
+  y0 = sub cy r
+  y1 = add cy r
+  y1 = add y1 1
+  x0 = call clamp x0 0 SW
+  x1 = call clamp x1 0 SW
+  y0 = call clamp y0 0 SH
+  y1 = call clamp y1 0 SH
+  for py y0 y1
+    row = mul py SW
+    ey = shl py 2
+    ey = add ey 2
+    ey = sub ey y4
+    ey = mul ey ey
+    for px x0 x1
+      ex = shl px 2
+      ex = add ex 2
+      ex = sub ex x4
+      ex = mul ex ex
+      d2 = add ex ey
+      if lt d2 rr2
+        k = sub rr2 d2
+        k = mul k 256
+        k = div k rr2
+        k = mul k k
+        k = shr k 8
+        k = mul k a
+        k = shr k 8
+        i = add row px
+        p = ld32 fb i
+        p = call mix p col k
+        st32 fb i p
+      end
+    end
+  end
+endfn
+
+; sweep point i, in quarter pixels
+fn sweep_x i:i64 -> i64
+  a = static ASSETS
+  q = shr P_SWEEP 1
+  k = mul i 2
+  q = add q k
+  x = ld16 a q
+  x = shl x 48
+  x = sar x 48
   ret x
+endfn
+
+fn sweep_y i:i64 -> i64
+  a = static ASSETS
+  q = shr P_SWEEP 1
+  k = mul i 2
+  q = add q k
+  q = add q 1
+  y = ld16 a q
+  y = shl y 48
+  y = sar y 48
+  ret y
+endfn
+
+; the comet: a tapering cherry trail of n points ending at point head, with a hot white core
+fn comet head:i64 n:i64
+  for k 0 n
+    idx = sub head k
+    if lt idx 0
+      break
+    end
+    x = call sweep_x idx
+    y = call sweep_y idx
+    f = sub n k
+    a = mul f 200
+    a = div a n
+    r = mul f 10
+    r = div r n
+    r = add r 3
+    call glowdot x y r a CHERRY
+  end
+  x = call sweep_x head
+  y = call sweep_y head
+  call glowdot x y 18 70 0xff6b84
+  call glowdot x y 5 230 0xffffff
+endfn
+
+; bounding box (pixels) of the comet's last n points, padded for the glow: packs x0,y0,x1,y1 into S_BB..S_BB+3
+fn comet_box head:i64 n:i64
+  x0 = 9999
+  y0 = 9999
+  x1 = -9999
+  y1 = -9999
+  for k 0 n
+    idx = sub head k
+    if lt idx 0
+      break
+    end
+    x = call sweep_x idx
+    x = sar x 2
+    y = call sweep_y idx
+    y = sar y 2
+    if lt x x0
+      x0 = x
+    end
+    if gt x x1
+      x1 = x
+    end
+    if lt y y0
+      y0 = y
+    end
+    if gt y y1
+      y1 = y
+    end
+  end
+  x0 = sub x0 22
+  y0 = sub y0 22
+  x1 = add x1 22
+  y1 = add y1 22
+  x0 = call clamp x0 0 SW
+  x1 = call clamp x1 0 SW
+  y0 = call clamp y0 0 SH
+  y1 = call clamp y1 0 SH
+  call sset S_BB x0
+  b = add S_BB 1
+  call sset b y0
+  b = add S_BB 2
+  call sset b x1
+  b = add S_BB 3
+  call sset b y1
 endfn
 
 ; stamp an anti-aliased pen dot at quarter-pixel position (x4, y4)
@@ -381,76 +611,6 @@ fn pen x4:i64 y4:i64 col:i64
   end
 endfn
 
-; draw path points [from, upto) of the mark outline, offset to the mark's place
-fn path_draw from:i64 upto:i64 mx:i64 my:i64
-  a = static ASSETS
-  base = shr P_MARK 1
-  ox = shl mx 2
-  oy = shl my 2
-  for i from upto
-    q = mul i 2
-    q = add q base
-    x = ld16 a q
-    x = shl x 48
-    x = sar x 48
-    q = add q 1
-    y = ld16 a q
-    y = shl y 48
-    y = sar y 48
-    if ne x -32768
-      x = add x ox
-      y = add y oy
-      call pen x y CHERRY
-    end
-  end
-endfn
-
-; glass mark revealed inside a growing soft circle of radius rad around its centre
-fn img_reveal ofs:i64 x:i64 y:i64 w:i64 h:i64 rad:i64
-  fb = static FB
-  a = static ASSETS
-  base = shr ofs 2
-  hw = shr w 1
-  hh = shr h 1
-  r0 = sub rad 60
-  if lt r0 0
-    r0 = 0
-  end
-  r02 = mul r0 r0
-  r2 = mul rad rad
-  band = sub r2 r02
-  if le band 0
-    band = 1
-  end
-  for j 0 h
-    yy = add y j
-    row = mul yy SW
-    src = mul j w
-    src = add src base
-    dy = sub j hh
-    dy = mul dy dy
-    for i 0 w
-      dx = sub i hw
-      dx = mul dx dx
-      d2 = add dx dy
-      if lt d2 r2
-        ga = 256
-        if gt d2 r02
-          ga = sub r2 d2
-          ga = mul ga 256
-          ga = div ga band
-        end
-        k = add src i
-        s = ld32 a k
-        xx = add x i
-        p = add row xx
-        d = ld32 fb p
-        d = call blend_pm d s ga
-        st32 fb p d
-      end
-    end
-  end
-endfn
 
 ; ---------------------------------------------------------------- Bedrock: the read-only recovery shell
 fn bed_static !hw
@@ -673,63 +833,3 @@ fn clock_dyn hm:i64
   w = call tbuf F_MONO x 1063 s INK
 endfn
 
-; ---------------------------------------------------------------- terminal mode: the dark FORGE shell
-fn term_static
-  fb = static FB
-  m = mul SW SH
-  for i 0 m
-    st32 fb i 0x2b070d
-  end
-  call rr 0 0 1920 64 0 0xff3a0c15
-  call img I_MARKW22 28 21 I_MARKW22_W I_MARKW22_H 256
-  w = call tx F_BODY 66 39 T_TERMT 0xffffff
-  call txr F_MONO 1890 39 T_TERMR 0xd9a7b0
-endfn
-
-; dynamic: lines and prompt. rectangle 20,80 .. 1900,1060
-fn term_dyn ph:i64
-  tl = static TL
-  n = call sget S_TL
-  for i 0 n
-    ln = mul i 96
-    m = 0
-    for j 0 95
-      q = add ln j
-      c = ld8 tl q
-      if eq c 0
-        break
-      end
-      m = add m 1
-    end
-    if gt m 0
-      s = slice tl ln m
-      y = mul i 30
-      y = add y 116
-      w = call tbuf F_MONO2 40 y s 0xf3dfe3
-    end
-  end
-  y = mul n 30
-  y = add y 116
-  w = call tx F_MONO2 40 y T_PROMPT CHERRY
-  tp = static TP
-  ti = static TIN
-  k = 0
-  for i 0 60
-    c = ld8 ti i
-    if eq c 0
-      break
-    end
-    st8 tp i c
-    k = add k 1
-  end
-  x = add 40 w
-  if gt k 0
-    s = slice tp 0 k
-    w2 = call tbuf F_MONO2 x y s 0xffffff
-    x = add x w2
-  end
-  if eq ph 0
-    cy = sub y 18
-    call rr x cy 11 22 0 0xffc8102e
-  end
-endfn

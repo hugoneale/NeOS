@@ -223,17 +223,32 @@ endfn
 ; ---------------------------------------------------------------- terminal
 ; make room for one more output line: returns its byte offset
 ; make room for one more 96-byte line (30 lines): returns its byte offset
+; output goes to terminal tile S_TT (tile 0 is also Bedrock's trace). Its line count lives in this slot
+fn tl_cnt_slot -> i64
+  tt = call sget S_TT
+  if eq tt 0
+    ret S_TL
+  end
+  r = add S_TLC tt
+  ret r
+endfn
+
 fn tslot -> i64
   tl = static TL
-  c = call sget S_TL
+  tt = call sget S_TT
+  base = mul tt 2880
+  cs = call tl_cnt_slot
+  c = call sget cs
   if lt c 30
     c1 = add c 1
-    call sset S_TL c1
+    call sset cs c1
     o = mul c 96
+    o = add o base
     ret o
   end
   for i 0 29
     a = mul i 96
+    a = add a base
     b = add a 96
     for j 0 96
       q = add b j
@@ -242,11 +257,12 @@ fn tslot -> i64
       st8 tl pp x
     end
   end
+  last = add base 2784
   for j 0 96
-    pp = add 2784 j
+    pp = add last j
     st8 tl pp 0
   end
-  ret 2784
+  ret last
 endfn
 
 fn tprint k:i64
@@ -292,14 +308,21 @@ endfn
 
 fn tclear_all
   tl = static TL
+  tt = call sget S_TT
+  base = mul tt 2880
   for i 0 2880
-    st8 tl i 0
+    q = add base i
+    st8 tl q 0
   end
-  call sset S_TL 0
+  cs = call tl_cnt_slot
+  call sset cs 0
 endfn
 
 fn term_enter
-  call sset S_TL 0
+  call sset S_NT 1
+  call sset S_FT 0
+  call sset S_TKND 0
+  call sset S_TT 0
   call tclear_in
   call tclear_all
   call tprint T_T1
@@ -340,6 +363,18 @@ fn term_exec !hw
   end
   if eq w0 0x756e656d
     call sset S_SCR SC_MENU
+    hit = 1
+  end
+  if eq w0 0x74696c7073
+    call tile_new 0
+    hit = 1
+  end
+  if eq w0 0x73656c6966
+    call tile_new 1
+    hit = 1
+  end
+  if eq w0 0x65736f6c63
+    call tile_close
     hit = 1
   end
   if eq w0 0x6b636f6c
@@ -492,9 +527,12 @@ fn draw_dyn scr:i64 ph:i64 !hw
     call menu_rows sel cd
   end
   if eq scr SC_TERM
-    call rect 20 80 1880 980
-    call restore 20 80 1880 980
+    call rect 0 45 1920 1035
+    call restore 0 45 1920 1035
     call term_dyn ph
+    call restore 1820 8 90 30
+    call term_clock
+    call urect 1820 8 90 30
   end
   if eq scr SC_BED
     call rect 150 220 1740 760
@@ -507,80 +545,167 @@ fn draw_dyn scr:i64 ph:i64 !hw
   end
 endfn
 
-; one frame of the start-up sequence (ticks of ~33 ms in S_TMR)
+; grow the present rectangle R_* to cover x,y,w,h
+fn urect x:i64 y:i64 w:i64 h:i64
+  rw = call sget R_W
+  if eq rw 0
+    call rect x y w h
+    ret
+  end
+  rx = call sget R_X
+  ry = call sget R_Y
+  rh = call sget R_H
+  x1 = add rx rw
+  y1 = add ry rh
+  x2 = add x w
+  y2 = add y h
+  if lt x rx
+    rx = x
+  end
+  if lt y ry
+    ry = y
+  end
+  if gt x2 x1
+    x1 = x2
+  end
+  if gt y2 y1
+    y1 = y2
+  end
+  w1 = sub x1 rx
+  h1 = sub y1 ry
+  call rect rx ry w1 h1
+endfn
+
+; the comet box saved from last frame (slot base S_PB), restored and added to the present rectangle
+fn prev_box_restore
+  x0 = call sget S_PB
+  b = add S_PB 1
+  y0 = call sget b
+  b = add S_PB 2
+  x1 = call sget b
+  b = add S_PB 3
+  y1 = call sget b
+  w = sub x1 x0
+  h = sub y1 y0
+  if gt w 0
+    if gt h 0
+      call restore x0 y0 w h
+      call urect x0 y0 w h
+    end
+  end
+endfn
+
+fn box_keep
+  for k 0 4
+    a = add S_BB k
+    v = call sget a
+    b = add S_PB k
+    call sset b v
+  end
+endfn
+
+fn box_clear
+  for k 0 4
+    b = add S_PB k
+    call sset b 0
+  end
+endfn
+
+; ramp of t over [t0, t1) onto [0, top]
+fn tween t:i64 t0:i64 t1:i64 top:i64 -> i64
+  if le t t0
+    ret 0
+  end
+  if ge t t1
+    ret top
+  end
+  r = sub t t0
+  r = mul r top
+  d = sub t1 t0
+  r = div r d
+  ret r
+endfn
+
+; one frame of the Lava Lamp Liquid start-up. Time is real: ticks of 2^25 TSC cycles since NeOS was chosen.
+;   0-104   a cherry comet sweeps in round the screen and lands on the pour point
+;   84-150  the abstract (flat) logo is inked from there along the tube
+;   130-240 it morphs into the clear glass, the glass arriving along the same path
+;   230-620 the cherry liquid is pumped in and round the logo: that is the loader. It keeps flowing afterwards.
+;   250-300 the NeOS / OPERATING SYSTEM lockup fades in
 fn neos_frame !hw
-  t = call sget S_TMR
-  mx = call mark_x
-  my = 320
-  if lt t 120
-    ; 1. the outline draws itself, pen-like, on top of the previous frame
-    p0 = call sget S_PI
-    p1 = mul t P_MARK_N
-    p1 = div p1 116
-    if gt p1 P_MARK_N
-      p1 = P_MARK_N
+  t0 = call sget S_T0
+  t = rdtsc
+  t = sub t t0
+  t = shr t 25
+  call prev_box_restore
+  call box_clear
+  if ge t 84
+    call restore L_X L_Y L_W L_H
+    call urect L_X L_Y L_W L_H
+    fd = call tween t 84 150 70000
+    rv = call tween t 130 240 70000
+    fr = call tween t 230 620 68000
+    ; pumping: the liquid surges forward in beats on top of a steady drift
+    s = mul t 22
+    s = call fx_sin s
+    if lt s 0
+      s = sub 0 s
     end
-    call path_draw p0 p1 mx my
-    call sset S_PI p1
-    call rect 660 300 600 340
-    ret
+    ph = mul t 210
+    pump = mul t 40
+    s2 = sar s 1
+    pump = add pump s2
+    ph = add ph pump
+    call lava_draw fd rv fr ph
   end
-  hw = shr I_GLASS_W 1
-  gx = sub 960 hw
-  hh = shr I_GLASS_H 1
-  gy = sub 470 hh
-  if lt t 200
-    call rect 600 230 720 660
-    call restore 600 230 720 660
-  end
-  if lt t 150
-    ; 2. the cherry body pours in under the outline
-    call path_draw 0 P_MARK_N mx my
-    ga = sub t 120
-    ga = mul ga 9
-    if gt ga 256
-      ga = 256
+  if lt t 104
+    head = call tween t 0 90 899
+    n = 110
+    if gt t 90
+      n = sub 104 t
+      n = mul n 110
+      n = div n 14
     end
-    call img I_MARKBIG mx my I_MARKBIG_W I_MARKBIG_H ga
-    ret
+    if gt n 0
+      call comet_box head n
+      x0 = call sget S_BB
+      b = add S_BB 1
+      y0 = call sget b
+      b = add S_BB 2
+      x1 = call sget b
+      b = add S_BB 3
+      y1 = call sget b
+      w = sub x1 x0
+      h = sub y1 y0
+      if lt t 84
+        call restore x0 y0 w h
+      end
+      call comet head n
+      call urect x0 y0 w h
+      call box_keep
+    end
   end
-  if lt t 200
-    ; 3. and turns to liquid glass from the centre out
-    call img I_MARKBIG mx my I_MARKBIG_W I_MARKBIG_H 256
-    r = sub t 150
-    r = mul r 9
-    call img_reveal I_GLASS gx gy I_GLASS_W I_GLASS_H r
-    ret
+  if ge t 250
+    lk = call sget S_PI
+    if ne lk -1
+      a = call tween t 250 300 256
+      call restore 600 716 720 190
+      call urect 600 716 720 190
+      lift = sub 256 a
+      lift = shr lift 4
+      hw = shr I_WM_W 1
+      x = sub 960 hw
+      y = add 736 lift
+      call img I_WM x y I_WM_W I_WM_H a
+      hw = shr I_OPS_W 1
+      x = sub 960 hw
+      y = add 852 lift
+      call img I_OPS x y I_OPS_W I_OPS_H a
+      if ge t 300
+        call sset S_PI -1
+      end
+    end
   end
-  ; 4. glass mark (drawn once), then only the wordmark and progress change
-  pi = call sget S_PI
-  if ne pi -1
-    call rect 600 230 720 660
-    call restore 600 230 720 660
-    call img I_GLASS gx gy I_GLASS_W I_GLASS_H 256
-    call sset S_PI -1
-  else
-    call rect 600 720 720 160
-    call restore 600 720 720 160
-  end
-  a = sub t 200
-  a = mul a 12
-  if gt a 256
-    a = 256
-  end
-  c = call mix BGC INK a
-  call txc F_WORD 960 772 T_WORD c
-  c = call mix BGC MUTED a
-  call txc F_BODY 960 812 T_STARTING c
-  p = sub t 215
-  if lt p 0
-    p = 0
-  end
-  p = mul p 1
-  if gt p 100
-    p = 100
-  end
-  call pbar 860 842 200 4 p
 endfn
 
 fn pw_screen_key key:i64 scr:i64 !hw
@@ -687,15 +812,7 @@ fn handle_key key:i64 !hw
     ret
   end
   if eq scr SC_TERM
-    if eq key 27
-      call sset S_SCR SC_MENU
-      ret
-    end
-    if eq key 10
-      call term_exec
-    else
-      call term_key key
-    end
+    call term_handle key
     ret
   end
   if eq scr SC_BED
@@ -757,13 +874,17 @@ fn menu_go sel:i64 !hw
   end
 endfn
 
-fn neos_enter
+fn neos_enter !hw
   call sset S_TMR 0
   call sset S_PI 0
+  t = rdtsc
+  call sset S_T0 t
+  call box_clear
   call sset S_SCR SC_NEOS
 endfn
 
 fn bed_enter !hw
+  call sset S_TT 0
   call tclear_all
   call sset S_TMR 0
   call sset S_BST 0

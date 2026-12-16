@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Records the full NeBoot demo as a 1920x1080 screen capture: first-time NeSecure setup, encryption, the boot menu,
-Bedrock (responders check the drive, then Load into Normal OS plays the start-up), Terminal, a real reboot into
+Bedrock (responders check the drive, then Load into Normal OS plays the Lava Lamp Liquid start-up), the tiled
+Terminal with its file manager, a real reboot into
 NeSecure unlock, a wrong then a right password, the 5 s auto-boot into NeOS, and Exit.
 Frames come from QEMU's own screendump of the guest display (no overlay, no edits)."""
 import os, subprocess, sys, threading, time
@@ -52,16 +53,22 @@ scr(D); scr(E); wait(2.5)                        # key derivation, the whole dri
 q.press('down', settle=2.5)                      # any key stops the 5 s auto-boot countdown
 q.press('ret'); scr(G); wait(12)                 # Bedrock: Quack, Gremlin, Wrench and Town Crier check the drive read-only
 q.press('right', settle=1.2); q.press('left', settle=1.2)
-q.press('ret'); scr(H); wait(13)                 # Load into Normal OS: the morph-drawn start-up
+q.press('ret'); scr(H); wait(14)                 # Load into Normal OS: the morph-drawn start-up
 q.press('esc'); scr(E, 2); wait(1.5)
 q.press('down', settle=1.2); q.press('down', settle=1.5); q.press('ret'); scr(F); wait(2)   # Terminal
-for c in ('help', 'ver', 'drive'):
-    q.typ(c, 0.1); wait(0.4); q.press('ret', settle=2)
+for c in ('help', 'drive'):
+    q.typ(c, 0.1); wait(0.4); q.press('ret', settle=1.5)
+q.press('f3', settle=1.5); q.press('ret', settle=1.2); q.press('down', settle=1.2)     # file manager tile: open boot/
+q.press('backspace', settle=1); q.press('down', settle=0.8); q.press('ret', settle=1.5)  # back up, open bedrock/
+q.press('f2', settle=1.2); q.typ('ver', 0.1); q.press('ret', settle=1.2)                # a third tile: master and stack
+q.press('f3', settle=1.2); q.press('down', settle=0.6); q.press('down', settle=0.6); q.press('ret', settle=1.5)   # 2x2
+for _ in range(4): q.press('tab', settle=0.5)                                       # focus goes round the tiles
+q.press('f4', settle=1.2); q.press('f4', settle=1.2); q.press('f4', settle=1.5)      # close back to the first shell
 q.typ('reboot', 0.1); wait(0.5); q.press('ret')                                                   # real machine reset
 scr(A); wait(4)                                  # drive is encrypted now: NeSecure asks for the password at boot
 q.typ('wrongpass', 0.1); wait(0.4); q.press('ret', settle=4)
 q.typ('NeOS-Quantum-2026', 0.1); wait(0.5); q.press('ret'); scr(E, 3)                           # unlocked
-scr(H, 2); wait(13)                              # no key pressed: NeOS auto-boots after 5 s
+scr(H, 2); wait(14)                              # no key pressed: NeOS auto-boots after 5 s
 q.press('esc'); scr(E, 4); wait(1.5)
 for _ in range(3): q.press('down', settle=1.5)
 q.press('ret'); scr(I); wait(3)                  # Exit: power off
