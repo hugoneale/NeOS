@@ -81,6 +81,7 @@ The order of phases A to L stays as the document defines it, because each phase 
 | WS10 | Hive OS: pairing, CRDT store, content-addressed store, Smart Call | Pigeon, Dewey | H |
 | WS11 | Twin Kernel Fleet and install pipeline: hypervisor, NT/Linux/macOS twins, Compatibility Router, quarantine, analysis | Corkscrew, Dennis, Bjorn, Sharpie | I, J, K |
 | WS12 | Compute Chain (design now, build later) | Rusty, Bouncer | L |
+| WS13 | **Windows 11 parity and Getting Started**: feature matrix against Windows 11 (shell, Settings, Files, Store, Edge-class browser, Office-class apps, accessibility, printing, Bluetooth, Wi-Fi, sleep and power, multi-monitor, snap layouts, widgets, search, notifications, updates, accounts, backup), and the first-time setup guide | Pixel, Sparky, Town Crier | D to J |
 | WS-P | **P-Type track**: language, compiler, library upgrades driven by NeOS needs, released in lock-step | see section 5 | continuous |
 
 ### Milestones per workstream (each leaves a bootable image)
@@ -134,6 +135,12 @@ Cadence: a P-Type point release per NeOS phase gate (1.1 for B, 1.2 for C, and s
 | NeOS G to K | aarch64 and RISC-V back ends inside `pc`; GPU back end; the eight planned specialist extensions as they become needed (crypto, embedded, hardware description first) |
 | Research, always on | Measure how often a model writes correct P-Type first time (AI playbook), keep the compact form shrinking token counts, keep the gap to gcc -O2 under 1.4x |
 
+### Goal: rival Windows 11, with a full first-time guide
+
+Hugo's bar is that NeOS should rival Windows 11. WS13 owns a living parity matrix (`docs/PARITY.md`, to be added in WS0) with each Windows 11 feature marked built, partial or missing and tied to a milestone. Parity is measured at each release alongside the percentage built.
+
+**First-Time Getting Started guide** (extends today's setup sequence, built as a shell service from v0.4, mouse, touchpad and keyboard driven): language, region and keyboard; Wi-Fi and network; account and **drive password with a policy choice** (never wipe is the default; options: never, wipe after N wrong attempts, owner-armed); theme, accent and light/dark; privacy and telemetry choices (off by default); Hive pairing (later phases); agent assistant (VEGA) opt-in and model choice; default apps and import from another computer; accessibility; a short interactive tour (Start, snapping, Spotlight, Terminal, Bedrock, how to undo). Every choice is also in Settings and can be changed later; the guide can be re-run from Settings.
+
 ## 6. Release and GitHub page rule (every milestone)
 
 Hugo's standing ask: keep shipping, and keep NeOS and P-Type moving together until the whole document is built.
@@ -160,7 +167,7 @@ Decided:
 2. Platforms: 64-bit x86 and ARM computers first, then everything else as far as possible. aarch64 boots on QEMU virt alongside x86-64 from Phase B, Raspberry Pi 5 and an ARM laptop-class target as the first real ARM hardware.
 
 Open:
-3. **Wipe policy.** NeSecure can destroy the encryption key after 5 wrong passwords, which makes the drive permanently unreadable. Options: (a) always on, silent; (b) off by default, owner turns it on; (c) off, with only a slowing lockout. Recommendation: (b), because a mistyped keyboard layout or a child pressing keys would otherwise destroy everything. Needed before Phase C.
+3. **Wipe policy (decided by Hugo):** the default is **never wipe**; after repeated wrong passwords NeSecure only slows attempts down. The user can choose a different policy (off, wipe after N attempts, owner-armed) in Settings and in the First-Time Getting Started guide. Needed in WS3 by Phase C.
 4. Hardware list (CPU/GPU of the desktop, the laptop and any ARM board, USB size) for the first real-hardware targets.
 5. Release cadence: tag every milestone as an alpha, 1.0.0 only at the Phase F gate.
 6. Compute Chain open questions can wait until after v1.0.
