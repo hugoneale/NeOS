@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Generates build/kgen.p for the NeOS kernel: readable strings -> core P-Type (pc has no string literals yet)
+and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
+import sys
+STRINGS = """
+BANNER|NeOS 0.2 (P-Type) kernel
+BOOTMODE|boot: long mode, serial up
+MEMMAP|memory map
+PANIC|NEOS-PANIC 1
+PANIC_END|END-PANIC
+VEC|vec=
+ERR| err=
+RIP|rip=
+CS| cs=
+RFL| rflags=
+RSP|rsp=
+SS| ss=
+CRS|cr0
+BT|bt:
+TICK|tick=
+UNH|unhandled vector 
+KOK|ok  
+KFAIL|FAIL 
+SELFTEST|selftest
+ALLOK|all tests passed
+SOMEFAIL|some tests failed
+IDT|idt
+IDTN| gates loaded
+PIC|pic remapped to 0x20, all lines masked
+PIT|pit 100 Hz
+APIC|lapic enabled, id 
+APICNO|no lapic found
+APICCAL|lapic timer calibrated, counts per 10 ms 
+SPACE| 
+EQ|=
+COLON|: 
+RAX|rax
+RBX|rbx
+RCX|rcx
+RDX|rdx
+RSI|rsi
+RDI|rdi
+RBP|rbp
+R8|r8
+R9|r9
+R10|r10
+R11|r11
+R12|r12
+R13|r13
+R14|r14
+R15|r15
+CR0|cr0
+CR2|cr2
+CR3|cr3
+CR4|cr4
+T_BP|int3 breakpoint handled and resumed
+T_PIT|pit interrupts reach the kernel
+T_APIC|lapic timer ticks
+T_PS2|ps2 controller initialised
+T_SPACE|spare
+CMD|cmdline: 
+FRAME|frame check
+""".strip().splitlines()
+EXC = ["#DE divide error","#DB debug","NMI","#BP breakpoint","#OF overflow","#BR bound range","#UD invalid opcode",
+ "#NM device not available","#DF double fault","coprocessor overrun","#TS invalid TSS","#NP segment not present",
+ "#SS stack fault","#GP general protection","#PF page fault","reserved 15","#MF x87","#AC alignment check",
+ "#MC machine check","#XM simd","#VE virtualization","#CP control protection","reserved 22","reserved 23",
+ "reserved 24","reserved 25","reserved 26","reserved 27","#HV hypervisor injection","#VC vmm communication","#SX security","reserved 31"]
+ERRVEC = {8,10,11,12,13,14,17,21,29,30}
+def pack(s):
+    b = s.encode()
+    out = []
+    for i in range(0, len(b), 8):
+        out.append(int.from_bytes(b[i:i+8].ljust(8, b'\0'), 'little'))
+    return b, out
+def emit_string(name, s, o):
+    b, ws = pack(s)
+    o.append("fn pr_%s !hw" % name)
+    o.append("  t = static KTXT")
+    for i, w in enumerate(ws):
+        o.append("  st64 t %d 0x%x" % (i, w))
+    o.append("  call kputs t %d" % len(b))
+    o.append("endfn\n")
+def main():
+    o = []
+    for line in STRINGS:
+        name, s = line.split("|", 1)
+        emit_string(name, s, o)
+    for i, s in enumerate(EXC):
+        emit_string("EXC%d" % i, s, o)
+    o.append("fn pr_excname v:i64 !hw")
+    for i in range(32):
+        o.append("  if eq v %d\n    call pr_EXC%d\n  end" % (i, i))
+    o.append("endfn\n")
+    for v in range(256):
+        kind = "esr" if v in ERRVEC else "isr"
+        o.append("fn isr_v%d %s !hw\n  fa = iframe\n  call vec_dispatch %d fa\nendfn\n" % (v, kind, v))
+    o.append("fn idt_fill !hw")
+    for v in range(256):
+        o.append("  h = fnaddr isr_v%d\n  call idt_gate %d h" % (v, v))
+    o.append("endfn")
+    sys.stdout.write("\n".join(o) + "\n")
+main()
