@@ -1,0 +1,459 @@
+; wm.p: the NeOS window manager and session state, written in P-Type.
+; Compositor model (Wayland-like): the shell owns all geometry. A change of size is a *configure*
+; (serial + size); the client acknowledges the serial and *commits*, and only then is the new size
+; applied. Moves and snaps never need a client round trip. Layers, bottom to top: wallpaper,
+; windows (by z), top bar, taskbar, start/spotlight overlay, cursor.
+static G 256
+static WT 2048
+static QB 128
+static PB 128
+const WMAXW 16
+; SW and SH (frame size) are defined by the host: sim/sim_linux.p or boot/hw.p
+; session fields (G)
+const G_STAGE 0
+const G_STEP 1
+const G_FOCUS 2
+const G_MX 3
+const G_MY 4
+const G_DRAG 5
+const G_DKIND 6
+const G_DOX 7
+const G_DOY 8
+const G_START 9
+const G_QLEN 10
+const G_TICK 11
+const G_NEXTZ 12
+const G_PWLEN 13
+const G_NAMELEN 14
+const G_PREVIEW 15
+const G_SERIAL 16
+const G_W 17
+const G_H 18
+const G_PWHASH 19
+const G_BAD 20
+const G_HAS_ACCT 21
+const G_DIRTY 22
+const G_SEL 23
+const G_SR 24
+const G_SC 25
+const G_SA 26
+; stages
+const ST_SETUP 0
+const ST_LOGIN 1
+const ST_DESK 2
+; window fields (WT, 16 qwords per window, id 1..15)
+const W_USED 0
+const W_X 1
+const W_Y 2
+const W_W 3
+const W_H 4
+const W_MODE 5
+const W_MIN 6
+const W_Z 7
+const W_APP 8
+const W_RX 9
+const W_RY 10
+const W_RW 11
+const W_RH 12
+const W_SER 13
+const W_ACK 14
+const W_PEND 15
+; modes
+const M_NORMAL 0
+const M_MAX 1
+const M_LEFT 2
+const M_RIGHT 3
+const M_TL 4
+const M_TR 5
+const M_BL 6
+const M_BR 7
+; layout
+const TOPH 28
+const TASKBAND 72
+const TITLEH 36
+const BTNW 46
+const MINW 260
+const MINH 160
+; hit regions
+const H_NONE 0
+const H_TITLE 1
+const H_CLOSE 2
+const H_MAX 3
+const H_MIN 4
+const H_BODY 5
+const H_GRIP 6
+
+fn gget k:i64 -> i64
+  g = static G
+  r = ld64 g k
+  ret r
+endfn
+
+fn gset k:i64 v:i64
+  g = static G
+  st64 g k v
+endfn
+
+fn wget id:i64 f:i64 -> i64
+  t = static WT
+  i = shl id 4
+  i = add i f
+  r = ld64 t i
+  ret r
+endfn
+
+fn wset id:i64 f:i64 v:i64
+  t = static WT
+  i = shl id 4
+  i = add i f
+  st64 t i v
+endfn
+
+; ---------------------------------------------------------------- work area
+fn wa_y -> i64
+  ret TOPH
+endfn
+
+fn wa_h -> i64
+  h = call gget G_H
+  h = sub h TOPH
+  h = sub h TASKBAND
+  ret h
+endfn
+
+; ---------------------------------------------------------------- configure / ack / commit
+fn wm_configure id:i64 w:i64 h:i64
+  s = call gget G_SERIAL
+  s = add s 1
+  call gset G_SERIAL s
+  call wset id W_SER s
+  p = shl w 16
+  p = or p h
+  call wset id W_PEND p
+endfn
+
+; the client side of the protocol: acknowledge the newest configure
+fn wm_ack id:i64
+  s = call wget id W_SER
+  call wset id W_ACK s
+endfn
+
+; apply the pending size if the client acknowledged the latest serial
+fn wm_commit id:i64
+  s = call wget id W_SER
+  a = call wget id W_ACK
+  if eq s a
+    p = call wget id W_PEND
+    if ne p 0
+      w = shr p 16
+      h = and p 0xffff
+      call wset id W_W w
+      call wset id W_H h
+      call wset id W_PEND 0
+    end
+  end
+endfn
+
+; simulated clients: every window answers every configure at once
+fn wm_clients
+  for id 1 WMAXW
+    u = call wget id W_USED
+    if ne u 0
+      call wm_ack id
+      call wm_commit id
+    end
+  end
+endfn
+
+; ---------------------------------------------------------------- lifecycle and z-order
+fn wm_raise id:i64
+  z = call gget G_NEXTZ
+  z = add z 1
+  call gset G_NEXTZ z
+  call wset id W_Z z
+  call gset G_FOCUS id
+endfn
+
+fn wm_open app:i64 -> i64
+  id = 0
+  for i 1 WMAXW
+    u = call wget i W_USED
+    if eq u 0
+      if eq id 0
+        id = i
+      end
+    end
+  end
+  if eq id 0
+    ret 0
+  end
+  n = 0
+  for i 1 WMAXW
+    u = call wget i W_USED
+    if ne u 0
+      n = add n 1
+    end
+  end
+  off = mul n 34
+  x = add 120 off
+  y = add 70 off
+  call wset id W_USED 1
+  call wset id W_APP app
+  call wset id W_X x
+  call wset id W_Y y
+  call wset id W_W 640
+  call wset id W_H 400
+  call wset id W_MODE M_NORMAL
+  call wset id W_MIN 0
+  call wset id W_PEND 0
+  call wset id W_SER 0
+  call wset id W_ACK 0
+  call wm_raise id
+  ret id
+endfn
+
+; the topmost visible window for an app, or 0
+fn wm_find app:i64 -> i64
+  best = 0
+  bz = 0
+  for i 1 WMAXW
+    u = call wget i W_USED
+    if ne u 0
+      a = call wget i W_APP
+      if eq a app
+        z = call wget i W_Z
+        if gt z bz
+          bz = z
+          best = i
+        end
+      end
+    end
+  end
+  ret best
+endfn
+
+fn wm_top_visible -> i64
+  best = 0
+  bz = 0
+  for i 1 WMAXW
+    u = call wget i W_USED
+    m = call wget i W_MIN
+    if ne u 0
+      if eq m 0
+        z = call wget i W_Z
+        if gt z bz
+          bz = z
+          best = i
+        end
+      end
+    end
+  end
+  ret best
+endfn
+
+fn wm_close id:i64
+  call wset id W_USED 0
+  f = call gget G_FOCUS
+  if eq f id
+    t = call wm_top_visible
+    call gset G_FOCUS t
+  end
+endfn
+
+fn wm_minimise id:i64
+  call wset id W_MIN 1
+  f = call gget G_FOCUS
+  if eq f id
+    t = call wm_top_visible
+    call gset G_FOCUS t
+  end
+endfn
+
+fn wm_restore id:i64
+  call wset id W_MIN 0
+  call wm_raise id
+endfn
+
+; ---------------------------------------------------------------- modes: maximise and snap
+fn wm_set_mode id:i64 mode:i64
+  cur = call wget id W_MODE
+  if eq mode cur
+    ret
+  end
+  if eq cur M_NORMAL
+    x = call wget id W_X
+    y = call wget id W_Y
+    w = call wget id W_W
+    h = call wget id W_H
+    call wset id W_RX x
+    call wset id W_RY y
+    call wset id W_RW w
+    call wset id W_RH h
+  end
+  W = call gget G_W
+  ay = call wa_y
+  ah = call wa_h
+  hw = shr W 1
+  hh = shr ah 1
+  x = 0
+  y = ay
+  w = W
+  h = ah
+  if eq mode M_NORMAL
+    x = call wget id W_RX
+    y = call wget id W_RY
+    w = call wget id W_RW
+    h = call wget id W_RH
+  end
+  if eq mode M_LEFT
+    w = hw
+  end
+  if eq mode M_RIGHT
+    x = hw
+    w = sub W hw
+  end
+  if eq mode M_TL
+    w = hw
+    h = hh
+  end
+  if eq mode M_TR
+    x = hw
+    w = sub W hw
+    h = hh
+  end
+  if eq mode M_BL
+    w = hw
+    y = add ay hh
+    h = sub ah hh
+  end
+  if eq mode M_BR
+    x = hw
+    w = sub W hw
+    y = add ay hh
+    h = sub ah hh
+  end
+  call wset id W_MODE mode
+  call wset id W_X x
+  call wset id W_Y y
+  call wm_configure id w h
+endfn
+
+fn wm_toggle_max id:i64
+  m = call wget id W_MODE
+  if eq m M_MAX
+    call wm_set_mode id M_NORMAL
+  else
+    call wm_set_mode id M_MAX
+  end
+endfn
+
+; Win+Arrow keys, as in Windows 11
+fn wm_arrow id:i64 dir:i64
+  m = call wget id W_MODE
+  ; dir: 0 left, 1 right, 2 up, 3 down
+  if eq dir 0
+    if eq m M_RIGHT
+      call wm_set_mode id M_NORMAL
+      ret
+    end
+    call wm_set_mode id M_LEFT
+    ret
+  end
+  if eq dir 1
+    if eq m M_LEFT
+      call wm_set_mode id M_NORMAL
+      ret
+    end
+    call wm_set_mode id M_RIGHT
+    ret
+  end
+  if eq dir 2
+    if eq m M_NORMAL
+      call wm_set_mode id M_MAX
+      ret
+    end
+    if eq m M_LEFT
+      call wm_set_mode id M_TL
+      ret
+    end
+    if eq m M_RIGHT
+      call wm_set_mode id M_TR
+      ret
+    end
+    ret
+  end
+  if eq m M_MAX
+    call wm_set_mode id M_NORMAL
+    ret
+  end
+  if eq m M_LEFT
+    call wm_set_mode id M_BL
+    ret
+  end
+  if eq m M_RIGHT
+    call wm_set_mode id M_BR
+    ret
+  end
+  if eq m M_NORMAL
+    call wm_minimise id
+  end
+endfn
+
+; ---------------------------------------------------------------- hit testing
+; returns the window id under (x,y) (topmost visible) in the high bits, region in the low 4 bits
+fn wm_hit x:i64 y:i64 -> i64
+  best = 0
+  bz = 0
+  reg = H_NONE
+  for i 1 WMAXW
+    u = call wget i W_USED
+    m = call wget i W_MIN
+    if ne u 0
+      if eq m 0
+        wx = call wget i W_X
+        wy = call wget i W_Y
+        ww = call wget i W_W
+        wh = call wget i W_H
+        dx = sub x wx
+        dy = sub y wy
+        if ult dx ww
+          if ult dy wh
+            z = call wget i W_Z
+            if gt z bz
+              bz = z
+              best = i
+              reg = H_BODY
+              if ult dy TITLEH
+                reg = H_TITLE
+                r = sub ww dx
+                if le r BTNW
+                  reg = H_CLOSE
+                end
+                if gt r BTNW
+                  if le r 92
+                    reg = H_MAX
+                  end
+                end
+                if gt r 92
+                  if le r 138
+                    reg = H_MIN
+                  end
+                end
+              end
+              gx = sub ww dx
+              gy = sub wh dy
+              if le gx 16
+                if le gy 16
+                  reg = H_GRIP
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  r = shl best 4
+  r = or r reg
+  ret r
+endfn

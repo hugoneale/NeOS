@@ -15,6 +15,7 @@ tests/test_boot.sh  # boot test
 | milestone | state |
 |---|---|
 | K0: multiboot boot, long mode, serial + VGA output, kernel self test (P-Type) | done |
+| S0: shell in P-Type: window manager (Wayland-style configure/ack/commit, snap, Super+arrows, min/max/close), setup, login, top bar, taskbar, Start fused with Spotlight; runs as a Linux simulator (`tools/build_sim.sh`, `tests/test_shell.sh`) | done |
 | K1: IDT and interrupt handlers (needs an `iret` function form in P-Type) | next, needs P-Type work |
 | K2: memory above 4 GiB, physical page allocator | planned |
 | K3: timer, keyboard, scheduler | planned |

@@ -19,3 +19,5 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 12. `pc` error codes are bare numbers (26, 4, 34, 43, 55). A one-line message per code ("missing !hw capability", "unknown operation") would make the self-hosted compiler much quicker to use.
 13. `lib/fx.p` names: `FX_RAD` is the material blur radius and `FX_RR` the corner radius. Reading `FX_RAD` as the corner radius made a skipped-interior loop write past the frame buffer. Clearer names, or a `fx_rect_get` helper, would prevent that.
 14. Binary assets have no language support: NeBoot packs fonts and images into a hash-checked pack on the drive and reads it into a `static`. An `embed "file"` form that puts bytes into the image would remove the extra drive area for small assets.
+15. (shell) Function calls are limited to 6 parameter slots, so style/state has to go through globals (see `sty` in `shell/ui.p`). A struct/record argument form would fix this.
+16. (shell) The 5x7 built-in font has no lowercase `x` and no real anti-aliased type; the shell needs the high-resolution font from the asset pack (NeBoot thread).
