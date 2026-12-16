@@ -5,9 +5,9 @@ The kernel is compiled by P-Type's self-hosted compiler `pc`: no C, no assembler
 
 ```sh
 # needs a checkout of P-Language next to this repo (or set PC=/path/to/pc-x86_64) and qemu-system-x86_64
-tools/build.sh      # kernel/kernel.p -> build/neos.bin
-tools/run.sh        # boot in QEMU, serial on stdout
-tests/test_boot.sh  # boot test
+tools/build.sh      # kernel/*.p -> build/neos.bin
+tools/run.sh        # boot in QEMU, serial on stdout (MEM=6G for RAM above 4 GiB)
+python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic bundles, keyboard and mouse
 ```
 
 ## Status
@@ -17,9 +17,10 @@ tests/test_boot.sh  # boot test
 | K0: multiboot boot, long mode, serial + VGA output, kernel self test (P-Type) | done |
 | S0: shell in P-Type: window manager (Wayland-style configure/ack/commit, snap, Super+arrows, min/max/close), setup, login, top bar, taskbar, Start fused with Spotlight; runs as a Linux simulator (`tools/build_sim.sh`, `tests/test_shell.sh`) | done |
 | T0: Terminal app with Wayland-style master/stack tiling of multiple terminals, status icons (clock, battery, connectivity) | done (UI; no shell process behind it yet) |
-| K1: IDT and interrupt handlers (needs an `iret` function form in P-Type) | next, needs P-Type work |
-| K2: memory above 4 GiB, physical page allocator | planned |
-| K3: timer, keyboard, scheduler | planned |
+| K1: IDT, exception stubs, panic bundle, PIC/PIT, LAPIC timer, PS/2 keyboard and mouse interrupts (P-Type 1.1 `isr`/`esr` functions) | done, see [docs/KERNEL.md](docs/KERNEL.md) |
+| K2: physical frame allocator, 4-level paging above 4 GiB with null guard and read-only code, kernel heap | done |
+| K3: preemptive scheduler with priority classes and a policy table, kernel threads, capabilities, synchronous IPC with capability transfer and revocation | done |
+| K3b: ring 3, syscalls, per-process address spaces; AArch64 kernel | next |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
