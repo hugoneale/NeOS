@@ -16,4 +16,13 @@ cap.p
 ipc.p
 ktest2.p
 ktest3.p
+pci.p
+nic.p
+virtio.p
+stubs_net.p
+net.p
+dhcp.p
+tcp.p
+netinit.p
+nettest.p
 main.p
