@@ -227,7 +227,7 @@ fn rs_send !hw
   sm = call nic_get 2
   call mac_put p 10 sm
   v = call v6a_addr
-  call ip6_output ta v 0x000200003333 16
+  call ip6_output ta v 0x020000003333 16
 endfn
 
 fn na_send dst:i64 dmac:i64 target:i64 flags:i64 !hw

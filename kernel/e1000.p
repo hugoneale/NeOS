@@ -57,7 +57,7 @@ fn e1k_init bdf:i64 -> i64 !hw
   for i 0 128
     o = shl i 2
     o = add o 0x5200
-    call e1k_wr o 0
+    call e1k_wr o 0xffffffff
   end
   ; receive ring
   rb = static E1KR
@@ -101,7 +101,7 @@ fn e1k_init bdf:i64 -> i64 !hw
   tc = 0x0004010a
   call e1k_wr 0x400 tc
   ; enable receive: EN, BAM, 2048-byte buffers, strip CRC
-  rc = 0x04008002
+  rc = 0x04008102
   call e1k_wr 0x100 rc
   ret 1
 endfn
