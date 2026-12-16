@@ -1167,7 +1167,7 @@ fn main -> i64 !hw
   fb = static FB
   base = static BASE
   bar = call findlfb
-  if ne bar 0xfd000000
+  if ne bar 0xf4000000
     call putc 33
     hlt
   end

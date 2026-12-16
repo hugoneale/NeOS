@@ -10,7 +10,7 @@ const SW 1920
 const SH 1080
 static FB 8294400
 static BASE 8294400
-mmio LFB 0xfd000000 8294400
+mmio LFB 0xf4000000 8294400
 const DBG 0xe9
 const EXITPORT 0xf4
 
@@ -25,7 +25,7 @@ endfn
 
 ; BAR0 of the first PCI display with vendor 0x1234 device 0x1111, or 0
 ; Finds the first PCI VGA-class display (QEMU std, virtio-vga, QXL, Boxes/virt-manager defaults), moves its BAR0 to
-; 0xfd000000 and turns memory decoding on, so the same constant-address framebuffer works everywhere. Returns the BAR.
+; 0xf4000000 and turns memory decoding on, so the same constant-address framebuffer works everywhere. Returns the BAR.
 fn findlfb -> i64 !hw
   r = 0
   for dev 0 32
@@ -46,7 +46,7 @@ fn findlfb -> i64 !hw
           b0 = or a 0x10
           outl 0xcf8 b0
           old = inl 0xcfc
-          outl 0xcfc 0xfd000000
+          outl 0xcfc 0xf4000000
           t = and old 6
           if eq t 4
             b1 = or a 0x14
@@ -55,7 +55,7 @@ fn findlfb -> i64 !hw
           end
           outl 0xcf8 cm
           outl 0xcfc 7
-          r = 0xfd000000
+          r = 0xf4000000
         end
       end
     end
