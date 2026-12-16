@@ -282,6 +282,48 @@ fn icon fb:buf x:i64 y:i64 s:i64 a:i64
   call fx_text fb tx ty sl
 endfn
 
+; terminal: dark glass body, a prompt, and a graphic file listing (icon, name, size bar)
+fn draw_terminal fb:buf x:i64 y:i64
+  id = call gget G_SEL
+  w = call wget id W_W
+  h = call wget id W_H
+  bx = add x 8
+  by = add y TITLEH
+  bw = sub w 16
+  bh = sub h TITLEH
+  bh = sub bh 8
+  call sty 10 0x1b1218 238
+  call flat fb bx by bw bh
+  tx = add x 22
+  ty = add y 50
+  call ink 0xff8a99 2
+  call say fb tx ty T_TERM1
+  ty = add ty 28
+  call ink 0xf4e8ea 2
+  call say fb tx ty T_TERM2
+  ty = add ty 36
+  for i 0 4
+    ry = mul i 34
+    ry = add ry ty
+    c = call app_col i
+    call sty 6 c 255
+    call flat fb tx ry 22 22
+    k = add T_FILES1 i
+    nx = add tx 34
+    call ink 0xf4e8ea 2
+    ry2 = add ry 4
+    call say fb nx ry2 k
+    bl = mul i 40
+    bl = add bl 60
+    bxx = add nx 200
+    call sty 4 0xd8283c 200
+    call flat fb bxx ry2 bl 12
+  end
+  ty = add ty 150
+  call ink 0xff8a99 2
+  call say fb tx ty T_TERM1
+endfn
+
 fn draw_app fb:buf x:i64 y:i64 a:i64
   bx = add x 24
   by = add y 60
@@ -310,11 +352,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
     call say fb bx by T_BROW1
   end
   if eq a 3
-    call ink 0xd8283c 2
-    call say fb bx by T_TERM1
-    by = add by 32
-    call ink 0x2a0a12 2
-    call say fb bx by T_TERM2
+    call draw_terminal fb x y
   end
   if eq a 4
     call say fb bx by T_SET1
@@ -381,6 +419,7 @@ fn draw_window fb:buf id:i64
   nyy = add y 22
   call sty 1 0x2a0a12 230
   call flat fb nxx nyy 14 2
+  call gset G_SEL id
   call draw_app fb x y a
   ; resize grip
   gx = add x w
@@ -455,9 +494,28 @@ fn draw_topbar fb:buf
   call say fb x 7 T_HELP
   cx = sub W 90
   call say fb cx 7 T_CLOCK
-  wx = sub W 150
-  call sty 0 0x2a0a12 200
-  call disc fb wx 14 5
+  ; connectivity (wifi bars) and battery
+  wx = sub W 200
+  call sty 1 0x2a0a12 230
+  for i 0 4
+    bh = mul i 3
+    bh = add bh 4
+    by = sub 21 bh
+    bxx = mul i 6
+    bxx = add bxx wx
+    call flat fb bxx by 4 bh
+  end
+  bx = sub W 150
+  bxs = add bx 1
+  call sty 3 0x2a0a12 230
+  call flat fb bx 8 28 13
+  call sty 2 0xf7eef0 255
+  call flat fb bxs 9 26 11
+  call sty 2 0x3fbf6a 255
+  call flat fb bxs 9 20 11
+  call sty 1 0x2a0a12 230
+  bt = add bx 28
+  call flat fb bt 12 2 5
 endfn
 
 ; ---------------------------------------------------------------- taskbar and Start fused with Spotlight

@@ -16,6 +16,7 @@ tests/test_boot.sh  # boot test
 |---|---|
 | K0: multiboot boot, long mode, serial + VGA output, kernel self test (P-Type) | done |
 | S0: shell in P-Type: window manager (Wayland-style configure/ack/commit, snap, Super+arrows, min/max/close), setup, login, top bar, taskbar, Start fused with Spotlight; runs as a Linux simulator (`tools/build_sim.sh`, `tests/test_shell.sh`) | done |
+| T0: Terminal app with Wayland-style master/stack tiling of multiple terminals, status icons (clock, battery, connectivity) | done (UI; no shell process behind it yet) |
 | K1: IDT and interrupt handlers (needs an `iret` function form in P-Type) | next, needs P-Type work |
 | K2: memory above 4 GiB, physical page allocator | planned |
 | K3: timer, keyboard, scheduler | planned |
@@ -25,3 +26,9 @@ The previous Rust prototype of the desktop lives in the original local NeOS fold
 reference for the shell, apps and agents, to be rebuilt in P-Type on top of this kernel.
 
 P-Type gaps found while building NeOS are tracked in [docs/PTYPE-NEEDS.md](docs/PTYPE-NEEDS.md).
+
+## Shell demo
+
+`python3 tools/demo_script.py > build/demo.txt && build/neos-sim < build/demo.txt > build/demo.ppm` renders the scripted
+session (setup, login, Start+Spotlight, snap, maximise, four auto-tiled terminals); `tools/ppm2png.py` splits the frames.
+Keys: Super = Start/Spotlight, Super+Arrows = snap/maximise, Super+T = new terminal (tiled), Super+J = re-tile, Alt+F4 = close.

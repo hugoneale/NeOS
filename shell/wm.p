@@ -457,3 +457,72 @@ fn wm_hit x:i64 y:i64 -> i64
   r = or r reg
   ret r
 endfn
+
+; ---------------------------------------------------------------- tiling (Wayland-compositor style)
+; master-and-stack layout of every visible terminal (app 3): one fills the work area, two split it,
+; more put the first on the left half and stack the rest on the right
+fn wm_tile
+  n = 0
+  for i 1 WMAXW
+    u = call wget i W_USED
+    a = call wget i W_APP
+    m = call wget i W_MIN
+    if ne u 0
+      if eq a 3
+        if eq m 0
+          n = add n 1
+        end
+      end
+    end
+  end
+  if eq n 0
+    ret
+  end
+  W = call gget G_W
+  ay = call wa_y
+  ah = call wa_h
+  g = 10
+  g2 = shr g 1
+  hw = shr W 1
+  k = 0
+  for i 1 WMAXW
+    u = call wget i W_USED
+    a = call wget i W_APP
+    m = call wget i W_MIN
+    if ne u 0
+      if eq a 3
+        if eq m 0
+          call wset i W_MODE M_NORMAL
+          x = g
+          y = add ay g
+          w = sub W g
+          w = sub w g
+          h = sub ah g
+          h = sub h g
+          if gt n 1
+            w = sub hw g
+            w = sub w g2
+            if gt k 0
+              x = add hw g2
+              rows = sub n 1
+              r = sub k 1
+              rh = add rows 1
+              rh = mul rh g
+              rh = sub ah rh
+              rh = udiv rh rows
+              y = add rh g
+              y = mul y r
+              y = add y ay
+              y = add y g
+              h = rh
+            end
+          end
+          call wset i W_X x
+          call wset i W_Y y
+          call wm_configure i w h
+          k = add k 1
+        end
+      end
+    end
+  end
+endfn

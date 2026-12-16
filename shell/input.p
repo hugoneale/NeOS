@@ -223,6 +223,15 @@ fn key_desk c:i64 mods:i64
     end
   end
   if eq mods 1
+    if eq c 116
+      id = call wm_open 3
+      call wm_tile
+      ret
+    end
+    if eq c 106
+      call wm_tile
+      ret
+    end
     if ge c 200
       if le c 203
         if ne f 0
