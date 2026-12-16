@@ -53,6 +53,15 @@ CR0|cr0
 CR2|cr2
 CR3|cr3
 CR4|cr4
+T_SCHED|preemption shares the cpu between spinning threads
+T_PRIO|a real-time thread preempts the running one within a tick
+T_SLEEP|sleep waits at least the requested ticks
+T_IPC|call and reply between two threads, 200 round trips
+T_CAPDENY|empty, wrong-right and underived capabilities are refused
+T_CAPXFER|a capability moves in a message with its rights intact
+T_REVOKE|revoking an endpoint kills every capability to it
+T_REAP|exited threads give their stacks back
+T_FAIR|ratio of the busiest to the idlest spinner 
 MEMFREE|pmm: usable frames 
 MEMTOP|pmm: top of usable memory, MiB 
 PAGING|paging: new tables loaded, identity map to MiB 

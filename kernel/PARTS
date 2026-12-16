@@ -2,6 +2,7 @@ boot.p
 hw.p
 build/kgen.p
 panic.p
+tss.p
 idt.p
 pic.p
 apic.p
@@ -11,5 +12,8 @@ pmm.p
 vm.p
 heap.p
 sched.p
+cap.p
+ipc.p
 ktest2.p
+ktest3.p
 main.p

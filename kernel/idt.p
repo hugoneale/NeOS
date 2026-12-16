@@ -37,8 +37,16 @@ fn idt_gate vec:i64 h:i64 !hw
   st32 b o 0
 endfn
 
+fn idt_ist vec:i64 n:i64 !hw
+  b = static IDT
+  o = mul vec 16
+  o = add o 4
+  st8 b o n
+endfn
+
 fn idt_init !hw
   call idt_fill
+  call idt_ist 8 1
   b = static IDT
   lidt b
 endfn

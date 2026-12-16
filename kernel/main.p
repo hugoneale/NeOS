@@ -161,6 +161,7 @@ fn main -> i64 !hw
   call pr_BOOTMODE
   call knl
   call mb_init
+  call gdt_init
   call idt_init
   call pic_init
   call pit_init 100
@@ -168,9 +169,11 @@ fn main -> i64 !hw
   sti
   call k1_tests
   call k2_tests
+  call k3_tests
   call input_test
   call forced_panic
   call k2_forced
+  call k3_forced
   t = static TS
   f = ld64 t 0
   if eq f 0
