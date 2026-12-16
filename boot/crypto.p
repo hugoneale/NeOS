@@ -1,0 +1,309 @@
+; ---------------------------------------------------------------- NeSecure crypto, all P-Type, integer only
+; Post-quantum posture: nothing here relies on factoring or discrete logs. Keys are 256-bit and every primitive is
+; symmetric or hash based (SHA-256, ChaCha20), which Grover's algorithm only weakens to a 128-bit search.
+; Layout of the on-disk header (sector 0, little-endian u64 words):
+;   0 magic "NESECV01"  1 kdf rounds  2 data sectors  3 sectors encrypted so far
+;   4-5 salt(16)  6-9 verifier(32)  10-13 master key wrapped by the password key (32)
+const NSEC 4096
+const KDF_ROUNDS 20000
+static SHC 544
+static SHM 64
+static DIG 32
+static PW 64
+static PWN 32
+static KEK 32
+static HFIN 32
+static VFY 32
+static MASTER 32
+static CCS 64
+static CCW 64
+static CCK 64
+static SEC 512
+static HDR 512
+
+; ctx words: [0..8) hash state, [8..72) message schedule, [72..136) round constants (from sha256 in P-Language/examples/bench3.p)
+fn sha256 ctx:buf data:buf
+  nb = len data
+  nb = shr nb 6
+  for blk 0 nb
+    wb = shl blk 4
+    for t 0 16
+      ix = add wb t
+      x = ld32 data ix
+      x = bswap32 x
+      j = add t 8
+      st32 ctx j x
+    end
+    for t 16 64
+      j = add t 8
+      u = sub j 15
+      x = ld32 ctx u
+      s0 = rotr32 x 7
+      y = rotr32 x 18
+      s0 = xor s0 y
+      y = shr x 3
+      s0 = xor s0 y
+      u = sub j 2
+      x = ld32 ctx u
+      s1 = rotr32 x 17
+      y = rotr32 x 19
+      s1 = xor s1 y
+      y = shr x 10
+      s1 = xor s1 y
+      u = sub j 16
+      x = ld32 ctx u
+      s0 = add s0 x
+      u = sub j 7
+      x = ld32 ctx u
+      s0 = add s0 x
+      s0 = add s0 s1
+      st32 ctx j s0
+    end
+    a = ld32 ctx 0
+    b = ld32 ctx 1
+    c = ld32 ctx 2
+    d = ld32 ctx 3
+    e = ld32 ctx 4
+    f = ld32 ctx 5
+    g = ld32 ctx 6
+    h = ld32 ctx 7
+    for t 0 64
+      x = rotr32 e 6
+      y = rotr32 e 11
+      x = xor x y
+      y = rotr32 e 25
+      x = xor x y
+      y = and e f
+      z = xor e 0xffffffff
+      z = and z g
+      y = xor y z
+      x = add x y
+      x = add x h
+      z = add t 72
+      y = ld32 ctx z
+      x = add x y
+      z = add t 8
+      y = ld32 ctx z
+      x = add x y
+      y = rotr32 a 2
+      z = rotr32 a 13
+      y = xor y z
+      z = rotr32 a 22
+      y = xor y z
+      z = and a b
+      k = and a c
+      z = xor z k
+      k = and b c
+      z = xor z k
+      y = add y z
+      h = g
+      g = f
+      f = e
+      e = add d x
+      e = and e 0xffffffff
+      d = c
+      c = b
+      b = a
+      a = add x y
+      a = and a 0xffffffff
+    end
+    x = ld32 ctx 0
+    x = add x a
+    st32 ctx 0 x
+    x = ld32 ctx 1
+    x = add x b
+    st32 ctx 1 x
+    x = ld32 ctx 2
+    x = add x c
+    st32 ctx 2 x
+    x = ld32 ctx 3
+    x = add x d
+    st32 ctx 3 x
+    x = ld32 ctx 4
+    x = add x e
+    st32 ctx 4 x
+    x = ld32 ctx 5
+    x = add x f
+    st32 ctx 5 x
+    x = ld32 ctx 6
+    x = add x g
+    st32 ctx 6 x
+    x = ld32 ctx 7
+    x = add x h
+    st32 ctx 7 x
+  end
+endfn
+
+; hash SHM[0..n) (n <= 55) and leave the 32-byte big-endian digest in DIG
+fn sha_msg n:i64
+  c = static SHC
+  m = static SHM
+  call sha_k c
+  call sha_h c
+  st8 m n 0x80
+  j = add n 1
+  for i j 56
+    st8 m i 0
+  end
+  bits = shl n 3
+  st8 m 56 0
+  st8 m 57 0
+  st8 m 58 0
+  st8 m 59 0
+  st8 m 60 0
+  st8 m 61 0
+  t = shr bits 8
+  st8 m 62 t
+  st8 m 63 bits
+  call sha256 c m
+  d = static DIG
+  for i 0 8
+    x = ld32 c i
+    x = bswap32 x
+    st32 d i x
+  end
+endfn
+
+fn copy_in dst:buf off:i64 src:buf n:i64
+  for i 0 n
+    b = ld8 src i
+    j = add off i
+    st8 dst j b
+  end
+endfn
+
+; password -> KEK and verifier. The 16-byte salt is word 4 of HDR. Iterated SHA-256 stretching:
+;   h = SHA256(salt || password || 01); repeat rounds: h = SHA256(h || salt)
+;   KEK = SHA256(h || "KEK"), VFY = SHA256(h || "VFY")
+fn kdf rounds:i64
+  m = static SHM
+  h = static HDR
+  d = static DIG
+  p = static PW
+  pn = static PWN
+  n = ld64 pn 0
+  salt = slice h 32 16
+  call copy_in m 0 salt 16
+  pw = slice p 0 n
+  call copy_in m 16 pw n
+  k = add n 16
+  st8 m k 1
+  k = add k 1
+  call sha_msg k
+  for r 0 rounds
+    call copy_in m 0 d 32
+    call copy_in m 32 salt 16
+    call sha_msg 48
+  end
+  hf = static HFIN
+  call copy_in hf 0 d 32
+  call copy_in m 0 hf 32
+  st8 m 32 0x4b
+  st8 m 33 0x45
+  st8 m 34 0x4b
+  call sha_msg 35
+  kk = static KEK
+  call copy_in kk 0 d 32
+  call copy_in m 0 hf 32
+  st8 m 32 0x56
+  st8 m 33 0x46
+  st8 m 34 0x59
+  call sha_msg 35
+  vv = static VFY
+  call copy_in vv 0 d 32
+endfn
+
+fn bufeq a:buf b:buf n:i64 -> i64
+  r = 0
+  for i 0 n
+    x = ld8 a i
+    y = ld8 b i
+    z = xor x y
+    r = or r z
+  end
+  if eq r 0
+    ret 1
+  end
+  ret 0
+endfn
+
+; ---------------------------------------------------------------- ChaCha20 (RFC 8439 block function)
+fn qr w:buf a:i64 b:i64 c:i64 d:i64
+  x = ld32 w a
+  y = ld32 w b
+  z = ld32 w c
+  q = ld32 w d
+  x = add x y
+  q = xor q x
+  q = rotl32 q 16
+  z = add z q
+  y = xor y z
+  y = rotl32 y 12
+  x = add x y
+  q = xor q x
+  q = rotl32 q 8
+  z = add z q
+  y = xor y z
+  y = rotl32 y 7
+  st32 w a x
+  st32 w b y
+  st32 w c z
+  st32 w d q
+endfn
+
+; keystream block (key = MASTER, nonce words n0 n1, block counter ctr) into CCW[0..16)
+fn chacha_block n0:i64 n1:i64 ctr:i64
+  s = static CCS
+  w = static CCW
+  k = static MASTER
+  st32 s 0 0x61707865
+  st32 s 1 0x3320646e
+  st32 s 2 0x79622d32
+  st32 s 3 0x6b206574
+  for i 0 8
+    x = ld32 k i
+    j = add i 4
+    st32 s j x
+  end
+  st32 s 12 ctr
+  st32 s 13 0
+  st32 s 14 n0
+  st32 s 15 n1
+  for i 0 16
+    x = ld32 s i
+    st32 w i x
+  end
+  for r 0 10
+    call qr w 0 4 8 12
+    call qr w 1 5 9 13
+    call qr w 2 6 10 14
+    call qr w 3 7 11 15
+    call qr w 0 5 10 15
+    call qr w 1 6 11 12
+    call qr w 2 7 8 13
+    call qr w 3 4 9 14
+  end
+  for i 0 16
+    x = ld32 w i
+    y = ld32 s i
+    x = add x y
+    st32 w i x
+  end
+endfn
+
+; XOR the keystream for sector number sec into SEC (encrypts and decrypts alike). nonce = (sector, 0)
+fn crypt_sector sec:i64
+  b = static SEC
+  w = static CCW
+  for blk 0 8
+    call chacha_block sec 0 blk
+    base = shl blk 4
+    for i 0 16
+      j = add base i
+      x = ld32 b j
+      y = ld32 w i
+      x = xor x y
+      st32 b j x
+    end
+  end
+endfn

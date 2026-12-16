@@ -19,6 +19,7 @@ tests/test_boot.sh  # boot test
 | K2: memory above 4 GiB, physical page allocator | planned |
 | K3: timer, keyboard, scheduler | planned |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
+| NeBoot + NeSecure: cherry-red liquid glass boot menu, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
 The previous Rust prototype of the desktop lives in the original local NeOS folder; it is the design
 reference for the shell, apps and agents, to be rebuilt in P-Type on top of this kernel.
