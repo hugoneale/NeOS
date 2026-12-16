@@ -3,9 +3,9 @@
 Found while building K0. Each item becomes a change in P-Language, with tests there.
 
 1. String literals in `pc` (core P-Type has none; K0 packs bytes into integers by hand, see `msg_*` in `kernel/kernel.p`). Needs the preprocessor ported into `pc`.
-2. Interrupt handlers: an `iret` function form and an IDT helper (K1).
+2. (done in P-Type 1.1) Interrupt handlers: `isr`/`esr` function forms, `iframe`, `lidt`/`lgdt`/`ltr`.
 3. `pc` support for `static` data larger than the stack-set buffers, and `struct`/`enum`/`table` sugar (currently Python front end only).
-4. Memory above 4 GiB (page tables beyond the identity-mapped first 4 GiB) for K2.
+4. (done in P-Type 1.1) Memory above 4 GiB: `phys addr len` windows, `setcr3`, `invlpg`, `rdmsr`/`wrmsr`, `cpuid`.
 5. Optimiser in `pc` for hot paths (renderer).
 
 ## Found while building NeBoot and NeSecure
@@ -23,3 +23,16 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 16. (shell) The 5x7 built-in font has no lowercase `x` and no real anti-aliased type; the shell needs the high-resolution font from the asset pack (NeBoot thread).
 17. (fixed in P-Type, with the oP PR) `lib/fx.p` panels were limited to about one million pixels including the blur margin (4 MiB buffers), so a maximised or half-screen window trapped in the renderer. The buffers are 10 MiB now.
 18. (oP) `ms_now`-style clocks need `!hw`, which would spread through the whole shell; the host pushes the time in with `mo_clock_set` instead.
+
+## Found while building the kernel core (K1-K3)
+
+19. A ring-3 return form: `iretq` to user segments works through the saved frame (`iframe` words 17 and 20 are writable),
+    but there is no TSS/syscall helper set; `swapgs` and `sysretq` are missing for a fast syscall path.
+20. `int N` takes only a constant vector. A computed `int` would need a jump table (rare; the kernel does not need it).
+21. A 64-byte `static` indexed past its end is a trap with no message: sizes are in bytes, indexes in elements. Three
+    kernel bugs were exactly this. A compile-time "index is a constant outside the buffer" check would catch them.
+22. Function pointers: dispatch by vector is an if-chain because `fnaddr` can store an address but not call it.
+    An indirect `call` form (capability-checked) would remove the chains in `vec_dispatch` and IRQ handling.
+23. `pc` has no `popcnt`-style `ctz`/`clz`; the frame allocator scans bit by bit inside a word. `ctz` and `clz` would speed it up.
+24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
+25. AArch64 bare-metal target in the self-hosted compiler (WS9).

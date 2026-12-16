@@ -120,8 +120,8 @@ fn forced_panic !hw
 endfn
 
 fn input_test !hw
-  p = 0x7475706e693d74736574
-  x = call cmd_has p 10
+  p = 0x74736574626b
+  x = call cmd_has p 6
   if eq x 0
     ret
   end
