@@ -248,6 +248,7 @@ fn vm_unmap va:i64 -> i64 !hw
       r = and e PTE_ADDR
       call pt_set pt i 0
       invlpg va
+      call tlb_epoch_bump
     end
   end
   ret r
@@ -268,5 +269,11 @@ fn vm_translate va:i64 -> i64 !hw
       r = add r off
     end
   end
+  ret r
+endfn
+
+fn vm_kernel_cr3 -> i64
+  s = static VMS
+  r = ld64 s 0
   ret r
 endfn

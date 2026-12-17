@@ -81,6 +81,14 @@ R_FRAME|physical frame freed twice
 R_OOM|out of memory
 R_CAP|invalid capability use
 R_SCHED|scheduler state corrupt
+R_KLOCK|kernel lock misuse
+SMPCPUS|smp: cpus online 
+SMPSKIP|(one cpu: smp tests skipped)
+T_SMPUP|every application processor reports in
+T_SMPBAR|one worker per cpu meets the others at a barrier, each on its own cpu
+T_SMPLOCK|a spin lock keeps a shared counter exact across cpus
+T_SMPATOM|atomic adds from every cpu are exact
+T_SMPMIG|unpinned threads spread over more than one cpu, cpus used 
 T_BP|int3 breakpoint handled and resumed
 T_PIT|pit interrupts reach the kernel
 T_APIC|lapic timer ticks
@@ -229,6 +237,10 @@ def main():
     o.append("fn idt_fill !hw")
     for v in range(256):
         o.append("  h = fnaddr isr_v%d\n  call idt_gate %d h" % (v, v))
+    # hardware interrupts and the yield vector run on the per-CPU IST2 stack; vector 0x80 is the system call gate
+    for v in list(range(0x20, 0x50)) + [0x81, 0xff]:
+        o.append("  call idt_ist %d 2" % v)
+    o.append("  call idt_user_gate 0x80")
     o.append("endfn")
     sys.stdout.write("\n".join(o) + "\n")
 main()
