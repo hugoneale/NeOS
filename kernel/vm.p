@@ -163,6 +163,13 @@ endfn
 fn vm_pte va:i64 create:i64 -> i64 !hw
   s = static VMS
   t = ld64 s 0
+  r = call vm_pte_in t va create
+  ret r
+endfn
+
+; the same walk in any address space (root = physical address of its PML4)
+fn vm_pte_in root:i64 va:i64 create:i64 -> i64 !hw
+  t = root
   lvl = 3
   r = 0
   loop
@@ -276,4 +283,82 @@ fn vm_kernel_cr3 -> i64
   s = static VMS
   r = ld64 s 0
   ret r
+endfn
+
+; map one page in another address space; flags are the leaf flags (PTE_U for user pages)
+fn as_map root:i64 va:i64 pa:i64 flags:i64 !hw
+  a = call vm_pte_in root va 1
+  if eq a 0
+    call kpanic 5
+  end
+  x = or pa flags
+  x = or x 1
+  pt = and a 0xfffffffffffff000
+  i = and a 0xfff
+  i = shr i 3
+  call pt_set pt i x
+endfn
+
+; physical address behind a user virtual address, or 0 unless every level is present and user-accessible
+fn as_user_pa root:i64 va:i64 -> i64 !hw
+  t = root
+  lvl = 3
+  r = 0
+  loop
+    sh = mul lvl 9
+    sh = add sh 12
+    i = shr va sh
+    i = and i 511
+    e = call pt_get t i
+    p = and e 5
+    if ne p 5
+      break
+    end
+    if eq lvl 0
+      r = and e PTE_ADDR
+      off = and va 0xfff
+      r = add r off
+      break
+    end
+    h = and e PTE_PS
+    if ne h 0
+      break
+    end
+    t = and e PTE_ADDR
+    lvl = sub lvl 1
+  end
+  ret r
+endfn
+
+; free every user page and page table of an address space (PML4 entries 1 and up) and the PML4 itself
+fn as_free root:i64 !hw
+  for i4 1 512
+    e4 = call pt_get root i4
+    if ne e4 0
+      t3 = and e4 PTE_ADDR
+      for i3 0 512
+        e3 = call pt_get t3 i3
+        if ne e3 0
+          t2 = and e3 PTE_ADDR
+          for i2 0 512
+            e2 = call pt_get t2 i2
+            if ne e2 0
+              t1 = and e2 PTE_ADDR
+              for i1 0 512
+                e1 = call pt_get t1 i1
+                if ne e1 0
+                  pa = and e1 PTE_ADDR
+                  call pmm_free pa
+                end
+              end
+              call pmm_free t1
+            end
+          end
+          call pmm_free t2
+        end
+      end
+      call pmm_free t3
+    end
+  end
+  call pmm_free root
 endfn

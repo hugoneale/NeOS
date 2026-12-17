@@ -1,4 +1,4 @@
-# NeOS kernel (0.2): interrupts, memory, scheduler, capabilities, IPC
+# NeOS kernel (0.3): interrupts, memory, scheduler, capabilities, IPC, SMP, ring 3
 
 Everything here is P-Type, built by the self-hosted compiler `pc` (P-Type 1.1) with no C, assembler or linker.
 `tools/build.sh` concatenates `kernel/PARTS` (plus the generated `build/kgen.p`) into `build/neos.bin`, a multiboot
@@ -86,13 +86,59 @@ polling ports.
   with optional capability transfer (needs GRANT). `ipc_send`, `ipc_call` (send and wait for the reply), `ipc_recv`,
   `ipc_reply`, `ep_revoke` (wakes waiters with `E_REVOKED`).
 
+## K3b: several CPUs, ring 3, system calls
+
+Needs P-Type 1.2 (`pc` atomics `aload astore aadd axchg acas`, and `target user`).
+
+**CPUs.** `kernel/smp.p` reads the ACPI MADT (RSDP in the BIOS area, RSDT, "APIC" table) and starts every enabled CPU
+(at most 8) with INIT + two start-up IPIs. The 166-byte real-mode-to-long-mode trampoline is the one hand-assembled blob
+in the kernel (`kernel/gen_smp.py` carries the bytes and the listing's steps; it is copied to `0x8000`): it loads a
+GDT, enters protected mode, copies CR4 and CR3 from the boot CPU, sets EFER.LME|NXE, enables paging, looks up its
+stack by APIC id and calls `ap_main`. A CPU's number lives in IA32_GS_BASE, so `cpu_id` is one `rdmsr` (0 on the boot
+CPU, and before anything else exists). `tss.p` gives every CPU its own TSS, GDT slot and two interrupt stacks.
+
+**Locking.** One recursive spin lock, the kernel lock: `irq_save` turns interrupts off and takes it, `irq_restore` gives
+it back, and `vec_dispatch` holds it for every interrupt and exception, so all the old critical sections (heap,
+capabilities, IPC, scheduler) are correct on many CPUs without being rewritten. Code that blocks drops it around the
+context switch (`klock_drop`/`klock_take`, used by `sched_sleep`, `sched_block`, `thread_exit`); a context switch with
+the lock held is a panic (reason 07). Plain `spin_lock`/`spin_unlock` on a buf word are there for code that wants its own
+lock. Kernel mappings that were removed bump a TLB epoch; a CPU that finds it behind when it takes the lock flushes.
+
+**Scheduling.** Every CPU has a LAPIC timer (100 Hz), a current thread, an idle thread and a "zombie" slot. A thread has an
+affinity (`T_AFF`: a CPU, or -1 for any): `thread_create` keeps the old behaviour (boot CPU), `thread_create_on e arg
+class cpu` places it. Hardware interrupts and the yield vector run on the per-CPU IST2 stack, so a context switch never
+touches the stack of the thread it leaves, and `T_SAVED` keeps a blocked thread from being resumed on another CPU before
+the first one has saved it. A dead thread is reaped when the CPU it died on has switched away.
+
+**User space.** `kernel/proc.p`. A process has its own PML4 whose entry 0 is the shared (supervisor-only) kernel mapping;
+the user image, data, stack and `mmap` pages sit under entry 1 (from `0x80_0000_0000`), code pages read-only. The
+image is a flat `target user` program (P-Type, built from `user/*.p` by `tools/build.sh` and embedded into the kernel
+by `kernel/gen_user.py`; a file system loader comes later). The thread runs in ring 3 (selectors 0x33/0x2b) and enters
+the kernel on its own 64 KiB kernel stack (TSS.rsp0, set at every switch). The context switch loads the process's CR3.
+
+System calls are `int 0x80` (a DPL 3 gate), Linux register order, result in rax. They never block inside the kernel
+(sleep and yield save the caller with its result and switch), so the call runs on the interrupt stack like everything else.
+
+| nr | call | |
+|---|---|---|
+| 0 | `exit(code)` | ends the process |
+| 1 | `write(1, ptr, len)` | at most 256 bytes to the console; the pointer is translated through the caller's tables and must be user memory, else `-14` |
+| 2 | `yield()` | |
+| 3 | `sleep(ticks)` | |
+| 4, 5, 6 | `getpid()`, `getcpu()`, `ticks()` | |
+| 7 | `mmap(pages)` | zeroed pages at the next free address (at most 64); `-12` when out of room |
+
+A fault in ring 3 (page fault, #GP, ...) ends that process (exit status `-1000 - vector`, a log line) and nothing else.
+
 ## What is not here yet
 
-- **Ring 3.** All threads are kernel threads in one address space; capabilities are enforced by the kernel API, not by
-  hardware isolation. The user-mode `iretq` form, per-process page tables, a syscall entry and the first user process are
-  the next kernel step (they need one more P-Type form: a ring-3 return, and `swapgs`/`syscall` MSR set-up is already
-  possible with `wrmsr`).
-- **SMP, IOAPIC, ACPI tables, HPET/TSC-deadline timer, NMI watchdog.**
+- **Fast system calls** (`syscall`/`sysret`): they need a naked entry form in `pc`; `int 0x80` is used until then.
+- **Blocking system calls and IPC from ring 3** (the continuation style used for sleep extends to it), user-space
+  threads in one process, a file system loader for user images, user-space memory sharing through capabilities.
+- **Fine-grained locks** (the kernel lock is one big lock), IPIs (TLB shootdown and wake-ups wait for the next tick),
+  CPU hot-plug, NUMA, IOAPIC and MSI routing (device interrupts still go to the boot CPU), HPET/TSC-deadline timers.
+- **FPU/SSE state in user mode** (user programs are integer-only, as P-Type is for now).
+
 - **Capability-checked memory mapping** (the MEM object kind and rights exist, no map call yet).
 - **AArch64.** See above.
 - IPC fast path, priority inheritance, timeouts, notifications.

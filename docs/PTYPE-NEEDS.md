@@ -26,7 +26,7 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 
 ## Found while building the kernel core (K1-K3)
 
-19. A ring-3 return form: `iretq` to user segments works through the saved frame (`iframe` words 17 and 20 are writable),
+19. (done in P-Type 1.2: atomics for the kernel lock, `target user` for ring-3 programs; no new return form was needed, the kernel rewrites the saved frame; `syscall`/`sysret` still missing) A ring-3 return form: `iretq` to user segments works through the saved frame (`iframe` words 17 and 20 are writable),
     but there is no TSS/syscall helper set; `swapgs` and `sysretq` are missing for a fast syscall path.
 20. `int N` takes only a constant vector. A computed `int` would need a jump table (rare; the kernel does not need it).
 21. A 64-byte `static` indexed past its end is a trap with no message: sizes are in bytes, indexes in elements. Three
@@ -62,3 +62,13 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 28. A value-returning function without `-> i64` is error 61; a one-line message per code would help (see item 12).
 29. Seven parameters are refused (error 26, see item 6); a struct/record argument form would remove the packing.
 30. No 128-bit multiply (`mulhi`/`umulh`) and no add-with-carry: X25519 and Poly1305 for TLS will use 16-bit limbs.
+
+## Found while building SMP and user space (K3b)
+
+31. `popcnt` is a #UD on QEMU's default CPU model (no POPCNT): the kernel counts bits by hand. A feature check, or a software
+    fallback in `pc`, would make the operation safe everywhere.
+32. A naked entry form (no prologue, no saved registers) would allow `syscall`/`sysret` and a hand-written AP trampoline in
+    P-Type itself; today the trampoline is a byte blob in `kernel/gen_smp.py`.
+33. User programs cannot form a pointer except through `phys`, which needs `!hw` (the tests use it to attack the kernel on
+    purpose). A user-mode `phys` would be wrong; a user heap buf from `mmap` should have a language form (`x = mmap_buf n`).
+34. No per-CPU statics: per-CPU data is an array indexed by `cpu_id`.

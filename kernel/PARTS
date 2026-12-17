@@ -1,6 +1,7 @@
 boot.p
 hw.p
 build/kgen.p
+build/usergen.p
 panic.p
 tss.p
 idt.p
@@ -27,6 +28,7 @@ ktest2.p
 ktest3.p
 ktest4.p
 ktest6.p
+ktest7.p
 vblk.p
 ahci.p
 nvme.p

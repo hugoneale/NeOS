@@ -10,6 +10,9 @@ mkdir -p build
 python3 kernel/gen.py > build/kgen.p
 python3 kernel/gen_usb.py > build/usbgen.p
 python3 kernel/gen_smp.py > build/smpgen.p
+mkdir -p build/user
+for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
+python3 kernel/gen_user.py > build/usergen.p
 PARTS=$(sed "s#^build/#build/#; t; s#^boot/#boot/#; t; s#^#kernel/#" kernel/PARTS)
 cat $PARTS | "$PC" > build/neos.bin
 echo "built build/neos.bin ($(wc -c < build/neos.bin) bytes)"
