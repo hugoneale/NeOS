@@ -62,3 +62,10 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 28. A value-returning function without `-> i64` is error 61; a one-line message per code would help (see item 12).
 29. Seven parameters are refused (error 26, see item 6); a struct/record argument form would remove the packing.
 30. No 128-bit multiply (`mulhi`/`umulh`) and no add-with-carry: X25519 and Poly1305 for TLS will use 16-bit limbs.
+
+## Found while building TLS and Wi-Fi
+
+31. No inline expressions: `sa+224` as an operand is rejected (error 83 or a bare code). Every address needs its own `add` line.
+32. A variable first assigned inside an `if` or loop ends at that block; the error is the generic one.
+33. No 64x64 to 128 multiply: Curve25519 and Poly1305 use 16-bit and 26-bit limbs, which costs roughly 10x over a native `mulhi`.
+34. Names that clash with another file (`sha256` in `boot/crypto.p`) give error 22 with no file or name. A namespace or at least the name in the message is needed.

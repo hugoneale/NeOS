@@ -51,6 +51,8 @@ curve25519.p
 aead.p
 ed25519.p
 rng.p
+wifi.p
+wifitest.p
 sha1.p
 aes.p
 x509.p

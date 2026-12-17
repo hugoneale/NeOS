@@ -50,10 +50,39 @@ echo, IPv6 router advertisement + neighbour discovery + echo to the router, UDP 
 a host-side server, TCP client echo of 4 KiB (retransmission and window logic exercised by the real ring), connection
 to a closed port refused with RST, and (virtio run) TCP server accept through a port forward.
 
+## TLS 1.3 client (T1-T3), all in P-Type: `sha.p curve25519.p aead.p ed25519.p rng.p tls.p x509.p`
+
+- Suite `TLS_CHACHA20_POLY1305_SHA256`, key exchange X25519, server signatures Ed25519. SHA-256/512, HMAC, HKDF,
+  X25519, ChaCha20-Poly1305 and Ed25519 verification are written here, checked against hashlib, `cryptography` and OpenSSL.
+- API: `tls_connect sock host hostlen`, `tls_send`, `tls_recv`, `tls_close`. Server trust is either a **pinned key**
+  (`tls_set_pin`) or a **certificate chain** (`x509_add_anchor key`, then connect): up to 4 certificates, validity dates
+  against the CMOS clock, CA flag on issuers, issuer/subject linkage, each signature, and the host name against the
+  subjectAltName (one leading wildcard label).
+- Tests (`tests/test_tls.py`) run `openssl s_server`: pinned-key handshake and a 3.7 KB multi-record download, wrong pin
+  refused, chain leaf+intermediate to root, intermediate or leaf as the anchor, unknown anchor, wrong host, expired
+  certificate, a leaf not signed by the intermediate, and `*.localhost` against a bare name: all refused as they should be.
+- Limits: the random number generator is a SHA-256 chain seeded from timing jitter, the MAC and the tick counter. Under a
+  virtual machine that is weak entropy; real hardware needs RDRAND/RDSEED or a proper entropy pool before keys matter.
+  Constant-time behaviour has not been audited.
+
+## Wi-Fi station (W1-W4): `sha1.p aes.p wifi.p`
+
+- WPA2-Personal: PBKDF2-HMAC-SHA1 passphrase to key, 802.11 probe / authenticate / associate, the EAPOL 4-way handshake
+  (PTK by the PRF, MIC check, AES key unwrap of the group key), AES-CCMP with packet numbers and replay rejection.
+- The radio is virtual, like Linux `mac80211_hwsim`: 802.11 frames ride inside Ethernet frames of type 0x88b5 on any
+  adapter above. `nic_send`/`nic_recv` switch to the 802.11 layer once `wifi_scan` or `wifi_connect` runs, so DHCP, ARP, IP
+  and TCP work unchanged over the "air".
+- `tests/test_wifi.py` boots against `tests/wifi_ap.py` (a Python WPA2 access point on a QEMU socket netdev) on virtio, e1000
+  and rtl8139: scan, handshake, DHCP over CCMP, ping, a replayed frame and a corrupted frame dropped; a wrong passphrase
+  fails the handshake (the AP sees the bad MIC) and carries no traffic.
+- Not done: real chipset drivers (firmware, DMA rings), WPA3/SAE, 802.11n+ rates, power save, roaming, group key
+  rekeying, a regulatory database, hidden networks.
+
 ## Not done yet (honest list)
 
-- **TLS.** Not in this PR. Plan: TLS 1.3 client, X25519 + ChaCha20-Poly1305 + SHA-256, with the server authenticated
-  by a pinned public key, tested against OpenSSL. Certificate chains (X.509, ECDSA P-256 / RSA, root store) after that.
+- **TLS public-web certificates.** The chain checker handles Ed25519 certificates only. RSA and ECDSA P-256 chains (what
+  most websites present), a system root store, revocation, TLS 1.2 and other suites are not done.
+- **Real Wi-Fi chipsets.** Only the virtual radio below exists.
 - **Realtek 8168/8169, Wi-Fi, USB ethernet, modern-only virtio, Intel I210/I225.** The device ids are recognised
   where known, but no driver runs for them: there is no emulator for them here and a driver nobody has run would be a guess.
 - **Interrupt-driven receive, DMA bounce for >4 GiB, multiple NICs, routing table, ARP expiry, IP fragmentation,

@@ -224,6 +224,3 @@ static S1T 32
 static S1S 64
 
 ; 802.11i PRF (SHA-1): n bytes of HMAC-SHA1(key, label || 0 || data || counter) blocks, label of ln bytes, data of dn
-fn prf1 key:i64 label:i64 ln:i64 data:i64 dn:i64 -> i64 !hw
-  ret 0
-endfn
