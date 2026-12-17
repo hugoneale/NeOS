@@ -1,0 +1,161 @@
+; Crypto and TLS boot tests, run with the `tlstest` kernel switch. They print known-answer lines (`KAT name hex`)
+; that tests/test_tls.py checks against Python's hashlib/hmac/cryptography, and the TLS session result.
+static TT1 512
+static TT2 512
+static TT3 512
+
+fn print_hex a:i64 n:i64 !hw
+  w = phys a n
+  for i 0 n
+    b = ld8 w i
+    call khex b 2
+  end
+endfn
+
+fn kat_head c1:i64 c2:i64 c3:i64 !hw
+  call putc 75
+  call putc 65
+  call putc 84
+  call putc 32
+  call putc c1
+  call putc c2
+  call putc c3
+  call putc 32
+endfn
+
+fn crypto_tests !hw
+  p = 0x74736574736c74
+  x = call cmd_has p 7
+  if eq x 0
+    ret
+  end
+  a = static TT1
+  aa = addr a
+  o = static TT2
+  oa = addr o
+  k = static TT3
+  ka = addr k
+  ; message "abc" and a 200-byte pattern
+  st8 a 0 97
+  st8 a 1 98
+  st8 a 2 99
+  call kat_head 115 50 53
+  call hash256 aa 3 oa
+  call print_hex oa 32
+  call knl
+  call kat_head 115 53 49
+  call hash512 aa 3 oa
+  call print_hex oa 64
+  call knl
+  for i 0 200
+    y = mul i 7
+    st8 a i y
+  end
+  call kat_head 115 50 54
+  call hash256 aa 200 oa
+  call print_hex oa 32
+  call knl
+  call kat_head 115 53 50
+  call hash512 aa 200 oa
+  call print_hex oa 64
+  call knl
+  ; HMAC key 32 bytes i*3, message the 200 bytes
+  for i 0 32
+    y = mul i 3
+    st8 k i y
+  end
+  call kat_head 104 109 97
+  call hmac256 ka 32 aa 200 oa
+  call print_hex oa 32
+  call knl
+  call crypto_tests2
+endfn
+
+static TT4 1024
+static TT5 256
+
+fn crypto_tests2 !hw
+  a = static TT1
+  aa = addr a
+  o = static TT2
+  oa = addr o
+  k = static TT3
+  ka = addr k
+  ; AEAD: key i+1, nonce 12 bytes i*5, aad 13 bytes, plaintext 100 bytes pattern
+  d = static TT5
+  da = addr d
+  c = static TT4
+  ca = addr c
+  for i 0 32
+    y = add i 1
+    st8 k i y
+  end
+  for i 0 12
+    y = mul i 5
+    st8 k 32 0
+    j = add i 64
+    st8 k j y
+  end
+  for i 0 13
+    y = add i 100
+    j = add i 128
+    st8 k j y
+  end
+  for i 0 100
+    y = mul i 11
+    st8 a i y
+  end
+  nonce = add ka 64
+  aad = add ka 128
+  st64 d 0 ka
+  st64 d 1 nonce
+  st64 d 2 aad
+  st64 d 3 13
+  st64 d 4 aa
+  st64 d 5 100
+  st64 d 6 ca
+  call aead_seal da
+  call kat_head 97 101 97
+  call print_hex ca 116
+  call knl
+  ; open it again (must succeed) and with a flipped bit (must fail)
+  st64 d 4 ca
+  st64 d 6 oa
+  r = call aead_open da
+  call kat_head 111 112 107
+  call khex r 1
+  call knl
+  b0 = ld8 c 5
+  b0 = xor b0 1
+  st8 c 5 b0
+  r = call aead_open da
+  call kat_head 111 112 98
+  call khex r 1
+  call knl
+  ; X25519: secret keys i+1 and i+40, base point 9
+  for i 0 32
+    y = add i 1
+    st8 a i y
+    y = add i 40
+    j = add i 32
+    st8 a j y
+    st8 o i 0
+  end
+  st8 o 0 9
+  pub1 = add oa 64
+  pub2 = add oa 96
+  call x25519 pub1 aa oa
+  a2 = add aa 32
+  call x25519 pub2 a2 oa
+  call kat_head 120 49 112
+  call print_hex pub1 32
+  call knl
+  call kat_head 120 50 112
+  call print_hex pub2 32
+  call knl
+  sh = add oa 128
+  call x25519 sh aa pub2
+  call kat_head 120 115 104
+  call print_hex sh 32
+  call knl
+endfn

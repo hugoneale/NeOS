@@ -45,5 +45,10 @@ dhcp.p
 tcp.p
 ip6.p
 netinit.p
+build/tlsgen.p
+sha.p
+curve25519.p
+aead.p
+tlstest.p
 nettest.p
 main.p

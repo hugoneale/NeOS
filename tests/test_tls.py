@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Crypto known-answer tests and TLS 1.3 sessions for the NeOS kernel, against Python and OpenSSL.
+python3 tests/test_tls.py"""
+import hashlib, hmac, os, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BIN = os.path.join(ROOT, 'build', 'neos.bin')
+fails = []
+def check(name, cond, detail=''):
+    print(('PASS ' if cond else 'FAIL ') + name)
+    if not cond:
+        fails.append(name)
+        if detail: print(detail)
+
+def boot(extra, netargs=(), timeout=120):
+    cmd = ['qemu-system-x86_64', '-kernel', BIN, '-m', '256M', '-display', 'none', '-serial', 'stdio',
+           '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-no-reboot', '-append', 'tlstest ' + extra] + list(netargs)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return p
+
+def run(extra, netargs=(), timeout=120):
+    p = boot(extra, netargs)
+    try: out, _ = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill(); out, _ = p.communicate(); out += '\n<<timeout>>'
+    return out
+
+def kats(out):
+    d = {}
+    for l in out.splitlines():
+        if l.startswith('KAT '):
+            _, n, h = l.split(' ', 2)
+            d[n] = h.strip()
+    return d
+
+def main():
+    out = run('')
+    k = kats(out)
+    pat = bytes((i * 7) & 255 for i in range(200))
+    key = bytes((i * 3) & 255 for i in range(32))
+    check('sha-256 "abc"', k.get('s25') == hashlib.sha256(b'abc').hexdigest(), out[-600:])
+    check('sha-512 "abc"', k.get('s51') == hashlib.sha512(b'abc').hexdigest())
+    check('sha-256 200 bytes (multi-block)', k.get('s26') == hashlib.sha256(pat).hexdigest())
+    check('sha-512 200 bytes (multi-block)', k.get('s52') == hashlib.sha512(pat).hexdigest())
+    check('hmac-sha256', k.get('hma') == hmac.new(key, pat, hashlib.sha256).hexdigest())
+    from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+    from cryptography.hazmat.primitives import serialization as ser
+    ak = bytes(i + 1 for i in range(32)); nn = bytes((i * 5) & 255 for i in range(12))
+    aad = bytes(i + 100 for i in range(13)); pt = bytes((i * 11) & 255 for i in range(100))
+    check('chacha20-poly1305 seal matches OpenSSL', k.get('aea') == ChaCha20Poly1305(ak).encrypt(nn, pt, aad).hex(), out[-500:])
+    check('aead open accepts a valid record', k.get('opk') == '1')
+    check('aead open rejects a flipped bit', k.get('opb') == '0')
+    s1 = bytes(i + 1 for i in range(32)); s2 = bytes(i + 40 for i in range(32))
+    raw = lambda pk: pk.public_bytes(ser.Encoding.Raw, ser.PublicFormat.Raw)
+    p1 = X25519PrivateKey.from_private_bytes(s1); p2 = X25519PrivateKey.from_private_bytes(s2)
+    check('x25519 public key 1', k.get('x1p') == raw(p1.public_key()).hex(), str(k))
+    check('x25519 public key 2', k.get('x2p') == raw(p2.public_key()).hex())
+    check('x25519 shared secret', k.get('xsh') == p1.exchange(p2.public_key()).hex())
+    print('\n%d failed' % len(fails) if fails else '\nall tls/crypto tests passed')
+    sys.stdout.flush()
+    os._exit(1 if fails else 0)
+main()
