@@ -136,12 +136,17 @@ fn pci_find cls:i64 from:i64 -> i64
   ret r
 endfn
 
-; size and 64-bit base of memory BAR k (0..5) of function bdf; returns base, size in PCS word 8
+; I/O BARs return the port base (flag bits cleared); size and 64-bit base of memory BAR k (0..5) of function bdf; returns base, size in PCS word 8
 fn pci_bar bdf:i64 k:i64 -> i64 !hw
   s = static PCS
   off = shl k 2
   off = add off 0x10
   lo = call pci_r32 bdf off
+  io = and lo 1
+  if ne io 0
+    lo = and lo 0xfffffffc
+    ret lo
+  end
   ty = and lo 7
   base = and lo 0xfffffff0
   ; size probe
@@ -165,6 +170,84 @@ endfn
 ; set memory space + bus master
 fn pci_enable bdf:i64 !hw
   c = call pci_r16 bdf 4
-  c = or c 6
+  c = or c 7
   call pci_w16 bdf 4 c
 endfn
+
+; which network adapter family a vendor/device pair is: 1 virtio-net (legacy), 2 Intel 8254x (e1000),
+; 3 Realtek 8139, 4 Realtek 8168/8169, 0 not one we drive
+fn pci_nic_kind v:i64 d:i64 -> i64
+  r = 0
+  if eq v 0x1af4
+    if eq d 0x1000
+      r = 1
+    end
+  end
+  if eq v 0x8086
+    if eq d 0x100e
+      r = 2
+    end
+    if eq d 0x100f
+      r = 2
+    end
+    if eq d 0x1004
+      r = 2
+    end
+    if eq d 0x1001
+      r = 2
+    end
+    if eq d 0x1008
+      r = 2
+    end
+    if eq d 0x1009
+      r = 2
+    end
+    if eq d 0x100c
+      r = 2
+    end
+    if eq d 0x1010
+      r = 2
+    end
+    if eq d 0x1011
+      r = 2
+    end
+    if eq d 0x1026
+      r = 2
+    end
+    if eq d 0x1027
+      r = 2
+    end
+    if eq d 0x1028
+      r = 2
+    end
+    if eq d 0x107c
+      r = 2
+    end
+    if eq d 0x1019
+      r = 2
+    end
+    if eq d 0x10d3
+      r = 2
+    end
+    if eq d 0x10f6
+      r = 2
+    end
+  end
+  if eq v 0x10ec
+    if eq d 0x8139
+      r = 3
+    end
+    if eq d 0x8168
+      r = 4
+    end
+    if eq d 0x8169
+      r = 4
+    end
+    if eq d 0x8136
+      r = 4
+    end
+  end
+  ret r
+endfn
+
+; walk buses 0-7; remember the first network adapter we can drive. Returns the number of devices seen.

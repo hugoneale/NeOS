@@ -36,3 +36,12 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 23. `pc` has no `popcnt`-style `ctz`/`clz`; the frame allocator scans bit by bit inside a word. `ctz` and `clz` would speed it up.
 24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
 25. AArch64 bare-metal target in the self-hosted compiler (WS9).
+
+## Found while building the network stack (N1-N6)
+
+26. Parameter or variable names that are operation names (`len`, `rem`, `max`, `min`, `abs`, `div`) fail with error 9 and
+    no message; the compiler should say "reserved word".
+27. A name cannot change type (`b = static X` then `b = addr b`): error 7, no hint.
+28. A value-returning function without `-> i64` is error 61; a one-line message per code would help (see item 12).
+29. Seven parameters are refused (error 26, see item 6); a struct/record argument form would remove the packing.
+30. No 128-bit multiply (`mulhi`/`umulh`) and no add-with-carry: X25519 and Poly1305 for TLS will use 16-bit limbs.

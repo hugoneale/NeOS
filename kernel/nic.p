@@ -1,0 +1,168 @@
+; N1: the network-adapter layer. A driver family fills NICS and provides send/receive; everything above
+; (kernel/net.p) sees only nic_send, nic_recv and the MAC address.
+static NICS 128
+static NRXB 2048
+static NTXB 2048
+; NICS words: 0 kind (0 none, 1 virtio-net, 2 e1000, 3 rtl8139, 4 rtl8169), 1 link up, 2 MAC (6 bytes, byte 0 lowest),
+;             3 frames sent, 4 frames received, 5 send failures, 6 receive drops, 7 base (port or mmio), 8 bdf
+
+; copy n bytes between two physical addresses
+fn mem_copy dst:i64 src:i64 n:i64 !hw
+  if eq n 0
+    ret
+  end
+  s = phys src n
+  d = phys dst n
+  for i 0 n
+    c = ld8 s i
+    st8 d i c
+  end
+endfn
+
+fn mem_zero dst:i64 n:i64 !hw
+  if eq n 0
+    ret
+  end
+  d = phys dst n
+  for i 0 n
+    st8 d i 0
+  end
+endfn
+
+fn nic_get i:i64 -> i64
+  n = static NICS
+  r = ld64 n i
+  ret r
+endfn
+
+fn nic_set i:i64 v:i64
+  n = static NICS
+  st64 n i v
+endfn
+
+fn nic_count i:i64
+  n = static NICS
+  v = ld64 n i
+  v = add v 1
+  st64 n i v
+endfn
+
+; busy-wait about n PIT ticks (10 ms each) while still polling nothing; used by drivers during reset
+fn nic_delay n:i64 !hw
+  t0 = call kst_get 2
+  lim = add t0 n
+  loop
+    now = call kst_get 2
+    if uge now lim
+      break
+    end
+    pause
+  end
+endfn
+
+; find an adapter on the PCI bus and bring it up. Returns the driver kind (0 = none found or failed).
+fn nic_init -> i64 !hw
+  call pci_scan
+  cnt = call pci_count
+  bdf = 0
+  vend = 0
+  devid = 0
+  k = 0
+  ix = 0
+  while lt ix cnt
+    vd = call pci_get ix 1
+    v = and vd 0xffff
+    d = shr vd 16
+    kk = call pci_nic_kind v d
+    if ne kk 0
+      bdf = call pci_get ix 0
+      vend = v
+      devid = d
+      k = kk
+      break
+    end
+    ix = add ix 1
+  end
+  if eq bdf 0
+    ret 0
+  end
+  call pci_enable bdf
+  call nic_set 8 bdf
+  ok = 0
+  if eq k 1
+    ok = call vio_init bdf
+  end
+  if eq k 2
+    ok = call e1k_init bdf
+  end
+  if eq k 3
+    ok = call rtl_init bdf
+  end
+  if eq k 4
+    ok = call r169_init bdf
+  end
+  r = 0
+  if ne ok 0
+    call nic_set 0 k
+    call nic_set 1 1
+    r = k
+  end
+  ret r
+endfn
+
+; send the frame at physical address a (len bytes, at most 1514). Returns 1 on success.
+fn nic_send a:i64 ln:i64 -> i64 !hw
+  k = call nic_get 0
+  r = 0
+  if ugt ln 1514
+    ret 0
+  end
+  if eq k 1
+    r = call vio_send a ln
+  end
+  if eq k 2
+    r = call e1k_send a ln
+  end
+  if eq k 3
+    r = call rtl_send a ln
+  end
+  if eq k 4
+    r = call r169_send a ln
+  end
+  if ne r 0
+    call nic_count 3
+  else
+    call nic_count 5
+  end
+  ret r
+endfn
+
+; the next received frame, copied to NRXB; returns its length or 0
+fn nic_recv -> i64 !hw
+  k = call nic_get 0
+  r = 0
+  if eq k 1
+    r = call vio_recv
+  end
+  if eq k 2
+    r = call e1k_recv
+  end
+  if eq k 3
+    r = call rtl_recv
+  end
+  if eq k 4
+    r = call r169_recv
+  end
+  if ne r 0
+    call nic_count 4
+  end
+  ret r
+endfn
+
+fn nic_mac_byte i:i64 -> i64
+  m = call nic_get 2
+  s = mul i 8
+  m = shr m s
+  m = and m 255
+  ret m
+endfn

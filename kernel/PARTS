@@ -23,4 +23,15 @@ ipc.p
 ktest2.p
 ktest3.p
 ktest4.p
+nic.p
+virtio.p
+e1000.p
+rtl8139.p
+stubs_net.p
+net.p
+dhcp.p
+tcp.p
+ip6.p
+netinit.p
+nettest.p
 main.p

@@ -88,6 +88,33 @@ T_PS2|ps2 controller initialised
 T_SPACE|spare
 CMD|cmdline: 
 FRAME|frame check
+N_NIC|net: adapter kind 
+N_MAC| mac 
+N_NONE|net: no supported adapter found
+N_PCI|net: pci devices seen 
+N_IP|net: ip 
+N_GW| gw 
+N_DNS| dns 
+N_MASK| mask 
+N_NODHCP|net: dhcp failed
+T_NICUP|network adapter found and initialised
+T_DHCP|dhcp leases an address, mask, gateway and dns server
+T_ARP|gateway hardware address resolved by arp
+T_PING|icmp echo to the gateway
+T_UDP|udp echo with a host-side server
+T_DNS|dns resolves a name through the host-side server
+T_TCP|tcp: connect, echo 4 KiB, close
+T_TCPSRV|tcp: accept a connection and answer it
+T_TCPRST|tcp: connection to a closed port is refused
+T_IP6|ipv6: neighbour discovery and ping to the gateway
+T_TLS|tls 1.3 handshake and an exchange with a host-side server
+T_NETSTAT|network status word for the shell tray
+T_SHA|sha-256, hmac, hkdf known answers
+T_X25519|x25519 known answers (rfc 7748)
+T_POLY|chacha20-poly1305 known answer (rfc 8439)
+N_LISTEN|net: listening on port 8080
+N_RTT| rtt ticks 
+N_TXRX| frames sent/received 
 """.strip().splitlines()
 import glob, os
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strings_*.txt'))):
