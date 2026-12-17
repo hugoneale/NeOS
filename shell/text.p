@@ -77,6 +77,7 @@ const T_BROW1 73
 const T_X 74
 const T_MINUS 75
 const T_SHUT 76
+const T_GS6 77
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -570,6 +571,18 @@ fn text k:i64 -> i64
     st64 b 2 0x697571696c20706d
     st64 b 3 0x64
     n = 25
+  end
+  ; 'Install NeOS on a disk: restart from the disc, choose Install'
+  if eq k T_GS6
+    st64 b 0 0x206c6c6174736e49
+    st64 b 1 0x206e6f20534f654e
+    st64 b 2 0x203a6b7369642061
+    st64 b 3 0x2074726174736572
+    st64 b 4 0x656874206d6f7266
+    st64 b 5 0x63202c6373696420
+    st64 b 6 0x6e492065736f6f68
+    st64 b 7 0x6c6c617473
+    n = 61
   end
   ret n
 endfn

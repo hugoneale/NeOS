@@ -29,6 +29,7 @@ python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done in the shell simulator, see [docs/AI.md](docs/AI.md); ISO boot not yet tested |
 | AI2: agent harness (mandates, user approval, hash-chained ledger) and five agents: Quack, Gremlin, Wrench, Town Crier, Sparkplug (drafts drivers, gated, staged to the inactive slot) | done as P-Type with tests (`tests/test_agents.py`); not yet fed by the kernel or shown in the shell, see [docs/AGENTS.md](docs/AGENTS.md) |
+| INST: disk installer in P-Type on the ISO: MBR + GRUB, FAT16 boot partition, NeSecure password and wipe policy (never wipe by default), verified by read-back; boots on virtio, AHCI, NVMe and IDE in QEMU | done, see [docs/INSTALL.md](docs/INSTALL.md) |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
 The previous Rust prototype of the desktop lives in the original local NeOS folder; it is the design

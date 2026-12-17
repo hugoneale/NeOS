@@ -12,3 +12,5 @@ file and runs from RAM, so no disk has to be attached. Changes (such as your pas
 Keys: Enter continues; NeSecure wants a password of 8+ characters. In NeOS, Super opens Start, Super+Arrows snap windows,
 Super+T opens a tiled terminal. There is no mouse or network yet. Tested: QEMU q35 with virtio-vga and with std VGA, and
 the old pc machine with an IDE disk (`neos-disk.img`, still built by `tools/build-iso.sh`). QXL (the Boxes default) works too.
+
+To install NeOS on a virtual disk, pick **Install NeOS to a disk** in the boot menu (BIOS boot, disk of at least 64 MiB, virtio, SATA, NVMe or IDE); see [INSTALL.md](INSTALL.md).

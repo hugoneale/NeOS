@@ -6,7 +6,7 @@ const BLK_W 8
 const BLK_BNC_SECT 16
 static BLKT 1024
 static BNC 12288
-; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme), 1 sectors, 2-4 driver words
+; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide), 1 sectors, 2-4 driver words
 static BLKS 64
 ; BLKS words: 0 bounce physical address, 1 reads, 2 writes, 3 errors
 
@@ -113,6 +113,9 @@ fn blk_chunk dw:i64 lba:i64 n:i64 off:i64 b:buf -> i64 !hw
   if eq kind 3
     rc = call nvme_rw row wr lba n
   end
+  if eq kind 4
+    rc = call ide_rw row wr lba n
+  end
   if eq rc 0
     if eq wr 0
       for i 0 nw
@@ -162,4 +165,16 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
     done = add done c
   end
   ret 0
+endfn
+
+; look for every disk the kernel has a driver for: virtio-blk, AHCI, NVMe and legacy IDE. Returns the device count.
+fn blk_probe -> i64 !hw
+  call pci_scan
+  call blk_init
+  r = call vblk_init
+  r = call ahci_init
+  r = call nvme_init
+  r = call ide_init
+  n = call blk_count
+  ret n
 endfn

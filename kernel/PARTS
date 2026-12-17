@@ -32,6 +32,7 @@ ktest7.p
 vblk.p
 ahci.p
 nvme.p
+ide.p
 boot/crypto.p
 vol.p
 nefs_blk.p

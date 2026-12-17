@@ -1,0 +1,62 @@
+T_TITLE|                                 NeOS Installer                                 
+T_WEL1|This installs NeOS on a disk of this computer. It sets up:
+T_WEL2|  - a boot loader (GRUB, BIOS) and a small boot partition
+T_WEL3|  - the NeOS drive: system files, recovery (Bedrock) and the encrypted NeSecure volume
+T_WEL4|Nothing is changed until you have chosen a disk and confirmed it.
+T_ENTER|Press Enter to continue.
+T_DISKS|Disks found:
+T_NODISK|No disk found. The installer has drivers for virtio, SATA (AHCI), NVMe and IDE disks.
+T_NODISK2|Press Enter to look again.
+T_K1|virtio
+T_K2|SATA (AHCI)
+T_K3|NVMe
+T_K4|IDE
+T_MIB| MiB
+T_GIB| GiB
+T_SMALL|  (too small: at least 64 MiB needed)
+T_PICK|Install on disk number (R to start over): 
+T_BADPICK|That is not a usable disk.
+T_WARN1|ALL DATA ON THIS DISK WILL BE ERASED:
+T_WARN2|Type ERASE (capital letters) and press Enter to go on, anything else goes back: 
+T_PW1|Choose the NeSecure password. It unlocks the drive every time NeOS starts.
+T_PW2|It cannot be recovered or reset from outside: if it is lost, the data is lost.
+T_PWP|Password (8 to 63 characters): 
+T_PWC|Type it again: 
+T_PWSHORT|The password needs 8 to 63 characters.
+T_PWDIFF|The two entries differ. Try again.
+T_POL0|What should NeSecure do after wrong passwords?
+T_POL1|  1  Never wipe (default). Only slow the attempts down.
+T_POL2|  2  Wipe the drive after N wrong passwords in a row.
+T_POL3|  3  Owner-armed: wipe only when the owner has switched it on.
+T_POLNOTE|Choices 2 and 3 are stored on the drive; NeBoot enforces only never-wipe so far.
+T_POLP|Choice [1]: 
+T_POLN|Wrong passwords before the wipe (1 to 99) [10]: 
+T_STEP|Installing on disk 
+T_S1|Clearing old boot data ........................ 
+T_S2|Writing the boot loader (GRUB) ................. 
+T_S3|Formatting the boot partition (FAT16) ........... 
+T_S4|Copying the NeOS system ........................ 
+T_S5|Writing the NeOS drive (assets, Bedrock) ........ 
+T_S6|Sealing the NeSecure volume (key derivation) .... 
+T_S7|Checking what was written ........................ 
+T_S8|Writing the partition table .................... 
+T_OK|ok
+T_FAILED|FAILED
+T_DONE1|NeOS is installed. Boot this disk to start it; NeSecure asks for the password.
+T_DONE2|Remove the install medium, then press Enter to restart.
+T_FAIL1|The installation did not finish. The disk may be unusable until you install again.
+T_FAIL2|Press Enter to go back to the start.
+T_NOPAY|The installer payload is missing (the install ISO must load six modules).
+T_LAYOUT|Layout: boot partition (FAT16) at sector 
+T_LAYOUT2|, NeOS drive at sector 
+T_INSOK|INSTALL-OK
+T_INSFAIL|INSTALL-FAILED
+T_STEPN|STEP 
+T_ERRW|write error at sector 
+T_ERRV|verify mismatch at sector 
+T_ERRX|error: 
+T_E_PAY|payload too big for the boot partition
+T_E_UNL|the new volume does not unlock with the password
+T_E_DAT|the volume content does not decrypt
+T_E_MBR|partition table read back differs
+T_RS|Restarting.

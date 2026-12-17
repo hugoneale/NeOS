@@ -145,6 +145,16 @@ fn pmm_init !hw
   fe = add fe 4095
   fe = shr fe 12
   call pmm_reserve f fe
+  ; modules the boot loader put in memory (the installer's payload)
+  mc = call mod_count
+  for i 0 mc
+    a = call mod_start i
+    e = call mod_end i
+    f = shr a 12
+    fe = add e 4095
+    fe = shr fe 12
+    call pmm_reserve f fe
+  end
 endfn
 
 ; first free frame at or above frame fmin, below frame fmax; returns the physical address or 0
