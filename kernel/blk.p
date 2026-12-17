@@ -1,0 +1,165 @@
+; WS2: block device layer. Up to 7 devices, each a table row; drivers (virtio-blk, AHCI, NVMe) fill rows and
+; implement `<drv>_rw row wr lba n` against the shared bounce buffer, which is physically contiguous and below
+; 4 GiB so every controller can DMA to it. Callers use blk_read / blk_write with any buffer and sector count.
+const BLK_MAX 7
+const BLK_W 8
+const BLK_BNC_SECT 16
+static BLKT 1024
+static BNC 12288
+; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme), 1 sectors, 2-4 driver words
+static BLKS 64
+; BLKS words: 0 bounce physical address, 1 reads, 2 writes, 3 errors
+
+fn blk_init !hw
+  s = static BLKS
+  a = static BNC
+  p = addr a
+  p = add p 4095
+  p = and p -4096
+  st64 s 0 p
+  t = static BLKT
+  st64 t 0 0
+endfn
+
+fn blk_bounce -> i64 !hw
+  s = static BLKS
+  r = ld64 s 0
+  ret r
+endfn
+
+fn blk_count -> i64
+  t = static BLKT
+  r = ld64 t 0
+  ret r
+endfn
+
+fn blk_row d:i64 -> i64
+  r = mul d BLK_W
+  r = add r 8
+  ret r
+endfn
+
+; register a device: returns its index or -1
+fn blk_add kind:i64 sectors:i64 w2:i64 w3:i64 w4:i64 -> i64 !hw
+  t = static BLKT
+  n = ld64 t 0
+  if uge n BLK_MAX
+    ret -1
+  end
+  r = call blk_row n
+  st64 t r kind
+  k = add r 1
+  st64 t k sectors
+  k = add r 2
+  st64 t k w2
+  k = add r 3
+  st64 t k w3
+  k = add r 4
+  st64 t k w4
+  m = add n 1
+  st64 t 0 m
+  ret n
+endfn
+
+fn blk_sectors d:i64 -> i64 !hw
+  t = static BLKT
+  n = ld64 t 0
+  if uge d n
+    ret 0
+  end
+  r = call blk_row d
+  r = add r 1
+  v = ld64 t r
+  ret v
+endfn
+
+fn blk_kind d:i64 -> i64 !hw
+  t = static BLKT
+  n = ld64 t 0
+  if uge d n
+    ret 0
+  end
+  r = call blk_row d
+  v = ld64 t r
+  ret v
+endfn
+
+; one chunk of at most BLK_BNC_SECT sectors through the bounce buffer; 0 on success
+; dw = device * 2 + (1 if write); off = word offset into b
+fn blk_chunk dw:i64 lba:i64 n:i64 off:i64 b:buf -> i64 !hw
+  d = shr dw 1
+  wr = and dw 1
+  s = static BLKS
+  bp = ld64 s 0
+  bw = phys bp 8192
+  nw = shl n 6
+  f = call irq_save
+  if ne wr 0
+    for i 0 nw
+      j = add i off
+      x = ld64 b j
+      st64 bw i x
+    end
+  end
+  row = call blk_row d
+  kind = call blk_kind d
+  rc = -1
+  if eq kind 1
+    rc = call vblk_rw row wr lba n
+  end
+  if eq kind 2
+    rc = call ahci_rw row wr lba n
+  end
+  if eq kind 3
+    rc = call nvme_rw row wr lba n
+  end
+  if eq rc 0
+    if eq wr 0
+      for i 0 nw
+        x = ld64 bw i
+        j = add i off
+        st64 b j x
+      end
+    end
+  end
+  c = 1
+  if ne wr 0
+    c = 2
+  end
+  v = ld64 s c
+  v = add v 1
+  st64 s c v
+  if ne rc 0
+    e = ld64 s 3
+    e = add e 1
+    st64 s 3 e
+  end
+  call irq_restore f
+  ret rc
+endfn
+
+; read or write n sectors of 512 bytes at lba; b must hold 512*n bytes. 0 on success, nonzero on error
+fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
+  sec = call blk_sectors d
+  e = add lba n
+  if ugt e sec
+    ret -2
+  end
+  done = 0
+  while ult done n
+    c = sub n done
+    if ugt c BLK_BNC_SECT
+      c = BLK_BNC_SECT
+    end
+    off = shl done 6
+    l = add lba done
+    dw = shl d 1
+    dw = or dw wr
+    rc = call blk_chunk dw l c off b
+    if ne rc 0
+      ret rc
+    end
+    done = add done c
+  end
+  ret 0
+endfn

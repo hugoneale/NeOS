@@ -37,6 +37,14 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
 25. AArch64 bare-metal target in the self-hosted compiler (WS9).
 
+## Found while building storage (WS2/WS3)
+
+12. `mmio` is a keyword, so `mmio = ...` as a variable name gives the unhelpful `pc` error 29. Same family as item 10: reserved words should be refused with their own message.
+13. `ret call f x` is not accepted (error 62 on the line, no hint): `ret` takes a value, not a call.
+14. A `static` is sized in bytes but `ld64`/`st64` index in 8-byte elements, and an out-of-range index becomes an `#UD` trap in the kernel with no source line. A debug build that reports the function and index would have saved most of the debugging time here.
+15. `slice b off n` with a variable offset works and is how NeOS passes a sub-range of a buffer. It should be in the language reference with that example.
+16. Variable first assigned as a `buf` and later as an integer (`w = static X` then `w = call f`) is error 7. Fine, but the message should name both types.
+
 ## Found while building the network stack (N1-N6)
 
 26. Parameter or variable names that are operation names (`len`, `rem`, `max`, `min`, `abs`, `div`) fail with error 9 and

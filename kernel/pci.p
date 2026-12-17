@@ -251,3 +251,44 @@ fn pci_nic_kind v:i64 d:i64 -> i64
 endfn
 
 ; walk buses 0-7; remember the first network adapter we can drive. Returns the number of devices seen.
+
+; the idx-th function whose (class << 8 | subclass) equals cs; returns its bdf, or -1
+fn pci_find_cs cs:i64 idx:i64 -> i64 !hw
+  n = call pci_count
+  seen = 0
+  r = -1
+  i = 0
+  while lt i n
+    c = call pci_get i 2
+    c = shr c 8
+    if eq c cs
+      if eq seen idx
+        r = call pci_get i 0
+        break
+      end
+      seen = add seen 1
+    end
+    i = add i 1
+  end
+  ret r
+endfn
+
+; the idx-th function with this id (device << 16 | vendor); returns its bdf, or -1
+fn pci_find_id id:i64 idx:i64 -> i64 !hw
+  n = call pci_count
+  seen = 0
+  r = -1
+  i = 0
+  while lt i n
+    c = call pci_get i 1
+    if eq c id
+      if eq seen idx
+        r = call pci_get i 0
+        break
+      end
+      seen = add seen 1
+    end
+    i = add i 1
+  end
+  ret r
+endfn

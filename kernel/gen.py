@@ -86,6 +86,35 @@ T_PIT|pit interrupts reach the kernel
 T_APIC|lapic timer ticks
 T_PS2|ps2 controller initialised
 T_SPACE|spare
+PCIN|pci: functions found 
+BLKCAP|blk0: sectors 
+T_VIO|block driver writes and reads back 24 sectors across chunks
+T_BLK1|single sector write and read
+T_BLKEND|a read past the end of the device is refused
+NODISK|(no block device attached)
+AHCI|ahci: disks found 
+NVME|nvme: namespace 1 attached
+T_FSFORMAT|volume sealed with NeSecure and NeFS formatted
+T_FSMKDIR|mkdir, and mkdir of an existing name is refused
+T_FSFILE|file create, write, close, open and read back
+T_FSBIG|100000-byte file written in 7001-byte chunks
+T_FSBIGREAD|the same file read back in 12345-byte chunks matches
+T_FSLEAK|unlink returns every block to the free count
+T_FSDOTDOT|dot-dot in a path is resolved
+T_FSRENAME|rename replaces an existing file atomically
+T_FSERR|missing file, non-empty directory and missing parent give the right errors
+T_FSDIRBIG|a directory with more than one block of entries lists all of them
+T_SETPUT|settings saved (a key rewritten keeps one line)
+T_ACCADD|account created, a duplicate name is refused
+T_ACCAUTH|right password accepted, wrong password and unknown user refused
+T_SETGET|settings read back
+T_FSBADPW|a wrong volume password is refused
+T_FSMOUNT|right password unlocks and mounts the volume after the reboot
+T_FSPERSIST|files written before the reboot are intact
+T_FSBIGPERSIST|the 100000-byte file is intact after the reboot
+T_FSNOTREACHED|stage 3 should have stopped at the journal commit
+T_FSREPLAY|the journal was replayed and the interrupted file exists
+T_FSAFTERREPLAY|older files are intact after the replay
 CMD|cmdline: 
 FRAME|frame check
 N_NIC|net: adapter kind 
@@ -116,6 +145,14 @@ N_LISTEN|net: listening on port 8080
 N_RTT| rtt ticks 
 N_TXRX| frames sent/received 
 """.strip().splitlines()
+PATHS = {"etc": "/etc", "settings": "/etc/settings", "settings_tmp": "/etc/.settings.tmp",
+         "accounts": "/etc/accounts", "accounts_tmp": "/etc/.accounts.tmp"}
+TSTR = {"p_docs": "/docs", "p_deep": "/docs/deep", "p_hello": "/docs/hello.txt", "p_hello2": "/docs/hello2.txt",
+        "p_big": "/docs/big.bin", "p_a": "/docs/a", "p_b": "/docs/b", "p_dotdot": "/docs/deep/../hello.txt",
+        "p_missing": "/docs/nothing", "p_over": "/docs/deep/x/y", "t_hello": "hello neos storage", "t_aaa": "AAAA", "t_bbb": "BBBB",
+        "k_theme": "theme", "v_dark": "dark", "v_light": "light", "k_accent": "accent", "v_cherry": "cherry",
+        "u_hugo": "hugo", "u_guest": "guest", "w_good": "correct horse", "w_bad": "wrong horse", "w_vol": "neos-volume-pw",
+        "w_volbad": "not-the-pw"}
 import glob, os
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strings_*.txt'))):
     STRINGS += [l for l in open(_f).read().splitlines() if '|' in l]
@@ -139,13 +176,49 @@ def emit_string(name, s, o):
         o.append("  st64 t %d 0x%x" % (i, w))
     o.append("  call kputs t %d" % len(b))
     o.append("endfn\n")
+def iroot(x, n):
+    lo, hi = 0, 1 << ((x.bit_length() // n) + 2)
+    while lo < hi:
+        m = (lo + hi + 1) // 2
+        if m ** n <= x: lo = m
+        else: hi = m - 1
+    return lo
+def primes(k):
+    r, c = [], 2
+    while len(r) < k:
+        if all(c % p for p in r): r.append(c)
+        c += 1
+    return r
+def sha_consts(o):
+    # SHA-256: H0 = frac(sqrt(p)), K = frac(cbrt(p)), first 32 bits (computed exactly with integer roots)
+    h0 = [iroot(p << 64, 2) & 0xffffffff for p in primes(8)]
+    k = [iroot(p << 96, 3) & 0xffffffff for p in primes(64)]
+    o.append("fn sha_k c:buf")
+    for i, v in enumerate(k): o.append("  st32 c %d 0x%08x" % (72 + i, v))
+    o.append("endfn")
+    o.append("fn sha_h c:buf")
+    for i, v in enumerate(h0): o.append("  st32 c %d 0x%08x" % (i, v))
+    o.append("endfn")
 def main():
     o = []
+    sha_consts(o)
     for line in STRINGS:
         name, s = line.split("|", 1)
         emit_string(name, s, o)
     for i, s in enumerate(EXC):
         emit_string("EXC%d" % i, s, o)
+    for name, s in PATHS.items():
+        b, ws = pack(s)
+        o.append("fn path_%s b:buf -> i64 !hw" % name)
+        for i, w in enumerate(ws):
+            o.append("  st64 b %d 0x%x" % (i, w))
+        o.append("  ret %d\nendfn\n" % len(b))
+    for name, s in TSTR.items():
+        b, ws = pack(s)
+        o.append("fn str_%s b:buf -> i64 !hw" % name)
+        for i, w in enumerate(ws):
+            o.append("  st64 b %d 0x%x" % (i, w))
+        o.append("  ret %d\nendfn\n" % len(b))
     o.append("fn pr_excname v:i64 !hw")
     for i in range(32):
         o.append("  if eq v %d\n    call pr_EXC%d\n  end" % (i, i))
