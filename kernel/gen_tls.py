@@ -34,4 +34,30 @@ o.append("endfn\n")
 o.append("fn sha512_h0 w:buf !hw")
 for i, k in enumerate(h512): o.append("  st64 w %d 0x%x" % (i, k))
 o.append("endfn")
+# Ed25519 constants as 16 limbs of 16 bits
+P25519 = 2**255 - 19
+def limbs(v): return [(v >> (16 * i)) & 0xffff for i in range(16)]
+D = (-121665 * pow(121666, P25519 - 2, P25519)) % P25519
+I = pow(2, (P25519 - 1) // 4, P25519)
+By = 4 * pow(5, P25519 - 2, P25519) % P25519
+def recover_x(y):
+    x2 = (y * y - 1) * pow(D * y * y + 1, P25519 - 2, P25519) % P25519
+    x = pow(x2, (P25519 + 3) // 8, P25519)
+    if (x * x - x2) % P25519: x = x * I % P25519
+    if x & 1: x = P25519 - x
+    return x
+Bx = recover_x(By)
+consts = [(64, D), (65, 2 * D % P25519), (66, Bx), (67, By), (68, I)]
+o.append("fn ed_consts !hw")
+for slot, v in consts:
+    o.append("  a = call fslot %d" % slot)
+    o.append("  w = phys a 128")
+    for i, l in enumerate(limbs(v)): o.append("  st64 w %d 0x%x" % (i, l))
+o.append("endfn")
+L = 2**252 + 27742317777372353535851937790883648493
+o.append("fn ed_L_get i:i64 -> i64")
+o.append("  r = 0")
+for i, b in enumerate(L.to_bytes(32, 'little')):
+    if b: o.append("  if eq i %d\n    r = %d\n  end" % (i, b))
+o.append("  ret r\nendfn")
 print("\n".join(o))

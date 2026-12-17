@@ -2,7 +2,7 @@
 ; verification (RFC 8032). A field element is 16 signed 64-bit words at an address; all work is plain integer
 ; arithmetic, so there is no secret-dependent branch or memory index in the field or ladder code.
 static FT 256
-static FQ 4096
+static FQ 16384
 static F_BASE 64
 ; slots of FQ: 128 bytes each
 

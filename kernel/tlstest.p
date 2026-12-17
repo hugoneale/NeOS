@@ -155,7 +155,45 @@ fn crypto_tests2 !hw
   call knl
   sh = add oa 128
   call x25519 sh aa pub2
+  call ed_tests
   call kat_head 120 115 104
   call print_hex sh 32
   call knl
+endfn
+
+; Ed25519: vector layout in EDV: pk 32, sig 64, message at byte 96, message length in word 62
+fn ed_tests !hw
+  v = static EDV
+  va = addr v
+  pk = va
+  sg = add va 32
+  ms = add va 96
+  for k 0 2
+    call ed_vec k
+    n = ld64 v 62
+    r = call ed25519_verify sg ms n pk
+    call kat_head 101 100 48
+    call khex k 1
+    call khex r 1
+    call knl
+    ; flip a message bit: must fail
+    b = ld8 v 96
+    b = xor b 1
+    st8 v 96 b
+    r = call ed25519_verify sg ms n pk
+    call kat_head 101 100 49
+    call khex k 1
+    call khex r 1
+    call knl
+    ; flip a signature bit: must fail
+    call ed_vec k
+    b = ld8 v 40
+    b = xor b 4
+    st8 v 40 b
+    r = call ed25519_verify sg ms n pk
+    call kat_head 101 100 50
+    call khex k 1
+    call khex r 1
+    call knl
+  end
 endfn

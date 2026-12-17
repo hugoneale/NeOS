@@ -49,6 +49,8 @@ build/tlsgen.p
 sha.p
 curve25519.p
 aead.p
+ed25519.p
+build/tlsvec.p
 tlstest.p
 nettest.p
 main.p

@@ -57,6 +57,9 @@ def main():
     check('x25519 public key 1', k.get('x1p') == raw(p1.public_key()).hex(), str(k))
     check('x25519 public key 2', k.get('x2p') == raw(p2.public_key()).hex())
     check('x25519 shared secret', k.get('xsh') == p1.exchange(p2.public_key()).hex())
+    eds = [l for l in out.splitlines() if l.startswith('KAT ed')]
+    check('ed25519: 2 valid signatures accepted', sum(1 for l in eds if l.startswith('KAT ed0') and l.endswith('1')) == 2, '\n'.join(eds))
+    check('ed25519: 4 tampered message/signature cases rejected', sum(1 for l in eds if l[6] in '12' and l.endswith('0')) == 4, '\n'.join(eds))
     print('\n%d failed' % len(fails) if fails else '\nall tls/crypto tests passed')
     sys.stdout.flush()
     os._exit(1 if fails else 0)
