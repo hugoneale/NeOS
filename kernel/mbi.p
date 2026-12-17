@@ -1,6 +1,8 @@
 ; Multiboot information: command line and memory map.
 static CMD 256
 static MBS 64
+static MODT 200
+; MODT words: 0 module count (at most 16), then per module 3 words from 1: start, end (exclusive), command line address
 ; MBS words: 0 mbinfo address, 1 flags, 2 cmdline length, 3 mmap address, 4 mmap length, 5 cmdline address
 
 fn mb_init !hw
@@ -26,6 +28,31 @@ fn mb_init !hw
       n = add n 1
     end
     st64 m 2 n
+  end
+  t = and fl 8
+  if ne t 0
+    mc = ld32 w 5
+    ma = ld32 w 6
+    mt = static MODT
+    if ugt mc 16
+      mc = 16
+    end
+    st64 mt 0 mc
+    for i 0 mc
+      e = mul i 16
+      e = add e ma
+      mw = phys e 16
+      m0 = ld32 mw 0
+      m1 = ld32 mw 1
+      m2 = ld32 mw 2
+      j = mul i 3
+      j = add j 1
+      st64 mt j m0
+      j = add j 1
+      st64 mt j m1
+      j = add j 1
+      st64 mt j m2
+    end
   end
   t = and fl 64
   if ne t 0
@@ -62,5 +89,28 @@ fn cmd_has p:i64 n:i64 -> i64
       end
     end
   end
+  ret r
+endfn
+
+; modules loaded by the boot loader: count, and start / end of module i (physical addresses)
+fn mod_count -> i64
+  mt = static MODT
+  r = ld64 mt 0
+  ret r
+endfn
+
+fn mod_start i:i64 -> i64
+  mt = static MODT
+  j = mul i 3
+  j = add j 1
+  r = ld64 mt j
+  ret r
+endfn
+
+fn mod_end i:i64 -> i64
+  mt = static MODT
+  j = mul i 3
+  j = add j 2
+  r = ld64 mt j
   ret r
 endfn

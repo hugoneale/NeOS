@@ -13,8 +13,8 @@ def qemu(args=(), mem='1G', append=None, qmp=None):
     if qmp: cmd += ['-qmp', 'unix:%s,server,nowait' % qmp]
     return subprocess.Popen(cmd + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
-def run(append=None, mem='1G', timeout=120):
-    p = qemu(append=append, mem=mem)
+def run(append=None, mem='1G', timeout=180, cpus=1):
+    p = qemu(append=append, mem=mem, args=['-smp', str(cpus)])
     try: out, _ = p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         p.kill(); out, _ = p.communicate(); out += '\n<<timeout>>'
@@ -36,6 +36,23 @@ check('at least 20 kernel tests ran', len(oks) >= 20, '%d ok lines' % len(oks))
 check('frames above 4 GiB were exercised', 'no RAM above 4 GiB' not in out)
 out, rc = run(mem='256M')
 check('boot self tests (256 MiB guest)', rc == 0 and 'all tests passed' in out, out[-1500:])
+
+# 1b. several CPUs and ring 3: application processors start, run in parallel, user processes are isolated
+out, rc = run(mem='512M', cpus=4)
+check('boot self tests (4 CPUs)', rc == 0 and 'all tests passed' in out and 'FAIL' not in out, out[-1500:])
+check('four CPUs online', 'smp: cpus online 4' in out)
+for want in ['every application processor reports in', 'one worker per cpu meets the others', 'a spin lock keeps a shared counter exact',
+             'atomic adds from every cpu are exact', 'unpinned threads spread over more than one cpu',
+             'a ring 3 process runs and exits', 'write() copies text out of the process', 'a kernel address passed to write() is refused',
+             'ring 3 reading kernel memory is a page fault', 'ring 3 running cli is a protection fault', 'ring 3 reading cr3 is a protection fault',
+             'ring 3 writing its own code page', 'two processes use the same addresses', 'mmap gives zeroed', 'sleep from ring 3',
+             'four processes run at once', 'process memory is all returned']:
+    check(want, 'ok  ' + want in out, out[-1200:])
+check('user faults were logged and the kernel went on', out.count('user process fault: pid') == 4)
+out, rc = run(mem='512M', cpus=2)
+check('boot self tests (2 CPUs)', rc == 0 and 'all tests passed' in out and 'smp: cpus online 2' in out, out[-1500:])
+out, rc = run(append='panic=ud', mem='512M', cpus=4)
+check('panic bundle with 4 CPUs running', 'NEOS-PANIC 1' in out and 'vec=06' in out and rc == 7, out[-800:])
 
 # 2. forced faults end in a panic bundle with the right vector and exit status 7 (or 9 for kernel panics)
 for mode, vec, status in [('ud', '06', 7), ('gp', '0d', 7), ('pf', '0e', 7), ('nl', '0e', 7), ('wp', '0e', 7), ('so', '08', 7)]:

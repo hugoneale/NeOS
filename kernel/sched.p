@@ -1,11 +1,17 @@
-; K3: threads and the preemptive scheduler.
-;  - 64 thread slots (TCB table). Slot 0 is the boot thread, slot 1 the idle thread.
-;  - Four priority classes (0 real-time .. 3 idle), round-robin inside a class, quanta from the policy table.
-;  - The LAPIC timer (100 Hz) and `int 0x81` (yield) both land in sched_switch, which swaps the saved
-;    interrupt frames of the old and new thread in place and returns with iretq into the new thread.
+; K3: threads and the preemptive scheduler, now for several CPUs (K3b).
+;  - 64 thread slots (TCB table). Slot 0 is the boot thread, slot 1 the boot CPU's idle thread; every other CPU gets an
+;    idle thread of its own (`sched_cpu_attach`). Four priority classes (0 real-time .. 3 idle), round-robin inside a
+;    class, quanta from the policy table.
+;  - Every CPU has its own LAPIC timer (100 Hz). A tick or `int 0x81` (yield) lands in sched_switch on the per-CPU
+;    interrupt stack (IST2), which saves the outgoing thread into its TCB, loads the incoming thread's frame into the
+;    interrupt frame in place and returns with iretq. The whole scheduler runs under the kernel lock (see smp.p).
+;  - Affinity: T_AFF is a CPU number or -1 (any CPU). Threads made with `thread_create` stay on the boot CPU, as before;
+;    `thread_create_on` places them. A thread is only picked once its context has been saved (T_SAVED), so a thread that
+;    blocks cannot be resumed on another CPU before the first CPU has left it.
+;  - Threads of a user process (T_PROC) run with the process's page tables and enter ring 0 on their own kernel stack.
 ;  - Kernel stacks are 64 KiB at 0x48_0000_0000 + 128 KiB * slot with unmapped guard pages below and above.
 const MAXT 64
-const TSTRIDE 40
+const TSTRIDE 48
 const T_STATE 21
 const T_PRIO 22
 const T_STACK 23
@@ -23,19 +29,47 @@ const T_REPLYTO 34
 const T_XFER 35
 const T_RESULT 36
 const T_RUNS 37
+const T_PROC 38
+const T_AFF 39
+const T_SAVED 40
+const T_KTOP 41
+const T_CPUMASK 42
+const T_LASTCPU 43
 const S_FREE 0
 const S_READY 1
 const S_RUN 2
 const S_BLOCKED 3
 const S_SLEEP 4
 const S_DEAD 5
+const S_NEW 6
 const KSTK_BASE 0x4800000000
 const KSTK_SIZE 0x20000
-static TCB 20480
+const CF_CUR 0
+const CF_ZOMB 1
+const CF_CR3 2
+const CF_IDLE 3
+const CF_SW 4
+static TCB 24576
 static SCH 128
 static SPOL 128
-; SCH words: 0 current thread, 1 ticks, 2 switches, 3 last pick per class 4..7, 8 live threads, 9 started
-; SPOL: class * 4: 0 quantum in ticks
+static CPUD 1024
+; SCH words: 1 ticks, 2 switches, 3-6 last pick per class, 8 live threads, 9 started
+; SPOL: class * 4: 0 quantum in ticks.   CPUD: 16 words per CPU: 0 current thread, 1 zombie + 1, 2 loaded cr3, 3 idle thread, 4 switches
+
+fn cpu_get c:i64 f:i64 -> i64
+  b = static CPUD
+  i = shl c 4
+  i = add i f
+  r = ld64 b i
+  ret r
+endfn
+
+fn cpu_set c:i64 f:i64 x:i64
+  b = static CPUD
+  i = shl c 4
+  i = add i f
+  st64 b i x
+endfn
 
 fn tget t:i64 f:i64 -> i64
   b = static TCB
@@ -63,8 +97,9 @@ fn sch_set i:i64 x:i64
   st64 s i x
 endfn
 
-fn cur_tid -> i64
-  r = call sch_get 0
+fn cur_tid -> i64 !hw
+  c = call cpu_id
+  r = call cpu_get c CF_CUR
   ret r
 endfn
 
@@ -79,18 +114,21 @@ fn sched_init !hw
   st64 p 4 3
   st64 p 8 3
   st64 p 12 1
-  ; slot 0 is the running boot thread
+  ; slot 0 is the running boot thread, pinned to the boot CPU
   call tset 0 T_STATE S_RUN
   call tset 0 T_PRIO 2
   call tset 0 T_SLICE 3
   call tset 0 T_XFER -1
   call tset 0 T_REPLYTO -1
   call tset 0 T_SENDER -1
-  call sch_set 0 0
+  call tset 0 T_AFF 0
+  call tset 0 T_CPUMASK 1
+  call cpu_set 0 CF_CUR 0
   call sch_set 8 1
   call sch_set 9 1
   e = fnaddr idle_thread
   t = call thread_create e 0 3
+  call cpu_set 0 CF_IDLE t
 endfn
 
 fn idle_thread arg:i64 !hw
@@ -113,6 +151,7 @@ fn frame_save fa:i64 t:i64 !hw
     k = add base i
     st64 b k v
   end
+  call tset t T_SAVED 1
 endfn
 
 fn frame_load fa:i64 t:i64 !hw
@@ -124,37 +163,66 @@ fn frame_load fa:i64 t:i64 !hw
     v = ld64 b k
     st64 f i v
   end
+  call tset t T_SAVED 0
 endfn
 
-; free the stacks of dead threads (never the one we are running on)
-fn sched_reap cur:i64 !hw
+; is thread t the current thread or the zombie of some CPU (its last interrupt may still be finishing there)
+fn t_busy t:i64 -> i64 !hw
+  r = 0
+  z = add t 1
+  for c 0 MAXCPU
+    a = call cpu_get c CF_CUR
+    if eq a t
+      r = 1
+    end
+    b = call cpu_get c CF_ZOMB
+    if eq b z
+      r = 1
+    end
+  end
+  ret r
+endfn
+
+fn reap_thread t:i64 !hw
+  va = call tget t T_STACK
+  if ne va 0
+    for i 0 16
+      a = shl i 12
+      a = add a va
+      pa = call vm_unmap a
+      if ne pa 0
+        call pmm_free pa
+      end
+    end
+    call tlb_epoch_bump
+  end
+  pr = call tget t T_PROC
+  if ne pr 0
+    call proc_thread_gone pr
+  end
+  call tset t T_STATE S_FREE
+  n = call sch_get 8
+  n = sub n 1
+  call sch_set 8 n
+endfn
+
+; free the stacks of dead threads that no CPU is still running on
+fn sched_reap !hw
   for t 1 MAXT
     st = call tget t T_STATE
     if eq st S_DEAD
-      if ne t cur
-        va = call tget t T_STACK
-        for i 0 16
-          a = shl i 12
-          a = add a va
-          pa = call vm_unmap a
-          if ne pa 0
-            call pmm_free pa
-          end
-        end
-        call tset t T_STATE S_FREE
-        n = call sch_get 8
-        n = sub n 1
-        call sch_set 8 n
+      b = call t_busy t
+      if eq b 0
+        call reap_thread t
       end
     end
   end
 endfn
 
-; create a kernel thread running entry(arg) in class prio; returns its slot or -1
-fn thread_create entry:i64 arg:i64 prio:i64 -> i64 !hw
-  f = call irq_save
-  cur = call cur_tid
-  call sched_reap cur
+; build a thread in state S_NEW; the caller finishes it (process, affinity) and calls thread_start. cs/ss/usp select
+; ring 0 (usp = 0) or ring 3. Returns the slot or -1.
+fn thread_make entry:i64 arg:i64 prio:i64 aff:i64 usp:i64 -> i64 !hw
+  call sched_reap
   t = -1
   for i 1 MAXT
     st = call tget i T_STATE
@@ -194,37 +262,87 @@ fn thread_create entry:i64 arg:i64 prio:i64 -> i64 !hw
     call tset t 18 0x202
     call tset t 19 rsp
     call tset t 20 0x10
+    if ne usp 0
+      call tset t 17 SEL_UCODE
+      call tset t 19 usp
+      call tset t 20 SEL_UDATA
+    end
     call tset t T_STACK va
+    call tset t T_KTOP top
     call tset t T_XFER -1
     call tset t T_REPLYTO -1
     call tset t T_SENDER -1
+    call tset t T_AFF aff
+    call tset t T_SAVED 1
     call caps_clear t
     call tset t T_PRIO prio
-    call tset t T_STATE S_READY
+    call tset t T_STATE S_NEW
     n = call sch_get 8
     n = add n 1
     call sch_set 8 n
+  end
+  ret t
+endfn
+
+fn thread_start t:i64 !hw
+  call tset t T_STATE S_READY
+endfn
+
+; create a kernel thread running entry(arg) in class prio on CPU aff (-1 = any CPU); returns its slot or -1
+fn thread_create_on entry:i64 arg:i64 prio:i64 aff:i64 -> i64 !hw
+  f = call irq_save
+  t = call thread_make entry arg prio aff 0
+  if ge t 0
+    call thread_start t
   end
   call irq_restore f
   ret t
 endfn
 
+; a kernel thread on the boot CPU
+fn thread_create entry:i64 arg:i64 prio:i64 -> i64 !hw
+  t = call thread_create_on entry arg prio 0
+  ret t
+endfn
+
 fn thread_exit !hw
-  cli
+  f = call irq_save
   t = call cur_tid
   call tset t T_STATE S_DEAD
+  d = call klock_drop
   int 0x81
   loop
     hlt
   end
 endfn
 
-; lowest class number among threads that are ready (4 when none)
-fn sched_best_class -> i64
+; may thread t run on CPU c now (ready, allowed there, and its context saved unless it is the one running here)
+fn t_ok t:i64 c:i64 cur:i64 -> i64 !hw
+  st = call tget t T_STATE
+  if ne st S_READY
+    ret 0
+  end
+  a = call tget t T_AFF
+  if ne a -1
+    if ne a c
+      ret 0
+    end
+  end
+  sv = call tget t T_SAVED
+  if eq sv 0
+    if ne t cur
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; lowest class number among threads that CPU c could run (4 when none)
+fn sched_best_class c:i64 cur:i64 -> i64 !hw
   r = 4
   for t 0 MAXT
-    st = call tget t T_STATE
-    if eq st S_READY
+    ok = call t_ok t c cur
+    if ne ok 0
       p = call tget t T_PRIO
       if ult p r
         r = p
@@ -234,8 +352,8 @@ fn sched_best_class -> i64
   ret r
 endfn
 
-; next ready thread of a class after the last one picked there; -1 if none
-fn sched_find cls:i64 -> i64
+; next runnable thread of a class after the last one picked there; -1 if none
+fn sched_find cls:i64 c:i64 cur:i64 -> i64 !hw
   k = add cls 3
   last = call sch_get k
   r = -1
@@ -243,8 +361,8 @@ fn sched_find cls:i64 -> i64
     t = add last i
     t = urem t MAXT
     if lt r 0
-      st = call tget t T_STATE
-      if eq st S_READY
+      ok = call t_ok t c cur
+      if ne ok 0
         p = call tget t T_PRIO
         if eq p cls
           r = t
@@ -255,23 +373,33 @@ fn sched_find cls:i64 -> i64
   ret r
 endfn
 
-fn sched_pick -> i64
+fn sched_pick c:i64 cur:i64 -> i64 !hw
   r = -1
-  for c 0 4
+  for cl 0 4
     if lt r 0
-      r = call sched_find c
+      r = call sched_find cl c cur
     end
   end
   ret r
 endfn
 
 fn sched_switch fa:i64 !hw
-  cur = call cur_tid
+  c = call cpu_id
+  d = call klock_depth
+  if ne d 1
+    call kpanic 7
+  end
+  cur = call cpu_get c CF_CUR
+  call cpu_set c CF_ZOMB 0
   st = call tget cur T_STATE
   if eq st S_RUN
     call tset cur T_STATE S_READY
   end
-  nxt = call sched_pick
+  if eq st S_DEAD
+    z = add cur 1
+    call cpu_set c CF_ZOMB z
+  end
+  nxt = call sched_pick c cur
   if lt nxt 0
     call kpanic 5
   end
@@ -281,12 +409,34 @@ fn sched_switch fa:i64 !hw
   if ne nxt cur
     call frame_save fa cur
     call frame_load fa nxt
-    call sch_set 0 nxt
+    call cpu_set c CF_CUR nxt
     sw = call sch_get 2
     sw = add sw 1
     call sch_set 2 sw
+    cs = call cpu_get c CF_SW
+    cs = add cs 1
+    call cpu_set c CF_SW cs
+  end
+  ; address space: the process's tables for a user thread, the kernel's for everything else
+  want = call vm_kernel_cr3
+  pr = call tget nxt T_PROC
+  if ne pr 0
+    want = call proc_cr3 pr
+    kt = call tget nxt T_KTOP
+    call tss_set_rsp0 c kt
+  end
+  have = call cpu_get c CF_CR3
+  if ne have want
+    setcr3 want
+    call cpu_set c CF_CR3 want
   end
   call tset nxt T_STATE S_RUN
+  call tset nxt T_SAVED 0
+  mk = call tget nxt T_CPUMASK
+  bit = shl 1 c
+  mk = or mk bit
+  call tset nxt T_CPUMASK mk
+  call tset nxt T_LASTCPU c
   pol = static SPOL
   pk = mul np 4
   q = ld64 pol pk
@@ -294,34 +444,40 @@ fn sched_switch fa:i64 !hw
   rn = call tget nxt T_RUNS
   rn = add rn 1
   call tset nxt T_RUNS rn
-  call sched_reap cur
+  call sched_reap
 endfn
 
 fn sched_tick fa:i64 !hw
-  tk = call sch_get 1
-  tk = add tk 1
-  call sch_set 1 tk
+  c = call cpu_id
+  if eq c 0
+    tk = call sch_get 1
+    tk = add tk 1
+    call sch_set 1 tk
+  end
   st = call sch_get 9
   if eq st 0
     ret
   end
-  for t 0 MAXT
-    s = call tget t T_STATE
-    if eq s S_SLEEP
-      w = call tget t T_WAKE
-      if uge tk w
-        call tset t T_STATE S_READY
+  if eq c 0
+    tk = call sch_get 1
+    for t 0 MAXT
+      s = call tget t T_STATE
+      if eq s S_SLEEP
+        w = call tget t T_WAKE
+        if uge tk w
+          call tset t T_STATE S_READY
+        end
       end
     end
   end
-  cur = call cur_tid
+  cur = call cpu_get c CF_CUR
   sl = call tget cur T_SLICE
   if ugt sl 0
     sl = sub sl 1
     call tset cur T_SLICE sl
   end
   cp = call tget cur T_PRIO
-  bc = call sched_best_class
+  bc = call sched_best_class c cur
   go = 0
   if eq sl 0
     go = 1
@@ -343,23 +499,65 @@ fn sched_yield !hw
 endfn
 
 fn sched_sleep n:i64 !hw
-  cli
+  f = call irq_save
   t = call cur_tid
   tk = call sch_get 1
   w = add tk n
   call tset t T_WAKE w
   call tset t T_STATE S_SLEEP
+  d = call klock_drop
   int 0x81
-  sti
+  call klock_take d
+  call irq_restore f
 endfn
 
-; block the current thread until sched_wake; interrupts must be off, they come back on after the wake
+; block the current thread until sched_wake. The kernel lock must be held (irq_save); it is given back around the
+; switch and taken again after the wake.
 fn sched_block !hw
   t = call cur_tid
   call tset t T_STATE S_BLOCKED
+  d = call klock_drop
   int 0x81
+  call klock_take d
 endfn
 
 fn sched_wake t:i64
   call tset t T_STATE S_READY
+endfn
+
+; an application processor joins the scheduler: its boot stack becomes its idle thread
+fn sched_cpu_attach c:i64 !hw
+  call klock_acquire
+  t = -1
+  for i 1 MAXT
+    st = call tget i T_STATE
+    if eq st S_FREE
+      if lt t 0
+        t = i
+      end
+    end
+  end
+  if lt t 0
+    call kpanic 5
+  end
+  b = static TCB
+  k = mul t TSTRIDE
+  for i 0 TSTRIDE
+    j = add k i
+    st64 b j 0
+  end
+  call tset t T_STATE S_RUN
+  call tset t T_PRIO 3
+  call tset t T_SLICE 1
+  call tset t T_XFER -1
+  call tset t T_REPLYTO -1
+  call tset t T_SENDER -1
+  call tset t T_AFF c
+  call caps_clear t
+  n = call sch_get 8
+  n = add n 1
+  call sch_set 8 n
+  call cpu_set c CF_CUR t
+  call cpu_set c CF_IDLE t
+  call klock_release
 endfn

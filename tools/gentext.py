@@ -79,6 +79,7 @@ BROW1|Search or enter address
 X|X
 MINUS|-
 SHUT|NeOS 0.1 lava lamp liquid
+GS6|Install NeOS on a disk: restart from the disc, choose Install
 """
 import sys
 items=[l.split('|',1) for l in STRINGS.strip().splitlines()]
