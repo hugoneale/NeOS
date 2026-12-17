@@ -46,4 +46,10 @@ tcp.p
 ip6.p
 netinit.p
 nettest.p
+hda.p
+ac97.p
+mixer.p
+build/chimegen.p
+chime.p
+audtest.p
 main.p

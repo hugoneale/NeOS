@@ -22,6 +22,7 @@ python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic
 | K3: preemptive scheduler with priority classes and a policy table, kernel threads, capabilities, synchronous IPC with capability transfer and revocation | done |
 | A0: core apps in P-Type: Files, Settings, Text Editor, Terminal (neosh), Calculator, Image Viewer, Task Manager, on an app SDK and a RAM file system interface; see [docs/APPS.md](docs/APPS.md), `tests/test_apps.py` | done |
 | ST1: PCI, virtio-blk, AHCI and NVMe drivers; NeSecure volume in the kernel; NeFS with a journal; VFS; saved settings and accounts that survive reboot | done, see [docs/STORAGE.md](docs/STORAGE.md) |
+| AU: Intel HDA and AC'97 drivers, 8-voice mixer, boot chime (P-Type), tested by recording QEMU's sound card | done, see [docs/AUDIO.md](docs/AUDIO.md) |
 | K3b: ring 3, syscalls, per-process address spaces; AArch64 kernel | next |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done in the shell simulator, see [docs/AI.md](docs/AI.md); ISO boot not yet tested |

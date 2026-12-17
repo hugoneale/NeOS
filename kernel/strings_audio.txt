@@ -1,0 +1,11 @@
+AU_BOOT|audio: boot chime, device kind 
+AU_NONE|audio: no HDA or AC97 device in this machine
+AU_KIND|audio: device kind 
+AU_RATE| rate 
+AU_UND| underruns 
+T_AUDEV|audio device found and initialised
+T_AUPOS|audio: the ring position advances while it plays
+T_AUTONE|audio: mixer plays a tone from two voices
+T_AUMUTE|audio: a muted tone stays silent
+T_AUCHIME|audio: the boot chime plays through to its end
+T_AUVOICE|audio: voices finish and free their slots
