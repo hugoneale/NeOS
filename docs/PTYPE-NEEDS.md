@@ -35,7 +35,7 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
     An indirect `call` form (capability-checked) would remove the chains in `vec_dispatch` and IRQ handling.
 23. `pc` has no `popcnt`-style `ctz`/`clz`; the frame allocator scans bit by bit inside a word. `ctz` and `clz` would speed it up.
 24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
-25. AArch64 bare-metal target in the self-hosted compiler (WS9).
+25. (done in the Python toolchain, P-Type `--target aarch64-bare`) AArch64 bare-metal target. Still open: the same target in the self-hosted `pc`, and a Python front end that allows buf slots beyond the first 10 (see docs/ARM64.md).
 
 ## Found while building the core apps
 
