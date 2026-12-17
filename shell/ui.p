@@ -855,6 +855,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   end
   if eq a 6
     r = call utx F_H2 F_H2_ASC bx by T_VEGA1 INKC
+    call vega_draw fb x y
   end
 endfn
 
