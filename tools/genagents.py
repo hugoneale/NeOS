@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Generate build/agenttexts.p for the Bedrock agents: P-Type has no string literals, so every message is packed into stores.
+   fn ag_msg k -> length: writes message k into the static AG_MSG. Every message also gets `const M_<NAME> k`.
+   Tool names (the T_* messages) are exactly what a language model has to write to call a tool."""
+import sys
+
+MSG = [
+ # agent names and their panic lines (shown in the Activity tab when a task fails)
+ ("N_ECHO", "echo"), ("N_QUACK", "Quack"), ("N_GREMLIN", "Gremlin"), ("N_WRENCH", "Wrench"), ("N_HERALD", "Town Crier"), ("N_KESTREL", "Sparkplug"),
+ ("P_ECHO", "Echo failed."), ("P_QUACK", "Explaining it to the duck."), ("P_GREMLIN", "Breaking it so you don't have to."),
+ ("P_WRENCH", "Turning it off and on again."), ("P_HERALD", "Muting myself."), ("P_KESTREL", "Unloading the module. It had it coming."),
+ # tool names
+ ("T_ECHO", "echo"), ("T_CRASH", "crash"), ("T_DANGER", "danger"),
+ ("T_JOURNAL", "journal_read"), ("T_REPRO", "repro"), ("T_BISECT", "bisect"),
+ ("T_TESTRUN", "test_run"), ("T_FUZZ", "fuzz"), ("T_GATE", "gate"),
+ ("T_SVCSTAT", "svc_status"), ("T_SVCRESTART", "svc_restart"), ("T_PKGINSTALL", "pkg_install"), ("T_PKGREMOVE", "pkg_remove"), ("T_SANDBOX", "sandbox"),
+ ("T_NOTIFY", "notify"), ("T_SUMMARISE", "summarise"),
+ ("T_DIAGNOSE", "diagnose"), ("T_DRAFT", "draft_driver"), ("T_STAGE", "stage_driver"), ("T_MODPROBE", "modprobe"),
+ # tool descriptions, used in the model prompt
+ ("D_ECHO", "returns its argument"), ("D_CRASH", "always fails (harness test)"), ("D_DANGER", "changes the system (harness test)"),
+ ("D_JOURNAL", "last N lines of the kernel log"), ("D_REPRO", "read the last panic bundle, name the faulting module, write a reproduction recipe and a direction for FORGE"),
+ ("D_BISECT", "compare the known-good and the current Bedrock manifest and name the changed files"),
+ ("D_TESTRUN", "run the on-device self tests (0 = all)"), ("D_FUZZ", "mutational fuzzer, argument is the target (1 panic parser, 2 source checker)"), ("D_GATE", "gate a staged driver draft: source check plus self tests"),
+ ("D_SVCSTAT", "list system services"), ("D_SVCRESTART", "restart service N"), ("D_PKGINSTALL", "install the staged bundle after checking its SHA-256 (always asks)"),
+ ("D_PKGREMOVE", "remove installed app N"), ("D_SANDBOX", "recommend a sandbox profile for the permissions bitmask"),
+ ("D_NOTIFY", "show a notification (held back while Do Not Disturb is on)"), ("D_SUMMARISE", "daily brief from the ledger, services and drivers"),
+ ("D_DIAGNOSE", "explain driver N from its crash record and firmware needs"), ("D_DRAFT", "write a P-Type driver draft from the device description"),
+ ("D_STAGE", "stage the gated draft for the inactive slot (always asks)"), ("D_MODPROBE", "driver N: 0 off, 1 on (asks if it crashed before), 2 status"),
+ # prompt pieces
+ ("PR_HEAD", "You are "), ("PR_ROLE", ", an agent in NeOS. You can only act by calling one tool. Answer with exactly one line: TOOL name number. Tools:"),
+ ("PR_TOOL", "TOOL "), ("PR_TASK", "Task: "),
+ # report pieces
+ ("R_ECHO", "echo "), ("R_NOLOG", "kernel log is empty"), ("R_LINES", " log lines"),
+ ("R_NOPANIC", "no panic bundle in the kernel log"), ("R_PANIC", "panic: vector "), ("R_PF", "page fault"), ("R_UD", "invalid opcode"), ("R_GP", "general protection"), ("R_DF", "double fault"), ("R_OTHER", "exception"),
+ ("R_AT", " at rip="), ("R_CR2", " cr2="), ("R_IN", " in "), ("R_UNKNOWN", "an unknown module (no symbol covers that address)"),
+ ("R_GUARD", "cr2 is next to a guard page: a stack or buffer overrun"), ("R_NULL", "cr2 is in the null page: a missing pointer check"),
+ ("R_RECIPE", "repro: boot with fault injection at "), ("R_DIRECTION", "direction for FORGE: fix the access in "), ("R_QUOTE", "log: "),
+ ("R_NOCHANGE", "the two manifests are identical"), ("R_CHANGED", "changed since known good: "), ("R_SUSPECT", " (matches the faulting module)"),
+ ("R_PASS", "PASS "), ("R_FAIL", "FAIL "), ("R_SELF", " self tests, failed: "),
+ ("S_LEDGER", "ledger chain"), ("S_POLICY", "policy matrix"), ("S_PCHECK", "source checker"), ("S_KLOG", "log ring"), ("S_SHA", "sha-256 known answer"),
+ ("R_FUZZ", "fuzz target "), ("R_FUZZRUNS", " runs, faults: "), ("R_FUZZBAD", "BLOCKED: the target would trap on some input"), ("R_FUZZOK", "no input made the target trap"),
+ ("R_GATEOK", "gate passed: source check and self tests are clean"), ("R_GATENO", "gate blocked: "), ("R_NODRAFT", "there is no draft to gate"),
+ ("R_SVC", "service "), ("R_RUNNING", " running"), ("R_STOPPED", " stopped"), ("R_FAILED", " FAILED"), ("R_RESTARTS", ", restarts "), ("R_LIMIT", ", limit KiB "),
+ ("R_NOSVC", "no such service"), ("R_RESTARTED", "restarted service "),
+ ("R_INSTALLED", "installed app "), ("R_BADHASH", "refused: the bundle does not match its SHA-256 (no signature check yet: ML-DSA is not built)"), ("R_NOBUNDLE", "no staged bundle"),
+ ("R_REMOVED", "removed app "), ("R_NOAPP", "no such app"), ("R_PERMS", "permissions: "),
+ ("R_PROF_NONE", "profile: strict, no network, no home folder, 16 MiB"), ("R_PROF_NET", "profile: network only to its own manifest hosts, ask on first use, 64 MiB"), ("R_PROF_CAP", "profile: capture or audio needs a prompt on every start, 64 MiB"),
+ ("R_TOAST", "toast: "), ("R_HELD", "held, Do Not Disturb is on: "),
+ ("R_BRIEF", "brief: "), ("R_ACTIONS", " actions, "), ("R_DENIED", " denied, "), ("R_ASKED", " asked, "), ("R_FAULTS", " faults; services failed "), ("R_DRVCRASH", ", drivers crashed "),
+ ("R_NODRV", "no such driver"), ("R_DRV", "driver "), ("R_CRASHED", " crashed "), ("R_TIMES", " times, last at rip="), ("R_KEEPOFF", ". It stays off unless you turn it on. Keep it disabled?"),
+ ("R_FW", ". It needs firmware /firmware/"), ("R_DRVOK", " has no crash record"), ("R_ON", " is on"), ("R_OFF", " is off"),
+ ("R_DRAFTED", "drafted driver "), ("R_BYTES", " bytes, source check clean. Not loaded. Run gate, then stage_driver."),
+ ("R_BADDESC", "refused: the device description is incomplete or unsafe ("), ("R_NONAME", "bad name"), ("R_NOREG", "no registers"), ("R_ALIGN", "register offset not aligned to its width"), ("R_WIDTH", "register width must be 8, 16 or 32"),
+ ("R_STAGED", "staged for the inactive slot, the active slot is untouched: "), ("R_NOGATE", "refused: the draft has not passed the gate"), ("R_DRAFTCHG", "refused: the draft changed after the gate, gate it again"),
+ ("R_ERRLINE", " problem at line "), ("R_OKSRC", "source check clean"),
+ ("R_ASKING", "waiting for the user: "), ("R_NOTOWN", "tool does not belong to this agent"),
+ ("R_NOTARGET", "that fuzz target is not enabled"), ("R_FWPUT", " (put the file there, then turn the driver on)"),
+ ("C_LDX", " w "), ("C_STX", " w "), ("C_STV", " v"),
+ # the panic bundle keys the kernel writes (docs/KERNEL.md)
+ ("K_PANIC", "NEOS-PANIC"), ("K_ENDP", "END-PANIC"), ("K_VEC", "vec="), ("K_ERR", "err="), ("K_RIP", "rip="), ("K_CR2", "cr2="),
+ # sample inputs of the self tests and the fuzzer (a real bundle, a good source and a bad one)
+ ("X_PANIC", "NEOS-PANIC 1\nvec=0e #PF page fault err=0000000000000002\nrip=0000000000204a31 cs=0008 rflags=0000000000010046 rsp=000000000027ff40\ncr0=0000000080010033 cr2=0000000000000010 cr3=0000000000101000 cr4=0000000000000020\ntick=16\nbt: 0000000000204b02 0000000000203300\nEND-PANIC\n"),
+ ("X_GOODSRC", "; HW: reads one port\nfn rd p:i64 -> i64 !hw\n  v = inb p\n  ret v\nendfn\n\nfn up x:i64 -> i64\n  y = add x 1\n  if gt y 5\n    y = 5\n  end\n  ret y\nendfn\n"),
+ ("X_BADSRC", "fn bad x:i64 -> i64\n  y = add x 1\n  ret y\n"),
+ ("X_UPDATE", "An update is ready for the inactive slot."), ("X_BATT", "Battery is low."),
+ ("X_BOOT1", "[boot] kernel up, 4 cpus\n"), ("X_BOOT2", "[nvme] queue pair ready\n"), ("X_BOOT3", "[sched] policy table loaded\n"),
+ # driver source pieces (the draft driver)
+ ("C_DRAFT", "; DRAFT by Sparkplug (KESTREL). Not reviewed, not loaded. The register map is exactly the description it was given; nothing was guessed."),
+ ("C_DEV", "; Device (vendor:device) "), ("C_BAR", "; The registers live in BAR "),
+ ("C_HW1", "; HW: PCI configuration space is the only way to find this device."), ("C_HW2", "; HW: maps this device's BAR and enables bus mastering, nothing else."),
+ ("C_HW3", "; HW: one memory-mapped register of this device, inside its BAR window."),
+ ("C_STATIC", "static "), ("C_WORDS", "_s 64"), ("C_WORDSDOC", "; words: 0 bdf, 1 bar base, 2 ready"),
+ ("C_FN", "fn "), ("C_PROBE", "_probe -> i64 !hw"), ("C_INIT", "_init bdf:i64 -> i64 !hw"),
+ ("C_PROBEBODY1", "  bdf = call pci_find_id "), ("C_RET_BDF", "  ret bdf"),
+ ("C_INITBODY1", "  base = call pci_bar bdf "), ("C_INITBODY2", "  if eq base 0\n    ret 0\n  end\n  call pci_enable bdf\n  s = static "),
+ ("C_INITBODY3", "_s\n  st64 s 0 bdf\n  st64 s 1 base\n  st64 s 2 1\n  ret 1"),
+ ("C_ENDFN", "endfn"), ("C_R", "_r_"), ("C_W", "_w_"), ("C_RTAIL", " -> i64 !hw"), ("C_WTAIL", " v:i64 !hw"),
+ ("C_BODY1", "  s = static "), ("C_BODY2", "_s\n  base = ld64 s 1\n  w = phys base 4096"), ("C_LD", "  v = ld"), ("C_ST", "  st"), ("C_RETV", "  ret v"),
+ ("C_RO", "; read only"), ("C_WO", "; write only"),
+]
+
+names = {}
+out = sys.argv[1]
+GROUP = 8
+with open(out, 'w') as f:
+    f.write('; generated by tools/genagents.py\nstatic AG_MSG 640\n')
+    for i, (nm, s) in enumerate(MSG):
+        assert nm not in names and len(s.encode()) < 600, nm
+        names[nm] = i
+        f.write('const M_%s %d\n' % (nm, i))
+    ng = (len(MSG) + GROUP - 1) // GROUP
+    for g in range(ng):
+        f.write('fn ag_msg_%d k:i64 -> i64\n  m = static AG_MSG\n' % g)
+        for i in range(g * GROUP, min(len(MSG), (g + 1) * GROUP)):
+            b = MSG[i][1].encode()
+            f.write('  if eq k %d\n' % i)
+            for j in range(0, len(b), 8):
+                chunk = b[j:j + 8].ljust(8, b'\0')
+                f.write('    st64 m %d 0x%s\n' % (j // 8, chunk[::-1].hex()))
+            f.write('    ret %d\n  end\n' % len(b))
+        f.write('  ret -1\nendfn\n')
+    f.write('fn ag_msg k:i64 -> i64\n')
+    for g in range(ng):
+        f.write('  if lt k %d\n    r = call ag_msg_%d k\n    ret r\n  end\n' % ((g + 1) * GROUP, g))
+    f.write('  ret 0\nendfn\n')
