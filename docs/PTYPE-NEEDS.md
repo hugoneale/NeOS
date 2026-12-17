@@ -45,3 +45,20 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 29. A parameter or variable named like a condition code (`le`, `lt`, `ge`, ...) or `slot` breaks compact lowering with confusing messages.
 30. A `static` is sized in bytes but `.u64[i]` indexes cells; an index past the end traps with no message (this cost four bugs again). A trap location report (function name) from the self-hosted compiler would save a gdb session each time.
 31. Six argument slots again forced packed arguments (`pk`, `fit`) in the widget kit; a struct or record argument (item 15) would remove them.
+
+## Found while building storage (WS2/WS3)
+
+12. `mmio` is a keyword, so `mmio = ...` as a variable name gives the unhelpful `pc` error 29. Same family as item 10: reserved words should be refused with their own message.
+13. `ret call f x` is not accepted (error 62 on the line, no hint): `ret` takes a value, not a call.
+14. A `static` is sized in bytes but `ld64`/`st64` index in 8-byte elements, and an out-of-range index becomes an `#UD` trap in the kernel with no source line. A debug build that reports the function and index would have saved most of the debugging time here.
+15. `slice b off n` with a variable offset works and is how NeOS passes a sub-range of a buffer. It should be in the language reference with that example.
+16. Variable first assigned as a `buf` and later as an integer (`w = static X` then `w = call f`) is error 7. Fine, but the message should name both types.
+
+## Found while building the network stack (N1-N6)
+
+26. Parameter or variable names that are operation names (`len`, `rem`, `max`, `min`, `abs`, `div`) fail with error 9 and
+    no message; the compiler should say "reserved word".
+27. A name cannot change type (`b = static X` then `b = addr b`): error 7, no hint.
+28. A value-returning function without `-> i64` is error 61; a one-line message per code would help (see item 12).
+29. Seven parameters are refused (error 26, see item 6); a struct/record argument form would remove the packing.
+30. No 128-bit multiply (`mulhi`/`umulh`) and no add-with-carry: X25519 and Poly1305 for TLS will use 16-bit limbs.

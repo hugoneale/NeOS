@@ -7,12 +7,11 @@ from PIL import Image
 def login():
     o=[]
     def key(c,m=0,h=2): o.append(f"K {c} {m}"); o.extend(["T"]*h)
-    o.extend(["T"]*6); key(13,0,6)
+    # setup: welcome, name, password step, wipe preference and personalise (all skipped with Enter), then log in
+    o.extend(["T"]*6); key(13,0,6); key(13,0,6)
     for ch in "Neo": key(ord(ch))
-    key(13,0,6)
-    for ch in "neos": key(ord(ch))
-    key(13,0,6); key(13,0,8)
-    for ch in "neos": key(ord(ch))
+    key(13,0,6); key(13,0,6); key(13,0,6); key(13,0,8)
+    for ch in "Neo": key(ord(ch))
     key(13,0,40)
     return o
 def run(script, prefix, sim='build/neos-sim', assets='build/assets.bin', do_login=True):

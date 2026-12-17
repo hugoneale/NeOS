@@ -17,6 +17,7 @@ exist yet (the self-hosted compiler is x86-64; AArch64 is still the Python back 
 | `kernel/idt.p`, `tss.p` | **K1** IDT gates, common interrupt path, panic bundle; GDT with a 64-bit TSS so a double fault runs on its own stack (IST1) |
 | `kernel/pic.p`, `apic.p` | 8259 remapped to 0x20-0x2f, PIT at 100 Hz, LAPIC enable, calibration against the PIT, periodic tick at vector 0x40 |
 | `kernel/ps2.p` | PS/2 keyboard (IRQ 1) and mouse (IRQ 12) into two ring buffers; `kbd_read`, `mouse_read` are the input API for services |
+| `kernel/pci.p`, `xhci.p`, `usb.p`, `hid.p`, `usbms.p` | PCI scan, xHCI, USB HID (keyboard, mouse, tablet, touchpad) and mass storage: see `docs/USB.md` |
 | `kernel/mbi.p` | multiboot info: command line, memory map |
 | `kernel/pmm.p`, `vm.p`, `heap.p` | **K2** frame allocator (bitmap, 64 GiB), 4-level paging, kernel heap |
 | `kernel/sched.p` | **K3** threads, priority classes, preemptive round-robin, sleep, block/wake, policy table |

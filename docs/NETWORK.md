@@ -1,0 +1,70 @@
+# NeOS networking (N1-N6)
+
+All of it is P-Type, built by the self-hosted compiler with the rest of the kernel (`kernel/PARTS`). The stack is
+single-threaded and poll-driven: one thread owns it and calls `net_poll` (every blocking call does). Tests run in
+QEMU, `python3 tests/test_net.py`, once per adapter.
+
+## Layers
+
+| file | what |
+|---|---|
+| `kernel/pci.p` | PCI config access (ports 0xcf8/0xcfc), scan of buses 0-7, adapter detection by vendor/device |
+| `kernel/nic.p` | adapter layer: `nic_init`, `nic_send addr len`, `nic_recv` (copies one frame to `NRXB`), MAC, counters |
+| `kernel/virtio.p` | virtio-net, legacy (transitional) PCI interface, split virtqueues (`-device virtio-net-pci,disable-modern=on`) |
+| `kernel/e1000.p` | Intel 8254x family and 82574 (`e1000`, `e1000e` in QEMU), MMIO, 32 RX / 8 TX legacy descriptors |
+| `kernel/rtl8139.p` | Realtek RTL8139, port I/O, 8 KiB receive ring, four TX slots |
+| `kernel/net.p` | Ethernet, ARP cache and requests, IPv4, ICMP echo (answer and ping), UDP sockets, checksums |
+| `kernel/ip6.p` | IPv6, link-local address from the MAC, router solicitation/advertisement and SLAAC for a /64, neighbour discovery, ICMPv6 echo |
+| `kernel/dhcp.p` | DHCP client (discover, offer, request, ack) and DNS resolver (A records, 8-entry cache, dotted-quad shortcut) |
+| `kernel/tcp.p` | TCP: active and passive open, receive ring, stop-and-wait send with retransmission, graceful close, RST |
+| `kernel/netinit.p` | `net_init`, `net_status` |
+
+## Using it
+
+```
+k = call net_init                 ; finds and starts an adapter (0 = none)
+ok = call dhcp_run                ; 1 when an address was leased (ip, mask, gateway, dns in NETS)
+ip = call dns_resolve name len    ; name at a physical address; 0 on failure
+s = call tcp_connect ip 80        ; -1 on failure
+n = call tcp_send s data len      ; blocks until acknowledged
+n = call tcp_recv s buf 4096 300  ; waits up to 300 ticks (3 s); -1 when the connection ended and nothing is left
+call tcp_close s
+```
+
+UDP: `udp_open port`, `udp_send dst sport dport data len`, `udp_recv sock buf max ticks`. Ping: `net_ping dst ticks`
+returns the round trip in ticks plus one, 0 on timeout. IPv6: `ip6_autoconf ticks`, `ip6_ping addr16 ticks`.
+
+Rule for senders: call `net_prep dst` (it may poll while ARP resolves) before building a frame in `NTXB`; `ip_output`
+never polls, so a frame under construction is never overwritten.
+
+## Shell tray
+
+`net_status` returns 0 no adapter, 1 adapter without an address, 2 address leased, 3 the gateway has answered a
+ping. The shell keeps it in `G_NET` (`shell_net_set`); the top bar lights 0, 1, 3 or 4 of its four bars. The loader
+or the future network service calls `shell_net_set` with `net_status`.
+
+## What the tests prove (QEMU 8.2, user-mode networking, servers on the host)
+
+For each of virtio-net, e1000, e1000e and rtl8139: PCI detection, DHCP lease (10.0.2.15), ARP for the gateway, ICMP
+echo, IPv6 router advertisement + neighbour discovery + echo to the router, UDP echo (200 bytes), DNS A lookup against
+a host-side server, TCP client echo of 4 KiB (retransmission and window logic exercised by the real ring), connection
+to a closed port refused with RST, and (virtio run) TCP server accept through a port forward.
+
+## Not done yet (honest list)
+
+- **TLS.** Not in this PR. Plan: TLS 1.3 client, X25519 + ChaCha20-Poly1305 + SHA-256, with the server authenticated
+  by a pinned public key, tested against OpenSSL. Certificate chains (X.509, ECDSA P-256 / RSA, root store) after that.
+- **Realtek 8168/8169, Wi-Fi, USB ethernet, modern-only virtio, Intel I210/I225.** The device ids are recognised
+  where known, but no driver runs for them: there is no emulator for them here and a driver nobody has run would be a guess.
+- **Interrupt-driven receive, DMA bounce for >4 GiB, multiple NICs, routing table, ARP expiry, IP fragmentation,
+  TCP out-of-order queue, congestion control, TCP/UDP over IPv6, DHCPv6, DNS over TCP and AAAA.**
+- Not thread-safe: one owner thread.
+
+## Found while building it (for PTYPE-NEEDS)
+
+- `len`, `rem`, `max`, `min` and the other operation names cannot be parameter or variable names (error 9, no message).
+- A name keeps its type: `b = static X` then `b = addr b` is error 7. Use two names.
+- `addr` needs `!hw`; a function that returns a value needs `-> i64` even when it only ends in `ret r` (error 61).
+- Seven parameters are refused (error 26); `tcp_refuse` packs two of them into one word.
+- `static` indexes count elements, `phys` windows are the only way to reach a device buffer; both paid off: no network
+  bug in this stack was a memory error, because every access is bounds-checked.

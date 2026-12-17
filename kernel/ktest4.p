@@ -1,0 +1,378 @@
+; K4 boot tests: PCI, xHCI, USB enumeration and the HID parser. The parser tests run on synthetic descriptors and
+; reports with no hardware, so they also run in a VM without a USB controller.
+
+fn usb_poll_thread arg:i64 !hw
+  loop
+    call xhci_poll
+    call sched_sleep 1
+  end
+endfn
+
+; copy the bytes of a sample descriptor into a frame and parse them as device slot 15
+fn t4_load which:i64 -> i64 !hw
+  pa = call dma_page
+  w = phys pa 4096
+  n = 0
+  if eq which 0
+    call hid_sample_mouse w
+    n = call hid_sample_mouse_len
+  end
+  if eq which 1
+    call hid_sample_tablet w
+    n = call hid_sample_tablet_len
+  end
+  if eq which 2
+    call hid_sample_touchpad w
+    n = call hid_sample_touchpad_len
+  end
+  call hid_parse 15 pa n
+  ret pa
+endfn
+
+fn t4_drain !hw
+  loop
+    r = call ptr_read
+    if lt r 0
+      break
+    end
+  end
+  loop
+    r = call kbd_read
+    if lt r 0
+      break
+    end
+  end
+endfn
+
+fn t4_put pa:i64 i:i64 v:i64 !hw
+  a = add pa i
+  call mw8 a v
+endfn
+
+; touchpad report: id 1, two fingers (tip, id, x, y), count, button
+fn t4_pad pa:i64 t0:i64 p0:i64 t1:i64 p1:i64 !hw
+  x0 = shr p0 16
+  y0 = and p0 0xffff
+  x1 = shr p1 16
+  y1 = and p1 0xffff
+  call t4_put pa 0 1
+  call t4_put pa 1 t0
+  call t4_put pa 2 0
+  xl = and x0 255
+  call t4_put pa 3 xl
+  xh = shr x0 8
+  call t4_put pa 4 xh
+  yl = and y0 255
+  call t4_put pa 5 yl
+  yh = shr y0 8
+  call t4_put pa 6 yh
+  call t4_put pa 7 t1
+  call t4_put pa 8 1
+  xl = and x1 255
+  call t4_put pa 9 xl
+  xh = shr x1 8
+  call t4_put pa 10 xh
+  yl = and y1 255
+  call t4_put pa 11 yl
+  yh = shr y1 8
+  call t4_put pa 12 yh
+  n = add t0 t1
+  call t4_put pa 13 n
+  call t4_put pa 14 0
+endfn
+
+fn t4_hid_tests !hw
+  call hid_map_init
+  call xd_set 15 0 0
+  ; keyboard: 'a' pressed (0x04), released
+  call xd_set 15 0 1
+  call xd_set 15 16 0
+  call t4_drain
+  rp = call dma_page
+  call t4_put rp 2 4
+  call hid_report 15 rp 8
+  a = call kbd_read
+  call t4_put rp 2 0
+  call hid_report 15 rp 8
+  b = call kbd_read
+  c = call kbd_read
+  ok = 0
+  if eq a 0x1c
+    if eq b 0xf0
+      if eq c 0x1c
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_KBDMAP
+  call knl
+  ; mouse report descriptor: classify, then decode a report with button 1, dx 5, dy -3, wheel 1
+  pa = call t4_load 0
+  k = call hid_classify 15
+  call xd_set 15 0 k
+  call xd_set 15 13 0
+  call t4_drain
+  call t4_put rp 0 1
+  call t4_put rp 1 5
+  call t4_put rp 2 253
+  call t4_put rp 3 1
+  call hid_report 15 rp 4
+  e = call ptr_read
+  ok = 0
+  if eq k 2
+    bt = shr e 4
+    bt = and bt 255
+    dx = shr e 16
+    dx = and dx 0xffff
+    dy = shr e 32
+    dy = and dy 0xffff
+    wh = shr e 48
+    wh = and wh 255
+    if eq bt 1
+      if eq dx 5
+        if eq dy 0xfffd
+          if eq wh 1
+            ok = 1
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_BTNS
+  call knl
+  ; tablet: x = 0x4000 of 0x7fff, y = 0x7fff, button 2
+  pa = call t4_load 1
+  k = call hid_classify 15
+  call xd_set 15 0 k
+  call t4_drain
+  call t4_put rp 0 2
+  call t4_put rp 1 0
+  call t4_put rp 2 0x40
+  call t4_put rp 3 0xff
+  call t4_put rp 4 0x7f
+  call t4_put rp 5 0
+  call hid_report 15 rp 6
+  e = call ptr_read
+  ok = 0
+  if eq k 3
+    kd = and e 15
+    bt = shr e 4
+    bt = and bt 255
+    x = shr e 16
+    x = and x 0xffff
+    y = shr e 32
+    y = and y 0xffff
+    if eq kd 1
+      if eq bt 2
+        if eq x 16384
+          if eq y 32767
+            ok = 1
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HIDPARSE
+  call knl
+  ; touchpad: classify, a swipe moves the pointer, a short touch clicks, two fingers scroll
+  pa = call t4_load 2
+  k = call hid_classify 15
+  call xd_set 15 0 k
+  call xd_set 15 19 0
+  call t4_drain
+  call t4_pad rp 1 6553700 0 0
+  call hid_report 15 rp 15
+  call t4_pad rp 1 13107350 0 0
+  call hid_report 15 rp 15
+  e = call ptr_read
+  dx = shr e 16
+  dx = and dx 0xffff
+  dy = shr e 32
+  dy = and dy 0xffff
+  ok = 0
+  if eq k 4
+    if eq dx 180
+      if eq dy 90
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_SWIPE
+  call knl
+  ; lift, then tap in the middle
+  call t4_pad rp 0 0 0 0
+  call hid_report 15 rp 15
+  call t4_drain
+  call t4_pad rp 1 32768250 0 0
+  call hid_report 15 rp 15
+  call t4_pad rp 0 0 0 0
+  call hid_report 15 rp 15
+  e1 = call ptr_read
+  e2 = call ptr_read
+  b1 = shr e1 4
+  b1 = and b1 255
+  b2 = shr e2 4
+  b2 = and b2 255
+  ok = 0
+  if eq b1 1
+    if eq b2 0
+      if ge e2 0
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_TAP
+  call knl
+  ; two fingers move down by 50 units of 500: wheel +2 (check only the sign and size)
+  call t4_drain
+  call t4_pad rp 1 19661000 1 26214600
+  call hid_report 15 rp 15
+  call t4_pad rp 1 19661050 1 26214650
+  call hid_report 15 rp 15
+  e = call ptr_read
+  wh = shr e 48
+  wh = and wh 255
+  ok = 0
+  if eq wh 2
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_SCROLL
+  call knl
+  call t4_drain
+  call xd_set 15 0 0
+  call t4_pad rp 0 0 0 0
+  call hid_report 15 rp 15
+endfn
+
+fn t4_pci_usb !hw
+  n = call pci_count
+  ok = 0
+  if ugt n 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_PCI
+  call knl
+endfn
+
+fn k4_tests !hw
+  call t4_hid_tests
+  have = call xhci_init
+  call t4_pci_usb
+  if eq have 0
+    call pr_T_NOUSB
+    call knl
+    ret
+  end
+  call t_begin 1
+  call pr_T_XHCI
+  call knl
+  call usb_enumerate
+  n = call xs_get 27
+  call t_begin 1
+  call pr_T_USBENUM
+  call knl
+  e = fnaddr usb_poll_thread
+  t = call thread_create e 0 1
+  call pr_USBPOLL
+  call knl
+  ms = call xs_get 28
+  if ne ms 0
+    call usb_ms_tests
+  end
+endfn
+
+fn usb_ms_tests !hw
+  pa = call dma_page
+  rc = call usb_blk_read 0 1 pa
+  ok = 0
+  if eq rc 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_USBMS
+  call knl
+  call pr_USBSEC0
+  w = phys pa 8
+  for i 0 8
+    c = ld8 w i
+    call khex c 2
+  end
+  call knl
+  ; write a pattern to sector 3 and read it back
+  pw = call dma_page
+  ww = phys pw 512
+  for i 0 512
+    v = mul i 7
+    v = add v 13
+    v = and v 255
+    st8 ww i v
+  end
+  r1 = call usb_blk_write 3 1 pw
+  pr = call dma_page
+  r2 = call usb_blk_read 3 1 pr
+  wr = phys pr 512
+  same = 1
+  for i 0 512
+    a = ld8 ww i
+    b = ld8 wr i
+    if ne a b
+      same = 0
+    end
+  end
+  ok = 0
+  if eq r1 0
+    if eq r2 0
+      ok = same
+    end
+  end
+  call t_begin ok
+  call pr_T_USBMSW
+  call knl
+endfn
+
+; kernel command line `usbtest`: print every key byte (K) and pointer event (P) the USB drivers produce
+fn usb_input_test !hw
+  p = 0x74736574627375
+  x = call cmd_has p 7
+  if eq x 0
+    ret
+  end
+  have = call xs_get 15
+  if eq have 0
+    ret
+  end
+  call pr_USBTEST
+  call knl
+  n = 0
+  m = 0
+  loop
+    k = call kbd_read
+    if ge k 0
+      call putc 75
+      call khex k 2
+      call knl
+      n = add n 1
+    end
+    q = call ptr_read
+    if ge q 0
+      call pr_USBPTR
+      call khex q 16
+      call knl
+      m = add m 1
+    end
+    if uge n 4
+      if uge m 6
+        break
+      end
+    end
+    sti
+    hlt
+  end
+endfn

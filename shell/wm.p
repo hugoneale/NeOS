@@ -40,6 +40,8 @@ const G_SC 25
 const G_SA 26
 const G_LSTAGE 27
 const G_LASTIN 40
+const G_NET 28
+; G_NET: network status pushed in by the host (kernel net_status): 0 no adapter, 1 adapter without an address, 2 connected, 3 connected and the gateway answers
 ; stages
 const ST_SETUP 0
 const ST_LOGIN 1
@@ -72,7 +74,34 @@ const M_BL 6
 const M_BR 7
 ; layout
 const TOPH 28
-const TASKBAND 72
+const TASKBAND 48
+
+; preferences chosen in the first-time guide and in Settings
+static PREF 64
+const P_WIPE 0
+const P_NOLAVA 1
+const P_NOTIPS 2
+const P_FAILS 3
+
+fn pget k:i64 -> i64
+  p = static PREF
+  v = ld64 p k
+  ret v
+endfn
+
+fn pset k:i64 v:i64
+  p = static PREF
+  st64 p k v
+endfn
+
+; 1 wipe after 10 failed sign-ins, 2 wipe only on demand, 3 never wipe (the default)
+fn wipe_mode -> i64
+  m = call pget P_WIPE
+  if eq m 0
+    m = 3
+  end
+  ret m
+endfn
 const TITLEH 36
 const BTNW 46
 const MINW 260
@@ -90,6 +119,10 @@ fn gget k:i64 -> i64
   g = static G
   r = ld64 g k
   ret r
+endfn
+
+fn shell_net_set v:i64
+  call gset G_NET v
 endfn
 
 fn gset k:i64 v:i64

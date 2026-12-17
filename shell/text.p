@@ -62,12 +62,21 @@ const T_SET1 58
 const T_SET2 59
 const T_SET3 60
 const T_SET4 61
-const T_NOTE1 62
-const T_VEGA1 63
-const T_BROW1 64
-const T_X 65
-const T_MINUS 66
-const T_SHUT 67
+const T_PREFT 62
+const T_LAVA_T 63
+const T_TIPS_T 64
+const T_WIPET 65
+const T_WIPE1 66
+const T_WIPE2 67
+const T_WIPE3 68
+const T_SETWIPE 69
+const T_STEPN 70
+const T_NOTE1 71
+const T_VEGA1 72
+const T_BROW1 73
+const T_X 74
+const T_MINUS 75
+const T_SHUT 76
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -452,6 +461,77 @@ fn text k:i64 -> i64
     st64 b 0 0x654e2074756f6241
     st64 b 1 0x534f
     n = 10
+  end
+  ; 'Make it yours'
+  if eq k T_PREFT
+    st64 b 0 0x20746920656b614d
+    st64 b 1 0x7372756f79
+    n = 13
+  end
+  ; 'Animated lava lamp background'
+  if eq k T_LAVA_T
+    st64 b 0 0x646574616d696e41
+    st64 b 1 0x616c206176616c20
+    st64 b 2 0x676b63616220706d
+    st64 b 3 0x646e756f72
+    n = 29
+  end
+  ; 'Show tips at sign-in'
+  if eq k T_TIPS_T
+    st64 b 0 0x70697420776f6853
+    st64 b 1 0x6769732074612073
+    st64 b 2 0x6e692d6e
+    n = 20
+  end
+  ; 'Protect this device'
+  if eq k T_WIPET
+    st64 b 0 0x20746365746f7250
+    st64 b 1 0x7665642073696874
+    st64 b 2 0x656369
+    n = 19
+  end
+  ; 'Wipe drive key after 5 wrong passwords'
+  if eq k T_WIPE1
+    st64 b 0 0x6972642065706957
+    st64 b 1 0x612079656b206576
+    st64 b 2 0x7720352072657466
+    st64 b 3 0x73617020676e6f72
+    st64 b 4 0x7364726f7773
+    n = 38
+  end
+  ; 'Opt-in wipe, only when I choose'
+  if eq k T_WIPE2
+    st64 b 0 0x77206e692d74704f
+    st64 b 1 0x6c6e6f202c657069
+    st64 b 2 0x49206e6568772079
+    st64 b 3 0x65736f6f686320
+    n = 31
+  end
+  ; 'Never wipe, growing delay (default)'
+  if eq k T_WIPE3
+    st64 b 0 0x697720726576654e
+    st64 b 1 0x776f7267202c6570
+    st64 b 2 0x616c656420676e69
+    st64 b 3 0x7561666564282079
+    st64 b 4 0x29746c
+    n = 35
+  end
+  ; 'Wipe on failed sign-ins'
+  if eq k T_SETWIPE
+    st64 b 0 0x206e6f2065706957
+    st64 b 1 0x732064656c696166
+    st64 b 2 0x736e692d6e6769
+    n = 23
+  end
+  ; 'You can change all of this later in Settings'
+  if eq k T_STEPN
+    st64 b 0 0x206e616320756f59
+    st64 b 1 0x612065676e616863
+    st64 b 2 0x687420666f206c6c
+    st64 b 3 0x726574616c207369
+    st64 b 4 0x74746553206e6920
+    st64 b 5 0x73676e69
+    n = 44
   end
   ; 'New note'
   if eq k T_NOTE1
