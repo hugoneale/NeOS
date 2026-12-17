@@ -63,13 +63,29 @@ endfn
 ; find an adapter on the PCI bus and bring it up. Returns the driver kind (0 = none found or failed).
 fn nic_init -> i64 !hw
   call pci_scan
-  bdf = call pci_get 1
+  cnt = call pci_count
+  bdf = 0
+  vend = 0
+  devid = 0
+  k = 0
+  ix = 0
+  while lt ix cnt
+    vd = call pci_get ix 1
+    v = and vd 0xffff
+    d = shr vd 16
+    kk = call pci_nic_kind v d
+    if ne kk 0
+      bdf = call pci_get ix 0
+      vend = v
+      devid = d
+      k = kk
+      break
+    end
+    ix = add ix 1
+  end
   if eq bdf 0
     ret 0
   end
-  vend = call pci_get 2
-  devid = call pci_get 3
-  k = call pci_nic_kind vend devid
   call pci_enable bdf
   call nic_set 8 bdf
   ok = 0

@@ -170,8 +170,10 @@ fn main -> i64 !hw
   call k1_tests
   call k2_tests
   call k3_tests
+  call k4_tests
   call input_test
   call net_tests
+  call usb_input_test
   call forced_panic
   call k2_forced
   call k3_forced

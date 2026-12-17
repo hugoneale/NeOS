@@ -32,7 +32,7 @@ fn net_tests !hw
     ret
   end
   call pr_N_PCI
-  n = call pci_get 0
+  n = call pci_count
   call kdec n
   call pr_N_NIC
   call kdec k

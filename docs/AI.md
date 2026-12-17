@@ -1,0 +1,50 @@
+# AI in NeOS: VEGA, the Bedrock repair agent and the Reflex Engine
+
+All of it is P-Type. The runtimes live in P-Language ([docs/AP-LM.md](https://github.com/hugoneale/P-Language/blob/claude/project-thread-h649sq/docs/AP-LM.md)):
+`lib/lm.p` (language model) and `lib/rx.p` (Reflex model). `ai/vega.p` is the NeOS glue.
+
+## Which models (design document 2.3, 2.4, 2.11)
+
+| job | model | licence | size |
+|---|---|---|---|
+| VEGA (chat, in the shell) and Quack, the Bedrock repair agent | **Qwen2.5-Coder-1.5B-Instruct**, re-quantised to 4-bit layers and an 8-bit tied embedding/head | Apache-2.0 (redistribution allowed, keep the licence text) | 996 MB (`NEM1`) |
+| Reflex Engine (scheduling and memory reflexes, anomaly signal) | JEPA-style encoder, predictor and head, 3,731 weights, **trained here** on synthetic workloads | ours | 4k weights, compiled into the image |
+| Loom WEAVER's training, Rusty's `coder-14b` and the other specialists | not bundled: too large for an image that loads into RAM; the design's fallback is the cloud model router (Hive Bridge, needs networking) | | |
+
+The source GGUF is Ollama's `qwen2.5-coder:1.5b` (Q4_K_M with Q6_K embedding), from the project owner's own machine, because Hugging Face is
+not reachable from the build sandboxes. A 0.5B Qwen2.5-Instruct would make VEGA about three times faster and the image about 600 MB smaller;
+the same tools convert it (same architecture), it only needs downloading.
+
+## What runs where
+
+* **VEGA window** (`shell/ui.p` app 6, `shell/input.p` routes keys to it while it has focus): type a question, Enter. One forward pass per
+  shell tick keeps the desktop drawing. The prompt is the Qwen chat template with VEGA's system line; no history between questions yet.
+  Without a model (the standard ISO) the window says so.
+* **Bedrock** (`boot/main.p` `bed_tick`, `ai/bed.p`): when the three responders have finished, Quack builds a prompt from the real check results
+  (header, volume signatures, Bedrock partition hash) and the local model's two-sentence answer scrolls into the trace, a line at a time.
+  Bedrock stays read-only; the model cannot write anything.
+* **Reflex** (`ai/vega.p`): every 30 shell ticks the model sees 8 telemetry features and shows its proposal (class, time slice, prefetch depth,
+  alert) on the VEGA window's status line. The kernel's trace ring and Policy Gate are not in this branch, so the telemetry is derived from shell
+  activity (input rate, open windows, whether the model is running) and **nothing applies the proposals yet**. When the kernel core merges,
+  `rx_tick` should be fed from the trace ring and `rx_get 3/4/5` handed to the Policy Gate.
+
+## Building the NeOS-AI image
+
+```sh
+python3 P-Language/tools/aplm/mkmodel.py qwen2.5-coder-1.5b-instruct.gguf models/qwen2.5-coder-1.5b-q4.nem --ctx 512
+AI_MODEL=models/qwen2.5-coder-1.5b-q4.nem tools/build-iso-ai.sh      # build/neos-ai.iso
+```
+
+`AI_MODEL` makes the model the first static of the loader (address 0x248000) and the RAM disk the second; `tools/mkiso_ai.py` writes both into the
+multiboot kernel file, so GRUB loads them into RAM with the kernel. Use at least **2 GB of RAM**. Without `AI_MODEL` the build is the standard
+image (a 4 KiB empty model slot; VEGA says no model is installed).
+`tools/mkiso_py.py` builds the ISO with `grub-mkimage` and pycdlib when xorriso is not installed (that is how the first NeOS-AI ISO was made).
+
+## Status and honest limits
+
+* Verified: the P-Type runtime against a float reference (tiny random model in `tests/test_aplm.py`, and the real model token for token), VEGA
+  answering through the real model in the Linux shell simulator (`tools/build_sim.sh` with `AI_MODEL`, model read from `/tmp/neos.nem`),
+  ISO structure (multiboot header, model at 0x248000, drive marker at 0x3b7cc000).
+* **Not yet verified: booting the NeOS-AI ISO** (the authoring sandbox has no QEMU) and the Bedrock agent on hardware or in a VM.
+* Speed: about 1.75 s per token natively; inside a software-emulated VM expect one to two orders of magnitude slower, so use KVM, WHPX or real hardware.
+* The kernel-core work (memory above 4 GiB, a page allocator) must treat [0x100000, bss end) as reserved: the model is inside it.

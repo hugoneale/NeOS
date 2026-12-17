@@ -1,0 +1,27 @@
+PCI|pci: 
+PCIDEV|pci dev 
+USBX|xhci: 
+USBPORT| port 
+USBKBD|usb keyboard attached
+USBMOUSE|usb mouse attached
+USBTAB|usb tablet attached
+USBPAD|usb touchpad attached
+USBMS|usb mass storage attached, sectors 
+T_PCI|pci bus scan finds the host bridge and devices
+T_XHCI|xhci controller resets and runs
+T_USBENUM|usb devices enumerate and configure
+T_HIDPARSE|hid report descriptor parser: mouse, tablet, precision touchpad
+T_USBMS|usb mass storage reads a known sector
+T_USBMSW|usb mass storage write reads back
+T_NOUSB|(no xhci controller in this VM)
+T_KBDMAP|hid keyboard report becomes scan code set 2 make and break
+T_BTNS|hid mouse buttons and relative motion
+T_TAP|touchpad tap becomes a click
+T_SCROLL|touchpad two-finger motion becomes scroll
+T_SWIPE|touchpad swipe moves the pointer
+T_NOHID|(no usb devices attached)
+USBPOLL|usb poller thread started
+USBSEC0|usb ms sector 0: 
+USBTEST|usb input test ready
+USBPTR|P
+USBFAIL|xhci: attach failed, step 
