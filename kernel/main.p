@@ -173,6 +173,8 @@ fn main -> i64 !hw
   call audio_boot
   call k2_tests
   call k3_tests
+  call smp_tests
+  call u_tests
   call k4_tests
   call kblk_tests
   call k5_tests

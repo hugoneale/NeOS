@@ -37,6 +37,14 @@ fn idt_gate vec:i64 h:i64 !hw
   st32 b o 0
 endfn
 
+; a gate that ring 3 may enter with int (the system call vector)
+fn idt_user_gate vec:i64 !hw
+  b = static IDT
+  o8 = mul vec 16
+  o = add o8 5
+  st8 b o 0xee
+endfn
+
 fn idt_ist vec:i64 n:i64 !hw
   b = static IDT
   o = mul vec 16
@@ -195,11 +203,30 @@ fn exc_handle vec:i64 fa:i64 !hw
     call kst_inc 1
     ret
   end
+  f = phys fa 168
+  cs = ld64 f F_CS
+  cs = and cs 3
+  if eq cs 3
+    ; a fault in ring 3 ends the process, not the kernel
+    call uproc_fault vec fa
+    ret
+  end
   call panic_dump vec fa
   call kexit 7
 endfn
 
+; every interrupt and exception holds the kernel lock while it runs
 fn vec_dispatch vec:i64 fa:i64 !hw
+  call klock_acquire
+  call vec_dispatch2 vec fa
+  call klock_release
+endfn
+
+fn vec_dispatch2 vec:i64 fa:i64 !hw
+  if eq vec 0x80
+    call syscall_dispatch fa
+    ret
+  end
   if ult vec 32
     call exc_handle vec fa
     ret

@@ -1,6 +1,6 @@
 ; Kernel panics that are not CPU exceptions: a one-block bundle with a reason code, then halt.
 ; reasons: 1 heap block corrupt or freed twice, 2 frame freed twice, 3 out of memory, 4 bad capability,
-; 5 scheduler state, 6 stack overflow
+; 5 scheduler state, 6 stack overflow, 7 kernel lock misuse (released too often, or a context switch while it is held)
 fn kpanic reason:i64 !hw
   cli
   call knl
@@ -23,6 +23,9 @@ fn kpanic reason:i64 !hw
   end
   if eq reason 5
     call pr_R_SCHED
+  end
+  if eq reason 7
+    call pr_R_KLOCK
   end
   call knl
   call pr_PANIC_END
