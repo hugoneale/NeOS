@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Generates build/instgen.p for the NeOS installer: its screens (pc has no string literals), the FAT16 names, the
+volume pattern head, and the PS/2 set-1 scan code to ASCII table."""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+STRINGS = [l.rstrip('\n') for l in open(os.path.join(HERE, 'strings.txt')) if '|' in l]
+def pack(b):
+    return [int.from_bytes(b[i:i+8].ljust(8, b'\0'), 'little') for i in range(0, len(b), 8)]
+def main():
+    o = []
+    for line in STRINGS:
+        name, s = line.split('|', 1)
+        b = s.encode()
+        assert len(b) <= 500, name
+        o.append('fn is_%s !hw' % name)
+        o.append('  t = static ITXT')
+        for i, w in enumerate(pack(b)):
+            o.append('  st64 t %d 0x%x' % (i, w))
+        o.append('  call cputs t %d' % len(b))
+        o.append('endfn\n')
+    # FAT16 8.3 names: 8 bytes in one word, the 3-byte extension in another
+    for nm, base, ext in [('BOOT', b'BOOT', b''), ('GRUB', b'GRUB', b''), ('GRUBCFG', b'GRUB', b'CFG'), ('NEOSBIN', b'NEOS', b'BIN'),
+                          ('DOT', b'.', b''), ('DOTDOT', b'..', b'')]:
+        o.append('const NM_%s0 0x%x' % (nm, int.from_bytes(base.ljust(8, b' '), 'little')))
+        o.append('const NM_%s1 0x%x' % (nm, int.from_bytes(ext.ljust(3, b' '), 'little')))
+    o.append('fn fat_names b:buf !hw')
+    def put(off, bs):
+        for i, c in enumerate(bs): o.append('  st8 b %d %d' % (off + i, c))
+    put(3, b'NEOSINST'); put(43, b'NEOS BOOT  '); put(54, b'FAT16   ')
+    o.append('endfn\n')
+    o.append('fn pat_head b:buf off:i64 !hw')
+    for i, c in enumerate(b'NEOS-VOL sector '):
+        o.append('  x = add off %d' % i); o.append('  st8 b x %d' % c)
+    o.append('endfn\n')
+    # grub.cfg is a module; PS/2 set 1 make code -> ASCII
+    n = {0x02:'1!',0x03:'2@',0x04:'3#',0x05:'4$',0x06:'5%',0x07:'6^',0x08:'7&',0x09:'8*',0x0a:'9(',0x0b:'0)',0x0c:'-_',0x0d:'=+',
+         0x10:'qQ',0x11:'wW',0x12:'eE',0x13:'rR',0x14:'tT',0x15:'yY',0x16:'uU',0x17:'iI',0x18:'oO',0x19:'pP',0x1a:'[{',0x1b:']}',
+         0x1e:'aA',0x1f:'sS',0x20:'dD',0x21:'fF',0x22:'gG',0x23:'hH',0x24:'jJ',0x25:'kK',0x26:'lL',0x27:';:',0x28:"'" + '"',0x29:'`~',
+         0x2b:'\\|',0x2c:'zZ',0x2d:'xX',0x2e:'cC',0x2f:'vV',0x30:'bB',0x31:'nN',0x32:'mM',0x33:',<',0x34:'.>',0x35:'/?',0x39:'  ',
+         0x1c:'\r\r',0x0e:'\b\b',0x01:'\x1b\x1b'}
+    o.append('fn scan_char sc:i64 sh:i64 -> i64 !hw')
+    for sc, ch in sorted(n.items()):
+        o.append('  if eq sc %d' % sc)
+        o.append('    if eq sh 0\n      ret %d\n    end\n    ret %d' % (ord(ch[0]), ord(ch[1])))
+        o.append('  end')
+    o.append('  ret 0\nendfn')
+    sys.stdout.write('\n'.join(o) + '\n')
+main()

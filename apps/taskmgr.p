@@ -21,7 +21,7 @@ fn app_mem a:i64 win:i64 -> i64
     ret 16384 + 200
   end
   if a == A_TERM
-    ret TROWS * TSTRIDE + 1536 + 128
+    ret TROWS * TERM_STRIDE + 1536 + 128
   end
   if a == A_FILES
     ret 1280 + 256

@@ -7,6 +7,19 @@ static VHDR 512
 static VBUF 4096
 static VSEC 512
 static VST 64
+static VBASE 8
+; VBASE word 0: first sector of the drive image on the device (0 for a whole drive; the installer sets the NeOS partition's start)
+fn vol_base b:i64 !hw
+  v = static VBASE
+  st64 v 0 b
+endfn
+
+fn vol_lba l:i64 -> i64 !hw
+  v = static VBASE
+  b = ld64 v 0
+  r = add b l
+  ret r
+endfn
 ; VST words: 0 device, 1 unlocked, 2 volume sectors, 3 blocks, 4 reads, 5 writes, 6 entropy counter
 
 fn vol_attach dev:i64 -> i64 !hw
@@ -14,7 +27,8 @@ fn vol_attach dev:i64 -> i64 !hw
   h = static VHDR
   st64 v 0 dev
   st64 v 1 0
-  rc = call blk_rw dev 0 0 1 h
+  l0 = call vol_lba 0
+  rc = call blk_rw dev 0 l0 1 h
   if ne rc 0
     ret 0
   end
@@ -109,6 +123,7 @@ fn vol_read dst:buf bno:i64 -> i64 !hw
   lba = shl bno 3
   sec0 = add lba 1
   lba = add lba VOL_LBA
+  lba = call vol_lba lba
   rc = call blk_rw dev 0 lba 8 vb
   if ne rc 0
     ret rc
@@ -146,6 +161,7 @@ fn vol_write src:buf bno:i64 -> i64 !hw
   lba = shl bno 3
   sec0 = add lba 1
   lba = add lba VOL_LBA
+  lba = call vol_lba lba
   for k 0 8
     o = shl k 6
     for i 0 64
@@ -236,7 +252,8 @@ fn vol_format dev:i64 pw:buf n:i64 rounds:i64 nsec:i64 -> i64 !hw
     x = ld64 h i
     st64 vh i x
   end
-  rc = call blk_rw dev 1 0 1 h
+  l0 = call vol_lba 0
+  rc = call blk_rw dev 1 l0 1 h
   call vol_wipe_secrets
   if ne rc 0
     ret 0

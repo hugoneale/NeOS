@@ -807,6 +807,8 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
     call row fb bx by T_GS4 560
     by = add by 44
     call row fb bx by T_GS5 560
+    by = add by 44
+    call row fb bx by T_GS6 560
   end
   if eq a 1
     r = call t_small bx by T_SIDE MUTEDC

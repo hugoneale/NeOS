@@ -473,13 +473,13 @@ fn ata_present !hw -> i64
   if ne rm 0
     ret 1
   end
-  s = inb 0x1f7
-  if eq s 0xff
-    ret 0
+  call dsk_init
+  d = static DSK
+  m = ld64 d 1
+  if ne m 0
+    ret 1
   end
-  outb 0x1f6 0xa0
-  r = call ata_wait
-  ret r
+  ret 0
 endfn
 
 fn ata_setup lba:i64 cmd:i64 !hw
@@ -511,12 +511,7 @@ fn ata_drq !hw -> i64
   ret 0
 endfn
 
-fn ata_read lba:i64 buf512:buf !hw -> i64
-  rm = call ram_on
-  if ne rm 0
-    r = call ram_get lba buf512
-    ret r
-  end
+fn pio_read lba:i64 buf512:buf !hw -> i64
   w = call ata_wait
   if eq w 0
     ret 0
@@ -540,17 +535,7 @@ fn ata_ro on:i64
   st64 r 0 on
 endfn
 
-fn ata_write lba:i64 buf512:buf !hw -> i64
-  ro = static RO
-  q = ld64 ro 0
-  if ne q 0
-    ret 0
-  end
-  rm = call ram_on
-  if ne rm 0
-    r = call ram_put lba buf512
-    ret r
-  end
+fn pio_write lba:i64 buf512:buf !hw -> i64
   w = call ata_wait
   if eq w 0
     ret 0
@@ -601,6 +586,130 @@ fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
   end
 endfn
 
+; ---- the drive NeOS was installed on (see install/): not a RAM disk, so find it once. The NeOS drive is the partition of
+; type 0xda in the MBR (written by the installer); every drive sector number NeBoot uses is relative to its start. A drive
+; without such an MBR (tools/mkdisk.py images) is used from sector 0. The drive is reached through ATA PIO when a legacy IDE
+; disk answers, else through the kernel's block drivers (boot/blkglue.p: virtio, AHCI, NVMe, IDE).
+static DSK 32
+; DSK words: 0 probed, 1 mode (1 PIO, 2 block layer), 2 base sector, 3 scratch lba
+
+fn dsk_raw_read lba:i64 b:buf -> i64 !hw
+  d = static DSK
+  m = ld64 d 1
+  if eq m 1
+    r = call pio_read lba b
+    ret r
+  end
+  if eq m 2
+    r = call dsk_blk_rw 0 lba 1 b
+    if eq r 0
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+fn dsk_init !hw
+  d = static DSK
+  st = ld64 d 0
+  if ne st 0
+    ret
+  end
+  st64 d 0 1
+  t = static SECT
+  m = 0
+  s = inb 0x1f7
+  if ne s 0xff
+    outb 0x1f6 0xa0
+    w = call ata_wait
+    if ne w 0
+      r = call pio_read 0 t
+      if ne r 0
+        m = 1
+      end
+    end
+  end
+  if eq m 0
+    ok = call dsk_blk_ok
+    if ne ok 0
+      m = 2
+    end
+  end
+  st64 d 1 m
+  if eq m 0
+    ret
+  end
+  r = call dsk_raw_read 0 t
+  if eq r 0
+    ret
+  end
+  sg = ld16 t 255
+  if ne sg 0xaa55
+    ret
+  end
+  for e 0 4
+    o = mul e 16
+    o = add o 450
+    ty = ld8 t o
+    if eq ty 0xda
+      q = mul e 8
+      q = add q 227
+      lo = ld16 t q
+      q = add q 1
+      hi = ld16 t q
+      hi = shl hi 16
+      lo = or lo hi
+      st64 d 2 lo
+      break
+    end
+  end
+endfn
+
+static SECT 512
+
+fn ata_read lba:i64 buf512:buf !hw -> i64
+  rm = call ram_on
+  if ne rm 0
+    r = call ram_get lba buf512
+    ret r
+  end
+  call dsk_init
+  d = static DSK
+  b = ld64 d 2
+  l = add lba b
+  r = call dsk_raw_read l buf512
+  ret r
+endfn
+
+fn ata_write lba:i64 buf512:buf !hw -> i64
+  ro = static RO
+  q = ld64 ro 0
+  if ne q 0
+    ret 0
+  end
+  rm = call ram_on
+  if ne rm 0
+    r = call ram_put lba buf512
+    ret r
+  end
+  call dsk_init
+  d = static DSK
+  b = ld64 d 2
+  l = add lba b
+  m = ld64 d 1
+  if eq m 1
+    r = call pio_write l buf512
+    ret r
+  end
+  if eq m 2
+    r = call dsk_blk_rw 1 l 1 buf512
+    if eq r 0
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
 ; read n sectors starting at lba into b (which holds at least n*512 bytes)
 fn ata_read_n lba:i64 n:i64 b:buf !hw -> i64
   rm = call ram_on
@@ -616,22 +725,26 @@ fn ata_read_n lba:i64 n:i64 b:buf !hw -> i64
     end
     ret 1
   end
+  call dsk_init
+  d = static DSK
+  bs = ld64 d 2
+  m = ld64 d 1
+  if eq m 2
+    l = add lba bs
+    r = call dsk_blk_rw 0 l n b
+    if eq r 0
+      ret 1
+    end
+    ret 0
+  end
   for k 0 n
-    w = call ata_wait
-    if eq w 0
-      ret 0
-    end
     sl = add lba k
-    call ata_setup sl 0x20
-    d = call ata_drq
-    if eq d 0
+    sl = add sl bs
+    off = shl k 9
+    sb = slice b off 512
+    r = call pio_read sl sb
+    if eq r 0
       ret 0
-    end
-    base = mul k 256
-    for i 0 256
-      x = inw 0x1f0
-      j = add base i
-      st16 b j x
     end
   end
   ret 1
