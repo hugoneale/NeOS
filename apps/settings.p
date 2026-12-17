@@ -1,0 +1,433 @@
+; apps/settings.p: Settings. Nine pages in a sidebar: System, Personalisation, Network, Privacy and security, Apps,
+; Accessibility, Time and language, Accounts, About and updates. Values live in the SETS table (apps/sdk.p), so the shell
+; and the other apps read them: brightness and night light tint the whole frame (apps_post), theme and accent restyle
+; the apps, reduce motion speeds the motion clock, the clock format changes the top bar, auto-lock locks the session,
+; and Change password re-keys the login. The NeSecure wipe policy is saved here for the storage layer (default: never wipe).
+const SS_SEC 0
+const SS_FIELD 1
+const SS_MSG 2
+const SS_L1 3
+const SS_L2 4
+const SS_L3 5
+static SPW 128
+static STMP 64
+
+fn set_init win:i64
+  for k 0 8
+    as_set(win, k, 0)
+  end
+endfn
+
+fn set_say win:i64 k:i64
+  as_set(win, SS_MSG, k + 1)
+endfn
+
+; the key a click or key press on window win with region hit means
+fn set_click win:i64 hit:i64 x:i64 y:i64
+  if hit == 0
+    ret
+  end
+  if hit < 20
+    as_set(win, SS_SEC, hit - 1)
+    as_set(win, SS_FIELD, 0)
+    as_set(win, SS_MSG, 0)
+    ret
+  end
+  if hit == 20
+    set_put(S_BRIGHT, imax(slider_val(as_get(win, 100), as_get(win, 101), x), 20))
+  end
+  if hit == 21
+    set_flip(S_NIGHT)
+  end
+  if hit == 22
+    set_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
+  end
+  if hit == 30
+    set_put(S_DARK, 0)
+  end
+  if hit == 31
+    set_put(S_DARK, 1)
+  end
+  if hit >= 32
+    if hit <= 37
+      set_put(S_ACC, hit - 32)
+    end
+  end
+  if hit == 40
+    set_flip(S_WIFI)
+  end
+  if hit == 41
+    set_flip(S_BT)
+  end
+  if hit >= 50
+    if hit <= 52
+      set_put(S_WIPE, hit - 50)
+    end
+  end
+  if hit == 53
+    set_put(S_WIPEN, imax(set_get(S_WIPEN) - 1, 3))
+  end
+  if hit == 54
+    set_put(S_WIPEN, imin(set_get(S_WIPEN) + 1, 20))
+  end
+  if hit == 55
+    set_flip(S_TELEM)
+  end
+  if hit == 56
+    set_flip(S_VEGA)
+  end
+  if hit == 57
+    set_put(S_LOCK, (set_get(S_LOCK) + 1) % 5)
+  end
+  if hit == 60
+    set_flip(S_REDUCE)
+    mo_speed_set(1 + set_get(S_REDUCE) * 11)
+  end
+  if hit == 61
+    set_flip(S_CONTRAST)
+  end
+  if hit == 72
+    set_flip(S_CLOCK24)
+  end
+  if hit >= 81
+    if hit <= 83
+      as_set(win, SS_FIELD, hit - 80)
+    end
+  end
+  if hit == 80
+    set_password(win)
+  end
+  if hit == 90
+    set_say(win, AT_ST_UPD_OK)
+  end
+  if hit == 91
+    launch(A_START)
+  end
+  if hit >= 100
+    if hit < 110
+      launch(hit - 100)
+    end
+  end
+endfn
+
+fn set_flip k:i64
+  set_put(k, 1 - set_get(k))
+endfn
+
+; minutes for the auto-lock choices
+fn lock_min v:i64 -> i64
+  if v == 1
+    ret 1
+  end
+  if v == 2
+    ret 5
+  end
+  if v == 3
+    ret 15
+  end
+  if v == 4
+    ret 30
+  end
+  ret 0
+endfn
+
+fn set_key win:i64 c:i64 mods:i64
+  f = as_get(win, SS_FIELD)
+  if f == 0
+    ret
+  end
+  if c == 9
+    as_set(win, SS_FIELD, f % 3 + 1)
+    ret
+  end
+  if c == 13
+    if f < 3
+      as_set(win, SS_FIELD, f + 1)
+    else
+      set_password(win)
+    end
+    ret
+  end
+  b = static SPW
+  _so = (f - 1) * 40
+  s = slice b _so 40
+  nl = as_get(win, SS_L1 + f - 1)
+  as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
+endfn
+
+fn set_tick win:i64
+endfn
+
+; verify the current password against the login hash, then re-key to the new one
+fn set_password win:i64
+  b = static SPW
+  pb = static PB
+  o1 = as_get(win, SS_L1)
+  n1 = as_get(win, SS_L2)
+  c1 = as_get(win, SS_L3)
+  if n1 < 4
+    set_say(win, AT_ST_PW_SHORT)
+    ret
+  end
+  if n1 != c1
+    set_say(win, AT_ST_PW_MISMATCH)
+    ret
+  end
+  for i 0 o1
+    pb[i] = b[i]
+  end
+  gset(G_PWLEN, o1)
+  h = pw_hash()
+  wipe_pw()
+  if h != gget(G_PWHASH)
+    set_say(win, AT_ST_PW_WRONG)
+    ret
+  end
+  for i 0 n1
+    pb[i] = b[40 + i]
+  end
+  gset(G_PWLEN, n1)
+  gset(G_PWHASH, pw_hash())
+  wipe_pw()
+  for i 0 120
+    b[i] = 0
+  end
+  as_set(win, SS_L1, 0)
+  as_set(win, SS_L2, 0)
+  as_set(win, SS_L3, 0)
+  as_set(win, SS_FIELD, 0)
+  set_say(win, AT_ST_PW_OK)
+endfn
+
+; ---------------------------------------------------------------- drawing
+; a labelled row: label and description on the left; the control is drawn by the caller at the right edge
+fn srow cx:i64 y:i64 k:i64 d:i64
+  dk(F_BODY, cx, y, k, th_ink())
+  if d != 0
+    dk(F_SMALL, cx, y + 24, d, th_muted())
+  end
+endfn
+
+fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  appcard(x, y, w, h)
+  ink = th_ink()
+  mut = th_muted()
+  sec = as_get(win, SS_SEC)
+  top = y + TITLEH + 12
+  sx = x + 24
+  ; sidebar
+  for i 0 9
+    py = top + 6 + i * 46
+    row_bg(sx - 8, py - 4, 204, 40, sel_flag(sec, i))
+    rrect(sx, py + 4, 22, 22, pk(6, app_col(i), 256))
+    dk(F_BODY, sx + 36, py + 3, AT_ST_SYSTEM + i, ink)
+    hit(1 + i, sx - 8, py - 4, 204, 40)
+  end
+  cx = x + 268
+  cw = w - 268 - 32
+  rx = cx + cw
+  as_set(win, 100, rx - 260)
+  as_set(win, 101, 240)
+  dk(F_H2, cx, top, AT_ST_SYSTEM + sec, ink)
+  ry = top + 64
+  if sec == 0
+    dk(F_SMALL, cx, ry - 8, AT_ST_DISPLAY, th_acc())
+    ry += 20
+    srow(cx, ry, AT_ST_BRIGHT, AT_ST_BRIGHT_D)
+    slider(20, rx - 260, ry + 8, 240, set_get(S_BRIGHT))
+    ry += 64
+    srow(cx, ry, AT_ST_NIGHT, AT_ST_NIGHT_D)
+    toggle(21, rx - 66, ry + 6, set_get(S_NIGHT))
+    ry += 72
+    dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc())
+    ry += 20
+    srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
+    slider(22, rx - 260, ry + 8, 240, set_get(S_VOL))
+  end
+  if sec == 1
+    srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
+    if set_get(S_DARK) == 0
+      hot_set(1)
+    end
+    btn(30, rx - 220, ry + 2, 100, AT_ST_LIGHT)
+    if set_get(S_DARK) != 0
+      hot_set(1)
+    end
+    btn(31, rx - 112, ry + 2, 100, AT_ST_DARK)
+    ry += 80
+    srow(cx, ry, AT_ST_ACCENT, AT_ST_ACCENT_D)
+    for i 0 6
+      sw = rx - 6 * 44 + i * 44
+      cur = set_get(S_ACC)
+      if cur == i
+        rrect(sw - 3, ry + 1, 34, 34, pk(17, th_ink(), 60))
+      end
+      rrect(sw, ry + 4, 28, 28, pk(14, accent_col(i), 256))
+      rrect(sw, ry + 4, 28, 14, pk(14, 0xffffff, 50))
+      hit(32 + i, sw - 3, ry + 1, 34, 34)
+    end
+    ry += 80
+    srow(cx, ry, AT_ST_WALL, 0)
+    dkr(F_BODY, rx - 20, ry, AT_ST_WALL_V, mut)
+  end
+  if sec == 2
+    srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)
+    toggle(40, rx - 66, ry + 6, set_get(S_WIFI))
+    ry += 72
+    srow(cx, ry, AT_ST_BT, AT_ST_BT_D)
+    toggle(41, rx - 66, ry + 6, set_get(S_BT))
+    ry += 96
+    dk(F_SMALL, cx, ry, AT_ST_NETNOTE, mut)
+  end
+  if sec == 3
+    srow(cx, ry - 8, AT_ST_WIPE, AT_ST_WIPE_D)
+    ry += 44
+    for i 0 3
+      if set_get(S_WIPE) == i
+        hot_set(1)
+      end
+      btn(50 + i, cx, ry + i * 44, 280, AT_ST_WIPE0 + i)
+    end
+    if set_get(S_WIPE) == 1
+      dk(F_SMALL, cx + 304, ry + 44 + 8, AT_ST_WIPEN, mut)
+      ms = static STMP
+      ms[0] = 142
+      mss = slice ms 0 1
+      btns(53, cx + 304 + 190, ry + 44, 40, mss)
+      dnum(F_ROWT, cx + 304 + 242, ry + 44 + 4, set_get(S_WIPEN), ink)
+      ms[1] = 43
+      pss = slice ms 1 1
+      btns(54, cx + 304 + 290, ry + 44, 40, pss)
+    end
+    ry += 148
+    srow(cx, ry, AT_ST_TELEM, AT_ST_TELEM_D)
+    toggle(55, rx - 66, ry + 6, set_get(S_TELEM))
+    ry += 60
+    srow(cx, ry, AT_ST_VEGA, AT_ST_VEGA_D)
+    toggle(56, rx - 66, ry + 6, set_get(S_VEGA))
+    ry += 60
+    srow(cx, ry, AT_ST_LOCK, AT_ST_LOCK_D)
+    lm = lock_min(set_get(S_LOCK))
+    if lm == 0
+      btn(57, rx - 130, ry + 2, 110, AT_ST_LOCK0)
+    else
+      lb = static STMP
+      ln = uw_utoa(lb, 0, lm)
+      m = atext(AT_ST_LOCKM)
+      ab = static ATB
+      for q 0 m
+        lb[ln + q] = ab[q]
+      end
+      lt2 = ln + m
+      ls = slice lb 0 lt2
+      btns(57, rx - 130, ry + 2, 110, ls)
+    end
+  end
+  if sec == 4
+    dk(F_SMALL, cx, ry - 8, AT_ST_APPS_D, mut)
+    ry += 20
+    nm = static STMP
+    for a 1 NAPPS
+      rrect(cx, ry + 2, 30, 30, pk(8, app_col(a), 256))
+      nn = app_name(a, nm)
+      one = slice nm 0 1
+      dsc(F_SMALL, cx, ry + 8, one, fit(30, 0xffffff))
+      ns = slice nm 0 nn
+      dt(F_BODY, cx + 46, ry + 5, ns, ink)
+      btn(100 + a, rx - 110, ry, 90, AT_FILES_OK)
+      ry += 44
+    end
+  end
+  if sec == 5
+    srow(cx, ry, AT_ST_REDUCE, AT_ST_REDUCE_D)
+    toggle(60, rx - 66, ry + 6, set_get(S_REDUCE))
+    ry += 72
+    srow(cx, ry, AT_ST_CONTRAST, AT_ST_CONTRAST_D)
+    toggle(61, rx - 66, ry + 6, set_get(S_CONTRAST))
+  end
+  if sec == 6
+    srow(cx, ry, AT_ST_CLOCK24, AT_ST_CLOCK24_D)
+    toggle(72, rx - 66, ry + 6, set_get(S_CLOCK24))
+    ry += 72
+    srow(cx, ry, AT_ST_LANG, 0)
+    dkr(F_BODY, rx - 20, ry, AT_ST_LANG_V, mut)
+    ry += 56
+    srow(cx, ry, AT_ST_KEYB, 0)
+    dkr(F_BODY, rx - 20, ry, AT_ST_KEYB_V, mut)
+  end
+  if sec == 7
+    srow(cx, ry, AT_ST_USER, 0)
+    dkr(F_BODY, rx - 20, ry, AT_ST_USER_V, mut)
+    ry += 56
+    dk(F_ROWT, cx, ry, AT_ST_PW, ink)
+    dk(F_SMALL, cx, ry + 28, AT_ST_PW_D, mut)
+    ry += 64
+    fld = as_get(win, SS_FIELD)
+    pb = static SPW
+    for i 0 3
+      dk(F_SMALL, cx, ry + 8, AT_ST_PW_OLD + i, mut)
+      pl = as_get(win, SS_L1 + i)
+      dots = static STMP
+      for q 0 pl
+        dots[q] = 137
+      end
+      ds = slice dots 0 pl
+      fb2 = 0
+      if fld == i + 1
+        fb2 = 1
+      end
+      tfield(cx + 230, ry, 300, ds, fb2)
+      hit(81 + i, cx + 230, ry, 300, 36)
+      ry += 48
+    end
+    hot_set(1)
+    btn(80, cx + 230, ry + 4, 180, AT_ST_PW_SAVE)
+    if as_get(win, SS_MSG) > 0
+      dk(F_BODY, cx + 424, ry + 10, as_get(win, SS_MSG) - 1, th_acc())
+    end
+  end
+  if sec == 8
+    srow(cx, ry, AT_ST_NAME, AT_ST_VER)
+    ry += 64
+    srow(cx, ry, AT_ST_PTYPE, AT_ST_KERN)
+    ry += 64
+    srow(cx, ry, AT_ST_DRIVE, AT_ST_DRIVE_V)
+    ry += 64
+    srow(cx, ry, AT_ST_HOST, AT_ST_CPU)
+    dkr(F_BODY, rx - 20, ry, AT_ST_HOST_V, mut)
+    dkr(F_SMALL, rx - 20, ry + 24, AT_ST_CPU_V, mut)
+    ry += 76
+    btn(90, cx, ry, 190, AT_ST_UPD)
+    btn(91, cx + 200, ry, 250, AT_ST_GS)
+    if as_get(win, SS_MSG) > 0
+      dk(F_BODY, cx, ry + 54, as_get(win, SS_MSG) - 1, th_acc())
+    end
+  end
+endfn
+
+fn sel_flag a:i64 b:i64 -> i64
+  if a == b
+    ret 1
+  end
+  ret 0
+endfn
+
+fn accent_col i:i64 -> i64
+  c = 0xc8102e
+  if i == 1
+    c = 0xf0932f
+  end
+  if i == 2
+    c = 0x2f80ed
+  end
+  if i == 3
+    c = 0x2f9e55
+  end
+  if i == 4
+    c = 0x9b51e0
+  end
+  if i == 5
+    c = 0x7d8594
+  end
+  ret c
+endfn

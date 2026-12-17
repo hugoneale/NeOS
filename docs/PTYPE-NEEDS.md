@@ -37,6 +37,15 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
 25. AArch64 bare-metal target in the self-hosted compiler (WS9).
 
+## Found while building the core apps
+
+26. The self-hosted `pc` has no `min`, `max` or `abs` operations (the language reference lists them); apps define `imin` and `imax`.
+27. The compact form is only available through `p op` (Python); `slice` takes only simple operands there, so every offset or length expression needs a temporary line.
+28. Comparisons cannot be used as values (`d = a == b`), `&&` and `||` do not exist, and loop bounds must be single operands.
+29. A parameter or variable named like a condition code (`le`, `lt`, `ge`, ...) or `slot` breaks compact lowering with confusing messages.
+30. A `static` is sized in bytes but `.u64[i]` indexes cells; an index past the end traps with no message (this cost four bugs again). A trap location report (function name) from the self-hosted compiler would save a gdb session each time.
+31. Six argument slots again forced packed arguments (`pk`, `fit`) in the widget kit; a struct or record argument (item 15) would remove them.
+
 ## Found while building storage (WS2/WS3)
 
 12. `mmio` is a keyword, so `mmio = ...` as a variable name gives the unhelpful `pc` error 29. Same family as item 10: reserved words should be refused with their own message.

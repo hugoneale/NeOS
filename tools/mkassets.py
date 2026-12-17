@@ -15,7 +15,7 @@ OUTFIT = os.path.join(ROOT, 'assets/fonts/Outfit-%s.ttf')
 OUT_W = {'300': 'Light', '400': 'Regular', '500': 'Medium', '600': 'SemiBold'}
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-%s.ttf'
 # code points above ASCII, packed into single bytes 128.. (gentexts.py uses the same table)
-EXTRA = '•·↑↓—…▶✓○●→»'
+EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
 FONTS = [  # name, file, px
     ('F_BODY', OUTFIT % '400', 18), ('F_SMALL', OUTFIT % '400', 16), ('F_ROWT', OUTFIT % '500', 22),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
@@ -34,7 +34,7 @@ def font_blob(path, px):
         w = OUT_W[path.rsplit('-', 1)[1][:3]]
         fb = ImageFont.truetype(INTER % w, px)
     recs, bmps = [], b''
-    for code in range(140):
+    for code in range(144):
         ch = chr(code) if code < 128 else (EXTRA[code - 128] if code - 128 < len(EXTRA) else ' ')
         if code < 32: ch = ' '
         g = f if (ord(ch) in cmap or fb is None) else fb
@@ -145,7 +145,7 @@ def main(out_bin, out_p):
     for name, path, px in FONTS:
         recs, bmps, asc, desc = font_blob(path, px)
         align(); base = len(pack)
-        tbl = b''.join(struct.pack('<IHHhhHH', base + 140 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
+        tbl = b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
         pack += tbl + bmps
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),

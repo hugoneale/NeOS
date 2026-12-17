@@ -1,0 +1,1234 @@
+; apps/terminal.p: Terminal with neosh. A real command line over the vfs_* interface: ls, cd, cat, echo > file, mkdir,
+; touch, rm, cp, mv, tree, ps, open, edit, view, calc, history, lock... Up/Down recall history, Tab completes a name,
+; Left/Right scroll the output. Several terminals can be open at once (Super+T tiles them), each with its own state.
+const T_CWD 0
+const T_ILEN 1
+const T_CNT 2
+const T_SCR 3
+const T_HN 4
+const T_HSEL 5
+const TCOLS 100
+const TROWS 120
+const TSTRIDE 104
+static TLINES 199680
+static THIST 24576
+static TIN 2048
+static TARGS 256
+static TOUT 256
+static TNAME 64
+static TTREE 6400
+static TP 32
+const TA_N 0
+const TA_REDIR 15
+
+fn term_init win:i64
+  for k 0 8
+    as_set(win, k, 0)
+  end
+  as_set(win, T_CWD, files_path(AT_P_HOME))
+  as_set(win, T_HSEL, 0 - 1)
+  term_say(win, AT_TERM_WELCOME, 3)
+endfn
+
+fn term_say win:i64 k:i64 attr:i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  term_print(win, s, attr)
+endfn
+
+; append s as one or more lines (newlines and the 100-column edge split it)
+fn term_print win:i64 s:buf attr:i64
+  n = len(s)
+  l = static TLINES
+  i = 0
+  loop
+    j = i
+    while j < n
+      if s[j] == 10
+        break
+      end
+      if j - i >= TCOLS
+        break
+      end
+      j += 1
+    end
+    cnt = as_get(win, T_CNT)
+    base = (win * TROWS + cnt % TROWS) * TSTRIDE
+    l[base] = attr
+    l[base + 1] = j - i
+    for k 0 TCOLS
+      if k < j - i
+        l[base + 2 + k] = s[i + k]
+      end
+    end
+    as_set(win, T_CNT, cnt + 1)
+    i = j
+    if i < n
+      if s[i] == 10
+        i += 1
+      end
+    end
+    if i >= n
+      break
+    end
+  end
+endfn
+
+; message key + text: "prefix" then the argument, printed as an error line
+fn term_msg win:i64 k:i64 a:buf attr:i64
+  o = static TOUT
+  b = static ATB
+  n = atext(k)
+  for i 0 n
+    o[i] = b[i]
+  end
+  m = len(a)
+  if n + m > 200
+    m = 200 - n
+  end
+  for i 0 m
+    o[n + i] = a[i]
+  end
+  _so = 0
+  _sl = n + m
+  s = slice o _so _sl
+  term_print(win, s, attr)
+endfn
+
+; ---------------------------------------------------------------- parsing
+fn term_parse win:i64
+  t = static TARGS
+  in = static TIN
+  n = as_get(win, T_ILEN)
+  base = win * 128
+  argc = 0
+  i = 0
+  t.u64[TA_REDIR] = 0
+  while i < n
+    while i < n
+      if in[base + i] != 32
+        break
+      end
+      i += 1
+    end
+    if i >= n
+      break
+    end
+    st = i
+    while i < n
+      if in[base + i] == 32
+        break
+      end
+      i += 1
+    end
+    if argc < 6
+      t.u64[1 + argc * 2] = base + st
+      t.u64[2 + argc * 2] = i - st
+      argc += 1
+    end
+  end
+  t.u64[TA_N] = argc
+endfn
+
+fn targ_s k:i64 -> i64
+  t = static TARGS
+  ret t.u64[1 + k * 2]
+endfn
+
+fn targ_l k:i64 -> i64
+  t = static TARGS
+  ret t.u64[2 + k * 2]
+endfn
+
+fn is_cmd k:i64 -> i64
+  in = static TIN
+  b = static ATB
+  n = atext(k)
+  tl = targ_l(0)
+  if tl != n
+    ret 0
+  end
+  st = targ_s(0)
+  for i 0 n
+    if in[st + i] != b[i]
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; inode for token k relative to the cwd
+fn targ_ino win:i64 k:i64 -> i64
+  in = static TIN
+  _so = targ_s(k)
+  _sl = targ_l(k)
+  s = slice in _so _sl
+  ret vfs_resolve(as_get(win, T_CWD), s)
+endfn
+
+; ---------------------------------------------------------------- commands
+fn term_ls win:i64 long:i64 dir:i64
+  l = static TTREE
+  s = slice l 0 1280
+  n = vfs_list(dir, s)
+  o = static TOUT
+  nm = static TNAME
+  col = 0
+  for i 0 n
+    ino = l.u64[i]
+    k = vfs_name(ino, nm)
+    d = 0
+    if vfs_kind(ino) == VKIND_DIR
+      d = 1
+    end
+    if long != 0
+      o[0] = 45
+      if d != 0
+        o[0] = 100
+      end
+      o[1] = 32
+      o[2] = 32
+      p = 3
+      sz = vfs_size(ino)
+      sp = uw_utoa(o, p, sz)
+      while sp < 12
+        o[sp] = 32
+        sp += 1
+      end
+      for q 0 k
+        o[sp + q] = nm[q]
+      end
+      sp += k
+      if d != 0
+        o[sp] = 47
+        sp += 1
+      end
+      ls2 = slice o 0 sp
+      term_print(win, ls2, 0)
+    else
+      if col + k + 3 > TCOLS
+        ls3 = slice o 0 col
+        term_print(win, ls3, 0)
+        col = 0
+      end
+      for q 0 k
+        o[col + q] = nm[q]
+      end
+      col += k
+      if d != 0
+        o[col] = 47
+        col += 1
+      end
+      o[col] = 32
+      o[col + 1] = 32
+      col += 2
+    end
+  end
+  if long == 0
+    if col > 0
+      ls4 = slice o 0 col
+      term_print(win, ls4, 0)
+    end
+  end
+endfn
+
+fn term_tree win:i64 dir:i64 depth:i64
+  if depth > 4
+    ret
+  end
+  l = static TTREE
+  _so = depth * 1280
+  _sl = 1280
+  s = slice l _so _sl
+  n = vfs_list(dir, s)
+  o = static TOUT
+  nm = static TNAME
+  for i 0 n
+    ino = l.u64[depth * 160 + i]
+    _fe = depth * 2
+    for q 0 _fe
+      o[q] = 32
+    end
+    p = depth * 2
+    o[p] = 124
+    o[p + 1] = 45
+    p += 2
+    k = vfs_name(ino, nm)
+    for q 0 k
+      o[p + q] = nm[q]
+    end
+    p += k
+    if vfs_kind(ino) == VKIND_DIR
+      o[p] = 47
+      p += 1
+    end
+    ts = slice o 0 p
+    term_print(win, ts, 0)
+    if vfs_kind(ino) == VKIND_DIR
+      term_tree(win, ino, depth + 1)
+    end
+  end
+endfn
+
+fn term_cat win:i64 ino:i64
+  if vfs_kind(ino) == VKIND_DIR
+    ret
+  end
+  sz = vfs_size(ino)
+  if sz > 4000
+    sz = 4000
+  end
+  e = static EBUF
+  s = slice e 0 sz
+  n = vfs_read(ino, 0, s, sz)
+  t = slice e 0 n
+  term_print(win, t, 0)
+endfn
+
+; echo: tokens 1.. joined by spaces, optionally "> file" or ">> file"
+fn term_echo win:i64
+  argc = static TARGS
+  n = argc.u64[TA_N]
+  in = static TIN
+  o = static TOUT
+  p = 0
+  red = 0
+  for k 1 n
+    s = targ_s(k)
+    l = targ_l(k)
+    if l == 1
+      if in[s] == 62
+        red = k
+        break
+      end
+    end
+    if l == 2
+      if in[s] == 62
+        if in[s + 1] == 62
+          red = k
+          break
+        end
+      end
+    end
+    if p + l + 1 < 250
+      if k > 1
+        o[p] = 32
+        p += 1
+      end
+      for q 0 l
+        o[p + q] = in[s + q]
+      end
+      p += l
+    end
+  end
+  txt = slice o 0 p
+  if red == 0
+    term_print(win, txt, 0)
+    ret
+  end
+  if red + 1 >= n
+    term_say(win, AT_TERM_USAGE, 2)
+    ret
+  end
+  append = 0
+  if targ_l(red) == 2
+    append = 1
+  end
+  dir = as_get(win, T_CWD)
+  fs = targ_s(red + 1)
+  fl = targ_l(red + 1)
+  fname = slice in fs fl
+  ino = vfs_resolve(dir, fname)
+  if ino == 0
+    ino = vfs_make(dir, fname, VKIND_FILE)
+  end
+  if ino == 0
+    term_msg(win, AT_TERM_NOFILE, fname, 2)
+    ret
+  end
+  if files_writable(ino) == 0
+    term_msg(win, AT_TERM_RO, fname, 2)
+    ret
+  end
+  if append == 0
+    vfs_trunc(ino, 0)
+    vfs_write(ino, 0, txt, p)
+  else
+    sz = vfs_size(ino)
+    vfs_write(ino, sz, txt, p)
+    o[0] = 10
+    nl = slice o 0 1
+    vfs_write(ino, sz + p, nl, 1)
+  end
+endfn
+
+fn term_open win:i64
+  in = static TIN
+  if targ_l(1) == 0
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s = slice in _so _sl
+  nm = static TNAME
+  b = static ATB
+  found = 0 - 1
+  for a 1 NAPPS
+    n = app_name(a, nm)
+    ok = 0
+    if uw_find(nm, n, s, len(s)) != 0
+      ok = 1
+    end
+    if ok != 0
+      if found < 0
+        found = a
+      end
+    end
+  end
+  if found < 0
+    term_msg(win, AT_TERM_NOAPP, s, 2)
+    ret
+  end
+  launch(found)
+  term_msg(win, AT_TERM_OPENED, s, 3)
+endfn
+
+fn term_ps win:i64
+  term_say(win, AT_TERM_PSHDR, 3)
+  o = static TOUT
+  nm = static TNAME
+  for i 1 WMAXW
+    if wget(i, W_USED) != 0
+      p = uw_utoa(o, 0, i)
+      while p < 5
+        o[p] = 32
+        p += 1
+      end
+      a = wget(i, W_APP)
+      n = app_name(a, nm)
+      for q 0 n
+        o[p + q] = nm[q]
+      end
+      p += n
+      if wget(i, W_MIN) != 0
+        o[p] = 32
+        o[p + 1] = 40
+        o[p + 2] = 109
+        o[p + 3] = 105
+        o[p + 4] = 110
+        o[p + 5] = 41
+        p += 6
+      end
+      s = slice o 0 p
+      term_print(win, s, 0)
+    end
+  end
+endfn
+
+fn term_free win:i64
+  o = static TOUT
+  b = static ATB
+  n = atext(AT_TERM_FREE)
+  for i 0 n
+    o[i] = b[i]
+  end
+  t = slice o n 64
+  n += fsize(vfs_used(), t)
+  s = slice o 0 n
+  term_print(win, s, 0)
+endfn
+
+fn term_uptime win:i64
+  o = static TOUT
+  b = static ATB
+  n = atext(AT_TERM_UP)
+  for i 0 n
+    o[i] = b[i]
+  end
+  secs = gget(G_TICK) * 33 / 1000
+  t = slice o n 64
+  n += uw_utoa(t, 0, secs)
+  m = atext(AT_TERM_SEC)
+  for i 0 m
+    o[n + i] = b[i]
+  end
+  _so = 0
+  _sl = n + m
+  s = slice o _so _sl
+  term_print(win, s, 0)
+endfn
+
+; ---- calc: + - * / ( ) with the Calculator's fixed point arithmetic
+fn tp_peek -> i64
+  p = static TP
+  in = static TIN
+  pos = p.u64[0]
+  if pos >= p.u64[1]
+    ret 0
+  end
+  c = in[pos]
+  while c == 32
+    pos += 1
+    p.u64[0] = pos
+    if pos >= p.u64[1]
+      ret 0
+    end
+    c = in[pos]
+  end
+  ret c
+endfn
+
+fn tp_factor -> i64
+  p = static TP
+  in = static TIN
+  c = tp_peek()
+  if c == 45
+    p.u64[0] = p.u64[0] + 1
+    ret 0 - tp_factor()
+  end
+  if c == 40
+    p.u64[0] = p.u64[0] + 1
+    v = tp_expr()
+    if tp_peek() == 41
+      p.u64[0] = p.u64[0] + 1
+    else
+      p.u64[2] = 1
+    end
+    ret v
+  end
+  v = 0
+  seen = 0
+  pos = p.u64[0]
+  end2 = p.u64[1]
+  while pos < end2
+    d = in[pos]
+    if d < 48
+      break
+    end
+    if d > 57
+      break
+    end
+    v = v * 10 + d - 48
+    seen = 1
+    pos += 1
+  end
+  v = v * CS
+  if pos < end2
+    if in[pos] == 46
+      pos += 1
+      sc = CS
+      while pos < end2
+        d = in[pos]
+        if d < 48
+          break
+        end
+        if d > 57
+          break
+        end
+        sc = sc / 10
+        v += (d - 48) * sc
+        seen = 1
+        pos += 1
+      end
+    end
+  end
+  p.u64[0] = pos
+  if seen == 0
+    p.u64[2] = 1
+  end
+  ret v
+endfn
+
+fn tp_term -> i64
+  p = static TP
+  v = tp_factor()
+  loop
+    c = tp_peek()
+    if c == 42
+      p.u64[0] = p.u64[0] + 1
+      v = calc_apply(0, v, 3, tp_factor())
+    else
+      if c == 47
+        p.u64[0] = p.u64[0] + 1
+        v = calc_apply(0, v, 4, tp_factor())
+      else
+        break
+      end
+    end
+  end
+  ret v
+endfn
+
+fn tp_expr -> i64
+  p = static TP
+  v = tp_term()
+  loop
+    c = tp_peek()
+    if c == 43
+      p.u64[0] = p.u64[0] + 1
+      v = v + tp_term()
+    else
+      if c == 45
+        p.u64[0] = p.u64[0] + 1
+        v = v - tp_term()
+      else
+        break
+      end
+    end
+  end
+  ret v
+endfn
+
+fn term_calc win:i64
+  p = static TP
+  as_set(0, C_ERR, 0)
+  p.u64[0] = targ_s(1)
+  t = static TARGS
+  last = targ_s(t.u64[TA_N] - 1) + targ_l(t.u64[TA_N] - 1)
+  p.u64[1] = last
+  p.u64[2] = 0
+  if t.u64[TA_N] < 2
+    term_say(win, AT_TERM_BADEXPR, 2)
+    ret
+  end
+  v = tp_expr()
+  if p.u64[2] != 0
+    term_say(win, AT_TERM_BADEXPR, 2)
+    ret
+  end
+  if as_get(0, C_ERR) != 0
+    term_say(win, AT_CALC_OVF, 2)
+    ret
+  end
+  o = static TOUT
+  n = calc_fmt(v, o, 0, 0, 0)
+  s = slice o 0 n
+  term_print(win, s, 3)
+endfn
+
+; ---------------------------------------------------------------- the command loop
+fn nsh_exec win:i64
+  term_parse(win)
+  t = static TARGS
+  argc = t.u64[TA_N]
+  if argc == 0
+    ret
+  end
+  in = static TIN
+  cwd = as_get(win, T_CWD)
+  if is_cmd(AT_T_C_HELP) != 0
+    term_say(win, AT_TERM_HELP1, 3)
+    term_say(win, AT_TERM_HELP2, 3)
+    term_say(win, AT_TERM_HELP2B, 3)
+    term_say(win, AT_TERM_HELP3, 3)
+    ret
+  end
+  if is_cmd(AT_T_C_VER) != 0
+    term_say(win, AT_TERM_VER, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_ABOUT) != 0
+    term_say(win, AT_TERM_ABOUT1, 0)
+    term_say(win, AT_TERM_ABOUT2, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_WHOAMI) != 0
+    term_say(win, AT_TERM_WHOAMI, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_HOSTNAME) != 0
+    term_say(win, AT_TERM_HOSTNAME, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_UNAME) != 0
+    term_say(win, AT_TERM_UNAME, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_UPTIME) != 0
+    term_uptime(win)
+    ret
+  end
+  if is_cmd(AT_T_C_FREE) != 0
+    term_free(win)
+    ret
+  end
+  if is_cmd(AT_T_C_PS) != 0
+    term_ps(win)
+    ret
+  end
+  if is_cmd(AT_T_C_CLEAR) != 0
+    as_set(win, T_CNT, 0)
+    as_set(win, T_SCR, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_LOCK) != 0
+    gset(G_STAGE, ST_LOGIN)
+    gset(G_BAD, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_PWD) != 0
+    o = static TOUT
+    n = vfs_path(cwd, o)
+    s = slice o 0 n
+    term_print(win, s, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_HISTORY) != 0
+    hn = as_get(win, T_HN)
+    h = static THIST
+    o = static TOUT
+    first = imax(hn - 16, 0)
+    for i first hn
+      base = (win * 16 + i % 16) * 96
+      p = uw_utoa(o, 0, i + 1)
+      o[p] = 32
+      o[p + 1] = 32
+      p += 2
+      m = h[base + 95]
+      for q 0 m
+        o[p + q] = h[base + q]
+      end
+      _so = 0
+      _sl = p + m
+      s = slice o _so _sl
+      term_print(win, s, 0)
+    end
+    ret
+  end
+  if is_cmd(AT_T_C_LS) != 0
+    long = 0
+    k = 1
+    if argc > 1
+      if targ_l(1) == 2
+        if in[targ_s(1)] == 45
+          long = 1
+          k = 2
+        end
+      end
+    end
+    dir = cwd
+    if argc > k
+      dir = targ_ino(win, k)
+    end
+    if dir == 0
+      _so = targ_s(k)
+      _sl = targ_l(k)
+      s = slice in _so _sl
+      term_msg(win, AT_TERM_NOFILE, s, 2)
+      ret
+    end
+    if vfs_kind(dir) != VKIND_DIR
+      term_ls_one(win, dir)
+      ret
+    end
+    term_ls(win, long, dir)
+    ret
+  end
+  if is_cmd(AT_T_C_CD) != 0
+    if argc == 1
+      as_set(win, T_CWD, files_path(AT_P_HOME))
+      ret
+    end
+    d = targ_ino(win, 1)
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s = slice in _so _sl
+    if d == 0
+      term_msg(win, AT_TERM_NOFILE, s, 2)
+      ret
+    end
+    if vfs_kind(d) != VKIND_DIR
+      term_msg(win, AT_TERM_NOTDIR, s, 2)
+      ret
+    end
+    as_set(win, T_CWD, d)
+    ret
+  end
+  if is_cmd(AT_T_C_TREE) != 0
+    td = cwd
+    if argc > 1
+      td = targ_ino(win, 1)
+    end
+    if td == 0
+      term_say(win, AT_TERM_BADEXPR, 2)
+      ret
+    end
+    term_tree(win, td, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_CAT) != 0
+    if argc < 2
+      term_say(win, AT_TERM_USAGE, 2)
+      ret
+    end
+    f = targ_ino(win, 1)
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s = slice in _so _sl
+    if f == 0
+      term_msg(win, AT_TERM_NOFILE, s, 2)
+      ret
+    end
+    if vfs_kind(f) == VKIND_DIR
+      term_msg(win, AT_TERM_ISDIR, s, 2)
+      ret
+    end
+    term_cat(win, f)
+    ret
+  end
+  if is_cmd(AT_T_C_ECHO) != 0
+    term_echo(win)
+    ret
+  end
+  if is_cmd(AT_T_C_MKDIR) != 0
+    term_make(win, VKIND_DIR)
+    ret
+  end
+  if is_cmd(AT_T_C_TOUCH) != 0
+    term_make(win, VKIND_FILE)
+    ret
+  end
+  if is_cmd(AT_T_C_RM) != 0
+    term_rm(win)
+    ret
+  end
+  if is_cmd(AT_T_C_CP) != 0
+    term_cp(win, 0)
+    ret
+  end
+  if is_cmd(AT_T_C_MV) != 0
+    term_cp(win, 1)
+    ret
+  end
+  if is_cmd(AT_T_C_OPEN) != 0
+    term_open(win)
+    ret
+  end
+  if is_cmd(AT_T_C_EDIT) != 0
+    term_open_file(win, A_EDIT)
+    ret
+  end
+  if is_cmd(AT_T_C_VIEW) != 0
+    term_open_file(win, A_IMG)
+    ret
+  end
+  if is_cmd(AT_T_C_CALC) != 0
+    term_calc(win)
+    ret
+  end
+  if is_cmd(AT_T_C_KILL) != 0
+    if argc < 2
+      term_say(win, AT_TERM_USAGE, 2)
+      ret
+    end
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s = slice in _so _sl
+    id = uw_atoi(s, len(s))
+    if id > 0
+      if id < WMAXW
+        if wget(id, W_USED) != 0
+          wm_close(id)
+          term_msg(win, AT_TERM_KILLED, s, 3)
+        end
+      end
+    end
+    ret
+  end
+  _so = targ_s(0)
+  _sl = targ_l(0)
+  s0 = slice in _so _sl
+  term_msg(win, AT_TERM_NOTFOUND, s0, 2)
+endfn
+
+fn term_ls_one win:i64 ino:i64
+  nm = static TNAME
+  n = vfs_name(ino, nm)
+  s = slice nm 0 n
+  term_print(win, s, 0)
+endfn
+
+fn term_open_file win:i64 app:i64
+  in = static TIN
+  if targ_l(1) == 0
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s = slice in _so _sl
+  f = targ_ino(win, 1)
+  if f == 0
+    if app == A_EDIT
+      f = vfs_make(as_get(win, T_CWD), s, VKIND_FILE)
+    end
+  end
+  if f == 0
+    term_msg(win, AT_TERM_NOFILE, s, 2)
+    ret
+  end
+  if vfs_kind(f) == VKIND_DIR
+    term_msg(win, AT_TERM_ISDIR, s, 2)
+    ret
+  end
+  app_open_file(app, f)
+endfn
+
+fn term_make win:i64 kind:i64
+  in = static TIN
+  if targ_l(1) == 0
+    term_say(win, AT_TERM_USAGE, 2)
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s = slice in _so _sl
+  dir = as_get(win, T_CWD)
+  if files_writable(dir) == 0
+    term_msg(win, AT_TERM_RO, s, 2)
+    ret
+  end
+  if vfs_find(dir, s) != 0
+    if kind == VKIND_DIR
+      term_msg(win, AT_TERM_EXISTS, s, 2)
+    end
+    ret
+  end
+  if vfs_make(dir, s, kind) == 0
+    term_msg(win, AT_TERM_NOFILE, s, 2)
+  end
+endfn
+
+fn term_rm win:i64
+  in = static TIN
+  k = 1
+  if targ_l(1) == 2
+    if in[targ_s(1)] == 45
+      k = 2
+    end
+  end
+  if targ_l(k) == 0
+    term_say(win, AT_TERM_USAGE, 2)
+    ret
+  end
+  _so = targ_s(k)
+  _sl = targ_l(k)
+  s = slice in _so _sl
+  f = targ_ino(win, k)
+  if f == 0
+    term_msg(win, AT_TERM_NOFILE, s, 2)
+    ret
+  end
+  if files_writable(f) == 0
+    term_msg(win, AT_TERM_RO, s, 2)
+    ret
+  end
+  if vfs_kind(f) == VKIND_DIR
+    if k == 1
+      term_msg(win, AT_TERM_ISDIR, s, 2)
+      ret
+    end
+  end
+  vfs_remove(f)
+endfn
+
+; cp a b / mv a b (b may be a folder)
+fn term_cp win:i64 move:i64
+  in = static TIN
+  if targ_l(2) == 0
+    term_say(win, AT_TERM_USAGE, 2)
+    ret
+  end
+  src = targ_ino(win, 1)
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s1 = slice in _so _sl
+  _so = targ_s(2)
+  _sl = targ_l(2)
+  s2 = slice in _so _sl
+  if src == 0
+    term_msg(win, AT_TERM_NOFILE, s1, 2)
+    ret
+  end
+  dst = targ_ino(win, 2)
+  dir = as_get(win, T_CWD)
+  nm = static TNAME
+  n = imin(targ_l(2), 40)
+  for i 0 n
+    nm[i] = in[targ_s(2) + i]
+  end
+  if dst != 0
+    if vfs_kind(dst) == VKIND_DIR
+      dir = dst
+      n = vfs_name(src, nm)
+    else
+      term_msg(win, AT_TERM_EXISTS, s2, 2)
+      ret
+    end
+  end
+  name = slice nm 0 n
+  if files_writable(dir) == 0
+    term_msg(win, AT_TERM_RO, s2, 2)
+    ret
+  end
+  if move != 0
+    if files_writable(src) == 0
+      term_msg(win, AT_TERM_RO, s1, 2)
+      ret
+    end
+  end
+  j = vfs_copy(src, dir, name)
+  if j == 0
+    term_msg(win, AT_TERM_EXISTS, s2, 2)
+    ret
+  end
+  if move != 0
+    vfs_remove(src)
+  end
+endfn
+
+fn term_submit win:i64
+  in = static TIN
+  n = as_get(win, T_ILEN)
+  ; echo the command line with its prompt
+  o = static TOUT
+  p = term_prompt(win, o)
+  for i 0 n
+    o[p + i] = in[win * 128 + i]
+  end
+  _so = 0
+  _sl = p + n
+  s = slice o _so _sl
+  term_print(win, s, 1)
+  if n > 0
+    h = static THIST
+    hn = as_get(win, T_HN)
+    base = (win * 16 + hn % 16) * 96
+    m = imin(n, 94)
+    for i 0 m
+      h[base + i] = in[win * 128 + i]
+    end
+    h[base + 95] = m
+    as_set(win, T_HN, hn + 1)
+    nsh_exec(win)
+  end
+  as_set(win, T_ILEN, 0)
+  as_set(win, T_HSEL, 0 - 1)
+  as_set(win, T_SCR, 0)
+endfn
+
+; "neo@neos:/path $ " into dst, returns the length
+fn term_prompt win:i64 dst:buf -> i64
+  b = static ATB
+  n = atext(AT_TERM_PROMPT_USER)
+  for i 0 n
+    dst[i] = b[i]
+  end
+  dst[n] = 58
+  n += 1
+  t = slice dst n 120
+  n += vfs_path(as_get(win, T_CWD), t)
+  dst[n] = 32
+  dst[n + 1] = 36
+  dst[n + 2] = 32
+  ret n + 3
+endfn
+
+fn term_recall win:i64 d:i64
+  hn = as_get(win, T_HN)
+  if hn == 0
+    ret
+  end
+  sel = as_get(win, T_HSEL)
+  if sel < 0
+    sel = hn
+  end
+  sel += d
+  if sel < imax(hn - 16, 0)
+    sel = imax(hn - 16, 0)
+  end
+  if sel >= hn
+    as_set(win, T_HSEL, 0 - 1)
+    as_set(win, T_ILEN, 0)
+    ret
+  end
+  as_set(win, T_HSEL, sel)
+  h = static THIST
+  in = static TIN
+  base = (win * 16 + sel % 16) * 96
+  m = h[base + 95]
+  for i 0 m
+    in[win * 128 + i] = h[base + i]
+  end
+  as_set(win, T_ILEN, m)
+endfn
+
+; Tab: complete the last word from the names in the current folder
+fn term_complete win:i64
+  in = static TIN
+  n = as_get(win, T_ILEN)
+  base = win * 128
+  st = n
+  while st > 0
+    if in[base + st - 1] == 32
+      break
+    end
+    st -= 1
+  end
+  wl = n - st
+  if wl == 0
+    ret
+  end
+  l = static TTREE
+  s = slice l 0 1280
+  cnt = vfs_list(as_get(win, T_CWD), s)
+  nm = static TNAME
+  hit = 0
+  hl = 0
+  for i 0 cnt
+    ino = l.u64[i]
+    k = vfs_name(ino, nm)
+    if k >= wl
+      ok = 1
+      for q 0 wl
+        a = nm[q]
+        b = in[base + st + q]
+        if a >= 65
+          if a <= 90
+            a += 32
+          end
+        end
+        if b >= 65
+          if b <= 90
+            b += 32
+          end
+        end
+        if a != b
+          ok = 0
+          break
+        end
+      end
+      if ok != 0
+        if hit == 0
+          hit = ino
+          hl = k
+        end
+      end
+    end
+  end
+  if hit != 0
+    k = vfs_name(hit, nm)
+    if st + k < 120
+      for q 0 k
+        in[base + st + q] = nm[q]
+      end
+      as_set(win, T_ILEN, st + k)
+    end
+  end
+endfn
+
+; ---------------------------------------------------------------- handlers
+fn nsh_key win:i64 c:i64 mods:i64
+  in = static TIN
+  if c == 13
+    term_submit(win)
+    ret
+  end
+  if c == 9
+    term_complete(win)
+    ret
+  end
+  if c == 202
+    term_recall(win, 0 - 1)
+    ret
+  end
+  if c == 203
+    term_recall(win, 1)
+    ret
+  end
+  if c == 200
+    as_set(win, T_SCR, imin(as_get(win, T_SCR) + 6, 100))
+    ret
+  end
+  if c == 201
+    as_set(win, T_SCR, imax(as_get(win, T_SCR) - 6, 0))
+    ret
+  end
+  if mods == 4
+    if c == 108
+      as_set(win, T_CNT, 0)
+    end
+    ret
+  end
+  _so = win * 128
+  _sl = 128
+  b = slice in _so _sl
+  as_set(win, T_ILEN, uw_edit(b, as_get(win, T_ILEN), 120, c))
+endfn
+
+fn term_click win:i64 hit:i64 x:i64 y:i64
+endfn
+
+fn term_tick win:i64
+endfn
+
+fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  bx = x + 8
+  by = y + TITLEH
+  bw = w - 16
+  bh = h - TITLEH - 8
+  rrect(bx, by, bw, bh, pk(10, 0x1b1218, 244))
+  l = static TLINES
+  lh = 20
+  vis = (bh - 24) / lh
+  cnt = as_get(win, T_CNT)
+  scr = as_get(win, T_SCR)
+  ; last visible line index (the prompt takes the final row)
+  rows = vis - 1
+  last = cnt - scr
+  vc = imin(last, rows)
+  first = last - vc
+  o = static TOUT
+  ty = by + 12
+  for r 0 vc
+    idx = first + r
+    if idx >= 0
+      if idx < last
+        if idx >= cnt - TROWS
+          base = (win * TROWS + idx % TROWS) * TSTRIDE
+          n = l[base + 1]
+          base2 = base + 2
+          s = slice l base2 n
+          col = 0xf4e8ea
+          a = l[base]
+          if a == 1
+            col = 0xff8a99
+          end
+          if a == 2
+            col = 0xff6b6b
+          end
+          if a == 3
+            col = 0xb9a2a8
+          end
+          dt(F_MONO, x + 24, ty + r * lh, s, col)
+        end
+      end
+    end
+  end
+  ; the prompt and the line being typed
+  py = ty + imin(cnt, rows) * lh
+  p = term_prompt(win, o)
+  ps = slice o 0 p
+  pw = dt(F_MONO, x + 24, py, ps, 0xff8a99)
+  in = static TIN
+  n = as_get(win, T_ILEN)
+  _so = win * 128
+  _sl = n
+  ins = slice in _so _sl
+  iw = dt(F_MONO, x + 24 + pw, py, ins, 0xf4e8ea)
+  blink = (gget(G_TICK) / 18) % 2
+  if blink == 0
+    rrect(x + 24 + pw + iw + 1, py + 1, 9, 17, pk(1, 0xf4e8ea, 220))
+  end
+  hit(1, bx, by, bw, bh)
+endfn

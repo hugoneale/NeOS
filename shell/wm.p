@@ -3,7 +3,7 @@
 ; (serial + size); the client acknowledges the serial and *commits*, and only then is the new size
 ; applied. Moves and snaps never need a client round trip. Layers, bottom to top: wallpaper,
 ; windows (by z), top bar, taskbar, start/spotlight overlay, cursor.
-static G 256
+static G 512
 static WT 2048
 static QB 128
 static PB 128
@@ -39,6 +39,7 @@ const G_SR 24
 const G_SC 25
 const G_SA 26
 const G_LSTAGE 27
+const G_LASTIN 40
 const G_NET 28
 ; G_NET: network status pushed in by the host (kernel net_status): 0 no adapter, 1 adapter without an address, 2 connected, 3 connected and the gateway answers
 ; stages
@@ -253,19 +254,23 @@ fn wm_open app:i64 -> i64
   off = mul n 34
   x = add 120 off
   y = add 70 off
+  sz = call app_size app
+  aw = shr sz 16
+  ah = and sz 65535
   call wset id W_USED 1
   call wset id W_APP app
   call wset id W_X x
   call wset id W_Y y
-  call wset id W_W 640
-  call wset id W_H 400
+  call wset id W_W aw
+  call wset id W_H ah
   call wset id W_MODE M_NORMAL
   call wset id W_MIN 0
   call wset id W_PEND 0
   call wset id W_SER 0
   call wset id W_ACK 0
   call wm_raise id
-  call win_born id x y 640 400
+  call win_born id x y aw ah
+  call apps_open id app
   ret id
 endfn
 
@@ -317,6 +322,7 @@ fn wm_top_visible -> i64
 endfn
 
 fn wm_close id:i64
+  call apps_closed id
   d = static DIE
   st64 d id 1
   now = call mo_clock

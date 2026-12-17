@@ -37,6 +37,7 @@ fn shell_init
   call gset G_NEXTZ 0
   call gset G_FOCUS 0
   call fx_font
+  call apps_init
   call vega_init
 endfn
 
@@ -333,7 +334,7 @@ fn key_start c:i64
   ql = call gget G_QLEN
   if eq c 10
     ql = call gget G_QLEN
-    for a 1 7
+    for a 1 NAPPS
       m = call app_matches a ql
       if ne m 0
         call launch a
@@ -343,7 +344,7 @@ fn key_start c:i64
     ret
   end
   if eq c 13
-    for a 1 7
+    for a 1 NAPPS
       m = call app_matches a ql
       if ne m 0
         call launch a
@@ -400,12 +401,14 @@ fn key_desk c:i64 mods:i64
   end
   if ne s 0
     call key_start c
-    ret
-  end
-  if ne f 0
-    fa = call wget f W_APP
-    if eq fa 6
-      call vega_key c
+  else
+    if ne f 0
+      fa = call wget f W_APP
+      if eq fa 6
+        call vega_key c
+      else
+        call apps_key f c mods
+      end
     end
   end
 endfn
@@ -541,7 +544,7 @@ fn shell_down x:i64 y:i64
         ql = call gget G_QLEN
         if eq ql 0
           ry = sub dy 124
-          if ult ry 240
+          if ult ry 360
             r = udiv ry 120
             cx = sub dx 32
             c = udiv cx 190
@@ -549,7 +552,7 @@ fn shell_down x:i64 y:i64
               a = mul r 3
               a = add a c
               a = add a 1
-              if lt a 7
+              if lt a NAPPS
                 call launch a
               end
             end
@@ -561,17 +564,17 @@ fn shell_down x:i64 y:i64
     call gset G_START 0
   end
   ; taskbar
-  tx0 = sub W 336
+  tx0 = sub W TBW
   tx0 = shr tx0 1
   ty0 = sub H TASKBAND
   dx = sub x tx0
   if ge y ty0
     if lt y H
-      i = 9
-      if ult dx 336
-        i = udiv dx 48
+      i = NAPPS
+      if ult dx TBW
+        i = udiv dx TB_ITEM
       end
-      if lt i 7
+      if lt i NAPPS
         if eq i 0
           call taskbar_click 0
         else
@@ -595,10 +598,8 @@ fn shell_down x:i64 y:i64
   end
   call wm_raise id
   if eq reg H_BODY
-    ap = call wget id W_APP
-    if eq ap 4
-      call settings_click id x y
-    end
+    call apps_click id x y
+    ret
   end
   if eq reg H_CLOSE
     call wm_close id
@@ -647,6 +648,8 @@ fn shell_up x:i64 y:i64
 endfn
 
 fn shell_event kind:i64 a:i64 b:i64
+  t = call gget G_TICK
+  call gset G_LASTIN t
   call vega_note_event
   if eq kind 1
     call shell_move a b
@@ -667,6 +670,7 @@ fn shell_tick
   t = add t 1
   call gset G_TICK t
   call mo_step
+  call apps_tick
   call wm_clients
   call wm_reap
   call vega_tick

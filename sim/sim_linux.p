@@ -4,6 +4,7 @@
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
+; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
@@ -222,6 +223,12 @@ fn main -> i64 !os
       call sim_clock
       call shell_tick
     end
+    if eq op 82
+      ; R: render a frame without writing it (apps register their click regions while they draw)
+      call sim_clock
+      call shell_tick
+      call shell_draw fb
+    end
     if eq op 83
       call sim_clock
       call shell_tick
@@ -239,6 +246,19 @@ fn main -> i64 !os
       end
       if eq a 10
         v = call gget G_START
+      end
+      if eq a 11
+        ; E 11 cell value: a cell of the per-window app state (window * 128 + k)
+        t = static AST
+        v = ld64 t bb
+      end
+      if eq a 12
+        ; E 12 inode value: size of a file in the app file system
+        v = call vfs_size bb
+      end
+      if eq a 13
+        ; E 13 key value: a Settings value
+        v = call set_get bb
       end
       if lt a 8
         f = a
