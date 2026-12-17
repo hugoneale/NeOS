@@ -29,8 +29,8 @@ AIPARTS="build/reflex/reflex_weights.p $PL/lib/lm.p $PL/lib/rx.p build/vegatexts
 # oP (Motion P-Type) -> core P, for the self-hosted compiler
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
 case "$1" in
-  crypto) OUT=build/crypto-test.bin; MAIN=boot/test_crypto_main.p; PARTS="boot/hw.p $PL/lib/fx.p build/texts.p boot/crypto.p" ;;
-  *)      OUT=${OUT:-build/neboot.bin}; MAIN=boot/main.p; PARTS="$HW $PL/lib/fx.p build/assets_gen.p build/tune.p $AIPARTS build/texts.p shell/text.p build/motion.p shell/wm.p shell/ui.p shell/input.p ai/vega.p ai/bed.p boot/crypto.p boot/gfx.p boot/ui.p boot/term.p $MODEL_POST" ;;
+  crypto) OUT=build/crypto-test.bin; MAIN=boot/test_crypto_main.p; PARTS="boot/standalone.p boot/hw.p boot/set2.p $PL/lib/fx.p build/texts.p boot/crypto.p" ;;
+  *)      OUT=${OUT:-build/neboot.bin}; MAIN="boot/main.p boot/standalone_main.p"; PARTS="boot/standalone.p $HW boot/set2.p $PL/lib/fx.p build/assets_gen.p build/tune.p $AIPARTS build/texts.p shell/text.p build/motion.p shell/wm.p shell/ui.p shell/input.p ai/vega.p ai/bed.p boot/crypto.p boot/gfx.p boot/ui.p boot/term.p $MODEL_POST" ;;
 esac
 cat $PARTS $MAIN | "$PC" > $OUT
 echo "built $OUT ($(wc -c < $OUT) bytes)"
