@@ -22,6 +22,10 @@ static HDR 32
 static CUR 8
 
 ; the asset pack (build/assets.bin) comes first on stdin, then the script
+fn cursor_in_fb -> i64
+  ret 1
+endfn
+
 fn rd_assets !os
   a = static ASSETS
   tot = len a
@@ -121,10 +125,42 @@ fn fail line:i64 !os
   r = syscall 1 2 s
 endfn
 
+static PATHB 32
+; the AI variant: the language model comes from /tmp/neos.nem when it exists (the bootable image carries it in RAM instead)
+fn rd_ai !os
+  m = static MODEL
+  p = static PATHB
+  tot = len m
+  if le tot 4096
+    ret
+  end
+  st64 p 0 0x6f656e2f706d742f
+  st64 p 1 0x6d656e2e73
+  s = slice p 0 14
+  fd = syscall 2 s 0
+  if lt fd 0
+    ret
+  end
+  n = 0
+  while lt n tot
+    r0 = sub tot n
+    if gt r0 1048576
+      r0 = 1048576
+    end
+    s2 = slice m n r0
+    r = syscall 0 fd s2
+    if le r 0
+      ret
+    end
+    n = add n r
+  end
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
   call rd_assets
+  call rd_ai
   n = call rd_all
   call shell_init
   bad = 0

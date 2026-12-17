@@ -8,6 +8,7 @@ PC=${PC:-../P-Language/bootstrap/pc-x86_64}
 [ -x "$PC" ] || PC=${PTYPE:-$HOME/p-type}/bootstrap/pc-x86_64
 mkdir -p build
 python3 kernel/gen.py > build/kgen.p
+python3 kernel/gen_usb.py > build/usbgen.p
 PARTS=$(sed "s#^build/#build/#; t; s#^boot/#boot/#; t; s#^#kernel/#" kernel/PARTS)
 cat $PARTS | "$PC" > build/neos.bin
 echo "built build/neos.bin ($(wc -c < build/neos.bin) bytes)"

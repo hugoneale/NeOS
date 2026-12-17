@@ -105,7 +105,7 @@ fn blk_chunk dw:i64 lba:i64 n:i64 off:i64 b:buf -> i64 !hw
   kind = call blk_kind d
   rc = -1
   if eq kind 1
-    rc = call vio_rw row wr lba n
+    rc = call vblk_rw row wr lba n
   end
   if eq kind 2
     rc = call ahci_rw row wr lba n

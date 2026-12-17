@@ -30,7 +30,7 @@ endfn
 
 fn ahci_init -> i64 !hw
   s = static AHS
-  bdf = call pci_find 0x0106 0
+  bdf = call pci_find_cs 0x0106 0
   if lt bdf 0
     ret 0
   end

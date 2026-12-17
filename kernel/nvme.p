@@ -106,7 +106,7 @@ endfn
 
 fn nvme_init -> i64 !hw
   s = static NVS
-  bdf = call pci_find 0x0108 0
+  bdf = call pci_find_cs 0x0108 0
   if lt bdf 0
     ret 0
   end

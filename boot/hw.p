@@ -1,4 +1,3 @@
-target bare
 ; ---------------------------------------------------------------- NeBoot hardware layer, all P-Type
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
@@ -12,11 +11,6 @@ static FB 8294400
 static BASE 8294400
 mmio LFB 0xf4000000 8294400
 const DBG 0xe9
-const EXITPORT 0xf4
-
-fn putc c:i64 !hw
-  outb DBG c
-endfn
 
 fn vbe i:i64 v:i64 !hw
   outw 0x1ce i
@@ -89,15 +83,212 @@ fn present fb:buf !hw
 endfn
 
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right
-static KST 64
-fn kbd_poll !hw -> i64
-  st = inb 0x64
-  s1 = and st 1
-  if eq s1 0
-    ret 0
+static NKST 64
+; KIN: 1 when the NeOS kernel owns the input hardware (PS/2 interrupts, xHCI): keys come from kbd_read, pointers from mouse_read and ptr_read
+static KIN 8
+; ---- PS/2 mouse (also what a trackpad or a captured VM pointer sends): 3-byte packets on the aux port
+static MST 128
+const M_PH 0
+const M_B0 1
+const M_B1 2
+const M_X 3
+const M_Y 4
+const M_BT 5
+const M_MV 6
+const M_ON 7
+
+fn kbc_wait !hw
+  for i 0 100000
+    s = inb 0x64
+    b = and s 2
+    if eq b 0
+      ret
+    end
   end
-  sc = inb 0x60
-  k = static KST
+endfn
+
+fn mouse_init !hw
+  m = static MST
+  st64 m M_X 960
+  st64 m M_Y 540
+  kin = static KIN
+  ki = ld64 kin 0
+  if ne ki 0
+    st64 m M_ON 1
+    ret
+  end
+  call kbc_wait
+  outb 0x64 0xa8
+  call kbc_wait
+  outb 0x64 0x20
+  for i 0 100000
+    s = inb 0x64
+    b = and s 1
+    if ne b 0
+      break
+    end
+  end
+  cfg = inb 0x60
+  cfg = or cfg 2
+  cfg = and cfg 0xdf
+  call kbc_wait
+  outb 0x64 0x60
+  call kbc_wait
+  outb 0x60 cfg
+  call kbc_wait
+  outb 0x64 0xd4
+  call kbc_wait
+  outb 0x60 0xf6
+  call kbc_wait
+  outb 0x64 0xd4
+  call kbc_wait
+  outb 0x60 0xf4
+  st64 m M_ON 1
+endfn
+
+; one aux byte: assemble packets, move the pointer (with a little acceleration), clamp to the screen
+fn mouse_byte c:i64 !hw
+  m = static MST
+  ph = ld64 m M_PH
+  if eq ph 0
+    if eq c 0xfa
+      ret
+    end
+    b = and c 8
+    if eq b 0
+      ret
+    end
+    st64 m M_B0 c
+    st64 m M_PH 1
+    ret
+  end
+  if eq ph 1
+    st64 m M_B1 c
+    st64 m M_PH 2
+    ret
+  end
+  st64 m M_PH 0
+  b0 = ld64 m M_B0
+  dx = ld64 m M_B1
+  dy = c
+  t = and b0 0x10
+  if ne t 0
+    dx = sub dx 256
+  end
+  t = and b0 0x20
+  if ne t 0
+    dy = sub dy 256
+  end
+  ; skip overflow packets
+  t = and b0 0xc0
+  if ne t 0
+    ret
+  end
+  dy = sub 0 dy
+  ax = dx
+  if lt ax 0
+    ax = sub 0 ax
+  end
+  if gt ax 6
+    dx = mul dx 2
+  end
+  ay = dy
+  if lt ay 0
+    ay = sub 0 ay
+  end
+  if gt ay 6
+    dy = mul dy 2
+  end
+  x = ld64 m M_X
+  y = ld64 m M_Y
+  x = add x dx
+  y = add y dy
+  if lt x 0
+    x = 0
+  end
+  if lt y 0
+    y = 0
+  end
+  if gt x 1919
+    x = 1919
+  end
+  if gt y 1079
+    y = 1079
+  end
+  st64 m M_X x
+  st64 m M_Y y
+  bt = and b0 7
+  st64 m M_BT bt
+  st64 m M_MV 1
+endfn
+
+; pointer input from the kernel rings: relative packets (PS/2 mice, USB mice, touchpads) and absolute events (USB tablet)
+fn kin_pointer !hw
+  m = static MST
+  for i 0 16
+    q = call mouse_read
+    if lt q 0
+      break
+    end
+    b0 = and q 255
+    call mouse_byte b0
+    b1 = shr q 8
+    b1 = and b1 255
+    call mouse_byte b1
+    b2 = shr q 16
+    b2 = and b2 255
+    call mouse_byte b2
+  end
+  for i 0 16
+    e = call ptr_read
+    if lt e 0
+      break
+    end
+    k = and e 15
+    if eq k 1
+      bt = shr e 4
+      bt = and bt 7
+      x = shr e 16
+      x = and x 0xffff
+      y = shr e 32
+      y = and y 0xffff
+      x = mul x 1919
+      x = shr x 15
+      y = mul y 1079
+      y = shr y 15
+      st64 m M_X x
+      st64 m M_Y y
+      st64 m M_BT bt
+      st64 m M_MV 1
+    end
+  end
+endfn
+
+fn kbd_poll !hw -> i64
+  kin = static KIN
+  ki = ld64 kin 0
+  sc = 0
+  if ne ki 0
+    call kin_pointer
+    sc = call kin_scan
+    if lt sc 0
+      ret 0
+    end
+  else
+    st = inb 0x64
+    s1 = and st 1
+    if eq s1 0
+      ret 0
+    end
+    aux = and st 0x20
+    if ne aux 0
+      mb = inb 0x60
+      call mouse_byte mb
+      ret 0
+    end
+    sc = inb 0x60
+  end
+  k = static NKST
   if eq sc 0xe0
     st64 k 1 1
     ret 0
@@ -201,7 +392,7 @@ fn kbd_poll !hw -> i64
 endfn
 
 fn entropy_word !hw -> i64
-  k = static KST
+  k = static NKST
   e = ld64 k 2
   t = rdtsc
   e = xor e t
@@ -473,7 +664,7 @@ endfn
 
 ; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl
 fn kbd_mods -> i64
-  k = static KST
+  k = static NKST
   m = 0
   s = ld64 k 3
   if ne s 0
@@ -488,4 +679,75 @@ fn kbd_mods -> i64
     m = or m 4
   end
   ret m
+endfn
+
+; ---- pointer sprite drawn straight on the screen, over whatever NeBoot or the shell last presented
+static CUR 64
+
+fn cursor_erase !hw
+  c = static CUR
+  d = ld64 c 2
+  if eq d 0
+    ret
+  end
+  ox = ld64 c 0
+  oy = ld64 c 1
+  w = 22
+  h = 30
+  if gt ox 1898
+    w = sub SW ox
+  end
+  if gt oy 1050
+    h = sub SH oy
+  end
+  call present_rect ox oy w h
+  st64 c 2 0
+endfn
+
+fn cursor_draw !hw
+  m = static MST
+  on = ld64 m M_ON
+  if eq on 0
+    ret
+  end
+  call cursor_erase
+  x = ld64 m M_X
+  y = ld64 m M_Y
+  c = static CUR
+  st64 c 0 x
+  st64 c 1 y
+  st64 c 2 1
+  lfb = mmio LFB
+  for r 0 20
+    w = mul r 5
+    w = shr w 3
+    w = add w 2
+    yy = add y r
+    if ult yy SH
+      for i 0 w
+        xx = add x i
+        if ult xx SW
+          k = mul yy SW
+          k = add k xx
+          st32 lfb k 0x300f12
+        end
+      end
+    end
+  end
+  for r 2 18
+    w = mul r 5
+    w = shr w 3
+    yy = add y r
+    if ult yy SH
+      for i 0 w
+        xx = add x i
+        xx = add xx 1
+        if ult xx SW
+          k = mul yy SW
+          k = add k xx
+          st32 lfb k 0xffffff
+        end
+      end
+    end
+  end
 endfn
