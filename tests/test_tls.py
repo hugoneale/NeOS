@@ -72,6 +72,21 @@ def main():
     eds = [l for l in out.splitlines() if l.startswith('KAT ed')]
     check('ed25519: 2 valid signatures accepted', sum(1 for l in eds if l.startswith('KAT ed0') and l.endswith('1')) == 2, '\n'.join(eds))
     check('ed25519: 4 tampered message/signature cases rejected', sum(1 for l in eds if l[6] in '12' and l.endswith('0')) == 4, '\n'.join(eds))
+    # ---- WPA2 crypto
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    from cryptography.hazmat.primitives.ciphers.aead import AESCCM
+    pat3 = bytes((i * 3) & 255 for i in range(100))
+    check('sha-1', k.get('s11') == hashlib.sha1(pat3).hexdigest(), str(k))
+    check('hmac-sha1', k.get('h11') == hmac.new(bytes(i + 7 for i in range(20)), pat3, hashlib.sha1).hexdigest())
+    check('pbkdf2-hmac-sha1 (4096 rounds, the WPA2 passphrase hash)', k.get('pbk') == hashlib.pbkdf2_hmac('sha1', b'password', b'IEEE', 4096, 32).hex())
+    akey = bytes(range(16)); blk = bytes((i * 3) & 255 for i in range(16))
+    enc = Cipher(algorithms.AES(akey), modes.ECB()).encryptor().update(blk)
+    check('aes-128 encrypt', k.get('aes') == enc.hex())
+    check('aes-128 decrypt returns the block', k.get('adc') == blk.hex())
+    cn = bytes(i + 50 for i in range(13)); caad = bytes(i + 9 for i in range(22)); cdt = bytes((i * 7) & 255 for i in range(45))
+    ct = AESCCM(akey, tag_length=8).encrypt(cn, cdt, caad)
+    check('aes-ccm (CCMP: M=8, L=2) seal matches OpenSSL', k.get('ccm') == ct.hex(), str(k.get('ccm')) + ' vs ' + ct.hex())
+    check('aes-ccm open accepts its own output', k.get('cco') == '1')
     # ---- TLS 1.3 against OpenSSL s_server with an Ed25519 certificate
     d = tempfile.mkdtemp()
     key, cert = d + '/key.pem', d + '/cert.pem'

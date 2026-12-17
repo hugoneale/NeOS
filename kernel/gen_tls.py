@@ -79,6 +79,42 @@ for k, v in LABELS.items():
     for i, ch in enumerate(v): o.append("    st8 w %d %d" % (i, ord(ch)))
     o.append("  end")
 o.append("endfn")
+
+# AES S-box, inverse S-box and round constants
+def _gmul(a, b):
+    r = 0
+    while b:
+        if b & 1: r ^= a
+        a <<= 1
+        if a & 0x100: a ^= 0x11b
+        b >>= 1
+    return r
+def _inv(a):
+    if a == 0: return 0
+    for b in range(1, 256):
+        if _gmul(a, b) == 1: return b
+SB = []
+for a in range(256):
+    x = _inv(a); y = x
+    for _ in range(4):
+        x = ((x << 1) | (x >> 7)) & 255
+        y ^= x
+    SB.append(y ^ 0x63)
+ISB = [0] * 256
+for i, v in enumerate(SB): ISB[v] = i
+o.append("static AESS 512")
+o.append("static AESI 8")
+o.append("fn aes_init !hw")
+o.append("  f = static AESI")
+o.append("  v = ld64 f 0")
+o.append("  if ne v 0\n    ret\n  end")
+o.append("  t = static AESS")
+for i in range(256):
+    o.append("  st8 t %d %d" % (i, SB[i]))
+    o.append("  st8 t %d %d" % (256 + i, ISB[i]))
+o.append("  st64 f 0 1")
+o.append("endfn")
+
 lab = b"TLS 1.3, server CertificateVerify"
 o.append("; the CertificateVerify label (33 bytes) and a zero byte at va + 64")
 o.append("fn tls_cv_label va:i64 !hw")

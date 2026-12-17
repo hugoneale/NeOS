@@ -156,6 +156,7 @@ fn crypto_tests2 !hw
   sh = add oa 128
   call x25519 sh aa pub2
   call ed_tests
+  call wifi_crypto_tests
   call tls_net_test
   call kat_head 120 115 104
   call print_hex sh 32
@@ -327,4 +328,106 @@ fn tls_net_test !hw
   call kdec total
   call knl
   call tls_close
+endfn
+
+static TW1 256
+static TW2 256
+static TW3 256
+static TW4 512
+
+fn wifi_crypto_tests !hw
+  a = static TW1
+  aa = addr a
+  o = static TW2
+  oa = addr o
+  k = static TW3
+  ka = addr k
+  q = static TW4
+  qa = addr q
+  ; SHA-1 of 100 bytes, HMAC-SHA1 (key 20 bytes)
+  for i 0 100
+    y = mul i 3
+    st8 a i y
+  end
+  call sha1 aa 100 oa
+  call kat_head 115 49 49
+  call print_hex oa 20
+  call knl
+  for i 0 20
+    y = add i 7
+    st8 k i y
+  end
+  call hmac1 ka 20 aa 100 oa
+  call kat_head 104 49 49
+  call print_hex oa 20
+  call knl
+  ; PBKDF2: passphrase "password", ssid "IEEE" (4096 iterations, 32 bytes)
+  st64 a 0 0x64726f7773736170
+  st64 a 1 0x45454549
+  pw = aa
+  ss = add aa 8
+  call pbkdf2 pw 8 ss 4 oa
+  call kat_head 112 98 107
+  call print_hex oa 32
+  call knl
+  ; AES-128: key i, block i*3
+  for i 0 16
+    st8 k i i
+    y = mul i 3
+    st8 a i y
+  end
+  call aes_expand qa ka
+  call aes_enc qa aa oa
+  call kat_head 97 101 115
+  call print_hex oa 16
+  call knl
+  b = add oa 16
+  call aes_dec qa oa b
+  call kat_head 97 100 99
+  call print_hex b 16
+  call knl
+  ; AES-CCM (M=8): nonce 13 bytes, aad 22 bytes, 45 bytes of data
+  for i 0 13
+    y = add i 50
+    j = add i 32
+    st8 k j y
+  end
+  for i 0 22
+    y = add i 9
+    st8 a i y
+  end
+  for i 0 45
+    y = mul i 7
+    j = add i 64
+    st8 a j y
+  end
+  d = static TW4
+  nonce = add ka 32
+  ad = aa
+  dt = add aa 64
+  ob = add oa 32
+  mc = add oa 100
+  st64 d 33 0
+  da = add qa 192
+  st64 d 24 qa
+  st64 d 25 nonce
+  st64 d 26 ad
+  st64 d 27 22
+  st64 d 28 dt
+  st64 d 29 45
+  st64 d 30 ob
+  st64 d 31 mc
+  call ccm_seal da
+  call kat_head 99 99 109
+  call print_hex ob 45
+  call print_hex mc 8
+  call knl
+  ; open it back
+  st64 d 28 ob
+  o2 = add oa 120
+  st64 d 30 o2
+  r = call ccm_open da
+  call kat_head 99 99 111
+  call khex r 1
+  call knl
 endfn
