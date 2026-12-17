@@ -17,3 +17,12 @@ endfn
 fn ptr_read -> i64 !hw
   ret -1
 endfn
+
+; no kernel behind the stand-alone NeBoot: nothing to mount, nothing to save
+fn pst_boot !hw
+  ret
+endfn
+
+fn pst_tick !hw
+  ret
+endfn

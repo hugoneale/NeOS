@@ -21,7 +21,7 @@ endfn
 fn vrd ino:i64 off:i64 n:i64 -> i64
   b = static VTMP
   s = slice b 0 n
-  got = vfs_read(ino, off, s, n)
+  got = afs_read(ino, off, s, n)
   v = 0
   for i 0 n
     v = v | (b[i] << (i * 8))
@@ -316,7 +316,7 @@ fn img_make dir:i64 k:i64 kind:i64
     hdr[7] = 0
   end
   hs = slice hdr 0 hn
-  vfs_write(f, 0, hs, hn)
+  afs_write(f, 0, hs, hn)
   px = static VTMP
   off = hn
   for y 0 h
@@ -339,7 +339,7 @@ fn img_make dir:i64 k:i64 kind:i64
         px[2] = bl
       end
       ps = slice px 0 3
-      vfs_write(f, off, ps, 3)
+      afs_write(f, off, ps, 3)
       off += 3
     end
   end

@@ -1,0 +1,557 @@
+; Persistence for the NeOS image: the desktop, the apps and the tray talk to the kernel here.
+;   files     the apps' RAM tree under /home is mirrored on NeFS (/home): changes are pushed after the user pauses,
+;             and the tree is read back from NeFS at start-up
+;   settings  the Settings app's cells go to /etc/settings (key "ss") through the kernel settings store
+;   account   the shell's account (name, password hash) and preferences go to /etc/shell.state (temp file + rename),
+;             so a reboot shows the login screen, not the first-time guide
+;   network   the tray reads the status the network thread keeps (boot/os.p), pushed in with shell_net_set
+; Everything here is !hw: it runs from the host loop (boot/main.p) next to shell_tick, never from inside the shell.
+static PST 1024
+static PSD 4096
+static PNM 64
+static PSB 1024
+static PSX 256
+static PSY 1280
+static PSH 256
+static HNET 16
+
+; ---------------------------------------------------------------- path helpers
+fn pst_child plen:i64 -> i64 !hw
+  ; reads the kernel's last directory entry name into PST after "<plen>/" and returns the new length, 0 when too long
+  pst = static PST
+  nl = call vfs_name_len
+  if ugt nl 47
+    ret 0
+  end
+  st8 pst plen 47
+  nn = add plen 1
+  for i 0 nl
+    b = call vfs_name_byte i
+    j = add nn i
+    st8 pst j b
+  end
+  r = add nn nl
+  ret r
+endfn
+
+; debug console: 'F', the path that could not be written, ' ', the error
+fn pst_dbg_path plen:i64 err:i64 !hw
+  pst = static PST
+  outb 0xe9 70
+  for i 0 plen
+    c = ld8 pst i
+    outb 0xe9 c
+  end
+  outb 0xe9 32
+  e = sub 0 err
+  e = add e 48
+  outb 0xe9 e
+  outb 0xe9 10
+endfn
+
+fn pst_rmtree plen:i64 ty:i64 -> i64 !hw
+  pst = static PST
+  if eq ty 2
+    g = 0
+    while ult g 1024
+      t2 = call vfs_readdir pst plen 0
+      if le t2 0
+        break
+      end
+      cl = call pst_child plen
+      if eq cl 0
+        break
+      end
+      call pst_rmtree cl t2
+      g = add g 1
+    end
+  end
+  rc = call vfs_unlink pst plen
+  ret rc
+endfn
+
+; remove what NeFS has under PST[0..plen) and the app tree does not
+fn pst_prune plen:i64 !hw
+  pst = static PST
+  idx = 0
+  while ult idx 4096
+    ty = call vfs_readdir pst plen idx
+    if le ty 0
+      break
+    end
+    cl = call pst_child plen
+    adv = 1
+    if ne cl 0
+      sp = slice pst 0 cl
+      a = call afs_resolve 1 sp
+      keep = 0
+      if ne a 0
+        ak = call vfs_kind a
+        if eq ak ty
+          keep = 1
+        end
+      end
+      if eq keep 1
+        if eq ty 2
+          call pst_prune cl
+        end
+      else
+        rc = call pst_rmtree cl ty
+        if eq rc 0
+          adv = 0
+        end
+      end
+    end
+    if eq adv 1
+      idx = add idx 1
+    end
+  end
+endfn
+
+; write app inode ino (and below) to NeFS at PST[0..plen); returns the number of failures
+fn pst_push ino:i64 plen:i64 -> i64 !hw
+  pst = static PST
+  fails = 0
+  k = call vfs_kind ino
+  if eq k 2
+    rc = call vfs_mkdir pst plen
+    if ne rc 0
+      if ne rc -17
+        ret 1
+      end
+    end
+    for c 2 VMAXINO
+      ck = call vget c V_KIND
+      if ne ck 0
+        cp = call vget c V_PARENT
+        if eq cp ino
+          st8 pst plen 47
+          nn = add plen 1
+          rest = sub 1000 nn
+          t = slice pst nn rest
+          n = call vfs_name c t
+          cl = add nn n
+          r = call pst_push c cl
+          fails = add fails r
+        end
+      end
+    end
+    ret fails
+  end
+  v = call vget ino V_VER
+  sy = static PSY
+  s = ld64 sy ino
+  if eq v s
+    ret 0
+  end
+  fd = call vfs_open pst plen 14
+  if lt fd 0
+    call pst_dbg_path plen fd
+    ret 1
+  end
+  sz = call afs_size ino
+  off = 0
+  ok = 1
+  d = static PSD
+  while ult off sz
+    n = sub sz off
+    if ugt n 4096
+      n = 4096
+    end
+    got = call afs_read ino off d n
+    if eq got 0
+      ok = 0
+      break
+    end
+    w = call vfs_write fd d got
+    if ne w got
+      ok = 0
+      break
+    end
+    off = add off got
+  end
+  cc = call vfs_close fd
+  if eq ok 1
+    st64 sy ino v
+    ret 0
+  end
+  call pst_dbg_path plen ok
+  ret 1
+endfn
+
+; read NeFS directory PST[0..plen) into app folder ino
+fn pst_pull ino:i64 plen:i64 !hw
+  pst = static PST
+  d = static PSD
+  idx = 0
+  while ult idx 4096
+    ty = call vfs_readdir pst plen idx
+    if le ty 0
+      break
+    end
+    nl = call vfs_name_len
+    cl = call pst_child plen
+    if ne cl 0
+      if ult nl 32
+        nm = static PNM
+        nn = add plen 1
+        for i 0 nl
+          j = add nn i
+          b = ld8 pst j
+          st8 nm i b
+        end
+        nv = slice nm 0 nl
+        if eq ty 2
+          x = call vfs_make ino nv 2
+          if ne x 0
+            call pst_pull x cl
+          end
+        else
+          f = call vfs_make ino nv 1
+          if ne f 0
+            fd = call vfs_open pst cl 1
+            if ge fd 0
+              off = 0
+              loop
+                n = call vfs_read fd d 4096
+                if le n 0
+                  break
+                end
+                call afs_write f off d n
+                off = add off n
+              end
+              cc = call vfs_close fd
+            end
+          end
+        end
+      end
+    end
+    idx = add idx 1
+  end
+endfn
+
+fn pst_mark_all !hw
+  sy = static PSY
+  for i 1 VMAXINO
+    v = call vget i V_VER
+    st64 sy i v
+  end
+endfn
+
+fn pst_sync -> i64 !hw
+  pst = static PST
+  st64 pst 0 0x656d6f682f
+  rc = call vfs_mkdir pst 5
+  call pst_prune 5
+  sp = slice pst 0 5
+  h = call afs_resolve 1 sp
+  fails = 0
+  if ne h 0
+    fails = call pst_push h 5
+  end
+  s = call vfs_sync
+  ; debug console: 'S' + the number of failed files (0 = all written)
+  outb 0xe9 83
+  c = add fails 48
+  outb 0xe9 c
+  ret fails
+endfn
+
+; ---------------------------------------------------------------- settings and account
+fn pst_dec pos:i64 v:i64 -> i64 !hw
+  x = static PSX
+  d = 1
+  while uge v d
+    q = mul d 10
+    if ult q d
+      break
+    end
+    if ugt q v
+      break
+    end
+    d = q
+  end
+  while ugt d 0
+    q = udiv v d
+    c = add q 48
+    st8 x pos c
+    pos = add pos 1
+    r = urem v d
+    v = r
+    d = udiv d 10
+  end
+  ret pos
+endfn
+
+; settings cells 0..16 as "a,b,c,..." into PSX; returns the length
+fn pst_set_text -> i64 !hw
+  x = static PSX
+  pos = 0
+  for k 0 17
+    v = call ss_get k
+    if ne k 0
+      st8 x pos 44
+      pos = add pos 1
+    end
+    pos = call pst_dec pos v
+  end
+  ret pos
+endfn
+
+fn pst_settings_save !hw
+  n = call pst_set_text
+  h = static PSH
+  x = static PSX
+  same = 1
+  q = static PSQ
+  ol = ld64 q 6
+  if ne ol n
+    same = 0
+  end
+  for i 0 n
+    a = ld8 x i
+    b = ld8 h i
+    if ne a b
+      same = 0
+    end
+  end
+  if eq same 1
+    ret
+  end
+  k = static PNM
+  st64 k 0 0x7373
+  v = slice x 0 n
+  rc = call set_put k 2 v n
+  if eq rc 0
+    for i 0 n
+      a = ld8 x i
+      st8 h i a
+    end
+    st64 q 6 n
+  end
+endfn
+
+fn pst_settings_load !hw
+  k = static PNM
+  st64 k 0 0x7373
+  x = static PSX
+  n = call set_get k 2 x 250
+  if le n 0
+    ret
+  end
+  cell = 0
+  v = 0
+  have = 0
+  for i 0 n
+    c = ld8 x i
+    if eq c 44
+      if lt cell 17
+        call ss_put cell v
+      end
+      cell = add cell 1
+      v = 0
+    else
+      v = mul v 10
+      d = sub c 48
+      v = add v d
+    end
+  end
+  if lt cell 17
+    call ss_put cell v
+  end
+  h = static PSH
+  for i 0 n
+    a = ld8 x i
+    st8 h i a
+  end
+  q = static PSQ
+  st64 q 6 n
+endfn
+
+; account and preferences blob: 0 magic, 1 has account, 2 password hash, 3 name length, 4..11 name (64 bytes), 12..19 prefs
+fn pst_state_build -> i64 !hw
+  b = static PSB
+  for i 0 24
+    st64 b i 0
+  end
+  st64 b 0 0x4e53
+  v = call gget G_HAS_ACCT
+  st64 b 1 v
+  v = call gget G_PWHASH
+  st64 b 2 v
+  v = call gget G_NAMELEN
+  st64 b 3 v
+  nb = static NB
+  for i 0 8
+    x = ld64 nb i
+    j = add i 4
+    st64 b j x
+  end
+  pf = static PREF
+  for i 0 8
+    x = ld64 pf i
+    j = add i 12
+    st64 b j x
+  end
+  h = 0xcbf29ce484222325
+  for i 0 20
+    x = ld64 b i
+    h = xor h x
+    h = mul h 0x100000001b3
+  end
+  ret h
+endfn
+
+fn pst_state_save !hw
+  h = call pst_state_build
+  q = static PSQ
+  old = ld64 q 4
+  if eq old h
+    ret
+  end
+  b = static PSB
+  pst = static PST
+  st64 pst 0 0x6568732f6374652f
+  st64 pst 1 0x706d742e6c6c
+  fd = call vfs_open pst 14 14
+  if lt fd 0
+    ret
+  end
+  w = call vfs_write fd b 160
+  cc = call vfs_close fd
+  if ne w 160
+    ret
+  end
+  st64 pst 0 0x6568732f6374652f
+  st64 pst 1 0x65746174732e6c6c
+  nb = static PNM
+  st64 nb 0 0x6568732f6374652f
+  st64 nb 1 0x706d742e6c6c
+  rc = call vfs_rename nb 14 pst 16
+  if eq rc 0
+    st64 q 4 h
+  end
+endfn
+
+fn pst_state_load !hw
+  pst = static PST
+  st64 pst 0 0x6568732f6374652f
+  st64 pst 1 0x65746174732e6c6c
+  b = static PSB
+  fd = call vfs_open pst 16 1
+  if lt fd 0
+    ret
+  end
+  n = call vfs_read fd b 160
+  cc = call vfs_close fd
+  m = ld64 b 0
+  if ne n 160
+    ret
+  end
+  if ne m 0x4e53
+    ret
+  end
+  v = ld64 b 1
+  call gset G_HAS_ACCT v
+  v = ld64 b 2
+  call gset G_PWHASH v
+  v = ld64 b 3
+  call gset G_NAMELEN v
+  nb = static NB
+  for i 0 8
+    j = add i 4
+    x = ld64 b j
+    st64 nb i x
+  end
+  pf = static PREF
+  for i 0 8
+    j = add i 12
+    x = ld64 b j
+    st64 pf i x
+  end
+  ha = call gget G_HAS_ACCT
+  if ne ha 0
+    call gset G_STAGE ST_LOGIN
+  end
+  h = call pst_state_build
+  q = static PSQ
+  st64 q 4 h
+endfn
+
+; ---------------------------------------------------------------- host entry points
+; once, right after shell_init: mount NeFS on the unlocked volume and load what was saved
+fn pst_boot !hw
+  r = call os_store_mount
+  q = static PSQ
+  if eq r 0
+    ret
+  end
+  st64 q 2 1
+  outb 0xe9 77
+  call pst_settings_load
+  call pst_state_load
+  pst = static PST
+  st64 pst 0 0x656d6f682f
+  rc = call vfs_stat pst 5
+  if eq rc 0
+    sp = slice pst 0 5
+    h = call afs_resolve 1 sp
+    if ne h 0
+      call vfs_remove h
+    end
+    nm = static PNM
+    st64 nm 0 0x656d6f68
+    hv = slice nm 0 4
+    home = call vfs_make 1 hv 2
+    if ne home 0
+      call pst_pull home 5
+    end
+    call pst_mark_all
+    st64 q 1 0
+    outb 0xe9 76
+  end
+endfn
+
+; every shell tick. Timing uses the wall clock (ms_now), not ticks: a frame can take a second under emulation.
+fn pst_tick !hw
+  q = static PSQ
+  t = call gget G_TICK
+  r = urem t 30
+  if eq r 0
+    n = static HNET
+    v = ld64 n 0
+    call shell_net_set v
+  end
+  rd = ld64 q 2
+  if eq rd 0
+    ret
+  end
+  now = call ms_now
+  lt = ld64 q 9
+  d = sub now lt
+  if ugt d 2000
+    st64 q 9 now
+    call pst_settings_save
+    call pst_state_save
+  end
+  dirty = ld64 q 1
+  if ne dirty 0
+    ver = ld64 q 0
+    seen = ld64 q 7
+    if ne ver seen
+      st64 q 7 ver
+      st64 q 8 now
+    else
+      lc = ld64 q 8
+      d = sub now lc
+      if ugt d 1500
+        f = call pst_sync
+        st64 q 1 0
+        if ne f 0
+          st64 q 8 now
+          st64 q 1 1
+        end
+      end
+    end
+  end
+endfn

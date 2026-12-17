@@ -9,17 +9,17 @@ static SETT 4096
 static ACCB 4096
 static AREQ 128
 static PA 64
-static PB 64
+static SPB 64
 ; AREQ: words 0 name length, 1 password length, 2 rounds; name at byte 32, password at byte 64
 const ACC_REC 128
 const ACC_MAX 32
 const ACCT_ROUNDS 20000
 
 ; write n bytes of data to path through a temporary name and an atomic rename. 0 on success
-; (the paths are in PA and PB; which = 0 data is SETT, 1 data is ACCB)
+; (the paths are in PA and SPB; which = 0 data is SETT, 1 data is ACCB)
 fn put_atomic pn:i64 tn:i64 n:i64 which:i64 -> i64 !hw
   path = static PA
-  tmp = static PB
+  tmp = static SPB
   data = static SETT
   if ne which 0
     data = static ACCB
@@ -158,7 +158,7 @@ fn set_put key:buf kn:i64 val:buf vn:i64 -> i64 !hw
   st8 t out 10
   out = add out 1
   pa = static PA
-  pb = static PB
+  pb = static SPB
   pn = call path_settings pa
   tn = call path_settings_tmp pb
   rc = call put_atomic pn tn out 0
@@ -271,7 +271,7 @@ fn acct_save -> i64 !hw
   call etc_dir
   b = static ACCB
   pa = static PA
-  pb = static PB
+  pb = static SPB
   pn = call path_accounts pa
   tn = call path_accounts_tmp pb
   n = shl ACC_MAX 7

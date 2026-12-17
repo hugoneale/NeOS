@@ -110,8 +110,8 @@ fn cc_xor key:i64 nonce:i64 ctr:i64 src:i64 dst:i64 n:i64 !hw
 endfn
 
 ; ---- Poly1305 (26-bit limbs) ----
-static PST 128
-; PST words: 0-4 r, 5-8 5*r1..5*r4, 10-14 accumulator h
+static PSTA 128
+; PSTA words: 0-4 r, 5-8 5*r1..5*r4, 10-14 accumulator h
 
 fn poly_block st:buf blk:i64 hib:i64 !hw
   t0 = call le32 blk 0
@@ -220,7 +220,7 @@ endfn
 
 ; tag (16 bytes at out) of n bytes at msg under a 32-byte one-time key
 fn poly1305 key:i64 msg:i64 n:i64 out:i64 !hw
-  st = static PST
+  st = static PSTA
   for i 0 16
     st64 st i 0
   end

@@ -8,16 +8,25 @@ PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build
 python3 kernel/gen.py > build/kgen.p
 python3 kernel/gen_usb.py > build/usbgen.p
+python3 kernel/gen_tls.py > build/tlsgen.p
+python3 kernel/gen_tlstest.py > build/tlsvec.p
+python3 tools/mkchime.py > build/chimegen.p
+python3 kernel/gen_smp.py > build/smpgen.p
+mkdir -p build/user
+for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
+python3 kernel/gen_user.py > build/usergen.p
 python3 install/gen.py > build/instgen.p
-# kernel parts without the boot self-tests, the network stack and the main of the self-test kernel
+# every kernel part except the boot self-tests and the main of the self-test kernel; tools/shake.py then drops what the installer
+# cannot reach (the network stack, TLS, Wi-Fi, audio ...)
 KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
-    main.p|ktest2.p|ktest3.p|ktest4.p|ktest5.p|ktestblk.p|nettest.p|nic.p|virtio.p|e1000.p|rtl8139.p|stubs_net.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p) ;;
+    main.p|ktest*.p|nettest.p|wifitest.p|tlstest.p|audtest.p|build/tlsvec.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac
 done
 cat $KP boot/set2.p build/instgen.p install/console.p install/inst.p install/main.p > build/installer-all.p
-"$PC" < build/installer-all.p > build/installer.bin
+python3 tools/shake.py build/installer-all.p build/installer-shaken.p
+"$PC" < build/installer-shaken.p > build/installer.bin
 echo "built build/installer.bin ($(wc -c < build/installer.bin) bytes)"

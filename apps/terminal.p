@@ -12,12 +12,12 @@ const TROWS 120
 const TERM_STRIDE 104
 static TLINES 199680
 static THIST 24576
-static TIN 2048
+static ATIN 2048
 static TARGS 256
 static TOUT 256
 static TNAME 64
 static TTREE 6400
-static TP 32
+static ATP 32
 const TA_N 0
 const TA_REDIR 15
 
@@ -99,7 +99,7 @@ endfn
 ; ---------------------------------------------------------------- parsing
 fn term_parse win:i64
   t = static TARGS
-  in = static TIN
+  in = static ATIN
   n = as_get(win, T_ILEN)
   base = win * 128
   argc = 0
@@ -142,7 +142,7 @@ fn targ_l k:i64 -> i64
 endfn
 
 fn is_cmd k:i64 -> i64
-  in = static TIN
+  in = static ATIN
   b = static ATB
   n = atext(k)
   tl = targ_l(0)
@@ -160,11 +160,11 @@ endfn
 
 ; inode for token k relative to the cwd
 fn targ_ino win:i64 k:i64 -> i64
-  in = static TIN
+  in = static ATIN
   _so = targ_s(k)
   _sl = targ_l(k)
   s = slice in _so _sl
-  ret vfs_resolve(as_get(win, T_CWD), s)
+  ret afs_resolve(as_get(win, T_CWD), s)
 endfn
 
 ; ---------------------------------------------------------------- commands
@@ -190,7 +190,7 @@ fn term_ls win:i64 long:i64 dir:i64
       o[1] = 32
       o[2] = 32
       p = 3
-      sz = vfs_size(ino)
+      sz = afs_size(ino)
       sp = uw_utoa(o, p, sz)
       while sp < 12
         o[sp] = 32
@@ -275,13 +275,13 @@ fn term_cat win:i64 ino:i64
   if vfs_kind(ino) == VKIND_DIR
     ret
   end
-  sz = vfs_size(ino)
+  sz = afs_size(ino)
   if sz > 4000
     sz = 4000
   end
   e = static EBUF
   s = slice e 0 sz
-  n = vfs_read(ino, 0, s, sz)
+  n = afs_read(ino, 0, s, sz)
   t = slice e 0 n
   term_print(win, t, 0)
 endfn
@@ -290,7 +290,7 @@ endfn
 fn term_echo win:i64
   argc = static TARGS
   n = argc.u64[TA_N]
-  in = static TIN
+  in = static ATIN
   o = static TOUT
   p = 0
   red = 0
@@ -339,9 +339,32 @@ fn term_echo win:i64
   fs = targ_s(red + 1)
   fl = targ_l(red + 1)
   fname = slice in fs fl
-  ino = vfs_resolve(dir, fname)
+  ino = afs_resolve(dir, fname)
   if ino == 0
-    ino = vfs_make(dir, fname, VKIND_FILE)
+    ; a path: the new file goes into the folder before the last '/', under the name after it
+    ls = 0 - 1
+    for q 0 fl
+      if fname[q] == 47
+        ls = q
+      end
+    end
+    mdir = dir
+    ms = 0
+    ml = fl
+    if ls >= 0
+      pp = slice fname 0 ls
+      if ls == 0
+        mdir = 1
+      else
+        mdir = afs_resolve(dir, pp)
+      end
+      ms = ls + 1
+      ml = fl - ms
+    end
+    mname = slice fname ms ml
+    if mdir != 0
+      ino = vfs_make(mdir, mname, VKIND_FILE)
+    end
   end
   if ino == 0
     term_msg(win, AT_TERM_NOFILE, fname, 2)
@@ -353,18 +376,18 @@ fn term_echo win:i64
   end
   if append == 0
     vfs_trunc(ino, 0)
-    vfs_write(ino, 0, txt, p)
+    afs_write(ino, 0, txt, p)
   else
-    sz = vfs_size(ino)
-    vfs_write(ino, sz, txt, p)
+    sz = afs_size(ino)
+    afs_write(ino, sz, txt, p)
     o[0] = 10
     nl = slice o 0 1
-    vfs_write(ino, sz + p, nl, 1)
+    afs_write(ino, sz + p, nl, 1)
   end
 endfn
 
 fn term_open win:i64
-  in = static TIN
+  in = static ATIN
   if targ_l(1) == 0
     ret
   end
@@ -461,8 +484,8 @@ endfn
 
 ; ---- calc: + - * / ( ) with the Calculator's fixed point arithmetic
 fn tp_peek -> i64
-  p = static TP
-  in = static TIN
+  p = static ATP
+  in = static ATIN
   pos = p.u64[0]
   if pos >= p.u64[1]
     ret 0
@@ -480,8 +503,8 @@ fn tp_peek -> i64
 endfn
 
 fn tp_factor -> i64
-  p = static TP
-  in = static TIN
+  p = static ATP
+  in = static ATIN
   c = tp_peek()
   if c == 45
     p.u64[0] = p.u64[0] + 1
@@ -541,7 +564,7 @@ fn tp_factor -> i64
 endfn
 
 fn tp_term -> i64
-  p = static TP
+  p = static ATP
   v = tp_factor()
   loop
     c = tp_peek()
@@ -561,7 +584,7 @@ fn tp_term -> i64
 endfn
 
 fn tp_expr -> i64
-  p = static TP
+  p = static ATP
   v = tp_term()
   loop
     c = tp_peek()
@@ -581,7 +604,7 @@ fn tp_expr -> i64
 endfn
 
 fn term_calc win:i64
-  p = static TP
+  p = static ATP
   as_set(0, C_ERR, 0)
   p.u64[0] = targ_s(1)
   t = static TARGS
@@ -615,7 +638,7 @@ fn nsh_exec win:i64
   if argc == 0
     ret
   end
-  in = static TIN
+  in = static ATIN
   cwd = as_get(win, T_CWD)
   if is_cmd(AT_T_C_HELP) != 0
     term_say(win, AT_TERM_HELP1, 3)
@@ -850,7 +873,7 @@ fn term_ls_one win:i64 ino:i64
 endfn
 
 fn term_open_file win:i64 app:i64
-  in = static TIN
+  in = static ATIN
   if targ_l(1) == 0
     ret
   end
@@ -875,7 +898,7 @@ fn term_open_file win:i64 app:i64
 endfn
 
 fn term_make win:i64 kind:i64
-  in = static TIN
+  in = static ATIN
   if targ_l(1) == 0
     term_say(win, AT_TERM_USAGE, 2)
     ret
@@ -900,7 +923,7 @@ fn term_make win:i64 kind:i64
 endfn
 
 fn term_rm win:i64
-  in = static TIN
+  in = static ATIN
   k = 1
   if targ_l(1) == 2
     if in[targ_s(1)] == 45
@@ -934,7 +957,7 @@ endfn
 
 ; cp a b / mv a b (b may be a folder)
 fn term_cp win:i64 move:i64
-  in = static TIN
+  in = static ATIN
   if targ_l(2) == 0
     term_say(win, AT_TERM_USAGE, 2)
     ret
@@ -988,7 +1011,7 @@ fn term_cp win:i64 move:i64
 endfn
 
 fn term_submit win:i64
-  in = static TIN
+  in = static ATIN
   n = as_get(win, T_ILEN)
   ; echo the command line with its prompt
   o = static TOUT
@@ -1054,7 +1077,7 @@ fn term_recall win:i64 d:i64
   end
   as_set(win, T_HSEL, sel)
   h = static THIST
-  in = static TIN
+  in = static ATIN
   base = (win * 16 + sel % 16) * 96
   m = h[base + 95]
   for i 0 m
@@ -1065,7 +1088,7 @@ endfn
 
 ; Tab: complete the last word from the names in the current folder
 fn term_complete win:i64
-  in = static TIN
+  in = static ATIN
   n = as_get(win, T_ILEN)
   base = win * 128
   st = n
@@ -1129,7 +1152,7 @@ endfn
 
 ; ---------------------------------------------------------------- handlers
 fn nsh_key win:i64 c:i64 mods:i64
-  in = static TIN
+  in = static ATIN
   if c == 13
     term_submit(win)
     ret
@@ -1220,7 +1243,7 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   p = term_prompt(win, o)
   ps = slice o 0 p
   pw = dt(F_MONO, x + 24, py, ps, 0xff8a99)
-  in = static TIN
+  in = static ATIN
   n = as_get(win, T_ILEN)
   _so = win * 128
   _sl = n

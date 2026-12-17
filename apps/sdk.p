@@ -60,12 +60,12 @@ fn as_set id:i64 k:i64 v:i64
   t.u64[id * 128 + k] = v
 endfn
 
-fn set_get k:i64 -> i64
+fn ss_get k:i64 -> i64
   t = static SETS
   ret t.u64[k]
 endfn
 
-fn set_put k:i64 v:i64
+fn ss_put k:i64 v:i64
   t = static SETS
   t.u64[k] = v
 endfn
@@ -90,25 +90,25 @@ endfn
 
 ; ---------------------------------------------------------------- theme
 fn th_dark -> i64
-  ret set_get(S_DARK)
+  ret ss_get(S_DARK)
 endfn
 
 fn th_ink -> i64
-  if set_get(S_DARK) != 0
+  if ss_get(S_DARK) != 0
     ret 0xf6eaec
   end
   ret 0x300f12
 endfn
 
 fn th_muted -> i64
-  if set_get(S_DARK) != 0
+  if ss_get(S_DARK) != 0
     ret 0xb9a2a8
   end
   ret 0x7d5c62
 endfn
 
 fn th_line -> i64
-  if set_get(S_DARK) != 0
+  if ss_get(S_DARK) != 0
     ret 0x4a3a40
   end
   ret 0xebd5da
@@ -116,21 +116,21 @@ endfn
 
 ; the content card behind every app: light or dark glass
 fn th_card -> i64
-  if set_get(S_DARK) != 0
+  if ss_get(S_DARK) != 0
     ret 0x1b1218
   end
   ret 0xffffff
 endfn
 
 fn th_card_a -> i64
-  if set_get(S_DARK) != 0
+  if ss_get(S_DARK) != 0
     ret 240
   end
   ret 150
 endfn
 
 fn th_acc -> i64
-  a = set_get(S_ACC)
+  a = ss_get(S_ACC)
   c = 0xc8102e
   if a == 1
     c = 0xf0932f
@@ -332,7 +332,7 @@ fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
     rrect(x, y, w, h, pk(h / 2, th_acc(), 256))
     rrect(x, y, w, h / 2, pk(h / 2, 0xffffff, 40))
   else
-    if set_get(S_DARK) != 0
+    if ss_get(S_DARK) != 0
       rrect(x, y, w, h, pk(h / 2, 0xffffff, 28))
     else
       rrect(x, y, w, h, pk(h / 2, th_ink(), 14))
@@ -380,7 +380,7 @@ fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
     if kind == 1
       rrect(x, y, w, h, pk(r, th_ink(), 22))
     else
-      if set_get(S_DARK) != 0
+      if ss_get(S_DARK) != 0
         rrect(x, y, w, h, pk(r, 0xffffff, 40))
       else
         rrect(x, y, w, h, pk(r, 0xffffff, 255))

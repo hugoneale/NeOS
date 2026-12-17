@@ -110,6 +110,19 @@ fn vol_unlock pw:buf n:i64 -> i64 !hw
   ret 1
 endfn
 
+; the volume NeBoot already unlocked (the master key is in memory): use block device dev without asking for the password again
+fn vol_adopt dev:i64 -> i64 !hw
+  v = static VST
+  g = static HDR
+  st64 v 0 dev
+  ns = ld64 g 2
+  st64 v 2 ns
+  nb = shr ns 3
+  st64 v 3 nb
+  st64 v 1 1
+  ret 1
+endfn
+
 ; block bno (0-based) into dst (4096 bytes)
 fn vol_read dst:buf bno:i64 -> i64 !hw
   v = static VST

@@ -6,7 +6,7 @@ const BLK_W 8
 const BLK_BNC_SECT 16
 static BLKT 1024
 static BNC 12288
-; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide), 1 sectors, 2-4 driver words
+; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide, 5 the drive NeBoot booted from: RAM disk or IDE PIO, see boot/os.p), 1 sectors, 2-4 driver words
 static BLKS 64
 ; BLKS words: 0 bounce physical address, 1 reads, 2 writes, 3 errors
 
@@ -115,6 +115,9 @@ fn blk_chunk dw:i64 lba:i64 n:i64 off:i64 b:buf -> i64 !hw
   end
   if eq kind 4
     rc = call ide_rw row wr lba n
+  end
+  if eq kind 5
+    rc = call bdrv_rw wr lba n
   end
   if eq rc 0
     if eq wr 0

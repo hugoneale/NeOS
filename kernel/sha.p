@@ -208,11 +208,11 @@ fn sha_final a:i64 out:i64 !hw
   end
 endfn
 
-static SHC 160
+static SHCT 160
 
 ; digest of everything hashed so far, without disturbing the running context
 fn sha_peek a:i64 out:i64 !hw
-  c = static SHC
+  c = static SHCT
   ca = addr c
   call mem_copy ca a 160
   call sha_final ca out
@@ -220,7 +220,7 @@ endfn
 
 ; one-shot SHA-256 of n bytes at d
 fn hash256 d:i64 n:i64 out:i64 !hw
-  c = static SHC
+  c = static SHCT
   ca = addr c
   call sha_init ca
   call sha_update ca d n
@@ -448,7 +448,7 @@ fn hmac256 key:i64 kn:i64 msg:i64 mn:i64 out:i64 !hw
   end
   ib = static HMI
   ia = addr ib
-  c = static SHC
+  c = static SHCT
   ca = addr c
   ; the two contexts must outlive the inner hash call, so use a second scratch for the inner digest
   call sha_init ca

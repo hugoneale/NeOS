@@ -132,7 +132,7 @@ fn apps_tick
     end
   end
   ; auto-lock: Settings > Privacy and security
-  lm = lock_min(set_get(S_LOCK))
+  lm = lock_min(ss_get(S_LOCK))
   if lm > 0
     if gget(G_STAGE) == ST_DESK
       idle = gget(G_TICK) - gget(G_LASTIN)
@@ -147,8 +147,8 @@ endfn
 
 ; the whole frame after the shell drew it, before the cursor: brightness and night light
 fn apps_post fb:buf
-  b = set_get(S_BRIGHT)
-  n = set_get(S_NIGHT)
+  b = ss_get(S_BRIGHT)
+  n = ss_get(S_NIGHT)
   if b >= 100
     if n == 0
       ret
@@ -249,7 +249,7 @@ endfn
 fn topbar_clock rx:i64
   b = static ATB
   n = atext(AT_CLOCK12)
-  if set_get(S_CLOCK24) != 0
+  if ss_get(S_CLOCK24) != 0
     n = atext(AT_CLOCK24)
   end
   s = slice b 0 n

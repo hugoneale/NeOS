@@ -40,6 +40,7 @@ nefs.p
 vfs.p
 settings.p
 blk.p
+bdrv_stub.p
 ktestblk.p
 ktest5.p
 nic.p

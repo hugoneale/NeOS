@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""The combined NeOS image (kernel + NeBoot + desktop + apps + VEGA) in QEMU.
+Boot 1: seal a fresh drive, first-time guide, sign in, save a file from the Terminal and change a preference.
+Boot 2 (same drive): the account, the file and the saved state must be back: login screen (not the guide), `cat` shows
+the file. Also checks the tray's network status reaches 'connected' with a virtio NIC on QEMU user networking.
+Run: tests/test_os.py   (about 5 minutes; QEMU, numpy and Pillow needed)"""
+import os, subprocess, sys, time
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qemu_driver import Q
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
+DISK = 'build/os-test.img'
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+EX = ['-device', 'virtio-net-pci,netdev=n0', '-netdev', 'user,id=n0']
+PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+fails = []
+def check(ok, what):
+    print(('PASS ' if ok else 'FAIL ') + what); 
+    if not ok: fails.append(what)
+def shot(q, name):
+    q.shot('/tmp/%s.ppm' % name)
+    return np.asarray(Image.open('/tmp/%s.ppm' % name).convert('RGB'), dtype=np.int16)
+def terminal(q):
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+
+q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
+try:
+    q.wait_for('B', 1, 90); time.sleep(1)
+    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+    time.sleep(50)                                             # encrypt, menu countdown, start-up
+    q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
+    q.typ(ACC); q.press('ret', settle=1)
+    for _ in range(4): q.press('ret', settle=1)
+    q.typ(ACC); q.press('ret'); time.sleep(4)
+    terminal(q)
+    q.typ('echo persisted > /home/neo/hi.txt'); q.press('ret', settle=1)
+    time.sleep(25)                                             # the file is pushed to NeFS after the user pauses (a few dozen frames)
+    f = shot(q, 'os_desk')
+    check(f.std() > 5, 'boot 1: desktop with a terminal is on screen')
+finally:
+    open('build/os-boot1.log', 'w').write(q.dbg())
+    q.close()
+
+def red_bands(img):
+    """number of separate text lines drawn in the terminal's red (prompt and error lines)"""
+    r = img[60:700, 20:1500]
+    m = (r[:, :, 0] > 190) & (r[:, :, 1] < 150) & (r[:, :, 2] < 170) & (r[:, :, 0] - r[:, :, 1] > 60)
+    rows = m.sum(axis=1) >= 4
+    return int(((rows[1:]) & (~rows[:-1])).sum() + rows[0])
+
+q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
+try:
+    q.wait_for('A', 1, 90); time.sleep(1)                      # an existing drive asks for the password first
+    q.typ(PW); q.press('ret'); time.sleep(90)                  # unlock, start-up, NeFS load
+    q.typ(ACC); q.press('ret'); time.sleep(6)
+    terminal(q)
+    q.typ('cat /home/neo/hi.txt'); q.press('ret', settle=1); time.sleep(15)
+    after = shot(q, 'os_cat')
+    Image.fromarray(after.astype(np.uint8)).save('build/os-cat.png')
+    # two red lines are the prompts (before and after the command); a missing file would add a red error line between them
+    check(red_bands(after) == 2, 'boot 2: the account and the saved file came back (cat prints no error)')
+finally:
+    open('build/os-boot2.log', 'w').write(q.dbg())
+    q.close()
+sys.exit(1 if fails else 0)

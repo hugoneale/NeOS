@@ -613,3 +613,23 @@ fn vfs_mkfs ninodes:i64 -> i64 !hw
   st64 m 0 1
   ret 1
 endfn
+
+; mount NeFS on the volume NeBoot unlocked, on block device dev; a volume without NeFS gets a fresh one. 1 on success
+fn vfs_adopt dev:i64 -> i64 !hw
+  a = call vol_adopt dev
+  rc = call nf_mount
+  if eq rc -2
+    rc = call vfs_mkfs 128
+    ret rc
+  end
+  if ne rc 0
+    ret rc
+  end
+  f = static VFD
+  for i 0 64
+    st64 f i 0
+  end
+  m = static VMNT
+  st64 m 0 1
+  ret 1
+endfn

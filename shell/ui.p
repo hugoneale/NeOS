@@ -256,7 +256,7 @@ endfn
 
 fn wallpaper fb:buf t:i64
   ms = call mo_clock
-  nl = call pget P_NOLAVA
+  nl = call pref_get P_NOLAVA
   if ne nl 0
     ms = 0
   end
@@ -454,7 +454,7 @@ fn draw_setup fb:buf
     call utc F_H2 F_H2_ASC cx ys T_PREFT INKC
     rx = sub cx 190
     ry = add ys 56
-    nl = call pget P_NOLAVA
+    nl = call pref_get P_NOLAVA
     o = 1
     if ne nl 0
       o = 0
@@ -463,7 +463,7 @@ fn draw_setup fb:buf
     onx = add onx T_LAVA_T
     call opt_row fb rx ry 380 onx
     ry = add ry 56
-    nt = call pget P_NOTIPS
+    nt = call pref_get P_NOTIPS
     o = 1
     if ne nt 0
       o = 0
@@ -852,7 +852,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
       call opt_row fb bx by 560 onx
       by = add by 36
     end
-    nl = call pget P_NOLAVA
+    nl = call pref_get P_NOLAVA
     o = 1
     if ne nl 0
       o = 0

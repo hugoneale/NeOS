@@ -254,11 +254,11 @@ fn main -> i64 !os
       end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
-        v = call vfs_size bb
+        v = call afs_size bb
       end
       if eq a 13
         ; E 13 key value: a Settings value
-        v = call set_get bb
+        v = call ss_get bb
       end
       if lt a 8
         f = a

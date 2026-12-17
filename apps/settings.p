@@ -34,23 +34,23 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     ret
   end
   if hit == 20
-    set_put(S_BRIGHT, imax(slider_val(as_get(win, 100), as_get(win, 101), x), 20))
+    ss_put(S_BRIGHT, imax(slider_val(as_get(win, 100), as_get(win, 101), x), 20))
   end
   if hit == 21
     set_flip(S_NIGHT)
   end
   if hit == 22
-    set_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
+    ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end
   if hit == 30
-    set_put(S_DARK, 0)
+    ss_put(S_DARK, 0)
   end
   if hit == 31
-    set_put(S_DARK, 1)
+    ss_put(S_DARK, 1)
   end
   if hit >= 32
     if hit <= 37
-      set_put(S_ACC, hit - 32)
+      ss_put(S_ACC, hit - 32)
     end
   end
   if hit == 40
@@ -61,14 +61,14 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit >= 50
     if hit <= 52
-      set_put(S_WIPE, hit - 50)
+      ss_put(S_WIPE, hit - 50)
     end
   end
   if hit == 53
-    set_put(S_WIPEN, imax(set_get(S_WIPEN) - 1, 3))
+    ss_put(S_WIPEN, imax(ss_get(S_WIPEN) - 1, 3))
   end
   if hit == 54
-    set_put(S_WIPEN, imin(set_get(S_WIPEN) + 1, 20))
+    ss_put(S_WIPEN, imin(ss_get(S_WIPEN) + 1, 20))
   end
   if hit == 55
     set_flip(S_TELEM)
@@ -77,11 +77,11 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     set_flip(S_VEGA)
   end
   if hit == 57
-    set_put(S_LOCK, (set_get(S_LOCK) + 1) % 5)
+    ss_put(S_LOCK, (ss_get(S_LOCK) + 1) % 5)
   end
   if hit == 60
     set_flip(S_REDUCE)
-    mo_speed_set(1 + set_get(S_REDUCE) * 11)
+    mo_speed_set(1 + ss_get(S_REDUCE) * 11)
   end
   if hit == 61
     set_flip(S_CONTRAST)
@@ -111,7 +111,7 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
 endfn
 
 fn set_flip k:i64
-  set_put(k, 1 - set_get(k))
+  ss_put(k, 1 - ss_get(k))
 endfn
 
 ; minutes for the auto-lock choices
@@ -234,23 +234,23 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, cx, ry - 8, AT_ST_DISPLAY, th_acc())
     ry += 20
     srow(cx, ry, AT_ST_BRIGHT, AT_ST_BRIGHT_D)
-    slider(20, rx - 260, ry + 8, 240, set_get(S_BRIGHT))
+    slider(20, rx - 260, ry + 8, 240, ss_get(S_BRIGHT))
     ry += 64
     srow(cx, ry, AT_ST_NIGHT, AT_ST_NIGHT_D)
-    toggle(21, rx - 66, ry + 6, set_get(S_NIGHT))
+    toggle(21, rx - 66, ry + 6, ss_get(S_NIGHT))
     ry += 72
     dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc())
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
-    slider(22, rx - 260, ry + 8, 240, set_get(S_VOL))
+    slider(22, rx - 260, ry + 8, 240, ss_get(S_VOL))
   end
   if sec == 1
     srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
-    if set_get(S_DARK) == 0
+    if ss_get(S_DARK) == 0
       hot_set(1)
     end
     btn(30, rx - 220, ry + 2, 100, AT_ST_LIGHT)
-    if set_get(S_DARK) != 0
+    if ss_get(S_DARK) != 0
       hot_set(1)
     end
     btn(31, rx - 112, ry + 2, 100, AT_ST_DARK)
@@ -258,7 +258,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     srow(cx, ry, AT_ST_ACCENT, AT_ST_ACCENT_D)
     for i 0 6
       sw = rx - 6 * 44 + i * 44
-      cur = set_get(S_ACC)
+      cur = ss_get(S_ACC)
       if cur == i
         rrect(sw - 3, ry + 1, 34, 34, pk(17, th_ink(), 60))
       end
@@ -272,10 +272,10 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if sec == 2
     srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)
-    toggle(40, rx - 66, ry + 6, set_get(S_WIFI))
+    toggle(40, rx - 66, ry + 6, ss_get(S_WIFI))
     ry += 72
     srow(cx, ry, AT_ST_BT, AT_ST_BT_D)
-    toggle(41, rx - 66, ry + 6, set_get(S_BT))
+    toggle(41, rx - 66, ry + 6, ss_get(S_BT))
     ry += 96
     dk(F_SMALL, cx, ry, AT_ST_NETNOTE, mut)
   end
@@ -283,31 +283,31 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     srow(cx, ry - 8, AT_ST_WIPE, AT_ST_WIPE_D)
     ry += 44
     for i 0 3
-      if set_get(S_WIPE) == i
+      if ss_get(S_WIPE) == i
         hot_set(1)
       end
       btn(50 + i, cx, ry + i * 44, 280, AT_ST_WIPE0 + i)
     end
-    if set_get(S_WIPE) == 1
+    if ss_get(S_WIPE) == 1
       dk(F_SMALL, cx + 304, ry + 44 + 8, AT_ST_WIPEN, mut)
       ms = static STMP
       ms[0] = 142
       mss = slice ms 0 1
       btns(53, cx + 304 + 190, ry + 44, 40, mss)
-      dnum(F_ROWT, cx + 304 + 242, ry + 44 + 4, set_get(S_WIPEN), ink)
+      dnum(F_ROWT, cx + 304 + 242, ry + 44 + 4, ss_get(S_WIPEN), ink)
       ms[1] = 43
       pss = slice ms 1 1
       btns(54, cx + 304 + 290, ry + 44, 40, pss)
     end
     ry += 148
     srow(cx, ry, AT_ST_TELEM, AT_ST_TELEM_D)
-    toggle(55, rx - 66, ry + 6, set_get(S_TELEM))
+    toggle(55, rx - 66, ry + 6, ss_get(S_TELEM))
     ry += 60
     srow(cx, ry, AT_ST_VEGA, AT_ST_VEGA_D)
-    toggle(56, rx - 66, ry + 6, set_get(S_VEGA))
+    toggle(56, rx - 66, ry + 6, ss_get(S_VEGA))
     ry += 60
     srow(cx, ry, AT_ST_LOCK, AT_ST_LOCK_D)
-    lm = lock_min(set_get(S_LOCK))
+    lm = lock_min(ss_get(S_LOCK))
     if lm == 0
       btn(57, rx - 130, ry + 2, 110, AT_ST_LOCK0)
     else
@@ -340,14 +340,14 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if sec == 5
     srow(cx, ry, AT_ST_REDUCE, AT_ST_REDUCE_D)
-    toggle(60, rx - 66, ry + 6, set_get(S_REDUCE))
+    toggle(60, rx - 66, ry + 6, ss_get(S_REDUCE))
     ry += 72
     srow(cx, ry, AT_ST_CONTRAST, AT_ST_CONTRAST_D)
-    toggle(61, rx - 66, ry + 6, set_get(S_CONTRAST))
+    toggle(61, rx - 66, ry + 6, ss_get(S_CONTRAST))
   end
   if sec == 6
     srow(cx, ry, AT_ST_CLOCK24, AT_ST_CLOCK24_D)
-    toggle(72, rx - 66, ry + 6, set_get(S_CLOCK24))
+    toggle(72, rx - 66, ry + 6, ss_get(S_CLOCK24))
     ry += 72
     srow(cx, ry, AT_ST_LANG, 0)
     dkr(F_BODY, rx - 20, ry, AT_ST_LANG_V, mut)

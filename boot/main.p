@@ -1107,6 +1107,7 @@ fn work_step !hw
     sh = call sget S_SHELL
     if eq sh 1
       call shell_tick
+      call pst_tick
       call sset S_FORCE 1
       ret
     end
@@ -1122,6 +1123,7 @@ fn work_step !hw
     if gt t 760
       ; the lava-lamp start-up dissolves into the desktop
       call shell_init
+      call pst_boot
       call xfade_start
       call sset S_SHELL 1
       call sset S_FORCE 1

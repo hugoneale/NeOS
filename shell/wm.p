@@ -83,20 +83,20 @@ const P_NOLAVA 1
 const P_NOTIPS 2
 const P_FAILS 3
 
-fn pget k:i64 -> i64
+fn pref_get k:i64 -> i64
   p = static PREF
   v = ld64 p k
   ret v
 endfn
 
-fn pset k:i64 v:i64
+fn pref_set k:i64 v:i64
   p = static PREF
   st64 p k v
 endfn
 
 ; 1 wipe after 10 failed sign-ins, 2 wipe only on demand, 3 never wipe (the default)
 fn wipe_mode -> i64
-  m = call pget P_WIPE
+  m = call pref_get P_WIPE
   if eq m 0
     m = 3
   end
