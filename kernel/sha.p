@@ -461,3 +461,46 @@ fn hmac256 key:i64 kn:i64 msg:i64 mn:i64 out:i64 !hw
   call sha_update ca ia 32
   call sha_final ca out
 endfn
+
+; HKDF-Extract with SHA-256: out = HMAC(salt, ikm), 32-byte inputs
+fn hkdf_extract salt:i64 ikm:i64 out:i64 !hw
+  call hmac256 salt 32 ikm 32 out
+endfn
+
+static HKI 128
+
+; HKDF-Expand-Label (RFC 8446, 7.1) for the TLS 1.3 labels in tls_label_*: out = first bytes of
+; HMAC(secret, HkdfLabel || 0x01). ctx is the context (a transcript hash or empty, cn bytes).
+fn tls_xl secret:i64 id:i64 ctx:i64 cn:i64 out:i64 !hw
+  b = static HKI
+  ba = addr b
+  ol = call tls_label_out id
+  ll = call tls_label_len id
+  w = phys ba 128
+  st8 w 0 0
+  st8 w 1 ol
+  tl = add ll 6
+  st8 w 2 tl
+  for i 0 6
+    c = 0x203331736c74
+    s = shl i 3
+    c = shr c s
+    c = and c 255
+    j = add i 3
+    st8 w j c
+  end
+  lp = add ba 9
+  call tls_label_put id lp
+  o = add ll 9
+  st8 w o cn
+  o = add o 1
+  cp = add ba o
+  call mem_copy cp ctx cn
+  o = add o cn
+  st8 w o 1
+  o = add o 1
+  t = static SHB
+  ta = addr t
+  call hmac256 secret 32 ba o ta
+  call mem_copy out ta ol
+endfn

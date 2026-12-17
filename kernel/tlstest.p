@@ -156,6 +156,7 @@ fn crypto_tests2 !hw
   sh = add oa 128
   call x25519 sh aa pub2
   call ed_tests
+  call tls_net_test
   call kat_head 120 115 104
   call print_hex sh 32
   call knl
@@ -196,4 +197,131 @@ fn ed_tests !hw
     call khex r 1
     call knl
   end
+endfn
+
+static TLN 64
+static TLR 4096
+static TLP2 64
+
+; parse 64 hex digits following "pin=" on the command line into dst; 1 if found
+fn cmd_pin dst:i64 -> i64 !hw
+  c = static CMD
+  m = static MBS
+  n = ld64 m 2
+  r = 0
+  if ult n 68
+    ret 0
+  end
+  lim = sub n 67
+  for i 0 lim
+    a = ld8 c i
+    i1 = add i 1
+    b = ld8 c i1
+    i2 = add i 2
+    d = ld8 c i2
+    i3 = add i 3
+    e = ld8 c i3
+    if eq a 0x70
+      if eq b 0x69
+        if eq d 0x6e
+          if eq e 0x3d
+            w = phys dst 32
+            for k 0 32
+              j = shl k 1
+              j = add j i
+              j = add j 4
+              h = ld8 c j
+              j1 = add j 1
+              l = ld8 c j1
+              if ugt h 57
+                h = sub h 39
+              end
+              if ugt l 57
+                l = sub l 39
+              end
+              h = sub h 48
+              l = sub l 48
+              h = shl h 4
+              h = or h l
+              st8 w k h
+            end
+            r = 1
+          end
+        end
+      end
+    end
+  end
+  ret r
+endfn
+
+fn tls_net_test !hw
+  p = 0x74656e736c74
+  x = call cmd_has p 6
+  if eq x 0
+    ret
+  end
+  k = call net_init
+  ok = call dhcp_run
+  gw = call net_get 2
+  s = call tcp_connect gw 4433
+  call kat_head 116 99 112
+  call khex s 2
+  call knl
+  if lt s 0
+    ret
+  end
+  pb = static TLP2
+  pa = addr pb
+  hp = call cmd_pin pa
+  if ne hp 0
+    call tls_set_pin pa
+  end
+  nb = static TLN
+  na = addr nb
+  st64 nb 0 0x736f686c61636f6c
+  st8 nb 8 0x74
+  r = call tls_connect s na 9
+  call kat_head 116 108 115
+  call khex r 1
+  call knl
+  if eq r 0
+    f = call tg6 6
+    call kat_head 116 102 99
+    call khex f 2
+    call knl
+    ret
+  end
+  ; GET / HTTP/1.0
+  st64 nb 0 0x5448202f20544547
+  st64 nb 1 0xa0d302e312f5054
+  st64 nb 2 0xa0d
+  sent = call tls_send na 18
+  rb = static TLR
+  ra = addr rb
+  total = 0
+  first = 0
+  for t 0 60
+    n = call tls_recv ra 4096 200
+    if gt n 0
+      if eq first 0
+        call kat_head 116 104 100
+        call print_hex ra 12
+        call knl
+        first = 1
+      end
+      total = add total n
+    end
+    if lt n 0
+      break
+    end
+    if eq n 0
+      if ne first 0
+        break
+      end
+    end
+  end
+  call kat_head 116 108 110
+  call kdec total
+  call knl
+  call tls_close
 endfn

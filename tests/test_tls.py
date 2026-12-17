@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Crypto known-answer tests and TLS 1.3 sessions for the NeOS kernel, against Python and OpenSSL.
 python3 tests/test_tls.py"""
-import hashlib, hmac, os, subprocess, sys
+import hashlib, hmac, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, 'build', 'neos.bin')
@@ -33,6 +33,18 @@ def kats(out):
             d[n] = h.strip()
     return d
 
+def tls_session(extra, netargs, cert, key, port=4433):
+    srv = subprocess.Popen(['openssl', 's_server', '-accept', str(port), '-cert', cert, '-key', key, '-tls1_3',
+                            '-ciphersuites', 'TLS_CHACHA20_POLY1305_SHA256', '-www', '-quiet'],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.7)
+    try:
+        return run('tlsnet ' + extra, netargs, timeout=150)
+    finally:
+        srv.kill(); srv.wait()
+
+NET = ['-netdev', 'user,id=n0', '-device', 'virtio-net-pci,netdev=n0,disable-modern=on']
+
 def main():
     out = run('')
     k = kats(out)
@@ -60,6 +72,23 @@ def main():
     eds = [l for l in out.splitlines() if l.startswith('KAT ed')]
     check('ed25519: 2 valid signatures accepted', sum(1 for l in eds if l.startswith('KAT ed0') and l.endswith('1')) == 2, '\n'.join(eds))
     check('ed25519: 4 tampered message/signature cases rejected', sum(1 for l in eds if l[6] in '12' and l.endswith('0')) == 4, '\n'.join(eds))
+    # ---- TLS 1.3 against OpenSSL s_server with an Ed25519 certificate
+    d = tempfile.mkdtemp()
+    key, cert = d + '/key.pem', d + '/cert.pem'
+    subprocess.run(['openssl', 'genpkey', '-algorithm', 'ed25519', '-out', key], check=True, capture_output=True)
+    subprocess.run(['openssl', 'req', '-new', '-x509', '-key', key, '-out', cert, '-days', '30', '-subj', '/CN=localhost'],
+                   check=True, capture_output=True)
+    der = subprocess.run(['openssl', 'pkey', '-in', key, '-pubout', '-outform', 'DER'], check=True, capture_output=True).stdout
+    pin = der[-32:].hex()
+    o = tls_session('pin=' + pin, NET, cert, key)
+    kk = kats(o)
+    check('tls 1.3: handshake with a pinned Ed25519 key succeeds', kk.get('tls') == '1', o[-800:])
+    check('tls 1.3: http response decrypted (HTTP/1.0 200 ok)', kk.get('thd') == b'HTTP/1.0 200'.hex(), str(kk))
+    check('tls 1.3: multi-record response received intact', int(kk.get('tln', '0')) > 1000, str(kk))
+    bad = ('00' if pin[:2] != '00' else '01') + pin[2:]
+    o = tls_session('pin=' + bad, NET, cert, key)
+    kk = kats(o)
+    check('tls 1.3: a wrong pinned key is refused (certificate mismatch)', kk.get('tls') == '0' and kk.get('tfc') == '22', o[-500:])
     print('\n%d failed' % len(fails) if fails else '\nall tls/crypto tests passed')
     sys.stdout.flush()
     os._exit(1 if fails else 0)

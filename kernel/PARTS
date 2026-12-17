@@ -50,6 +50,9 @@ sha.p
 curve25519.p
 aead.p
 ed25519.p
+rng.p
+x509.p
+tls.p
 build/tlsvec.p
 tlstest.p
 nettest.p

@@ -1,7 +1,7 @@
 ; T3: ChaCha20 (RFC 8439), Poly1305 and the ChaCha20-Poly1305 AEAD used by TLS 1.3 records.
 static CCX 64
 static CCK 64
-static CCM 4352
+static CCM 17664
 static CCD 64
 
 fn ccqr x:buf a:i64 b:i64 c:i64 d:i64
@@ -386,20 +386,24 @@ fn aead_mac d:buf tagout:i64 ctext:i64 !hw
   okb = static CCO
   oka = addr okb
   call cc_block key nonce 0 oka
-  call mem_zero ma 4352
-  call mem_copy ma aad an
   ap = add an 15
   ap = and ap -16
-  cp = add ma ap
-  call mem_copy cp ctext cn
   tp = add ap cn
   tp = add tp 15
   tp = and tp -16
+  tl = add tp 16
+  if ugt tl 17664
+    call mem_zero tagout 16
+    ret
+  end
+  call mem_zero ma tl
+  call mem_copy ma aad an
+  cp = add ma ap
+  call mem_copy cp ctext cn
   lp = add ma tp
   wl = phys lp 16
   st64 wl 0 an
   st64 wl 1 cn
-  tl = add tp 16
   call poly1305 oka ma tl tagout
 endfn
 

@@ -60,4 +60,30 @@ o.append("  r = 0")
 for i, b in enumerate(L.to_bytes(32, 'little')):
     if b: o.append("  if eq i %d\n    r = %d\n  end" % (i, b))
 o.append("  ret r\nendfn")
+LABELS = {1: "derived", 2: "c hs traffic", 3: "s hs traffic", 4: "c ap traffic", 5: "s ap traffic",
+          6: "key", 7: "iv", 8: "finished", 9: "res master"}
+OUTLEN = {6: 32, 7: 12}
+o.append("; writes the HkdfLabel for label id at dst: returns its length is not needed; layout below")
+o.append("fn tls_label_len id:i64 -> i64")
+for k, v in LABELS.items():
+    o.append("  if eq id %d\n    ret %d\n  end" % (k, len(v)))
+o.append("  ret 0\nendfn")
+o.append("fn tls_label_out id:i64 -> i64")
+for k in LABELS:
+    o.append("  if eq id %d\n    ret %d\n  end" % (k, OUTLEN.get(k, 32)))
+o.append("  ret 32\nendfn")
+o.append("fn tls_label_put id:i64 dst:i64 !hw")
+o.append("  w = phys dst 32")
+for k, v in LABELS.items():
+    o.append("  if eq id %d" % k)
+    for i, ch in enumerate(v): o.append("    st8 w %d %d" % (i, ord(ch)))
+    o.append("  end")
+o.append("endfn")
+lab = b"TLS 1.3, server CertificateVerify"
+o.append("; the CertificateVerify label (33 bytes) and a zero byte at va + 64")
+o.append("fn tls_cv_label va:i64 !hw")
+o.append("  w = phys va 100")
+for i, ch in enumerate(lab): o.append("  st8 w %d %d" % (64 + i, ch))
+o.append("  st8 w %d 0" % (64 + len(lab)))
+o.append("endfn")
 print("\n".join(o))
