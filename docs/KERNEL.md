@@ -4,8 +4,7 @@ Everything here is P-Type, built by the self-hosted compiler `pc` (P-Type 1.1) w
 `tools/build.sh` concatenates `kernel/PARTS` (plus the generated `build/kgen.p`) into `build/neos.bin`, a multiboot
 image. `python3 tests/test_kernel.py` boots it in QEMU and checks it (self tests, forced faults, input).
 
-x86-64 only for now. The AArch64 kernel needs a bare-metal target in P-Type's AArch64 back end, which does not
-exist yet (the self-hosted compiler is x86-64; AArch64 is still the Python back end). It is the next WS9 item.
+This document describes the x86-64 kernel. The AArch64 kernel (QEMU virt) is in [ARM64.md](ARM64.md).
 
 ## Map of the code
 
