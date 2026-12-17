@@ -59,8 +59,8 @@ try:
     q.typ('cat /home/neo/hi.txt'); q.press('ret', settle=1); time.sleep(15)
     after = shot(q, 'os_cat')
     Image.fromarray(after.astype(np.uint8)).save('build/os-cat.png')
-    # one red line is the prompt; a missing file would add a red error line below it
-    check(red_bands(after) == 1, 'boot 2: the account and the saved file came back (cat prints no error)')
+    # two red lines are the prompts (before and after the command); a missing file would add a red error line between them
+    check(red_bands(after) == 2, 'boot 2: the account and the saved file came back (cat prints no error)')
 finally:
     open('build/os-boot2.log', 'w').write(q.dbg())
     q.close()
