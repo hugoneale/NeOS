@@ -35,7 +35,7 @@ python3 P-Language/tools/aplm/mkmodel.py qwen2.5-coder-1.5b-instruct.gguf models
 AI_MODEL=models/qwen2.5-coder-1.5b-q4.nem tools/build-iso-ai.sh      # build/neos-ai.iso
 ```
 
-`AI_MODEL` makes the model the first static of the loader (address 0x248000) and the RAM disk the second; `tools/mkiso_ai.py` writes both into the
+`AI_MODEL` makes the model the first static of the loader (address 0x648000) and the RAM disk the second; `tools/mkiso_ai.py` writes both into the
 multiboot kernel file, so GRUB loads them into RAM with the kernel. Use at least **2 GB of RAM**. Without `AI_MODEL` the build is the standard
 image (a 4 KiB empty model slot; VEGA says no model is installed).
 `tools/mkiso_py.py` builds the ISO with `grub-mkimage` and pycdlib when xorriso is not installed (that is how the first NeOS-AI ISO was made).
@@ -44,7 +44,7 @@ image (a 4 KiB empty model slot; VEGA says no model is installed).
 
 * Verified: the P-Type runtime against a float reference (tiny random model in `tests/test_aplm.py`, and the real model token for token), VEGA
   answering through the real model in the Linux shell simulator (`tools/build_sim.sh` with `AI_MODEL`, model read from `/tmp/neos.nem`),
-  ISO structure (multiboot header, model at 0x248000, drive marker at 0x3b7cc000).
+  ISO structure (multiboot header, model at 0x648000, drive marker at 0x3b7cc000).
 * **Not yet verified: booting the NeOS-AI ISO** (the authoring sandbox has no QEMU) and the Bedrock agent on hardware or in a VM.
 * Speed: about 1.75 s per token natively; inside a software-emulated VM expect one to two orders of magnitude slower, so use KVM, WHPX or real hardware.
 * The kernel-core work (memory above 4 GiB, a page allocator) must treat [0x100000, bss end) as reserved: the model is inside it.

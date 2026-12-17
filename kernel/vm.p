@@ -1,6 +1,6 @@
 ; K2: 4-level paging. The kernel replaces the boot page tables (identity map of the first 4 GiB) with its own:
 ;  - identity map of all RAM and of the first 4 GiB (2 MiB pages; RAM write-back, everything else uncached),
-;  - the first 2 MiB in 4 KiB pages: page 0 absent (null guard), 0x100000-0x1fffff read-only code,
+;  - the first 2 MiB in 4 KiB pages: page 0 absent (null guard), 0x100000-0x5fffff read-only code (the boot tables, stack and statics start at 6 MiB),
 ;  - everything else no-execute, write-protect on.
 ; Frames above 4 GiB are reachable through that identity map; kernel virtual areas (heap, stacks) live at
 ; 0x40_0000_0000 and up and are mapped page by page from the frame allocator.
@@ -150,6 +150,18 @@ fn vm_init !hw
   end
   x = or pt 3
   call pt_set pd0 0 x
+  ; 0x200000-0x5fffff: the rest of the code area (the image may be up to 5 MiB since the compiler's layout moved the
+  ; statics to 6 MiB): read-only and executable, 2 MiB pages
+  for i 1 3
+    base = shl i 21
+    attr = 0x81
+    ram = call is_ram base MIB2
+    if eq ram 0
+      attr = or attr 0x18
+    end
+    x = or base attr
+    call pt_set pd0 i x
+  end
   st64 s 0 pml4
   setcr3 pml4
   c = cr0

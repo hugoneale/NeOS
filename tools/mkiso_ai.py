@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """NeOS-AI image: the language model and the drive image ride inside the multiboot kernel file, so GRUB loads both into RAM.
-Build the loader with AI_MODEL=model.nem tools/build-boot.sh first: that makes MODEL the first static (0x248000) and DISK the second.
+Build the loader with AI_MODEL=model.nem tools/build-boot.sh first: that makes MODEL the first static (0x648000) and DISK the second.
 usage: mkiso_ai.py neboot.bin disk.img model.nem out.bin"""
 import struct, sys, shutil
-CB, DATA = 0x100000, 0x248000
+CB, DATA = 0x100000, 0x648000
 kp, dp, mp, op = sys.argv[1:5]
 k = bytearray(open(kp, 'rb').read()); disk = open(dp, 'rb').read(); msz = __import__('os').path.getsize(mp)
 magic, flags, chk, hdr, load, load_end, bss_end, entry = struct.unpack('<8I', k[:32])

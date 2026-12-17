@@ -1,0 +1,45 @@
+; The same calls as shell/agentui.p for the builds without the Bedrock agents (shell simulator, stand-alone NeBoot):
+; the Task Manager's Agents tab shows that they are not installed.
+fn agx_start
+endfn
+fn agx_have -> i64
+  ret 0
+endfn
+fn agx_tick
+endfn
+fn agx_count -> i64
+  ret 0
+endfn
+fn agx_id i:i64 -> i64
+  ret 0
+endfn
+fn agx_name i:i64 dst:buf -> i64
+  ret 0
+endfn
+fn agx_state i:i64 -> i64
+  ret 0
+endfn
+fn agx_mandate i:i64 -> i64
+  ret 0
+endfn
+fn agx_done i:i64 -> i64
+  ret 0
+endfn
+fn agx_run i:i64 -> i64
+  ret 9
+endfn
+fn agx_pending -> i64
+  ret 0
+endfn
+fn agx_approve yes:i64 -> i64
+  ret 0
+endfn
+fn agx_report dst:buf max:i64 -> i64
+  ret 0
+endfn
+fn agx_ledger -> i64
+  ret 0
+endfn
+fn agx_verify -> i64
+  ret 0
+endfn

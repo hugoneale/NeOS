@@ -1,6 +1,10 @@
 ; Console and basic printing: COM1 (115200 8N1), the QEMU debug console, and exit through isa-debug-exit.
 static KTXT 512
 static KNUM 32
+; the kernel log ring: every byte written to the console is also kept here, so the Bedrock agents (shell/agentui.p) can read
+; what the kernel said (panic bundles included). KLW word 0: bytes ever written
+static KLR 8192
+static KLW 8
 
 fn ser_init !hw
   outb 0x3f9 0
@@ -13,6 +17,13 @@ fn ser_init !hw
 endfn
 
 fn putc c:i64 !hw
+  kw = static KLW
+  kn = ld64 kw 0
+  kr = static KLR
+  ki = urem kn 8192
+  st8 kr ki c
+  kn = add kn 1
+  st64 kw 0 kn
   outb DEBUGCON c
   loop
     s = inb 0x3fd
@@ -84,3 +95,17 @@ fn kexit code:i64 !hw
   end
 endfn
 
+
+; bytes ever written to the log ring, and byte number i (counted from the start of the log; only the last 8192 are kept)
+fn klog_total -> i64
+  kw = static KLW
+  r = ld64 kw 0
+  ret r
+endfn
+
+fn klog_byte i:i64 -> i64
+  kr = static KLR
+  j = urem i 8192
+  r = ld8 kr j
+  ret r
+endfn

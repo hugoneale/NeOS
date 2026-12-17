@@ -258,3 +258,18 @@ ST_ON|On
 ST_OFF|Off
 CLOCK12|9:41 AM
 CLOCK24|09:41
+TM_AGENTS|Agents
+AG_RUN|Run
+AG_ALLOW|Allow
+AG_DENY|Deny
+AG_ASLEEP|Asleep
+AG_AWAKE|Awake
+AG_ASKING|Waiting for you
+AG_LEDGER|Ledger entries
+AG_CHAIN_OK|chain intact
+AG_CHAIN_BAD|chain broken at entry
+AG_REPORT|Report
+AG_NOBUILD|The Bedrock agents are not part of this build.
+AG_DONE|tasks done
+AG_LEVEL|level
+AG_HINT|Run an agent to see what it found. Tools that change things ask you first.

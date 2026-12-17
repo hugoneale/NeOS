@@ -14,6 +14,6 @@ mkdir -p build/reflex && python3 "$PTYPE/tools/aplm/reflex_train.py" build/refle
 # AI_MODEL=model.nem makes MODEL as large as the file and sim_linux reads it from the file named by NEOS_MODEL; without it VEGA reports "no model"
 if [ -n "$AI_MODEL" ]; then SZ=$(( ($(wc -c < "$AI_MODEL") + 4095) / 4096 * 4096 )); else SZ=4096; fi
 echo "static MODEL $SZ" > build/model_static.p
-cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p shell/text.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p shell/ui.p shell/input.p ai/vega.p sim/sim_linux.p | "$PC" > build/neos-sim
+cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p shell/text.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p shell/ui.p shell/input.p ai/vega.p sim/sim_linux.p | "$PC" > build/neos-sim
 chmod +x build/neos-sim
 echo "built build/neos-sim ($(wc -c < build/neos-sim) bytes)"
