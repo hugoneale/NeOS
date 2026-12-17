@@ -4,6 +4,7 @@
 #   tools/build-iso.sh   -> build/neos.iso (self-contained) and build/disk.img (only for IDE-attached use)
 set -e
 cd "$(dirname "$0")/.."
+tools/build-boot.sh   # also writes the drive pieces (asset pack, Bedrock image)
 tools/build-os.sh
 python3 tools/mkdisk.py build/disk.img
 rm -rf build/iso && mkdir -p build/iso/boot/grub

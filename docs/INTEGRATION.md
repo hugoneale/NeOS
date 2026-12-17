@@ -31,6 +31,15 @@ The NeFS volume NeBoot seals is 4096 sectors (2 MiB), so `/home` holds about 1.5
 On the ISO the drive is RAM, so everything lasts until the VM stops; attach an IDE disk (`tools/mkdisk.py`, `-drive file=disk.img,if=ide`)
 and NeBoot then uses that drive and the data survives power cycles.
 
+## VEGA
+
+VEGA (chat window, Reflex Engine, Bedrock agents) is part of the same image. Without a model file she answers that no model is
+installed, and the Reflex Engine still runs (the window shows its idle slice and prefetch). `AI_MODEL=model.nem tools/build-iso.sh`
+packs a language model into the ISO as well (VM with at least 2 GB of RAM); see [AI.md](AI.md). Not tested here: a real model
+file was not available, only that the packaging step builds.
+
+![VEGA in the combined ISO](img/os-vega.png)
+
 ## Network
 
 `net_thread` (boot/os.p) owns the stack: `net_init` finds a NIC (virtio-net, e1000, e1000e, RTL8139), `dhcp_run`
