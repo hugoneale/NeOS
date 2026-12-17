@@ -60,4 +60,10 @@ tls.p
 build/tlsvec.p
 tlstest.p
 nettest.p
+hda.p
+ac97.p
+mixer.p
+build/chimegen.p
+chime.p
+audtest.p
 main.p

@@ -22,8 +22,9 @@ python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic
 | K3: preemptive scheduler with priority classes and a policy table, kernel threads, capabilities, synchronous IPC with capability transfer and revocation | done |
 | A0: core apps in P-Type: Files, Settings, Text Editor, Terminal (neosh), Calculator, Image Viewer, Task Manager, on an app SDK and a RAM file system interface; see [docs/APPS.md](docs/APPS.md), `tests/test_apps.py` | done |
 | ST1: PCI, virtio-blk, AHCI and NVMe drivers; NeSecure volume in the kernel; NeFS with a journal; VFS; saved settings and accounts that survive reboot | done, see [docs/STORAGE.md](docs/STORAGE.md) |
-| K3b: ring 3, syscalls, per-process address spaces | next |
 | A64: AArch64 kernel on QEMU virt: boot, exceptions, GICv2 + timer, MMU, frame allocator, heap, preemptive scheduler, capabilities, IPC; all in P-Type | done, see [docs/ARM64.md](docs/ARM64.md) (`tools/build_a64.sh`, `tests/test_kernel_a64.py`) |
+| AU: Intel HDA and AC'97 drivers, 8-voice mixer, boot chime (P-Type), tested by recording QEMU's sound card | done, see [docs/AUDIO.md](docs/AUDIO.md) |
+| K3b: ring 3, syscalls, per-process address spaces | next |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done in the shell simulator, see [docs/AI.md](docs/AI.md); ISO boot not yet tested |
 | AI2: agent harness (mandates, user approval, hash-chained ledger) and five agents: Quack, Gremlin, Wrench, Town Crier, Sparkplug (drafts drivers, gated, staged to the inactive slot) | done as P-Type with tests (`tests/test_agents.py`); not yet fed by the kernel or shown in the shell, see [docs/AGENTS.md](docs/AGENTS.md) |

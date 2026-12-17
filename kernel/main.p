@@ -25,6 +25,7 @@ fn wait_ticks n:i64 !hw
     if uge now lim
       break
     end
+    call mix_poll
     sti
     hlt
   end
@@ -38,6 +39,7 @@ fn wait_lticks n:i64 !hw
     if uge now lim
       break
     end
+    call mix_poll
     sti
     hlt
   end
@@ -168,6 +170,7 @@ fn main -> i64 !hw
   call pic_mask 0 1
   sti
   call k1_tests
+  call audio_boot
   call k2_tests
   call k3_tests
   call k4_tests
@@ -177,6 +180,7 @@ fn main -> i64 !hw
   call net_tests
   call crypto_tests
   call wifi_tests
+  call audio_tests
   call usb_input_test
   call forced_panic
   call k2_forced
