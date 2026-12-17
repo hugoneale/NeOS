@@ -440,7 +440,7 @@ fn der_find_ed25519 a:i64 n:i64 -> i64 !hw
     ret -1
   end
   w = phys a n
-  lim = sub n 40
+  lim = sub n 39
   r = -1
   for i 0 lim
     if lt r 0
@@ -505,6 +505,8 @@ endfn
 ; handshake with the server on connected socket s. host is the name for SNI. Returns 1 on success.
 fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
   call ts6 0 s
+  call ts6 13 host
+  call ts6 14 hn
   call ts6 1 1
   call ts6 2 0
   call ts6 3 0
@@ -684,7 +686,18 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
           ret 0
         end
       else
-        okc = call x509_chain der dl
+        e3 = sub eo 3
+        q0 = ld8 hb e3
+        e4 = add e3 1
+        q1 = ld8 hb e4
+        e5 = add e3 2
+        q2 = ld8 hb e5
+        ll3 = shl q0 16
+        q1 = shl q1 8
+        ll3 = or ll3 q1
+        ll3 = or ll3 q2
+        lst = add ha eo
+        okc = call x509_chain lst ll3
         if eq okc 0
           call tls_fail 4
           ret 0

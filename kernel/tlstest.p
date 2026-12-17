@@ -203,8 +203,8 @@ static TLN 64
 static TLR 4096
 static TLP2 64
 
-; parse 64 hex digits following "pin=" on the command line into dst; 1 if found
-fn cmd_pin dst:i64 -> i64 !hw
+; parse 64 hex digits following the 4-byte tag (packed little-endian, e.g. "pin=") on the command line into dst
+fn cmd_key tag:i64 dst:i64 -> i64 !hw
   c = static CMD
   m = static MBS
   n = ld64 m 2
@@ -214,41 +214,40 @@ fn cmd_pin dst:i64 -> i64 !hw
   end
   lim = sub n 67
   for i 0 lim
-    a = ld8 c i
-    i1 = add i 1
-    b = ld8 c i1
-    i2 = add i 2
-    d = ld8 c i2
-    i3 = add i 3
-    e = ld8 c i3
-    if eq a 0x70
-      if eq b 0x69
-        if eq d 0x6e
-          if eq e 0x3d
-            w = phys dst 32
-            for k 0 32
-              j = shl k 1
-              j = add j i
-              j = add j 4
-              h = ld8 c j
-              j1 = add j 1
-              l = ld8 c j1
-              if ugt h 57
-                h = sub h 39
-              end
-              if ugt l 57
-                l = sub l 39
-              end
-              h = sub h 48
-              l = sub l 48
-              h = shl h 4
-              h = or h l
-              st8 w k h
-            end
-            r = 1
-          end
-        end
+    ok = 1
+    for k 0 4
+      x = ld8 c i
+      j = add i k
+      x = ld8 c j
+      sh = shl k 3
+      want = shr tag sh
+      want = and want 255
+      if ne x want
+        ok = 0
       end
+    end
+    if ne ok 0
+      w = phys dst 32
+      for k 0 32
+        j = shl k 1
+        j = add j i
+        j = add j 4
+        h = ld8 c j
+        j1 = add j 1
+        l = ld8 c j1
+        if ugt h 57
+          h = sub h 39
+        end
+        if ugt l 57
+          l = sub l 39
+        end
+        h = sub h 48
+        l = sub l 48
+        h = shl h 4
+        h = or h l
+        st8 w k h
+      end
+      r = 1
     end
   end
   ret r
@@ -272,9 +271,13 @@ fn tls_net_test !hw
   end
   pb = static TLP2
   pa = addr pb
-  hp = call cmd_pin pa
+  hp = call cmd_key 0x3d6e6970 pa
   if ne hp 0
     call tls_set_pin pa
+  end
+  ca = call cmd_key 0x3d316163 pa
+  if ne ca 0
+    call x509_add_anchor pa
   end
   nb = static TLN
   na = addr nb
