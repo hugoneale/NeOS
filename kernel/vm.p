@@ -1,0 +1,272 @@
+; K2: 4-level paging. The kernel replaces the boot page tables (identity map of the first 4 GiB) with its own:
+;  - identity map of all RAM and of the first 4 GiB (2 MiB pages; RAM write-back, everything else uncached),
+;  - the first 2 MiB in 4 KiB pages: page 0 absent (null guard), 0x100000-0x1fffff read-only code,
+;  - everything else no-execute, write-protect on.
+; Frames above 4 GiB are reachable through that identity map; kernel virtual areas (heap, stacks) live at
+; 0x40_0000_0000 and up and are mapped page by page from the frame allocator.
+const PTE_P 1
+const PTE_W 2
+const PTE_U 4
+const PTE_PWT 8
+const PTE_PCD 0x10
+const PTE_PS 0x80
+const PTE_NX 0x8000000000000000
+const PTE_ADDR 0x000ffffffffff000
+const GIB 0x40000000
+const MIB2 0x200000
+static VMS 64
+; VMS words: 0 pml4 (physical), 1 ready, 2 identity top, 3 huge-page size used (2M)
+
+fn pt_get t:i64 i:i64 -> i64 !hw
+  w = phys t 4096
+  r = ld64 w i
+  ret r
+endfn
+
+fn pt_set t:i64 i:i64 x:i64 !hw
+  w = phys t 4096
+  st64 w i x
+endfn
+
+; a zeroed table frame
+fn pt_new -> i64 !hw
+  s = static VMS
+  r = 0
+  rdy = ld64 s 1
+  if eq rdy 0
+    r = call pmm_alloc_low
+  else
+    r = call pmm_alloc
+  end
+  if eq r 0
+    call kpanic 3
+  end
+  w = phys r 4096
+  for i 0 512
+    st64 w i 0
+  end
+  ret r
+endfn
+
+; is the 2 MiB region at base fully RAM according to the memory map
+fn is_ram base:i64 len:i64 -> i64 !hw
+  m = static MBS
+  ma = ld64 m 3
+  ml = ld64 m 4
+  off = 0
+  r = 0
+  while ult off ml
+    e = add ma off
+    w = phys e 24
+    size = ld32 w 0
+    blo = ld32 w 1
+    bhi = ld32 w 2
+    llo = ld32 w 3
+    lhi = ld32 w 4
+    ty = ld32 w 5
+    b = shl bhi 32
+    b = or b blo
+    l = shl lhi 32
+    l = or l llo
+    if eq ty 1
+      be = add b l
+      le = add base len
+      if ule b base
+        if uge be le
+          r = 1
+        end
+      end
+    end
+    off = add off size
+    off = add off 4
+  end
+  ret r
+endfn
+
+; physical top of everything the identity map must cover: at least 4 GiB
+fn vm_top -> i64
+  t = call pmm_top
+  t = shl t 12
+  if ult t 0x100000000
+    t = 0x100000000
+  end
+  t = add t 0x1fffff
+  t = and t 0xffffffffffe00000
+  ret t
+endfn
+
+fn vm_init !hw
+  s = static VMS
+  top = call vm_top
+  st64 s 2 top
+  ; no-execute pages need EFER.NXE
+  e = rdmsr 0xc0000080
+  e = or e 0x800
+  wrmsr 0xc0000080 e
+  pml4 = call pt_new
+  pdpt = call pt_new
+  x = or pdpt 3
+  call pt_set pml4 0 x
+  ngib = shr top 30
+  for g 0 ngib
+    pd = call pt_new
+    x = or pd 3
+    call pt_set pdpt g x
+    gb = shl g 30
+    for i 0 512
+      base = shl i 21
+      base = add base gb
+      attr = 0x83
+      attr = or attr PTE_NX
+      ram = call is_ram base MIB2
+      if eq ram 0
+        attr = or attr 0x18
+      end
+      x = or base attr
+      call pt_set pd i x
+    end
+  end
+  ; split the first 2 MiB into 4 KiB pages
+  pd0 = call pt_get pdpt 0
+  pd0 = and pd0 PTE_ADDR
+  pt = call pt_new
+  for i 0 512
+    pa = shl i 12
+    x = 0
+    if ugt i 0
+      x = or pa 3
+      x = or x PTE_NX
+    end
+    if uge i 160
+      if ult i 192
+        x = or x 0x18
+      end
+    end
+    if uge i 256
+      x = pa
+      x = or x 1
+    end
+    call pt_set pt i x
+  end
+  x = or pt 3
+  call pt_set pd0 0 x
+  st64 s 0 pml4
+  setcr3 pml4
+  c = cr0
+  c = or c 0x10000
+  setcr0 c
+  st64 s 1 1
+endfn
+
+; address of the page-table entry for va, or 0. create: build missing tables. A 2 MiB / 1 GiB page on the way
+; is split into 4 KiB pages when create is set, otherwise the walk stops and returns 0.
+fn vm_pte va:i64 create:i64 -> i64 !hw
+  s = static VMS
+  t = ld64 s 0
+  lvl = 3
+  r = 0
+  loop
+    sh = mul lvl 9
+    sh = add sh 12
+    i = shr va sh
+    i = and i 511
+    e = call pt_get t i
+    if eq lvl 0
+      r = mul i 8
+      r = add r t
+      break
+    end
+    p = and e 1
+    if eq p 0
+      if eq create 0
+        break
+      end
+      n = call pt_new
+      x = or n 7
+      call pt_set t i x
+      e = x
+    end
+    h = and e PTE_PS
+    if ne h 0
+      if eq create 0
+        break
+      end
+      call vm_split t i lvl
+      e = call pt_get t i
+    end
+    t = and e PTE_ADDR
+    lvl = sub lvl 1
+  end
+  ret r
+endfn
+
+; replace a 2 MiB entry (lvl 1) by a table of 4 KiB entries with the same attributes
+fn vm_split t:i64 i:i64 lvl:i64 !hw
+  if ne lvl 1
+    call kpanic 5
+  end
+  e = call pt_get t i
+  base = and e PTE_ADDR
+  attr = and e 0x8000000000000fff
+  attr = xor attr PTE_PS
+  nt = call pt_new
+  for k 0 512
+    pa = shl k 12
+    pa = add pa base
+    x = or pa attr
+    call pt_set nt k x
+  end
+  x = or nt 7
+  call pt_set t i x
+endfn
+
+fn vm_map va:i64 pa:i64 flags:i64 !hw
+  a = call vm_pte va 1
+  if eq a 0
+    call kpanic 5
+  end
+  x = or pa flags
+  x = or x 1
+  pt = and a 0xfffffffffffff000
+  i = and a 0xfff
+  i = shr i 3
+  call pt_set pt i x
+  invlpg va
+endfn
+
+; unmap one page, returns the physical address that was there (0 if none)
+fn vm_unmap va:i64 -> i64 !hw
+  a = call vm_pte va 0
+  r = 0
+  if ne a 0
+    pt = and a 0xfffffffffffff000
+    i = and a 0xfff
+    i = shr i 3
+    e = call pt_get pt i
+    p = and e 1
+    if ne p 0
+      r = and e PTE_ADDR
+      call pt_set pt i 0
+      invlpg va
+    end
+  end
+  ret r
+endfn
+
+fn vm_translate va:i64 -> i64 !hw
+  a = call vm_pte va 0
+  r = 0
+  if ne a 0
+    pt = and a 0xfffffffffffff000
+    i = and a 0xfff
+    i = shr i 3
+    e = call pt_get pt i
+    p = and e 1
+    if ne p 0
+      r = and e PTE_ADDR
+      off = and va 0xfff
+      r = add r off
+    end
+  end
+  ret r
+endfn

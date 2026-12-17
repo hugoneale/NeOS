@@ -1,0 +1,242 @@
+; sim_linux.p: run the real shell as a Linux program. Reads a script on stdin, one command per line:
+;   M x y | D x y | U x y     pointer move, button down, button up
+;   K code mods               key
+;   T                         tick (clients answer pending configures)
+;   S                         render the frame and write it to stdout as a PPM
+;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
+; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
+const SW 1920
+; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+fn sim_clock
+  t = call gget G_TICK
+  t = add t 1
+  t = mul t 33
+  call mo_clock_set t
+endfn
+const SH 1080
+static FB 8294400
+static PPM 6220900
+static IN 65536
+static OUTB 8
+static HDR 32
+static CUR 8
+
+; the asset pack (build/assets.bin) comes first on stdin, then the script
+fn cursor_in_fb -> i64
+  ret 1
+endfn
+
+fn rd_assets !os
+  a = static ASSETS
+  tot = len a
+  n = 0
+  while lt n tot
+    r0 = sub tot n
+    r1 = r0
+    if gt r1 1048576
+      r1 = 1048576
+    end
+    s = slice a n r1
+    r = syscall 0 0 s
+    if le r 0
+      ret
+    end
+    n = add n r
+  end
+endfn
+
+fn rd_all -> i64 !os
+  b = static IN
+  n = 0
+  loop
+    s = slice b n 4096
+    r = syscall 0 0 s
+    if le r 0
+      break
+    end
+    n = add n r
+    if gt n 61000
+      break
+    end
+  end
+  ret n
+endfn
+
+fn emit_ppm fb:buf !os
+  o = static PPM
+  ; header: P6, 1920 1080, 255
+  st8 o 0 80
+  st8 o 1 54
+  st8 o 2 10
+  st8 o 3 49
+  st8 o 4 57
+  st8 o 5 50
+  st8 o 6 48
+  st8 o 7 32
+  st8 o 8 49
+  st8 o 9 48
+  st8 o 10 56
+  st8 o 11 48
+  st8 o 12 10
+  st8 o 13 50
+  st8 o 14 53
+  st8 o 15 53
+  st8 o 16 10
+  k = 17
+  m = mul SW SH
+  for i 0 m
+    c = ld32 fb i
+    r = shr c 16
+    r = and r 255
+    st8 o k r
+    k = add k 1
+    g = shr c 8
+    g = and g 255
+    st8 o k g
+    k = add k 1
+    bl = and c 255
+    st8 o k bl
+    k = add k 1
+  end
+  p = 0
+  while lt p k
+    q = sub k p
+    s = slice o p q
+    r = syscall 1 1 s
+    if le r 0
+      ret
+    end
+    p = add p r
+  end
+endfn
+
+fn fail line:i64 !os
+  b = static OUTB
+  st8 b 0 70
+  d = urem line 10
+  d = add d 48
+  t = udiv line 10
+  t = urem t 10
+  t = add t 48
+  st8 b 1 t
+  st8 b 2 d
+  st8 b 3 10
+  s = slice b 0 4
+  r = syscall 1 2 s
+endfn
+
+fn main -> i64 !os
+  fb = static FB
+  in = static IN
+  call rd_assets
+  n = call rd_all
+  call shell_init
+  bad = 0
+  line = 0
+  pos = 0
+  while lt pos n
+    op = ld8 in pos
+    pos = add pos 1
+    ; parse up to two numbers (optional minus) on this line
+    a = 0
+    bb = 0
+    c = 0
+    which = 0
+    neg = 0
+    while lt pos n
+      ch = ld8 in pos
+      pos = add pos 1
+      if eq ch 10
+        break
+      end
+      if eq ch 32
+        which = add which 1
+      end
+      if eq ch 45
+        neg = 1
+      end
+      if ge ch 48
+        if le ch 57
+          d = sub ch 48
+          if eq which 1
+            a = mul a 10
+            a = add a d
+          end
+          if eq which 2
+            bb = mul bb 10
+            bb = add bb d
+          end
+          if eq which 3
+            c = mul c 10
+            c = add c d
+          end
+        end
+      end
+    end
+    line = add line 1
+    if eq op 77
+      call shell_event 1 a bb
+    end
+    if eq op 68
+      call shell_event 2 a bb
+    end
+    if eq op 85
+      call shell_event 3 a bb
+    end
+    if eq op 75
+      call shell_event 4 a bb
+    end
+    if eq op 84
+      call sim_clock
+      call shell_tick
+    end
+    if eq op 83
+      call sim_clock
+      call shell_tick
+      call shell_draw fb
+      call emit_ppm fb
+    end
+    if eq op 69
+      ; E what id value
+      v = 0
+      if eq a 8
+        v = call gget G_FOCUS
+      end
+      if eq a 9
+        v = call gget G_STAGE
+      end
+      if eq a 10
+        v = call gget G_START
+      end
+      if lt a 8
+        f = a
+        if eq f 1
+          v = call wget bb W_MODE
+        end
+        if eq f 2
+          v = call wget bb W_X
+        end
+        if eq f 3
+          v = call wget bb W_Y
+        end
+        if eq f 4
+          v = call wget bb W_W
+        end
+        if eq f 5
+          v = call wget bb W_H
+        end
+        if eq f 6
+          v = call wget bb W_USED
+        end
+        if eq f 7
+          v = call wget bb W_MIN
+        end
+      end
+      if ne v c
+        call fail line
+        bad = 1
+      end
+    end
+  end
+  ret bad
+endfn

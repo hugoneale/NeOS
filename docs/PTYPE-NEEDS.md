@@ -1,0 +1,38 @@
+# What NeOS needs from P-Type
+
+Found while building K0. Each item becomes a change in P-Language, with tests there.
+
+1. String literals in `pc` (core P-Type has none; K0 packs bytes into integers by hand, see `msg_*` in `kernel/kernel.p`). Needs the preprocessor ported into `pc`.
+2. (done in P-Type 1.1) Interrupt handlers: `isr`/`esr` function forms, `iframe`, `lidt`/`lgdt`/`ltr`.
+3. `pc` support for `static` data larger than the stack-set buffers, and `struct`/`enum`/`table` sugar (currently Python front end only).
+4. (done in P-Type 1.1) Memory above 4 GiB: `phys addr len` windows, `setcr3`, `invlpg`, `rdmsr`/`wrmsr`, `cpuid`.
+5. Optimiser in `pc` for hot paths (renderer).
+
+## Found while building NeBoot and NeSecure
+
+6. A function takes at most 6 argument slots and a `buf` costs two, so `fn f fb:buf a b c d e` is refused (`pc` error 26). NeBoot works round it by reading the frame buffer from a `static` inside each function. Either raise the limit or allow spilling arguments to the stack.
+7. A variable first assigned inside an `if` or `else` block does not exist after it (`pc` error 4, reported on the line that later uses it). Declare it before the block. A clearer message, or function-level scope, would save time.
+8. No string literals (see 1). `boot/gentexts.py` packs every string into `st64` stores and also emits the SHA-256 constants and the keyboard maps.
+9. The self-hosted `pc` runs about 20 to 50 times slower than the optimising toolchain on pixel loops under QEMU's software emulation, so NeBoot caches the glass scene and redraws only small rectangles. Porting the optimiser into `pc` (5) would remove that workaround.
+10. Parameter names that are operation names (`sub`, `add`, ...) are silently treated as the operation.
+11. The self-hosted `pc` does not know `sext8/16/32` or `zext8/16/32` (error 55), although the language reference lists them. NeBoot uses `shl 48` then `sar 48`.
+12. `pc` error codes are bare numbers (26, 4, 34, 43, 55). A one-line message per code ("missing !hw capability", "unknown operation") would make the self-hosted compiler much quicker to use.
+13. `lib/fx.p` names: `FX_RAD` is the material blur radius and `FX_RR` the corner radius. Reading `FX_RAD` as the corner radius made a skipped-interior loop write past the frame buffer. Clearer names, or a `fx_rect_get` helper, would prevent that.
+14. Binary assets have no language support: NeBoot packs fonts and images into a hash-checked pack on the drive and reads it into a `static`. An `embed "file"` form that puts bytes into the image would remove the extra drive area for small assets.
+15. (shell) Function calls are limited to 6 parameter slots, so style/state has to go through globals (see `sty` in `shell/ui.p`). A struct/record argument form would fix this.
+16. (shell) The 5x7 built-in font has no lowercase `x` and no real anti-aliased type; the shell needs the high-resolution font from the asset pack (NeBoot thread).
+17. (fixed in P-Type, with the oP PR) `lib/fx.p` panels were limited to about one million pixels including the blur margin (4 MiB buffers), so a maximised or half-screen window trapped in the renderer. The buffers are 10 MiB now.
+18. (oP) `ms_now`-style clocks need `!hw`, which would spread through the whole shell; the host pushes the time in with `mo_clock_set` instead.
+
+## Found while building the kernel core (K1-K3)
+
+19. A ring-3 return form: `iretq` to user segments works through the saved frame (`iframe` words 17 and 20 are writable),
+    but there is no TSS/syscall helper set; `swapgs` and `sysretq` are missing for a fast syscall path.
+20. `int N` takes only a constant vector. A computed `int` would need a jump table (rare; the kernel does not need it).
+21. A 64-byte `static` indexed past its end is a trap with no message: sizes are in bytes, indexes in elements. Three
+    kernel bugs were exactly this. A compile-time "index is a constant outside the buffer" check would catch them.
+22. Function pointers: dispatch by vector is an if-chain because `fnaddr` can store an address but not call it.
+    An indirect `call` form (capability-checked) would remove the chains in `vec_dispatch` and IRQ handling.
+23. `pc` has no `popcnt`-style `ctz`/`clz`; the frame allocator scans bit by bit inside a word. `ctz` and `clz` would speed it up.
+24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
+25. AArch64 bare-metal target in the self-hosted compiler (WS9).

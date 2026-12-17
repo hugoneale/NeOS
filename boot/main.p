@@ -1,0 +1,1474 @@
+; ---------------------------------------------------------------- NeBoot main: NeSecure unlock, then the boot menu
+const MAGIC 0x313056434553454e
+const VOLSIG 0x4c4f562d534f454e
+
+fn clear_pw
+  p = static PW
+  q = static PW2
+  for i 0 64
+    st8 p i 0
+    st8 q i 0
+  end
+  n = static PWN
+  st64 n 0 0
+endfn
+
+fn pw_len -> i64
+  n = static PWN
+  r = ld64 n 0
+  ret r
+endfn
+
+; feed one key into the password buffer. returns 1 on enter
+fn pw_key key:i64 -> i64
+  n = static PWN
+  l = ld64 n 0
+  p = static PW
+  if eq key 10
+    ret 1
+  end
+  if eq key 8
+    if gt l 0
+      l = sub l 1
+      st8 p l 0
+      st64 n 0 l
+    end
+    ret 0
+  end
+  if ge key 32
+    if lt key 127
+      if lt l 32
+        st8 p l key
+        l = add l 1
+        st64 n 0 l
+      end
+    end
+  end
+  ret 0
+endfn
+
+fn gen_random out:buf off:i64 !hw
+  m = static SHM
+  p = static PW
+  pw0 = ld64 p 0
+  for i 0 6
+    e = call entropy_word
+    e = xor e pw0
+    e = mul e 0x9e3779b97f4a7c15
+    st64 m i e
+  end
+  call sha_msg 48
+  d = static DIG
+  for i 0 16
+    b = ld8 d i
+    j = add off i
+    st8 out j b
+  end
+endfn
+
+fn do_unlock !hw
+  h = static HDR
+  r = ld64 h 1
+  call kdf r
+  vv = static VFY
+  hv = slice h 48 32
+  ok = call bufeq vv hv 32
+  if eq ok 1
+    mk = static MASTER
+    kk = static KEK
+    for i 0 32
+      j = add i 80
+      a = ld8 h j
+      b = ld8 kk i
+      c = xor a b
+      st8 mk i c
+    end
+    call clear_pw
+    dn = ld64 h 3
+    call sset S_DONE dn
+    call sset S_ERR 0
+    if lt dn NSEC
+      call sset S_SCR SC_ENC
+    else
+      call menu_enter
+    end
+  else
+    call clear_pw
+    ex = add T_WRONG 1
+    call sset S_ERR ex
+    call sset S_SHAKE 12
+    call sset S_SCR SC_LOCK
+  end
+endfn
+
+fn do_setup !hw
+  h = static HDR
+  for i 0 64
+    st64 h i 0
+  end
+  st64 h 0 MAGIC
+  st64 h 1 KDF_ROUNDS
+  st64 h 2 NSEC
+  st64 h 3 0
+  call gen_random h 32
+  call kdf KDF_ROUNDS
+  vv = static VFY
+  for i 0 32
+    b = ld8 vv i
+    j = add i 48
+    st8 h j b
+  end
+  ; master key: fresh randomness, 32 bytes
+  mk = static MASTER
+  call gen_random mk 0
+  call gen_random mk 16
+  kk = static KEK
+  for i 0 32
+    a = ld8 mk i
+    b = ld8 kk i
+    c = xor a b
+    j = add i 80
+    st8 h j c
+  end
+  ok = call ata_write 0 h
+  call clear_pw
+  call sset S_DONE 0
+  call sset S_ERR 0
+  call sset S_SCR SC_ENC
+endfn
+
+; encrypt up to 64 sectors per frame, then record progress in the header
+fn enc_step !hw
+  done = call sget S_DONE
+  s = static SEC
+  h = static HDR
+  for i 0 64
+    if ge done NSEC
+      break
+    end
+    sec = add done 1
+    lba = add VOL_LBA done
+    ok = call ata_read lba s
+    call crypt_sector sec
+    ok = call ata_write lba s
+    done = add done 1
+  end
+  st64 h 3 done
+  ok = call ata_write 0 h
+  call sset S_DONE done
+endfn
+
+fn sig_ok sec:i64 !hw -> i64
+  s = static SEC
+  lba = add VOL_LBA sec
+  lba = sub lba 1
+  ok = call ata_read lba s
+  if eq ok 0
+    ret 0
+  end
+  call crypt_sector sec
+  x = ld64 s 0
+  if eq x VOLSIG
+    ret 1
+  end
+  ret 0
+endfn
+
+; Quack: the NeSecure header
+fn bed_check_header !hw
+  s = static SEC
+  ok = call ata_read 0 s
+  x = ld64 s 0
+  c1 = 0
+  if eq x MAGIC
+    a = ld64 s 2
+    b = ld64 s 3
+    if eq a NSEC
+      if eq b NSEC
+        c1 = 1
+      end
+    end
+  end
+  call sset S_C1 c1
+endfn
+
+; Gremlin: decrypt 64 sample sectors spread over the volume
+fn bed_check_volume !hw
+  good = 0
+  for i 0 64
+    sec = mul i 64
+    sec = add sec 1
+    k = call sig_ok sec
+    good = add good k
+  end
+  c3 = 0
+  if eq good 64
+    c3 = 1
+  end
+  call sset S_C3 c3
+endfn
+
+; Bedrock's own partition: read it and check it against the hash compiled into NeoBoot
+fn bed_partition_ok !hw -> i64
+  b = static BRIMG
+  ok = call ata_read_n BR_LBA BR_SECTORS b
+  if eq ok 0
+    ret 0
+  end
+  call sha_buf b BR_BYTES
+  r = call dig_eq BR_H0 BR_H1 BR_H2 BR_H3
+  ret r
+endfn
+
+; ---------------------------------------------------------------- terminal
+; make room for one more output line: returns its byte offset
+; make room for one more 96-byte line (30 lines): returns its byte offset
+; output goes to terminal tile S_TT (tile 0 is also Bedrock's trace). Its line count lives in this slot
+fn tl_cnt_slot -> i64
+  tt = call sget S_TT
+  if eq tt 0
+    ret S_TL
+  end
+  r = add S_TLC tt
+  ret r
+endfn
+
+fn tslot -> i64
+  tl = static TL
+  tt = call sget S_TT
+  base = mul tt 2880
+  cs = call tl_cnt_slot
+  c = call sget cs
+  if lt c 30
+    c1 = add c 1
+    call sset cs c1
+    o = mul c 96
+    o = add o base
+    ret o
+  end
+  for i 0 29
+    a = mul i 96
+    a = add a base
+    b = add a 96
+    for j 0 96
+      q = add b j
+      x = ld8 tl q
+      pp = add a j
+      st8 tl pp x
+    end
+  end
+  last = add base 2784
+  for j 0 96
+    pp = add last j
+    st8 tl pp 0
+  end
+  ret last
+endfn
+
+fn tprint k:i64
+  o = call tslot
+  n = call ntext k
+  tl = static TL
+  tx = static NTXT
+  for j 0 n
+    c = ld8 tx j
+    p = add o j
+    st8 tl p c
+  end
+endfn
+
+fn tprint_cmd
+  o = call tslot
+  tl = static TL
+  tx = static NTXT
+  n = call ntext T_PROMPT
+  for j 0 n
+    c = ld8 tx j
+    p = add o j
+    st8 tl p c
+  end
+  ti = static TIN
+  for j 0 60
+    c = ld8 ti j
+    if eq c 0
+      break
+    end
+    p = add o j
+    p = add p n
+    st8 tl p c
+  end
+endfn
+
+fn tclear_in
+  ti = static TIN
+  for i 0 64
+    st8 ti i 0
+  end
+endfn
+
+fn tclear_all
+  tl = static TL
+  tt = call sget S_TT
+  base = mul tt 2880
+  for i 0 2880
+    q = add base i
+    st8 tl q 0
+  end
+  cs = call tl_cnt_slot
+  call sset cs 0
+endfn
+
+fn term_enter
+  call sset S_NT 1
+  call sset S_FT 0
+  call sset S_TKND 0
+  call sset S_TT 0
+  call tclear_in
+  call tclear_all
+  call tprint T_T1
+  call tprint T_T2
+endfn
+
+fn term_exec !hw
+  ti = static TIN
+  w0 = ld64 ti 0
+  w1 = ld64 ti 1
+  call tprint_cmd
+  call tclear_in
+  if eq w0 0
+    ret
+  end
+  if ne w1 0
+    call tprint T_UNKNOWN
+    ret
+  end
+  hit = 0
+  if eq w0 0x706c6568
+    call tprint T_THELP
+    hit = 1
+  end
+  if eq w0 0x726576
+    call tprint T_VER
+    hit = 1
+  end
+  if eq w0 0x6576697264
+    call tprint T_DRIVE1
+    call tprint T_DRIVE2
+    call tprint T_DRIVE3
+    hit = 1
+  end
+  if eq w0 0x7261656c63
+    call tclear_all
+    hit = 1
+  end
+  if eq w0 0x756e656d
+    call sset S_SCR SC_MENU
+    hit = 1
+  end
+  if eq w0 0x74696c7073
+    call tile_new 0
+    hit = 1
+  end
+  if eq w0 0x73656c6966
+    call tile_new 1
+    hit = 1
+  end
+  if eq w0 0x65736f6c63
+    call tile_close
+    hit = 1
+  end
+  if eq w0 0x6b636f6c
+    ; lock: wipe the key from memory and go back to NeSecure
+    mk = static MASTER
+    for i 0 32
+      st8 mk i 0
+    end
+    call sset S_ERR 0
+    call sset S_SCR SC_LOCK
+    hit = 1
+  end
+  if eq w0 0x746f6f626572
+    call sset S_SCR SC_OFF
+    call sset S_ACT 2
+    call sset S_TMR 0
+    hit = 1
+  end
+  if eq w0 0x66666f7265776f70
+    call sset S_SCR SC_OFF
+    call sset S_ACT 1
+    call sset S_TMR 0
+    hit = 1
+  end
+  if eq hit 0
+    call tprint T_UNKNOWN
+  end
+endfn
+
+fn term_key key:i64
+  ti = static TIN
+  n = 0
+  for i 0 40
+    c = ld8 ti i
+    if eq c 0
+      break
+    end
+    n = add n 1
+  end
+  if eq key 8
+    if gt n 0
+      n = sub n 1
+      st8 ti n 0
+    end
+    ret
+  end
+  if ge key 32
+    if lt key 127
+      if lt n 38
+        st8 ti n key
+      end
+    end
+  end
+endfn
+
+; ---------------------------------------------------------------- scene cache
+; The heavy glass is drawn once per screen into SCN. Per frame only the small dynamic rectangle is restored from SCN,
+; redrawn and presented, so typing stays responsive even though the blur is done in software.
+const R_X 20
+const R_Y 21
+const R_W 22
+const R_H 23
+const S_LS 24
+const S_LSEL 25
+const S_LTK 26
+const S_FORCE 27
+const S_LP 28
+
+fn rect x:i64 y:i64 w:i64 h:i64
+  call sset R_X x
+  call sset R_Y y
+  call sset R_W w
+  call sset R_H h
+endfn
+
+const S_PI 29
+const S_FULL 30
+const S_BROK 31
+const S_RS 32
+const S_SHELL 90
+const S_XON 91
+const S_XOK 92
+
+; Cross-fade from the kept frame (XOLD) to FB straight onto the screen. FB is the retained scene (partial redraws build on it), so
+; it is never blended in place; the blend is written to the display only.
+fn xfade_present !hw
+  a = call xfade_alpha
+  lfb = mmio LFB
+  fb = static FB
+  old = static XOLD
+  m = mul SW SH
+  m = shr m 1
+  for i 0 m
+    o = ld64 old i
+    n = ld64 fb i
+    v = call blend2 o n a
+    st64 lfb i v
+  end
+endfn
+
+; draw the static layer of a screen into FB, then cache it in SCN
+fn build_static scr:i64 !hw
+  fb = static FB
+  base = static BASE
+  call copy_frame fb base
+  if eq scr SC_LOCK
+    call pw_static 0
+  end
+  if eq scr SC_SET1
+    call pw_static 1
+  end
+  if eq scr SC_SET2
+    call pw_static 2
+  end
+  if eq scr SC_WORK
+    act = call sget S_ACT
+    call work_static act
+  end
+  if eq scr SC_ENC
+    call enc_static
+  end
+  if eq scr SC_MENU
+    sel = call sget S_SEL
+    cd = call sget S_CD
+    call menu_static sel cd
+  end
+  if eq scr SC_TERM
+    call term_static
+  end
+  if eq scr SC_BED
+    call bed_static
+  end
+  if eq scr SC_NEOS
+    ; the plain warm white of the Lava Lamp Liquid render
+    n = mul SW SH
+    for i 0 n
+      st32 fb i 0xf8f3f2
+    end
+  end
+  if eq scr SC_OFF
+    act = call sget S_ACT
+    if eq act 2
+      call msg_static T_REBOOT T_BYE
+    else
+      call msg_static T_POWEROFF T_BYE
+    end
+  end
+  if eq scr SC_NODISK
+    call msg_static T_NODISK T_NODISK2
+  end
+  scn = static SCN
+  call copy_frame scn fb
+endfn
+
+; draw the dynamic layer on top of the restored rectangle; sets R_* to what must be presented
+fn draw_dyn scr:i64 ph:i64 !hw
+  call rect 0 0 0 0
+  if lt scr SC_ENC
+    n = call pw_len
+    call rect 690 494 540 110
+    call restore 690 494 540 110
+    call pw_dyn n ph
+  end
+  if eq scr SC_ENC
+    d = call sget S_DONE
+    p = mul d 100
+    p = div p NSEC
+    call rect 730 500 460 80
+    call restore 730 500 460 80
+    call enc_dyn p
+  end
+  if eq scr SC_MENU
+    cd = call sget S_CD
+    sel = call sget S_SEL
+    call rect 556 370 808 486
+    call restore 556 370 808 486
+    call menu_rows sel cd
+  end
+  if eq scr SC_TERM
+    call rect 0 45 1920 1035
+    call restore 0 45 1920 1035
+    call term_dyn ph
+    call restore 1820 8 90 30
+    call term_clock
+    call urect 1820 8 90 30
+  end
+  if eq scr SC_BED
+    call rect 150 220 1740 760
+    call restore 150 220 1740 760
+    call bed_dyn
+    call trace_dyn
+  end
+  if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      fb = static FB
+      call shell_draw fb
+      call rect 0 0 1920 1080
+    else
+      call neos_frame
+    end
+  end
+endfn
+
+; grow the present rectangle R_* to cover x,y,w,h
+fn urect x:i64 y:i64 w:i64 h:i64
+  rw = call sget R_W
+  if eq rw 0
+    call rect x y w h
+    ret
+  end
+  rx = call sget R_X
+  ry = call sget R_Y
+  rh = call sget R_H
+  x1 = add rx rw
+  y1 = add ry rh
+  x2 = add x w
+  y2 = add y h
+  if lt x rx
+    rx = x
+  end
+  if lt y ry
+    ry = y
+  end
+  if gt x2 x1
+    x1 = x2
+  end
+  if gt y2 y1
+    y1 = y2
+  end
+  w1 = sub x1 rx
+  h1 = sub y1 ry
+  call rect rx ry w1 h1
+endfn
+
+; the comet box saved from last frame (slot base S_PB), restored and added to the present rectangle
+fn prev_box_restore
+  x0 = call sget S_PB
+  b = add S_PB 1
+  y0 = call sget b
+  b = add S_PB 2
+  x1 = call sget b
+  b = add S_PB 3
+  y1 = call sget b
+  w = sub x1 x0
+  h = sub y1 y0
+  if gt w 0
+    if gt h 0
+      call restore x0 y0 w h
+      call urect x0 y0 w h
+    end
+  end
+endfn
+
+fn box_keep
+  for k 0 4
+    a = add S_BB k
+    v = call sget a
+    b = add S_PB k
+    call sset b v
+  end
+endfn
+
+fn box_clear
+  for k 0 4
+    b = add S_PB k
+    call sset b 0
+  end
+endfn
+
+; ramp of t over [t0, t1) onto [0, top]
+fn tween t:i64 t0:i64 t1:i64 top:i64 -> i64
+  if le t t0
+    ret 0
+  end
+  if ge t t1
+    ret top
+  end
+  r = sub t t0
+  r = mul r top
+  d = sub t1 t0
+  r = div r d
+  ret r
+endfn
+
+; one frame of the Lava Lamp Liquid start-up. Time is real: ticks of 2^25 TSC cycles since NeOS was chosen.
+;   0-104   a cherry comet sweeps in round the screen and lands on the pour point
+;   84-150  the abstract (flat) logo is inked from there along the tube
+;   130-240 it morphs into the clear glass, the glass arriving along the same path
+;   230-620 the cherry liquid is pumped in and round the logo: that is the loader. It keeps flowing afterwards.
+;   250-300 the NeOS / OPERATING SYSTEM lockup fades in
+fn neos_frame !hw
+  t0 = call sget S_T0
+  t = rdtsc
+  t = sub t t0
+  t = shr t NEOS_TS
+  call prev_box_restore
+  call box_clear
+  if ge t 84
+    call restore L_X L_Y L_W L_H
+    call urect L_X L_Y L_W L_H
+    fd = call tween t 84 150 70000
+    rv = call tween t 130 240 70000
+    fr = call tween t 230 620 68000
+    ; pumping: the liquid surges forward in beats on top of a steady drift
+    s = mul t 22
+    s = call fx_sin s
+    if lt s 0
+      s = sub 0 s
+    end
+    ph = mul t 210
+    pump = mul t 40
+    s2 = sar s 1
+    pump = add pump s2
+    ph = add ph pump
+    du = call tween t 560 700 30000
+    du = add du 38000
+    call lava_draw fd rv fr ph du
+  end
+  if lt t 104
+    head = call tween t 0 90 899
+    n = 110
+    if gt t 90
+      n = sub 104 t
+      n = mul n 110
+      n = div n 14
+    end
+    if gt n 0
+      call comet_box head n
+      x0 = call sget S_BB
+      b = add S_BB 1
+      y0 = call sget b
+      b = add S_BB 2
+      x1 = call sget b
+      b = add S_BB 3
+      y1 = call sget b
+      w = sub x1 x0
+      h = sub y1 y0
+      if lt t 84
+        call restore x0 y0 w h
+      end
+      call comet head n
+      call urect x0 y0 w h
+      call box_keep
+    end
+  end
+  if ge t 250
+    lk = call sget S_PI
+    if ne lk -1
+      a = call tween t 250 300 256
+      call restore 600 716 720 190
+      call urect 600 716 720 190
+      lift = sub 256 a
+      lift = shr lift 4
+      hw = shr I_WM_W 1
+      x = sub 960 hw
+      y = add 736 lift
+      call img I_WM x y I_WM_W I_WM_H a
+      hw = shr I_OPS_W 1
+      x = sub 960 hw
+      y = add 852 lift
+      call img I_OPS x y I_OPS_W I_OPS_H a
+      if ge t 300
+        call sset S_PI -1
+      end
+    end
+  end
+endfn
+
+fn pw_screen_key key:i64 scr:i64 !hw
+  if eq scr SC_LOCK
+    e = call pw_key key
+    if eq e 1
+      n = call pw_len
+      if gt n 0
+        call sset S_SCR SC_WORK
+        call sset S_ACT 1
+        call sset S_ERR 0
+      end
+    end
+    ret
+  end
+  if eq scr SC_SET1
+    e = call pw_key key
+    if eq e 1
+      n = call pw_len
+      if lt n 8
+        ex = add T_MIN 1
+        call sset S_ERR ex
+        call sset S_SHAKE 12
+      else
+        p = static PW
+        q = static PW2
+        for i 0 64
+          c = ld8 p i
+          st8 q i c
+        end
+        call sset S_ERR 0
+        n0 = static PWN
+        st64 n0 1 n
+        st64 n0 0 0
+        for i 0 64
+          st8 p i 0
+        end
+        call sset S_SCR SC_SET2
+      end
+    end
+    ret
+  end
+  if eq scr SC_SET2
+    e = call pw_key key
+    if eq e 1
+      p = static PW
+      q = static PW2
+      n0 = static PWN
+      n = ld64 n0 0
+      m = ld64 n0 1
+      same = 0
+      if eq n m
+        same = call bufeq p q 64
+      end
+      if eq same 1
+        call sset S_SCR SC_WORK
+        call sset S_ACT 2
+        call sset S_ERR 0
+      else
+        call clear_pw
+        ex = add T_MISMATCH 1
+        call sset S_ERR ex
+        call sset S_SHAKE 12
+        call sset S_SCR SC_SET1
+      end
+    end
+    ret
+  end
+endfn
+
+fn handle_key key:i64 !hw
+  scr = call sget S_SCR
+  if ne key 10
+    call sset S_ERR 0
+  end
+  if lt scr SC_ENC
+    call pw_screen_key key scr
+    ret
+  end
+  if eq scr SC_MENU
+    cd = call sget S_CD
+    if gt cd 0
+      call sset S_CD -1
+    end
+    sel = call sget S_SEL
+    if eq key 200
+      if gt sel 0
+        sel = sub sel 1
+      end
+    end
+    if eq key 201
+      if lt sel 3
+        sel = add sel 1
+      end
+    end
+    if eq key 204
+      sel = 1
+      key = 10
+    end
+    call sset S_SEL sel
+    if eq key 10
+      call menu_go sel
+    end
+    ret
+  end
+  if eq scr SC_TERM
+    call term_handle key
+    ret
+  end
+  if eq scr SC_BED
+    if eq key 27
+      call bed_leave
+      call sset S_SCR SC_MENU
+      ret
+    end
+    st0 = call sget S_BST
+    if lt st0 8
+      ret
+    end
+    bs = call sget S_BSEL
+    if eq key 202
+      bs = 0
+    end
+    if eq key 203
+      bs = 1
+    end
+    if eq key 9
+      bs = xor bs 1
+    end
+    call sset S_BSEL bs
+    if eq key 10
+      if eq bs 0
+        call bed_leave
+        call neos_enter
+      else
+        call bed_enter
+      end
+    end
+    ret
+  end
+  if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      ; the NeOS shell owns the keyboard now
+      md = call kbd_mods
+      call shell_event 4 key md
+      ret
+    end
+    if eq key 27
+      call sset S_SEL 0
+      call sset S_CD -1
+      call sset S_SCR SC_MENU
+    end
+    ret
+  end
+endfn
+
+fn menu_go sel:i64 !hw
+  call sset S_TMR 0
+  if eq sel 0
+    call neos_enter
+  end
+  if eq sel 1
+    call bed_enter
+  end
+  if eq sel 2
+    call term_enter
+    call sset S_SCR SC_TERM
+  end
+  if eq sel 3
+    call sset S_ACT 1
+    call sset S_SCR SC_OFF
+  end
+endfn
+
+fn neos_enter !hw
+  call sset S_SHELL 0
+  call sset S_TMR 0
+  call sset S_PI 0
+  t = rdtsc
+  call sset S_T0 t
+  call box_clear
+  call sset S_SCR SC_NEOS
+endfn
+
+fn bed_enter !hw
+  call sset S_TT 0
+  call tclear_all
+  call sset S_TMR 0
+  call sset S_BST 0
+  call sset S_BSEL 0
+  call sset S_C1 0
+  call sset S_C3 0
+  ok = call bed_partition_ok
+  call sset S_BROK ok
+  call ata_ro 1
+  if eq ok 1
+    call tprint T_TR1
+  end
+  call tprint T_TR2
+  call sset S_SCR SC_BED
+  call sset S_LS 255
+  call sset S_FULL 1
+endfn
+
+fn bed_leave
+  call ata_ro 0
+endfn
+
+; Bedrock's responders, one stage at a time (stage 2i+1 = responder i working, 2i+2 = done)
+fn bed_tick !hw
+  t = call sget S_TMR
+  st0 = call sget S_BST
+  nx = st0
+  if eq st0 0
+    if gt t 40
+      nx = 1
+    end
+  end
+  if eq st0 1
+    if gt t 150
+      call bed_check_header
+      call tprint T_TR3
+      call tprint T_TR4
+      nx = 3
+    end
+  end
+  if eq st0 3
+    if gt t 260
+      call bed_check_volume
+      ok = call sget S_C3
+      if eq ok 1
+        call tprint T_TR5
+      else
+        call tprint T_TR9
+      end
+      nx = 5
+    end
+  end
+  if eq st0 5
+    if gt t 380
+      ; the repair agent tries to touch the drive: the read-only partition refuses
+      h = static HDR
+      w = call ata_write 0 h
+      if eq w 0
+        call tprint T_TR8
+      end
+      call tprint T_TR6
+      nx = 7
+    end
+  end
+  if eq st0 7
+    if gt t 480
+      call tprint T_TR7
+      nx = 8
+    end
+  end
+  if ne nx st0
+    call sset S_BST nx
+    call sset S_FORCE 1
+  end
+endfn
+
+; 1 when a new ~33 ms tick has begun
+fn pulse !hw -> i64
+  t = rdtsc
+  t = shr t NEOS_TS
+  l = call sget S_LP
+  if eq t l
+    ret 0
+  end
+  call sset S_LP t
+  ret 1
+endfn
+
+fn tick_tmr pl:i64
+  if eq pl 1
+    tm = call sget S_TMR
+    tm = add tm 1
+    call sset S_TMR tm
+  end
+endfn
+
+fn work_step !hw
+  pl = call pulse
+  scr = call sget S_SCR
+  if eq scr SC_WORK
+    w = call sget S_BUSY
+    if eq w 0
+      call sset S_BUSY 1
+      ret
+    end
+    call sset S_BUSY 0
+    act = call sget S_ACT
+    if eq act 1
+      call do_unlock
+    else
+      call do_setup
+    end
+    ret
+  end
+  if eq scr SC_ENC
+    d = call sget S_DONE
+    if lt d NSEC
+      call enc_step
+    else
+      call tick_tmr pl
+      tm = call sget S_TMR
+      if gt tm 24
+        call menu_enter
+      end
+    end
+    ret
+  end
+  if eq scr SC_MENU
+    cd = call sget S_CD
+    if gt cd 0
+      ; count real seconds off the CMOS clock, so the 5 s auto-boot is 5 s however fast the machine draws
+      rs = call rtc_sec
+      lrs = call sget S_RS
+      if ne rs lrs
+        call sset S_RS rs
+        cd = sub cd 1
+        call sset S_CD cd
+        call sset S_FORCE 1
+        if eq cd 0
+          call neos_enter
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      call shell_tick
+      call sset S_FORCE 1
+      ret
+    end
+    if eq pl 1
+      call tick_tmr pl
+      call sset S_FORCE 1
+    end
+    ; the start-up has played: hand over to the NeOS shell
+    t0 = call sget S_T0
+    t = rdtsc
+    t = sub t t0
+    t = shr t NEOS_TS
+    if gt t 760
+      ; the lava-lamp start-up dissolves into the desktop
+      call shell_init
+      call xfade_start
+      call sset S_SHELL 1
+      call sset S_FORCE 1
+    end
+    ret
+  end
+  if eq scr SC_BED
+    if eq pl 1
+      call tick_tmr pl
+      call bed_tick
+    end
+    ret
+  end
+  if eq scr SC_OFF
+    call tick_tmr pl
+    tm = call sget S_TMR
+    if gt tm 40
+      act = call sget S_ACT
+      if eq act 2
+        call reboot
+      else
+        call poweroff
+      end
+    end
+    ret
+  end
+endfn
+
+fn menu_enter !hw
+  call sset S_SCR SC_MENU
+  call sset S_TMR 0
+  call sset S_SEL 0
+  call sset S_CD 6
+  rs = call rtc_sec
+  call sset S_RS rs
+endfn
+
+; read the asset pack from the plain boot area and check it against the hash compiled in
+fn load_assets !hw -> i64
+  a = static ASSETS
+  ok = call ata_read_n ASSET_LBA ASSET_SECTORS a
+  if eq ok 0
+    ret 0
+  end
+  call sha_buf a ASSET_BYTES
+  r = call dig_eq ASSET_H0 ASSET_H1 ASSET_H2 ASSET_H3
+  ret r
+endfn
+
+fn fail_screen !hw
+  fb = static FB
+  m = mul SW SH
+  for i 0 m
+    st32 fb i 0x5a0516
+  end
+  call fx_init SW SH
+  call fx_font
+  call fxset FX_INK 0xffffff
+  call fxset FX_SCALE 4
+  b = static TP
+  st64 b 0 0x4146205445535341
+  st64 b 1 0x2020202044454c49
+  s = slice b 0 12
+  call fx_text fb 80 80 s
+  call present fb
+  loop
+    hlt
+  end
+endfn
+
+; ---------------------------------------------------------------- pointer: mouse and trackpad
+; Moves and clicks become the same events the keyboard makes, so every screen works with a pointer.
+const M_PB 8
+
+; the shell draws no pointer of its own here: the screen overlay (cursor_draw) does
+fn cursor_in_fb -> i64
+  ret 0
+endfn
+
+fn mouse_dispatch !hw
+  m = static MST
+  mv = ld64 m M_MV
+  bt = ld64 m M_BT
+  lb = ld64 m M_PB
+  if eq mv 0
+    if eq bt lb
+      ret
+    end
+  end
+  st64 m M_MV 0
+  st64 m M_PB bt
+  x = ld64 m M_X
+  y = ld64 m M_Y
+  scr = call sget S_SCR
+  down = and bt 1
+  was = and lb 1
+  if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      if eq mv 1
+        call shell_event 1 x y
+      end
+      if ne down was
+        if ne down 0
+          call shell_event 2 x y
+        else
+          call shell_event 3 x y
+        end
+      end
+      ret
+    end
+  end
+  if lt scr SC_ENC
+    if ne down was
+      if ne down 0
+        if ge x 740
+          if lt x 1180
+            if ge y 650
+              if lt y 702
+                call handle_key 10
+                call sset S_FORCE 1
+              end
+            end
+          end
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_MENU
+    if ge x 586
+      if lt x 1334
+        r = sub y 398
+        if ge r 0
+          i = udiv r 106
+          rr = urem r 106
+          if lt i 4
+            if lt rr 92
+              sel = call sget S_SEL
+              if ne sel i
+                call sset S_SEL i
+                call sset S_CD -1
+                call sset S_FORCE 1
+              end
+              if ne down was
+                if ne down 0
+                  call handle_key 10
+                  call sset S_FORCE 1
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_TERM
+    if ne down was
+      if ne down 0
+        n = call sget S_NT
+        for i 0 n
+          call tile_geom i
+          tx = call sget S_G
+          ty = call sget 71
+          tw = call sget 72
+          th = call sget 73
+          dx = sub x tx
+          dy = sub y ty
+          if ult dx tw
+            if ult dy th
+              call sset S_FT i
+              call sset S_TT i
+              call tclear_in
+              call sset S_FORCE 1
+            end
+          end
+        end
+      end
+    end
+    ret
+  end
+  if eq scr SC_BED
+    if ne down was
+      if ne down 0
+        st0 = call sget S_BST
+        if ge st0 8
+          bs = 0
+          if gt x 960
+            bs = 1
+          end
+          call sset S_BSEL bs
+          call handle_key 10
+          call sset S_FORCE 1
+        end
+      end
+    end
+  end
+endfn
+
+fn neboot_main -> i64 !hw
+  fb = static FB
+  base = static BASE
+  bar = call findlfb
+  if ne bar 0xf4000000
+    call putc 33
+    hlt
+  end
+  call video_init
+  call keymap_init
+  call mouse_init
+  p = call ata_present
+  if eq p 0
+    call fail_screen
+  end
+  ok = call load_assets
+  if eq ok 0
+    call putc 88
+    call fail_screen
+  end
+  call draw_base
+  call copy_frame base fb
+  call sset S_SEL 0
+  h = static HDR
+  ok = call ata_read 0 h
+  m = ld64 h 0
+  if eq m MAGIC
+    call sset S_SCR SC_LOCK
+  else
+    call sset S_SCR SC_SET1
+  end
+  call sset S_LS 255
+  loop
+    for i 0 64
+      k = call kbd_poll
+      if ne k 0
+        call handle_key k
+        call putc 107
+        call sset S_FORCE 1
+      end
+    end
+    call mouse_dispatch
+    t = call ms_now
+    call mo_clock_set t
+    call work_step
+    xon = call sget S_XON
+    if ne xon 0
+      call mo_step
+    end
+    scr = call sget S_SCR
+    sel = call sget S_SEL
+    ls = call sget S_LS
+    lsel = call sget S_LSEL
+    full = call sget S_FULL
+    if ne scr ls
+      full = 1
+    end
+    if ne sel lsel
+      call sset S_LSEL sel
+      call sset S_FORCE 1
+    end
+    f = call sget S_FORCE
+    sh = call sget S_SHAKE
+    if gt sh 0
+      f = 1
+    end
+    tk = rdtsc
+    tk = shr tk 28
+    ltk = call sget S_LTK
+    if ne tk ltk
+      call sset S_LTK tk
+      ; only the caret screens blink; Bedrock pulses one icon; the clock follows
+      if lt scr SC_ENC
+        f = 1
+      end
+      if eq scr SC_TERM
+        f = 1
+      end
+      if eq scr SC_BED
+        if eq f 0
+          if eq full 0
+            py = call bed_pulse
+            if ge py 0
+              call present_rect 1160 py 52 52
+            end
+            hm = call rtc_hm
+            call restore 1760 1036 150 40
+            call clock_dyn hm
+            call present_rect 1760 1036 150 40
+          end
+        end
+      end
+    end
+    if eq scr SC_ENC
+      f = 1
+    end
+    if eq full 1
+      xok = call sget S_XOK
+      if ne scr ls
+        if eq xok 1
+          ; a new screen: keep the frame that is showing and fade from it to the new one
+          call xfade_keep
+          call sset S_XON 2
+        end
+      end
+      call build_static scr
+      if ne scr ls
+        mk = add scr 65
+        call putc mk
+      end
+      call sset S_LS scr
+      call sset S_LSEL sel
+      call sset S_FULL 0
+      f = 1
+    end
+    xon = call sget S_XON
+    if ne xon 0
+      f = 1
+    end
+    if eq f 1
+      ph = and tk 1
+      call draw_dyn scr ph
+      if eq scr SC_BED
+        hm = call rtc_hm
+        call restore 1760 1036 150 40
+        call clock_dyn hm
+      end
+      rw = call sget R_W
+      if ne xon 0
+        if eq xon 2
+          ; first frame of a fade: start its clock, show it, and see how long a frame takes here
+          call xfade_arm
+          ta = call ms_now
+          call xfade_present
+          tb = call ms_now
+          dt = sub tb ta
+          if gt dt 30
+            dt = mul dt 6
+            dt = call clamp dt 340 1200
+            call xfade_retime dt
+          end
+          call sset S_XON 1
+        else
+          busy = call xfade_busy
+          if eq busy 1
+            call xfade_present
+          else
+            call sset S_XON 0
+            call present fb
+          end
+        end
+      else
+      if eq full 1
+        call present fb
+        call sset S_XOK 1
+      else
+        if gt rw 0
+          rx = call sget R_X
+          ry = call sget R_Y
+          rh = call sget R_H
+          call present_rect rx ry rw rh
+        end
+        if eq scr SC_BED
+          call present_rect 1760 1036 150 40
+        end
+      end
+      end
+      call sset S_FORCE 0
+      call putc 46
+    end
+    call cursor_draw
+    sh = call sget S_SHAKE
+    if gt sh 0
+      sh = sub sh 1
+      call sset S_SHAKE sh
+    end
+  end
+  ret 0
+endfn
