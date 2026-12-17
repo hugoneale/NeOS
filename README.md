@@ -24,7 +24,8 @@ python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic
 | ST1: PCI, virtio-blk, AHCI and NVMe drivers; NeSecure volume in the kernel; NeFS with a journal; VFS; saved settings and accounts that survive reboot | done, see [docs/STORAGE.md](docs/STORAGE.md) |
 | K3b: ring 3, syscalls, per-process address spaces; AArch64 kernel | next |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
-| AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done in the shell simulator, see [docs/AI.md](docs/AI.md); ISO boot not yet tested |
+| AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done; boots in the combined ISO (no language model unless `AI_MODEL` is set), see [docs/AI.md](docs/AI.md) |
+| INT: one image: kernel + NeBoot + desktop + apps + VEGA; apps' files, settings and the account saved on NeFS, network status in the tray | done, see [docs/INTEGRATION.md](docs/INTEGRATION.md), `tests/test_os.py` |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
 The previous Rust prototype of the desktop lives in the original local NeOS folder; it is the design

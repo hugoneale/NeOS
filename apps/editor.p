@@ -47,7 +47,7 @@ fn edit_save win:i64
   n = as_get(win, E_LEN)
   s = slice e 0 n
   vfs_trunc(ino, 0)
-  vfs_write(ino, 0, s, n)
+  afs_write(ino, 0, s, n)
   as_set(win, E_DIRTY, 0)
 endfn
 
@@ -59,13 +59,13 @@ fn edit_load win:i64 ino:i64
     end
   end
   e = static EBUF
-  sz = vfs_size(ino)
+  sz = afs_size(ino)
   if sz > ECAP
     edit_say(win, AT_EDIT_TOOBIG)
     ret
   end
   s = slice e 0 sz
-  n = vfs_read(ino, 0, s, sz)
+  n = afs_read(ino, 0, s, sz)
   as_set(win, E_INO, ino)
   as_set(win, E_LEN, n)
   as_set(win, E_CUR, 0)

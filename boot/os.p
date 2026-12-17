@@ -42,10 +42,87 @@ fn os_kernel_init !hw
   end
   k = static KIN
   st64 k 0 1
+  nte = fnaddr net_thread
+  t = call thread_create nte 0 1
 endfn
 
 fn main -> i64 !hw
   call os_kernel_init
   r = call neboot_main
   ret r
+endfn
+
+; ---------------------------------------------------------------- storage and network for the desktop (shell/persist.p)
+; The drive NeBoot booted from (RAM disk on the ISO, IDE disk otherwise) as block device kind 4: 512-byte sectors
+; through ata_read / ata_write, which NeBoot itself uses.
+static BDS 512
+static HST 16
+fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64 !hw
+  s = static BLKS
+  bp = ld64 s 0
+  bw = phys bp 8192
+  sc = static BDS
+  for k 0 n
+    l = add lba k
+    o = shl k 6
+    ok = 0
+    if ne wr 0
+      for i 0 64
+        j = add o i
+        x = ld64 bw j
+        st64 sc i x
+      end
+      ok = call ata_write l sc
+    else
+      ok = call ata_read l sc
+      for i 0 64
+        j = add o i
+        x = ld64 sc i
+        st64 bw j x
+      end
+    end
+    if eq ok 0
+      ret -5
+    end
+  end
+  ret 0
+endfn
+
+; mount NeFS on the volume NeBoot unlocked (formats it on first use). 1 when the file system is up
+fn os_store_mount -> i64 !hw
+  h = static HST
+  s = ld64 h 0
+  if eq s 0
+    st64 h 0 2
+    call blk_init
+    d = call blk_add 4 20640 0 0 0
+    if ge d 0
+      rc = call vfs_adopt d
+      if eq rc 1
+        st64 h 0 1
+      end
+    end
+  end
+  r = ld64 h 0
+  if eq r 1
+    ret 1
+  end
+  ret 0
+endfn
+
+; the network thread owns the stack: find the adapter, lease an address, then keep the tray status fresh
+fn net_thread arg:i64 !hw
+  n = static HNET
+  k = call net_init
+  if eq k 0
+    st64 n 0 0
+    ret
+  end
+  st64 n 0 1
+  ok = call dhcp_run
+  loop
+    s = call net_status
+    st64 n 0 s
+    call sched_sleep 300
+  end
 endfn

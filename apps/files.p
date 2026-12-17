@@ -29,7 +29,7 @@ fn files_path k:i64 -> i64
   b = static ATB
   n = atext(k)
   s = slice b 0 n
-  ret vfs_resolve(1, s)
+  ret afs_resolve(1, s)
 endfn
 
 fn files_list win:i64 -> i64
@@ -196,7 +196,7 @@ fn files_confirm win:i64
       cnt = files_list(win)
       sel = as_get(win, F_SEL)
       if sel < cnt
-        vfs_rename(files_ino(win, sel), s)
+        afs_rename(files_ino(win, sel), s)
       end
     end
   end
@@ -503,7 +503,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
           kk = AT_FILES_KIMAGE
         end
         sb = static FSZ
-        sn = fsize(vfs_size(ino), sb)
+        sn = fsize(afs_size(ino), sb)
         ss = slice sb 0 sn
         dt(F_SMALL, mx + mw - 250, ry2 + 7, ss, mut)
       end

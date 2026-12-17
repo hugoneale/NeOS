@@ -2,7 +2,7 @@
 ; This is the interface the storage work plugs into (NeoFS): apps only ever call the vfs_* functions below,
 ; so replacing the bodies with block-device-backed ones changes nothing in Files, Editor, Terminal or Viewer.
 ;   inodes are small integers (root = 1, 0 = none)    paths use '/' and may be relative to a folder inode
-;   vfs_find/vfs_make/vfs_read/vfs_write/vfs_trunc/vfs_remove/vfs_rename/vfs_copy/vfs_list/vfs_path/vfs_resolve
+;   vfs_find/vfs_make/afs_read/afs_write/vfs_trunc/vfs_remove/afs_rename/vfs_copy/vfs_list/vfs_path/afs_resolve
 const VKIND_FILE 1
 const VKIND_DIR 2
 const VMAXINO 160
@@ -16,6 +16,7 @@ const V_CAP 4
 const V_TIME 5
 const V_NLEN 6
 const V_NAME 7
+const V_VER 11
 static VN 15360
 static VD 1048576
 static VX 256
@@ -36,7 +37,7 @@ fn vfs_kind i:i64 -> i64
   ret vget(i, V_KIND)
 endfn
 
-fn vfs_size i:i64 -> i64
+fn afs_size i:i64 -> i64
   ret vget(i, V_SIZE)
 endfn
 
@@ -115,6 +116,11 @@ fn vfs_make dir:i64 name:buf kind:i64 -> i64
   if vget(dir, V_KIND) != VKIND_DIR
     ret 0
   end
+  for q 0 n
+    if name[q] == 47
+      ret 0
+    end
+  end
   if vfs_find(dir, name) != 0
     ret 0
   end
@@ -136,6 +142,7 @@ fn vfs_make dir:i64 name:buf kind:i64 -> i64
   vset(id, V_PARENT, dir)
   vset(id, V_TIME, gget(G_TICK))
   vsetname(id, name)
+  vset(id, V_VER, pst_bump())
   ret id
 endfn
 
@@ -174,7 +181,7 @@ fn vgrow i:i64 cap:i64 -> i64
   ret 1
 endfn
 
-fn vfs_read i:i64 off:i64 dst:buf n:i64 -> i64
+fn afs_read i:i64 off:i64 dst:buf n:i64 -> i64
   sz = vget(i, V_SIZE)
   if off >= sz
     ret 0
@@ -191,7 +198,7 @@ fn vfs_read i:i64 off:i64 dst:buf n:i64 -> i64
 endfn
 
 ; write n bytes of src at off (the file grows); returns bytes written
-fn vfs_write i:i64 off:i64 src:buf n:i64 -> i64
+fn afs_write i:i64 off:i64 src:buf n:i64 -> i64
   if vget(i, V_KIND) != VKIND_FILE
     ret 0
   end
@@ -207,12 +214,14 @@ fn vfs_write i:i64 off:i64 src:buf n:i64 -> i64
     vset(i, V_SIZE, off + n)
   end
   vset(i, V_TIME, gget(G_TICK))
+  vset(i, V_VER, pst_bump())
   ret n
 endfn
 
 fn vfs_trunc i:i64 n:i64
   if n < vget(i, V_SIZE)
     vset(i, V_SIZE, n)
+    vset(i, V_VER, pst_bump())
   end
 endfn
 
@@ -231,10 +240,11 @@ fn vfs_remove i:i64 -> i64
     end
   end
   vset(i, V_KIND, 0)
+  pst_bump()
   ret 1
 endfn
 
-fn vfs_rename i:i64 name:buf -> i64
+fn afs_rename i:i64 name:buf -> i64
   p = vget(i, V_PARENT)
   e = vfs_find(p, name)
   if e != 0
@@ -244,6 +254,7 @@ fn vfs_rename i:i64 name:buf -> i64
     ret 0
   end
   vsetname(i, name)
+  vset(i, V_VER, pst_bump())
   ret 1
 endfn
 
@@ -395,7 +406,7 @@ fn vfs_path i:i64 dst:buf -> i64
 endfn
 
 ; resolve path p (absolute, or relative to cwd; "." and ".." work); 0 when it does not exist
-fn vfs_resolve cwd:i64 p:buf -> i64
+fn afs_resolve cwd:i64 p:buf -> i64
   n = len(p)
   cur = cwd
   i = 0
@@ -464,7 +475,7 @@ fn vseed_file dir:i64 kname:i64 ktext:i64 -> i64
   f = vfs_make(dir, s, VKIND_FILE)
   n = atext(ktext)
   s = slice b 0 n
-  vfs_write(f, 0, s, n)
+  afs_write(f, 0, s, n)
   ret f
 endfn
 
