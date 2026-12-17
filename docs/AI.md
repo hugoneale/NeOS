@@ -48,3 +48,7 @@ image (a 4 KiB empty model slot; VEGA says no model is installed).
 * **Not yet verified: booting the NeOS-AI ISO** (the authoring sandbox has no QEMU) and the Bedrock agent on hardware or in a VM.
 * Speed: about 1.75 s per token natively; inside a software-emulated VM expect one to two orders of magnitude slower, so use KVM, WHPX or real hardware.
 * The kernel-core work (memory above 4 GiB, a page allocator) must treat [0x100000, bss end) as reserved: the model is inside it.
+
+## More agents
+
+The Bedrock agents beyond VEGA (Quack, Gremlin, Wrench, Town Crier, Sparkplug the driver agent) and their harness are described in [AGENTS.md](AGENTS.md).

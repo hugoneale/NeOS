@@ -9,7 +9,7 @@ const T_HN 4
 const T_HSEL 5
 const TCOLS 100
 const TROWS 120
-const ATSTRIDE 104
+const TERM_STRIDE 104
 static TLINES 199680
 static THIST 24576
 static ATIN 2048
@@ -54,7 +54,7 @@ fn term_print win:i64 s:buf attr:i64
       j += 1
     end
     cnt = as_get(win, T_CNT)
-    base = (win * TROWS + cnt % TROWS) * ATSTRIDE
+    base = (win * TROWS + cnt % TROWS) * TERM_STRIDE
     l[base] = attr
     l[base + 1] = j - i
     for k 0 TCOLS
@@ -1218,7 +1218,7 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if idx >= 0
       if idx < last
         if idx >= cnt - TROWS
-          base = (win * TROWS + idx % TROWS) * ATSTRIDE
+          base = (win * TROWS + idx % TROWS) * TERM_STRIDE
           n = l[base + 1]
           base2 = base + 2
           s = slice l base2 n

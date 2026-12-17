@@ -1,10 +1,10 @@
 #!/bin/sh
-# Build the NeOS ISO (GRUB multiboot -> NeBoot) and its disk image. Needs grub-mkrescue, xorriso, mtools.
-#   tools/build-iso.sh   -> build/neos.iso     (AI_MODEL=model.nem adds a language model to VEGA: see docs/AI.md)
+# Build the NeOS ISO (GRUB menu: NeBoot from RAM, or the disk installer) and its disk image. Needs grub-mkrescue, xorriso, mtools.
+#   AI_MODEL=model.nem tools/build-iso.sh adds a language model to VEGA (see docs/AI.md)
 #   tools/build-iso.sh   -> build/neos.iso (self-contained) and build/disk.img (only for IDE-attached use)
 set -e
 cd "$(dirname "$0")/.."
-tools/build-boot.sh   # also writes the drive pieces (asset pack, Bedrock image)
+tools/build-boot.sh
 tools/build-os.sh
 python3 tools/mkdisk.py build/disk.img
 rm -rf build/iso && mkdir -p build/iso/boot/grub
@@ -15,6 +15,28 @@ if [ -n "$AI_MODEL" ]; then
 else
   python3 tools/mkiso_image.py build/neos-os.bin build/disk.img build/iso/boot/neboot.bin
 fi
-printf 'set timeout=0\nset default=0\nmenuentry "NeOS" {\n  multiboot /boot/neboot.bin\n  boot\n}\n' > build/iso/boot/grub/grub.cfg
+# the installer: its own multiboot kernel plus the payload it writes to a disk, loaded by GRUB as modules (order matters)
+tools/build-installer.sh
+python3 tools/mkgrub.py build/inst
+mkdir -p build/iso/install
+cp build/installer.bin build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/neos-os.bin build/assets.bin build/bedrock.img build/iso/install/
+cat > build/iso/boot/grub/grub.cfg <<'EOF'
+set timeout=3
+set default=0
+menuentry "NeOS (run from this disc)" {
+  multiboot /boot/neboot.bin
+  boot
+}
+menuentry "Install NeOS to a disk" {
+  multiboot /install/installer.bin
+  module /install/grub-mbr.bin
+  module /install/grub-core.bin
+  module /install/grub.cfg
+  module /install/neos-os.bin
+  module /install/assets.bin
+  module /install/bedrock.img
+  boot
+}
+EOF
 grub-mkrescue -o build/neos.iso build/iso
 echo "built build/neos.iso and build/disk.img"

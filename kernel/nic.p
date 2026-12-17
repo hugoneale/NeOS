@@ -111,7 +111,7 @@ fn nic_init -> i64 !hw
 endfn
 
 ; send the frame at physical address a (len bytes, at most 1514). Returns 1 on success.
-fn nic_send a:i64 ln:i64 -> i64 !hw
+fn nic_hw_send a:i64 ln:i64 -> i64 !hw
   k = call nic_get 0
   r = 0
   if ugt ln 1514
@@ -138,7 +138,7 @@ fn nic_send a:i64 ln:i64 -> i64 !hw
 endfn
 
 ; the next received frame, copied to NRXB; returns its length or 0
-fn nic_recv -> i64 !hw
+fn nic_hw_recv -> i64 !hw
   k = call nic_get 0
   r = 0
   if eq k 1
@@ -165,4 +165,34 @@ fn nic_mac_byte i:i64 -> i64
   m = shr m s
   m = and m 255
   ret m
+endfn
+
+; the net.p-facing entry points: through the 802.11 layer when the virtual radio is in use
+fn nic_send a:i64 ln:i64 -> i64 !hw
+  m = call wg 12
+  if eq m 0
+    r = call nic_hw_send a ln
+    ret r
+  end
+  r = call wl_tx_eth a ln
+  ret r
+endfn
+
+fn nic_recv -> i64 !hw
+  m = call wg 12
+  if eq m 0
+    r = call nic_hw_recv
+    ret r
+  end
+  loop
+    n = call nic_hw_recv
+    if eq n 0
+      ret 0
+    end
+    r = call wl_rx n
+    if ne r 0
+      ret r
+    end
+  end
+  ret 0
 endfn

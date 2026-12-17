@@ -4,10 +4,10 @@ An operating system written in [P-Type](https://github.com/hugoneale/P-Language)
 The kernel is compiled by P-Type's self-hosted compiler `pc`: no C, no assembler, no linker.
 
 ```sh
-# needs a checkout of P-Language next to this repo (or set PC=/path/to/pc-x86_64) and qemu-system-x86_64
+# needs a checkout of P-Language (P-Type 1.2: atomics, `target user`) next to this repo (or set PC=/path/to/pc-x86_64) and qemu-system-x86_64
 tools/build.sh      # kernel/*.p -> build/neos.bin
 tools/run.sh        # boot in QEMU, serial on stdout (MEM=6G for RAM above 4 GiB)
-python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic bundles, keyboard and mouse
+python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 3 processes, forced faults and panic bundles, keyboard and mouse
 ```
 
 ## Status
@@ -22,9 +22,14 @@ python3 tests/test_kernel.py   # boot tests: self tests, forced faults and panic
 | K3: preemptive scheduler with priority classes and a policy table, kernel threads, capabilities, synchronous IPC with capability transfer and revocation | done |
 | A0: core apps in P-Type: Files, Settings, Text Editor, Terminal (neosh), Calculator, Image Viewer, Task Manager, on an app SDK and a RAM file system interface; see [docs/APPS.md](docs/APPS.md), `tests/test_apps.py` | done |
 | ST1: PCI, virtio-blk, AHCI and NVMe drivers; NeSecure volume in the kernel; NeFS with a journal; VFS; saved settings and accounts that survive reboot | done, see [docs/STORAGE.md](docs/STORAGE.md) |
-| K3b: ring 3, syscalls, per-process address spaces; AArch64 kernel | next |
+| A64: AArch64 kernel on QEMU virt: boot, exceptions, GICv2 + timer, MMU, frame allocator, heap, preemptive scheduler, capabilities, IPC; all in P-Type | done, see [docs/ARM64.md](docs/ARM64.md) (`tools/build_a64.sh`, `tests/test_kernel_a64.py`) |
+| AU: Intel HDA and AC'97 drivers, 8-voice mixer, boot chime (P-Type), tested by recording QEMU's sound card | done, see [docs/AUDIO.md](docs/AUDIO.md) |
+| K3b: SMP (ACPI, AP start-up, per-CPU scheduler, kernel lock), ring 3, `int 0x80` system calls, per-process address spaces, user programs in P-Type (`user/*.p`), faults that kill only the process | done, see [docs/KERNEL.md](docs/KERNEL.md) |
+| K3c: AArch64 kernel | planned |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done; boots in the combined ISO (no language model unless `AI_MODEL` is set), see [docs/AI.md](docs/AI.md) |
+| AI2: agent harness (mandates, user approval, hash-chained ledger) and five agents: Quack, Gremlin, Wrench, Town Crier, Sparkplug (drafts drivers, gated, staged to the inactive slot) | done as P-Type with tests (`tests/test_agents.py`); not yet fed by the kernel or shown in the shell, see [docs/AGENTS.md](docs/AGENTS.md) |
+| INST: disk installer in P-Type on the ISO: MBR + GRUB, FAT16 boot partition, NeSecure password and wipe policy (never wipe by default), verified by read-back; boots on virtio, AHCI, NVMe and IDE in QEMU | done, see [docs/INSTALL.md](docs/INSTALL.md) |
 | INT: one image: kernel + NeBoot + desktop + apps + VEGA; apps' files, settings and the account saved on NeFS, network status in the tray | done, see [docs/INTEGRATION.md](docs/INTEGRATION.md), `tests/test_os.py` |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 

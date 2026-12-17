@@ -7,25 +7,25 @@
 const E_BAD -1
 const E_REVOKED -2
 
-fn msg_set i:i64 x:i64
+fn msg_set i:i64 x:i64 !hw
   t = call cur_tid
   k = add T_M0 i
   call tset t k x
 endfn
 
-fn msg_get i:i64 -> i64
+fn msg_get i:i64 -> i64 !hw
   t = call cur_tid
   k = add T_M0 i
   r = call tget t k
   ret r
 endfn
 
-fn msg_xfer slot:i64
+fn msg_xfer slot:i64 !hw
   t = call cur_tid
   call tset t T_XFER slot
 endfn
 
-fn msg_xslot -> i64
+fn msg_xslot -> i64 !hw
   t = call cur_tid
   r = call tget t T_RESULT
   ret r
@@ -86,11 +86,11 @@ endfn
 
 ; shared by send and call: wait=1 keeps the sender blocked for a reply
 fn ipc_send_common slot:i64 wait:i64 -> i64 !hw
-  cli
+  f = call irq_save
   me = call cur_tid
   o = call cap_check me slot R_SEND K_EP
   if lt o 0
-    sti
+    call irq_restore f
     ret E_BAD
   end
   gen = call oget o O_GEN
@@ -100,8 +100,7 @@ fn ipc_send_common slot:i64 wait:i64 -> i64 !hw
     call sched_wake r
     if ne wait 0
       call tset r T_REPLYTO me
-      call tset me T_STATE S_BLOCKED
-      int 0x81
+      call sched_block
     end
   else
     call tset me T_WAITEP wait
@@ -109,7 +108,7 @@ fn ipc_send_common slot:i64 wait:i64 -> i64 !hw
     call sched_block
   end
   g2 = call oget o O_GEN
-  sti
+  call irq_restore f
   if ne g2 gen
     ret E_REVOKED
   end
@@ -127,11 +126,11 @@ fn ipc_call slot:i64 -> i64 !hw
 endfn
 
 fn ipc_recv slot:i64 -> i64 !hw
-  cli
+  f = call irq_save
   me = call cur_tid
   o = call cap_check me slot R_RECV K_EP
   if lt o 0
-    sti
+    call irq_restore f
     ret E_BAD
   end
   gen = call oget o O_GEN
@@ -149,7 +148,7 @@ fn ipc_recv slot:i64 -> i64 !hw
     call sched_block
   end
   g2 = call oget o O_GEN
-  sti
+  call irq_restore f
   if ne g2 gen
     ret E_REVOKED
   end
@@ -158,23 +157,23 @@ endfn
 
 ; answer the caller we last received from
 fn ipc_reply -> i64 !hw
-  cli
+  f = call irq_save
   me = call cur_tid
   c = call tget me T_REPLYTO
   if lt c 0
-    sti
+    call irq_restore f
     ret E_BAD
   end
   call tset me T_REPLYTO -1
   call msg_copy me c
   call sched_wake c
-  sti
+  call irq_restore f
   ret 0
 endfn
 
 ; revoke the endpoint behind slot s and wake everyone waiting on it (they see E_REVOKED)
 fn ep_revoke t:i64 s:i64 -> i64 !hw
-  cli
+  f = call irq_save
   o = call cap_revoke t s K_EP
   if ge o 0
     loop
@@ -192,6 +191,6 @@ fn ep_revoke t:i64 s:i64 -> i64 !hw
       call sched_wake w
     end
   end
-  sti
+  call irq_restore f
   ret o
 endfn

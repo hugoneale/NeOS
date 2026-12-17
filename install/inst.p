@@ -1,0 +1,720 @@
+; The NeOS installer: disk -> MBR + GRUB + FAT16 boot partition + NeOS drive (assets, Bedrock, NeSecure volume).
+; Modules from the boot loader, in order: 0 GRUB boot code (512 bytes), 1 GRUB core image, 2 grub.cfg, 3 NeOS kernel image
+; (neos.bin), 4 asset pack, 5 Bedrock partition. Disk layout (sectors):
+;   0            MBR: GRUB boot code, partition table      1 .. 2047   GRUB core image (embedded, rest zeroed)
+;   2048 ..      p1 FAT16 "NEOSBOOT", 16 MiB: /boot/grub/grub.cfg, /boot/neos.bin     type 0x0e, active
+;   34816 ..     p2 NeOS drive, rest of the disk, type 0xda: relative sector 0 NeSecure header, 16 assets, 16400 Bedrock,
+;                16528 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
+const P1START 2048
+const P1SIZE 32768
+const P2START 34816
+const DRV_SECT 20624
+const MIN_SECT 131072
+const M_MBR 0
+const M_CORE 1
+const M_CFG 2
+const M_KERN 3
+const M_ASSETS 4
+const M_BED 5
+static IS 128
+; IS words: 0 device, 1 sectors, 2 p1 start, 3 p1 size, 4 p2 start, 5 p2 size, 6 policy (0 never wipe, 1 after N, 2 owner-armed),
+; 7 wipe count N, 8 password length, 9 error flag, 10 disk signature, 11 volume id
+static PWB 64
+static PWC 64
+static LN 128
+static ZB 8192
+static SB 512
+static VB 8192
+static MB 512
+static HB 512
+static PBA 4096
+static PBB 4096
+static BSB 512
+static FATB 16384
+static ROOTB 16384
+static DIRB 4096
+static FP 32
+; FP words: 0 grub.cfg clusters, 1 kernel clusters, 2 kernel first cluster
+
+fn p16 b:buf o:i64 v:i64 !hw
+  st8 b o v
+  x = shr v 8
+  o1 = add o 1
+  st8 b o1 x
+endfn
+
+fn p32 b:buf o:i64 v:i64 !hw
+  call p16 b o v
+  x = shr v 16
+  o2 = add o 2
+  call p16 b o2 x
+endfn
+
+fn is_get i:i64 -> i64 !hw
+  s = static IS
+  r = ld64 s i
+  ret r
+endfn
+
+fn is_set i:i64 v:i64 !hw
+  s = static IS
+  st64 s i v
+endfn
+
+fn ent_word -> i64 !hw
+  k = static CONS
+  e = ld64 k 5
+  t = rdtsc
+  e = rotl e 7
+  e = xor e t
+  e = mul e 0x9e3779b97f4a7c15
+  st64 k 5 e
+  ret e
+endfn
+
+; ---------------------------------------------------------------- disk access
+fn d_write lba:i64 n:i64 w:buf -> i64 !hw
+  dev = call is_get 0
+  rc = call blk_rw dev 1 lba n w
+  if ne rc 0
+    call is_set 9 1
+    call is_T_ERRW
+    call cdec lba
+    call cnl
+  end
+  ret rc
+endfn
+
+fn d_zero lba:i64 n:i64 -> i64 !hw
+  z = static ZB
+  done = 0
+  while ult done n
+    c = sub n done
+    if ugt c 16
+      c = 16
+    end
+    l = add lba done
+    rc = call d_write l c z
+    if ne rc 0
+      ret rc
+    end
+    done = add done c
+  end
+  ret 0
+endfn
+
+fn mod_secs i:i64 -> i64 !hw
+  a = call mod_start i
+  e = call mod_end i
+  n = sub e a
+  n = add n 511
+  n = shr n 9
+  ret n
+endfn
+
+; write module i to lba (the last sector is padded with zeros)
+fn wr_mod idx:i64 lba:i64 -> i64 !hw
+  st = call mod_start idx
+  en = call mod_end idx
+  len = sub en st
+  full = shr len 9
+  rem = and len 511
+  done = 0
+  while ult done full
+    c = sub full done
+    if ugt c 256
+      c = 256
+    end
+    a = shl done 9
+    a = add a st
+    nb = shl c 9
+    w = phys a nb
+    l = add lba done
+    rc = call d_write l c w
+    if ne rc 0
+      ret rc
+    end
+    done = add done c
+  end
+  if ne rem 0
+    t = static SB
+    for i 0 64
+      st64 t i 0
+    end
+    a = shl full 9
+    a = add a st
+    w = phys a rem
+    for i 0 rem
+      x = ld8 w i
+      st8 t i x
+    end
+    l = add lba full
+    rc = call d_write l 1 t
+    if ne rc 0
+      ret rc
+    end
+  end
+  ret 0
+endfn
+
+; read module i back from lba and compare
+fn ver_mod idx:i64 lba:i64 -> i64 !hw
+  dev = call is_get 0
+  st = call mod_start idx
+  en = call mod_end idx
+  len = sub en st
+  v = static VB
+  done = 0
+  while ult done len
+    left = sub len done
+    c = shr left 9
+    if ugt c 16
+      c = 16
+    end
+    if eq c 0
+      c = 1
+    end
+    l = shr done 9
+    l = add l lba
+    rc = call blk_rw dev 0 l c v
+    if ne rc 0
+      ret rc
+    end
+    a = add st done
+    nb = shl c 9
+    w = phys a nb
+    cmp = nb
+    if ult left nb
+      cmp = left
+    end
+    for i 0 cmp
+      x = ld8 w i
+      y = ld8 v i
+      if ne x y
+        call is_T_ERRV
+        call cdec l
+        call cnl
+        ret -9
+      end
+    end
+    done = add done nb
+  end
+  ret 0
+endfn
+
+; ---------------------------------------------------------------- FAT16 boot partition
+; 16 MiB, 4 sectors per cluster, 1 reserved sector, 2 FATs of 32 sectors, 512 root entries (32 sectors), data from sector 97
+fn fat_boot_sector p1:i64 volid:i64 !hw
+  b = static BSB
+  for i 0 64
+    st64 b i 0
+  end
+  st8 b 0 0xeb
+  st8 b 1 0x3c
+  st8 b 2 0x90
+  call fat_names b
+  call p16 b 11 512
+  st8 b 13 4
+  call p16 b 14 1
+  st8 b 16 2
+  call p16 b 17 512
+  call p16 b 19 32768
+  st8 b 21 0xf8
+  call p16 b 22 32
+  call p16 b 24 63
+  call p16 b 26 255
+  call p32 b 28 p1
+  st8 b 36 0x80
+  st8 b 38 0x29
+  call p32 b 39 volid
+  call p16 b 510 0xaa55
+endfn
+
+; directory entry e of buffer b: name words n0 (8 bytes) and na (3 bytes | attribute << 24)
+fn de_put b:buf e:i64 n0:i64 na:i64 cs:i64 !hw
+  clus = and cs 0xffff
+  size = shr cs 16
+  q = shl e 2
+  st64 b q n0
+  nb = shl e 5
+  x = and na 0xff
+  o = add nb 8
+  st8 b o x
+  x = shr na 8
+  o = add nb 9
+  st8 b o x
+  x = shr na 16
+  o = add nb 10
+  st8 b o x
+  x = shr na 24
+  o = add nb 11
+  st8 b o x
+  h = shl e 4
+  o = add h 7
+  st16 b o 0x6000
+  o = add h 8
+  st16 b o 0x5d91
+  o = add h 9
+  st16 b o 0x5d91
+  o = add h 11
+  st16 b o 0x6000
+  o = add h 12
+  st16 b o 0x5d91
+  o = add h 13
+  st16 b o clus
+  q = shl e 3
+  o = add q 7
+  st32 b o size
+endfn
+
+fn fat_chain first:i64 n:i64 !hw
+  f = static FATB
+  for k 0 n
+    c = add first k
+    v = add c 1
+    last = sub n 1
+    if eq k last
+      v = 0xffff
+    end
+    st16 f c v
+  end
+endfn
+
+; lay out the file system in memory: returns 0, or 1 when the files do not fit
+fn fat_build cfglen:i64 kernlen:i64 -> i64 !hw
+  f = static FATB
+  r = static ROOTB
+  d = static DIRB
+  fp = static FP
+  for i 0 2048
+    st64 f i 0
+    st64 r i 0
+  end
+  for i 0 512
+    st64 d i 0
+  end
+  st16 f 0 0xfff8
+  st16 f 1 0xffff
+  st16 f 2 0xffff
+  st16 f 3 0xffff
+  cc = add cfglen 2047
+  cc = shr cc 11
+  kc = add kernlen 2047
+  kc = shr kc 11
+  last = add cc kc
+  last = add last 3
+  if ugt last 8000
+    ret 1
+  end
+  kfirst = add cc 4
+  call fat_chain 4 cc
+  call fat_chain kfirst kc
+  st64 fp 0 cc
+  st64 fp 1 kc
+  st64 fp 2 kfirst
+  ; root: BOOT
+  na = or NM_BOOT1 0x10000000
+  cs = shl 0 16
+  cs = or cs 2
+  call de_put r 0 NM_BOOT0 na cs
+  ; /BOOT: . .. GRUB NEOS.BIN
+  na = or NM_DOT1 0x10000000
+  cs = shl 0 16
+  cs = or cs 2
+  call de_put d 0 NM_DOT0 na cs
+  na = or NM_DOTDOT1 0x10000000
+  cs = shl 0 16
+  cs = or cs 0
+  call de_put d 1 NM_DOTDOT0 na cs
+  na = or NM_GRUB1 0x10000000
+  cs = shl 0 16
+  cs = or cs 3
+  call de_put d 2 NM_GRUB0 na cs
+  na = or NM_NEOSBIN1 0x20000000
+  cs = shl kernlen 16
+  cs = or cs kfirst
+  call de_put d 3 NM_NEOSBIN0 na cs
+  ; /BOOT/GRUB: . .. GRUB.CFG
+  na = or NM_DOT1 0x10000000
+  cs = shl 0 16
+  cs = or cs 3
+  call de_put d 64 NM_DOT0 na cs
+  na = or NM_DOTDOT1 0x10000000
+  cs = shl 0 16
+  cs = or cs 2
+  call de_put d 65 NM_DOTDOT0 na cs
+  na = or NM_GRUBCFG1 0x20000000
+  cs = shl cfglen 16
+  cs = or cs 4
+  call de_put d 66 NM_GRUBCFG0 na cs
+  ret 0
+endfn
+
+fn fat_write p1:i64 -> i64 !hw
+  bs = static BSB
+  f = static FATB
+  r = static ROOTB
+  d = static DIRB
+  fp = static FP
+  l = add p1 0
+  rc = call d_write l 1 bs
+  if ne rc 0
+    ret rc
+  end
+  l = add p1 1
+  rc = call d_write l 32 f
+  if ne rc 0
+    ret rc
+  end
+  l = add p1 33
+  rc = call d_write l 32 f
+  if ne rc 0
+    ret rc
+  end
+  l = add p1 65
+  rc = call d_write l 32 r
+  if ne rc 0
+    ret rc
+  end
+  l = add p1 97
+  rc = call d_write l 8 d
+  if ne rc 0
+    ret rc
+  end
+  l = add p1 105
+  rc = call wr_mod M_CFG l
+  if ne rc 0
+    ret rc
+  end
+  kf = ld64 fp 2
+  l = sub kf 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  rc = call wr_mod M_KERN l
+  ret rc
+endfn
+
+fn fat_verify p1:i64 -> i64 !hw
+  fp = static FP
+  l = add p1 105
+  rc = call ver_mod M_CFG l
+  if ne rc 0
+    ret rc
+  end
+  kf = ld64 fp 2
+  l = sub kf 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  rc = call ver_mod M_KERN l
+  ret rc
+endfn
+
+; ---------------------------------------------------------------- NeSecure volume
+; the content NeBoot's checks expect (tests/nesecure_ref.py volume_plain): "NEOS-VOL sector %05d  " + (sec * 31 + i) & 255
+fn pat_block dst:buf bno:i64 !hw
+  for k 0 8
+    s = shl bno 3
+    s = add s k
+    s = add s 1
+    base = shl k 9
+    call pat_head dst base
+    x = s
+    for j 0 5
+      pos = add base 20
+      pos = sub pos j
+      dd = urem x 10
+      x = udiv x 10
+      dd = add dd 48
+      st8 dst pos dd
+    end
+    o = add base 21
+    st8 dst o 32
+    o = add base 22
+    st8 dst o 32
+    for i 0 489
+      v = mul s 31
+      v = add v i
+      o = add base 23
+      o = add o i
+      st8 dst o v
+    end
+  end
+endfn
+
+fn seal -> i64 !hw
+  dev = call is_get 0
+  p2 = call is_get 4
+  n = call is_get 8
+  pol = call is_get 6
+  wn = call is_get 7
+  call vol_base p2
+  vs = static VST
+  e = call ent_word
+  st64 vs 6 e
+  pw = static PWB
+  r = call vol_format dev pw n KDF_ROUNDS NSEC
+  if eq r 0
+    ret -1
+  end
+  h = static HB
+  rc = call blk_rw dev 0 p2 1 h
+  if ne rc 0
+    ret rc
+  end
+  st64 h 16 0x3130564c4f50454e
+  st64 h 17 pol
+  st64 h 18 wn
+  rc = call blk_rw dev 1 p2 1 h
+  if ne rc 0
+    ret rc
+  end
+  pb = static PBA
+  for bno 0 512
+    call pat_block pb bno
+    rc = call vol_write pb bno
+    if ne rc 0
+      ret rc
+    end
+  end
+  ret 0
+endfn
+
+; unlock the new volume with the password and compare three blocks, and read the policy words back
+fn vol_check -> i64 !hw
+  dev = call is_get 0
+  p2 = call is_get 4
+  n = call is_get 8
+  pol = call is_get 6
+  call vol_base p2
+  a = call vol_attach dev
+  if eq a 0
+    call is_T_E_UNL
+    call cnl
+    ret -1
+  end
+  pw = static PWB
+  u = call vol_unlock pw n
+  if eq u 0
+    call is_T_E_UNL
+    call cnl
+    ret -1
+  end
+  h = static VHDR
+  m = ld64 h 16
+  q = ld64 h 17
+  if ne m 0x3130564c4f50454e
+    ret -2
+  end
+  if ne q pol
+    ret -2
+  end
+  pb = static PBA
+  pb2 = static PBB
+  for t 0 3
+    bno = 0
+    if eq t 1
+      bno = 100
+    end
+    if eq t 2
+      bno = 511
+    end
+    call pat_block pb bno
+    rc = call vol_read pb2 bno
+    if ne rc 0
+      ret rc
+    end
+    ok = call bufeq pb pb2 4096
+    if eq ok 0
+      call is_T_E_DAT
+      call cnl
+      ret -3
+    end
+  end
+  ret 0
+endfn
+
+; ---------------------------------------------------------------- MBR
+fn mbr_entry b:buf o:i64 boot:i64 typ:i64 ss:i64 !hw
+  start = and ss 0xffffffff
+  size = shr ss 32
+  st8 b o boot
+  o1 = add o 1
+  st8 b o1 0xfe
+  o1 = add o 2
+  st8 b o1 0xff
+  o1 = add o 3
+  st8 b o1 0xff
+  o1 = add o 4
+  st8 b o1 typ
+  o1 = add o 5
+  st8 b o1 0xfe
+  o1 = add o 6
+  st8 b o1 0xff
+  o1 = add o 7
+  st8 b o1 0xff
+  o1 = add o 8
+  call p32 b o1 start
+  o1 = add o 12
+  call p32 b o1 size
+endfn
+
+fn mbr_build !hw
+  m = static MB
+  st = call mod_start M_MBR
+  w = phys st 512
+  for i 0 64
+    x = ld64 w i
+    st64 m i x
+  end
+  for i 440 510
+    st8 m i 0
+  end
+  sig = call is_get 10
+  call p32 m 440 sig
+  p1 = call is_get 2
+  s1 = call is_get 3
+  p2 = call is_get 4
+  s2 = call is_get 5
+  q1 = shl s1 32
+  q1 = or q1 p1
+  call mbr_entry m 446 0x80 0x0e q1
+  q2 = shl s2 32
+  q2 = or q2 p2
+  call mbr_entry m 462 0 0xda q2
+  call p16 m 510 0xaa55
+endfn
+
+fn mbr_write -> i64 !hw
+  m = static MB
+  rc = call d_write 0 1 m
+  if ne rc 0
+    ret rc
+  end
+  dev = call is_get 0
+  v = static VB
+  rc = call blk_rw dev 0 0 1 v
+  if ne rc 0
+    ret rc
+  end
+  ok = call bufeq v m 512
+  if eq ok 0
+    call is_T_E_MBR
+    call cnl
+    ret -1
+  end
+  ret 0
+endfn
+
+; ---------------------------------------------------------------- the steps
+fn step n:i64 !hw
+  call is_T_STEPN
+  call cdec n
+  call cputc 58
+  call cputc 32
+endfn
+
+fn step_done rc:i64 -> i64 !hw
+  if eq rc 0
+    call is_T_OK
+    call cnl
+    ret 0
+  end
+  call is_T_FAILED
+  call cnl
+  ret 1
+endfn
+
+fn do_install -> i64 !hw
+  sectors = call is_get 1
+  p2 = call is_get 4
+  p1 = call is_get 2
+  call cnl
+  call is_T_S1
+  rc = call d_zero 1 2047
+  if eq rc 0
+    z = sub sectors 64
+    rc = call d_zero z 64
+  end
+  if eq rc 0
+    rc = call d_zero p2 DRV_SECT
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S2
+  rc = call wr_mod M_CORE 1
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S3
+  cl = call mod_end M_CFG
+  c0 = call mod_start M_CFG
+  cl = sub cl c0
+  kl = call mod_end M_KERN
+  k0 = call mod_start M_KERN
+  kl = sub kl k0
+  vid = call ent_word
+  vid = and vid 0xffffffff
+  call fat_boot_sector p1 vid
+  rc = call fat_build cl kl
+  if ne rc 0
+    call is_T_E_PAY
+    call cnl
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S4
+  rc = call fat_write p1
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S5
+  l = add p2 16
+  rc = call wr_mod M_ASSETS l
+  if eq rc 0
+    l = add p2 16400
+    rc = call wr_mod M_BED l
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S6
+  rc = call seal
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S7
+  rc = call fat_verify p1
+  if eq rc 0
+    l = add p2 16
+    rc = call ver_mod M_ASSETS l
+  end
+  if eq rc 0
+    l = add p2 16400
+    rc = call ver_mod M_BED l
+  end
+  if eq rc 0
+    rc = call vol_check
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call is_T_S8
+  call mbr_build
+  rc = call mbr_write
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  ret 0
+endfn

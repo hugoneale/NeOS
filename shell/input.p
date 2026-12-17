@@ -136,12 +136,12 @@ fn wipe_device
   call gset G_STEP 0
   call gset G_STAGE ST_SETUP
   call gset G_BAD 0
-  call pset P_FAILS 0
-  call pset P_WIPE 0
+  call pref_set P_FAILS 0
+  call pref_set P_WIPE 0
 endfn
 
 fn do_enter_login
-  lk = call pget 4
+  lk = call pref_get 4
   now = call mo_clock
   if lt now lk
     ret
@@ -153,16 +153,16 @@ fn do_enter_login
   if eq h want
     call gset G_STAGE ST_DESK
     call gset G_BAD 0
-    call pset P_FAILS 0
-    nt = call pget P_NOTIPS
+    call pref_set P_FAILS 0
+    nt = call pref_get P_NOTIPS
     if eq nt 0
       id = call wm_open 0
     end
   else
     call gset G_BAD 1
-    f = call pget P_FAILS
+    f = call pref_get P_FAILS
     f = add f 1
-    call pset P_FAILS f
+    call pref_set P_FAILS f
     wm = call wipe_mode
     if eq wm 3
       d = f
@@ -173,7 +173,7 @@ fn do_enter_login
       d = mul d 1000
       now = call mo_clock
       d = add d now
-      call pset 4 d
+      call pref_set 4 d
     end
     if eq wm 1
       if ge f 5
@@ -184,9 +184,9 @@ fn do_enter_login
 endfn
 
 fn toggle_pref k:i64
-  v = call pget k
+  v = call pref_get k
   v = sub 1 v
-  call pset k v
+  call pref_set k v
 endfn
 
 ; clicks on the preference rows of the guide (step 3 and 4) and of Settings
@@ -214,7 +214,7 @@ fn setup_rows_click x:i64 y:i64
     if ult dy 50
       if eq st 3
         w = add r 1
-        call pset P_WIPE w
+        call pref_set P_WIPE w
       end
       if eq st 4
         if eq r 0
@@ -247,7 +247,7 @@ fn settings_click id:i64 x:i64 y:i64
   r = udiv dy 36
   if lt r 3
     w = add r 1
-    call pset P_WIPE w
+    call pref_set P_WIPE w
   end
   if eq r 3
     call toggle_pref P_NOLAVA
@@ -268,7 +268,7 @@ fn key_setup c:i64
     if ge c 49
       if le c 51
         w = sub c 48
-        call pset P_WIPE w
+        call pref_set P_WIPE w
       end
     end
     if eq c 202
@@ -277,7 +277,7 @@ fn key_setup c:i64
       if lt w 1
         w = 1
       end
-      call pset P_WIPE w
+      call pref_set P_WIPE w
     end
     if eq c 203
       w = call wipe_mode
@@ -285,7 +285,7 @@ fn key_setup c:i64
       if gt w 3
         w = 3
       end
-      call pset P_WIPE w
+      call pref_set P_WIPE w
     end
   end
   if eq st 4

@@ -26,7 +26,7 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 
 ## Found while building the kernel core (K1-K3)
 
-19. A ring-3 return form: `iretq` to user segments works through the saved frame (`iframe` words 17 and 20 are writable),
+19. (done in P-Type 1.2: atomics for the kernel lock, `target user` for ring-3 programs; no new return form was needed, the kernel rewrites the saved frame; `syscall`/`sysret` still missing) A ring-3 return form: `iretq` to user segments works through the saved frame (`iframe` words 17 and 20 are writable),
     but there is no TSS/syscall helper set; `swapgs` and `sysretq` are missing for a fast syscall path.
 20. `int N` takes only a constant vector. A computed `int` would need a jump table (rare; the kernel does not need it).
 21. A 64-byte `static` indexed past its end is a trap with no message: sizes are in bytes, indexes in elements. Three
@@ -35,7 +35,7 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
     An indirect `call` form (capability-checked) would remove the chains in `vec_dispatch` and IRQ handling.
 23. `pc` has no `popcnt`-style `ctz`/`clz`; the frame allocator scans bit by bit inside a word. `ctz` and `clz` would speed it up.
 24. Strings are still packed by `kernel/gen.py`; string literals in `pc` (item 1) would delete that generator.
-25. AArch64 bare-metal target in the self-hosted compiler (WS9).
+25. (done in the Python toolchain, P-Type `--target aarch64-bare`) AArch64 bare-metal target. Still open: the same target in the self-hosted `pc`, and a Python front end that allows buf slots beyond the first 10 (see docs/ARM64.md).
 
 ## Found while building the core apps
 
@@ -62,3 +62,19 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 28. A value-returning function without `-> i64` is error 61; a one-line message per code would help (see item 12).
 29. Seven parameters are refused (error 26, see item 6); a struct/record argument form would remove the packing.
 30. No 128-bit multiply (`mulhi`/`umulh`) and no add-with-carry: X25519 and Poly1305 for TLS will use 16-bit limbs.
+
+## Found while building TLS and Wi-Fi
+
+31. No inline expressions: `sa+224` as an operand is rejected (error 83 or a bare code). Every address needs its own `add` line.
+32. A variable first assigned inside an `if` or loop ends at that block; the error is the generic one.
+33. No 64x64 to 128 multiply: Curve25519 and Poly1305 use 16-bit and 26-bit limbs, which costs roughly 10x over a native `mulhi`.
+34. Names that clash with another file (`sha256` in `boot/crypto.p`) give error 22 with no file or name. A namespace or at least the name in the message is needed.
+## Found while building SMP and user space (K3b)
+
+35. `popcnt` is a #UD on QEMU's default CPU model (no POPCNT): the kernel counts bits by hand. A feature check, or a software
+    fallback in `pc`, would make the operation safe everywhere.
+36. A naked entry form (no prologue, no saved registers) would allow `syscall`/`sysret` and a hand-written AP trampoline in
+    P-Type itself; today the trampoline is a byte blob in `kernel/gen_smp.py`.
+37. User programs cannot form a pointer except through `phys`, which needs `!hw` (the tests use it to attack the kernel on
+    purpose). A user-mode `phys` would be wrong; a user heap buf from `mmap` should have a language form (`x = mmap_buf n`).
+38. No per-CPU statics: per-CPU data is an array indexed by `cpu_id`.

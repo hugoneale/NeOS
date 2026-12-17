@@ -94,8 +94,24 @@ fn os_store_mount -> i64 !hw
   s = ld64 h 0
   if eq s 0
     st64 h 0 2
-    call blk_init
-    d = call blk_add 4 20640 0 0 0
+    ; the drive NeBoot unlocked: the RAM disk or a plain IDE disk through ATA PIO is block kind 5; an installed disk
+    ; that NeBoot reached through the kernel's block layer (boot/blkglue.p) is already in the table: use that device
+    bp = call blk_bounce
+    if eq bp 0
+      call blk_init
+    end
+    d = -1
+    rm = call ram_on
+    nb = call blk_count
+    if eq rm 0
+      if ne nb 0
+        g = static GDEV
+        d = ld64 g 0
+      end
+    end
+    if lt d 0
+      d = call blk_add 5 20640 0 0 0
+    end
     if ge d 0
       rc = call vfs_adopt d
       if eq rc 1

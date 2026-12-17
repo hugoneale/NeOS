@@ -2,9 +2,16 @@
 """Tree-shake a concatenated P-Type source: keep only functions reachable from `main` (and interrupt/exception
 handlers, which the IDT reaches by address). The bare-metal image has a hard cap of about 1 MiB of code (pc error 94);
 the combined kernel + desktop + apps + VEGA image only fits once the test code and unused helpers are left out.
-usage: shake.py in.p out.p"""
+usage: shake.py in.p out.p [--stub fn=value ...]
+--stub replaces a function body by `ret value`: the NeOS image stubs the USB Wi-Fi hooks of the NIC layer, which would pull
+WPA2, AES and the TLS tables (about 70 KB of code) into an image that does not use them.
+"""
 import re, sys
-src = open(sys.argv[1]).read().split('\n')
+args = sys.argv[1:]
+stubs = {}
+while '--stub' in args:
+    i = args.index('--stub'); k, v = args[i + 1].split('='); stubs[k] = v; del args[i:i + 2]
+src = open(args[0]).read().split('\n')
 units, cur, name = [], None, None
 hdr = re.compile(r'^(fn|isr|esr)\s+([A-Za-z_][\w.]*)')
 for ln in src:
@@ -21,6 +28,8 @@ for ln in src:
         units.append((None, [ln]))
 fns = {u[0][1]: u for u in units if u[0]}
 tok = re.compile(r'[A-Za-z_][\w.]*')
+for n, v in stubs.items():
+    u = fns[n]; u[1][1:] = ['  ret ' + v, 'endfn']
 keep, todo = set(), [n for (k, n) in (u[0] for u in units if u[0]) if n == 'main' or k in ('isr', 'esr')]
 while todo:
     n = todo.pop()
@@ -34,5 +43,5 @@ out, dropped = [], 0
 for name, lines in units:
     if name and name[1] not in keep: dropped += 1; continue
     out.extend(lines)
-open(sys.argv[2], 'w').write('\n'.join(out))
+open(args[1], 'w').write('\n'.join(out))
 sys.stderr.write(f"shake: kept {len(keep)} functions, dropped {dropped}\n")
