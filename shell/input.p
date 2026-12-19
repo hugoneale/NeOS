@@ -39,6 +39,7 @@ fn shell_init
   call fx_font
   call apps_init
   call vega_init
+  call agx_start
 endfn
 
 fn start_toggle
@@ -680,4 +681,5 @@ fn shell_tick
   call wm_reap
   call vega_tick
   call vega_reflex_tick
+  call agx_tick
 endfn

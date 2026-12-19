@@ -14,7 +14,7 @@ python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
 # AI: VEGA's strings, the trained Reflex model, and the language model slot. AI_MODEL=path/to/model.nem builds the
-# NeOS-AI variant: the model becomes the FIRST static (so tools/mkiso_ai.py can put it at 0x248000, the drive image after it).
+# NeOS-AI variant: the model becomes the FIRST static (so tools/mkiso_ai.py can put it at 0x648000, the drive image after it).
 python3 tools/genvega.py build/vegatexts.p
 mkdir -p build/reflex; python3 "$PL/tools/aplm/reflex_train.py" build/reflex > build/reflex/train.log
 MODEL_PRE=""; MODEL_POST=""; HW=boot/hw.p
@@ -31,7 +31,7 @@ python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
 PTYPE=$PL tools/build_apps.sh   # the core apps (compact P-Type -> core P) and their strings
 case "$1" in
   crypto) OUT=build/crypto-test.bin; MAIN=boot/test_crypto_main.p; PARTS="boot/standalone.p boot/hw.p boot/blkstub.p boot/set2.p $PL/lib/fx.p build/texts.p boot/crypto.p" ;;
-  *)      OUT=${OUT:-build/neboot.bin}; MAIN="boot/main.p boot/standalone_main.p"; PARTS="boot/standalone.p $HW boot/blkstub.p boot/set2.p $PL/lib/fx.p $PL/lib/uw.p build/assets_gen.p build/tune.p $AIPARTS build/texts.p shell/text.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p shell/ui.p shell/input.p ai/vega.p ai/bed.p boot/crypto.p boot/gfx.p boot/ui.p boot/term.p $MODEL_POST" ;;
+  *)      OUT=${OUT:-build/neboot.bin}; MAIN="boot/main.p boot/standalone_main.p"; PARTS="boot/standalone.p $HW boot/blkstub.p boot/set2.p $PL/lib/fx.p $PL/lib/uw.p build/assets_gen.p build/tune.p $AIPARTS build/texts.p shell/text.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p shell/ui.p shell/input.p ai/vega.p ai/bed.p boot/crypto.p boot/gfx.p boot/ui.p boot/term.p $MODEL_POST" ;;
 esac
 cat $PARTS $MAIN | "$PC" > $OUT
 echo "built $OUT ($(wc -c < $OUT) bytes)"

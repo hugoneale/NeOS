@@ -8,6 +8,8 @@ const K_LAST 3
 static TMH 512
 static TMT 64
 static TMR 16
+static TMN 64
+static TMB 2048
 
 fn task_init win:i64
   for k 0 8
@@ -66,6 +68,19 @@ fn task_click win:i64 hit:i64 x:i64 y:i64
   if hit == 2
     as_set(win, K_TAB, 1)
   end
+  if hit == 4
+    as_set(win, K_TAB, 2)
+  end
+  if hit == 5
+    agx_approve(1)
+  end
+  if hit == 6
+    agx_approve(0)
+  end
+  if hit >= 200
+    agx_run(hit - 200)
+    ret
+  end
   if hit == 3
     id = as_get(win, K_SEL)
     if id > 0
@@ -75,11 +90,32 @@ fn task_click win:i64 hit:i64 x:i64 y:i64
     end
   end
   if hit >= 100
-    as_set(win, K_SEL, hit - 100)
+    if hit < 200
+      as_set(win, K_SEL, hit - 100)
+    end
   end
 endfn
 
 fn task_key win:i64 c:i64 mods:i64
+  if c == 9
+    as_set(win, K_TAB, (as_get(win, K_TAB) + 1) % 3)
+    ret
+  end
+  if as_get(win, K_TAB) == 2
+    ; Agents tab: 1..5 run an agent, A allows and D denies the question that waits
+    if c >= 49
+      if c <= 53
+        agx_run(c - 49)
+      end
+    end
+    if c == 97
+      agx_approve(1)
+    end
+    if c == 100
+      agx_approve(0)
+    end
+    ret
+  end
   if c == 202
     task_step(win, 0 - 1)
   end
@@ -121,10 +157,18 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hot_set(1)
   end
   btn(2, bx + 138, top, 150, AT_TM_PERF)
+  if tab == 2
+    hot_set(1)
+  end
+  btn(4, bx + 296, top, 130, AT_TM_AGENTS)
   if tab == 0
     task_procs(win, x, y, w, h)
-  else
+  end
+  if tab == 1
     task_perf(win, x, y, w, h)
+  end
+  if tab == 2
+    task_agents(win, x, y, w, h)
   end
 endfn
 
@@ -255,4 +299,89 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   b2 = dnum(F_ROWT, bx + 640, ky + 26, kb, ink)
   dk(F_ROWT, bx + 640 + b2 + 4, ky + 26, AT_TM_KB, mut)
   bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / 1048576, 2), th_acc())
+endfn
+
+; Agents tab: the Bedrock specialists (ai/agent*.p, shell/agentui.p). One row each, a Run button that runs the agent's canned
+; task, the question of a tool that needs the user, the last report, and the ledger's hash chain
+fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  top = y + TITLEH + 12
+  bx = x + 24
+  tw = w - 48
+  if agx_have() == 0
+    dk(F_BODY, bx, top + 64, AT_AG_NOBUILD, mut)
+    ret
+  end
+  n = agx_count()
+  nb = static TMN
+  for i 0 n
+    ry = top + 52 + i * 46
+    rrect(bx, ry, tw, 40, pk(10, th_ink(), 10))
+    nl = agx_name(i, nb)
+    sn = slice nb 0 nl
+    dt(F_ROWT, bx + 14, ry + 8, sn, ink)
+    st = agx_state(i)
+    k = AT_AG_ASLEEP
+    if st == 2
+      k = AT_AG_AWAKE
+    end
+    if st == 4
+      k = AT_AG_ASKING
+    end
+    dk(F_SMALL, bx + 200, ry + 12, k, mut)
+    dk(F_SMALL, bx + 360, ry + 12, AT_AG_LEVEL, mut)
+    dnum(F_SMALL, bx + 408, ry + 12, agx_mandate(i), mut)
+    a2 = dnum(F_SMALL, bx + 470, ry + 12, agx_done(i), mut)
+    dk(F_SMALL, bx + 476 + a2, ry + 12, AT_AG_DONE, mut)
+    btn(200 + i, bx + tw - 110, ry + 4, 100, AT_AG_RUN)
+  end
+  yy = top + 52 + n * 46 + 6
+  if agx_pending() != 0
+    rrect(bx, yy, tw, 44, pk(10, th_acc(), 40))
+    dk(F_BODY, bx + 14, yy + 12, AT_AG_ASKING, ink)
+    btn(5, bx + tw - 230, yy + 4, 100, AT_AG_ALLOW)
+    btn(6, bx + tw - 120, yy + 4, 100, AT_AG_DENY)
+    yy += 52
+  end
+  dk(F_SMALL, bx, yy, AT_AG_REPORT, mut)
+  yy += 22
+  rb = static TMB
+  rl = agx_report(rb, 2000)
+  if rl == 0
+    dk(F_SMALL, bx, yy, AT_AG_HINT, mut)
+  end
+  ls = 0
+  lines = 0
+  rl1 = rl + 1
+  for j 0 rl1
+    c = 10
+    if j < rl
+      c = rb[j]
+    end
+    if c == 10
+      ln = j - ls
+      if ln > 110
+        ln = 110
+      end
+      if ln > 0
+        if lines < 9
+          sl = slice rb ls ln
+          dt(F_SMALL, bx, yy + lines * 18, sl, ink)
+          lines += 1
+        end
+      end
+      ls = j + 1
+    end
+  end
+  fy = y + h - 34
+  dk(F_SMALL, bx, fy, AT_AG_LEDGER, mut)
+  a3 = dnum(F_SMALL, bx + 130, fy, agx_ledger(), ink)
+  v = agx_verify()
+  if v == 0
+    dk(F_SMALL, bx + 130 + a3 + 12, fy, AT_AG_CHAIN_OK, mut)
+  else
+    a4 = dk(F_SMALL, bx + 130 + a3 + 12, fy, AT_AG_CHAIN_BAD, mut)
+    dnum(F_SMALL, bx + 130 + a3 + 20 + a4, fy, v, ink)
+  end
 endfn

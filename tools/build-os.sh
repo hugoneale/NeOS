@@ -27,7 +27,7 @@ python3 tools/genvega.py build/vegatexts.p
 mkdir -p build/reflex; python3 "$PL/tools/aplm/reflex_train.py" build/reflex > build/reflex/train.log
 MODEL_POST=build/model_static.p; HW=boot/hw.p
 if [ -n "$AI_MODEL" ]; then
-  # NeOS-AI: MODEL becomes the first static (0x248000) and the drive image follows it (tools/mkiso_ai.py)
+  # NeOS-AI: MODEL becomes the first static (0x648000) and the drive image follows it (tools/mkiso_ai.py)
   SZ=$(( ($(wc -c < "$AI_MODEL") + 4095) / 4096 * 4096 ))
   sed "s/^static DISK /static MODEL $SZ\nstatic DISK /" boot/hw.p > build/hw_ai.p; HW=build/hw_ai.p
   : > build/model_static.p
@@ -36,6 +36,8 @@ else
 fi
 AIPARTS="build/reflex/reflex_weights.p $PL/lib/lm.p $PL/lib/rx.p build/vegatexts.p"
 PTYPE=$PL tools/build_apps.sh
+# the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
+python3 tools/genagents.py build/agenttexts.p
 # kernel parts without the boot self-tests; boot/hw.p must come right after kernel/boot.p (its DISK is the first static)
 KP=""
 for f in $(cat kernel/PARTS); do
@@ -45,9 +47,9 @@ for f in $(cat kernel/PARTS); do
     *) KP="$KP kernel/$f" ;;
   esac
 done
-PARTS_LIST="kernel/boot.p $HW boot/blkglue.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p shell/ui.p shell/input.p ai/vega.p ai/bed.p boot/gfx.p boot/ui.p boot/term.p boot/main.p shell/persist.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/blkglue.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p shell/ui.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p shell/agentui.p boot/gfx.p boot/ui.p boot/term.p boot/main.p shell/persist.p build/model_static.p boot/os.p"
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done
-python3 tools/shake.py build/os-all.p build/os-shaken.p --stub wl_tx_eth=-1 --stub wl_rx=0 --stub wg=0   # the image has a 1 MiB code cap (pc error 94)
+python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
 "$PC" < build/os-shaken.p > build/neos-os.bin
 echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"

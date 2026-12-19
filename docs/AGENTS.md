@@ -49,12 +49,13 @@ The test compiles a drafted driver with the real `pc` inside the full kernel bui
 
 ## Honest limits
 
-* **A live model has not been run on the agents.** The prompt builder and the answer parser are tested with text; `ai/agent_lm.p` compiles into the full shell build but the
+* **A live model has not been run on the agents** (the Qwen file cannot be downloaded from the build sandbox: huggingface.co is blocked there). With `AI_MODEL=...` the ISO carries it; the Agents tab still uses the scripted brain, and `ai/agent_lm.p` is not connected to the tab yet. The prompt builder and the answer parser are tested with text; `ai/agent_lm.p` compiles into the full shell build but the
   Qwen model is not in the build sandbox. Expect a 1.5B model to need the one-line format reinforced; a bad answer simply gives no call.
 * The shell simulator build was only compile-checked with the agents linked in (`boot/crypto.p` reuses the static name `HDR`, which `sim_linux.p` also uses; the
   combined-image work should rename one). No UI window for the roster exists yet; the harness API (`ag_state`, `ag_pending`, `ag_approve`, the report in `AG_OUT`) is what a
   Specialists tab would read.
-* The kernel does not yet feed the agents: the log ring, symbol table (`aq_sym_add`), manifests, service and driver tables are filled by the host (tests do it). Wiring
+* **Wired since the combined image (docs/INTEGRATION.md):** the kernel's console bytes reach Quack's ring and the Task Manager has an Agents tab. Still
+  host-filled: the symbol table (`aq_sym_add`, needs a build-time symbol map), manifests, and the service and driver tables. Earlier note: the kernel did not yet feed the agents: the log ring, symbol table (`aq_sym_add`), manifests, service and driver tables are filled by the host (tests do it). Wiring
   the kernel's serial output into `ag_klog_put` and a build-time symbol map are the next steps.
 * Containment is cooperative: the agents run in one address space. Process isolation needs the user-space work (ring 3, syscalls).
 * `pkg_install` checks a hash only. There is no signature check (ML-DSA is not built), and the report says so.

@@ -69,6 +69,8 @@ run('settings: brightness slider', s)
 
 s = Sc().app('calc').t(8).app('task').t(10).key(203, 0, 2).key(203, 0, 2).key(127, 0, 2).t(60).check(6, 2, 0).check(6, 3, 1)
 run('task manager: Down, Down, Delete ends the calculator', s)
+s = Sc().app('task').t(10).key(9, 0, 1).key(9, 0, 1).t(4).check(11, 2 * 128 + 0, 2).key(9, 0, 1).t(2).check(11, 2 * 128 + 0, 0)
+run('task manager: Tab walks Processes, Performance, Agents (not installed in the simulator) and back', s)
 
 s = Sc().app('term').t(8)
 for c in ['cd Pictures', 'view lava.nim']: s.typ(c, 1).key(13, 0, 3)

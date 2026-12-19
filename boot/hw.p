@@ -2,7 +2,7 @@
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
-; address of the FIRST static (0x248000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
+; address of the FIRST static (0x648000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
 static DISK 12582912
 const RD_MARK 0x4d4152534f454e
 const SW 1920
