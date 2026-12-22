@@ -590,8 +590,8 @@ endfn
 ; type 0xda in the MBR (written by the installer); every drive sector number NeBoot uses is relative to its start. A drive
 ; without such an MBR (tools/mkdisk.py images) is used from sector 0. The drive is reached through ATA PIO when a legacy IDE
 ; disk answers, else through the kernel's block drivers (boot/blkglue.p: virtio, AHCI, NVMe, IDE).
-static DSK 32
-; DSK words: 0 probed, 1 mode (1 PIO, 2 block layer), 2 base sector, 3 scratch lba
+static DSK 40
+; DSK words: 0 probed, 1 mode (1 PIO, 2 block layer), 2 base sector, 3 scratch lba, 4 sectors in the NeOS partition (0: no partition)
 
 fn dsk_raw_read lba:i64 b:buf -> i64 !hw
   d = static DSK
@@ -660,6 +660,13 @@ fn dsk_init !hw
       hi = shl hi 16
       lo = or lo hi
       st64 d 2 lo
+      q = add q 1
+      lo = ld16 t q
+      q = add q 1
+      hi = ld16 t q
+      hi = shl hi 16
+      lo = or lo hi
+      st64 d 4 lo
       break
     end
   end

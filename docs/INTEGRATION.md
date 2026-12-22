@@ -27,7 +27,8 @@ it, formatting a fresh NeFS the first time.
 | Settings app cells | `/etc/settings`, key `ss` | kernel settings store (atomic temp file + rename); changed values only |
 | account and preferences | `/etc/shell.state` | name, password hash (the shell's), wipe policy, guide choices; temp file + rename. A reboot shows the login screen, not the first-time guide |
 
-The NeFS volume NeBoot seals is 4096 sectors (2 MiB), so `/home` holds about 1.5 MiB (the seeded wallpapers use part of it).
+On the ISO's RAM disk the NeFS volume is 2 MiB, so `/home` holds about 1.5 MiB (the seeded wallpapers use part of it). On an installed disk it
+fills the partition.
 On the ISO the drive is RAM, so everything lasts until the VM stops; attach an IDE disk (`tools/mkdisk.py`, `-drive file=disk.img,if=ide`)
 and NeBoot then uses that drive and the data survives power cycles.
 

@@ -16,9 +16,9 @@ The five facts that matter most for a dependable OS:
 
 1. **It cannot show a picture on a real PC.** The display code finds the QEMU/Bochs adapter only, and boot is BIOS only.
 2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work, but only test programs use them.
-3. **The sealed drive has a real weakness.** Each sector always uses the same ChaCha20 nonce, so rewriting a sector reuses its keystream,
-   and nothing detects tampering. It was harmless when the drive was written once. NeFS now writes to it all the time.
-4. **The sealed volume is 2 MiB**, about 1.5 MiB of it for `/home`.
+3. **The sealed drive's keys come from weak randomness.** Rewriting and tampering are now handled (step 1.5), but passwords are hashed with a
+   fast function, and key material comes from timing alone.
+4. **The apps keep `/home` in memory** and copy it to the drive, so a file has to fit there. The drive itself now takes files up to about 1 GiB.
 5. **The agents follow scripts.** The real language model has answered in the simulator, never in the booted OS.
 
 # Milestone 1: a finished desktop on a sound base
@@ -49,9 +49,9 @@ Not part of it: starting on a real PC, Wi-Fi hardware and the real language mode
 | 1.2 | One ISO goes from the disc to the desktop, VEGA and the agents | `tests/test_iso.py` | done |
 | 1.3 | The Reflex Engine runs on a real clock and reads the desktop correctly | the Reflex checks in `tests/test_iso.py` | done |
 | 1.4 | Every push builds the ISO and runs the tests (`tools/setup.sh` installs what they need) | a green GitHub Actions run, and a red one when a test is broken on purpose | S |
-| 1.5 | Sealed drive fixed: a fresh nonce for every write and an authentication tag per sector, with old drives migrated | rewriting a sector never repeats a keystream; one flipped bit on disk is reported, not decrypted | M |
-| 1.6 | The volume uses the whole disk or partition | install to a 4 GiB disk, save a 100 MiB file, restart, compare its hash | M |
-| 1.7 | Memory-hard password hashing (Argon2id) | published test vectors, and unlock time inside a set budget | M |
+| 1.5 | Sealed drive fixed: a fresh nonce for every write and a tag for every block; a damaged drive is reported, never formatted over | `tests/test_storage.py`, and Bedrock's check in `tests/test_os.py` | done |
+| 1.6 | The volume uses the whole disk or partition | `tests/test_storage.py huge` (100 MiB file on a 4 GiB drive across a restart), `tests/test_install.py` | done |
+| 1.7 | Memory-hard password hashing (Argon2id), and keys from the processor's random number source where it has one | published test vectors, and unlock time inside a set budget | M |
 
 ## Stage 2. Look, feel and function
 
@@ -126,7 +126,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 5.5 | Reflex Engine's proposals applied, inside fixed limits, with an off switch | measured gain in response time over the fixed policy, or it stays off | M |
 | 5.6 | Agent manifests, and the other specialists added when each has a real job | an agent cannot call a tool its manifest does not list | L |
 | 5.7 | Bridge to cloud models, off until Hugo turns it on | one request answered over it; nothing leaves the machine while it is off | M |
-| 5.8 | "Make it look like Windows XP": VEGA drafts tokens, checks contrast, previews, applies, undoes | the whole request in the OS, with undo | L |
+| 5.8 | "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
 | 5.9 | Agents run as ring 3 processes (after 3.2) | an agent that misbehaves is stopped and the desktop carries on | L |
 
 **What the JEPA test shows today.** The Reflex Engine is a small JEPA-style model (3,731 weights) trained on made-up workloads.
@@ -146,6 +146,24 @@ four steps exist for drivers, with the inactive slot only a buffer in memory. Re
 | 5.12 | Modules loaded and removed while running, through one versioned interface | load, use and remove a driver without a restart | L |
 | 5.13 | An agent-drafted driver goes the whole path in the OS | Sparkplug drafts, Gremlin gates, Hugo approves, it runs from the trial slot, and rolls back on failure | M |
 | 5.14 | `pc` runs inside NeOS | NeOS compiles a program, then its own kernel, to the same bytes as the build machine | L |
+
+### 5C. Agent circuits
+
+Agreed with Hugo on 22 December. An agent job is a **circuit**: a fixed, visible path that says which agents run, which tools they may use and where
+it stops for approval. JEPA does not connect the language models to each other. It predicts, a small router decides, and rules stay in charge until the
+prediction proves better. The steps go in this order, because nothing can be compared before there are logs.
+
+| # | Step | Check | Size |
+|---|---|---|---|
+| C.1 | Circuits as data: steps, agents, tools, limits and approval gates in one file each, shown as a diagram in the Agents tab with the current step lit. First two: repair after a crash, and draft a driver | both run from start to finish in the OS; a tool the circuit does not list is refused; an approval gate cannot be skipped | M |
+| C.2 | Usage log on the sealed drive: the request, the circuit chosen, each step, the result, Hugo's approval or undo, time taken. Kept on the machine, readable and deletable in Settings | a week of use can be replayed from the log; after deleting it nothing is left | M |
+| C.3 | Router with simple rules: picks a circuit, or asks when it is not sure | 50 fixed requests, share sent to the right circuit reported; the unclear ones are asked, not guessed | S |
+| C.4 | Language models called only for steps that need words or code. Everything else runs as plain code | the log shows model calls and time per job; a job with no such step makes none | M |
+| C.5 | JEPA advises the router: likely next request, circuit and chance of success. Its advice is logged beside the rule's choice and changes nothing | both scored on the same real log, on days the model was not trained on | M |
+| C.6 | JEPA takes over a choice only where it beat the rules in C.5, one circuit at a time. The rules stay as fallback, with an off switch | better than the rules on new days, never skips an approval gate, and goes back to the rules by itself when it falls behind | M |
+| C.7 | Research: one JEPA that learns a shared state of the machine for all agents to read | agents that read it do measurably better than with the log alone, or it is reported as not helping | L |
+
+C.1 and C.3 work with today's scripted agents. C.4 needs the real model (5.1). C.7 leads into the JEPA prototype of Milestone 3 (E.4).
 
 ## Stage 6. Self-repair and NeOS 1.0
 
