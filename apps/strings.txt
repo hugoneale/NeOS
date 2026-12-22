@@ -214,8 +214,9 @@ ST_SOUND|Sound
 ST_VOLUME|Volume
 ST_VOLUME_D|Applies once the audio driver lands.
 ST_THEME|Mode
-ST_THEME_D|Light or dark glass for app windows.
+ST_THEME_D|System is light by day, dark by night.
 ST_LIGHT|Light
+ST_AUTO|System
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.

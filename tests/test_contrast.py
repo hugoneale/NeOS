@@ -21,7 +21,8 @@ SCREENS = {
     'controls': (then([], 1591, 1049), {'heading': (1474, 520, 1694, 548), 'tile': (1480, 598, 1554, 614), 'theme name': (1500, 908, 1576, 924),
                                         'footer button': (1606, 976, 1660, 993)}),
 }
-THEMES = {'lava plasma': None, 'lava clean': 1537, 'marble gold': 1833}
+# the theme swatches in System controls, then the Light mode tile
+THEMES = {'lava plasma': None, 'lava clean': 1537, 'marble gold': 1833, 'lava plasma, light mode': 'light'}
 
 def lum(rgb):
     c = rgb / 255.0
@@ -38,7 +39,9 @@ def ratio(frame, box):
 def measure(job):
     theme, screen = job
     pick = []
-    if THEMES[theme]:
+    if THEMES[theme] == 'light':
+        pick = then(then([], 1591, 1049), 1537, 660) + then([], 1591, 1049)
+    elif THEMES[theme]:
         pick = then(then([], 1591, 1049), THEMES[theme], 870) + ['T', 'R'] * 14 + then([], 1591, 1049)
     state, boxes = SCREENS[screen]
     state = [l for l in state if not l.startswith('K 49')]

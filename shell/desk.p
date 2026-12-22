@@ -107,6 +107,7 @@ fn desk_tick
   if gget(G_TICK) % 6 != 0
     ret
   end
+  mode_follow()
   h = static DKH
   s = static DKS
   n = s.u64[1]
@@ -752,6 +753,7 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
         set_flip(S_CONTRAST)
       end
       if a == 3
+        ss_put(S_AUTO, 0)
         set_flip(S_DARK)
       end
       if a == 4

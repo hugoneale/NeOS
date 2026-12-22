@@ -23,6 +23,32 @@ fn set_say win:i64 k:i64
 endfn
 
 ; the key a click or key press on window win with region hit means
+; System mode follows the clock: light from 7 in the morning to 7 in the evening. The pale stone stays light.
+; With no clock (the simulator) it is 9:41.
+fn mode_follow
+  if ss_get(S_AUTO) == 0
+    ret
+  end
+  hm = gget(G_HM)
+  h = 9
+  if hm > 0
+    h = (hm - 1) / 100
+  end
+  d = 0
+  if h < 7
+    d = 1
+  end
+  if h >= 19
+    d = 1
+  end
+  if ss_get(S_THEME) == 2
+    d = 0
+  end
+  if d != ss_get(S_DARK)
+    ss_put(S_DARK, d)
+  end
+endfn
+
 fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 0
     ret
@@ -47,11 +73,17 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
       ss_put(S_RES, hit - 23)
     end
   end
+  if hit == 29
+    ss_put(S_AUTO, 1)
+    mode_follow()
+  end
   if hit == 30
+    ss_put(S_AUTO, 0)
     ss_put(S_DARK, 0)
   end
   if hit == 31
     if ss_get(S_THEME) != 2
+      ss_put(S_AUTO, 0)
       ss_put(S_DARK, 1)
     end
   end
@@ -282,12 +314,21 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     ry += 108
     srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
-    if ss_get(S_DARK) == 0
+    auto = ss_get(S_AUTO)
+    if auto != 0
       hot_set(1)
     end
+    btn(29, rx - 328, ry + 2, 100, AT_ST_AUTO)
+    if auto == 0
+      if ss_get(S_DARK) == 0
+        hot_set(1)
+      end
+    end
     btn(30, rx - 220, ry + 2, 100, AT_ST_LIGHT)
-    if ss_get(S_DARK) != 0
-      hot_set(1)
+    if auto == 0
+      if ss_get(S_DARK) != 0
+        hot_set(1)
+      end
     end
     btn(31, rx - 112, ry + 2, 100, AT_ST_DARK)
     ; the stone is pale: dark mode would put pale text on it
