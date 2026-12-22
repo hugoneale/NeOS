@@ -111,7 +111,7 @@ fn th_muted -> i64
   if ss_get(S_DARK) != 0
     ret 0xb9a2a8
   end
-  ret 0x7d5c62
+  ret 0x664850
 endfn
 
 fn th_line -> i64
