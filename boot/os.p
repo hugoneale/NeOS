@@ -88,9 +88,10 @@ fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64 !hw
   ret 0
 endfn
 
-; the drive NeBoot unlocked: the RAM disk or a plain IDE disk through ATA PIO is block kind 5; an installed disk
-; that NeBoot reached through the kernel's block layer (boot/blkglue.p) is already in the table: use that device.
-; Its device number, or negative. Looked up once
+; the drive NeBoot unlocked, as a block device: its number, or negative. Looked up once.
+; The RAM disk of the ISO, and an IDE disk reached through ATA PIO, are block kind 5: ata_read and ata_write already add the start
+; of the NeOS partition. A disk NeBoot reached through the kernel's block layer (boot/blkglue.p) is that device itself, so the
+; volume has to be told where the partition starts: without it NeFS would write into the boot partition.
 fn os_store_dev -> i64 !hw
   h = static HST
   r = ld64 h 1
@@ -104,15 +105,33 @@ fn os_store_dev -> i64 !hw
   end
   d = -1
   rm = call ram_on
-  nb = call blk_count
+  k = static DSK
+  size = 20624
   if eq rm 0
-    if ne nb 0
+    base = ld64 k 2
+    ps = ld64 k 4
+    md = ld64 k 1
+    if ne ps 0
+      size = ps
+    end
+    if eq md 2
       g = static GDEV
       d = ld64 g 0
+      call vol_base base
+      if eq ps 0
+        size = call blk_sectors d
+      end
+    else
+      ; ATA PIO addresses 28 bits
+      top = sub 0x0fffffff base
+      if ugt size top
+        size = top
+      end
     end
   end
+  call vol_extent size
   if lt d 0
-    d = call blk_add 5 20640 0 0 0
+    d = call blk_add 5 size 0 0 0
   end
   if ge d 0
     x = add d 1

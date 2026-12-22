@@ -133,6 +133,8 @@ T_FSBADPW|a wrong volume password is refused
 T_FSMOUNT|right password unlocks and mounts the volume after the reboot
 T_FSPERSIST|files written before the reboot are intact
 T_FSBIGPERSIST|the 100000-byte file is intact after the reboot
+T_FSHUGE|a volume over the whole drive takes a 100 MiB file
+T_FSHUGEREAD|the 100 MiB file is the same after the reboot
 T_FSNOTREACHED|stage 3 should have stopped at the journal commit
 T_FSREPLAY|the journal was replayed and the interrupted file exists
 T_FSAFTERREPLAY|older files are intact after the replay

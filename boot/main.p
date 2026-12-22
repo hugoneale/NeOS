@@ -183,8 +183,9 @@ fn bed_check_header !hw
   if eq x MAGIC
     a = ld64 s 2
     b = ld64 s 3
-    if eq a NSEC
-      if eq b NSEC
+    ; the volume grows when NeOS puts its file system on it
+    if uge a NSEC
+      if eq b a
         c1 = 1
       end
     end

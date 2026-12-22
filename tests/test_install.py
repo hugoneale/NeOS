@@ -2,7 +2,7 @@
 """Boots the NeOS installer in QEMU, answers its prompts over the serial port, then checks the disk from outside with an
 independent Python implementation (MBR, FAT16 via mtools, GRUB, NeSecure header and volume) and boots the installed disk.
 usage: tests/test_install.py [virtio|ahci|nvme|ide|all] [--iso]"""
-import os, subprocess, sys, time, struct, select, hashlib, tempfile
+import hashlib, os, subprocess, sys, time, struct, select, hashlib, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nesecure_ref as ns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -126,6 +126,9 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
     d.seek(base + 16 * 512); check(d.read(len(assets)) == assets, 'asset pack at drive sector 16')
     d.seek(base + 16400 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 16400')
 
+def fat_hash(img):
+    with open(img, 'rb') as f: f.seek(2048 * 512); return hashlib.sha256(f.read(32768 * 512)).hexdigest()
+
 def boot_installed(kind, img, pw=PW):
     """GRUB from the MBR loads NeBoot from the FAT16 partition; NeBoot finds the NeOS partition (through ATA PIO on IDE, the
     kernel block drivers otherwise), refuses a wrong password and opens the volume with the right one."""
@@ -154,6 +157,23 @@ def boot_installed(kind, img, pw=PW):
         check(q.count('E') == 0, 'a wrong password is refused')
         q.typ(pw.decode()); q.press('ret'); q.wait_for('E', 1, 90)
         check(True, 'the installer password reaches the NeBoot menu')
+        # let the countdown start NeOS: it puts its file system on the installed drive and nowhere else
+        fat = fat_hash(img)
+        q.wait_for('M', 1, 180); time.sleep(15)
+        check(fat_hash(img) == fat, 'the boot partition is untouched after NeOS has started')
+        with open(img, 'rb') as f:
+            f.seek(34816 * 512); drive = f.read((ns.VOL_LBA + 64) * 512); h = ns.parse_header(drive[:512])
+        room = os.path.getsize(img) // 512 - 34816 - ns.VOL_LBA
+        check(h['nsec'] == room // 8 * 8, 'the volume fills the partition (%d MiB)' % (h['nsec'] >> 11))
+        e, p = ns.v2_places(0)
+        sb = ns.v2_open(ns.unlock(drive[:512], pw), 0, drive[e:e + 128], drive[p:p + 4096])
+        check(sb is not None and sb[:8] == b'NEFS0001', 'the file system is on the NeOS partition')
+        q.p.kill(); q.p.wait(); q = QI()
+        q.wait_for('A', 1, 90); q.typ(pw.decode()); q.press('ret'); q.wait_for('E', 1, 90)
+        q.press('down'); q.press('ret')
+        t = time.time()
+        while time.time() - t < 90 and 'v1' not in q.dbg() and 'v0' not in q.dbg(): time.sleep(0.5)
+        check('v1' in q.dbg(), 'Bedrock finds the installed drive healthy')
     except TimeoutError as e:
         check(False, 'installed disk boot: %s (debug console %r)' % (e, q.dbg()[-60:]))
     q.p.kill(); q.p.wait()

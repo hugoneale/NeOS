@@ -605,8 +605,19 @@ fn vfs_free_blocks -> i64
 endfn
 
 ; put a fresh NeFS on an already unlocked volume (a drive sealed by NeBoot has the volume but no file system yet)
+; the volume grows to fill its drive or partition first, with an inode for every 16 KiB up to 8192 (at least ninodes)
 fn vfs_mkfs ninodes:i64 -> i64 !hw
+  call vol_grow
   call vol2_on
+  v = static VST
+  ns = ld64 v 2
+  ni = shr ns 5
+  if ugt ni 8192
+    ni = 8192
+  end
+  if ugt ni ninodes
+    ninodes = ni
+  end
   rc = call nf_format ninodes
   if ne rc 0
     ret rc
@@ -633,6 +644,7 @@ fn vfs_adopt dev:i64 -> i64 !hw
   v = static VST
   fm = ld64 v 7
   if ne fm 2
+    call vol_grow
     call vol2_on
     rc = call nf_probe
     if eq rc 1

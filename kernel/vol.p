@@ -7,11 +7,34 @@ static VHDR 512
 static VBUF 4112
 static VSEC 512
 static VST 64
-static VBASE 8
+static VBASE 16
 ; VBASE word 0: first sector of the drive image on the device (0 for a whole drive; the installer sets the NeOS partition's start)
 fn vol_base b:i64 !hw
   v = static VBASE
   st64 v 0 b
+endfn
+
+; how many sectors the drive image has from its first sector on (word 1; 0: not known, the volume keeps the size in its header)
+fn vol_extent n:i64 !hw
+  v = static VBASE
+  st64 v 1 n
+endfn
+
+; before a fresh file system: let the volume take everything up to the end of the drive or partition. NeBoot seals only the
+; first 4096 sectors of it; the rest has never held anything
+fn vol_grow !hw
+  b = static VBASE
+  v = static VST
+  e = ld64 b 1
+  if ule e VOL_LBA
+    ret
+  end
+  ns = sub e VOL_LBA
+  ns = and ns -8
+  was = ld64 v 2
+  if ugt ns was
+    st64 v 2 ns
+  end
 endfn
 
 fn vol_lba l:i64 -> i64 !hw
@@ -265,7 +288,9 @@ endfn
 fn vol2_off !hw
   v = static VST
   st64 v 7 0
-  ns = ld64 v 2
+  g = static HDR
+  ns = ld64 g 2
+  st64 v 2 ns
   nb = shr ns 3
   st64 v 3 nb
 endfn
@@ -280,9 +305,14 @@ fn vol2_mark !hw -> i64
   if ne rc 0
     ret rc
   end
+  ns = ld64 v 2
   st64 h 14 2
+  st64 h 2 ns
+  st64 h 3 ns
   g = static HDR
   st64 g 14 2
+  st64 g 2 ns
+  st64 g 3 ns
   rc = call blk_rw dev 1 l0 1 h
   ret rc
 endfn

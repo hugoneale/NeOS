@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """NeOS storage tests in QEMU: block drivers (virtio-blk, AHCI, NVMe), the NeSecure volume, NeFS, the VFS, settings and
-accounts, across reboots on one disk image.   python3 tests/test_storage.py [virtio|ahci|nvme ...]
+accounts, across reboots on one disk image.   python3 tests/test_storage.py [virtio|ahci|nvme|huge ...]
 
 Per controller: stage 1 formats and writes, stage 2 reboots and checks, stage 3 stops the machine right after a journal
 commit, stage 4 reboots and checks the journal replay. Python then opens the image with the independent NeSecure
@@ -86,7 +86,19 @@ def run_kind(kind):
     check(kind + ': one changed bit in the superblock and the drive does not mount', 'FAIL' in out, out[-1500:])
     os.remove(img)
 
-kinds = [a for a in sys.argv[1:] if a in ('virtio', 'ahci', 'nvme')] or ['virtio', 'ahci', 'nvme']
+def run_huge(kind='virtio'):
+    """a 4 GiB drive, sealed from end to end, with a 100 MiB file on it"""
+    d = tempfile.mkdtemp(); img = os.path.join(d, 'disk.img')
+    with open(img, 'wb') as f: f.truncate(4 << 30)
+    out, rc = boot(kind, img, 5, 1500)
+    check('4 GiB drive: a 100 MiB file is written', rc == 0 and 'ok  a volume over the whole drive' in out, out[-1500:])
+    with open(img, 'rb') as f: check('4 GiB drive: the header records the whole drive', parse_header(f.read(512))['nsec'] == ((4 << 21) - VOL_LBA) // 8 * 8)
+    out, rc = boot(kind, img, 6, 1500)
+    check('4 GiB drive: the file is the same after a restart', rc == 0 and 'ok  the 100 MiB file' in out, out[-1500:])
+    os.remove(img)
+
+if 'huge' in sys.argv[1:] or len(sys.argv) == 1: run_huge()
+kinds = [a for a in sys.argv[1:] if a in ('virtio', 'ahci', 'nvme')] or ([] if 'huge' in sys.argv[1:] else ['virtio', 'ahci', 'nvme'])
 for k in kinds: run_kind(k)
 print('\n' + ('all storage tests passed' if not fails else 'FAILED: ' + ', '.join(fails)))
 sys.exit(1 if fails else 0)

@@ -4,6 +4,7 @@
 ;   fs=2  reboot: wrong password refused, right one opens it, everything is still there
 ;   fs=3  journal commit, then the machine "loses power" (exit) before the blocks are applied
 ;   fs=4  reboot: the journal is replayed and the interrupted change is whole
+;   fs=5  seal and format the whole drive, write a 100 MiB file      fs=6  reboot: read it back
 static FP1 64
 static FP2 64
 static FB1 64
@@ -32,6 +33,16 @@ fn fs_stage -> i64 !hw
   x = call cmd_has p 4
   if ne x 0
     ret 4
+  end
+  p = 0x353d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 5
+  end
+  p = 0x363d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 6
   end
   ret 0
 endfn
@@ -552,6 +563,74 @@ fn fs_stage4 dev:i64 !hw
   call knl
 endfn
 
+; the huge file is 1600 pieces of 64 KiB; word i of piece c is c * 8192 + i
+const HUGE_N 1600
+static THUGE 65536
+fn fs_huge dev:i64 rd:i64 !hw
+  w = static FP2
+  pn = call volume_pw w
+  b = static THUGE
+  p = static FP1
+  rc = 0
+  fl = 0
+  if eq rd 0
+    ns = call blk_sectors dev
+    ns = sub ns VOL_LBA
+    ns = and ns -8
+    rc = call vfs_format dev w pn FSROUNDS ns
+    fl = 14
+  else
+    rc = call vfs_mount dev w pn
+    fl = 1
+  end
+  ok = 0
+  if eq rc 1
+    if eq rd 0
+      n = call path_into p 1
+      x = call vfs_mkdir p n
+    end
+    n = call path_into p 5
+    fd = call vfs_open p n fl
+    if ge fd 0
+      ok = 1
+      for c 0 HUGE_N
+        g = 0
+        base = shl c 13
+        if eq rd 0
+          for i 0 8192
+            x = add base i
+            st64 b i x
+          end
+          g = call vfs_write fd b 65536
+        else
+          g = call vfs_read fd b 65536
+          for i 0 8192
+            x = add base i
+            y = ld64 b i
+            if ne x y
+              ok = 0
+            end
+          end
+        end
+        if ne g 65536
+          ok = 0
+        end
+        if eq ok 0
+          break
+        end
+      end
+      x = call vfs_close fd
+    end
+  end
+  call t_begin ok
+  if eq rd 0
+    call pr_T_FSHUGE
+  else
+    call pr_T_FSHUGEREAD
+  end
+  call knl
+endfn
+
 fn k5_tests !hw
   st = call fs_stage
   if eq st 0
@@ -574,5 +653,11 @@ fn k5_tests !hw
   end
   if eq st 4
     call fs_stage4 0
+  end
+  if eq st 5
+    call fs_huge 0 0
+  end
+  if eq st 6
+    call fs_huge 0 1
   end
 endfn

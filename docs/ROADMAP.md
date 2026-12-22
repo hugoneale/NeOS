@@ -18,7 +18,7 @@ The five facts that matter most for a dependable OS:
 2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work, but only test programs use them.
 3. **The sealed drive's keys come from weak randomness.** Rewriting and tampering are now handled (step 1.5), but passwords are hashed with a
    fast function, and key material comes from timing alone.
-4. **The sealed volume is 2 MiB**, about 1.5 MiB of it for `/home`.
+4. **The apps keep `/home` in memory** and copy it to the drive, so a file has to fit there. The drive itself now takes files up to about 1 GiB.
 5. **The agents follow scripts.** The real language model has answered in the simulator, never in the booted OS.
 
 # Milestone 1: a finished desktop on a sound base
@@ -50,7 +50,7 @@ Not part of it: starting on a real PC, Wi-Fi hardware and the real language mode
 | 1.3 | The Reflex Engine runs on a real clock and reads the desktop correctly | the Reflex checks in `tests/test_iso.py` | done |
 | 1.4 | Every push builds the ISO and runs the tests (`tools/setup.sh` installs what they need) | a green GitHub Actions run, and a red one when a test is broken on purpose | S |
 | 1.5 | Sealed drive fixed: a fresh nonce for every write and a tag for every block; a damaged drive is reported, never formatted over | `tests/test_storage.py`, and Bedrock's check in `tests/test_os.py` | done |
-| 1.6 | The volume uses the whole disk or partition | install to a 4 GiB disk, save a 100 MiB file, restart, compare its hash | M |
+| 1.6 | The volume uses the whole disk or partition | `tests/test_storage.py huge` (100 MiB file on a 4 GiB drive across a restart), `tests/test_install.py` | done |
 | 1.7 | Memory-hard password hashing (Argon2id), and keys from the processor's random number source where it has one | published test vectors, and unlock time inside a set budget | M |
 
 ## Stage 2. Look, feel and function
