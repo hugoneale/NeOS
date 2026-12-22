@@ -165,6 +165,32 @@ fn rd_ai !os
   end
 endfn
 
+static HOUT 64
+; L: every control on screen, one "kind x y w h" line each, to stderr
+fn emit_hits !os
+  t = static UXT
+  cnt = ld64 t 0
+  o = static HOUT
+  for i 0 cnt
+    b = mul i 5
+    b = add b 1
+    p = 0
+    for f 0 5
+      j = add b f
+      v = ld64 t j
+      call dec4 o p v
+      p = add p 4
+      st8 o p 32
+      p = add p 1
+    end
+    p = sub p 1
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -242,6 +268,9 @@ fn main -> i64 !os
       call shell_tick
       call shell_draw fb
       call emit_ppm fb
+    end
+    if eq op 76
+      call emit_hits
     end
     if eq op 69
       ; E what id value
