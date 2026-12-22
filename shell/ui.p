@@ -246,7 +246,15 @@ fn draw_setup fb:buf
   H = call gget G_H
   cx = call card_cx
   cy = shr H 1
-  call hero fb
+  ; the crew waits on the left
+  H = call gget G_H
+  ya = shr H 1
+  ya = sub ya 24
+  for i 0 5
+    xa = mul i 110
+    xa = add xa 300
+    call agent_sprite i 1 xa ya
+  end
   call card fb
   st = call gget G_STEP
   y0 = sub cy 170

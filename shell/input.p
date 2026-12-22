@@ -148,6 +148,10 @@ fn do_enter_login
     ret
   end
   n = call gget G_PWLEN
+  ; Enter on an empty field is not an attempt
+  if eq n 0
+    ret
+  end
   h = call pw_hash
   want = call gget G_PWHASH
   call wipe_pw
