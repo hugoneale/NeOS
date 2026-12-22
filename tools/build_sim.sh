@@ -2,7 +2,7 @@
 # Build the shell as a Linux program (build/neos-sim) with the self-hosted P-Type compiler.
 set -e
 cd "$(dirname "$0")/.."
-PTYPE=${PTYPE:-../pl}   # needs P-Language with the fx buffer fix (hugoneale/P-Language, claude/project-thread-qjgxdl) until it is merged
+PTYPE=${PTYPE:-../P-Language}
 PC=${PC:-$PTYPE/bootstrap/pc-x86_64}
 mkdir -p build
 python3 boot/gentexts.py build/texts.p

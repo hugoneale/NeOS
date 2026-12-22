@@ -514,6 +514,10 @@ endfn
 
 ; every shell tick. Timing uses the wall clock (ms_now), not ticks: a frame can take a second under emulation.
 fn pst_tick !hw
+  rt = call ticks_now
+  rt = mul rt 10
+  call vega_clock rt
+  call agx_reflex
   q = static PSQ
   t = call gget G_TICK
   r = urem t 30

@@ -133,7 +133,7 @@ def boot_installed(kind, img, pw=PW):
     from qemu_driver import Q
     class QI(Q):
         def __init__(self):
-            sock = '/tmp/neboot-qmp.sock'
+            sock = '/tmp/neboot-qmp.sock'; self.dbg_path = '/tmp/neboot-dbg.log'
             if os.path.exists(sock): os.remove(sock)
             open('/tmp/neboot-dbg.log', 'w').close()
             self.lock = threading.Lock()

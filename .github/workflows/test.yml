@@ -1,0 +1,43 @@
+name: build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04   # the version the font and QEMU packages are known to work on
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
+          - {name: apps, run: "python3 tests/test_apps.py"}
+          - {name: iso, run: "python3 tests/test_iso.py"}
+          - {name: restart, run: "python3 tests/test_os.py"}
+    name: ${{ matrix.name }}
+    defaults:
+      run:
+        working-directory: NeOS
+    steps:
+      # plain git: these repositories use SHA-256 object names, which actions/checkout@v4 cannot fetch
+      - name: fetch NeOS and P-Language
+        working-directory: .
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" NeOS
+          git -C NeOS fetch -q --depth 1 origin "$REF"
+          git -C NeOS checkout -q --detach FETCH_HEAD
+          git clone -q --depth 1 https://github.com/hugoneale/P-Type P-Language
+      - run: tools/setup.sh
+      - run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name == 'iso'
+        with:
+          name: iso-screens
+          path: |
+            NeOS/build/iso-*.png
+            NeOS/build/neos.iso

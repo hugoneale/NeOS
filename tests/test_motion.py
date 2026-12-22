@@ -11,6 +11,7 @@ from PIL import Image
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
 HEAD = open('tests/script_wm.txt').read().splitlines()[:13]      # setup, login, desktop
+HEAD.insert(7, 'K 49 0')      # the guide's look page: key 1 stops the live wallpaper, which would otherwise change every frame
 OPEN_APP2 = ['M 890 1040', 'D 890 1040', 'U 890 1040']           # taskbar icon 2
 fails, ok = [], 0
 def check(name, cond):
