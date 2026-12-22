@@ -41,6 +41,7 @@ const S_BIGTEXT 14
 const S_NIGHT 15
 const S_CLOCK24 16
 const S_THEME 17
+const S_RES 18
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind

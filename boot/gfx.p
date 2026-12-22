@@ -12,7 +12,36 @@ const WHITE 0xffffff
 
 ; ---- text
 ; draw one glyph with its top-left from the font table; returns the advance in quarter pixels
+; the size being drawn: SW x SH, or the smaller screen the desktop was set to (rows are gw pixels long)
+static GDIM 16
+
+fn gfx_size w:i64 h:i64
+  d = static GDIM
+  st64 d 0 w
+  st64 d 1 h
+endfn
+
+fn gfx_w -> i64
+  d = static GDIM
+  v = ld64 d 0
+  if eq v 0
+    v = SW
+  end
+  ret v
+endfn
+
+fn gfx_h -> i64
+  d = static GDIM
+  v = ld64 d 1
+  if eq v 0
+    v = SH
+  end
+  ret v
+endfn
+
 fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
+  gw = call gfx_w
+  gh = call gfx_h
   fb = static FB
   a = static ASSETS
   r = mul code 16
@@ -38,8 +67,8 @@ fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
   y0 = add y by
   for j 0 h
     yy = add y0 j
-    if ult yy SH
-      row = mul yy SW
+    if ult yy gh
+      row = mul yy gw
       src = mul j w
       src = add src off
       for i 0 w
@@ -47,7 +76,7 @@ fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
         c = ld8 a k
         if ne c 0
           xx = add x0 i
-          if ult xx SW
+          if ult xx gw
             p = add row xx
             d = ld32 fb p
             c2 = shr c 7
@@ -130,13 +159,15 @@ endfn
 
 ; ---- images: premultiplied 0xAARRGGBB, global alpha ga 0..256
 fn img ofs:i64 x:i64 y:i64 w:i64 h:i64 ga:i64
+  gw = call gfx_w
+  gh = call gfx_h
   fb = static FB
   a = static ASSETS
   base = shr ofs 2
   for j 0 h
     yy = add y j
-    if ult yy SH
-      row = mul yy SW
+    if ult yy gh
+      row = mul yy gw
       src = mul j w
       src = add src base
       for i 0 w
@@ -145,7 +176,7 @@ fn img ofs:i64 x:i64 y:i64 w:i64 h:i64 ga:i64
         al = shr s 24
         if ne al 0
           xx = add x i
-          if ult xx SW
+          if ult xx gw
             p = add row xx
             d = ld32 fb p
             d = call blend_pm d s ga
@@ -200,6 +231,8 @@ endfn
 
 ; ---- shapes
 fn rr x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
+  gw = call gfx_w
+  gh = call gfx_h
   col = and ca 0xffffff
   a = shr ca 24
   if eq a 255
@@ -208,12 +241,12 @@ fn rr x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
   call fx_rect x y w h r
   v = static FXV
   rad = ld64 v FX_RR
-  x0 = call clamp x 0 SW
+  x0 = call clamp x 0 gw
   xe = add x w
-  x1 = call clamp xe 0 SW
-  y0 = call clamp y 0 SH
+  x1 = call clamp xe 0 gw
+  y0 = call clamp y 0 gh
   ye = add y h
-  y1 = call clamp ye 0 SH
+  y1 = call clamp ye 0 gh
   ; straight band: no corner can touch these rows, so every pixel is fully covered
   b0 = add y rad
   b1 = sub ye rad
@@ -241,8 +274,9 @@ endfn
 
 ; blend col at alpha a (0..256) over one row of pixels [xa, xb)
 fn span py:i64 xa:i64 xb:i64 col:i64 a:i64
+  gw = call gfx_w
   fb = static FB
-  row = mul py SW
+  row = mul py gw
   i0 = add row xa
   i1 = add row xb
   if eq a 256
@@ -260,8 +294,9 @@ endfn
 
 ; the same with antialiased coverage from the current shape (corner columns)
 fn span_aa py:i64 xa:i64 xb:i64 col:i64 a:i64
+  gw = call gfx_w
   fb = static FB
-  row = mul py SW
+  row = mul py gw
   for px xa xb
     d = call sdf px py
     cv = call cover d
@@ -314,24 +349,26 @@ endfn
 
 ; smooth shadow of the current fx_rect shape: offset dy, spread s px, strength a (0..256), tinted toward col
 fn soft_shadow dy:i64 s:i64 a:i64 col:i64
+  gw = call gfx_w
+  gh = call gfx_h
   fb = static FB
   v = static FXV
   t = ld64 v FX_RX
   x0 = sub t s
-  x0 = call clamp x0 0 SW
+  x0 = call clamp x0 0 gw
   u = ld64 v FX_RW
   x1 = add t u
   x1 = add x1 s
-  x1 = call clamp x1 0 SW
+  x1 = call clamp x1 0 gw
   t = ld64 v FX_RY
   y0 = sub t s
   y0 = add y0 dy
-  y0 = call clamp y0 0 SH
+  y0 = call clamp y0 0 gh
   u = ld64 v FX_RH
   y1 = add t u
   y1 = add y1 s
   y1 = add y1 dy
-  y1 = call clamp y1 0 SH
+  y1 = call clamp y1 0 gh
   s16 = mul s 16
   ; the band under the shape's own interior is hidden by the shape: skip it
   rx = ld64 v FX_RX
@@ -347,7 +384,7 @@ fn soft_shadow dy:i64 s:i64 a:i64 col:i64
   iy1 = add ry rh
   iy1 = sub iy1 rad
   for y y0 y1
-    row = mul y SW
+    row = mul y gw
     sy = sub y dy
     inner = 0
     if ge y iy0
@@ -399,6 +436,7 @@ endfn
 
 ; cherry gradient pill (the selected card and primary buttons)
 fn pill_grad x:i64 y:i64 w:i64 h:i64 r:i64
+  gw = call gfx_w
   fb = static FB
   call fx_rect x y w h r
   x1 = add x w
@@ -417,7 +455,7 @@ fn pill_grad x:i64 y:i64 w:i64 h:i64 r:i64
       t2 = mul t 2
       c = call mix 0xe03552 0xc8102e t2
     end
-    row = mul py SW
+    row = mul py gw
     for px x x1
       d = call sdf px py
       cv = call cover d
@@ -433,20 +471,22 @@ endfn
 
 ; tint pixels toward col in a soft disc (corner blushes)
 fn blush cx:i64 cy:i64 r:i64 col:i64 a:i64
+  gw = call gfx_w
+  gh = call gfx_h
   fb = static FB
   x0 = sub cx r
-  x0 = call clamp x0 0 SW
+  x0 = call clamp x0 0 gw
   x1 = add cx r
-  x1 = call clamp x1 0 SW
+  x1 = call clamp x1 0 gw
   y0 = sub cy r
-  y0 = call clamp y0 0 SH
+  y0 = call clamp y0 0 gh
   y1 = add cy r
-  y1 = call clamp y1 0 SH
+  y1 = call clamp y1 0 gh
   rr2 = mul r r
   for y y0 y1
     dy = sub y cy
     dy = mul dy dy
-    row = mul y SW
+    row = mul y gw
     for x x0 x1
       dx = sub x cx
       dx = mul dx dx
@@ -470,12 +510,14 @@ endfn
 
 ; warm white field with the facet pattern: 60 degree cherry hairlines, a node dot every third crossing
 fn facet_bg
+  gw = call gfx_w
+  gh = call gfx_h
   fb = static FB
   stp = 34816
-  for y 0 SH
-    row = mul y SW
+  for y 0 gh
+    row = mul y gw
     ya = mul y 512
-    for x 0 SW
+    for x 0 gw
       xa = mul x 887
       u = sub xa ya
       u = add u 0x40000000

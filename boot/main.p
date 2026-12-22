@@ -475,6 +475,26 @@ fn xfade_present !hw
   end
 endfn
 
+; set the screen mode the frame was drawn for; 1 when it changed (the whole frame then has to be written)
+fn screen_sync scr:i64 !hw -> i64
+  w = SW
+  h = SH
+  if eq scr SC_NEOS
+    sh = call sget S_SHELL
+    if eq sh 1
+      w = call gget G_W
+      h = call gget G_H
+    end
+  end
+  call gfx_size w h
+  cw = call scr_w
+  if eq w cw
+    ret 0
+  end
+  call video_mode w h
+  ret 1
+endfn
+
 ; on the desktop SCN is not a scene cache: it mirrors the screen so that only changes are written
 fn shadow_keep scr:i64 !hw
   if eq scr SC_NEOS
@@ -1472,6 +1492,12 @@ fn neboot_main -> i64 !hw
         hm = call rtc_hm
         call restore 1760 1036 150 40
         call clock_dyn hm
+      end
+      re = call screen_sync scr
+      if eq re 1
+        full = 1
+        xon = 0
+        call sset S_XON 0
       end
       rw = call sget R_W
       if ne xon 0

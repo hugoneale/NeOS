@@ -872,6 +872,8 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64
 endfn
 
 fn draw_window fb:buf id:i64
+  W = call gget G_W
+  H = call gget G_H
   ink = call th_ink
   mut = call th_muted
   surf = call ui_glass
@@ -900,10 +902,10 @@ fn draw_window fb:buf id:i64
   oy = call mo_px s
   y = add y oy
   ; a spring may overshoot: the renderer never draws past the frame
-  w = call clamp w 64 SW
-  h = call clamp h 64 SH
-  mx = sub SW w
-  my = sub SH h
+  w = call clamp w 64 W
+  h = call clamp h 64 H
+  mx = sub W w
+  my = sub H h
   x = call clamp x 0 mx
   y = call clamp y 0 my
   al = call win_alpha id
@@ -918,10 +920,10 @@ fn draw_window fb:buf id:i64
     bh = add h 112
     x1 = add bx bw
     y1 = add by bh
-    bx = call clamp bx 0 SW
-    by = call clamp by 0 SH
-    x1 = call clamp x1 0 SW
-    y1 = call clamp y1 0 SH
+    bx = call clamp bx 0 W
+    by = call clamp by 0 H
+    x1 = call clamp x1 0 W
+    y1 = call clamp y1 0 H
     bw = sub x1 bx
     bh = sub y1 by
     call snap_rect bx by bw bh
@@ -1375,8 +1377,26 @@ fn draw_cursor fb:buf
   end
 endfn
 
+; follow the screen size the settings ask for
+fn screen_apply
+  r = call ss_get S_RES
+  w = call res_w r
+  cur = call gget G_W
+  if eq w cur
+    ret
+  end
+  h = call res_h r
+  call gset G_W w
+  call gset G_H h
+  call wm_fit
+endfn
+
 ; ---------------------------------------------------------------- the frame
 fn shell_draw fb:buf
+  call screen_apply
+  gw = call gget G_W
+  gh = call gget G_H
+  call gfx_size gw gh
   W = call gget G_W
   H = call gget G_H
   ; a change of stage (setup, login, desktop) fades from the frame that was on screen to the new one
@@ -1427,12 +1447,12 @@ fn shell_draw fb:buf
       by = sub py0 60
       bw = add SP_W 120
       bh = add SP_H 140
-      bx = call clamp bx 0 SW
-      by = call clamp by 0 SH
+      bx = call clamp bx 0 W
+      by = call clamp by 0 H
       x1 = add bx bw
       y1 = add by bh
-      x1 = call clamp x1 0 SW
-      y1 = call clamp y1 0 SH
+      x1 = call clamp x1 0 W
+      y1 = call clamp y1 0 H
       bw = sub x1 bx
       bh = sub y1 by
       if lt sa 255

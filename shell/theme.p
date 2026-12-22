@@ -305,6 +305,23 @@ endfn
 
 ; ---------------------------------------------------------------- wallpaper
 fn theme_wall fb:buf ms:i64
+  theme_paint(fb, ms)
+  ; wallpapers are painted at 1920 x 1080; a smaller screen shows the middle of the painting, moved up row by row
+  W = gget(G_W)
+  H = gget(G_H)
+  if W != 1920
+    at = (1080 - H) / 2 * 1920 + (1920 - W) / 2
+    for r 0 H
+      s = at + r * 1920
+      d = r * W
+      for i 0 W
+        fb.u32[d + i] = fb.u32[s + i]
+      end
+    end
+  end
+endfn
+
+fn theme_paint fb:buf ms:i64
   t = ss_get(S_THEME)
   ; the sign-in and setup screens use white text, so marble waits for the desktop
   if t == TH_MARBLE
@@ -322,7 +339,7 @@ fn theme_wall fb:buf ms:i64
     s.u64[5] = 0
   end
   ; painting the stone takes a while, so it arrives a band at a time and the desktop stays live meanwhile
-  H = imin(gget(G_H), 1080)
+  H = 1080
   done = s.u64[5]
   if done < H
     next = imin(done + 108, H)
@@ -338,8 +355,7 @@ fn theme_wall fb:buf ms:i64
     end
   end
   w = static THW
-  n = gget(G_W) * done / 2
-  n = imin(n, 1036800)
+  n = 1920 * done / 2
   if ms != 0
     if done >= H
       lq_run(ms)

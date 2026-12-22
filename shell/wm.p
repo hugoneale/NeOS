@@ -78,6 +78,49 @@ const M_BR 7
 const TOPH 54
 const TASKBAND 62
 const SP_W 720
+
+; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
+fn res_w i:i64 -> i64
+  if eq i 1
+    ret 1600
+  end
+  if eq i 2
+    ret 1360
+  end
+  if eq i 3
+    ret 1280
+  end
+  ret 1920
+endfn
+
+fn res_h i:i64 -> i64
+  if eq i 1
+    ret 900
+  end
+  if eq i 2
+    ret 768
+  end
+  if eq i 3
+    ret 720
+  end
+  ret 1080
+endfn
+
+; the search bar takes what the pinned apps and the system tray leave, up to the width of the app drawer
+fn sb_w -> i64
+  w = call gget G_W
+  w = sub w 944
+  w = call clamp w 300 SP_W
+  ret w
+endfn
+
+fn sb_x -> i64
+  w = call gget G_W
+  s = call sb_w
+  w = sub w s
+  w = shr w 1
+  ret w
+endfn
 const SP_H 560
 
 ; preferences chosen in the first-time guide and in Settings
@@ -266,6 +309,17 @@ fn wm_open app:i64 -> i64
   sz = call app_size app
   aw = shr sz 16
   ah = and sz 65535
+  ; a window opens inside the work area of whatever screen this is
+  SWd = call gget G_W
+  top = call wa_y
+  room = call wa_h
+  aw = call imin aw SWd
+  ah = call imin ah room
+  mx = sub SWd aw
+  my = add top room
+  my = sub my ah
+  x = call clamp x 0 mx
+  y = call clamp y top my
   call wset id W_USED 1
   call wset id W_APP app
   call wset id W_X x
@@ -629,6 +683,49 @@ fn wm_tile
           call wm_configure i w h
           k = add k 1
         end
+      end
+    end
+  end
+endfn
+
+; after a change of screen size every window is brought inside the work area, keeping its snapped or full state
+fn wm_fit
+  W = call gget G_W
+  ay = call wa_y
+  ah = call wa_h
+  for i 1 WMAXW
+    u = call wget i W_USED
+    if ne u 0
+      m = call wget i W_MODE
+      if ne m M_NORMAL
+        x = call wget i W_RX
+        y = call wget i W_RY
+        w = call wget i W_RW
+        h = call wget i W_RH
+        call wset i W_X x
+        call wset i W_Y y
+        call wset i W_W w
+        call wset i W_H h
+        call wset i W_MODE M_NORMAL
+      end
+      w = call wget i W_W
+      h = call wget i W_H
+      w = call imin w W
+      h = call imin h ah
+      mx = sub W w
+      my = add ay ah
+      my = sub my h
+      x = call wget i W_X
+      y = call wget i W_Y
+      x = call clamp x 0 mx
+      y = call clamp y ay my
+      call wset i W_X x
+      call wset i W_Y y
+      call wset i W_W w
+      call wset i W_H h
+      call wm_configure i w h
+      if ne m M_NORMAL
+        call wm_set_mode i m
       end
     end
   end

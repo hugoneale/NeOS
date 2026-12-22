@@ -262,9 +262,10 @@ fn desk_bottom
     end
   end
   ; search, in the middle: the app drawer grows out of it
-  sx = sp_x()
-  desk_panel(sx, y, SP_W, TASKBAND + 30, 200)
-  desk_card(sx + 12, y + 10, SP_W - 24, 42, 12)
+  sx = sb_x()
+  bw = sb_w()
+  desk_panel(sx, y, bw, TASKBAND + 30, 200)
+  desk_card(sx + 12, y + 10, bw - 24, 42, 12)
   ic(19, sx + 26, y + 20, 22, mut)
   ql = gget(G_QLEN)
   drawer = gget(G_START)
@@ -278,7 +279,7 @@ fn desk_bottom
     s = slice q 0 ql
     udyn(F_BODY, sx + 60, y + 21 + F_BODY_ASC, s, ink)
   end
-  ux_hit(UX_SEARCH, sx, y, SP_W, TASKBAND)
+  ux_hit(UX_SEARCH, sx, y, bw, TASKBAND)
   ; system: network, controls, load at a glance, clock
   x = W - 420
   desk_panel(x, y, 450, TASKBAND + 30, 196)

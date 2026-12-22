@@ -154,7 +154,7 @@ fn apps_post fb:buf
       ret
     end
   end
-  total = SW * SH
+  total = gget(G_W) * gget(G_H)
   rm = b * 256 / 100
   gm = rm
   bm = rm

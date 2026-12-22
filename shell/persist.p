@@ -283,11 +283,11 @@ fn pst_dec pos:i64 v:i64 -> i64 !hw
   ret pos
 endfn
 
-; settings cells 0..16 as "a,b,c,..." into PSX; returns the length
+; settings cells 0..18 as "a,b,c,..." into PSX; returns the length
 fn pst_set_text -> i64 !hw
   x = static PSX
   pos = 0
-  for k 0 17
+  for k 0 19
     v = call ss_get k
     if ne k 0
       st8 x pos 44
@@ -345,7 +345,7 @@ fn pst_settings_load !hw
   for i 0 n
     c = ld8 x i
     if eq c 44
-      if lt cell 17
+      if lt cell 19
         call ss_put cell v
       end
       cell = add cell 1
@@ -356,7 +356,7 @@ fn pst_settings_load !hw
       v = add v d
     end
   end
-  if lt cell 17
+  if lt cell 19
     call ss_put cell v
   end
   h = static PSH

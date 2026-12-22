@@ -24,6 +24,23 @@ fn wipe_pw
   call gset G_PWLEN 0
 endfn
 
+; a point on the screen as a point on the wallpaper, which is 1920 x 1080 and centred
+fn wall_x x:i64 -> i64
+  w = call gget G_W
+  d = sub 1920 w
+  d = shr d 1
+  r = add x d
+  ret r
+endfn
+
+fn wall_y y:i64 -> i64
+  h = call gget G_H
+  d = sub 1080 h
+  d = shr d 1
+  r = add y d
+  ret r
+endfn
+
 fn shell_init
   call mo_init
   call xfade_init
@@ -529,7 +546,9 @@ endfn
 fn shell_move x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
-  call lq_wake x y
+  wx = call wall_x x
+  wy = call wall_y y
+  call lq_wake wx wy
   om = call gget G_MENU
   if ne om 0
     k = call ux_key x y
@@ -589,7 +608,9 @@ endfn
 fn shell_down x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
-  call lq_drop x y 900
+  wx = call wall_x x
+  wy = call wall_y y
+  call lq_drop wx wy 900
   key = call ux_key x y
   call gset G_PRESS key
   call gset G_BTN 1

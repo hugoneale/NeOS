@@ -42,6 +42,11 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 22
     ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end
+  if hit >= 23
+    if hit <= 26
+      ss_put(S_RES, hit - 23)
+    end
+  end
   if hit == 30
     ss_put(S_DARK, 0)
   end
@@ -249,6 +254,14 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     srow(cx, ry, AT_ST_NIGHT, AT_ST_NIGHT_D)
     toggle(21, rx - 66, ry + 6, ss_get(S_NIGHT))
     ry += 72
+    srow(cx, ry, AT_ST_SIZE, AT_ST_SIZE_D)
+    for i 0 4
+      if ss_get(S_RES) == i
+        hot_set(1)
+      end
+      btn(23 + i, cx + i * 148, ry + 50, 140, AT_ST_RES0 + i)
+    end
+    ry += 112
     dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc())
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)

@@ -366,9 +366,9 @@ endfn
 ; the hanging droplet: a dark bead that carries the colours upside down, and its image in the water
 fn lq_droplet fb:buf t:i64 cy:i64 alpha:i64
   e = static LQE
-  W = gget(G_W)
+  W = 1920
   R = DR_R
-  Hh = gget(G_H)
+  Hh = 1080
   for row 0 92
     dy = row - R
     py = cy + dy
@@ -468,7 +468,7 @@ fn lq_ripple fb:buf n:i64
     w = static LQB
   end
   tx = static THW
-  W = gget(G_W)
+  W = 1920
   H = n / W
   sx = static LQX
   sy = static LQY

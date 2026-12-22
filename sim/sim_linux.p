@@ -63,28 +63,36 @@ fn rd_all -> i64 !os
   ret n
 endfn
 
+fn dec4 o:buf at:i64 v:i64
+  d = 1000
+  for i 0 4
+    q = udiv v d
+    q = urem q 10
+    q = add q 48
+    j = add at i
+    st8 o j q
+    d = udiv d 10
+  end
+endfn
+
 fn emit_ppm fb:buf !os
   o = static PPM
-  ; header: P6, 1920 1080, 255
+  ; header: P6, width height (four digits each), 255 - always 17 bytes
   st8 o 0 80
   st8 o 1 54
   st8 o 2 10
-  st8 o 3 49
-  st8 o 4 57
-  st8 o 5 50
-  st8 o 6 48
+  w = call gget G_W
+  h = call gget G_H
+  call dec4 o 3 w
   st8 o 7 32
-  st8 o 8 49
-  st8 o 9 48
-  st8 o 10 56
-  st8 o 11 48
+  call dec4 o 8 h
   st8 o 12 10
   st8 o 13 50
   st8 o 14 53
   st8 o 15 53
   st8 o 16 10
   k = 17
-  m = mul SW SH
+  m = mul w h
   for i 0 m
     c = ld32 fb i
     r = shr c 16
