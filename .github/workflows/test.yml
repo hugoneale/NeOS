@@ -1,0 +1,37 @@
+name: build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
+          - {name: apps, run: "python3 tests/test_apps.py"}
+          - {name: iso, run: "python3 tests/test_iso.py"}
+          - {name: restart, run: "python3 tests/test_os.py"}
+    name: ${{ matrix.name }}
+    defaults:
+      run:
+        working-directory: NeOS
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: NeOS}
+      - uses: actions/checkout@v4
+        with: {repository: hugoneale/P-Language, path: P-Language}
+      - run: tools/setup.sh
+      - run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name == 'iso'
+        with:
+          name: iso-screens
+          path: |
+            NeOS/build/iso-*.png
+            NeOS/build/neos.iso
