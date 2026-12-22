@@ -46,7 +46,17 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     ss_put(S_DARK, 0)
   end
   if hit == 31
-    ss_put(S_DARK, 1)
+    if ss_get(S_THEME) != 2
+      ss_put(S_DARK, 1)
+    end
+  end
+  if hit >= 95
+    if hit <= 97
+      theme_set(hit - 95)
+    end
+  end
+  if hit == 98
+    theme_undo()
   end
   if hit >= 32
     if hit <= 37
@@ -246,6 +256,18 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
   end
   if sec == 1
+    srow(cx, ry - 8, AT_ST_SKIN, AT_ST_SKIN_D)
+    for i 0 3
+      if ss_get(S_THEME) == i
+        hot_set(1)
+      end
+      btn(95 + i, cx + i * 148, ry + 42, 140, AT_ST_SKIN0 + i)
+    end
+    btn(98, rx - 112, ry + 42, 100, AT_ST_UNDO)
+    if theme_can_undo() == 0
+      ux_off(rx - 112, ry + 42, 100, 34, T_W_UNDO)
+    end
+    ry += 108
     srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
     if ss_get(S_DARK) == 0
       hot_set(1)
@@ -255,6 +277,10 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
       hot_set(1)
     end
     btn(31, rx - 112, ry + 2, 100, AT_ST_DARK)
+    ; the stone is pale: dark mode would put pale text on it
+    if ss_get(S_THEME) == 2
+      ux_off(rx - 112, ry + 2, 100, 34, T_W_MARBLE)
+    end
     ry += 80
     srow(cx, ry, AT_ST_ACCENT, AT_ST_ACCENT_D)
     for i 0 6
@@ -267,9 +293,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
       rrect(sw, ry + 4, 28, 14, pk(14, 0xffffff, 50))
       hit(32 + i, sw - 3, ry + 1, 34, 34)
     end
-    ry += 80
-    srow(cx, ry, AT_ST_WALL, 0)
-    dkr(F_BODY, rx - 20, ry, AT_ST_WALL_V, mut)
+
   end
   if sec == 2
     srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)

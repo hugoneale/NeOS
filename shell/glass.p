@@ -212,6 +212,16 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   gv_set(6, w)
   gv_set(7, h)
   gv_set(8, r)
+  th = ss_get(S_THEME)
+  if th == TH_MARBLE
+    if ss_get(S_CONTRAST) == 0
+      if gget(G_STAGE) == ST_DESK
+        theme_stone(fb, x, y, w, h)
+        fx_rect(x, y, w, h, r)
+        ret
+      end
+    end
+  end
   ; a deep bezel on windows and sheets, a shallow one on bars
   B = 22
   if h < 120
@@ -227,6 +237,10 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   tint = fxget(FX_TINT)
   al = fxget(FX_ALPHA)
   ; Settings > Accessibility > High contrast: nearly solid glass
+  al = imax(al, th_data(th, 2))
+  if th == TH_CLEAN
+    tint = th_data(th, 4)
+  end
   if ss_get(S_CONTRAST) != 0
     al = 250
   end

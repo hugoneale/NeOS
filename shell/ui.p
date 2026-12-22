@@ -125,8 +125,7 @@ fn wallpaper fb:buf t:i64
   if ne nl 0
     ms = 0
   end
-  d = call th_dark
-  call lq_draw fb ms d
+  call theme_wall fb ms
 endfn
 
 fn mark fb:buf cx:i64 cy:i64

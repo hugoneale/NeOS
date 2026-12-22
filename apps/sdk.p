@@ -40,6 +40,7 @@ const S_CONTRAST 13
 const S_BIGTEXT 14
 const S_NIGHT 15
 const S_CLOCK24 16
+const S_THEME 17
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -77,6 +78,7 @@ fn sets_init
   end
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
+  t.u64[S_THEME] = 1
   t.u64[S_DARK] = 1
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
@@ -150,6 +152,15 @@ fn th_acc -> i64
   end
   if a == 5
     c = 0x7d8594
+  end
+  if a == 6
+    c = 0x9a6f17
+  end
+  if a == 7
+    c = 0xd8562a
+  end
+  if a == 8
+    c = 0xc8102e
   end
   ret c
 endfn

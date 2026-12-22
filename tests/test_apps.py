@@ -62,8 +62,12 @@ s.key(13, 0, 3).check(11, 2 * 128 + 0, 6)         # Enter on the first row (Desk
 s.key(8, 0, 3).check(11, 2 * 128 + 0, 3)          # Backspace goes up
 run('files: open the home folder, Enter goes in, Backspace goes up', s)
 
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 314).check(13, 1, 2)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 422).check(13, 1, 2)
 run('settings: personalisation, accent swatch', s)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).check(13, 17, 2).check(13, 0, 0)
+run('settings: marble gold theme switches the desktop to light', s)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 1)
+run('settings: undo puts the previous theme back', s)
 s = Sc().app('sett').t(10).click(1002, 258).check(13, 2, 50)
 run('settings: brightness slider', s)
 

@@ -1,0 +1,398 @@
+; theme.p: the desktop's materials, kept as data so they can be switched live (and later by agents).
+; 0 Lava clean, 1 Lava plasma, 2 Liquid marble gold. A theme picks the wallpaper, the surface skin glass.p draws,
+; light or dark ink and the accent. theme_set remembers what it replaced, so theme_undo puts it back.
+; Compact P-Type (lowered by `p op`).
+const TH_CLEAN 0
+const TH_PLASMA 1
+const TH_MARBLE 2
+static THW 8294400
+static THS 64
+; THS cells: 0 which theme THW holds (+1), 1 undo ready, 2 previous theme, 3 previous dark, 4 previous accent
+
+; ---------------------------------------------------------------- noise for the stone and the lava
+fn th_nz x:i64 y:i64 s:i64 -> i64
+  x += 8192
+  y += 8192
+  ix = x / s
+  iy = y / s
+  fx = (x - ix * s) * 256 / s
+  fy = (y - iy * s) * 256 / s
+  fx = fx * fx * (768 - 2 * fx) >> 16
+  fy = fy * fy * (768 - 2 * fy) >> 16
+  a = hash(ix, iy) >> 8
+  b = hash(ix + 1, iy) >> 8
+  c = hash(ix, iy + 1) >> 8
+  d = hash(ix + 1, iy + 1) >> 8
+  t = a * 256 + (b - a) * fx
+  u = c * 256 + (d - c) * fx
+  ret (t * 256 + (u - t) * fy) >> 16
+endfn
+fn th_fbm x:i64 y:i64 s:i64 -> i64
+  v = th_nz(x, y, s) * 4
+  v += th_nz(x + 311, y + 97, s / 3) * 2
+  v += th_nz(x + 57, y + 733, s / 9)
+  ret v / 7
+endfn
+; distance between the nearest and second nearest cell centres: small on a crack
+fn th_crack x:i64 y:i64 s:i64 -> i64
+  x += 8192
+  y += 8192
+  ix = x / s
+  iy = y / s
+  b1 = 100000000
+  b2 = 100000000
+  for j 0 3
+    for i 0 3
+      cx = ix + i - 1
+      cy = iy + j - 1
+      h = hash(cx, cy)
+      dx = cx * s + (h & 255) * s / 256 - x
+      dy = cy * s + (h >> 8) * s / 256 - y
+      d = dx * dx + dy * dy
+      if d < b1
+        b2 = b1
+        b1 = d
+      else
+        if d < b2
+          b2 = d
+        end
+      end
+    end
+  end
+  ret isqrt(b2) - isqrt(b1)
+endfn
+
+fn th_gold x:i64 y:i64 -> i64
+  g = th_nz(x, y, 4) * 2 + th_nz(x + 40, y + 9, 13) * 3 + th_nz(x, y + 77, 90) * 2
+  g = g / 7
+  l = th_nz(x - 2, y - 2, 9) - th_nz(x + 2, y + 2, 9)
+  g = clamp((g - 128) * 3 / 2 + 140 + l, 0, 255)
+  c = mix(0x8a6416, 0xbc8d28, clamp((g - 60) * 3, 0, 256))
+  if g > 135
+    c = mix(0xbc8d28, 0xe4bd58, clamp((g - 135) * 5, 0, 256))
+  end
+  if g > 178
+    c = mix(0xe9c25a, 0xfff3c4, clamp((g - 178) * 8, 0, 256))
+  end
+  ret c
+endfn
+
+fn th_paint_marble
+  w = static THW
+  for y 0 1080
+    row = y * 1920
+    for x 0 1920
+      wx = x + th_nz(x, y, 90) / 3 + th_nz(x + 500, y, 23) / 14
+      wy = y + th_nz(x, y + 500, 90) / 3 + th_nz(x, y + 900, 23) / 14
+      m = th_fbm(wx, wy, 420)
+      c = mix(0xf6f4f0, 0xc4c2c0, clamp((m - 112) * 4, 0, 256))
+      g = th_nz(wx * 2 + wy, wy - wx / 2, 130)
+      c = mix(c, 0xaeaaa6, clamp((g - 165) * 3, 0, 150))
+      c = mix(c, 0xffffff, clamp((th_nz(x, y, 3) - 150), 0, 70))
+      k = th_crack(wx, wy, 210)
+      if k < 4
+        c = mix(c, 0x8d8780, (4 - k) * 34 + 30)
+      end
+      k = th_crack(wx + 900, wy + 300, 74)
+      if k < 2
+        if m > 118
+          c = mix(c, 0x9d978f, 80)
+        end
+      end
+      ; two veins of gold, cut into the stone
+      for v 0 2
+        d = wy * 2 + wx - 1500 + fx_sin(wx / 2) / 40
+        hw = th_nz(x, y, 160) / 3 - 26
+        if v == 1
+          d = wy * 2 + wx * 2 - 4500 + fx_sin(wx / 3 + 500) / 30
+          hw = th_nz(x + 700, y, 200) / 2 - 36
+        end
+        d = d * 100 / 224
+        if v == 1
+          d = d * 79 / 100
+        end
+        d += th_nz(x, y, 37) / 6 - 21 + th_nz(x, y, 11) / 24 - 5
+        ad = iabs(d)
+        if ad < hw
+          gc = th_gold(x, y)
+          if d < 0 - hw + 9
+            gc = mix(gc, 0x2a1a02, 130)
+          end
+          if d > hw - 4
+            gc = mix(gc, 0xfff8dc, 140)
+          end
+          c = gc
+        else
+          if hw > 0
+            if ad < hw + 14
+              if d < 0
+                c = mix(c, 0x6f675c, (hw + 14 - ad) * 9)
+              else
+                c = mix(c, 0xffffff, (hw + 14 - ad) * 14)
+              end
+            end
+          end
+        end
+      end
+      w.u32[row + x] = c
+    end
+  end
+endfn
+
+fn th_paint_clean
+  w = static THW
+  for y 0 1080
+    row = y * 1920
+    for x 0 1920
+      wx = x + fx_sin(y * 2 / 3 + x / 5) / 30 + th_nz(x, y, 240) / 2
+      wy = y + fx_sin(x / 2) / 40 + th_nz(x + 900, y, 240) / 2
+      c = mix(0x0e0a0d, 0x220c12, y * 256 / 1080)
+      ; slow lava rising from the bottom: a few round bodies that melt into each other
+      f = 0
+      for i 0 5
+        cx = 260
+        cy = 1210
+        r = 270
+        if i == 1
+          cx = 900
+          cy = 1330
+          r = 300
+        end
+        if i == 2
+          cx = 1620
+          cy = 1180
+          r = 260
+        end
+        if i == 3
+          cx = 1420
+          cy = 860
+          r = 80
+        end
+        if i == 4
+          cx = 520
+          cy = 720
+          r = 44
+        end
+        dx = wx - cx
+        dy = wy - cy
+        f += r * r * 256 / (dx * dx + dy * dy + 1)
+      end
+      c = mix(c, 0x5c0f1c, clamp((f - 90) * 2, 0, 256))
+      e = clamp((f - 232) * 14, 0, 256)
+      body = mix(0x8a1420, 0xd23a1c, clamp((f - 260) * 2, 0, 256))
+      body = mix(body, 0xf0621f, clamp((f - 460) / 1, 0, 256))
+      q = clamp(f - 700, 0, 512)
+      body = mix(body, 0xff8a34, q / 2)
+      c = mix(c, body, e)
+      if f > 225
+        if f < 262
+          c = mix(c, 0xff8a4a, (18 - iabs(f - 244)) * 9 * clamp(18 - iabs(f - 244), 0, 1))
+        end
+      end
+      ; a whisper of grain so the dark never bands
+      h = hash(x, y) & 3
+      w.u32[row + x] = mix(c, 0x000000, h * 2)
+    end
+  end
+endfn
+
+
+; ---------------------------------------------------------------- what a theme is
+; 0 dark ink setting, 1 accent index (th_acc), 2 least alpha of glass, 3 text colour, 4 surface colour behind text
+fn th_data t:i64 k:i64 -> i64
+  if t == TH_CLEAN
+    if k == 0
+      ret 1
+    end
+    if k == 1
+      ret 7
+    end
+    if k == 2
+      ret 226
+    end
+    if k == 3
+      ret 0xf6eeea
+    end
+    ret 0x151013
+  end
+  if t == TH_MARBLE
+    if k == 0
+      ret 0
+    end
+    if k == 1
+      ret 6
+    end
+    if k == 2
+      ret 256
+    end
+    if k == 3
+      ret 0x241418
+    end
+    ret 0xf4f1ec
+  end
+  if k == 0
+    ret 1
+  end
+  if k == 1
+    ret 8
+  end
+  if k == 2
+    ret 0
+  end
+  if k == 3
+    ret 0xf6eeea
+  end
+  ret 0x1d0c15
+endfn
+
+; rough luminance, 0..255
+fn th_lum c:i64 -> i64
+  r = (c >> 16) & 255
+  g = (c >> 8) & 255
+  b = c & 255
+  ret (r * r * 54 + g * g * 183 + b * b * 19) / 65280
+endfn
+; a theme is only accepted when its text reads on its surface: contrast of at least 4.5 to 1
+fn theme_ok t:i64 -> i64
+  if t < 0
+    ret 0
+  end
+  if t > 2
+    ret 0
+  end
+  a = th_lum(th_data(t, 3)) + 13
+  b = th_lum(th_data(t, 4)) + 13
+  hi = imax(a, b)
+  lo = imin(a, b)
+  if hi * 10 >= lo * 45
+    ret 1
+  end
+  ret 0
+endfn
+
+fn theme_set t:i64 -> i64
+  if theme_ok(t) == 0
+    ret 0
+  end
+  if ss_get(S_THEME) == t
+    ret 1
+  end
+  s = static THS
+  s.u64[1] = 1
+  s.u64[2] = ss_get(S_THEME)
+  s.u64[3] = ss_get(S_DARK)
+  s.u64[4] = ss_get(S_ACC)
+  ss_put(S_THEME, t)
+  ss_put(S_DARK, th_data(t, 0))
+  ss_put(S_ACC, th_data(t, 1))
+  ret 1
+endfn
+fn theme_can_undo -> i64
+  s = static THS
+  ret s.u64[1]
+endfn
+fn theme_undo
+  s = static THS
+  if s.u64[1] == 0
+    ret
+  end
+  s.u64[1] = 0
+  ss_put(S_THEME, s.u64[2])
+  ss_put(S_DARK, s.u64[3])
+  ss_put(S_ACC, s.u64[4])
+endfn
+
+; ---------------------------------------------------------------- wallpaper
+fn theme_wall fb:buf ms:i64
+  t = ss_get(S_THEME)
+  ; the sign-in and setup screens use white text, so marble waits for the desktop
+  if t == TH_MARBLE
+    if gget(G_STAGE) != ST_DESK
+      t = TH_CLEAN
+    end
+  end
+  if t == TH_PLASMA
+    lq_draw(fb, ms, ss_get(S_DARK))
+    ret
+  end
+  s = static THS
+  if s.u64[0] != t + 1
+    s.u64[0] = t + 1
+    if t == TH_CLEAN
+      th_paint_clean()
+    else
+      th_paint_marble()
+    end
+  end
+  w = static THW
+  n = gget(G_W) * gget(G_H) / 2
+  n = imin(n, 1036800)
+  for i 0 n
+    fb.u64[i] = w.u64[i]
+  end
+endfn
+
+; ---------------------------------------------------------------- the stone skin
+; polished marble with a gold edge, drawn in the current fx_rect where the lava themes draw glass
+fn theme_stone fb:buf x:i64 y:i64 w:i64 h:i64
+  W = gget(G_W)
+  H = gget(G_H)
+  r = fxget(FX_RR)
+  tx = static THW
+  y0 = clamp(y, 0, H)
+  y1 = clamp(y + h, 0, H)
+  x0 = clamp(x, 0, W)
+  x1 = clamp(x + w, 0, W)
+  for py y0 y1
+    row = py * W
+    ey = 0
+    if py < y + r
+      ey = 1
+    end
+    if py >= y + h - r
+      ey = 1
+    end
+    if py < y + 3
+      ey = 1
+    end
+    for px x0 x1
+      s = tx.u32[((py + 517) % 1080) * 1920 + ((px + 733) & 1023) + 300]
+      ; the veins stay on the wallpaper: under text only the pale stone shows
+      rb = ((s >> 16) & 255) - (s & 255)
+      if rb > 40
+        s = 0xf1ede6
+      end
+      c = mix(s, 0xfbf9f5, 196)
+      edge = ey
+      if px < x + r
+        edge = 1
+      end
+      if px >= x + w - r
+        edge = 1
+      end
+      if px < x + 3
+        edge = 1
+      end
+      if px >= x + w - 3
+        edge = 1
+      end
+      if edge == 0
+        fb.u32[row + px] = c
+      else
+        d = sdf(px, py)
+        cv = cover(d)
+        if cv > 0
+          if d > 0 - 40
+            gg = th_nz(px + py, py, 90)
+            c = mix(0x9a6f17, 0xf6dc8a, clamp((gg - 70) * 2, 0, 256))
+          else
+            if d > 0 - 64
+              c = mix(c, 0xffffff, 190)
+            end
+          end
+          fb.u32[row + px] = mix(fb.u32[row + px], c, cv)
+        end
+      end
+    end
+  end
+endfn

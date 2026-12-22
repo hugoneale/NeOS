@@ -104,10 +104,12 @@ const T_W_NOWIN 100
 const T_W_EDITOR 101
 const T_W_CLIP 102
 const T_W_AUDIO 103
-const T_W_RADIO 104
-const T_W_WIPE 105
-const T_W_SEND 106
-const T_W_VEGA 107
+const T_W_MARBLE 104
+const T_W_UNDO 105
+const T_W_RADIO 106
+const T_W_WIPE 107
+const T_W_SEND 108
+const T_W_VEGA 109
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -782,6 +784,23 @@ fn text k:i64 -> i64
     st64 b 2 0x756c6f7620726f66
     st64 b 3 0x74657920656d
     n = 30
+  end
+  ; 'Marble gold is a light theme.'
+  if eq k T_W_MARBLE
+    st64 b 0 0x6720656c6272614d
+    st64 b 1 0x6120736920646c6f
+    st64 b 2 0x7420746867696c20
+    st64 b 3 0x2e656d6568
+    n = 29
+  end
+  ; 'There is no theme change to undo.'
+  if eq k T_W_UNDO
+    st64 b 0 0x7369206572656854
+    st64 b 1 0x6d656874206f6e20
+    st64 b 2 0x65676e6168632065
+    st64 b 3 0x6f646e75206f7420
+    st64 b 4 0x2e
+    n = 33
   end
   ; 'This switch is not connected to the driver yet'
   if eq k T_W_RADIO

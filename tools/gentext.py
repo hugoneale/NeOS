@@ -106,6 +106,8 @@ W_NOWIN|Open a window first
 W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet
 W_AUDIO|No sound driver for volume yet
+W_MARBLE|Marble gold is a light theme.
+W_UNDO|There is no theme change to undo.
 W_RADIO|This switch is not connected to the driver yet
 W_WIPE|NeOS does not wipe drives in this release
 W_SEND|NeOS sends nothing off this computer

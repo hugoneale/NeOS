@@ -189,12 +189,18 @@ ST_NIGHT_D|Warmer colours for the evening.
 ST_SOUND|Sound
 ST_VOLUME|Volume
 ST_VOLUME_D|Applies once the audio driver lands.
-ST_THEME|Theme
+ST_THEME|Mode
 ST_THEME_D|Light or dark glass for app windows.
 ST_LIGHT|Light
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
+ST_SKIN|Theme
+ST_SKIN_D|The material of the whole desktop.
+ST_SKIN0|Lava clean
+ST_SKIN1|Lava plasma
+ST_SKIN2|Marble gold
+ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid
 ST_WIFI|Wi-Fi
