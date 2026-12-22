@@ -88,30 +88,65 @@ fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64 !hw
   ret 0
 endfn
 
+; the drive NeBoot unlocked, as a block device: its number, or negative. Looked up once.
+; The RAM disk of the ISO, and an IDE disk reached through ATA PIO, are block kind 5: ata_read and ata_write already add the start
+; of the NeOS partition. A disk NeBoot reached through the kernel's block layer (boot/blkglue.p) is that device itself, so the
+; volume has to be told where the partition starts: without it NeFS would write into the boot partition.
+fn os_store_dev -> i64 !hw
+  h = static HST
+  r = ld64 h 1
+  if ne r 0
+    r = sub r 1
+    ret r
+  end
+  bp = call blk_bounce
+  if eq bp 0
+    call blk_init
+  end
+  d = -1
+  rm = call ram_on
+  k = static DSK
+  size = 20624
+  if eq rm 0
+    base = ld64 k 2
+    ps = ld64 k 4
+    md = ld64 k 1
+    if ne ps 0
+      size = ps
+    end
+    if eq md 2
+      g = static GDEV
+      d = ld64 g 0
+      call vol_base base
+      if eq ps 0
+        size = call blk_sectors d
+      end
+    else
+      ; ATA PIO addresses 28 bits
+      top = sub 0x0fffffff base
+      if ugt size top
+        size = top
+      end
+    end
+  end
+  call vol_extent size
+  if lt d 0
+    d = call blk_add 5 size 0 0 0
+  end
+  if ge d 0
+    x = add d 1
+    st64 h 1 x
+  end
+  ret d
+endfn
+
 ; mount NeFS on the volume NeBoot unlocked (formats it on first use). 1 when the file system is up
 fn os_store_mount -> i64 !hw
   h = static HST
   s = ld64 h 0
   if eq s 0
     st64 h 0 2
-    ; the drive NeBoot unlocked: the RAM disk or a plain IDE disk through ATA PIO is block kind 5; an installed disk
-    ; that NeBoot reached through the kernel's block layer (boot/blkglue.p) is already in the table: use that device
-    bp = call blk_bounce
-    if eq bp 0
-      call blk_init
-    end
-    d = -1
-    rm = call ram_on
-    nb = call blk_count
-    if eq rm 0
-      if ne nb 0
-        g = static GDEV
-        d = ld64 g 0
-      end
-    end
-    if lt d 0
-      d = call blk_add 5 20640 0 0 0
-    end
+    d = call os_store_dev
     if ge d 0
       rc = call vfs_adopt d
       if eq rc 1
@@ -124,6 +159,34 @@ fn os_store_mount -> i64 !hw
     ret 1
   end
   ret 0
+endfn
+
+; Bedrock: does everything the file system stands on (superblock, journal, bitmap, inodes) open with its tags? Reads only.
+; 1 or 0, also on the debug console as v1 or v0
+fn os_vol_check -> i64 !hw
+  r = 0
+  d = call os_store_dev
+  if ge d 0
+    a = call vol_adopt d
+    r = call nf_probe
+    if eq r 1
+      z = static NFZ
+      zb = addr z
+      w = phys zb 4096
+      ds = ld64 w 7
+      for b 1 ds
+        rc = call vol_read w b
+        if ne rc 0
+          r = 0
+          break
+        end
+      end
+    end
+  end
+  call putc 118
+  c = add r 48
+  call putc c
+  ret r
 endfn
 
 ; the network thread owns the stack: find the adapter, lease an address, then keep the tray status fresh

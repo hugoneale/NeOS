@@ -719,6 +719,22 @@ fn nf_write_super -> i64 !hw
   ret 0
 endfn
 
+; 1 when block 0 of the volume opens and is a NeFS superblock
+fn nf_probe -> i64 !hw
+  z = static NFZ
+  zb = addr z
+  w = phys zb 4096
+  rc = call vol_read w 0
+  if ne rc 0
+    ret 0
+  end
+  m = ld64 w 0
+  if eq m NF_MAGIC
+    ret 1
+  end
+  ret 0
+endfn
+
 fn nf_mount -> i64 !hw
   s = static NFS
   z = static NFZ
@@ -730,6 +746,14 @@ fn nf_mount -> i64 !hw
     st64 s k 0
   end
   rc = call vol_read w 0
+  if eq rc VOL_BAD
+    ; a power cut in the middle of writing the superblock: the journal still has it (always at block 1), so replay it first
+    st64 s 8 1
+    rc = call nf_replay
+    if eq rc 0
+      rc = call vol_read w 0
+    end
+  end
   if ne rc 0
     ret -1
   end

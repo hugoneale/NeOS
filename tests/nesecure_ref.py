@@ -44,3 +44,48 @@ def volume_plain(sec):
     """What tools/mkdisk.py writes into data sector `sec` (1-based)."""
     head = b'NEOS-VOL sector %05d  ' % sec
     return (head + bytes((sec * 31 + i) & 0xff for i in range(512)))[:512]
+
+# ---- format 2 (kernel/vol.p): what NeFS lives in. 33 blocks of 4096 bytes = one block of entries + 32 data blocks
+def _core(s):
+    w = s[:]
+    def qr(a, b, c, d):
+        w[a] = (w[a] + w[b]) & 0xffffffff; w[d] = _rotl(w[d] ^ w[a], 16)
+        w[c] = (w[c] + w[d]) & 0xffffffff; w[b] = _rotl(w[b] ^ w[c], 12)
+        w[a] = (w[a] + w[b]) & 0xffffffff; w[d] = _rotl(w[d] ^ w[a], 8)
+        w[c] = (w[c] + w[d]) & 0xffffffff; w[b] = _rotl(w[b] ^ w[c], 7)
+    for _ in range(10):
+        qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15)
+        qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14)
+    return w
+_SIGMA = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574]
+
+def hchacha(key, inp16):
+    w = _core(_SIGMA + list(struct.unpack('<8I', key)) + list(struct.unpack('<4I', inp16)))
+    return struct.pack('<8I', *(w[:4] + w[12:]))
+
+def _stream(key, nonce12, ctr):
+    s = _SIGMA + list(struct.unpack('<8I', key)) + [ctr] + list(struct.unpack('<3I', nonce12))
+    return struct.pack('<16I', *[(a + b) & 0xffffffff for a, b in zip(_core(s), s)])
+
+def _poly1305(key, msg):
+    r = int.from_bytes(key[:16], 'little') & 0x0ffffffc0ffffffc0ffffffc0fffffff; a = 0
+    for i in range(0, len(msg), 16): a = (a + int.from_bytes(msg[i:i + 16] + b'\x01', 'little')) * r % ((1 << 130) - 5)
+    return ((a + int.from_bytes(key[16:32], 'little')) & ((1 << 128) - 1)).to_bytes(16, 'little')
+
+def v2_places(bno):
+    """byte offsets on the drive of (entry of 128 bytes, data) for block bno"""
+    base = VOL_LBA * 512 + (bno // 32) * 33 * 4096
+    return base + (bno % 32) * 128, base + (1 + bno % 32) * 4096
+
+def v2_slots(entry):
+    """[(mount id, write number, generation, tag)] of an entry's two slots"""
+    return [(entry[o:o + 16], *struct.unpack('<2Q', entry[o + 16:o + 32]), entry[o + 32:o + 48]) for o in (0, 64)]
+
+def v2_open(master, bno, entry, ct):
+    """the clear text of block bno, or None when neither slot opens it"""
+    k2 = hashlib.sha256(master + b'NeOS volume v2').digest()
+    for mid, seq, gen, tag in sorted(v2_slots(entry), key=lambda s: -(s[2] & (1 << 62) - 1)):
+        sub = hchacha(k2, mid); nonce = b'\0\0\0\0' + struct.pack('<Q', seq); aad = struct.pack('<2Q', bno, gen)
+        if _poly1305(_stream(sub, nonce, 0)[:32], aad + ct + struct.pack('<2Q', 16, 4096)) == tag:
+            return bytes(a ^ b for a, b in zip(ct, b''.join(_stream(sub, nonce, 1 + i) for i in range(64))))
+    return None

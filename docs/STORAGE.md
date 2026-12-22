@@ -30,19 +30,33 @@ multiple queues, 4 KiB-sector NVMe formats, hot plug and USB mass storage are no
 
 ## The encrypted volume (WS3)
 
-The format is exactly NeSecure's (`boot/crypto.p`, `tests/nesecure_ref.py`): header in sector 0 (magic `NESECV01`,
-KDF rounds, volume sectors, salt, verifier, master key wrapped by the password key); volume sector `s` (1-based) lives
-at LBA `16528 + s - 1` and is XORed with ChaCha20 keyed by the master key, nonce `(s, 0)`. The kernel links
-`boot/crypto.p` itself, so there is one implementation. A drive sealed by NeBoot unlocks in the kernel and the reverse;
-the test unlocks a kernel-sealed image with the independent Python reference and decrypts the NeFS superblock with it.
+The header (sector 0) is NeSecure's: magic `NESECV01`, KDF rounds, volume sectors, salt, verifier, and the master key wrapped by the
+password key. The kernel links `boot/crypto.p` itself, so a drive sealed by NeBoot unlocks in the kernel and the reverse.
+The volume's sectors start at LBA 16528 and are in one of two formats.
 
-`vfs_format` seals a blank drive (any size; NeBoot itself only encrypts 4096 sectors) and formats it; `vfs_mount`
-unlocks and mounts; `vfs_mkfs` puts NeFS on a volume NeBoot sealed. KDF cost is the header's `rounds` (NeBoot: 20000;
-tests use 40).
+**Format 1, as NeBoot seals a new drive.** Each sector is XORed with ChaCha20 keyed by the master key, nonce `(sector, 0)`. Writing a sector
+twice would reuse the keystream, and tampering is not seen, so it is only used once, for the first encryption.
 
-**Not authenticated.** ChaCha20 hides the contents but does not detect tampering; NeFS checksums only its journal.
-AEAD (AES-GCM), Argon2id, ML-KEM and ML-DSA are the WS3 items that remain. The salt and master key come from TSC
-timing hashed with SHA-256, which is weak entropy: a hardware RNG driver is needed before this protects real data.
+**Format 2, what NeFS lives in** (`vol2_*` in `kernel/vol.p`; header word 14 is 2). XChaCha20-Poly1305 with a fresh nonce for every write:
+
+* 33 blocks of 4096 bytes are one block of entries and the 32 data blocks it describes, so 3 % of the volume is overhead.
+* An entry has two slots: mount id, write number, generation, tag. Each mount draws a random id, and the key is `HChaCha20(SHA-256(master, "NeOS volume v2"), id)`.
+* The tag covers the block's contents, its number and its generation. A changed or moved block reads as an error, never as data.
+* A write replaces the older slot, then writes the data. After a power cut between the two, the data still opens with the other slot.
+  A data block cut off half way reads as an error; the journal covers this for metadata.
+
+`vfs_format` seals a blank drive and formats it; `vfs_mount` unlocks and mounts; `vfs_adopt` takes over the volume NeBoot unlocked. It makes a
+fresh file system only on a volume that has never held one. **A sealed volume that does not open is reported and left alone, not formatted.**
+Drives with a format 1 NeFS from before 22 December 2026 still open, unchanged; reformat them to get format 2.
+
+Bedrock checks a used drive the same way: every block the file system stands on must open with its tag (`os_vol_check` in `boot/os.p`).
+
+**Size.** NeBoot and the installer seal 4096 sectors. When NeOS first puts its file system on the volume, `vol_grow` extends it to the end of
+the partition or disk (`os_store_dev` in `boot/os.p` finds where that is) and records the new size in the header. On the ISO's RAM disk it stays 2 MiB.
+
+**What it does not do.** Putting back an older copy of the whole drive, or of a block together with its entry, is not noticed. Drives that
+reorder writes are not flushed. The KDF is still SHA-256 based, not Argon2id, and keys and mount ids come from TSC timing, which is weak
+entropy: a hardware random number source is needed before this protects real data.
 
 ## NeFS v1
 

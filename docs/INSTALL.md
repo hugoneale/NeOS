@@ -63,8 +63,8 @@ with mtools, and then boots the installed disk in QEMU: GRUB, NeBoot, a refused 
 ## What is not done
 
 - BIOS boot only. UEFI needs a GRUB EFI image, a GPT and an ESP.
-- Whole-disk install only: no dual boot, no resize, no choosing partition sizes. The NeOS volume is still NeBoot's 4096-sector (2 MiB)
-  demo volume; the rest of the NeOS partition is free for NeFS once NeBoot mounts it through the kernel's storage stack.
+- Whole-disk install only: no dual boot, no resize, no choosing partition sizes. The installer seals NeBoot's 4096-sector volume; NeOS extends it to the
+  end of the partition at its first start.
 - Disks only if the kernel has a driver: no USB sticks or SD cards, IDE up to 2^48 sectors, virtio/AHCI/NVMe as in [STORAGE.md](STORAGE.md).
 - GRUB is the boot loader on disk (as on the ISO); a P-Type loader is future work.
 - Wipe-after-N and owner-armed are recorded, not enforced (see above).
