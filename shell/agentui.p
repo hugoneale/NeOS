@@ -7,7 +7,7 @@
 ; shell/agentui_stub.p has the same functions for the builds that do not carry the agents (simulator, stand-alone NeBoot).
 static AGU 64
 static AGX 2048
-; AGU words: 0 started, 1 log bytes already fed, 2 agent whose script is parked, 3 last run result
+; AGU words: 0 started, 1 log bytes already fed, 2 agent whose script is parked, 3 last run result, 4 last logged Reflex state
 
 fn agx_start
   u = static AGU
@@ -25,6 +25,41 @@ endfn
 ; 1 when the agents are in this build
 fn agx_have -> i64
   ret 1
+endfn
+
+; the Reflex Engine's decisions, one line in the kernel log each time one changes:
+;   "rfx w s p a"   w workload (0 interactive, 1 batch, 2 idle), s time slice in ms, p prefetch depth, a anomaly level
+; Called from pst_tick (shell/persist.p), the shell tick that may touch hardware. Lower case without 'k' on purpose: the boot tests count marker letters on the same debug console.
+fn agx_reflex !hw
+  u = static AGU
+  w = call rx_get 0
+  s = call rx_get 3
+  p = call rx_get 4
+  a = call rx_get 1
+  now = shl w 8
+  now = or now s
+  now = shl now 8
+  now = or now p
+  now = shl now 8
+  now = or now a
+  now = add now 1
+  was = ld64 u 4
+  if eq now was
+    ret
+  end
+  st64 u 4 now
+  call putc 114
+  call putc 102
+  call putc 120
+  call putc 32
+  call kdec w
+  call putc 32
+  call kdec s
+  call putc 32
+  call kdec p
+  call putc 32
+  call kdec a
+  call putc 10
 endfn
 
 fn agx_tick

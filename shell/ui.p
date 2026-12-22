@@ -961,12 +961,12 @@ fn draw_window fb:buf id:i64
     sh = 120
   end
   call fx_shadow fb 10 26 sh
-  al = 226
+  ma = 226
   if eq f id
-    al = 246
+    ma = 246
   end
   call fxset FX_STR 300
-  call material 0xffffff al 16 3 12
+  call material 0xffffff ma 16 3 12
   call fxset FX_KIND KIND_BLUR
   call fx_panel fb x y w h
   ; title bar: icon dot, title
