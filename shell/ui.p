@@ -3,9 +3,27 @@
 ; Needs lib/fx.p (from P-Type), text.p and wm.p before it.
 static NB 64
 static TT 128
-const INKC 0x300f12
-const MUTEDC 0x7d5c62
 const CHER 0xc8102e
+
+; ---------------------------------------------------------------- theme: one material, two lights
+fn ui_glass -> i64
+  d = call th_dark
+  c = 0xffffff
+  if ne d 0
+    c = 0x1d0c15
+  end
+  ret c
+endfn
+
+fn ui_field -> i64
+  d = call th_dark
+  c = 0xffffff
+  if ne d 0
+    c = 0x3a2630
+  end
+  ret c
+endfn
+
 
 fn material tint:i64 alpha:i64 blur:i64 passes:i64 rad:i64
   call fxset FX_TINT tint
@@ -100,173 +118,15 @@ fn flat fb:buf x:i64 y:i64 w:i64 h:i64
   call fx_fill fb col a
 endfn
 
-; ---------------------------------------------------------------- wallpaper: lava lamp liquid
-; soft warm white with slow blobs of cherry liquid, no hard lines
-; metaball field on an 8 px grid (241 x 136 samples, 0..1023), six blobs drifting on slow Lissajous paths
-static LAVF 140000
-static LAVL 1024
-static LAVB 256
-
-fn lava_lut
-  l = static LAVL
-  for i 0 256
-    c = 0
-    if lt i 96
-      a = mul i 256
-      a = udiv a 96
-      c = call mix 0xfdf7f8 0xf8d4da a
-    else
-      if lt i 176
-        a = sub i 96
-        a = mul a 256
-        a = udiv a 80
-        c = call mix 0xf8d4da 0xee8c9c a
-      else
-        a = sub i 176
-        a = mul a 256
-        a = udiv a 80
-        c = call mix 0xee8c9c 0xd9384f a
-      end
-    end
-    st32 l i c
-  end
-endfn
-
-; blob k: centre (cx, cy) in grid cells and radius squared into LAVB[k*4..]
-fn lava_blob k:i64 t:i64
-  b = static LAVB
-  ax = mul k 13
-  ax = urem ax 50
-  ax = add ax 50
-  ay = mul k 11
-  ay = urem ay 30
-  ay = add ay 30
-  sx = mul k 7
-  sx = urem sx 3
-  sx = add sx 1
-  sy = mul k 5
-  sy = urem sy 3
-  sy = add sy 1
-  ph = mul k 170
-  p = mul t sx
-  p = udiv p 64
-  p = add p ph
-  q = mul t sy
-  q = udiv q 64
-  q = add q ph
-  q = add q 256
-  x = call fx_sin p
-  x = mul x ax
-  x = div x 4096
-  x = add x 120
-  y = call fx_sin q
-  y = mul y ay
-  y = div y 4096
-  y = add y 68
-  o = mul k 2
-  st32 b o x
-  o = add o 1
-  st32 b o y
-endfn
-
-fn lava_field t:i64
-  for k 0 6
-    call lava_blob k t
-  end
-  f = static LAVF
-  b = static LAVB
-  for gy 0 136
-    for gx 0 241
-      s = 0
-      for k 0 6
-        o = mul k 2
-        bx = ld32 b o
-        o = add o 1
-        by = ld32 b o
-        dx = sub gx bx
-        dy = sub gy by
-        d2 = mul dx dx
-        e = mul dy dy
-        d2 = add d2 e
-        r2 = 1100
-        if lt k 3
-          r2 = 1800
-        end
-        n = mul r2 150
-        r4 = shr r2 2
-        d2 = add d2 r4
-        n = udiv n d2
-        s = add s n
-      end
-      if gt s 1023
-        s = 1023
-      end
-      i = mul gy 241
-      i = add i gx
-      st32 f i s
-    end
-  end
-endfn
-
-fn lava_row fb:buf cy:i64 yy:i64
-  f = static LAVF
-  lut = static LAVL
-  r0 = mul cy 241
-  r1 = add r0 241
-  y = mul cy 8
-  y = add y yy
-  base = mul y 1920
-  a = ld32 f r0
-  b = ld32 f r1
-  l = sub b a
-  l = mul l yy
-  l = sar l 3
-  l = add l a
-  for cx 0 240
-    i0 = add r0 cx
-    i0 = add i0 1
-    i1 = add r1 cx
-    i1 = add i1 1
-    a = ld32 f i0
-    b = ld32 f i1
-    rr = sub b a
-    rr = mul rr yy
-    rr = sar rr 3
-    rr = add rr a
-    d = sub rr l
-    px = mul cx 8
-    px = add px base
-    for xx 0 4
-      v = mul d xx
-      v = sar v 2
-      v = add v l
-      v = shr v 2
-      if gt v 255
-        v = 255
-      end
-      c = ld32 lut v
-      st32 fb px c
-      px = add px 1
-      st32 fb px c
-      px = add px 1
-    end
-    l = rr
-  end
-endfn
-
+; ---------------------------------------------------------------- wallpaper: the liquid (liquid.p)
 fn wallpaper fb:buf t:i64
   ms = call mo_clock
   nl = call pref_get P_NOLAVA
   if ne nl 0
     ms = 0
   end
-  call lava_lut
-  call lava_field ms
-  for cy 0 135
-    for yy 0 8
-      call lava_row fb cy yy
-    end
-  end
+  d = call th_dark
+  call lq_draw fb ms d
 endfn
 
 fn mark fb:buf cx:i64 cy:i64
@@ -277,13 +137,14 @@ endfn
 
 ; ---------------------------------------------------------------- setup and login
 fn dots fb:buf cx:i64 y:i64 n:i64
+  ink = call th_ink
   w = mul n 18
   w = shr w 1
   x0 = sub cx w
   for i 0 n
     x = mul i 18
     x = add x x0
-    call sty 0 0x300f12 256
+    call sty 0 ink 256
     call disc fb x y 5
   end
 endfn
@@ -298,17 +159,17 @@ fn card_cx -> i64
 endfn
 
 fn card fb:buf
+  surf = call ui_glass
   H = call gget G_H
   cx = call card_cx
   x = sub cx 260
   y = sub H 420
   y = shr y 1
   call fx_rect x y 520 420 28
-  call fx_shadow fb 18 40 70
+  call glass_shadow fb 18 40 70
   call fxset FX_STR 380
-  call material 0xffffff 244 18 3 28
-  call fxset FX_KIND KIND_BLUR
-  call fx_panel fb x y 520 420
+  call material surf 244 18 3 28
+  call glass fb x y 520 420
 endfn
 
 fn hero fb:buf
@@ -319,15 +180,18 @@ fn hero fb:buf
 endfn
 
 fn field fb:buf cx:i64 y:i64
+  fld = call ui_field
+  lin = call th_line
   x = sub cx 190
-  call sty 14 0xffffff 255
+  call sty 14 fld 255
   call flat fb x y 380 50
-  call sty 14 0xebd5da 255
+  call sty 14 lin 255
   call flat fb x y 380 1
 endfn
 
 fn button fb:buf cx:i64 y:i64 k:i64
   x = sub cx 100
+  call ux_hit UX_OK x y 200 46
   call sty 23 0xc8102e 255
   call flat fb x y 200 46
   call sty 23 0xffffff 36
@@ -338,6 +202,9 @@ endfn
 
 ; selectable row: radio (kind 0) or switch (kind 1), x centred-left origin, width w
 fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
+  ink = call th_ink
+  fld = call ui_field
+  lin = call th_line
   k = and kon 1023
   on = shr kon 10
   hh = 50
@@ -345,7 +212,7 @@ fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
     hh = 34
   end
   hm = shr hh 1
-  call sty 14 0xffffff 255
+  call sty 14 fld 255
   call flat fb x y w hh
   if ne on 0
     call sty 14 0xc8102e 26
@@ -353,7 +220,7 @@ fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
     call sty 14 0xc8102e 255
     call flat fb x y 3 hh
   end
-  call sty 14 0xebd5da 255
+  call sty 14 lin 255
   call flat fb x y w 1
   dx = add x 28
   dy = add y hm
@@ -370,14 +237,24 @@ fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
   if gt w 400
     ty = add y 5
   end
-  r = call utx F_ROWT F_ROWT_ASC tx ty k INKC
+  r = call utx F_ROWT F_ROWT_ASC tx ty k ink
 endfn
 
 fn draw_setup fb:buf
+  ink = call th_ink
+  mut = call th_muted
   H = call gget G_H
   cx = call card_cx
   cy = shr H 1
-  call hero fb
+  ; the crew waits on the left
+  H = call gget G_H
+  ya = shr H 1
+  ya = sub ya 24
+  for i 0 5
+    xa = mul i 110
+    xa = add xa 300
+    call agent_sprite i 1 xa ya
+  end
   call card fb
   st = call gget G_STEP
   y0 = sub cy 170
@@ -385,13 +262,13 @@ fn draw_setup fb:buf
   ys = add y0 40
   yb = add cy 110
   if eq st 0
-    call utc F_H2 F_H2_ASC cx ys T_WELCOME INKC
+    call utc F_H2 F_H2_ASC cx ys T_WELCOME ink
     y2 = add ys 62
-    call utc F_BODY F_BODY_ASC cx y2 T_WEL2 MUTEDC
+    call utc F_BODY F_BODY_ASC cx y2 T_WEL2 mut
     call button fb cx yb T_CONT
   end
   if eq st 1
-    call utc F_H2 F_H2_ASC cx ys T_NAMEQ INKC
+    call utc F_H2 F_H2_ASC cx ys T_NAMEQ ink
     yf = add ys 90
     call field fb cx yf
     n = call gget G_NAMELEN
@@ -405,14 +282,14 @@ fn draw_setup fb:buf
       w = shr w 1
       x = sub cx w
       tyb = add ty F_ROWT_ASC
-      call udyn F_ROWT x tyb s INKC
+      call udyn F_ROWT x tyb s ink
     end
     call button fb cx yb T_CONT
   end
   if eq st 2
-    call utc F_H2 F_H2_ASC cx ys T_PWQ INKC
+    call utc F_H2 F_H2_ASC cx ys T_PWQ ink
     y2 = add ys 62
-    call utc F_BODY F_BODY_ASC cx y2 T_PW2 MUTEDC
+    call utc F_BODY F_BODY_ASC cx y2 T_PW2 mut
     yf = add ys 110
     call field fb cx yf
     n = call gget G_PWLEN
@@ -421,7 +298,7 @@ fn draw_setup fb:buf
     call button fb cx yb T_CONT
   end
   if eq st 3
-    call utc F_H2 F_H2_ASC cx ys T_WIPET INKC
+    call utc F_H2 F_H2_ASC cx ys T_WIPET ink
     wm = call wipe_mode
     rx = sub cx 190
     ry = add ys 56
@@ -432,6 +309,8 @@ fn draw_setup fb:buf
     onx = shl o 10
     onx = add onx T_WIPE1
     call opt_row fb rx ry 380 onx
+    ko = add UX_OPT 0
+    call ux_hit ko rx ry 380 50
     ry = add ry 56
     o = 0
     if eq wm 2
@@ -440,6 +319,8 @@ fn draw_setup fb:buf
     onx = shl o 10
     onx = add onx T_WIPE2
     call opt_row fb rx ry 380 onx
+    ko = add UX_OPT 1
+    call ux_hit ko rx ry 380 50
     ry = add ry 56
     o = 0
     if eq wm 3
@@ -448,10 +329,12 @@ fn draw_setup fb:buf
     onx = shl o 10
     onx = add onx T_WIPE3
     call opt_row fb rx ry 380 onx
+    ko = add UX_OPT 2
+    call ux_hit ko rx ry 380 50
     call button fb cx yb T_CONT
   end
   if eq st 4
-    call utc F_H2 F_H2_ASC cx ys T_PREFT INKC
+    call utc F_H2 F_H2_ASC cx ys T_PREFT ink
     rx = sub cx 190
     ry = add ys 56
     nl = call pref_get P_NOLAVA
@@ -462,6 +345,8 @@ fn draw_setup fb:buf
     onx = shl o 10
     onx = add onx T_LAVA_T
     call opt_row fb rx ry 380 onx
+    ko = add UX_OPT 0
+    call ux_hit ko rx ry 380 50
     ry = add ry 56
     nt = call pref_get P_NOTIPS
     o = 1
@@ -471,23 +356,41 @@ fn draw_setup fb:buf
     onx = shl o 10
     onx = add onx T_TIPS_T
     call opt_row fb rx ry 380 onx
+    ko = add UX_OPT 1
+    call ux_hit ko rx ry 380 50
     ry = add ry 66
-    call utc F_SMALL F_SMALL_ASC cx ry T_STEPN MUTEDC
+    call utc F_SMALL F_SMALL_ASC cx ry T_STEPN mut
     call button fb cx yb T_CONT
   end
   if eq st 5
-    call utc F_H2 F_H2_ASC cx ys T_DONE INKC
+    call utc F_H2 F_H2_ASC cx ys T_DONE ink
     y2 = add ys 62
-    call utc F_BODY F_BODY_ASC cx y2 T_DONE2 MUTEDC
+    call utc F_BODY F_BODY_ASC cx y2 T_DONE2 mut
     call button fb cx yb T_CONT
   end
 endfn
 
 fn draw_login fb:buf
+  ink = call th_ink
+  mut = call th_muted
+  fld = call ui_field
   H = call gget G_H
   cx = call card_cx
   cy = shr H 1
-  call hero fb
+  n = call clock_text
+  b = static CLK
+  sl = slice b 0 n
+  yc = sub cy 230
+  yc = add yc F_CLOCK_ASC
+  call udyn F_CLOCK 170 yc sl ink
+  ya2 = add cy 80
+  for i 0 5
+    xa = mul i 70
+    xa = add xa 176
+    call agent_sprite i 0 xa ya2
+  end
+  yt = add ya2 66
+  r = call t_body 180 yt T_CREW mut
   call card fb
   ya = sub cy 100
   call sty 0 0xf3c9d0 255
@@ -497,13 +400,13 @@ fn draw_login fb:buf
   call sty 0 0xffffff 255
   call disc fb cx ya 14
   yh = add ya 20
-  call sty 22 0xffffff 255
+  call sty 22 fld 255
   xs = sub cx 26
   ys2 = add ya 14
   call flat fb xs ys2 52 26
   ys = add cy 0
   ys = sub ys 24
-  call utc F_H2 F_H2_ASC cx ys T_LOGIN_T INKC
+  call utc F_H2 F_H2_ASC cx ys T_LOGIN_T ink
   yf = add cy 50
   call field fb cx yf
   n = call gget G_PWLEN
@@ -514,7 +417,7 @@ fn draw_login fb:buf
   if ne bad 0
     call utc F_BODY F_BODY_ASC cx yh T_LOGIN_BAD CHER
   else
-    call utc F_BODY F_BODY_ASC cx yh T_LOGIN_H MUTEDC
+    call utc F_BODY F_BODY_ASC cx yh T_LOGIN_H mut
   end
 endfn
 
@@ -701,6 +604,44 @@ fn icon_tile fb:buf x:i64 y:i64 s:i64 c:i64
   call flat fb x yb s hb
 endfn
 
+fn glyph_calc fb:buf x:i64 y:i64 s:i64
+  call sty 2 0xffffff 255
+  call gr fb 8 5 16 6
+  for r 0 3
+    for c 0 3
+      px = mul c 6
+      px = add px 8
+      py = mul r 5
+      py = add py 14
+      call sty 1 0xffffff 235
+      call gr fb px py 4 3
+    end
+  end
+endfn
+
+fn glyph_picture fb:buf x:i64 y:i64 s:i64
+  call sty 3 0xffffff 255
+  call gr fb 5 7 22 18
+  call sty 0 0xf2c744 255
+  call gd fb 12 13 3
+  call sty 0 0xc0436f 255
+  for i 0 7
+    px = sub 19 i
+    py = add i 15
+    w = mul i 2
+    w = add w 1
+    call gr fb px py w 1
+  end
+  call gr fb 6 22 20 2
+endfn
+
+fn glyph_bars fb:buf x:i64 y:i64 s:i64
+  call sty 1 0xffffff 255
+  call gr fb 7 18 4 8
+  call gr fb 14 7 4 19
+  call gr fb 21 13 4 13
+endfn
+
 ; app icons: gradient tile with a drawn glyph (no letters)
 fn icon fb:buf x:i64 y:i64 s:i64 a:i64
   c = call app_col a
@@ -725,6 +666,15 @@ fn icon fb:buf x:i64 y:i64 s:i64 a:i64
   end
   if eq a 5
     call glyph_note fb x y s
+  end
+  if eq a 7
+    call glyph_calc fb x y s
+  end
+  if eq a 8
+    call glyph_picture fb x y s
+  end
+  if eq a 9
+    call glyph_bars fb x y s
   end
   if eq a 6
     call sparkle fb 14 17 10
@@ -777,6 +727,7 @@ fn draw_terminal fb:buf x:i64 y:i64
 endfn
 
 fn row fb:buf x:i64 y:i64 k:i64 sw:i64
+  ink = call th_ink
   w = and sw 0xffff
   sel = shr sw 16
   if ne sel 0
@@ -789,14 +740,17 @@ fn row fb:buf x:i64 y:i64 k:i64 sw:i64
   call flat fb dx dy 14 14
   tx = add x 36
   ty = add y 8
-  r = call t_body tx ty k INKC
+  r = call t_body tx ty k ink
 endfn
 
 fn draw_app fb:buf x:i64 y:i64 a:i64
+  ink = call th_ink
+  mut = call th_muted
+  fld = call ui_field
   bx = add x 28
   by = add y 56
   if eq a 0
-    r = call utx F_H2 F_H2_ASC bx by T_GS0 INKC
+    r = call utx F_H2 F_H2_ASC bx by T_GS0 ink
     by = add by 58
     call row fb bx by T_GS1 560
     by = add by 44
@@ -811,7 +765,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
     call row fb bx by T_GS6 560
   end
   if eq a 1
-    r = call t_small bx by T_SIDE MUTEDC
+    r = call t_small bx by T_SIDE mut
     by = add by 30
     call row fb bx by T_FILES1 65756
     by = add by 40
@@ -824,11 +778,12 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   if eq a 2
     fx = add x 28
     fy = add y 52
-    call sty 18 0xffffff 235
+    call sty 18 fld 235
     call flat fb fx fy 420 38
     tx = add fx 16
     ty = add fy 9
     r = call t_body tx ty T_BROW1 0xb59aa0
+    call ux_off fx fy 420 38 T_NOWEB
   end
   if eq a 4
     call row fb bx by T_SET1 65856
@@ -837,7 +792,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
     by = add by 40
     call row fb bx by T_SET3 320
     by = add by 48
-    r = call t_small bx by T_SETWIPE MUTEDC
+    r = call t_small bx by T_SETWIPE mut
     by = add by 26
     wm = call wipe_mode
     for i 1 4
@@ -862,48 +817,60 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
     call opt_row fb bx by 560 onx
   end
   if eq a 5
-    r = call utx F_H2 F_H2_ASC bx by T_NOTE1 INKC
+    r = call utx F_H2 F_H2_ASC bx by T_NOTE1 ink
   end
   if eq a 6
-    r = call utx F_H2 F_H2_ASC bx by T_VEGA1 INKC
+    r = call utx F_H2 F_H2_ASC bx by T_VEGA1 ink
     call vega_draw fb x y
   end
 endfn
 
+; minimise, maximise, close on the right: soft coloured squircles with white glyphs (hit regions: wm_hit)
 fn draw_winbtns fb:buf x:i64 y:i64 w:i64
-  c = 0x300f12
-  ; close: two diagonals of small dots
   cx = add x w
   cx = sub cx 23
   cy = add y 18
-  call sty 1 c 235
-  for i 0 11
-    d = sub i 5
+  by = sub cy 11
+  ; close (coral)
+  bx = sub cx 13
+  call sty 8 0xff4d6d 256
+  call flat fb bx by 26 22
+  call sty 1 0xffffff 256
+  for i 0 9
+    d = sub i 4
     px = add cx d
     py = add cy d
     call flat fb px py 2 2
     qy = sub cy d
     call flat fb px qy 2 2
   end
-  ; maximise: outlined square
+  ; maximise (violet)
   mx = sub cx 46
-  my = sub cy 5
-  mx = sub mx 5
-  call sty 2 c 235
-  call flat fb mx my 11 11
-  mi = add mx 1
-  mj = add my 1
-  call sty 1 0xfaf2f3 255
-  call flat fb mi mj 9 9
-  ; minimise: a line
-  nx = sub mx 46
-  ny = add cy 0
-  nx = sub nx 0
-  call sty 0 c 235
-  call flat fb nx ny 11 1
+  bx = sub mx 13
+  call sty 8 0x8b6cff 256
+  call flat fb bx by 26 22
+  ox = sub mx 5
+  oy = sub cy 5
+  call sty 3 0xffffff 256
+  call flat fb ox oy 11 11
+  ix = add ox 2
+  iy = add oy 2
+  call sty 1 0x8b6cff 256
+  call flat fb ix iy 7 7
+  ; minimise (teal)
+  nx = sub cx 92
+  bx = sub nx 13
+  call sty 8 0x17b5c4 256
+  call flat fb bx by 26 22
+  lx = sub nx 5
+  call sty 1 0xffffff 256
+  call flat fb lx cy 11 2
 endfn
 
 fn draw_window fb:buf id:i64
+  ink = call th_ink
+  mut = call th_muted
+  surf = call ui_glass
   x = call wget id W_X
   y = call wget id W_Y
   w = call wget id W_W
@@ -960,25 +927,39 @@ fn draw_window fb:buf id:i64
   if eq f id
     sh = 120
   end
-  call fx_shadow fb 10 26 sh
+  call glass_shadow fb 10 26 sh
   ma = 226
   if eq f id
     ma = 246
   end
   call fxset FX_STR 300
-  call material 0xffffff ma 16 3 12
-  call fxset FX_KIND KIND_BLUR
-  call fx_panel fb x y w h
+  call material surf ma 16 3 12
+  call glass fb x y w h
+  base = shl id 12
+  k = add base UX_BLOCK
+  call ux_hit k x y w h
   ; title bar: icon dot, title
   tx = add x 16
   ty = add y 9
   k = add T_APP0 a
-  col = 0x300f12
+  col = ink
   if ne f id
-    col = 0x7d5c62
+    col = mut
   end
   r = call t_btn tx ty k col
   call draw_winbtns fb x y w
+  base = shl id 12
+  k = add base UX_WINBTN
+  bx0 = add x w
+  bx0 = sub bx0 44
+  by0 = add y 2
+  call ux_hit k bx0 by0 42 32
+  k = add k 1
+  bx0 = sub bx0 46
+  call ux_hit k bx0 by0 44 32
+  k = add k 1
+  bx0 = sub bx0 46
+  call ux_hit k bx0 by0 44 32
   call gset G_SEL id
   hd = call apps_draw id x y w h a
   if eq hd 0
@@ -996,7 +977,6 @@ fn draw_window fb:buf id:i64
 endfn
 
 fn draw_windows fb:buf
-  call uw_hits_clear
   last = 0
   loop
     best = 0
@@ -1025,46 +1005,427 @@ fn draw_windows fb:buf
 endfn
 
 ; ---------------------------------------------------------------- top bar (macOS-style)
+; the menu bar: the NeOS mark and five menus. Every entry is 32 px high.
+static MX 64
+
+fn menu_name m:i64 -> i64
+  k = T_FILE
+  if eq m 2
+    k = T_EDIT
+  end
+  if eq m 3
+    k = T_VIEW
+  end
+  if eq m 4
+    k = T_WINDOW
+  end
+  if eq m 5
+    k = T_HELP
+  end
+  ret k
+endfn
+
 fn draw_topbar fb:buf
+  surf = call ui_glass
+  lin = call th_line
+  ink = call th_ink
   W = call gget G_W
   call fx_rect 0 0 W TOPH 0
   call fxset FX_STR 200
-  call material 0xffffff 215 14 3 0
-  call fxset FX_KIND KIND_BLUR
-  call fx_panel fb 0 0 W TOPH
-  call sty 0 0xebd5da 255
-  call flat fb 0 27 W 1
-  call mark fb 28 14
+  call material surf 205 14 3 0
+  call glass fb 0 0 W TOPH
+  call mark fb 28 16
+  call ux_hit UX_MENUT 6 0 46 32
+  mx = static MX
+  st64 mx 0 6
   f = call gget G_FOCUS
   x = 60
+  k = T_NEOS
   if ne f 0
     a = call wget f W_APP
     k = add T_APP0 a
-    w = call t_btn x 4 k INKC
-    x = add x w
-    x = add x 26
-  else
-    w = call t_btn x 4 T_NEOS INKC
-    x = add x w
-    x = add x 26
   end
-  w = call t_small x 5 T_FILE INKC
+  w = call t_btn x 6 k ink
   x = add x w
-  x = add x 22
-  w = call t_small x 5 T_EDIT INKC
-  x = add x w
-  x = add x 22
-  w = call t_small x 5 T_VIEW INKC
-  x = add x w
-  x = add x 22
-  w = call t_small x 5 T_WINDOW INKC
-  x = add x w
-  x = add x 22
-  w = call t_small x 5 T_HELP INKC
-  cx = sub W 28
-  call topbar_clock cx
-  ; connectivity (wifi bars) and battery
-  wx = sub W 168
+  x = add x 14
+  open = call gget G_MENU
+  for m 1 6
+    k = call menu_name m
+    w = call utw F_SMALL k
+    w = add w 24
+    st64 mx m x
+    om = add m 1
+    if eq open om
+      call sty 8 ink 30
+      call flat fb x 2 w 28
+    end
+    tx = add x 12
+    r = call t_small tx 7 k ink
+    id = add UX_MENUT m
+    call ux_hit id x 0 w 32
+    x = add x w
+  end
+endfn
+
+; menu m (0 = the NeOS mark) entry i: the string that names it, or 0 past the end
+fn menu_item m:i64 i:i64 -> i64
+  k = 0
+  if eq m 0
+    if eq i 0
+      k = T_M_ABOUT
+    end
+    if eq i 1
+      k = T_APP4
+    end
+    if eq i 2
+      k = T_M_LOCK
+    end
+    if eq i 3
+      k = T_M_RESTART
+    end
+    if eq i 4
+      k = T_M_SHUTDOWN
+    end
+  end
+  if eq m 1
+    if eq i 0
+      k = T_M_OPENFILES
+    end
+    if eq i 1
+      k = T_M_NEWDOC
+    end
+    if eq i 2
+      k = T_M_NEWTERM
+    end
+    if eq i 3
+      k = T_M_CLOSE
+    end
+  end
+  if eq m 2
+    if eq i 0
+      k = T_M_SAVE
+    end
+    if eq i 1
+      k = T_M_FIND
+    end
+    if eq i 2
+      k = T_M_UNDO
+    end
+    if eq i 3
+      k = T_M_COPY
+    end
+    if eq i 4
+      k = T_M_PASTE
+    end
+  end
+  if eq m 3
+    if eq i 0
+      k = T_M_THEME
+    end
+    if eq i 1
+      k = T_M_STILL
+    end
+    if eq i 2
+      k = T_M_MOTION
+    end
+    if eq i 3
+      k = T_APP9
+    end
+  end
+  if eq m 4
+    if eq i 0
+      k = T_M_MIN
+    end
+    if eq i 1
+      k = T_M_MAX
+    end
+    if eq i 2
+      k = T_M_TILE
+    end
+  end
+  if eq m 5
+    if eq i 0
+      k = T_APP0
+    end
+    if eq i 1
+      k = T_M_SEARCH
+    end
+  end
+  ret k
+endfn
+
+; 0 when entry i of menu m can be used now, else the string that says why not
+fn menu_why m:i64 i:i64 -> i64
+  f = call gget G_FOCUS
+  a = 99
+  if ne f 0
+    a = call wget f W_APP
+  end
+  w = 0
+  if eq m 1
+    if eq i 3
+      if eq f 0
+        w = T_W_NOWIN
+      end
+    end
+  end
+  if eq m 2
+    if lt i 2
+      if ne a 5
+        w = T_W_EDITOR
+      end
+    else
+      w = T_W_CLIP
+    end
+  end
+  if eq m 4
+    if lt i 2
+      if eq f 0
+        w = T_W_NOWIN
+      end
+    end
+  end
+  ret w
+endfn
+
+fn draw_menu fb:buf
+  om = call gget G_MENU
+  if eq om 0
+    ret
+  end
+  m = sub om 1
+  surf = call ui_glass
+  ink = call th_ink
+  mut = call th_muted
+  mx = static MX
+  x = ld64 mx m
+  n = 0
+  for i 0 8
+    k = call menu_item m i
+    if ne k 0
+      n = add n 1
+    end
+  end
+  h = mul n 34
+  h = add h 16
+  y = add TOPH 4
+  call fx_rect x y 260 h 12
+  call glass_shadow fb 8 20 80
+  call fxset FX_STR 300
+  call material surf 225 18 3 12
+  call glass fb x y 260 h
+  call ux_hit UX_BLOCK x y 260 h
+  for i 0 n
+    k = call menu_item m i
+    iy = mul i 34
+    iy = add iy y
+    iy = add iy 8
+    why = call menu_why m i
+    col = ink
+    if ne why 0
+      col = mut
+    end
+    tx = add x 18
+    ty = add iy 8
+    r = call t_small tx ty k col
+    rx = add x 6
+    if eq why 0
+      id = add UX_ITEM i
+      call ux_hit id rx iy 248 34
+    else
+      call ux_off rx iy 248 34 why
+    end
+  end
+endfn
+
+; ---------------------------------------------------------------- taskbar and Start fused with Spotlight
+const TB_X0 430
+const TB_ITEM 48
+const TBW 480
+
+; agent character i (0 Quack, 1 Gremlin, 2 Wrench, 3 Town Crier, 4 Sparkplug): 48 px, 4 animation frames per mood
+; mood 0 asleep, 1 idle, 2 working
+fn agent_sprite i:i64 mood:i64 x:i64 y:i64
+  t = call gget G_TICK
+  f = udiv t 5
+  ; the characters do not move in step
+  k = mul i 3
+  f = add f k
+  f = urem f AG_FRAMES
+  n = mul i 3
+  n = add n mood
+  o = mul n AG_STEP
+  o = add o I_AG0
+  k = mul f AG_SIZE
+  k = mul k AG_SIZE
+  k = shl k 2
+  o = add o k
+  call img o x y AG_SIZE AG_SIZE 256
+endfn
+
+fn agent_mood i:i64 -> i64
+  st = call agx_state i
+  if eq st 0
+    ret 0
+  end
+  if eq st 2
+    ret 1
+  end
+  ret 2
+endfn
+
+; wall clock text into CLK (16 bytes); returns its length. 9:41 when the host has no clock.
+static CLK 16
+fn clock_text -> i64
+  b = static CLK
+  v = call gget G_HM
+  if eq v 0
+    v = 942
+  end
+  v = sub v 1
+  h = udiv v 100
+  m = urem v 100
+  n = 0
+  if ge h 10
+    d = udiv h 10
+    d = add d 48
+    st8 b n d
+    n = add n 1
+  end
+  d = urem h 10
+  d = add d 48
+  st8 b n d
+  n = add n 1
+  st8 b n 58
+  n = add n 1
+  d = udiv m 10
+  d = add d 48
+  st8 b n d
+  n = add n 1
+  d = urem m 10
+  d = add d 48
+  st8 b n d
+  n = add n 1
+  ret n
+endfn
+
+; one bar for dock and taskbar: Start and search on the left, centred apps that grow under the pointer, then the
+; agents, network, battery and clock on the right
+fn draw_taskbar fb:buf
+  ink = call th_ink
+  mut = call th_muted
+  surf = call ui_glass
+  W = call gget G_W
+  H = call gget G_H
+  y0 = sub H TASKBAND
+  bw = sub W 16
+  by = add y0 1
+  call fx_rect 8 by bw 44 16
+  call glass_shadow fb 6 18 60
+  call fxset FX_STR 520
+  call material surf 190 8 2 16
+  call glass fb 8 by bw 44
+  stt = call gget G_START
+  ; Start tile and search pill
+  ty = add y0 5
+  call sty 11 0xc8102e 256
+  call flat fb 14 ty 36 36
+  call ux_hit UX_START 14 ty 36 36
+  my = add ty 9
+  call img I_MARKW22 19 my I_MARKW22_W I_MARKW22_H 256
+  call sty 18 ink 14
+  if ne stt 0
+    call sty 18 0xc8102e 34
+  end
+  call flat fb 58 ty 270 36
+  call ux_hit UX_SEARCH 58 ty 270 36
+  py = add ty 9
+  r = call t_small 76 py T_SEARCH mut
+  ; apps
+  x0 = sub W TBW
+  x0 = shr x0 1
+  f = call gget G_FOCUS
+  mx = call gget G_MX
+  my = call gget G_MY
+  hov = 99
+  if ge my y0
+    dx = sub mx x0
+    if ult dx TBW
+      hov = udiv dx TB_ITEM
+    end
+  end
+  for a 0 NAPPS
+    ix = mul a TB_ITEM
+    ix = add ix x0
+    hk = add UX_DOCK a
+    hy = add y0 4
+    call ux_hit hk ix hy 48 42
+    sz = 32
+    d = sub a hov
+    if eq d 0
+      sz = 44
+    end
+    if eq d 1
+      sz = 38
+    end
+    if eq d -1
+      sz = 38
+    end
+    gx = shr sz 1
+    gx = sub 24 gx
+    gx = add ix gx
+    gy = add y0 39
+    gy = sub gy sz
+    if eq a 0
+      mgx = add ix 24
+      mgy = add y0 23
+      call mark fb mgx mgy
+    else
+      call icon fb gx gy sz a
+      id = call wm_find a
+      if ne id 0
+        pw = 8
+        if eq id f
+          pw = 18
+        end
+        pw2 = shr pw 1
+        dx = add ix 24
+        dx = sub dx pw2
+        dy = add y0 41
+        call sty 1 0xc8102e 255
+        call flat fb dx dy pw 3
+      end
+    end
+  end
+  ; name of the app under the pointer
+  if lt hov NAPPS
+    k = add T_APP0 hov
+    tw = call utw F_SMALL k
+    cxp = mul hov TB_ITEM
+    cxp = add cxp x0
+    cxp = add cxp 24
+    lw = add tw 24
+    lx = shr lw 1
+    lx = sub cxp lx
+    ly = sub y0 40
+    call sty 12 0x240a10 225
+    call flat fb lx ly lw 26
+    ly = add ly 4
+    call utc F_SMALL F_SMALL_ASC cxp ly k 0xffffff
+  end
+  ; the Bedrock agents, live
+  ax = sub W 480
+  for i 0 5
+    s = mul i 46
+    s = add s ax
+    ay = sub y0 3
+    mood = call agent_mood i
+    call agent_sprite i mood s ay
+    hk = add UX_AGENT i
+    call ux_hit hk s y0 46 46
+  end
+  ; network bars, battery
+  tx = sub W 222
   ns = call gget G_NET
   lit = 0
   if eq ns 1
@@ -1077,113 +1438,35 @@ fn draw_topbar fb:buf
     lit = 4
   end
   for i 0 4
-    call sty 1 0x300f12 235
+    call sty 1 ink 60
     if lt i lit
-      call sty 1 0xc8102e 255
+      call sty 1 ink 235
     end
     bh = mul i 3
     bh = add bh 4
-    by = sub 20 bh
-    bxx = mul i 5
-    bxx = add bxx wx
-    call flat fb bxx by 3 bh
-  end
-  bx = sub W 130
-  bxs = add bx 1
-  call sty 4 0x300f12 235
-  call flat fb bx 8 25 12
-  call sty 3 0xfaf2f3 255
-  call flat fb bxs 9 23 10
-  call sty 3 0x34c759 255
-  call flat fb bxs 9 17 10
-  call sty 1 0x300f12 235
-  bt = add bx 26
-  call flat fb bt 12 2 4
-endfn
-
-; ---------------------------------------------------------------- taskbar and Start fused with Spotlight
-const TB_X0 430
-const TB_ITEM 48
-const TBW 480
-
-fn draw_taskbar fb:buf
-  W = call gget G_W
-  H = call gget G_H
-  y0 = sub H TASKBAND
-  call fx_rect 0 y0 W TASKBAND 0
-  call fx_shadow fb 0 12 50
-  call fxset FX_STR 520
-  call material 0xffffff 200 6 3 0
-  call fxset FX_KIND KIND_BLUR
-  call fx_panel fb 0 y0 W TASKBAND
-  call sty 0 0x300f12 30
-  call flat fb 0 y0 W 1
-  x0 = sub W TBW
-  x0 = shr x0 1
-  f = call gget G_FOCUS
-  cy = add y0 24
-  sx = add x0 24
-  stt = call gget G_START
-  if ne stt 0
-    call sty 6 0xc8102e 30
-    call flat fb x0 y0 48 48
-  end
-  call mark fb sx cy
-  for a 1 NAPPS
-    ix = mul a TB_ITEM
-    ix = add ix x0
-    id = call wm_find a
-    if ne id 0
-      iy2 = add y0 4
-      ix2 = add ix 2
-      if eq id f
-        call sty 8 0xc8102e 34
-      else
-        call sty 8 0x300f12 14
-      end
-      call flat fb ix2 iy2 44 40
-    end
-    ix = add ix 8
-    iy = add y0 8
-    call icon fb ix iy 32 a
-    if ne id 0
-      pw = 6
-      if eq id f
-        pw = 16
-      end
-      pw2 = shr pw 1
-      dx = add ix 16
-      dx = sub dx pw2
-      dy = add y0 43
-      call sty 2 0xc8102e 255
-      call flat fb dx dy pw 3
-    end
-  end
-  ; system tray: wifi, battery, clock
-  tx = sub W 190
-  for i 0 4
-    bh = mul i 3
-    bh = add bh 4
-    by = sub 30 bh
-    by = add by y0
+    yb = sub 30 bh
+    yb = add yb y0
     bxx = mul i 5
     bxx = add bxx tx
-    call sty 1 0x300f12 235
-    call flat fb bxx by 3 bh
+    call flat fb bxx yb 3 bh
   end
-  bx = add tx 32
-  by = add y0 17
-  call sty 4 0x300f12 235
-  call flat fb bx by 25 12
-  bxs = add bx 1
-  by = add by 1
-  call sty 3 0xfaf2f3 255
-  call flat fb bxs by 23 10
-  call sty 3 0x34c759 255
-  call flat fb bxs by 17 10
-  cx = sub W 18
-  ty = add y0 14
-  call utr F_SMALL F_SMALL_ASC cx ty T_CLOCK INKC
+  ny = add y0 8
+  nx = sub tx 6
+  call ux_hit UX_NET nx ny 32 32
+  ; clock, right aligned
+  n = call clock_str
+  b = static TBC
+  sl = slice b 0 n
+  cw = call tbuf_w F_BTN sl
+  cxr = sub W 26
+  cxr = sub cxr cw
+  yb = add y0 13
+  yb = add yb F_BTN_ASC
+  call udyn F_BTN cxr yb sl ink
+  kx = sub cxr 6
+  kw = add cw 12
+  ny = add y0 8
+  call ux_hit UX_CLOCK kx ny kw 32
 endfn
 
 fn app_matches a:i64 ql:i64 -> i64
@@ -1236,21 +1519,26 @@ fn sp_y -> i64
 endfn
 
 fn draw_start fb:buf
+  ink = call th_ink
+  mut = call th_muted
+  surf = call ui_glass
+  fld = call ui_field
+  lin = call th_line
   x = call sp_x
   y = call sp_y
   oy = call mo_px mo.st_oy
   y = add y oy
   call fx_rect x y SP_W SP_H 28
-  call fx_shadow fb 20 44 90
+  call glass_shadow fb 20 44 90
   call fxset FX_STR 420
-  call material 0xffffff 240 22 3 28
-  call fxset FX_KIND KIND_BLUR
-  call fx_panel fb x y SP_W SP_H
+  call material surf 240 22 3 28
+  call glass fb x y SP_W SP_H
+  call ux_hit UX_BLOCK x y SP_W SP_H
   fx = add x 24
   fy = add y 24
-  call sty 22 0xffffff 255
+  call sty 22 fld 255
   call flat fb fx fy 592 44
-  call sty 22 0xebd5da 255
+  call sty 22 lin 255
   call flat fb fx fy 592 1
   ql = call gget G_QLEN
   ty = add y 36
@@ -1261,14 +1549,14 @@ fn draw_start fb:buf
     q = static QB
     s = slice q 0 ql
     tyb = add ty F_BODY_ASC
-    call udyn F_BODY tx tyb s INKC
+    call udyn F_BODY tx tyb s ink
   end
   ly = add y 92
   lx = add x 32
   if eq ql 0
-    r = call t_small lx ly T_PINNED MUTEDC
+    r = call t_small lx ly T_PINNED mut
   else
-    r = call t_small lx ly T_RESULTS MUTEDC
+    r = call t_small lx ly T_RESULTS mut
   end
   ry = add y 124
   n = 0
@@ -1282,11 +1570,15 @@ fn draw_start fb:buf
         ix = add ix lx
         iy = mul r 120
         iy = add iy ry
+        hk = add UX_PIN a
+        hx = sub ix 8
+        hy = sub iy 8
+        call ux_hit hk hx hy 184 72
         call icon fb ix iy 56 a
         k = add T_APP0 a
         lx2 = add ix 68
         ly2 = add iy 17
-        w = call t_body lx2 ly2 k INKC
+        w = call t_body lx2 ly2 k ink
       else
         iy = mul n 66
         iy = add iy ry
@@ -1294,16 +1586,35 @@ fn draw_start fb:buf
           call sty 12 0xc8102e 28
           call flat fb lx iy 592 56
         end
+        hk = add UX_PIN a
+        call ux_hit hk lx iy 592 56
         ixx = add lx 6
         iyy = add iy 4
         call icon fb ixx iyy 48 a
         k = add T_APP0 a
         lx2 = add lx 70
         ly2 = add iy 15
-        w = call t_body lx2 ly2 k INKC
+        w = call t_body lx2 ly2 k ink
       end
       n = add n 1
     end
+  end
+  ; lock, restart, shut down
+  py = add y SP_H
+  py = sub py 50
+  ink = call th_ink
+  for i 0 3
+    px = mul i 128
+    px = add px x
+    px = add px 232
+    call sty 16 ink 20
+    call flat fb px py 120 36
+    k = add T_M_LOCK i
+    cxp = add px 60
+    ty = add py 9
+    call utc F_SMALL F_SMALL_ASC cxp ty k ink
+    id = add UX_POWER i
+    call ux_hit id px py 120 36
   end
 endfn
 
@@ -1394,6 +1705,7 @@ fn shell_draw fb:buf
   t = call gget G_TICK
   call fxset FX_T t
   call wallpaper fb t
+  call ux_clear
   if eq st ST_SETUP
     call draw_setup fb
   end
@@ -1445,6 +1757,10 @@ fn shell_draw fb:buf
       end
     end
   end
+  if eq st ST_DESK
+    call draw_menu fb
+  end
+  call ux_draw fb
   call apps_post fb
   ci = call cursor_in_fb
   if ne ci 0

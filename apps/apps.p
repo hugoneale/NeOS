@@ -245,15 +245,55 @@ fn app_name a:i64 dst:buf -> i64
   ret n
 endfn
 
-; the top bar clock, right edge at rx: "9:41 AM" or, with Settings > Time and language > 24-hour clock, "09:41"
-fn topbar_clock rx:i64
-  b = static ATB
-  n = atext(AT_CLOCK12)
-  if ss_get(S_CLOCK24) != 0
-    n = atext(AT_CLOCK24)
+; the top bar clock, right edge at rx: the host's wall clock as "9:41 AM", or "09:41" with Settings > Time and
+; language > 24-hour clock. With no clock at all (the simulator) it shows 9:41.
+static TBC 16
+; the wall clock as text in TBC; returns its length
+fn clock_str -> i64
+  v = gget(G_HM)
+  if v == 0
+    v = 942
   end
-  s = slice b 0 n
-  dsr(F_SMALL, rx, 5, s, 0x300f12)
+  v -= 1
+  h = v / 100
+  m = v % 100
+  b = static TBC
+  c24 = ss_get(S_CLOCK24)
+  pm = 0
+  if c24 == 0
+    if h >= 12
+      pm = 1
+    end
+    h = h % 12
+    if h == 0
+      h = 12
+    end
+  end
+  n = 0
+  if h >= 10
+    b[n] = 48 + h / 10
+    n += 1
+  else
+    if c24 != 0
+      b[n] = 48
+      n += 1
+    end
+  end
+  b[n] = 48 + h % 10
+  b[n + 1] = 58
+  b[n + 2] = 48 + m / 10
+  b[n + 3] = 48 + m % 10
+  n += 4
+  if c24 == 0
+    b[n] = 32
+    b[n + 1] = 65
+    if pm != 0
+      b[n + 1] = 80
+    end
+    b[n + 2] = 77
+    n += 3
+  end
+  ret n
 endfn
 
 fn apps_init

@@ -243,6 +243,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
     slider(22, rx - 260, ry + 8, 240, ss_get(S_VOL))
+    ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
   end
   if sec == 1
     srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
@@ -273,9 +274,11 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if sec == 2
     srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)
     toggle(40, rx - 66, ry + 6, ss_get(S_WIFI))
+    ux_off(rx - 72, ry + 2, 58, 34, T_W_RADIO)
     ry += 72
     srow(cx, ry, AT_ST_BT, AT_ST_BT_D)
     toggle(41, rx - 66, ry + 6, ss_get(S_BT))
+    ux_off(rx - 72, ry + 2, 58, 34, T_W_RADIO)
     ry += 96
     dk(F_SMALL, cx, ry, AT_ST_NETNOTE, mut)
   end
@@ -287,6 +290,9 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
         hot_set(1)
       end
       btn(50 + i, cx, ry + i * 44, 280, AT_ST_WIPE0 + i)
+      if i > 0
+        ux_off(cx, ry + i * 44, 280, 34, T_W_WIPE)
+      end
     end
     if ss_get(S_WIPE) == 1
       dk(F_SMALL, cx + 304, ry + 44 + 8, AT_ST_WIPEN, mut)
@@ -302,9 +308,11 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ry += 148
     srow(cx, ry, AT_ST_TELEM, AT_ST_TELEM_D)
     toggle(55, rx - 66, ry + 6, ss_get(S_TELEM))
+    ux_off(rx - 72, ry + 2, 58, 34, T_W_SEND)
     ry += 60
     srow(cx, ry, AT_ST_VEGA, AT_ST_VEGA_D)
     toggle(56, rx - 66, ry + 6, ss_get(S_VEGA))
+    ux_off(rx - 72, ry + 2, 58, 34, T_W_VEGA)
     ry += 60
     srow(cx, ry, AT_ST_LOCK, AT_ST_LOCK_D)
     lm = lock_min(ss_get(S_LOCK))
