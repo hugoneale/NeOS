@@ -46,7 +46,7 @@ for i, y in enumerate(range(172, 172 + 9 * 46, 46)):
 
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
-MIN_W, MIN_H = 24, 24
+MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 def walk(name):
     state, bad, small, n = STATES[name], [], [], 0

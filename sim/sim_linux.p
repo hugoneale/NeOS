@@ -286,6 +286,17 @@ fn main -> i64 !os
     if eq op 76
       call emit_hits
     end
+    if eq op 70
+      ; F: which control has the keyboard focus, "F dddd" to stderr
+      o = static HOUT
+      st8 o 0 70
+      st8 o 1 32
+      v = call gget G_KF
+      call dec4 o 2 v
+      st8 o 6 10
+      s = slice o 0 7
+      r = syscall 1 2 s
+    end
     if eq op 69
       ; E what id value
       v = 0

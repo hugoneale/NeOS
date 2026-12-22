@@ -416,7 +416,7 @@ fn toggle id:i64 x:i64 y:i64 on:i64
     rrect(x, y, 46, 26, pk(13, th_muted(), 120))
     rrect(x + 4, y + 3, 20, 20, pk(10, 0xffffff, 256))
   end
-  hit(id, x, y, 46, 26)
+  hit(id, x, y - 3, 46, 32)
 endfn
 
 ; slider 0..100: the whole track is one region; the click position sets the value
@@ -426,7 +426,7 @@ fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
   rrect(x + fw - 9, y + 3, 18, 18, pk(9, 0xffffff, 256))
   rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 60))
-  hit(id, x - 6, y, w + 12, 24)
+  hit(id, x - 6, y - 4, w + 12, 32)
 endfn
 
 fn slider_val x0:i64 w:i64 x:i64 -> i64

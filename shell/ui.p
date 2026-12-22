@@ -1458,7 +1458,12 @@ fn shell_draw fb:buf
       if lt sa 255
         call snap_rect bx by bw bh
       end
+      ; a drawer on its way out is only a picture: it takes no presses and no focus
+      nh = call ux_mark
       call draw_start fb
+      if eq s 0
+        call ux_forget nh
+      end
       if lt sa 255
         ab = shr sa 7
         ab = add sa ab

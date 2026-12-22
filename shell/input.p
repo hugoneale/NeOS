@@ -465,6 +465,50 @@ fn key_desk c:i64 mods:i64
   end
 endfn
 
+; left and right move the focused slider by one step; 1 when the key was used
+fn key_nudge kf:i64 c:i64 -> i64
+  d = 0
+  if eq c 200
+    d = -5
+  end
+  if eq c 201
+    d = 5
+  end
+  if eq d 0
+    ret 0
+  end
+  id = and kf 4095
+  win = shr kf 12
+  set = -1
+  if eq win 0
+    if eq id UX_BRIGHT
+      set = S_BRIGHT
+    end
+  else
+    a = call wget win W_APP
+    if eq a A_SET
+      if eq id 20
+        set = S_BRIGHT
+      end
+      if eq id 22
+        set = S_VOL
+      end
+    end
+  end
+  if lt set 0
+    ret 0
+  end
+  lo = 0
+  if eq set S_BRIGHT
+    lo = 20
+  end
+  v = call ss_get set
+  v = add v d
+  v = call clamp v lo 100
+  call ss_put set v
+  ret 1
+endfn
+
 fn shell_key c:i64 mods:i64
   st = call gget G_STAGE
   if eq c 9
@@ -472,7 +516,8 @@ fn shell_key c:i64 mods:i64
     if ne st ST_DESK
       free = 1
     end
-    if eq mods 4
+    mc = and mods 4
+    if ne mc 0
       free = 1
     end
     s = call gget G_START
@@ -488,7 +533,12 @@ fn shell_key c:i64 mods:i64
       free = 1
     end
     if eq free 1
-      call ux_next
+      ms = and mods 8
+      if ne ms 0
+        call ux_prev
+      else
+        call ux_next
+      end
       ret
     end
   end
@@ -507,6 +557,10 @@ fn shell_key c:i64 mods:i64
   end
   kf = call gget G_KF
   if ne kf 0
+    n = call key_nudge kf c
+    if eq n 1
+      ret
+    end
     act = 0
     if eq c 10
       act = 1
@@ -515,8 +569,8 @@ fn shell_key c:i64 mods:i64
       act = 1
     end
     if eq act 1
+      ; the ring stays where it is, so the next press or Tab carries on from here
       r = call ux_enter
-      call gset G_KF 0
       if eq r 1
         ret
       end

@@ -94,7 +94,8 @@ fn desk_btn id:i64 x:i64 y:i64 w:i64 k:i64
     desk_card(x, y, w, 30, 9)
     utc(F_SMALL, F_SMALL_ASC, x + w / 2, y + 7, k, th_ink())
   end
-  ux_hit(id, x, y, w, 30)
+  ; the pressable area is 32 px even where the button is drawn a little smaller
+  ux_hit(id, x, y - 1, w, 32)
 endfn
 fn desk_hot v:i64
   s = static DKS
