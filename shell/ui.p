@@ -920,12 +920,12 @@ fn draw_window fb:buf id:i64
     sh = 120
   end
   call glass_shadow fb 10 26 sh
-  al = 226
+  ma = 226
   if eq f id
-    al = 246
+    ma = 246
   end
   call fxset FX_STR 300
-  call material surf al 16 3 12
+  call material surf ma 16 3 12
   call glass fb x y w h
   base = shl id 12
   k = add base UX_BLOCK

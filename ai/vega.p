@@ -5,7 +5,8 @@
 ; The model runs one forward pass per call of vega_tick, so the shell keeps drawing between tokens.
 ; ST words: 0 state (0 idle, 1 reading the prompt, 2 answering)  1 input length  2 transcript length  3 prompt index
 ;           4 prompt tokens  5 next token  6 generated tokens  7 model present  8 who asked (0 VEGA window, 1 Bedrock)
-;           9 token limit  10 transcript cursor already shown (Bedrock)  11 line length (Bedrock)  12 events  13 reflex age
+;           9 token limit  10 transcript cursor already shown (Bedrock)  11 line length (Bedrock)  12 events  13 reflex age (shell ticks)
+;           15 clock in ms given by the host (0: none)  16 clock at the last Reflex step
 static VG_IN 256
 static VG_OUT 6144
 static VG_ST 256
@@ -376,19 +377,37 @@ fn vega_note_event
   call vg_set 12 e
 endfn
 
+; A host with a real clock calls vega_clock before each tick; the Reflex step is then one second of wall time however slowly
+; frames are drawn. Without a clock (simulator, stand-alone NeBoot) a step is 30 shell ticks of about 33 ms.
+fn vega_clock ms:i64
+  call vg_set 15 ms
+endfn
+
 fn vega_reflex_tick
   a = call vg_get 13
   a = add a 1
   call vg_set 13 a
-  if lt a 30
-    ret
+  dt = 1000
+  now = call vg_get 15
+  if eq now 0
+    if lt a 30
+      ret
+    end
+  else
+    was = call vg_get 16
+    dt = sub now was
+    if ult dt 1000
+      ret
+    end
+    call vg_set 16 now
   end
   call vg_set 13 0
   tel = static VG_TEL
   e = call vg_get 12
   call vg_set 12 0
-  ; events per second (the tick is ~33 ms, 30 ticks): 0..20 maps to 0..1
-  ev = mul e 3276
+  ; events per second: 0..6 maps to 0..1 (the model calls it interactive from about 3 a second, a steady typist gives 4 to 6)
+  ev = mul e 10922000
+  ev = udiv ev dt
   if gt ev 65536
     ev = 65536
   end
@@ -409,8 +428,9 @@ fn vega_reflex_tick
     u = call wget i W_USED
     nw = add nw u
   end
-  rq = mul nw 6000
-  mem = mul nw 4000
+  ; an open window is not a runnable task: at 6000 each, four quiet windows looked like an anomaly to the model
+  rq = mul nw 1000
+  mem = mul nw 1000
   mem = add mem 20000
   ent = mul ev 3
   ent = shr ent 2

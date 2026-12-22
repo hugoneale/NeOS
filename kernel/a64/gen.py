@@ -27,6 +27,7 @@ R_FRAME|physical frame freed twice
 R_OOM|out of memory
 R_CAP|invalid capability use
 R_SCHED|scheduler state corrupt
+R_KLOCK|kernel lock misuse
 CMD|cmdline: 
 EQ|=
 X|x
