@@ -945,8 +945,11 @@ fn draw_window fb:buf id:i64
   if ne f id
     col = mut
   end
-  r = call t_btn tx ty k col
-  call draw_winbtns fb x y w
+  md = call wget id W_MODE
+  if ne md M_MAX
+    r = call t_btn tx ty k col
+    call draw_winbtns fb x y w
+  end
   base = shl id 12
   k = add base UX_WINBTN
   bx0 = add x w
@@ -1022,48 +1025,6 @@ fn menu_name m:i64 -> i64
     k = T_HELP
   end
   ret k
-endfn
-
-fn draw_topbar fb:buf
-  surf = call ui_glass
-  lin = call th_line
-  ink = call th_ink
-  W = call gget G_W
-  call fx_rect 0 0 W TOPH 0
-  call fxset FX_STR 200
-  call material surf 205 14 3 0
-  call glass fb 0 0 W TOPH
-  call mark fb 28 16
-  call ux_hit UX_MENUT 6 0 46 32
-  mx = static MX
-  st64 mx 0 6
-  f = call gget G_FOCUS
-  x = 60
-  k = T_NEOS
-  if ne f 0
-    a = call wget f W_APP
-    k = add T_APP0 a
-  end
-  w = call t_btn x 6 k ink
-  x = add x w
-  x = add x 14
-  open = call gget G_MENU
-  for m 1 6
-    k = call menu_name m
-    w = call utw F_SMALL k
-    w = add w 24
-    st64 mx m x
-    om = add m 1
-    if eq open om
-      call sty 8 ink 30
-      call flat fb x 2 w 28
-    end
-    tx = add x 12
-    r = call t_small tx 7 k ink
-    id = add UX_MENUT m
-    call ux_hit id x 0 w 32
-    x = add x w
-  end
 endfn
 
 ; menu m (0 = the NeOS mark) entry i: the string that names it, or 0 past the end
@@ -1308,166 +1269,6 @@ fn clock_text -> i64
   ret n
 endfn
 
-; one bar for dock and taskbar: Start and search on the left, centred apps that grow under the pointer, then the
-; agents, network, battery and clock on the right
-fn draw_taskbar fb:buf
-  ink = call th_ink
-  mut = call th_muted
-  surf = call ui_glass
-  W = call gget G_W
-  H = call gget G_H
-  y0 = sub H TASKBAND
-  bw = sub W 16
-  by = add y0 1
-  call fx_rect 8 by bw 44 16
-  call glass_shadow fb 6 18 60
-  call fxset FX_STR 520
-  call material surf 190 8 2 16
-  call glass fb 8 by bw 44
-  stt = call gget G_START
-  ; Start tile and search pill
-  ty = add y0 5
-  call sty 11 0xc8102e 256
-  call flat fb 14 ty 36 36
-  call ux_hit UX_START 14 ty 36 36
-  my = add ty 9
-  call img I_MARKW22 19 my I_MARKW22_W I_MARKW22_H 256
-  call sty 18 ink 14
-  if ne stt 0
-    call sty 18 0xc8102e 34
-  end
-  call flat fb 58 ty 270 36
-  call ux_hit UX_SEARCH 58 ty 270 36
-  py = add ty 9
-  r = call t_small 76 py T_SEARCH mut
-  ; apps
-  x0 = sub W TBW
-  x0 = shr x0 1
-  f = call gget G_FOCUS
-  mx = call gget G_MX
-  my = call gget G_MY
-  hov = 99
-  if ge my y0
-    dx = sub mx x0
-    if ult dx TBW
-      hov = udiv dx TB_ITEM
-    end
-  end
-  for a 0 NAPPS
-    ix = mul a TB_ITEM
-    ix = add ix x0
-    hk = add UX_DOCK a
-    hy = add y0 4
-    call ux_hit hk ix hy 48 42
-    sz = 32
-    d = sub a hov
-    if eq d 0
-      sz = 44
-    end
-    if eq d 1
-      sz = 38
-    end
-    if eq d -1
-      sz = 38
-    end
-    gx = shr sz 1
-    gx = sub 24 gx
-    gx = add ix gx
-    gy = add y0 39
-    gy = sub gy sz
-    if eq a 0
-      mgx = add ix 24
-      mgy = add y0 23
-      call mark fb mgx mgy
-    else
-      call icon fb gx gy sz a
-      id = call wm_find a
-      if ne id 0
-        pw = 8
-        if eq id f
-          pw = 18
-        end
-        pw2 = shr pw 1
-        dx = add ix 24
-        dx = sub dx pw2
-        dy = add y0 41
-        call sty 1 0xc8102e 255
-        call flat fb dx dy pw 3
-      end
-    end
-  end
-  ; name of the app under the pointer
-  if lt hov NAPPS
-    k = add T_APP0 hov
-    tw = call utw F_SMALL k
-    cxp = mul hov TB_ITEM
-    cxp = add cxp x0
-    cxp = add cxp 24
-    lw = add tw 24
-    lx = shr lw 1
-    lx = sub cxp lx
-    ly = sub y0 40
-    call sty 12 0x240a10 225
-    call flat fb lx ly lw 26
-    ly = add ly 4
-    call utc F_SMALL F_SMALL_ASC cxp ly k 0xffffff
-  end
-  ; the Bedrock agents, live
-  ax = sub W 480
-  for i 0 5
-    s = mul i 46
-    s = add s ax
-    ay = sub y0 3
-    mood = call agent_mood i
-    call agent_sprite i mood s ay
-    hk = add UX_AGENT i
-    call ux_hit hk s y0 46 46
-  end
-  ; network bars, battery
-  tx = sub W 222
-  ns = call gget G_NET
-  lit = 0
-  if eq ns 1
-    lit = 1
-  end
-  if eq ns 2
-    lit = 3
-  end
-  if eq ns 3
-    lit = 4
-  end
-  for i 0 4
-    call sty 1 ink 60
-    if lt i lit
-      call sty 1 ink 235
-    end
-    bh = mul i 3
-    bh = add bh 4
-    yb = sub 30 bh
-    yb = add yb y0
-    bxx = mul i 5
-    bxx = add bxx tx
-    call flat fb bxx yb 3 bh
-  end
-  ny = add y0 8
-  nx = sub tx 6
-  call ux_hit UX_NET nx ny 32 32
-  ; clock, right aligned
-  n = call clock_str
-  b = static TBC
-  sl = slice b 0 n
-  cw = call tbuf_w F_BTN sl
-  cxr = sub W 26
-  cxr = sub cxr cw
-  yb = add y0 13
-  yb = add yb F_BTN_ASC
-  call udyn F_BTN cxr yb sl ink
-  kx = sub cxr 6
-  kw = add cw 12
-  ny = add y0 8
-  call ux_hit UX_CLOCK kx ny kw 32
-endfn
-
 fn app_matches a:i64 ql:i64 -> i64
   if eq ql 0
     ret 1
@@ -1497,124 +1298,6 @@ fn app_matches a:i64 ql:i64 -> i64
     end
   end
   ret 1
-endfn
-
-const SP_W 640
-const SP_H 500
-
-fn sp_x -> i64
-  W = call gget G_W
-  x = sub W SP_W
-  x = shr x 1
-  ret x
-endfn
-
-fn sp_y -> i64
-  H = call gget G_H
-  y = sub H TASKBAND
-  y = sub y SP_H
-  y = sub y 12
-  ret y
-endfn
-
-fn draw_start fb:buf
-  ink = call th_ink
-  mut = call th_muted
-  surf = call ui_glass
-  fld = call ui_field
-  lin = call th_line
-  x = call sp_x
-  y = call sp_y
-  oy = call mo_px mo.st_oy
-  y = add y oy
-  call fx_rect x y SP_W SP_H 28
-  call glass_shadow fb 20 44 90
-  call fxset FX_STR 420
-  call material surf 240 22 3 28
-  call glass fb x y SP_W SP_H
-  call ux_hit UX_BLOCK x y SP_W SP_H
-  fx = add x 24
-  fy = add y 24
-  call sty 22 fld 255
-  call flat fb fx fy 592 44
-  call sty 22 lin 255
-  call flat fb fx fy 592 1
-  ql = call gget G_QLEN
-  ty = add y 36
-  tx = add x 52
-  if eq ql 0
-    r = call t_body tx ty T_SEARCH 0xb59aa0
-  else
-    q = static QB
-    s = slice q 0 ql
-    tyb = add ty F_BODY_ASC
-    call udyn F_BODY tx tyb s ink
-  end
-  ly = add y 92
-  lx = add x 32
-  if eq ql 0
-    r = call t_small lx ly T_PINNED mut
-  else
-    r = call t_small lx ly T_RESULTS mut
-  end
-  ry = add y 124
-  n = 0
-  for a 1 NAPPS
-    m = call app_matches a ql
-    if ne m 0
-      if eq ql 0
-        c = urem n 3
-        r = udiv n 3
-        ix = mul c 190
-        ix = add ix lx
-        iy = mul r 120
-        iy = add iy ry
-        hk = add UX_PIN a
-        hx = sub ix 8
-        hy = sub iy 8
-        call ux_hit hk hx hy 184 72
-        call icon fb ix iy 56 a
-        k = add T_APP0 a
-        lx2 = add ix 68
-        ly2 = add iy 17
-        w = call t_body lx2 ly2 k ink
-      else
-        iy = mul n 66
-        iy = add iy ry
-        if eq n 0
-          call sty 12 0xc8102e 28
-          call flat fb lx iy 592 56
-        end
-        hk = add UX_PIN a
-        call ux_hit hk lx iy 592 56
-        ixx = add lx 6
-        iyy = add iy 4
-        call icon fb ixx iyy 48 a
-        k = add T_APP0 a
-        lx2 = add lx 70
-        ly2 = add iy 15
-        w = call t_body lx2 ly2 k ink
-      end
-      n = add n 1
-    end
-  end
-  ; lock, restart, shut down
-  py = add y SP_H
-  py = sub py 50
-  ink = call th_ink
-  for i 0 3
-    px = mul i 128
-    px = add px x
-    px = add px 232
-    call sty 16 ink 20
-    call flat fb px py 120 36
-    k = add T_M_LOCK i
-    cxp = add px 60
-    ty = add py 9
-    call utc F_SMALL F_SMALL_ASC cxp ty k ink
-    id = add UX_POWER i
-    call ux_hit id px py 120 36
-  end
 endfn
 
 ; ---------------------------------------------------------------- snap preview and cursor
@@ -1714,8 +1397,10 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call draw_windows fb
     call draw_preview fb
-    call draw_topbar fb
-    call draw_taskbar fb
+    call desk_fly
+    call desk_topleft
+    call desk_topright
+    call desk_bottom
     ; the start menu rises in and sinks away on its own clock
     s = call gget G_START
     now = call mo_clock

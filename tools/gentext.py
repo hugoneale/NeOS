@@ -106,6 +106,58 @@ W_NOWIN|Open a window first
 W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet
 W_AUDIO|No sound driver for volume yet
+HIVE|Hive
+HIVE_OFF|off
+HIVE_ON|ready
+HIVE_ASK|An agent needs your answer.
+HIVE_SUB|Your agents, and where you ask them
+HIVE_NONE|Not here
+HIVE_ABSENT|The agents run in the full NeOS disc image.
+HIVE_LEDGER|Entries in the agents' ledger
+HIVE_OK|chain intact
+HIVE_BROKEN|chain broken
+HIVE_VEGA|Ask VEGA
+AG0|Quack
+AG1|Gremlin
+AG2|Wrench
+AG3|Town Crier
+AG4|Sparkplug
+AGD0|Reads crash reports
+AGD1|Runs the tests
+AGD2|Checks the services
+AGD3|Writes summaries
+AGD4|Diagnoses hardware
+RUN|Run
+ALLOW|Allow
+DENY|Not now
+CONTROLS|System controls
+C0|Night light
+C1|Less motion
+C2|Contrast
+C3|Light mode
+C4|Liquid
+C5|24-hour clock
+RADIOS|Wi-Fi and Bluetooth
+THEME|Theme
+SK0|Lava clean
+SK1|Lava plasma
+SK2|Marble gold
+UNDO|Undo
+P0|Lock
+P1|Restart
+P2|Off
+RESOURCES|System resources
+SCREEN|Screen work
+APPMEM|Memory held by apps
+DRIVE|Files on the drive
+UPTIME|Up for
+KB|KB
+SECS|seconds
+OPEN|Open apps
+END|End
+NOTHING|Nothing is open.
+LOAD|Load
+MEM|Mem
 W_MARBLE|Marble gold is a light theme.
 W_UNDO|There is no theme change to undo.
 W_RADIO|This switch is not connected to the driver yet

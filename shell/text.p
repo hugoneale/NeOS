@@ -104,12 +104,64 @@ const T_W_NOWIN 100
 const T_W_EDITOR 101
 const T_W_CLIP 102
 const T_W_AUDIO 103
-const T_W_MARBLE 104
-const T_W_UNDO 105
-const T_W_RADIO 106
-const T_W_WIPE 107
-const T_W_SEND 108
-const T_W_VEGA 109
+const T_HIVE 104
+const T_HIVE_OFF 105
+const T_HIVE_ON 106
+const T_HIVE_ASK 107
+const T_HIVE_SUB 108
+const T_HIVE_NONE 109
+const T_HIVE_ABSENT 110
+const T_HIVE_LEDGER 111
+const T_HIVE_OK 112
+const T_HIVE_BROKEN 113
+const T_HIVE_VEGA 114
+const T_AG0 115
+const T_AG1 116
+const T_AG2 117
+const T_AG3 118
+const T_AG4 119
+const T_AGD0 120
+const T_AGD1 121
+const T_AGD2 122
+const T_AGD3 123
+const T_AGD4 124
+const T_RUN 125
+const T_ALLOW 126
+const T_DENY 127
+const T_CONTROLS 128
+const T_C0 129
+const T_C1 130
+const T_C2 131
+const T_C3 132
+const T_C4 133
+const T_C5 134
+const T_RADIOS 135
+const T_THEME 136
+const T_SK0 137
+const T_SK1 138
+const T_SK2 139
+const T_UNDO 140
+const T_P0 141
+const T_P1 142
+const T_P2 143
+const T_RESOURCES 144
+const T_SCREEN 145
+const T_APPMEM 146
+const T_DRIVE 147
+const T_UPTIME 148
+const T_KB 149
+const T_SECS 150
+const T_OPEN 151
+const T_END 152
+const T_NOTHING 153
+const T_LOAD 154
+const T_MEM 155
+const T_W_MARBLE 156
+const T_W_UNDO 157
+const T_W_RADIO 158
+const T_W_WIPE 159
+const T_W_SEND 160
+const T_W_VEGA 161
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -784,6 +836,311 @@ fn text k:i64 -> i64
     st64 b 2 0x756c6f7620726f66
     st64 b 3 0x74657920656d
     n = 30
+  end
+  ; 'Hive'
+  if eq k T_HIVE
+    st64 b 0 0x65766948
+    n = 4
+  end
+  ; 'off'
+  if eq k T_HIVE_OFF
+    st64 b 0 0x66666f
+    n = 3
+  end
+  ; 'ready'
+  if eq k T_HIVE_ON
+    st64 b 0 0x7964616572
+    n = 5
+  end
+  ; 'An agent needs your answer.'
+  if eq k T_HIVE_ASK
+    st64 b 0 0x746e656761206e41
+    st64 b 1 0x7920736465656e20
+    st64 b 2 0x77736e612072756f
+    st64 b 3 0x2e7265
+    n = 27
+  end
+  ; 'Your agents, and where you ask them'
+  if eq k T_HIVE_SUB
+    st64 b 0 0x6567612072756f59
+    st64 b 1 0x646e61202c73746e
+    st64 b 2 0x7920657265687720
+    st64 b 3 0x74206b736120756f
+    st64 b 4 0x6d6568
+    n = 35
+  end
+  ; 'Not here'
+  if eq k T_HIVE_NONE
+    st64 b 0 0x6572656820746f4e
+    n = 8
+  end
+  ; 'The agents run in the full NeOS disc image.'
+  if eq k T_HIVE_ABSENT
+    st64 b 0 0x6e65676120656854
+    st64 b 1 0x69206e7572207374
+    st64 b 2 0x756620656874206e
+    st64 b 3 0x20534f654e206c6c
+    st64 b 4 0x616d692063736964
+    st64 b 5 0x2e6567
+    n = 43
+  end
+  ; 'Entries in the agents' ledger'
+  if eq k T_HIVE_LEDGER
+    st64 b 0 0x2073656972746e45
+    st64 b 1 0x6120656874206e69
+    st64 b 2 0x6c202773746e6567
+    st64 b 3 0x7265676465
+    n = 29
+  end
+  ; 'chain intact'
+  if eq k T_HIVE_OK
+    st64 b 0 0x6e69206e69616863
+    st64 b 1 0x74636174
+    n = 12
+  end
+  ; 'chain broken'
+  if eq k T_HIVE_BROKEN
+    st64 b 0 0x7262206e69616863
+    st64 b 1 0x6e656b6f
+    n = 12
+  end
+  ; 'Ask VEGA'
+  if eq k T_HIVE_VEGA
+    st64 b 0 0x41474556206b7341
+    n = 8
+  end
+  ; 'Quack'
+  if eq k T_AG0
+    st64 b 0 0x6b63617551
+    n = 5
+  end
+  ; 'Gremlin'
+  if eq k T_AG1
+    st64 b 0 0x6e696c6d657247
+    n = 7
+  end
+  ; 'Wrench'
+  if eq k T_AG2
+    st64 b 0 0x68636e657257
+    n = 6
+  end
+  ; 'Town Crier'
+  if eq k T_AG3
+    st64 b 0 0x697243206e776f54
+    st64 b 1 0x7265
+    n = 10
+  end
+  ; 'Sparkplug'
+  if eq k T_AG4
+    st64 b 0 0x756c706b72617053
+    st64 b 1 0x67
+    n = 9
+  end
+  ; 'Reads crash reports'
+  if eq k T_AGD0
+    st64 b 0 0x7263207364616552
+    st64 b 1 0x6f70657220687361
+    st64 b 2 0x737472
+    n = 19
+  end
+  ; 'Runs the tests'
+  if eq k T_AGD1
+    st64 b 0 0x65687420736e7552
+    st64 b 1 0x737473657420
+    n = 14
+  end
+  ; 'Checks the services'
+  if eq k T_AGD2
+    st64 b 0 0x7420736b63656843
+    st64 b 1 0x6976726573206568
+    st64 b 2 0x736563
+    n = 19
+  end
+  ; 'Writes summaries'
+  if eq k T_AGD3
+    st64 b 0 0x7320736574697257
+    st64 b 1 0x73656972616d6d75
+    n = 16
+  end
+  ; 'Diagnoses hardware'
+  if eq k T_AGD4
+    st64 b 0 0x65736f6e67616944
+    st64 b 1 0x6177647261682073
+    st64 b 2 0x6572
+    n = 18
+  end
+  ; 'Run'
+  if eq k T_RUN
+    st64 b 0 0x6e7552
+    n = 3
+  end
+  ; 'Allow'
+  if eq k T_ALLOW
+    st64 b 0 0x776f6c6c41
+    n = 5
+  end
+  ; 'Not now'
+  if eq k T_DENY
+    st64 b 0 0x776f6e20746f4e
+    n = 7
+  end
+  ; 'System controls'
+  if eq k T_CONTROLS
+    st64 b 0 0x63206d6574737953
+    st64 b 1 0x736c6f72746e6f
+    n = 15
+  end
+  ; 'Night light'
+  if eq k T_C0
+    st64 b 0 0x696c20746867694e
+    st64 b 1 0x746867
+    n = 11
+  end
+  ; 'Less motion'
+  if eq k T_C1
+    st64 b 0 0x746f6d207373654c
+    st64 b 1 0x6e6f69
+    n = 11
+  end
+  ; 'Contrast'
+  if eq k T_C2
+    st64 b 0 0x74736172746e6f43
+    n = 8
+  end
+  ; 'Light mode'
+  if eq k T_C3
+    st64 b 0 0x6f6d20746867694c
+    st64 b 1 0x6564
+    n = 10
+  end
+  ; 'Liquid'
+  if eq k T_C4
+    st64 b 0 0x64697571694c
+    n = 6
+  end
+  ; '24-hour clock'
+  if eq k T_C5
+    st64 b 0 0x2072756f682d3432
+    st64 b 1 0x6b636f6c63
+    n = 13
+  end
+  ; 'Wi-Fi and Bluetooth'
+  if eq k T_RADIOS
+    st64 b 0 0x6e612069462d6957
+    st64 b 1 0x6f7465756c422064
+    st64 b 2 0x68746f
+    n = 19
+  end
+  ; 'Theme'
+  if eq k T_THEME
+    st64 b 0 0x656d656854
+    n = 5
+  end
+  ; 'Lava clean'
+  if eq k T_SK0
+    st64 b 0 0x656c63206176614c
+    st64 b 1 0x6e61
+    n = 10
+  end
+  ; 'Lava plasma'
+  if eq k T_SK1
+    st64 b 0 0x616c70206176614c
+    st64 b 1 0x616d73
+    n = 11
+  end
+  ; 'Marble gold'
+  if eq k T_SK2
+    st64 b 0 0x6720656c6272614d
+    st64 b 1 0x646c6f
+    n = 11
+  end
+  ; 'Undo'
+  if eq k T_UNDO
+    st64 b 0 0x6f646e55
+    n = 4
+  end
+  ; 'Lock'
+  if eq k T_P0
+    st64 b 0 0x6b636f4c
+    n = 4
+  end
+  ; 'Restart'
+  if eq k T_P1
+    st64 b 0 0x74726174736552
+    n = 7
+  end
+  ; 'Off'
+  if eq k T_P2
+    st64 b 0 0x66664f
+    n = 3
+  end
+  ; 'System resources'
+  if eq k T_RESOURCES
+    st64 b 0 0x72206d6574737953
+    st64 b 1 0x73656372756f7365
+    n = 16
+  end
+  ; 'Screen work'
+  if eq k T_SCREEN
+    st64 b 0 0x77206e6565726353
+    st64 b 1 0x6b726f
+    n = 11
+  end
+  ; 'Memory held by apps'
+  if eq k T_APPMEM
+    st64 b 0 0x682079726f6d654d
+    st64 b 1 0x6120796220646c65
+    st64 b 2 0x737070
+    n = 19
+  end
+  ; 'Files on the drive'
+  if eq k T_DRIVE
+    st64 b 0 0x6e6f2073656c6946
+    st64 b 1 0x6972642065687420
+    st64 b 2 0x6576
+    n = 18
+  end
+  ; 'Up for'
+  if eq k T_UPTIME
+    st64 b 0 0x726f66207055
+    n = 6
+  end
+  ; 'KB'
+  if eq k T_KB
+    st64 b 0 0x424b
+    n = 2
+  end
+  ; 'seconds'
+  if eq k T_SECS
+    st64 b 0 0x73646e6f636573
+    n = 7
+  end
+  ; 'Open apps'
+  if eq k T_OPEN
+    st64 b 0 0x707061206e65704f
+    st64 b 1 0x73
+    n = 9
+  end
+  ; 'End'
+  if eq k T_END
+    st64 b 0 0x646e45
+    n = 3
+  end
+  ; 'Nothing is open.'
+  if eq k T_NOTHING
+    st64 b 0 0x20676e6968746f4e
+    st64 b 1 0x2e6e65706f207369
+    n = 16
+  end
+  ; 'Load'
+  if eq k T_LOAD
+    st64 b 0 0x64616f4c
+    n = 4
+  end
+  ; 'Mem'
+  if eq k T_MEM
+    st64 b 0 0x6d654d
+    n = 3
   end
   ; 'Marble gold is a light theme.'
   if eq k T_W_MARBLE

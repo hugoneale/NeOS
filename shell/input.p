@@ -43,6 +43,7 @@ fn shell_init
 endfn
 
 fn start_toggle
+  call gset G_FLY 0
   s = call gget G_START
   if eq s 0
     call gset G_START 1
@@ -50,6 +51,7 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
+  call gset G_FLY 0
 endfn
 
 fn launch app:i64
@@ -453,9 +455,12 @@ fn shell_key c:i64 mods:i64
   if eq c 27
     om = call gget G_MENU
     kf = call gget G_KF
+    fl = call gget G_FLY
+    om = add om fl
     or_ = add om kf
     if ne or_ 0
       call gset G_MENU 0
+      call gset G_FLY 0
       call gset G_KF 0
       ret
     end
@@ -601,6 +606,10 @@ fn shell_down x:i64 y:i64
   end
   om = call gget G_MENU
   if ne om 0
+    ret
+  end
+  fl = call gget G_FLY
+  if ne fl 0
     ret
   end
   H = call gget G_H
@@ -791,6 +800,18 @@ fn shell_click x:i64 y:i64 key:i64
     end
   end
   om = call gget G_MENU
+  if eq om 0
+    ; only the shell's own controls (window 0): an app's ids overlap them
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    mine = call desk_click own x y
+    if eq mine 1
+      ret
+    end
+  end
   if ne om 0
     call gset G_MENU 0
     ni = sub id UX_ITEM
@@ -966,6 +987,7 @@ fn shell_tick
   call gset G_TICK t
   call mo_step
   call apps_tick
+  call desk_tick
   call wm_clients
   call wm_reap
   call vega_tick

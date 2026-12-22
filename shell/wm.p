@@ -75,8 +75,10 @@ const M_TR 5
 const M_BL 6
 const M_BR 7
 ; layout
-const TOPH 32
-const TASKBAND 48
+const TOPH 54
+const TASKBAND 62
+const SP_W 720
+const SP_H 560
 
 ; preferences chosen in the first-time guide and in Settings
 static PREF 64
@@ -515,6 +517,10 @@ fn wm_hit x:i64 y:i64 -> i64
               if ult dy TITLEH
                 reg = H_TITLE
                 r = sub ww dx
+                wmd = call wget i W_MODE
+                if eq wmd M_MAX
+                  r = 100000
+                end
                 if le r BTNW
                   reg = H_CLOSE
                 end
