@@ -248,7 +248,8 @@ endfn
 ; the top bar clock, right edge at rx: the host's wall clock as "9:41 AM", or "09:41" with Settings > Time and
 ; language > 24-hour clock. With no clock at all (the simulator) it shows 9:41.
 static TBC 16
-fn topbar_clock rx:i64
+; the wall clock as text in TBC; returns its length
+fn clock_str -> i64
   v = gget(G_HM)
   if v == 0
     v = 942
@@ -292,8 +293,7 @@ fn topbar_clock rx:i64
     b[n + 2] = 77
     n += 3
   end
-  s = slice b 0 n
-  dsr(F_SMALL, rx, 5, s, th_ink())
+  ret n
 endfn
 
 fn apps_init

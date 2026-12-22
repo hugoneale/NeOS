@@ -65,7 +65,7 @@ SET2|Network
 SET3|NeSecure
 SET4|About NeOS
 PREFT|Make it yours
-LAVA_T|Animated lava lamp background
+LAVA_T|Moving liquid wallpaper
 TIPS_T|Show tips at sign-in
 WIPET|Protect this device
 WIPE1|Wipe drive key after 5 wrong passwords
@@ -81,6 +81,35 @@ MINUS|-
 SHUT|NeOS 0.1 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
+NOWEB|No browser engine yet
+M_ABOUT|About NeOS
+M_LOCK|Lock
+M_RESTART|Restart
+M_SHUTDOWN|Shut down
+M_OPENFILES|Open Files
+M_NEWDOC|Open the Editor
+M_NEWTERM|Open the Terminal
+M_CLOSE|Close window
+M_SAVE|Save          Ctrl+S
+M_FIND|Find          Ctrl+F
+M_UNDO|Undo
+M_COPY|Copy
+M_PASTE|Paste
+M_THEME|Switch dark or light
+M_STILL|Still or moving wallpaper
+M_MOTION|Reduce motion on or off
+M_MIN|Minimise
+M_MAX|Maximise or restore
+M_TILE|Tile terminals
+M_SEARCH|Search apps
+W_NOWIN|Open a window first
+W_EDITOR|Works in the Editor
+W_CLIP|There is no clipboard or undo yet
+W_AUDIO|No sound driver for volume yet
+W_RADIO|This switch is not connected to the driver yet
+W_WIPE|NeOS does not wipe drives in this release
+W_SEND|NeOS sends nothing off this computer
+W_VEGA|VEGA cannot be turned off yet
 """
 import sys
 items=[l.split('|',1) for l in STRINGS.strip().splitlines()]

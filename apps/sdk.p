@@ -102,6 +102,9 @@ fn th_ink -> i64
 endfn
 
 fn th_muted -> i64
+  if ss_get(S_CONTRAST) != 0
+    ret th_ink()
+  end
   if ss_get(S_DARK) != 0
     ret 0xb9a2a8
   end
@@ -299,12 +302,12 @@ endfn
 
 ; ---------------------------------------------------------------- hit regions (window id in the high bits)
 fn hit id:i64 x:i64 y:i64 rw:i64 rh:i64
-  uw_hit_add((cw() << 12) | id, x, y, rw, rh)
+  ux_hit((cw() << 12) | id, x, y, rw, rh)
 endfn
 
 ; the region id under (x, y) that belongs to window w, or 0
 fn hit_at w:i64 x:i64 y:i64 -> i64
-  h = uw_hit_at(x, y)
+  h = ux_at(x, y)
   if h >> 12 != w
     ret 0
   end

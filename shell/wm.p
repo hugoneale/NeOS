@@ -75,7 +75,7 @@ const M_TR 5
 const M_BL 6
 const M_BR 7
 ; layout
-const TOPH 28
+const TOPH 32
 const TASKBAND 48
 
 ; preferences chosen in the first-time guide and in Settings

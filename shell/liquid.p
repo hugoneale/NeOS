@@ -78,7 +78,7 @@ fn lq_wake x:i64 y:i64
   end
   s.u64[2] = x
   s.u64[3] = y
-  lq_drop(x, y, 180)
+  lq_drop(x, y, 90)
 endfn
 
 ; one step of the wave equation: cur holds the surface, old the one before and receives the next

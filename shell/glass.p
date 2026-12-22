@@ -182,6 +182,10 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   fx_rect(x, y, w, h, r)
   tint = fxget(FX_TINT)
   al = fxget(FX_ALPHA)
+  ; Settings > Accessibility > High contrast: nearly solid glass
+  if ss_get(S_CONTRAST) != 0
+    al = 250
+  end
   b = static GLB
   ln = static GLL
   sw = gv(2)
