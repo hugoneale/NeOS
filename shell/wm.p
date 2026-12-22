@@ -40,7 +40,9 @@ const G_SC 25
 const G_SA 26
 const G_LSTAGE 27
 const G_LASTIN 40
-const G_NET 28
+const G_NET 34
+; G_HM: wall clock pushed in by the host, hours*100+minutes+1; 0 = no clock (the simulator), shown as 9:41
+const G_HM 35
 ; G_NET: network status pushed in by the host (kernel net_status): 0 no adapter, 1 adapter without an address, 2 connected, 3 connected and the gateway answers
 ; stages
 const ST_SETUP 0
@@ -123,6 +125,11 @@ endfn
 
 fn shell_net_set v:i64
   call gset G_NET v
+endfn
+
+fn shell_time_set hm:i64
+  v = add hm 1
+  call gset G_HM v
 endfn
 
 fn gset k:i64 v:i64

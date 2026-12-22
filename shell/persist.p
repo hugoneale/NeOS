@@ -521,6 +521,8 @@ fn pst_tick !hw
     n = static HNET
     v = ld64 n 0
     call shell_net_set v
+    hm = call rtc_hm
+    call shell_time_set hm
   end
   rd = ld64 q 2
   if eq rd 0

@@ -78,6 +78,7 @@ const T_X 74
 const T_MINUS 75
 const T_SHUT 76
 const T_GS6 77
+const T_CREW 78
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -583,6 +584,16 @@ fn text k:i64 -> i64
     st64 b 6 0x6e492065736f6f68
     st64 b 7 0x6c6c617473
     n = 61
+  end
+  ; 'Your crew is asleep. Sign in to wake them.'
+  if eq k T_CREW
+    st64 b 0 0x6572632072756f59
+    st64 b 1 0x6c73612073692077
+    st64 b 2 0x676953202e706565
+    st64 b 3 0x206f74206e69206e
+    st64 b 4 0x65687420656b6177
+    st64 b 5 0x2e6d
+    n = 42
   end
   ret n
 endfn

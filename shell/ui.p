@@ -487,7 +487,20 @@ fn draw_login fb:buf
   H = call gget G_H
   cx = call card_cx
   cy = shr H 1
-  call hero fb
+  n = call clock_text
+  b = static CLK
+  sl = slice b 0 n
+  yc = sub cy 230
+  yc = add yc F_CLOCK_ASC
+  call udyn F_CLOCK 170 yc sl INKC
+  ya2 = add cy 80
+  for i 0 5
+    xa = mul i 70
+    xa = add xa 176
+    call agent_sprite i 0 xa ya2
+  end
+  yt = add ya2 66
+  r = call t_body 180 yt T_CREW MUTEDC
   call card fb
   ya = sub cy 100
   call sty 0 0xf3c9d0 255
@@ -870,37 +883,46 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   end
 endfn
 
+; minimise, maximise, close on the right: soft coloured squircles with white glyphs (hit regions: wm_hit)
 fn draw_winbtns fb:buf x:i64 y:i64 w:i64
-  c = 0x300f12
-  ; close: two diagonals of small dots
   cx = add x w
   cx = sub cx 23
   cy = add y 18
-  call sty 1 c 235
-  for i 0 11
-    d = sub i 5
+  by = sub cy 11
+  ; close (coral)
+  bx = sub cx 13
+  call sty 8 0xff4d6d 256
+  call flat fb bx by 26 22
+  call sty 1 0xffffff 256
+  for i 0 9
+    d = sub i 4
     px = add cx d
     py = add cy d
     call flat fb px py 2 2
     qy = sub cy d
     call flat fb px qy 2 2
   end
-  ; maximise: outlined square
+  ; maximise (violet)
   mx = sub cx 46
-  my = sub cy 5
-  mx = sub mx 5
-  call sty 2 c 235
-  call flat fb mx my 11 11
-  mi = add mx 1
-  mj = add my 1
-  call sty 1 0xfaf2f3 255
-  call flat fb mi mj 9 9
-  ; minimise: a line
-  nx = sub mx 46
-  ny = add cy 0
-  nx = sub nx 0
-  call sty 0 c 235
-  call flat fb nx ny 11 1
+  bx = sub mx 13
+  call sty 8 0x8b6cff 256
+  call flat fb bx by 26 22
+  ox = sub mx 5
+  oy = sub cy 5
+  call sty 3 0xffffff 256
+  call flat fb ox oy 11 11
+  ix = add ox 2
+  iy = add oy 2
+  call sty 1 0x8b6cff 256
+  call flat fb ix iy 7 7
+  ; minimise (teal)
+  nx = sub cx 92
+  bx = sub nx 13
+  call sty 8 0x17b5c4 256
+  call flat fb bx by 26 22
+  lx = sub nx 5
+  call sty 1 0xffffff 256
+  call flat fb lx cy 11 2
 endfn
 
 fn draw_window fb:buf id:i64
@@ -1106,72 +1128,205 @@ const TB_X0 430
 const TB_ITEM 48
 const TBW 480
 
+; agent character i (0 Quack, 1 Gremlin, 2 Wrench, 3 Town Crier, 4 Sparkplug): 48 px, 4 animation frames per mood
+; mood 0 asleep, 1 idle, 2 working
+fn agent_sprite i:i64 mood:i64 x:i64 y:i64
+  t = call gget G_TICK
+  f = udiv t 5
+  ; the characters do not move in step
+  k = mul i 3
+  f = add f k
+  f = urem f AG_FRAMES
+  n = mul i 3
+  n = add n mood
+  o = mul n AG_STEP
+  o = add o I_AG0
+  k = mul f AG_SIZE
+  k = mul k AG_SIZE
+  k = shl k 2
+  o = add o k
+  call img o x y AG_SIZE AG_SIZE 256
+endfn
+
+fn agent_mood i:i64 -> i64
+  st = call agx_state i
+  if eq st 0
+    ret 0
+  end
+  if eq st 2
+    ret 1
+  end
+  ret 2
+endfn
+
+; wall clock text into CLK (16 bytes); returns its length. 9:41 when the host has no clock.
+static CLK 16
+fn clock_text -> i64
+  b = static CLK
+  v = call gget G_HM
+  if eq v 0
+    v = 942
+  end
+  v = sub v 1
+  h = udiv v 100
+  m = urem v 100
+  n = 0
+  if ge h 10
+    d = udiv h 10
+    d = add d 48
+    st8 b n d
+    n = add n 1
+  end
+  d = urem h 10
+  d = add d 48
+  st8 b n d
+  n = add n 1
+  st8 b n 58
+  n = add n 1
+  d = udiv m 10
+  d = add d 48
+  st8 b n d
+  n = add n 1
+  d = urem m 10
+  d = add d 48
+  st8 b n d
+  n = add n 1
+  ret n
+endfn
+
+; one bar for dock and taskbar: Start and search on the left, centred apps that grow under the pointer, then the
+; agents, network, battery and clock on the right
 fn draw_taskbar fb:buf
   W = call gget G_W
   H = call gget G_H
   y0 = sub H TASKBAND
-  call fx_rect 0 y0 W TASKBAND 0
-  call fx_shadow fb 0 12 50
+  bw = sub W 16
+  by = add y0 1
+  call fx_rect 8 by bw 44 16
+  call fx_shadow fb 6 18 60
   call fxset FX_STR 520
-  call material 0xffffff 200 6 3 0
+  call material 0xffffff 190 8 2 16
   call fxset FX_KIND KIND_BLUR
-  call fx_panel fb 0 y0 W TASKBAND
-  call sty 0 0x300f12 30
-  call flat fb 0 y0 W 1
+  call fx_panel fb 8 by bw 44
+  stt = call gget G_START
+  ; Start tile and search pill
+  ty = add y0 5
+  call sty 11 0xc8102e 256
+  call flat fb 14 ty 36 36
+  my = add ty 9
+  call img I_MARKW22 19 my I_MARKW22_W I_MARKW22_H 256
+  call sty 18 0x300f12 14
+  if ne stt 0
+    call sty 18 0xc8102e 34
+  end
+  call flat fb 58 ty 270 36
+  py = add ty 9
+  r = call t_small 76 py T_SEARCH MUTEDC
+  ; apps
   x0 = sub W TBW
   x0 = shr x0 1
   f = call gget G_FOCUS
-  cy = add y0 24
-  sx = add x0 24
-  stt = call gget G_START
-  if ne stt 0
-    call sty 6 0xc8102e 30
-    call flat fb x0 y0 48 48
+  mx = call gget G_MX
+  my = call gget G_MY
+  hov = 99
+  if ge my y0
+    dx = sub mx x0
+    if ult dx TBW
+      hov = udiv dx TB_ITEM
+    end
   end
-  call mark fb sx cy
-  for a 1 NAPPS
+  for a 0 NAPPS
     ix = mul a TB_ITEM
     ix = add ix x0
-    id = call wm_find a
-    if ne id 0
-      iy2 = add y0 4
-      ix2 = add ix 2
-      if eq id f
-        call sty 8 0xc8102e 34
-      else
-        call sty 8 0x300f12 14
-      end
-      call flat fb ix2 iy2 44 40
+    sz = 32
+    d = sub a hov
+    if eq d 0
+      sz = 44
     end
-    ix = add ix 8
-    iy = add y0 8
-    call icon fb ix iy 32 a
-    if ne id 0
-      pw = 6
-      if eq id f
-        pw = 16
+    if eq d 1
+      sz = 38
+    end
+    if eq d -1
+      sz = 38
+    end
+    gx = shr sz 1
+    gx = sub 24 gx
+    gx = add ix gx
+    gy = add y0 39
+    gy = sub gy sz
+    if eq a 0
+      mgx = add ix 24
+      mgy = add y0 23
+      call mark fb mgx mgy
+    else
+      call icon fb gx gy sz a
+      id = call wm_find a
+      if ne id 0
+        pw = 8
+        if eq id f
+          pw = 18
+        end
+        pw2 = shr pw 1
+        dx = add ix 24
+        dx = sub dx pw2
+        dy = add y0 41
+        call sty 1 0xc8102e 255
+        call flat fb dx dy pw 3
       end
-      pw2 = shr pw 1
-      dx = add ix 16
-      dx = sub dx pw2
-      dy = add y0 43
-      call sty 2 0xc8102e 255
-      call flat fb dx dy pw 3
     end
   end
-  ; system tray: wifi, battery, clock
-  tx = sub W 190
+  ; name of the app under the pointer
+  if lt hov NAPPS
+    k = add T_APP0 hov
+    tw = call utw F_SMALL k
+    cxp = mul hov TB_ITEM
+    cxp = add cxp x0
+    cxp = add cxp 24
+    lw = add tw 24
+    lx = shr lw 1
+    lx = sub cxp lx
+    ly = sub y0 40
+    call sty 12 0x240a10 225
+    call flat fb lx ly lw 26
+    ly = add ly 4
+    call utc F_SMALL F_SMALL_ASC cxp ly k 0xffffff
+  end
+  ; the Bedrock agents, live
+  ax = sub W 480
+  for i 0 5
+    s = mul i 46
+    s = add s ax
+    ay = sub y0 3
+    mood = call agent_mood i
+    call agent_sprite i mood s ay
+  end
+  ; network bars, battery
+  tx = sub W 222
+  ns = call gget G_NET
+  lit = 0
+  if eq ns 1
+    lit = 1
+  end
+  if eq ns 2
+    lit = 3
+  end
+  if eq ns 3
+    lit = 4
+  end
   for i 0 4
+    call sty 1 0x300f12 60
+    if lt i lit
+      call sty 1 0x300f12 235
+    end
     bh = mul i 3
     bh = add bh 4
-    by = sub 30 bh
-    by = add by y0
+    yb = sub 30 bh
+    yb = add yb y0
     bxx = mul i 5
     bxx = add bxx tx
-    call sty 1 0x300f12 235
-    call flat fb bxx by 3 bh
+    call flat fb bxx yb 3 bh
   end
-  bx = add tx 32
+  bx = add tx 36
   by = add y0 17
   call sty 4 0x300f12 235
   call flat fb bx by 25 12
@@ -1181,9 +1336,16 @@ fn draw_taskbar fb:buf
   call flat fb bxs by 23 10
   call sty 3 0x34c759 255
   call flat fb bxs by 17 10
-  cx = sub W 18
-  ty = add y0 14
-  call utr F_SMALL F_SMALL_ASC cx ty T_CLOCK INKC
+  ; clock, right aligned
+  n = call clock_text
+  b = static CLK
+  sl = slice b 0 n
+  cw = call tbuf_w F_BTN sl
+  cxr = sub W 26
+  cxr = sub cxr cw
+  yb = add y0 13
+  yb = add yb F_BTN_ASC
+  call udyn F_BTN cxr yb sl INKC
 endfn
 
 fn app_matches a:i64 ql:i64 -> i64

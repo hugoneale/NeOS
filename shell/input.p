@@ -576,6 +576,18 @@ fn shell_down x:i64 y:i64
   dx = sub x tx0
   if ge y ty0
     if lt y H
+      ; Start tile and search pill
+      if lt x 328
+        call start_toggle
+        ret
+      end
+      ; the agents open the Task Manager
+      ax = sub W 480
+      ax = sub x ax
+      if ult ax 232
+        call launch 9
+        ret
+      end
       i = NAPPS
       if ult dx TBW
         i = udiv dx TB_ITEM

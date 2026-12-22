@@ -80,6 +80,7 @@ X|X
 MINUS|-
 SHUT|NeOS 0.1 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
+CREW|Your crew is asleep. Sign in to wake them.
 """
 import sys
 items=[l.split('|',1) for l in STRINGS.strip().splitlines()]
