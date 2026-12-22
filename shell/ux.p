@@ -235,7 +235,10 @@ fn ux_draw fb:buf
             down = 1
           end
         end
-        ux_wash(x, y, w, h, down)
+        ; content areas (a terminal, a text page) take clicks too but are not buttons: no wash over them
+        if h <= 80
+          ux_wash(x, y, w, h, down)
+        end
       end
     end
   end
