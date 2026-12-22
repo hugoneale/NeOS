@@ -77,6 +77,7 @@ fn sets_init
   end
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
+  t.u64[S_DARK] = 1
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
   t.u64[S_WIFI] = 1

@@ -274,6 +274,8 @@ fn vg_lines -> i64
 endfn
 
 fn vega_draw fb:buf x:i64 y:i64
+  ink = call th_ink
+  fld = call ui_field
   o = static VG_OUT
   ls = static VG_LS
   ln = static VG_LN
@@ -322,14 +324,14 @@ fn vega_draw fb:buf x:i64 y:i64
     end
     if gt m 0
       sl = slice ln 0 m
-      call udyn F_BODY bx yy sl INKC
+      call udyn F_BODY bx yy sl ink
     end
     yy = add yy 26
   end
   ; input box
   iy = add y h
   iy = sub iy 120
-  call sty 18 0xffffff 235
+  call sty 18 fld 235
   call flat fb bx iy 520 38
   b = static VG_IN
   il = call vg_get 1
@@ -337,7 +339,7 @@ fn vega_draw fb:buf x:i64 y:i64
   ty2 = add iy 26
   if gt il 0
     sl = slice b 0 il
-    call udyn F_BODY tx ty2 sl INKC
+    call udyn F_BODY tx ty2 sl ink
   end
   tk = call gget G_TICK
   tk = shr tk 4
@@ -425,6 +427,7 @@ endfn
 
 ; "Reflex: interactive slice 4 ms, prefetch 2"
 fn vega_reflex_line x:i64 y:i64
+  mut = call th_muted
   ln = static VG_LN
   cl = call rx_get 0
   at = 0
@@ -453,7 +456,7 @@ fn vega_reflex_line x:i64 y:i64
     at = call vg_cat 20 ln at
   end
   sl = slice ln 0 at
-  call udyn F_SMALL x y sl MUTEDC
+  call udyn F_SMALL x y sl mut
 endfn
 
 ; ---------------------------------------------------------------- Bedrock: the repair agent (Quack) asks the local model

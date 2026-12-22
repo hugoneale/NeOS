@@ -467,6 +467,7 @@ endfn
 fn shell_move x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
+  call lq_wake x y
   d = call gget G_DRAG
   if eq d 0
     ret
@@ -516,6 +517,7 @@ endfn
 fn shell_down x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
+  call lq_drop x y 900
   st = call gget G_STAGE
   H = call gget G_H
   W = call gget G_W

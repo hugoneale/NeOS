@@ -1,0 +1,309 @@
+; glass.p: the NeOS material. A panel is a slab of thick glass over whatever is already in the frame:
+;   * the backdrop is taken at quarter resolution, blurred, tinted and scaled back up (soft frosted body);
+;   * the outer GL_BAND px are a lens: the backdrop is bent towards the middle, red, green and blue by
+;     different amounts, so edges split light into colour the way real glass does;
+;   * the edge catches a highlight, and a second one follows the pointer.
+; Compact P-Type (lowered by `p op`). Uses fx.p (sdf, cover, mix, blur_h, blur_v) and wm.p (gget).
+; material tint alpha blur passes rad (ui.p) sets the tint, its opacity 0..255 and the corner radius.
+const GL_BAND 12
+const GL_M 16
+static GLRAW 2457600
+static GLB 2457600
+static GLT 2457600
+static GLL 4096
+static GLV 128
+; GLV cells: 0 origin x (sx), 1 origin y, 2 small width, 3 small height, 4 panel x, 5 panel y, 6 w, 7 h, 8 rad
+
+fn gv k:i64 -> i64
+  g = static GLV
+  ret g.u64[k]
+endfn
+
+fn gv_set k:i64 v:i64
+  g = static GLV
+  g.u64[k] = v
+endfn
+
+; take the backdrop around the panel at quarter size into GLRAW, then a blurred copy into GLB
+fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
+  W = gget(G_W)
+  H = gget(G_H)
+  ox = x - GL_M
+  oy = y - GL_M
+  sw = (w + 2 * GL_M) / 4 + 2
+  sh = (h + 2 * GL_M) / 4 + 2
+  gv_set(0, ox)
+  gv_set(1, oy)
+  gv_set(2, sw)
+  gv_set(3, sh)
+  n = sw * sh * 4
+  raw = static GLRAW
+  b = static GLB
+  t = static GLT
+  raw = slice raw 0 n
+  b = slice b 0 n
+  t = slice t 0 n
+  wm = W - 2
+  hm = H - 2
+  for j 0 sh
+    py = oy + j * 4 + 1
+    py = clamp(py, 0, hm)
+    r0 = py * W
+    r1 = r0 + W
+    d = j * sw
+    for i 0 sw
+      px = ox + i * 4 + 1
+      px = clamp(px, 0, wm)
+      a = fb.u32[r0 + px]
+      c = fb.u32[r1 + px + 1]
+      v = ((a & 0xfefefe) >> 1) + ((c & 0xfefefe) >> 1)
+      raw.u32[d + i] = v
+      b.u32[d + i] = v
+    end
+  end
+  fxset(FX_BLUR, 3)
+  blur_h(b, t, sw)
+  blur_v(t, b, sw)
+  blur_h(b, t, sw)
+  blur_v(t, b, sw)
+endfn
+
+; bilinear sample of the sharp quarter image at frame position (px, py); returns 0x00RRGGBB
+fn gl_raw px:i64 py:i64 -> i64
+  raw = static GLRAW
+  sw = gv(2)
+  u = clamp(px - gv(0), 0, sw * 4 - 8)
+  v = clamp(py - gv(1), 0, gv(3) * 4 - 8)
+  i = v / 4 * sw + u / 4
+  fu = (u & 3) * 64
+  fv = (v & 3) * 64
+  a = mix(raw.u32[i], raw.u32[i + 1], fu)
+  c = mix(raw.u32[i + sw], raw.u32[i + sw + 1], fu)
+  ret mix(a, c, fv)
+endfn
+
+; one pixel of the rim or a corner: d is the signed distance in 1/16 px (negative inside)
+fn gl_rim fb:buf px:i64 py:i64 d:i64 body:i64
+  cov = cover(d)
+  if cov <= 0
+    ret
+  end
+  p = py * gget(G_W) + px
+  depth = (0 - d) / 16
+  c = body
+  if depth < GL_BAND
+    x = gv(4)
+    y = gv(5)
+    w = gv(6)
+    h = gv(7)
+    r = gv(8)
+    ; outward normal, length 256
+    nx = 0
+    ny = 0
+    if px < x + r
+      nx = px - x - r
+    end
+    if px >= x + w - r
+      nx = px - x - w + r
+    end
+    if py < y + r
+      ny = py - y - r
+    end
+    if py >= y + h - r
+      ny = py - y - h + r
+    end
+    edge = 0
+    if nx == 0
+      if ny == 0
+        edge = 1
+      end
+    end
+    if edge == 1
+      if px - x < GL_BAND
+        nx = 0 - 1
+      end
+      if x + w - px <= GL_BAND
+        nx = 1
+      end
+      if py - y < GL_BAND
+        ny = 0 - 1
+      end
+      if y + h - py <= GL_BAND
+        ny = 1
+      end
+    end
+    len = isqrt(nx * nx + ny * ny) + 1
+    nx = nx * 256 / len
+    ny = ny * 256 / len
+    e = GL_BAND - depth
+    bend = e * e * 22 / (GL_BAND * GL_BAND)
+    ; the lens: each colour bends a little differently
+    cr = gl_raw(px - nx * bend / 256, py - ny * bend / 256)
+    cg = gl_raw(px - nx * bend / 200, py - ny * bend / 200)
+    cb = gl_raw(px - nx * bend / 160, py - ny * bend / 160)
+    lens = (cr & 0xff0000) | (cg & 0x00ff00) | (cb & 0x0000ff)
+    lens = mix(lens, fxget(FX_TINT), fxget(FX_ALPHA) / 3)
+    c = mix(body, lens, e * 256 / GL_BAND)
+    if depth < 2
+      k = 34
+      if ny < 0
+        k = 34 - ny / 3
+      end
+      ; the highlight that follows the pointer
+      dx = px - gget(G_MX)
+      dy = py - gget(G_MY)
+      q = dx * dx + dy * dy
+      if q < 40000
+        k += (40000 - q) * 150 / 40000
+      end
+      c = mix(c, 0xffffff, clamp(k, 0, 220))
+    end
+  end
+  if cov >= 256
+    fb.u32[p] = c
+  else
+    fb.u32[p] = mix(fb.u32[p], c, cov)
+  end
+endfn
+
+fn glass fb:buf x:i64 y:i64 w:i64 h:i64
+  W = gget(G_W)
+  H = gget(G_H)
+  r = fxget(FX_RAD)
+  if r > h / 2
+    r = h / 2
+  end
+  gv_set(4, x)
+  gv_set(5, y)
+  gv_set(6, w)
+  gv_set(7, h)
+  gv_set(8, r)
+  gl_take(fb, x, y, w, h)
+  fx_rect(x, y, w, h, r)
+  tint = fxget(FX_TINT)
+  al = fxget(FX_ALPHA)
+  b = static GLB
+  ln = static GLL
+  sw = gv(2)
+  oy = gv(1)
+  ox = gv(0)
+  off = x - ox
+  i0 = off / 4
+  i1 = (off + w) / 4 + 2
+  i1 = clamp(i1, i0, sw)
+  y0 = clamp(y, 0, H)
+  y1 = clamp(y + h, 0, H)
+  x0 = clamp(x, 0, W)
+  x1 = clamp(x + w, 0, W)
+  edge = r
+  if edge < GL_BAND
+    edge = GL_BAND
+  end
+  for py y0 y1
+    ; one tinted line of the blurred image, between the two nearest small rows
+    v = py - oy
+    a = v / 4 * sw
+    fv = (v & 3) * 64
+    for i i0 i1
+      c = mix(b.u32[a + i], b.u32[a + sw + i], fv)
+      ln.u32[i] = mix(c, tint, al)
+    end
+    row = py * W
+    full = 0
+    if py < y + edge
+      full = 1
+    end
+    if py >= y + h - edge
+      full = 1
+    end
+    lo = x + GL_BAND
+    hi = x + w - GL_BAND
+    if full == 1
+      lo = x1
+      hi = x1
+    end
+    lo = clamp(lo, x0, x1)
+    hi = clamp(hi, lo, x1)
+    for px x0 lo
+      u = px - ox
+      c = mix(ln.u32[u / 4], ln.u32[u / 4 + 1], (u & 3) * 64)
+      d = sdf(px, py)
+      gl_rim(fb, px, py, d, c)
+    end
+    ; the body: a straight copy, two-tap between small pixels
+    for px lo hi
+      u = px - ox
+      i = u >> 2
+      a = ln.u32[i]
+      c = ln.u32[i + 1]
+      m = ((a & 0xfefefe) >> 1) + ((c & 0xfefefe) >> 1)
+      f = u & 3
+      if f == 0
+        m = a
+      end
+      if f == 1
+        m = ((m & 0xfefefe) >> 1) + ((a & 0xfefefe) >> 1)
+      end
+      if f == 3
+        m = ((m & 0xfefefe) >> 1) + ((c & 0xfefefe) >> 1)
+      end
+      fb.u32[row + px] = m
+    end
+    for px hi x1
+      u = px - ox
+      c = mix(ln.u32[u / 4], ln.u32[u / 4 + 1], (u & 3) * 64)
+      d = sdf(px, py)
+      gl_rim(fb, px, py, d, c)
+    end
+  end
+endfn
+
+; soft shadow around the current fx_rect: offset dy, spread s, darkness a (0..256). Only what shows outside the
+; panel is painted, so it costs the area of a frame, not of the whole panel.
+fn glass_shadow fb:buf dy:i64 s:i64 a:i64
+  W = gget(G_W)
+  H = gget(G_H)
+  rx = fxget(FX_RX)
+  ry = fxget(FX_RY)
+  rw = fxget(FX_RW)
+  rh = fxget(FX_RH)
+  rr = fxget(FX_RR)
+  x0 = clamp(rx - s, 0, W)
+  x1 = clamp(rx + rw + s, 0, W)
+  y0 = clamp(ry - s + dy, 0, H)
+  y1 = clamp(ry + rh + s + dy, 0, H)
+  s16 = s * 16
+  for py y0 y1
+    row = py * W
+    sy = py - dy
+    lo = x1
+    hi = x1
+    if py >= ry + rr
+      if py < ry + rh - rr
+        lo = clamp(rx + 1, x0, x1)
+        hi = clamp(rx + rw - 1, lo, x1)
+      end
+    end
+    for seg 0 2
+      a0 = x0
+      a1 = lo
+      if seg == 1
+        a0 = hi
+        a1 = x1
+      end
+      for px a0 a1
+        d = sdf(px, sy)
+        if d < s16
+          k = s16 - d
+          if k > s16
+            k = s16
+          end
+          k = k * 256 / s16
+          k = (k * k >> 8) * a >> 8
+          p = row + px
+          fb.u32[p] = mix(fb.u32[p], 0, k)
+        end
+      end
+    end
+  end
+endfn
