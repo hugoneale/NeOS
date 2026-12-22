@@ -475,6 +475,15 @@ fn xfade_present !hw
   end
 endfn
 
+; on the desktop SCN is not a scene cache: it mirrors the screen so that only changes are written
+fn shadow_keep scr:i64 !hw
+  if eq scr SC_NEOS
+    fb = static FB
+    scn = static SCN
+    call copy_frame scn fb
+  end
+endfn
+
 ; draw the static layer of a screen into FB, then cache it in SCN
 fn build_static scr:i64 !hw
   fb = static FB
@@ -1486,13 +1495,23 @@ fn neboot_main -> i64 !hw
           else
             call sset S_XON 0
             call present fb
+            call shadow_keep scr
           end
         end
       else
       if eq full 1
         call present fb
+        call shadow_keep scr
         call sset S_XOK 1
       else
+        desk = 0
+        if eq scr SC_NEOS
+          desk = call sget S_SHELL
+        end
+        if eq desk 1
+          scn = static SCN
+          call present_diff fb scn
+        else
         if gt rw 0
           rx = call sget R_X
           ry = call sget R_Y
@@ -1501,6 +1520,7 @@ fn neboot_main -> i64 !hw
         end
         if eq scr SC_BED
           call present_rect 1760 1036 150 40
+        end
         end
       end
       end

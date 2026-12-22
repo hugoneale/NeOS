@@ -11,6 +11,41 @@ static GLB 2457600
 static GLT 2457600
 static GLL 4096
 static GLV 128
+; blurred backdrops kept between frames: 8 slots of 8 cells (x, y, w, h, frame made) and their small images.
+; A backdrop is blurred again every third frame, or at once when the panel moves or changes size.
+static GLC 512
+static GLCB 4587520
+static GLF 8
+const GL_SLOT 143360
+
+fn gl_frame
+  f = static GLF
+  f.u64[0] = f.u64[0] + 1
+endfn
+
+; the slot holding this panel, or the oldest one
+fn gl_slot x:i64 y:i64 w:i64 h:i64 -> i64
+  c = static GLC
+  best = 0
+  age = c.u64[4]
+  for k 0 8
+    at = k * 8
+    if c.u64[at] == x
+      if c.u64[at + 1] == y
+        if c.u64[at + 2] == w
+          if c.u64[at + 3] == h
+            ret k
+          end
+        end
+      end
+    end
+    if c.u64[at + 4] < age
+      age = c.u64[at + 4]
+      best = k
+    end
+  end
+  ret best
+endfn
 ; GLV cells: 0 origin x (sx), 1 origin y, 2 small width, 3 small height, 4 panel x, 5 panel y, 6 w, 7 h, 8 rad,
 ; 9 bezel depth
 
@@ -37,6 +72,30 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
   gv_set(2, sw)
   gv_set(3, sh)
   n = sw * sh * 4
+  cells = sw * sh
+  k = gl_slot(x, y, w, h)
+  at = k * 8
+  gc = static GLC
+  gf = static GLF
+  keep = static GLCB
+  base = k * (GL_SLOT / 4)
+  if cells <= GL_SLOT / 4
+    if gc.u64[at] == x
+      if gc.u64[at + 1] == y
+        if gc.u64[at + 2] == w
+          if gc.u64[at + 3] == h
+            if gf.u64[0] - gc.u64[at + 4] < 3
+              out = static GLB
+              for i 0 cells
+                out.u32[i] = keep.u32[base + i]
+              end
+              ret
+            end
+          end
+        end
+      end
+    end
+  end
   b = static GLB
   t = static GLT
   b = slice b 0 n
@@ -75,6 +134,16 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
     g = clamp(l + (g - l) * 5 / 4, 0, 255)
     bl = clamp(l + (bl - l) * 5 / 4, 0, 255)
     b.u32[i] = (r << 16) | (g << 8) | bl
+  end
+  if cells <= GL_SLOT / 4
+    for i 0 cells
+      keep.u32[base + i] = b.u32[i]
+    end
+    gc.u64[at] = x
+    gc.u64[at + 1] = y
+    gc.u64[at + 2] = w
+    gc.u64[at + 3] = h
+    gc.u64[at + 4] = gf.u64[0]
   end
 endfn
 

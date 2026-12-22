@@ -1384,6 +1384,7 @@ fn shell_draw fb:buf
     end
   end
   call fx_init W H
+  call gl_frame
   t = call gget G_TICK
   call fxset FX_T t
   call wallpaper fb t

@@ -82,6 +82,21 @@ fn present fb:buf !hw
   end
 endfn
 
+; only what changed reaches the screen: shadow holds what the display shows
+fn present_diff fb:buf shadow:buf !hw
+  lfb = mmio LFB
+  m = mul SW SH
+  m = shr m 1
+  for i 0 m
+    v = ld64 fb i
+    o = ld64 shadow i
+    if ne v o
+      st64 shadow i v
+      st64 lfb i v
+    end
+  end
+endfn
+
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right
 static NKST 64
 ; KIN: 1 when the NeOS kernel owns the input hardware (PS/2 interrupts, xHCI): keys come from kbd_read, pointers from mouse_read and ptr_read
