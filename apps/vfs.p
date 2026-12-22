@@ -6,7 +6,7 @@
 const VKIND_FILE 1
 const VKIND_DIR 2
 const VMAXINO 160
-const VSTRIDE 12
+const VSTRIDE 13
 const VARENA 1048576
 const V_KIND 0
 const V_PARENT 1
@@ -17,7 +17,8 @@ const V_TIME 5
 const V_NLEN 6
 const V_NAME 7
 const V_VER 11
-static VN 15360
+const V_FROM 12
+static VN 16640
 static VD 1048576
 static VX 256
 static VNB 64
@@ -255,6 +256,40 @@ fn afs_rename i:i64 name:buf -> i64
   end
   vsetname(i, name)
   vset(i, V_VER, pst_bump())
+  ret 1
+endfn
+
+; a moved file has to be written again under its new path, so everything inside it gets a new version
+fn vfs_touch i:i64
+  vset(i, V_VER, pst_bump())
+  if vget(i, V_KIND) == VKIND_DIR
+    for c 2 VMAXINO
+      if vget(c, V_KIND) != 0
+        if vget(c, V_PARENT) == i
+          vfs_touch(c)
+        end
+      end
+    end
+  end
+endfn
+
+; move i under dir as name; 0 when the name is taken or a folder would go inside itself
+fn vfs_move i:i64 dir:i64 name:buf -> i64
+  if vget(dir, V_KIND) != VKIND_DIR
+    ret 0
+  end
+  if vfs_is_under(dir, i) != 0
+    ret 0
+  end
+  e = vfs_find(dir, name)
+  if e != 0
+    if e != i
+      ret 0
+    end
+  end
+  vset(i, V_PARENT, dir)
+  vsetname(i, name)
+  vfs_touch(i)
   ret 1
 endfn
 

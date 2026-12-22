@@ -1,5 +1,6 @@
 ; apps/files.p: Files. Folder tree on the left, sorted listing, toolbar (back, up, new folder, new file, rename,
-; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete). A click on the selected row opens it
+; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete, Ctrl+C, Ctrl+V, Ctrl+Z). Delete moves
+; to the Recycle bin, where things can be put back or deleted for good; Undo takes back the last eight changes. A click on the selected row opens it
 ; (folders open here, text opens in the Editor, images in the Image Viewer). Everything goes through the vfs_* interface.
 const F_DIR 0
 const F_SEL 1
@@ -16,6 +17,11 @@ static FCB 16
 static FNB 64
 static FTMP 96
 static FSZ 32
+; undo: cell 0 count, then 8 entries of 8 cells: kind (1 moved, 2 made), inode, old folder, name length, name (4 cells)
+static FUN 520
+static FUNM 32
+const FU_MOVED 1
+const FU_MADE 2
 
 fn files_init win:i64
   for k 0 32
@@ -179,24 +185,211 @@ fn files_writable ino:i64 -> i64
   ret 1
 endfn
 
+fn files_bin make:i64 -> i64
+  b = files_path(AT_P_BIN)
+  if b == 0
+    if make != 0
+      h = files_path(AT_P_HOMES)
+      nb = static ATB
+      n = atext(AT_F_BIN)
+      s = slice nb 0 n
+      b = vfs_make(h, s, VKIND_DIR)
+    end
+  end
+  ret b
+endfn
+
+fn files_in_bin ino:i64 -> i64
+  b = files_bin(0)
+  if b == 0
+    ret 0
+  end
+  ret vfs_is_under(ino, b)
+endfn
+
+; a name for ino that is free in dir, into FTMP: the name itself, else "name 2" ... "name 9"; returns the length or 0
+fn files_free_name ino:i64 dir:i64 -> i64
+  nb = static FTMP
+  n = vfs_name(ino, nb)
+  s = slice nb 0 n
+  if vfs_find(dir, s) == 0
+    ret n
+  end
+  n = imin(n, 29)
+  nb[n] = 32
+  for k 2 10
+    nb[n + 1] = 48 + k
+    m2 = n + 2
+    s2 = slice nb 0 m2
+    if vfs_find(dir, s2) == 0
+      ret n + 2
+    end
+  end
+  ret 0
+endfn
+
+fn files_push kind:i64 ino:i64 dir:i64
+  u = static FUN
+  c = u.u64[0]
+  if c == 8
+    for k 8 64
+      u.u64[1 + k - 8] = u.u64[1 + k]
+    end
+    c = 7
+  end
+  at = 1 + c * 8
+  u.u64[at] = kind
+  u.u64[at + 1] = ino
+  u.u64[at + 2] = dir
+  nb = static FTMP
+  n = vfs_name(ino, nb)
+  u.u64[at + 3] = n
+  for k 0 n
+    u.u8[(at + 4) * 8 + k] = nb[k]
+  end
+  u.u64[0] = c + 1
+endfn
+
+fn files_can_undo -> i64
+  u = static FUN
+  ret u.u64[0]
+endfn
+
+fn files_undo win:i64
+  u = static FUN
+  c = u.u64[0]
+  if c == 0
+    ret
+  end
+  u.u64[0] = c - 1
+  at = 1 + (c - 1) * 8
+  kind = u.u64[at]
+  ino = u.u64[at + 1]
+  if vget(ino, V_KIND) == 0
+    ret
+  end
+  if kind == FU_MADE
+    ; something made by mistake goes to the bin, so even this can be taken back from there
+    bin = files_bin(1)
+    n = files_free_name(ino, bin)
+    nb = static FTMP
+    s = slice nb 0 n
+    if n > 0
+      vset(ino, V_FROM, vget(ino, V_PARENT))
+      vfs_move(ino, bin, s)
+      files_say(win, AT_FILES_UNDONE)
+    end
+    ret
+  end
+  old = u.u64[at + 2]
+  nl = u.u64[at + 3]
+  m = static FUNM
+  for k 0 nl
+    m[k] = u.u8[(at + 4) * 8 + k]
+  end
+  s2 = slice m 0 nl
+  if vfs_move(ino, old, s2) != 0
+    files_say(win, AT_FILES_UNDONE)
+  else
+    files_say(win, AT_FILES_NOROOM)
+  end
+endfn
+
+; put a binned item back where it came from, or in the home folder when that is gone
+fn files_restore win:i64
+  cnt = files_list(win)
+  sel = as_get(win, F_SEL)
+  if sel >= cnt
+    ret
+  end
+  ino = files_ino(win, sel)
+  if files_in_bin(ino) == 0
+    ret
+  end
+  to = vget(ino, V_FROM)
+  if to != 0
+    if vget(to, V_KIND) != VKIND_DIR
+      to = 0
+    else
+      if files_in_bin(to) != 0
+        to = 0
+      end
+    end
+  end
+  if to == 0
+    to = files_path(AT_P_HOME)
+  end
+  n = files_free_name(ino, to)
+  nb = static FTMP
+  s = slice nb 0 n
+  if n > 0
+    files_push(FU_MOVED, ino, vget(ino, V_PARENT))
+    vfs_move(ino, to, s)
+    files_say(win, AT_FILES_RESTORED)
+  else
+    files_say(win, AT_FILES_NOROOM)
+  end
+endfn
+
+fn files_empty_bin win:i64
+  b = files_bin(0)
+  if b == 0
+    ret
+  end
+  for i 2 VMAXINO
+    if vget(i, V_KIND) != 0
+      if vget(i, V_PARENT) == b
+        vfs_remove(i)
+      end
+    end
+  end
+  u = static FUN
+  u.u64[0] = 0
+  files_say(win, AT_FILES_GONE)
+endfn
+
 fn files_confirm win:i64
+  mode = as_get(win, F_MODE)
+  if mode >= 4
+    if mode == 4
+      cnt = files_list(win)
+      sel = as_get(win, F_SEL)
+      if sel < cnt
+        vfs_remove(files_ino(win, sel))
+        files_say(win, AT_FILES_GONE)
+      end
+    else
+      files_empty_bin(win)
+    end
+    as_set(win, F_MODE, 0)
+    ret
+  end
   n = as_get(win, F_NLEN)
   nb = static FNB
   s = slice nb 0 n
-  mode = as_get(win, F_MODE)
   dir = as_get(win, F_DIR)
   if n > 0
+    f = 0
     if mode == 1
-      vfs_make(dir, s, VKIND_DIR)
+      f = vfs_make(dir, s, VKIND_DIR)
     end
     if mode == 2
       f = vfs_make(dir, s, VKIND_FILE)
+    end
+    if f != 0
+      files_push(FU_MADE, f, dir)
     end
     if mode == 3
       cnt = files_list(win)
       sel = as_get(win, F_SEL)
       if sel < cnt
-        afs_rename(files_ino(win, sel), s)
+        r = files_ino(win, sel)
+        if files_writable(r) != 0
+          files_push(FU_MOVED, r, dir)
+          if afs_rename(r, s) != 0
+            vfs_touch(r)
+          end
+        end
       end
     end
   end
@@ -217,6 +410,9 @@ fn files_start_edit win:i64 mode:i64
       as_set(win, F_MODE, 0)
       ret
     end
+    if mode >= 4
+      ret
+    end
     nb = static FNB
     as_set(win, F_NLEN, vfs_name(files_ino(win, sel), nb))
   end
@@ -233,9 +429,30 @@ fn files_delete win:i64
     files_say(win, AT_FILES_NODEL)
     ret
   end
-  vfs_remove(ino)
-  if sel > 0
-    as_set(win, F_SEL, sel - 1)
+  if ino == files_bin(0)
+    files_say(win, AT_FILES_NODEL)
+    ret
+  end
+  if files_in_bin(ino) != 0
+    as_set(win, F_MODE, 4)
+    ret
+  end
+  bin = files_bin(1)
+  m = files_free_name(ino, bin)
+  nb = static FTMP
+  s = slice nb 0 m
+  if m == 0
+    files_say(win, AT_FILES_NOROOM)
+    ret
+  end
+  from = vget(ino, V_PARENT)
+  files_push(FU_MOVED, ino, from)
+  vset(ino, V_FROM, from)
+  if vfs_move(ino, bin, s) != 0
+    files_say(win, AT_FILES_BINNED)
+    if sel > 0
+      as_set(win, F_SEL, sel - 1)
+    end
   end
 endfn
 
@@ -278,7 +495,12 @@ fn files_paste win:i64
       s = slice nb 0 n
     end
   end
-  vfs_copy(src, dir, s)
+  j = vfs_copy(src, dir, s)
+  if j != 0
+    files_push(FU_MADE, j, dir)
+  else
+    files_say(win, AT_FILES_NOROOM)
+  end
 endfn
 
 fn files_click win:i64 hit:i64 x:i64 y:i64
@@ -319,6 +541,18 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
   if hit == 8
     files_delete(win)
   end
+  if hit == 9
+    files_undo(win)
+  end
+  if hit == 20
+    files_restore(win)
+  end
+  if hit == 21
+    as_set(win, F_MODE, 5)
+  end
+  if hit == 16
+    files_go(win, files_bin(1))
+  end
   if hit >= 10
     if hit <= 15
       k = AT_P_HOME + hit - 10
@@ -342,6 +576,20 @@ endfn
 
 fn files_key win:i64 c:i64 mods:i64
   mode = as_get(win, F_MODE)
+  if mods == 4
+    if mode == 0
+      if c == 122
+        files_undo(win)
+      end
+      if c == 99
+        files_copy(win)
+      end
+      if c == 118
+        files_paste(win)
+      end
+    end
+    ret
+  end
   if mode != 0
     if c == 13
       files_confirm(win)
@@ -407,6 +655,18 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, sx + 38, py + 2, k, ink)
     hit(10 + i, sx - 6, py - 4, 178, 34)
   end
+  bin = files_bin(0)
+  bsel = 0
+  if bin != 0
+    if bin == cur
+      bsel = 1
+    end
+  end
+  by = top + 28 + 6 * 38
+  row_bg(sx - 6, by - 4, 178, 34, bsel)
+  file_icon(sx + 2, by, IC_DIR)
+  dk(F_BODY, sx + 38, by + 2, AT_FILES_BIN, ink)
+  hit(16, sx - 6, by - 4, 178, 34)
   ; drive usage
   uy = y + h - 96
   sep(sx, uy - 12, 160)
@@ -431,12 +691,24 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   btns(2, mx + 48, top, 40, s1)
   fx = mx + 96
   fw = mw - 96
+  if mode >= 4
+    q = AT_FILES_SURE
+    if mode == 5
+      q = AT_FILES_SUREALL
+    end
+    dk(F_BODY, fx + 8, top + 6, q, ink)
+    hot_set(1)
+    btn(300, fx + fw - 188, top, 90, AT_FILES_DELETE)
+    btn(301, fx + fw - 90, top, 90, AT_FILES_CANCEL)
+  end
   if mode == 0
     pb = static FTMP
     pn = vfs_path(cur, pb)
     ps = slice pb 0 pn
     tfield(fx, top - 1, fw, ps, 0)
-  else
+  end
+  if mode >= 1
+   if mode <= 3
     nl = as_get(win, F_NLEN)
     ns = slice tb2 0 nl
     kk = AT_FILES_NEWDIR
@@ -451,15 +723,23 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hot_set(1)
     btn(300, fx + fw - 188, top, 90, AT_FILES_OK)
     btn(301, fx + fw - 90, top, 90, AT_FILES_CANCEL)
+   end
   end
   ry = top + 50
   bw = 104
-  btn(3, mx, ry, 132, AT_FILES_NEWDIR)
-  btn(4, mx + 140, ry, 112, AT_FILES_NEWFILE)
-  btn(5, mx + 260, ry, 100, AT_FILES_RENAME)
-  btn(6, mx + 368, ry, 80, AT_FILES_COPY)
-  btn(7, mx + 456, ry, 88, AT_FILES_PASTE)
-  btn(8, mx + 552, ry, 92, AT_FILES_DELETE)
+  inbin = files_in_bin(cur)
+  if inbin != 0
+    btn(20, mx, ry, 100, AT_FILES_RESTORE)
+    btn(8, mx + 108, ry, 92, AT_FILES_DELETE)
+    btn(21, mx + 208, ry, 116, AT_FILES_EMPTYBIN)
+  else
+    btn(3, mx, ry, 132, AT_FILES_NEWDIR)
+    btn(4, mx + 140, ry, 112, AT_FILES_NEWFILE)
+    btn(5, mx + 260, ry, 100, AT_FILES_RENAME)
+    btn(6, mx + 368, ry, 80, AT_FILES_COPY)
+    btn(7, mx + 456, ry, 88, AT_FILES_PASTE)
+    btn(8, mx + 552, ry, 92, AT_FILES_DELETE)
+  end
   ; list
   hy = ry + 54
   dk(F_SMALL, mx + 44, hy, AT_FILES_NAME, mut)
@@ -523,6 +803,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     kk2 = AT_FILES_ITEM
   end
   dk(F_SMALL, mx + tw, st, kk2, mut)
+  if files_can_undo() != 0
+    btn(9, mx + mw - 90, st - 4, 90, AT_FILES_UNDO)
+  end
   if as_get(win, F_MSGT) > 0
     dk(F_SMALL, mx + 160, st, as_get(win, F_MSG) - 1, th_acc())
   end

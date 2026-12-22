@@ -62,6 +62,23 @@ s.key(13, 0, 3).check(11, 2 * 128 + 0, 6)         # Enter on the first row (Desk
 s.key(8, 0, 3).check(11, 2 * 128 + 0, 3)          # Backspace goes up
 run('files: open the home folder, Enter goes in, Backspace goes up', s)
 
+# Recycle bin (inode 22 is the first new one). Files window 2: cell 0 folder, 3 rows, 4 mode
+W = 2 * 128
+def _r(s): s.c.append('R'); return s
+Sc.r = _r
+s = Sc().app('files').t(10).r().check(11, W + 3, 5).key(127, 0, 5).r().check(11, W + 3, 4)
+s.click(255, 421).t(3).r().check(11, W + 0, 22).r().check(11, W + 3, 1)
+s.click(416, 219).t(3).r().check(11, W + 3, 0)
+s.click(235, 193).t(3).r().check(11, W + 3, 5)
+run('files: Delete moves to the Recycle bin, Restore puts it back', s)
+s = Sc().app('files').t(10).key(127, 0, 5).key(122, 4, 5).r().check(11, W + 3, 5)
+run('files: Ctrl+Z takes back a delete', s)
+s = Sc().app('files').t(10).key(127, 0, 5).click(1023, 694).t(3).r().check(11, W + 3, 5)
+run('files: the Undo button takes back a delete', s)
+s = Sc().app('files').t(10).key(127, 0, 5).click(255, 421).t(3).key(127, 0, 4).r().check(11, W + 4, 4).r().check(11, W + 3, 1)
+s.key(27, 0, 4).r().check(11, W + 3, 1).key(127, 0, 4).key(13, 0, 4).r().check(11, W + 3, 0).r().check(11, W + 4, 0)
+run('files: deleting from the bin asks first, then removes for good', s)
+
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 422).check(13, 1, 2)
 run('settings: personalisation, accent swatch', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).check(13, 17, 2).check(13, 0, 0)

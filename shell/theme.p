@@ -7,7 +7,8 @@ const TH_PLASMA 1
 const TH_MARBLE 2
 static THW 8294400
 static THS 64
-; THS cells: 0 which theme THW holds (+1), 1 undo ready, 2 previous theme, 3 previous dark, 4 previous accent
+; THS cells: 0 which theme THW holds (+1), 1 undo ready, 2 previous theme, 3 previous dark, 4 previous accent,
+; 5 rows of THW painted so far
 
 ; ---------------------------------------------------------------- noise for the stone and the lava
 fn th_nz x:i64 y:i64 s:i64 -> i64
@@ -77,9 +78,9 @@ fn th_gold x:i64 y:i64 -> i64
   ret c
 endfn
 
-fn th_paint_marble
+fn th_paint_marble y0:i64 y1:i64
   w = static THW
-  for y 0 1080
+  for y y0 y1
     row = y * 1920
     for x 0 1920
       wx = x + th_nz(x, y, 90) / 3 + th_nz(x + 500, y, 23) / 14
@@ -139,9 +140,9 @@ fn th_paint_marble
   end
 endfn
 
-fn th_paint_clean
+fn th_paint_clean y0:i64 y1:i64
   w = static THW
-  for y 0 1080
+  for y y0 y1
     row = y * 1920
     for x 0 1920
       wx = x + fx_sin(y * 2 / 3 + x / 5) / 30 + th_nz(x, y, 240) / 2
@@ -318,14 +319,26 @@ fn theme_wall fb:buf ms:i64
   s = static THS
   if s.u64[0] != t + 1
     s.u64[0] = t + 1
+    s.u64[5] = 0
+  end
+  ; painting the stone takes a while, so it arrives a band at a time and the desktop stays live meanwhile
+  H = imin(gget(G_H), 1080)
+  done = s.u64[5]
+  if done < H
+    next = imin(done + 108, H)
     if t == TH_CLEAN
-      th_paint_clean()
+      th_paint_clean(done, next)
     else
-      th_paint_marble()
+      th_paint_marble(done, next)
+    end
+    s.u64[5] = next
+    done = next
+    if done < H
+      lq_draw(fb, ms, ss_get(S_DARK))
     end
   end
   w = static THW
-  n = gget(G_W) * gget(G_H) / 2
+  n = gget(G_W) * done / 2
   n = imin(n, 1036800)
   for i 0 n
     fb.u64[i] = w.u64[i]

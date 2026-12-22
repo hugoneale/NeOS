@@ -67,6 +67,20 @@ FILES_OF| of 1 MB
 FILES_NODEL|That one is protected.
 FILES_COPIED|Copied
 P_SYSTEM|/system
+P_BIN|/home/Recycle bin
+P_HOMES|/home
+F_BIN|Recycle bin
+FILES_BIN|Recycle bin
+FILES_RESTORE|Restore
+FILES_EMPTYBIN|Empty bin
+FILES_UNDO|Undo
+FILES_BINNED|Moved to the Recycle bin
+FILES_RESTORED|Put back
+FILES_UNDONE|Undone
+FILES_GONE|Deleted for good
+FILES_SURE|Delete this for good? It cannot be brought back.
+FILES_SUREALL|Empty the bin? These cannot be brought back.
+FILES_NOROOM|No room, or that name is taken
 EDIT_NEW|New
 EDIT_SAVE|Save
 EDIT_SAVEAS|Save as
