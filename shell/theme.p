@@ -340,6 +340,13 @@ fn theme_wall fb:buf ms:i64
   w = static THW
   n = gget(G_W) * done / 2
   n = imin(n, 1036800)
+  if ms != 0
+    if done >= H
+      lq_run(ms)
+      lq_ripple(fb, n * 2)
+      ret
+    end
+  end
   for i 0 n
     fb.u64[i] = w.u64[i]
   end

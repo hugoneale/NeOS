@@ -425,6 +425,18 @@ fn lq_draw fb:buf ms:i64 dark:i64
     s.u64[6] = dark + 1
     en_paint(dark)
   end
+  lq_run(ms)
+  lq_bend(ms)
+  lq_blit(fb, fx_sin(ms / 40) / 8 + 1024)
+  bob = fx_sin(ms / 3) * 7 / 4096
+  lq_droplet(fb, ms, DR_Y + bob, 256)
+  lq_droplet(fb, ms, DR_Y + 96 - bob, 70)
+endfn
+
+; let the water move: the same waves ripple all three themes
+fn lq_run ms:i64
+  lq_init()
+  s = static LQS
   if ms != 0
     ; waves run on the clock, not on the frame rate (one step per 33 ms, at most 3 a frame)
     n = (ms - s.u64[5]) / 33
@@ -443,9 +455,85 @@ fn lq_draw fb:buf ms:i64 dark:i64
       end
     end
   end
-  lq_bend(ms)
-  lq_blit(fb, fx_sin(ms / 40) / 8 + 1024)
-  bob = fx_sin(ms / 3) * 7 / 4096
-  lq_droplet(fb, ms, DR_Y + bob, 256)
-  lq_droplet(fb, ms, DR_Y + 96 - bob, 70)
+endfn
+
+; the still stone and satin of the other two themes, seen through the same moving water: each pixel is fetched from
+; where the slope of the surface bends it, lit on one side of a ripple and shaded on the other. Flat water costs a copy.
+; n is how many pixels of fb the painting covers.
+static LQX 2048
+static LQY 2048
+fn lq_ripple fb:buf n:i64
+  w = static LQA
+  if lq_buf(0) == 1
+    w = static LQB
+  end
+  tx = static THW
+  W = gget(G_W)
+  H = n / W
+  sx = static LQX
+  sy = static LQY
+  for py 0 H
+    ny = imin(py / 4, LQ_H - 3)
+    f = (py & 3) * 64
+    a = imax(ny, 1) * LQ_W
+    still = 1
+    for x 1 240
+      i = a + x
+      gx0 = w.u32[i + 1] - w.u32[i - 1]
+      gy0 = w.u32[i + LQ_W] - w.u32[i - LQ_W]
+      gx1 = w.u32[i + LQ_W + 1] - w.u32[i + LQ_W - 1]
+      gy1 = w.u32[i + LQ_W + LQ_W] - w.u32[i]
+      dx = (gx0 * (256 - f) + gx1 * f) / 512
+      dy = (gy0 * (256 - f) + gy1 * f) / 512
+      sx.u32[x] = clamp(dx, 0 - 48, 48) + 64
+      sy.u32[x] = clamp(dy, 0 - 48, 48) + 64
+      if dx != 0
+        still = 0
+      end
+      if dy != 0
+        still = 0
+      end
+    end
+    sx.u32[0] = 64
+    sy.u32[0] = 64
+    sx.u32[240] = 64
+    sy.u32[240] = 64
+    row = py * W
+    if still == 1
+      for x 0 W
+        fb.u32[row + x] = tx.u32[row + x]
+      end
+    else
+      for c 0 240
+        u0 = sx.u32[c]
+        du = sx.u32[c + 1] - u0
+        v0 = sy.u32[c]
+        dv = sy.u32[c + 1] - v0
+        for k 0 8
+          px = c * 8 + k
+          ox = u0 + du * k / 8 - 64
+          oy = v0 + dv * k / 8 - 64
+          qx = clamp(px + (ox + 128) / 2 - 64, 0, W - 2)
+          qy = clamp(py + (oy + 128) / 2 - 64, 0, H - 2)
+          at = qy * W + qx
+          col = tx.u32[at]
+          ; half a pixel of shift is the average of its two neighbours, so ripples stay smooth
+          if (ox & 1) != 0
+            col = ((col & 0xfefefe) >> 1) + ((tx.u32[at + 1] & 0xfefefe) >> 1)
+          end
+          if (oy & 1) != 0
+            col = ((col & 0xfefefe) >> 1) + ((tx.u32[at + W] & 0xfefefe) >> 1)
+          end
+          lit = (ox + oy) * 9 / 2
+          if lit > 0
+            col = mix(col, 0xffffff, imin(lit, 110))
+          end
+          if lit < 0
+            col = mix(col, 0x1a0d08, imin(0 - lit, 80))
+          end
+          fb.u32[row + px] = col
+        end
+      end
+    end
+  end
 endfn

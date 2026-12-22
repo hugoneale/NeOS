@@ -125,6 +125,11 @@ fn wallpaper fb:buf t:i64
   if ne nl 0
     ms = 0
   end
+  live = 0
+  if ne ms 0
+    live = 1
+  end
+  call gl_frame live
   call theme_wall fb ms
 endfn
 
@@ -1384,7 +1389,6 @@ fn shell_draw fb:buf
     end
   end
   call fx_init W H
-  call gl_frame
   t = call gget G_TICK
   call fxset FX_T t
   call wallpaper fb t

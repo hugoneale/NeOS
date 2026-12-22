@@ -12,15 +12,17 @@ static GLT 2457600
 static GLL 4096
 static GLV 128
 ; blurred backdrops kept between frames: 8 slots of 8 cells (x, y, w, h, frame made) and their small images.
-; A backdrop is blurred again every third frame, or at once when the panel moves or changes size.
+; While the water moves, a backdrop is blurred again every third frame, or at once when the panel moves or changes
+; size. With still water every frame is blurred afresh, so a settled screen is exact.
 static GLC 512
 static GLCB 4587520
-static GLF 8
+static GLF 16
 const GL_SLOT 143360
 
-fn gl_frame
+fn gl_frame live:i64
   f = static GLF
   f.u64[0] = f.u64[0] + 1
+  f.u64[1] = live
 endfn
 
 ; the slot holding this panel, or the oldest one
@@ -84,7 +86,11 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
       if gc.u64[at + 1] == y
         if gc.u64[at + 2] == w
           if gc.u64[at + 3] == h
-            if gf.u64[0] - gc.u64[at + 4] < 3
+            age = gf.u64[0] - gc.u64[at + 4]
+            if gf.u64[1] == 0
+              age = 3
+            end
+            if age < 3
               out = static GLB
               for i 0 cells
                 out.u32[i] = keep.u32[base + i]
