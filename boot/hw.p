@@ -775,10 +775,14 @@ fn rtc_sec !hw -> i64
   ret s
 endfn
 
-; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl
+; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl, 8 Shift
 fn kbd_mods -> i64
   k = static NKST
   m = 0
+  h = ld64 k 0
+  if ne h 0
+    m = 8
+  end
   s = ld64 k 3
   if ne s 0
     m = or m 1

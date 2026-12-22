@@ -433,6 +433,25 @@ fn slider_val x0:i64 w:i64 x:i64 -> i64
   ret clamp(v, 0, 100)
 endfn
 
+; the clipboard every text field shares
+static CLIP 16384
+static CLIPN 8
+
+fn clip_len -> i64
+  c = static CLIPN
+  ret c.u64[0]
+endfn
+
+fn clip_set s:buf
+  d = static CLIP
+  n = imin(len(s), 16384)
+  for i 0 n
+    d[i] = s[i]
+  end
+  c = static CLIPN
+  c.u64[0] = n
+endfn
+
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
     rrect(x, y, w, h, pk(8, th_acc(), 40))

@@ -1,6 +1,8 @@
 ; apps/editor.p: Text Editor. One document in a 16 KiB buffer, line numbers, monospace text, caret you can move with the
 ; arrow keys or the mouse, insert/delete/Enter/Tab, Ctrl+S save, Ctrl+F find (Enter = next match), New and Save as in the
-; toolbar. Files and the Terminal open documents here with app_open_file.
+; toolbar. Shift+arrows or Ctrl+A select; Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste; Ctrl+Z undoes (32 steps kept
+; for small files, 8 for the largest). Unsaved work is asked about before it is closed or replaced.
+; Files and the Terminal open documents here with app_open_file.
 const E_INO 0
 const E_CUR 1
 const E_LEN 2
@@ -14,19 +16,173 @@ const E_MSG 9
 const E_MSGT 10
 const E_VISL 11
 const E_LEFTW 12
+const E_SEL 13
+const E_GRP 14
+const E_NEXT 15
 const ECAP 16384
 static EBUF 16384
 static EQ 40
 static EN 40
 static ETMP 64
+; undo: 8 copies of the text, and per copy its length and caret; EUC = count
+static EU 131072
+static EUM 128
+static EUC 8
 
 fn edit_init win:i64
   for k 0 16
     as_set(win, k, 0)
   end
+  u = static EUC
+  u.u64[0] = 0
   e = static EBUF
   for i 0 ECAP
     e[i] = 0
+  end
+endfn
+
+; keep the text as it is now, before a change; grp joins a run of typing into one step
+fn edit_mark win:i64 grp:i64
+  cur = as_get(win, E_CUR)
+  if grp != 0
+    if as_get(win, E_GRP) == cur + 1
+      ret
+    end
+  end
+  u = static EU
+  m = static EUM
+  uc = static EUC
+  c = uc.u64[0]
+  if c == 8
+    for k 16384 131072
+      u[k - 16384] = u[k]
+    end
+    for k 2 16
+      m.u64[k - 2] = m.u64[k]
+    end
+    c = 7
+  end
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  base = c * 16384
+  for k 0 n
+    u[base + k] = e[k]
+  end
+  m.u64[c * 2] = n
+  m.u64[c * 2 + 1] = cur
+  uc.u64[0] = c + 1
+endfn
+
+fn edit_undo win:i64
+  uc = static EUC
+  c = uc.u64[0]
+  if c == 0
+    edit_say(win, AT_EDIT_NOUNDO)
+    ret
+  end
+  c -= 1
+  uc.u64[0] = c
+  u = static EU
+  m = static EUM
+  e = static EBUF
+  n = m.u64[c * 2]
+  base = c * 16384
+  for k 0 n
+    e[k] = u[base + k]
+  end
+  as_set(win, E_LEN, n)
+  as_set(win, E_CUR, m.u64[c * 2 + 1])
+  as_set(win, E_SEL, 0)
+  as_set(win, E_GRP, 0)
+  as_set(win, E_DIRTY, 1)
+endfn
+
+; the selection is between the anchor (E_SEL - 1) and the caret
+fn edit_sel0 win:i64 -> i64
+  a = as_get(win, E_SEL)
+  cur = as_get(win, E_CUR)
+  if a == 0
+    ret cur
+  end
+  ret imin(a - 1, cur)
+endfn
+
+fn edit_sel1 win:i64 -> i64
+  a = as_get(win, E_SEL)
+  cur = as_get(win, E_CUR)
+  if a == 0
+    ret cur
+  end
+  ret imax(a - 1, cur)
+endfn
+
+fn edit_has_sel win:i64 -> i64
+  if edit_sel1(win) > edit_sel0(win)
+    ret 1
+  end
+  ret 0
+endfn
+
+fn edit_cut_sel win:i64
+  a = edit_sel0(win)
+  b = edit_sel1(win)
+  e = static EBUF
+  n = as_get(win, E_LEN)
+  d = b - a
+  if d > 0
+    for k b n
+      e[k - d] = e[k]
+    end
+    as_set(win, E_LEN, n - d)
+    as_set(win, E_DIRTY, 1)
+  end
+  as_set(win, E_CUR, a)
+  as_set(win, E_SEL, 0)
+endfn
+
+fn edit_copy win:i64
+  if edit_has_sel(win) == 0
+    ret
+  end
+  e = static EBUF
+  a = edit_sel0(win)
+  m = edit_sel1(win) - a
+  s = slice e a m
+  clip_set(s)
+endfn
+
+fn edit_paste win:i64
+  n = clip_len()
+  if n == 0
+    ret
+  end
+  edit_mark(win, 0)
+  edit_cut_sel(win)
+  c = static CLIP
+  for i 0 n
+    edit_insert(win, c[i])
+  end
+  as_set(win, E_GRP, 0)
+endfn
+
+; ask about unsaved work; then: 0 close the window, 1 start a new document, 2+ open that file
+fn edit_ask win:i64 next:i64
+  as_set(win, E_MODE, 3)
+  as_set(win, E_NEXT, next)
+endfn
+
+fn edit_carry_on win:i64
+  nx = as_get(win, E_NEXT)
+  as_set(win, E_DIRTY, 0)
+  as_set(win, E_MODE, 0)
+  if nx == 0
+    wm_close(win)
+    ret
+  end
+  if nx == 1
+    edit_new(win)
+  else
+    edit_load(win, nx)
   end
 endfn
 
@@ -43,6 +199,10 @@ fn edit_save win:i64
     as_set(win, E_NLEN, 0)
     ret
   end
+  if files_writable(ino) == 0
+    edit_say(win, AT_FILES_NODEL)
+    ret
+  end
   e = static EBUF
   n = as_get(win, E_LEN)
   s = slice e 0 n
@@ -51,12 +211,13 @@ fn edit_save win:i64
   as_set(win, E_DIRTY, 0)
 endfn
 
-; load file ino (called from apps_load); saves the current document first when it has a file and changes
+; load file ino (called from apps_load); asks first when the current document has unsaved changes
 fn edit_load win:i64 ino:i64
   if as_get(win, E_DIRTY) != 0
-    if as_get(win, E_INO) != 0
-      edit_save(win)
+    if as_get(win, E_INO) != ino
+      edit_ask(win, ino)
     end
+    ret
   end
   e = static EBUF
   sz = afs_size(ino)
@@ -72,14 +233,21 @@ fn edit_load win:i64 ino:i64
   as_set(win, E_TOP, 0)
   as_set(win, E_DIRTY, 0)
   as_set(win, E_MODE, 0)
+  as_set(win, E_SEL, 0)
+  as_set(win, E_GRP, 0)
+  u = static EUC
+  u.u64[0] = 0
 endfn
 
 fn edit_new win:i64
   if as_get(win, E_DIRTY) != 0
-    if as_get(win, E_INO) != 0
-      edit_save(win)
-    end
+    edit_ask(win, 1)
+    ret
   end
+  as_set(win, E_SEL, 0)
+  as_set(win, E_GRP, 0)
+  u = static EUC
+  u.u64[0] = 0
   as_set(win, E_INO, 0)
   as_set(win, E_LEN, 0)
   as_set(win, E_CUR, 0)
@@ -221,12 +389,47 @@ fn edit_key win:i64 c:i64 mods:i64
   mode = as_get(win, E_MODE)
   if mods == 4
     if c == 115
+      if mode != 3
+        as_set(win, E_NEXT, 0 - 1)
+      end
       edit_save(win)
       ret
     end
     if c == 102
       as_set(win, E_MODE, 1)
       ret
+    end
+    if mode == 0
+      if c == 97
+        as_set(win, E_SEL, 1)
+        as_set(win, E_CUR, as_get(win, E_LEN))
+      end
+      if c == 99
+        edit_copy(win)
+      end
+      if c == 120
+        if edit_has_sel(win) != 0
+          edit_mark(win, 0)
+          edit_copy(win)
+          edit_cut_sel(win)
+          as_set(win, E_GRP, 0)
+        end
+      end
+      if c == 118
+        edit_paste(win)
+      end
+      if c == 122
+        edit_undo(win)
+      end
+    end
+    ret
+  end
+  if mode == 3
+    if c == 27
+      as_set(win, E_MODE, 0)
+    end
+    if c == 13
+      edit_click(win, 6, 0, 0)
     end
     ret
   end
@@ -266,31 +469,76 @@ fn edit_key win:i64 c:i64 mods:i64
   cur = as_get(win, E_CUR)
   n = as_get(win, E_LEN)
   e = static EBUF
+  if c >= 200
+    if c <= 203
+      if mods == 8
+        if as_get(win, E_SEL) == 0
+          as_set(win, E_SEL, cur + 1)
+        end
+      else
+        as_set(win, E_SEL, 0)
+      end
+    end
+  end
   if c >= 32
     if c <= 126
+      ; a word typed in one go is one undo step
+      if edit_has_sel(win) != 0
+        edit_mark(win, 0)
+        edit_cut_sel(win)
+      else
+        edit_mark(win, 1)
+      end
       edit_insert(win, c)
+      g = as_get(win, E_CUR) + 1
+      if c == 32
+        g = 0
+      end
+      as_set(win, E_GRP, g)
       as_set(win, E_PCOL, 0 - 1)
       ret
     end
   end
   if c == 13
+    edit_mark(win, 0)
+    edit_cut_sel(win)
     edit_insert(win, 10)
+    as_set(win, E_GRP, 0)
     ret
   end
   if c == 9
+    edit_mark(win, 0)
+    edit_cut_sel(win)
     edit_insert(win, 32)
     edit_insert(win, 32)
+    as_set(win, E_GRP, 0)
     ret
   end
   if c == 8
-    if cur > 0
-      edit_delete(win, cur - 1)
-      as_set(win, E_CUR, cur - 1)
+    if edit_has_sel(win) != 0
+      edit_mark(win, 0)
+      edit_cut_sel(win)
+    else
+      if cur > 0
+        edit_mark(win, 0)
+        edit_delete(win, cur - 1)
+        as_set(win, E_CUR, cur - 1)
+      end
     end
+    as_set(win, E_GRP, 0)
     ret
   end
   if c == 127
-    edit_delete(win, cur)
+    if edit_has_sel(win) != 0
+      edit_mark(win, 0)
+      edit_cut_sel(win)
+    else
+      if cur < n
+        edit_mark(win, 0)
+        edit_delete(win, cur)
+      end
+    end
+    as_set(win, E_GRP, 0)
     ret
   end
   if c == 200
@@ -354,6 +602,9 @@ fn edit_saveas win:i64
   as_set(win, E_INO, f)
   as_set(win, E_MODE, 0)
   edit_save(win)
+  if as_get(win, E_NEXT) >= 0
+    edit_carry_on(win)
+  end
 endfn
 
 fn edit_click win:i64 hit:i64 x:i64 y:i64
@@ -361,6 +612,7 @@ fn edit_click win:i64 hit:i64 x:i64 y:i64
     edit_new(win)
   end
   if hit == 2
+    as_set(win, E_NEXT, 0 - 1)
     edit_save(win)
   end
   if hit == 3
@@ -375,11 +627,29 @@ fn edit_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit == 5
     as_set(win, E_MODE, 0)
+    as_set(win, E_NEXT, 0 - 1)
+  end
+  if hit == 6
+    ; Save: a new document needs its name first, then carries on from there
+    if as_get(win, E_INO) == 0
+      as_set(win, E_MODE, 2)
+      as_set(win, E_NLEN, 0)
+    else
+      edit_save(win)
+      if as_get(win, E_DIRTY) == 0
+        edit_carry_on(win)
+      end
+    end
+  end
+  if hit == 7
+    edit_carry_on(win)
   end
   if hit >= 200
     ; a click in the text: line = top + row, column from the monospace advance
     row = hit - 200
     ln = as_get(win, E_TOP) + row
+    as_set(win, E_SEL, 0)
+    as_set(win, E_GRP, 0)
     ls = edit_line_start(win, ln)
     lnend = edit_le(win, ls)
     cw1 = edit_cw()
@@ -457,6 +727,14 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(5, bx + 476, ty0 + 1, 90, AT_FILES_CANCEL)
     ty0 += 46
   end
+  if mode == 3
+    dk(F_BODY, bx + 4, ty0 + 6, AT_EDIT_KEEPQ, ink)
+    hot_set(1)
+    btn(6, x + w - 340, ty0, 100, AT_EDIT_SAVE)
+    btn(7, x + w - 232, ty0, 100, AT_EDIT_DISCARD)
+    btn(5, x + w - 124, ty0, 100, AT_FILES_CANCEL)
+    ty0 += 46
+  end
   ; text area
   rrect(x + 16, ty0, w - 32, y + h - 48 - ty0, pk(10, th_ink(), 10))
   cw1 = edit_cw()
@@ -492,6 +770,13 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       ll = lnend - p
       shown = imin(ll, maxc)
       ts = slice e p shown
+      sa = imax(edit_sel0(win), p)
+      sb2 = imin(edit_sel1(win), lnend + 1)
+      if sb2 > sa
+        c0 = imin(sa - p, maxc)
+        c1 = imin(sb2 - p, maxc + 1)
+        rrect(textx + c0 * cw1, ry - 1, (c1 - c0) * cw1, lh, pk(3, th_acc(), 90))
+      end
       dt(F_MONO, textx, ry, ts, ink)
       if ln == curline
         if mode == 0

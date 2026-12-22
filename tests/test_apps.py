@@ -56,6 +56,28 @@ for c in ['cd Documents', 'edit welcome.txt']:
 s.t(10).typ('abc', 1).key(115, 4, 3).check(12, 10, n + 3)     # Ctrl+S wrote the 3 typed bytes
 run('editor: open from the terminal, type, Ctrl+S saves', s)
 
+# the editor is window 3 here: cell 2 length, 4 mode (3 = asking about unsaved work), 5 unsaved
+X = 3 * 128
+def editing():
+    s = Sc().app('term').t(8)
+    for c in ['cd Documents', 'edit welcome.txt']: s.typ(c, 1).key(13, 0, 3)
+    return s.t(10)
+s = editing().typ('abc', 1).check(11, X + 2, n + 3).key(122, 4, 3).check(11, X + 2, n)
+run('editor: Ctrl+Z takes back a typed word in one step', s)
+s = editing().key(97, 4).key(99, 4).key(118, 4, 3).check(11, X + 2, n).key(118, 4, 3).check(11, X + 2, 2 * n)
+s.key(97, 4).key(120, 4, 3).check(11, X + 2, 0).key(118, 4, 3).check(11, X + 2, 2 * n)
+run('editor: select all, copy, cut and paste', s)
+s = editing().key(201, 8).key(201, 8).key(201, 8).key(127, 0, 3).check(11, X + 2, n - 3).key(122, 4, 3).check(11, X + 2, n)
+run('editor: Shift+arrows select, Delete removes the selection', s)
+s = editing().typ('a', 1).key(204, 2, 4).check(6, 3, 1).check(11, X + 4, 3).check(12, 10, n)
+s.key(27, 0, 4).check(11, X + 4, 0).check(6, 3, 1).key(204, 2, 4).key(13, 0, 30).check(6, 3, 0).check(12, 10, n + 1)
+run('editor: closing unsaved work asks first; Save writes it and closes', s)
+s = Sc().app('edit').t(10).typ('abc', 1).key(204, 2, 4).check(11, 2 * 128 + 4, 3).check(6, 2, 1)
+run('editor: closing a new unsaved document asks too', s)
+s = editing().key(97, 4).key(99, 4).app('term').t(8).key(118, 4, 3)
+s.check(11, 2 * 128 + 1, min(120, len(string('C_WELCOME').replace('\n', ''))))
+run('clipboard: copied text pastes into the terminal', s)
+
 s = Sc().app('files').t(10)
 s.check(11, 2 * 128 + 0, 3)                       # F_DIR = home (inode 3)
 s.key(13, 0, 3).check(11, 2 * 128 + 0, 6)         # Enter on the first row (Desktop) goes in

@@ -331,6 +331,10 @@ fn wm_top_visible -> i64
 endfn
 
 fn wm_close id:i64
+  ok = call apps_may_close id
+  if eq ok 0
+    ret
+  end
   call apps_closed id
   d = static DIE
   st64 d id 1

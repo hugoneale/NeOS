@@ -1,6 +1,6 @@
 ; input.p: events -> window manager and session state.
 ; event kinds: 1 move(x,y)  2 button down(x,y)  3 button up(x,y)  4 key(code, mods)
-; mods: 1 super, 2 alt, 4 ctrl. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
+; mods: 1 super, 2 alt, 4 ctrl, 8 shift. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
 ;       200 left, 201 right, 202 up, 203 down, 204 F4.
 const K_SUPER 255
 
@@ -673,6 +673,13 @@ fn power_do i:i64
   if eq i 0
     call gset G_STAGE ST_LOGIN
     call gset G_BAD 0
+    ret
+  end
+  ; unsaved work is asked about first
+  w = call apps_unsaved
+  if ne w 0
+    call wm_restore w
+    call wm_close w
     ret
   end
   ; restart (1) and shut down (2) belong to the host, which reads G_POWER

@@ -92,6 +92,9 @@ EDIT_CHARS| characters
 EDIT_SAVED|Saved
 EDIT_MODIFIED|Modified
 EDIT_FINDQ|Find
+EDIT_KEEPQ|Save your changes first?
+EDIT_DISCARD|Discard
+EDIT_NOUNDO|Nothing to undo
 EDIT_NAMEQ|Save as (in Documents)
 EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
