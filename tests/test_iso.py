@@ -12,7 +12,8 @@ ISO = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 os.makedirs('build', exist_ok=True)
 if ISO is None:
-    subprocess.run(['tools/build-iso.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    b = subprocess.run(['tools/build-iso.sh'], capture_output=True, text=True)
+    if b.returncode: sys.exit('the ISO did not build:\n' + (b.stdout + b.stderr)[-2000:])
     ISO = 'build/neos.iso'
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []

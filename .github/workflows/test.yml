@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the version the font and QEMU packages are known to work on
     timeout-minutes: 60
     strategy:
       fail-fast: false
