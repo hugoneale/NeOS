@@ -23,7 +23,7 @@ the same tools convert it (same architecture), it only needs downloading.
 * **Bedrock** (`boot/main.p` `bed_tick`, `ai/bed.p`): when the three responders have finished, Quack builds a prompt from the real check results
   (header, volume signatures, Bedrock partition hash) and the local model's two-sentence answer scrolls into the trace, a line at a time.
   Bedrock stays read-only; the model cannot write anything.
-* **Reflex** (`ai/vega.p`): every 30 shell ticks the model sees 8 telemetry features and shows its proposal (class, time slice, prefetch depth,
+* **Reflex** (`ai/vega.p`): once a second the model sees 8 telemetry features and shows its proposal (class, time slice, prefetch depth,
   alert) on the VEGA window's status line. The kernel's trace ring and Policy Gate are not in this branch, so the telemetry is derived from shell
   activity (input rate, open windows, whether the model is running) and **nothing applies the proposals yet**. When the kernel core merges,
   `rx_tick` should be fed from the trace ring and `rx_get 3/4/5` handed to the Policy Gate.
@@ -39,6 +39,17 @@ AI_MODEL=models/qwen2.5-coder-1.5b-q4.nem tools/build-iso-ai.sh      # build/neo
 multiboot kernel file, so GRUB loads them into RAM with the kernel. Use at least **2 GB of RAM**. Without `AI_MODEL` the build is the standard
 image (a 4 KiB empty model slot; VEGA says no model is installed).
 `tools/mkiso_py.py` builds the ISO with `grub-mkimage` and pycdlib when xorriso is not installed (that is how the first NeOS-AI ISO was made).
+
+## The Reflex Engine in the running OS
+
+One step is one second of wall time (`vega_clock`, fed by the kernel's 100 Hz tick), whatever the frame rate. It used to be 30 shell
+ticks, which under emulation is most of a minute. Input is scaled so that about 3 key presses a second or more reads as interactive.
+Each change of decision is one kernel log line, `rfx <workload> <slice ms> <prefetch> <anomaly>` (`agx_reflex` in `shell/agentui.p`).
+`tests/test_iso.py` checks that a quiet desktop reads as idle with no anomaly and that steady typing reads as interactive.
+The run queue, memory and other inputs are still estimates made by the shell, and nothing applies the proposals yet.
+
+On fresh synthetic data the predictor's error is 0.029, against 0.057 for "the next window equals this one" and 0.028 for linear
+regression. It is not yet better than a simple method, so it should not control anything before it is.
 
 ## Status and honest limits
 
