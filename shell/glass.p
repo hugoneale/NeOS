@@ -5,14 +5,14 @@
 ;   * the edge catches a highlight, and a second one follows the pointer.
 ; Compact P-Type (lowered by `p op`). Uses fx.p (sdf, cover, mix, blur_h, blur_v) and wm.p (gget).
 ; material tint alpha blur passes rad (ui.p) sets the tint, its opacity 0..255 and the corner radius.
-const GL_BAND 12
-const GL_M 16
-static GLRAW 2457600
+const GL_M 24
+static GLS 8294400
 static GLB 2457600
 static GLT 2457600
 static GLL 4096
 static GLV 128
-; GLV cells: 0 origin x (sx), 1 origin y, 2 small width, 3 small height, 4 panel x, 5 panel y, 6 w, 7 h, 8 rad
+; GLV cells: 0 origin x (sx), 1 origin y, 2 small width, 3 small height, 4 panel x, 5 panel y, 6 w, 7 h, 8 rad,
+; 9 bezel depth
 
 fn gv k:i64 -> i64
   g = static GLV
@@ -37,10 +37,8 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
   gv_set(2, sw)
   gv_set(3, sh)
   n = sw * sh * 4
-  raw = static GLRAW
   b = static GLB
   t = static GLT
-  raw = slice raw 0 n
   b = slice b 0 n
   t = slice t 0 n
   wm = W - 2
@@ -57,7 +55,6 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
       a = fb.u32[r0 + px]
       c = fb.u32[r1 + px + 1]
       v = ((a & 0xfefefe) >> 1) + ((c & 0xfefefe) >> 1)
-      raw.u32[d + i] = v
       b.u32[d + i] = v
     end
   end
@@ -66,20 +63,45 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
   blur_v(t, b, sw)
   blur_h(b, t, sw)
   blur_v(t, b, sw)
+  ; liquid glass makes what is behind it a little richer
+  total = sw * sh
+  for i 0 total
+    c = b.u32[i]
+    r = c >> 16
+    g = (c >> 8) & 255
+    bl = c & 255
+    l = (r + g + g + bl) >> 2
+    r = clamp(l + (r - l) * 5 / 4, 0, 255)
+    g = clamp(l + (g - l) * 5 / 4, 0, 255)
+    bl = clamp(l + (bl - l) * 5 / 4, 0, 255)
+    b.u32[i] = (r << 16) | (g << 8) | bl
+  end
 endfn
 
-; bilinear sample of the sharp quarter image at frame position (px, py); returns 0x00RRGGBB
+; keep the sharp frame where the lens will look: a band round the edge (rows y0..y1, columns x0..x1)
+fn gl_keep fb:buf x0:i64 y0:i64 x1:i64 y1:i64
+  W = gget(G_W)
+  H = gget(G_H)
+  keep = static GLS
+  a0 = clamp(x0, 0, W)
+  a1 = clamp(x1, 0, W)
+  b0 = clamp(y0, 0, H)
+  b1 = clamp(y1, 0, H)
+  for py b0 b1
+    row = py * W
+    for px a0 a1
+      keep.u32[row + px] = fb.u32[row + px]
+    end
+  end
+endfn
+
+; the sharp frame as it was before this panel
 fn gl_raw px:i64 py:i64 -> i64
-  raw = static GLRAW
-  sw = gv(2)
-  u = clamp(px - gv(0), 0, sw * 4 - 8)
-  v = clamp(py - gv(1), 0, gv(3) * 4 - 8)
-  i = v / 4 * sw + u / 4
-  fu = (u & 3) * 64
-  fv = (v & 3) * 64
-  a = mix(raw.u32[i], raw.u32[i + 1], fu)
-  c = mix(raw.u32[i + sw], raw.u32[i + sw + 1], fu)
-  ret mix(a, c, fv)
+  keep = static GLS
+  W = gget(G_W)
+  u = clamp(px, 0, W - 1)
+  v = clamp(py, 0, gget(G_H) - 1)
+  ret keep.u32[v * W + u]
 endfn
 
 ; one pixel of the rim or a corner: d is the signed distance in 1/16 px (negative inside)
@@ -90,8 +112,9 @@ fn gl_rim fb:buf px:i64 py:i64 d:i64 body:i64
   end
   p = py * gget(G_W) + px
   depth = (0 - d) / 16
+  B = gv(9)
   c = body
-  if depth < GL_BAND
+  if depth < B
     x = gv(4)
     y = gv(5)
     w = gv(6)
@@ -119,35 +142,46 @@ fn gl_rim fb:buf px:i64 py:i64 d:i64 body:i64
       end
     end
     if edge == 1
-      if px - x < GL_BAND
+      if px - x < B
         nx = 0 - 1
       end
-      if x + w - px <= GL_BAND
+      if x + w - px <= B
         nx = 1
       end
-      if py - y < GL_BAND
+      if py - y < B
         ny = 0 - 1
       end
-      if y + h - py <= GL_BAND
+      if y + h - py <= B
         ny = 1
       end
     end
     len = isqrt(nx * nx + ny * ny) + 1
     nx = nx * 256 / len
     ny = ny * 256 / len
-    e = GL_BAND - depth
-    bend = e * e * 22 / (GL_BAND * GL_BAND)
-    ; the lens: each colour bends a little differently
-    cr = gl_raw(px - nx * bend / 256, py - ny * bend / 256)
-    cg = gl_raw(px - nx * bend / 200, py - ny * bend / 200)
-    cb = gl_raw(px - nx * bend / 160, py - ny * bend / 160)
+    ; a rounded bezel: its slope, and so the bend, is steep at the very edge and gone B px in
+    t = depth * 256 / B
+    rise = isqrt(512 * t - t * t)
+    off = (256 - t) * B / (rise + 24)
+    if off > B
+      off = B
+    end
+    off = off * off / B
+    ; each colour bends by its own amount: that is the fringe of colour along the edge
+    kr = off * 14 / 16
+    kb = off * 18 / 16
+    cr = gl_raw(px - nx * kr / 256, py - ny * kr / 256)
+    cg = gl_raw(px - nx * off / 256, py - ny * off / 256)
+    cb = gl_raw(px - nx * kb / 256, py - ny * kb / 256)
     lens = (cr & 0xff0000) | (cg & 0x00ff00) | (cb & 0x0000ff)
     lens = mix(lens, fxget(FX_TINT), fxget(FX_ALPHA) / 3)
-    c = mix(body, lens, e * 256 / GL_BAND)
+    fade = 256 - t
+    c = mix(body, lens, clamp(fade * 3 / 2, 0, 256))
     if depth < 2
-      k = 34
-      if ny < 0
-        k = 34 - ny / 3
+      ; light from the upper left catches the near edge and, more softly, the far one
+      facing = (0 - nx - ny) * 181 / 256
+      k = 40 + iabs(facing) * 100 / 256
+      if facing < 0
+        k = 40 + iabs(facing) * 60 / 256
       end
       ; the highlight that follows the pointer
       dx = px - gget(G_MX)
@@ -156,7 +190,7 @@ fn gl_rim fb:buf px:i64 py:i64 d:i64 body:i64
       if q < 40000
         k += (40000 - q) * 150 / 40000
       end
-      c = mix(c, 0xffffff, clamp(k, 0, 220))
+      c = mix(c, 0xffffff, clamp(k, 0, 230))
     end
   end
   if cov >= 256
@@ -178,6 +212,16 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   gv_set(6, w)
   gv_set(7, h)
   gv_set(8, r)
+  ; a deep bezel on windows and sheets, a shallow one on bars
+  B = 22
+  if h < 120
+    B = 12
+  end
+  gv_set(9, B)
+  gl_keep(fb, x - B, y - B, x + w + B, y + B * 2)
+  gl_keep(fb, x - B, y + h - B * 2, x + w + B, y + h + B)
+  gl_keep(fb, x - B, y + B * 2, x + B * 2, y + h - B * 2)
+  gl_keep(fb, x + w - B * 2, y + B * 2, x + w + B, y + h - B * 2)
   gl_take(fb, x, y, w, h)
   fx_rect(x, y, w, h, r)
   tint = fxget(FX_TINT)
@@ -200,8 +244,8 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   x0 = clamp(x, 0, W)
   x1 = clamp(x + w, 0, W)
   edge = r
-  if edge < GL_BAND
-    edge = GL_BAND
+  if edge < B
+    edge = B
   end
   for py y0 y1
     ; one tinted line of the blurred image, between the two nearest small rows
@@ -220,8 +264,8 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
     if py >= y + h - edge
       full = 1
     end
-    lo = x + GL_BAND
-    hi = x + w - GL_BAND
+    lo = x + B
+    hi = x + w - B
     if full == 1
       lo = x1
       hi = x1

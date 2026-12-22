@@ -928,9 +928,9 @@ fn draw_window fb:buf id:i64
     sh = 120
   end
   call glass_shadow fb 10 26 sh
-  ma = 226
+  ma = 178
   if eq f id
-    ma = 246
+    ma = 198
   end
   call fxset FX_STR 300
   call material surf ma 16 3 12

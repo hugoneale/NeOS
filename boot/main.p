@@ -511,7 +511,7 @@ fn build_static scr:i64 !hw
     ; the plain warm white of the Lava Lamp Liquid render
     n = mul SW SH
     for i 0 n
-      st32 fb i 0x14060c
+      st32 fb i 0x1a0820
     end
   end
   if eq scr SC_OFF
