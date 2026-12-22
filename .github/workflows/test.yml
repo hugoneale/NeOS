@@ -22,10 +22,16 @@ jobs:
       run:
         working-directory: NeOS
     steps:
-      - uses: actions/checkout@v4
-        with: {path: NeOS}
-      - uses: actions/checkout@v4
-        with: {repository: hugoneale/P-Language, path: P-Language}
+      # plain git: these repositories use SHA-256 object names, which actions/checkout@v4 cannot fetch
+      - name: fetch NeOS and P-Language
+        working-directory: .
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" NeOS
+          git -C NeOS fetch -q --depth 1 origin "$REF"
+          git -C NeOS checkout -q --detach FETCH_HEAD
+          git clone -q --depth 1 https://github.com/hugoneale/P-Type P-Language
       - run: tools/setup.sh
       - run: ${{ matrix.run }}
       - uses: actions/upload-artifact@v4
