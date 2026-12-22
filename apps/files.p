@@ -68,6 +68,11 @@ fn name_ext ino:i64 a:i64 b:i64 c:i64 -> i64
   ret 1
 endfn
 
+; the last three letters of a name of n bytes as one number
+fn name_tail t:buf n:i64 -> i64
+  ret (t[n - 3] << 16) | (t[n - 2] << 8) | t[n - 1]
+endfn
+
 ; 0 other, 1 text, 2 image
 fn file_kind ino:i64 -> i64
   if vfs_kind(ino) == VKIND_DIR
@@ -78,6 +83,24 @@ fn file_kind ino:i64 -> i64
   end
   if name_ext(ino, 98, 109, 112) != 0
     ret 2
+  end
+  if name_ext(ino, 112, 110, 103) != 0
+    ret 2
+  end
+  if name_ext(ino, 106, 112, 103) != 0
+    ret 2
+  end
+  ; .jpeg
+  t = static FTMP
+  n = vfs_name(ino, t)
+  if n > 5
+    if t[n - 5] == 46
+      if t[n - 4] == 106
+        if name_tail(t, n) == 0x706567
+          ret 2
+        end
+      end
+    end
   end
   ret 1
 endfn

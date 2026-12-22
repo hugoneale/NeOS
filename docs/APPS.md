@@ -41,7 +41,7 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 | **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, open, edit, view, calc, history, lock; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
-| **Image Viewer** | `.nim` and 24-bit `.bmp`, fit and 25 to 800 % zoom, previous and next in the folder | Missing: PNG and JPEG decoders, rotate, slideshow |
+| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
 
 ## Settings the shell reads

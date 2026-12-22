@@ -43,6 +43,14 @@ finally:
     open('build/os-boot1.log', 'w').write(q.dbg())
     q.close()
 
+import re
+m = re.search(r'sys (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)', open('build/os-boot1.log').read())
+load, ram, ramused, disk, free, cpus = map(int, m.groups()) if m else (0,) * 6
+size = (os.path.getsize(DISK) - 16528 * 512) // 1024                # the volume: from its first sector to the end of the drive
+print('measured: load %d %%, memory %d of %d MiB, drive %d of %d KiB free (volume %d KiB), %d CPU' % (load, ramused, ram, free, disk, size, cpus))
+check(0 < load <= 100 and 0 < ramused < ram and cpus == 1, 'the desktop gets measured load, memory and CPU count')
+check(size * 0.9 < disk < size and 0 < free < disk, 'the desktop gets the size and free space of the drive')
+
 def red_bands(img):
     """number of separate text lines drawn in the terminal's red (prompt and error lines)"""
     r = img[60:700, 20:1500]

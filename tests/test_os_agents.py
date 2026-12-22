@@ -21,7 +21,7 @@ def shot(q, name):
     q.shot('/tmp/%s.ppm' % name)
     return np.asarray(Image.open('/tmp/%s.ppm' % name).convert('RGB'), dtype=np.int16)
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-m', '512'])
+q = Q(DISK, kernel='build/neos-os.bin')
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret'); time.sleep(50)

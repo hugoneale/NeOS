@@ -1367,6 +1367,8 @@ fn neboot_main -> i64 !hw
   end
   call sset S_LS 255
   loop
+    r0 = rdtsc
+    p0 = call sget S_LP
     for i 0 64
       k = call kbd_poll
       if ne k 0
@@ -1522,6 +1524,18 @@ fn neboot_main -> i64 !hw
       sh = sub sh 1
       call sset S_SHAKE sh
     end
+    ; a round that began a tick or drew something was work, any other only asked whether there was some
+    p1 = call sget S_LP
+    bz = 0
+    if ne p1 p0
+      bz = 1
+    end
+    if ne f 0
+      bz = 1
+    end
+    r1 = rdtsc
+    r1 = sub r1 r0
+    call sys_round r1 bz
   end
   ret 0
 endfn

@@ -4,7 +4,8 @@
 ;       200 left, 201 right, 202 up, 203 down, 204 F4.
 const K_SUPER 255
 
-fn pw_hash -> i64
+; a quick 64-bit mix of the typed password: how accounts were stored before Argon2id
+fn pw_mix -> i64
   p = static PB
   n = call gget G_PWLEN
   h = 0xcbf29ce484222325
@@ -14,6 +15,29 @@ fn pw_hash -> i64
     h = mul h 0x100000001b3
   end
   ret h
+endfn
+
+; what is stored for the typed password. In the OS pw_slow runs Argon2id over the typing buffer (boot/os.p); the builds that keep
+; nothing, the simulator and the stand-alone NeBoot, hand the quick value back
+fn pw_hash -> i64
+  h = call pw_mix
+  h = call pw_slow h
+  ret h
+endfn
+
+; 1 when the typed password is the account's. An account from before Argon2id is stored the new way once its password was right
+fn pw_ok -> i64
+  want = call gget G_PWHASH
+  h = call pw_hash
+  if eq h want
+    ret 1
+  end
+  o = call pw_mix
+  if eq o want
+    call gset G_PWHASH h
+    ret 1
+  end
+  ret 0
 endfn
 
 fn wipe_pw
@@ -152,10 +176,9 @@ fn do_enter_login
   if eq n 0
     ret
   end
-  h = call pw_hash
-  want = call gget G_PWHASH
+  ok = call pw_ok
   call wipe_pw
-  if eq h want
+  if eq ok 1
     call gset G_STAGE ST_DESK
     call gset G_BAD 0
     call pref_set P_FAILS 0

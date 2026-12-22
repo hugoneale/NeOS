@@ -57,6 +57,9 @@ T_SCHED|preemption shares the cpu between spinning threads
 T_PRIO|a real-time thread preempts the running one within a tick
 T_SLEEP|sleep waits at least the requested ticks
 T_IPC|call and reply between two threads, 200 round trips
+T_HWRNG|the processor's random source gives fresh values, or is absent and says so: 
+HWRYES|present
+HWRNO|absent
 T_CAPDENY|empty, wrong-right and underived capabilities are refused
 T_CAPXFER|a capability moves in a message with its rights intact
 T_REVOKE|revoking an endpoint kills every capability to it

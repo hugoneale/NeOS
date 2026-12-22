@@ -1,7 +1,7 @@
 # Running NeOS in a virtual machine
 
 `neos.iso` is self-contained: the NeOS drive (NeSecure header, asset pack, Bedrock, encrypted volume) is inside the boot
-file and runs from RAM, so no disk has to be attached. Changes (such as your password) last until the VM is shut down.
+file and runs from RAM, so no disk has to be attached. Give the VM at least 512 MB of memory. Changes (such as your password) last until the VM is shut down.
 
 | VM | Settings |
 |---|---|

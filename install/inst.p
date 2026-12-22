@@ -67,6 +67,8 @@ fn ent_word -> i64 !hw
   t = rdtsc
   e = rotl e 7
   e = xor e t
+  r = call hw_random
+  e = xor e r
   e = mul e 0x9e3779b97f4a7c15
   st64 k 5 e
   ret e

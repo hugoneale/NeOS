@@ -61,8 +61,8 @@ to a closed port refused with RST, and (virtio run) TCP server accept through a 
 - Tests (`tests/test_tls.py`) run `openssl s_server`: pinned-key handshake and a 3.7 KB multi-record download, wrong pin
   refused, chain leaf+intermediate to root, intermediate or leaf as the anchor, unknown anchor, wrong host, expired
   certificate, a leaf not signed by the intermediate, and `*.localhost` against a bare name: all refused as they should be.
-- Limits: the random number generator is a SHA-256 chain seeded from timing jitter, the MAC and the tick counter. Under a
-  virtual machine that is weak entropy; real hardware needs RDRAND/RDSEED or a proper entropy pool before keys matter.
+- Limits: the random number generator is a SHA-256 chain seeded from the processor's random source (RDRAND) where it has one, timing
+  jitter, the MAC and the tick counter. Without RDRAND, under a virtual machine, that is weak entropy.
   Constant-time behaviour has not been audited.
 
 ## Wi-Fi station (W1-W4): `sha1.p aes.p wifi.p`

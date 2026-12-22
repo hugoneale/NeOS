@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
-          - {name: apps, run: "python3 tests/test_apps.py && python3 tests/test_ux.py"}
+          - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
+          - {name: apps, run: "python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_ux.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: restart, run: "python3 tests/test_os.py"}
     name: ${{ matrix.name }}

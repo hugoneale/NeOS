@@ -1,4 +1,4 @@
-; apps/viewer.p: Image Viewer. Decodes .nim (NeOS raw: "NIM1", u16 w, u16 h, RGB bytes) and 24-bit uncompressed .bmp
+; apps/viewer.p: Image Viewer. PNG and JPEG (apps/pic.p) are known by their first bytes, whatever the file is called. Also decodes .nim (NeOS raw: "NIM1", u16 w, u16 h, RGB bytes) and 24-bit uncompressed .bmp
 ; into a 32-bit buffer, shows it fitted or at 25..800 % (nearest neighbour), and steps through the images in the folder.
 ; Also owns the seed images in Pictures, generated in P-Type (lava lamp, sunset, test bars, one BMP).
 const I_INO 0
@@ -6,9 +6,9 @@ const I_W 1
 const I_H 2
 const I_ZOOM 3
 const I_ERR 4
-const IMW 640
-const IMH 480
-static VIMG 1228800
+; the size in the file, larger than I_W x I_H when the picture was averaged down
+const I_SW 5
+const I_SH 6
 static VTMP 64
 
 fn view_init win:i64
@@ -36,6 +36,26 @@ fn view_load win:i64 ino:i64
   as_set(win, I_W, 0)
   as_set(win, I_H, 0)
   im = static VIMG
+  as_set(win, I_SW, 0)
+  sig = vrd(ino, 0, 4)
+  pic = 0
+  if sig == 0x474e5089
+    pic = 1
+  end
+  if sig & 0xffffff == 0xffd8ff
+    pic = 1
+  end
+  if pic != 0
+    rc = pic_load(vget(ino, V_OFF), vget(ino, V_SIZE))
+    as_set(win, I_ERR, rc)
+    if rc == 0
+      as_set(win, I_W, pic_get(PC_OW))
+      as_set(win, I_H, pic_get(PC_OH))
+      as_set(win, I_SW, pic_get(PC_SW))
+      as_set(win, I_SH, pic_get(PC_SH))
+    end
+    ret
+  end
   if name_ext(ino, 110, 105, 109) != 0
     if vrd(ino, 0, 4) != 0x314d494e
       as_set(win, I_ERR, 1)
@@ -255,6 +275,10 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     cy = y + h - 40
     cwid = dt(F_SMALL, x + 28, cy, ns, mut)
     cb = static VTMP
+    if as_get(win, I_SW) > 0
+      iw = as_get(win, I_SW)
+      ih = as_get(win, I_SH)
+    end
     cn = uw_utoa(cb, 0, iw)
     cb[cn] = 32
     cb[cn + 1] = 140

@@ -3,6 +3,7 @@
 ;   K code mods               key
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
+;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -20,6 +21,8 @@ static PPM 6220900
 static IN 65536
 static OUTB 8
 static HDR 32
+; scratch memory of the JPEG decoder; in the OS it is shared with the password check
+static AMEM 25165824
 static CUR 8
 
 ; the asset pack (build/assets.bin) comes first on stdin, then the script
@@ -223,6 +226,17 @@ fn main -> i64 !os
       call sim_clock
       call shell_tick
     end
+    if eq op 87
+      if ge bb 256
+        call vfs_trunc a 0
+      else
+        o1 = static OUTB
+        st8 o1 0 bb
+        so = slice o1 0 1
+        sz = call afs_size a
+        wr = call afs_write a sz so 1
+      end
+    end
     if eq op 82
       ; R: render a frame without writing it (apps register their click regions while they draw)
       call sim_clock
@@ -291,4 +305,9 @@ fn main -> i64 !os
     end
   end
   ret bad
+endfn
+
+; accounts are not kept here, so the quick password value is enough
+fn pw_slow h:i64 -> i64
+  ret h
 endfn

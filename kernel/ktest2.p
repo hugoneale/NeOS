@@ -251,6 +251,43 @@ fn k2_heap_tests !hw
   call t_begin ok
   call pr_T_HEAPLEAK
   call knl
+  ; the processor's random source: 64 draws that differ from their neighbours, or nothing at all when there is none
+  n0 = 0
+  rep = 0
+  last = 0
+  for i 0 64
+    r = call hw_random
+    if eq r 0
+      n0 = add n0 1
+    else
+      if eq r last
+        rep = add rep 1
+      end
+    end
+    last = r
+  end
+  f = cpuid 1 2
+  f = shr f 30
+  f = and f 1
+  want = 64
+  if ne f 0
+    want = 0
+  end
+  ok = 1
+  if ne n0 want
+    ok = 0
+  end
+  if ne rep 0
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_HWRNG
+  if ne f 0
+    call pr_HWRYES
+  else
+    call pr_HWRNO
+  end
+  call knl
 endfn
 
 ; faults on purpose, selected from the kernel command line by the boot tests

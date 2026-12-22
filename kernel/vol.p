@@ -647,8 +647,8 @@ fn vol_write src:buf bno:i64 -> i64 !hw
   ret 0
 endfn
 
-; 16 bytes of randomness into out at off: TSC and the tick counter hashed with SHA-256.
-; (A hardware RNG driver is a WS3 item; until then the entropy is timing only, which the roadmap lists as a risk.)
+; 16 bytes of randomness into out at off: the processor's random source (kernel/hwrng.p) with the time-stamp counter and a running
+; counter, hashed with SHA-256. On a processor without that source the entropy is timing only.
 fn vol_random out:buf off:i64 !hw
   m = static SHM
   v = static VST
@@ -657,6 +657,8 @@ fn vol_random out:buf off:i64 !hw
     e = rdtsc
     c = add c 1
     e = xor e c
+    r = call hw_random
+    e = xor e r
     e = mul e 0x9e3779b97f4a7c15
     st64 m i e
   end

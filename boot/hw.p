@@ -404,6 +404,8 @@ fn entropy_word !hw -> i64
   s = inb 0x71
   s = shl s 48
   e = xor e s
+  r = call hw_random
+  e = xor e r
   ret e
 endfn
 

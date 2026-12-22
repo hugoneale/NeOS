@@ -1,7 +1,6 @@
 ; T5: a small random generator for key exchange: a SHA-256 hash chain seeded from the time-stamp counter sampled
-; around many short waits (timing jitter), the adapter's MAC address and the tick counters. HONEST NOTE: under a
-; virtual machine this is weak entropy; a hardware source (RDRAND/RDSEED, TPM, virtio-rng) is the proper fix and is
-; tracked in docs/NETWORK.md.
+; around many short waits (timing jitter), the processor's random source (kernel/hwrng.p) where it has one, the adapter's MAC
+; address and the tick counters. Without that source, under a virtual machine, this is weak entropy.
 static RNGS 256
 static RNGO 32
 
@@ -12,6 +11,8 @@ fn rng_seed !hw
   call sha_init ctx
   for i 0 512
     t = rdtsc
+    r = call hw_random
+    t = xor t r
     st64 s 0 t
     call sha_update ctx sa 8
     for j 0 40
