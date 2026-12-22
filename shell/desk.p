@@ -627,8 +627,8 @@ fn desk_res
   if ok != 0
     secs = sys_get(SYS_UP)
   end
-  v = dnum(F_SMALL, x + 390, y + 266, secs, mut)
-  r = t_small(x + 394 + v, y + 266, T_SECS, mut)
+  v = dnum(F_SMALL, x + 330, y + 266, secs, mut)
+  r = t_small(x + 336 + v, y + 266, T_SECS, mut)
   r = t_small(x + 26, y + 296, T_OPEN, mut)
   row = 0
   for i 1 WMAXW
