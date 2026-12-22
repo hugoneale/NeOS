@@ -46,7 +46,7 @@ fn files_path k:i64 -> i64
   ret afs_resolve(1, s)
 endfn
 
-fn lower c:i64 -> i64
+fn files_lower c:i64 -> i64
   if c >= 65
     if c <= 90
       ret c + 32
@@ -66,7 +66,7 @@ fn files_match win:i64 ino:i64 -> i64
     k = 0
     good = 1
     while k < qn
-      if lower(nb[at + k]) != lower(q[win * 32 + k])
+      if files_lower(nb[at + k]) != files_lower(q[win * 32 + k])
         good = 0
       end
       k += 1
