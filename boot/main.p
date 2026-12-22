@@ -520,7 +520,7 @@ fn build_static scr:i64 !hw
     ; the plain warm white of the Lava Lamp Liquid render
     n = mul SW SH
     for i 0 n
-      st32 fb i 0xf8f3f2
+      st32 fb i 0x14060c
     end
   end
   if eq scr SC_OFF
@@ -1232,6 +1232,7 @@ fn mouse_dispatch !hw
   if eq scr SC_NEOS
     sh = call sget S_SHELL
     if eq sh 1
+      call sset S_FORCE 1
       if eq mv 1
         call shell_event 1 x y
       end
@@ -1375,6 +1376,18 @@ fn neboot_main -> i64 !hw
       end
     end
     call mouse_dispatch
+    pw = call gget G_POWER
+    if ne pw 0
+      call gset G_POWER 0
+      ; 1 restart, 2 shut down; the power screen wants 2 for restart, 1 for off
+      act = 2
+      if eq pw 2
+        act = 1
+      end
+      call sset S_ACT act
+      call sset S_TMR 0
+      call sset S_SCR SC_OFF
+    end
     t = call ms_now
     call mo_clock_set t
     call work_step

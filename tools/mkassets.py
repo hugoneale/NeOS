@@ -20,7 +20,7 @@ FONTS = [  # name, file, px
     ('F_BODY', OUTFIT % '400', 18), ('F_SMALL', OUTFIT % '400', 16), ('F_ROWT', OUTFIT % '500', 22),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', OUTFIT % '500', 31),
-    ('F_BTN', OUTFIT % '500', 19), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', OUTFIT % '500', 14),
+    ('F_BTN', OUTFIT % '500', 19), ('F_CLOCK', OUTFIT % '300', 150), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', OUTFIT % '500', 14),
 ]
 BG = (253, 246, 246)
 
@@ -37,6 +37,7 @@ def font_blob(path, px):
     for code in range(144):
         ch = chr(code) if code < 128 else (EXTRA[code - 128] if code - 128 < len(EXTRA) else ' ')
         if code < 32: ch = ' '
+        if px >= 120 and ch not in '0123456789:': ch = ' '   # the login clock only draws the time: keep the pack small
         g = f if (ord(ch) in cmap or fb is None) else fb
         m = g.getmask2(ch, mode='L')
         mask, (ox, oy) = m[0], m[1]
@@ -154,9 +155,15 @@ def main(out_bin, out_p):
     shell, liq, flat, uflow, lpx, lpy = lava_layers()
     images += [('I_LSHELL', shell), ('I_LLIQ', liq), ('I_LFLAT', flat),
                ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]
+    # agent characters (tools/mkagentframes.js): strips of AG_FRAMES square frames, frame f starts f*AG_SIZE rows down
+    for i, key in enumerate(['quack', 'gremlin', 'wrench', 'herald', 'kestrel']):
+        for m, mood in enumerate(['sleep', 'idle', 'working']):
+            strip = Image.open(os.path.join(ROOT, 'assets/src/agents/%s-%s.png' % (key, mood))).convert('RGBA')
+            images.append(('I_AG%d' % (i * 3 + m), strip))
     for name, img in images:
         align(); base = len(pack); pack += premul(img)
         consts += [(name, base), (name + '_W', img.width), (name + '_H', img.height)]
+    consts += [('AG_SIZE', 48), ('AG_FRAMES', 4), ('AG_STEP', consts[[k for k, _ in consts].index('I_AG1')][1] - consts[[k for k, _ in consts].index('I_AG0')][1])]
     align(); base = len(pack); pack += uflow.astype('<u2').tobytes()
     consts += [('U_FLOW', base), ('L_W', shell.width), ('L_H', shell.height), ('L_X', L_X), ('L_Y', L_Y),
                ('L_PX', lpx), ('L_PY', lpy)]

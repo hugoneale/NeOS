@@ -78,6 +78,36 @@ const T_X 74
 const T_MINUS 75
 const T_SHUT 76
 const T_GS6 77
+const T_CREW 78
+const T_NOWEB 79
+const T_M_ABOUT 80
+const T_M_LOCK 81
+const T_M_RESTART 82
+const T_M_SHUTDOWN 83
+const T_M_OPENFILES 84
+const T_M_NEWDOC 85
+const T_M_NEWTERM 86
+const T_M_CLOSE 87
+const T_M_SAVE 88
+const T_M_FIND 89
+const T_M_UNDO 90
+const T_M_COPY 91
+const T_M_PASTE 92
+const T_M_THEME 93
+const T_M_STILL 94
+const T_M_MOTION 95
+const T_M_MIN 96
+const T_M_MAX 97
+const T_M_TILE 98
+const T_M_SEARCH 99
+const T_W_NOWIN 100
+const T_W_EDITOR 101
+const T_W_CLIP 102
+const T_W_AUDIO 103
+const T_W_RADIO 104
+const T_W_WIPE 105
+const T_W_SEND 106
+const T_W_VEGA 107
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -469,13 +499,12 @@ fn text k:i64 -> i64
     st64 b 1 0x7372756f79
     n = 13
   end
-  ; 'Animated lava lamp background'
+  ; 'Moving liquid wallpaper'
   if eq k T_LAVA_T
-    st64 b 0 0x646574616d696e41
-    st64 b 1 0x616c206176616c20
-    st64 b 2 0x676b63616220706d
-    st64 b 3 0x646e756f72
-    n = 29
+    st64 b 0 0x6c20676e69766f4d
+    st64 b 1 0x6177206469757169
+    st64 b 2 0x72657061706c6c
+    n = 23
   end
   ; 'Show tips at sign-in'
   if eq k T_TIPS_T
@@ -583,6 +612,213 @@ fn text k:i64 -> i64
     st64 b 6 0x6e492065736f6f68
     st64 b 7 0x6c6c617473
     n = 61
+  end
+  ; 'Your crew is asleep. Sign in to wake them.'
+  if eq k T_CREW
+    st64 b 0 0x6572632072756f59
+    st64 b 1 0x6c73612073692077
+    st64 b 2 0x676953202e706565
+    st64 b 3 0x206f74206e69206e
+    st64 b 4 0x65687420656b6177
+    st64 b 5 0x2e6d
+    n = 42
+  end
+  ; 'No browser engine yet'
+  if eq k T_NOWEB
+    st64 b 0 0x73776f7262206f4e
+    st64 b 1 0x6e69676e65207265
+    st64 b 2 0x7465792065
+    n = 21
+  end
+  ; 'About NeOS'
+  if eq k T_M_ABOUT
+    st64 b 0 0x654e2074756f6241
+    st64 b 1 0x534f
+    n = 10
+  end
+  ; 'Lock'
+  if eq k T_M_LOCK
+    st64 b 0 0x6b636f4c
+    n = 4
+  end
+  ; 'Restart'
+  if eq k T_M_RESTART
+    st64 b 0 0x74726174736552
+    n = 7
+  end
+  ; 'Shut down'
+  if eq k T_M_SHUTDOWN
+    st64 b 0 0x776f642074756853
+    st64 b 1 0x6e
+    n = 9
+  end
+  ; 'Open Files'
+  if eq k T_M_OPENFILES
+    st64 b 0 0x6c6946206e65704f
+    st64 b 1 0x7365
+    n = 10
+  end
+  ; 'Open the Editor'
+  if eq k T_M_NEWDOC
+    st64 b 0 0x656874206e65704f
+    st64 b 1 0x726f7469644520
+    n = 15
+  end
+  ; 'Open the Terminal'
+  if eq k T_M_NEWTERM
+    st64 b 0 0x656874206e65704f
+    st64 b 1 0x616e696d72655420
+    st64 b 2 0x6c
+    n = 17
+  end
+  ; 'Close window'
+  if eq k T_M_CLOSE
+    st64 b 0 0x69772065736f6c43
+    st64 b 1 0x776f646e
+    n = 12
+  end
+  ; 'Save          Ctrl+S'
+  if eq k T_M_SAVE
+    st64 b 0 0x2020202065766153
+    st64 b 1 0x7443202020202020
+    st64 b 2 0x532b6c72
+    n = 20
+  end
+  ; 'Find          Ctrl+F'
+  if eq k T_M_FIND
+    st64 b 0 0x20202020646e6946
+    st64 b 1 0x7443202020202020
+    st64 b 2 0x462b6c72
+    n = 20
+  end
+  ; 'Undo'
+  if eq k T_M_UNDO
+    st64 b 0 0x6f646e55
+    n = 4
+  end
+  ; 'Copy'
+  if eq k T_M_COPY
+    st64 b 0 0x79706f43
+    n = 4
+  end
+  ; 'Paste'
+  if eq k T_M_PASTE
+    st64 b 0 0x6574736150
+    n = 5
+  end
+  ; 'Switch dark or light'
+  if eq k T_M_THEME
+    st64 b 0 0x6420686374697753
+    st64 b 1 0x6c20726f206b7261
+    st64 b 2 0x74686769
+    n = 20
+  end
+  ; 'Still or moving wallpaper'
+  if eq k T_M_STILL
+    st64 b 0 0x726f206c6c697453
+    st64 b 1 0x20676e69766f6d20
+    st64 b 2 0x657061706c6c6177
+    st64 b 3 0x72
+    n = 25
+  end
+  ; 'Reduce motion on or off'
+  if eq k T_M_MOTION
+    st64 b 0 0x6d20656375646552
+    st64 b 1 0x6e6f206e6f69746f
+    st64 b 2 0x66666f20726f20
+    n = 23
+  end
+  ; 'Minimise'
+  if eq k T_M_MIN
+    st64 b 0 0x6573696d696e694d
+    n = 8
+  end
+  ; 'Maximise or restore'
+  if eq k T_M_MAX
+    st64 b 0 0x6573696d6978614d
+    st64 b 1 0x7473657220726f20
+    st64 b 2 0x65726f
+    n = 19
+  end
+  ; 'Tile terminals'
+  if eq k T_M_TILE
+    st64 b 0 0x72657420656c6954
+    st64 b 1 0x736c616e696d
+    n = 14
+  end
+  ; 'Search apps'
+  if eq k T_M_SEARCH
+    st64 b 0 0x6120686372616553
+    st64 b 1 0x737070
+    n = 11
+  end
+  ; 'Open a window first'
+  if eq k T_W_NOWIN
+    st64 b 0 0x772061206e65704f
+    st64 b 1 0x696620776f646e69
+    st64 b 2 0x747372
+    n = 19
+  end
+  ; 'Works in the Editor'
+  if eq k T_W_EDITOR
+    st64 b 0 0x6e6920736b726f57
+    st64 b 1 0x6964452065687420
+    st64 b 2 0x726f74
+    n = 19
+  end
+  ; 'There is no clipboard or undo yet'
+  if eq k T_W_CLIP
+    st64 b 0 0x7369206572656854
+    st64 b 1 0x70696c63206f6e20
+    st64 b 2 0x726f206472616f62
+    st64 b 3 0x6579206f646e7520
+    st64 b 4 0x74
+    n = 33
+  end
+  ; 'No sound driver for volume yet'
+  if eq k T_W_AUDIO
+    st64 b 0 0x646e756f73206f4e
+    st64 b 1 0x2072657669726420
+    st64 b 2 0x756c6f7620726f66
+    st64 b 3 0x74657920656d
+    n = 30
+  end
+  ; 'This switch is not connected to the driver yet'
+  if eq k T_W_RADIO
+    st64 b 0 0x6977732073696854
+    st64 b 1 0x6e20736920686374
+    st64 b 2 0x656e6e6f6320746f
+    st64 b 3 0x206f742064657463
+    st64 b 4 0x7669726420656874
+    st64 b 5 0x746579207265
+    n = 46
+  end
+  ; 'NeOS does not wipe drives in this release'
+  if eq k T_W_WIPE
+    st64 b 0 0x656f6420534f654e
+    st64 b 1 0x697720746f6e2073
+    st64 b 2 0x6576697264206570
+    st64 b 3 0x696874206e692073
+    st64 b 4 0x7361656c65722073
+    st64 b 5 0x65
+    n = 41
+  end
+  ; 'NeOS sends nothing off this computer'
+  if eq k T_W_SEND
+    st64 b 0 0x6e657320534f654e
+    st64 b 1 0x6968746f6e207364
+    st64 b 2 0x742066666f20676e
+    st64 b 3 0x706d6f6320736968
+    st64 b 4 0x72657475
+    n = 36
+  end
+  ; 'VEGA cannot be turned off yet'
+  if eq k T_W_VEGA
+    st64 b 0 0x6e61632041474556
+    st64 b 1 0x7420656220746f6e
+    st64 b 2 0x666f2064656e7275
+    st64 b 3 0x7465792066
+    n = 29
   end
   ret n
 endfn

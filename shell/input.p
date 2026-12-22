@@ -148,6 +148,10 @@ fn do_enter_login
     ret
   end
   n = call gget G_PWLEN
+  ; Enter on an empty field is not an attempt
+  if eq n 0
+    ret
+  end
   h = call pw_hash
   want = call gget G_PWHASH
   call wipe_pw
@@ -421,6 +425,59 @@ endfn
 
 fn shell_key c:i64 mods:i64
   st = call gget G_STAGE
+  if eq c 9
+    free = 0
+    if ne st ST_DESK
+      free = 1
+    end
+    if eq mods 4
+      free = 1
+    end
+    s = call gget G_START
+    if ne s 0
+      free = 1
+    end
+    om = call gget G_MENU
+    if ne om 0
+      free = 1
+    end
+    f = call gget G_FOCUS
+    if eq f 0
+      free = 1
+    end
+    if eq free 1
+      call ux_next
+      ret
+    end
+  end
+  if eq c 27
+    om = call gget G_MENU
+    kf = call gget G_KF
+    or_ = add om kf
+    if ne or_ 0
+      call gset G_MENU 0
+      call gset G_KF 0
+      ret
+    end
+  end
+  kf = call gget G_KF
+  if ne kf 0
+    act = 0
+    if eq c 10
+      act = 1
+    end
+    if eq c 13
+      act = 1
+    end
+    if eq act 1
+      r = call ux_enter
+      call gset G_KF 0
+      if eq r 1
+        ret
+      end
+    end
+    call gset G_KF 0
+  end
   if eq st ST_SETUP
     call key_setup c
   end
@@ -467,6 +524,16 @@ endfn
 fn shell_move x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
+  call lq_wake x y
+  om = call gget G_MENU
+  if ne om 0
+    k = call ux_key x y
+    t = sub k UX_MENUT
+    if ult t 6
+      t = add t 1
+      call gset G_MENU t
+    end
+  end
   d = call gget G_DRAG
   if eq d 0
     ret
@@ -513,9 +580,187 @@ fn shell_move x:i64 y:i64
   end
 endfn
 
+; a press shows at once (the control sinks, the liquid ripples); nothing acts until the button comes up on it
 fn shell_down x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
+  call lq_drop x y 900
+  key = call ux_key x y
+  call gset G_PRESS key
+  call gset G_BTN 1
+  call gset G_PX x
+  call gset G_PY y
+  call gset G_KF 0
+  st = call gget G_STAGE
+  if ne st ST_DESK
+    ret
+  end
+  s = call gget G_START
+  if ne s 0
+    ret
+  end
+  om = call gget G_MENU
+  if ne om 0
+    ret
+  end
+  H = call gget G_H
+  ty0 = sub H TASKBAND
+  if ge y ty0
+    ret
+  end
+  if lt y TOPH
+    ret
+  end
+  h = call wm_hit x y
+  id = shr h 4
+  reg = and h 15
+  if eq id 0
+    ret
+  end
+  call wm_raise id
+  if eq reg H_TITLE
+    ; twice on a title bar within 400 ms: maximise or restore
+    now = call mo_clock
+    last = call gget G_CLICKT
+    lw = call gget G_CLICKW
+    call gset G_CLICKT now
+    call gset G_CLICKW id
+    if eq lw id
+      dt = sub now last
+      if lt dt 400
+        call gset G_CLICKW 0
+        call wm_toggle_max id
+        ret
+      end
+    end
+    wx = call wget id W_X
+    wy = call wget id W_Y
+    ox = sub x wx
+    oy = sub y wy
+    call gset G_DRAG id
+    call gset G_DKIND 1
+    call gset G_DOX ox
+    call gset G_DOY oy
+  end
+  if eq reg H_GRIP
+    m = call wget id W_MODE
+    if eq m M_NORMAL
+      call gset G_DRAG id
+      call gset G_DKIND 2
+    end
+  end
+endfn
+
+fn settings_open sec:i64
+  call launch 4
+  id = call wm_find 4
+  if ne id 0
+    call as_set id SS_SEC sec
+  end
+endfn
+
+fn power_do i:i64
+  call gset G_START 0
+  if eq i 0
+    call gset G_STAGE ST_LOGIN
+    call gset G_BAD 0
+    ret
+  end
+  ; restart (1) and shut down (2) belong to the host, which reads G_POWER
+  call gset G_POWER i
+endfn
+
+fn menu_do m:i64 i:i64
+  why = call menu_why m i
+  if ne why 0
+    ret
+  end
+  f = call gget G_FOCUS
+  if eq m 0
+    if eq i 0
+      call settings_open 8
+    end
+    if eq i 1
+      call launch 4
+    end
+    if ge i 2
+      p = sub i 2
+      call power_do p
+    end
+  end
+  if eq m 1
+    if eq i 0
+      call launch 1
+    end
+    if eq i 1
+      call launch 5
+    end
+    if eq i 2
+      call launch 3
+    end
+    if eq i 3
+      call wm_close f
+    end
+  end
+  if eq m 2
+    if eq i 0
+      call apps_key f 115 4
+    end
+    if eq i 1
+      call apps_key f 102 4
+    end
+  end
+  if eq m 3
+    if eq i 0
+      v = call ss_get S_DARK
+      v = sub 1 v
+      call ss_put S_DARK v
+    end
+    if eq i 1
+      call toggle_pref P_NOLAVA
+    end
+    if eq i 2
+      call set_flip S_REDUCE
+      v = call ss_get S_REDUCE
+      v = mul v 11
+      v = add v 1
+      call mo_speed_set v
+    end
+    if eq i 3
+      call launch 9
+    end
+  end
+  if eq m 4
+    if eq i 0
+      call wm_minimise f
+    end
+    if eq i 1
+      call wm_toggle_max f
+    end
+    if eq i 2
+      call wm_tile
+    end
+  end
+  if eq m 5
+    if eq i 0
+      call launch_welcome
+    end
+    if eq i 1
+      call start_toggle
+    end
+  end
+endfn
+
+fn launch_welcome
+  id = call wm_find 0
+  if eq id 0
+    id = call wm_open 0
+  else
+    call wm_restore id
+  end
+endfn
+
+fn shell_click x:i64 y:i64 key:i64
   st = call gget G_STAGE
   H = call gget G_H
   W = call gget G_W
@@ -539,6 +784,78 @@ fn shell_down x:i64 y:i64
     end
     ret
   end
+  id = and key 4095
+  if ge id UX_OFF
+    if lt id 2048
+      ret
+    end
+  end
+  om = call gget G_MENU
+  if ne om 0
+    call gset G_MENU 0
+    ni = sub id UX_ITEM
+    if ult ni 8
+      m = sub om 1
+      call menu_do m ni
+      ret
+    end
+    t = sub id UX_MENUT
+    if ult t 6
+      t = add t 1
+      if ne t om
+        call gset G_MENU t
+      end
+    end
+    ret
+  end
+  kw = shr key 12
+  if eq kw 0
+    t = sub id UX_MENUT
+    if ult t 6
+      t = add t 1
+      call gset G_MENU t
+      call gset G_START 0
+      ret
+    end
+    t = sub id UX_PIN
+    if ult t NAPPS
+      if ne id 0
+        call launch t
+        ret
+      end
+    end
+    t = sub id UX_POWER
+    if ult t 3
+      call power_do t
+      ret
+    end
+    if eq id UX_NET
+      call settings_open 2
+      ret
+    end
+    if eq id UX_CLOCK
+      call settings_open 6
+      ret
+    end
+    t = sub id UX_AGENT
+    if ult t 5
+      call launch 9
+      ret
+    end
+    t = sub id UX_DOCK
+    if ult t NAPPS
+      call taskbar_click t
+      ret
+    end
+    if eq id UX_START
+      call start_toggle
+      ret
+    end
+    if eq id UX_SEARCH
+      call start_toggle
+      ret
+    end
+  end
   s = call gget G_START
   if ne s 0
     sx = call sp_x
@@ -547,53 +864,16 @@ fn shell_down x:i64 y:i64
     dy = sub y sy
     if ult dx SP_W
       if ult dy SP_H
-        ql = call gget G_QLEN
-        if eq ql 0
-          ry = sub dy 124
-          if ult ry 360
-            r = udiv ry 120
-            cx = sub dx 32
-            c = udiv cx 190
-            if lt c 3
-              a = mul r 3
-              a = add a c
-              a = add a 1
-              if lt a NAPPS
-                call launch a
-              end
-            end
-          end
-        end
         ret
       end
     end
     call gset G_START 0
   end
-  ; taskbar
-  tx0 = sub W TBW
-  tx0 = shr tx0 1
-  ty0 = sub H TASKBAND
-  dx = sub x tx0
-  if ge y ty0
-    if lt y H
-      i = NAPPS
-      if ult dx TBW
-        i = udiv dx TB_ITEM
-      end
-      if lt i NAPPS
-        if eq i 0
-          call taskbar_click 0
-        else
-          call taskbar_click i
-        end
-      end
-      ret
-    end
-  end
   if lt y TOPH
-    if lt x 44
-      call start_toggle
-    end
+    ret
+  end
+  ty0 = sub H TASKBAND
+  if ge y ty0
     ret
   end
   h = call wm_hit x y
@@ -619,23 +899,6 @@ fn shell_down x:i64 y:i64
     call wm_minimise id
     ret
   end
-  if eq reg H_TITLE
-    wx = call wget id W_X
-    wy = call wget id W_Y
-    ox = sub x wx
-    oy = sub y wy
-    call gset G_DRAG id
-    call gset G_DKIND 1
-    call gset G_DOX ox
-    call gset G_DOY oy
-  end
-  if eq reg H_GRIP
-    m = call wget id W_MODE
-    if eq m M_NORMAL
-      call gset G_DRAG id
-      call gset G_DKIND 2
-    end
-  end
 endfn
 
 fn shell_up x:i64 y:i64
@@ -651,6 +914,32 @@ fn shell_up x:i64 y:i64
   end
   call gset G_DRAG 0
   call gset G_PREVIEW 0
+  call gset G_BTN 0
+  if ne d 0
+    ret
+  end
+  ; act only where the press began: sliding off a control cancels it
+  key = call ux_key x y
+  want = call gget G_PRESS
+  call gset G_PRESS 0
+  if ne key want
+    ret
+  end
+  if eq key 0
+    px = call gget G_PX
+    py = call gget G_PY
+    dx = sub x px
+    dy = sub y py
+    dx = add dx 8
+    dy = add dy 8
+    if uge dx 16
+      ret
+    end
+    if uge dy 16
+      ret
+    end
+  end
+  call shell_click x y key
 endfn
 
 fn shell_event kind:i64 a:i64 b:i64

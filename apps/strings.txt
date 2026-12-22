@@ -196,7 +196,7 @@ ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
 ST_WALL|Wallpaper
-ST_WALL_V|Lava Lamp Liquid
+ST_WALL_V|Liquid
 ST_WIFI|Wi-Fi
 ST_WIFI_D|Wireless networks.
 ST_BT|Bluetooth
