@@ -64,4 +64,24 @@ try:
 finally:
     open('build/os-boot2.log', 'w').write(q.dbg())
     q.close()
+
+# boot 3: Bedrock looks at a drive NeOS has used. Then the same with one bit of the superblock changed
+sys.path.insert(0, 'tests')
+from nesecure_ref import unlock, v2_open, v2_places
+d = bytearray(open(DISK, 'rb').read()); e, p = v2_places(0)
+key = unlock(d[:512], PW.encode())
+sb = v2_open(key, 0, bytes(d[e:e + 128]), bytes(d[p:p + 4096]))
+check(sb is not None and sb[:8] == b'NEFS0001', 'the file system on the drive opens with the independent reference')
+for want, what in ((b'v1', 'Bedrock finds the used drive healthy'), (b'v0', 'Bedrock reports a changed bit')):
+    q = Q(DISK, kernel='build/neos-os.bin')
+    try:
+        q.wait_for('A', 1, 90); time.sleep(1)
+        q.typ(PW); q.press('ret'); q.wait_for('E', 1, 60)
+        q.press('down'); q.press('ret')
+        t = time.time()
+        while time.time() - t < 60 and 'v0' not in q.dbg() and 'v1' not in q.dbg(): time.sleep(0.5)
+        check(want.decode() in q.dbg(), what)
+    finally:
+        q.close()
+    d[p + 100] ^= 4; open(DISK, 'wb').write(d)
 sys.exit(1 if fails else 0)

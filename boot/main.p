@@ -192,8 +192,16 @@ fn bed_check_header !hw
   call sset S_C1 c1
 endfn
 
-; Gremlin: decrypt 64 sample sectors spread over the volume
+; Gremlin: a volume NeFS lives in (header word 14 is 2) is checked block by block against its tags, by the kernel's storage
+; code. A volume that is still as NeBoot sealed it: decrypt 64 sample sectors spread over it
 fn bed_check_volume !hw
+  h = static HDR
+  f = ld64 h 14
+  if eq f 2
+    c3 = call os_vol_check
+    call sset S_C3 c3
+    ret
+  end
   good = 0
   for i 0 64
     sec = mul i 64

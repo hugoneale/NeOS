@@ -26,3 +26,8 @@ endfn
 fn pst_tick !hw
   ret
 endfn
+
+; checking a volume that NeFS lives in needs the kernel's storage code: not in this build, so it is not judged
+fn os_vol_check -> i64 !hw
+  ret 1
+endfn

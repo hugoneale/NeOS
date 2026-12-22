@@ -55,6 +55,7 @@ fn vfs_format dev:i64 pw:buf n:i64 rounds:i64 nsec:i64 -> i64 !hw
   if eq ok 0
     ret -5
   end
+  call vol2_on
   ni = shr nsec 5
   if ugt ni 8192
     ni = 8192
@@ -63,6 +64,10 @@ fn vfs_format dev:i64 pw:buf n:i64 rounds:i64 nsec:i64 -> i64 !hw
     ni = 64
   end
   rc = call nf_format ni
+  if ne rc 0
+    ret rc
+  end
+  rc = call vol2_mark
   if ne rc 0
     ret rc
   end
@@ -601,7 +606,12 @@ endfn
 
 ; put a fresh NeFS on an already unlocked volume (a drive sealed by NeBoot has the volume but no file system yet)
 fn vfs_mkfs ninodes:i64 -> i64 !hw
+  call vol2_on
   rc = call nf_format ninodes
+  if ne rc 0
+    ret rc
+  end
+  rc = call vol2_mark
   if ne rc 0
     ret rc
   end
@@ -614,13 +624,30 @@ fn vfs_mkfs ninodes:i64 -> i64 !hw
   ret 1
 endfn
 
-; mount NeFS on the volume NeBoot unlocked, on block device dev; a volume without NeFS gets a fresh one. 1 on success
+; mount NeFS on the volume NeBoot unlocked, on block device dev. 1 on success
+; A volume without NeFS gets a fresh one, but only when it certainly has none: the header says so, block 0 does not open as
+; format 2 (the mark is written last, so a drive can be complete without it), and it is no format 1 NeFS. A sealed volume that
+; does not open is damaged or changed: it is reported and left alone, never formatted over.
 fn vfs_adopt dev:i64 -> i64 !hw
   a = call vol_adopt dev
+  v = static VST
+  fm = ld64 v 7
+  if ne fm 2
+    call vol2_on
+    rc = call nf_probe
+    if eq rc 1
+      rc = call vol2_mark
+      fm = 2
+    else
+      call vol2_off
+    end
+  end
   rc = call nf_mount
-  if eq rc -2
-    rc = call vfs_mkfs 128
-    ret rc
+  if ne fm 2
+    if eq rc -2
+      rc = call vfs_mkfs 128
+      ret rc
+    end
   end
   if ne rc 0
     ret rc

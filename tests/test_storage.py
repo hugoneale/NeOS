@@ -4,10 +4,11 @@ accounts, across reboots on one disk image.   python3 tests/test_storage.py [vir
 
 Per controller: stage 1 formats and writes, stage 2 reboots and checks, stage 3 stops the machine right after a journal
 commit, stage 4 reboots and checks the journal replay. Python then opens the image with the independent NeSecure
-reference (tests/nesecure_ref.py) and checks the NeFS superblock the kernel wrote."""
+reference (tests/nesecure_ref.py) and checks the NeFS superblock the kernel wrote, that no (mount id, write number) pair is
+ever used twice, that a changed bit is reported, and that a power cut between an entry and its data loses nothing."""
 import os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nesecure_ref import unlock, crypt_sector, VOL_LBA
+from nesecure_ref import unlock, parse_header, v2_open, v2_places, v2_slots, VOL_LBA
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, 'build', 'neos.bin')
@@ -48,10 +49,12 @@ def run_kind(kind):
     check(kind + ': independent Python reference unlocks the volume the kernel sealed', key is not None)
     check(kind + ': wrong password does not unlock in Python', unlock(data[:512], b'wrong') is None)
     if key:
-        sec1 = crypt_sector(key, 1, data[VOL_LBA * 512:VOL_LBA * 512 + 512])
-        check(kind + ': NeFS superblock decrypts with the reference (magic NEFS0001)', sec1[:8] == b'NEFS0001', sec1[:16])
-    raw = data[VOL_LBA * 512:VOL_LBA * 512 + 512]
-    check(kind + ': volume sectors on disk are not plaintext', b'NEFS0001' not in raw)
+        e, p = v2_places(0)
+        sb = v2_open(key, 0, data[e:e + 128], data[p:p + 4096])
+        check(kind + ': NeFS superblock opens with the reference (magic NEFS0001)', sb is not None and sb[:8] == b'NEFS0001')
+        check(kind + ': a changed bit does not open in the reference', v2_open(key, 0, data[e:e + 128], bytes([data[p] ^ 1]) + data[p + 1:p + 4096]) is None)
+    check(kind + ': volume on disk is not plaintext', b'NEFS0001' not in data[VOL_LBA * 512:])
+    before = open(img, 'rb').read()
     out, rc = boot(kind, img, 2)
     check(kind + ': stage 2 after reboot: wrong password refused, files, settings and account persist',
           rc == 0 and 'FAIL' not in out and sum(1 for l in out.splitlines() if l.startswith('ok  ') and ('refused' in l or 'reboot' in l or 'intact' in l or 'settings' in l or 'right password' in l)) >= 6, out[-2500:])
@@ -61,6 +64,26 @@ def run_kind(kind):
     check(kind + ': stage 4 replays the journal and the interrupted change is whole', rc == 0 and 'FAIL' not in out and 'journal was replayed' in out, out[-1500:])
     out, rc = boot(kind, img, 2)
     check(kind + ': stage 2 again after the replay', rc == 0 and 'FAIL' not in out, out[-1500:])
+    after = open(img, 'rb').read()
+    used = lambda d: {b: v2_slots(d[v2_places(b)[0]:][:128]) for b in range(16384 // 8 // 33 * 32)}
+    ua, ub = used(after), used(before)
+    now = [(m, q) for v in ua.values() for m, q, g, t in v if any(m)]
+    check(kind + ': no nonce was used for two blocks (%d writes on the drive, %d mounts)' % (len(now), len({m for m, q in now})), len(now) == len(set(now)) and len({m for m, q in now}) >= 3)
+    old = {(m, q): (b, t) for b, v in ub.items() for m, q, g, t in v if any(m)}
+    check(kind + ': no nonce came back after a restart', all(old.get((m, q), (b, t)) == (b, t) for b, v in ua.items() for m, q, g, t in v))
+    # power cut: block 0's new entry is on the drive, its data is still the old one
+    e, p = v2_places(0)
+    b0 = [s for s in ua[0]]; newest = max(b0, key=lambda s: s[2]); prev = min(b0, key=lambda s: s[2])
+    cut = bytearray(after); o = e + 64 * b0.index(prev); n = e + 64 * b0.index(newest)
+    cut[o:o + 64] = after[n:n + 64]                                          # the slot that matches the data becomes the older one
+    cut[n:n + 64] = after[n:n + 16] + (1 << 40).to_bytes(8, 'little') + (newest[2] + 1).to_bytes(8, 'little') + bytes(range(16)) + bytes(16)
+    open(img, 'wb').write(cut)
+    out, rc = boot(kind, img, 2)
+    check(kind + ': an entry written without its data (power cut) still opens the old data', rc == 0 and 'FAIL' not in out, out[-1500:])
+    # tampering: one bit of the superblock
+    bad = bytearray(after); bad[p + 100] ^= 4; open(img, 'wb').write(bad)
+    out, rc = boot(kind, img, 2)
+    check(kind + ': one changed bit in the superblock and the drive does not mount', 'FAIL' in out, out[-1500:])
     os.remove(img)
 
 kinds = [a for a in sys.argv[1:] if a in ('virtio', 'ahci', 'nvme')] or ['virtio', 'ahci', 'nvme']

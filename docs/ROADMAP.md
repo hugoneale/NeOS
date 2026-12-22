@@ -16,8 +16,8 @@ The five facts that matter most for a dependable OS:
 
 1. **It cannot show a picture on a real PC.** The display code finds the QEMU/Bochs adapter only, and boot is BIOS only.
 2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work, but only test programs use them.
-3. **The sealed drive has a real weakness.** Each sector always uses the same ChaCha20 nonce, so rewriting a sector reuses its keystream,
-   and nothing detects tampering. It was harmless when the drive was written once. NeFS now writes to it all the time.
+3. **The sealed drive's keys come from weak randomness.** Rewriting and tampering are now handled (step 1.5), but passwords are hashed with a
+   fast function, and key material comes from timing alone.
 4. **The sealed volume is 2 MiB**, about 1.5 MiB of it for `/home`.
 5. **The agents follow scripts.** The real language model has answered in the simulator, never in the booted OS.
 
@@ -49,9 +49,9 @@ Not part of it: starting on a real PC, Wi-Fi hardware and the real language mode
 | 1.2 | One ISO goes from the disc to the desktop, VEGA and the agents | `tests/test_iso.py` | done |
 | 1.3 | The Reflex Engine runs on a real clock and reads the desktop correctly | the Reflex checks in `tests/test_iso.py` | done |
 | 1.4 | Every push builds the ISO and runs the tests (`tools/setup.sh` installs what they need) | a green GitHub Actions run, and a red one when a test is broken on purpose | S |
-| 1.5 | Sealed drive fixed: a fresh nonce for every write and an authentication tag per sector, with old drives migrated | rewriting a sector never repeats a keystream; one flipped bit on disk is reported, not decrypted | M |
+| 1.5 | Sealed drive fixed: a fresh nonce for every write and a tag for every block; a damaged drive is reported, never formatted over | `tests/test_storage.py`, and Bedrock's check in `tests/test_os.py` | done |
 | 1.6 | The volume uses the whole disk or partition | install to a 4 GiB disk, save a 100 MiB file, restart, compare its hash | M |
-| 1.7 | Memory-hard password hashing (Argon2id) | published test vectors, and unlock time inside a set budget | M |
+| 1.7 | Memory-hard password hashing (Argon2id), and keys from the processor's random number source where it has one | published test vectors, and unlock time inside a set budget | M |
 
 ## Stage 2. Look, feel and function
 

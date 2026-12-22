@@ -88,9 +88,8 @@ Timed by the TSC, so it plays at the same speed however fast the frames draw:
 
 - **Drive size.** The demo volume is 4096 sectors (2 MiB) of the attached ATA drive. The code path is the same for a
   bigger drive; the constant is `NSEC` in `boot/crypto.p`. Whole-disk and partition-table handling are not done.
-- **Not authenticated, and fixed per-sector nonce.** ChaCha20 here gives confidentiality only. Rewriting a sector with
-  the same key and nonce reuses keystream, which leaks the XOR of old and new data. Before NeOS writes to this volume at
-  runtime the volume layer needs a tweakable mode (XTS-style or per-write counters) plus authentication tags.
+- **The first encryption is not authenticated.** NeBoot seals each sector once with ChaCha20 and a per-sector nonce. The file system NeOS then
+  puts on the volume uses its own sealed format with fresh nonces and tags, see [STORAGE.md](STORAGE.md).
 - **KDF is iterated SHA-256, not memory-hard.** Fine for a loader demo; use Argon2id (or similar) for real use.
 - **Entropy** is rdtsc jitter, the CMOS clock and key timing. Add RDRAND or a TPM on real hardware.
 - **Crash safety.** A power cut during the first encryption pass can leave up to 64 sectors in an unknown state.

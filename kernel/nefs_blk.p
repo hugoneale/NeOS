@@ -279,6 +279,10 @@ fn nf_replay -> i64 !hw
   zb = addr z
   hw = phys zb 4096
   rc = call vol_read hw js
+  if eq rc VOL_BAD
+    ; the header was being written when the power went: that transaction never committed
+    ret 0
+  end
   if ne rc 0
     ret rc
   end
@@ -300,6 +304,14 @@ fn nf_replay -> i64 !hw
     j = add i 1
     j = add j js
     rc = call vol_read w j
+    if eq rc VOL_BAD
+      ; half written: the sum below cannot match, so the transaction is dropped
+      rc = 0
+      for q 0 512
+        st64 w q 0
+      end
+      sum = xor sum 1
+    end
     if ne rc 0
       ret rc
     end
