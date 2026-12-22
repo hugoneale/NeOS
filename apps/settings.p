@@ -177,9 +177,9 @@ fn set_password win:i64
     pb[i] = b[i]
   end
   gset(G_PWLEN, o1)
-  h = pw_hash()
+  ok = pw_ok()
   wipe_pw()
-  if h != gget(G_PWHASH)
+  if ok == 0
     set_say(win, AT_ST_PW_WRONG)
     ret
   end

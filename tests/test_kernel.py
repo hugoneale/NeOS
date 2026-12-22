@@ -37,6 +37,13 @@ check('frames above 4 GiB were exercised', 'no RAM above 4 GiB' not in out)
 out, rc = run(mem='256M')
 check('boot self tests (256 MiB guest)', rc == 0 and 'all tests passed' in out, out[-1500:])
 
+# 1a. a processor with a random number source (QEMU's default model has none)
+check('without a random source the kernel says so', 'absent and says so: absent' in out)
+p = qemu(mem='512M', args=['-cpu', 'max', '-smp', '2'])
+out, _ = p.communicate(timeout=240)
+check('boot self tests (newer processor)', p.returncode == 1 and 'all tests passed' in out and 'FAIL' not in out, out[-1500:])
+check("its random source is used", 'absent and says so: present' in out)
+
 # 1b. several CPUs and ring 3: application processors start, run in parallel, user processes are isolated
 out, rc = run(mem='512M', cpus=4)
 check('boot self tests (4 CPUs)', rc == 0 and 'all tests passed' in out and 'FAIL' not in out, out[-1500:])

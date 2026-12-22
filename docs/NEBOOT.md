@@ -77,9 +77,10 @@ Timed by the TSC, so it plays at the same speed however fast the frames draw:
 | | |
 |---|---|
 | Cipher | ChaCha20, 256-bit key, nonce = (sector number, 0), 8 blocks per 512-byte sector |
-| Password key | `h = SHA256(salt16 ‖ password ‖ 01)`, then 20000 × `h = SHA256(h ‖ salt16)`; `KEK = SHA256(h ‖ "KEK")`, verifier `SHA256(h ‖ "VFY")` |
+| Password key | `h = Argon2id(password, salt16)`, 3 passes over 64 MiB, one lane; `KEK = SHA256(h ‖ "KEK")`, verifier `SHA256(h ‖ "VFY")` |
 | Master key | 32 random bytes, stored XOR-wrapped by the KEK; the password never touches the disk |
-| Header (sector 0) | magic `NESECV01`, rounds, sectors, sectors done, salt, verifier, wrapped key |
+| Older drives | the cost word of the header is 20000 instead of `passes << 32 \| KiB`: `h` is then 20000 rounds of SHA-256, and the drive still opens |
+| Header (sector 0) | magic `NESECV01`, cost of the password check, sectors, sectors done, salt, verifier, wrapped key |
 | Why "post-quantum" | nothing relies on factoring or discrete logs. 256-bit symmetric keys and hash functions lose at most half their bits to Grover (128-bit security remains). |
 
 `tests/nesecure_ref.py` is an independent Python implementation; the tests check the P-Type code against it byte for byte.
@@ -90,8 +91,9 @@ Timed by the TSC, so it plays at the same speed however fast the frames draw:
   system there (see [STORAGE.md](STORAGE.md)).
 - **The first encryption is not authenticated.** NeBoot seals each sector once with ChaCha20 and a per-sector nonce. The file system NeOS then
   puts on the volume uses its own sealed format with fresh nonces and tags, see [STORAGE.md](STORAGE.md).
-- **KDF is iterated SHA-256, not memory-hard.** Fine for a loader demo; use Argon2id (or similar) for real use.
-- **Entropy** is rdtsc jitter, the CMOS clock and key timing. Add RDRAND or a TPM on real hardware.
+- **Password check.** Argon2id (`boot/argon2.p`) needs 64 MiB of memory and about a second. A drive sealed before it keeps its SHA-256 cost until it is sealed again.
+- **Entropy** is the processor's RDRAND where it has one (`kernel/hwrng.p`), mixed with rdtsc jitter, the CMOS clock and key timing. Without RDRAND, and in
+  the stand-alone NeBoot, only the timing is left, which is weak.
 - **Crash safety.** A power cut during the first encryption pass can leave up to 64 sectors in an unknown state.
   Encryption resumes from the recorded count; a journal is needed to make it exact.
 - **"Can be changed from inside NeOS but not from outside"**: there is no recovery or reset path in NeBoot at all, which

@@ -6,5 +6,5 @@ SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
 $SUDO apt-get update -q
 $SUDO apt-get install -y -q qemu-system-x86 qemu-system-arm grub-pc-bin grub-common xorriso mtools libcairo2 fonts-inter fonts-jetbrains-mono
 # distributions that manage Python themselves refuse a plain pip install
-python3 -m pip install -q numpy pillow cairosvg fonttools || python3 -m pip install -q --break-system-packages numpy pillow cairosvg fonttools
+python3 -m pip install -q numpy pillow cairosvg fonttools argon2-cffi || python3 -m pip install -q --break-system-packages numpy pillow cairosvg fonttools argon2-cffi
 [ -x "$(dirname "$0")/../../P-Language/bootstrap/pc-x86_64" ] || echo "P-Language is missing: git clone https://github.com/hugoneale/P-Language next to this repo"

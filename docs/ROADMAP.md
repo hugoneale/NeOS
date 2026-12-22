@@ -16,8 +16,8 @@ The five facts that matter most for a dependable OS:
 
 1. **It cannot show a picture on a real PC.** The display code finds the QEMU/Bochs adapter only, and boot is BIOS only.
 2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work, but only test programs use them.
-3. **The sealed drive's keys come from weak randomness.** Rewriting and tampering are now handled (step 1.5), but passwords are hashed with a
-   fast function, and key material comes from timing alone.
+3. **Nobody outside has looked at the drive encryption.** Every write is sealed, passwords are memory-hard and keys use the processor's random
+   source where there is one, but all of it was written here and checked only against reference libraries.
 4. **The apps keep `/home` in memory** and copy it to the drive, so a file has to fit there. The drive itself now takes files up to about 1 GiB.
 5. **The agents follow scripts.** The real language model has answered in the simulator, never in the booted OS.
 
@@ -48,10 +48,12 @@ Not part of it: starting on a real PC, Wi-Fi hardware and the real language mode
 | 1.1 | The compiler's self-build check passes again | P-Language `tests/test_selfhost.py` | done |
 | 1.2 | One ISO goes from the disc to the desktop, VEGA and the agents | `tests/test_iso.py` | done |
 | 1.3 | The Reflex Engine runs on a real clock and reads the desktop correctly | the Reflex checks in `tests/test_iso.py` | done |
-| 1.4 | Every push builds the ISO and runs the tests (`tools/setup.sh` installs what they need) | a green GitHub Actions run, and a red one when a test is broken on purpose | S |
+| 1.4 | Every push builds the ISO and runs the tests (`tools/setup.sh` installs what they need) | a green GitHub Actions run; it has also gone red on real faults | done |
 | 1.5 | Sealed drive fixed: a fresh nonce for every write and a tag for every block; a damaged drive is reported, never formatted over | `tests/test_storage.py`, and Bedrock's check in `tests/test_os.py` | done |
 | 1.6 | The volume uses the whole disk or partition | `tests/test_storage.py huge` (100 MiB file on a 4 GiB drive across a restart), `tests/test_install.py` | done |
-| 1.7 | Memory-hard password hashing (Argon2id), and keys from the processor's random number source where it has one | published test vectors, and unlock time inside a set budget | M |
+| 1.7 | Memory-hard password hashing (Argon2id), and keys from the processor's random number source where it has one | `tests/test_argon2.py` against the reference library, the random source in `tests/test_kernel.py`, a password check under 5 s in `tests/test_neboot.py` (about 1 s, emulated) | done |
+| 1.8 | Measured facts for the desktop to show: load, memory, drive size and free space, CPUs, network traffic, uptime (`sys_get` in `shell/pstbump.p`). No battery value until the ACPI interpreter of stage 4 | `tests/test_os.py` | done |
+| 1.9 | PNG and JPEG decoding, whole numbers only (`apps/pic.p`) | `tests/test_pic.py`: Pillow gives the same picture, and 600 damaged files cause no fault | done |
 
 ## Stage 2. Look, feel and function
 
@@ -63,7 +65,7 @@ The interface belongs to the "Modernize NeOS login and desktop shell" work, in `
 | 2.2 | Material: one light source, depth, press and hover response, spring motion, in light and dark | side-by-side screenshots approved by Hugo | L |
 | 2.3 | The control walk: list every control, make each one real or greyed out. Known today: one clock text is fixed at 9:41 | the new test finds no dead control | L |
 | 2.4 | Keyboard, focus, contrast and target sizes | measured from the drawn frames | M |
-| 2.5 | App features people expect: clipboard, selection and undo, search, recycle bin, PNG and JPEG, tabs | one test per feature in `tests/test_apps.py` | L |
+| 2.5 | App features people expect: clipboard, selection and undo, search, recycle bin, tabs (PNG and JPEG are done, step 1.9) | one test per feature in `tests/test_apps.py` | L |
 | 2.6 | Redraw only what changed, with a frame time budget at 1080p | frame time in the test log | M |
 | 2.7 | Flat NeBoot and the flat-to-lava transition | `tests/test_neboot.py`, `tests/test_boot_motion.py`, screenshots against the mock-ups | M |
 

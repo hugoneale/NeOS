@@ -45,13 +45,13 @@ kernel block drivers otherwise (`boot/blkglue.p`), so the same disk boots on vir
 ## NeSecure at install time
 
 The installer calls the kernel's own volume code (`kernel/vol.p`, with `vol_base` set to the partition start): fresh salt and master key,
-the password stretched with the same iterated SHA-256 as NeBoot (20000 rounds), master key stored wrapped by it, then every volume sector
+the password stretched with the same Argon2id as NeBoot (3 passes over 64 MiB), master key stored wrapped by it, then every volume sector
 encrypted with ChaCha20. The password lives in the installer's memory only and is cleared afterwards. The wipe policy is recorded in the
 header sector at byte 128: `NEPOLV01`, policy (0 never, 1 after N, 2 owner-armed), N. NeBoot ignores bytes past 112, so this does
 not change the format.
 
-Entropy for the salt and the master key is timing only: the cycle counter at every step plus the cycle counter at every key press while you type.
-A hardware random number generator is still to do (see STORAGE.md), and this is the weakest part of the install.
+Entropy for the salt and the master key is the processor's random source (RDRAND, `kernel/hwrng.p`) mixed with the cycle counter at every step and at every
+key press while you type. On a processor without RDRAND only the timing is left, and that is then the weakest part of the install.
 
 ## Checked
 
