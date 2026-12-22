@@ -52,6 +52,50 @@ fn main -> i64 !hw
   ret r
 endfn
 
+; ---------------------------------------------------------------- the account password
+; Argon2id (3 passes over 16 MiB) of the typed password, cut to the 64 bits the shell keeps. The salt comes from the drive's master
+; key: it is secret, differs between drives and is the same at every start.
+const ACC_KIB 16384
+fn pw_slow q:i64 -> i64
+  m = static SHM
+  k = static MASTER
+  for i 0 4
+    x = ld64 k i
+    st64 m i x
+  end
+  st64 m 4 0x544e554f434341
+  call sha_msg 40
+  d = static DIG
+  salt = slice d 0 16
+  n = call gget G_PWLEN
+  if ugt n 63
+    n = 63
+  end
+  a = static APAR
+  st64 a 0 ACC_KIB
+  st64 a 1 3
+  st64 a 2 n
+  call copy_in a 24 salt 16
+  p = static PB
+  pw = slice p 0 n
+  call copy_in a 40 pw n
+  mem = static AMEM
+  o = static HFIN
+  call argon2id mem a o
+  r = ld64 o 0
+  for i 0 16
+    st64 a i 0
+  end
+  for i 0 4
+    st64 o i 0
+    st64 d i 0
+  end
+  for i 0 8
+    st64 m i 0
+  end
+  ret r
+endfn
+
 ; ---------------------------------------------------------------- storage and network for the desktop (shell/persist.p)
 ; The drive NeBoot booted from (RAM disk on the ISO, IDE disk otherwise) as block device kind 4: 512-byte sectors
 ; through ata_read / ata_write, which NeBoot itself uses.

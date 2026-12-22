@@ -54,7 +54,8 @@ check('Bedrock partition intact after its read-only write test', d[16400 * 512:1
 # boot 2: the drive is encrypted -> NeSecure asks for the password (screen A)
 q = Q(DISK)
 q.wait_for('A', 1, 60)
-q.typ('wrongpass'); q.press('ret'); q.wait_for('K', 1, 30); q.wait_for('A', 2, 60)
+t0 = time.time(); q.typ('wrongpass'); q.press('ret'); q.wait_for('K', 1, 60); took = time.time() - t0; q.wait_for('A', 2, 60)
+check('a password check stays under 5 s, even emulated (%.1f s)' % took, took < 5)
 check('wrong password refused at boot', q.count('E') == 0)
 q.typ(PW.decode()); q.press('ret'); q.wait_for('E', 1, 60)
 check('right password reaches the NeBoot menu', True)
@@ -68,4 +69,23 @@ q.press('down'); q.press('down'); q.press('down'); q.press('ret'); q.wait_for('I
 q.p.wait(timeout=30)
 d2 = open(DISK, 'rb').read()
 check('second boot left the encrypted drive unchanged', d2 == d)
+
+# boot 3: a drive sealed before Argon2id (20000 SHA-256 rounds in the header) still opens.  boot 4: a header that asks for an absurd
+# amount of memory or work is refused like a wrong password instead of hanging or crashing the machine
+import struct
+OLD = 'build/test-disk-old.img'
+def header_with(cost, kdf_cost):
+    kek, vfy = kdf(PW, h['salt'], kdf_cost)
+    w = bytearray(d); w[8:16] = struct.pack('<Q', cost); w[48:80] = vfy; w[80:112] = bytes(a ^ b for a, b in zip(key, kek))
+    open(OLD, 'wb').write(w)
+def boots(marker):
+    q = Q(OLD); q.wait_for('A', 1, 60); q.typ(PW.decode()); q.press('ret')
+    try: q.wait_for(marker, 1, 120); return True
+    except TimeoutError: return False
+    finally: q.close()
+header_with(20000, 20000)
+check('a drive sealed with the earlier password hash still opens', boots('E'))
+header_with(0xffffffffffffffff, 1 << 32 | 8)
+check('a header with an impossible cost is refused', boots('K'))
+os.remove(OLD)
 sys.exit(1 if fails else 0)

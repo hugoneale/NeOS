@@ -2,13 +2,19 @@
 import hashlib, struct
 NSEC = 4096
 VOL_LBA = 16528  # volume sector s (1-based) lives at LBA VOL_LBA + s - 1
-ROUNDS = 20000
+ROUNDS = 3 << 32 | 65536
 MAGIC = b'NESECV01'
 
 def kdf(pw, salt, rounds=ROUNDS):
-    h = hashlib.sha256(salt + pw + b'\x01').digest()
-    for _ in range(rounds):
-        h = hashlib.sha256(h + salt).digest()
+    if rounds >> 32:
+        # Argon2id, by the reference C library: passes in the high half, KiB of memory in the low half
+        from argon2.low_level import hash_secret_raw, Type
+        h = hash_secret_raw(bytes(pw), bytes(salt), time_cost=rounds >> 32, memory_cost=rounds & 0xffffffff, parallelism=1, hash_len=32, type=Type.ID)
+    else:
+        # drives sealed before Argon2id
+        h = hashlib.sha256(salt + pw + b'\x01').digest()
+        for _ in range(rounds):
+            h = hashlib.sha256(h + salt).digest()
     return hashlib.sha256(h + b'KEK').digest(), hashlib.sha256(h + b'VFY').digest()
 
 def _rotl(x, n): return ((x << n) | (x >> (32 - n))) & 0xffffffff

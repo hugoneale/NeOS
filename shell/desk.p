@@ -109,7 +109,11 @@ fn desk_tick
   h = static DKH
   s = static DKS
   n = s.u64[1]
-  h.u64[n % 60] = task_total_paint()
+  if sys_get(SYS_OK) != 0
+    h.u64[n % 60] = sys_get(SYS_LOAD)
+  else
+    h.u64[n % 60] = task_total_paint()
+  end
   s.u64[1] = n + 1
 endfn
 ; app memory in KB, over every open window
@@ -316,15 +320,15 @@ fn desk_bottom
   ic(9, x + 148, y + 20, 22, th_acc())
   r = t_small(x + 178, y + 14, T_LOAD, mut)
   r = t_small(x + 178, y + 31, T_MEM, mut)
-  h = static DKH
-  s2 = static DKS
-  n = s2.u64[1]
-  last = 0
-  if n > 0
-    last = h.u64[(n - 1) % 60]
+  ; measured by the kernel; empty where nothing measures (never a made-up number)
+  load = 0
+  mem = 0
+  if sys_get(SYS_OK) != 0
+    load = sys_get(SYS_LOAD)
+    mem = sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1)
   end
-  desk_bar(x + 228, y + 21, 58, last / 41000)
-  desk_bar(x + 228, y + 38, 58, desk_mem() * 100 / 4096)
+  desk_bar(x + 228, y + 21, 58, load)
+  desk_bar(x + 228, y + 38, 58, mem)
   ux_hit(UX_RES, x + 138, y + 12, 156, 38)
   cn = clock_str()
   b = static TBC
@@ -563,11 +567,19 @@ fn desk_res
   ux_hit(UX_BLOCK, x, y, 470, h)
   desk_heading(x + 24, y + 16, T_RESOURCES)
   desk_card(x + 14, y + 58, 442, 120, 14)
-  r = t_small(x + 28, y + 68, T_SCREEN, ink)
+  ok = sys_get(SYS_OK)
+  k = T_SCREEN
+  if ok != 0
+    k = T_CPULOAD
+  end
+  r = t_small(x + 28, y + 68, k, ink)
   hist = static DKH
   s = static DKS
   n = s.u64[1]
   mx = 400000
+  if ok != 0
+    mx = 100
+  end
   for i 0 60
     mx = imax(mx, hist.u64[i])
   end
@@ -579,18 +591,40 @@ fn desk_res
     desk_box(x + 28 + (60 - cnt + i) * 7, y + 168 - bh, 5, bh, th_acc(), 2)
   end
   ; memory, drive, uptime
-  r = t_small(x + 26, y + 190, T_APPMEM, ink)
-  kb = desk_mem()
-  v = dnum(F_SMALL, x + 390, y + 190, kb, mut)
-  r = t_small(x + 394 + v, y + 190, T_KB, mut)
-  desk_bar(x + 26, y + 213, 426, kb * 100 / 4096)
-  r = t_small(x + 26, y + 228, T_DRIVE, ink)
-  used = vfs_used() / 1024
-  v = dnum(F_SMALL, x + 390, y + 228, used, mut)
-  r = t_small(x + 394 + v, y + 228, T_KB, mut)
-  desk_bar(x + 26, y + 251, 426, vfs_used() * 100 / 1048576)
+  if ok != 0
+    used = sys_get(SYS_RAMUSED)
+    total = imax(sys_get(SYS_RAM), 1)
+    r = t_small(x + 26, y + 190, T_RAMUSE, ink)
+    v = dnum(F_SMALL, x + 390, y + 190, used, mut)
+    desk_bar(x + 26, y + 213, 426, used * 100 / total)
+  else
+    r = t_small(x + 26, y + 190, T_APPMEM, ink)
+    kb = desk_mem()
+    v = dnum(F_SMALL, x + 390, y + 190, kb, mut)
+    r = t_small(x + 394 + v, y + 190, T_KB, mut)
+    desk_bar(x + 26, y + 213, 426, kb * 100 / 4096)
+  end
+  disk = 0
+  if ok != 0
+    disk = sys_get(SYS_DISK)
+  end
+  if disk > 0
+    free = sys_get(SYS_DISKFREE)
+    r = t_small(x + 26, y + 228, T_DISKFREE, ink)
+    v = dnum(F_SMALL, x + 390, y + 228, free / 1024, mut)
+    desk_bar(x + 26, y + 251, 426, (disk - free) * 100 / disk)
+  else
+    r = t_small(x + 26, y + 228, T_DRIVE, ink)
+    used = vfs_used() / 1024
+    v = dnum(F_SMALL, x + 390, y + 228, used, mut)
+    r = t_small(x + 394 + v, y + 228, T_KB, mut)
+    desk_bar(x + 26, y + 251, 426, vfs_used() * 100 / 1048576)
+  end
   r = t_small(x + 26, y + 266, T_UPTIME, ink)
   secs = gget(G_TICK) * 33 / 1000
+  if ok != 0
+    secs = sys_get(SYS_UP)
+  end
   v = dnum(F_SMALL, x + 390, y + 266, secs, mut)
   r = t_small(x + 394 + v, y + 266, T_SECS, mut)
   r = t_small(x + 26, y + 296, T_OPEN, mut)

@@ -322,6 +322,11 @@ fn theme_wall fb:buf ms:i64
 endfn
 
 fn theme_paint fb:buf ms:i64
+  calm = 1
+  if ss_get(S_THEME) == TH_PLASMA
+    calm = 0
+  end
+  lq_calm(calm)
   t = ss_get(S_THEME)
   ; the sign-in and setup screens use white text, so marble waits for the desktop
   if t == TH_MARBLE

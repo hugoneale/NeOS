@@ -31,3 +31,17 @@ endfn
 fn os_vol_check -> i64 !hw
   ret 1
 endfn
+
+; the processor's random source needs an interrupt gate of the kernel's (kernel/hwrng.p)
+fn hw_random -> i64 !hw
+  ret 0
+endfn
+
+; accounts are not kept here, so the quick password value is enough
+fn pw_slow h:i64 -> i64
+  ret h
+endfn
+
+fn sys_round cyc:i64 busy:i64
+  ret
+endfn

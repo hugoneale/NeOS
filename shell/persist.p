@@ -513,7 +513,117 @@ fn pst_boot !hw
 endfn
 
 ; every shell tick. Timing uses the wall clock (ms_now), not ticks: a frame can take a second under emulation.
+; ---------------------------------------------------------------- facts about the machine (SYSF, shell/pstbump.p)
+; SYW words: 0 cycles spent working, 1 cycles in all, both since the last reading, 2 time of the last reading in ms, 3 printed
+static SYW 32
+
+; the host loop (boot/main.p) reports every round: how long it took and whether it had anything to do
+fn sys_round cyc:i64 busy:i64
+  w = static SYW
+  t = ld64 w 1
+  t = add t cyc
+  st64 w 1 t
+  if ne busy 0
+    b = ld64 w 0
+    b = add b cyc
+    st64 w 0 b
+  end
+endfn
+
+fn sys_dec v:i64 !hw
+  outb 0xe9 32
+  p = 1
+  loop
+    q = udiv v p
+    if ult q 10
+      break
+    end
+    p = mul p 10
+  end
+  while ne p 0
+    q = udiv v p
+    q = urem q 10
+    q = add q 48
+    outb 0xe9 q
+    p = udiv p 10
+  end
+endfn
+
+fn sys_read !hw
+  w = static SYW
+  now = call ms_now
+  l = ld64 w 2
+  d = sub now l
+  if ult d 1000
+    ret
+  end
+  st64 w 2 now
+  b = ld64 w 0
+  t = ld64 w 1
+  st64 w 0 0
+  st64 w 1 0
+  if ne t 0
+    b = mul b 100
+    b = udiv b t
+    call sys_set SYS_LOAD b
+  end
+  t = call pmm_total
+  f = call pmm_free_count
+  f = sub t f
+  t = shr t 8
+  f = shr f 8
+  call sys_set SYS_RAM t
+  call sys_set SYS_RAMUSED f
+  m = call vfs_mounted
+  t = 0
+  f = 0
+  if ne m 0
+    t = call nf_get 1
+    f = call vfs_free_blocks
+  end
+  t = shl t 2
+  f = shl f 2
+  call sys_set SYS_DISK t
+  call sys_set SYS_DISKFREE f
+  ; the table of processors does not change: read it once
+  c = call sys_get SYS_CPUS
+  if eq c 0
+    call smp_discover
+    s = static SMPD
+    c = ld64 s SM_FOUND
+    call sys_set SYS_CPUS c
+  end
+  call sys_set SYS_BATT -1
+  v = call nic_get 3
+  call sys_set SYS_NETTX v
+  v = call nic_get 4
+  call sys_set SYS_NETRX v
+  v = call nic_get 1
+  call sys_set SYS_LINK v
+  v = call ticks_now
+  v = udiv v 100
+  call sys_set SYS_UP v
+  call sys_set SYS_OK 1
+  ; one line on the debug console for the tests, with the first reading that has a drive in it
+  p = ld64 w 3
+  if eq p 0
+    if ne m 0
+      st64 w 3 1
+      outb 0xe9 10
+      outb 0xe9 115
+      outb 0xe9 121
+      outb 0xe9 115
+      for i 1 7
+        v = call sys_get i
+        call sys_dec v
+      end
+      outb 0xe9 10
+    end
+  end
+endfn
+
 fn pst_tick !hw
+  call sys_read
   rt = call ticks_now
   rt = mul rt 10
   call vega_clock rt

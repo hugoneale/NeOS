@@ -148,6 +148,9 @@ P1|Restart
 P2|Off
 RESOURCES|System resources
 SCREEN|Screen work
+CPULOAD|Processor load
+RAMUSE|Memory in use, MB
+DISKFREE|Drive space free, MB
 APPMEM|Memory held by apps
 DRIVE|Files on the drive
 UPTIME|Up for

@@ -2,7 +2,7 @@
 import json, os, socket, subprocess, threading, time
 
 class Q:
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='256'):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512'):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()

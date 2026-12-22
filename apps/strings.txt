@@ -74,6 +74,7 @@ FILES_BIN|Recycle bin
 FILES_RESTORE|Restore
 FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
+FILES_MBFREE| MB free
 FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
 FILES_UNDONE|Undone
@@ -160,10 +161,10 @@ VIEW_PREV|Previous
 VIEW_NEXT|Next
 VIEW_FIT|Fit
 VIEW_NONE|No image open. Open one from Files.
-VIEW_BADFMT|This image format is not supported.
-VIEW_TOOBIG|Image is larger than 640 x 480.
+VIEW_BADFMT|This image is damaged or in a format that is not supported.
+VIEW_TOOBIG|This image is too large to open.
 VIEW_ZOOM|Zoom 
-VIEW_INFO|Images: .nim (NeOS raw) and .bmp (24-bit)
+VIEW_INFO|PNG, JPEG, BMP and NIM images
 IMG_LAVA|lava.nim
 IMG_SUNSET|sunset.nim
 IMG_BARS|bars.nim

@@ -20,6 +20,7 @@ mbi.p
 pmm.p
 vm.p
 heap.p
+hwrng.p
 sched.p
 proc.p
 cap.p
@@ -33,6 +34,7 @@ vblk.p
 ahci.p
 nvme.p
 ide.p
+boot/argon2.p
 boot/crypto.p
 vol.p
 nefs_blk.p

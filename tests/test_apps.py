@@ -120,6 +120,16 @@ for c in ['cd Pictures', 'view lava.nim']: s.typ(c, 1).key(13, 0, 3)
 s.t(20).check(11, 3 * 128 + 1, 192).check(11, 3 * 128 + 2, 120)
 run('image viewer: lava.nim decodes to 192 x 120', s)
 
+# PNG and JPEG files put into the file system byte by byte; tests/test_pic.py checks the pixels
+import io
+from PIL import Image
+for name, fmt in (('a.png', 'PNG'), ('b.jpeg', 'JPEG')):
+    b = io.BytesIO(); Image.new('RGB', (900, 30), (200, 16, 46)).save(b, fmt)
+    s = Sc().app('term').t(8).typ('echo x > ' + name, 1).key(13, 0, 3)
+    s.c += ['W 22 256'] + ['W 22 %d' % x for x in b.getvalue()]
+    s.typ('view ' + name, 1).key(13, 0, 3).t(20).check(11, 3 * 128 + 4, 0).check(11, 3 * 128 + 1, 640).check(11, 3 * 128 + 2, 21).check(11, 3 * 128 + 5, 900)
+    run('image viewer: a %s of 900 x 30 opens and is fitted' % fmt, s)
+
 s = Sc()
 for a in ['files', 'sett', 'edit', 'term', 'calc', 'imag', 'task']: s.app(a).t(6)
 s.shot(2)

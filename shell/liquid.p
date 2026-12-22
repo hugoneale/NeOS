@@ -22,7 +22,7 @@ static LQL 2048
 static LQE 2621440
 static LQS 64
 ; LQS cells: 0 which buffer is current, 1 ready, 2 last wake x, 3 last wake y, 4 steps taken, 5 last clock,
-; 6 theme the colour field was painted for (1 light, 2 dark)
+; 6 theme the colour field was painted for (1 light, 2 dark), 7 calm: stone and satin settle faster than open water
 
 fn lq_init
   s = static LQS
@@ -235,13 +235,24 @@ endfn
 
 ; one step of the wave equation: cur holds the surface, old the one before and receives the next
 fn lq_wave cur:buf old:buf
+  s = static LQS
+  damp = 32
+  if s.u64[7] != 0
+    damp = 12
+  end
   for y 1 270
     r = y * LQ_W
     for x 1 240
       i = r + x
       n = cur.u32[i - 1] + cur.u32[i + 1] + cur.u32[i - LQ_W] + cur.u32[i + LQ_W]
       v = (n - 4 * LQ_BIAS) / 2 - (old.u32[i] - LQ_BIAS)
-      v = v - v / 32
+      v = v - v / damp
+      ; what is left of an old ripple comes to rest instead of turning into grain
+      if v < 4
+        if v > 0 - 4
+          v = 0
+        end
+      end
       old.u32[i] = v + LQ_BIAS
     end
   end
@@ -433,6 +444,11 @@ fn lq_draw fb:buf ms:i64 dark:i64
   lq_droplet(fb, ms, DR_Y + 96 - bob, 70)
 endfn
 
+fn lq_calm on:i64
+  s = static LQS
+  s.u64[7] = on
+endfn
+
 ; let the water move: the same waves ripple all three themes
 fn lq_run ms:i64
   lq_init()
@@ -485,6 +501,18 @@ fn lq_ripple fb:buf n:i64
       gy1 = w.u32[i + LQ_W + LQ_W] - w.u32[i]
       dx = (gx0 * (256 - f) + gx1 * f) / 512
       dy = (gy0 * (256 - f) + gy1 * f) / 512
+      if dx == 1
+        dx = 0
+      end
+      if dx == 0 - 1
+        dx = 0
+      end
+      if dy == 1
+        dy = 0
+      end
+      if dy == 0 - 1
+        dy = 0
+      end
       sx.u32[x] = clamp(dx, 0 - 48, 48) + 64
       sy.u32[x] = clamp(dy, 0 - 48, 48) + 64
       if dx != 0

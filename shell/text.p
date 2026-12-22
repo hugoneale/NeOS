@@ -146,22 +146,25 @@ const T_P1 142
 const T_P2 143
 const T_RESOURCES 144
 const T_SCREEN 145
-const T_APPMEM 146
-const T_DRIVE 147
-const T_UPTIME 148
-const T_KB 149
-const T_SECS 150
-const T_OPEN 151
-const T_END 152
-const T_NOTHING 153
-const T_LOAD 154
-const T_MEM 155
-const T_W_MARBLE 156
-const T_W_UNDO 157
-const T_W_RADIO 158
-const T_W_WIPE 159
-const T_W_SEND 160
-const T_W_VEGA 161
+const T_CPULOAD 146
+const T_RAMUSE 147
+const T_DISKFREE 148
+const T_APPMEM 149
+const T_DRIVE 150
+const T_UPTIME 151
+const T_KB 152
+const T_SECS 153
+const T_OPEN 154
+const T_END 155
+const T_NOTHING 156
+const T_LOAD 157
+const T_MEM 158
+const T_W_MARBLE 159
+const T_W_UNDO 160
+const T_W_RADIO 161
+const T_W_WIPE 162
+const T_W_SEND 163
+const T_W_VEGA 164
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1085,6 +1088,26 @@ fn text k:i64 -> i64
     st64 b 0 0x77206e6565726353
     st64 b 1 0x6b726f
     n = 11
+  end
+  ; 'Processor load'
+  if eq k T_CPULOAD
+    st64 b 0 0x6f737365636f7250
+    st64 b 1 0x64616f6c2072
+    n = 14
+  end
+  ; 'Memory in use, MB'
+  if eq k T_RAMUSE
+    st64 b 0 0x692079726f6d654d
+    st64 b 1 0x4d202c657375206e
+    st64 b 2 0x42
+    n = 17
+  end
+  ; 'Drive space free, MB'
+  if eq k T_DISKFREE
+    st64 b 0 0x7073206576697244
+    st64 b 1 0x6565726620656361
+    st64 b 2 0x424d202c
+    n = 20
   end
   ; 'Memory held by apps'
   if eq k T_APPMEM

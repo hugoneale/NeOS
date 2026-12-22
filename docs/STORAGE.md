@@ -55,8 +55,8 @@ Bedrock checks a used drive the same way: every block the file system stands on 
 the partition or disk (`os_store_dev` in `boot/os.p` finds where that is) and records the new size in the header. On the ISO's RAM disk it stays 2 MiB.
 
 **What it does not do.** Putting back an older copy of the whole drive, or of a block together with its entry, is not noticed. Drives that
-reorder writes are not flushed. The KDF is still SHA-256 based, not Argon2id, and keys and mount ids come from TSC timing, which is weak
-entropy: a hardware random number source is needed before this protects real data.
+reorder writes are not flushed. On a processor without RDRAND, keys and mount ids
+come from TSC timing alone, which is weak entropy.
 
 ## NeFS v1
 

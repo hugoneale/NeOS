@@ -5,7 +5,14 @@
 ;   0 magic "NESECV01"  1 kdf rounds  2 data sectors  3 sectors encrypted so far
 ;   4-5 salt(16)  6-9 verifier(32)  10-13 master key wrapped by the password key (32)
 const NSEC 4096
-const KDF_ROUNDS 20000
+; What a password check costs, kept in word 1 of the header. Below 2^32 it counts SHA-256 rounds (drives sealed before Argon2id
+; still open); otherwise it is Argon2id: passes in the high half, KiB of memory in the low half. New drives: 3 passes over 64 MiB,
+; the memory and passes of the second choice RFC 9106 recommends, on one lane instead of four.
+const KDF_ROUNDS 0x300010000
+const KDF_MAXMEM 65536
+; also the scratch memory of the JPEG decoder (apps/pic.p)
+static AMEM 67111936
+static APAR 128
 static SHC 544
 static SHM 64
 static DIG 32
@@ -175,7 +182,41 @@ endfn
 ; password -> KEK and verifier. The 16-byte salt is word 4 of HDR. Iterated SHA-256 stretching:
 ;   h = SHA256(salt || password || 01); repeat rounds: h = SHA256(h || salt)
 ;   KEK = SHA256(h || "KEK"), VFY = SHA256(h || "VFY")
-fn kdf rounds:i64
+; Argon2id of the password and the header's salt into HFIN. A damaged header must not be able to ask for more memory than there is
+; or for hours of work: such a cost is cut down, and the password check then fails like any wrong password
+fn kdf_mem cost:i64
+  t = shr cost 32
+  m = and cost 0xffffffff
+  if ugt t 16
+    t = 16
+  end
+  if ugt m KDF_MAXMEM
+    m = KDF_MAXMEM
+  end
+  if ult m 8
+    m = 8
+  end
+  a = static APAR
+  h = static HDR
+  p = static PW
+  pn = static PWN
+  n = ld64 pn 0
+  st64 a 0 m
+  st64 a 1 t
+  st64 a 2 n
+  salt = slice h 32 16
+  call copy_in a 24 salt 16
+  pw = slice p 0 n
+  call copy_in a 40 pw n
+  mem = static AMEM
+  hf = static HFIN
+  call argon2id mem a hf
+  for i 0 16
+    st64 a i 0
+  end
+endfn
+
+fn kdf_sha rounds:i64
   m = static SHM
   h = static HDR
   d = static DIG
@@ -197,6 +238,22 @@ fn kdf rounds:i64
   end
   hf = static HFIN
   call copy_in hf 0 d 32
+endfn
+
+; password (PW, PWN) and salt (HDR) -> KEK, which wraps the master key, and VFY, which tells a right password from a wrong one
+fn kdf cost:i64
+  t = shr cost 32
+  if ne t 0
+    call kdf_mem cost
+  else
+    if ugt cost 1000000
+      cost = 1000000
+    end
+    call kdf_sha cost
+  end
+  m = static SHM
+  d = static DIG
+  hf = static HFIN
   call copy_in m 0 hf 32
   st8 m 32 0x4b
   st8 m 33 0x45
