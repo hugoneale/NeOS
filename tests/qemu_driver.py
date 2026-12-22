@@ -2,12 +2,18 @@
 import json, os, socket, subprocess, threading, time
 
 class Q:
-    def __init__(self, disk, kernel='build/neboot.bin', sock='/tmp/neboot-qmp.sock', extra=(), no_reboot=True):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='256'):
+        # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
+        sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
+        self.dbg_path = '/tmp/neboot-dbg-%d.log' % os.getpid()
+        if os.path.exists(self.dbg_path): os.remove(self.dbg_path)
+        # iso: boot that disc through the firmware and GRUB, as a VM or a PC would; otherwise QEMU loads the kernel itself
+        boot = ['-cdrom', iso, '-boot', 'd'] if iso else ['-kernel', kernel]
+        drive = ['-drive', 'file=%s,format=raw,if=ide' % disk] if disk else []
         if os.path.exists(sock): os.remove(sock)
-        self.p = subprocess.Popen(['qemu-system-x86_64', '-kernel', kernel, '-m', '256', '-vga', 'std',
-            '-drive', 'file=%s,format=raw,if=ide' % disk, '-display', 'none', *(['-no-reboot'] if no_reboot else []),
-            '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:/tmp/neboot-dbg.log', *extra])
+        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, '-vga', 'std', *drive, '-display', 'none', *(['-no-reboot'] if no_reboot else []),
+            '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):
             if os.path.exists(sock): break
             time.sleep(0.1)
@@ -40,7 +46,7 @@ class Q:
 
     # --- the guest writes one marker byte to the debug console per screen built ('A'+screen) and one 'k' per key handled
     def dbg(self):
-        try: return open('/tmp/neboot-dbg.log').read()
+        try: return open(self.dbg_path).read()
         except OSError: return ''
 
     def count(self, ch): return self.dbg().count(ch)

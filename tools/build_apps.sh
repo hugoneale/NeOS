@@ -3,7 +3,7 @@
 #   tools/build_apps.sh   -> build/apps.p (strings first, then every app)
 set -e
 cd "$(dirname "$0")/.."
-PTYPE=${PTYPE:-../pl}
+PTYPE=${PTYPE:-../P-Language}
 mkdir -p build
 python3 apps/gentexts.py apps/strings.txt build/apptexts.p
 cp build/apptexts.p build/apps.p
