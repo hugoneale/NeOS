@@ -50,6 +50,9 @@ FILES_PASTE|Paste
 FILES_DELETE|Delete
 FILES_NAME|Name
 FILES_SIZE|Size
+FILES_SEARCH|Search
+FILES_IN|In folder
+FILES_NOMATCH|Nothing matches.
 FILES_KIND|Kind
 FILES_EMPTY|This folder is empty.
 FILES_ITEMS| items
