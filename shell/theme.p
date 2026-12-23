@@ -309,22 +309,37 @@ fn theme_undo
 endfn
 
 ; ---------------------------------------------------------------- wallpaper
-fn theme_wall fb:buf ms:i64
-  theme_paint(fb, ms)
-  if gq_on() != 0
-    ret
-  end
-  ; wallpapers are painted at 1920 x 1080; a smaller screen shows the middle of the painting, moved up row by row
+; painted rows 0..done as they are. Wallpapers are painted at 1920 x 1080: a smaller screen shows the middle of the painting.
+; The lava draws at the screen's own size, so its rows stay as they are
+fn theme_rows fb:buf done:i64
+  w = static THW
   W = gget(G_W)
   H = gget(G_H)
-  if W != 1920
-    at = (1080 - H) / 2 * 1920 + (1920 - W) / 2
-    for r 0 H
-      s = at + r * 1920
-      d = r * W
-      for i 0 W
-        fb.u32[d + i] = fb.u32[s + i]
-      end
+  oy = (1080 - H) / 2
+  ox = (1920 - W) / 2
+  y1 = clamp(done - oy, 0, H)
+  n = W / 2
+  for r 0 y1
+    s = ((r + oy) * 1920 + ox) / 2
+    d = r * W / 2
+    for i 0 n
+      fb.u64[d + i] = w.u64[s + i]
+    end
+  end
+endfn
+; a whole 1920 x 1080 picture in the frame, cut down to its middle on a smaller screen
+fn theme_crop fb:buf
+  W = gget(G_W)
+  H = gget(G_H)
+  if W == 1920
+    ret
+  end
+  at = (1080 - H) / 2 * 1920 + (1920 - W) / 2
+  for r 0 H
+    s = at + r * 1920
+    d = r * W
+    for i 0 W
+      fb.u32[d + i] = fb.u32[s + i]
     end
   end
 endfn
@@ -346,7 +361,7 @@ fn theme_gpu ms:i64 done:i64
   end
 endfn
 
-fn theme_paint fb:buf ms:i64
+fn theme_wall fb:buf ms:i64
   calm = 1
   if ss_get(S_THEME) == TH_PLASMA
     calm = 0
@@ -400,18 +415,15 @@ fn theme_paint fb:buf ms:i64
     theme_gpu(ms, done)
     ret
   end
-  w = static THW
-  n = 1920 * done / 2
   if ms != 0
     if done >= H
       lq_run(ms)
-      lq_ripple(fb, n * 2)
+      lq_ripple(fb, 1920 * done)
+      theme_crop(fb)
       ret
     end
   end
-  for i 0 n
-    fb.u64[i] = w.u64[i]
-  end
+  theme_rows(fb, done)
 endfn
 
 ; ---------------------------------------------------------------- the stone skin

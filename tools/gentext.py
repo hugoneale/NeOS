@@ -53,7 +53,6 @@ DONE|You're all set
 DONE2|Sign in with the password you just chose.
 CONT|Continue
 LOGIN_T|Welcome back
-LOGIN_H|Enter your password
 LOGIN_BAD|Wrong password, try again
 SEARCH|Search apps, files and the web
 PINNED|Favourites
@@ -226,6 +225,21 @@ WS_PWHOLD|Type a password
 WS_PWNEED|Type a password first
 WS_WAIT|Too many tries. Wait
 WS_SEC|seconds
+WS_GO|Sign in
+WS_POWER|Power off
+WS_G0|Good morning
+WS_G1|Good afternoon
+WS_G2|Good evening
+WS_LOCKED|Encrypted with NeSecure
+WS_NET0|No network
+WS_NET1|Connecting
+WS_NET2|Connected
+WS_ASLEEP|Asleep
+WS_R0|Reads crash reports
+WS_R1|Runs the tests
+WS_R2|Checks the services
+WS_R3|Writes summaries
+WS_R4|Diagnoses hardware
 WS_A0|Quack
 WS_A1|Gremlin
 WS_A2|Wrench
