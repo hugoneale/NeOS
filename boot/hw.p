@@ -373,6 +373,12 @@ fn kbd_poll !hw -> i64
     if ne e0 0
       if eq rel 0x5b
         st64 k 3 0
+        ; Super by itself, down and up with no key between: the app drawer. Super+T and the like are not that
+        lone = ld64 k 6
+        st64 k 6 0
+        if ne lone 0
+          ret 255
+        end
       end
     end
     if eq rel 0x1d
@@ -397,6 +403,9 @@ fn kbd_poll !hw -> i64
     st64 k 0 1
     ret 0
   end
+  if eq e0 0
+    st64 k 6 0
+  end
   ; entropy: every key press mixes the cycle counter
   t = rdtsc
   e = ld64 k 2
@@ -414,9 +423,15 @@ fn kbd_poll !hw -> i64
   end
   if ne e0 0
     if eq sc 0x5b
+      ; held down, the key repeats: only the first press starts it
+      was = ld64 k 3
       st64 k 3 1
-      ret 255
+      if eq was 0
+        st64 k 6 1
+      end
+      ret 0
     end
+    st64 k 6 0
     if eq sc 0x48
       ret 200
     end
