@@ -123,14 +123,15 @@ fn vblk_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   ui = shr uo 1
   ui = add ui 1
   want = and ai 0xffff
-  spin = 0
+  t0 = rdtsc
   loop
     got = ld16 qw ui
     if eq got want
       break
     end
-    spin = add spin 1
-    if ugt spin 50000000
+    pause
+    late = call waited t0 64
+    if ne late 0
       ret -4
     end
   end

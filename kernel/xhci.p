@@ -272,7 +272,8 @@ fn xhci_cmd w0:i64 w1:i64 w3:i64 -> i64 !hw
   x = call ring_push 0 0 w0 w1 0 w3
   call xdoorbell 0 0
   r = 0
-  for i 0 4000000
+  t0 = rdtsc
+  loop
     call xhci_poll
     d = call xs_get 18
     if ne d 0
@@ -280,6 +281,10 @@ fn xhci_cmd w0:i64 w1:i64 w3:i64 -> i64 !hw
       break
     end
     pause
+    late = call waited t0 4
+    if ne late 0
+      break
+    end
   end
   ret r
 endfn
@@ -291,7 +296,8 @@ fn xhci_wait slot:i64 dci:i64 -> i64 !hw
   call xs_set 19 0
   call xdoorbell slot dci
   r = 0
-  for i 0 4000000
+  t0 = rdtsc
+  loop
     call xhci_poll
     d = call xs_get 19
     if ne d 0
@@ -299,6 +305,10 @@ fn xhci_wait slot:i64 dci:i64 -> i64 !hw
       break
     end
     pause
+    late = call waited t0 4
+    if ne late 0
+      break
+    end
   end
   call xs_set 21 0
   call xs_set 22 0
