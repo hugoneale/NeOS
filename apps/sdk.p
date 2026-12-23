@@ -40,6 +40,9 @@ const S_CONTRAST 13
 const S_BIGTEXT 14
 const S_NIGHT 15
 const S_CLOCK24 16
+const S_THEME 17
+const S_RES 18
+const S_AUTO 19     ; System mode: light by day, dark by night
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -77,6 +80,7 @@ fn sets_init
   end
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
+  t.u64[S_THEME] = 1
   t.u64[S_DARK] = 1
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
@@ -108,7 +112,7 @@ fn th_muted -> i64
   if ss_get(S_DARK) != 0
     ret 0xb9a2a8
   end
-  ret 0x7d5c62
+  ret 0x664850
 endfn
 
 fn th_line -> i64
@@ -150,6 +154,15 @@ fn th_acc -> i64
   end
   if a == 5
     c = 0x7d8594
+  end
+  if a == 6
+    c = 0x9a6f17
+  end
+  if a == 7
+    c = 0xd8562a
+  end
+  if a == 8
+    c = 0xc8102e
   end
   ret c
 endfn
@@ -404,7 +417,7 @@ fn toggle id:i64 x:i64 y:i64 on:i64
     rrect(x, y, 46, 26, pk(13, th_muted(), 120))
     rrect(x + 4, y + 3, 20, 20, pk(10, 0xffffff, 256))
   end
-  hit(id, x, y, 46, 26)
+  hit(id, x, y - 3, 46, 32)
 endfn
 
 ; slider 0..100: the whole track is one region; the click position sets the value
@@ -414,12 +427,31 @@ fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
   rrect(x + fw - 9, y + 3, 18, 18, pk(9, 0xffffff, 256))
   rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 60))
-  hit(id, x - 6, y, w + 12, 24)
+  hit(id, x - 6, y - 4, w + 12, 32)
 endfn
 
 fn slider_val x0:i64 w:i64 x:i64 -> i64
   v = (x - x0) * 100 / w
   ret clamp(v, 0, 100)
+endfn
+
+; the clipboard every text field shares
+static CLIP 16384
+static CLIPN 8
+
+fn clip_len -> i64
+  c = static CLIPN
+  ret c.u64[0]
+endfn
+
+fn clip_set s:buf
+  d = static CLIP
+  n = imin(len(s), 16384)
+  for i 0 n
+    d[i] = s[i]
+  end
+  c = static CLIPN
+  c.u64[0] = n
 endfn
 
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64

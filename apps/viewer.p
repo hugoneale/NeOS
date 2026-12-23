@@ -262,7 +262,7 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     for py y0 y1
       sy = (py - oy) * 100 / z
       rowb = sy * IMW
-      prow = py * SW
+      prow = py * gget(G_W)
       for px x0 x1
         sx = (px - ox) * 100 / z
         fb.u32[prow + px] = im.u32[rowb + sx]

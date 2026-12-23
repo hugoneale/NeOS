@@ -1181,6 +1181,18 @@ fn nsh_key win:i64 c:i64 mods:i64
     if c == 108
       as_set(win, T_CNT, 0)
     end
+    if c == 118
+      cb = static CLIP
+      _so = win * 128
+      _sl = 128
+      b2 = slice in _so _sl
+      for i 0 clip_len()
+        ch = cb[i]
+        if ch >= 32
+          as_set(win, T_ILEN, uw_edit(b2, as_get(win, T_ILEN), 120, ch))
+        end
+      end
+    end
     ret
   end
   _so = win * 128

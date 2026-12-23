@@ -1,7 +1,8 @@
 ; ux.p: the rules every control follows, in one place.
 ;   * every control registers a hit region while it is drawn (window 0 is the shell);
 ;   * hovering lifts it, holding the button presses it in, and it acts on RELEASE, so sliding off cancels;
-;   * Ctrl+Tab (plain Tab on setup, login and Start) moves a focus ring, Enter presses it;
+;   * Ctrl+Tab (plain Tab on setup, login and Start) moves a focus ring, with Shift backwards, Enter presses it and the
+;     arrows move a focused slider;
 ;   * a control that cannot work yet is dimmed and says why when pointed at.
 ; Compact P-Type (lowered by `p op`). Uses uW's hit table, wm.p cells and the shapes in ui.p.
 const G_PRESS 41
@@ -278,6 +279,38 @@ fn ux_next
 endfn
 
 ; press the focused control, as a click in its middle
+fn ux_prev
+  t = static UXT
+  n = t.u64[0]
+  if n == 0
+    ret
+  end
+  f = gget(G_KF)
+  from = 1
+  if f != 0
+    from = ux_row(f)
+  end
+  for i 0 n
+    j = (from + n - 2 - i + n) % n
+    k = t.u64[j * 5 + 1]
+    if ux_live(k) != 0
+      gset(G_KF, k)
+      ret
+    end
+  end
+endfn
+
+; controls registered so far, and dropping the ones registered since
+fn ux_mark -> i64
+  t = static UXT
+  ret t.u64[0]
+endfn
+
+fn ux_forget n:i64
+  t = static UXT
+  t.u64[0] = n
+endfn
+
 fn ux_enter -> i64
   f = gget(G_KF)
   if f == 0

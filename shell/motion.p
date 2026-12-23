@@ -44,7 +44,8 @@ anim screen_cross
 endanim
 
 anim start_show
-  track st_a to 255 motion fade
+  ; already a third there on the first frame, so the answer to the key is visible at once
+  track st_a from 96 to 255 motion fade
   track st_oy to 0 spring pop
 endanim
 
@@ -127,9 +128,10 @@ fn snap_rect x:i64 y:i64 w:i64 h:i64
   w0 = and w0 -2
   w0 = sub w0 x0
   w0 = shr w0 1
+  fw = call gget G_W
   for j 0 h
     yy = add y j
-    row = mul yy SW
+    row = mul yy fw
     row = add row x0
     row = shr row 1
     for i 0 w0
@@ -150,9 +152,10 @@ fn blend_rect x:i64 y:i64 w:i64 h:i64 al:i64
   w0 = and w0 -2
   w0 = sub w0 x0
   w0 = shr w0 1
+  fw = call gget G_W
   for j 0 h
     yy = add y j
-    row = mul yy SW
+    row = mul yy fw
     row = add row x0
     row = shr row 1
     for i 0 w0

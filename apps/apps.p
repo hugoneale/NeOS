@@ -154,7 +154,7 @@ fn apps_post fb:buf
       ret
     end
   end
-  total = SW * SH
+  total = gget(G_W) * gget(G_H)
   rm = b * 256 / 100
   gm = rm
   bm = rm
@@ -199,16 +199,34 @@ fn apps_open win:i64 a:i64
   end
 endfn
 
-; a window is closing
-fn apps_closed win:i64
+; 0 keeps the window open: the Editor holds unsaved work and is now asking about it
+fn apps_may_close win:i64 -> i64
   a = wget(win, W_APP)
   if a == A_EDIT
     if as_get(win, E_DIRTY) != 0
-      if as_get(win, E_INO) != 0
-        edit_save(win)
+      edit_ask(win, 0)
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; a window with unsaved work, or 0
+fn apps_unsaved -> i64
+  for win 1 WMAXW
+    if wget(win, W_USED) != 0
+      if wget(win, W_APP) == A_EDIT
+        if as_get(win, E_DIRTY) != 0
+          ret win
+        end
       end
     end
   end
+  ret 0
+endfn
+
+; a window is closing
+fn apps_closed win:i64
 endfn
 
 ; open document ino in app a (a new window, or the one already open)

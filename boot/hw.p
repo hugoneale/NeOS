@@ -57,12 +57,40 @@ fn findlfb -> i64 !hw
   ret r
 endfn
 
-fn video_init !hw
+; the mode on screen. NeBoot draws at SW x SH; the desktop can be set smaller and then draws rows of that width
+static SCRM 16
+
+fn scr_w -> i64
+  s = static SCRM
+  v = ld64 s 0
+  if eq v 0
+    v = SW
+  end
+  ret v
+endfn
+
+fn scr_h -> i64
+  s = static SCRM
+  v = ld64 s 1
+  if eq v 0
+    v = SH
+  end
+  ret v
+endfn
+
+fn video_mode w:i64 h:i64 !hw
   call vbe 4 0
-  call vbe 1 SW
-  call vbe 2 SH
+  call vbe 1 w
+  call vbe 2 h
   call vbe 3 32
   call vbe 4 0x41
+  s = static SCRM
+  st64 s 0 w
+  st64 s 1 h
+endfn
+
+fn video_init !hw
+  call video_mode SW SH
 endfn
 
 ; milliseconds for the motion system (shell/motion.p): 2^(NEOS_TS-5) TSC cycles each, so a start-up that runs at quarter speed
@@ -79,6 +107,21 @@ fn present fb:buf !hw
   for i 0 m
     c = ld32 fb i
     st32 lfb i c
+  end
+endfn
+
+; only what changed reaches the screen: shadow holds what the display shows
+fn present_diff fb:buf shadow:buf !hw
+  lfb = mmio LFB
+  m = mul SW SH
+  m = shr m 1
+  for i 0 m
+    v = ld64 fb i
+    o = ld64 shadow i
+    if ne v o
+      st64 shadow i v
+      st64 lfb i v
+    end
   end
 endfn
 
@@ -209,11 +252,15 @@ fn mouse_byte c:i64 !hw
   if lt y 0
     y = 0
   end
-  if gt x 1919
-    x = 1919
+  xm = call scr_w
+  xm = sub xm 1
+  ym = call scr_h
+  ym = sub ym 1
+  if gt x xm
+    x = xm
   end
-  if gt y 1079
-    y = 1079
+  if gt y ym
+    y = ym
   end
   st64 m M_X x
   st64 m M_Y y
@@ -252,9 +299,13 @@ fn kin_pointer !hw
       x = and x 0xffff
       y = shr e 32
       y = and y 0xffff
-      x = mul x 1919
+      xm = call scr_w
+      xm = sub xm 1
+      ym = call scr_h
+      ym = sub ym 1
+      x = mul x xm
       x = shr x 15
-      y = mul y 1079
+      y = mul y ym
       y = shr y 15
       st64 m M_X x
       st64 m M_Y y
@@ -576,9 +627,10 @@ endfn
 fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
   fb = static FB
   lfb = mmio LFB
+  sw = call scr_w
   for j 0 h
     yy = add y j
-    row = mul yy SW
+    row = mul yy sw
     row = add row x
     for i 0 w
       k = add row i
@@ -784,10 +836,14 @@ fn rtc_sec !hw -> i64
   ret s
 endfn
 
-; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl
+; modifier state for the NeOS shell: 1 Super, 2 Alt, 4 Ctrl, 8 Shift
 fn kbd_mods -> i64
   k = static NKST
   m = 0
+  h = ld64 k 0
+  if ne h 0
+    m = 8
+  end
   s = ld64 k 3
   if ne s 0
     m = or m 1
@@ -816,11 +872,15 @@ fn cursor_erase !hw
   oy = ld64 c 1
   w = 22
   h = 30
-  if gt ox 1898
-    w = sub SW ox
+  sw = call scr_w
+  sh = call scr_h
+  xe = sub sw 22
+  if gt ox xe
+    w = sub sw ox
   end
-  if gt oy 1050
-    h = sub SH oy
+  ye = sub sh 30
+  if gt oy ye
+    h = sub sh oy
   end
   call present_rect ox oy w h
   st64 c 2 0
@@ -840,16 +900,18 @@ fn cursor_draw !hw
   st64 c 1 y
   st64 c 2 1
   lfb = mmio LFB
+  sw = call scr_w
+  sh = call scr_h
   for r 0 20
     w = mul r 5
     w = shr w 3
     w = add w 2
     yy = add y r
-    if ult yy SH
+    if ult yy sh
       for i 0 w
         xx = add x i
-        if ult xx SW
-          k = mul yy SW
+        if ult xx sw
+          k = mul yy sw
           k = add k xx
           st32 lfb k 0x300f12
         end
@@ -860,12 +922,12 @@ fn cursor_draw !hw
     w = mul r 5
     w = shr w 3
     yy = add y r
-    if ult yy SH
+    if ult yy sh
       for i 0 w
         xx = add x i
         xx = add xx 1
-        if ult xx SW
-          k = mul yy SW
+        if ult xx sw
+          k = mul yy sw
           k = add k xx
           st32 lfb k 0xffffff
         end

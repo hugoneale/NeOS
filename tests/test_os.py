@@ -53,7 +53,7 @@ check(size * 0.9 < disk < size and 0 < free < disk, 'the desktop gets the size a
 
 def red_bands(img):
     """number of separate text lines drawn in the terminal's red (prompt and error lines)"""
-    r = img[60:700, 20:1500]
+    r = img[100:700, 20:1500]                                  # below the title bar, whose close button is red too
     m = (r[:, :, 0] > 190) & (r[:, :, 1] < 150) & (r[:, :, 2] < 170) & (r[:, :, 0] - r[:, :, 1] > 60)
     rows = m.sum(axis=1) >= 4
     return int(((rows[1:]) & (~rows[:-1])).sum() + rows[0])

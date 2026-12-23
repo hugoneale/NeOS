@@ -56,14 +56,74 @@ for c in ['cd Documents', 'edit welcome.txt']:
 s.t(10).typ('abc', 1).key(115, 4, 3).check(12, 10, n + 3)     # Ctrl+S wrote the 3 typed bytes
 run('editor: open from the terminal, type, Ctrl+S saves', s)
 
+# the editor is window 3 here: cell 2 length, 4 mode (3 = asking about unsaved work), 5 unsaved
+X = 3 * 128
+def editing():
+    s = Sc().app('term').t(8)
+    for c in ['cd Documents', 'edit welcome.txt']: s.typ(c, 1).key(13, 0, 3)
+    return s.t(10)
+s = editing().typ('abc', 1).check(11, X + 2, n + 3).key(122, 4, 3).check(11, X + 2, n)
+run('editor: Ctrl+Z takes back a typed word in one step', s)
+s = editing().key(97, 4).key(99, 4).key(118, 4, 3).check(11, X + 2, n).key(118, 4, 3).check(11, X + 2, 2 * n)
+s.key(97, 4).key(120, 4, 3).check(11, X + 2, 0).key(118, 4, 3).check(11, X + 2, 2 * n)
+run('editor: select all, copy, cut and paste', s)
+s = editing().key(201, 8).key(201, 8).key(201, 8).key(127, 0, 3).check(11, X + 2, n - 3).key(122, 4, 3).check(11, X + 2, n)
+run('editor: Shift+arrows select, Delete removes the selection', s)
+s = editing().typ('a', 1).key(204, 2, 4).check(6, 3, 1).check(11, X + 4, 3).check(12, 10, n)
+s.key(27, 0, 4).check(11, X + 4, 0).check(6, 3, 1).key(204, 2, 4).key(13, 0, 30).check(6, 3, 0).check(12, 10, n + 1)
+run('editor: closing unsaved work asks first; Save writes it and closes', s)
+s = Sc().app('edit').t(10).typ('abc', 1).key(204, 2, 4).check(11, 2 * 128 + 4, 3).check(6, 2, 1)
+run('editor: closing a new unsaved document asks too', s)
+s = editing().key(97, 4).key(99, 4).app('term').t(8).key(118, 4, 3)
+s.check(11, 2 * 128 + 1, min(120, len(string('C_WELCOME').replace('\n', ''))))
+run('clipboard: copied text pastes into the terminal', s)
+
 s = Sc().app('files').t(10)
 s.check(11, 2 * 128 + 0, 3)                       # F_DIR = home (inode 3)
 s.key(13, 0, 3).check(11, 2 * 128 + 0, 6)         # Enter on the first row (Desktop) goes in
 s.key(8, 0, 3).check(11, 2 * 128 + 0, 3)          # Backspace goes up
 run('files: open the home folder, Enter goes in, Backspace goes up', s)
 
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 314).check(13, 1, 2)
+# Recycle bin (inode 22 is the first new one). Files window 2: cell 0 folder, 3 rows, 4 mode
+W = 2 * 128
+def _r(s): s.c.append('R'); return s
+Sc.r = _r
+s = Sc().app('files').t(10).r().check(11, W + 3, 5).key(127, 0, 5).r().check(11, W + 3, 4)
+s.click(255, 421).t(3).r().check(11, W + 0, 22).r().check(11, W + 3, 1)
+s.click(416, 219).t(3).r().check(11, W + 3, 0)
+s.click(235, 193).t(3).r().check(11, W + 3, 5)
+run('files: Delete moves to the Recycle bin, Restore puts it back', s)
+s = Sc().app('files').t(10).key(127, 0, 5).key(122, 4, 5).r().check(11, W + 3, 5)
+run('files: Ctrl+Z takes back a delete', s)
+s = Sc().app('files').t(10).key(127, 0, 5).click(1023, 694).t(3).r().check(11, W + 3, 5)
+run('files: the Undo button takes back a delete', s)
+s = Sc().app('files').t(10).key(127, 0, 5).click(255, 421).t(3).key(127, 0, 4).r().check(11, W + 4, 4).r().check(11, W + 3, 1)
+s.key(27, 0, 4).r().check(11, W + 3, 1).key(127, 0, 4).key(13, 0, 4).r().check(11, W + 3, 0).r().check(11, W + 4, 0)
+run('files: deleting from the bin asks first, then removes for good', s)
+
+s = Sc().app('files').t(10).key(102, 4).typ('WELC').t(3).r().check(11, W + 12, 4).r().check(11, W + 3, 1)
+s.key(27, 0, 4).r().check(11, W + 12, 0).r().check(11, W + 3, 5)
+run('files: search looks through the folders underneath, ignoring case; Esc ends it', s)
+s = Sc().app('files').t(10).click(931, 170).typ('readme').key(13, 0, 3).key(13, 0, 30).check(6, 3, 1)
+run('files: a search result opens from the search field', s)
+s = Sc().app('files').t(10).click(1049, 170).t(3).check(11, W + 9, 1).check(11, W + 10, 1)
+s.key(13, 0, 4).check(11, W + 0, 6).key(49, 4, 4).check(11, W + 0, 3).key(50, 4, 4).check(11, W + 0, 6)
+s.key(8, 0, 4).key(119, 4, 4).check(11, W + 9, 0).check(11, W + 0, 3)
+run('files: tabs keep their own folder and close again', s)
+s = Sc().app('files').t(10).key(50, 1, 20).check(7, 2, 2).check(7, 1, 2).key(49, 1, 20).check(7, 2, 0).check(7, 1, 0)
+run('screens: Super+2 shows an empty screen and Super+1 brings the windows back', s)
+s = Sc().app('files').t(10).key(51, 9, 20).check(7, 2, 0).check(7, 1, 2).key(36, 9, 20).check(7, 2, 0).key(49, 1, 20).check(7, 2, 2).check(7, 1, 0)
+run('screens: Shift moves the focused window to another screen', s)
+s = Sc().app('files').t(10).key(50, 1, 20).app('files').t(10).check(7, 2, 0).check(6, 3, 0)
+run('screens: opening an app that is on another screen goes to it', s)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 422).check(13, 1, 2)
 run('settings: personalisation, accent swatch', s)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).check(13, 17, 2).check(13, 0, 0)
+run('settings: marble gold theme switches the desktop to light', s)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 1)
+run('settings: undo puts the previous theme back', s)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(864, 344).t(12).check(13, 19, 1).check(13, 0, 0)
+run('settings: System mode follows the clock (9:41 is day, so light)', s)
 s = Sc().app('sett').t(10).click(1002, 258).check(13, 2, 50)
 run('settings: brightness slider', s)
 
