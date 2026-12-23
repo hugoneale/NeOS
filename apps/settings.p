@@ -100,12 +100,6 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
       ss_put(S_ACC, hit - 32)
     end
   end
-  if hit == 40
-    set_flip(S_WIFI)
-  end
-  if hit == 41
-    set_flip(S_BT)
-  end
   if hit >= 50
     if hit <= 52
       ss_put(S_WIPE, hit - 50)
@@ -386,15 +380,19 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
 
   end
   if sec == 2
+    ; what is there, in words: a switch for a radio NeOS cannot drive would switch nothing
+    k = AT_ST_NET_OFF
+    if sys_get(SYS_LINK) != 0
+      k = AT_ST_NET_ON
+    end
+    srow(cx, ry, AT_ST_CABLE, AT_ST_CABLE_D)
+    dk(F_BODY, rx - 8 - dkw(F_BODY, k), ry + 8, k, ink)
+    ry += 72
     srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)
-    toggle(40, rx - 66, ry + 6, ss_get(S_WIFI))
-    ux_off(rx - 72, ry + 2, 58, 34, T_W_RADIO)
+    dk(F_BODY, rx - 8 - dkw(F_BODY, AT_ST_NONE), ry + 8, AT_ST_NONE, mut)
     ry += 72
     srow(cx, ry, AT_ST_BT, AT_ST_BT_D)
-    toggle(41, rx - 66, ry + 6, ss_get(S_BT))
-    ux_off(rx - 72, ry + 2, 58, 34, T_W_RADIO)
-    ry += 96
-    dk(F_SMALL, cx, ry, AT_ST_NETNOTE, mut)
+    dk(F_BODY, rx - 8 - dkw(F_BODY, AT_ST_NONE), ry + 8, AT_ST_NONE, mut)
   end
   if sec == 3
     srow(cx, ry - 8, AT_ST_WIPE, AT_ST_WIPE_D)

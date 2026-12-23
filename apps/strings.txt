@@ -235,10 +235,14 @@ ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid
 ST_WIFI|Wi-Fi
-ST_WIFI_D|Wireless networks.
+ST_WIFI_D|NeOS cannot use Wi-Fi radios yet. Use a network cable.
 ST_BT|Bluetooth
-ST_BT_D|Keyboards, mice and headphones.
-ST_NETNOTE|The network stack is being built. These switches are saved and take effect when it lands.
+ST_BT_D|NeOS has no Bluetooth yet. USB keyboards and mice work.
+ST_CABLE|Network cable
+ST_CABLE_D|NeOS connects by itself when a cable is plugged in.
+ST_NET_ON|Connected
+ST_NET_OFF|Not connected
+ST_NONE|Not available
 ST_WIPE|If the drive password is wrong
 ST_WIPE_D|NeSecure never erases your drive unless you choose to.
 ST_WIPE0|Never wipe (default)
@@ -668,6 +672,7 @@ MX_SYS|NeOS sounds
 MX_MUTE|Mute everything
 MX_MUTE_D|Keeps the volumes as they are.
 MX_TEST|Play the NeOS chime
+VOL_MIX|Audio Mixer
 DU_SEALED|Sealed with your password
 DU_MEM|Kept in memory only: no drive is mounted
 DU_USED| used of 

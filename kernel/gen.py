@@ -62,6 +62,8 @@ HWRYES|present
 HWRNO|absent
 T_UWIN|a ring 3 program opens a window, draws, and gets its events in order
 T_UASK|its text, arguments and open files go through the shell's answers
+T_UMSG|two programs talk over a link: a full mailbox waits, wrong lengths and addresses are refused, nothing is lost
+T_UMSGNO|no link without permission or to a name nobody answers to, and a program that dies wakes the one waiting for it
 T_UDENY|files it was not given, a read-only page as a target and a second window right are refused
 T_UKILL|a program that never ends is ended from outside, one that waits as well
 T_UIMG|a program file with addresses in the kernel is not started
@@ -115,6 +117,7 @@ T_PIT|pit interrupts reach the kernel
 T_APIC|lapic timer ticks
 T_PS2|ps2 controller initialised
 T_SPACE|spare
+T_PCILK|two processors read PCI registers at once and each gets the device it asked for, wrong answers 
 PCIN|pci: functions found 
 BLKCAP|blk0: sectors 
 T_VIO|block driver writes and reads back 24 sectors across chunks

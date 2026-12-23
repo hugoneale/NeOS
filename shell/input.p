@@ -500,6 +500,11 @@ fn key_nudge kf:i64 c:i64 -> i64
   id = and kf 4095
   win = shr kf 12
   set = -1
+  if eq win 0
+    if eq id UX_VSL
+      set = S_VOL
+    end
+  end
   if ne win 0
     a = call wget win W_APP
     if eq a A_CTL
@@ -661,6 +666,13 @@ fn shell_move x:i64 y:i64
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  b = call gget G_BTN
+  if ne b 0
+    k = call ux_slide x
+    if ne k 0
+      ret
+    end
+  end
   om = call gget G_MENU
   if ne om 0
     k = call ux_key x y
@@ -984,6 +996,17 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
   end
+  if eq om 10
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    mine = call vol_click own x
+    if eq mine 1
+      ret
+    end
+  end
   if ne om 0
     call gset G_MENU 0
     if eq om 9
@@ -1113,6 +1136,12 @@ fn shell_up x:i64 y:i64
   call gset G_PREVIEW 0
   call gset G_BTN 0
   if ne d 0
+    ret
+  end
+  ; a slider follows the pointer wherever it goes, so the end of the drag is one more step of it
+  k = call ux_slide x
+  if ne k 0
+    call gset G_PRESS 0
     ret
   end
   ; act only where the press began: sliding off a control cancels it
