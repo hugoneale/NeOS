@@ -440,10 +440,10 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.1'
+  ; 'neosh 0.5'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x31
+    st64 b 1 0x35
     n = 9
   end
   ; 'Offline'
@@ -649,12 +649,12 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.1 x86_64 P-Type'
+  ; 'NeOS 0.5.0 x86_64 P-Type'
   if eq k T_TERM2
-    st64 b 0 0x312e3020534f654e
-    st64 b 1 0x2034365f36387820
-    st64 b 2 0x657079542d50
-    n = 22
+    st64 b 0 0x352e3020534f654e
+    st64 b 1 0x365f36387820302e
+    st64 b 2 0x657079542d502034
+    n = 24
   end
   ; 'Display'
   if eq k T_SET1
@@ -772,13 +772,13 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.1 lava lamp liquid'
+  ; 'NeOS 0.5.0 lava lamp liquid'
   if eq k T_SHUT
-    st64 b 0 0x312e3020534f654e
-    st64 b 1 0x616c206176616c20
-    st64 b 2 0x697571696c20706d
-    st64 b 3 0x64
-    n = 25
+    st64 b 0 0x352e3020534f654e
+    st64 b 1 0x206176616c20302e
+    st64 b 2 0x71696c20706d616c
+    st64 b 3 0x646975
+    n = 27
   end
   ; 'Install NeOS on a disk: restart from the disc, choose Install'
   if eq k T_GS6
