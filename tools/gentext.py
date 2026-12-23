@@ -82,7 +82,7 @@ WIPE1|Wipe after 5 wrong passwords
 WIPE2|Wipe only when I choose
 WIPE3|Never wipe (default)
 SETWIPE|Wipe on failed sign-ins
-STEPN|You can change all of this later in Settings
+STEPN|You can change this later in Settings
 NOTE1|New note
 VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
@@ -224,7 +224,7 @@ WS_START|Get started
 WS_FINISH|Go to sign in
 WS_PWHOLD|Type a password
 WS_PWNEED|Type a password first
-WS_WAIT|Too many wrong passwords. Try again in
+WS_WAIT|Too many tries. Wait
 WS_SEC|seconds
 WS_A0|Quack
 WS_A1|Gremlin

@@ -733,15 +733,14 @@ fn text k:i64 -> i64
     st64 b 2 0x736e692d6e6769
     n = 23
   end
-  ; 'You can change all of this later in Settings'
+  ; 'You can change this later in Settings'
   if eq k T_STEPN
     st64 b 0 0x206e616320756f59
-    st64 b 1 0x612065676e616863
-    st64 b 2 0x687420666f206c6c
-    st64 b 3 0x726574616c207369
-    st64 b 4 0x74746553206e6920
-    st64 b 5 0x73676e69
-    n = 44
+    st64 b 1 0x742065676e616863
+    st64 b 2 0x6574616c20736968
+    st64 b 3 0x746553206e692072
+    st64 b 4 0x73676e6974
+    n = 37
   end
   ; 'New note'
   if eq k T_NOTE1
@@ -1693,14 +1692,12 @@ fn text k:i64 -> i64
     st64 b 2 0x7473726966
     n = 21
   end
-  ; 'Too many wrong passwords. Try again in'
+  ; 'Too many tries. Wait'
   if eq k T_WS_WAIT
     st64 b 0 0x796e616d206f6f54
-    st64 b 1 0x7020676e6f727720
-    st64 b 2 0x7364726f77737361
-    st64 b 3 0x676120797254202e
-    st64 b 4 0x6e69206e6961
-    n = 38
+    st64 b 1 0x202e736569727420
+    st64 b 2 0x74696157
+    n = 20
   end
   ; 'seconds'
   if eq k T_WS_SEC
