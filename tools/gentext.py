@@ -14,8 +14,8 @@ APP6|VEGA
 APP7|Calculator
 APP8|Images
 APP9|Task Manager
-APP10|Hive
-APP11|System resources
+APP10|Hive Core
+APP11|System Resources & Tasks
 APP12|Jepa and kernel
 APP13|Devices
 APP14|Personalise
@@ -91,7 +91,7 @@ NOWEB|No browser engine yet
 M_ABOUT|About NeOS
 M_LOCK|Lock
 M_RESTART|Restart
-M_SHUTDOWN|Shut down
+M_SHUTDOWN|Power Off
 M_OPENFILES|Open Files
 M_NEWDOC|Open the Editor
 M_NEWTERM|Open the Terminal
@@ -168,7 +168,7 @@ SECS|seconds
 OPEN|Open apps
 END|End
 NOTHING|Nothing is open.
-LOAD|Load
+LOAD|Load Mem
 MEM|Mem
 W_MARBLE|Marble gold is a light theme.
 W_UNDO|There is no theme change to undo.
@@ -179,8 +179,10 @@ W_NOIMG|Open a picture from Files first.
 W_RADIO|This switch is not connected to the driver yet
 W_WIPE|NeOS does not wipe drives in this release
 W_SEND|NeOS sends nothing off this computer
-DRAWER|App drawer
-ALLAPPS|All apps
+DRAWER|App Drawer
+SHRES|System Monitor
+SHJEPA|Jepa Kernel
+ALLAPPS|All Apps
 HIVE_ASK1|asks you
 W_WEB|The web waits for the browser, which is not built yet
 W_CHFIRST|This is the first conversation

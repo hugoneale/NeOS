@@ -79,9 +79,9 @@ const M_DOCKR 8
 const M_DOCKL 9
 const DOCKM 10
 ; layout
-const TOPH 54
-const TASKBAND 62
-const SP_W 912
+const TOPH 66
+const TASKBAND 72
+const SP_W 914
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -125,7 +125,7 @@ fn sb_x -> i64
   w = shr w 1
   ret w
 endfn
-const SP_H 540
+const SP_H 532
 
 ; preferences chosen in the first-time guide and in Settings
 static PREF 64

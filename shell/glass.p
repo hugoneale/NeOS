@@ -282,7 +282,9 @@ fn glass_gpu x:i64 y:i64 w:i64 h:i64 B:i64
   tint = fxget(FX_TINT)
   al = imax(fxget(FX_ALPHA), th_data(th, 2))
   if th == TH_CLEAN
-    tint = th_data(th, 4)
+    if ss_get(S_DARK) != 0
+      tint = th_data(th, 4)
+    end
   end
   if ss_get(S_CONTRAST) != 0
     al = 250
@@ -317,11 +319,8 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
       end
     end
   end
-  ; a deep bezel on windows and sheets, a shallow one on bars
-  B = 22
-  if h < 120
-    B = 12
-  end
+  ; flat frosted glass: only the outermost pixels are a rim, bright and thin
+  B = 2
   gv_set(9, B)
   if gq_on() != 0
     glass_gpu(x, y, w, h, B)

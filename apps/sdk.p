@@ -574,9 +574,9 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   flat(fb, x, y, w, h)
 endfn
 
-; the card behind an app's content: x y is the window origin, w h its size
+; the window is one sheet of frosted glass (shell/ui.p, draw_window): only a hairline parts the title from the content
 fn appcard x:i64 y:i64 w:i64 h:i64
-  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(lk_or(LK_CORNER, 8), th_card(), th_card_a()))
+  rrect(x + 1, y + TITLEH, w - 2, 1, pk(0, th_line(), 256))
 endfn
 
 ; the accent softened for focus edges, bars and switches: it marks a place without shouting (docs/DESIGN.md, section 6)

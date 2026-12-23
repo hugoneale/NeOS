@@ -32,6 +32,9 @@ const GK_SNAP 7
 const GK_STONE 8
 const GK_PICTURE 9
 const GK_BUBBLE 10
+const GK_HALO 11
+const GK_GRAD 12
+const GK_SPARK 13
 ; textures (gpu/exec.p makes them)
 const GT_SCENE 0
 const GT_COPY 1
@@ -398,6 +401,53 @@ fn gq_lamp y0:i64 ox:i64 oy:i64
   m = gq_cmd(GC_LAMP)
   c.u64[m + 1] = k / 16
 endfn
+; shell/draw2.p: halo and grad on the current fx_rect, spark in the box x y w h
+fn gq_halo s:i64 col:i64 a:i64
+  k = gq_quad(fxget(FX_RX) - s, fxget(FX_RY) - s, fxget(FX_RW) + 2 * s, fxget(FX_RH) + 2 * s, GK_HALO)
+  gq_shape(k)
+  gq_put(k + 5, a)
+  gq_put(k + 6, s)
+  gq_put(k + 13, col)
+endfn
+fn gq_grad c1:i64 c2:i64 a:i64
+  k = gq_quad(fxget(FX_RX), fxget(FX_RY), fxget(FX_RW), fxget(FX_RH), GK_GRAD)
+  gq_shape(k)
+  gq_put(k + 5, a)
+  gq_put(k + 6, c2 >> 16)
+  gq_put(k + 7, (c2 >> 8) & 255)
+  gq_put(k + 13, c1)
+  gq_put(k + 14, c2 & 255)
+endfn
+; one quad for each piece of the line between two values
+fn gq_spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
+  w = whc >> 40
+  h = (whc >> 24) & 65535
+  n = nm >> 40
+  mx = imax(nm & 0xffffffffff, 1)
+  m = n - 1
+  for i 0 m
+    e0 = (i * (w - 1) + m - 1) / m
+    e1 = ((i + 1) * (w - 1) + m - 1) / m
+    if i == m - 1
+      e1 = w
+    end
+    if e1 > e0
+      a = imin(v.u64[i], mx) * 256
+      b = imin(v.u64[i + 1], mx) * 256
+      k = gq_quad(x + e0, y, e1 - e0, h, GK_SPARK)
+      gq_put(k + 5, (h - 2) * 16 - a * (h - 4) / mx / 16)
+      gq_put(k + 6, (h - 2) * 16 - b * (h - 4) / mx / 16)
+      gq_put(k + 7, i)
+      gq_put(k + 8, x)
+      gq_put(k + 9, y)
+      gq_put(k + 10, w)
+      gq_put(k + 11, h)
+      gq_put(k + 12, m)
+      gq_put(k + 13, whc & 0xffffff)
+    end
+  end
+endfn
+
 ; a glass bubble: centre in quarters of a pixel, radius in pixels
 fn gq_bubble x:i64 y:i64 r:i64
   k = gq_quad(x / 4 - r - 2, y / 4 - r - 2, r * 2 + 4, r * 2 + 4, GK_BUBBLE)

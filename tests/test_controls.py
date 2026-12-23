@@ -51,12 +51,12 @@ STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
     'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
-    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], PANELB + 1), 'devices': go([], PANELB + 2),
+    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], SEARCH, 60 + 12), 'devices': go([], SEARCH, 60 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
-    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], PANELB + 2), 'devices: one': go(['V 6 1', 'V 100 1'], PANELB + 2, (2, 20)),
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 60 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 60 + 13, (2, 20)),
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
-    'personalise': go([], PANELB + 3),
-    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6),
+    'personalise': go([], SEARCH, 60 + 14),
+    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
     'terminal': app('term'), 'images': app('images'),
 }
@@ -103,7 +103,7 @@ def walk(name):
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024 or any(a <= x + w // 2 < a + c and b <= y + h // 2 < b + d for a, b, c, d in off):
+        if ident == 999 or ident >= 1024:
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
         text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button

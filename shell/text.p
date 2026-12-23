@@ -178,20 +178,22 @@ const T_W_RADIO 174
 const T_W_WIPE 175
 const T_W_SEND 176
 const T_DRAWER 177
-const T_ALLAPPS 178
-const T_HIVE_ASK1 179
-const T_W_WEB 180
-const T_W_CHFIRST 181
-const T_W_CHLAST 182
-const T_W_CHNEW 183
-const T_W_EMPTY 184
-const T_W_PAUSED 185
-const T_W_PAIR 186
-const T_W_AWAY 187
-const T_W_NOPANEL 188
-const T_M_ONTOP 189
-const T_M_DOCK 190
-const T_W_VEGA 191
+const T_SHRES 178
+const T_SHJEPA 179
+const T_ALLAPPS 180
+const T_HIVE_ASK1 181
+const T_W_WEB 182
+const T_W_CHFIRST 183
+const T_W_CHLAST 184
+const T_W_CHNEW 185
+const T_W_EMPTY 186
+const T_W_PAUSED 187
+const T_W_PAIR 188
+const T_W_AWAY 189
+const T_W_NOPANEL 190
+const T_M_ONTOP 191
+const T_M_DOCK 192
+const T_W_VEGA 193
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -260,16 +262,18 @@ fn text k:i64 -> i64
     st64 b 1 0x72656761
     n = 12
   end
-  ; 'Hive'
+  ; 'Hive Core'
   if eq k T_APP10
-    st64 b 0 0x65766948
-    n = 4
+    st64 b 0 0x726f432065766948
+    st64 b 1 0x65
+    n = 9
   end
-  ; 'System resources'
+  ; 'System Resources & Tasks'
   if eq k T_APP11
-    st64 b 0 0x72206d6574737953
+    st64 b 0 0x52206d6574737953
     st64 b 1 0x73656372756f7365
-    n = 16
+    st64 b 2 0x736b736154202620
+    n = 24
   end
   ; 'Jepa and kernel'
   if eq k T_APP12
@@ -765,10 +769,10 @@ fn text k:i64 -> i64
     st64 b 0 0x74726174736552
     n = 7
   end
-  ; 'Shut down'
+  ; 'Power Off'
   if eq k T_M_SHUTDOWN
-    st64 b 0 0x776f642074756853
-    st64 b 1 0x6e
+    st64 b 0 0x664f207265776f50
+    st64 b 1 0x66
     n = 9
   end
   ; 'Open Files'
@@ -1237,10 +1241,10 @@ fn text k:i64 -> i64
     st64 b 1 0x2e6e65706f207369
     n = 16
   end
-  ; 'Load'
+  ; 'Load Mem'
   if eq k T_LOAD
-    st64 b 0 0x64616f4c
-    n = 4
+    st64 b 0 0x6d654d2064616f4c
+    n = 8
   end
   ; 'Mem'
   if eq k T_MEM
@@ -1324,15 +1328,27 @@ fn text k:i64 -> i64
     st64 b 4 0x72657475
     n = 36
   end
-  ; 'App drawer'
+  ; 'App Drawer'
   if eq k T_DRAWER
-    st64 b 0 0x7761726420707041
+    st64 b 0 0x7761724420707041
     st64 b 1 0x7265
     n = 10
   end
-  ; 'All apps'
+  ; 'System Monitor'
+  if eq k T_SHRES
+    st64 b 0 0x4d206d6574737953
+    st64 b 1 0x726f74696e6f
+    n = 14
+  end
+  ; 'Jepa Kernel'
+  if eq k T_SHJEPA
+    st64 b 0 0x72654b206170654a
+    st64 b 1 0x6c656e
+    n = 11
+  end
+  ; 'All Apps'
   if eq k T_ALLAPPS
-    st64 b 0 0x73707061206c6c41
+    st64 b 0 0x73707041206c6c41
     n = 8
   end
   ; 'asks you'
