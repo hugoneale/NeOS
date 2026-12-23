@@ -52,15 +52,17 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 def walk(name):
     state, bad, small, n = STATES[name], [], [], 0
     seen = hits(state)
-    off = {tuple(b) for k, *b in seen if k & 4095 >= 1024}
+    off = [b for k, *b in seen if k & 4095 >= 1024]
     for k, x, y, w, h in seen:
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024 or (x, y, w, h) in off:
+        if ident == 999 or ident >= 1024 or any(a <= x + w // 2 < a + c and b <= y + h // 2 < b + d for a, b, c, d in off):
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
         text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button
+        if name == 'terminal' and ident == 1:
+            continue                                  # the terminal's own page
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2

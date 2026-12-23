@@ -268,8 +268,9 @@ def main():
     while True:
         b = c.recv(8, socket.MSG_WAITALL)
         if len(b) < 8: break
-        try: h.submit(*struct.unpack('<2I', b))
-        except Refused as e: print('REFUSED', e, flush=True)
+        if not os.path.exists(os.path.join(out, 'dead')):               # a test plays a card that stopped answering by creating this file
+            try: h.submit(*struct.unpack('<2I', b))
+            except Refused as e: print('REFUSED', e, flush=True)
         c.send(b'\1')
         ask = os.path.join(out, 'ask')                         # a test asks for the picture by creating this file
         if h.frames and os.path.exists(ask): h.picture(); os.remove(ask)

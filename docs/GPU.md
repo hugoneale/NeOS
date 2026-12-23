@@ -29,7 +29,7 @@ Settings for each virtual machine: [RUN-IN-VM.md](RUN-IN-VM.md).
 4. **The shaders** are written once, in Python (`gpu/shaders.py`, language in `gpu/shader_ir.py`). The build turns them into
    TGSI text for the first driver and DirectX 10 (SM 4.0) tokens for the second.
 
-If a card stops answering, NeOS goes back to the processor and the desktop stays up.
+If a card turns a command down, or does not answer for ten seconds, NeOS goes back to the processor and the desktop stays up.
 
 To add something to draw: one function in the shell that draws all of it, and at its top `if gq_on() != 0`, a function
 of `gpu/draw.p` that notes the quad, `ret`. Then a kind for it in the `quad` shader. Never write to the frame buffer

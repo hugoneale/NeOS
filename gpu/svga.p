@@ -197,6 +197,10 @@ fn sv_wait -> i64 !hw
   end
   svset(4, 0)
   svset(3, 0)
+  ; a card that turned a command down would show a broken desktop: let the processor draw instead
+  if svg(5) != 0
+    ok = 0
+  end
   ret ok
 endfn
 

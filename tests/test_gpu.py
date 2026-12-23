@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROO
 from qemu_driver import Q
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'build/gpu'; os.makedirs(OUT, exist_ok=True)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+# the keys to press before each picture
 SCENES = [('desktop', []), ('terminal', [('meta_l', 't')])]
 fails = 0
 def check(name, ok, note=''):
