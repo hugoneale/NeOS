@@ -2,7 +2,7 @@
 ; A conversation is a text file, /home/neo/Chats/<who>-<n>.txt, so it is kept on the sealed drive, can be read in the Editor and is gone
 ; when it is deleted. A line that starts with "> " is what the user wrote, "< " what was answered; a line with two blanks goes on.
 ; VEGA answers with the language model when the image has one, and otherwise says that it has none; changes to the look it can do
-; without (apps/look.p). An agent answers by doing its job and reporting it.
+; without (apps/look.p), and so can every agent. Otherwise an agent answers by doing its job and reporting it.
 ; `who`: 0 VEGA, 1 and up the agents in the order of agx_name. `f` is the conversation's file.
 const CH_MAX 24
 const CH_FULL 8000
@@ -226,6 +226,12 @@ fn ch_send f:i64 s:buf -> i64
   end
   if agx_paused(w - 1) != 0
     ch_add_key(f, AT_CH_PAUSED)
+    ret 0
+  end
+  ; any agent can change the interface when its user asks for it: checked, tried for 20 seconds and taken back like every change
+  r = lk_say(s)
+  if r != 0
+    ch_add_key(f, AT_LK_TRY + r - 1)
     ret 0
   end
   r = agx_run(w - 1)

@@ -12,6 +12,7 @@ Every change goes the same way:
 
 | How | Example |
 |---|---|
+| An agent, in its chat | the same words, for example `chat quack make it look like windows xp` |
 | VEGA | "Make it look like Windows XP", then "keep" or "undo". The looks it knows by name are in `apps/look.txt`; no language model is needed |
 | Terminal | `look`, `look corner 6`, `look midnight`, `look keep`, `look undo` |
 | File | edit `interface.txt` (lines `token = value`, `-1` for "as the theme has it"), then `look file` |
