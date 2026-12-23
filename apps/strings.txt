@@ -319,6 +319,7 @@ PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
 PROG_AGAIN|Open again
 PROG_CLOSE|Close
+PROG_OPENING|Opening...
 RP_HEAD|NeOS report, format 1\nprogram: 
 RP_WHY|\nwhat happened: 
 RP_TIME|\nclock: 
