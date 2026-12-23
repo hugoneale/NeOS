@@ -51,6 +51,9 @@ fn gpc_div c:i64 k:i64 a:i64 b:i64
 endfn
 
 fn gt_w t:i64 -> i64
+  if t == GT_THUMB
+    ret 116
+  end
   if t <= GT_OUT
     ret gget(G_W)
   end
@@ -78,6 +81,9 @@ fn gt_w t:i64 -> i64
   ret IMW
 endfn
 fn gt_h t:i64 -> i64
+  if t == GT_THUMB
+    ret 416
+  end
   if t <= GT_OUT
     ret gget(G_H)
   end
@@ -155,6 +161,10 @@ fn gt_mem t:i64 -> i64 !hw
   end
   if t == GT_PIC
     b = static VIMG
+    a = addr b
+  end
+  if t == GT_THUMB
+    b = static THB
     a = addr b
   end
   ret a
@@ -286,7 +296,7 @@ fn gx_scene !hw
   gb_target(GT_SCENE)
 endfn
 
-; the quad shader reads five textures: the other three are fixed
+; the quad shader reads six textures: the other four are fixed
 fn gx_draw first:i64 n:i64 !hw
   gpc_div(1, 0, 1, gget(G_W))
   gpc_div(1, 1, 1, gget(G_H))
@@ -515,6 +525,7 @@ fn gpu_start -> i64 !hw
   gq_set(19, 0)
   ; the painted wallpapers live in GPU memory now: have them painted and sent again
   gq_set(16, 0)
+  gq_set(17, 0)
   t = static THS
   t.u64[0] = 0
   gq_set(23, 1)

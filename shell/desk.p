@@ -740,19 +740,21 @@ fn thumb_make i:i64 ino:i64 -> i64
     end
   end
   k.u64[o + 2] = 1
+  gq_thumb_new(i)
   ret 1
 endfn
 
-; thumb i at x y, its corners rounded; 0 when the graphics card draws and has no copy of it yet
+; thumb i at x y, its corners rounded
 fn thumb_draw i:i64 x:i64 y:i64 -> i64
+  fx_rect(x, y, 116, 104, 8)
   if gq_on() != 0
-    ret 0
+    gq_thumb(i)
+    ret 1
   end
   fb = static FB
   b = static THB
   W = gget(G_W)
   H = gget(G_H)
-  fx_rect(x, y, 116, 104, 8)
   for py 0 104
     if y + py >= 0
       if y + py < H

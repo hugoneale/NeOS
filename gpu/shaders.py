@@ -43,11 +43,11 @@ def cover(s, d): return s.clamp(0.5 - d, 0.0, 1.0)
 def rgb(c): return ((c >> 16) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)
 
 # kinds of the quad shader; the same numbers are GK_* in gpu/draw.p
-FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE, HALO, GRAD, SPARK = range(1, 14)
+FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE, HALO, GRAD, SPARK, THUMB = range(1, 15)
 
 def quad():
-    """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 picture viewer"""
-    s = fs(5)
+    """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 picture viewer, 5 small pictures"""
+    s = fs(6)
     k, res = s.a.x, s.var((0.0, 0.0, 0.0, 0.0))
     op = s.a.y * (1 / 256.0)
     def put(rgb, a): s.set(res, s.vec(rgb * a, a))
@@ -102,7 +102,9 @@ def panel_kinds(s, k, res, put, op):
         with s.If(k < GRAD + .5):                                               # a z, a w, m z: red, green, blue at the right end
             c2 = s.vec(s.a.zw, s.m.z) * (1 / 255.0)
             put(s.mix(s.col.xyz, c2, (s.px.x - s.r.x) / s.r.z), cover(s, sdf(s, s.p, s.r, s.m.x)) * op)
-        with s.Else():                                                          # one piece of the line. a y, a z: its two heights in 1/16 px, a w: which piece, m x: how many
+        with s.If(k > SPARK + .5):                                              # a z: where the small picture starts in its texture
+            put(s.tex(5, (s.px - s.r.xy + s.vec(0.5, s.a.z + 0.5)) * (1 / 116.0, 1 / 416.0)).xyz, cover(s, sdf(s, s.p, s.r, s.m.x)))
+        with s.If((k > GRAD + .5) & (k < SPARK + .5)):                          # one piece of the line. a y, a z: its two heights in 1/16 px, a w: which piece, m x: how many
             f = s.clamp((s.px.x - s.r.x) * s.m.x / (s.r.z - 1.0) - s.a.w, 0.0, 1.0)
             f = f * f * (3.0 - f * 2.0)
             d = s.p.y - s.r.y - s.mix(s.a.y, s.a.z, f) * (1 / 16.0)

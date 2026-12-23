@@ -418,10 +418,11 @@ fn vg_use sh:i64 blend:i64 !hw
     n = 1
   end
   if sh == SH_QUAD
-    n = 5
+    n = 6
     a.u64[2] = GT_SNAP
     a.u64[3] = GT_PAINT
     a.u64[4] = GT_PIC
+    a.u64[5] = GT_THUMB
   end
   vc_head(31, 0, 2)
   vc(300 + sh)
