@@ -94,11 +94,11 @@ Two points where this plan follows Hugo's later decisions and not the document: 
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 3.1 | Program loader: run a user program from a NeFS file | save a program, run it from the Terminal | M |
-| 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
-| 3.3 | Move the apps out one at a time, Calculator first | crash the Calculator on purpose: its window closes and the desktop carries on | L |
+| 3.1 | Program loader: run a user program from a NeFS file **Done.** | save a program, run it from the Terminal | M |
+| 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities **Done for windows, events and files; sending messages between programs is still to come.** | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
+| 3.3 | Move the apps out one at a time, Calculator first **Calculator done; the others follow.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
 | 3.4 | Move the drivers, file system and network stack out as services | kill the network service: it restarts, and nothing else stops | L |
-| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report | force a crash, restart, read the report in the OS | M |
+| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs; kernel stops and agents still use their own.** | force a crash, restart, read the report in the OS | M |
 
 ## Stage 4. Real hardware
 
@@ -106,7 +106,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution | the ISO test passes under OVMF with no Bochs adapter | L |
+| 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution **Done in QEMU for the disc; the installer still writes a BIOS drive. The size is the one the firmware left on, and the frame is stretched to it.** | the ISO test passes under OVMF with no Bochs adapter | L |
 | 4.2 | Interrupt-driven USB with hubs, hot plug and error recovery | keyboard behind a hub, unplugged and plugged back in | M |
 | 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log | desktop, keyboard, mouse and disk list work | M, needs Hugo |
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |

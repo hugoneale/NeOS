@@ -5,7 +5,7 @@
 ;   8 win_open(w << 16 | h, title, len)    -13 when it may not have a window
 ;   9 win_draw(list, bytes)                what the window shows from now on (the drawing list, docs/PROGRAMS.md); at most 16 KiB
 ;  10 event(ptr, 32, wait)                 1 and four words at ptr (kind and three values), or 0 when there is none and wait is 0
-;  11 text_w(font, text, len)              width in pixels; text 0: len is the key of an app string
+;  11 text_w(font, text, len)              width in pixels; fonts are the numbers of docs/PROGRAMS.md
 ;  12 open(path, len, how)                 handle 0 to 3; how: 1 read, 2 write, 3 both. -13 for a file it was not given, -2 for none there
 ;  13 read(h, ptr, len, off)               at most 4096 bytes, returns how many
 ;  14 write(h, ptr, len, off)
@@ -501,10 +501,6 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
   end
   if eq nr SYS_TEXTW
     u = static UTX
-    if eq a2 0
-      r = call usrv_textw a1 u 0 a3
-      ret r
-    end
     if ugt a3 256
       ret E_INVAL
     end
@@ -512,7 +508,7 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
     if lt e 0
       ret e
     end
-    r = call usrv_textw a1 u a3 -1
+    r = call usrv_textw a1 u a3
     ret r
   end
   if eq nr SYS_ARGS

@@ -57,8 +57,9 @@ fn main -> i64 !hw !os
   if ne r 50
     ret 7
   end
+  ; no text at all is no address of its own
   r = syscall 11 1 0 7
-  if ne r 107
+  if ne r -14
     ret 8
   end
   r = syscall 16 ev

@@ -467,6 +467,25 @@ const S_SHELL 90
 const S_XON 91
 const S_XOK 92
 
+static XROW 7680
+fn xfade_fw a:i64 !hw
+  fb = static FB
+  old = static XOLD
+  t = static XROW
+  n = shr SW 1
+  for r 0 SH
+    b = mul r n
+    for i 0 n
+      k = add b i
+      o = ld64 old k
+      v = ld64 fb k
+      v = call blend2 o v a
+      st64 t i v
+    end
+    call fw_row t 0 r 0 SW
+  end
+endfn
+
 ; Cross-fade from the kept frame (XOLD) to FB straight onto the screen. FB is the retained scene (partial redraws build on it), so
 ; it is never blended in place; the blend is written to the display only.
 fn xfade_present !hw
@@ -474,6 +493,12 @@ fn xfade_present !hw
   lfb = mmio LFB
   fb = static FB
   old = static XOLD
+  fw = call fw_on
+  if ne fw 0
+    ; line by line
+    call xfade_fw a
+    ret
+  end
   m = mul SW SH
   m = shr m 1
   for i 0 m
@@ -1366,7 +1391,11 @@ endfn
 fn neboot_main -> i64 !hw
   fb = static FB
   base = static BASE
-  bar = call findlfb
+  bar = 0xf4000000
+  fw = call fw_on
+  if eq fw 0
+    bar = call findlfb
+  end
   if ne bar 0xf4000000
     call putc 33
     hlt

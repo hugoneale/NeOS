@@ -2,7 +2,7 @@
 import json, os, socket, subprocess, threading, time
 
 class Q:
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512'):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std'):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
@@ -12,7 +12,7 @@ class Q:
         boot = ['-cdrom', iso, '-boot', 'd'] if iso else ['-kernel', kernel]
         drive = ['-drive', 'file=%s,format=raw,if=ide' % disk] if disk else []
         if os.path.exists(sock): os.remove(sock)
-        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, '-vga', 'std', *drive, '-display', 'none', *(['-no-reboot'] if no_reboot else []),
+        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, '-vga', vga, *drive, '-display', 'none', *(['-no-reboot'] if no_reboot else []),
             '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):
             if os.path.exists(sock): break

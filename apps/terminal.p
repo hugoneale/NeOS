@@ -840,6 +840,23 @@ fn nsh_exec win:i64
     term_calc(win)
     ret
   end
+  if is_cmd(AT_T_C_CRASH) != 0
+    ; for testing: the program in that window dies of a real fault
+    if argc < 2
+      term_say(win, AT_TERM_USAGE, 2)
+      ret
+    end
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s = slice in _so _sl
+    id = uw_atoi(s, len(s))
+    if ua_crash(id) != 0
+      term_say(win, AT_TERM_DONE, 3)
+    else
+      term_say(win, AT_TERM_NOPROG, 2)
+    end
+    ret
+  end
   if is_cmd(AT_T_C_KILL) != 0
     if argc < 2
       term_say(win, AT_TERM_USAGE, 2)

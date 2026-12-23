@@ -29,6 +29,10 @@ const P_KILL 9
 const P_TERM 10
 ; counts the processes that had this pid, so that nobody mistakes a new one for the old
 const P_GEN 11
+; the last system call it made
+const P_NR 12
+; pages it was started with; sys_mmap adds what lies above U_MMAP_BASE
+const P_PAGES 13
 const PS_FREE 0
 const PS_RUN 1
 const PS_DONE 2
@@ -56,6 +60,12 @@ const U_MMAP_MAX 64
 static PROC 2048
 static POUT 4096
 static UIMG 262144
+; what the processor held when a process faulted: 32 words for each pid. 0 to 20 as in the interrupt frame, then CR2 and the time in ticks
+const UC_CR2 21
+const UC_AT 22
+const UC_NR 23
+static UCRASH 4096
+static PGEN 8
 
 fn pget p:i64 f:i64 -> i64
   b = static PROC
@@ -212,7 +222,15 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
       for i 1 PSTRIDE
         call pset pid i 0
       end
+      gn = static PGEN
+      g = ld64 gn 0
+      g = add g 1
+      st64 gn 0 g
+      call pset pid P_GEN g
       call pset pid P_USED 1
+      pg = add ncode ndata
+      pg = add pg U_STACK_PAGES
+      call pset pid P_PAGES pg
       call pset pid P_PML4 root
       call pset pid P_STATE PS_RUN
       call pset pid P_MMAP U_MMAP_BASE
@@ -270,6 +288,28 @@ fn proc_kill pid:i64 code:i64 !hw
     end
   end
   call irq_restore f
+endfn
+
+; send a sleeping process to an address it does not have, so that it dies of a real fault: how the Terminal's `crash` and the tests
+; see what happens then. 1 when it was asleep
+fn proc_break pid:i64 -> i64 !hw
+  f = call irq_save
+  r = 0
+  s = call pget pid P_STATE
+  if eq s PS_RUN
+    t = call pget pid P_TID
+    b = call t_busy t
+    st = call tget t T_STATE
+    if eq b 0
+      if eq st S_BLOCKED
+        call tset t F_RIP 0x1000
+        call sched_wake t
+        r = 1
+      end
+    end
+  end
+  call irq_restore f
+  ret r
 endfn
 
 ; the last thread of a process is gone: give its address space back
@@ -330,6 +370,21 @@ fn uproc_fault vec:i64 fa:i64 !hw
   call khex x 16
   call knl
   call pset pid P_FAULT vec
+  c = static UCRASH
+  o = shl pid 5
+  for i 0 21
+    v = ld64 f i
+    j = add o i
+    st64 c j v
+  end
+  j = add o UC_CR2
+  st64 c j x
+  j = add o UC_AT
+  v = call ticks_now
+  st64 c j v
+  j = add o UC_NR
+  v = call pget pid P_NR
+  st64 c j v
   e = sub 0 vec
   e = sub e 1000
   call proc_end pid e fa
@@ -405,6 +460,7 @@ fn syscall_dispatch fa:i64 !hw
   t = call cur_tid
   pid = call tget t T_PROC
   nr = ld64 f 14
+  call pset pid P_NR nr
   a1 = ld64 f 8
   a2 = ld64 f 9
   a3 = ld64 f 12

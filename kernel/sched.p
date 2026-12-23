@@ -49,6 +49,10 @@ const CF_ZOMB 1
 const CF_CR3 2
 const CF_IDLE 3
 const CF_SW 4
+; processor clock when the current thread was put on
+const CF_SINCE 5
+; cycles each thread has had, counted when it leaves a processor
+static TCYC 512
 static TCB 24576
 static SCH 128
 static SPOL 128
@@ -407,6 +411,16 @@ fn sched_switch fa:i64 !hw
   k = add np 3
   call sch_set k nxt
   if ne nxt cur
+    now = rdtsc
+    was = call cpu_get c CF_SINCE
+    call cpu_set c CF_SINCE now
+    if ne was 0
+      was = sub now was
+      tc = static TCYC
+      x = ld64 tc cur
+      x = add x was
+      st64 tc cur x
+    end
     call frame_save fa cur
     call frame_load fa nxt
     call cpu_set c CF_CUR nxt

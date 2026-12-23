@@ -32,6 +32,9 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   cw_set(win)
   as_set(win, 126, as_get(win, 127))
   as_set(win, 127, 0)
+  if ua_draw(win, x, y, w, h) != 0
+    ret 1
+  end
   if a == A_FILES
     files_draw(win, x, y, w, h)
     ret 1
@@ -67,6 +70,9 @@ fn apps_click win:i64 x:i64 y:i64
   a = wget(win, W_APP)
   hit = hit_at(win, x, y)
   cw_set(win)
+  if ua_click(win, hit, x, y) != 0
+    ret
+  end
   if a == A_FILES
     files_click(win, hit, x, y)
   end
@@ -93,6 +99,9 @@ endfn
 fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
+  if ua_key(win, c, mods) != 0
+    ret
+  end
   if a == A_FILES
     files_key(win, c, mods)
   end
@@ -176,6 +185,9 @@ fn apps_open win:i64 a:i64
   for k 0 128
     as_set(win, k, 0)
   end
+  if ua_open(win, a) != 0
+    ret
+  end
   if a == A_FILES
     files_init(win)
   end
@@ -227,6 +239,7 @@ endfn
 
 ; a window is closing
 fn apps_closed win:i64
+  ua_closed(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)
