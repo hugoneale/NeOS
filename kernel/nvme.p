@@ -70,7 +70,8 @@ fn nvme_exec qid:i64 -> i64 !hw
   st32 w db tail
   cw = phys cq 4096
   r = -1
-  for n 0 20000000
+  t0 = rdtsc
+  loop
     e = shl head 2
     e = add e 3
     d3 = ld32 cw e
@@ -91,6 +92,11 @@ fn nvme_exec qid:i64 -> i64 !hw
       dc = add dc 0x1000
       dc = shr dc 2
       st32 w dc head
+      break
+    end
+    pause
+    late = call waited t0 64
+    if ne late 0
       break
     end
   end
