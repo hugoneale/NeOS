@@ -107,6 +107,11 @@ fn disc fb:buf cx:i64 cy:i64 r:i64
   col = call gget G_SC
   a = call gget G_SA
   call fx_rect x y d d r
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_fill col a
+    ret
+  end
   call fx_fill fb col a
 endfn
 
@@ -115,6 +120,11 @@ fn flat fb:buf x:i64 y:i64 w:i64 h:i64
   col = call gget G_SC
   a = call gget G_SA
   call fx_rect x y w h r
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_fill col a
+    ret
+  end
   call fx_fill fb col a
 endfn
 
@@ -185,21 +195,21 @@ endfn
 
 fn field fb:buf cx:i64 y:i64
   fld = call ui_field
-  lin = call th_line
+  lin = call th_outline
   x = sub cx 190
-  call sty 14 fld 255
+  call sty 8 lin 256
   call flat fb x y 380 50
-  call sty 14 lin 255
-  call flat fb x y 380 1
+  ix = add x 1
+  iy = add y 1
+  call sty 7 fld 256
+  call flat fb ix iy 378 48
 endfn
 
 fn button fb:buf cx:i64 y:i64 k:i64
   x = sub cx 100
   call ux_hit UX_OK x y 200 46
-  call sty 23 0xc8102e 255
+  call sty 8 0xc8102e 255
   call flat fb x y 200 46
-  call sty 23 0xffffff 36
-  call flat fb x y 200 22
   ty = add y 11
   call utc F_BTN F_BTN_ASC cx ty k 0xffffff
 endfn
@@ -216,15 +226,15 @@ fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
     hh = 34
   end
   hm = shr hh 1
-  call sty 14 fld 255
+  call sty 8 fld 255
   call flat fb x y w hh
   if ne on 0
-    call sty 14 0xc8102e 26
+    call sty 8 0xc8102e 26
     call flat fb x y w hh
-    call sty 14 0xc8102e 255
+    call sty 8 0xc8102e 255
     call flat fb x y 3 hh
   end
-  call sty 14 lin 255
+  call sty 8 lin 255
   call flat fb x y w 1
   dx = add x 28
   dy = add y hm
@@ -386,7 +396,9 @@ fn draw_login fb:buf
   sl = slice b 0 n
   yc = sub cy 230
   yc = add yc F_CLOCK_ASC
-  call udyn F_CLOCK 170 yc sl ink
+  ; on the lava, not on a panel: white
+  bin = call bar_ink
+  call udyn F_CLOCK 170 yc sl bin
   ya2 = add cy 80
   for i 0 5
     xa = mul i 70
@@ -394,7 +406,7 @@ fn draw_login fb:buf
     call agent_sprite i 0 xa ya2
   end
   yt = add ya2 66
-  r = call t_body 180 yt T_CREW mut
+  r = call t_body 180 yt T_CREW bin
   call card fb
   ya = sub cy 100
   call sty 0 0xf3c9d0 255
@@ -458,234 +470,6 @@ fn app_col a:i64 -> i64
   ret c
 endfn
 
-; position helper: k in 1/32 of the icon size s
-fn g32 s:i64 k:i64 -> i64
-  r = mul s k
-  r = shr r 5
-  ret r
-endfn
-
-; rounded rect in icon space (all in 1/32 of the icon size)
-fn gr fb:buf a:i64 b:i64 w:i64 h:i64
-  x = call gget 28
-  y = call gget 29
-  s = call gget 30
-  px = call g32 s a
-  py = call g32 s b
-  pw = call g32 s w
-  ph = call g32 s h
-  px = add px x
-  py = add py y
-  call flat fb px py pw ph
-endfn
-
-fn gd fb:buf a:i64 b:i64 r:i64
-  x = call gget 28
-  y = call gget 29
-  s = call gget 30
-  px = call g32 s a
-  py = call g32 s b
-  pr = call g32 s r
-  px = add px x
-  py = add py y
-  call disc fb px py pr
-endfn
-
-; four-point sparkle centred at (a, b), arm length r (1/32 units)
-fn sparkle fb:buf a:i64 b:i64 r:i64
-  x = 0
-  y = 0
-  s = 0
-  call sty 1 0xffffff 255
-  r2 = shr r 1
-  w = shr r 3
-  x0 = sub a w
-  y0 = sub b r
-  w2 = mul w 2
-  h2 = mul r 2
-  call gr fb x0 y0 w2 h2
-  x0 = sub a r
-  y0 = sub b w
-  call gr fb x0 y0 h2 w2
-  w = mul w 2
-  x0 = sub a w
-  y0 = sub b r2
-  w2 = mul w 2
-  h2 = mul r2 2
-  call gr fb x0 y0 w2 h2
-  x0 = sub a r2
-  y0 = sub b w
-  call gr fb x0 y0 h2 w2
-  r4 = shr r 2
-  r4 = add r4 1
-  call gd fb a b r4
-endfn
-
-fn glyph_folder fb:buf x:i64 y:i64 s:i64
-  call sty 2 0xffffff 190
-  call gr fb 5 7 10 5
-  call sty 4 0xffffff 255
-  call gr fb 4 10 24 15
-  call sty 4 0xffd9a0 255
-  call gr fb 4 17 24 8
-  call sty 4 0xffffff 120
-  call gr fb 4 10 24 3
-endfn
-
-fn glyph_globe fb:buf x:i64 y:i64 s:i64 c:i64
-  call sty 0 0xffffff 255
-  call gd fb 16 16 12
-  call sty 0 c 255
-  call gd fb 16 16 10
-  call sty 0 0xffffff 255
-  call gr fb 6 15 20 2
-  call sty 7 0xffffff 255
-  call gr fb 9 4 14 24
-  call sty 6 c 255
-  call gr fb 11 4 10 24
-  call sty 0 0xffffff 255
-  call gr fb 15 4 2 24
-  call gr fb 7 10 18 2
-  call gr fb 7 21 18 2
-endfn
-
-fn glyph_term fb:buf x:i64 y:i64 s:i64
-  call sty 0 0xffffff 255
-  call gd fb 9 11 2
-  call gd fb 11 13 2
-  call gd fb 13 15 2
-  call gd fb 15 17 2
-  call gd fb 13 19 2
-  call gd fb 11 21 2
-  call gd fb 9 23 2
-  call sty 2 0xffffff 255
-  call gr fb 17 21 8 3
-endfn
-
-fn glyph_gear fb:buf x:i64 y:i64 s:i64
-  call sty 0 0xf4f6fa 255
-  call gd fb 16 16 9
-  call sty 3 0xf4f6fa 255
-  call gr fb 13 3 6 26
-  call gr fb 3 13 26 6
-  call gd fb 8 8 4
-  call gd fb 24 8 4
-  call gd fb 8 24 4
-  call gd fb 24 24 4
-  call sty 0 0x7d8594 255
-  call gd fb 16 16 5
-  call sty 0 0xf4f6fa 255
-  call gd fb 16 16 3
-endfn
-
-fn glyph_note fb:buf x:i64 y:i64 s:i64
-  call sty 4 0xffffff 255
-  call gr fb 7 4 18 25
-  call sty 4 0xe9a62a 255
-  call gr fb 7 4 18 6
-  call sty 1 0xc9ced6 255
-  call gr fb 10 14 12 2
-  call gr fb 10 19 12 2
-  call gr fb 10 24 7 2
-endfn
-
-fn icon_tile fb:buf x:i64 y:i64 s:i64 c:i64
-  r = mul s 7
-  r = shr r 5
-  call sty r 0x000000 26
-  y2 = add y 2
-  call flat fb x y2 s s
-  call sty r c 256
-  call flat fb x y s s
-  hh = shr s 1
-  call sty r 0xffffff 52
-  call flat fb x y s hh
-  hb = shr s 3
-  yb = add y s
-  yb = sub yb hb
-  r2 = shr r 1
-  call sty r2 0x000000 34
-  call flat fb x yb s hb
-endfn
-
-fn glyph_calc fb:buf x:i64 y:i64 s:i64
-  call sty 2 0xffffff 255
-  call gr fb 8 5 16 6
-  for r 0 3
-    for c 0 3
-      px = mul c 6
-      px = add px 8
-      py = mul r 5
-      py = add py 14
-      call sty 1 0xffffff 235
-      call gr fb px py 4 3
-    end
-  end
-endfn
-
-fn glyph_picture fb:buf x:i64 y:i64 s:i64
-  call sty 3 0xffffff 255
-  call gr fb 5 7 22 18
-  call sty 0 0xf2c744 255
-  call gd fb 12 13 3
-  call sty 0 0xc0436f 255
-  for i 0 7
-    px = sub 19 i
-    py = add i 15
-    w = mul i 2
-    w = add w 1
-    call gr fb px py w 1
-  end
-  call gr fb 6 22 20 2
-endfn
-
-fn glyph_bars fb:buf x:i64 y:i64 s:i64
-  call sty 1 0xffffff 255
-  call gr fb 7 18 4 8
-  call gr fb 14 7 4 19
-  call gr fb 21 13 4 13
-endfn
-
-; app icons: gradient tile with a drawn glyph (no letters)
-fn icon fb:buf x:i64 y:i64 s:i64 a:i64
-  c = call app_col a
-  call gset 28 x
-  call gset 29 y
-  call gset 30 s
-  call icon_tile fb x y s c
-  if eq a 0
-    call sparkle fb 16 16 11
-  end
-  if eq a 1
-    call glyph_folder fb x y s
-  end
-  if eq a 2
-    call glyph_globe fb x y s c
-  end
-  if eq a 3
-    call glyph_term fb x y s
-  end
-  if eq a 4
-    call glyph_gear fb x y s
-  end
-  if eq a 5
-    call glyph_note fb x y s
-  end
-  if eq a 7
-    call glyph_calc fb x y s
-  end
-  if eq a 8
-    call glyph_picture fb x y s
-  end
-  if eq a 9
-    call glyph_bars fb x y s
-  end
-  if eq a 6
-    call sparkle fb 14 17 10
-    call sparkle fb 24 8 5
-  end
-endfn
-
 ; terminal: dark glass body, prompt, and a graphic file listing (icon, name, size bar)
 fn draw_terminal fb:buf x:i64 y:i64
   id = call gget G_SEL
@@ -740,8 +524,13 @@ fn row fb:buf x:i64 y:i64 k:i64 sw:i64
   end
   dx = add x 12
   dy = add y 11
-  call sty 3 0xc8102e 255
+  acc = call th_acc
+  call sty 5 acc 36
   call flat fb dx dy 14 14
+  dx = add dx 4
+  dy = add dy 4
+  call sty 3 acc 220
+  call flat fb dx dy 6 6
   tx = add x 36
   ty = add y 8
   r = call t_body tx ty k ink
@@ -752,7 +541,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   mut = call th_muted
   fld = call ui_field
   bx = add x 28
-  by = add y 56
+  by = add y 64
   if eq a 0
     r = call utx F_H2 F_H2_ASC bx by T_GS0 ink
     by = add by 58
@@ -781,7 +570,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   end
   if eq a 2
     fx = add x 28
-    fy = add y 52
+    fy = add y 60
     call sty 18 fld 235
     call flat fb fx fy 420 38
     tx = add fx 16
@@ -823,52 +612,69 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   if eq a 5
     r = call utx F_H2 F_H2_ASC bx by T_NOTE1 ink
   end
-  if eq a 6
-    r = call utx F_H2 F_H2_ASC bx by T_VEGA1 ink
-    call vega_draw fb x y
-  end
 endfn
 
-; minimise, maximise, close on the right: soft coloured squircles with white glyphs (hit regions: wm_hit)
+; minimise and maximise are plain glyphs, close is a red disc (hit regions: wm_hit; the hover wash comes from ux.p)
 fn draw_winbtns fb:buf x:i64 y:i64 w:i64
+  ink = call th_ink
   cx = add x w
   cx = sub cx 23
-  cy = add y 18
-  by = sub cy 11
-  ; close (coral)
-  bx = sub cx 13
-  call sty 8 0xff4d6d 256
-  call flat fb bx by 26 22
+  cy = add y 22
+  call sty 0 0xb0596a 256
+  call disc fb cx cy 12
   call sty 1 0xffffff 256
-  for i 0 9
+  for i 0 8
     d = sub i 4
     px = add cx d
     py = add cy d
     call flat fb px py 2 2
     qy = sub cy d
+    qy = sub qy 1
     call flat fb px qy 2 2
   end
-  ; maximise (violet)
   mx = sub cx 46
-  bx = sub mx 13
-  call sty 8 0x8b6cff 256
-  call flat fb bx by 26 22
-  ox = sub mx 5
-  oy = sub cy 5
-  call sty 3 0xffffff 256
-  call flat fb ox oy 11 11
-  ix = add ox 2
-  iy = add oy 2
-  call sty 1 0x8b6cff 256
-  call flat fb ix iy 7 7
-  ; minimise (teal)
+  ox = sub mx 6
+  oy = sub cy 6
+  call sty 1 ink 256
+  call flat fb ox oy 12 2
+  oy2 = add oy 10
+  call flat fb ox oy2 12 2
+  call flat fb ox oy 2 12
+  ox2 = add ox 10
+  call flat fb ox2 oy 2 12
   nx = sub cx 92
-  bx = sub nx 13
-  call sty 8 0x17b5c4 256
-  call flat fb bx by 26 22
-  lx = sub nx 5
-  call sty 1 0xffffff 256
-  call flat fb lx cy 11 2
+  lx = sub nx 6
+  call flat fb lx cy 12 2
+endfn
+
+; the window that is drawn solid: the one in front, or the one a side panel was opened over
+fn win_lead -> i64
+  f = call gget G_FOCUS
+  if eq f 0
+    ret 0
+  end
+  dk = call wm_docked f
+  if eq dk 0
+    ret f
+  end
+  best = 0
+  bz = 0
+  for i 1 WMAXW
+    v = call win_visible i
+    u = call wget i W_USED
+    v = and v u
+    d = call wm_docked i
+    z = call wget i W_Z
+    if ne v 0
+      if eq d 0
+        if gt z bz
+          bz = z
+          best = i
+        end
+      end
+    end
+  end
+  ret best
 endfn
 
 fn draw_window fb:buf id:i64
@@ -906,7 +712,10 @@ fn draw_window fb:buf id:i64
   h = call clamp h 64 H
   mx = sub W w
   my = sub H h
-  x = call clamp x 0 mx
+  dk = call wm_docked id
+  if eq dk 0
+    x = call clamp x 0 mx
+  end
   y = call clamp y 0 my
   al = call win_alpha id
   bx = 0
@@ -928,47 +737,85 @@ fn draw_window fb:buf id:i64
     bh = sub y1 by
     call snap_rect bx by bw bh
   end
-  call fx_rect x y w h 12
+  call fx_rect x y w h 14
   sh = 60
   if eq f id
     sh = 120
   end
   call glass_shadow fb 10 26 sh
-  ma = 178
-  if eq f id
-    ma = 198
+  ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
+  ma = 196
+  lead = call win_lead
+  if eq lead id
+    ma = call th_card_a
+    ma = call clamp ma 0 250
+  end
+  pp = call pn_is a
+  if ne pp 0
+    ma = 206
   end
   call fxset FX_STR 300
-  call material surf ma 16 3 12
+  call material surf ma 16 3 14
   call glass fb x y w h
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x y w h
-  ; title bar: icon dot, title
+  ; title bar: the app's tile, its name
   tx = add x 16
-  ty = add y 9
+  ty = add y 11
   k = add T_APP0 a
   col = ink
-  if ne f id
+  if ne lead id
     col = mut
   end
   md = call wget id W_MODE
+  ; a docked panel has a tall header with its title written large; pin, away, window and close show while the pointer is on it
+  bare = 0
+  dk = call wm_docked id
+  if ne dk 0
+    md = M_MAX
+    ty = add y 20
+    tx = add x 20
+    r = call utx F_ROWT F_ROWT_ASC tx ty k ink
+    hx = call gget G_MX
+    hy = call gget G_MY
+    hx = sub hx x
+    hy = sub hy y
+    if ult hx w
+      if ult hy 100
+        call draw_winbtns fb x y w
+        call pn_btns id x y w
+      end
+    end
+  end
   if ne md M_MAX
+    tly = add y 10
+    gl = call app_glyph a
+    pu = call app_purpose a
+    call icon gl tx tly 24 pu
+    tx = add tx 30
     r = call t_btn tx ty k col
     call draw_winbtns fb x y w
+    call pn_btns id x y w
   end
   base = shl id 12
   k = add base UX_WINBTN
   bx0 = add x w
   bx0 = sub bx0 44
   by0 = add y 2
-  call ux_hit k bx0 by0 42 32
+  call ux_hit k bx0 by0 42 40
   k = add k 1
   bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 32
+  call ux_hit k bx0 by0 44 40
   k = add k 1
   bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 32
+  call ux_hit k bx0 by0 44 40
+  pp = call pn_is a
+  if ne pp 0
+    k = add k 1
+    bx0 = sub bx0 46
+    call ux_hit k bx0 by0 44 40
+  end
   call gset G_SEL id
   hd = call apps_draw id x y w h a
   if eq hd 0
@@ -1044,13 +891,15 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 1
       k = T_APP4
     end
-    if eq i 2
+  end
+  if eq m 6
+    if eq i 0
       k = T_M_LOCK
     end
-    if eq i 3
+    if eq i 1
       k = T_M_RESTART
     end
-    if eq i 4
+    if eq i 2
       k = T_M_SHUTDOWN
     end
   end
@@ -1115,6 +964,12 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 4
       k = T_M_SENDSCR
     end
+    if eq i 5
+      k = T_M_ONTOP
+    end
+    if eq i 6
+      k = T_M_DOCK
+    end
   end
   if eq m 5
     if eq i 0
@@ -1151,10 +1006,26 @@ fn menu_why m:i64 i:i64 -> i64
       w = T_W_CLIP
     end
   end
+  if eq m 3
+    if eq i 0
+      t = call ss_get S_THEME
+      if eq t 2
+        w = T_W_MARBLE
+      end
+    end
+  end
   if eq m 4
-    if eq i 4
+    if ge i 4
       if eq f 0
         w = T_W_NOWIN
+      end
+    end
+    if eq i 6
+      if ne f 0
+        p = call pn_is a
+        if eq p 0
+          w = T_W_NOPANEL
+        end
       end
     end
     if lt i 2
@@ -1169,6 +1040,14 @@ endfn
 fn draw_menu fb:buf
   om = call gget G_MENU
   if eq om 0
+    ret
+  end
+  if eq om 9
+    call desk_notes
+    ret
+  end
+  if eq om 10
+    call desk_vol
     ret
   end
   m = sub om 1
@@ -1298,24 +1177,35 @@ fn app_matches a:i64 ql:i64 -> i64
   if lt n ql
     ret 0
   end
-  for i 0 ql
-    c = ld8 b i
-    d = ld8 q i
-    if ge c 65
-      if le c 90
-        c = add c 32
+  ; what is typed may start any word of the name
+  last = sub n ql
+  last = add last 1
+  for at 0 last
+    good = 1
+    if gt at 0
+      p = sub at 1
+      c = ld8 b p
+      if ne c 32
+        good = 0
       end
     end
-    if ge d 65
-      if le d 90
-        d = add d 32
+    if ne good 0
+      for i 0 ql
+        p = add at i
+        c = ld8 b p
+        d = ld8 q i
+        c = call dr_low c
+        d = call dr_low d
+        if ne c d
+          good = 0
+        end
       end
     end
-    if ne c d
-      ret 0
+    if ne good 0
+      ret 1
     end
   end
-  ret 1
+  ret 0
 endfn
 
 ; ---------------------------------------------------------------- snap preview and cursor
@@ -1361,6 +1251,19 @@ fn draw_preview fb:buf
     y = add ay hh
     y = add y 4
     h = sub hh 12
+  end
+  if ge p M_DOCKR
+    d = call gget G_DRAG
+    a = call wget d W_APP
+    w = call pn_width a
+    y = add ay DOCKM
+    h = sub ah DOCKM
+    h = sub h DOCKM
+    x = DOCKM
+    if eq p M_DOCKR
+      x = sub W w
+      x = sub x DOCKM
+    end
   end
   call sty 16 0xc8102e 46
   call flat fb x y w h
@@ -1433,7 +1336,7 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call draw_windows fb
     call draw_preview fb
-    call desk_fly
+    call desk_trial
     call desk_topleft
     call desk_topright
     call desk_bottom

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""The desktop drawn by a graphics card against the desktop drawn by the processor. NeOS runs twice in QEMU: with a virtio-gpu 3D card
+(the host draws through OpenGL; software OpenGL will do) and with a plain screen. Both are set up the same way and photographed at the
+same places. Run: python3 tests/test_gpu.py [OUT_DIR]   (needs build/neos-os.bin, Xvfb, qemu-system-gui, qemu-system-modules-opengl, x11-apps, imagemagick)
+The VirtualBox and VMware driver has a test of its own, by hand: tests/svga/README.md."""
+import os, re, subprocess, sys, threading, time
+import numpy as np
+from PIL import Image
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT); sys.path.insert(0, 'tests')
+from qemu_driver import Q
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'build/gpu'; os.makedirs(OUT, exist_ok=True)
+PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+MARK = r'M(?:[a-z]\d)*G([01])'                               # on the debug console when the desktop has looked for a card: 1 found
+# the keys to press before each picture; a word is typed
+SCENES = [('desktop', []), ('terminal', [('meta_l', 't')]),
+          ('system resources', [('esc',), ('meta_l',), 'system', ('ret',)]), ('personalise', [('meta_l',), 'personal', ('ret',)]),
+          ('app drawer', [('esc',), ('meta_l',), 'lava'])]     # finds lava.nim, a small picture of itself
+fails = 0
+def check(name, ok, note=''):
+    global fails; fails += not ok; print(('PASS ' if ok else 'FAIL ') + name + (': ' + note if note else ''), flush=True)
+
+class Machine(Q):
+    def __init__(s, gpu):
+        s.name = 'gpu' if gpu else 'cpu'; disk = 'build/gpu-%s.img' % s.name
+        subprocess.run([sys.executable, 'tools/mkdisk.py', disk], check=True, stdout=subprocess.DEVNULL)
+        super().__init__(disk, kernel='build/neos-os.bin', gpu=gpu, sock='/tmp/neos-gpu-%s-%d.sock' % (s.name, os.getpid()), log='/tmp/neos-gpu-%s-%d.log' % (s.name, os.getpid()))
+    def frames(s, n, limit=60):
+        c, t = s.count('.'), time.time()
+        while s.count('.') < c + n and time.time() - t < limit: time.sleep(.05)
+        return (s.count('.') - c) / (time.time() - t)
+    def picture(s, name):
+        s.frames(5); time.sleep(2); p = '%s/%s-%s' % (OUT, name.replace(' ', '-'), s.name)
+        s.shot(p + ('.png' if s.gpu else '.ppm'))
+        if not s.gpu: Image.open(p + '.ppm').save(p + '.png'); os.remove(p + '.ppm')
+        return np.asarray(Image.open(p + '.png').convert('RGB')).astype(int)
+    def run(s, got):
+        try:
+            s.wait_for('B', 1, 90); time.sleep(1)
+            s.typ(PW); s.press('ret'); time.sleep(1); s.typ(PW); s.press('ret')
+            t = time.time()
+            while not re.search(MARK, s.dbg()) and time.time() - t < 90: time.sleep(.2)
+            got['driver'] = re.search(MARK, s.dbg()).group(1)
+            s.press('ret', settle=.5); s.typ('hugo'); s.press('ret', settle=.5); s.typ(ACC); s.press('ret', settle=.5)
+            s.press('ret', settle=.5); s.press('1', settle=.5)
+            for _ in range(3): s.press('ret', settle=.5)
+            s.typ(ACC); s.press('ret'); s.frames(5)
+            for name, keys in SCENES:
+                for k in keys:
+                    if isinstance(k, str): s.typ(k)
+                    else: s.key(*k)
+                    s.frames(3)
+                got[name] = s.picture(name)
+                got['fps ' + name] = s.frames(1000, 6)
+        except Exception as e: got['error'] = repr(e)
+        finally: got['dbg'] = s.dbg()[-200:]; s.close()
+
+x = None
+if not os.environ.get('DISPLAY'):                            # wide enough: QEMU's window keeps its corner when it grows from the text screen
+    os.environ['DISPLAY'] = ':97'
+    x = subprocess.Popen(['Xvfb', ':97', '-screen', '0', '3300x1900x24'], stderr=subprocess.DEVNULL); time.sleep(2)
+res = {}
+jobs = []
+for gpu in (True, False):
+    r = res[gpu] = {}; m = Machine(gpu); j = threading.Thread(target=m.run, args=(r,)); j.start(); jobs.append(j)
+for j in jobs: j.join()
+if x: x.terminate()
+g, c = res[True], res[False]
+for r, n in ((g, 'with the card'), (c, 'without it')): check('NeOS starts and signs in ' + n, 'error' not in r, r.get('error', '') + (' ' + r['dbg'] if 'error' in r else ''))
+check('the card is found and used', g.get('driver') == '1'); check('without a card the processor draws', c.get('driver') == '0')
+for name, _ in SCENES:
+    if name in g and name in c:
+        d = np.abs(g[name] - c[name]); d = d.reshape(1080 // 8, 8, 1920 // 8, 8, 3).mean((1, 3, 4))          # by blocks of 8: the lava may have moved a little
+        check('%s: both pictures agree' % name, d.mean() < 4 and (d > 40).mean() < .02, 'mean difference %.1f of 255, %.1f%% of blocks far off' % (d.mean(), (d > 40).mean() * 100))
+        check('%s: the card is quicker' % name, g['fps ' + name] > c['fps ' + name] * 2, '%.1f frames a second against %.1f' % (g['fps ' + name], c['fps ' + name]))
+print('gpu: all passed' if not fails else 'gpu: %d failed' % fails); sys.exit(fails > 0)

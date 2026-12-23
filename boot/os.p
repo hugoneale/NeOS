@@ -292,7 +292,9 @@ fn net_thread arg:i64 !hw
       ok = call net_get 4
       if lt ok 2
         ok = call dhcp_run
-        if eq ok 0
+        ; still none: the address of its own stays, if it has one
+        my = call net_get 0
+        if eq my 0
           call ln_ownaddr
         end
       end

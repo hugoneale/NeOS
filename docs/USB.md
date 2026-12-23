@@ -39,7 +39,7 @@ Mass storage for the rest of the kernel: `usb_blk_sectors`, `usb_blk_read lba n 
 checks: enumeration of each device, the parser and decoders for keyboard, mouse, tablet and touchpad
 (swipe, tap, scroll) on synthetic reports, a read of a known sector and a write that reaches the disk image, a boot
 with no USB controller, and real key, mouse and tablet events injected over QMP arriving through the xHCI interrupt
-endpoints. QEMU has no touchpad model, so the touchpad is tested with a Precision Touchpad-style descriptor and
+endpoints, and more than 255 reports from one device, so that a transfer ring wraps. QEMU has no touchpad model, so the touchpad is tested with a Precision Touchpad-style descriptor and
 reports built in `ktest4.p`.
 
 ## Not done yet (honest list)

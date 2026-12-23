@@ -100,12 +100,6 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
       ss_put(S_ACC, hit - 32)
     end
   end
-  if hit == 40
-    set_flip(S_WIFI)
-  end
-  if hit == 41
-    set_flip(S_BT)
-  end
   if hit >= 50
     if hit <= 52
       ss_put(S_WIPE, hit - 50)
@@ -151,7 +145,7 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     launch(A_START)
   end
   if hit >= 100
-    if hit < 110
+    if hit < 100 + NAPPS
       launch(hit - 100)
     end
   end
@@ -247,6 +241,62 @@ fn set_password win:i64
 endfn
 
 ; ---------------------------------------------------------------- drawing
+; the sidebar icon of each page (icons.p)
+fn set_glyph i:i64 -> i64
+  g = 27
+  if i == 1
+    g = 28
+  end
+  if i == 2
+    g = 10
+  end
+  if i == 3
+    g = 21
+  end
+  if i == 4
+    g = 22
+  end
+  if i == 5
+    g = 26
+  end
+  if i == 6
+    g = 24
+  end
+  if i == 7
+    g = 23
+  end
+  if i == 8
+    g = 25
+  end
+  ret g
+endfn
+; the same pages as filled or coloured icons, for the list at the left
+fn set_icon i:i64 x:i64 y:i64
+  g = set_glyph(i)
+  p = PU_BLUE
+  if i == 0
+    g = 72
+  end
+  if i == 1
+    g = 47
+  end
+  if i == 4
+    p = PU_VIOLET
+  end
+  if i == 5
+    p = PU_GREEN
+  end
+  if i == 6
+    p = PU_AMBER
+  end
+  if i == 7
+    p = PU_ROSE
+  end
+  if i == 8
+    p = PU_SLATE
+  end
+  icon(g, x, y, 22, p)
+endfn
 ; a labelled row: label and description on the left; the control is drawn by the caller at the right edge
 fn srow cx:i64 y:i64 k:i64 d:i64
   dk(F_BODY, cx, y, k, th_ink())
@@ -266,10 +316,11 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   for i 0 9
     py = top + 6 + i * 46
     row_bg(sx - 8, py - 4, 204, 40, sel_flag(sec, i))
-    rrect(sx, py + 4, 22, 22, pk(6, app_col(i), 256))
+    set_icon(i, sx, py + 5)
     dk(F_BODY, sx + 36, py + 3, AT_ST_SYSTEM + i, ink)
     hit(1 + i, sx - 8, py - 4, 204, 40)
   end
+  rrect(x + 236, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
   cx = x + 268
   cw = w - 268 - 32
   rx = cx + cw
@@ -278,7 +329,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_H2, cx, top, AT_ST_SYSTEM + sec, ink)
   ry = top + 64
   if sec == 0
-    dk(F_SMALL, cx, ry - 8, AT_ST_DISPLAY, th_acc())
+    dk(F_SMALL, cx, ry - 8, AT_ST_DISPLAY, mut)
     ry += 20
     srow(cx, ry, AT_ST_BRIGHT, AT_ST_BRIGHT_D)
     slider(20, rx - 260, ry + 8, 240, ss_get(S_BRIGHT))
@@ -287,53 +338,33 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     toggle(21, rx - 66, ry + 6, ss_get(S_NIGHT))
     ry += 72
     srow(cx, ry, AT_ST_SIZE, AT_ST_SIZE_D)
-    for i 0 4
-      if ss_get(S_RES) == i
-        hot_set(1)
-      end
-      btn(23 + i, cx + i * 148, ry + 50, 140, AT_ST_RES0 + i)
-    end
+    segs(23, cx, ry + 50, (4 << 32) | 146, AT_ST_RES0 << 8 | ss_get(S_RES))
     ry += 112
-    dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc())
+    dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, mut)
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
     slider(22, rx - 260, ry + 8, 240, ss_get(S_VOL))
-    ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
+    if sys_get(SYS_SND) == 0
+      ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
+    end
   end
   if sec == 1
     srow(cx, ry - 8, AT_ST_SKIN, AT_ST_SKIN_D)
-    for i 0 3
-      if ss_get(S_THEME) == i
-        hot_set(1)
-      end
-      btn(95 + i, cx + i * 148, ry + 42, 140, AT_ST_SKIN0 + i)
-    end
+    segs(95, cx, ry + 42, (3 << 32) | 146, AT_ST_SKIN0 << 8 | ss_get(S_THEME))
     btn(98, rx - 112, ry + 42, 100, AT_ST_UNDO)
     if theme_can_undo() == 0
       ux_off(rx - 112, ry + 42, 100, 34, T_W_UNDO)
     end
     ry += 108
     srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
-    auto = ss_get(S_AUTO)
-    if auto != 0
-      hot_set(1)
+    how = ss_get(S_DARK) + 1
+    if ss_get(S_AUTO) != 0
+      how = 0
     end
-    btn(29, rx - 328, ry + 2, 100, AT_ST_AUTO)
-    if auto == 0
-      if ss_get(S_DARK) == 0
-        hot_set(1)
-      end
-    end
-    btn(30, rx - 220, ry + 2, 100, AT_ST_LIGHT)
-    if auto == 0
-      if ss_get(S_DARK) != 0
-        hot_set(1)
-      end
-    end
-    btn(31, rx - 112, ry + 2, 100, AT_ST_DARK)
+    segs(29, rx - 328, ry + 2, (3 << 32) | 106, AT_ST_AUTO << 8 | how)
     ; the stone is pale: dark mode would put pale text on it
     if ss_get(S_THEME) == 2
-      ux_off(rx - 112, ry + 2, 100, 34, T_W_MARBLE)
+      ux_off(rx - 114, ry + 4, 102, 32, T_W_MARBLE)
     end
     ry += 80
     srow(cx, ry, AT_ST_ACCENT, AT_ST_ACCENT_D)
@@ -344,21 +375,24 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
         rrect(sw - 3, ry + 1, 34, 34, pk(17, th_ink(), 60))
       end
       rrect(sw, ry + 4, 28, 28, pk(14, accent_col(i), 256))
-      rrect(sw, ry + 4, 28, 14, pk(14, 0xffffff, 50))
       hit(32 + i, sw - 3, ry + 1, 34, 34)
     end
 
   end
   if sec == 2
+    ; what is there, in words: a switch for a radio NeOS cannot drive would switch nothing
+    k = AT_ST_NET_OFF
+    if sys_get(SYS_LINK) != 0
+      k = AT_ST_NET_ON
+    end
+    srow(cx, ry, AT_ST_CABLE, AT_ST_CABLE_D)
+    dk(F_BODY, rx - 8 - dkw(F_BODY, k), ry + 8, k, ink)
+    ry += 72
     srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)
-    toggle(40, rx - 66, ry + 6, ss_get(S_WIFI))
-    ux_off(rx - 72, ry + 2, 58, 34, T_W_RADIO)
+    dk(F_BODY, rx - 8 - dkw(F_BODY, AT_ST_NONE), ry + 8, AT_ST_NONE, mut)
     ry += 72
     srow(cx, ry, AT_ST_BT, AT_ST_BT_D)
-    toggle(41, rx - 66, ry + 6, ss_get(S_BT))
-    ux_off(rx - 72, ry + 2, 58, 34, T_W_RADIO)
-    ry += 96
-    dk(F_SMALL, cx, ry, AT_ST_NETNOTE, mut)
+    dk(F_BODY, rx - 8 - dkw(F_BODY, AT_ST_NONE), ry + 8, AT_ST_NONE, mut)
   end
   if sec == 3
     srow(cx, ry - 8, AT_ST_WIPE, AT_ST_WIPE_D)
@@ -413,15 +447,20 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, cx, ry - 8, AT_ST_APPS_D, mut)
     ry += 20
     nm = static STMP
+    ; two columns, so that every app fits
+    half = (NAPPS + 1) / 2
+    colw = (cw - 24) / 2
     for a 1 NAPPS
-      rrect(cx, ry + 2, 30, 30, pk(8, app_col(a), 256))
+      ax = cx + (a - 1) / half * (colw + 24)
+      ay = ry + (a - 1) % half * 44
       nn = app_name(a, nm)
-      one = slice nm 0 1
-      dsc(F_SMALL, cx, ry + 8, one, fit(30, 0xffffff))
+      app_tile(a, ax, ay + 2, 30)
       ns = slice nm 0 nn
-      dt(F_BODY, cx + 46, ry + 5, ns, ink)
-      btn(100 + a, rx - 110, ry, 90, AT_FILES_OK)
-      ry += 44
+      dtf(F_BODY, ax + 42, ay + 5, ns, fit(colw - 130, ink))
+      ; Settings is open already
+      if a != A_SET
+        btn(100 + a, ax + colw - 78, ay, 78, AT_ST_OPEN)
+      end
     end
   end
   if sec == 5
@@ -469,7 +508,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hot_set(1)
     btn(80, cx + 230, ry + 4, 180, AT_ST_PW_SAVE)
     if as_get(win, SS_MSG) > 0
-      dk(F_BODY, cx + 424, ry + 10, as_get(win, SS_MSG) - 1, th_acc())
+      dk(F_BODY, cx + 424, ry + 10, as_get(win, SS_MSG) - 1, th_acc_text())
     end
   end
   if sec == 8
@@ -486,7 +525,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(90, cx, ry, 190, AT_ST_UPD)
     btn(91, cx + 200, ry, 250, AT_ST_GS)
     if as_get(win, SS_MSG) > 0
-      dk(F_BODY, cx, ry + 54, as_get(win, SS_MSG) - 1, th_acc())
+      dk(F_BODY, cx, ry + 54, as_get(win, SS_MSG) - 1, th_acc_text())
     end
   end
 endfn
@@ -501,19 +540,19 @@ endfn
 fn accent_col i:i64 -> i64
   c = 0xc8102e
   if i == 1
-    c = 0xf0932f
+    c = 0xa85a00
   end
   if i == 2
-    c = 0x2f80ed
+    c = 0x1f66c8
   end
   if i == 3
-    c = 0x2f9e55
+    c = 0x1f7a40
   end
   if i == 4
-    c = 0x9b51e0
+    c = 0x7b3fc4
   end
   if i == 5
-    c = 0x7d8594
+    c = 0x5b6472
   end
   ret c
 endfn

@@ -11,7 +11,7 @@ def live(state):
     return {k for k, x, y, w, h in hits(state) if k & 4095 != 999 and not 1024 <= k & 4095 < 2048}
 
 def visited(state, n, mods=4):
-    p = sim(state + ['R'] + [f'K 9 {mods}', 'R', 'F'] * n)
+    p = sim(cmds(state) + ['R'] + [f'K 9 {mods}', 'R', 'F'] * n)
     return [int(l[2:]) for l in p.stderr.decode().split('\n') if l.startswith('F ')]
 
 def walk(name):
@@ -46,11 +46,11 @@ gear = tab_to([], 223)
 ok = gear is not None
 if ok:
     opened = gear + ['K 13 0'] + ['T', 'R'] * 20
-    slider = tab_to(opened, 216)
+    slider = tab_to(opened, 2 << 12 | 20)
     ok = slider is not None
     if ok:
         p = sim(opened + slider + ['K 200 0', 'R'] * 3 + ['E 13 2 85'])
         ok = p.returncode == 0
-check('Tab, Enter and the arrows alone open System controls and dim the screen', ok)
+check('Tab, Enter and the arrows alone open Quick settings and dim the screen', ok)
 print('keyboard: all passed' if not fails else f'keyboard: {fails} failed')
 sys.exit(1 if fails else 0)

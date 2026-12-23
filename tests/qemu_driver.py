@@ -2,17 +2,21 @@
 import json, os, socket, subprocess, threading, time
 
 class Q:
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std'):
+    gpu = False
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std', gpu=False, log=None):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
-        self.dbg_path = '/tmp/neboot-dbg-%d.log' % os.getpid()
+        self.dbg_path = log or '/tmp/neboot-dbg-%d.log' % os.getpid()
         if os.path.exists(self.dbg_path): os.remove(self.dbg_path)
         # iso: boot that disc through the firmware and GRUB, as a VM or a PC would; otherwise QEMU loads the kernel itself
         boot = ['-cdrom', iso, '-boot', 'd'] if iso else ['-kernel', kernel]
         drive = ['-drive', 'file=%s,format=raw,if=ide' % disk] if disk else []
         if os.path.exists(sock): os.remove(sock)
-        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, '-vga', vga, *drive, '-display', 'none', *(['-no-reboot'] if no_reboot else []),
+        # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/test_gpu.py starts one)
+        self.gpu = gpu
+        video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', vga, '-display', 'none']
+        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
             '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):
             if os.path.exists(sock): break
@@ -42,6 +46,13 @@ class Q:
             time.sleep(delay)
 
     def shot(self, path):
+        if self.gpu:                                           # the picture is on the host's graphics card: photograph the window
+            import numpy as np; from PIL import Image          # the root window is black around QEMU's window
+            subprocess.run('xwd -silent -root | convert xwd:- %s.png' % path, shell=True, check=True)
+            im = Image.open(path + '.png').convert('RGB'); lit = np.asarray(im).max(2) > 0; os.remove(path + '.png')
+            x, y = int(lit.any(0).argmax()), int(lit.any(1).argmax())
+            im.crop((x, y, x + 1920, y + 1080)).save(path)
+            return
         self.cmd('screendump', filename=path)
 
     # --- the guest writes one marker byte to the debug console per screen built ('A'+screen) and one 'k' per key handled

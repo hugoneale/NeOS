@@ -43,6 +43,8 @@ const G_LASTIN 40
 const G_NET 34
 ; G_HM: wall clock pushed in by the host, hours*100+minutes+1; 0 = no clock (the simulator), shown as 9:41
 const G_HM 35
+; G_DAY: today as days since 1 January 1970, plus one; 0 = the date is not known
+const G_DAY 51
 ; G_NET: network status pushed in by the host (kernel net_status): 0 no adapter, 1 adapter without an address, 2 connected, 3 connected and the gateway answers
 ; stages
 const ST_SETUP 0
@@ -74,10 +76,14 @@ const M_TL 4
 const M_TR 5
 const M_BL 6
 const M_BR 7
+; a panel: docked to the right or the left side of the screen, inside a small margin. Only the panel apps use these
+const M_DOCKR 8
+const M_DOCKL 9
+const DOCKM 10
 ; layout
-const TOPH 54
-const TASKBAND 62
-const SP_W 720
+const TOPH 66
+const TASKBAND 72
+const SP_W 914
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -109,8 +115,8 @@ endfn
 ; the search bar takes what the pinned apps and the system tray leave, up to the width of the app drawer
 fn sb_w -> i64
   w = call gget G_W
-  w = sub w 944
-  w = call clamp w 300 SP_W
+  w = sub w 1040
+  w = call clamp w 230 440
   ret w
 endfn
 
@@ -121,7 +127,7 @@ fn sb_x -> i64
   w = shr w 1
   ret w
 endfn
-const SP_H 560
+const SP_H 532
 
 ; preferences chosen in the first-time guide and in Settings
 static PREF 64
@@ -149,7 +155,7 @@ fn wipe_mode -> i64
   end
   ret m
 endfn
-const TITLEH 36
+const TITLEH 44
 const BTNW 46
 const MINW 260
 const MINH 160
@@ -161,6 +167,7 @@ const H_MAX 3
 const H_MIN 4
 const H_BODY 5
 const H_GRIP 6
+const H_PIN 7
 
 fn gget k:i64 -> i64
   g = static G
@@ -175,6 +182,11 @@ endfn
 fn shell_time_set hm:i64
   v = add hm 1
   call gset G_HM v
+endfn
+
+fn shell_day_set d:i64
+  v = add d 1
+  call gset G_DAY v
 endfn
 
 fn gset k:i64 v:i64
@@ -299,6 +311,115 @@ fn wm_send id:i64 n:i64
   call wm_raise id
 endfn
 
+; ---------------------------------------------------------------- always on top, and panels
+; A panel is an ordinary window in the mode M_DOCKR or M_DOCKL, so everything a window can do a panel can do too.
+static WTOP 128
+const ZTOP 1048576
+
+fn wm_ontop id:i64 -> i64
+  t = static WTOP
+  r = ld64 t id
+  ret r
+endfn
+
+fn wm_set_ontop id:i64 on:i64
+  t = static WTOP
+  st64 t id on
+  f = call gget G_FOCUS
+  call wm_raise id
+  call gset G_FOCUS f
+endfn
+
+fn wm_docked id:i64 -> i64
+  m = call wget id W_MODE
+  r = 0
+  if ge m M_DOCKR
+    r = 1
+  end
+  ret r
+endfn
+
+; where a docked window stands: x; off = 1 for the place just past the edge it slides in from
+fn dock_x id:i64 w:i64 off:i64 -> i64
+  m = call wget id W_MODE
+  W = call gget G_W
+  if eq m M_DOCKR
+    if ne off 0
+      ret W
+    end
+    x = sub W w
+    x = sub x DOCKM
+    ret x
+  end
+  if ne off 0
+    x = sub 0 w
+    ret x
+  end
+  ret DOCKM
+endfn
+
+; one panel a side: docking one puts away the one that was there
+fn dock_alone id:i64
+  md = call wget id W_MODE
+  sc = call wm_screen_of id
+  for i 1 WMAXW
+    if ne i id
+      u = call wget i W_USED
+      dy = call wm_dying i
+      if ne dy 0
+        u = 0
+      end
+      mn = call wget i W_MIN
+      if eq mn 1
+        u = 0
+      end
+      m = call wget i W_MODE
+      s = call wm_screen_of i
+      if ne u 0
+        if eq m md
+          if eq s sc
+            call wm_minimise i
+          end
+        end
+      end
+    end
+  end
+endfn
+
+; slide a docked window out past its edge; it is on its way to being hidden
+fn dock_out id:i64
+  d = call wm_docked id
+  if eq d 0
+    ret
+  end
+  w = call wget id W_W
+  x = call dock_x id w 1
+  call wset id W_X x
+endfn
+
+fn dock_in id:i64
+  d = call wm_docked id
+  if eq d 0
+    ret
+  end
+  w = call wget id W_W
+  x = call dock_x id w 0
+  call wset id W_X x
+  call dock_alone id
+endfn
+
+; panel to window and back; the panel remembers which it was
+fn wm_toggle_dock id:i64
+  a = call wget id W_APP
+  d = call wm_docked id
+  if ne d 0
+    call wm_set_mode id M_NORMAL
+  else
+    m = call pn_side a
+    call wm_set_mode id m
+  end
+endfn
+
 ; ---------------------------------------------------------------- work area
 fn wa_y -> i64
   ret TOPH
@@ -360,6 +481,10 @@ fn wm_raise id:i64
   z = call gget G_NEXTZ
   z = add z 1
   call gset G_NEXTZ z
+  tp = call wm_ontop id
+  if ne tp 0
+    z = add z ZTOP
+  end
   call wset id W_Z z
   call gset G_FOCUS id
 endfn
@@ -415,8 +540,27 @@ fn wm_open app:i64 -> i64
   call wset id W_PEND 0
   call wset id W_SER 0
   call wset id W_ACK 0
+  p = call pn_is app
+  wtp = static WTOP
+  st64 wtp id p
   call wm_raise id
-  call win_born id x y aw ah
+  md = 0
+  if ne p 0
+    md = call pn_mode app
+  end
+  if ge md M_DOCKR
+    ; a panel opens from its side of the screen
+    call wm_set_mode id md
+    call wm_ack id
+    call wm_commit id
+    aw = call wget id W_W
+    ah = call wget id W_H
+    y = call wget id W_Y
+    x = call dock_x id aw 1
+    call win_slid id x y aw ah
+  else
+    call win_born id x y aw ah
+  end
   call apps_open id app
   ret id
 endfn
@@ -458,6 +602,7 @@ fn wm_top_visible -> i64
     if ne u 0
       if eq m 0
         z = call wget i W_Z
+        z = urem z ZTOP
         if gt z bz
           bz = z
           best = i
@@ -474,6 +619,7 @@ fn wm_close id:i64
     ret
   end
   call apps_closed id
+  call dock_out id
   d = static DIE
   st64 d id 1
   now = call mo_clock
@@ -487,6 +633,7 @@ endfn
 
 fn wm_minimise id:i64
   call wset id W_MIN 1
+  call dock_out id
   now = call mo_clock
   call anim_win_hide now id
   f = call gget G_FOCUS
@@ -500,6 +647,7 @@ fn wm_restore id:i64
   s = call wm_screen_of id
   call wm_screen s
   call wset id W_MIN 0
+  call dock_in id
   now = call mo_clock
   call anim_win_show now id
   call wm_raise id
@@ -564,12 +712,28 @@ fn wm_set_mode id:i64 mode:i64
     h = sub ah hh
   end
   call wset id W_MODE mode
+  if ge mode M_DOCKR
+    app = call wget id W_APP
+    w = call pn_width app
+    y = add ay DOCKM
+    h = sub ah DOCKM
+    h = sub h DOCKM
+    x = call dock_x id w 0
+    call dock_alone id
+  end
+  call pn_keep id mode
   call wset id W_X x
   call wset id W_Y y
   call wm_configure id w h
 endfn
 
 fn wm_toggle_max id:i64
+  p = call wget id W_APP
+  p = call pn_is p
+  if ne p 0
+    call wm_toggle_dock id
+    ret
+  end
   m = call wget id W_MODE
   if eq m M_MAX
     call wm_set_mode id M_NORMAL
@@ -581,6 +745,24 @@ endfn
 ; Win+Arrow keys, as in Windows 11
 fn wm_arrow id:i64 dir:i64
   m = call wget id W_MODE
+  p = call wget id W_APP
+  p = call pn_is p
+  if ne p 0
+    ; a panel goes to the side the arrow points at; up makes it a window, down puts it away
+    if eq dir 0
+      call wm_set_mode id M_DOCKL
+    end
+    if eq dir 1
+      call wm_set_mode id M_DOCKR
+    end
+    if eq dir 2
+      call wm_set_mode id M_NORMAL
+    end
+    if eq dir 3
+      call wm_minimise id
+    end
+    ret
+  end
   ; dir: 0 left, 1 right, 2 up, 3 down
   if eq dir 0
     if eq m M_RIGHT
@@ -676,6 +858,15 @@ fn wm_hit x:i64 y:i64 -> i64
                 if gt r 92
                   if le r 138
                     reg = H_MIN
+                  end
+                end
+                if gt r 138
+                  if le r 184
+                    pa = call wget i W_APP
+                    pa = call pn_is pa
+                    if ne pa 0
+                      reg = H_PIN
+                    end
                   end
                 end
               end

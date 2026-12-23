@@ -24,6 +24,21 @@ fn app_size a:i64 -> i64
   if a == A_TASK
     ret (900 << 16) | 600
   end
+  if a == A_NOTE
+    ret (880 << 16) | 600
+  end
+  if a == A_CAL
+    ret (960 << 16) | 640
+  end
+  if a == A_MIX
+    ret (620 << 16) | 430
+  end
+  if a == A_DISK
+    ret (760 << 16) | 600
+  end
+  if pn_is(a) != 0
+    ret (500 << 16) | 760
+  end
   ret (640 << 16) | 400
 endfn
 
@@ -63,6 +78,26 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     task_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_NOTE
+    nt_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_CAL
+    cal_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_MIX
+    mx_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_DISK
+    du_draw(win, x, y, w, h)
+    ret 1
+  end
+  if pn_is(a) != 0
+    pn_draw(win, x, y, w, h, a)
+    ret 1
+  end
   ret 0
 endfn
 
@@ -94,6 +129,21 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_TASK
     task_click(win, hit, x, y)
   end
+  if a == A_NOTE
+    nt_click(win, hit, x)
+  end
+  if a == A_CAL
+    cal_click(win, hit)
+  end
+  if a == A_MIX
+    mx_click(win, hit, x)
+  end
+  if a == A_DISK
+    du_click(win, hit)
+  end
+  if pn_is(a) != 0
+    pn_click(win, hit, x)
+  end
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64
@@ -123,6 +173,23 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_TASK
     task_key(win, c, mods)
   end
+  if a == A_NOTE
+    nt_key(win, c, mods)
+  end
+  if a == A_CAL
+    cal_key(win, c, mods)
+  end
+  if a == A_VEGA
+    chat_key(win, c)
+  end
+  if a == A_RES
+    res_key(win, c)
+  end
+  if a == A_DEV
+    if as_get(win, DEV_SEL) != 0
+      chat_key(win, c)
+    end
+  end
 endfn
 
 fn apps_tick
@@ -139,6 +206,9 @@ fn apps_tick
       end
       if a == A_TASK
         task_tick(win)
+      end
+      if a == A_NOTE
+        nt_tick(win)
       end
     end
   end
@@ -172,6 +242,10 @@ fn apps_post fb:buf
   if n != 0
     gm = rm * 235 / 256
     bm = rm * 175 / 256
+  end
+  if gq_on() != 0
+    gq_set(21, (rm << 18) | (gm << 9) | bm)
+    ret
   end
   for i 0 total
     c = fb.u32[i]
@@ -211,11 +285,23 @@ fn apps_open win:i64 a:i64
   if a == A_TASK
     task_init(win)
   end
+  if a == A_NOTE
+    nt_init(win)
+  end
+  if a == A_CAL
+    cal_init(win)
+  end
+  if a == A_VEGA
+    chat_init(win)
+  end
 endfn
 
 ; 0 keeps the window open: the Editor holds unsaved work and is now asking about it
 fn apps_may_close win:i64 -> i64
   a = wget(win, W_APP)
+  if a == A_NOTE
+    nt_leave(win)
+  end
   if a == A_EDIT
     if as_get(win, E_DIRTY) != 0
       edit_ask(win, 0)

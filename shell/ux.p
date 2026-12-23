@@ -17,19 +17,17 @@ const G_POWER 49
 ; ids of shell controls (window 0). Dimmed controls have id UX_OFF + the string that says why.
 const UX_START 1
 const UX_SEARCH 2
-const UX_DOCK 3
+const UX_DOCK 100
 const UX_AGENT 20
-const UX_NET 25
 const UX_CLOCK 26
 const UX_MENUT 30
 const UX_ITEM 40
-const UX_PIN 60
+const UX_PIN 130
 const UX_OK 70
 const UX_OPT 71
 const UX_BLOCK 999
 const UX_OFF 1024
 const UX_WINBTN 3001
-const UX_POWER 90
 
 ; ---------------------------------------------------------------- the table of controls on screen
 const UX_MAX 511
@@ -38,6 +36,52 @@ static UXT 20480
 fn ux_clear
   t = static UXT
   t.u64[0] = 0
+  s = static UXS
+  s.u64[0] = 0
+endfn
+
+; the sliders of this frame: how many, then key x y w h of each
+static UXS 648
+fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
+  s = static UXS
+  n = s.u64[0]
+  if n >= 16
+    ret
+  end
+  o = n * 5 + 1
+  s.u64[o] = k
+  s.u64[o + 1] = x
+  s.u64[o + 2] = y
+  s.u64[o + 3] = w
+  s.u64[o + 4] = h
+  s.u64[0] = n + 1
+endfn
+; the button is down: when it went down on a slider, set that to where the pointer is and say 1
+fn ux_slide px:i64 -> i64
+  k = gget(G_PRESS)
+  if ux_live(k) == 0
+    ret 0
+  end
+  win = k >> 12
+  if win != 0
+    ; an open menu or drawer takes the press
+    if gget(G_MENU) + gget(G_START) != 0
+      ret 0
+    end
+  end
+  s = static UXS
+  for i 0 s.u64[0]
+    o = i * 5 + 1
+    if s.u64[o] == k
+      x = clamp(px, s.u64[o + 1], s.u64[o + 1] + s.u64[o + 3] - 1)
+      if win == 0
+        ret vol_click(k & 4095, x)
+      end
+      apps_click(win, x, s.u64[o + 2] + s.u64[o + 4] / 2)
+      ret 1
+    end
+  end
+  ret 0
 endfn
 
 ; register a control; k = (window << 12) | id
@@ -135,6 +179,10 @@ fn ux_ring x:i64 y:i64 w:i64 h:i64 col:i64
     r = 14
   end
   fx_rect(x, y, w, h, r)
+  if gq_on() != 0
+    gq_ring(col)
+    ret
+  end
   W = gget(G_W)
   H = gget(G_H)
   x0 = clamp(x - 1, 0, W)
@@ -332,9 +380,14 @@ endfn
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   d = th_dark()
   if d != 0
-    sty(8, 0x1b1218, 150)
+    sty(8, th_card(), 150)
   else
-    sty(8, 0xffffff, 150)
+    ; the colour of what lies under it: a panel is a shade darker than a window
+    c = th_card()
+    if pn_is(wget(gget(G_SEL), W_APP)) != 0
+      c = 0xd9d1d4
+    end
+    sty(8, c, 170)
   end
   fb = static FB
   flat(fb, x, y, w, h)

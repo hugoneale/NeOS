@@ -78,6 +78,9 @@ FILES_RESTORE|Restore
 FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
 FILES_MBFREE| MB free
+FILES_GBFREE| GB free
+FILES_FREE| KB free
+FILES_DEVICES|Devices
 FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
 FILES_UNDONE|Undone
@@ -215,11 +218,11 @@ ST_RES2|1360 x 768
 ST_RES3|1280 x 720
 ST_SOUND|Sound
 ST_VOLUME|Volume
-ST_VOLUME_D|Applies once the audio driver lands.
+ST_VOLUME_D|How loud everything is.
 ST_THEME|Mode
 ST_THEME_D|System is light by day, dark by night.
-ST_LIGHT|Light
 ST_AUTO|System
+ST_LIGHT|Light
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
@@ -232,10 +235,14 @@ ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid
 ST_WIFI|Wi-Fi
-ST_WIFI_D|Wireless networks.
+ST_WIFI_D|NeOS cannot use Wi-Fi radios yet. Use a network cable.
 ST_BT|Bluetooth
-ST_BT_D|Keyboards, mice and headphones.
-ST_NETNOTE|The network stack is being built. These switches are saved and take effect when it lands.
+ST_BT_D|NeOS has no Bluetooth yet. USB keyboards and mice work.
+ST_CABLE|Network cable
+ST_CABLE_D|NeOS connects by itself when a cable is plugged in.
+ST_NET_ON|Connected
+ST_NET_OFF|Not connected
+ST_NONE|Not available
 ST_WIPE|If the drive password is wrong
 ST_WIPE_D|NeSecure never erases your drive unless you choose to.
 ST_WIPE0|Never wipe (default)
@@ -307,6 +314,7 @@ AG_NOBUILD|The Bedrock agents are not part of this build.
 AG_DONE|tasks done
 AG_LEVEL|level
 AG_HINT|Run an agent to see what it found. Tools that change things ask you first.
+ST_OPEN|Open
 PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
 PROG_AGAIN|Open again
@@ -346,6 +354,195 @@ LK_READ|Not used, because it would be hard to read:
 FILE_W|file
 LK_LINE|Not used. Wrong line in interface.txt: 
 LK_HELP|look   look <name>   look <token> <value>   look file   look keep   look undo
+PN_BS| B/s
+PN_KBS| KB/s
+PN_MBS| MB/s
+PN_KB| KB
+PN_MB| MB
+PN_GB| GB
+PN_MS| ms
+PN_PAGES| pages
+NT_TITLE|Needs you now
+NT_NONE|Nothing. Questions and warnings show here.
+NT_0|An agent asks for your yes or no
+NT_1|Another device wants to pair
+NT_2|A device offers you its look
+NT_3|The drive is almost full
+NT_4|Memory is almost full
+PN_CPUC|CPU: 
+PN_MEMC|Memory: 
+PN_NETC|Network: ↓ 
+PN_NETU|  ↑ 
+PN_DISKC|Disk (NeOS drive): 
+PN_PFULL|% full
+PN_PCTP|% (
+PN_SLASH| / 
+PN_DOT| • 
+PN_GHZ| GHz
+PN_CORE| core
+PN_CORES| cores
+PN_ACTIVE1| core active • 
+PN_ACTIVE| cores active • 
+PN_RDC|Read: 
+PN_WRC|Write: 
+PN_TEMPC|Temp: 
+PN_DEGC| C
+PN_PCTCPU|% CPU • 
+PN_FINDT|Find a task
+PN_QUITALL|Force Quit All
+PN_QUITSURE|Quit all apps: sure?
+PN_ORCH|Orchestrating 
+PN_ORCH2| agents • on this computer
+PN_LOCALC|Local
+PN_VJOB|Answers and runs NeOS — 
+PN_VREADY|Ready
+PN_VSHORT|short commands only
+PN_PCT| %
+PN_PCTSEP| %, 
+PN_SEP|, 
+PN_OF| of 
+PN_FREEOF| free of 
+PN_DOWN|down 
+PN_UP|, up 
+PN_NODRIVE|No drive is open
+PN_PAUSED|Paused
+PN_ASKS|Asks you something
+PN_NOHIVE|The agents run in the full NeOS disc image
+PN_ALLREST|No agent is working
+PN_WORKING| at work
+PN_LOCAL|, all on this computer
+PN_HERE|On this computer
+PN_DONE| done
+PN_LEDGER| entries in the ledger, 
+PN_MANAGE|Manage Agents
+PN_PAUSEALL|Pause All
+PN_GOALL|Let all go on
+PN_T0|Overview
+PN_T1|CPU
+PN_T2|Memory
+PN_T3|Network
+PN_T4|Disk
+PN_F0|All
+PN_F1|User
+PN_F2|System
+PN_ST0|Idle
+PN_ST1|Active
+PN_ST2|Waiting
+PN_ST3|Stopped
+PN_HEALTHY|System health
+PN_BUSY|Processor busy
+PN_FULL|Memory nearly full
+PN_UNMEASURED|Not measured here
+PN_NOMEASURE|Nothing measures this in the simulator.
+PN_UPFOR|up for 
+PN_H| h 
+PN_MIN| min
+PN_MINUTE|The last minute
+PN_NOW|Now
+PN_CPUS|Processors
+PN_MHZ| MHz
+PN_CLOCK|Clock speed
+PN_USED|In use
+PN_FREE|Free
+PN_ALL|In this computer
+PN_RECV|Receiving
+PN_SENT|Sending
+PN_CABLE|Connection
+PN_LINK|connected
+PN_NOLINK|not connected
+PN_READ|Reading
+PN_WRITE|Writing
+PN_TEMP|Temperature
+PN_DEG| degrees
+PN_TASKS|Active Tasks
+PN_END|End
+PN_OPENTM|Open Task Manager
+PN_PREV|↑
+PN_NEXT|↓
+PN_RFX|Reflex Engine
+PN_RFX_D|A small model that forecasts what this computer needs next
+PN_SEES|It sees
+PN_W0|You at work
+PN_W1|A long job
+PN_W2|A quiet computer
+PN_ODD|unusual
+PN_USUAL|as expected
+PN_OFF|How far off its last forecast was
+PN_WANTS|What it would choose
+PN_SLICE|Time for each program in turn
+PN_AHEAD|Read ahead
+PN_SPEED|Processor speed
+PN_S0|low
+PN_S1|balanced
+PN_S2|high
+PN_ONLYSAYS|It only proposes. Nothing here is applied yet.
+PN_KERNEL|Kernel
+PN_KDESK|Desktop
+PN_KNET|Network
+PN_KUSB|USB
+PN_CHAIN|The ledger's chain
+PN_THIS|This computer
+PN_N0|no network adapter
+PN_N1|not connected
+PN_N2|connected
+PN_N3|online
+PN_BY| by 
+PN_MEMORY| of memory
+PN_OTHERS|Your other devices
+PN_NODEV|No other device yet
+PN_NODEV2|Other NeOS computers will show here once they are paired
+PN_DVSHOW|Make visible
+PN_DVLOOK|Find devices
+PN_DVHOW|On one computer choose Make visible, on the other Find devices.
+PN_DVS1|Visible to other devices
+PN_DVS2|Looking for devices
+PN_DVS4|Waiting for the other device
+PN_DVS5|Paired
+PN_DVS6|Not paired
+PN_DVSEC| seconds left
+PN_DVSTOP|Stop
+PN_DVOK|OK
+PN_DVPAIR|Pair
+PN_DVNONE|None yet. Choose Make visible on the other computer.
+PN_DVC1|Do both screens show this number?
+PN_DVC2|If the numbers differ, somebody may be in between.
+PN_DVYES|Same on both
+PN_DVNO|Not the same
+PN_DVOFFER|offers you its look. It goes back unless you keep it.
+PN_DVNOLOOK|No thanks
+PN_DVTRYLOOK|Try it
+PN_DVLOAD|Load 
+PN_DVMAY|May ask the agents here
+PN_DVGIVE|Offer my look
+PN_DVGIVEN|Offered
+PN_DVFORGET|Forget
+PN_DVSURE|Forget it: sure?
+PN_DVHELLO|Send a line of text to this device.
+PN_DVTRY|Write to this device
+PN_NETSET|Network settings
+PN_THEME|Theme
+PN_M0|Dark
+PN_M1|Light
+PN_M2|By the clock
+PN_CORNER|Corners
+PN_SOLID|Solid cards
+PN_PWIDTH|Panel width
+PN_PSIDE|Panels open on the
+PN_SR|right
+PN_SL|left
+PN_LOOKS|Ready-made looks
+PN_UNDO|Undo
+PN_ALLSET|All settings
+PN_Q0|Network
+PN_Q1|Devices
+PN_Q2|Personalise
+PN_Q3|All settings
+PN_VNONE|No language model here, short commands work
+PN_VTRY|Try: make it look like paper
+PN_SEND|Send
+PN_TRIAL|Keep this look? It goes back in 
+PN_TSEC| s
+PN_KEEP|Keep
 T_C_CHAT|chat
 CH_DIR|/home/neo/Chats
 CH_NOMODEL|No language model is in this build of NeOS, so I can only change the look: say "make it look like Windows XP".
@@ -354,6 +551,27 @@ CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
+DR_SUB|Search results & apps
+DR_SUB2|Search results. Enter opens the first.
+DR_T0|All
+DR_T1|Apps
+DR_T2|Files
+DR_T3|Settings
+DR_T4|Web
+DR_INSET|in Settings
+DR_NOAPP|No app has that name.
+DR_NONE|Nothing has that name.
+DR_QUICK|Quick Actions
+DR_RECENT|File Previews & Recent
+DR_NOFILE|No files.
+PN_CHOF| of 
+PN_CHNEW|New conversation
+PN_CHL|<
+PN_CHR|>
+PN_CHADD|New chat
+PN_CHMORE|Earlier messages are in Files, under Chats
+PN_CHHELLO|Ask VEGA anything, or change how NeOS looks.
+PN_CHHELLO2|Say what you need. The agent does its job and reports.
 T_C_DEVICES|devices
 T_C_RESTART|restart
 T_C_OFF|poweroff
@@ -395,3 +613,78 @@ DV_C_TAKE|take
 DV_C_ALLOW|allow
 DV_C_FORGET|forget
 DV_C_NAME|name
+P_NOTES|/home/neo/Documents/Notes
+P_CAL|/home/neo/Documents/Calendar.txt
+F_NOTES|Notes
+F_CAL|Calendar.txt
+F_NOTE|Note 
+NOTE_NEW|New note
+NOTE_COPY|Copy
+NOTE_DEL|Delete
+NOTE_NONE|No notes yet
+NOTE_HINT|Start typing. Every note is kept as you write.
+NOTE_BINNED|Moved to the Recycle bin
+NOTE_COPIED|Copied
+NOTE_FULL|This note is full
+NOTE_NOROOM|There is no room for another note
+CAL_TODAY|Today
+CAL_ADD|Add
+CAL_NEW|Add an event
+CAL_NONE|Nothing planned
+CAL_FULL|The calendar is full
+CAL_NODATE|The date is not known, so today is not marked.
+MON1|January
+MON2|February
+MON3|March
+MON4|April
+MON5|May
+MON6|June
+MON7|July
+MON8|August
+MON9|September
+MON10|October
+MON11|November
+MON12|December
+DAY0|Monday
+DAY1|Tuesday
+DAY2|Wednesday
+DAY3|Thursday
+DAY4|Friday
+DAY5|Saturday
+DAY6|Sunday
+DY0|Mon
+DY1|Tue
+DY2|Wed
+DY3|Thu
+DY4|Fri
+DY5|Sat
+DY6|Sun
+MX_NONE|No sound card
+MX_NONE2|NeOS plays through Intel High Definition Audio and AC'97 cards.
+MX_HDA|Intel High Definition Audio
+MX_AC97|AC'97 audio
+MX_QUIET|Nothing is playing
+MX_ONE|One sound is playing
+MX_MANY|Several sounds are playing
+MX_MAIN|Main volume
+MX_SYS|NeOS sounds
+MX_MUTE|Mute everything
+MX_MUTE_D|Keeps the volumes as they are.
+MX_TEST|Play the NeOS chime
+VOL_MIX|Audio Mixer
+DU_SEALED|Sealed with your password
+DU_MEM|Kept in memory only: no drive is mounted
+DU_USED| used of 
+DU_MB| MB
+DU_KB| KB
+DU_FREE|Free
+DU_PICS|Pictures
+DU_TEXT|Documents and text
+DU_SYS|NeOS
+DU_WHERE|Where your files are
+DU_CHECK|Check files
+DU_OK| files read, no problems found
+DU_BAD| problems found
+DU_READ|Reading
+DU_WRITE|Writing
+DU_SEC| KB a second

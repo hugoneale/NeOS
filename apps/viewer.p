@@ -29,7 +29,16 @@ fn vrd ino:i64 off:i64 n:i64 -> i64
   ret v
 endfn
 
+; counts pictures loaded, so the GPU knows when to fetch a new one
+static VSER 8
+fn view_serial -> i64
+  s = static VSER
+  ret s.u64[0]
+endfn
+
 fn view_load win:i64 ino:i64
+  vs = static VSER
+  vs.u64[0] = vs.u64[0] + 1
   as_set(win, I_INO, ino)
   as_set(win, I_ERR, 0)
   as_set(win, I_ZOOM, 0)
@@ -222,6 +231,13 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bk[0] = 43
   btns(4, bx + 258, top, 40, m1)
   btn(5, bx + 304, top, 64, AT_VIEW_FIT)
+  if as_get(win, I_INO) == 0
+    ux_off(bx, top, 100, 36, T_W_NOIMG)
+    ux_off(bx + 108, top, 80, 36, T_W_NOIMG)
+    ux_off(bx + 212, top, 40, 36, T_W_NOIMG)
+    ux_off(bx + 258, top, 40, 36, T_W_NOIMG)
+    ux_off(bx + 304, top, 64, 36, T_W_NOIMG)
+  end
   ino = as_get(win, I_INO)
   iw = as_get(win, I_W)
   ih = as_get(win, I_H)
@@ -231,7 +247,7 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
   vy = top + 50
   vw = w - 48
   vh = y + h - 56 - vy
-  rrect(vx, vy, vw, vh, pk(10, 0x1b1218, 235))
+  rrect(vx, vy, vw, vh, pk(8, 0x1b1218, 235))
   err = as_get(win, I_ERR)
   if ino == 0
     dkc(F_BODY, vx, vw, vy + vh / 2 - 12, AT_VIEW_NONE, 0xb9a2a8)
@@ -259,6 +275,14 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     x1 = imin(ox + dw, vx + vw - 4)
     y0 = imax(oy, vy + 4)
     y1 = imin(oy + dh, vy + vh - 4)
+    if gq_on() != 0
+      if x1 > x0
+        if y1 > y0
+          gq_picture(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), (iw << 16) | ih, view_serial())
+        end
+      end
+      y1 = y0
+    end
     for py y0 y1
       sy = (py - oy) * 100 / z
       rowb = sy * IMW

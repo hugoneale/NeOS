@@ -1,0 +1,567 @@
+; gpu/exec.p: turns the list of gpu/draw.p into passes on the graphics processor, and starts and stops the GPU.
+; The driver behind the gb_ functions is chosen once by gpu_start: 1 virtio-gpu 3D (gpu/virgl.p), 2 VMware SVGA3D (gpu/svga.p).
+; Compact P-Type (lowered by `p op`).
+static GXA 64
+static GPC 512
+static GXS 256
+; GXS cells: 0 textures ready, 1 which water texture is current (GT_W0 or GT_W1), 2 frames shown, 3 last pointer x, 4 y,
+; 5 time of the last frame in ms, 6 the driver failed, 7 water has to be cleared
+const QTW 512
+const QTH 320
+
+fn gx k:i64 -> i64
+  s = static GXS
+  ret s.u64[k]
+endfn
+fn gx_set k:i64 v:i64
+  s = static GXS
+  s.u64[k] = v
+endfn
+
+; the bits of the 32-bit float n / 2^sh
+fn fl32 n:i64 sh:i64 -> i64
+  if n == 0
+    ret 0
+  end
+  sg = 0
+  if n < 0
+    sg = 0x80000000
+    n = 0 - n
+  end
+  e = 150 - sh
+  while n >= 0x1000000
+    n = n >> 1
+    e = e + 1
+  end
+  while n < 0x800000
+    n = n << 1
+    e = e - 1
+  end
+  ret sg | (e << 23) | (n & 0x7fffff)
+endfn
+
+; pixel shader constant c, component k = n / 2^sh
+fn gpc c:i64 k:i64 n:i64 sh:i64
+  p = static GPC
+  p.u32[c * 4 + k] = fl32(n, sh)
+endfn
+; ... = a / b
+fn gpc_div c:i64 k:i64 a:i64 b:i64
+  gpc(c, k, (a << 36) / b, 36)
+endfn
+
+fn gt_w t:i64 -> i64
+  if t == GT_THUMB
+    ret 116
+  end
+  if t <= GT_OUT
+    ret gget(G_W)
+  end
+  if t <= GT_QB
+    ret QTW
+  end
+  if t == GT_GLASS
+    ret LV_W
+  end
+  if t == GT_PAINT
+    ret 1920
+  end
+  if t <= GT_W1
+    ret 241
+  end
+  if t == GT_LAVA
+    ret LV_W
+  end
+  if t == GT_MAPS
+    ret LV_W
+  end
+  if t <= GT_IMAGE
+    ret 2048
+  end
+  ret IMW
+endfn
+fn gt_h t:i64 -> i64
+  if t == GT_THUMB
+    ret 416
+  end
+  if t <= GT_OUT
+    ret gget(G_H)
+  end
+  if t <= GT_QB
+    ret QTH
+  end
+  if t == GT_GLASS
+    ret LV_H
+  end
+  if t == GT_PAINT
+    ret 1080
+  end
+  if t <= GT_W1
+    ret 271
+  end
+  if t == GT_LAVA
+    ret LV_H
+  end
+  if t == GT_MAPS
+    ret LV_H * 2
+  end
+  if t <= GT_IMAGE
+    ret 2048
+  end
+  ret IMH
+endfn
+; 0 blue green red alpha bytes, 1 one byte, 2 two 32-bit floats
+fn gt_fmt t:i64 -> i64
+  if t == GT_GLYPH
+    ret 1
+  end
+  if t >= GT_W0
+    if t <= GT_W1
+      ret 2
+    end
+  end
+  ret 0
+endfn
+; the memory a texture is sent from: address and bytes, 0 when it only lives on the GPU
+fn gt_mem t:i64 -> i64 !hw
+  a = 0
+  if t == GT_OLD
+    b = static XOLD
+    a = addr b
+  end
+  if t == GT_SCENE
+    b = static FB
+    a = addr b
+  end
+  if t >= GT_W0
+    if t <= GT_W1
+      b = static SNAP
+      a = addr b
+    end
+  end
+  if t == GT_GLASS
+    b = static LVK
+    a = addr b
+  end
+  if t == GT_MAPS
+    b = static LVK
+    a = addr b
+  end
+  if t == GT_PAINT
+    b = static THW
+    a = addr b
+  end
+  if t == GT_GLYPH
+    b = static ASSETS
+    a = addr b
+  end
+  if t == GT_IMAGE
+    b = static ASSETS
+    a = addr b
+  end
+  if t == GT_PIC
+    b = static VIMG
+    a = addr b
+  end
+  if t == GT_THUMB
+    b = static THB
+    a = addr b
+  end
+  ret a
+endfn
+fn gt_bytes t:i64 -> i64
+  if t >= GT_GLYPH
+    if t <= GT_IMAGE
+      b = static ASSETS
+      n = len b
+      ret n
+    end
+  end
+  if t == GT_GLASS
+    ret LV_PX * 12
+  end
+  if t == GT_MAPS
+    ret LV_PX * 12
+  end
+  n = gt_w(t) * gt_h(t) * 4
+  if gt_fmt(t) == 2
+    n = n * 2
+  end
+  ret n
+endfn
+; 1 when the texture is drawn to
+fn gt_target t:i64 -> i64
+  if t <= GT_QB
+    ret 1
+  end
+  if t >= GT_W0
+    if t <= GT_LAVA
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+; ---------------------------------------------------------------- the driver, one of two
+fn gb_kind -> i64
+  ret gq_get(24)
+endfn
+; draw into texture t from now on
+fn gb_target t:i64 !hw
+  if gb_kind() == 1
+    vg_target(t)
+  else
+    sv_target(t)
+  end
+endfn
+; the shader and the textures it reads (t0..t4, -1 for none); blend: 1 lays the result over what is there
+fn gb_use sh:i64 t0:i64 t1:i64 blend:i64 !hw
+  a = static GXA
+  a.u64[0] = t0
+  a.u64[1] = t1
+  if gb_kind() == 1
+    vg_use(sh, blend)
+  else
+    sv_use(sh, blend)
+  end
+endfn
+; send the first n constants
+fn gb_const n:i64 !hw
+  if gb_kind() == 1
+    vg_const(n)
+  else
+    sv_const(n)
+  end
+endfn
+fn gb_draw first:i64 n:i64 !hw
+  if gb_kind() == 1
+    vg_draw(first, n)
+  else
+    sv_draw(first, n)
+  end
+endfn
+; copy the rectangle x y w h from texture s to the same place in d
+fn gb_copy d:i64 s:i64 x:i64 y:i64 w:i64 h:i64 !hw
+  W = gget(G_W)
+  H = gget(G_H)
+  x1 = clamp(x + w, 0, W)
+  y1 = clamp(y + h, 0, H)
+  x = clamp(x, 0, W)
+  y = clamp(y, 0, H)
+  if x1 > x
+    if y1 > y
+      if gb_kind() == 1
+        vg_copy(d, s, x, y, x1 - x, y1 - y)
+      else
+        sv_copy(d, s, x, y, x1 - x, y1 - y)
+      end
+    end
+  end
+endfn
+; bytes ofs.. of the texture's memory, stride bytes a row, into x y w h
+fn gb_upload t:i64 ofs:i64 xy:i64 wh:i64 stride:i64 !hw
+  if gb_kind() == 1
+    vg_upload(t, ofs, xy, wh, stride)
+  else
+    sv_upload(t, ofs, xy, wh, stride)
+  end
+endfn
+; wait until the GPU has read everything it was given; 0 when it does not answer
+fn gb_wait -> i64 !hw
+  r = 0
+  if gb_kind() == 1
+    r = vg_wait()
+  else
+    r = sv_wait()
+  end
+  ret r
+endfn
+fn gb_show !hw
+  if gb_kind() == 1
+    vg_show()
+  else
+    sv_show()
+  end
+endfn
+
+; ---------------------------------------------------------------- passes
+; a quad for a pass of its own: covers w x h, second rectangle in r
+fn gx_quad w:i64 h:i64 -> i64
+  k = gq_quad(0, 0, w, h, 0)
+  gq_set(4, gq_get(1))
+  ret k
+endfn
+
+fn gx_scene !hw
+  gb_target(GT_SCENE)
+endfn
+
+; the quad shader reads six textures: the other four are fixed
+fn gx_draw first:i64 n:i64 !hw
+  gpc_div(1, 0, 1, gget(G_W))
+  gpc_div(1, 1, 1, gget(G_H))
+  gpc(1, 2, IMW, 0)
+  gpc(1, 3, IMH, 0)
+  gb_use(SH_QUAD, GT_GLYPH, GT_IMAGE, 1)
+  gb_const(2)
+  gb_draw(first, n)
+endfn
+
+fn gx_small q:i64 sh:i64 from:i64 to:i64 !hw
+  gb_target(to)
+  gb_use(sh, from, 0 - 1, 0)
+  gb_draw(q, 1)
+endfn
+
+; glass: copy the frame around the panel, make it small and blur it twice, then draw the slab
+fn gx_glass i:i64 !hw
+  q = static GQI
+  k = i * 16
+  x = (q.u32[k] ^ 0x80000000) - 0x80000000
+  y = (q.u32[k + 1] ^ 0x80000000) - 0x80000000
+  w = q.u32[k + 2]
+  h = q.u32[k + 3]
+  W = gget(G_W)
+  H = gget(G_H)
+  sw = imin((w + 48) / 4 + 2, QTW)
+  sh = imin((h + 48) / 4 + 2, QTH)
+  gb_copy(GT_COPY, GT_SCENE, x - 32, y - 32, w + 64, h + 64)
+  a = gx_quad(sw, sh)
+  gq_put(a + 8, x - 24)
+  gq_put(a + 9, y - 24)
+  gq_put(a + 10, W)
+  gq_put(a + 11, H)
+  b = gx_quad(sw, sh)
+  gq_put(b + 10, sw)
+  gq_put(b + 11, sh)
+  gpc_div(1, 0, 1, QTW)
+  gpc_div(1, 1, 1, QTH)
+  gpc_div(1, 2, 1, W)
+  gpc_div(1, 3, 1, H)
+  gb_target(GT_QA)
+  gb_use(SH_DOWN, GT_COPY, 0 - 1, 0)
+  gb_const(2)
+  gb_draw(a / 16, 1)
+  gx_small(b / 16, SH_BLURH, GT_QA, GT_QB)
+  gx_small(b / 16, SH_BLURV, GT_QB, GT_QA)
+  gx_small(b / 16, SH_BLURH, GT_QA, GT_QB)
+  gx_small(b / 16, SH_BLURR, GT_QB, GT_QA)
+  gx_scene()
+  gb_use(SH_GLASS, GT_COPY, GT_QA, 1)
+  gb_draw(i, 1)
+endfn
+
+; run the water: the steps the clock asks for, each with up to four waiting drops
+fn gx_waves !hw
+  n = gq_get(13)
+  gq_set(13, 0)
+  if n > 6
+    n = 6
+  end
+  s = static LQS
+  damp = 32
+  if s.u64[7] != 0
+    damp = 12
+  end
+  d = static GQD
+  at = 0
+  for i 0 n
+    gpc_div(2, 0, damp - 1, damp)
+    for k 0 4
+      gpc(8 + k, 0, 0, 0)
+      gpc(8 + k, 1, 0, 0)
+      gpc(8 + k, 2, 0, 0)
+      gpc(8 + k, 3, 0, 0)
+      if at < gq_get(14)
+        gpc(8 + k, 0, d.u64[at * 3], 0)
+        gpc(8 + k, 1, d.u64[at * 3 + 1], 0)
+        gpc(8 + k, 2, d.u64[at * 3 + 2], 0)
+        at = at + 1
+      end
+    end
+    c = gx(1)
+    o = GT_W0 + GT_W1 - c
+    q = gx_quad(241, 271)
+    gb_target(o)
+    gb_use(SH_WAVE, c, 0 - 1, 0)
+    gb_const(12)
+    gb_draw(q / 16, 1)
+    gx_set(1, o)
+  end
+  ; keep the drops that found no step
+  m = gq_get(14)
+  for i at m
+    for j 0 3
+      d.u64[(i - at) * 3 + j] = d.u64[i * 3 + j]
+    end
+  end
+  gq_set(14, m - at)
+endfn
+
+fn gx_lamp i:i64 !hw
+  v = static LVC
+  ; clocks in radians: 411775 is a turn of 65536 times two to the sixteenth
+  for k 0 3
+    gpc(2, k, v.u64[2 + k] * 411775, 32)
+  end
+  gpc(3, 0, lv_wash(), 8)
+  for k 0 32
+    gpc(8 + k / 4, k & 3, v.u64[8 + k], 12)
+  end
+  q = gx_quad(LV_W, LV_H)
+  gb_target(GT_LAVA)
+  gb_use(SH_LAVA, GT_MAPS, 0 - 1, 0)
+  gb_const(16)
+  gb_draw(q / 16, 1)
+  gx_scene()
+  gb_use(SH_LAMP, GT_LAVA, GT_GLASS, 0)
+  gb_draw(i, 1)
+endfn
+
+; the pointer: the same rows as cursor_draw in boot/hw.p
+fn gx_cursor !hw
+  m = static MST
+  if m.u64[M_ON] == 0
+    ret
+  end
+  x = m.u64[M_X]
+  y = m.u64[M_Y]
+  a = gq_get(1)
+  for r 0 20
+    fx_rect(x, y + r, r * 5 / 8 + 2, 1, 0)
+    gq_fill(0x300f12, 256)
+  end
+  for r 2 18
+    fx_rect(x + 1, y + r, r * 5 / 8, 1, 0)
+    gq_fill(0xffffff, 256)
+  end
+  gx_draw(a, gq_get(1) - a)
+endfn
+
+; The list of quads (GQI) and what goes into textures is read by the GPU from NeOS's memory some time after gpu_frame has returned.
+; Called before the next frame is noted, so that the frame still on its way is not drawn with parts of the next one (it flickered).
+; A GPU that does not answer is noticed by gpu_frame
+fn gpu_idle !hw
+  ok = gb_wait()
+endfn
+
+; the noted frame, on the GPU and then on the screen. 0 when the GPU stopped answering.
+; Draws only collect in the driver's command buffer; gb_show sends all quads first, then the commands
+fn gpu_frame -> i64 !hw
+  if gb_wait() == 0
+    ret 0
+  end
+  u = static GQU
+  n = gq_get(3)
+  for i 0 n
+    k = i * 5
+    gb_upload(u.u64[k], u.u64[k + 1], u.u64[k + 2], u.u64[k + 3], u.u64[k + 4])
+  end
+  if gq_get(12) != 0
+    gb_copy(GT_OLD, GT_SCENE, 0, 0, 1920, 1080)
+  end
+  gx_waves()
+  gx_scene()
+  c = static GQC
+  m = gq_get(2)
+  for i 0 m
+    k = i * 8
+    t = c.u64[k]
+    a = c.u64[k + 1]
+    b = c.u64[k + 2]
+    if t == GC_DRAW
+      gx_draw(a, b)
+    end
+    if t == GC_GLASS
+      gx_glass(a)
+    end
+    if t == GC_SNAP
+      gb_copy(GT_SNAP, GT_SCENE, a, b, c.u64[k + 3], c.u64[k + 4])
+    end
+    if t == GC_LAMP
+      gx_lamp(a)
+    end
+    if t == GC_STONE
+      gb_use(SH_RIPPLE, gx(1), GT_PAINT, 0)
+      gb_draw(a, 1)
+    end
+  end
+  ; to the screen, through the fade, the brightness and the night light
+  br = gq_get(21)
+  gpc_div(1, 2, 1, gget(G_W))
+  gpc_div(1, 3, 1, gget(G_H))
+  gpc(4, 0, br >> 18, 8)
+  gpc(4, 1, (br >> 9) & 511, 8)
+  gpc(4, 2, br & 511, 8)
+  gpc(4, 3, gq_get(20), 8)
+  gb_target(GT_OUT)
+  q = gx_quad(gget(G_W), gget(G_H))
+  gb_use(SH_SHOW, GT_SCENE, GT_OLD, 0)
+  gb_const(5)
+  gb_draw(q / 16, 1)
+  gx_cursor()
+  gb_show()
+  gx_set(2, gx(2) + 1)
+  ret 1
+endfn
+
+; ---------------------------------------------------------------- start and stop
+; look for a GPU and take the screen over. The desktop starts on the picture in XOLD. 1 when the GPU draws from now on
+fn gpu_start -> i64 !hw
+  if gx(6) != 0
+    ret 0
+  end
+  for i 0 6
+    gx_set(i, 0)
+  end
+  gx_set(1, GT_W0)
+  gq_set(24, 1)
+  ok = vg_init()
+  if ok == 0
+    gq_set(24, 2)
+    ok = sv_init()
+  end
+  if ok == 0
+    gq_set(24, 0)
+    gx_set(6, 1)
+    ret 0
+  end
+  gq_forget()
+  gq_set(13, 0)
+  gq_set(14, 0)
+  gq_set(19, 0)
+  ; the painted wallpapers live in GPU memory now: have them painted and sent again
+  gq_set(16, 0)
+  gq_set(17, 0)
+  t = static THS
+  t.u64[0] = 0
+  gq_set(23, 1)
+  ; still water
+  z = static SNAP
+  for i 0 65311
+    z.u64[i] = 0
+  end
+  gb_upload(GT_W0, 0, 0, (241 << 16) | 271, 1928)
+  gb_upload(GT_W1, 0, 0, (241 << 16) | 271, 1928)
+  gb_upload(GT_OLD, 0, 0, (gget(G_W) << 16) | gget(G_H), gget(G_W) * 4)
+  gb_upload(GT_SCENE, 0, 0, (gget(G_W) << 16) | gget(G_H), gget(G_W) * 4)
+  ret 1
+endfn
+
+; give the screen back to the plain frame buffer; the last frame is left in FB. failed: do not try this GPU again
+fn gpu_stop failed:i64 !hw
+  if gq_get(23) == 0
+    ret
+  end
+  if gb_kind() == 1
+    vg_stop(failed)
+  else
+    sv_stop(failed)
+  end
+  gq_set(23, 0)
+  gq_set(0, 0)
+  gx_set(6, failed)
+  ; the processor paints its own wallpapers again
+  t = static THS
+  t.u64[0] = 0
+endfn

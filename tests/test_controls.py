@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The control walk (docs/ROADMAP.md, Milestone 1): every control the shell and the apps register is pressed, and a control
 that changes nothing fails. Two runs differ only in the press: one points at the control, the other also clicks it, and
-the frames must differ. It also measures every live control and fails one smaller than the floor.
+the frames must differ by more than the blur's rounding (2 levels). SECOND gives a control another state to prove itself in. It also measures every live control and fails one smaller than the floor.
 Run: python3 tests/test_controls.py [name ...]  (build the simulator first)"""
-import os, subprocess, sys
+import io, os, subprocess, sys
+import numpy as np
+from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -18,54 +20,140 @@ def sim(cmds):
     return subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join(HEAD + cmds) + '\n').encode(), capture_output=True)
 
 def hits(state):
-    out = sim(state + ['R', 'L']).stderr.decode().split('\n')
-    return [tuple(map(int, l.split())) for l in out if len(l) == 24]
+    out = sim(cmds(state) + ['R', 'L']).stderr.decode().split('\n')
+    return [tuple(map(int, l.split())) for l in out if len(l) == 25]
 
-def press(state, x, y, click):
-    mid = ['R', f'M {x} {y}', 'T', 'R']
-    mid += [f'D {x} {y}', 'T', f'U {x} {y}'] if click else ['T']
-    p = sim(state + mid + ['T'] * 12 + ['R', 'T'] * 3 + ['S'])
-    return p.returncode, p.stdout
+def frames(out):
+    """the pictures one after the other: width, height and pixels"""
+    i = 0
+    while i < len(out):
+        w, h = map(int, out[i:i + 20].split(b'\n')[1].split()); head = len(b'P6\n%d %d\n255\n' % (w, h))
+        yield np.frombuffer(out, np.uint8, w * h * 3, i + head); i += head + w * h * 3
+
+def presses(state, places):
+    """for each place: None if it crashed, else whether pressing there changed the frame. The simulator branches at the state,
+    twice for each place (sim_linux.p "("): the pointer resting there, and the press"""
+    res = []
+    for at_ in range(0, len(places), 4):                 # a few at a time, or the pictures fill the memory
+        some, script = places[at_:at_ + 4], []
+        for x, y in some:
+            to = ['R', f'M {x} {y}', 'T', 'R']; rest = ['T'] * 12 + ['R', 'T'] * 3 + ['S', ')']
+            # one picture while the button is down and one after: pressing Clear on an empty calculator changes nothing but must still show the press
+            script += ['('] + to + ['T', 'R', 'S'] + rest + ['('] + to + [f'D {x} {y}', 'T', 'R', 'S', f'U {x} {y}'] + rest
+        p = sim(state + script)
+        ends = [int(l.split()[2]) for l in p.stderr.decode().split('\n') if l.startswith('B ')]
+        assert len(ends) == 2 * len(some), p.stderr[-300:]
+        if any(ends):                                    # which picture is whose is only sure when all are there
+            res += [None if ends[2 * i] or ends[2 * i + 1] else True for i in range(len(some))] if len(some) == 1 else [r for q in some for r in presses(state, [q])]
+            continue
+        f = frames(p.stdout)
+        for _ in some:
+            a, b = [next(f), next(f)], [next(f), next(f)]
+            res.append(any(len(u) != len(v) or int(np.abs(u.astype(np.int16) - v).max()) > 2 for u, v in zip(a, b)))
+    return res
 
 def app(name): return Sc().app(name).t(10).c
-def then(cmds, x, y): return cmds + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['R', 'T'] * 3
+def then(before, x, y): return before + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 10      # a panel has slid all the way in
 
+def at(state, ident, win=0):
+    """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""
+    for k, x, y, w, h in reversed(hits(state)):
+        if k & 4095 == ident and win in (-1, k >> 12):
+            return x + w // 2, y + h // 2
+    raise SystemExit(f'control {win}:{ident} is not on the screen')
+
+class go:
+    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window.
+    Worked out when it is first needed (cmds), because finding a control means drawing the screen it is on"""
+    def __init__(self, state, *path): self.state, self.path, self.done = state, path, None
+    def get(self):
+        if self.done is None:
+            state = cmds(self.state)
+            for p in self.path:
+                state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
+            self.done = state
+        return self.done
+def cmds(state): return state.get() if isinstance(state, go) else state
+
+# numbers of the shell's controls (shell/ux.p, shell/desk.p)
+SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
 STATES = {
     'desktop': [],
-    'app drawer': then([], 960, 1049),
-    'system controls': then([], 1591, 1049),
-    'system resources': then([], 1716, 1049),
-    'hive': then([], 1540, 28),
-    'menu 1': then([], 232, 28), 'menu 2': then([], 282, 28), 'menu 3': then([], 337, 28),
-    'menu 4': then([], 408, 28), 'menu 5': then([], 477, 28),
+    'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
+    'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
+    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], SEARCH, 130 + 12), 'devices': go([], SEARCH, 130 + 13),
+    # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 130 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 130 + 13, (2, 20)),
+    'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
+    'personalise': go([], SEARCH, 130 + 14),
+    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
+    'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
-    'terminal': app('term'), 'images': app('images'), 'vega': app('vega'),
+    'terminal': app('term'), 'images': app('images'),
+    'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
+    'audio mixer': app('audio'), 'disk utility': app('disk'),
+    'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
 }
-for i, y in enumerate(range(172, 172 + 9 * 46, 46)):
-    STATES[f'settings {i + 1}'] = then(app('sett'), 242 + 34, y + 34) if i else app('sett')
+for i in range(9):
+    STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
 
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
+# states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
+SECOND = {
+    'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
+    'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
+    'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
+    'files': [then(app('files'), 256, 231), then(app('files'), 700, 360)],                                      # another folder open
+    'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
+    'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
+    'notes': [Sc().app('notes').t(10).typ('First').key(110, 4).typ('Second').t(4).c],
+    'calendar': [Sc().app('calen').t(10).key(201).key(201).t(4).c],
+    'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
+}
+for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
+SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
+P = STATES['settings 2']
+SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
+# nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
+NO_CHANGE = {('vega', 1), ('vega', 10), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
+
+def top(rows, px, py):
+    return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
+
 def walk(name):
-    state, bad, small, n = STATES[name], [], [], 0
-    for k, x, y, w, h in hits(state):
+    state, bad, small, n, todo = cmds(STATES[name]), [], [], 0, []
+    rows = hits(state)
+    for k, x, y, w, h in rows:
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
         if ident == 999 or ident >= 1024:
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
-        text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button
+        text_row = (name, ident >= 100) == ('notes', True) or name == 'editor' and ident >= 200     # a line of the text field, not a button
+        if name == 'terminal' and ident == 1:
+            continue                                  # the terminal's own page
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2
-        a, b = press(state, cx, cy, False), press(state, cx, cy, True)
-        if a[0] != 0 or b[0] != 0:
-            bad.append((k >> 12, ident, x, y, w, h, 'crash'))
-        elif a[1] == b[1]:
-            bad.append((k >> 12, ident, x, y, w, h, 'nothing changed'))
+        if (name, ident) in NO_CHANGE or top(rows, cx, cy) & 4095 >= 1024:
+            continue                                  # a dimmed cover lies over it
+        todo.append(((k, x, y, w, h), (cx, cy)))
+    dead = []
+    for (row, _), ok in zip(todo, presses(state, [at_ for _, at_ in todo])):
+        if ok is None: bad.append((row[0] >> 12, row[0] & 4095, *row[1:], 'crash'))
+        elif not ok: dead.append(row)
+    for other in SECOND.get(name, []) if dead else []:
+        other = cmds(other); there = {r[0]: r for r in hits(other)}
+        again = [r for r in dead if r[0] in there]
+        spots = [(x + w // 2, y + h // 2) for _, x, y, w, h in (there[r[0]] for r in again)]
+        for row, ok in zip(again, presses(other, spots)):
+            if ok is None: bad.append((row[0] >> 12, row[0] & 4095, *row[1:], 'crash'))
+            if ok is not False: dead.remove(row)
+    bad += [(row[0] >> 12, row[0] & 4095, *row[1:], 'nothing changed') for row in dead]
     return name, n, bad, small
 
 BASE = set(hits([]))
@@ -75,8 +163,23 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
     for name, n, bad, small in pool.map(walk, names):
         ok = not bad and not small
         fails += not ok
-        print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n))
+        print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n), flush=True)
         for b in bad: print('     dead: window %d id %d at %d,%d %dx%d (%s)' % b)
         for s in small: print('     small: window %d id %d is %dx%d' % s)
+
+# sliders follow the pointer while the button is down, also when it leaves the track, and stay where it let go
+def drag(name, ident, win):
+    state = cmds(STATES[name]); x, y = at(state, ident, win)
+    seen = []
+    for go_on in ([], [f'M {x + 60} {y + 90}', 'T', 'R'], [f'M {x + 60} {y + 90}', 'T', f'M {x - 90} {y + 90}', f'U {x - 90} {y + 90}', f'M {x} {y}'] + ['T', 'R'] * 6):
+        p = sim(state + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', 'R'] + go_on + ['S'])
+        img = np.asarray(Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))).astype(int)[y - 2:y + 3, :].sum((0, 2))
+        seen.append(img)
+    return all(np.abs(a - b)[x - 100:x + 70].max() > 200 for a, b in zip(seen, seen[1:]))
+if not sys.argv[1:]:
+    for name, ident, win in (('volume', 341, 0), ('quick settings', 20, 2), ('audio mixer drag', 1, 2), ('personalise', 40, 2)):
+        if name == 'audio mixer drag': STATES[name] = ['Y 21 1'] + app('audio')
+        ok = drag(name, ident, win); fails += not ok
+        print('%s %s: the slider follows the pointer' % ('PASS' if ok else 'FAIL', name.replace(' drag', '')), flush=True)
 print('controls: all passed' if not fails else f'controls: {fails} states failed')
 sys.exit(1 if fails else 0)

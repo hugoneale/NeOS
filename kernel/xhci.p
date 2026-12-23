@@ -161,7 +161,8 @@ fn ring_push slot:i64 dci:i64 w0:i64 w1:i64 w2:i64 w3:i64 -> i64 !hw
   if eq enq 255
     la = add pa 4080
     call mw64 la pa
-    lc = or 0x1400 0x2
+    ; type 6 (Link) in bits 10..15, and "toggle the cycle bit"
+    lc = or 0x1800 0x2
     lc = or lc cyc
     la8 = add la 12
     call mw32 la8 lc

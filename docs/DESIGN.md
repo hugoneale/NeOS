@@ -1,0 +1,310 @@
+# NeOS design bible
+
+The rules every NeOS screen follows. If a screen and this page disagree, one of them is a bug: fix the screen, or change the rule
+here in the same pull request and say why. Sizes are pixels on a 1920 x 1080 screen.
+
+The target is Hugo's Milestone 2 pictures (app drawer, Hive panel, System resources panel, start-up screen), kept in the project
+files under `neos-design/`. **When this page and a picture disagree, the picture wins** and this page is corrected. Section 15 says
+what is not built yet.
+
+## 1. What NeOS should feel like
+
+Frosted, warm-white glass floating over a slow lava lamp. The lava carries the personality. Everything in front of it is light,
+quiet and easy to read, with soft pastels that say what a thing is for.
+
+1. **The lava is behind, the work is in front.** Text always sits on a surface solid enough to read, whatever the lava is doing.
+2. **Pastel means purpose.** A colour tells you what kind of thing you are looking at, the same way everywhere (section 6).
+3. **Nothing by accident twice.** A control sits where the pictures put it. Where they show it in two places, both do exactly the
+   same thing (section 2); anything else has one place.
+4. **Panel or window, same thing.** A tool is built once and can live docked at a side or as a window (section 3).
+5. **Show the truth.** A number is measured or it is not shown. A control works, or it is dimmed and says why.
+6. **Fluid, and never in the way.** Motion follows the hand and can always be interrupted.
+7. **Everything by keyboard, everything readable.** Accessibility is part of "done".
+
+## 2. The desktop
+
+```
+ 10 px from every edge
++--------------------------------------------------------------------------------------+
+| mark  App  File Edit View Window Help            (Hive ready) VEGA  me  bat wifi vol bell pwr |  top bar, 48
++--------------------------------------------------------------------------------------+
+      +-----------------------------+                          +---------------------+
+      | [icon] Title       -  []  x |                          | Panel title     ... |
+      | sidebar | toolbar           |                          | (status pill)       |
+      |         | content           |                          | cards               |
+      |         |                   |                          |                     |
+      +-----------------------------+                          | [Action] [Action]   |
+                                                               +---------------------+
+        +----------------------------------------------------------------------+
+        | [f][w][t][s][e][v] | :::      ( Search apps, files and the web )   sig gear load 9:52 |  dock, 58
+        +----------------------------------------------------------------------+
+```
+
+- The top bar and the dock are single floating bars with rounded ends: dark tinted glass with white text and icons.
+- Windows, panels and the app drawer are light frosted glass with dark text.
+- The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
+  Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
+- An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
+  Mail and the App Store join when they have something behind them.
+
+### Where each control lives
+
+| control | places | what it does |
+|---|---|---|
+| Network | Wi-Fi in the top bar; signal bars in the dock | the same state; the top bar opens Settings on its Network page, the dock opens Quick settings |
+| Settings | pinned tile and gear in the dock | both open Settings |
+| Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
+| Favourites | the favourites row; the dock | the same app: a second press goes to its window |
+| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Resources & Tasks |
+| The full process list | Task Manager, also from that panel | |
+| Agents | Hive pill in the top bar; Hive Core in the drawer | both open Hive Core |
+| Talking to VEGA | pinned tile; favourites | both open the conversation |
+| Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+
+## 3. Panels
+
+A panel is a tool docked to a side of the screen. The same view can be a window; only the frame changes.
+
+```
++-------------------------------------+   width 468 (360 to 640), radius 16
+| Title                 [pin][out][x] |   heading; pin = always on top, out = make it a window
+| (status pill)                       |
+|-------------------------------------|
+| content: cards or groups, 20 inset  |   scrolls; header and footer stay
+|-------------------------------------|
+| [ Primary action ] [ Second action ]|   at most two, equal width
++-------------------------------------+
+```
+
+- **Open:** it slides in from the side it lives on, from its button or by dragging inwards from the screen edge.
+- **Panel to window:** the pop-out button, or drag the header away from the edge. **Window to panel:** the dock button, or drag the
+  title bar to a side and hold until the panel outline appears. A quick drop at the edge still snaps the window to half the screen.
+- **Always on top:** the pin keeps a panel or a window above the rest and shows as pressed. Pinned items stack in the order they
+  were pinned and never cover the bars.
+- **State survives:** scroll position, text being typed, tabs and selection stay the same through the change.
+- One panel per side by default; a second one on the same side becomes a tab in it. Side, width and pin are remembered per panel.
+- Windows are not resized when a panel opens. A maximised window makes room for a pinned panel.
+- Esc closes a panel that is not pinned, and focus returns to what opened it.
+
+| panel | purpose colour | what it answers |
+|---|---|---|
+| Hive | violet | What are my agents doing, and does one need me? |
+| Agent management | violet | Which agents exist, what may each do, what did it change? |
+| Chat (one per conversation) | violet | Talk to VEGA or an agent beside your work |
+| System resources | green | Is the computer healthy, and what is using it? |
+| JEPA and kernel | green | What is the predictor doing, what does the kernel schedule? |
+| Devices | blue | Which computers run NeOS with this one, and what do they share? |
+| Settings | slate | Change how the computer works |
+| Personalisation and design kit | rose | Change how it looks, with a live preview |
+
+## 4. Spacing, shape and depth
+
+A 4 px base. Only these steps: **4, 8, 12, 16, 20, 24, 32, 48**. Icon to label 8; between buttons 8; inside a button 12 to 16;
+inside a card or panel 20; between groups 24.
+
+| token | radius | used by |
+|---|---|---|
+| XS | 4 | meters, small swatches |
+| S | 8 | buttons, fields, rows, tabs, tooltips |
+| M | 12 | cards, app tiles, previews |
+| L | 16 | windows, panels, drawer, bars, menus |
+| full | height / 2 | pills, chips, switches, slider thumbs, the search field in the dock |
+
+An inner radius is never larger than the one around it. An edge that meets the screen edge is square, such as a snapped window.
+Three levels of depth: resting (content, no shadow), raised (cards, 1 px light edge), floating (windows, panels, drawer: soft wide
+shadow, deeper for the focused window).
+
+## 5. Type
+
+Inter for the interface: a neutral face made for screens, matching the mock-ups. Outfit stays in the NeOS wordmark, the sign-in
+clock and the start-up. JetBrains Mono for the terminal and code.
+
+| style | size | weight | used for |
+|---|---|---|---|
+| caption | 13 | medium | column heads, badges, chips |
+| small | 15 | regular | descriptions, menus, status |
+| body | 16 | regular | labels, lists, document text |
+| control | 16 | medium | buttons, tabs, window titles |
+| heading | 20 | medium | card and section headings |
+| title | 28 | medium | page and panel titles |
+| mono | 15, 18 | regular | terminal, code |
+
+Nothing below 13. Sentence case everywhere. Left-aligned, except labels under tiles, dialog buttons and sign-in. Columns of numbers
+are right-aligned. Text that does not fit ends with an ellipsis, never cut through a letter or drawn outside its box.
+
+## 6. Colour
+
+Code asks for a role, never for a hex value.
+
+### Purpose colours
+
+Eight pastels. **Tint** is the fill of a card, tile or chip, **bar** is for progress and graphs, **ink** is for glyphs and words on the
+tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
+
+| purpose | means | tint | bar | ink | dark tint | dark ink |
+|---|---|---|---|---|---|---|
+| violet | agents, AI, chat | #E8E2F8 | #8E87EC | #5B3FB0 | #352C52 | #C9BBFF |
+| blue | network, web, other devices | #D9EAF8 | #5B9BDD | #1D5C9E | #1F3850 | #A9D2FA |
+| green | code, running, healthy | #DAF1E3 | #4FB286 | #1B6B47 | #1D3F30 | #9EE0BD |
+| amber | files, storage, documents | #FAE6CC | #E79E5B | #8A4B08 | #4A3218 | #FFCB94 |
+| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #4D2229 | #FFB3B8 |
+| slate | the system itself | #D9DFE6 | #7A8796 | #43505F | #323A44 | #C3CEDA |
+| teal | sums and measures | #D3EDE7 | #5AA79A | #1F5F57 | #1D3D39 | #9FDCD1 |
+| yellow | writing | #FCEBC8 | #E0A94A | #7A5208 | #463613 | #F7D48B |
+
+- One purpose colour per card. A screen may hold several cards of different purposes, but a colour never decorates.
+- Colour is never the only sign: a word, a number or an icon says the same thing.
+- Agents keep their colour everywhere they appear: Hive card, task list, chat, change history.
+
+### Base roles
+
+| role | light | dark | use |
+|---|---|---|---|
+| surface | #F7F1F1 | #1B1218 | content |
+| ink | #300F12 | #F6EAEC | text and icons |
+| muted | #664850 | #B9A2A8 | secondary text |
+| field (`th_field`) | #FEFCFC | #2C2027 | the fill of buttons and text fields |
+| edge (`th_edge`) | #D6C9CC | #5A464E | the thin edge around them; the outline below in high contrast |
+| outline | #9A7F86 | #8A727A | edges in high contrast, 3:1 or better |
+| line | #EBD5DA | #4A3A40 | separators, decoration only |
+| accent | from the theme | from the theme | the one button that finishes a task, today in the calendar |
+| soft accent (`th_soft`) | accent mixed with grey | the same | focus edges, switches, sliders, used space: a muted rose in the red theme |
+| on bar | #FFFFFF | #FFFFFF | text and icons on the top bar and dock |
+
+Every accent holds white text at 4.5:1 or better: red #C8102E, lava clean #B4471F, marble gold #8A6212, orange #A85A00,
+blue #1F66C8, green #1F7A40, violet #7B3FC4, grey #5B6472.
+
+## 7. Icons
+
+Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are sharp at any size and the graphics card can draw them.
+
+- **Filled**, in its own colours (`icf`): apps, places and files. Solid shapes in two tones of one colour, no outline, on a grid of 96.
+- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Stroke 1.8 on a grid of 24, round ends.
+- One metaphor, front on, no letters. Sizes: 18 in buttons, 22 to 24 in lists and bars, 32 and up in empty states.
+- **App tile** (`tile`, `app_tile`): a square with a corner of a quarter of its size, a soft gradient from light at the top to deeper
+  at the bottom, a thin light rim, a small shadow, and the filled icon at 80 % of the size. The same tile in the dock, drawer, search,
+  Settings and Task Manager. A window's title shows the filled icon without a tile (`icon`).
+- In a toolbar, an icon sits before its word. An icon-only button has a tooltip.
+- A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
+  and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.
+- The agent characters and the NeOS mark are illustrations. They keep their own colours.
+
+| tile | apps |
+|---|---|
+| amber | Files (orange folder) |
+| yellow | Editor (lines and a pencil), Notes (a ruled sheet with an orange top) |
+| blue | Browser (globe), Devices |
+| green | Terminal, Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
+| teal | Calculator |
+| violet | VEGA (spark), Audio Mixer (sliders) |
+| rose | Images, Calendar, Hive Core, Personalise, Getting Started (rocket) |
+| slate | Settings (gear), Quick settings, Disk Utility |
+
+## 8. Components
+
+| component | rule |
+|---|---|
+| button | 36 high, radius S, white with a thin edge, icon then label (`btn`, `btni`). At most one accent-filled button per view, for the step that finishes a task |
+| field | 36 high, radius S, white with a thin edge; a 2 px soft accent edge when focused. A search field starts with a magnifier (`sfield`) |
+| tabs, filters, choices | a grey track with a raised white pill behind the chosen one (`segs`); 2 to 6 choices. Never a red fill |
+| list window | places or items at the left, a thin line, then toolbar rows divided by lines, column heads, rows and a footer: Files is the pattern |
+| status pill | full radius, small text, a dot and a word: "● Healthy, 8 cores" |
+| chip | full radius, caption, purpose tint: "Local", "Cloud" |
+| card | radius M, purpose tint or surface, 20 inside: icon or face, name, one line of state, progress |
+| progress | 6 px, purpose bar colour, with the number beside it. No number known: no percentage shown |
+| graph | thin line in the bar colour with a soft fill, last 60 samples, the current value in words beside it |
+| list row | 34 to 44 high; selected = a quiet grey, plus a 3 px marker in high contrast |
+| column head | small, muted; a press sorts, an arrow shows how |
+| switch | 46 x 26, takes effect at once |
+| window buttons | minimise and maximise are plain glyphs that lift under the pointer; close is a red disc. Areas 44 x 32 |
+
+Every control has five states: rest, hover (a light wash), pressed (moves in), focused (2 px accent ring) and disabled (dimmed, with
+the reason on hover). It acts on release, so sliding off cancels. Smallest hit area **32 x 32**.
+
+A destructive button names what it destroys and asks first or can be undone. "Force quit all" asks first and leaves the system's own
+processes alone.
+
+## 9. Glass
+
+| layer | tint opacity | note |
+|---|---|---|
+| content and sidebars | 92 % or more | where reading happens |
+| panels, drawer, window frame | 80 to 92 % | blurred backdrop |
+| bars | 60 to 75 %, dark tint | white text, 4.5:1 over the brightest lava |
+
+Backdrops are blurred once and reused while nothing behind them moves much. A theme ships only when `tests/test_contrast.py` passes.
+
+## 10. Motion and speed
+
+[MOTION.md](MOTION.md) holds the numbers.
+
+- Something visible answers a press within 100 ms (`tests/test_latency.py`). Transitions take 150 to 340 ms.
+- Panels, windows and the drawer move on springs, keep their speed when you change your mind, and follow the hand exactly while dragged.
+- The lava is slow, takes only the time left over, and drops its own frame rate before anything in front of it stutters.
+- "Reduce motion" removes travel and stops the lava. Nothing blinks or loops to get attention.
+
+## 11. Words
+
+- Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
+- One name per thing: Files, Recycle bin, Hive, System resources, Task Manager, VEGA.
+- Errors say what happened and what to do next. Empty places say what goes there and offer the action.
+- British spelling. No full stop after a one-line label.
+
+## 12. Accessibility
+
+- Text 4.5:1 or better, measured from real frames. The parts of icons and controls you need to see, 3:1.
+- Targets at least 32 x 32 (WCAG 2.2 asks for 24 x 24), checked by `tests/test_controls.py`.
+- Every action works from the keyboard with a visible focus ring, including docking, popping out and pinning a panel.
+- High contrast, reduce motion, and screens down to 1280 x 720.
+
+## 13. Changing the interface from the Hive
+
+Agents may restyle and replace parts of the interface, within these limits.
+
+1. **Looks are data** (`apps/look.txt`, one table for everything). Roles, purpose colours, sizes and panel layouts are named values an agent can propose. It cannot draw outside them.
+2. **Propose, preview, keep.** A change arrives as a card in the Hive with a before and after. Previewing applies it for 20 seconds, and
+   it goes back by itself unless the person keeps it.
+3. **Checked before it is offered.** Contrast, target size, control and frame-time tests must pass, or the proposal is not shown.
+4. **Always a way back.** Each change is in the agents' ledger with who, what and why, and undo restores the version before. Holding Shift
+   at sign-in starts with the built-in look.
+5. **Never through this door:** sign-in, permission prompts, the Hive's own approval card and the recovery screens. An agent cannot
+   restyle the thing that asks for consent.
+
+## 14. Before you merge a screen
+
+- [ ] Spacing, radius, type and colour come from this page; purpose colour matches section 6
+- [ ] Looks like the picture, if there is one; a control in two places does the same in both (section 2)
+- [ ] Works as a panel and as a window, if it is a tool
+- [ ] Every control does something, answers within 100 ms, and has hover, pressed, focus and disabled states
+- [ ] Every number is measured
+- [ ] Empty, long-text, many-items and 1280 x 720 looked at, in every theme
+- [ ] Contrast, controls, keyboard, layout and frame tests pass
+
+## 15. Built, and still to build
+
+| part | state |
+|---|---|
+| Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
+| Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
+| Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
+| Hive Core, System Resources & Tasks, Chat, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
+| Panel to window and back, drag from the side, always on top | built |
+| Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
+| Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |
+| Battery level, temperature, fan | to build: needs drivers, and shows no number until then |
+| Media Player, Music, Weather, Mail, App Store, web search | to build |
+
+## 16. Where these rules come from
+
+- [Apple HIG: Materials](https://developer.apple.com/design/human-interface-guidelines/materials): glass is a layer for controls and
+  navigation; use the more opaque kind where there is a lot of text.
+- [Nielsen Norman Group on Liquid Glass](https://www.nngroup.com/articles/liquid-glass/): text over busy pictures, crowded targets,
+  controls that move and motion for its own sake are what go wrong with glass.
+- Windows [typography](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography),
+  [geometry](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/geometry) and
+  [app icons](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-design): a short type ramp in sentence case,
+  few radii, one metaphor per icon.
+- [Fluent 2 layout](https://fluent2.microsoft.design/layout): a 4 px spacing ramp.
+- [GNOME writing style](https://developer.gnome.org/hig/guidelines/writing-style.html): "…" only when more input is needed.
+- WCAG 2.2: [what is new](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) and
+  [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast).

@@ -30,13 +30,46 @@ case('a click outside closes a menu and does nothing else', click(230, 16) + cli
 case('Window menu minimises', click(408, 16) + click(450, 83) + ['E 7 1 1'])
 case('a dimmed entry does nothing', click(282, 16) + click(320, 151) + ['E 6 1 1', 'E 7 1 0'])
 case('Ctrl+Tab moves the focus ring and Enter presses it', key(9, 4) + key(13) + ['T'] * 20 + ['E 6 1 0'])
-GEAR, MARBLE, UNDO = (1590, 1049), (1833, 870), (1519, 985)
-case('System controls switches the theme', click(*GEAR) + click(*MARBLE) + ['E 13 17 2'])
-case('Undo in System controls puts it back', click(*GEAR) + click(*MARBLE) + click(*UNDO) + ['E 13 17 1'])
-case('a click outside closes a panel and does nothing else', click(*GEAR) + click(700, 600) + click(*MARBLE) + ['E 13 17 1', 'E 6 1 1'])
-case('Escape closes a panel', click(*GEAR) + key(27) + click(*MARBLE) + ['E 13 17 1'])
-case('End in System resources closes the app', click(1700, 1049) + click(1868, 835) + ['T'] * 20 + ['E 6 1 0'])
-case('a pinned app opens from the bottom bar', click(36, 1048) + ['E 6 2 1'])
-case('the search bar opens the app drawer and a tile launches', click(960, 1049) + T(20) + click(700, 560) + ['E 6 2 1'])
+# shell controls by number, wherever the layout puts them (tests/test_controls.py)
+def where(steps, ident, win=0):
+    lines = shot.login() + ['R'] + steps + ['R', 'L']
+    p = subprocess.run(['build/neos-sim'], input=data + ('\n'.join(lines) + '\n').encode(), capture_output=True)
+    for l in reversed(p.stderr.decode().split('\n')):
+        if len(l) == 25:
+            k, x, y, w, h = map(int, l.split())
+            if k == win << 12 | ident: return x + w // 2, y + h // 2
+    raise SystemExit(f'control {win}:{ident} is not on the screen')
+def press(steps, *path):
+    """press controls one after the other: an int is the shell's, (win, id) belongs to a window"""
+    for q in path:
+        w, i = (0, q) if isinstance(q, int) else q
+        steps = steps + click(*where(steps, i, w)) + ['T', 'R'] * 12
+    return steps
+CTL, RES, HIVE, VEGA = 223, 222, 200, 274
+case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
+case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
+case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
+case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
+case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])
+case('End in System resources closes the app', press([], RES, (2, 100), (2, 200)) + ['T'] * 20 + ['E 6 1 0'])
+# panels: mode 8 right, 9 left, 0 a window
+case('a panel opens docked at the right, inside the screen', press([], HIVE) + ['E 1 2 8', 'E 2 2 1442', 'E 4 2 468'])
+case('its square button makes it a window and docks it again', press([], HIVE, (2, 3002)) + ['E 1 2 0'] + press(press([], HIVE, (2, 3002)), (2, 3002))[len(press([], HIVE, (2, 3002))):] + ['E 1 2 8'])
+def drag(x0, y0, x1, y1): return [f'M {x0} {y0}', f'D {x0} {y0}', 'T'] + [f'M {x0 + (x1 - x0) * i // 8} {y0 + (y1 - y0) * i // 8}' for i in range(1, 9)] + ['T', f'U {x1} {y1}'] + ['T', 'R'] * 12
+case('dragging its title pulls a panel out into a window', press([], HIVE) + drag(1600, 84, 900, 300) + ['E 1 2 0'])
+case('dropped at the left edge it docks there', press([], HIVE) + drag(1600, 84, 1, 400) + ['E 1 2 9', 'E 2 2 10'])
+case('a second panel on the same side puts the first away', press([], HIVE, RES) + ['E 7 2 1', 'E 7 3 0', 'E 1 3 8'])
+case('Super and the arrows move a panel: left, window, away', press([], HIVE) + key(200, 1) + ['E 1 2 9'] + key(202, 1) + ['E 1 2 0'] + key(203, 1) + ['E 7 2 1'])
+case('closed as a window, a panel opens as a window again', press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20 + press(press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20, HIVE)[len(press([], HIVE, (2, 3002), (2, 3001))) + 40:] + ['E 1 2 0'])
+case('a panel that comes up by itself does not take the keyboard', ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16 + ['E 6 2 1', 'E 8 0 1'])
+# always on top: Getting Started (window 1) is under Files (2) after a click on Files, unless it is pinned
+over = click(230, 16) + click(260, 83) + ['T', 'R'] * 20
+case('a window under another is not hit', over + click(400, 110) + ['E 8 0 2'])
+pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 45)) + ['T', 'R'] * 4
+case('Always on top keeps a window above the one in use', pin + over + click(400, 110) + ['E 8 0 1'])
+case('a pinned app opens from the bottom bar', press([], 101) + ['E 6 2 1'])
+case('the search bar opens the app drawer and a tile launches', press([], 2, 131) + ['E 6 2 1'])
+case('search finds a setting and Enter opens it', press([], 2) + key(110) + key(101) + key(116) + key(119) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
+case('search finds a file and Enter opens it', press([], 2, 282) + key(116) + key(111) + key(100) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
 print('ux: all passed' if not fails else f'ux: {fails} failed')
 sys.exit(1 if fails else 0)

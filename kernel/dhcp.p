@@ -164,14 +164,25 @@ fn net_cfg ip:i64 mask:i64 gw:i64 dns:i64 lease:i64
   call net_set 4 2
 endfn
 
+; to every router, from 0.0.0.0: an address of its own may still be in use meanwhile
+fn dhcp_send ba:i64 n:i64 !hw
+  call net_set 34 1
+  call udp_send 0xffffffff 68 67 ba n
+  call net_set 34 0
+endfn
+
 ; run DHCP to completion; returns 1 when an address was leased
 fn dhcp_run -> i64 !hw
   sock = call udp_open 68
   if lt sock 0
     ret 0
   end
-  call net_set 0 0
-  call net_set 1 0
+  ; an address of its own (169.254.x.y) stays in use until a router gives a better one: paired devices go on talking
+  own = call net_isown
+  if eq own 0
+    call net_set 0 0
+    call net_set 1 0
+  end
   tsc = rdtsc
   xid = and tsc 0xffffffff
   b = static DHB
@@ -181,13 +192,13 @@ fn dhcp_run -> i64 !hw
     if eq ok 0
       ok2 = call net_prep 0xffffffff
       n = call dhcp_build 1 xid 0 0
-      call udp_send 0xffffffff 68 67 ba n
+      call dhcp_send ba n
       got = call dhcp_wait sock xid 2 150
       if ne got 0
         yi = call net_get 40
         sv = call net_get 44
         n = call dhcp_build 3 xid yi sv
-        call udp_send 0xffffffff 68 67 ba n
+        call dhcp_send ba n
         ack = call dhcp_wait sock xid 5 150
         if ne ack 0
           mk = call net_get 41

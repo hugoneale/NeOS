@@ -120,7 +120,7 @@ s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 422).check(13, 1
 run('settings: personalisation, accent swatch', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).check(13, 17, 2).check(13, 0, 0)
 run('settings: marble gold theme switches the desktop to light', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 1)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 0)
 run('settings: undo puts the previous theme back', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(864, 344).t(12).check(13, 19, 1).check(13, 0, 0)
 run('settings: System mode follows the clock (9:41 is day, so light)', s)
@@ -136,6 +136,17 @@ s = Sc().app('term').t(8)
 for c in ['cd Pictures', 'view lava.nim']: s.typ(c, 1).key(13, 0, 3)
 s.t(20).check(11, 3 * 128 + 1, 192).check(11, 3 * 128 + 2, 120)
 run('image viewer: lava.nim decodes to 192 x 120', s)
+
+# Notes and Calendar keep what is written as files in Documents; the first new file or folder is 22
+s = Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk').t(40).check(12, 23, 13).key(110, 4).typ('Two').t(40).check(12, 24, 3)
+run('notes: typing starts a note, and it is kept', s)
+s = Sc().app('notes').t(10).typ('ab').key(200).typ('c').key(203).key(8).t(40).check(12, 23, 2).key(110, 4).key(110, 4).t(4).check(11, W + 1, 0).check(6, 2, 1)
+run('notes: the caret moves, and an empty note is not left behind', s)
+s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).check(12, 22, 19).key(201).typ('Call').key(13).t(4).check(12, 22, 35).check(11, W, 20811)
+run('calendar: an event is added to the chosen day', s)
+s = Sc().app('calen').t(10)
+for _ in range(9): s.key(201)
+run('calendar: the arrows cross into the next year', s.t(4).check(11, W, 20819))
 
 # PNG and JPEG files put into the file system byte by byte; tests/test_pic.py checks the pixels
 import io
@@ -154,7 +165,7 @@ def look(*cmds):
     return s
 run('look: a value is tried and goes back by itself', look('look corner 3').check(14, 6, 3 + 1).t(640).check(14, 6, 0))
 run('look: kept, then undone', look('look corner 3', 'look keep').t(640).check(14, 6, 3 + 1).typ('look undo', 1).key(13, 0, 3).check(14, 6, 0))
-run('look: out of range, unreadable and unknown are refused', look('look corner 99', 'look muted 0x241a20', 'look nonsense 4').check(14, 6, 0).check(14, 1, 0))
+run('look: out of range, unreadable and unknown are refused', look('look corner 99', 'look muted 0xf0e0e4', 'look nonsense 4').check(14, 6, 0).check(14, 1, 0))
 run('look: windows xp by name, and back', look('look windows xp').check(14, 5, 0x245edb + 1).check(14, 6, 3 + 1).check(13, 0, 0).typ('look undo', 1).key(13, 0, 3).check(14, 5, 0))
 run('look: a file is read, a wrong line changes nothing', look('look corner 3', 'look keep', 'cd Interface', 'echo corner = 9 > interface.txt', 'look file').check(14, 6, 9 + 1)
     .typ('look undo', 1).key(13, 0, 3).typ('echo corner = red > interface.txt', 1).key(13, 0, 3).typ('look file', 1).key(13, 0, 3).check(14, 6, 3 + 1))

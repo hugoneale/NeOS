@@ -149,18 +149,10 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = y + TITLEH + 12
   tab = as_get(win, K_TAB)
   bx = x + 24
-  if tab == 0
-    hot_set(1)
-  end
-  btn(1, bx, top, 130, AT_TM_PROC)
-  if tab == 1
-    hot_set(1)
-  end
-  btn(2, bx + 138, top, 150, AT_TM_PERF)
-  if tab == 2
-    hot_set(1)
-  end
-  btn(4, bx + 296, top, 130, AT_TM_AGENTS)
+  track(bx, top, 426, 36, 9)
+  seg(1, bx, top, 138, AT_TM_PROC << 1 | sel_flag(tab, 0))
+  seg(2, bx + 138, top, 150, AT_TM_PERF << 1 | sel_flag(tab, 1))
+  seg(4, bx + 288, top, 138, AT_TM_AGENTS << 1 | sel_flag(tab, 2))
   if tab == 0
     task_procs(win, x, y, w, h)
   end
@@ -185,10 +177,17 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_SMALL, bx + tw - 230, hy, AT_TM_MEM, mut)
   dk(F_SMALL, bx + tw - 110, hy, AT_TM_STATE, mut)
   sep(bx, hy + 26, tw)
-  hot_set(1)
   btn(3, x + w - 24 - 130, top, 130, AT_TM_END)
   nm = static TMT
   sel = as_get(win, K_SEL)
+  if sel > 0
+    if wget(sel, W_USED) == 0
+      sel = 0
+    end
+  end
+  if sel <= 0
+    ux_off(x + w - 24 - 130, top, 130, 36, T_W_NOTASK)
+  end
   ry = hy + 34
   n = 0
   for i 1 WMAXW
@@ -199,12 +198,9 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
         selflag = 1
       end
       row_bg(bx - 6, ry, tw + 12, 36, selflag)
-      ; app colour dot with its initial
       nn = app_name(a, nm)
       ns = slice nm 0 nn
-      rrect(bx, ry + 6, 24, 24, pk(7, app_col(a), 256))
-      one = slice nm 0 1
-      dsc(F_SMALL, bx, ry + 9, one, fit(24, 0xffffff))
+      app_tile(a, bx, ry + 6, 24)
       dt(F_BODY, bx + 44, ry + 6, ns, ink)
       dnum(F_BODY, bx + tw - 430, ry + 6, i, mut)
       pnt = as_get(i, 126)
@@ -258,7 +254,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_ROWT, bx, top + 52, AT_TM_PAINTL, ink)
   cy = top + 92
   ch = 150
-  rrect(bx, cy, tw, ch, pk(10, th_ink(), 12))
+  rrect(bx, cy, tw, ch, pk(8, th_ink(), 12))
   hist = static TMH
   n = as_get(win, K_N)
   bw = (tw - 20) / 60
@@ -273,7 +269,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
     v = hist.u64[idx % 60]
     bh = v * (ch - 20) / mx
     sl = 60 - cnt + i
-    rrect(bx + 10 + sl * bw, cy + ch - 10 - bh, bw - 1, imax(bh, 1), pk(2, th_acc(), 220))
+    rrect(bx + 10 + sl * bw, cy + ch - 10 - bh, bw - 1, imax(bh, 1), pk(2, pu_bar(PU_GREEN), 256))
   end
   tot = task_total_paint()
   s1 = static TMR
@@ -298,7 +294,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   kb = vfs_used() / 1024
   b2 = dnum(F_ROWT, bx + 640, ky + 26, kb, ink)
   dk(F_ROWT, bx + 640 + b2 + 4, ky + 26, AT_TM_KB, mut)
-  bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / 1048576, 2), th_acc())
+  bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / 1048576, 2), pu_bar(PU_AMBER))
 endfn
 
 ; Agents tab: the Bedrock specialists (ai/agent*.p, shell/agentui.p). One row each, a Run button that runs the agent's canned
@@ -317,7 +313,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   nb = static TMN
   for i 0 n
     ry = top + 52 + i * 46
-    rrect(bx, ry, tw, 40, pk(10, th_ink(), 10))
+    rrect(bx, ry, tw, 40, pk(8, th_ink(), 10))
     nl = agx_name(i, nb)
     sn = slice nb 0 nl
     dt(F_ROWT, bx + 14, ry + 8, sn, ink)
@@ -338,7 +334,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   end
   yy = top + 52 + n * 46 + 6
   if agx_pending() != 0
-    rrect(bx, yy, tw, 44, pk(10, th_acc(), 40))
+    rrect(bx, yy, tw, 44, pk(8, pu_tint(PU_AMBER), 256))
     dk(F_BODY, bx + 14, yy + 12, AT_AG_ASKING, ink)
     btn(5, bx + tw - 230, yy + 4, 100, AT_AG_ALLOW)
     btn(6, bx + tw - 120, yy + 4, 100, AT_AG_DENY)

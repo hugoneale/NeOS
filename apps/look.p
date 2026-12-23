@@ -10,7 +10,8 @@ const LKB_DRAFT 0
 const LKB_NOW 16
 const LKB_WAS 32
 const LKB_UNDO 48
-; 0 values are set up, 1 tick the trial ends at, or 0, 2 steps of undo kept, 3 number of changes so far
+; 0 values are set up, 1 tick the trial ends at, or 0, 2 steps of undo kept, 3 number of changes so far, 4 whether the clock chose light or dark
+; before the trial, 5 the accent was chosen by hand and the file still has the old one
 static LKS 64
 static LKT 1024
 static LKN 16
@@ -40,7 +41,36 @@ fn lk k:i64 -> i64
   if lks(0) == 0
     ret 0 - 1
   end
+  ; the text and card colours of a look were made for light or for dark: in the other mode the theme's own are used
+  if k <= LK_CARD
+    if lk_stale() != 0
+      ret 0 - 1
+    end
+  end
   ret lkv(LKB_NOW, k)
+endfn
+
+; light or dark was changed by hand since the look was put on
+fn lk_stale -> i64
+  d = lkv(LKB_NOW, LK_DARK)
+  if d < 0
+    ret 0
+  end
+  if d == ss_get(S_DARK)
+    ret 0
+  end
+  ret 1
+endfn
+
+; an accent chosen by hand takes the place of the look's
+fn lk_acc_off
+  if lks(0) == 0
+    ret
+  end
+  if lkv(LKB_NOW, LK_ACCENT) >= 0
+    lkv_set(LKB_NOW, LK_ACCENT, 0 - 1)
+    lks_set(5, 1)
+  end
 endfn
 
 fn lk_or k:i64 d:i64 -> i64
@@ -72,16 +102,26 @@ endfn
 ; dark and theme are settings of their own, so they are read from there and written back
 fn lk_begin
   lk_init()
+  if lk_stale() != 0
+    for k 0 4
+      lkv_set(LKB_NOW, k, 0 - 1)
+    end
+  end
   lkv_set(LKB_NOW, LK_DARK, ss_get(S_DARK))
   lkv_set(LKB_NOW, LK_THEME, ss_get(S_THEME))
   lk_copy(LKB_NOW, LKB_DRAFT)
 endfn
 
 fn lk_apply
-  ss_put(S_DARK, lkv(LKB_NOW, LK_DARK))
   if lkv(LKB_NOW, LK_THEME) != ss_get(S_THEME)
     ss_put(S_THEME, lkv(LKB_NOW, LK_THEME))
   end
+  ; the clock would take a look's light or dark away again
+  if lkv(LKB_NOW, LK_DARK) != ss_get(S_DARK)
+    ss_put(S_AUTO, 0)
+  end
+  ; after the theme, because marble refuses dark
+  ss_put(S_DARK, lkv(LKB_NOW, LK_DARK))
   lks_set(3, lks(3) + 1)
 endfn
 
@@ -130,6 +170,9 @@ endfn
 
 ; 0, or 1 + the first token in effect that makes something hard to read
 fn lk_check -> i64
+  if lkv(LKB_NOW, LK_DARK) != ss_get(S_DARK)
+    ret 1 + LK_DARK
+  end
   bg = th_card()
   if lk_contrast(th_ink(), bg) < 45
     ret 1 + LK_INK
@@ -150,6 +193,7 @@ endfn
 fn lk_go -> i64
   if lks(1) == 0
     lk_copy(LKB_NOW, LKB_WAS)
+    lks_set(4, ss_get(S_AUTO))
   end
   lk_copy(LKB_DRAFT, LKB_NOW)
   lk_apply()
@@ -166,6 +210,7 @@ endfn
 fn lk_back
   lk_copy(LKB_WAS, LKB_NOW)
   lk_apply()
+  ss_put(S_AUTO, lks(4))
   lks_set(1, 0)
 endfn
 
@@ -181,6 +226,18 @@ fn lk_tick
   if lks(1) != 0
     if gget(G_TICK) >= lks(1)
       lk_back()
+    end
+    ret
+  end
+  ; light, dark, theme or accent were changed by hand: what is kept in the file has to say the same, or the next start brings the old look back
+  if lks(0) == 0
+    ret
+  end
+  if lks(5) + lk_stale() != 0
+    lks_set(5, 0)
+    lk_begin()
+    if lk_file(0) != 0
+      lk_save()
     end
   end
 endfn
@@ -474,6 +531,12 @@ fn lk_named i:i64
     v = lk_look(i, k)
     if v != 0 - 2
       lkv_set(LKB_DRAFT, k, v)
+    end
+  end
+  ; a dark look asked for on marble, which has none: it comes with the lava
+  if lkv(LKB_DRAFT, LK_DARK) == 1
+    if lkv(LKB_DRAFT, LK_THEME) == 2
+      lkv_set(LKB_DRAFT, LK_THEME, 1)
     end
   end
 endfn

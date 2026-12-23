@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 10
+const NAPPS 20
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -19,6 +19,17 @@ const A_VEGA 6
 const A_CALC 7
 const A_IMG 8
 const A_TASK 9
+; the panels (apps/panels.p); VEGA is one too
+const A_HIVE 10
+const A_RES 11
+const A_JEPA 12
+const A_DEV 13
+const A_PERS 14
+const A_CTL 15
+const A_NOTE 16
+const A_CAL 17
+const A_MIX 18
+const A_DISK 19
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -27,8 +38,7 @@ const S_DARK 0
 const S_ACC 1
 const S_BRIGHT 2
 const S_VOL 3
-const S_WIFI 4
-const S_BT 5
+; 4 and 5 are free: they were switches for radios NeOS cannot drive
 const S_NOTIF 6
 const S_WIPE 7
 const S_WIPEN 8
@@ -43,6 +53,10 @@ const S_CLOCK24 16
 const S_THEME 17
 const S_RES 18
 const S_AUTO 19     ; System mode: light by day, dark by night
+const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
+const S_MUTE 27     ; no sound at all
+const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
+const S_KEPT 29     ; cells 0..28 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -68,9 +82,23 @@ fn ss_get k:i64 -> i64
   ret t.u64[k]
 endfn
 
+; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one
 fn ss_put k:i64 v:i64
   t = static SETS
+  if k == S_DARK
+    if t.u64[S_THEME] == 2
+      v = 0
+    end
+  end
   t.u64[k] = v
+  if k == S_ACC
+    lk_acc_off()
+  end
+  if k == S_THEME
+    if v == 2
+      t.u64[S_DARK] = 0
+    end
+  end
 endfn
 
 fn sets_init
@@ -81,11 +109,10 @@ fn sets_init
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
   t.u64[S_THEME] = 1
-  t.u64[S_DARK] = 1
+  t.u64[S_DARK] = 0
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
-  t.u64[S_WIFI] = 1
-  t.u64[S_BT] = 1
+  t.u64[S_SYSVOL] = 70
   t.u64[S_NOTIF] = 1
   t.u64[S_WIPE] = 0
   t.u64[S_WIPEN] = 10
@@ -143,7 +170,7 @@ fn th_card -> i64
   if ss_get(S_DARK) != 0
     ret 0x1b1218
   end
-  ret 0xffffff
+  ret 0xf7f1f1
 endfn
 
 fn th_card_a -> i64
@@ -154,7 +181,7 @@ fn th_card_a -> i64
   if ss_get(S_DARK) != 0
     ret 240
   end
-  ret 150
+  ret 236
 endfn
 
 fn th_acc -> i64
@@ -165,30 +192,248 @@ fn th_acc -> i64
   a = ss_get(S_ACC)
   c = 0xc8102e
   if a == 1
-    c = 0xf0932f
+    c = 0xa85a00
   end
   if a == 2
-    c = 0x2f80ed
+    c = 0x1f66c8
   end
   if a == 3
-    c = 0x2f9e55
+    c = 0x1f7a40
   end
   if a == 4
-    c = 0x9b51e0
+    c = 0x7b3fc4
   end
   if a == 5
-    c = 0x7d8594
+    c = 0x5b6472
   end
   if a == 6
-    c = 0x9a6f17
+    c = 0x8a6212
   end
   if a == 7
-    c = 0xd8562a
+    c = 0xb4471f
   end
   if a == 8
     c = 0xc8102e
   end
   ret c
+endfn
+
+; accent-coloured words: the accent, lifted on dark and deepened on light so it reads as text (docs/DESIGN.md)
+fn th_acc_text -> i64
+  if ss_get(S_DARK) != 0
+    ret mix(th_acc(), 0xffffff, 115)
+  end
+  ret mix(th_acc(), 0x000000, 40)
+endfn
+
+; the edge of an input, 3:1 or better against the card
+fn th_outline -> i64
+  if ss_get(S_DARK) != 0
+    ret 0x8a727a
+  end
+  ret 0x9a7f86
+endfn
+
+; purpose colours (docs/DESIGN.md, section 6): what a thing is for, the same everywhere
+const PU_VIOLET 0
+const PU_BLUE 1
+const PU_GREEN 2
+const PU_AMBER 3
+const PU_ROSE 4
+const PU_SLATE 5
+const PU_TEAL 6
+const PU_YELLOW 7
+; k: 0 tint, 1 bar, 2 ink, 3 tint on dark, 4 ink on dark
+fn pu_col p:i64 k:i64 -> i64
+  t = static PUT
+  if t.u32[0] == 0
+    pu_row(0, 0xe8e2f8, 0x8e87ec, 0x5b3fb0)
+    pu_dark(0, 0x352c52, 0xc9bbff)
+    pu_row(1, 0xd9eaf8, 0x5b9bdd, 0x1d5c9e)
+    pu_dark(1, 0x1f3850, 0xa9d2fa)
+    pu_row(2, 0xdaf1e3, 0x4fb286, 0x1b6b47)
+    pu_dark(2, 0x1d3f30, 0x9ee0bd)
+    pu_row(3, 0xfae6cc, 0xe79e5b, 0x8a4b08)
+    pu_dark(3, 0x4a3218, 0xffcb94)
+    pu_row(4, 0xf9dad9, 0xd9707a, 0xa3283a)
+    pu_dark(4, 0x4d2229, 0xffb3b8)
+    pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
+    pu_dark(5, 0x323a44, 0xc3ceda)
+    pu_row(6, 0xd3ede7, 0x5aa79a, 0x1f5f57)
+    pu_dark(6, 0x1d3d39, 0x9fdcd1)
+    pu_row(7, 0xfcebc8, 0xe0a94a, 0x7a5208)
+    pu_dark(7, 0x463613, 0xf7d48b)
+  end
+  ret t.u32[p * 5 + k]
+endfn
+static PUT 192
+fn pu_row p:i64 a:i64 b:i64 c:i64
+  t = static PUT
+  t.u32[p * 5] = a
+  t.u32[p * 5 + 1] = b
+  t.u32[p * 5 + 2] = c
+endfn
+fn pu_dark p:i64 a:i64 b:i64
+  t = static PUT
+  t.u32[p * 5 + 3] = a
+  t.u32[p * 5 + 4] = b
+endfn
+; the fill of a card or chip, a progress bar or graph, and the words and glyphs on that fill, in the current mode
+fn pu_tint p:i64 -> i64
+  if ss_get(S_DARK) != 0
+    ret pu_col(p, 3)
+  end
+  ret pu_col(p, 0)
+endfn
+fn pu_bar p:i64 -> i64
+  ret pu_col(p, 1)
+endfn
+fn pu_ink p:i64 -> i64
+  if ss_get(S_DARK) != 0
+    ret pu_col(p, 4)
+  end
+  ret pu_col(p, 2)
+endfn
+; what each app is for
+fn app_purpose a:i64 -> i64
+  if a == A_VEGA
+    ret PU_VIOLET
+  end
+  if a == A_BROWSER
+    ret PU_BLUE
+  end
+  if a == A_TERM
+    ret PU_GREEN
+  end
+  if a == A_CALC
+    ret PU_TEAL
+  end
+  if a == A_TASK
+    ret PU_GREEN
+  end
+  if a == A_FILES
+    ret PU_AMBER
+  end
+  if a == A_EDIT
+    ret PU_YELLOW
+  end
+  if a == A_NOTE
+    ret PU_YELLOW
+  end
+  if a == A_MIX
+    ret PU_VIOLET
+  end
+  if a == A_DISK
+    ret PU_SLATE
+  end
+  if a == A_SET
+    ret PU_SLATE
+  end
+  if a == A_CTL
+    ret PU_SLATE
+  end
+  if a == A_RES
+    ret PU_GREEN
+  end
+  if a == A_JEPA
+    ret PU_GREEN
+  end
+  if a == A_DEV
+    ret PU_BLUE
+  end
+  ret PU_ROSE
+endfn
+
+; the glyph of an app in shell/icons.p
+fn app_glyph a:i64 -> i64
+  if a == A_START
+    ret 32
+  end
+  if a == A_HIVE
+    ret 73
+  end
+  if a == A_NOTE
+    ret 62
+  end
+  if a == A_CAL
+    ret 63
+  end
+  if a == A_MIX
+    ret 67
+  end
+  if a == A_DISK
+    ret 66
+  end
+  if a >= A_HIVE
+    ret a + 33
+  end
+  ret a
+endfn
+
+; the top and bottom colour of a tile, one row for each purpose (docs/DESIGN.md, section 7)
+static TLT 64
+fn tile_col p:i64 k:i64 -> i64
+  t = static TLT
+  if t.u32[0] == 0
+    t.u32[0] = 0xf3e6fe
+    t.u32[1] = 0xe0cbf5
+    t.u32[2] = 0xdff1fd
+    t.u32[3] = 0xbdd9f3
+    t.u32[4] = 0xdff5e9
+    t.u32[5] = 0xc2e9d4
+    t.u32[6] = 0xfef2e0
+    t.u32[7] = 0xfdd9b0
+    t.u32[8] = 0xfde2de
+    t.u32[9] = 0xf8c4bc
+    t.u32[10] = 0xe2e6ec
+    t.u32[11] = 0xc3cdd9
+    t.u32[12] = 0xd9f1eb
+    t.u32[13] = 0xbfded7
+    t.u32[14] = 0xfff2dc
+    t.u32[15] = 0xfbe0b6
+  end
+  ret t.u32[p * 2 + k]
+endfn
+
+; a soft square with a filled icon: its colour hints at what it is for. Lighter at the top, a light rim, a small shadow
+fn tile g:i64 x:i64 y:i64 s:i64 p:i64
+  fb = static FB
+  top = tile_col(p, 0)
+  low = tile_col(p, 1)
+  r = s / 4
+  sty(r, 0x30121a, 18)
+  flat(fb, x - 1, y + 1, s + 2, s + 1)
+  flat(fb, x, y + 1, s, s)
+  sty(r, mix(top, 0xffffff, 150), 256)
+  flat(fb, x, y, s, s)
+  if g == 62
+    sty(r, 0xf3b06c, 256)
+    flat(fb, x, y, s, s)
+    top = 0xfeeccd
+  end
+  at = 1
+  if g == 62
+    at = s / 4
+  end
+  n = 12
+  for k 0 n
+    d = at + (s - at) * k / 16
+    sty(imin(r, (s - d) / 2), mix(top, low, k * 256 / (n - 1)), 256)
+    flat(fb, x, y + d, s, s - d)
+  end
+  if g == 62
+    sty(0, top, 256)
+    flat(fb, x, y + at, s, s / 6)
+    g = 74
+  end
+  if icf(g, x + s / 10, y + s / 10, s * 4 / 5, mix(top, 0xffffff, 60)) == 0
+    ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))
+  end
+endfn
+
+; an app's tile, the same everywhere
+fn app_tile a:i64 x:i64 y:i64 s:i64
+  tile(app_glyph(a), x, y, s, app_purpose(a))
 endfn
 
 ; ---------------------------------------------------------------- text
@@ -222,6 +467,12 @@ fn fasc f:i64 -> i64
   end
   if f == F_SUB2
     ret F_SUB2_ASC
+  end
+  if f == F_TITLE
+    ret F_TITLE_ASC
+  end
+  if f == F_WORD
+    ret F_WORD_ASC
   end
   ret F_BODY_ASC
 endfn
@@ -363,71 +614,144 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   flat(fb, x, y, w, h)
 endfn
 
-; the card behind an app's content: x y is the window origin, w h its size
+; the window is one sheet of frosted glass (shell/ui.p, draw_window): only a hairline parts the title from the content
 fn appcard x:i64 y:i64 w:i64 h:i64
-  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(lk_or(LK_CORNER, 12), th_card(), th_card_a()))
+  rrect(x + 1, y + TITLEH, w - 2, 1, pk(0, th_line(), 256))
+endfn
+
+; the accent softened for focus edges, bars and switches: it marks a place without shouting (docs/DESIGN.md, section 6)
+fn th_soft -> i64
+  if ss_get(S_CONTRAST) != 0
+    ret th_acc_text()
+  end
+  ret mix(th_acc(), 0xc4b4ba, 150)
+endfn
+; the fill of a button or text field, and the thin edge around it
+fn th_field -> i64
+  if ss_get(S_DARK) != 0
+    ret 0x2c2027
+  end
+  ret 0xfefcfc
+endfn
+fn th_edge -> i64
+  if ss_get(S_CONTRAST) != 0
+    ret th_outline()
+  end
+  if ss_get(S_DARK) != 0
+    ret 0x5a464e
+  end
+  ret 0xd6c9cc
+endfn
+
+; a filled box with a thin edge; r = radius
+fn edged x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y, w, h, pk(r, th_edge(), 256))
+  rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, th_field(), 256))
+endfn
+
+; one of several choices: a grey track with a raised pill behind the chosen one
+fn track x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y, w, h, pk(r, th_ink(), 22))
+endfn
+fn pill x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  if ss_get(S_DARK) != 0
+    rrect(x, y, w, h, pk(r, 0x6a555e, 256))
+  else
+    rrect(x, y, w, h, pk(r, 0xfffdfd, 256))
+  end
+  if ss_get(S_CONTRAST) != 0
+    rrect(x + 8, y + h - 3, w - 16, 2, pk(1, th_acc_text(), 256))
+  end
 endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
   if hot != 0
-    rrect(x, y, w, h, pk(h / 2, th_acc(), 256))
-    rrect(x, y, w, h / 2, pk(h / 2, 0xffffff, 40))
+    rrect(x, y, w, h, pk(8, th_acc(), 256))
   else
-    if ss_get(S_DARK) != 0
-      rrect(x, y, w, h, pk(h / 2, 0xffffff, 28))
-    else
-      rrect(x, y, w, h, pk(h / 2, th_ink(), 14))
-      rrect(x, y, w, h, pk(h / 2, th_acc(), 10))
+    edged(x, y, w, h, 8)
+  end
+endfn
+
+; one choice on a track that is already drawn: ks = string << 1 | chosen
+fn seg id:i64 x:i64 y:i64 w:i64 ks:i64
+  if ks & 1 != 0
+    pill(x + 3, y + 3, w - 6, 30, 7)
+  end
+  dkc(F_BTN, x, w, y + 8, ks >> 1, th_ink())
+  hit(id, x, y, w, 36)
+endfn
+; n choices side by side with ids and strings that follow each other: nw = n << 32 | width of one, kc = string << 8 | chosen
+fn segs id:i64 x:i64 y:i64 nw:i64 kc:i64
+  n = nw >> 32
+  w = nw & 0xffffffff
+  track(x, y, w * n, 36, 9)
+  for i 0 n
+    on = 0
+    if i == kc & 255
+      on = 1
     end
+    seg(id + i, x + i * w, y, w, ((kc >> 8) + i) << 1 | on)
   end
 endfn
 
 ; glass button with an app-string label (hot_set(1) first for the accent look)
 fn btn id:i64 x:i64 y:i64 w:i64 k:i64
   hot = hot_take()
-  btn_box(x, y, w, 34, hot)
+  btn_box(x, y, w, 36, hot)
   col = th_ink()
   if hot != 0
     col = 0xffffff
   end
-  dkc(F_BTN, x, w, y + 7, k, col)
-  hit(id, x, y, w, 34)
+  dkc(F_BTN, x, w, y + 8, k, col)
+  hit(id, x, y, w, 36)
+endfn
+
+; button with an icon before its word: ki = icon << 16 | string
+fn btni id:i64 x:i64 y:i64 w:i64 ki:i64
+  hot = hot_take()
+  btn_box(x, y, w, 36, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  ic(ki >> 16, x + 11, y + 9, 18, col)
+  dk(F_BTN, x + 35, y + 8, ki & 65535, col)
+  hit(id, x, y, w, 36)
 endfn
 
 ; button with a dynamic label
 fn btns id:i64 x:i64 y:i64 w:i64 s:buf
   hot = hot_take()
-  btn_box(x, y, w, 34, hot)
+  btn_box(x, y, w, 36, hot)
   col = th_ink()
   if hot != 0
     col = 0xffffff
   end
-  dsc(F_BTN, x, y + 7, s, fit(w, col))
-  hit(id, x, y, w, 34)
+  dsc(F_BTN, x, y + 8, s, fit(w, col))
+  hit(id, x, y, w, 36)
 endfn
 
-; square key (calculator); kind_set(1) = function key, kind_set(2) = accent key
+; square key (calculator); kind_set(1) = function key, kind_set(2) = operator, kind_set(3) = the main key
 fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
   kind = kind_take()
   w = wh >> 16
   h = wh & 65535
-  r = h / 4
+  r = 8
   col = th_ink()
-  if kind == 2
+  if kind == 3
     rrect(x, y, w, h, pk(r, th_acc(), 256))
-    rrect(x, y, w, h / 2, pk(r, 0xffffff, 36))
     col = 0xffffff
-  else
-    if kind == 1
-      rrect(x, y, w, h, pk(r, th_ink(), 22))
-    else
-      if ss_get(S_DARK) != 0
-        rrect(x, y, w, h, pk(r, 0xffffff, 40))
-      else
-        rrect(x, y, w, h, pk(r, 0xffffff, 255))
-        rrect(x, y, w, h, pk(r, th_ink(), 10))
-      end
-    end
+  end
+  if kind == 2
+    rrect(x, y, w, h, pk(r, th_acc(), 44))
+    col = th_acc_text()
+  end
+  if kind == 1
+    rrect(x, y, w, h, pk(r, th_ink(), 26))
+  end
+  if kind == 0
+    edged(x, y, w, h, r)
   end
   dsc(F_ROWT, x, y + (h - 26) / 2, s, fit(w, col))
   hit(id, x, y, w, h)
@@ -435,7 +759,7 @@ endfn
 
 fn toggle id:i64 x:i64 y:i64 on:i64
   if on != 0
-    rrect(x, y, 46, 26, pk(13, th_acc(), 256))
+    rrect(x, y, 46, 26, pk(13, th_soft(), 256))
     rrect(x + 22, y + 3, 20, 20, pk(10, 0xffffff, 256))
   else
     rrect(x, y, 46, 26, pk(13, th_muted(), 120))
@@ -448,10 +772,11 @@ endfn
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
   fw = w * v / 100
-  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, 0xffffff, 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 60))
+  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_soft(), 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_soft(), 256))
+  rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
+  ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
 endfn
 
 fn slider_val x0:i64 w:i64 x:i64 -> i64
@@ -478,38 +803,62 @@ fn clip_set s:buf
   c.u64[0] = n
 endfn
 
+; a selected row: a quiet grey, dark enough to see without relying on colour
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
-    rrect(x, y, w, h, pk(8, th_acc(), 40))
+    rrect(x, y, w, h, pk(8, th_ink(), 30))
+    if ss_get(S_CONTRAST) != 0
+      rrect(x, y + 6, 3, h - 12, pk(1, th_acc_text(), 256))
+    end
   end
 endfn
 
-; file / folder glyph in a 24 px box
+; a filled icon without a tile, in its own colours, for lists and titles; a line icon in the purpose colour if g has no filled form
+fn icon g:i64 x:i64 y:i64 s:i64 p:i64
+  if icf(g, x, y, s, mix(th_card(), 0xffffff, 80)) == 0
+    ic(g, x, y, s, pu_ink(p))
+  end
+endfn
+
+; file / folder icon in a 24 px box
 fn file_icon x:i64 y:i64 kind:i64
   if kind == IC_DIR
-    rrect(x, y + 4, 12, 6, pk(3, 0xf2c744, 256))
-    rrect(x, y + 7, 24, 16, pk(4, 0xf7d46a, 256))
-    rrect(x, y + 7, 24, 6, pk(4, 0xffffff, 60))
+    icon(1, x, y, 24, PU_AMBER)
   else
-    rrect(x + 3, y, 18, 23, pk(4, 0xffffff, 256))
-    rrect(x + 3, y, 18, 23, pk(4, th_muted(), 70))
-    rrect(x + 7, y + 7, 10, 2, pk(1, th_muted(), 200))
-    rrect(x + 7, y + 12, 10, 2, pk(1, th_muted(), 200))
-    rrect(x + 7, y + 17, 6, 2, pk(1, th_muted(), 200))
+    icon(71, x, y, 24, PU_SLATE)
   end
 endfn
 
+; the box of a text field; its edge turns to the soft accent while it takes the keys
+fn field_box x:i64 y:i64 w:i64 focus:i64
+  if focus != 0
+    rrect(x, y, w, 36, pk(8, th_soft(), 256))
+    rrect(x + 2, y + 2, w - 4, 32, pk(6, th_field(), 256))
+  else
+    edged(x, y, w, 36, 8)
+  end
+endfn
+fn field_text x:i64 y:i64 w:i64 s:buf focus:i64
+  tw = dtf(F_BODY, x, y + 8, s, fit(w, th_ink()))
+  if focus != 0
+    rrect(x + 2 + tw, y + 8, 2, 20, pk(1, th_ink(), 256))
+  end
+endfn
 ; text field: s typed so far, a caret when focused
 fn tfield x:i64 y:i64 w:i64 s:buf focus:i64
-  rrect(x, y, w, 36, pk(18, 0xffffff, 235))
-  if focus != 0
-    rrect(x, y, w, 36, pk(18, th_acc(), 40))
+  field_box(x, y, w, focus)
+  field_text(x + 12, y, w - 24, s, focus)
+endfn
+; a search field: a magnifier, then what is typed, or the word Search
+fn sfield x:i64 y:i64 w:i64 s:buf focus:i64
+  field_box(x, y, w, focus)
+  ic(19, x + 10, y + 9, 18, th_muted())
+  if len(s) == 0
+    if focus == 0
+      dk(F_SMALL, x + 36, y + 9, AT_FILES_SEARCH, th_muted())
+    end
   end
-  rrect(x + 18, y + 35, w - 36, 1, pk(0, th_line(), 256))
-  cw2 = dtf(F_BODY, x + 16, y + 8, s, fit(w - 32, 0x300f12))
-  if focus != 0
-    rrect(x + 18 + cw2, y + 8, 2, 20, pk(1, th_acc(), 256))
-  end
+  field_text(x + 36, y, w - 46, s, focus)
 endfn
 
 fn sep x:i64 y:i64 w:i64

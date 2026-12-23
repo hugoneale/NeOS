@@ -70,6 +70,7 @@ try:
     e0 = shot(q, 'prog-6')
     cmd(q, 'cat Reports/calc-1.txt', 4)
     e = shot(q, 'prog-7')
+    print('changed on the screen: %d' % abs(e - e0).sum())
     check(abs(e - e0).sum() > 100000, 'the report is there after a restart')
 finally:
     open('build/prog-boot2.log', 'w').write(q.dbg()); q.close()

@@ -3,7 +3,7 @@
 first change on screen (the app drawer opening). The screendump that observes it costs time too; its own cost is measured
 and taken off. Software emulation is many times slower than any real machine, so without /dev/kvm this is skipped.
 Run: tests/test_latency.py [file.iso]"""
-import os, subprocess, sys, time
+import os, re, subprocess, sys, time
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,11 +32,20 @@ def region():
 
 try:
     q.wait_for('B', 1, 180); time.sleep(1)
-    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret'); time.sleep(20)
+    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+    # the desktop reports on the debug console when it stands; how long the start takes is the runner's business, not this test's
+    t = time.time()
+    while not re.search(r'M(?:[a-z]\d)*G[01]', q.dbg()) and time.time() - t < 120: time.sleep(.2)
+    print('     start-up took %.0f s after the password' % (time.time() - t)); time.sleep(4)
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.typ(ACC); q.press('ret'); time.sleep(10)
+    # one press that does not count: it shows that the desktop is there at all
+    t, before = time.time(), region(); q.key('ctrl', 'spc')
+    while np.abs(region() - before).mean() <= 8 and time.time() - t < 60: time.sleep(.2)
+    print('     first press answered after %.1f s%s' % (time.time() - t, '' if time.time() - t < 60 else ': never. Debug console: ' + q.dbg()[-300:]))
+    time.sleep(2); q.key('esc'); time.sleep(3)
     took, dumps = [], []
     for i in range(7):
         t = time.time(); before = region(); dumps.append((time.time() - t) * 1000)

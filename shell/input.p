@@ -84,7 +84,6 @@ fn shell_init
 endfn
 
 fn start_toggle
-  call gset G_FLY 0
   s = call gget G_START
   if eq s 0
     call gset G_START 1
@@ -92,7 +91,7 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
-  call gset G_FLY 0
+  call gset G_DTAB 0
 endfn
 
 fn launch app:i64
@@ -380,24 +379,11 @@ fn key_start c:i64
   end
   ql = call gget G_QLEN
   if eq c 10
-    ql = call gget G_QLEN
-    for a 1 NAPPS
-      m = call app_matches a ql
-      if ne m 0
-        call launch a
-        ret
-      end
-    end
+    call dr_go
     ret
   end
   if eq c 13
-    for a 1 NAPPS
-      m = call app_matches a ql
-      if ne m 0
-        call launch a
-        ret
-      end
-    end
+    call dr_go
     ret
   end
   qb = static QB
@@ -489,17 +475,12 @@ fn key_desk c:i64 mods:i64
     call key_start c
   else
     if ne f 0
-      fa = call wget f W_APP
-      if eq fa 6
-        call vega_key c
-      else
-        ; NeBoot's keyboard reports Enter as 10, the apps (and the simulator) use 13; VEGA takes 10
-        ac = c
-        if eq ac 10
-          ac = 13
-        end
-        call apps_key f ac mods
+      ; NeBoot's keyboard reports Enter as 10, the apps (and the simulator) use 13
+      ac = c
+      if eq ac 10
+        ac = 13
       end
+      call apps_key f ac mods
     end
   end
 endfn
@@ -520,11 +501,21 @@ fn key_nudge kf:i64 c:i64 -> i64
   win = shr kf 12
   set = -1
   if eq win 0
-    if eq id UX_BRIGHT
-      set = S_BRIGHT
+    if eq id UX_VSL
+      set = S_VOL
     end
-  else
+  end
+  if ne win 0
     a = call wget win W_APP
+    if eq a A_CTL
+      if eq id 20
+        set = S_BRIGHT
+      end
+    end
+    if eq a A_PERS
+      r = call pers_nudge id d
+      ret r
+    end
     if eq a A_SET
       if eq id 20
         set = S_BRIGHT
@@ -584,14 +575,24 @@ fn shell_key c:i64 mods:i64
   if eq c 27
     om = call gget G_MENU
     kf = call gget G_KF
-    fl = call gget G_FLY
-    om = add om fl
     or_ = add om kf
     if ne or_ 0
       call gset G_MENU 0
-      call gset G_FLY 0
       call gset G_KF 0
       ret
+    end
+    ; a docked panel is put away
+    dr = call gget G_START
+    f = call gget G_FOCUS
+    if ne f 0
+      dk = call wm_docked f
+      if ne dr 0
+        dk = 0
+      end
+      if ne dk 0
+        call wm_minimise f
+        ret
+      end
     end
   end
   kf = call gget G_KF
@@ -665,11 +666,18 @@ fn shell_move x:i64 y:i64
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  b = call gget G_BTN
+  if ne b 0
+    k = call ux_slide x
+    if ne k 0
+      ret
+    end
+  end
   om = call gget G_MENU
   if ne om 0
     k = call ux_key x y
     t = sub k UX_MENUT
-    if ult t 6
+    if ult t 7
       t = add t 1
       call gset G_MENU t
     end
@@ -692,6 +700,7 @@ fn shell_move x:i64 y:i64
       ox = shr w 1
       call gset G_DOX ox
       call gset G_DOY 18
+      call pn_keep d M_NORMAL
     end
     ox = call gget G_DOX
     oy = call gget G_DOY
@@ -703,6 +712,22 @@ fn shell_move x:i64 y:i64
     call wset d W_X nx
     call wset d W_Y ny
     z = call snap_zone x y
+    pa = call wget d W_APP
+    pa = call pn_is pa
+    if ne pa 0
+      ; a panel dropped at a side docks there; it has no other snapped states
+      W = call gget G_W
+      hx = shr W 1
+      if eq z M_MAX
+        z = 0
+      end
+      if ne z 0
+        z = M_DOCKL
+        if gt x hx
+          z = M_DOCKR
+        end
+      end
+    end
     call gset G_PREVIEW z
   end
   if eq k 2
@@ -743,10 +768,6 @@ fn shell_down x:i64 y:i64
   end
   om = call gget G_MENU
   if ne om 0
-    ret
-  end
-  fl = call gget G_FLY
-  if ne fl 0
     ret
   end
   H = call gget G_H
@@ -836,10 +857,9 @@ fn menu_do m:i64 i:i64
     if eq i 1
       call launch 4
     end
-    if ge i 2
-      p = sub i 2
-      call power_do p
-    end
+  end
+  if eq m 6
+    call power_do i
   end
   if eq m 1
     if eq i 0
@@ -892,6 +912,16 @@ fn menu_do m:i64 i:i64
     end
     if eq i 2
       call wm_tile
+    end
+    if eq i 5
+      t = call wm_ontop f
+      t = xor t 1
+      call wm_set_ontop f t
+      ret
+    end
+    if eq i 6
+      call wm_toggle_dock f
+      ret
     end
     if ge i 3
       n = call wm_screen_now
@@ -966,8 +996,26 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
   end
+  if eq om 10
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    mine = call vol_click own x
+    if eq mine 1
+      ret
+    end
+  end
   if ne om 0
     call gset G_MENU 0
+    if eq om 9
+      ni = sub id UX_NOTE
+      if ult ni 5
+        call note_open ni
+        ret
+      end
+    end
     ni = sub id UX_ITEM
     if ult ni 8
       m = sub om 1
@@ -975,7 +1023,7 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     t = sub id UX_MENUT
-    if ult t 6
+    if ult t 7
       t = add t 1
       if ne t om
         call gset G_MENU t
@@ -986,7 +1034,7 @@ fn shell_click x:i64 y:i64 key:i64
   kw = shr key 12
   if eq kw 0
     t = sub id UX_MENUT
-    if ult t 6
+    if ult t 7
       t = add t 1
       call gset G_MENU t
       call gset G_START 0
@@ -998,15 +1046,6 @@ fn shell_click x:i64 y:i64 key:i64
         call launch t
         ret
       end
-    end
-    t = sub id UX_POWER
-    if ult t 3
-      call power_do t
-      ret
-    end
-    if eq id UX_NET
-      call settings_open 2
-      ret
     end
     if eq id UX_CLOCK
       call settings_open 6
@@ -1074,6 +1113,12 @@ fn shell_click x:i64 y:i64 key:i64
     call wm_minimise id
     ret
   end
+  if eq reg H_PIN
+    t = call wm_ontop id
+    t = xor t 1
+    call wm_set_ontop id t
+    ret
+  end
 endfn
 
 fn shell_up x:i64 y:i64
@@ -1091,6 +1136,12 @@ fn shell_up x:i64 y:i64
   call gset G_PREVIEW 0
   call gset G_BTN 0
   if ne d 0
+    ret
+  end
+  ; a slider follows the pointer wherever it goes, so the end of the drag is one more step of it
+  k = call ux_slide x
+  if ne k 0
+    call gset G_PRESS 0
     ret
   end
   ; act only where the press began: sliding off a control cancels it
@@ -1147,4 +1198,5 @@ fn shell_tick
   call vega_tick
   call vega_reflex_tick
   call agx_tick
+  call dev_watch
 endfn
