@@ -88,10 +88,10 @@ fn desk_btn id:i64 x:i64 y:i64 w:i64 k:i64
   hot = s.u64[0]
   s.u64[0] = 0
   if hot == 1
-    desk_box(x, y, w, 30, th_acc(), 9)
+    desk_box(x, y, w, 30, th_acc(), 8)
     utc(F_SMALL, F_SMALL_ASC, x + w / 2, y + 7, k, 0xffffff)
   else
-    desk_card(x, y, w, 30, 9)
+    desk_card(x, y, w, 30, 8)
     utc(F_SMALL, F_SMALL_ASC, x + w / 2, y + 7, k, th_ink())
   end
   ; the pressable area is 32 px even where the button is drawn a little smaller
@@ -185,17 +185,21 @@ fn desk_topleft
   end
   if full == 1
     x += 12
-    desk_box(x, 16, 22, 22, 0xe5566d, 8)
-    desk_box(x + 30, 16, 22, 22, th_acc(), 8)
-    desk_box(x + 60, 16, 22, 22, 0x5b4c52, 8)
+    for i 0 3
+      sty(8, ink, 26)
+      flat(fb, x + i * 30, 16, 22, 22)
+    end
     for i 0 9
-      sty(1, 0xffffff, 256)
+      sty(1, ink, 256)
       flat(fb, x + 7 + i, 23 + i, 2, 2)
       flat(fb, x + 15 - i, 23 + i, 2, 2)
     end
-    desk_box(x + 36, 22, 10, 10, 0xffffff, 2)
-    desk_box(x + 38, 24, 6, 6, th_acc(), 1)
-    desk_box(x + 66, 26, 10, 2, 0xffffff, 1)
+    sty(1, ink, 256)
+    flat(fb, x + 36, 22, 10, 2)
+    flat(fb, x + 36, 30, 10, 2)
+    flat(fb, x + 36, 22, 2, 10)
+    flat(fb, x + 44, 22, 2, 10)
+    flat(fb, x + 66, 26, 10, 2)
     ux_hit(UX_WCLOSE, x - 3, 12, 28, 30)
     ux_hit(UX_WMAX, x + 27, 12, 28, 30)
     ux_hit(UX_WMIN, x + 57, 12, 28, 30)
@@ -260,7 +264,7 @@ fn desk_bottom
           k = T_APP0 + a
           lw = utw(F_SMALL, k) + 24
           lx = imax(ix + 22 - lw / 2, 4)
-          sty(12, 0x240a10, 225)
+          sty(8, 0x240a10, 225)
           flat(fb, lx, y - 36, lw, 28)
           utc(F_SMALL, F_SMALL_ASC, lx + lw / 2, y - 30, k, 0xffffff)
         end
@@ -376,7 +380,7 @@ fn draw_start fb:buf
       else
         iy = y + 62 + n * 56
         if n == 0
-          sty(12, th_acc(), 40)
+          sty(8, th_acc(), 40)
           fb2 = static FB
           flat(fb2, x + 28, iy, SP_W - 56, 52)
         end

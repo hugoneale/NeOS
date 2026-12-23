@@ -736,7 +736,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ty0 += 46
   end
   ; text area
-  rrect(x + 16, ty0, w - 32, y + h - 48 - ty0, pk(10, th_ink(), 10))
+  rrect(x + 16, ty0, w - 32, y + h - 48 - ty0, pk(8, th_ink(), 10))
   cw1 = edit_cw()
   gutter = 56
   textx = x + 16 + gutter
@@ -810,6 +810,6 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   dkr(F_SMALL, x + w - 28, sy, k2, mut)
   if as_get(win, E_MSGT) > 0
-    dk(F_SMALL, x + 420, sy, as_get(win, E_MSG) - 1, th_acc())
+    dk(F_SMALL, x + 420, sy, as_get(win, E_MSG) - 1, th_acc_text())
   end
 endfn

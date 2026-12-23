@@ -1117,6 +1117,6 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(9, mx + mw - 90, st - 4, 90, AT_FILES_UNDO)
   end
   if as_get(win, F_MSGT) > 0
-    dk(F_SMALL, mx + 160, st, as_get(win, F_MSG) - 1, th_acc())
+    dk(F_SMALL, mx + 160, st, as_get(win, F_MSG) - 1, th_acc_text())
   end
 endfn

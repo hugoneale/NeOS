@@ -263,6 +263,60 @@ fn ic_glyph a:i64
     ic_l(9, 11, 9, 13)
     ic_l(12, 11, 12, 13)
   end
+  ; 21 lock 22 apps 23 account 24 clock 25 information 26 accessibility 27 display 28 personalisation
+  if a == 21
+    ic_box(5, 11, 19, 20)
+    ic_l(8, 11, 8, 7)
+    ic_l(8, 7, 10, 4)
+    ic_l(10, 4, 14, 4)
+    ic_l(14, 4, 16, 7)
+    ic_l(16, 7, 16, 11)
+  end
+  if a == 22
+    ic_box(4, 4, 10, 10)
+    ic_box(14, 4, 20, 10)
+    ic_box(4, 14, 10, 20)
+    ic_box(14, 14, 20, 20)
+  end
+  if a == 23
+    ic_ring(12, 8, 4)
+    ic_l(4, 20, 6, 16)
+    ic_l(6, 16, 9, 15)
+    ic_l(9, 15, 15, 15)
+    ic_l(15, 15, 18, 16)
+    ic_l(18, 16, 20, 20)
+  end
+  if a == 24
+    ic_ring(12, 12, 9)
+    ic_l(12, 7, 12, 12)
+    ic_l(12, 12, 16, 14)
+  end
+  if a == 25
+    ic_ring(12, 12, 9)
+    ic_l(12, 11, 12, 16)
+    ic_dot(12, 8, 2)
+  end
+  if a == 26
+    ic_dot(12, 4, 3)
+    ic_l(4, 8, 12, 10)
+    ic_l(12, 10, 20, 8)
+    ic_l(12, 10, 12, 14)
+    ic_l(12, 14, 8, 20)
+    ic_l(12, 14, 16, 20)
+  end
+  if a == 27
+    ic_box(3, 4, 21, 16)
+    ic_l(12, 16, 12, 20)
+    ic_l(8, 20, 16, 20)
+  end
+  if a == 28
+    ic_l(4, 20, 9, 19)
+    ic_l(9, 19, 20, 8)
+    ic_l(20, 8, 16, 4)
+    ic_l(16, 4, 5, 15)
+    ic_l(5, 15, 4, 20)
+    ic_l(13, 7, 17, 11)
+  end
 endfn
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   ic_at(x, y, s, col)

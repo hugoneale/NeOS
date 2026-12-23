@@ -199,12 +199,9 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
         selflag = 1
       end
       row_bg(bx - 6, ry, tw + 12, 36, selflag)
-      ; app colour dot with its initial
       nn = app_name(a, nm)
       ns = slice nm 0 nn
-      rrect(bx, ry + 6, 24, 24, pk(7, app_col(a), 256))
-      one = slice nm 0 1
-      dsc(F_SMALL, bx, ry + 9, one, fit(24, 0xffffff))
+      app_tile(a, bx, ry + 6, 24)
       dt(F_BODY, bx + 44, ry + 6, ns, ink)
       dnum(F_BODY, bx + tw - 430, ry + 6, i, mut)
       pnt = as_get(i, 126)
@@ -258,7 +255,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_ROWT, bx, top + 52, AT_TM_PAINTL, ink)
   cy = top + 92
   ch = 150
-  rrect(bx, cy, tw, ch, pk(10, th_ink(), 12))
+  rrect(bx, cy, tw, ch, pk(8, th_ink(), 12))
   hist = static TMH
   n = as_get(win, K_N)
   bw = (tw - 20) / 60
@@ -317,7 +314,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   nb = static TMN
   for i 0 n
     ry = top + 52 + i * 46
-    rrect(bx, ry, tw, 40, pk(10, th_ink(), 10))
+    rrect(bx, ry, tw, 40, pk(8, th_ink(), 10))
     nl = agx_name(i, nb)
     sn = slice nb 0 nl
     dt(F_ROWT, bx + 14, ry + 8, sn, ink)
@@ -338,7 +335,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   end
   yy = top + 52 + n * 46 + 6
   if agx_pending() != 0
-    rrect(bx, yy, tw, 44, pk(10, th_acc(), 40))
+    rrect(bx, yy, tw, 44, pk(8, th_acc(), 40))
     dk(F_BODY, bx + 14, yy + 12, AT_AG_ASKING, ink)
     btn(5, bx + tw - 230, yy + 4, 100, AT_AG_ALLOW)
     btn(6, bx + tw - 120, yy + 4, 100, AT_AG_DENY)

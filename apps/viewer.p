@@ -231,7 +231,7 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
   vy = top + 50
   vw = w - 48
   vh = y + h - 56 - vy
-  rrect(vx, vy, vw, vh, pk(10, 0x1b1218, 235))
+  rrect(vx, vy, vw, vh, pk(8, 0x1b1218, 235))
   err = as_get(win, I_ERR)
   if ino == 0
     dkc(F_BODY, vx, vw, vy + vh / 2 - 12, AT_VIEW_NONE, 0xb9a2a8)
