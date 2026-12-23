@@ -188,7 +188,13 @@ fn ua_col c:i64 -> i64
   end
   ; 6: the accent as a text colour
   if c == 6
-    ret th_acc()
+    ret th_acc_text()
+  end
+  if c == 7
+    ret th_edge()
+  end
+  if c == 8
+    ret th_field()
   end
   if c == 3
     ret th_acc()
@@ -287,7 +293,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_KEY
         if eh >= 28
-          kind_set(imin((ax >> 16) & 255, 2))
+          kind_set(imin((ax >> 16) & 255, 3))
           key_btn(imin(ax & 1023, 998), x + ex, y + ey, (ew << 16) | eh, s)
         end
       end
