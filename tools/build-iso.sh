@@ -20,8 +20,10 @@ python3 tools/mb2wrap.py build/iso/boot/neboot.bin build/iso/boot/neboot.tmp && 
 # the installer: its own multiboot kernel plus the payload it writes to a disk, loaded by GRUB as modules (order matters)
 tools/build-installer.sh
 python3 tools/mkgrub.py build/inst
+python3 tools/mb2wrap.py build/neos-os.bin build/inst/neos.bin
 mkdir -p build/iso/install
-cp build/installer.bin build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/neos-os.bin build/assets.pak build/bedrock.img build/iso/install/
+python3 tools/mb2wrap.py build/installer.bin build/iso/install/installer.bin
+cp build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/inst/bootx64.efi build/inst/neos.bin build/assets.pak build/bedrock.img build/iso/install/
 cat > build/iso/boot/grub/grub.cfg <<'EOF'
 set timeout=3
 set default=0
@@ -30,19 +32,28 @@ menuentry "NeOS (run from this disc)" {
   if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin; else multiboot /boot/neboot.bin; fi
   boot
 }
-# the installer writes a drive that starts the BIOS way, so it is offered only there
-if [ "$grub_platform" != "efi" ]; then
 menuentry "Install NeOS to a disk" {
-  multiboot /install/installer.bin
-  module /install/grub-mbr.bin
-  module /install/grub-core.bin
-  module /install/grub.cfg
-  module /install/neos-os.bin
-  module /install/assets.pak
-  module /install/bedrock.img
+  if [ "$grub_platform" = "efi" ]; then
+    multiboot2 /install/installer.bin
+    module2 /install/grub-mbr.bin
+    module2 /install/grub-core.bin
+    module2 /install/grub.cfg
+    module2 /install/neos.bin
+    module2 /install/assets.pak
+    module2 /install/bedrock.img
+    module2 /install/bootx64.efi
+  else
+    multiboot /install/installer.bin
+    module /install/grub-mbr.bin
+    module /install/grub-core.bin
+    module /install/grub.cfg
+    module /install/neos.bin
+    module /install/assets.pak
+    module /install/bedrock.img
+    module /install/bootx64.efi
+  fi
   boot
 }
-fi
 EOF
 grub-mkrescue -o build/neos.iso build/iso
 echo "built build/neos.iso and build/disk.img"

@@ -1,10 +1,14 @@
-; The NeOS installer: disk -> MBR + GRUB + FAT16 boot partition + NeOS drive (assets, Bedrock, NeSecure volume).
+; The NeOS installer: disk -> GPT + GRUB (BIOS and UEFI) + FAT16 boot partition + NeOS drive (assets, Bedrock, NeSecure volume).
 ; Modules from the boot loader, in order: 0 GRUB boot code (512 bytes), 1 GRUB core image, 2 grub.cfg, 3 NeOS kernel image
-; (neos.bin), 4 asset pack, 5 Bedrock partition. Disk layout (sectors):
-;   0            MBR: GRUB boot code, partition table      1 .. 2047   GRUB core image (embedded, rest zeroed)
-;   2048 ..      p1 FAT16 "NEOSBOOT", 16 MiB: /boot/grub/grub.cfg, /boot/neos.bin     type 0x0e, active
-;   34816 ..     p2 NeOS drive, rest of the disk, type 0xda: relative sector 0 NeSecure header, 16 assets, 16400 Bedrock,
+; (neos.bin), 4 asset pack, 5 Bedrock partition, 6 GRUB for UEFI. Disk layout (sectors):
+;   0            protective MBR with GRUB's boot code       1 .. 33   GPT
+;   34 ..        p3 "BIOS boot": GRUB core image, rest zeroed
+;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 16 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/grub/grub.cfg, /boot/neos.bin
+;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 16400 Bedrock,
 ;                16528 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
+;   last 33      the second GPT
+const CORE_AT 34
+const CORE_ROOM 2014
 const P1START 2048
 const P1SIZE 32768
 const P2START 34816
@@ -16,9 +20,11 @@ const M_CFG 2
 const M_KERN 3
 const M_ASSETS 4
 const M_BED 5
+const M_EFI 6
 static IS 128
+static GPTE 16384
 ; IS words: 0 device, 1 sectors, 2 p1 start, 3 p1 size, 4 p2 start, 5 p2 size, 6 policy (0 never wipe, 1 after N, 2 owner-armed),
-; 7 wipe count N, 8 password length, 9 error flag, 10 disk signature, 11 volume id
+; 7 wipe count N, 8 password length, 9 error flag, 10 and 15 the disk's GUID, 11 to 14 what gpt_entry takes
 static PWB 64
 static PWC 64
 static LN 128
@@ -32,9 +38,9 @@ static PBB 4096
 static BSB 512
 static FATB 16384
 static ROOTB 16384
-static DIRB 4096
+static DIRB 8192
 static FP 32
-; FP words: 0 grub.cfg clusters, 1 kernel clusters, 2 kernel first cluster
+; FP words: 0 grub.cfg clusters, 1 kernel clusters, 2 kernel first cluster, 3 first cluster of GRUB for UEFI
 
 fn p16 b:buf o:i64 v:i64 !hw
   st8 b o v
@@ -283,7 +289,7 @@ fn fat_chain first:i64 n:i64 !hw
 endfn
 
 ; lay out the file system in memory: returns 0, or 1 when the files do not fit
-fn fat_build cfglen:i64 kernlen:i64 -> i64 !hw
+fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
   f = static FATB
   r = static ROOTB
   d = static DIRB
@@ -292,33 +298,43 @@ fn fat_build cfglen:i64 kernlen:i64 -> i64 !hw
     st64 f i 0
     st64 r i 0
   end
-  for i 0 512
+  for i 0 1024
     st64 d i 0
   end
   st16 f 0 0xfff8
   st16 f 1 0xffff
   st16 f 2 0xffff
   st16 f 3 0xffff
+  st16 f 4 0xffff
+  st16 f 5 0xffff
   cc = add cfglen 2047
   cc = shr cc 11
   kc = add kernlen 2047
   kc = shr kc 11
+  ec = add efilen 2047
+  ec = shr ec 11
   last = add cc kc
-  last = add last 3
+  last = add last ec
+  last = add last 5
   if ugt last 8000
     ret 1
   end
-  kfirst = add cc 4
-  call fat_chain 4 cc
+  kfirst = add cc 6
+  efirst = add kfirst kc
+  call fat_chain 6 cc
   call fat_chain kfirst kc
+  call fat_chain efirst ec
+  st64 fp 3 efirst
   st64 fp 0 cc
   st64 fp 1 kc
   st64 fp 2 kfirst
-  ; root: BOOT
+  ; root: BOOT EFI
   na = or NM_BOOT1 0x10000000
   cs = shl 0 16
   cs = or cs 2
   call de_put r 0 NM_BOOT0 na cs
+  na = or NM_EFI1 0x10000000
+  call de_put r 1 NM_EFI0 na 4
   ; /BOOT: . .. GRUB NEOS.BIN
   na = or NM_DOT1 0x10000000
   cs = shl 0 16
@@ -347,8 +363,24 @@ fn fat_build cfglen:i64 kernlen:i64 -> i64 !hw
   call de_put d 65 NM_DOTDOT0 na cs
   na = or NM_GRUBCFG1 0x20000000
   cs = shl cfglen 16
-  cs = or cs 4
+  cs = or cs 6
   call de_put d 66 NM_GRUBCFG0 na cs
+  ; /EFI: . .. BOOT
+  na = or NM_DOT1 0x10000000
+  call de_put d 128 NM_DOT0 na 4
+  na = or NM_DOTDOT1 0x10000000
+  call de_put d 129 NM_DOTDOT0 na 0
+  na = or NM_BOOT1 0x10000000
+  call de_put d 130 NM_BOOT0 na 5
+  ; /EFI/BOOT: . .. BOOTX64.EFI, which is where UEFI firmware looks on a drive it does not know
+  na = or NM_DOT1 0x10000000
+  call de_put d 192 NM_DOT0 na 5
+  na = or NM_DOTDOT1 0x10000000
+  call de_put d 193 NM_DOTDOT0 na 4
+  na = or NM_BOOTX641 0x20000000
+  cs = shl efilen 16
+  cs = or cs efirst
+  call de_put d 194 NM_BOOTX640 na cs
   ret 0
 endfn
 
@@ -379,11 +411,11 @@ fn fat_write p1:i64 -> i64 !hw
     ret rc
   end
   l = add p1 97
-  rc = call d_write l 8 d
+  rc = call d_write l 16 d
   if ne rc 0
     ret rc
   end
-  l = add p1 105
+  l = add p1 113
   rc = call wr_mod M_CFG l
   if ne rc 0
     ret rc
@@ -394,12 +426,21 @@ fn fat_write p1:i64 -> i64 !hw
   l = add l 97
   l = add l p1
   rc = call wr_mod M_KERN l
+  if ne rc 0
+    ret rc
+  end
+  kf = ld64 fp 3
+  l = sub kf 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  rc = call wr_mod M_EFI l
   ret rc
 endfn
 
 fn fat_verify p1:i64 -> i64 !hw
   fp = static FP
-  l = add p1 105
+  l = add p1 113
   rc = call ver_mod M_CFG l
   if ne rc 0
     ret rc
@@ -410,6 +451,15 @@ fn fat_verify p1:i64 -> i64 !hw
   l = add l 97
   l = add l p1
   rc = call ver_mod M_KERN l
+  if ne rc 0
+    ret rc
+  end
+  kf = ld64 fp 3
+  l = sub kf 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  rc = call ver_mod M_EFI l
   ret rc
 endfn
 
@@ -537,33 +587,175 @@ fn vol_check -> i64 !hw
   ret 0
 endfn
 
-; ---------------------------------------------------------------- MBR
-fn mbr_entry b:buf o:i64 boot:i64 typ:i64 ss:i64 !hw
-  start = and ss 0xffffffff
-  size = shr ss 32
-  st8 b o boot
-  o1 = add o 1
-  st8 b o1 0xfe
-  o1 = add o 2
-  st8 b o1 0xff
-  o1 = add o 3
-  st8 b o1 0xff
-  o1 = add o 4
-  st8 b o1 typ
-  o1 = add o 5
-  st8 b o1 0xfe
-  o1 = add o 6
-  st8 b o1 0xff
-  o1 = add o 7
-  st8 b o1 0xff
-  o1 = add o 8
-  call p32 b o1 start
-  o1 = add o 12
-  call p32 b o1 size
+; ---------------------------------------------------------------- GPT
+; the CRC-32 the GPT uses, over n bytes at a
+fn crc32 a:i64 n:i64 -> i64 !hw
+  b = phys a n
+  c = 0xffffffff
+  for i 0 n
+    x = ld8 b i
+    c = xor c x
+    for k 0 8
+      t = and c 1
+      c = shr c 1
+      if ne t 0
+        c = xor c 0xedb88320
+      end
+    end
+  end
+  c = xor c 0xffffffff
+  ret c
 endfn
 
-fn mbr_build !hw
+; one half of a random GUID (version 4): half 0 or 1
+fn gpt_guid half:i64 -> i64 !hw
+  e = call ent_word
+  if eq half 0
+    e = and e 0x0fffffffffffffff
+    e = or e 0x4000000000000000
+  else
+    e = and e -193
+    e = or e 128
+  end
+  ret e
+endfn
+
+; partition i: its first and last sector and its type (two words) are at IS words 11 to 14
+fn gpt_entry i:i64 !hw
+  g = static GPTE
+  o = shl i 4
+  v = call is_get 13
+  st64 g o v
+  v = call is_get 14
+  q = add o 1
+  st64 g q v
+  q = add o 2
+  v = call gpt_guid 0
+  st64 g q v
+  q = add o 3
+  v = call gpt_guid 1
+  st64 g q v
+  q = add o 4
+  v = call is_get 11
+  st64 g q v
+  q = add o 5
+  v = call is_get 12
+  st64 g q v
+  q = shl i 7
+  q = add q 56
+  call gpt_name g q i
+endfn
+
+; the header for the table that lies at sector me, its other copy at sector alt and its entries at sector ent, in MB
+fn gpt_head me:i64 alt:i64 ent:i64 !hw
   m = static MB
+  g = static GPTE
+  ga = addr g
+  ma = addr m
+  s = call is_get 1
+  for i 0 64
+    st64 m i 0
+  end
+  st64 m 0 0x5452415020494645
+  st32 m 2 0x00010000
+  st32 m 3 92
+  st64 m 3 me
+  st64 m 4 alt
+  st64 m 5 34
+  v = sub s 34
+  st64 m 6 v
+  v = call is_get 10
+  st64 m 7 v
+  v = call is_get 15
+  st64 m 8 v
+  st64 m 9 ent
+  st32 m 20 128
+  st32 m 21 128
+  v = call crc32 ga 16384
+  st32 m 22 v
+  v = call crc32 ma 92
+  st32 m 4 v
+endfn
+
+; write n sectors and compare them with what comes back
+fn wr_ver lba:i64 n:i64 a:i64 -> i64 !hw
+  nb = shl n 9
+  w = phys a nb
+  rc = call d_write lba n w
+  if ne rc 0
+    ret rc
+  end
+  dev = call is_get 0
+  v = static VB
+  va = addr v
+  for i 0 n
+    l = add lba i
+    rc = call blk_rw dev 0 l 1 v
+    if ne rc 0
+      ret rc
+    end
+    o = shl i 9
+    o = add o a
+    x = phys o 512
+    ok = call bufeq v x 512
+    if eq ok 0
+      call is_T_E_MBR
+      call cnl
+      ret -1
+    end
+  end
+  ret 0
+endfn
+
+fn gpt_part i:i64 first:i64 size:i64 t0:i64 t1:i64 !hw
+  call is_set 11 first
+  l = add first size
+  l = sub l 1
+  call is_set 12 l
+  call is_set 13 t0
+  call is_set 14 t1
+  call gpt_entry i
+endfn
+
+; the tables, the second one first and sector 0 last: an interrupted install does not start
+fn gpt_write -> i64 !hw
+  g = static GPTE
+  ga = addr g
+  m = static MB
+  ma = addr m
+  for i 0 2048
+    st64 g i 0
+  end
+  a = call is_get 2
+  n = call is_get 3
+  call gpt_part 0 a n 0x11d2f81fc12a7328 0x3bc93ec9a0004bba
+  a = call is_get 4
+  n = call is_get 5
+  call gpt_part 1 a n 0x697664724e654f53 0x362a9f0b1c7de1a5
+  call gpt_part 2 CORE_AT CORE_ROOM 0x6e6f644921686148 0x4946456465654e74
+  x = call gpt_guid 0
+  call is_set 10 x
+  x = call gpt_guid 1
+  call is_set 15 x
+  s = call is_get 1
+  last = sub s 1
+  e2 = sub s 33
+  call gpt_head last 1 e2
+  rc = call wr_ver e2 32 ga
+  if eq rc 0
+    rc = call wr_ver last 1 ma
+  end
+  if eq rc 0
+    rc = call wr_ver 2 32 ga
+  end
+  if eq rc 0
+    call gpt_head 1 last 2
+    rc = call wr_ver 1 1 ma
+  end
+  if ne rc 0
+    ret rc
+  end
+  ; the protective MBR: GRUB's boot code, and one entry over the whole disk that tells old tools to keep off
   st = call mod_start M_MBR
   w = phys st 512
   for i 0 64
@@ -573,40 +765,20 @@ fn mbr_build !hw
   for i 440 510
     st8 m i 0
   end
-  sig = call is_get 10
-  call p32 m 440 sig
-  p1 = call is_get 2
-  s1 = call is_get 3
-  p2 = call is_get 4
-  s2 = call is_get 5
-  q1 = shl s1 32
-  q1 = or q1 p1
-  call mbr_entry m 446 0x80 0x0e q1
-  q2 = shl s2 32
-  q2 = or q2 p2
-  call mbr_entry m 462 0 0xda q2
+  s = sub s 1
+  if ugt s 0xffffffff
+    s = 0xffffffff
+  end
+  st8 m 448 2
+  st8 m 450 0xee
+  st8 m 451 0xff
+  st8 m 452 0xff
+  st8 m 453 0xff
+  call p32 m 454 1
+  call p32 m 458 s
   call p16 m 510 0xaa55
-endfn
-
-fn mbr_write -> i64 !hw
-  m = static MB
-  rc = call d_write 0 1 m
-  if ne rc 0
-    ret rc
-  end
-  dev = call is_get 0
-  v = static VB
-  rc = call blk_rw dev 0 0 1 v
-  if ne rc 0
-    ret rc
-  end
-  ok = call bufeq v m 512
-  if eq ok 0
-    call is_T_E_MBR
-    call cnl
-    ret -1
-  end
-  ret 0
+  rc = call wr_ver 0 1 ma
+  ret rc
 endfn
 
 ; ---------------------------------------------------------------- the steps
@@ -647,7 +819,7 @@ fn do_install -> i64 !hw
     ret 1
   end
   call is_T_S2
-  rc = call wr_mod M_CORE 1
+  rc = call wr_mod M_CORE CORE_AT
   r = call step_done rc
   if ne r 0
     ret 1
@@ -659,10 +831,13 @@ fn do_install -> i64 !hw
   kl = call mod_end M_KERN
   k0 = call mod_start M_KERN
   kl = sub kl k0
+  el = call mod_end M_EFI
+  e0 = call mod_start M_EFI
+  el = sub el e0
   vid = call ent_word
   vid = and vid 0xffffffff
   call fat_boot_sector p1 vid
-  rc = call fat_build cl kl
+  rc = call fat_build cl kl el
   if ne rc 0
     call is_T_E_PAY
     call cnl
@@ -697,6 +872,9 @@ fn do_install -> i64 !hw
   call is_T_S7
   rc = call fat_verify p1
   if eq rc 0
+    rc = call ver_mod M_CORE CORE_AT
+  end
+  if eq rc 0
     l = add p2 16
     rc = call ver_mod M_ASSETS l
   end
@@ -712,8 +890,7 @@ fn do_install -> i64 !hw
     ret 1
   end
   call is_T_S8
-  call mbr_build
-  rc = call mbr_write
+  rc = call gpt_write
   r = call step_done rc
   if ne r 0
     ret 1

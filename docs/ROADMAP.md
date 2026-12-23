@@ -111,7 +111,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution **Done in QEMU for the disc; the installer still writes a BIOS drive. The size is the one the firmware left on, and the frame is stretched to it.** | the ISO test passes under OVMF with no Bochs adapter | L |
+| 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution **Done in QEMU, for the disc and for installed drives. The size is the one the firmware left on, and the frame is stretched to it.** | the ISO test passes under OVMF with no Bochs adapter | L |
 | 4.2 | Interrupt-driven USB with hubs, hot plug and error recovery | keyboard behind a hub, unplugged and plugged back in | M |
 | 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log | desktop, keyboard, mouse and disk list work | M, needs Hugo |
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |
