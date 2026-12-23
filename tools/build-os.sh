@@ -23,7 +23,7 @@ echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
 for f in theme glass liquid ux icons desk; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
-for f in draw exec virgl svga_stub; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
+for f in draw exec virgl svga; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
 python3 gpu/gen.py build/gpu_shaders.p
 # AI (VEGA, Reflex) and the core apps, as in tools/build-boot.sh
 python3 tools/genvega.py build/vegatexts.p
@@ -50,7 +50,7 @@ for f in $(cat kernel/PARTS); do
     *) KP="$KP kernel/$f" ;;
   esac
 done
-PARTS_LIST="kernel/boot.p $HW boot/blkglue.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p shell/agentui.p boot/gfx.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga_stub.p build/gpu_exec.p boot/main.p shell/persist.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/blkglue.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p shell/agentui.p boot/gfx.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p shell/persist.p build/model_static.p boot/os.p"
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
