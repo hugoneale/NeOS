@@ -850,9 +850,67 @@ fn sys_read !hw
   end
 endfn
 
+; Sound: the card is brought up when the desktop first shows, with the NeOS chime, and the mixer is fed on every tick of the shell.
+; SNDT words: 0 tried, 1 last volume + 1
+static SNDT 16
+fn snd_tick !hw
+  w = static SNDT
+  st = call gget G_STAGE
+  a = ld64 w 0
+  if eq a 0
+    if ne st ST_DESK
+      ret
+    end
+    st64 w 0 1
+    k = call mix_init
+    call sys_set SYS_SND k
+    if ne k 0
+      call sys_set SYS_SNDGO 1
+    end
+  end
+  k = call sys_get SYS_SND
+  if eq k 0
+    ret
+  end
+  v = call ss_get S_VOL
+  m = call ss_get S_MUTE
+  if ne m 0
+    v = 0
+  end
+  v = add v 1
+  l = ld64 w 1
+  if ne l v
+    st64 w 1 v
+    v = sub v 1
+    call mix_master v
+  end
+  g = call sys_get SYS_SNDGO
+  if ne g 0
+    call sys_set SYS_SNDGO 0
+    v = call ss_get S_SYSVOL
+    v = mul v 256
+    v = udiv v 100
+    if ne v 0
+      x = call chime_play v
+    end
+    ; for the tests: what plays
+    outb 0xe9 10
+    outb 0xe9 115
+    outb 0xe9 110
+    outb 0xe9 100
+    k = add k 48
+    outb 0xe9 k
+    outb 0xe9 10
+  end
+  n = call mix_nbusy
+  call sys_set SYS_SNDN n
+  x = call mix_poll
+endfn
+
 static PSG 8
 fn pst_tick !hw
   call sys_read
+  call snd_tick
   rt = call ticks_now
   rt = mul rt 10
   call vega_clock rt

@@ -13,7 +13,9 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 DISK = 'build/os-test.img'
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
-EX = ['-device', 'virtio-net-pci,netdev=n0', '-netdev', 'user,id=n0']
+WAV = 'build/os-sound.wav'
+EX = ['-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0', '-audiodev', 'wav,id=snd0,path=%s,out.frequency=44100' % WAV,
+      '-device', 'virtio-net-pci,netdev=n0', '-netdev', 'user,id=n0']
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []
 def check(ok, what):
@@ -59,6 +61,12 @@ def red_bands(img):
     rows = m.sum(axis=1) >= 4
     return int(((rows[1:]) & (~rows[:-1])).sum() + rows[0])
 
+# the sound card was found, and the NeOS chime was heard when the desktop showed (the recording QEMU made of the first boot)
+check('snd1' in open('build/os-boot1.log').read(), 'the desktop starts the sound card')
+raw = open(WAV, 'rb').read()[44:]
+heard = np.frombuffer(raw[:len(raw) // 2 * 2], '<i2')
+loud = int((np.abs(heard.astype(np.int32)) > 300).sum()) / 88200
+check(loud > 0.5, 'the chime can be heard (%.1f s of sound)' % loud)
 q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
 try:
     q.wait_for('A', 1, 90); time.sleep(1)                      # an existing drive asks for the password first
