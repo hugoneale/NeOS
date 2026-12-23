@@ -231,6 +231,11 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   end
   l = static UAL
   n = ua_get(win, UA_LEN) / 8
+  ; the program is still being read from the drive or has not drawn yet: say so, or the window shows up blank
+  if n == 0
+    dkc(F_BODY, x, w, y + h / 2 - 8, AT_PROG_OPENING, th_muted())
+    ret 1
+  end
   o = win * 2048
   i = 0
   bot = h - 8
