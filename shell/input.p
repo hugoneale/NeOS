@@ -405,6 +405,29 @@ fn key_start c:i64
   call gset G_QLEN n
 endfn
 
+; 0..3 for the keys 1..4, with or without Shift; -1 otherwise
+fn screen_digit c:i64 -> i64
+  d = sub 0 1
+  if ge c 49
+    if le c 52
+      d = sub c 49
+    end
+  end
+  if eq c 33
+    d = 0
+  end
+  if eq c 64
+    d = 1
+  end
+  if eq c 35
+    d = 2
+  end
+  if eq c 36
+    d = 3
+  end
+  ret d
+endfn
+
 fn key_desk c:i64 mods:i64
   s = call gget G_START
   f = call gget G_FOCUS
@@ -415,6 +438,22 @@ fn key_desk c:i64 mods:i64
   if eq mods 4
     if eq c 32
       call start_toggle
+      ret
+    end
+  end
+  ; Super+1..4 shows a virtual screen; with Shift the focused window goes there too
+  msu = and mods 1
+  if ne msu 0
+    scr = call screen_digit c
+    if ge scr 0
+      msh = and mods 8
+      if ne msh 0
+        if ne f 0
+          call wm_send f scr
+          ret
+        end
+      end
+      call wm_screen scr
       ret
     end
   end
@@ -853,6 +892,16 @@ fn menu_do m:i64 i:i64
     end
     if eq i 2
       call wm_tile
+    end
+    if ge i 3
+      n = call wm_screen_now
+      n = add n 1
+      n = urem n NSCR
+      if eq i 3
+        call wm_screen n
+      else
+        call wm_send f n
+      end
     end
   end
   if eq m 5
