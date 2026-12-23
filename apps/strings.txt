@@ -18,11 +18,11 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.4 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.5 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.4.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.5.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -106,7 +106,7 @@ EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scroll.
+TERM_WELCOME|NeOS Terminal 0.5 (neosh). Type help for commands. Left/Right scroll.
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
@@ -118,10 +118,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.4.0 neosh 0.4 built with P-Type 1.1
+TERM_VER|NeOS 0.5.0 neosh 0.5 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.4.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.5.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -307,9 +307,9 @@ ST_PW_SHORT|Use at least 4 characters
 ST_PW_FIELD|Click a field, then type
 ST_GS|Run Getting Started again
 ST_UPD|Check for updates
-ST_UPD_OK|NeOS 0.4.0 is the newest release.
+ST_UPD_OK|NeOS 0.5.0 is the newest release.
 ST_NAME|NeOS
-ST_VER|Version 0.4.0
+ST_VER|Version 0.5.0
 ST_PTYPE|Built with P-Type 1.1
 ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
 ST_DRIVE|Drive

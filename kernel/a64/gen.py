@@ -3,7 +3,7 @@
 (core P-Type has no string literals), and the exception-class names for the panic bundle."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.3 (P-Type) kernel, AArch64
+BANNER|NeOS 0.5.0 (P-Type) kernel, AArch64
 BOOTMODE|boot: EL1, serial up
 PANIC|NEOS-PANIC 1
 PANIC_END|END-PANIC

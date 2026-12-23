@@ -218,3 +218,43 @@ fn sheet_depth x:i64 y:i64 w:i64 h:i64 a:i64
     veil(x, y, w, h, 14, 14 << 24 | 0xb0707c)
   end
 endfn
+
+; the same from left to right over a plain box: strong where words stand, nothing where the picture should be seen
+fn veil_side x:i64 y:i64 w:i64 h:i64 ca:i64
+  fb = static FB
+  W = gget(G_W)
+  H = gget(G_H)
+  col = ca & 0xffffff
+  a0 = ca >> 40
+  a1 = (ca >> 24) & 0xffff
+  gpu = gq_on()
+  i = 0
+  while i < w
+    al = a0 + (a1 - a0) * i / imax(w - 1, 1)
+    n = 1
+    while i + n < w
+      if a0 + (a1 - a0) * (i + n) / imax(w - 1, 1) != al
+        break
+      end
+      n += 1
+    end
+    if al > 0
+      if gpu != 0
+        fx_rect(x + i, y, n, h, 0)
+        gq_fill(col, al)
+      else
+        x0 = clamp(x + i, 0, W)
+        x1 = clamp(x + i + n, 0, W)
+        y0 = clamp(y, 0, H)
+        y1 = clamp(y + h, 0, H)
+        for py y0 y1
+          o = py * W
+          for px x0 x1
+            fb.u32[o + px] = mix(fb.u32[o + px], col, al)
+          end
+        end
+      end
+    end
+    i += n
+  end
+endfn

@@ -76,14 +76,15 @@ def setup_boxes(step, **more):
     if step < 5: b['a step to come'] = (552, 625, 596, 643)
     return b
 ROW = {'row': (884, 421, 980, 439), 'row text': (884, 444, 1150, 460)}
-LOGIN = {'clock': (840, 88, 1080, 180), 'card text': (890, 627, 1030, 645), 'crew': (1010, 789, 1100, 807)}
+LOGIN = {'clock': (96, 280, 520, 470), 'greeting': (96, 200, 330, 236), 'date': (96, 522, 450, 552), 'network': (140, 586, 230, 604), 'name': (1530, 444, 1690, 478), 'button': (1580, 596, 1636, 614),
+         'crew': (96, 858, 416, 876), 'crew name': (114, 966, 178, 986), 'crew text': (114, 992, 260, 1008), 'restart': (1492, 991, 1550, 1008), 'power off': (1686, 991, 1766, 1008)}
 OPEN, WALK = [], ['T'] * 6
 for step, press in enumerate([[], keys(13), typed('Neo') + keys(13), typed('secret12') + keys(13), keys(13), keys(13)]):
     WALK = WALK + press
     OPEN.append((f'setup {step + 1}', WALK, setup_boxes(step, **(ROW if step in (3,) else {}))))
 del OPEN[2][2]['button']      # dimmed until something is typed
 SIGN = WALK + keys(13) + ['T', 'R'] * 30
-OPEN += [('sign-in', SIGN, LOGIN), ('sign-in, wrong password', SIGN + typed('nope') + keys(13), LOGIN)]
+OPEN += [('sign-in', SIGN, LOGIN), ('sign-in, wrong password', SIGN + typed('nope') + keys(13), dict(LOGIN, warning=(1486, 655, 1730, 674)))]
 def opened(job):
     (name, steps, boxes), dark = job
     p = subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join([f'P 0 {dark}'] + steps + ['M 1800 500', 'T', 'R', 'S']) + '\n').encode(), capture_output=True)
