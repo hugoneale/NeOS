@@ -222,6 +222,13 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bk[0] = 43
   btns(4, bx + 258, top, 40, m1)
   btn(5, bx + 304, top, 64, AT_VIEW_FIT)
+  if as_get(win, I_INO) == 0
+    ux_off(bx, top, 100, 36, T_W_NOIMG)
+    ux_off(bx + 108, top, 80, 36, T_W_NOIMG)
+    ux_off(bx + 212, top, 40, 36, T_W_NOIMG)
+    ux_off(bx + 258, top, 40, 36, T_W_NOIMG)
+    ux_off(bx + 304, top, 64, 36, T_W_NOIMG)
+  end
   ino = as_get(win, I_INO)
   iw = as_get(win, I_W)
   ih = as_get(win, I_H)

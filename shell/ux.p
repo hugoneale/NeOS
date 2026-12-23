@@ -19,7 +19,6 @@ const UX_START 1
 const UX_SEARCH 2
 const UX_DOCK 3
 const UX_AGENT 20
-const UX_NET 25
 const UX_CLOCK 26
 const UX_MENUT 30
 const UX_ITEM 40
@@ -29,7 +28,6 @@ const UX_OPT 71
 const UX_BLOCK 999
 const UX_OFF 1024
 const UX_WINBTN 3001
-const UX_POWER 90
 
 ; ---------------------------------------------------------------- the table of controls on screen
 const UX_MAX 511
@@ -332,9 +330,9 @@ endfn
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   d = th_dark()
   if d != 0
-    sty(8, 0x1b1218, 150)
+    sty(8, th_card(), 150)
   else
-    sty(8, 0xffffff, 150)
+    sty(8, th_card(), 170)
   end
   fb = static FB
   flat(fb, x, y, w, h)

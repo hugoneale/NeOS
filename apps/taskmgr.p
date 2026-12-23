@@ -189,6 +189,14 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
   btn(3, x + w - 24 - 130, top, 130, AT_TM_END)
   nm = static TMT
   sel = as_get(win, K_SEL)
+  if sel > 0
+    if wget(sel, W_USED) == 0
+      sel = 0
+    end
+  end
+  if sel <= 0
+    ux_off(x + w - 24 - 130, top, 130, 36, T_W_NOTASK)
+  end
   ry = hy + 34
   n = 0
   for i 1 WMAXW

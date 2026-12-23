@@ -170,19 +170,23 @@ const T_LOAD 166
 const T_MEM 167
 const T_W_MARBLE 168
 const T_W_UNDO 169
-const T_W_RADIO 170
-const T_W_WIPE 171
-const T_W_SEND 172
-const T_DRAWER 173
-const T_ALLAPPS 174
-const T_HIVE_ASK1 175
-const T_W_WEB 176
-const T_W_PAUSED 177
-const T_W_PAIR 178
-const T_W_NOPANEL 179
-const T_M_ONTOP 180
-const T_M_DOCK 181
-const T_W_VEGA 182
+const T_W_NOBACK 170
+const T_W_NOPASTE 171
+const T_W_NOTASK 172
+const T_W_NOIMG 173
+const T_W_RADIO 174
+const T_W_WIPE 175
+const T_W_SEND 176
+const T_DRAWER 177
+const T_ALLAPPS 178
+const T_HIVE_ASK1 179
+const T_W_WEB 180
+const T_W_PAUSED 181
+const T_W_PAIR 182
+const T_W_NOPANEL 183
+const T_M_ONTOP 184
+const T_M_DOCK 185
+const T_W_VEGA 186
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1254,6 +1258,37 @@ fn text k:i64 -> i64
     st64 b 3 0x6f646e75206f7420
     st64 b 4 0x2e
     n = 33
+  end
+  ; 'This is where you started.'
+  if eq k T_W_NOBACK
+    st64 b 0 0x2073692073696854
+    st64 b 1 0x6f79206572656877
+    st64 b 2 0x6574726174732075
+    st64 b 3 0x2e64
+    n = 26
+  end
+  ; 'Copy a file first.'
+  if eq k T_W_NOPASTE
+    st64 b 0 0x6620612079706f43
+    st64 b 1 0x7372696620656c69
+    st64 b 2 0x2e74
+    n = 18
+  end
+  ; 'Choose an app in the list first.'
+  if eq k T_W_NOTASK
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x6e6920707061206e
+    st64 b 2 0x73696c2065687420
+    st64 b 3 0x2e74737269662074
+    n = 32
+  end
+  ; 'Open a picture from Files first.'
+  if eq k T_W_NOIMG
+    st64 b 0 0x702061206e65704f
+    st64 b 1 0x6620657275746369
+    st64 b 2 0x656c6946206d6f72
+    st64 b 3 0x2e74737269662073
+    n = 32
   end
   ; 'This switch is not connected to the driver yet'
   if eq k T_W_RADIO

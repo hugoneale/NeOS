@@ -317,13 +317,58 @@ fn ic_glyph a:i64
     ic_l(5, 15, 4, 20)
     ic_l(13, 7, 17, 11)
   end
-  if a >= 29
+  ; 29 copy 30 paste 31 delete 32 getting started
+  if a == 29
+    ic_box(4, 8, 15, 21)
+    ic_l(9, 8, 9, 3)
+    ic_l(9, 3, 20, 3)
+    ic_l(20, 3, 20, 16)
+    ic_l(20, 16, 15, 16)
+  end
+  if a == 30
+    ic_box(5, 5, 19, 21)
+    ic_box(9, 3, 15, 7)
+  end
+  if a == 31
+    ic_l(4, 6, 20, 6)
+    ic_l(9, 6, 9, 3)
+    ic_l(9, 3, 15, 3)
+    ic_l(15, 3, 15, 6)
+    ic_l(6, 6, 7, 21)
+    ic_l(7, 21, 17, 21)
+    ic_l(17, 21, 18, 6)
+    ic_l(10, 10, 10, 17)
+    ic_l(14, 10, 14, 17)
+  end
+  if a == 32
+    ic_l(6, 3, 6, 21)
+    ic_l(6, 4, 18, 4)
+    ic_l(18, 4, 15, 9)
+    ic_l(15, 9, 18, 14)
+    ic_l(18, 14, 6, 14)
+  end
+  ; 33 home 34 downloads
+  if a == 33
+    ic_l(3, 12, 12, 4)
+    ic_l(12, 4, 21, 12)
+    ic_l(6, 10, 6, 20)
+    ic_l(6, 20, 18, 20)
+    ic_l(18, 20, 18, 10)
+    ic_l(12, 20, 12, 15)
+  end
+  if a == 34
+    ic_l(12, 3, 12, 15)
+    ic_l(7, 10, 12, 15)
+    ic_l(12, 15, 17, 10)
+    ic_l(4, 20, 20, 20)
+  end
+  if a >= 40
     ic_glyph2(a)
   end
 endfn
-; 29 pin 30 pause 31 go on 32 Hive 33 system resources 34 Jepa and kernel 35 devices 36 personalise 37 quick settings 38 memory 39 drive 40 restart
+; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart
 fn ic_glyph2 a:i64
-  if a == 29
+  if a == 40
     ic_l(8, 4, 16, 4)
     ic_l(9, 4, 9, 11)
     ic_l(15, 4, 15, 11)
@@ -332,16 +377,16 @@ fn ic_glyph2 a:i64
     ic_l(6, 14, 18, 14)
     ic_l(12, 14, 12, 20)
   end
-  if a == 30
+  if a == 41
     ic_l(9, 5, 9, 19)
     ic_l(15, 5, 15, 19)
   end
-  if a == 31
+  if a == 42
     ic_l(8, 5, 18, 12)
     ic_l(18, 12, 8, 19)
     ic_l(8, 19, 8, 5)
   end
-  if a == 32
+  if a == 43
     ic_box(5, 8, 19, 19)
     ic_l(12, 4, 12, 8)
     ic_dot(12, 4, 2)
@@ -350,14 +395,14 @@ fn ic_glyph2 a:i64
     ic_l(2, 12, 2, 15)
     ic_l(22, 12, 22, 15)
   end
-  if a == 33
+  if a == 44
     ic_l(3, 13, 7, 13)
     ic_l(7, 13, 10, 5)
     ic_l(10, 5, 14, 19)
     ic_l(14, 19, 17, 13)
     ic_l(17, 13, 21, 13)
   end
-  if a == 34
+  if a == 45
     ic_box(7, 7, 17, 17)
     ic_dot(12, 12, 3)
     ic_l(10, 3, 10, 7)
@@ -369,12 +414,12 @@ fn ic_glyph2 a:i64
     ic_l(17, 10, 21, 10)
     ic_l(17, 14, 21, 14)
   end
-  if a == 35
+  if a == 46
     ic_box(3, 5, 16, 14)
     ic_l(6, 18, 12, 18)
     ic_box(15, 9, 21, 20)
   end
-  if a == 36
+  if a == 47
     ic_ring(12, 12, 9)
     ic_dot(8, 10, 2)
     ic_dot(12, 7, 2)
@@ -382,13 +427,13 @@ fn ic_glyph2 a:i64
     ic_l(12, 21, 14, 16)
     ic_l(14, 16, 20, 15)
   end
-  if a == 37
+  if a == 48
     ic_l(4, 7, 20, 7)
     ic_l(4, 17, 20, 17)
     ic_ring(9, 7, 2)
     ic_ring(15, 17, 2)
   end
-  if a == 38
+  if a == 49
     ic_box(3, 7, 21, 16)
     ic_l(7, 10, 7, 13)
     ic_l(12, 10, 12, 13)
@@ -397,12 +442,12 @@ fn ic_glyph2 a:i64
     ic_l(12, 16, 12, 19)
     ic_l(18, 16, 18, 19)
   end
-  if a == 39
+  if a == 50
     ic_box(3, 6, 21, 18)
     ic_l(3, 13, 21, 13)
     ic_dot(17, 15, 2)
   end
-  if a == 40
+  if a == 51
     ic_ring(12, 12, 8)
     ic_l(20, 4, 20, 9)
     ic_l(20, 9, 15, 9)

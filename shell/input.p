@@ -670,7 +670,7 @@ fn shell_move x:i64 y:i64
   if ne om 0
     k = call ux_key x y
     t = sub k UX_MENUT
-    if ult t 6
+    if ult t 7
       t = add t 1
       call gset G_MENU t
     end
@@ -850,10 +850,9 @@ fn menu_do m:i64 i:i64
     if eq i 1
       call launch 4
     end
-    if ge i 2
-      p = sub i 2
-      call power_do p
-    end
+  end
+  if eq m 6
+    call power_do i
   end
   if eq m 1
     if eq i 0
@@ -999,7 +998,7 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     t = sub id UX_MENUT
-    if ult t 6
+    if ult t 7
       t = add t 1
       if ne t om
         call gset G_MENU t
@@ -1010,7 +1009,7 @@ fn shell_click x:i64 y:i64 key:i64
   kw = shr key 12
   if eq kw 0
     t = sub id UX_MENUT
-    if ult t 6
+    if ult t 7
       t = add t 1
       call gset G_MENU t
       call gset G_START 0
@@ -1022,15 +1021,6 @@ fn shell_click x:i64 y:i64 key:i64
         call launch t
         ret
       end
-    end
-    t = sub id UX_POWER
-    if ult t 3
-      call power_do t
-      ret
-    end
-    if eq id UX_NET
-      call settings_open 2
-      ret
     end
     if eq id UX_CLOCK
       call settings_open 6

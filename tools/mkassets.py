@@ -16,12 +16,15 @@ OUT_W = {'300': 'Light', '400': 'Regular', '500': 'Medium', '600': 'SemiBold'}
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-%s.ttf'
 # code points above ASCII, packed into single bytes 128.. (gentexts.py uses the same table)
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
+# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark, the sign-in clock and the start-up
 FONTS = [  # name, file, px
-    ('F_BODY', OUTFIT % '400', 18), ('F_SMALL', OUTFIT % '400', 16), ('F_ROWT', OUTFIT % '500', 22),
+    ('F_BODY', INTER % 'Regular', 16), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'Medium', 20),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
-    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', OUTFIT % '500', 31),
-    ('F_BTN', OUTFIT % '500', 18), ('F_CLOCK', OUTFIT % '300', 150), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', OUTFIT % '500', 14),
+    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
+    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', OUTFIT % '300', 150), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
 ]
+# px added above the baseline, so Inter's letters sit in the middle of the lines the screens were laid out for
+DROP = {'F_BODY': 2, 'F_SMALL': 1, 'F_ROWT': 3, 'F_H2': 3, 'F_BTN': 2, 'F_TINY': 1}
 BG = (253, 246, 246)
 
 def font_blob(path, px):
@@ -145,6 +148,7 @@ def main(out_bin, out_p):
         while len(pack) % 16: pack.append(0)
     for name, path, px in FONTS:
         recs, bmps, asc, desc = font_blob(path, px)
+        asc += DROP.get(name, 0)
         align(); base = len(pack)
         tbl = b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
         pack += tbl + bmps

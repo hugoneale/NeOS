@@ -24,11 +24,6 @@ const UX_BACK 271
 const SCRW 136      ; the four screen buttons in the top left bar
 static DKS 32
 
-; an app in the bars and the drawer: the one tile there is (apps/sdk.p)
-fn desk_app a:i64 x:i64 y:i64 s:i64
-  app_tile(a, x, y, s)
-endfn
-
 fn desk_card x:i64 y:i64 w:i64 h:i64 r:i64
   fb = static FB
   sty(r, th_ink(), 18)
@@ -143,6 +138,42 @@ fn desk_topright
   ink = th_ink()
   W = gget(G_W)
   x = W - BARX - 10
+  ; power: lock, restart, shut down
+  mx = static MX
+  mx.u64[6] = W - BARX - 260
+  if gget(G_MENU) == 7
+    rrect(x - 38, 11, 36, 34, pk(8, ink, 30))
+  end
+  ic(18, x - 31, 17, 22, ink)
+  ux_hit(UX_MENUT + 6, x - 40, 10, 40, 36)
+  ; the network's state and the quick settings are one control
+  x -= 112
+  if pn_shown(A_CTL) != 0
+    rrect(x, 11, 68, 34, pk(8, th_acc(), 60))
+  end
+  ns = gget(G_NET)
+  lit = 0
+  if ns == 1
+    lit = 1
+  end
+  if ns == 2
+    lit = 3
+  end
+  if ns == 3
+    lit = 4
+  end
+  for i 0 4
+    al = 70
+    if i < lit
+      al = 235
+    end
+    bh = i * 4 + 5
+    rrect(x + 8 + i * 6, 37 - bh, 4, bh, pk(1, ink, al))
+  end
+  ic(48, x + 38, 17, 22, ink)
+  ux_hit(UX_CTL, x, 10, 68, 36)
+  rrect(x - 8, 18, 1, 20, pk(0, ink, 90))
+  x -= 14
   for i 0 4
     a = A_VEGA
     if i == 1
@@ -167,13 +198,13 @@ fn desk_topright
     ux_hit(UX_AGENT + i, ax + i * 46, 8, 46, 40)
   end
   st = T_HIVE_OFF
-  hu = HUE_ORANGE
+  hu = PU_AMBER
   if agx_have() != 0
     st = T_HIVE_ON
-    hu = HUE_GREEN
+    hu = PU_GREEN
     if agx_pending() != 0
       st = T_HIVE_ASK1
-      hu = HUE_PINK
+      hu = PU_ROSE
     end
   end
   pw = utw(F_SMALL, T_HIVE) + utw(F_SMALL, st) + 52
@@ -209,7 +240,7 @@ fn desk_bottom
   for i 0 PINS
     a = i + 1
     ix = mx0 + 12 + i * 52
-    desk_app(a, ix, y + 6, 38)
+    app_tile(a, ix, y + 6, 38)
     ux_hit(UX_DOCK + a, ix - 5, y + 2, 48, 48)
     id = wm_find(a)
     if id != 0
@@ -239,8 +270,8 @@ fn desk_bottom
   bw = sb_w()
   drawer = gget(G_START)
   if drawer != 0
-    halo(sx, y + 6, bw, 40, (20 << 16) | 10, (200 << 24) | hue_deep(HUE_BLUE))
-    rrect(sx - 2, y + 4, bw + 4, 44, pk(22, hue_deep(HUE_PINK), 200))
+    halo(sx, y + 6, bw, 40, (20 << 16) | 10, (200 << 24) | hue_deep(PU_BLUE))
+    rrect(sx - 2, y + 4, bw + 4, 44, pk(22, hue_deep(PU_ROSE), 200))
   end
   rrect(sx, y + 6, bw, 40, pk(20, th_card(), 236))
   rrect(sx, y + 6, bw, 40, pk(20, ink, 14))
@@ -258,7 +289,7 @@ fn desk_bottom
     desk_box(sx + 48 + v, y + 15, 2, 22, th_acc(), 1)
   end
   ux_hit(UX_SEARCH, sx, y + 6, bw, 40)
-  ; network, controls, load at a glance, clock
+  ; load at a glance, clock
   cn = clock_str()
   b = static TBC
   sl = slice b 0 cn
@@ -278,38 +309,12 @@ fn desk_bottom
     load = sys_get(SYS_LOAD)
     mem = sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1)
   end
-  pn_curve(lx + 4, y + 23, (110 << 16) | 16, 0, 100, HUE_GREEN)
+  pn_curve(lx + 4, y + 23, (110 << 16) | 16, 0, 100, PU_GREEN)
   rrect(lx + 4, y + 42, 110, 3, pk(1, ink, 40))
   if mem > 0
-    rrect(lx + 4, y + 42, 110 * mem / 100, 3, pk(1, hue_deep(HUE_VIOLET), 256))
+    rrect(lx + 4, y + 42, 110 * mem / 100, 3, pk(1, hue_deep(PU_VIOLET), 256))
   end
   ux_hit(UX_RES, lx - 4, y + 4, 126, 44)
-  gx = lx - 50
-  if pn_shown(A_CTL) != 0
-    rrect(gx, y + 8, 38, 36, pk(8, th_acc(), 60))
-  end
-  ic(4, gx + 8, y + 15, 22, ink)
-  ux_hit(UX_CTL, gx, y + 6, 40, 40)
-  ns = gget(G_NET)
-  lit = 0
-  if ns == 1
-    lit = 1
-  end
-  if ns == 2
-    lit = 3
-  end
-  if ns == 3
-    lit = 4
-  end
-  for i 0 4
-    al = 70
-    if i < lit
-      al = 235
-    end
-    bh = i * 4 + 6
-    rrect(gx - 34 + i * 7, y + 35 - bh, 4, bh, pk(1, ink, al))
-  end
-  ux_hit(UX_NET, gx - 42, y + 6, 40, 40)
 endfn
 
 ; the name of a pinned app, above it
@@ -374,6 +379,9 @@ fn dr_files mx:i64 -> i64
         nl = vfs_name(i, nb)
         s = slice nb 0 nl
         ok = dr_has(s)
+      else
+        ; without a search only what is the user's own
+        ok = vfs_is_under(i, files_path(AT_P_HOME))
       end
       if ok != 0
         if bin != 0
@@ -468,10 +476,10 @@ fn dr_file i:i64 x:i64 y:i64
   f = static DRF
   ino = f.u64[i]
   nb = static DRN
-  hu = HUE_ORANGE
+  hu = PU_AMBER
   k = file_kind(ino)
   if k == 2
-    hu = HUE_PINK
+    hu = PU_ROSE
   end
   rrect(x, y, 112, 76, pk(8, hue_pale(hu), 256))
   rrect(x, y, 112, 76, pk(8, hue_deep(hu), 16))
@@ -561,7 +569,7 @@ fn draw_start fb:buf
         end
         cx = bx + i * 148
         rrect(cx, top + 28, 136, 84, pk(12, ink, 10))
-        desk_app(a, cx + 46, top + 36, 44)
+        app_tile(a, cx + 46, top + 36, 44)
         utc(F_TINY, F_TINY_ASC, cx + 68, top + 88, T_APP0 + a, ink)
         ux_hit(UX_PIN + a, cx, top + 28, 136, 84)
       end
@@ -589,7 +597,7 @@ fn draw_start fb:buf
       if show != 0
         ix = bx + n % 5 * 118
         iy = gy + 34 + n / 5 * 96
-        desk_app(a, ix + 32, iy, 48)
+        app_tile(a, ix + 32, iy, 48)
         utc(F_TINY, F_TINY_ASC, ix + 56, iy + 56, T_APP0 + a, ink)
         ux_hit(UX_PIN + a, ix, iy - 6, 114, 86)
         n += 1
@@ -603,7 +611,7 @@ fn draw_start fb:buf
           if n < 9
             iy = top + n * 48
             dr_row(UX_PIN + a, bx, iy, n)
-            desk_app(a, bx + 12, iy + 6, 32)
+            app_tile(a, bx + 12, iy + 6, 32)
             r = t_body(bx + 60, iy + 12, T_APP0 + a, ink)
             n += 1
           end
@@ -623,7 +631,7 @@ fn draw_start fb:buf
           if n < 9
             iy = top + n * 48
             dr_row(UX_DSET + i, bx, iy, n)
-            ic(set_glyph(i), bx + 16, iy + 10, 24, hue_deep(HUE_BLUE))
+            ic(set_glyph(i), bx + 16, iy + 10, 24, hue_deep(PU_BLUE))
             dk(F_BODY, bx + 60, iy + 12, AT_ST_SYSTEM + i, ink)
             dkr(F_TINY, bx + 566, iy + 15, AT_DR_INSET, mut)
             n += 1
@@ -639,7 +647,7 @@ fn draw_start fb:buf
         iy = top + i * 48
         dr_row(UX_DFILE + i, bx, iy, i)
         ino = f.u64[i]
-        ic(5, bx + 16, iy + 10, 24, hue_deep(HUE_ORANGE))
+        ic(5, bx + 16, iy + 10, 24, hue_deep(PU_AMBER))
         nl = vfs_name(ino, nb)
         s = slice nb 0 nl
         dtf(F_BODY, bx + 60, iy + 12, s, fit(300, ink))
@@ -652,37 +660,18 @@ fn draw_start fb:buf
       dk(F_BODY, bx, top + 12, AT_DR_NONE, mut)
     end
   end
-  ; the right column: files, and the ways to leave
+  ; the right column: files
   rx = x + SP_W - 24 - 236
   rrect(rx - 20, y + 65, 1, SP_H - 74, pk(0, th_line(), 256))
   if tab != 2
     dk(F_BTN, rx, top, AT_DR_RECENT, ink)
-    n = dr_files(4)
+    n = dr_files(6)
     for i 0 n
       dr_file(i, rx + i % 2 * 124, top + 30 + i / 2 * 112)
     end
     if n == 0
       dk(F_SMALL, rx, top + 34, AT_DR_NOFILE, mut)
     end
-  end
-  qy = y + SP_H - 150
-  rrect(rx, qy, 236, 1, pk(0, th_line(), 256))
-  dk(F_BTN, rx, qy + 14, AT_DR_QUICK, ink)
-  for i 0 3
-    hu = HUE_ORANGE
-    g = 21
-    if i == 1
-      hu = HUE_GREEN
-      g = 40
-    end
-    if i == 2
-      hu = HUE_PINK
-      g = 18
-    end
-    px = rx + i * 80
-    tile(g, px + 16, qy + 46, 44, hu)
-    utc(F_TINY, F_TINY_ASC, px + 38, qy + 98, T_P0 + i, ink)
-    ux_hit(UX_POWER + i, px, qy + 42, 76, 78)
   end
 endfn
 
@@ -727,10 +716,6 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     end
   end
   if id == UX_CTL
-    pn_toggle(A_CTL)
-    ret 1
-  end
-  if id == UX_NET
     pn_toggle(A_CTL)
     ret 1
   end

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The control walk (docs/ROADMAP.md, Milestone 1): every control the shell and the apps register is pressed, and a control
 that changes nothing fails. Two runs differ only in the press: one points at the control, the other also clicks it, and
-the frames must differ. It also measures every live control and fails one smaller than the floor.
+the frames must differ by more than the blur's rounding (2 levels). SECOND gives a control another state to prove itself in. It also measures every live control and fails one smaller than the floor.
 Run: python3 tests/test_controls.py [name ...]  (build the simulator first)"""
 import os, subprocess, sys
+import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -44,29 +45,56 @@ def go(state, *path):
     return state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
-SEARCH, NET, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 25, 26, 30, 200, 222, 223, 274, 280
+SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
 STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
     'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
     'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], PANELB + 1), 'devices': go([], PANELB + 2),
     'personalise': go([], PANELB + 3),
-    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5),
+    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6),
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
     'terminal': app('term'), 'images': app('images'),
 }
-for i, y in enumerate(range(172, 172 + 9 * 46, 46)):
-    STATES[f'settings {i + 1}'] = then(app('sett'), 242 + 34, y + 34) if i else app('sett')
+for i in range(9):
+    STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
 
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
-# a choice that is already made: pressing it again rightly changes nothing
-CHOSEN = {('personalise', 11)}
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
+
+# states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
+SECOND = {
+    'personalise': [go(STATES['personalise'], (2, 12))],                            # another theme chosen
+    'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
+    'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
+    'files': [then(app('files'), 256, 231)],                                        # another folder open
+    'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
+    'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
+    'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
+}
+for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
+SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
+P = STATES['settings 2']
+SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
+# nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
+NO_CHANGE = {('terminal', 1), ('settings 4', 50)}
+
+def changed(state, x, y):
+    """None if it crashed, else whether the press changed the frame"""
+    a, b = press(state, x, y, False), press(state, x, y, True)
+    if a[0] != 0 or b[0] != 0: return None
+    if len(a[1]) != len(b[1]): return True               # another screen size
+    a, b = (np.frombuffer(f[1], np.uint8).astype(np.int16) for f in (a, b))
+    return int(np.abs(a - b).max()) > 2
+
+def top(rows, px, py):
+    return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
 
 def walk(name):
     state, bad, small, n = STATES[name], [], [], 0
-    for k, x, y, w, h in hits(state):
+    rows = hits(state)
+    for k, x, y, w, h in rows:
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
@@ -77,11 +105,16 @@ def walk(name):
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2
-        a, b = press(state, cx, cy, False), press(state, cx, cy, True)
-        if a[0] != 0 or b[0] != 0:
-            bad.append((k >> 12, ident, x, y, w, h, 'crash'))
-        elif a[1] == b[1] and (name, ident) not in CHOSEN:
-            bad.append((k >> 12, ident, x, y, w, h, 'nothing changed'))
+        if (name, ident) in NO_CHANGE or top(rows, cx, cy) & 4095 >= 1024:
+            continue                                  # a dimmed cover lies over it
+        ok = changed(state, cx, cy)
+        for other in SECOND.get(name, []) if ok is False else []:
+            there = [r for r in hits(other) if r[0] == k]
+            if there and not ok:
+                _, x2, y2, w2, h2 = there[-1]
+                ok = changed(other, x2 + w2 // 2, y2 + h2 // 2)
+        if ok is None: bad.append((k >> 12, ident, x, y, w, h, 'crash'))
+        elif not ok: bad.append((k >> 12, ident, x, y, w, h, 'nothing changed'))
     return name, n, bad, small
 
 BASE = set(hits([]))

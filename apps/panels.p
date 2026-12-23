@@ -2,11 +2,6 @@
 ; slides in from the edge, can be pulled out into a window, put back, and stay on top. Each one is drawn at whatever size it has.
 ; Colour says what a thing is for: violet agents, blue network, green health and system, orange work, pink personal. Never alone:
 ; there is always a word or an icon beside it. Nothing here shows a number that nothing measured.
-const HUE_VIOLET 0
-const HUE_BLUE 1
-const HUE_GREEN 2
-const HUE_ORANGE 3
-const HUE_PINK 4
 ; per window
 const PN_TAB 0
 const PN_FILT 1
@@ -105,40 +100,16 @@ fn pn_btns id:i64 x:i64 y:i64 w:i64
   else
     rrect(bx, y + 4, 28, 28, pk(8, col, 26))
   end
-  ic(29, bx + 5, y + 9, 18, col)
+  ic(40, bx + 5, y + 9, 18, col)
 endfn
 
 ; ---------------------------------------------------------------- colour with a meaning
-fn hue h:i64 -> i64
-  if h == HUE_VIOLET
-    ret 0x7b4fd0
-  end
-  if h == HUE_BLUE
-    ret 0x2f74c8
-  end
-  if h == HUE_GREEN
-    ret 0x2a8652
-  end
-  if h == HUE_ORANGE
-    ret 0xc2601a
-  end
-  ret 0xbe3a72
-endfn
-
-; the strong form, for icons, lines and bars
+; the strong form, for icons and lines; the pale form, for a card: text on it is ink or muted (apps/sdk.p, purpose colours)
 fn hue_deep h:i64 -> i64
-  if ss_get(S_DARK) != 0
-    ret mix(hue(h), 0xffffff, 110)
-  end
-  ret hue(h)
+  ret pu_ink(h)
 endfn
-
-; the pale form, for a card: text on it is ink or muted
 fn hue_pale h:i64 -> i64
-  if ss_get(S_DARK) != 0
-    ret mix(0x1b1218, hue(h), 62)
-  end
-  ret mix(0xffffff, hue(h), 38)
+  ret pu_tint(h)
 endfn
 
 fn pn_card x:i64 y:i64 w:i64 h:i64 hu:i64
@@ -149,7 +120,7 @@ fn pn_bar x:i64 y:i64 w:i64 v:i64 hu:i64
   rrect(x, y, w, 6, pk(3, th_ink(), 28))
   p = clamp(v, 0, 100)
   if p > 0
-    rrect(x, y, imax(w * p / 100, 6), 6, pk(3, hue_deep(hu), 256))
+    rrect(x, y, imax(w * p / 100, 6), 6, pk(3, pu_bar(hu), 256))
   end
 endfn
 
@@ -271,7 +242,7 @@ fn pn_curve x:i64 y:i64 wh:i64 k:i64 mx:i64 hu:i64
   end
   w = wh >> 16
   h = wh & 65535
-  col = hue_deep(hu)
+  col = pu_bar(hu)
   top = imax(top, 1)
   spark(x, y, (w << 40) | (h << 24) | col, v, (60 << 40) | top)
 endfn
@@ -318,9 +289,9 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   ; the state of the whole Hive in one line
-  hu = HUE_GREEN
+  hu = PU_GREEN
   if have == 0
-    hu = HUE_ORANGE
+    hu = PU_AMBER
   end
   pn_card(bx, yy, bw, 40, hu)
   rrect(bx + 14, yy + 16, 8, 8, pk(4, hue_deep(hu), 256))
@@ -340,7 +311,7 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
   yy += 52
   ; a question goes first: someone is waiting for it
   if agx_pending() != 0
-    pn_card(bx, yy, bw, 92, HUE_PINK)
+    pn_card(bx, yy, bw, 92, PU_ROSE)
     dk(F_SMALL, bx + 14, yy + 12, AT_AG_ASKING, ink)
     hot_set(1)
     btn(5, bx + 14, yy + 44, (bw - 40) / 2, AT_AG_ALLOW)
@@ -353,7 +324,7 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
   for i 0 n
     ry = yy + i * step
     if ry + step - 8 <= foot
-      hu = HUE_VIOLET + i
+      hu = PU_VIOLET + i
       ch = step - 10
       pn_card(bx, ry, bw, ch, hu)
       agent_sprite(i, agent_mood(i), bx + 10, ry + (ch - 48) / 2)
@@ -391,9 +362,9 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
         px = rx - 44
         rrect(px, ry + ch / 2 - 18, 36, 36, pk(8, ink, 20))
         if agx_paused(i) != 0
-          ic(31, px + 8, ry + ch / 2 - 10, 20, ink)
+          ic(42, px + 8, ry + ch / 2 - 10, 20, ink)
         else
-          ic(30, px + 8, ry + ch / 2 - 10, 20, ink)
+          ic(41, px + 8, ry + ch / 2 - 10, 20, ink)
         end
         hit(30 + i, px, ry + ch / 2 - 18, 36, 36)
       end
@@ -467,19 +438,19 @@ endfn
 ; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive
 fn res_row x:i64 y:i64 w:i64 k:i64
   ink = th_ink()
-  hu = HUE_ORANGE
-  icon = 34
+  hu = PU_AMBER
+  icon = 45
   if k == 1
-    hu = HUE_VIOLET
-    icon = 38
+    hu = PU_VIOLET
+    icon = 49
   end
   if k == 2
-    hu = HUE_BLUE
+    hu = PU_BLUE
     icon = 10
   end
   if k == 3
-    hu = HUE_GREEN
-    icon = 39
+    hu = PU_GREEN
+    icon = 50
   end
   pn_card(x, y, w, 60, hu)
   ic(icon, x + 14, y + 20, 20, hue_deep(hu))
@@ -525,18 +496,18 @@ endfn
 
 ; one subject in full: a large curve and its facts
 fn res_full x:i64 y:i64 w:i64 k:i64
-  hu = HUE_ORANGE
+  hu = PU_AMBER
   mx = 100
   c = k - 1
   if k == 2
-    hu = HUE_VIOLET
+    hu = PU_VIOLET
   end
   if k == 3
-    hu = HUE_BLUE
+    hu = PU_BLUE
     mx = 0
   end
   if k == 4
-    hu = HUE_GREEN
+    hu = PU_GREEN
     mx = 0
     c = 4
   end
@@ -623,8 +594,8 @@ fn res_task i:i64 x:i64 y:i64 w:i64
     agent_sprite(tk_get(i, TK_REF), agent_mood(tk_get(i, TK_REF)), x + 6, y)
   else
     if kind == TKK_SYS
-      rrect(x + 12, y + 8, 32, 32, pk(8, hue_pale(HUE_GREEN), 256))
-      ic(33, x + 18, y + 14, 20, hue_deep(HUE_GREEN))
+      rrect(x + 12, y + 8, 32, 32, pk(8, hue_pale(PU_GREEN), 256))
+      ic(44, x + 18, y + 14, 20, hue_deep(PU_GREEN))
     else
       app_tile(tk_get(i, TK_REF), x + 12, y + 8, 32)
     end
@@ -668,18 +639,18 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   yy = y + TITLEH + 14
   tab = as_get(win, PN_TAB)
   ok = sys_get(SYS_OK)
-  hu = HUE_GREEN
+  hu = PU_GREEN
   k = AT_PN_HEALTHY
   if ok == 0
-    hu = HUE_ORANGE
+    hu = PU_AMBER
     k = AT_PN_UNMEASURED
   else
     if sys_get(SYS_LOAD) >= 90
-      hu = HUE_ORANGE
+      hu = PU_AMBER
       k = AT_PN_BUSY
     end
     if sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1) >= 90
-      hu = HUE_ORANGE
+      hu = PU_AMBER
       k = AT_PN_FULL
     end
   end
@@ -796,24 +767,24 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_BTN, bx, yy, AT_PN_RFX, ink)
   dk(F_TINY, bx, yy + 24, AT_PN_RFX_D, mut)
   yy += 54
-  pn_card(bx, yy, bw, 74, HUE_VIOLET)
+  pn_card(bx, yy, bw, 74, PU_VIOLET)
   dk(F_TINY, bx + 14, yy + 10, AT_PN_SEES, mut)
   dk(F_ROWT, bx + 14, yy + 34, AT_PN_W0 + clamp(rfx_get(0), 0, 2), ink)
   if rfx_get(1) != 0
-    r = pn_chip(bx + bw - 130, yy + 26, AT_PN_ODD, HUE_ORANGE)
+    r = pn_chip(bx + bw - 130, yy + 26, AT_PN_ODD, PU_AMBER)
   else
-    r = pn_chip(bx + bw - 130, yy + 26, AT_PN_USUAL, HUE_GREEN)
+    r = pn_chip(bx + bw - 130, yy + 26, AT_PN_USUAL, PU_GREEN)
   end
   yy += 86
   ; how far the last forecast was off: the measure of how well it knows this computer
-  pn_card(bx, yy, bw, 66, HUE_BLUE)
+  pn_card(bx, yy, bw, 66, PU_BLUE)
   dk(F_SMALL, bx + 14, yy + 12, AT_PN_OFF, ink)
   e = rfx_get(2) * 1000 / 65536
   pb_new()
   pb_d(e)
   pb_k(AT_PN_PCT)
   pb_right(F_SMALL, bx + bw - 14, yy + 12, ink)
-  pn_bar(bx + 14, yy + 44, bw - 28, e / 10, HUE_BLUE)
+  pn_bar(bx + 14, yy + 44, bw - 28, e / 10, PU_BLUE)
   yy += 80
   dk(F_BTN, bx, yy, AT_PN_WANTS, ink)
   yy += 30
@@ -875,8 +846,8 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 20
   bw = w - 40
   yy = y + TITLEH + 14
-  pn_card(bx, yy, bw, 108, HUE_BLUE)
-  ic(27, bx + 16, yy + 18, 32, hue_deep(HUE_BLUE))
+  pn_card(bx, yy, bw, 108, PU_BLUE)
+  ic(27, bx + 16, yy + 18, 32, hue_deep(PU_BLUE))
   dk(F_BTN, bx + 64, yy + 14, AT_PN_THIS, ink)
   net = clamp(gget(G_NET), 0, 3)
   dk(F_SMALL, bx + 64, yy + 38, AT_PN_N0 + net, mut)
@@ -894,7 +865,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_BTN, bx, yy, AT_PN_OTHERS, ink)
   yy += 32
   rrect(bx, yy, bw, 132, pk(12, ink, 12))
-  ic(35, bx + bw / 2 - 16, yy + 18, 32, mut)
+  ic(46, bx + bw / 2 - 16, yy + 18, 32, mut)
   dkc(F_SMALL, bx, bw, yy + 60, AT_PN_NODEV, ink)
   dkc(F_TINY, bx, bw, yy + 86, AT_PN_NODEV2, mut)
   yy += 148
@@ -1082,7 +1053,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   for i 0 6
     on = 0
     icon = 12
-    hu = HUE_ORANGE
+    hu = PU_AMBER
     if i == 0
       on = ss_get(S_NIGHT)
       icon = 14
@@ -1090,12 +1061,12 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if i == 1
       on = ss_get(S_REDUCE)
       icon = 17
-      hu = HUE_BLUE
+      hu = PU_BLUE
     end
     if i == 2
       on = ss_get(S_CONTRAST)
       icon = 26
-      hu = HUE_GREEN
+      hu = PU_GREEN
     end
     if i == 3
       on = 1 - ss_get(S_DARK)
@@ -1103,12 +1074,12 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if i == 4
       on = 1 - imin(pref_get(P_NOLAVA), 1)
       icon = 28
-      hu = HUE_PINK
+      hu = PU_ROSE
     end
     if i == 5
       on = ss_get(S_CLOCK24)
       icon = 24
-      hu = HUE_VIOLET
+      hu = PU_VIOLET
     end
     px = bx + (i % 3) * (tw + 12)
     py = yy + (i / 3) * 82
@@ -1141,17 +1112,17 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
     py = yy + i * 50
     rrect(bx, py, bw, 42, pk(8, ink, 12))
     icon = 10
-    hu = HUE_BLUE
+    hu = PU_BLUE
     if i == 1
-      icon = 35
+      icon = 46
     end
     if i == 2
-      icon = 36
-      hu = HUE_PINK
+      icon = 47
+      hu = PU_ROSE
     end
     if i == 3
       icon = 4
-      hu = HUE_GREEN
+      hu = PU_GREEN
     end
     ic(icon, bx + 14, py + 11, 20, hue_deep(hu))
     dk(F_SMALL, bx + 48, py + 12, AT_PN_Q0 + i, ink)
@@ -1160,9 +1131,6 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
       dkr(F_TINY, bx + bw - 14, py + 13, AT_PN_N0 + net, mut)
     end
     hit(30 + i, bx, py, bw, 42)
-  end
-  for i 0 3
-    btn(40 + i, bx + i * (tw + 12), y + h - 54, tw, AT_PN_P0 + i)
   end
 endfn
 
@@ -1204,11 +1172,6 @@ fn ctl_click win:i64 id:i64 x:i64
   if id == 33
     launch(A_SET)
   end
-  if id >= 40
-    if id < 43
-      power_do(id - 40)
-    end
-  end
 endfn
 
 ; ---------------------------------------------------------------- VEGA: the conversation
@@ -1217,9 +1180,9 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 20
   bw = w - 40
   yy = y + TITLEH + 14
-  hu = HUE_ORANGE
+  hu = PU_AMBER
   if vega_present() != 0
-    hu = HUE_GREEN
+    hu = PU_GREEN
   end
   pn_card(bx, yy, bw, 40, hu)
   rrect(bx + 14, yy + 16, 8, 8, pk(4, hue_deep(hu), 256))

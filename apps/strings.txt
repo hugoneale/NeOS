@@ -468,9 +468,6 @@ PN_Q0|Network
 PN_Q1|Devices
 PN_Q2|Personalise
 PN_Q3|All settings
-PN_P0|Lock
-PN_P1|Restart
-PN_P2|Shut down
 PN_VREADY|VEGA is ready, on this computer
 PN_VTHINKS|VEGA is thinking
 PN_VNONE|No language model here, short commands work
@@ -498,4 +495,3 @@ DR_INSET|in Settings
 DR_NONE|Nothing has that name.
 DR_RECENT|Recent files
 DR_NOFILE|No files.
-DR_QUICK|Quick actions
