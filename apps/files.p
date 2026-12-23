@@ -864,6 +864,37 @@ fn files_tick win:i64
   end
 endfn
 
+; the icon and purpose colour of a place: home, documents, pictures, desktop, downloads, system, recycle bin
+fn place_icon i:i64 x:i64 y:i64
+  g = 33
+  p = PU_AMBER
+  if i == 1
+    g = 5
+    p = PU_BLUE
+  end
+  if i == 2
+    g = 8
+    p = PU_ROSE
+  end
+  if i == 3
+    g = 27
+    p = PU_BLUE
+  end
+  if i == 4
+    g = 34
+    p = PU_GREEN
+  end
+  if i == 5
+    g = 4
+    p = PU_SLATE
+  end
+  if i == 6
+    g = 31
+    p = PU_ROSE
+  end
+  ic(g, x, y, 22, pu_ink(p))
+endfn
+
 fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
@@ -890,8 +921,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       sel = 1
     end
     row_bg(sx - 6, py - 4, 178, 34, sel)
-    ic = IC_DIR
-    file_icon(sx + 2, py, ic)
+    place_icon(i, sx + 3, py + 1)
     dk(F_BODY, sx + 38, py + 2, k, ink)
     hit(10 + i, sx - 6, py - 4, 178, 34)
   end
@@ -904,7 +934,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   by = top + 28 + 6 * 38
   row_bg(sx - 6, by - 4, 178, 34, bsel)
-  file_icon(sx + 2, by, IC_DIR)
+  place_icon(6, sx + 3, by + 1)
   dk(F_BODY, sx + 38, by + 2, AT_FILES_BIN, ink)
   hit(16, sx - 6, by - 4, 178, 34)
   ; drive usage
@@ -1027,12 +1057,12 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(8, mx + 108, ry, 92, AT_FILES_DELETE)
     btn(21, mx + 208, ry, 116, AT_FILES_EMPTYBIN)
   else
-    btn(3, mx, ry, 132, AT_FILES_NEWDIR)
-    btn(4, mx + 140, ry, 112, AT_FILES_NEWFILE)
-    btn(5, mx + 260, ry, 100, AT_FILES_RENAME)
-    btn(6, mx + 368, ry, 80, AT_FILES_COPY)
-    btn(7, mx + 456, ry, 88, AT_FILES_PASTE)
-    btn(8, mx + 552, ry, 92, AT_FILES_DELETE)
+    btni(3, mx, ry, 132, 1 << 16 | AT_FILES_NEWDIR)
+    btni(4, mx + 140, ry, 116, 5 << 16 | AT_FILES_NEWFILE)
+    btni(5, mx + 264, ry, 112, 28 << 16 | AT_FILES_RENAME)
+    btni(6, mx + 384, ry, 90, 29 << 16 | AT_FILES_COPY)
+    btni(7, mx + 482, ry, 96, 30 << 16 | AT_FILES_PASTE)
+    btni(8, mx + 586, ry, 102, 31 << 16 | AT_FILES_DELETE)
   end
   ; list
   hy = ry + 54

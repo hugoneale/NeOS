@@ -29,30 +29,6 @@ const SCRW 136      ; the four screen buttons in the top left bar
 static DKH 512
 static DKS 32
 
-; an app tile: the same shape and line weight for every app, coloured by the theme
-fn desk_app a:i64 x:i64 y:i64 s:i64
-  fb = static FB
-  t = ss_get(S_THEME)
-  r = s * 2 / 7
-  bg = 0xffffff
-  al = 34
-  fg = 0xf6eeea
-  if ss_get(S_DARK) == 0
-    bg = 0xffffff
-    al = 256
-    fg = 0x3a2a30
-  end
-  if t == 2
-    bg = 0xfdfbf6
-    fg = 0x7d5a10
-    sty(r, 0xc9a44c, 256)
-    flat(fb, x - 1, y - 1, s + 2, s + 2)
-  end
-  sty(r, bg, al)
-  flat(fb, x, y, s, s)
-  ic(a, x + s / 5, y + s / 5, s * 3 / 5, fg)
-endfn
-
 fn desk_card x:i64 y:i64 w:i64 h:i64 r:i64
   fb = static FB
   sty(r, th_ink(), 18)
@@ -268,7 +244,7 @@ fn desk_bottom
   for i 0 PINS
     a = i + 1
     ix = 14 + i * 56
-    desk_app(a, ix, y + 9, 44)
+    app_tile(a, ix, y + 9, 44)
     ux_hit(UX_DOCK + a, ix, y + 5, 52, 52)
     id = wm_find(a)
     if id != 0
@@ -394,7 +370,7 @@ fn draw_start fb:buf
         row = n / 5
         ix = x + 40 + c * 136
         iy = y + 66 + row * 128
-        desk_app(a, ix + 24, iy, 72)
+        app_tile(a, ix + 24, iy, 72)
         utc(F_SMALL, F_SMALL_ASC, ix + 60, iy + 84, nm, ink)
         ux_hit(UX_PIN + a, ix, iy - 6, 120, 110)
       else
@@ -404,7 +380,7 @@ fn draw_start fb:buf
           fb2 = static FB
           flat(fb2, x + 28, iy, SP_W - 56, 52)
         end
-        desk_app(a, x + 40, iy + 5, 42)
+        app_tile(a, x + 40, iy + 5, 42)
         r = t_body(x + 100, iy + 16, nm, ink)
         ux_hit(UX_PIN + a, x + 28, iy, SP_W - 56, 52)
       end

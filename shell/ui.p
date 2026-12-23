@@ -458,234 +458,6 @@ fn app_col a:i64 -> i64
   ret c
 endfn
 
-; position helper: k in 1/32 of the icon size s
-fn g32 s:i64 k:i64 -> i64
-  r = mul s k
-  r = shr r 5
-  ret r
-endfn
-
-; rounded rect in icon space (all in 1/32 of the icon size)
-fn gr fb:buf a:i64 b:i64 w:i64 h:i64
-  x = call gget 28
-  y = call gget 29
-  s = call gget 30
-  px = call g32 s a
-  py = call g32 s b
-  pw = call g32 s w
-  ph = call g32 s h
-  px = add px x
-  py = add py y
-  call flat fb px py pw ph
-endfn
-
-fn gd fb:buf a:i64 b:i64 r:i64
-  x = call gget 28
-  y = call gget 29
-  s = call gget 30
-  px = call g32 s a
-  py = call g32 s b
-  pr = call g32 s r
-  px = add px x
-  py = add py y
-  call disc fb px py pr
-endfn
-
-; four-point sparkle centred at (a, b), arm length r (1/32 units)
-fn sparkle fb:buf a:i64 b:i64 r:i64
-  x = 0
-  y = 0
-  s = 0
-  call sty 1 0xffffff 255
-  r2 = shr r 1
-  w = shr r 3
-  x0 = sub a w
-  y0 = sub b r
-  w2 = mul w 2
-  h2 = mul r 2
-  call gr fb x0 y0 w2 h2
-  x0 = sub a r
-  y0 = sub b w
-  call gr fb x0 y0 h2 w2
-  w = mul w 2
-  x0 = sub a w
-  y0 = sub b r2
-  w2 = mul w 2
-  h2 = mul r2 2
-  call gr fb x0 y0 w2 h2
-  x0 = sub a r2
-  y0 = sub b w
-  call gr fb x0 y0 h2 w2
-  r4 = shr r 2
-  r4 = add r4 1
-  call gd fb a b r4
-endfn
-
-fn glyph_folder fb:buf x:i64 y:i64 s:i64
-  call sty 2 0xffffff 190
-  call gr fb 5 7 10 5
-  call sty 4 0xffffff 255
-  call gr fb 4 10 24 15
-  call sty 4 0xffd9a0 255
-  call gr fb 4 17 24 8
-  call sty 4 0xffffff 120
-  call gr fb 4 10 24 3
-endfn
-
-fn glyph_globe fb:buf x:i64 y:i64 s:i64 c:i64
-  call sty 0 0xffffff 255
-  call gd fb 16 16 12
-  call sty 0 c 255
-  call gd fb 16 16 10
-  call sty 0 0xffffff 255
-  call gr fb 6 15 20 2
-  call sty 7 0xffffff 255
-  call gr fb 9 4 14 24
-  call sty 6 c 255
-  call gr fb 11 4 10 24
-  call sty 0 0xffffff 255
-  call gr fb 15 4 2 24
-  call gr fb 7 10 18 2
-  call gr fb 7 21 18 2
-endfn
-
-fn glyph_term fb:buf x:i64 y:i64 s:i64
-  call sty 0 0xffffff 255
-  call gd fb 9 11 2
-  call gd fb 11 13 2
-  call gd fb 13 15 2
-  call gd fb 15 17 2
-  call gd fb 13 19 2
-  call gd fb 11 21 2
-  call gd fb 9 23 2
-  call sty 2 0xffffff 255
-  call gr fb 17 21 8 3
-endfn
-
-fn glyph_gear fb:buf x:i64 y:i64 s:i64
-  call sty 0 0xf4f6fa 255
-  call gd fb 16 16 9
-  call sty 3 0xf4f6fa 255
-  call gr fb 13 3 6 26
-  call gr fb 3 13 26 6
-  call gd fb 8 8 4
-  call gd fb 24 8 4
-  call gd fb 8 24 4
-  call gd fb 24 24 4
-  call sty 0 0x7d8594 255
-  call gd fb 16 16 5
-  call sty 0 0xf4f6fa 255
-  call gd fb 16 16 3
-endfn
-
-fn glyph_note fb:buf x:i64 y:i64 s:i64
-  call sty 4 0xffffff 255
-  call gr fb 7 4 18 25
-  call sty 4 0xe9a62a 255
-  call gr fb 7 4 18 6
-  call sty 1 0xc9ced6 255
-  call gr fb 10 14 12 2
-  call gr fb 10 19 12 2
-  call gr fb 10 24 7 2
-endfn
-
-fn icon_tile fb:buf x:i64 y:i64 s:i64 c:i64
-  r = mul s 7
-  r = shr r 5
-  call sty r 0x000000 26
-  y2 = add y 2
-  call flat fb x y2 s s
-  call sty r c 256
-  call flat fb x y s s
-  hh = shr s 1
-  call sty r 0xffffff 52
-  call flat fb x y s hh
-  hb = shr s 3
-  yb = add y s
-  yb = sub yb hb
-  r2 = shr r 1
-  call sty r2 0x000000 34
-  call flat fb x yb s hb
-endfn
-
-fn glyph_calc fb:buf x:i64 y:i64 s:i64
-  call sty 2 0xffffff 255
-  call gr fb 8 5 16 6
-  for r 0 3
-    for c 0 3
-      px = mul c 6
-      px = add px 8
-      py = mul r 5
-      py = add py 14
-      call sty 1 0xffffff 235
-      call gr fb px py 4 3
-    end
-  end
-endfn
-
-fn glyph_picture fb:buf x:i64 y:i64 s:i64
-  call sty 3 0xffffff 255
-  call gr fb 5 7 22 18
-  call sty 0 0xf2c744 255
-  call gd fb 12 13 3
-  call sty 0 0xc0436f 255
-  for i 0 7
-    px = sub 19 i
-    py = add i 15
-    w = mul i 2
-    w = add w 1
-    call gr fb px py w 1
-  end
-  call gr fb 6 22 20 2
-endfn
-
-fn glyph_bars fb:buf x:i64 y:i64 s:i64
-  call sty 1 0xffffff 255
-  call gr fb 7 18 4 8
-  call gr fb 14 7 4 19
-  call gr fb 21 13 4 13
-endfn
-
-; app icons: gradient tile with a drawn glyph (no letters)
-fn icon fb:buf x:i64 y:i64 s:i64 a:i64
-  c = call app_col a
-  call gset 28 x
-  call gset 29 y
-  call gset 30 s
-  call icon_tile fb x y s c
-  if eq a 0
-    call sparkle fb 16 16 11
-  end
-  if eq a 1
-    call glyph_folder fb x y s
-  end
-  if eq a 2
-    call glyph_globe fb x y s c
-  end
-  if eq a 3
-    call glyph_term fb x y s
-  end
-  if eq a 4
-    call glyph_gear fb x y s
-  end
-  if eq a 5
-    call glyph_note fb x y s
-  end
-  if eq a 7
-    call glyph_calc fb x y s
-  end
-  if eq a 8
-    call glyph_picture fb x y s
-  end
-  if eq a 9
-    call glyph_bars fb x y s
-  end
-  if eq a 6
-    call sparkle fb 14 17 10
-    call sparkle fb 24 8 5
-  end
-endfn
-
 ; terminal: dark glass body, prompt, and a graphic file listing (icon, name, size bar)
 fn draw_terminal fb:buf x:i64 y:i64
   id = call gget G_SEL
@@ -830,68 +602,37 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   end
 endfn
 
-; minimise, maximise, close on the right: neutral squares, close turns danger under the pointer (hit regions: wm_hit)
+; minimise and maximise are plain glyphs, close is a red disc (hit regions: wm_hit; the hover wash comes from ux.p)
 fn draw_winbtns fb:buf x:i64 y:i64 w:i64
   ink = call th_ink
   cx = add x w
   cx = sub cx 23
   cy = add y 18
-  by = sub cy 14
-  ; close
-  bx = sub cx 14
-  hot = 0
-  mxp = call gget G_MX
-  myp = call gget G_MY
-  dx = sub mxp bx
-  dy = sub myp by
-  if ge dx 0
-    if lt dx 28
-      if ge dy 0
-        if lt dy 28
-          hot = 1
-        end
-      end
-    end
-  end
-  gly = add ink 0
-  if ne hot 0
-    call sty 8 0xc8102e 256
-    gly = add 0xffffff 0
-  else
-    call sty 8 ink 26
-  end
-  call flat fb bx by 28 28
-  call sty 1 gly 256
-  for i 0 9
+  call sty 0 0xb23a48 256
+  call disc fb cx cy 12
+  call sty 1 0xffffff 256
+  for i 0 8
     d = sub i 4
     px = add cx d
     py = add cy d
     call flat fb px py 2 2
     qy = sub cy d
+    qy = sub qy 1
     call flat fb px qy 2 2
   end
-  ; maximise: an outlined square
   mx = sub cx 46
-  bx = sub mx 14
-  call sty 8 ink 26
-  call flat fb bx by 28 28
-  ox = sub mx 5
-  oy = sub cy 5
+  ox = sub mx 6
+  oy = sub cy 6
   call sty 1 ink 256
-  call flat fb ox oy 11 2
-  oy2 = add oy 9
-  call flat fb ox oy2 11 2
-  call flat fb ox oy 2 11
-  ox2 = add ox 9
-  call flat fb ox2 oy 2 11
-  ; minimise
+  call flat fb ox oy 12 2
+  oy2 = add oy 10
+  call flat fb ox oy2 12 2
+  call flat fb ox oy 2 12
+  ox2 = add ox 10
+  call flat fb ox2 oy 2 12
   nx = sub cx 92
-  bx = sub nx 14
-  call sty 8 ink 26
-  call flat fb bx by 28 28
-  lx = sub nx 5
-  call sty 1 ink 256
-  call flat fb lx cy 11 2
+  lx = sub nx 6
+  call flat fb lx cy 12 2
 endfn
 
 fn draw_window fb:buf id:i64
@@ -967,9 +708,9 @@ fn draw_window fb:buf id:i64
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x y w h
-  ; title bar: icon dot, title
+  ; title bar: the app's tile, its name
   tx = add x 16
-  ty = add y 9
+  ty = add y 7
   k = add T_APP0 a
   col = ink
   if ne f id
@@ -977,6 +718,9 @@ fn draw_window fb:buf id:i64
   end
   md = call wget id W_MODE
   if ne md M_MAX
+    tly = add y 7
+    call app_tile a tx tly 22
+    tx = add tx 30
     r = call t_btn tx ty k col
     call draw_winbtns fb x y w
   end

@@ -14,7 +14,7 @@ FLOOR = 4.5
 BARS = {'app name': (60, 16, 195, 42), 'menu': (219, 18, 245, 38), 'Hive': (1501, 18, 1540, 40), 'agent state': (1551, 20, 1594, 38),
         'search hint': (660, 1040, 900, 1062), 'Load': (1678, 1034, 1714, 1050), 'clock': (1832, 1042, 1900, 1062)}
 SCREENS = {
-    'desktop': ([], dict(BARS, **{'window title': (136, 80, 270, 102), 'window text': (184, 193, 540, 215)})),
+    'desktop': ([], dict(BARS, **{'window title': (165, 80, 290, 102), 'window text': (184, 193, 540, 215)})),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (936, 212, 992, 232),
                              'column head': (410, 258, 452, 275), 'file name': (410, 330, 500, 350), 'drive': (174, 674, 240, 690)}),
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),

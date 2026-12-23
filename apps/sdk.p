@@ -127,14 +127,14 @@ fn th_card -> i64
   if ss_get(S_DARK) != 0
     ret 0x1b1218
   end
-  ret 0xffffff
+  ret 0xf7f1f1
 endfn
 
 fn th_card_a -> i64
   if ss_get(S_DARK) != 0
     ret 240
   end
-  ret 150
+  ret 236
 endfn
 
 fn th_acc -> i64
@@ -183,14 +183,100 @@ fn th_outline -> i64
   ret 0x9a7f86
 endfn
 
-; an app's tile inside a window: the same shape and glyph as the pinned bar (icons.p ids are the app ids)
+; purpose colours (docs/DESIGN.md, section 6): what a thing is for, the same everywhere
+const PU_VIOLET 0
+const PU_BLUE 1
+const PU_GREEN 2
+const PU_AMBER 3
+const PU_ROSE 4
+const PU_SLATE 5
+; k: 0 tint, 1 bar, 2 ink, 3 tint on dark, 4 ink on dark
+fn pu_col p:i64 k:i64 -> i64
+  t = static PUT
+  if t.u32[0] == 0
+    pu_row(0, 0xe8e2f8, 0x8e87ec, 0x5b3fb0)
+    pu_dark(0, 0x352c52, 0xc9bbff)
+    pu_row(1, 0xd9eaf8, 0x5b9bdd, 0x1d5c9e)
+    pu_dark(1, 0x1f3850, 0xa9d2fa)
+    pu_row(2, 0xdaf1e3, 0x4fb286, 0x1b6b47)
+    pu_dark(2, 0x1d3f30, 0x9ee0bd)
+    pu_row(3, 0xfae6cc, 0xe79e5b, 0x8a4b08)
+    pu_dark(3, 0x4a3218, 0xffcb94)
+    pu_row(4, 0xf9dad9, 0xd9707a, 0xa3283a)
+    pu_dark(4, 0x4d2229, 0xffb3b8)
+    pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
+    pu_dark(5, 0x323a44, 0xc3ceda)
+  end
+  ret t.u32[p * 5 + k]
+endfn
+static PUT 128
+fn pu_row p:i64 a:i64 b:i64 c:i64
+  t = static PUT
+  t.u32[p * 5] = a
+  t.u32[p * 5 + 1] = b
+  t.u32[p * 5 + 2] = c
+endfn
+fn pu_dark p:i64 a:i64 b:i64
+  t = static PUT
+  t.u32[p * 5 + 3] = a
+  t.u32[p * 5 + 4] = b
+endfn
+; the fill of a card or chip, a progress bar or graph, and the words and glyphs on that fill, in the current mode
+fn pu_tint p:i64 -> i64
+  if ss_get(S_DARK) != 0
+    ret pu_col(p, 3)
+  end
+  ret pu_col(p, 0)
+endfn
+fn pu_bar p:i64 -> i64
+  ret pu_col(p, 1)
+endfn
+fn pu_ink p:i64 -> i64
+  if ss_get(S_DARK) != 0
+    ret pu_col(p, 4)
+  end
+  ret pu_col(p, 2)
+endfn
+; what each app is for
+fn app_purpose a:i64 -> i64
+  if a == A_VEGA
+    ret PU_VIOLET
+  end
+  if a == A_BROWSER
+    ret PU_BLUE
+  end
+  if a == A_TERM
+    ret PU_GREEN
+  end
+  if a == A_CALC
+    ret PU_GREEN
+  end
+  if a == A_TASK
+    ret PU_GREEN
+  end
+  if a == A_FILES
+    ret PU_AMBER
+  end
+  if a == A_EDIT
+    ret PU_AMBER
+  end
+  if a == A_SET
+    ret PU_SLATE
+  end
+  ret PU_ROSE
+endfn
+
+; an app's tile, the same everywhere: a pastel square with the app's glyph (icons.p ids are the app ids)
 fn app_tile a:i64 x:i64 y:i64 s:i64
-  rrect(x, y, s, s, pk(s / 4, th_ink(), 24))
+  fb = static FB
+  p = app_purpose(a)
+  sty(s / 4, pu_col(p, 0), 256)
+  flat(fb, x, y, s, s)
   g = a
   if a == A_START
-    g = 6
+    g = 32
   end
-  ic(g, x + s / 5, y + s / 5, s * 3 / 5, th_ink())
+  ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))
 endfn
 
 ; ---------------------------------------------------------------- text
@@ -394,6 +480,19 @@ fn btn id:i64 x:i64 y:i64 w:i64 k:i64
   hit(id, x, y, w, 36)
 endfn
 
+; button with an icon before its word: ki = icon << 16 | string
+fn btni id:i64 x:i64 y:i64 w:i64 ki:i64
+  hot = hot_take()
+  btn_box(x, y, w, 36, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  ic(ki >> 16, x + 11, y + 9, 18, col)
+  dk(F_BTN, x + 35, y + 8, ki & 65535, col)
+  hit(id, x, y, w, 36)
+endfn
+
 ; button with a dynamic label
 fn btns id:i64 x:i64 y:i64 w:i64 s:buf
   hot = hot_take()
@@ -488,9 +587,9 @@ endfn
 ; file / folder glyph in a 24 px box, from the one icon family
 fn file_icon x:i64 y:i64 kind:i64
   if kind == IC_DIR
-    ic(1, x, y, 24, th_acc_text())
+    ic(1, x, y, 24, pu_ink(PU_AMBER))
   else
-    ic(5, x, y, 24, th_muted())
+    ic(5, x, y, 24, pu_ink(PU_SLATE))
   end
 endfn
 
