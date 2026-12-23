@@ -18,7 +18,7 @@ fn pn_is a:i64 -> i64
     ret 1
   end
   if a >= A_HIVE
-    if a < NAPPS
+    if a <= A_CTL
       ret 1
     end
   end

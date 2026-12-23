@@ -1056,12 +1056,12 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rrect(sx, uy + 27, 184, 6, pk(3, th_ink(), 34))
   rrect(sx, uy + 27, imax(184 * pct / 100, 6), 6, pk(3, th_soft(), 256))
   ; the line between the places and the folder
-  rrect(x + 212, y + TITLEH, 1, h - TITLEH - 8, pk(0, th_line(), 256))
+  rrect(x + 212, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
   ; toolbar
   mx = x + 228
   mw = w - 228 - 24
   lx = x + 213
-  lw = w - 213 - 8
+  lw = w - 213 - 1
   mode = as_get(win, F_MODE)
   tabs = as_get(win, F_NTAB)
   if tabs > 0

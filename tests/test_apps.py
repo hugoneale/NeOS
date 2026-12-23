@@ -137,6 +137,17 @@ for c in ['cd Pictures', 'view lava.nim']: s.typ(c, 1).key(13, 0, 3)
 s.t(20).check(11, 3 * 128 + 1, 192).check(11, 3 * 128 + 2, 120)
 run('image viewer: lava.nim decodes to 192 x 120', s)
 
+# Notes and Calendar keep what is written as files in Documents; the first new file or folder is 22
+s = Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk').t(40).check(12, 23, 13).key(110, 4).typ('Two').t(40).check(12, 24, 3)
+run('notes: typing starts a note, and it is kept', s)
+s = Sc().app('notes').t(10).typ('ab').key(200).typ('c').key(203).key(8).t(40).check(12, 23, 2).key(110, 4).key(110, 4).t(4).check(11, W + 1, 0).check(6, 2, 1)
+run('notes: the caret moves, and an empty note is not left behind', s)
+s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).check(12, 22, 19).key(201).typ('Call').key(13).t(4).check(12, 22, 35).check(11, W, 20811)
+run('calendar: an event is added to the chosen day', s)
+s = Sc().app('calen').t(10)
+for _ in range(9): s.key(201)
+run('calendar: the arrows cross into the next year', s.t(4).check(11, W, 20819))
+
 # PNG and JPEG files put into the file system byte by byte; tests/test_pic.py checks the pixels
 import io
 from PIL import Image

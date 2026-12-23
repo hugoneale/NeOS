@@ -51,14 +51,16 @@ STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
     'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
-    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], SEARCH, 60 + 12), 'devices': go([], SEARCH, 60 + 13),
+    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], SEARCH, 130 + 12), 'devices': go([], SEARCH, 130 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
-    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 60 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 60 + 13, (2, 20)),
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 130 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 130 + 13, (2, 20)),
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
-    'personalise': go([], SEARCH, 60 + 14),
+    'personalise': go([], SEARCH, 130 + 14),
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
     'terminal': app('term'), 'images': app('images'),
+    'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
+    'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
 }
 for i in range(9):
     STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
@@ -75,6 +77,8 @@ SECOND = {
     'files': [then(app('files'), 256, 231), then(app('files'), 700, 360)],                                      # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
+    'notes': [Sc().app('notes').t(10).typ('First').key(110, 4).typ('Second').t(4).c],
+    'calendar': [Sc().app('calen').t(10).key(201).key(201).t(4).c],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
 for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]

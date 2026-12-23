@@ -326,7 +326,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, sx + 36, py + 3, AT_ST_SYSTEM + i, ink)
     hit(1 + i, sx - 8, py - 4, 204, 40)
   end
-  rrect(x + 236, y + TITLEH, 1, h - TITLEH - 8, pk(0, th_line(), 256))
+  rrect(x + 236, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
   cx = x + 268
   cw = w - 268 - 32
   rx = cx + cw
@@ -448,7 +448,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ry += 20
     nm = static STMP
     ; two columns, so that every app fits
-    half = NAPPS / 2
+    half = (NAPPS + 1) / 2
     colw = (cw - 24) / 2
     for a 1 NAPPS
       ax = cx + (a - 1) / half * (colw + 24)

@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 16
+const NAPPS 18
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -26,6 +26,8 @@ const A_JEPA 12
 const A_DEV 13
 const A_PERS 14
 const A_CTL 15
+const A_NOTE 16
+const A_CAL 17
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -299,6 +301,9 @@ fn app_purpose a:i64 -> i64
   if a == A_EDIT
     ret PU_YELLOW
   end
+  if a == A_NOTE
+    ret PU_YELLOW
+  end
   if a == A_SET
     ret PU_SLATE
   end
@@ -324,6 +329,12 @@ fn app_glyph a:i64 -> i64
   end
   if a == A_HIVE
     ret 73
+  end
+  if a == A_NOTE
+    ret 62
+  end
+  if a == A_CAL
+    ret 63
   end
   if a >= A_HIVE
     ret a + 33
@@ -385,6 +396,7 @@ fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   if g == 62
     sty(0, top, 256)
     flat(fb, x, y + at, s, s / 6)
+    g = 74
   end
   if icf(g, x + s / 10, y + s / 10, s * 4 / 5, mix(top, 0xffffff, 60)) == 0
     ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))

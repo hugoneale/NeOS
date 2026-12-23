@@ -24,6 +24,12 @@ fn app_size a:i64 -> i64
   if a == A_TASK
     ret (900 << 16) | 600
   end
+  if a == A_NOTE
+    ret (880 << 16) | 600
+  end
+  if a == A_CAL
+    ret (960 << 16) | 640
+  end
   if pn_is(a) != 0
     ret (500 << 16) | 760
   end
@@ -66,6 +72,14 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     task_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_NOTE
+    nt_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_CAL
+    cal_draw(win, x, y, w, h)
+    ret 1
+  end
   if pn_is(a) != 0
     pn_draw(win, x, y, w, h, a)
     ret 1
@@ -101,6 +115,12 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_TASK
     task_click(win, hit, x, y)
   end
+  if a == A_NOTE
+    nt_click(win, hit, x)
+  end
+  if a == A_CAL
+    cal_click(win, hit)
+  end
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
@@ -133,6 +153,12 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_TASK
     task_key(win, c, mods)
   end
+  if a == A_NOTE
+    nt_key(win, c, mods)
+  end
+  if a == A_CAL
+    cal_key(win, c, mods)
+  end
   if a == A_VEGA
     chat_key(win, c)
   end
@@ -160,6 +186,9 @@ fn apps_tick
       end
       if a == A_TASK
         task_tick(win)
+      end
+      if a == A_NOTE
+        nt_tick(win)
       end
     end
   end
@@ -236,6 +265,12 @@ fn apps_open win:i64 a:i64
   if a == A_TASK
     task_init(win)
   end
+  if a == A_NOTE
+    nt_init(win)
+  end
+  if a == A_CAL
+    cal_init(win)
+  end
   if a == A_VEGA
     chat_init(win)
   end
@@ -244,6 +279,9 @@ endfn
 ; 0 keeps the window open: the Editor holds unsaved work and is now asking about it
 fn apps_may_close win:i64 -> i64
   a = wget(win, W_APP)
+  if a == A_NOTE
+    nt_leave(win)
+  end
   if a == A_EDIT
     if as_get(win, E_DIRTY) != 0
       edit_ask(win, 0)

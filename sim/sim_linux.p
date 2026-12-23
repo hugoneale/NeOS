@@ -287,6 +287,8 @@ fn main -> i64 !os
   call rd_ai
   n = call rd_all
   call shell_init
+  ; Wednesday 23 December 2026: the simulator has no clock, and the same day each time keeps its pictures the same
+  call shell_day_set 20810
   bad = 0
   line = 0
   pos = 0

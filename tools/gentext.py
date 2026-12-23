@@ -20,6 +20,8 @@ APP12|Jepa and kernel
 APP13|Devices
 APP14|Personalise
 APP15|Quick settings
+APP16|Notes
+APP17|Calendar
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -189,6 +191,9 @@ W_CHFIRST|This is the first conversation
 W_CHLAST|This is the latest conversation
 W_CHNEW|This is a new conversation already
 W_EMPTY|Write something first
+W_NONOTE|There is no note open
+W_NODATE|NeOS does not know the date
+W_NOEVENT|Type what is planned first
 W_PAUSED|This agent is paused
 W_PAIR|Needs the full NeOS and a network
 W_AWAY|This device does not answer now
