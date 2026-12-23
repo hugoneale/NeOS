@@ -107,6 +107,11 @@ fn disc fb:buf cx:i64 cy:i64 r:i64
   col = call gget G_SC
   a = call gget G_SA
   call fx_rect x y d d r
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_fill col a
+    ret
+  end
   call fx_fill fb col a
 endfn
 
@@ -115,6 +120,11 @@ fn flat fb:buf x:i64 y:i64 w:i64 h:i64
   col = call gget G_SC
   a = call gget G_SA
   call fx_rect x y w h r
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_fill col a
+    ret
+  end
   call fx_fill fb col a
 endfn
 
@@ -472,7 +482,7 @@ fn draw_terminal fb:buf x:i64 y:i64
   call flat fb bx by bw bh
   tx = add x 24
   ty = add y 52
-  px = call t_mono tx ty T_PROMPT 0xff8a99
+  px = call t_mono tx ty T_SHPROMPT 0xff8a99
   nx = add tx px
   nx = add nx 10
   r = call t_mono nx ty T_LS 0xf4e8ea
@@ -495,7 +505,7 @@ fn draw_terminal fb:buf x:i64 y:i64
     call flat fb bxx ry3 bl 7
   end
   ty = add ty 150
-  px = call t_mono tx ty T_PROMPT 0xff8a99
+  px = call t_mono tx ty T_SHPROMPT 0xff8a99
   cx2 = add tx px
   cx2 = add cx2 10
   call sty 0 0xf4e8ea 220
@@ -596,10 +606,6 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   if eq a 5
     r = call utx F_H2 F_H2_ASC bx by T_NOTE1 ink
   end
-  if eq a 6
-    r = call utx F_H2 F_H2_ASC bx by T_VEGA1 ink
-    call vega_draw fb x y
-  end
 endfn
 
 ; minimise and maximise are plain glyphs, close is a red disc (hit regions: wm_hit; the hover wash comes from ux.p)
@@ -670,7 +676,10 @@ fn draw_window fb:buf id:i64
   h = call clamp h 64 H
   mx = sub W w
   my = sub H h
-  x = call clamp x 0 mx
+  dk = call wm_docked id
+  if eq dk 0
+    x = call clamp x 0 mx
+  end
   y = call clamp y 0 my
   al = call win_alpha id
   bx = 0
@@ -708,6 +717,18 @@ fn draw_window fb:buf id:i64
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x y w h
+  ; the lens edge bends the dark of the wallpaper into the title bar: in light mode a soft backing keeps the title readable
+  dkm = call ss_get S_DARK
+  md = call wget id W_MODE
+  if eq dkm 0
+    if ne md M_MAX
+      rx = add x 8
+      ry = add y 5
+      rw = sub w 16
+      call sty 9 surf 170
+      call flat fb rx ry rw 30
+    end
+  end
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 7
@@ -723,6 +744,7 @@ fn draw_window fb:buf id:i64
     tx = add tx 30
     r = call t_btn tx ty k col
     call draw_winbtns fb x y w
+    call pn_btns id x y w
   end
   base = shl id 12
   k = add base UX_WINBTN
@@ -736,6 +758,12 @@ fn draw_window fb:buf id:i64
   k = add k 1
   bx0 = sub bx0 46
   call ux_hit k bx0 by0 44 32
+  pp = call pn_is a
+  if ne pp 0
+    k = add k 1
+    bx0 = sub bx0 46
+    call ux_hit k bx0 by0 44 32
+  end
   call gset G_SEL id
   hd = call apps_draw id x y w h a
   if eq hd 0
@@ -811,13 +839,15 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 1
       k = T_APP4
     end
-    if eq i 2
+  end
+  if eq m 6
+    if eq i 0
       k = T_M_LOCK
     end
-    if eq i 3
+    if eq i 1
       k = T_M_RESTART
     end
-    if eq i 4
+    if eq i 2
       k = T_M_SHUTDOWN
     end
   end
@@ -882,6 +912,12 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 4
       k = T_M_SENDSCR
     end
+    if eq i 5
+      k = T_M_ONTOP
+    end
+    if eq i 6
+      k = T_M_DOCK
+    end
   end
   if eq m 5
     if eq i 0
@@ -919,9 +955,17 @@ fn menu_why m:i64 i:i64 -> i64
     end
   end
   if eq m 4
-    if eq i 4
+    if ge i 4
       if eq f 0
         w = T_W_NOWIN
+      end
+    end
+    if eq i 6
+      if ne f 0
+        p = call pn_is a
+        if eq p 0
+          w = T_W_NOPANEL
+        end
       end
     end
     if lt i 2
@@ -1129,6 +1173,19 @@ fn draw_preview fb:buf
     y = add y 4
     h = sub hh 12
   end
+  if ge p M_DOCKR
+    d = call gget G_DRAG
+    a = call wget d W_APP
+    w = call pn_width a
+    y = add ay DOCKM
+    h = sub ah DOCKM
+    h = sub h DOCKM
+    x = DOCKM
+    if eq p M_DOCKR
+      x = sub W w
+      x = sub x DOCKM
+    end
+  end
   call sty 16 0xc8102e 46
   call flat fb x y w h
 endfn
@@ -1200,7 +1257,7 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call draw_windows fb
     call draw_preview fb
-    call desk_fly
+    call desk_trial
     call desk_topleft
     call desk_topright
     call desk_bottom

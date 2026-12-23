@@ -4,12 +4,90 @@
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
+;   P key value               a Settings value
+;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+; what the network thread (boot/link.p) would answer, without a network: the panel's buttons lead somewhere in the tests too
+fn sim_link
+  s = static DVS
+  q = ld64 s 0
+  a = ld64 s 5
+  if ne a 0
+    st64 s 5 0
+    st64 s 2 5
+    if eq a 2
+      st64 s 2 6
+      st64 s 8 2
+    end
+  end
+  if eq q 0
+    ret
+  end
+  st64 s 0 0
+  st64 s 9 120
+  if eq q LQ_SHOW
+    st64 s 2 1
+  end
+  if eq q LQ_LOOK
+    st64 s 2 2
+  end
+  if eq q LQ_PAIR
+    st64 s 2 3
+    st64 s 3 4217
+  end
+  if eq q LQ_STOP
+    st64 s 2 0
+  end
+  if eq q LQ_FORGET
+    p = static LKPE
+    st64 p 0 0
+  end
+endfn
+
+; made-up devices for the Devices panel, so the tests can see it without a network
+fn sim_name p:buf c:i64
+  st8 p 0 78
+  st8 p 1 101
+  st8 p 2 79
+  st8 p 3 83
+  st8 p 4 32
+  st8 p 5 c
+endfn
+fn sim_dev a:i64 v:i64
+  s = static DVS
+  if lt a 32
+    st64 s a v
+    ret
+  end
+  if eq a 100
+    p = static LKPE
+    st64 p 0 1
+    st64 p 3 12
+    st64 p 4 8192
+    st64 p 5 2355
+    st64 p 9 v
+    q = slice p 96 32
+    call sim_name q 50
+  end
+  if eq a 101
+    p = static LKFO
+    st64 p 0 1
+    st64 s 4 v
+    q = slice p 16 32
+    call sim_name q 51
+  end
+  if eq a 102
+    p = static LKLOOK
+    st64 p 0 v
+  end
+endfn
+
 fn sim_clock
+  call sim_link
   t = call gget G_TICK
   t = add t 1
   t = mul t 33
@@ -32,7 +110,7 @@ endfn
 
 fn rd_assets !os
   a = static ASSETS
-  tot = len a
+  tot = ASSET_BYTES
   n = 0
   while lt n tot
     r0 = sub tot n
@@ -181,6 +259,14 @@ fn emit_hits !os
     for f 0 5
       j = add b f
       v = ld64 t j
+      if eq f 0
+        ; five digits: a control of window 3 and up is past 9999
+        q = udiv v 10000
+        q = urem q 10
+        q = add q 48
+        st8 o p q
+        p = add p 1
+      end
       call dec4 o p v
       p = add p 4
       st8 o p 32
@@ -286,15 +372,34 @@ fn main -> i64 !os
     if eq op 76
       call emit_hits
     end
+    if eq op 80
+      call ss_put a bb
+    end
+    if eq op 86
+      ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
+      call sim_dev a bb
+    end
+    if eq op 89
+      ; Y: a made-up measurement, so the tests can see the panels with numbers in them; 99 takes one reading of the curves
+      if eq a 99
+        r = call sys_hist_add
+      else
+        call sys_set a bb
+      end
+    end
     if eq op 70
       ; F: which control has the keyboard focus, "F dddd" to stderr
       o = static HOUT
       st8 o 0 70
       st8 o 1 32
       v = call gget G_KF
-      call dec4 o 2 v
-      st8 o 6 10
-      s = slice o 0 7
+      q = udiv v 10000
+      q = urem q 10
+      q = add q 48
+      st8 o 2 q
+      call dec4 o 3 v
+      st8 o 7 10
+      s = slice o 0 8
       r = syscall 1 2 s
     end
     if eq op 69
@@ -321,6 +426,17 @@ fn main -> i64 !os
       if eq a 13
         ; E 13 key value: a Settings value
         v = call ss_get bb
+      end
+      if eq a 14
+        ; E 14 token value: a number of the interface in effect (apps/look.txt, counted from 0), plus 1: 0 is "as the theme has it"
+        v = call lk bb
+        v = add v 1
+      end
+      if eq a 15
+        ; E 15 field value: the last row of the task list
+        v = call tk_count
+        v = sub v 1
+        v = call tk_get v bb
       end
       if lt a 8
         f = a

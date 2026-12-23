@@ -16,6 +16,175 @@ fn u_run id:i64 aff:i64 -> i64 !hw
   ret r
 endfn
 
+; pretend to be the shell for process p until it has ended: open its window, answer its requests, send it three keys. The bits of the
+; result say what was seen: 1 window with its title, 2 a drawing list, 4 open, 8 read, 16 write with its bytes
+fn u_serve p:i64 -> i64 !hw
+  seen = 0
+  q = static URQD
+  o = shl p 9
+  t0 = call ticks_now
+  loop
+    s = call pget p P_STATE
+    if ne s PS_RUN
+      break
+    end
+    now = call ticks_now
+    d = sub now t0
+    if ugt d 600
+      call proc_kill p -77
+      break
+    end
+    r = call usrv_next 0
+    if eq r p
+      nr = call uv_get p UV_RQNR
+      a1 = call uv_get p UV_A1
+      a2 = call uv_get p UV_A2
+      a3 = call uv_get p UV_A3
+      x = ld64 q o
+      if eq nr SYS_WINOPEN
+        if eq a1 0x1400064
+          if eq x 0x454c544954
+            seen = or seen 1
+          end
+        end
+        e = call usrv_event p EV_SIZE 320 100 0
+        e = call usrv_event p EV_KEY 65 0 0
+        e = call usrv_event p EV_KEY 66 0 0
+        e = call usrv_event p EV_KEY 67 0 0
+        call usrv_done p 0
+      end
+      if eq nr SYS_OPEN
+        seen = or seen 4
+        call usrv_done p 0
+      end
+      if eq nr SYS_READ
+        if eq a3 5
+          seen = or seen 8
+        end
+        st64 q o 0x1122334455667788
+        call usrv_done p a2
+      end
+      if eq nr SYS_FWRITE
+        if eq x 0x1122334455667788
+          seen = or seen 16
+        end
+        call usrv_done p a2
+      end
+    end
+    call sched_sleep 1
+  end
+  b = static UTX
+  n = call usrv_list p b
+  if eq n 48
+    x = ld64 b 5
+    if eq x 0x434241
+      seen = or seen 2
+    end
+  end
+  ret seen
+endfn
+
+fn u_path b:buf w:i64 -> i64
+  ; "/data/a" or, for w 1, "/data/"
+  st64 b 0 0x612f617461642f
+  if ne w 0
+    st64 b 0 0x2f617461642f
+    ret 6
+  end
+  ret 7
+endfn
+
+fn usrv_tests !hw
+  b = static UTX
+  p = call proc_create UI_WIN 0
+  f = call irq_save
+  call uv_set p UV_MAY MAY_WINDOW
+  n = call u_path b 1
+  g = call usrv_grant p b n 3
+  st64 b 0 0x6f676f
+  call usrv_args p b 3
+  call irq_restore f
+  s = call u_serve p
+  r = call proc_wait p 100
+  ok = 0
+  m = and s 3
+  if eq m 3
+    if eq r 0
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_UWIN
+  call knl
+  ok = 0
+  if eq s 31
+    if eq r 0
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_UASK
+  call knl
+  if eq ok 0
+    call kdec s
+    call putc 32
+    r = sub 0 r
+    call kdec r
+    call knl
+  end
+  ; the same without any rights
+  r = call u_run UI_DENY 0
+  ok = 0
+  if eq r 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_UDENY
+  call knl
+  p = call proc_create UI_LOOP 0
+  call sched_sleep 5
+  call proc_kill p -5
+  r = call proc_wait p 100
+  p = call proc_create UI_WAITS 0
+  call sched_sleep 5
+  call proc_kill p -6
+  s = call proc_wait p 100
+  ok = 0
+  if eq r -5
+    if eq s -6
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_UKILL
+  call knl
+  ; images that would map pages where they must not
+  ok = 1
+  for i 0 4
+    t = static UIMG
+    n = call uimg_load UI_HELLO t
+    if eq i 0
+      st64 t 2 0x100000
+    end
+    if eq i 1
+      st64 t 3 0x200000
+    end
+    if eq i 2
+      st32 t 2 0x7fffffff
+    end
+    if eq i 3
+      st32 t 3 0x7fffffff
+    end
+    r = call proc_create_img n 0
+    if ge r 0
+      ok = 0
+    end
+  end
+  call t_begin ok
+  call pr_T_UIMG
+  call knl
+endfn
+
 fn u_tests !hw
   free0 = call pmm_free_count
   ; hello: output through write(), exit status through exit()
@@ -127,6 +296,7 @@ fn u_tests !hw
   call t_begin ok
   call pr_T_UNAP
   call knl
+  call usrv_tests
   ; four CPU-bound processes at once, free to run anywhere
   n = call ncpu
   a0 = call proc_create UI_SPIN -1

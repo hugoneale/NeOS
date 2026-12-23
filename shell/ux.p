@@ -19,7 +19,6 @@ const UX_START 1
 const UX_SEARCH 2
 const UX_DOCK 3
 const UX_AGENT 20
-const UX_NET 25
 const UX_CLOCK 26
 const UX_MENUT 30
 const UX_ITEM 40
@@ -29,7 +28,6 @@ const UX_OPT 71
 const UX_BLOCK 999
 const UX_OFF 1024
 const UX_WINBTN 3001
-const UX_POWER 90
 
 ; ---------------------------------------------------------------- the table of controls on screen
 const UX_MAX 511
@@ -135,6 +133,10 @@ fn ux_ring x:i64 y:i64 w:i64 h:i64 col:i64
     r = 14
   end
   fx_rect(x, y, w, h, r)
+  if gq_on() != 0
+    gq_ring(col)
+    ret
+  end
   W = gget(G_W)
   H = gget(G_H)
   x0 = clamp(x - 1, 0, W)

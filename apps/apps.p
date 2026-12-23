@@ -24,6 +24,9 @@ fn app_size a:i64 -> i64
   if a == A_TASK
     ret (900 << 16) | 600
   end
+  if pn_is(a) != 0
+    ret (500 << 16) | 760
+  end
   ret (640 << 16) | 400
 endfn
 
@@ -32,6 +35,9 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   cw_set(win)
   as_set(win, 126, as_get(win, 127))
   as_set(win, 127, 0)
+  if ua_draw(win, x, y, w, h) != 0
+    ret 1
+  end
   if a == A_FILES
     files_draw(win, x, y, w, h)
     ret 1
@@ -60,6 +66,10 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     task_draw(win, x, y, w, h)
     ret 1
   end
+  if pn_is(a) != 0
+    pn_draw(win, x, y, w, h, a)
+    ret 1
+  end
   ret 0
 endfn
 
@@ -67,6 +77,9 @@ fn apps_click win:i64 x:i64 y:i64
   a = wget(win, W_APP)
   hit = hit_at(win, x, y)
   cw_set(win)
+  if ua_click(win, hit, x, y) != 0
+    ret
+  end
   if a == A_FILES
     files_click(win, hit, x, y)
   end
@@ -88,11 +101,17 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_TASK
     task_click(win, hit, x, y)
   end
+  if pn_is(a) != 0
+    pn_click(win, hit, x)
+  end
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
+  if ua_key(win, c, mods) != 0
+    ret
+  end
   if a == A_FILES
     files_key(win, c, mods)
   end
@@ -114,9 +133,19 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_TASK
     task_key(win, c, mods)
   end
+  if a == A_VEGA
+    chat_key(win, c)
+  end
+  if a == A_DEV
+    if as_get(win, DEV_SEL) != 0
+      chat_key(win, c)
+    end
+  end
 endfn
 
 fn apps_tick
+  lk_tick()
+  ch_tick()
   for win 1 WMAXW
     if wget(win, W_USED) != 0
       a = wget(win, W_APP)
@@ -162,6 +191,10 @@ fn apps_post fb:buf
     gm = rm * 235 / 256
     bm = rm * 175 / 256
   end
+  if gq_on() != 0
+    gq_set(21, (rm << 18) | (gm << 9) | bm)
+    ret
+  end
   for i 0 total
     c = fb.u32[i]
     r = ((c >> 16) & 255) * rm >> 8
@@ -175,6 +208,9 @@ endfn
 fn apps_open win:i64 a:i64
   for k 0 128
     as_set(win, k, 0)
+  end
+  if ua_open(win, a) != 0
+    ret
   end
   if a == A_FILES
     files_init(win)
@@ -196,6 +232,9 @@ fn apps_open win:i64 a:i64
   end
   if a == A_TASK
     task_init(win)
+  end
+  if a == A_VEGA
+    chat_init(win)
   end
 endfn
 
@@ -227,6 +266,7 @@ endfn
 
 ; a window is closing
 fn apps_closed win:i64
+  ua_closed(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)

@@ -1,32 +1,27 @@
-; desk.p: the desktop's four bars, the app drawer and the three panels (Hive, System controls, System resources).
-; The bars run past the screen edges so nothing floats. Every control registers a hit region (ux.p) and does
+; desk.p: the desktop's four bars and the app drawer. The panels they open are in apps/panels.p.
+; Two floating bars, as in the Milestone 2 pictures. Every control registers a hit region (ux.p) and does
 ; something real; what cannot work yet is dimmed and says why. Compact P-Type (lowered by `p op`).
-const G_FLY 50
-const FLY_HIVE 1
-const FLY_CTL 2
-const FLY_RES 3
 const UX_HIVE 200
-const UX_HRUN 201
-const UX_HALLOW 206
-const UX_HDENY 207
-const UX_HVEGA 208
-const UX_TILE 210
-const UX_BRIGHT 216
-const UX_SKIN 217
-const UX_UNDO 220
-const UX_CSET 221
 const UX_RES 222
 const UX_CTL 223
-const UX_TASK 224
-const UX_LOCKB 225
-const UX_END 230
 const UX_WCLOSE 250
 const UX_WMAX 251
 const UX_WMIN 252
 const PINS 7
 const UX_SCR 260
+const UX_KEEP 270
+const UX_PANELB 274
+const UX_DTAB 280
+const UX_DFILE 290
+const UX_DSET 300
+; which tab of the app drawer shows
+const G_DTAB 50
+const BARX 19
+static DRF 128
+static DRN 64
+static DRT 128
+const UX_BACK 271
 const SCRW 136      ; the four screen buttons in the top left bar
-static DKH 512
 static DKS 32
 
 fn desk_card x:i64 y:i64 w:i64 h:i64 r:i64
@@ -48,17 +43,10 @@ fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
   material(ui_glass(), a, 3, 2, 24)
   fx_rect(x, y, w, h, 24)
   glass(fb, x, y, w, h)
-endfn
-fn desk_bar x:i64 y:i64 w:i64 v:i64
-  fb = static FB
-  sty(3, th_ink(), 40)
-  flat(fb, x, y, w, 6)
-  p = clamp(v, 0, 100)
-  desk_box(x, y, imax(w * p / 100, 4), 6, th_acc(), 3)
-endfn
-fn desk_heading x:i64 y:i64 k:i64
-  fb = static FB
-  r = utx(F_H2, F_H2_ASC, x, y, k, th_ink())
+  ; frosted, not grey: over the dark lava light glass needs milk in it, inside the bright rim
+  if ss_get(S_DARK) == 0
+    rrect(x + 2, y + 2, w - 4, h - 4, pk(22, th_card(), 150))
+  end
 endfn
 ; a text button; hot = filled with the accent
 fn desk_btn id:i64 x:i64 y:i64 w:i64 k:i64
@@ -80,45 +68,14 @@ fn desk_hot v:i64
   s.u64[0] = v
 endfn
 
-; paint load, sampled six ticks apart, for the resources panel and the quick panel
+; by the clock: light by day, dark by night
 fn desk_tick
-  if gget(G_TICK) % 6 != 0
-    ret
+  if gget(G_TICK) % 6 == 0
+    mode_follow()
   end
-  mode_follow()
-  h = static DKH
-  s = static DKS
-  n = s.u64[1]
-  if sys_get(SYS_OK) != 0
-    h.u64[n % 60] = sys_get(SYS_LOAD)
-  else
-    h.u64[n % 60] = task_total_paint()
-  end
-  s.u64[1] = n + 1
-endfn
-; app memory in KB, over every open window
-fn desk_mem -> i64
-  t = 0
-  for i 1 WMAXW
-    if wget(i, W_USED) != 0
-      t += app_mem(wget(i, W_APP), i)
-    end
-  end
-  ret (t + 1023) / 1024
-endfn
-fn desk_open -> i64
-  n = 0
-  for i 1 WMAXW
-    if wget(i, W_USED) != 0
-      if wm_dying(i) == 0
-        n += 1
-      end
-    end
-  end
-  ret n
 endfn
 
-; ---------------------------------------------------------------- top left: the app, its menus, its full-screen window
+; ---------------------------------------------------------------- the top bar: the app and its menus, the screens, the Hive
 fn desk_topleft
   fb = static FB
   ink = th_ink()
@@ -133,32 +90,24 @@ fn desk_topleft
       end
     end
   end
+  W = gget(G_W)
+  desk_panel(BARX, 6, W - 2 * BARX, 44, 190)
   mx = static MX
-  x = 60 + utw(F_BTN, k) + 14
-  end_x = x
-  for m 1 6
-    end_x += utw(F_SMALL, menu_name(m)) + 24
-  end
-  w = end_x + SCRW + 20
-  if full == 1
-    w += 108
-  end
-  desk_panel(0 - 30, 0 - 30, w + 30, TOPH + 30, 205)
-  mark(fb, 28, 27)
-  ux_hit(UX_MENUT, 6, 0, 46, TOPH)
-  mx.u64[0] = 6
-  r = t_btn(60, 16, k, ink)
+  mark(fb, BARX + 26, 27)
+  ux_hit(UX_MENUT, BARX, 6, 48, 44)
+  mx.u64[0] = BARX
+  r = t_btn(BARX + 56, 16, k, ink)
+  x = BARX + 56 + utw(F_BTN, k) + 14
   open = gget(G_MENU)
   for m 1 6
     nm = menu_name(m)
     mw = utw(F_SMALL, nm) + 24
     mx.u64[m] = x
     if open == m + 1
-      sty(8, ink, 30)
-      flat(fb, x, 12, mw, 30)
+      rrect(x, 12, mw, 32, pk(8, ink, 30))
     end
     r = t_small(x + 12, 18, nm, ink)
-    ux_hit(UX_MENUT + m, x, 0, mw, TOPH)
+    ux_hit(UX_MENUT + m, x, 8, mw, 40)
     x += mw
   end
   ; virtual screens: the one showing is filled, a dot marks one with windows on it
@@ -167,10 +116,10 @@ fn desk_topleft
   for n 0 NSCR
     bx = x + n * 34
     if n == now
-      desk_box(bx + 4, 13, 24, 28, th_acc(), 8)
+      desk_box(bx + 4, 14, 24, 28, th_acc(), 8)
       v = dnum(F_SMALL, bx + 12, 18, n + 1, 0xffffff)
     else
-      desk_card(bx + 4, 13, 24, 28, 8)
+      desk_card(bx + 4, 14, 24, 28, 8)
       v = dnum(F_SMALL, bx + 12, 18, n + 1, ink)
       if wm_screen_used(n) != 0
         desk_box(bx + 12, 44, 8, 3, th_acc(), 1)
@@ -179,122 +128,32 @@ fn desk_topleft
     end
   end
   x += SCRW + 4
+  ; a full-screen window has no title bar of its own: its buttons are here
   if full == 1
-    x += 8
-    for i 0 3
-      sty(8, ink, 26)
-      flat(fb, x + i * 30, 16, 22, 22)
-    end
-    for i 0 9
-      sty(1, ink, 256)
-      flat(fb, x + 7 + i, 23 + i, 2, 2)
-      flat(fb, x + 15 - i, 23 + i, 2, 2)
-    end
-    sty(1, ink, 256)
-    flat(fb, x + 36, 22, 10, 2)
-    flat(fb, x + 36, 30, 10, 2)
-    flat(fb, x + 36, 22, 2, 10)
-    flat(fb, x + 44, 22, 2, 10)
-    flat(fb, x + 66, 26, 10, 2)
-    ux_hit(UX_WCLOSE, x - 3, 12, 28, 30)
-    ux_hit(UX_WMAX, x + 27, 12, 28, 30)
-    ux_hit(UX_WMIN, x + 57, 12, 28, 30)
+    draw_winbtns(fb, x, 9, 140)
+    ux_hit(UX_WMIN, x + 10, 11, 42, 34)
+    ux_hit(UX_WMAX, x + 56, 11, 42, 34)
+    ux_hit(UX_WCLOSE, x + 100, 11, 40, 34)
   end
 endfn
 
-; ---------------------------------------------------------------- top right: the Hive
+; the right half: the Hive with its agents, then the panels that belong to it
 fn desk_topright
-  fb = static FB
-  W = gget(G_W)
-  x = W - 440
-  desk_panel(x, 0 - 30, 470, TOPH + 30, 205)
-  ux_hit(UX_HIVE, x, 0, 170, TOPH)
-  if gget(G_FLY) == FLY_HIVE
-    desk_card(x + 10, 10, 150, 34, 10)
-  end
-  r = t_btn(x + 22, 16, T_HIVE, th_ink())
-  st = T_HIVE_OFF
-  if agx_have() != 0
-    st = T_HIVE_ON
-    if agx_pending() != 0
-      st = T_HIVE_ASK
-    end
-  end
-  r = t_small(x + 72, 18, st, th_muted())
-  for i 0 5
-    ax = x + 180 + i * 50
-    agent_sprite(i, agent_mood(i), ax, 3)
-    ux_hit(UX_AGENT + i, ax, 0, 48, TOPH)
-  end
-endfn
-
-; ---------------------------------------------------------------- the bottom panel: pinned, search, system
-fn desk_bottom
-  fb = static FB
   ink = th_ink()
-  mut = th_muted()
   W = gget(G_W)
-  H = gget(G_H)
-  y = H - TASKBAND
-  ; pinned applications
-  desk_panel(0 - 30, y, 14 + PINS * 56 + 40, TASKBAND + 30, 196)
-  mxp = gget(G_MX)
-  myp = gget(G_MY)
-  f = gget(G_FOCUS)
-  for i 0 PINS
-    a = i + 1
-    ix = 14 + i * 56
-    app_tile(a, ix, y + 9, 44)
-    ux_hit(UX_DOCK + a, ix, y + 5, 52, 52)
-    id = wm_find(a)
-    if id != 0
-      pw = 10
-      if id == f
-        pw = 20
-      end
-      desk_box(ix + 22 - pw / 2, H - 5, pw, 3, th_acc(), 1)
-    end
-    if myp >= y
-      if mxp >= ix
-        if mxp < ix + 52
-          k = T_APP0 + a
-          lw = utw(F_SMALL, k) + 24
-          lx = imax(ix + 22 - lw / 2, 4)
-          sty(8, 0x240a10, 225)
-          flat(fb, lx, y - 36, lw, 28)
-          utc(F_SMALL, F_SMALL_ASC, lx + lw / 2, y - 30, k, 0xffffff)
-        end
-      end
-    end
+  x = W - BARX - 10
+  ; power: lock, restart, shut down
+  mx = static MX
+  mx.u64[6] = W - BARX - 260
+  if gget(G_MENU) == 7
+    rrect(x - 38, 11, 36, 34, pk(8, ink, 30))
   end
-  ; search, in the middle: the app drawer grows out of it
-  sx = sb_x()
-  bw = sb_w()
-  desk_panel(sx, y, bw, TASKBAND + 30, 200)
-  desk_card(sx + 12, y + 10, bw - 24, 42, 12)
-  ic(19, sx + 26, y + 20, 22, mut)
-  ql = gget(G_QLEN)
-  drawer = gget(G_START)
-  if ql == 0
-    r = t_body(sx + 60, y + 21, T_SEARCH, mut)
-    if drawer != 0
-      desk_box(sx + 54, y + 20, 2, 22, th_acc(), 1)
-    end
-  else
-    q = static QB
-    s = slice q 0 ql
-    udyn(F_BODY, sx + 60, y + 21 + F_BODY_ASC, s, ink)
-  end
-  ux_hit(UX_SEARCH, sx, y, bw, TASKBAND)
-  ; system: network, controls, load at a glance, clock
-  x = W - 420
-  desk_panel(x, y, 450, TASKBAND + 30, 196)
-  fl = gget(G_FLY)
-  if fl == FLY_CTL
-    desk_card(x + 12, y + 10, 108, 42, 12)
-  end
-  if fl == FLY_RES
-    desk_card(x + 132, y + 10, 168, 42, 12)
+  ic(18, x - 31, 17, 22, ink)
+  ux_hit(UX_MENUT + 6, x - 40, 10, 40, 36)
+  ; the network's state and the quick settings are one control
+  x -= 112
+  if pn_shown(A_CTL) != 0
+    rrect(x, 11, 68, 34, pk(8, th_acc(), 60))
   end
   ns = gget(G_NET)
   lit = 0
@@ -308,399 +167,564 @@ fn desk_bottom
     lit = 4
   end
   for i 0 4
-    sty(1, ink, 60)
+    al = 70
     if i < lit
-      sty(1, ink, 235)
+      al = 235
     end
-    bh = i * 4 + 6
-    flat(fb, x + 26 + i * 7, y + 41 - bh, 4, bh)
+    bh = i * 4 + 5
+    rrect(x + 8 + i * 6, 37 - bh, 4, bh, pk(1, ink, al))
   end
-  ux_hit(UX_NET, x + 18, y + 12, 46, 38)
-  ic(4, x + 78, y + 19, 24, ink)
-  ux_hit(UX_CTL, x + 70, y + 12, 42, 38)
-  desk_card(x + 138, y + 12, 156, 38, 12)
-  ic(9, x + 148, y + 20, 22, th_acc())
-  r = t_small(x + 178, y + 14, T_LOAD, mut)
-  r = t_small(x + 178, y + 31, T_MEM, mut)
-  ; measured by the kernel; empty where nothing measures (never a made-up number)
-  load = 0
-  mem = 0
-  if sys_get(SYS_OK) != 0
-    load = sys_get(SYS_LOAD)
-    mem = sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1)
+  ic(48, x + 38, 17, 22, ink)
+  ux_hit(UX_CTL, x, 10, 68, 36)
+  rrect(x - 8, 18, 1, 20, pk(0, ink, 90))
+  x -= 14
+  for i 0 4
+    a = A_VEGA
+    if i == 1
+      a = A_JEPA
+    end
+    if i == 2
+      a = A_DEV
+    end
+    if i == 3
+      a = A_PERS
+    end
+    px = x - (4 - i) * 42
+    if pn_shown(a) != 0
+      rrect(px + 2, 11, 36, 34, pk(8, th_acc(), 60))
+    end
+    ic(app_glyph(a), px + 9, 17, 22, ink)
+    ux_hit(UX_PANELB + i, px, 10, 40, 36)
   end
-  desk_bar(x + 228, y + 21, 58, load)
-  desk_bar(x + 228, y + 38, 58, mem)
-  ux_hit(UX_RES, x + 138, y + 12, 156, 38)
+  ax = x - 4 * 42 - 8 - 5 * 46
+  for i 0 5
+    agent_sprite(i, agent_mood(i), ax + i * 46, 3)
+    ux_hit(UX_AGENT + i, ax + i * 46, 8, 46, 40)
+  end
+  st = T_HIVE_OFF
+  hu = PU_AMBER
+  if agx_have() != 0
+    st = T_HIVE_ON
+    hu = PU_GREEN
+    if agx_pending() != 0
+      st = T_HIVE_ASK1
+      hu = PU_ROSE
+    end
+  end
+  pw = utw(F_SMALL, T_HIVE) + utw(F_SMALL, st) + 52
+  px = ax - pw - 10
+  rrect(px, 12, pw, 32, pk(16, ink, 24))
+  if pn_shown(A_HIVE) != 0
+    rrect(px, 12, pw, 32, pk(16, th_acc(), 60))
+  end
+  rrect(px + 14, 24, 8, 8, pk(4, hue_deep(hu), 256))
+  r = t_small(px + 30, 19, T_HIVE, ink)
+  r = t_small(px + 36 + utw(F_SMALL, T_HIVE), 19, st, ink)
+  ux_hit(UX_HIVE, px, 10, pw, 36)
+endfn
+
+; ---------------------------------------------------------------- the bottom bar: pinned apps, search, system
+; its side margin: as in the picture on a wide screen, less on a small one
+fn dock_mx -> i64
+  ret clamp((gget(G_W) - 1240) / 7, 10, 96)
+endfn
+
+fn desk_bottom
+  fb = static FB
+  ink = th_ink()
+  mut = th_muted()
+  W = gget(G_W)
+  H = gget(G_H)
+  y = H - TASKBAND + 4
+  mx0 = dock_mx()
+  desk_panel(mx0, y, W - 2 * mx0, 52, 190)
+  mxp = gget(G_MX)
+  myp = gget(G_MY)
+  f = gget(G_FOCUS)
+  for i 0 PINS
+    a = i + 1
+    ix = mx0 + 12 + i * 52
+    app_tile(a, ix, y + 6, 38)
+    ux_hit(UX_DOCK + a, ix - 5, y + 2, 48, 48)
+    id = wm_find(a)
+    if id != 0
+      pw = 8
+      if id == f
+        pw = 20
+      end
+      desk_box(ix + 19 - pw / 2, y + 46, pw, 3, th_acc(), 1)
+    end
+    if myp >= y
+      if mxp >= ix - 5
+        if mxp < ix + 43
+          dock_tip(ix + 19, y, T_APP0 + a)
+        end
+      end
+    end
+  end
+  gx = mx0 + 12 + PINS * 52
+  rrect(gx, y + 12, 1, 28, pk(0, ink, 90))
+  ; every app: the same drawer as the search field
+  for i 0 9
+    rrect(gx + 16 + i % 3 * 9, y + 14 + i / 3 * 9, 5, 5, pk(2, ink, 230))
+  end
+  ux_hit(UX_START, gx + 8, y + 6, 40, 40)
+  ; search
+  sx = sb_x()
+  bw = sb_w()
+  drawer = gget(G_START)
+  if drawer != 0
+    halo(sx, y + 6, bw, 40, (20 << 16) | 10, (200 << 24) | hue_deep(PU_BLUE))
+    rrect(sx - 2, y + 4, bw + 4, 44, pk(22, hue_deep(PU_ROSE), 200))
+  end
+  rrect(sx, y + 6, bw, 40, pk(20, th_card(), 236))
+  rrect(sx, y + 6, bw, 40, pk(20, ink, 14))
+  ic(19, sx + 14, y + 16, 20, mut)
+  ql = gget(G_QLEN)
+  if ql == 0
+    if drawer != 0
+      desk_box(sx + 42, y + 15, 2, 22, th_acc(), 1)
+    end
+    r = t_small(sx + 46, y + 17, T_SEARCH, mut)
+  else
+    q = static QB
+    s = slice q 0 ql
+    v = dtf(F_BODY, sx + 46, y + 15, s, fit(bw - 70, ink))
+    desk_box(sx + 48 + v, y + 15, 2, 22, th_acc(), 1)
+  end
+  ux_hit(UX_SEARCH, sx, y + 6, bw, 40)
+  ; load at a glance, clock
   cn = clock_str()
   b = static TBC
   sl = slice b 0 cn
   cwid = tbuf_w(F_BTN, sl)
-  udyn(F_BTN, x + 402 - cwid, y + 22 + F_BTN_ASC, sl, ink)
-  ux_hit(UX_CLOCK, x + 396 - cwid, y + 12, cwid + 16, 38)
+  rx = W - mx0 - 16
+  udyn(F_BTN, rx - cwid, y + 15 + F_BTN_ASC, sl, ink)
+  ux_hit(UX_CLOCK, rx - cwid - 8, y + 6, cwid + 18, 40)
+  lx = rx - 90 - 134
+  if pn_shown(A_RES) != 0
+    rrect(lx - 4, y + 4, 126, 44, pk(8, th_acc(), 60))
+  end
+  r = utx(F_TINY, F_TINY_ASC, lx + 4, y + 5, T_LOAD, ink)
+  load = 0
+  mem = 0
+  ; measured by the kernel; empty where nothing measures (never a made-up number)
+  if sys_get(SYS_OK) != 0
+    load = sys_get(SYS_LOAD)
+    mem = sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1)
+  end
+  pn_curve(lx + 4, y + 23, (110 << 16) | 16, 0, 100, PU_GREEN)
+  rrect(lx + 4, y + 42, 110, 3, pk(1, ink, 40))
+  if mem > 0
+    rrect(lx + 4, y + 42, 110 * mem / 100, 3, pk(1, hue_deep(PU_VIOLET), 256))
+  end
+  ux_hit(UX_RES, lx - 4, y + 4, 126, 44)
 endfn
 
-; ---------------------------------------------------------------- the app drawer, grown out of the search bar
+; the name of a pinned app, above it
+fn dock_tip cx:i64 y:i64 k:i64
+  lw = utw(F_SMALL, k) + 24
+  lx = imax(cx - lw / 2, 4)
+  rrect(lx, y - 36, lw, 28, pk(8, 0x240a10, 225))
+  utc(F_SMALL, F_SMALL_ASC, lx + lw / 2, y - 30, k, 0xffffff)
+endfn
+
+; ---------------------------------------------------------------- the app drawer, above the search field
+; what each tab holds: 0 all, 1 apps, 2 files, 3 settings, 4 web (waits for the browser)
 fn sp_x -> i64
   ret (gget(G_W) - SP_W) / 2
 endfn
 fn sp_y -> i64
-  ret gget(G_H) - TASKBAND - SP_H
+  ret gget(G_H) - TASKBAND - SP_H - 4
 endfn
+
+fn dr_low c:i64 -> i64
+  if c >= 65
+    if c <= 90
+      ret c + 32
+    end
+  end
+  ret c
+endfn
+
+; 1 when the search text stands somewhere in s
+fn dr_has s:buf -> i64
+  q = static QB
+  ql = gget(G_QLEN)
+  n = len(s)
+  at = 0
+  while at + ql <= n
+    good = 1
+    for k 0 ql
+      if dr_low(s[at + k]) != dr_low(q[k])
+        good = 0
+      end
+    end
+    if good != 0
+      ret 1
+    end
+    at += 1
+  end
+  ret 0
+endfn
+
+; the files the drawer shows, into DRF: those that match, or the ones used last; at most mx, returns how many
+fn dr_files mx:i64 -> i64
+  f = static DRF
+  nb = static DRN
+  bin = files_path(AT_P_BIN)
+  ql = gget(G_QLEN)
+  n = 0
+  for i 2 VMAXINO
+    ok = 0
+    if vfs_kind(i) == VKIND_FILE
+      ok = 1
+      if ql != 0
+        nl = vfs_name(i, nb)
+        s = slice nb 0 nl
+        ok = dr_has(s)
+      else
+        ; without a search only what is the user's own
+        ok = vfs_is_under(i, files_path(AT_P_HOME))
+      end
+      if ok != 0
+        if bin != 0
+          if vfs_is_under(i, bin) != 0
+            ok = 0
+          end
+        end
+      end
+    end
+    if ok != 0
+      ; newest first
+      p = n
+      while p > 0
+        if vfs_time(f.u64[p - 1]) >= vfs_time(i)
+          break
+        end
+        if p < mx
+          f.u64[p] = f.u64[p - 1]
+        end
+        p -= 1
+      end
+      if p < mx
+        f.u64[p] = i
+        n = imin(n + 1, mx)
+      end
+    end
+  end
+  ret n
+endfn
+
+fn dr_set_has i:i64 -> i64
+  if gget(G_QLEN) == 0
+    ret 1
+  end
+  b = static ATB
+  n = atext(AT_ST_SYSTEM + i)
+  s = slice b 0 n
+  ret dr_has(s)
+endfn
+
+fn dr_open_file ino:i64
+  gset(G_START, 0)
+  gset(G_QLEN, 0)
+  if file_kind(ino) == 2
+    app_open_file(A_IMG, ino)
+  else
+    app_open_file(A_EDIT, ino)
+  end
+endfn
+
+; Enter: the first thing on the list
+fn dr_go
+  ql = gget(G_QLEN)
+  tab = gget(G_DTAB)
+  if tab < 2
+    for a 1 NAPPS
+      if app_matches(a, ql) != 0
+        launch(a)
+        ret
+      end
+    end
+  end
+  if tab != 1
+    if tab != 2
+      for i 0 9
+        if dr_set_has(i) != 0
+          settings_open(i)
+          ret
+        end
+      end
+    end
+    if tab != 3
+      if dr_files(1) != 0
+        f = static DRF
+        dr_open_file(f.u64[0])
+      end
+    end
+  end
+endfn
+
+; a row of results: the first one is what Enter opens
+fn dr_row id:i64 x:i64 y:i64 first:i64
+  if first == 0
+    rrect(x, y, 580, 44, pk(8, th_acc(), 40))
+    rrect(x, y + 10, 3, 24, pk(1, th_acc(), 256))
+  end
+  ux_hit(id, x, y, 580, 44)
+endfn
+
+; a file as a small sheet of paper with its first lines on it, or a picture
+fn dr_file i:i64 x:i64 y:i64
+  f = static DRF
+  ino = f.u64[i]
+  nb = static DRN
+  hu = PU_AMBER
+  k = file_kind(ino)
+  if k == 2
+    hu = PU_ROSE
+  end
+  rrect(x, y, 112, 76, pk(8, hue_pale(hu), 256))
+  rrect(x, y, 112, 76, pk(8, hue_deep(hu), 16))
+  if k == 2
+    ic(8, x + 40, y + 22, 32, hue_deep(hu))
+  else
+    tb = static DRT
+    n = afs_read(ino, 0, tb, 120)
+    a = 0
+    for ln 0 3
+      e = a
+      while e < n
+        if tb[e] == 10
+          break
+        end
+        e += 1
+      end
+      m = imin(e - a, 40)
+      if m > 0
+        s = slice tb a m
+        dtf(F_TINY, x + 8, y + 8 + ln * 20, s, fit(96, th_ink()))
+      end
+      a = imin(e + 1, n)
+    end
+  end
+  nl = vfs_name(ino, nb)
+  s = slice nb 0 nl
+  tw = imin(dtw(F_TINY, s), 112)
+  dtf(F_TINY, x + (112 - tw) / 2, y + 80, s, fit(114, th_ink()))
+  ux_hit(UX_DFILE + i, x, y, 112, 98)
+endfn
+
 fn draw_start fb:buf
   ink = th_ink()
   mut = th_muted()
   x = sp_x()
-  oy = mo_px(mo.st_oy)
-  y = sp_y() + oy
-  desk_panel(x, y, SP_W, SP_H - 6, 236)
+  y = sp_y() + mo_px(mo.st_oy)
+  desk_panel(x, y, SP_W, SP_H, 240)
   ux_hit(UX_BLOCK, x, y, SP_W, SP_H)
+  rrect(x + 8, y + 8, SP_W - 16, SP_H - 16, pk(12, th_card(), 170))
   ql = gget(G_QLEN)
-  k = T_PINNED
+  tab = gget(G_DTAB)
+  bx = x + 24
+  r = t_btn(bx, y + 16, T_DRAWER, ink)
+  k = AT_DR_SUB
   if ql != 0
-    k = T_RESULTS
+    k = AT_DR_SUB2
   end
-  r = t_btn(x + 36, y + 24, k, ink)
-  n = 0
-  for a 1 NAPPS
-    if app_matches(a, ql) != 0
-      nm = T_APP0 + a
-      if ql == 0
-        c = n % 5
-        row = n / 5
-        ix = x + 40 + c * 136
-        iy = y + 66 + row * 128
-        app_tile(a, ix + 24, iy, 72)
-        utc(F_SMALL, F_SMALL_ASC, ix + 60, iy + 84, nm, ink)
-        ux_hit(UX_PIN + a, ix, iy - 6, 120, 110)
-      else
-        iy = y + 62 + n * 56
-        if n == 0
-          sty(8, th_acc(), 40)
-          fb2 = static FB
-          flat(fb2, x + 28, iy, SP_W - 56, 52)
-        end
-        app_tile(a, x + 40, iy + 5, 42)
-        r = t_body(x + 100, iy + 16, nm, ink)
-        ux_hit(UX_PIN + a, x + 28, iy, SP_W - 56, 52)
-      end
-      n += 1
-    end
-  end
-  for i 0 3
-    px = x + SP_W - 390 + i * 124
-    desk_btn(UX_POWER + i, px, y + SP_H - 44, 116, T_M_LOCK + i)
-  end
-endfn
-
-; ---------------------------------------------------------------- the Hive panel
-fn desk_hive
-  fb = static FB
-  ink = th_ink()
-  mut = th_muted()
-  W = gget(G_W)
-  x = W - 470
-  h = 520
-  desk_panel(x, TOPH - 30, 500, h + 30, 236)
-  ux_hit(UX_BLOCK, x, TOPH, 470, h)
-  y = TOPH + 14
-  desk_heading(x + 24, y, T_HIVE)
-  r = t_small(x + 24, y + 38, T_HIVE_SUB, mut)
-  have = agx_have()
-  pend = agx_pending()
+  dk(F_TINY, bx, y + 40, k, mut)
+  tx = x + SP_W - 24 - 420
+  rrect(tx, y + 18, 420, 36, pk(18, ink, 16))
   for i 0 5
-    ry = y + 64 + i * 66
-    desk_card(x + 14, ry, 442, 60, 14)
-    agent_sprite(i, agent_mood(i), x + 22, ry + 6)
-    r = t_btn(x + 80, ry + 9, T_AG0 + i, ink)
-    r = t_small(x + 80, ry + 33, T_AGD0 + i, mut)
-    if have == 0
-      r = t_small(x + 370, ry + 22, T_HIVE_NONE, mut)
+    col = ink
+    if i == tab
+      rrect(tx + i * 84 + 2, y + 20, 80, 32, pk(16, th_acc(), 256))
+      col = 0xffffff
+    end
+    dkc(F_SMALL, tx + i * 84, 84, y + 27, AT_DR_T0 + i, col)
+    if i < 4
+      ux_hit(UX_DTAB + i, tx + i * 84, y + 19, 84, 34)
     else
-      desk_btn(UX_HRUN + i, x + 372, ry + 15, 72, T_RUN)
+      ux_off(tx + i * 84, y + 19, 84, 34, T_W_WEB)
     end
   end
-  ry = y + 398
-  if pend != 0
-    desk_card(x + 14, ry, 442, 58, 14)
-    desk_box(x + 14, ry + 12, 3, 34, th_acc(), 1)
-    r = t_small(x + 30, ry + 21, T_HIVE_ASK, ink)
-    desk_hot(1)
-    desk_btn(UX_HALLOW, x + 256, ry + 14, 90, T_ALLOW)
-    desk_btn(UX_HDENY, x + 354, ry + 14, 90, T_DENY)
-  else
-    if have != 0
-      r = t_small(x + 30, ry + 12, T_HIVE_LEDGER, mut)
-      v = dnum(F_SMALL, x + 30, ry + 32, agx_ledger(), ink)
-      k = T_HIVE_OK
-      if agx_verify() != 0
-        k = T_HIVE_BROKEN
+  rrect(x + 8, y + 64, SP_W - 16, 1, pk(0, th_line(), 256))
+  top = y + 76
+  grid = 0
+  if ql == 0
+    if tab < 2
+      grid = 1
+    end
+  end
+  if grid != 0
+    gy = top
+    if tab == 0
+      r = t_btn(bx, top, T_PINNED, ink)
+      for i 0 4
+        a = 1
+        if i == 1
+          a = A_TERM
+        end
+        if i == 2
+          a = A_VEGA
+        end
+        if i == 3
+          a = A_HIVE
+        end
+        cx = bx + i * 148
+        rrect(cx, top + 28, 136, 84, pk(12, ink, 10))
+        app_tile(a, cx + 46, top + 36, 44)
+        utc(F_TINY, F_TINY_ASC, cx + 68, top + 88, T_APP0 + a, ink)
+        ux_hit(UX_PIN + a, cx, top + 28, 136, 84)
       end
-      r = t_small(x + 80, ry + 32, k, ink)
-    else
-      r = t_small(x + 30, ry + 20, T_HIVE_ABSENT, mut)
+      gy = top + 126
     end
-  end
-  desk_card(x + 14, y + 464, 442, 34, 12)
-  ic(6, x + 28, y + 471, 20, th_acc())
-  r = t_small(x + 60, y + 474, T_HIVE_VEGA, mut)
-  ux_hit(UX_HVEGA, x + 14, y + 464, 442, 34)
-endfn
-
-; ---------------------------------------------------------------- system controls
-fn desk_tile i:i64 x:i64 y:i64
-  on = 0
-  icon = 12
-  if i == 0
-    on = ss_get(S_NIGHT)
-    icon = 14
-  end
-  if i == 1
-    on = ss_get(S_REDUCE)
-    icon = 17
-  end
-  if i == 2
-    on = ss_get(S_CONTRAST)
-    icon = 12
-  end
-  if i == 3
-    on = 1 - ss_get(S_DARK)
-    icon = 12
-  end
-  if i == 4
-    on = 1 - imin(pref_get(P_NOLAVA), 1)
-    icon = 6
-  end
-  if i == 5
-    on = ss_get(S_CLOCK24)
-    icon = 9
-  end
-  fg = th_ink()
-  if on != 0
-    desk_box(x, y, 140, 62, th_acc(), 14)
-    fg = 0xffffff
+    r = t_btn(bx, gy, T_ALLAPPS, ink)
+    n = 0
+    for a 1 NAPPS
+      show = 1
+      if tab == 0
+        ; the favourites are already above
+        if a == A_FILES
+          show = 0
+        end
+        if a == A_TERM
+          show = 0
+        end
+        if a == A_VEGA
+          show = 0
+        end
+        if a == A_HIVE
+          show = 0
+        end
+      end
+      if show != 0
+        ix = bx + n % 5 * 118
+        iy = gy + 34 + n / 5 * 96
+        app_tile(a, ix + 32, iy, 48)
+        utc(F_TINY, F_TINY_ASC, ix + 56, iy + 56, T_APP0 + a, ink)
+        ux_hit(UX_PIN + a, ix, iy - 6, 114, 86)
+        n += 1
+      end
+    end
   else
-    desk_card(x, y, 140, 62, 14)
-  end
-  ic(icon, x + 12, y + 9, 20, fg)
-  r = t_small(x + 12, y + 38, T_C0 + i, fg)
-  ux_hit(UX_TILE + i, x, y, 140, 62)
-  if i == 3
-    if ss_get(S_THEME) == 2
-      ux_off(x, y, 140, 62, T_W_MARBLE)
-    end
-  end
-endfn
-fn desk_controls
-  fb = static FB
-  ink = th_ink()
-  mut = th_muted()
-  W = gget(G_W)
-  H = gget(G_H)
-  x = W - 470
-  h = 520
-  y = H - TASKBAND - h
-  desk_panel(x, y, 500, h + 30, 236)
-  ux_hit(UX_BLOCK, x, y, 470, h)
-  desk_heading(x + 24, y + 16, T_CONTROLS)
-  for i 0 6
-    desk_tile(i, x + 18 + (i % 3) * 148, y + 60 + (i / 3) * 70)
-  end
-  ; brightness works; volume and radios wait for their drivers and say so
-  ic(12, x + 24, y + 211, 22, ink)
-  br = ss_get(S_BRIGHT)
-  desk_bar(x + 62, y + 219, 330, br)
-  desk_box(x + 52 + 330 * br / 100, y + 212, 20, 20, 0xffffff, 10)
-  v = dnum(F_SMALL, x + 412, y + 214, br, mut)
-  ux_hit(UX_BRIGHT, x + 62, y + 204, 330, 36)
-  ic(11, x + 24, y + 247, 22, mut)
-  desk_bar(x + 62, y + 255, 330, ss_get(S_VOL))
-  ux_off(x + 18, y + 242, 430, 32, T_W_AUDIO)
-  ic(10, x + 24, y + 283, 22, mut)
-  r = t_small(x + 62, y + 286, T_RADIOS, mut)
-  ux_off(x + 18, y + 278, 430, 32, T_W_RADIO)
-  r = t_small(x + 24, y + 320, T_THEME, mut)
-  for i 0 3
-    px = x + 18 + i * 148
-    if ss_get(S_THEME) == i
-      desk_box(px - 3, y + 341, 146, 62, th_acc(), 14)
-    end
-    sc = 0x33101a
-    if i == 1
-      sc = 0x9c12c4
-    end
-    if i == 2
-      sc = 0xf4f1ec
-    end
-    desk_box(px, y + 344, 140, 56, sc, 12)
-    if i == 0
-      desk_box(px + 18, y + 372, 70, 22, 0xd2491c, 11)
-    end
-    if i == 1
-      desk_box(px + 10, y + 370, 120, 12, 0xff1c5c, 6)
-    end
-    if i == 2
-      desk_box(px + 14, y + 370, 112, 5, 0xb8892a, 2)
-    end
-    ux_hit(UX_SKIN + i, px, y + 344, 140, 56)
-    utc(F_SMALL, F_SMALL_ASC, px + 70, y + 408, T_SK0 + i, ink)
-  end
-  desk_btn(UX_UNDO, x + 18, y + h - 50, 104, T_UNDO)
-  if theme_can_undo() == 0
-    ux_off(x + 18, y + h - 50, 104, 30, T_W_UNDO)
-  end
-  desk_btn(UX_CSET, x + 130, y + h - 50, 104, T_APP4)
-  for i 0 3
-    desk_btn(UX_POWER + i, x + 242 + i * 72, y + h - 50, 68, T_P0 + i)
-  end
-endfn
-
-; ---------------------------------------------------------------- system resources: what is really running
-fn desk_res
-  fb = static FB
-  ink = th_ink()
-  mut = th_muted()
-  W = gget(G_W)
-  H = gget(G_H)
-  x = W - 470
-  h = 520
-  y = H - TASKBAND - h
-  desk_panel(x, y, 500, h + 30, 236)
-  ux_hit(UX_BLOCK, x, y, 470, h)
-  desk_heading(x + 24, y + 16, T_RESOURCES)
-  desk_card(x + 14, y + 58, 442, 120, 14)
-  ok = sys_get(SYS_OK)
-  k = T_SCREEN
-  if ok != 0
-    k = T_CPULOAD
-  end
-  r = t_small(x + 28, y + 68, k, ink)
-  hist = static DKH
-  s = static DKS
-  n = s.u64[1]
-  mx = 400000
-  if ok != 0
-    mx = 100
-  end
-  for i 0 60
-    mx = imax(mx, hist.u64[i])
-  end
-  cnt = imin(n, 60)
-  for i 0 cnt
-    idx = n - cnt + i
-    bh = hist.u64[idx % 60] * 76 / mx
-    bh = imax(bh, 2)
-    desk_box(x + 28 + (60 - cnt + i) * 7, y + 168 - bh, 5, bh, th_acc(), 2)
-  end
-  ; memory, drive, uptime
-  if ok != 0
-    used = sys_get(SYS_RAMUSED)
-    total = imax(sys_get(SYS_RAM), 1)
-    r = t_small(x + 26, y + 190, T_RAMUSE, ink)
-    v = dnum(F_SMALL, x + 390, y + 190, used, mut)
-    desk_bar(x + 26, y + 213, 426, used * 100 / total)
-  else
-    r = t_small(x + 26, y + 190, T_APPMEM, ink)
-    kb = desk_mem()
-    v = dnum(F_SMALL, x + 390, y + 190, kb, mut)
-    r = t_small(x + 394 + v, y + 190, T_KB, mut)
-    desk_bar(x + 26, y + 213, 426, kb * 100 / 4096)
-  end
-  disk = 0
-  if ok != 0
-    disk = sys_get(SYS_DISK)
-  end
-  if disk > 0
-    free = sys_get(SYS_DISKFREE)
-    r = t_small(x + 26, y + 228, T_DISKFREE, ink)
-    v = dnum(F_SMALL, x + 390, y + 228, free / 1024, mut)
-    desk_bar(x + 26, y + 251, 426, (disk - free) * 100 / disk)
-  else
-    r = t_small(x + 26, y + 228, T_DRIVE, ink)
-    used = vfs_used() / 1024
-    v = dnum(F_SMALL, x + 390, y + 228, used, mut)
-    r = t_small(x + 394 + v, y + 228, T_KB, mut)
-    desk_bar(x + 26, y + 251, 426, vfs_used() * 100 / 1048576)
-  end
-  r = t_small(x + 26, y + 266, T_UPTIME, ink)
-  secs = gget(G_TICK) * 33 / 1000
-  if ok != 0
-    secs = sys_get(SYS_UP)
-  end
-  v = dnum(F_SMALL, x + 330, y + 266, secs, mut)
-  r = t_small(x + 336 + v, y + 266, T_SECS, mut)
-  r = t_small(x + 26, y + 296, T_OPEN, mut)
-  row = 0
-  for i 1 WMAXW
-    if row < 4
-      if wget(i, W_USED) != 0
-        if wm_dying(i) == 0
-          ry = y + 318 + row * 38
-          desk_card(x + 14, ry, 442, 34, 9)
-          a = wget(i, W_APP)
-          r = t_small(x + 28, ry + 9, T_APP0 + a, ink)
-          kb = (app_mem(a, i) + 1023) / 1024
-          v = dnum(F_SMALL, x + 270, ry + 9, kb, mut)
-          r = t_small(x + 274 + v, ry + 9, T_KB, mut)
-          desk_btn(UX_END + i, x + 388, ry + 2, 60, T_END)
-          row += 1
+    n = 0
+    if tab < 2
+      for a 1 NAPPS
+        if app_matches(a, ql) != 0
+          if n < 9
+            iy = top + n * 48
+            dr_row(UX_PIN + a, bx, iy, n)
+            app_tile(a, bx + 12, iy + 6, 32)
+            r = t_body(bx + 60, iy + 12, T_APP0 + a, ink)
+            n += 1
+          end
         end
       end
     end
+    want = 0
+    if tab == 0
+      want = 1
+    end
+    if tab == 3
+      want = 1
+    end
+    if want != 0
+      for i 0 9
+        if dr_set_has(i) != 0
+          if n < 9
+            iy = top + n * 48
+            dr_row(UX_DSET + i, bx, iy, n)
+            ic(set_glyph(i), bx + 16, iy + 10, 24, hue_deep(PU_BLUE))
+            dk(F_BODY, bx + 60, iy + 12, AT_ST_SYSTEM + i, ink)
+            dkr(F_TINY, bx + 566, iy + 15, AT_DR_INSET, mut)
+            n += 1
+          end
+        end
+      end
+    end
+    if tab == 2
+      n = dr_files(9)
+      f = static DRF
+      nb = static DRN
+      for i 0 n
+        iy = top + i * 48
+        dr_row(UX_DFILE + i, bx, iy, i)
+        ino = f.u64[i]
+        ic(5, bx + 16, iy + 10, 24, hue_deep(PU_AMBER))
+        nl = vfs_name(ino, nb)
+        s = slice nb 0 nl
+        dtf(F_BODY, bx + 60, iy + 12, s, fit(300, ink))
+        pl = vfs_name(vfs_parent(ino), nb)
+        s = slice nb 0 pl
+        dsr(F_TINY, bx + 566, iy + 15, s, mut)
+      end
+    end
+    if n == 0
+      dk(F_BODY, bx, top + 12, AT_DR_NONE, mut)
+    end
   end
-  if row == 0
-    r = t_small(x + 28, y + 326, T_NOTHING, mut)
+  ; the right column: files
+  rx = x + SP_W - 24 - 236
+  rrect(rx - 20, y + 65, 1, SP_H - 74, pk(0, th_line(), 256))
+  if tab != 2
+    dk(F_BTN, rx, top, AT_DR_RECENT, ink)
+    n = dr_files(6)
+    for i 0 n
+      dr_file(i, rx + i % 2 * 124, top + 30 + i / 2 * 112)
+    end
+    if n == 0
+      dk(F_SMALL, rx, top + 34, AT_DR_NOFILE, mut)
+    end
   end
-  desk_btn(UX_TASK, x + 14, y + h - 44, 442, T_APP9)
 endfn
 
-fn desk_fly
-  f = gget(G_FLY)
-  if f == FLY_HIVE
-    desk_hive()
+; a look on trial: keep it, or it goes back by itself (apps/look.p)
+fn desk_trial
+  left = lk_trial()
+  if left == 0
+    ret
   end
-  if f == FLY_CTL
-    desk_controls()
-  end
-  if f == FLY_RES
-    desk_res()
-  end
+  x = (gget(G_W) - 520) / 2
+  y = TOPH + 12
+  desk_panel(x, y, 520, 56, 240)
+  ux_hit(UX_BLOCK, x, y, 520, 56)
+  a = dk(F_SMALL, x + 20, y + 19, AT_PN_TRIAL, th_ink())
+  b = dnum(F_SMALL, x + 20 + a, y + 19, left, th_ink())
+  dk(F_SMALL, x + 20 + a + b, y + 19, AT_PN_TSEC, th_ink())
+  desk_hot(1)
+  desk_btn(UX_KEEP, x + 316, y + 13, 90, T_KEEP)
+  desk_btn(UX_BACK, x + 414, y + 13, 90, T_UNDO)
 endfn
 
 ; ---------------------------------------------------------------- what the controls do
-fn desk_toggle_fly n:i64
-  gset(G_START, 0)
-  gset(G_MENU, 0)
-  if gget(G_FLY) == n
-    gset(G_FLY, 0)
-  else
-    gset(G_FLY, n)
-  end
-endfn
 ; a click on a shell control; 1 if it was one of ours. Called before anything else on the desktop.
 fn desk_click id:i64 x:i64 y:i64 -> i64
-  open = gget(G_FLY)
+  if id == UX_KEEP
+    r = lk_keep()
+    ret 1
+  end
+  if id == UX_BACK
+    r = lk_undo()
+    ret 1
+  end
   if id == UX_HIVE
-    desk_toggle_fly(FLY_HIVE)
+    pn_toggle(A_HIVE)
     ret 1
   end
   a = id - UX_AGENT
   if a >= 0
     if a < 5
-      desk_toggle_fly(FLY_HIVE)
+      pn_toggle(A_HIVE)
       ret 1
     end
   end
   if id == UX_CTL
-    desk_toggle_fly(FLY_CTL)
-    ret 1
-  end
-  if id == UX_NET
-    desk_toggle_fly(FLY_CTL)
+    pn_toggle(A_CTL)
     ret 1
   end
   if id == UX_RES
-    desk_toggle_fly(FLY_RES)
+    pn_toggle(A_RES)
     ret 1
   end
   a = id - UX_SCR
@@ -708,6 +732,42 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     if a < NSCR
       wm_screen(a)
       ret 1
+    end
+  end
+  a = id - UX_PANELB
+  if a >= 0
+    if a < 4
+      if a == 0
+        pn_toggle(A_VEGA)
+      else
+        pn_toggle(A_JEPA + a - 1)
+      end
+      ret 1
+    end
+  end
+  if gget(G_START) != 0
+    a = id - UX_DTAB
+    if a >= 0
+      if a < 4
+        gset(G_DTAB, a)
+        ret 1
+      end
+    end
+    a = id - UX_DFILE
+    if a >= 0
+      if a < 9
+        fl = static DRF
+        dr_open_file(fl.u64[a])
+        ret 1
+      end
+    end
+    a = id - UX_DSET
+    if a >= 0
+      if a < 9
+        gset(G_START, 0)
+        settings_open(a)
+        ret 1
+      end
     end
   end
   f = gget(G_FOCUS)
@@ -723,100 +783,5 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     wm_minimise(f)
     ret 1
   end
-  if open == 0
-    ret 0
-  end
-  a = id - UX_HRUN
-  if a >= 0
-    if a < 5
-      agx_run(a)
-      ret 1
-    end
-  end
-  if id == UX_HALLOW
-    agx_approve(1)
-    ret 1
-  end
-  if id == UX_HDENY
-    agx_approve(0)
-    ret 1
-  end
-  if id == UX_HVEGA
-    gset(G_FLY, 0)
-    launch(6)
-    ret 1
-  end
-  a = id - UX_TILE
-  if a >= 0
-    if a < 6
-      if a == 0
-        set_flip(S_NIGHT)
-      end
-      if a == 1
-        set_flip(S_REDUCE)
-        mo_speed_set(1 + ss_get(S_REDUCE) * 11)
-      end
-      if a == 2
-        set_flip(S_CONTRAST)
-      end
-      if a == 3
-        ss_put(S_AUTO, 0)
-        set_flip(S_DARK)
-      end
-      if a == 4
-        toggle_pref(P_NOLAVA)
-      end
-      if a == 5
-        set_flip(S_CLOCK24)
-      end
-      ret 1
-    end
-  end
-  if id == UX_BRIGHT
-    bx = gget(G_W) - 470 + 62
-    ss_put(S_BRIGHT, clamp((x - bx) * 100 / 330, 20, 100))
-    ret 1
-  end
-  a = id - UX_SKIN
-  if a >= 0
-    if a < 3
-      theme_set(a)
-      ret 1
-    end
-  end
-  if id == UX_UNDO
-    theme_undo()
-    ret 1
-  end
-  if id == UX_CSET
-    gset(G_FLY, 0)
-    launch(4)
-    ret 1
-  end
-  if id == UX_TASK
-    gset(G_FLY, 0)
-    launch(9)
-    ret 1
-  end
-  a = id - UX_END
-  if a > 0
-    if a < WMAXW
-      wm_close(a)
-      ret 1
-    end
-  end
-  a = id - UX_POWER
-  if a >= 0
-    if a < 3
-      gset(G_FLY, 0)
-      power_do(a)
-      ret 1
-    end
-  end
-  if id == UX_BLOCK
-    ret 1
-  end
-  ; anywhere else only closes the panel
-  gset(G_FLY, 0)
-  ret 1
+  ret 0
 endfn

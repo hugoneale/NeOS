@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screen sizes: every size in Settings > System draws a frame of that size, and the edge bars stay where the pointer finds them
+"""Screen sizes: every size in Settings > System draws a frame of that size, and the bars stay where the pointer finds them
 (the pinned apps bottom left, System controls from the gear bottom right). Run: python3 tests/test_layout.py  (build the simulator first)"""
 import os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +18,7 @@ def check(name, cond):
 for k, (w, h, bx) in enumerate(SIZES):
     s = Sc().app('sett').t(10).click(bx, 440).t(30)
     s.check(13, 18, k + 1)
-    s.key(204, 2, 20).click(36, h - 32).t(20).check(6, 2, 1)     # close Settings, open Files from the bottom bar
+    s.key(204, 2, 20).click(max(10, min(96, (w - 1240) // 7)) + 31, h - 32).t(20).check(6, 2, 1)     # close Settings, open Files from the bottom bar
     s.c += ['T', 'R', 'S']
     data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + s.c) + '\n').encode()
     p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)

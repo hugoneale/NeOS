@@ -108,7 +108,7 @@ TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -308,3 +308,262 @@ AG_DONE|tasks done
 AG_LEVEL|level
 AG_HINT|Run an agent to see what it found. Tools that change things ask you first.
 ST_OPEN|Open
+PROG_DEAD|This app stopped because of an error
+PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
+PROG_AGAIN|Open again
+PROG_CLOSE|Close
+RP_HEAD|NeOS report, format 1\nprogram: 
+RP_WHY|\nwhat happened: 
+RP_TIME|\nclock: 
+RP_UP|\nseconds since start: 
+RP_VEC|\nexception: 
+RP_AT|\nat: 
+RP_ADDR|\naddress: 
+RP_NR|\nlast system call: 
+RP_STACK|\nstack: 
+RP_DIV|it divided by zero
+RP_UD|it ran an instruction that does not exist
+RP_GP|it did something only the kernel may do
+RP_PF|it used memory that is not its own
+RP_OTHER|the processor stopped it
+RP_DIR|/home/neo/Reports
+RP_REGS|r15 r14 r13 r12 r11 r10 r9  r8  rdi rsi rbp rbx rdx rcx rax 
+T_C_CRASH|crash
+TERM_NOPROG|that window is not a program of its own
+TK_DESK|NeOS desktop
+TK_NET|Network
+TK_USB|USB devices
+T_C_LOOK|look
+T_KEEP|keep
+T_UNDO|undo
+LK_DIR|/home/neo/Interface
+LK_FILE|interface.txt
+LK_TRY|Trying it now. Type keep to keep it or undo to go back. It goes back by itself in 20 seconds.
+LK_KEPT|Kept. Type undo to go back.
+LK_BACK|Back to how it was.
+LK_NONE|There is nothing to go back to.
+LK_BAD|That value is not allowed: 
+LK_READ|Not used, because it would be hard to read: 
+FILE_W|file
+LK_LINE|Not used. Wrong line in interface.txt: 
+LK_HELP|look   look <name>   look <token> <value>   look file   look keep   look undo
+PN_BS| B/s
+PN_KBS| KB/s
+PN_MBS| MB/s
+PN_KB| KB
+PN_MB| MB
+PN_GB| GB
+PN_MS| ms
+PN_PAGES| pages
+PN_PCT| %
+PN_PCTSEP| %, 
+PN_SEP|, 
+PN_OF| of 
+PN_FREEOF| free of 
+PN_DOWN|down 
+PN_UP|, up 
+PN_NODRIVE|No drive is open
+PN_PAUSED|Paused
+PN_ASKS|Asks you something
+PN_NOHIVE|The agents run in the full NeOS disc image
+PN_ALLREST|No agent is working
+PN_WORKING| at work
+PN_LOCAL|, all on this computer
+PN_HERE|On this computer
+PN_DONE| done
+PN_LEDGER| entries in the ledger, 
+PN_MANAGE|Manage agents
+PN_PAUSEALL|Pause all
+PN_GOALL|Let all go on
+PN_T0|Overview
+PN_T1|Processor
+PN_T2|Memory
+PN_T3|Network
+PN_T4|Drive
+PN_F0|All
+PN_F1|Yours
+PN_F2|System
+PN_ST0|resting
+PN_ST1|active
+PN_ST2|waiting
+PN_ST3|stopped
+PN_HEALTHY|Running well
+PN_BUSY|The processor is very busy
+PN_FULL|Memory is nearly full
+PN_UNMEASURED|Not measured here
+PN_NOMEASURE|Nothing measures this in the simulator.
+PN_UPFOR|up for 
+PN_H| h 
+PN_MIN| min
+PN_MINUTE|The last minute
+PN_NOW|Now
+PN_CPUS|Processors
+PN_MHZ| MHz
+PN_CLOCK|Clock speed
+PN_USED|In use
+PN_FREE|Free
+PN_ALL|In this computer
+PN_RECV|Receiving
+PN_SENT|Sending
+PN_CABLE|Connection
+PN_LINK|connected
+PN_NOLINK|not connected
+PN_READ|Reading
+PN_WRITE|Writing
+PN_TEMP|Temperature
+PN_DEG| degrees
+PN_TASKS|Running now
+PN_END|End
+PN_OPENTM|Open Task Manager
+PN_PREV|Up
+PN_NEXT|More
+PN_RFX|Reflex Engine
+PN_RFX_D|A small model that forecasts what this computer needs next
+PN_SEES|It sees
+PN_W0|You at work
+PN_W1|A long job
+PN_W2|A quiet computer
+PN_ODD|unusual
+PN_USUAL|as expected
+PN_OFF|How far off its last forecast was
+PN_WANTS|What it would choose
+PN_SLICE|Time for each program in turn
+PN_AHEAD|Read ahead
+PN_SPEED|Processor speed
+PN_S0|low
+PN_S1|balanced
+PN_S2|high
+PN_ONLYSAYS|It only proposes. Nothing here is applied yet.
+PN_KERNEL|Kernel
+PN_KDESK|Desktop
+PN_KNET|Network
+PN_KUSB|USB
+PN_CHAIN|The ledger's chain
+PN_THIS|This computer
+PN_N0|no network adapter
+PN_N1|not connected
+PN_N2|connected
+PN_N3|online
+PN_BY| by 
+PN_MEMORY| of memory
+PN_OTHERS|Your other devices
+PN_NODEV|No other device yet
+PN_NODEV2|Other NeOS computers will show here once they are paired
+PN_DVSHOW|Make visible
+PN_DVLOOK|Find devices
+PN_DVHOW|On one computer choose Make visible, on the other Find devices.
+PN_DVS1|Visible to other devices
+PN_DVS2|Looking for devices
+PN_DVS4|Waiting for the other device
+PN_DVS5|Paired
+PN_DVS6|Not paired
+PN_DVSEC| seconds left
+PN_DVSTOP|Stop
+PN_DVOK|OK
+PN_DVPAIR|Pair
+PN_DVNONE|None yet. Choose Make visible on the other computer.
+PN_DVC1|Do both screens show this number?
+PN_DVC2|If the numbers differ, somebody may be in between.
+PN_DVYES|Same on both
+PN_DVNO|Not the same
+PN_DVOFFER|offers you its look. It goes back unless you keep it.
+PN_DVNOLOOK|No thanks
+PN_DVTRYLOOK|Try it
+PN_DVLOAD|Load 
+PN_DVMAY|May ask the agents here
+PN_DVGIVE|Offer my look
+PN_DVGIVEN|Offered
+PN_DVFORGET|Forget
+PN_DVSURE|Forget it: sure?
+PN_DVHELLO|Send a line of text to this device.
+PN_DVTRY|Write to this device
+PN_NETSET|Network settings
+PN_THEME|Theme
+PN_M0|Dark
+PN_M1|Light
+PN_M2|By the clock
+PN_CORNER|Corners
+PN_SOLID|Solid cards
+PN_PWIDTH|Panel width
+PN_PSIDE|Panels open on the
+PN_SR|right
+PN_SL|left
+PN_LOOKS|Ready-made looks
+PN_UNDO|Undo
+PN_ALLSET|All settings
+PN_Q0|Network
+PN_Q1|Devices
+PN_Q2|Personalise
+PN_Q3|All settings
+PN_VNONE|No language model here, short commands work
+PN_VTRY|Try: make it look like paper
+PN_SEND|Send
+PN_TRIAL|Keep this look? It goes back in 
+PN_TSEC| s
+PN_KEEP|Keep
+T_C_CHAT|chat
+CH_DIR|/home/neo/Chats
+CH_NOMODEL|No language model is in this build of NeOS, so I can only change the look: say "make it look like Windows XP".
+CH_PAUSED|I am paused. Let me go on in the Hive panel first.
+CH_ASKS|I need your yes or no first. The question is in the Hive panel.
+CH_NOTHING|Done. There was nothing to report.
+CH_USAGE|chat <vega or an agent> <what to say>
+CH_LATER|Still answering. The reply goes into the Chats folder.
+DR_SUB|Apps, files and settings
+DR_SUB2|Search results. Enter opens the first.
+DR_T0|All
+DR_T1|Apps
+DR_T2|Files
+DR_T3|Settings
+DR_T4|Web
+DR_INSET|in Settings
+DR_NONE|Nothing has that name.
+DR_RECENT|Recent files
+DR_NOFILE|No files.
+PN_CHOF| of 
+PN_CHNEW|New conversation
+PN_CHL|<
+PN_CHR|>
+PN_CHADD|New chat
+PN_CHMORE|Earlier messages are in Files, under Chats
+PN_CHHELLO|Ask VEGA anything, or change how NeOS looks.
+PN_CHHELLO2|Say what you need. The agent does its job and reports.
+T_C_DEVICES|devices
+DV_DIR|/home/neo/Devices
+DV_NOTALLOWED|My user has not allowed other devices to ask the agents here.
+DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices name <name>
+DV_OFF|Other devices cannot be reached: this needs the full NeOS and a network.
+DV_S0|Not looking and not visible.
+DV_S1|Visible to other devices for two minutes. On the other one: devices find
+DV_S2|Looking for visible devices. Found:
+DV_S3|Is this number the same on both screens? Then type devices yes, otherwise devices no: 
+DV_S4|Waiting for a yes on the other device.
+DV_S5|Paired.
+DV_S6|Not paired: 
+DV_W1|the other device did not answer.
+DV_W2|the other device said no.
+DV_W3|the check failed. Somebody may have been in the middle.
+DV_W4|there is room for eight devices.
+DV_W5|the time was up.
+DV_ME|This device: 
+DV_NONE|No paired devices. On one device type devices show, on the other devices find.
+DV_ON|on, load 
+DV_MEM| %, memory 
+DV_MIB| MiB of 
+DV_AWAY|not reachable now
+DV_MAYASK|, may ask agents
+DV_OFFER|offers its look: devices take
+DV_OK|Done.
+DV_LATER|On it. Type devices to see how far it is.
+DV_FULL|Not possible now.
+DV_C_SHOW|show
+DV_C_FIND|find
+DV_C_PAIR|pair
+DV_C_YES|yes
+DV_C_NO|no
+DV_C_SEND|send
+DV_C_LOOK|look
+DV_C_TAKE|take
+DV_C_ALLOW|allow
+DV_C_FORGET|forget
+DV_C_NAME|name

@@ -43,3 +43,10 @@ endfn
 fn agx_verify -> i64
   ret 0
 endfn
+fn agx_paused i:i64 -> i64
+  ret 0
+endfn
+fn agx_pause i:i64 on:i64
+endfn
+fn agx_pause_all on:i64
+endfn

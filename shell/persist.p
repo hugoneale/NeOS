@@ -283,11 +283,11 @@ fn pst_dec pos:i64 v:i64 -> i64 !hw
   ret pos
 endfn
 
-; settings cells 0..19 as "a,b,c,..." into PSX; returns the length
+; settings cells 0..S_KEPT as "a,b,c,..." into PSX; returns the length
 fn pst_set_text -> i64 !hw
   x = static PSX
   pos = 0
-  for k 0 20
+  for k 0 S_KEPT
     v = call ss_get k
     if ne k 0
       st8 x pos 44
@@ -345,7 +345,7 @@ fn pst_settings_load !hw
   for i 0 n
     c = ld8 x i
     if eq c 44
-      if lt cell 20
+      if lt cell S_KEPT
         call ss_put cell v
       end
       cell = add cell 1
@@ -356,7 +356,7 @@ fn pst_settings_load !hw
       v = add v d
     end
   end
-  if lt cell 20
+  if lt cell S_KEPT
     call ss_put cell v
   end
   h = static PSH
@@ -510,12 +510,117 @@ fn pst_boot !hw
     st64 q 1 0
     outb 0xe9 76
   end
+  call lk_start
+  call uw_install
+  call lkf_load
+endfn
+
+; ---------------------------------------------------------------- paired devices (apps/link.p, boot/link.p)
+; /devices on the sealed drive, outside the home folder where no app or program looks: "NDV1", this device's keys and name, and the
+; paired ones. A backup of the home folder has no key in it.
+static LKF 4096
+static LKFP 16
+const LKF_SIZE 2184
+
+fn lkf_path -> i64
+  p = static LKFP
+  st64 p 0 0x736563697665642f
+  ret 8
+endfn
+
+fn lkf_load !hw
+  p = static LKFP
+  b = static LKF
+  d = static LKID
+  e = static LKPE
+  n = call lkf_path
+  fd = call vfs_open p n O_READ
+  if ge fd 0
+    w = slice b 0 LKF_SIZE
+    g = call vfs_read fd w LKF_SIZE
+    c = call vfs_close fd
+    m = ld64 b 0
+    if eq g LKF_SIZE
+      if eq m 0x3156444e
+        for i 0 16
+          j = add i 1
+          x = ld64 b j
+          st64 d i x
+        end
+        for i 0 256
+          j = add i 17
+          x = ld64 b j
+          ; what a device said last time is not how it is now
+          k = and i 31
+          if ge k 1
+            if le k 7
+              x = 0
+            end
+          end
+          if eq k 9
+            x = 0
+          end
+          st64 e i x
+        end
+      end
+    end
+  end
+  s = static DVS
+  astore s 6 1
+endfn
+
+; keys and paired devices changed: write them again
+fn lkf_tick !hw
+  call dv_tick
+  s = static DVS
+  c = ld64 s 7
+  if eq c 0
+    ret
+  end
+  st64 s 7 0
+  p = static LKFP
+  b = static LKF
+  d = static LKID
+  e = static LKPE
+  n = call lkf_path
+  st64 b 0 0x3156444e
+  for i 0 16
+    x = ld64 d i
+    j = add i 1
+    st64 b j x
+  end
+  for i 0 256
+    x = ld64 e i
+    j = add i 17
+    st64 b j x
+  end
+  fl = or O_WRITE O_CREATE
+  fl = or fl O_TRUNC
+  fd = call vfs_open p n fl
+  g = -1
+  if ge fd 0
+    w = slice b 0 LKF_SIZE
+    g = call vfs_write fd w LKF_SIZE
+    c = call vfs_close fd
+    c = call vfs_sync
+  end
+  ; debug console: 'n' and whether it is on the drive
+  outb 0xe9 110
+  r = 48
+  if eq g LKF_SIZE
+    r = 49
+  else
+    st64 s 7 1
+  end
+  outb 0xe9 r
 endfn
 
 ; every shell tick. Timing uses the wall clock (ms_now), not ticks: a frame can take a second under emulation.
 ; ---------------------------------------------------------------- facts about the machine (SYSF, shell/pstbump.p)
 ; SYW words: 0 cycles spent working, 1 cycles in all, both since the last reading, 2 time of the last reading in ms, 3 printed
 static SYW 32
+; the counters as they were a second ago: 0 to 3 bytes, 4 processor clock, 5 ticks; then the cycles of each process's thread and of the two system threads
+static SYL 256
 
 ; the host loop (boot/main.p) reports every round: how long it took and whether it had anything to do
 fn sys_round cyc:i64 busy:i64
@@ -547,6 +652,109 @@ fn sys_dec v:i64 !hw
     outb 0xe9 q
     p = udiv p 10
   end
+endfn
+
+; how much counter k moved since the last reading
+fn sys_moved k:i64 v:i64 -> i64
+  l = static SYL
+  o = ld64 l k
+  st64 l k v
+  r = sub v o
+  if lt r 0
+    r = 0
+  end
+  ret r
+endfn
+
+fn sys_rates !hw
+  c = rdtsc
+  c = call sys_moved 4 c
+  t = call ticks_now
+  t = call sys_moved 5 t
+  if eq t 0
+    ret
+  end
+  ; bytes since the last reading, to a second
+  nb = static NBYT
+  bc = static BDC
+  v = 0
+  for k 0 4
+    if eq k 0
+      v = ld64 nb 1
+    end
+    if eq k 1
+      v = ld64 nb 0
+    end
+    if ge k 2
+      j = sub k 2
+      v = ld64 bc j
+    end
+    v = call sys_moved k v
+    v = mul v 100
+    v = udiv v t
+    j = add k SYS_RXB
+    call sys_set j v
+  end
+  m = udiv c t
+  m = udiv m 10000
+  call sys_set SYS_MHZ m
+  call sys_set SYS_TEMP -1
+  if eq c 0
+    ret
+  end
+  tc = static TCYC
+  sp = static SYSP
+  others = 0
+  for p 1 MAXPROC
+    s = call pget p P_STATE
+    a = 0
+    kb = 0
+    if eq s PS_RUN
+      th = call pget p P_TID
+      v = ld64 tc th
+      j = add p 8
+      v = call sys_moved j v
+      others = add others v
+      a = mul v 1000
+      a = udiv a c
+      kb = call pget p P_MMAP
+      kb = sub kb U_MMAP_BASE
+      kb = shr kb 12
+      pg = call pget p P_PAGES
+      kb = add kb pg
+      kb = shl kb 2
+    end
+    j = shl p 1
+    st64 sp j a
+    j = add j 1
+    st64 sp j kb
+  end
+  ot = static OSTH
+  for i 0 2
+    th = ld64 ot i
+    v = 0
+    if ne th 0
+      v = ld64 tc th
+    end
+    j = add i 6
+    v = call sys_moved j v
+    others = add others v
+    a = mul v 1000
+    a = udiv a c
+    j = add i SYS_TUSB
+    call sys_set j a
+  end
+  ; the desktop's own thread is the rest of the working time
+  a = call sys_get SYS_LOAD
+  a = mul a 10
+  o = mul others 1000
+  o = udiv o c
+  a = sub a o
+  if lt a 0
+    a = 0
+  end
+  call sys_set SYS_TDESK a
+  x = call sys_hist_add
 endfn
 
 fn sys_read !hw
@@ -603,6 +811,7 @@ fn sys_read !hw
   v = call ticks_now
   v = udiv v 100
   call sys_set SYS_UP v
+  call sys_rates
   call sys_set SYS_OK 1
   ; one line on the debug console for the tests, with the first reading that has a drive in it
   p = ld64 w 3
@@ -620,14 +829,45 @@ fn sys_read !hw
       outb 0xe9 10
     end
   end
+  ; after a minute, the speeds
+  p = ld64 w 3
+  if eq p 1
+    v = call sys_get SYS_UP
+    if ugt v 60
+      st64 w 3 2
+      outb 0xe9 115
+      outb 0xe9 121
+      outb 0xe9 114
+      for i 12 21
+        v = call sys_get i
+        if lt v 0
+          v = 0
+        end
+        call sys_dec v
+      end
+      outb 0xe9 10
+    end
+  end
 endfn
 
+static PSG 8
 fn pst_tick !hw
   call sys_read
   rt = call ticks_now
   rt = mul rt 10
   call vega_clock rt
   call agx_reflex
+  ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
+  w = static PSG
+  t = call gget G_STAGE
+  t = add t 1
+  r = ld64 w 0
+  if ne r t
+    st64 w 0 t
+    t = add t 47
+    outb 0xe9 103
+    outb 0xe9 t
+  end
   q = static PSQ
   t = call gget G_TICK
   r = urem t 30
@@ -642,6 +882,8 @@ fn pst_tick !hw
   if eq rd 0
     ret
   end
+  call uw_tick
+  call lkf_tick
   now = call ms_now
   lt = ld64 q 9
   d = sub now lt

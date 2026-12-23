@@ -8,7 +8,7 @@ import nesecure_ref as ns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(ROOT, 'build')
 PW = b'correct horse battery'
-MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/grub.cfg', 'neos-os.bin', 'assets.bin', 'bedrock.img']
+MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/grub.cfg', 'neos-os.bin', 'assets.pak', 'bedrock.img']
 fails = 0
 def check(ok, what):
     global fails
@@ -122,7 +122,7 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
             d.seek(base + (ns.VOL_LBA + s - 1) * 512)
             ok &= ns.crypt_sector(key, s, d.read(512)) == ns.volume_plain(s)
         check(ok, 'volume sectors decrypt to the NeOS volume content')
-    assets = open(os.path.join(B, 'assets.bin'), 'rb').read(); bed = open(os.path.join(B, 'bedrock.img'), 'rb').read()
+    assets = open(os.path.join(B, 'assets.pak'), 'rb').read(); bed = open(os.path.join(B, 'bedrock.img'), 'rb').read()
     d.seek(base + 16 * 512); check(d.read(len(assets)) == assets, 'asset pack at drive sector 16')
     d.seek(base + 16400 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 16400')
 

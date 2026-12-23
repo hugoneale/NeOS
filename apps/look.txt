@@ -1,0 +1,19 @@
+# The numbers the interface is drawn from, which agents and people may change (apps/look.p, docs/LOOK.md).
+# token | lowest | highest | c colour or n number.  -1 always means: as the theme has it
+ink|0|0xffffff|c
+muted|0|0xffffff|c
+line|0|0xffffff|c
+card|0|0xffffff|c
+card_opacity|120|256|n
+accent|0|0xffffff|c
+corner|0|24|n
+panel_width|420|620|n
+panel_side|0|1|n
+dark|0|1|n
+theme|0|2|n
+# looks known by name: what someone may call it, then its tokens
+= Windows XP|xp|dark=0 ink=0x101010 muted=0x4a4a4a line=0xaca899 card=0xece9d8 card_opacity=256 accent=0x245edb corner=3
+= Midnight|midnight|dark=1 ink=0xe8ecf6 muted=0xa8b2cc line=0x2c3650 card=0x0c1222 card_opacity=250 accent=0x3f6fd8 corner=12
+= Paper|paper|dark=0 ink=0x1c1a17 muted=0x5a554c line=0xd8d2c4 card=0xfbf8f1 card_opacity=256 accent=0x8a5a2b corner=6
+= High contrast|contrast|dark=1 ink=0xffffff muted=0xffffff line=0xffffff card=0x000000 card_opacity=256 accent=0x0050c8 corner=4
+= As NeOS was made|original|ink=-1 muted=-1 line=-1 card=-1 card_opacity=-1 accent=-1 corner=-1 panel_width=-1 panel_side=-1

@@ -12,7 +12,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
 HEAD = open('tests/script_wm.txt').read().splitlines()[:13]      # setup, login, desktop
 HEAD.insert(7, 'K 49 0')      # the guide's look page: key 1 stops the live wallpaper, which would otherwise change every frame
-OPEN_APP2 = ['M 92 1048', 'D 92 1048', 'U 92 1048']           # pinned app 2
+OPEN_APP2 = ['M 179 1048', 'D 179 1048', 'U 179 1048']           # pinned app 2
 fails, ok = [], 0
 def check(name, cond):
     global ok
@@ -72,11 +72,10 @@ check('stage: fades towards the new frame', d[0] > d[1] > d[2] > d[3])
 check('stage: ends on the new frame', d[-2] == 0)
 
 # ---- liquid: marble gold and lava clean move like water under the pointer, and hold still when the liquid is off
-PICK = {'lava clean': 1537, 'marble gold': 1833}
+PICK = {'lava clean': 0, 'marble gold': 2}      # the wallpaper, set as the Personalise panel sets it (S_THEME)
 for name, x in PICK.items():
     live = [l for l in HEAD if l != 'K 49 0']
-    pick = ['R', 'M 1590 1049', 'T', 'D 1590 1049', 'T', 'U 1590 1049'] + ['T'] * 3 + ['R', f'M {x} 870', 'T', f'D {x} 870', 'T',
-            f'U {x} 870'] + ['T', 'R'] * 16 + ['R', 'M 1590 1049', 'T', 'D 1590 1049', 'T', 'U 1590 1049'] + ['T'] * 30
+    pick = [f'P 17 {x}'] + ['T', 'R'] * 16
     stroke = sum((['R', f'M {900 + k * 40} {600 + k % 5 * 30}', 'T'] for k in range(16)), [])
     a, b = run(live + pick + ['S'] + stroke + ['S'])
     water = (slice(130, 230), slice(200, 440))

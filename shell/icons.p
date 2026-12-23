@@ -30,6 +30,14 @@ fn ic_seg p:i64 q:i64 wc:i64
   x1 = clamp((hx + hw) / 16 + 2, 0, W)
   y0 = clamp((ly - hw) / 16 - 1, 0, H)
   y1 = clamp((hy + hw) / 16 + 2, 0, H)
+  if gq_on() != 0
+    if x1 > x0
+      if y1 > y0
+        gq_stroke(p, q, wc, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0))
+      end
+    end
+    ret
+  end
   dx = bx - ax
   dy = by - ay
   l2 = dx * dx + dy * dy + 1
@@ -361,6 +369,96 @@ fn ic_glyph a:i64
     ic_l(7, 10, 12, 15)
     ic_l(12, 15, 17, 10)
     ic_l(4, 20, 20, 20)
+  end
+  if a >= 40
+    ic_glyph2(a)
+  end
+endfn
+; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart
+fn ic_glyph2 a:i64
+  if a == 40
+    ic_l(8, 4, 16, 4)
+    ic_l(9, 4, 9, 11)
+    ic_l(15, 4, 15, 11)
+    ic_l(9, 11, 6, 14)
+    ic_l(15, 11, 18, 14)
+    ic_l(6, 14, 18, 14)
+    ic_l(12, 14, 12, 20)
+  end
+  if a == 41
+    ic_l(9, 5, 9, 19)
+    ic_l(15, 5, 15, 19)
+  end
+  if a == 42
+    ic_l(8, 5, 18, 12)
+    ic_l(18, 12, 8, 19)
+    ic_l(8, 19, 8, 5)
+  end
+  if a == 43
+    ic_box(5, 8, 19, 19)
+    ic_l(12, 4, 12, 8)
+    ic_dot(12, 4, 2)
+    ic_dot(9, 13, 2)
+    ic_dot(15, 13, 2)
+    ic_l(2, 12, 2, 15)
+    ic_l(22, 12, 22, 15)
+  end
+  if a == 44
+    ic_l(3, 13, 7, 13)
+    ic_l(7, 13, 10, 5)
+    ic_l(10, 5, 14, 19)
+    ic_l(14, 19, 17, 13)
+    ic_l(17, 13, 21, 13)
+  end
+  if a == 45
+    ic_box(7, 7, 17, 17)
+    ic_dot(12, 12, 3)
+    ic_l(10, 3, 10, 7)
+    ic_l(14, 3, 14, 7)
+    ic_l(10, 17, 10, 21)
+    ic_l(14, 17, 14, 21)
+    ic_l(3, 10, 7, 10)
+    ic_l(3, 14, 7, 14)
+    ic_l(17, 10, 21, 10)
+    ic_l(17, 14, 21, 14)
+  end
+  if a == 46
+    ic_box(3, 5, 16, 14)
+    ic_l(6, 18, 12, 18)
+    ic_box(15, 9, 21, 20)
+  end
+  if a == 47
+    ic_ring(12, 12, 9)
+    ic_dot(8, 10, 2)
+    ic_dot(12, 7, 2)
+    ic_dot(16, 10, 2)
+    ic_l(12, 21, 14, 16)
+    ic_l(14, 16, 20, 15)
+  end
+  if a == 48
+    ic_l(4, 7, 20, 7)
+    ic_l(4, 17, 20, 17)
+    ic_ring(9, 7, 2)
+    ic_ring(15, 17, 2)
+  end
+  if a == 49
+    ic_box(3, 7, 21, 16)
+    ic_l(7, 10, 7, 13)
+    ic_l(12, 10, 12, 13)
+    ic_l(17, 10, 17, 13)
+    ic_l(6, 16, 6, 19)
+    ic_l(12, 16, 12, 19)
+    ic_l(18, 16, 18, 19)
+  end
+  if a == 50
+    ic_box(3, 6, 21, 18)
+    ic_l(3, 13, 21, 13)
+    ic_dot(17, 15, 2)
+  end
+  if a == 51
+    ic_ring(12, 12, 8)
+    ic_l(20, 4, 20, 9)
+    ic_l(20, 9, 15, 9)
   end
 endfn
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64

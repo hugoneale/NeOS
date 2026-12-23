@@ -1,0 +1,2 @@
+# one line per program that NeOS brings along: name, then its sources after prog/sdk.p (in the order of the PROG_ numbers in apps/prog.p)
+calc apps/calc.p prog/calc.p

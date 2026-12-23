@@ -14,6 +14,12 @@ APP6|VEGA
 APP7|Calculator
 APP8|Images
 APP9|Task Manager
+APP10|Hive
+APP11|System resources
+APP12|Jepa and kernel
+APP13|Devices
+APP14|Personalise
+APP15|Quick settings
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -21,7 +27,7 @@ GO|Go
 WINDOW|Window
 HELP|Help
 CLOCK|9:41
-PROMPT|neos $
+SHPROMPT|neos $
 LS|ls
 GS0|Welcome to NeOS
 WALL|Lava Lamp Liquid
@@ -31,7 +37,7 @@ SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
 SHELLV|neosh 0.1
-OFFLINE|Offline
+SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes a minute.
 NAMEQ|What should we call you?
@@ -46,7 +52,7 @@ LOGIN_T|Welcome back
 LOGIN_H|Enter your password
 LOGIN_BAD|Wrong password, try again
 SEARCH|Search apps, files and the web
-PINNED|Pinned
+PINNED|Favourites
 RESULTS|Results
 WEBQ|Search the web for
 GS1|Start or Spotlight: press Super or Ctrl+Space
@@ -145,6 +151,7 @@ SK0|Lava clean
 SK1|Lava plasma
 SK2|Marble gold
 UNDO|Undo
+KEEP|Keep
 P0|Lock
 P1|Restart
 P2|Off
@@ -172,6 +179,20 @@ W_NOIMG|Open a picture from Files first.
 W_RADIO|This switch is not connected to the driver yet
 W_WIPE|NeOS does not wipe drives in this release
 W_SEND|NeOS sends nothing off this computer
+DRAWER|App drawer
+ALLAPPS|All apps
+HIVE_ASK1|asks you
+W_WEB|The web waits for the browser, which is not built yet
+W_CHFIRST|This is the first conversation
+W_CHLAST|This is the latest conversation
+W_CHNEW|This is a new conversation already
+W_EMPTY|Write something first
+W_PAUSED|This agent is paused
+W_PAIR|Needs the full NeOS and a network
+W_AWAY|This device does not answer now
+W_NOPANEL|This window cannot become a panel
+M_ONTOP|Always on top
+M_DOCK|Panel or window
 W_VEGA|VEGA cannot be turned off yet
 """
 import sys

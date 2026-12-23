@@ -120,7 +120,7 @@ s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 422).check(13, 1
 run('settings: personalisation, accent swatch', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).check(13, 17, 2).check(13, 0, 0)
 run('settings: marble gold theme switches the desktop to light', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 1)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 0)
 run('settings: undo puts the previous theme back', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(864, 344).t(12).check(13, 19, 1).check(13, 0, 0)
 run('settings: System mode follows the clock (9:41 is day, so light)', s)
@@ -146,6 +146,29 @@ for name, fmt in (('a.png', 'PNG'), ('b.jpeg', 'JPEG')):
     s.c += ['W 22 256'] + ['W 22 %d' % x for x in b.getvalue()]
     s.typ('view ' + name, 1).key(13, 0, 3).t(20).check(11, 3 * 128 + 4, 0).check(11, 3 * 128 + 1, 640).check(11, 3 * 128 + 2, 21).check(11, 3 * 128 + 5, 900)
     run('image viewer: a %s of 900 x 30 opens and is fitted' % fmt, s)
+
+# the interface as numbers (apps/look.p): tokens are 0 ink, 3 card, 5 accent, 6 corner
+def look(*cmds):
+    s = Sc().app('term').t(8)
+    for c in cmds: s.typ(c, 1).key(13, 0, 3)
+    return s
+run('look: a value is tried and goes back by itself', look('look corner 3').check(14, 6, 3 + 1).t(640).check(14, 6, 0))
+run('look: kept, then undone', look('look corner 3', 'look keep').t(640).check(14, 6, 3 + 1).typ('look undo', 1).key(13, 0, 3).check(14, 6, 0))
+run('look: out of range, unreadable and unknown are refused', look('look corner 99', 'look muted 0xf0e0e4', 'look nonsense 4').check(14, 6, 0).check(14, 1, 0))
+run('look: windows xp by name, and back', look('look windows xp').check(14, 5, 0x245edb + 1).check(14, 6, 3 + 1).check(13, 0, 0).typ('look undo', 1).key(13, 0, 3).check(14, 5, 0))
+run('look: a file is read, a wrong line changes nothing', look('look corner 3', 'look keep', 'cd Interface', 'echo corner = 9 > interface.txt', 'look file').check(14, 6, 9 + 1)
+    .typ('look undo', 1).key(13, 0, 3).typ('echo corner = red > interface.txt', 1).key(13, 0, 3).typ('look file', 1).key(13, 0, 3).check(14, 6, 3 + 1))
+s = Sc().app('vega').t(8).typ('Make it look like Windows XP', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1).typ('keep', 1).key(13, 0, 3).t(640).check(14, 5, 0x245edb + 1)
+run('VEGA: "Make it look like Windows XP", kept, without a language model', s)
+# chats: file 1 of the Chats folder is a new inode after the folder; the size says what was written
+s = Sc().app('term').t(8).typ('chat vega hello', 1).key(13, 0, 3)
+s.check(12, 23, len('> hello\n') + len('< ' + string('CH_NOMODEL') + '\n'))
+run('chat: a question and the answer are kept in a file', s)
+s = Sc().app('term').t(8).typ('chat vega make it look like windows xp', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1)
+for i in range(60): s.typ('chat vega hello', 0).key(13, 0, 1)
+run('chat: the look changes on request, and a long chat drops its oldest part', s)
+s = Sc().app('calc').t(8).app('term').t(30).check(15, 0, 1).check(15, 4, 3).check(15, 5, 1)
+run('task list: the last row is the window opened last', s)
 
 s = Sc()
 for a in ['files', 'sett', 'edit', 'term', 'calc', 'imag', 'task']: s.app(a).t(6)

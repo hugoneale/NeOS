@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 10
+const NAPPS 16
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -19,6 +19,13 @@ const A_VEGA 6
 const A_CALC 7
 const A_IMG 8
 const A_TASK 9
+; the panels (apps/panels.p); VEGA is one too
+const A_HIVE 10
+const A_RES 11
+const A_JEPA 12
+const A_DEV 13
+const A_PERS 14
+const A_CTL 15
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -43,6 +50,8 @@ const S_CLOCK24 16
 const S_THEME 17
 const S_RES 18
 const S_AUTO 19     ; System mode: light by day, dark by night
+const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
+const S_KEPT 27     ; cells 0..26 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -81,7 +90,7 @@ fn sets_init
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
   t.u64[S_THEME] = 1
-  t.u64[S_DARK] = 1
+  t.u64[S_DARK] = 0
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
   t.u64[S_WIFI] = 1
@@ -99,6 +108,10 @@ fn th_dark -> i64
 endfn
 
 fn th_ink -> i64
+  v = lk(LK_INK)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 0xf6eaec
   end
@@ -106,6 +119,10 @@ fn th_ink -> i64
 endfn
 
 fn th_muted -> i64
+  v = lk(LK_MUTED)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_CONTRAST) != 0
     ret th_ink()
   end
@@ -116,6 +133,10 @@ fn th_muted -> i64
 endfn
 
 fn th_line -> i64
+  v = lk(LK_LINE)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 0x4a3a40
   end
@@ -124,6 +145,10 @@ endfn
 
 ; the content card behind every app: light or dark glass
 fn th_card -> i64
+  v = lk(LK_CARD)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 0x1b1218
   end
@@ -131,6 +156,10 @@ fn th_card -> i64
 endfn
 
 fn th_card_a -> i64
+  v = lk(LK_CARD_OPACITY)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 240
   end
@@ -138,6 +167,10 @@ fn th_card_a -> i64
 endfn
 
 fn th_acc -> i64
+  v = lk(LK_ACCENT)
+  if v >= 0
+    ret v
+  end
   a = ss_get(S_ACC)
   c = 0xc8102e
   if a == 1
@@ -263,20 +296,46 @@ fn app_purpose a:i64 -> i64
   if a == A_SET
     ret PU_SLATE
   end
+  if a == A_CTL
+    ret PU_SLATE
+  end
+  if a == A_HIVE
+    ret PU_VIOLET
+  end
+  if a == A_RES
+    ret PU_GREEN
+  end
+  if a == A_JEPA
+    ret PU_GREEN
+  end
+  if a == A_DEV
+    ret PU_BLUE
+  end
   ret PU_ROSE
 endfn
 
-; an app's tile, the same everywhere: a pastel square with the app's glyph (icons.p ids are the app ids)
-fn app_tile a:i64 x:i64 y:i64 s:i64
+; the glyph of an app in shell/icons.p
+fn app_glyph a:i64 -> i64
+  if a == A_START
+    ret 32
+  end
+  if a >= A_HIVE
+    ret a + 33
+  end
+  ret a
+endfn
+
+; a pastel square with a glyph: the purpose colour hints at what it is for
+fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   fb = static FB
-  p = app_purpose(a)
   sty(s / 4, pu_col(p, 0), 256)
   flat(fb, x, y, s, s)
-  g = a
-  if a == A_START
-    g = 32
-  end
   ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))
+endfn
+
+; an app's tile, the same everywhere
+fn app_tile a:i64 x:i64 y:i64 s:i64
+  tile(app_glyph(a), x, y, s, app_purpose(a))
 endfn
 
 ; ---------------------------------------------------------------- text
@@ -459,7 +518,7 @@ endfn
 
 ; the card behind an app's content: x y is the window origin, w h its size
 fn appcard x:i64 y:i64 w:i64 h:i64
-  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(8, th_card(), th_card_a()))
+  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(lk_or(LK_CORNER, 8), th_card(), th_card_a()))
 endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64

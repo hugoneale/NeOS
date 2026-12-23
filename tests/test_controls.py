@@ -20,27 +20,45 @@ def sim(cmds):
 
 def hits(state):
     out = sim(state + ['R', 'L']).stderr.decode().split('\n')
-    return [tuple(map(int, l.split())) for l in out if len(l) == 24]
+    return [tuple(map(int, l.split())) for l in out if len(l) == 25]
 
 def press(state, x, y, click):
     mid = ['R', f'M {x} {y}', 'T', 'R']
-    mid += [f'D {x} {y}', 'T', f'U {x} {y}'] if click else ['T']
+    # one picture while the button is down and one after: pressing Clear on an empty calculator changes nothing but must still show the press
+    mid += [f'D {x} {y}', 'T', 'R', 'S', f'U {x} {y}'] if click else ['T', 'R', 'S']
     p = sim(state + mid + ['T'] * 12 + ['R', 'T'] * 3 + ['S'])
     return p.returncode, p.stdout
 
 def app(name): return Sc().app(name).t(10).c
 def then(cmds, x, y): return cmds + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['R', 'T'] * 3
 
+def at(state, ident, win=0):
+    """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""
+    for k, x, y, w, h in reversed(hits(state)):
+        if k & 4095 == ident and win in (-1, k >> 12):
+            return x + w // 2, y + h // 2
+    raise SystemExit(f'control {win}:{ident} is not on the screen')
+
+def go(state, *path):
+    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window"""
+    for p in path:
+        state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
+    return state
+
+# numbers of the shell's controls (shell/ux.p, shell/desk.p)
+SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
 STATES = {
     'desktop': [],
-    'app drawer': then([], 960, 1049),
-    'system controls': then([], 1591, 1049),
-    'system resources': then([], 1716, 1049),
-    'hive': then([], 1540, 28),
-    'menu 1': then([], 232, 28), 'menu 2': then([], 282, 28), 'menu 3': then([], 337, 28),
-    'menu 4': then([], 408, 28), 'menu 5': then([], 477, 28),
+    'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
+    'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
+    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], PANELB + 1), 'devices': go([], PANELB + 2),
+    # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], PANELB + 2), 'devices: one': go(['V 6 1', 'V 100 1'], PANELB + 2, (2, 20)),
+    'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
+    'personalise': go([], PANELB + 3),
+    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6),
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
-    'terminal': app('term'), 'images': app('images'), 'vega': app('vega'),
+    'terminal': app('term'), 'images': app('images'),
 }
 for i in range(9):
     STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
@@ -50,9 +68,10 @@ HOST_ACTS = set()
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
-CTL = STATES['system controls']
 SECOND = {
-    'system controls': [then(CTL, 1537, 870)],                                      # another theme chosen
+    'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
+    'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
+    'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
     'files': [then(app('files'), 256, 231)],                                        # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
@@ -63,7 +82,7 @@ SECOND['settings 1'].append(then(app('sett'), 639, 440))                        
 P = STATES['settings 2']
 SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
 # nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
-NO_CHANGE = {('terminal', 1), ('settings 4', 50)}
+NO_CHANGE = {('vega', 1), ('vega', 10), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 
 def changed(state, x, y):
     """None if it crashed, else whether the press changed the frame"""
@@ -83,10 +102,12 @@ def walk(name):
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024:
+        if ident == 999 or ident >= 1024 or any(a <= x + w // 2 < a + c and b <= y + h // 2 < b + d for a, b, c, d in off):
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
         text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button
+        if name == 'terminal' and ident == 1:
+            continue                                  # the terminal's own page
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2
