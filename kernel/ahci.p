@@ -173,7 +173,8 @@ fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
   st32 w is 0xffffffff
   ci = add base 14
   st32 w ci 1
-  for i 0 8000000
+  t0 = rdtsc
+  loop
     v = ld32 w ci
     v = and v 1
     if eq v 0
@@ -189,6 +190,10 @@ fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
     e = and is2 0x40000000
     if ne e 0
       ret -6
+    end
+    late = call waited t0 64
+    if ne late 0
+      break
     end
   end
   ret -4
