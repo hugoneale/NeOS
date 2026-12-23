@@ -426,6 +426,10 @@ fn fl_run ms:i64 -> i64
   if ms - c.u64[6] > 25
     n = 3
   end
+  if ms == c.u64[6]
+    ; no time has passed: nothing moves
+    n = 0
+  end
   if ms < c.u64[6]
     ; the clock was set back
     c.u64[2] = ms
