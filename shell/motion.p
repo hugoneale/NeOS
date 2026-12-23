@@ -44,7 +44,8 @@ anim screen_cross
 endanim
 
 anim start_show
-  track st_a to 255 motion fade
+  ; already a third there on the first frame, so the answer to the key is visible at once
+  track st_a from 96 to 255 motion fade
   track st_oy to 0 spring pop
 endanim
 

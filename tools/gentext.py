@@ -101,6 +101,8 @@ M_MOTION|Reduce motion on or off
 M_MIN|Minimise
 M_MAX|Maximise or restore
 M_TILE|Tile terminals
+M_NEXTSCR|Next screen     Super+1..4
+M_SENDSCR|Move to next screen
 M_SEARCH|Search apps
 W_NOWIN|Open a window first
 W_EDITOR|Works in the Editor

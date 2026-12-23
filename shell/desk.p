@@ -24,6 +24,8 @@ const UX_WCLOSE 250
 const UX_WMAX 251
 const UX_WMIN 252
 const PINS 7
+const UX_SCR 260
+const SCRW 136      ; the four screen buttons in the top left bar
 static DKH 512
 static DKS 32
 
@@ -161,7 +163,7 @@ fn desk_topleft
   for m 1 6
     end_x += utw(F_SMALL, menu_name(m)) + 24
   end
-  w = end_x + 16
+  w = end_x + SCRW + 20
   if full == 1
     w += 108
   end
@@ -183,8 +185,26 @@ fn desk_topleft
     ux_hit(UX_MENUT + m, x, 0, mw, TOPH)
     x += mw
   end
+  ; virtual screens: the one showing is filled, a dot marks one with windows on it
+  x += 10
+  now = wm_screen_now()
+  for n 0 NSCR
+    bx = x + n * 34
+    if n == now
+      desk_box(bx + 4, 13, 24, 28, th_acc(), 9)
+      v = dnum(F_SMALL, bx + 12, 18, n + 1, 0xffffff)
+    else
+      desk_card(bx + 4, 13, 24, 28, 9)
+      v = dnum(F_SMALL, bx + 12, 18, n + 1, ink)
+      if wm_screen_used(n) != 0
+        desk_box(bx + 12, 44, 8, 3, th_acc(), 1)
+      end
+      ux_hit(UX_SCR + n, bx, 10, 32, 34)
+    end
+  end
+  x += SCRW + 4
   if full == 1
-    x += 12
+    x += 8
     desk_box(x, 16, 22, 22, 0xe5566d, 8)
     desk_box(x + 30, 16, 22, 22, th_acc(), 8)
     desk_box(x + 60, 16, 22, 22, 0x5b4c52, 8)
@@ -702,6 +722,13 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   if id == UX_RES
     desk_toggle_fly(FLY_RES)
     ret 1
+  end
+  a = id - UX_SCR
+  if a >= 0
+    if a < NSCR
+      wm_screen(a)
+      ret 1
+    end
   end
   f = gget(G_FOCUS)
   if id == UX_WCLOSE
