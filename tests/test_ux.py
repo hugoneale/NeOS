@@ -45,8 +45,8 @@ def press(steps, *path):
         w, i = (0, q) if isinstance(q, int) else q
         steps = steps + click(*where(steps, i, w)) + ['T', 'R'] * 12
     return steps
-CTL, RES, HIVE, VEGA, PERS = 223, 222, 200, 274, 277
-case('Personalise switches the theme', press([], PERS, (2, 12)) + ['E 13 17 2'])
+CTL, RES, HIVE, VEGA = 223, 222, 200, 274
+case('Personalise switches the theme', press([], 2, 74, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 4) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])

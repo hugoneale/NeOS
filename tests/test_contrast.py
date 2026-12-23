@@ -11,18 +11,18 @@ os.chdir(ROOT)
 exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 
 FLOOR = 4.5
-BARS = {'app name': (76, 18, 113, 40), 'Hive': (1274, 20, 1332, 40), 'search hint': (786, 1040, 1000, 1060), 'Load': (1588, 1030, 1620, 1044),
-        'clock': (1741, 1040, 1808, 1060)}
+BARS = {'app name': (76, 18, 113, 40), 'Hive': (1543, 27, 1574, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
+        'clock': (1727, 1033, 1804, 1053)}
 SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (165, 80, 290, 102), 'window text': (184, 193, 540, 215)})),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (665, 212, 735, 232),
                              'column head': (410, 258, 452, 275), 'file name': (410, 330, 500, 350), 'drive': (174, 674, 240, 690)}),
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
-    'quick settings': (go([], CTL), {'title': (1488, 74, 1618, 94), 'tile': (1474, 160, 1557, 178), 'tile that is on': (1474, 242, 1564, 259),
-                                     'row': (1511, 498, 1575, 515), 'caption': (1752, 398, 1886, 413)}),
-    'personalise': (go([], SEARCH, 60 + 14), {'heading': (1462, 116, 1520, 136), 'theme name': (1500, 210, 1576, 224), 'button': (1517, 580, 1616, 597)}),
-    'hive': (go([], HIVE), {'state': (1494, 126, 1790, 145), 'agent': (1533, 180, 1588, 198), 'job': (1533, 203, 1674, 220), 'chip': (1607, 180, 1713, 195)}),
-    'drawer': (go([], SEARCH), {'title': (528, 494, 628, 514), 'subtitle': (528, 517, 671, 532), 'app': (558, 768, 611, 783), 'file': (1164, 590, 1258, 606)}),
+    'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'tile': (1474, 172, 1557, 190), 'tile that is on': (1474, 254, 1564, 271),
+                                     'row': (1511, 510, 1575, 527), 'caption': (1752, 410, 1886, 425)}),
+    'personalise': (go([], SEARCH, 60 + 14), {'heading': (1462, 128, 1520, 148), 'theme name': (1500, 222, 1576, 236), 'button': (1517, 592, 1616, 609)}),
+    'hive': (go([], HIVE), {'title': (1462, 101, 1537, 123), 'agent': (1536, 334, 1598, 352), 'job': (1476, 371, 1705, 390), 'chip': (1828, 330, 1867, 347), 'state': (1488, 134, 1792, 152)}),
+    'drawer': (go([], SEARCH), {'title': (587, 493, 700, 513), 'subtitle': (587, 514, 742, 531), 'app': (604, 777, 657, 792), 'file': (1224, 699, 1311, 716), 'action': (1229, 964, 1266, 981)}),
 }
 # the swatches in Personalise, then Dark
 SWATCH = {'lava clean': 10, 'lava plasma': 11, 'marble gold': 12}

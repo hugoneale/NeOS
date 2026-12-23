@@ -753,7 +753,9 @@ fn draw_window fb:buf id:i64
   end
   if ne md M_MAX
     tly = add y 7
-    call app_tile a tx tly 22
+    gl = call app_glyph a
+    pu = call app_purpose a
+    call icon gl tx tly 24 pu
     tx = add tx 30
     r = call t_btn tx ty k col
     call draw_winbtns fb x y w
