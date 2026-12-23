@@ -28,3 +28,9 @@ fn dsk_blk_rw wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   r = call blk_rw d wr lba n b
   ret r
 endfn
+
+; before the power goes: files changed in the last moments, then what the drive itself still holds
+fn dsk_flush !hw
+  call pst_final
+  call blk_flush
+endfn

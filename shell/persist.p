@@ -913,3 +913,19 @@ fn pst_tick !hw
     end
   end
 endfn
+
+; the machine is about to go off or restart: save now what pst_tick would save within the next seconds
+fn pst_final !hw
+  q = static PSQ
+  rd = ld64 q 2
+  if eq rd 0
+    ret
+  end
+  call pst_settings_save
+  call pst_state_save
+  dirty = ld64 q 1
+  if ne dirty 0
+    f = call pst_sync
+    st64 q 1 f
+  end
+endfn

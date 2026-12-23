@@ -105,7 +105,7 @@ EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
 TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scroll.
-TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock
+TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
 TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
@@ -355,6 +355,8 @@ CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
 T_C_DEVICES|devices
+T_C_RESTART|restart
+T_C_OFF|poweroff
 DV_DIR|/home/neo/Devices
 DV_NOTALLOWED|My user has not allowed other devices to ask the agents here.
 DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices name <name>
