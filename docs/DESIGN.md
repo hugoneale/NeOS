@@ -266,6 +266,20 @@ same pieces (`shell/welcome.p`). Back to front: the lava; the shade; a card of d
 that is read or typed. **No text stands on the lava itself**, only on the shade, on dark glass or on a sheet. A screen asks one question, has one
 filled button at the lower right, and Back at the lower left. A mistake is told next to the field, on a tinted band, and never only by colour.
 
+**Sign-in uses the whole width.** Left: the greeting, a clock of 250 px, the date, and pills for the network and the encrypted drive, on a shade
+that is strong at the left edge and gone where the panel begins; below them the five of the crew, a tile each. The middle stays clear, so the glass
+is seen. Right: one panel of dark glass at level 4 from top to bottom, with the face, the name, the field, "Sign in" and, only when there is
+something to say, the warning under it; Restart and Power off at its foot. White text here stands on dark glass, not on a sheet: the field is the
+one light thing, so it is found at once.
+
+| screen width | panel | margin at the left | clock | crew tiles |
+|---|---|---|---|---|
+| 1800 and more | 560 | 96 | 250 px | picture, name, what they do |
+| 1500 to 1799 | 460 | 72 | 250 px | picture, name, what they do |
+| less | 420 | 56 | 150 px | picture, name |
+
+Only things that are safe for a stranger to see stand here: no messages, events or file names.
+
 ### The pointer
 
 A black arrow with a white edge and a soft shadow, drawn by `tools/cursors.py`: our own shapes, in the manner of macOS. It is the same on

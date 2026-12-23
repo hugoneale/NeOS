@@ -51,194 +51,208 @@ const T_DONE 47
 const T_DONE2 48
 const T_CONT 49
 const T_LOGIN_T 50
-const T_LOGIN_H 51
-const T_LOGIN_BAD 52
-const T_SEARCH 53
-const T_PINNED 54
-const T_RESULTS 55
-const T_WEBQ 56
-const T_GS1 57
-const T_GS2 58
-const T_GS3 59
-const T_GS4 60
-const T_GS5 61
-const T_FILES1 62
-const T_FILES2 63
-const T_FILES3 64
-const T_FILES4 65
-const T_TERM1 66
-const T_TERM2 67
-const T_SET1 68
-const T_SET2 69
-const T_SET3 70
-const T_SET4 71
-const T_PREFT 72
-const T_LAVA_T 73
-const T_TIPS_T 74
-const T_WIPET 75
-const T_WIPE1 76
-const T_WIPE2 77
-const T_WIPE3 78
-const T_SETWIPE 79
-const T_STEPN 80
-const T_NOTE1 81
-const T_VEGA1 82
-const T_BROW1 83
-const T_X 84
-const T_MINUS 85
-const T_SHUT 86
-const T_GS6 87
-const T_CREW 88
-const T_NOWEB 89
-const T_M_ABOUT 90
-const T_M_LOCK 91
-const T_M_RESTART 92
-const T_M_SHUTDOWN 93
-const T_M_OPENFILES 94
-const T_M_NEWDOC 95
-const T_M_NEWTERM 96
-const T_M_CLOSE 97
-const T_M_SAVE 98
-const T_M_FIND 99
-const T_M_UNDO 100
-const T_M_COPY 101
-const T_M_PASTE 102
-const T_M_THEME 103
-const T_M_STILL 104
-const T_M_MOTION 105
-const T_M_MIN 106
-const T_M_MAX 107
-const T_M_TILE 108
-const T_M_NEXTSCR 109
-const T_M_SENDSCR 110
-const T_M_SEARCH 111
-const T_M_SHAKE 112
-const T_SW_GROUP 113
-const T_TV_DESK 114
-const T_TV_NEW 115
-const T_TV_EMPTY 116
-const T_WM_RESTORE 117
-const T_WM_MOVE 118
-const T_WM_SIZE 119
-const T_WM_MAXI 120
-const T_WM_ALL 121
-const T_W_NOWIN 122
-const T_W_EDITOR 123
-const T_W_CLIP 124
-const T_W_AUDIO 125
-const T_HIVE 126
-const T_HIVE_OFF 127
-const T_HIVE_ON 128
-const T_HIVE_ASK 129
-const T_HIVE_SUB 130
-const T_HIVE_NONE 131
-const T_HIVE_ABSENT 132
-const T_HIVE_LEDGER 133
-const T_HIVE_OK 134
-const T_HIVE_BROKEN 135
-const T_HIVE_VEGA 136
-const T_AG0 137
-const T_AG1 138
-const T_AG2 139
-const T_AG3 140
-const T_AG4 141
-const T_AGD0 142
-const T_AGD1 143
-const T_AGD2 144
-const T_AGD3 145
-const T_AGD4 146
-const T_RUN 147
-const T_ALLOW 148
-const T_DENY 149
-const T_CONTROLS 150
-const T_C0 151
-const T_C1 152
-const T_C2 153
-const T_C3 154
-const T_C4 155
-const T_C5 156
-const T_RADIOS 157
-const T_THEME 158
-const T_SK0 159
-const T_SK1 160
-const T_SK2 161
-const T_UNDO 162
-const T_KEEP 163
-const T_P0 164
-const T_P1 165
-const T_P2 166
-const T_RESOURCES 167
-const T_SCREEN 168
-const T_CPULOAD 169
-const T_RAMUSE 170
-const T_DISKFREE 171
-const T_APPMEM 172
-const T_DRIVE 173
-const T_UPTIME 174
-const T_KB 175
-const T_SECS 176
-const T_OPEN 177
-const T_END 178
-const T_NOTHING 179
-const T_LOAD 180
-const T_MEM 181
-const T_W_MARBLE 182
-const T_W_UNDO 183
-const T_W_NOBACK 184
-const T_W_NOPASTE 185
-const T_W_NOTASK 186
-const T_W_NOIMG 187
-const T_LOGIN_LAST 188
-const T_W_SEND 189
-const T_DRAWER 190
-const T_SHRES 191
-const T_SHJEPA 192
-const T_ALLAPPS 193
-const T_HIVE_ASK1 194
-const T_W_WEB 195
-const T_W_CHFIRST 196
-const T_W_CHLAST 197
-const T_W_CHNEW 198
-const T_W_EMPTY 199
-const T_W_NONOTE 200
-const T_W_NODATE 201
-const T_W_MUTED 202
-const T_W_BINEMPTY 203
-const T_W_NOEVENT 204
-const T_W_PAUSED 205
-const T_W_PAIR 206
-const T_W_AWAY 207
-const T_W_NOPANEL 208
-const T_M_ONTOP 209
-const T_M_DOCK 210
-const T_W_VEGA 211
-const T_WS_S0 212
-const T_WS_S1 213
-const T_WS_S2 214
-const T_WS_S3 215
-const T_WS_S4 216
-const T_WS_S5 217
-const T_WS_NAME2 218
-const T_WS_WIPE2 219
-const T_WS_PREF2 220
-const T_WS_CREW 221
-const T_WS_O1 222
-const T_WS_O2 223
-const T_WS_O3 224
-const T_WS_L2 225
-const T_WS_T2 226
-const T_WS_BACK 227
-const T_WS_START 228
-const T_WS_FINISH 229
-const T_WS_PWHOLD 230
-const T_WS_PWNEED 231
-const T_WS_WAIT 232
-const T_WS_SEC 233
-const T_WS_A0 234
-const T_WS_A1 235
-const T_WS_A2 236
-const T_WS_A3 237
-const T_WS_A4 238
+const T_LOGIN_BAD 51
+const T_SEARCH 52
+const T_PINNED 53
+const T_RESULTS 54
+const T_WEBQ 55
+const T_GS1 56
+const T_GS2 57
+const T_GS3 58
+const T_GS4 59
+const T_GS5 60
+const T_FILES1 61
+const T_FILES2 62
+const T_FILES3 63
+const T_FILES4 64
+const T_TERM1 65
+const T_TERM2 66
+const T_SET1 67
+const T_SET2 68
+const T_SET3 69
+const T_SET4 70
+const T_PREFT 71
+const T_LAVA_T 72
+const T_TIPS_T 73
+const T_WIPET 74
+const T_WIPE1 75
+const T_WIPE2 76
+const T_WIPE3 77
+const T_SETWIPE 78
+const T_STEPN 79
+const T_NOTE1 80
+const T_VEGA1 81
+const T_BROW1 82
+const T_X 83
+const T_MINUS 84
+const T_SHUT 85
+const T_GS6 86
+const T_CREW 87
+const T_NOWEB 88
+const T_M_ABOUT 89
+const T_M_LOCK 90
+const T_M_RESTART 91
+const T_M_SHUTDOWN 92
+const T_M_OPENFILES 93
+const T_M_NEWDOC 94
+const T_M_NEWTERM 95
+const T_M_CLOSE 96
+const T_M_SAVE 97
+const T_M_FIND 98
+const T_M_UNDO 99
+const T_M_COPY 100
+const T_M_PASTE 101
+const T_M_THEME 102
+const T_M_STILL 103
+const T_M_MOTION 104
+const T_M_MIN 105
+const T_M_MAX 106
+const T_M_TILE 107
+const T_M_NEXTSCR 108
+const T_M_SENDSCR 109
+const T_M_SEARCH 110
+const T_M_SHAKE 111
+const T_SW_GROUP 112
+const T_TV_DESK 113
+const T_TV_NEW 114
+const T_TV_EMPTY 115
+const T_WM_RESTORE 116
+const T_WM_MOVE 117
+const T_WM_SIZE 118
+const T_WM_MAXI 119
+const T_WM_ALL 120
+const T_W_NOWIN 121
+const T_W_EDITOR 122
+const T_W_CLIP 123
+const T_W_AUDIO 124
+const T_HIVE 125
+const T_HIVE_OFF 126
+const T_HIVE_ON 127
+const T_HIVE_ASK 128
+const T_HIVE_SUB 129
+const T_HIVE_NONE 130
+const T_HIVE_ABSENT 131
+const T_HIVE_LEDGER 132
+const T_HIVE_OK 133
+const T_HIVE_BROKEN 134
+const T_HIVE_VEGA 135
+const T_AG0 136
+const T_AG1 137
+const T_AG2 138
+const T_AG3 139
+const T_AG4 140
+const T_AGD0 141
+const T_AGD1 142
+const T_AGD2 143
+const T_AGD3 144
+const T_AGD4 145
+const T_RUN 146
+const T_ALLOW 147
+const T_DENY 148
+const T_CONTROLS 149
+const T_C0 150
+const T_C1 151
+const T_C2 152
+const T_C3 153
+const T_C4 154
+const T_C5 155
+const T_RADIOS 156
+const T_THEME 157
+const T_SK0 158
+const T_SK1 159
+const T_SK2 160
+const T_UNDO 161
+const T_KEEP 162
+const T_P0 163
+const T_P1 164
+const T_P2 165
+const T_RESOURCES 166
+const T_SCREEN 167
+const T_CPULOAD 168
+const T_RAMUSE 169
+const T_DISKFREE 170
+const T_APPMEM 171
+const T_DRIVE 172
+const T_UPTIME 173
+const T_KB 174
+const T_SECS 175
+const T_OPEN 176
+const T_END 177
+const T_NOTHING 178
+const T_LOAD 179
+const T_MEM 180
+const T_W_MARBLE 181
+const T_W_UNDO 182
+const T_W_NOBACK 183
+const T_W_NOPASTE 184
+const T_W_NOTASK 185
+const T_W_NOIMG 186
+const T_LOGIN_LAST 187
+const T_W_SEND 188
+const T_DRAWER 189
+const T_SHRES 190
+const T_SHJEPA 191
+const T_ALLAPPS 192
+const T_HIVE_ASK1 193
+const T_W_WEB 194
+const T_W_CHFIRST 195
+const T_W_CHLAST 196
+const T_W_CHNEW 197
+const T_W_EMPTY 198
+const T_W_NONOTE 199
+const T_W_NODATE 200
+const T_W_MUTED 201
+const T_W_BINEMPTY 202
+const T_W_NOEVENT 203
+const T_W_PAUSED 204
+const T_W_PAIR 205
+const T_W_AWAY 206
+const T_W_NOPANEL 207
+const T_M_ONTOP 208
+const T_M_DOCK 209
+const T_W_VEGA 210
+const T_WS_S0 211
+const T_WS_S1 212
+const T_WS_S2 213
+const T_WS_S3 214
+const T_WS_S4 215
+const T_WS_S5 216
+const T_WS_NAME2 217
+const T_WS_WIPE2 218
+const T_WS_PREF2 219
+const T_WS_CREW 220
+const T_WS_O1 221
+const T_WS_O2 222
+const T_WS_O3 223
+const T_WS_L2 224
+const T_WS_T2 225
+const T_WS_BACK 226
+const T_WS_START 227
+const T_WS_FINISH 228
+const T_WS_PWHOLD 229
+const T_WS_PWNEED 230
+const T_WS_WAIT 231
+const T_WS_SEC 232
+const T_WS_GO 233
+const T_WS_POWER 234
+const T_WS_G0 235
+const T_WS_G1 236
+const T_WS_G2 237
+const T_WS_LOCKED 238
+const T_WS_NET0 239
+const T_WS_NET1 240
+const T_WS_NET2 241
+const T_WS_ASLEEP 242
+const T_WS_R0 243
+const T_WS_R1 244
+const T_WS_R2 245
+const T_WS_R3 246
+const T_WS_R4 247
+const T_WS_A0 248
+const T_WS_A1 249
+const T_WS_A2 250
+const T_WS_A3 251
+const T_WS_A4 252
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -450,10 +464,10 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.1'
+  ; 'neosh 0.5'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x31
+    st64 b 1 0x35
     n = 9
   end
   ; 'Offline'
@@ -541,13 +555,6 @@ fn text k:i64 -> i64
     st64 b 0 0x20656d6f636c6557
     st64 b 1 0x6b636162
     n = 12
-  end
-  ; 'Enter your password'
-  if eq k T_LOGIN_H
-    st64 b 0 0x6f79207265746e45
-    st64 b 1 0x7773736170207275
-    st64 b 2 0x64726f
-    n = 19
   end
   ; 'Wrong password, try again'
   if eq k T_LOGIN_BAD
@@ -659,12 +666,12 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.1 x86_64 P-Type'
+  ; 'NeOS 0.5.0 x86_64 P-Type'
   if eq k T_TERM2
-    st64 b 0 0x312e3020534f654e
-    st64 b 1 0x2034365f36387820
-    st64 b 2 0x657079542d50
-    n = 22
+    st64 b 0 0x352e3020534f654e
+    st64 b 1 0x365f36387820302e
+    st64 b 2 0x657079542d502034
+    n = 24
   end
   ; 'Display'
   if eq k T_SET1
@@ -782,13 +789,13 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.1 lava lamp liquid'
+  ; 'NeOS 0.5.0 lava lamp liquid'
   if eq k T_SHUT
-    st64 b 0 0x312e3020534f654e
-    st64 b 1 0x616c206176616c20
-    st64 b 2 0x697571696c20706d
-    st64 b 3 0x64
-    n = 25
+    st64 b 0 0x352e3020534f654e
+    st64 b 1 0x206176616c20302e
+    st64 b 2 0x71696c20706d616c
+    st64 b 3 0x646975
+    n = 27
   end
   ; 'Install NeOS on a disk: restart from the disc, choose Install'
   if eq k T_GS6
@@ -1769,6 +1776,98 @@ fn text k:i64 -> i64
   if eq k T_WS_SEC
     st64 b 0 0x73646e6f636573
     n = 7
+  end
+  ; 'Sign in'
+  if eq k T_WS_GO
+    st64 b 0 0x6e69206e676953
+    n = 7
+  end
+  ; 'Power off'
+  if eq k T_WS_POWER
+    st64 b 0 0x666f207265776f50
+    st64 b 1 0x66
+    n = 9
+  end
+  ; 'Good morning'
+  if eq k T_WS_G0
+    st64 b 0 0x726f6d20646f6f47
+    st64 b 1 0x676e696e
+    n = 12
+  end
+  ; 'Good afternoon'
+  if eq k T_WS_G1
+    st64 b 0 0x74666120646f6f47
+    st64 b 1 0x6e6f6f6e7265
+    n = 14
+  end
+  ; 'Good evening'
+  if eq k T_WS_G2
+    st64 b 0 0x65766520646f6f47
+    st64 b 1 0x676e696e
+    n = 12
+  end
+  ; 'Encrypted with NeSecure'
+  if eq k T_WS_LOCKED
+    st64 b 0 0x6574707972636e45
+    st64 b 1 0x4e20687469772064
+    st64 b 2 0x65727563655365
+    n = 23
+  end
+  ; 'No network'
+  if eq k T_WS_NET0
+    st64 b 0 0x6f7774656e206f4e
+    st64 b 1 0x6b72
+    n = 10
+  end
+  ; 'Connecting'
+  if eq k T_WS_NET1
+    st64 b 0 0x697463656e6e6f43
+    st64 b 1 0x676e
+    n = 10
+  end
+  ; 'Connected'
+  if eq k T_WS_NET2
+    st64 b 0 0x657463656e6e6f43
+    st64 b 1 0x64
+    n = 9
+  end
+  ; 'Asleep'
+  if eq k T_WS_ASLEEP
+    st64 b 0 0x7065656c7341
+    n = 6
+  end
+  ; 'Reads crash reports'
+  if eq k T_WS_R0
+    st64 b 0 0x7263207364616552
+    st64 b 1 0x6f70657220687361
+    st64 b 2 0x737472
+    n = 19
+  end
+  ; 'Runs the tests'
+  if eq k T_WS_R1
+    st64 b 0 0x65687420736e7552
+    st64 b 1 0x737473657420
+    n = 14
+  end
+  ; 'Checks the services'
+  if eq k T_WS_R2
+    st64 b 0 0x7420736b63656843
+    st64 b 1 0x6976726573206568
+    st64 b 2 0x736563
+    n = 19
+  end
+  ; 'Writes summaries'
+  if eq k T_WS_R3
+    st64 b 0 0x7320736574697257
+    st64 b 1 0x73656972616d6d75
+    n = 16
+  end
+  ; 'Diagnoses hardware'
+  if eq k T_WS_R4
+    st64 b 0 0x65736f6e67616944
+    st64 b 1 0x6177647261682073
+    st64 b 2 0x6572
+    n = 18
   end
   ; 'Quack'
   if eq k T_WS_A0

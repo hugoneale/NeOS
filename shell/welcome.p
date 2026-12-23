@@ -288,10 +288,15 @@ fn ws_name_w f:i64 -> i64
 endfn
 ; a round picture with the first letter of the name, centred
 fn ws_face cx:i64 cy:i64
-  raise(cx - 42, cy - 42, 84, 84, 42, 1)
-  rrect(cx - 42, cy - 42, 84, 84, pk(42, 0xffffff, 256))
-  rrect(cx - 39, cy - 39, 78, 78, pk(39, 0xd9cffa, 256))
-  veil(cx - 39, cy - 39, 78, 78, 39, 120 << 24 | 0x9a86e0)
+  ws_portrait(cx, cy, 42, F_H1)
+endfn
+; of radius r, the letter in font f
+fn ws_portrait cx:i64 cy:i64 r:i64 f:i64
+  raise(cx - r, cy - r, 2 * r, 2 * r, r, 1)
+  rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0xffffff, 256))
+  q = r - 3
+  rrect(cx - q, cy - q, 2 * q, 2 * q, pk(q, 0xd9cffa, 256))
+  veil(cx - q, cy - q, 2 * q, 2 * q, q, 120 << 24 | 0x9a86e0)
   b = static WST
   nm = static NB
   b[0] = 78
@@ -304,71 +309,181 @@ fn ws_face cx:i64 cy:i64
     end
   end
   s = slice b 0 1
-  w = dtw(F_H1, s)
-  z = dt(F_H1, cx - w / 2, cy - 23, s, 0x2f1f63)
+  w = dtw(f, s)
+  if f == F_H1
+    z = dt(f, cx - w / 2, cy - 23, s, 0x2f1f63)
+  else
+    udyn(f, cx - w / 2, cy + 28, s, 0x2f1f63)
+  end
 endfn
 
 ; ---------------------------------------------------------------- sign-in
-const WL_W 460
-const WL_H 372
+; The whole width is used: the time and the crew at the left, the lava clear in the middle, and a tall panel of dark glass at the right with
+; the account, the password and the power buttons. A narrow screen gets a smaller clock and shorter crew tiles
 fn draw_login
-  fb = static FB
   W = gget(G_W)
   H = gget(G_H)
-  ink = th_ink()
-  mut = th_muted()
-  mid = W / 2
-  veil(0, 0, W, H / 2, 0, 170 << 40 | 96 << 24 | 0x14050a)
-  veil(0, H / 2, W, H - H / 2, 0, 96 << 40 | 190 << 24 | 0x14050a)
-  ; the clock and the date
-  top = H * 7 / 100
-  if H < 900
-    top = 10
+  big = 0
+  m = 24
+  pw = 420
+  x0 = 56
+  if W >= 1500
+    big = 1
+    m = 32
+    pw = 460
+    x0 = 72
   end
+  if W >= 1800
+    pw = 560
+    x0 = 96
+  end
+  px = W - m - pw
+  ; shade: a little everywhere, more where the words are
+  veil(0, 0, W, H, 0, 50 << 40 | 90 << 24 | 0x14050a)
+  veil_side(0, 0, px, H, 170 << 40 | 0x14050a)
+  login_time(x0, big)
+  login_crew(x0, px - 48 - x0, big)
+  login_panel(px, m, pw, H - 2 * m, big)
+endfn
+
+fn login_time x:i64 big:i64
+  H = gget(G_H)
+  img(I_GMARK, x, 44, I_GMARK_W, I_GMARK_H, 256)
+  ws_t(F_SUB, x + 58, 48, T_NEOS, 0xffffff)
+  f = F_CLOCK
+  asc = F_CLOCK_ASC
+  lh = 190
+  gap = 36
+  y = 124
+  if big != 0
+    f = F_CLOCKX
+    asc = F_CLOCKX_ASC
+    lh = 306
+    gap = 16
+    y = H * 18 / 100
+  end
+  h = gget(G_HM)
+  if h == 0
+    h = 942
+  end
+  h = (h - 1) / 100
+  k = T_WS_G2
+  if h >= 4
+    if h < 12
+      k = T_WS_G0
+    end
+  end
+  if h >= 12
+    if h < 18
+      k = T_WS_G1
+    end
+  end
+  ws_t(F_H1, x, y, k, 0xffffff)
   n = clock_text()
   b = static CLK
   s = slice b 0 n
-  w = tbuf_w(F_CLOCK, s)
-  udyn(F_CLOCK, mid - w / 2 + 2, top + F_CLOCK_ASC + 4, s, 0x14050a)
-  udyn(F_CLOCK, mid - w / 2, top + F_CLOCK_ASC, s, 0xffffff)
-  y = top + 190
+  ; the round digits start a little inside their box
+  udyn(f, x - lh / 40 + 2, y + gap + asc + 4, s, 0x14050a)
+  udyn(f, x - lh / 40, y + gap + asc, s, 0xffffff)
+  y += gap + lh
   day = gget(G_DAY)
   if day != 0
     day -= 1
     v = cal_to_ymd(day)
     kd = AT_DAY0 + cal_weekday(day)
     km = AT_MON1 + v / 100 % 100 - 1
-    a = dkw(F_H2, kd)
-    m = dkw(F_H2, km)
-    dw = 18
-    if v % 100 > 9
-      dw = 36
-    end
-    x = mid - (a + m + dw + 20) / 2
-    z = dk(F_H2, x, y, kd, 0xffffff)
-    z = dnum(F_H2, x + a + 10, y, v % 100, 0xffffff)
-    z = dk(F_H2, x + a + 20 + dw, y, km, 0xffffff)
+    dx = x + dk(F_H2, x, y, kd, 0xffffff) + 10
+    dx = dx + dnum(F_H2, dx, y, v % 100, 0xffffff) + 10
+    z = dk(F_H2, dx, y, km, 0xffffff)
   end
-  ; the card
-  x = mid - WL_W / 2
-  y += 76
-  raise(x, y, WL_W, WL_H, 24, 4)
-  ws_glass(x, y, WL_W, WL_H, 24, 200)
-  ws_sheet(x + 10, y + 10, WL_W - 20, WL_H - 20, 16)
-  ws_face(mid, y + 78)
-  ws_name(F_H2, mid - ws_name_w(F_H2) / 2, y + 138, ink)
-  fx = x + 46
-  fy = y + 204
-  fw = WL_W - 92
-  ws_field(fx, fy, fw, 21)
-  ws_dots(fx, fy, fw - 44)
-  ; the arrow signs in
-  rrect(fx + fw - 46, fy + 6, 40, 40, pk(8, th_acc(), 256))
-  veil(fx + fw - 46, fy + 6, 40, 40, 8, 38 << 24 | 0x000000)
-  ic(53, fx + fw - 36, fy + 16, 20, 0xffffff)
-  ux_hit(UX_OK, fx + fw - 46, fy + 6, 40, 40)
-  cur_area(fx + fw - 46, fy + 6, 40, 40, CU_ARROW)
-  hy = fy + 74
+  ; what the computer is doing before anybody is in
+  y += 58
+  net = clamp(gget(G_NET), 0, 3)
+  k = T_WS_NET0
+  if net != 0
+    k = T_WS_NET1
+    if net == 3
+      k = T_WS_NET2
+    end
+  end
+  dx = x + login_chip(x, y, 10, k) + 12
+  if sys_get(SYS_DISK) != 0
+    z = login_chip(dx, y, 21, T_WS_LOCKED)
+  end
+endfn
+; a small pill with a picture and a few words; returns its width
+fn login_chip x:i64 y:i64 g:i64 k:i64 -> i64
+  w = utw(F_BODY, k) + 62
+  ws_glass(x, y, w, 40, 20, 200)
+  ic(g, x + 16, y + 10, 20, 0xffffff)
+  ws_t(F_BODY, x + 44, y + 9, k, 0xffffff)
+  ret w
+endfn
+
+; the five who look after the computer, side by side
+fn login_crew x:i64 w:i64 big:i64
+  H = gget(G_H)
+  th = 92
+  if big != 0
+    th = 136
+  end
+  y = H - 56 - th
+  if big == 0
+    y = H - 32 - th
+  end
+  ws_t(F_BODY, x, y - 34, T_CREW, 0xffffff)
+  tw = (w - 64) / 5
+  for i 0 5
+    tx = x + i * (tw + 16)
+    raise(tx, y, tw, th, 16, 2)
+    ws_glass(tx, y, tw, th, 16, 205)
+    ; its colour, as in the Hive
+    rrect(tx + 14, y + 1, tw - 28, 3, pk(1, pu_col((i + 1) % 6, 1), 256))
+    if big != 0
+      agent_sprite(i, 0, tx + 14, y + 14)
+      pw = utw(F_SMALL, T_WS_ASLEEP) + 20
+      rrect(tx + tw - pw - 14, y + 24, pw, 26, pk(13, 0xffffff, 40))
+      ws_t(F_SMALL, tx + tw - pw - 4, y + 28, T_WS_ASLEEP, 0xffffff)
+      ws_t(F_ROWT, tx + 18, y + 72, T_WS_A0 + i, 0xffffff)
+      ws_t(F_SMALL, tx + 18, y + 102, T_WS_R0 + i, 0xf0dfe2)
+    else
+      agent_sprite(i, 0, tx + tw / 2 - 24, y + 10)
+      ws_t(F_SMALL, tx + (tw - utw(F_SMALL, T_WS_A0 + i)) / 2, y + 62, T_WS_A0 + i, 0xffffff)
+    end
+  end
+endfn
+
+fn login_panel x:i64 y:i64 w:i64 h:i64 big:i64
+  raise(x, y, w, h, 28, 4)
+  ws_glass(x, y, w, h, 28, 214)
+  mid = x + w / 2
+  cw = 400
+  if w < 560
+    cw = w - 80
+  end
+  fx = mid - cw / 2
+  ; the face, the name, the field, the button and the line under it are one block in the middle
+  cy = y + (h - 72 - 440) / 2
+  r = 66
+  ws_portrait(mid, cy + r, r, F_TITLE)
+  cy += 2 * r + 22
+  ws_name(F_H1, mid - ws_name_w(F_H1) / 2, cy, 0xffffff)
+  cy += 74
+  ws_field(fx, cy, cw, 21)
+  ws_dots(fx, cy, cw)
+  cy += 68
+  ws_btn(UX_OK, fx, cy, cw, T_WS_GO, 1)
+  login_line(fx, cy + 64, cw)
+  ; restart and power off
+  bw = (cw - 12) / 2
+  by = y + h - 44 - 28
+  rrect(fx, by - 24, cw, 1, pk(0, 0xffffff, 50))
+  ws_power(fx, by, bw, WS_RESTART, 51 << 16 | T_P1)
+  ws_power(fx + bw + 12, by, bw, WS_OFF, 18 << 16 | T_WS_POWER)
+endfn
+; under the button: what went wrong or how long to wait; nothing otherwise, the field says what to do
+fn login_line x:i64 y:i64 w:i64
+  mid = x + w / 2
   left = pref_get(4) - mo_clock()
   if left > 0
     k1 = utw(F_BODY, T_WS_WAIT)
@@ -381,47 +496,36 @@ fn draw_login
       q = q / 10
     end
     tx = mid - (k1 + k2 + nw + 12) / 2
-    ws_warn(x + 30, hy, WL_W - 60)
-    ws_t(F_BODY, tx, hy + 9, T_WS_WAIT, 0x7d1526)
-    z = dnum(F_BODY, tx + k1 + 6, hy + 9, sec, 0x7d1526)
-    ws_t(F_BODY, tx + k1 + nw + 12, hy + 9, T_WS_SEC, 0x7d1526)
-  else
-    if gget(G_BAD) != 0
-      ws_warn(x + 30, hy, WL_W - 60)
-      k = T_LOGIN_BAD
-      if gget(G_BAD) == 2
-        ; one try left before the drive is erased
-        k = T_LOGIN_LAST
-      end
-      ws_t(F_BODY, mid - utw(F_BODY, k) / 2, hy + 9, k, 0x7d1526)
-    else
-      ws_t(F_BODY, mid - utw(F_BODY, T_LOGIN_H) / 2, hy + 9, T_LOGIN_H, mut)
-    end
+    ws_warn(x, y, w)
+    ws_t(F_BODY, tx, y + 9, T_WS_WAIT, 0x7d1526)
+    z = dnum(F_BODY, tx + k1 + 6, y + 9, sec, 0x7d1526)
+    ws_t(F_BODY, tx + k1 + nw + 12, y + 9, T_WS_SEC, 0x7d1526)
+    ret
   end
-  ; the crew, asleep until somebody signs in
-  cy = y + WL_H + 34
-  if cy + 80 < H - 20
-    cw = utw(F_BODY, T_CREW) + 5 * 54 + 64
-    x = mid - cw / 2
-    raise(x, cy, cw, 72, 20, 2)
-    ws_glass(x, cy, cw, 72, 20, 190)
-    for i 0 5
-      agent_sprite(i, 0, x + 18 + i * 54, cy + 12)
+  if gget(G_BAD) != 0
+    ws_warn(x, y, w)
+    k = T_LOGIN_BAD
+    if gget(G_BAD) == 2
+      ; one try left before the drive is erased
+      k = T_LOGIN_LAST
     end
-    ws_t(F_BODY, x + 18 + 5 * 54 + 18, cy + 26, T_CREW, 0xffffff)
+    ws_t(F_BODY, mid - utw(F_BODY, k) / 2, y + 9, k, 0x7d1526)
+    ret
   end
-  ; restart and power off
-  ws_power(W - 128, H - 72, WS_RESTART, 51)
-  ws_power(W - 72, H - 72, WS_OFF, 18)
 endfn
 fn ws_warn x:i64 y:i64 w:i64
   rrect(x, y, w, 40, pk(10, 0xf9dad9, 256))
 endfn
-fn ws_power x:i64 y:i64 id:i64 g:i64
-  raise(x, y, 44, 44, 14, 2)
-  ws_glass(x, y, 44, 44, 14, 200)
-  ic(g, x + 12, y + 12, 20, 0xffffff)
-  ux_hit(id, x, y, 44, 44)
+; gk = picture << 16 | text
+fn ws_power x:i64 y:i64 w:i64 id:i64 gk:i64
+  rrect(x, y, w, 44, pk(12, 0xffffff, 36))
+  veil(x, y, w, 44, 12, 20 << 40 | 0xffffff)
+  k = gk & 0xffff
+  tw = utw(F_BTN, k) + 30
+  tx = x + (w - tw) / 2
+  ic(gk >> 16, tx, y + 12, 20, 0xffffff)
+  ws_t(F_BTN, tx + 30, y + 12, k, 0xffffff)
+  ux_hit(id, x, y, w, 44)
 endfn
 
 ; ---------------------------------------------------------------- presses
