@@ -43,7 +43,7 @@ def cover(s, d): return s.clamp(0.5 - d, 0.0, 1.0)
 def rgb(c): return ((c >> 16) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)
 
 # kinds of the quad shader; the same numbers are GK_* in gpu/draw.p
-FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE = range(1, 11)
+FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE, HALO, GRAD, SPARK = range(1, 14)
 
 def quad():
     """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 picture viewer"""
@@ -86,9 +86,28 @@ def quad():
                         with s.If(k < PICTURE + .5):                            # picture viewer: r = image origin, zoom %, a b = image size
                             uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z)
                             s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
-                        with s.Else(): bubble(s, res)
+                        with s.Else():
+                            with s.If(k < BUBBLE + .5): bubble(s, res)
+                            with s.Else(): panel_kinds(s, k, res, put, op)
     s.out(0, res)
     return s
+
+def panel_kinds(s, k, res, put, op):
+    """shell/draw2.p: halo, grad and spark"""
+    with s.If(k < HALO + .5):                                                   # a z: reach
+        d = sdf(s, s.p, s.r, s.m.x)
+        q = s.max(1.0 - d / s.a.z, 0.0)
+        put(s.col.xyz, s.sel(d > 0.0, q * q * op, 0.0))
+    with s.Else():
+        with s.If(k < GRAD + .5):                                               # a z, a w, m z: red, green, blue at the right end
+            c2 = s.vec(s.a.zw, s.m.z) * (1 / 255.0)
+            put(s.mix(s.col.xyz, c2, (s.px.x - s.r.x) / s.r.z), cover(s, sdf(s, s.p, s.r, s.m.x)) * op)
+        with s.Else():                                                          # one piece of the line. a y, a z: its two heights in 1/16 px, a w: which piece, m x: how many
+            f = s.clamp((s.px.x - s.r.x) * s.m.x / (s.r.z - 1.0) - s.a.w, 0.0, 1.0)
+            f = f * f * (3.0 - f * 2.0)
+            d = s.p.y - s.r.y - s.mix(s.a.y, s.a.z, f) * (1 / 16.0)
+            fill = s.sel(d > 0.0, (s.r.w - (s.px.y - s.r.y)) / s.r.w * (90 / 256.0), 0.0)
+            put(s.col.xyz, s.max(fill, s.clamp(1.375 - s.abs(d), 0.0, 1.0)))
 
 def bubble(s, res):
     """lv_bubbles: r = centre in quarters of a pixel, radius. A bright rim, a white glint above, red light gathered below"""

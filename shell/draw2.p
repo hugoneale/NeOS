@@ -16,6 +16,10 @@ fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
   if n < 2
     ret
   end
+  if gq_on() != 0
+    gq_spark(x, y, whc, v, nm)
+    ret
+  end
   for px 0 w
     if x + px >= 0
       if x + px < W
@@ -64,6 +68,10 @@ fn halo x:i64 y:i64 w:i64 h:i64 rs:i64 ca:i64
   col = ca & 0xffffff
   a = ca >> 24
   fx_rect(x, y, w, h, rs >> 16)
+  if gq_on() != 0
+    gq_halo(s, col, a)
+    ret
+  end
   y0 = clamp(y - s, 0, H)
   y1 = clamp(y + h + s, 0, H)
   x0 = clamp(x - s, 0, W)
@@ -103,6 +111,10 @@ fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
   W = gget(G_W)
   H = gget(G_H)
   fx_rect(x, y, w, h, ra >> 16)
+  if gq_on() != 0
+    gq_grad(c1, c2, a)
+    ret
+  end
   y0 = clamp(y, 0, H)
   y1 = clamp(y + h, 0, H)
   x0 = clamp(x, 0, W)

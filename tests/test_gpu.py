@@ -10,8 +10,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROO
 from qemu_driver import Q
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'build/gpu'; os.makedirs(OUT, exist_ok=True)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
-# the keys to press before each picture
-SCENES = [('desktop', []), ('terminal', [('meta_l', 't')])]
+MARK = r'M(?:[a-z]\d)*G([01])'                               # on the debug console when the desktop has looked for a card: 1 found
+# the keys to press before each picture; a word is typed
+SCENES = [('desktop', []), ('terminal', [('meta_l', 't')]),
+          ('system resources', [('esc',), ('meta_l',), 'resources', ('ret',)]), ('personalise', [('meta_l',), 'personalise', ('ret',)])]
 fails = 0
 def check(name, ok, note=''):
     global fails; fails += not ok; print(('PASS ' if ok else 'FAIL ') + name + (': ' + note if note else ''), flush=True)
@@ -26,7 +28,7 @@ class Machine(Q):
         while s.count('.') < c + n and time.time() - t < limit: time.sleep(.05)
         return (s.count('.') - c) / (time.time() - t)
     def picture(s, name):
-        s.frames(5); time.sleep(2); p = '%s/%s-%s' % (OUT, name, s.name)
+        s.frames(5); time.sleep(2); p = '%s/%s-%s' % (OUT, name.replace(' ', '-'), s.name)
         s.shot(p + ('.png' if s.gpu else '.ppm'))
         if not s.gpu: Image.open(p + '.ppm').save(p + '.png'); os.remove(p + '.ppm')
         return np.asarray(Image.open(p + '.png').convert('RGB')).astype(int)
@@ -35,14 +37,17 @@ class Machine(Q):
             s.wait_for('B', 1, 90); time.sleep(1)
             s.typ(PW); s.press('ret'); time.sleep(1); s.typ(PW); s.press('ret')
             t = time.time()
-            while not re.search('MG[01]', s.dbg()) and time.time() - t < 90: time.sleep(.2)
-            got['driver'] = re.search('MG([01])', s.dbg()).group(1)
+            while not re.search(MARK, s.dbg()) and time.time() - t < 90: time.sleep(.2)
+            got['driver'] = re.search(MARK, s.dbg()).group(1)
             s.press('ret', settle=.5); s.typ('hugo'); s.press('ret', settle=.5); s.typ(ACC); s.press('ret', settle=.5)
             s.press('ret', settle=.5); s.press('1', settle=.5)
             for _ in range(3): s.press('ret', settle=.5)
             s.typ(ACC); s.press('ret'); s.frames(5)
             for name, keys in SCENES:
-                for k in keys: s.key(*k); time.sleep(1)
+                for k in keys:
+                    if isinstance(k, str): s.typ(k)
+                    else: s.key(*k)
+                    s.frames(3)
                 got[name] = s.picture(name)
                 got['fps ' + name] = s.frames(1000, 6)
         except Exception as e: got['error'] = repr(e)
