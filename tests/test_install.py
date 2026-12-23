@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Boots the NeOS installer in QEMU, answers its prompts over the serial port, then checks the disk from outside with an
-independent Python implementation (MBR, FAT16 via mtools, GRUB, NeSecure header and volume) and boots the installed disk.
-usage: tests/test_install.py [virtio|ahci|nvme|ide|all] [--iso]"""
-import hashlib, os, subprocess, sys, time, struct, select, hashlib, tempfile
+independent Python implementation (GPT, FAT16 via mtools, GRUB, NeSecure header and volume) and boots the installed disk, on BIOS and on
+UEFI firmware (OVMF, with no graphics adapter NeOS knows, only the firmware's picture).
+usage: tests/test_install.py [virtio|ahci|nvme|ide|all] [--iso] [--uefi]      --uefi: installs from the ISO on UEFI firmware too
+Needs build/neos.iso and what it is made of: tools/build-iso.sh"""
+import hashlib, os, subprocess, sys, time, struct, select, tempfile, uuid, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nesecure_ref as ns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(ROOT, 'build')
 PW = b'correct horse battery'
-MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/grub.cfg', 'neos-os.bin', 'assets.bin', 'bedrock.img']
+MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/grub.cfg', 'inst/neos.bin', 'assets.bin', 'bedrock.img', 'inst/bootx64.efi']
 fails = 0
 def check(ok, what):
     global fails
@@ -48,10 +50,19 @@ def drive_args(kind, img):
     if kind == 'nvme': return ['-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'nvme,drive=d0,serial=neos0']
     if kind == 'ide': return ['-drive', 'file=%s,format=raw,if=ide' % img]
 
-def run_installer(kind, img, pw=PW, policy='1', iso=False, wrong_first=True):
+def uefi_args(kind):
+    code = next(f for f in ('/usr/share/OVMF/OVMF_CODE_4M.fd', '/usr/share/OVMF/OVMF_CODE.fd') if os.path.exists(f))
+    # the keyboard is on USB: OVMF puts that controller and an NVMe drive above 4 GiB, as firmware in real PCs does
+    v = '/tmp/neos-inst-vars.fd'; open(v, 'wb').write(open(code.replace('CODE', 'VARS'), 'rb').read())     # a PC that never saw this drive
+    return ([] if kind == 'ahci' else ['-machine', 'q35']) + ['-vga', 'none', '-device', 'ramfb', '-device', 'qemu-xhci', '-device', 'usb-kbd', '-drive', 'if=pflash,format=raw,readonly=on,file=' + code,
+        '-drive', 'if=pflash,format=raw,file=' + v]
+
+def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
     a = ['-m', '512']
+    if uefi: a = ['-m', '1024'] + uefi_args(kind)
     if iso: a += ['-cdrom', os.path.join(B, 'neos.iso'), '-boot', 'd', '-qmp', 'unix:/tmp/neos-iso-qmp.sock,server,nowait']
     else: a += ['-kernel', os.path.join(B, 'installer.bin'), '-initrd', ','.join(os.path.join(B, m) for m in MODS)]
+    if os.path.exists('/tmp/neos-iso-qmp.sock'): os.remove('/tmp/neos-iso-qmp.sock')
     s = Serial(a + drive_args(kind, img))
     try:
         if iso:     # the GRUB menu: second entry is "Install NeOS to a disk"
@@ -63,9 +74,13 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, wrong_first=True):
             def hmp(c):
                 f.write(json.dumps({'execute': 'human-monitor-command', 'arguments': {'command-line': c}}) + '\n'); f.flush(); f.readline()
             f.write(json.dumps({'execute': 'qmp_capabilities'}) + '\n'); f.flush(); f.readline()
-            time.sleep(2); hmp('sendkey down'); time.sleep(0.5); hmp('sendkey ret')
+            if uefi:      # the menu counts down from 3 after the firmware is done, on the serial port too in OVMF
+                s.expect('NeOS (run from this disc)', 120); time.sleep(0.5)
+            else: time.sleep(2)
+            hmp('sendkey down'); time.sleep(0.5); hmp('sendkey ret')
         s.expect('Press Enter to continue.', 90); time.sleep(0.3); s.send('\r')
         s.expect('Disks found:'); s.expect('1) ')
+        if uefi: time.sleep(2); hmp('screendump /tmp/neos-inst-uefi.ppm'); check_screen('/tmp/neos-inst-uefi.ppm')
         s.line('Install on disk number', '1')
         s.line('anything else goes back:', 'erase')                       # wrong: goes back to the welcome screen
         s.expect('Press Enter to continue.'); s.send('\r')
@@ -85,28 +100,51 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, wrong_first=True):
     finally:
         s.close()
 
+def check_screen(path):
+    """the installer's screen on the firmware's picture: the red title bar over dark, with light letters"""
+    from PIL import Image
+    im = Image.open(path).convert('RGB'); im.save('build/install-uefi.png'); n = {}
+    for c, p in im.getcolors(1 << 24): n[p] = c
+    wide = 960 if im.width >= 960 else 800
+    all_ = im.width * im.height
+    check(n.get((0x1a, 0x0b, 0x10), 0) > all_ * 0.8 and n.get((0xc8, 0x10, 0x2e), 0) > wide * 24 * 0.7 and n.get((0xe9, 0xde, 0xde), 0) > 500,
+          'the installer draws its screen without text mode (%d x %d)' % im.size)
+
 def sh(*a): return subprocess.run(a, capture_output=True, text=True)
 
 def check_disk(img, pw=PW, policy=0, wipen=0):
     d = open(img, 'rb')
-    mbr = d.read(512)
-    check(mbr[510:512] == b'\x55\xaa', 'MBR signature')
-    ents = [struct.unpack('<B3sB3sII', mbr[446 + 16 * i:462 + 16 * i]) for i in range(4)]
-    check(ents[0][0] == 0x80 and ents[0][2] == 0x0e and ents[0][4] == 2048 and ents[0][5] == 32768, 'p1: active FAT16 at 2048, 16 MiB')
-    size = os.path.getsize(img) // 512
-    check(ents[1][2] == 0xda and ents[1][4] == 34816 and ents[1][5] == size - 34816, 'p2: NeOS drive from 34816 to the end')
-    check(ents[2][2] == 0 and ents[3][2] == 0, 'no other partitions')
+    mbr = d.read(512); size = os.path.getsize(img) // 512
     boot = open(os.path.join(B, 'inst/grub-mbr.bin'), 'rb').read()
-    check(mbr[:440] == boot[:440], 'MBR boot code is GRUB boot.img')
+    check(mbr[:440] == boot[:440] and mbr[510:512] == b'\x55\xaa', 'sector 0: GRUB boot.img')
+    ents = [struct.unpack('<B3sB3sII', mbr[446 + 16 * i:462 + 16 * i]) for i in range(4)]
+    check(ents[0] == (0, b'\0\2\0', 0xee, b'\xff\xff\xff', 1, size - 1) and not any(mbr[462:510]), 'sector 0: one entry over the whole disk that keeps old tools off')
+    def gpt(at):
+        d.seek(at * 512); h = d.read(512)
+        sig, rev, n, crc, _, me, alt, first, last, guid, ent, cnt, es, ecrc = struct.unpack('<8sIIIIQQQQ16sQIII', h[:92])
+        d.seek(ent * 512); t = d.read(cnt * es)
+        good = sig == b'EFI PART' and rev == 0x10000 and zlib.crc32(h[:16] + b'\0\0\0\0' + h[20:n]) == crc and zlib.crc32(t) == ecrc and me == at and not any(h[92:])
+        return good, alt, first, last, uuid.UUID(bytes_le=guid), ent, t
+    a, b = gpt(1), gpt(size - 1)
+    check(a[0] and a[1] == size - 1 and a[5] == 2, 'the GPT is valid: signature, both checksums, places')
+    check(b[0] and b[1] == 1 and b[5] == size - 33 and b[2:5] == a[2:5] and b[6] == a[6], 'the second GPT at the end is valid and the same')
+    parts = [struct.unpack('<16s16sQQQ72s', a[6][i * 128:i * 128 + 128]) for i in range(128)]
+    got = [(str(uuid.UUID(bytes_le=p[0])), p[2], p[3], p[5].decode('utf-16-le').rstrip('\0')) for p in parts if any(p[0])]
+    check(got == [('c12a7328-f81f-11d2-ba4b-00a0c93ec93b', 2048, 34815, 'NeOS start'), ('4e654f53-6472-6976-a5e1-7d1c0b9f2a36', 34816, size - 35, 'NeOS'),
+                  ('21686148-6449-6e6f-744e-656564454649', 34, 2047, 'BIOS boot')], 'partitions: EFI system, NeOS up to the second GPT, BIOS boot')
+    ids = [uuid.UUID(bytes_le=p[1]) for p in parts[:3]] + [a[4]]
+    check(len(set(ids)) == 4 and all(u.version == 4 for u in ids), 'every partition and the disk have a random GUID of their own')
     core = open(os.path.join(B, 'inst/grub-core.bin'), 'rb').read()
-    d.seek(512); check(d.read(len(core)) == core, 'GRUB core image embedded at sector 1')
+    d.seek(34 * 512); check(d.read(len(core)) == core, 'GRUB core image in the BIOS boot partition')
     off = '%s@@%d' % (img, 2048 * 512)
     ls = sh('mdir', '-i', off, '-/', '::')
     check('NEOS' in ls.stdout and 'GRUB' in ls.stdout and 'CFG' in ls.stdout.upper(), 'FAT16 holds /boot/neos.bin and /boot/grub/grub.cfg')
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(['mcopy', '-i', off, '::boot/neos.bin', t + '/k'], check=True)
         subprocess.run(['mcopy', '-i', off, '::boot/grub/grub.cfg', t + '/c'], check=True)
-        check(open(t + '/k', 'rb').read() == open(os.path.join(B, 'neos-os.bin'), 'rb').read(), '/boot/neos.bin is the OS image')
+        check(open(t + '/k', 'rb').read() == open(os.path.join(B, 'inst/neos.bin'), 'rb').read(), '/boot/neos.bin is the OS image')
+        subprocess.run(['mcopy', '-i', off, '::EFI/BOOT/BOOTX64.EFI', t + '/e'], check=True)
+        check(open(t + '/e', 'rb').read() == open(os.path.join(B, 'inst/bootx64.efi'), 'rb').read(), '/EFI/BOOT/BOOTX64.EFI is GRUB for UEFI')
         check(open(t + '/c', 'rb').read() == open(os.path.join(B, 'inst/grub.cfg'), 'rb').read(), '/boot/grub/grub.cfg')
     base = 34816 * 512
     d.seek(base); h = d.read(512)
@@ -129,8 +167,8 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
 def fat_hash(img):
     with open(img, 'rb') as f: f.seek(2048 * 512); return hashlib.sha256(f.read(32768 * 512)).hexdigest()
 
-def boot_installed(kind, img, pw=PW):
-    """GRUB from the MBR loads NeBoot from the FAT16 partition; NeBoot finds the NeOS partition (through ATA PIO on IDE, the
+def boot_installed(kind, img, pw=PW, uefi=False, old=False):
+    """GRUB (from sector 0, or BOOTX64.EFI on UEFI) loads NeBoot from the FAT16 partition; NeBoot finds the NeOS partition (through ATA PIO on IDE, the
     kernel block drivers otherwise), refuses a wrong password and opens the volume with the right one."""
     import socket, json, threading
     from qemu_driver import Q
@@ -140,7 +178,7 @@ def boot_installed(kind, img, pw=PW):
             if os.path.exists(sock): os.remove(sock)
             open('/tmp/neboot-dbg.log', 'w').close()
             self.lock = threading.Lock()
-            self.p = subprocess.Popen(['qemu-system-x86_64', '-m', '512', '-vga', 'std', '-display', 'none', '-no-reboot', '-boot', 'c',
+            self.p = subprocess.Popen(['qemu-system-x86_64', '-m', '512', '-display', 'none', '-no-reboot', *(uefi_args(kind) if uefi else ['-vga', 'std', '-boot', 'c']), *(['-kernel', os.path.join(B, 'neos-os.bin')] if old else []),
                 '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:/tmp/neboot-dbg.log'] + drive_args(kind, img),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for _ in range(100):
@@ -151,8 +189,12 @@ def boot_installed(kind, img, pw=PW):
     q = QI()
     try:
         q.wait_for('A', 1, 90)
+        if old:
+            q.typ(pw.decode()); q.press('ret'); q.wait_for('E', 1, 90); q.wait_for('M', 1, 180)
+            check(True, 'a drive with the MBR of earlier installers: the password opens it and its file system is there')
+            q.p.kill(); q.p.wait(); return
         q.shot('/tmp/neos-inst-boot.ppm')
-        check(True, 'GRUB -> NeBoot from the installed disk shows "Type Password to Access"')
+        check(True, ('UEFI' if uefi else 'BIOS') + ' -> GRUB -> NeBoot from the installed disk shows "Type Password to Access"')
         q.typ('wrongpass'); q.press('ret'); q.wait_for('K', 1, 30); q.wait_for('A', 2, 60)
         check(q.count('E') == 0, 'a wrong password is refused')
         q.typ(pw.decode()); q.press('ret'); q.wait_for('E', 1, 90)
@@ -163,7 +205,7 @@ def boot_installed(kind, img, pw=PW):
         check(fat_hash(img) == fat, 'the boot partition is untouched after NeOS has started')
         with open(img, 'rb') as f:
             f.seek(34816 * 512); drive = f.read((ns.VOL_LBA + 64) * 512); h = ns.parse_header(drive[:512])
-        room = os.path.getsize(img) // 512 - 34816 - ns.VOL_LBA
+        room = os.path.getsize(img) // 512 - 34 - 34816 - ns.VOL_LBA
         check(h['nsec'] == room // 8 * 8, 'the volume fills the partition (%d MiB)' % (h['nsec'] >> 11))
         e, p = ns.v2_places(0)
         sb = ns.v2_open(ns.unlock(drive[:512], pw), 0, drive[e:e + 128], drive[p:p + 4096])
@@ -178,18 +220,29 @@ def boot_installed(kind, img, pw=PW):
         check(False, 'installed disk boot: %s (debug console %r)' % (e, q.dbg()[-60:]))
     q.p.kill(); q.p.wait()
 
+def old_table(img):
+    """turn the partition table into the one the installer wrote before it knew GPT: an MBR with types 0x0e and 0xda"""
+    size = os.path.getsize(img) // 512
+    with open(img, 'r+b') as f:
+        f.seek(446); f.write(struct.pack('<B3sB3sII', 0x80, b'\xfe\xff\xff', 0x0e, b'\xfe\xff\xff', 2048, 32768))
+        f.write(struct.pack('<B3sB3sII', 0, b'\xfe\xff\xff', 0xda, b'\xfe\xff\xff', 34816, size - 34 - 34816) + b'\0' * 32)
+        f.seek(512); f.write(b'\0' * 512 * 33); f.seek((size - 33) * 512); f.write(b'\0' * 512 * 33)
+
 def main():
     kinds = [a for a in sys.argv[1:] if not a.startswith('--')] or ['virtio']
     if kinds == ['all']: kinds = ['virtio', 'ahci', 'nvme', 'ide']
+    uefi = '--uefi' in sys.argv
     for kind in kinds:
         print('== %s' % kind, flush=True)
         img = '/tmp/neos-inst-%s.img' % kind
         if os.path.exists(img): os.remove(img)
         with open(img, 'wb') as f: f.truncate(128 << 20)
-        out = run_installer(kind, img, iso='--iso' in sys.argv)
+        out = run_installer(kind, img, iso=uefi or '--iso' in sys.argv, uefi=uefi)
         check(True, 'installer reported INSTALL-OK on %s' % kind)
         check_disk(img)
         boot_installed(kind, img)
+        boot_installed(kind, img, uefi=True)                    # the same drive in the other kind of PC
+        old_table(img); boot_installed(kind, img, old=True)
     print('FAILED %d' % fails if fails else 'all install checks passed')
     sys.exit(1 if fails else 0)
 main()

@@ -1,17 +1,202 @@
-; Console of the installer: VGA text (80x25) mirrored to the serial port; input from PS/2 / USB keyboard and the serial port.
+; Console of the installer: 80 x 25 characters (VGA text, or the firmware's picture) mirrored to the serial port; input from PS/2 / USB keyboard and the serial port.
 static ITXT 512
 static CONS 64
 ; CONS words: 0 x, 1 y, 2 attribute, 3 shift, 4 extended prefix, 5 entropy pool, 6 number scratch
 static NUMB 32
+
+; On UEFI there is no text mode: the same 80 x 25 characters are then kept in CELLS and drawn into the firmware's picture, with the
+; letters install/gen.py makes (12 x 24 points of 4 bits), as large as whole steps allow.
+; FBC words: 0 on, 1 address, 2 bytes from line to line, 3 size of a step, 4 left edge, 5 top edge, 6 1 when red and blue are swapped,
+; 7 points left off at each side of a letter: 1 on a screen of only 800 x 600
+static CELLS 4000
+static FBC 64
+
+fn fbc k:i64 -> i64 !hw
+  s = static FBC
+  r = ld64 s k
+  ret r
+endfn
+
+fn con_init !hw
+  va = call fw_map
+  if eq va 0
+    ret
+  end
+  f = static FWB
+  s = static FBC
+  st64 s 1 va
+  v = ld64 f 1
+  st64 s 2 v
+  w = ld64 f 2
+  h = ld64 f 3
+  k = udiv w 960
+  j = udiv h 600
+  if ult j k
+    k = j
+  end
+  wide = 960
+  if eq k 0
+    if ult w 800
+      ret
+    end
+    if ult h 600
+      ; too small: the screen stays as it is, the serial port still has everything
+      ret
+    end
+    k = 1
+    wide = 800
+    st64 s 7 1
+  end
+  st64 s 3 k
+  v = mul k wide
+  v = sub w v
+  v = shr v 1
+  st64 s 4 v
+  v = mul k 600
+  v = sub h v
+  v = shr v 1
+  st64 s 5 v
+  r = ld64 f 4
+  if ne r 16
+    st64 s 6 1
+  end
+  call font_init
+  bg = call cell_col 7 0
+  pt = ld64 f 1
+  for y 0 h
+    o = mul y pt
+    o = add o va
+    n = shl w 2
+    p = phys o n
+    for x 0 w
+      st32 p x bg
+    end
+  end
+  st64 s 0 1
+endfn
+
+; the colour of attribute at mixed c of 15 towards its letters
+fn cell_col at:i64 c:i64 -> i64 !hw
+  bg = 0x1a0b10
+  fg = 0xe9dede
+  if ne at 7
+    bg = 0xc8102e
+    fg = 0xffffff
+  end
+  r = 0
+  d = sub 15 c
+  for i 0 3
+    sh = shl i 3
+    a = shr bg sh
+    a = and a 255
+    b = shr fg sh
+    b = and b 255
+    a = mul a d
+    b = mul b c
+    a = add a b
+    a = udiv a 15
+    sw = call fbc 6
+    if ne sw 0
+      sh = sub 16 sh
+    end
+    a = shl a sh
+    r = or r a
+  end
+  ret r
+endfn
+
+; draw character i of the 2000
+fn cell_draw i:i64 !hw
+  on = call fbc 0
+  if eq on 0
+    ret
+  end
+  v = static CELLS
+  w = ld16 v i
+  c = and w 255
+  at = shr w 8
+  c = sub c 32
+  if ugt c 94
+    c = 0
+  end
+  f = static FONT
+  k = call fbc 3
+  pt = call fbc 2
+  y = udiv i 80
+  x = urem i 80
+  cut = call fbc 7
+  wd = shl cut 1
+  wd = sub 12 wd
+  wd = mul wd k
+  x = mul x wd
+  x0 = call fbc 4
+  x = add x x0
+  y = mul y 24
+  y = mul y k
+  y0 = call fbc 5
+  y = add y y0
+  va = call fbc 1
+  x = shl x 2
+  va = add va x
+  nb = shl wd 2
+  c = mul c 144
+  last = -1
+  col = 0
+  for r 0 24
+    for m 0 k
+      t = mul r k
+      t = add t m
+      t = add t y
+      t = mul t pt
+      t = add t va
+      p = phys t nb
+      for q 0 wd
+        g = udiv q k
+        g = add g cut
+        o = mul r 6
+        h = shr g 1
+        o = add o h
+        o = add o c
+        b = ld8 f o
+        h = and g 1
+        if ne h 0
+          b = shr b 4
+        end
+        b = and b 15
+        if ne b last
+          col = call cell_col at b
+          last = b
+        end
+        st32 p q col
+      end
+    end
+  end
+endfn
+
+; where the 2000 characters are
+fn cells -> i64 !hw
+  on = call fbc 0
+  if eq on 0
+    ret 0xb8000
+  end
+  v = static CELLS
+  r = addr v
+  ret r
+endfn
 
 fn vga_clear !hw
   s = static CONS
   at = ld64 s 2
   w = shl at 8
   w = or w 32
-  v = phys 0xb8000 4000
+  a = call cells
+  v = phys a 4000
   for i 0 2000
+    o = ld16 v i
     st16 v i w
+    if ne o w
+      call cell_draw i
+    end
   end
   st64 s 0 0
   st64 s 1 0
@@ -26,7 +211,8 @@ fn vga_putc c:i64 !hw
   s = static CONS
   x = ld64 s 0
   y = ld64 s 1
-  v = phys 0xb8000 4000
+  a = call cells
+  v = phys a 4000
   if eq c 10
     x = 0
     y = add y 1
@@ -37,6 +223,7 @@ fn vga_putc c:i64 !hw
     i = mul y 80
     i = add i x
     st16 v i w
+    call cell_draw i
     x = add x 1
     if uge x 80
       x = 0
@@ -44,16 +231,20 @@ fn vga_putc c:i64 !hw
     end
   end
   if uge y 25
-    for i 0 1920
-      j = add i 80
-      w = ld16 v j
-      st16 v i w
-    end
     at = ld64 s 2
-    w = shl at 8
-    w = or w 32
-    for i 1920 2000
+    b = shl at 8
+    b = or b 32
+    for i 0 2000
+      w = b
+      if ult i 1920
+        j = add i 80
+        w = ld16 v j
+      end
+      o = ld16 v i
       st16 v i w
+      if ne o w
+        call cell_draw i
+      end
     end
     y = 24
   end
@@ -119,11 +310,13 @@ fn cback !hw
     y = ld64 s 1
     i = mul y 80
     i = add i x
-    v = phys 0xb8000 4000
+    a = call cells
+    v = phys a 4000
     at = ld64 s 2
     w = shl at 8
     w = or w 32
     st16 v i w
+    call cell_draw i
   end
   call putc 8
   call putc 32
@@ -132,6 +325,10 @@ endfn
 
 fn ser_rx -> i64 !hw
   s = inb 0x3fd
+  ; no serial port: every bit reads as 1, and the keyboard would never get its turn
+  if eq s 0xff
+    ret -1
+  end
   t = and s 1
   if eq t 0
     ret -1
