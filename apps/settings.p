@@ -247,6 +247,35 @@ fn set_password win:i64
 endfn
 
 ; ---------------------------------------------------------------- drawing
+; the sidebar icon of each page (icons.p)
+fn set_glyph i:i64 -> i64
+  g = 27
+  if i == 1
+    g = 28
+  end
+  if i == 2
+    g = 10
+  end
+  if i == 3
+    g = 21
+  end
+  if i == 4
+    g = 22
+  end
+  if i == 5
+    g = 26
+  end
+  if i == 6
+    g = 24
+  end
+  if i == 7
+    g = 23
+  end
+  if i == 8
+    g = 25
+  end
+  ret g
+endfn
 ; a labelled row: label and description on the left; the control is drawn by the caller at the right edge
 fn srow cx:i64 y:i64 k:i64 d:i64
   dk(F_BODY, cx, y, k, th_ink())
@@ -266,7 +295,11 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   for i 0 9
     py = top + 6 + i * 46
     row_bg(sx - 8, py - 4, 204, 40, sel_flag(sec, i))
-    rrect(sx, py + 4, 22, 22, pk(6, app_col(i), 256))
+    tint = ink
+    if sec == i
+      tint = th_acc_text()
+    end
+    ic(set_glyph(i), sx, py + 5, 20, tint)
     dk(F_BODY, sx + 36, py + 3, AT_ST_SYSTEM + i, ink)
     hit(1 + i, sx - 8, py - 4, 204, 40)
   end
@@ -278,7 +311,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_H2, cx, top, AT_ST_SYSTEM + sec, ink)
   ry = top + 64
   if sec == 0
-    dk(F_SMALL, cx, ry - 8, AT_ST_DISPLAY, th_acc())
+    dk(F_SMALL, cx, ry - 8, AT_ST_DISPLAY, th_acc_text())
     ry += 20
     srow(cx, ry, AT_ST_BRIGHT, AT_ST_BRIGHT_D)
     slider(20, rx - 260, ry + 8, 240, ss_get(S_BRIGHT))
@@ -294,7 +327,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
       btn(23 + i, cx + i * 148, ry + 50, 140, AT_ST_RES0 + i)
     end
     ry += 112
-    dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc())
+    dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc_text())
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
     slider(22, rx - 260, ry + 8, 240, ss_get(S_VOL))
@@ -344,7 +377,6 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
         rrect(sw - 3, ry + 1, 34, 34, pk(17, th_ink(), 60))
       end
       rrect(sw, ry + 4, 28, 28, pk(14, accent_col(i), 256))
-      rrect(sw, ry + 4, 28, 14, pk(14, 0xffffff, 50))
       hit(32 + i, sw - 3, ry + 1, 34, 34)
     end
 
@@ -414,13 +446,11 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ry += 20
     nm = static STMP
     for a 1 NAPPS
-      rrect(cx, ry + 2, 30, 30, pk(8, app_col(a), 256))
       nn = app_name(a, nm)
-      one = slice nm 0 1
-      dsc(F_SMALL, cx, ry + 8, one, fit(30, 0xffffff))
+      app_tile(a, cx, ry + 2, 30)
       ns = slice nm 0 nn
       dt(F_BODY, cx + 46, ry + 5, ns, ink)
-      btn(100 + a, rx - 110, ry, 90, AT_FILES_OK)
+      btn(100 + a, rx - 110, ry, 90, AT_ST_OPEN)
       ry += 44
     end
   end
@@ -469,7 +499,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hot_set(1)
     btn(80, cx + 230, ry + 4, 180, AT_ST_PW_SAVE)
     if as_get(win, SS_MSG) > 0
-      dk(F_BODY, cx + 424, ry + 10, as_get(win, SS_MSG) - 1, th_acc())
+      dk(F_BODY, cx + 424, ry + 10, as_get(win, SS_MSG) - 1, th_acc_text())
     end
   end
   if sec == 8
@@ -486,7 +516,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(90, cx, ry, 190, AT_ST_UPD)
     btn(91, cx + 200, ry, 250, AT_ST_GS)
     if as_get(win, SS_MSG) > 0
-      dk(F_BODY, cx, ry + 54, as_get(win, SS_MSG) - 1, th_acc())
+      dk(F_BODY, cx, ry + 54, as_get(win, SS_MSG) - 1, th_acc_text())
     end
   end
 endfn
@@ -501,19 +531,19 @@ endfn
 fn accent_col i:i64 -> i64
   c = 0xc8102e
   if i == 1
-    c = 0xf0932f
+    c = 0xa85a00
   end
   if i == 2
-    c = 0x2f80ed
+    c = 0x1f66c8
   end
   if i == 3
-    c = 0x2f9e55
+    c = 0x1f7a40
   end
   if i == 4
-    c = 0x9b51e0
+    c = 0x7b3fc4
   end
   if i == 5
-    c = 0x7d8594
+    c = 0x5b6472
   end
   ret c
 endfn

@@ -185,21 +185,21 @@ endfn
 
 fn field fb:buf cx:i64 y:i64
   fld = call ui_field
-  lin = call th_line
+  lin = call th_outline
   x = sub cx 190
-  call sty 14 fld 255
+  call sty 8 lin 256
   call flat fb x y 380 50
-  call sty 14 lin 255
-  call flat fb x y 380 1
+  ix = add x 1
+  iy = add y 1
+  call sty 7 fld 256
+  call flat fb ix iy 378 48
 endfn
 
 fn button fb:buf cx:i64 y:i64 k:i64
   x = sub cx 100
   call ux_hit UX_OK x y 200 46
-  call sty 23 0xc8102e 255
+  call sty 8 0xc8102e 255
   call flat fb x y 200 46
-  call sty 23 0xffffff 36
-  call flat fb x y 200 22
   ty = add y 11
   call utc F_BTN F_BTN_ASC cx ty k 0xffffff
 endfn
@@ -216,15 +216,15 @@ fn opt_row fb:buf x:i64 y:i64 w:i64 kon:i64
     hh = 34
   end
   hm = shr hh 1
-  call sty 14 fld 255
+  call sty 8 fld 255
   call flat fb x y w hh
   if ne on 0
-    call sty 14 0xc8102e 26
+    call sty 8 0xc8102e 26
     call flat fb x y w hh
-    call sty 14 0xc8102e 255
+    call sty 8 0xc8102e 255
     call flat fb x y 3 hh
   end
-  call sty 14 lin 255
+  call sty 8 lin 255
   call flat fb x y w 1
   dx = add x 28
   dy = add y hm
@@ -740,7 +740,8 @@ fn row fb:buf x:i64 y:i64 k:i64 sw:i64
   end
   dx = add x 12
   dy = add y 11
-  call sty 3 0xc8102e 255
+  acc = call th_acc
+  call sty 3 acc 255
   call flat fb dx dy 14 14
   tx = add x 36
   ty = add y 8
@@ -829,17 +830,38 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   end
 endfn
 
-; minimise, maximise, close on the right: soft coloured squircles with white glyphs (hit regions: wm_hit)
+; minimise, maximise, close on the right: neutral squares, close turns danger under the pointer (hit regions: wm_hit)
 fn draw_winbtns fb:buf x:i64 y:i64 w:i64
+  ink = call th_ink
   cx = add x w
   cx = sub cx 23
   cy = add y 18
-  by = sub cy 11
-  ; close (coral)
-  bx = sub cx 13
-  call sty 8 0xff4d6d 256
-  call flat fb bx by 26 22
-  call sty 1 0xffffff 256
+  by = sub cy 14
+  ; close
+  bx = sub cx 14
+  hot = 0
+  mxp = call gget G_MX
+  myp = call gget G_MY
+  dx = sub mxp bx
+  dy = sub myp by
+  if ge dx 0
+    if lt dx 28
+      if ge dy 0
+        if lt dy 28
+          hot = 1
+        end
+      end
+    end
+  end
+  gly = add ink 0
+  if ne hot 0
+    call sty 8 0xc8102e 256
+    gly = add 0xffffff 0
+  else
+    call sty 8 ink 26
+  end
+  call flat fb bx by 28 28
+  call sty 1 gly 256
   for i 0 9
     d = sub i 4
     px = add cx d
@@ -848,26 +870,27 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64
     qy = sub cy d
     call flat fb px qy 2 2
   end
-  ; maximise (violet)
+  ; maximise: an outlined square
   mx = sub cx 46
-  bx = sub mx 13
-  call sty 8 0x8b6cff 256
-  call flat fb bx by 26 22
+  bx = sub mx 14
+  call sty 8 ink 26
+  call flat fb bx by 28 28
   ox = sub mx 5
   oy = sub cy 5
-  call sty 3 0xffffff 256
-  call flat fb ox oy 11 11
-  ix = add ox 2
-  iy = add oy 2
-  call sty 1 0x8b6cff 256
-  call flat fb ix iy 7 7
-  ; minimise (teal)
+  call sty 1 ink 256
+  call flat fb ox oy 11 2
+  oy2 = add oy 9
+  call flat fb ox oy2 11 2
+  call flat fb ox oy 2 11
+  ox2 = add ox 9
+  call flat fb ox2 oy 2 11
+  ; minimise
   nx = sub cx 92
-  bx = sub nx 13
-  call sty 8 0x17b5c4 256
-  call flat fb bx by 26 22
+  bx = sub nx 14
+  call sty 8 ink 26
+  call flat fb bx by 28 28
   lx = sub nx 5
-  call sty 1 0xffffff 256
+  call sty 1 ink 256
   call flat fb lx cy 11 2
 endfn
 
@@ -928,7 +951,7 @@ fn draw_window fb:buf id:i64
     bh = sub y1 by
     call snap_rect bx by bw bh
   end
-  call fx_rect x y w h 12
+  call fx_rect x y w h 16
   sh = 60
   if eq f id
     sh = 120
@@ -939,7 +962,7 @@ fn draw_window fb:buf id:i64
     ma = 198
   end
   call fxset FX_STR 300
-  call material surf ma 16 3 12
+  call material surf ma 16 3 16
   call glass fb x y w h
   base = shl id 12
   k = add base UX_BLOCK

@@ -307,3 +307,4 @@ AG_NOBUILD|The Bedrock agents are not part of this build.
 AG_DONE|tasks done
 AG_LEVEL|level
 AG_HINT|Run an agent to see what it found. Tools that change things ask you first.
+ST_OPEN|Open

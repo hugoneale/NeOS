@@ -20,7 +20,7 @@ FONTS = [  # name, file, px
     ('F_BODY', OUTFIT % '400', 18), ('F_SMALL', OUTFIT % '400', 16), ('F_ROWT', OUTFIT % '500', 22),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', OUTFIT % '500', 31),
-    ('F_BTN', OUTFIT % '500', 19), ('F_CLOCK', OUTFIT % '300', 150), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', OUTFIT % '500', 14),
+    ('F_BTN', OUTFIT % '500', 18), ('F_CLOCK', OUTFIT % '300', 150), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', OUTFIT % '500', 14),
 ]
 BG = (253, 246, 246)
 

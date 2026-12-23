@@ -341,7 +341,7 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     pw = w - 56
   end
   ; display
-  rrect(px, y + 52, pw, 128, pk(18, th_ink(), 14))
+  rrect(px, y + 52, pw, 128, pk(8, th_ink(), 14))
   tmp = static CTMP
   op = as_get(win, C_OP)
   if op != 0
@@ -359,7 +359,7 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
       k = AT_CALC_DIV0
     end
     sw = dkw(F_H2, k)
-    dk(F_H2, px + pw - 20 - sw, y + 108, k, th_acc())
+    dk(F_H2, px + pw - 20 - sw, y + 108, k, th_acc_text())
   else
     typing = 1 - as_get(win, C_FRESH)
     n = calc_fmt(as_get(win, C_ENT), tmp, typing, as_get(win, C_DOT), as_get(win, C_NDEC))

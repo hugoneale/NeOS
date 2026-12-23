@@ -1212,7 +1212,7 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   by = y + TITLEH
   bw = w - 16
   bh = h - TITLEH - 8
-  rrect(bx, by, bw, bh, pk(10, 0x1b1218, 244))
+  rrect(bx, by, bw, bh, pk(8, 0x1b1218, 244))
   l = static TLINES
   lh = 20
   vis = (bh - 24) / lh
