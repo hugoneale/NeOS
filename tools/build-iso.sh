@@ -32,26 +32,17 @@ menuentry "NeOS (run from this disc)" {
   if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin; else multiboot /boot/neboot.bin; fi
   boot
 }
+# multiboot2 on BIOS too: it is what hands the picture over. The installer needs 32 bits a pixel; with none of these sizes it shows text
 menuentry "Install NeOS to a disk" {
-  if [ "$grub_platform" = "efi" ]; then
-    multiboot2 /install/installer.bin
-    module2 /install/grub-mbr.bin
-    module2 /install/grub-core.bin
-    module2 /install/grub.cfg
-    module2 /install/neos.bin
-    module2 /install/assets.pak
-    module2 /install/bedrock.img
-    module2 /install/bootx64.efi
-  else
-    multiboot /install/installer.bin
-    module /install/grub-mbr.bin
-    module /install/grub-core.bin
-    module /install/grub.cfg
-    module /install/neos.bin
-    module /install/assets.pak
-    module /install/bedrock.img
-    module /install/bootx64.efi
-  fi
+  if [ "$grub_platform" != "efi" ]; then insmod all_video; set gfxpayload=1920x1080x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,text; fi
+  multiboot2 /install/installer.bin
+  module2 /install/grub-mbr.bin
+  module2 /install/grub-core.bin
+  module2 /install/grub.cfg
+  module2 /install/neos.bin
+  module2 /install/assets.pak
+  module2 /install/bedrock.img
+  module2 /install/bootx64.efi
   boot
 }
 EOF

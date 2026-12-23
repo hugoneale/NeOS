@@ -80,12 +80,13 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
             hmp('sendkey down'); time.sleep(0.5); hmp('sendkey ret')
         s.expect('Press Enter to continue.', 90); time.sleep(0.3); s.send('\r')
         s.expect('Disks found:'); s.expect('1) ')
-        if uefi: time.sleep(2); hmp('screendump /tmp/neos-inst-uefi.ppm'); check_screen('/tmp/neos-inst-uefi.ppm')
+        if iso: time.sleep(2); check_screen(hmp, 'disk', uefi)
         s.line('Install on disk number', '1')
-        s.line('anything else goes back:', 'erase')                       # wrong: goes back to the welcome screen
+        s.line('anything else changes nothing:', 'erase')                 # wrong: asked again
         s.expect('Press Enter to continue.'); s.send('\r')
+        s.line('anything else changes nothing:', '\x1b')                  # Escape goes one question back
         s.line('Install on disk number', '1')
-        s.line('anything else goes back:', 'ERASE')
+        s.line('anything else changes nothing:', 'ERASE')
         s.line('Password (8 to 63 characters):', 'short')
         s.expect('needs 8 to 63'); s.expect('Press Enter to continue.'); s.send('\r')
         s.line('Password (8 to 63 characters):', pw.decode())
@@ -96,19 +97,20 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
         s.line('Choice [1]:', policy)
         if policy == '2': s.line('[10]:', '7')
         s.expect('INSTALL-OK', 240)
+        if iso: time.sleep(2); check_screen(hmp, 'done', uefi)
         return s.buf
     finally:
         s.close()
 
-def check_screen(path):
-    """the installer's screen on the firmware's picture: the red title bar over dark, with light letters"""
+def check_screen(hmp, name, uefi):
+    """the installer's picture on the firmware's screen: a light sheet on the dark card, with a cherry button or bar"""
     from PIL import Image
-    im = Image.open(path).convert('RGB'); im.save('build/install-uefi.png'); n = {}
-    for c, p in im.getcolors(1 << 24): n[p] = c
-    wide = 960 if im.width >= 960 else 800
-    all_ = im.width * im.height
-    check(n.get((0x1a, 0x0b, 0x10), 0) > all_ * 0.8 and n.get((0xc8, 0x10, 0x2e), 0) > wide * 24 * 0.7 and n.get((0xe9, 0xde, 0xde), 0) > 500,
-          'the installer draws its screen without text mode (%d x %d)' % im.size)
+    path = '/tmp/neos-inst.ppm'; kind = 'uefi' if uefi else 'bios'
+    hmp('screendump ' + path); time.sleep(1)
+    im = Image.open(path).convert('RGB'); im.save('build/install-%s-%s.png' % (kind, name)); all_ = im.width * im.height
+    px = im.getcolors(1 << 24); light = sum(c for c, p in px if min(p) > 235) / all_; dark = sum(c for c, p in px if max(p) < 90) / all_
+    red = sum(c for c, (r, g, b) in px if r > 150 and g < 60 and b < 80)
+    check(light > 0.12 and dark > 0.3 and red > 300, 'the installer shows its %s screen (%s, %d x %d)' % (name, kind, *im.size))
 
 def sh(*a): return subprocess.run(a, capture_output=True, text=True)
 

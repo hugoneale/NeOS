@@ -17,7 +17,7 @@ jobs:
           - {name: apps, run: "python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
-          - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi"}
+          - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
           - {name: power, run: "python3 tests/test_power.py"}
           - {name: programs, run: "python3 tests/test_programs.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
@@ -52,6 +52,11 @@ jobs:
           path: |
             NeOS/build/iso-*.png
             NeOS/build/neos.iso
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name == 'install'
+        with:
+          name: install-screens
+          path: NeOS/build/install-*.png
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

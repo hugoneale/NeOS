@@ -143,6 +143,7 @@ fn wr_mod idx:i64 lba:i64 -> i64 !hw
       ret rc
     end
     done = add done c
+    call pix_did c
   end
   if ne rem 0
     t = static SB
@@ -206,6 +207,7 @@ fn ver_mod idx:i64 lba:i64 -> i64 !hw
       end
     end
     done = add done nb
+    call pix_did c
   end
   ret 0
 endfn
@@ -529,6 +531,7 @@ fn seal -> i64 !hw
     if ne rc 0
       ret rc
     end
+    call pix_did 1
   end
   ret 0
 endfn
@@ -805,6 +808,7 @@ fn do_install -> i64 !hw
   p2 = call is_get 4
   p1 = call is_get 2
   call cnl
+  call pix_step 1
   call is_T_S1
   rc = call d_zero 1 2047
   if eq rc 0
@@ -818,12 +822,14 @@ fn do_install -> i64 !hw
   if ne r 0
     ret 1
   end
+  call pix_step 2
   call is_T_S2
   rc = call wr_mod M_CORE CORE_AT
   r = call step_done rc
   if ne r 0
     ret 1
   end
+  call pix_step 3
   call is_T_S3
   cl = call mod_end M_CFG
   c0 = call mod_start M_CFG
@@ -846,12 +852,14 @@ fn do_install -> i64 !hw
   if ne r 0
     ret 1
   end
+  call pix_step 4
   call is_T_S4
   rc = call fat_write p1
   r = call step_done rc
   if ne r 0
     ret 1
   end
+  call pix_step 5
   call is_T_S5
   l = add p2 16
   rc = call wr_mod M_ASSETS l
@@ -863,12 +871,14 @@ fn do_install -> i64 !hw
   if ne r 0
     ret 1
   end
+  call pix_step 6
   call is_T_S6
   rc = call seal
   r = call step_done rc
   if ne r 0
     ret 1
   end
+  call pix_step 7
   call is_T_S7
   rc = call fat_verify p1
   if eq rc 0
@@ -889,6 +899,7 @@ fn do_install -> i64 !hw
   if ne r 0
     ret 1
   end
+  call pix_step 8
   call is_T_S8
   rc = call gpt_write
   r = call step_done rc
