@@ -657,6 +657,18 @@ fn files_copy win:i64
   files_say(win, AT_FILES_COPIED)
 endfn
 
+; 1 when a file that still exists has been copied
+fn files_can_paste -> i64
+  c = static FCB
+  if c.u64[0] == 0
+    ret 0
+  end
+  if vget(c.u64[0], V_KIND) == 0
+    ret 0
+  end
+  ret 1
+endfn
+
 fn files_paste win:i64
   c = static FCB
   src = c.u64[0]
@@ -996,6 +1008,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bk[0] = 143
   s1 = slice bk 0 1
   btns(1, mx, top, 40, s1)
+  if as_get(win, F_HD) == 0
+    ux_off(mx, top, 40, 36, T_W_NOBACK)
+  end
   bk[0] = 130
   btns(2, mx + 48, top, 40, s1)
   fx = mx + 96
@@ -1062,6 +1077,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btni(5, mx + 264, ry, 112, 28 << 16 | AT_FILES_RENAME)
     btni(6, mx + 384, ry, 90, 29 << 16 | AT_FILES_COPY)
     btni(7, mx + 482, ry, 96, 30 << 16 | AT_FILES_PASTE)
+    if files_can_paste() == 0
+      ux_off(mx + 482, ry, 96, 36, T_W_NOPASTE)
+    end
     btni(8, mx + 586, ry, 102, 31 << 16 | AT_FILES_DELETE)
   end
   ; list

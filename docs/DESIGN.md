@@ -245,8 +245,8 @@ Backdrops are blurred once and reused while nothing behind them moves much. A th
 
 Agents may restyle and replace parts of the interface, within these limits.
 
-1. **Looks are data.** Roles, purpose colours, sizes and panel layouts are named values an agent can propose. It cannot draw outside them.
-2. **Propose, preview, keep.** A change arrives as a card in the Hive with a before and after. Previewing applies it for 15 seconds, and
+1. **Looks are data** (`apps/look.txt`, one table for everything). Roles, purpose colours, sizes and panel layouts are named values an agent can propose. It cannot draw outside them.
+2. **Propose, preview, keep.** A change arrives as a card in the Hive with a before and after. Previewing applies it for 20 seconds, and
    it goes back by itself unless the person keeps it.
 3. **Checked before it is offered.** Contrast, target size, control and frame-time tests must pass, or the proposal is not shown.
 4. **Always a way back.** Each change is in the agents' ledger with who, what and why, and undo restores the version before. Holding Shift

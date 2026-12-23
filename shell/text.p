@@ -163,10 +163,14 @@ const T_LOAD 159
 const T_MEM 160
 const T_W_MARBLE 161
 const T_W_UNDO 162
-const T_W_RADIO 163
-const T_W_WIPE 164
-const T_W_SEND 165
-const T_W_VEGA 166
+const T_W_NOBACK 163
+const T_W_NOPASTE 164
+const T_W_NOTASK 165
+const T_W_NOIMG 166
+const T_W_RADIO 167
+const T_W_WIPE 168
+const T_W_SEND 169
+const T_W_VEGA 170
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1198,6 +1202,37 @@ fn text k:i64 -> i64
     st64 b 3 0x6f646e75206f7420
     st64 b 4 0x2e
     n = 33
+  end
+  ; 'This is where you started.'
+  if eq k T_W_NOBACK
+    st64 b 0 0x2073692073696854
+    st64 b 1 0x6f79206572656877
+    st64 b 2 0x6574726174732075
+    st64 b 3 0x2e64
+    n = 26
+  end
+  ; 'Copy a file first.'
+  if eq k T_W_NOPASTE
+    st64 b 0 0x6620612079706f43
+    st64 b 1 0x7372696620656c69
+    st64 b 2 0x2e74
+    n = 18
+  end
+  ; 'Choose an app in the list first.'
+  if eq k T_W_NOTASK
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x6e6920707061206e
+    st64 b 2 0x73696c2065687420
+    st64 b 3 0x2e74737269662074
+    n = 32
+  end
+  ; 'Open a picture from Files first.'
+  if eq k T_W_NOIMG
+    st64 b 0 0x702061206e65704f
+    st64 b 1 0x6620657275746369
+    st64 b 2 0x656c6946206d6f72
+    st64 b 3 0x2e74737269662073
+    n = 32
   end
   ; 'This switch is not connected to the driver yet'
   if eq k T_W_RADIO

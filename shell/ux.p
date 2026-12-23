@@ -332,9 +332,9 @@ endfn
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   d = th_dark()
   if d != 0
-    sty(8, 0x1b1218, 150)
+    sty(8, th_card(), 150)
   else
-    sty(8, 0xffffff, 150)
+    sty(8, th_card(), 170)
   end
   fb = static FB
   flat(fb, x, y, w, h)

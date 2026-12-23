@@ -311,6 +311,12 @@ fn fasc f:i64 -> i64
   if f == F_SUB2
     ret F_SUB2_ASC
   end
+  if f == F_TITLE
+    ret F_TITLE_ASC
+  end
+  if f == F_WORD
+    ret F_WORD_ASC
+  end
   ret F_BODY_ASC
 endfn
 

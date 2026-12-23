@@ -450,7 +450,10 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
       app_tile(a, cx, ry + 2, 30)
       ns = slice nm 0 nn
       dt(F_BODY, cx + 46, ry + 5, ns, ink)
-      btn(100 + a, rx - 110, ry, 90, AT_ST_OPEN)
+      ; Settings is open already
+      if a != A_SET
+        btn(100 + a, rx - 110, ry, 90, AT_ST_OPEN)
+      end
       ry += 44
     end
   end
