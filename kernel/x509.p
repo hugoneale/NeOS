@@ -131,8 +131,10 @@ endfn
 
 ; the current time from the CMOS real-time clock as YYYYMMDDHHMMSS (0 if the clock is not readable)
 fn cmos_read r:i64 -> i64 !hw
+  f = call irq_save
   outb 0x70 r
   v = inb 0x71
+  call irq_restore f
   v = and v 255
   ret v
 endfn

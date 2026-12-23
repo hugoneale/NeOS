@@ -117,6 +117,7 @@ T_PIT|pit interrupts reach the kernel
 T_APIC|lapic timer ticks
 T_PS2|ps2 controller initialised
 T_SPACE|spare
+T_PCILK|two processors read PCI registers at once and each gets the device it asked for, wrong answers 
 PCIN|pci: functions found 
 BLKCAP|blk0: sectors 
 T_VIO|block driver writes and reads back 24 sectors across chunks
