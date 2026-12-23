@@ -3,8 +3,9 @@
 that changes nothing fails. Two runs differ only in the press: one points at the control, the other also clicks it, and
 the frames must differ by more than the blur's rounding (2 levels). SECOND gives a control another state to prove itself in. It also measures every live control and fails one smaller than the floor.
 Run: python3 tests/test_controls.py [name ...]  (build the simulator first)"""
-import os, subprocess, sys
+import io, os, subprocess, sys
 import numpy as np
+from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -86,6 +87,7 @@ STATES = {
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
     'personalise': go([], SEARCH, 130 + 14),
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
+    'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
     'terminal': app('term'), 'images': app('images'),
     'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
@@ -164,5 +166,20 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
         print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n), flush=True)
         for b in bad: print('     dead: window %d id %d at %d,%d %dx%d (%s)' % b)
         for s in small: print('     small: window %d id %d is %dx%d' % s)
+
+# sliders follow the pointer while the button is down, also when it leaves the track, and stay where it let go
+def drag(name, ident, win):
+    state = cmds(STATES[name]); x, y = at(state, ident, win)
+    seen = []
+    for go_on in ([], [f'M {x + 60} {y + 90}', 'T', 'R'], [f'M {x + 60} {y + 90}', 'T', f'M {x - 90} {y + 90}', f'U {x - 90} {y + 90}', f'M {x} {y}'] + ['T', 'R'] * 6):
+        p = sim(state + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', 'R'] + go_on + ['S'])
+        img = np.asarray(Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))).astype(int)[y - 2:y + 3, :].sum((0, 2))
+        seen.append(img)
+    return all(np.abs(a - b)[x - 100:x + 70].max() > 200 for a, b in zip(seen, seen[1:]))
+if not sys.argv[1:]:
+    for name, ident, win in (('volume', 341, 0), ('quick settings', 20, 2), ('audio mixer drag', 1, 2), ('personalise', 40, 2)):
+        if name == 'audio mixer drag': STATES[name] = ['Y 21 1'] + app('audio')
+        ok = drag(name, ident, win); fails += not ok
+        print('%s %s: the slider follows the pointer' % ('PASS' if ok else 'FAIL', name.replace(' drag', '')), flush=True)
 print('controls: all passed' if not fails else f'controls: {fails} states failed')
 sys.exit(1 if fails else 0)

@@ -26,7 +26,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help            (Hive ready) VEGA  me  bat wifi bell pwr |  top bar, 48
+| mark  App  File Edit View Window Help            (Hive ready) VEGA  me  bat wifi vol bell pwr |  top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -59,7 +59,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | The full process list | Task Manager, also from that panel | |
 | Agents | Hive pill in the top bar; Hive Core in the drawer | both open Hive Core |
 | Talking to VEGA | pinned tile; favourites | both open the conversation |
-| Volume | Quick settings, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+| Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
 
 ## 3. Panels
 
