@@ -22,7 +22,7 @@ jobs:
           - {name: programs, run: "python3 tests/test_programs.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py"}
-          - {name: graphics, run: "tools/build-os.sh && python3 tests/test_gpu.py"}
+          - {name: graphics, run: "tools/build-os.sh && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
     name: ${{ matrix.name }}
     defaults:
