@@ -95,3 +95,19 @@ def v2_open(master, bno, entry, ct):
         if _poly1305(_stream(sub, nonce, 0)[:32], aad + ct + struct.pack('<2Q', 16, 4096)) == tag:
             return bytes(a ^ b for a, b in zip(ct, b''.join(_stream(sub, nonce, 1 + i) for i in range(64))))
     return None
+
+# ---- the recovery key: words 20-31 of the header (boot/crypto.p rk_*, boot/main.p nes_recovery)
+RK_LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+
+def rk_check(first25):
+    """the five letters that check the 25 random ones"""
+    x = struct.unpack('<Q', hashlib.sha256(b'NeOS-RK1' + first25.encode()).digest()[:8])[0]
+    return ''.join(RK_LETTERS[x >> 5 * i & 31] for i in range(5))
+
+def rk_unlock(sec0, key):
+    """the master key, or None: the drive has no recovery key or this is not it. key: thirty letters, dashes do not count"""
+    k = key.replace('-', '')
+    if sec0[240:248] != b'NERECV01' or len(k) != 30 or rk_check(k[:25]) != k[25:]: return None
+    kek, vfy = kdf(k.encode(), sec0[160:176], struct.unpack('<Q', sec0[248:256])[0])
+    if vfy != sec0[176:208]: return None
+    return bytes(a ^ b for a, b in zip(sec0[208:240], kek))

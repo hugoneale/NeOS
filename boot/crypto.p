@@ -4,6 +4,9 @@
 ; Layout of the on-disk header (sector 0, little-endian u64 words):
 ;   0 magic "NESECV01"  1 kdf rounds  2 data sectors  3 sectors encrypted so far
 ;   4-5 salt(16)  6-9 verifier(32)  10-13 master key wrapped by the password key (32)
+;   16-19 what follows wrong passwords (boot/main.p nes_limit)
+;   20-21 salt  22-25 verifier  26-29 the same master key wrapped by the recovery key  30 "NERECV01" when there is one  31 its kdf cost
+const RKMARK 0x313056434552454e
 const NSEC 4096
 ; What a password check costs, kept in word 1 of the header. Below 2^32 it counts SHA-256 rounds (drives sealed before Argon2id
 ; still open); otherwise it is Argon2id: passes in the high half, KiB of memory in the low half. New drives: 3 passes over 64 MiB,
@@ -363,6 +366,150 @@ fn crypt_sector sec:i64
       st32 b j x
     end
   end
+endfn
+
+; ---------------------------------------------------------------- the recovery key
+; Thirty letters in six groups: 25 random ones of 5 bits each and 5 that check them, so that a slip in copying is told from a wrong key.
+; The alphabet is Crockford's base 32, which has no I, L, O or U; reading one back, O is 0 and I and L are 1, and small letters will do.
+static RKT 32
+fn rk_sym v:i64 -> i64
+  if lt v 10
+    r = add v 48
+    ret r
+  end
+  r = add v 55
+  if ge v 18
+    r = add r 1
+  end
+  if ge v 20
+    r = add r 1
+  end
+  if ge v 22
+    r = add r 1
+  end
+  if ge v 27
+    r = add r 1
+  end
+  ret r
+endfn
+
+; the letter that c stands for, 0 when none
+fn rk_let c:i64 -> i64
+  if ge c 97
+    c = sub c 32
+  end
+  if eq c 79
+    c = 48
+  end
+  if eq c 73
+    c = 49
+  end
+  if eq c 76
+    c = 49
+  end
+  for v 0 32
+    s = call rk_sym v
+    if eq s c
+      ret c
+    end
+  end
+  ret 0
+endfn
+
+; the five check letters of RKT[0..25), 5 bits each in one word
+fn rk_sum -> i64
+  m = static SHM
+  st64 m 0 0x314b522d534f654e
+  t = static RKT
+  s = slice t 0 25
+  call copy_in m 8 s 25
+  call sha_msg 33
+  d = static DIG
+  x = ld64 d 0
+  x = and x 0x1ffffff
+  ret x
+endfn
+
+; is the typed text (PW) a recovery key? 1 yes, its thirty letters are in RKT; 2 it is meant to be one but has a mistake in it; 0 no
+fn rk_parse -> i64
+  p = static PW
+  pn = static PWN
+  t = static RKT
+  n = ld64 pn 0
+  cnt = 0
+  dash = 0
+  bad = 0
+  for i 0 n
+    c = ld8 p i
+    skip = 0
+    if eq c 32
+      skip = 1
+    end
+    if eq c 45
+      skip = 1
+      dash = add dash 1
+    end
+    if eq skip 0
+      v = call rk_let c
+      if eq v 0
+        bad = 1
+      end
+      if lt cnt 30
+        st8 t cnt v
+      end
+      cnt = add cnt 1
+    end
+  end
+  if ne cnt 30
+    bad = 1
+  end
+  if eq bad 0
+    x = call rk_sum
+    for i 0 5
+      sh = mul i 5
+      v = shr x sh
+      v = and v 31
+      v = call rk_sym v
+      j = add i 25
+      c = ld8 t j
+      if ne c v
+        bad = 1
+      end
+    end
+  end
+  if eq bad 0
+    ret 1
+  end
+  if eq dash 5
+    if gt cnt 26
+      ret 2
+    end
+  end
+  ret 0
+endfn
+
+; the recovery key in RKT -> KEK and VFY, with its own salt and cost
+fn rk_kdf
+  h = static HDR
+  p = static PW
+  pn = static PWN
+  t = static RKT
+  for i 0 64
+    st8 p i 0
+  end
+  s = slice t 0 30
+  call copy_in p 0 s 30
+  st64 pn 0 30
+  a = ld64 h 4
+  b = ld64 h 5
+  x = ld64 h 20
+  st64 h 4 x
+  x = ld64 h 21
+  st64 h 5 x
+  c = ld64 h 31
+  call kdf c
+  st64 h 4 a
+  st64 h 5 b
 endfn
 
 ; SHA-256 of b[0..n) where n is a multiple of 64 (the asset pack and Bedrock image are sector padded). Digest in DIG.

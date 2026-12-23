@@ -133,7 +133,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |
 | 4.5 | Wired network for the PC's own chip, then Wi-Fi for its own chip | an address and a web page on the real machine | L, needs the chip names |
 | 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) | published test vectors; a changed kernel byte is refused at start | L |
-| 4.7 | Recovery key, wipe choices carried out, optional TPM **Wipe choices, erasing on purpose and a new drive password done (tests/test_wipe.py); recovery key and TPM are still to come.** | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
+| 4.7 | Recovery key, wipe choices carried out, optional TPM **Wipe choices, erasing on purpose, a new drive password (tests/test_wipe.py) and the recovery key done (tests/test_recovery.py); TPM is still to come.** | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
 | 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; battery and sleep are still to come.** | ACPI power-off in QEMU, then on the PC | M |
 
 ## Stage 5. AI that is real, and an OS that can change itself safely
