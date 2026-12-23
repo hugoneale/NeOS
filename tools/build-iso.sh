@@ -24,34 +24,28 @@ python3 tools/mb2wrap.py build/neos-os.bin build/inst/neos.bin
 mkdir -p build/iso/install
 python3 tools/mb2wrap.py build/installer.bin build/iso/install/installer.bin
 cp build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/inst/bootx64.efi build/inst/neos.bin build/assets.pak build/bedrock.img build/iso/install/
+# the firmware's own choice can be as small as 800 x 600, so the sizes are asked for one after the other, 1920 x 1080 first.
+# They come after multiboot2, which sets gfxpayload itself: to the one size in the kernel's header, or else what the firmware has
 cat > build/iso/boot/grub/grub.cfg <<'EOF'
 set timeout=3
 set default=0
-if [ "$grub_platform" = "efi" ]; then insmod all_video; set gfxpayload=1920x1080x32,auto; fi
+if [ "$grub_platform" = "efi" ]; then insmod all_video; fi
 menuentry "NeOS (run from this disc)" {
-  if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin; else multiboot /boot/neboot.bin; fi
+  if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin; set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,auto; else multiboot /boot/neboot.bin; fi
   boot
 }
+# multiboot2 on BIOS too: it is what hands the picture over. The installer needs 32 bits a pixel; with none of these sizes it shows text
 menuentry "Install NeOS to a disk" {
-  if [ "$grub_platform" = "efi" ]; then
-    multiboot2 /install/installer.bin
-    module2 /install/grub-mbr.bin
-    module2 /install/grub-core.bin
-    module2 /install/grub.cfg
-    module2 /install/neos.bin
-    module2 /install/assets.pak
-    module2 /install/bedrock.img
-    module2 /install/bootx64.efi
-  else
-    multiboot /install/installer.bin
-    module /install/grub-mbr.bin
-    module /install/grub-core.bin
-    module /install/grub.cfg
-    module /install/neos.bin
-    module /install/assets.pak
-    module /install/bedrock.img
-    module /install/bootx64.efi
-  fi
+  insmod all_video
+  multiboot2 /install/installer.bin
+  if [ "$grub_platform" = "efi" ]; then set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,auto; else set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,text; fi
+  module2 /install/grub-mbr.bin
+  module2 /install/grub-core.bin
+  module2 /install/grub.cfg
+  module2 /install/neos.bin
+  module2 /install/assets.pak
+  module2 /install/bedrock.img
+  module2 /install/bootx64.efi
   boot
 }
 EOF

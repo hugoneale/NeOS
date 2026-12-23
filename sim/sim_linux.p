@@ -484,7 +484,15 @@ fn main -> i64 !os
         v = call tk_get v bb
       end
       if eq a 16
-        ; E 16 word value: a word of the shell's state (G_*)
+        ; E 16 0 value: the shape of the mouse pointer (CU_ in shell/cursor.p)
+        v = call cur_kind
+      end
+      if eq a 17
+        ; E 17 0 value: the step of first-time setup
+        v = call gget G_STEP
+      end
+      if eq a 18
+        ; E 18 word value: a word of the shell's state (G_*)
         v = call gget bb
       end
       if lt a 8

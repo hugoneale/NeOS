@@ -1929,7 +1929,16 @@ fn neboot_main -> i64 !hw
     end
     gpu = call gq_get 23
     if eq gpu 0
-      call cursor_draw
+      scr = call sget S_SCR
+      if eq scr SC_WORK
+        ; the password check takes a moment and nothing else happens meanwhile
+        call cur_set CU_WAIT
+      else
+        if ne scr SC_NEOS
+          call cur_set CU_ARROW
+        end
+      end
+      call cursor_draw f
     end
     sh = call sget S_SHAKE
     if gt sh 0

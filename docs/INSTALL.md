@@ -15,7 +15,7 @@ tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmw
 
 1. Choose **Install NeOS to a disk** in the boot menu (on BIOS and on UEFI firmware; Secure Boot has to be off).
 2. Pick a disk. The installer lists virtio, SATA (AHCI), NVMe and IDE disks of at least 64 MiB. The disc you booted from is not listed.
-3. Type `ERASE` to confirm. Anything else goes back. Nothing has been written up to this point.
+3. Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
 4. Choose the NeSecure password (8 to 63 characters, typed twice).
 5. Choose what NeSecure does after wrong passwords. **Never wipe is the default** (press Enter). After N wrong passwords in a row the
    drive's key is destroyed; or only when you say so in Settings, Privacy and security. You can change the choice there at any time.
@@ -23,6 +23,10 @@ tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmw
    asks for the password, then the NeBoot menu appears.
 
 ![the installer: disk list, wrong-password policy, progress](img/installer.png)
+
+The mouse works too, and so do the arrow keys on the lists; **Escape** or **Back** goes one question back. The screens are drawn by the shell's
+own code (`install/pic.p` on top of `shell/welcome.p`), on UEFI and BIOS alike, into the 32-bit picture GRUB sets up. Without one (or on a screen
+smaller than 960 x 584) the installer shows 80 x 25 characters instead. `tools/build-instsim.sh` builds the screens as a Linux program to look at.
 
 Keys: PS/2 and USB keyboards, and the serial port (115200 8N1), where it prints every screen as text: that is how `tests/test_install.py` drives it.
 

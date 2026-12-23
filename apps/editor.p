@@ -786,6 +786,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
         end
       end
       hit(200 + r, x + 16, ry - 1, w - 32, lh)
+      cur_area(x + 16, ry - 1, w - 32, lh, CU_TEXT)
       p = lnend + 1
     end
   end

@@ -374,8 +374,17 @@ fn ic_glyph a:i64
     ic_glyph2(a)
   end
 endfn
-; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart
+; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow
 fn ic_glyph2 a:i64
+  if a == 52
+    ic_l(5, 13, 10, 18)
+    ic_l(10, 18, 19, 7)
+  end
+  if a == 53
+    ic_l(4, 12, 20, 12)
+    ic_l(13, 5, 20, 12)
+    ic_l(13, 19, 20, 12)
+  end
   if a == 40
     ic_l(8, 4, 16, 4)
     ic_l(9, 4, 9, 11)

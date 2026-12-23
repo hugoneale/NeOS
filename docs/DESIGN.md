@@ -111,8 +111,18 @@ inside a card or panel 20; between groups 24.
 | full | height / 2 | pills, chips, switches, slider thumbs, the search field in the dock |
 
 An inner radius is never larger than the one around it. An edge that meets the screen edge is square, such as a snapped window.
-Three levels of depth: resting (content, no shadow), raised (cards, 1 px light edge), floating (windows, panels, drawer: soft wide
-shadow, deeper for the focused window).
+Depth has five levels, and nothing chooses its own shadow: `raise x y w h r level` (`shell/draw2.p`) draws it. Each level has two
+shadows, a wide soft one from the room and a tight dark one where the edge meets what is under it.
+
+| level | what | wide shadow: down, blur, strength (of 256) |
+|---|---|---|
+| 0 | text and rows on a sheet | none |
+| 1 | cards, buttons, choices | 2, 6, 34, without the tight one |
+| 2 | a window at rest | 6, 20, 66 |
+| 3 | the window in use, the bars | 12, 34, 96 |
+| 4 | panels, menus, the drawer, the card of setup and sign-in | 18, 48, 120 |
+
+Going up a level is how something says that it is in use. When the drawer opens, the windows behind it get a dark veil.
 
 ## 5. Type
 
@@ -232,7 +242,44 @@ processes alone.
 | panels, drawer, window frame | 80 to 92 % | blurred backdrop |
 | bars | 60 to 75 %, dark tint | white text, 4.5:1 over the brightest lava |
 
-Backdrops are blurred once and reused while nothing behind them moves much. A theme ships only when `tests/test_contrast.py` passes.
+Backdrops are blurred once and reused while nothing behind them moves much. A theme ships only when `tests/test_contrast.py` passes. It also
+measures setup, sign-in, the installer and the start-up screens.
+
+### Gradients that help reading
+
+A gradient is there to make text easier to read or to show where the light comes from, which is always above. Both come from one
+function, `veil x y w h r (top << 40 | bottom << 24 | colour)`: one colour whose strength runs from the first value to the second.
+
+| where | veil | why |
+|---|---|---|
+| a window or panel (`sheet_depth`) | the glass colour, weak at the title and strong at the content | the lava shows where only the title is, and is gone where people read |
+| a light sheet or card | a warm grey, 0 at the top to 10 % at the bottom | white cards on it get an edge |
+| dark glass | white, 10 % at the top to 0 | light from above |
+| a filled button | black, 0 to 15 % | it looks pressable, and white on it stays over 6:1 |
+| the bars | dark, all over | white text on the brightest lava |
+| the whole screen before the desktop | dark, 40 to 75 %, weakest where the card is | nothing competes with the one thing to do |
+
+### Before the desktop
+
+The drive password, the start menu, first-time setup, sign-in, the disk installer and the shut-down screen are one family, made of the
+same pieces (`shell/welcome.p`). Back to front: the lava; the shade; a card of dark glass at level 4; a light sheet on it for everything
+that is read or typed. **No text stands on the lava itself**, only on the shade, on dark glass or on a sheet. A screen asks one question, has one
+filled button at the lower right, and Back at the lower left. A mistake is told next to the field, on a tinted band, and never only by colour.
+
+### The pointer
+
+A black arrow with a white edge and a soft shadow, drawn by `tools/cursors.py`: our own shapes, in the manner of macOS. It is the same on
+every screen and with every graphics card (`shell/cursor.p`).
+
+| shape | over |
+|---|---|
+| arrow | everything else, buttons included |
+| text mark | a field, a page of text, the terminal |
+| hand | a row or link that leads somewhere else |
+| two-way arrows | the edges and the corner of a window |
+| turning ring | the whole screen, only while NeOS cannot answer |
+
+Whoever draws an area that needs another shape says so with `cur_area x y w h shape`; the last one drawn wins, as with presses.
 
 ## 10. Motion and speed
 

@@ -165,11 +165,11 @@ def look(*cmds):
     return s
 # G_NESEC (52) is what the drive's start-up check is told: 0x20000 erase now, 0x10000 | choice << 8 | tries
 def secur(): return Sc().app('sett').t(10).click(276, 312).t(3)
-run('security: never is the choice of a new drive', secur().check(13, 7, 0).check(16, 52, 0))
-run('security: erase after wrong attempts, one try fewer', secur().click(560, 328).click(936, 330).check(13, 7, 1).check(13, 8, 9).check(16, 52, 0x10109))
+run('security: never is the choice of a new drive', secur().check(13, 7, 0).check(18, 52, 0))
+run('security: erase after wrong attempts, one try fewer', secur().click(560, 328).click(936, 330).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
 erase = lambda pw: secur().click(560, 372).click(810, 374).typ(pw, 1).click(980, 374)
-run('security: erase this drive only with the right password', erase('Nope').check(16, 52, 0x1020a))
-run('security: erase this drive', erase('Neo').check(16, 52, 0x20000))
+run('security: erase this drive only with the right password', erase('Nope').check(18, 52, 0x1020a))
+run('security: erase this drive', erase('Neo').check(18, 52, 0x20000))
 # Accounts: fields 1 to 3 have their lengths in cells 3 to 5, which are emptied once the change is done. In the simulator the password is Neo
 def acct(which, *words):
     s = Sc().app('sett').t(10).click(276, 496).t(3).click(510 + 190 * which, 356).click(800, 412)
@@ -177,8 +177,8 @@ def acct(which, *words):
     return s
 run('accounts: a new password typed two different ways is refused', acct(0, 'Neo', 'abcd', 'abce').check(11, 2 * 128 + 4, 4))
 run('accounts: the sign-in password changes', acct(0, 'Neo', 'abcd', 'abcd').check(11, 2 * 128 + 4, 0))
-run('accounts: a new drive password has at least 8 characters', acct(1, 'x', 'short', 'short').check(11, 2 * 128 + 4, 5).check(16, 52, 0))
-run('accounts: a new drive password goes to the start-up check', acct(1, 'x', 'long-enough', 'long-enough').check(11, 2 * 128 + 4, 0).check(16, 52, 0x40000))
+run('accounts: a new drive password has at least 8 characters', acct(1, 'x', 'short', 'short').check(11, 2 * 128 + 4, 5).check(18, 52, 0))
+run('accounts: a new drive password goes to the start-up check', acct(1, 'x', 'long-enough', 'long-enough').check(11, 2 * 128 + 4, 0).check(18, 52, 0x40000))
 run('look: a value is tried and goes back by itself', look('look corner 3').check(14, 6, 3 + 1).t(640).check(14, 6, 0))
 run('look: kept, then undone', look('look corner 3', 'look keep').t(640).check(14, 6, 3 + 1).typ('look undo', 1).key(13, 0, 3).check(14, 6, 0))
 run('look: out of range, unreadable and unknown are refused', look('look corner 99', 'look muted 0xf0e0e4', 'look nonsense 4').check(14, 6, 0).check(14, 1, 0))
