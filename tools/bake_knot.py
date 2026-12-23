@@ -70,10 +70,10 @@ float strip(vec3 r, vec3 c, vec3 a, float w, float l){          // a long lamp s
     vec3 b = normalize(cross(c, a)); return smoothstep(w, w * .15, abs(dot(r, b))) * smoothstep(l, l * .6, abs(dot(r, a))) * step(0., dot(r, c)); }
 vec3 env(vec3 r){
     vec3 c = mix(vec3(.10, .02, .035), vec3(.42, .11, .12), smoothstep(-.8, .9, r.y));
-    c += vec3(1., .93, .92) * 4.2 * strip(r, normalize(vec3(-.35, .75, .65)), normalize(vec3(1, .25, 0)), .24, .95);
-    c += vec3(1., .85, .84) * 1.3 * strip(r, normalize(vec3(.8, .25, .5)), normalize(vec3(0, 1, .2)), .14, .9);
-    c += vec3(1., .62, .56) * .7 * strip(r, normalize(vec3(-.8, -.45, .4)), normalize(vec3(.3, 1, 0)), .12, .7);
-    c += vec3(1., .42, .34) * .6 * strip(r, normalize(vec3(.1, -.95, .3)), vec3(1, 0, 0), .16, .9);
+    c += vec3(1., .95, .94) * 6.5 * strip(r, normalize(vec3(-.35, .75, .65)), normalize(vec3(1, .25, 0)), .24, .95);
+    c += vec3(1., .88, .87) * 3.2 * strip(r, normalize(vec3(.8, .25, .5)), normalize(vec3(0, 1, .2)), .14, .9);
+    c += vec3(1., .72, .68) * 1.8 * strip(r, normalize(vec3(-.8, -.45, .4)), normalize(vec3(.3, 1, 0)), .12, .7);
+    c += vec3(1., .55, .48) * 1.2 * strip(r, normalize(vec3(.1, -.95, .3)), vec3(1, 0, 0), .16, .9);
     return c; }
 struct Hit { float t; int o; };
 Hit march(vec3 p, vec3 r, float t, int skip){
@@ -83,7 +83,7 @@ Hit march(vec3 p, vec3 r, float t, int skip){
 vec4 inside(int o, inout vec3 p, inout vec3 r, vec3 n){        // through the glass: way through the lava, and where
     r = refract(r, n, 1. / 1.22); float t = .012, L = 0.; vec4 m = vec4(0);
     for (int i = 0; i < 260; i++){ vec3 q = p + r * t; vec4 s = o == 0 ? at(K, q) : at(R, q); if (s.x > -.0005) break;
-        float w = smoothstep(-.006, -.030, s.x) * .004; L += w; m += vec4(s.yzw, 0) * w; t += .004; }
+        float w = smoothstep(o == 0 ? -.024 : -.014, o == 0 ? -.052 : -.036, s.x) * .004; L += w; m += vec4(s.yzw, 0) * w; t += .004; }
     p += r * t; vec3 e = -nrm(o, p); vec3 x = refract(r, e, 1.22); if (dot(x, x) < .1) x = reflect(r, e); r = normalize(x);
     return vec4(L > 0. ? m.xyz / L : vec3(1, 0, 0), L); }
 vec4 pack(vec4 m){ float u = mod(atan(m.y, m.x) / 6.2831853 + 1., 1.) * 65535.; return vec4(clamp(m.z * .5 + .5, 0., 1.), floor(u / 256.) / 255., mod(floor(u), 256.) / 255., clamp(m.w / .27, 0., 1.)); }
@@ -93,7 +93,7 @@ void main(){
     Hit h = march(p, r, 0., -1); if (h.t < 0.) return;
     vec3 c = vec3(0), T = vec3(1);
     for (int k = 0; k < 2; k++){
-        p += r * h.t; vec3 n = nrm(h.o, p); float f = .09 + .91 * pow(1. - max(dot(-r, n), 0.), 4.);
+        p += r * h.t; vec3 n = nrm(h.o, p); float f = .10 + .90 * pow(1. - max(dot(-r, n), 0.), 4.);
         c += T * min(f, .75) * env(reflect(r, n)) * 1.5 + T * .05 * pow(max(dot(n, normalize(vec3(-.4, .8, .6))), 0.), 24.);
         T *= 1. - min(f, .75);
         // a grazing look sees no lava
@@ -101,7 +101,7 @@ void main(){
         T *= exp(-m.w * vec3(.4, 2.2, 1.9)); c += T * vec3(.030, .006, .008);
         vec3 e = nrm(h.o, p); c += T * .22 * env(reflect(r, -e));
         h = march(p, r, .02, h.o); if (h.t < 0.) break; }
-    c += T * back(p.xy + r.xy * min(.55 / max(-r.z, .25), 1.6)) * 1.06;
+    c += T * back(p.xy + r.xy * min(.55 / max(-r.z, .25), 1.6)) * 1.25;
     glass = vec4(c, 1); }"""
 
 def rle(img):

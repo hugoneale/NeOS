@@ -2,6 +2,8 @@
 ; slides in from the edge, can be pulled out into a window, put back, and stay on top. Each one is drawn at whatever size it has.
 ; Colour says what a thing is for: violet agents, blue network, green health and system, orange work, pink personal. Never alone:
 ; there is always a word or an icon beside it. Nothing here shows a number that nothing measured.
+; where a panel's own content starts, from its top
+const PN_LEAD 36
 ; per window
 const PN_TAB 0
 const PN_FILT 1
@@ -11,6 +13,14 @@ const CH_ILEN 5
 static CHI 4096
 const PN_SEL 7
 const PN_SURE 8
+
+; the same for a panel with nothing small under its title: docked, the title is large and needs air below it
+fn pn_lead win:i64 -> i64
+  if wm_docked(win) != 0
+    ret PN_LEAD + 20
+  end
+  ret PN_LEAD
+endfn
 
 ; ---------------------------------------------------------------- which apps are panels, and where each one lives
 fn pn_is a:i64 -> i64
@@ -100,12 +110,12 @@ fn pn_btns id:i64 x:i64 y:i64 w:i64
   bx = x + w - 23 - 138 - 14
   col = th_ink()
   if wm_ontop(id) != 0
-    rrect(bx, y + 4, 28, 28, pk(8, th_acc(), 256))
+    rrect(bx, y + 8, 28, 28, pk(8, th_acc(), 256))
     col = 0xffffff
   else
-    rrect(bx, y + 4, 28, 28, pk(8, col, 26))
+    rrect(bx, y + 8, 28, 28, pk(8, col, 26))
   end
-  ic(40, bx + 5, y + 9, 18, col)
+  ic(40, bx + 5, y + 13, 18, col)
 endfn
 
 ; ---------------------------------------------------------------- colour with a meaning
@@ -299,7 +309,7 @@ fn hive_face i:i64 x:i64 y:i64 hu:i64
   rrect(x, y, 46, 46, pk(23, 0xffffff, 256))
   rrect(x + 2, y + 2, 42, 42, pk(21, hue_deep(hu), 50))
   if i < 0
-    ic(app_glyph(A_VEGA), x + 11, y + 11, 24, hue_deep(hu))
+    icon(app_glyph(A_VEGA), x + 10, y + 10, 26, PU_VIOLET)
   else
     agent_sprite(i, agent_mood(i), x - 1, y - 2)
   end
@@ -398,7 +408,7 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 16
+  yy = y + PN_LEAD + 16
   have = agx_have()
   n = 5
   held = 0
@@ -529,6 +539,14 @@ fn hive_click win:i64 id:i64
 endfn
 
 ; ---------------------------------------------------------------- System resources
+; 1 on a computer with one processor core: the word before the plural in apps/strings.txt
+fn one_cpu -> i64
+  if sys_get(SYS_CPUS) == 1
+    ret 1
+  end
+  ret 0
+endfn
+
 ; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive. Returns its height
 fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
   ink = th_ink()
@@ -549,7 +567,7 @@ fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
       pb_k(AT_PN_DOT)
     end
     pb_n(sys_get(SYS_CPUS))
-    pb_k(AT_PN_CORES)
+    pb_k(AT_PN_CORES - one_cpu())
     pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
     pn_curve(gx, y, (108 << 16) | 40, 0, 100, PU_GREEN)
     ret 56
@@ -748,7 +766,7 @@ fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
   nb = static TMN
   nl = tk_name(i, nb)
   sn = slice nb 0 nl
-  dtf(F_BODY, x + 34, y + 7, sn, fit(w - 250, ink))
+  dtf(F_BODY, x + 34, y + 7, sn, fit(w - 222, ink))
   hit(100 + i, x - 8, y, w + 16, 34)
   if sel == i + 1
     if tk_get(i, TK_END) != 0
@@ -785,7 +803,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 16
+  yy = y + PN_LEAD + 16
   tab = as_get(win, PN_TAB)
   ok = sys_get(SYS_OK)
   hu = PU_GREEN
@@ -808,7 +826,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if ok != 0
     pb_k(AT_PN_DOT)
     pb_n(sys_get(SYS_CPUS))
-    pb_k(AT_PN_ACTIVE)
+    pb_k(AT_PN_ACTIVE - one_cpu())
     pb_mib(sys_get(SYS_RAMUSED))
     pb_k(AT_PN_SLASH)
     pb_mib(sys_get(SYS_RAM))
@@ -998,7 +1016,7 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + pn_lead(win) + 14
   dk(F_BTN, bx, yy, AT_PN_RFX, ink)
   dk(F_TINY, bx, yy + 24, AT_PN_RFX_D, mut)
   yy += 54
@@ -1081,7 +1099,7 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + pn_lead(win) + 14
   dk(F_BTN, bx, yy, AT_PN_THEME, ink)
   yy += 30
   cwid = (bw - 24) / 3
@@ -1248,7 +1266,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + pn_lead(win) + 14
   tw = (bw - 24) / 3
   for i 0 6
     on = 0
@@ -1552,7 +1570,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + pn_lead(win) + 14
   f = as_get(win, CH_F)
   if f != 0
     if vfs_kind(f) != VKIND_FILE
@@ -1567,21 +1585,21 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   nb = static CHM
   nw = ch_whos()
-  rrect(bx, yy, bw, 36, pk(8, ink, 18))
-  tw = bw / nw
-  for i 0 nw
-    col = ink
-    if i == who
-      rrect(bx + i * tw + 2, yy + 2, tw - 4, 32, pk(8, th_acc(), 256))
-      col = 0xffffff
+  if nw > 1
+    track(bx, yy, bw, 36, 9)
+    tw = bw / nw
+    for i 0 nw
+      if i == who
+        rrect(bx + i * tw + 2, yy + 2, tw - 4, 32, pk(7, th_card(), 250))
+      end
+      nl = ch_who_name(i, nb)
+      s = slice nb 0 nl
+      lw = imin(dtw(F_TINY, s), tw - 8)
+      dtf(F_TINY, bx + i * tw + (tw - lw) / 2, yy + 11, s, fit(tw - 6, ink))
+      hit(10 + i, bx + i * tw, yy + 1, tw, 34)
     end
-    nl = ch_who_name(i, nb)
-    s = slice nb 0 nl
-    lw = imin(dtw(F_TINY, s), tw - 8)
-    dtf(F_TINY, bx + i * tw + (tw - lw) / 2, yy + 11, s, fit(tw - 6, col))
-    hit(10 + i, bx + i * tw, yy + 1, tw, 34)
+    yy += 46
   end
-  yy += 46
   ; the conversations with this one: earlier, later, new
   mine = 0
   at = 0
@@ -1960,7 +1978,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
   nb = static DVN
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + pn_lead(win) + 14
   low = y + h - 22
   if dv_offer() != 0
     ; the other device's look, on offer

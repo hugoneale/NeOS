@@ -396,7 +396,9 @@ fn draw_login fb:buf
   sl = slice b 0 n
   yc = sub cy 230
   yc = add yc F_CLOCK_ASC
-  call udyn F_CLOCK 170 yc sl ink
+  ; on the lava, not on a panel: white
+  bin = call bar_ink
+  call udyn F_CLOCK 170 yc sl bin
   ya2 = add cy 80
   for i 0 5
     xa = mul i 70
@@ -404,7 +406,7 @@ fn draw_login fb:buf
     call agent_sprite i 0 xa ya2
   end
   yt = add ya2 66
-  r = call t_body 180 yt T_CREW mut
+  r = call t_body 180 yt T_CREW bin
   call card fb
   ya = sub cy 100
   call sty 0 0xf3c9d0 255
@@ -523,8 +525,12 @@ fn row fb:buf x:i64 y:i64 k:i64 sw:i64
   dx = add x 12
   dy = add y 11
   acc = call th_acc
-  call sty 3 acc 255
+  call sty 5 acc 36
   call flat fb dx dy 14 14
+  dx = add dx 4
+  dy = add dy 4
+  call sty 3 acc 220
+  call flat fb dx dy 6 6
   tx = add x 36
   ty = add y 8
   r = call t_body tx ty k ink
@@ -535,7 +541,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   mut = call th_muted
   fld = call ui_field
   bx = add x 28
-  by = add y 56
+  by = add y 64
   if eq a 0
     r = call utx F_H2 F_H2_ASC bx by T_GS0 ink
     by = add by 58
@@ -564,7 +570,7 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   end
   if eq a 2
     fx = add x 28
-    fy = add y 52
+    fy = add y 60
     call sty 18 fld 235
     call flat fb fx fy 420 38
     tx = add fx 16
@@ -613,7 +619,7 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64
   ink = call th_ink
   cx = add x w
   cx = sub cx 23
-  cy = add y 18
+  cy = add y 22
   call sty 0 0xb23a48 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
@@ -708,7 +714,7 @@ fn draw_window fb:buf id:i64
   end
   call glass_shadow fb 10 26 sh
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
-  ma = 176
+  ma = 196
   if eq f id
     ma = call th_card_a
     ma = call clamp ma 0 250
@@ -725,7 +731,7 @@ fn draw_window fb:buf id:i64
   call ux_hit k x y w h
   ; title bar: the app's tile, its name
   tx = add x 16
-  ty = add y 7
+  ty = add y 11
   k = add T_APP0 a
   col = ink
   if ne f id
@@ -752,7 +758,7 @@ fn draw_window fb:buf id:i64
     end
   end
   if ne md M_MAX
-    tly = add y 7
+    tly = add y 10
     gl = call app_glyph a
     pu = call app_purpose a
     call icon gl tx tly 24 pu
@@ -766,18 +772,18 @@ fn draw_window fb:buf id:i64
   bx0 = add x w
   bx0 = sub bx0 44
   by0 = add y 2
-  call ux_hit k bx0 by0 42 32
+  call ux_hit k bx0 by0 42 40
   k = add k 1
   bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 32
+  call ux_hit k bx0 by0 44 40
   k = add k 1
   bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 32
+  call ux_hit k bx0 by0 44 40
   pp = call pn_is a
   if ne pp 0
     k = add k 1
     bx0 = sub bx0 46
-    call ux_hit k bx0 by0 44 32
+    call ux_hit k bx0 by0 44 40
   end
   call gset G_SEL id
   hd = call apps_draw id x y w h a

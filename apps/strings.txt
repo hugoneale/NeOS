@@ -78,6 +78,7 @@ FILES_RESTORE|Restore
 FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
 FILES_MBFREE| MB free
+FILES_GBFREE| GB free
 FILES_FREE| KB free
 FILES_DEVICES|Devices
 FILES_BINNED|Moved to the Recycle bin
@@ -374,7 +375,9 @@ PN_PCTP|% (
 PN_SLASH| / 
 PN_DOT| • 
 PN_GHZ| GHz
+PN_CORE| core
 PN_CORES| cores
+PN_ACTIVE1| core active • 
 PN_ACTIVE| cores active • 
 PN_RDC|Read: 
 PN_WRC|Write: 
@@ -423,8 +426,8 @@ PN_ST1|Active
 PN_ST2|Waiting
 PN_ST3|Stopped
 PN_HEALTHY|System health
-PN_BUSY|The processor is very busy
-PN_FULL|Memory is nearly full
+PN_BUSY|Processor busy
+PN_FULL|Memory nearly full
 PN_UNMEASURED|Not measured here
 PN_NOMEASURE|Nothing measures this in the simulator.
 PN_UPFOR|up for 
@@ -450,8 +453,8 @@ PN_DEG| degrees
 PN_TASKS|Active Tasks
 PN_END|End
 PN_OPENTM|Open Task Manager
-PN_PREV|Up
-PN_NEXT|More
+PN_PREV|↑
+PN_NEXT|↓
 PN_RFX|Reflex Engine
 PN_RFX_D|A small model that forecasts what this computer needs next
 PN_SEES|It sees
@@ -552,6 +555,7 @@ DR_T2|Files
 DR_T3|Settings
 DR_T4|Web
 DR_INSET|in Settings
+DR_NOAPP|No app has that name.
 DR_NONE|Nothing has that name.
 DR_QUICK|Quick Actions
 DR_RECENT|File Previews & Recent

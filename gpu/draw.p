@@ -12,7 +12,7 @@ static GQU 65536
 static GQS 256
 ; GQS cells: 0 on, 1 quads, 2 commands, 3 uploads, 4 first quad not yet in a command, 5 glyph shelf x, 6 y, 7 height, 8 image shelf x,
 ; 9 y, 10 height, 11 atlas full, 12 frame before kept, 13 water steps to run, 14 drops waiting, 15 quads left out,
-; 16 the glass of the lava lamp was sent, 19 pictures seen, 20 share of the new frame,
+; 16 the glass of the lava lamp was sent, 17 which small pictures were sent (a bit each), 19 pictures seen, 20 share of the new frame,
 ; 21 brightness red green blue (0..256, 9 bits each), 22 atlas entries, 23 a GPU is in use (0 = the processor draws), 24 its kind
 ; a command is 8 cells in GQC: kind and seven numbers
 const GC_DRAW 1
@@ -35,6 +35,7 @@ const GK_BUBBLE 10
 const GK_HALO 11
 const GK_GRAD 12
 const GK_SPARK 13
+const GK_THUMB 14
 ; textures (gpu/exec.p makes them)
 const GT_SCENE 0
 const GT_COPY 1
@@ -52,7 +53,8 @@ const GT_GLYPH 12
 const GT_IMAGE 13
 const GT_PIC 14
 const GT_MAPS 15
-const GT_N 16
+const GT_THUMB 16
+const GT_N 17
 ; where glyphs and images went in their atlas: open addressing, asset offset + 1 << 32 | x << 16 | y
 const GA_N 4096
 static GQA 32768
@@ -369,6 +371,21 @@ fn gq_picture ox:i64 oy:i64 z:i64 box:i64 size:i64 serial:i64
   gq_put(k + 8, ox)
   gq_put(k + 9, oy)
   gq_put(k + 10, z)
+endfn
+
+; small picture i of the app drawer (shell/desk.p THB, 116 x 104 each) in the current fx_rect
+fn gq_thumb i:i64
+  if ((gq_get(17) >> i) & 1) == 0
+    gq_set(17, gq_get(17) | (1 << i))
+    gq_up(GT_THUMB, i * 48256, i * 104, (116 << 16) | 104, 464)
+  end
+  k = gq_quad(fxget(FX_RX), fxget(FX_RY), fxget(FX_RW), fxget(FX_RH), GK_THUMB)
+  gq_shape(k)
+  gq_put(k + 6, i * 104)
+endfn
+; picture i has changed: send it again when it is next drawn
+fn gq_thumb_new i:i64
+  gq_set(17, gq_get(17) & (15 - (1 << i)))
 endfn
 
 ; ---------------------------------------------------------------- wallpaper

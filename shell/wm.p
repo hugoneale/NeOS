@@ -155,7 +155,7 @@ fn wipe_mode -> i64
   end
   ret m
 endfn
-const TITLEH 36
+const TITLEH 44
 const BTNW 46
 const MINW 260
 const MINH 160

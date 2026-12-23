@@ -55,7 +55,9 @@ endfn
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
 fn bar_ink -> i64
   if ss_get(S_THEME) == TH_MARBLE
-    ret th_ink()
+    if gget(G_STAGE) == ST_DESK
+      ret th_ink()
+    end
   end
   ret 0xffffff
 endfn
@@ -351,6 +353,14 @@ fn desk_topright
     un[0] = 78
   end
   if un[0] != 0
+    un = static DRN
+    nm = static NB
+    un[0] = nm[0]
+    if un[0] >= 97
+      if un[0] <= 122
+        un[0] = un[0] - 32
+      end
+    end
     s = slice un 0 1
     lw = dtw(F_BTN, s)
     dt(F_BTN, cx - lw / 2, cy - 10, s, 0x3a2a6a)
@@ -730,19 +740,21 @@ fn thumb_make i:i64 ino:i64 -> i64
     end
   end
   k.u64[o + 2] = 1
+  gq_thumb_new(i)
   ret 1
 endfn
 
-; thumb i at x y, its corners rounded; 0 when the graphics card draws and has no copy of it yet
+; thumb i at x y, its corners rounded
 fn thumb_draw i:i64 x:i64 y:i64 -> i64
+  fx_rect(x, y, 116, 104, 8)
   if gq_on() != 0
-    ret 0
+    gq_thumb(i)
+    ret 1
   end
   fb = static FB
   b = static THB
   W = gget(G_W)
   H = gget(G_H)
-  fx_rect(x, y, 116, 104, 8)
   for py 0 104
     if y + py >= 0
       if y + py < H
@@ -849,11 +861,16 @@ fn draw_start fb:buf
     if i == tab
       rrect(tx + i * 68 + 2, y + 22, 64, 32, pk(16, th_card(), 250))
     end
-    dkc(F_BODY, tx + i * 68, 68, y + 28, AT_DR_T0 + i, ink)
+    c = ink
+    if i == 4
+      c = mut
+    end
+    dkc(F_BODY, tx + i * 68, 68, y + 28, AT_DR_T0 + i, c)
     if i < 4
       ux_hit(UX_DTAB + i, tx + i * 68, y + 20, 68, 36)
     else
-      ux_off(tx + i * 68, y + 21, 68, 34, T_W_WEB)
+      ; no browser yet: said in the quiet ink, and in words when it is pressed
+      ux_hit(UX_OFF + T_W_WEB, tx + i * 68, y + 20, 68, 36)
     end
   end
   rrect(x + 1, y + 73, SP_W - 2, 1, pk(0, th_line(), 256))
@@ -966,7 +983,13 @@ fn draw_start fb:buf
       end
     end
     if n == 0
-      dk(F_BODY, bx, top + 12, AT_DR_NONE, mut)
+      k = AT_DR_NONE
+      if tab != 2
+        if dr_files(4) != 0
+          k = AT_DR_NOAPP
+        end
+      end
+      dk(F_BODY, bx, top + 12, k, mut)
     end
   end
   ; the right column: files, and what the power button also offers

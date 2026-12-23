@@ -394,19 +394,20 @@ fn sv_use sh:i64 blend:i64 !hw
     n = 1
   end
   if sh == SH_QUAD
-    n = 5
+    n = 6
     a.u64[2] = GT_SNAP
     a.u64[3] = GT_PAINT
     a.u64[4] = GT_PIC
+    a.u64[5] = GT_THUMB
   end
   sc_head(1150, 2)
   sc(sh)
   sc(2)
-  ; all five places every time: a texture left over from the last pass may be the one drawn to now
-  sc_head(1149, 7)
+  ; all six places every time: a texture left over from the last pass may be the one drawn to now
+  sc_head(1149, 8)
   sc(0)
   sc(2)
-  for i 0 5
+  for i 0 6
     if i < n
       sc(a.u64[i])
     else
