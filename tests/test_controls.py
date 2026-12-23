@@ -30,7 +30,7 @@ def press(state, x, y, click):
     return p.returncode, p.stdout
 
 def app(name): return Sc().app(name).t(10).c
-def then(cmds, x, y): return cmds + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['R', 'T'] * 3
+def then(cmds, x, y): return cmds + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 14      # a panel has slid all the way in
 
 def at(state, ident, win=0):
     """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""

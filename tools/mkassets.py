@@ -3,9 +3,9 @@
 every asset in it. The pack sits on the drive's plain boot area; NeoBoot checks its SHA-256 against the value compiled
 in here before using a byte of it, so a tampered pack is refused (the 'signed subset of tokens' of the design doc).
   tools/mkassets.py build/assets.bin build/assets_gen.p"""
-import hashlib, io, re, struct, sys, os
+import hashlib, io, math, re, struct, sys, os
 import numpy as np
-from PIL import Image, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 import cairosvg
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,17 +65,33 @@ def flat_mark(h, color='#C8102E'):
     return Image.open(io.BytesIO(png)).convert('RGBA').resize((w, h), Image.LANCZOS)
 
 def glass_mark(w):
-    """the glass logo of the start-up screen, cut from its paper, for the menu bar"""
-    im = Image.open(os.path.join(ROOT, 'assets/src/lava-preview.png')).convert('RGB').crop((60, 60, 740, 550))
-    a = np.asarray(im).astype(float); bg = np.asarray([248, 243, 243.0])
-    al = np.clip((np.abs(a - bg).max(2) - 24) * 9, 0, 255)
-    red = a[..., 0] - a[..., 1] > 70
-    a = np.where(red[..., None], a * 1.05, a * 0.5 + 150).clip(0, 255)           # the rims catch the light, the lava stays red
-    h = round(w * 490 / 680)
-    ch = [np.asarray(Image.fromarray(np.uint8(a[..., k] * al / 255)).resize((w, h), Image.LANCZOS)).astype(float) for k in range(3)]
+    """the glass logo of the menu bar: a clear tube tied into an infinity loop, red lava where it crosses itself"""
+    k = 16; W = w * k; h = round(w * .66); H = h * k
+    im = Image.new('RGBA', (W, H)); r = W * .098
+    def at(t):
+        x = math.cos(t); y = math.sin(2 * t) * .5
+        return W / 2 + x * (W / 2 - r * 1.08), H / 2 + y * (H - r * 2.2) * (1 + .06 * math.cos(t))
+    def tube(ts, size, colour, dx=0, dy=0):
+        layer = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(layer)
+        for t in ts:
+            x, y = at(t); q = size * r
+            d.ellipse((x + dx * r - q, y + dy * r - q, x + dx * r + q, y + dy * r + q), fill=colour)
+        return layer
+    # the whole loop first, then the strand that lies on top once more where they cross
+    top = math.pi / 2
+    for ts, rim, mid in ((np.linspace(0, 2 * math.pi, 1400), np.linspace(0, 2 * math.pi, 1400), 3 * top), (np.linspace(top - 1, top + 1, 500), np.linspace(top - .8, top + .8, 400), top)):
+        if mid == top:                                                             # a dark breath around it keeps the two apart
+            cut = np.asarray(tube(np.linspace(top - .42, top + .42, 200), 1.14, (0, 0, 0, 255)))[..., 3]
+            im.putalpha(Image.fromarray(np.uint8(np.asarray(im)[..., 3] * (1 - cut / 255.))))
+        im = Image.alpha_composite(im, tube(rim, 1., (255, 244, 244, 255)))         # the rim catches the light
+        im = Image.alpha_composite(im, tube(ts, .74, (158, 130, 138, 255)))         # the clear body
+        im = Image.alpha_composite(im, tube(ts, .38, (214, 196, 201, 255), -.14, -.2))
+        im = Image.alpha_composite(im, tube([t for t in ts if abs(t - mid) < .46], .56, (186, 22, 30, 255), .02, .04))
+        im = Image.alpha_composite(im, tube([t for t in ts if abs(t - mid) < .36], .14, (240, 104, 90, 255), -.18, -.18))
+    a = np.asarray(im).astype(float); al = a[..., 3]
+    ch = [np.asarray(Image.fromarray(np.uint8(a[..., c] * al / 255)).resize((w, h), Image.LANCZOS)).astype(float) for c in range(3)]
     m = np.asarray(Image.fromarray(np.uint8(al)).resize((w, h), Image.LANCZOS)).astype(float)
-    rgb = [np.clip(c * 255 / np.maximum(m, 1), 0, 255) for c in ch]
-    return Image.fromarray(np.uint8(np.dstack(rgb + [m])), 'RGBA')
+    return Image.fromarray(np.uint8(np.dstack([np.clip(c * 255 / np.maximum(m, 1), 0, 255) for c in ch] + [m])), 'RGBA')
 
 def mark_path(h, step=2.0):
     svg = open(os.path.join(ROOT, 'assets/src/neos-mark-flat.svg')).read()

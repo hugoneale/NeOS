@@ -137,7 +137,7 @@ fn lv_still
     ey = (y * 2 - 1058) * 46 / 64
     y0 = imax(y - 1, 0) >> 1
     y1 = imin(y0 + 1, LV_H - 1)
-    fy = 192 - (y & 1) * 128
+    fy = 64 + (y & 1) * 128
     for x 0 1920
       ex = (x * 2 - 1996) * 39 / 64
       ; 1 / (1 + 2.2 r r) squared
@@ -149,7 +149,7 @@ fn lv_still
       bb = (0x1400 + (0x27 - 0x14) * v / 16 + n) >> 8
       x0 = imax(x - 1, 0) >> 1
       x1 = imin(x0 + 1, LV_W - 1)
-      fx = 192 - (x & 1) * 128
+      fx = 64 + (x & 1) * 128
       p = g.u32[y0 * LV_W + x0]
       q = g.u32[y0 * LV_W + x1]
       u = g.u32[y1 * LV_W + x0]
