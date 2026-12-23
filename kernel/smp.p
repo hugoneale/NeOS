@@ -173,7 +173,8 @@ fn acpi_rsdp -> i64 !hw
   ret r
 endfn
 
-fn acpi_madt -> i64 !hw
+; the table with this signature (4 letters), 0 when there is none
+fn acpi_table want:i64 -> i64 !hw
   rp = call acpi_rsdp
   r = 0
   if ne rp 0
@@ -207,7 +208,7 @@ fn acpi_madt -> i64 !hw
       end
       tw = phys a 8
       sig = ld32 tw 0
-      if eq sig 0x43495041
+      if eq sig want
         r = a
       end
     end
@@ -223,7 +224,7 @@ fn smp_discover !hw
   st64 s SM_APIC bsp
   st8 m bsp 0
   n = 1
-  ma = call acpi_madt
+  ma = call acpi_table 0x43495041
   if ne ma 0
     h = phys ma 8
     len = ld32 h 1

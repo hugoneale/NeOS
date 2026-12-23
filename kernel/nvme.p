@@ -233,3 +233,12 @@ fn nvme_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   r = call nvme_exec 1
   ret r
 endfn
+
+; have the drive write what it still holds in its own memory
+fn nvme_flush -> i64 !hw
+  c = static NVC
+  call nvme_clear
+  st32 c 1 1
+  r = call nvme_exec 1
+  ret r
+endfn

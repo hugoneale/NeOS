@@ -54,8 +54,7 @@ Bedrock checks a used drive the same way: every block the file system stands on 
 **Size.** NeBoot and the installer seal 4096 sectors. When NeOS first puts its file system on the volume, `vol_grow` extends it to the end of
 the partition or disk (`os_store_dev` in `boot/os.p` finds where that is) and records the new size in the header. On the ISO's RAM disk it stays 2 MiB.
 
-**What it does not do.** Putting back an older copy of the whole drive, or of a block together with its entry, is not noticed. Drives that
-reorder writes are not flushed. On a processor without RDRAND, keys and mount ids
+**What it does not do.** Putting back an older copy of the whole drive, or of a block together with its entry, is not noticed. On a processor without RDRAND, keys and mount ids
 come from TSC timing alone, which is weak entropy.
 
 ## NeFS v1

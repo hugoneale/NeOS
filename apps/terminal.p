@@ -13,14 +13,15 @@ const TERM_STRIDE 104
 static TLINES 199680
 static THIST 24576
 static ATIN 2048
-static TARGS 256
+; word 0 how many, then start and length of each: a line of 128 characters has at most 64 words
+static TARGS 1056
 static TOUT 256
 static TNAME 64
 static TONE 8
 static TTREE 6400
 static ATP 32
 const TA_N 0
-const TA_REDIR 15
+const TA_REDIR 130
 
 fn term_init win:i64
   for k 0 8
@@ -133,7 +134,7 @@ fn term_parse win:i64
       end
       i += 1
     end
-    if argc < 6
+    if argc < 64
       t.u64[1 + argc * 2] = base + st
       t.u64[2 + argc * 2] = i - st
       argc += 1
@@ -1229,6 +1230,14 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_LOOK) != 0
     term_look(win)
+    ret
+  end
+  if is_cmd(AT_T_C_RESTART) != 0
+    power_do(1)
+    ret
+  end
+  if is_cmd(AT_T_C_OFF) != 0
+    power_do(2)
     ret
   end
   if is_cmd(AT_T_C_DEVICES) != 0
