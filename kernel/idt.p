@@ -239,6 +239,18 @@ fn vec_dispatch2 vec:i64 fa:i64 !hw
     call kst_inc 2
     call lapic_eoi
     call lapic_tick fa
+    ; the process this CPU goes on with has been told to end
+    f = phys fa 168
+    cs = ld64 f F_CS
+    cs = and cs 3
+    if eq cs 3
+      t = call cur_tid
+      pid = call tget t T_PROC
+      k = call pget pid P_KILL
+      if ne k 0
+        call proc_end pid k fa
+      end
+    end
     ret
   end
   if eq vec 0x81

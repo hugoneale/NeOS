@@ -99,6 +99,10 @@ fn th_dark -> i64
 endfn
 
 fn th_ink -> i64
+  v = lk(LK_INK)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 0xf6eaec
   end
@@ -106,6 +110,10 @@ fn th_ink -> i64
 endfn
 
 fn th_muted -> i64
+  v = lk(LK_MUTED)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_CONTRAST) != 0
     ret th_ink()
   end
@@ -116,6 +124,10 @@ fn th_muted -> i64
 endfn
 
 fn th_line -> i64
+  v = lk(LK_LINE)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 0x4a3a40
   end
@@ -124,6 +136,10 @@ endfn
 
 ; the content card behind every app: light or dark glass
 fn th_card -> i64
+  v = lk(LK_CARD)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 0x1b1218
   end
@@ -131,6 +147,10 @@ fn th_card -> i64
 endfn
 
 fn th_card_a -> i64
+  v = lk(LK_CARD_OPACITY)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret 240
   end
@@ -138,6 +158,10 @@ fn th_card_a -> i64
 endfn
 
 fn th_acc -> i64
+  v = lk(LK_ACCENT)
+  if v >= 0
+    ret v
+  end
   a = ss_get(S_ACC)
   c = 0xc8102e
   if a == 1
@@ -367,7 +391,7 @@ endfn
 
 ; the card behind an app's content: x y is the window origin, w h its size
 fn appcard x:i64 y:i64 w:i64 h:i64
-  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(8, th_card(), th_card_a()))
+  rrect(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, pk(lk_or(LK_CORNER, 8), th_card(), th_card_a()))
 endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64

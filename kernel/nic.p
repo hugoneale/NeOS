@@ -168,7 +168,13 @@ fn nic_mac_byte i:i64 -> i64
 endfn
 
 ; the net.p-facing entry points: through the 802.11 layer when the virtual radio is in use
+; bytes sent and received since the start
+static NBYT 16
 fn nic_send a:i64 ln:i64 -> i64 !hw
+  nb = static NBYT
+  v = ld64 nb 0
+  v = add v ln
+  st64 nb 0 v
   m = call wg 12
   if eq m 0
     r = call nic_hw_send a ln
@@ -182,6 +188,10 @@ fn nic_recv -> i64 !hw
   m = call wg 12
   if eq m 0
     r = call nic_hw_recv
+    nb = static NBYT
+    v = ld64 nb 1
+    v = add v r
+    st64 nb 1 v
     ret r
   end
   loop
@@ -189,6 +199,10 @@ fn nic_recv -> i64 !hw
     if eq n 0
       ret 0
     end
+    nb = static NBYT
+    v = ld64 nb 1
+    v = add v n
+    st64 nb 1 v
     r = call wl_rx n
     if ne r 0
       ret r

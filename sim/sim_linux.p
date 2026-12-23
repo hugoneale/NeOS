@@ -322,6 +322,17 @@ fn main -> i64 !os
         ; E 13 key value: a Settings value
         v = call ss_get bb
       end
+      if eq a 14
+        ; E 14 token value: a number of the interface in effect (apps/look.txt, counted from 0), plus 1: 0 is "as the theme has it"
+        v = call lk bb
+        v = add v 1
+      end
+      if eq a 15
+        ; E 15 field value: the last row of the task list
+        v = call tk_count
+        v = sub v 1
+        v = call tk_get v bb
+      end
       if lt a 8
         f = a
         if eq f 1

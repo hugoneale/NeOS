@@ -7,6 +7,40 @@ fn usb_poll_thread arg:i64 !hw
   end
 endfn
 
+; the firmware's picture (UEFI): mapped at FW_VA, far above all memory, so that nothing depends on where a PC has it.
+; Page attribute 1 becomes write-combining: every line written pixel by pixel would otherwise be as slow as a port
+const FW_VA 0x600000000000
+fn fw_init !hw
+  f = static FWB
+  pa = ld64 f 0
+  if eq pa 0
+    ret
+  end
+  pt = ld64 f 1
+  h = ld64 f 3
+  wrmsr 0x277 0x0007040600070106
+  n = mul pt h
+  o = and pa 4095
+  n = add n o
+  n = add n 4095
+  n = shr n 12
+  b = sub pa o
+  for i 0 n
+    k = shl i 12
+    va = add k FW_VA
+    e = call vm_pte va 1
+    x = add k b
+    x = or x 0xb
+    x = or x PTE_NX
+    w = phys e 8
+    st64 w 0 x
+  end
+  va = add o FW_VA
+  call fw_start va f
+endfn
+
+; the threads the desktop reports on: 0 USB, 1 network
+static OSTH 16
 fn os_kernel_init !hw
   call ser_init
   call pr_BANNER
@@ -31,6 +65,7 @@ fn os_kernel_init !hw
   call pic_mask 12 1
   call pmm_init
   call vm_init
+  call fw_init
   call heap_init
   call sched_init
   call hid_map_init
@@ -39,11 +74,15 @@ fn os_kernel_init !hw
     call usb_enumerate
     e = fnaddr usb_poll_thread
     t = call thread_create e 0 1
+    ot = static OSTH
+    st64 ot 0 t
   end
   k = static KIN
   st64 k 0 1
   nte = fnaddr net_thread
   t = call thread_create nte 0 1
+  ot = static OSTH
+  st64 ot 1 t
 endfn
 
 fn main -> i64 !hw
@@ -101,7 +140,18 @@ endfn
 ; through ata_read / ata_write, which NeBoot itself uses.
 static BDS 512
 static HST 16
+; bytes read from and written to the sealed drive since the start
+static BDC 16
 fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64 !hw
+  bc = static BDC
+  bk = 0
+  if ne wr 0
+    bk = 1
+  end
+  bn = mul n 512
+  bv = ld64 bc bk
+  bv = add bv bn
+  st64 bc bk bv
   s = static BLKS
   bp = ld64 s 0
   bw = phys bp 8192

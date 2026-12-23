@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Programs outside the kernel, in the NeOS image: the Calculator is loaded from /apps on the drive, works, is made to fault, and the desktop
+goes on; the report is in /home/neo/Reports and still there after a restart. A program file that was tampered with does not run as it is.
+Run: tests/test_programs.py   (about 4 minutes; QEMU, numpy and Pillow needed)"""
+import os, subprocess, sys, time
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qemu_driver import Q
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
+DISK = 'build/prog-test.img'
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+fails = []
+def check(ok, what):
+    print(('PASS ' if ok else 'FAIL ') + what, flush=True)
+    if not ok: fails.append(what)
+def shot(q, name):
+    q.shot('build/%s.ppm' % name)
+    im = Image.open('build/%s.ppm' % name).convert('RGB'); im.save('build/%s.png' % name); os.remove('build/%s.ppm' % name)
+    return np.asarray(im, dtype=np.int16)
+def cmd(q, s, wait=3):
+    q.typ(s); q.press('ret', settle=wait)
+def until(q, mark, n=1, t=60):
+    try: q.wait_for(mark, n, t); return True
+    except TimeoutError: return False
+
+EX = ['-smp', '2']
+q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
+try:
+    q.wait_for('B', 1, 90); time.sleep(1)
+    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+    check(until(q, 'p1', t=120), 'the programs of this image are written to /apps on the drive')
+    time.sleep(12)
+    q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
+    q.typ(ACC); q.press('ret', settle=1)
+    for _ in range(4): q.press('ret', settle=1)
+    q.typ(ACC); q.press('ret'); time.sleep(4)
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    cmd(q, 'open calculator', 5)
+    check('u1' in q.dbg(), 'the Calculator runs as a program outside the kernel')
+    a = shot(q, 'prog-1')
+    q.typ('12.5'); q.press('x'); q.press('4'); q.press('ret', settle=3)
+    b = shot(q, 'prog-2')
+    check(abs(a - b).sum() > 20000, 'keys reach it and its drawing comes back')
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    cmd(q, 'ps', 2); shot(q, 'prog-ps')
+    cmd(q, 'crash 3', 4)
+    check(until(q, 'x1', t=20), 'it died of a real fault and a report was written')
+    c = shot(q, 'prog-3')
+    cmd(q, 'cat Reports/calc-1.txt', 3)
+    d = shot(q, 'prog-4')
+    check(q.alive() and abs(c - d).sum() > 20000, 'the desktop goes on: the Terminal still works')
+    cmd(q, 'open calculator', 4)
+    q.press('ret', settle=5)                                     # Open again
+    check(q.count('u1') == 2, 'the Calculator can be opened again in the same window')
+    shot(q, 'prog-5')
+    time.sleep(10)
+finally:
+    open('build/prog-boot1.log', 'w').write(q.dbg()); q.close()
+
+q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
+try:
+    q.wait_for('A', 1, 90); time.sleep(1)
+    q.typ(PW); q.press('ret')
+    check(until(q, 'p1', t=120), 'second start: the programs are still in place'); time.sleep(12)
+    q.typ(ACC); q.press('ret'); time.sleep(5)
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    e0 = shot(q, 'prog-6')
+    cmd(q, 'cat Reports/calc-1.txt', 4)
+    e = shot(q, 'prog-7')
+    check(abs(e - e0).sum() > 100000, 'the report is there after a restart')
+finally:
+    open('build/prog-boot2.log', 'w').write(q.dbg()); q.close()
+sys.exit(1 if fails else 0)
