@@ -577,11 +577,11 @@ fn shell_key c:i64 mods:i64
       ret
     end
     ; a docked panel is put away
-    st = call gget G_START
+    dr = call gget G_START
     f = call gget G_FOCUS
     if ne f 0
       dk = call wm_docked f
-      if ne st 0
+      if ne dr 0
         dk = 0
       end
       if ne dk 0

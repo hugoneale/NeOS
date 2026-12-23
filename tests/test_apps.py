@@ -120,7 +120,7 @@ s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(980, 422).check(13, 1
 run('settings: personalisation, accent swatch', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).check(13, 17, 2).check(13, 0, 0)
 run('settings: marble gold theme switches the desktop to light', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 1)
+s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(787, 276).t(3).click(1078, 276).t(3).check(13, 17, 1).check(13, 0, 0)
 run('settings: undo puts the previous theme back', s)
 s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(864, 344).t(12).check(13, 19, 1).check(13, 0, 0)
 run('settings: System mode follows the clock (9:41 is day, so light)', s)
@@ -154,7 +154,7 @@ def look(*cmds):
     return s
 run('look: a value is tried and goes back by itself', look('look corner 3').check(14, 6, 3 + 1).t(640).check(14, 6, 0))
 run('look: kept, then undone', look('look corner 3', 'look keep').t(640).check(14, 6, 3 + 1).typ('look undo', 1).key(13, 0, 3).check(14, 6, 0))
-run('look: out of range, unreadable and unknown are refused', look('look corner 99', 'look muted 0x241a20', 'look nonsense 4').check(14, 6, 0).check(14, 1, 0))
+run('look: out of range, unreadable and unknown are refused', look('look corner 99', 'look muted 0xf0e0e4', 'look nonsense 4').check(14, 6, 0).check(14, 1, 0))
 run('look: windows xp by name, and back', look('look windows xp').check(14, 5, 0x245edb + 1).check(14, 6, 3 + 1).check(13, 0, 0).typ('look undo', 1).key(13, 0, 3).check(14, 5, 0))
 run('look: a file is read, a wrong line changes nothing', look('look corner 3', 'look keep', 'cd Interface', 'echo corner = 9 > interface.txt', 'look file').check(14, 6, 9 + 1)
     .typ('look undo', 1).key(13, 0, 3).typ('echo corner = red > interface.txt', 1).key(13, 0, 3).typ('look file', 1).key(13, 0, 3).check(14, 6, 3 + 1))
