@@ -14,6 +14,10 @@ const G_PY 46
 const G_CLICKT 47
 const G_CLICKW 48
 const G_POWER 49
+; what the drive's own start-up check is to do after wrong passwords (wm.p wipe_set, boot/main.p nes_request)
+const G_NESEC 52
+; its answer to a new drive password: 1 done, 2 the current one is wrong, 3 the drive did not take it
+const G_NESR 53
 ; ids of shell controls (window 0). Dimmed controls have id UX_OFF + the string that says why.
 const UX_START 1
 const UX_SEARCH 2

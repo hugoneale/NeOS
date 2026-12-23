@@ -483,6 +483,10 @@ fn main -> i64 !os
         v = sub v 1
         v = call tk_get v bb
       end
+      if eq a 16
+        ; E 16 word value: a word of the shell's state (G_*)
+        v = call gget bb
+      end
       if lt a 8
         f = a
         if eq f 1

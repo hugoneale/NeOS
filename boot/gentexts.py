@@ -7,7 +7,7 @@ T = [
  ('T_NESECURE','NeSecure'),('T_TYPEPW','Type Password to Access'),('T_SETPW','Set a Secure Password'),
  ('T_SETSUB','Can be changed from inside NeOS, but not from outside.'),('T_CONFIRM','Confirm Password'),
  ('T_CONFSUB','Type the same password again.'),('T_LOCKSUB','This drive is encrypted. Nothing loads until it is unlocked.'),
- ('T_MIN','Use at least 8 characters.'),('T_MISMATCH','Passwords do not match. Start again.'),('T_WRONG','Wrong password. Try again.'),
+ ('T_MIN','Use at least 8 characters.'),('T_MISMATCH','Passwords do not match. Start again.'),('T_WRONG','Wrong password. Try again.'),('T_LAST','Wrong password. One more and this drive is erased.'),('T_ERASED','Too many wrong passwords: this drive was erased.'),
  ('T_PQ','ChaCha20-256 · Argon2id password hashing · keys never leave memory'),('T_ENCRYPTING','Encrypting drive'),
  ('T_ENCSUB','Every sector is sealed before anything loads.'),('T_STRETCH','Deriving keys (Argon2id, 64 MB)'),
  ('T_UNLOCKING','Unlocking…'),('T_SECURING','Securing your drive…'),

@@ -66,14 +66,205 @@ fn gen_random out:buf off:i64 !hw
   end
 endfn
 
+; ---- after wrong passwords. The header keeps at word 16: a mark, the choice (0 never, 1 after N, 2 when the owner says so), N, and how
+; many wrong passwords in a row there were
+const NPOL 0x3130564c4f50454e
+
+; N when this drive is to be erased after N wrong passwords, else 0
+fn nes_limit -> i64
+  h = static HDR
+  m = ld64 h 16
+  p = ld64 h 17
+  n = ld64 h 18
+  if ne m NPOL
+    ret 0
+  end
+  if ne p 1
+    ret 0
+  end
+  if ugt n 99
+    ret 0
+  end
+  ret n
+endfn
+
+; destroy the wrapped key: first random bytes over the header, then zeros, each driven out of the drive's own memory. Without the key
+; every sector of the volume is noise, also to whoever knows the password
+fn nes_erase !hw
+  h = static HDR
+  for i 0 32
+    o = shl i 4
+    call gen_random h o
+  end
+  ok = call ata_write 0 h
+  call dsk_sync
+  for i 0 64
+    st64 h i 0
+  end
+  ok = call ata_write 0 h
+  call dsk_sync
+  mk = static MASTER
+  kk = static KEK
+  for i 0 4
+    st64 mk i 0
+    st64 kk i 0
+  end
+  call vol_forget
+  ; debug console: the key is gone
+  call putc 90
+endfn
+
+; password i of NPW (0 current, 1 new) into PW, and its KEK and verifier from the salt in HDR
+fn nes_kdf i:i64
+  q = static NPW
+  p = static PW
+  pn = static PWN
+  n = ld64 q i
+  if ugt n 63
+    n = 63
+  end
+  o = shl i 6
+  o = add o 16
+  for k 0 64
+    b = 0
+    if ult k n
+      j = add o k
+      b = ld8 q j
+    end
+    st8 p k b
+  end
+  st64 pn 0 n
+  h = static HDR
+  c = ld64 h 1
+  call kdf c
+endfn
+
+; a new password for the drive. What is on it stays as it is: the same master key is wrapped again, under a new salt. One sector is written,
+; so a power cut leaves the old password or the new one
+fn nes_rekey !hw -> i64
+  h = static HDR
+  q = static NPW
+  s = static SEC
+  r = 3
+  ok = call ata_read 0 s
+  m = ld64 s 0
+  if eq m MAGIC
+    ; the header as the drive has it now: its salt and its choices
+    for i 0 64
+      x = ld64 s i
+      st64 h i x
+    end
+    call nes_kdf 0
+    vv = static VFY
+    hv = slice h 48 32
+    ok = call bufeq vv hv 32
+    r = 2
+    if eq ok 1
+      st64 h 1 KDF_ROUNDS
+      call gen_random h 32
+      call nes_kdf 1
+      for i 0 32
+        b = ld8 vv i
+        j = add i 48
+        st8 h j b
+      end
+      mk = static MASTER
+      kk = static KEK
+      for i 0 32
+        a = ld8 mk i
+        b = ld8 kk i
+        c = xor a b
+        j = add i 80
+        st8 h j c
+      end
+      ok = call ata_write 0 h
+      call dsk_sync
+      r = 3
+      ok = call ata_read 0 s
+      same = call bufeq s h 512
+      if eq same 1
+        r = 1
+      else
+        ; the drive kept something else: the header in memory follows it
+        for i 0 64
+          x = ld64 s i
+          st64 h i x
+        end
+      end
+    end
+  end
+  for i 0 18
+    st64 q i 0
+  end
+  kk = static KEK
+  for i 0 4
+    st64 kk i 0
+  end
+  call clear_pw
+  ret r
+endfn
+
+; what the desktop asked for (shell/wm.p): 0x40000 a new drive password, 0x20000 erase now, 0x10000 | choice << 8 | N
+fn nes_request !hw
+  v = call gget G_NESEC
+  if eq v 0
+    ret
+  end
+  call gset G_NESEC 0
+  if eq v 0x20000
+    call nes_erase
+    call pc_reset
+    ret
+  end
+  if eq v 0x40000
+    r = call nes_rekey
+    call gset G_NESR r
+    ret
+  end
+  h = static SEC
+  ok = call ata_read 0 h
+  m = ld64 h 0
+  if ne m MAGIC
+    ret
+  end
+  st64 h 16 NPOL
+  p = shr v 8
+  p = and p 255
+  st64 h 17 p
+  n = and v 255
+  st64 h 18 n
+  st64 h 19 0
+  g = static HDR
+  for i 16 20
+    x = ld64 h i
+    st64 g i x
+  end
+  ok = call ata_write 0 h
+  call dsk_sync
+endfn
+
 fn do_unlock !hw
   h = static HDR
+  lim = call nes_limit
+  c = 0
+  if ne lim 0
+    ; counted before the password is looked at, so that cutting the power does not take a try back
+    c = ld64 h 19
+    c = add c 1
+    st64 h 19 c
+    ok = call ata_write 0 h
+    call dsk_sync
+  end
   r = ld64 h 1
   call kdf r
   vv = static VFY
   hv = slice h 48 32
   ok = call bufeq vv hv 32
   if eq ok 1
+    if ne lim 0
+      st64 h 19 0
+      ok = call ata_write 0 h
+    end
     mk = static MASTER
     kk = static KEK
     for i 0 32
@@ -95,9 +286,21 @@ fn do_unlock !hw
   else
     call clear_pw
     ex = add T_WRONG 1
+    sc = SC_LOCK
+    if ne lim 0
+      d = add c 1
+      if eq d lim
+        ex = add T_LAST 1
+      end
+      if uge c lim
+        call nes_erase
+        ex = add T_ERASED 1
+        sc = SC_SET1
+      end
+    end
     call sset S_ERR ex
     call sset S_SHAKE 12
-    call sset S_SCR SC_LOCK
+    call sset S_SCR sc
   end
 endfn
 
@@ -1366,7 +1569,6 @@ endfn
 
 ; ---------------------------------------------------------------- pointer: mouse and trackpad
 ; Moves and clicks become the same events the keyboard makes, so every screen works with a pointer.
-const M_PB 8
 
 ; the shell draws no pointer of its own here: the screen overlay (cursor_draw) does
 fn cursor_in_fb -> i64
@@ -1543,6 +1745,7 @@ fn neboot_main -> i64 !hw
       end
     end
     call mouse_dispatch
+    call nes_request
     pw = call gget G_POWER
     if ne pw 0
       call gset G_POWER 0

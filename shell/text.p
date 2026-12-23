@@ -178,7 +178,7 @@ const T_W_NOBACK 174
 const T_W_NOPASTE 175
 const T_W_NOTASK 176
 const T_W_NOIMG 177
-const T_W_WIPE 178
+const T_LOGIN_LAST 178
 const T_W_SEND 179
 const T_DRAWER 180
 const T_SHRES 181
@@ -673,31 +673,27 @@ fn text k:i64 -> i64
     st64 b 2 0x656369
     n = 19
   end
-  ; 'Wipe drive key after 5 wrong passwords'
+  ; 'Erase after 5 wrong passwords'
   if eq k T_WIPE1
-    st64 b 0 0x6972642065706957
-    st64 b 1 0x612079656b206576
-    st64 b 2 0x7720352072657466
-    st64 b 3 0x73617020676e6f72
-    st64 b 4 0x7364726f7773
-    n = 38
+    st64 b 0 0x6661206573617245
+    st64 b 1 0x7277203520726574
+    st64 b 2 0x7373617020676e6f
+    st64 b 3 0x7364726f77
+    n = 29
   end
-  ; 'Opt-in wipe, only when I choose'
+  ; 'Erase only when I choose'
   if eq k T_WIPE2
-    st64 b 0 0x77206e692d74704f
-    st64 b 1 0x6c6e6f202c657069
-    st64 b 2 0x49206e6568772079
-    st64 b 3 0x65736f6f686320
-    n = 31
+    st64 b 0 0x6e6f206573617245
+    st64 b 1 0x206e65687720796c
+    st64 b 2 0x65736f6f68632049
+    n = 24
   end
-  ; 'Never wipe, growing delay (default)'
+  ; 'Never erase (default)'
   if eq k T_WIPE3
-    st64 b 0 0x697720726576654e
-    st64 b 1 0x776f7267202c6570
-    st64 b 2 0x616c656420676e69
-    st64 b 3 0x7561666564282079
-    st64 b 4 0x29746c
-    n = 35
+    st64 b 0 0x726520726576654e
+    st64 b 1 0x6665642820657361
+    st64 b 2 0x29746c7561
+    n = 21
   end
   ; 'Wipe on failed sign-ins'
   if eq k T_SETWIPE
@@ -1331,13 +1327,13 @@ fn text k:i64 -> i64
     st64 b 3 0x2e74737269662073
     n = 32
   end
-  ; 'NeOS does not wipe drives in this release'
-  if eq k T_W_WIPE
-    st64 b 0 0x656f6420534f654e
-    st64 b 1 0x697720746f6e2073
-    st64 b 2 0x6576697264206570
-    st64 b 3 0x696874206e692073
-    st64 b 4 0x7361656c65722073
+  ; 'One more wrong password erases this drive'
+  if eq k T_LOGIN_LAST
+    st64 b 0 0x65726f6d20656e4f
+    st64 b 1 0x7020676e6f727720
+    st64 b 2 0x2064726f77737361
+    st64 b 3 0x7420736573617265
+    st64 b 4 0x7669726420736968
     st64 b 5 0x65
     n = 41
   end

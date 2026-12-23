@@ -243,12 +243,14 @@ ST_CABLE_D|NeOS connects by itself when a cable is plugged in.
 ST_NET_ON|Connected
 ST_NET_OFF|Not connected
 ST_NONE|Not available
-ST_WIPE|If the drive password is wrong
+ST_WIPE|If the password is wrong
 ST_WIPE_D|NeSecure never erases your drive unless you choose to.
-ST_WIPE0|Never wipe (default)
-ST_WIPE1|Wipe after wrong attempts
-ST_WIPE2|Owner-armed only
-ST_WIPEN|Attempts before wiping
+ST_WIPE0|Never erase (default)
+ST_WIPE1|Erase after wrong attempts
+ST_WIPE2|Erase only when I choose
+ST_ERASE|Erase this drive
+ST_ERASE_D|Your sign-in password confirms it. There is no way back.
+ST_WIPEN|Attempts before erasing
 ST_TELEM|Share diagnostics
 ST_TELEM_D|Off by default. Nothing leaves this computer.
 ST_VEGA|VEGA assistant
@@ -272,7 +274,15 @@ ST_KEYB_V|US layout
 ST_USER|Account
 ST_USER_V|Neo (administrator)
 ST_PW|Change password
-ST_PW_D|This is the password that unlocks the drive.
+ST_PW_D|The password you sign in with. The drive keeps its own.
+ST_DP_D|Asked for when the computer starts. Without it, nothing on the drive can be read.
+ST_PW_W0|Sign-in password
+ST_PW_W1|Drive password
+ST_DP_SHORT|Use at least 8 characters
+ST_DP_WAIT|Changing it...
+ST_DP_OK|Drive password changed
+ST_DP_BAD|Current password is wrong
+ST_DP_FAIL|The drive did not save it. The old password stays.
 ST_PW_OLD|Current password
 ST_PW_NEW|New password
 ST_PW_CONF|Confirm new password

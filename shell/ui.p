@@ -431,7 +431,11 @@ fn draw_login fb:buf
   bad = call gget G_BAD
   yh = add yf 70
   if ne bad 0
-    call utc F_BODY F_BODY_ASC cx yh T_LOGIN_BAD CHER
+    k = T_LOGIN_BAD
+    if eq bad 2
+      k = T_LOGIN_LAST
+    end
+    call utc F_BODY F_BODY_ASC cx yh k CHER
   else
     call utc F_BODY F_BODY_ASC cx yh T_LOGIN_H mut
   end

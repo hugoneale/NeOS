@@ -28,7 +28,7 @@ T_POL0|What should NeSecure do after wrong passwords?
 T_POL1|  1  Never wipe (default). Only slow the attempts down.
 T_POL2|  2  Wipe the drive after N wrong passwords in a row.
 T_POL3|  3  Owner-armed: wipe only when the owner has switched it on.
-T_POLNOTE|Choices 2 and 3 are stored on the drive; NeBoot enforces only never-wipe so far.
+T_POLNOTE|Wiping destroys the drive's key: nothing on it can be read again. Settings can change this.
 T_POLP|Choice [1]: 
 T_POLN|Wrong passwords before the wipe (1 to 99) [10]: 
 T_STEP|Installing on disk 

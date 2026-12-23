@@ -78,9 +78,9 @@ PREFT|Make it yours
 LAVA_T|Moving liquid wallpaper
 TIPS_T|Show tips at sign-in
 WIPET|Protect this device
-WIPE1|Wipe drive key after 5 wrong passwords
-WIPE2|Opt-in wipe, only when I choose
-WIPE3|Never wipe, growing delay (default)
+WIPE1|Erase after 5 wrong passwords
+WIPE2|Erase only when I choose
+WIPE3|Never erase (default)
 SETWIPE|Wipe on failed sign-ins
 STEPN|You can change all of this later in Settings
 NOTE1|New note
@@ -180,7 +180,7 @@ W_NOBACK|This is where you started.
 W_NOPASTE|Copy a file first.
 W_NOTASK|Choose an app in the list first.
 W_NOIMG|Open a picture from Files first.
-W_WIPE|NeOS does not wipe drives in this release
+LOGIN_LAST|One more wrong password erases this drive
 W_SEND|NeOS sends nothing off this computer
 DRAWER|App Drawer
 SHRES|System Monitor

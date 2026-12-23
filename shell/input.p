@@ -171,16 +171,12 @@ fn do_enter_setup
   call gset G_STEP st
 endfn
 
-; wipe preference 1: too many failed sign-ins erase the account and start the guide again
-fn wipe_device
-  call gset G_HAS_ACCT 0
-  call gset G_PWHASH 0
-  call gset G_NAMELEN 0
-  call gset G_STEP 0
-  call gset G_STAGE ST_SETUP
-  call gset G_BAD 0
-  call pref_set P_FAILS 0
-  call pref_set P_WIPE 0
+; the choice in the first-time guide: its words say five
+fn wipe_guide w:i64
+  if eq w 1
+    call ss_put S_WIPEN 5
+  end
+  call wipe_set w
 endfn
 
 fn do_enter_login
@@ -210,7 +206,7 @@ fn do_enter_login
     f = add f 1
     call pref_set P_FAILS f
     wm = call wipe_mode
-    if eq wm 3
+    if ne wm 1
       d = f
       if gt d 10
         d = 10
@@ -222,8 +218,14 @@ fn do_enter_login
       call pref_set 4 d
     end
     if eq wm 1
-      if ge f 5
-        call wipe_device
+      m = call ss_get S_WIPEN
+      if ge f m
+        call wipe_now
+      end
+      d = add f 1
+      if eq d m
+        ; one try left: say so
+        call gset G_BAD 2
       end
     end
   end
@@ -260,7 +262,7 @@ fn setup_rows_click x:i64 y:i64
     if ult dy 50
       if eq st 3
         w = add r 1
-        call pref_set P_WIPE w
+        call wipe_guide w
       end
       if eq st 4
         if eq r 0
@@ -293,7 +295,7 @@ fn settings_click id:i64 x:i64 y:i64
   r = udiv dy 36
   if lt r 3
     w = add r 1
-    call pref_set P_WIPE w
+    call wipe_guide w
   end
   if eq r 3
     call toggle_pref P_NOLAVA
@@ -314,7 +316,7 @@ fn key_setup c:i64
     if ge c 49
       if le c 51
         w = sub c 48
-        call pref_set P_WIPE w
+        call wipe_guide w
       end
     end
     if eq c 202
@@ -323,7 +325,7 @@ fn key_setup c:i64
       if lt w 1
         w = 1
       end
-      call pref_set P_WIPE w
+      call wipe_guide w
     end
     if eq c 203
       w = call wipe_mode
@@ -331,7 +333,7 @@ fn key_setup c:i64
       if gt w 3
         w = 3
       end
-      call pref_set P_WIPE w
+      call wipe_guide w
     end
   end
   if eq st 4
