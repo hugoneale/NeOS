@@ -61,6 +61,7 @@ case('dropped at the left edge it docks there', press([], HIVE) + drag(1600, 84,
 case('a second panel on the same side puts the first away', press([], HIVE, RES) + ['E 7 2 1', 'E 7 3 0', 'E 1 3 8'])
 case('Super and the arrows move a panel: left, window, away', press([], HIVE) + key(200, 1) + ['E 1 2 9'] + key(202, 1) + ['E 1 2 0'] + key(203, 1) + ['E 7 2 1'])
 case('closed as a window, a panel opens as a window again', press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20 + press(press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20, HIVE)[len(press([], HIVE, (2, 3002), (2, 3001))) + 40:] + ['E 1 2 0'])
+case('a panel that comes up by itself does not take the keyboard', ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16 + ['E 6 2 1', 'E 8 0 1'])
 # always on top: Getting Started (window 1) is under Files (2) after a click on Files, unless it is pinned
 over = click(230, 16) + click(260, 83) + ['T', 'R'] * 20
 case('a window under another is not hit', over + click(400, 110) + ['E 8 0 2'])

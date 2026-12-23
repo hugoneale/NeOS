@@ -107,13 +107,14 @@ def two():
         until(a, 't1', t=90); until(b, 't1', t=90); cmd(a, 'devices send 1 hello neighbour'); cmd(b, 'devices send 1 hello yourself'); time.sleep(8)
         both(lambda q: (cmd(q, 'ls Devices'), cmd(q, 'devices')))
         cmd(a, 'chat quack make it look like windows xp', 3); cmd(a, 'look keep'); cmd(a, 'devices look 1'); time.sleep(8)
-        px = lambda n: Image.open('build/dev-%s.png' % n).getpixel((466, 20))       # the lit workspace button has the accent colour
+        px = lambda n: Image.open('build/dev-%s.png' % n).getpixel((1100, 1040))     # the search field has the colour of the look
+        near = lambda p, q: max(abs(i - j) for i, j in zip(p, q)) < 8                # it is glass: the lava behind moves it a little
         cmd(b, 'devices'); shot(b, 'dev-offer'); shot(a, 'dev-two')
         for i in range(6):                                     # the offer takes a while on a slow machine
             cmd(b, 'devices take', 3); shot(b, 'dev-taken')
-            if px('taken') == px('two'): break
+            if near(px('taken'), px('two')): break
             time.sleep(5)
-        check(px('offer') != px('two') == px('taken'), 'an agent changed the look when asked, and the other device tries it: %s, %s, %s' % (px('offer'), px('two'), px('taken')))
+        check(near(px('taken'), px('two')) and not near(px('offer'), px('two')), 'an agent changed the look when asked, and the other device tries it: %s, %s, %s' % (px('offer'), px('two'), px('taken')))
         time.sleep(3); both(lambda q: q.close()); open('build/dev-a.log', 'w').write(a.dbg()); open('build/dev-b.log', 'w').write(b.dbg())
         a = Vm('a', net(1, 'listen'), new=False); time.sleep(1); b = Vm('b', net(2, 'connect'), new=False)
         both(lambda q: q.again()); until(a, 't1', t=90); until(b, 't1', t=90)
