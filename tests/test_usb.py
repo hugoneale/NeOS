@@ -75,9 +75,10 @@ t0 = time.time()
 def pump(until, limit):
     global buf
     t = time.time()
-    while until not in buf and time.time() - t < limit:
-        r, _, _ = select.select([p.stdout], [], [], 0.3)
+    while until not in buf:
+        r, _, _ = select.select([p.stdout], [], [], min(limit, 0.3))
         if r: buf += os.read(p.stdout.fileno(), 65536).decode(errors='replace')
+        if time.time() - t >= limit: break
 pump('usb input test ready', 90)
 check('kernel reached the input test', 'usb input test ready' in buf, buf[-600:])
 time.sleep(0.3)
@@ -105,6 +106,29 @@ ab = [w for w in ptrs if w & 15 == 1]
 check('usb mouse: relative motion arrives', any(((w >> 16) & 0xffff) == 9 and ((w >> 32) & 0xffff) == 0xfffc for w in rel), str([hex(w) for w in rel]))
 check('usb tablet: absolute position arrives', any(((w >> 16) & 0xffff) == 16384 and ((w >> 32) & 0xffff) == 32767 for w in ab), str([hex(w) for w in ab]))
 check('usb tablet: other positions scale correctly', any(((w >> 16) & 0xffff) == 24576 for w in ab) and any(((w >> 16) & 0xffff) == 8192 for w in ab), str([hex(w) for w in ab]))
+
+# 4. more reports than a transfer ring has places: 150 key presses (300 reports) and more than 600 tablet positions
+if os.path.exists(sock): os.remove(sock)
+p = qemu(append='usbtest usblong', qmp=sock)
+for _ in range(100):
+    if os.path.exists(sock): break
+    time.sleep(0.1)
+s = socket.socket(socket.AF_UNIX); s.connect(sock); f = s.makefile('rw'); f.readline(); qmp('qmp_capabilities')
+buf = ''; pump('usb input test ready', 90); time.sleep(0.3)
+def more(n):
+    for i in range(n):
+        try:
+            if i % 8 < 2 and presses[0] < 300:
+                qmp('input-send-event', events=[{'type': 'key', 'data': {'down': presses[0] % 2 == 0, 'key': {'type': 'qcode', 'data': 'a'}}}]); presses[0] += 1
+            qmp('input-send-event', events=[{'type': 'abs', 'data': {'axis': 'x', 'value': 1000 + (i * 97) % 30000}}, {'type': 'abs', 'data': {'axis': 'y', 'value': 9000}}])
+        except (OSError, ValueError): return                    # the kernel has seen enough and stopped
+        time.sleep(0.02); pump('\0', 0)
+presses = [0]; more(1600)
+try: rest, _ = p.communicate(timeout=10)
+except subprocess.TimeoutExpired: p.kill(); rest, _ = p.communicate()
+lines = (buf + rest).splitlines()
+keys = sum(l.startswith('K') and len(l) == 3 for l in lines); ptrs = sum(l.startswith('P') and len(l) == 17 for l in lines)
+check('usb keyboard and tablet go on after 255 reports each (%d key bytes, %d positions)' % (keys, ptrs), keys >= 420 and ptrs >= 600)
 
 print('\nall usb tests passed' if not fails else '\n%d usb tests failed' % len(fails))
 sys.exit(1 if fails else 0)
