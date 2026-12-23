@@ -6,6 +6,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STRINGS = [l.rstrip('\n') for l in open(os.path.join(HERE, 'strings.txt')) if '|' in l]
 def pack(b):
     return [int.from_bytes(b[i:i+8].ljust(8, b'\0'), 'little') for i in range(0, len(b), 8)]
+def font(o):
+    """the letters 32 to 126 for the firmware's picture: 12 x 24 points, two to a byte (left one low), 144 bytes each"""
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype('/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf', 20)
+    o.append('static FONT %d' % (95 * 144))
+    for g in range(95):
+        im = Image.new('L', (12, 24)); ImageDraw.Draw(im).text((0, 18), chr(32 + g), font=f, fill=255, anchor='ls')
+        px = [v // 17 for v in im.tobytes()]
+        o.append('fn font_%d !hw\n  f = static FONT' % g)
+        for i, w in enumerate(pack(bytes(px[k] | px[k + 1] << 4 for k in range(0, 288, 2)))):
+            if w: o.append('  st64 f %d 0x%x' % (g * 18 + i, w))
+        o.append('endfn')
+    o.append('fn font_init !hw\n%sendfn' % ''.join('  call font_%d\n' % g for g in range(95)))
 def main():
     o = []
     for line in STRINGS:
@@ -20,6 +33,7 @@ def main():
         o.append('endfn\n')
     # FAT16 8.3 names: 8 bytes in one word, the 3-byte extension in another
     for nm, base, ext in [('BOOT', b'BOOT', b''), ('GRUB', b'GRUB', b''), ('GRUBCFG', b'GRUB', b'CFG'), ('NEOSBIN', b'NEOS', b'BIN'),
+                          ('EFI', b'EFI', b''), ('BOOTX64', b'BOOTX64', b'EFI'),
                           ('DOT', b'.', b''), ('DOTDOT', b'..', b'')]:
         o.append('const NM_%s0 0x%x' % (nm, int.from_bytes(base.ljust(8, b' '), 'little')))
         o.append('const NM_%s1 0x%x' % (nm, int.from_bytes(ext.ljust(3, b' '), 'little')))
@@ -27,6 +41,12 @@ def main():
     def put(off, bs):
         for i, c in enumerate(bs): o.append('  st8 b %d %d' % (off + i, c))
     put(3, b'NEOSINST'); put(43, b'NEOS BOOT  '); put(54, b'FAT16   ')
+    o.append('endfn\n')
+    o.append('fn gpt_name b:buf off:i64 i:i64 !hw')
+    for i, nm in enumerate((b'NeOS start', b'NeOS', b'BIOS boot')):
+        o.append('  if eq i %d' % i)
+        for k, c in enumerate(nm): o.append('    x = add off %d' % (2 * k)); o.append('    st8 b x %d' % c)
+        o.append('  end')
     o.append('endfn\n')
     o.append('fn pat_head b:buf off:i64 !hw')
     for i, c in enumerate(b'NEOS-VOL sector '):
@@ -43,6 +63,7 @@ def main():
         o.append('  if eq sc %d' % sc)
         o.append('    if eq sh 0\n      ret %d\n    end\n    ret %d' % (ord(ch[0]), ord(ch[1])))
         o.append('  end')
-    o.append('  ret 0\nendfn')
+    o.append('  ret 0\nendfn\n')
+    font(o)
     sys.stdout.write('\n'.join(o) + '\n')
 main()

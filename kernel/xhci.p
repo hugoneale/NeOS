@@ -435,7 +435,7 @@ fn xhci_init -> i64 !hw
   call xs_set 26 ix
   bar = call pci_bar bdf 0
   call pci_enable bdf
-  if ugt bar 0xfffffff0
+  if eq bar 0
     ret 0
   end
   call xs_set 0 bar
