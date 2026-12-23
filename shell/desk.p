@@ -567,7 +567,7 @@ fn desk_controls
   end
   desk_btn(UX_UNDO, x + 18, y + h - 50, 104, T_UNDO)
   if theme_can_undo() == 0
-    ux_off(x + 18, y + h - 50, 104, 30, T_W_UNDO)
+    ux_off(x + 18, y + h - 51, 104, 32, T_W_UNDO)
   end
   desk_btn(UX_CSET, x + 130, y + h - 50, 104, T_APP4)
   for i 0 3

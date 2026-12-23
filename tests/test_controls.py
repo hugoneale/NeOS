@@ -23,7 +23,8 @@ def hits(state):
 
 def press(state, x, y, click):
     mid = ['R', f'M {x} {y}', 'T', 'R']
-    mid += [f'D {x} {y}', 'T', f'U {x} {y}'] if click else ['T']
+    # one picture while the button is down and one after: pressing Clear on an empty calculator changes nothing but must still show the press
+    mid += [f'D {x} {y}', 'T', 'R', 'S', f'U {x} {y}'] if click else ['T', 'R', 'S']
     p = sim(state + mid + ['T'] * 12 + ['R', 'T'] * 3 + ['S'])
     return p.returncode, p.stdout
 
@@ -50,11 +51,13 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 def walk(name):
     state, bad, small, n = STATES[name], [], [], 0
-    for k, x, y, w, h in hits(state):
+    seen = hits(state)
+    off = {tuple(b) for k, *b in seen if k & 4095 >= 1024}
+    for k, x, y, w, h in seen:
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024:
+        if ident == 999 or ident >= 1024 or (x, y, w, h) in off:
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
         text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button

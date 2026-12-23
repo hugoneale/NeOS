@@ -2,17 +2,17 @@
 import json, os, socket, subprocess, threading, time
 
 class Q:
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', gpu=False):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', gpu=False, log=None):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
-        self.dbg_path = '/tmp/neboot-dbg-%d.log' % os.getpid()
+        self.dbg_path = log or '/tmp/neboot-dbg-%d.log' % os.getpid()
         if os.path.exists(self.dbg_path): os.remove(self.dbg_path)
         # iso: boot that disc through the firmware and GRUB, as a VM or a PC would; otherwise QEMU loads the kernel itself
         boot = ['-cdrom', iso, '-boot', 'd'] if iso else ['-kernel', kernel]
         drive = ['-drive', 'file=%s,format=raw,if=ide' % disk] if disk else []
         if os.path.exists(sock): os.remove(sock)
-        # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/gpu_screen.py starts one)
+        # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/test_gpu.py starts one)
         self.gpu = gpu
         video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', 'std', '-display', 'none']
         self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),

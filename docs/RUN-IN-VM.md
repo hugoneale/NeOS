@@ -7,7 +7,11 @@ file and runs from RAM, so no disk has to be attached. Give the VM at least 512 
 |---|---|
 | GNOME Boxes / virt-manager (q35) | Create a VM from the ISO. Display: any (QXL, virtio or VGA all work). 2 GB RAM is plenty. BIOS firmware, not UEFI. |
 | QEMU | `qemu-system-x86_64 -machine q35 -cdrom neos.iso -boot d -m 1024 -device virtio-vga` (or `-vga std`) |
-| VirtualBox | Type Other/Unknown 64-bit, 1 GB RAM, EFI off, graphics VBoxVGA, ISO in the optical drive. |
+| VirtualBox, drawn by the graphics card | Type Other/Unknown 64-bit, 2 GB RAM, **EFI off**. Display: controller **VMSVGA**, **3D acceleration on**, video memory **64 MB** (not 128: the screen would stay black). ISO in the optical drive. New, and not yet tried in VirtualBox itself: if the screen stays black after sign-in, turn 3D acceleration off. |
+| VirtualBox, drawn by the processor | The same with 3D acceleration off, or with the VBoxVGA controller. |
+| QEMU, drawn by the graphics card | `qemu-system-x86_64 -machine q35 -cdrom neos.iso -boot d -m 1024 -vga none -device virtio-vga-gl -display sdl,gl=on` |
+
+Which machines draw with the graphics card, and why a real PC does not yet: [GPU.md](GPU.md).
 
 Keys: Enter continues; NeSecure wants a password of 8+ characters. In NeOS, Super opens Start, Super+Arrows snap windows,
 Super+T opens a tiled terminal. There is no mouse or network yet. Tested: QEMU q35 with virtio-vga and with std VGA, and
