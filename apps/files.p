@@ -1045,8 +1045,14 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if disk > 0
     free = sys_get(SYS_DISKFREE)
     pct = (disk - free) * 100 / disk
-    nw = dnum(F_SMALL, sx + uw + 18, uy, free / 1024, mut)
-    dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_MBFREE, mut)
+    free = free / 1024
+    k = AT_FILES_MBFREE
+    if free >= 10240
+      free = free / 1024
+      k = AT_FILES_GBFREE
+    end
+    nw = dnum(F_SMALL, sx + uw + 18, uy, free, mut)
+    dk(F_SMALL, sx + uw + 18 + nw, uy, k, mut)
   else
     used = vfs_used()
     pct = used * 100 / 1048576

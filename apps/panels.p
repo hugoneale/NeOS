@@ -14,6 +14,14 @@ static CHI 4096
 const PN_SEL 7
 const PN_SURE 8
 
+; the same for a panel with nothing small under its title: docked, the title is large and needs air below it
+fn pn_lead win:i64 -> i64
+  if wm_docked(win) != 0
+    ret PN_LEAD + 20
+  end
+  ret PN_LEAD
+endfn
+
 ; ---------------------------------------------------------------- which apps are panels, and where each one lives
 fn pn_is a:i64 -> i64
   if a == A_VEGA
@@ -1008,7 +1016,7 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + PN_LEAD + 14
+  yy = y + pn_lead(win) + 14
   dk(F_BTN, bx, yy, AT_PN_RFX, ink)
   dk(F_TINY, bx, yy + 24, AT_PN_RFX_D, mut)
   yy += 54
@@ -1091,7 +1099,7 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + PN_LEAD + 14
+  yy = y + pn_lead(win) + 14
   dk(F_BTN, bx, yy, AT_PN_THEME, ink)
   yy += 30
   cwid = (bw - 24) / 3
@@ -1258,7 +1266,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + PN_LEAD + 14
+  yy = y + pn_lead(win) + 14
   tw = (bw - 24) / 3
   for i 0 6
     on = 0
@@ -1560,7 +1568,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + PN_LEAD + 14
+  yy = y + pn_lead(win) + 14
   f = as_get(win, CH_F)
   if f != 0
     if vfs_kind(f) != VKIND_FILE
@@ -1575,21 +1583,21 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   nb = static CHM
   nw = ch_whos()
-  rrect(bx, yy, bw, 36, pk(8, ink, 18))
-  tw = bw / nw
-  for i 0 nw
-    col = ink
-    if i == who
-      rrect(bx + i * tw + 2, yy + 2, tw - 4, 32, pk(8, th_acc(), 256))
-      col = 0xffffff
+  if nw > 1
+    track(bx, yy, bw, 36, 9)
+    tw = bw / nw
+    for i 0 nw
+      if i == who
+        rrect(bx + i * tw + 2, yy + 2, tw - 4, 32, pk(7, th_card(), 250))
+      end
+      nl = ch_who_name(i, nb)
+      s = slice nb 0 nl
+      lw = imin(dtw(F_TINY, s), tw - 8)
+      dtf(F_TINY, bx + i * tw + (tw - lw) / 2, yy + 11, s, fit(tw - 6, ink))
+      hit(10 + i, bx + i * tw, yy + 1, tw, 34)
     end
-    nl = ch_who_name(i, nb)
-    s = slice nb 0 nl
-    lw = imin(dtw(F_TINY, s), tw - 8)
-    dtf(F_TINY, bx + i * tw + (tw - lw) / 2, yy + 11, s, fit(tw - 6, col))
-    hit(10 + i, bx + i * tw, yy + 1, tw, 34)
+    yy += 46
   end
-  yy += 46
   ; the conversations with this one: earlier, later, new
   mine = 0
   at = 0
@@ -1968,7 +1976,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
   nb = static DVN
   bx = x + 20
   bw = w - 40
-  yy = y + PN_LEAD + 14
+  yy = y + pn_lead(win) + 14
   low = y + h - 22
   if dv_offer() != 0
     ; the other device's look, on offer

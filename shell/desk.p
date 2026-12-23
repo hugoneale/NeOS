@@ -983,7 +983,13 @@ fn draw_start fb:buf
       end
     end
     if n == 0
-      dk(F_BODY, bx, top + 12, AT_DR_NONE, mut)
+      k = AT_DR_NONE
+      if tab != 2
+        if dr_files(4) != 0
+          k = AT_DR_NOAPP
+        end
+      end
+      dk(F_BODY, bx, top + 12, k, mut)
     end
   end
   ; the right column: files, and what the power button also offers

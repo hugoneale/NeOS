@@ -525,8 +525,12 @@ fn row fb:buf x:i64 y:i64 k:i64 sw:i64
   dx = add x 12
   dy = add y 11
   acc = call th_acc
-  call sty 3 acc 255
+  call sty 5 acc 36
   call flat fb dx dy 14 14
+  dx = add dx 4
+  dy = add dy 4
+  call sty 3 acc 220
+  call flat fb dx dy 6 6
   tx = add x 36
   ty = add y 8
   r = call t_body tx ty k ink
@@ -710,7 +714,7 @@ fn draw_window fb:buf id:i64
   end
   call glass_shadow fb 10 26 sh
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
-  ma = 176
+  ma = 196
   if eq f id
     ma = call th_card_a
     ma = call clamp ma 0 250

@@ -78,6 +78,7 @@ FILES_RESTORE|Restore
 FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
 FILES_MBFREE| MB free
+FILES_GBFREE| GB free
 FILES_FREE| KB free
 FILES_DEVICES|Devices
 FILES_BINNED|Moved to the Recycle bin
@@ -554,6 +555,7 @@ DR_T2|Files
 DR_T3|Settings
 DR_T4|Web
 DR_INSET|in Settings
+DR_NOAPP|No app has that name.
 DR_NONE|Nothing has that name.
 DR_QUICK|Quick Actions
 DR_RECENT|File Previews & Recent
