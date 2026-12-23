@@ -11,7 +11,7 @@ def live(state):
     return {k for k, x, y, w, h in hits(state) if k & 4095 != 999 and not 1024 <= k & 4095 < 2048}
 
 def visited(state, n, mods=4):
-    p = sim(state + ['R'] + [f'K 9 {mods}', 'R', 'F'] * n)
+    p = sim(cmds(state) + ['R'] + [f'K 9 {mods}', 'R', 'F'] * n)
     return [int(l[2:]) for l in p.stderr.decode().split('\n') if l.startswith('F ')]
 
 def walk(name):

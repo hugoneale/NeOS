@@ -19,7 +19,7 @@ def sim(cmds):
     return subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join(HEAD + cmds) + '\n').encode(), capture_output=True)
 
 def hits(state):
-    out = sim(state + ['R', 'L']).stderr.decode().split('\n')
+    out = sim(cmds(state) + ['R', 'L']).stderr.decode().split('\n')
     return [tuple(map(int, l.split())) for l in out if len(l) == 25]
 
 def frames(out):
