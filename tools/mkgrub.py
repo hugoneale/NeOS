@@ -11,7 +11,7 @@ AT, ROOM = 34, 2014          # CORE_AT and CORE_ROOM in install/inst.p
 # on UEFI the kernel needs multiboot2, which hands over the firmware's picture and ACPI tables (tools/mb2wrap.py)
 CFG = b'''set timeout=0
 set default=0
-if [ "$grub_platform" = "efi" ]; then insmod all_video; set gfxpayload=1920x1080x32,auto; fi
+if [ "$grub_platform" = "efi" ]; then insmod all_video; set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,auto; fi
 menuentry "NeOS" {
   if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neos.bin; else multiboot /boot/neos.bin; fi
   boot
