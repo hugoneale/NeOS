@@ -22,6 +22,7 @@ FONTS = [  # name, file, px
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
     ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', OUTFIT % '300', 150), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
+    ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]
 # px added above the baseline, so Inter's letters sit in the middle of the lines the screens were laid out for
 DROP = {'F_BODY': 2, 'F_SMALL': 1, 'F_ROWT': 3, 'F_H2': 3, 'F_BTN': 2, 'F_TINY': 1}

@@ -129,3 +129,74 @@ fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
     end
   end
 endfn
+
+; ---------------------------------------------------------------- depth (docs/DESIGN.md, section 9)
+; a veil: one colour that grows stronger or weaker from the top to the bottom of a rounded box. ca = opacity at the top << 40 |
+; opacity at the bottom << 24 | colour. Rows of the same strength go out as one strip, so the graphics card needs few of them
+fn veil x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
+  fb = static FB
+  W = gget(G_W)
+  H = gget(G_H)
+  col = ca & 0xffffff
+  a0 = ca >> 40
+  a1 = (ca >> 24) & 0xffff
+  gpu = gq_on()
+  i = 0
+  while i < h
+    al = a0 + (a1 - a0) * i / imax(h - 1, 1)
+    e = imin(i, h - 1 - i)
+    n = 1
+    cut = 0
+    if e < r
+      ; the corner: this row starts where the curve is
+      e = r - e
+      cut = r - isqrt(r * r - e * e + e)
+    else
+      while i + n < h - r
+        if a0 + (a1 - a0) * (i + n) / imax(h - 1, 1) != al
+          break
+        end
+        n += 1
+      end
+    end
+    if al > 0
+      if gpu != 0
+        fx_rect(x + cut, y + i, w - 2 * cut, n, 0)
+        gq_fill(col, al)
+      else
+        x0 = clamp(x + cut, 0, W)
+        x1 = clamp(x + w - cut, 0, W)
+        y0 = clamp(y + i, 0, H)
+        y1 = clamp(y + i + n, 0, H)
+        for py y0 y1
+          o = py * W
+          for px x0 x1
+            fb.u32[o + px] = mix(fb.u32[o + px], col, al)
+          end
+        end
+      end
+    end
+    i += n
+  end
+endfn
+
+; how high something floats: 1 a card on a sheet, 2 a window at rest, 3 the window in use or a panel, 4 a menu, the drawer or a dialogue.
+; Two shadows: a wide soft one from the room, and a tight dark one where the edge meets what is under it
+fn raise x:i64 y:i64 w:i64 h:i64 r:i64 lv:i64
+  fb = static FB
+  fx_rect(x, y, w, h, r)
+  if lv == 1
+    glass_shadow(fb, 2, 6, 34)
+    ret
+  end
+  if lv == 2
+    glass_shadow(fb, 6, 20, 66)
+  end
+  if lv == 3
+    glass_shadow(fb, 12, 34, 96)
+  end
+  if lv >= 4
+    glass_shadow(fb, 18, 48, 120)
+  end
+  glass_shadow(fb, 2, 5, 70)
+endfn

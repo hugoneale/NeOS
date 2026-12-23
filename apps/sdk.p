@@ -445,6 +445,9 @@ fn fasc f:i64 -> i64
   if f == F_H2
     ret F_H2_ASC
   end
+  if f == F_H1
+    ret F_H1_ASC
+  end
   if f == F_BTN
     ret F_BTN_ASC
   end

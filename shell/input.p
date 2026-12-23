@@ -155,12 +155,17 @@ fn do_enter_setup
   if eq st 2
     n = call gget G_PWLEN
     if eq n 0
-      ret
+      ; back again after choosing one: it stays
+      k = call gget G_HAS_ACCT
+      if eq k 0
+        ret
+      end
+    else
+      h = call pw_hash
+      call gset G_PWHASH h
+      call wipe_pw
+      call gset G_HAS_ACCT 1
     end
-    h = call pw_hash
-    call gset G_PWHASH h
-    call wipe_pw
-    call gset G_HAS_ACCT 1
   end
   if eq st 5
     call gset G_STAGE ST_LOGIN
@@ -233,71 +238,6 @@ fn toggle_pref k:i64
   v = call pref_get k
   v = sub 1 v
   call pref_set k v
-endfn
-
-; clicks on the preference rows of the guide (step 3 and 4) and of Settings
-fn setup_rows_click x:i64 y:i64
-  st = call gget G_STEP
-  H = call gget G_H
-  cy = shr H 1
-  cx = call card_cx
-  dx = sub x cx
-  dx = add dx 190
-  if ge dx 380
-    ret
-  end
-  if lt st 3
-    ret
-  end
-  if gt st 4
-    ret
-  end
-  for r 0 3
-    ry = mul r 56
-    ry = add ry cy
-    ry = sub ry 74
-    dy = sub y ry
-    if ult dy 50
-      if eq st 3
-        w = add r 1
-        call pref_set P_WIPE w
-      end
-      if eq st 4
-        if eq r 0
-          call toggle_pref P_NOLAVA
-        end
-        if eq r 1
-          call toggle_pref P_NOTIPS
-        end
-      end
-    end
-  end
-endfn
-
-fn settings_click id:i64 x:i64 y:i64
-  wx = call wget id W_X
-  wy = call wget id W_Y
-  dx = sub x wx
-  dy = sub y wy
-  dx = sub dx 28
-  if ge dx 560
-    ret
-  end
-  if lt dx 0
-    ret
-  end
-  dy = sub dy 210
-  if lt dy 0
-    ret
-  end
-  r = udiv dy 36
-  if lt r 3
-    w = add r 1
-    call pref_set P_WIPE w
-  end
-  if eq r 3
-    call toggle_pref P_NOLAVA
-  end
 endfn
 
 fn key_setup c:i64
@@ -946,23 +886,7 @@ fn shell_click x:i64 y:i64 key:i64
   H = call gget G_H
   W = call gget G_W
   if ne st ST_DESK
-    ; buttons in setup and login are all "Enter"
-    cy = shr H 1
-    by = add cy 110
-    dy = sub y by
-    cx = call card_cx
-    dx = sub x cx
-    dx = add dx 100
-    if ult dy 46
-      if ult dx 200
-        if eq st ST_SETUP
-          call do_enter_setup
-        end
-      end
-    end
-    if eq st ST_SETUP
-      call setup_rows_click x y
-    end
+    call welcome_click key
     ret
   end
   id = and key 4095
