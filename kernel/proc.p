@@ -8,6 +8,7 @@
 ; Linux: rax = number, rdi rsi rdx r10 r8 r9 = arguments, result in rax.
 ;   0 exit(code)         1 write(fd, ptr, len)     2 yield()          3 sleep(ticks)
 ;   4 getpid()           5 getcpu()                6 ticks()          7 mmap(pages) -> address
+; 8 and up: windows, events, files (kernel/usrv.p)
 ; Anything a user pointer names is translated through the caller's page tables and must be user-accessible.
 ; A fault in ring 3 (page fault, general protection, ...) ends that process with an exit status and a log line; the
 ; kernel and every other process keep running.
@@ -22,6 +23,12 @@ const P_OUTN 5
 const P_MMAP 6
 const P_MAP 7
 const P_TID 8
+; asked to end by another process or the shell: the exit status it is to get
+const P_KILL 9
+; its output goes to the Terminal that started it, not to the console
+const P_TERM 10
+; counts the processes that had this pid, so that nobody mistakes a new one for the old
+const P_GEN 11
 const PS_FREE 0
 const PS_RUN 1
 const PS_DONE 2
@@ -37,14 +44,18 @@ const E_FAULT -14
 const E_NOSYS -38
 const E_NOMEM -12
 const E_INVAL -22
+; from usrv_call only: never reaches a program
+const E_WAIT -4096
 const U_ENTRY_OFF 32
+const U_BASE 0x8000000000
+const U_DATA_MAX 4194304
 const U_STACK_TOP 0x8040000000
 const U_STACK_PAGES 16
 const U_MMAP_BASE 0x8020000000
 const U_MMAP_MAX 64
 static PROC 2048
 static POUT 4096
-static UTMP 8192
+static UIMG 262144
 
 fn pget p:i64 f:i64 -> i64
   b = static PROC
@@ -73,28 +84,74 @@ fn frame_zero pa:i64 !hw
   end
 endfn
 
-; a zeroed frame mapped into root at va; copies the bytes of image page pg (if src is set) from UTMP
-fn proc_page root:i64 va:i64 flags:i64 src:i64 pg:i64 !hw
+; a zeroed frame mapped into root at va; copies page pg of the image at address src (0: none). 1 when it worked
+fn proc_page root:i64 va:i64 flags:i64 src:i64 pg:i64 -> i64 !hw
   pa = call pmm_alloc
   if eq pa 0
-    ret
+    ret 0
   end
   call frame_zero pa
   if ne src 0
-    t = static UTMP
+    o = shl pg 12
+    o = add o src
+    t = phys o 4096
     w = phys pa 4096
-    base = shl pg 9
     for i 0 512
-      k = add base i
-      v = ld64 t k
+      v = ld64 t i
       st64 w i v
     end
   end
   call as_map root va pa flags
+  ret 1
 endfn
 
-; start a process from user image `id` on CPU aff (-1 = any); returns its pid (1..15) or a negative error
-fn proc_create id:i64 aff:i64 -> i64 !hw
+; is the image of n bytes in UIMG one that may run? The header names the addresses the program wants, and a program read from a drive
+; can say anything: outside its own part of the address space it could map pages into the kernel's
+fn uimg_ok n:i64 -> i64
+  t = static UIMG
+  if ult n 40
+    ret 0
+  end
+  m = ld32 t 0
+  if ne m 0x5253554e
+    ret 0
+  end
+  csz = ld32 t 2
+  dsz = ld32 t 3
+  cb = ld64 t 2
+  db = ld64 t 3
+  if ugt csz n
+    ret 0
+  end
+  if ult csz 40
+    ret 0
+  end
+  if ne cb U_BASE
+    ret 0
+  end
+  if ugt dsz U_DATA_MAX
+    ret 0
+  end
+  x = and db 4095
+  if ne x 0
+    ret 0
+  end
+  e = add cb csz
+  if ult db e
+    ret 0
+  end
+  if ugt db U_MMAP_BASE
+    ret 0
+  end
+  e = add db dsz
+  if ugt e U_MMAP_BASE
+    ret 0
+  end
+  ret 1
+endfn
+
+; start a process from the image of n bytes in UIMG, on CPU aff (-1 = any); returns its pid (1..15) or a negative error
+fn proc_create_img n:i64 aff:i64 -> i64 !hw
   f = call irq_save
   pid = -1
   for p 1 MAXPROC
@@ -107,16 +164,19 @@ fn proc_create id:i64 aff:i64 -> i64 !hw
   end
   r = pid
   if ge pid 0
-    t = static UTMP
-    for i 0 1024
-      st64 t i 0
-    end
-    n = call uimg_load id t
-    m = ld32 t 0
-    if ne m 0x5253554e
+    ok = call uimg_ok n
+    if eq ok 0
       r = E_INVAL
     end
     if ge r 0
+      t = static UIMG
+      src = addr t
+      ; the last page is copied whole: no bytes of an earlier program in it
+      z = add n 4095
+      z = and z -4096
+      for i n z
+        st8 t i 0
+      end
       csz = ld32 t 2
       dsz = ld32 t 3
       cb = ld64 t 2
@@ -128,34 +188,40 @@ fn proc_create id:i64 aff:i64 -> i64 !hw
       kr = call vm_kernel_cr3
       k0 = call pt_get kr 0
       call pt_set root 0 k0
+      ok = 1
       for i 0 ncode
         va = shl i 12
         va = add va cb
-        call proc_page root va 4 1 i
+        g = call proc_page root va 4 src i
+        ok = and ok g
       end
       db = ld64 t 3
       for i 0 ndata
         va = shl i 12
         va = add va db
-        call proc_page root va 0x8000000000000006 0 0
+        g = call proc_page root va 0x8000000000000006 0 0
+        ok = and ok g
       end
       sb = sub U_STACK_TOP 65536
       for i 0 U_STACK_PAGES
         va = shl i 12
         va = add va sb
-        call proc_page root va 0x8000000000000006 0 0
+        g = call proc_page root va 0x8000000000000006 0 0
+        ok = and ok g
+      end
+      for i 1 PSTRIDE
+        call pset pid i 0
       end
       call pset pid P_USED 1
       call pset pid P_PML4 root
       call pset pid P_STATE PS_RUN
-      call pset pid P_EXIT 0
-      call pset pid P_FAULT 0
-      call pset pid P_OUTN 0
       call pset pid P_MMAP U_MMAP_BASE
-      call pset pid P_MAP 0
       usp = sub U_STACK_TOP 16
       entry = add cb U_ENTRY_OFF
-      th = call thread_make entry 0 2 aff usp
+      th = -1
+      if ne ok 0
+        th = call thread_make entry 0 2 aff usp
+      end
       if lt th 0
         call as_free root
         call pset pid P_USED 0
@@ -163,12 +229,47 @@ fn proc_create id:i64 aff:i64 -> i64 !hw
       else
         call tset th T_PROC pid
         call pset pid P_TID th
+        call usrv_reset pid
         call thread_start th
       end
     end
   end
   call irq_restore f
   ret r
+endfn
+
+; the same for user image `id` built into the kernel (kernel/gen_user.py)
+fn proc_create id:i64 aff:i64 -> i64 !hw
+  f = call irq_save
+  t = static UIMG
+  for i 0 1024
+    st64 t i 0
+  end
+  n = call uimg_load id t
+  r = call proc_create_img n aff
+  call irq_restore f
+  ret r
+endfn
+
+; end a process from outside. One that runs on another CPU just now ends at that CPU's next tick
+fn proc_kill pid:i64 code:i64 !hw
+  f = call irq_save
+  u = call pget pid P_USED
+  s = call pget pid P_STATE
+  if ne u 0
+    if eq s PS_RUN
+      t = call pget pid P_TID
+      b = call t_busy t
+      if ne b 0
+        call pset pid P_KILL code
+      else
+        call pset pid P_EXIT code
+        call pset pid P_STATE PS_DONE
+        call tset t T_STATE S_DEAD
+      end
+    end
+  end
+  call irq_restore f
 endfn
 
 ; the last thread of a process is gone: give its address space back
@@ -243,6 +344,7 @@ fn sys_write pid:i64 ptr:i64 len:i64 -> i64 !hw
   o = static POUT
   base = mul pid 256
   n = call pget pid P_OUTN
+  tm = call pget pid P_TERM
   for i 0 len
     va = add ptr i
     pa = call as_user_pa root va
@@ -251,7 +353,11 @@ fn sys_write pid:i64 ptr:i64 len:i64 -> i64 !hw
     end
     w = phys pa 1
     c = ld8 w 0
-    call putc c
+    if eq tm 0
+      call putc c
+    else
+      call uout_put pid c
+    end
     if ult n 256
       k = add base n
       st8 o k c
@@ -277,7 +383,10 @@ fn sys_mmap pid:i64 npages:i64 -> i64 !hw
   for i 0 npages
     a = shl i 12
     a = add a va
-    call proc_page root a 0x8000000000000006 0 0
+    g = call proc_page root a 0x8000000000000006 0 0
+    if eq g 0
+      r = E_NOMEM
+    end
   end
   nv = shl npages 12
   nv = add nv va
@@ -334,6 +443,18 @@ fn syscall_dispatch fa:i64 !hw
   end
   if eq nr SYS_MMAP
     r = call sys_mmap pid a1
+  end
+  if uge nr 8
+    r = call usrv_call pid nr f
+    ; the call has to wait: go back to the `int 0x80` itself, so that it is asked again when the process is woken
+    if eq r E_WAIT
+      ip = ld64 f F_RIP
+      ip = sub ip 2
+      st64 f F_RIP ip
+      call tset t T_STATE S_BLOCKED
+      call sched_switch fa
+      ret
+    end
   end
   st64 f 14 r
   if ne sw 0
