@@ -109,3 +109,16 @@ fn klog_byte i:i64 -> i64
   r = ld8 kr j
   ret r
 endfn
+
+; waits on a device are measured in time, never in rounds of a loop: a round takes as long as the compiler and the processor make it.
+; 1 when more than g times 2^30 clock ticks have passed since t0 (one is a third of a second at 3 GHz)
+fn waited t0:i64 g:i64 -> i64 !hw
+  t = rdtsc
+  t = sub t t0
+  t = shr t 30
+  r = 0
+  if uge t g
+    r = 1
+  end
+  ret r
+endfn
