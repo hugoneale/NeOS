@@ -113,6 +113,16 @@ M_TILE|Tile terminals
 M_NEXTSCR|Next screen     Super+1..4
 M_SENDSCR|Move to next screen
 M_SEARCH|Search apps
+M_SHAKE|Shake to minimise
+SW_GROUP|Snap group
+TV_DESK|Desktop
+TV_NEW|New desktop
+TV_EMPTY|No open windows
+WM_RESTORE|Restore
+WM_MOVE|Move
+WM_SIZE|Size
+WM_MAXI|Maximise
+WM_ALL|On all desktops
 W_NOWIN|Open a window first
 W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet

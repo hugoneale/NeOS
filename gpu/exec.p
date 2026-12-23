@@ -52,7 +52,7 @@ endfn
 
 fn gt_w t:i64 -> i64
   if t == GT_THUMB
-    ret 116
+    ret 1080
   end
   if t <= GT_OUT
     ret gget(G_W)
@@ -85,7 +85,7 @@ fn gt_w t:i64 -> i64
 endfn
 fn gt_h t:i64 -> i64
   if t == GT_THUMB
-    ret 416
+    ret 1024
   end
   if t <= GT_OUT
     ret gget(G_H)

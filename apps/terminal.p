@@ -1591,7 +1591,7 @@ fn nsh_key win:i64 c:i64 mods:i64
     ret
   end
   if c == 200
-    as_set(win, T_SCR, imin(as_get(win, T_SCR) + 6, 100))
+    as_set(win, T_SCR, imin(imin(as_get(win, T_SCR) + 6, 100), as_get(win, T_CNT)))
     ret
   end
   if c == 201
@@ -1641,7 +1641,8 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   scr = as_get(win, T_SCR)
   ; last visible line index (the prompt takes the final row)
   rows = vis - 1
-  last = cnt - scr
+  ; scrolled further back than there are lines: nothing above the prompt
+  last = imax(cnt - scr, 0)
   vc = imin(last, rows)
   first = last - vc
   o = static TOUT

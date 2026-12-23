@@ -1333,6 +1333,24 @@ fn pw_screen_key key:i64 scr:i64 !hw
   end
 endfn
 
+; the menus of NeBoot read the arrows as 200 up, 201 down, 202 left, 203 right; the desktop and its apps as 200 left, 201 right,
+; 202 up, 203 down
+fn shell_arrows key:i64 -> i64
+  if eq key 200
+    ret 202
+  end
+  if eq key 201
+    ret 203
+  end
+  if eq key 202
+    ret 200
+  end
+  if eq key 203
+    ret 201
+  end
+  ret key
+endfn
+
 fn handle_key key:i64 !hw
   scr = call sget S_SCR
   if ne key 10
@@ -1408,6 +1426,7 @@ fn handle_key key:i64 !hw
     if eq sh 1
       ; the NeOS shell owns the keyboard now
       md = call kbd_mods
+      key = call shell_arrows key
       call shell_event 4 key md
       ret
     end
@@ -1803,6 +1822,13 @@ fn mouse_dispatch !hw
           call shell_event 2 x y
         else
           call shell_event 3 x y
+        end
+      end
+      right = and bt 2
+      wasr = and lb 2
+      if ne right wasr
+        if ne right 0
+          call shell_event 5 x y
         end
       end
       ret

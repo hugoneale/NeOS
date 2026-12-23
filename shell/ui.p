@@ -347,20 +347,12 @@ fn draw_window fb:buf id:i64
     call plain_app x y w a
   end
   md = call wget id W_MODE
-  if eq md M_NORMAL
-    ; the edges that change its size
-    t = add x w
-    t = sub t 5
-    u = add y TITLEH
-    v = sub h TITLEH
-    call cur_area t u 5 v CU_EW
-    t = add y h
-    t = sub t 5
-    call cur_area x t w 5 CU_NS
-    t = sub t 11
-    u = add x w
-    u = sub u 16
-    call cur_area u t 16 16 CU_NWSE
+  sz = call wm_docked id
+  if ne md M_MAX
+    if eq sz 0
+      ; the edges that change its size
+      call rsz_cursors x y w h
+    end
   end
   if lt al 255
     ; al is 0..255; the blend wants 0..256
@@ -381,6 +373,10 @@ fn draw_windows fb:buf
       if ne u 0
         if ne m 0
           z = call wget i W_Z
+          sk = call ov 13
+          if ne sk 0
+            z = 0
+          end
           if gt z last
             if lt z bz
               bz = z
@@ -507,6 +503,9 @@ fn menu_item m:i64 i:i64 -> i64
     end
     if eq i 6
       k = T_M_DOCK
+    end
+    if eq i 7
+      k = T_M_SHAKE
     end
   end
   if eq m 5
@@ -755,52 +754,32 @@ fn draw_preview fb:buf
   W = call gget G_W
   ay = call wa_y
   ah = call wa_h
-  hw = shr W 1
-  hh = shr ah 1
   x = 8
   y = add ay 8
   w = sub W 16
   h = sub ah 16
-  if eq p M_LEFT
-    w = sub hw 12
-  end
-  if eq p M_RIGHT
-    x = add hw 4
-    w = sub hw 12
-  end
-  if eq p M_TL
-    w = sub hw 12
-    h = sub hh 12
-  end
-  if eq p M_TR
-    x = add hw 4
-    w = sub hw 12
-    h = sub hh 12
-  end
-  if eq p M_BL
-    w = sub hw 12
-    y = add ay hh
-    y = add y 4
-    h = sub hh 12
-  end
-  if eq p M_BR
-    x = add hw 4
-    w = sub hw 12
-    y = add ay hh
-    y = add y 4
-    h = sub hh 12
-  end
   if ge p M_DOCKR
-    d = call gget G_DRAG
-    a = call wget d W_APP
-    w = call pn_width a
-    y = add ay DOCKM
-    h = sub ah DOCKM
-    h = sub h DOCKM
-    x = DOCKM
-    if eq p M_DOCKR
-      x = sub W w
-      x = sub x DOCKM
+    if le p M_DOCKL
+      d = call gget G_DRAG
+      a = call wget d W_APP
+      w = call pn_width a
+      y = add ay DOCKM
+      h = sub ah DOCKM
+      h = sub h DOCKM
+      x = DOCKM
+      if eq p M_DOCKR
+        x = sub W w
+        x = sub x DOCKM
+      end
+    else
+      x = call zone_x p
+      x = add x 6
+      y = call zone_y p
+      y = add y 6
+      w = call zone_w p
+      w = sub w 12
+      h = call zone_h p
+      h = sub h 12
     end
   end
   call sty 16 0xc8102e 46
@@ -854,6 +833,9 @@ fn shell_draw fb:buf
   call fx_init W H
   t = call gget G_TICK
   call fxset FX_T t
+  if eq st ST_DESK
+    call th_capture
+  end
   call wallpaper fb t
   call ux_clear
   call cur_clear
@@ -881,6 +863,7 @@ fn shell_draw fb:buf
     call desk_topleft
     call desk_topright
     call desk_bottom
+    call ov_draw
     ; the start menu rises in and sinks away on its own clock
     s = call gget G_START
     now = call mo_clock
