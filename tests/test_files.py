@@ -46,12 +46,15 @@ class Drive:
             else: out[p] = hashlib.sha256(s.data(ino)).hexdigest()
         return out
 
-def saved(q, n, dots):
-    """wait until everything typed so far is on the drive: a save that starts after now, and none failed"""
-    t = time.time()
-    while q.dbg().count('S0') <= n and time.time() - t < 240: time.sleep(0.5)
-    print('     saved in %d s, %d pictures drawn meanwhile' % (time.time() - t, q.count('.') - dots)); time.sleep(3)
-    return q.dbg().count('S0') > n
+def saved(q, dots):
+    """wait until everything typed so far is on the drive: saves come 1.5 s after a change and one may have been under way while the last
+    line was typed, so the last one is the one after which none follows for ten seconds"""
+    t = last = time.time(); n = q.dbg().count('S0'); done = 0
+    while time.time() - last < (10 if done else 120):
+        time.sleep(0.5); c = q.dbg().count('S0')
+        if c > n: n, done, last = c, 1, time.time()
+    print('     saved in %d s, %d pictures drawn meanwhile' % (last - t, q.count('.') - dots))
+    return 'S0' in q.dbg()[q.dbg().rindex('S'):]
 def line(q, text): q.typ(text); q.press('ret', settle=0.7)
 def terminal(q): q.sign_in(ACC); q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
 
@@ -65,8 +68,8 @@ try:
     terminal(q)
     for t in ('mkdir t', 'cp Documents t', 'cp Pictures p1', 'cp p1 p2', 'cp p2 p1', 'cp p1 p3'): line(q, t)
     for i in range(5):
-        n = q.count('S0'); line(q, 'cp t u%d' % i); line(q, 'cp u%d t' % i)
-    check(saved(q, n, q.count('.')), 'everything is saved'); q.shot('build/files-1.ppm')
+        line(q, 'cp t u%d' % i); line(q, 'cp u%d t' % i)
+    check(saved(q, q.count('.')), 'everything is saved'); q.shot('build/files-1.ppm')
 finally: open('build/files-boot1.log', 'w').write(q.dbg()); q.close()
 one = Drive(D).tree(); mine = {p: h for p, h in one.items() if p.startswith('/home/neo/')}
 base = {p.split('/', 3)[3]: h for p, h in mine.items() if p.split('/')[3] in ('Pictures', 'Documents')}
@@ -82,8 +85,8 @@ check(not wrong, 'every copy is the same as the first: %s' % wrong[:3])
 q = Q(None, kernel='build/neos-os.bin', extra=NVME)
 try:
     q.wait_for('A', 1, 90); time.sleep(1); q.typ(PW); q.press('ret'); t0 = time.time(); q.wait_for('L', 1, 240); print('     read back in %d s' % (time.time() - t0)); q.wait_for('p1', 1, 120); time.sleep(12)
-    terminal(q); n = q.count('S0'); line(q, 'echo later > later.txt'); line(q, 'rm t/Documents/welcome.txt'); line(q, 'mv u4 moved')
-    check(saved(q, n, q.count('.')), 'saved again'); q.shot('build/files-2.ppm')
+    terminal(q); line(q, 'echo later > later.txt'); line(q, 'rm t/Documents/welcome.txt'); line(q, 'mv u4 moved')
+    check(saved(q, q.count('.')), 'saved again'); q.shot('build/files-2.ppm')
 finally: open('build/files-boot2.log', 'w').write(q.dbg()); q.close()
 two = Drive(D).tree(); want = {p.replace('/neo/u4/', '/neo/moved/'): h for p, h in one.items() if p.startswith('/home/') and p != '/home/neo/t/Documents/welcome.txt'}
 got = {p: h for p, h in two.items() if p.startswith('/home/') and p != '/home/neo/later.txt'}
