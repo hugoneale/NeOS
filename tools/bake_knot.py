@@ -3,18 +3,21 @@
    tools/bake_knot.py [OUT_DIR]     -> OUT_DIR/knot.bin (default assets/), and pictures to look at when OUT_DIR is given
 Needs numpy, moderngl, Pillow and P-Type; a software OpenGL is enough (about half a minute). The result is in the repository, so only
 someone who changes the shape or the light has to run this.
-With a 3D card NeOS traces the glass itself, as fine as the screen. Without one it uses the smaller picture made here, by the
+With a 3D card NeOS traces the glass itself, as fine as the screen. Without one it uses the picture made here, by the
 same shader (gpu/logo.py trace), so that both show the same glass. Parts of the file, each from a multiple of 8 bytes on; the first
 nine numbers say where they start:
   0 first guesses for the knot's angle, 64 x 36 x 12 cells side by side, one byte each (256 is a turn)
   1 the pull along and across the tube and what the lamp and the air do there: 512 places of the knot, then of the ribbon; 4 x i16, 4096 is 1
-  2 front: the light the glass throws back, 960 x 540, runs of blue green red 0
-  3 through: the light behind it, as the clear liquid colours it
-  4 the way through the lava's room of the first tube, 480 x 270, runs of 32 bits: place along (16 bits), across, deep (0..255 for -1..1)
+  2 front: the light the glass throws back, 1920 x 1080: blue green red, and how much of the pixel is glass (0..7)
+  3 through: the light behind it, as the clear liquid colours it: blue green red
+  4 the way through the lava's room of the first tube, 960 x 540: place along (16 bits), across, deep (0..255 for -1..1)
   5 the rest of it: change along (127 is none, 1/508 a step), across and deep at the far end, length (7 bits, 1/300 a step), top bit: ribbon
   6 7 the same for the second tube. All four reach two pixels past the glass
   8 the first moment of the lava, from shell/fluid.p itself after three minutes: lava and warmth of the knot, then of the ribbon; 512 x 32 x i16, 16384 is 1
-A row of pixels is packed as runs: u16 empty pixels, u16 pixels that follow, the pixels ... until the row is full."""
+Parts 2 to 7 are packed. Four u32 say where in the part the rows, the numbers and the glass start, and 0. Rows: u16 empty pixels, u16 pixels that
+follow ... until the row is full. Numbers, half a byte at a time, for the values of each pixel in turn: how far the value is from the middle
+of the pixels to the left and above (above alone or left alone where the other is empty, 0 without both), as 0 -1 1 -2 2 ...; 0..10 as they are,
+11 all values of this pixel are 0, 12..14 and another half: 11 + 16 (first - 12) + second, 15: four halves follow, highest first. Glass, part 2 only: u32 pixels << 8 | value"""
 import math, os, struct, sys
 import tempfile
 import numpy as np, moderngl
@@ -23,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.ins
 import logo, fluid
 from shader_ir import V, packed
 
-W, H, SS = 960, 540, 4
+SS = 4                                          # rays a pixel, each way
 GX, GY, GZ = 64, 36, 12
 CELLS = 512
 
@@ -83,16 +86,30 @@ def pull():
         out.append(np.stack([at(-D[:, 1]), at(-A[:, 1]), np.roll(sm(.34, .10) - sm(.66, .90), 20), y], 1))      # the lamp stands a little to one side: the lava goes round
     return np.round(np.concatenate(out) * 4096).astype('<i2')
 
-def rle(img):
-    out = bytearray()
-    for row in img:
-        on = np.flatnonzero(np.diff(np.concatenate([[0], (row != 0).astype(int), [0]]))).reshape(-1, 2); x = 0; runs = []
-        for a, b in on:                         # gaps of a pixel or two are not worth a new run
-            if runs and a - runs[-1][1] < 2: runs[-1][1] = b
-            else: runs.append([a, b])
-        for a, b in runs: out += struct.pack('<2H', a - x, b - a) + row[a:b].astype('<u4').tobytes(); x = b
-        if x < len(row): out += struct.pack('<2H', len(row) - x, 0)
-    return bytes(out)
+FIELDS = {2: (8, 8, 8), 3: (8, 8, 8), 4: (16, 8, 8), 5: (8, 8, 8, 8), 6: (16, 8, 8), 7: (8, 8, 8, 8)}       # bits of each value, lowest first
+def pack(on, img, bits, cover=None):
+    """on: which pixels are there"""
+    rows, h, w = bytearray(), *on.shape
+    for row in on:
+        e = np.flatnonzero(np.diff(np.concatenate([[0], row.astype(int), [0]]))).reshape(-1, 2); x = 0
+        for a, b in e: rows += struct.pack('<2H', a - x, b - a); x = b
+        if x < w: rows += struct.pack('<2H', w - x, 0)
+    there = on & (img != 0); left, up = np.zeros_like(on), np.zeros_like(on); left[:, 1:], up[1:] = there[:, :-1], there[:-1]; z, at = [], 0
+    for n in bits:
+        v = (img >> at & (1 << n) - 1).astype(np.int64); at += n
+        l, u = np.zeros_like(v), np.zeros_like(v); l[:, 1:], u[1:] = v[:, :-1], v[:-1]
+        d = v - np.where(left & up, l + u >> 1, np.where(left, l, np.where(up, u, 0))); m = 1 << n
+        d = (d + m // 2) % m - m // 2; z.append(np.where(d < 0, -2 * d - 1, 2 * d)[on])
+    z = np.stack(z, 1).ravel(); half = np.full((len(z), 5), -1, np.int8)
+    a, b, c = z < 11, (z >= 11) & (z < 59), z >= 59
+    half[a, 0] = z[a]; half[b, 0] = 12 + (z[b] - 11) // 16; half[b, 1] = (z[b] - 11) % 16; half[c, 0] = 15
+    for k in range(4): half[c, 1 + k] = z[c] >> 12 - 4 * k & 15
+    still = np.repeat(z.reshape(-1, len(bits)).max(1) == 0, len(bits)); half[still] = -1; half[::len(bits)][still[::len(bits)], 0] = 11
+    q = half[half >= 0].astype(np.uint8); q = np.pad(q, (0, len(q) & 1)); num = (q[::2] | q[1::2] << 4).tobytes()
+    rows += b'\0' * (-len(rows) % 4); num += b'\0' * (-len(num) % 4); cov = b''
+    if cover is not None:
+        c = cover[on].astype(np.uint32); e = np.flatnonzero(np.diff(c)) + 1; e = np.concatenate([[0], e, [len(c)]]); cov = (np.diff(e).astype('<u4') << 8 | c[e[:-1]]).astype('<u4').tobytes()
+    return struct.pack('<4I', 16, 16 + len(rows), 16 + len(rows) + len(num), 0) + rows + num + cov
 
 class Stage:
     """runs the shaders of gpu/logo.py as NeOS does"""
@@ -114,41 +131,37 @@ class Stage:
             if 's%d' % i in p: t.use(i); p['s%d' % i] = i
         fb = b.gl.framebuffer(outs); fb.use(); b.va[name].render(vertices=3); b.gl.finish(); fb.release()
     def read(b, t): return np.frombuffer(t.read(), np.float32).reshape(t.height, t.width, -1)
-    def trace(b, ss, scale=1):
-        """front, through (averaged), four pictures of the ways. scale: pixels of the 1920 x 1080 painting to one of these"""
+    def trace(b, ss):
+        """front, through (averaged; the fourth value of front: how much of the pixel is glass), four pictures of the ways, and these for every second pixel"""
         g = b.tex(guesses()[..., None], 'f1'); outs = [b.gl.texture((b.w, b.h), 4, dtype='f4') for _ in range(6)]; acc = 0
-        n = b.pr['trace']
-        for j in range(ss * ss + 1):
-            x, y = (.5, .5) if j == 0 else ((((j - 1) % ss) + .5) / ss, ((j - 1) // ss + .5) / ss)
-            b.run('trace', outs, [g], {2: (x, y, 1)})
-            if j == 0: ways = [b.read(t).copy() for t in outs[2:]]
-            else: acc = acc + np.stack([b.read(t) for t in outs[:2]]) / ss ** 2
-        return [acc[0], acc[1]] + ways
+        for j in range(ss * ss):
+            b.run('trace', outs, [g], {2: ((j % ss + .5) / ss, (j // ss + .5) / ss, 1)})
+            f, u, e = (b.read(t).copy() for t in outs[:3]); f[..., 3] = (e[..., 3] > 0) | (f[..., :3].sum(-1) > 0); acc = acc + np.stack([f, u]) / ss ** 2
+        ways = []
+        for x in (.5, 1.):
+            b.run('trace', outs, [g], {2: (x, x, 1)}); ways.append([b.read(t).copy() for t in outs[2:]])
+        return [acc[0], acc[1]] + ways[0], [a[::2, ::2] for a in ways[1]]
 def roll(c): return c / (1 + np.maximum(c.max(-1, keepdims=True) - .7, 0) * .75)
-"""the shader counts in pixels of the painting: a smaller picture is traced by a shader that has been told so"""
-
 def main():
     look = sys.argv[1] if len(sys.argv) > 1 else None
-    full = Stage(1920, 1080); t = full.trace(SS // 2)
-    small = lambda a: a.reshape(H, 2, W, 2, -1).mean((1, 3))
-    rng = np.random.default_rng(1); noise = (rng.random((H, W, 1)) - .5) * .9
-    tint = np.exp2((t[2][..., 3:] + t[4][..., 3:]) * (-.072, -1.298, -1.154))      # as lamp does
-    q = lambda a: np.clip(np.floor(roll(a[..., :3]) * 255 + .5 + noise), 0, 255).astype(np.uint32)
+    full = Stage(1920, 1080); t, half = full.trace(SS)
+    q = lambda a: np.clip(np.floor(roll(a[..., :3]) * 255 + .5), 0, 255).astype(np.uint32)
     word = lambda a: a[..., 2] | a[..., 1] << 8 | a[..., 0] << 16
-    glass = (small(t[2][..., 3:] > 0) + small(t[0][..., :3]).sum(-1, keepdims=True) > 0)[..., 0]
-    parts = [guesses().tobytes(), pull().tobytes(), rle(np.where(glass, word(q(small(t[0]))) | 1 << 24, 0)), rle(np.where(glass, word(q(small(t[1][..., :3] * tint))) | 1 << 24, 0))]
+    tint = np.exp2((t[2][..., 3:] + t[4][..., 3:]) * (-.072, -1.298, -1.154))      # as lamp does
+    glass = t[0][..., 3] > 0
+    parts = [guesses().tobytes(), pull().tobytes(), pack(glass, word(q(t[0])), FIELDS[2], np.round(t[0][..., 3] * 7)), pack(glass, word(q(t[1][..., :3] * tint)), FIELDS[3])]
     byte = lambda a: np.clip(np.round(a * 127.5 + 127.5), 0, 255).astype(np.uint32)
-    for k in (2, 4):
-        e, x = (np.stack([a[y::4, z::4] for y, z in ((1, 1), (1, 2), (2, 1), (2, 2))]) for a in t[k:k + 2])
-        l = e[..., 3].mean(0); pick = e[..., 3].argmax(0)
-        e, x = (np.take_along_axis(a, pick[None, ..., None], 0)[0] for a in (e, x)); on = l > .003
+    outside = ~(half[0][..., 3] > .003)
+    for k in (0, 2):
+        e, x = half[k].copy(), half[k + 1].copy(); l = e[..., 3]; on = l > .003
         for _ in range(2):                      # a little past the edge of the glass: NeOS smooths between these pixels
             for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-                f = lambda a: np.roll(a, (dy, dx), (0, 1)); put = f(on) & ~on
-                e[put], x[put], l[put] = f(e)[put], f(x)[put], f(l)[put]; on = on | put
-        n = np.clip(np.round(l * 300), 1, 127).astype(np.uint32)
-        parts += [rle(np.where(on, (np.round(e[..., 0] * 65536).astype(np.int64) & 65535).astype(np.uint32) | byte(e[..., 1]) << 16 | byte(e[..., 2]) << 24, 0)),
-                  rle(np.where(on, np.clip(np.round(x[..., 0] * 508 + 127), 0, 255).astype(np.uint32) | byte(e[..., 1] + x[..., 1]) << 8 | byte(e[..., 2] + x[..., 2]) << 16 | n << 24 | (x[..., 3] > .5).astype(np.uint32) << 31, 0))]
+                f = lambda a: np.roll(a, (dy, dx), (0, 1)); put = f(on) & ~on & outside
+                e[put], x[put] = f(e)[put], f(x)[put]; on = on | put
+        n = np.clip(np.round(e[..., 3] * 300), 1, 127).astype(np.uint32)
+        parts += [pack(on, (np.round(e[..., 0] * 65536).astype(np.int64) & 65535).astype(np.uint32) | byte(e[..., 1]) << 16 | byte(e[..., 2]) << 24, FIELDS[4 + k]),
+                  pack(on, np.clip(np.round(x[..., 0] * 508 + 127), 0, 255).astype(np.uint32) | byte(e[..., 1] + x[..., 1]) << 8 | byte(e[..., 2] + x[..., 2]) << 16 | n << 24 | (x[..., 3] > .5).astype(np.uint32) << 31, FIELDS[5 + k])]
+        print('pixels with lava', on.sum())
     with tempfile.TemporaryDirectory() as d:
         g = pull(); l = fluid.Lava(fluid.build(os.path.join(d, 'lava')), g, *fluid.drops(g)); a = l.run(3600); cells = l.picture(); l.close()
         parts.append(fluid.pack(a['lava'][:, :, 1:33] / 65536, a['warmth'][:, :, 1:33] / 65536))

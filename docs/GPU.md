@@ -61,8 +61,9 @@ more for each, an eighth of the screen a frame (3 more on a slow card). What is 
 light behind it, and the way each pixel looks through the lava in up to two tubes. For every picture the card then walks these
 ways through the lava as it is now and lights it.
 
-**Without a card** the glass comes from `assets/knot.bin`, at half size, made by the same shader (`tools/bake_knot.py`), and the
-processor lights the same lava along the way of every fourth pixel (`shell/lava.p`). The file also holds what the engine needs:
+**Without a card** the glass comes from `assets/knot.bin`, at 1920 x 1080, made by the same shader (`tools/bake_knot.py`), and
+the processor lights the same lava along the way of every second pixel across and down, a quarter of them in each picture
+(`shell/lava.p`). Where neighbouring ways break off from each other their light is mixed, so that edges stay smooth. The file also holds what the engine needs:
 how the tubes lie, where they are warmed, and a first moment of the lava. Run the tool after a change of the shape, the light
 or the heat.
 
