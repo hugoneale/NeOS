@@ -135,6 +135,10 @@ fn ux_ring x:i64 y:i64 w:i64 h:i64 col:i64
     r = 14
   end
   fx_rect(x, y, w, h, r)
+  if gq_on() != 0
+    gq_ring(col)
+    ret
+  end
   W = gget(G_W)
   H = gget(G_H)
   x0 = clamp(x - 1, 0, W)

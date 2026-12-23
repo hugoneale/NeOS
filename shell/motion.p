@@ -119,6 +119,11 @@ endfn
 
 ; remember a rectangle of the frame (what is behind a window that is about to be drawn)
 fn snap_rect x:i64 y:i64 w:i64 h:i64
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_snap x y w h
+    ret
+  end
   fb = static FB
   sn = static SNAP
   x0 = and x -2
@@ -143,6 +148,11 @@ endfn
 
 ; fade what was drawn over the remembered rectangle in: al 0 leaves the snapshot, 256 keeps the drawing
 fn blend_rect x:i64 y:i64 w:i64 h:i64 al:i64
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_blend x y w h al
+    ret
+  end
   fb = static FB
   sn = static SNAP
   x0 = and x -2
@@ -230,6 +240,12 @@ endfn
 
 ; keep the frame that is on screen now (the next frames fade from it to whatever is drawn)
 fn xfade_keep
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_set 12 1
+    call mo_set mo.scr_a 0
+    ret
+  end
   fb = static FB
   old = static XOLD
   m = mul SW SH
@@ -279,6 +295,11 @@ endfn
 fn xfade_apply
   a = call xfade_alpha
   if ge a 256
+    ret
+  end
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_set 20 a
     ret
   end
   fb = static FB

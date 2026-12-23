@@ -201,6 +201,10 @@ fn lq_drop x:i64 y:i64 amp:i64
   lq_init()
   gx = clamp(x / 8, 3, LQ_W - 4)
   gy = clamp(y / 4, 4, LQ_H - 5)
+  if gq_get(23) != 0
+    gq_drop(gx, gy, amp)
+    ret
+  end
   a = static LQA
   if lq_buf(0) == 1
     a = static LQB
@@ -444,6 +448,22 @@ fn lq_draw fb:buf ms:i64 dark:i64
   lq_droplet(fb, ms, DR_Y + 96 - bob, 70)
 endfn
 
+; the same for the GPU, on the painting's rows from y0 down
+fn lq_draw_gpu ms:i64 dark:i64 y0:i64
+  lq_init()
+  s = static LQS
+  if s.u64[6] != dark + 1
+    s.u64[6] = dark + 1
+    en_paint(dark)
+    gq_up(GT_ENV, 0, 0, (EN_W << 16) | EN_H, EN_W * 4)
+  end
+  lq_run(ms)
+  oy = (1080 - gget(G_H)) / 2
+  ox = (1920 - gget(G_W)) / 2
+  y0 = clamp(y0 - oy, 0, gget(G_H))
+  gq_water(ms, fx_sin(ms / 40) / 8 + 1024, fx_sin(ms / 3) * 7 / 4096, y0, ox, oy)
+endfn
+
 fn lq_calm on:i64
   s = static LQS
   s.u64[7] = on
@@ -461,8 +481,13 @@ fn lq_run ms:i64
     end
     if n > 0
       s.u64[5] = ms
-      for k 0 n
-        lq_step()
+      if gq_on() != 0
+        gq_set(13, gq_get(13) + n)
+        s.u64[4] = s.u64[4] + n
+      else
+        for k 0 n
+          lq_step()
+        end
       end
       ; now and then a drop of its own
       st = s.u64[4]

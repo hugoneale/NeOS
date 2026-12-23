@@ -275,6 +275,21 @@ fn gl_rim fb:buf px:i64 py:i64 d:i64 body:i64
   end
 endfn
 
+; the same tint rules as below, noted for the GPU
+fn glass_gpu x:i64 y:i64 w:i64 h:i64 B:i64
+  th = ss_get(S_THEME)
+  fx_rect(x, y, w, h, gv(8))
+  tint = fxget(FX_TINT)
+  al = imax(fxget(FX_ALPHA), th_data(th, 2))
+  if th == TH_CLEAN
+    tint = th_data(th, 4)
+  end
+  if ss_get(S_CONTRAST) != 0
+    al = 250
+  end
+  gq_glass(tint, al, B)
+endfn
+
 fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   W = gget(G_W)
   H = gget(G_H)
@@ -291,6 +306,11 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   if th == TH_MARBLE
     if ss_get(S_CONTRAST) == 0
       if gget(G_STAGE) == ST_DESK
+        if gq_on() != 0
+          fx_rect(x, y, w, h, r)
+          gq_stone()
+          ret
+        end
         theme_stone(fb, x, y, w, h)
         fx_rect(x, y, w, h, r)
         ret
@@ -303,6 +323,10 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
     B = 12
   end
   gv_set(9, B)
+  if gq_on() != 0
+    glass_gpu(x, y, w, h, B)
+    ret
+  end
   gl_keep(fb, x - B, y - B, x + w + B, y + B * 2)
   gl_keep(fb, x - B, y + h - B * 2, x + w + B, y + h + B)
   gl_keep(fb, x - B, y + B * 2, x + B * 2, y + h - B * 2)
@@ -398,6 +422,10 @@ endfn
 ; soft shadow around the current fx_rect: offset dy, spread s, darkness a (0..256). Only what shows outside the
 ; panel is painted, so it costs the area of a frame, not of the whole panel.
 fn glass_shadow fb:buf dy:i64 s:i64 a:i64
+  if gq_on() != 0
+    gq_shadow(dy, s, a)
+    ret
+  end
   W = gget(G_W)
   H = gget(G_H)
   rx = fxget(FX_RX)

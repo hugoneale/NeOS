@@ -65,6 +65,13 @@ fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
   adv = ld16 a q
   x0 = add x bx
   y0 = add y by
+  gpu = call gq_on
+  if ne gpu 0
+    wh = shl w 16
+    wh = or wh h
+    call gq_glyph off x0 y0 wh col
+    ret adv
+  end
   for j 0 h
     yy = add y0 j
     if ult yy gh
@@ -159,6 +166,13 @@ endfn
 
 ; ---- images: premultiplied 0xAARRGGBB, global alpha ga 0..256
 fn img ofs:i64 x:i64 y:i64 w:i64 h:i64 ga:i64
+  gpu = call gq_on
+  if ne gpu 0
+    wh = shl w 16
+    wh = or wh h
+    call gq_image ofs x y wh ga
+    ret
+  end
   gw = call gfx_w
   gh = call gfx_h
   fb = static FB

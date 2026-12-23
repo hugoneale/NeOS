@@ -107,6 +107,11 @@ fn disc fb:buf cx:i64 cy:i64 r:i64
   col = call gget G_SC
   a = call gget G_SA
   call fx_rect x y d d r
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_fill col a
+    ret
+  end
   call fx_fill fb col a
 endfn
 
@@ -115,6 +120,11 @@ fn flat fb:buf x:i64 y:i64 w:i64 h:i64
   col = call gget G_SC
   a = call gget G_SA
   call fx_rect x y w h r
+  gpu = call gq_on
+  if ne gpu 0
+    call gq_fill col a
+    ret
+  end
   call fx_fill fb col a
 endfn
 

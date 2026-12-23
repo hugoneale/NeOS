@@ -78,7 +78,9 @@ fn th_gold x:i64 y:i64 -> i64
   ret c
 endfn
 
+; on the GPU the top byte carries the grain theme_stone gives its gold edge
 fn th_paint_marble y0:i64 y1:i64
+  grain = gq_on()
   w = static THW
   for y y0 y1
     row = y * 1920
@@ -134,6 +136,9 @@ fn th_paint_marble y0:i64 y1:i64
             end
           end
         end
+      end
+      if grain != 0
+        c = c | (th_nz(x + y, y, 90) << 24)
       end
       w.u32[row + x] = c
     end
@@ -306,6 +311,9 @@ endfn
 ; ---------------------------------------------------------------- wallpaper
 fn theme_wall fb:buf ms:i64
   theme_paint(fb, ms)
+  if gq_on() != 0
+    ret
+  end
   ; wallpapers are painted at 1920 x 1080; a smaller screen shows the middle of the painting, moved up row by row
   W = gget(G_W)
   H = gget(G_H)
@@ -318,6 +326,23 @@ fn theme_wall fb:buf ms:i64
         fb.u32[d + i] = fb.u32[s + i]
       end
     end
+  end
+endfn
+
+; the painted rows for the GPU: a smaller screen shows the middle of the painting
+fn theme_gpu ms:i64 done:i64
+  oy = (1080 - gget(G_H)) / 2
+  ox = (1920 - gget(G_W)) / 2
+  live = 0
+  if ms != 0
+    if done >= 1080
+      lq_run(ms)
+      live = 1
+    end
+  end
+  y1 = clamp(done - oy, 0, gget(G_H))
+  if y1 > 0
+    gq_paint(live, y1, ox, oy)
   end
 endfn
 
@@ -334,8 +359,13 @@ fn theme_paint fb:buf ms:i64
       t = TH_CLEAN
     end
   end
+  gpu = gq_on()
   if t == TH_PLASMA
-    lq_draw(fb, ms, ss_get(S_DARK))
+    if gpu != 0
+      lq_draw_gpu(ms, ss_get(S_DARK), 0)
+    else
+      lq_draw(fb, ms, ss_get(S_DARK))
+    end
     ret
   end
   s = static THS
@@ -354,10 +384,21 @@ fn theme_paint fb:buf ms:i64
       th_paint_marble(done, next)
     end
     s.u64[5] = next
+    if gpu != 0
+      gq_up(GT_PAINT, done * 7680, done, (1920 << 16) | (next - done), 7680)
+    end
     done = next
     if done < H
-      lq_draw(fb, ms, ss_get(S_DARK))
+      if gpu != 0
+        lq_draw_gpu(ms, ss_get(S_DARK), done)
+      else
+        lq_draw(fb, ms, ss_get(S_DARK))
+      end
     end
+  end
+  if gpu != 0
+    theme_gpu(ms, done)
+    ret
   end
   w = static THW
   n = 1920 * done / 2

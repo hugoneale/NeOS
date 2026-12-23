@@ -29,7 +29,16 @@ fn vrd ino:i64 off:i64 n:i64 -> i64
   ret v
 endfn
 
+; counts pictures loaded, so the GPU knows when to fetch a new one
+static VSER 8
+fn view_serial -> i64
+  s = static VSER
+  ret s.u64[0]
+endfn
+
 fn view_load win:i64 ino:i64
+  vs = static VSER
+  vs.u64[0] = vs.u64[0] + 1
   as_set(win, I_INO, ino)
   as_set(win, I_ERR, 0)
   as_set(win, I_ZOOM, 0)
@@ -259,6 +268,14 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     x1 = imin(ox + dw, vx + vw - 4)
     y0 = imax(oy, vy + 4)
     y1 = imin(oy + dh, vy + vh - 4)
+    if gq_on() != 0
+      if x1 > x0
+        if y1 > y0
+          gq_picture(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), (iw << 16) | ih, view_serial())
+        end
+      end
+      y1 = y0
+    end
     for py y0 y1
       sy = (py - oy) * 100 / z
       rowb = sy * IMW
