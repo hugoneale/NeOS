@@ -99,22 +99,29 @@ def two():
         both(lambda q: q.first())
         time.sleep(8)                                          # four tries for a lease, then an address of its own
         cmd(a, 'devices show'); until(a, 'd1'); cmd(b, 'devices find'); check(until(b, 'f1', t=55), 'the searching one finds the visible one'); cmd(b, 'devices', 2); shot(b, 'dev-found')
-        cmd(b, 'devices pair 1'); ok = until(a, 'd3') and until(b, 'd3')
+        cmd(a, 'devices show')                                 # visible for two minutes from now on: a slow machine needs them
+        cmd(b, 'devices pair 1'); ok = until(a, 'd3', t=90) and until(b, 'd3')
         check(ok and digits(a) == digits(b), 'two NeOS on one cable find each other and show the same digits: %s %s' % (digits(a), digits(b)))
         cmd(a, 'devices yes'); check('d5' not in a.dbg() + b.dbg(), 'one yes is not enough')
-        cmd(b, 'devices yes'); check(until(a, 'd5') and until(b, 'd5'), 'paired after both')
-        time.sleep(8); cmd(a, 'devices send 1 hello neighbour'); cmd(b, 'devices send 1 hello yourself'); time.sleep(8)
+        cmd(b, 'devices yes'); check(until(a, 'd5', t=90) and until(b, 'd5'), 'paired after both')
+        until(a, 't1', t=90); until(b, 't1', t=90); cmd(a, 'devices send 1 hello neighbour'); cmd(b, 'devices send 1 hello yourself'); time.sleep(8)
         both(lambda q: (cmd(q, 'ls Devices'), cmd(q, 'devices')))
         cmd(a, 'chat quack make it look like windows xp', 3); cmd(a, 'look keep'); cmd(a, 'devices look 1'); time.sleep(8)
-        cmd(b, 'devices'); shot(b, 'dev-offer'); cmd(b, 'devices take', 3); shot(b, 'dev-taken'); shot(a, 'dev-two')
         px = lambda n: Image.open('build/dev-%s.png' % n).getpixel((466, 20))       # the lit workspace button has the accent colour
+        cmd(b, 'devices'); shot(b, 'dev-offer'); shot(a, 'dev-two')
+        for i in range(6):                                     # the offer takes a while on a slow machine
+            cmd(b, 'devices take', 3); shot(b, 'dev-taken')
+            if px('taken') == px('two'): break
+            time.sleep(5)
         check(px('offer') != px('two') == px('taken'), 'an agent changed the look when asked, and the other device tries it: %s, %s, %s' % (px('offer'), px('two'), px('taken')))
         time.sleep(3); both(lambda q: q.close()); open('build/dev-a.log', 'w').write(a.dbg()); open('build/dev-b.log', 'w').write(b.dbg())
         a = Vm('a', net(1, 'listen'), new=False); time.sleep(1); b = Vm('b', net(2, 'connect'), new=False)
-        both(lambda q: q.again()); time.sleep(20)
+        both(lambda q: q.again()); until(a, 't1', t=90); until(b, 't1', t=90)
         both(lambda q: cmd(q, 'devices', 3)); shot(a, 'dev-again-a'); shot(b, 'dev-again-b')
         check('t1' in a.dbg() and 't1' in b.dbg(), 'after a restart they find each other again')
     finally:
+        if fails:
+            for q in (a, b): print(q.dbg()[-1500:])
         a.close(); b.close()
 
 which = [w for w in sys.argv[1:] if w in ('peer', 'two')] or ['peer', 'two']

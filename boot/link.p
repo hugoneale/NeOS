@@ -684,7 +684,7 @@ fn ln_pair_ask ip:i64 !hw
   call mem_copy x p1 32
   ok = call ln_tx s o 33
   if ne ok 0
-    ok = call ln_rx s p2 112 5
+    ok = call ln_rx s p2 112 15
   end
   if ne ok 0
     ok = call ln_tx s p3 112
@@ -709,14 +709,14 @@ fn ln_pair_serve s:i64 !hw
   p1 = call lkm M_P1
   p2 = call lkm M_P2
   p3 = call lkm M_P3
-  ok = call ln_rx s p1 32 5
+  ok = call ln_rx s p1 32 15
   if ne ok 0
     call ln_eph
     call ln_hello M_P2
     ok = call ln_tx s p2 112
   end
   if ne ok 0
-    ok = call ln_rx s p3 112 5
+    ok = call ln_rx s p3 112 15
   end
   if eq ok 0
     ; still visible: somebody only knocked
@@ -1035,7 +1035,7 @@ fn ln_talk r:i64 !hw
     end
     x = add t 64
     if ne ok 0
-      ok = call ln_rx s x 32 5
+      ok = call ln_rx s x 32 10
     end
     if ne ok 0
       ok = call ln_keys 0 r x
