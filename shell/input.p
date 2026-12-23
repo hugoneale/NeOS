@@ -986,6 +986,13 @@ fn shell_click x:i64 y:i64 key:i64
   end
   if ne om 0
     call gset G_MENU 0
+    if eq om 9
+      ni = sub id UX_NOTE
+      if ult ni 5
+        call note_open ni
+        ret
+      end
+    end
     ni = sub id UX_ITEM
     if ult ni 8
       m = sub om 1

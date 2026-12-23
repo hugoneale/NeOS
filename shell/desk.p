@@ -7,7 +7,7 @@ const UX_CTL 223
 const UX_WCLOSE 250
 const UX_WMAX 251
 const UX_WMIN 252
-const PINS 7
+const PINS 6
 const UX_SCR 260
 const UX_KEEP 270
 const UX_PANELB 274
@@ -23,6 +23,13 @@ static DRT 128
 const UX_BACK 271
 const SCRW 136      ; the four screen buttons in the top left bar
 static DKS 32
+const UX_NOTE 310
+const UX_BELL 320
+const UX_NET 321
+const UX_BATT 322
+const UX_ACCT 323
+const UX_GEAR 324
+const UX_QACT 325
 
 fn desk_card x:i64 y:i64 w:i64 h:i64 r:i64
   fb = static FB
@@ -34,19 +41,39 @@ fn desk_box x:i64 y:i64 w:i64 h:i64 col:i64 r:i64
   sty(r, col, 256)
   flat(fb, x, y, w, h)
 endfn
-; a sheet: it may run past the screen edge, which cuts its outer corners off
+; a sheet of light frosted glass (dark in dark mode)
 fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
   fb = static FB
-  fx_rect(x, y, w, h, 24)
-  glass_shadow(fb, 6, 18, 70)
+  fx_rect(x, y, w, h, 14)
+  glass_shadow(fb, 6, 22, 80)
   fxset(FX_STR, 420)
-  material(ui_glass(), a, 3, 2, 24)
-  fx_rect(x, y, w, h, 24)
+  material(ui_glass(), a, 3, 2, 14)
+  fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
-  ; frosted, not grey: over the dark lava light glass needs milk in it, inside the bright rim
-  if ss_get(S_DARK) == 0
-    rrect(x + 2, y + 2, w - 4, h - 4, pk(22, th_card(), 150))
+endfn
+
+; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
+fn bar_ink -> i64
+  if ss_get(S_THEME) == TH_MARBLE
+    ret th_ink()
   end
+  ret 0xffffff
+endfn
+fn desk_bar x:i64 y:i64 w:i64 h:i64
+  fb = static FB
+  tint = 0xa8868f
+  a = 150
+  if ss_get(S_THEME) == TH_CLEAN
+    tint = 0x6a4a52
+  end
+  if ss_get(S_CONTRAST) != 0
+    tint = 0x3a1a24
+  end
+  fx_rect(x, y, w, h, 14)
+  glass_shadow(fb, 4, 16, 60)
+  material(tint, a, 3, 2, 14)
+  fx_rect(x, y, w, h, 14)
+  glass(fb, x, y, w, h)
 endfn
 ; a text button; hot = filled with the accent
 fn desk_btn id:i64 x:i64 y:i64 w:i64 k:i64
@@ -75,10 +102,12 @@ fn desk_tick
   end
 endfn
 
-; ---------------------------------------------------------------- the top bar: the app and its menus, the screens, the Hive
+; ---------------------------------------------------------------- the top bar: the app and its menus; the Hive and the system's state
+const BARY 10
+const BARH 48
 fn desk_topleft
   fb = static FB
-  ink = th_ink()
+  ink = bar_ink()
   f = gget(G_FOCUS)
   k = T_NEOS
   full = 0
@@ -91,234 +120,404 @@ fn desk_topleft
     end
   end
   W = gget(G_W)
-  desk_panel(BARX, 6, W - 2 * BARX, 44, 190)
+  desk_bar(BARX, BARY, W - 2 * BARX, BARH)
   mx = static MX
-  mark(fb, BARX + 26, 27)
-  ux_hit(UX_MENUT, BARX, 6, 48, 44)
+  img(I_GMARK, BARX + 18, BARY + 7, I_GMARK_W, I_GMARK_H, 256)
+  ux_hit(UX_MENUT, BARX, BARY, 72, BARH)
   mx.u64[0] = BARX
-  r = t_btn(BARX + 56, 16, k, ink)
-  x = BARX + 56 + utw(F_BTN, k) + 14
+  r = t_btn(BARX + 80, BARY + 14, k, ink)
+  x = BARX + 80 + utw(F_BTN, k) + 11
   open = gget(G_MENU)
   for m 1 6
     nm = menu_name(m)
-    mw = utw(F_SMALL, nm) + 24
+    mw = utw(F_BODY, nm) + 24
     mx.u64[m] = x
     if open == m + 1
-      rrect(x, 12, mw, 32, pk(8, ink, 30))
+      rrect(x, BARY + 7, mw, 34, pk(8, ink, 50))
     end
-    r = t_small(x + 12, 18, nm, ink)
-    ux_hit(UX_MENUT + m, x, 8, mw, 40)
+    r = t_body(x + 12, BARY + 14, nm, ink)
+    ux_hit(UX_MENUT + m, x, BARY + 4, mw, 40)
     x += mw
   end
-  ; virtual screens: the one showing is filled, a dot marks one with windows on it
-  x += 10
+  ; the virtual screens show once a second one is in use: Window > Next screen, or Super+Ctrl with an arrow
   now = wm_screen_now()
-  for n 0 NSCR
-    bx = x + n * 34
-    if n == now
-      desk_box(bx + 4, 14, 24, 28, th_acc(), 8)
-      v = dnum(F_SMALL, bx + 12, 18, n + 1, 0xffffff)
-    else
-      desk_card(bx + 4, 14, 24, 28, 8)
-      v = dnum(F_SMALL, bx + 12, 18, n + 1, ink)
-      if wm_screen_used(n) != 0
-        desk_box(bx + 12, 44, 8, 3, th_acc(), 1)
-      end
-      ux_hit(UX_SCR + n, bx, 10, 32, 34)
-    end
+  many = now
+  for n 1 NSCR
+    many += wm_screen_used(n)
   end
-  x += SCRW + 4
+  if many != 0
+    x += 10
+    for n 0 NSCR
+      bx = x + n * 34
+      if n == now
+        rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 235))
+        v = dnum(F_SMALL, bx + 12, BARY + 15, n + 1, 0x4a2a34)
+      else
+        rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 40))
+        v = dnum(F_SMALL, bx + 12, BARY + 15, n + 1, ink)
+        if wm_screen_used(n) != 0
+          rrect(bx + 12, BARY + 41, 8, 3, pk(1, ink, 235))
+        end
+        ux_hit(UX_SCR + n, bx, BARY + 8, 32, 34)
+      end
+    end
+    x += SCRW + 4
+  end
   ; a full-screen window has no title bar of its own: its buttons are here
   if full == 1
-    draw_winbtns(fb, x, 9, 140)
-    ux_hit(UX_WMIN, x + 10, 11, 42, 34)
-    ux_hit(UX_WMAX, x + 56, 11, 42, 34)
-    ux_hit(UX_WCLOSE, x + 100, 11, 40, 34)
+    rrect(x, BARY + 6, 150, 36, pk(10, th_card(), 200))
+    draw_winbtns(fb, x, BARY + 5, 140)
+    ux_hit(UX_WMIN, x + 10, BARY + 7, 42, 34)
+    ux_hit(UX_WMAX, x + 56, BARY + 7, 42, 34)
+    ux_hit(UX_WCLOSE, x + 100, BARY + 7, 40, 34)
   end
 endfn
 
-; the right half: the Hive with its agents, then the panels that belong to it
+; one round place of the right-hand row, 40 px wide, lit while what it opens is open
+fn bar_spot id:i64 cx:i64 on:i64
+  if on != 0
+    rrect(cx - 18, BARY + 6, 36, 36, pk(10, bar_ink(), 56))
+  end
+  ux_hit(id, cx - 20, BARY + 4, 40, 40)
+endfn
+
+; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
+; stored: a line goes when its cause is gone
+fn note_kind k:i64 -> i64
+  if k == 0
+    if agx_pending() != 0
+      ret 1
+    end
+  end
+  if k == 1
+    if dv_state() == DV_COMPARE
+      ret 1
+    end
+  end
+  if k == 2
+    if dv_offer() != 0
+      ret 1
+    end
+  end
+  if sys_get(SYS_OK) != 0
+    if k == 3
+      if sys_get(SYS_DISK) > 0
+        if sys_get(SYS_DISKFREE) * 20 < sys_get(SYS_DISK)
+          ret 1
+        end
+      end
+    end
+    if k == 4
+      if sys_get(SYS_RAMUSED) * 10 > sys_get(SYS_RAM) * 9
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+fn note_count -> i64
+  n = 0
+  for k 0 5
+    n += note_kind(k)
+  end
+  ret n
+endfn
+fn note_open k:i64
+  gset(G_MENU, 0)
+  a = A_RES
+  if k == 0
+    a = A_HIVE
+  end
+  if k == 1
+    a = A_DEV
+  end
+  if k == 2
+    a = A_DEV
+  end
+  if pn_shown(a) == 0
+    pn_toggle(a)
+  end
+endfn
+fn desk_notes
+  if gget(G_MENU) != 9
+    ret
+  end
+  n = note_count()
+  h = imax(n, 1) * 56 + 56
+  x = gget(G_W) - BARX - 360
+  y = TOPH + 6
+  desk_panel(x, y, 360, h, 214)
+  ux_hit(UX_BLOCK, x, y, 360, h)
+  dk(F_BTN, x + 18, y + 16, AT_NT_TITLE, th_ink())
+  yy = y + 48
+  if n == 0
+    dk(F_SMALL, x + 18, yy + 8, AT_NT_NONE, th_muted())
+  end
+  for k 0 5
+    if note_kind(k) != 0
+      hu = PU_ROSE
+      if k > 0
+        hu = PU_BLUE
+      end
+      if k > 2
+        hu = PU_AMBER
+      end
+      pn_card(x + 10, yy, 340, 48, hu)
+      dk(F_SMALL, x + 24, yy + 15, AT_NT_0 + k, th_ink())
+      ux_hit(UX_NOTE + k, x + 10, yy, 340, 48)
+      yy += 56
+    end
+  end
+endfn
+
+fn bar_bell x:i64 y:i64 col:i64
+  ic_at(x, y, 24, col)
+  ic_l(6, 16, 6, 10)
+  ic_l(6, 10, 9, 6)
+  ic_l(9, 6, 15, 6)
+  ic_l(15, 6, 18, 10)
+  ic_l(18, 10, 18, 16)
+  ic_l(4, 17, 20, 17)
+  ic_l(12, 4, 12, 5)
+  ic_l(11, 20, 13, 20)
+endfn
+fn bar_bolt x:i64 y:i64 col:i64
+  ic_at(x, y, 16, col)
+  ic_l(14, 4, 8, 13)
+  ic_l(8, 13, 16, 12)
+  ic_l(16, 12, 10, 21)
+endfn
+
+; the right half: the Hive, the account, VEGA, power supply, network, messages, power
 fn desk_topright
-  ink = th_ink()
+  ink = bar_ink()
+  fb = static FB
   W = gget(G_W)
-  x = W - BARX - 10
-  ; power: lock, restart, shut down
+  cy = BARY + BARH / 2
+  om = gget(G_MENU)
+  r0 = W - BARX
   mx = static MX
-  mx.u64[6] = W - BARX - 260
-  if gget(G_MENU) == 7
-    rrect(x - 38, 11, 36, 34, pk(8, ink, 30))
+  mx.u64[6] = r0 - 260
+  on = 0
+  if om == 7
+    on = 1
   end
-  ic(18, x - 31, 17, 22, ink)
-  ux_hit(UX_MENUT + 6, x - 40, 10, 40, 36)
-  ; the network's state and the quick settings are one control
-  x -= 112
-  if pn_shown(A_CTL) != 0
-    rrect(x, 11, 68, 34, pk(8, th_acc(), 60))
+  bar_spot(UX_MENUT + 6, r0 - 32, on)
+  ic(18, r0 - 44, cy - 12, 24, ink)
+  ; messages
+  on = 0
+  if om == 9
+    on = 1
   end
-  ns = gget(G_NET)
-  lit = 0
-  if ns == 1
-    lit = 1
+  cx = r0 - 73
+  bar_spot(UX_BELL, cx, on)
+  bar_bell(cx - 12, cy - 12, ink)
+  if note_count() != 0
+    rrect(cx + 3, cy - 12, 9, 9, pk(4, 0xff5a6a, 256))
   end
-  if ns == 2
-    lit = 3
+  ; the network: arcs as far as the connection goes
+  cx = r0 - 113
+  bar_spot(UX_NET, cx, 0)
+  net = clamp(gget(G_NET), 0, 3)
+  col = ink
+  if net == 0
+    col = mix(0x80606a, ink, 130)
   end
-  if ns == 3
-    lit = 4
+  ic(10, cx - 13, cy - 14, 26, col)
+  ; the supply: nothing in NeOS reads a battery yet, so this is the mains sign, not a made-up charge
+  cx = r0 - 157
+  bar_spot(UX_BATT, cx, 0)
+  rrect(cx - 14, cy - 8, 26, 16, pk(5, ink, 230))
+  rrect(cx - 12, cy - 6, 22, 12, pk(3, 0x7a5a64, 256))
+  rrect(cx + 13, cy - 3, 2, 6, pk(1, ink, 230))
+  bar_bolt(cx - 9, cy - 8, ink)
+  ; VEGA: the filled robot
+  cx = r0 - 201
+  bar_spot(UX_PANELB, cx, pn_shown(A_VEGA))
+  rrect(cx - 1, cy - 13, 3, 6, pk(1, ink, 256))
+  rrect(cx - 10, cy - 8, 21, 18, pk(6, ink, 256))
+  rrect(cx - 13, cy - 2, 27, 7, pk(3, ink, 256))
+  rrect(cx - 6, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
+  rrect(cx + 3, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
+  rrect(cx - 4, cy + 5, 9, 2, pk(1, 0x6a4650, 256))
+  ; the account: its first letter
+  cx = r0 - 245
+  bar_spot(UX_ACCT, cx, 0)
+  rrect(cx - 17, cy - 17, 34, 34, pk(17, 0xc9bdf6, 256))
+  rrect(cx - 15, cy - 15, 30, 30, pk(15, 0xf1ecff, 256))
+  un = static NB
+  if gget(G_NAMELEN) == 0
+    ; nobody gave a name: N, as on the sign-in screen
+    un[0] = 78
   end
-  for i 0 4
-    al = 70
-    if i < lit
-      al = 235
-    end
-    bh = i * 4 + 5
-    rrect(x + 8 + i * 6, 37 - bh, 4, bh, pk(1, ink, al))
+  if un[0] != 0
+    s = slice un 0 1
+    lw = dtw(F_BTN, s)
+    dt(F_BTN, cx - lw / 2, cy - 10, s, 0x3a2a6a)
   end
-  ic(48, x + 38, 17, 22, ink)
-  ux_hit(UX_CTL, x, 10, 68, 36)
-  rrect(x - 8, 18, 1, 20, pk(0, ink, 90))
-  x -= 14
-  for i 0 4
-    a = A_VEGA
-    if i == 1
-      a = A_JEPA
-    end
-    if i == 2
-      a = A_DEV
-    end
-    if i == 3
-      a = A_PERS
-    end
-    px = x - (4 - i) * 42
-    if pn_shown(a) != 0
-      rrect(px + 2, 11, 36, 34, pk(8, th_acc(), 60))
-    end
-    ic(app_glyph(a), px + 9, 17, 22, ink)
-    ux_hit(UX_PANELB + i, px, 10, 40, 36)
-  end
-  ax = x - 4 * 42 - 8 - 5 * 46
-  for i 0 5
-    agent_sprite(i, agent_mood(i), ax + i * 46, 3)
-    ux_hit(UX_AGENT + i, ax + i * 46, 8, 46, 40)
-  end
+  ; the Hive
   st = T_HIVE_OFF
-  hu = PU_AMBER
   if agx_have() != 0
     st = T_HIVE_ON
-    hu = PU_GREEN
     if agx_pending() != 0
       st = T_HIVE_ASK1
-      hu = PU_ROSE
     end
   end
-  pw = utw(F_SMALL, T_HIVE) + utw(F_SMALL, st) + 52
-  px = ax - pw - 10
-  rrect(px, 12, pw, 32, pk(16, ink, 24))
+  pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
+  px = r0 - 281 - pw
+  al = 100
   if pn_shown(A_HIVE) != 0
-    rrect(px, 12, pw, 32, pk(16, th_acc(), 60))
+    al = 160
   end
-  rrect(px + 14, 24, 8, 8, pk(4, hue_deep(hu), 256))
-  r = t_small(px + 30, 19, T_HIVE, ink)
-  r = t_small(px + 36 + utw(F_SMALL, T_HIVE), 19, st, ink)
-  ux_hit(UX_HIVE, px, 10, pw, 36)
+  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
+  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
+  hk = 0x2a1016
+  hc = 0x8a5a66
+  if agx_have() != 0
+    hc = 0x2f8f5f
+    if agx_pending() != 0
+      hc = 0xb02040
+    end
+  end
+  ic(43, px + 10, cy - 9, 18, hc)
+  r = t_body(px + 34, cy - 10, T_HIVE, hk)
+  r = t_body(px + 39 + utw(F_BODY, T_HIVE), cy - 10, st, hk)
+  ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
 
 ; ---------------------------------------------------------------- the bottom bar: pinned apps, search, system
 ; its side margin: as in the picture on a wide screen, less on a small one
 fn dock_mx -> i64
-  ret clamp((gget(G_W) - 1240) / 7, 10, 96)
+  ret clamp((gget(G_W) - 1240) / 7, 10, 100)
 endfn
-
+; pinned: Files, Browser, Terminal, Settings, Editor, VEGA
 fn desk_bottom
   fb = static FB
-  ink = th_ink()
+  ink = bar_ink()
   mut = th_muted()
   W = gget(G_W)
   H = gget(G_H)
-  y = H - TASKBAND + 4
+  y = H - TASKBAND + 3
   mx0 = dock_mx()
-  desk_panel(mx0, y, W - 2 * mx0, 52, 190)
+  desk_bar(mx0, y, W - 2 * mx0, 58)
   mxp = gget(G_MX)
   myp = gget(G_MY)
   f = gget(G_FOCUS)
   for i 0 PINS
     a = i + 1
-    ix = mx0 + 12 + i * 52
-    app_tile(a, ix, y + 6, 38)
-    ux_hit(UX_DOCK + a, ix - 5, y + 2, 48, 48)
+    ix = mx0 + 13 + i * 55
     id = wm_find(a)
     if id != 0
-      pw = 8
+      ; running: a light frame, stronger round the one in front
+      al = 50
       if id == f
-        pw = 20
+        al = 120
       end
-      desk_box(ix + 19 - pw / 2, y + 46, pw, 3, th_acc(), 1)
+      rrect(ix - 4, y + 6, 46, 46, pk(12, 0xffffff, al))
     end
+    app_tile(a, ix, y + 10, 38)
+    ux_hit(UX_DOCK + a, ix - 6, y + 4, 50, 50)
     if myp >= y
-      if mxp >= ix - 5
-        if mxp < ix + 43
+      if mxp >= ix - 6
+        if mxp < ix + 44
           dock_tip(ix + 19, y, T_APP0 + a)
         end
       end
     end
   end
-  gx = mx0 + 12 + PINS * 52
-  rrect(gx, y + 12, 1, 28, pk(0, ink, 90))
+  gx = mx0 + 13 + PINS * 55
+  rrect(gx + 1, y + 11, 1, 36, pk(0, ink, 90))
   ; every app: the same drawer as the search field
   for i 0 9
-    rrect(gx + 16 + i % 3 * 9, y + 14 + i / 3 * 9, 5, 5, pk(2, ink, 230))
+    rrect(gx + 22 + i % 3 * 10, y + 16 + i / 3 * 10, 6, 6, pk(3, ink, 250))
   end
-  ux_hit(UX_START, gx + 8, y + 6, 40, 40)
+  ux_hit(UX_START, gx + 14, y + 8, 42, 42)
   ; search
   sx = sb_x()
   bw = sb_w()
   drawer = gget(G_START)
   if drawer != 0
-    halo(sx, y + 6, bw, 40, (20 << 16) | 10, (200 << 24) | hue_deep(PU_BLUE))
-    rrect(sx - 2, y + 4, bw + 4, 44, pk(22, hue_deep(PU_ROSE), 200))
+    halo(sx, y + 9, bw, 40, (20 << 16) | 9, (170 << 24) | 0xe8f0ff)
+    grad(sx - 2, y + 7, bw + 4, 44, (22 << 16) | 256, (0xffb4bc << 24) | 0xa8cbff)
   end
-  rrect(sx, y + 6, bw, 40, pk(20, th_card(), 236))
-  rrect(sx, y + 6, bw, 40, pk(20, ink, 14))
-  ic(19, sx + 14, y + 16, 20, mut)
+  rrect(sx, y + 9, bw, 40, pk(20, th_card(), 236))
+  rrect(sx, y + 9, bw, 40, pk(20, th_ink(), 30))
+  ic(19, sx + 14, y + 19, 20, mut)
   ql = gget(G_QLEN)
   if ql == 0
     if drawer != 0
-      desk_box(sx + 42, y + 15, 2, 22, th_acc(), 1)
+      rrect(sx + 42, y + 18, 2, 22, pk(0, th_ink(), 256))
     end
-    r = t_small(sx + 46, y + 17, T_SEARCH, mut)
+    r = t_body(sx + 46, y + 19, T_SEARCH, mut)
   else
     q = static QB
     s = slice q 0 ql
-    v = dtf(F_BODY, sx + 46, y + 15, s, fit(bw - 70, ink))
-    desk_box(sx + 48 + v, y + 15, 2, 22, th_acc(), 1)
+    v = dtf(F_BODY, sx + 46, y + 19, s, fit(bw - 70, th_ink()))
+    rrect(sx + 48 + v, y + 18, 2, 22, pk(0, th_ink(), 256))
   end
-  ux_hit(UX_SEARCH, sx, y + 6, bw, 40)
-  ; load at a glance, clock
+  ux_hit(UX_SEARCH, sx, y + 9, bw, 40)
+  ; the clock
   cn = clock_str()
   b = static TBC
   sl = slice b 0 cn
-  cwid = tbuf_w(F_BTN, sl)
-  rx = W - mx0 - 16
-  udyn(F_BTN, rx - cwid, y + 15 + F_BTN_ASC, sl, ink)
-  ux_hit(UX_CLOCK, rx - cwid - 8, y + 6, cwid + 18, 40)
-  lx = rx - 90 - 134
+  cwid = tbuf_w(F_ROWT, sl)
+  rx = W - mx0 - 20
+  udyn(F_ROWT, rx - cwid, y + 17 + F_ROWT_ASC, sl, ink)
+  ux_hit(UX_CLOCK, rx - cwid - 8, y + 9, cwid + 18, 40)
+  ; load and memory at a glance: the line is the processor, the wash under it the memory
+  lx = rx - 90 - 112
   if pn_shown(A_RES) != 0
-    rrect(lx - 4, y + 4, 126, 44, pk(8, th_acc(), 60))
+    rrect(lx - 8, y + 5, 124, 48, pk(10, ink, 56))
   end
-  r = utx(F_TINY, F_TINY_ASC, lx + 4, y + 5, T_LOAD, ink)
-  load = 0
-  mem = 0
-  ; measured by the kernel; empty where nothing measures (never a made-up number)
+  r = utx(F_SMALL, F_SMALL_ASC, lx, y + 8, T_LOAD, ink)
   if sys_get(SYS_OK) != 0
-    load = sys_get(SYS_LOAD)
-    mem = sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1)
+    mem = sys_get(SYS_RAMUSED) * 20 / imax(sys_get(SYS_RAM), 1)
+    rrect(lx, y + 50 - mem, 108, mem + 1, pk(0, ink, 60))
   end
-  pn_curve(lx + 4, y + 23, (110 << 16) | 16, 0, 100, PU_GREEN)
-  rrect(lx + 4, y + 42, 110, 3, pk(1, ink, 40))
-  if mem > 0
-    rrect(lx + 4, y + 42, 110 * mem / 100, 3, pk(1, hue_deep(PU_VIOLET), 256))
+  bar_curve(lx, y + 30, (108 << 16) | 20)
+  ux_hit(UX_RES, lx - 8, y + 5, 124, 48)
+  ; settings
+  gx = lx - 32
+  sh = 0
+  if wm_find(A_SET) != 0
+    sh = 1
   end
-  ux_hit(UX_RES, lx - 4, y + 4, 126, 44)
+  if sh != 0
+    rrect(gx - 18, y + 11, 36, 36, pk(10, ink, 56))
+  end
+  ic(app_glyph(A_SET), gx - 13, y + 16, 26, ink)
+  ux_hit(UX_GEAR, gx - 20, y + 9, 40, 40)
+  ; how well the network is reached; opens the quick settings
+  sx = gx - 56
+  if pn_shown(A_CTL) != 0
+    rrect(sx - 6, y + 11, 38, 36, pk(10, ink, 56))
+  end
+  ns = gget(G_NET)
+  lit = ns + 1
+  if ns == 0
+    lit = 0
+  end
+  for i 0 4
+    al = 90
+    if i < lit
+      al = 256
+    end
+    bh = i * 4 + 6
+    rrect(sx + i * 7, y + 38 - bh, 5, bh, pk(1, ink, al))
+  end
+  ux_hit(UX_CTL, sx - 7, y + 9, 40, 40)
+endfn
+
+; the processor's last minute as a white line; flat while nothing measures
+fn bar_curve x:i64 y:i64 wh:i64
+  ink = bar_ink()
+  w = wh >> 16
+  h = wh & 65535
+  if sys_get(SYS_OK) == 0
+    rrect(x, y + h - 3, w, 2, pk(1, ink, 200))
+    ret
+  end
+  pn_line(x, y, wh, 0, ink)
 endfn
 
 ; the name of a pinned app, above it
@@ -332,7 +531,9 @@ endfn
 ; ---------------------------------------------------------------- the app drawer, above the search field
 ; what each tab holds: 0 all, 1 apps, 2 files, 3 settings, 4 web (waits for the browser)
 fn sp_x -> i64
-  ret (gget(G_W) - SP_W) / 2
+  ; a little right of the middle, as in the picture, where there is room
+  sp = (gget(G_W) - SP_W) / 2
+  ret sp + clamp((gget(G_W) - 1400) / 8, 0, 60)
 endfn
 fn sp_y -> i64
   ret gget(G_H) - TASKBAND - SP_H - 4
@@ -475,25 +676,118 @@ fn dr_row id:i64 x:i64 y:i64 first:i64
   ux_hit(id, x, y, 580, 44)
 endfn
 
-; a file as a small sheet of paper with its first lines on it, or a picture
+; small pictures of the four files the drawer shows, 116 x 104, kept until another file takes the place.
+; THK: 3 words each: file, its time, 1 when there is a picture in THB
+static THB 193024
+static THK 96
+static THR 24576
+fn thumb_make i:i64 ino:i64 -> i64
+  k = static THK
+  o = i * 3
+  if k.u64[o] == ino
+    if k.u64[o + 1] == vfs_time(ino)
+      ret k.u64[o + 2]
+    end
+  end
+  k.u64[o] = ino
+  k.u64[o + 1] = vfs_time(ino)
+  k.u64[o + 2] = 0
+  r = static THR
+  hd = slice r 0 8
+  if afs_read(ino, 0, hd, 8) != 8
+    ret 0
+  end
+  if r[0] != 78
+    ret 0
+  end
+  if r[3] != 49
+    ret 0
+  end
+  iw = r[4] | (r[5] << 8)
+  ih = r[6] | (r[7] << 8)
+  if iw < 1
+    ret 0
+  end
+  if ih < 1
+    ret 0
+  end
+  if iw > 8000
+    ret 0
+  end
+  b = static THB
+  n = iw * 3
+  line = slice r 0 n
+  ; the middle of the picture, as large as fills the frame
+  s = imin(iw * 256 / 116, ih * 256 / 104)
+  x0 = (iw - s * 116 / 256) / 2
+  y0 = (ih - s * 104 / 256) / 2
+  for y 0 104
+    ry = imin(y0 + y * s / 256, ih - 1)
+    v = afs_read(ino, 8 + ry * n, line, n)
+    for x 0 116
+      p = imin(x0 + x * s / 256, iw - 1) * 3
+      b.u32[i * 12064 + y * 116 + x] = (r[p] << 16) | (r[p + 1] << 8) | r[p + 2]
+    end
+  end
+  k.u64[o + 2] = 1
+  ret 1
+endfn
+
+; thumb i at x y, its corners rounded; 0 when the graphics card draws and has no copy of it yet
+fn thumb_draw i:i64 x:i64 y:i64 -> i64
+  if gq_on() != 0
+    ret 0
+  end
+  fb = static FB
+  b = static THB
+  W = gget(G_W)
+  H = gget(G_H)
+  fx_rect(x, y, 116, 104, 8)
+  for py 0 104
+    if y + py >= 0
+      if y + py < H
+        for px 0 116
+          if x + px < W
+            cv = cover(sdf(x + px, y + py))
+            if cv > 0
+              o = (y + py) * W + x + px
+              fb.u32[o] = mix(fb.u32[o], b.u32[i * 12064 + py * 116 + px], imin(cv, 256))
+            end
+          end
+        end
+      end
+    end
+  end
+  ret 1
+endfn
+
+; a file as a small sheet of lined paper with its first lines on it, or a picture as itself
 fn dr_file i:i64 x:i64 y:i64
   f = static DRF
   ino = f.u64[i]
   nb = static DRN
-  hu = PU_AMBER
+  fx_rect(x, y, 116, 104, 8)
+  fb = static FB
+  glass_shadow(fb, 3, 8, 50)
   k = file_kind(ino)
+  done = 0
   if k == 2
-    hu = PU_ROSE
-  end
-  rrect(x, y, 112, 76, pk(8, hue_pale(hu), 256))
-  rrect(x, y, 112, 76, pk(8, hue_deep(hu), 16))
-  if k == 2
-    ic(8, x + 40, y + 22, 32, hue_deep(hu))
+    if thumb_make(i, ino) != 0
+      done = thumb_draw(i, x, y)
+    end
+    if done == 0
+      rrect(x, y, 116, 104, pk(8, hue_pale(PU_ROSE), 256))
+      ic(8, x + 40, y + 34, 36, hue_deep(PU_ROSE))
+    end
   else
+    rrect(x, y, 116, 104, pk(8, 0xfdf6e0, 256))
+    for ln 0 4
+      rrect(x + 8, y + 26 + ln * 19, 100, 1, pk(0, 0xd8c08a, 120))
+    end
     tb = static DRT
     n = afs_read(ino, 0, tb, 120)
     a = 0
-    for ln 0 3
+    for ln 0 4
       e = a
       while e < n
         if tb[e] == 10
@@ -504,16 +798,33 @@ fn dr_file i:i64 x:i64 y:i64
       m = imin(e - a, 40)
       if m > 0
         s = slice tb a m
-        dtf(F_TINY, x + 8, y + 8 + ln * 20, s, fit(96, th_ink()))
+        dtf(F_TINY, x + 8, y + 9 + ln * 19, s, fit(100, 0x3a2a20))
       end
       a = imin(e + 1, n)
     end
   end
   nl = vfs_name(ino, nb)
   s = slice nb 0 nl
-  tw = imin(dtw(F_TINY, s), 112)
-  dtf(F_TINY, x + (112 - tw) / 2, y + 80, s, fit(114, th_ink()))
-  ux_hit(UX_DFILE + i, x, y, 112, 98)
+  tw = imin(dtw(F_SMALL, s), 124)
+  dtf(F_SMALL, x + (116 - tw) / 2, y + 109, s, fit(126, th_ink()))
+  ux_hit(UX_DFILE + i, x, y, 116, 128)
+endfn
+
+; an app's name where there is little room
+fn app_short a:i64 -> i64
+  if a == A_RES
+    ret T_SHRES
+  end
+  if a == A_JEPA
+    ret T_SHJEPA
+  end
+  ret T_APP0 + a
+endfn
+
+fn dr_app a:i64 x:i64 y:i64
+  app_tile(a, x + 27, y, 44)
+  utc(F_TINY, F_TINY_ASC, x + 49, y + 51, app_short(a), th_ink())
+  ux_hit(UX_PIN + a, x + 1, y - 6, 97, 80)
 endfn
 
 fn draw_start fb:buf
@@ -521,35 +832,32 @@ fn draw_start fb:buf
   mut = th_muted()
   x = sp_x()
   y = sp_y() + mo_px(mo.st_oy)
-  desk_panel(x, y, SP_W, SP_H, 240)
+  desk_panel(x, y, SP_W, SP_H, 214)
   ux_hit(UX_BLOCK, x, y, SP_W, SP_H)
-  rrect(x + 8, y + 8, SP_W - 16, SP_H - 16, pk(12, th_card(), 170))
   ql = gget(G_QLEN)
   tab = gget(G_DTAB)
   bx = x + 24
-  r = t_btn(bx, y + 16, T_DRAWER, ink)
+  r = utx(F_ROWT, F_ROWT_ASC, bx, y + 14, T_DRAWER, ink)
   k = AT_DR_SUB
   if ql != 0
     k = AT_DR_SUB2
   end
-  dk(F_TINY, bx, y + 40, k, mut)
-  tx = x + SP_W - 24 - 420
-  rrect(tx, y + 18, 420, 36, pk(18, ink, 16))
+  dk(F_SMALL, bx, y + 39, k, mut)
+  tx = x + SP_W - 20 - 340
+  rrect(tx, y + 20, 340, 36, pk(18, ink, 26))
   for i 0 5
-    col = ink
     if i == tab
-      rrect(tx + i * 84 + 2, y + 20, 80, 32, pk(16, th_acc(), 256))
-      col = 0xffffff
+      rrect(tx + i * 68 + 2, y + 22, 64, 32, pk(16, th_card(), 250))
     end
-    dkc(F_SMALL, tx + i * 84, 84, y + 27, AT_DR_T0 + i, col)
+    dkc(F_BODY, tx + i * 68, 68, y + 28, AT_DR_T0 + i, ink)
     if i < 4
-      ux_hit(UX_DTAB + i, tx + i * 84, y + 19, 84, 34)
+      ux_hit(UX_DTAB + i, tx + i * 68, y + 20, 68, 36)
     else
-      ux_off(tx + i * 84, y + 19, 84, 34, T_W_WEB)
+      ux_off(tx + i * 68, y + 21, 68, 34, T_W_WEB)
     end
   end
-  rrect(x + 8, y + 64, SP_W - 16, 1, pk(0, th_line(), 256))
-  top = y + 76
+  rrect(x + 1, y + 73, SP_W - 2, 1, pk(0, th_line(), 256))
+  top = y + 86
   grid = 0
   if ql == 0
     if tab < 2
@@ -561,23 +869,24 @@ fn draw_start fb:buf
     if tab == 0
       r = t_btn(bx, top, T_PINNED, ink)
       for i 0 4
-        a = 1
+        a = A_VEGA
         if i == 1
-          a = A_TERM
+          a = 2
         end
         if i == 2
-          a = A_VEGA
+          a = A_TERM
         end
         if i == 3
-          a = A_HIVE
+          a = A_FILES
         end
         cx = bx + i * 148
-        rrect(cx, top + 28, 136, 84, pk(12, ink, 10))
-        app_tile(a, cx + 46, top + 36, 44)
-        utc(F_TINY, F_TINY_ASC, cx + 68, top + 88, T_APP0 + a, ink)
-        ux_hit(UX_PIN + a, cx, top + 28, 136, 84)
+        rrect(cx, top + 30, 136, 90, pk(10, 0xffffff, 120))
+        rrect(cx + 1, top + 31, 134, 88, pk(9, th_card(), 170))
+        app_tile(a, cx + 45, top + 40, 46)
+        utc(F_SMALL, F_SMALL_ASC, cx + 68, top + 94, app_short(a), ink)
+        ux_hit(UX_PIN + a, cx, top + 30, 136, 90)
       end
-      gy = top + 126
+      gy = top + 134
     end
     r = t_btn(bx, gy, T_ALLAPPS, ink)
     n = 0
@@ -585,25 +894,21 @@ fn draw_start fb:buf
       show = 1
       if tab == 0
         ; the favourites are already above
-        if a == A_FILES
+        if a == A_VEGA
+          show = 0
+        end
+        if a == 2
           show = 0
         end
         if a == A_TERM
           show = 0
         end
-        if a == A_VEGA
-          show = 0
-        end
-        if a == A_HIVE
+        if a == A_FILES
           show = 0
         end
       end
       if show != 0
-        ix = bx + n % 5 * 118
-        iy = gy + 34 + n / 5 * 96
-        app_tile(a, ix + 32, iy, 48)
-        utc(F_TINY, F_TINY_ASC, ix + 56, iy + 56, T_APP0 + a, ink)
-        ux_hit(UX_PIN + a, ix, iy - 6, 114, 86)
+        dr_app(a, bx - 6 + n % 6 * 99, gy + 32 + n / 6 * 90)
         n += 1
       end
     end
@@ -664,18 +969,37 @@ fn draw_start fb:buf
       dk(F_BODY, bx, top + 12, AT_DR_NONE, mut)
     end
   end
-  ; the right column: files
-  rx = x + SP_W - 24 - 236
-  rrect(rx - 20, y + 65, 1, SP_H - 74, pk(0, th_line(), 256))
+  ; the right column: files, and what the power button also offers
+  rx = x + 646
+  rrect(rx - 19, y + 74, 1, SP_H - 88, pk(0, th_line(), 256))
   if tab != 2
     dk(F_BTN, rx, top, AT_DR_RECENT, ink)
-    n = dr_files(6)
+    n = dr_files(4)
     for i 0 n
-      dr_file(i, rx + i % 2 * 124, top + 30 + i / 2 * 112)
+      dr_file(i, rx + i % 2 * 132, top + 30 + i / 2 * 141)
     end
     if n == 0
       dk(F_SMALL, rx, top + 34, AT_DR_NOFILE, mut)
     end
+  end
+  qy = y + 404
+  rrect(rx, qy, 248, 1, pk(0, th_line(), 256))
+  dk(F_BTN, rx, qy + 10, AT_DR_QUICK, ink)
+  for i 0 3
+    cx = rx + 39 + i * 85
+    hu = PU_AMBER
+    g = 21
+    if i == 1
+      hu = PU_GREEN
+      g = 51
+    end
+    if i == 2
+      hu = PU_ROSE
+      g = 18
+    end
+    tile(g, cx - 19, qy + 42, 38, hu)
+    utc(F_SMALL, F_SMALL_ASC, cx, qy + 86, T_M_LOCK + i, ink)
+    ux_hit(UX_QACT + i, cx - 40, qy + 36, 80, 72)
   end
 endfn
 
@@ -722,6 +1046,35 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   if id == UX_CTL
     pn_toggle(A_CTL)
     ret 1
+  end
+  if id == UX_BELL
+    gset(G_START, 0)
+    gset(G_MENU, 9)
+    ret 1
+  end
+  if id == UX_NET
+    settings_open(2)
+    ret 1
+  end
+  if id == UX_BATT
+    settings_open(0)
+    ret 1
+  end
+  if id == UX_ACCT
+    settings_open(7)
+    ret 1
+  end
+  if id == UX_GEAR
+    launch(A_SET)
+    ret 1
+  end
+  a = id - UX_QACT
+  if a >= 0
+    if a < 3
+      gset(G_START, 0)
+      menu_do(6, a)
+      ret 1
+    end
   end
   if id == UX_RES
     pn_toggle(A_RES)

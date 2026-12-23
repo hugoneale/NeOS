@@ -701,34 +701,28 @@ fn draw_window fb:buf id:i64
     bh = sub y1 by
     call snap_rect bx by bw bh
   end
-  call fx_rect x y w h 16
+  call fx_rect x y w h 14
   sh = 60
   if eq f id
     sh = 120
   end
   call glass_shadow fb 10 26 sh
-  ma = 178
+  ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
+  ma = 176
   if eq f id
-    ma = 198
+    ma = call th_card_a
+    ma = call clamp ma 0 250
+  end
+  pp = call pn_is a
+  if ne pp 0
+    ma = 206
   end
   call fxset FX_STR 300
-  call material surf ma 16 3 16
+  call material surf ma 16 3 14
   call glass fb x y w h
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x y w h
-  ; the lens edge bends the dark of the wallpaper into the title bar: in light mode a soft backing keeps the title readable
-  dkm = call ss_get S_DARK
-  md = call wget id W_MODE
-  if eq dkm 0
-    if ne md M_MAX
-      rx = add x 8
-      ry = add y 5
-      rw = sub w 16
-      call sty 9 surf 170
-      call flat fb rx ry rw 30
-    end
-  end
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 7
@@ -738,6 +732,25 @@ fn draw_window fb:buf id:i64
     col = mut
   end
   md = call wget id W_MODE
+  ; a docked panel has a tall header with its title written large; pin, away, window and close show while the pointer is on it
+  bare = 0
+  dk = call wm_docked id
+  if ne dk 0
+    md = M_MAX
+    ty = add y 20
+    tx = add x 20
+    r = call utx F_ROWT F_ROWT_ASC tx ty k ink
+    hx = call gget G_MX
+    hy = call gget G_MY
+    hx = sub hx x
+    hy = sub hy y
+    if ult hx w
+      if ult hy 100
+        call draw_winbtns fb x y w
+        call pn_btns id x y w
+      end
+    end
+  end
   if ne md M_MAX
     tly = add y 7
     call app_tile a tx tly 22
@@ -980,6 +993,10 @@ endfn
 fn draw_menu fb:buf
   om = call gget G_MENU
   if eq om 0
+    ret
+  end
+  if eq om 9
+    call desk_notes
     ret
   end
   m = sub om 1

@@ -6,6 +6,11 @@
 const PN_TAB 0
 const PN_FILT 1
 const PN_TOP 2
+const CH_ILEN 5
+; what is being typed in a panel, 256 bytes a window
+static CHI 4096
+const PN_SEL 7
+const PN_SURE 8
 
 ; ---------------------------------------------------------------- which apps are panels, and where each one lives
 fn pn_is a:i64 -> i64
@@ -208,17 +213,29 @@ endfn
 fn pn_tabs id0:i64 x:i64 y:i64 nw:i64 k0:i64 sel:i64
   n = nw >> 32
   w = nw & 0xffffffff
-  rrect(x, y, w, 36, pk(8, th_ink(), 18))
+  rrect(x, y, w, 34, pk(8, th_ink(), 22))
   tw = w / n
   for i 0 n
-    col = th_ink()
     if i == sel
-      rrect(x + i * tw + 2, y + 2, tw - 4, 32, pk(8, th_acc(), 256))
-      col = 0xffffff
+      rrect(x + i * tw + 2, y + 2, tw - 4, 30, pk(7, th_ink(), 40))
+      rrect(x + i * tw + 3, y + 3, tw - 6, 28, pk(6, th_card(), 250))
     end
-    dkc(F_SMALL, x + i * tw, tw, y + 9, k0 + i, col)
-    hit(id0 + i, x + i * tw, y + 1, tw, 34)
+    dkc(F_SMALL, x + i * tw, tw, y + 8, k0 + i, th_ink())
+    hit(id0 + i, x + i * tw, y, tw, 34)
   end
+endfn
+
+; the line under a panel's title: what pb_ holds in a pale capsule with a dot, and the rule below the header
+fn pn_status x:i64 y:i64 w:i64 hu:i64
+  l = static PNL
+  b = static PNB
+  n = l.u64[0]
+  s = slice b 0 n
+  tw = imin(dtw(F_SMALL, s), w - 40)
+  rrect(x, y, tw + 36, 26, pk(13, hue_pale(hu), 230))
+  rrect(x + 11, y + 9, 8, 8, pk(4, pu_bar(hu), 256))
+  dtf(F_SMALL, x + 26, y + 4, s, fit(w - 40, th_ink()))
+  rrect(x - 20, y + 44, w + 40, 1, pk(0, th_line(), 256))
 endfn
 
 ; a small coloured label; returns its width
@@ -247,6 +264,15 @@ fn pn_curve x:i64 y:i64 wh:i64 k:i64 mx:i64 hu:i64
   spark(x, y, (w << 40) | (h << 24) | col, v, (60 << 40) | top)
 endfn
 
+; the same as a plain line in colour col, for the bars
+fn pn_line x:i64 y:i64 wh:i64 k:i64 col:i64
+  v = static PNS
+  for i 0 60
+    v.u64[i] = sys_hist(k, i)
+  end
+  spark(x, y, ((wh >> 16) << 40) | ((wh & 65535) << 24) | col, v, (60 << 40) | 100)
+endfn
+
 ; the line that says why there are no numbers
 fn pn_none x:i64 y:i64 w:i64 k:i64
   rrect(x, y, w, 44, pk(8, th_ink(), 14))
@@ -268,47 +294,141 @@ fn hive_state i:i64 -> i64
   ret AT_AG_ASLEEP
 endfn
 
+; the round picture of agent i (-1: VEGA), 46 px, in a ring of its colour
+fn hive_face i:i64 x:i64 y:i64 hu:i64
+  rrect(x, y, 46, 46, pk(23, 0xffffff, 256))
+  rrect(x + 2, y + 2, 42, 42, pk(21, hue_deep(hu), 50))
+  if i < 0
+    ic(app_glyph(A_VEGA), x + 11, y + 11, 24, hue_deep(hu))
+  else
+    agent_sprite(i, agent_mood(i), x - 1, y - 2)
+  end
+endfn
+
+; one card: picture, name, where it runs, what it is for and does, a bar. i -1 is VEGA
+fn hive_card i:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  have = agx_have()
+  hu = PU_VIOLET
+  if i >= 0
+    hu = PU_BLUE + i
+    if hu > PU_ROSE
+      hu = PU_SLATE
+    end
+  end
+  rrect(x, y, w, h, pk(12, 0xffffff, 150))
+  rrect(x + 1, y + 1, w - 2, h - 2, pk(11, hue_pale(hu), 256))
+  hit(41 + i, x, y, w, h)
+  hive_face(i, x + 14, y + 10, hu)
+  nb = static TMN
+  k = T_AG0 + i
+  if i < 0
+    k = T_APP0 + A_VEGA
+  end
+  r = utx(F_ROWT, F_ROWT_ASC, x + 74, y + 21, k, ink)
+  cw_ = dkw(F_SMALL, AT_PN_LOCALC) + 24
+  cx = x + w - cw_ - 12
+  rrect(cx, y + 18, cw_, 28, pk(14, hue_deep(hu), 90))
+  rrect(cx + 1, y + 19, cw_ - 2, 26, pk(13, hue_pale(hu), 256))
+  rrect(cx + 1, y + 19, cw_ - 2, 26, pk(13, hue_deep(hu), 24))
+  dkc(F_SMALL, cx, cw_, y + 23, AT_PN_LOCALC, hue_deep(hu))
+  ; what it is for, and what it does now
+  work = 0
+  pb_new()
+  if i < 0
+    pb_k(AT_PN_VJOB)
+    if vega_present() != 0
+      pb_k(AT_PN_VREADY)
+    else
+      pb_k(AT_PN_VSHORT)
+    end
+    if ch_busy() != 0
+      work = 1
+    end
+  else
+    n = text(T_AGD0 + i)
+    tb = static TXT
+    for q 0 n
+      pb_c(tb[q])
+    end
+    pb_c(32)
+    pb_c(132)
+    pb_c(32)
+    if have == 0
+      pb_k(AT_AG_ASLEEP)
+    else
+      pb_k(hive_state(i))
+      if agx_state(i) == 2
+        work = 1
+      end
+    end
+  end
+  pb_at(F_BODY, x + 14, y + 62, fit(w - 28, ink))
+  ; nobody knows how long the work takes, so the bar travels while there is some and is empty when there is none
+  by = y + h - 18
+  bw = w - 28
+  rrect(x + 14, by, bw, 7, pk(3, ink, 30))
+  if work != 0
+    t = gget(G_TICK) * 5 % (bw - 90)
+    rrect(x + 14 + t, by, 90, 7, pk(3, pu_bar(hu), 256))
+  end
+  if i >= 0
+    if have != 0
+      ; run it now; pause it or let it go on
+      px = cx - 42
+      rrect(px, y + 16, 34, 32, pk(8, th_card(), 170))
+      if agx_paused(i) != 0
+        ic(42, px + 8, y + 23, 18, ink)
+      else
+        ic(41, px + 8, y + 23, 18, ink)
+      end
+      hit(30 + i, px, y + 16, 34, 32)
+      px -= 66
+      rrect(px, y + 16, 60, 32, pk(8, th_card(), 170))
+      dkc(F_SMALL, px, 60, y + 23, AT_AG_RUN, ink)
+      hit(20 + i, px, y + 16, 60, 32)
+      if agx_paused(i) != 0
+        ux_off(px, y + 16, 60, 32, T_W_PAUSED)
+      end
+    end
+  end
+endfn
+
 fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
-  mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + TITLEH + 16
   have = agx_have()
   n = 5
-  busy = 0
   held = 0
   if have != 0
     for i 0 n
-      if agx_state(i) == 2
-        busy += 1
-      end
       if agx_paused(i) != 0
         held += 1
       end
     end
   end
-  ; the state of the whole Hive in one line
   hu = PU_GREEN
+  pb_new()
   if have == 0
     hu = PU_AMBER
-  end
-  pn_card(bx, yy, bw, 40, hu)
-  rrect(bx + 14, yy + 16, 8, 8, pk(4, hue_deep(hu), 256))
-  if have == 0
-    dk(F_SMALL, bx + 32, yy + 11, AT_PN_NOHIVE, ink)
+    pb_k(AT_PN_NOHIVE)
   else
-    pb_new()
-    if busy == 0
-      pb_k(AT_PN_ALLREST)
-    else
-      pb_n(busy)
-      pb_k(AT_PN_WORKING)
-    end
-    pb_k(AT_PN_LOCAL)
-    pb_at(F_SMALL, bx + 32, yy + 11, fit(bw - 46, ink))
+    pb_k(AT_PN_ORCH)
+    pb_n(n + 1 - held)
+    pb_k(AT_PN_ORCH2)
   end
-  yy += 52
+  pn_status(bx, yy, bw, hu)
+  ; the whole Hive on or off
+  if have != 0
+    on = 1
+    if held == n
+      on = 0
+    end
+    toggle(4, bx + bw - 46, yy, on)
+  end
+  yy += 58
   ; a question goes first: someone is waiting for it
   if agx_pending() != 0
     pn_card(bx, yy, bw, 92, PU_ROSE)
@@ -318,56 +438,14 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(6, bx + 26 + (bw - 40) / 2, yy + 44, (bw - 40) / 2, AT_AG_DENY)
     yy += 104
   end
-  foot = y + h - 60
-  step = clamp((foot - 40 - yy) / n, 78, 104)
-  nb = static TMN
-  for i 0 n
+  foot = y + h - 66
+  room = foot - 24 - yy
+  step = clamp(room / (n + 1), 100, 124)
+  cards = n + 1
+  for i 0 cards
     ry = yy + i * step
-    if ry + step - 8 <= foot
-      hu = PU_VIOLET + i
-      ch = step - 10
-      pn_card(bx, ry, bw, ch, hu)
-      agent_sprite(i, agent_mood(i), bx + 10, ry + (ch - 48) / 2)
-      tx = bx + 70
-      tw = 0
-      if have != 0
-        nl = agx_name(i, nb)
-        sn = slice nb 0 nl
-        tw = dt(F_BTN, tx, ry + 10, sn, ink)
-      else
-        tw = utw(F_BTN, T_AG0 + i)
-        r = utx(F_BTN, F_BTN_ASC, tx, ry + 10, T_AG0 + i, ink)
-      end
-      r = pn_chip(tx + tw + 10, ry + 9, AT_PN_HERE, hu)
-      r = utx(F_SMALL, F_SMALL_ASC, tx, ry + 34, T_AGD0 + i, mut)
-      if have != 0
-        k = hive_state(i)
-        a = dk(F_TINY, tx, ry + 56, k, ink)
-        pb_new()
-        pb_n(agx_done(i))
-        pb_k(AT_PN_DONE)
-        pb_at(F_TINY, tx + a + 14, ry + 56, fit(120, mut))
-        rx = bx + bw - 90
-        if agx_state(i) == 2
-          ; at work: a short bar that travels, because nobody knows how long it will take
-          t = gget(G_TICK) * 3 % 60
-          rrect(tx, ry + ch - 8, 100, 3, pk(1, ink, 24))
-          rrect(tx + t, ry + ch - 8, 40, 3, pk(1, hue_deep(hu), 256))
-        end
-        btn(20 + i, rx, ry + ch / 2 - 18, 78, AT_AG_RUN)
-        if agx_paused(i) != 0
-          ux_off(rx, ry + ch / 2 - 18, 78, 36, T_W_PAUSED)
-        end
-        ; pause and go on: a round button of its own
-        px = rx - 44
-        rrect(px, ry + ch / 2 - 18, 36, 36, pk(8, ink, 20))
-        if agx_paused(i) != 0
-          ic(42, px + 8, ry + ch / 2 - 10, 20, ink)
-        else
-          ic(41, px + 8, ry + ch / 2 - 10, 20, ink)
-        end
-        hit(30 + i, px, ry + ch / 2 - 18, 36, 36)
-      end
+    if ry + step - 10 <= foot - 8
+      hive_card(i - 1, bx, ry, bw, step - 10)
     end
   end
   ; the ledger, when there is one
@@ -380,17 +458,18 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
       k = AT_AG_CHAIN_BAD
     end
     pb_k(k)
-    pb_at(F_TINY, bx, foot - 26, fit(bw, mut))
+    pb_at(F_TINY, bx, foot - 21, fit(bw, th_muted()))
   end
+  rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
   half = (bw - 12) / 2
-  btn(2, bx, foot + 6, half, AT_PN_MANAGE)
+  btn(2, bx, foot + 14, half, AT_PN_MANAGE)
   k = AT_PN_PAUSEALL
   if held == n
     k = AT_PN_GOALL
   end
-  btn(3, bx + half + 12, foot + 6, half, k)
+  btn(3, bx + half + 12, foot + 14, half, k)
   if have == 0
-    ux_off(bx + half + 12, foot + 6, half, 36, T_HIVE_ABSENT)
+    ux_off(bx + half + 12, foot + 14, half, 36, T_HIVE_ABSENT)
   end
 endfn
 
@@ -401,6 +480,21 @@ fn hive_click win:i64 id:i64
     if t != 0
       as_set(t, K_TAB, 2)
     end
+  end
+  if id >= 40
+    if id < 46
+      ; a card opens the conversation with whom it shows
+      launch(A_VEGA)
+      t = wm_find(A_VEGA)
+      if t != 0
+        if id - 40 < ch_whos()
+          chat_click(t, id - 30)
+        end
+      end
+    end
+  end
+  if id == 4
+    id = 3
   end
   if id == 3
     held = 0
@@ -435,57 +529,80 @@ fn hive_click win:i64 id:i64
 endfn
 
 ; ---------------------------------------------------------------- System resources
-; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive
-fn res_row x:i64 y:i64 w:i64 k:i64
+; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive. Returns its height
+fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
   ink = th_ink()
-  hu = PU_AMBER
-  icon = 45
-  if k == 1
-    hu = PU_VIOLET
-    icon = 49
-  end
-  if k == 2
-    hu = PU_BLUE
-    icon = 10
-  end
-  if k == 3
-    hu = PU_GREEN
-    icon = 50
-  end
-  pn_card(x, y, w, 60, hu)
-  ic(icon, x + 14, y + 20, 20, hue_deep(hu))
-  dk(F_BTN, x + 46, y + 8, AT_PN_T1 + k, ink)
-  pb_new()
+  mut = th_muted()
+  tx = x + 34
+  gx = x + w - 108
   if k == 0
+    ic(45, x, y + 4, 24, hue_deep(PU_GREEN))
+    pb_new()
+    pb_k(AT_PN_CPUC)
     pb_n(sys_get(SYS_LOAD))
-    pb_k(AT_PN_PCT)
-    pn_curve(x + w - 150, y + 8, (136 << 16) | 44, 0, 100, hu)
+    pb_c(37)
+    pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
+    pb_new()
+    if sys_get(SYS_MHZ) > 0
+      pb_d(sys_get(SYS_MHZ) / 100)
+      pb_k(AT_PN_GHZ)
+      pb_k(AT_PN_DOT)
+    end
+    pb_n(sys_get(SYS_CPUS))
+    pb_k(AT_PN_CORES)
+    pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
+    pn_curve(gx, y, (108 << 16) | 40, 0, 100, PU_GREEN)
+    ret 56
   end
   if k == 1
+    ram = imax(sys_get(SYS_RAM), 1)
+    pc_ = sys_get(SYS_RAMUSED) * 100 / ram
+    ic(49, x, y + 3, 24, hue_deep(PU_VIOLET))
+    pb_new()
+    pb_k(AT_PN_MEMC)
+    pb_n(pc_)
+    pb_k(AT_PN_PCTP)
     pb_mib(sys_get(SYS_RAMUSED))
-    pb_k(AT_PN_OF)
+    pb_k(AT_PN_SLASH)
     pb_mib(sys_get(SYS_RAM))
-    pn_curve(x + w - 150, y + 8, (136 << 16) | 44, 1, 100, hu)
+    pb_c(41)
+    pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
+    pn_bar(tx, y + 27, w - 170, pc_, PU_VIOLET)
+    pn_curve(gx, y + 4, (108 << 16) | 32, 1, 100, PU_VIOLET)
+    ret 54
   end
   if k == 2
-    pb_k(AT_PN_DOWN)
+    ic(10, x, y - 2, 26, hue_deep(PU_BLUE))
+    pb_new()
+    pb_k(AT_PN_NETC)
     pb_rate(sys_get(SYS_RXB))
-    pb_k(AT_PN_UP)
+    pb_k(AT_PN_NETU)
     pb_rate(sys_get(SYS_TXB))
-    pn_curve(x + w - 150, y + 8, (136 << 16) | 44, 2, 0, hu)
+    pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
+    pn_curve(gx, y - 4, (108 << 16) | 32, 2, 0, PU_BLUE)
+    ret 40
   end
-  if k == 3
-    tot = sys_get(SYS_DISK)
-    if tot > 0
-      pb_mib(sys_get(SYS_DISKFREE) / 1024)
-      pb_k(AT_PN_FREEOF)
-      pb_mib(tot / 1024)
-      pn_bar(x + w - 150, y + 27, 136, (tot - sys_get(SYS_DISKFREE)) * 100 / tot, hu)
-    else
-      pb_k(AT_PN_NODRIVE)
-    end
+  ic(50, x, y + 3, 24, hue_deep(PU_AMBER))
+  tot = sys_get(SYS_DISK)
+  pb_new()
+  if tot > 0
+    pc_ = (tot - sys_get(SYS_DISKFREE)) * 100 / tot
+    pb_k(AT_PN_DISKC)
+    pb_n(pc_)
+    pb_k(AT_PN_PFULL)
+    pn_bar(gx, y + 11, 108, pc_, PU_AMBER)
+  else
+    pb_k(AT_PN_NODRIVE)
   end
-  pb_at(F_TINY, x + 46, y + 33, fit(w - 206, th_muted()))
+  pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
+  pb_new()
+  pb_k(AT_PN_RDC)
+  pb_rate(sys_get(SYS_RDB))
+  pb_k(AT_PN_DOT)
+  pb_k(AT_PN_WRC)
+  pb_rate(sys_get(SYS_WRB))
+  pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
+  ret 56
 endfn
 
 ; a name on the left, what pb_ holds on the right
@@ -570,45 +687,82 @@ fn res_full x:i64 y:i64 w:i64 k:i64
   end
 endfn
 
-; does task i belong under filter f (0 all, 1 yours, 2 the system's)?
-fn res_in i:i64 f:i64 -> i64
+; does task i belong under filter f (0 all, 1 yours, 2 the system's), and does its name hold what is typed in the search field?
+fn res_in i:i64 f:i64 win:i64 -> i64
   k = tk_get(i, TK_KIND)
-  if f == 0
-    ret 1
-  end
   sysk = 0
   if k == TKK_SYS
     sysk = 1
   end
-  if f == 2
-    ret sysk
+  if f == 1
+    if sysk == 1
+      ret 0
+    end
   end
-  ret 1 - sysk
+  if f == 2
+    if sysk == 0
+      ret 0
+    end
+  end
+  ql = as_get(win, CH_ILEN)
+  if ql == 0
+    ret 1
+  end
+  t = static CHI
+  o = win * 256
+  nb = static TMN
+  n = tk_name(i, nb)
+  at = 0
+  while at + ql <= n
+    good = 1
+    for q 0 ql
+      if dr_low(nb[at + q]) != dr_low(t[o + q])
+        good = 0
+      end
+    end
+    if good != 0
+      ret 1
+    end
+    at += 1
+  end
+  ret 0
 endfn
 
-fn res_task i:i64 x:i64 y:i64 w:i64
+; a task: picture, name, what it uses. Pressing the row brings up its End button
+fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
   ink = th_ink()
   kind = tk_get(i, TK_KIND)
-  rrect(x, y, w, 48, pk(8, ink, 10))
+  if sel == i + 1
+    rrect(x - 8, y, w + 16, 34, pk(8, ink, 20))
+  end
   if kind == TKK_AGENT
-    agent_sprite(tk_get(i, TK_REF), agent_mood(tk_get(i, TK_REF)), x + 6, y)
+    rrect(x, y + 6, 22, 22, pk(11, pu_bar(tk_get(i, TK_REF)), 256))
   else
     if kind == TKK_SYS
-      rrect(x + 12, y + 8, 32, 32, pk(8, hue_pale(PU_GREEN), 256))
-      ic(44, x + 18, y + 14, 20, hue_deep(PU_GREEN))
+      rrect(x, y + 6, 22, 22, pk(6, pu_bar(PU_SLATE), 256))
+      ic(44, x + 4, y + 10, 14, 0xffffff)
     else
-      app_tile(tk_get(i, TK_REF), x + 12, y + 8, 32)
+      app_tile(tk_get(i, TK_REF), x, y + 6, 22)
     end
   end
   nb = static TMN
   nl = tk_name(i, nb)
   sn = slice nb 0 nl
-  dtf(F_BODY, x + 60, y + 4, sn, fit(w - 150, ink))
+  dtf(F_BODY, x + 34, y + 7, sn, fit(w - 250, ink))
+  hit(100 + i, x - 8, y, w + 16, 34)
+  if sel == i + 1
+    if tk_get(i, TK_END) != 0
+      rrect(x + w - 66, y + 1, 66, 32, pk(8, hue_deep(PU_ROSE), 256))
+      dkc(F_SMALL, x + w - 66, 66, y + 8, AT_PN_END, 0xffffff)
+      hit(200 + i, x + w - 66, y + 1, 66, 32)
+      ret
+    end
+  end
   pb_new()
   if sys_get(SYS_OK) != 0
     if kind != TKK_AGENT
       pb_d(tk_get(i, TK_CPU))
-      pb_k(AT_PN_PCTSEP)
+      pb_k(AT_PN_PCTCPU)
     end
   end
   if tk_get(i, TK_KIB) > 0
@@ -620,15 +774,10 @@ fn res_task i:i64 x:i64 y:i64 w:i64
       pb_d(kib * 10 / 1024)
       pb_k(AT_PN_MB)
     end
-    pb_k(AT_PN_SEP)
+    pb_k(AT_PN_DOT)
   end
   pb_k(AT_PN_ST0 + clamp(tk_get(i, TK_STATE), 0, 3))
-  pb_at(F_TINY, x + 60, y + 26, fit(w - 150, th_muted()))
-  if tk_get(i, TK_END) != 0
-    rrect(x + w - 76, y + 8, 66, 32, pk(8, ink, 20))
-    dkc(F_SMALL, x + w - 76, 66, y + 15, AT_PN_END, ink)
-    hit(100 + i, x + w - 76, y + 8, 66, 32)
-  end
+  pb_right(F_SMALL, x + w, y + 8, th_muted())
 endfn
 
 fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
@@ -636,7 +785,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + TITLEH + 14
+  yy = y + TITLEH + 16
   tab = as_get(win, PN_TAB)
   ok = sys_get(SYS_OK)
   hu = PU_GREEN
@@ -654,82 +803,140 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
       k = AT_PN_FULL
     end
   end
-  pn_card(bx, yy, bw, 40, hu)
-  rrect(bx + 14, yy + 16, 8, 8, pk(4, hue_deep(hu), 256))
-  dk(F_SMALL, bx + 32, yy + 11, k, ink)
+  pb_new()
+  pb_k(k)
   if ok != 0
-    pb_new()
-    s = sys_get(SYS_UP)
-    pb_k(AT_PN_UPFOR)
-    if s >= 3600
-      pb_n(s / 3600)
-      pb_k(AT_PN_H)
-    end
-    pb_n(s / 60 % 60)
-    pb_k(AT_PN_MIN)
-    pb_right(F_TINY, bx + bw - 14, yy + 12, mut)
+    pb_k(AT_PN_DOT)
+    pb_n(sys_get(SYS_CPUS))
+    pb_k(AT_PN_ACTIVE)
+    pb_mib(sys_get(SYS_RAMUSED))
+    pb_k(AT_PN_SLASH)
+    pb_mib(sys_get(SYS_RAM))
   end
-  yy += 50
+  pn_status(bx, yy, bw, hu)
+  yy += 58
   pn_tabs(10, bx, yy, (5 << 32) | bw, AT_PN_T0, tab)
-  yy += 46
+  yy += 50
   if ok == 0
     pn_none(bx, yy, bw, AT_PN_NOMEASURE)
-    yy += 54
+    yy += 60
   else
     if tab == 0
       for i 0 4
-        res_row(bx, yy + i * 66, bw, i)
+        yy += res_row(bx, yy, bw, i)
       end
-      yy += 266
-      if sys_get(SYS_TEMP) >= 0
+      if sys_get(SYS_TEMP) > 0
+        ic_at(bx, yy, 24, hue_deep(PU_ROSE))
+        ic_l(12, 4, 12, 14)
+        ic_ring(12, 17, 3)
         pb_new()
+        pb_k(AT_PN_TEMPC)
         pb_n(sys_get(SYS_TEMP))
-        pb_k(AT_PN_DEG)
-        res_fact(bx + 4, yy, bw - 8, AT_PN_TEMP)
-        yy += 28
+        pb_k(AT_PN_DEGC)
+        pb_at(F_BODY, bx + 34, yy + 2, fit(w - 150, ink))
+        yy += 36
       end
     else
       res_full(bx, yy, bw, tab)
-      yy += 246
+      yy += 250
     end
   end
+  rrect(bx, yy + 2, bw, 1, pk(0, th_line(), 256))
+  yy += 18
   ; what runs
-  foot = y + h - 60
+  foot = y + h - 66
   n = tk_count()
-  dk(F_BTN, bx, yy + 8, AT_PN_TASKS, ink)
+  dk(F_BTN, bx, yy, AT_PN_TASKS, ink)
+  yy += 32
   f = as_get(win, PN_FILT)
-  pn_tabs(20, bx + bw - 240, yy, (3 << 32) | 240, AT_PN_F0, f)
-  yy += 46
-  room = imax((foot - yy) / 54, 1)
+  pn_tabs(20, bx, yy, (3 << 32) | 210, AT_PN_F0, f)
+  t = static CHI
+  il = as_get(win, CH_ILEN)
+  o = win * 256
+  s = slice t o il
+  foc = 0
+  if gget(G_FOCUS) == win
+    foc = 1
+  end
+  fx = bx + bw - 180
+  rrect(fx, yy, 180, 34, pk(8, ink, 40))
+  rrect(fx + 1, yy + 1, 178, 32, pk(7, th_card(), 250))
+  ic(19, fx + 10, yy + 9, 16, mut)
+  dtf(F_SMALL, fx + 34, yy + 8, s, fit(136, ink))
+  if il > 0
+    if foc != 0
+      rrect(fx + 36 + imin(dtw(F_SMALL, s), 136), yy + 8, 1, 18, pk(0, ink, 256))
+    end
+  else
+    dk(F_SMALL, fx + 34, yy + 8, AT_PN_FINDT, mut)
+  end
+  hit(1, fx, yy, 180, 34)
+  yy += 42
+  room = imax((foot - 4 - yy) / 36, 1)
   cnt = 0
   for i 0 n
-    if res_in(i, f) != 0
+    if res_in(i, f, win) != 0
       cnt += 1
     end
+  end
+  if cnt == 0
+    dk(F_SMALL, bx, yy + 6, AT_DR_NONE, mut)
   end
   top = clamp(as_get(win, PN_TOP), 0, imax(cnt - room, 0))
   as_set(win, PN_TOP, top)
   j = 0
   for i 0 n
-    if res_in(i, f) != 0
+    if res_in(i, f, win) != 0
       if j >= top
         if j < top + room
-          res_task(i, bx, yy + (j - top) * 54, bw)
+          res_task(i, bx, yy + (j - top) * 36, bw, as_get(win, PN_SEL))
         end
       end
       j += 1
     end
   end
-  third = (bw - 24) / 3
-  btn(2, bx, foot + 6, third * 2 - 40, AT_PN_OPENTM)
+  rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
+  fw = bw
   if cnt > room
     ; more than fits: page through
-    btn(3, bx + bw - 96, foot + 6, 44, AT_PN_PREV)
-    btn(4, bx + bw - 44, foot + 6, 44, AT_PN_NEXT)
+    fw = bw - 100
+    btn(3, bx + bw - 92, foot + 14, 42, AT_PN_PREV)
+    btn(4, bx + bw - 42, foot + 14, 42, AT_PN_NEXT)
   end
+  half = (fw - 12) / 2
+  btn(2, bx, foot + 14, half, AT_PN_OPENTM)
+  k = AT_PN_QUITALL
+  if as_get(win, PN_SURE) != 0
+    k = AT_PN_QUITSURE
+  end
+  btn(5, bx + half + 12, foot + 14, half, k)
+endfn
+
+fn res_key win:i64 c:i64
+  t = static CHI
+  n = as_get(win, CH_ILEN)
+  if c == 8
+    as_set(win, CH_ILEN, imax(n - 1, 0))
+  end
+  if c == 27
+    as_set(win, CH_ILEN, 0)
+  end
+  if c >= 32
+    if c < 127
+      if n < 24
+        t[win * 256 + n] = c
+        as_set(win, CH_ILEN, n + 1)
+      end
+    end
+  end
+  as_set(win, PN_SEL, 0)
+  as_set(win, PN_TOP, 0)
 endfn
 
 fn res_click win:i64 id:i64
+  if id != 5
+    as_set(win, PN_SURE, 0)
+  end
   if id == 2
     launch(A_TASK)
   end
@@ -739,6 +946,23 @@ fn res_click win:i64 id:i64
   if id == 4
     as_set(win, PN_TOP, as_get(win, PN_TOP) + 1)
   end
+  if id == 5
+    if as_get(win, PN_SURE) == 0
+      as_set(win, PN_SURE, 1)
+    else
+      as_set(win, PN_SURE, 0)
+      ; the user's own, the last first, and not this panel. An Editor with unsaved work stays open and asks
+      i = tk_count() - 1
+      while i >= 0
+        if tk_get(i, TK_END) != 0
+          if tk_get(i, TK_WIN) != win
+            r = tk_end(i)
+          end
+        end
+        i -= 1
+      end
+    end
+  end
   if id >= 10
     if id < 15
       as_set(win, PN_TAB, id - 10)
@@ -747,11 +971,22 @@ fn res_click win:i64 id:i64
       if id < 23
         as_set(win, PN_FILT, id - 20)
         as_set(win, PN_TOP, 0)
+        as_set(win, PN_SEL, 0)
       end
     end
     if id >= 100
       if id < 100 + TK_MAX
-        r = tk_end(id - 100)
+        if as_get(win, PN_SEL) == id - 99
+          as_set(win, PN_SEL, 0)
+        else
+          as_set(win, PN_SEL, id - 99)
+        end
+      end
+      if id >= 200
+        if id < 200 + TK_MAX
+          r = tk_end(id - 200)
+          as_set(win, PN_SEL, 0)
+        end
       end
     end
   end
@@ -1144,9 +1379,7 @@ endfn
 ; with "> " is the user's, "< " an answer, two blanks go on with the one before.
 const CH_F 3
 const CH_WHO 4
-const CH_ILEN 5
 const CH_CNT 6
-static CHI 4096
 static CHTX 8192
 static CHM 64
 
@@ -1937,7 +2170,9 @@ fn dev_watch
 endfn
 
 fn pn_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64
-  appcard(x, y, w, h)
+  if wm_docked(win) == 0
+    appcard(x, y, w, h)
+  end
   if a == A_HIVE
     hive_draw(win, x, y, w, h)
   end

@@ -64,6 +64,19 @@ def flat_mark(h, color='#C8102E'):
     png = cairosvg.svg2png(bytestring=svg.encode(), output_width=w * 4, output_height=h * 4)
     return Image.open(io.BytesIO(png)).convert('RGBA').resize((w, h), Image.LANCZOS)
 
+def glass_mark(w):
+    """the glass logo of the start-up screen, cut from its paper, for the menu bar"""
+    im = Image.open(os.path.join(ROOT, 'assets/src/lava-preview.png')).convert('RGB').crop((60, 60, 740, 550))
+    a = np.asarray(im).astype(float); bg = np.asarray([248, 243, 243.0])
+    al = np.clip((np.abs(a - bg).max(2) - 24) * 9, 0, 255)
+    red = a[..., 0] - a[..., 1] > 70
+    a = np.where(red[..., None], a * 1.05, a * 0.5 + 150).clip(0, 255)           # the rims catch the light, the lava stays red
+    h = round(w * 490 / 680)
+    ch = [np.asarray(Image.fromarray(np.uint8(a[..., k] * al / 255)).resize((w, h), Image.LANCZOS)).astype(float) for k in range(3)]
+    m = np.asarray(Image.fromarray(np.uint8(al)).resize((w, h), Image.LANCZOS)).astype(float)
+    rgb = [np.clip(c * 255 / np.maximum(m, 1), 0, 255) for c in ch]
+    return Image.fromarray(np.uint8(np.dstack(rgb + [m])), 'RGBA')
+
 def mark_path(h, step=2.0):
     svg = open(os.path.join(ROOT, 'assets/src/neos-mark-flat.svg')).read()
     vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
@@ -170,7 +183,7 @@ def main(out_bin, out_p):
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
               ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
-              ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22))]
+              ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22)), ('I_GMARK', glass_mark(46))]
     shell, liq, flat, uflow, lpx, lpy = lava_layers()
     images += [('I_LSHELL', shell), ('I_LLIQ', liq), ('I_LFLAT', flat),
                ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]

@@ -355,6 +355,39 @@ PN_MB| MB
 PN_GB| GB
 PN_MS| ms
 PN_PAGES| pages
+NT_TITLE|Needs you now
+NT_NONE|Nothing. Questions and warnings show here.
+NT_0|An agent asks for your yes or no
+NT_1|Another device wants to pair
+NT_2|A device offers you its look
+NT_3|The drive is almost full
+NT_4|Memory is almost full
+PN_CPUC|CPU: 
+PN_MEMC|Memory: 
+PN_NETC|Network: ↓ 
+PN_NETU|  ↑ 
+PN_DISKC|Disk (NeOS drive): 
+PN_PFULL|% full
+PN_PCTP|% (
+PN_SLASH| / 
+PN_DOT| • 
+PN_GHZ| GHz
+PN_CORES| cores
+PN_ACTIVE| cores active • 
+PN_RDC|Read: 
+PN_WRC|Write: 
+PN_TEMPC|Temp: 
+PN_DEGC| C
+PN_PCTCPU|% CPU • 
+PN_FINDT|Find a task
+PN_QUITALL|Force Quit All
+PN_QUITSURE|Quit all apps: sure?
+PN_ORCH|Orchestrating 
+PN_ORCH2| agents • on this computer
+PN_LOCALC|Local
+PN_VJOB|Answers and runs NeOS — 
+PN_VREADY|Ready
+PN_VSHORT|short commands only
 PN_PCT| %
 PN_PCTSEP| %, 
 PN_SEP|, 
@@ -372,22 +405,22 @@ PN_LOCAL|, all on this computer
 PN_HERE|On this computer
 PN_DONE| done
 PN_LEDGER| entries in the ledger, 
-PN_MANAGE|Manage agents
-PN_PAUSEALL|Pause all
+PN_MANAGE|Manage Agents
+PN_PAUSEALL|Pause All
 PN_GOALL|Let all go on
 PN_T0|Overview
-PN_T1|Processor
+PN_T1|CPU
 PN_T2|Memory
 PN_T3|Network
-PN_T4|Drive
+PN_T4|Disk
 PN_F0|All
-PN_F1|Yours
+PN_F1|User
 PN_F2|System
-PN_ST0|resting
-PN_ST1|active
-PN_ST2|waiting
-PN_ST3|stopped
-PN_HEALTHY|Running well
+PN_ST0|Idle
+PN_ST1|Active
+PN_ST2|Waiting
+PN_ST3|Stopped
+PN_HEALTHY|System health
 PN_BUSY|The processor is very busy
 PN_FULL|Memory is nearly full
 PN_UNMEASURED|Not measured here
@@ -412,7 +445,7 @@ PN_READ|Reading
 PN_WRITE|Writing
 PN_TEMP|Temperature
 PN_DEG| degrees
-PN_TASKS|Running now
+PN_TASKS|Active Tasks
 PN_END|End
 PN_OPENTM|Open Task Manager
 PN_PREV|Up
@@ -509,7 +542,7 @@ CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
-DR_SUB|Apps, files and settings
+DR_SUB|Search results & apps
 DR_SUB2|Search results. Enter opens the first.
 DR_T0|All
 DR_T1|Apps
@@ -518,7 +551,8 @@ DR_T3|Settings
 DR_T4|Web
 DR_INSET|in Settings
 DR_NONE|Nothing has that name.
-DR_RECENT|Recent files
+DR_QUICK|Quick Actions
+DR_RECENT|File Previews & Recent
 DR_NOFILE|No files.
 PN_CHOF| of 
 PN_CHNEW|New conversation
