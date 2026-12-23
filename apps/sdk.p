@@ -223,6 +223,8 @@ const PU_GREEN 2
 const PU_AMBER 3
 const PU_ROSE 4
 const PU_SLATE 5
+const PU_TEAL 6
+const PU_YELLOW 7
 ; k: 0 tint, 1 bar, 2 ink, 3 tint on dark, 4 ink on dark
 fn pu_col p:i64 k:i64 -> i64
   t = static PUT
@@ -239,10 +241,14 @@ fn pu_col p:i64 k:i64 -> i64
     pu_dark(4, 0x4d2229, 0xffb3b8)
     pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
     pu_dark(5, 0x323a44, 0xc3ceda)
+    pu_row(6, 0xd3ede7, 0x5aa79a, 0x1f5f57)
+    pu_dark(6, 0x1d3d39, 0x9fdcd1)
+    pu_row(7, 0xfcebc8, 0xe0a94a, 0x7a5208)
+    pu_dark(7, 0x463613, 0xf7d48b)
   end
   ret t.u32[p * 5 + k]
 endfn
-static PUT 128
+static PUT 192
 fn pu_row p:i64 a:i64 b:i64 c:i64
   t = static PUT
   t.u32[p * 5] = a
@@ -282,7 +288,7 @@ fn app_purpose a:i64 -> i64
     ret PU_GREEN
   end
   if a == A_CALC
-    ret PU_GREEN
+    ret PU_TEAL
   end
   if a == A_TASK
     ret PU_GREEN
@@ -291,16 +297,13 @@ fn app_purpose a:i64 -> i64
     ret PU_AMBER
   end
   if a == A_EDIT
-    ret PU_AMBER
+    ret PU_YELLOW
   end
   if a == A_SET
     ret PU_SLATE
   end
   if a == A_CTL
     ret PU_SLATE
-  end
-  if a == A_HIVE
-    ret PU_VIOLET
   end
   if a == A_RES
     ret PU_GREEN
@@ -319,18 +322,73 @@ fn app_glyph a:i64 -> i64
   if a == A_START
     ret 32
   end
+  if a == A_HIVE
+    ret 73
+  end
   if a >= A_HIVE
     ret a + 33
   end
   ret a
 endfn
 
-; a pastel square with a glyph: the purpose colour hints at what it is for
+; the top and bottom colour of a tile, one row for each purpose (docs/DESIGN.md, section 7)
+static TLT 64
+fn tile_col p:i64 k:i64 -> i64
+  t = static TLT
+  if t.u32[0] == 0
+    t.u32[0] = 0xf3e6fe
+    t.u32[1] = 0xe0cbf5
+    t.u32[2] = 0xdff1fd
+    t.u32[3] = 0xbdd9f3
+    t.u32[4] = 0xdff5e9
+    t.u32[5] = 0xc2e9d4
+    t.u32[6] = 0xfef2e0
+    t.u32[7] = 0xfdd9b0
+    t.u32[8] = 0xfde2de
+    t.u32[9] = 0xf8c4bc
+    t.u32[10] = 0xe2e6ec
+    t.u32[11] = 0xc3cdd9
+    t.u32[12] = 0xd9f1eb
+    t.u32[13] = 0xbfded7
+    t.u32[14] = 0xfff2dc
+    t.u32[15] = 0xfbe0b6
+  end
+  ret t.u32[p * 2 + k]
+endfn
+
+; a soft square with a filled icon: its colour hints at what it is for. Lighter at the top, a light rim, a small shadow
 fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   fb = static FB
-  sty(s / 4, pu_col(p, 0), 256)
+  top = tile_col(p, 0)
+  low = tile_col(p, 1)
+  r = s / 4
+  sty(r, 0x30121a, 18)
+  flat(fb, x - 1, y + 1, s + 2, s + 1)
+  flat(fb, x, y + 1, s, s)
+  sty(r, mix(top, 0xffffff, 150), 256)
   flat(fb, x, y, s, s)
-  ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))
+  if g == 62
+    sty(r, 0xf3b06c, 256)
+    flat(fb, x, y, s, s)
+    top = 0xfeeccd
+  end
+  at = 1
+  if g == 62
+    at = s / 4
+  end
+  n = 12
+  for k 0 n
+    d = at + (s - at) * k / 16
+    sty(imin(r, (s - d) / 2), mix(top, low, k * 256 / (n - 1)), 256)
+    flat(fb, x, y + d, s, s - d)
+  end
+  if g == 62
+    sty(0, top, 256)
+    flat(fb, x, y + at, s, s / 6)
+  end
+  if icf(g, x + s / 10, y + s / 10, s * 4 / 5, mix(top, 0xffffff, 60)) == 0
+    ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))
+  end
 endfn
 
 ; an app's tile, the same everywhere
@@ -649,12 +707,19 @@ fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   end
 endfn
 
-; file / folder glyph in a 24 px box, from the one icon family
+; a filled icon without a tile, in its own colours, for lists and titles; a line icon in the purpose colour if g has no filled form
+fn icon g:i64 x:i64 y:i64 s:i64 p:i64
+  if icf(g, x, y, s, mix(th_card(), 0xffffff, 80)) == 0
+    ic(g, x, y, s, pu_ink(p))
+  end
+endfn
+
+; file / folder icon in a 24 px box
 fn file_icon x:i64 y:i64 kind:i64
   if kind == IC_DIR
-    ic(1, x, y, 24, pu_ink(PU_AMBER))
+    icon(1, x, y, 24, PU_AMBER)
   else
-    ic(5, x, y, 24, pu_ink(PU_SLATE))
+    icon(71, x, y, 24, PU_SLATE)
   end
 endfn
 
