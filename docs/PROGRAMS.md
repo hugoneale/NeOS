@@ -23,9 +23,21 @@ List it in `prog/PROGS`. A program brings `app_init`, `app_size`, `app_key`, `ap
 | 13, 14 | `read` / `write(h, ptr, len, off)` | bytes, at most 4096 a call |
 | 15 | `size(h)` | bytes |
 | 16 | `args(ptr, len)` | the words it was started with |
+| 17 | `link(path, len)` | an end (0 to 3) of a new link to the program that answers to `/run/<name>`; -13 without permission, -2 when nobody does |
+| 18 | `send(l, ptr, len, wait)` | 0; -11 when eight messages wait on the other side already |
+| 19 | `recv(l, ptr, len, wait)` | bytes; -11 when there is none, -22 when the buffer is too short (the message stays) |
+| 20 | `unlink(l)` | 0 |
 
-Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick. A program told to close has one
+Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick, 6 about a link (its end, what,
+pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone). A program told to close has one
 second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+
+## Messages between programs
+
+Two programs share no memory. They talk over a link: messages of 1 to 256 bytes, in order, at most eight waiting on each side. The shell
+decides who may link to whom, like it does for files: `usrv_grant` with right 8 lets a program answer to a name, with right 4 link to it.
+When one side ends, however that happens, the other reads what was sent before and then gets -32. The kernel's part is `kernel/umsg.p`;
+`user/mserv.p` and `user/mcli.p` show both sides. No app uses links yet: the first will be the services of roadmap step 3.4.
 
 ## The drawing list
 

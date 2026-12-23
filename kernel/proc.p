@@ -8,7 +8,7 @@
 ; Linux: rax = number, rdi rsi rdx r10 r8 r9 = arguments, result in rax.
 ;   0 exit(code)         1 write(fd, ptr, len)     2 yield()          3 sleep(ticks)
 ;   4 getpid()           5 getcpu()                6 ticks()          7 mmap(pages) -> address
-; 8 and up: windows, events, files (kernel/usrv.p)
+; 8 and up: windows, events, files (kernel/usrv.p), messages between programs (kernel/umsg.p)
 ; Anything a user pointer names is translated through the caller's page tables and must be user-accessible.
 ; A fault in ring 3 (page fault, general protection, ...) ends that process with an exit status and a log line; the
 ; kernel and every other process keep running.
@@ -283,6 +283,7 @@ fn proc_kill pid:i64 code:i64 !hw
       else
         call pset pid P_EXIT code
         call pset pid P_STATE PS_DONE
+        call umsg_end pid
         call tset t T_STATE S_DEAD
       end
     end
@@ -345,6 +346,7 @@ endfn
 fn proc_end pid:i64 code:i64 fa:i64 !hw
   call pset pid P_EXIT code
   call pset pid P_STATE PS_DONE
+  call umsg_end pid
   t = call cur_tid
   call tset t T_STATE S_DEAD
   call sched_switch fa
