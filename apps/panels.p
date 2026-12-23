@@ -1688,12 +1688,16 @@ fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
   toggle(34, x + w - 60, yy + 9, dv_get(r, DV_ALLOWED))
   yy += 54
   half = (w - 12) / 2
-  btn(33, x, yy, half, AT_PN_DVGIVE)
+  k = AT_PN_DVGIVE
+  if as_get(win, DEV_SURE) == 2
+    k = AT_PN_DVGIVEN
+  end
+  btn(33, x, yy, half, k)
   if dv_get(r, DV_ONLINE) == 0
     ux_off(x, yy, half, 36, T_W_AWAY)
   end
   k = AT_PN_DVFORGET
-  if as_get(win, DEV_SURE) != 0
+  if as_get(win, DEV_SURE) == 1
     k = AT_PN_DVSURE
   end
   btn(35, x + half + 12, yy, half, k)
@@ -1859,13 +1863,15 @@ fn dev_click win:i64 id:i64
     dev_send(win)
   end
   if id == 33
-    v = dv_send_look(r)
+    if dv_send_look(r) != 0
+      as_set(win, DEV_SURE, 2)
+    end
   end
   if id == 34
     v = dv_allow(r, 1 - dv_get(r, DV_ALLOWED))
   end
   if id == 35
-    if as_get(win, DEV_SURE) == 0
+    if as_get(win, DEV_SURE) != 1
       as_set(win, DEV_SURE, 1)
     else
       v = dv_forget(r)

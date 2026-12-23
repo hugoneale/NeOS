@@ -11,6 +11,43 @@
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+; what the network thread (boot/link.p) would answer, without a network: the panel's buttons lead somewhere in the tests too
+fn sim_link
+  s = static DVS
+  q = ld64 s 0
+  a = ld64 s 5
+  if ne a 0
+    st64 s 5 0
+    st64 s 2 5
+    if eq a 2
+      st64 s 2 6
+      st64 s 8 2
+    end
+  end
+  if eq q 0
+    ret
+  end
+  st64 s 0 0
+  st64 s 9 120
+  if eq q LQ_SHOW
+    st64 s 2 1
+  end
+  if eq q LQ_LOOK
+    st64 s 2 2
+  end
+  if eq q LQ_PAIR
+    st64 s 2 3
+    st64 s 3 4217
+  end
+  if eq q LQ_STOP
+    st64 s 2 0
+  end
+  if eq q LQ_FORGET
+    p = static LKPE
+    st64 p 0 0
+  end
+endfn
+
 ; made-up devices for the Devices panel, so the tests can see it without a network
 fn sim_name p:buf c:i64
   st8 p 0 78
@@ -50,6 +87,7 @@ fn sim_dev a:i64 v:i64
 endfn
 
 fn sim_clock
+  call sim_link
   t = call gget G_TICK
   t = add t 1
   t = mul t 33

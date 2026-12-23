@@ -472,6 +472,7 @@ PN_DVTRYLOOK|Try it
 PN_DVLOAD|Load 
 PN_DVMAY|May ask the agents here
 PN_DVGIVE|Offer my look
+PN_DVGIVEN|Offered
 PN_DVFORGET|Forget
 PN_DVSURE|Forget it: sure?
 PN_DVHELLO|Send a line of text to this device.

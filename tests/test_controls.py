@@ -51,6 +51,9 @@ STATES = {
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
     'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
     'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], PANELB + 1), 'devices': go([], PANELB + 2),
+    # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], PANELB + 2), 'devices: one': go(['V 6 1', 'V 100 1'], PANELB + 2, (2, 20)),
+    'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
     'personalise': go([], PANELB + 3),
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6),
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
@@ -65,6 +68,7 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
 SECOND = {
+    'vega': [go(STATES['vega'], (2, 11))],                                  # another agent chosen
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
     'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
@@ -78,7 +82,7 @@ SECOND['settings 1'].append(then(app('sett'), 639, 440))                        
 P = STATES['settings 2']
 SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
 # nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
-NO_CHANGE = {('terminal', 1), ('settings 4', 50)}
+NO_CHANGE = {('vega', 1), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 
 def changed(state, x, y):
     """None if it crashed, else whether the press changed the frame"""
