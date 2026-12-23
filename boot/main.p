@@ -683,6 +683,8 @@ fn draw_dyn scr:i64 ph:i64 !hw
       fb = static FB
       gpu = call gq_get 23
       if ne gpu 0
+        ; the GPU reads the last frame's quads from this same memory: not a number may change until it has
+        call gpu_idle
         call gq_begin
         call shell_draw fb
         call gq_end
