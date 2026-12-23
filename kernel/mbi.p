@@ -12,6 +12,7 @@ static MODT 200
 static FWB 64
 static RSDPB 64
 static MMB 8192
+static MODP 4096
 
 fn mb2_init a:i64 !hw
   m = static MBS
@@ -51,10 +52,24 @@ fn mb2_init a:i64 !hw
         j = mul mc 3
         j = add j 1
         x = ld32 w 2
+        e = ld32 w 3
+        if ult x 4096
+          ; GRUB for UEFI puts the first module at address 0, where the kernel keeps a page that faults: take a copy
+          n = sub e x
+          if ule n 4096
+            pb = static MODP
+            src = phys x 4096
+            for i 0 n
+              ch = ld8 src i
+              st8 pb i ch
+            end
+            x = addr pb
+            e = add x n
+          end
+        end
         st64 mt j x
         j = add j 1
-        x = ld32 w 3
-        st64 mt j x
+        st64 mt j e
         j = add j 1
         x = add ta 16
         st64 mt j x
