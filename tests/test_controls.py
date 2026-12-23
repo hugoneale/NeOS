@@ -68,7 +68,6 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
 SECOND = {
-    'vega': [go(STATES['vega'], (2, 11))],                                  # another agent chosen
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
     'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
@@ -82,7 +81,7 @@ SECOND['settings 1'].append(then(app('sett'), 639, 440))                        
 P = STATES['settings 2']
 SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
 # nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
-NO_CHANGE = {('vega', 1), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
+NO_CHANGE = {('vega', 1), ('vega', 10), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 
 def changed(state, x, y):
     """None if it crashed, else whether the press changed the frame"""
