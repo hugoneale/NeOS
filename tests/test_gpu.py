@@ -13,7 +13,7 @@ PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 MARK = r'M(?:[a-z]\d)*G([01])'                               # on the debug console when the desktop has looked for a card: 1 found
 # the keys to press before each picture; a word is typed
 SCENES = [('desktop', []), ('terminal', [('meta_l', 't')]),
-          ('system resources', [('esc',), ('meta_l',), 'resources', ('ret',)]), ('personalise', [('meta_l',), 'personalise', ('ret',)])]
+          ('system resources', [('esc',), ('meta_l',), 'system', ('ret',)]), ('personalise', [('meta_l',), 'personal', ('ret',)])]
 fails = 0
 def check(name, ok, note=''):
     global fails; fails += not ok; print(('PASS ' if ok else 'FAIL ') + name + (': ' + note if note else ''), flush=True)
