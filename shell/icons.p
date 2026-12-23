@@ -30,6 +30,14 @@ fn ic_seg p:i64 q:i64 wc:i64
   x1 = clamp((hx + hw) / 16 + 2, 0, W)
   y0 = clamp((ly - hw) / 16 - 1, 0, H)
   y1 = clamp((hy + hw) / 16 + 2, 0, H)
+  if gq_on() != 0
+    if x1 > x0
+      if y1 > y0
+        gq_stroke(p, q, wc, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0))
+      end
+    end
+    ret
+  end
   dx = bx - ax
   dy = by - ay
   l2 = dx * dx + dy * dy + 1

@@ -191,6 +191,10 @@ fn apps_post fb:buf
     gm = rm * 235 / 256
     bm = rm * 175 / 256
   end
+  if gq_on() != 0
+    gq_set(21, (rm << 18) | (gm << 9) | bm)
+    ret
+  end
   for i 0 total
     c = fb.u32[i]
     r = ((c >> 16) & 255) * rm >> 8

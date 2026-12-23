@@ -592,6 +592,52 @@ fn build_static scr:i64 !hw
   call copy_frame scn fb
 endfn
 
+; the desktop is on screen: give it a GPU when there is one, and start it again when the screen size changed. The size the GPU
+; was started for is in GWH (width << 16 | height)
+static GWH 8
+fn gpu_sync !hw
+  call screen_apply
+  w = call gget G_W
+  h = call gget G_H
+  wh = shl w 16
+  wh = or wh h
+  s = static GWH
+  old = ld64 s 0
+  on = call gq_get 23
+  if ne on 0
+    if eq old wh
+      ret
+    end
+    call gpu_stop 0
+  end
+  if eq old wh
+    ret
+  end
+  st64 s 0 wh
+  ok = call gpu_start
+  c = add ok 48
+  call putc 71
+  call putc c
+endfn
+
+; leave the GPU: the desktop's last frame is in FB again and the VGA mode is set for it. failed: do not use it again
+fn gpu_leave failed:i64 !hw
+  on = call gq_get 23
+  if eq on 0
+    ret
+  end
+  call gpu_stop failed
+  w = call gget G_W
+  h = call gget G_H
+  call video_mode w h
+  fb = static FB
+  call present fb
+  s = static GWH
+  if eq failed 0
+    st64 s 0 0
+  end
+endfn
+
 ; draw the dynamic layer on top of the restored rectangle; sets R_* to what must be presented
 fn draw_dyn scr:i64 ph:i64 !hw
   call rect 0 0 0 0
@@ -633,8 +679,16 @@ fn draw_dyn scr:i64 ph:i64 !hw
   if eq scr SC_NEOS
     sh = call sget S_SHELL
     if eq sh 1
+      call gpu_sync
       fb = static FB
-      call shell_draw fb
+      gpu = call gq_get 23
+      if ne gpu 0
+        call gq_begin
+        call shell_draw fb
+        call gq_end
+      else
+        call shell_draw fb
+      end
       call rect 0 0 1920 1080
     else
       call neos_frame
@@ -1224,10 +1278,61 @@ fn menu_enter !hw
   call sset S_RS rs
 endfn
 
-; read the asset pack from the plain boot area and check it against the hash compiled in
+; the asset pack as tools/mkassets.py squeeze wrote it, from byte s of a to its front. 0 when it does not fit
+fn unpack_assets a:buf s:i64 -> i64
+  i = shr s 2
+  o = 0
+  end_i = shr ASSET_ROOM 2
+  top = shr ASSET_BYTES 2
+  while lt o top
+    t = add i 3
+    if gt t end_i
+      ret 0
+    end
+    n = ld32 a i
+    v = add i 1
+    v = ld32 a v
+    m = add i 2
+    m = ld32 a m
+    i = t
+    t = add o n
+    t = add t m
+    if gt t top
+      ret 0
+    end
+    t = add i m
+    if gt t end_i
+      ret 0
+    end
+    for k 0 n
+      st32 a o v
+      o = add o 1
+    end
+    for k 0 m
+      v = ld32 a i
+      st32 a o v
+      i = add i 1
+      o = add o 1
+    end
+    t = add n m
+    if eq t 0
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; read the asset pack from the plain boot area, unpack it and check it against the hash compiled in
 fn load_assets !hw -> i64
   a = static ASSETS
-  ok = call ata_read_n ASSET_LBA ASSET_SECTORS a
+  n = mul ASSET_SECTORS 512
+  s = sub ASSET_ROOM n
+  b = slice a s n
+  ok = call ata_read_n ASSET_LBA ASSET_SECTORS b
+  if eq ok 0
+    ret 0
+  end
+  ok = call unpack_assets a s
   if eq ok 0
     ret 0
   end
@@ -1456,6 +1561,14 @@ fn neboot_main -> i64 !hw
       call mo_step
     end
     scr = call sget S_SCR
+    ; only the desktop is drawn by the GPU
+    dk = call sget S_SHELL
+    if ne scr SC_NEOS
+      dk = 0
+    end
+    if eq dk 0
+      call gpu_leave 0
+    end
     sel = call sget S_SEL
     ls = call sget S_LS
     lsel = call sget S_LSEL
@@ -1533,6 +1646,21 @@ fn neboot_main -> i64 !hw
         call restore 1760 1036 150 40
         call clock_dyn hm
       end
+      gpu = call gq_get 23
+      re = 0
+      if ne gpu 0
+        ; the GPU shows the frame itself, with its fade and the pointer
+        call sset S_XON 0
+        call sset S_XOK 1
+        call gfx_size SW SH
+        ok = call gpu_frame
+        if eq ok 0
+          call gpu_leave 1
+          call sset S_FULL 1
+        end
+        call sset S_FORCE 0
+        call putc 46
+      else
       re = call screen_sync scr
       if eq re 1
         full = 1
@@ -1592,8 +1720,12 @@ fn neboot_main -> i64 !hw
       end
       call sset S_FORCE 0
       call putc 46
+      end
     end
-    call cursor_draw
+    gpu = call gq_get 23
+    if eq gpu 0
+      call cursor_draw
+    end
     sh = call sget S_SHAKE
     if gt sh 0
       sh = sub sh 1

@@ -24,7 +24,8 @@ def hits(state):
 
 def press(state, x, y, click):
     mid = ['R', f'M {x} {y}', 'T', 'R']
-    mid += [f'D {x} {y}', 'T', f'U {x} {y}'] if click else ['T']
+    # one picture while the button is down and one after: pressing Clear on an empty calculator changes nothing but must still show the press
+    mid += [f'D {x} {y}', 'T', 'R', 'S', f'U {x} {y}'] if click else ['T', 'R', 'S']
     p = sim(state + mid + ['T'] * 12 + ['R', 'T'] * 3 + ['S'])
     return p.returncode, p.stdout
 
@@ -101,10 +102,12 @@ def walk(name):
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024:
+        if ident == 999 or ident >= 1024 or any(a <= x + w // 2 < a + c and b <= y + h // 2 < b + d for a, b, c, d in off):
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
         text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button
+        if name == 'terminal' and ident == 1:
+            continue                                  # the terminal's own page
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2

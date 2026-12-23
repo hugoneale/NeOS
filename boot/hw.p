@@ -38,6 +38,10 @@ fn findlfb -> i64 !hw
           outl 0xcf8 cm
           outl 0xcfc 0
           b0 = or a 0x10
+          ; the VMware card (VirtualBox calls it VMSVGA) has its ports in BAR0 and the picture in BAR1
+          if eq id 0x040515ad
+            b0 = or a 0x14
+          end
           outl 0xcf8 b0
           old = inl 0xcfc
           outl 0xcfc 0xf4000000

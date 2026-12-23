@@ -43,6 +43,10 @@ fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
   material(ui_glass(), a, 3, 2, 24)
   fx_rect(x, y, w, h, 24)
   glass(fb, x, y, w, h)
+  ; frosted, not grey: over the dark lava light glass needs milk in it, inside the bright rim
+  if ss_get(S_DARK) == 0
+    rrect(x + 2, y + 2, w - 4, h - 4, pk(22, th_card(), 150))
+  end
 endfn
 ; a text button; hot = filled with the accent
 fn desk_btn id:i64 x:i64 y:i64 w:i64 k:i64

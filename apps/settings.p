@@ -151,7 +151,7 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     launch(A_START)
   end
   if hit >= 100
-    if hit < 110
+    if hit < 100 + NAPPS
       launch(hit - 100)
     end
   end

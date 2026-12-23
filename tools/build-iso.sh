@@ -21,7 +21,7 @@ python3 tools/mb2wrap.py build/iso/boot/neboot.bin build/iso/boot/neboot.tmp && 
 tools/build-installer.sh
 python3 tools/mkgrub.py build/inst
 mkdir -p build/iso/install
-cp build/installer.bin build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/neos-os.bin build/assets.bin build/bedrock.img build/iso/install/
+cp build/installer.bin build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/neos-os.bin build/assets.pak build/bedrock.img build/iso/install/
 cat > build/iso/boot/grub/grub.cfg <<'EOF'
 set timeout=3
 set default=0
@@ -38,7 +38,7 @@ menuentry "Install NeOS to a disk" {
   module /install/grub-core.bin
   module /install/grub.cfg
   module /install/neos-os.bin
-  module /install/assets.bin
+  module /install/assets.pak
   module /install/bedrock.img
   boot
 }
