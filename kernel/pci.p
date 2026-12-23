@@ -13,18 +13,24 @@ fn pci_addr bdf:i64 off:i64 -> i64
   ret a
 endfn
 
+; the address and the data are two port accesses, shared by every thread and processor: nothing may come between them, or a value
+; goes to another device's register
 fn pci_r32 bdf:i64 off:i64 -> i64 !hw
   a = call pci_addr bdf off
+  f = call irq_save
   outl 0xcf8 a
   x = inl 0xcfc
+  call irq_restore f
   x = and x 0xffffffff
   ret x
 endfn
 
 fn pci_w32 bdf:i64 off:i64 v:i64 !hw
   a = call pci_addr bdf off
+  f = call irq_save
   outl 0xcf8 a
   outl 0xcfc v
+  call irq_restore f
 endfn
 
 fn pci_r16 bdf:i64 off:i64 -> i64 !hw

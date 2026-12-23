@@ -16,3 +16,11 @@ endfn
 fn pc_reset !hw
   outb 0x64 0xfe
 endfn
+
+; one thread, no interrupts: nothing to lock
+fn irq_save -> i64 !hw
+  ret 0
+endfn
+
+fn irq_restore f:i64 !hw
+endfn

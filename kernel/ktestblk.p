@@ -33,10 +33,62 @@ fn blk_selftest d:i64 lba:i64 n:i64 seed:i64 -> i64 !hw
   ret ok
 endfn
 
+static TPCI 32
+
+; read the identity of function w (device w, function 0) many times; TPCI counts the wrong answers and, in word 1, the finished
+fn pci_reader w:i64 !hw
+  t = static TPCI
+  b = shl w 3
+  a = call pci_r32 b 0
+  for i 0 100000
+    x = call pci_r32 b 0
+    if ne x a
+      o = aadd t 0 1
+    end
+  end
+  o = aadd t 1 1
+endfn
+
+; without the lock around the two port accesses this counts thousands on more than one processor
+fn pci_lock_test !hw
+  t = static TPCI
+  astore t 0 0
+  astore t 1 0
+  e = fnaddr pci_reader
+  n = call ncpu
+  if ugt n 1
+    x = call thread_create_on e 0 2 0
+    x = call thread_create_on e 1 2 1
+    for i 0 4000
+      d = aload t 1
+      if eq d 2
+        break
+      end
+      call sched_sleep 1
+    end
+  else
+    call pci_reader 0
+    call pci_reader 1
+  end
+  d = aload t 1
+  w = aload t 0
+  ok = 0
+  if eq d 2
+    if eq w 0
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_PCILK
+  call kdec w
+  call knl
+endfn
+
 fn kblk_tests !hw
   call pci_scan
   call blk_init
   n = call pci_count
+  call pci_lock_test
   call pr_PCIN
   call kdec n
   call knl
