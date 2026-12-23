@@ -1361,7 +1361,8 @@ fn ln_ownaddr !hw
     h = mul m 0x9e3779b1
     h = add h t
     h = mul h 0x9e3779b1
-    h = shr h 16
+    ; the top bits: the lower ones do not depend on the end of the hardware address, the part that differs between two cards alike
+    h = shr h 48
     a = and h 0xff
     b = shr h 8
     b = and b 0xff

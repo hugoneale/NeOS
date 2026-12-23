@@ -6,3 +6,13 @@ endfn
 fn dsk_blk_rw wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret -1
 endfn
+
+fn dsk_flush !hw
+endfn
+
+fn acpi_off !hw
+endfn
+
+fn pc_reset !hw
+  outb 0x64 0xfe
+endfn

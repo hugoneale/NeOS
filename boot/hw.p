@@ -1,6 +1,6 @@
 ; ---------------------------------------------------------------- NeBoot hardware layer, all P-Type
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
-; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
+; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
 ; address of the FIRST static (0x648000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
 static DISK 12582912
@@ -373,6 +373,12 @@ fn kbd_poll !hw -> i64
     if ne e0 0
       if eq rel 0x5b
         st64 k 3 0
+        ; Super by itself, down and up with no key between: the app drawer. Super+T and the like are not that
+        lone = ld64 k 6
+        st64 k 6 0
+        if ne lone 0
+          ret 255
+        end
       end
     end
     if eq rel 0x1d
@@ -397,6 +403,9 @@ fn kbd_poll !hw -> i64
     st64 k 0 1
     ret 0
   end
+  if eq e0 0
+    st64 k 6 0
+  end
   ; entropy: every key press mixes the cycle counter
   t = rdtsc
   e = ld64 k 2
@@ -414,9 +423,15 @@ fn kbd_poll !hw -> i64
   end
   if ne e0 0
     if eq sc 0x5b
+      ; held down, the key repeats: only the first press starts it
+      was = ld64 k 3
       st64 k 3 1
-      ret 255
+      if eq was 0
+        st64 k 6 1
+      end
+      ret 0
     end
+    st64 k 6 0
     if eq sc 0x48
       ret 200
     end
@@ -630,7 +645,10 @@ fn pio_write lba:i64 buf512:buf !hw -> i64
 endfn
 
 ; ---- power
+; the PC's ACPI tables first (kernel/power.p); what follows is for a virtual machine that has none
 fn poweroff !hw
+  call dsk_flush
+  call acpi_off
   outw 0x604 0x2000
   outb EXITPORT 0
   loop
@@ -639,7 +657,8 @@ fn poweroff !hw
 endfn
 
 fn reboot !hw
-  outb 0x64 0xfe
+  call dsk_flush
+  call pc_reset
   loop
     hlt
   end
@@ -668,10 +687,13 @@ fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
 endfn
 
 ; ---- the drive NeOS was installed on (see install/): not a RAM disk, so find it once. The NeOS drive is the partition of
-; type 0xda in the MBR (written by the installer); every drive sector number NeBoot uses is relative to its start. A drive
+; type NEPART in the GPT, or of type 0xda in the MBR of drives installed before that; every drive sector number NeBoot uses is relative to its start. A drive
 ; without such an MBR (tools/mkdisk.py images) is used from sector 0. The drive is reached through ATA PIO when a legacy IDE
 ; disk answers, else through the kernel's block drivers (boot/blkglue.p: virtio, AHCI, NVMe, IDE).
 static DSK 40
+; partition type 4e654f53-6472-6976-a5e1-7d1c0b9f2a36 as it lies on the drive
+const NEPART0 0x697664724e654f53
+const NEPART1 0x362a9f0b1c7de1a5
 ; DSK words: 0 probed, 1 mode (1 PIO, 2 block layer), 2 base sector, 3 scratch lba, 4 sectors in the NeOS partition (0: no partition)
 
 fn dsk_raw_read lba:i64 b:buf -> i64 !hw
@@ -685,6 +707,91 @@ fn dsk_raw_read lba:i64 b:buf -> i64 !hw
     r = call dsk_blk_rw 0 lba 1 b
     if eq r 0
       ret 1
+    end
+  end
+  ret 0
+endfn
+
+; look for the NeOS partition on the drive that DSK word 1 (and boot/blkglue.p) points at; 1 when there is one
+fn dsk_find -> i64 !hw
+  d = static DSK
+  t = static SECT
+  r = call dsk_raw_read 0 t
+  if eq r 0
+    ret 0
+  end
+  sg = ld16 t 255
+  if ne sg 0xaa55
+    ret 0
+  end
+  gpt = 0
+  for e 0 4
+    o = mul e 16
+    o = add o 450
+    ty = ld8 t o
+    if eq ty 0xee
+      gpt = 1
+    end
+    if eq ty 0xda
+      q = mul e 8
+      q = add q 227
+      lo = ld16 t q
+      q = add q 1
+      hi = ld16 t q
+      hi = shl hi 16
+      lo = or lo hi
+      st64 d 2 lo
+      q = add q 1
+      lo = ld16 t q
+      q = add q 1
+      hi = ld16 t q
+      hi = shl hi 16
+      lo = or lo hi
+      st64 d 4 lo
+      ret 1
+    end
+  end
+  if eq gpt 0
+    ret 0
+  end
+  ; the first header, then up to 16 partitions of 128 bytes
+  r = call dsk_raw_read 1 t
+  if eq r 0
+    ret 0
+  end
+  m = ld64 t 0
+  if ne m 0x5452415020494645
+    ret 0
+  end
+  es = ld32 t 21
+  if ne es 128
+    ret 0
+  end
+  at = ld64 t 9
+  for i 0 4
+    l = add at i
+    r = call dsk_raw_read l t
+    if eq r 0
+      ret 0
+    end
+    for e 0 4
+      q = shl e 4
+      x = ld64 t q
+      if eq x NEPART0
+        q = add q 1
+        x = ld64 t q
+        if eq x NEPART1
+          q = add q 3
+          lo = ld64 t q
+          q = add q 1
+          hi = ld64 t q
+          st64 d 2 lo
+          hi = sub hi lo
+          hi = add hi 1
+          st64 d 4 hi
+          ret 1
+        end
+      end
     end
   end
   ret 0
@@ -720,37 +827,7 @@ fn dsk_init !hw
   if eq m 0
     ret
   end
-  r = call dsk_raw_read 0 t
-  if eq r 0
-    ret
-  end
-  sg = ld16 t 255
-  if ne sg 0xaa55
-    ret
-  end
-  for e 0 4
-    o = mul e 16
-    o = add o 450
-    ty = ld8 t o
-    if eq ty 0xda
-      q = mul e 8
-      q = add q 227
-      lo = ld16 t q
-      q = add q 1
-      hi = ld16 t q
-      hi = shl hi 16
-      lo = or lo hi
-      st64 d 2 lo
-      q = add q 1
-      lo = ld16 t q
-      q = add q 1
-      hi = ld16 t q
-      hi = shl hi 16
-      lo = or lo hi
-      st64 d 4 lo
-      break
-    end
-  end
+  r = call dsk_find
 endfn
 
 static SECT 512

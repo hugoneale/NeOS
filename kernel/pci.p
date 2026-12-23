@@ -136,7 +136,8 @@ fn pci_find cls:i64 from:i64 -> i64
   ret r
 endfn
 
-; I/O BARs return the port base (flag bits cleared); size and 64-bit base of memory BAR k (0..5) of function bdf; returns base, size in PCS word 8
+; I/O BARs return the port base (flag bits cleared); size and 64-bit base of memory BAR k (0..5) of function bdf; returns the address
+; to reach it at, size in PCS word 8
 fn pci_bar bdf:i64 k:i64 -> i64 !hw
   s = static PCS
   off = shl k 2
@@ -164,6 +165,7 @@ fn pci_bar bdf:i64 k:i64 -> i64 !hw
     base = or base hs
   end
   st64 s 8 sz
+  base = call mmio_map base sz
   ret base
 endfn
 

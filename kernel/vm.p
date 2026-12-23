@@ -374,3 +374,100 @@ fn as_free root:i64 !hw
   end
   call pmm_free root
 endfn
+
+; the firmware's picture (UEFI, FWB in mbi.p): mapped at FW_VA, far above all memory, so that nothing depends on where a PC has it.
+; Page attribute 1 becomes write-combining: every line written pixel by pixel would otherwise be as slow as a port. Its address, or 0
+const FW_VA 0x600000000000
+fn fw_map -> i64 !hw
+  f = static FWB
+  pa = ld64 f 0
+  if eq pa 0
+    ret 0
+  end
+  pt = ld64 f 1
+  h = ld64 f 3
+  wrmsr 0x277 0x0007040600070106
+  n = mul pt h
+  o = and pa 4095
+  n = add n o
+  n = add n 4095
+  n = shr n 12
+  b = sub pa o
+  for i 0 n
+    k = shl i 12
+    va = add k FW_VA
+    e = call vm_pte va 1
+    x = add k b
+    x = or x 0xb
+    x = or x PTE_NX
+    w = phys e 8
+    st64 w 0 x
+  end
+  va = add o FW_VA
+  ret va
+endfn
+
+; the registers of a device at physical address pa, sz bytes: where the kernel reaches them. UEFI firmware puts 64-bit devices far above
+; the memory (NVMe and USB on most PCs), where the identity map does not go. They get a place of their own from MMIO_VA on, which
+; is in the part of the address space that every program's page tables share with the kernel. At most 16 MiB of each
+const MMIO_VA 0x7000000000
+static MMIOT 280
+; MMIOT words: 0 how many, 1 bytes given out, then physical address and place of each
+fn mmio_map pa:i64 sz:i64 -> i64 !hw
+  s = static VMS
+  rdy = ld64 s 1
+  top = ld64 s 2
+  if eq rdy 0
+    ret pa
+  end
+  if ult pa top
+    ret pa
+  end
+  t = static MMIOT
+  n = ld64 t 0
+  for i 0 n
+    j = shl i 1
+    j = add j 2
+    x = ld64 t j
+    if eq x pa
+      j = add j 1
+      x = ld64 t j
+      ret x
+    end
+  end
+  if uge n 16
+    ret 0
+  end
+  if eq sz 0
+    sz = 0x1000000
+  end
+  if ugt sz 0x1000000
+    sz = 0x1000000
+  end
+  o = and pa 4095
+  b = sub pa o
+  m = add sz o
+  m = add m 4095
+  m = shr m 12
+  used = ld64 t 1
+  va = add used MMIO_VA
+  fl = or PTE_NX 0x1a
+  for i 0 m
+    k = shl i 12
+    v = add va k
+    p = add b k
+    call vm_map v p fl
+  end
+  m = shl m 12
+  used = add used m
+  st64 t 1 used
+  va = add va o
+  j = shl n 1
+  j = add j 2
+  st64 t j pa
+  j = add j 1
+  st64 t j va
+  n = add n 1
+  st64 t 0 n
+  ret va
+endfn

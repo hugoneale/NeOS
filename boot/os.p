@@ -7,36 +7,13 @@ fn usb_poll_thread arg:i64 !hw
   end
 endfn
 
-; the firmware's picture (UEFI): mapped at FW_VA, far above all memory, so that nothing depends on where a PC has it.
-; Page attribute 1 becomes write-combining: every line written pixel by pixel would otherwise be as slow as a port
-const FW_VA 0x600000000000
+; the firmware's picture (UEFI)
 fn fw_init !hw
-  f = static FWB
-  pa = ld64 f 0
-  if eq pa 0
-    ret
+  va = call fw_map
+  if ne va 0
+    f = static FWB
+    call fw_start va f
   end
-  pt = ld64 f 1
-  h = ld64 f 3
-  wrmsr 0x277 0x0007040600070106
-  n = mul pt h
-  o = and pa 4095
-  n = add n o
-  n = add n 4095
-  n = shr n 12
-  b = sub pa o
-  for i 0 n
-    k = shl i 12
-    va = add k FW_VA
-    e = call vm_pte va 1
-    x = add k b
-    x = or x 0xb
-    x = or x PTE_NX
-    w = phys e 8
-    st64 w 0 x
-  end
-  va = add o FW_VA
-  call fw_start va f
 endfn
 
 ; the threads the desktop reports on: 0 USB, 1 network
@@ -315,7 +292,9 @@ fn net_thread arg:i64 !hw
       ok = call net_get 4
       if lt ok 2
         ok = call dhcp_run
-        if eq ok 0
+        ; still none: the address of its own stays, if it has one
+        my = call net_get 0
+        if eq my 0
           call ln_ownaddr
         end
       end

@@ -1,6 +1,6 @@
 T_TITLE|                                 NeOS Installer                                 
 T_WEL1|This installs NeOS on a disk of this computer. It sets up:
-T_WEL2|  - a boot loader (GRUB, BIOS) and a small boot partition
+T_WEL2|  - a boot loader (GRUB, for UEFI and BIOS) and a small boot partition
 T_WEL3|  - the NeOS drive: system files, recovery (Bedrock) and the encrypted NeSecure volume
 T_WEL4|Nothing is changed until you have chosen a disk and confirmed it.
 T_ENTER|Press Enter to continue.
@@ -46,7 +46,7 @@ T_DONE1|NeOS is installed. Boot this disk to start it; NeSecure asks for the pas
 T_DONE2|Remove the install medium, then press Enter to restart.
 T_FAIL1|The installation did not finish. The disk may be unusable until you install again.
 T_FAIL2|Press Enter to go back to the start.
-T_NOPAY|The installer payload is missing (the install ISO must load six modules).
+T_NOPAY|The installer payload is missing (the install ISO must load seven modules).
 T_LAYOUT|Layout: boot partition (FAT16) at sector 
 T_LAYOUT2|, NeOS drive at sector 
 T_INSOK|INSTALL-OK

@@ -127,14 +127,14 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution **Done in QEMU for the disc; the installer still writes a BIOS drive. The size is the one the firmware left on, and the frame is stretched to it.** | the ISO test passes under OVMF with no Bochs adapter | L |
+| 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution **Done in QEMU, for the disc and for installed drives. The size is the one the firmware left on, and the frame is stretched to it.** | the ISO test passes under OVMF with no Bochs adapter | L |
 | 4.2 | Interrupt-driven USB with hubs, hot plug and error recovery | keyboard behind a hub, unplugged and plugged back in | M |
 | 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log | desktop, keyboard, mouse and disk list work | M, needs Hugo |
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |
 | 4.5 | Wired network for the PC's own chip, then Wi-Fi for its own chip | an address and a web page on the real machine | L, needs the chip names |
 | 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) | published test vectors; a changed kernel byte is refused at start | L |
 | 4.7 | Recovery key, wipe choices carried out, optional TPM | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
-| 4.8 | Power: shut down, restart, battery, sleep | ACPI power-off in QEMU, then on the PC | M |
+| 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; battery and sleep are still to come.** | ACPI power-off in QEMU, then on the PC | M |
 
 ## Stage 5. AI that is real, and an OS that can change itself safely
 

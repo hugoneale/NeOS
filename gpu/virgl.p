@@ -45,14 +45,14 @@ fn vg_cap bdf:i64 ty:i64 -> i64 !hw
       if (v >> 24) == ty
         bar = pci_r32(bdf, p + 4) & 0xff
         ofs = pci_r32(bdf, p + 8)
-        a = pci_bar(bdf, bar) + ofs
+        ; pci_bar maps a card the firmware put above the memory NeOS reaches directly
+        a = pci_bar(bdf, bar)
+        if a == 0
+          ret 0
+        end
+        a = a + ofs
         if ty == 2
           vgset(14, pci_r32(bdf, p + 16))
-        end
-        ; the identity map reaches 4 GiB and all RAM; map the page when the firmware put the device higher
-        if a >= 0x100000000
-          pg = a & (0 - 4096)
-          vm_map(pg, pg, 0x13)
         end
         ret a
       end

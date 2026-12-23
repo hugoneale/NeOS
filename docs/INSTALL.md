@@ -7,12 +7,13 @@ makes `build/installer.bin`). It is also the last row of the Getting Started gui
 ```sh
 tools/build-iso.sh                        # build/neos.iso: live NeOS, installer and the payload it writes
 qemu-system-x86_64 -machine q35 -m 1024 -cdrom build/neos.iso -boot d -drive file=disk.img,format=raw,if=virtio   # truncate -s 2G disk.img
-tests/test_install.py all                 # installs onto virtio, AHCI, NVMe and IDE disks and boots each result
+tests/test_install.py all                 # installs onto virtio, AHCI, NVMe and IDE disks and boots each result on BIOS and UEFI
+tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmware
 ```
 
 ## What you do
 
-1. Choose **Install NeOS to a disk** in the boot menu (BIOS boot, not UEFI).
+1. Choose **Install NeOS to a disk** in the boot menu (on BIOS and on UEFI firmware; Secure Boot has to be off).
 2. Pick a disk. The installer lists virtio, SATA (AHCI), NVMe and IDE disks of at least 64 MiB. The disc you booted from is not listed.
 3. Type `ERASE` to confirm. Anything else goes back. Nothing has been written up to this point.
 4. Choose the NeSecure password (8 to 63 characters, typed twice).
@@ -30,16 +31,19 @@ Keys: PS/2 and USB keyboards, and the serial port (115200 8N1), where it prints 
 
 | sectors | what |
 |---|---|
-| 0 | MBR: GRUB `boot.img` and the partition table (written last, so an interrupted install leaves no half-bootable disk) |
-| 1 .. 2047 | GRUB core image (`biosdisk part_msdos fat multiboot`), rest zeroed |
-| 2048 .. 34815 | p1 `NEOSBOOT`, FAT16, 16 MiB, active: `/boot/grub/grub.cfg`, `/boot/neos.bin` (type 0x0e) |
-| 34816 .. end | p2 the NeOS drive (type 0xda), laid out as in [NEBOOT.md](NEBOOT.md): NeSecure header, asset pack at 16, Bedrock at 16400, the 4096-sector encrypted volume at 16528 |
+| 0 | protective MBR with GRUB's `boot.img` (written last, so an interrupted install leaves no half-bootable disk) |
+| 1 .. 33 | the partition table (GPT) |
+| 34 .. 2047 | p3 "BIOS boot": GRUB core image (`biosdisk part_gpt fat multiboot`), rest zeroed |
+| 2048 .. 34815 | p1 "NeOS start", an EFI system partition, FAT16, 16 MiB: `/EFI/BOOT/BOOTX64.EFI`, `/boot/grub/grub.cfg`, `/boot/neos.bin` |
+| 34816 .. end - 34 | p2 the NeOS drive (type `4e654f53-6472-6976-a5e1-7d1c0b9f2a36`), laid out as in [NEBOOT.md](NEBOOT.md): NeSecure header, asset pack at 16, Bedrock at 16400, the 4096-sector encrypted volume at 16528 |
 
-The last 64 sectors of the disk are zeroed too, so an old backup GPT cannot confuse a partitioning tool. The rest of the disk is
-not scrubbed.
+The last 33 sectors hold the second copy of the partition table. The rest of the disk is not scrubbed.
 
-At boot GRUB loads `neos.bin` (NeBoot on the kernel core). NeBoot reads the MBR, takes the partition of type 0xda as its drive and
-reads and writes sector numbers relative to it (`boot/hw.p`, `dsk_init`). It uses ATA PIO when a legacy IDE disk answers and the
+The same drive starts on both kinds of firmware: BIOS runs sector 0, UEFI runs `BOOTX64.EFI`, which is where it looks on a drive it does not
+know. No entry is written to the firmware's own boot list.
+
+At boot GRUB loads `neos.bin` (NeBoot on the kernel core). NeBoot takes the NeOS partition as its drive (from the GPT, or the one of type 0xda in the MBR of drives installed earlier) and
+reads and writes sector numbers relative to it (`boot/hw.p`, `dsk_find`). It uses ATA PIO when a legacy IDE disk answers and the
 kernel block drivers otherwise (`boot/blkglue.p`), so the same disk boots on virtio, AHCI, NVMe and IDE.
 
 ## NeSecure at install time
@@ -56,13 +60,14 @@ key press while you type. On a processor without RDRAND only the timing is left,
 ## Checked
 
 Before it says it is done the installer reads back and compares: the GRUB core, `grub.cfg`, the kernel image, the asset pack, Bedrock,
-the MBR, then unlocks the new volume with the password you typed and decrypts three blocks against their expected content.
+the partition tables, then unlocks the new volume with the password you typed and decrypts three blocks against their expected content.
 `tests/test_install.py` repeats this from outside with the independent Python NeSecure reference (`tests/nesecure_ref.py`), reads the FAT16
 with mtools, and then boots the installed disk in QEMU: GRUB, NeBoot, a refused wrong password, the right password reaching the menu.
 
 ## What is not done
 
-- BIOS boot only. UEFI needs a GRUB EFI image, a GPT and an ESP.
+- Secure Boot: GRUB and NeOS are not signed, so it has to be switched off in the firmware.
+- On UEFI firmware whose picture is smaller than 800 x 600 the installer stays dark (the serial port still works).
 - Whole-disk install only: no dual boot, no resize, no choosing partition sizes. The installer seals NeBoot's 4096-sector volume; NeOS extends it to the
   end of the partition at its first start.
 - Disks only if the kernel has a driver: no USB sticks or SD cards, IDE up to 2^48 sectors, virtio/AHCI/NVMe as in [STORAGE.md](STORAGE.md).

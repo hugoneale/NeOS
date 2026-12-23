@@ -281,21 +281,20 @@ fn layout !hw
   call is_set 2 P1START
   call is_set 3 P1SIZE
   call is_set 4 P2START
+  ; the second GPT has the last 33 sectors
   p2s = sub s P2START
+  p2s = sub p2s 34
   if ugt p2s 0xffffffff
     p2s = 0xffffffff
   end
   call is_set 5 p2s
-  e = call ent_word
-  e = and e 0xffffffff
-  call is_set 10 e
 endfn
 
 fn inst_run !hw
   n = call mod_count
   loop
     call cscreen
-    if ult n 6
+    if ult n 7
       call is_T_NOPAY
       call cnl
       call is_T_INSFAIL
@@ -354,7 +353,8 @@ fn inst_run !hw
       call pause
       call is_T_RS
       call cnl
-      outb 0x64 0xfe
+      call blk_flush
+      call pc_reset
       loop
         hlt
       end
@@ -407,6 +407,7 @@ fn main -> i64 !hw
     e = fnaddr usb_poll_thread
     t = call thread_create e 0 1
   end
+  call con_init
   call cattr 7
   call vga_clear
   call blk_probe

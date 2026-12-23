@@ -337,7 +337,8 @@ fn usb_ms_tests !hw
   call knl
 endfn
 
-; kernel command line `usbtest`: print every key byte (K) and pointer event (P) the USB drivers produce
+; kernel command line `usbtest`: print every key byte (K) and pointer event (P) the USB drivers produce.
+; With `usblong` too it goes on for more reports than a transfer ring has places (255), so the ring has to wrap
 fn usb_input_test !hw
   p = 0x74736574627375
   x = call cmd_has p 7
@@ -347,6 +348,14 @@ fn usb_input_test !hw
   have = call xs_get 15
   if eq have 0
     ret
+  end
+  nn = 4
+  mm = 6
+  p = 0x676e6f6c627375
+  x = call cmd_has p 7
+  if ne x 0
+    nn = 420
+    mm = 600
   end
   call pr_USBTEST
   call knl
@@ -367,8 +376,8 @@ fn usb_input_test !hw
       call knl
       m = add m 1
     end
-    if uge n 4
-      if uge m 6
+    if uge n nn
+      if uge m mm
         break
       end
     end
