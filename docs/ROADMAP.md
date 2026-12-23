@@ -41,6 +41,11 @@ interface design. Milestone 1 is done when **every line of this list passes on o
 
 Not part of it: starting on a real PC, Wi-Fi hardware and the real language model. Those open Milestone 2.
 
+**Status, 23 December.** Lines 1, 2 and 4 to 9 are covered by tests that run on every change. Line 3 is **not met**: under KVM on
+GitHub's shared runners, the time from a key to the first sight of the app drawer came out at 300, 105 and 484 ms in three runs, against a
+target of 100 (`tests/test_latency.py`; the last two runs had the same code, so the runner itself varies that much). Every frame is still
+painted whole on one processor core. The graphics work that opens Milestone 2 has to bring this down, and real hardware has to confirm it.
+
 ## Stage 1. Foundation
 
 | # | Step | Check | Size |
@@ -61,13 +66,13 @@ The interface belongs to the "Modernize NeOS login and desktop shell" work, in `
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 2.1 | New login, one bottom bar, window buttons on the right, agent characters (PR 20) | `tests/test_iso.py` screenshots | in review |
-| 2.2 | Material: one light source, depth, press and hover response, spring motion, in light and dark | side-by-side screenshots approved by Hugo | L |
-| 2.3 | The control walk: list every control, make each one real or greyed out. Known today: one clock text is fixed at 9:41 | the new test finds no dead control | L |
-| 2.4 | Keyboard, focus, contrast and target sizes | measured from the drawn frames | M |
-| 2.5 | App features people expect: clipboard, selection and undo, search, recycle bin, tabs (PNG and JPEG are done, step 1.9) | one test per feature in `tests/test_apps.py` | L |
-| 2.6 | Redraw only what changed, with a frame time budget at 1080p | frame time in the test log | M |
-| 2.7 | Flat NeBoot and the flat-to-lava transition | `tests/test_neboot.py`, `tests/test_boot_motion.py`, screenshots against the mock-ups | M |
+| 2.1 | New login, one bottom bar, window buttons on the right, agent characters (PR 20) | `tests/test_iso.py` screenshots | done |
+| 2.2 | Material: one light source, depth, press and hover response, spring motion, in light and dark | side-by-side screenshots approved by Hugo | done, awaiting Hugo's sign-off |
+| 2.3 | The control walk: list every control, make each one real or greyed out. Known today: one clock text is fixed at 9:41 | the new test finds no dead control | done |
+| 2.4 | Keyboard, focus, contrast and target sizes | measured from the drawn frames | done |
+| 2.5 | App features people expect: clipboard, selection and undo, search, recycle bin, tabs (PNG and JPEG are done, step 1.9) | one test per feature in `tests/test_apps.py` | done |
+| 2.6 | Redraw only what changed, with a frame time budget at 1080p | frame time in the test log | done (changed areas only are copied to the screen; painting is still whole) |
+| 2.7 | Flat NeBoot and the flat-to-lava transition | `tests/test_neboot.py`, `tests/test_boot_motion.py`, screenshots against the mock-ups | done |
 
 # Milestone 2: the full NeOS of the design document
 
