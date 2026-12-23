@@ -127,6 +127,7 @@ endfn
 
 fn apps_tick
   lk_tick()
+  ch_tick()
   for win 1 WMAXW
     if wget(win, W_USED) != 0
       a = wget(win, W_APP)

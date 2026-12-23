@@ -16,6 +16,7 @@ static ATIN 2048
 static TARGS 256
 static TOUT 256
 static TNAME 64
+static TONE 8
 static TTREE 6400
 static ATP 32
 const TA_N 0
@@ -38,7 +39,17 @@ fn term_say win:i64 k:i64 attr:i64
 endfn
 
 ; append s as one or more lines (newlines and the 100-column edge split it)
+; letters that fit in a line of this window
+fn term_cols win:i64 -> i64
+  ch = static TONE
+  ch[0] = 77
+  one = slice ch 0 1
+  n = (wget(win, W_W) - 44) / imax(dtw(F_MONO, one), 1)
+  ret imax(imin(n, TCOLS), 20)
+endfn
+
 fn term_print win:i64 s:buf attr:i64
+  cols = term_cols(win)
   n = len(s)
   l = static TLINES
   i = 0
@@ -48,7 +59,7 @@ fn term_print win:i64 s:buf attr:i64
       if s[j] == 10
         break
       end
-      if j - i >= TCOLS
+      if j - i >= cols
         break
       end
       j += 1
@@ -384,6 +395,82 @@ fn term_echo win:i64
     nl = slice o 0 1
     afs_write(ino, sz + p, nl, 1)
   end
+endfn
+
+; chat <who> <words>: goes on with the newest conversation with them, and shows the answer
+fn term_chat win:i64
+  in = static ATIN
+  t = static TARGS
+  if t.u64[TA_N] < 3
+    term_say(win, AT_CH_USAGE, 2)
+    ret
+  end
+  a = targ_s(1)
+  al = targ_l(1)
+  nm = static TNAME
+  who = 0 - 1
+  for w 0 ch_whos()
+    n = ch_who_name(w, nm)
+    if n == al
+      same = 1
+      for k 0 n
+        if ch_low(nm[k]) != ch_low(in[a + k])
+          same = 0
+        end
+      end
+      if same != 0
+        who = w
+      end
+    end
+  end
+  if who < 0
+    term_say(win, AT_CH_USAGE, 2)
+    ret
+  end
+  f = 0
+  for i 0 ch_count()
+    g = ch_file(i)
+    if ch_who(g) == who
+      f = g
+    end
+  end
+  if f == 0
+    f = ch_new(who)
+  end
+  if f == 0
+    term_say(win, AT_CH_USAGE, 2)
+    ret
+  end
+  a = targ_s(2)
+  m = as_get(win, T_ILEN) - (a - win * 128)
+  s = slice in a m
+  r = ch_send(f, s)
+  if r == 1
+    term_say(win, AT_CH_LATER, 3)
+    ret
+  end
+  if r == 3
+    term_say(win, AT_CH_LATER, 2)
+    ret
+  end
+  ; the last answer of the file
+  o = static CHR
+  sz = afs_size(f)
+  from = imax(sz - 1500, 0)
+  g = afs_read(f, from, o, 1500)
+  p = g - 1
+  while p > 0
+    if o[p] == 60
+      if o[p - 1] == 10
+        break
+      end
+    end
+    p -= 1
+  end
+  p = imin(p + 2, g)
+  m = g - p
+  s = slice o p m
+  term_print(win, s, 0)
 endfn
 
 ; look: the interface as numbers (apps/look.p)
@@ -931,6 +1018,10 @@ fn nsh_exec win:i64
     term_calc(win)
     ret
   end
+  if is_cmd(AT_T_C_CHAT) != 0
+    term_chat(win)
+    ret
+  end
   if is_cmd(AT_T_C_LOOK) != 0
     term_look(win)
     ret
@@ -1357,7 +1448,8 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
           if a == 3
             col = 0xb9a2a8
           end
-          dt(F_MONO, x + 24, ty + r * lh, s, col)
+          ; a line printed when the window was wider ends at the edge
+          dtf(F_MONO, x + 24, ty + r * lh, s, fit(w - 36, col))
         end
       end
     end
@@ -1371,6 +1463,15 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   n = as_get(win, T_ILEN)
   _so = win * 128
   _sl = n
+  ; a long line shows its end, where the typing is
+  while _sl > 0
+    ins = slice in _so _sl
+    if pw + dtw(F_MONO, ins) <= w - 48
+      break
+    end
+    _so += 1
+    _sl -= 1
+  end
   ins = slice in _so _sl
   iw = dt(F_MONO, x + 24 + pw, py, ins, 0xf4e8ea)
   blink = (gget(G_TICK) / 18) % 2
