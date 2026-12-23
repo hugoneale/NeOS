@@ -671,6 +671,7 @@ MX_SYS|NeOS sounds
 MX_MUTE|Mute everything
 MX_MUTE_D|Keeps the volumes as they are.
 MX_TEST|Play the NeOS chime
+VOL_MIX|Audio Mixer
 DU_SEALED|Sealed with your password
 DU_MEM|Kept in memory only: no drive is mounted
 DU_USED| used of 

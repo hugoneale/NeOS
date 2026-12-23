@@ -1046,6 +1046,10 @@ fn draw_menu fb:buf
     call desk_notes
     ret
   end
+  if eq om 10
+    call desk_vol
+    ret
+  end
   m = sub om 1
   surf = call ui_glass
   ink = call th_ink

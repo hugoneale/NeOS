@@ -36,6 +36,52 @@ static UXT 20480
 fn ux_clear
   t = static UXT
   t.u64[0] = 0
+  s = static UXS
+  s.u64[0] = 0
+endfn
+
+; the sliders of this frame: how many, then key x y w h of each
+static UXS 648
+fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
+  s = static UXS
+  n = s.u64[0]
+  if n >= 16
+    ret
+  end
+  o = n * 5 + 1
+  s.u64[o] = k
+  s.u64[o + 1] = x
+  s.u64[o + 2] = y
+  s.u64[o + 3] = w
+  s.u64[o + 4] = h
+  s.u64[0] = n + 1
+endfn
+; the button is down: when it went down on a slider, set that to where the pointer is and say 1
+fn ux_slide px:i64 -> i64
+  k = gget(G_PRESS)
+  if ux_live(k) == 0
+    ret 0
+  end
+  win = k >> 12
+  if win != 0
+    ; an open menu or drawer takes the press
+    if gget(G_MENU) + gget(G_START) != 0
+      ret 0
+    end
+  end
+  s = static UXS
+  for i 0 s.u64[0]
+    o = i * 5 + 1
+    if s.u64[o] == k
+      x = clamp(px, s.u64[o + 1], s.u64[o + 1] + s.u64[o + 3] - 1)
+      if win == 0
+        ret vol_click(k & 4095, x)
+      end
+      apps_click(win, x, s.u64[o + 2] + s.u64[o + 4] / 2)
+      ret 1
+    end
+  end
+  ret 0
 endfn
 
 ; register a control; k = (window << 12) | id

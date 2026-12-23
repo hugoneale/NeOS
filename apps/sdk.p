@@ -776,6 +776,7 @@ fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_soft(), 256))
   rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
+  ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
 endfn
 
 fn slider_val x0:i64 w:i64 x:i64 -> i64
