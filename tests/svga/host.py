@@ -113,7 +113,9 @@ class Host:
     def tex(s, x):
         if x.tex is None:
             n, ty = FORMATS[x.fmt][1]
-            x.tex = s.gl.texture((x.w, x.h), n, dtype=ty); x.fbo = s.gl.framebuffer([x.tex]) if x.flags & 1 << 24 else None
+            x.tex = s.gl.texture((x.w, x.h), n, dtype=ty)
+            if x.fmt == 141: x.tex.swizzle = 'BGRA'               # memory order: blue first
+            x.fbo = s.gl.framebuffer([x.tex]) if x.flags & 1 << 24 else None
         return x.tex
     # ---- one buffer
     def submit(s, low, high):
@@ -228,9 +230,12 @@ class Host:
         from_ = b.fbo or s.gl.framebuffer([b.tex]); from_.use(); a.tex.write(from_.read((sx, sy, w, h), 4, dtype='f1', alignment=1), viewport=(x, y, w, h), alignment=1)
     def c1154(s, verts, n, v0, i0):
         s.live(); c = s.ctx; need(verts == 4 and not v0 and not i0 and {'lay', 'top', 'rt', 'bl', 'ds', 'ras', 'vp'} <= set(c) and {1, 2} <= set(c['sh']), 'state is missing')
-        key = (c['sh'][1], c['sh'][2])
-        if key not in s.prog: s.prog[key] = s.gl.program(vertex_shader=s.sh[key[0]][2], fragment_shader=s.sh[key[1]][2])
-        p = s.prog[key]; t = s.rtv[c['rt']]; s.tex(t)
+        t = s.rtv[c['rt']]; s.tex(t); key = (c['sh'][1], c['sh'][2], t.fmt)
+        if key not in s.prog:
+            ps = s.sh[key[1]][2]
+            if t.fmt == 141: ps = re.sub(r'\}\s*$', '    o0 = o0.bgra;\n}\n', ps)
+            s.prog[key] = s.gl.program(vertex_shader=s.sh[key[0]][2], fragment_shader=ps)
+        p = s.prog[key]
         need(c['vp'] == (0, 0, t.w, t.h, 0, 1), 'viewport %s of %s' % (c['vp'], (t.w, t.h)))
         for name in p:
             m = re.fullmatch(r'SPIRV_Cross_Combinedt(\d)s(\d)', name)
