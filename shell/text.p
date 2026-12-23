@@ -178,7 +178,7 @@ const T_W_NOBACK 174
 const T_W_NOPASTE 175
 const T_W_NOTASK 176
 const T_W_NOIMG 177
-const T_W_WIPE 178
+const T_LOGIN_LAST 178
 const T_W_SEND 179
 const T_DRAWER 180
 const T_SHRES 181
@@ -704,27 +704,27 @@ fn text k:i64 -> i64
     st64 b 2 0x656369
     n = 19
   end
-  ; 'Wipe after 5 wrong passwords'
+  ; 'Erase after 5 wrong passwords'
   if eq k T_WIPE1
-    st64 b 0 0x7466612065706957
-    st64 b 1 0x6f72772035207265
-    st64 b 2 0x777373617020676e
-    st64 b 3 0x7364726f
-    n = 28
+    st64 b 0 0x6661206573617245
+    st64 b 1 0x7277203520726574
+    st64 b 2 0x7373617020676e6f
+    st64 b 3 0x7364726f77
+    n = 29
   end
-  ; 'Wipe only when I choose'
+  ; 'Erase only when I choose'
   if eq k T_WIPE2
-    st64 b 0 0x6c6e6f2065706957
-    st64 b 1 0x49206e6568772079
-    st64 b 2 0x65736f6f686320
-    n = 23
+    st64 b 0 0x6e6f206573617245
+    st64 b 1 0x206e65687720796c
+    st64 b 2 0x65736f6f68632049
+    n = 24
   end
-  ; 'Never wipe (default)'
+  ; 'Never erase (default)'
   if eq k T_WIPE3
-    st64 b 0 0x697720726576654e
-    st64 b 1 0x6166656428206570
-    st64 b 2 0x29746c75
-    n = 20
+    st64 b 0 0x726520726576654e
+    st64 b 1 0x6665642820657361
+    st64 b 2 0x29746c7561
+    n = 21
   end
   ; 'Wipe on failed sign-ins'
   if eq k T_SETWIPE
@@ -1357,13 +1357,13 @@ fn text k:i64 -> i64
     st64 b 3 0x2e74737269662073
     n = 32
   end
-  ; 'NeOS does not wipe drives in this release'
-  if eq k T_W_WIPE
-    st64 b 0 0x656f6420534f654e
-    st64 b 1 0x697720746f6e2073
-    st64 b 2 0x6576697264206570
-    st64 b 3 0x696874206e692073
-    st64 b 4 0x7361656c65722073
+  ; 'One more wrong password erases this drive'
+  if eq k T_LOGIN_LAST
+    st64 b 0 0x65726f6d20656e4f
+    st64 b 1 0x7020676e6f727720
+    st64 b 2 0x2064726f77737361
+    st64 b 3 0x7420736573617265
+    st64 b 4 0x7669726420736968
     st64 b 5 0x65
     n = 41
   end
@@ -1621,16 +1621,16 @@ fn text k:i64 -> i64
     st64 b 7 0x2e64
     n = 58
   end
-  ; 'Nothing is erased until you switch it on in Settings.'
+  ; 'Nothing is erased until you do it yourself in Settings.'
   if eq k T_WS_O2
     st64 b 0 0x20676e6968746f4e
     st64 b 1 0x6573617265207369
     st64 b 2 0x206c69746e752064
-    st64 b 3 0x7469777320756f79
-    st64 b 4 0x6e6f207469206863
-    st64 b 5 0x74746553206e6920
-    st64 b 6 0x2e73676e69
-    n = 53
+    st64 b 3 0x69206f6420756f79
+    st64 b 4 0x657372756f792074
+    st64 b 5 0x6553206e6920666c
+    st64 b 6 0x2e73676e697474
+    n = 55
   end
   ; 'Each wrong password makes the next try wait longer.'
   if eq k T_WS_O3

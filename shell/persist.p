@@ -489,6 +489,18 @@ fn pst_boot !hw
   st64 q 2 1
   outb 0xe9 77
   call pst_settings_load
+  ; what follows wrong passwords is what the drive's header says (the installer may have set it)
+  vh = static VHDR
+  m = ld64 vh 16
+  if eq m 0x3130564c4f50454e
+    p = ld64 vh 17
+    p = and p 3
+    call ss_put S_WIPE p
+    n = ld64 vh 18
+    if ne n 0
+      call ss_put S_WIPEN n
+    end
+  end
   call pst_state_load
   pst = static PST
   st64 pst 0 0x656d6f682f

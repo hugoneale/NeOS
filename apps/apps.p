@@ -207,6 +207,9 @@ fn apps_tick
       if a == A_TASK
         task_tick(win)
       end
+      if a == A_SET
+        set_tick(win)
+      end
       if a == A_NOTE
         nt_tick(win)
       end

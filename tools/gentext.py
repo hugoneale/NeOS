@@ -78,9 +78,9 @@ PREFT|Make it yours
 LAVA_T|Moving liquid wallpaper
 TIPS_T|Show tips at sign-in
 WIPET|Protect this device
-WIPE1|Wipe after 5 wrong passwords
-WIPE2|Wipe only when I choose
-WIPE3|Never wipe (default)
+WIPE1|Erase after 5 wrong passwords
+WIPE2|Erase only when I choose
+WIPE3|Never erase (default)
 SETWIPE|Wipe on failed sign-ins
 STEPN|You can change this later in Settings
 NOTE1|New note
@@ -180,7 +180,7 @@ W_NOBACK|This is where you started.
 W_NOPASTE|Copy a file first.
 W_NOTASK|Choose an app in the list first.
 W_NOIMG|Open a picture from Files first.
-W_WIPE|NeOS does not wipe drives in this release
+LOGIN_LAST|One more wrong password erases this drive
 W_SEND|NeOS sends nothing off this computer
 DRAWER|App Drawer
 SHRES|System Monitor
@@ -215,7 +215,7 @@ WS_WIPE2|What happens when somebody types a wrong password?
 WS_PREF2|Two things to start with.
 WS_CREW|These five look after this computer:
 WS_O1|After five wrong passwords in a row, everything is erased.
-WS_O2|Nothing is erased until you switch it on in Settings.
+WS_O2|Nothing is erased until you do it yourself in Settings.
 WS_O3|Each wrong password makes the next try wait longer.
 WS_L2|The lava behind your windows moves slowly.
 WS_T2|A short list of what NeOS can do.

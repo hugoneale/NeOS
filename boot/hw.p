@@ -162,6 +162,8 @@ const M_B1 2
 const M_X 3
 const M_Y 4
 const M_BT 5
+; the buttons as mouse_dispatch (boot/main.p) last saw them
+const M_PB 8
 const M_MV 6
 const M_ON 7
 
@@ -294,10 +296,28 @@ fn mouse_byte c:i64 !hw
   st64 m M_MV 1
 endfn
 
-; pointer input from the kernel rings: relative packets (PS/2 mice, USB mice, touchpads) and absolute events (USB tablet)
+; has a button gone down or up since the last mouse_dispatch
+fn mouse_edge -> i64
+  m = static MST
+  a = ld64 m M_BT
+  b = ld64 m M_PB
+  r = 0
+  if ne a b
+    r = 1
+  end
+  ret r
+endfn
+
+; pointer input from the kernel rings: relative packets (PS/2 mice, USB mice, touchpads) and absolute events (USB tablet).
+; One change of a button for each round of the desktop, the rest stays in the rings: a click shorter than a frame is still a press and
+; a release
 fn kin_pointer !hw
   m = static MST
   for i 0 16
+    eg = call mouse_edge
+    if ne eg 0
+      ret
+    end
     q = call mouse_read
     if lt q 0
       break
@@ -312,6 +332,10 @@ fn kin_pointer !hw
     call mouse_byte b2
   end
   for i 0 16
+    eg = call mouse_edge
+    if ne eg 0
+      ret
+    end
     e = call ptr_read
     if lt e 0
       break

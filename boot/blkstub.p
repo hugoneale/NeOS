@@ -24,3 +24,9 @@ endfn
 
 fn irq_restore f:i64 !hw
 endfn
+
+fn dsk_sync !hw
+endfn
+
+fn vol_forget !hw
+endfn

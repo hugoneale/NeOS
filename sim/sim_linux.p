@@ -491,6 +491,10 @@ fn main -> i64 !os
         ; E 17 0 value: the step of first-time setup
         v = call gget G_STEP
       end
+      if eq a 18
+        ; E 18 word value: a word of the shell's state (G_*)
+        v = call gget bb
+      end
       if lt a 8
         f = a
         if eq f 1

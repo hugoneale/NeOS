@@ -388,7 +388,12 @@ fn draw_login
   else
     if gget(G_BAD) != 0
       ws_warn(x + 30, hy, WL_W - 60)
-      ws_t(F_BODY, mid - utw(F_BODY, T_LOGIN_BAD) / 2, hy + 9, T_LOGIN_BAD, 0x7d1526)
+      k = T_LOGIN_BAD
+      if gget(G_BAD) == 2
+        ; one try left before the drive is erased
+        k = T_LOGIN_LAST
+      end
+      ws_t(F_BODY, mid - utw(F_BODY, k) / 2, hy + 9, k, 0x7d1526)
     else
       ws_t(F_BODY, mid - utw(F_BODY, T_LOGIN_H) / 2, hy + 9, T_LOGIN_H, mut)
     end
@@ -453,7 +458,7 @@ fn welcome_click key:i64
     ret
   end
   if st == 3
-    pref_set(P_WIPE, i + 1)
+    wipe_guide(i + 1)
   end
   if st == 4
     if i == 0

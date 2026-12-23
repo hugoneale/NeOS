@@ -90,3 +90,5 @@ class Q:
         except Exception: pass
         try: self.p.wait(timeout=5)
         except Exception: self.p.kill()
+        try: self.f.close()
+        except OSError: pass                                   # the machine went off by itself

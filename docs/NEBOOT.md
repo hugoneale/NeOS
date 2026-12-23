@@ -54,7 +54,11 @@ Timed by the TSC, so it plays at the same speed however fast the frames draw:
 
 1. **NeSecure.** No header on the drive: *Set a Secure Password* ("can be changed from inside NeOS but not from outside"),
    confirm, then the whole volume is encrypted with a progress bar. Header present: *Type Password to Access*. A wrong
-   password shakes the field and the drive stays sealed.
+   password shakes the field and the drive stays sealed. If the owner chose so, the header also counts them, before each is looked at,
+   so that cutting the power gives no extra try; there is a warning before the last one, and then the wrapped key is overwritten with
+   random bytes and with zeros. From then on nobody can read the volume, whatever they know. Two limits: somebody who copied the whole
+   drive before can go on guessing at the copy, and an SSD may keep an old copy of a sector where only its maker can reach it.
+   *Settings, Accounts* changes the drive's password: the same key is wrapped again, so nothing on the drive has to be rewritten.
 2. **NeBoot menu**, laid out as in the boot-menu reference: **NeOS** (default, auto-boots after 5 s by the CMOS clock;
    any key stops the countdown), **NeOS Bedrock**, **NeOS Terminal**, **Exit / Shutdown**. F8 jumps to Bedrock.
 3. **NeOS start-up** in Lava Lamp Liquid (see Brand above): comet sweep, abstract logo, glass, pumped liquid as the
