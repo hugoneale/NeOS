@@ -18,6 +18,7 @@ jobs:
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
           - {name: programs, run: "python3 tests/test_programs.py"}
+          - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
     name: ${{ matrix.name }}

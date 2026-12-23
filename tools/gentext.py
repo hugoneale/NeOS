@@ -27,7 +27,7 @@ GO|Go
 WINDOW|Window
 HELP|Help
 CLOCK|9:41
-PROMPT|neos $
+SHPROMPT|neos $
 LS|ls
 GS0|Welcome to NeOS
 WALL|Lava Lamp Liquid
@@ -37,7 +37,7 @@ SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
 SHELLV|neosh 0.1
-OFFLINE|Offline
+SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes a minute.
 NAMEQ|What should we call you?
@@ -188,7 +188,8 @@ W_CHLAST|This is the latest conversation
 W_CHNEW|This is a new conversation already
 W_EMPTY|Write something first
 W_PAUSED|This agent is paused
-W_PAIR|Pairing needs the device link, which is being built
+W_PAIR|Needs the full NeOS and a network
+W_AWAY|This device does not answer now
 W_NOPANEL|This window cannot become a panel
 M_ONTOP|Always on top
 M_DOCK|Panel or window

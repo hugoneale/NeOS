@@ -449,7 +449,33 @@ PN_MEMORY| of memory
 PN_OTHERS|Your other devices
 PN_NODEV|No other device yet
 PN_NODEV2|Other NeOS computers will show here once they are paired
-PN_PAIR|Pair a device
+PN_DVSHOW|Make visible
+PN_DVLOOK|Find devices
+PN_DVHOW|On one computer choose Make visible, on the other Find devices.
+PN_DVS1|Visible to other devices
+PN_DVS2|Looking for devices
+PN_DVS4|Waiting for the other device
+PN_DVS5|Paired
+PN_DVS6|Not paired
+PN_DVSEC| seconds left
+PN_DVSTOP|Stop
+PN_DVOK|OK
+PN_DVPAIR|Pair
+PN_DVNONE|None yet. Choose Make visible on the other computer.
+PN_DVC1|Do both screens show this number?
+PN_DVC2|If the numbers differ, somebody may be in between.
+PN_DVYES|Same on both
+PN_DVNO|Not the same
+PN_DVOFFER|offers you its look. It goes back unless you keep it.
+PN_DVNOLOOK|No thanks
+PN_DVTRYLOOK|Try it
+PN_DVLOAD|Load 
+PN_DVMAY|May ask the agents here
+PN_DVGIVE|Offer my look
+PN_DVFORGET|Forget
+PN_DVSURE|Forget it: sure?
+PN_DVHELLO|Send a line of text to this device.
+PN_DVTRY|Write to this device
 PN_NETSET|Network settings
 PN_THEME|Theme
 PN_M0|Dark
@@ -501,3 +527,42 @@ PN_CHADD|New chat
 PN_CHMORE|Earlier messages are in Files, under Chats
 PN_CHHELLO|Ask VEGA anything, or change how NeOS looks.
 PN_CHHELLO2|Say what you need. The agent does its job and reports.
+T_C_DEVICES|devices
+DV_DIR|/home/neo/Devices
+DV_NOTALLOWED|My user has not allowed other devices to ask the agents here.
+DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices name <name>
+DV_OFF|Other devices cannot be reached: this needs the full NeOS and a network.
+DV_S0|Not looking and not visible.
+DV_S1|Visible to other devices for two minutes. On the other one: devices find
+DV_S2|Looking for visible devices. Found:
+DV_S3|Is this number the same on both screens? Then type devices yes, otherwise devices no: 
+DV_S4|Waiting for a yes on the other device.
+DV_S5|Paired.
+DV_S6|Not paired: 
+DV_W1|the other device did not answer.
+DV_W2|the other device said no.
+DV_W3|the check failed. Somebody may have been in the middle.
+DV_W4|there is room for eight devices.
+DV_W5|the time was up.
+DV_ME|This device: 
+DV_NONE|No paired devices. On one device type devices show, on the other devices find.
+DV_ON|on, load 
+DV_MEM| %, memory 
+DV_MIB| MiB of 
+DV_AWAY|not reachable now
+DV_MAYASK|, may ask agents
+DV_OFFER|offers its look: devices take
+DV_OK|Done.
+DV_LATER|On it. Type devices to see how far it is.
+DV_FULL|Not possible now.
+DV_C_SHOW|show
+DV_C_FIND|find
+DV_C_PAIR|pair
+DV_C_YES|yes
+DV_C_NO|no
+DV_C_SEND|send
+DV_C_LOOK|look
+DV_C_TAKE|take
+DV_C_ALLOW|allow
+DV_C_FORGET|forget
+DV_C_NAME|name

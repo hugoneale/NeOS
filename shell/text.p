@@ -25,7 +25,7 @@ const T_GO 21
 const T_WINDOW 22
 const T_HELP 23
 const T_CLOCK 24
-const T_PROMPT 25
+const T_SHPROMPT 25
 const T_LS 26
 const T_GS0 27
 const T_WALL 28
@@ -35,7 +35,7 @@ const T_SLEEP 31
 const T_GSH 32
 const T_TYPE 33
 const T_SHELLV 34
-const T_OFFLINE 35
+const T_SHOFFLINE 35
 const T_WELCOME 36
 const T_WEL2 37
 const T_NAMEQ 38
@@ -187,10 +187,11 @@ const T_W_CHNEW 183
 const T_W_EMPTY 184
 const T_W_PAUSED 185
 const T_W_PAIR 186
-const T_W_NOPANEL 187
-const T_M_ONTOP 188
-const T_M_DOCK 189
-const T_W_VEGA 190
+const T_W_AWAY 187
+const T_W_NOPANEL 188
+const T_M_ONTOP 189
+const T_M_DOCK 190
+const T_W_VEGA 191
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -329,7 +330,7 @@ fn text k:i64 -> i64
     n = 4
   end
   ; 'neos $'
-  if eq k T_PROMPT
+  if eq k T_SHPROMPT
     st64 b 0 0x2420736f656e
     n = 6
   end
@@ -385,7 +386,7 @@ fn text k:i64 -> i64
     n = 9
   end
   ; 'Offline'
-  if eq k T_OFFLINE
+  if eq k T_SHOFFLINE
     st64 b 0 0x656e696c66664f
     n = 7
   end
@@ -1389,16 +1390,22 @@ fn text k:i64 -> i64
     st64 b 2 0x64657375
     n = 20
   end
-  ; 'Pairing needs the device link, which is being built'
+  ; 'Needs the full NeOS and a network'
   if eq k T_W_PAIR
-    st64 b 0 0x20676e6972696150
-    st64 b 1 0x687420736465656e
-    st64 b 2 0x6563697665642065
-    st64 b 3 0x77202c6b6e696c20
-    st64 b 4 0x2073692068636968
-    st64 b 5 0x756220676e696562
-    st64 b 6 0x746c69
-    n = 51
+    st64 b 0 0x687420736465654e
+    st64 b 1 0x4e206c6c75662065
+    st64 b 2 0x20646e6120534f65
+    st64 b 3 0x726f7774656e2061
+    st64 b 4 0x6b
+    n = 33
+  end
+  ; 'This device does not answer now'
+  if eq k T_W_AWAY
+    st64 b 0 0x7665642073696854
+    st64 b 1 0x73656f6420656369
+    st64 b 2 0x736e6120746f6e20
+    st64 b 3 0x776f6e20726577
+    n = 31
   end
   ; 'This window cannot become a panel'
   if eq k T_W_NOPANEL

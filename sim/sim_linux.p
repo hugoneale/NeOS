@@ -11,6 +11,44 @@
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+; made-up devices for the Devices panel, so the tests can see it without a network
+fn sim_name p:buf c:i64
+  st8 p 0 78
+  st8 p 1 101
+  st8 p 2 79
+  st8 p 3 83
+  st8 p 4 32
+  st8 p 5 c
+endfn
+fn sim_dev a:i64 v:i64
+  s = static DVS
+  if lt a 32
+    st64 s a v
+    ret
+  end
+  if eq a 100
+    p = static LKPE
+    st64 p 0 1
+    st64 p 3 12
+    st64 p 4 8192
+    st64 p 5 2355
+    st64 p 9 v
+    q = slice p 96 32
+    call sim_name q 50
+  end
+  if eq a 101
+    p = static LKFO
+    st64 p 0 1
+    st64 s 4 v
+    q = slice p 16 32
+    call sim_name q 51
+  end
+  if eq a 102
+    p = static LKLOOK
+    st64 p 0 v
+  end
+endfn
+
 fn sim_clock
   t = call gget G_TICK
   t = add t 1
@@ -298,6 +336,10 @@ fn main -> i64 !os
     end
     if eq op 80
       call ss_put a bb
+    end
+    if eq op 86
+      ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
+      call sim_dev a bb
     end
     if eq op 89
       ; Y: a made-up measurement, so the tests can see the panels with numbers in them; 99 takes one reading of the curves

@@ -136,6 +136,11 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_VEGA
     chat_key(win, c)
   end
+  if a == A_DEV
+    if as_get(win, DEV_SEL) != 0
+      chat_key(win, c)
+    end
+  end
 endfn
 
 fn apps_tick

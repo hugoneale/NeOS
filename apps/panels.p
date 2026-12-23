@@ -840,41 +840,6 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
 endfn
 
 ; ---------------------------------------------------------------- Devices
-fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
-  ink = th_ink()
-  mut = th_muted()
-  bx = x + 20
-  bw = w - 40
-  yy = y + TITLEH + 14
-  pn_card(bx, yy, bw, 108, PU_BLUE)
-  ic(27, bx + 16, yy + 18, 32, hue_deep(PU_BLUE))
-  dk(F_BTN, bx + 64, yy + 14, AT_PN_THIS, ink)
-  net = clamp(gget(G_NET), 0, 3)
-  dk(F_SMALL, bx + 64, yy + 38, AT_PN_N0 + net, mut)
-  pb_new()
-  pb_n(gget(G_W))
-  pb_k(AT_PN_BY)
-  pb_n(gget(G_H))
-  if sys_get(SYS_OK) != 0
-    pb_k(AT_PN_SEP)
-    pb_mib(sys_get(SYS_RAM))
-    pb_k(AT_PN_MEMORY)
-  end
-  pb_at(F_TINY, bx + 64, yy + 64, fit(bw - 80, mut))
-  yy += 124
-  dk(F_BTN, bx, yy, AT_PN_OTHERS, ink)
-  yy += 32
-  rrect(bx, yy, bw, 132, pk(12, ink, 12))
-  ic(46, bx + bw / 2 - 16, yy + 18, 32, mut)
-  dkc(F_SMALL, bx, bw, yy + 60, AT_PN_NODEV, ink)
-  dkc(F_TINY, bx, bw, yy + 86, AT_PN_NODEV2, mut)
-  yy += 148
-  btn(1, bx, yy, bw, AT_PN_PAIR)
-  ux_off(bx, yy, bw, 36, T_W_PAIR)
-  yy += 52
-  btn(2, bx, yy, bw, AT_PN_NETSET)
-endfn
-
 ; ---------------------------------------------------------------- Personalise: the designer kit
 fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
@@ -1182,7 +1147,7 @@ const CH_WHO 4
 const CH_ILEN 5
 const CH_CNT 6
 static CHI 4096
-static CHB 8192
+static CHTX 8192
 static CHM 64
 
 fn chat_init win:i64
@@ -1194,7 +1159,7 @@ endfn
 
 ; draws one message wrapped to w, or only measures it when y is below 0; returns its height
 fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
-  b = static CHB
+  b = static CHTX
   h = 0
   while a < e
     ; the longest run that fits, cut at a blank
@@ -1247,7 +1212,7 @@ endfn
 
 ; where the message that starts at a ends
 fn chat_end a:i64 n:i64 -> i64
-  b = static CHB
+  b = static CHTX
   i = a
   while i < n
     if b[i] == 10
@@ -1261,6 +1226,90 @@ fn chat_end a:i64 n:i64 -> i64
     i += 1
   end
   ret n
+endfn
+
+; the messages of the conversation in CHTX, n bytes: the newest ends at low, and nothing is drawn above yy
+fn chat_msgs bx:i64 yy:i64 bw:i64 low:i64 n:i64
+  ink = th_ink()
+  mut = th_muted()
+  b = static CHTX
+  ; from the last message up, as long as there is room
+  e = n
+  while e > 0
+    a = e - 1
+    while a > 0
+      if b[a - 1] == 10
+        if b[a] != 32
+          break
+        end
+      end
+      a -= 1
+    end
+    me = 0
+    if b[a] == 62
+      me = 1
+    end
+    stop = chat_end(a, n)
+    from = a + 2
+    mw = bw - 80
+    th = chat_wrap(0, 0 - 1, mw, from, stop, ink)
+    if low - th - 18 < yy
+      ; an answer longer than the panel: its end is what is new, so say that there is more
+      dk(F_TINY, bx, yy, AT_PN_CHMORE, mut)
+      break
+    end
+    top = low - th - 16
+    if me != 0
+      rrect(bx + 56, top, bw - 56, th + 14, pk(12, pu_tint(PU_VIOLET), 256))
+      v = chat_wrap(bx + 68, top + 8, mw, from, stop, ink)
+    else
+      rrect(bx, top, bw - 56, th + 14, pk(12, ink, 14))
+      v = chat_wrap(bx + 12, top + 8, mw, from, stop, ink)
+    end
+    low = top - 8
+    e = a
+  end
+endfn
+
+; the line that is being written, and Send
+fn chat_line win:i64 bx:i64 iy:i64 bw:i64
+  mut = th_muted()
+  ; what is being written
+  t = static CHI
+  il = as_get(win, CH_ILEN)
+  o = win * 256
+  s = slice t o il
+  foc = 0
+  if gget(G_FOCUS) == win
+    foc = 1
+  end
+  ; a long line shows its end
+  cut = 0
+  while cut < il
+    m = il - cut
+    p = o + cut
+    s = slice t p m
+    if dtw(F_BODY, s) <= bw - 124
+      break
+    end
+    cut += 1
+  end
+  tfield(bx, iy, bw - 92, s, foc)
+  ids = 0
+  if wget(win, W_APP) == A_DEV
+    ids = 30
+  end
+  hit(ids + 1, bx, iy, bw - 92, 36)
+  hot_set(1)
+  btn(ids + 2, bx + bw - 82, iy, 82, AT_PN_SEND)
+  if il == 0
+    k = AT_PN_VTRY
+    if wget(win, W_APP) == A_DEV
+      k = AT_PN_DVTRY
+    end
+    dk(F_SMALL, bx + 20, iy + 9, k, mut)
+    ux_off(bx + bw - 82, iy, 82, 36, T_W_EMPTY)
+  end
 endfn
 
 fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
@@ -1351,7 +1400,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   ; the messages, the newest at the bottom
-  b = static CHB
+  b = static CHTX
   n = 0
   if f != 0
     n = afs_read(f, 0, b, 8192)
@@ -1370,42 +1419,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
       low -= 34
     end
   end
-  ; from the last message up, as long as there is room
-  e = n
-  while e > 0
-    a = e - 1
-    while a > 0
-      if b[a - 1] == 10
-        if b[a] != 32
-          break
-        end
-      end
-      a -= 1
-    end
-    me = 0
-    if b[a] == 62
-      me = 1
-    end
-    stop = chat_end(a, n)
-    from = a + 2
-    mw = bw - 80
-    th = chat_wrap(0, 0 - 1, mw, from, stop, ink)
-    if low - th - 18 < yy
-      ; an answer longer than the panel: its end is what is new, so say that there is more
-      dk(F_TINY, bx, yy, AT_PN_CHMORE, mut)
-      break
-    end
-    top = low - th - 16
-    if me != 0
-      rrect(bx + 56, top, bw - 56, th + 14, pk(12, pu_tint(PU_VIOLET), 256))
-      v = chat_wrap(bx + 68, top + 8, mw, from, stop, ink)
-    else
-      rrect(bx, top, bw - 56, th + 14, pk(12, ink, 14))
-      v = chat_wrap(bx + 12, top + 8, mw, from, stop, ink)
-    end
-    low = top - 8
-    e = a
-  end
+  chat_msgs(bx, yy, bw, low, n)
   if n == 0
     k = AT_PN_CHHELLO
     if who > 0
@@ -1418,35 +1432,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
     end
   end
-  ; what is being written
-  iy = y + h - 58
-  t = static CHI
-  il = as_get(win, CH_ILEN)
-  o = win * 256
-  s = slice t o il
-  foc = 0
-  if gget(G_FOCUS) == win
-    foc = 1
-  end
-  ; a long line shows its end
-  cut = 0
-  while cut < il
-    m = il - cut
-    p = o + cut
-    s = slice t p m
-    if dtw(F_BODY, s) <= bw - 124
-      break
-    end
-    cut += 1
-  end
-  tfield(bx, iy, bw - 92, s, foc)
-  hit(1, bx, iy, bw - 92, 36)
-  hot_set(1)
-  btn(2, bx + bw - 82, iy, 82, AT_PN_SEND)
-  if il == 0
-    dk(F_SMALL, bx + 20, iy + 9, AT_PN_VTRY, mut)
-    ux_off(bx + bw - 82, iy, 82, 36, T_W_EMPTY)
-  end
+  chat_line(win, bx, y + h - 58, bw)
 endfn
 
 fn chat_send win:i64
@@ -1472,7 +1458,11 @@ endfn
 
 fn chat_key win:i64 c:i64
   if c == 13
-    chat_send(win)
+    if wget(win, W_APP) == A_DEV
+      dev_send(win)
+    else
+      chat_send(win)
+    end
     ret
   end
   t = static CHI
@@ -1565,6 +1555,381 @@ fn chat_click win:i64 id:i64
 endfn
 
 ; ---------------------------------------------------------------- the dispatcher's one door to all panels
+; ---------------------------------------------------------------- Devices: other computers that run NeOS (apps/link.p)
+const DEV_SEL 4
+const DEV_SURE 6
+static DVN 128
+
+fn dev_state x:i64 y:i64 w:i64 -> i64
+  ink = th_ink()
+  mut = th_muted()
+  st = dv_state()
+  nb = static DVN
+  if st == DV_COMPARE
+    pn_card(x, y, w, 208, PU_AMBER)
+    dkc(F_BTN, x, w, y + 14, AT_PN_DVC1, ink)
+    ; always six digits, with zeros in front
+    v = dv_code()
+    d = 100000
+    pb_new()
+    for i 0 6
+      pb_c(48 + v / d % 10)
+      d = d / 10
+      if i == 2
+        pb_c(32)
+      end
+    end
+    ls = static PNL
+    b = static PNB
+    n = ls.u64[0]
+    s = slice b 0 n
+    dw = dtw(F_TITLE, s)
+    dt(F_TITLE, x + (w - dw) / 2, y + 36, s, ink)
+    dkc(F_TINY, x, w, y + 126, AT_PN_DVC2, mut)
+    half = (w - 44) / 2
+    btn(6, x + 16, y + 156, half, AT_PN_DVNO)
+    btn(5, x + 28 + half, y + 156, half, AT_PN_DVYES)
+    ret 220
+  end
+  if st == DV_IDLE
+    half = (w - 12) / 2
+    btn(1, x, y, half, AT_PN_DVSHOW)
+    btn(3, x + half + 12, y, half, AT_PN_DVLOOK)
+    if dv_ready() == 0
+      ux_off(x, y, half, 36, T_W_PAIR)
+      ux_off(x + half + 12, y, half, 36, T_W_PAIR)
+    end
+    dk(F_TINY, x, y + 46, AT_PN_DVHOW, fit(w, mut))
+    ret 72
+  end
+  k = AT_PN_DVS1
+  hu = PU_BLUE
+  if st == DV_LOOKING
+    k = AT_PN_DVS2
+  end
+  if st == DV_WAITING
+    k = AT_PN_DVS4
+  end
+  if st == DV_PAIRED
+    k = AT_PN_DVS5
+    hu = PU_GREEN
+  end
+  if st == DV_FAILED
+    k = AT_PN_DVS6
+    hu = PU_ROSE
+  end
+  pn_card(x, y, w, 60, hu)
+  dk(F_BTN, x + 14, y + 10, k, fit(w - 120, ink))
+  if st == DV_FAILED
+    w5 = clamp(dv_why(), 1, 5)
+    dk(F_TINY, x + 14, y + 36, AT_DV_W1 + w5 - 1, fit(w - 120, mut))
+  else
+    if st != DV_PAIRED
+      pb_new()
+      pb_n(dv_left())
+      pb_k(AT_PN_DVSEC)
+      pb_at(F_TINY, x + 14, y + 36, fit(w - 120, mut))
+    end
+  end
+  ke = AT_PN_DVSTOP
+  if st >= DV_PAIRED
+    ke = AT_PN_DVOK
+  end
+  btn(4, x + w - 100, y + 12, 88, ke)
+  yy = y + 70
+  if st == DV_LOOKING
+    nf = dv_found()
+    for i 0 nf
+      rrect(x, yy, w, 48, pk(10, ink, 14))
+      ic(46, x + 14, yy + 14, 20, hue_deep(PU_BLUE))
+      n = dv_found_name(i, nb)
+      s = slice nb 0 n
+      dtf(F_BODY, x + 46, yy + 14, s, fit(w - 160, ink))
+      btn(10 + i, x + w - 100, yy + 6, 88, AT_PN_DVPAIR)
+      yy += 54
+    end
+    if nf == 0
+      dk(F_SMALL, x, yy + 2, AT_PN_DVNONE, mut)
+      yy += 28
+    end
+  end
+  ret yy - y + 4
+endfn
+
+; how paired device r is: load and memory, or that it does not answer
+fn dev_how r:i64
+  pb_new()
+  if dv_get(r, DV_ONLINE) == 0
+    pb_k(AT_DV_AWAY)
+    ret
+  end
+  pb_k(AT_PN_DVLOAD)
+  pb_n(dv_get(r, DV_LOAD))
+  pb_k(AT_DV_MEM)
+  pb_mib(dv_get(r, DV_RAMUSED))
+  pb_k(AT_PN_CHOF)
+  pb_mib(dv_get(r, DV_RAM))
+endfn
+
+; one paired device: what was said, the look, what it may do here
+fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  nb = static DVN
+  btn(30, x, y, 40, AT_PN_CHL)
+  n = dv_name(r, nb)
+  s = slice nb 0 n
+  dtf(F_BTN, x + 54, y + 1, s, fit(w - 60, ink))
+  dev_how(r)
+  pb_at(F_TINY, x + 54, y + 23, fit(w - 60, mut))
+  yy = y + 48
+  rrect(x, yy, w, 44, pk(10, ink, 14))
+  dk(F_SMALL, x + 14, yy + 13, AT_PN_DVMAY, ink)
+  toggle(34, x + w - 60, yy + 9, dv_get(r, DV_ALLOWED))
+  yy += 54
+  half = (w - 12) / 2
+  btn(33, x, yy, half, AT_PN_DVGIVE)
+  if dv_get(r, DV_ONLINE) == 0
+    ux_off(x, yy, half, 36, T_W_AWAY)
+  end
+  k = AT_PN_DVFORGET
+  if as_get(win, DEV_SURE) != 0
+    k = AT_PN_DVSURE
+  end
+  btn(35, x + half + 12, yy, half, k)
+  yy += 48
+  iy = y + h - 36
+  f = dv_file(r, 0)
+  n = 0
+  if f != 0
+    b = static CHTX
+    n = afs_read(f, 0, b, 8192)
+  end
+  chat_msgs(x, yy, w, iy - 12, n)
+  if n == 0
+    dk(F_SMALL, x, yy + 8, AT_PN_DVHELLO, fit(w, mut))
+  end
+  chat_line(win, x, iy, w)
+  if dv_get(r, DV_ONLINE) == 0
+    ux_off(x + w - 82, iy, 82, 36, T_W_AWAY)
+  end
+endfn
+
+fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  nb = static DVN
+  bx = x + 20
+  bw = w - 40
+  yy = y + TITLEH + 14
+  low = y + h - 22
+  if dv_offer() != 0
+    ; the other device's look, on offer
+    pn_card(bx, yy, bw, 106, PU_VIOLET)
+    n = dv_name(dv_offer() - 1, nb)
+    s = slice nb 0 n
+    dtf(F_BTN, bx + 14, yy + 10, s, fit(bw - 28, ink))
+    dk(F_TINY, bx + 14, yy + 34, AT_PN_DVOFFER, fit(bw - 28, mut))
+    btn(8, bx + bw - 236, yy + 58, 112, AT_PN_DVNOLOOK)
+    btn(7, bx + bw - 114, yy + 58, 100, AT_PN_DVTRYLOOK)
+    yy += 118
+  end
+  if dv_state() == DV_COMPARE
+    yy += dev_state(bx, yy, bw)
+  end
+  sel = as_get(win, DEV_SEL)
+  if sel != 0
+    if dv_get(sel - 1, 0) == 0
+      as_set(win, DEV_SEL, 0)
+      sel = 0
+    end
+  end
+  if sel != 0
+    dev_one(win, sel - 1, bx, yy, bw, low - yy)
+    ret
+  end
+  pn_card(bx, yy, bw, 108, PU_BLUE)
+  ic(27, bx + 16, yy + 18, 32, hue_deep(PU_BLUE))
+  n = 0
+  if dv_ready() != 0
+    n = dv_me(nb)
+  end
+  if n > 0
+    s = slice nb 0 n
+    dtf(F_BTN, bx + 64, yy + 14, s, fit(bw - 80, ink))
+  else
+    dk(F_BTN, bx + 64, yy + 14, AT_PN_THIS, ink)
+  end
+  net = clamp(gget(G_NET), 0, 3)
+  dk(F_SMALL, bx + 64, yy + 38, AT_PN_N0 + net, mut)
+  pb_new()
+  pb_n(gget(G_W))
+  pb_k(AT_PN_BY)
+  pb_n(gget(G_H))
+  if sys_get(SYS_OK) != 0
+    pb_k(AT_PN_SEP)
+    pb_mib(sys_get(SYS_RAM))
+    pb_k(AT_PN_MEMORY)
+  end
+  pb_at(F_TINY, bx + 64, yy + 64, fit(bw - 80, mut))
+  yy += 124
+  dk(F_BTN, bx, yy, AT_PN_OTHERS, ink)
+  yy += 32
+  nd = dv_count()
+  for i 0 nd
+    r = dv_at(i)
+    rrect(bx, yy, bw, 60, pk(12, ink, 14))
+    hit(20 + r, bx, yy, bw, 60)
+    hu = mut
+    if dv_get(r, DV_ONLINE) != 0
+      hu = hue_deep(PU_GREEN)
+    end
+    ic(46, bx + 14, yy + 18, 24, hu)
+    n = dv_name(r, nb)
+    s = slice nb 0 n
+    dtf(F_BTN, bx + 54, yy + 9, s, fit(bw - 90, ink))
+    dev_how(r)
+    pb_at(F_TINY, bx + 54, yy + 34, fit(bw - 90, mut))
+    dk(F_BTN, bx + bw - 24, yy + 18, AT_PN_CHR, mut)
+    yy += 66
+  end
+  if nd == 0
+    rrect(bx, yy, bw, 132, pk(12, ink, 12))
+    ic(46, bx + bw / 2 - 16, yy + 18, 32, mut)
+    dkc(F_SMALL, bx, bw, yy + 60, AT_PN_NODEV, ink)
+    dkc(F_TINY, bx, bw, yy + 86, AT_PN_NODEV2, mut)
+    yy += 138
+  end
+  yy += 10
+  if dv_state() != DV_COMPARE
+    yy += dev_state(bx, yy, bw)
+  end
+  btn(2, bx, low - 36, bw, AT_PN_NETSET)
+endfn
+
+fn dev_click win:i64 id:i64
+  sel = as_get(win, DEV_SEL)
+  r = sel - 1
+  if id != 35
+    as_set(win, DEV_SURE, 0)
+  end
+  v = 0
+  if id == 1
+    v = dv_show()
+  end
+  if id == 2
+    settings_open(2)
+  end
+  if id == 3
+    v = dv_look()
+  end
+  if id == 4
+    v = dv_stop()
+  end
+  if id == 5
+    v = dv_answer(1)
+  end
+  if id == 6
+    v = dv_answer(0)
+  end
+  if id == 7
+    v = dv_take(1)
+  end
+  if id == 8
+    v = dv_take(0)
+  end
+  if id >= 10
+    if id < 18
+      v = dv_pair(id - 10)
+    end
+  end
+  if id >= 20
+    if id < 28
+      as_set(win, DEV_SEL, id - 19)
+      as_set(win, CH_ILEN, 0)
+    end
+  end
+  if id == 30
+    as_set(win, DEV_SEL, 0)
+  end
+  if sel == 0
+    ret
+  end
+  if id == 32
+    dev_send(win)
+  end
+  if id == 33
+    v = dv_send_look(r)
+  end
+  if id == 34
+    v = dv_allow(r, 1 - dv_get(r, DV_ALLOWED))
+  end
+  if id == 35
+    if as_get(win, DEV_SURE) == 0
+      as_set(win, DEV_SURE, 1)
+    else
+      v = dv_forget(r)
+      as_set(win, DEV_SURE, 0)
+      as_set(win, DEV_SEL, 0)
+    end
+  end
+endfn
+
+fn dev_send win:i64
+  n = as_get(win, CH_ILEN)
+  r = as_get(win, DEV_SEL) - 1
+  if n == 0
+    ret
+  end
+  if r < 0
+    ret
+  end
+  t = static CHI
+  o = win * 256
+  s = slice t o n
+  if dv_send(r, s) != 0
+    as_set(win, CH_ILEN, 0)
+  end
+endfn
+
+; the other device waits two minutes at most: the panel comes up by itself when it needs an answer
+static DVW 16
+fn dev_watch
+  m = static DVW
+  need = 0
+  if dv_state() == DV_COMPARE
+    need = 1
+  end
+  if dv_offer() != 0
+    need += 2
+  end
+  if need == m.u64[0]
+    ret
+  end
+  up = 0
+  if need > m.u64[0]
+    up = 1
+  end
+  m.u64[0] = need
+  if up == 0
+    ret
+  end
+  if gget(G_STAGE) != ST_DESK
+    m.u64[0] = 0
+    ret
+  end
+  id = wm_find(A_DEV)
+  if id == 0
+    pn_toggle(A_DEV)
+    ret
+  end
+  if wget(id, W_MIN) != 0
+    wm_restore(id)
+  else
+    wm_raise(id)
+  end
+endfn
+
 fn pn_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64
   appcard(x, y, w, h)
   if a == A_HIVE
@@ -1599,9 +1964,7 @@ fn pn_click win:i64 id:i64 x:i64
     res_click(win, id)
   end
   if a == A_DEV
-    if id == 2
-      settings_open(2)
-    end
+    dev_click(win, id)
   end
   if a == A_PERS
     pers_click(win, id, x)

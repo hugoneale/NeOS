@@ -512,6 +512,107 @@ fn pst_boot !hw
   end
   call lk_start
   call uw_install
+  call lkf_load
+endfn
+
+; ---------------------------------------------------------------- paired devices (apps/link.p, boot/link.p)
+; /devices on the sealed drive, outside the home folder where no app or program looks: "NDV1", this device's keys and name, and the
+; paired ones. A backup of the home folder has no key in it.
+static LKF 4096
+static LKFP 16
+const LKF_SIZE 2184
+
+fn lkf_path -> i64
+  p = static LKFP
+  st64 p 0 0x736563697665642f
+  ret 8
+endfn
+
+fn lkf_load !hw
+  p = static LKFP
+  b = static LKF
+  d = static LKID
+  e = static LKPE
+  n = call lkf_path
+  fd = call vfs_open p n O_READ
+  if ge fd 0
+    w = slice b 0 LKF_SIZE
+    g = call vfs_read fd w LKF_SIZE
+    c = call vfs_close fd
+    m = ld64 b 0
+    if eq g LKF_SIZE
+      if eq m 0x3156444e
+        for i 0 16
+          j = add i 1
+          x = ld64 b j
+          st64 d i x
+        end
+        for i 0 256
+          j = add i 17
+          x = ld64 b j
+          ; what a device said last time is not how it is now
+          k = and i 31
+          if ge k 1
+            if le k 7
+              x = 0
+            end
+          end
+          if eq k 9
+            x = 0
+          end
+          st64 e i x
+        end
+      end
+    end
+  end
+  s = static DVS
+  astore s 6 1
+endfn
+
+; keys and paired devices changed: write them again
+fn lkf_tick !hw
+  call dv_tick
+  s = static DVS
+  c = ld64 s 7
+  if eq c 0
+    ret
+  end
+  st64 s 7 0
+  p = static LKFP
+  b = static LKF
+  d = static LKID
+  e = static LKPE
+  n = call lkf_path
+  st64 b 0 0x3156444e
+  for i 0 16
+    x = ld64 d i
+    j = add i 1
+    st64 b j x
+  end
+  for i 0 256
+    x = ld64 e i
+    j = add i 17
+    st64 b j x
+  end
+  fl = or O_WRITE O_CREATE
+  fl = or fl O_TRUNC
+  fd = call vfs_open p n fl
+  g = -1
+  if ge fd 0
+    w = slice b 0 LKF_SIZE
+    g = call vfs_write fd w LKF_SIZE
+    c = call vfs_close fd
+    c = call vfs_sync
+  end
+  ; debug console: 'n' and whether it is on the drive
+  outb 0xe9 110
+  r = 48
+  if eq g LKF_SIZE
+    r = 49
+  else
+    st64 s 7 1
+  end
+  outb 0xe9 r
 endfn
 
 ; every shell tick. Timing uses the wall clock (ms_now), not ticks: a frame can take a second under emulation.
@@ -749,12 +850,24 @@ fn sys_read !hw
   end
 endfn
 
+static PSG 8
 fn pst_tick !hw
   call sys_read
   rt = call ticks_now
   rt = mul rt 10
   call vega_clock rt
   call agx_reflex
+  ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
+  w = static PSG
+  t = call gget G_STAGE
+  t = add t 1
+  r = ld64 w 0
+  if ne r t
+    st64 w 0 t
+    t = add t 47
+    outb 0xe9 103
+    outb 0xe9 t
+  end
   q = static PSQ
   t = call gget G_TICK
   r = urem t 30
@@ -770,6 +883,7 @@ fn pst_tick !hw
     ret
   end
   call uw_tick
+  call lkf_tick
   now = call ms_now
   lt = ld64 q 9
   d = sub now lt
