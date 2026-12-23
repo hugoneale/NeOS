@@ -173,12 +173,16 @@ const T_W_UNDO 169
 const T_W_RADIO 170
 const T_W_WIPE 171
 const T_W_SEND 172
-const T_W_PAUSED 173
-const T_W_PAIR 174
-const T_W_NOPANEL 175
-const T_M_ONTOP 176
-const T_M_DOCK 177
-const T_W_VEGA 178
+const T_DRAWER 173
+const T_ALLAPPS 174
+const T_HIVE_ASK1 175
+const T_W_WEB 176
+const T_W_PAUSED 177
+const T_W_PAIR 178
+const T_W_NOPANEL 179
+const T_M_ONTOP 180
+const T_M_DOCK 181
+const T_W_VEGA 182
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -477,10 +481,11 @@ fn text k:i64 -> i64
     st64 b 3 0x626577206568
     n = 30
   end
-  ; 'Pinned'
+  ; 'Favourites'
   if eq k T_PINNED
-    st64 b 0 0x64656e6e6950
-    n = 6
+    st64 b 0 0x746972756f766146
+    st64 b 1 0x7365
+    n = 10
   end
   ; 'Results'
   if eq k T_RESULTS
@@ -1278,6 +1283,33 @@ fn text k:i64 -> i64
     st64 b 3 0x706d6f6320736968
     st64 b 4 0x72657475
     n = 36
+  end
+  ; 'App drawer'
+  if eq k T_DRAWER
+    st64 b 0 0x7761726420707041
+    st64 b 1 0x7265
+    n = 10
+  end
+  ; 'All apps'
+  if eq k T_ALLAPPS
+    st64 b 0 0x73707061206c6c41
+    n = 8
+  end
+  ; 'asks you'
+  if eq k T_HIVE_ASK1
+    st64 b 0 0x756f7920736b7361
+    n = 8
+  end
+  ; 'The web waits for the browser, which is not built yet'
+  if eq k T_W_WEB
+    st64 b 0 0x2062657720656854
+    st64 b 1 0x6f66207374696177
+    st64 b 2 0x7262206568742072
+    st64 b 3 0x77202c726573776f
+    st64 b 4 0x2073692068636968
+    st64 b 5 0x6c69756220746f6e
+    st64 b 6 0x7465792074
+    n = 53
   end
   ; 'This agent is paused'
   if eq k T_W_PAUSED

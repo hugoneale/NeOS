@@ -487,3 +487,15 @@ CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
+DR_SUB|Apps, files and settings
+DR_SUB2|Search results. Enter opens the first.
+DR_T0|All
+DR_T1|Apps
+DR_T2|Files
+DR_T3|Settings
+DR_T4|Web
+DR_INSET|in Settings
+DR_NONE|Nothing has that name.
+DR_RECENT|Recent files
+DR_NOFILE|No files.
+DR_QUICK|Quick actions

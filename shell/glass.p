@@ -314,7 +314,9 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   ; Settings > Accessibility > High contrast: nearly solid glass
   al = imax(al, th_data(th, 2))
   if th == TH_CLEAN
-    tint = th_data(th, 4)
+    if ss_get(S_DARK) != 0
+      tint = th_data(th, 4)
+    end
   end
   if ss_get(S_CONTRAST) != 0
     al = 250

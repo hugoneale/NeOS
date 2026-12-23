@@ -183,6 +183,14 @@ fn emit_hits !os
     for f 0 5
       j = add b f
       v = ld64 t j
+      if eq f 0
+        ; five digits: a control of window 3 and up is past 9999
+        q = udiv v 10000
+        q = urem q 10
+        q = add q 48
+        st8 o p q
+        p = add p 1
+      end
       call dec4 o p v
       p = add p 4
       st8 o p 32
@@ -305,9 +313,13 @@ fn main -> i64 !os
       st8 o 0 70
       st8 o 1 32
       v = call gget G_KF
-      call dec4 o 2 v
-      st8 o 6 10
-      s = slice o 0 7
+      q = udiv v 10000
+      q = urem q 10
+      q = add q 48
+      st8 o 2 q
+      call dec4 o 3 v
+      st8 o 7 10
+      s = slice o 0 8
       r = syscall 1 2 s
     end
     if eq op 69

@@ -91,6 +91,7 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
+  call gset G_DTAB 0
 endfn
 
 fn launch app:i64
@@ -378,24 +379,11 @@ fn key_start c:i64
   end
   ql = call gget G_QLEN
   if eq c 10
-    ql = call gget G_QLEN
-    for a 1 NAPPS
-      m = call app_matches a ql
-      if ne m 0
-        call launch a
-        ret
-      end
-    end
+    call dr_go
     ret
   end
   if eq c 13
-    for a 1 NAPPS
-      m = call app_matches a ql
-      if ne m 0
-        call launch a
-        ret
-      end
-    end
+    call dr_go
     ret
   end
   qb = static QB

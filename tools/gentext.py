@@ -52,7 +52,7 @@ LOGIN_T|Welcome back
 LOGIN_H|Enter your password
 LOGIN_BAD|Wrong password, try again
 SEARCH|Search apps, files and the web
-PINNED|Pinned
+PINNED|Favourites
 RESULTS|Results
 WEBQ|Search the web for
 GS1|Start or Spotlight: press Super or Ctrl+Space
@@ -175,6 +175,10 @@ W_UNDO|There is no theme change to undo.
 W_RADIO|This switch is not connected to the driver yet
 W_WIPE|NeOS does not wipe drives in this release
 W_SEND|NeOS sends nothing off this computer
+DRAWER|App drawer
+ALLAPPS|All apps
+HIVE_ASK1|asks you
+W_WEB|The web waits for the browser, which is not built yet
 W_PAUSED|This agent is paused
 W_PAIR|Pairing needs the device link, which is being built
 W_NOPANEL|This window cannot become a panel

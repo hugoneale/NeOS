@@ -19,7 +19,7 @@ def sim(cmds):
 
 def hits(state):
     out = sim(state + ['R', 'L']).stderr.decode().split('\n')
-    return [tuple(map(int, l.split())) for l in out if len(l) == 24]
+    return [tuple(map(int, l.split())) for l in out if len(l) == 25]
 
 def press(state, x, y, click):
     mid = ['R', f'M {x} {y}', 'T', 'R']
@@ -30,22 +30,38 @@ def press(state, x, y, click):
 def app(name): return Sc().app(name).t(10).c
 def then(cmds, x, y): return cmds + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['R', 'T'] * 3
 
+def at(state, ident, win=0):
+    """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""
+    for k, x, y, w, h in reversed(hits(state)):
+        if k & 4095 == ident and win in (-1, k >> 12):
+            return x + w // 2, y + h // 2
+    raise SystemExit(f'control {win}:{ident} is not on the screen')
+
+def go(state, *path):
+    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window"""
+    for p in path:
+        state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
+    return state
+
+# numbers of the shell's controls (shell/ux.p, shell/desk.p)
+SEARCH, NET, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 25, 26, 30, 200, 222, 223, 274, 280
 STATES = {
     'desktop': [],
-    'app drawer': then([], 960, 1049),
-    'system controls': then([], 1591, 1049),
-    'system resources': then([], 1716, 1049),
-    'hive': then([], 1540, 28),
-    'menu 1': then([], 232, 28), 'menu 2': then([], 282, 28), 'menu 3': then([], 337, 28),
-    'menu 4': then([], 408, 28), 'menu 5': then([], 477, 28),
+    'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
+    'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
+    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], PANELB + 1), 'devices': go([], PANELB + 2),
+    'personalise': go([], PANELB + 3),
+    'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5),
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
-    'terminal': app('term'), 'images': app('images'), 'vega': app('vega'),
+    'terminal': app('term'), 'images': app('images'),
 }
 for i, y in enumerate(range(172, 172 + 9 * 46, 46)):
     STATES[f'settings {i + 1}'] = then(app('sett'), 242 + 34, y + 34) if i else app('sett')
 
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
+# a choice that is already made: pressing it again rightly changes nothing
+CHOSEN = {('personalise', 11)}
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 def walk(name):
@@ -64,7 +80,7 @@ def walk(name):
         a, b = press(state, cx, cy, False), press(state, cx, cy, True)
         if a[0] != 0 or b[0] != 0:
             bad.append((k >> 12, ident, x, y, w, h, 'crash'))
-        elif a[1] == b[1]:
+        elif a[1] == b[1] and (name, ident) not in CHOSEN:
             bad.append((k >> 12, ident, x, y, w, h, 'nothing changed'))
     return name, n, bad, small
 

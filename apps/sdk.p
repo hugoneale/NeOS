@@ -216,17 +216,64 @@ fn th_outline -> i64
   ret 0x9a7f86
 endfn
 
-; an app's tile inside a window: the same shape and glyph as the pinned bar (icons.p ids are the app ids)
-fn app_tile a:i64 x:i64 y:i64 s:i64
-  rrect(x, y, s, s, pk(s / 4, th_ink(), 24))
-  g = a
+; the glyph of an app in shell/icons.p
+fn app_glyph a:i64 -> i64
   if a == A_START
-    g = 6
+    ret 25
   end
   if a >= A_HIVE
-    g = a + 22
+    ret a + 22
   end
-  ic(g, x + s / 5, y + s / 5, s * 3 / 5, th_ink())
+  ret a
+endfn
+
+; a coloured tile with a glyph on it: the colour hints at what it is for (HUE_ in apps/panels.p)
+fn tile g:i64 x:i64 y:i64 s:i64 hu:i64
+  if ss_get(S_THEME) == 2
+    rrect(x - 1, y - 1, s + 2, s + 2, pk(s / 4 + 1, 0xc9a44c, 256))
+  end
+  rrect(x, y, s, s, pk(s / 4, hue_pale(hu), 256))
+  rrect(x, y, s, s, pk(s / 4, hue_deep(hu), 26))
+  ic(g, x + s / 5, y + s / 5, s * 3 / 5, hue_deep(hu))
+endfn
+
+; an app's tile, the same everywhere: the bars, the drawer, Settings and the panels
+fn app_tile a:i64 x:i64 y:i64 s:i64
+  hu = 1
+  if a == A_FILES
+    hu = 3
+  end
+  if a == A_EDIT
+    hu = 3
+  end
+  if a == A_TERM
+    hu = 2
+  end
+  if a == A_CALC
+    hu = 2
+  end
+  if a == A_TASK
+    hu = 2
+  end
+  if a == A_RES
+    hu = 2
+  end
+  if a == A_VEGA
+    hu = 0
+  end
+  if a == A_HIVE
+    hu = 0
+  end
+  if a == A_JEPA
+    hu = 0
+  end
+  if a == A_IMG
+    hu = 4
+  end
+  if a == A_PERS
+    hu = 4
+  end
+  tile(app_glyph(a), x, y, s, hu)
 endfn
 
 ; ---------------------------------------------------------------- text

@@ -46,11 +46,11 @@ gear = tab_to([], 223)
 ok = gear is not None
 if ok:
     opened = gear + ['K 13 0'] + ['T', 'R'] * 20
-    slider = tab_to(opened, 216)
+    slider = tab_to(opened, 2 << 12 | 20)
     ok = slider is not None
     if ok:
         p = sim(opened + slider + ['K 200 0', 'R'] * 3 + ['E 13 2 85'])
         ok = p.returncode == 0
-check('Tab, Enter and the arrows alone open System controls and dim the screen', ok)
+check('Tab, Enter and the arrows alone open Quick settings and dim the screen', ok)
 print('keyboard: all passed' if not fails else f'keyboard: {fails} failed')
 sys.exit(1 if fails else 0)
