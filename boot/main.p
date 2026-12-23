@@ -37,7 +37,13 @@ fn pw_key key:i64 -> i64
   end
   if ge key 32
     if lt key 127
-      if lt l 32
+      ; a new password has up to 32 characters; at the lock there may come a recovery key
+      top = 32
+      scr = call sget S_SCR
+      if eq scr SC_LOCK
+        top = 48
+      end
+      if lt l top
         st8 p l key
         l = add l 1
         st64 n 0 l
@@ -141,58 +147,68 @@ endfn
 
 ; a new password for the drive. What is on it stays as it is: the same master key is wrapped again, under a new salt. One sector is written,
 ; so a power cut leaves the old password or the new one
-fn nes_rekey !hw -> i64
+; the header as the drive has it now into HDR, and is password 0 of NPW the drive's? 1 yes, 2 no, 3 no header
+fn nes_current !hw -> i64
   h = static HDR
-  q = static NPW
   s = static SEC
-  r = 3
   ok = call ata_read 0 s
   m = ld64 s 0
-  if eq m MAGIC
-    ; the header as the drive has it now: its salt and its choices
-    for i 0 64
-      x = ld64 s i
-      st64 h i x
-    end
-    call nes_kdf 0
-    vv = static VFY
-    hv = slice h 48 32
-    ok = call bufeq vv hv 32
-    r = 2
-    if eq ok 1
-      st64 h 1 KDF_ROUNDS
-      call gen_random h 32
-      call nes_kdf 1
-      for i 0 32
-        b = ld8 vv i
-        j = add i 48
-        st8 h j b
-      end
-      mk = static MASTER
-      kk = static KEK
-      for i 0 32
-        a = ld8 mk i
-        b = ld8 kk i
-        c = xor a b
-        j = add i 80
-        st8 h j c
-      end
-      ok = call ata_write 0 h
-      call dsk_sync
-      r = 3
-      ok = call ata_read 0 s
-      same = call bufeq s h 512
-      if eq same 1
-        r = 1
-      else
-        ; the drive kept something else: the header in memory follows it
-        for i 0 64
-          x = ld64 s i
-          st64 h i x
-        end
-      end
-    end
+  if ne m MAGIC
+    ret 3
   end
+  for i 0 64
+    x = ld64 s i
+    st64 h i x
+  end
+  call nes_kdf 0
+  vv = static VFY
+  hv = slice h 48 32
+  ok = call bufeq vv hv 32
+  if eq ok 1
+    ret 1
+  end
+  ret 2
+endfn
+
+; verifier (VFY) and the master key wrapped by KEK into HDR, at byte off
+fn nes_wrap off:i64
+  h = static HDR
+  vv = static VFY
+  mk = static MASTER
+  kk = static KEK
+  for i 0 32
+    b = ld8 vv i
+    j = add i off
+    st8 h j b
+    a = ld8 mk i
+    b = ld8 kk i
+    c = xor a b
+    j = add j 32
+    st8 h j c
+  end
+endfn
+
+; HDR to the drive, and read back: 1 when it is there. Otherwise HDR becomes what the drive has, and 3
+fn nes_store !hw -> i64
+  h = static HDR
+  s = static SEC
+  ok = call ata_write 0 h
+  call dsk_sync
+  ok = call ata_read 0 s
+  same = call bufeq s h 512
+  if eq same 1
+    ret 1
+  end
+  for i 0 64
+    x = ld64 s i
+    st64 h i x
+  end
+  ret 3
+endfn
+
+; no password stays in memory
+fn nes_clean
+  q = static NPW
   for i 0 18
     st64 q i 0
   end
@@ -200,9 +216,108 @@ fn nes_rekey !hw -> i64
   for i 0 4
     st64 kk i 0
   end
+  t = static RKT
+  for i 0 4
+    st64 t i 0
+  end
   call clear_pw
+endfn
+
+fn nes_rekey !hw -> i64
+  h = static HDR
+  r = call nes_current
+  if eq r 1
+    st64 h 1 KDF_ROUNDS
+    call gen_random h 32
+    call nes_kdf 1
+    call nes_wrap 48
+    r = call nes_store
+  end
+  call nes_clean
   ret r
 endfn
+
+; a recovery key for the drive (make 1, it replaces an older one), or none any more (0). 1 ok, 2 wrong drive password, 3 not saved.
+; The new key goes to the owner through NPW, once: 35 characters from byte 80. The drive keeps only its verifier
+static RKR 32
+fn nes_recovery make:i64 !hw -> i64
+  h = static HDR
+  t = static RKT
+  q = static NPW
+  r = call nes_current
+  if ne r 1
+    call nes_clean
+    ret r
+  end
+  for i 20 32
+    st64 h i 0
+  end
+  if ne make 0
+    rr = static RKR
+    call gen_random rr 0
+    call gen_random rr 16
+    for i 0 25
+      v = ld8 rr i
+      v = and v 31
+      v = call rk_sym v
+      st8 t i v
+    end
+    for i 0 4
+      st64 rr i 0
+    end
+    x = call rk_sum
+    for i 0 5
+      sh = mul i 5
+      v = shr x sh
+      v = and v 31
+      v = call rk_sym v
+      j = add i 25
+      st8 t j v
+    end
+    call gen_random h 160
+    st64 h 31 KDF_ROUNDS
+    call rk_kdf
+    call nes_wrap 176
+    st64 h 30 RKMARK
+  end
+  r = call nes_store
+  m = ld64 h 30
+  has = 0
+  if eq m RKMARK
+    has = 1
+  end
+  call sys_set SYS_RKEY has
+  ; the letters outlive the cleaning: in groups of five, for the page that asked
+  g = static RKG
+  for i 0 30
+    c = ld8 t i
+    st8 g i c
+  end
+  call nes_clean
+  if ne make 0
+    if eq r 1
+      for i 0 30
+        c = ld8 g i
+        k = udiv i 5
+        j = add i k
+        j = add j 80
+        st8 q j c
+        k = urem i 5
+        if eq k 4
+          if lt i 29
+            j = add j 1
+            st8 q j 45
+          end
+        end
+      end
+    end
+  end
+  for i 0 4
+    st64 g i 0
+  end
+  ret r
+endfn
+static RKG 32
 
 ; what the desktop asked for (shell/wm.p): 0x40000 a new drive password, 0x20000 erase now, 0x10000 | choice << 8 | N
 fn nes_request !hw
@@ -218,6 +333,16 @@ fn nes_request !hw
   end
   if eq v 0x40000
     r = call nes_rekey
+    call gset G_NESR r
+    ret
+  end
+  if eq v 0x80000
+    r = call nes_recovery 1
+    call gset G_NESR r
+    ret
+  end
+  if eq v 0x100000
+    r = call nes_recovery 0
     call gset G_NESR r
     ret
   end
@@ -243,9 +368,95 @@ fn nes_request !hw
   call dsk_sync
 endfn
 
+; the recovery key was typed (RKT): does it open the drive? 1 when the master key is in memory, else the typed text is back in PW
+fn rk_open !hw -> i64
+  h = static HDR
+  m = ld64 h 30
+  if ne m RKMARK
+    ret 0
+  end
+  p = static PW
+  q = static PW2
+  pn = static PWN
+  n = ld64 pn 0
+  s = slice p 0 64
+  call copy_in q 0 s 64
+  call rk_kdf
+  vv = static VFY
+  hv = slice h 176 32
+  ok = call bufeq vv hv 32
+  if eq ok 1
+    mk = static MASTER
+    kk = static KEK
+    for i 0 32
+      j = add i 208
+      a = ld8 h j
+      b = ld8 kk i
+      c = xor a b
+      st8 mk i c
+    end
+    call nes_clean
+    ret 1
+  end
+  s = slice q 0 64
+  call copy_in p 0 s 64
+  st64 pn 0 n
+  ret 0
+endfn
+
+; the drive is open: on to the menu, or to the rest of the sealing
+fn unlock_done !hw
+  h = static HDR
+  dn = ld64 h 3
+  call sset S_DONE dn
+  call sset S_ERR 0
+  if lt dn NSEC
+    call sset S_SCR SC_ENC
+  else
+    call menu_enter
+  end
+endfn
+
+; the recovery key opened the drive and a new password was chosen: the same master key under it. The recovery key stays valid
+fn do_repw !hw
+  h = static HDR
+  st64 h 1 KDF_ROUNDS
+  call gen_random h 32
+  call kdf KDF_ROUNDS
+  call nes_wrap 48
+  r = call nes_store
+  call nes_clean
+  if eq r 1
+    call sset S_REC 0
+    call unlock_done
+  else
+    ex = add T_NOSAVE 1
+    call sset S_ERR ex
+    call sset S_SCR SC_SET1
+  end
+endfn
+
 fn do_unlock !hw
   h = static HDR
   lim = call nes_limit
+  rk = call rk_parse
+  if eq rk 1
+    ok = call rk_open
+    if eq ok 1
+      if ne lim 0
+        st64 h 19 0
+        ok = call ata_write 0 h
+      end
+      call sset S_REC 1
+      call sset S_ERR 0
+      call sset S_SCR SC_SET1
+      ret
+    end
+  end
+  if eq rk 2
+    ; a slip in copying the recovery key is not a guess at the password
+    lim = 0
+  end
   c = 0
   if ne lim 0
     ; counted before the password is looked at, so that cutting the power does not take a try back
@@ -275,17 +486,13 @@ fn do_unlock !hw
       st8 mk i c
     end
     call clear_pw
-    dn = ld64 h 3
-    call sset S_DONE dn
-    call sset S_ERR 0
-    if lt dn NSEC
-      call sset S_SCR SC_ENC
-    else
-      call menu_enter
-    end
+    call unlock_done
   else
     call clear_pw
     ex = add T_WRONG 1
+    if eq rk 2
+      ex = add T_RKTYPO 1
+    end
     sc = SC_LOCK
     if ne lim 0
       d = add c 1
@@ -305,6 +512,11 @@ fn do_unlock !hw
 endfn
 
 fn do_setup !hw
+  rec = call sget S_REC
+  if ne rec 0
+    call do_repw
+    ret
+  end
   h = static HDR
   for i 0 64
     st64 h i 0
@@ -315,24 +527,11 @@ fn do_setup !hw
   st64 h 3 0
   call gen_random h 32
   call kdf KDF_ROUNDS
-  vv = static VFY
-  for i 0 32
-    b = ld8 vv i
-    j = add i 48
-    st8 h j b
-  end
   ; master key: fresh randomness, 32 bytes
   mk = static MASTER
   call gen_random mk 0
   call gen_random mk 16
-  kk = static KEK
-  for i 0 32
-    a = ld8 mk i
-    b = ld8 kk i
-    c = xor a b
-    j = add i 80
-    st8 h j c
-  end
+  call nes_wrap 48
   ok = call ata_write 0 h
   call clear_pw
   call sset S_DONE 0
@@ -1729,6 +1928,10 @@ fn neboot_main -> i64 !hw
   m = ld64 h 0
   if eq m MAGIC
     call sset S_SCR SC_LOCK
+    m = ld64 h 30
+    if eq m RKMARK
+      call sset S_RKHAS 1
+    end
   else
     call sset S_SCR SC_SET1
   end

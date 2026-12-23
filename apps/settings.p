@@ -9,8 +9,12 @@ const SS_MSG 2
 const SS_L1 3
 const SS_L2 4
 const SS_L3 5
-; Accounts: 0 the sign-in password, 1 the drive's
+; Accounts: 0 the sign-in password, 1 the drive's, 2 the drive's recovery key
 const SS_WHICH 6
+; the recovery key: 0 nothing, 1 it is on the page (RKS), 2 asked for one, 3 asked to remove it
+const SS_RK 7
+; the new key, from when the host made it until the owner has written it down
+static RKS 40
 static SPW 128
 static STMP 64
 
@@ -18,6 +22,7 @@ fn set_init win:i64
   for k 0 8
     as_set(win, k, 0)
   end
+  rk_hide(win)
 endfn
 
 fn set_say win:i64 k:i64
@@ -54,6 +59,17 @@ endfn
 fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 0
     ret
+  end
+  if hit < 100
+    if as_get(win, SS_RK) == 1
+      ; whatever is pressed on another place, the key does not stay behind
+      rk_hide(win)
+      if hit >= 80
+        if hit < 84
+          ret
+        end
+      end
+    end
   end
   if hit < 20
     as_set(win, SS_SEC, hit - 1)
@@ -147,13 +163,20 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     end
   end
   if hit >= 84
-    if hit <= 85
+    if hit <= 86
       as_set(win, SS_WHICH, hit - 84)
       as_set(win, SS_MSG, 0)
+      set_clear(win)
+      if hit == 86
+        as_set(win, SS_FIELD, 1)
+      end
     end
   end
   if hit == 80
     set_password(win)
+  end
+  if hit == 87
+    set_recovery(win, 0)
   end
   if hit == 90
     set_say(win, AT_ST_UPD_OK)
@@ -204,6 +227,20 @@ fn set_key win:i64 c:i64 mods:i64
       ret
     end
   end
+  if as_get(win, SS_SEC) == 7
+    if as_get(win, SS_WHICH) == 2
+      if as_get(win, SS_RK) != 0
+        ret
+      end
+      if c == 13
+        set_recovery(win, 1)
+        ret
+      end
+      if c == 9
+        ret
+      end
+    end
+  end
   if c == 9
     as_set(win, SS_FIELD, f % 3 + 1)
     ret
@@ -230,8 +267,117 @@ fn set_tick win:i64
     ret
   end
   gset(G_NESR, 0)
+  k = as_get(win, SS_RK)
+  if k > 1
+    as_set(win, SS_RK, 0)
+    set_say(win, AT_ST_PW_WRONG)
+    if r == 3
+      set_say(win, AT_ST_RK_FAIL)
+    end
+    if r == 1
+      set_say(win, AT_ST_RK_GONE)
+      if k == 2
+        q = static NPW
+        b = static RKS
+        for i 0 35
+          b[i] = q[80 + i]
+          q[80 + i] = 0
+        end
+        as_set(win, SS_MSG, 0)
+        as_set(win, SS_RK, 1)
+      end
+    end
+    ret
+  end
   if as_get(win, SS_SEC) == 7
     set_say(win, AT_ST_DP_OK + r - 1)
+  end
+endfn
+
+; what was typed on the page is gone
+fn set_clear win:i64
+  b = static SPW
+  for i 0 120
+    b[i] = 0
+  end
+  as_set(win, SS_L1, 0)
+  as_set(win, SS_L2, 0)
+  as_set(win, SS_L3, 0)
+  as_set(win, SS_FIELD, 0)
+endfn
+
+fn rk_hide win:i64
+  b = static RKS
+  for i 0 40
+    b[i] = 0
+  end
+  as_set(win, SS_RK, 0)
+endfn
+
+; ask the host for a recovery key (1) or to remove it (0), with the drive's password that was typed
+fn set_recovery win:i64 make:i64
+  if sys_get(SYS_DISK) == 0
+    ret
+  end
+  if as_get(win, SS_RK) != 0
+    ret
+  end
+  b = static SPW
+  q = static NPW
+  n = as_get(win, SS_L1)
+  if n == 0
+    set_say(win, AT_ST_PW_WRONG)
+    ret
+  end
+  q.u64[0] = n
+  for i 0 40
+    q[16 + i] = b[i]
+  end
+  set_clear(win)
+  as_set(win, SS_FIELD, 1)
+  as_set(win, SS_RK, 3 - make)
+  set_say(win, AT_ST_RK_WAIT)
+  drive_rk_ask(make)
+endfn
+
+; the page of the recovery key, from ry down
+fn rk_page win:i64 cx:i64 ry:i64
+  ink = th_ink()
+  mut = th_muted()
+  if as_get(win, SS_RK) == 1
+    dk(F_ROWT, cx, ry, AT_ST_RK_SHOW, ink)
+    edged(cx, ry + 36, 560, 64, 12)
+    b = static RKS
+    s = slice b 0 35
+    dt(F_MONO2, cx + 280 - dtw(F_MONO2, s) / 2, ry + 56, s, ink)
+    dk(F_SMALL, cx, ry + 114, AT_ST_RK_ONCE, mut)
+    hot_set(1)
+    btn(80, cx, ry + 148, 240, AT_ST_RK_DONE)
+    ret
+  end
+  has = sys_get(SYS_RKEY)
+  dk(F_BODY, cx, ry, AT_ST_RK_NONE - has, ink)
+  ry += 44
+  dk(F_SMALL, cx, ry + 8, AT_ST_RK_PW, mut)
+  pl = as_get(win, SS_L1)
+  dots = static STMP
+  for q 0 pl
+    dots[q] = 137
+  end
+  ds = slice dots 0 pl
+  tfield(cx + 230, ry, 300, ds, sel_flag(as_get(win, SS_FIELD), 1))
+  hit(81, cx + 230, ry, 300, 36)
+  ry += 52
+  hot_set(1)
+  btn(80, cx + 230, ry, 200, AT_ST_RK_MAKE + has)
+  if has != 0
+    btn(87, cx + 440, ry, 120, AT_ST_RK_REMOVE)
+  end
+  if sys_get(SYS_DISK) == 0
+    ux_off(cx + 230, ry, 200, 34, T_W_DRIVE)
+  end
+  if as_get(win, SS_MSG) > 0
+    dk(F_BODY, cx + 230, ry + 52, as_get(win, SS_MSG) - 1, th_acc_text())
   end
 endfn
 
@@ -307,6 +453,10 @@ fn set_password win:i64
   pb = static PB
   o1 = as_get(win, SS_L1)
   n1 = as_get(win, SS_L2)
+  if as_get(win, SS_WHICH) == 2
+    set_recovery(win, 1)
+    ret
+  end
   if as_get(win, SS_WHICH) == 1
     set_drive_pw(win)
     ret
@@ -606,13 +756,17 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     wh = as_get(win, SS_WHICH)
     dk(F_SMALL, cx, ry + 28, AT_ST_PW_D + wh, mut)
     ry += 58
-    for i 0 2
+    for i 0 3
       if i == wh
         hot_set(1)
       end
       btn(84 + i, cx + i * 190, ry, 180, AT_ST_PW_W0 + i)
     end
     ry += 56
+    if wh == 2
+      rk_page(win, cx, ry)
+      ret
+    end
     fld = as_get(win, SS_FIELD)
     pb = static SPW
     for i 0 3

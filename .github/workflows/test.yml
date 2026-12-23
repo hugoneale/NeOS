@@ -20,6 +20,7 @@ jobs:
           - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
           - {name: wipe, run: "python3 tests/test_wipe.py"}
+          - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py"}
           - {name: files, run: "python3 tests/test_files.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
