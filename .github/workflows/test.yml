@@ -17,6 +17,7 @@ jobs:
           - {name: apps, run: "python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: restart, run: "python3 tests/test_os.py"}
+          - {name: speed, run: "python3 tests/test_latency.py"}
     name: ${{ matrix.name }}
     defaults:
       run:
@@ -33,6 +34,10 @@ jobs:
           git -C NeOS checkout -q --detach FETCH_HEAD
           git clone -q --depth 1 https://github.com/hugoneale/P-Type P-Language
       - run: tools/setup.sh
+      - name: let the tests use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: ${{ matrix.run }}
       - uses: actions/upload-artifact@v4
         if: always() && matrix.name == 'iso'

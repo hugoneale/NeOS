@@ -218,6 +218,87 @@ fn wm_reap
   end
 endfn
 
+; ---------------------------------------------------------------- virtual screens
+; Four screens. Every window lives on one; W_MIN 2 means "on a screen that is not showing", so drawing, clicks
+; and focus skip it the way they skip a minimised window (W_MIN 1).
+const NSCR 4
+static WSCR 128
+static WCUR 8
+
+fn wm_screen_now -> i64
+  c = static WCUR
+  r = ld64 c 0
+  ret r
+endfn
+
+fn wm_screen_of id:i64 -> i64
+  t = static WSCR
+  r = ld64 t id
+  ret r
+endfn
+
+; 1 when screen n has a window on it
+fn wm_screen_used n:i64 -> i64
+  for i 1 WMAXW
+    u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
+    if ne u 0
+      s = call wm_screen_of i
+      if eq s n
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+
+fn wm_screen n:i64
+  cur = call wm_screen_now
+  if eq n cur
+    ret
+  end
+  c = static WCUR
+  st64 c 0 n
+  now = call mo_clock
+  for i 1 WMAXW
+    u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
+    if ne u 0
+      s = call wm_screen_of i
+      m = call wget i W_MIN
+      if eq s n
+        if eq m 2
+          call wset i W_MIN 0
+          call anim_win_show now i
+        end
+      else
+        if eq m 0
+          call wset i W_MIN 2
+          call anim_win_hide now i
+        end
+      end
+    end
+  end
+  call gset G_MENU 0
+  call gset G_START 0
+  t = call wm_top_visible
+  call gset G_FOCUS t
+endfn
+
+; take a window to screen n and go there with it
+fn wm_send id:i64 n:i64
+  t = static WSCR
+  st64 t id n
+  call wm_screen n
+  call wm_raise id
+endfn
+
 ; ---------------------------------------------------------------- work area
 fn wa_y -> i64
   ret TOPH
@@ -321,6 +402,9 @@ fn wm_open app:i64 -> i64
   x = call clamp x 0 mx
   y = call clamp y top my
   call wset id W_USED 1
+  scr = call wm_screen_now
+  wsc = static WSCR
+  st64 wsc id scr
   call wset id W_APP app
   call wset id W_X x
   call wset id W_Y y
@@ -413,6 +497,8 @@ fn wm_minimise id:i64
 endfn
 
 fn wm_restore id:i64
+  s = call wm_screen_of id
+  call wm_screen s
   call wset id W_MIN 0
   now = call mo_clock
   call anim_win_show now id

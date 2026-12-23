@@ -1109,6 +1109,12 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 2
       k = T_M_TILE
     end
+    if eq i 3
+      k = T_M_NEXTSCR
+    end
+    if eq i 4
+      k = T_M_SENDSCR
+    end
   end
   if eq m 5
     if eq i 0
@@ -1146,6 +1152,11 @@ fn menu_why m:i64 i:i64 -> i64
     end
   end
   if eq m 4
+    if eq i 4
+      if eq f 0
+        w = T_W_NOWIN
+      end
+    end
     if lt i 2
       if eq f 0
         w = T_W_NOWIN

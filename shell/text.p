@@ -99,72 +99,74 @@ const T_M_MOTION 95
 const T_M_MIN 96
 const T_M_MAX 97
 const T_M_TILE 98
-const T_M_SEARCH 99
-const T_W_NOWIN 100
-const T_W_EDITOR 101
-const T_W_CLIP 102
-const T_W_AUDIO 103
-const T_HIVE 104
-const T_HIVE_OFF 105
-const T_HIVE_ON 106
-const T_HIVE_ASK 107
-const T_HIVE_SUB 108
-const T_HIVE_NONE 109
-const T_HIVE_ABSENT 110
-const T_HIVE_LEDGER 111
-const T_HIVE_OK 112
-const T_HIVE_BROKEN 113
-const T_HIVE_VEGA 114
-const T_AG0 115
-const T_AG1 116
-const T_AG2 117
-const T_AG3 118
-const T_AG4 119
-const T_AGD0 120
-const T_AGD1 121
-const T_AGD2 122
-const T_AGD3 123
-const T_AGD4 124
-const T_RUN 125
-const T_ALLOW 126
-const T_DENY 127
-const T_CONTROLS 128
-const T_C0 129
-const T_C1 130
-const T_C2 131
-const T_C3 132
-const T_C4 133
-const T_C5 134
-const T_RADIOS 135
-const T_THEME 136
-const T_SK0 137
-const T_SK1 138
-const T_SK2 139
-const T_UNDO 140
-const T_P0 141
-const T_P1 142
-const T_P2 143
-const T_RESOURCES 144
-const T_SCREEN 145
-const T_CPULOAD 146
-const T_RAMUSE 147
-const T_DISKFREE 148
-const T_APPMEM 149
-const T_DRIVE 150
-const T_UPTIME 151
-const T_KB 152
-const T_SECS 153
-const T_OPEN 154
-const T_END 155
-const T_NOTHING 156
-const T_LOAD 157
-const T_MEM 158
-const T_W_MARBLE 159
-const T_W_UNDO 160
-const T_W_RADIO 161
-const T_W_WIPE 162
-const T_W_SEND 163
-const T_W_VEGA 164
+const T_M_NEXTSCR 99
+const T_M_SENDSCR 100
+const T_M_SEARCH 101
+const T_W_NOWIN 102
+const T_W_EDITOR 103
+const T_W_CLIP 104
+const T_W_AUDIO 105
+const T_HIVE 106
+const T_HIVE_OFF 107
+const T_HIVE_ON 108
+const T_HIVE_ASK 109
+const T_HIVE_SUB 110
+const T_HIVE_NONE 111
+const T_HIVE_ABSENT 112
+const T_HIVE_LEDGER 113
+const T_HIVE_OK 114
+const T_HIVE_BROKEN 115
+const T_HIVE_VEGA 116
+const T_AG0 117
+const T_AG1 118
+const T_AG2 119
+const T_AG3 120
+const T_AG4 121
+const T_AGD0 122
+const T_AGD1 123
+const T_AGD2 124
+const T_AGD3 125
+const T_AGD4 126
+const T_RUN 127
+const T_ALLOW 128
+const T_DENY 129
+const T_CONTROLS 130
+const T_C0 131
+const T_C1 132
+const T_C2 133
+const T_C3 134
+const T_C4 135
+const T_C5 136
+const T_RADIOS 137
+const T_THEME 138
+const T_SK0 139
+const T_SK1 140
+const T_SK2 141
+const T_UNDO 142
+const T_P0 143
+const T_P1 144
+const T_P2 145
+const T_RESOURCES 146
+const T_SCREEN 147
+const T_CPULOAD 148
+const T_RAMUSE 149
+const T_DISKFREE 150
+const T_APPMEM 151
+const T_DRIVE 152
+const T_UPTIME 153
+const T_KB 154
+const T_SECS 155
+const T_OPEN 156
+const T_END 157
+const T_NOTHING 158
+const T_LOAD 159
+const T_MEM 160
+const T_W_MARBLE 161
+const T_W_UNDO 162
+const T_W_RADIO 163
+const T_W_WIPE 164
+const T_W_SEND 165
+const T_W_VEGA 166
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -802,6 +804,21 @@ fn text k:i64 -> i64
     st64 b 0 0x72657420656c6954
     st64 b 1 0x736c616e696d
     n = 14
+  end
+  ; 'Next screen     Super+1..4'
+  if eq k T_M_NEXTSCR
+    st64 b 0 0x726373207478654e
+    st64 b 1 0x20202020206e6565
+    st64 b 2 0x2e312b7265707553
+    st64 b 3 0x342e
+    n = 26
+  end
+  ; 'Move to next screen'
+  if eq k T_M_SENDSCR
+    st64 b 0 0x206f742065766f4d
+    st64 b 1 0x726373207478656e
+    st64 b 2 0x6e6565
+    n = 19
   end
   ; 'Search apps'
   if eq k T_M_SEARCH
