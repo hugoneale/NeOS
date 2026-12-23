@@ -23,6 +23,32 @@ fn set_say win:i64 k:i64
 endfn
 
 ; the key a click or key press on window win with region hit means
+; System mode follows the clock: light from 7 in the morning to 7 in the evening. The pale stone stays light.
+; With no clock (the simulator) it is 9:41.
+fn mode_follow
+  if ss_get(S_AUTO) == 0
+    ret
+  end
+  hm = gget(G_HM)
+  h = 9
+  if hm > 0
+    h = (hm - 1) / 100
+  end
+  d = 0
+  if h < 7
+    d = 1
+  end
+  if h >= 19
+    d = 1
+  end
+  if ss_get(S_THEME) == 2
+    d = 0
+  end
+  if d != ss_get(S_DARK)
+    ss_put(S_DARK, d)
+  end
+endfn
+
 fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 0
     ret
@@ -42,11 +68,32 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 22
     ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end
+  if hit >= 23
+    if hit <= 26
+      ss_put(S_RES, hit - 23)
+    end
+  end
+  if hit == 29
+    ss_put(S_AUTO, 1)
+    mode_follow()
+  end
   if hit == 30
+    ss_put(S_AUTO, 0)
     ss_put(S_DARK, 0)
   end
   if hit == 31
-    ss_put(S_DARK, 1)
+    if ss_get(S_THEME) != 2
+      ss_put(S_AUTO, 0)
+      ss_put(S_DARK, 1)
+    end
+  end
+  if hit >= 95
+    if hit <= 97
+      theme_set(hit - 95)
+    end
+  end
+  if hit == 98
+    theme_undo()
   end
   if hit >= 32
     if hit <= 37
@@ -239,6 +286,14 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     srow(cx, ry, AT_ST_NIGHT, AT_ST_NIGHT_D)
     toggle(21, rx - 66, ry + 6, ss_get(S_NIGHT))
     ry += 72
+    srow(cx, ry, AT_ST_SIZE, AT_ST_SIZE_D)
+    for i 0 4
+      if ss_get(S_RES) == i
+        hot_set(1)
+      end
+      btn(23 + i, cx + i * 148, ry + 50, 140, AT_ST_RES0 + i)
+    end
+    ry += 112
     dk(F_SMALL, cx, ry - 8, AT_ST_SOUND, th_acc())
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
@@ -246,15 +301,40 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
   end
   if sec == 1
+    srow(cx, ry - 8, AT_ST_SKIN, AT_ST_SKIN_D)
+    for i 0 3
+      if ss_get(S_THEME) == i
+        hot_set(1)
+      end
+      btn(95 + i, cx + i * 148, ry + 42, 140, AT_ST_SKIN0 + i)
+    end
+    btn(98, rx - 112, ry + 42, 100, AT_ST_UNDO)
+    if theme_can_undo() == 0
+      ux_off(rx - 112, ry + 42, 100, 34, T_W_UNDO)
+    end
+    ry += 108
     srow(cx, ry, AT_ST_THEME, AT_ST_THEME_D)
-    if ss_get(S_DARK) == 0
+    auto = ss_get(S_AUTO)
+    if auto != 0
       hot_set(1)
+    end
+    btn(29, rx - 328, ry + 2, 100, AT_ST_AUTO)
+    if auto == 0
+      if ss_get(S_DARK) == 0
+        hot_set(1)
+      end
     end
     btn(30, rx - 220, ry + 2, 100, AT_ST_LIGHT)
-    if ss_get(S_DARK) != 0
-      hot_set(1)
+    if auto == 0
+      if ss_get(S_DARK) != 0
+        hot_set(1)
+      end
     end
     btn(31, rx - 112, ry + 2, 100, AT_ST_DARK)
+    ; the stone is pale: dark mode would put pale text on it
+    if ss_get(S_THEME) == 2
+      ux_off(rx - 112, ry + 2, 100, 34, T_W_MARBLE)
+    end
     ry += 80
     srow(cx, ry, AT_ST_ACCENT, AT_ST_ACCENT_D)
     for i 0 6
@@ -267,9 +347,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
       rrect(sw, ry + 4, 28, 14, pk(14, 0xffffff, 50))
       hit(32 + i, sw - 3, ry + 1, 34, 34)
     end
-    ry += 80
-    srow(cx, ry, AT_ST_WALL, 0)
-    dkr(F_BODY, rx - 20, ry, AT_ST_WALL_V, mut)
+
   end
   if sec == 2
     srow(cx, ry, AT_ST_WIFI, AT_ST_WIFI_D)

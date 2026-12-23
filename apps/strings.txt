@@ -50,6 +50,9 @@ FILES_PASTE|Paste
 FILES_DELETE|Delete
 FILES_NAME|Name
 FILES_SIZE|Size
+FILES_SEARCH|Search
+FILES_IN|In folder
+FILES_NOMATCH|Nothing matches.
 FILES_KIND|Kind
 FILES_EMPTY|This folder is empty.
 FILES_ITEMS| items
@@ -67,6 +70,21 @@ FILES_OF| of 1 MB
 FILES_NODEL|That one is protected.
 FILES_COPIED|Copied
 P_SYSTEM|/system
+P_BIN|/home/Recycle bin
+P_HOMES|/home
+F_BIN|Recycle bin
+FILES_BIN|Recycle bin
+FILES_RESTORE|Restore
+FILES_EMPTYBIN|Empty bin
+FILES_UNDO|Undo
+FILES_MBFREE| MB free
+FILES_BINNED|Moved to the Recycle bin
+FILES_RESTORED|Put back
+FILES_UNDONE|Undone
+FILES_GONE|Deleted for good
+FILES_SURE|Delete this for good? It cannot be brought back.
+FILES_SUREALL|Empty the bin? These cannot be brought back.
+FILES_NOROOM|No room, or that name is taken
 EDIT_NEW|New
 EDIT_SAVE|Save
 EDIT_SAVEAS|Save as
@@ -78,6 +96,9 @@ EDIT_CHARS| characters
 EDIT_SAVED|Saved
 EDIT_MODIFIED|Modified
 EDIT_FINDQ|Find
+EDIT_KEEPQ|Save your changes first?
+EDIT_DISCARD|Discard
+EDIT_NOUNDO|Nothing to undo
 EDIT_NAMEQ|Save as (in Documents)
 EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
@@ -186,15 +207,28 @@ ST_BRIGHT|Brightness
 ST_BRIGHT_D|Dims the whole screen.
 ST_NIGHT|Night light
 ST_NIGHT_D|Warmer colours for the evening.
+ST_SIZE|Screen size
+ST_SIZE_D|Panels and windows rearrange to fit.
+ST_RES0|1920 x 1080
+ST_RES1|1600 x 900
+ST_RES2|1360 x 768
+ST_RES3|1280 x 720
 ST_SOUND|Sound
 ST_VOLUME|Volume
 ST_VOLUME_D|Applies once the audio driver lands.
-ST_THEME|Theme
-ST_THEME_D|Light or dark glass for app windows.
+ST_THEME|Mode
+ST_THEME_D|System is light by day, dark by night.
 ST_LIGHT|Light
+ST_AUTO|System
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
+ST_SKIN|Theme
+ST_SKIN_D|The material of the whole desktop.
+ST_SKIN0|Lava clean
+ST_SKIN1|Lava plasma
+ST_SKIN2|Marble gold
+ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid
 ST_WIFI|Wi-Fi

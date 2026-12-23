@@ -1,6 +1,6 @@
 ; input.p: events -> window manager and session state.
 ; event kinds: 1 move(x,y)  2 button down(x,y)  3 button up(x,y)  4 key(code, mods)
-; mods: 1 super, 2 alt, 4 ctrl. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
+; mods: 1 super, 2 alt, 4 ctrl, 8 shift. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
 ;       200 left, 201 right, 202 up, 203 down, 204 F4.
 const K_SUPER 255
 
@@ -48,6 +48,23 @@ fn wipe_pw
   call gset G_PWLEN 0
 endfn
 
+; a point on the screen as a point on the wallpaper, which is 1920 x 1080 and centred
+fn wall_x x:i64 -> i64
+  w = call gget G_W
+  d = sub 1920 w
+  d = shr d 1
+  r = add x d
+  ret r
+endfn
+
+fn wall_y y:i64 -> i64
+  h = call gget G_H
+  d = sub 1080 h
+  d = shr d 1
+  r = add y d
+  ret r
+endfn
+
 fn shell_init
   call mo_init
   call xfade_init
@@ -67,6 +84,7 @@ fn shell_init
 endfn
 
 fn start_toggle
+  call gset G_FLY 0
   s = call gget G_START
   if eq s 0
     call gset G_START 1
@@ -74,6 +92,7 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
+  call gset G_FLY 0
 endfn
 
 fn launch app:i64
@@ -386,6 +405,29 @@ fn key_start c:i64
   call gset G_QLEN n
 endfn
 
+; 0..3 for the keys 1..4, with or without Shift; -1 otherwise
+fn screen_digit c:i64 -> i64
+  d = sub 0 1
+  if ge c 49
+    if le c 52
+      d = sub c 49
+    end
+  end
+  if eq c 33
+    d = 0
+  end
+  if eq c 64
+    d = 1
+  end
+  if eq c 35
+    d = 2
+  end
+  if eq c 36
+    d = 3
+  end
+  ret d
+endfn
+
 fn key_desk c:i64 mods:i64
   s = call gget G_START
   f = call gget G_FOCUS
@@ -396,6 +438,22 @@ fn key_desk c:i64 mods:i64
   if eq mods 4
     if eq c 32
       call start_toggle
+      ret
+    end
+  end
+  ; Super+1..4 shows a virtual screen; with Shift the focused window goes there too
+  msu = and mods 1
+  if ne msu 0
+    scr = call screen_digit c
+    if ge scr 0
+      msh = and mods 8
+      if ne msh 0
+        if ne f 0
+          call wm_send f scr
+          ret
+        end
+      end
+      call wm_screen scr
       ret
     end
   end
@@ -446,6 +504,50 @@ fn key_desk c:i64 mods:i64
   end
 endfn
 
+; left and right move the focused slider by one step; 1 when the key was used
+fn key_nudge kf:i64 c:i64 -> i64
+  d = 0
+  if eq c 200
+    d = -5
+  end
+  if eq c 201
+    d = 5
+  end
+  if eq d 0
+    ret 0
+  end
+  id = and kf 4095
+  win = shr kf 12
+  set = -1
+  if eq win 0
+    if eq id UX_BRIGHT
+      set = S_BRIGHT
+    end
+  else
+    a = call wget win W_APP
+    if eq a A_SET
+      if eq id 20
+        set = S_BRIGHT
+      end
+      if eq id 22
+        set = S_VOL
+      end
+    end
+  end
+  if lt set 0
+    ret 0
+  end
+  lo = 0
+  if eq set S_BRIGHT
+    lo = 20
+  end
+  v = call ss_get set
+  v = add v d
+  v = call clamp v lo 100
+  call ss_put set v
+  ret 1
+endfn
+
 fn shell_key c:i64 mods:i64
   st = call gget G_STAGE
   if eq c 9
@@ -453,7 +555,8 @@ fn shell_key c:i64 mods:i64
     if ne st ST_DESK
       free = 1
     end
-    if eq mods 4
+    mc = and mods 4
+    if ne mc 0
       free = 1
     end
     s = call gget G_START
@@ -469,22 +572,34 @@ fn shell_key c:i64 mods:i64
       free = 1
     end
     if eq free 1
-      call ux_next
+      ms = and mods 8
+      if ne ms 0
+        call ux_prev
+      else
+        call ux_next
+      end
       ret
     end
   end
   if eq c 27
     om = call gget G_MENU
     kf = call gget G_KF
+    fl = call gget G_FLY
+    om = add om fl
     or_ = add om kf
     if ne or_ 0
       call gset G_MENU 0
+      call gset G_FLY 0
       call gset G_KF 0
       ret
     end
   end
   kf = call gget G_KF
   if ne kf 0
+    n = call key_nudge kf c
+    if eq n 1
+      ret
+    end
     act = 0
     if eq c 10
       act = 1
@@ -493,8 +608,8 @@ fn shell_key c:i64 mods:i64
       act = 1
     end
     if eq act 1
+      ; the ring stays where it is, so the next press or Tab carries on from here
       r = call ux_enter
-      call gset G_KF 0
       if eq r 1
         ret
       end
@@ -547,7 +662,9 @@ endfn
 fn shell_move x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
-  call lq_wake x y
+  wx = call wall_x x
+  wy = call wall_y y
+  call lq_wake wx wy
   om = call gget G_MENU
   if ne om 0
     k = call ux_key x y
@@ -607,7 +724,9 @@ endfn
 fn shell_down x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
-  call lq_drop x y 900
+  wx = call wall_x x
+  wy = call wall_y y
+  call lq_drop wx wy 900
   key = call ux_key x y
   call gset G_PRESS key
   call gset G_BTN 1
@@ -624,6 +743,10 @@ fn shell_down x:i64 y:i64
   end
   om = call gget G_MENU
   if ne om 0
+    ret
+  end
+  fl = call gget G_FLY
+  if ne fl 0
     ret
   end
   H = call gget G_H
@@ -687,6 +810,13 @@ fn power_do i:i64
   if eq i 0
     call gset G_STAGE ST_LOGIN
     call gset G_BAD 0
+    ret
+  end
+  ; unsaved work is asked about first
+  w = call apps_unsaved
+  if ne w 0
+    call wm_restore w
+    call wm_close w
     ret
   end
   ; restart (1) and shut down (2) belong to the host, which reads G_POWER
@@ -763,6 +893,16 @@ fn menu_do m:i64 i:i64
     if eq i 2
       call wm_tile
     end
+    if ge i 3
+      n = call wm_screen_now
+      n = add n 1
+      n = urem n NSCR
+      if eq i 3
+        call wm_screen n
+      else
+        call wm_send f n
+      end
+    end
   end
   if eq m 5
     if eq i 0
@@ -814,6 +954,18 @@ fn shell_click x:i64 y:i64 key:i64
     end
   end
   om = call gget G_MENU
+  if eq om 0
+    ; only the shell's own controls (window 0): an app's ids overlap them
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    mine = call desk_click own x y
+    if eq mine 1
+      ret
+    end
+  end
   if ne om 0
     call gset G_MENU 0
     ni = sub id UX_ITEM
@@ -989,6 +1141,7 @@ fn shell_tick
   call gset G_TICK t
   call mo_step
   call apps_tick
+  call desk_tick
   call wm_clients
   call wm_reap
   call vega_tick

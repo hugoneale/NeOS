@@ -75,8 +75,53 @@ const M_TR 5
 const M_BL 6
 const M_BR 7
 ; layout
-const TOPH 32
-const TASKBAND 48
+const TOPH 54
+const TASKBAND 62
+const SP_W 720
+
+; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
+fn res_w i:i64 -> i64
+  if eq i 1
+    ret 1600
+  end
+  if eq i 2
+    ret 1360
+  end
+  if eq i 3
+    ret 1280
+  end
+  ret 1920
+endfn
+
+fn res_h i:i64 -> i64
+  if eq i 1
+    ret 900
+  end
+  if eq i 2
+    ret 768
+  end
+  if eq i 3
+    ret 720
+  end
+  ret 1080
+endfn
+
+; the search bar takes what the pinned apps and the system tray leave, up to the width of the app drawer
+fn sb_w -> i64
+  w = call gget G_W
+  w = sub w 944
+  w = call clamp w 300 SP_W
+  ret w
+endfn
+
+fn sb_x -> i64
+  w = call gget G_W
+  s = call sb_w
+  w = sub w s
+  w = shr w 1
+  ret w
+endfn
+const SP_H 560
 
 ; preferences chosen in the first-time guide and in Settings
 static PREF 64
@@ -173,6 +218,87 @@ fn wm_reap
   end
 endfn
 
+; ---------------------------------------------------------------- virtual screens
+; Four screens. Every window lives on one; W_MIN 2 means "on a screen that is not showing", so drawing, clicks
+; and focus skip it the way they skip a minimised window (W_MIN 1).
+const NSCR 4
+static WSCR 128
+static WCUR 8
+
+fn wm_screen_now -> i64
+  c = static WCUR
+  r = ld64 c 0
+  ret r
+endfn
+
+fn wm_screen_of id:i64 -> i64
+  t = static WSCR
+  r = ld64 t id
+  ret r
+endfn
+
+; 1 when screen n has a window on it
+fn wm_screen_used n:i64 -> i64
+  for i 1 WMAXW
+    u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
+    if ne u 0
+      s = call wm_screen_of i
+      if eq s n
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+
+fn wm_screen n:i64
+  cur = call wm_screen_now
+  if eq n cur
+    ret
+  end
+  c = static WCUR
+  st64 c 0 n
+  now = call mo_clock
+  for i 1 WMAXW
+    u = call wget i W_USED
+    dy = call wm_dying i
+    if ne dy 0
+      u = 0
+    end
+    if ne u 0
+      s = call wm_screen_of i
+      m = call wget i W_MIN
+      if eq s n
+        if eq m 2
+          call wset i W_MIN 0
+          call anim_win_show now i
+        end
+      else
+        if eq m 0
+          call wset i W_MIN 2
+          call anim_win_hide now i
+        end
+      end
+    end
+  end
+  call gset G_MENU 0
+  call gset G_START 0
+  t = call wm_top_visible
+  call gset G_FOCUS t
+endfn
+
+; take a window to screen n and go there with it
+fn wm_send id:i64 n:i64
+  t = static WSCR
+  st64 t id n
+  call wm_screen n
+  call wm_raise id
+endfn
+
 ; ---------------------------------------------------------------- work area
 fn wa_y -> i64
   ret TOPH
@@ -264,7 +390,21 @@ fn wm_open app:i64 -> i64
   sz = call app_size app
   aw = shr sz 16
   ah = and sz 65535
+  ; a window opens inside the work area of whatever screen this is
+  SWd = call gget G_W
+  top = call wa_y
+  room = call wa_h
+  aw = call imin aw SWd
+  ah = call imin ah room
+  mx = sub SWd aw
+  my = add top room
+  my = sub my ah
+  x = call clamp x 0 mx
+  y = call clamp y top my
   call wset id W_USED 1
+  scr = call wm_screen_now
+  wsc = static WSCR
+  st64 wsc id scr
   call wset id W_APP app
   call wset id W_X x
   call wset id W_Y y
@@ -329,6 +469,10 @@ fn wm_top_visible -> i64
 endfn
 
 fn wm_close id:i64
+  ok = call apps_may_close id
+  if eq ok 0
+    ret
+  end
   call apps_closed id
   d = static DIE
   st64 d id 1
@@ -353,6 +497,8 @@ fn wm_minimise id:i64
 endfn
 
 fn wm_restore id:i64
+  s = call wm_screen_of id
+  call wm_screen s
   call wset id W_MIN 0
   now = call mo_clock
   call anim_win_show now id
@@ -515,6 +661,10 @@ fn wm_hit x:i64 y:i64 -> i64
               if ult dy TITLEH
                 reg = H_TITLE
                 r = sub ww dx
+                wmd = call wget i W_MODE
+                if eq wmd M_MAX
+                  r = 100000
+                end
                 if le r BTNW
                   reg = H_CLOSE
                 end
@@ -619,6 +769,49 @@ fn wm_tile
           call wm_configure i w h
           k = add k 1
         end
+      end
+    end
+  end
+endfn
+
+; after a change of screen size every window is brought inside the work area, keeping its snapped or full state
+fn wm_fit
+  W = call gget G_W
+  ay = call wa_y
+  ah = call wa_h
+  for i 1 WMAXW
+    u = call wget i W_USED
+    if ne u 0
+      m = call wget i W_MODE
+      if ne m M_NORMAL
+        x = call wget i W_RX
+        y = call wget i W_RY
+        w = call wget i W_RW
+        h = call wget i W_RH
+        call wset i W_X x
+        call wset i W_Y y
+        call wset i W_W w
+        call wset i W_H h
+        call wset i W_MODE M_NORMAL
+      end
+      w = call wget i W_W
+      h = call wget i W_H
+      w = call imin w W
+      h = call imin h ah
+      mx = sub W w
+      my = add ay ah
+      my = sub my h
+      x = call wget i W_X
+      y = call wget i W_Y
+      x = call clamp x 0 mx
+      y = call clamp y ay my
+      call wset i W_X x
+      call wset i W_Y y
+      call wset i W_W w
+      call wset i W_H h
+      call wm_configure i w h
+      if ne m M_NORMAL
+        call wm_set_mode i m
       end
     end
   end
