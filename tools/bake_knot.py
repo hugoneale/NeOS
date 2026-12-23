@@ -96,7 +96,8 @@ void main(){
         p += r * h.t; vec3 n = nrm(h.o, p); float f = .09 + .91 * pow(1. - max(dot(-r, n), 0.), 4.);
         c += T * min(f, .75) * env(reflect(r, n)) * 1.5 + T * .05 * pow(max(dot(n, normalize(vec3(-.4, .8, .6))), 0.), 24.);
         T *= 1. - min(f, .75);
-        float face = smoothstep(.02, .34, dot(-r, n)); vec4 m = inside(h.o, p, r, n); m.w *= face;     // a grazing look sees no lava if (k == 0) near_ = pack(m); else far_ = pack(m);
+        // a grazing look sees no lava
+        float face = smoothstep(.02, .34, dot(-r, n)); vec4 m = inside(h.o, p, r, n); m.w *= face; if (k == 0) near_ = pack(m); else far_ = pack(m);
         T *= exp(-m.w * vec3(.4, 2.2, 1.9)); c += T * vec3(.030, .006, .008);
         vec3 e = nrm(h.o, p); c += T * .22 * env(reflect(r, -e));
         h = march(p, r, .02, h.o); if (h.t < 0.) break; }

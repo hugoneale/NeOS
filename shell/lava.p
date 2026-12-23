@@ -14,7 +14,7 @@ static LVS 8294400
 static LVL 518400
 static LVC 1024
 ; LVK: glass, near and far picture, unpacked. LVS: backdrop and glass, ready made. LVL: the lava now, 480 x 270.
-; LVC cells: 0 unpacked, 1 LVS ready, 2..4 clocks, 8.. blobs (cosine, sine, place across, size), 48.. bubbles (x, y, radius)
+; LVC cells: 0 unpacked, 1 LVS ready (+ wash), 2..4 clocks, 8.. blobs (cosine, sine, place across, size), 48.. bubbles (x, y, radius)
 
 ; sine of an angle, -4096..4096, smooth between the steps of fx_sin
 fn lv_sin a:i64 -> i64
@@ -116,14 +116,24 @@ fn lv_move t:i64
   end
 endfn
 
+; light mode washes the picture out so that dark text reads on it: share of LV_PALE in 256ths
+const LV_PALE 0xf8e8e6
+fn lv_wash -> i64
+  if ss_get(S_DARK) != 0
+    ret 0
+  end
+  ret 160
+endfn
+
 ; ---------------------------------------------------------------- without a GPU
 ; the backdrop and the glass, 1920 x 1080, once
 fn lv_still
   c = static LVC
-  if c.u64[1] != 0
+  wash = lv_wash()
+  if c.u64[1] == wash + 1
     ret
   end
-  c.u64[1] = 1
+  c.u64[1] = wash + 1
   g = static LVK
   s = static LVS
   for y 0 1080
@@ -153,7 +163,7 @@ fn lv_still
         gg = gg * (255 - a) / 255 + lv_mid(p >> 8 & 255, q >> 8 & 255, u >> 8 & 255, w >> 8 & 255, fx, fy)
         bb = bb * (255 - a) / 255 + lv_mid(p & 255, q & 255, u & 255, w & 255, fx, fy)
       end
-      s.u32[y * 1920 + x] = imin(r, 255) << 16 | imin(gg, 255) << 8 | imin(bb, 255)
+      s.u32[y * 1920 + x] = mix(imin(r, 255) << 16 | imin(gg, 255) << 8 | imin(bb, 255), LV_PALE, wash)
     end
   end
 endfn
@@ -205,6 +215,8 @@ fn lv_draw fb:buf ms:i64
   g = static LVK
   l = static LVL
   s = static LVS
+  wash = lv_wash()
+  dim = 90 - wash * 72 / 160
   W = gget(G_W)
   H = gget(G_H)
   oy = (1080 - H) / 2
@@ -253,7 +265,7 @@ fn lv_draw fb:buf ms:i64
               v = mix(hi, lo, i * 64)
               a = lv_top(hi, lo, i * 64)
               e = y * W + x
-              fb.u32[e] = lv_add(mix(fb.u32[e], 0, a * 90 >> 8), v)
+              fb.u32[e] = lv_add(mix(fb.u32[e], 0, a * dim >> 8), mix(v, 0, wash))
             end
           end
         end
@@ -287,10 +299,11 @@ fn lv_bubbles fb:buf
     r = c.u64[50 + i * 4]
     cx = c.u64[48 + i * 4] - ox * 4
     cy = c.u64[49 + i * 4] - oy * 4
-    ya = imax(cy / 4 - r - 1, 0)
-    yb = imin(cy / 4 + r + 2, H)
-    xa = imax(cx / 4 - r - 1, 0)
-    xb = imin(cx / 4 + r + 2, W)
+    ; a bubble may lie outside a small screen: both ends stay on it, and in order
+    ya = clamp(cy / 4 - r - 1, 0, H)
+    yb = clamp(cy / 4 + r + 2, ya, H)
+    xa = clamp(cx / 4 - r - 1, 0, W)
+    xb = clamp(cx / 4 + r + 2, xa, W)
     for y ya yb
       ny = (y * 4 + 2 - cy) * 1024 / r
       for x xa xb

@@ -394,7 +394,7 @@ fn gx_lamp i:i64 !hw
   for k 0 3
     gpc(2, k, v.u64[2 + k] * 411775, 32)
   end
-  gpc(3, 0, 1, 0)
+  gpc(3, 0, lv_wash(), 8)
   for k 0 32
     gpc(8 + k / 4, k & 3, v.u64[8 + k], 12)
   end

@@ -32,7 +32,7 @@ endfn
 
 fn rd_assets !os
   a = static ASSETS
-  tot = len a
+  tot = ASSET_BYTES
   n = 0
   while lt n tot
     r0 = sub tot n

@@ -274,19 +274,20 @@ def lava():
 
 def lamp():
     """the whole background: the backdrop, the lava, the glass over it. Samplers: 0 the lava, 1 the glass.
-    p q: where the screen starts in the 1920 x 1080 painting. Constant 3: strength of the glow, light mode (0 or 1)"""
+    p q: where the screen starts in the 1920 x 1080 painting. Constant 3: how much the picture is washed out (light mode)"""
     s = fs(2)
     q = s.px + s.m.zw + 0.5
     uv = q * (1 / 1920.0, 1 / 1080.0)
     e = (q - (998.0, 529.0)) * (1.15 / 960, 1.35 / 960)
     g = 1.0 / (1.0 + s.dot2(e, e) * 2.2)                                        # a soft light behind the knot
-    g = g * g * s.const(3).x
+    g = g * g
     c = s.mix(rgb(0x1f0a14), rgb(0x7c1f27), g)
     k = s.tex(1, uv)
     l = s.tex(0, uv)
     c = c * (1.0 - k.w)
     c = c * (1.0 - l.w) + l.xyz * 0.9
     c = c + k.xyz * (1.0 - l.w * 0.35)
+    c = s.mix(c, rgb(0xf8e8e6), s.const(3).x)
     # a grain finer than one step of colour, so that the dark slopes show no bands
     r = s.frac(s.sin(s.frac(s.dot2(q, (0.0671, 0.00583))) * 52.98) * 437.58)
     s.out(0, s.vec(c + (r - 0.5) * (1 / 255.0), 1.0))
