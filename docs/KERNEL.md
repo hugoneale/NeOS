@@ -112,7 +112,7 @@ the first one has saved it. A dead thread is reaped when the CPU it died on has 
 **User space.** `kernel/proc.p`. A process has its own PML4 whose entry 0 is the shared (supervisor-only) kernel mapping;
 the user image, data, stack and `mmap` pages sit under entry 1 (from `0x80_0000_0000`), code pages read-only. The
 image is a flat `target user` program (P-Type, built from `user/*.p` by `tools/build.sh` and embedded into the kernel
-by `kernel/gen_user.py`; a file system loader comes later). The thread runs in ring 3 (selectors 0x33/0x2b) and enters
+by `kernel/gen_user.py`; programs from the drive come through `proc_create_img`, see [PROGRAMS.md](PROGRAMS.md)). The thread runs in ring 3 (selectors 0x33/0x2b) and enters
 the kernel on its own 64 KiB kernel stack (TSS.rsp0, set at every switch). The context switch loads the process's CR3.
 
 System calls are `int 0x80` (a DPL 3 gate), Linux register order, result in rax. They never block inside the kernel

@@ -1,18 +1,18 @@
 ; AU4: the NeOS boot chime. 4 s at 22.05 kHz, stored as 44 KB of 4-bit IMA ADPCM (build/chimegen.p, made by
 ; tools/mkchime.py from assets/audio/neos-boot-chime.wav) and decoded to PCM the first time it is played.
 static CHB 44112
-static CHT 512
+static CHMT 512
 static CHP 176416
-static CHW 16
-; CHW words: 0 decoded
+static CHMW 16
+; CHMW words: 0 decoded
 
 fn chime_decode !hw
-  w = static CHW
+  w = static CHMW
   d = ld64 w 0
   if ne d 0
     ret
   end
-  tb = static CHT
+  tb = static CHMT
   call chime_steps tb
   bb = static CHB
   call chime_load bb

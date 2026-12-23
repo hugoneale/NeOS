@@ -153,6 +153,12 @@ endfn
 
 ; ---- ACPI
 fn acpi_rsdp -> i64 !hw
+  c = static RSDPB
+  v = ld64 c 7
+  if ne v 0
+    r = addr c
+    ret r
+  end
   w = phys 0xe0000 0x20000
   r = 0
   for i 0 0x4000 2
@@ -173,14 +179,32 @@ fn acpi_madt -> i64 !hw
   if ne rp 0
     w = phys rp 20
     rs = ld32 w 4
+    es = 4
+    if eq rs 0
+      ; ACPI 2 and later may give the table of 64-bit addresses only
+      w = phys rp 36
+      rs = ld32 w 6
+      hi = ld32 w 7
+      hi = shl hi 32
+      rs = or rs hi
+      es = 8
+    end
+    if eq rs 0
+      ret 0
+    end
     h = phys rs 8
     len = ld32 h 1
-    t = phys rs len
     n = sub len 36
-    n = shr n 2
+    n = udiv n es
     for i 0 n
-      k = add i 9
-      a = ld32 t k
+      k = mul i es
+      k = add k 36
+      k = add k rs
+      aw = phys k 8
+      a = ld32 aw 0
+      if eq es 8
+        a = ld64 aw 0
+      end
       tw = phys a 8
       sig = ld32 tw 0
       if eq sig 0x43495041

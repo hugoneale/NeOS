@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the NeOS ISO (GRUB menu: NeBoot from RAM, or the disk installer) and its disk image. Needs grub-mkrescue, xorriso, mtools.
+# Build the NeOS ISO (GRUB menu: NeBoot from RAM, or the disk installer) and its disk image. Starts on BIOS and UEFI PCs. Needs grub-mkrescue with its i386-pc and x86_64-efi parts, xorriso, mtools.
 #   AI_MODEL=model.nem tools/build-iso.sh adds a language model to VEGA (see docs/AI.md)
 #   tools/build-iso.sh   -> build/neos.iso (self-contained) and build/disk.img (only for IDE-attached use)
 set -e
@@ -15,6 +15,8 @@ if [ -n "$AI_MODEL" ]; then
 else
   python3 tools/mkiso_image.py build/neos-os.bin build/disk.img build/iso/boot/neboot.bin
 fi
+# in front goes a multiboot2 header: a PC that starts through UEFI needs it for the picture and the ACPI tables (the first header still works)
+python3 tools/mb2wrap.py build/iso/boot/neboot.bin build/iso/boot/neboot.tmp && mv build/iso/boot/neboot.tmp build/iso/boot/neboot.bin
 # the installer: its own multiboot kernel plus the payload it writes to a disk, loaded by GRUB as modules (order matters)
 tools/build-installer.sh
 python3 tools/mkgrub.py build/inst
@@ -23,10 +25,13 @@ cp build/installer.bin build/inst/grub-mbr.bin build/inst/grub-core.bin build/in
 cat > build/iso/boot/grub/grub.cfg <<'EOF'
 set timeout=3
 set default=0
+if [ "$grub_platform" = "efi" ]; then insmod all_video; set gfxpayload=1920x1080x32,auto; fi
 menuentry "NeOS (run from this disc)" {
-  multiboot /boot/neboot.bin
+  if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin; else multiboot /boot/neboot.bin; fi
   boot
 }
+# the installer writes a drive that starts the BIOS way, so it is offered only there
+if [ "$grub_platform" != "efi" ]; then
 menuentry "Install NeOS to a disk" {
   multiboot /install/installer.bin
   module /install/grub-mbr.bin
@@ -37,6 +42,7 @@ menuentry "Install NeOS to a disk" {
   module /install/bedrock.img
   boot
 }
+fi
 EOF
 grub-mkrescue -o build/neos.iso build/iso
 echo "built build/neos.iso and build/disk.img"

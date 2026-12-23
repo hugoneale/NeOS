@@ -1,5 +1,6 @@
 sdk.p
 vfs.p
+look.p
 files.p
 editor.p
 terminal.p
@@ -8,4 +9,8 @@ viewer.p
 taskmgr.p
 settings.p
 calc.p
+prog.p
+tasks.p
+chat.p
+link.p
 apps.p

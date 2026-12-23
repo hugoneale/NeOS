@@ -19,7 +19,7 @@ const T_GO 15
 const T_WINDOW 16
 const T_HELP 17
 const T_CLOCK 18
-const T_PROMPT 19
+const T_SHPROMPT 19
 const T_LS 20
 const T_GS0 21
 const T_WALL 22
@@ -29,7 +29,7 @@ const T_SLEEP 25
 const T_GSH 26
 const T_TYPE 27
 const T_SHELLV 28
-const T_OFFLINE 29
+const T_SHOFFLINE 29
 const T_WELCOME 30
 const T_WEL2 31
 const T_NAMEQ 32
@@ -271,7 +271,7 @@ fn text k:i64 -> i64
     n = 4
   end
   ; 'neos $'
-  if eq k T_PROMPT
+  if eq k T_SHPROMPT
     st64 b 0 0x2420736f656e
     n = 6
   end
@@ -327,7 +327,7 @@ fn text k:i64 -> i64
     n = 9
   end
   ; 'Offline'
-  if eq k T_OFFLINE
+  if eq k T_SHOFFLINE
     st64 b 0 0x656e696c66664f
     n = 7
   end

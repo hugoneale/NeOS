@@ -16,6 +16,7 @@ static ATIN 2048
 static TARGS 256
 static TOUT 256
 static TNAME 64
+static TONE 8
 static TTREE 6400
 static ATP 32
 const TA_N 0
@@ -38,7 +39,17 @@ fn term_say win:i64 k:i64 attr:i64
 endfn
 
 ; append s as one or more lines (newlines and the 100-column edge split it)
+; letters that fit in a line of this window
+fn term_cols win:i64 -> i64
+  ch = static TONE
+  ch[0] = 77
+  one = slice ch 0 1
+  n = (wget(win, W_W) - 44) / imax(dtw(F_MONO, one), 1)
+  ret imax(imin(n, TCOLS), 20)
+endfn
+
 fn term_print win:i64 s:buf attr:i64
+  cols = term_cols(win)
   n = len(s)
   l = static TLINES
   i = 0
@@ -48,7 +59,7 @@ fn term_print win:i64 s:buf attr:i64
       if s[j] == 10
         break
       end
-      if j - i >= TCOLS
+      if j - i >= cols
         break
       end
       j += 1
@@ -384,6 +395,378 @@ fn term_echo win:i64
     nl = slice o 0 1
     afs_write(ino, sz + p, nl, 1)
   end
+endfn
+
+; chat <who> <words>: goes on with the newest conversation with them, and shows the answer
+fn term_chat win:i64
+  in = static ATIN
+  t = static TARGS
+  if t.u64[TA_N] < 3
+    term_say(win, AT_CH_USAGE, 2)
+    ret
+  end
+  a = targ_s(1)
+  al = targ_l(1)
+  nm = static TNAME
+  who = 0 - 1
+  for w 0 ch_whos()
+    n = ch_who_name(w, nm)
+    if n == al
+      same = 1
+      for k 0 n
+        if ch_low(nm[k]) != ch_low(in[a + k])
+          same = 0
+        end
+      end
+      if same != 0
+        who = w
+      end
+    end
+  end
+  if who < 0
+    term_say(win, AT_CH_USAGE, 2)
+    ret
+  end
+  f = 0
+  for i 0 ch_count()
+    g = ch_file(i)
+    if ch_who(g) == who
+      f = g
+    end
+  end
+  if f == 0
+    f = ch_new(who)
+  end
+  if f == 0
+    term_say(win, AT_CH_USAGE, 2)
+    ret
+  end
+  a = targ_s(2)
+  m = as_get(win, T_ILEN) - (a - win * 128)
+  s = slice in a m
+  r = ch_send(f, s)
+  if r == 1
+    term_say(win, AT_CH_LATER, 3)
+    ret
+  end
+  if r == 3
+    term_say(win, AT_CH_LATER, 2)
+    ret
+  end
+  ; the last answer of the file
+  o = static CHR
+  sz = afs_size(f)
+  from = imax(sz - 1500, 0)
+  g = afs_read(f, from, o, 1500)
+  p = g - 1
+  while p > 0
+    if o[p] == 60
+      if o[p - 1] == 10
+        break
+      end
+    end
+    p -= 1
+  end
+  p = imin(p + 2, g)
+  m = g - p
+  s = slice o p m
+  term_print(win, s, 0)
+endfn
+
+; devices: other machines with NeOS (apps/link.p). TDO collects a line
+static TDO 256
+fn tdo_key p:i64 k:i64 -> i64
+  o = static TDO
+  b = static ATB
+  n = atext(k)
+  for i 0 n
+    if p + i < 250
+      o[p + i] = b[i]
+    end
+  end
+  ret p + n
+endfn
+
+fn tdo_say win:i64 p:i64 attr:i64
+  o = static TDO
+  s = slice o 0 p
+  term_print(win, s, attr)
+endfn
+
+fn term_dv_list win:i64
+  o = static TDO
+  nm = static TNAME
+  p = tdo_key(0, AT_DV_ME)
+  n = dv_me(nm)
+  for i 0 n
+    o[p + i] = nm[i]
+  end
+  tdo_say(win, p + n, 0)
+  st = dv_state()
+  if st != 0
+    p = tdo_key(0, AT_DV_S0 + st)
+    if st == DV_COMPARE
+      c = dv_code()
+      for i 0 6
+        o[p + 5 - i] = 48 + c % 10
+        c = c / 10
+      end
+      p += 6
+    end
+    if st == DV_FAILED
+      p = tdo_key(p, AT_DV_W1 + dv_why() - 1)
+    end
+    a = 3
+    if st == DV_FAILED
+      a = 2
+    end
+    tdo_say(win, p, a)
+    if st == DV_LOOKING
+      for i 0 dv_found()
+        o[0] = 32
+        o[1] = 32
+        o[2] = 49 + i
+        o[3] = 32
+        n = dv_found_name(i, nm)
+        for k 0 n
+          o[4 + k] = nm[k]
+        end
+        tdo_say(win, 4 + n, 0)
+      end
+    end
+  end
+  if dv_count() == 0
+    if st == 0
+      term_say(win, AT_DV_NONE, 0)
+    end
+  end
+  for i 0 dv_count()
+    r = dv_at(i)
+    o[0] = 49 + i
+    o[1] = 32
+    n = dv_name(r, nm)
+    for k 0 n
+      o[2 + k] = nm[k]
+    end
+    p = n + 2
+    o[p] = 58
+    o[p + 1] = 32
+    p += 2
+    if dv_get(r, DV_ONLINE) != 0
+      p = tdo_key(p, AT_DV_ON)
+      p = uw_utoa(o, p, dv_get(r, DV_LOAD))
+      p = tdo_key(p, AT_DV_MEM)
+      p = uw_utoa(o, p, dv_get(r, DV_RAMUSED))
+      p = tdo_key(p, AT_DV_MIB)
+      p = uw_utoa(o, p, dv_get(r, DV_RAM))
+    else
+      p = tdo_key(p, AT_DV_AWAY)
+    end
+    if dv_get(r, DV_ALLOWED) != 0
+      p = tdo_key(p, AT_DV_MAYASK)
+    end
+    tdo_say(win, p, 0)
+    if dv_offer() == r + 1
+      n = dv_name(r, nm)
+      for k 0 n
+        o[k] = nm[k]
+      end
+      o[n] = 32
+      p = tdo_key(n + 1, AT_DV_OFFER)
+      tdo_say(win, p, 3)
+    end
+  end
+endfn
+
+fn term_devices win:i64
+  if dv_ready() == 0
+    term_say(win, AT_DV_OFF, 2)
+    ret
+  end
+  in = static ATIN
+  b = static ATB
+  t = static TARGS
+  argc = t.u64[TA_N]
+  if argc < 2
+    term_dv_list(win)
+    ret
+  end
+  a = targ_s(1)
+  al = targ_l(1)
+  c = slice in a al
+  op = 0 - 1
+  for k 0 11
+    n = atext(AT_DV_C_SHOW + k)
+    if uw_eq(b, n, c, al) != 0
+      op = k
+    end
+  end
+  if op < 0
+    term_say(win, AT_DV_USAGE, 3)
+    ret
+  end
+  ; the number after pair, send, look, allow and forget; the list counts from 1
+  num = 0 - 1
+  if argc > 2
+    a = targ_s(2)
+    if targ_l(2) == 1
+      num = in[a] - 49
+    end
+  end
+  r = dv_at(num)
+  ok = 0
+  if op == 0
+    ok = dv_show()
+  end
+  if op == 1
+    ok = dv_look()
+  end
+  if op == 2
+    if num >= 0
+      ok = dv_pair(num)
+    end
+  end
+  if op == 3
+    ok = dv_answer(1)
+  end
+  if op == 4
+    ok = dv_answer(0)
+    if ok == 0
+      ok = dv_stop()
+    end
+  end
+  if op == 5
+    if argc > 3
+      a = targ_s(3)
+      m = as_get(win, T_ILEN) - (a - win * 128)
+      s = slice in a m
+      ok = dv_send(r, s)
+    end
+  end
+  if op == 6
+    ok = dv_send_look(r)
+  end
+  if op == 7
+    ok = dv_take(1)
+  end
+  if op == 8
+    on = 1
+    if dv_get(r, DV_ALLOWED) != 0
+      on = 0
+    end
+    ok = dv_allow(r, on)
+  end
+  if op == 9
+    ok = dv_forget(r)
+  end
+  if op == 10
+    if argc > 2
+      a = targ_s(2)
+      m = as_get(win, T_ILEN) - (a - win * 128)
+      s = slice in a m
+      ok = dv_rename(s)
+    end
+  end
+  if ok == 0
+    term_say(win, AT_DV_FULL, 2)
+  else
+    if op < 4
+      term_say(win, AT_DV_LATER, 0)
+    else
+      term_say(win, AT_DV_OK, 0)
+    end
+  end
+endfn
+
+; look: the interface as numbers (apps/look.p)
+fn term_look win:i64
+  in = static ATIN
+  t = static TARGS
+  if t.u64[TA_N] < 2
+    lk_begin()
+    n = lk_text()
+    l = static LKT
+    s = slice l 0 n
+    term_print(win, s, 0)
+    term_say(win, AT_LK_HELP, 3)
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s = slice in _so _sl
+  b = static ATB
+  k = lk_find(s)
+  bad = 0
+  if k >= 0
+    if t.u64[TA_N] < 3
+      term_say(win, AT_TERM_USAGE, 2)
+      ret
+    end
+    vo = targ_s(2)
+    vl = targ_l(2)
+    v = slice in vo vl
+    lk_begin()
+    if lk_put(k, lk_num(v)) == 0
+      term_msg(win, AT_LK_BAD, v, 2)
+      ret
+    end
+    bad = lk_go()
+  else
+    n = atext(AT_FILE_W)
+    if uw_eq(b, n, s, _sl) != 0
+      e = lk_from_file()
+      if e != 0
+        num = static TNAME
+        n = uw_itoa(num, 0, e)
+        m = slice num 0 n
+        term_msg(win, AT_LK_LINE, m, 2)
+        ret
+      end
+      bad = lk_go()
+    else
+      ; the whole line: "look windows xp", "look undo"
+      from = targ_s(0)
+      m = as_get(win, T_ILEN) - (from - win * 128)
+      r = 0
+      n = atext(AT_T_KEEP)
+      if uw_eq(b, n, s, _sl) != 0
+        r = 2
+        if lk_keep() == 0
+          r = 4
+        end
+      end
+      n = atext(AT_T_UNDO)
+      if uw_eq(b, n, s, _sl) != 0
+        r = 3
+        if lk_undo() == 0
+          r = 4
+        end
+      end
+      if r == 0
+        w = slice in from m
+        r = lk_say(w)
+      end
+      if r == 0
+        term_say(win, AT_LK_HELP, 2)
+        ret
+      end
+      if r > 1
+        term_say(win, AT_LK_TRY + r - 1, 3)
+        ret
+      end
+    end
+  end
+  if bad != 0
+    n = atext(AT_LK_T0 + bad - 1)
+    num = static TNAME
+    for i 0 n
+      num[i] = b[i]
+    end
+    m = slice num 0 n
+    term_msg(win, AT_LK_READ, m, 2)
+    ret
+  end
+  term_say(win, AT_LK_TRY, 3)
 endfn
 
 fn term_open win:i64
@@ -840,6 +1223,35 @@ fn nsh_exec win:i64
     term_calc(win)
     ret
   end
+  if is_cmd(AT_T_C_CHAT) != 0
+    term_chat(win)
+    ret
+  end
+  if is_cmd(AT_T_C_LOOK) != 0
+    term_look(win)
+    ret
+  end
+  if is_cmd(AT_T_C_DEVICES) != 0
+    term_devices(win)
+    ret
+  end
+  if is_cmd(AT_T_C_CRASH) != 0
+    ; for testing: the program in that window dies of a real fault
+    if argc < 2
+      term_say(win, AT_TERM_USAGE, 2)
+      ret
+    end
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s = slice in _so _sl
+    id = uw_atoi(s, len(s))
+    if ua_crash(id) != 0
+      term_say(win, AT_TERM_DONE, 3)
+    else
+      term_say(win, AT_TERM_NOPROG, 2)
+    end
+    ret
+  end
   if is_cmd(AT_T_C_KILL) != 0
     if argc < 2
       term_say(win, AT_TERM_USAGE, 2)
@@ -1245,7 +1657,8 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
           if a == 3
             col = 0xb9a2a8
           end
-          dt(F_MONO, x + 24, ty + r * lh, s, col)
+          ; a line printed when the window was wider ends at the edge
+          dtf(F_MONO, x + 24, ty + r * lh, s, fit(w - 36, col))
         end
       end
     end
@@ -1259,6 +1672,15 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   n = as_get(win, T_ILEN)
   _so = win * 128
   _sl = n
+  ; a long line shows its end, where the typing is
+  while _sl > 0
+    ins = slice in _so _sl
+    if pw + dtw(F_MONO, ins) <= w - 48
+      break
+    end
+    _so += 1
+    _sl -= 1
+  end
   ins = slice in _so _sl
   iw = dt(F_MONO, x + 24 + pw, py, ins, 0xf4e8ea)
   blink = (gget(G_TICK) / 18) % 2

@@ -1,6 +1,6 @@
 ; T3: ChaCha20 (RFC 8439), Poly1305 and the ChaCha20-Poly1305 AEAD used by TLS 1.3 records.
-static CCX 64
-static CCK 64
+static AECX 64
+static AECK 64
 static CCM 17664
 static CCD 64
 
@@ -40,8 +40,8 @@ endfn
 
 ; one 64-byte keystream block for key (32 bytes), nonce (12 bytes) and a block counter, written to out
 fn cc_block key:i64 nonce:i64 ctr:i64 out:i64 !hw
-  s = static CCK
-  x = static CCX
+  s = static AECK
+  x = static AECX
   st32 s 0 0x61707865
   st32 s 1 0x3320646e
   st32 s 2 0x79622d32

@@ -34,7 +34,66 @@ const SYS_NETRX 9
 const SYS_LINK 10
 ; seconds since the kernel started
 const SYS_UP 11
-static SYSF 128
+; bytes a second: down, up, read from the drive, written to it
+const SYS_RXB 12
+const SYS_TXB 13
+const SYS_RDB 14
+const SYS_WRB 15
+const SYS_MHZ 16
+; degrees, or -1. Always -1 for now: the sensors differ by maker and none has been tried on a real PC
+const SYS_TEMP 17
+; tenths of a percent of one processor: the desktop itself, USB, network
+const SYS_TDESK 18
+const SYS_TUSB 19
+const SYS_TNET 20
+static SYSF 256
+; per process (16): tenths of a percent, KiB; written once a second
+static SYSP 256
+; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second
+const HIST_N 60
+static SYSH 2880
+static SYSHN 8
+
+; reading i of curve k, 59 the newest; 0 where there is none yet
+fn sys_hist k:i64 i:i64 -> i64
+  h = static SYSHN
+  n = ld64 h 0
+  j = add n i
+  j = urem j HIST_N
+  o = mul k HIST_N
+  o = add o j
+  t = static SYSH
+  r = ld64 t o
+  ret r
+endfn
+
+fn sys_hist_add -> i64
+  h = static SYSHN
+  n = ld64 h 0
+  t = static SYSH
+  for k 0 6
+    v = call sys_get SYS_LOAD
+    if eq k 1
+      v = call sys_get SYS_RAMUSED
+      v = mul v 100
+      a = call sys_get SYS_RAM
+      if ne a 0
+        v = udiv v a
+      end
+    end
+    if ge k 2
+      q = add k 10
+      v = call sys_get q
+    end
+    o = mul k HIST_N
+    o = add o n
+    st64 t o v
+  end
+  n = add n 1
+  n = urem n HIST_N
+  st64 h 0 n
+  ret n
+endfn
 
 fn sys_get i:i64 -> i64
   s = static SYSF

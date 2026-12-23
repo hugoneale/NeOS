@@ -51,3 +51,15 @@ Brightness and night light tint the final frame (`apps_post`), reduce motion run
 ## Tests
 
 `python3 tests/test_apps.py` drives the real shell in the simulator through Start, keys and clicks and checks app state with the simulator's `E` checks (11 app cell, 12 inode size, 13 setting). `python3 tools/make_app_shots.py` regenerates the screenshots above.
+
+## Behind the panels
+
+| For | Calls | File |
+|---|---|---|
+| System resources | `sys_get(SYS_…)`, `sys_hist(curve, 0..59)` | `shell/pstbump.p` |
+| Active tasks | `tk_count`, `tk_name(i, dst)`, `tk_get(i, TK_…)`, `tk_end(i)` | `apps/tasks.p` |
+| Agents | `agx_…`, with `agx_pause(i, on)`, `agx_paused(i)`, `agx_pause_all(on)` | `shell/agentui.p` |
+| JEPA | `rfx_get(k)` | `apps/tasks.p` |
+| Chats | `ch_count`, `ch_file(i)`, `ch_who(f)`, `ch_new(who)`, `ch_send(f, text)`, `ch_busy`; the text is the file itself | `apps/chat.p` |
+| Changing the interface | `lk_…`, see [LOOK.md](LOOK.md) | `apps/look.p` |
+| Other devices | `dv_…`, see [DEVICES.md](DEVICES.md) | `apps/link.p` |

@@ -16,6 +16,9 @@ jobs:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
           - {name: apps, run: "python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
+          - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
+          - {name: programs, run: "python3 tests/test_programs.py"}
+          - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py"}
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_gpu.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}

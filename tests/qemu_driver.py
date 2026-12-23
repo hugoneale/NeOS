@@ -3,7 +3,7 @@ import json, os, socket, subprocess, threading, time
 
 class Q:
     gpu = False
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', gpu=False, log=None):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', gpu=False, log=None, vga='std'):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
@@ -15,7 +15,7 @@ class Q:
         if os.path.exists(sock): os.remove(sock)
         # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/test_gpu.py starts one)
         self.gpu = gpu
-        video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', 'std', '-display', 'none']
+        video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', vga, '-display', 'none']
         self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
             '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):
@@ -78,6 +78,10 @@ class Q:
             n = self.count('k') + 1
             self.key(*(names.get(ch) or (['shift', ch.lower()] if ch.isupper() else [ch])))
             self.wait_for('k', n); time.sleep(gap)
+
+    def sign_in(self, password, timeout=90):
+        """at the sign-in screen: type it and wait for the desktop. Checking a password takes seconds on a slow machine"""
+        n = self.count('g2'); self.typ(password); self.press('ret'); self.wait_for('g2', n + 1, timeout); time.sleep(3)
 
     def alive(self): return self.p.poll() is None
 

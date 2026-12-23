@@ -83,6 +83,14 @@ fn scr_h -> i64
 endfn
 
 fn video_mode w:i64 h:i64 !hw
+  fw = call fw_on
+  if ne fw 0
+    call fw_mode w h
+    s = static SCRM
+    st64 s 0 w
+    st64 s 1 h
+    ret
+  end
   call vbe 4 0
   call vbe 1 w
   call vbe 2 h
@@ -106,6 +114,11 @@ fn ms_now !hw -> i64
 endfn
 
 fn present fb:buf !hw
+  fw = call fw_on
+  if ne fw 0
+    call fw_rect fb 0 0 SW SH
+    ret
+  end
   lfb = mmio LFB
   m = mul SW SH
   for i 0 m
@@ -116,6 +129,11 @@ endfn
 
 ; only what changed reaches the screen: shadow holds what the display shows
 fn present_diff fb:buf shadow:buf !hw
+  fw = call fw_on
+  if ne fw 0
+    call fw_diff fb shadow
+    ret
+  end
   lfb = mmio LFB
   m = mul SW SH
   m = shr m 1
@@ -630,6 +648,11 @@ endfn
 ; copy a rectangle of FB to the screen
 fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
   fb = static FB
+  fw = call fw_on
+  if ne fw 0
+    call fw_rect fb x y w h
+    ret
+  end
   lfb = mmio LFB
   sw = call scr_w
   for j 0 h
@@ -890,6 +913,20 @@ fn cursor_erase !hw
   st64 c 2 0
 endfn
 
+; one pixel straight to the screen
+fn scr_px x:i64 y:i64 c:i64 !hw
+  fw = call fw_on
+  if ne fw 0
+    call fw_px x y c
+    ret
+  end
+  lfb = mmio LFB
+  k = call scr_w
+  k = mul k y
+  k = add k x
+  st32 lfb k c
+endfn
+
 fn cursor_draw !hw
   m = static MST
   on = ld64 m M_ON
@@ -903,7 +940,6 @@ fn cursor_draw !hw
   st64 c 0 x
   st64 c 1 y
   st64 c 2 1
-  lfb = mmio LFB
   sw = call scr_w
   sh = call scr_h
   for r 0 20
@@ -915,9 +951,7 @@ fn cursor_draw !hw
       for i 0 w
         xx = add x i
         if ult xx sw
-          k = mul yy sw
-          k = add k xx
-          st32 lfb k 0x300f12
+          call scr_px xx yy 0x300f12
         end
       end
     end
@@ -931,9 +965,7 @@ fn cursor_draw !hw
         xx = add x i
         xx = add xx 1
         if ult xx sw
-          k = mul yy sw
-          k = add k xx
-          st32 lfb k 0xffffff
+          call scr_px xx yy 0xffffff
         end
       end
     end

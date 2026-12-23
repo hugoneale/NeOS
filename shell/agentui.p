@@ -7,7 +7,7 @@
 ; shell/agentui_stub.p has the same functions for the builds that do not carry the agents (simulator, stand-alone NeBoot).
 static AGU 64
 static AGX 2048
-; AGU words: 0 started, 1 log bytes already fed, 2 agent whose script is parked, 3 last run result, 4 last logged Reflex state
+; AGU words: 0 started, 1 log bytes already fed, 2 agent whose script is parked, 3 last run result, 4 last logged Reflex state, 5 a bit for each paused agent
 
 fn agx_start
   u = static AGU
@@ -140,8 +140,39 @@ fn agx_done i:i64 -> i64
   ret r
 endfn
 
+; a paused agent takes no work until it is let go on. What it had asked the user stays open
+fn agx_paused i:i64 -> i64
+  u = static AGU
+  v = ld64 u 5
+  v = shr v i
+  v = and v 1
+  ret v
+endfn
+
+fn agx_pause i:i64 on:i64
+  u = static AGU
+  v = ld64 u 5
+  b = shl 1 i
+  v = or v b
+  if eq on 0
+    v = xor v b
+  end
+  st64 u 5 v
+endfn
+
+fn agx_pause_all on:i64
+  n = call agx_count
+  for i 0 n
+    call agx_pause i on
+  end
+endfn
+
 ; run agent i's canned task. 0 finished, 1 waiting for the user, anything else: it was stopped (see the report)
 fn agx_run i:i64 -> i64
+  z = call agx_paused i
+  if ne z 0
+    ret 9
+  end
   id = add i 2
   st = call ag_state id
   if eq st 0
