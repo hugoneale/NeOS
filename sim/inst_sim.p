@@ -1,6 +1,6 @@
-; The installer's screens as a Linux program (tools/build-instsim.sh): no disk, no kernel, only install/pic.p.
+; The installer's and NeBoot's screens as a Linux program (tools/build-instsim.sh): no disk, no kernel, only install/pic.p.
 ; Input: the asset pack, then lines of numbers: "S screen step note permille disk disks" draws one, "L n hidden text" is what was typed before it,
-; "D i kind sectors" a disk, "G w h" the size. Every S writes a picture.
+; "D i kind sectors" a disk, "G w h" the size, "B n k" a screen of NeBoot. Every S and B writes a picture.
 fn main -> i64 !os
   call rd_assets
   n = call rd_all
@@ -66,6 +66,9 @@ fn main -> i64 !os
       end
       pos = add pos 1
     end
+    if eq op 66
+      call boot_view a b
+    end
     if eq op 83
       call ip_set IP_SCR a
       call ip_set IP_STEP b
@@ -91,3 +94,40 @@ fn main -> i64 !os
   ret 0
 endfn
 static ISV 64
+
+; screen a of NeBoot (SC_ in boot/ui.p); b: letters typed, line chosen or how far
+fn boot_view a:i64 b:i64 !os
+  call draw_base
+  if le a SC_SET2
+    call pw_static a
+    if gt b 20
+      e = add T_WRONG 1
+      call sset S_ERR e
+      b = 0
+    end
+    call pw_dyn b 0
+    call sset S_ERR 0
+  end
+  if eq a SC_ENC
+    call enc_static
+    call enc_dyn b
+  end
+  if eq a SC_MENU
+    call menu_static b 0
+    call menu_rows b 5
+  end
+  if eq a SC_BED
+    call bed_static
+    call sset S_BST 8
+    call sset S_C3 1
+    call bed_dyn
+  end
+  if eq a SC_OFF
+    call msg_static T_REBOOT T_BYE
+  end
+  if eq a SC_WORK
+    call work_static 1
+  end
+  fb = static FB
+  call emit_ppm fb
+endfn
