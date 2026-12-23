@@ -576,7 +576,8 @@ fn pst_boot !hw
   outb 0xe9 77
   call pst_settings_load
   ; what follows wrong passwords is what the drive's header says (the installer may have set it)
-  vh = static VHDR
+  ; (HDR, which NeBoot read: the kernel's own copy is only filled when the kernel unlocks the volume itself)
+  vh = static HDR
   m = ld64 vh 16
   if eq m 0x3130564c4f50454e
     p = ld64 vh 17

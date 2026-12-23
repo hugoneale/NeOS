@@ -2,7 +2,8 @@
 """The recovery key. Made in Settings with the drive's password, it is on the screen once and after that nowhere in memory; the independent
 reference opens the drive with it. At the start-up lock a slip in copying it is said to be one and is not counted as a wrong password, another
 drive's key is a wrong password, and the right one, in small letters and without dashes, leads to a new password for the same drive key.
-Then it is removed in Settings and opens nothing.   python3 tests/test_recovery.py [--built]"""
+Then it is removed in Settings and opens nothing. Last, sign-in follows the header's number of tries.
+python3 tests/test_recovery.py [--built]"""
 import os, re, struct, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
@@ -76,6 +77,20 @@ try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(NEW); q.press('ret'); check(until(q, 'p1', t=120), 'the next start asks for the new password'); time.sleep(12)
     page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 930, 510); check(changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
     check(ns.unlock(head(), NEW.encode()) == master, 'the password still opens it')
+finally: q.close()
+
+# what the drive's header says about wrong passwords (the installer writes it there) is what sign-in goes by, not the 5 saved in the settings
+with open(D, 'r+b') as f: f.seek(144); f.write(struct.pack('<Q', 3))
+q = Q(D, kernel='build/neos-os.bin')
+try:
+    q.wait_for('A', 1, 60); time.sleep(1); q.typ(NEW); q.press('ret'); q.wait_for('p1', 1, 120); time.sleep(12); q.press('spc', settle=2)
+    for i in range(3):
+        for _ in range(12): q.press('backspace')
+        q.typ('nope%d' % i)
+        if i == 2: check('Z' not in q.dbg(), "two wrong sign-ins of the header's three leave the drive as it is")
+        try: q.press('ret', settle=3)
+        except (OSError, ValueError): pass
+    check(until(q, 'Z', t=20), 'the third destroys the key')
 finally: q.close()
 print('all recovery tests passed' if not fails else '%d failed' % len(fails))
 sys.exit(1 if fails else 0)
