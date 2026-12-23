@@ -45,7 +45,7 @@ def measure(job):
     pick = [f'P 17 {SWATCH[theme[0]] - 10}', f'P 0 {theme[1]}']
     state, boxes = SCREENS[screen]
     if theme[0] == 'marble gold': boxes = {k: v for k, v in boxes.items() if k != 'tile that is on'}      # Light mode is dimmed there: it is the only one
-    state = [l for l in state if not l.startswith('K 49')]
+    state = [l for l in cmds(state) if not l.startswith('K 49')]
     p = sim(pick + state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
     frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
     if os.environ.get('CONTRAST_DUMP'):
