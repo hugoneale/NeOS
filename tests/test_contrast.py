@@ -20,7 +20,7 @@ SCREENS = {
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
     'quick settings': (go([], CTL), {'title': (1488, 74, 1618, 94), 'tile': (1474, 160, 1557, 178), 'tile that is on': (1474, 242, 1564, 259),
                                      'row': (1511, 498, 1575, 515), 'caption': (1752, 398, 1886, 413)}),
-    'personalise': (go([], PANELB + 3), {'heading': (1462, 116, 1520, 136), 'theme name': (1500, 210, 1576, 224), 'button': (1478, 531, 1650, 549)}),
+    'personalise': (go([], PANELB + 3), {'heading': (1462, 116, 1520, 136), 'theme name': (1500, 210, 1576, 224), 'button': (1517, 580, 1616, 597)}),
     'hive': (go([], HIVE), {'state': (1494, 126, 1790, 145), 'agent': (1533, 180, 1588, 198), 'job': (1533, 203, 1674, 220), 'chip': (1607, 180, 1713, 195)}),
     'drawer': (go([], SEARCH), {'title': (528, 494, 628, 514), 'subtitle': (528, 517, 671, 532), 'app': (558, 768, 611, 783), 'file': (1164, 590, 1258, 606)}),
 }
@@ -44,6 +44,7 @@ def measure(job):
     theme, screen = job
     pick = [f'P 17 {SWATCH[theme[0]] - 10}', f'P 0 {theme[1]}']
     state, boxes = SCREENS[screen]
+    if theme[0] == 'marble gold': boxes = {k: v for k, v in boxes.items() if k != 'tile that is on'}      # Light mode is dimmed there: it is the only one
     state = [l for l in state if not l.startswith('K 49')]
     p = sim(pick + state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
     frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))

@@ -707,6 +707,18 @@ fn draw_window fb:buf id:i64
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x y w h
+  ; the lens edge bends the dark of the wallpaper into the title bar: in light mode a soft backing keeps the title readable
+  dkm = call ss_get S_DARK
+  md = call wget id W_MODE
+  if eq dkm 0
+    if ne md M_MAX
+      rx = add x 8
+      ry = add y 5
+      rw = sub w 16
+      call sty 9 surf 170
+      call flat fb rx ry rw 30
+    end
+  end
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 7

@@ -72,11 +72,10 @@ check('stage: fades towards the new frame', d[0] > d[1] > d[2] > d[3])
 check('stage: ends on the new frame', d[-2] == 0)
 
 # ---- liquid: marble gold and lava clean move like water under the pointer, and hold still when the liquid is off
-PICK = {'lava clean': 1607, 'marble gold': 1899}      # the swatches in the Personalise panel, which the button at 1743 opens
+PICK = {'lava clean': 0, 'marble gold': 2}      # the wallpaper, set as the Personalise panel sets it (S_THEME)
 for name, x in PICK.items():
     live = [l for l in HEAD if l != 'K 49 0']
-    pick = ['R', 'M 1743 28', 'T', 'D 1743 28', 'T', 'U 1743 28'] + ['T'] * 14 + ['R', f'M {x} 174', 'T', f'D {x} 174', 'T',
-            f'U {x} 174'] + ['T', 'R'] * 16 + ['R', 'M 1743 28', 'T', 'D 1743 28', 'T', 'U 1743 28'] + ['T'] * 30
+    pick = [f'P 17 {x}'] + ['T', 'R'] * 16
     stroke = sum((['R', f'M {900 + k * 40} {600 + k % 5 * 30}', 'T'] for k in range(16)), [])
     a, b = run(live + pick + ['S'] + stroke + ['S'])
     water = (slice(130, 230), slice(200, 440))
