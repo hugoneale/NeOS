@@ -178,7 +178,7 @@ const T_W_NOBACK 174
 const T_W_NOPASTE 175
 const T_W_NOTASK 176
 const T_W_NOIMG 177
-const T_W_WIPE 178
+const T_LOGIN_LAST 178
 const T_W_SEND 179
 const T_DRAWER 180
 const T_SHRES 181
@@ -202,6 +202,33 @@ const T_W_NOPANEL 198
 const T_M_ONTOP 199
 const T_M_DOCK 200
 const T_W_VEGA 201
+const T_WS_S0 202
+const T_WS_S1 203
+const T_WS_S2 204
+const T_WS_S3 205
+const T_WS_S4 206
+const T_WS_S5 207
+const T_WS_NAME2 208
+const T_WS_WIPE2 209
+const T_WS_PREF2 210
+const T_WS_CREW 211
+const T_WS_O1 212
+const T_WS_O2 213
+const T_WS_O3 214
+const T_WS_L2 215
+const T_WS_T2 216
+const T_WS_BACK 217
+const T_WS_START 218
+const T_WS_FINISH 219
+const T_WS_PWHOLD 220
+const T_WS_PWNEED 221
+const T_WS_WAIT 222
+const T_WS_SEC 223
+const T_WS_A0 224
+const T_WS_A1 225
+const T_WS_A2 226
+const T_WS_A3 227
+const T_WS_A4 228
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -430,14 +457,15 @@ fn text k:i64 -> i64
     st64 b 1 0x534f654e206f74
     n = 15
   end
-  ; 'Let's get you set up. It takes a minute.'
+  ; 'Let's get you set up. It takes about a minute.'
   if eq k T_WEL2
     st64 b 0 0x656720732774654c
     st64 b 1 0x657320756f792074
     st64 b 2 0x7449202e70752074
     st64 b 3 0x612073656b617420
-    st64 b 4 0x2e6574756e696d20
-    n = 40
+    st64 b 4 0x6d20612074756f62
+    st64 b 5 0x2e6574756e69
+    n = 46
   end
   ; 'What should we call you?'
   if eq k T_NAMEQ
@@ -459,14 +487,14 @@ fn text k:i64 -> i64
     st64 b 2 0x64
     n = 17
   end
-  ; 'It seals your drive with NeSecure.'
+  ; 'You type it every time you sign in.'
   if eq k T_PW2
-    st64 b 0 0x736c616573207449
-    st64 b 1 0x72642072756f7920
-    st64 b 2 0x6874697720657669
-    st64 b 3 0x7275636553654e20
-    st64 b 4 0x2e65
-    n = 34
+    st64 b 0 0x6570797420756f59
+    st64 b 1 0x7265766520746920
+    st64 b 2 0x7920656d69742079
+    st64 b 3 0x206e67697320756f
+    st64 b 4 0x2e6e69
+    n = 35
   end
   ; 'Type a password, then press Enter'
   if eq k T_PWHINT
@@ -483,12 +511,15 @@ fn text k:i64 -> i64
     st64 b 1 0x746573206c6c
     n = 14
   end
-  ; 'Press Enter to continue'
+  ; 'Sign in with the password you just chose.'
   if eq k T_DONE2
-    st64 b 0 0x6e45207373657250
-    st64 b 1 0x63206f7420726574
-    st64 b 2 0x65756e69746e6f
-    n = 23
+    st64 b 0 0x206e69206e676953
+    st64 b 1 0x6568742068746977
+    st64 b 2 0x726f777373617020
+    st64 b 3 0x756a20756f792064
+    st64 b 4 0x65736f6863207473
+    st64 b 5 0x2e
+    n = 41
   end
   ; 'Continue'
   if eq k T_CONT
@@ -673,31 +704,27 @@ fn text k:i64 -> i64
     st64 b 2 0x656369
     n = 19
   end
-  ; 'Wipe drive key after 5 wrong passwords'
+  ; 'Erase after 5 wrong passwords'
   if eq k T_WIPE1
-    st64 b 0 0x6972642065706957
-    st64 b 1 0x612079656b206576
-    st64 b 2 0x7720352072657466
-    st64 b 3 0x73617020676e6f72
-    st64 b 4 0x7364726f7773
-    n = 38
+    st64 b 0 0x6661206573617245
+    st64 b 1 0x7277203520726574
+    st64 b 2 0x7373617020676e6f
+    st64 b 3 0x7364726f77
+    n = 29
   end
-  ; 'Opt-in wipe, only when I choose'
+  ; 'Erase only when I choose'
   if eq k T_WIPE2
-    st64 b 0 0x77206e692d74704f
-    st64 b 1 0x6c6e6f202c657069
-    st64 b 2 0x49206e6568772079
-    st64 b 3 0x65736f6f686320
-    n = 31
+    st64 b 0 0x6e6f206573617245
+    st64 b 1 0x206e65687720796c
+    st64 b 2 0x65736f6f68632049
+    n = 24
   end
-  ; 'Never wipe, growing delay (default)'
+  ; 'Never erase (default)'
   if eq k T_WIPE3
-    st64 b 0 0x697720726576654e
-    st64 b 1 0x776f7267202c6570
-    st64 b 2 0x616c656420676e69
-    st64 b 3 0x7561666564282079
-    st64 b 4 0x29746c
-    n = 35
+    st64 b 0 0x726520726576654e
+    st64 b 1 0x6665642820657361
+    st64 b 2 0x29746c7561
+    n = 21
   end
   ; 'Wipe on failed sign-ins'
   if eq k T_SETWIPE
@@ -706,15 +733,14 @@ fn text k:i64 -> i64
     st64 b 2 0x736e692d6e6769
     n = 23
   end
-  ; 'You can change all of this later in Settings'
+  ; 'You can change this later in Settings'
   if eq k T_STEPN
     st64 b 0 0x206e616320756f59
-    st64 b 1 0x612065676e616863
-    st64 b 2 0x687420666f206c6c
-    st64 b 3 0x726574616c207369
-    st64 b 4 0x74746553206e6920
-    st64 b 5 0x73676e69
-    n = 44
+    st64 b 1 0x742065676e616863
+    st64 b 2 0x6574616c20736968
+    st64 b 3 0x746553206e692072
+    st64 b 4 0x73676e6974
+    n = 37
   end
   ; 'New note'
   if eq k T_NOTE1
@@ -1331,13 +1357,13 @@ fn text k:i64 -> i64
     st64 b 3 0x2e74737269662073
     n = 32
   end
-  ; 'NeOS does not wipe drives in this release'
-  if eq k T_W_WIPE
-    st64 b 0 0x656f6420534f654e
-    st64 b 1 0x697720746f6e2073
-    st64 b 2 0x6576697264206570
-    st64 b 3 0x696874206e692073
-    st64 b 4 0x7361656c65722073
+  ; 'One more wrong password erases this drive'
+  if eq k T_LOGIN_LAST
+    st64 b 0 0x65726f6d20656e4f
+    st64 b 1 0x7020676e6f727720
+    st64 b 2 0x2064726f77737361
+    st64 b 3 0x7420736573617265
+    st64 b 4 0x7669726420736968
     st64 b 5 0x65
     n = 41
   end
@@ -1510,6 +1536,200 @@ fn text k:i64 -> i64
     st64 b 2 0x666f2064656e7275
     st64 b 3 0x7465792066
     n = 29
+  end
+  ; 'Welcome'
+  if eq k T_WS_S0
+    st64 b 0 0x656d6f636c6557
+    n = 7
+  end
+  ; 'Your name'
+  if eq k T_WS_S1
+    st64 b 0 0x6d616e2072756f59
+    st64 b 1 0x65
+    n = 9
+  end
+  ; 'Password'
+  if eq k T_WS_S2
+    st64 b 0 0x64726f7773736150
+    n = 8
+  end
+  ; 'Protection'
+  if eq k T_WS_S3
+    st64 b 0 0x69746365746f7250
+    st64 b 1 0x6e6f
+    n = 10
+  end
+  ; 'Your desktop'
+  if eq k T_WS_S4
+    st64 b 0 0x7365642072756f59
+    st64 b 1 0x706f746b
+    n = 12
+  end
+  ; 'Ready'
+  if eq k T_WS_S5
+    st64 b 0 0x7964616552
+    n = 5
+  end
+  ; 'NeOS uses it to greet you. It stays on this computer.'
+  if eq k T_WS_NAME2
+    st64 b 0 0x65737520534f654e
+    st64 b 1 0x206f742074692073
+    st64 b 2 0x6f79207465657267
+    st64 b 3 0x7473207449202e75
+    st64 b 4 0x74206e6f20737961
+    st64 b 5 0x706d6f6320736968
+    st64 b 6 0x2e72657475
+    n = 53
+  end
+  ; 'What happens when somebody types a wrong password?'
+  if eq k T_WS_WIPE2
+    st64 b 0 0x7061682074616857
+    st64 b 1 0x65687720736e6570
+    st64 b 2 0x6f62656d6f73206e
+    st64 b 3 0x7365707974207964
+    st64 b 4 0x676e6f7277206120
+    st64 b 5 0x726f777373617020
+    st64 b 6 0x3f64
+    n = 50
+  end
+  ; 'Two things to start with.'
+  if eq k T_WS_PREF2
+    st64 b 0 0x6e696874206f7754
+    st64 b 1 0x7473206f74207367
+    st64 b 2 0x6874697720747261
+    st64 b 3 0x2e
+    n = 25
+  end
+  ; 'These five look after this computer:'
+  if eq k T_WS_CREW
+    st64 b 0 0x6966206573656854
+    st64 b 1 0x206b6f6f6c206576
+    st64 b 2 0x6874207265746661
+    st64 b 3 0x75706d6f63207369
+    st64 b 4 0x3a726574
+    n = 36
+  end
+  ; 'After five wrong passwords in a row, everything is erased.'
+  if eq k T_WS_O1
+    st64 b 0 0x6966207265746641
+    st64 b 1 0x676e6f7277206576
+    st64 b 2 0x726f777373617020
+    st64 b 3 0x2061206e69207364
+    st64 b 4 0x657665202c776f72
+    st64 b 5 0x20676e6968747972
+    st64 b 6 0x6573617265207369
+    st64 b 7 0x2e64
+    n = 58
+  end
+  ; 'Nothing is erased until you do it yourself in Settings.'
+  if eq k T_WS_O2
+    st64 b 0 0x20676e6968746f4e
+    st64 b 1 0x6573617265207369
+    st64 b 2 0x206c69746e752064
+    st64 b 3 0x69206f6420756f79
+    st64 b 4 0x657372756f792074
+    st64 b 5 0x6553206e6920666c
+    st64 b 6 0x2e73676e697474
+    n = 55
+  end
+  ; 'Each wrong password makes the next try wait longer.'
+  if eq k T_WS_O3
+    st64 b 0 0x6f72772068636145
+    st64 b 1 0x777373617020676e
+    st64 b 2 0x656b616d2064726f
+    st64 b 3 0x656e206568742073
+    st64 b 4 0x7720797274207478
+    st64 b 5 0x676e6f6c20746961
+    st64 b 6 0x2e7265
+    n = 51
+  end
+  ; 'The lava behind your windows moves slowly.'
+  if eq k T_WS_L2
+    st64 b 0 0x6176616c20656854
+    st64 b 1 0x20646e6968656220
+    st64 b 2 0x6e69772072756f79
+    st64 b 3 0x766f6d2073776f64
+    st64 b 4 0x6c776f6c73207365
+    st64 b 5 0x2e79
+    n = 42
+  end
+  ; 'A short list of what NeOS can do.'
+  if eq k T_WS_T2
+    st64 b 0 0x2074726f68732041
+    st64 b 1 0x20666f207473696c
+    st64 b 2 0x4f654e2074616877
+    st64 b 3 0x6f64206e61632053
+    st64 b 4 0x2e
+    n = 33
+  end
+  ; 'Back'
+  if eq k T_WS_BACK
+    st64 b 0 0x6b636142
+    n = 4
+  end
+  ; 'Get started'
+  if eq k T_WS_START
+    st64 b 0 0x7261747320746547
+    st64 b 1 0x646574
+    n = 11
+  end
+  ; 'Go to sign in'
+  if eq k T_WS_FINISH
+    st64 b 0 0x6973206f74206f47
+    st64 b 1 0x6e69206e67
+    n = 13
+  end
+  ; 'Type a password'
+  if eq k T_WS_PWHOLD
+    st64 b 0 0x7020612065707954
+    st64 b 1 0x64726f77737361
+    n = 15
+  end
+  ; 'Type a password first'
+  if eq k T_WS_PWNEED
+    st64 b 0 0x7020612065707954
+    st64 b 1 0x2064726f77737361
+    st64 b 2 0x7473726966
+    n = 21
+  end
+  ; 'Too many tries. Wait'
+  if eq k T_WS_WAIT
+    st64 b 0 0x796e616d206f6f54
+    st64 b 1 0x202e736569727420
+    st64 b 2 0x74696157
+    n = 20
+  end
+  ; 'seconds'
+  if eq k T_WS_SEC
+    st64 b 0 0x73646e6f636573
+    n = 7
+  end
+  ; 'Quack'
+  if eq k T_WS_A0
+    st64 b 0 0x6b63617551
+    n = 5
+  end
+  ; 'Gremlin'
+  if eq k T_WS_A1
+    st64 b 0 0x6e696c6d657247
+    n = 7
+  end
+  ; 'Wrench'
+  if eq k T_WS_A2
+    st64 b 0 0x68636e657257
+    n = 6
+  end
+  ; 'Town Crier'
+  if eq k T_WS_A3
+    st64 b 0 0x697243206e776f54
+    st64 b 1 0x7265
+    n = 10
+  end
+  ; 'Sparkplug'
+  if eq k T_WS_A4
+    st64 b 0 0x756c706b72617053
+    st64 b 1 0x67
+    n = 9
   end
   ret n
 endfn

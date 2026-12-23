@@ -162,6 +162,8 @@ const M_B1 2
 const M_X 3
 const M_Y 4
 const M_BT 5
+; the buttons as mouse_dispatch (boot/main.p) last saw them
+const M_PB 8
 const M_MV 6
 const M_ON 7
 
@@ -294,10 +296,28 @@ fn mouse_byte c:i64 !hw
   st64 m M_MV 1
 endfn
 
-; pointer input from the kernel rings: relative packets (PS/2 mice, USB mice, touchpads) and absolute events (USB tablet)
+; has a button gone down or up since the last mouse_dispatch
+fn mouse_edge -> i64
+  m = static MST
+  a = ld64 m M_BT
+  b = ld64 m M_PB
+  r = 0
+  if ne a b
+    r = 1
+  end
+  ret r
+endfn
+
+; pointer input from the kernel rings: relative packets (PS/2 mice, USB mice, touchpads) and absolute events (USB tablet).
+; One change of a button for each round of the desktop, the rest stays in the rings: a click shorter than a frame is still a press and
+; a release
 fn kin_pointer !hw
   m = static MST
   for i 0 16
+    eg = call mouse_edge
+    if ne eg 0
+      ret
+    end
     q = call mouse_read
     if lt q 0
       break
@@ -312,6 +332,10 @@ fn kin_pointer !hw
     call mouse_byte b2
   end
   for i 0 16
+    eg = call mouse_edge
+    if ne eg 0
+      ret
+    end
     e = call ptr_read
     if lt e 0
       break
@@ -970,88 +994,3 @@ fn kbd_mods -> i64
   ret m
 endfn
 
-; ---- pointer sprite drawn straight on the screen, over whatever NeBoot or the shell last presented
-static CUR 64
-
-fn cursor_erase !hw
-  c = static CUR
-  d = ld64 c 2
-  if eq d 0
-    ret
-  end
-  ox = ld64 c 0
-  oy = ld64 c 1
-  w = 22
-  h = 30
-  sw = call scr_w
-  sh = call scr_h
-  xe = sub sw 22
-  if gt ox xe
-    w = sub sw ox
-  end
-  ye = sub sh 30
-  if gt oy ye
-    h = sub sh oy
-  end
-  call present_rect ox oy w h
-  st64 c 2 0
-endfn
-
-; one pixel straight to the screen
-fn scr_px x:i64 y:i64 c:i64 !hw
-  fw = call fw_on
-  if ne fw 0
-    call fw_px x y c
-    ret
-  end
-  lfb = mmio LFB
-  k = call scr_w
-  k = mul k y
-  k = add k x
-  st32 lfb k c
-endfn
-
-fn cursor_draw !hw
-  m = static MST
-  on = ld64 m M_ON
-  if eq on 0
-    ret
-  end
-  call cursor_erase
-  x = ld64 m M_X
-  y = ld64 m M_Y
-  c = static CUR
-  st64 c 0 x
-  st64 c 1 y
-  st64 c 2 1
-  sw = call scr_w
-  sh = call scr_h
-  for r 0 20
-    w = mul r 5
-    w = shr w 3
-    w = add w 2
-    yy = add y r
-    if ult yy sh
-      for i 0 w
-        xx = add x i
-        if ult xx sw
-          call scr_px xx yy 0x300f12
-        end
-      end
-    end
-  end
-  for r 2 18
-    w = mul r 5
-    w = shr w 3
-    yy = add y r
-    if ult yy sh
-      for i 0 w
-        xx = add x i
-        xx = add xx 1
-        if ult xx sw
-          call scr_px xx yy 0xffffff
-        end
-      end
-    end
-  end
-endfn

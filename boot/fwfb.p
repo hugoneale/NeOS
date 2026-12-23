@@ -232,13 +232,3 @@ fn fw_diff fb:buf sd:buf !hw
   end
 endfn
 
-; one pixel (the pointer)
-static FWP 8
-fn fw_px x:i64 y:i64 c:i64 !hw
-  t = static FWP
-  st32 t 0 c
-  st32 t 1 c
-  b = sub 0 x
-  x1 = add x 1
-  call fw_row t b y x x1
-endfn

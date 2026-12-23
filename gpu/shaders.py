@@ -7,6 +7,7 @@ One quad is one instance of 16 whole numbers (gpu/draw.p writes them):
   8..11  a second rectangle (the shape, or where to read)
   12..15 corner radius, colour 0xRRGGBB, two more numbers (p q)
 Colours leave the pixel shader multiplied by their opacity, so one blend mode (1, 1 - alpha) serves everything."""
+import logo
 from shader_ir import Shader
 
 ATLAS = 2048.0
@@ -259,60 +260,5 @@ def show():
     s.out(0, s.vec(c, 1.0))
     return s
 
-def lava():
-    """the lava inside the glass of the background, at half size. Sampler 0: assets/knot.bin, the near picture above the far one
-    (blue green: place along the tube, red: across, alpha: length of the way through the lava).
-    Constant 2: three clocks in turns; constants 8..15: the blobs (cosine and sine of the place along the tube, place across, size)"""
-    s = fs(1)
-    t = s.const(2)
-    res = s.var((0.0, 0.0, 0.0, 0.0))
-    for layer in (1, 0):                                                        # the far glass first
-        m = s.tex(0, (s.px + (0.5, 0.5 + 540.0 * layer)) * (1 / 960.0, 1 / 1080.0))
-        with s.If(m.w > 0.002):
-            v = m.x * 2.0 - 1.0
-            u = m.y * (255 * 256 * 6.2831853 / 65536) + m.z * (255 * 6.2831853 / 65536)
-            # the flow folds: bend the place before asking the blobs
-            u = u + s.sin(v * 3.1 + t.x) * 0.16 + s.sin(u * 5.0 - t.y) * 0.05
-            v = v + s.sin(u * 3.0 + t.y) * 0.22 + s.sin(u * 7.0 - t.x) * 0.08
-            c = s.vec(s.sin(u + 1.5707963), s.sin(u))
-            f = s.var(0.0)
-            for k in range(8):
-                b = s.const(8 + k)
-                w = s.max(1.0 - ((1.0 - s.dot2(c, b.xy)) * 9.0 + (v - b.z) * (v - b.z) * 0.7) * b.w, 0.0)
-                s.set(f, f + w * w)
-            thread = s.sin(u * 4.0 + v * 9.0 + t.z) * 0.5 + 0.5                 # fine threads drawn along the tube
-            thread = thread * thread
-            body = s.clamp((f - 0.16) * 3.2, 0.0, 1.0)
-            body = body * body * (3.0 - body * 2.0)
-            hot = s.clamp((f - 0.42) * 1.5, 0.0, 1.0)
-            c = s.mix(rgb(0x8c0f16), rgb(0xe8361f), s.clamp(body * 0.75 + thread * 0.25, 0.0, 1.0))
-            c = s.mix(c, rgb(0xff8a4a), hot * hot * 0.85)
-            a = s.clamp(m.w * 1.5, 0.0, 1.0) * (0.10 + body * 0.78 + thread * (0.10 + body * 0.06))
-            a = s.min(a, 0.94)
-            s.set(res, res * (1.0 - a) + s.vec(c * a, a))
-    s.out(0, res)
-    return s
-
-def lamp():
-    """the whole background: the backdrop, the lava, the glass over it. Samplers: 0 the lava, 1 the glass.
-    p q: where the screen starts in the 1920 x 1080 painting. Constant 3: how much the picture is washed out (light mode)"""
-    s = fs(2)
-    q = s.px + s.m.zw + 0.5
-    uv = q * (1 / 1920.0, 1 / 1080.0)
-    e = (q - (998.0, 529.0)) * (1.15 / 960, 1.35 / 960)
-    g = 1.0 / (1.0 + s.dot2(e, e) * 2.2)                                        # a soft light behind the knot
-    g = g * g
-    c = s.mix(rgb(0x1f0a14), rgb(0x7c1f27), g)
-    k = s.tex(1, uv)
-    l = s.tex(0, uv)
-    c = c * (1.0 - k.w)
-    c = c * (1.0 - l.w) + l.xyz * 0.9
-    c = c + k.xyz * (1.0 - l.w * 0.35)
-    c = s.mix(c, rgb(0xf8e8e6), s.const(3).x)
-    # a grain finer than one step of colour, so that the dark slopes show no bands
-    r = s.frac(s.sin(s.frac(s.dot2(q, (0.0671, 0.00583))) * 52.98) * 437.58)
-    s.out(0, s.vec(c + (r - 0.5) * (1 / 255.0), 1.0))
-    return s
-
 SHADERS = [('vs', vs()), ('quad', quad()), ('glass', glass()), ('down', down()), ('blurh', blur(0)), ('blurv', blur(1)), ('blurr', blur(1, True)),
-           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('lava', lava()), ('lamp', lamp())]
+           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp())]

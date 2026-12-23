@@ -29,6 +29,11 @@ fn dsk_blk_rw wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret r
 endfn
 
+; what was written is on the drive, not in its memory
+fn dsk_sync !hw
+  call blk_flush
+endfn
+
 ; before the power goes: files changed in the last moments, then what the drive itself still holds
 fn dsk_flush !hw
   call pst_final

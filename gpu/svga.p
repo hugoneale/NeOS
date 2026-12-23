@@ -5,7 +5,7 @@
 static SVS 512
 static SVC 1380352
 static SVX 16781312
-static SVH 131072
+static SVH 262144
 ; SVS cells: 0 I/O port, 1 page-aligned base of SVC, 2 words in the open command stream, 3 constant slots used, 4 buffers waiting,
 ; 5 errors, 6 first error (offset << 8 | status), 7 base of SVX, 8 quads' lead (bytes from the MOB's start), 9 command being built,
 ; 10 words of the short stream that goes first, 11 frames sent, 12 context made, 16+t lead of the source memory of texture t
@@ -249,6 +249,9 @@ fn sv_fmt t:i64 -> i64
   if f == 2
     ret 125
   end
+  if f == 3
+    ret 123
+  end
   ret SV_BGRA
 endfn
 
@@ -366,12 +369,21 @@ fn sv_slot stage:i64 n:i64 -> i64 !hw
   ret svg(1) + SV_CONST + k * 512
 endfn
 
-fn sv_target t:i64 !hw
+fn sv_target t:i64 n:i64 !hw
   w = gt_w(t)
   h = gt_h(t)
-  sc_head(1161, 2)
+  ; one of them may still be bound for reading, and the card does not draw into what it reads
+  sc_head(1149, 9)
+  sc(0)
+  sc(2)
+  for i 0 7
+    sc(0xffffffff)
+  end
+  sc_head(1161, 1 + n)
   sc(0xffffffff)
-  sc(t)
+  for i 0 n
+    sc(t + i)
+  end
   sc_head(1174, 7)
   sc3(0, 0, 0)
   sc4(fl32(w, 0), fl32(h, 0), 0, 0x3f800000)
@@ -386,28 +398,15 @@ endfn
 
 fn sv_use sh:i64 blend:i64 !hw
   a = static GXA
-  n = 2
-  if a.u64[1] >= GT_N
-    n = 1
-  end
-  if a.u64[1] < 0
-    n = 1
-  end
-  if sh == SH_QUAD
-    n = 6
-    a.u64[2] = GT_SNAP
-    a.u64[3] = GT_PAINT
-    a.u64[4] = GT_PIC
-    a.u64[5] = GT_THUMB
-  end
+  n = gx_reads(sh)
   sc_head(1150, 2)
   sc(sh)
   sc(2)
-  ; all six places every time: a texture left over from the last pass may be the one drawn to now
-  sc_head(1149, 8)
+  ; all seven places every time: nothing is left over from the last pass
+  sc_head(1149, 9)
   sc(0)
   sc(2)
-  for i 0 6
+  for i 0 7
     if i < n
       sc(a.u64[i])
     else
@@ -575,7 +574,7 @@ fn sv_init -> i64 !hw
   ha = addr hb
   hp = (ha + 4095) & (0 - 4096)
   svset(13, hp - ha)
-  ok = sv_mob(SVM_SH, hp, 126976)
+  ok = sv_mob(SVM_SH, hp, 258048)
   qi = static GQI
   qa = addr qi
   svset(8, sv_mob(SVM_QUADS, qa, GQ_MAX * 64))

@@ -131,7 +131,6 @@ const SP_H 532
 
 ; preferences chosen in the first-time guide and in Settings
 static PREF 64
-const P_WIPE 0
 const P_NOLAVA 1
 const P_NOTIPS 2
 const P_FAILS 3
@@ -147,13 +146,46 @@ fn pref_set k:i64 v:i64
   st64 p k v
 endfn
 
-; 1 wipe after 10 failed sign-ins, 2 wipe only on demand, 3 never wipe (the default)
+; 1 the drive's key is destroyed after S_WIPEN wrong passwords, 2 only when the owner says so (Settings), 3 never (the default).
+; Settings keeps it as S_WIPE: 0 never, 1, 2
 fn wipe_mode -> i64
-  m = call pref_get P_WIPE
+  m = call ss_get S_WIPE
   if eq m 0
     m = 3
   end
   ret m
+endfn
+
+; choose a mode, and let NeBoot know: it is written on the drive, where it is read before any password is asked for
+fn wipe_set m:i64
+  if gt m 2
+    m = 0
+  end
+  call ss_put S_WIPE m
+  call wipe_tell
+endfn
+
+fn wipe_tell
+  m = call ss_get S_WIPE
+  n = call ss_get S_WIPEN
+  v = shl m 8
+  v = or v n
+  v = or v 0x10000
+  call gset G_NESEC v
+endfn
+
+; a new password for the drive: 0 and 1 the lengths of the current and the new one, their bytes from 16 and from 80. The host answers in
+; G_NESR and clears both
+static NPW 144
+
+fn drive_pw_ask
+  call gset G_NESR 0
+  call gset G_NESEC 0x40000
+endfn
+
+; destroy the drive's key now, then start again: nothing on the drive can be read any more, by anyone
+fn wipe_now
+  call gset G_NESEC 0x20000
 endfn
 const TITLEH 44
 const BTNW 46
@@ -168,6 +200,8 @@ const H_MIN 4
 const H_BODY 5
 const H_GRIP 6
 const H_PIN 7
+const H_RIGHT 8
+const H_LOW 9
 
 fn gget k:i64 -> i64
   g = static G
@@ -872,6 +906,15 @@ fn wm_hit x:i64 y:i64 -> i64
               end
               gx = sub ww dx
               gy = sub wh dy
+              ; the right and the lower edge change one side, the corner both
+              if gt dy TITLEH
+                if le gx 5
+                  reg = H_RIGHT
+                end
+                if le gy 5
+                  reg = H_LOW
+                end
+              end
               if le gx 16
                 if le gy 16
                   reg = H_GRIP

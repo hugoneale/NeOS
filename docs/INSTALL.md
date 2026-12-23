@@ -15,15 +15,18 @@ tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmw
 
 1. Choose **Install NeOS to a disk** in the boot menu (on BIOS and on UEFI firmware; Secure Boot has to be off).
 2. Pick a disk. The installer lists virtio, SATA (AHCI), NVMe and IDE disks of at least 64 MiB. The disc you booted from is not listed.
-3. Type `ERASE` to confirm. Anything else goes back. Nothing has been written up to this point.
+3. Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
 4. Choose the NeSecure password (8 to 63 characters, typed twice).
-5. Choose what NeSecure does after wrong passwords. **Never wipe is the default** (press Enter). The other two choices
-   (wipe after N wrong passwords, owner-armed) are stored on the drive but NeBoot does not enforce them yet: it only ever slows
-   attempts down.
+5. Choose what NeSecure does after wrong passwords. **Never wipe is the default** (press Enter). After N wrong passwords in a row the
+   drive's key is destroyed; or only when you say so in Settings, Privacy and security. You can change the choice there at any time.
 6. The installer writes and then reads everything back (see below), and says `INSTALL-OK`. Remove the disc and restart: NeSecure
    asks for the password, then the NeBoot menu appears.
 
 ![the installer: disk list, wrong-password policy, progress](img/installer.png)
+
+The mouse works too, and so do the arrow keys on the lists; **Escape** or **Back** goes one question back. The screens are drawn by the shell's
+own code (`install/pic.p` on top of `shell/welcome.p`), on UEFI and BIOS alike, into the 32-bit picture GRUB sets up. Without one (or on a screen
+smaller than 960 x 584) the installer shows 80 x 25 characters instead. `tools/build-instsim.sh` builds the screens as a Linux program to look at.
 
 Keys: PS/2 and USB keyboards, and the serial port (115200 8N1), where it prints every screen as text: that is how `tests/test_install.py` drives it.
 
@@ -51,8 +54,7 @@ kernel block drivers otherwise (`boot/blkglue.p`), so the same disk boots on vir
 The installer calls the kernel's own volume code (`kernel/vol.p`, with `vol_base` set to the partition start): fresh salt and master key,
 the password stretched with the same Argon2id as NeBoot (3 passes over 64 MiB), master key stored wrapped by it, then every volume sector
 encrypted with ChaCha20. The password lives in the installer's memory only and is cleared afterwards. The wipe policy is recorded in the
-header sector at byte 128: `NEPOLV01`, policy (0 never, 1 after N, 2 owner-armed), N. NeBoot ignores bytes past 112, so this does
-not change the format.
+header sector at byte 128: `NEPOLV01`, policy (0 never, 1 after N, 2 when the owner says so), N, wrong passwords so far.
 
 Entropy for the salt and the master key is the processor's random source (RDRAND, `kernel/hwrng.p`) mixed with the cycle counter at every step and at every
 key press while you type. On a processor without RDRAND only the timing is left, and that is then the weakest part of the install.

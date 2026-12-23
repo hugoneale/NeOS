@@ -76,7 +76,7 @@ PICK = {'lava clean': 0, 'marble gold': 2}      # the wallpaper, set as the Pers
 for name, x in PICK.items():
     live = [l for l in HEAD if l != 'K 49 0']
     pick = [f'P 17 {x}'] + ['T', 'R'] * 16
-    stroke = sum((['R', f'M {900 + k * 40} {600 + k % 5 * 30}', 'T'] for k in range(16)), [])
+    stroke = sum((['R', f'M {900 + k * 40} {600 + k % 5 * 30}', 'T'] for k in range(16)), []) + ['R', 'M 1800 1000', 'T']      # and the pointer leaves the water looked at
     a, b = run(live + pick + ['S'] + stroke + ['S'])
     water = (slice(130, 230), slice(200, 440))
     check(f'liquid: {name} ripples where the pointer passes', dist(a[water], b[water]) > 0.3)

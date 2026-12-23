@@ -70,6 +70,17 @@ fn vol_unlocked -> i64
   ret r
 endfn
 
+; the drive's key was destroyed: nothing is read or written through it any more
+fn vol_forget !hw
+  v = static VST
+  h = static VHDR
+  st64 v 1 0
+  st64 v 3 0
+  for i 0 64
+    st64 h i 0
+  end
+endfn
+
 fn vol_blocks -> i64
   v = static VST
   r = ld64 v 3

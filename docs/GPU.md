@@ -37,8 +37,34 @@ outside such a function, because the card would not know.
 
 ## The lava lamp
 
-The background of the Lava plasma theme is a glass infinity knot with lava moving inside. The glass is traced ahead of time by
-`tools/bake_knot.py` (run it only to change the shape or the light; the result is `assets/knot.bin`). Besides the picture of
-the glass, the file says for every pixel where in the tube the eye looks and how much lava lies in the way. NeOS moves eight
-blobs of lava along the tube and works out only their colour, live: at half size with a card, at a quarter without one
-(`shell/lava.p`). Light mode shows the same picture: its panels are frosted enough for dark text.
+The background of the Lava plasma theme is an infinity knot and a ribbon of clear glass with lava moving inside. Nothing of it
+is a film or a drawn animation: the glass is followed ray by ray, and the lava is a liquid that is worked out as it goes.
+
+**The lava** (`shell/fluid.p`). Each tube is a closed channel of 512 x 32 cells with two liquids that do not mix. Heat goes in
+at the lowest places and leaves at the highest; hot lava becomes lighter than the clear liquid. Every step works out:
+
+| What | How |
+|---|---|
+| weight and buoyancy | along the tube as the glass really lies in space; warm lava rises, cold lava sinks |
+| surface tension | a Cahn-Hilliard field: drops round off, join and pinch off, and the amount of lava stays the same to the last bit |
+| flow | slow, thick flow between walls, kept as a stream function, so that it squeezes nothing |
+| heat | carried with the flow, and spreading |
+
+It is all whole numbers in P-Type, on the processor, with or without a card. A step of both tubes takes about 3 ms on a
+processor of 2020 and there are at most 20 a second, spread over several pictures. A slower machine gets slower lava, not a
+slower desktop. The pictures between two steps are blended. `tests/test_fluid.py` lets it run for ten minutes of desktop time.
+
+**The glass** (`gpu/logo.py`). The shapes are formulas, so they are as sharp as the screen. A ray is bent where it enters
+and leaves, thrown back inside where the angle is too flat, and loses colour over its way. The glass and the camera stand
+still, so with a card this is done once, at the screen's own size: one ray for every pixel in the first picture, then 15
+more for each, an eighth of the screen a frame (3 more on a slow card). What is kept: the light in front of the lava, the
+light behind it, and the way each pixel looks through the lava in up to two tubes. For every picture the card then walks these
+ways through the lava as it is now and lights it.
+
+**Without a card** the glass comes from `assets/knot.bin`, at 1920 x 1080, made by the same shader (`tools/bake_knot.py`), and
+the processor lights the same lava along the way of every second pixel across and down, a quarter of them in each picture
+(`shell/lava.p`). Where neighbouring ways break off from each other their light is mixed, so that edges stay smooth. The file also holds what the engine needs:
+how the tubes lie, where they are warmed, and a first moment of the lava. Run the tool after a change of the shape, the light
+or the heat.
+
+With a card the kept pictures take about 100 MB of the card's memory at 1920 x 1080.

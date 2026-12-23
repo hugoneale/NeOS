@@ -27,7 +27,8 @@ def frames(out):
     """the pictures one after the other: width, height and pixels"""
     i = 0
     while i < len(out):
-        w, h = map(int, out[i:i + 20].split(b'\n')[1].split()); head = len(b'P6\n%d %d\n255\n' % (w, h))
+        assert out[i:i + 3] == b'P6\n', out[i:i + 20]
+        w, h = map(int, out[i:i + 20].split(b'\n')[1].split()); head = 17        # sizes are four digits: 1280 0720
         yield np.frombuffer(out, np.uint8, w * h * 3, i + head); i += head + w * h * 3
 
 def presses(state, places):
@@ -117,7 +118,7 @@ for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 e
 SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
 P = STATES['settings 2']
 SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
-# nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
+# nothing to change by design: the text of the terminal, and the wipe rule that is chosen already
 NO_CHANGE = {('vega', 1), ('vega', 10), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 
 def top(rows, px, py):

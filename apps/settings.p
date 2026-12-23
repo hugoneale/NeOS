@@ -2,13 +2,15 @@
 ; Accessibility, Time and language, Accounts, About and updates. Values live in the SETS table (apps/sdk.p), so the shell
 ; and the other apps read them: brightness and night light tint the whole frame (apps_post), theme and accent restyle
 ; the apps, reduce motion speeds the motion clock, the clock format changes the top bar, auto-lock locks the session,
-; and Change password re-keys the login. The NeSecure wipe policy is saved here for the storage layer (default: never wipe).
+; and Change password re-keys the login. The wipe policy goes to the drive's header, where NeBoot reads it (default: never).
 const SS_SEC 0
 const SS_FIELD 1
 const SS_MSG 2
 const SS_L1 3
 const SS_L2 4
 const SS_L3 5
+; Accounts: 0 the sign-in password, 1 the drive's
+const SS_WHICH 6
 static SPW 128
 static STMP 64
 
@@ -102,14 +104,17 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit >= 50
     if hit <= 52
-      ss_put(S_WIPE, hit - 50)
+      wipe_set(hit - 50)
+      as_set(win, SS_MSG, 0)
     end
   end
   if hit == 53
     ss_put(S_WIPEN, imax(ss_get(S_WIPEN) - 1, 3))
+    wipe_tell()
   end
   if hit == 54
     ss_put(S_WIPEN, imin(ss_get(S_WIPEN) + 1, 20))
+    wipe_tell()
   end
   if hit == 55
     set_flip(S_TELEM)
@@ -119,6 +124,12 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit == 57
     ss_put(S_LOCK, (ss_get(S_LOCK) + 1) % 5)
+  end
+  if hit == 58
+    set_erase(win)
+  end
+  if hit == 59
+    as_set(win, SS_FIELD, 1)
   end
   if hit == 60
     set_flip(S_REDUCE)
@@ -133,6 +144,12 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit >= 81
     if hit <= 83
       as_set(win, SS_FIELD, hit - 80)
+    end
+  end
+  if hit >= 84
+    if hit <= 85
+      as_set(win, SS_WHICH, hit - 84)
+      as_set(win, SS_MSG, 0)
     end
   end
   if hit == 80
@@ -177,6 +194,16 @@ fn set_key win:i64 c:i64 mods:i64
   if f == 0
     ret
   end
+  if as_get(win, SS_SEC) == 3
+    ; the password that confirms erasing the drive
+    if c == 13
+      set_erase(win)
+      ret
+    end
+    if c == 9
+      ret
+    end
+  end
   if c == 9
     as_set(win, SS_FIELD, f % 3 + 1)
     ret
@@ -196,7 +223,82 @@ fn set_key win:i64 c:i64 mods:i64
   as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
 endfn
 
+; the host works on a new drive password: say how it went
 fn set_tick win:i64
+  r = gget(G_NESR)
+  if r == 0
+    ret
+  end
+  gset(G_NESR, 0)
+  if as_get(win, SS_SEC) == 7
+    set_say(win, AT_ST_DP_OK + r - 1)
+  end
+endfn
+
+; the owner erases the drive: with the sign-in password, because there is no way back
+fn set_erase win:i64
+  b = static SPW
+  pb = static PB
+  n = as_get(win, SS_L1)
+  for i 0 n
+    pb[i] = b[i]
+    b[i] = 0
+  end
+  gset(G_PWLEN, n)
+  as_set(win, SS_L1, 0)
+  ok = pw_ok()
+  wipe_pw()
+  if ok == 0
+    set_say(win, AT_ST_PW_WRONG)
+    ret
+  end
+  wipe_now()
+endfn
+
+; is the new password typed the same way twice
+fn set_same win:i64 -> i64
+  b = static SPW
+  n = as_get(win, SS_L2)
+  same = 0
+  if n == as_get(win, SS_L3)
+    same = 1
+  end
+  for i 0 n
+    if b[40 + i] != b[80 + i]
+      same = 0
+    end
+  end
+  ret same
+endfn
+
+; a new password for the drive itself: the host checks the current one and wraps the key again (boot/main.p nes_rekey)
+fn set_drive_pw win:i64
+  b = static SPW
+  q = static NPW
+  n = as_get(win, SS_L2)
+  if n < 8
+    set_say(win, AT_ST_DP_SHORT)
+    ret
+  end
+  if set_same(win) == 0
+    set_say(win, AT_ST_PW_MISMATCH)
+    ret
+  end
+  q.u64[0] = as_get(win, SS_L1)
+  q.u64[1] = n
+  for i 0 40
+    q[16 + i] = b[i]
+    q[80 + i] = b[40 + i]
+  end
+  for i 0 120
+    b[i] = 0
+  end
+  as_set(win, SS_L1, 0)
+  as_set(win, SS_L2, 0)
+  as_set(win, SS_L3, 0)
+  as_set(win, SS_FIELD, 0)
+  set_say(win, AT_ST_DP_WAIT)
+  drive_pw_ask()
 endfn
 
 ; verify the current password against the login hash, then re-key to the new one
@@ -205,12 +307,15 @@ fn set_password win:i64
   pb = static PB
   o1 = as_get(win, SS_L1)
   n1 = as_get(win, SS_L2)
-  c1 = as_get(win, SS_L3)
+  if as_get(win, SS_WHICH) == 1
+    set_drive_pw(win)
+    ret
+  end
   if n1 < 4
     set_say(win, AT_ST_PW_SHORT)
     ret
   end
-  if n1 != c1
+  if set_same(win) == 0
     set_say(win, AT_ST_PW_MISMATCH)
     ret
   end
@@ -402,9 +507,6 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
         hot_set(1)
       end
       btn(50 + i, cx, ry + i * 44, 280, AT_ST_WIPE0 + i)
-      if i > 0
-        ux_off(cx, ry + i * 44, 280, 34, T_W_WIPE)
-      end
     end
     if ss_get(S_WIPE) == 1
       dk(F_SMALL, cx + 304, ry + 44 + 8, AT_ST_WIPEN, mut)
@@ -416,6 +518,22 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
       ms[1] = 43
       pss = slice ms 1 1
       btns(54, cx + 304 + 290, ry + 44, 40, pss)
+    end
+    if ss_get(S_WIPE) == 2
+      pl = as_get(win, SS_L1)
+      dots = static STMP
+      for q 0 pl
+        dots[q] = 137
+      end
+      ds = slice dots 0 pl
+      tfield(cx + 304, ry + 86, 170, ds, sel_flag(as_get(win, SS_FIELD), 1))
+      hit(59, cx + 304, ry + 86, 170, 36)
+      btn(58, cx + 484, ry + 88, 150, AT_ST_ERASE)
+      k = AT_ST_ERASE_D
+      if as_get(win, SS_MSG) > 0
+        k = as_get(win, SS_MSG) - 1
+      end
+      dk(F_SMALL, cx + 304, ry + 58, k, mut)
     end
     ry += 148
     srow(cx, ry, AT_ST_TELEM, AT_ST_TELEM_D)
@@ -485,8 +603,16 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dkr(F_BODY, rx - 20, ry, AT_ST_USER_V, mut)
     ry += 56
     dk(F_ROWT, cx, ry, AT_ST_PW, ink)
-    dk(F_SMALL, cx, ry + 28, AT_ST_PW_D, mut)
-    ry += 64
+    wh = as_get(win, SS_WHICH)
+    dk(F_SMALL, cx, ry + 28, AT_ST_PW_D + wh, mut)
+    ry += 58
+    for i 0 2
+      if i == wh
+        hot_set(1)
+      end
+      btn(84 + i, cx + i * 190, ry, 180, AT_ST_PW_W0 + i)
+    end
+    ry += 56
     fld = as_get(win, SS_FIELD)
     pb = static SPW
     for i 0 3

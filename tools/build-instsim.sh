@@ -1,0 +1,13 @@
+#!/bin/sh
+# Build the installer's and NeBoot's screens as a Linux program (build/inst-sim), to look at them without a virtual machine: tests/test_contrast.py
+set -e
+cd "$(dirname "$0")/.."
+PTYPE=${PTYPE:-../P-Language}
+PC=${PC:-$PTYPE/bootstrap/pc-x86_64}
+[ -f build/neos-sim ] || tools/build_sim.sh
+python3 tools/gentext.py install/pic.txt > build/insttext.p
+python3 "$PTYPE/bin/p" op install/pic.p -o build/instpic.p
+sed 's/^fn main /fn sim_main /' sim/sim_linux.p > build/inst_sim_linux.p
+cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/welcome.p build/cursor.p shell/input.p ai/vega.p build/instpic.p boot/ui.p build/inst_sim_linux.p sim/inst_sim.p | "$PC" > build/inst-sim
+chmod +x build/inst-sim
+echo "built build/inst-sim ($(wc -c < build/inst-sim) bytes)"

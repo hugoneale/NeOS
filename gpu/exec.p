@@ -4,8 +4,8 @@
 static GXA 64
 static GPC 512
 static GXS 256
-; GXS cells: 0 textures ready, 1 which water texture is current (GT_W0 or GT_W1), 2 frames shown, 3 last pointer x, 4 y,
-; 5 time of the last frame in ms, 6 the driver failed, 7 water has to be cleared
+; GXS cells: 0 textures ready, 1 which water texture is current (GT_W0 or GT_W1), 2 frames shown, 3 the clock at the last look at
+; the glass, 4 free, 5 rounds of light worked out for the glass, 6 the driver failed
 const QTW 512
 const QTH 320
 
@@ -60,25 +60,28 @@ fn gt_w t:i64 -> i64
   if t <= GT_QB
     ret QTW
   end
-  if t == GT_GLASS
-    ret LV_W
-  end
   if t == GT_PAINT
     ret 1920
   end
   if t <= GT_W1
     ret 241
   end
-  if t == GT_LAVA
-    ret LV_W
-  end
-  if t == GT_MAPS
-    ret LV_W
-  end
   if t <= GT_IMAGE
     ret 2048
   end
-  ret IMW
+  if t == GT_PIC
+    ret IMW
+  end
+  if t == GT_GUESS
+    ret 768
+  end
+  if t <= GT_FL1
+    ret 512
+  end
+  if t == GT_FLOW
+    ret 2048
+  end
+  ret gget(G_W)
 endfn
 fn gt_h t:i64 -> i64
   if t == GT_THUMB
@@ -90,30 +93,39 @@ fn gt_h t:i64 -> i64
   if t <= GT_QB
     ret QTH
   end
-  if t == GT_GLASS
-    ret LV_H
-  end
   if t == GT_PAINT
     ret 1080
   end
   if t <= GT_W1
     ret 271
   end
-  if t == GT_LAVA
-    ret LV_H
-  end
-  if t == GT_MAPS
-    ret LV_H * 2
-  end
   if t <= GT_IMAGE
     ret 2048
   end
-  ret IMH
+  if t == GT_PIC
+    ret IMH
+  end
+  if t == GT_GUESS
+    ret 36
+  end
+  if t <= GT_FL1
+    ret 64
+  end
+  if t == GT_FLOW
+    ret 256
+  end
+  ret gget(G_H)
 endfn
-; 0 blue green red alpha bytes, 1 one byte, 2 two 32-bit floats
+; 0 blue green red alpha bytes, 1 one byte, 2 two 32-bit floats, 3 four 16-bit floats
 fn gt_fmt t:i64 -> i64
   if t == GT_GLYPH
     ret 1
+  end
+  if t == GT_GUESS
+    ret 1
+  end
+  if t >= GT_FLOW
+    ret 3
   end
   if t >= GT_W0
     if t <= GT_W1
@@ -139,12 +151,16 @@ fn gt_mem t:i64 -> i64 !hw
       a = addr b
     end
   end
-  if t == GT_GLASS
-    b = static LVK
+  if t == GT_GUESS
+    b = static ASSETS
     a = addr b
   end
-  if t == GT_MAPS
-    b = static LVK
+  if t == GT_FL0
+    b = static FLV
+    a = addr b
+  end
+  if t == GT_FL1
+    b = static FLV
     a = addr b
   end
   if t == GT_PAINT
@@ -170,18 +186,24 @@ fn gt_mem t:i64 -> i64 !hw
   ret a
 endfn
 fn gt_bytes t:i64 -> i64
+  k = 0
   if t >= GT_GLYPH
     if t <= GT_IMAGE
-      b = static ASSETS
-      n = len b
-      ret n
+      k = 1
     end
   end
-  if t == GT_GLASS
-    ret LV_PX * 12
+  if t == GT_GUESS
+    k = 1
   end
-  if t == GT_MAPS
-    ret LV_PX * 12
+  if k != 0
+    b = static ASSETS
+    n = len b
+    ret n
+  end
+  if t >= GT_FL0
+    if t <= GT_FL1
+      ret 262144
+    end
   end
   n = gt_w(t) * gt_h(t) * 4
   if gt_fmt(t) == 2
@@ -195,9 +217,12 @@ fn gt_target t:i64 -> i64
     ret 1
   end
   if t >= GT_W0
-    if t <= GT_LAVA
+    if t <= GT_W1
       ret 1
     end
+  end
+  if t >= GT_FLOW
+    ret 1
   end
   ret 0
 endfn
@@ -208,13 +233,39 @@ fn gb_kind -> i64
 endfn
 ; draw into texture t from now on
 fn gb_target t:i64 !hw
+  gb_targets(t, 1)
+endfn
+; ... into n textures of one size at once: t, t + 1 ...
+fn gb_targets t:i64 n:i64 !hw
   if gb_kind() == 1
-    vg_target(t)
+    vg_target(t, n)
   else
-    sv_target(t)
+    sv_target(t, n)
   end
 endfn
-; the shader and the textures it reads (t0..t4, -1 for none); blend: 1 lays the result over what is there
+; how many textures shader sh reads; those behind the second are always the same
+fn gx_reads sh:i64 -> i64
+  a = static GXA
+  if sh == SH_QUAD
+    a.u64[2] = GT_SNAP
+    a.u64[3] = GT_PAINT
+    a.u64[4] = GT_PIC
+    a.u64[5] = GT_THUMB
+    ret 6
+  end
+  if sh == SH_LAMP
+    for i 0 4
+      a.u64[2 + i] = GT_WAY + i
+    end
+    a.u64[6] = GT_FLOW
+    ret 7
+  end
+  if a.u64[1] < 0
+    ret 1
+  end
+  ret 2
+endfn
+; the shader and the first two textures it reads (-1 for no second); blend: 1 lays the result over what is there
 fn gb_use sh:i64 t0:i64 t1:i64 blend:i64 !hw
   a = static GXA
   a.u64[0] = t0
@@ -398,43 +449,83 @@ fn gx_waves !hw
   gq_set(14, m - at)
 endfn
 
+; the glass of the lamp, at the screen's own fineness. It stands still, so each ray of light is followed once and the result is
+; kept: 16 rounds, each through another place in the pixels. The first round is done at once; the others follow a band of an
+; eighth of the screen a frame, so that the desktop starts at full speed and the glass gets its last smoothness in two seconds
+const GX_ROUNDS 16
+const GX_BANDS 8
+fn gx_trace i:i64 !hw
+  n = gx(5)
+  f = static FLC
+  d = f.u64[6] - gx(3)
+  gx_set(3, f.u64[6])
+  top = GX_ROUNDS
+  if d > 60
+    ; a slow card: a quarter of the rounds has to do
+    top = GX_ROUNDS / 4
+  end
+  if n >= top * GX_BANDS
+    ret
+  end
+  q = static GQI
+  H = gget(G_H)
+  r = n / GX_BANDS
+  a = n % GX_BANDS
+  b = a + 1
+  if r == 0
+    b = GX_BANDS
+  end
+  ; the middle of the pixel first; the ways of the lava are kept from there
+  ; the places of the others are spread evenly, however many there will be
+  gpc(2, 0, (r * 193 + 128) & 255, 8)
+  gpc(2, 1, (r * 146 + 128) & 255, 8)
+  gpc_div(2, 2, 1, r + 1)
+  gpc(2, 3, 0, 0)
+  if r == 0
+    gb_targets(GT_LIGHT, 6)
+    gb_use(SH_TRACE, GT_GUESS, 0 - 1, 0)
+  else
+    gb_targets(GT_LIGHT, 2)
+    gb_use(SH_TRACE, GT_GUESS, 0 - 1, 1)
+  end
+  gb_const(3)
+  for k a b
+    y = H * k / GX_BANDS
+    z = gq_quad(0, y, gget(G_W), H * (k + 1) / GX_BANDS - y, 0)
+    gq_put(z + 14, q.u32[i * 16 + 14])
+    gq_put(z + 15, q.u32[i * 16 + 15])
+    gb_draw(z / 16, 1)
+  end
+  gq_set(4, gq_get(1))
+  gx_set(5, n + b - a)
+endfn
+
 fn gx_lamp i:i64 !hw
-  v = static LVC
-  ; clocks in radians: 411775 is a turn of 65536 times two to the sixteenth
-  for k 0 3
-    gpc(2, k, v.u64[2 + k] * 411775, 32)
-  end
-  gpc(3, 0, lv_wash(), 8)
-  for k 0 32
-    gpc(8 + k / 4, k & 3, v.u64[8 + k], 12)
-  end
-  q = gx_quad(LV_W, LV_H)
-  gb_target(GT_LAVA)
-  gb_use(SH_LAVA, GT_MAPS, 0 - 1, 0)
-  gb_const(16)
+  c = static FLC
+  gx_trace(i)
+  gpc(2, 0, gq_get(25), 8)
+  q = gx_quad(2048, 256)
+  gb_target(GT_FLOW)
+  gb_use(SH_FLOW, GT_FL0 + (c.u64[3] ^ 1), GT_FL0 + c.u64[3], 0)
+  gb_const(3)
   gb_draw(q / 16, 1)
   gx_scene()
-  gb_use(SH_LAMP, GT_LAVA, GT_GLASS, 0)
+  gpc_div(1, 2, 1, gget(G_W))
+  gpc_div(1, 3, 1, gget(G_H))
+  gb_use(SH_LAMP, GT_LIGHT, GT_LIGHT + 1, 0)
+  gb_const(2)
   gb_draw(i, 1)
 endfn
 
-; the pointer: the same rows as cursor_draw in boot/hw.p
+; the pointer (shell/cursor.p)
 fn gx_cursor !hw
   m = static MST
   if m.u64[M_ON] == 0
     ret
   end
-  x = m.u64[M_X]
-  y = m.u64[M_Y]
   a = gq_get(1)
-  for r 0 20
-    fx_rect(x, y + r, r * 5 / 8 + 2, 1, 0)
-    gq_fill(0x300f12, 256)
-  end
-  for r 2 18
-    fx_rect(x + 1, y + r, r * 5 / 8, 1, 0)
-    gq_fill(0xffffff, 256)
-  end
+  ht = cur_hot()
+  gq_image(cur_pic(), m.u64[M_X] - (ht >> 16), m.u64[M_Y] - (ht & 65535), (I_CUR_W << 16) | I_CUR_W, 256)
   gx_draw(a, gq_get(1) - a)
 endfn
 
@@ -451,6 +542,8 @@ fn gpu_frame -> i64 !hw
   if gb_wait() == 0
     ret 0
   end
+  ; the pointer's picture has to be on the card before the uploads below go out
+  z = gq_find(GT_IMAGE, cur_pic(), I_CUR_W, I_CUR_W)
   u = static GQU
   n = gq_get(3)
   for i 0 n

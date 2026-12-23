@@ -66,9 +66,61 @@ def look(name):
     frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
     return name, 'personalise', {n: ratio(frame, b) for n, b in boxes.items()}
 
+# before the desktop: every step of first-time setup, then sign-in as it opens, after a wrong password and with the tries delayed
+def keys(*codes): return [c for k in codes for c in [f'K {k} 0', 'T', 'T']] + ['T', 'R'] * 12
+def typed(s): return keys(*map(ord, s))
+FRAME = {'title': (826, 314, 960, 352), 'what it is': (826, 366, 1000, 385), 'the step now': (552, 0, 600, 18), 'button': (1256, 744, 1328, 762), 'foot': (514, 780, 610, 794)}
+def setup_boxes(step, **more):
+    b = dict(FRAME, **more); b['the step now'] = (552, 375 + 50 * step, 588, 393 + 50 * step)
+    if step: b['a step done'] = (552, 375, 616, 393)
+    if step < 5: b['a step to come'] = (552, 625, 596, 643)
+    return b
+ROW = {'row': (884, 421, 980, 439), 'row text': (884, 444, 1150, 460)}
+LOGIN = {'clock': (840, 88, 1080, 180), 'card text': (890, 627, 1030, 645), 'crew': (1010, 789, 1100, 807)}
+OPEN, WALK = [], ['T'] * 6
+for step, press in enumerate([[], keys(13), typed('Neo') + keys(13), typed('secret12') + keys(13), keys(13), keys(13)]):
+    WALK = WALK + press
+    OPEN.append((f'setup {step + 1}', WALK, setup_boxes(step, **(ROW if step in (3,) else {}))))
+del OPEN[2][2]['button']      # dimmed until something is typed
+SIGN = WALK + keys(13) + ['T', 'R'] * 30
+OPEN += [('sign-in', SIGN, LOGIN), ('sign-in, wrong password', SIGN + typed('nope') + keys(13), LOGIN)]
+def opened(job):
+    (name, steps, boxes), dark = job
+    p = subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join([f'P 0 {dark}'] + steps + ['M 1800 500', 'T', 'R', 'S']) + '\n').encode(), capture_output=True)
+    frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
+    if os.environ.get('CONTRAST_DUMP'): frame.save(f"{os.environ['CONTRAST_DUMP']}/{name}-{dark}.png")
+    return ('before the desktop', dark), name, {n: ratio(frame, b) for n, b in boxes.items()}
+
+# the installer and NeBoot, from their own program (tools/build-instsim.sh)
+DISK = ['D 0 2 1000215216', 'D 1 1 65536']
+INST = [('welcome', [], 'S 0 0 0 0 0 2', {}), ('disks', ['L 1 0 1'], 'S 1 0 0 0 0 2', {'row': (886, 418, 930, 436), 'row text': (886, 439, 1060, 455)}),
+        ('erase', ['L 5 0 ERASE'], 'S 2 0 0 0 1 2', {'label': (826, 500, 1060, 518)}), ('password', ['L 8 1 xxxxxxxx'], 'S 3 0 0 0 1 2', {'warning': (874, 504, 1300, 522)}),
+        ('protection', ['L 0 0 '], 'S 5 0 0 0 1 2', ROW), ('work', [], 'S 7 5 0 377 1 2', {'button': (826, 410, 860, 427), 'done': (862, 475, 1000, 493), 'to come': (862, 655, 1040, 673)}), ('installed', [], 'S 8 0 0 0 1 2', {})]
+STEP_OF = {'welcome': 0, 'disks': 1, 'erase': 2, 'password': 3, 'protection': 4, 'work': 5, 'installed': None}
+BOOT = [('drive password', 'B 0 8', {'title': (750, 400, 1170, 440), 'what it is': (744, 456, 1176, 476), 'foot': (700, 746, 1220, 764), 'bar': (36, 22, 200, 40), 'keys': (776, 1022, 1144, 1040)}),
+        ('wrong drive password', 'B 0 21', {'warning': (850, 584, 1070, 602)}),
+        ('boot menu', 'B 4 0', {'chosen': (650, 420, 700, 440), 'chosen text': (650, 456, 900, 472), 'another': (650, 526, 780, 546), 'another text': (650, 562, 900, 578), 'keys': (596, 872, 1320, 890), 'tag line': (742, 304, 1180, 324)}),
+        ('restarting', 'B 8 0', {'title': (860, 508, 1060, 546), 'what it is': (912, 568, 1008, 586)})]
+def installer():
+    script, jobs = list(DISK), []
+    for name, before, draw, more in INST:
+        script += before + [draw]; at = STEP_OF[name]
+        b = setup_boxes(at or 0, **more)
+        if at is None: del b['the step now']
+        if name in ('work', 'installed'): b.pop('a step to come', None)
+        jobs.append(('installer', name, b))
+    for name, draw, boxes in BOOT: script.append(draw); jobs.append(('start-up', name, boxes))
+    out = subprocess.run(['build/inst-sim'], input=ASSETS + ('\n'.join(script) + '\n').encode(), capture_output=True).stdout
+    size = 17 + 1920 * 1080 * 3
+    for i, (what, name, boxes) in enumerate(jobs):
+        frame = Image.open(io.BytesIO(out[i * size:(i + 1) * size]))
+        if os.environ.get('CONTRAST_DUMP'): frame.save(f"{os.environ['CONTRAST_DUMP']}/{what}-{name}.png")
+        yield what, name, {n: ratio(frame, b) for n, b in boxes.items()}
+
+subprocess.run(['tools/build-instsim.sh'], check=True, stdout=subprocess.DEVNULL)
 fails = 0
 with ThreadPoolExecutor(os.cpu_count()) as pool:
-    for theme, screen, got in [*pool.map(measure, [(t, s) for t in THEMES for s in SCREENS]), *pool.map(look, LOOKS)]:
+    for theme, screen, got in [*pool.map(measure, [(t, s) for t in THEMES for s in SCREENS]), *pool.map(look, LOOKS), *pool.map(opened, [(o, d) for o in OPEN for d in (0, 1)]), *installer()]:
         low = {n: r for n, r in got.items() if r < FLOOR}
         fails += bool(low)
         if isinstance(theme, tuple): theme = theme[0] + (' dark' if theme[1] else ' light')
