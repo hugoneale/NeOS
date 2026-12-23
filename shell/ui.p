@@ -262,12 +262,11 @@ fn draw_window fb:buf id:i64
     bh = sub y1 by
     call snap_rect bx by bw bh
   end
-  call fx_rect x y w h 14
-  sh = 60
+  lv = 2
   if eq f id
-    sh = 120
+    lv = 3
   end
-  call glass_shadow fb 10 26 sh
+  call raise x y w h 14 lv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 196
   lead = call win_lead
@@ -282,6 +281,7 @@ fn draw_window fb:buf id:i64
   call fxset FX_STR 300
   call material surf ma 16 3 14
   call glass fb x y w h
+  call sheet_depth x y w h ma
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x y w h
@@ -345,6 +345,22 @@ fn draw_window fb:buf id:i64
   hd = call apps_draw id x y w h a
   if eq hd 0
     call plain_app x y w a
+  end
+  md = call wget id W_MODE
+  if eq md M_NORMAL
+    ; the edges that change its size
+    t = add x w
+    t = sub t 5
+    u = add y TITLEH
+    v = sub h TITLEH
+    call cur_area t u 5 v CU_EW
+    t = add y h
+    t = sub t 5
+    call cur_area x t w 5 CU_NS
+    t = sub t 11
+    u = add x w
+    u = sub u 16
+    call cur_area u t 16 16 CU_NWSE
   end
   if lt al 255
     ; al is 0..255; the blend wants 0..256
@@ -576,8 +592,8 @@ fn draw_menu fb:buf
   h = mul n 34
   h = add h 16
   y = add TOPH 4
+  call raise x y 260 h 12 4
   call fx_rect x y 260 h 12
-  call glass_shadow fb 8 20 80
   call fxset FX_STR 300
   call material surf 225 18 3 12
   call glass fb x y 260 h
@@ -780,25 +796,16 @@ fn draw_preview fb:buf
 endfn
 
 ; arrow pointer: a filled triangle drawn row by row, dark outline, white body
-fn draw_cursor fb:buf
+fn draw_cursor
   x = call gget G_MX
   y = call gget G_MY
-  call sty 0 0x300f12 255
-  for r 0 19
-    w = mul r 5
-    w = shr w 3
-    w = add w 2
-    yo = add y r
-    call flat fb x yo w 1
-  end
-  call sty 0 0xffffff 255
-  for r 2 17
-    w = mul r 5
-    w = shr w 3
-    xo = add x 1
-    yo = add y r
-    call flat fb xo yo w 1
-  end
+  h = call cur_hot
+  hx = shr h 16
+  hy = and h 65535
+  x = sub x hx
+  y = sub y hy
+  p = call cur_pic
+  call img p x y I_CUR_W I_CUR_W 256
 endfn
 
 ; follow the screen size the settings ask for
@@ -837,6 +844,7 @@ fn shell_draw fb:buf
   call fxset FX_T t
   call wallpaper fb t
   call ux_clear
+  call cur_clear
   if eq st ST_SETUP
     call draw_setup
   end
@@ -846,6 +854,17 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call draw_windows fb
     call draw_preview fb
+    ; while the app drawer is open the windows behind it step back
+    sa = call mo_px mo.st_a
+    if gt sa 7
+      sa = shr sa 3
+      ca = mul sa 4
+      ca = shl ca 24
+      ca = or ca 0x14050a
+      y0 = shr H 2
+      h0 = sub H y0
+      call veil 0 y0 W h0 0 ca
+    end
     call desk_trial
     call desk_topleft
     call desk_topright
@@ -900,9 +919,10 @@ fn shell_draw fb:buf
   end
   call ux_draw fb
   call apps_post fb
+  call cur_pick
   ci = call cursor_in_fb
   if ne ci 0
-    call draw_cursor fb
+    call draw_cursor
   end
   call xfade_apply
 endfn

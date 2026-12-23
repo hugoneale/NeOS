@@ -26,7 +26,8 @@ def frames(out):
     """the pictures one after the other: width, height and pixels"""
     i = 0
     while i < len(out):
-        w, h = map(int, out[i:i + 20].split(b'\n')[1].split()); head = len(b'P6\n%d %d\n255\n' % (w, h))
+        assert out[i:i + 3] == b'P6\n', out[i:i + 20]
+        w, h = map(int, out[i:i + 20].split(b'\n')[1].split()); head = 17        # sizes are four digits: 1280 0720
         yield np.frombuffer(out, np.uint8, w * h * 3, i + head); i += head + w * h * 3
 
 def presses(state, places):

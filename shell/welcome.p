@@ -59,6 +59,7 @@ fn ws_field x:i64 y:i64 w:i64 g:i64
   rrect(x + 2, y + 2, w - 4, 48, pk(10, th_field(), 256))
   veil(x + 2, y + 2, w - 4, 12, 0, 16 << 40 | 0x30121a)
   ic(g, x + 16, y + 16, 20, th_muted())
+  cur_area(x, y, w, 52, CU_TEXT)
 endfn
 fn ws_caret x:i64 y:i64
   rrect(x, y + 14, 2, 24, pk(0, th_ink(), 256))
@@ -366,6 +367,7 @@ fn draw_login
   veil(fx + fw - 46, fy + 6, 40, 40, 8, 38 << 24 | 0x000000)
   ic(53, fx + fw - 36, fy + 16, 20, 0xffffff)
   ux_hit(UX_OK, fx + fw - 46, fy + 6, 40, 40)
+  cur_area(fx + fw - 46, fy + 6, 40, 40, CU_ARROW)
   hy = fy + 74
   left = pref_get(4) - mo_clock()
   if left > 0

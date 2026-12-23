@@ -822,6 +822,7 @@ endfn
 
 ; the box of a text field; its edge turns to the soft accent while it takes the keys
 fn field_box x:i64 y:i64 w:i64 focus:i64
+  cur_area(x, y, w, 36, CU_TEXT)
   if focus != 0
     rrect(x, y, w, 36, pk(8, th_soft(), 256))
     rrect(x + 2, y + 2, w - 4, 32, pk(6, th_field(), 256))

@@ -204,6 +204,8 @@ def main(out_bin, out_p):
     shell, liq, flat, uflow, lpx, lpy = lava_layers()
     images += [('I_LSHELL', shell), ('I_LLIQ', liq), ('I_LFLAT', flat),
                ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]
+    import cursors                                       # the mouse pointers, one under the other
+    images.append(('I_CUR', cursors.strip()))
     # agent characters (tools/mkagentframes.js): strips of AG_FRAMES square frames, frame f starts f*AG_SIZE rows down
     for i, key in enumerate(['quack', 'gremlin', 'wrench', 'herald', 'kestrel']):
         for m, mood in enumerate(['sleep', 'idle', 'working']):

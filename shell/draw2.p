@@ -200,3 +200,21 @@ fn raise x:i64 y:i64 w:i64 h:i64 r:i64 lv:i64
   end
   glass_shadow(fb, 2, 5, 70)
 endfn
+
+; what turns a sheet of glass of opacity a (0..256) into something to read from: it lets the lava through at the top, where only the
+; title is, and grows solid towards the content. In light mode it ends a little warmer than it starts, which gives white cards an edge
+fn sheet_depth x:i64 y:i64 w:i64 h:i64 a:i64
+  if ss_get(S_CONTRAST) != 0
+    ret
+  end
+  c = ui_glass()
+  q = clamp((256 - a) * 3 / 2, 0, 120)
+  if q > 8
+    veil(x, y, w, h, 14, q / 3 << 40 | q << 24 | c)
+  end
+  if th_dark() != 0
+    veil(x, y, w, h, 14, 16 << 40 | 0xffffff)
+  else
+    veil(x, y, w, h, 14, 14 << 24 | 0xb0707c)
+  end
+endfn

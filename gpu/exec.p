@@ -418,23 +418,15 @@ fn gx_lamp i:i64 !hw
   gb_draw(i, 1)
 endfn
 
-; the pointer: the same rows as cursor_draw in boot/hw.p
+; the pointer (shell/cursor.p)
 fn gx_cursor !hw
   m = static MST
   if m.u64[M_ON] == 0
     ret
   end
-  x = m.u64[M_X]
-  y = m.u64[M_Y]
   a = gq_get(1)
-  for r 0 20
-    fx_rect(x, y + r, r * 5 / 8 + 2, 1, 0)
-    gq_fill(0x300f12, 256)
-  end
-  for r 2 18
-    fx_rect(x + 1, y + r, r * 5 / 8, 1, 0)
-    gq_fill(0xffffff, 256)
-  end
+  ht = cur_hot()
+  gq_image(cur_pic(), m.u64[M_X] - (ht >> 16), m.u64[M_Y] - (ht & 65535), (I_CUR_W << 16) | I_CUR_W, 256)
   gx_draw(a, gq_get(1) - a)
 endfn
 
@@ -444,6 +436,8 @@ fn gpu_frame -> i64 !hw
   if gb_wait() == 0
     ret 0
   end
+  ; the pointer's picture has to be on the card before the uploads below go out
+  z = gq_find(GT_IMAGE, cur_pic(), I_CUR_W, I_CUR_W)
   u = static GQU
   n = gq_get(3)
   for i 0 n

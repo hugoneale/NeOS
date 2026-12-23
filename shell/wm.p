@@ -168,6 +168,8 @@ const H_MIN 4
 const H_BODY 5
 const H_GRIP 6
 const H_PIN 7
+const H_RIGHT 8
+const H_LOW 9
 
 fn gget k:i64 -> i64
   g = static G
@@ -872,6 +874,15 @@ fn wm_hit x:i64 y:i64 -> i64
               end
               gx = sub ww dx
               gy = sub wh dy
+              ; the right and the lower edge change one side, the corner both
+              if gt dy TITLEH
+                if le gx 5
+                  reg = H_RIGHT
+                end
+                if le gy 5
+                  reg = H_LOW
+                end
+              end
               if le gx 16
                 if le gy 16
                   reg = H_GRIP

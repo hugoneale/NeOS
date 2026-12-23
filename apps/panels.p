@@ -1352,6 +1352,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
       dkr(F_TINY, bx + bw - 14, py + 13, AT_PN_N0 + net, mut)
     end
     hit(30 + i, bx, py, bw, 42)
+    cur_area(bx, py, bw, 42, CU_HAND)
   end
 endfn
 

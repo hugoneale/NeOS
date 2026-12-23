@@ -658,11 +658,17 @@ fn shell_move x:i64 y:i64
     end
     call gset G_PREVIEW z
   end
-  if eq k 2
+  if ge k 2
     wx = call wget d W_X
     wy = call wget d W_Y
     w = sub x wx
     h = sub y wy
+    if eq k 3
+      h = call wget d W_H
+    end
+    if eq k 4
+      w = call wget d W_W
+    end
     if lt w MINW
       w = MINW
     end
@@ -737,11 +743,21 @@ fn shell_down x:i64 y:i64
     call gset G_DOX ox
     call gset G_DOY oy
   end
+  side = 0
   if eq reg H_GRIP
+    side = 2
+  end
+  if eq reg H_RIGHT
+    side = 3
+  end
+  if eq reg H_LOW
+    side = 4
+  end
+  if ne side 0
     m = call wget id W_MODE
     if eq m M_NORMAL
       call gset G_DRAG id
-      call gset G_DKIND 2
+      call gset G_DKIND side
     end
   end
 endfn
