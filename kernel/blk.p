@@ -170,6 +170,24 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret 0
 endfn
 
+; every drive writes out what it still holds in its own memory, so that a power cut from here on cannot lose or reorder it. virtio drives
+; do not hold anything back unless asked to, and the IDE driver does this after every write
+fn blk_flush !hw
+  n = call blk_count
+  f = call irq_save
+  for d 0 n
+    row = call blk_row d
+    kind = call blk_kind d
+    if eq kind 2
+      r = call ahci_cmd row 0 0 0 0xea
+    end
+    if eq kind 3
+      r = call nvme_flush
+    end
+  end
+  call irq_restore f
+endfn
+
 ; look for every disk the kernel has a driver for: virtio-blk, AHCI, NVMe and legacy IDE. Returns the device count.
 fn blk_probe -> i64 !hw
   call pci_scan

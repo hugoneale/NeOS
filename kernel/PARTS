@@ -9,6 +9,7 @@ pic.p
 apic.p
 build/smpgen.p
 smp.p
+power.p
 ps2.p
 pci.p
 xhci.p

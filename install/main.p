@@ -353,9 +353,8 @@ fn inst_run !hw
       call pause
       call is_T_RS
       call cnl
-      outb 0x64 0xfe
-      ; a PC without a keyboard controller restarts through this port
-      outb 0xcf9 6
+      call blk_flush
+      call pc_reset
       loop
         hlt
       end

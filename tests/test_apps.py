@@ -160,6 +160,9 @@ run('look: a file is read, a wrong line changes nothing', look('look corner 3', 
     .typ('look undo', 1).key(13, 0, 3).typ('echo corner = red > interface.txt', 1).key(13, 0, 3).typ('look file', 1).key(13, 0, 3).check(14, 6, 3 + 1))
 s = Sc().app('vega').t(8).typ('Make it look like Windows XP', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1).typ('keep', 1).key(13, 0, 3).t(640).check(14, 5, 0x245edb + 1)
 run('VEGA: "Make it look like Windows XP", kept, without a language model', s)
+s = Sc().app('term').t(8).typ('echo every word of a longer line counts > w.txt', 1).key(13, 0, 3)
+s.check(12, 22, len('every word of a longer line counts'))
+run('terminal: a line of more than six words, with the file name at its end', s)
 # chats: file 1 of the Chats folder is a new inode after the folder; the size says what was written
 s = Sc().app('term').t(8).typ('chat vega hello', 1).key(13, 0, 3)
 s.check(12, 23, len('> hello\n') + len('< ' + string('CH_NOMODEL') + '\n'))

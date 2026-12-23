@@ -1,6 +1,6 @@
 ; ---------------------------------------------------------------- NeBoot hardware layer, all P-Type
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
-; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: ACPI port 0x604.
+; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
 ; address of the FIRST static (0x648000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
 static DISK 12582912
@@ -626,7 +626,10 @@ fn pio_write lba:i64 buf512:buf !hw -> i64
 endfn
 
 ; ---- power
+; the PC's ACPI tables first (kernel/power.p); what follows is for a virtual machine that has none
 fn poweroff !hw
+  call dsk_flush
+  call acpi_off
   outw 0x604 0x2000
   outb EXITPORT 0
   loop
@@ -635,7 +638,8 @@ fn poweroff !hw
 endfn
 
 fn reboot !hw
-  outb 0x64 0xfe
+  call dsk_flush
+  call pc_reset
   loop
     hlt
   end

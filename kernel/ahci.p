@@ -113,7 +113,7 @@ fn ahci_init -> i64 !hw
   ret found
 endfn
 
-; issue one ATA command on the row's port: cmd 0x25 read DMA ext, 0x35 write DMA ext, 0xec identify
+; issue one ATA command on the row's port: cmd 0x25 read DMA ext, 0x35 write DMA ext, 0xec identify, 0xea flush (n 0: no data)
 fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
   t = static BLKT
   k = add row 2
@@ -132,7 +132,9 @@ fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
   if ne wr 0
     h = or h 0x40
   end
-  h = or h 0x10000
+  if ne n 0
+    h = or h 0x10000
+  end
   st32 mw 0 h
   st32 mw 1 0
   ct = add arena 2048
@@ -167,7 +169,9 @@ fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
   st32 mw 545 0
   st32 mw 546 0
   nb = shl n 9
-  nb = sub nb 1
+  if ne n 0
+    nb = sub nb 1
+  end
   st32 mw 547 nb
   is = add base 4
   st32 w is 0xffffffff

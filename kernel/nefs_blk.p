@@ -218,10 +218,13 @@ fn nf_commit -> i64 !hw
   st64 hw 1 seq
   st64 hw 2 n
   st64 hw 3 sum
+  ; file data and journal must be on the drive before the header that makes them count, and the header before the blocks change
+  call blk_flush
   rc = call vol_write hw js
   if ne rc 0
     ret rc
   end
+  call blk_flush
   ; test hook: stop right after the journal commit, as a crash would (kernel command line nefs=crash)
   cr = ld64 s 20
   if ne cr 0
@@ -247,6 +250,8 @@ fn nf_commit -> i64 !hw
     tv = add x 1
     st64 s tg tv
   end
+  ; and the blocks before the journal goes
+  call blk_flush
   for i 0 512
     st64 hw i 0
   end
