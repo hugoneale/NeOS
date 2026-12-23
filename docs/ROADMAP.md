@@ -104,7 +104,7 @@ Hugo's five pictures of 23 December are the target. `docs/DESIGN.md` holds the r
 | Panels that slide in from either side, become windows and go back, and stay on top | `shell/wm.p`, `apps/panels.p` | `tests/test_motion.py`, `tests/test_controls.py` |
 | Hive Core, System Resources and Tasks, VEGA and agent chats, Jepa and kernel, Devices, Personalise, Quick settings | `apps/panels.p` | every control pressed in `tests/test_controls.py` |
 | Menu bar, bottom bar and app drawer with file previews | `shell/desk.p` | the same test, and `tests/test_contrast.py` for the text |
-| A slow lava lamp in clear glass, on the processor and on a graphics card | `shell/lava.p`, `tools/bake_knot.py`, `gpu/` | `tests/test_gpu.py` |
+| A slow lava lamp in clear glass, on the processor and on a graphics card: real refraction, and lava that is a worked-out liquid | `shell/fluid.p`, `shell/lava.p`, `gpu/logo.py`, `tools/bake_knot.py` | `tests/test_fluid.py`, `tests/test_gpu.py` |
 | Files as pictured, Notes, Calendar, Audio Mixer, Disk Utility | `apps/` | `tests/test_apps.py` |
 | Agents change the look from inside Hive, on trial, with undo | `apps/look.p`, `docs/LOOK.md` | `tests/test_apps.py` |
 

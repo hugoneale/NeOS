@@ -232,6 +232,9 @@ fn vg_fmt t:i64 -> i64
   if f == 2
     ret 29
   end
+  if f == 3
+    ret 94
+  end
   ret 1
 endfn
 
@@ -279,7 +282,7 @@ fn vg_shader i:i64 !hw
     ty = 0
   end
   vc_head(1, 4, w + 5)
-  vc4(300 + i, ty, n, 16384)
+  vc4(300 + i, ty, n, 65536)
   vc(0)
   at = vgg(6)
   ; the text is written as 64-bit words: into a scratch buffer, then behind the header
@@ -362,13 +365,15 @@ fn vg_objects !hw
 endfn
 
 ; ---------------------------------------------------------------- what gpu/exec.p calls
-fn vg_target t:i64 !hw
+fn vg_target t:i64 n:i64 !hw
   w = gt_w(t)
   h = gt_h(t)
-  vc_head(5, 0, 3)
-  vc(1)
+  vc_head(5, 0, 2 + n)
+  vc(n)
   vc(0)
-  vc(200 + t)
+  for i 0 n
+    vc(200 + t + i)
+  end
   vc_head(4, 0, 7)
   vc(0)
   vc(fl32(w, 1))
@@ -388,10 +393,7 @@ fn vg_state slot:i64 t:i64 -> i64
   if t == GT_QA
     ret VGH_LIN
   end
-  if t == GT_LAVA
-    ret VGH_LIN
-  end
-  if t == GT_GLASS
+  if t == GT_FLOW
     ret VGH_LIN
   end
   ; the lens and the ripples read between pixels, everything else reads whole ones
@@ -413,17 +415,7 @@ endfn
 
 fn vg_use sh:i64 blend:i64 !hw
   a = static GXA
-  n = 2
-  if a.u64[1] < 0
-    n = 1
-  end
-  if sh == SH_QUAD
-    n = 6
-    a.u64[2] = GT_SNAP
-    a.u64[3] = GT_PAINT
-    a.u64[4] = GT_PIC
-    a.u64[5] = GT_THUMB
-  end
+  n = gx_reads(sh)
   vc_head(31, 0, 2)
   vc(300 + sh)
   vc(1)

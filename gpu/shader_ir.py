@@ -37,7 +37,7 @@ class V:
 class Shader:
     def __init__(s, stage, inputs, outputs, consts=0, samplers=0):
         """inputs: list of (components, 'int' | 'flat' | 'linear'); outputs of a vertex shader: list of (components, mode),
-        the position comes on top; a pixel shader has one colour output"""
+        the position comes on top; a pixel shader: how many colour outputs"""
         s.stage, s.inputs, s.outputs, s.consts, s.samplers = stage, inputs, outputs, consts, samplers
         s.code, s.nt, s.depth = [], 0, 0
     # ---- values
@@ -73,11 +73,16 @@ class Shader:
     def frac(s, x): return s.op('frac', x)
     def sqrt(s, x): return s.op('sqrt', x)
     def sin(s, x): return s.op('sin', x)
+    def exp2(s, x): return s.op('exp2', x)
     def min(s, a, b): return s.op('min', a, b)
     def max(s, a, b): return s.op('max', a, b)
     def clamp(s, x, a, b): return s.min(s.max(x, a), b)
     def abs(s, x): return s.op('max', x, -s.val(x))
     def dot2(s, a, b): return s.op('dp2', a, b)
+    def dot(s, a, b): p = a * b; return p.x + p.y + p.z
+    def norm(s, a): return a / s.sqrt(s.max(s.dot(a, a), 1e-12))
+    def cross(s, a, b): return a.yzx * b.zxy - a.zxy * b.yzx
+    def smooth(s, a, b, x): t = s.clamp((x - a) * (1.0 / (b - a)), 0.0, 1.0); return t * t * (3.0 - t * 2.0)
     def itof(s, x): return s.op('itof', x)
     def sel(s, c, a, b):
         a, b = s.val(a), s.val(b)
@@ -88,6 +93,10 @@ class Shader:
     def out(s, i, x): s.emit('out', i, s.val(x))
     def If(s, c): return Block(s, c)
     def Else(s): return ElseBlock(s)
+    def Loop(s, n):
+        """n rounds at most; brk() leaves it. What a round hands to the next lives in a var made before the loop"""
+        return LoopBlock(s, n)
+    def brk(s): s.emit('brk', None)
 
 class Block:
     def __init__(b, s, c): b.s, b.c = s, c
@@ -100,8 +109,43 @@ class ElseBlock:
         assert b.s.code[-1][0] == 'endif'; b.s.code.pop(); b.s.emit('else', None)
     def __exit__(b, *a): b.s.emit('endif', None)
 
+class LoopBlock:
+    def __init__(b, s, n): b.s, b.n = s, n
+    def __enter__(b):
+        b.i = b.s.var(0.0); b.s.emit('loop', None)
+        with b.s.If(b.i >= float(b.n)): b.s.brk()
+        return b.i
+    def __exit__(b, *a): b.s.set(b.i, b.i + 1.0); b.s.emit('endloop', None)
+
+def packed(s):
+    """the code with as few registers as it needs: a value keeps its register from its first to its last mention. One that is
+    made before a loop and used in it stays until the loop ends, because the next round may want it again"""
+    first, last, loops, stack = {}, {}, [], []
+    regs = lambda d, a: [x.reg for x in ([d] if isinstance(d, V) else []) + [x for x in a if isinstance(x, V)] if x.file == 't']
+    for i, (name, d, a) in enumerate(s.code):
+        if name == 'loop': stack.append(i)
+        if name == 'endloop': loops.append((stack.pop(), i))
+        for g in regs(d, a): first.setdefault(g, i); last[g] = i
+    for a, b in loops:                          # the inner ones come first
+        for g in first:
+            if first[g] < a <= last[g] <= b: last[g] = b
+            # made in the loop, used after it: its register is not free for the rest of the loop, nor before it
+            if a < first[g] <= b < last[g]: first[g] = a
+    free, at, n, ends = [], {}, 0, {}
+    for g in last: ends.setdefault(last[g], []).append(g)
+    starts = {}
+    for g in first: starts.setdefault(first[g], []).append(g)
+    for i in range(len(s.code)):
+        for g in starts.get(i, []):
+            if free: at[g] = free.pop()
+            else: at[g] = n; n += 1
+        for g in ends.get(i, []): free.append(at[g])
+    move = lambda x: V(s, 't', at[x.reg], x.swz, x.ty, x.neg) if isinstance(x, V) and x.file == 't' else x
+    return [(name, move(d), tuple(move(x) for x in a)) for name, d, a in s.code], n
+
 # ---------------------------------------------------------------- TGSI text
 def tgsi(s):
+    code, nt = packed(s)
     L = ['VERT' if s.stage == 'vs' else 'FRAG']
     if s.stage == 'vs':
         for i in range(len(s.inputs)): L.append('DCL IN[%d]' % i)
@@ -110,11 +154,11 @@ def tgsi(s):
     else:
         for i, (_, mode) in enumerate(s.inputs):
             L.append('DCL IN[%d], GENERIC[%d], %s' % (i, i, 'CONSTANT' if mode == 'flat' else 'LINEAR'))
-        L.append('DCL OUT[0], COLOR')
+        for i in range(s.outputs): L.append('DCL OUT[%d], COLOR%s' % (i, '[%d]' % i if i else ''))
     for i in range(s.samplers): L.append('DCL SAMP[%d]' % i)
     for i in range(s.samplers): L.append('DCL SVIEW[%d], 2D, FLOAT' % i)
     if s.consts: L.append('DCL CONST[0..%d]' % (s.consts - 1))
-    if s.nt: L.append('DCL TEMP[0..%d]' % (s.nt - 1))
+    if nt: L.append('DCL TEMP[0..%d]' % (nt - 1))
     imms, body = [], []
     def src(x, mask):
         """swizzled operand whose component lands where the destination mask wants it"""
@@ -133,17 +177,18 @@ def tgsi(s):
     names = dict(mov='MOV', add='ADD', mul='MUL', div='DIV', min='MIN', max='MAX', floor='FLR', frac='FRC', itof='I2F', dp2='DP2',
                  lt='FSLT', ge='FSGE', sel='UCMP', ushr='USHR')
     names['and'], names['or'] = 'AND', 'OR'
-    for name, d, a in s.code:
+    for name, d, a in code:
+        if name in ('loop', 'endloop', 'brk'): body.append(dict(loop='BGNLOOP', endloop='ENDLOOP', brk='BRK')[name]); continue
         if name == 'if': body.append('UIF %s' % src(a[0], [0, 1, 2, 3][:1])); continue
         if name == 'else': body.append('ELSE'); continue
         if name == 'endif': body.append('ENDIF'); continue
         if name == 'tex': body.append('TXL %s, %s, SAMP[%d], 2D' % (dst(d), src(a[0], [0, 1, 2, 3]), a[1])); continue
         if name == 'out':
             body.append('MOV OUT[%d], %s' % (d, src(a[0], list(range(a[0].n))))); continue
-        if name in ('sqrt', 'sin'):
+        if name in ('sqrt', 'sin', 'exp2'):
             for k, c in enumerate(d.swz):
                 x = a[0]; one = V(s, x.file, x.reg, [x.swz[k if x.n > 1 else 0]], x.ty, x.neg)
-                body.append('%s %s, %s' % (name.upper(), dst(d, [c]), src(one, [0])))
+                body.append('%s %s, %s' % (dict(exp2='EX2').get(name, name.upper()), dst(d, [c]), src(one, [0])))
             continue
         if name == 'dp2': body.append('DP2 %s, %s, %s' % (dst(d), src(a[0], [0, 1]), src(a[1], [0, 1]))); continue
         body.append('%s %s, %s' % (names[name], dst(d), ', '.join(src(x, d.swz) for x in a)))
@@ -154,9 +199,10 @@ def tgsi(s):
     return '\n'.join(L + ['%3d: %s' % (i, b) for i, b in enumerate(body)]) + '\n'
 
 # ---------------------------------------------------------------- SM 4.0 tokens
-OPC = dict(add=0, div=14, dp2=15, frac=26, ge=29, itof=43, lt=49, min=51, max=52, mov=54, sel=55, mul=56, floor=65, sqrt=75, ushr=85)
+OPC = dict(add=0, div=14, dp2=15, frac=26, exp2=25, ge=29, itof=43, lt=49, min=51, max=52, mov=54, sel=55, mul=56, floor=65, sqrt=75, ushr=85)
 OPC['and'], OPC['or'], OPC['else'], OPC['endif'], OPC['if'] = 1, 60, 18, 21, 31
 def sm4(s):
+    code, nt = packed(s)
     out = []
     def ins(op, *toks, ctl=0):
         body = [t for tk in toks for t in tk]
@@ -185,10 +231,12 @@ def sm4(s):
     if s.stage == 'vs':
         for i, (n, _) in enumerate(s.outputs): ins(101, dstop(2, i, range(n)))
         ins(103, dstop(2, len(s.outputs), range(4)), [1])
-    else: ins(101, dstop(2, 0, range(4)))
-    ins(104, [max(s.nt, 1)])
-    for name, d, a in s.code:
+    else:
+        for i in range(s.outputs): ins(101, dstop(2, i, range(4)))
+    ins(104, [max(nt, 1)])
+    for name, d, a in code:
         if name == 'if': ins(OPC['if'], src(a[0], [0], True), ctl=1 << 18); continue
+        if name in ('loop', 'endloop', 'brk'): ins(dict(loop=48, endloop=22, brk=2)[name]); continue
         if name in ('else', 'endif'): ins(OPC[name]); continue
         if name == 'tex':
             ins(72, dstop(0, d.reg, d.swz), src(a[0], [0, 1, 2, 3]), [2 | 1 << 2 | 0xe4 << 4 | 7 << 12 | 1 << 20, a[1]],

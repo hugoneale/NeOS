@@ -12,8 +12,9 @@ static GQU 65536
 static GQS 256
 ; GQS cells: 0 on, 1 quads, 2 commands, 3 uploads, 4 first quad not yet in a command, 5 glyph shelf x, 6 y, 7 height, 8 image shelf x,
 ; 9 y, 10 height, 11 atlas full, 12 frame before kept, 13 water steps to run, 14 drops waiting, 15 quads left out,
-; 16 the glass of the lava lamp was sent, 17 which small pictures were sent (a bit each), 19 pictures seen, 20 share of the new frame,
-; 21 brightness red green blue (0..256, 9 bits each), 22 atlas entries, 23 a GPU is in use (0 = the processor draws), 24 its kind
+; 16 the guesses for the glass were sent, 17 which small pictures were sent (a bit each), 19 pictures seen, 20 share of the new frame,
+; 21 brightness red green blue (0..256, 9 bits each), 22 atlas entries, 23 a GPU is in use (0 = the processor draws), 24 its kind,
+; 25 how far the lava's newest step is blended in (of 256)
 ; a command is 8 cells in GQC: kind and seven numbers
 const GC_DRAW 1
 const GC_GLASS 2
@@ -44,17 +45,22 @@ const GT_OLD 3
 const GT_OUT 4
 const GT_QA 5
 const GT_QB 6
-const GT_GLASS 7
-const GT_PAINT 8
-const GT_W0 9
-const GT_W1 10
-const GT_LAVA 11
-const GT_GLYPH 12
-const GT_IMAGE 13
-const GT_PIC 14
-const GT_MAPS 15
-const GT_THUMB 16
-const GT_N 17
+const GT_PAINT 7
+const GT_W0 8
+const GT_W1 9
+const GT_GLYPH 10
+const GT_IMAGE 11
+const GT_PIC 12
+const GT_THUMB 13
+; the lamp: first guesses for the glass, the lava's last two steps, the lava drawn finer, and what is kept of the glass:
+; its light in front and behind, and two ways through the lava with two pictures each
+const GT_GUESS 14
+const GT_FL0 15
+const GT_FL1 16
+const GT_FLOW 17
+const GT_LIGHT 18
+const GT_WAY 20
+const GT_N 24
 ; where glyphs and images went in their atlas: open addressing, asset offset + 1 << 32 | x << 16 | y
 const GA_N 4096
 static GQA 32768
@@ -405,11 +411,18 @@ endfn
 ; the lava lamp (shell/lava.p) on screen rows y0 and below, painting offset ox oy
 fn gq_lamp y0:i64 ox:i64 oy:i64
   gq_flush()
+  f = static FLC
   if gq_get(16) == 0
     gq_set(16, 1)
-    gq_up(GT_GLASS, 0, 0, (LV_W << 16) | LV_H, LV_W * 4)
-    gq_up(GT_MAPS, LV_PX * 4, 0, (LV_W << 16) | (LV_H * 2), LV_W * 4)
+    gq_up(GT_GUESS, lv_part(0), 0, (768 << 16) | 36, 768)
+    f.u64[7] = 3
   end
+  for i 0 2
+    if (f.u64[7] >> i & 1) != 0
+      gq_up(GT_FL0 + i, i * 131072, 0, (512 << 16) | 64, 2048)
+    end
+  end
+  f.u64[7] = 0
   k = gq_quad(0, y0, gget(G_W), gget(G_H) - y0, GC_LAMP)
   gq_put(k + 14, ox)
   gq_put(k + 15, oy)

@@ -60,7 +60,7 @@ def container(tok, vs):
     I = [('ATTRIB', k, 0, 2 if vs else 3, r, m) for k, (r, m) in enumerate(sorted(ins))]
     O, k = [], 0
     for r, m, pos in sorted(outs):
-        if not vs: O.append(('SV_Target', 0, 0, 3, r, m))
+        if not vs: O.append(('SV_Target', len(O), 0, 3, r, m))
         elif pos: O.append(('SV_Position', 0, 1, 3, r, m))
         else: O.append(('ATTRIB', k, 0, 3, r, m)); k += 1
     parts = [(b'ISGN', signature(I)), (b'OSGN', signature(O)), (b'SHDR', struct.pack('<%dI' % len(tok), *tok))]
@@ -86,7 +86,7 @@ def translate(tok, vs):
     return g
 
 # ---------------------------------------------------------------- the device
-FORMATS = {37: (1, None), 93: (1, (1, 'f1')), 125: (8, (2, 'f4')), 141: (4, (4, 'f1'))}       # bytes a pixel, OpenGL form
+FORMATS = {37: (1, None), 93: (1, (1, 'f1')), 123: (8, (4, 'f2')), 125: (8, (2, 'f4')), 141: (4, (4, 'f1'))}       # bytes a pixel, OpenGL form
 TABLE = [32, 32, 32, 1024, 128, 16, 32, 64, 2048, 20, 32, 32]                                # bytes of an entry of context table n
 
 class Surface:
@@ -101,6 +101,7 @@ class Host:
     def reset(s):
         s.tab, s.mobs, s.surf, s.ctx, s.cot = {}, {}, {}, None, {}
         s.srv, s.rtv, s.smp, s.bld, s.lay, s.sh, s.prog = {}, {}, {}, {}, {}, {}, {}
+        s.many = {}                                                   # framebuffers of several pictures
         s.screen = None
     def u32(s, a, n): return np.frombuffer(s.m[a:a + 4 * n].tobytes(), np.uint32)
     # ---- memory
@@ -219,7 +220,8 @@ class Host:
     def c1157(s, i): s.live(); need(i in s.lay, 'layout'); s.ctx['lay'] = i
     def c1158(s, first, *v): s.live(); s.ctx['vb'] = {first + k: v[3 * k:3 * k + 3] for k in range(len(v) // 3)}
     def c1160(s, t): s.live(); need(t == 5, 'strips only'); s.ctx['top'] = t
-    def c1161(s, ds, *v): s.live(); need(ds == NONE and len(v) == 1 and v[0] in s.rtv, 'target'); s.ctx['rt'] = v[0]
+    def c1161(s, ds, *v):
+        s.live(); need(ds == NONE and 1 <= len(v) <= 8 and all(k in s.rtv for k in v), 'target'); need(len({(s.rtv[k].w, s.rtv[k].h) for k in v}) == 1, 'targets of one size'); s.ctx['rt'] = v
     def c1162(s, i, *f): s.live(); need(i in s.bld and len(f) == 5 and f[4] == NONE, 'blend'); s.ctx['bl'] = i
     def c1163(s, i, ref): s.live(); s.ctx['ds'] = i
     def c1164(s, i): s.live(); s.ctx['ras'] = i
@@ -230,7 +232,8 @@ class Host:
         from_ = b.fbo or s.gl.framebuffer([b.tex]); from_.use(); a.tex.write(from_.read((sx, sy, w, h), 4, dtype='f1', alignment=1), viewport=(x, y, w, h), alignment=1)
     def c1154(s, verts, n, v0, i0):
         s.live(); c = s.ctx; need(verts == 4 and not v0 and not i0 and {'lay', 'top', 'rt', 'bl', 'ds', 'ras', 'vp'} <= set(c) and {1, 2} <= set(c['sh']), 'state is missing')
-        t = s.rtv[c['rt']]; s.tex(t); key = (c['sh'][1], c['sh'][2], t.fmt)
+        ts = [s.rtv[k] for k in c['rt']]; t = ts[0]; key = (c['sh'][1], c['sh'][2], t.fmt)
+        for x in ts: s.tex(x)
         if key not in s.prog:
             ps = s.sh[key[1]][2]
             if t.fmt == 141: ps = re.sub(r'\}\s*$', '    o0 = o0.bgra;\n}\n', ps)
@@ -241,7 +244,7 @@ class Host:
             m = re.fullmatch(r'SPIRV_Cross_Combinedt(\d)s(\d)', name)
             if m:
                 k = int(m[1]); need(c['res'][k] != NONE and c['smp'][k] != NONE, 'texture %d is missing' % k); x = s.srv[c['res'][k]]
-                need(x is not t, 'draws into the texture it reads'); s.tex(x).use(k); s.smp[c['smp'][k]].use(k); p[name].value = k
+                need(all(x is not y for y in ts), 'draws into the texture it reads'); s.tex(x).use(k); s.smp[c['smp'][k]].use(k); p[name].value = k
         for ty, b in ((1, 1), (2, 0)):
             need(ty in c['cb'], 'constants of stage %d' % ty); s.ub[b].write(c['cb'][ty]); s.ub[b].bind_to_uniform_block(b)
         bufs = []
@@ -253,7 +256,11 @@ class Host:
             for f1, nm in zip(f, names): used.append(nm if nm in p else None)
             fmt = ' '.join(f1 if u else '%dx4' % int(f1[0]) for f1, u in zip(f, used)); bufs.append((s.gl.buffer(raw), fmt + ('/i' if step else '/v'), *[u for u in used if u]))
         va = s.gl.vertex_array(p, bufs)
-        t.fbo.use(); t.fbo.viewport = (0, 0, t.w, t.h)
+        fb = t.fbo
+        if len(ts) > 1:
+            if c['rt'] not in s.many: s.many[c['rt']] = s.gl.framebuffer([x.tex for x in ts])
+            fb = s.many[c['rt']]
+        fb.use(); fb.viewport = (0, 0, t.w, t.h)
         if s.bld[c['bl']]: s.gl.enable(moderngl.BLEND); s.gl.blend_func = moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA
         else: s.gl.disable(moderngl.BLEND)
         va.render(moderngl.TRIANGLE_STRIP, vertices=4, instances=n); s.draws += 1
