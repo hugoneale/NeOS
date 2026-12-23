@@ -72,7 +72,7 @@ SECOND = {
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
     'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
-    'files': [then(app('files'), 256, 231)],                                        # another folder open
+    'files': [then(app('files'), 256, 231), then(app('files'), 700, 360)],                                      # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
@@ -98,6 +98,7 @@ def top(rows, px, py):
 def walk(name):
     state, bad, small, n = STATES[name], [], [], 0
     rows = hits(state)
+    off = [r[1:] for r in rows if r[0] & 4095 >= 1024]
     for k, x, y, w, h in rows:
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
