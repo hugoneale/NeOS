@@ -430,6 +430,13 @@ fn gx_cursor !hw
   gx_draw(a, gq_get(1) - a)
 endfn
 
+; The list of quads (GQI) and what goes into textures is read by the GPU from NeOS's memory some time after gpu_frame has returned.
+; Called before the next frame is noted, so that the frame still on its way is not drawn with parts of the next one (it flickered).
+; A GPU that does not answer is noticed by gpu_frame
+fn gpu_idle !hw
+  ok = gb_wait()
+endfn
+
 ; the noted frame, on the GPU and then on the screen. 0 when the GPU stopped answering.
 ; Draws only collect in the driver's command buffer; gb_show sends all quads first, then the commands
 fn gpu_frame -> i64 !hw
