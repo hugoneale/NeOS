@@ -4,6 +4,8 @@
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
+;   P key value               a Settings value
+;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -285,6 +287,17 @@ fn main -> i64 !os
     end
     if eq op 76
       call emit_hits
+    end
+    if eq op 80
+      call ss_put a bb
+    end
+    if eq op 89
+      ; Y: a made-up measurement, so the tests can see the panels with numbers in them; 99 takes one reading of the curves
+      if eq a 99
+        r = call sys_hist_add
+      else
+        call sys_set a bb
+      end
     end
     if eq op 70
       ; F: which control has the keyboard focus, "F dddd" to stderr

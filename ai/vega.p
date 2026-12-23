@@ -243,7 +243,8 @@ endfn
 
 ; ---------------------------------------------------------------- drawing (the VEGA window)
 ; line starts of the transcript, wrapped at 54 columns; returns the line count (VG_LS words)
-fn vg_lines -> i64
+; the answer cut into lines of at most cols letters; returns how many
+fn vg_lines cols:i64 -> i64
   o = static VG_OUT
   ls = static VG_LS
   n = call vg_get 2
@@ -267,7 +268,7 @@ fn vg_lines -> i64
       end
       w = sub i start
       w = add w 1
-      if ge w 54
+      if ge w cols
         nx = add i 1
         if gt lastsp start
           nx = add lastsp 1
@@ -282,100 +283,6 @@ fn vg_lines -> i64
     end
   end
   ret cnt
-endfn
-
-fn vega_draw fb:buf x:i64 y:i64
-  ink = call th_ink
-  fld = call ui_field
-  o = static VG_OUT
-  ls = static VG_LS
-  ln = static VG_LN
-  id = call wm_find 6
-  h = 520
-  if ne id 0
-    h = call wget id W_H
-  end
-  bx = add x 28
-  ; status line: Reflex proposal
-  ty = add y 112
-  call vega_reflex_line bx ty
-  avail = sub h 290
-  avail = div avail 26
-  if lt avail 3
-    avail = 3
-  end
-  cnt = call vg_lines
-  first = 0
-  if gt cnt avail
-    first = sub cnt avail
-  end
-  n = call vg_get 2
-  yy = add y 156
-  for k first cnt
-    s0 = ld64 ls k
-    e0 = n
-    k1 = add k 1
-    if lt k1 cnt
-      e0 = ld64 ls k1
-    end
-    m = sub e0 s0
-    ; drop the trailing newline
-    if gt m 0
-      lc = add s0 m
-      lc = sub lc 1
-      cc = ld8 o lc
-      if eq cc 10
-        m = sub m 1
-      end
-    end
-    for j 0 m
-      p = add s0 j
-      cc = ld8 o p
-      st8 ln j cc
-    end
-    if gt m 0
-      sl = slice ln 0 m
-      call udyn F_BODY bx yy sl ink
-    end
-    yy = add yy 26
-  end
-  ; input box
-  iy = add y h
-  iy = sub iy 120
-  call sty 18 fld 235
-  call flat fb bx iy 520 38
-  b = static VG_IN
-  il = call vg_get 1
-  tx = add bx 14
-  ty2 = add iy 26
-  if gt il 0
-    sl = slice b 0 il
-    call udyn F_BODY tx ty2 sl ink
-  end
-  tk = call gget G_TICK
-  tk = shr tk 4
-  tk = and tk 1
-  st0 = call vg_get 0
-  if eq st0 0
-    if eq tk 1
-      w = 0
-      if gt il 0
-        sl = slice b 0 il
-        w = call tbuf_w F_BODY sl
-      end
-      cx = add tx w
-      cx = add cx 2
-      cy = add iy 8
-      call sty 1 0xc8102e 255
-      call flat fb cx cy 2 22
-    end
-  end
-  if ne st0 0
-    call sty 12 0xc8102e 255
-    cx = add bx 500
-    cy = add iy 19
-    call disc fb cx cy 5
-  end
 endfn
 
 ; ---------------------------------------------------------------- Reflex Engine
@@ -456,38 +363,6 @@ fn vega_reflex_tick
 endfn
 
 ; "Reflex: interactive slice 4 ms, prefetch 2"
-fn vega_reflex_line x:i64 y:i64
-  mut = call th_muted
-  ln = static VG_LN
-  cl = call rx_get 0
-  at = 0
-  at = call vg_cat 14 ln at
-  k = add 15 cl
-  at = call vg_cat k ln at
-  at = call vg_cat 18 ln at
-  q = call rx_get 3
-  if ge q 10
-    d = udiv q 10
-    d = add d 48
-    st8 ln at d
-    at = add at 1
-  end
-  r = urem q 10
-  r = add r 48
-  st8 ln at r
-  at = add at 1
-  at = call vg_cat 19 ln at
-  p = call rx_get 4
-  p = add p 48
-  st8 ln at p
-  at = add at 1
-  al = call rx_get 1
-  if ne al 0
-    at = call vg_cat 20 ln at
-  end
-  sl = slice ln 0 at
-  call udyn F_SMALL x y sl mut
-endfn
 
 ; ---------------------------------------------------------------- Bedrock: the repair agent (Quack) asks the local model
 ; checks: c1 header, c3 volume, c4 Bedrock partition (1 = good). Builds the prompt and starts the conversation.

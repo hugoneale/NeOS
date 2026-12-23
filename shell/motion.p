@@ -198,6 +198,16 @@ fn win_born id:i64 x:i64 y:i64 w:i64 h:i64
   play win_open now id
 endfn
 
+; a panel: already whole, it slides in from where it starts
+fn win_slid id:i64 x:i64 y:i64 w:i64 h:i64
+  now = call mo_clock
+  call win_born id x y w h
+  s = add mo.win_oy id
+  call mo_set s 0
+  s = add mo.win_a id
+  call mo_set s 255
+endfn
+
 ; per frame: make the drawn rectangle chase the real one, as a nearly critically damped spring (stiffness 260, damping 32: snaps and
 ; maximise settle with no wobble, and a change of mind keeps the velocity). While the pointer holds the window it follows exactly.
 fn win_follow id:i64 x:i64 y:i64 w:i64 h:i64 held:i64

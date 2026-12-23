@@ -824,10 +824,6 @@ fn draw_app fb:buf x:i64 y:i64 a:i64
   if eq a 5
     r = call utx F_H2 F_H2_ASC bx by T_NOTE1 ink
   end
-  if eq a 6
-    r = call utx F_H2 F_H2_ASC bx by T_VEGA1 ink
-    call vega_draw fb x y
-  end
 endfn
 
 ; minimise, maximise, close on the right: neutral squares, close turns danger under the pointer (hit regions: wm_hit)
@@ -929,7 +925,10 @@ fn draw_window fb:buf id:i64
   h = call clamp h 64 H
   mx = sub W w
   my = sub H h
-  x = call clamp x 0 mx
+  dk = call wm_docked id
+  if eq dk 0
+    x = call clamp x 0 mx
+  end
   y = call clamp y 0 my
   al = call win_alpha id
   bx = 0
@@ -979,6 +978,7 @@ fn draw_window fb:buf id:i64
   if ne md M_MAX
     r = call t_btn tx ty k col
     call draw_winbtns fb x y w
+    call pn_btns id x y w
   end
   base = shl id 12
   k = add base UX_WINBTN
@@ -992,6 +992,12 @@ fn draw_window fb:buf id:i64
   k = add k 1
   bx0 = sub bx0 46
   call ux_hit k bx0 by0 44 32
+  pp = call pn_is a
+  if ne pp 0
+    k = add k 1
+    bx0 = sub bx0 46
+    call ux_hit k bx0 by0 44 32
+  end
   call gset G_SEL id
   hd = call apps_draw id x y w h a
   if eq hd 0
@@ -1138,6 +1144,12 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 4
       k = T_M_SENDSCR
     end
+    if eq i 5
+      k = T_M_ONTOP
+    end
+    if eq i 6
+      k = T_M_DOCK
+    end
   end
   if eq m 5
     if eq i 0
@@ -1175,9 +1187,17 @@ fn menu_why m:i64 i:i64 -> i64
     end
   end
   if eq m 4
-    if eq i 4
+    if ge i 4
       if eq f 0
         w = T_W_NOWIN
+      end
+    end
+    if eq i 6
+      if ne f 0
+        p = call pn_is a
+        if eq p 0
+          w = T_W_NOPANEL
+        end
       end
     end
     if lt i 2
@@ -1385,6 +1405,19 @@ fn draw_preview fb:buf
     y = add y 4
     h = sub hh 12
   end
+  if ge p M_DOCKR
+    d = call gget G_DRAG
+    a = call wget d W_APP
+    w = call pn_width a
+    y = add ay DOCKM
+    h = sub ah DOCKM
+    h = sub h DOCKM
+    x = DOCKM
+    if eq p M_DOCKR
+      x = sub W w
+      x = sub x DOCKM
+    end
+  end
   call sty 16 0xc8102e 46
   call flat fb x y w h
 endfn
@@ -1456,7 +1489,7 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call draw_windows fb
     call draw_preview fb
-    call desk_fly
+    call desk_trial
     call desk_topleft
     call desk_topright
     call desk_bottom

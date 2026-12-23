@@ -14,6 +14,12 @@ APP6|VEGA
 APP7|Calculator
 APP8|Images
 APP9|Task Manager
+APP10|Hive
+APP11|System resources
+APP12|Jepa and kernel
+APP13|Devices
+APP14|Personalise
+APP15|Quick settings
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -145,6 +151,7 @@ SK0|Lava clean
 SK1|Lava plasma
 SK2|Marble gold
 UNDO|Undo
+KEEP|Keep
 P0|Lock
 P1|Restart
 P2|Off
@@ -168,6 +175,11 @@ W_UNDO|There is no theme change to undo.
 W_RADIO|This switch is not connected to the driver yet
 W_WIPE|NeOS does not wipe drives in this release
 W_SEND|NeOS sends nothing off this computer
+W_PAUSED|This agent is paused
+W_PAIR|Pairing needs the device link, which is being built
+W_NOPANEL|This window cannot become a panel
+M_ONTOP|Always on top
+M_DOCK|Panel or window
 W_VEGA|VEGA cannot be turned off yet
 """
 import sys

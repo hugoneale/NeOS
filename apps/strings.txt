@@ -347,3 +347,135 @@ LK_READ|Not used, because it would be hard to read:
 FILE_W|file
 LK_LINE|Not used. Wrong line in interface.txt: 
 LK_HELP|look   look <name>   look <token> <value>   look file   look keep   look undo
+PN_BS| B/s
+PN_KBS| KB/s
+PN_MBS| MB/s
+PN_KB| KB
+PN_MB| MB
+PN_GB| GB
+PN_MS| ms
+PN_PAGES| pages
+PN_PCT| %
+PN_PCTSEP| %, 
+PN_SEP|, 
+PN_OF| of 
+PN_FREEOF| free of 
+PN_DOWN|down 
+PN_UP|, up 
+PN_NODRIVE|No drive is open
+PN_PAUSED|Paused
+PN_ASKS|Asks you something
+PN_NOHIVE|The agents run in the full NeOS disc image
+PN_ALLREST|No agent is working
+PN_WORKING| at work
+PN_LOCAL|, all on this computer
+PN_HERE|On this computer
+PN_DONE| done
+PN_LEDGER| entries in the ledger, 
+PN_MANAGE|Manage agents
+PN_PAUSEALL|Pause all
+PN_GOALL|Let all go on
+PN_T0|Overview
+PN_T1|Processor
+PN_T2|Memory
+PN_T3|Network
+PN_T4|Drive
+PN_F0|All
+PN_F1|Yours
+PN_F2|System
+PN_ST0|resting
+PN_ST1|active
+PN_ST2|waiting
+PN_ST3|stopped
+PN_HEALTHY|Running well
+PN_BUSY|The processor is very busy
+PN_FULL|Memory is nearly full
+PN_UNMEASURED|Not measured here
+PN_NOMEASURE|Nothing measures this in the simulator.
+PN_UPFOR|up for 
+PN_H| h 
+PN_MIN| min
+PN_MINUTE|The last minute
+PN_NOW|Now
+PN_CPUS|Processors
+PN_MHZ| MHz
+PN_CLOCK|Clock speed
+PN_USED|In use
+PN_FREE|Free
+PN_ALL|In this computer
+PN_RECV|Receiving
+PN_SENT|Sending
+PN_CABLE|Connection
+PN_LINK|connected
+PN_NOLINK|not connected
+PN_READ|Reading
+PN_WRITE|Writing
+PN_TEMP|Temperature
+PN_DEG| degrees
+PN_TASKS|Running now
+PN_END|End
+PN_OPENTM|Open Task Manager
+PN_PREV|Up
+PN_NEXT|More
+PN_RFX|Reflex Engine
+PN_RFX_D|A small model that forecasts what this computer needs next
+PN_SEES|It sees
+PN_W0|You at work
+PN_W1|A long job
+PN_W2|A quiet computer
+PN_ODD|unusual
+PN_USUAL|as expected
+PN_OFF|How far off its last forecast was
+PN_WANTS|What it would choose
+PN_SLICE|Time for each program in turn
+PN_AHEAD|Read ahead
+PN_SPEED|Processor speed
+PN_S0|low
+PN_S1|balanced
+PN_S2|high
+PN_ONLYSAYS|It only proposes. Nothing here is applied yet.
+PN_KERNEL|Kernel
+PN_KDESK|Desktop
+PN_KNET|Network
+PN_KUSB|USB
+PN_CHAIN|The ledger's chain
+PN_THIS|This computer
+PN_N0|no network adapter
+PN_N1|not connected
+PN_N2|connected
+PN_N3|online
+PN_BY| by 
+PN_MEMORY| of memory
+PN_OTHERS|Your other devices
+PN_NODEV|No other device yet
+PN_NODEV2|Other NeOS computers will show here once they are paired
+PN_PAIR|Pair a device
+PN_NETSET|Network settings
+PN_THEME|Theme
+PN_M0|Dark
+PN_M1|Light
+PN_M2|By the clock
+PN_CORNER|Corners
+PN_SOLID|Solid cards
+PN_PWIDTH|Panel width
+PN_PSIDE|Panels open on the
+PN_SR|right
+PN_SL|left
+PN_LOOKS|Ready-made looks
+PN_UNDO|Undo
+PN_ALLSET|All settings
+PN_Q0|Network
+PN_Q1|Devices
+PN_Q2|Personalise
+PN_Q3|All settings
+PN_P0|Lock
+PN_P1|Restart
+PN_P2|Shut down
+PN_VREADY|VEGA is ready, on this computer
+PN_VTHINKS|VEGA is thinking
+PN_VNONE|No language model here, short commands work
+PN_VTRY|Try: make it look like paper
+PN_SEND|Send
+PN_TRIAL|Keep this look? It goes back in 
+PN_TSEC| s
+PN_KEEP|Keep

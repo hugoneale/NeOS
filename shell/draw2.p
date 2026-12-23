@@ -3,16 +3,16 @@
 ; Compact P-Type (lowered by `p op`).
 
 ; a line through the values in v (0..mx) in the box, over a fill that fades to nothing at the bottom.
-; whc = w << 40 | h << 24 | colour: P-Type calls take 6 argument slots
-fn spark x:i64 y:i64 whc:i64 v:buf64 mx:i64
+; whc = w << 40 | h << 24 | colour, nm = how many values << 40 | mx: P-Type calls take 6 argument slots
+fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
   fb = static FB
   W = gget(G_W)
   H = gget(G_H)
   w = whc >> 40
   h = (whc >> 24) & 65535
   col = whc & 0xffffff
-  n = len(v)
-  mx = imax(mx, 1)
+  n = nm >> 40
+  mx = imax(nm & 0xffffffffff, 1)
   if n < 2
     ret
   end

@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 10
+const NAPPS 16
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -19,6 +19,13 @@ const A_VEGA 6
 const A_CALC 7
 const A_IMG 8
 const A_TASK 9
+; the panels (apps/panels.p); VEGA is one too
+const A_HIVE 10
+const A_RES 11
+const A_JEPA 12
+const A_DEV 13
+const A_PERS 14
+const A_CTL 15
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -43,6 +50,8 @@ const S_CLOCK24 16
 const S_THEME 17
 const S_RES 18
 const S_AUTO 19     ; System mode: light by day, dark by night
+const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
+const S_KEPT 27     ; cells 0..26 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -213,6 +222,9 @@ fn app_tile a:i64 x:i64 y:i64 s:i64
   g = a
   if a == A_START
     g = 6
+  end
+  if a >= A_HIVE
+    g = a + 22
   end
   ic(g, x + s / 5, y + s / 5, s * 3 / 5, th_ink())
 endfn

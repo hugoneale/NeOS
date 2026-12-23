@@ -24,6 +24,9 @@ fn app_size a:i64 -> i64
   if a == A_TASK
     ret (900 << 16) | 600
   end
+  if pn_is(a) != 0
+    ret (500 << 16) | 760
+  end
   ret (640 << 16) | 400
 endfn
 
@@ -63,6 +66,10 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     task_draw(win, x, y, w, h)
     ret 1
   end
+  if pn_is(a) != 0
+    pn_draw(win, x, y, w, h, a)
+    ret 1
+  end
   ret 0
 endfn
 
@@ -93,6 +100,9 @@ fn apps_click win:i64 x:i64 y:i64
   end
   if a == A_TASK
     task_click(win, hit, x, y)
+  end
+  if pn_is(a) != 0
+    pn_click(win, hit, x)
   end
 endfn
 
