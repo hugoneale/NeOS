@@ -620,7 +620,7 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64
   cx = add x w
   cx = sub cx 23
   cy = add y 22
-  call sty 0 0xb23a48 256
+  call sty 0 0xb0596a 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
   for i 0 8
@@ -645,6 +645,36 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64
   nx = sub cx 92
   lx = sub nx 6
   call flat fb lx cy 12 2
+endfn
+
+; the window that is drawn solid: the one in front, or the one a side panel was opened over
+fn win_lead -> i64
+  f = call gget G_FOCUS
+  if eq f 0
+    ret 0
+  end
+  dk = call wm_docked f
+  if eq dk 0
+    ret f
+  end
+  best = 0
+  bz = 0
+  for i 1 WMAXW
+    v = call win_visible i
+    u = call wget i W_USED
+    v = and v u
+    d = call wm_docked i
+    z = call wget i W_Z
+    if ne v 0
+      if eq d 0
+        if gt z bz
+          bz = z
+          best = i
+        end
+      end
+    end
+  end
+  ret best
 endfn
 
 fn draw_window fb:buf id:i64
@@ -715,7 +745,8 @@ fn draw_window fb:buf id:i64
   call glass_shadow fb 10 26 sh
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 196
-  if eq f id
+  lead = call win_lead
+  if eq lead id
     ma = call th_card_a
     ma = call clamp ma 0 250
   end
@@ -734,7 +765,7 @@ fn draw_window fb:buf id:i64
   ty = add y 11
   k = add T_APP0 a
   col = ink
-  if ne f id
+  if ne lead id
     col = mut
   end
   md = call wget id W_MODE

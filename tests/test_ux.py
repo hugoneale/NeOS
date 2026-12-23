@@ -49,7 +49,7 @@ CTL, RES, HIVE, VEGA = 223, 222, 200, 274
 case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
-case('Escape still reaches an app: it ends a search in Files', press([], 4) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
+case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])
 case('End in System resources closes the app', press([], RES, (2, 100), (2, 200)) + ['T'] * 20 + ['E 6 1 0'])
 # panels: mode 8 right, 9 left, 0 a window
@@ -66,7 +66,7 @@ over = click(230, 16) + click(260, 83) + ['T', 'R'] * 20
 case('a window under another is not hit', over + click(400, 110) + ['E 8 0 2'])
 pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 45)) + ['T', 'R'] * 4
 case('Always on top keeps a window above the one in use', pin + over + click(400, 110) + ['E 8 0 1'])
-case('a pinned app opens from the bottom bar', press([], 4) + ['E 6 2 1'])
+case('a pinned app opens from the bottom bar', press([], 101) + ['E 6 2 1'])
 case('the search bar opens the app drawer and a tile launches', press([], 2, 61) + ['E 6 2 1'])
 case('search finds a setting and Enter opens it', press([], 2) + key(110) + key(101) + key(116) + key(119) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
 case('search finds a file and Enter opens it', press([], 2, 282) + key(116) + key(111) + key(100) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
