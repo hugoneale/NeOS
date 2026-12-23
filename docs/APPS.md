@@ -1,6 +1,6 @@
 # NeOS core apps and the app SDK
 
-Seven apps ship in NeOS 0.4, all written in P-Type and built by the self-hosted compiler: **Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager**. They share one small SDK (`apps/sdk.p`), one file system interface (`apps/vfs.p`) and the widget logic library **uW** that lives in P-Type itself ([`lib/uw.p`](https://github.com/hugoneale/P-Language/blob/claude/project-thread-bul7ai/lib/uw.p), part of the uP library sister).
+Seven apps ship in NeOS 0.5, all written in P-Type and built by the self-hosted compiler: **Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager**. They share one small SDK (`apps/sdk.p`), one file system interface (`apps/vfs.p`) and the widget logic library **uW** that lives in P-Type itself ([`lib/uw.p`](https://github.com/hugoneale/P-Language/blob/claude/project-thread-bul7ai/lib/uw.p), part of the uP library sister).
 
 | | |
 |---|---|
