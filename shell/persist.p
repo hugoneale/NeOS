@@ -7,11 +7,11 @@
 ;   network   the tray reads the status the network thread keeps (boot/os.p), pushed in with shell_net_set
 ; Everything here is !hw: it runs from the host loop (boot/main.p) next to shell_tick, never from inside the shell.
 static PST 1024
-static PSD 4096
+static PSD 65536
 static PNM 64
 static PSB 1024
 static PSX 256
-static PSY 1280
+static PSY 16384
 static PSH 256
 static HNET 16
 
@@ -79,8 +79,13 @@ fn pst_prune plen:i64 !hw
     if le ty 0
       break
     end
+    nl = call vfs_name_len
     cl = call pst_child plen
     adv = 1
+    ; the apps' tree has no names over 31 letters: such a file was never in it, so nobody deleted it
+    if ugt nl 31
+      cl = 0
+    end
     if ne cl 0
       sp = slice pst 0 cl
       a = call afs_resolve 1 sp
@@ -108,10 +113,25 @@ fn pst_prune plen:i64 !hw
   end
 endfn
 
-; write app inode ino (and below) to NeFS at PST[0..plen); returns the number of failures
-fn pst_push ino:i64 plen:i64 -> i64 !hw
+; write app inode ino to NeFS, after the folders it is in; 0 when that went well
+fn pst_one ino:i64 -> i64 !hw
+  sy = static PSY
+  if ne ino 1
+    p = call vget ino V_PARENT
+    if ne p 1
+      v = call vget p V_VER
+      s = ld64 sy p
+      if ne v s
+        rc = call pst_one p
+        if ne rc 0
+          ret 1
+        end
+      end
+    end
+  end
   pst = static PST
-  fails = 0
+  plen = call vfs_path ino pst
+  v = call vget ino V_VER
   k = call vfs_kind ino
   if eq k 2
     rc = call vfs_mkdir pst plen
@@ -120,28 +140,7 @@ fn pst_push ino:i64 plen:i64 -> i64 !hw
         ret 1
       end
     end
-    for c 2 VMAXINO
-      ck = call vget c V_KIND
-      if ne ck 0
-        cp = call vget c V_PARENT
-        if eq cp ino
-          st8 pst plen 47
-          nn = add plen 1
-          rest = sub 1000 nn
-          t = slice pst nn rest
-          n = call vfs_name c t
-          cl = add nn n
-          r = call pst_push c cl
-          fails = add fails r
-        end
-      end
-    end
-    ret fails
-  end
-  v = call vget ino V_VER
-  sy = static PSY
-  s = ld64 sy ino
-  if eq v s
+    st64 sy ino v
     ret 0
   end
   fd = call vfs_open pst plen 14
@@ -155,8 +154,8 @@ fn pst_push ino:i64 plen:i64 -> i64 !hw
   d = static PSD
   while ult off sz
     n = sub sz off
-    if ugt n 4096
-      n = 4096
+    if ugt n 65536
+      n = 65536
     end
     got = call afs_read ino off d n
     if eq got 0
@@ -177,6 +176,48 @@ fn pst_push ino:i64 plen:i64 -> i64 !hw
   end
   call pst_dbg_path plen ok
   ret 1
+endfn
+
+; write what is new under app folder home; returns the number of failures. When PSQ word 14 is not 0 it stops that many milliseconds after
+; it began to write and sets word 15: what is written has its version in PSY, so the next slice goes on from there
+fn pst_push home:i64 -> i64 !hw
+  sy = static PSY
+  q = static PSQ
+  fails = 0
+  t0 = 0
+  ms = ld64 q 14
+  for i 2 VMAXINO
+    k = call vget i V_KIND
+    if ne k 0
+      v = call vget i V_VER
+      s = ld64 sy i
+      if ne v s
+        u = call vfs_is_under i home
+        if ne u 0
+          now = call ms_now
+          if eq t0 0
+            t0 = now
+          end
+          d = sub now t0
+          if ne ms 0
+            if ugt d ms
+              st64 q 15 1
+              ret fails
+            end
+          end
+          r = call pst_one i
+          fails = add fails r
+        end
+      end
+    end
+  end
+  ret fails
+endfn
+
+; something on the drive did not get into the apps' tree: from now on nothing is removed from the drive for not being in the tree
+fn pst_kept !hw
+  q = static PSQ
+  st64 q 10 1
 endfn
 
 ; read NeFS directory PST[0..plen) into app folder ino
@@ -205,6 +246,8 @@ fn pst_pull ino:i64 plen:i64 !hw
           x = call vfs_make ino nv 2
           if ne x 0
             call pst_pull x cl
+          else
+            call pst_kept
           end
         else
           f = call vfs_make ino nv 1
@@ -212,16 +255,32 @@ fn pst_pull ino:i64 plen:i64 !hw
             fd = call vfs_open pst cl 1
             if ge fd 0
               off = 0
+              lost = 0
               loop
                 n = call vfs_read fd d 4096
                 if le n 0
+                  lost = shr n 63
                   break
                 end
-                call afs_write f off d n
+                g = call afs_write f off d n
+                if ne g n
+                  lost = 1
+                  break
+                end
                 off = add off n
               end
               cc = call vfs_close fd
+              if ne lost 0
+                ; not all of it is here: better no file than half of one, which the next save would write over the whole one
+                x = call vfs_remove f
+                call pst_kept
+              end
+            else
+              x = call vfs_remove f
+              call pst_kept
             end
+          else
+            call pst_kept
           end
         end
       end
@@ -238,21 +297,48 @@ fn pst_mark_all !hw
   end
 endfn
 
-fn pst_sync -> i64 !hw
+; save the files: all of them when ms is 0, else for about ms milliseconds. Returns the number of failures, or -1 when there is more to
+; do. New places are written before old ones are removed: a file that moved is on the drive all the time
+fn pst_sync ms:i64 -> i64 !hw
   pst = static PST
+  q = static PSQ
   st64 pst 0 0x656d6f682f
+  st64 q 14 ms
+  st64 q 15 0
   rc = call vfs_mkdir pst 5
-  call pst_prune 5
   sp = slice pst 0 5
   h = call afs_resolve 1 sp
   fails = 0
   if ne h 0
-    fails = call pst_push h 5
+    fails = call pst_push h
+    over = ld64 q 15
+    if ne over 0
+      ret -1
+    end
+  end
+  gone = ld64 q 11
+  ; what did not fit in the apps' tree when it was read is still on the drive and nowhere else
+  kept = ld64 q 10
+  if ne kept 0
+    gone = 0
+  end
+  if ne gone 0
+    st64 q 11 0
+    call pst_prune 5
+    if ne fails 0
+      ; something old was in the way, or took the room
+      st64 q 14 0
+      fails = call pst_push h
+    end
   end
   s = call vfs_sync
   ; debug console: 'S' + the number of failed files (0 = all written)
   outb 0xe9 83
-  c = add fails 48
+  c = fails
+  if ugt c 9
+    c = 9
+  end
+  c = add c 48
   outb 0xe9 c
   ret fails
 endfn
@@ -520,6 +606,8 @@ fn pst_boot !hw
     end
     call pst_mark_all
     st64 q 1 0
+    st64 q 11 0
+    st64 q 12 0
     outb 0xe9 76
   end
   call lk_start
@@ -969,6 +1057,10 @@ fn pst_tick !hw
   call uw_tick
   call lkf_tick
   now = call ms_now
+  gap = ld64 q 13
+  st64 q 13 now
+  gap = sub now gap
+  gap = udiv gap 5
   lt = ld64 q 9
   d = sub now lt
   if ugt d 2000
@@ -983,14 +1075,38 @@ fn pst_tick !hw
     if ne ver seen
       st64 q 7 ver
       st64 q 8 now
-    else
-      lc = ld64 q 8
-      d = sub now lc
-      if ugt d 1500
-        f = call pst_sync
+      first = ld64 q 12
+      if eq first 0
+        st64 q 12 now
+      end
+    end
+    ; when nothing changed for a second and a half, or something always does: then every ten seconds
+    lc = ld64 q 8
+    d = sub now lc
+    go = 0
+    if ugt d 1500
+      go = 1
+    end
+    first = ld64 q 12
+    d = sub now first
+    if ugt d 10000
+      go = 1
+    end
+    if ne go 0
+      ; a fifth more time between two pictures, on any machine
+      if lt gap 12
+        gap = 12
+      end
+      if gt gap 100
+        gap = 100
+      end
+      f = call pst_sync gap
+      if ge f 0
         st64 q 1 0
+        st64 q 12 0
         if ne f 0
           st64 q 8 now
+          st64 q 12 now
           st64 q 1 1
         end
       end
@@ -1009,7 +1125,7 @@ fn pst_final !hw
   call pst_state_save
   dirty = ld64 q 1
   if ne dirty 0
-    f = call pst_sync
+    f = call pst_sync 0
     st64 q 1 f
   end
 endfn

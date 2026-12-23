@@ -206,8 +206,10 @@ fn edit_save win:i64
   e = static EBUF
   n = as_get(win, E_LEN)
   s = slice e 0 n
-  vfs_trunc(ino, 0)
-  afs_write(ino, 0, s, n)
+  if afs_put(ino, s, n) == 0
+    edit_say(win, AT_NOROOM)
+    ret
+  end
   as_set(win, E_DIRTY, 0)
 endfn
 

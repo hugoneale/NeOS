@@ -294,7 +294,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   kb = vfs_used() / 1024
   b2 = dnum(F_ROWT, bx + 640, ky + 26, kb, ink)
   dk(F_ROWT, bx + 640 + b2 + 4, ky + 26, AT_TM_KB, mut)
-  bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / 1048576, 2), pu_bar(PU_AMBER))
+  bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / VARENA, 2), pu_bar(PU_AMBER))
 endfn
 
 ; Agents tab: the Bedrock specialists (ai/agent*.p, shell/agentui.p). One row each, a Run button that runs the agent's canned

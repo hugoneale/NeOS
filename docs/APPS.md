@@ -30,7 +30,7 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 
 ## File system
 
-`apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). Today it is a RAM tree (1 MiB arena, 160 inodes) seeded with a home folder, documents, pictures and `/etc`, `/system`. The storage thread's NeoFS replaces the bodies of these functions; no app changes.
+`apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). It is a tree in memory (up to 32 MB in 2,046 files and folders, `VARENA` and `VMAXINO`; when it is full the gaps deleted files left are closed), kept on the sealed drive by `shell/persist.p` and seeded with a home folder, documents, pictures and `/etc`, `/system`. An app that replaces a file's whole contents uses `afs_put`: when there is no room it answers 0 and the old contents stay. `tests/test_vfs.py` checks the tree with random steps.
 
 ## What each app does
 

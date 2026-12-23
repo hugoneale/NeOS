@@ -5,9 +5,9 @@
 ;   vfs_find/vfs_make/afs_read/afs_write/vfs_trunc/vfs_remove/afs_rename/vfs_copy/vfs_list/vfs_path/afs_resolve
 const VKIND_FILE 1
 const VKIND_DIR 2
-const VMAXINO 160
+const VMAXINO 2048
 const VSTRIDE 13
-const VARENA 1048576
+const VARENA 33554432
 const V_KIND 0
 const V_PARENT 1
 const V_OFF 2
@@ -18,9 +18,9 @@ const V_NLEN 6
 const V_NAME 7
 const V_VER 11
 const V_FROM 12
-static VN 16640
-static VD 1048576
-static VX 256
+static VN 212992
+static VD 33554432
+static VX 1024
 static VNB 64
 static VNB2 64
 
@@ -50,10 +50,15 @@ fn vfs_time i:i64 -> i64
   ret vget(i, V_TIME)
 endfn
 
-; arena bytes in use (bump pointer lives in VX cell 0)
+; bytes the files take (VX cell 0 is where the next file goes: room given back lies below it until vpack closes the gaps)
 fn vfs_used -> i64
-  x = static VX
-  ret x.u64[0]
+  t = 0
+  for i 2 VMAXINO
+    if vget(i, V_KIND) == VKIND_FILE
+      t += vget(i, V_CAP)
+    end
+  end
+  ret t
 endfn
 
 fn vfs_files -> i64
@@ -91,13 +96,16 @@ endfn
 ; the child of dir called name, or 0
 fn vfs_find dir:i64 name:buf -> i64
   b = static VNB
+  m = len(name)
   for i 1 VMAXINO
-    if vget(i, V_KIND) != 0
-      if vget(i, V_PARENT) == dir
-        n = vfs_name(i, b)
-        s = slice b 0 n
-        if uw_eq(s, n, name, len(name)) != 0
-          ret i
+    if vget(i, V_PARENT) == dir
+      if vget(i, V_KIND) != 0
+        if vget(i, V_NLEN) == m
+          n = vfs_name(i, b)
+          s = slice b 0 n
+          if uw_eq(s, n, name, m) != 0
+            ret i
+          end
         end
       end
     end
@@ -125,15 +133,24 @@ fn vfs_make dir:i64 name:buf kind:i64 -> i64
   if vfs_find(dir, name) != 0
     ret 0
   end
-  id = 0
-  for i 2 VMAXINO
-    if id == 0
-      if vget(i, V_KIND) == 0
-        id = i
-      end
-    end
+  ; not deeper than a path the kernel takes
+  c = dir
+  deep = 0
+  while c > 1
+    c = vget(c, V_PARENT)
+    deep += 1
   end
-  if id == 0
+  if deep > 22
+    ret 0
+  end
+  id = 2
+  while id < VMAXINO
+    if vget(id, V_KIND) == 0
+      break
+    end
+    id += 1
+  end
+  if id >= VMAXINO
     ret 0
   end
   for k 0 VSTRIDE
@@ -145,6 +162,46 @@ fn vfs_make dir:i64 name:buf kind:i64 -> i64
   vsetname(id, name)
   vset(id, V_VER, pst_bump())
   ret id
+endfn
+
+; close the gaps that deleted and moved files left: every file slides down to where the one before it ends
+fn vpack
+  x = static VX
+  d = static VD
+  to = 0
+  from = 0
+  loop
+    ; the first file at or after from
+    id = 0
+    low = VARENA
+    for i 2 VMAXINO
+      if vget(i, V_KIND) == VKIND_FILE
+        if vget(i, V_CAP) > 0
+          o = vget(i, V_OFF)
+          if o >= from
+            if o < low
+              low = o
+              id = i
+            end
+          end
+        end
+      end
+    end
+    if id == 0
+      break
+    end
+    cap = vget(id, V_CAP)
+    from = low + cap
+    if to != low
+      sz = vget(id, V_SIZE)
+      for k 0 sz
+        d[to + k] = d[low + k]
+      end
+      vset(id, V_OFF, to)
+    end
+    to += cap
+  end
+  x.u64[0] = to
 endfn
 
 ; make sure file i can hold cap bytes: move it to the end of the arena when it has to grow; 1 on success
@@ -170,7 +227,12 @@ fn vgrow i:i64 cap:i64 -> i64
     end
   end
   if top + nc > VARENA
-    ret 0
+    if vfs_used() + nc > VARENA
+      ret 0
+    end
+    vpack()
+    top = x.u64[0]
+    off = vget(i, V_OFF)
   end
   sz = vget(i, V_SIZE)
   for k 0 sz
@@ -219,6 +281,19 @@ fn afs_write i:i64 off:i64 src:buf n:i64 -> i64
   ret n
 endfn
 
+; the whole file becomes the n bytes of src. When there is no room for them the old contents stay and the answer is 0
+fn afs_put i:i64 src:buf n:i64 -> i64
+  if vget(i, V_KIND) != VKIND_FILE
+    ret 0
+  end
+  if vgrow(i, n) == 0
+    ret 0
+  end
+  vset(i, V_SIZE, 0)
+  afs_write(i, 0, src, n)
+  ret 1
+endfn
+
 fn vfs_trunc i:i64 n:i64
   if n < vget(i, V_SIZE)
     vset(i, V_SIZE, n)
@@ -241,6 +316,7 @@ fn vfs_remove i:i64 -> i64
     end
   end
   vset(i, V_KIND, 0)
+  pst_drop()
   pst_bump()
   ret 1
 endfn
@@ -255,7 +331,8 @@ fn afs_rename i:i64 name:buf -> i64
     ret 0
   end
   vsetname(i, name)
-  vset(i, V_VER, pst_bump())
+  pst_drop()
+  vfs_touch(i)
   ret 1
 endfn
 
@@ -289,6 +366,7 @@ fn vfs_move i:i64 dir:i64 name:buf -> i64
   end
   vset(i, V_PARENT, dir)
   vsetname(i, name)
+  pst_drop()
   vfs_touch(i)
   ret 1
 endfn
@@ -318,7 +396,10 @@ fn vfs_copy i:i64 dir:i64 name:buf -> i64
   end
   if k == VKIND_FILE
     sz = vget(i, V_SIZE)
-    vgrow(j, sz)
+    if vgrow(j, sz) == 0
+      vset(j, V_KIND, 0)
+      ret 0
+    end
     d = static VD
     s = vget(i, V_OFF)
     t = vget(j, V_OFF)
@@ -355,18 +436,25 @@ fn vfs_list dir:i64 out:buf64 -> i64
       end
     end
   end
-  ; insertion sort
-  for a 1 n
-    v = out[a]
-    b = a
-    while b > 0
-      if vless(v, out[b - 1]) == 0
-        break
+  ; Shell sort: a folder may hold two thousand files and is put in order again for every picture
+  gap = 1
+  while gap * 3 < n
+    gap = gap * 3 + 1
+  end
+  while gap > 0
+    for a gap n
+      v = out[a]
+      b = a
+      while b >= gap
+        if vless(v, out[b - gap]) == 0
+          break
+        end
+        out[b] = out[b - gap]
+        b -= gap
       end
-      out[b] = out[b - 1]
-      b -= 1
+      out[b] = v
     end
-    out[b] = v
+    gap = gap / 3
   end
   ret n
 endfn

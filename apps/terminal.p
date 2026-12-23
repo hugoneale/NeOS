@@ -18,7 +18,7 @@ static TARGS 1056
 static TOUT 256
 static TNAME 64
 static TONE 8
-static TTREE 6400
+static TTREE 98304
 static ATP 32
 const TA_N 0
 const TA_REDIR 130
@@ -182,7 +182,7 @@ endfn
 ; ---------------------------------------------------------------- commands
 fn term_ls win:i64 long:i64 dir:i64
   l = static TTREE
-  s = slice l 0 1280
+  s = slice l 0 16384
   n = vfs_list(dir, s)
   o = static TOUT
   nm = static TNAME
@@ -250,14 +250,14 @@ fn term_tree win:i64 dir:i64 depth:i64
     ret
   end
   l = static TTREE
-  _so = depth * 1280
-  _sl = 1280
+  _so = depth * VMAXINO * 8
+  _sl = 16384
   s = slice l _so _sl
   n = vfs_list(dir, s)
   o = static TOUT
   nm = static TNAME
   for i 0 n
-    ino = l.u64[depth * 160 + i]
+    ino = l.u64[depth * VMAXINO + i]
     _fe = depth * 2
     for q 0 _fe
       o[q] = 32
@@ -1524,7 +1524,7 @@ fn term_complete win:i64
     ret
   end
   l = static TTREE
-  s = slice l 0 1280
+  s = slice l 0 16384
   cnt = vfs_list(as_get(win, T_CWD), s)
   nm = static TNAME
   hit = 0
