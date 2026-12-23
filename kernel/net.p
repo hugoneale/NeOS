@@ -9,7 +9,7 @@ static NARPB 128
 ;   6 lease seconds, 7 ip id, 8 next ephemeral port, 9 echo replies seen, 10 arp next slot, 11 last echo seq,
 ;   12 last echo rtt (ticks), 13 frames in, 14 bad checksums, 15 dhcp xid, 20 next-hop mac (cached by net_prep),
 ;   21 next-hop ok, 22 ping reply wanted id, 23 arp requests answered, 24 icmp echo requests answered,
-;   25 udp datagrams dropped (no socket), 26 tcp segments in, 27 ipv6 packets in
+;   25 udp datagrams dropped (no socket), 26 tcp segments in, 27 ipv6 packets in, 34 a DHCP message is being sent
 const ETH_IP 0x0800
 const ETH_ARP 0x0806
 const ETH_IP6 0x86dd
@@ -385,6 +385,27 @@ fn ip_input n:i64 !hw
 endfn
 
 ; ---- transmit path ----
+; 1 when the address is one NeOS chose itself (169.254.x.y, boot/link.p), not one from a router
+fn net_isown -> i64
+  my = call net_get 0
+  h = shr my 16
+  r = 0
+  if eq h 0xa9fe
+    r = 1
+  end
+  ret r
+endfn
+
+; the sender's address: nothing while asking a router for one (word 34, kernel/dhcp.p)
+fn net_src -> i64
+  my = call net_get 0
+  ask = call net_get 34
+  if ne ask 0
+    my = 0
+  end
+  ret my
+endfn
+
 ; the next hop for dst, or 0 when dst is a broadcast (sent to the broadcast hardware address)
 fn net_hop dst:i64 -> i64
   my = call net_get 0
@@ -496,7 +517,7 @@ fn ip_output proto:i64 dst:i64 plen:i64 -> i64 !hw
   call pt8 t 22 64
   call pt8 t 23 proto
   call pt16 t 24 0
-  my = call net_get 0
+  my = call net_src
   call pt32 t 26 my
   call pt32 t 30 dst
   h = add t 14
@@ -786,7 +807,7 @@ fn udp_send dst:i64 sport:i64 dport:i64 data:i64 ln:i64 -> i64 !hw
   call pt16 u 6 0
   d = add u 8
   call mem_copy d data ln
-  my = call net_get 0
+  my = call net_src
   s = 0
   h = shr my 16
   s = add s h
