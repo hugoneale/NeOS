@@ -290,6 +290,7 @@ fn main -> i64 !os
   ; Wednesday 23 December 2026: the simulator has no clock, and the same day each time keeps its pictures the same
   call shell_day_set 20810
   bad = 0
+  branch = 0
   line = 0
   pos = 0
   while lt pos n
@@ -332,6 +333,48 @@ fn main -> i64 !os
       end
     end
     line = add line 1
+    if eq op 40
+      ; ( ... ): a branch. A copy of the simulator runs the lines up to the ")" and ends there, so many presses can start from
+      ; the same screen without building it again. "B nnnn ssss" on stderr says how branch n ended: 0 is well
+      pid = syscall 57
+      if ne pid 0
+        o2 = static HOUT
+        st32 o2 0 1
+        ws = slice o2 0 0
+        r = syscall 61 pid ws 0
+        v = ld32 o2 0
+        v = and v 0xffff
+        if ne v 0
+          bad = 1
+        end
+        v = call clamp v 0 9999
+        st8 o2 0 66
+        st8 o2 1 32
+        call dec4 o2 2 branch
+        st8 o2 6 32
+        call dec4 o2 7 v
+        st8 o2 11 10
+        ws = slice o2 0 12
+        r = syscall 1 2 ws
+        branch = add branch 1
+        while lt pos n
+          op = ld8 in pos
+          pos = add pos 1
+          if eq op 10
+            line = add line 1
+          end
+          if eq op 41
+            pos = add pos 1
+            line = add line 1
+            break
+          end
+        end
+        op = 0
+      end
+    end
+    if eq op 41
+      ret bad
+    end
     if eq op 77
       call shell_event 1 a bb
     end

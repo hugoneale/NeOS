@@ -22,15 +22,37 @@ def hits(state):
     out = sim(state + ['R', 'L']).stderr.decode().split('\n')
     return [tuple(map(int, l.split())) for l in out if len(l) == 25]
 
-def press(state, x, y, click):
-    mid = ['R', f'M {x} {y}', 'T', 'R']
-    # one picture while the button is down and one after: pressing Clear on an empty calculator changes nothing but must still show the press
-    mid += [f'D {x} {y}', 'T', 'R', 'S', f'U {x} {y}'] if click else ['T', 'R', 'S']
-    p = sim(state + mid + ['T'] * 12 + ['R', 'T'] * 3 + ['S'])
-    return p.returncode, p.stdout
+def frames(out):
+    """the pictures one after the other: width, height and pixels"""
+    i = 0
+    while i < len(out):
+        w, h = map(int, out[i:i + 20].split(b'\n')[1].split()); head = len(b'P6\n%d %d\n255\n' % (w, h))
+        yield np.frombuffer(out, np.uint8, w * h * 3, i + head); i += head + w * h * 3
+
+def presses(state, places):
+    """for each place: None if it crashed, else whether pressing there changed the frame. The simulator branches at the state,
+    twice for each place (sim_linux.p "("): the pointer resting there, and the press"""
+    res = []
+    for at_ in range(0, len(places), 4):                 # a few at a time, or the pictures fill the memory
+        some, script = places[at_:at_ + 4], []
+        for x, y in some:
+            to = ['R', f'M {x} {y}', 'T', 'R']; rest = ['T'] * 12 + ['R', 'T'] * 3 + ['S', ')']
+            # one picture while the button is down and one after: pressing Clear on an empty calculator changes nothing but must still show the press
+            script += ['('] + to + ['T', 'R', 'S'] + rest + ['('] + to + [f'D {x} {y}', 'T', 'R', 'S', f'U {x} {y}'] + rest
+        p = sim(state + script)
+        ends = [int(l.split()[2]) for l in p.stderr.decode().split('\n') if l.startswith('B ')]
+        assert len(ends) == 2 * len(some), p.stderr[-300:]
+        if any(ends):                                    # which picture is whose is only sure when all are there
+            res += [None if ends[2 * i] or ends[2 * i + 1] else True for i in range(len(some))] if len(some) == 1 else [r for q in some for r in presses(state, [q])]
+            continue
+        f = frames(p.stdout)
+        for _ in some:
+            a, b = [next(f), next(f)], [next(f), next(f)]
+            res.append(any(len(u) != len(v) or int(np.abs(u.astype(np.int16) - v).max()) > 2 for u, v in zip(a, b)))
+    return res
 
 def app(name): return Sc().app(name).t(10).c
-def then(cmds, x, y): return cmds + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 14      # a panel has slid all the way in
+def then(before, x, y): return before + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 10      # a panel has slid all the way in
 
 def at(state, ident, win=0):
     """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""
@@ -39,11 +61,18 @@ def at(state, ident, win=0):
             return x + w // 2, y + h // 2
     raise SystemExit(f'control {win}:{ident} is not on the screen')
 
-def go(state, *path):
-    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window"""
-    for p in path:
-        state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
-    return state + ['T', 'R'] * 10          # a side panel has to come to rest, or its buttons are read where they no longer are
+class go:
+    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window.
+    Worked out when it is first needed (cmds), because finding a control means drawing the screen it is on"""
+    def __init__(self, state, *path): self.state, self.path, self.done = state, path, None
+    def get(self):
+        if self.done is None:
+            state = cmds(self.state)
+            for p in self.path:
+                state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
+            self.done = state
+        return self.done
+def cmds(state): return state.get() if isinstance(state, go) else state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
 SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
@@ -89,21 +118,12 @@ SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                  
 # nothing to change by design: the text of the terminal, and the only wipe rule that can be chosen until the others are built
 NO_CHANGE = {('vega', 1), ('vega', 10), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 
-def changed(state, x, y):
-    """None if it crashed, else whether the press changed the frame"""
-    a, b = press(state, x, y, False), press(state, x, y, True)
-    if a[0] != 0 or b[0] != 0: return None
-    if len(a[1]) != len(b[1]): return True               # another screen size
-    a, b = (np.frombuffer(f[1], np.uint8).astype(np.int16) for f in (a, b))
-    return int(np.abs(a - b).max()) > 2
-
 def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
 
 def walk(name):
-    state, bad, small, n = STATES[name], [], [], 0
+    state, bad, small, n, todo = cmds(STATES[name]), [], [], 0, []
     rows = hits(state)
-    off = [r[1:] for r in rows if r[0] & 4095 >= 1024]
     for k, x, y, w, h in rows:
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
@@ -119,14 +139,19 @@ def walk(name):
         cx, cy = x + w // 2, y + h // 2
         if (name, ident) in NO_CHANGE or top(rows, cx, cy) & 4095 >= 1024:
             continue                                  # a dimmed cover lies over it
-        ok = changed(state, cx, cy)
-        for other in SECOND.get(name, []) if ok is False else []:
-            there = [r for r in hits(other) if r[0] == k]
-            if there and not ok:
-                _, x2, y2, w2, h2 = there[-1]
-                ok = changed(other, x2 + w2 // 2, y2 + h2 // 2)
-        if ok is None: bad.append((k >> 12, ident, x, y, w, h, 'crash'))
-        elif not ok: bad.append((k >> 12, ident, x, y, w, h, 'nothing changed'))
+        todo.append(((k, x, y, w, h), (cx, cy)))
+    dead = []
+    for (row, _), ok in zip(todo, presses(state, [at_ for _, at_ in todo])):
+        if ok is None: bad.append((row[0] >> 12, row[0] & 4095, *row[1:], 'crash'))
+        elif not ok: dead.append(row)
+    for other in SECOND.get(name, []) if dead else []:
+        other = cmds(other); there = {r[0]: r for r in hits(other)}
+        again = [r for r in dead if r[0] in there]
+        spots = [(x + w // 2, y + h // 2) for _, x, y, w, h in (there[r[0]] for r in again)]
+        for row, ok in zip(again, presses(other, spots)):
+            if ok is None: bad.append((row[0] >> 12, row[0] & 4095, *row[1:], 'crash'))
+            if ok is not False: dead.remove(row)
+    bad += [(row[0] >> 12, row[0] & 4095, *row[1:], 'nothing changed') for row in dead]
     return name, n, bad, small
 
 BASE = set(hits([]))
@@ -136,7 +161,7 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
     for name, n, bad, small in pool.map(walk, names):
         ok = not bad and not small
         fails += not ok
-        print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n))
+        print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n), flush=True)
         for b in bad: print('     dead: window %d id %d at %d,%d %dx%d (%s)' % b)
         for s in small: print('     small: window %d id %d is %dx%d' % s)
 print('controls: all passed' if not fails else f'controls: {fails} states failed')

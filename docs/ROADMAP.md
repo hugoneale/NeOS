@@ -95,6 +95,22 @@ end in **NeOS 1.0**. Stages 7 to 10 are its phases G to L.
 
 Two points where this plan follows Hugo's later decisions and not the document: the language is P-Type, not Rust, and a drive is never wiped by default.
 
+## The interface of Milestone 2
+
+Hugo's five pictures of 23 December are the target. `docs/DESIGN.md` holds the rules drawn from them.
+
+| Wanted | Where | Check |
+|---|---|---|
+| Panels that slide in from either side, become windows and go back, and stay on top | `shell/wm.p`, `apps/panels.p` | `tests/test_motion.py`, `tests/test_controls.py` |
+| Hive Core, System Resources and Tasks, VEGA and agent chats, Jepa and kernel, Devices, Personalise, Quick settings | `apps/panels.p` | every control pressed in `tests/test_controls.py` |
+| Menu bar, bottom bar and app drawer with file previews | `shell/desk.p` | the same test, and `tests/test_contrast.py` for the text |
+| A slow lava lamp in clear glass, on the processor and on a graphics card | `shell/lava.p`, `tools/bake_knot.py`, `gpu/` | `tests/test_gpu.py` |
+| Files as pictured, Notes, Calendar, Audio Mixer, Disk Utility | `apps/` | `tests/test_apps.py` |
+| Agents change the look from inside Hive, on trial, with undo | `apps/look.p`, `docs/LOOK.md` | `tests/test_apps.py` |
+
+Drawn differently from the pictures, because nothing invented is shown: the agents are the real ones, the battery is a mains sign until
+stage 4.8 can read one, the account shows a letter until it has a photo, and apps that do not exist yet have no icon.
+
 ## Stage 3. Apps apart from the kernel
 
 | # | Step | Check | Size |
