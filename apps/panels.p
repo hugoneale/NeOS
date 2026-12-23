@@ -921,13 +921,14 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(3, bx + bw - 92, foot + 14, 42, AT_PN_PREV)
     btn(4, bx + bw - 42, foot + 14, 42, AT_PN_NEXT)
   end
-  half = (fw - 12) / 2
+  ; the longer word gets the wider button
+  half = (fw - 12) / 2 + 12
   btn(2, bx, foot + 14, half, AT_PN_OPENTM)
   k = AT_PN_QUITALL
   if as_get(win, PN_SURE) != 0
     k = AT_PN_QUITSURE
   end
-  btn(5, bx + half + 12, foot + 14, half, k)
+  btn(5, bx + half + 12, foot + 14, fw - half - 12, k)
 endfn
 
 fn res_key win:i64 c:i64
