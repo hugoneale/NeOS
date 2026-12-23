@@ -133,7 +133,7 @@ fn desk_topleft
   W = gget(G_W)
   desk_bar(BARX, BARY, W - 2 * BARX, BARH)
   mx = static MX
-  img(I_GMARK, BARX + 18, BARY + 7, I_GMARK_W, I_GMARK_H, 256)
+  brand(BARX + 18, BARY + 7, 0)
   ux_hit(UX_MENUT, BARX, BARY, 72, BARH)
   mx.u64[0] = BARX
   r = t_btn(BARX + 80, BARY + 14, k, ink)
@@ -257,7 +257,7 @@ fn desk_notes
   h = imax(n, 1) * 56 + 56
   x = gget(G_W) - BARX - 360
   y = TOPH + 6
-  desk_panel(x, y, 360, h, 214)
+  desk_panel(x, y, 360, h, 240)
   ux_hit(UX_BLOCK, x, y, 360, h)
   dk(F_BTN, x + 18, y + 16, AT_NT_TITLE, th_ink())
   yy = y + 48
@@ -331,7 +331,7 @@ endfn
 fn desk_vol
   x = vol_x()
   y = TOPH + 6
-  desk_panel(x, y, 300, 206, 214)
+  desk_panel(x, y, 300, 206, 240)
   ux_hit(UX_BLOCK, x, y, 300, 206)
   was = cw()
   cw_set(0)
@@ -569,7 +569,12 @@ fn desk_bottom
     if drawer != 0
       rrect(sx + 42, y + 18, 2, 22, pk(0, th_ink(), 256))
     end
-    r = t_body(sx + 46, y + 19, T_SEARCH, mut)
+    k = T_SEARCH
+    if utw(F_BODY, k) > bw - 60
+      ; a small screen: the short form
+      k = T_M_SEARCH
+    end
+    r = t_body(sx + 46, y + 19, k, mut)
   else
     q = static QB
     s = slice q 0 ql
@@ -591,7 +596,15 @@ fn desk_bottom
   if pn_shown(A_RES) != 0
     rrect(lx - 8, y + 5, 124, 48, pk(10, ink, 56))
   end
-  r = utx(F_SMALL, F_SMALL_ASC, lx, y + 8, T_LOAD, ink)
+  r = utx(F_TINY, F_TINY_ASC, lx, y + 9, T_LOAD, ink)
+  mx1 = lx + 108 - utw(F_TINY, T_MEM)
+  if sys_get(SYS_OK) != 0
+    ; with their numbers, in percent
+    r = dnum(F_TINY, lx + utw(F_TINY, T_LOAD) + 5, y + 9, clamp(sys_get(SYS_LOAD), 0, 100), ink)
+    mx1 -= 20
+    r = dnum(F_TINY, lx + 92, y + 9, clamp(sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1), 0, 99), ink)
+  end
+  r = utx(F_TINY, F_TINY_ASC, mx1, y + 9, T_MEM, ink)
   if sys_get(SYS_OK) != 0
     mem = sys_get(SYS_RAMUSED) * 20 / imax(sys_get(SYS_RAM), 1)
     rrect(lx, y + 50 - mem, 108, mem + 1, pk(0, ink, 60))
@@ -956,7 +969,7 @@ fn draw_start fb:buf
   mut = th_muted()
   x = sp_x()
   y = sp_y() + mo_px(mo.st_oy)
-  desk_panel(x, y, SP_W, SP_H, 214)
+  desk_panel(x, y, SP_W, SP_H, 240)
   ux_hit(UX_BLOCK, x, y, SP_W, SP_H)
   ql = gget(G_QLEN)
   tab = gget(G_DTAB)
@@ -1009,7 +1022,7 @@ fn draw_start fb:buf
           a = A_FILES
         end
         cx = bx + i * 148
-        rrect(cx, top + 30, 136, 90, pk(10, 0xffffff, 120))
+        lifted(cx, top + 30, 136, 90, 10)
         rrect(cx + 1, top + 31, 134, 88, pk(9, th_card(), 170))
         app_tile(a, cx + 45, top + 40, 46)
         utc(F_SMALL, F_SMALL_ASC, cx + 68, top + 94, app_short(a), ink)

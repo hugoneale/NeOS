@@ -51,13 +51,13 @@ def quiet(q):
     n = q.count('.'); t = time.time()
     while q.count('.') < n + 6 and time.time() - t < 60: time.sleep(0.1)       # the password check stops the desktop for as long as it takes
 def change(q, *words):
-    click(q, 800, 412)
+    click(q, 972, 424)
     for i, w in enumerate(words): q.typ(w); q.press('tab' if i < 2 else 'ret', settle=0.3)
 q = Q(S, kernel=OS, extra=['-device', 'qemu-xhci', '-device', 'usb-tablet'])      # from Settings
 try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(PW); q.press('ret'); q.wait_for('p1', 1, 120); time.sleep(12)
     q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4)
-    click(q, 276, 496); click(q, 700, 356); h = head(S); key = ns.unlock(h, PW.encode())
+    click(q, 276, 496); click(q, 1040, 350); h = head(S); key = ns.unlock(h, PW.encode())
     change(q, 'not-the-password', NEW, NEW); time.sleep(4); quiet(q); q.shot('build/wipe-drive.ppm')
     check(head(S) == h, 'a new drive password needs the current one')
     change(q, PW, NEW, NEW)
@@ -73,9 +73,9 @@ try:
     q.wait_for('A', 1, 60); time.sleep(1); wrong_old = (q.typ(PW), q.press('ret'), until(q, 'A', 2))[2]
     q.typ(NEW); q.press('ret'); check(wrong_old and until(q, 'p1', t=120), 'the next start asks for the new one'); time.sleep(12)
     q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4)
-    click(q, 276, 312); click(q, 560, 372); click(q, 810, 374); q.typ(ACC); q.shot('build/wipe-erase.ppm')
+    click(q, 276, 312); click(q, 560, 390); click(q, 872, 390); q.typ(ACC); q.shot('build/wipe-erase.ppm')
     check(pol(S)[1] == 2 and 'Z' not in q.dbg(), 'choosing to erase by hand erases nothing yet')
-    click(q, 980, 374, 0); check(until(q, 'Z', t=20), 'Erase this drive destroys the key'); time.sleep(1)
+    click(q, 1046, 390, 0); check(until(q, 'Z', t=20), 'Erase this drive destroys the key'); time.sleep(1)
 finally: q.close()
 check(head(S) == bytes(512), 'nothing is left of the header then')
 

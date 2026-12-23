@@ -258,3 +258,34 @@ fn veil_side x:i64 y:i64 w:i64 h:i64 ca:i64
     i += n
   end
 endfn
+
+; the NeOS mark, flat crimson on a pale tile, so it is the same red on every wallpaper. k: 0 for a bar (44 x 34), 1 beside a
+; heading (54 x 42), 2 large (144 x 110). The mark itself is assets/src/neos-mark-flat.svg and is never recoloured
+fn brand x:i64 y:i64 k:i64
+  o = I_MARK22
+  w = I_MARK22_W
+  h = I_MARK22_H
+  px = 7
+  py = 6
+  r = 10
+  if k == 1
+    o = I_MARK30
+    w = I_MARK30_W
+    h = I_MARK30_H
+    r = 12
+  end
+  if k == 2
+    o = I_MARK86
+    w = I_MARK86_W
+    h = I_MARK86_H
+    px = 14
+    py = 12
+    r = 24
+  end
+  tw = w + 2 * px
+  th = h + 2 * py
+  raise(x, y, tw, th, r, 1)
+  rrect(x, y, tw, th, pk(r, 0xfffafa, 256))
+  veil(x, y, tw, th, r, 26 << 24 | 0xc98a96)
+  img(o, x + px, y + py, w, h, 256)
+endfn

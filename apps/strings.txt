@@ -271,10 +271,10 @@ ST_LANG_V|English
 ST_KEYB|Keyboard
 ST_KEYB_V|US layout
 ST_USER|Account
-ST_USER_V|Neo (administrator)
+ST_USER_V|Administrator of this computer
 ST_PW|Change password
-ST_PW_D|The password you sign in with. The drive keeps its own.
-ST_DP_D|Asked for when the computer starts. Without it, nothing on the drive can be read.
+ST_PW_D|What you sign in with. The drive has its own.
+ST_DP_D|Asked for when the computer starts.
 ST_PW_W0|Sign-in password
 ST_PW_W1|Drive password
 ST_DP_SHORT|Use at least 8 characters
@@ -299,7 +299,7 @@ ST_VER|Version 0.5.0
 ST_PTYPE|Built with P-Type 1.1
 ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
 ST_DRIVE|Drive
-ST_DRIVE_V|NeSecure: ChaCha20-256, SHA-256 key stretching
+ST_DRIVE_V|NeSecure: ChaCha20-256, keys made with Argon2id
 ST_HOST|Hostname
 ST_HOST_V|neos
 ST_CPU|Architecture
@@ -372,6 +372,7 @@ PN_MB| MB
 PN_GB| GB
 PN_MS| ms
 PN_PAGES| pages
+PN_PAGE1| page
 NT_TITLE|Needs you now
 NT_NONE|Nothing. Questions and warnings show here.
 NT_0|An agent asks for your yes or no
@@ -406,7 +407,7 @@ PN_ORCH2| agents • on this computer
 PN_LOCALC|Local
 PN_VJOB|Answers and runs NeOS — 
 PN_VREADY|Ready
-PN_VSHORT|short commands only
+PN_VSHORT|short commands
 PN_PCT| %
 PN_PCTSEP| %, 
 PN_SEP|, 
@@ -548,6 +549,9 @@ PN_Q1|Devices
 PN_Q2|Personalise
 PN_Q3|All settings
 PN_VNONE|No language model here, short commands work
+PN_VSAY0|Make it look like paper
+PN_VSAY1|Make it look like midnight
+PN_VSAY2|Make it look like Windows XP
 PN_VTRY|Try: make it look like paper
 PN_SEND|Send
 PN_TRIAL|Keep this look? It goes back in 
