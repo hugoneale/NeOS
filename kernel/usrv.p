@@ -11,6 +11,7 @@
 ;  14 write(h, ptr, len, off)
 ;  15 size(h)
 ;  16 args(ptr, len)                       the words it was started with
+;  17 to 20                                messages between programs (kernel/umsg.p)
 ;
 ; A call that has to wait leaves its request here, and the thread sleeps. When it is woken the call is asked again with the same
 ; registers (syscall_dispatch steps back to the `int 0x80`) and finds the answer.
@@ -203,7 +204,8 @@ fn usrv_event pid:i64 k:i64 a:i64 b:i64 c:i64 -> i64 !hw
   ret r
 endfn
 
-; let the process use the path (a directory with its last "/": everything below it) with rights 1 read, 2 write. 1 when noted
+; let the process use the path (a directory with its last "/": everything below it) with rights 1 read, 2 write; for
+; the name of a program ("/run/<name>") 4 may link to it, 8 answers to it. 1 when noted
 fn usrv_grant pid:i64 path:buf n:i64 rights:i64 -> i64
   if ugt n UPATH
     ret 0
@@ -433,6 +435,10 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
     end
     ret r
   end
+  if uge nr SYS_LNEW
+    r = call umsg_call pid nr f
+    ret r
+  end
   if eq nr SYS_WINOPEN
     m = call uv_get pid UV_MAY
     m = and m MAY_WINDOW
@@ -480,6 +486,15 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
       ret E_INVAL
     end
     if eq h t
+      u = static UTX
+      n = call umsg_event pid u
+      if ne n 0
+        e = call ucopy_out pid a1 u 32
+        if lt e 0
+          ret e
+        end
+        ret 1
+      end
       if eq a3 0
         ret 0
       end

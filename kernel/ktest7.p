@@ -94,6 +94,74 @@ fn u_path b:buf w:i64 -> i64
   ret 7
 endfn
 
+; user image id with right rt to the name "/run/t", and k words' worth of arguments
+fn um_start id:i64 rt:i64 k:i64 -> i64 !hw
+  f = call irq_save
+  p = call proc_create id -1
+  if gt p 0
+    b = static UTX
+    st64 b 0 0x742f6e75722f
+    if ne rt 0
+      g = call usrv_grant p b 6 rt
+    end
+    call usrv_args p b k
+  end
+  call irq_restore f
+  ret p
+endfn
+
+fn umsg_tests !hw
+  ; both at once, several times: on more than one processor they meet at a different point each time
+  ok = 1
+  for i 0 3
+    s = call um_start UI_MSERV MAY_ANSWER 0
+    c = call um_start UI_MCLI MAY_LINK 0
+    a = call proc_wait c 600
+    b = call proc_wait s 600
+    if ne a 0
+      ok = 0
+    end
+    if ne b 9
+      ok = 0
+    end
+    if eq ok 0
+      a = sub 0 a
+      call kdec a
+      call putc 32
+      b = sub 0 b
+      call kdec b
+      call knl
+      break
+    end
+  end
+  call t_begin ok
+  call pr_T_UMSG
+  call knl
+  c = call um_start UI_MCLI MAY_LINK 0
+  r = call proc_wait c 600
+  ok = 0
+  if eq r E_NOENT
+    ok = 1
+  end
+  s = call um_start UI_MSERV MAY_ANSWER 0
+  ; may read and write files of that name, but not link to it
+  c = call um_start UI_MCLI 3 0
+  r = call proc_wait c 600
+  if ne r E_ACCES
+    ok = 0
+  end
+  c = call um_start UI_MCLI MAY_LINK 1
+  call sched_sleep 5
+  call proc_kill s -5
+  r = call proc_wait c 600
+  if ne r E_PIPE
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_UMSGNO
+  call knl
+endfn
+
 fn usrv_tests !hw
   b = static UTX
   p = call proc_create UI_WIN 0
@@ -297,6 +365,7 @@ fn u_tests !hw
   call pr_T_UNAP
   call knl
   call usrv_tests
+  call umsg_tests
   ; four CPU-bound processes at once, free to run anywhere
   n = call ncpu
   a0 = call proc_create UI_SPIN -1

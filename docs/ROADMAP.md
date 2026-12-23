@@ -100,7 +100,7 @@ Two points where this plan follows Hugo's later decisions and not the document: 
 | # | Step | Check | Size |
 |---|---|---|---|
 | 3.1 | Program loader: run a user program from a NeFS file **Done.** | save a program, run it from the Terminal | M |
-| 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities **Done for windows, events and files; sending messages between programs is still to come.** | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
+| 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities **Done.** | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
 | 3.3 | Move the apps out one at a time, Calculator first **Calculator done; the others follow.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
 | 3.4 | Move the drivers, file system and network stack out as services | kill the network service: it restarts, and nothing else stops | L |
 | 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs; kernel stops and agents still use their own.** | force a crash, restart, read the report in the OS | M |

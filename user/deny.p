@@ -31,5 +31,12 @@ fn main -> i64 !hw !os
   if ne r -14
     ret 5
   end
+  ; a link to another program
+  st64 b 0 0x742f6e75722f
+  p = slice b 0 6
+  r = syscall 17 p
+  if ne r -13
+    ret 6
+  end
   ret 0
 endfn
