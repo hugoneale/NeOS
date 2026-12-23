@@ -293,6 +293,7 @@ fn glass_gpu x:i64 y:i64 w:i64 h:i64 B:i64
 endfn
 
 fn glass fb:buf x:i64 y:i64 w:i64 h:i64
+  cur_area(x, y, w, h, CU_ARROW)
   W = gget(G_W)
   H = gget(G_H)
   r = fxget(FX_RAD)

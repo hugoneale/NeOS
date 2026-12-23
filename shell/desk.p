@@ -48,12 +48,12 @@ endfn
 ; a sheet of light frosted glass (dark in dark mode)
 fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
   fb = static FB
-  fx_rect(x, y, w, h, 14)
-  glass_shadow(fb, 6, 22, 80)
+  raise(x, y, w, h, 14, 4)
   fxset(FX_STR, 420)
   material(ui_glass(), a, 3, 2, 14)
   fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
+  sheet_depth(x, y, w, h, a)
 endfn
 
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
@@ -75,11 +75,16 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   if ss_get(S_CONTRAST) != 0
     tint = 0x3a1a24
   end
-  fx_rect(x, y, w, h, 14)
-  glass_shadow(fb, 4, 16, 60)
+  raise(x, y, w, h, 14, 3)
   material(tint, a, 3, 2, 14)
   fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
+  ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
+  if bar_ink() == 0xffffff
+    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | 0x2a0c16)
+  else
+    veil(x, y, w, h, 14, 60 << 40 | 0xffffff)
+  end
 endfn
 ; a text button; hot = filled with the accent
 fn desk_btn id:i64 x:i64 y:i64 w:i64 k:i64
@@ -572,6 +577,7 @@ fn desk_bottom
     rrect(sx + 48 + v, y + 18, 2, 22, pk(0, th_ink(), 256))
   end
   ux_hit(UX_SEARCH, sx, y + 9, bw, 40)
+  cur_area(sx, y + 9, bw, 40, CU_TEXT)
   ; the clock
   cn = clock_str()
   b = static TBC

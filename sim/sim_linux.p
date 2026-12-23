@@ -483,6 +483,14 @@ fn main -> i64 !os
         v = sub v 1
         v = call tk_get v bb
       end
+      if eq a 16
+        ; E 16 0 value: the shape of the mouse pointer (CU_ in shell/cursor.p)
+        v = call cur_kind
+      end
+      if eq a 17
+        ; E 17 0 value: the step of first-time setup
+        v = call gget G_STEP
+      end
       if lt a 8
         f = a
         if eq f 1

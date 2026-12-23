@@ -1,0 +1,76 @@
+IP_S0|Welcome
+IP_S1|Disk
+IP_S2|Erase
+IP_S3|Password
+IP_S4|Protection
+IP_S5|Install
+IP_FOOT|NeOS Installer
+IP_T0|Install NeOS
+IP_D0|This puts NeOS on a disk of this computer. It takes a few minutes.
+IP_T1|Choose a disk
+IP_D1|NeOS takes the whole disk. Nothing changes until you confirm.
+IP_T2|Erase this disk?
+IP_D2|Everything on it is deleted and cannot be brought back.
+IP_T3|Choose the drive password
+IP_D3|NeSecure asks for it every time this computer starts.
+IP_T4|Type it again
+IP_D4|To be sure it is the one you meant.
+IP_T5|Protection
+IP_D5|What happens when somebody types a wrong password?
+IP_T6|How many tries?
+IP_D6|After this many wrong passwords in a row the drive is wiped.
+IP_T7|Installing NeOS
+IP_D7|Leave the computer switched on until this is done.
+IP_T8|NeOS is installed
+IP_D8|Take out the disc or USB stick, then restart.
+IP_T9|The installation did not finish
+IP_D9|The disk may not start until you install again.
+IP_T10|No disk found
+IP_D10|NeOS knows virtio, SATA, NVMe and IDE disks.
+IP_T11|This disc is not complete
+IP_D11|Parts of NeOS are missing on it. Download it again.
+IP_W0|A boot loader and a small start partition
+IP_W1|NeOS itself, with recovery (Bedrock)
+IP_W2|A drive sealed with your password
+IP_WD0|For new (UEFI) and older (BIOS) computers
+IP_WD1|The system, its apps and what repairs it
+IP_WD2|NeSecure encrypts everything you save
+IP_K1|Virtual disk
+IP_K2|SATA disk
+IP_K3|NVMe drive
+IP_K4|IDE disk
+IP_DISK|Disk
+IP_MIB|MiB
+IP_GIB|GiB
+IP_SMALL|Too small. NeOS needs at least 64 MiB.
+IP_FITS|Everything on it will be erased.
+IP_MORE|More disks: type the number of the one you want.
+IP_TYPE|Type ERASE in capital letters to go on
+IP_WORD|ERASE
+IP_LOST|Nobody can reset it. If you forget it, what is on the drive is lost.
+IP_PWH|8 to 63 characters
+IP_NH|1 to 99. The usual is 10.
+IP_P0|Never wipe
+IP_P1|Wipe after a number of tries
+IP_P2|Wipe only when I switch it on
+IP_PD0|Each wrong password makes the next try wait longer.
+IP_PD1|You choose how many wrong passwords in a row it takes.
+IP_PD2|The owner arms it later. Until then nothing is wiped.
+IP_X1|Clear the old start data
+IP_X2|Write the boot loader
+IP_X3|Format the start partition
+IP_X4|Copy NeOS
+IP_X5|Write apps, pictures and recovery
+IP_X6|Seal the drive with your password
+IP_X7|Check everything that was written
+IP_X8|Write the partition table
+IP_BGO|Choose a disk
+IP_BER|Erase and go on
+IP_BIN|Install
+IP_BRE|Restart
+IP_BAG|Start again
+IP_BLO|Look again
+IP_NPICK|That disk cannot be used. Choose another one.
+IP_NERASE|That was not ERASE, so nothing was changed.
+IP_NSHORT|The password needs 8 to 63 characters.
+IP_NDIFF|The two passwords were not the same. Choose it again.

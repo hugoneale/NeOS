@@ -39,6 +39,8 @@ static TIN 64
 static TL 11520
 static BRIMG 65536
 static TP 256
+; small text on the light sheets: darker than MUTED, 8:1
+const BODYC 0x5a3a40
 ; card geometry of the NeSecure screens
 const CX 680
 const CY 250
@@ -80,18 +82,24 @@ fn restore x:i64 y:i64 w:i64 h:i64
   end
 endfn
 
+; the lava, standing still, with the shade that sign-in has over it (docs/DESIGN.md, section 9)
 fn draw_base
   call fx_init SW SH
-  call facet_bg
-  call blush 1920 0 760 0xf7c9d2 200
-  call blush 0 1080 680 0xf9d6dc 170
+  call gset G_W SW
+  call gset G_H SH
+  call gfx_size SW SH
+  fb = static FB
+  call lv_draw fb 0
+  hh = shr SH 1
+  call veil 0 0 SW hh 0 0xaa006414050a
+  call veil 0 hh SW hh 0 0x6400be14050a
 endfn
 
 ; top status bar in mono, with a hairline under it
 fn topbar kl:i64 kr:i64
-  w = call tx F_MONO 36 36 kl 0x5a3a40
-  call txr F_MONO 1884 36 kr 0x5a3a40
-  call rr 0 58 1920 1 0 0xffebd5da
+  w = call tx F_MONO 36 36 kl WHITE
+  call txr F_MONO 1884 36 kr WHITE
+  call rr 0 58 1920 1 0 0x50ffffff
 endfn
 
 ; floating hint pill at the bottom of the screen
@@ -100,8 +108,8 @@ fn bottom_pill k:i64
   pw = add w 64
   hw = shr pw 1
   x = sub 960 hw
-  call ncard x 1006 pw 48 24
-  call txc F_MONO 960 1036 k 0x5a3a40
+  call ws_glass x 1006 pw 48 24 226
+  call txc F_MONO 960 1036 k WHITE
 endfn
 
 ; an image centred on cx
@@ -112,8 +120,10 @@ fn img_c ofs:i64 cx:i64 y:i64 w:i64 h:i64
 endfn
 
 fn nbutton x:i64 y:i64 w:i64 k:i64
-  call glow x y w 52 26 CHERRY
-  call pill_grad x y w 52 26
+  call raise x y w 52 14 1
+  c = call pk 14 CHERRY 256
+  call rrect x y w 52 c
+  call veil x y w 52 14 0x26000000
   hw = shr w 1
   cx = add x hw
   by = add y 33
@@ -123,10 +133,16 @@ endfn
 ; ---------------------------------------------------------------- NeSecure
 fn sec_card tk:i64 sk:i64
   call topbar T_BAR_SEC_L T_BAR_SEC_R
-  call ncard CX CY CW CH 24
+  x = sub CX 12
+  y = sub CY 12
+  w = add CW 24
+  h = add CH 24
+  call raise x y w h 28 4
+  call ws_glass x y w h 28 226
+  call ws_sheet CX CY CW CH 18
   call img_c I_MARK86 960 294 I_MARK86_W I_MARK86_H
-  call txc F_H2 960 432 tk INK
-  call txc F_BODY 960 468 sk MUTED
+  call txc F_H1 960 432 tk INK
+  call txc F_BODY 960 470 sk BODYC
 endfn
 
 fn pw_static first:i64
@@ -145,7 +161,7 @@ fn pw_static first:i64
   end
   call sec_card tk sk
   call nbutton 740 650 440 bk
-  call txc F_TINY 960 760 T_PQ MUTED
+  call txc F_SMALL 960 760 T_PQ BODYC
   call bottom_pill T_HINT_PW
 endfn
 
@@ -166,25 +182,22 @@ fn pw_dyn n:i64 ph:i64
   sh = call shake_x
   x = add 740 sh
   e = call sget S_ERR
-  ring = 0xffebd5da
-  if ne e 0
-    ring = 0xffc8102e
-  end
-  call rr x 510 440 56 28 ring
-  x1 = add x 1
-  call rr x1 511 438 54 27 0xffffffff
-  cx = add x 30
+  call ws_field x 510 440 21
+  cx = add x 58
   for i 0 n
-    call disc_aa cx 538 6 INK
-    cx = add cx 20
+    if ge i 19
+      break
+    end
+    call disc_aa cx 536 6 INK
+    cx = add cx 19
   end
   if eq ph 0
-    c2 = sub cx 9
-    call rr c2 524 2 28 1 0xffc8102e
+    c2 = sub cx 8
+    call rr c2 522 2 28 1 0xffc8102e
   end
   if ne e 0
     e = sub e 1
-    call txc F_BODY 960 598 e CHERRY
+    call txc F_BTN 960 598 e 0xa30c24
   end
 endfn
 
@@ -198,7 +211,7 @@ endfn
 
 fn enc_static
   call sec_card T_ENCRYPTING T_ENCSUB
-  call txc F_TINY 960 760 T_PQ MUTED
+  call txc F_SMALL 960 760 T_PQ BODYC
 endfn
 
 ; dynamic: bar and percentage. rectangle 730,500 .. 1190,580
@@ -210,7 +223,7 @@ fn enc_dyn pct:i64
   w = call tbuf_w F_MONO s
   hw = shr w 1
   x = sub 960 hw
-  w = call tbuf F_MONO x 566 s MUTED
+  w = call tbuf F_MONO x 566 s BODYC
 endfn
 
 fn put_num b:buf n:i64 -> i64
@@ -244,14 +257,16 @@ fn work_static act:i64
   end
   call sec_card tk T_STRETCH
   call pbar 740 520 440 8 64
-  call txc F_TINY 960 760 T_PQ MUTED
+  call txc F_SMALL 960 760 T_PQ BODYC
 endfn
 
 fn msg_static tk:i64 sk:i64
-  call ncard 720 330 480 360 24
+  call raise 708 318 504 384 28 4
+  call ws_glass 708 318 504 384 28 226
+  call ws_sheet 720 330 480 360 18
   call img_c I_MARK86 960 380 I_MARK86_W I_MARK86_H
-  call txc F_H2 960 540 tk INK
-  call txc F_BODY 960 580 sk MUTED
+  call txc F_H1 960 540 tk INK
+  call txc F_BODY 960 582 sk BODYC
 endfn
 
 ; ---------------------------------------------------------------- NeoBoot menu
@@ -259,16 +274,20 @@ fn menu_row i:i64 sel:i64 nk:i64 sk:i64 cd:i64
   y = mul i 106
   y = add y 398
   tc = INK
-  sc = MUTED
+  sc = BODYC
+  call raise 586 y 748 92 16 1
   if eq i sel
-    call glow 586 y 748 92 16 CHERRY
-    call pill_grad 586 y 748 92 16
+    c = call pk 16 CHERRY 256
+    call rrect 586 y 748 92 c
+    call veil 586 y 748 92 16 0x26000000
     tc = WHITE
-    sc = 0xffe3e8
+    sc = WHITE
     ty = add y 56
     w = call glyph F_ROWT 134 614 ty WHITE
   else
-    call row_card 586 y 748 92 16
+    c = call pk 16 0xfffafa 256
+    call rrect 586 y 748 92 c
+    call veil 586 y 748 92 16 0x1ac98a96
   end
   ty = add y 40
   w = call tx F_ROWT 650 ty nk tc
@@ -290,7 +309,7 @@ fn menu_rows sel:i64 cd:i64
   call menu_row 1 sel T_O_BED T_O_BED2 0
   call menu_row 2 sel T_O_TERM T_O_TERM2 0
   call menu_row 3 sel T_O_EXIT T_O_EXIT2 0
-  call rr 586 842 748 1 0 0xffebd5da
+  call rr 586 842 748 1 0 0x50ffffff
   if eq c0 1
     call menu_dyn cd
   end
@@ -306,11 +325,12 @@ fn menu_static sel:i64 cd:i64
   call img I_MARK86 x 132 I_MARK86_W I_MARK86_H 256
   x = add x I_MARK86_W
   x = add x 22
-  w = call tx F_TITLE x 204 T_WORD INK
-  call txc F_SUB 960 284 T_TAG1 INK
-  call txc F_SUB2 960 318 T_TAG2 MUTED
-  call ncard 550 366 820 560 24
-  call txc F_MONO 960 886 T_MENU_HINT 0x7d5c62
+  w = call tx F_TITLE x 204 T_WORD WHITE
+  call txc F_SUB 960 284 T_TAG1 WHITE
+  call txc F_SUB2 960 318 T_TAG2 0xf0dfe2
+  call raise 550 366 820 560 24 4
+  call ws_glass 550 366 820 560 24 226
+  call txc F_MONO 960 886 T_MENU_HINT 0xf0dfe2
   call bottom_pill T_PILL
 endfn
 
@@ -338,7 +358,7 @@ fn menu_dyn cd:i64
   st8 b n 41
   n = add n 1
   sl = slice b 0 n
-  w = call tbuf F_BODY 650 468 sl 0xffe3e8
+  w = call tbuf F_BODY 650 468 sl WHITE
 endfn
 
 ; ---------------------------------------------------------------- NeOS start-up: Lava Lamp Liquid
@@ -619,11 +639,11 @@ endfn
 
 
 ; ---------------------------------------------------------------- Bedrock: the read-only recovery shell
-fn bed_static !hw
+fn bed_static
   call img I_MARK22 36 18 I_MARK22_W I_MARK22_H 256
-  w = call tx F_MONO 76 36 T_BEDBAR_L 0x5a3a40
-  call txr F_MONO 1884 36 T_BEDBAR_R 0x5a3a40
-  call rr 0 58 1920 1 0 0xffebd5da
+  w = call tx F_MONO 76 36 T_BEDBAR_L WHITE
+  call txr F_MONO 1884 36 T_BEDBAR_R WHITE
+  call rr 0 58 1920 1 0 0x50ffffff
   ; agent dock: the four responders and the shell
   call ncard 22 286 76 448 38
   call chip 60 342 0x9f0b24 81 0

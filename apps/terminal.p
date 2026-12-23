@@ -1697,4 +1697,5 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
     rrect(x + 24 + pw + iw + 1, py + 1, 9, 17, pk(1, 0xf4e8ea, 220))
   end
   hit(1, bx, by, bw, bh)
+  cur_area(bx, by, bw, bh, CU_TEXT)
 endfn

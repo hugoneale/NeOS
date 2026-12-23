@@ -48,6 +48,21 @@ fn cputs_sp !hw
   call cputc 32
 endfn
 
+; wait for Enter. With the picture any key does, and it is not lost: what is typed next is the answer to the next question
+fn oops !hw
+  call is_T_ENTER
+  call cnl
+  on = call ip_get IP_ON
+  if eq on 0
+    call pause
+    ret
+  end
+  c = call cget
+  if ne c 13
+    call pix_unget c
+  end
+endfn
+
 ; wait for Enter
 fn pause !hw
   loop
@@ -63,7 +78,9 @@ fn scr_disk -> i64 !hw
   loop
     call cscreen
     n = call blk_count
+    call pix_disks
     if eq n 0
+      call pix_screen 10
       call is_T_NODISK
       call cnl
       call is_T_NODISK2
@@ -72,6 +89,7 @@ fn scr_disk -> i64 !hw
       call blk_probe
       cont
     end
+    call pix_screen 1
     call is_T_DISKS
     call cnl
     call cnl
@@ -126,9 +144,8 @@ fn scr_disk -> i64 !hw
     if eq ok 0
       call is_T_BADPICK
       call cnl
-      call is_T_ENTER
-      call cnl
-      call pause
+      call pix_note T_IP_NPICK
+      call oops
       cont
     end
     ret 0
@@ -136,8 +153,9 @@ fn scr_disk -> i64 !hw
   ret 1
 endfn
 
-fn scr_confirm -> i64 !hw
+fn confirm_ask -> i64 !hw
   call cscreen
+  call pix_screen 2
   call is_T_WARN1
   call cnl
   call cnl
@@ -147,8 +165,11 @@ fn scr_confirm -> i64 !hw
   call is_T_WARN2
   ln = static LN
   r = call cline ln 16 0
-  if ne r 5
+  if lt r 0
     ret 1
+  end
+  if ne r 5
+    ret 2
   end
   a = ld8 ln 0
   b = ld8 ln 1
@@ -156,26 +177,40 @@ fn scr_confirm -> i64 !hw
   d = ld8 ln 3
   e = ld8 ln 4
   if ne a 69
-    ret 1
+    ret 2
   end
   if ne b 82
-    ret 1
+    ret 2
   end
   if ne c 65
-    ret 1
+    ret 2
   end
   if ne d 83
-    ret 1
+    ret 2
   end
   if ne e 69
-    ret 1
+    ret 2
   end
   ret 0
+endfn
+
+; 0: erase it, 1: back
+fn scr_confirm -> i64 !hw
+  loop
+    r = call confirm_ask
+    if ne r 2
+      ret r
+    end
+    call pix_note T_IP_NERASE
+    call oops
+  end
+  ret 1
 endfn
 
 fn scr_password -> i64 !hw
   loop
     call cscreen
+    call pix_screen 3
     call is_T_PW1
     call cnl
     call is_T_PW2
@@ -194,11 +229,11 @@ fn scr_password -> i64 !hw
     if ne bad 0
       call is_T_PWSHORT
       call cnl
-      call is_T_ENTER
-      call cnl
-      call pause
+      call pix_note T_IP_NSHORT
+      call oops
       cont
     end
+    call pix_screen 4
     call is_T_PWC
     pc = static PWC
     m = call cline pc 63 1
@@ -209,12 +244,15 @@ fn scr_password -> i64 !hw
     for i 0 64
       st8 pc i 0
     end
+    if lt m 0
+      cont
+    end
     if eq same 0
       call is_T_PWDIFF
       call cnl
-      call is_T_ENTER
-      call cnl
-      call pause
+      call pix_screen 3
+      call pix_note T_IP_NDIFF
+      call oops
       cont
     end
     call is_set 8 n
@@ -223,8 +261,9 @@ fn scr_password -> i64 !hw
   ret 1
 endfn
 
-fn scr_policy !hw
+fn scr_policy -> i64 !hw
   call cscreen
+  call pix_screen 5
   call is_T_POL0
   call cnl
   call cnl
@@ -241,6 +280,9 @@ fn scr_policy !hw
   call is_T_POLP
   ln = static LN
   r = call cline ln 4 0
+  if lt r 0
+    ret 1
+  end
   pol = 0
   wn = 0
   if gt r 0
@@ -254,8 +296,12 @@ fn scr_policy !hw
     end
   end
   if eq pol 1
+    call pix_screen 6
     call is_T_POLN
     r = call cline ln 4 0
+    if lt r 0
+      ret 1
+    end
     v = 0
     for i 0 r
       d = ld8 ln i
@@ -273,6 +319,7 @@ fn scr_policy !hw
   end
   call is_set 6 pol
   call is_set 7 wn
+  ret 0
 endfn
 
 fn layout !hw
@@ -290,11 +337,59 @@ fn layout !hw
   call is_set 5 p2s
 endfn
 
+fn scr_welcome !hw
+  call cscreen
+  call pix_screen 0
+  call is_T_WEL1
+  call cnl
+  call cnl
+  call is_T_WEL2
+  call cnl
+  call is_T_WEL3
+  call cnl
+  call cnl
+  call is_T_WEL4
+  call cnl
+  call cnl
+  call is_T_ENTER
+  call cnl
+  call pause
+endfn
+
+; the questions one after the other; Escape goes one back. Returns when all are answered
+fn questions !hw
+  q = 0
+  while lt q 5
+    r = 0
+    if eq q 0
+      call scr_welcome
+    end
+    if eq q 1
+      r = call scr_disk
+    end
+    if eq q 2
+      r = call scr_confirm
+    end
+    if eq q 3
+      r = call scr_password
+    end
+    if eq q 4
+      r = call scr_policy
+    end
+    if eq r 0
+      q = add q 1
+    else
+      q = sub q 1
+    end
+  end
+endfn
+
 fn inst_run !hw
   n = call mod_count
   loop
-    call cscreen
     if ult n 7
+      call cscreen
+      call pix_screen 11
       call is_T_NOPAY
       call cnl
       call is_T_INSFAIL
@@ -302,35 +397,10 @@ fn inst_run !hw
       call pause
       cont
     end
-    call is_T_WEL1
-    call cnl
-    call cnl
-    call is_T_WEL2
-    call cnl
-    call is_T_WEL3
-    call cnl
-    call cnl
-    call is_T_WEL4
-    call cnl
-    call cnl
-    call is_T_ENTER
-    call cnl
-    call pause
-    r = call scr_disk
-    if ne r 0
-      cont
-    end
-    r = call scr_confirm
-    if ne r 0
-      cont
-    end
-    r = call scr_password
-    if ne r 0
-      cont
-    end
-    call scr_policy
+    call questions
     call layout
     call cscreen
+    call pix_screen 7
     call is_T_STEP
     dv = call is_get 0
     dv = add dv 1
@@ -344,6 +414,7 @@ fn inst_run !hw
     end
     call cnl
     if eq rc 0
+      call pix_screen 8
       call is_T_DONE1
       call cnl
       call is_T_DONE2
@@ -359,6 +430,7 @@ fn inst_run !hw
         hlt
       end
     end
+    call pix_screen 9
     call is_T_FAIL1
     call cnl
     call is_T_INSFAIL

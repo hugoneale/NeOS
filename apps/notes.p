@@ -632,6 +632,7 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
     end
     hit(100 + r, px, ry, pw, 28)
+    cur_area(px, ry, pw, 28, CU_TEXT)
   end
   if as_get(win, N_LEN) == 0
     dk(F_BODY, tx + 6, py + 14, AT_NOTE_HINT, mut)

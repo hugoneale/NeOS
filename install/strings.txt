@@ -17,7 +17,7 @@ T_SMALL|  (too small: at least 64 MiB needed)
 T_PICK|Install on disk number (R to start over): 
 T_BADPICK|That is not a usable disk.
 T_WARN1|ALL DATA ON THIS DISK WILL BE ERASED:
-T_WARN2|Type ERASE (capital letters) and press Enter to go on, anything else goes back: 
+T_WARN2|Type ERASE (capital letters) and press Enter to go on, anything else changes nothing: 
 T_PW1|Choose the NeSecure password. It unlocks the drive every time NeOS starts.
 T_PW2|It cannot be recovered or reset from outside: if it is lost, the data is lost.
 T_PWP|Password (8 to 63 characters): 

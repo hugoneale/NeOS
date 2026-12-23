@@ -22,6 +22,10 @@ fn con_init !hw
   if eq va 0
     ret
   end
+  on = call pix_init va
+  if ne on 0
+    ret
+  end
   f = static FWB
   s = static FBC
   st64 s 1 va
@@ -362,6 +366,16 @@ fn key_poll -> i64 !hw
     ex = ld64 k 4
     st64 k 4 0
     if ne ex 0
+      ; of the grey keys only the arrows up and down and Enter mean something
+      if eq sc 0x48
+        ret 1
+      end
+      if eq sc 0x50
+        ret 2
+      end
+      if eq sc 0x1c
+        ret 13
+      end
       cont
     end
     if ge sc 0x80
@@ -395,7 +409,10 @@ endfn
 fn cget -> i64 !hw
   k = static CONS
   loop
-    c = call key_poll
+    c = call pix_poll
+    if lt c 0
+      c = call key_poll
+    end
     if ge c 0
       t = rdtsc
       e = ld64 k 5
@@ -414,8 +431,32 @@ endfn
 ; read a line into b (at most maxn bytes, mask echoes '*'); returns the length, or -1 when Escape was pressed
 fn cline b:buf maxn:i64 mask:i64 -> i64 !hw
   n = 0
+  call pix_line b 0 mask
   loop
     c = call cget
+    if ne c 13
+      call ip_set IP_NOTE 0
+    end
+    ; an arrow or a press on a row of the picture: the number of that row is what is typed
+    c = call pix_choose c
+    if ge c 256
+      while gt n 0
+        n = sub n 1
+        call cback
+      end
+      c = sub c 207
+      if gt c 57
+        ; from 10 on: two digits
+        c = sub c 48
+        t = udiv c 10
+        t = add t 48
+        st8 b 0 t
+        n = 1
+        call cputc t
+        c = urem c 10
+        c = add c 48
+      end
+    end
     if eq c 13
       call cnl
       ret n
@@ -428,6 +469,7 @@ fn cline b:buf maxn:i64 mask:i64 -> i64 !hw
       if gt n 0
         n = sub n 1
         call cback
+        call pix_line b n mask
       end
       cont
     end
@@ -441,6 +483,7 @@ fn cline b:buf maxn:i64 mask:i64 -> i64 !hw
           else
             call cputc c
           end
+          call pix_line b n mask
         end
       end
     end
