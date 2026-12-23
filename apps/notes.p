@@ -105,8 +105,7 @@ fn nt_save win:i64
   at = win * 4096
   n = as_get(win, N_LEN)
   s = slice b at n
-  vfs_trunc(ino, 0)
-  afs_write(ino, 0, s, n)
+  afs_put(ino, s, n)
 endfn
 
 ; keep the note, or throw it away when nothing was written in it

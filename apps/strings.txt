@@ -79,7 +79,6 @@ FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
 FILES_MBFREE| MB free
 FILES_GBFREE| GB free
-FILES_FREE| KB free
 FILES_DEVICES|Devices
 FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
@@ -636,6 +635,7 @@ NOTE_NONE|No notes yet
 NOTE_HINT|Start typing. Every note is kept as you write.
 NOTE_BINNED|Moved to the Recycle bin
 NOTE_COPIED|Copied
+NOROOM|No room left for this file. Delete something first
 NOTE_FULL|This note is full
 NOTE_NOROOM|There is no room for another note
 CAL_TODAY|Today

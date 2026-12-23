@@ -23,7 +23,7 @@ it, formatting a fresh NeFS the first time.
 
 | what | where | how |
 |---|---|---|
-| files under `/home` | NeFS `/home` | The apps' RAM tree (`apps/vfs.p`) stays the live structure. Every make, write, truncate, rename and remove takes a version number (`pst_bump`). 30 ticks after the last change `pst_sync` prunes what the tree no longer has, then pushes new and changed files. At start-up `pst_pull` reads `/home` back. `/system` and `/etc` are rebuilt every boot. |
+| files under `/home` | NeFS `/home` | The apps' RAM tree (`apps/vfs.p`) stays the live structure. Every make, write, truncate, rename and remove takes a version number (`pst_bump`). 1.5 seconds after the last change (or 10 seconds after the first, when something always changes) `pst_sync` writes new and changed files, about 12 ms of it between two pictures, and then removes from the drive what was deleted or moved; a moved file is at its new place before the old one goes. What could not be read into the tree at start-up is never removed (`tests/test_files.py`). At start-up `pst_pull` reads `/home` back. `/system` and `/etc` are rebuilt every boot. |
 | Settings app cells | `/etc/settings`, key `ss` | kernel settings store (atomic temp file + rename); changed values only |
 | account and preferences | `/etc/shell.state` | name, password hash (the shell's), wipe policy, guide choices; temp file + rename. A reboot shows the login screen, not the first-time guide |
 

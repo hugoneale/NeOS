@@ -21,7 +21,7 @@ const F_SORT 13     ; 0 name, 1 name backwards, 2 largest first, 3 smallest firs
 const F_HIST 16
 static FQ 512       ; 32 bytes of search text per window
 static FTAB 6144    ; per window, four tabs of 12 cells: folder, history depth, selection, scroll, 8 history
-static FLIST 20480
+static FLIST 262144     ; per window, VMAXINO numbers of files
 static FCB 16
 static FNB 64
 static FTMP 96
@@ -107,7 +107,7 @@ fn files_search win:i64 dir:i64 -> i64
     end
     if keep != 0
       if files_match(win, i) != 0
-        l.u64[win * 160 + n] = i
+        l.u64[win * VMAXINO + n] = i
         n += 1
       end
     end
@@ -122,7 +122,7 @@ fn files_sort win:i64 n:i64
     ret
   end
   l = static FLIST
-  off = win * 160
+  off = win * VMAXINO
   if how == 1
     half = n / 2
     for i 0 half
@@ -160,8 +160,8 @@ endfn
 
 fn files_list win:i64 -> i64
   l = static FLIST
-  off = win * 1280
-  s = slice l off 1280
+  off = win * VMAXINO * 8
+  s = slice l off 16384
   n = 0
   if as_get(win, F_QLEN) > 0
     n = files_search(win, as_get(win, F_DIR))
@@ -175,7 +175,7 @@ endfn
 
 fn files_ino win:i64 idx:i64 -> i64
   l = static FLIST
-  ret l.u64[win * 160 + idx]
+  ret l.u64[win * VMAXINO + idx]
 endfn
 
 ; 1 when the name of ino ends in .ext (3 letters, lower case)
@@ -1045,6 +1045,8 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if disk > 0
     free = sys_get(SYS_DISKFREE)
     pct = (disk - free) * 100 / disk
+    ; the desktop holds the files of the home folder in memory: no more than that can be added now
+    free = imin(free, (VARENA - vfs_used()) / 1024)
     free = free / 1024
     k = AT_FILES_MBFREE
     if free >= 10240
@@ -1055,9 +1057,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, sx + uw + 18 + nw, uy, k, mut)
   else
     used = vfs_used()
-    pct = used * 100 / 1048576
-    nw = dnum(F_SMALL, sx + uw + 18, uy, (1048576 - used) / 1024, mut)
-    dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_FREE, mut)
+    pct = used * 100 / VARENA
+    nw = dnum(F_SMALL, sx + uw + 18, uy, (VARENA - used) >> 20, mut)
+    dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_MBFREE, mut)
   end
   rrect(sx, uy + 27, 184, 6, pk(3, th_ink(), 34))
   rrect(sx, uy + 27, imax(184 * pct / 100, 6), 6, pk(3, th_soft(), 256))

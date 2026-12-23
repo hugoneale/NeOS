@@ -1,6 +1,6 @@
 ; apps/disk.p: Disk Utility. How full the NeOS drive is and with what, where your files are, how fast the drive is working now,
 ; and a check that reads every file from start to end. The sizes come from the kernel (sys_get) when a drive is mounted;
-; without one the files are in memory, in the 1 MB the simulator gives them.
+; without one the files are in memory, in the memory apps/vfs.p has for them.
 const D_CHECKED 0   ; files read by the last check + 1
 const D_BAD 1
 static DUB 4096
@@ -131,8 +131,8 @@ fn du_draw win:i64 x:i64 y:i64 w:i64 h:i64
   real = 1
   if total == 0
     real = 0
-    total = 1024
-    free = (1048576 - vfs_used()) / 1024
+    total = VARENA / 1024
+    free = (VARENA - vfs_used()) / 1024
   end
   used = total - free
   tile(66, bx, yy, 44, PU_SLATE)
