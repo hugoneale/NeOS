@@ -10,6 +10,10 @@ Every change goes the same way:
 3. **Trial.** The look is on for 20 seconds and then goes back by itself, unless someone keeps it.
 4. **Keep.** It is written to `/home/neo/Interface/interface.txt` and used again after a restart. The last eight kept changes can be undone.
 
+A look's text and card colours are made for light or for dark. When someone switches to the other one by hand, the theme's own colours
+come back; an accent chosen by hand replaces the look's. Marble gold is light only: a dark look by name brings the lava with it, and
+`dark = 1` on marble is refused.
+
 | How | Example |
 |---|---|
 | An agent, in its chat | the same words, for example `chat quack make it look like windows xp` |

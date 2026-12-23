@@ -38,8 +38,7 @@ const S_DARK 0
 const S_ACC 1
 const S_BRIGHT 2
 const S_VOL 3
-const S_WIFI 4
-const S_BT 5
+; 4 and 5 are free: they were switches for radios NeOS cannot drive
 const S_NOTIF 6
 const S_WIPE 7
 const S_WIPEN 8
@@ -83,9 +82,23 @@ fn ss_get k:i64 -> i64
   ret t.u64[k]
 endfn
 
+; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one
 fn ss_put k:i64 v:i64
   t = static SETS
+  if k == S_DARK
+    if t.u64[S_THEME] == 2
+      v = 0
+    end
+  end
   t.u64[k] = v
+  if k == S_ACC
+    lk_acc_off()
+  end
+  if k == S_THEME
+    if v == 2
+      t.u64[S_DARK] = 0
+    end
+  end
 endfn
 
 fn sets_init
@@ -100,8 +113,6 @@ fn sets_init
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
   t.u64[S_SYSVOL] = 70
-  t.u64[S_WIFI] = 1
-  t.u64[S_BT] = 1
   t.u64[S_NOTIF] = 1
   t.u64[S_WIPE] = 0
   t.u64[S_WIPEN] = 10

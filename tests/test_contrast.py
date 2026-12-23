@@ -52,12 +52,26 @@ def measure(job):
         frame.save(f"{os.environ['CONTRAST_DUMP']}/{theme[0]}-{theme[1]}-{screen}.png")
     return theme, screen, {n: ratio(frame, b) for n, b in boxes.items()}
 
+# a ready-made look, then the theme or light or dark chosen by hand over it: pressed in Personalise, measured there
+LOOKS = {'midnight, then marble': (51, 12), 'midnight, then light': (51, 21), 'marble, then midnight': (12, 51), 'marble, then high contrast': (12, 53),
+         'high contrast, then light': (53, 21), 'windows xp, then dark': (50, 20), 'paper, then dark': (52, 20)}
+def look(name):
+    state, boxes = SCREENS['personalise']
+    state = cmds(state)
+    for want in LOOKS[name]:
+        k, x, y, w, h = [r for r in hits(state) if r[0] & 4095 == want][-1]
+        at = f'{x + w // 2} {y + h // 2}'
+        state = state + ['M ' + at, 'T', 'D ' + at, 'T', 'U ' + at] + ['T', 'R'] * 8
+    p = sim(state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
+    frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
+    return name, 'personalise', {n: ratio(frame, b) for n, b in boxes.items()}
+
 fails = 0
 with ThreadPoolExecutor(os.cpu_count()) as pool:
-    for theme, screen, got in pool.map(measure, [(t, s) for t in THEMES for s in SCREENS]):
+    for theme, screen, got in [*pool.map(measure, [(t, s) for t in THEMES for s in SCREENS]), *pool.map(look, LOOKS)]:
         low = {n: r for n, r in got.items() if r < FLOOR}
         fails += bool(low)
-        theme = theme[0] + (' dark' if theme[1] else ' light')
+        if isinstance(theme, tuple): theme = theme[0] + (' dark' if theme[1] else ' light')
         print('%s %s, %s: lowest %.1f:1%s' % ('FAIL' if low else 'PASS', theme, screen, min(got.values()),
               ''.join(', %s %.1f' % x for x in low.items())))
 print('contrast: all passed' if not fails else f'contrast: {fails} screens failed')

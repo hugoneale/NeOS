@@ -1006,6 +1006,14 @@ fn menu_why m:i64 i:i64 -> i64
       w = T_W_CLIP
     end
   end
+  if eq m 3
+    if eq i 0
+      t = call ss_get S_THEME
+      if eq t 2
+        w = T_W_MARBLE
+      end
+    end
+  end
   if eq m 4
     if ge i 4
       if eq f 0
