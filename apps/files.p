@@ -17,6 +17,7 @@ const F_NTAB 9      ; tabs open besides the first
 const F_TAB 10
 const F_QFOC 11     ; the search field takes the keys
 const F_QLEN 12
+const F_SORT 13     ; 0 name, 1 name backwards, 2 largest first, 3 smallest first
 const F_HIST 16
 static FQ 512       ; 32 bytes of search text per window
 static FTAB 6144    ; per window, four tabs of 12 cells: folder, history depth, selection, scroll, 8 history
@@ -114,6 +115,49 @@ fn files_search win:i64 dir:i64 -> i64
   ret n
 endfn
 
+; put the list in the order chosen by a click on a column: folders always come first
+fn files_sort win:i64 n:i64
+  how = as_get(win, F_SORT)
+  if how == 0
+    ret
+  end
+  l = static FLIST
+  off = win * 160
+  if how == 1
+    half = n / 2
+    for i 0 half
+      t = l.u64[off + i]
+      l.u64[off + i] = l.u64[off + n - 1 - i]
+      l.u64[off + n - 1 - i] = t
+    end
+  end
+  for i 1 n
+    ino = l.u64[off + i]
+    me = files_rank(ino, how)
+    j = i
+    while j > 0
+      if files_rank(l.u64[off + j - 1], how) <= me
+        break
+      end
+      l.u64[off + j] = l.u64[off + j - 1]
+      j -= 1
+    end
+    l.u64[off + j] = ino
+  end
+endfn
+fn files_rank ino:i64 how:i64 -> i64
+  if vfs_kind(ino) != VKIND_FILE
+    ret 0
+  end
+  if how == 2
+    ret (1 << 40) - afs_size(ino)
+  end
+  if how == 3
+    ret 1 + afs_size(ino)
+  end
+  ret 1
+endfn
+
 fn files_list win:i64 -> i64
   l = static FLIST
   off = win * 1280
@@ -124,6 +168,7 @@ fn files_list win:i64 -> i64
   else
     n = vfs_list(as_get(win, F_DIR), s)
   end
+  files_sort(win, n)
   as_set(win, F_N, n)
   ret n
 endfn
@@ -736,6 +781,23 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
       files_tab_close(win, hit - 36)
     end
   end
+  if hit == 40
+    how = 0
+    if as_get(win, F_SORT) == 0
+      how = 1
+    end
+    as_set(win, F_SORT, how)
+  end
+  if hit == 41
+    how = 2
+    if as_get(win, F_SORT) == 2
+      how = 3
+    end
+    as_set(win, F_SORT, how)
+  end
+  if hit == 17
+    files_go(win, 1)
+  end
   if hit == 1
     files_back(win)
   end
@@ -876,35 +938,43 @@ fn files_tick win:i64
   end
 endfn
 
-; the icon and purpose colour of a place: home, documents, pictures, desktop, downloads, system, recycle bin
+; the icon of a place: home, documents, pictures, desktop, downloads, system, recycle bin, drive
 fn place_icon i:i64 x:i64 y:i64
   g = 33
-  p = PU_AMBER
   if i == 1
-    g = 5
-    p = PU_BLUE
+    g = 70
   end
   if i == 2
     g = 8
-    p = PU_ROSE
   end
   if i == 3
     g = 27
-    p = PU_BLUE
   end
   if i == 4
     g = 34
-    p = PU_GREEN
   end
   if i == 5
-    g = 4
-    p = PU_SLATE
+    g = 72
   end
   if i == 6
     g = 31
-    p = PU_ROSE
   end
-  ic(g, x, y, 22, pu_ink(p))
+  if i == 7
+    g = 50
+  end
+  icon(g, x, y, 22, PU_SLATE)
+endfn
+
+; the little arrow beside the column the list is sorted by, pointing up for the smallest first
+fn sort_mark x:i64 y:i64 up:i64 col:i64
+  ic_at(x, y, 12, col)
+  if up != 0
+    ic_l(4, 16, 12, 8)
+    ic_l(12, 8, 20, 16)
+  else
+    ic_l(4, 8, 12, 16)
+    ic_l(12, 16, 20, 8)
+  end
 endfn
 
 fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
@@ -932,10 +1002,10 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if ino == cur
       sel = 1
     end
-    row_bg(sx - 6, py - 4, 178, 34, sel)
-    place_icon(i, sx + 3, py + 1)
-    dk(F_BODY, sx + 38, py + 2, k, ink)
-    hit(10 + i, sx - 6, py - 4, 178, 34)
+    row_bg(sx - 6, py - 4, 190, 34, sel)
+    place_icon(i, sx + 3, py + 2)
+    dk(F_BODY, sx + 38, py + 1, k, ink)
+    hit(10 + i, sx - 6, py - 4, 190, 34)
   end
   bin = files_bin(0)
   bsel = 0
@@ -945,36 +1015,53 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   by = top + 28 + 6 * 38
-  row_bg(sx - 6, by - 4, 178, 34, bsel)
-  place_icon(6, sx + 3, by + 1)
-  dk(F_BODY, sx + 38, by + 2, AT_FILES_BIN, ink)
-  hit(16, sx - 6, by - 4, 178, 34)
-  ; drive usage
-  uy = y + h - 96
-  sep(sx, uy - 12, 160)
-  dk(F_SMALL, sx, uy, AT_FILES_DRIVE, mut)
-  ; the sealed drive as the kernel measured it; without one, what the files in memory take
+  row_bg(sx - 6, by - 4, 190, 34, bsel)
+  place_icon(6, sx + 3, by + 2)
+  dk(F_BODY, sx + 38, by + 1, AT_FILES_BIN, ink)
+  hit(16, sx - 6, by - 4, 190, 34)
+  ; devices
+  uy = y + h - 58
+  dy = by + 46
+  if dy + 66 < uy
+    sep(sx, dy, 178)
+    dk(F_SMALL, sx, dy + 12, AT_FILES_DEVICES, mut)
+    dsel = 0
+    if cur == 1
+      dsel = 1
+    end
+    row_bg(sx - 6, dy + 36, 190, 34, dsel)
+    place_icon(7, sx + 3, dy + 42)
+    dk(F_BODY, sx + 38, dy + 41, AT_FILES_DRIVE, ink)
+    hit(17, sx - 6, dy + 36, 190, 34)
+  end
+  ; drive usage: the sealed drive as the kernel measured it; without one, what the files in memory take
+  pct = 0
   disk = 0
   if sys_get(SYS_OK) != 0
     disk = sys_get(SYS_DISK)
   end
+  uw = dk(F_SMALL, sx, uy, AT_FILES_DRIVE, mut)
+  rrect(sx + uw + 7, uy + 8, 4, 4, pk(2, mut, 256))
   if disk > 0
     free = sys_get(SYS_DISKFREE)
-    bar(sx, uy + 28, 160, imax((disk - free) * 100 / disk, 2), th_acc())
-    nw = dnum(F_SMALL, sx, uy + 44, free / 1024, mut)
-    dk(F_SMALL, sx + nw, uy + 44, AT_FILES_MBFREE, mut)
+    pct = (disk - free) * 100 / disk
+    nw = dnum(F_SMALL, sx + uw + 18, uy, free / 1024, mut)
+    dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_MBFREE, mut)
   else
     used = vfs_used()
     pct = used * 100 / 1048576
-    bar(sx, uy + 28, 160, imax(pct, 2), th_acc())
-    tb = static FTMP
-    n = fsize(used, tb)
-    s = slice tb 0 n
-    dt(F_SMALL, sx, uy + 44, s, mut)
+    nw = dnum(F_SMALL, sx + uw + 18, uy, (1048576 - used) / 1024, mut)
+    dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_FREE, mut)
   end
+  rrect(sx, uy + 27, 184, 6, pk(3, th_ink(), 34))
+  rrect(sx, uy + 27, imax(184 * pct / 100, 6), 6, pk(3, th_soft(), 256))
+  ; the line between the places and the folder
+  rrect(x + 212, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
   ; toolbar
-  mx = x + 212
-  mw = w - 212 - 24
+  mx = x + 228
+  mw = w - 228 - 24
+  lx = x + 213
+  lw = w - 213 - 1
   mode = as_get(win, F_MODE)
   tabs = as_get(win, F_NTAB)
   if tabs > 0
@@ -1030,17 +1117,14 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     pn = vfs_path(cur, pb)
     ps = slice pb 0 pn
     pw = fw - 236
-    tfield(fx, top - 1, pw, ps, 0)
+    tfield(fx, top, pw, ps, 0)
     qb = static FQ
     off = win * 32
     qn = as_get(win, F_QLEN)
     qs = slice qb off qn
     qx = fx + pw + 8
-    tfield(qx, top - 1, 180, qs, as_get(win, F_QFOC))
-    if qn == 0
-      dk(F_SMALL, qx + 16, top + 8, AT_FILES_SEARCH, mut)
-    end
-    hit(30, qx, top - 1, 180, 36)
+    sfield(qx, top, 180, qs, as_get(win, F_QFOC))
+    hit(30, qx, top, 180, 36)
     pl = static FSZ
     pl[0] = 43
     ps1 = slice pl 0 1
@@ -1057,15 +1141,15 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if mode == 3
       kk = AT_FILES_RENAME
     end
-    tfield(fx, top - 1, fw - 196, ns, 1)
+    tfield(fx, top, fw - 196, ns, 1)
     dk(F_SMALL, fx + 8, top - 18, kk, mut)
     hot_set(1)
     btn(300, fx + fw - 188, top, 90, AT_FILES_OK)
     btn(301, fx + fw - 90, top, 90, AT_FILES_CANCEL)
    end
   end
-  ry = top + 50
-  bw = 104
+  sep(lx, top + 47, lw)
+  ry = top + 58
   inbin = files_in_bin(cur)
   if inbin != 0
     btn(20, mx, ry, 100, AT_FILES_RESTORE)
@@ -1083,17 +1167,31 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btni(8, mx + 586, ry, 102, 31 << 16 | AT_FILES_DELETE)
   end
   ; list
-  hy = ry + 54
+  sep(lx, ry + 47, lw)
+  hy = ry + 56
+  how = as_get(win, F_SORT)
+  c2 = mx + mw - 236
+  c3 = mx + mw - 126
   dk(F_SMALL, mx + 44, hy, AT_FILES_NAME, mut)
-  dk(F_SMALL, mx + mw - 250, hy, AT_FILES_SIZE, mut)
+  if how < 2
+    sort_mark(c2 - 32, hy + 4, 1 - how, mut)
+  end
+  hit(40, mx + 30, hy - 8, c2 - mx - 44, 34)
+  rrect(c2 - 12, hy - 1, 1, 24, pk(0, th_line(), 256))
+  szw = dk(F_SMALL, c2, hy, AT_FILES_SIZE, mut)
+  if how >= 2
+    sort_mark(c2 + szw + 10, hy + 4, how - 2, mut)
+  end
+  hit(41, c2 - 10, hy - 8, 104, 34)
   khead = AT_FILES_KIND
   if as_get(win, F_QLEN) > 0
     khead = AT_FILES_IN
   end
-  dk(F_SMALL, mx + mw - 130, hy, khead, mut)
-  sep(mx, hy + 26, mw)
-  ly = hy + 34
-  vis = (y + h - 64 - ly) / 34
+  rrect(c3 - 12, hy - 1, 1, 24, pk(0, th_line(), 256))
+  dk(F_SMALL, c3, hy, khead, mut)
+  sep(lx, hy + 28, lw)
+  ly = hy + 29
+  vis = (y + h - 48 - ly) / 44
   cnt = files_list(win)
   sel = as_get(win, F_SEL)
   if sel >= cnt
@@ -1114,17 +1212,19 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     idx = tp + i
     if idx < cnt
       ino = files_ino(win, idx)
-      ry2 = ly + i * 34
+      ry2 = ly + i * 44
       selflag = 0
       if idx == sel
         selflag = 1
       end
-      row_bg(mx - 6, ry2, mw + 12, 32, selflag)
+      if selflag != 0
+        rrect(lx, ry2, lw, 44, pk(0, th_ink(), 30))
+      end
       kd = vfs_kind(ino)
-      file_icon(mx + 4, ry2 + 4, kd - 1)
+      file_icon(mx + 6, ry2 + 10, kd - 1)
       nn = vfs_name(ino, nm)
       ns2 = slice nm 0 nn
-      dtf(F_BODY, mx + 44, ry2 + 4, ns2, fit(mw - 320, ink))
+      dtf(F_BODY, mx + 44, ry2 + 11, ns2, fit(mw - 300, ink))
       kk = AT_FILES_KFOLDER
       if kd == VKIND_FILE
         kk = AT_FILES_KTEXT
@@ -1135,23 +1235,23 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
         sb = static FSZ
         sn = fsize(afs_size(ino), sb)
         ss = slice sb 0 sn
-        dt(F_SMALL, mx + mw - 250, ry2 + 7, ss, mut)
+        dt(F_SMALL, c2, ry2 + 12, ss, mut)
       end
       if as_get(win, F_QLEN) > 0
         ; a search result says which folder it is in
         fb2 = static FTMP
         fl = vfs_name(vget(ino, V_PARENT), fb2)
         fs2 = slice fb2 0 fl
-        dtf(F_SMALL, mx + mw - 130, ry2 + 7, fs2, fit(130, mut))
+        dtf(F_SMALL, c3, ry2 + 12, fs2, fit(126, mut))
       else
-        dk(F_SMALL, mx + mw - 130, ry2 + 7, kk, mut)
+        dk(F_SMALL, c3, ry2 + 12, kk, mut)
       end
-      hit(100 + i, mx - 6, ry2, mw + 12, 32)
+      hit(100 + i, lx, ry2, lw, 44)
     end
   end
   ; status line
-  st = y + h - 44
-  sep(mx, st - 8, mw)
+  st = y + h - 38
+  sep(lx, st - 9, lw)
   stb = static FTMP
   sn2 = uw_utoa(stb, 0, cnt)
   ss2 = slice stb 0 sn2
@@ -1162,7 +1262,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   dk(F_SMALL, mx + tw, st, kk2, mut)
   if files_can_undo() != 0
-    btn(9, mx + mw - 90, st - 4, 90, AT_FILES_UNDO)
+    btn(9, mx + mw - 90, st - 6, 90, AT_FILES_UNDO)
   end
   if as_get(win, F_MSGT) > 0
     dk(F_SMALL, mx + 160, st, as_get(win, F_MSG) - 1, th_acc_text())

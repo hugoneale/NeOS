@@ -877,6 +877,20 @@ fn pst_tick !hw
     call shell_net_set v
     hm = call rtc_hm
     call shell_time_set hm
+    ; the date once a minute: it is read with the clock chip at rest, which can take a while
+    r = urem t 1800
+    d = call gget G_DAY
+    if eq d 0
+      r = 0
+    end
+    if eq r 0
+      v = call rtc_now
+      if ne v 0
+        v = div v 1000000
+        d = call cal_from_ymd v
+        call shell_day_set d
+      end
+    end
   end
   rd = ld64 q 2
   if eq rd 0

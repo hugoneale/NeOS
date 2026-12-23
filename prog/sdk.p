@@ -137,6 +137,12 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pl_put(2, x, y, (w << 16) | h, p)
 endfn
 
+; a filled box with a thin edge; r = radius
+fn edged x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y, w, h, pk(r, 0x1000007, 256))
+  rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, 0x1000008, 256))
+endfn
+
 fn sep x:i64 y:i64 w:i64
   pl_put(4, x, y, w, 0)
 endfn

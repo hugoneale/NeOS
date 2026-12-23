@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 16
+const NAPPS 18
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -26,6 +26,8 @@ const A_JEPA 12
 const A_DEV 13
 const A_PERS 14
 const A_CTL 15
+const A_NOTE 16
+const A_CAL 17
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -299,6 +301,9 @@ fn app_purpose a:i64 -> i64
   if a == A_EDIT
     ret PU_YELLOW
   end
+  if a == A_NOTE
+    ret PU_YELLOW
+  end
   if a == A_SET
     ret PU_SLATE
   end
@@ -324,6 +329,12 @@ fn app_glyph a:i64 -> i64
   end
   if a == A_HIVE
     ret 73
+  end
+  if a == A_NOTE
+    ret 62
+  end
+  if a == A_CAL
+    ret 63
   end
   if a >= A_HIVE
     ret a + 33
@@ -385,6 +396,7 @@ fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   if g == 62
     sty(0, top, 256)
     flat(fb, x, y + at, s, s / 6)
+    g = 74
   end
   if icf(g, x + s / 10, y + s / 10, s * 4 / 5, mix(top, 0xffffff, 60)) == 0
     ic(g, x + s / 5, y + s / 5, s * 3 / 5, pu_col(p, 2))
@@ -579,15 +591,79 @@ fn appcard x:i64 y:i64 w:i64 h:i64
   rrect(x + 1, y + TITLEH, w - 2, 1, pk(0, th_line(), 256))
 endfn
 
+; the accent softened for focus edges, bars and switches: it marks a place without shouting (docs/DESIGN.md, section 6)
+fn th_soft -> i64
+  if ss_get(S_CONTRAST) != 0
+    ret th_acc_text()
+  end
+  ret mix(th_acc(), 0xc4b4ba, 150)
+endfn
+; the fill of a button or text field, and the thin edge around it
+fn th_field -> i64
+  if ss_get(S_DARK) != 0
+    ret 0x2c2027
+  end
+  ret 0xfefcfc
+endfn
+fn th_edge -> i64
+  if ss_get(S_CONTRAST) != 0
+    ret th_outline()
+  end
+  if ss_get(S_DARK) != 0
+    ret 0x5a464e
+  end
+  ret 0xd6c9cc
+endfn
+
+; a filled box with a thin edge; r = radius
+fn edged x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y, w, h, pk(r, th_edge(), 256))
+  rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, th_field(), 256))
+endfn
+
+; one of several choices: a grey track with a raised pill behind the chosen one
+fn track x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y, w, h, pk(r, th_ink(), 22))
+endfn
+fn pill x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  if ss_get(S_DARK) != 0
+    rrect(x, y, w, h, pk(r, 0x6a555e, 256))
+  else
+    rrect(x, y, w, h, pk(r, 0xfffdfd, 256))
+  end
+  if ss_get(S_CONTRAST) != 0
+    rrect(x + 8, y + h - 3, w - 16, 2, pk(1, th_acc_text(), 256))
+  end
+endfn
+
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
   if hot != 0
     rrect(x, y, w, h, pk(8, th_acc(), 256))
   else
-    if ss_get(S_DARK) != 0
-      rrect(x, y, w, h, pk(8, 0xffffff, 28))
-    else
-      rrect(x, y, w, h, pk(8, th_ink(), 20))
+    edged(x, y, w, h, 8)
+  end
+endfn
+
+; one choice on a track that is already drawn: ks = string << 1 | chosen
+fn seg id:i64 x:i64 y:i64 w:i64 ks:i64
+  if ks & 1 != 0
+    pill(x + 3, y + 3, w - 6, 30, 7)
+  end
+  dkc(F_BTN, x, w, y + 8, ks >> 1, th_ink())
+  hit(id, x, y, w, 36)
+endfn
+; n choices side by side with ids and strings that follow each other: nw = n << 32 | width of one, kc = string << 8 | chosen
+fn segs id:i64 x:i64 y:i64 nw:i64 kc:i64
+  n = nw >> 32
+  w = nw & 0xffffffff
+  track(x, y, w * n, 36, 9)
+  for i 0 n
+    on = 0
+    if i == kc & 255
+      on = 1
     end
+    seg(id + i, x + i * w, y, w, ((kc >> 8) + i) << 1 | on)
   end
 endfn
 
@@ -628,27 +704,26 @@ fn btns id:i64 x:i64 y:i64 w:i64 s:buf
   hit(id, x, y, w, 36)
 endfn
 
-; square key (calculator); kind_set(1) = function key, kind_set(2) = accent key
+; square key (calculator); kind_set(1) = function key, kind_set(2) = operator, kind_set(3) = the main key
 fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
   kind = kind_take()
   w = wh >> 16
   h = wh & 65535
   r = 8
   col = th_ink()
-  if kind == 2
+  if kind == 3
     rrect(x, y, w, h, pk(r, th_acc(), 256))
     col = 0xffffff
-  else
-    if kind == 1
-      rrect(x, y, w, h, pk(r, th_ink(), 22))
-    else
-      if ss_get(S_DARK) != 0
-        rrect(x, y, w, h, pk(r, 0xffffff, 40))
-      else
-        rrect(x, y, w, h, pk(r, 0xffffff, 255))
-        rrect(x, y, w, h, pk(r, th_ink(), 10))
-      end
-    end
+  end
+  if kind == 2
+    rrect(x, y, w, h, pk(r, th_acc(), 44))
+    col = th_acc_text()
+  end
+  if kind == 1
+    rrect(x, y, w, h, pk(r, th_ink(), 26))
+  end
+  if kind == 0
+    edged(x, y, w, h, r)
   end
   dsc(F_ROWT, x, y + (h - 26) / 2, s, fit(w, col))
   hit(id, x, y, w, h)
@@ -656,7 +731,7 @@ endfn
 
 fn toggle id:i64 x:i64 y:i64 on:i64
   if on != 0
-    rrect(x, y, 46, 26, pk(13, th_acc(), 256))
+    rrect(x, y, 46, 26, pk(13, th_soft(), 256))
     rrect(x + 22, y + 3, 20, 20, pk(10, 0xffffff, 256))
   else
     rrect(x, y, 46, 26, pk(13, th_muted(), 120))
@@ -669,9 +744,9 @@ endfn
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
   fw = w * v / 100
-  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, 0xffffff, 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 60))
+  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_soft(), 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_soft(), 256))
+  rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
 endfn
 
@@ -699,11 +774,13 @@ fn clip_set s:buf
   c.u64[0] = n
 endfn
 
-; a selected row: a tint of the accent and a marker, so it does not rely on colour alone
+; a selected row: a quiet grey, dark enough to see without relying on colour
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
-    rrect(x, y, w, h, pk(8, th_acc(), 40))
-    rrect(x, y + 8, 3, h - 16, pk(1, th_acc(), 256))
+    rrect(x, y, w, h, pk(8, th_ink(), 30))
+    if ss_get(S_CONTRAST) != 0
+      rrect(x, y + 6, 3, h - 12, pk(1, th_acc_text(), 256))
+    end
   end
 endfn
 
@@ -723,23 +800,36 @@ fn file_icon x:i64 y:i64 kind:i64
   end
 endfn
 
+; the box of a text field; its edge turns to the soft accent while it takes the keys
+fn field_box x:i64 y:i64 w:i64 focus:i64
+  if focus != 0
+    rrect(x, y, w, 36, pk(8, th_soft(), 256))
+    rrect(x + 2, y + 2, w - 4, 32, pk(6, th_field(), 256))
+  else
+    edged(x, y, w, 36, 8)
+  end
+endfn
+fn field_text x:i64 y:i64 w:i64 s:buf focus:i64
+  tw = dtf(F_BODY, x, y + 8, s, fit(w, th_ink()))
+  if focus != 0
+    rrect(x + 2 + tw, y + 8, 2, 20, pk(1, th_ink(), 256))
+  end
+endfn
 ; text field: s typed so far, a caret when focused
 fn tfield x:i64 y:i64 w:i64 s:buf focus:i64
-  fill = 0xffffff
-  if ss_get(S_DARK) != 0
-    fill = 0x2c2027
+  field_box(x, y, w, focus)
+  field_text(x + 12, y, w - 24, s, focus)
+endfn
+; a search field: a magnifier, then what is typed, or the word Search
+fn sfield x:i64 y:i64 w:i64 s:buf focus:i64
+  field_box(x, y, w, focus)
+  ic(19, x + 10, y + 9, 18, th_muted())
+  if len(s) == 0
+    if focus == 0
+      dk(F_SMALL, x + 36, y + 9, AT_FILES_SEARCH, th_muted())
+    end
   end
-  if focus != 0
-    rrect(x, y, w, 36, pk(8, th_acc_text(), 256))
-    rrect(x + 2, y + 2, w - 4, 32, pk(6, fill, 256))
-  else
-    rrect(x, y, w, 36, pk(8, th_outline(), 256))
-    rrect(x + 1, y + 1, w - 2, 34, pk(7, fill, 256))
-  end
-  cw2 = dtf(F_BODY, x + 12, y + 8, s, fit(w - 24, th_ink()))
-  if focus != 0
-    rrect(x + 14 + cw2, y + 8, 2, 20, pk(1, th_acc_text(), 256))
-  end
+  field_text(x + 36, y, w - 46, s, focus)
 endfn
 
 fn sep x:i64 y:i64 w:i64

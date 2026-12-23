@@ -586,7 +586,7 @@ fn fi_spark u:i64 v:i64 r:i64 col:i64
   end
 endfn
 ; 1 to 9 as in ic; 18 21 27 31 32 33 34 44 45 46 47 48 50 51 as in ic;
-; 60 store 61 media 62 notes 63 calendar 64 music 65 weather 66 disk 67 mixer 68 mail 70 document 71 text file 72 laptop 73 Hive
+; 60 store 61 media 62 notes 63 calendar 64 music 65 weather 66 disk 67 mixer 68 mail 70 document 71 text file 72 laptop 73 Hive 74 the lines of the Notes tile
 ; draws g in its own colours and returns 1, or returns 0 when it only exists as a line icon. pale = the colour behind it
 fn icf a:i64 x:i64 y:i64 s:i64 pale:i64 -> i64
   ic_at(x, y, s, 0)
@@ -853,6 +853,17 @@ fn icf_more a:i64 pale:i64 -> i64
     ret 1
   end
   if a == 62
+    fi_pen(1, 0xf0a65c)
+    fi_box(12, 8, 84, 44, 12)
+    fi_pen(1, 0xfde3b6)
+    fi_box(12, 26, 84, 88, 10)
+    fi_pen(5, 0xdca058)
+    fi_l(26, 44, 70, 44)
+    fi_l(26, 58, 70, 58)
+    fi_l(26, 72, 56, 72)
+    ret 1
+  end
+  if a == 74
     fi_pen(4, 0xe2ad69)
     fi_l(14, 42, 82, 42)
     fi_l(14, 60, 82, 60)

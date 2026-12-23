@@ -685,15 +685,12 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = y + TITLEH + 12
   ; toolbar
   bx = x + 24
-  btn(1, bx, top, 80, AT_EDIT_NEW)
-  btn(2, bx + 88, top, 80, AT_EDIT_SAVE)
-  if mode == 1
-    hot_set(1)
-  end
-  btn(3, bx + 176, top, 80, AT_EDIT_FIND)
+  btni(1, bx, top, 82, 5 << 16 | AT_EDIT_NEW)
+  btni(2, bx + 90, top, 84, 34 << 16 | AT_EDIT_SAVE)
+  btni(3, bx + 182, top, 82, 19 << 16 | AT_EDIT_FIND)
   ; document name and state
   nm = static ETMP
-  nx = bx + 276
+  nx = bx + 284
   if ino == 0
     dk(F_BODY, nx, top + 5, AT_EDIT_UNTITLED, ink)
   else
@@ -736,7 +733,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ty0 += 46
   end
   ; text area
-  rrect(x + 16, ty0, w - 32, y + h - 48 - ty0, pk(8, th_ink(), 10))
+  edged(x + 16, ty0, w - 32, y + h - 48 - ty0, 8)
   cw1 = edit_cw()
   gutter = 56
   textx = x + 16 + gutter
@@ -761,7 +758,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       lnend = edit_le(win, p)
       ln = tp + r
       if ln == curline
-        rrect(x + 20, ry - 1, w - 40, lh, pk(6, th_acc(), 22))
+        rrect(x + 20, ry - 1, w - 40, lh, pk(5, th_ink(), 14))
       end
       ; line number
       lnn = uw_utoa(lb, 0, ln + 1)
@@ -775,7 +772,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       if sb2 > sa
         c0 = imin(sa - p, maxc)
         c1 = imin(sb2 - p, maxc + 1)
-        rrect(textx + c0 * cw1, ry - 1, (c1 - c0) * cw1, lh, pk(3, th_acc(), 90))
+        rrect(textx + c0 * cw1, ry - 1, (c1 - c0) * cw1, lh, pk(3, th_soft(), 90))
       end
       dt(F_MONO, textx, ry, ts, ink)
       if ln == curline

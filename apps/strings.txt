@@ -78,6 +78,8 @@ FILES_RESTORE|Restore
 FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
 FILES_MBFREE| MB free
+FILES_FREE| KB free
+FILES_DEVICES|Devices
 FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
 FILES_UNDONE|Undone
@@ -218,8 +220,8 @@ ST_VOLUME|Volume
 ST_VOLUME_D|Applies once the audio driver lands.
 ST_THEME|Mode
 ST_THEME_D|System is light by day, dark by night.
-ST_LIGHT|Light
 ST_AUTO|System
+ST_LIGHT|Light
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
@@ -603,3 +605,49 @@ DV_C_TAKE|take
 DV_C_ALLOW|allow
 DV_C_FORGET|forget
 DV_C_NAME|name
+P_NOTES|/home/neo/Documents/Notes
+P_CAL|/home/neo/Documents/Calendar.txt
+F_NOTES|Notes
+F_CAL|Calendar.txt
+F_NOTE|Note 
+NOTE_NEW|New note
+NOTE_COPY|Copy
+NOTE_DEL|Delete
+NOTE_NONE|No notes yet
+NOTE_HINT|Start typing. Every note is kept as you write.
+NOTE_BINNED|Moved to the Recycle bin
+NOTE_COPIED|Copied
+NOTE_FULL|This note is full
+NOTE_NOROOM|There is no room for another note
+CAL_TODAY|Today
+CAL_ADD|Add
+CAL_NEW|Add an event
+CAL_NONE|Nothing planned
+CAL_FULL|The calendar is full
+CAL_NODATE|The date is not known, so today is not marked.
+MON1|January
+MON2|February
+MON3|March
+MON4|April
+MON5|May
+MON6|June
+MON7|July
+MON8|August
+MON9|September
+MON10|October
+MON11|November
+MON12|December
+DAY0|Monday
+DAY1|Tuesday
+DAY2|Wednesday
+DAY3|Thursday
+DAY4|Friday
+DAY5|Saturday
+DAY6|Sunday
+DY0|Mon
+DY1|Tue
+DY2|Wed
+DY3|Thu
+DY4|Fri
+DY5|Sat
+DY6|Sun

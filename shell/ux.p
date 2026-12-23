@@ -17,12 +17,12 @@ const G_POWER 49
 ; ids of shell controls (window 0). Dimmed controls have id UX_OFF + the string that says why.
 const UX_START 1
 const UX_SEARCH 2
-const UX_DOCK 3
+const UX_DOCK 100
 const UX_AGENT 20
 const UX_CLOCK 26
 const UX_MENUT 30
 const UX_ITEM 40
-const UX_PIN 60
+const UX_PIN 130
 const UX_OK 70
 const UX_OPT 71
 const UX_BLOCK 999
