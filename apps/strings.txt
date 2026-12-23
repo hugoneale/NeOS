@@ -78,6 +78,8 @@ FILES_RESTORE|Restore
 FILES_EMPTYBIN|Empty bin
 FILES_UNDO|Undo
 FILES_MBFREE| MB free
+FILES_FREE| KB free
+FILES_DEVICES|Devices
 FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
 FILES_UNDONE|Undone
@@ -218,8 +220,8 @@ ST_VOLUME|Volume
 ST_VOLUME_D|Applies once the audio driver lands.
 ST_THEME|Mode
 ST_THEME_D|System is light by day, dark by night.
-ST_LIGHT|Light
 ST_AUTO|System
+ST_LIGHT|Light
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.

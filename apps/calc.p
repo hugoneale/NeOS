@@ -341,7 +341,7 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     pw = w - 56
   end
   ; display
-  rrect(px, y + 52, pw, 128, pk(8, th_ink(), 14))
+  edged(px, y + 52, pw, 128, 10)
   tmp = static CTMP
   op = as_get(win, C_OP)
   if op != 0
@@ -439,7 +439,7 @@ fn calc_row win:i64 px:i64 ky:i64 bw:i64 bh:i64 r:i64
     calc_k(px, ky, bw, bh, 110, 1)
     calc_k(px + s, ky, bw, bh, 48, 0)
     calc_k(px + s * 2, ky, bw, bh, 46, 0)
-    calc_k(px + s * 3, ky, bw, bh, 61, 2)
+    calc_k(px + s * 3, ky, bw, bh, 61, 3)
   end
 endfn
 
