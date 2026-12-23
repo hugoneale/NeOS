@@ -43,7 +43,7 @@ def go(state, *path):
     """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window"""
     for p in path:
         state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
-    return state
+    return state + ['T', 'R'] * 10          # a side panel has to come to rest, or its buttons are read where they no longer are
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
 SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
@@ -60,6 +60,7 @@ STATES = {
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
     'terminal': app('term'), 'images': app('images'),
     'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
+    'audio mixer': app('audio'), 'disk utility': app('disk'),
     'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
 }
 for i in range(9):
@@ -110,7 +111,7 @@ def walk(name):
         if ident == 999 or ident >= 1024:
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
-        text_row = name == 'editor' and ident >= 200     # a line of the text field, not a button
+        text_row = (name, ident >= 100) == ('notes', True) or name == 'editor' and ident >= 200     # a line of the text field, not a button
         if name == 'terminal' and ident == 1:
             continue                                  # the terminal's own page
         if (w < MIN_W or h < MIN_H) and not text_row:

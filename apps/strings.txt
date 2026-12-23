@@ -217,7 +217,7 @@ ST_RES2|1360 x 768
 ST_RES3|1280 x 720
 ST_SOUND|Sound
 ST_VOLUME|Volume
-ST_VOLUME_D|Applies once the audio driver lands.
+ST_VOLUME_D|How loud everything is.
 ST_THEME|Mode
 ST_THEME_D|System is light by day, dark by night.
 ST_AUTO|System
@@ -649,3 +649,31 @@ DY3|Thu
 DY4|Fri
 DY5|Sat
 DY6|Sun
+MX_NONE|No sound card
+MX_NONE2|NeOS plays through Intel High Definition Audio and AC'97 cards.
+MX_HDA|Intel High Definition Audio
+MX_AC97|AC'97 audio
+MX_QUIET|Nothing is playing
+MX_ONE|One sound is playing
+MX_MANY|Several sounds are playing
+MX_MAIN|Main volume
+MX_SYS|NeOS sounds
+MX_MUTE|Mute everything
+MX_MUTE_D|Keeps the volumes as they are.
+MX_TEST|Play the NeOS chime
+DU_SEALED|Sealed with your password
+DU_MEM|Kept in memory only: no drive is mounted
+DU_USED| used of 
+DU_MB| MB
+DU_KB| KB
+DU_FREE|Free
+DU_PICS|Pictures
+DU_TEXT|Documents and text
+DU_SYS|NeOS
+DU_WHERE|Where your files are
+DU_CHECK|Check files
+DU_OK| files read, no problems found
+DU_BAD| problems found
+DU_READ|Reading
+DU_WRITE|Writing
+DU_SEC| KB a second

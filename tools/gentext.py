@@ -22,6 +22,8 @@ APP14|Personalise
 APP15|Quick settings
 APP16|Notes
 APP17|Calendar
+APP18|Audio Mixer
+APP19|Disk Utility
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -115,7 +117,7 @@ M_SEARCH|Search apps
 W_NOWIN|Open a window first
 W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet
-W_AUDIO|No sound driver for volume yet
+W_AUDIO|NeOS found no sound card it can play through
 HIVE|Hive
 HIVE_OFF|off
 HIVE_ON|ready
@@ -193,6 +195,8 @@ W_CHNEW|This is a new conversation already
 W_EMPTY|Write something first
 W_NONOTE|There is no note open
 W_NODATE|NeOS does not know the date
+W_MUTED|Sound is switched off
+W_BINEMPTY|The Recycle bin is empty
 W_NOEVENT|Type what is planned first
 W_PAUSED|This agent is paused
 W_PAIR|Needs the full NeOS and a network

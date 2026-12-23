@@ -46,6 +46,10 @@ const SYS_TEMP 17
 const SYS_TDESK 18
 const SYS_TUSB 19
 const SYS_TNET 20
+; the sound card: 0 none, 1 Intel High Definition Audio, 2 AC'97; sounds playing now; an app sets SYS_SNDGO to hear a test sound
+const SYS_SND 21
+const SYS_SNDN 22
+const SYS_SNDGO 23
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 256

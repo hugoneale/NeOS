@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 18
+const NAPPS 20
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -28,6 +28,8 @@ const A_PERS 14
 const A_CTL 15
 const A_NOTE 16
 const A_CAL 17
+const A_MIX 18
+const A_DISK 19
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -53,7 +55,9 @@ const S_THEME 17
 const S_RES 18
 const S_AUTO 19     ; System mode: light by day, dark by night
 const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
-const S_KEPT 27     ; cells 0..26 are kept on the drive
+const S_MUTE 27     ; no sound at all
+const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
+const S_KEPT 29     ; cells 0..28 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -95,6 +99,7 @@ fn sets_init
   t.u64[S_DARK] = 0
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
+  t.u64[S_SYSVOL] = 70
   t.u64[S_WIFI] = 1
   t.u64[S_BT] = 1
   t.u64[S_NOTIF] = 1
@@ -304,6 +309,12 @@ fn app_purpose a:i64 -> i64
   if a == A_NOTE
     ret PU_YELLOW
   end
+  if a == A_MIX
+    ret PU_VIOLET
+  end
+  if a == A_DISK
+    ret PU_SLATE
+  end
   if a == A_SET
     ret PU_SLATE
   end
@@ -335,6 +346,12 @@ fn app_glyph a:i64 -> i64
   end
   if a == A_CAL
     ret 63
+  end
+  if a == A_MIX
+    ret 67
+  end
+  if a == A_DISK
+    ret 66
   end
   if a >= A_HIVE
     ret a + 33

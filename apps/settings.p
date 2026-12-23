@@ -350,7 +350,9 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ry += 20
     srow(cx, ry, AT_ST_VOLUME, AT_ST_VOLUME_D)
     slider(22, rx - 260, ry + 8, 240, ss_get(S_VOL))
-    ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
+    if sys_get(SYS_SND) == 0
+      ux_off(rx - 270, ry + 4, 262, 32, T_W_AUDIO)
+    end
   end
   if sec == 1
     srow(cx, ry - 8, AT_ST_SKIN, AT_ST_SKIN_D)
