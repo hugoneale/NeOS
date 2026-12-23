@@ -14,7 +14,6 @@ static VG_LN 192
 static VG_SYS 640
 static VG_USR 1536
 static VG_TEL 64
-static VG_LS 512
 
 fn vg_get k:i64 -> i64
   s = static VG_ST
@@ -242,49 +241,6 @@ fn vega_tick
 endfn
 
 ; ---------------------------------------------------------------- drawing (the VEGA window)
-; line starts of the transcript, wrapped at 54 columns; returns the line count (VG_LS words)
-; the answer cut into lines of at most cols letters; returns how many
-fn vg_lines cols:i64 -> i64
-  o = static VG_OUT
-  ls = static VG_LS
-  n = call vg_get 2
-  st64 ls 0 0
-  cnt = 1
-  start = 0
-  lastsp = -1
-  for i 0 n
-    c = ld8 o i
-    if eq c 10
-      nx = add i 1
-      if lt cnt 120
-        st64 ls cnt nx
-        cnt = add cnt 1
-      end
-      start = nx
-      lastsp = -1
-    else
-      if eq c 32
-        lastsp = i
-      end
-      w = sub i start
-      w = add w 1
-      if ge w cols
-        nx = add i 1
-        if gt lastsp start
-          nx = add lastsp 1
-        end
-        if lt cnt 120
-          st64 ls cnt nx
-          cnt = add cnt 1
-        end
-        start = nx
-        lastsp = -1
-      end
-    end
-  end
-  ret cnt
-endfn
-
 ; ---------------------------------------------------------------- Reflex Engine
 ; The kernel's trace ring does not exist yet, so the shell feeds the Reflex model telemetry derived from its own activity
 ; (input events, open windows, whether the model is running). Proposals are only shown; nothing applies them yet.

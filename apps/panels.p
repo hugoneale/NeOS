@@ -1174,66 +1174,392 @@ fn ctl_click win:i64 id:i64 x:i64
   end
 endfn
 
-; ---------------------------------------------------------------- VEGA: the conversation
+; ---------------------------------------------------------------- VEGA and the agents: conversations
+; The list on top holds the saved conversations (apps/chat.p); the text is the file, read afresh for every frame. A line that starts
+; with "> " is the user's, "< " an answer, two blanks go on with the one before.
+const CH_F 3
+const CH_WHO 4
+const CH_ILEN 5
+const CH_CNT 6
+static CHI 4096
+static CHB 8192
+static CHM 64
+
+fn chat_init win:i64
+  n = ch_count()
+  if n > 0
+    as_set(win, CH_F, ch_file(n - 1))
+  end
+endfn
+
+; draws one message wrapped to w, or only measures it when y is below 0; returns its height
+fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
+  b = static CHB
+  h = 0
+  while a < e
+    ; the longest run that fits, cut at a blank
+    n = 0
+    sp = 0
+    while a + n < e
+      c = b[a + n]
+      if c == 10
+        break
+      end
+      if c == 32
+        sp = n
+      end
+      m = n + 1
+      s = slice b a m
+      if dtw(F_BODY, s) > w
+        if sp > 0
+          n = sp
+        end
+        break
+      end
+      n += 1
+    end
+    if n == 0
+      if b[a] != 10
+        n = 1
+      end
+    end
+    if y >= 0
+      if n > 0
+        s = slice b a n
+        dt(F_BODY, x, y + h, s, col)
+      end
+    end
+    h += 24
+    a += n
+    if a < e
+      if b[a] == 10
+        ; the two blanks that mark the next line as part of this message
+        a += 3
+      else
+        if b[a] == 32
+          a += 1
+        end
+      end
+    end
+  end
+  ret h
+endfn
+
+; where the message that starts at a ends
+fn chat_end a:i64 n:i64 -> i64
+  b = static CHB
+  i = a
+  while i < n
+    if b[i] == 10
+      if i + 1 >= n
+        ret i
+      end
+      if b[i + 1] != 32
+        ret i
+      end
+    end
+    i += 1
+  end
+  ret n
+endfn
+
 fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
+  mut = th_muted()
   bx = x + 20
   bw = w - 40
   yy = y + TITLEH + 14
-  hu = PU_AMBER
-  if vega_present() != 0
-    hu = PU_GREEN
-  end
-  pn_card(bx, yy, bw, 40, hu)
-  rrect(bx + 14, yy + 16, 8, 8, pk(4, hue_deep(hu), 256))
-  if vega_present() != 0
-    k = AT_PN_VREADY
-    if vega_busy() != 0
-      k = AT_PN_VTHINKS
+  f = as_get(win, CH_F)
+  if f != 0
+    if vfs_kind(f) != VKIND_FILE
+      f = 0
+      as_set(win, CH_F, 0)
     end
-    dk(F_SMALL, bx + 32, yy + 11, k, ink)
-  else
-    dk(F_SMALL, bx + 32, yy + 11, AT_PN_VNONE, ink)
   end
-  yy += 56
-  iy = y + h - 58
-  avail = imax((iy - 10 - yy) / 26, 1)
-  o = static VG_OUT
-  ls = static VG_LS
-  cnt = vg_lines(bw / 9)
-  first = imax(cnt - avail, 0)
-  n = vg_get(2)
-  for k first cnt
-    a = ls.u64[k]
-    e = n
-    if k + 1 < cnt
-      e = ls.u64[k + 1]
+  ; with whom: VEGA and each agent. The one that is chosen gets the next new conversation
+  who = as_get(win, CH_WHO)
+  if f != 0
+    who = ch_who(f)
+  end
+  nb = static CHM
+  nw = ch_whos()
+  rrect(bx, yy, bw, 36, pk(8, ink, 18))
+  tw = bw / nw
+  for i 0 nw
+    col = ink
+    if i == who
+      rrect(bx + i * tw + 2, yy + 2, tw - 4, 32, pk(8, th_acc(), 256))
+      col = 0xffffff
     end
-    if e > a
-      if o[e - 1] == 10
-        e -= 1
+    nl = ch_who_name(i, nb)
+    s = slice nb 0 nl
+    lw = imin(dtw(F_TINY, s), tw - 8)
+    dtf(F_TINY, bx + i * tw + (tw - lw) / 2, yy + 11, s, fit(tw - 6, col))
+    hit(10 + i, bx + i * tw, yy + 1, tw, 34)
+  end
+  yy += 46
+  ; the conversations with this one: earlier, later, new
+  mine = 0
+  at = 0
+  for i 0 ch_count()
+    g = ch_file(i)
+    if ch_who(g) == who
+      mine += 1
+      if g == f
+        at = mine
       end
     end
-    m = e - a
-    if m > 0
-      s = slice o a m
-      dtf(F_BODY, bx, yy + (k - first) * 26, s, fit(bw, ink))
+  end
+  pb_new()
+  if at > 0
+    pb_n(at)
+    pb_k(AT_PN_CHOF)
+    pb_n(mine)
+  else
+    pb_k(AT_PN_CHNEW)
+  end
+  pb_at(F_SMALL, bx, yy + 9, fit(150, mut))
+  btn(3, bx + bw - 210, yy, 40, AT_PN_CHL)
+  if at <= 1
+    ux_off(bx + bw - 210, yy, 40, 36, T_W_CHFIRST)
+  end
+  btn(4, bx + bw - 164, yy, 40, AT_PN_CHR)
+  last = 0
+  if at == mine
+    last = 1
+  end
+  if at == 0
+    last = 1
+  end
+  if last != 0
+    ux_off(bx + bw - 164, yy, 40, 36, T_W_CHLAST)
+  end
+  btn(5, bx + bw - 116, yy, 116, AT_PN_CHADD)
+  if f == 0
+    ux_off(bx + bw - 116, yy, 116, 36, T_W_CHNEW)
+  end
+  yy += 48
+  iy = y + h - 58
+  if agx_pending() != 0
+    if who > 0
+      pn_card(bx, iy - 58, bw, 48, PU_ROSE)
+      dk(F_SMALL, bx + 14, iy - 43, AT_PN_ASKS, ink)
+      hot_set(1)
+      btn(6, bx + bw - 204, iy - 52, 92, AT_AG_ALLOW)
+      btn(7, bx + bw - 104, iy - 52, 92, AT_AG_DENY)
+      iy -= 60
     end
   end
-  b = static VG_IN
-  il = vg_get(1)
-  s = slice b 0 il
+  ; the messages, the newest at the bottom
+  b = static CHB
+  n = 0
+  if f != 0
+    n = afs_read(f, 0, b, 8192)
+  end
+  low = iy - 12
+  if ch_busy() == f
+    if f != 0
+      ; three dots while the model writes
+      for i 0 3
+        al = 60
+        if gget(G_TICK) / 8 % 3 == i
+          al = 200
+        end
+        rrect(bx + 6 + i * 14, low - 18, 8, 8, pk(4, ink, al))
+      end
+      low -= 34
+    end
+  end
+  ; from the last message up, as long as there is room
+  e = n
+  while e > 0
+    a = e - 1
+    while a > 0
+      if b[a - 1] == 10
+        if b[a] != 32
+          break
+        end
+      end
+      a -= 1
+    end
+    me = 0
+    if b[a] == 62
+      me = 1
+    end
+    stop = chat_end(a, n)
+    from = a + 2
+    mw = bw - 80
+    th = chat_wrap(0, 0 - 1, mw, from, stop, ink)
+    if low - th - 18 < yy
+      ; an answer longer than the panel: its end is what is new, so say that there is more
+      dk(F_TINY, bx, yy, AT_PN_CHMORE, mut)
+      break
+    end
+    top = low - th - 16
+    if me != 0
+      rrect(bx + 56, top, bw - 56, th + 14, pk(12, pu_tint(PU_VIOLET), 256))
+      v = chat_wrap(bx + 68, top + 8, mw, from, stop, ink)
+    else
+      rrect(bx, top, bw - 56, th + 14, pk(12, ink, 14))
+      v = chat_wrap(bx + 12, top + 8, mw, from, stop, ink)
+    end
+    low = top - 8
+    e = a
+  end
+  if n == 0
+    k = AT_PN_CHHELLO
+    if who > 0
+      k = AT_PN_CHHELLO2
+    end
+    dk(F_SMALL, bx, yy + 8, k, mut)
+    if who == 0
+      if vega_present() == 0
+        dk(F_SMALL, bx, yy + 32, AT_PN_VNONE, mut)
+      end
+    end
+  end
+  ; what is being written
+  iy = y + h - 58
+  t = static CHI
+  il = as_get(win, CH_ILEN)
+  o = win * 256
+  s = slice t o il
   foc = 0
   if gget(G_FOCUS) == win
     foc = 1
+  end
+  ; a long line shows its end
+  cut = 0
+  while cut < il
+    m = il - cut
+    p = o + cut
+    s = slice t p m
+    if dtw(F_BODY, s) <= bw - 124
+      break
+    end
+    cut += 1
   end
   tfield(bx, iy, bw - 92, s, foc)
   hit(1, bx, iy, bw - 92, 36)
   hot_set(1)
   btn(2, bx + bw - 82, iy, 82, AT_PN_SEND)
-  if vega_present() == 0
-    if il == 0
-      dk(F_SMALL, bx + 18, iy + 9, AT_PN_VTRY, th_muted())
+  if il == 0
+    dk(F_SMALL, bx + 20, iy + 9, AT_PN_VTRY, mut)
+    ux_off(bx + bw - 82, iy, 82, 36, T_W_EMPTY)
+  end
+endfn
+
+fn chat_send win:i64
+  n = as_get(win, CH_ILEN)
+  if n == 0
+    ret
+  end
+  f = as_get(win, CH_F)
+  if f == 0
+    f = ch_new(as_get(win, CH_WHO))
+    if f == 0
+      ret
+    end
+    as_set(win, CH_F, f)
+  end
+  t = static CHI
+  o = win * 256
+  s = slice t o n
+  if ch_send(f, s) != 3
+    as_set(win, CH_ILEN, 0)
+  end
+endfn
+
+fn chat_key win:i64 c:i64
+  if c == 13
+    chat_send(win)
+    ret
+  end
+  t = static CHI
+  o = win * 256
+  n = as_get(win, CH_ILEN)
+  if c == 8
+    if n > 0
+      as_set(win, CH_ILEN, n - 1)
+    end
+    ret
+  end
+  if c >= 32
+    if c < 127
+      if n < 200
+        t[o + n] = c
+        as_set(win, CH_ILEN, n + 1)
+      end
+    end
+  end
+endfn
+
+; the conversation d places from the one that is open, with the same partner
+fn chat_step win:i64 d:i64
+  f = as_get(win, CH_F)
+  if f == 0
+    ret
+  end
+  who = ch_who(f)
+  prev = 0
+  hit_ = 0
+  for i 0 ch_count()
+    g = ch_file(i)
+    if ch_who(g) == who
+      if hit_ == 1
+        if d > 0
+          as_set(win, CH_F, g)
+        end
+        hit_ = 2
+      end
+      if g == f
+        hit_ = 1
+        if d < 0
+          if prev != 0
+            as_set(win, CH_F, prev)
+          end
+        end
+      end
+      prev = g
+    end
+  end
+endfn
+
+fn chat_click win:i64 id:i64
+  if id == 2
+    chat_send(win)
+  end
+  if id == 3
+    chat_step(win, 0 - 1)
+  end
+  if id == 4
+    chat_step(win, 1)
+  end
+  if id == 5
+    f = as_get(win, CH_F)
+    if f != 0
+      as_set(win, CH_WHO, ch_who(f))
+    end
+    as_set(win, CH_F, 0)
+  end
+  if id == 6
+    agx_approve(1)
+  end
+  if id == 7
+    agx_approve(0)
+  end
+  if id >= 10
+    w = id - 10
+    if w < ch_whos()
+      ; its latest conversation, or an empty one
+      as_set(win, CH_WHO, w)
+      as_set(win, CH_F, 0)
+      for i 0 ch_count()
+        g = ch_file(i)
+        if ch_who(g) == w
+          as_set(win, CH_F, g)
+        end
+      end
     end
   end
 endfn
@@ -1284,8 +1610,6 @@ fn pn_click win:i64 id:i64 x:i64
     ctl_click(win, id, x)
   end
   if a == A_VEGA
-    if id == 2
-      vega_key(13)
-    end
+    chat_click(win, id)
   end
 endfn

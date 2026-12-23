@@ -475,17 +475,12 @@ fn key_desk c:i64 mods:i64
     call key_start c
   else
     if ne f 0
-      fa = call wget f W_APP
-      if eq fa 6
-        call vega_key c
-      else
-        ; NeBoot's keyboard reports Enter as 10, the apps (and the simulator) use 13; VEGA takes 10
-        ac = c
-        if eq ac 10
-          ac = 13
-        end
-        call apps_key f ac mods
+      ; NeBoot's keyboard reports Enter as 10, the apps (and the simulator) use 13
+      ac = c
+      if eq ac 10
+        ac = 13
       end
+      call apps_key f ac mods
     end
   end
 endfn

@@ -133,6 +133,9 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_TASK
     task_key(win, c, mods)
   end
+  if a == A_VEGA
+    chat_key(win, c)
+  end
 endfn
 
 fn apps_tick
@@ -220,6 +223,9 @@ fn apps_open win:i64 a:i64
   end
   if a == A_TASK
     task_init(win)
+  end
+  if a == A_VEGA
+    chat_init(win)
   end
 endfn
 

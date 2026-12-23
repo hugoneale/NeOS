@@ -183,6 +183,10 @@ DRAWER|App drawer
 ALLAPPS|All apps
 HIVE_ASK1|asks you
 W_WEB|The web waits for the browser, which is not built yet
+W_CHFIRST|This is the first conversation
+W_CHLAST|This is the latest conversation
+W_CHNEW|This is a new conversation already
+W_EMPTY|Write something first
 W_PAUSED|This agent is paused
 W_PAIR|Pairing needs the device link, which is being built
 W_NOPANEL|This window cannot become a panel

@@ -181,12 +181,16 @@ const T_DRAWER 177
 const T_ALLAPPS 178
 const T_HIVE_ASK1 179
 const T_W_WEB 180
-const T_W_PAUSED 181
-const T_W_PAIR 182
-const T_W_NOPANEL 183
-const T_M_ONTOP 184
-const T_M_DOCK 185
-const T_W_VEGA 186
+const T_W_CHFIRST 181
+const T_W_CHLAST 182
+const T_W_CHNEW 183
+const T_W_EMPTY 184
+const T_W_PAUSED 185
+const T_W_PAIR 186
+const T_W_NOPANEL 187
+const T_M_ONTOP 188
+const T_M_DOCK 189
+const T_W_VEGA 190
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1345,6 +1349,38 @@ fn text k:i64 -> i64
     st64 b 5 0x6c69756220746f6e
     st64 b 6 0x7465792074
     n = 53
+  end
+  ; 'This is the first conversation'
+  if eq k T_W_CHFIRST
+    st64 b 0 0x2073692073696854
+    st64 b 1 0x7372696620656874
+    st64 b 2 0x7265766e6f632074
+    st64 b 3 0x6e6f69746173
+    n = 30
+  end
+  ; 'This is the latest conversation'
+  if eq k T_W_CHLAST
+    st64 b 0 0x2073692073696854
+    st64 b 1 0x6574616c20656874
+    st64 b 2 0x65766e6f63207473
+    st64 b 3 0x6e6f6974617372
+    n = 31
+  end
+  ; 'This is a new conversation already'
+  if eq k T_W_CHNEW
+    st64 b 0 0x2073692073696854
+    st64 b 1 0x6f632077656e2061
+    st64 b 2 0x697461737265766e
+    st64 b 3 0x6165726c61206e6f
+    st64 b 4 0x7964
+    n = 34
+  end
+  ; 'Write something first'
+  if eq k T_W_EMPTY
+    st64 b 0 0x6f73206574697257
+    st64 b 1 0x20676e696874656d
+    st64 b 2 0x7473726966
+    n = 21
   end
   ; 'This agent is paused'
   if eq k T_W_PAUSED
