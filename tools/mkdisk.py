@@ -10,7 +10,7 @@ from nesecure_ref import NSEC, VOL_LBA, volume_plain
 ASSET_LBA, BR_LBA = 16, 16400
 out = sys.argv[1] if len(sys.argv) > 1 else 'build/disk.img'
 d = out.rsplit('/', 1)[0] if '/' in out else '.'
-assets = open(d + '/assets.bin', 'rb').read()
+assets = open(d + '/assets.pak', 'rb').read()
 br = open(d + '/bedrock.img', 'rb').read()
 assert ASSET_LBA * 512 + len(assets) <= BR_LBA * 512 and BR_LBA * 512 + len(br) <= VOL_LBA * 512
 img = bytearray(VOL_LBA * 512)

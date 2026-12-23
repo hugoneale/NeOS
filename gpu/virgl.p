@@ -14,7 +14,6 @@ const VG_RESP 24
 ; object handles on the host: views 100+t, surfaces 200+t, shaders 300+i
 const VGH_NEAR 400
 const VGH_LIN 401
-const VGH_WRAP 402
 const VGH_OVER 410
 const VGH_COPY 411
 const VGH_DSA 412
@@ -331,7 +330,6 @@ fn vg_objects !hw
   end
   vg_sampler(VGH_NEAR, 2, 0)
   vg_sampler(VGH_LIN, 2, 1)
-  vg_sampler(VGH_WRAP, 0, 1)
   ; source as it is, over what is there by 1 - source alpha
   vg_blend(VGH_OVER, 1 | (1 << 4) | (0x13 << 9) | (1 << 17) | (0x13 << 22) | (15 << 27))
   vg_blend(VGH_COPY, 15 << 27)
@@ -367,9 +365,6 @@ endfn
 fn vg_target t:i64 !hw
   w = gt_w(t)
   h = gt_h(t)
-  if t == GT_BEND
-    w = 241
-  end
   vc_head(5, 0, 3)
   vc(1)
   vc(0)
@@ -393,11 +388,11 @@ fn vg_state slot:i64 t:i64 -> i64
   if t == GT_QA
     ret VGH_LIN
   end
-  if t == GT_BEND
+  if t == GT_LAVA
     ret VGH_LIN
   end
-  if t == GT_ENV
-    ret VGH_WRAP
+  if t == GT_GLASS
+    ret VGH_LIN
   end
   ; the lens and the ripples read between pixels, everything else reads whole ones
   if t == GT_COPY

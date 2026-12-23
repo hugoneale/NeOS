@@ -1253,10 +1253,61 @@ fn menu_enter !hw
   call sset S_RS rs
 endfn
 
-; read the asset pack from the plain boot area and check it against the hash compiled in
+; the asset pack as tools/mkassets.py squeeze wrote it, from byte s of a to its front. 0 when it does not fit
+fn unpack_assets a:buf s:i64 -> i64
+  i = shr s 2
+  o = 0
+  end_i = shr ASSET_ROOM 2
+  top = shr ASSET_BYTES 2
+  while lt o top
+    t = add i 3
+    if gt t end_i
+      ret 0
+    end
+    n = ld32 a i
+    v = add i 1
+    v = ld32 a v
+    m = add i 2
+    m = ld32 a m
+    i = t
+    t = add o n
+    t = add t m
+    if gt t top
+      ret 0
+    end
+    t = add i m
+    if gt t end_i
+      ret 0
+    end
+    for k 0 n
+      st32 a o v
+      o = add o 1
+    end
+    for k 0 m
+      v = ld32 a i
+      st32 a o v
+      i = add i 1
+      o = add o 1
+    end
+    t = add n m
+    if eq t 0
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; read the asset pack from the plain boot area, unpack it and check it against the hash compiled in
 fn load_assets !hw -> i64
   a = static ASSETS
-  ok = call ata_read_n ASSET_LBA ASSET_SECTORS a
+  n = mul ASSET_SECTORS 512
+  s = sub ASSET_ROOM n
+  b = slice a s n
+  ok = call ata_read_n ASSET_LBA ASSET_SECTORS b
+  if eq ok 0
+    ret 0
+  end
+  ok = call unpack_assets a s
   if eq ok 0
     ret 0
   end

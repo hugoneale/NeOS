@@ -12,13 +12,13 @@ static GQU 65536
 static GQS 256
 ; GQS cells: 0 on, 1 quads, 2 commands, 3 uploads, 4 first quad not yet in a command, 5 glyph shelf x, 6 y, 7 height, 8 image shelf x,
 ; 9 y, 10 height, 11 atlas full, 12 frame before kept, 13 water steps to run, 14 drops waiting, 15 quads left out,
-; 16 rows of the wallpaper painted since the last frame: first, 17 last, 18 colour field painted anew, 19 pictures seen, 20 share of the new frame,
+; 16 the glass of the lava lamp was sent, 19 pictures seen, 20 share of the new frame,
 ; 21 brightness red green blue (0..256, 9 bits each), 22 atlas entries, 23 a GPU is in use (0 = the processor draws), 24 its kind
 ; a command is 8 cells in GQC: kind and seven numbers
 const GC_DRAW 1
 const GC_GLASS 2
 const GC_SNAP 3
-const GC_WATER 4
+const GC_LAMP 4
 const GC_STONE 5
 const GC_KEEP 6
 ; quad kinds, as in gpu/shaders.py
@@ -31,6 +31,7 @@ const GK_RING 6
 const GK_SNAP 7
 const GK_STONE 8
 const GK_PICTURE 9
+const GK_BUBBLE 10
 ; textures (gpu/exec.p makes them)
 const GT_SCENE 0
 const GT_COPY 1
@@ -39,15 +40,16 @@ const GT_OLD 3
 const GT_OUT 4
 const GT_QA 5
 const GT_QB 6
-const GT_ENV 7
+const GT_GLASS 7
 const GT_PAINT 8
 const GT_W0 9
 const GT_W1 10
-const GT_BEND 11
+const GT_LAVA 11
 const GT_GLYPH 12
 const GT_IMAGE 13
 const GT_PIC 14
-const GT_N 15
+const GT_MAPS 15
+const GT_N 16
 ; where glyphs and images went in their atlas: open addressing, asset offset + 1 << 32 | x << 16 | y
 const GA_N 4096
 static GQA 32768
@@ -380,21 +382,28 @@ fn gq_drop gx:i64 gy:i64 amp:i64
   gq_set(14, n + 1)
 endfn
 
-; the liquid (lq_draw) on screen rows y0 and below, painting offset ox oy
-fn gq_water ms:i64 drift:i64 bob:i64 y0:i64 ox:i64 oy:i64
+; the lava lamp (shell/lava.p) on screen rows y0 and below, painting offset ox oy
+fn gq_lamp y0:i64 ox:i64 oy:i64
   gq_flush()
-  W = gget(G_W)
-  H = gget(G_H)
-  k = gq_quad(0, y0, W, H - y0, GC_WATER)
+  if gq_get(16) == 0
+    gq_set(16, 1)
+    gq_up(GT_GLASS, 0, 0, (LV_W << 16) | LV_H, LV_W * 4)
+    gq_up(GT_MAPS, LV_PX * 4, 0, (LV_W << 16) | (LV_H * 2), LV_W * 4)
+  end
+  k = gq_quad(0, y0, gget(G_W), gget(G_H) - y0, GC_LAMP)
   gq_put(k + 14, ox)
   gq_put(k + 15, oy)
   gq_set(4, gq_get(1))
   c = static GQC
-  m = gq_cmd(GC_WATER)
+  m = gq_cmd(GC_LAMP)
   c.u64[m + 1] = k / 16
-  c.u64[m + 2] = ms
-  c.u64[m + 3] = drift
-  c.u64[m + 4] = bob
+endfn
+; a glass bubble: centre in quarters of a pixel, radius in pixels
+fn gq_bubble x:i64 y:i64 r:i64
+  k = gq_quad(x / 4 - r - 2, y / 4 - r - 2, r * 2 + 4, r * 2 + 4, GK_BUBBLE)
+  gq_put(k + 8, x)
+  gq_put(k + 9, y)
+  gq_put(k + 10, r)
 endfn
 
 ; the painted wallpaper on the rows above y1; live: seen through moving water

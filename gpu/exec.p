@@ -57,14 +57,20 @@ fn gt_w t:i64 -> i64
   if t <= GT_QB
     ret QTW
   end
-  if t == GT_ENV
-    ret 512
+  if t == GT_GLASS
+    ret LV_W
   end
   if t == GT_PAINT
     ret 1920
   end
-  if t <= GT_BEND
+  if t <= GT_W1
     ret 241
+  end
+  if t == GT_LAVA
+    ret LV_W
+  end
+  if t == GT_MAPS
+    ret LV_W
   end
   if t <= GT_IMAGE
     ret 2048
@@ -78,14 +84,20 @@ fn gt_h t:i64 -> i64
   if t <= GT_QB
     ret QTH
   end
-  if t == GT_ENV
-    ret 1280
+  if t == GT_GLASS
+    ret LV_H
   end
   if t == GT_PAINT
     ret 1080
   end
-  if t <= GT_BEND
+  if t <= GT_W1
     ret 271
+  end
+  if t == GT_LAVA
+    ret LV_H
+  end
+  if t == GT_MAPS
+    ret LV_H * 2
   end
   if t <= GT_IMAGE
     ret 2048
@@ -98,7 +110,7 @@ fn gt_fmt t:i64 -> i64
     ret 1
   end
   if t >= GT_W0
-    if t <= GT_BEND
+    if t <= GT_W1
       ret 2
     end
   end
@@ -121,8 +133,12 @@ fn gt_mem t:i64 -> i64 !hw
       a = addr b
     end
   end
-  if t == GT_ENV
-    b = static LQE
+  if t == GT_GLASS
+    b = static LVK
+    a = addr b
+  end
+  if t == GT_MAPS
+    b = static LVK
     a = addr b
   end
   if t == GT_PAINT
@@ -151,6 +167,12 @@ fn gt_bytes t:i64 -> i64
       ret n
     end
   end
+  if t == GT_GLASS
+    ret LV_PX * 12
+  end
+  if t == GT_MAPS
+    ret LV_PX * 12
+  end
   n = gt_w(t) * gt_h(t) * 4
   if gt_fmt(t) == 2
     n = n * 2
@@ -163,7 +185,7 @@ fn gt_target t:i64 -> i64
     ret 1
   end
   if t >= GT_W0
-    if t <= GT_BEND
+    if t <= GT_LAVA
       ret 1
     end
   end
@@ -366,19 +388,23 @@ fn gx_waves !hw
   gq_set(14, m - at)
 endfn
 
-fn gx_water i:i64 ms:i64 drift:i64 bob:i64 !hw
-  gpc(2, 1, (ms / 9) & 1023, 0)
-  gpc(2, 2, (ms / 14) & 1023, 0)
-  gpc(2, 3, (ms / 5) & 1023, 0)
-  gpc(3, 0, drift, 0)
-  gpc(3, 1, bob, 0)
-  q = gx_quad(241, 271)
-  gb_target(GT_BEND)
-  gb_use(SH_BEND, gx(1), 0 - 1, 0)
-  gb_const(4)
+fn gx_lamp i:i64 !hw
+  v = static LVC
+  ; clocks in radians: 411775 is a turn of 65536 times two to the sixteenth
+  for k 0 3
+    gpc(2, k, v.u64[2 + k] * 411775, 32)
+  end
+  gpc(3, 0, 1, 0)
+  for k 0 32
+    gpc(8 + k / 4, k & 3, v.u64[8 + k], 12)
+  end
+  q = gx_quad(LV_W, LV_H)
+  gb_target(GT_LAVA)
+  gb_use(SH_LAVA, GT_MAPS, 0 - 1, 0)
+  gb_const(16)
   gb_draw(q / 16, 1)
   gx_scene()
-  gb_use(SH_WATER, GT_BEND, GT_ENV, 0)
+  gb_use(SH_LAMP, GT_LAVA, GT_GLASS, 0)
   gb_draw(i, 1)
 endfn
 
@@ -435,8 +461,8 @@ fn gpu_frame -> i64 !hw
     if t == GC_SNAP
       gb_copy(GT_SNAP, GT_SCENE, a, b, c.u64[k + 3], c.u64[k + 4])
     end
-    if t == GC_WATER
-      gx_water(a, b, c.u64[k + 3], c.u64[k + 4])
+    if t == GC_LAMP
+      gx_lamp(a)
     end
     if t == GC_STONE
       gb_use(SH_RIPPLE, gx(1), GT_PAINT, 0)
@@ -488,8 +514,7 @@ fn gpu_start -> i64 !hw
   gq_set(14, 0)
   gq_set(19, 0)
   ; the painted wallpapers live in GPU memory now: have them painted and sent again
-  s = static LQS
-  s.u64[6] = 0
+  gq_set(16, 0)
   t = static THS
   t.u64[0] = 0
   gq_set(23, 1)
@@ -519,8 +544,6 @@ fn gpu_stop failed:i64 !hw
   gq_set(0, 0)
   gx_set(6, failed)
   ; the processor paints its own wallpapers again
-  s = static LQS
-  s.u64[6] = 0
   t = static THS
   t.u64[0] = 0
 endfn

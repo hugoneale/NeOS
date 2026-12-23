@@ -43,7 +43,7 @@ def cover(s, d): return s.clamp(0.5 - d, 0.0, 1.0)
 def rgb(c): return ((c >> 16) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)
 
 # kinds of the quad shader; the same numbers are GK_* in gpu/draw.p
-FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE = range(1, 10)
+FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE = range(1, 11)
 
 def quad():
     """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 picture viewer"""
@@ -82,11 +82,27 @@ def quad():
                     put(s.tex(2, s.p * s.const(1).xy).xyz, op)
                 with s.Else():
                     with s.If(k < STONE + .5): stone(s, res)
-                    with s.Else():                                              # picture viewer: r = image origin, zoom %, a b = image size
-                        uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z)
-                        s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
+                    with s.Else():
+                        with s.If(k < PICTURE + .5):                            # picture viewer: r = image origin, zoom %, a b = image size
+                            uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z)
+                            s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
+                        with s.Else(): bubble(s, res)
     s.out(0, res)
     return s
+
+def bubble(s, res):
+    """lv_bubbles: r = centre in quarters of a pixel, radius. A bright rim, a white glint above, red light gathered below"""
+    n = (s.p - s.r.xy * 0.25) / s.r.z
+    d = s.dot2(n, n)
+    ring = d * d * d * 0.55
+    g = n + (0.35, 0.42)
+    glint = s.max(1.0 - s.dot2(g, g) * 14.0, 0.0) * 0.9
+    g = n - (0.30, 0.45)
+    low = s.max(1.0 - s.dot2(g, g) * 4.0, 0.0) * 0.39
+    c = s.vec(s.val(rgb(0xff9e99)) * ring, ring)
+    c = c * (1.0 - low) + s.vec(s.val(rgb(0xe6402c)) * low, low)
+    c = c * (1.0 - glint) + s.vec(glint, glint, glint, glint)
+    s.set(res, c * s.clamp((1.0 - s.sqrt(d)) * s.r.z + 0.5, 0.0, 1.0))
 
 def stone(s, res):
     """theme_stone: polished marble with a gold edge"""
@@ -192,57 +208,6 @@ def wave():
     s.out(0, s.vec(s.sel(edge, 0.0, v), s.sel(edge, 0.0, now), 0.0, 1.0))
     return s
 
-def fsin(s, x): return s.sin(s.frac(x * (1 / 1024.0)) * 6.2831853) * 4096.0     # fx_sin
-
-def bend():
-    """lq_bend: how far the water bends the look-up at every node. Constant 2 yzw: the three clocks (0..1023)"""
-    s = fs(1)
-    size = (1 / LQ[0], 1 / LQ[1])
-    t = s.const(2)
-    t1, t2, t3 = t.y, t.z, t.w
-    x, py = s.px.x, s.px.y * 4.0
-    amp = 4.0 + py * (1 / 40.0)
-    phase = s.sel(py > 620.0, py * 6.0 + 1860.0, py * 9.0) - t1
-    wx = fsin(s, x * 9.0 + py * 0.5 + t2) * (1 / 40.0)
-    dv = fsin(s, phase + wx) * amp * (1 / 4096.0) + fsin(s, py * 4.0 + x * 7.0 - wx + t2) * amp * (1 / 6000.0)
-    du = fsin(s, py * 5.0 + x * 5.0 + t1) * amp * (1 / 2600.0)
-    e = s.vec(x * 8.0 - 1210.0, (py - 660.0) * 2.0)                             # rings spreading from the droplet
-    r = s.sqrt(s.dot2(e, e))
-    g = s.max(620.0 - r, 0.0)
-    dv = dv + fsin(s, r * 14.0 - t3) * g * g * (1 / 60000000.0)
-    lim = (LQ[0] - 1, LQ[1] - 1)
-    h = lambda dx, dy: s.tex(0, (s.min(s.max(s.px + (float(dx), float(dy)), 0.0), lim) + 0.5) * size).x
-    s.out(0, s.vec(du + (h(1, 0) - h(-1, 0)) * 0.5, dv + (h(0, 1) - h(0, -1)) * 0.25, 0.0, 1.0))
-    return s
-
-def water():
-    """lq_blit and lq_droplet: the colour field seen through the water. Samplers: 0 bend, 1 colour field.
-    p q: where the screen starts in the 1920 x 1080 painting. Constant 3: drift, bob"""
-    s = fs(2)
-    q = s.px + s.m.zw
-    n = s.tex(0, (q * (1 / 8.0, 1 / 4.0) + 0.5) * (1 / LQ[0], 1 / LQ[1]))
-    k = s.const(3)
-    u = (n.x * 4.0 + k.x) * (1 / 64.0) + s.floor(q.x * 0.5) * 0.5
-    v = s.clamp(n.y + q.y + 100.0, 0.0, 1278.0)
-    env = (1 / 512.0, 1 / 1280.0)
-    c = s.var(s.tex(1, (s.vec(u, v) + 0.5) * env).xyz)
-    for cy, alpha in ((620.0 + k.y, 1.0), (716.0 - k.y, 70 / 256.0)):
-        n = (q - s.vec(1210.0, cy)) * (256 / 46.0)
-        d2 = s.dot2(n, n)
-        with s.If(d2 < 66000.0):
-            nz = s.sqrt(s.abs(65536.0 - d2))
-            uv = s.vec(302.0 + 512.0 - n.x * 150.0 / (nz + 90.0), s.clamp(720.0 - n.y * 380.0 / (nz + 120.0), 0.0, 1279.0))
-            b = s.tex(1, (uv + 0.5) * env).xyz
-            b = s.mix(b, rgb(0x050008), s.clamp(nz - 40.0, 0.0, 190.0) * (1 / 256.0))
-            b = s.mix(b, rgb(0xffe4f4), s.max(86.0 - nz, 0.0) * (2 / 256.0))
-            h = n + (100.0, 120.0)
-            b = s.mix(b, (1.0, 1.0, 1.0), s.clamp((2600.0 - s.dot2(h, h)) * (1 / 1536.0), 0.0, 1.0))
-            h = n - (90.0, 130.0)
-            b = s.mix(b, rgb(0xffd8a0), s.max(1400.0 - s.dot2(h, h), 0.0) * (1 / 2048.0))
-            s.set(c, s.mix(c, b, s.clamp((66000.0 - d2) * (1 / 2048.0), 0.0, 1.0) * alpha))
-    s.out(0, s.vec(c, 1.0))
-    return s
-
 def ripple():
     """lq_ripple: still stone or satin seen through the moving water. Samplers: 0 water, 1 the painting. a: 1 while it moves"""
     s = fs(2)
@@ -273,5 +238,59 @@ def show():
     s.out(0, s.vec(c, 1.0))
     return s
 
+def lava():
+    """the lava inside the glass of the background, at half size. Sampler 0: assets/knot.bin, the near picture above the far one
+    (blue green: place along the tube, red: across, alpha: length of the way through the lava).
+    Constant 2: three clocks in turns; constants 8..15: the blobs (cosine and sine of the place along the tube, place across, size)"""
+    s = fs(1)
+    t = s.const(2)
+    res = s.var((0.0, 0.0, 0.0, 0.0))
+    for layer in (1, 0):                                                        # the far glass first
+        m = s.tex(0, (s.px + (0.5, 0.5 + 540.0 * layer)) * (1 / 960.0, 1 / 1080.0))
+        with s.If(m.w > 0.002):
+            v = m.x * 2.0 - 1.0
+            u = m.y * (255 * 256 * 6.2831853 / 65536) + m.z * (255 * 6.2831853 / 65536)
+            # the flow folds: bend the place before asking the blobs
+            u = u + s.sin(v * 3.1 + t.x) * 0.16 + s.sin(u * 5.0 - t.y) * 0.05
+            v = v + s.sin(u * 3.0 + t.y) * 0.22 + s.sin(u * 7.0 - t.x) * 0.08
+            c = s.vec(s.sin(u + 1.5707963), s.sin(u))
+            f = s.var(0.0)
+            for k in range(8):
+                b = s.const(8 + k)
+                w = s.max(1.0 - ((1.0 - s.dot2(c, b.xy)) * 9.0 + (v - b.z) * (v - b.z) * 0.7) * b.w, 0.0)
+                s.set(f, f + w * w)
+            thread = s.sin(u * 4.0 + v * 9.0 + t.z) * 0.5 + 0.5                 # fine threads drawn along the tube
+            thread = thread * thread
+            body = s.clamp((f - 0.16) * 3.2, 0.0, 1.0)
+            body = body * body * (3.0 - body * 2.0)
+            hot = s.clamp((f - 0.42) * 1.5, 0.0, 1.0)
+            c = s.mix(rgb(0x8c0f16), rgb(0xe8361f), s.clamp(body * 0.75 + thread * 0.25, 0.0, 1.0))
+            c = s.mix(c, rgb(0xff8a4a), hot * hot * 0.85)
+            a = s.clamp(m.w * 1.5, 0.0, 1.0) * (0.10 + body * 0.78 + thread * (0.10 + body * 0.06))
+            a = s.min(a, 0.94)
+            s.set(res, res * (1.0 - a) + s.vec(c * a, a))
+    s.out(0, res)
+    return s
+
+def lamp():
+    """the whole background: the backdrop, the lava, the glass over it. Samplers: 0 the lava, 1 the glass.
+    p q: where the screen starts in the 1920 x 1080 painting. Constant 3: strength of the glow, light mode (0 or 1)"""
+    s = fs(2)
+    q = s.px + s.m.zw + 0.5
+    uv = q * (1 / 1920.0, 1 / 1080.0)
+    e = (q - (998.0, 529.0)) * (1.15 / 960, 1.35 / 960)
+    g = 1.0 / (1.0 + s.dot2(e, e) * 2.2)                                        # a soft light behind the knot
+    g = g * g * s.const(3).x
+    c = s.mix(rgb(0x1f0a14), rgb(0x7c1f27), g)
+    k = s.tex(1, uv)
+    l = s.tex(0, uv)
+    c = c * (1.0 - k.w)
+    c = c * (1.0 - l.w) + l.xyz * 0.9
+    c = c + k.xyz * (1.0 - l.w * 0.35)
+    # a grain finer than one step of colour, so that the dark slopes show no bands
+    r = s.frac(s.sin(s.frac(s.dot2(q, (0.0671, 0.00583))) * 52.98) * 437.58)
+    s.out(0, s.vec(c + (r - 0.5) * (1 / 255.0), 1.0))
+    return s
+
 SHADERS = [('vs', vs()), ('quad', quad()), ('glass', glass()), ('down', down()), ('blurh', blur(0)), ('blurv', blur(1)), ('blurr', blur(1, True)),
-           ('wave', wave()), ('bend', bend()), ('water', water()), ('ripple', ripple()), ('show', show())]
+           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('lava', lava()), ('lamp', lamp())]

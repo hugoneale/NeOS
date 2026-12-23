@@ -289,7 +289,6 @@ fn sv_objects !hw
   end
   sv_sampler(0, 3, 0)
   sv_sampler(1, 3, 1)
-  sv_sampler(2, 1, 1)
   sv_blend(0, 0)
   sv_blend(1, 1)
   ; depth and stencil off

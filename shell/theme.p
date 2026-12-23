@@ -362,9 +362,9 @@ fn theme_paint fb:buf ms:i64
   gpu = gq_on()
   if t == TH_PLASMA
     if gpu != 0
-      lq_draw_gpu(ms, ss_get(S_DARK), 0)
+      lv_draw_gpu(ms, 0)
     else
-      lq_draw(fb, ms, ss_get(S_DARK))
+      lv_draw(fb, ms)
     end
     ret
   end
@@ -390,9 +390,9 @@ fn theme_paint fb:buf ms:i64
     done = next
     if done < H
       if gpu != 0
-        lq_draw_gpu(ms, ss_get(S_DARK), done)
+        lv_draw_gpu(ms, done)
       else
-        lq_draw(fb, ms, ss_get(S_DARK))
+        lv_draw(fb, ms)
       end
     end
   end
