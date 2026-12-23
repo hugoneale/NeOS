@@ -54,9 +54,9 @@ class Machine(Q):
         finally: got['dbg'] = s.dbg()[-200:]; s.close()
 
 x = None
-if not os.environ.get('DISPLAY'):
+if not os.environ.get('DISPLAY'):                            # wide enough: QEMU's window keeps its corner when it grows from the text screen
     os.environ['DISPLAY'] = ':97'
-    x = subprocess.Popen(['Xvfb', ':97', '-screen', '0', '2200x1400x24'], stderr=subprocess.DEVNULL); time.sleep(2)
+    x = subprocess.Popen(['Xvfb', ':97', '-screen', '0', '3300x1900x24'], stderr=subprocess.DEVNULL); time.sleep(2)
 res = {}
 jobs = []
 for gpu in (True, False):

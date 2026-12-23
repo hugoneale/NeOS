@@ -116,6 +116,11 @@ def rle(img):
         if x < W: out += struct.pack('<2H', W - x, 0)
     return bytes(out)
 
+def opened(a, n=2):
+    """the way through the lava without its hairs: at the rim a look can run along the inside of the glass for a pixel or two"""
+    near = lambda x, f: f(np.stack([np.roll(x, (i, j), (0, 1)) for i in range(-n, n + 1) for j in range(-n, n + 1)]), 0)
+    return np.minimum(a, near(near(a, np.min), np.max))
+
 def main():
     look = sys.argv[1] if len(sys.argv) > 1 else None
     gl = moderngl.create_standalone_context(backend='egl')
@@ -138,6 +143,7 @@ def main():
     noise = (rng.random((H, W, 1)) - .5) * .9
     glass = q(acc, noise * (acc[..., 3:] > .99)); m = [q(a) for a in maps]
     for a, l in zip(m, long): a[..., 3] = np.where(a[..., 3] > 0, q(l), 0); a[a[..., 3] == 0] = 0       # soft edges
+    for a in m: a[..., 3] = opened(a[..., 3]); a[a[..., 3] == 0] = 0
     pics = [a[..., [2, 1, 0, 3]] for a in (glass, *m)]
     parts = [rle(a) for a in pics]
     data = struct.pack('<4I', *np.cumsum([16] + [len(p) for p in parts])) + b''.join(parts)

@@ -51,7 +51,7 @@ case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 4) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])
-case('End in System resources closes the app', press([], RES, (2, 100)) + ['T'] * 20 + ['E 6 1 0'])
+case('End in System resources closes the app', press([], RES, (2, 100), (2, 200)) + ['T'] * 20 + ['E 6 1 0'])
 # panels: mode 8 right, 9 left, 0 a window
 case('a panel opens docked at the right, inside the screen', press([], HIVE) + ['E 1 2 8', 'E 2 2 1442', 'E 4 2 468'])
 case('its square button makes it a window and docks it again', press([], HIVE, (2, 3002)) + ['E 1 2 0'] + press(press([], HIVE, (2, 3002)), (2, 3002))[len(press([], HIVE, (2, 3002))):] + ['E 1 2 8'])

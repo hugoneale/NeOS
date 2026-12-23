@@ -1128,24 +1128,35 @@ fn app_matches a:i64 ql:i64 -> i64
   if lt n ql
     ret 0
   end
-  for i 0 ql
-    c = ld8 b i
-    d = ld8 q i
-    if ge c 65
-      if le c 90
-        c = add c 32
+  ; what is typed may start any word of the name
+  last = sub n ql
+  last = add last 1
+  for at 0 last
+    good = 1
+    if gt at 0
+      p = sub at 1
+      c = ld8 b p
+      if ne c 32
+        good = 0
       end
     end
-    if ge d 65
-      if le d 90
-        d = add d 32
+    if ne good 0
+      for i 0 ql
+        p = add at i
+        c = ld8 b p
+        d = ld8 q i
+        c = call dr_low c
+        d = call dr_low d
+        if ne c d
+          good = 0
+        end
       end
     end
-    if ne c d
-      ret 0
+    if ne good 0
+      ret 1
     end
   end
-  ret 1
+  ret 0
 endfn
 
 ; ---------------------------------------------------------------- snap preview and cursor

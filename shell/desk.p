@@ -365,9 +365,9 @@ fn desk_topright
   end
   pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
   px = r0 - 281 - pw
-  al = 100
+  al = 128
   if pn_shown(A_HIVE) != 0
-    al = 160
+    al = 190
   end
   rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
   rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))

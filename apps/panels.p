@@ -1091,11 +1091,11 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if cur == i
       rrect(px - 3, yy - 3, cwid + 6, 66, pk(14, th_acc(), 256))
     end
-    c1 = 0xf0a060
-    c2 = 0xd2491c
+    c1 = 0x1a1013
+    c2 = 0xe8602a
     if i == 1
-      c1 = 0xb03ad8
-      c2 = 0xff5c8a
+      c1 = 0x5a1220
+      c2 = 0xff4e2e
     end
     if i == 2
       c1 = 0xf6f3ee

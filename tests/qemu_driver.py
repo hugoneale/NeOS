@@ -2,6 +2,7 @@
 import json, os, socket, subprocess, threading, time
 
 class Q:
+    gpu = False
     def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std', gpu=False, log=None):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
