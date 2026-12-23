@@ -2159,15 +2159,22 @@ fn dev_watch
     m.u64[0] = 0
     ret
   end
+  ; it comes up beside the work: keys go on to the window they were going to, so nothing typed there answers it
+  f = gget(G_FOCUS)
   id = wm_find(A_DEV)
   if id == 0
     pn_toggle(A_DEV)
-    ret
-  end
-  if wget(id, W_MIN) != 0
-    wm_restore(id)
   else
-    wm_raise(id)
+    if wget(id, W_MIN) != 0
+      wm_restore(id)
+    else
+      wm_raise(id)
+    end
+  end
+  if f != 0
+    if wget(f, W_MIN) == 0
+      gset(G_FOCUS, f)
+    end
   end
 endfn
 
