@@ -465,3 +465,524 @@ fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   ic_at(x, y, s, col)
   ic_glyph(a)
 endfn
+
+; ---------------------------------------------------------------- filled icons in their own colours, for app tiles, titles and lists
+; Grid: 96 units across. Built only from ic_seg and flat, so the processor and the graphics card draw the same shape.
+fn fi_p u:i64 v:i64 -> i64
+  g = static ICI
+  s = g.u64[2]
+  ret ((g.u64[0] + u * s / 6) << 16) | (g.u64[1] + v * s / 6)
+endfn
+; the pen: width in grid units, colour
+fn fi_pen w:i64 col:i64
+  g = static ICI
+  g.u64[3] = col
+  g.u64[4] = w * g.u64[2] / 6
+endfn
+fn fi_l u:i64 v:i64 p:i64 q:i64
+  g = static ICI
+  ic_seg(fi_p(u, v), fi_p(p, q), (g.u64[4] << 32) | g.u64[3])
+endfn
+fn fi_dot u:i64 v:i64
+  fi_l(u, v, u, v)
+endfn
+; a filled box with rounded corners, on whole pixels so its edges are crisp
+fn fi_box u:i64 v:i64 p:i64 q:i64 r:i64
+  fb = static FB
+  g = static ICI
+  s = g.u64[2]
+  x0 = (g.u64[0] + u * s / 6 + 8) / 16
+  y0 = (g.u64[1] + v * s / 6 + 8) / 16
+  x1 = (g.u64[0] + p * s / 6 + 8) / 16
+  y1 = (g.u64[1] + q * s / 6 + 8) / 16
+  sty((r * s + 48) / 96, g.u64[3], 256)
+  flat(fb, x0, y0, imax(x1 - x0, 1), imax(y1 - y0, 1))
+endfn
+; a filled triangle with softly rounded corners: a, b, c are u << 8 | v
+fn fi_tri a:i64 b:i64 c:i64
+  ax = a >> 8
+  ay = a & 255
+  bx = b >> 8
+  by = b & 255
+  cx = c >> 8
+  cy = c & 255
+  mx = (ax + bx + cx) / 3
+  my = (ay + by + cy) / 3
+  for k 0 4
+    n = 4 - k
+    ux = mx + (ax - mx) * n / 4
+    uy = my + (ay - my) * n / 4
+    vx = mx + (bx - mx) * n / 4
+    vy = my + (by - my) * n / 4
+    wx = mx + (cx - mx) * n / 4
+    wy = my + (cy - my) * n / 4
+    fi_l(ux, uy, vx, vy)
+    fi_l(vx, vy, wx, wy)
+    fi_l(wx, wy, ux, uy)
+  end
+  fi_dot(mx, my)
+endfn
+; part of an ellipse: r = rx << 8 | ry, a = first << 16 | last, 1024 to a turn, 0 at the right, going down
+fn fi_arc u:i64 v:i64 r:i64 a:i64
+  rx = r >> 8
+  ry = r & 255
+  a0 = a >> 16
+  a1 = a & 65535
+  n = imax((a1 - a0) / 43, 1)
+  g = static ICI
+  s = g.u64[2]
+  wc = (g.u64[4] << 32) | g.u64[3]
+  last = 0
+  top = n + 1
+  for k 0 top
+    t = a0 + (a1 - a0) * k / n
+    px = g.u64[0] + (u * 4096 + rx * fx_sin(t + 256)) * s / 24576
+    py = g.u64[1] + (v * 4096 + ry * fx_sin(t)) * s / 24576
+    now = (px << 16) | py
+    if k > 0
+      ic_seg(last, now, wc)
+    end
+    last = now
+  end
+endfn
+; a four-pointed spark with hollow sides, r units from its middle to a point
+fn fi_spark u:i64 v:i64 r:i64 col:i64
+  g = static ICI
+  s = g.u64[2]
+  cx = g.u64[0] + u * s / 6
+  cy = g.u64[1] + v * s / 6
+  for k 0 7
+    ; half width and reach of each layer, in 1/100 of r: the curve x^0.62 + y^0.62 = 1
+    h = 3
+    e = 86
+    if k == 1
+      h = 6
+      e = 71
+    end
+    if k == 2
+      h = 10
+      e = 60
+    end
+    if k == 3
+      h = 15
+      e = 48
+    end
+    if k == 4
+      h = 20
+      e = 38
+    end
+    if k == 5
+      h = 26
+      e = 28
+    end
+    if k == 6
+      h = 32
+      e = 18
+    end
+    wc = ((r * h * s / 300) << 32) | col
+    d = r * e * s / 600
+    ic_seg(((cx - d) << 16) | cy, ((cx + d) << 16) | cy, wc)
+    ic_seg((cx << 16) | (cy - d), (cx << 16) | (cy + d), wc)
+  end
+endfn
+; 1 to 9 as in ic; 18 21 27 31 32 33 34 44 45 46 47 48 50 51 as in ic;
+; 60 store 61 media 62 notes 63 calendar 64 music 65 weather 66 disk 67 mixer 68 mail 70 document 71 text file 72 laptop 73 Hive
+; draws g in its own colours and returns 1, or returns 0 when it only exists as a line icon. pale = the colour behind it
+fn icf a:i64 x:i64 y:i64 s:i64 pale:i64 -> i64
+  ic_at(x, y, s, 0)
+  if a >= 60
+    ret icf_more(a, pale)
+  end
+  if a >= 44
+    ret icf_sys(a, pale)
+  end
+  if a >= 10
+    ret icf_place(a, pale)
+  end
+  if a == 1
+    fi_pen(1, 0xd98b45)
+    fi_box(8, 17, 44, 40, 6)
+    fi_box(8, 25, 88, 50, 7)
+    fi_pen(1, 0xf8c593)
+    fi_box(8, 32, 88, 60, 7)
+    fi_pen(1, 0xf2b07a)
+    fi_box(8, 34, 88, 80, 7)
+  end
+  if a == 2
+    fi_pen(5, 0x2f6fd0)
+    fi_arc(48, 48, (36 << 8) | 36, 1024)
+    fi_arc(48, 48, (16 << 8) | 36, 1024)
+    fi_l(12, 48, 84, 48)
+    fi_l(48, 12, 48, 84)
+    fi_l(19, 30, 77, 30)
+    fi_l(19, 66, 77, 66)
+  end
+  if a == 3
+    fi_pen(8, 0x3a9268)
+    fi_l(20, 26, 42, 46)
+    fi_l(42, 46, 20, 66)
+    fi_l(50, 70, 80, 70)
+  end
+  if a == 4
+    fi_pen(15, 0x5a6677)
+    for k 0 8
+      c = fx_sin(k * 128 + 256)
+      d = fx_sin(k * 128)
+      fi_l(48 + 27 * c / 4096, 48 + 27 * d / 4096, 48 + 33 * c / 4096, 48 + 33 * d / 4096)
+    end
+    fi_pen(17, 0x5a6677)
+    fi_arc(48, 48, (22 << 8) | 22, 1024)
+  end
+  if a == 5
+    fi_pen(5, 0xe3a75c)
+    fi_l(12, 26, 54, 26)
+    fi_l(12, 42, 44, 42)
+    fi_l(12, 58, 34, 58)
+    fi_l(12, 74, 26, 74)
+    fi_pen(16, 0xdb8c36)
+    fi_l(72, 28, 48, 60)
+    fi_pen(16, 0xc27426)
+    fi_l(78, 20, 80, 18)
+    fi_pen(9, 0xf1c78f)
+    fi_l(45, 65, 40, 72)
+    fi_pen(6, 0x7d4a17)
+    fi_dot(37, 76)
+  end
+  if a == 6
+    fi_spark(43, 53, 39, 0x8752b8)
+    fi_spark(78, 20, 14, 0x9a68c6)
+  end
+  if a == 7
+    fi_pen(1, 0x4b877d)
+    fi_box(20, 8, 76, 88, 9)
+    fi_pen(1, pale)
+    fi_box(28, 16, 68, 34, 4)
+    for r 0 3
+      for c 0 3
+        fi_box(28 + c * 15, 42 + r * 14, 38 + c * 15, 51 + r * 14, 3)
+      end
+    end
+  end
+  if a == 8
+    fi_pen(1, 0xc9555c)
+    fi_box(8, 14, 88, 82, 8)
+    fi_pen(1, pale)
+    fi_box(15, 21, 81, 75, 3)
+    fi_pen(13, 0xc9555c)
+    fi_dot(32, 36)
+    fi_pen(5, 0xc9555c)
+    fi_tri((19 << 8) | 73, (40 << 8) | 49, (62 << 8) | 73)
+    fi_tri((44 << 8) | 73, (62 << 8) | 55, (77 << 8) | 73)
+  end
+  if a == 9
+    fi_pen(6, 0x3a9268)
+    for r 0 3
+      v = 24 + r * 25
+      fi_l(10, v, 17, v + 7)
+      fi_l(17, v + 7, 30, v - 7)
+      fi_l(44, v, 86, v)
+    end
+  end
+  ret 1
+endfn
+fn icf_place a:i64 pale:i64 -> i64
+  if a == 18
+    fi_pen(9, 0xd0545f)
+    fi_arc(48, 52, (32 << 8) | 32, (850 << 16) | 1710)
+    fi_l(48, 12, 48, 44)
+    ret 1
+  end
+  if a == 21
+    fi_pen(9, 0xd98f3e)
+    fi_l(32, 46, 32, 30)
+    fi_arc(48, 30, (16 << 8) | 16, (512 << 16) | 1024)
+    fi_l(64, 30, 64, 46)
+    fi_pen(1, 0xd98f3e)
+    fi_box(20, 42, 76, 86, 9)
+    fi_pen(9, pale)
+    fi_l(48, 60, 48, 68)
+    ret 1
+  end
+  if a == 27
+    fi_pen(1, 0x7fafe4)
+    fi_box(8, 18, 88, 60, 6)
+    fi_pen(1, 0x5f97d8)
+    fi_box(8, 21, 88, 78, 6)
+    ret 1
+  end
+  if a == 31
+    fi_pen(1, 0xc06f7c)
+    fi_box(34, 8, 62, 22, 5)
+    fi_box(12, 17, 84, 28, 4)
+    fi_box(20, 32, 76, 90, 8)
+    fi_pen(5, pale)
+    fi_l(36, 44, 36, 78)
+    fi_l(48, 44, 48, 78)
+    fi_l(60, 44, 60, 78)
+    ret 1
+  end
+  if a == 32
+    fi_pen(11, 0xf0a544)
+    fi_l(28, 68, 18, 78)
+    fi_pen(5, 0xc9424f)
+    fi_tri((44 << 8) | 38, (22 << 8) | 50, (34 << 8) | 60)
+    fi_tri((60 << 8) | 54, (36 << 8) | 62, (46 << 8) | 76)
+    fi_pen(24, 0x8d99a8)
+    fi_l(64, 32, 40, 58)
+    fi_pen(18, 0xeef1f5)
+    fi_l(64, 32, 40, 58)
+    fi_pen(17, 0xc9424f)
+    fi_l(71, 25, 76, 19)
+    fi_pen(12, 0x3f73b8)
+    fi_dot(57, 40)
+    ret 1
+  end
+  if a == 33
+    fi_pen(7, 0xeb9f68)
+    fi_tri((48 << 8) | 12, (87 << 8) | 48, (9 << 8) | 48)
+    fi_pen(1, 0xeb9f68)
+    fi_box(66, 14, 76, 36, 2)
+    fi_box(20, 44, 76, 86, 5)
+    fi_pen(1, pale)
+    fi_box(40, 60, 56, 86, 3)
+    ret 1
+  end
+  if a == 34
+    fi_pen(8, 0x45ad82)
+    fi_l(48, 12, 48, 64)
+    fi_l(26, 44, 48, 65)
+    fi_l(48, 65, 70, 44)
+    fi_l(16, 84, 80, 84)
+    ret 1
+  end
+  ret 0
+endfn
+fn icf_sys a:i64 pale:i64 -> i64
+  if a == 44
+    fi_pen(7, 0x3a9268)
+    fi_l(8, 50, 28, 50)
+    fi_l(28, 50, 40, 18)
+    fi_l(40, 18, 56, 80)
+    fi_l(56, 80, 66, 50)
+    fi_l(66, 50, 88, 50)
+    ret 1
+  end
+  if a == 45
+    fi_pen(6, 0x3a9268)
+    for k 0 3
+      c = 34 + k * 14
+      fi_l(c, 12, c, 84)
+      fi_l(12, c, 84, c)
+    end
+    fi_pen(1, 0x3a9268)
+    fi_box(22, 22, 74, 74, 8)
+    fi_pen(1, pale)
+    fi_box(35, 35, 61, 61, 5)
+    ret 1
+  end
+  if a == 46
+    fi_pen(1, 0x3a78d0)
+    fi_box(6, 14, 74, 62, 7)
+    fi_box(26, 60, 50, 78, 2)
+    fi_box(16, 74, 54, 81, 3)
+    fi_pen(1, pale)
+    fi_box(13, 21, 67, 55, 3)
+    fi_box(54, 32, 94, 90, 9)
+    fi_pen(1, 0x5f97d8)
+    fi_box(59, 37, 90, 86, 7)
+    fi_pen(1, pale)
+    fi_box(65, 44, 84, 74, 3)
+    ret 1
+  end
+  if a == 47
+    fi_pen(72, 0xcd5a66)
+    fi_dot(48, 48)
+    fi_pen(17, pale)
+    fi_dot(64, 66)
+    fi_pen(12, 0xfbd38d)
+    fi_dot(28, 46)
+    fi_pen(12, 0xb9e4cc)
+    fi_dot(42, 28)
+    fi_pen(12, 0xbedcf7)
+    fi_dot(64, 32)
+    ret 1
+  end
+  if a == 48
+    fi_pen(6, 0x8592a2)
+    fi_l(12, 30, 84, 30)
+    fi_l(12, 66, 84, 66)
+    fi_pen(20, 0x5a6677)
+    fi_dot(34, 30)
+    fi_dot(62, 66)
+    ret 1
+  end
+  if a == 50
+    fi_pen(1, 0x9ca8b5)
+    fi_box(18, 12, 78, 66, 7)
+    fi_pen(1, 0x616e7d)
+    fi_box(10, 54, 86, 84, 7)
+    fi_pen(7, 0x8fe0b6)
+    fi_dot(72, 69)
+    ret 1
+  end
+  if a == 51
+    fi_pen(9, 0x3a9268)
+    fi_arc(48, 50, (32 << 8) | 32, (60 << 16) | 890)
+    fi_pen(5, 0x3a9268)
+    fi_tri((82 << 8) | 14, (82 << 8) | 40, (58 << 8) | 38)
+    ret 1
+  end
+  ret 0
+endfn
+fn icf_more a:i64 pale:i64 -> i64
+  if a == 60
+    fi_pen(7, 0x8c6a66)
+    fi_l(34, 32, 34, 24)
+    fi_arc(48, 24, (14 << 8) | 14, (512 << 16) | 1024)
+    fi_l(62, 24, 62, 32)
+    fi_pen(1, 0xcd5760)
+    fi_box(14, 30, 82, 88, 9)
+    fi_pen(8, pale)
+    fi_l(34, 54, 48, 66)
+    fi_l(48, 66, 62, 54)
+    ret 1
+  end
+  if a == 61
+    fi_pen(6, 0xc9555c)
+    fi_tri((32 << 8) | 20, (78 << 8) | 48, (32 << 8) | 76)
+    ret 1
+  end
+  if a == 62
+    fi_pen(4, 0xe2ad69)
+    fi_l(14, 42, 82, 42)
+    fi_l(14, 60, 82, 60)
+    fi_l(14, 78, 62, 78)
+    ret 1
+  end
+  if a == 63
+    fi_pen(1, 0xc04f5b)
+    fi_box(12, 18, 84, 86, 9)
+    fi_pen(8, 0xc04f5b)
+    fi_l(30, 12, 30, 22)
+    fi_l(66, 12, 66, 22)
+    fi_pen(1, pale)
+    fi_box(19, 36, 77, 79, 4)
+    fi_pen(8, 0xc04f5b)
+    for r 0 3
+      for c 0 4
+        fi_dot(28 + c * 13, 45 + r * 12)
+      end
+    end
+    ret 1
+  end
+  if a == 64
+    fi_pen(8, 0x8752b8)
+    fi_l(36, 72, 36, 24)
+    fi_l(76, 62, 76, 16)
+    fi_pen(13, 0x8752b8)
+    fi_l(38, 26, 74, 18)
+    fi_pen(23, 0x8752b8)
+    fi_l(26, 74, 29, 73)
+    fi_l(66, 64, 69, 63)
+    ret 1
+  end
+  if a == 65
+    fi_pen(38, 0xf6bf4b)
+    fi_dot(66, 34)
+    fi_pen(30, 0x5a8bd8)
+    fi_l(28, 64, 74, 64)
+    fi_pen(40, 0x6a99e0)
+    fi_dot(46, 50)
+    fi_pen(26, 0x5a8bd8)
+    fi_l(32, 66, 70, 66)
+    ret 1
+  end
+  if a == 66
+    fi_pen(1, 0x5a6878)
+    fi_box(16, 8, 80, 88, 9)
+    fi_pen(50, 0xe3e9f0)
+    fi_dot(48, 40)
+    fi_pen(12, 0x8c99a8)
+    fi_dot(48, 40)
+    fi_pen(8, 0x3f4a57)
+    fi_l(66, 74, 54, 50)
+    fi_pen(6, 0xe3e9f0)
+    fi_dot(28, 76)
+    ret 1
+  end
+  if a == 67
+    fi_pen(5, 0x8752b8)
+    fi_l(20, 12, 20, 84)
+    fi_l(48, 12, 48, 84)
+    fi_l(76, 12, 76, 84)
+    fi_pen(18, 0x8752b8)
+    fi_dot(20, 60)
+    fi_dot(48, 32)
+    fi_dot(76, 56)
+    ret 1
+  end
+  if a == 68
+    fi_pen(1, 0x4b8bd6)
+    fi_box(8, 18, 88, 78, 6)
+    fi_pen(5, pale)
+    fi_l(10, 22, 48, 54)
+    fi_l(48, 54, 86, 22)
+    fi_l(12, 74, 36, 46)
+    fi_l(84, 74, 60, 46)
+    ret 1
+  end
+  if a == 70
+    fi_page(0x8fb4e2, 0x8fb4e2, 0x5b86c4)
+    ret 1
+  end
+  if a == 71
+    fi_page(0xb9b2b5, 0xffffff, 0xd4cfd1)
+    fi_pen(3, 0xb0a9ac)
+    for k 0 4
+      fi_l(30, 42 + k * 11, 66, 42 + k * 11)
+    end
+    ret 1
+  end
+  if a == 72
+    fi_pen(1, 0x6b7887)
+    fi_box(14, 18, 82, 66, 6)
+    fi_pen(1, 0x93a1b0)
+    fi_box(18, 22, 78, 62, 3)
+    fi_pen(1, 0x55616f)
+    fi_box(4, 66, 92, 78, 5)
+    ret 1
+  end
+  if a == 73
+    fi_pen(5, 0xcb5663)
+    fi_arc(48, 48, (13 << 8) | 13, 1024)
+    lx = 48
+    ly = 12
+    for k 1 7
+      nx = 48 + 36 * fx_sin(k * 1024 / 6) / 4096
+      ny = 48 - 36 * fx_sin(k * 1024 / 6 + 256) / 4096
+      fi_pen(5, 0xcb5663)
+      fi_l(lx, ly, nx, ny)
+      fi_pen(14, 0xcb5663)
+      fi_dot(nx, ny)
+      lx = nx
+      ly = ny
+    end
+    ret 1
+  end
+  ret 0
+endfn
+; a sheet with its top right corner folded: edge, sheet and fold colours
+fn fi_page edge:i64 sheet:i64 fold:i64
+  fi_pen(1, edge)
+  fi_box(18, 6, 58, 40, 6)
+  fi_box(18, 28, 78, 90, 6)
+  fi_pen(3, edge)
+  fi_tri((56 << 8) | 8, (76 << 8) | 29, (56 << 8) | 32)
+  if edge != sheet
+    fi_pen(1, sheet)
+    fi_box(21, 9, 56, 40, 4)
+    fi_box(21, 31, 75, 87, 4)
+  end
+  fi_pen(3, fold)
+  fi_tri((57 << 8) | 11, (74 << 8) | 28, (57 << 8) | 28)
+endfn
