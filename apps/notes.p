@@ -375,6 +375,15 @@ endfn
 
 fn nt_key win:i64 c:i64 mods:i64
   if mods == 4
+    if c >= 200
+      if c <= 201
+        b = static NTB
+        at = win * 4096
+        n = as_get(win, N_LEN)
+        t = slice b at n
+        as_set(win, N_CUR, word_step(t, n, as_get(win, N_CUR), c))
+      end
+    end
     if c == 110
       nt_new(win)
     end

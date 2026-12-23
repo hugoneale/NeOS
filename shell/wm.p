@@ -80,6 +80,9 @@ const M_BR 7
 const M_DOCKR 8
 const M_DOCKL 9
 const DOCKM 10
+; snapped into a zone that is not a half or a quarter (shell/snap.p), and as tall as the screen
+const M_ZONE 10
+const M_TALL 11
 ; layout
 const TOPH 66
 const TASKBAND 72
@@ -198,10 +201,9 @@ const H_CLOSE 2
 const H_MAX 3
 const H_MIN 4
 const H_BODY 5
-const H_GRIP 6
 const H_PIN 7
-const H_RIGHT 8
-const H_LOW 9
+; 16 + edges: the pointer is on an edge or a corner that changes the size (E_L E_R E_T E_B in shell/snap.p)
+const H_EDGE 16
 
 fn gget k:i64 -> i64
   g = static G
@@ -265,10 +267,10 @@ fn wm_reap
 endfn
 
 ; ---------------------------------------------------------------- virtual screens
-; Four screens. Every window lives on one; W_MIN 2 means "on a screen that is not showing", so drawing, clicks
+; Four screens to begin with, up to eight (shell/switch.p). Every window lives on one, or on all of them; W_MIN 2 means "on a screen that is not showing", so drawing, clicks
 ; and focus skip it the way they skip a minimised window (W_MIN 1).
-const NSCR 4
 static WSCR 128
+static WALL 128
 static WCUR 8
 
 fn wm_screen_now -> i64
@@ -301,11 +303,32 @@ fn wm_screen_used n:i64 -> i64
   ret 0
 endfn
 
+; a window shown on every screen goes where the screen goes
+fn wm_every id:i64 -> i64
+  t = static WALL
+  r = ld64 t id
+  ret r
+endfn
+
+fn wm_every_set id:i64 on:i64
+  t = static WALL
+  st64 t id on
+endfn
+
+fn wm_screen_put id:i64 n:i64
+  t = static WSCR
+  st64 t id n
+endfn
+
 fn wm_screen n:i64
   cur = call wm_screen_now
   if eq n cur
     ret
   end
+  call wm_screen_settle n
+endfn
+
+fn wm_screen_settle n:i64
   c = static WCUR
   st64 c 0 n
   now = call mo_clock
@@ -316,6 +339,10 @@ fn wm_screen n:i64
       u = 0
     end
     if ne u 0
+      ev = call wm_every i
+      if ne ev 0
+        call wm_screen_put i n
+      end
       s = call wm_screen_of i
       m = call wget i W_MIN
       if eq s n
@@ -368,7 +395,9 @@ fn wm_docked id:i64 -> i64
   m = call wget id W_MODE
   r = 0
   if ge m M_DOCKR
-    r = 1
+    if le m M_DOCKL
+      r = 1
+    end
   end
   ret r
 endfn
@@ -571,6 +600,8 @@ fn wm_open app:i64 -> i64
   call wset id W_H ah
   call wset id W_MODE M_NORMAL
   call wset id W_MIN 0
+  call wm_every_set id 0
+  call grp_set id 0
   call wset id W_PEND 0
   call wset id W_SER 0
   call wset id W_ACK 0
@@ -667,6 +698,7 @@ endfn
 
 fn wm_minimise id:i64
   call wset id W_MIN 1
+  call ov_set 14 id
   call dock_out id
   now = call mo_clock
   call anim_win_hide now id
@@ -694,14 +726,17 @@ fn wm_set_mode id:i64 mode:i64
     ret
   end
   if eq cur M_NORMAL
-    x = call wget id W_X
-    y = call wget id W_Y
-    w = call wget id W_W
-    h = call wget id W_H
-    call wset id W_RX x
-    call wset id W_RY y
-    call wset id W_RW w
-    call wset id W_RH h
+    ; a window being dragged kept its place when the drag began
+    dg = call gget G_DRAG
+    if ne dg id
+      call wm_keep_rect id
+    end
+  end
+  if eq mode M_NORMAL
+    call grp_set id 0
+  end
+  if eq mode M_MAX
+    call grp_set id 0
   end
   W = call gget G_W
   ay = call wa_y
@@ -745,8 +780,24 @@ fn wm_set_mode id:i64 mode:i64
     y = add ay hh
     h = sub ah hh
   end
+  if eq mode M_TALL
+    ; the same place across, the whole height
+    x = call wget id W_X
+    w = call wget id W_W
+  end
   call wset id W_MODE mode
+  if eq cur M_TALL
+    if eq mode M_NORMAL
+      x = call wget id W_X
+    end
+  end
+  dockm = 0
   if ge mode M_DOCKR
+    if le mode M_DOCKL
+      dockm = 1
+    end
+  end
+  if ne dockm 0
     app = call wget id W_APP
     w = call pn_width app
     y = add ay DOCKM
@@ -797,57 +848,95 @@ fn wm_arrow id:i64 dir:i64
     end
     ret
   end
+  z = call wm_zone_of id
+  ; the column the window starts in, when it is in a zone
+  x0 = and z 15
   ; dir: 0 left, 1 right, 2 up, 3 down
   if eq dir 0
+    ; from the other side it goes back to a window first, from its own side on round to the other
+    n = M_LEFT
     if eq m M_RIGHT
-      call wm_set_mode id M_NORMAL
-      ret
+      n = M_NORMAL
     end
-    call wm_set_mode id M_LEFT
+    if eq m M_LEFT
+      n = M_RIGHT
+    end
+    if eq m M_TR
+      n = M_TL
+    end
+    if eq m M_BR
+      n = M_BL
+    end
+    call wm_set_mode id n
+    call sa_after id
     ret
   end
   if eq dir 1
+    n = M_RIGHT
     if eq m M_LEFT
-      call wm_set_mode id M_NORMAL
-      ret
+      n = M_NORMAL
     end
-    call wm_set_mode id M_RIGHT
+    if eq m M_RIGHT
+      n = M_LEFT
+    end
+    if eq m M_TL
+      n = M_TR
+    end
+    if eq m M_BL
+      n = M_BR
+    end
+    call wm_set_mode id n
+    call sa_after id
     ret
   end
   if eq dir 2
-    if eq m M_NORMAL
-      call wm_set_mode id M_MAX
-      ret
-    end
+    n = M_MAX
     if eq m M_LEFT
-      call wm_set_mode id M_TL
-      ret
+      n = M_TL
     end
     if eq m M_RIGHT
-      call wm_set_mode id M_TR
-      ret
+      n = M_TR
     end
+    if eq m M_BL
+      n = M_LEFT
+    end
+    if eq m M_BR
+      n = M_RIGHT
+    end
+    call wm_set_mode id n
     ret
   end
+  n = -1
   if eq m M_MAX
-    call wm_set_mode id M_NORMAL
-    ret
+    n = M_NORMAL
+  end
+  if eq m M_TALL
+    n = M_NORMAL
+  end
+  if eq m M_ZONE
+    n = M_NORMAL
   end
   if eq m M_LEFT
-    call wm_set_mode id M_BL
-    ret
+    n = M_BL
   end
   if eq m M_RIGHT
-    call wm_set_mode id M_BR
+    n = M_BR
+  end
+  if eq m M_TL
+    n = M_LEFT
+  end
+  if eq m M_TR
+    n = M_RIGHT
+  end
+  if ge n 0
+    call wm_set_mode id n
     ret
   end
-  if eq m M_NORMAL
-    call wm_minimise id
-  end
+  call wm_minimise id
 endfn
 
 ; ---------------------------------------------------------------- hit testing
-; returns the window id under (x,y) (topmost visible) in the high bits, region in the low 4 bits
+; returns the window id under (x,y) (topmost visible) in the high bits, region in the low 8 bits
 fn wm_hit x:i64 y:i64 -> i64
   best = 0
   bz = 0
@@ -867,66 +956,66 @@ fn wm_hit x:i64 y:i64 -> i64
         wh = call wget i W_H
         dx = sub x wx
         dy = sub y wy
+        wmd = call wget i W_MODE
+        inside = 0
         if ult dx ww
           if ult dy wh
-            z = call wget i W_Z
-            if gt z bz
-              bz = z
-              best = i
-              reg = H_BODY
-              if ult dy TITLEH
-                reg = H_TITLE
-                r = sub ww dx
-                wmd = call wget i W_MODE
-                if eq wmd M_MAX
-                  r = 100000
+            inside = 1
+          end
+        end
+        ; the edges that change the size reach a few pixels outside the window
+        e = 0
+        dk = call wm_docked i
+        if ne wmd M_MAX
+          if eq dk 0
+            e = call edge_at dx dy ww wh
+          end
+        end
+        in = or inside e
+        if ne in 0
+          z = call wget i W_Z
+          if gt z bz
+            bz = z
+            best = i
+            reg = H_BODY
+            if ult dy TITLEH
+              reg = H_TITLE
+              r = sub ww dx
+              if eq wmd M_MAX
+                r = 100000
+              end
+              if le r BTNW
+                reg = H_CLOSE
+              end
+              if gt r BTNW
+                if le r 92
+                  reg = H_MAX
                 end
-                if le r BTNW
-                  reg = H_CLOSE
+              end
+              if gt r 92
+                if le r 138
+                  reg = H_MIN
                 end
-                if gt r BTNW
-                  if le r 92
-                    reg = H_MAX
-                  end
-                end
-                if gt r 92
-                  if le r 138
-                    reg = H_MIN
-                  end
-                end
-                if gt r 138
-                  if le r 184
-                    pa = call wget i W_APP
-                    pa = call pn_is pa
-                    if ne pa 0
-                      reg = H_PIN
-                    end
+              end
+              if gt r 138
+                if le r 184
+                  pa = call wget i W_APP
+                  pa = call pn_is pa
+                  if ne pa 0
+                    reg = H_PIN
                   end
                 end
               end
-              gx = sub ww dx
-              gy = sub wh dy
-              ; the right and the lower edge change one side, the corner both
-              if gt dy TITLEH
-                if le gx 5
-                  reg = H_RIGHT
-                end
-                if le gy 5
-                  reg = H_LOW
-                end
-              end
-              if le gx 16
-                if le gy 16
-                  reg = H_GRIP
-                end
-              end
+            end
+            if ne e 0
+              reg = add H_EDGE e
             end
           end
         end
       end
     end
   end
-  r = shl best 4
+  r = shl best 8
   r = or r reg
   ret r
 endfn
@@ -1017,6 +1106,7 @@ fn wm_fit
     u = call wget i W_USED
     if ne u 0
       m = call wget i W_MODE
+      zn = call wm_zone_of i
       if ne m M_NORMAL
         x = call wget i W_RX
         y = call wget i W_RY
@@ -1044,8 +1134,12 @@ fn wm_fit
       call wset i W_W w
       call wset i W_H h
       call wm_configure i w h
-      if ne m M_NORMAL
-        call wm_set_mode i m
+      if eq m M_ZONE
+        call wm_zone i zn
+      else
+        if ne m M_NORMAL
+          call wm_set_mode i m
+        end
       end
     end
   end

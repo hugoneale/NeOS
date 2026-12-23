@@ -112,123 +112,133 @@ const T_M_TILE 108
 const T_M_NEXTSCR 109
 const T_M_SENDSCR 110
 const T_M_SEARCH 111
-const T_W_NOWIN 112
-const T_W_EDITOR 113
-const T_W_CLIP 114
-const T_W_AUDIO 115
-const T_HIVE 116
-const T_HIVE_OFF 117
-const T_HIVE_ON 118
-const T_HIVE_ASK 119
-const T_HIVE_SUB 120
-const T_HIVE_NONE 121
-const T_HIVE_ABSENT 122
-const T_HIVE_LEDGER 123
-const T_HIVE_OK 124
-const T_HIVE_BROKEN 125
-const T_HIVE_VEGA 126
-const T_AG0 127
-const T_AG1 128
-const T_AG2 129
-const T_AG3 130
-const T_AG4 131
-const T_AGD0 132
-const T_AGD1 133
-const T_AGD2 134
-const T_AGD3 135
-const T_AGD4 136
-const T_RUN 137
-const T_ALLOW 138
-const T_DENY 139
-const T_CONTROLS 140
-const T_C0 141
-const T_C1 142
-const T_C2 143
-const T_C3 144
-const T_C4 145
-const T_C5 146
-const T_RADIOS 147
-const T_THEME 148
-const T_SK0 149
-const T_SK1 150
-const T_SK2 151
-const T_UNDO 152
-const T_KEEP 153
-const T_P0 154
-const T_P1 155
-const T_P2 156
-const T_RESOURCES 157
-const T_SCREEN 158
-const T_CPULOAD 159
-const T_RAMUSE 160
-const T_DISKFREE 161
-const T_APPMEM 162
-const T_DRIVE 163
-const T_UPTIME 164
-const T_KB 165
-const T_SECS 166
-const T_OPEN 167
-const T_END 168
-const T_NOTHING 169
-const T_LOAD 170
-const T_MEM 171
-const T_W_MARBLE 172
-const T_W_UNDO 173
-const T_W_NOBACK 174
-const T_W_NOPASTE 175
-const T_W_NOTASK 176
-const T_W_NOIMG 177
-const T_LOGIN_LAST 178
-const T_W_SEND 179
-const T_DRAWER 180
-const T_SHRES 181
-const T_SHJEPA 182
-const T_ALLAPPS 183
-const T_HIVE_ASK1 184
-const T_W_WEB 185
-const T_W_CHFIRST 186
-const T_W_CHLAST 187
-const T_W_CHNEW 188
-const T_W_EMPTY 189
-const T_W_NONOTE 190
-const T_W_NODATE 191
-const T_W_MUTED 192
-const T_W_BINEMPTY 193
-const T_W_NOEVENT 194
-const T_W_PAUSED 195
-const T_W_PAIR 196
-const T_W_AWAY 197
-const T_W_NOPANEL 198
-const T_M_ONTOP 199
-const T_M_DOCK 200
-const T_W_VEGA 201
-const T_WS_S0 202
-const T_WS_S1 203
-const T_WS_S2 204
-const T_WS_S3 205
-const T_WS_S4 206
-const T_WS_S5 207
-const T_WS_NAME2 208
-const T_WS_WIPE2 209
-const T_WS_PREF2 210
-const T_WS_CREW 211
-const T_WS_O1 212
-const T_WS_O2 213
-const T_WS_O3 214
-const T_WS_L2 215
-const T_WS_T2 216
-const T_WS_BACK 217
-const T_WS_START 218
-const T_WS_FINISH 219
-const T_WS_PWHOLD 220
-const T_WS_PWNEED 221
-const T_WS_WAIT 222
-const T_WS_SEC 223
-const T_WS_A0 224
-const T_WS_A1 225
-const T_WS_A2 226
-const T_WS_A3 227
-const T_WS_A4 228
+const T_M_SHAKE 112
+const T_SW_GROUP 113
+const T_TV_DESK 114
+const T_TV_NEW 115
+const T_TV_EMPTY 116
+const T_WM_RESTORE 117
+const T_WM_MOVE 118
+const T_WM_SIZE 119
+const T_WM_MAXI 120
+const T_WM_ALL 121
+const T_W_NOWIN 122
+const T_W_EDITOR 123
+const T_W_CLIP 124
+const T_W_AUDIO 125
+const T_HIVE 126
+const T_HIVE_OFF 127
+const T_HIVE_ON 128
+const T_HIVE_ASK 129
+const T_HIVE_SUB 130
+const T_HIVE_NONE 131
+const T_HIVE_ABSENT 132
+const T_HIVE_LEDGER 133
+const T_HIVE_OK 134
+const T_HIVE_BROKEN 135
+const T_HIVE_VEGA 136
+const T_AG0 137
+const T_AG1 138
+const T_AG2 139
+const T_AG3 140
+const T_AG4 141
+const T_AGD0 142
+const T_AGD1 143
+const T_AGD2 144
+const T_AGD3 145
+const T_AGD4 146
+const T_RUN 147
+const T_ALLOW 148
+const T_DENY 149
+const T_CONTROLS 150
+const T_C0 151
+const T_C1 152
+const T_C2 153
+const T_C3 154
+const T_C4 155
+const T_C5 156
+const T_RADIOS 157
+const T_THEME 158
+const T_SK0 159
+const T_SK1 160
+const T_SK2 161
+const T_UNDO 162
+const T_KEEP 163
+const T_P0 164
+const T_P1 165
+const T_P2 166
+const T_RESOURCES 167
+const T_SCREEN 168
+const T_CPULOAD 169
+const T_RAMUSE 170
+const T_DISKFREE 171
+const T_APPMEM 172
+const T_DRIVE 173
+const T_UPTIME 174
+const T_KB 175
+const T_SECS 176
+const T_OPEN 177
+const T_END 178
+const T_NOTHING 179
+const T_LOAD 180
+const T_MEM 181
+const T_W_MARBLE 182
+const T_W_UNDO 183
+const T_W_NOBACK 184
+const T_W_NOPASTE 185
+const T_W_NOTASK 186
+const T_W_NOIMG 187
+const T_LOGIN_LAST 188
+const T_W_SEND 189
+const T_DRAWER 190
+const T_SHRES 191
+const T_SHJEPA 192
+const T_ALLAPPS 193
+const T_HIVE_ASK1 194
+const T_W_WEB 195
+const T_W_CHFIRST 196
+const T_W_CHLAST 197
+const T_W_CHNEW 198
+const T_W_EMPTY 199
+const T_W_NONOTE 200
+const T_W_NODATE 201
+const T_W_MUTED 202
+const T_W_BINEMPTY 203
+const T_W_NOEVENT 204
+const T_W_PAUSED 205
+const T_W_PAIR 206
+const T_W_AWAY 207
+const T_W_NOPANEL 208
+const T_M_ONTOP 209
+const T_M_DOCK 210
+const T_W_VEGA 211
+const T_WS_S0 212
+const T_WS_S1 213
+const T_WS_S2 214
+const T_WS_S3 215
+const T_WS_S4 216
+const T_WS_S5 217
+const T_WS_NAME2 218
+const T_WS_WIPE2 219
+const T_WS_PREF2 220
+const T_WS_CREW 221
+const T_WS_O1 222
+const T_WS_O2 223
+const T_WS_O3 224
+const T_WS_L2 225
+const T_WS_T2 226
+const T_WS_BACK 227
+const T_WS_START 228
+const T_WS_FINISH 229
+const T_WS_PWHOLD 230
+const T_WS_PWNEED 231
+const T_WS_WAIT 232
+const T_WS_SEC 233
+const T_WS_A0 234
+const T_WS_A1 235
+const T_WS_A2 236
+const T_WS_A3 237
+const T_WS_A4 238
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -945,6 +955,62 @@ fn text k:i64 -> i64
     st64 b 0 0x6120686372616553
     st64 b 1 0x737070
     n = 11
+  end
+  ; 'Shake to minimise'
+  if eq k T_M_SHAKE
+    st64 b 0 0x6f7420656b616853
+    st64 b 1 0x73696d696e696d20
+    st64 b 2 0x65
+    n = 17
+  end
+  ; 'Snap group'
+  if eq k T_SW_GROUP
+    st64 b 0 0x6f72672070616e53
+    st64 b 1 0x7075
+    n = 10
+  end
+  ; 'Desktop'
+  if eq k T_TV_DESK
+    st64 b 0 0x706f746b736544
+    n = 7
+  end
+  ; 'New desktop'
+  if eq k T_TV_NEW
+    st64 b 0 0x6b7365642077654e
+    st64 b 1 0x706f74
+    n = 11
+  end
+  ; 'No open windows'
+  if eq k T_TV_EMPTY
+    st64 b 0 0x206e65706f206f4e
+    st64 b 1 0x73776f646e6977
+    n = 15
+  end
+  ; 'Restore'
+  if eq k T_WM_RESTORE
+    st64 b 0 0x65726f74736552
+    n = 7
+  end
+  ; 'Move'
+  if eq k T_WM_MOVE
+    st64 b 0 0x65766f4d
+    n = 4
+  end
+  ; 'Size'
+  if eq k T_WM_SIZE
+    st64 b 0 0x657a6953
+    n = 4
+  end
+  ; 'Maximise'
+  if eq k T_WM_MAXI
+    st64 b 0 0x6573696d6978614d
+    n = 8
+  end
+  ; 'On all desktops'
+  if eq k T_WM_ALL
+    st64 b 0 0x64206c6c61206e4f
+    st64 b 1 0x73706f746b7365
+    n = 15
   end
   ; 'Open a window first'
   if eq k T_W_NOWIN

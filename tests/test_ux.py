@@ -75,8 +75,8 @@ case('search finds a file and Enter opens it', press([], 2, 282) + key(116) + ke
 case('the pointer is an arrow over the wallpaper', ['M 1000 900'] + T() + ['E 16 0 0'])
 case('the pointer is a text mark over the search bar', ['M 880 1050'] + T() + ['E 16 0 1'])
 case('the pointer turns at the right edge of a window', ['M 758 300'] + T() + ['E 16 0 3'])
-case('the right edge makes a window wider', drag(758, 300, 858, 300) + ['E 4 1 738', 'E 5 1 400'])
-case('the lower edge makes a window taller', drag(400, 468, 400, 528) + ['E 4 1 640', 'E 5 1 458'])
+case('the right edge makes a window wider', drag(758, 300, 858, 300) + ['E 4 1 740', 'E 5 1 400'])
+case('the lower edge makes a window taller', drag(400, 468, 400, 528) + ['E 4 1 640', 'E 5 1 460'])
 # setup with the mouse alone
 START, NEXT, BACK = (1292, 753), (1292, 753), (882, 753)
 case('setup: the button goes on and Back goes back', ['T'] * 6 + click(*START) + click(*NEXT) + click(*BACK) + ['E 9 0 0', 'E 17 0 1'], login=False)

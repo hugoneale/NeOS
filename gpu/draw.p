@@ -383,11 +383,19 @@ endfn
 fn gq_thumb i:i64
   if ((gq_get(17) >> i) & 1) == 0
     gq_set(17, gq_get(17) | (1 << i))
-    gq_up(GT_THUMB, i * 48256, i * 104, (116 << 16) | 104, 464)
+    gq_up(GT_THUMB, i * 104 * 4320, i * 104, (116 << 16) | 104, 4320)
   end
   k = gq_quad(fxget(FX_RX), fxget(FX_RY), fxget(FX_RW), fxget(FX_RH), GK_THUMB)
   gq_shape(k)
   gq_put(k + 6, i * 104)
+endfn
+; a small picture of a window from the same texture at cx cy, shrunk k / 1024 pixels of it to one, in the current fx_rect
+fn gq_winthumb cx:i64 cy:i64 k:i64
+  q = gq_quad(fxget(FX_RX), fxget(FX_RY), fxget(FX_RW), fxget(FX_RH), GK_THUMB)
+  gq_shape(q)
+  gq_put(q + 6, cy)
+  gq_put(q + 7, cx)
+  gq_put(q + 14, k)
 endfn
 ; picture i has changed: send it again when it is next drawn
 fn gq_thumb_new i:i64

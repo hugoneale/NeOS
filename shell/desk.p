@@ -5,6 +5,8 @@ const UX_HIVE 200
 const UX_RES 222
 const UX_CTL 223
 const UX_WCLOSE 250
+const UX_TVB 253
+const UX_SHOWD 254
 const UX_WMAX 251
 const UX_WMIN 252
 const PINS 6
@@ -21,7 +23,6 @@ static DRF 128
 static DRN 64
 static DRT 128
 const UX_BACK 271
-const SCRW 136      ; the four screen buttons in the top left bar
 static DKS 32
 const UX_NOTE 310
 const UX_BELL 320
@@ -153,12 +154,13 @@ fn desk_topleft
   ; the virtual screens show once a second one is in use: Window > Next screen, or Super+Ctrl with an arrow
   now = wm_screen_now()
   many = now
-  for n 1 NSCR
+  count = scr_count()
+  for n 1 count
     many += wm_screen_used(n)
   end
   if many != 0
     x += 10
-    for n 0 NSCR
+    for n 0 count
       bx = x + n * 34
       if n == now
         rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 235))
@@ -172,7 +174,7 @@ fn desk_topleft
         ux_hit(UX_SCR + n, bx, BARY + 8, 32, 34)
       end
     end
-    x += SCRW + 4
+    x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
   if full == 1
@@ -541,12 +543,25 @@ fn desk_bottom
     if myp >= y
       if mxp >= ix - 6
         if mxp < ix + 44
-          dock_tip(ix + 19, y, T_APP0 + a)
+          if ov(0) != OV_PEEK
+            dock_tip(ix + 19, y, T_APP0 + a)
+          end
         end
       end
     end
   end
   gx = mx0 + 13 + PINS * 55
+  ; Task View: two sheets, one behind the other
+  tvx = gx + 66
+  if ov(0) == OV_TASK
+    rrect(tvx - 4, y + 9, 40, 40, pk(10, ink, 56))
+  end
+  rrect(tvx + 8, y + 18, 20, 15, pk(3, ink, 130))
+  rrect(tvx + 3, y + 24, 20, 15, pk(3, ink, 250))
+  ux_hit(UX_TVB, tvx - 4, y + 8, 40, 42)
+  ; the last sliver of the bar shows the desktop
+  rrect(W - mx0 - 16, y + 9, 1, 40, pk(0, ink, 120))
+  ux_hit(UX_SHOWD, W - mx0 - 33, y + 9, 32, 40)
   rrect(gx + 1, y + 11, 1, 36, pk(0, ink, 90))
   ; every app: the same drawer as the search field
   for i 0 9
@@ -583,7 +598,7 @@ fn desk_bottom
   b = static TBC
   sl = slice b 0 cn
   cwid = tbuf_w(F_ROWT, sl)
-  rx = W - mx0 - 20
+  rx = W - mx0 - 42
   udyn(F_ROWT, rx - cwid, y + 17 + F_ROWT_ASC, sl, ink)
   ux_hit(UX_CLOCK, rx - cwid - 8, y + 9, cwid + 18, 40)
   ; load and memory at a glance: the line is the processor, the wash under it the memory
@@ -800,7 +815,8 @@ endfn
 
 ; small pictures of the four files the drawer shows, 116 x 104, kept until another file takes the place.
 ; THK: 3 words each: file, its time, 1 when there is a picture in THB
-static THB 193024
+; the small pictures of files, and of windows (shell/switch.p): one sheet 1080 x 1024
+static THB 4423680
 static THK 96
 static THR 24576
 fn thumb_make i:i64 ino:i64 -> i64
@@ -848,7 +864,7 @@ fn thumb_make i:i64 ino:i64 -> i64
     v = afs_read(ino, 8 + ry * n, line, n)
     for x 0 116
       p = imin(x0 + x * s / 256, iw - 1) * 3
-      b.u32[i * 12064 + y * 116 + x] = (r[p] << 16) | (r[p + 1] << 8) | r[p + 2]
+      b.u32[(i * 104 + y) * 1080 + x] = (r[p] << 16) | (r[p + 1] << 8) | r[p + 2]
     end
   end
   k.u64[o + 2] = 1
@@ -875,7 +891,7 @@ fn thumb_draw i:i64 x:i64 y:i64 -> i64
             cv = cover(sdf(x + px, y + py))
             if cv > 0
               o = (y + py) * W + x + px
-              fb.u32[o] = mix(fb.u32[o], b.u32[i * 12064 + py * 116 + px], imin(cv, 256))
+              fb.u32[o] = mix(fb.u32[o], b.u32[(i * 104 + py) * 1080 + px], imin(cv, 256))
             end
           end
         end
@@ -1222,7 +1238,7 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   end
   a = id - UX_SCR
   if a >= 0
-    if a < NSCR
+    if a < scr_count()
       wm_screen(a)
       ret 1
     end
@@ -1262,6 +1278,14 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
         ret 1
       end
     end
+  end
+  if id == UX_TVB
+    tv_toggle()
+    ret 1
+  end
+  if id == UX_SHOWD
+    show_desktop()
+    ret 1
   end
   f = gget(G_FOCUS)
   if id == UX_WCLOSE
