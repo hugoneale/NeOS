@@ -51,13 +51,13 @@ def quiet(q):
     n = q.count('.'); t = time.time()
     while q.count('.') < n + 6 and time.time() - t < 60: time.sleep(0.1)       # the password check stops the desktop for as long as it takes
 def change(q, *words):
-    click(q, 972, 424)
+    click(q, 972, 466)
     for i, w in enumerate(words): q.typ(w); q.press('tab' if i < 2 else 'ret', settle=0.3)
 q = Q(S, kernel=OS, extra=['-device', 'qemu-xhci', '-device', 'usb-tablet'])      # from Settings
 try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(PW); q.press('ret'); q.wait_for('p1', 1, 120); time.sleep(12)
     q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4)
-    click(q, 276, 496); click(q, 1040, 350); h = head(S); key = ns.unlock(h, PW.encode())
+    click(q, 276, 496); click(q, 689, 402); h = head(S); key = ns.unlock(h, PW.encode())
     change(q, 'not-the-password', NEW, NEW); time.sleep(4); quiet(q); q.shot('build/wipe-drive.ppm')
     check(head(S) == h, 'a new drive password needs the current one')
     change(q, PW, NEW, NEW)

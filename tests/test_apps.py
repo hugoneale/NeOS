@@ -172,7 +172,7 @@ run('security: erase this drive only with the right password', erase('Nope').che
 run('security: erase this drive', erase('Neo').check(18, 52, 0x20000))
 # Accounts: fields 1 to 3 have their lengths in cells 3 to 5, which are emptied once the change is done. In the simulator the password is Neo
 def acct(which, *words):
-    s = Sc().app('sett').t(10).click(276, 496).t(3).click(875 + 165 * which, 350).click(972, 424)
+    s = Sc().app('sett').t(10).click(276, 496).t(3).click(524 + 165 * which, 402).click(972, 466)
     for i, w in enumerate(words): s.typ(w, 1).key(9 if i < 2 else 13, 0, 3)
     return s
 run('accounts: a new password typed two different ways is refused', acct(0, 'Neo', 'abcd', 'abce').check(11, 2 * 128 + 4, 4))

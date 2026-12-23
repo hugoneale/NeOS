@@ -272,11 +272,25 @@ ST_KEYB|Keyboard
 ST_KEYB_V|US layout
 ST_USER|Account
 ST_USER_V|Administrator of this computer
-ST_PW|Change password
+ST_PW|Passwords
 ST_PW_D|What you sign in with. The drive has its own.
-ST_DP_D|Asked for when the computer starts.
+ST_DP_D|Asked for when the computer starts. Without it, nothing on the drive can be read.
+ST_RK_D|Opens the drive when you have forgotten its password.
 ST_PW_W0|Sign-in password
 ST_PW_W1|Drive password
+ST_PW_W2|Recovery key
+ST_RK_PW|Drive password
+ST_RK_MAKE|Create a recovery key
+ST_RK_NEW|Replace it
+ST_RK_REMOVE|Remove it
+ST_RK_HAS|This drive has a recovery key.
+ST_RK_NONE|This drive has no recovery key.
+ST_RK_SHOW|Write this down and keep it away from this computer.
+ST_RK_ONCE|It is shown only this once. Anyone who has it can open this drive.
+ST_RK_DONE|I have written it down
+ST_RK_WAIT|Working on it...
+ST_RK_GONE|Recovery key removed
+ST_RK_FAIL|The drive did not save it. Nothing changed.
 ST_DP_SHORT|Use at least 8 characters
 ST_DP_WAIT|Changing it...
 ST_DP_OK|Drive password changed

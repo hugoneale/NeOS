@@ -184,6 +184,15 @@ fn drive_pw_ask
 endfn
 
 ; destroy the drive's key now, then start again: nothing on the drive can be read any more, by anyone
+; a recovery key for the drive (1), or none any more (0): the drive's password is in NPW, and the new key comes back there
+fn drive_rk_ask make:i64
+  call gset G_NESR 0
+  v = 0x100000
+  if ne make 0
+    v = 0x80000
+  end
+  call gset G_NESEC v
+endfn
 fn wipe_now
   call gset G_NESEC 0x20000
 endfn

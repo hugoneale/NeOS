@@ -172,77 +172,78 @@ const T_NOTHING 168
 const T_LOAD 169
 const T_MEM 170
 const T_W_MARBLE 171
-const T_W_UNDO 172
-const T_W_NOBACK 173
-const T_W_NOPASTE 174
-const T_W_NOTASK 175
-const T_W_NOIMG 176
-const T_LOGIN_LAST 177
-const T_W_SEND 178
-const T_DRAWER 179
-const T_SHRES 180
-const T_SHJEPA 181
-const T_ALLAPPS 182
-const T_HIVE_ASK1 183
-const T_W_WEB 184
-const T_W_CHFIRST 185
-const T_W_CHLAST 186
-const T_W_CHNEW 187
-const T_W_EMPTY 188
-const T_W_NONOTE 189
-const T_W_NODATE 190
-const T_W_MUTED 191
-const T_W_BINEMPTY 192
-const T_W_NOEVENT 193
-const T_W_PAUSED 194
-const T_W_PAIR 195
-const T_W_AWAY 196
-const T_W_NOPANEL 197
-const T_M_ONTOP 198
-const T_M_DOCK 199
-const T_W_VEGA 200
-const T_WS_S0 201
-const T_WS_S1 202
-const T_WS_S2 203
-const T_WS_S3 204
-const T_WS_S4 205
-const T_WS_S5 206
-const T_WS_NAME2 207
-const T_WS_WIPE2 208
-const T_WS_PREF2 209
-const T_WS_CREW 210
-const T_WS_O1 211
-const T_WS_O2 212
-const T_WS_O3 213
-const T_WS_L2 214
-const T_WS_T2 215
-const T_WS_BACK 216
-const T_WS_START 217
-const T_WS_FINISH 218
-const T_WS_PWHOLD 219
-const T_WS_PWNEED 220
-const T_WS_WAIT 221
-const T_WS_SEC 222
-const T_WS_GO 223
-const T_WS_POWER 224
-const T_WS_G0 225
-const T_WS_G1 226
-const T_WS_G2 227
-const T_WS_LOCKED 228
-const T_WS_NET0 229
-const T_WS_NET1 230
-const T_WS_NET2 231
-const T_WS_ASLEEP 232
-const T_WS_R0 233
-const T_WS_R1 234
-const T_WS_R2 235
-const T_WS_R3 236
-const T_WS_R4 237
-const T_WS_A0 238
-const T_WS_A1 239
-const T_WS_A2 240
-const T_WS_A3 241
-const T_WS_A4 242
+const T_W_DRIVE 172
+const T_W_UNDO 173
+const T_W_NOBACK 174
+const T_W_NOPASTE 175
+const T_W_NOTASK 176
+const T_W_NOIMG 177
+const T_LOGIN_LAST 178
+const T_W_SEND 179
+const T_DRAWER 180
+const T_SHRES 181
+const T_SHJEPA 182
+const T_ALLAPPS 183
+const T_HIVE_ASK1 184
+const T_W_WEB 185
+const T_W_CHFIRST 186
+const T_W_CHLAST 187
+const T_W_CHNEW 188
+const T_W_EMPTY 189
+const T_W_NONOTE 190
+const T_W_NODATE 191
+const T_W_MUTED 192
+const T_W_BINEMPTY 193
+const T_W_NOEVENT 194
+const T_W_PAUSED 195
+const T_W_PAIR 196
+const T_W_AWAY 197
+const T_W_NOPANEL 198
+const T_M_ONTOP 199
+const T_M_DOCK 200
+const T_W_VEGA 201
+const T_WS_S0 202
+const T_WS_S1 203
+const T_WS_S2 204
+const T_WS_S3 205
+const T_WS_S4 206
+const T_WS_S5 207
+const T_WS_NAME2 208
+const T_WS_WIPE2 209
+const T_WS_PREF2 210
+const T_WS_CREW 211
+const T_WS_O1 212
+const T_WS_O2 213
+const T_WS_O3 214
+const T_WS_L2 215
+const T_WS_T2 216
+const T_WS_BACK 217
+const T_WS_START 218
+const T_WS_FINISH 219
+const T_WS_PWHOLD 220
+const T_WS_PWNEED 221
+const T_WS_WAIT 222
+const T_WS_SEC 223
+const T_WS_GO 224
+const T_WS_POWER 225
+const T_WS_G0 226
+const T_WS_G1 227
+const T_WS_G2 228
+const T_WS_LOCKED 229
+const T_WS_NET0 230
+const T_WS_NET1 231
+const T_WS_NET2 232
+const T_WS_ASLEEP 233
+const T_WS_R0 234
+const T_WS_R1 235
+const T_WS_R2 236
+const T_WS_R3 237
+const T_WS_R4 238
+const T_WS_A0 239
+const T_WS_A1 240
+const T_WS_A2 241
+const T_WS_A3 242
+const T_WS_A4 243
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1323,6 +1324,16 @@ fn text k:i64 -> i64
     st64 b 2 0x7420746867696c20
     st64 b 3 0x2e656d6568
     n = 29
+  end
+  ; 'This works when NeOS runs from its own drive.'
+  if eq k T_W_DRIVE
+    st64 b 0 0x726f772073696854
+    st64 b 1 0x206e65687720736b
+    st64 b 2 0x6e757220534f654e
+    st64 b 3 0x69206d6f72662073
+    st64 b 4 0x64206e776f207374
+    st64 b 5 0x2e65766972
+    n = 45
   end
   ; 'There is no theme change to undo.'
   if eq k T_W_UNDO

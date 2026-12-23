@@ -59,6 +59,8 @@ const SYS_TNET 20
 const SYS_SND 21
 const SYS_SNDN 22
 const SYS_SNDGO 23
+; 1 when the drive has a recovery key
+const SYS_RKEY 24
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 256
