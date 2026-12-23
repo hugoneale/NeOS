@@ -83,6 +83,7 @@ Timed by the TSC, so it plays at the same speed however fast the frames draw:
 | Cipher | ChaCha20, 256-bit key, nonce = (sector number, 0), 8 blocks per 512-byte sector |
 | Password key | `h = Argon2id(password, salt16)`, 3 passes over 64 MiB, one lane; `KEK = SHA256(h ‖ "KEK")`, verifier `SHA256(h ‖ "VFY")` |
 | Master key | 32 random bytes, stored XOR-wrapped by the KEK; the password never touches the disk |
+| Recovery key | optional, made in *Settings, Accounts*: 25 random letters of 5 bits and 5 that check them (Crockford's base 32). Its own salt, cost, verifier and wrapping of the same master key are words 20 to 31 of the header, mark `NERECV01`. Typed at the start-up lock instead of the password, it leads to a new password; a slip in copying it is recognised by the check letters and not counted as a wrong password |
 | Older drives | the cost word of the header is 20000 instead of `passes << 32 \| KiB`: `h` is then 20000 rounds of SHA-256, and the drive still opens |
 | Header (sector 0) | magic `NESECV01`, cost of the password check, sectors, sectors done, salt, verifier, wrapped key |
 | Why "post-quantum" | nothing relies on factoring or discrete logs. 256-bit symmetric keys and hash functions lose at most half their bits to Grover (128-bit security remains). |
@@ -100,9 +101,8 @@ Timed by the TSC, so it plays at the same speed however fast the frames draw:
   the stand-alone NeBoot, only the timing is left, which is weak.
 - **Crash safety.** A power cut during the first encryption pass can leave up to 64 sectors in an unknown state.
   Encryption resumes from the recorded count; a journal is needed to make it exact.
-- **"Can be changed from inside NeOS but not from outside"**: there is no recovery or reset path in NeBoot at all, which
-  is the "not from outside" half. The "from inside" half (a NeOS settings action that re-wraps the master key) is not
-  written yet.
+- **"Can be changed from inside NeOS but not from outside"**: *Settings, Accounts* wraps the master key again under a new password. From outside
+  only the recovery key does that, when the owner made one; without password and recovery key nothing opens the drive.
 - **Bedrock responders are deterministic programs, not LLM agents.** They do the checks described above and nothing
   else. Running real AI agents needs the NeOS kernel, its model runtime and the agent framework; the partition, the
   read-only mount, the shell and the "load or stay" hand-off are in place for them. Bedrock is still drawn by the

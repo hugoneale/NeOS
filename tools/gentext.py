@@ -175,6 +175,7 @@ NOTHING|Nothing is open.
 LOAD|Load Mem
 MEM|Mem
 W_MARBLE|Marble gold is a light theme.
+W_DRIVE|This works when NeOS runs from its own drive.
 W_UNDO|There is no theme change to undo.
 W_NOBACK|This is where you started.
 W_NOPASTE|Copy a file first.

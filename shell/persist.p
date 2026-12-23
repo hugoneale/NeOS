@@ -587,6 +587,10 @@ fn pst_boot !hw
       call ss_put S_WIPEN n
     end
   end
+  m = ld64 vh 30
+  if eq m RKMARK
+    call sys_set SYS_RKEY 1
+  end
   call pst_state_load
   pst = static PST
   st64 pst 0 0x656d6f682f
