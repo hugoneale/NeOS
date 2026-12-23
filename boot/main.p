@@ -1068,13 +1068,13 @@ fn draw_dyn scr:i64 ph:i64 !hw
     call rect 0 45 1920 1035
     call restore 0 45 1920 1035
     call term_dyn ph
-    call restore 1820 8 90 30
+    call restore 1800 8 100 40
     call term_clock
-    call urect 1820 8 90 30
+    call urect 1800 8 100 40
   end
   if eq scr SC_BED
-    call rect 150 220 1740 760
-    call restore 150 220 1740 760
+    call rect 60 220 1820 756
+    call restore 60 220 1820 756
     call bed_dyn
     call trace_dyn
   end
@@ -1383,11 +1383,12 @@ fn handle_key key:i64 !hw
       ret
     end
     bs = call sget S_BSEL
+    ; Check again stands at the left, Start NeOS at the right
     if eq key 202
-      bs = 0
+      bs = 1
     end
     if eq key 203
-      bs = 1
+      bs = 0
     end
     if eq key 9
       bs = xor bs 1
@@ -1883,13 +1884,26 @@ fn mouse_dispatch !hw
       if ne down 0
         st0 = call sget S_BST
         if ge st0 8
-          bs = 0
-          if gt x 960
-            bs = 1
+          bs = 2
+          if gt y 880
+            if lt y 952
+              if gt x 752
+                if lt x 954
+                  bs = 1
+                end
+              end
+              if gt x 964
+                if lt x 1216
+                  bs = 0
+                end
+              end
+            end
           end
-          call sset S_BSEL bs
-          call handle_key 10
-          call sset S_FORCE 1
+          if lt bs 2
+            call sset S_BSEL bs
+            call handle_key 10
+            call sset S_FORCE 1
+          end
         end
       end
     end
@@ -2010,12 +2024,12 @@ fn neboot_main -> i64 !hw
           if eq full 0
             py = call bed_pulse
             if ge py 0
-              call present_rect 1160 py 52 52
+              call present_rect 1150 py 52 52
             end
             hm = call rtc_hm
-            call restore 1760 1036 150 40
+            call restore 1760 1006 150 50
             call clock_dyn hm
-            call present_rect 1760 1036 150 40
+            call present_rect 1760 1006 150 50
           end
         end
       end
@@ -2051,7 +2065,7 @@ fn neboot_main -> i64 !hw
       call draw_dyn scr ph
       if eq scr SC_BED
         hm = call rtc_hm
-        call restore 1760 1036 150 40
+        call restore 1760 1006 150 50
         call clock_dyn hm
       end
       gpu = call gq_get 23
@@ -2121,7 +2135,7 @@ fn neboot_main -> i64 !hw
           call present_rect rx ry rw rh
         end
         if eq scr SC_BED
-          call present_rect 1760 1036 150 40
+          call present_rect 1760 1006 150 50
         end
         end
       end

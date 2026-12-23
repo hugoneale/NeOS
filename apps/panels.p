@@ -329,19 +329,29 @@ fn hive_card i:i64 x:i64 y:i64 w:i64 h:i64
   rrect(x, y, w, h, pk(12, 0xffffff, 150))
   rrect(x + 1, y + 1, w - 2, h - 2, pk(11, hue_pale(hu), 256))
   hit(41 + i, x, y, w, h)
-  hive_face(i, x + 14, y + 10, hu)
-  nb = static TMN
+  ; a short panel shows every agent all the same: name and job stand beside the picture and the bar goes
+  tight = 0
+  fy = y + 10
+  ny = y + 21
+  cy = y + 18
+  if h < 98
+    tight = 1
+    fy = y + (h - 46) / 2
+    ny = y + h / 2 - 22
+    cy = ny - 3
+  end
+  hive_face(i, x + 14, fy, hu)
   k = T_AG0 + i
   if i < 0
     k = T_APP0 + A_VEGA
   end
-  r = utx(F_ROWT, F_ROWT_ASC, x + 74, y + 21, k, ink)
+  r = utx(F_ROWT, F_ROWT_ASC, x + 74, ny, k, ink)
   cw_ = dkw(F_SMALL, AT_PN_LOCALC) + 24
   cx = x + w - cw_ - 12
-  rrect(cx, y + 18, cw_, 28, pk(14, hue_deep(hu), 90))
-  rrect(cx + 1, y + 19, cw_ - 2, 26, pk(13, hue_pale(hu), 256))
-  rrect(cx + 1, y + 19, cw_ - 2, 26, pk(13, hue_deep(hu), 24))
-  dkc(F_SMALL, cx, cw_, y + 23, AT_PN_LOCALC, hue_deep(hu))
+  rrect(cx, cy, cw_, 28, pk(14, hue_deep(hu), 90))
+  rrect(cx + 1, cy + 1, cw_ - 2, 26, pk(13, hue_pale(hu), 256))
+  rrect(cx + 1, cy + 1, cw_ - 2, 26, pk(13, hue_deep(hu), 24))
+  dkc(F_SMALL, cx, cw_, cy + 5, AT_PN_LOCALC, hue_deep(hu))
   ; what it is for, and what it does now
   work = 0
   pb_new()
@@ -373,32 +383,38 @@ fn hive_card i:i64 x:i64 y:i64 w:i64 h:i64
       end
     end
   end
-  pb_at(F_BODY, x + 14, y + 62, fit(w - 28, ink))
+  if tight != 0
+    pb_at(F_SMALL, x + 74, y + h / 2 + 4, fit(w - 86, ink))
+  else
+    pb_at(F_BODY, x + 14, y + 62, fit(w - 28, ink))
+  end
   ; nobody knows how long the work takes, so the bar travels while there is some and is empty when there is none
-  by = y + h - 18
-  bw = w - 28
-  rrect(x + 14, by, bw, 7, pk(3, ink, 30))
-  if work != 0
-    t = gget(G_TICK) * 5 % (bw - 90)
-    rrect(x + 14 + t, by, 90, 7, pk(3, pu_bar(hu), 256))
+  if tight == 0
+    by = y + h - 18
+    bw = w - 28
+    rrect(x + 14, by, bw, 7, pk(3, ink, 30))
+    if work != 0
+      t = gget(G_TICK) * 5 % (bw - 90)
+      rrect(x + 14 + t, by, 90, 7, pk(3, pu_bar(hu), 256))
+    end
   end
   if i >= 0
     if have != 0
       ; run it now; pause it or let it go on
       px = cx - 42
-      rrect(px, y + 16, 34, 32, pk(8, th_card(), 170))
+      rrect(px, cy - 2, 34, 32, pk(8, th_card(), 170))
       if agx_paused(i) != 0
-        ic(42, px + 8, y + 23, 18, ink)
+        ic(42, px + 8, cy + 5, 18, ink)
       else
-        ic(41, px + 8, y + 23, 18, ink)
+        ic(41, px + 8, cy + 5, 18, ink)
       end
-      hit(30 + i, px, y + 16, 34, 32)
+      hit(30 + i, px, cy - 2, 34, 32)
       px -= 66
-      rrect(px, y + 16, 60, 32, pk(8, th_card(), 170))
-      dkc(F_SMALL, px, 60, y + 23, AT_AG_RUN, ink)
-      hit(20 + i, px, y + 16, 60, 32)
+      rrect(px, cy - 2, 60, 32, pk(8, th_card(), 170))
+      dkc(F_SMALL, px, 60, cy + 5, AT_AG_RUN, ink)
+      hit(20 + i, px, cy - 2, 60, 32)
       if agx_paused(i) != 0
-        ux_off(px, y + 16, 60, 32, T_W_PAUSED)
+        ux_off(px, cy - 2, 60, 32, T_W_PAUSED)
       end
     end
   end
@@ -450,12 +466,16 @@ fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   foot = y + h - 66
   room = foot - 24 - yy
-  step = clamp(room / (n + 1), 100, 124)
+  step = clamp(room / (n + 1), 58, 124)
   cards = n + 1
   for i 0 cards
     ry = yy + i * step
-    if ry + step - 10 <= foot - 8
-      hive_card(i - 1, bx, ry, bw, step - 10)
+    ch = step - 10
+    if step < 108
+      ch = step - 6
+    end
+    if ry + ch <= foot - 4
+      hive_card(i - 1, bx, ry, bw, ch)
     end
   end
   ; the ledger, when there is one
@@ -1048,7 +1068,11 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   res_fact(bx, yy, bw, AT_PN_SLICE)
   pb_new()
   pb_n(rfx_get(4))
-  pb_k(AT_PN_PAGES)
+  k = AT_PN_PAGES
+  if rfx_get(4) == 1
+    k = AT_PN_PAGE1
+  end
+  pb_k(k)
   res_fact(bx, yy + 28, bw, AT_PN_AHEAD)
   pb_new()
   pb_k(AT_PN_S0 + clamp(rfx_get(5), 0, 2))
@@ -1101,14 +1125,25 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 20
   bw = w - 40
   yy = y + pn_lead(win) + 14
-  dk(F_BTN, bx, yy, AT_PN_THEME, ink)
-  yy += 30
+  ; on a short panel everything stands closer, so that nothing ends up under the two buttons
+  sm = 0
+  sh = 60
+  col = 2
+  if h < 724
+    sm = 1
+    sh = 36
+    col = 3
+  end
+  if sm == 0
+    dk(F_BTN, bx, yy, AT_PN_THEME, ink)
+    yy += 30
+  end
   cwid = (bw - 24) / 3
   cur = ss_get(S_THEME)
   for i 0 3
     px = bx + i * (cwid + 12)
     if cur == i
-      rrect(px - 3, yy - 3, cwid + 6, 66, pk(14, th_acc(), 256))
+      rrect(px - 3, yy - 3, cwid + 6, sh + 6, pk(14, th_acc(), 256))
     end
     c1 = 0x1a1013
     c2 = 0xe8602a
@@ -1120,12 +1155,12 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
       c1 = 0xf6f3ee
       c2 = 0xd9b45a
     end
-    grad(px, yy, cwid, 60, (12 << 16) | 256, (c2 << 24) | c1)
+    grad(px, yy, cwid, sh, (12 << 16) | 256, (c2 << 24) | c1)
     tw = utw(F_TINY, T_SK0 + i)
-    r = utx(F_TINY, F_TINY_ASC, px + (cwid - tw) / 2, yy + 66, T_SK0 + i, ink)
-    hit(10 + i, px, yy, cwid, 60)
+    r = utx(F_TINY, F_TINY_ASC, px + (cwid - tw) / 2, yy + sh + 6, T_SK0 + i, ink)
+    hit(10 + i, px, yy, cwid, sh)
   end
-  yy += 98
+  yy += sh + 38 - sm * 6
   sel = 1 - ss_get(S_DARK)
   if ss_get(S_AUTO) != 0
     sel = 2
@@ -1134,7 +1169,7 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if cur == 2
     ux_off(bx, yy, bw / 3, 34, T_W_MARBLE)
   end
-  yy += 52
+  yy += 52 - sm * 8
   dk(F_BTN, bx, yy + 4, AT_ST_ACCENT, ink)
   for i 0 6
     sw = bx + bw - 6 * 44 + i * 44
@@ -1144,35 +1179,35 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
     rrect(sw, yy + 2, 28, 28, pk(14, accent_col(i), 256))
     hit(30 + i, sw - 3, yy - 1, 34, 34)
   end
-  yy += 52
+  yy += 52 - sm * 8
   dk(F_BTN, bx, yy, AT_PN_CORNER, ink)
   v = lk_or(LK_CORNER, 8)
   dnum(F_SMALL, bx + bw - 24, yy + 2, v, mut)
   slider(40, bx + 150, yy, bw - 200, v * 100 / 24)
-  yy += 40
+  yy += 40 - sm * 7
   dk(F_BTN, bx, yy, AT_PN_SOLID, ink)
   v = lk_or(LK_CARD_OPACITY, 240)
   v = (v - 120) * 100 / 136
   dnum(F_SMALL, bx + bw - 34, yy + 2, clamp(v, 0, 100), mut)
   slider(41, bx + 150, yy, bw - 200, clamp(v, 0, 100))
-  yy += 40
+  yy += 40 - sm * 7
   dk(F_BTN, bx, yy, AT_PN_PWIDTH, ink)
   v = lk_or(LK_PANEL_WIDTH, 468)
   dnum(F_SMALL, bx + bw - 34, yy + 2, v, mut)
   slider(42, bx + 150, yy, bw - 200, (v - 420) * 100 / 200)
-  yy += 46
+  yy += 46 - sm * 9
   dk(F_BTN, bx, yy + 8, AT_PN_PSIDE, ink)
   pn_tabs(24, bx + bw - 220, yy, (2 << 32) | 220, AT_PN_SR, imin(lk_or(LK_PANEL_SIDE, 0), 1))
-  yy += 54
+  yy += 54 - sm * 12
   sep(bx, yy, bw)
-  yy += 14
+  yy += 14 - sm * 5
   dk(F_BTN, bx, yy, AT_PN_LOOKS, ink)
-  yy += 28
+  yy += 28 - sm * 4
   half = (bw - 12) / 2
+  cwid = (bw - (col - 1) * 12) / col
   for i 0 LK_LOOKS
-    btn(50 + i, bx + (i % 2) * (half + 12), yy + (i / 2) * 44, half, AT_LK_NM0 + i * 2)
+    btn(50 + i, bx + (i % col) * (cwid + 12), yy + (i / col) * 44, cwid, AT_LK_NM0 + i * 2)
   end
-  yy += (LK_LOOKS + 1) / 2 * 44 + 6
   btn(60, bx, y + h - 54, half, AT_PN_UNDO)
   if lk_can_undo() == 0
     ux_off(bx, y + h - 54, half, 36, T_W_UNDO)
@@ -1306,7 +1341,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
       pn_card(px, py, tw, 72, hu)
       rrect(px + tw - 22, py + 12, 8, 8, pk(4, hue_deep(hu), 256))
     else
-      rrect(px, py, tw, 72, pk(12, ink, 14))
+      lifted(px, py, tw, 72, 12)
     end
     ic(icon, px + 12, py + 12, 20, hue_deep(hu))
     r = t_small(px + 12, py + 44, T_C0 + i, ink)
@@ -1325,7 +1360,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ; the ways out to the rest: one line each
   for i 0 4
     py = yy + i * 50
-    rrect(bx, py, bw, 42, pk(8, ink, 12))
+    lifted(bx, py, bw, 42, 10)
     icon = 10
     hu = PU_BLUE
     if i == 1
@@ -1561,6 +1596,43 @@ fn chat_line win:i64 bx:i64 iy:i64 bw:i64
   end
 endfn
 
+; nothing said yet: who is here, what they are for, and for VEGA three things that work in every build. A press puts the words in the line
+fn chat_empty win:i64 bx:i64 yy:i64 bw:i64 low:i64
+  ink = th_ink()
+  mut = th_muted()
+  who = as_get(win, CH_WHO)
+  k = AT_PN_CHHELLO
+  if who > 0
+    k = AT_PN_CHHELLO2
+  end
+  cy = yy + imax((low - yy - 330) / 2, 0)
+  hu = PU_VIOLET
+  if who > 0
+    hu = imin(who, PU_SLATE)
+  end
+  rrect(bx + bw / 2 - 40, cy, 80, 80, pk(40, hue_pale(hu), 256))
+  if who == 0
+    ic(6, bx + bw / 2 - 20, cy + 20, 40, hue_deep(hu))
+  else
+    agent_sprite(who - 1, 1, bx + bw / 2 - 24, cy + 16)
+  end
+  dkc(F_BODY, bx, bw, cy + 98, k, ink)
+  if who > 0
+    ret
+  end
+  if vega_present() == 0
+    dkc(F_SMALL, bx, bw, cy + 126, AT_PN_VNONE, mut)
+  end
+  for i 0 3
+    by = cy + 166 + i * 50
+    lifted(bx + 20, by, bw - 40, 42, 10)
+    ic(6, bx + 34, by + 12, 18, hue_deep(PU_VIOLET))
+    dk(F_SMALL, bx + 64, by + 12, AT_PN_VSAY0 + i, ink)
+    hit(40 + i, bx + 20, by, bw - 40, 42)
+    cur_area(bx + 20, by, bw - 40, 42, CU_HAND)
+  end
+endfn
+
 fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
@@ -1670,16 +1742,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   chat_msgs(bx, yy, bw, low, n)
   if n == 0
-    k = AT_PN_CHHELLO
-    if who > 0
-      k = AT_PN_CHHELLO2
-    end
-    dk(F_SMALL, bx, yy + 8, k, mut)
-    if who == 0
-      if vega_present() == 0
-        dk(F_SMALL, bx, yy + 32, AT_PN_VNONE, mut)
-      end
-    end
+    chat_empty(win, bx, yy, bw, low)
   end
   chat_line(win, bx, y + h - 58, bw)
 endfn
@@ -1765,6 +1828,18 @@ fn chat_step win:i64 d:i64
 endfn
 
 fn chat_click win:i64 id:i64
+  if id >= 40
+    if id < 43
+      n = atext(AT_PN_VSAY0 + id - 40)
+      a = static ATB
+      t = static CHI
+      for i 0 n
+        t[win * 256 + i] = a[i]
+      end
+      as_set(win, CH_ILEN, n)
+      ret
+    end
+  end
   if id == 2
     chat_send(win)
   end
@@ -1889,7 +1964,7 @@ fn dev_state x:i64 y:i64 w:i64 -> i64
   if st == DV_LOOKING
     nf = dv_found()
     for i 0 nf
-      rrect(x, yy, w, 48, pk(10, ink, 14))
+      lifted(x, yy, w, 48, 10)
       ic(46, x + 14, yy + 14, 20, hue_deep(PU_BLUE))
       n = dv_found_name(i, nb)
       s = slice nb 0 n
@@ -1932,7 +2007,7 @@ fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
   dev_how(r)
   pb_at(F_TINY, x + 54, y + 23, fit(w - 60, mut))
   yy = y + 48
-  rrect(x, yy, w, 44, pk(10, ink, 14))
+  lifted(x, yy, w, 44, 10)
   dk(F_SMALL, x + 14, yy + 13, AT_PN_DVMAY, ink)
   toggle(34, x + w - 60, yy + 9, dv_get(r, DV_ALLOWED))
   yy += 54
@@ -2031,7 +2106,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
   nd = dv_count()
   for i 0 nd
     r = dv_at(i)
-    rrect(bx, yy, bw, 60, pk(12, ink, 14))
+    lifted(bx, yy, bw, 60, 12)
     hit(20 + r, bx, yy, bw, 60)
     hu = mut
     if dv_get(r, DV_ONLINE) != 0
@@ -2047,7 +2122,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
     yy += 66
   end
   if nd == 0
-    rrect(bx, yy, bw, 132, pk(12, ink, 12))
+    lifted(bx, yy, bw, 132, 12)
     ic(46, bx + bw / 2 - 16, yy + 18, 32, mut)
     dkc(F_SMALL, bx, bw, yy + 60, AT_PN_NODEV, ink)
     dkc(F_TINY, bx, bw, yy + 86, AT_PN_NODEV2, mut)

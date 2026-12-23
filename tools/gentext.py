@@ -171,7 +171,7 @@ SECS|seconds
 OPEN|Open apps
 END|End
 NOTHING|Nothing is open.
-LOAD|Load Mem
+LOAD|Load
 MEM|Mem
 W_MARBLE|Marble gold is a light theme.
 W_DRIVE|This works when NeOS runs from its own drive.

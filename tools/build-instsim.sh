@@ -5,9 +5,12 @@ cd "$(dirname "$0")/.."
 PTYPE=${PTYPE:-../P-Language}
 PC=${PC:-$PTYPE/bootstrap/pc-x86_64}
 [ -f build/neos-sim ] || tools/build_sim.sh
+python3 boot/gentexts.py build/texts.p
 python3 tools/gentext.py install/pic.txt > build/insttext.p
 python3 "$PTYPE/bin/p" op install/pic.p -o build/instpic.p
 sed 's/^fn main /fn sim_main /' sim/sim_linux.p > build/inst_sim_linux.p
-cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/welcome.p build/cursor.p shell/input.p ai/vega.p build/instpic.p boot/ui.p build/inst_sim_linux.p sim/inst_sim.p | "$PC" > build/inst-sim
+# the drawing half of the start-up terminal; the rest of it needs the drive and the clock chip
+{ grep -hE '^const NSEC ' boot/crypto.p; sed -n '/^fn tl_cnt_slot /,/^fn term_enter/p' boot/main.p | sed '$d'; sed '/^fn term_clock /,$d' boot/term.p; } > build/inst_term.p
+cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/welcome.p build/cursor.p shell/input.p ai/vega.p build/instpic.p boot/ui.p build/inst_term.p build/inst_sim_linux.p sim/inst_sim.p | "$PC" > build/inst-sim
 chmod +x build/inst-sim
 echo "built build/inst-sim ($(wc -c < build/inst-sim) bytes)"

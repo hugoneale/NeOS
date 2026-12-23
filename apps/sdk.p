@@ -179,9 +179,9 @@ fn th_card_a -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 240
+    ret 246
   end
-  ret 236
+  ret 246
 endfn
 
 fn th_acc -> i64
@@ -652,6 +652,12 @@ fn edged x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, th_field(), 256))
 endfn
 
+; the same with a soft edge of shadow under it, for something to press
+fn lifted x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  edged(x, y, w, h, r)
+endfn
+
 ; one of several choices: a grey track with a raised pill behind the chosen one
 fn track x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y, w, h, pk(r, th_ink(), 22))
@@ -670,9 +676,10 @@ endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
   if hot != 0
+    rrect(x, y + 1, w, h, pk(8, 0x30121a, 40))
     rrect(x, y, w, h, pk(8, th_acc(), 256))
   else
-    edged(x, y, w, h, 8)
+    lifted(x, y, w, h, 8)
   end
 endfn
 
@@ -754,7 +761,7 @@ fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
     rrect(x, y, w, h, pk(r, th_ink(), 26))
   end
   if kind == 0
-    edged(x, y, w, h, r)
+    lifted(x, y, w, h, r)
   end
   dsc(F_ROWT, x, y + (h - 26) / 2, s, fit(w, col))
   hit(id, x, y, w, h)
@@ -762,7 +769,7 @@ endfn
 
 fn toggle id:i64 x:i64 y:i64 on:i64
   if on != 0
-    rrect(x, y, 46, 26, pk(13, th_soft(), 256))
+    rrect(x, y, 46, 26, pk(13, th_acc(), 256))
     rrect(x + 22, y + 3, 20, 20, pk(10, 0xffffff, 256))
   else
     rrect(x, y, 46, 26, pk(13, th_muted(), 120))
@@ -775,8 +782,8 @@ endfn
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
   fw = w * v / 100
-  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_soft(), 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_soft(), 256))
+  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 256))
   rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
   ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
