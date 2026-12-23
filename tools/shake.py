@@ -39,9 +39,18 @@ while todo:
         ln = ln.split(';', 1)[0]
         for t in tok.findall(ln):
             if t in fns and t not in keep: todo.append(t)
+# statics and constants only dropped code names go too: the compiler holds 512 statics. The first static stays, the RAM disk lies there
+used = {t for (n, ls) in units if n and n[1] in keep for l in ls for t in tok.findall(l.split(';', 1)[0])}
+dec = re.compile(r'^(static|const|mmio)\s+([A-Za-z_][\w.]*)(.*)')
+decs = [dec.match(ls[0].split(';', 1)[0]) for n, ls in units if not n]
+for m in reversed([m for m in decs if m]):
+    if m[2] in used: used |= set(tok.findall(m[3]))
+first = next((m[2] for m in decs if m and m[1] == 'static'), None)
 out, dropped = [], 0
 for name, lines in units:
     if name and name[1] not in keep: dropped += 1; continue
+    m = None if name else dec.match(lines[0])
+    if m and m[2] not in used and m[2] != first: continue
     out.extend(lines)
 open(args[1], 'w').write('\n'.join(out))
 sys.stderr.write(f"shake: kept {len(keep)} functions, dropped {dropped}\n")

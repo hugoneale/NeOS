@@ -108,7 +108,7 @@ TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -307,3 +307,89 @@ AG_NOBUILD|The Bedrock agents are not part of this build.
 AG_DONE|tasks done
 AG_LEVEL|level
 AG_HINT|Run an agent to see what it found. Tools that change things ask you first.
+PROG_DEAD|This app stopped because of an error
+PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
+PROG_AGAIN|Open again
+PROG_CLOSE|Close
+RP_HEAD|NeOS report, format 1\nprogram: 
+RP_WHY|\nwhat happened: 
+RP_TIME|\nclock: 
+RP_UP|\nseconds since start: 
+RP_VEC|\nexception: 
+RP_AT|\nat: 
+RP_ADDR|\naddress: 
+RP_NR|\nlast system call: 
+RP_STACK|\nstack: 
+RP_DIV|it divided by zero
+RP_UD|it ran an instruction that does not exist
+RP_GP|it did something only the kernel may do
+RP_PF|it used memory that is not its own
+RP_OTHER|the processor stopped it
+RP_DIR|/home/neo/Reports
+RP_REGS|r15 r14 r13 r12 r11 r10 r9  r8  rdi rsi rbp rbx rdx rcx rax 
+T_C_CRASH|crash
+TERM_NOPROG|that window is not a program of its own
+TK_DESK|NeOS desktop
+TK_NET|Network
+TK_USB|USB devices
+T_C_LOOK|look
+T_KEEP|keep
+T_UNDO|undo
+LK_DIR|/home/neo/Interface
+LK_FILE|interface.txt
+LK_TRY|Trying it now. Type keep to keep it or undo to go back. It goes back by itself in 20 seconds.
+LK_KEPT|Kept. Type undo to go back.
+LK_BACK|Back to how it was.
+LK_NONE|There is nothing to go back to.
+LK_BAD|That value is not allowed: 
+LK_READ|Not used, because it would be hard to read: 
+FILE_W|file
+LK_LINE|Not used. Wrong line in interface.txt: 
+LK_HELP|look   look <name>   look <token> <value>   look file   look keep   look undo
+T_C_CHAT|chat
+CH_DIR|/home/neo/Chats
+CH_NOMODEL|No language model is in this build of NeOS, so I can only change the look: say "make it look like Windows XP".
+CH_PAUSED|I am paused. Let me go on in the Hive panel first.
+CH_ASKS|I need your yes or no first. The question is in the Hive panel.
+CH_NOTHING|Done. There was nothing to report.
+CH_USAGE|chat <vega or an agent> <what to say>
+CH_LATER|Still answering. The reply goes into the Chats folder.
+T_C_DEVICES|devices
+DV_DIR|/home/neo/Devices
+DV_NOTALLOWED|My user has not allowed other devices to ask the agents here.
+DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices name <name>
+DV_OFF|Other devices cannot be reached: this needs the full NeOS and a network.
+DV_S0|Not looking and not visible.
+DV_S1|Visible to other devices for two minutes. On the other one: devices find
+DV_S2|Looking for visible devices. Found:
+DV_S3|Is this number the same on both screens? Then type devices yes, otherwise devices no: 
+DV_S4|Waiting for a yes on the other device.
+DV_S5|Paired.
+DV_S6|Not paired: 
+DV_W1|the other device did not answer.
+DV_W2|the other device said no.
+DV_W3|the check failed. Somebody may have been in the middle.
+DV_W4|there is room for eight devices.
+DV_W5|the time was up.
+DV_ME|This device: 
+DV_NONE|No paired devices. On one device type devices show, on the other devices find.
+DV_ON|on, load 
+DV_MEM| %, memory 
+DV_MIB| MiB of 
+DV_AWAY|not reachable now
+DV_MAYASK|, may ask agents
+DV_OFFER|offers its look: devices take
+DV_OK|Done.
+DV_LATER|On it. Type devices to see how far it is.
+DV_FULL|Not possible now.
+DV_C_SHOW|show
+DV_C_FIND|find
+DV_C_PAIR|pair
+DV_C_YES|yes
+DV_C_NO|no
+DV_C_SEND|send
+DV_C_LOOK|look
+DV_C_TAKE|take
+DV_C_ALLOW|allow
+DV_C_FORGET|forget
+DV_C_NAME|name

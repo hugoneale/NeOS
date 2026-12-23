@@ -2,13 +2,16 @@
 """The shipped disc, end to end: boots build/neos.iso from the CD drive through GRUB (no -kernel, no disk attached), seals the
 drive, runs the first-time guide, signs in, reaches the desktop, opens VEGA (Reflex Engine line) and the Agents tab.
 Screens go to build/iso-*.png.
-Run: tests/test_iso.py [file.iso]   (builds the ISO when no file is given; about 6 minutes without KVM)"""
+With --uefi the PC has UEFI firmware (OVMF) and no graphics adapter NeOS knows, only the firmware's picture.
+Run: tests/test_iso.py [--uefi] [file.iso]   (builds the ISO when no file is given; about 6 minutes without KVM)"""
 import os, re, subprocess, sys, time
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
-ISO = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
+UEFI = '--uefi' in sys.argv
+args = [a for a in sys.argv[1:] if a != '--uefi']
+ISO = os.path.abspath(args[0]) if args else None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 os.makedirs('build', exist_ok=True)
 if ISO is None:
@@ -29,7 +32,12 @@ def reflex(q):
     return [[int(v) for v in m] for m in re.findall(r'rfx (\d+) (\d+) (\d+) (\d+)', q.dbg())]
 def moved(a, b): return a.shape != b.shape or np.abs(a - b).mean() > 0.3
 
-q = Q(None, iso=ISO, mem='512')
+if UEFI:
+    code = next(f for f in ('/usr/share/OVMF/OVMF_CODE_4M.fd', '/usr/share/OVMF/OVMF_CODE.fd') if os.path.exists(f))
+    vars_ = 'build/ovmf-vars.fd'; open(vars_, 'wb').write(open(code.replace('CODE', 'VARS'), 'rb').read())
+    q = Q(None, iso=ISO, mem='1024', vga='none', extra=['-M', 'q35', '-device', 'ramfb', '-drive', 'if=pflash,format=raw,readonly=on,file=' + code,
+        '-drive', 'if=pflash,format=raw,file=' + vars_])
+else: q = Q(None, iso=ISO, mem='512')
 try:
     q.wait_for('B', 1, 180); time.sleep(1)
     check(True, 'GRUB starts NeOS and NeSecure asks for a new password')

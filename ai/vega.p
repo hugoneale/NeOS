@@ -140,6 +140,16 @@ fn vega_submit
   end
   call vg_put 10
   call vg_set 1 0
+  q = slice b 0 n
+  r = call lk_say q
+  if ne r 0
+    ; a change to the interface it knows by name: done at once, on trial (apps/look.p)
+    call vg_out_msg 13
+    r = add r 21
+    call vg_out_msg r
+    call vg_put 10
+    ret
+  end
   ok = call vg_get 7
   if eq ok 0
     call vg_out_msg 0

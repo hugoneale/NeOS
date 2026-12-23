@@ -60,6 +60,11 @@ T_IPC|call and reply between two threads, 200 round trips
 T_HWRNG|the processor's random source gives fresh values, or is absent and says so: 
 HWRYES|present
 HWRNO|absent
+T_UWIN|a ring 3 program opens a window, draws, and gets its events in order
+T_UASK|its text, arguments and open files go through the shell's answers
+T_UDENY|files it was not given, a read-only page as a target and a second window right are refused
+T_UKILL|a program that never ends is ended from outside, one that waits as well
+T_UIMG|a program file with addresses in the kernel is not started
 T_CAPDENY|empty, wrong-right and underived capabilities are refused
 T_CAPXFER|a capability moves in a message with its rights intact
 T_REVOKE|revoking an endpoint kills every capability to it

@@ -21,6 +21,10 @@ MSG = [
  " slice ", " ms, prefetch ",                                                                                 # 18 19
  " ALERT",                                                                                                    # 20
  "Type a question and press Enter.",                                                                          # 21
+ "Trying it now. Say keep to keep it, or undo. It goes back by itself in 20 seconds.",                      # 22
+ "Kept. Say undo to go back.",                                                                                # 23
+ "Back to how it was.",                                                                                       # 24
+ "There is nothing to go back to.",                                                                           # 25
 ]
 out = sys.argv[1]
 with open(out, 'w') as f:
