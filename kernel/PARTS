@@ -25,6 +25,7 @@ hwrng.p
 sched.p
 proc.p
 usrv.p
+umsg.p
 cap.p
 ipc.p
 ktest2.p

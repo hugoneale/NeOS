@@ -178,58 +178,57 @@ const T_W_NOBACK 174
 const T_W_NOPASTE 175
 const T_W_NOTASK 176
 const T_W_NOIMG 177
-const T_W_RADIO 178
-const T_W_WIPE 179
-const T_W_SEND 180
-const T_DRAWER 181
-const T_SHRES 182
-const T_SHJEPA 183
-const T_ALLAPPS 184
-const T_HIVE_ASK1 185
-const T_W_WEB 186
-const T_W_CHFIRST 187
-const T_W_CHLAST 188
-const T_W_CHNEW 189
-const T_W_EMPTY 190
-const T_W_NONOTE 191
-const T_W_NODATE 192
-const T_W_MUTED 193
-const T_W_BINEMPTY 194
-const T_W_NOEVENT 195
-const T_W_PAUSED 196
-const T_W_PAIR 197
-const T_W_AWAY 198
-const T_W_NOPANEL 199
-const T_M_ONTOP 200
-const T_M_DOCK 201
-const T_W_VEGA 202
-const T_WS_S0 203
-const T_WS_S1 204
-const T_WS_S2 205
-const T_WS_S3 206
-const T_WS_S4 207
-const T_WS_S5 208
-const T_WS_NAME2 209
-const T_WS_WIPE2 210
-const T_WS_PREF2 211
-const T_WS_CREW 212
-const T_WS_O1 213
-const T_WS_O2 214
-const T_WS_O3 215
-const T_WS_L2 216
-const T_WS_T2 217
-const T_WS_BACK 218
-const T_WS_START 219
-const T_WS_FINISH 220
-const T_WS_PWHOLD 221
-const T_WS_PWNEED 222
-const T_WS_WAIT 223
-const T_WS_SEC 224
-const T_WS_A0 225
-const T_WS_A1 226
-const T_WS_A2 227
-const T_WS_A3 228
-const T_WS_A4 229
+const T_W_WIPE 178
+const T_W_SEND 179
+const T_DRAWER 180
+const T_SHRES 181
+const T_SHJEPA 182
+const T_ALLAPPS 183
+const T_HIVE_ASK1 184
+const T_W_WEB 185
+const T_W_CHFIRST 186
+const T_W_CHLAST 187
+const T_W_CHNEW 188
+const T_W_EMPTY 189
+const T_W_NONOTE 190
+const T_W_NODATE 191
+const T_W_MUTED 192
+const T_W_BINEMPTY 193
+const T_W_NOEVENT 194
+const T_W_PAUSED 195
+const T_W_PAIR 196
+const T_W_AWAY 197
+const T_W_NOPANEL 198
+const T_M_ONTOP 199
+const T_M_DOCK 200
+const T_W_VEGA 201
+const T_WS_S0 202
+const T_WS_S1 203
+const T_WS_S2 204
+const T_WS_S3 205
+const T_WS_S4 206
+const T_WS_S5 207
+const T_WS_NAME2 208
+const T_WS_WIPE2 209
+const T_WS_PREF2 210
+const T_WS_CREW 211
+const T_WS_O1 212
+const T_WS_O2 213
+const T_WS_O3 214
+const T_WS_L2 215
+const T_WS_T2 216
+const T_WS_BACK 217
+const T_WS_START 218
+const T_WS_FINISH 219
+const T_WS_PWHOLD 220
+const T_WS_PWNEED 221
+const T_WS_WAIT 222
+const T_WS_SEC 223
+const T_WS_A0 224
+const T_WS_A1 225
+const T_WS_A2 226
+const T_WS_A3 227
+const T_WS_A4 228
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1358,16 +1357,6 @@ fn text k:i64 -> i64
     st64 b 2 0x656c6946206d6f72
     st64 b 3 0x2e74737269662073
     n = 32
-  end
-  ; 'This switch is not connected to the driver yet'
-  if eq k T_W_RADIO
-    st64 b 0 0x6977732073696854
-    st64 b 1 0x6e20736920686374
-    st64 b 2 0x656e6e6f6320746f
-    st64 b 3 0x206f742064657463
-    st64 b 4 0x7669726420656874
-    st64 b 5 0x746579207265
-    n = 46
   end
   ; 'NeOS does not wipe drives in this release'
   if eq k T_W_WIPE

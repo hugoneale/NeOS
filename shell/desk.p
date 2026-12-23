@@ -30,6 +30,10 @@ const UX_BATT 322
 const UX_ACCT 323
 const UX_GEAR 324
 const UX_QACT 325
+const UX_VOL 340
+const UX_VSL 341
+const UX_VMUTE 342
+const UX_VMIX 343
 
 fn desk_card x:i64 y:i64 w:i64 h:i64 r:i64
   fb = static FB
@@ -295,7 +299,97 @@ fn bar_bolt x:i64 y:i64 col:i64
   ic_l(16, 12, 10, 21)
 endfn
 
-; the right half: the Hive, the account, VEGA, power supply, network, messages, power
+; the speaker: no arcs when silent, a stroke through it when muted
+fn bar_speaker x:i64 y:i64 col:i64
+  ic_at(x, y, 26, col)
+  ic_l(4, 9, 8, 9)
+  ic_l(8, 9, 13, 5)
+  ic_l(13, 5, 13, 19)
+  ic_l(13, 19, 8, 15)
+  ic_l(8, 15, 4, 15)
+  ic_l(4, 15, 4, 9)
+  if ss_get(S_MUTE) != 0
+    ic_l(16, 9, 21, 15)
+    ic_l(21, 9, 16, 15)
+    ret
+  end
+  v = ss_get(S_VOL)
+  if v > 0
+    ic_l(16, 9, 17, 12)
+    ic_l(17, 12, 16, 15)
+  end
+  if v > 50
+    ic_l(19, 7, 21, 12)
+    ic_l(21, 12, 19, 17)
+  end
+endfn
+
+; what the speaker opens: the volume, silence, and the way to the Audio Mixer
+fn vol_x -> i64
+  ret gget(G_W) - BARX - 300
+endfn
+fn desk_vol
+  x = vol_x()
+  y = TOPH + 6
+  desk_panel(x, y, 300, 206, 214)
+  ux_hit(UX_BLOCK, x, y, 300, 206)
+  was = cw()
+  cw_set(0)
+  ink = th_ink()
+  v = ss_get(S_VOL)
+  dk(F_BTN, x + 18, y + 16, AT_MX_MAIN, ink)
+  s = static DRN
+  n = put_pct(s, v)
+  sl = slice s 0 n
+  dt(F_BTN, x + 282 - dtw(F_BTN, sl), y + 16, sl, ink)
+  slider(UX_VSL, x + 24, y + 48, 252, v)
+  sep(x + 18, y + 90, 264)
+  dk(F_BODY, x + 18, y + 106, AT_MX_MUTE, ink)
+  toggle(UX_VMUTE, x + 236, y + 104, ss_get(S_MUTE))
+  if sys_get(SYS_SND) == 0
+    ux_off(x + 14, y + 42, 272, 34, T_W_AUDIO)
+    ux_off(x + 230, y + 98, 58, 38, T_W_AUDIO)
+  end
+  btni(UX_VMIX, x + 18, y + 152, 264, 11 << 16 | AT_VOL_MIX)
+  cw_set(was)
+endfn
+fn put_pct s:buf v:i64 -> i64
+  n = 0
+  if v > 99
+    s[n] = 49
+    n += 1
+    v -= 100
+    s[n] = 48
+    n += 1
+  else
+    if v > 9
+      s[n] = 48 + v / 10
+      n += 1
+    end
+  end
+  s[n] = 48 + v % 10
+  s[n + 1] = 37
+  ret n + 2
+endfn
+; 1 when the press was on the volume panel and it stays open
+fn vol_click id:i64 x:i64 -> i64
+  if id == UX_VSL
+    ss_put(S_VOL, slider_val(vol_x() + 24, 252, x))
+    ret 1
+  end
+  if id == UX_VMUTE
+    set_flip(S_MUTE)
+    ret 1
+  end
+  if id == UX_VMIX
+    gset(G_MENU, 0)
+    launch(A_MIX)
+    ret 1
+  end
+  ret 0
+endfn
+
+; the right half: the Hive, the account, VEGA, power supply, network, volume, messages, power
 fn desk_topright
   ink = bar_ink()
   fb = static FB
@@ -322,8 +416,20 @@ fn desk_topright
   if note_count() != 0
     rrect(cx + 3, cy - 12, 9, 9, pk(4, 0xff5a6a, 256))
   end
-  ; the network: arcs as far as the connection goes
+  ; the volume
+  on = 0
+  if om == 10
+    on = 1
+  end
   cx = r0 - 113
+  bar_spot(UX_VOL, cx, on)
+  col = ink
+  if sys_get(SYS_SND) == 0
+    col = mix(0x80606a, ink, 130)
+  end
+  bar_speaker(cx - 13, cy - 13, col)
+  ; the network: arcs as far as the connection goes
+  cx = r0 - 153
   bar_spot(UX_NET, cx, 0)
   net = clamp(gget(G_NET), 0, 3)
   col = ink
@@ -332,14 +438,14 @@ fn desk_topright
   end
   ic(10, cx - 13, cy - 14, 26, col)
   ; the supply: nothing in NeOS reads a battery yet, so this is the mains sign, not a made-up charge
-  cx = r0 - 157
+  cx = r0 - 197
   bar_spot(UX_BATT, cx, 0)
   rrect(cx - 14, cy - 8, 26, 16, pk(5, ink, 230))
   rrect(cx - 12, cy - 6, 22, 12, pk(3, 0x7a5a64, 256))
   rrect(cx + 13, cy - 3, 2, 6, pk(1, ink, 230))
   bar_bolt(cx - 9, cy - 8, ink)
   ; VEGA: the filled robot
-  cx = r0 - 201
+  cx = r0 - 241
   bar_spot(UX_PANELB, cx, pn_shown(A_VEGA))
   rrect(cx - 1, cy - 13, 3, 6, pk(1, ink, 256))
   rrect(cx - 10, cy - 8, 21, 18, pk(6, ink, 256))
@@ -348,7 +454,7 @@ fn desk_topright
   rrect(cx + 3, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
   rrect(cx - 4, cy + 5, 9, 2, pk(1, 0x6a4650, 256))
   ; the account: its first letter
-  cx = r0 - 245
+  cx = r0 - 285
   bar_spot(UX_ACCT, cx, 0)
   rrect(cx - 17, cy - 17, 34, 34, pk(17, 0xc9bdf6, 256))
   rrect(cx - 15, cy - 15, 30, 30, pk(15, 0xf1ecff, 256))
@@ -379,7 +485,7 @@ fn desk_topright
     end
   end
   pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
-  px = r0 - 281 - pw
+  px = r0 - 321 - pw
   al = 128
   if pn_shown(A_HIVE) != 0
     al = 190
@@ -1079,6 +1185,11 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   if id == UX_BELL
     gset(G_START, 0)
     gset(G_MENU, 9)
+    ret 1
+  end
+  if id == UX_VOL
+    gset(G_START, 0)
+    gset(G_MENU, 10)
     ret 1
   end
   if id == UX_NET

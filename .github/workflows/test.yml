@@ -17,8 +17,13 @@ jobs:
           - {name: apps, run: "python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
+<<<<<<< HEAD
           - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
           - {name: power, run: "python3 tests/test_power.py"}
+=======
+          - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi"}
+          - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
+>>>>>>> origin/claude/project-thread-m01mz8
           - {name: programs, run: "python3 tests/test_programs.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py"}
@@ -62,5 +67,6 @@ jobs:
         with:
           name: ${{ matrix.name }}-failure
           path: |
-            NeOS/build/*.log
-            NeOS/build/*.png
+            NeOS/build/**/*.log
+            NeOS/build/**/*.png
+            /tmp/neos-*.log

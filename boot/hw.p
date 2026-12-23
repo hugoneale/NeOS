@@ -20,7 +20,9 @@ endfn
 ; BAR0 of the first PCI display with vendor 0x1234 device 0x1111, or 0
 ; Finds the first PCI VGA-class display (QEMU std, virtio-vga, QXL, Boxes/virt-manager defaults), moves its BAR0 to
 ; 0xf4000000 and turns memory decoding on, so the same constant-address framebuffer works everywhere. Returns the BAR.
+; The network thread looks through the same registers at this moment, so the whole of it holds the kernel's lock.
 fn findlfb -> i64 !hw
+  f = call irq_save
   r = 0
   for dev 0 32
     a = shl dev 11
@@ -58,6 +60,7 @@ fn findlfb -> i64 !hw
       end
     end
   end
+  call irq_restore f
   ret r
 endfn
 
@@ -479,17 +482,24 @@ fn kbd_poll !hw -> i64
   ret c
 endfn
 
+; register r of the PC's clock. The certificate check reads it from another thread: number and value stay together
+fn cmos r:i64 -> i64 !hw
+  f = call irq_save
+  outb 0x70 r
+  v = inb 0x71
+  call irq_restore f
+  ret v
+endfn
+
 fn entropy_word !hw -> i64
   k = static NKST
   e = ld64 k 2
   t = rdtsc
   e = xor e t
-  outb 0x70 0
-  s = inb 0x71
+  s = call cmos 0
   s = shl s 40
   e = xor e s
-  outb 0x70 2
-  s = inb 0x71
+  s = call cmos 2
   s = shl s 48
   e = xor e s
   r = call hw_random
@@ -917,10 +927,8 @@ endfn
 
 ; CMOS clock: hours*100 + minutes (BCD decoded)
 fn rtc_hm !hw -> i64
-  outb 0x70 4
-  h = inb 0x71
-  outb 0x70 2
-  m = inb 0x71
+  h = call cmos 4
+  m = call cmos 2
   hh = shr h 4
   hh = mul hh 10
   h = and h 15
@@ -935,8 +943,7 @@ fn rtc_hm !hw -> i64
 endfn
 
 fn rtc_sec !hw -> i64
-  outb 0x70 0
-  s = inb 0x71
+  s = call cmos 0
   ret s
 endfn
 

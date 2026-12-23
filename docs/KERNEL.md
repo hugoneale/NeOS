@@ -132,7 +132,7 @@ A fault in ring 3 (page fault, #GP, ...) ends that process (exit status `-1000 -
 ## What is not here yet
 
 - **Fast system calls** (`syscall`/`sysret`): they need a naked entry form in `pc`; `int 0x80` is used until then.
-- **Blocking system calls and IPC from ring 3** (the continuation style used for sleep extends to it), user-space
+- **More for ring 3**: user-space
   threads in one process, a file system loader for user images, user-space memory sharing through capabilities.
 - **Fine-grained locks** (the kernel lock is one big lock), IPIs (TLB shootdown and wake-ups wait for the next tick),
   CPU hot-plug, NUMA, IOAPIC and MSI routing (device interrupts still go to the boot CPU), HPET/TSC-deadline timers.

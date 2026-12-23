@@ -180,7 +180,6 @@ W_NOBACK|This is where you started.
 W_NOPASTE|Copy a file first.
 W_NOTASK|Choose an app in the list first.
 W_NOIMG|Open a picture from Files first.
-W_RADIO|This switch is not connected to the driver yet
 W_WIPE|NeOS does not wipe drives in this release
 W_SEND|NeOS sends nothing off this computer
 DRAWER|App Drawer

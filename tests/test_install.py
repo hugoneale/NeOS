@@ -72,7 +72,8 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
                 time.sleep(0.1)
             q = socket.socket(socket.AF_UNIX); q.connect('/tmp/neos-iso-qmp.sock'); f = q.makefile('rw'); f.readline()
             def hmp(c):
-                f.write(json.dumps({'execute': 'human-monitor-command', 'arguments': {'command-line': c}}) + '\n'); f.flush(); f.readline()
+                f.write(json.dumps({'execute': 'human-monitor-command', 'arguments': {'command-line': c}}) + '\n'); f.flush()
+                while not {'return', 'error'} & json.loads(f.readline()).keys(): pass       # events come in between: this is the answer, so a picture is complete
             f.write(json.dumps({'execute': 'qmp_capabilities'}) + '\n'); f.flush(); f.readline()
             if uefi:      # the menu counts down from 3 after the firmware is done, on the serial port too in OVMF
                 s.expect('NeOS (run from this disc)', 120); time.sleep(0.5)

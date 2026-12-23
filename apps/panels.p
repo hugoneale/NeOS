@@ -1321,12 +1321,6 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ic(12, bx, yy + 2, 22, ink)
   slider(20, bx + 40, yy, bw - 90, ss_get(S_BRIGHT))
   dnum(F_SMALL, bx + bw - 34, yy + 2, ss_get(S_BRIGHT), mut)
-  yy += 42
-  ic(11, bx, yy + 2, 22, mut)
-  slider(21, bx + 40, yy, bw - 90, ss_get(S_VOL))
-  if sys_get(SYS_SND) == 0
-    ux_off(bx, yy - 4, bw, 34, T_W_AUDIO)
-  end
   yy += 48
   ; the ways out to the rest: one line each
   for i 0 4
