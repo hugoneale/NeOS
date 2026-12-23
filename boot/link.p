@@ -427,6 +427,10 @@ fn ln_seen ip:i64 name:i64 !hw
     n = add n 1
     call lnss 4 n
     call dv_bump
+    ; debug console: 'f' and how many devices are found
+    outb 0xe9 102
+    n = add n 48
+    outb 0xe9 n
   end
 endfn
 
