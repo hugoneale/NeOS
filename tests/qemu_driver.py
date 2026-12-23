@@ -68,6 +68,10 @@ class Q:
             self.key(*(names.get(ch) or (['shift', ch.lower()] if ch.isupper() else [ch])))
             self.wait_for('k', n); time.sleep(gap)
 
+    def sign_in(self, password, timeout=90):
+        """at the sign-in screen: type it and wait for the desktop. Checking a password takes seconds on a slow machine"""
+        n = self.count('g2'); self.typ(password); self.press('ret'); self.wait_for('g2', n + 1, timeout); time.sleep(3)
+
     def alive(self): return self.p.poll() is None
 
     def close(self):

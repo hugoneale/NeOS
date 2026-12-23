@@ -700,7 +700,7 @@ fn draw_terminal fb:buf x:i64 y:i64
   call flat fb bx by bw bh
   tx = add x 24
   ty = add y 52
-  px = call t_mono tx ty T_PROMPT 0xff8a99
+  px = call t_mono tx ty T_SHPROMPT 0xff8a99
   nx = add tx px
   nx = add nx 10
   r = call t_mono nx ty T_LS 0xf4e8ea
@@ -723,7 +723,7 @@ fn draw_terminal fb:buf x:i64 y:i64
     call flat fb bxx ry3 bl 7
   end
   ty = add ty 150
-  px = call t_mono tx ty T_PROMPT 0xff8a99
+  px = call t_mono tx ty T_SHPROMPT 0xff8a99
   cx2 = add tx px
   cx2 = add cx2 10
   call sty 0 0xf4e8ea 220

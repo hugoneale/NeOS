@@ -341,7 +341,7 @@ endfn
 
 ; ---- AES-CCM (M = 8, L = 2) for CCMP. Descriptor words: 0 round keys, 1 nonce (13 bytes), 2 aad, 3 aad length,
 ; 4 input, 5 length, 6 output, 7 MIC (8 bytes). seal encrypts and writes the MIC; open decrypts and checks it.
-static CCX 64
+static AESX 64
 static CCSA 32
 static CCA 32
 
@@ -352,7 +352,7 @@ fn ccm_mac desc:i64 data:i64 -> i64 !hw
   aad = ld64 d 2
   an = ld64 d 3
   n = ld64 d 5
-  x = static CCX
+  x = static AESX
   xa = addr x
   b0 = add xa 16
   w = phys b0 16
@@ -483,7 +483,7 @@ fn ccm_seal desc:i64 !hw
   out = ld64 d 6
   mic = ld64 d 7
   call ccm_mac desc inp
-  x = static CCX
+  x = static AESX
   sb = static CCA
   call ccm_ctr desc inp out
   wm = phys mic 8
@@ -502,7 +502,7 @@ fn ccm_open desc:i64 -> i64 !hw
   mic = ld64 d 7
   call ccm_ctr desc inp out
   call ccm_mac desc out
-  x = static CCX
+  x = static AESX
   sb = static CCA
   wm = phys mic 8
   diff = 0

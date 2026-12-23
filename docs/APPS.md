@@ -62,3 +62,4 @@ Brightness and night light tint the final frame (`apps_post`), reduce motion run
 | JEPA | `rfx_get(k)` | `apps/tasks.p` |
 | Chats | `ch_count`, `ch_file(i)`, `ch_who(f)`, `ch_new(who)`, `ch_send(f, text)`, `ch_busy`; the text is the file itself | `apps/chat.p` |
 | Changing the interface | `lk_…`, see [LOOK.md](LOOK.md) | `apps/look.p` |
+| Other devices | `dv_…`, see [DEVICES.md](DEVICES.md) | `apps/link.p` |

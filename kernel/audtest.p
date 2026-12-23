@@ -1,11 +1,11 @@
 ; Audio boot test (kernel switch `audtest`; tests/test_audio.py boots QEMU once with Intel HDA and once with AC'97,
 ; captures the sound card to a WAV file on the host and checks what was played).
 ; Timeline: tone (two voices) 0.5 s, silence, a muted tone 0.5 s, silence, the boot chime 4 s.
-static TONE 176416
+static AUDTONE 176416
 static AUT 64
 
 fn tone_fill !hw
-  tb = static TONE
+  tb = static AUDTONE
   ta = addr tb
   w = phys ta 176400
   ph = 0
@@ -47,7 +47,7 @@ fn audio_tests !hw
   call pr_T_AUDEV
   call knl
   call tone_fill
-  tb = static TONE
+  tb = static AUDTONE
   ta = addr tb
   ; two voices at different pitches
   v1 = call mix_play ta 22050 44100 2 160

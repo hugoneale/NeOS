@@ -293,9 +293,32 @@ fn net_thread arg:i64 !hw
   end
   st64 n 0 1
   ok = call dhcp_run
+  if eq ok 0
+    call ln_ownaddr
+  end
+  t0 = call net_now
   loop
     s = call net_status
     st64 n 0 s
-    call sched_sleep 300
+    ; paired devices (boot/link.p); without any it only looks at a few words
+    r = call ln_round
+    w = 50
+    if ne r 0
+      w = 10
+    end
+    call sched_sleep w
+    ; no lease: a router may have come up since
+    now = call net_now
+    dt = sub now t0
+    if ugt dt 6000
+      t0 = now
+      ok = call net_get 4
+      if lt ok 2
+        ok = call dhcp_run
+        if eq ok 0
+          call ln_ownaddr
+        end
+      end
+    end
   end
 endfn

@@ -187,7 +187,7 @@ C.1 and C.3 work with today's scripted agents. C.4 needs the real model (5.1). C
 | Stage | What | First check | Size |
 |---|---|---|---|
 | 7. More machines | ARM64 desktop, Raspberry Pi 5, one image for both, later RISC-V and others | the same USB stick starts an x86-64 PC and a Pi | L |
-| 8. Hive OS | pairing by code, settings and files shared and merged after working offline, revoking a lost device | change a setting on each of two machines while apart: both end up the same | L |
+| 8. Hive OS (first part built: pairing by six digits, status, text, a look, asking the other's agents, forgetting a device; see [DEVICES.md](DEVICES.md)) | pairing by code, settings and files shared and merged after working offline, revoking a lost device | change a setting on each of two machines while apart: both end up the same | L |
 | 9. Other systems' programs | hypervisor, Linux programs, Windows programs with the user's own licensed copy, restart into Windows for games that refuse, and the install pipeline | a Linux server program runs; an installer's call-home is blocked and explained | L |
 | 10. Compute Chain | settle its open questions in writing, then decide | a decision by Hugo | S |
 

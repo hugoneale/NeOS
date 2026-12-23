@@ -473,6 +473,211 @@ fn term_chat win:i64
   term_print(win, s, 0)
 endfn
 
+; devices: other machines with NeOS (apps/link.p). TDO collects a line
+static TDO 256
+fn tdo_key p:i64 k:i64 -> i64
+  o = static TDO
+  b = static ATB
+  n = atext(k)
+  for i 0 n
+    if p + i < 250
+      o[p + i] = b[i]
+    end
+  end
+  ret p + n
+endfn
+
+fn tdo_say win:i64 p:i64 attr:i64
+  o = static TDO
+  s = slice o 0 p
+  term_print(win, s, attr)
+endfn
+
+fn term_dv_list win:i64
+  o = static TDO
+  nm = static TNAME
+  p = tdo_key(0, AT_DV_ME)
+  n = dv_me(nm)
+  for i 0 n
+    o[p + i] = nm[i]
+  end
+  tdo_say(win, p + n, 0)
+  st = dv_state()
+  if st != 0
+    p = tdo_key(0, AT_DV_S0 + st)
+    if st == DV_COMPARE
+      c = dv_code()
+      for i 0 6
+        o[p + 5 - i] = 48 + c % 10
+        c = c / 10
+      end
+      p += 6
+    end
+    if st == DV_FAILED
+      p = tdo_key(p, AT_DV_W1 + dv_why() - 1)
+    end
+    a = 3
+    if st == DV_FAILED
+      a = 2
+    end
+    tdo_say(win, p, a)
+    if st == DV_LOOKING
+      for i 0 dv_found()
+        o[0] = 32
+        o[1] = 32
+        o[2] = 49 + i
+        o[3] = 32
+        n = dv_found_name(i, nm)
+        for k 0 n
+          o[4 + k] = nm[k]
+        end
+        tdo_say(win, 4 + n, 0)
+      end
+    end
+  end
+  if dv_count() == 0
+    if st == 0
+      term_say(win, AT_DV_NONE, 0)
+    end
+  end
+  for i 0 dv_count()
+    r = dv_at(i)
+    o[0] = 49 + i
+    o[1] = 32
+    n = dv_name(r, nm)
+    for k 0 n
+      o[2 + k] = nm[k]
+    end
+    p = n + 2
+    o[p] = 58
+    o[p + 1] = 32
+    p += 2
+    if dv_get(r, DV_ONLINE) != 0
+      p = tdo_key(p, AT_DV_ON)
+      p = uw_utoa(o, p, dv_get(r, DV_LOAD))
+      p = tdo_key(p, AT_DV_MEM)
+      p = uw_utoa(o, p, dv_get(r, DV_RAMUSED))
+      p = tdo_key(p, AT_DV_MIB)
+      p = uw_utoa(o, p, dv_get(r, DV_RAM))
+    else
+      p = tdo_key(p, AT_DV_AWAY)
+    end
+    if dv_get(r, DV_ALLOWED) != 0
+      p = tdo_key(p, AT_DV_MAYASK)
+    end
+    tdo_say(win, p, 0)
+    if dv_offer() == r + 1
+      n = dv_name(r, nm)
+      for k 0 n
+        o[k] = nm[k]
+      end
+      o[n] = 32
+      p = tdo_key(n + 1, AT_DV_OFFER)
+      tdo_say(win, p, 3)
+    end
+  end
+endfn
+
+fn term_devices win:i64
+  if dv_ready() == 0
+    term_say(win, AT_DV_OFF, 2)
+    ret
+  end
+  in = static ATIN
+  b = static ATB
+  t = static TARGS
+  argc = t.u64[TA_N]
+  if argc < 2
+    term_dv_list(win)
+    ret
+  end
+  a = targ_s(1)
+  al = targ_l(1)
+  c = slice in a al
+  op = 0 - 1
+  for k 0 11
+    n = atext(AT_DV_C_SHOW + k)
+    if uw_eq(b, n, c, al) != 0
+      op = k
+    end
+  end
+  if op < 0
+    term_say(win, AT_DV_USAGE, 3)
+    ret
+  end
+  ; the number after pair, send, look, allow and forget; the list counts from 1
+  num = 0 - 1
+  if argc > 2
+    a = targ_s(2)
+    if targ_l(2) == 1
+      num = in[a] - 49
+    end
+  end
+  r = dv_at(num)
+  ok = 0
+  if op == 0
+    ok = dv_show()
+  end
+  if op == 1
+    ok = dv_look()
+  end
+  if op == 2
+    if num >= 0
+      ok = dv_pair(num)
+    end
+  end
+  if op == 3
+    ok = dv_answer(1)
+  end
+  if op == 4
+    ok = dv_answer(0)
+    if ok == 0
+      ok = dv_stop()
+    end
+  end
+  if op == 5
+    if argc > 3
+      a = targ_s(3)
+      m = as_get(win, T_ILEN) - (a - win * 128)
+      s = slice in a m
+      ok = dv_send(r, s)
+    end
+  end
+  if op == 6
+    ok = dv_send_look(r)
+  end
+  if op == 7
+    ok = dv_take(1)
+  end
+  if op == 8
+    on = 1
+    if dv_get(r, DV_ALLOWED) != 0
+      on = 0
+    end
+    ok = dv_allow(r, on)
+  end
+  if op == 9
+    ok = dv_forget(r)
+  end
+  if op == 10
+    if argc > 2
+      a = targ_s(2)
+      m = as_get(win, T_ILEN) - (a - win * 128)
+      s = slice in a m
+      ok = dv_rename(s)
+    end
+  end
+  if ok == 0
+    term_say(win, AT_DV_FULL, 2)
+  else
+    if op < 4
+      term_say(win, AT_DV_LATER, 0)
+    else
+      term_say(win, AT_DV_OK, 0)
+    end
+  end
+endfn
+
 ; look: the interface as numbers (apps/look.p)
 fn term_look win:i64
   in = static ATIN
@@ -1024,6 +1229,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_LOOK) != 0
     term_look(win)
+    ret
+  end
+  if is_cmd(AT_T_C_DEVICES) != 0
+    term_devices(win)
     ret
   end
   if is_cmd(AT_T_C_CRASH) != 0

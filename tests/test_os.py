@@ -33,7 +33,7 @@ try:
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
-    q.typ(ACC); q.press('ret'); time.sleep(4)
+    q.sign_in(ACC)
     terminal(q)
     saved = q.count('S0')
     q.typ('echo persisted > /home/neo/hi.txt'); q.press('ret', settle=1)
@@ -63,7 +63,7 @@ q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
 try:
     q.wait_for('A', 1, 90); time.sleep(1)                      # an existing drive asks for the password first
     q.typ(PW); q.press('ret'); q.wait_for('p1', 1, 120); time.sleep(12)     # unlocked, started, files read from the drive
-    q.typ(ACC); q.press('ret'); time.sleep(6)
+    q.sign_in(ACC)
     terminal(q)
     q.typ('cat /home/neo/hi.txt'); q.press('ret', settle=1); time.sleep(15)
     after = shot(q, 'os_cat')
