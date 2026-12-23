@@ -160,6 +160,13 @@ run('look: a file is read, a wrong line changes nothing', look('look corner 3', 
     .typ('look undo', 1).key(13, 0, 3).typ('echo corner = red > interface.txt', 1).key(13, 0, 3).typ('look file', 1).key(13, 0, 3).check(14, 6, 3 + 1))
 s = Sc().app('vega').t(8).typ('Make it look like Windows XP', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1).typ('keep', 1).key(13, 0, 3).t(640).check(14, 5, 0x245edb + 1)
 run('VEGA: "Make it look like Windows XP", kept, without a language model', s)
+# chats: file 1 of the Chats folder is a new inode after the folder; the size says what was written
+s = Sc().app('term').t(8).typ('chat vega hello', 1).key(13, 0, 3)
+s.check(12, 23, len('> hello\n') + len('< ' + string('CH_NOMODEL') + '\n'))
+run('chat: a question and the answer are kept in a file', s)
+s = Sc().app('term').t(8).typ('chat vega make it look like windows xp', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1)
+for i in range(60): s.typ('chat vega hello', 0).key(13, 0, 1)
+run('chat: the look changes on request, and a long chat drops its oldest part', s)
 s = Sc().app('calc').t(8).app('term').t(30).check(15, 0, 1).check(15, 4, 3).check(15, 5, 1)
 run('task list: the last row is the window opened last', s)
 

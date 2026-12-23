@@ -108,7 +108,7 @@ TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -479,3 +479,11 @@ PN_SEND|Send
 PN_TRIAL|Keep this look? It goes back in 
 PN_TSEC| s
 PN_KEEP|Keep
+T_C_CHAT|chat
+CH_DIR|/home/neo/Chats
+CH_NOMODEL|No language model is in this build of NeOS, so I can only change the look: say "make it look like Windows XP".
+CH_PAUSED|I am paused. Let me go on in the Hive panel first.
+CH_ASKS|I need your yes or no first. The question is in the Hive panel.
+CH_NOTHING|Done. There was nothing to report.
+CH_USAGE|chat <vega or an agent> <what to say>
+CH_LATER|Still answering. The reply goes into the Chats folder.
