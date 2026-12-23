@@ -510,6 +510,7 @@ fn pst_boot !hw
     st64 q 1 0
     outb 0xe9 76
   end
+  call lk_start
   call uw_install
 endfn
 

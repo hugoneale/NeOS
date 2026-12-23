@@ -108,7 +108,7 @@ TERM_WELCOME|NeOS Terminal 0.4 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -332,3 +332,17 @@ TERM_NOPROG|that window is not a program of its own
 TK_DESK|NeOS desktop
 TK_NET|Network
 TK_USB|USB devices
+T_C_LOOK|look
+T_KEEP|keep
+T_UNDO|undo
+LK_DIR|/home/neo/Interface
+LK_FILE|interface.txt
+LK_TRY|Trying it now. Type keep to keep it or undo to go back. It goes back by itself in 20 seconds.
+LK_KEPT|Kept. Type undo to go back.
+LK_BACK|Back to how it was.
+LK_NONE|There is nothing to go back to.
+LK_BAD|That value is not allowed: 
+LK_READ|Not used, because it would be hard to read: 
+FILE_W|file
+LK_LINE|Not used. Wrong line in interface.txt: 
+LK_HELP|look   look <name>   look <token> <value>   look file   look keep   look undo

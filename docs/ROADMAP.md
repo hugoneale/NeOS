@@ -128,7 +128,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 5.5 | Reflex Engine's proposals applied, inside fixed limits, with an off switch | measured gain in response time over the fixed policy, or it stays off | M |
 | 5.6 | Agent manifests, and the other specialists added when each has a real job | an agent cannot call a tool its manifest does not list | L |
 | 5.7 | Bridge to cloud models, off until Hugo turns it on | one request answered over it; nothing leaves the machine while it is off | M |
-| 5.8 | "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
+| 5.8 | **Works for looks known by name, without a model; free requests need 5.1.** "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
 | 5.9 | Agents run as ring 3 processes (after 3.2) | an agent that misbehaves is stopped and the desktop carries on | L |
 
 **What the JEPA test shows today.** The Reflex Engine is a small JEPA-style model (3,731 weights) trained on made-up workloads.

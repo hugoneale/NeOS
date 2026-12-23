@@ -126,6 +126,7 @@ fn apps_key win:i64 c:i64 mods:i64
 endfn
 
 fn apps_tick
+  lk_tick()
   for win 1 WMAXW
     if wget(win, W_USED) != 0
       a = wget(win, W_APP)

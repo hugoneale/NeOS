@@ -386,6 +386,97 @@ fn term_echo win:i64
   end
 endfn
 
+; look: the interface as numbers (apps/look.p)
+fn term_look win:i64
+  in = static ATIN
+  t = static TARGS
+  if t.u64[TA_N] < 2
+    lk_begin()
+    n = lk_text()
+    l = static LKT
+    s = slice l 0 n
+    term_print(win, s, 0)
+    term_say(win, AT_LK_HELP, 3)
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s = slice in _so _sl
+  b = static ATB
+  k = lk_find(s)
+  bad = 0
+  if k >= 0
+    if t.u64[TA_N] < 3
+      term_say(win, AT_TERM_USAGE, 2)
+      ret
+    end
+    vo = targ_s(2)
+    vl = targ_l(2)
+    v = slice in vo vl
+    lk_begin()
+    if lk_put(k, lk_num(v)) == 0
+      term_msg(win, AT_LK_BAD, v, 2)
+      ret
+    end
+    bad = lk_go()
+  else
+    n = atext(AT_FILE_W)
+    if uw_eq(b, n, s, _sl) != 0
+      e = lk_from_file()
+      if e != 0
+        num = static TNAME
+        n = uw_itoa(num, 0, e)
+        m = slice num 0 n
+        term_msg(win, AT_LK_LINE, m, 2)
+        ret
+      end
+      bad = lk_go()
+    else
+      ; the whole line: "look windows xp", "look undo"
+      from = targ_s(0)
+      m = as_get(win, T_ILEN) - (from - win * 128)
+      r = 0
+      n = atext(AT_T_KEEP)
+      if uw_eq(b, n, s, _sl) != 0
+        r = 2
+        if lk_keep() == 0
+          r = 4
+        end
+      end
+      n = atext(AT_T_UNDO)
+      if uw_eq(b, n, s, _sl) != 0
+        r = 3
+        if lk_undo() == 0
+          r = 4
+        end
+      end
+      if r == 0
+        w = slice in from m
+        r = lk_say(w)
+      end
+      if r == 0
+        term_say(win, AT_LK_HELP, 2)
+        ret
+      end
+      if r > 1
+        term_say(win, AT_LK_TRY + r - 1, 3)
+        ret
+      end
+    end
+  end
+  if bad != 0
+    n = atext(AT_LK_T0 + bad - 1)
+    num = static TNAME
+    for i 0 n
+      num[i] = b[i]
+    end
+    m = slice num 0 n
+    term_msg(win, AT_LK_READ, m, 2)
+    ret
+  end
+  term_say(win, AT_LK_TRY, 3)
+endfn
+
 fn term_open win:i64
   in = static ATIN
   if targ_l(1) == 0
@@ -838,6 +929,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_CALC) != 0
     term_calc(win)
+    ret
+  end
+  if is_cmd(AT_T_C_LOOK) != 0
+    term_look(win)
     ret
   end
   if is_cmd(AT_T_C_CRASH) != 0
