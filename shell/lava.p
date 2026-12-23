@@ -2,7 +2,7 @@
 ; shell/fluid.p works out how the lava flows. What the glass does to light is worked out by following rays through it
 ; (gpu/logo.py). With a 3D card that happens here, as fine as the screen, and the lava is lit on the card for every picture.
 ; Without one, assets/knot.bin (tools/bake_knot.py) brings the same glass, made by the same rays, for 1920 x 1080 and the way
-; every second pixel looks through the lava, each way. lv_draw lights the same lava along those ways, half of them for
+; every second pixel looks through the lava, each way. lv_draw lights the same lava along those ways, a quarter of them for
 ; each picture in turn: the lava moves far less than a pixel meanwhile.
 ; Compact P-Type (lowered by `p op`). Angles: 65536 is one turn. Places and strengths: 4096 is 1.
 const LV_W 960
@@ -577,7 +577,8 @@ fn lv_draw fb:buf ms:i64
     else
       c.u64[3] = 0
       ; a slow machine lights more of it each time, so that it does not trail behind
-      if ms - c.u64[2] < 51
+      n = 1
+      if ms - c.u64[2] > 50
         n = 2
       end
     end
