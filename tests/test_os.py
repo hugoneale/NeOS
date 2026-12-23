@@ -29,14 +29,15 @@ q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
-    time.sleep(50)                                             # encrypt, menu countdown, start-up
+    q.wait_for('p1', 1, 120); time.sleep(12)                   # encrypted, started, drive opened, programs in place
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.typ(ACC); q.press('ret'); time.sleep(4)
     terminal(q)
+    saved = q.count('S0')
     q.typ('echo persisted > /home/neo/hi.txt'); q.press('ret', settle=1)
-    time.sleep(25)                                             # the file is pushed to NeFS after the user pauses (a few dozen frames)
+    q.wait_for('S0', saved + 1, 60); time.sleep(10)            # the file is written to the drive once the user pauses
     f = shot(q, 'os_desk')
     check(f.std() > 5, 'boot 1: desktop with a terminal is on screen')
 finally:
@@ -61,13 +62,14 @@ def red_bands(img):
 q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
 try:
     q.wait_for('A', 1, 90); time.sleep(1)                      # an existing drive asks for the password first
-    q.typ(PW); q.press('ret'); time.sleep(90)                  # unlock, start-up, NeFS load
+    q.typ(PW); q.press('ret'); q.wait_for('p1', 1, 120); time.sleep(12)     # unlocked, started, files read from the drive
     q.typ(ACC); q.press('ret'); time.sleep(6)
     terminal(q)
     q.typ('cat /home/neo/hi.txt'); q.press('ret', settle=1); time.sleep(15)
     after = shot(q, 'os_cat')
     Image.fromarray(after.astype(np.uint8)).save('build/os-cat.png')
     # two red lines are the prompts (before and after the command); a missing file would add a red error line between them
+    print('red lines on screen:', red_bands(after))
     check(red_bands(after) == 2, 'boot 2: the account and the saved file came back (cat prints no error)')
 finally:
     open('build/os-boot2.log', 'w').write(q.dbg())
