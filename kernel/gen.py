@@ -3,7 +3,7 @@
 and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.2 (P-Type) kernel
+BANNER|NeOS 0.5.0 (P-Type) kernel
 BOOTMODE|boot: long mode, serial up
 MEMMAP|memory map
 PANIC|NEOS-PANIC 1

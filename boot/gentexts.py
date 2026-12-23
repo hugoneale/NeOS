@@ -14,7 +14,7 @@ T = [
  ('T_BTN_UNLOCK','Unlock'),('T_BTN_CONT','Continue'),('T_BTN_SET','Set Password'),
  ('T_BAR_SEC_L','NeSecure · pre-boot'),('T_BAR_SEC_R','POST-QUANTUM  •  CHACHA20-256  •  ARGON2ID'),
  ('T_HINT_PW','Enter : Continue   |   Backspace : Delete'),
- ('T_BAR_BOOT_L','NeOS BOOT MANAGER v0.2.0'),('T_BAR_BOOT_R','KERNEL: P-TYPE X86_64   |   FIRMWARE: BIOS   |   DRIVE: UNLOCKED'),
+ ('T_BAR_BOOT_L','NeOS BOOT MANAGER v0.5.0'),('T_BAR_BOOT_R','KERNEL: P-TYPE X86_64   |   FIRMWARE: BIOS   |   DRIVE: UNLOCKED'),
  ('T_WORD','NeOS'),('T_TAG1','AI-First Kernel • Built in P-Type'),('T_TAG2','Cross-Computer OS & Sub-Agent Architecture'),
  ('T_O_NEOS','NeOS'),('T_O_NEOS2','Default — loads the full operating system'),('T_O_NEOS3','Default — loads the full operating system (auto-booting in '),
  ('T_O_BED','NeOS Bedrock'),('T_O_BED2','Safe Mode — read-only recovery shell with repair agents'),
