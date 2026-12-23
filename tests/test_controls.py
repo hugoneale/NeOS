@@ -65,7 +65,7 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
 SECOND = {
-    'personalise': [go(STATES['personalise'], (2, 12))],                            # another theme chosen
+    'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
     'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
     'files': [then(app('files'), 256, 231)],                                        # another folder open
