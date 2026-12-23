@@ -1928,6 +1928,10 @@ fn neboot_main -> i64 !hw
   m = ld64 h 0
   if eq m MAGIC
     call sset S_SCR SC_LOCK
+    m = ld64 h 30
+    if eq m RKMARK
+      call sset S_RKHAS 1
+    end
   else
     call sset S_SCR SC_SET1
   end

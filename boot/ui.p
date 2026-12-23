@@ -19,6 +19,8 @@ const S_BST 16
 const S_HM 17
 ; the drive was opened with the recovery key: the next password screens change its password
 const S_REC 18
+; the drive has a recovery key
+const S_RKHAS 19
 const S_BB 40
 const S_PB 44
 const S_T0 48
@@ -151,9 +153,8 @@ fn pw_static first:i64
   tk = T_TYPEPW
   sk = T_LOCKSUB
   bk = T_BTN_UNLOCK
-  h = static HDR
-  m = ld64 h 30
-  if eq m RKMARK
+  m = call sget S_RKHAS
+  if ne m 0
     sk = T_RKSUB
   end
   if eq first 1
