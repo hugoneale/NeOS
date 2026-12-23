@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROO
 from qemu_driver import Q
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'build/gpu'; os.makedirs(OUT, exist_ok=True)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+MARK = r'M(?:[a-z]\d)*G([01])'                               # on the debug console when the desktop has looked for a card: 1 found
 # the keys to press before each picture
 SCENES = [('desktop', []), ('terminal', [('meta_l', 't')])]
 fails = 0
@@ -35,8 +36,8 @@ class Machine(Q):
             s.wait_for('B', 1, 90); time.sleep(1)
             s.typ(PW); s.press('ret'); time.sleep(1); s.typ(PW); s.press('ret')
             t = time.time()
-            while not re.search('MG[01]', s.dbg()) and time.time() - t < 90: time.sleep(.2)
-            got['driver'] = re.search('MG([01])', s.dbg()).group(1)
+            while not re.search(MARK, s.dbg()) and time.time() - t < 90: time.sleep(.2)
+            got['driver'] = re.search(MARK, s.dbg()).group(1)
             s.press('ret', settle=.5); s.typ('hugo'); s.press('ret', settle=.5); s.typ(ACC); s.press('ret', settle=.5)
             s.press('ret', settle=.5); s.press('1', settle=.5)
             for _ in range(3): s.press('ret', settle=.5)

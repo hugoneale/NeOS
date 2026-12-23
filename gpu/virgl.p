@@ -532,10 +532,13 @@ fn vg_init -> i64 !hw
   end
   ad = vgg(0)
   c = phys ad 64
-  ; reset, then say hello
-  c.u8[20] = 0
-  while c.u8[20] != 0
-    pause
+  ; reset, then say hello. A card nobody has used is left as it is: QEMU can lock up for good when it is reset while its window
+  ; redraws the VGA picture (its main thread waits for this processor, which waits in the reset for the main thread)
+  if c.u8[20] != 0
+    c.u8[20] = 0
+    while c.u8[20] != 0
+      pause
+    end
   end
   c.u8[20] = 1
   c.u8[20] = 3
