@@ -41,9 +41,10 @@ interface design. Milestone 1 is done when **every line of this list passes on o
 
 Not part of it: starting on a real PC, Wi-Fi hardware and the real language model. Those open Milestone 2.
 
-**Status, 23 December.** Lines 1, 2 and 4 to 9 are covered by tests that run on every change. Line 3 is **just missed**: under KVM on
-a GitHub runner the app drawer first showed 105 ms after its key, against a target of 100 (`tests/test_latency.py`, median of seven,
-single presses from 84 to 144 ms). Every frame is still painted whole on one processor core; the graphics work that opens Milestone 2 changes that.
+**Status, 23 December.** Lines 1, 2 and 4 to 9 are covered by tests that run on every change. Line 3 is **not met**: under KVM on
+GitHub's shared runners, the time from a key to the first sight of the app drawer came out at 300, 105 and 484 ms in three runs, against a
+target of 100 (`tests/test_latency.py`; the last two runs had the same code, so the runner itself varies that much). Every frame is still
+painted whole on one processor core. The graphics work that opens Milestone 2 has to bring this down, and real hardware has to confirm it.
 
 ## Stage 1. Foundation
 
