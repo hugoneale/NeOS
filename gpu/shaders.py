@@ -103,8 +103,9 @@ def panel_kinds(s, k, res, put, op):
         with s.If(k < GRAD + .5):                                               # a z, a w, m z: red, green, blue at the right end
             c2 = s.vec(s.a.zw, s.m.z) * (1 / 255.0)
             put(s.mix(s.col.xyz, c2, (s.px.x - s.r.x) / s.r.z), cover(s, sdf(s, s.p, s.r, s.m.x)) * op)
-        with s.If(k > SPARK + .5):                                              # a z: where the small picture starts in its texture
-            put(s.tex(5, (s.px - s.r.xy + s.vec(0.5, s.a.z + 0.5)) * (1 / 116.0, 1 / 416.0)).xyz, cover(s, sdf(s, s.p, s.r, s.m.x)))
+        with s.If(k > SPARK + .5):                                              # a w, a z: where the small picture starts, m z: shrunk by this / 1024
+            k2 = s.sel(s.m.z < 0.5, 1.0, s.m.z * (1 / 1024.0))
+            put(s.tex(5, ((s.px - s.r.xy + 0.5) * k2 + s.vec(s.a.w, s.a.z)) * (1 / 1080.0, 1 / 1024.0)).xyz, cover(s, sdf(s, s.p, s.r, s.m.x)))
         with s.If((k > GRAD + .5) & (k < SPARK + .5)):                          # one piece of the line. a y, a z: its two heights in 1/16 px, a w: which piece, m x: how many
             f = s.clamp((s.px.x - s.r.x) * s.m.x / (s.r.z - 1.0) - s.a.w, 0.0, 1.0)
             f = f * f * (3.0 - f * 2.0)
@@ -261,4 +262,5 @@ def show():
     return s
 
 SHADERS = [('vs', vs()), ('quad', quad()), ('glass', glass()), ('down', down()), ('blurh', blur(0)), ('blurv', blur(1)), ('blurr', blur(1, True)),
-           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp())]
+           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp()),
+           ('sway', logo.sway())]

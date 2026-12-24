@@ -166,13 +166,13 @@ def look(*cmds):
 # G_NESEC (52) is what the drive's start-up check is told: 0x20000 erase now, 0x10000 | choice << 8 | tries
 def secur(): return Sc().app('sett').t(10).click(276, 312).t(3)
 run('security: never is the choice of a new drive', secur().check(13, 7, 0).check(18, 52, 0))
-run('security: erase after wrong attempts, one try fewer', secur().click(560, 328).click(936, 330).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
-erase = lambda pw: secur().click(560, 372).click(810, 374).typ(pw, 1).click(980, 374)
+run('security: erase after wrong attempts, one try fewer', secur().click(560, 340).click(1004, 341).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
+erase = lambda pw: secur().click(560, 390).click(872, 390).typ(pw, 1).click(1046, 390)
 run('security: erase this drive only with the right password', erase('Nope').check(18, 52, 0x1020a))
 run('security: erase this drive', erase('Neo').check(18, 52, 0x20000))
 # Accounts: fields 1 to 3 have their lengths in cells 3 to 5, which are emptied once the change is done. In the simulator the password is Neo
 def acct(which, *words):
-    s = Sc().app('sett').t(10).click(276, 496).t(3).click(510 + 190 * which, 356).click(800, 412)
+    s = Sc().app('sett').t(10).click(276, 496).t(3).click(524 + 165 * which, 402).click(972, 466)
     for i, w in enumerate(words): s.typ(w, 1).key(9 if i < 2 else 13, 0, 3)
     return s
 run('accounts: a new password typed two different ways is refused', acct(0, 'Neo', 'abcd', 'abce').check(11, 2 * 128 + 4, 4))
@@ -208,7 +208,7 @@ run('smoke: all apps open and render', s)
 # one release, one number: whatever a screen or a file says about itself has to be the version in /etc
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
-        for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER) v?(\d+\.\d+)', open(f).read())}
+        for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER|NeBoot|NeoBoot|NeSecure) v?(\d+\.\d+)', open(f).read())}
 old = sorted(x for x in said if x[1] != want)
 print(('PASS ' if not old else 'FAIL ') + f'every version label says {want}' + (f': {old}' if old else '')); fails += bool(old)
 

@@ -202,7 +202,7 @@ fn lk_go -> i64
     lk_back()
     ret bad
   end
-  lks_set(1, gget(G_TICK) + LK_TRIAL)
+  lks_set(1, lk_now() + LK_TRIAL)
   ret 0
 endfn
 
@@ -214,17 +214,25 @@ fn lk_back
   lks_set(1, 0)
 endfn
 
+; the time in thirtieths of a second: by the computer's clock, or by the pictures drawn where there is none (the simulator)
+fn lk_now -> i64
+  if sys_get(SYS_SEC) != 0
+    ret sys_get(SYS_SEC) * 30
+  end
+  ret gget(G_TICK)
+endfn
+
 ; seconds a trial still has, or 0 when none is on: for a "Keep this look?" notice
 fn lk_trial -> i64
   if lks(1) == 0
     ret 0
   end
-  ret imax((lks(1) - gget(G_TICK) + 29) / 30, 1)
+  ret imax((lks(1) - lk_now() + 29) / 30, 1)
 endfn
 
 fn lk_tick
   if lks(1) != 0
-    if gget(G_TICK) >= lks(1)
+    if lk_now() >= lks(1)
       lk_back()
     end
     ret

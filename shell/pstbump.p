@@ -61,6 +61,8 @@ const SYS_SNDN 22
 const SYS_SNDGO 23
 ; 1 when the drive has a recovery key
 const SYS_RKEY 24
+; seconds by the computer's own clock since the first reading: right even when the machine is too slow to count its ticks
+const SYS_SEC 25
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 256

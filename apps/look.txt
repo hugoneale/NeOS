@@ -16,4 +16,4 @@ theme|0|2|n
 = Midnight|midnight|dark=1 ink=0xe8ecf6 muted=0xa8b2cc line=0x2c3650 card=0x0c1222 card_opacity=250 accent=0x3f6fd8 corner=12
 = Paper|paper|dark=0 ink=0x1c1a17 muted=0x5a554c line=0xd8d2c4 card=0xfbf8f1 card_opacity=256 accent=0x8a5a2b corner=6
 = High contrast|contrast|dark=1 ink=0xffffff muted=0xffffff line=0xffffff card=0x000000 card_opacity=256 accent=0x0050c8 corner=4
-= As NeOS was made|original|ink=-1 muted=-1 line=-1 card=-1 card_opacity=-1 accent=-1 corner=-1 panel_width=-1 panel_side=-1
+= NeOS default|original|ink=-1 muted=-1 line=-1 card=-1 card_opacity=-1 accent=-1 corner=-1 panel_width=-1 panel_side=-1

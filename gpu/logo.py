@@ -4,6 +4,7 @@
           it finds is kept: the light the glass itself sends (front, through) and where each look goes through the room of the lava
   flow    the lava of shell/fluid.p, drawn out smoothly to a finer grid, between its last two steps
   lamp    every frame: the lava as it is now, lit along the kept ways, under and over the kept light
+  sway    every frame: that picture, floating
 
 The shapes are formulas, so the picture is as sharp as the screen, whatever its size. tools/bake_knot.py traces the smaller picture the
 processor uses with this very shader."""
@@ -16,6 +17,8 @@ TILT = math.radians(24)
 ARC = ((0.015099, 3.14006), (0.0113, -0.00307))            # place along the knot against its angle: size and phase of the 2nd and 4th wave
 FLOW = (2048.0, 256.0)
 CELLS = (512.0, 32.0)
+SWAY = ((9.0, 1400.0), (13.0, 1250.0), (6.0, 700.0))           # pixels of 1080 and length of the three waves
+SWAY_EDGE = 240.0
 
 def curve(s, ob, t):
     """middle line of the tube at t: place, first and second derivative"""
@@ -119,7 +122,7 @@ def trace():
     here, pq, e, best = s.var(zero3), s.var(zero3), s.var(zero3), s.var(0.0)
     seen, light = s.var(zero3), s.var(zero3)                                    # a look into the studio that this round asks for, and its weight
     ahead, jump = s.var(0.0), s.var(0.0)                                        # the last step through the air
-    with s.Loop(420) as i:
+    with s.Loop(700) as i:
         with s.If(inside < .5):
             s.set(ob, s.sel(near.x < near.y, 0.0, 1.0))
             with s.If(ob < .5):
@@ -172,7 +175,7 @@ def trace():
                 x, left = bent(s, r, m, IOR)
                 back = r - m * (s.dot(r, m) * 2.0)
                 f = edge(s, s.sqrt(s.max(left, 0.0)))
-                with s.If((left < 0.0) & (turns < 3.5)):
+                with s.If((left < 0.0) & (turns < 7.5)):
                     s.set(r, s.norm(back)); s.set(p, p + r * .003); s.set(turns, turns + 1.0); s.set(room, 0.0); s.set(pa, 2.0)
                 with s.Else():
                     s.set(seen, back); s.set(light, T * f * .6); s.set(ahead, 0.0)
@@ -283,7 +286,36 @@ def lamp():
     c = at(0).xyz + total + left * at(1).xyz
     top = s.max(s.max(c.x, c.y), c.z)
     c = c / (1.0 + s.max(top - .7, 0.0) * .75)                                  # bright lamps roll off
-    q = px + s.inp(3).zw + .5                                                   # a grain finer than one step of colour: no bands
+    s.out(0, s.vec(c, 1.0))
+    return s
+
+def sway():
+    """the glass hangs in a liquid too: the finished lamp, moved a little and never the same way (the field is in lava.p, lv_sway).
+    Sampler 0: the lamp. Constant 1: 1 / size of the screen. Constant 2: three angles and the turn. Sharper than a straight mix of pixels: a cubic
+    through 4 x 4 of them"""
+    s = Shader('ps', [(2, 'linear'), (4, 'flat'), (4, 'flat'), (4, 'flat'), (4, 'flat')], 1, consts=24, samplers=1)
+    px = s.floor(s.inp(0))
+    size, k = s.const(1).zw, s.const(2)
+    q = px + s.inp(3).zw
+    e = s.min(px, 1.0 / size - 1.0 - px) * (1 / SWAY_EDGE)                       # still at the edges of the screen
+    e = s.clamp(e, 0.0, 1.0); e = e * e * (3.0 - e * 2.0)
+    x, y = q.x - 960.0, q.y - 540.0
+    tau = 2 * math.pi
+    w = s.sin(s.vec(y * (tau / SWAY[0][1]) + k.x, x * (tau / SWAY[1][1]) + k.y, x * (tau / SWAY[2][1]) + k.z))
+    d = s.vec(w.x * SWAY[0][0] - k.w * y, w.y * SWAY[1][0] + w.z * SWAY[2][0] + k.w * x) * (e.x * e.y)
+    p = px + d
+    b = s.floor(p); f = p - b
+    f2 = f * f; f3 = f2 * f
+    ws = [f2 - (f3 + f) * .5, f3 * 1.5 - f2 * 2.5 + 1.0, f2 * 2.0 - f3 * 1.5 + f * .5, (f3 - f2) * .5]
+    total = s.var((0.0, 0.0, 0.0))
+    lo, hi = s.var((9.0, 9.0, 9.0)), s.var((0.0, 0.0, 0.0))
+    for j in range(4):
+        for i in range(4):
+            c = s.tex(0, (b + (i - .5, j - .5)) * size).xyz
+            s.set(total, total + c * (ws[i].x * ws[j].y))
+            if i in (1, 2) and j in (1, 2): s.set(lo, s.min(lo, c)); s.set(hi, s.max(hi, c))
+    c = s.min(s.max(total, lo), hi)                                             # no brighter and no darker than the pixels around: no rims
+    q = q + .5                                                                  # a grain finer than one step of colour: no bands
     r = s.frac(s.sin(s.frac(s.dot2(q, (0.0671, 0.00583))) * 52.98) * 437.58)
     s.out(0, s.vec(c + (r - .5) * (1 / 255.0), 1.0))
     return s

@@ -892,6 +892,7 @@ endfn
 ; it is never blended in place; the blend is written to the display only.
 fn xfade_present !hw
   a = call xfade_alpha
+  call cur_mixed a
   lfb = mmio LFB
   fb = static FB
   old = static XOLD
@@ -933,7 +934,12 @@ endfn
 
 ; on the desktop SCN is not a scene cache: it mirrors the screen so that only changes are written
 fn shadow_keep scr:i64 !hw
-  if eq scr SC_NEOS
+  sh = call sget S_SHELL
+  if ne scr SC_NEOS
+    sh = 0
+  end
+  ; not during the start-up animation: there SCN is the empty scene, and the comet must not become part of it
+  if eq sh 1
     fb = static FB
     scn = static SCN
     call copy_frame scn fb
@@ -1068,13 +1074,13 @@ fn draw_dyn scr:i64 ph:i64 !hw
     call rect 0 45 1920 1035
     call restore 0 45 1920 1035
     call term_dyn ph
-    call restore 1820 8 90 30
+    call restore 1800 8 100 40
     call term_clock
-    call urect 1820 8 90 30
+    call urect 1800 8 100 40
   end
   if eq scr SC_BED
-    call rect 150 220 1740 760
-    call restore 150 220 1740 760
+    call rect 60 220 1820 756
+    call restore 60 220 1820 756
     call bed_dyn
     call trace_dyn
   end
@@ -1333,6 +1339,24 @@ fn pw_screen_key key:i64 scr:i64 !hw
   end
 endfn
 
+; the menus of NeBoot read the arrows as 200 up, 201 down, 202 left, 203 right; the desktop and its apps as 200 left, 201 right,
+; 202 up, 203 down
+fn shell_arrows key:i64 -> i64
+  if eq key 200
+    ret 202
+  end
+  if eq key 201
+    ret 203
+  end
+  if eq key 202
+    ret 200
+  end
+  if eq key 203
+    ret 201
+  end
+  ret key
+endfn
+
 fn handle_key key:i64 !hw
   scr = call sget S_SCR
   if ne key 10
@@ -1383,11 +1407,12 @@ fn handle_key key:i64 !hw
       ret
     end
     bs = call sget S_BSEL
+    ; Check again stands at the left, Start NeOS at the right
     if eq key 202
-      bs = 0
+      bs = 1
     end
     if eq key 203
-      bs = 1
+      bs = 0
     end
     if eq key 9
       bs = xor bs 1
@@ -1408,6 +1433,7 @@ fn handle_key key:i64 !hw
     if eq sh 1
       ; the NeOS shell owns the keyboard now
       md = call kbd_mods
+      key = call shell_arrows key
       call shell_event 4 key md
       ret
     end
@@ -1805,6 +1831,13 @@ fn mouse_dispatch !hw
           call shell_event 3 x y
         end
       end
+      right = and bt 2
+      wasr = and lb 2
+      if ne right wasr
+        if ne right 0
+          call shell_event 5 x y
+        end
+      end
       ret
     end
   end
@@ -1883,13 +1916,26 @@ fn mouse_dispatch !hw
       if ne down 0
         st0 = call sget S_BST
         if ge st0 8
-          bs = 0
-          if gt x 960
-            bs = 1
+          bs = 2
+          if gt y 880
+            if lt y 952
+              if gt x 752
+                if lt x 954
+                  bs = 1
+                end
+              end
+              if gt x 964
+                if lt x 1216
+                  bs = 0
+                end
+              end
+            end
           end
-          call sset S_BSEL bs
-          call handle_key 10
-          call sset S_FORCE 1
+          if lt bs 2
+            call sset S_BSEL bs
+            call handle_key 10
+            call sset S_FORCE 1
+          end
         end
       end
     end
@@ -2010,12 +2056,12 @@ fn neboot_main -> i64 !hw
           if eq full 0
             py = call bed_pulse
             if ge py 0
-              call present_rect 1160 py 52 52
+              call present_rect 1150 py 52 52
             end
             hm = call rtc_hm
-            call restore 1760 1036 150 40
+            call restore 1760 1006 150 50
             call clock_dyn hm
-            call present_rect 1760 1036 150 40
+            call present_rect 1760 1006 150 50
           end
         end
       end
@@ -2025,6 +2071,10 @@ fn neboot_main -> i64 !hw
     end
     if eq full 1
       xok = call sget S_XOK
+      if eq scr SC_WORK
+        ; the password check stops everything at once: what it says has to be on the screen before, not after a fade
+        xok = 0
+      end
       if ne scr ls
         if eq xok 1
           ; a new screen: keep the frame that is showing and fade from it to the new one
@@ -2051,7 +2101,7 @@ fn neboot_main -> i64 !hw
       call draw_dyn scr ph
       if eq scr SC_BED
         hm = call rtc_hm
-        call restore 1760 1036 150 40
+        call restore 1760 1006 150 50
         call clock_dyn hm
       end
       gpu = call gq_get 23
@@ -2076,6 +2126,7 @@ fn neboot_main -> i64 !hw
         call sset S_XON 0
       end
       rw = call sget R_W
+      call cur_mixed 256
       if ne xon 0
         if eq xon 2
           ; first frame of a fade: start its clock, show it, and see how long a frame takes here
@@ -2121,7 +2172,7 @@ fn neboot_main -> i64 !hw
           call present_rect rx ry rw rh
         end
         if eq scr SC_BED
-          call present_rect 1760 1036 150 40
+          call present_rect 1760 1006 150 50
         end
         end
       end
@@ -2141,7 +2192,16 @@ fn neboot_main -> i64 !hw
           call cur_set CU_ARROW
         end
       end
-      call cursor_draw f
+      sh = call sget S_SHELL
+      if ne scr SC_NEOS
+        sh = 1
+      end
+      if eq sh 0
+        ; the start-up animation has the screen to itself
+        call cursor_hide
+      else
+        call cursor_draw f
+      end
     end
     sh = call sget S_SHAKE
     if gt sh 0

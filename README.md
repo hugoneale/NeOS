@@ -35,6 +35,8 @@ python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 
 
 What comes next, in order, with a check for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
 
+How windows are snapped, switched and moved, with the keys: [docs/WINDOWS.md](docs/WINDOWS.md).
+
 How every screen should look and behave (spacing, type, colour, icons, controls, words): the design bible, [docs/DESIGN.md](docs/DESIGN.md).
 
 The previous Rust prototype of the desktop lives in the original local NeOS folder; it is the design
