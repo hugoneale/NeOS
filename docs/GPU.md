@@ -54,6 +54,13 @@ It is all whole numbers in P-Type, on the processor, with or without a card. A s
 processor of 2020 and there are at most 20 a second, spread over several pictures. A slower machine gets slower lava, not a
 slower desktop. The pictures between two steps are blended. `tests/test_fluid.py` lets it run for ten minutes of desktop time.
 
+**It evolves.** The current along each tube swells and fades (`FL_TP`) and the warm places grow hotter and cooler in turn, a wave that
+wanders along the tube (`FL_TH`), so the lava keeps breaking up and joining in new ways. Two seconds change about a quarter of the picture.
+
+**It floats.** Glass and lava hang in a thick liquid themselves: three long waves run through the finished picture and the whole turns a
+little, each at its own pace (`lv_sway` in `shell/lava.p`, `sway` in `gpu/logo.py`; the numbers in both must be the same). No place moves
+more than 32 pixels, and the edges of the screen stand still. The card reads between pixels with a cubic, the processor with a mix of four.
+
 **The glass** (`gpu/logo.py`). The shapes are formulas, so they are as sharp as the screen. A ray is bent where it enters
 and leaves, thrown back inside where the angle is too flat, and loses colour over its way. The glass and the camera stand
 still, so with a card this is done once, at the screen's own size: one ray for every pixel in the first picture, then 15
@@ -62,9 +69,9 @@ light behind it, and the way each pixel looks through the lava in up to two tube
 ways through the lava as it is now and lights it.
 
 **Without a card** the glass comes from `assets/knot.bin`, at 1920 x 1080, made by the same shader (`tools/bake_knot.py`), and
-the processor lights the same lava along the way of every second pixel across and down, a quarter of them in each picture
-(`shell/lava.p`). Where neighbouring ways break off from each other their light is mixed, so that edges stay smooth. The file also holds what the engine needs:
+the processor lights the same lava along the way of every second pixel across and down, half of them in each picture
+(`shell/lava.p`), and lays them over the glass in the next; the floating goes on in each. Where neighbouring ways break off from each other their light is mixed, so that edges stay smooth. The file also holds what the engine needs:
 how the tubes lie, where they are warmed, and a first moment of the lava. Run the tool after a change of the shape, the light
 or the heat.
 
-With a card the kept pictures take about 100 MB of the card's memory at 1920 x 1080.
+With a card the kept pictures take about 115 MB of the card's memory at 1920 x 1080.

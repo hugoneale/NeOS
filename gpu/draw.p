@@ -60,7 +60,9 @@ const GT_FL1 16
 const GT_FLOW 17
 const GT_LIGHT 18
 const GT_WAY 20
-const GT_N 24
+; the lamp before it sways
+const GT_LAMP 24
+const GT_N 25
 ; where glyphs and images went in their atlas: open addressing, asset offset + 1 << 32 | x << 16 | y
 const GA_N 4096
 static GQA 32768
