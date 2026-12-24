@@ -607,25 +607,25 @@ fn desk_bottom
   udyn(F_ROWT, rx - cwid, y + 17 + F_ROWT_ASC, sl, ink)
   ux_hit(UX_CLOCK, rx - cwid - 8, y + 9, cwid + 18, 40)
   ; load and memory at a glance: the line is the processor, the wash under it the memory
-  lx = rx - 90 - 112
+  lx = rx - 90 - 122
   if pn_shown(A_RES) != 0
-    rrect(lx - 8, y + 5, 124, 48, pk(10, ink, 56))
+    rrect(lx - 8, y + 5, 134, 48, pk(10, ink, 56))
   end
   r = utx(F_TINY, F_TINY_ASC, lx, y + 9, T_LOAD, ink)
-  mx1 = lx + 108 - utw(F_TINY, T_MEM)
+  mx1 = lx + 118 - utw(F_TINY, T_MEM)
   if sys_get(SYS_OK) != 0
     ; with their numbers, in percent
     r = dnum(F_TINY, lx + utw(F_TINY, T_LOAD) + 5, y + 9, clamp(sys_get(SYS_LOAD), 0, 100), ink)
     mx1 -= 20
-    r = dnum(F_TINY, lx + 92, y + 9, clamp(sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1), 0, 99), ink)
+    r = dnum(F_TINY, lx + 102, y + 9, clamp(sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1), 0, 99), ink)
   end
   r = utx(F_TINY, F_TINY_ASC, mx1, y + 9, T_MEM, ink)
   if sys_get(SYS_OK) != 0
     mem = sys_get(SYS_RAMUSED) * 20 / imax(sys_get(SYS_RAM), 1)
-    rrect(lx, y + 50 - mem, 108, mem + 1, pk(0, ink, 60))
+    rrect(lx, y + 50 - mem, 118, mem + 1, pk(0, ink, 60))
   end
-  bar_curve(lx, y + 30, (108 << 16) | 20)
-  ux_hit(UX_RES, lx - 8, y + 5, 124, 48)
+  bar_curve(lx, y + 30, (118 << 16) | 20)
+  ux_hit(UX_RES, lx - 8, y + 5, 134, 48)
   ; settings
   gx = lx - 32
   sh = 0
