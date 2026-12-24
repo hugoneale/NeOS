@@ -39,7 +39,7 @@ def in_memory(q):
     return {k for k in found if ns.rk_check(k[:25]) == k[25:]}
 def page(q):
     """Settings, Accounts, Recovery key"""
-    q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4); click(q, 276, 496); click(q, 890, 356)
+    q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4); click(q, 276, 496); click(q, 854, 402)
 
 subprocess.run([sys.executable, 'tools/mkdisk.py', D], check=True, stdout=subprocess.DEVNULL)
 q = Q(D, kernel='build/neos-os.bin', extra=USB)
@@ -55,7 +55,7 @@ try:
     n = head(); master = ns.unlock(n, PW.encode())
     check(master is not None and ns.rk_unlock(n, key) == master, 'the reference opens the drive with it, and still with the password')
     check(n[:160] == h[:160] and n[256:] == h[256:], 'nothing else in the header changed')
-    click(q, 540, 560); q.shot('build/recovery-done.ppm'); check(not in_memory(q), 'once written down it is nowhere in memory')
+    click(q, 1002, 614); q.shot('build/recovery-done.ppm'); check(not in_memory(q), 'once written down it is nowhere in memory')
 finally: q.close()
 
 text = '-'.join(key[i:i + 5] for i in range(0, 30, 5)); slip = ('8' if text[0] != '8' else '9') + text[1:]
@@ -75,7 +75,7 @@ finally: q.close()
 q = Q(D, kernel='build/neos-os.bin', extra=USB)
 try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(NEW); q.press('ret'); check(until(q, 'p1', t=120), 'the next start asks for the new password'); time.sleep(12)
-    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 930, 510); check(changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
+    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 850, 566); check(changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
     check(ns.unlock(head(), NEW.encode()) == master, 'the password still opens it')
 finally: q.close()
 

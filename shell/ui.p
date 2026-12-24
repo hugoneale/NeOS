@@ -268,7 +268,7 @@ fn draw_window fb:buf id:i64
   end
   call raise x y w h 14 lv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
-  ma = 196
+  ma = 230
   lead = call win_lead
   if eq lead id
     ma = call th_card_a
@@ -276,7 +276,7 @@ fn draw_window fb:buf id:i64
   end
   pp = call pn_is a
   if ne pp 0
-    ma = 206
+    ma = 238
   end
   call fxset FX_STR 300
   call material surf ma 16 3 14
@@ -574,6 +574,90 @@ fn menu_why m:i64 i:i64 -> i64
   ret w
 endfn
 
+; the picture in front of a menu entry (shell/icons.p), by the string that names it
+fn menu_icon_of k:i64 -> i64
+  g = 25
+  if eq k T_APP4
+    g = 4
+  end
+  if eq k T_M_LOCK
+    g = 21
+  end
+  if eq k T_M_RESTART
+    g = 51
+  end
+  if eq k T_M_SHUTDOWN
+    g = 18
+  end
+  if eq k T_M_OPENFILES
+    g = 1
+  end
+  if eq k T_M_NEWDOC
+    g = 5
+  end
+  if eq k T_M_NEWTERM
+    g = 3
+  end
+  if eq k T_M_CLOSE
+    g = 54
+  end
+  if eq k T_M_SAVE
+    g = 55
+  end
+  if eq k T_M_FIND
+    g = 19
+  end
+  if eq k T_M_UNDO
+    g = 56
+  end
+  if eq k T_M_COPY
+    g = 57
+  end
+  if eq k T_M_PASTE
+    g = 75
+  end
+  if eq k T_M_THEME
+    g = 14
+  end
+  if eq k T_M_STILL
+    g = 28
+  end
+  if eq k T_M_MOTION
+    g = 17
+  end
+  if eq k T_APP9
+    g = 9
+  end
+  if eq k T_M_MIN
+    g = 58
+  end
+  if eq k T_M_MAX
+    g = 59
+  end
+  if eq k T_M_TILE
+    g = 22
+  end
+  if eq k T_M_NEXTSCR
+    g = 53
+  end
+  if eq k T_M_SENDSCR
+    g = 27
+  end
+  if eq k T_M_ONTOP
+    g = 40
+  end
+  if eq k T_M_DOCK
+    g = 76
+  end
+  if eq k T_APP0
+    g = 24
+  end
+  if eq k T_M_SEARCH
+    g = 19
+  end
+  ret g
+endfn
+
 fn draw_menu fb:buf
   om = call gget G_MENU
   if eq om 0
@@ -606,7 +690,7 @@ fn draw_menu fb:buf
   call raise x y 260 h 12 4
   call fx_rect x y 260 h 12
   call fxset FX_STR 300
-  call material surf 225 18 3 12
+  call material surf 244 18 3 12
   call glass fb x y 260 h
   call ux_hit UX_BLOCK x y 260 h
   for i 0 n
@@ -619,10 +703,26 @@ fn draw_menu fb:buf
     if ne why 0
       col = mut
     end
+    ; the entry under the pointer is lit
+    mh = call gget G_MX
+    mv = call gget G_MY
+    mh = sub mh x
+    mv = sub mv iy
+    rx = add x 6
+    if eq why 0
+      if ult mh 260
+        if ult mv 34
+          ca = call pk 8 ink 22
+          call rrect rx iy 248 34 ca
+        end
+      end
+    end
     tx = add x 18
     ty = add iy 8
+    g = call menu_icon_of k
+    call ic g tx ty 18 col
+    tx = add tx 30
     r = call t_small tx ty k col
-    rx = add x 6
     if eq why 0
       id = add UX_ITEM i
       call ux_hit id rx iy 248 34

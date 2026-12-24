@@ -1373,10 +1373,10 @@ fn text k:i64 -> i64
     st64 b 1 0x2e6e65706f207369
     n = 16
   end
-  ; 'Load Mem'
+  ; 'Load'
   if eq k T_LOAD
-    st64 b 0 0x6d654d2064616f4c
-    n = 8
+    st64 b 0 0x64616f4c
+    n = 4
   end
   ; 'Mem'
   if eq k T_MEM

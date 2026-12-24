@@ -100,8 +100,8 @@ fn ip_btn x:i64 y:i64 w:i64 k:i64 hot:i64
 endfn
 
 fn ip_steps x:i64 y:i64 st:i64
-  img(I_GMARK, x + 24, y + 28, I_GMARK_W, I_GMARK_H, 256)
-  ws_t(F_SUB, x + 80, y + 32, T_NEOS, 0xffffff)
+  brand(x + 24, y + 26, 1)
+  ws_t(F_SUB, x + 92, y + 33, T_NEOS, 0xffffff)
   for i 0 6
     ry = y + 104 + i * 50
     if i == st
@@ -335,6 +335,13 @@ fn ip_draw
     rrect(cx, cy + 10, 84, 84, pk(42, 0x1d7a46, 256))
     veil(cx, cy + 10, 84, 84, 42, 60 << 24 | 0x000000)
     ic(52, cx + 22, cy + 32, 40, 0xffffff)
+  end
+  if scr >= 9
+    ; it went wrong: a sign as large as the one for a good end
+    rrect(cx, cy + 10, 84, 84, pk(42, 0xa85a00, 256))
+    veil(cx, cy + 10, 84, 84, 42, 60 << 24 | 0x000000)
+    rrect(cx + 38, cy + 30, 8, 28, pk(4, 0xffffff, 256))
+    rrect(cx + 38, cy + 65, 8, 8, pk(4, 0xffffff, 256))
   end
   if scr == 9
     kb = T_IP_BAG

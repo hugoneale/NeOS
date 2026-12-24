@@ -99,21 +99,22 @@ fn draw_base
   call veil 0 hh SW hh 0 0x6400be14050a
 endfn
 
-; top status bar in mono, with a hairline under it
+; top bar: the mark, where you are, and what is true of the computer; the hairline under it
 fn topbar kl:i64 kr:i64
-  w = call tx F_MONO 36 36 kl WHITE
-  call txr F_MONO 1884 36 kr WHITE
+  call brand 24 12 0
+  w = call tx F_BTN 84 35 kl WHITE
+  call txr F_BODY 1884 35 kr WHITE
   call rr 0 58 1920 1 0 0x50ffffff
 endfn
 
-; floating hint pill at the bottom of the screen
+; floating pill with the keys that work, at the bottom of the screen
 fn bottom_pill k:i64
-  w = call tx_w F_MONO k
+  w = call tx_w F_BODY k
   pw = add w 64
   hw = shr pw 1
   x = sub 960 hw
   call ws_glass x 1006 pw 48 24 226
-  call txc F_MONO 960 1036 k WHITE
+  call txc F_BODY 960 1035 k WHITE
 endfn
 
 ; an image centred on cx
@@ -282,12 +283,28 @@ fn msg_static tk:i64 sk:i64
 endfn
 
 ; ---------------------------------------------------------------- NeoBoot menu
+; the picture of row i: the desktop, a check-up, a terminal, power
+fn menu_icon i:i64 -> i64
+  g = 27
+  if eq i 1
+    g = 19
+  end
+  if eq i 2
+    g = 3
+  end
+  if eq i 3
+    g = 18
+  end
+  ret g
+endfn
 fn menu_row i:i64 sel:i64 nk:i64 sk:i64 cd:i64
   y = mul i 106
   y = add y 398
   tc = INK
   sc = BODYC
   call raise 586 y 748 92 16 1
+  g = call menu_icon i
+  iy = add y 32
   if eq i sel
     c = call pk 16 CHERRY 256
     call rrect 586 y 748 92 c
@@ -295,17 +312,19 @@ fn menu_row i:i64 sel:i64 nk:i64 sk:i64 cd:i64
     tc = WHITE
     sc = WHITE
     ty = add y 56
-    w = call glyph F_ROWT 134 614 ty WHITE
+    w = call glyph F_ROWT 134 1290 ty WHITE
+    call ic g 612 iy 28 WHITE
   else
     c = call pk 16 0xfffafa 256
     call rrect 586 y 748 92 c
     call veil 586 y 748 92 16 0x1ac98a96
+    call ic g 612 iy 28 CHERRY
   end
   ty = add y 40
-  w = call tx F_ROWT 650 ty nk tc
+  w = call tx F_ROWT 662 ty nk tc
   ty = add y 70
   if eq cd 0
-    w = call tx F_BODY 650 ty sk sc
+    w = call tx F_BODY 662 ty sk sc
   end
 endfn
 
@@ -321,7 +340,6 @@ fn menu_rows sel:i64 cd:i64
   call menu_row 1 sel T_O_BED T_O_BED2 0
   call menu_row 2 sel T_O_TERM T_O_TERM2 0
   call menu_row 3 sel T_O_EXIT T_O_EXIT2 0
-  call rr 586 842 748 1 0 0x50ffffff
   if eq c0 1
     call menu_dyn cd
   end
@@ -330,19 +348,18 @@ endfn
 fn menu_static sel:i64 cd:i64
   call topbar T_BAR_BOOT_L T_BAR_BOOT_R
   ww = call tx_w F_TITLE T_WORD
-  tw = add I_MARK86_W 22
+  tw = add I_MARK86_W 56
   tw = add tw ww
   hw = shr tw 1
   x = sub 960 hw
-  call img I_MARK86 x 132 I_MARK86_W I_MARK86_H 256
+  call brand x 112 2
   x = add x I_MARK86_W
-  x = add x 22
-  w = call tx F_TITLE x 204 T_WORD WHITE
-  call txc F_SUB 960 284 T_TAG1 WHITE
-  call txc F_SUB2 960 318 T_TAG2 0xf0dfe2
-  call raise 550 366 820 560 24 4
-  call ws_glass 550 366 820 560 24 226
-  call txc F_MONO 960 886 T_MENU_HINT 0xf0dfe2
+  x = add x 56
+  w = call tx F_TITLE x 194 T_WORD WHITE
+  call txc F_SUB 960 288 T_TAG1 WHITE
+  call txc F_BODY 960 322 T_TAG2 0xf0dfe2
+  call raise 550 366 820 484 24 4
+  call ws_glass 550 366 820 484 24 226
   call bottom_pill T_PILL
 endfn
 
@@ -365,12 +382,12 @@ fn menu_dyn cd:i64
   q = add s 48
   st8 b n q
   n = add n 1
+  st8 b n 32
+  n = add n 1
   st8 b n 115
   n = add n 1
-  st8 b n 41
-  n = add n 1
   sl = slice b 0 n
-  w = call tbuf F_BODY 650 468 sl WHITE
+  w = call tbuf F_BODY 662 468 sl WHITE
 endfn
 
 ; ---------------------------------------------------------------- NeOS start-up: Lava Lamp Liquid
@@ -651,44 +668,23 @@ endfn
 
 
 ; ---------------------------------------------------------------- Bedrock: the read-only recovery shell
+; the check-up at the left on a light sheet, what they found at the right on dark glass, the keys below
 fn bed_static
-  call img I_MARK22 36 18 I_MARK22_W I_MARK22_H 256
-  w = call tx F_MONO 76 36 T_BEDBAR_L WHITE
-  call txr F_MONO 1884 36 T_BEDBAR_R WHITE
-  call rr 0 58 1920 1 0 0x50ffffff
-  ; agent dock: the four responders and the shell
-  call ncard 22 286 76 448 38
-  call chip 60 342 0x9f0b24 81 0
-  call chip 60 424 0x7c4dff 71 0
-  call chip 60 506 0xd99400 87 0
-  call chip 60 588 0xc8102e 72 0
-  call rr 40 640 40 1 0 0xffebd5da
-  mx = shr I_MARK30_W 1
-  mx = sub 60 mx
-  call img I_MARK30 mx 664 I_MARK30_W I_MARK30_H 256
-  ; main window
-  call ncard 128 92 1130 892 18
-  call disc_aa 156 122 7 0xff5f57
-  call disc_aa 180 122 7 0xfebc2e
-  call disc_aa 204 122 7 0x28c840
-  w = call tx F_ROWT 232 130 T_BEDWIN INK
-  call rr 1100 106 138 30 15 0xfffbe9ec
-  call txc F_TINY 1169 126 T_READONLY CHERRY
-  call rr 128 152 1130 1 0 0xffebd5da
-  w = call tx F_BODY 168 196 T_BEDWIN2 MUTED
-  for i 0 4
-    y = mul i 112
-    y = add y 236
-    call row_card 168 y 1050 96 16
-  end
-  ; trace window
-  call ncard 1282 92 616 892 18
-  w = call tx F_ROWT 1310 130 T_TRACE INK
-  call rr 1282 152 616 1 0 0xffebd5da
-  ; taskbar
-  call ncard -4 1030 1928 54 0
-  call img I_MARK22 24 1046 I_MARK22_W I_MARK22_H 256
-  w = call tx F_BODY 62 1063 T_TASK INK
+  call topbar T_BEDBAR_L T_BEDBAR_R
+  call raise 36 88 1216 892 24 4
+  call ws_glass 36 88 1216 892 24 226
+  call ws_sheet 46 98 1196 872 18
+  w = call tx F_H1 80 160 T_BEDWIN INK
+  w = call tx F_BODY 80 196 T_BEDWIN2 BODYC
+  t = call pu_tint 2
+  c = call pk 15 t 256
+  call rrect 1096 128 112 30 c
+  call txc F_SMALL 1152 148 T_READONLY 0x1b6b47
+  call raise 1272 88 612 892 24 4
+  call ws_glass 1272 88 612 892 24 236
+  w = call tx F_SUB 1300 138 T_TRACE WHITE
+  call rr 1300 162 556 1 0 0x40ffffff
+  call bottom_pill T_TASK
 endfn
 
 ; state of responder i at the current stage: 0 asleep, 1 working, 2 done
@@ -705,19 +701,31 @@ fn rstate i:i64 -> i64
   ret 2
 endfn
 
-fn resp_row i:i64 nk:i64 ring:i64 code:i64
+; row i: the agent on a tile of its colour, its name, what it found, and a mark at the right
+fn resp_row i:i64 nk:i64
   y = mul i 112
   y = add y 236
   s = call rstate i
-  dim = 1
-  if ne s 0
-    dim = 0
+  call raise 80 y 1128 96 14 1
+  c = call pk 14 0xfffdfd 256
+  call rrect 80 y 1128 96 c
+  p = add i 1
+  t = call pu_tint p
+  c = call pk 14 t 256
+  ty = add y 14
+  call rrect 98 ty 68 68 c
+  mood = 1
+  if eq s 0
+    mood = 0
   end
-  cy = add y 48
-  call chip 216 cy ring code dim
-  ty = add y 42
-  w = call tx F_ROWT 262 ty nk INK
-  ty = add y 74
+  if eq s 1
+    mood = 2
+  end
+  ty = add y 24
+  call agent_sprite i mood 108 ty
+  ty = add y 43
+  w = call tx F_ROWT 188 ty nk INK
+  ty = add y 72
   k = T_Q_IDLE
   ok3 = call sget S_C3
   if eq i 0
@@ -756,19 +764,55 @@ fn resp_row i:i64 nk:i64 ring:i64 code:i64
       k = T_H_OK
     end
   end
-  w = call tx F_BODY 262 ty k MUTED
-  ic = 136
-  col = 0xc9a9b0
+  w = call tx F_BODY 188 ty k BODYC
+  ; at the right: a grey ring, a red ring at work, a green disc with a tick, or an amber one when something is wrong
+  ty = add y 34
+  if eq s 0
+    c = call pk 14 0xd6c9cc 256
+    call rrect 1158 ty 28 28 c
+    ty = add ty 2
+    c = call pk 12 0xfffdfd 256
+    call rrect 1160 ty 24 24 c
+  end
   if eq s 1
-    ic = 137
-    col = CHERRY
+    call bed_ring ty CHERRY
   end
   if eq s 2
-    ic = 135
-    col = 0x1f9d55
+    col = 0x1f7a40
+    bad = 0
+    if eq ok3 0
+      if eq i 1
+        bad = 1
+      end
+      if eq i 2
+        bad = 1
+      end
+    end
+    if eq bad 1
+      col = 0xa85a00
+    end
+    c = call pk 14 col 256
+    call rrect 1158 ty 28 28 c
+    if eq bad 0
+      ty = add ty 5
+      call ic 52 1163 ty 18 WHITE
+    else
+      hy = add ty 6
+      call rr 1171 hy 3 9 1 0xffffffff
+      hy = add ty 18
+      call rr 1171 hy 3 3 1 0xffffffff
+    end
   end
-  ty = add y 58
-  w = call glyph F_H2 ic 1170 ty col
+endfn
+fn bed_ring y:i64 col:i64
+  c = call pk 14 col 256
+  call rrect 1158 y 28 28 c
+  y1 = add y 3
+  c = call pk 11 0xfffdfd 256
+  call rrect 1161 y1 22 22 c
+  y1 = add y 9
+  c = call pk 5 col 256
+  call rrect 1167 y1 10 10 c
 endfn
 
 ; between stage changes only the working responder's icon pulses: redraw just that. returns the row's y or -1
@@ -779,51 +823,63 @@ fn bed_pulse -> i64
       y = mul i 112
       y = add y 236
       ry = add y 22
-      call restore 1160 ry 52 52
       t = call sget S_TMR
       t = and t 31
       if gt t 15
         t = sub 31 t
       end
-      a = mul t 16
+      a = mul t 12
       col = call mix CHERRY 0xf3c3cc a
-      ty = add y 58
-      w = call glyph F_H2 137 1170 ty col
+      ty = add y 34
+      call bed_ring ty col
       ret ry
     end
   end
   ret -1
 endfn
 
-; dynamic: responders, summary and buttons. rectangle 150,220 .. 1240,970
+; dynamic: responders, summary and buttons. rectangle 60,220 .. 1240,970
 fn bed_dyn
-  call resp_row 0 T_Q 0x9f0b24 81
-  call resp_row 1 T_G 0x7c4dff 71
-  call resp_row 2 T_W 0xd99400 87
-  call resp_row 3 T_H 0xc8102e 72
+  call resp_row 0 T_Q
+  call resp_row 1 T_G
+  call resp_row 2 T_W
+  call resp_row 3 T_H
   st0 = call sget S_BST
   if lt st0 8
     ret
   end
-  call txc F_SUB 693 724 T_ASKLOAD INK
+  ; the verdict on a band of its colour: green when all is well, amber when something needs a repair
   ok = call sget S_C3
   k = T_HEALTHY
+  p = 2
+  col = 0x1b6b47
+  g = 52
   if eq ok 0
     k = T_NEEDREP
+    p = 3
+    col = 0x8a4b08
+    g = 25
   end
-  call txc F_BODY 693 758 k MUTED
+  t = call pu_tint p
+  c = call pk 14 t 256
+  call rrect 80 708 1128 92 c
+  call ic g 104 738 32 col
+  w = call tx F_ROWT 160 748 T_ASKLOAD INK
+  w = call tx F_BODY 160 777 k BODYC
   bs = call sget S_BSEL
   if eq bs 0
-    call rr 400 810 312 64 32 0x50c8102e
+    call rr 966 884 248 64 20 0x50c8102e
   else
-    call rr 732 810 264 64 32 0x50c8102e
+    call rr 754 884 200 64 20 0x50c8102e
   end
-  call nbutton 406 816 300 T_BTN_LOAD
-  call row_card 738 816 252 52 26
-  call txc F_BTN 864 849 T_BTN_STAY INK
+  call nbutton 972 890 236 T_BTN_LOAD
+  call raise 760 890 188 52 14 1
+  c = call pk 14 0xffffff 256
+  call rrect 760 890 188 52 c
+  call txc F_BTN 854 923 T_BTN_STAY INK
 endfn
 
-; dynamic: the trace log. rectangle 1294,160 .. 1886,970
+; dynamic: the trace log. rectangle 1290,170 .. 1870,970
 fn trace_dyn
   tl = static TL
   n = call sget S_TL
@@ -841,13 +897,13 @@ fn trace_dyn
     if gt m 0
       s = slice tl ln m
       y = mul i 30
-      y = add y 190
-      w = call tbuf F_MONO 1310 y s 0x5a3a40
+      y = add y 200
+      w = call tbuf F_MONO 1300 y s 0xf0dfe2
     end
   end
 endfn
 
-; dynamic: the taskbar clock. rectangle 1760,1036 .. 1910,1076
+; dynamic: the clock at the lower right. rectangle 1760,1006 .. 1910,1056
 fn clock_dyn hm:i64
   b = static TP
   h = div hm 100
@@ -868,6 +924,6 @@ fn clock_dyn hm:i64
   s = slice b 0 5
   w = call tbuf_w F_MONO s
   x = sub 1890 w
-  w = call tbuf F_MONO x 1063 s INK
+  w = call tbuf F_MONO x 1035 s WHITE
 endfn
 
