@@ -509,11 +509,21 @@ fn gx_lamp i:i64 !hw
   gb_use(SH_FLOW, GT_FL0 + (c.u64[3] ^ 1), GT_FL0 + c.u64[3], 0)
   gb_const(3)
   gb_draw(q / 16, 1)
-  gx_scene()
   gpc_div(1, 2, 1, gget(G_W))
   gpc_div(1, 3, 1, gget(G_H))
+  gb_target(GT_LAMP)
   gb_use(SH_LAMP, GT_LIGHT, GT_LIGHT + 1, 0)
   gb_const(2)
+  gb_draw(i, 1)
+  gx_scene()
+  ; angles in turns of 65536, 411775 / 2^32 of a radian each; the turn is in 1/65536
+  t = c.u64[6]
+  for k 0 3
+    gpc(2, k, lv_phase(k, t) * 411775, 32)
+  end
+  gpc(2, 3, lv_turn(t), 16)
+  gb_use(SH_SWAY, GT_LAMP, 0 - 1, 0)
+  gb_const(3)
   gb_draw(i, 1)
 endfn
 
