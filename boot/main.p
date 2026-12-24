@@ -892,6 +892,7 @@ endfn
 ; it is never blended in place; the blend is written to the display only.
 fn xfade_present !hw
   a = call xfade_alpha
+  call cur_mixed a
   lfb = mmio LFB
   fb = static FB
   old = static XOLD
@@ -933,7 +934,12 @@ endfn
 
 ; on the desktop SCN is not a scene cache: it mirrors the screen so that only changes are written
 fn shadow_keep scr:i64 !hw
-  if eq scr SC_NEOS
+  sh = call sget S_SHELL
+  if ne scr SC_NEOS
+    sh = 0
+  end
+  ; not during the start-up animation: there SCN is the empty scene, and the comet must not become part of it
+  if eq sh 1
     fb = static FB
     scn = static SCN
     call copy_frame scn fb
@@ -2065,6 +2071,10 @@ fn neboot_main -> i64 !hw
     end
     if eq full 1
       xok = call sget S_XOK
+      if eq scr SC_WORK
+        ; the password check stops everything at once: what it says has to be on the screen before, not after a fade
+        xok = 0
+      end
       if ne scr ls
         if eq xok 1
           ; a new screen: keep the frame that is showing and fade from it to the new one
@@ -2116,6 +2126,7 @@ fn neboot_main -> i64 !hw
         call sset S_XON 0
       end
       rw = call sget R_W
+      call cur_mixed 256
       if ne xon 0
         if eq xon 2
           ; first frame of a fade: start its clock, show it, and see how long a frame takes here
@@ -2181,7 +2192,16 @@ fn neboot_main -> i64 !hw
           call cur_set CU_ARROW
         end
       end
-      call cursor_draw f
+      sh = call sget S_SHELL
+      if ne scr SC_NEOS
+        sh = 1
+      end
+      if eq sh 0
+        ; the start-up animation has the screen to itself
+        call cursor_hide
+      else
+        call cursor_draw f
+      end
     end
     sh = call sget S_SHAKE
     if gt sh 0

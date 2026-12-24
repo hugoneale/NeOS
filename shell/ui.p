@@ -803,11 +803,21 @@ fn clock_text -> i64
   ret n
 endfn
 
+; by its name, or by the shorter one that stands under its icon
 fn app_matches a:i64 ql:i64 -> i64
   if eq ql 0
     ret 1
   end
   k = add T_APP0 a
+  r = call name_matches k ql
+  if eq r 0
+    k = call app_short a
+    r = call name_matches k ql
+  end
+  ret r
+endfn
+
+fn name_matches k:i64 ql:i64 -> i64
   b = static TXT
   n = call text k
   q = static QB

@@ -4,6 +4,36 @@ static CUR 64
 ; one line of the pointer, already mixed with what is under it
 static CURL 336
 
+; how much of the new frame the screen shows while one fades into the next (256: all of it), kept as 256 less that
+static CURX 8
+
+fn cur_mixed a:i64
+  c = static CURX
+  a = sub 256 a
+  st64 c 0 a
+endfn
+
+; pixel k as the screen shows it without the pointer
+fn cur_back k:i64 -> i64
+  fb = static FB
+  v = ld32 fb k
+  c = static CURX
+  a = ld64 c 0
+  if gt a 0
+    old = static XOLD
+    o = ld32 old k
+    a = sub 256 a
+    v = call blend2 o v a
+  end
+  ret v
+endfn
+
+; the frame on the screen has been written without it, and it stays away
+fn cursor_hide
+  c = static CUR
+  st64 c 2 0
+endfn
+
 ; send n pixels of CURL to the screen at x, y
 fn cur_line x:i64 y:i64 n:i64 !hw
   if le n 0
@@ -36,14 +66,13 @@ fn cur_under x0:i64 x1:i64 y:i64 !hw
   sw = call scr_w
   x0 = call clamp x0 0 sw
   x1 = call clamp x1 0 sw
-  fb = static FB
   t = static CURL
   row = mul y sw
   row = add row x0
   n = sub x1 x0
   for i 0 n
     k = add row i
-    v = ld32 fb k
+    v = call cur_back k
     st32 t i v
   end
   call cur_line x0 y n
@@ -118,7 +147,6 @@ fn cursor_draw fresh:i64 !hw
   st64 c 1 y
   st64 c 2 1
   st64 c 3 p
-  fb = static FB
   a = static ASSETS
   t = static CURL
   p = shr p 2
@@ -136,7 +164,7 @@ fn cursor_draw fresh:i64 !hw
       q = add q cut
       for i 0 n
         k = add row i
-        v = ld32 fb k
+        v = call cur_back k
         k = add q i
         s = ld32 a k
         v = call blend_pm v s 256

@@ -771,6 +771,52 @@ fn sys_moved k:i64 v:i64 -> i64
   ret r
 endfn
 
+; seconds by the clock chip, and the processor's speed against them. Ticks that a busy machine misses do not count here.
+; RTS: 0 the last second + 1, 1 cycles and 2 seconds where the measuring began
+static RTS 24
+fn sys_secs !hw
+  w = static RTS
+  s = call cmos 0
+  h = shr s 4
+  h = mul h 10
+  s = and s 15
+  s = add s h
+  l = ld64 w 0
+  n = add s 1
+  st64 w 0 n
+  if eq l 0
+    ret
+  end
+  l = sub l 1
+  d = sub s l
+  if eq d 0
+    ret
+  end
+  if lt d 0
+    d = add d 60
+  end
+  o = call sys_get SYS_SEC
+  n = add o d
+  call sys_set SYS_SEC n
+  c = rdtsc
+  b = ld64 w 1
+  if eq b 0
+    st64 w 1 c
+    st64 w 2 n
+    ret
+  end
+  l = ld64 w 2
+  d = sub n l
+  ; the reading may come up to a second late: after ten that is little
+  if lt d 10
+    ret
+  end
+  m = sub c b
+  m = udiv m d
+  m = udiv m 1000000
+  call sys_set SYS_MHZ m
+endfn
+
 fn sys_rates !hw
   c = rdtsc
   c = call sys_moved 4 c
@@ -800,9 +846,6 @@ fn sys_rates !hw
     j = add k SYS_RXB
     call sys_set j v
   end
-  m = udiv c t
-  m = udiv m 10000
-  call sys_set SYS_MHZ m
   call sys_set SYS_TEMP -1
   if eq c 0
     ret
@@ -916,6 +959,7 @@ fn sys_read !hw
   v = call ticks_now
   v = udiv v 100
   call sys_set SYS_UP v
+  call sys_secs
   call sys_rates
   call sys_set SYS_OK 1
   ; one line on the debug console for the tests, with the first reading that has a drive in it

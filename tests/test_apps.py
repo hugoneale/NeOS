@@ -208,7 +208,7 @@ run('smoke: all apps open and render', s)
 # one release, one number: whatever a screen or a file says about itself has to be the version in /etc
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
-        for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER) v?(\d+\.\d+)', open(f).read())}
+        for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER|NeBoot|NeoBoot|NeSecure) v?(\d+\.\d+)', open(f).read())}
 old = sorted(x for x in said if x[1] != want)
 print(('PASS ' if not old else 'FAIL ') + f'every version label says {want}' + (f': {old}' if old else '')); fails += bool(old)
 

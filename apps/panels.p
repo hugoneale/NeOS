@@ -219,6 +219,21 @@ fn pb_right f:i64 rx:i64 y:i64 col:i64
 endfn
 
 ; ---------------------------------------------------------------- pieces
+; the word for the network, AT_PN_N0 + this. Without an address of its own the computer can still be connected: to a paired one
+fn pn_net -> i64
+  net = clamp(gget(G_NET), 0, 3)
+  if net == 1
+    for r 0 8
+      if dv_get(r, 0) != 0
+        if dv_get(r, DV_ONLINE) != 0
+          net = 2
+        end
+      end
+    end
+  end
+  ret net
+endfn
+
 ; n tabs from string k0 on, regions id0.. ; nw = n << 32 | width
 fn pn_tabs id0:i64 x:i64 y:i64 nw:i64 k0:i64 sel:i64
   n = nw >> 32
@@ -1377,7 +1392,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ic(icon, bx + 14, py + 11, 20, hue_deep(hu))
     dk(F_SMALL, bx + 48, py + 12, AT_PN_Q0 + i, ink)
     if i == 0
-      net = clamp(gget(G_NET), 0, 3)
+      net = pn_net()
       dkr(F_TINY, bx + bw - 14, py + 13, AT_PN_N0 + net, mut)
     end
     hit(30 + i, bx, py, bw, 42)
@@ -1655,16 +1670,28 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   nw = ch_whos()
   if nw > 1
     track(bx, yy, bw, 36, 9)
-    tw = bw / nw
+    ; each as wide as its name asks for, with the same room around it
+    room = bw
     for i 0 nw
-      if i == who
-        rrect(bx + i * tw + 2, yy + 2, tw - 4, 32, pk(7, th_card(), 250))
-      end
       nl = ch_who_name(i, nb)
       s = slice nb 0 nl
-      lw = imin(dtw(F_TINY, s), tw - 8)
-      dtf(F_TINY, bx + i * tw + (tw - lw) / 2, yy + 11, s, fit(tw - 6, ink))
-      hit(10 + i, bx + i * tw, yy + 1, tw, 34)
+      room -= dtw(F_TINY, s)
+    end
+    tx = bx
+    for i 0 nw
+      nl = ch_who_name(i, nb)
+      s = slice nb 0 nl
+      tw = bw / nw
+      if room >= nw * 6
+        tw = dtw(F_TINY, s) + room / nw
+      end
+      if i == who
+        rrect(tx + 2, yy + 2, tw - 4, 32, pk(7, th_card(), 250))
+      end
+      lw = imin(dtw(F_TINY, s), tw - 4)
+      dtf(F_TINY, tx + (tw - lw) / 2, yy + 11, s, fit(tw - 4, ink))
+      hit(10 + i, tx, yy + 1, tw, 34)
+      tx += tw
     end
     yy += 46
   end
@@ -2088,7 +2115,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
   else
     dk(F_BTN, bx + 64, yy + 14, AT_PN_THIS, ink)
   end
-  net = clamp(gget(G_NET), 0, 3)
+  net = pn_net()
   dk(F_SMALL, bx + 64, yy + 38, AT_PN_N0 + net, mut)
   pb_new()
   pb_n(gget(G_W))
