@@ -261,4 +261,5 @@ def show():
     return s
 
 SHADERS = [('vs', vs()), ('quad', quad()), ('glass', glass()), ('down', down()), ('blurh', blur(0)), ('blurv', blur(1)), ('blurr', blur(1, True)),
-           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp())]
+           ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp()),
+           ('sway', logo.sway())]
