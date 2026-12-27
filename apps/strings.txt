@@ -377,7 +377,7 @@ LK_BAD|That value is not allowed:
 LK_READ|Not used, because it would be hard to read: 
 FILE_W|file
 LK_LINE|Not used. Wrong line in interface.txt: 
-LK_HELP|look   look <name>   look <token> <value>   look file   look keep   look undo
+LK_HELP|look   look <name>   look <words: warmer and rounder>   look <token> <value>   look file   look keep   look undo
 PN_BS| B/s
 PN_KBS| KB/s
 PN_MBS| MB/s
@@ -566,14 +566,14 @@ PN_VNONE|No language model here, short commands work
 PN_VSAY0|Make it look like paper
 PN_VSAY1|Make it look like midnight
 PN_VSAY2|Make it look like Windows XP
-PN_VTRY|Try: make it look like paper
+PN_VTRY|Try: make it calmer and blue
 PN_SEND|Send
 PN_TRIAL|Keep this look? It goes back in 
 PN_TSEC| s
 PN_KEEP|Keep
 T_C_CHAT|chat
 CH_DIR|/home/neo/Chats
-CH_NOMODEL|No language model is in this build of NeOS. I can change the look (say "make it look like Windows XP") and keep what you tell me (say "remember that ...").
+CH_NOMODEL|No language model is in this build of NeOS. I can change the look (say "make it calmer and blue", "darker" or "surprise me") and keep what you tell me (say "remember that ...").
 CH_PAUSED|I am paused. Let me go on in the Hive panel first.
 CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.

@@ -279,6 +279,22 @@ fn emit_hits !os
   end
 endfn
 
+; Q: every number of the interface in effect (apps/look.txt), plus 1, one "Q value" line each, to stderr
+fn emit_look !os
+  o = static HOUT
+  for k 0 LK_N
+    v = call lk k
+    v = add v 1
+    st8 o 0 81
+    st8 o 1 32
+    p = call uw_utoa o 2 v
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -451,6 +467,9 @@ fn main -> i64 !os
     end
     if eq op 76
       call emit_hits
+    end
+    if eq op 81
+      call emit_look
     end
     if eq op 80
       call ss_put a bb

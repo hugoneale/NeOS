@@ -57,7 +57,7 @@ endanim
 
 static SNAP 8294400
 
-static MOCLK 24
+static MOCLK 40
 
 ; the host pushes real time; the motion clock runs at 1x, or 12x when Settings has "Reduce motion" on (cell 2), so every
 ; spring and fade finishes almost at once
@@ -74,6 +74,18 @@ fn mo_clock_set ms:i64
       sp = 1
     end
     d = mul d sp
+    ; the look's own pace, in percent (apps/look.p)
+    tp = ld64 c 3
+    if ne tp 0
+      d = mul d tp
+      r = ld64 c 4
+      d = add d r
+      q = div d 100
+      r = mul q 100
+      r = sub d r
+      st64 c 4 r
+      d = q
+    end
     v = add v d
   end
   st64 c 0 v
@@ -83,6 +95,11 @@ endfn
 fn mo_speed_set sp:i64
   c = static MOCLK
   st64 c 2 sp
+endfn
+
+fn mo_tempo_set tp:i64
+  c = static MOCLK
+  st64 c 3 tp
 endfn
 
 fn mo_clock -> i64
