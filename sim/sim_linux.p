@@ -10,7 +10,7 @@
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
-;                             J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
+;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -18,7 +18,7 @@ const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
 ; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
 ; Word 1 not 0: nothing can be written, and each save ends with a failure
-static SDRV 16
+static SDRV 32
 fn sim_drive
   sd = static SDRV
   rate = ld64 sd 0
@@ -34,6 +34,10 @@ fn sim_drive
   end
   bad = ld64 sd 1
   sy = static PSY
+  ; what may be written adds up from tick to tick, so a file larger than one tick's share takes several
+  rate = ld64 sd 2
+  w = ld64 sd 0
+  rate = add rate w
   more = 0
   for i 2 VMAXINO
     k = call vget i V_KIND
@@ -42,18 +46,24 @@ fn sim_drive
       s = ld64 sy i
       if ne v s
         if eq bad 0
-          if gt rate 0
-            sz = call afs_size i
-            rate = sub rate sz
-            rate = sub rate 1
-            st64 sy i v
-          else
-            more = 1
+          sz = call afs_size i
+          if eq more 0
+            if gt rate sz
+              rate = sub rate sz
+              rate = sub rate 1
+              st64 sy i v
+            else
+              more = 1
+            end
           end
         end
       end
     end
   end
+  if eq more 0
+    rate = 0
+  end
+  st64 sd 2 rate
   if eq more 0
     st64 q 11 0
     st64 q 17 bad
@@ -516,7 +526,11 @@ fn main -> i64 !os
       ; J: a cell of the file job, or the made-up drive
       if lt a 64
         call fo_set a bb
-      else
+      end
+      if eq a 99
+        call fop_cancel
+      end
+      if ge a 100
         sd = static SDRV
         w = sub a 100
         st64 sd w bb

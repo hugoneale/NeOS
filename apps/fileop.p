@@ -35,6 +35,7 @@ const FO_SAVEDN 24
 const FO_DRIVE 25   ; a drive is mounted: the job ends when its files are on it
 const FO_LEFT 26    ; delete: entries still to remove, from the end of the list
 const FO_BACK 27    ; after a stop or a failure: 1 it is back where it was, 2 it could not go back
+const FO_VIEW 28    ; the state the window shows: the job's, and when the job is over the way it ended, while the window fades
 const FO_AX 40
 const FO_BX 41
 const FO_CY 42
@@ -151,8 +152,18 @@ fn fo_say k:i64
   files_say(w, k)
 endfn
 
+; what the window shows
+fn fo_view -> i64
+  st = fo_get(FO_STATE)
+  if st == 0
+    st = fo_get(FO_VIEW)
+  end
+  ret st
+endfn
+
 ; the job is over; with no window there is nothing left to show
 fn fo_end st:i64
+  fo_set(FO_VIEW, st)
   fo_set(FO_STATE, st)
   fo_set(FO_TEND, mo_real())
   if fo_get(FO_WIN) == 0
@@ -607,7 +618,7 @@ endfn
 ; how far the job is, 0 to 100, from what has been measured: bytes (or items when there are no bytes) done here, and with a
 ; drive the same again written there. A move is done here at once, so only the drive counts for it
 fn fop_pct -> i64
-  st = fo_get(FO_STATE)
+  st = fo_view()
   if st == FOS_DONE
     ret 100
   end
@@ -710,7 +721,7 @@ endfn
 
 ; the sentence under the heading when the job is over: what state the files are in
 fn fo_outcome -> i64
-  st = fo_get(FO_STATE)
+  st = fo_view()
   kind = fo_get(FO_KIND)
   back = fo_get(FO_BACK)
   why = fo_get(FO_WHY)
@@ -746,7 +757,7 @@ endfn
 
 fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
-  st = fo_get(FO_STATE)
+  st = fo_view()
   kind = fo_get(FO_KIND)
   ink = th_ink()
   mut = th_muted()
@@ -914,7 +925,11 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
     cur = fo_get(FO_CUR)
     nl = 0
     if st == FOS_SAVE
-      nl = fo_app(0, AT_FO_SAVING)
+      sk = AT_FO_SAVING
+      if kind >= FOK_DEL
+        sk = AT_FO_SAVING_D
+      end
+      nl = fo_app(0, sk)
     else
       if cur < n
         s2 = static FOS
@@ -928,31 +943,40 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
       dk(F_SMALL, tx, hy + 28, fo_outcome(), mut)
     end
   end
-  pc = fop_pct()
-  bw = w - 48 - 56
-  bar(tx, hy + 62, bw, pc, th_soft())
-  nl = uw_utoa(tb, 0, pc)
-  tb[nl] = 37
-  nl += 1
-  ps = slice tb 0 nl
-  dsr(F_SMALL, x + w - 24, hy + 55, ps, mut)
-  ; "3 of 12 items" and, when there are bytes to count, "1.2 MB of 4.0 MB"
-  nl = uw_utoa(tb, 0, fo_get(FO_DONEN))
-  nl = fo_app(nl, AT_FO_OF)
-  nl = uw_utoa(tb, nl, n)
-  ik = AT_FILES_ITEMS
-  if n == 1
-    ik = AT_FILES_ITEM
+  ; the bar and the count show what is done. After a copy or a move was taken back there is nothing done to show
+  shown = 1
+  if st >= FOS_FAIL
+    if kind < FOK_DEL
+      shown = 0
+    end
   end
-  nl = fo_app(nl, ik)
-  if fo_get(FO_TOTB) > 0
-    nl = fo_app(nl, AT_FO_DOT)
-    nl = fo_app_size(nl, fo_get(FO_DONEB))
+  if shown != 0
+    pc = fop_pct()
+    bw = w - 48 - 56
+    bar(tx, hy + 62, bw, pc, th_soft())
+    nl = uw_utoa(tb, 0, pc)
+    tb[nl] = 37
+    nl += 1
+    ps = slice tb 0 nl
+    dsr(F_SMALL, x + w - 24, hy + 55, ps, mut)
+    ; "3 of 12 items" and, when there are bytes to count, "1.2 MB of 4.0 MB"
+    nl = uw_utoa(tb, 0, fo_get(FO_DONEN))
     nl = fo_app(nl, AT_FO_OF)
-    nl = fo_app_size(nl, fo_get(FO_TOTB))
+    nl = uw_utoa(tb, nl, n)
+    ik = AT_FILES_ITEMS
+    if n == 1
+      ik = AT_FILES_ITEM
+    end
+    nl = fo_app(nl, ik)
+    if fo_get(FO_TOTB) > 0
+      nl = fo_app(nl, AT_FO_DOT)
+      nl = fo_app_size(nl, fo_get(FO_DONEB))
+      nl = fo_app(nl, AT_FO_OF)
+      nl = fo_app_size(nl, fo_get(FO_TOTB))
+    end
+    cs = slice tb 0 nl
+    dt(F_SMALL, tx, hy + 82, cs, mut)
   end
-  cs = slice tb 0 nl
-  dt(F_SMALL, tx, hy + 82, cs, mut)
   by = y + h - 52
   if fop_can_stop() != 0
     btn(1, x + w - 24 - 96, by, 96, AT_FILES_CANCEL)

@@ -101,6 +101,7 @@ FO_V4|Putting back
 FO_V5|Deleting for good
 FO_V6|Emptying the bin
 FO_SAVING|Writing to the drive
+FO_SAVING_D|Taking them off the drive
 FO_OF| of 
 FO_DOT|  ·  
 FO_NOWHERE|Gone for good

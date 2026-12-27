@@ -809,6 +809,15 @@ fn files_paste win:i64
       nb[n + 4] = 121
       n += 5
       s = slice nb 0 n
+      ; and when that copy is there too: "-copy 2" up to "-copy 9"
+      for k 2 10
+        if vfs_find(dir, s) != 0
+          nb[n] = 32
+          nb[n + 1] = 48 + k
+          m2 = n + 2
+          s = slice nb 0 m2
+        end
+      end
     end
   end
   if fop_copy(win, src, dir, s) == 0
