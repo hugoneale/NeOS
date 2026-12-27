@@ -53,6 +53,7 @@ Engram memories or brain signals, and nothing outside the four running builds st
 ### Release 2 (in progress)
 
 * **Processor guards** (security, 8c13cc8): SMEP, SMAP and UMIP are switched on where the processor has them (`tests/test_kernel.py`).
+* **Boot module table** (found by the security work): it had room for 8 modules, not the 16 it promised, so a ninth would have written past it. Now 16.
 * Waiting for the first start of the 0.6.0 disc on Hugo's PC from a USB stick: [REAL-PC.md](REAL-PC.md).
 
 ### Release 1: NeOS 0.6.0
