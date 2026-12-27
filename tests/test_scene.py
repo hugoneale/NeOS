@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The scene (shell/scene.p, docs/DEPTH.md) in the simulator: the lamp is worked out anew only as often as it can be seen and the
 machine allows, a window in the hand floats higher, and the governor gives levels away and takes them back.
-Run: python3 tests/test_scene.py  (build the simulator first)"""
+Run: python3 tests/test_scene.py"""
 import os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -11,6 +11,7 @@ from shotlib import Sc
 from PIL import Image, ImageChops
 
 LEVEL, MADE, BACK, SEEN = 1, 12, 13, 14
+subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
 ASSETS = open('build/assets.bin', 'rb').read()
 
 def read(cmds, what, cell, top=4000):
