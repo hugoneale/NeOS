@@ -118,9 +118,28 @@ fn boot_view a:i64 b:i64 !os
   end
   if eq a SC_BED
     call bed_static
+    ; b: 0 all is well, 1 a repair is needed, 2 at work
     call sset S_BST 8
-    call sset S_C3 1
+    c3 = xor b 1
+    call sset S_C3 c3
+    call sset S_TT 0
+    call tclear_all
+    for i 0 6
+      k = add T_TR1 i
+      call tprint k
+    end
+    if eq b 2
+      call sset S_BST 3
+      call sset S_C3 1
+    end
     call bed_dyn
+    call trace_dyn
+  end
+  if eq a SC_TERM
+    ; b tiles: shells, and a list of files as the second
+    call term_static
+    call term_demo b
+    call term_dyn 0
   end
   if eq a SC_OFF
     call msg_static T_REBOOT T_BYE
@@ -130,4 +149,23 @@ fn boot_view a:i64 b:i64 !os
   end
   fb = static FB
   call emit_ppm fb
+endfn
+
+fn term_demo n:i64
+  call sset S_NT n
+  call sset S_FT 0
+  for i 0 4
+    k = 0
+    if eq i 1
+      k = 1
+    end
+    b = add S_TKND i
+    call sset b k
+  end
+  call sset S_TT 0
+  call tclear_all
+  call tclear_in
+  call tprint T_T1
+  call tprint T_T2
+  call tprint T_THELP
 endfn

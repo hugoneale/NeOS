@@ -375,7 +375,49 @@ fn ic_glyph a:i64
   end
 endfn
 ; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow
+; 54 close 55 save 56 undo 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop
 fn ic_glyph2 a:i64
+  if a == 54
+    ic_l(6, 6, 18, 18)
+    ic_l(18, 6, 6, 18)
+  end
+  if a == 55
+    ic_l(12, 4, 12, 14)
+    ic_l(8, 10, 12, 14)
+    ic_l(16, 10, 12, 14)
+    ic_l(4, 15, 4, 20)
+    ic_l(4, 20, 20, 20)
+    ic_l(20, 20, 20, 15)
+  end
+  if a == 56
+    ic_l(9, 5, 4, 10)
+    ic_l(4, 10, 9, 15)
+    ic_l(4, 10, 15, 10)
+    ic_l(15, 10, 19, 13)
+    ic_l(19, 13, 19, 16)
+    ic_l(19, 16, 16, 19)
+  end
+  if a == 57
+    ic_box(8, 8, 20, 20)
+    ic_l(4, 16, 4, 4)
+    ic_l(4, 4, 16, 4)
+  end
+  if a == 58
+    ic_l(5, 12, 19, 12)
+  end
+  if a == 59
+    ic_box(5, 5, 19, 19)
+  end
+  if a == 75
+    ic_box(5, 5, 19, 21)
+    ic_l(9, 3, 15, 3)
+    ic_l(9, 12, 15, 12)
+    ic_l(9, 16, 15, 16)
+  end
+  if a == 76
+    ic_box(3, 5, 21, 19)
+    ic_l(14, 5, 14, 19)
+  end
   if a == 52
     ic_l(5, 13, 10, 18)
     ic_l(10, 18, 19, 7)

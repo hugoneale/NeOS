@@ -1,6 +1,7 @@
 ; sim_linux.p: run the real shell as a Linux program. Reads a script on stdin, one command per line:
 ;   M x y | D x y | U x y     pointer move, button down, button up
 ;   K code mods               key
+;   X x y                     the right button goes down
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
@@ -144,17 +145,6 @@ fn rd_all -> i64 !os
   ret n
 endfn
 
-fn dec4 o:buf at:i64 v:i64
-  d = 1000
-  for i 0 4
-    q = udiv v d
-    q = urem q 10
-    q = add q 48
-    j = add at i
-    st8 o j q
-    d = udiv d 10
-  end
-endfn
 
 fn emit_ppm fb:buf !os
   o = static PPM
@@ -200,18 +190,24 @@ fn emit_ppm fb:buf !os
   end
 endfn
 
+fn dec4 o:buf at:i64 v:i64
+  d = 1000
+  for i 0 4
+    q = udiv v d
+    q = urem q 10
+    q = add q 48
+    j = add at i
+    st8 o j q
+    d = udiv d 10
+  end
+endfn
+
 fn fail line:i64 !os
   b = static OUTB
   st8 b 0 70
-  d = urem line 10
-  d = add d 48
-  t = udiv line 10
-  t = urem t 10
-  t = add t 48
-  st8 b 1 t
-  st8 b 2 d
-  st8 b 3 10
-  s = slice b 0 4
+  call dec4 b 1 line
+  st8 b 5 10
+  s = slice b 0 6
   r = syscall 1 2 s
 endfn
 
@@ -387,6 +383,10 @@ fn main -> i64 !os
     if eq op 75
       call shell_event 4 a bb
     end
+    if eq op 88
+      ; X x y: the right button goes down
+      call shell_event 5 a bb
+    end
     if eq op 84
       call sim_clock
       call shell_tick
@@ -494,6 +494,22 @@ fn main -> i64 !os
       if eq a 18
         ; E 18 word value: a word of the shell's state (G_*)
         v = call gget bb
+      end
+      if eq a 21
+        ; E 21 cell value: what lies over the desktop (OV_ in shell/snap.p)
+        v = call ov bb
+      end
+      if eq a 22
+        ; E 22 0 value: the virtual screen that shows; E 22 1: how many there are
+        v = call wm_screen_now
+        if eq bb 1
+          v = call scr_count
+        end
+      end
+      if eq a 23
+        ; E 23 window value: its snap group
+        v = call grp_of bb
+        v = call grp_size v
       end
       if lt a 8
         f = a
