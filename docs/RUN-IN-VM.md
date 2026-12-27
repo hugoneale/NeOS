@@ -18,3 +18,5 @@ Super+T opens a tiled terminal. There is no mouse or network yet. Tested: QEMU q
 the old pc machine with an IDE disk (`neos-disk.img`, still built by `tools/build-iso.sh`). QXL (the Boxes default) works too.
 
 To install NeOS on a virtual disk, pick **Install NeOS to a disk** in the boot menu (BIOS boot, disk of at least 64 MiB, virtio, SATA, NVMe or IDE); see [INSTALL.md](INSTALL.md).
+
+On a real PC: [REAL-PC.md](REAL-PC.md).

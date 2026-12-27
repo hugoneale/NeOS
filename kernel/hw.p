@@ -5,8 +5,22 @@ static KNUM 32
 ; what the kernel said (panic bundles included). KLW word 0: bytes ever written
 static KLR 8192
 static KLW 8
+; SERP word 0: 1 when there is a serial port at COM1 (most PCs have none any more)
+static SERP 8
 
 fn ser_init !hw
+  ; a port that is there keeps what is written to its spare register
+  outb 0x3ff 0x5a
+  a = inb 0x3ff
+  outb 0x3ff 0xa5
+  b = inb 0x3ff
+  sp = static SERP
+  st64 sp 0 0
+  if eq a 0x5a
+    if eq b 0xa5
+      st64 sp 0 1
+    end
+  end
   outb 0x3f9 0
   outb 0x3fb 0x80
   outb 0x3f8 1
@@ -25,7 +39,14 @@ fn putc c:i64 !hw
   kn = add kn 1
   st64 kw 0 kn
   outb DEBUGCON c
-  loop
+  call scl_putc c
+  sp = static SERP
+  have = ld64 sp 0
+  if eq have 0
+    ret
+  end
+  ; a port that never gets ready is given up on, so that printing cannot stop the kernel
+  for i 0 200000
     s = inb 0x3fd
     t = and s 0x20
     if ne t 0

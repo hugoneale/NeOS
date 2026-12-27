@@ -33,6 +33,8 @@ python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 
 | INT: one image: kernel + NeBoot + desktop + apps + VEGA; apps' files, settings and the account saved on NeFS, network status in the tray | done, see [docs/INTEGRATION.md](docs/INTEGRATION.md), `tests/test_os.py`; the ISO itself from disc to desktop, `tests/test_iso.py` |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
+What a first start on a real PC needs, and the first PC's hardware: [docs/REAL-PC.md](docs/REAL-PC.md).
+
 What comes next, in order, with a check for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 How every screen should look and behave (spacing, type, colour, icons, controls, words): the design bible, [docs/DESIGN.md](docs/DESIGN.md).

@@ -8,13 +8,152 @@ fn usb_poll_thread arg:i64 !hw
   end
 endfn
 
-; the firmware's picture (UEFI)
+; the firmware's picture (UEFI). With `bootlog` on the command line the kernel's log is shown on it until the first screen
 fn fw_init !hw
   va = call fw_map
   if ne va 0
     f = static FWB
     call fw_start va f
+    pt = ld64 f 1
+    pt = shr pt 2
+    w = ld64 f 2
+    h = ld64 f 3
+    call scl_setup va pt w h
+    p = 0x676f6c746f6f62
+    x = call cmd_has p 7
+    if ne x 0
+      call scl_on 3000
+    end
   end
+endfn
+
+; one line of the hardware list: what it is, vendor:device, and where it sits
+fn hw_line bdf:i64 id:i64 !hw
+  v = and id 0xffff
+  d = shr id 16
+  d = and d 0xffff
+  call khex v 4
+  call putc 58
+  call khex d 4
+  call pr_HW_AT
+  b = shr bdf 8
+  call khex b 2
+  call putc 58
+  dv = shr bdf 3
+  dv = and dv 31
+  call khex dv 2
+  call putc 46
+  fn_ = and bdf 7
+  call kdec fn_
+  call knl
+endfn
+
+; `bootlog`: what the PC has and what NeOS found, left on the screen until a key comes (which also shows that the keyboard works)
+fn hw_report !hw
+  on = call scl_get 0
+  if eq on 0
+    ret
+  end
+  call knl
+  call pr_HW_HEAD
+  call knl
+  call pr_HW_MEM
+  m = call pmm_total
+  m = shr m 8
+  call kdec m
+  call knl
+  call pr_HW_CPU
+  call smp_discover
+  s = static SMPD
+  n = ld64 s SM_FOUND
+  if eq n 0
+    n = 1
+  end
+  call kdec n
+  call knl
+  lc = static LAC
+  t = ld64 lc 3
+  if ne t 0
+    call pr_HW_TIMER
+    call knl
+  end
+  call pr_HW_PCI
+  n = call pci_count
+  call kdec n
+  call knl
+  for i 0 n
+    bdf = call pci_get i 0
+    id = call pci_get i 1
+    cl = call pci_get i 2
+    top = shr cl 16
+    mid = shr cl 8
+    if eq top 3
+      call pr_HW_DISP
+      call hw_line bdf id
+    end
+    if eq top 1
+      call pr_HW_STOR
+      call hw_line bdf id
+    end
+    if eq top 2
+      call pr_HW_NET
+      call hw_line bdf id
+    end
+    if eq mid 0x0c03
+      call pr_HW_USBC
+      call hw_line bdf id
+    end
+    if eq mid 0x0403
+      call pr_HW_AUD
+      call hw_line bdf id
+    end
+  end
+  call pr_HW_USB
+  n = call usb_controllers
+  call kdec n
+  call knl
+  call pr_HW_USBD
+  n = call usb_count
+  call kdec n
+  call knl
+  call pr_HW_KEY
+  call knl
+  ; what was typed before now does not count
+  loop
+    k = call kbd_read
+    if lt k 0
+      break
+    end
+  end
+  t0 = call ticks_now
+  got = 0
+  loop
+    k = call kbd_read
+    if ge k 0
+      got = 1
+      break
+    end
+    now = call ticks_now
+    d = sub now t0
+    if uge d 3000
+      break
+    end
+    call sched_sleep 2
+  end
+  if ne got 0
+    call pr_HW_KEYOK
+  else
+    call pr_HW_NOKEY
+  end
+  call knl
+  call sched_sleep 150
+  loop
+    k = call kbd_read
+    if lt k 0
+      break
+    end
+  end
+  call scl_off
 endfn
 
 ; the threads the desktop reports on: 0 USB, 1 network
@@ -65,6 +204,7 @@ endfn
 
 fn main -> i64 !hw
   call os_kernel_init
+  call hw_report
   r = call neboot_main
   ret r
 endfn
