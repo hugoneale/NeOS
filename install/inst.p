@@ -1,9 +1,12 @@
 ; The NeOS installer: disk -> GPT + GRUB (BIOS and UEFI) + FAT16 boot partition + NeOS drive (assets, Bedrock, NeSecure volume).
-; Modules from the boot loader, in order: 0 GRUB boot code (512 bytes), 1 GRUB core image, 2 grub.cfg, 3 NeOS kernel image
-; (neos.bin), 4 asset pack, 5 Bedrock partition, 6 GRUB for UEFI. Disk layout (sectors):
+; Modules from the boot loader, in order: 0 GRUB boot code (512 bytes), 1 GRUB core image, 2 the signature of the kernel image
+; (neos.bin.sig), 3 NeOS kernel image (neos.bin), 4 asset pack, 5 Bedrock partition, 6 GRUB for UEFI, 7 the Secure Boot certificate.
+; GRUB carries its configuration and NeOS's public key inside it and starts neos.bin only with that signature (docs/SECURITY.md).
+; Disk layout (sectors):
 ;   0            protective MBR with GRUB's boot code       1 .. 33   GPT
 ;   34 ..        p3 "BIOS boot": GRUB core image, rest zeroed
-;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 16 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/grub/grub.cfg, /boot/neos.bin
+;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 16 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/neos.bin, /boot/neos.bin.sig,
+;                /NEOS.CER (the certificate to enrol in the firmware for Secure Boot)
 ;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 16400 Bedrock,
 ;                16528 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
 ;   last 33      the second GPT
@@ -16,11 +19,12 @@ const DRV_SECT 20624
 const MIN_SECT 131072
 const M_MBR 0
 const M_CORE 1
-const M_CFG 2
+const M_SIG 2
 const M_KERN 3
 const M_ASSETS 4
 const M_BED 5
 const M_EFI 6
+const M_CER 7
 static IS 128
 static GPTE 16384
 ; IS words: 0 device, 1 sectors, 2 p1 start, 3 p1 size, 4 p2 start, 5 p2 size, 6 policy (0 never wipe, 1 after N, 2 owner-armed),
@@ -39,8 +43,8 @@ static BSB 512
 static FATB 16384
 static ROOTB 16384
 static DIRB 8192
-static FP 32
-; FP words: 0 grub.cfg clusters, 1 kernel clusters, 2 kernel first cluster, 3 first cluster of GRUB for UEFI
+static FP 64
+; FP words: 0 signature clusters, 1 kernel clusters, 2 kernel first cluster, 3 first cluster of GRUB for UEFI, 4 of the certificate
 
 fn p16 b:buf o:i64 v:i64 !hw
   st8 b o v
@@ -291,7 +295,7 @@ fn fat_chain first:i64 n:i64 !hw
 endfn
 
 ; lay out the file system in memory: returns 0, or 1 when the files do not fit
-fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
+fn fat_build cfglen:i64 kernlen:i64 efilen:i64 cerlen:i64 -> i64 !hw
   f = static FATB
   r = static ROOTB
   d = static DIRB
@@ -315,8 +319,11 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
   kc = shr kc 11
   ec = add efilen 2047
   ec = shr ec 11
+  rc = add cerlen 2047
+  rc = shr rc 11
   last = add cc kc
   last = add last ec
+  last = add last rc
   last = add last 5
   if ugt last 8000
     ret 1
@@ -326,6 +333,9 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
   call fat_chain 6 cc
   call fat_chain kfirst kc
   call fat_chain efirst ec
+  cfirst = add efirst ec
+  call fat_chain cfirst rc
+  st64 fp 4 cfirst
   st64 fp 3 efirst
   st64 fp 0 cc
   st64 fp 1 kc
@@ -337,7 +347,11 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
   call de_put r 0 NM_BOOT0 na cs
   na = or NM_EFI1 0x10000000
   call de_put r 1 NM_EFI0 na 4
-  ; /BOOT: . .. GRUB NEOS.BIN
+  na = or NM_NEOSCER1 0x20000000
+  cs = shl cerlen 16
+  cs = or cs cfirst
+  call de_put r 2 NM_NEOSCER0 na cs
+  ; /BOOT: . .. GRUB NEOS.BIN neos.bin.sig
   na = or NM_DOT1 0x10000000
   cs = shl 0 16
   cs = or cs 2
@@ -354,7 +368,12 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
   cs = shl kernlen 16
   cs = or cs kfirst
   call de_put d 3 NM_NEOSBIN0 na cs
-  ; /BOOT/GRUB: . .. GRUB.CFG
+  call fat_lfn d 128
+  na = or NM_NEOSSIG1 0x20000000
+  cs = shl cfglen 16
+  cs = or cs 6
+  call de_put d 5 NM_NEOSSIG0 na cs
+  ; /BOOT/GRUB: . .. (empty: GRUB's configuration is inside GRUB)
   na = or NM_DOT1 0x10000000
   cs = shl 0 16
   cs = or cs 3
@@ -363,10 +382,6 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 -> i64 !hw
   cs = shl 0 16
   cs = or cs 2
   call de_put d 65 NM_DOTDOT0 na cs
-  na = or NM_GRUBCFG1 0x20000000
-  cs = shl cfglen 16
-  cs = or cs 6
-  call de_put d 66 NM_GRUBCFG0 na cs
   ; /EFI: . .. BOOT
   na = or NM_DOT1 0x10000000
   call de_put d 128 NM_DOT0 na 4
@@ -418,7 +433,7 @@ fn fat_write p1:i64 -> i64 !hw
     ret rc
   end
   l = add p1 113
-  rc = call wr_mod M_CFG l
+  rc = call wr_mod M_SIG l
   if ne rc 0
     ret rc
   end
@@ -437,13 +452,22 @@ fn fat_write p1:i64 -> i64 !hw
   l = add l 97
   l = add l p1
   rc = call wr_mod M_EFI l
+  if ne rc 0
+    ret rc
+  end
+  kf = ld64 fp 4
+  l = sub kf 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  rc = call wr_mod M_CER l
   ret rc
 endfn
 
 fn fat_verify p1:i64 -> i64 !hw
   fp = static FP
   l = add p1 113
-  rc = call ver_mod M_CFG l
+  rc = call ver_mod M_SIG l
   if ne rc 0
     ret rc
   end
@@ -462,6 +486,15 @@ fn fat_verify p1:i64 -> i64 !hw
   l = add l 97
   l = add l p1
   rc = call ver_mod M_EFI l
+  if ne rc 0
+    ret rc
+  end
+  kf = ld64 fp 4
+  l = sub kf 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  rc = call ver_mod M_CER l
   ret rc
 endfn
 
@@ -831,8 +864,8 @@ fn do_install -> i64 !hw
   end
   call pix_step 3
   call is_T_S3
-  cl = call mod_end M_CFG
-  c0 = call mod_start M_CFG
+  cl = call mod_end M_SIG
+  c0 = call mod_start M_SIG
   cl = sub cl c0
   kl = call mod_end M_KERN
   k0 = call mod_start M_KERN
@@ -843,7 +876,10 @@ fn do_install -> i64 !hw
   vid = call ent_word
   vid = and vid 0xffffffff
   call fat_boot_sector p1 vid
-  rc = call fat_build cl kl el
+  xl = call mod_end M_CER
+  x0 = call mod_start M_CER
+  xl = sub xl x0
+  rc = call fat_build cl kl el xl
   if ne rc 0
     call is_T_E_PAY
     call cnl

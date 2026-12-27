@@ -132,7 +132,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log | desktop, keyboard, mouse and disk list work | M, needs Hugo |
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |
 | 4.5 | Wired network for the PC's own chip, then Wi-Fi for its own chip | an address and a web page on the real machine | L, needs the chip names |
-| 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) | published test vectors; a changed kernel byte is refused at start | L |
+| 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) **Signed start done with what GRUB and PC firmware can check (RSA): `tests/test_signed.py`, [SECURITY.md](SECURITY.md), which also orders the security work still open. ML-DSA comes with the update format; key wrapping is still to come.** | published test vectors; a changed kernel byte is refused at start | L |
 | 4.7 | Recovery key, wipe choices carried out, optional TPM **Wipe choices, erasing on purpose, a new drive password (tests/test_wipe.py) and the recovery key done (tests/test_recovery.py); TPM is still to come.** | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
 | 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; battery and sleep are still to come.** | ACPI power-off in QEMU, then on the PC | M |
 

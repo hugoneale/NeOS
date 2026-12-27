@@ -1,0 +1,90 @@
+# NeOS security: what is defended, by what, and what is not yet
+
+This page is the one place that says what NeOS protects against today, which test proves it, and what is still open, in the order it will be
+closed. It is rewritten with every change to that. A line here that no test backs says so.
+
+## Who NeOS defends against
+
+| Who | What they can do | State |
+|---|---|---|
+| Someone who finds or steals the PC, switched off | read the drive in another machine | **Defended.** The NeOS volume is sealed (NeSecure: Argon2id, ChaCha20, a tag on every block; [NEBOOT.md](NEBOOT.md), [STORAGE.md](STORAGE.md)). They get the boot partition, which holds nothing private |
+| Someone who gets at the PC for a while and gives it back ("evil maid"), or another system started on the same PC | change the unsealed boot partition so that the next start runs their code and takes the password as it is typed | **Defended on UEFI PCs with Secure Boot on and NeOS's certificate enrolled** (below). Without Secure Boot, and on every BIOS PC, only an accidental or clumsy change is caught |
+| A program run inside NeOS | read or change what it was not given | **Partly.** A program in `/apps` runs in ring 3 and gets files and windows only by permission ([PROGRAMS.md](PROGRAMS.md)). Only the Calculator is such a program today |
+| A file or a network peer that is built to break the code reading it | take over whatever reads it | **Open.** Pictures, the network stack, TLS, Wi-Fi and USB are read by code inside the kernel. One fault there is a fault in everything |
+| Someone who gets a bad update onto the machine | replace the system | **Open, because there are no updates yet.** The signed start already refuses a system file its key did not sign |
+
+## The signed start
+
+```
+PC firmware --(Secure Boot: NeOS's certificate)--> GRUB --(NeOS's public key, inside GRUB)--> /boot/neos.bin --(password)--> the sealed drive
+```
+
+On an installed drive the boot partition holds four files and nothing else:
+
+| File | What | Checked by |
+|---|---|---|
+| `/EFI/BOOT/BOOTX64.EFI` | GRUB for UEFI, signed with NeOS's Secure Boot key | the firmware, when Secure Boot is on and `NEOS.CER` is enrolled |
+| `/boot/neos.bin` | all of NeOS: kernel, NeBoot, desktop, apps | GRUB, against `neos.bin.sig` |
+| `/boot/neos.bin.sig` | the signature of that file (OpenPGP, RSA 4096 with SHA-512) | |
+| `/NEOS.CER` | the Secure Boot certificate, for the owner to enrol | nothing: it is public |
+
+GRUB (`tools/mkgrub.py`) is built so that there is nothing on the drive for it to obey:
+
+- Its configuration is inside it. There is no `grub.cfg`; one placed on the drive is never read.
+- NeOS's public key is inside it, and signature checking is set to enforce. It loads one file, and only with a good signature from that key.
+- It has no menu, no editor, no `insmod` and no `configfile`. When the check fails it says so in plain words, waits for Enter and switches off. It never ends at a prompt.
+- On BIOS the same GRUB sits in the BIOS boot partition. Nothing checks that copy: a BIOS has no way to.
+
+`tests/test_signed.py` installs a drive and then, on BIOS and on UEFI, tries one changed bit in `neos.bin`, a changed `neos.bin` with somebody
+else's valid signature, the signature removed, and a `grub.cfg` that says not to check. Each must end at the refusal screen with nothing run.
+With Secure Boot on it also puts a GRUB that checks nothing in place of NeOS's: the firmware refuses it (and with Secure Boot off that same
+GRUB starts NeOS, which is the proof that Secure Boot is the part that matters).
+
+### Turning Secure Boot on
+
+NeOS is not signed by Microsoft, so a PC as delivered refuses it while Secure Boot is on. The owner makes NeOS trusted on their own PC:
+
+1. Install with Secure Boot off.
+2. In the firmware's set-up screens, under Secure Boot, choose the custom or key management mode and enrol `NEOS.CER` from the "NeOS start" partition
+   as a signature (db) key. To make the PC start nothing but NeOS, make it the platform key (PK) and key exchange key (KEK) as well.
+3. Turn Secure Boot on, and set a firmware password so that nobody else can turn it off again.
+
+Step 3 matters as much as step 2: with no firmware password, someone at the keyboard switches Secure Boot off and the chain starts at nothing.
+
+### The keys
+
+`tools/bootkeys.py` holds both: an OpenPGP key that GRUB checks the system file with, and an X.509 certificate that the firmware checks GRUB with.
+
+- **A build without `NEOS_KEYS`** makes its own pair in `build/keys` and is a development build. Its drives start only what that build signed.
+- **A release** is built with `NEOS_KEYS=/path/to/folder`. That folder is the most valuable thing NeOS has: whoever holds it can sign a system
+  that every installed PC will start. It belongs on an encrypted drive that is not connected to a network, never in the repository and
+  never in a build service's settings. New release keys are made only with `NEOS_KEYS_NEW=1`, so a mistyped path cannot quietly make a second set.
+- There is no way yet to withdraw a key or a signed system that turned out to be bad. That comes with updates (step 2 below).
+
+### What the signed start does not do
+
+- **BIOS PCs, and UEFI PCs with Secure Boot off.** Someone who can write to the drive can replace GRUB itself. The signature check then stops
+  only changes made by accident or by someone who did not think of that.
+- **The ISO.** The disc's own GRUB is the ordinary one with a menu. Whoever can start a PC from a disc of their choice can start anything;
+  what matters for the disc is that the download is the real one, so a release publishes its SHA-256.
+- **An older signed system.** GRUB accepts any `neos.bin` its key ever signed, so a signed but faulty old version can be put back. Needs a version
+  counter the attacker cannot wind back (step 2).
+- **RSA is not safe against a large quantum computer.** GRUB can check nothing else today. A forged signature needs such a computer at the time of
+  the attack, so nothing recorded now is at risk later. The design document's ML-DSA is for the update format (step 2), which NeOS checks itself.
+- **Proof to the owner.** The password screen cannot show that the start was checked: a changed system would show the same. A TPM that releases
+  the drive key only to an unchanged start is the answer (roadmap 4.7).
+- **Real hardware.** All of this ran in QEMU with OVMF. Firmware set-up screens differ from maker to maker.
+
+## What is next, in order of risk
+
+| # | Step | Why here | Check |
+|---|---|---|---|
+| 1 | Signed start | Without it the drive's password can be taken by changing one unsealed file | done: `tests/test_signed.py` |
+| 2 | Updates: two system slots, a trial start that goes back by itself, one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
+| 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | a ring 3 program that tries each trick is ended and reported |
+| 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
+| 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot or the disc, keep the files | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
+| 6 | TPM: the drive key bound to an unchanged start, and the start-up screen able to prove it | Closes the gap that is left on PCs where Secure Boot can be turned off | a changed GRUB cannot unlock the drive even with the right password typed |
+| 7 | A review of NeSecure and the crypto by someone outside | Everything here was written and checked by the same hands | their report |
+
+Steps 3 and 4 touch the kernel and the drivers, which the real-hardware work is changing too: each is agreed with that work before it starts.
