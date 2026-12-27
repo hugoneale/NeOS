@@ -612,8 +612,20 @@ fn lv_reach
   end
 endfn
 
-; the lava as it stands, over the picture of backdrop and glass
+; the lamp on the screen. A new picture of it is worked out only when shell/scene.p says one is due; otherwise the last one is laid
+; back. The bubbles are small and drift in every frame
 fn lv_draw fb:buf ms:i64
+  if sc_due(ms) != 0
+    lv_paint(fb, ms)
+    sc_keep(fb)
+  else
+    sc_back(fb)
+    lv_move(ms)
+  end
+  lv_bubbles(fb)
+endfn
+; the lava as it stands, over the picture of backdrop and glass
+fn lv_paint fb:buf ms:i64
   c = static LVC
   n = 4
   lay = 1
@@ -656,7 +668,6 @@ fn lv_draw fb:buf ms:i64
     end
   end
   lv_sway(fb, ms)
-  lv_bubbles(fb)
 endfn
 ; the lava in row y of the kept picture; the rest of the row stays as it is
 fn lv_row y:i64
@@ -858,6 +869,12 @@ endfn
 ; ---------------------------------------------------------------- with a GPU: rows y0 and below
 fn lv_draw_gpu ms:i64 y0:i64
   gq_set(25, lv_flow(ms))
+  ; the card lights the lava anew only when a picture is due (shell/scene.p); the floating goes on in every frame
+  if sc_due(ms) != 0
+    ; stays asked for until the card has done it (gx_lamp)
+    gq_set(26, 1)
+  end
+  sc_mark()
   lv_move(ms)
   c = static LVB
   oy = (1080 - gget(G_H)) / 2

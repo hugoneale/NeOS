@@ -8,6 +8,7 @@
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -466,6 +467,17 @@ fn main -> i64 !os
         call sys_set a bb
       end
     end
+    if eq op 90
+      ; Z ms n: n frames of ms each for the governor; Z 0 n: level n - 1 by hand, n 0 gives the choice back
+      if eq a 0
+        lv = sub bb 1
+        call sc_pin lv
+      else
+        for i 0 bb
+          call sc_feed a
+        end
+      end
+    end
     if eq op 70
       ; F: which control has the keyboard focus, "F dddd" to stderr
       o = static HOUT
@@ -539,6 +551,15 @@ fn main -> i64 !os
         if eq bb 1
           v = call scr_count
         end
+      end
+      if eq a 24
+        ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
+        v = call sc_get bb
+      end
+      if eq a 25
+        ; E 25 window value: how high it floats, in sixteenths of a level
+        v = add mo.win_z bb
+        v = call mo_px v
       end
       if eq a 23
         ; E 23 window value: its snap group

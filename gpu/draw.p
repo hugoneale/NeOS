@@ -426,6 +426,8 @@ fn gq_lamp y0:i64 ox:i64 oy:i64
     gq_set(16, 1)
     gq_up(GT_GUESS, lv_part(0), 0, (768 << 16) | 36, 768)
     f.u64[7] = 3
+    ; a card that starts, or starts again, has no picture of the lamp to keep
+    gq_set(26, 1)
   end
   for i 0 2
     if (f.u64[7] >> i & 1) != 0

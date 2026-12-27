@@ -262,11 +262,9 @@ fn draw_window fb:buf id:i64
     bh = sub y1 by
     call snap_rect bx by bw bh
   end
-  lv = 2
-  if eq f id
-    lv = 3
-  end
-  call raise x y w h 14 lv
+  ; how high it floats: at rest, in use, in the hand (shell/scene.p)
+  lv = call sc_lift id
+  call raise_at x y w h 14 lv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 230
   lead = call win_lead
