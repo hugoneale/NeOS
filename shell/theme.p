@@ -207,7 +207,8 @@ endfn
 ; Drawn from the look's own four colours and its seed. A few long waves cross at angles the seed chooses; where they add up the
 ; colour climbs from scene_a through scene_b to scene_c, mixed in OKLab, and fine lines in the glow colour follow levels of equal
 ; height, as on a map. Energy makes the waves shorter and folds them more. THG: 256 colours, then the waves (8 cells each)
-const TH_GROWN 3
+; never stored as a theme: only theme_wall uses it, so the numbers after Marble gold stay free for new themes
+const TH_GROWN 99
 static THG 2560
 ; th_nz with 256 times finer steps: 0..65535
 fn th_nzf x:i64 y:i64 s:i64 -> i64
