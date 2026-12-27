@@ -7,6 +7,7 @@
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
+;   C hhmm                    the time of day (the simulator has no clock without it)
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
@@ -454,6 +455,11 @@ fn main -> i64 !os
     end
     if eq op 80
       call ss_put a bb
+    end
+    if eq op 67
+      ; C hhmm: the wall clock, as the kernel would give it
+      a = add a 1
+      call gset G_HM a
     end
     if eq op 86
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
