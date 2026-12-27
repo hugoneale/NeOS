@@ -75,18 +75,22 @@ def other_key_sign(path):
         subprocess.run(['gpgconf', '--homedir', h, '--kill', 'gpg-agent'], capture_output=True)
 
 def tamper(img, how, t):
-    k = t + '/neos.bin'
+    """the same thing done to both system slots: with one left whole, GRUB would start that one (tests/test_slots.py)"""
+    for name in ('neos.bin', 'neos-b.bin'): tamper1(img, how, t, name)
+
+def tamper1(img, how, t, name):
+    k = t + '/' + name
     if os.path.exists(k): os.remove(k)
     if os.path.exists(k + '.sig'): os.remove(k + '.sig')
-    get(img, 'boot/neos.bin', k); b = bytearray(open(k, 'rb').read())
+    get(img, 'boot/' + name, k); b = bytearray(open(k, 'rb').read())
     if how == 'byte':                    # one bit, in the middle of the code
-        b[len(b) // 2] ^= 1; open(k, 'wb').write(b); put(img, k, 'boot/neos.bin')
+        b[len(b) // 2] ^= 1; open(k, 'wb').write(b); put(img, k, 'boot/' + name)
     elif how == 'theirs':                # their own system file with their own, valid, signature
-        b[len(b) // 2] ^= 1; open(k, 'wb').write(b); other_key_sign(k); put(img, k, 'boot/neos.bin'); put(img, k + '.sig', 'boot/neos.bin.sig')
+        b[len(b) // 2] ^= 1; open(k, 'wb').write(b); other_key_sign(k); put(img, k, 'boot/' + name); put(img, k + '.sig', 'boot/' + name + '.sig')
     elif how == 'nosig':
-        r = mt('mdel', '-i', '%s@@%d' % (img, OFF), '::boot/neos.bin.sig'); assert r.returncode == 0, r.stderr
+        r = mt('mdel', '-i', '%s@@%d' % (img, OFF), '::boot/' + name + '.sig'); assert r.returncode == 0, r.stderr
     elif how == 'config':                # the file GRUB used to obey, now telling it not to check, with a changed system file beside it
-        b[len(b) // 2] ^= 1; open(k, 'wb').write(b); put(img, k, 'boot/neos.bin')
+        b[len(b) // 2] ^= 1; open(k, 'wb').write(b); put(img, k, 'boot/' + name)
         c = t + '/grub.cfg'; open(c, 'w').write('set check_signatures=no\nset timeout=0\nmenuentry "x" {\n multiboot /boot/neos.bin\n multiboot2 /boot/neos.bin\n boot\n}\n')
         put(img, c, 'boot/grub/grub.cfg')
 
@@ -140,4 +144,4 @@ def main():
             finally: v.close()
     print('FAILED %d' % ti.fails if ti.fails else 'all signed start checks passed')
     sys.exit(1 if ti.fails else 0)
-main()
+if __name__ == '__main__': main()        # tests/test_slots.py uses the VM class above

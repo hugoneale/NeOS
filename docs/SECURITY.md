@@ -19,28 +19,46 @@ closed. It is rewritten with every change to that. A line here that no test back
 PC firmware --(Secure Boot: NeOS's certificate)--> GRUB --(NeOS's public key, inside GRUB)--> /boot/neos.bin --(password)--> the sealed drive
 ```
 
-On an installed drive the boot partition holds four files and nothing else:
+On an installed drive the boot partition holds these files and nothing else:
 
 | File | What | Checked by |
 |---|---|---|
 | `/EFI/BOOT/BOOTX64.EFI` | GRUB for UEFI, signed with NeOS's Secure Boot key | the firmware, when Secure Boot is on and `NEOS.CER` is enrolled |
-| `/boot/neos.bin` | all of NeOS: kernel, NeBoot, desktop, apps | GRUB, against `neos.bin.sig` |
-| `/boot/neos.bin.sig` | the signature of that file (OpenPGP, RSA 4096 with SHA-512) | |
+| `/boot/neos.bin`, `/boot/neos-b.bin` | all of NeOS: kernel, NeBoot, desktop, apps. Two slots, a and b | GRUB, each against its `.sig` |
+| `/boot/neos.bin.sig`, `/boot/neos-b.bin.sig` | the signatures (OpenPGP, RSA 4096 with SHA-512) | |
+| `/boot/neos.env` | which slot is the system, and whether the other is on trial | nothing, and it need not be: it can only choose between signed systems, and only the two words `slot` and `trial` are read from it |
 | `/NEOS.CER` | the Secure Boot certificate, for the owner to enrol | nothing: it is public |
 
 GRUB (`tools/mkgrub.py`) is built so that there is nothing on the drive for it to obey:
 
-- Its configuration is inside it. There is no `grub.cfg`; one placed on the drive is never read.
-- NeOS's public key is inside it, and signature checking is set to enforce. It loads one file, and only with a good signature from that key.
-- It has no menu, no editor, no `insmod` and no `configfile`. When the check fails it says so in plain words, waits for Enter and switches off. It never ends at a prompt.
+- Its configuration is inside it, signed. There is no `grub.cfg`; one placed on the drive is never read.
+- NeOS's public key is inside it, and signature checking is set to enforce. It loads a system file only with a good signature from that key.
+- It has no menu, no editor and no prompt, and loads no module from the drive. When no slot passes the check it says so in plain words,
+  waits for Enter and switches off.
 - On BIOS the same GRUB sits in the BIOS boot partition. Nothing checks that copy: a BIOS has no way to.
 
 ![a changed system file is refused](img/signed-start-refused.png)
 
-`tests/test_signed.py` installs a drive and then, on BIOS and on UEFI, tries one changed bit in `neos.bin`, a changed `neos.bin` with somebody
+`tests/test_signed.py` installs a drive and then, on BIOS and on UEFI, tries on both slots one changed bit in the system file, a changed file with somebody
 else's valid signature, the signature removed, and a `grub.cfg` that says not to check. Each must end at the refusal screen with nothing run.
 With Secure Boot on it also puts a GRUB that checks nothing in place of NeOS's: the firmware refuses it (and with Secure Boot off that same
 GRUB starts NeOS, which is the proof that Secure Boot is the part that matters).
+
+### Two slots and the trial start
+
+This is the boot loader's half of safe updates. The other half, NeOS writing an update into the other slot and confirming a good start, is next.
+
+- The installer puts the same system in both slots, so a slot that is damaged later has the other to fall back on from the first day.
+  Each slot owns a fixed 6 MB of the partition, so an update is written over the old file in place.
+- **Trial.** To try a new system, it is written to the slot that is not the system, and `trial=` names that slot. GRUB takes the trial off
+  the list, writes that down, and only then starts it. A system that hangs, or a PC that is switched off, has used its one try: the next
+  start is the old system, with nobody doing anything. If GRUB cannot write the file, there is no trial.
+- **Confirmed.** Only a system that is up and well makes its slot the system (`slot=`). Until then the old one is.
+- **Passed over.** A slot whose file is missing or fails its signature is skipped for the other one, in the same start.
+
+`tests/test_slots.py` plays NeOS's part from outside: an update on trial starts once and is gone from the list before it runs; unconfirmed,
+the next start is the old system; a confirmed slot stays; a damaged update or a damaged system slot falls back at once; with both damaged
+nothing starts; a state file that is missing, rubbish or full of commands starts slot a and runs nothing.
 
 ### Turning Secure Boot on
 
@@ -82,7 +100,7 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 | # | Step | Why here | Check |
 |---|---|---|---|
 | 1 | Signed start | Without it the drive's password can be taken by changing one unsealed file | done: `tests/test_signed.py` |
-| 2 | Updates: two system slots, a trial start that goes back by itself, one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
+| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** Open: NeOS writing the update and confirming a good start, and one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). Still open: random placement and the one checking routine; a ring 3 program that tries each trick is ended and reported |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
 | 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot or the disc, keep the files | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |

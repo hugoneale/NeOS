@@ -223,7 +223,7 @@ fn scr_password -> i64 !hw
       ret 1
     end
     bad = 0
-    if ult n 8
+    if ult n 9
       bad = 1
     end
     if ne bad 0
@@ -387,7 +387,7 @@ endfn
 fn inst_run !hw
   n = call mod_count
   loop
-    if ult n 8
+    if ult n 9
       call cscreen
       call pix_screen 11
       call is_T_NOPAY

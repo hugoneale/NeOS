@@ -33,7 +33,7 @@ def main():
         o.append('endfn\n')
     # FAT16 8.3 names: 8 bytes in one word, the 3-byte extension in another
     for nm, base, ext in [('BOOT', b'BOOT', b''), ('GRUB', b'GRUB', b''), ('NEOSSIG', b'NEOSBI~1', b'SIG'), ('NEOSBIN', b'NEOS', b'BIN'),
-                          ('NEOSCER', b'NEOS', b'CER'),
+                          ('NEOSCER', b'NEOS', b'CER'), ('NEOSB', b'NEOS-B', b'BIN'), ('NEOSBSIG', b'NEOS-B~1', b'SIG'), ('NEOSENV', b'NEOS', b'ENV'),
                           ('EFI', b'EFI', b''), ('BOOTX64', b'BOOTX64', b'EFI'),
                           ('DOT', b'.', b''), ('DOTDOT', b'..', b'')]:
         o.append('const NM_%s0 0x%x' % (nm, int.from_bytes(base.ljust(8, b' '), 'little')))
@@ -43,16 +43,22 @@ def main():
         for i, c in enumerate(bs): o.append('  st8 b %d %d' % (off + i, c))
     put(3, b'NEOSINST'); put(43, b'NEOS BOOT  '); put(54, b'FAT16   ')
     o.append('endfn\n')
-    # the signature's name has two dots, which only a long-name entry can say: one entry in front of the short one, bound to it by a checksum
-    short = b'NEOSBI~1SIG'; ck = 0
-    for ch in short: ck = ((ck >> 1) | (ck << 7 & 0x80)) + ch & 0xff
-    nm = 'neos.bin.sig'.encode('utf-16-le') + b'\0\0'
-    lfn = bytes([0x41]) + nm[:10] + bytes([0x0f, 0, ck]) + nm[10:22] + b'\0\0' + nm[22:26]
-    assert len(lfn) == 32
-    o.append('fn fat_lfn b:buf off:i64 !hw')
-    for i, c in enumerate(lfn):
-        if c: o.append('  x = add off %d' % i); o.append('  st8 b x %d' % c)
-    o.append('endfn\n')
+    # a signature's name has two dots, which only long-name entries can say: they stand in front of the short one, last part first,
+    # bound to it by a checksum, 13 letters to an entry
+    def lfn(short, name):
+        ck = 0
+        for ch in short: ck = ((ck >> 1) | (ck << 7 & 0x80)) + ch & 0xff
+        u = name.encode('utf-16-le') + b'\0\0'; n = -(-len(u) // 26); u = u.ljust(n * 26, b'\xff'); out = []
+        for k in range(n - 1, -1, -1):
+            nm = u[k * 26:k * 26 + 26]
+            out.append(bytes([k + 1 | (0x40 if k == n - 1 else 0)]) + nm[:10] + bytes([0x0f, 0, ck]) + nm[10:22] + b'\0\0' + nm[22:26])
+        return out
+    for fn, e in [('fat_lfn_a', lfn(b'NEOSBI~1SIG', 'neos.bin.sig')[0])] + list(zip(('fat_lfn_b', 'fat_lfn_b2'), lfn(b'NEOS-B~1SIG', 'neos-b.bin.sig'))):
+        assert len(e) == 32
+        o.append('fn %s b:buf off:i64 !hw' % fn)
+        for i, c in enumerate(e):
+            if c: o.append('  x = add off %d' % i); o.append('  st8 b x %d' % c)
+        o.append('endfn\n')
     o.append('fn gpt_name b:buf off:i64 i:i64 !hw')
     for i, nm in enumerate((b'NeOS start', b'NeOS', b'BIOS boot')):
         o.append('  if eq i %d' % i)
