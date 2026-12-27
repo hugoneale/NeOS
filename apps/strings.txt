@@ -569,7 +569,7 @@ PN_TSEC| s
 PN_KEEP|Keep
 T_C_CHAT|chat
 CH_DIR|/home/neo/Chats
-CH_NOMODEL|No language model is in this build of NeOS, so I can only change the look: say "make it look like Windows XP".
+CH_NOMODEL|No language model is in this build of NeOS. I can change the look (say "make it look like Windows XP") and keep what you tell me (say "remember that ...").
 CH_PAUSED|I am paused. Let me go on in the Hive panel first.
 CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
@@ -713,3 +713,56 @@ DU_BAD| problems found
 DU_READ|Reading
 DU_WRITE|Writing
 DU_SEC| KB a second
+
+# Engram: what VEGA is told to remember (apps/engram.p). The C_ lines are what the user types, in lower case
+EG_DIR|/home/neo/Engram
+EG_FILE|memory.txt
+EG_HEAD|# What VEGA remembers about you. It is kept only on this drive. Delete a line and it is forgotten.\n
+EG_TOLD|told
+EG_OLD|old
+EG_NOTICED|noticed
+EG_OFFLINE|!off | VEGA does not use these in its answers. Say "use memory", or delete this line.\n
+EG_STOP| the and you are what who how does did can for with that this have has was about tell your not from when where which why please know any all its should would could will there they them then than into out get use just also some more most very much 
+EG_CTX|The user told you these things about themselves, in their own words. Use them when they help:
+EG_WAS|was, 
+EG_C_YES|yes
+EG_C_ALL|forget everything
+EG_C_ALL2|forget all
+EG_C_FORGET|forget 
+EG_C_CORRECT|correct 
+EG_C_HIST|history 
+EG_C_LIST0|what do you know about me
+EG_C_LIST1|what do you know about me?
+EG_C_LIST2|what do you remember
+EG_C_LIST3|what do you remember?
+EG_C_LIST4|memory
+EG_C_LIST5|memories
+EG_C_OFF|stop using memory
+EG_C_OFF2|pause memory
+EG_C_ON|use memory
+EG_C_ON2|resume memory
+EG_C_HELP|memory help
+EG_C_REM0|please remember that 
+EG_C_REM1|remember that 
+EG_C_REM2|please remember 
+EG_C_REM3|remember 
+EG_C_REM4|note that 
+EG_R_KEPT|I will remember that. It is memory 
+EG_R_HAVE|I already have that. It is memory 
+EG_R_FULL|My memory file is full. Say "forget" with a number to make room, or "memory" to see what is there.
+EG_R_GONE|I have forgotten memory 
+EG_R_NOSUCH|There is no memory with that number. Say "memory" to see them.
+EG_R_NOMATCH|Nothing I remember matches that. Say "memory" to see what I have.
+EG_R_WHICH|More than one memory matches. Say "forget" and the number of the one you mean:
+EG_R_FIXED|Corrected. Memory 
+EG_R_FIXED2| now says: 
+EG_R_HIST|Every version of memory 
+EG_R_LIST|This is what you told me to remember. It is kept in Engram/memory.txt, only on this drive:
+EG_R_LISTOFF|I am not using these in my answers at the moment (say "use memory" to change that):
+EG_R_NONE|I remember nothing yet. Say "remember that" and then what I should keep.
+EG_R_SURE|That erases everything I remember about you, with its history, and it cannot be undone. Say yes to do it.
+EG_R_WIPED|Done. I remember nothing about you now.
+EG_R_OFF|I will not use what I remember in my answers. It stays in the file until you say "forget everything".
+EG_R_ON|I will use what I remember in my answers again.
+EG_R_HELP|Say: remember that ..., memory, forget 3, correct 3 to ..., history 3, stop using memory, use memory, forget everything.
+EG_R_FROM|No language model is in this build, so this is only what you told me that matches:

@@ -206,15 +206,26 @@ fn ch_send f:i64 s:buf -> i64
   s = slice s 0 n
   ch_add(f, 62, s)
   if w == 0
+    ; what it is told to remember, to correct and to forget (apps/engram.p)
+    if eg_say(f, s) != 0
+      ret 0
+    end
     r = lk_say(s)
     if r != 0
       ch_add_key(f, AT_LK_TRY + r - 1)
       ret 0
     end
     if vega_present() == 0
+      if eg_answer(f, s) != 0
+        ret 0
+      end
       ch_add_key(f, AT_CH_NOMODEL)
       ret 0
     end
+    ; the model reads the memories that fit the question in front of it
+    cn = eg_context(s)
+    ec = static EGC
+    vega_context(ec, cn)
     for i 0 n
       vega_key(s[i])
     end

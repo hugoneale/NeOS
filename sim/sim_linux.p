@@ -6,6 +6,7 @@
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
+;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -96,8 +97,9 @@ endfn
 const SH 1080
 static FB 8294400
 static PPM 6220900
-static IN 65536
+static IN 262144
 static OUTB 8
+static XOUT 16512
 static HDR 32
 ; scratch memory of the JPEG decoder; in the OS it is shared with the password check
 static AMEM 25165824
@@ -137,7 +139,7 @@ fn rd_all -> i64 !os
       break
     end
     n = add n r
-    if gt n 61000
+    if gt n 257000
       break
     end
   end
@@ -401,6 +403,38 @@ fn main -> i64 !os
         sz = call afs_size a
         wr = call afs_write a sz so 1
       end
+    end
+    if eq op 88
+      ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+      xo = static XOUT
+      xn = call afs_size a
+      st8 xo 0 88
+      st8 xo 1 32
+      xp = call uw_utoa xo 2 a
+      st8 xo xp 32
+      xp = add xp 1
+      xp = call uw_utoa xo xp xn
+      st8 xo xp 10
+      xp = add xp 1
+      xr = slice xo xp 16000
+      xg = call afs_read a 0 xr 16000
+      xp = add xp xg
+      st8 xo xp 10
+      xp = add xp 1
+      st8 xo xp 88
+      xp = add xp 1
+      st8 xo xp 32
+      xp = add xp 1
+      st8 xo xp 101
+      xp = add xp 1
+      st8 xo xp 110
+      xp = add xp 1
+      st8 xo xp 100
+      xp = add xp 1
+      st8 xo xp 10
+      xp = add xp 1
+      xs = slice xo 0 xp
+      xw = syscall 1 2 xs
     end
     if eq op 82
       ; R: render a frame without writing it (apps register their click regions while they draw)
