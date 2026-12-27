@@ -69,8 +69,14 @@ for r, n in ((g, 'with the card'), (c, 'without it')): check('NeOS starts and si
 check('the card is found and used', g.get('driver') == '1'); check('without a card the processor draws', c.get('driver') == '0')
 for name, _ in SCENES:
     if name in g and name in c:
-        d = np.abs(g[name] - c[name]); d = d.reshape(1080 // 8, 8, 1920 // 8, 8, 3).mean((1, 3, 4))          # by blocks of 8: the lava may have moved a little
-        check('%s: both pictures agree' % name, d.mean() < 4 and (d > 40).mean() < .02, 'mean difference %.1f of 255, %.1f%% of blocks far off' % (d.mean(), (d > 40).mean() * 100))
-        if name == SCENES[0][0]: continue                      # the card is still finishing the glass of the lamp
+        d = np.abs(g[name] - c[name]); d = d.reshape(1080 // 8, 8, 1920 // 8, 8, 3).mean((1, 3, 4))          # by blocks of 8
+        # the streamers of the plasma globe never stand still, and the two machines are not at the same moment: inside the glass,
+        # wherever no window lies over it, only the amount of light has to agree
+        by, bx = np.mgrid[0:135, 0:240]; glass = (bx * 8 + 4 - 960) ** 2 + (by * 8 + 4 - 459) ** 2 < 400 ** 2
+        lit = float(g[name][7:911, 508:1412].mean()), float(c[name][7:911, 508:1412].mean())
+        out = d[~glass]
+        check('%s: both pictures agree' % name, d.mean() < 4 and (out > 40).mean() < .02 and abs(lit[0] - lit[1]) < 6,
+              'mean difference %.1f of 255, %.1f%% of blocks outside the glass far off, light in the glass %.1f and %.1f' % (d.mean(), (out > 40).mean() * 100, lit[0], lit[1]))
+        if name == SCENES[0][0]: continue                      # the globe is the same work for both: its light is worked out by the processor
         check('%s: the card is quicker' % name, g['fps ' + name] > c['fps ' + name] * 2, '%.1f frames a second against %.1f' % (g['fps ' + name], c['fps ' + name]))
 print('gpu: all passed' if not fails else 'gpu: %d failed' % fails); sys.exit(fails > 0)

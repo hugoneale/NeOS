@@ -1,0 +1,103 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script>
+const NF=22;
+const FS = `#version 300 es
+precision highp float;
+#define NF ${NF}
+uniform vec2 R; uniform vec3 CAMP,CAMT; uniform float FOV,EXPO; uniform int AA;
+uniform vec3 D0[NF],U[NF],V[NF]; uniform vec4 PH[NF],BRN[NF];
+out vec4 O;
+const float R1=2.,R2=1.955,RE=.34,FLOOR=-2.72,YB=-1.80,RB=1.02,NG=1.5,RS=.075;
+const vec3 SIGG=vec3(.7,.42,.62);          // faint green tint of thick glass, per unit length
+float schlick(float c,float f0){return f0+(1.-f0)*pow(1.-clamp(c,0.,1.),5.);}
+vec2 sph(vec3 ro,vec3 rd,float r){float b=dot(ro,rd),c=dot(ro,ro)-r*r,h=b*b-c;if(h<0.)return vec2(1e9,-1e9);h=sqrt(h);return vec2(-b-h,-b+h);}
+float rect(vec3 d,vec3 c,vec3 u,vec3 v,vec2 s,float soft){ float t=dot(d,c); if(t<=0.) return 0.; vec3 h=d/t-c; vec2 q=abs(vec2(dot(h,u),dot(h,v))); vec2 e=smoothstep(s,s*soft,q); return e.x*e.y;}
+vec3 env(vec3 d){
+  vec3 c=mix(vec3(.012,.004,.007),vec3(.050,.012,.022),smoothstep(-.1,.9,d.y));              // dark room, a little lighter above
+  if(d.y<0.) c=mix(c,vec3(.02,.004,.008)+vec3(.20,.02,.06)*smoothstep(-.2,-1.,d.y),smoothstep(0.,-.12,d.y));  // the floor below, lit pink by the globe
+  vec3 wc=normalize(vec3(-.62,.55,-.56)),wu=normalize(cross(vec3(0,1,0),wc)),wv=cross(wc,wu);  // a window with four panes, behind the camera at the left
+  vec3 h=d/max(dot(d,wc),1e-3)-wc; vec2 q=vec2(dot(h,wu),dot(h,wv));
+  float win=rect(d,wc,wu,wv,vec2(.15,.20),.975)*smoothstep(.008,.013,abs(q.x))*smoothstep(.008,.013,abs(q.y));
+  c+=vec3(7.5,7.2,7.)*win;
+  c+=vec3(3.2,3.,3.)*rect(d,normalize(vec3(.85,.30,-.42)),normalize(vec3(.42,0,.85)),vec3(0,1,0),vec2(.028,.55),.9);   // a tall strip light at the right
+  c+=vec3(.35,.32,.34)*rect(d,normalize(vec3(.1,1.,.1)),vec3(1,0,0),vec3(0,0,1),vec2(.7,.7),.4);                       // a dim soft box overhead
+  return c;}
+// emission of the discharge at p, and the distance to the nearest filament
+vec3 plasma(vec3 p,out float dmin){ float r=length(p); dmin=max((r-RE)*.5,.02); return vec3(1.,.22,.45)*.9*exp(-(r-RE)*7.); }
+vec3 globe(inout vec3 ro,inout vec3 rd,out vec3 thr,float t){ vec3 col=vec3(0); thr=vec3(1);
+  vec3 p=ro+rd*t,n=p/R1; float F=schlick(dot(-rd,n),.04); col+=F*env(reflect(rd,n)); thr*=1.-F;
+  vec3 rg=refract(rd,n,1./NG); vec2 ts=sph(p,rg,R2); vec3 g; vec3 pi;
+  bool wallOnly=ts.x>1e8||ts.y<0.;
+  if(!wallOnly){ pi=p+rg*ts.x; vec3 ni=pi/R2; g=refract(rg,ni,NG); if(dot(g,g)<.5) wallOnly=true;
+    else { thr*=exp(-SIGG*ts.x); float Fi=schlick(dot(-rg,ni),.04); col+=thr*Fi*env(reflect(rd,ni)); thr*=1.-Fi; } }
+  if(wallOnly){ float te=sph(p,rg,R1).y; vec3 pe=p+rg*te,ne=pe/R1; thr*=exp(-SIGG*te); vec3 o=refract(rg,-ne,NG); if(dot(o,o)<.5)o=rg; ro=pe+ne*.002; rd=o; return col; }
+  float tEnd=sph(pi,g,R2).y; float te=sph(pi,g,RE).x; bool hitE=te>0.&&te<tEnd; if(hitE)tEnd=te;
+  // the glass stem that holds the electrode
+  bool hitS=false; { float a=dot(g.xz,g.xz),b=dot(pi.xz,g.xz),c=dot(pi.xz,pi.xz)-RS*RS,h=b*b-a*c; if(h>0.&&a>1e-6){ float tt=(-b-sqrt(h))/a; if(tt>0.&&tt<tEnd&&pi.y+g.y*tt<0.){ tEnd=tt; hitS=true; hitE=false; } } }
+  float tt=0.; for(int i=0;i<300;i++){ if(tt>=tEnd)break; float dm; vec3 e=plasma(pi+g*tt,dm); float ds=clamp(dm*.5,.0035,.07); ds=min(ds,tEnd-tt+1e-4); col+=thr*e*ds; tt+=ds; }
+  vec3 q=pi+g*tEnd;
+  if(hitE){ vec3 ne=q/RE; float Fe=schlick(dot(-g,ne),.08); col+=thr*(vec3(.9,.22,.38)*(.25+.75*pow(1.-max(dot(-g,ne),0.),1.5))+Fe*env(reflect(g,ne))*1.5); thr=vec3(0); return col; }
+  if(hitS){ vec3 ns=normalize(vec3(q.x,0,q.z)); float Fs=schlick(dot(-g,ns),.04); col+=thr*(vec3(.05,.012,.02)+Fs*env(reflect(g,ns))+vec3(.5,.1,.2)*pow(1.-abs(dot(g,ns)),3.)); thr=vec3(0); return col; }
+  vec3 no=q/R2; float Fo=schlick(dot(g,no),.04); col+=thr*Fo*env(reflect(g,no))*.9; thr*=1.-Fo;        // the far wall, seen from inside
+  vec3 r2=refract(g,-no,1./NG); float tw=sph(q,r2,R1).y; vec3 pe=q+r2*tw,ne=pe/R1; thr*=exp(-SIGG*tw);
+  vec3 o=refract(r2,-ne,NG); if(dot(o,o)<.5)o=r2; thr*=1.-schlick(dot(o,ne),.04); ro=pe+ne*.002; rd=o; return col; }
+float tBase(vec3 ro,vec3 rd,out vec3 n){ float best=1e9; n=vec3(0,1,0);
+  float a=dot(rd.xz,rd.xz),b=dot(ro.xz,rd.xz),c=dot(ro.xz,ro.xz)-RB*RB,h=b*b-a*c;
+  if(h>0.&&a>1e-6){ float t=(-b-sqrt(h))/a; float y=ro.y+rd.y*t; if(t>0.&&y<YB&&y>FLOOR){ best=t; vec3 p=ro+rd*t; n=normalize(vec3(p.x,0,p.z)); } }
+  if(rd.y<0.){ float t=(YB-ro.y)/rd.y; vec3 p=ro+rd*t; if(t>0.&&t<best&&dot(p.xz,p.xz)<RB*RB){ best=t; n=vec3(0,1,0); } }
+  return best; }
+vec3 shadeBase(vec3 p,vec3 n,vec3 rd){ float F=schlick(dot(-rd,n),.045); vec3 c=vec3(.006,.005,.006)+F*env(reflect(rd,n))*.55;
+  if(n.y>.5){ float rr=length(p.xz); c+=vec3(.55,.07,.16)*smoothstep(.55,1.,rr)*.35; }       // the top rim, lit by the globe above it
+  return c; }
+vec3 bg0(vec3 ro,vec3 rd){ vec3 n; float tb=tBase(ro,rd,n); if(tb<1e8) return shadeBase(ro+rd*tb,n,rd); return env(rd); }
+vec3 lite(vec3 ro,vec3 rd){ vec2 ts=sph(ro,rd,R1); vec3 n; float tb=tBase(ro,rd,n);
+  if(ts.x>0.&&ts.x<1e8&&ts.x<tb){ vec3 thr; vec3 c=globe(ro,rd,thr,ts.x); return c+thr*bg0(ro,rd); } return bg0(ro,rd); }
+vec3 rest(vec3 ro,vec3 rd){ vec3 n; float tb=tBase(ro,rd,n); float tf=rd.y<0.?(FLOOR-ro.y)/rd.y:1e9;
+  if(tb<tf&&tb<1e8) return shadeBase(ro+rd*tb,n,rd);
+  if(tf<200.){ vec3 p=ro+rd*tf; float F=schlick(-rd.y,.05); float fog=exp(-tf*.03); float rr=length(p.xz);
+    vec3 l=vec3(0,0,0)-p; float l2=dot(l,l); vec3 pool=vec3(1.,.10,.26)*2.6*(-p.y)/(l2*sqrt(l2))*smoothstep(.95,2.3,rr);
+    float ao=.25+.75*smoothstep(RB,RB+.5,rr);
+    vec3 fl=(vec3(.004,.002,.003)+pool)*ao*(1.-F)+F*lite(p+vec3(0,.002,0),reflect(rd,vec3(0,1,0)));
+    return fl*fog+env(vec3(rd.x,abs(rd.y),rd.z))*.6*(1.-fog); }
+  return env(rd); }
+vec3 radiance(vec3 ro,vec3 rd){ vec2 ts=sph(ro,rd,R1); vec3 n; float tb=tBase(ro,rd,n); float tf=rd.y<0.?(FLOOR-ro.y)/rd.y:1e9;
+  if(ts.x>0.&&ts.x<1e8&&ts.x<tb&&ts.x<tf){ vec3 thr; vec3 c=globe(ro,rd,thr,ts.x); if(dot(thr,thr)>1e-6) c+=thr*rest(ro,rd); return c; }
+  return rest(ro,rd); }
+void main(){ vec3 col=vec3(0); int n=AA*AA;
+  vec3 f=normalize(CAMT-CAMP),r=normalize(cross(vec3(0,1,0),f)),u=cross(f,r);
+  for(int s=0;s<n;s++){ vec2 o=(vec2(float(s%AA),float(s/AA))+.5)/float(AA); vec2 uv=(gl_FragCoord.xy-.5+o-.5*R)/R.y;
+    col+=radiance(CAMP,normalize(f*FOV+uv.x*r+uv.y*u)); }
+  O=vec4(col*EXPO/float(n),1);}`;
+const PS=`#version 300 es
+precision highp float; uniform sampler2D A,Bm; uniform vec2 R; out vec4 O;
+void main(){ vec2 uv=gl_FragCoord.xy/R; vec3 c=texture(A,uv).rgb+texture(Bm,uv).rgb*.11;
+  vec2 v=uv-.5; c*=1.-dot(v,v)*.55;
+  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2));
+  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); O=vec4(c,1);}`;
+const BL=`#version 300 es
+precision highp float; uniform sampler2D A; uniform vec2 D; out vec4 O;
+void main(){ ivec2 sz=textureSize(A,0); vec2 uv=gl_FragCoord.xy/vec2(sz); vec3 c=vec3(0); float w=0.;
+  for(int i=-24;i<=24;i++){ float g=exp(-float(i*i)/220.); c+=texture(A,uv+D*float(i)).rgb*g; w+=g; } O=vec4(c/w,1);}`;
+window.setup=(w,h)=>{const c=document.getElementById('c');c.width=w;c.height=h;const gl=c.getContext('webgl2',{preserveDrawingBuffer:true});window.gl=gl;
+ if(!gl.getExtension('EXT_color_buffer_float'))throw 'no float targets';gl.getExtension('OES_texture_float_linear');
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+ const prog=fs=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0,1);}`));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p};
+ window.pm=prog(FS);window.pp=prog(PS);window.pb=prog(BL);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ const tex=(w,h)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f,w,h}};
+ window.T={a:tex(w,h),b1:tex(w>>2,h>>2),b2:tex(w>>2,h>>2)};window.W=w;window.H=h;};
+window.begin=(sc)=>{const gl=window.gl,p=window.pm;gl.useProgram(p);const U=n=>gl.getUniformLocation(p,n);
+ gl.uniform2f(U('R'),W,H);gl.uniform3fv(U('CAMP'),sc.cam);gl.uniform3fv(U('CAMT'),sc.tgt);gl.uniform1f(U('FOV'),sc.fov);gl.uniform1f(U('EXPO'),sc.expo);gl.uniform1i(U('AA'),sc.aa);
+ for(const k of ['D0','U','V'])gl.uniform3fv(U(k),new Float32Array(sc[k].flat()));for(const k of ['PH','BRN'])gl.uniform4fv(U(k),new Float32Array(sc[k].flat()));
+ gl.bindFramebuffer(gl.FRAMEBUFFER,T.a.f);gl.viewport(0,0,W,H);gl.enable(gl.SCISSOR_TEST);};
+window.tile=(x,y,w,h)=>{const gl=window.gl;gl.useProgram(pm);gl.bindFramebuffer(gl.FRAMEBUFFER,T.a.f);gl.scissor(x,y,w,h);gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();};
+window.finishUp=()=>{const gl=window.gl;gl.disable(gl.SCISSOR_TEST);
+ const pass=(p,src,dst,dx,dy)=>{gl.useProgram(p);gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(gl.getUniformLocation(p,'A'),0);gl.uniform2f(gl.getUniformLocation(p,'D'),dx,dy);gl.drawArrays(gl.TRIANGLES,0,3);};
+ pass(pb,T.a,T.b1,1.5/T.b1.w,0);pass(pb,T.b1,T.b2,0,1.5/T.b1.h);
+ gl.useProgram(pp);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.a.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.b2.t);
+ gl.uniform1i(gl.getUniformLocation(pp,'A'),0);gl.uniform1i(gl.getUniformLocation(pp,'Bm'),1);gl.uniform2f(gl.getUniformLocation(pp,'R'),W,H);gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+ return document.getElementById('c').toDataURL('image/png');};
+</script></body></html>

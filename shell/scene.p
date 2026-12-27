@@ -188,10 +188,31 @@ endfn
 ; the 32 pixels it may float to every side
 fn sc_mask
   s = static SCENE
-  if s.u64[0] != 0
+  if s.u64[0] == s.u64[22] + 1
     ret
   end
-  s.u64[0] = 1
+  s.u64[0] = s.u64[22] + 1
+  for r 0 SN_ROWS
+    s.u64[SN_MASK + r] = 0
+  end
+  if s.u64[22] == 1
+    ; the plasma globe: the glass and a little around it (shell/globe.p). The glow further out is too faint to tell a new picture from an old one
+    for r 0 SN_ROWS
+      dy = r * SN_CH + SN_CH / 2 - PG_CY
+      if iabs(dy) < PG_SEEN
+        half = isqrt(PG_SEEN * PG_SEEN - dy * dy)
+        c0 = (PG_CX - half) / SN_CW
+        c1 = (PG_CX + half) / SN_CW
+        s.u64[SN_MASK + r] = ((2 << c1) - 1) ^ ((1 << c0) - 1)
+      end
+    end
+    n = 0
+    for r 0 SN_ROWS
+      n = n + sc_bits(s.u64[SN_MASK + r])
+    end
+    s.u64[17] = n
+    ret
+  end
   a = static ASSETS
   q = (lv_part(2) + 16) / 2
   for y 0 1080
@@ -222,6 +243,12 @@ fn sc_mask
     n = n + sc_bits(s.u64[SN_MASK + r])
   end
   s.u64[17] = n
+endfn
+
+; which lamp is behind the desktop: 0 the glass with lava, 1 the plasma globe
+fn sc_shape k:i64
+  s = static SCENE
+  s.u64[22] = k
 endfn
 
 ; how many bits of v are set
