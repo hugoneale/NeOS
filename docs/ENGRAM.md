@@ -24,6 +24,12 @@ small the newest of the others go in too, up to 300 bytes, so the model knows a 
 (Qwen2.5-Coder-1.5B) in the simulator: told "my name is Hugo" and "I prefer the dark look and I write P-Type", the question "What is my
 name, and which look do I prefer?" was answered "Your name is Hugo, and you prefer the dark look."
 
+In the booted OS (QEMU started with the kernel file that carries the model, 4 GB of RAM, no hardware virtualisation), with the same
+two memories read back from the sealed drive, "which look do I prefer" was answered "I prefer the dark look." after 85 steps in 480
+seconds, about 5.6 seconds a step on an emulated processor. The fact is right and the wording is the memory's own: a model this small
+often repeats "I" where it should say "you". That is the first answer of the real model in a booted NeOS; it was started by QEMU and not
+from the ISO through GRUB, so roadmap 5.1 is not closed by it.
+
 Without a language model (the standard ISO) the same search answers by itself, and says what it is: *"No language model is in this
 build, so this is only what you told me that matches:"*.
 
