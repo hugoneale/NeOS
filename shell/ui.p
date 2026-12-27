@@ -7,6 +7,10 @@ const CHER 0xc8102e
 
 ; ---------------------------------------------------------------- theme: one material, two lights
 fn ui_glass -> i64
+  v = call lk LK_GLASS
+  if ge v 0
+    ret v
+  end
   d = call th_dark
   c = 0xffffff
   if ne d 0
@@ -16,6 +20,10 @@ fn ui_glass -> i64
 endfn
 
 fn ui_field -> i64
+  v = call lk LK_FIELD
+  if ge v 0
+    ret v
+  end
   d = call th_dark
   c = 0xffffff
   if ne d 0
