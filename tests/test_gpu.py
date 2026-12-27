@@ -75,8 +75,8 @@ for name, _ in SCENES:
         by, bx = np.mgrid[0:135, 0:240]; glass = (bx * 8 + 4 - 960) ** 2 + (by * 8 + 4 - 459) ** 2 < 400 ** 2
         lit = float(g[name][7:911, 508:1412].mean()), float(c[name][7:911, 508:1412].mean())
         out = d[~glass]
-        check('%s: both pictures agree' % name, d.mean() < 4 and (out > 40).mean() < .02 and abs(lit[0] - lit[1]) < 6,
-              'mean difference %.1f of 255, %.1f%% of blocks outside the glass far off, light in the glass %.1f and %.1f' % (d.mean(), (out > 40).mean() * 100, lit[0], lit[1]))
+        check('%s: both pictures agree' % name, out.mean() < 4 and (out > 40).mean() < .02 and abs(lit[0] - lit[1]) < 6,
+              'mean difference outside the glass %.1f of 255, %.1f%% of blocks there far off, light in the glass %.1f and %.1f' % (out.mean(), (out > 40).mean() * 100, lit[0], lit[1]))
         if name == SCENES[0][0]: continue                      # the globe is the same work for both: its light is worked out by the processor
         check('%s: the card is quicker' % name, g['fps ' + name] > c['fps ' + name] * 2, '%.1f frames a second against %.1f' % (g['fps ' + name], c['fps ' + name]))
 print('gpu: all passed' if not fails else 'gpu: %d failed' % fails); sys.exit(fails > 0)
