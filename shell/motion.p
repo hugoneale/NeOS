@@ -15,6 +15,7 @@ slot win_x[16]          ; where each window is drawn (it springs towards where t
 slot win_y[16]
 slot win_w[16]
 slot win_h[16]
+slot win_z[16]          ; how high each window floats, in sixteenths of a level (shell/scene.p)
 slot scr_a              ; screen change: 0 shows the old frame, 256 the new one
 slot st_a               ; start menu / spotlight opacity
 slot st_oy              ; ... and how far below its place it still is
@@ -205,6 +206,9 @@ fn win_born id:i64 x:i64 y:i64 w:i64 h:i64
   call mo_set s w
   s = add mo.win_h id
   call mo_set s h
+  ; no height yet: its first frame gives it one (sc_lift)
+  s = add mo.win_z id
+  call mo_set s 0
   play win_open now id
 endfn
 

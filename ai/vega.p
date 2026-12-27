@@ -7,11 +7,13 @@
 ;           4 prompt tokens  5 next token  6 generated tokens  7 model present  8 who asked (0 VEGA window, 1 Bedrock)
 ;           9 token limit  10 transcript cursor already shown (Bedrock)  11 line length (Bedrock)  12 events  13 reflex age (shell ticks)
 ;           15 clock in ms given by the host (0: none)  16 clock at the last Reflex step
+;           17 bytes of context for the next question (VG_CTX)
 static VG_IN 256
 static VG_OUT 6144
 static VG_ST 256
 static VG_LN 192
-static VG_SYS 640
+static VG_SYS 1280
+static VG_CTX 512
 static VG_USR 1536
 static VG_TEL 64
 
@@ -90,6 +92,20 @@ fn vg_cat k:i64 dst:buf at:i64 -> i64
   ret r
 endfn
 
+; What VEGA should know before the next question: it follows the system line of that one question and is then dropped.
+; The chat gives the memories that fit the question here (apps/engram.p); n = 0 gives none.
+fn vega_context s:buf n:i64
+  c = static VG_CTX
+  if gt n 500
+    n = 500
+  end
+  for i 0 n
+    b = ld8 s i
+    st8 c i b
+  end
+  call vg_set 17 n
+endfn
+
 ; keyboard input for the VEGA window
 fn vega_key c:i64
   b = static VG_IN
@@ -160,6 +176,18 @@ fn vega_submit
     st8 usr i c
   end
   sn = call vg_cat 2 sys 0
+  cn = call vg_get 17
+  call vg_set 17 0
+  if gt cn 0
+    ctx = static VG_CTX
+    st8 sys sn 10
+    sn = add sn 1
+    for i 0 cn
+      c = ld8 ctx i
+      st8 sys sn c
+      sn = add sn 1
+    end
+  end
   u = slice usr 0 n
   s = slice sys 0 sn
   cnt = call lm_chat s sn u n

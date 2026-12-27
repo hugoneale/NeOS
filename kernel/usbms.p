@@ -11,9 +11,9 @@ endfn
 ; data lives at physical address dpa (len bytes). returns 0 on success
 fn ms_cmd slot:i64 cb0:i64 cb1:i64 dpa:i64 len:i64 dirin:i64 -> i64 !hw
   buf = call xd_get slot 6
-  tag = call xs_get 29
+  tag = call ug_get 2
   tag = add tag 1
-  call xs_set 29 tag
+  call ug_set 2 tag
   call mw32 buf 0x43425355
   b4 = add buf 4
   call mw32 b4 tag
@@ -121,7 +121,10 @@ fn usbms_init slot:i64 !hw
   last = add last 1
   call xd_set slot 14 last
   call xd_set slot 15 bs
-  call xs_set 28 slot
+  first = call ug_get 1
+  if eq first 0
+    call ug_set 1 slot
+  end
 endfn
 
 ; READ (10) or WRITE (10) of n blocks (1..8) at lba, data in the frame at dpa (caller's buffer, physical address)
@@ -190,7 +193,7 @@ endfn
 
 ; the first attached mass storage device: sector count, and block reads and writes at physical addresses
 fn usb_blk_sectors -> i64 !hw
-  s = call xs_get 28
+  s = call ug_get 1
   if eq s 0
     ret 0
   end
@@ -199,7 +202,7 @@ fn usb_blk_sectors -> i64 !hw
 endfn
 
 fn usb_blk_read lba:i64 n:i64 pa:i64 -> i64 !hw
-  s = call xs_get 28
+  s = call ug_get 1
   if eq s 0
     ret 9
   end
@@ -210,7 +213,7 @@ fn usb_blk_read lba:i64 n:i64 pa:i64 -> i64 !hw
 endfn
 
 fn usb_blk_write lba:i64 n:i64 pa:i64 -> i64 !hw
-  s = call xs_get 28
+  s = call ug_get 1
   if eq s 0
     ret 9
   end
@@ -224,9 +227,9 @@ endfn
 fn usb_lock !hw
   loop
     f = call irq_save
-    l = call xs_get 30
+    l = call ug_get 3
     if eq l 0
-      call xs_set 30 1
+      call ug_set 3 1
       call irq_restore f
       break
     end
@@ -236,5 +239,5 @@ fn usb_lock !hw
 endfn
 
 fn usb_unlock !hw
-  call xs_set 30 0
+  call ug_set 3 0
 endfn

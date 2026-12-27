@@ -29,11 +29,20 @@ python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done; boots in the combined ISO (no language model unless `AI_MODEL` is set), see [docs/AI.md](docs/AI.md) |
 | AI2: agent harness (mandates, user approval, hash-chained ledger) and five agents: Quack, Gremlin, Wrench, Town Crier, Sparkplug (drafts drivers, gated, staged to the inactive slot) | done with scripted answers: Agents tab in the Task Manager, fed by the kernel log (`tests/test_agents.py`, `tests/test_os_agents.py`); the language model does not drive them yet, see [docs/AGENTS.md](docs/AGENTS.md) |
+| EG: Engram memory, first part: VEGA keeps what it is told to remember in a text file on the sealed drive; list, correct (history kept), forget, switch off; the language model is given the memories that fit a question | done for what is told; nothing is learned by watching, see [docs/ENGRAM.md](docs/ENGRAM.md), `tests/test_engram.py` |
 | INST: disk installer in P-Type on the ISO: GPT + GRUB for UEFI and BIOS, FAT16 boot partition, NeSecure password and wipe policy (never wipe by default), verified by read-back; boots on virtio, AHCI, NVMe and IDE in QEMU | done, see [docs/INSTALL.md](docs/INSTALL.md) |
 | INT: one image: kernel + NeBoot + desktop + apps + VEGA; apps' files, settings and the account saved on NeFS, network status in the tray | done, see [docs/INTEGRATION.md](docs/INTEGRATION.md), `tests/test_os.py`; the ISO itself from disc to desktop, `tests/test_iso.py` |
+| DEPTH: the desktop as a space: windows at heights that lift on a spring when picked up, and a lamp that is worked out anew only as often as it can be seen and the machine allows (three steps down for a slow machine, slower while a window is dragged, a few pictures a second behind a full-screen window) | done without and with a virtual card (`tests/test_scene.py`); the plasma globe, glow and light on windows are next, see [docs/DEPTH.md](docs/DEPTH.md) |
 | NeBoot + NeSecure: 1080p NeoGlass boot menu, Lava Lamp Liquid start-up, Bedrock recovery shell, tiled terminal, password-sealed drive | done, see [docs/NEBOOT.md](docs/NEBOOT.md) |
 
+What a first start on a real PC needs, and the first PC's hardware: [docs/REAL-PC.md](docs/REAL-PC.md).
+
+What NeOS defends against today, what proves it and what is still open: [docs/SECURITY.md](docs/SECURITY.md).
+
 What comes next, in order, with a check for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+The releases those steps are built in, up to 1.0 and beyond: [docs/RELEASES.md](docs/RELEASES.md). The eight rules NeOS holds itself to, and what
+enforces each one today: [docs/RULES.md](docs/RULES.md) (`python3 tests/test_rules.py`).
 
 How windows are snapped, switched and moved, with the keys: [docs/WINDOWS.md](docs/WINDOWS.md).
 

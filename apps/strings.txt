@@ -18,11 +18,11 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.5 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.6 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.5.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.6.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -106,7 +106,7 @@ EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.5 (neosh). Type help for commands. Left/Right scroll.
+TERM_WELCOME|NeOS Terminal 0.6 (neosh). Type help for commands. Left/Right scroll.
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
@@ -118,10 +118,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.5.0 neosh 0.5 built with P-Type 1.1
+TERM_VER|NeOS 0.6.0 neosh 0.6 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.5.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.6.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -307,9 +307,9 @@ ST_PW_SHORT|Use at least 4 characters
 ST_PW_FIELD|Click a field, then type
 ST_GS|Run Getting Started again
 ST_UPD|Check for updates
-ST_UPD_OK|NeOS 0.5.0 is the newest release.
+ST_UPD_OK|NeOS 0.6.0 is the newest release.
 ST_NAME|NeOS
-ST_VER|Version 0.5.0
+ST_VER|Version 0.6.0
 ST_PTYPE|Built with P-Type 1.1
 ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
 ST_DRIVE|Drive
@@ -573,7 +573,7 @@ PN_TSEC| s
 PN_KEEP|Keep
 T_C_CHAT|chat
 CH_DIR|/home/neo/Chats
-CH_NOMODEL|No language model is in this build of NeOS, so I can only change the look: say "make it look like Windows XP".
+CH_NOMODEL|No language model is in this build of NeOS. I can change the look (say "make it look like Windows XP") and keep what you tell me (say "remember that ...").
 CH_PAUSED|I am paused. Let me go on in the Hive panel first.
 CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
@@ -717,3 +717,56 @@ DU_BAD| problems found
 DU_READ|Reading
 DU_WRITE|Writing
 DU_SEC| KB a second
+
+# Engram: what VEGA is told to remember (apps/engram.p). The C_ lines are what the user types, in lower case
+EG_DIR|/home/neo/Engram
+EG_FILE|memory.txt
+EG_HEAD|# What VEGA remembers about you. It is kept only on this drive. Delete a line and it is forgotten.\n
+EG_TOLD|told
+EG_OLD|old
+EG_NOTICED|noticed
+EG_OFFLINE|!off | VEGA does not use these in its answers. Say "use memory", or delete this line.\n
+EG_STOP| the and you are what who how does did can for with that this have has was about tell your not from when where which why please know any all its should would could will there they them then than into out get use just also some more most very much 
+EG_CTX|The user told you these things about themselves, in their own words. Use them when they help:
+EG_WAS|was, 
+EG_C_YES|yes
+EG_C_ALL|forget everything
+EG_C_ALL2|forget all
+EG_C_FORGET|forget 
+EG_C_CORRECT|correct 
+EG_C_HIST|history 
+EG_C_LIST0|what do you know about me
+EG_C_LIST1|what do you know about me?
+EG_C_LIST2|what do you remember
+EG_C_LIST3|what do you remember?
+EG_C_LIST4|memory
+EG_C_LIST5|memories
+EG_C_OFF|stop using memory
+EG_C_OFF2|pause memory
+EG_C_ON|use memory
+EG_C_ON2|resume memory
+EG_C_HELP|memory help
+EG_C_REM0|please remember that 
+EG_C_REM1|remember that 
+EG_C_REM2|please remember 
+EG_C_REM3|remember 
+EG_C_REM4|note that 
+EG_R_KEPT|I will remember that. It is memory 
+EG_R_HAVE|I already have that. It is memory 
+EG_R_FULL|My memory file is full. Say "forget" with a number to make room, or "memory" to see what is there.
+EG_R_GONE|I have forgotten memory 
+EG_R_NOSUCH|There is no memory with that number. Say "memory" to see them.
+EG_R_NOMATCH|Nothing I remember matches that. Say "memory" to see what I have.
+EG_R_WHICH|More than one memory matches. Say "forget" and the number of the one you mean:
+EG_R_FIXED|Corrected. Memory 
+EG_R_FIXED2| now says: 
+EG_R_HIST|Every version of memory 
+EG_R_LIST|This is what you told me to remember. It is kept in Engram/memory.txt, only on this drive:
+EG_R_LISTOFF|I am not using these in my answers at the moment (say "use memory" to change that):
+EG_R_NONE|I remember nothing yet. Say "remember that" and then what I should keep.
+EG_R_SURE|That erases everything I remember about you, with its history, and it cannot be undone. Say yes to do it.
+EG_R_WIPED|Done. I remember nothing about you now.
+EG_R_OFF|I will not use what I remember in my answers. It stays in the file until you say "forget everything".
+EG_R_ON|I will use what I remember in my answers again.
+EG_R_HELP|Say: remember that ..., memory, forget 3, correct 3 to ..., history 3, stop using memory, use memory, forget everything.
+EG_R_FROM|No language model is in this build, so this is only what you told me that matches:

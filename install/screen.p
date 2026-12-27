@@ -356,7 +356,7 @@ fn pix_step n:i64 !hw
   if eq n 2
     t = call mod_secs M_CORE
   end
-  sys = call mod_secs M_CFG
+  sys = call mod_secs M_SIG
   k = call mod_secs M_KERN
   sys = add sys k
   k = call mod_secs M_EFI
