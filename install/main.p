@@ -387,7 +387,7 @@ endfn
 fn inst_run !hw
   n = call mod_count
   loop
-    if ult n 7
+    if ult n 8
       call cscreen
       call pix_screen 11
       call is_T_NOPAY

@@ -132,7 +132,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log. **Its hardware is known and the steps are written: [REAL-PC.md](REAL-PC.md)** | desktop, keyboard, mouse and disk list work | M, needs Hugo |
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |
 | 4.5 | Wired network for the PC's own chip (Realtek RTL8125), then Wi-Fi for its own chip (Realtek RTL8852BE) | an address and a web page on the real machine | L |
-| 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) | published test vectors; a changed kernel byte is refused at start | L |
+| 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) **Signed start done with what GRUB and PC firmware can check (RSA): `tests/test_signed.py`, [SECURITY.md](SECURITY.md), which also orders the security work still open. ML-DSA comes with the update format; key wrapping is still to come.** | published test vectors; a changed kernel byte is refused at start | L |
 | 4.7 | Recovery key, wipe choices carried out, optional TPM **Wipe choices, erasing on purpose, a new drive password (tests/test_wipe.py) and the recovery key done (tests/test_recovery.py); TPM is still to come.** | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
 | 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; battery and sleep are still to come.** | ACPI power-off in QEMU, then on the PC | M |
 
@@ -142,7 +142,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
+| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model. **Part done:** the OS image with the model inside, started by QEMU itself, answered a question from the Engram memory in 480 s, 5.6 s a step emulated ([ENGRAM.md](ENGRAM.md)). Still to do: the same from the ISO through GRUB, and on a real processor | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
 | 5.2 | The Agents tab uses the model to choose tools, with the script as fallback | 20 fixed requests, share answered with the right tool reported | M |
 | 5.3 | Real inputs for the agents: kernel symbols, services, drivers. Ledger kept on the sealed drive | a forced crash in a named function is named by Quack after a restart | M |
 | 5.4 | Reflex Engine reads the scheduler and memory manager in place of its shell estimates | a CPU-heavy program is read as batch | M |

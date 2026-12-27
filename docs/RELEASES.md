@@ -13,7 +13,7 @@ from that ISO and nothing else.
 | Release | Goes in | Needs | Test that ends it | State |
 |---|---|---|---|---|
 | 0.5 | The base: desktop, apps, VEGA, scripted agents, installer, sealed drive, in a virtual machine | | 14 test groups on every change | done (PR 43) |
-| 1. One base | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | in progress: rules done, joining the four builds |
+| 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | all four builds and the rules joined; the whole suite is running on the one tree |
 | 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | |
 | 3. Model and memory | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | |
 | 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | |
@@ -50,9 +50,23 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
-### Release 1 (in progress)
+### Release 1: NeOS 0.6.0
+
+One tree and one ISO with the four builds that were running, and the rules. Tests: 17 groups on every change (0.5 had 14).
 
 * **Rules.** [RULES.md](RULES.md) and `tests/test_rules.py`: 28 checks, and 8 open points printed with them. New in the system:
   one switch that stops every agent, in the gateway every agent call passes. Pausing all agents in the Agents panel turns it on.
-* **Join order for the four builds**, lowest layer first: real PCs (kernel, USB, start-up log), security from boot up (signed
-  start), the learning memory (VEGA and the sealed drive), the 3D desktop (window depth and adaptive drawing).
+* **Real PCs** (PR 46). USB hubs of any depth and plugging in and out, devices on every PCI bus, a timer that does not need the old
+  PC timer, and a third boot menu entry that shows the start-up log and a hardware list. `tests/test_realpc.py` starts the ISO as a
+  USB stick on an emulated PC shaped like Hugo's. Not yet run on a real PC: that is release 2.
+* **Signed start** (PR 48). On an installed drive a changed system file is refused at start, on BIOS, UEFI and Secure Boot
+  (`tests/test_signed.py`, [SECURITY.md](SECURITY.md)). The disc itself is not checked. A build without `NEOS_KEYS` signs with a
+  throwaway development key.
+* **Learning memory** (PR 45). VEGA keeps what it is told on the sealed drive, with its source and date, and uses it; a memory can be
+  listed, corrected with its history kept, forgotten, or switched off (`tests/test_engram.py`, [ENGRAM.md](ENGRAM.md)).
+* **3D desktop, first part** (PR 49). A window lifts off the others when picked up, with a deeper shadow, and the background slows
+  while a window is dragged, behind a full-screen window and on a slow machine (`tests/test_scene.py`). The plasma look is not in it.
+* **Join order used**, lowest layer first: real PCs, learning memory, signed start, 3D desktop. Conflicts: two, both in text
+  (README and roadmap), both sides kept.
+* **Waiting for later releases**, already built on their own branches: the wired network driver for the PC's Realtek RTL8125, never
+  run on the real chip (PR 50, release 5); the processor guards SMEP, SMAP and UMIP (release 2); looks changed from plain words (release 3).
