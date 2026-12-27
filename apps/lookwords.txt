@@ -1,0 +1,244 @@
+# The words a look can be asked for in (apps/gene.p, docs/LOOK.md). No language model is needed.
+#   word or two words | what it does to the numbers of apps/look.txt
+#   token=value sets it; after "more", "less", "a bit", or as "bluer", "bluish", it moves part of the way there instead
+#   token+value and token-value move it from where it is
+# A word ending in -er or -ish is looked up without the ending. Hue is the OKLCH angle.
+@trigger make look looks theme style restyle design redesign recolour recolor interface desktop
+@skip a an and the it its this that please to of with me my i we our us so in on go for like feel feels turn can could would you want wants need some thing things something everything all whole os neos screen windows window just now but then also too colour color colours colors tone tones shade shades hue vibe mood way kind
+# how far the next word goes, in percent
+@more more:100 much:180 very:180 really:180 far:200 way:200 lot:180 lots:180 extremely:250 super:220 totally:250 quite:130 pretty:130 rather:120 slightly:40 bit:50 little:50 touch:35 tad:35 somewhat:60 hint:30 subtly:35 mostly:140
+@less less not no without never fewer
+@random surprise random anything whatever
+
+# colours
+red | hue=27
+crimson | hue=20
+scarlet | hue=30 vivid+10
+ruby | hue=18
+rose | hue=8 vivid-5
+pink | hue=352
+magenta | hue=330
+fuchsia | hue=328 vivid+10
+purple | hue=305
+violet | hue=295
+lavender | hue=295 vivid-25 tone+10
+lilac | hue=300 vivid-25 tone+10
+indigo | hue=277
+blue | hue=258
+navy | hue=262 tone=6 vivid-10
+azure | hue=245
+sky | hue=235 tone+10
+cyan | hue=205
+aqua | hue=198
+turquoise | hue=190
+teal | hue=188 vivid-10
+mint | hue=165 vivid-15
+green | hue=145
+emerald | hue=155 vivid+10
+lime | hue=128 vivid+10
+olive | hue=112 vivid-30
+yellow | hue=100
+gold | hue=88
+golden | hue=88
+amber | hue=75
+orange | hue=55
+peach | hue=50 vivid-25
+coral | hue=35 vivid-5
+brown | hue=60 vivid-45
+bronze | hue=70 vivid-35
+copper | hue=48 vivid-25
+grey | vivid=4 tint=6
+gray | vivid=4 tint=6
+silver | vivid=6 tint=8 tone+10
+mono | vivid=4 tint=0
+monochrome | vivid=4 tint=0 harmony=0
+black | tone=0 tint-20
+white | tone=100 tint-20
+
+# light and dark
+dark | tone=14
+darker | tone-14
+light | tone=88
+lighter | tone+14
+bright | tone+12 vivid+12
+brighter | tone+12 vivid+12
+dim | tone-10 vivid-10 contrast-10
+dimmer | tone-10 vivid-10 contrast-10
+night | tone=8 vivid-5
+midnight | tone=5 hue=268 vivid-10
+day | tone=90
+dawn | tone=84 hue=40 harmony=320 vivid-10
+dusk | tone=14 hue=300 harmony=80
+sunset | hue=40 harmony=320 tone=14 vivid+15 energy-5
+sunrise | hue=62 harmony=300 tone=88 vivid+5
+
+# temperature
+warm | hue=45 tint+15
+warmer | hue=45 tint+15
+hot | hue=30 vivid+20 energy+15
+cool | hue=235 tint+10
+cooler | hue=235 tint+10
+cold | hue=225 vivid-15 tint+15
+icy | hue=220 vivid-25 tone=92 tint+20
+frosty | hue=220 vivid-25 tone+15 card_opacity-40
+fiery | hue=35 harmony=30 vivid+25 energy+25
+
+# strength of colour
+vivid | vivid+25
+vibrant | vivid+25 energy+10
+colourful | vivid+25 harmony=120
+colorful | vivid+25 harmony=120
+saturated | vivid+30
+bold | vivid+20 contrast+20
+loud | vivid+35 contrast+15 energy+20
+neon | vivid=100 tone=8 contrast+15 energy+15
+electric | vivid=95 energy+25 hue=265
+pastel | vivid=30 tone=92 tint=70 contrast-15
+muted | vivid-25 contrast-10
+soft | vivid-15 contrast-15 corner+5
+softer | vivid-15 contrast-15 corner+5
+gentle | vivid-15 contrast-10 energy-15 corner+4
+subtle | vivid-20 contrast-10 tint-10
+pale | vivid-25 tone+10
+faded | vivid-30 contrast-15
+washed | vivid-30 contrast-15
+dull | vivid-30
+plain | vivid-25 tint-25 energy-20
+neutral | tint=5 vivid-25
+clean | tint-20 vivid-10 energy-15 card_opacity+30
+minimal | tint=6 vivid-25 energy-25 corner-2 card_opacity+40
+simple | tint-15 vivid-15 energy-20
+rich | vivid+15 tint+25 contrast+5
+deep | tone-10 vivid+10 tint+20
+tinted | tint+30
+
+# contrast
+contrast | contrast+25
+contrasty | contrast+25
+crisp | contrast+20 corner-4 card_opacity+30
+readable | contrast+30 card_opacity+40
+clear | contrast+15 card_opacity-40
+clearer | contrast+15 card_opacity-40
+strong | contrast+20 vivid+10
+stronger | contrast+20 vivid+10
+low contrast | contrast-25
+high contrast | contrast=100 card_opacity=256
+
+# shape
+round | corner+6
+rounder | corner+6
+rounded | corner+6
+curvy | corner+8
+bubbly | corner=22 vivid+10 energy+15
+pill | corner=24
+sharp | corner-8
+sharper | corner-8
+square | corner=1
+squarer | corner-6
+boxy | corner=2
+angular | corner=2 contrast+10
+flat | card_opacity=256 corner-3 energy-10
+solid | card_opacity=256
+opaque | card_opacity=256
+glass | card_opacity-45
+glassy | card_opacity-45
+glassier | card_opacity-45
+frosted | card_opacity-35
+translucent | card_opacity-55
+transparent | card_opacity-70
+airy | card_opacity-40 tone+8 corner+3
+
+# pace and feeling
+calm | energy-25 vivid-12 contrast-8 corner+3
+calmer | energy-25 vivid-12 contrast-8 corner+3
+quiet | energy-25 vivid-15 contrast-10
+quieter | energy-25 vivid-15 contrast-10
+peaceful | energy-30 vivid-12 corner+3
+relaxed | energy-25 vivid-10 corner+4
+relaxing | energy-25 vivid-10 corner+4
+serene | energy-30 vivid-15 hue=215 tint+10
+still | energy=0
+slow | energy-30
+slower | energy-30
+sleepy | energy-35 tone-10 vivid-15
+lively | energy+25 vivid+12
+livelier | energy+25 vivid+12
+energetic | energy+30 vivid+15 contrast+8
+exciting | energy+30 vivid+20
+fast | energy+30
+faster | energy+30
+snappy | energy+35 corner-3
+busy | energy+35
+wild | energy=100 vivid+30 harmony=150 seed+37
+playful | energy+20 vivid+20 corner+8 harmony=140
+fun | energy+20 vivid+20 corner+6 harmony=120
+happy | energy+15 vivid+15 hue=85 tone+10
+cheerful | energy+15 vivid+15 hue=85 tone+10
+friendly | corner+6 vivid+5 tint+10
+cosy | hue=50 tint+30 vivid-10 energy-20 corner+6 tone-5
+cozy | hue=50 tint+30 vivid-10 energy-20 corner+6 tone-5
+serious | vivid-20 corner-5 energy-15 tint-10
+professional | vivid-20 corner-4 energy-15 tint=12 hue=255
+business | vivid-25 corner-5 energy-20 tint=10 hue=250
+elegant | vivid-15 contrast+10 corner-2 tint+10 energy-15
+luxury | hue=85 tone=8 vivid-10 contrast+15 tint+15 energy-20
+luxurious | hue=85 tone=8 vivid-10 contrast+15 tint+15 energy-20
+moody | tone=8 vivid-10 contrast-10 tint+25 energy-15
+dramatic | tone=6 contrast+25 vivid+15
+mysterious | tone=6 hue=290 harmony=60 vivid-5 energy-10
+futuristic | hue=205 tone=8 vivid+20 corner-5 contrast+10 energy+10 harmony=100
+retro | hue=60 harmony=150 vivid-10 tint+35 corner-6 card_opacity=256 tone=86
+vintage | hue=65 vivid-30 tint+40 corner-4 card_opacity=256 tone=84
+romantic | hue=355 vivid-10 tone+5 corner+6 harmony=330
+dreamy | hue=290 harmony=280 vivid-15 corner+8 card_opacity-40 energy-20 tone+8
+magical | hue=295 harmony=250 vivid+15 energy+10
+fresh | hue=160 tone=90 vivid+5 energy+5
+natural | hue=135 vivid-25 tint+30
+earthy | hue=65 vivid-35 tint+40 tone-5
+organic | hue=130 vivid-25 tint+30 corner+8
+toxic | hue=128 vivid=100 tone=6 contrast+10
+royal | hue=285 harmony=165 vivid+10 tone=10
+
+# places and things
+ocean | hue=235 harmony=320 vivid+5 energy-10
+sea | hue=225 harmony=330 energy-10
+water | hue=230 harmony=335 card_opacity-30 energy-10
+beach | hue=85 harmony=140 tone=90 vivid-10
+forest | hue=148 harmony=320 tone=12 vivid-15 tint+25
+jungle | hue=140 harmony=330 tone=10 vivid+10 energy+10
+desert | hue=68 harmony=330 tone=88 vivid-20 tint+35
+sand | hue=80 vivid-35 tone=90 tint+40
+snow | hue=235 vivid-40 tone=97 tint+10
+ice | hue=220 vivid-25 tone=94 tint+20 card_opacity-40
+fire | hue=38 harmony=25 vivid+25 tone=8 energy+25
+lava | scene=0 theme=1 hue=30 vivid+15
+plasma | hue=300 harmony=50 vivid+25 tone=6 energy+20
+marble | scene=0 theme=2 tone=92
+stone | vivid-40 tint=10
+space | hue=275 harmony=70 tone=3 vivid-5 energy-15
+galaxy | hue=290 harmony=280 tone=4 vivid+15 energy+5
+aurora | hue=160 harmony=120 tone=6 vivid+20 energy+10
+storm | hue=250 vivid-35 tone=14 contrast+5 energy+25
+sunny | hue=95 tone=92 vivid+15
+autumn | hue=52 harmony=330 vivid+5 tint+30 tone-5
+spring | hue=140 harmony=200 tone=92 vivid-5
+summer | hue=90 harmony=120 tone=92 vivid+15 energy+10
+winter | hue=230 vivid-30 tone=94 tint+15 energy-15
+candy | hue=350 harmony=200 vivid+25 tone=92 corner+10 energy+15
+cherry | hue=20 vivid+15
+wine | hue=10 tone=8 vivid-5 tint+30
+coffee | hue=60 vivid-40 tone=10 tint+45
+chocolate | hue=55 vivid-35 tone=9 tint+45
+honey | hue=85 vivid+5 tint+35
+cyberpunk | hue=330 harmony=235 vivid=100 tone=5 corner=2 contrast+15 energy+25
+matrix | hue=145 vivid=85 tone=2 tint=30 corner=1 harmony=0
+terminal | hue=145 vivid=70 tone=3 corner=2 card_opacity=256
+hacker | hue=145 vivid=85 tone=2 corner=1 harmony=0
+paper | tone=96 vivid-35 tint=35 hue=85 card_opacity=256 energy-25 corner-3
+ink | tone=4 vivid-30 tint=10 contrast+15
+
+# the background
+different | seed+101
+new | seed+211
+another | seed+317
+again | seed+53

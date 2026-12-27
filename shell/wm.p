@@ -574,6 +574,8 @@ fn wm_open app:i64 -> i64
   if eq id 0
     ret 0
   end
+  ; what is opened is noticed, when the user has asked for that (apps/habits.p)
+  call hb_seen app
   n = 0
   for i 1 WMAXW
     u = call wget i W_USED

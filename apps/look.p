@@ -4,16 +4,16 @@
 ; /home/neo/Interface/interface.txt, a plain "token = value" file that is read at start-up and can be edited, sent to someone or replaced.
 ; Nothing here is code: a wrong value can make NeOS ugly for 20 seconds, never broken.
 const LK_TRIAL 600
-; draft, in effect, before the trial; then 8 steps of undo. 16 words each
-static LKV 1408
+; draft, in effect, before the trial; then 8 steps of undo. 32 words each
+static LKV 2816
 const LKB_DRAFT 0
-const LKB_NOW 16
-const LKB_WAS 32
-const LKB_UNDO 48
+const LKB_NOW 32
+const LKB_WAS 64
+const LKB_UNDO 96
 ; 0 values are set up, 1 tick the trial ends at, or 0, 2 steps of undo kept, 3 number of changes so far, 4 whether the clock chose light or dark
 ; before the trial, 5 the accent was chosen by hand and the file still has the old one
 static LKS 64
-static LKT 1024
+static LKT 2048
 static LKN 16
 
 fn lks k:i64 -> i64
@@ -42,12 +42,25 @@ fn lk k:i64 -> i64
     ret 0 - 1
   end
   ; the text and card colours of a look were made for light or for dark: in the other mode the theme's own are used
-  if k <= LK_CARD
+  if lk_toned(k) != 0
     if lk_stale() != 0
       ret 0 - 1
     end
   end
   ret lkv(LKB_NOW, k)
+endfn
+
+; the colours that only fit light or only fit dark
+fn lk_toned k:i64 -> i64
+  if k <= LK_CARD
+    ret 1
+  end
+  if k >= LK_GLASS
+    if k <= LK_BAR
+      ret 1
+    end
+  end
+  ret 0
 endfn
 
 ; light or dark was changed by hand since the look was put on
@@ -82,7 +95,7 @@ fn lk_or k:i64 d:i64 -> i64
 endfn
 
 fn lk_copy a:i64 b:i64
-  for k 0 16
+  for k 0 32
     lkv_set(b, k, lkv(a, k))
   end
 endfn
@@ -92,8 +105,8 @@ fn lk_init
     ret
   end
   for i 0 11
-    for k 0 16
-      lkv_set(i * 16, k, 0 - 1)
+    for k 0 32
+      lkv_set(i * 32, k, 0 - 1)
     end
   end
   lks_set(0, 1)
@@ -103,8 +116,17 @@ endfn
 fn lk_begin
   lk_init()
   if lk_stale() != 0
-    for k 0 4
-      lkv_set(LKB_NOW, k, 0 - 1)
+    if lkv(LKB_NOW, LK_HUE) >= 0
+      ; a grown look has both: the same look, grown again for the other light
+      lkv_set(LKB_NOW, LK_TONE, 100 - lkv(LKB_NOW, LK_TONE))
+      lk_copy(LKB_NOW, LKB_DRAFT)
+      gn_grow()
+      lkv_set(LKB_DRAFT, LK_DARK, ss_get(S_DARK))
+      lk_copy(LKB_DRAFT, LKB_NOW)
+    else
+      for k 0 4
+        lkv_set(LKB_NOW, k, 0 - 1)
+      end
     end
   end
   lkv_set(LKB_NOW, LK_DARK, ss_get(S_DARK))
@@ -122,6 +144,12 @@ fn lk_apply
   end
   ; after the theme, because marble refuses dark
   ss_put(S_DARK, lkv(LKB_NOW, LK_DARK))
+  ; a calm look moves slower and a lively one faster: 70 to 130 percent
+  e = lkv(LKB_NOW, LK_ENERGY)
+  if e < 0
+    e = 50
+  end
+  mo_tempo_set(70 + e * 6 / 10)
   lks_set(3, lks(3) + 1)
 endfn
 
@@ -141,7 +169,10 @@ fn lk_put k:i64 v:i64 -> i64
       ret 0
     end
   else
-    if k >= LK_DARK
+    if k == LK_DARK
+      ret 0
+    end
+    if k == LK_THEME
       ret 0
     end
   end
@@ -194,6 +225,10 @@ fn lk_go -> i64
   if lks(1) == 0
     lk_copy(LKB_NOW, LKB_WAS)
     lks_set(4, ss_get(S_AUTO))
+  end
+  ; one of the numbers a look is grown from has changed: its colours are worked out again
+  if gn_changed() != 0
+    gn_grow()
   end
   lk_copy(LKB_DRAFT, LKB_NOW)
   lk_apply()
@@ -259,11 +294,11 @@ fn lk_keep -> i64
   n = lks(2)
   if n == 8
     for i 0 7
-      lk_copy(LKB_UNDO + i * 16 + 16, LKB_UNDO + i * 16)
+      lk_copy(LKB_UNDO + i * 32 + 32, LKB_UNDO + i * 32)
     end
     n = 7
   end
-  lk_copy(LKB_WAS, LKB_UNDO + n * 16)
+  lk_copy(LKB_WAS, LKB_UNDO + n * 32)
   lks_set(2, n + 1)
   lk_save()
   ret 1
@@ -279,7 +314,7 @@ fn lk_undo -> i64
   if n == 0
     ret 0
   end
-  lk_copy(LKB_UNDO + n * 16 - 16, LKB_NOW)
+  lk_copy(LKB_UNDO + n * 32 - 32, LKB_NOW)
   lks_set(2, n - 1)
   lk_apply()
   lk_save()
@@ -516,7 +551,7 @@ fn lk_from_file -> i64
     ret 0 - 1
   end
   t = static LKT
-  n = afs_read(f, 0, t, 1024)
+  n = afs_read(f, 0, t, 2048)
   s = slice t 0 n
   ret lk_read(s)
 endfn
@@ -525,6 +560,10 @@ endfn
 fn lk_start
   if lk_from_file() != 0
     ret
+  end
+  ; the colours in the file stand as they are, also one changed by hand after the look was grown
+  for k LK_HUE LK_GLASS
+    lkv_set(LKB_NOW, k, lkv(LKB_DRAFT, k))
   end
   if lk_go() == 0
     lks_set(1, 0)
@@ -535,6 +574,10 @@ endfn
 ; look i as the draft
 fn lk_named i:i64
   lk_begin()
+  ; a look by name is not a grown one
+  for k LK_HUE LK_N
+    lkv_set(LKB_DRAFT, k, 0 - 1)
+  end
   for k 0 LK_N
     v = lk_look(i, k)
     if v != 0 - 2
@@ -573,6 +616,12 @@ fn lk_say s:buf -> i64
     end
     ret 0
   end
+  if gn_back(low, n) != 0
+    if lk_undo() != 0
+      ret 3
+    end
+    ret 4
+  end
   w = atext(AT_T_UNDO)
   if uw_eq(low, n, b, w) != 0
     if lk_undo() != 0
@@ -582,17 +631,17 @@ fn lk_say s:buf -> i64
   end
   ; "make it look like windows xp": the word look (or theme), and a look's own word
   w = atext(AT_T_C_LOOK)
-  if uw_find(low, n, b, w) == 0
-    ret 0
-  end
-  for i 0 LK_LOOKS
-    w = atext(AT_LK_W0 + i * 2)
-    if uw_find(low, n, b, w) != 0
-      lk_named(i)
-      if lk_go() == 0
-        ret 1
+  if uw_find(low, n, b, w) != 0
+    for i 0 LK_LOOKS
+      w = atext(AT_LK_W0 + i * 2)
+      if uw_find(low, n, b, w) != 0
+        lk_named(i)
+        if lk_go() == 0
+          ret 1
+        end
       end
     end
   end
-  ret 0
+  ; any other words: "make it calmer and blue" (apps/gene.p). low holds the words in small letters
+  ret gn_say(low, n)
 endfn
