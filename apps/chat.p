@@ -207,6 +207,9 @@ fn ch_send f:i64 s:buf -> i64
   ch_add(f, 62, s)
   if w == 0
     ; what it is told to remember, to correct and to forget (apps/engram.p)
+    if hb_say(f, s) != 0
+      ret 0
+    end
     if eg_say(f, s) != 0
       ret 0
     end

@@ -56,10 +56,54 @@ survives a restart, and is unreadable without the drive password.
 * **Limits.** 160 bytes a memory, about 7,600 bytes in all (some 60 to 150 memories). A full file refuses more and says so; it never drops
   an old memory to make room.
 
+## Habits: what NeOS notices, and its guess at what comes next
+
+The first part of roadmap E.3. `apps/habits.p`; it is **off until its user says "notice my habits"** to VEGA.
+
+| say | what happens |
+|---|---|
+| `notice my habits` (or `start noticing`) | from now on every app that is opened is counted |
+| `habits` (or `what have you noticed?`) | the score, the habits it is surest of, and its guess for the next app |
+| `stop noticing` | nothing more is counted; what it had stays |
+| `forget habits` | the counts and the score are gone. `forget everything` takes them too |
+
+**What is noticed:** which app is opened after which (and which comes first after signing in), and in which quarter of the day.
+App names, times of day and counts. No keys, no words, no file names, nothing of what is in a window, and nothing leaves the machine.
+
+**The loop,** each time an app is opened (`hb_seen`, called by `wm_open`):
+
+1. the guess that was made after the last app is checked against this one, and the score is kept;
+2. the counts learn this one;
+3. a new guess is made: the app opened most often after this one; if nothing ever followed this one, the app opened most at this
+   time of day; then the most used app.
+
+Next to its own guess it keeps the simplest guess there is, "the most used app", and scores that too, so `habits` says honestly
+whether the loop is any better: *"I guessed your next app right 7 times out of 10. Always guessing your most used app would have been
+right 0."* (that is the test's pattern, Calculator and Files in turn). A count that reaches 999 halves its row, so old habits fade.
+
+Everything is in `/home/neo/Engram/habits.txt`, written after every app and read again before the next, so the file is what is known:
+
+```
+# What NeOS has noticed: which app you open after which, and at what time of day. Counts, nothing else. Delete a line and it is forgotten.
+guesses 10 right 7 mostused 0
+after 0 signing in > 7 Calculator : 1
+after 7 Calculator > 1 Files : 5
+time 1 morning > 1 Files : 5
+```
+
+**What it does with the guess: nothing yet, but say it.** `hb_next` gives the guess to whoever wants to show it (the app drawer, the
+search field). Nothing is opened, prepared or changed because of a guess, and when that comes it goes through the same allow and deny
+as everything an agent does: a guess is never a permission.
+
+**What this is, and is not.** It is counting, and a guess from the counts: a first-order table of "what follows what". It does not
+understand why an app was opened, it sees no further back than one app, and it knows nothing of files, sites or what was being worked
+on. "Intent" in the sense of the Engram specification (a context map, task traces, a learned predictor that beats baselines on
+held-out data, roadmap E.3 and E.4) is what this is the first measured step toward, not what it is.
+
 ## What it is not, said plainly
 
-* **It does not learn by watching.** It keeps what it is told. It does not read the files, the screen, the keys or the chats, and it does
-  not work out preferences from use. That is roadmap E.3, and it needs its own switch and its own way to be looked at before it is built.
+* **It watches very little.** The memory keeps what it is told. The habits, when switched on, count which app follows which and
+  when. Neither reads the files, the screen, the keys or the chats.
 * **The search is by whole words.** "What should I cook tonight?" does not find "I am vegetarian", because they share no word. Up to six
   memories go to the model with each question, so a small store is known whole and this matters less than it sounds; a large one needs
   search by meaning (an embedding model), which is roadmap E.3's "measured against plain search".
