@@ -19,6 +19,7 @@ jobs:
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
           - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
+          - {name: signed, run: "tools/build-iso.sh > /dev/null && python3 tests/test_signed.py"}
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}

@@ -36,6 +36,8 @@ python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 
 
 What a first start on a real PC needs, and the first PC's hardware: [docs/REAL-PC.md](docs/REAL-PC.md).
 
+What NeOS defends against today, what proves it and what is still open: [docs/SECURITY.md](docs/SECURITY.md).
+
 What comes next, in order, with a check for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 The releases those steps are built in, up to 1.0 and beyond: [docs/RELEASES.md](docs/RELEASES.md). The eight rules NeOS holds itself to, and what
