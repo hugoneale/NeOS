@@ -250,4 +250,4 @@ def main():
         old_table(img); boot_installed(kind, img, old=True)
     print('FAILED %d' % fails if fails else 'all install checks passed')
     sys.exit(1 if fails else 0)
-if __name__ == '__main__': main()
+if __name__ == '__main__': main()        # tests/test_rules.py imports the Serial class above
