@@ -35,14 +35,33 @@ PC = ['-M', 'q35,i8042=off', *kvm, '-smp', '4', '-m', '2048', '-vga', 'none', '-
       '-device', 'usb-tablet,bus=xb.0',
       '-device', 'usb-hub,bus=xd.0,port=1', '-device', 'usb-kbd,bus=xd.0,port=1.1,id=kb', '-device', 'usb-mouse,bus=xd.0,port=1.2',
       '-drive', 'if=none,id=nv,file=%s,format=raw' % disk, '-device', 'nvme,drive=nv,serial=neos1,bus=rp3',
-      '-netdev', 'user,id=n0', '-device', 'e1000e,netdev=n0']
+      '-netdev', 'user,id=n0']
+# the wired chip of the first real PC is a Realtek RTL8125, which QEMU does not have. With NEOS_QEMU_8125 set to a QEMU built by
+# tests/qemu-rtl8125/build.sh the PC gets that stand-in behind a bridge, and the test also checks the log's line about it and
+# that NeOS leases an address through it. Without, an Intel card as before.
+Q8125 = os.environ.get('NEOS_QEMU_8125', '')
+QEMU = [Q8125, '-L', '/usr/share/qemu', '-L', '/usr/share/seabios'] if Q8125 else ['qemu-system-x86_64']
+pcap = tmp + '/net.pcap'
+if Q8125: PC += ['-device', 'pci-bridge,id=pb,chassis_nr=9', '-device', 'rtl8125,netdev=n0,bus=pb,addr=1',
+                 '-object', 'filter-dump,id=fd,netdev=n0,file=' + pcap]
+else: PC += ['-device', 'e1000e,netdev=n0']
+def dhcp_acked():
+    # a DHCP acknowledge (message type 5) sent to the PC in the capture
+    import struct
+    try: d = open(pcap, 'rb').read()
+    except OSError: return False
+    o = 24
+    while o + 16 <= len(d):
+        n = struct.unpack('<I', d[o + 8:o + 12])[0]; f = d[o + 16:o + 16 + n]; o += 16 + n
+        if f[12:14] == b'\x08\x00' and f[23:24] == b'\x11' and f[34:36] == b'\x00\x43' and b'\x35\x01\x05' in f[282:]: return True
+    return False
 
 def start():
     q = Q.__new__(Q); q.lock = threading.Lock(); q.gpu = False
     sock = tmp + '/qmp.sock'; q.dbg_path = tmp + '/dbg.log'
     for f in (sock, q.dbg_path):
         if os.path.exists(f): os.remove(f)
-    q.p = subprocess.Popen(['qemu-system-x86_64', *PC, '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + q.dbg_path])
+    q.p = subprocess.Popen([*QEMU, *PC, '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + q.dbg_path])
     for _ in range(100):
         if os.path.exists(sock): break
         time.sleep(0.1)
@@ -67,6 +86,8 @@ try:
         check('usb controllers running: 4' in d, 'all four USB controllers run, the three behind bridges included')
         check(d.count('\n  usb   ') == 4 and '\n  storage ' in d and '\n  network ' in d, 'the hardware list names USB, storage and network chips')
         check('usb keyboard attached' in d and 'usb hub attached' in d, 'the hub and the keyboard behind it are in the log')
+        if Q8125: check('Realtek RTL8125: chip version 641 (8125B), address 52:54:00:12:34:56' in d and 'cable: link, address from the router: 10.0.2.15' in d,
+                        'the log says the RTL8125 runs, its version and address, that the cable has a link and the address the router gave')
         q.key('a')
         check(wait(q, 'key received: the keyboard works', limit=20), 'a key ends the log and is reported')
         check(wait(q, 'B', limit=60), 'the first screen follows')
@@ -77,6 +98,10 @@ try:
         check(d.count('usb hub attached') == 1 and 'usb keyboard attached' in d and 'usb mouse attached' in d and 'usb tablet attached' in d
               and 'usb mass storage attached' in d, 'stick, hub, keyboard, mouse and tablet on four controllers are all found')
         check('attach failed' not in d, 'no device failed to start')
+        if Q8125:
+            t = time.time()
+            while not dhcp_acked() and time.time() - t < 60: time.sleep(1)
+            check(dhcp_acked(), 'NeOS leases an address through the RTL8125 stand-in')
         time.sleep(2); n = q.count('k')
         for ch in 'neos': q.key(ch); time.sleep(0.3)
         t = time.time()

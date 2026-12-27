@@ -231,7 +231,7 @@ fn pci_enable bdf:i64 !hw
 endfn
 
 ; which network adapter family a vendor/device pair is: 1 virtio-net (legacy), 2 Intel 8254x (e1000),
-; 3 Realtek 8139, 4 Realtek 8168/8169, 0 not one we drive
+; 3 Realtek 8139, 4 Realtek 8125 (and 8168/8169/8136, which its driver refuses), 0 not one we drive
 fn pci_nic_kind v:i64 d:i64 -> i64
   r = 0
   if eq v 0x1af4
@@ -300,6 +300,12 @@ fn pci_nic_kind v:i64 d:i64 -> i64
       r = 4
     end
     if eq d 0x8136
+      r = 4
+    end
+    if eq d 0x8125
+      r = 4
+    end
+    if eq d 0x8162
       r = 4
     end
   end

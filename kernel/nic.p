@@ -3,7 +3,7 @@
 static NICS 128
 static NRXB 2048
 static NTXB 2048
-; NICS words: 0 kind (0 none, 1 virtio-net, 2 e1000, 3 rtl8139, 4 rtl8169), 1 link up, 2 MAC (6 bytes, byte 0 lowest),
+; NICS words: 0 kind (0 none, 1 virtio-net, 2 e1000, 3 rtl8139, 4 rtl8125; 8168/8169 are recognised but refused), 1 link up, 2 MAC (6 bytes, byte 0 lowest),
 ;             3 frames sent, 4 frames received, 5 send failures, 6 receive drops, 7 base (port or mmio), 8 bdf
 
 ; copy n bytes between two physical addresses

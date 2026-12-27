@@ -13,6 +13,7 @@ QEMU, `python3 tests/test_net.py`, once per adapter.
 | `kernel/virtio.p` | virtio-net, legacy (transitional) PCI interface, split virtqueues (`-device virtio-net-pci,disable-modern=on`) |
 | `kernel/e1000.p` | Intel 8254x family and 82574 (`e1000`, `e1000e` in QEMU), MMIO, 32 RX / 8 TX legacy descriptors |
 | `kernel/rtl8139.p` | Realtek RTL8139, port I/O, 8 KiB receive ring, four TX slots |
+| `kernel/rtl8125.p` | Realtek RTL8125 2.5 Gbit (the first real PC's own chip), memory-mapped at BAR 2, descriptor rings. **Never run on the real chip yet**, see below |
 | `kernel/net.p` | Ethernet, ARP cache and requests, IPv4, ICMP echo (answer and ping), UDP sockets, checksums |
 | `kernel/ip6.p` | IPv6, link-local address from the MAC, router solicitation/advertisement and SLAAC for a /64, neighbour discovery, ICMPv6 echo |
 | `kernel/dhcp.p` | DHCP client (discover, offer, request, ack) and DNS resolver (A records, 8-entry cache, dotted-quad shortcut) |
@@ -45,10 +46,36 @@ or the future network service calls `shell_net_set` with `net_status`.
 
 ## What the tests prove (QEMU 8.2, user-mode networking, servers on the host)
 
-For each of virtio-net, e1000, e1000e and rtl8139: PCI detection, DHCP lease (10.0.2.15), ARP for the gateway, ICMP
+For each of virtio-net, e1000, e1000e and rtl8139 (and the RTL8125 stand-in, see its own part below): PCI detection, DHCP lease (10.0.2.15), ARP for the gateway, ICMP
 echo, IPv6 router advertisement + neighbour discovery + echo to the router, UDP echo (200 bytes), DNS A lookup against
 a host-side server, TCP client echo of 4 KiB (retransmission and window logic exercised by the real ring), connection
 to a closed port refused with RST, and (virtio run) TCP server accept through a port forward.
+
+## Realtek RTL8125: written for a chip no emulator has
+
+`kernel/rtl8125.p` drives the wired chip of the first real PC (10ec:8125 revision 05, an RTL8125B; 10ec:8162 is the same chip
+under another number). Realtek does not publish the chip's documentation, so the start follows what Linux's `r8169` does for it
+(v6.6), register by register: out of the firmware's management mode, reset, the address, Realtek's PHY settings, the chip
+settings, the rings, then sender and receiver on, all speeds offered up to 2.5 Gbit. Polled, one frame sent at a time, like the
+other adapters. Left out: interrupts, link power saving (ASPM, switched off), jumbo frames, checksum and VLAN offload, the PHY
+firmware patch `rtl8125b-2.fw` (Linux runs without it too), pause frames, the RTL8125A's own PCI Express and PHY tuning.
+
+**What is tested, and what is not.** QEMU has no RTL8125 and no RTL8168. `tests/qemu-rtl8125/rtl8125.c` is a stand-in for
+QEMU 8.2 written for this driver (`tests/qemu-rtl8125/build.sh <qemu source>` builds a QEMU with it). It is strict: nothing
+goes out or comes in until the driver has left the management mode, opened the receive gate, switched to the old transmit
+descriptor layout and unlocked the configuration registers before writing them, and it counts what a driver got wrong. With
+`NEOS_QEMU_8125=<that qemu>`:
+
+- `tests/test_net.py rtl8125`: everything the other adapters pass (DHCP, ARP, ping, IPv6, UDP, DNS, 4 KiB over TCP), the chip
+  behind a PCI bridge, no complaint from the stand-in. Taking either of two start steps out of the driver makes it fail.
+- `tests/test_realpc.py`: the whole system on the PC-like machine leases an address through it, and the start-up log shows the
+  driver's own line (version, address, link, the address the router gave).
+
+The stand-in was written from the same register list as the driver. It proves the driver does what was meant: the registers,
+their order, the rings, the frames. **It cannot prove the real chip agrees with that list.** Not known until it runs on the PC:
+whether BAR 2 is where the registers are on this board, whether the chip leaves the firmware's mode and resets as expected,
+whether the link comes up without the PHY firmware patch, and whether frames flow. The start-up log's line is made for that
+first run: it names the step when the start fails.
 
 ## TLS 1.3 client (T1-T3), all in P-Type: `sha.p curve25519.p aead.p ed25519.p rng.p tls.p x509.p`
 
