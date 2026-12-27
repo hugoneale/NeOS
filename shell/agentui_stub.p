@@ -50,3 +50,30 @@ fn agx_pause i:i64 on:i64
 endfn
 fn agx_pause_all on:i64
 endfn
+fn agx_ask i:i64 text:buf -> i64
+  ret 9
+endfn
+fn agx_ask_default i:i64 -> i64
+  ret 9
+endfn
+fn agx_thinking -> i64
+  ret 0
+endfn
+fn agx_how -> i64
+  ret 0
+endfn
+fn agx_chosen dst:buf -> i64
+  ret 0
+endfn
+fn agx_chosen_arg -> i64
+  ret 0
+endfn
+fn agx_by_model -> i64
+  ret 0
+endfn
+fn agx_by_script -> i64
+  ret 0
+endfn
+fn agx_think_ticks -> i64
+  ret 0
+endfn

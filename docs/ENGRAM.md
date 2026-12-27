@@ -28,7 +28,7 @@ In the booted OS (QEMU started with the kernel file that carries the model, 4 GB
 two memories read back from the sealed drive, "which look do I prefer" was answered "I prefer the dark look." after 85 steps in 480
 seconds, about 5.6 seconds a step on an emulated processor. The fact is right and the wording is the memory's own: a model this small
 often repeats "I" where it should say "you". That is the first answer of the real model in a booted NeOS; it was started by QEMU and not
-from the ISO through GRUB, so roadmap 5.1 is not closed by it.
+from the ISO through GRUB; that has been done since ([AI.md](AI.md)).
 
 Without a language model (the standard ISO) the same search answers by itself, and says what it is: *"No language model is in this
 build, so this is only what you told me that matches:"*.

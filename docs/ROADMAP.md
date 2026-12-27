@@ -142,8 +142,8 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model. **Part done:** the OS image with the model inside, started by QEMU itself, answered a question from the Engram memory in 480 s, 5.6 s a step emulated ([ENGRAM.md](ENGRAM.md)). Still to do: the same from the ISO through GRUB, and on a real processor | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
-| 5.2 | The Agents tab uses the model to choose tools, with the script as fallback | 20 fixed requests, share answered with the right tool reported | M |
+| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model. **Done in a VM:** started from the ISO through GRUB, VEGA answered a question with the model, 109 steps in 644 s, 5.9 s a step emulated ([AI.md](AI.md), `tests/test_iso_model.py`). Still to do: the same on a real processor, where a step should take about a second | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
+| 5.2 | The Agents tab uses the model to choose tools, with the script as fallback. **Built and measured:** right tool for 16 of 20 fixed requests (12 before one rewording of the prompt), about 2 minutes a request on the build machine. A simple word match gets 18, so by rule 8 the model only proposes and every tool it names waits for Allow ([AGENTS.md](AGENTS.md)). Next: requests it has not seen, and the word match as first chooser (C.3) | 20 fixed requests, share answered with the right tool reported | M |
 | 5.3 | Real inputs for the agents: kernel symbols, services, drivers. Ledger kept on the sealed drive | a forced crash in a named function is named by Quack after a restart | M |
 | 5.4 | Reflex Engine reads the scheduler and memory manager in place of its shell estimates | a CPU-heavy program is read as batch | M |
 | 5.5 | Reflex Engine's proposals applied, inside fixed limits, with an off switch | measured gain in response time over the fixed policy, or it stays off | M |

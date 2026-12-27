@@ -10,7 +10,7 @@ static CHL 192
 static CHT 8192
 static CHN 64
 ; 0 the conversation that waits for the model's answer, or 0; 1 where that answer starts in the transcript
-static CHW 16
+static CHW 32
 
 fn ch_dir make:i64 -> i64
   b = static ATB
@@ -233,6 +233,7 @@ fn ch_send f:i64 s:buf -> i64
     c = static CHW
     c.u64[0] = f
     c.u64[1] = vg_get(2)
+    c.u64[2] = 0
     ret 1
   end
   if agx_paused(w - 1) != 0
@@ -245,12 +246,55 @@ fn ch_send f:i64 s:buf -> i64
     ch_add_key(f, AT_LK_TRY + r - 1)
     ret 0
   end
-  r = agx_run(w - 1)
+  ; the words go to the language model with this agent's tools; without a model the agent's fixed steps run at once
+  r = agx_ask(w - 1, s)
+  if r == 3
+    ch_add_key(f, AT_CH_LATER)
+    ret 0
+  end
+  if r == 5
+    c = static CHW
+    c.u64[0] = f
+    c.u64[1] = 0
+    c.u64[2] = 1
+    ret 1
+  end
+  ret ch_agent_done(f, r)
+endfn
+
+; what an agent's task left behind goes into conversation f. r is its result (agx_run): 1 means it waits for the user
+fn ch_agent_done f:i64 r:i64 -> i64
+  how = agx_how()
+  o = static CHR
+  if r != 1
+    if how == 1
+      ; the proposal was already said when it was made
+      how = 0
+    end
+  end
+  if how == 1
+    ; "The language model proposed the tool journal_read." so the user sees what they are asked to allow
+    b = static ATB
+    n = atext(AT_CH_TOOL)
+    for i 0 n
+      o[i] = b[i]
+    end
+    o[n] = 32
+    n += 1
+    t = slice o n 40
+    n += agx_chosen(t)
+    o[n] = 46
+    n += 1
+    a = slice o 0 n
+    ch_add(f, 60, a)
+  end
   if r == 1
     ch_add_key(f, AT_CH_ASKS)
     ret 2
   end
-  o = static CHR
+  if how == 3
+    ch_add_key(f, AT_CH_FIXED)
+  end
   m = agx_report(o, 1500)
   if m == 0
     ch_add_key(f, AT_CH_NOTHING)
@@ -273,6 +317,23 @@ fn ch_tick
   c = static CHW
   f = c.u64[0]
   if f == 0
+    ret
+  end
+  if c.u64[2] != 0
+    ; an agent's request: the model chooses a tool, the harness runs it, then the report is the answer
+    if agx_thinking() != 0
+      ret
+    end
+    c.u64[0] = 0
+    c.u64[2] = 0
+    if vfs_kind(f) != VKIND_FILE
+      ret
+    end
+    r = 0
+    if agx_pending() != 0
+      r = 1
+    end
+    ch_agent_done(f, r)
     ret
   end
   if vega_busy() != 0

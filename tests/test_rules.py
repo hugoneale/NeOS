@@ -46,6 +46,8 @@ ok(5, 'the one switch: no agent wakes while it is on', V[212] == 0)
 ok(5, 'the one switch: a yes to a waiting question is not taken, nothing is staged, the question stays', V[209] == 1 and V[213] == 9 and V[214] == 6 and V[215] == 0)
 ok(5, 'the switch is in the ledger, and turning it off lets agents work again', V[220] >= 5 and V[218] == 2 and V[219] == 0)
 ok(5, 'installing, removing and staging always ask at the time, whatever the mandate', V[75] == 1 and V[83] == 2 and V[112] == 1)
+ok(8, 'a tool the language model chose is a proposal: nothing runs before the user\'s yes, and a no runs nothing', V[230] == 2 and V[231] == 1 and V[232] == 0 and V[233] == 2 and V[234] == 0)
+ok(8, 'that holds for a tool that only reads too; after a yes it runs once, and the fixed steps run the same tools unasked as before', V[235] == 1 and V[238] == 0 and V[239] == 1 and V[240] == 0 and V[236] == 0 and V[237] == 1)
 still_open(5, 'undo exists for a look VEGA applied and for files in the recycle bin, not yet for every agent action')
 
 # ------------------------------------------------------------------ part 2: the source
@@ -72,11 +74,16 @@ rx = users(r'\brx_get\b')
 ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manager (%s)' % ', '.join(rx), rx == ['apps/tasks.p', 'shell/agentui.p'])
 brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
 ok(6, 'no model code (VEGA, the agents\' model, Bedrock) can approve, or touch the one switch', not brains)
+# the model's answer reaches the harness as one script entry and nothing else: the brain files never run a tool themselves
+direct = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if any(re.search(r'\b(ag_call|ag_exec|ag_dispatch|ag_run|aga_set|agt_set|ag_led_add)\b', l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))]
+ok(6, 'no model code runs a tool, writes the ledger or changes a mandate itself: its answer is one entry in a script the harness checks', not direct)
+lmadd = users(r'\bag_script_add_lm\b', skip=('ai/agent.p',))
+ok(6, 'a model\'s choice enters in one place, marked as the model\'s (%s)' % ', '.join(lmadd), lmadd == ['ai/agent_lm.p'])
 
 # rule 8: a learned part controls nothing today
 pol = users(r'\bstatic SPOL\b')
 ok(8, 'the scheduler\'s policy table is touched by the scheduler alone: the Reflex Engine\'s proposals stay proposals (%s)' % ', '.join(pol), pol == ['kernel/sched.p'])
-still_open(8, 'no learned part has been measured against a baseline yet (releases 10 and 14); until one is, none may control anything')
+still_open(8, 'the language model\'s tool choice was measured (16 of 20 right, a simple word match 18: tests/test_agent_model.py) and stays a proposal; a measurement on unseen requests, and baselines for the Reflex Engine and the habits, are still owed')
 
 # rule 1: the code that writes a partition table and a boot loader exists in the installer image only
 def built_from(script):
