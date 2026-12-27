@@ -125,8 +125,8 @@ endfn
 ; the steps at the left: done ones have a tick, the present one stands on a lit pill
 fn ws_steps x:i64 y:i64 st:i64
   fb = static FB
-  img(I_GMARK, x + 24, y + 28, I_GMARK_W, I_GMARK_H, 256)
-  ws_t(F_SUB, x + 80, y + 32, T_NEOS, 0xffffff)
+  brand(x + 24, y + 26, 1)
+  ws_t(F_SUB, x + 92, y + 33, T_NEOS, 0xffffff)
   for i 0 6
     ry = y + 104 + i * 50
     if i == st
@@ -348,8 +348,8 @@ endfn
 
 fn login_time x:i64 big:i64
   H = gget(G_H)
-  img(I_GMARK, x, 44, I_GMARK_W, I_GMARK_H, 256)
-  ws_t(F_SUB, x + 58, 48, T_NEOS, 0xffffff)
+  brand(x, 40, 1)
+  ws_t(F_SUB, x + 68, 47, T_NEOS, 0xffffff)
   f = F_CLOCK
   asc = F_CLOCK_ASC
   lh = 190
@@ -585,6 +585,7 @@ fn plain_app x:i64 y:i64 w:i64 a:i64
   by = y + 60
   if a == 0
     ws_t(F_H2, bx, by, T_GS0, th_ink())
+    brand(x + w - 28 - I_MARK30_W - 14, by - 4, 1)
     by += 54
     start_line(0, bx, by, 22, PU_BLUE)
     start_line(1, bx, by + 44, 27, PU_VIOLET)
@@ -595,8 +596,13 @@ fn plain_app x:i64 y:i64 w:i64 a:i64
     tile(66, bx, by + 220, 32, PU_AMBER)
   end
   if a == 2
-    edged(bx, y + 60, 420, 38, 8)
+    ; no web engine yet: say so in the middle of the page, not only on a dimmed field
+    bw = w - 56
+    edged(bx, y + 60, bw, 38, 8)
     ws_t(F_BODY, bx + 16, y + 69, T_BROW1, th_muted())
-    ux_off(bx, y + 60, 420, 38, T_NOWEB)
+    ux_off(bx, y + 60, bw, 38, T_NOWEB)
+    tile(2, x + w / 2 - 36, y + 190, 72, PU_BLUE)
+    ws_t(F_ROWT, x + (w - utw(F_ROWT, T_APP0 + 2)) / 2, y + 282, T_APP0 + 2, th_ink())
+    ws_t(F_BODY, x + (w - utw(F_BODY, T_NOWEB)) / 2, y + 314, T_NOWEB, th_muted())
   end
 endfn

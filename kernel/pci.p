@@ -2,6 +2,7 @@
 ; PCT (32 bytes each: word 0 bus/dev/fn, 1 vendor | device << 16, 2 class << 16 | subclass << 8 | prog-if, 3 header type).
 static PCT 8192
 static PCS 128
+static PCB 256
 ; PCS words: 0 function count
 const PCI_MAX 256
 
@@ -80,33 +81,80 @@ fn pci_add bdf:i64 !hw
   st64 s 0 n
 endfn
 
-; scan buses 0..7 (QEMU PC and Q35 put everything on bus 0, bridges on 1+)
-fn pci_scan !hw
-  s = static PCS
-  st64 s 0 0
-  for bus 0 8
-    for dev 0 32
-      b0 = shl bus 8
-      d = shl dev 3
-      b0 = or b0 d
-      id = call pci_r32 b0 0
-      v = and id 0xffff
-      if ne v 0xffff
-        call pci_add b0
-        ht = call pci_r32 b0 0x0c
-        ht = shr ht 16
-        mf = and ht 0x80
-        if ne mf 0
-          for fn_ 1 8
-            bf = or b0 fn_
-            id2 = call pci_r32 bf 0
-            v2 = and id2 0xffff
-            if ne v2 0xffff
-              call pci_add bf
-            end
+; one function: into the table, and when it is a bridge the buses behind it are marked for the scan
+fn pci_visit bdf:i64 !hw
+  call pci_add bdf
+  ht = call pci_r32 bdf 0x0c
+  ht = shr ht 16
+  ht = and ht 0x7f
+  if eq ht 1
+    bb = call pci_r32 bdf 0x18
+    sec = shr bb 8
+    sec = and sec 0xff
+    sub_ = shr bb 16
+    sub_ = and sub_ 0xff
+    if ne sec 0
+      if ult sub_ sec
+        sub_ = sec
+      end
+      m = static PCB
+      k = sec
+      while ule k sub_
+        st8 m k 1
+        k = add k 1
+      end
+    end
+  end
+endfn
+
+fn pci_scan_bus bus:i64 !hw
+  for dev 0 32
+    b0 = shl bus 8
+    d = shl dev 3
+    b0 = or b0 d
+    id = call pci_r32 b0 0
+    v = and id 0xffff
+    if ne v 0xffff
+      call pci_visit b0
+      ht = call pci_r32 b0 0x0c
+      ht = shr ht 16
+      mf = and ht 0x80
+      if ne mf 0
+        for fn_ 1 8
+          bf = or b0 fn_
+          id2 = call pci_r32 bf 0
+          v2 = and id2 0xffff
+          if ne v2 0xffff
+            call pci_visit bf
           end
         end
       end
+    end
+  end
+endfn
+
+; scan bus 0 and every bus behind a bridge, however deep: on a real PC the graphics card, the NVMe drives, the network chips and
+; most USB controllers sit behind bridges, on whatever bus numbers the firmware gave out (PCB: 1 = to scan, 2 = done)
+fn pci_scan !hw
+  s = static PCS
+  st64 s 0 0
+  m = static PCB
+  for i 0 256
+    st8 m i 0
+  end
+  st8 m 0 1
+  loop
+    did = 0
+    for bus 0 256
+      x = ld8 m bus
+      if eq x 1
+        st8 m bus 2
+        call pci_scan_bus bus
+        did = 1
+      end
+    end
+    if eq did 0
+      break
     end
   end
 endfn

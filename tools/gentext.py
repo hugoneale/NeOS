@@ -40,7 +40,7 @@ USER|Neo
 SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
-SHELLV|neosh 0.5
+SHELLV|neosh 0.6
 SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes about a minute.
@@ -68,7 +68,7 @@ FILES2|Pictures
 FILES3|Downloads
 FILES4|Desktop
 TERM1|neos$ uname -a
-TERM2|NeOS 0.5.0 x86_64 P-Type
+TERM2|NeOS 0.6.0 x86_64 P-Type
 SET1|Display
 SET2|Network
 SET3|NeSecure
@@ -87,7 +87,7 @@ VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
 X|X
 MINUS|-
-SHUT|NeOS 0.5.0 lava lamp liquid
+SHUT|NeOS 0.6.0 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
 NOWEB|No browser engine yet
@@ -113,6 +113,16 @@ M_TILE|Tile terminals
 M_NEXTSCR|Next screen     Super+1..4
 M_SENDSCR|Move to next screen
 M_SEARCH|Search apps
+M_SHAKE|Shake to minimise
+SW_GROUP|Snap group
+TV_DESK|Desktop
+TV_NEW|New desktop
+TV_EMPTY|No open windows
+WM_RESTORE|Restore
+WM_MOVE|Move
+WM_SIZE|Size
+WM_MAXI|Maximise
+WM_ALL|On all desktops
 W_NOWIN|Open a window first
 W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet
@@ -171,7 +181,7 @@ SECS|seconds
 OPEN|Open apps
 END|End
 NOTHING|Nothing is open.
-LOAD|Load Mem
+LOAD|Load
 MEM|Mem
 W_MARBLE|Marble gold is a light theme.
 W_DRIVE|This works when NeOS runs from its own drive.

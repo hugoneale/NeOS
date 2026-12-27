@@ -116,6 +116,61 @@ fn ms_now !hw -> i64
   ret t
 endfn
 
+; cycles of the processor's counter in a real millisecond, measured once against the timer chip (channel 2, 10 ms); 0 where
+; that chip does not answer. ms_now above is quick but only near a millisecond; shell/scene.p needs the real one to judge speed
+static MSCAL 16
+fn ms_cycles !hw -> i64
+  c = static MSCAL
+  v = ld64 c 0
+  if ne v 0
+    v = sub v 1
+    ret v
+  end
+  g = inb 0x61
+  g = and g 0xfc
+  g = or g 1
+  outb 0x61 g
+  outb 0x43 0xb0
+  outb 0x42 0x9c
+  outb 0x42 0x2e
+  t0 = rdtsc
+  r = 0
+  loop
+    g = inb 0x61
+    g = and g 0x20
+    t1 = rdtsc
+    d = sub t1 t0
+    if ne g 0
+      r = udiv d 10
+      break
+    end
+    if ugt d 0x100000000
+      break
+    end
+  end
+  ; under 100 MHz or over 20 GHz is not a measurement
+  if ult r 100000
+    r = 0
+  end
+  if ugt r 20000000
+    r = 0
+  end
+  v = add r 1
+  st64 c 0 v
+  ret r
+endfn
+; once a desktop frame: tell the scene how long frames take in real time
+fn scene_clock !hw
+  cy = call ms_cycles
+  if eq cy 0
+    ret
+  end
+  t = rdtsc
+  t = udiv t cy
+  m = call mo_clock
+  call sc_frame m t
+endfn
+
 fn present fb:buf !hw
   fw = call fw_on
   if ne fw 0
@@ -151,7 +206,7 @@ fn present_diff fb:buf shadow:buf !hw
 endfn
 
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right
-static NKST 64
+static NKST 128
 ; KIN: 1 when the NeOS kernel owns the input hardware (PS/2 interrupts, xHCI): keys come from kbd_read, pointers from mouse_read and ptr_read
 static KIN 8
 ; ---- PS/2 mouse (also what a trackpad or a captured VM pointer sends): 3-byte packets on the aux port
@@ -406,6 +461,12 @@ fn kbd_poll !hw -> i64
         if ne lone 0
           ret 255
         end
+        ; Super+comma shows the desktop for as long as Super is held
+        peek = ld64 k 8
+        st64 k 8 0
+        if ne peek 0
+          ret 253
+        end
       end
     end
     if eq rel 0x1d
@@ -413,6 +474,12 @@ fn kbd_poll !hw -> i64
     end
     if eq rel 0x38
       st64 k 5 0
+      ; after Alt+Tab the desktop waits for Alt to be let go
+      tabbed = ld64 k 7
+      st64 k 7 0
+      if ne tabbed 0
+        ret 254
+      end
     end
     if eq rel 0x2a
       st64 k 0 0
@@ -471,6 +538,9 @@ fn kbd_poll !hw -> i64
     if eq sc 0x4d
       ret 203
     end
+    if eq sc 0x47
+      ret 208
+    end
     ret 0
   end
   if eq sc 0x1c
@@ -483,6 +553,10 @@ fn kbd_poll !hw -> i64
     ret 27
   end
   if eq sc 0x0f
+    al = ld64 k 5
+    if ne al 0
+      st64 k 7 1
+    end
     ret 9
   end
   if eq sc 0x42
@@ -496,6 +570,12 @@ fn kbd_poll !hw -> i64
   end
   if eq sc 0x3e
     ret 207
+  end
+  if eq sc 0x33
+    su = ld64 k 3
+    if ne su 0
+      st64 k 8 1
+    end
   end
   a = static KMAP
   shf = ld64 k 0

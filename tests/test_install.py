@@ -10,7 +10,7 @@ import nesecure_ref as ns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(ROOT, 'build')
 PW = b'correct horse battery'
-MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/grub.cfg', 'inst/neos.bin', 'assets.pak', 'bedrock.img', 'inst/bootx64.efi']
+MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/neos.bin.sig', 'inst/neos.bin', 'assets.pak', 'bedrock.img', 'inst/bootx64.efi', 'inst/secureboot.cer']
 fails = 0
 def check(ok, what):
     global fails
@@ -140,15 +140,17 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
     core = open(os.path.join(B, 'inst/grub-core.bin'), 'rb').read()
     d.seek(34 * 512); check(d.read(len(core)) == core, 'GRUB core image in the BIOS boot partition')
     off = '%s@@%d' % (img, 2048 * 512)
-    ls = sh('mdir', '-i', off, '-/', '::')
-    check('NEOS' in ls.stdout and 'GRUB' in ls.stdout and 'CFG' in ls.stdout.upper(), 'FAT16 holds /boot/neos.bin and /boot/grub/grub.cfg')
+    ls = sh('mdir', '-i', off, '-/', '-b', '::').stdout.split()
+    check(sorted(x.lower() for x in ls if not x.endswith('/')) == ['::/boot/neos.bin', '::/boot/neos.bin.sig', '::/efi/boot/bootx64.efi', '::/neos.cer'],
+          'FAT16 holds GRUB for UEFI, the OS image, its signature and the certificate, and nothing else: no configuration file for GRUB to obey')
     with tempfile.TemporaryDirectory() as t:
-        subprocess.run(['mcopy', '-i', off, '::boot/neos.bin', t + '/k'], check=True)
-        subprocess.run(['mcopy', '-i', off, '::boot/grub/grub.cfg', t + '/c'], check=True)
-        check(open(t + '/k', 'rb').read() == open(os.path.join(B, 'inst/neos.bin'), 'rb').read(), '/boot/neos.bin is the OS image')
-        subprocess.run(['mcopy', '-i', off, '::EFI/BOOT/BOOTX64.EFI', t + '/e'], check=True)
-        check(open(t + '/e', 'rb').read() == open(os.path.join(B, 'inst/bootx64.efi'), 'rb').read(), '/EFI/BOOT/BOOTX64.EFI is GRUB for UEFI')
-        check(open(t + '/c', 'rb').read() == open(os.path.join(B, 'inst/grub.cfg'), 'rb').read(), '/boot/grub/grub.cfg')
+        for path, name, what in (('boot/neos.bin', 'neos.bin', 'the OS image'), ('boot/neos.bin.sig', 'neos.bin.sig', "its signature"),
+                                 ('EFI/BOOT/BOOTX64.EFI', 'bootx64.efi', 'GRUB for UEFI'), ('NEOS.CER', 'secureboot.cer', 'the Secure Boot certificate')):
+            r = sh('mcopy', '-i', off, '::' + path, t + '/f')
+            check(r.returncode == 0 and open(t + '/f', 'rb').read() == open(os.path.join(B, 'inst', name), 'rb').read(), '/%s is %s' % (path, what))
+            if r.returncode == 0: os.remove(t + '/f')
+        subprocess.run(['mcopy', '-i', off, '::boot/neos.bin', t + '/neos.bin'], check=True); subprocess.run(['mcopy', '-i', off, '::boot/neos.bin.sig', t + '/neos.bin.sig'], check=True)
+        check(sh(sys.executable, os.path.join(ROOT, 'tools/bootkeys.py'), 'verify', t + '/neos.bin').returncode == 0, 'the signature on the drive is this build\'s signature of the OS image on the drive')
     base = 34816 * 512
     d.seek(base); h = d.read(512)
     check(h[:8] == b'NESECV01' and ns.parse_header(h)['nsec'] == ns.NSEC, 'NeSecure header, 4096-sector volume')
@@ -248,4 +250,4 @@ def main():
         old_table(img); boot_installed(kind, img, old=True)
     print('FAILED %d' % fails if fails else 'all install checks passed')
     sys.exit(1 if fails else 0)
-main()
+if __name__ == '__main__': main()        # tests/test_rules.py imports the Serial class above

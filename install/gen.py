@@ -32,7 +32,8 @@ def main():
         o.append('  call cputs t %d' % len(b))
         o.append('endfn\n')
     # FAT16 8.3 names: 8 bytes in one word, the 3-byte extension in another
-    for nm, base, ext in [('BOOT', b'BOOT', b''), ('GRUB', b'GRUB', b''), ('GRUBCFG', b'GRUB', b'CFG'), ('NEOSBIN', b'NEOS', b'BIN'),
+    for nm, base, ext in [('BOOT', b'BOOT', b''), ('GRUB', b'GRUB', b''), ('NEOSSIG', b'NEOSBI~1', b'SIG'), ('NEOSBIN', b'NEOS', b'BIN'),
+                          ('NEOSCER', b'NEOS', b'CER'),
                           ('EFI', b'EFI', b''), ('BOOTX64', b'BOOTX64', b'EFI'),
                           ('DOT', b'.', b''), ('DOTDOT', b'..', b'')]:
         o.append('const NM_%s0 0x%x' % (nm, int.from_bytes(base.ljust(8, b' '), 'little')))
@@ -41,6 +42,16 @@ def main():
     def put(off, bs):
         for i, c in enumerate(bs): o.append('  st8 b %d %d' % (off + i, c))
     put(3, b'NEOSINST'); put(43, b'NEOS BOOT  '); put(54, b'FAT16   ')
+    o.append('endfn\n')
+    # the signature's name has two dots, which only a long-name entry can say: one entry in front of the short one, bound to it by a checksum
+    short = b'NEOSBI~1SIG'; ck = 0
+    for ch in short: ck = ((ck >> 1) | (ck << 7 & 0x80)) + ch & 0xff
+    nm = 'neos.bin.sig'.encode('utf-16-le') + b'\0\0'
+    lfn = bytes([0x41]) + nm[:10] + bytes([0x0f, 0, ck]) + nm[10:22] + b'\0\0' + nm[22:26]
+    assert len(lfn) == 32
+    o.append('fn fat_lfn b:buf off:i64 !hw')
+    for i, c in enumerate(lfn):
+        if c: o.append('  x = add off %d' % i); o.append('  st8 b x %d' % c)
     o.append('endfn\n')
     o.append('fn gpt_name b:buf off:i64 i:i64 !hw')
     for i, nm in enumerate((b'NeOS start', b'NeOS', b'BIOS boot')):
@@ -52,7 +63,7 @@ def main():
     for i, c in enumerate(b'NEOS-VOL sector '):
         o.append('  x = add off %d' % i); o.append('  st8 b x %d' % c)
     o.append('endfn\n')
-    # grub.cfg is a module; PS/2 set 1 make code -> ASCII
+    # PS/2 set 1 make code -> ASCII
     n = {0x02:'1!',0x03:'2@',0x04:'3#',0x05:'4$',0x06:'5%',0x07:'6^',0x08:'7&',0x09:'8*',0x0a:'9(',0x0b:'0)',0x0c:'-_',0x0d:'=+',
          0x10:'qQ',0x11:'wW',0x12:'eE',0x13:'rR',0x14:'tT',0x15:'yY',0x16:'uU',0x17:'iI',0x18:'oO',0x19:'pP',0x1a:'[{',0x1b:']}',
          0x1e:'aA',0x1f:'sS',0x20:'dD',0x21:'fF',0x22:'gG',0x23:'hH',0x24:'jJ',0x25:'kK',0x26:'lL',0x27:';:',0x28:"'" + '"',0x29:'`~',

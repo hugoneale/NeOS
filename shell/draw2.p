@@ -180,25 +180,49 @@ fn veil x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
   end
 endfn
 
-; how high something floats: 1 a card on a sheet, 2 a window at rest, 3 the window in use or a panel, 4 a menu, the drawer or a dialogue.
-; Two shadows: a wide soft one from the room, and a tight dark one where the edge meets what is under it
+; how high something floats: 1 a card on a sheet, 2 a window at rest, 3 the window in use or a panel, 4 a menu, the drawer or a dialogue,
+; 5 a window in the hand.
 fn raise x:i64 y:i64 w:i64 h:i64 r:i64 lv:i64
+  raise_at(x, y, w, h, r, lv * 16)
+endfn
+static RZT 32
+; between a at level n and b at level n + 1
+fn rz_mix a:i64 b:i64 f:i64 -> i64
+  ret a + (b - a) * f / 16
+endfn
+; one number of the wide shadow at height z (sixteenths of a level): k 0 how far down, 1 how wide, 2 how dark
+fn rz_at k:i64 z:i64 -> i64
+  t = static RZT
+  if t.u64[0] == 0
+    t.u64[0] = 6 | (20 << 16) | (66 << 32)
+    t.u64[1] = 12 | (34 << 16) | (96 << 32)
+    t.u64[2] = 18 | (48 << 16) | (120 << 32)
+    t.u64[3] = 26 | (64 << 16) | (132 << 32)
+  end
+  z = clamp(z, 32, 80)
+  n = (z - 32) / 16
+  if n > 2
+    n = 2
+  end
+  sh = k * 16
+  ret rz_mix((t.u64[n] >> sh) & 0xffff, (t.u64[n + 1] >> sh) & 0xffff, z - 32 - n * 16)
+endfn
+; the same for any height in between, z in sixteenths of a level (shell/scene.p moves windows between levels on a spring).
+; Two shadows: a wide soft one from the room, which falls further, spreads and darkens with the height, and a tight dark one where
+; the edge meets what is under it, which fades as the thing leaves the ground
+fn raise_at x:i64 y:i64 w:i64 h:i64 r:i64 z:i64
   fb = static FB
   fx_rect(x, y, w, h, r)
-  if lv == 1
+  if z < 32
     glass_shadow(fb, 2, 6, 34)
     ret
   end
-  if lv == 2
-    glass_shadow(fb, 6, 20, 66)
+  glass_shadow(fb, rz_at(0, z), rz_at(1, z), rz_at(2, z))
+  near = 70
+  if z > 64
+    near = 70 - (z - 64) * 5 / 2
   end
-  if lv == 3
-    glass_shadow(fb, 12, 34, 96)
-  end
-  if lv >= 4
-    glass_shadow(fb, 18, 48, 120)
-  end
-  glass_shadow(fb, 2, 5, 70)
+  glass_shadow(fb, 2, 5, near)
 endfn
 
 ; what turns a sheet of glass of opacity a (0..256) into something to read from: it lets the lava through at the top, where only the
@@ -257,4 +281,35 @@ fn veil_side x:i64 y:i64 w:i64 h:i64 ca:i64
     end
     i += n
   end
+endfn
+
+; the NeOS mark, flat crimson on a pale tile, so it is the same red on every wallpaper. k: 0 for a bar (44 x 34), 1 beside a
+; heading (54 x 42), 2 large (144 x 110). The mark itself is assets/src/neos-mark-flat.svg and is never recoloured
+fn brand x:i64 y:i64 k:i64
+  o = I_MARK22
+  w = I_MARK22_W
+  h = I_MARK22_H
+  px = 7
+  py = 6
+  r = 10
+  if k == 1
+    o = I_MARK30
+    w = I_MARK30_W
+    h = I_MARK30_H
+    r = 12
+  end
+  if k == 2
+    o = I_MARK86
+    w = I_MARK86_W
+    h = I_MARK86_H
+    px = 14
+    py = 12
+    r = 24
+  end
+  tw = w + 2 * px
+  th = h + 2 * py
+  raise(x, y, tw, th, r, 1)
+  rrect(x, y, tw, th, pk(r, 0xfffafa, 256))
+  veil(x, y, tw, th, r, 26 << 24 | 0xc98a96)
+  img(o, x + px, y + py, w, h, 256)
 endfn

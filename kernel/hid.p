@@ -10,8 +10,8 @@ static HIDMAP 512
 static PTR 2048
 static PTS 64
 ; PTS words: 0 head, 1 tail, 2 events pushed
-static HF 24576
-; HF per slot 24 fields x 8 words: 0 usage (page << 16 | usage), 1 bit offset, 2 bit size, 3 logical min, 4 logical max,
+static HF 98304
+; HF per unit (64 of them) 24 fields x 8 words: 0 usage (page << 16 | usage), 1 bit offset, 2 bit size, 3 logical min, 4 logical max,
 ;   5 flags (bit 2 = relative), 6 report id, 7 finger index + 1 (0 = not in a finger collection)
 static HPA 512
 ; HPA parser state: 0 page, 1 lmin, 2 lmax, 3 size, 4 count, 5 rid, 6 usage count, 7 umin, 8 umax, 9 finger, 10 depth,

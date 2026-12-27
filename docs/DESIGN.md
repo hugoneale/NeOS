@@ -198,6 +198,10 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 - A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
   and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.
 - The agent characters and the NeOS mark are illustrations. They keep their own colours.
+- **The logo** is one drawing, the flat crimson mark (`assets/src/neos-mark-flat.svg`), always on a pale rounded tile, so that it reads on dark
+  glass, on lava and on marble alike. `brand(x, y, k)` draws it: k 0 in a bar (44 x 34), k 1 beside a heading (54 x 42), k 2 on the start menu
+  (144 x 110). It stands bare only on a light sheet, as on the drive password. The glass sculpture is the wallpaper, never the logo.
+- A menu entry starts with a line icon in the ink colour, in the same place in every menu, so that words line up.
 
 | tile | apps |
 |---|---|
@@ -225,6 +229,10 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | graph | thin line in the bar colour with a soft fill, last 60 samples, the current value in words beside it |
 | list row | 34 to 44 high; selected = a quiet grey, plus a 3 px marker in high contrast |
 | column head | small, muted; a press sorts, an arrow shows how |
+| settings group | a caption, then one white card with a row per setting (`grp`, `grow`): name and one line of explanation at the left, its one control at the right, thin lines between rows. What belongs to a choice stands in the row of that choice |
+| menu | nearly solid, 32 px a row; icon, words, shortcut at the right; the entry under the pointer is lit, one that cannot be used now is pale and says why |
+| lifted card | white, thin edge, a soft shadow under it (`lifted`): buttons, quick settings tiles, rows in a panel that open something |
+| empty chat | the picture of who listens, one sentence, up to three suggestions that work today. A press fills the field, it sends nothing |
 | switch | 46 x 26, takes effect at once |
 | window buttons | minimise and maximise are plain glyphs that lift under the pointer; close is a red disc. Areas 44 x 32 |
 
@@ -239,7 +247,7 @@ processes alone.
 | layer | tint opacity | note |
 |---|---|---|
 | content and sidebars | 92 % or more | where reading happens |
-| panels, drawer, window frame | 80 to 92 % | blurred backdrop |
+| panels, drawer, menus, window frame | 90 to 96 % | blurred backdrop; a window that is not in front may go down to 90 %. Less than that turned grey over dark lava |
 | bars | 60 to 75 %, dark tint | white text, 4.5:1 over the brightest lava |
 
 Backdrops are blurred once and reused while nothing behind them moves much. A theme ships only when `tests/test_contrast.py` passes. It also
@@ -278,6 +286,11 @@ one light thing, so it is found at once.
 | 1500 to 1799 | 460 | 72 | 250 px | picture, name, what they do |
 | less | 420 | 56 | 150 px | picture, name |
 
+**Bedrock and the start-up Terminal** belong to the family. A dark bar at the top carries the logo, the name of the screen and two facts; a
+pill at the foot tells the keys that work now. Bedrock: one light sheet with a row per agent (character, name, what it found, a sign), a band
+with the verdict, green or amber and always in words, "Check again" and the filled "Start NeOS"; the raw log beside it on dark glass. The
+Terminal: tiles of deep, nearly solid colour, the one that has the keyboard outlined in crimson.
+
 Only things that are safe for a stranger to see stand here: no messages, events or file names.
 
 ### The pointer
@@ -309,6 +322,7 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 - Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
 - One name per thing: Files, Recycle bin, Hive, System resources, Task Manager, VEGA.
 - Errors say what happened and what to do next. Empty places say what goes there and offer the action.
+- Sentence case everywhere, from the start menu on. No capitals or wide letters for effect, no slogans.
 - British spelling. No full stop after a one-line label.
 
 ## 12. Accessibility
@@ -338,6 +352,7 @@ Agents may restyle and replace parts of the interface, within these limits.
 - [ ] Works as a panel and as a window, if it is a tool
 - [ ] Every control does something, answers within 100 ms, and has hover, pressed, focus and disabled states
 - [ ] Every number is measured
+- [ ] On a short panel nothing is cut or covered: rows stand closer or lose their second line, no item goes missing
 - [ ] Empty, long-text, many-items and 1280 x 720 looked at, in every theme
 - [ ] Contrast, controls, keyboard, layout and frame tests pass
 

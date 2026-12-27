@@ -60,7 +60,9 @@ const GT_FL1 16
 const GT_FLOW 17
 const GT_LIGHT 18
 const GT_WAY 20
-const GT_N 24
+; the lamp before it sways
+const GT_LAMP 24
+const GT_N 25
 ; where glyphs and images went in their atlas: open addressing, asset offset + 1 << 32 | x << 16 | y
 const GA_N 4096
 static GQA 32768
@@ -383,11 +385,19 @@ endfn
 fn gq_thumb i:i64
   if ((gq_get(17) >> i) & 1) == 0
     gq_set(17, gq_get(17) | (1 << i))
-    gq_up(GT_THUMB, i * 48256, i * 104, (116 << 16) | 104, 464)
+    gq_up(GT_THUMB, i * 104 * 4320, i * 104, (116 << 16) | 104, 4320)
   end
   k = gq_quad(fxget(FX_RX), fxget(FX_RY), fxget(FX_RW), fxget(FX_RH), GK_THUMB)
   gq_shape(k)
   gq_put(k + 6, i * 104)
+endfn
+; a small picture of a window from the same texture at cx cy, shrunk k / 1024 pixels of it to one, in the current fx_rect
+fn gq_winthumb cx:i64 cy:i64 k:i64
+  q = gq_quad(fxget(FX_RX), fxget(FX_RY), fxget(FX_RW), fxget(FX_RH), GK_THUMB)
+  gq_shape(q)
+  gq_put(q + 6, cy)
+  gq_put(q + 7, cx)
+  gq_put(q + 14, k)
 endfn
 ; picture i has changed: send it again when it is next drawn
 fn gq_thumb_new i:i64
@@ -416,6 +426,8 @@ fn gq_lamp y0:i64 ox:i64 oy:i64
     gq_set(16, 1)
     gq_up(GT_GUESS, lv_part(0), 0, (768 << 16) | 36, 768)
     f.u64[7] = 3
+    ; a card that starts, or starts again, has no picture of the lamp to keep
+    gq_set(26, 1)
   end
   for i 0 2
     if (f.u64[7] >> i & 1) != 0

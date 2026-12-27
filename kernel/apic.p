@@ -11,7 +11,7 @@ const LA_INIT 0xe0
 const LA_CUR 0xe4
 const LA_DIV 0xf8
 static LAC 64
-; LAC words: 0 present, 1 counts per 10 ms, 2 ticks per second wanted
+; LAC words: 0 present, 1 counts per 10 ms, 2 ticks per second wanted, 3 measured without the old PC timer
 
 fn lapic_present -> i64 !hw
   x = cpuid 1 3
@@ -52,34 +52,95 @@ fn lapic_id -> i64 !hw
 endfn
 
 ; measure the timer over 10 PIT ticks (100 ms at 100 Hz): the result is counts per 10 ms
+; wait until the old PC timer has ticked up to `until`; 0 when it does not tick at all (newer Intel laptops switch it off)
+fn pit_wait until:i64 -> i64 !hw
+  t0 = rdtsc
+  loop
+    now = call kst_get 0
+    if uge now until
+      ret 1
+    end
+    late = call waited t0 2
+    if ne late 0
+      ret 0
+    end
+    sti
+    pause
+  end
+  ret 0
+endfn
+
+; the processor's own clock rate in ticks per second, as the processor reports it (leaf 0x15, else 0x16); 0 when it does not say
+fn tsc_hz_cpuid -> i64 !hw
+  mx = cpuid 0 0
+  r = 0
+  if uge mx 0x15
+    den = cpuid 0x15 0
+    num = cpuid 0x15 1
+    hz = cpuid 0x15 2
+    if ne den 0
+      if ne num 0
+        if ne hz 0
+          r = mul hz num
+          r = udiv r den
+        end
+      end
+    end
+  end
+  if eq r 0
+    if uge mx 0x16
+      mhz = cpuid 0x16 0
+      mhz = and mhz 0xffff
+      r = mul mhz 1000000
+    end
+  end
+  ret r
+endfn
+
+; counts of the LAPIC timer in 10 ms, measured against the old PC timer; where that one is switched off, against the
+; processor's clock at the rate the processor reports, and failing that a guess for a 3 GHz clock so that the system still starts
 fn lapic_calibrate -> i64 !hw
   l = mmio LAPIC
+  c = static LAC
   t0 = call kst_get 0
   t1 = add t0 1
-  loop
-    now = call kst_get 0
-    if uge now t1
-      break
+  ok = call pit_wait t1
+  if ne ok 0
+    t1 = call kst_get 0
+    st32 l LA_INIT 0xffffffff
+    t2 = add t1 10
+    ok = call pit_wait t2
+    cur = ld32 l LA_CUR
+    st32 l LA_INIT 0
+    if ne ok 0
+      used = sub 0xffffffff cur
+      r = udiv used 10
+      st64 c 1 r
+      ret r
     end
-    sti
-    hlt
   end
-  t1 = call kst_get 0
+  hz = call tsc_hz_cpuid
+  if eq hz 0
+    hz = 3000000000
+  end
+  st64 c 3 1
+  want = udiv hz 100
   st32 l LA_INIT 0xffffffff
-  t2 = add t1 10
+  ts = rdtsc
   loop
-    now = call kst_get 0
-    if uge now t2
+    t = rdtsc
+    t = sub t ts
+    if uge t want
       break
     end
-    sti
-    hlt
+    pause
   end
   cur = ld32 l LA_CUR
   st32 l LA_INIT 0
-  used = sub 0xffffffff cur
-  r = udiv used 10
-  c = static LAC
+  r = sub 0xffffffff cur
+  if eq r 0
+    r = 1
+  end
   st64 c 1 r
   ret r
 endfn

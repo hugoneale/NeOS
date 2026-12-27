@@ -19,11 +19,13 @@ fi
 python3 tools/mb2wrap.py build/iso/boot/neboot.bin build/iso/boot/neboot.tmp && mv build/iso/boot/neboot.tmp build/iso/boot/neboot.bin
 # the installer: its own multiboot kernel plus the payload it writes to a disk, loaded by GRUB as modules (order matters)
 tools/build-installer.sh
-python3 tools/mkgrub.py build/inst
+mkdir -p build/inst
 python3 tools/mb2wrap.py build/neos-os.bin build/inst/neos.bin
+# GRUB for the installed drive, with NeOS's public key inside, and the signature it asks of neos.bin (docs/SECURITY.md)
+python3 tools/mkgrub.py build/inst
 mkdir -p build/iso/install
 python3 tools/mb2wrap.py build/installer.bin build/iso/install/installer.bin
-cp build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/grub.cfg build/inst/bootx64.efi build/inst/neos.bin build/assets.pak build/bedrock.img build/iso/install/
+cp build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/neos.bin.sig build/inst/bootx64.efi build/inst/neos.bin build/inst/secureboot.cer build/assets.pak build/bedrock.img build/iso/install/
 # the firmware's own choice can be as small as 800 x 600, so the sizes are asked for one after the other, 1920 x 1080 first.
 # They come after multiboot2, which sets gfxpayload itself: to the one size in the kernel's header, or else what the firmware has
 cat > build/iso/boot/grub/grub.cfg <<'EOF'
@@ -41,11 +43,17 @@ menuentry "Install NeOS to a disk" {
   if [ "$grub_platform" = "efi" ]; then set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,auto; else set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,text; fi
   module2 /install/grub-mbr.bin
   module2 /install/grub-core.bin
-  module2 /install/grub.cfg
+  module2 /install/neos.bin.sig
   module2 /install/neos.bin
   module2 /install/assets.pak
   module2 /install/bedrock.img
   module2 /install/bootx64.efi
+  module2 /install/secureboot.cer
+  boot
+}
+# for a PC where something does not work: the kernel's log and a list of the hardware on the screen, to photograph
+menuentry "NeOS with the start-up log (for a first try on a PC)" {
+  if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin bootlog; set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,auto; else multiboot /boot/neboot.bin bootlog; fi
   boot
 }
 EOF

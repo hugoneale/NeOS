@@ -1,6 +1,7 @@
 ; sim_linux.p: run the real shell as a Linux program. Reads a script on stdin, one command per line:
 ;   M x y | D x y | U x y     pointer move, button down, button up
 ;   K code mods               key
+;   X x y                     the right button goes down
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
@@ -8,6 +9,7 @@
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   C hhmm                    the time of day (the simulator has no clock without it)
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -147,17 +149,6 @@ fn rd_all -> i64 !os
   ret n
 endfn
 
-fn dec4 o:buf at:i64 v:i64
-  d = 1000
-  for i 0 4
-    q = udiv v d
-    q = urem q 10
-    q = add q 48
-    j = add at i
-    st8 o j q
-    d = udiv d 10
-  end
-endfn
 
 fn emit_ppm fb:buf !os
   o = static PPM
@@ -203,18 +194,24 @@ fn emit_ppm fb:buf !os
   end
 endfn
 
+fn dec4 o:buf at:i64 v:i64
+  d = 1000
+  for i 0 4
+    q = udiv v d
+    q = urem q 10
+    q = add q 48
+    j = add at i
+    st8 o j q
+    d = udiv d 10
+  end
+endfn
+
 fn fail line:i64 !os
   b = static OUTB
   st8 b 0 70
-  d = urem line 10
-  d = add d 48
-  t = udiv line 10
-  t = urem t 10
-  t = add t 48
-  st8 b 1 t
-  st8 b 2 d
-  st8 b 3 10
-  s = slice b 0 4
+  call dec4 b 1 line
+  st8 b 5 10
+  s = slice b 0 6
   r = syscall 1 2 s
 endfn
 
@@ -390,6 +387,10 @@ fn main -> i64 !os
     if eq op 75
       call shell_event 4 a bb
     end
+    if eq op 88
+      ; X x y: the right button goes down
+      call shell_event 5 a bb
+    end
     if eq op 84
       call sim_clock
       call shell_tick
@@ -472,6 +473,17 @@ fn main -> i64 !os
         call sys_set a bb
       end
     end
+    if eq op 90
+      ; Z ms n: n frames of ms each for the governor; Z 0 n: level n - 1 by hand, n 0 gives the choice back
+      if eq a 0
+        lv = sub bb 1
+        call sc_pin lv
+      else
+        for i 0 bb
+          call sc_feed a
+        end
+      end
+    end
     if eq op 70
       ; F: which control has the keyboard focus, "F dddd" to stderr
       o = static HOUT
@@ -534,6 +546,31 @@ fn main -> i64 !os
       if eq a 18
         ; E 18 word value: a word of the shell's state (G_*)
         v = call gget bb
+      end
+      if eq a 21
+        ; E 21 cell value: what lies over the desktop (OV_ in shell/snap.p)
+        v = call ov bb
+      end
+      if eq a 22
+        ; E 22 0 value: the virtual screen that shows; E 22 1: how many there are
+        v = call wm_screen_now
+        if eq bb 1
+          v = call scr_count
+        end
+      end
+      if eq a 24
+        ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
+        v = call sc_get bb
+      end
+      if eq a 25
+        ; E 25 window value: how high it floats, in sixteenths of a level
+        v = add mo.win_z bb
+        v = call mo_px v
+      end
+      if eq a 23
+        ; E 23 window value: its snap group
+        v = call grp_of bb
+        v = call grp_size v
       end
       if lt a 8
         f = a
