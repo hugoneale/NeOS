@@ -497,6 +497,79 @@ fn main -> i64 !os
   st64 led 5 x
   r = call ag_led_verify
   call val 157 r
+
+  ; ---- 14 the rules (docs/RULES.md, tests/test_rules.py)
+  call flush
+  for id 1 7
+    call ag_sleep id
+  end
+  ru_m = 0
+  for id 1 7
+    ru_x = call aga id AGA_MAND
+    ru_m = add ru_m ru_x
+  end
+  call val 199 ru_m
+  r = call ag_wake AG_ECHO
+  r = call ag_wake AG_KESTREL
+  ; rule 4: the entry is in the ledger before the tool runs, and the result after it
+  ru_n0 = call ag_led_count
+  r = call run1 AG_ECHO TL_ECHO 3 0
+  r = call ag_led_get ru_n0 4
+  call val 200 r
+  ru_n1 = add ru_n0 1
+  r = call ag_led_get ru_n1 4
+  call val 201 r
+  ; a ledger with no room left: the call is refused, not run unrecorded
+  call ag_task_begin AG_ECHO
+  ru_keep = call ag_g AGS_LCOUNT
+  call ag_s AGS_LCOUNT LED_MAX
+  ru_c0 = call agt TL_ECHO AGT_CALLS
+  r = call ag_call AG_ECHO TL_ECHO 4 0
+  call val 202 r
+  ru_c1 = call agt TL_ECHO AGT_CALLS
+  ru_c1 = sub ru_c1 ru_c0
+  call val 203 ru_c1
+  call ag_s AGS_LCOUNT ru_keep
+  ; rule 5: one switch stops every agent. A question is waiting when it goes on
+  r = call run1 AG_KESTREL TL_STAGE 0 0
+  call val 209 r
+  ru_s0 = call ak_staged_len
+  call ag_stop_all 1
+  call ag_task_begin AG_ECHO
+  ru_c0 = call agt TL_ECHO AGT_CALLS
+  r = call ag_call AG_ECHO TL_ECHO 5 0
+  call val 210 r
+  ru_c1 = call agt TL_ECHO AGT_CALLS
+  ru_c1 = sub ru_c1 ru_c0
+  call val 211 ru_c1
+  r = call ag_wake AG_QUACK
+  call val 212 r
+  r = call ag_approve 1
+  call val 213 r
+  r = call ag_pending
+  call val 214 r
+  ru_s1 = call ak_staged_len
+  ru_s1 = sub ru_s1 ru_s0
+  call val 215 ru_s1
+  r = call run1 AG_ECHO TL_ECHO 6 0
+  call val 216 r
+  r = call ag_stopped
+  call val 217 r
+  call ag_stop_all 0
+  r = call ag_approve 0
+  call val 218 r
+  r = call run1 AG_ECHO TL_ECHO 7 0
+  call val 219 r
+  r = call ag_led_tally LV_STOPPED 0
+  call val 220 r
+  r = call ag_led_verify
+  call val 221 r
+  ru_m = 0
+  for id 1 7
+    ru_x = call aga id AGA_MAND
+    ru_m = add ru_m ru_x
+  end
+  call val 222 ru_m
   call flush
   ret 0
 endfn

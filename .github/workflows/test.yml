@@ -27,6 +27,7 @@ jobs:
           - {name: restart, run: "python3 tests/test_os.py"}
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
+          - {name: rules, run: "python3 tests/test_rules.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

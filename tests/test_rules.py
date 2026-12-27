@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""The eight rules of docs/RULES.md, each checked as far as it can be checked today. What a rule still lacks is listed in
+docs/RULES.md and printed here as 'OPEN', so that a pass is never read as more than it is.
+  part 1  the agent harness as a Linux program (build/agent-test, the same run as tests/test_agents.py)
+  part 2  the source: who may approve, who may set a mandate, what each image is built from
+  part 3  the installer in QEMU: nothing is written to a drive before the user has typed ERASE
+  part 4  the desktop in QEMU with a network: every packet it sends is recorded, and none leaves the local network
+Run: python3 tests/test_rules.py [--quick]      --quick: parts 1 and 2 only (seconds; parts 3 and 4 take some minutes)"""
+import hashlib, os, re, struct, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+PTYPE = os.environ.get('PTYPE', '../P-Language')
+env = dict(os.environ, PTYPE=PTYPE)
+QUICK = '--quick' in sys.argv
+fails = []
+def ok(rule, name, cond):
+    print('%s rule %d: %s' % ('PASS' if cond else 'FAIL', rule, name), flush=True)
+    if not cond: fails.append(name)
+def still_open(rule, what): print('OPEN rule %d: %s' % (rule, what), flush=True)
+
+# ------------------------------------------------------------------ part 1: the harness
+subprocess.run(['tools/build_agents.sh'], check=True, env=env, stdout=subprocess.DEVNULL)
+out = subprocess.run(['build/agent-test'], capture_output=True, check=True).stdout.decode()
+V = {int(m[1]): int(m[2]) for m in re.finditer(r'^V (\d+) (-?\d+)$', out, re.M)}
+R = {int(m[1]): m[2] for m in re.finditer(r'^R (\d+)\n(.*?)\n?^\.$', out, re.M | re.S)}
+
+ok(2, 'a draft that has not passed the test gate is not staged, even when the user approves', V[112] == 1 and V[113] == 0 and 'not passed the gate' in R[114] and V[115] == 0)
+ok(2, 'a draft changed after the gate is refused at staging', 'changed after the gate' in R[120])
+ok(2, 'staging waits for the user: a no stages nothing, a yes stages it for the inactive slot', V[121] == 0 and 'staged for the inactive slot' in R[122] and V[123] > 1000)
+ok(2, 'a package whose contents do not match its hash is refused after approval too', V[82] == 0 and 'does not match its SHA-256' in R[81])
+still_open(2, 'there is no inactive slot on the drive and no trial boot yet (roadmap 5.10); staging ends in memory')
+
+ok(3, 'an agent is refused a tool two levels above its mandate, and any tool of another agent', V[20] == 2 and V[21] == 4)
+ok(3, 'a tool one level above the mandate asks the user and runs only after a yes', V[75] == 1 and V[78] == 0 and V[83] == 2)
+ok(3, 'no mandate changed during the whole run (sum of the six: %d before, %d after)' % (V[199], V[222]), V[199] == V[222] == 16)
+still_open(3, 'a grant with a scope and an expiry does not exist yet (release 14); today a mandate is a fixed level set at build time')
+
+ok(4, 'a tool call is written to the ledger before the tool runs, and its result after', V[200] == 3 and V[201] == 8)
+ok(4, 'with no room left in the ledger the call is refused, not run unrecorded', V[202] == 5 and V[203] == 0)
+ok(4, 'a rewritten ledger entry is found, and the chain is whole at the end of the run', V[156] == 2 and V[157] == 0 and V[221] == 0)
+still_open(4, 'the ledger lives in memory and is lost at shut down; keeping it on the sealed drive is roadmap 5.3')
+
+ok(5, 'the one switch: no tool runs while it is on (status 9, the tool was not called)', V[210] == 9 and V[211] == 0 and V[216] == 9 and V[217] == 1)
+ok(5, 'the one switch: no agent wakes while it is on', V[212] == 0)
+ok(5, 'the one switch: a yes to a waiting question is not taken, nothing is staged, the question stays', V[209] == 1 and V[213] == 9 and V[214] == 6 and V[215] == 0)
+ok(5, 'the switch is in the ledger, and turning it off lets agents work again', V[220] >= 5 and V[218] == 2 and V[219] == 0)
+ok(5, 'installing, removing and staging always ask at the time, whatever the mandate', V[75] == 1 and V[83] == 2 and V[112] == 1)
+still_open(5, 'undo exists for a look VEGA applied and for files in the recycle bin, not yet for every agent action')
+
+# ------------------------------------------------------------------ part 2: the source
+def src(path): return open(path).read()
+def files(*dirs):
+    for d in dirs:
+        for f in sorted(os.listdir(d)):
+            if f.endswith('.p'): yield os.path.join(d, f)
+CODE = list(files('ai', 'apps', 'shell', 'boot', 'kernel', 'gpu', 'install', 'user'))
+def users(pattern, skip=()):
+    rx = re.compile(pattern)
+    return sorted({f for f in CODE if f not in skip and any(rx.search(l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))})
+
+# rule 3: one place sets a mandate, and it is the table built at start
+sets = [l for f in CODE for l in src(f).split('\n') if re.search(r'aga_set\b.*\bAGA_MAND\b', l)]
+ok(3, 'one line in the whole system sets a mandate: the table built at start (found %d)' % len(sets), len(sets) == 1 and 'aga_set id AGA_MAND mand' in sets[0])
+
+# rule 6: only the user's own key or click reaches an approval. The Reflex Engine and the models are read, never obeyed
+low = users(r'\bag_approve\b', skip=('ai/agent.p',))
+ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
+high = users(r'\bagx_approve\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
+ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p'} and high)
+rx = users(r'\brx_get\b')
+ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manager (%s)' % ', '.join(rx), rx == ['apps/tasks.p', 'shell/agentui.p'])
+brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
+ok(6, 'no model code (VEGA, the agents\' model, Bedrock) can approve, or touch the one switch', not brains)
+
+# rule 8: a learned part controls nothing today
+pol = users(r'\bstatic SPOL\b')
+ok(8, 'the scheduler\'s policy table is touched by the scheduler alone: the Reflex Engine\'s proposals stay proposals (%s)' % ', '.join(pol), pol == ['kernel/sched.p'])
+still_open(8, 'no learned part has been measured against a baseline yet (releases 10 and 14); until one is, none may control anything')
+
+# rule 1: the code that writes a partition table and a boot loader exists in the installer image only
+def built_from(script):
+    return set(re.findall(r'install/\w+\.p', src(script)))
+ok(1, 'the desktop image is built without the installer: it has no code that can put NeOS on a drive', not built_from('tools/build-os.sh') and 'install/inst.p' in built_from('tools/build-installer.sh'))
+agents_inst = [f for f in files('ai') if re.search(r'\binst_\w+', src(f))]
+ok(1, 'no agent can call the installer', not agents_inst)
+
+# rule 7: who can open a connection at all. Outside the kernel's own network code it is the link between paired devices and nothing else
+net = users(r'\b(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b', skip=tuple(f for f in CODE if f.startswith('kernel/')))
+ok(7, 'outside the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
+
+if QUICK:
+    print('quick run: the QEMU checks for rules 1 and 7 were skipped')
+    print('FAILED %d' % len(fails) if fails else 'all rule checks passed')
+    sys.exit(1 if fails else 0)
+
+# ------------------------------------------------------------------ part 3: the installer changes nothing before ERASE
+import test_install as ti        # its Serial class and drive arguments; importing it runs nothing
+subprocess.run(['tools/build-iso.sh'], check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+IMG = 'build/rules-disk.img'
+def fresh():
+    """a drive that already holds somebody's data: every sector is different, so one stray write shows"""
+    with open(IMG, 'wb') as f:
+        for i in range(96): f.write(hashlib.sha256(b'neos-rules-%d' % i).digest() * 32768)          # 96 MiB
+    return hashlib.sha256(open(IMG, 'rb').read()).hexdigest()
+def installer(steps):
+    args = ['-m', '512', '-kernel', 'build/installer.bin', '-initrd', ','.join(os.path.join('build', m) for m in ti.MODS)] + ti.drive_args('ahci', IMG)
+    s = ti.Serial(args)
+    try: steps(s)
+    finally: s.close()
+    return hashlib.sha256(open(IMG, 'rb').read()).hexdigest()
+
+before = fresh()
+def idle(s): s.expect('Press Enter to continue.', 180); time.sleep(20)
+ok(1, 'the installer left alone at its first screen writes nothing to the drive', installer(idle) == before)
+def backs_out(s):
+    s.expect('Press Enter to continue.', 180); time.sleep(0.3); s.send('\r')
+    s.expect('Disks found:'); s.expect('1) ')
+    s.line('Install on disk number', '1')
+    s.line('anything else changes nothing:', 'erase')            # not the word in capitals
+    s.expect('Press Enter to continue.'); s.send('\r')
+    s.line('anything else changes nothing:', 'yes')
+    s.expect('Press Enter to continue.'); s.send('\r')
+    s.line('anything else changes nothing:', '\x1b')             # back to the list of disks
+    s.expect('Install on disk number'); time.sleep(5)
+ok(1, 'a disk chosen but not confirmed with ERASE is byte for byte what it was', installer(backs_out) == before)
+still_open(1, 'the installer does not yet ask for the device by name, and a port to another device does not exist (release 12)')
+
+# ------------------------------------------------------------------ part 4: what the desktop sends
+from qemu_driver import Q
+subprocess.run(['tools/build-os.sh'], check=True, env=env, stdout=subprocess.DEVNULL)
+DISK, PCAP = 'build/rules-os.img', 'build/rules-net.pcap'
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+if os.path.exists(PCAP): os.remove(PCAP)
+PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+q = Q(DISK, kernel='build/neos-os.bin', extra=['-device', 'virtio-net-pci,netdev=n0', '-netdev', 'user,id=n0', '-object', 'filter-dump,id=f0,netdev=n0,file=' + PCAP])
+MAC = bytes.fromhex('525400123456')                                # QEMU's default for the first adapter
+try:
+    q.wait_for('B', 1, 180); time.sleep(1)
+    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+    q.wait_for('p1', 1, 300); time.sleep(12)
+    q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
+    q.typ(ACC); q.press('ret', settle=1)
+    for _ in range(4): q.press('ret', settle=1)
+    q.sign_in(ACC, timeout=240)
+    q.key('ctrl', 'spc'); time.sleep(6); q.typ('hello vega'); q.press('ret', settle=1)        # ask VEGA something: it must answer from the machine
+    time.sleep(45)
+finally:
+    open('build/rules-os.log', 'w').write(q.dbg())
+    q.close()
+
+def frames(path):
+    d = open(path, 'rb').read()
+    at = 24
+    while at + 16 <= len(d):
+        n = struct.unpack('<I', d[at + 8:at + 12])[0]
+        yield d[at + 16:at + 16 + n]; at += 16 + n
+sent, away, kinds = 0, [], {}
+for f in frames(PCAP):
+    if f[6:12] != MAC: continue
+    sent += 1
+    et = struct.unpack('>H', f[12:14])[0]
+    if et == 0x0806: kinds['ARP'] = kinds.get('ARP', 0) + 1
+    elif et == 0x0800:
+        dst, proto = f[30:34], f[23]
+        ihl = (f[14] & 15) * 4; dport = struct.unpack('>H', f[14 + ihl + 2:14 + ihl + 4])[0] if proto in (6, 17) else 0
+        local = dst == b'\xff\xff\xff\xff' or dst[:3] == b'\x0a\x00\x02'            # broadcast, or QEMU's own 10.0.2.0/24
+        name = 'DHCP' if proto == 17 and dport == 67 else 'DNS' if proto == 17 and dport == 53 else {1: 'ping', 6: 'TCP', 17: 'UDP'}.get(proto, 'IP %d' % proto)
+        kinds[name] = kinds.get(name, 0) + 1
+        if not local or name in ('DNS', 'TCP'): away.append('%s to %s:%d' % (name, '.'.join(map(str, dst)), dport))
+    elif et == 0x86dd:
+        dst = f[38:54]; local = dst[0] == 0xff or dst[:2] == b'\xfe\x80'             # multicast on the link, or link-local
+        kinds['IPv6'] = kinds.get('IPv6', 0) + 1
+        if not local: away.append('IPv6 to ' + dst.hex())
+    else:
+        kinds['type %04x' % et] = kinds.get('type %04x' % et, 0) + 1; away.append('unknown frame type %04x' % et)
+print('the desktop sent %d frames from start to a question to VEGA: %s' % (sent, ', '.join('%d %s' % (n, k) for k, n in sorted(kinds.items()))))
+ok(7, 'the network is up and the recording works (an address was asked for)', kinds.get('DHCP', 0) >= 1)
+ok(7, 'nothing left the local network: no name looked up, no connection opened' + (' (%s)' % '; '.join(away[:5]) if away else ''), not away)
+still_open(7, 'the memory, the usage log and the bridge are not in this ISO yet; their own tests join when they do (releases 1, 3 and 7)')
+
+print('FAILED %d: %s' % (len(fails), '; '.join(fails)) if fails else 'all rule checks passed')
+sys.exit(1 if fails else 0)

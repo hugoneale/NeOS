@@ -232,6 +232,7 @@ share types, the Neural Intent Bus and the permission broker, so this is one tra
 
 ## Standing decisions
 
+- The eight rules of [RULES.md](RULES.md) hold for every step, and the steps are built in the releases of [RELEASES.md](RELEASES.md).
 - All of NeOS is written in P-Type and its sister languages. x86-64 and ARM64 come first.
 - A drive is never wiped by default. Wrong passwords only slow down further attempts.
 - Each release pins a P-Type version, ships its ISO with notes and screenshots, and updates both GitHub pages.

@@ -158,6 +158,17 @@ fn agx_pause i:i64 on:i64
     v = xor v b
   end
   st64 u 5 v
+  ; every agent paused is the one switch of docs/RULES.md: the harness itself then refuses every wake, call and approval,
+  ; whoever asks (this tab, VEGA or a language model). One agent let go on turns it off again
+  n = call agx_count
+  all = shl 1 n
+  all = sub all 1
+  v = and v all
+  on2 = 0
+  if eq v all
+    on2 = 1
+  end
+  call ag_stop_all on2
 endfn
 
 fn agx_pause_all on:i64

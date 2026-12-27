@@ -3,6 +3,7 @@
 ;
 ;   registry   agents and tools are tables (ag_init); an agent has a mandate level and budgets, a tool has an owner, a level and flags
 ;   lifecycle  dormant -> active -> (waiting for the user) -> dormant; an active agent holds memory from a shared pool; idle agents go to sleep
+;   switch     one switch stops every agent (ag_stop_all): while it is on no agent wakes, no tool runs and no approval is taken
 ;   policy     a tool call is checked against the agent's mandate: run, ask the user, or deny (ag_verdict)
 ;   ledger     every wake, call, question, answer, denial and fault is appended to a hash-chained log (ag_led_add / ag_led_verify)
 ;   loop       an agent works through a script of tool calls; the script comes from a scripted brain (tests) or from a language model
@@ -48,6 +49,7 @@ const AGS_EL 30
 const AGS_EK 31
 const AGS_FZ 32
 const AGS_BRIEFN 33
+const AGS_STOP 34
 
 const AGA_STATE 0
 const AGA_MAND 1
@@ -80,6 +82,7 @@ const LV_OK 8
 const LV_FAULT 9
 const LV_BUDGET 10
 const LV_NOTACTIVE 11
+const LV_STOPPED 12
 
 ; ag_call statuses
 const AGR_OK 0
@@ -90,6 +93,7 @@ const AGR_NOTOWNER 4
 const AGR_LEDGERFULL 5
 const AGR_FAULT 6
 const AGR_BUDGET 8
+const AGR_STOPPED 9
 
 ; tool ids
 const TL_ECHO 1
@@ -519,12 +523,39 @@ fn ag_led_tally verdict:i64 agent:i64 -> i64
   ret c
 endfn
 
+; ---------------------------------------------------------------- the one switch (docs/RULES.md, rule 5)
+; on: nothing an agent could do happens until it is turned off again. The switch sits in the gateway every call goes through, so
+; it holds whoever asks: the Agents tab, VEGA or a language model. Turning it on and off is itself written to the ledger.
+; A question an agent had already asked stays open, and can be answered once the switch is off.
+fn ag_stop_all on:i64
+  v = 0
+  if ne on 0
+    v = 1
+  end
+  was = call ag_g AGS_STOP
+  if eq was v
+    ret
+  end
+  call ag_s AGS_STOP v
+  call ag_led_add 0 0 LV_STOPPED v 0
+endfn
+
+fn ag_stopped -> i64
+  v = call ag_g AGS_STOP
+  ret v
+endfn
+
 ; ---------------------------------------------------------------- lifecycle
 fn ag_wake id:i64 -> i64
   if lt id 1
     ret 0
   end
   if gt id 7
+    ret 0
+  end
+  sp = call ag_g AGS_STOP
+  if ne sp 0
+    call ag_led_add id 0 LV_STOPPED 0 0
     ret 0
   end
   st = call aga id AGA_STATE
@@ -671,6 +702,11 @@ fn ag_exec agent:i64 tool:i64 a:i64 b:i64 -> i64
 endfn
 
 fn ag_call agent:i64 tool:i64 a:i64 b:i64 -> i64
+  sp = call ag_g AGS_STOP
+  if ne sp 0
+    call ag_led_add agent tool LV_STOPPED a 0
+    ret AGR_STOPPED
+  end
   st = call aga agent AGA_STATE
   if ne st 2
     call ag_led_add agent tool LV_NOTACTIVE a st
@@ -729,6 +765,11 @@ fn ag_approve yes:i64 -> i64
   agent = call ag_g AGS_PAG
   if eq agent 0
     ret AGR_NOTACTIVE
+  end
+  sp = call ag_g AGS_STOP
+  if ne sp 0
+    call ag_led_add agent 0 LV_STOPPED 0 0
+    ret AGR_STOPPED
   end
   p = static AG_PEND
   tool = ld64 p 1
