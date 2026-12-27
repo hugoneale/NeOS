@@ -35,6 +35,8 @@ GRUB (`tools/mkgrub.py`) is built so that there is nothing on the drive for it t
 - It has no menu, no editor, no `insmod` and no `configfile`. When the check fails it says so in plain words, waits for Enter and switches off. It never ends at a prompt.
 - On BIOS the same GRUB sits in the BIOS boot partition. Nothing checks that copy: a BIOS has no way to.
 
+![a changed system file is refused](img/signed-start-refused.png)
+
 `tests/test_signed.py` installs a drive and then, on BIOS and on UEFI, tries one changed bit in `neos.bin`, a changed `neos.bin` with somebody
 else's valid signature, the signature removed, and a `grub.cfg` that says not to check. Each must end at the refusal screen with nothing run.
 With Secure Boot on it also puts a GRUB that checks nothing in place of NeOS's: the firmware refuses it (and with Secure Boot off that same
