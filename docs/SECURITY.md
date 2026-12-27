@@ -63,6 +63,23 @@ the next start is the old system; a confirmed slot stays; a damaged update or a 
 nothing starts; a state file that is missing, rubbish or full of commands starts slot a and runs nothing. It then starts NeOS itself on
 trial: switched off at the sign-in screen, slot a is still the system; signed in, the new slot is.
 
+### Putting NeOS back from the disc
+
+When the refusal screen says to start from the NeOS disc, the disc can now do what it says without costing the files. The installer sees
+that a disk already holds NeOS (its two partitions in their places and a NeSecure header) and takes a second word at the question that
+used to offer only ERASE: **REPAIR**. It writes the boot loader, the boot partition with both slots, the assets and Bedrock again, and
+nothing else. The partition table, the NeSecure header and the sealed volume are not written to, so the password, the account and every
+file are as they were. On a disk without NeOS the word is not offered and changes nothing.
+
+![the installer offers to repair a disk that holds NeOS](img/installer-repair.png)
+
+`tests/test_repair.py` installs a drive, starts it and makes an account, then overwrites the boot loader in both its places and the whole boot
+partition with random bytes. The drive no longer starts. After REPAIR every sector that must be kept is byte for byte the same, the drive starts
+on BIOS and UEFI, the old password opens it and the account made before signs in.
+
+What it does not do: it trusts the disc (a repair with a forged disc is an installation of the forger's system, as any start from a forged
+disc is), and it replaces both slots at once, so it is for a drive that does not start, not a way to try a new version.
+
 ### Turning Secure Boot on
 
 NeOS is not signed by Microsoft, so a PC as delivered refuses it while Secure Boot is on. The owner makes NeOS trusted on their own PC:
@@ -103,10 +120,10 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 | # | Step | Why here | Check |
 |---|---|---|---|
 | 1 | Signed start | Without it the drive's password can be taken by changing one unsealed file | done: `tests/test_signed.py` |
-| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** Open: the disc repairing a drive without erasing it, NeOS writing an update by itself, and one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
+| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** **The disc repairs a drive and keeps the files (`tests/test_repair.py`).** Open: NeOS writing an update by itself, and one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). Still open: random placement and the one checking routine; a ring 3 program that tries each trick is ended and reported |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
-| 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot or the disc, keep the files | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
+| 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done (above).** | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
 | 6 | TPM: the drive key bound to an unchanged start, and the start-up screen able to prove it | Closes the gap that is left on PCs where Secure Boot can be turned off | a changed GRUB cannot unlock the drive even with the right password typed |
 | 7 | A review of NeSecure and the crypto by someone outside | Everything here was written and checked by the same hands | their report |
 

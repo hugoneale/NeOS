@@ -17,6 +17,8 @@ tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmw
    turned on afterwards with NeOS's own certificate: [SECURITY.md](SECURITY.md)).
 2. Pick a disk. The installer lists virtio, SATA (AHCI), NVMe and IDE disks of at least 64 MiB. The disc you booted from is not listed.
 3. Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
+   On a disk that already holds NeOS you can type `REPAIR` instead: the system is written again and your files, password and account are
+   kept ([SECURITY.md](SECURITY.md)). The next two questions are then not asked.
 4. Choose the NeSecure password (8 to 63 characters, typed twice).
 5. Choose what NeSecure does after wrong passwords. **Never wipe is the default** (press Enter). After N wrong passwords in a row the
    drive's key is destroyed; or only when you say so in Settings, Privacy and security. You can change the choice there at any time.

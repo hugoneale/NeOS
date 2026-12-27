@@ -841,6 +841,142 @@ fn step_done rc:i64 -> i64 !hw
   ret 1
 endfn
 
+; ---------------------------------------------------------------- putting NeOS back on a drive that has it, files kept
+; 1 when the chosen disk is one this installer made: the two partitions where it puts them, and a NeSecure header at the start of the second
+fn has_neos -> i64 !hw
+  dev = call is_get 0
+  v = static VB
+  rc = call blk_rw dev 0 1 2 v
+  if ne rc 0
+    ret 0
+  end
+  x = ld64 v 0
+  if ne x 0x5452415020494645
+    ret 0
+  end
+  ; entries of 128 bytes from sector 2: the first sector of each is at byte 32
+  x = ld64 v 68
+  if ne x P1START
+    ret 0
+  end
+  x = ld64 v 84
+  if ne x P2START
+    ret 0
+  end
+  rc = call blk_rw dev 0 P2START 1 v
+  if ne rc 0
+    ret 0
+  end
+  x = ld64 v 0
+  if ne x 0x313056434553454e
+    ret 0
+  end
+  ret 1
+endfn
+
+; GRUB's code at the start of the disk, with the partition entries of sector 0 left as they are
+fn mbr_code -> i64 !hw
+  dev = call is_get 0
+  m = static MB
+  rc = call blk_rw dev 0 0 1 m
+  if ne rc 0
+    ret rc
+  end
+  st = call mod_start M_MBR
+  w = phys st 512
+  for i 0 440
+    x = ld8 w i
+    st8 m i x
+  end
+  rc = call d_write 0 1 m
+  ret rc
+endfn
+
+; The system is written again: boot loader, boot partition with both slots, assets and Bedrock. The partition table, the NeSecure header
+; and the sealed volume are not written to: the password, the account and every file stay.
+fn do_repair -> i64 !hw
+  p2 = call is_get 4
+  p1 = call is_get 2
+  call cnl
+  call pix_step 2
+  call is_T_S2
+  rc = call wr_mod M_CORE CORE_AT
+  if eq rc 0
+    rc = call mbr_code
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 3
+  call is_T_S3
+  cl = call mod_end M_SIG
+  c0 = call mod_start M_SIG
+  cl = sub cl c0
+  kl = call mod_end M_KERN
+  k0 = call mod_start M_KERN
+  kl = sub kl k0
+  el = call mod_end M_EFI
+  e0 = call mod_start M_EFI
+  el = sub el e0
+  xl = call mod_end M_CER
+  x0 = call mod_start M_CER
+  xl = sub xl x0
+  vl = call mod_end M_ENV
+  v0 = call mod_start M_ENV
+  vl = sub vl v0
+  vid = call ent_word
+  vid = and vid 0xffffffff
+  call fat_boot_sector p1 vid
+  rc = call fat_build cl kl el xl vl
+  if ne rc 0
+    call is_T_E_PAY
+    call cnl
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 4
+  call is_T_S4
+  rc = call fat_write p1
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 5
+  call is_T_S5
+  l = add p2 16
+  rc = call wr_mod M_ASSETS l
+  if eq rc 0
+    l = add p2 16400
+    rc = call wr_mod M_BED l
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 7
+  call is_T_S7
+  rc = call fat_verify p1
+  if eq rc 0
+    rc = call ver_mod M_CORE CORE_AT
+  end
+  if eq rc 0
+    l = add p2 16
+    rc = call ver_mod M_ASSETS l
+  end
+  if eq rc 0
+    l = add p2 16400
+    rc = call ver_mod M_BED l
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  ret 0
+endfn
+
 fn do_install -> i64 !hw
   sectors = call is_get 1
   p2 = call is_get 4

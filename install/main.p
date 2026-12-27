@@ -153,20 +153,53 @@ fn scr_disk -> i64 !hw
   ret 1
 endfn
 
+static REP 8
+; 1 while what was asked for is putting NeOS back with the files kept, not a new installation
+fn rep_get -> i64
+  r = static REP
+  v = ld64 r 0
+  ret v
+endfn
+
 fn confirm_ask -> i64 !hw
   call cscreen
   call pix_screen 2
+  rp = static REP
+  st64 rp 0 0
+  keep = call has_neos
+  call ip_set IP_KEEP keep
   call is_T_WARN1
   call cnl
   call cnl
   dv = call is_get 0
   call disk_line dv
   call cnl
+  if ne keep 0
+    call is_T_KEEP1
+    call cnl
+    call is_T_KEEP2
+    call cnl
+  end
   call is_T_WARN2
   ln = static LN
   r = call cline ln 16 0
   if lt r 0
     ret 1
+  end
+  if eq r 6
+    ; REPAIR, and only on a disk that holds NeOS
+    x = ld32 ln 0
+    y = ld16 ln 2
+    if ne keep 0
+      if eq x 0x41504552
+        if eq y 0x5249
+          st64 rp 0 1
+          call ip_set IP_KEEP 2
+          ret 0
+        end
+      end
+    end
+    ret 2
   end
   if ne r 5
     ret 2
@@ -370,6 +403,13 @@ fn questions !hw
     if eq q 2
       r = call scr_confirm
     end
+    rp = call rep_get
+    if ne rp 0
+      ; the drive keeps its password and its choice: nothing more to ask
+      if ge q 3
+        ret
+      end
+    end
     if eq q 3
       r = call scr_password
     end
@@ -401,13 +441,23 @@ fn inst_run !hw
     call layout
     call cscreen
     call pix_screen 7
-    call is_T_STEP
+    rp = call rep_get
+    if ne rp 0
+      call is_T_REPSTEP
+    else
+      call is_T_STEP
+    end
     dv = call is_get 0
     dv = add dv 1
     call cdec dv
     call cnl
     call is_set 9 0
-    rc = call do_install
+    rc = 1
+    if ne rp 0
+      rc = call do_repair
+    else
+      rc = call do_install
+    end
     pw = static PWB
     for i 0 64
       st8 pw i 0
@@ -415,12 +465,21 @@ fn inst_run !hw
     call cnl
     if eq rc 0
       call pix_screen 8
-      call is_T_DONE1
-      call cnl
-      call is_T_DONE2
-      call cnl
-      call is_T_INSOK
-      call cnl
+      if ne rp 0
+        call is_T_REP1
+        call cnl
+        call is_T_DONE2
+        call cnl
+        call is_T_REPOK
+        call cnl
+      else
+        call is_T_DONE1
+        call cnl
+        call is_T_DONE2
+        call cnl
+        call is_T_INSOK
+        call cnl
+      end
       call pause
       call is_T_RS
       call cnl
