@@ -4,6 +4,7 @@
 fn usb_poll_thread arg:i64 !hw
   loop
     call xhci_poll
+    call usb_service
     call sched_sleep 1
   end
 endfn
@@ -274,7 +275,7 @@ fn k4_tests !hw
   call pr_T_XHCI
   call knl
   call usb_enumerate
-  n = call xs_get 27
+  n = call usb_count
   call t_begin 1
   call pr_T_USBENUM
   call knl
@@ -282,7 +283,7 @@ fn k4_tests !hw
   t = call thread_create e 0 1
   call pr_USBPOLL
   call knl
-  ms = call xs_get 28
+  ms = call usb_ms_unit
   if ne ms 0
     call usb_ms_tests
   end
@@ -345,7 +346,7 @@ fn usb_input_test !hw
   if eq x 0
     ret
   end
-  have = call xs_get 15
+  have = call usb_controllers
   if eq have 0
     ret
   end

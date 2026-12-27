@@ -130,5 +130,51 @@ lines = (buf + rest).splitlines()
 keys = sum(l.startswith('K') and len(l) == 3 for l in lines); ptrs = sum(l.startswith('P') and len(l) == 17 for l in lines)
 check('usb keyboard and tablet go on after 255 reports each (%d key bytes, %d positions)' % (keys, ptrs), keys >= 420 and ptrs >= 600)
 
+NEVER = '\x01never\x02'                                     # pump until the time is up
+# 5. a real PC: the keyboard sits behind a hub (two of them here), and things are plugged in and pulled out while NeOS runs
+if os.path.exists(sock): os.remove(sock)
+HUB = ['-device', 'qemu-xhci,id=x', '-device', 'usb-hub,bus=x.0,port=1', '-device', 'usb-hub,bus=x.0,port=1.2',
+       '-device', 'usb-kbd,bus=x.0,port=1.2.1,id=hk', '-device', 'usb-tablet,bus=x.0,port=1.1']
+p = subprocess.Popen(['qemu-system-x86_64', '-kernel', BIN, '-m', '256M', '-display', 'none', '-serial', 'stdio', '-no-reboot',
+                      '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', *HUB, '-append', 'usbtest usblong', '-qmp', 'unix:%s,server,nowait' % sock],
+                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+for _ in range(100):
+    if os.path.exists(sock): break
+    time.sleep(0.1)
+s = socket.socket(socket.AF_UNIX); s.connect(sock); f = s.makefile('rw'); f.readline(); qmp('qmp_capabilities')
+buf = ''; pump('usb input test ready', 90); time.sleep(0.3)
+check('two hubs, and the keyboard and tablet behind them, enumerate',
+      buf.count('usb hub attached, ports 8') == 2 and 'usb keyboard attached' in buf and 'usb tablet attached' in buf, buf[-600:])
+def klines(): return [l[1:] for l in buf.splitlines() if l.startswith('K') and len(l) == 3]
+def wait_keys(n, limit=20):
+    t = time.time()
+    while len(klines()) < n and time.time() - t < limit: pump(NEVER, 0.2)
+key('a'); wait_keys(3)
+check('a key typed behind two hubs arrives', klines()[:3] == ['1c', 'f0', '1c'], str(klines()))
+qmp('input-send-event', events=[{'type': 'key', 'data': {'down': True, 'key': {'type': 'qcode', 'data': 'b'}}}]); wait_keys(4)
+qmp('device_del', id='hk'); pump('usb device removed', 20)
+check('pulling the keyboard out is noticed', 'usb device removed' in buf, buf[-400:])
+wait_keys(6, 5)
+check('the key that was held is let go', klines()[3:6] == ['32', 'f0', '32'], str(klines()))
+before = buf.count('usb keyboard attached')
+qmp('device_add', driver='usb-kbd', bus='x.0', port='1.2.3', id='hk2')
+t = time.time()
+while buf.count('usb keyboard attached') == before and time.time() - t < 30: pump(NEVER, 0.3)
+check('plugging a keyboard into the hub brings it in', buf.count('usb keyboard attached') == before + 1, buf[-400:])
+time.sleep(0.5); n = len(klines()); key('c'); wait_keys(n + 3)
+check('and its keys arrive', klines()[n:n + 3] == ['21', 'f0', '21'], str(klines()[n:]))
+before = buf.count('usb mouse attached')
+qmp('device_add', driver='usb-mouse', bus='x.0', port='3', id='m2')
+t = time.time()
+while buf.count('usb mouse attached') == before and time.time() - t < 30: pump(NEVER, 0.3)
+check('plugging a mouse into the controller itself brings it in', buf.count('usb mouse attached') == before + 1, buf[-400:])
+gone = buf.count('usb device removed')
+qmp('device_del', id='m2')
+t = time.time()
+while buf.count('usb device removed') == gone and time.time() - t < 20: pump(NEVER, 0.3)
+check('and pulling it out is noticed', buf.count('usb device removed') == gone + 1, buf[-400:])
+p.kill(); p.communicate()
+
+
 print('\nall usb tests passed' if not fails else '\n%d usb tests failed' % len(fails))
 sys.exit(1 if fails else 0)
