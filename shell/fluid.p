@@ -8,12 +8,12 @@
 ; Whole numbers only. 65536 is one (one cell and one step for speeds). Compact P-Type (lowered by `p op`).
 ; how strong the weight is (128 is 1), the tension (128 is 1), how fast the lava runs down its tension (65536 is 1, .04 the most
 ; that stays steady) and how fast the heat goes in (4096 is 1)
-const FL_G 48
-const FL_ST 600
+const FL_G 144
+const FL_ST 900
 const FL_MO 1500
 const FL_KH 30
 const FL_KD 256
-const FL_PU 6000
+const FL_PU 20000
 const FL_NU 512
 const FL_S 34
 ; a field is 512 rows of 34 numbers of 8 bytes: cells 1..32, and 0 and 33 as the wall
@@ -33,6 +33,23 @@ const FL_TUBE 174080
 static FLU 2785280
 ; for each row of the two tubes: pull along, pull across, heat, height (16 bits each, 4096 is one)
 static FLG 8192
+; steps done so far, for each tube
+static FLN 16
+; the lamp is never the same for long: the current along the tube swells and fades over FL_TP steps, and the warm places grow
+; hotter and cooler in turn, a wave that wanders along the tube in FL_TH steps
+const FL_TP 1700
+const FL_TH 1100
+
+; a round wave: x goes round once in 65536; -4096 to 4096
+fn fl_wave x:i64 -> i64
+  x = x & 65535
+  h = x & 32767
+  y = h * (32768 - h) >> 16
+  if x > 32767
+    ret 0 - y
+  end
+  ret y
+endfn
 
 fn fl_i16 b:buf i:i64 -> i64
   ret sar(b.u16[i] << 48, 48)
@@ -145,7 +162,7 @@ fn fl_stream x:i64 y:i64
 endfn
 
 ; the stream follows its goal, and the whole loop turns when one side is heavier. Gives the fastest flow
-fn fl_flow o:i64 -> i64
+fn fl_flow o:i64 pu:i64 -> i64
   f = static FLU
   m = 0
   for i 0 FL_NU
@@ -155,7 +172,7 @@ fn fl_flow o:i64 -> i64
     end
   end
   ; a third of the mean force, for each of the 32 cells across
-  m = sar(m * 23, 20) + FL_PU
+  m = sar(m * 23, 20) + pu
   top = 0
   for i 0 FL_NU
     c = o + FL_Y + i * FL_S
@@ -275,7 +292,7 @@ fn fl_carry o:i64 a:i64 d:i64 mo:i64
 endfn
 
 ; warmth spreads, comes in at the bottom and leaves at the top
-fn fl_heat o:i64 g:i64 d:i64
+fn fl_heat o:i64 g:i64 d:i64 w0:i64
   f = static FLU
   t = static FLG
   fl_walls(o, 1)
@@ -289,6 +306,7 @@ fn fl_heat o:i64 g:i64 d:i64
     end
     ; .03 a step at full heat
     h = iabs(h) * d * FL_KH >> 24
+    h = h * (5120 + fl_wave(i * 384 - w0)) >> 12
     b = f.u64[c]
     e = f.u64[c + 1]
     for j 1 33
@@ -316,7 +334,10 @@ fn fl_step ob:i64
   for k 0 6
     fl_stream(o + FL_B, o + FL_Q)
   end
-  v = fl_flow(o)
+  q = static FLN
+  s = q.u64[ob]
+  q.u64[ob] = s + 1
+  v = fl_flow(o, FL_PU + (FL_PU * fl_wave(s * 65536 / FL_TP + ob * 20000) / 8192))
   ; never further than .4 of a cell in a step
   d = 4096
   if v > 26214
@@ -324,7 +345,7 @@ fn fl_step ob:i64
   end
   fl_carry(o, FL_P, d, FL_MO * d >> 12)
   fl_carry(o, FL_T, d, 0)
-  fl_heat(o + FL_T, g, d)
+  fl_heat(o + FL_T, g, d, s * 65536 / FL_TH)
 endfn
 
 ; ---------------------------------------------------------------- the lava over time
@@ -414,6 +435,9 @@ fn fl_start b:buf pull:i64 start:i64
   for i 0 8
     c.u64[i] = 0
   end
+  n = static FLN
+  n.u64[0] = 0
+  n.u64[1] = 0
   c.u64[0] = 1
   c.u64[5] = FL_MS
   c.u64[7] = 3

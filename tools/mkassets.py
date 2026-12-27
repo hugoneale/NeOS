@@ -65,35 +65,6 @@ def flat_mark(h, color='#C8102E'):
     png = cairosvg.svg2png(bytestring=svg.encode(), output_width=w * 4, output_height=h * 4)
     return Image.open(io.BytesIO(png)).convert('RGBA').resize((w, h), Image.LANCZOS)
 
-def glass_mark(w):
-    """the glass logo of the menu bar: a clear tube tied into an infinity loop, red lava where it crosses itself"""
-    k = 16; W = w * k; h = round(w * .66); H = h * k
-    im = Image.new('RGBA', (W, H)); r = W * .098
-    def at(t):
-        x = math.cos(t); y = math.sin(2 * t) * .5
-        return W / 2 + x * (W / 2 - r * 1.08), H / 2 + y * (H - r * 2.2) * (1 + .06 * math.cos(t))
-    def tube(ts, size, colour, dx=0, dy=0):
-        layer = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(layer)
-        for t in ts:
-            x, y = at(t); q = size * r
-            d.ellipse((x + dx * r - q, y + dy * r - q, x + dx * r + q, y + dy * r + q), fill=colour)
-        return layer
-    # the whole loop first, then the strand that lies on top once more where they cross
-    top = math.pi / 2
-    for ts, rim, mid in ((np.linspace(0, 2 * math.pi, 1400), np.linspace(0, 2 * math.pi, 1400), 3 * top), (np.linspace(top - 1, top + 1, 500), np.linspace(top - .8, top + .8, 400), top)):
-        if mid == top:                                                             # a dark breath around it keeps the two apart
-            cut = np.asarray(tube(np.linspace(top - .42, top + .42, 200), 1.14, (0, 0, 0, 255)))[..., 3]
-            im.putalpha(Image.fromarray(np.uint8(np.asarray(im)[..., 3] * (1 - cut / 255.))))
-        im = Image.alpha_composite(im, tube(rim, 1., (255, 244, 244, 255)))         # the rim catches the light
-        im = Image.alpha_composite(im, tube(ts, .74, (158, 130, 138, 255)))         # the clear body
-        im = Image.alpha_composite(im, tube(ts, .38, (214, 196, 201, 255), -.14, -.2))
-        im = Image.alpha_composite(im, tube([t for t in ts if abs(t - mid) < .46], .56, (186, 22, 30, 255), .02, .04))
-        im = Image.alpha_composite(im, tube([t for t in ts if abs(t - mid) < .36], .14, (240, 104, 90, 255), -.18, -.18))
-    a = np.asarray(im).astype(float); al = a[..., 3]
-    ch = [np.asarray(Image.fromarray(np.uint8(a[..., c] * al / 255)).resize((w, h), Image.LANCZOS)).astype(float) for c in range(3)]
-    m = np.asarray(Image.fromarray(np.uint8(al)).resize((w, h), Image.LANCZOS)).astype(float)
-    return Image.fromarray(np.uint8(np.dstack([np.clip(c * 255 / np.maximum(m, 1), 0, 255) for c in ch] + [m])), 'RGBA')
-
 def mark_path(h, step=2.0):
     svg = open(os.path.join(ROOT, 'assets/src/neos-mark-flat.svg')).read()
     vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
@@ -200,7 +171,7 @@ def main(out_bin, out_p):
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
               ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
-              ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22)), ('I_GMARK', glass_mark(46))]
+              ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22))]
     shell, liq, flat, uflow, lpx, lpy = lava_layers()
     images += [('I_LSHELL', shell), ('I_LLIQ', liq), ('I_LFLAT', flat),
                ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]

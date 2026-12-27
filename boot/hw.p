@@ -151,7 +151,7 @@ fn present_diff fb:buf shadow:buf !hw
 endfn
 
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right
-static NKST 64
+static NKST 128
 ; KIN: 1 when the NeOS kernel owns the input hardware (PS/2 interrupts, xHCI): keys come from kbd_read, pointers from mouse_read and ptr_read
 static KIN 8
 ; ---- PS/2 mouse (also what a trackpad or a captured VM pointer sends): 3-byte packets on the aux port
@@ -406,6 +406,12 @@ fn kbd_poll !hw -> i64
         if ne lone 0
           ret 255
         end
+        ; Super+comma shows the desktop for as long as Super is held
+        peek = ld64 k 8
+        st64 k 8 0
+        if ne peek 0
+          ret 253
+        end
       end
     end
     if eq rel 0x1d
@@ -413,6 +419,12 @@ fn kbd_poll !hw -> i64
     end
     if eq rel 0x38
       st64 k 5 0
+      ; after Alt+Tab the desktop waits for Alt to be let go
+      tabbed = ld64 k 7
+      st64 k 7 0
+      if ne tabbed 0
+        ret 254
+      end
     end
     if eq rel 0x2a
       st64 k 0 0
@@ -471,6 +483,9 @@ fn kbd_poll !hw -> i64
     if eq sc 0x4d
       ret 203
     end
+    if eq sc 0x47
+      ret 208
+    end
     ret 0
   end
   if eq sc 0x1c
@@ -483,6 +498,10 @@ fn kbd_poll !hw -> i64
     ret 27
   end
   if eq sc 0x0f
+    al = ld64 k 5
+    if ne al 0
+      st64 k 7 1
+    end
     ret 9
   end
   if eq sc 0x42
@@ -496,6 +515,12 @@ fn kbd_poll !hw -> i64
   end
   if eq sc 0x3e
     ret 207
+  end
+  if eq sc 0x33
+    su = ld64 k 3
+    if ne su 0
+      st64 k 8 1
+    end
   end
   a = static KMAP
   shf = ld64 k 0

@@ -387,6 +387,47 @@ fn edit_find win:i64 from:i64 -> i64
   ret 0 - 1
 endfn
 
+; where a caret at cur goes by one word: c 200 to the start of the word before, 201 to the start of the next one
+fn word_step b:buf n:i64 cur:i64 c:i64 -> i64
+  if c == 201
+    while cur < n
+      if word_gap(b[cur]) != 0
+        break
+      end
+      cur += 1
+    end
+    while cur < n
+      if word_gap(b[cur]) == 0
+        break
+      end
+      cur += 1
+    end
+    ret cur
+  end
+  while cur > 0
+    if word_gap(b[cur - 1]) == 0
+      break
+    end
+    cur -= 1
+  end
+  while cur > 0
+    if word_gap(b[cur - 1]) != 0
+      break
+    end
+    cur -= 1
+  end
+  ret cur
+endfn
+fn word_gap ch:i64 -> i64
+  if ch == 32
+    ret 1
+  end
+  if ch == 10
+    ret 1
+  end
+  ret 0
+endfn
+
 fn edit_key win:i64 c:i64 mods:i64
   mode = as_get(win, E_MODE)
   if mods == 4
@@ -402,6 +443,16 @@ fn edit_key win:i64 c:i64 mods:i64
       ret
     end
     if mode == 0
+      ; Ctrl with left and right goes by whole words
+      if c >= 200
+        if c <= 201
+          e = static EBUF
+          as_set(win, E_CUR, word_step(e, as_get(win, E_LEN), as_get(win, E_CUR), c))
+          as_set(win, E_SEL, 0)
+          as_set(win, E_PCOL, 0 - 1)
+          as_set(win, E_GRP, 0)
+        end
+      end
       if c == 97
         as_set(win, E_SEL, 1)
         as_set(win, E_CUR, as_get(win, E_LEN))

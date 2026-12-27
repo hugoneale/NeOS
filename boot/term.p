@@ -19,11 +19,11 @@ const TILE_BAR 0x320a15
 fn tile_geom i:i64
   n = call sget S_NT
   x = 16
-  y = 60
+  y = 74
   w = 1888
-  h = 1004
+  h = 990
   hw = 938
-  hh = 496
+  hh = 489
   if eq n 2
     w = hw
     if eq i 1
@@ -36,7 +36,7 @@ fn tile_geom i:i64
       x = 966
       h = hh
       if eq i 2
-        y = 568
+        y = 575
       end
     end
   end
@@ -47,11 +47,11 @@ fn tile_geom i:i64
       x = 966
     end
     if eq i 2
-      y = 568
+      y = 575
     end
     if eq i 3
       x = 966
-      y = 568
+      y = 575
     end
   end
   call sset S_G x
@@ -370,7 +370,7 @@ fn draw_files i0:i64 x:i64 y:i64 w:i64 h:i64 foc:i64
   ww = call tx F_ROWT tx0 ty T_FROOT 0xffffff
   if gt dir 0
     tx0 = add tx0 ww
-    ww = call tx F_ROWT tx0 ty T_SLASH 0xb98d96
+    ww = call tx F_ROWT tx0 ty T_SLASH 0xd9b3bb
     tx0 = add tx0 ww
     k = T_FBOOT
     if eq dir 2
@@ -388,9 +388,9 @@ fn draw_files i0:i64 x:i64 y:i64 w:i64 h:i64 foc:i64
   cx2 = sub cx2 300
   cx3 = add x w
   cx3 = sub cx3 170
-  ww = call tx F_SMALL cx1 hy T_FHDR_N 0xb98d96
-  ww = call tx F_SMALL cx2 hy T_FHDR_S 0xb98d96
-  ww = call tx F_SMALL cx3 hy T_FHDR_K 0xb98d96
+  ww = call tx F_SMALL cx1 hy T_FHDR_N 0xd9b3bb
+  ww = call tx F_SMALL cx2 hy T_FHDR_S 0xd9b3bb
+  ww = call tx F_SMALL cx3 hy T_FHDR_K 0xd9b3bb
   ly = add y 114
   lx = add x 16
   lw = sub w 32
@@ -432,7 +432,7 @@ fn draw_files i0:i64 x:i64 y:i64 w:i64 h:i64 foc:i64
       s = slice tp 0 m
       ww = call tbuf F_MONO cx2 ty s 0xe5c9cf
     else
-      ww = call tx F_MONO cx2 ty T_DASH 0x9c7680
+      ww = call tx F_MONO cx2 ty T_DASH 0xc9a9b1
     end
     k = call fs_kind dir i
     ww = call tx F_SMALL cx3 ty k 0xd9b3bb
@@ -440,7 +440,7 @@ fn draw_files i0:i64 x:i64 y:i64 w:i64 h:i64 foc:i64
   fy = add y h
   fy = sub fy 18
   fx = add x 18
-  ww = call tx F_SMALL fx fy T_FHINT 0x9c7680
+  ww = call tx F_SMALL fx fy T_FHINT 0xc9a9b1
 endfn
 
 ; shell tile: the last lines that fit, then the prompt (and the caret if focused)
@@ -483,7 +483,7 @@ fn draw_shell i:i64 x:i64 y:i64 h:i64 foc:i64 ph:i64
   yy = mul row 28
   yy = add yy y
   yy = add yy 72
-  ww = call tx F_MONO2 lx yy T_PROMPT CHERRY
+  ww = call tx F_MONO2 lx yy T_PROMPT 0xff8a97
   if eq foc 1
     tp = static TP
     ti = static TIN
@@ -504,7 +504,7 @@ fn draw_shell i:i64 x:i64 y:i64 h:i64 foc:i64 ph:i64
     end
     if eq ph 0
       cy = sub yy 18
-      call rr cx cy 11 22 0 0xffc8102e
+      call rr cx cy 11 22 2 0xffff8a97
     end
   end
 endfn
@@ -525,9 +525,9 @@ fn draw_tile i:i64 ph:i64
     y0 = sub y 2
     w0 = add w 4
     h0 = add h 4
-    call rr x0 y0 w0 h0 14 0xffc8102e
+    call rr x0 y0 w0 h0 14 0xffe5485c
   else
-    call rr x y w h 12 0xff3d121b
+    call rr x y w h 12 0xff5a3640
   end
   x1 = add x 1
   y1 = add y 1
@@ -565,54 +565,14 @@ fn draw_tile i:i64 ph:i64
 endfn
 
 ; ---------------------------------------------------------------- top bar and the whole screen
-fn icon_net x:i64 y:i64
-  ; three signal bars, unlit: QEMU gives NeBoot no network device
-  for k 0 3
-    bh = mul k 5
-    bh = add bh 5
-    bx = mul k 6
-    bx = add bx x
-    by = sub y bh
-    call rr bx by 4 bh 1 0xff6b4650
-  end
-endfn
-
-fn icon_power x:i64 y:i64
-  ; battery outline, full, with a plug bolt: running on mains
-  call rr x y 30 15 4 0xffd9b3bb
-  x1 = add x 2
-  y1 = add y 2
-  call rr x1 y1 26 11 3 0xff1a0408
-  x2 = add x 4
-  y2 = add y 4
-  call rr x2 y2 22 7 2 0xff4cc38a
-  x3 = add x 31
-  y3 = add y 4
-  call rr x3 y3 3 7 1 0xffd9b3bb
-endfn
-
+; the lava under a deep shade; the tiles are dark sheets on it. No glass here: a tile is drawn again with every key
 fn term_static
-  fb = static FB
-  m = mul SW SH
-  for i 0 m
-    st32 fb i TERM_BG
-  end
-  call rr 0 0 1920 44 0 0xff2b070d
-  call rr 0 44 1920 1 0 0xff4a1621
-  call img I_MARKW22 20 11 I_MARKW22_W I_MARKW22_H 256
-  w = call tx F_ROWT 58 30 T_TERMT 0xffffff
-  ; workspaces
-  call rr 130 10 28 24 8 0xffc8102e
-  call txc F_SMALL 144 28 T_WS1 0xffffff
-  call rr 164 10 28 24 8 0xff3d121b
-  call txc F_SMALL 178 28 T_WS2 0x9c7680
-  call rr 198 10 28 24 8 0xff3d121b
-  call txc F_SMALL 212 28 T_WS3 0x9c7680
-  call txc F_SMALL 960 28 T_TERMR 0x9c7680
-  call icon_net 1640 29
-  w = call tx F_SMALL 1666 28 T_OFFLINE 0xb98d96
-  call icon_power 1740 15
-  w = call tx F_SMALL 1778 28 T_AC 0xb98d96
+  call draw_base
+  call veil 0 0 SW SH 0 0xb400c814050a
+  call brand 24 12 0
+  w = call tx F_BTN 84 35 T_TERMT WHITE
+  call txc F_BODY 960 35 T_TERMR 0xf0dfe2
+  call rr 0 58 1920 1 0 0x50ffffff
 endfn
 
 fn term_dyn ph:i64
@@ -644,8 +604,8 @@ fn term_clock !hw
   st8 b 4 q
   s = slice b 0 5
   w = call tbuf_w F_ROWT s
-  x = sub 1900 w
-  w = call tbuf F_ROWT x 30 s 0xffffff
+  x = sub 1884 w
+  w = call tbuf F_ROWT x 36 s 0xffffff
 endfn
 
 ; ---------------------------------------------------------------- keys

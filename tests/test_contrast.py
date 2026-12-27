@@ -100,7 +100,7 @@ INST = [('welcome', [], 'S 0 0 0 0 0 2', {}), ('disks', ['L 1 0 1'], 'S 1 0 0 0 
 STEP_OF = {'welcome': 0, 'disks': 1, 'erase': 2, 'password': 3, 'protection': 4, 'work': 5, 'installed': None}
 BOOT = [('drive password', 'B 0 8', {'title': (750, 400, 1170, 440), 'what it is': (744, 456, 1176, 476), 'foot': (700, 746, 1220, 764), 'bar': (36, 22, 200, 40), 'keys': (776, 1022, 1144, 1040)}),
         ('wrong drive password', 'B 0 21', {'warning': (850, 584, 1070, 602)}),
-        ('boot menu', 'B 4 0', {'chosen': (650, 420, 700, 440), 'chosen text': (650, 456, 900, 472), 'another': (650, 526, 780, 546), 'another text': (650, 562, 900, 578), 'keys': (596, 872, 1320, 890), 'tag line': (742, 304, 1180, 324)}),
+        ('boot menu', 'B 4 0', {'chosen': (650, 420, 700, 440), 'chosen text': (650, 456, 900, 472), 'another': (650, 526, 780, 546), 'another text': (650, 562, 900, 578), 'keys': (756, 1020, 1160, 1040), 'tag line': (742, 304, 1180, 324)}),
         ('restarting', 'B 8 0', {'title': (860, 508, 1060, 546), 'what it is': (912, 568, 1008, 586)})]
 def installer():
     script, jobs = list(DISK), []

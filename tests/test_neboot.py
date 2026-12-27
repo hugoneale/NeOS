@@ -28,7 +28,7 @@ q.typ(PW.decode()); q.press('ret'); q.wait_for('C', 1, 30)
 q.typ(PW.decode()); q.press('ret')
 q.wait_for('D', 1, 120); q.wait_for('E', 1, 180)
 q.press('down'); q.press('ret'); q.wait_for('G', 1, 30)        # Bedrock: responders check the drive, read-only
-time.sleep(12); q.press('right'); q.press('ret'); q.wait_for('G', 2, 30)   # Stay in Bedrock restarts the checks
+time.sleep(12); q.press('left'); q.press('ret'); q.wait_for('G', 2, 30)   # Check again restarts the checks
 q.press('esc'); q.wait_for('E', 2, 30)
 q.press('down'); q.press('ret'); q.wait_for('F', 1, 30)        # Terminal
 q.typ('poweroff'); q.press('ret'); q.wait_for('I', 1, 30)
