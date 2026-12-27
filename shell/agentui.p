@@ -1,13 +1,20 @@
 ; The Bedrock agents in the desktop image (ai/agent*.p), and the calls the Task Manager's Agents tab makes.
 ;   feed      every shell tick the new bytes of the kernel's log ring go into Quack's ring (ag_klog_put): a NEOS-PANIC bundle
 ;             the kernel printed is what Quack's `repro` tool parses
-;   run       one button per agent runs a short script of that agent's tools (the scripted brain: no language model needed)
+;   ask       a request in words goes to the language model with the list of that agent's tools; the model answers with one
+;             tool, and that call goes through the harness like any other (agx_ask, then agx_tick when the answer is whole)
+;   run       the fixed steps of each agent (the scripted brain). They run when the build has no language model, when the model
+;             is busy, and when its answer names no tool of that agent
 ;   approve   a tool that needs the user parks the call; the tab shows Allow and Deny, `agx_approve` answers and resumes the script
 ;   report    AG_OUT, the text the last tool wrote
 ; shell/agentui_stub.p has the same functions for the builds that do not carry the agents (simulator, stand-alone NeBoot).
-static AGU 64
+static AGU 128
 static AGX 2048
 ; AGU words: 0 started, 1 log bytes already fed, 2 agent whose script is parked, 3 last run result, 4 last logged Reflex state, 5 a bit for each paused agent
+;            6 agent (index + 1) the model is choosing a tool for, 0 none   7 who chose the tools of the last task: 0 nobody yet,
+;            1 the model, 2 the fixed steps (no model in the build, or it was busy), 3 the fixed steps (the model's answer named no tool)
+;            8 the tool the model chose last, 9 its number   10 tasks the model chose a tool for, 11 tasks the fixed steps ran
+;            12 shell ticks the model took for its last answer   13 set when a task's log line is still to be written
 
 fn agx_start
   u = static AGU
@@ -62,6 +69,65 @@ fn agx_reflex !hw
   call putc 10
 endfn
 
+; what the language model did, one line in the kernel log each time it finishes (lower case without 'k', as for agx_reflex):
+;   "alm g h t n p a ms"   an agent's request: agent 0..4, h who chose (1 the model, 3 the fixed steps: no tool named), tool id,
+;                          its number, tokens read, tokens written, milliseconds
+;   "vlm p a ms"           an answer of VEGA: tokens read, tokens written, milliseconds
+; Called from pst_tick with agx_reflex. The tests read the times from these lines.
+fn agx_lmlog !hw
+  u = static AGU
+  w = ld64 u 13
+  if ne w 0
+    st64 u 13 0
+    call putc 97
+    call putc 108
+    call putc 109
+    call putc 32
+    w = sub w 1
+    call kdec w
+    call putc 32
+    v = ld64 u 7
+    call kdec v
+    call putc 32
+    t = 0
+    a = 0
+    if eq v 1
+      t = ld64 u 8
+      a = ld64 u 9
+    end
+    call kdec t
+    call putc 32
+    call kdec a
+    call putc 32
+    v = call aglm_prompt_tokens
+    call kdec v
+    call putc 32
+    v = call aglm_answer_tokens
+    call kdec v
+    call putc 32
+    v = call aglm_ms
+    call kdec v
+    call putc 10
+  end
+  f = call vg_get 22
+  if ne f 0
+    call vg_set 22 0
+    call putc 118
+    call putc 108
+    call putc 109
+    call putc 32
+    v = call vg_get 4
+    call kdec v
+    call putc 32
+    v = call vg_get 6
+    call kdec v
+    call putc 32
+    v = call vg_get 21
+    call kdec v
+    call putc 10
+  end
+endfn
+
 fn agx_tick
   u = static AGU
   s = ld64 u 0
@@ -86,6 +152,174 @@ fn agx_tick
   end
   st64 u 1 f
   call ag_tick
+  call agx_think
+endfn
+
+; the model's side of a request, once a shell tick: when its line is whole the tool it names is run through the harness.
+; The harness decides as for any call: the mandate, the question to the user, the ledger, the one switch.
+fn agx_think
+  u = static AGU
+  w = ld64 u 6
+  if eq w 0
+    ret
+  end
+  k = ld64 u 12
+  k = add k 1
+  st64 u 12 k
+  d = call aglm_poll
+  if eq d 0
+    ret
+  end
+  st64 u 6 0
+  st64 u 13 w
+  i = sub w 1
+  id = add i 2
+  z = call agx_paused i
+  if ne z 0
+    ; paused while the model was working: nothing runs
+    st64 u 3 9
+    ret
+  end
+  st = call ag_state id
+  if eq st 0
+    r = call ag_wake id
+  end
+  call ag_task_begin id
+  tool = call aglm_finish id
+  if eq tool 0
+    r = call agx_script i 3
+    ret
+  end
+  st64 u 7 1
+  st64 u 8 tool
+  a = call ag_parsed_arg
+  st64 u 9 a
+  c = ld64 u 10
+  c = add c 1
+  st64 u 10 c
+  r = call ag_run id
+  st64 u 3 r
+  if eq r 1
+    st64 u 2 id
+  end
+endfn
+
+; a request in words for agent i. 5: the language model is choosing a tool (agx_thinking; the result comes with a later tick).
+; Otherwise the fixed steps ran at once and this is their result, as agx_run gives it.
+fn agx_ask i:i64 text:buf -> i64
+  u = static AGU
+  z = call agx_paused i
+  if ne z 0
+    ret 9
+  end
+  w = ld64 u 6
+  if ne w 0
+    ret 3
+  end
+  pend = call ag_pending
+  if ne pend 0
+    ; a question is waiting for the user: nothing new starts until it is answered
+    ret 1
+  end
+  id = add i 2
+  st = call ag_state id
+  if eq st 0
+    r = call ag_wake id
+  end
+  st = call ag_state id
+  if ne st 2
+    ret 9
+  end
+  ok = call aglm_begin id text
+  if eq ok 0
+    r = call agx_script i 2
+    ret r
+  end
+  w = add i 1
+  st64 u 6 w
+  st64 u 12 0
+  ret 5
+endfn
+
+; the Run button: the agent's own standing request, in words
+fn agx_ask_default i:i64 -> i64
+  m = static AG_MSG
+  x = static AGX
+  k = M_Q_QUACK
+  if eq i 1
+    k = M_Q_GREMLIN
+  end
+  if eq i 2
+    k = M_Q_WRENCH
+  end
+  if eq i 3
+    k = M_Q_HERALD
+  end
+  if eq i 4
+    k = M_Q_KESTREL
+  end
+  n = call ag_msg k
+  for j 0 n
+    c = ld8 m j
+    st8 x j c
+  end
+  t = slice x 0 n
+  r = call agx_ask i t
+  ret r
+endfn
+
+; the agent (index + 1) the model is choosing a tool for, or 0
+fn agx_thinking -> i64
+  u = static AGU
+  v = ld64 u 6
+  ret v
+endfn
+
+; who chose the tools of the last task (AGU word 7), the tool and its number, and the two counts
+fn agx_how -> i64
+  u = static AGU
+  v = ld64 u 7
+  ret v
+endfn
+
+fn agx_chosen dst:buf -> i64
+  u = static AGU
+  t = ld64 u 8
+  if eq t 0
+    ret 0
+  end
+  k = call agt t AGT_NAME
+  n = call ag_msg k
+  m = static AG_MSG
+  for j 0 n
+    c = ld8 m j
+    st8 dst j c
+  end
+  ret n
+endfn
+
+fn agx_chosen_arg -> i64
+  u = static AGU
+  v = ld64 u 9
+  ret v
+endfn
+
+fn agx_by_model -> i64
+  u = static AGU
+  v = ld64 u 10
+  ret v
+endfn
+
+fn agx_by_script -> i64
+  u = static AGU
+  v = ld64 u 11
+  ret v
+endfn
+
+fn agx_think_ticks -> i64
+  u = static AGU
+  v = ld64 u 12
+  ret v
 endfn
 
 fn agx_count -> i64
@@ -178,8 +412,14 @@ fn agx_pause_all on:i64
   end
 endfn
 
-; run agent i's canned task. 0 finished, 1 waiting for the user, anything else: it was stopped (see the report)
+; run agent i's fixed steps. 0 finished, 1 waiting for the user, anything else: it was stopped (see the report)
 fn agx_run i:i64 -> i64
+  r = call agx_script i 2
+  ret r
+endfn
+
+; how: why the fixed steps run (AGU word 7: 2 no model, 3 the model's answer named no tool)
+fn agx_script i:i64 how:i64 -> i64
   z = call agx_paused i
   if ne z 0
     ret 9
@@ -213,6 +453,10 @@ fn agx_run i:i64 -> i64
   r = call ag_run id
   u = static AGU
   st64 u 3 r
+  st64 u 7 how
+  c = ld64 u 11
+  c = add c 1
+  st64 u 11 c
   if eq r 1
     st64 u 2 id
   end

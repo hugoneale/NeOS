@@ -1,7 +1,7 @@
 # Bedrock agents beyond VEGA
 
 All P-Type, integer only, in `ai/`. Design document 2.4 and prompt pack G10, G14 to G25 (roster, mandates, "the model only chooses between tools").
-Tests: `python3 tests/test_agents.py` (builds `tools/build_agents.sh`, runs the agents as a Linux program, checks every behaviour listed here, then compiles the
+Tests: `python3 tests/test_agent_model.py` (the model's choices, scored), `python3 tests/test_agents.py` (builds `tools/build_agents.sh`, runs the agents as a Linux program, checks every behaviour listed here, then compiles the
 driver Sparkplug drafted into the real kernel build).
 
 | file | what |
@@ -11,7 +11,8 @@ driver Sparkplug drafted into the real kernel build).
 | `ai/agents_sys.p` | Wrench (services, install, sandbox) and Town Crier (notify, brief) |
 | `ai/agents_drv.p` | Sparkplug (crash diagnosis, modprobe, **driver drafting**, staging) |
 | `ai/agents.p` | tool dispatch |
-| `ai/agent_lm.p` | language-model brain: builds the prompt, starts VEGA's generation loop, reads the answer |
+| `ai/agent_lm.p` | language-model brain: builds the prompt, starts VEGA's generation loop, reads the answer. It cannot run a tool |
+| `shell/agentui.p` | the desktop's side: `agx_ask` gives a request to the model, `agx_tick` hands its answer to the harness, the fixed steps as fallback |
 | `tools/genagents.py` | all texts (P-Type has no string literals) |
 
 ## Harness rules
@@ -26,7 +27,54 @@ driver Sparkplug drafted into the real kernel build).
 * **The one switch.** `ag_stop_all 1` stops every agent: no wake, no tool call and no approval is taken until it is turned off, and both
   changes are in the ledger. A question already asked stays open. Pausing all agents in the Agents panel turns it on (docs/RULES.md, rule 5).
 * **Containment.** Step budget per task, a failing tool stops the task and shows the agent's panic line, bad arguments are reported rather than trapped.
-* **The model only chooses.** `ag_prompt` lists the agent's own tools; the answer must contain `TOOL <name> <number>` for a tool that agent owns, else no call.
+* **The model only proposes.** `ag_prompt` lists the agent's own tools; the answer must name a tool that agent owns, else no call. A call the model chose asks the user first, whatever the tool and the mandate.
+
+## The language model as the agents' brain (roadmap 5.2)
+
+A request in words (the Run button's standing request in the Agents tab and the Hive panel, or a line typed to an agent in its chat) goes
+to the on-device model with the list of that agent's own tools. The model is asked for one line, `TOOL name number`.
+
+1. `agx_ask` (`shell/agentui.p`) starts it: `aglm_begin` builds the prompt and VEGA's generation loop runs one step a shell tick, so the
+   desktop keeps drawing. The row says "Choosing a tool".
+2. `aglm_poll` cuts generation at the end of the first line. `ag_parse_action` reads it: `TOOL journal_read 12`, or the bare name as the
+   first word (`journal_read 12`, `svc_restart: 2`, `modprobe 0 0`). A tool of another agent, or prose, is nothing.
+3. The tool goes into the agent's script through `ag_script_add_lm`, the one entry for a model's choice, and the harness treats it as a
+   **proposal**: the tab shows "The language model proposes: journal_read 10" with Allow and Deny, and nothing runs before Allow. That
+   holds for tools that only read as well.
+4. **Fallback.** With no model in the build, with the model busy, or when its line names no tool of that agent, the agent's fixed
+   steps run as before, and the tab says which of the two happened. The footer counts both.
+
+Each finished request is one kernel log line, `alm agent who tool number tokens-read tokens-written ms`; VEGA's answers give `vlm`.
+
+### Measured
+
+`AI_MODEL=model.nem JOBS=3 python3 tests/test_agent_model.py` runs the 20 requests of `tests/agent_requests.txt` (four or five for each
+agent, written before the model was run on them and not changed since) through the same code as the desktop, as a Linux program.
+Qwen2.5-Coder-1.5B, 4-bit:
+
+| | right tool | right tool and number | no tool named | wrong tool |
+|---|---|---|---|---|
+| first run | 12 of 20 | 10 | 1 | 7 |
+| after one rewording of the prompt and a parser that takes `name: 2` | **16 of 20** | 13 | 0 | 4 |
+| always the fixed steps' tool (no model) | 7 of 20 | | | |
+| the tool that shares most words with the request (no model) | 18 of 20 | | | |
+
+* The second row was tuned on these same 20 requests, so it flatters the model; the requests were also written with the tool
+  descriptions in view, which flatters the word match. Neither number says how it does on requests in Hugo's own words.
+* The wrong picks matter: asked which sandbox an app should get, the model answered `svc_restart: 4`, a tool that changes the system. Asked
+  about a crash it reads the log (`journal_read 10`) where `repro` was wanted. It leaves numbers out (`fuzz`, `diagnose`).
+* **Speed:** about 1.0 s a step on one core of the build machine (x86-64, no GPU, integer only); a request is 100 to 150 steps, almost
+  all of them reading the prompt, so **about 2 minutes** before the proposal appears. In a VM without hardware virtualisation a step is
+  about 6 s (below), so a request takes 10 to 15 minutes there.
+* By rule 8 of [RULES.md](RULES.md) a learned part controls something only after it beats a simple method on data it has not seen. The
+  model does not beat the word match, so it stays advisory, and `tests/test_rules.py` checks that a model's choice cannot run unasked.
+  The word match is only in the test today; using it as the first chooser, with the model for what it cannot place, is the router of
+  roadmap C.3 and C.4.
+
+In the booted OS, started from the ISO through GRUB (`tests/test_iso_model.py`): pressing Run for Quack in the Task
+Manager's Agents tab gave the model its standing request. It proposed `journal_read 10` (`repro` was the better tool) after 128 tokens
+read and 5 written, 728 s by the OS clock, 5.5 s a step with every instruction emulated. The tab showed the proposal with Allow and
+Deny; after Allow the tool ran and the kernel log appeared in the report (kernel log line `alm 0 1 4 10 128 5 727620`).
 
 ## The agents
 
@@ -51,8 +99,8 @@ The test compiles a drafted driver with the real `pc` inside the full kernel bui
 
 ## Honest limits
 
-* **A live model has not been run on the agents** (the Qwen file cannot be downloaded from the build sandbox: huggingface.co is blocked there). With `AI_MODEL=...` the ISO carries it; the Agents tab still uses the scripted brain, and `ai/agent_lm.p` is not connected to the tab yet. The prompt builder and the answer parser are tested with text; `ai/agent_lm.p` compiles into the full shell build but the
-  Qwen model is not in the build sandbox. Expect a 1.5B model to need the one-line format reinforced; a bad answer simply gives no call.
+* **The language model proposes, it does not decide.** See the section above: it picked the right tool for 16 of 20 fixed requests, a
+  simple word match for 18, so every tool it names waits for Allow. Without a model in the build (the standard ISO) the fixed steps run.
 * The shell simulator build was only compile-checked with the agents linked in (`boot/crypto.p` reuses the static name `HDR`, which `sim_linux.p` also uses; the
   combined-image work should rename one). No UI window for the roster exists yet; the harness API (`ag_state`, `ag_pending`, `ag_approve`, the report in `AG_OUT`) is what a
   Specialists tab would read.

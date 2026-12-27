@@ -50,6 +50,9 @@ const AGS_EK 31
 const AGS_FZ 32
 const AGS_BRIEFN 33
 const AGS_STOP 34
+const AGS_PN 35
+const AGS_PB2 36
+const AGS_BYLM 37
 
 const AGA_STATE 0
 const AGA_MAND 1
@@ -652,6 +655,13 @@ fn ag_verdict agent:i64 tool:i64 a:i64 b:i64 -> i64
   if ne v 0
     ret v
   end
+  ; a tool that a language model chose is a proposal: the user is asked before it runs, whatever the tool and the mandate.
+  ; docs/RULES.md, rule 8: on the 20 fixed requests the model picks the right tool less often than a simple method does
+  ; (tests/test_agent_model.py), so it stays advisory and controls nothing until a measurement says otherwise
+  lm = call ag_g AGS_BYLM
+  if ne lm 0
+    ret 1
+  end
   ; enabling a driver that crashed before always asks
   if eq tool TL_MODPROBE
     if eq b 1
@@ -792,6 +802,7 @@ endfn
 fn ag_task_begin agent:i64
   call ag_s AGS_SCRN 0
   call ag_s AGS_SCRC 0
+  call ag_s AGS_BYLM 0
   call aga_set agent AGA_USED 0
 endfn
 
@@ -809,6 +820,12 @@ fn ag_script_add tool:i64 a:i64 b:i64
   st64 s i b
   n = add n 1
   call ag_s AGS_SCRN n
+endfn
+
+; the same for a call a language model chose: every call of that task then asks the user first (ag_verdict)
+fn ag_script_add_lm tool:i64 a:i64 b:i64
+  call ag_s AGS_BYLM 1
+  call ag_script_add tool a b
 endfn
 
 ; runs the script from the cursor. 0 finished, 1 waiting for the user (call ag_approve, then ag_run again), otherwise the status
@@ -950,9 +967,28 @@ fn ag_pat_tool t:i64 -> i64
   ret r
 endfn
 
+; 1 for a letter, a digit or an underscore
+fn ag_wordc c:i64 -> i64
+  if eq c 95
+    ret 1
+  end
+  if ge c 48
+    if le c 57
+      ret 1
+    end
+  end
+  d = or c 32
+  if ge d 97
+    if le d 122
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
 ; the model's answer -> a call. The answer must contain "TOOL <name>" for a tool this agent owns, optionally followed by a number
-; ("TOOL journal_read 12"). Anything else, including a tool of another agent, gives 0 and no call. The earliest match wins.
-; Returns the tool id; the number is in ag_parsed_arg.
+; ("TOOL journal_read 12"), and a second one ("TOOL modprobe 1 2"). Anything else, including a tool of another agent, gives 0 and no
+; call. The earliest match wins; without the word TOOL, a tool's name is taken only as the first word of the answer. Returns the tool id; the numbers are in ag_parsed_arg and ag_parsed_arg2.
 fn ag_parse_action agent:i64 txt:buf -> i64
   n = len txt
   best = 0
@@ -972,11 +1008,73 @@ fn ag_parse_action agent:i64 txt:buf -> i64
       end
     end
   end
+  if eq best 0
+    ; a small model often leaves the word TOOL out and writes "journal_read 12". That is taken too, but only as the first
+    ; word of the answer: a tool's name somewhere in a sentence is still nothing
+    q = 0
+    while lt q n
+      c = ld8 txt q
+      if gt c 32
+        break
+      end
+      q = add q 1
+    end
+    m = static AG_MSG
+    for t 1 32
+      ow = call agt t AGT_AGENT
+      if eq ow agent
+        if eq best 0
+          k = call agt t AGT_NAME
+          l = call ag_msg k
+          e = add q l
+          if le e n
+            ok = 1
+            for j 0 l
+              i = add q j
+              x = ld8 txt i
+              y = ld8 m j
+              if ne x y
+                ok = 0
+                break
+              end
+            end
+            if lt e n
+              ; the name must end there: "repro" is not "reproduce"
+              x = ld8 txt e
+              w = call ag_wordc x
+              if ne w 0
+                ok = 0
+              end
+            end
+            if ne ok 0
+              best = t
+              bestend = e
+            end
+          end
+        end
+      end
+    end
+  end
   v = 0
+  nd = 0
   p = bestend
+  ; "svc_restart 2", and also "svc_restart: 2", "svc_restart(2)" and "svc_restart = 2"
   while lt p n
     c = ld8 txt p
-    if ne c 32
+    sk = 0
+    if eq c 32
+      sk = 1
+    end
+    if eq c 58
+      sk = 1
+    end
+    if eq c 61
+      sk = 1
+    end
+    if eq c 40
+      sk = 1
+    end
+    if eq sk 0
       break
     end
     p = add p 1
@@ -989,16 +1087,63 @@ fn ag_parse_action agent:i64 txt:buf -> i64
     if gt c 57
       break
     end
-    v = mul v 10
-    d = sub c 48
-    v = add v d
+    if lt v 100000000
+      v = mul v 10
+      d = sub c 48
+      v = add v d
+    end
+    nd = add nd 1
+    p = add p 1
+  end
+  ; an optional second number on the same line ("TOOL modprobe 1 2")
+  v2 = 0
+  while lt p n
+    c = ld8 txt p
+    sk = 0
+    if eq c 32
+      sk = 1
+    end
+    if eq c 44
+      sk = 1
+    end
+    if eq sk 0
+      break
+    end
+    p = add p 1
+  end
+  while lt p n
+    c = ld8 txt p
+    if lt c 48
+      break
+    end
+    if gt c 57
+      break
+    end
+    if lt v2 100000000
+      v2 = mul v2 10
+      d = sub c 48
+      v2 = add v2 d
+    end
     p = add p 1
   end
   call ag_s AGS_PA v
+  call ag_s AGS_PN nd
+  call ag_s AGS_PB2 v2
   ret best
 endfn
 
 fn ag_parsed_arg -> i64
   v = call ag_g AGS_PA
+  ret v
+endfn
+
+; how many digits the first number had (0: the answer gave no number), and the second number
+fn ag_parsed_digits -> i64
+  v = call ag_g AGS_PN
+  ret v
+endfn
+
+fn ag_parsed_arg2 -> i64
+  v = call ag_g AGS_PB2
   ret v
 endfn

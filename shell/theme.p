@@ -203,6 +203,121 @@ fn th_paint_clean y0:i64 y1:i64
 endfn
 
 
+; ---------------------------------------------------------------- the background of a grown look (apps/gene.p)
+; Drawn from the look's own four colours and its seed. A few long waves cross at angles the seed chooses; where they add up the
+; colour climbs from scene_a through scene_b to scene_c, mixed in OKLab, and fine lines in the glow colour follow levels of equal
+; height, as on a map. Energy makes the waves shorter and folds them more. THG: 256 colours, then the waves (8 cells each)
+; never stored as a theme: only theme_wall uses it, so the numbers after Marble gold stay free for new themes
+const TH_GROWN 99
+static THG 2560
+; th_nz with 256 times finer steps: 0..65535
+fn th_nzf x:i64 y:i64 s:i64 -> i64
+  x += 8192
+  y += 8192
+  ix = x / s
+  iy = y / s
+  fx = (x - ix * s) * 4096 / s
+  fy = (y - iy * s) * 4096 / s
+  fx = fx * fx * (12288 - 2 * fx) >> 24
+  fy = fy * fy * (12288 - 2 * fy) >> 24
+  a = hash(ix, iy) >> 8
+  b = hash(ix + 1, iy) >> 8
+  c = hash(ix, iy + 1) >> 8
+  d = hash(ix + 1, iy + 1) >> 8
+  t = a * 4096 + (b - a) * fx
+  u = c * 4096 + (d - c) * fx
+  ret (t * 4096 + (u - t) * fy) >> 16
+endfn
+static THH 15360
+fn th_grown_key -> i64
+  ret 100 + (hash(lk_or(LK_SCENE_A, 0) + lk_or(LK_SCENE_C, 0) * 3, lk_or(LK_SCENE_B, 0) + lk_or(LK_GLOW, 0) * 5 + lk_or(LK_SEED, 1) * 7919 + lk_or(LK_ENERGY, 50)) & 0xffffff)
+endfn
+fn th_grown_setup
+  g = static THG
+  a = lk_or(LK_SCENE_A, 0x101018)
+  b = lk_or(LK_SCENE_B, 0x303060)
+  c = lk_or(LK_SCENE_C, 0x8060c0)
+  for i 0 256
+    v = 0
+    if i < 150
+      v = gn_mix(a, b, i * 256 / 150)
+    else
+      v = gn_mix(b, c, (i - 150) * 256 / 105)
+    end
+    g.u64[i] = v
+  end
+  seed = lk_or(LK_SEED, 1)
+  e = lk_or(LK_ENERGY, 50)
+  n = 3 + hash(seed, 3) % 3
+  r0 = hash(seed, 1) % 1024
+  lam = 900 - e * 5
+  g.u64[256] = n
+  for k 0 n
+    at = 264 + k * 8
+    ang = r0 + k * 512 / n + hash(seed, 10 + k) % 60
+    g.u64[at] = fx_sin(ang + 256)
+    g.u64[at + 1] = fx_sin(ang)
+    g.u64[at + 2] = lam * (100 + k * 37) / 100
+    g.u64[at + 3] = hash(seed, 20 + k) % 1024
+    g.u64[at + 4] = 256 - k * 40
+  end
+endfn
+fn th_paint_grown y0:i64 y1:i64
+  w = static THW
+  g = static THG
+  if y0 == 0
+    th_grown_setup()
+  end
+  n = g.u64[256]
+  e = lk_or(LK_ENERGY, 50)
+  fold = 40 + e * 3
+  tot = 0
+  for k 0 n
+    tot += g.u64[264 + k * 8 + 4]
+  end
+  lines = 3 + e / 12
+  glow = lk_or(LK_GLOW, 0xe0d0ff)
+  hh = static THH
+  for y y0 y1
+    row = y * 1920
+    left = 0
+    for x 0 1920
+      wx = x * 64 + (th_nzf(x, y, 420) - 32768) * fold / 64 + (th_nzf(x + 311, y + 97, 140) - 32768) * fold / 256
+      wy = y * 64 + (th_nzf(x + 900, y + 500, 420) - 32768) * fold / 64
+      v = 0
+      for k 0 n
+        at = 264 + k * 8
+        p = (wx * g.u64[at] + wy * g.u64[at + 1]) / 4096 + 64000000
+        ph = p * 1024 / g.u64[at + 2] + g.u64[at + 3] * 64
+        f = ph & 63
+        q = (ph >> 6) & 1023
+        v += (fx_sin(q) * (64 - f) + fx_sin(q + 1) * f) * g.u64[at + 4]
+      end
+      ; -4096..4096 to 0..65535, lifted a little towards the bottom, where the light comes from
+      h = v / tot * 16 / 5 / 64 + 27200 + (y - 540) * 8
+      h = clamp(h, 0, 65535)
+      i = h >> 8
+      c = g.u64[i]
+      if i < 255
+        c = mix(c, g.u64[i + 1], h & 255)
+      end
+      ; lines of equal height, one pixel wide however steep the slope: the slope is read from the pixel to the left and the one above
+      sl = iabs(h - left) + iabs(h - hh.u64[x])
+      left = h
+      hh.u64[x] = h
+      t = iabs(((h * lines) & 65535) - 32768)
+      sl = sl * lines
+      if sl > 24
+        a = clamp(256 - (32768 - t) * 200 / sl, 0, 256)
+        if a > 0
+          c = mix(c, glow, a * imin(sl - 24, 64) / 160)
+        end
+      end
+      w.u32[row + x] = mix(c, 0x000000, (hash(x, y) & 3) * 2)
+    end
+  end
+endfn
+
 ; ---------------------------------------------------------------- what a theme is
 ; 0 dark ink setting, 1 accent index (th_acc), 2 least alpha of glass, 3 text colour, 4 surface colour behind text
 fn th_data t:i64 k:i64 -> i64
@@ -374,6 +489,22 @@ fn theme_wall fb:buf ms:i64
       t = TH_CLEAN
     end
   end
+  ; a grown look brings its own background; a pale one waits for the desktop too
+  key = t + 1
+  if lk_or(LK_SCENE, 0) == 1
+    if gget(G_STAGE) == ST_DESK
+      t = TH_GROWN
+    else
+      if ss_get(S_DARK) != 0
+        t = TH_GROWN
+      end
+    end
+    if t == TH_GROWN
+      key = th_grown_key()
+      calm = 1
+      lq_calm(calm)
+    end
+  end
   gpu = gq_on()
   if t == TH_PLASMA
     if gpu != 0
@@ -384,8 +515,8 @@ fn theme_wall fb:buf ms:i64
     ret
   end
   s = static THS
-  if s.u64[0] != t + 1
-    s.u64[0] = t + 1
+  if s.u64[0] != key
+    s.u64[0] = key
     s.u64[5] = 0
   end
   ; painting the stone takes a while, so it arrives a band at a time and the desktop stays live meanwhile
@@ -396,7 +527,11 @@ fn theme_wall fb:buf ms:i64
     if t == TH_CLEAN
       th_paint_clean(done, next)
     else
-      th_paint_marble(done, next)
+      if t == TH_GROWN
+        th_paint_grown(done, next)
+      else
+        th_paint_marble(done, next)
+      end
     end
     s.u64[5] = next
     if gpu != 0

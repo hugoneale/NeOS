@@ -7,6 +7,7 @@
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
+;   C hhmm                    the time of day (the simulator has no clock without it)
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
@@ -342,6 +343,22 @@ fn emit_hits !os
   end
 endfn
 
+; Q: every number of the interface in effect (apps/look.txt), plus 1, one "Q value" line each, to stderr
+fn emit_look !os
+  o = static HOUT
+  for k 0 LK_N
+    v = call lk k
+    v = add v 1
+    st8 o 0 81
+    st8 o 1 32
+    p = call uw_utoa o 2 v
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -515,8 +532,16 @@ fn main -> i64 !os
     if eq op 76
       call emit_hits
     end
+    if eq op 81
+      call emit_look
+    end
     if eq op 80
       call ss_put a bb
+    end
+    if eq op 67
+      ; C hhmm: the wall clock, as the kernel would give it
+      a = add a 1
+      call gset G_HM a
     end
     if eq op 86
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
