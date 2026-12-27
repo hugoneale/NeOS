@@ -1074,6 +1074,15 @@ fn pst_tick !hw
     t = add t 47
     outb 0xe9 103
     outb 0xe9 t
+    ; the desktop is up and the owner is in: a system started on trial now becomes the system ('U' and what came of it)
+    if eq t 50
+      u = call upd_confirm
+      if ne u 0
+        u = add u 48
+        outb 0xe9 85
+        outb 0xe9 u
+      end
+    end
   end
   q = static PSQ
   t = call gget G_TICK

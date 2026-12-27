@@ -46,19 +46,22 @@ GRUB starts NeOS, which is the proof that Secure Boot is the part that matters).
 
 ### Two slots and the trial start
 
-This is the boot loader's half of safe updates. The other half, NeOS writing an update into the other slot and confirming a good start, is next.
+This is the boot loader's half of safe updates, and NeOS's confirmation of a good start. NeOS writing an update into the other slot by itself is next;
+until then nothing in NeOS starts a trial.
 
 - The installer puts the same system in both slots, so a slot that is damaged later has the other to fall back on from the first day.
   Each slot owns a fixed 6 MB of the partition, so an update is written over the old file in place.
 - **Trial.** To try a new system, it is written to the slot that is not the system, and `trial=` names that slot. GRUB takes the trial off
   the list, writes that down, and only then starts it. A system that hangs, or a PC that is switched off, has used its one try: the next
   start is the old system, with nobody doing anything. If GRUB cannot write the file, there is no trial.
-- **Confirmed.** Only a system that is up and well makes its slot the system (`slot=`). Until then the old one is.
+- **Confirmed.** GRUB tells the system it is on trial. Once the owner has signed in and the desktop is up, NeOS writes its own slot into the
+  state file (`upd_confirm` in `boot/upd.p`). A trial that never gets that far, or that nobody signs in to, changes nothing.
 - **Passed over.** A slot whose file is missing or fails its signature is skipped for the other one, in the same start.
 
 `tests/test_slots.py` plays NeOS's part from outside: an update on trial starts once and is gone from the list before it runs; unconfirmed,
 the next start is the old system; a confirmed slot stays; a damaged update or a damaged system slot falls back at once; with both damaged
-nothing starts; a state file that is missing, rubbish or full of commands starts slot a and runs nothing.
+nothing starts; a state file that is missing, rubbish or full of commands starts slot a and runs nothing. It then starts NeOS itself on
+trial: switched off at the sign-in screen, slot a is still the system; signed in, the new slot is.
 
 ### Turning Secure Boot on
 
@@ -100,7 +103,7 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 | # | Step | Why here | Check |
 |---|---|---|---|
 | 1 | Signed start | Without it the drive's password can be taken by changing one unsealed file | done: `tests/test_signed.py` |
-| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** Open: NeOS writing the update and confirming a good start, and one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
+| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** Open: the disc repairing a drive without erasing it, NeOS writing an update by itself, and one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). Still open: random placement and the one checking routine; a ring 3 program that tries each trick is ended and reported |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
 | 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot or the disc, keep the files | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |

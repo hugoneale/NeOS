@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_install as ti, test_signed as ts
 from test_install import check, B, ROOT
 from test_signed import VM, put, get, mt
+from qemu_driver import Q
 
 def env(img, t, text=None, **kv):
     e = t + '/neos.env'
@@ -45,6 +46,55 @@ def start(img, fw, vars_=None, timeout=150):
         v.wait(lambda: got.append(which()) or got[-1], timeout)
         return got[-1] or 'nothing within %d s' % timeout
     finally: v.close()
+
+class Disk(Q):
+    """the installed drive started as a PC would start it (BIOS), with the keyboard and the debug console of tests/qemu_driver.py"""
+    def __init__(self, img):
+        import json, socket, threading
+        sock = '/tmp/neos-slots-qmp.sock'; self.dbg_path = '/tmp/neos-slots-dbg.log'
+        if os.path.exists(sock): os.remove(sock)
+        open(self.dbg_path, 'w').close(); self.lock = threading.Lock()
+        self.p = subprocess.Popen(['qemu-system-x86_64', '-m', '512', '-display', 'none', '-no-reboot', '-vga', 'std', '-boot', 'c', '-qmp', 'unix:%s,server,nowait' % sock,
+            '-debugcon', 'file:' + self.dbg_path, '-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'virtio-blk-pci,drive=d0'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            if os.path.exists(sock): break
+            time.sleep(0.1)
+        self.s = socket.socket(socket.AF_UNIX); self.s.connect(sock); self.f = self.s.makefile('rw'); self.f.readline(); self.cmd('qmp_capabilities')
+    def unlock(self):
+        self.wait_for('A', 1, 120); self.typ(ti.PW.decode()); self.press('ret'); self.wait_for('E', 1, 120); self.press('ret'); self.wait_for('M', 1, 240)
+
+def confirm(good, img, t):
+    """NeOS's own part: a system started on trial becomes the system once the owner has signed in, and not before"""
+    ACC = 'hugopass123'
+    shutil.copy(good, img)
+    q = Disk(img)
+    try:      # the first start: the guide, a name and a password for the account
+        q.unlock(); q.wait_for('g0', 1, 120); time.sleep(12)
+        q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1); q.typ(ACC); q.press('ret', settle=1)
+        for _ in range(4): q.press('ret', settle=1)
+        q.sign_in(ACC, 180); time.sleep(25)
+        check('U' not in q.dbg().replace('g', ''), 'an ordinary start confirms nothing: the state file is left alone (%s)' % state(img, t))
+    finally: q.close()
+    env(img, t, slot='a', trial='b')
+    q = Disk(img)
+    try:      # on trial, but nobody signs in: switched off at the sign-in screen
+        q.unlock(); q.wait_for('g1', 1, 240); time.sleep(5)
+    finally: q.close()
+    st = state(img, t)
+    check(st.get('slot') == 'a' and st.get('trial', '') == '', 'a trial that nobody signed in to is not confirmed: slot a is still the system (%s)' % st)
+    env(img, t, slot='a', trial='b')
+    q = Disk(img)
+    try:
+        q.unlock(); q.wait_for('g1', 1, 240); time.sleep(3); q.sign_in(ACC, 180)
+        ok = True
+        try: q.wait_for('U1', 1, 30)
+        except TimeoutError: ok = False
+        time.sleep(3)
+    finally: q.close()
+    st = state(img, t)
+    check(ok and st.get('slot') == 'b' and 'trial' not in st, 'on trial and signed in: NeOS makes the new slot the system (%s, %s)' % (ok, st))
+    lines = open(t + '/got.env', 'rb').read()
+    check(len(lines) == 1024 and lines.startswith(b'# GRUB Environment Block'), 'the state file NeOS wrote is one GRUB reads: 1024 bytes under the same heading')
 
 def main():
     good = '/tmp/neos-slots-good.img'; img = '/tmp/neos-slots.img'
@@ -90,6 +140,7 @@ def main():
             a = start(img, fw); check(a == 'old', '%s: a state file with commands in it runs none of them (%s)' % (name, a))
             mt('mdel', '-i', '%s@@%d' % (img, ts.OFF), '::boot/neos.env')
             a = start(img, fw); check(a == 'old', '%s: no state file starts slot a (%s)' % (name, a))
+        confirm(good, img, t)
     print('FAILED %d' % ti.fails if ti.fails else 'all slot checks passed')
     sys.exit(1 if ti.fails else 0)
 if __name__ == '__main__': main()
