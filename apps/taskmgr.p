@@ -78,7 +78,7 @@ fn task_click win:i64 hit:i64 x:i64 y:i64
     agx_approve(0)
   end
   if hit >= 200
-    agx_run(hit - 200)
+    agx_ask_default(hit - 200)
     ret
   end
   if hit == 3
@@ -105,7 +105,7 @@ fn task_key win:i64 c:i64 mods:i64
     ; Agents tab: 1..5 run an agent, A allows and D denies the question that waits
     if c >= 49
       if c <= 53
-        agx_run(c - 49)
+        agx_ask_default(c - 49)
       end
     end
     if c == 97
@@ -297,8 +297,8 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / VARENA, 2), pu_bar(PU_AMBER))
 endfn
 
-; Agents tab: the Bedrock specialists (ai/agent*.p, shell/agentui.p). One row each, a Run button that runs the agent's canned
-; task, the question of a tool that needs the user, the last report, and the ledger's hash chain
+; Agents tab: the Bedrock specialists (ai/agent*.p, shell/agentui.p). One row each, a Run button that gives the agent its standing
+; request: the language model chooses the tool for it, and the fixed steps run when there is no model or its answer names no tool. Then the question of a tool that needs the user, the last report, and the ledger's hash chain
 fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
@@ -325,6 +325,9 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
     if st == 4
       k = AT_AG_ASKING
     end
+    if agx_thinking() == i + 1
+      k = AT_AG_THINKING
+    end
     dk(F_SMALL, bx + 200, ry + 12, k, mut)
     dk(F_SMALL, bx + 360, ry + 12, AT_AG_LEVEL, mut)
     dnum(F_SMALL, bx + 408, ry + 12, agx_mandate(i), mut)
@@ -342,6 +345,24 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   end
   dk(F_SMALL, bx, yy, AT_AG_REPORT, mut)
   yy += 22
+  ; who chose the tools of the last task: the model (with the tool it named), or the fixed steps and why
+  how = agx_how()
+  if how == 1
+    a5 = dk(F_SMALL, bx, yy, AT_AG_BY_MODEL, mut)
+    cl = agx_chosen(nb)
+    cs = slice nb 0 cl
+    a6 = dt(F_SMALL, bx + a5 + 6, yy, cs, ink)
+    dnum(F_SMALL, bx + a5 + a6 + 12, yy, agx_chosen_arg(), ink)
+    yy += 20
+  end
+  if how == 2
+    dk(F_SMALL, bx, yy, AT_AG_BY_SCRIPT, mut)
+    yy += 20
+  end
+  if how == 3
+    dk(F_SMALL, bx, yy, AT_AG_BY_FALLBACK, mut)
+    yy += 20
+  end
   rb = static TMB
   rl = agx_report(rb, 2000)
   if rl == 0
@@ -361,7 +382,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
         ln = 110
       end
       if ln > 0
-        if lines < 9
+        if lines < 8
           sl = slice rb ls ln
           dt(F_SMALL, bx, yy + lines * 18, sl, ink)
           lines += 1
@@ -380,4 +401,10 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
     a4 = dk(F_SMALL, bx + 130 + a3 + 12, fy, AT_AG_CHAIN_BAD, mut)
     dnum(F_SMALL, bx + 130 + a3 + 20 + a4, fy, v, ink)
   end
+  ; how many tasks each brain has chosen the tools for since start
+  cx = bx + tw - 330
+  a7 = dk(F_SMALL, cx, fy, AT_AG_COUNTS, mut)
+  a8 = dnum(F_SMALL, cx + a7 + 6, fy, agx_by_model(), ink)
+  a9 = dk(F_SMALL, cx + a7 + a8 + 14, fy, AT_AG_COUNTS2, mut)
+  dnum(F_SMALL, cx + a7 + a8 + a9 + 20, fy, agx_by_script(), ink)
 endfn

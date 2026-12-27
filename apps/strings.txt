@@ -337,6 +337,12 @@ AG_NOBUILD|The Bedrock agents are not part of this build.
 AG_DONE|tasks done
 AG_LEVEL|level
 AG_HINT|Run an agent to see what it found. Tools that change things ask you first.
+AG_THINKING|Choosing a tool
+AG_BY_MODEL|The language model proposes:
+AG_BY_SCRIPT|No language model in this build, so the fixed steps ran.
+AG_BY_FALLBACK|The language model named no tool of this agent, so the fixed steps ran.
+AG_COUNTS|Proposed by the model
+AG_COUNTS2|by the fixed steps
 ST_OPEN|Open
 PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
@@ -579,6 +585,8 @@ CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
+CH_TOOL|The language model proposed the tool
+CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
 DR_SUB|Search results & apps
 DR_SUB2|Search results. Enter opens the first.
 DR_T0|All

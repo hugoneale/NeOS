@@ -1064,6 +1064,7 @@ fn pst_tick !hw
   rt = mul rt 10
   call vega_clock rt
   call agx_reflex
+  call agx_lmlog
   ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
   w = static PSG
   t = call gget G_STAGE
