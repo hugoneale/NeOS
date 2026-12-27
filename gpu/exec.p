@@ -503,18 +503,23 @@ endfn
 fn gx_lamp i:i64 !hw
   c = static FLC
   gx_trace(i)
-  gpc(2, 0, gq_get(25), 8)
-  q = gx_quad(2048, 256)
-  gb_target(GT_FLOW)
-  gb_use(SH_FLOW, GT_FL0 + (c.u64[3] ^ 1), GT_FL0 + c.u64[3], 0)
-  gb_const(3)
-  gb_draw(q / 16, 1)
+  ; the size of a pixel, for the lamp and for the floating after it
   gpc_div(1, 2, 1, gget(G_W))
   gpc_div(1, 3, 1, gget(G_H))
-  gb_target(GT_LAMP)
-  gb_use(SH_LAMP, GT_LIGHT, GT_LIGHT + 1, 0)
-  gb_const(2)
-  gb_draw(i, 1)
+  ; the walk through the lava is the dear part: only when shell/scene.p asked for a new picture (gq_lamp asks for the first)
+  if gq_get(26) != 0
+    gq_set(26, 0)
+    gpc(2, 0, gq_get(25), 8)
+    q = gx_quad(2048, 256)
+    gb_target(GT_FLOW)
+    gb_use(SH_FLOW, GT_FL0 + (c.u64[3] ^ 1), GT_FL0 + c.u64[3], 0)
+    gb_const(3)
+    gb_draw(q / 16, 1)
+    gb_target(GT_LAMP)
+    gb_use(SH_LAMP, GT_LIGHT, GT_LIGHT + 1, 0)
+    gb_const(2)
+    gb_draw(i, 1)
+  end
   gx_scene()
   ; angles in turns of 65536, 411775 / 2^32 of a radian each; the turn is in 1/65536
   t = c.u64[6]

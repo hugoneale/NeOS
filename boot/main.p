@@ -1088,6 +1088,7 @@ fn draw_dyn scr:i64 ph:i64 !hw
     sh = call sget S_SHELL
     if eq sh 1
       call gpu_sync
+      call scene_clock
       fb = static FB
       gpu = call gq_get 23
       if ne gpu 0
