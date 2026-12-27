@@ -48,6 +48,14 @@ ok(5, 'the switch is in the ledger, and turning it off lets agents work again', 
 ok(5, 'installing, removing and staging always ask at the time, whatever the mandate', V[75] == 1 and V[83] == 2 and V[112] == 1)
 still_open(5, 'undo exists for a look VEGA applied and for files in the recycle bin, not yet for every agent action')
 
+# the Engram contracts (tests/test_contracts.py has the whole of it): an intent is a claim, and it cannot be the user's own word
+subprocess.run(['tools/build_contracts.sh'], check=True, env=env, stdout=subprocess.DEVNULL)
+def contract(mode): return subprocess.run(['build/contract-test'], input=mode, capture_output=True)
+good = contract(b'g')
+ok(6, 'an intent event cannot be written as stated by the user or as coming from the user\'s own words: the program stops',
+   good.returncode == 0 and b'V 14 1' in good.stdout and contract(b'b').returncode == -4 and contract(b'c').returncode == -4)
+ok(6, 'an intent event carries its expiry, and is not live once it has passed', b'V 15 0' in good.stdout and contract(b'd').returncode == -4)
+
 # ------------------------------------------------------------------ part 2: the source
 def src(path): return open(path).read()
 def files(*dirs):

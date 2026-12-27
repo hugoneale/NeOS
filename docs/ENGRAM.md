@@ -113,9 +113,43 @@ held-out data, roadmap E.3 and E.4) is what this is the first measured step towa
   task traces, prediction, later a decoder for a headset) is Milestone 3 as a whole, and most of it is not started. A consumer EEG headset
   gives a few rough signals, such as attention against rest or a trained yes against no, and not thoughts or words; and a model of
   somebody, however much it is given, is a model and not that person.
-* **Not done from E.1 and E.2:** P-Type types that make a value without a source or a confidence fail to compile (here they are a file
-  format, checked by the reader and not by the compiler); memories from documents; a confidence on each line (everything is `told`, which
-  is as sure as the user was); an audit log of what was read from the memory and when.
+* **Not done from E.2:** memories from documents; anything that writes a `noticed` line; an audit log of what was read from the
+  memory and when (its form exists, see below; nothing keeps one).
+
+## The contracts: every memory is a claim (roadmap E.1)
+
+`apps/contracts.p`, tests in `tests/test_contracts.py`. P-Type has four types for this, checked by the compiler and gone afterwards:
+`time` (when), `conf` (how sure, 0 to 1000), `src` (where from) and `epi` (what sort of knowledge: stated, observed, inferred,
+predicted, superseded, retracted). A `claim` is a record that starts with all four and can only be written by one statement, `know`,
+which the compiler refuses when any of them is missing or is a plain number. So in NeOS code a value about the user without a source
+or a confidence does not compile. The test takes each one out of `apps/contracts.p` in turn and checks that the build fails.
+
+**The memory file does not change.** It stays text, in the form above, and stays the memory. `ct_memory` reads the line `eg_line`
+has just parsed as a claim:
+
+| line | source | status | confidence | time |
+|---|---|---|---|---|
+| `1 told 2026-12-27 \| words` | told, reference 1 | stated | 1000 | the date |
+| `2 old 2026-12-27 \| words` | told, reference 2 | superseded | 1000 | the date |
+| `7 noticed 2026-12-30 620 \| words` | noticed, reference 7 | inferred | 620 | the date |
+| `7 noticed 2026-12-30 \| words` | not a claim: a noticed line must say how sure | | | |
+| `9 told \| words`, or dated 1970-01-01 (no clock), or a date that is not one | told | stated | 1000 | unknown |
+
+`ct_text` writes a claim back as a line, and for every line in the file's form the result is the same bytes, which is the check that
+nothing is lost. Three things to know. "1000" on a told line means NeOS is sure the user said it, not that it is true: the status
+`stated` says which. A memory's number is used again after a forget, so number and time together name a memory, not the number
+alone. And `eg_line` itself still counts a `noticed` line with no confidence as a memory in use; nothing writes such a line today,
+and whatever first writes `noticed` lines must go through `ct_memory`.
+
+The same file holds the forms for what is not built yet, each with one function that writes it: `Node` and `Edge` (the personal
+graph), `Intent` (an intent event, with an expiry) and `Audit` (who read or changed which memory, and when). An intent stamped as
+the user's own statement, or as coming from the user's own words, stops the program: a prediction is never what the user said
+(rule 6). Nothing fills a graph, sends an intent or keeps an audit log yet.
+
+**What the types do not do.** They say that a source and a confidence were given, not that they are right. A claim lives in a
+buffer, and plain code can still write bytes into a buffer, so a typed field is checked again when it is read and bytes that
+cannot be a claim stop the program. `raw(x)` takes the number out of a typed value on purpose; searching for `raw(` finds every
+place where NeOS stops tracking where a value came from. Today that is the test output and the text of the line.
 
 ## How it is built
 
