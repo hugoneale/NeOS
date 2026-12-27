@@ -395,12 +395,89 @@ fn tile_col p:i64 k:i64 -> i64
   ret t.u32[p * 2 + k]
 endfn
 
+; which of the 3D pictures a tile of side s takes: 0 28 px, 1 34, 2 40, 3 64 (tools/mkassets.py I3D_SIZES); -1 under 30 px,
+; where a 3D picture is mud and the flat icon stays
+fn i3d_k s:i64 -> i64
+  if s < 30
+    ret 0 - 1
+  end
+  if s < 36
+    ret 0
+  end
+  if s < 42
+    ret 1
+  end
+  if s < 60
+    ret 2
+  end
+  ret 3
+endfn
+
+; where glyph g's 3D picture for size class k is in the asset pack, or 0
+fn i3d_at g:i64 k:i64 -> i64
+  if g < 0
+    ret 0
+  end
+  if g >= I3D_GLYPHS
+    ret 0
+  end
+  if k < 0
+    ret 0
+  end
+  a = static ASSETS
+  ret a.u32[I3D_TAB / 4 + k * I3D_GLYPHS + g]
+endfn
+
+; the Soda Fluid tile: pale frost with a light edge and a small rose shadow, the 3D picture at nine tenths of it.
+; Returns 0 and draws nothing when g has no picture at this size.
+fn tile3d g:i64 x:i64 y:i64 s:i64 -> i64
+  k = i3d_k(s)
+  o = i3d_at(g, k)
+  if o == 0
+    if k == 3
+      k = 2
+      o = i3d_at(g, k)
+    end
+  end
+  if o == 0
+    ret 0
+  end
+  px = 28
+  if k == 1
+    px = 34
+  end
+  if k == 2
+    px = 40
+  end
+  if k == 3
+    px = 64
+  end
+  fb = static FB
+  r = s / 4
+  sty(r, 0x8c3c46, 26)
+  flat(fb, x - 1, y + 1, s + 2, s + 2)
+  flat(fb, x, y + 2, s, s)
+  sty(r, 0xe6d3d6, 256)
+  flat(fb, x, y, s, s)
+  sty(r - 1, 0xfff8f7, 256)
+  flat(fb, x + 1, y + 1, s - 2, s - 2)
+  sty(r - 1, 0xfffdfd, 256)
+  flat(fb, x + 1, y + 1, s - 2, s / 2)
+  sty(r - 1, 0xfff8f7, 256)
+  flat(fb, x + 1, y + 3, s - 2, s - 4)
+  img(o, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+  ret 1
+endfn
+
 ; a soft square with a filled icon: its colour hints at what it is for. Lighter at the top, a light rim, a small shadow
 fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   fb = static FB
   top = tile_col(p, 0)
   low = tile_col(p, 1)
   r = s / 4
+  if tile3d(g, x, y, s) != 0
+    ret
+  end
   sty(r, 0x30121a, 18)
   flat(fb, x - 1, y + 1, s + 2, s + 1)
   flat(fb, x, y + 1, s, s)

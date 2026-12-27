@@ -194,6 +194,9 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 - **App tile** (`tile`, `app_tile`): a square with a corner of a quarter of its size, a soft gradient from light at the top to deeper
   at the bottom, a thin light rim, a small shadow, and the filled icon at 80 % of the size. The same tile in the dock, drawer, search,
   Settings and Task Manager. A window's title shows the filled icon without a tile (`icon`).
+- **3D pictures on tiles.** From 30 px up a tile is pale frost (#FFF8F7, edge #E6D3D6, a small rose shadow) with the icon's 3D
+  picture at nine tenths of it: a Blender render in the same purpose pastels (`tools/icons3d`, `assets/src/icons3d`, `tile3d` in
+  `apps/sdk.p`). Under 30 px, and for a glyph without a picture, the tile and the flat icon above stay.
 - In a toolbar, an icon sits before its word. An icon-only button has a tooltip.
 - A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
   and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.

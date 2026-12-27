@@ -142,6 +142,23 @@ def sweep_path(px, py):
     uu = s * dd[-1]
     return np.stack([np.interp(uu, dd, pts[:, 0]), np.interp(uu, dd, pts[:, 1])], 1)
 
+# the 3D pictures of the tiles (tools/icons3d renders them in Blender): one square picture for each glyph of shell/icons.p
+# that has one, at each of I3D_SIZES. apps/sdk.p `tile` picks the size from the tile's own; under 30 px the flat icon stays.
+# A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
+I3D_SIZES = [28, 34, 40, 64]
+I3D_GLYPHS = 80
+I3D_LARGE = {2}
+def icons3d():
+    out = {}
+    src = os.path.join(ROOT, 'assets/src/icons3d')
+    for f in sorted(os.listdir(src)):
+        g = int(f.split('-')[0])
+        big = Image.open(os.path.join(src, f)).convert('RGBa')
+        for k, px in enumerate(I3D_SIZES):
+            if px == 64 and g not in I3D_LARGE: continue
+            out[(k, g)] = big.resize((px, px), Image.LANCZOS).convert('RGBA')
+    return out
+
 def squeeze(pack):
     """the pack as the drive holds it: runs of one repeated 32-bit word taken together. u32 times, u32 word, u32 plain words that follow, the words ...
     A run is at least four words, so unpacking in place (packed data at the end of the buffer) never overtakes what is still to be read"""
@@ -191,6 +208,14 @@ def main(out_bin, out_p):
                ('L_PX', lpx), ('L_PY', lpy)]
     align(); base = len(pack); pack += open(os.path.join(ROOT, 'assets/knot.bin'), 'rb').read()      # the glass of the lava background (tools/bake_knot.py)
     consts += [('A_KNOT', base)]
+    pics = icons3d(); at = {}
+    for key, im in sorted(pics.items()):
+        align(); at[key] = len(pack); pack += premul(im)
+    align(); base = len(pack)
+    for k in range(len(I3D_SIZES)):
+        for g in range(I3D_GLYPHS):
+            pack += struct.pack('<I', at.get((k, g), 0))
+    consts += [('I3D_TAB', base), ('I3D_GLYPHS', I3D_GLYPHS)]
     sw = sweep_path(lpx, lpy)
     align(); base = len(pack)
     for x, y in sw:
