@@ -7,6 +7,8 @@ USBMOUSE|usb mouse attached
 USBTAB|usb tablet attached
 USBPAD|usb touchpad attached
 USBMS|usb mass storage attached, sectors 
+USBHUB|usb hub attached, ports 
+USBGONE|usb device removed
 T_PCI|pci bus scan finds the host bridge and devices
 T_XHCI|xhci controller resets and runs
 T_USBENUM|usb devices enumerate and configure
@@ -25,3 +27,4 @@ USBSEC0|usb ms sector 0:
 USBTEST|usb input test ready
 USBPTR|P
 USBFAIL|xhci: attach failed, step 
+T_USBHUB|usb hub: devices behind it enumerate

@@ -3,6 +3,7 @@
 ; 5 scheduler state, 6 stack overflow, 7 kernel lock misuse (released too often, or a context switch while it is held)
 fn kpanic reason:i64 !hw
   cli
+  call scl_on 1500
   call knl
   call pr_PANIC
   call knl

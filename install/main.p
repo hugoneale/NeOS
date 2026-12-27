@@ -444,6 +444,7 @@ endfn
 fn usb_poll_thread arg:i64 !hw
   loop
     call xhci_poll
+    call usb_service
     call sched_sleep 1
   end
 endfn

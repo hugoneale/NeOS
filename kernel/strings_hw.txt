@@ -1,0 +1,19 @@
+HW_HEAD|NeOS start-up log. A photo of this screen tells what the PC has and what NeOS found.
+HW_MEM|memory, MiB: 
+HW_CPU|processors found: 
+HW_PCI|devices on the PCI buses: 
+HW_DISP|  display   
+HW_STOR|  storage   
+HW_NET|  network   
+HW_USBC|  usb       
+HW_AUD|  sound     
+HW_AT| at 
+HW_USB|usb controllers running: 
+HW_USBD|usb devices in use: 
+HW_PS2|keyboard port of the PC itself (PS/2): 
+HW_YES|yes
+HW_NO|no
+HW_TIMER|timer measured without the old PC timer
+HW_KEY|Press a key to go on. NeOS goes on by itself in 30 seconds.
+HW_KEYOK|key received: the keyboard works
+HW_NOKEY|no key came
