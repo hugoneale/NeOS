@@ -283,7 +283,7 @@ fn glass_gpu x:i64 y:i64 w:i64 h:i64 B:i64
   al = imax(fxget(FX_ALPHA), th_data(th, 2))
   if th == TH_CLEAN
     if ss_get(S_DARK) != 0
-      tint = th_data(th, 4)
+      tint = lk_or(LK_GLASS, th_data(th, 4))
     end
   end
   if ss_get(S_CONTRAST) != 0
@@ -339,7 +339,7 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   al = imax(al, th_data(th, 2))
   if th == TH_CLEAN
     if ss_get(S_DARK) != 0
-      tint = th_data(th, 4)
+      tint = lk_or(LK_GLASS, th_data(th, 4))
     end
   end
   if ss_get(S_CONTRAST) != 0
