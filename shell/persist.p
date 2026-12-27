@@ -11,7 +11,6 @@ static PSD 65536
 static PNM 64
 static PSB 1024
 static PSX 256
-static PSY 16384
 static PSH 256
 static HNET 16
 
@@ -340,6 +339,11 @@ fn pst_sync ms:i64 -> i64 !hw
   end
   c = add c 48
   outb 0xe9 c
+  ; for a file job that waits for its files (apps/fileop.p): one more whole save, and what it could not write
+  st64 q 17 fails
+  n = ld64 q 18
+  n = add n 1
+  st64 q 18 n
   ret fails
 endfn
 
@@ -1139,6 +1143,12 @@ fn pst_tick !hw
     first = ld64 q 12
     d = sub now first
     if ugt d 10000
+      go = 1
+    end
+    ; a file job shows its window until its files are written: it does not wait for a pause
+    hu = ld64 q 16
+    if ne hu 0
+      st64 q 16 0
       go = 1
     end
     if ne go 0

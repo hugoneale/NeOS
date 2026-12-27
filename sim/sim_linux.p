@@ -9,11 +9,63 @@
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
+;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
+;                             J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
+; Word 1 not 0: nothing can be written, and each save ends with a failure
+static SDRV 16
+fn sim_drive
+  sd = static SDRV
+  rate = ld64 sd 0
+  if eq rate 0
+    ret
+  end
+  q = static PSQ
+  st64 q 2 1
+  st64 q 16 0
+  dirty = ld64 q 1
+  if eq dirty 0
+    ret
+  end
+  bad = ld64 sd 1
+  sy = static PSY
+  more = 0
+  for i 2 VMAXINO
+    k = call vget i V_KIND
+    if ne k 0
+      v = call vget i V_VER
+      s = ld64 sy i
+      if ne v s
+        if eq bad 0
+          if gt rate 0
+            sz = call afs_size i
+            rate = sub rate sz
+            rate = sub rate 1
+            st64 sy i v
+          else
+            more = 1
+          end
+        end
+      end
+    end
+  end
+  if eq more 0
+    st64 q 11 0
+    st64 q 17 bad
+    n = ld64 q 18
+    n = add n 1
+    st64 q 18 n
+    if eq bad 0
+      st64 q 1 0
+    end
+  end
+endfn
+
 ; what the network thread (boot/link.p) would answer, without a network: the panel's buttons lead somewhere in the tests too
 fn sim_link
   s = static DVS
@@ -91,6 +143,7 @@ endfn
 
 fn sim_clock
   call sim_link
+  call sim_drive
   t = call gget G_TICK
   t = add t 1
   t = mul t 33
@@ -459,6 +512,16 @@ fn main -> i64 !os
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
       call sim_dev a bb
     end
+    if eq op 74
+      ; J: a cell of the file job, or the made-up drive
+      if lt a 64
+        call fo_set a bb
+      else
+        sd = static SDRV
+        w = sub a 100
+        st64 sd w bb
+      end
+    end
     if eq op 89
       ; Y: a made-up measurement, so the tests can see the panels with numbers in them; 99 takes one reading of the curves
       if eq a 99
@@ -555,6 +618,14 @@ fn main -> i64 !os
       if eq a 24
         ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
         v = call sc_get bb
+      end
+      if eq a 26
+        ; E 26 cell value: a cell of the file job (FO_ in apps/fileop.p)
+        v = call fo_get bb
+      end
+      if eq a 27
+        ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder
+        v = call vget bb V_KIND
       end
       if eq a 25
         ; E 25 window value: how high it floats, in sixteenths of a level

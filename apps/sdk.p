@@ -30,6 +30,8 @@ const A_NOTE 16
 const A_CAL 17
 const A_MIX 18
 const A_DISK 19
+; the window of a long file job (apps/fileop.p). It is not an app to start: the lists of apps end at NAPPS
+const A_MOVE 20
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -299,6 +301,9 @@ fn app_purpose a:i64 -> i64
   if a == A_VEGA
     ret PU_VIOLET
   end
+  if a == A_MOVE
+    ret PU_AMBER
+  end
   if a == A_BROWSER
     ret PU_BLUE
   end
@@ -348,6 +353,9 @@ endfn
 fn app_glyph a:i64 -> i64
   if a == A_START
     ret 32
+  end
+  if a == A_MOVE
+    ret 1
   end
   if a == A_HIVE
     ret 73

@@ -36,6 +36,9 @@ fn app_size a:i64 -> i64
   if a == A_DISK
     ret (760 << 16) | 600
   end
+  if a == A_MOVE
+    ret (520 << 16) | 366
+  end
   if pn_is(a) != 0
     ret (500 << 16) | 760
   end
@@ -94,6 +97,10 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     du_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_MOVE
+    fop_draw(win, x, y, w, h)
+    ret 1
+  end
   if pn_is(a) != 0
     pn_draw(win, x, y, w, h, a)
     ret 1
@@ -141,6 +148,9 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_DISK
     du_click(win, hit)
   end
+  if a == A_MOVE
+    fop_click(win, hit)
+  end
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
@@ -179,6 +189,9 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_CAL
     cal_key(win, c, mods)
   end
+  if a == A_MOVE
+    fop_key(win, c)
+  end
   if a == A_VEGA
     chat_key(win, c)
   end
@@ -195,6 +208,7 @@ endfn
 fn apps_tick
   lk_tick()
   ch_tick()
+  fop_step()
   for win 1 WMAXW
     if wget(win, W_USED) != 0
       a = wget(win, W_APP)
@@ -330,6 +344,7 @@ endfn
 
 ; a window is closing
 fn apps_closed win:i64
+  fop_closed(win)
   ua_closed(win)
 endfn
 

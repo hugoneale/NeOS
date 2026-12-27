@@ -87,6 +87,36 @@ FILES_GONE|Deleted for good
 FILES_SURE|Delete this for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
+FILES_BUSY|One moment: another file job is still running
+FILES_CUT|Cut: paste it where it should go
+FILES_MOVED|Moved
+FILES_PASTED|Pasted
+FILES_STOPPED|Cancelled
+FILES_CHANGED|It changed or went away: nothing was copied
+FILES_NODRIVE|The drive could not be written
+FO_V1|Copying
+FO_V2|Moving
+FO_V3|Moving to the Recycle bin
+FO_V4|Putting back
+FO_V5|Deleting for good
+FO_V6|Emptying the bin
+FO_SAVING|Writing to the drive
+FO_OF| of 
+FO_DOT|  ·  
+FO_NOWHERE|Gone for good
+FO_DONE|All done
+FO_HSTOP|Cancelled
+FO_HFAIL|This did not finish
+FO_CLOSE|Close
+FO_STOP_COPY|Nothing was copied. Your files are as they were.
+FO_STOP_MOVE|It is back where it was.
+FO_STOP_DEL|What was already deleted is gone for good. The rest is untouched.
+FO_NOT_BACK|It stays in its new place: its old name is taken there now.
+FO_FAIL_ROOM|There is no room. Nothing was copied.
+FO_FAIL_GONE|The original changed or went away. Nothing was copied.
+FO_FAIL_DRIVE_C|The drive could not be written. Nothing was copied.
+FO_FAIL_DRIVE_M|The drive could not be written. It is back where it was.
+FO_FAIL_DRIVE_D|Deleted here, but not yet on the drive. NeOS keeps trying.
 EDIT_NEW|New
 EDIT_SAVE|Save
 EDIT_SAVEAS|Save as

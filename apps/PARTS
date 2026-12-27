@@ -1,6 +1,7 @@
 sdk.p
 vfs.p
 look.p
+fileop.p
 files.p
 editor.p
 terminal.p
