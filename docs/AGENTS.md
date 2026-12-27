@@ -23,6 +23,8 @@ driver Sparkplug drafted into the real kernel build).
   crashed before always asks. Asking parks the call (`ag_pending`); `ag_approve 1|0` answers it.
 * **Ledger.** Every wake, call, question, answer, denial, fault and budget stop is appended to a 1,024-entry log; each 64-byte entry carries the SHA-256 of
   the one before. `ag_led_verify` finds a rewritten entry. The head hash lives in memory: persisting it on the sealed volume is still to do.
+* **The one switch.** `ag_stop_all 1` stops every agent: no wake, no tool call and no approval is taken until it is turned off, and both
+  changes are in the ledger. A question already asked stays open. Pausing all agents in the Agents panel turns it on (docs/RULES.md, rule 5).
 * **Containment.** Step budget per task, a failing tool stops the task and shows the agent's panic line, bad arguments are reported rather than trapped.
 * **The model only chooses.** `ag_prompt` lists the agent's own tools; the answer must contain `TOOL <name> <number>` for a tool that agent owns, else no call.
 

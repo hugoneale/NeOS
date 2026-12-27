@@ -1,5 +1,7 @@
 boot.p
 hw.p
+confont.p
+scrlog.p
 build/kgen.p
 build/usergen.p
 panic.p

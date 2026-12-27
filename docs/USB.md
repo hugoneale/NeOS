@@ -7,8 +7,8 @@ to scan code table and the sample descriptors, and `strings_usb.txt`, which `gen
 | file | what |
 |---|---|
 | `kernel/pci.p` | PCI configuration space (ports 0xcf8/0xcfc), bus 0-7 scan with multifunction devices, table of found functions, BAR size and 64-bit base, `pci_find class`, `pci_enable` |
-| `kernel/xhci.p` | xHCI host controller: reset, device context array (with scratchpad buffers), command ring, event ring, TRB rings with link TRBs and cycle bits, control transfers, doorbells, polled events |
-| `kernel/usb.p` | port reset, Enable Slot, Address Device, endpoint 0 packet size fix (Evaluate Context), descriptor walk, Configure Endpoint, HID interrupt endpoints kept armed |
+| `kernel/xhci.p` | xHCI host controllers (up to four): firmware handoff, reset, device context array (with scratchpad buffers), command ring, event ring, TRB rings with link TRBs and cycle bits, control transfers, doorbells, polled events |
+| `kernel/usb.p` | hubs, plugging in and out, port reset, Enable Slot, Address Device, endpoint 0 packet size fix (Evaluate Context), descriptor walk, Configure Endpoint, HID interrupt endpoints kept armed |
 | `kernel/hid.p` | report descriptor parser and report decoding (below) |
 | `kernel/usbms.p` | Bulk-Only Transport mass storage: TEST UNIT READY, READ CAPACITY (10), READ (10), WRITE (10) |
 | `kernel/ktest4.p` | boot tests: parser on synthetic descriptors and reports (no hardware needed), xHCI bring-up, enumeration, storage read/write |
@@ -39,24 +39,35 @@ Mass storage for the rest of the kernel: `usb_blk_sectors`, `usb_blk_read lba n 
 checks: enumeration of each device, the parser and decoders for keyboard, mouse, tablet and touchpad
 (swipe, tap, scroll) on synthetic reports, a read of a known sector and a write that reaches the disk image, a boot
 with no USB controller, and real key, mouse and tablet events injected over QMP arriving through the xHCI interrupt
-endpoints, and more than 255 reports from one device, so that a transfer ring wraps. QEMU has no touchpad model, so the touchpad is tested with a Precision Touchpad-style descriptor and
+endpoints, more than 255 reports from one device, so that a transfer ring wraps, and a keyboard behind two hubs: typed on, pulled out with a key held, another plugged in. QEMU has no touchpad model, so the touchpad is tested with a Precision Touchpad-style descriptor and
 reports built in `ktest4.p`.
+
+## Hubs, several controllers, plugging in and out
+
+- **Units.** What the kernel holds is a unit: one function of one device. A device with several functions has one unit for each, and the first
+  owns the xHCI slot, the contexts and the rings. `XD` is per unit, `XS` per controller (up to four), `UG` for all of USB.
+- **Hubs** (`usb_hub_setup`, `usb_hub_check`): the controller is told about the hub and its ports, the ports are powered, and each is looked
+  at when the hub's own endpoint reports a change. A device behind a hub gets its route string, and a slow device behind a fast hub the
+  hub's translator. Hubs behind hubs work (tested two deep).
+- **Plugging in and out** (`usb_service`, called by the USB thread after `xhci_poll`): a port of a controller is looked at when the controller
+  reports a change, and all of them every two seconds. A device that went gives its slot back, its frames are freed, and a key that was
+  held is let go. Everything behind a pulled hub goes with it.
+- **Errors**: a transfer that stalls or never ends has its endpoint reset or stopped and its ring started again (`xhci_ep_recover`), so
+  a refused request no longer leaves a device dead. A keyboard or mouse endpoint with an error is listened to again, four times at most.
+- **Firmware**: `xhci_handoff` takes the controller from the firmware (xHCI legacy support) and switches its interrupts off;
+  `xhci_intel_route` moves the sockets of Intel's 7 and 8 series chipsets to xHCI.
 
 ## Not done yet (honest list)
 
-- Interrupts: the controller is polled (every tick). MSI/MSI-X and a real IRQ path come with the IOAPIC work.
-- Hubs: devices behind a hub (QEMU adds one when a controller has too few ports) are not enumerated; give
-  `qemu-xhci` `p2=8`. Hub class support (and so most real keyboards behind docks) is the next USB step.
-- Hot plug: ports are scanned once at start. Port Status Change events are ignored.
-- BIOS/OS handoff (xHCI legacy support capability) and warm reset of USB 3 ports are not implemented; QEMU does not
-  need them, real hardware may.
+- Interrupts: the controllers are polled (every tick). MSI/MSI-X and a real IRQ path come with the IOAPIC work.
+- EHCI, OHCI and UHCI controllers (PCs from before about 2012) have no driver.
 - Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause/PrintScreen) are not decoded.
   LED output reports (caps lock light) are not sent.
-- Stall and error recovery on bulk endpoints (Reset Recovery, Clear Halt) is not implemented; a failed command returns a code.
-- Mass storage is one device, 512-byte-class blocks, 8 blocks per command, no LUN selection, no write-protect check.
+- Mass storage is the first device found, 512-byte-class blocks, 8 blocks per command, no LUN selection, no write-protect check, and
+  no reset recovery of its own after a failed command.
+- At most 63 units, four controllers, 15 ports a hub. USB 3 hubs follow the same code but QEMU has none to test with.
 - xHCI controllers that need 64-bit context (CSZ = 1) are handled by `ctx_at`; this is untested (QEMU uses 32 bytes).
-- BARs placed above 4 GiB are not mapped (firmware places them below on QEMU).
-- Nothing here is tested on real hardware yet.
+- Nothing here is tested on real hardware yet. What a first start on a real PC needs: [REAL-PC.md](REAL-PC.md).
 
 ## P-Type notes for the language track
 

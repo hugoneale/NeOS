@@ -51,6 +51,11 @@ menuentry "Install NeOS to a disk" {
   module2 /install/secureboot.cer
   boot
 }
+# for a PC where something does not work: the kernel's log and a list of the hardware on the screen, to photograph
+menuentry "NeOS with the start-up log (for a first try on a PC)" {
+  if [ "$grub_platform" = "efi" ]; then multiboot2 /boot/neboot.bin bootlog; set gfxpayload=1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x900x32,1366x768x32,1280x1024x32,1280x800x32,1280x720x32,1024x768x32,auto; else multiboot /boot/neboot.bin bootlog; fi
+  boot
+}
 EOF
 grub-mkrescue -o build/neos.iso build/iso
 echo "built build/neos.iso and build/disk.img"

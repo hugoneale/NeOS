@@ -19,6 +19,7 @@ the same tools convert it (same architecture), it only needs downloading.
 
 * **VEGA window** (`shell/ui.p` app 6, `shell/input.p` routes keys to it while it has focus): type a question, Enter. One forward pass per
   shell tick keeps the desktop drawing. The prompt is the Qwen chat template with VEGA's system line; no history between questions yet.
+  What the user told VEGA to remember goes in after the system line, the memories that fit the question first ([ENGRAM.md](ENGRAM.md)).
   Without a model (the standard ISO) the window says so.
 * **Bedrock** (`boot/main.p` `bed_tick`, `ai/bed.p`): when the three responders have finished, Quack builds a prompt from the real check results
   (header, volume signatures, Bedrock partition hash) and the local model's two-sentence answer scrolls into the trace, a line at a time.

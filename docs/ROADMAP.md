@@ -128,10 +128,10 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | # | Step | Check | Size |
 |---|---|---|---|
 | 4.1 | UEFI boot and the firmware's own framebuffer, at the screen's own resolution **Done in QEMU, for the disc and for installed drives. The size is the one the firmware left on, and the frame is stretched to it.** | the ISO test passes under OVMF with no Bochs adapter | L |
-| 4.2 | Interrupt-driven USB with hubs, hot plug and error recovery | keyboard behind a hub, unplugged and plugged back in | M |
-| 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log | desktop, keyboard, mouse and disk list work | M, needs Hugo |
+| 4.2 | USB with hubs, hot plug and error recovery **Done, polled: hubs of any depth, four controllers on any PCI bus, devices with several functions, plugging in and out. Interrupts are still to come. Also: a start-up log on the screen, and a timer that does not need the old PC timer.** | keyboard behind a hub, unplugged and plugged back in: `tests/test_usb.py`, `tests/test_realpc.py` | M |
+| 4.3 | First boot on Hugo's PC from a USB stick, with a photo and the log. **Its hardware is known and the steps are written: [REAL-PC.md](REAL-PC.md)** | desktop, keyboard, mouse and disk list work | M, needs Hugo |
 | 4.4 | Ordinary HTTPS sites: ECDSA P-256 and RSA certificate chains and a root store | fetch five well-known sites; a wrong or expired certificate is refused | L |
-| 4.5 | Wired network for the PC's own chip, then Wi-Fi for its own chip | an address and a web page on the real machine | L, needs the chip names |
+| 4.5 | Wired network for the PC's own chip (Realtek RTL8125), then Wi-Fi for its own chip (Realtek RTL8852BE) | an address and a web page on the real machine | L |
 | 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) **Signed start done with what GRUB and PC firmware can check (RSA): `tests/test_signed.py`, [SECURITY.md](SECURITY.md), which also orders the security work still open. ML-DSA comes with the update format; key wrapping is still to come.** | published test vectors; a changed kernel byte is refused at start | L |
 | 4.7 | Recovery key, wipe choices carried out, optional TPM **Wipe choices, erasing on purpose, a new drive password (tests/test_wipe.py) and the recovery key done (tests/test_recovery.py); TPM is still to come.** | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
 | 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; battery and sleep are still to come.** | ACPI power-off in QEMU, then on the PC | M |
@@ -142,7 +142,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
+| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model. **Part done:** the OS image with the model inside, started by QEMU itself, answered a question from the Engram memory in 480 s, 5.6 s a step emulated ([ENGRAM.md](ENGRAM.md)). Still to do: the same from the ISO through GRUB, and on a real processor | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
 | 5.2 | The Agents tab uses the model to choose tools, with the script as fallback | 20 fixed requests, share answered with the right tool reported | M |
 | 5.3 | Real inputs for the agents: kernel symbols, services, drivers. Ledger kept on the sealed drive | a forced crash in a named function is named by Quack after a restart | M |
 | 5.4 | Reflex Engine reads the scheduler and memory manager in place of its shell estimates | a CPU-heavy program is read as batch | M |
@@ -215,7 +215,7 @@ share types, the Neural Intent Bus and the permission broker, so this is one tra
 | # | Step | Spec phases | Check |
 |---|---|---|---|
 | E.1 | Contracts: P-Type types for time, confidence, provenance and epistemic status; schemas for the personal graph, intent events and the audit log | Engram 0, Neuro 0 | a value without a source or a confidence does not compile |
-| E.2 | Memory: episodes and facts from text Hugo gives it, each linked to its source, correctable, versioned | Engram 1 | correct a memory: the new answer is used and the old one stays in the history |
+| E.2 | Memory: episodes and facts from text Hugo gives it, each linked to its source, correctable, versioned | Engram 1 | correct a memory: the new answer is used and the old one stays in the history. **First part done** ([ENGRAM.md](ENGRAM.md), `tests/test_engram.py`): what VEGA is told to remember, in a file on the sealed drive, corrected with its history kept, forgotten, switched off; given to the language model with each question. Not yet: memories from documents, a confidence, an audit log |
 | E.3 | Preferences and task traces with simple baselines | Engram 2 | retrieval usefulness measured against plain search |
 | E.4 | JEPA prototype on one prediction task, built on the Reflex Engine's runtime | Engram 3 | beats supervised and contrastive baselines on held-out data, or is reported as not doing so |
 | E.5 | P/Neuro front end and an offline simulator with known answers | Engram 4, Neuro 1 and 2 | a whole pipeline compiles and replays to the same result every time |
@@ -232,6 +232,7 @@ share types, the Neural Intent Bus and the permission broker, so this is one tra
 
 ## Standing decisions
 
+- The eight rules of [RULES.md](RULES.md) hold for every step, and the steps are built in the releases of [RELEASES.md](RELEASES.md).
 - All of NeOS is written in P-Type and its sister languages. x86-64 and ARM64 come first.
 - A drive is never wiped by default. Wrong passwords only slow down further attempts.
 - Each release pins a P-Type version, ships its ISO with notes and screenshots, and updates both GitHub pages.
@@ -239,6 +240,6 @@ share types, the Neural Intent Bus and the permission broker, so this is one tra
 
 ## Needed from Hugo, by stage
 
-- **4.3 and 4.5:** the PC's model, graphics card, network and Wi-Fi chips, and a USB stick.
+- **4.3:** a USB stick, Secure Boot off for the try, and a photo of the start-up log ([REAL-PC.md](REAL-PC.md)).
 - **5.1:** a way to get the Qwen model file into the build.
 - **E.6:** which headset, when that stage comes.

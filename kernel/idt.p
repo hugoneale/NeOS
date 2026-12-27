@@ -211,6 +211,7 @@ fn exc_handle vec:i64 fa:i64 !hw
     call uproc_fault vec fa
     ret
   end
+  call scl_on 600
   call panic_dump vec fa
   call kexit 7
 endfn
