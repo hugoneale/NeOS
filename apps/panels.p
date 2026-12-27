@@ -1153,9 +1153,9 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BTN, bx, yy, AT_PN_THEME, ink)
     yy += 30
   end
-  cwid = (bw - 24) / 3
+  cwid = (bw - 36) / 4
   cur = ss_get(S_THEME)
-  for i 0 3
+  for i 0 4
     px = bx + i * (cwid + 12)
     if cur == i
       rrect(px - 3, yy - 3, cwid + 6, sh + 6, pk(14, th_acc(), 256))
@@ -1170,6 +1170,10 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
       c1 = 0xf6f3ee
       c2 = 0xd9b45a
     end
+    if i == 3
+      c1 = 0xf8e6e5
+      c2 = 0xf08078
+    end
     grad(px, yy, cwid, sh, (12 << 16) | 256, (c2 << 24) | c1)
     tw = utw(F_TINY, T_SK0 + i)
     r = utx(F_TINY, F_TINY_ASC, px + (cwid - tw) / 2, yy + sh + 6, T_SK0 + i, ink)
@@ -1181,7 +1185,7 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
     sel = 2
   end
   pn_tabs(20, bx, yy, (3 << 32) | bw, AT_PN_M0, sel)
-  if cur == 2
+  if cur >= 2
     ux_off(bx, yy, bw / 3, 34, T_W_MARBLE)
   end
   yy += 52 - sm * 8
@@ -1261,7 +1265,7 @@ fn pers_click win:i64 id:i64 x:i64
   bw = wget(win, W_W) - 40
   v = slider_val(px, bw - 200, x)
   if id >= 10
-    if id < 13
+    if id < 14
       theme_set(id - 10)
     end
   end
@@ -1362,7 +1366,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
     r = t_small(px + 12, py + 44, T_C0 + i, ink)
     hit(10 + i, px, py, tw, 72)
     if i == 3
-      if ss_get(S_THEME) == 2
+      if ss_get(S_THEME) >= 2
         ux_off(px, py, tw, 72, T_W_MARBLE)
       end
     end

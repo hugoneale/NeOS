@@ -230,6 +230,7 @@ ST_SKIN_D|The material of the whole desktop.
 ST_SKIN0|Lava clean
 ST_SKIN1|Lava plasma
 ST_SKIN2|Marble gold
+ST_SKIN3|Soda Fluid
 ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid

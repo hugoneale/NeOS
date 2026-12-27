@@ -9,8 +9,10 @@ what is not built yet.
 
 ## 0. The Soda Fluid theme
 
-Soda Fluid is the look NeOS is moving to. It is drawn as mock-ups and **not built yet**; section 15 says what exists. Where this section and a
-later one disagree about colour, bars, glass or the background, this section is the target and the later one describes the Lava look that ships today.
+Soda Fluid is the theme NeOS starts with (`TH_SODA` in `shell/theme.p`). Its colours, pale bars, frost and dark writing are built on every
+screen from start-up to the desktop; the glass and the soda in the background are still to come, and section 15 says what exists. Where this
+section and a later one disagree about colour, bars, glass or the background, this section describes Soda Fluid and the later one the Lava
+themes, which can still be chosen in Personalise.
 Layout, spacing, type sizes, components, words and accessibility rules below do not change.
 
 **What it should feel like.** A pale, quiet room with one piece of thick clear glass in it, part filled with pink soda whose bubbles rise.
@@ -47,7 +49,7 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 - Purpose colours (section 6) keep their tints and inks. On pink frost a card sits on a sheet, never straight on the frost.
 - Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
 - A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
-- Dark mode of Soda Fluid is not designed yet. Until it is, the dark theme stays the Lava look.
+- Dark mode of Soda Fluid is not designed yet. Until it is, Soda Fluid is light only, and a dark look asked for there brings the Lava look with it.
 
 ### Objects with depth
 
@@ -416,7 +418,8 @@ Agents may restyle and replace parts of the interface, within these limits.
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |
 | Battery level, temperature, fan | to build: needs drivers, and shows no number until then |
-| Soda Fluid theme (section 0): pale frost, light bars, the soda glass background | to build: drawn as mock-ups only |
+| Soda Fluid theme (section 0): pale room, pale frost, light bars, dark writing | built, on every screen; the start-up terminal stays dark |
+| The soda glass in the background of Soda Fluid | to build: until then the theme shows its painted room (`SODA_LIVE` in `shell/theme.p`) |
 | Media Player, Music, Weather, Mail, App Store, web search | to build |
 
 ## 16. Where these rules come from

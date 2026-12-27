@@ -59,6 +59,13 @@ endfn
 
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
 fn bar_ink -> i64
+  if th_soda() != 0
+    if lk(LK_BAR) < 0
+      if ss_get(S_CONTRAST) == 0
+        ret th_ink()
+      end
+    end
+  end
   if ss_get(S_THEME) == TH_MARBLE
     if gget(G_STAGE) == ST_DESK
       ret th_ink()
@@ -72,6 +79,11 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   a = 150
   if ss_get(S_THEME) == TH_CLEAN
     tint = 0x6a4a52
+  end
+  ; Soda Fluid: pale frost, about two thirds solid, with dark writing
+  if th_soda() != 0
+    tint = 0xfff6f5
+    a = 176
   end
   ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
   if lk(LK_BAR) >= 0

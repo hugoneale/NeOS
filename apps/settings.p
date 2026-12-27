@@ -48,7 +48,7 @@ fn mode_follow
   if h >= 19
     d = 1
   end
-  if ss_get(S_THEME) == 2
+  if ss_get(S_THEME) >= 2
     d = 0
   end
   if d != ss_get(S_DARK)
@@ -100,17 +100,17 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     ss_put(S_DARK, 0)
   end
   if hit == 31
-    if ss_get(S_THEME) != 2
+    if ss_get(S_THEME) < 2
       ss_put(S_AUTO, 0)
       ss_put(S_DARK, 1)
     end
   end
   if hit >= 95
-    if hit <= 97
+    if hit <= 98
       theme_set(hit - 95)
     end
   end
-  if hit == 98
+  if hit == 99
     theme_undo()
   end
   if hit >= 32
@@ -697,8 +697,8 @@ fn set_look cx:i64 ry:i64 cw:i64
   rx = cx + cw - 20
   grp(cx, ry, cw, 110 + 2 * ROWH)
   grow(cx, ry, cw, AT_ST_SKIN, 1 << 32 | AT_ST_SKIN_D)
-  segs(95, cx + 20, ry + 60, (3 << 32) | 146, AT_ST_SKIN0 << 8 | ss_get(S_THEME))
-  btn(98, rx - 100, ry + 60, 100, AT_ST_UNDO)
+  segs(95, cx + 20, ry + 60, (4 << 32) | 124, AT_ST_SKIN0 << 8 | ss_get(S_THEME))
+  btn(99, rx - 100, ry + 60, 100, AT_ST_UNDO)
   if theme_can_undo() == 0
     ux_off(rx - 100, ry + 60, 100, 36, T_W_UNDO)
   end
@@ -709,8 +709,8 @@ fn set_look cx:i64 ry:i64 cw:i64
     how = 0
   end
   segs(29, rx - 318, ry + 14, (3 << 32) | 106, AT_ST_AUTO << 8 | how)
-  ; the stone is pale: dark mode would put pale text on it
-  if ss_get(S_THEME) == 2
+  ; the stone and the soda room are pale: dark mode would put pale text on them
+  if ss_get(S_THEME) >= 2
     ux_off(rx - 104, ry + 16, 102, 32, T_W_MARBLE)
   end
   ry += ROWH

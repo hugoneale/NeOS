@@ -161,99 +161,100 @@ const T_THEME 157
 const T_SK0 158
 const T_SK1 159
 const T_SK2 160
-const T_UNDO 161
-const T_KEEP 162
-const T_P0 163
-const T_P1 164
-const T_P2 165
-const T_RESOURCES 166
-const T_SCREEN 167
-const T_CPULOAD 168
-const T_RAMUSE 169
-const T_DISKFREE 170
-const T_APPMEM 171
-const T_DRIVE 172
-const T_UPTIME 173
-const T_KB 174
-const T_SECS 175
-const T_OPEN 176
-const T_END 177
-const T_NOTHING 178
-const T_LOAD 179
-const T_MEM 180
-const T_W_MARBLE 181
-const T_W_DRIVE 182
-const T_W_UNDO 183
-const T_W_NOBACK 184
-const T_W_NOPASTE 185
-const T_W_NOTASK 186
-const T_W_NOIMG 187
-const T_LOGIN_LAST 188
-const T_W_SEND 189
-const T_DRAWER 190
-const T_SHRES 191
-const T_SHJEPA 192
-const T_ALLAPPS 193
-const T_HIVE_ASK1 194
-const T_W_WEB 195
-const T_W_CHFIRST 196
-const T_W_CHLAST 197
-const T_W_CHNEW 198
-const T_W_EMPTY 199
-const T_W_NONOTE 200
-const T_W_NODATE 201
-const T_W_MUTED 202
-const T_W_BINEMPTY 203
-const T_W_NOEVENT 204
-const T_W_PAUSED 205
-const T_W_PAIR 206
-const T_W_AWAY 207
-const T_W_NOPANEL 208
-const T_M_ONTOP 209
-const T_M_DOCK 210
-const T_W_VEGA 211
-const T_WS_S0 212
-const T_WS_S1 213
-const T_WS_S2 214
-const T_WS_S3 215
-const T_WS_S4 216
-const T_WS_S5 217
-const T_WS_NAME2 218
-const T_WS_WIPE2 219
-const T_WS_PREF2 220
-const T_WS_CREW 221
-const T_WS_O1 222
-const T_WS_O2 223
-const T_WS_O3 224
-const T_WS_L2 225
-const T_WS_T2 226
-const T_WS_BACK 227
-const T_WS_START 228
-const T_WS_FINISH 229
-const T_WS_PWHOLD 230
-const T_WS_PWNEED 231
-const T_WS_WAIT 232
-const T_WS_SEC 233
-const T_WS_GO 234
-const T_WS_POWER 235
-const T_WS_G0 236
-const T_WS_G1 237
-const T_WS_G2 238
-const T_WS_LOCKED 239
-const T_WS_NET0 240
-const T_WS_NET1 241
-const T_WS_NET2 242
-const T_WS_ASLEEP 243
-const T_WS_R0 244
-const T_WS_R1 245
-const T_WS_R2 246
-const T_WS_R3 247
-const T_WS_R4 248
-const T_WS_A0 249
-const T_WS_A1 250
-const T_WS_A2 251
-const T_WS_A3 252
-const T_WS_A4 253
+const T_SK3 161
+const T_UNDO 162
+const T_KEEP 163
+const T_P0 164
+const T_P1 165
+const T_P2 166
+const T_RESOURCES 167
+const T_SCREEN 168
+const T_CPULOAD 169
+const T_RAMUSE 170
+const T_DISKFREE 171
+const T_APPMEM 172
+const T_DRIVE 173
+const T_UPTIME 174
+const T_KB 175
+const T_SECS 176
+const T_OPEN 177
+const T_END 178
+const T_NOTHING 179
+const T_LOAD 180
+const T_MEM 181
+const T_W_MARBLE 182
+const T_W_DRIVE 183
+const T_W_UNDO 184
+const T_W_NOBACK 185
+const T_W_NOPASTE 186
+const T_W_NOTASK 187
+const T_W_NOIMG 188
+const T_LOGIN_LAST 189
+const T_W_SEND 190
+const T_DRAWER 191
+const T_SHRES 192
+const T_SHJEPA 193
+const T_ALLAPPS 194
+const T_HIVE_ASK1 195
+const T_W_WEB 196
+const T_W_CHFIRST 197
+const T_W_CHLAST 198
+const T_W_CHNEW 199
+const T_W_EMPTY 200
+const T_W_NONOTE 201
+const T_W_NODATE 202
+const T_W_MUTED 203
+const T_W_BINEMPTY 204
+const T_W_NOEVENT 205
+const T_W_PAUSED 206
+const T_W_PAIR 207
+const T_W_AWAY 208
+const T_W_NOPANEL 209
+const T_M_ONTOP 210
+const T_M_DOCK 211
+const T_W_VEGA 212
+const T_WS_S0 213
+const T_WS_S1 214
+const T_WS_S2 215
+const T_WS_S3 216
+const T_WS_S4 217
+const T_WS_S5 218
+const T_WS_NAME2 219
+const T_WS_WIPE2 220
+const T_WS_PREF2 221
+const T_WS_CREW 222
+const T_WS_O1 223
+const T_WS_O2 224
+const T_WS_O3 225
+const T_WS_L2 226
+const T_WS_T2 227
+const T_WS_BACK 228
+const T_WS_START 229
+const T_WS_FINISH 230
+const T_WS_PWHOLD 231
+const T_WS_PWNEED 232
+const T_WS_WAIT 233
+const T_WS_SEC 234
+const T_WS_GO 235
+const T_WS_POWER 236
+const T_WS_G0 237
+const T_WS_G1 238
+const T_WS_G2 239
+const T_WS_LOCKED 240
+const T_WS_NET0 241
+const T_WS_NET1 242
+const T_WS_NET2 243
+const T_WS_ASLEEP 244
+const T_WS_R0 245
+const T_WS_R1 246
+const T_WS_R2 247
+const T_WS_R3 248
+const T_WS_R4 249
+const T_WS_A0 250
+const T_WS_A1 251
+const T_WS_A2 252
+const T_WS_A3 253
+const T_WS_A4 254
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1270,6 +1271,12 @@ fn text k:i64 -> i64
     st64 b 1 0x646c6f
     n = 11
   end
+  ; 'Soda Fluid'
+  if eq k T_SK3
+    st64 b 0 0x756c462061646f53
+    st64 b 1 0x6469
+    n = 10
+  end
   ; 'Undo'
   if eq k T_UNDO
     st64 b 0 0x6f646e55
@@ -1383,13 +1390,13 @@ fn text k:i64 -> i64
     st64 b 0 0x6d654d
     n = 3
   end
-  ; 'Marble gold is a light theme.'
+  ; 'This theme is light only.'
   if eq k T_W_MARBLE
-    st64 b 0 0x6720656c6272614d
-    st64 b 1 0x6120736920646c6f
-    st64 b 2 0x7420746867696c20
-    st64 b 3 0x2e656d6568
-    n = 29
+    st64 b 0 0x6568742073696854
+    st64 b 1 0x696c20736920656d
+    st64 b 2 0x796c6e6f20746867
+    st64 b 3 0x2e
+    n = 25
   end
   ; 'This works when NeOS runs from its own drive.'
   if eq k T_W_DRIVE

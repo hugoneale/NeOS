@@ -25,8 +25,9 @@ SCREENS = {
     'drawer': (go([], SEARCH), {'title': (587, 493, 700, 513), 'subtitle': (587, 514, 742, 531), 'app': (604, 777, 657, 792), 'file': (1224, 699, 1311, 716), 'action': (1229, 964, 1266, 981)}),
 }
 # the swatches in Personalise, then Dark
-SWATCH = {'lava clean': 10, 'lava plasma': 11, 'marble gold': 12}
-THEMES = [(t, d) for t in SWATCH for d in ((0, 1) if t != 'marble gold' else (0,))]
+SWATCH = {'lava clean': 10, 'lava plasma': 11, 'marble gold': 12, 'soda fluid': 13}
+LIGHT_ONLY = ('marble gold', 'soda fluid')
+THEMES = [(t, d) for t in SWATCH for d in ((0,) if t in LIGHT_ONLY else (0, 1))]
 
 def lum(rgb):
     c = rgb / 255.0
@@ -44,7 +45,7 @@ def measure(job):
     theme, screen = job
     pick = [f'P 17 {SWATCH[theme[0]] - 10}', f'P 0 {theme[1]}']
     state, boxes = SCREENS[screen]
-    if theme[0] == 'marble gold': boxes = {k: v for k, v in boxes.items() if k != 'tile that is on'}      # Light mode is dimmed there: it is the only one
+    if theme[0] in LIGHT_ONLY: boxes = {k: v for k, v in boxes.items() if k != 'tile that is on'}      # Light mode is dimmed there: it is the only one
     state = [l for l in cmds(state) if not l.startswith('K 49')]
     p = sim(pick + state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
     frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
