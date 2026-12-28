@@ -943,6 +943,7 @@ fn shell_draw fb:buf
   ; the films of arriving and leaving (shell/flow.p)
   call fl_arm
   call fl_poll
+  call pr_step
   gw = call gget G_W
   gh = call gget G_H
   call gfx_size gw gh
