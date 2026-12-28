@@ -35,7 +35,7 @@ jobs:
           - {name: rules, run: "python3 tests/test_rules.py"}
           - {name: services, run: "tools/build.sh && python3 tests/test_net.py && python3 tests/test_services.py && python3 tests/test_os_services.py"}
           - {name: reports, run: "python3 tests/test_reports.py"}
-          - {name: disk-service, run: "python3 tests/test_os_disk.py"}
+          - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
     name: ${{ matrix.name }}
     defaults:
       run:

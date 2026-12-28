@@ -60,7 +60,12 @@ Engram memories or brain signals, and nothing outside the four running builds st
 * **One report format** (roadmap 3.5): a service that ends and a kernel that stops now leave the same kind of report in
   `/home/neo/Reports` as a program that dies. A stopped kernel puts what stopped it into one sector of the drive outside the file
   system, without the registers, and the next start turns it into the report (`tests/test_reports.py`, [REPORTS.md](REPORTS.md)).
-* **Not yet:** storage, the sealed volume and the file system, USB, input and sound are still in the kernel. The agents do not
+* **Disk controllers as a service** (roadmap 3.4, second part): the virtio-blk, AHCI and NVMe drivers run in a second process,
+  which holds the controllers and no key. When it ends in the middle of a request the kernel waits for the new one and asks
+  again: `tests/test_os_disk.py` writes a file while the service is ended three times, and every block is right, also after a
+  restart. A stopped kernel still leaves its record on such a drive: it keeps the drivers for that one moment and writes the
+  sector itself (`tests/test_reports.py nvme`).
+* **Not yet:** the sealed volume and the file system, IDE, USB, input and sound are still in the kernel. The agents do not
   write reports in the common format yet.
 
 ### Release 6, first half (in progress)

@@ -1,5 +1,6 @@
 ; The kernel's side of the disk service (svc/disk.p), in the system image in place of kernel/blkdrv.p. virtio-blk, AHCI and NVMe
 ; controllers are driven by a process outside the kernel; what the block layer (kernel/blk.p) needs from them it asks for here.
+; The drivers' sources are in this image too, for one use: blk_emergency, when the kernel has stopped.
 ; A drive of the service is a row of kind 6 in the block table: word 2 is its number at the service, word 3 what it is there
 ; (1 virtio, 2 ahci, 3 nvme).
 ;
@@ -331,10 +332,61 @@ fn rblk_stat i:i64 -> i64
   ret r
 endfn
 
-; the drivers that are still in the kernel
+; A kernel that has stopped cannot ask a process for anything: nothing is scheduled any more. For the one sector it wants to
+; leave behind (kernel/trace.p) it has the three drivers a second time, and they run only here: the controllers are found and
+; reset as at a first start, whatever the service was doing with them, and the sector is written by the kernel itself.
+; d is the drive's row in the block table as it was. 0 when the sector is on the drive
+fn blk_emergency d:i64 lba:i64 b:buf -> i64 !hw
+  t = static BLKT
+  kind = call blk_kind d
+  if ne kind 6
+    ret -1
+  end
+  row = call blk_row d
+  j = add row 2
+  i = ld64 t j
+  ; the service's table had its drives in the order these three find them
+  st64 t 0 0
+  r = call vblk_init
+  r = call ahci_init
+  r = call nvme_init
+  n = call blk_count
+  if uge i n
+    ret -1
+  end
+  bp = call blk_bounce
+  bw = phys bp 512
+  for k 0 64
+    x = ld64 b k
+    st64 bw k x
+  end
+  row = call blk_row i
+  kind = call blk_kind i
+  dw = shl i 1
+  dw = or dw 1
+  rc = call blk_drv_rw kind row dw lba 1
+  if eq kind 2
+    r = call ahci_cmd row 0 0 0 0xea
+  end
+  if eq kind 3
+    r = call nvme_flush
+  end
+  ret rc
+endfn
+
+; the drivers that are still in the kernel; 1 to 3 only ever run from blk_emergency
 fn blk_drv_rw kind:i64 row:i64 dw:i64 lba:i64 n:i64 -> i64 !hw
   wr = and dw 1
   rc = -1
+  if eq kind 1
+    rc = call vblk_rw row wr lba n
+  end
+  if eq kind 2
+    rc = call ahci_rw row wr lba n
+  end
+  if eq kind 3
+    rc = call nvme_rw row wr lba n
+  end
   if eq kind 4
     rc = call ide_rw row wr lba n
   end

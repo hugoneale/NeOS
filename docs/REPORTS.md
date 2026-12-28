@@ -49,6 +49,9 @@ writes `kernel-<n>.txt` from it and clears the sector: one stop, one report.
 **The registers are not kept.** They can hold whatever the kernel was working on, a key included, and that sector is not part of
 the sealed drive. Addresses of code are not secret. The full bundle with registers is still on the screen and the serial line.
 
+On a drive the disk service holds ([SERVICES.md](SERVICES.md)) the stopped kernel cannot ask the service, so it resets the
+controller and writes the sector with drivers it keeps for this alone (`blk_emergency`, `kernel/blkcli.p`).
+
 Nothing is kept when the drive has not been found yet (a stop very early in the start), in Bedrock (where every write is
 refused), or from the disc without a drive (the RAM drive is gone with the power).
 

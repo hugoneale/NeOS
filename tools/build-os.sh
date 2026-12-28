@@ -49,8 +49,9 @@ for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
     # the network is a service (svc/net.p): its driver and stack are not in this image, only the client (netcli.p)
-    # so are the disk controllers (svc/disk.p); the kernel keeps the block table, IDE, and the client (blkcli.p)
-    blkdrv.p|vblk.p|ahci.p|nvme.p) ;;
+    # so are the disk controllers (svc/disk.p); the kernel keeps the block table, IDE, and the client (blkcli.p). The three
+    # drivers stay in the image for a kernel that has stopped and has one sector to write (blk_emergency), and run only then
+    blkdrv.p) ;;
     nic.p|virtio.p|e1000.p|rtl8139.p|stubs_net.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;

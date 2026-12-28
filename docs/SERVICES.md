@@ -1,12 +1,13 @@
-# Services: drivers and the network outside the kernel
+# Services: the network and the disk controllers outside the kernel
 
 A service is a program in ring 3, in its own address space, that owns one kind of device and answers requests for it. The kernel
 starts it from an image that came with the system, gives it exactly its device and its name, and starts it again when it ends.
-The network is the first one: the adapter's driver and the whole stack run in `svc/net.p`, and the NeOS image has no network code
-in the kernel besides the client that asks it.
+There are two. The network: the adapter's driver and the whole stack run in `svc/net.p`. The disk controllers: the drivers for
+virtio-blk, AHCI and NVMe run in `svc/disk.p`. The NeOS image has no code for either in the kernel besides the client that asks.
 
 Roadmap step 3.4. Its check, "kill the network service: it restarts, and nothing else stops", is `tests/test_services.py` (the
-kernel alone, on four adapters) and `tests/test_os_services.py` (the booted desktop, from the Terminal).
+kernel alone, on four adapters) and `tests/test_os_services.py` (the booted desktop, from the Terminal). For the disk service
+it is `tests/test_os_disk.py`: the service is ended in the middle of requests while a file is written, and nothing is lost.
 
 ## Map of the code
 
@@ -18,20 +19,23 @@ kernel alone, on four adapters) and `tests/test_os_services.py` (the booted desk
 | `kernel/netcli.p` | the network as the desktop's threads see it: `nc_tcp_connect`, `nc_udp_send`, `nc_status` and so on, each a request |
 | `kernel/hwmem.p`, `svc/rt.p` | the same few names (`dma_alloc`, `dma_pa`, `pci_bar`, `kst_get`) inside the kernel and outside it, so a driver is one source |
 | `svc/net.p` | the network service: start the adapter, lease an address, then answer requests and poll |
+| `svc/disk.p` | the disk service: find the controllers, then read and write sectors when asked |
+| `kernel/blkcli.p` | the disk service as the block layer sees it; asks again when the service was started anew |
+| `kernel/blkdrv.p` | the same drivers called directly, where they still run in one program with the block layer: the kernel of the tests and the installer |
 | `svc/SVCS`, `tools/build_svcs.sh`, `svc/gen.py` | which services there are, how each is built, and how it gets into the image (`build/svcgen.p`) |
 
 ## What a service is given
 
 A process starts with nothing. `svc_start` gives a service two things: one PCI class it may drive (`udev_grant`), and the name it
-answers to (`/run/net`). Everything else it has to ask for:
+answers to (`/run/net`, `/run/disk`). Everything else it has to ask for:
 
 | Number | Call | Answer |
 |---|---|---|
 | 30 | `dev_get(n, field)` | a field of the n-th device of its class; `n = -1` counts them. Devices of other classes do not exist for it |
-| 31 | `dev_claim(bdf)` | the device is this process's until it ends. -16 when another process has it |
-| 32 | `dev_bar(k)` | a port base, and those ports work from now on; or the address its registers are mapped at in this process |
-| 33 | `dev_cfg(off, how, value)` | its configuration space. The header, which says where the device sits, can only be read |
-| 34 | `dma(pages)` | pages next to each other below 4 GiB, zeroed, for the device to read and write |
+| 31 | `dev_claim(bdf)` | the device is this process's until it ends. -16 when another process has it. A process can hold four |
+| 32 | `dev_bar(bdf, k)` | a port base, and those ports work from now on; or the address its registers are mapped at in this process |
+| 33 | `dev_cfg(bdf, off, how, value)` | its configuration space. The header, which says where the device sits, can only be read |
+| 34 | `dma(pages)` | pages next to each other below 4 GiB, zeroed, for the device to read and write. For a process with a grant only |
 | 35 | `dev_pa(address)` | where a byte of that memory really is, to tell the device |
 | 36 | `nap(ticks)` | sleep until the time has passed or a message has come |
 
@@ -44,7 +48,8 @@ sides. Each port access costs a fault; virtio-net's legacy interface and the RTL
 
 **Device memory.** Rings and buffers come from `dma_alloc`, and the device is told `dma_pa` of them. Inside the kernel the two are
 the same number. In a service they are not: the driver works with its own addresses and the device with the real ones.
-`kernel/virtio.p`, `e1000.p` and `rtl8139.p` were changed to ask instead of assuming.
+`kernel/virtio.p`, `e1000.p`, `rtl8139.p`, `vblk.p`, `ahci.p`, `nvme.p` and the block layer's own buffer were changed to ask
+instead of assuming.
 
 **When it ends.** However the process ends, the device is told to stop writing memory by itself (bus mastering off) before the
 pages go back to the allocator, its ports and registers are forgotten, and it is free for the next process.
@@ -67,7 +72,44 @@ up another. Today the only caller is the kernel's client, for the tray and for t
 After a restart the old connections are gone, as when a cable is pulled. `nc_epoch` goes up; the link between paired devices
 forgets its sockets and opens them again (`ln_lost`).
 
-In the Terminal: `services` shows the service and how often it was started again, `services crash` ends it by a real fault.
+In the Terminal: `services` shows both services and how often each was started again, `services crash` ends the network
+service by a real fault, `services crash disk` the disk service.
+
+## The disk service
+
+`svc/disk.p` is the block table (`kernel/blk.p`) and the three drivers, the same sources `tests/test_storage.py` runs inside the
+kernel. It holds every storage controller the machine has and nothing else: no file, no key. What is on the drive is sealed
+before it gets there (`kernel/vol.p` is still in the kernel), so the service only ever sees sectors it cannot read.
+
+The kernel starts it when NeBoot looks for the drive NeOS is on, before anyone has typed a password. A drive of the service is
+a row of kind 6 in the kernel's block table, and `blk_rw` on it becomes a request: five words (read, write or flush, the drive,
+the first sector, at most 16 sectors) and one word back. The sectors do not travel in messages. The service reads into and
+writes from one buffer of 8 KiB whose address it tells in its hello, and the kernel copies between that buffer and the caller,
+through the service's own page tables, with the link checked under the kernel's lock.
+
+**When it ends** in the middle of a request, the caller waits in `rblk_rw`. The watcher starts a new service, the client says
+hello again, checks that it finds the same drives with the same sizes, and asks again. Reading or writing the same sectors
+twice does no harm, so nothing is lost and the caller only sees a pause. `tests/test_os_disk.py` writes 768 KiB while the
+service is ended three times in the middle of a request (`shell/disktest.p`, switched on with `disktest` on the kernel's command
+line), reads every block back, crashes the service once more from the Terminal (`services crash disk`), and checks the file
+again after a restart, on virtio-blk, AHCI and NVMe.
+
+What stays in the kernel, and why:
+
+* **Legacy IDE.** Its ports (0x1f0, 0x170) are not described by a device's base registers, so there is nothing to hand out.
+  NeBoot's own PIO path and `kernel/ide.p` are unchanged, and a machine with only an IDE disk never starts the disk service.
+* **The live disc's RAM disk**, which is memory.
+* **USB sticks** (`kernel/usbms.p`), with the rest of USB.
+* **The installer** (`tools/build-installer.sh`) is its own image and keeps the drivers inside: it runs once, from the disc.
+
+**A kernel that has stopped** cannot ask a process for anything: nothing is scheduled any more. For the one sector it leaves
+behind ([REPORTS.md](REPORTS.md)) the three drivers are in the kernel image a second time and run only then (`blk_emergency`):
+the controllers are found and reset as at a first start, whatever the service was doing with them, and the kernel writes the
+sector itself. `tests/test_reports.py nvme` checks it. So the drivers' code has not left the kernel image; what has left is
+every use of it while the system runs.
+
+Owed: every chunk of 8 KiB is one round trip between two processes where it used to be a function call, and that has not been
+measured yet.
 
 ## What this does and does not give
 
@@ -77,7 +119,7 @@ In the Terminal: `services` shows the service and how often it was started again
   device's ports or registers, and cannot move its device.
 * **Not given:** a device that may write memory by itself can be told by its driver to write anywhere. Only an IOMMU stops that,
   and NeOS does not program one yet. A driver out here is safe against its own mistakes, not against being taken over.
-* **Not moved yet:** storage drivers, the sealed volume and the file system; USB, input, sound and graphics. They are still in
+* **Not moved yet:** the sealed volume and the file system; USB, input, sound and graphics. They are still in
   the kernel. The sealed volume holds the drive's key and NeBoot unlocks it before anything else runs, so files need more than
   a move: who holds the key has to be decided first.
 * **Not in the service:** the virtual Wi-Fi radio and TLS. Both are still built and tested inside the kernel

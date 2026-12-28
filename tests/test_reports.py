@@ -5,7 +5,7 @@ First start: the network service is ended by a real fault. Its report appears in
 program's. Then the kernel itself stops by a real fault (the `stoptest` switch) and puts what stopped it on the drive, outside
 the file system. Second start: NeOS finds that, writes the kernel's report, takes the record off the drive, and both reports
 can be read in the Terminal. A copy of each report goes to the serial line, which is where this test reads them.
-Run: tests/test_reports.py [--built]   (about 6 minutes; QEMU, numpy and Pillow needed)"""
+Run: tests/test_reports.py [--built] [ide|virtio|ahci|nvme]   (about 6 minutes; QEMU, numpy and Pillow needed)"""
 import os, subprocess, sys, time
 import numpy as np
 from PIL import Image
@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 DISK, SER = 'build/report-test.img', 'build/report-serial-%d.log'
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
@@ -42,11 +43,16 @@ def report(text, kind):
         if ': ' in l: k, v = l.split(': ', 1); r[k] = v
     return r
 def sector8(): return open(DISK, 'rb').read()[8 * 512:9 * 512]
+# the drive: IDE, which the kernel drives itself, or a controller only the disk service reaches (svc/disk.p). There a stopped
+# kernel writes its record with the drivers it keeps for that moment alone (blk_emergency in kernel/blkcli.p)
+CTRL = {'ide': None, 'virtio': ['-device', 'virtio-blk-pci,drive=d0,disable-modern=on'], 'nvme': ['-device', 'nvme,drive=d0,serial=neos1'],
+        'ahci': ['-device', 'ahci,id=ah', '-device', 'ide-hd,drive=d0,bus=ah.0']}[ARGS[0] if ARGS else 'ide']
 def start(n, append=''):
     if os.path.exists(SER % n): os.remove(SER % n)
     extra = ['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0', '-serial', 'file:' + SER % n]
     if append: extra += ['-append', append]
-    return Q(DISK, kernel='build/neos-os.bin', extra=extra)
+    if CTRL: extra += ['-drive', 'file=%s,format=raw,if=none,id=d0' % DISK, *CTRL]
+    return Q(None if CTRL else DISK, kernel='build/neos-os.bin', extra=extra)
 
 # ---------------------------------------------------------------- first start: a service dies, then the kernel stops
 q = start(1, 'stoptest')
