@@ -77,7 +77,7 @@ class go:
 def cmds(state): return state.get() if isinstance(state, go) else state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
-SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
+SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 106, 280      # 106: VEGA in the bottom bar; the top bar's robot is gone
 STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
