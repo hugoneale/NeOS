@@ -507,11 +507,8 @@ fn theme_wall fb:buf ms:i64
   end
   gpu = gq_on()
   if t == TH_PLASMA
-    if gpu != 0
-      lv_draw_gpu(ms, 0)
-    else
-      lv_draw(fb, ms)
-    end
+    ; the plasma globe (shell/globe.p), with and without a card
+    pg_draw(fb, ms)
     ret
   end
   s = static THS

@@ -48,6 +48,28 @@ and goes on in every frame.
 Not done yet: skipping the part of the lamp under a window that covers only some of it, and drawing nothing at all under a window
 that lets nothing through.
 
+## The plasma globe
+
+The desktop of the plasma look shows a plasma globe (`shell/globe.p`): a hollow glass ball with an electrode on a glass stem, and
+streamers from the electrode to the glass. The boot and installer screens keep the lamp with lava.
+
+| Part | How it is worked out | Ray traced? |
+|---|---|---|
+| Glass, electrode, stem, stand, floor, reflections | Traced once when NeOS is built (`tools/bake_globe.py`, the scene in `tools/globe/still.html`): refraction at index 1.5 through a wall 0.045 thick, Fresnel reflection, loss of colour along the way. Kept in `assets/globe.bin` (0.36 MB): a small picture for the soft floor and the sharp pixels of the globe itself | **Yes**, once. Nothing in it moves |
+| Streamers | 22 threads of light, some forked. A thread glows as a Gaussian around its middle line; the light along a line of sight through such a thread is again a Gaussian across it, brighter by true length over seen length. That sum is exact, so the threads are drawn as soft lines with no rays at all | No rays needed: the integral has a closed form |
+| Light through the glass | Each pixel of streamer light is dimmed by what the glass lets through at that distance from the middle (Fresnel on both faces, loss in the wall), from a table made with the still part | Along kept ways |
+| Glow | The streamer light at a quarter of the size, blurred three times with a box, added in linear light, then one tone curve (ACES) and gamma for everything | No |
+
+Where the feet stand on the glass is simulated: they push each other apart, drift upwards as warm gas does, are pulled towards the
+pointer when it rests on the bare glass, waver, and strike anew after a few seconds or when they wander too low.
+
+All light is summed in linear units (262144 is 1.0) in whole numbers. The globe uses the same `sc_due` as the lamp: the same four
+levels, the slower pace while a window is dragged or the glass is covered, and a still picture when the clock stands. With a card the
+processor still works out the streamers and hands the card only the square that changed. Cost without a card, 1920 x 1080, processor
+time for a frame in the simulator: 46 ms on the empty desktop (the lamp: 41), 61 with Files open, 64 behind a full-screen window.
+
+Not done yet: streamer colours from the look, the globe's light on windows, and streamers worked out on the card itself.
+
 ## A level the machine can hold
 
 `sc_feed` hears how long every frame took, in real milliseconds (`ms_cycles` in `boot/hw.p` measures the processor's counter against

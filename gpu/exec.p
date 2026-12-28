@@ -640,6 +640,7 @@ fn gpu_start -> i64 !hw
   gq_set(19, 0)
   ; the painted wallpapers live in GPU memory now: have them painted and sent again
   gq_set(16, 0)
+  gq_set(27, 0)
   gq_set(17, 0)
   t = static THS
   t.u64[0] = 0

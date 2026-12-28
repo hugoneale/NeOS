@@ -191,6 +191,8 @@ def main(out_bin, out_p):
                ('L_PX', lpx), ('L_PY', lpy)]
     align(); base = len(pack); pack += open(os.path.join(ROOT, 'assets/knot.bin'), 'rb').read()      # the glass of the lava background (tools/bake_knot.py)
     consts += [('A_KNOT', base)]
+    align(); base = len(pack); pack += open(os.path.join(ROOT, 'assets/globe.bin'), 'rb').read()     # the still part of the plasma globe (tools/bake_globe.py)
+    consts += [('A_GLOBE', base)]
     sw = sweep_path(lpx, lpy)
     align(); base = len(pack)
     for x, y in sw:

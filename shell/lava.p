@@ -615,6 +615,7 @@ endfn
 ; the lamp on the screen. A new picture of it is worked out only when shell/scene.p says one is due; otherwise the last one is laid
 ; back. The bubbles are small and drift in every frame
 fn lv_draw fb:buf ms:i64
+  sc_shape(0)
   if sc_due(ms) != 0
     lv_paint(fb, ms)
     sc_keep(fb)
@@ -868,6 +869,7 @@ endfn
 
 ; ---------------------------------------------------------------- with a GPU: rows y0 and below
 fn lv_draw_gpu ms:i64 y0:i64
+  sc_shape(0)
   gq_set(25, lv_flow(ms))
   ; the card lights the lava anew only when a picture is due (shell/scene.p); the floating goes on in every frame
   if sc_due(ms) != 0
