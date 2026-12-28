@@ -243,3 +243,6 @@ different | seed+101
 new | seed+211
 another | seed+317
 again | seed+53
+# how strongly the colours follow the sound (apps/alive.p)
+alive | pulse=100 energy+10
+pulsing | pulse+30
