@@ -15,10 +15,10 @@ from that ISO and nothing else.
 | 0.5 | The base: desktop, apps, VEGA, scripted agents, installer, sealed drive, in a virtual machine | | 14 test groups on every change | done (PR 43) |
 | 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | done (PR 47): 17 test groups pass on BIOS and UEFI |
 | 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | in progress: waiting for the first start on Hugo's PC |
-| 3. Model and memory | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | in progress, ahead of release 2, which waits for the PC: habits, looks from words, Engram contracts and the model choosing the agents' tools joined |
+| 3. Model and memory (NeOS 0.7.0) | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | done, ahead of release 2, which waits for the PC: 17 test groups pass |
 | 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | |
 | 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8) | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | |
-| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | |
+| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Still to come: TPM, signed packages, loadable modules |
 | 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | |
 | 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | |
 | 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | |
@@ -50,7 +50,15 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
-### Release 3 (in progress)
+### Release 6, first half: NeOS 0.8.0
+
+Joined ahead of release 4, because it was built, green and does not depend on the apps being apart.
+
+* **Safe updates** (PR 48): an installed drive has two system slots; a new system gets one trial start and the drive returns to the old one by itself when that start is not confirmed after sign-in (`tests/test_slots.py`). NeOS writes a signed update into the other slot with the Terminal command `update` (`tests/test_update.py`); the package drive must be SATA, NVMe or IDE for now. The disc can repair NeOS on a drive and keep the files (`tests/test_repair.py`).
+* Rule 2 gains these as enforcement; signed packages stay open.
+* **Not in it:** the look update. Hugo asked for a new background shape (one glass strip across the screen with the fluid moving inside), so the Soda Fluid theme, icon pack and file-moving window wait for that.
+
+### Release 3: NeOS 0.7.0
 
 Built before release 2 closes, which the list allows: releases 2, 3 and 4 each need only release 1, and release 2 waits for the
 first start on Hugo's PC. The two small fixes of release 2 ride along.
@@ -59,7 +67,8 @@ first start on Hugo's PC. The two small fixes of release 2 ride along.
 * **Looks from plain words** (PR 51, roadmap 5.8): a look is grown from eight numbers and asked for in words; 215 words understood (`tests/test_look_words.py`).
 * **Engram contracts** (PR 54, roadmap E.1, with P-Language PR 14): types for time, confidence, provenance and epistemic status; a value without a source or a confidence does not compile (`tests/test_contracts.py`).
 * **The model and the agents** (PR 58, roadmap 5.1 and 5.2): VEGA answers with the model from the ISO through GRUB; in the Agents tab the model proposes a tool and the user allows it. It was right for 16 of 20 fixed requests and a simple word match for 18, so by rule 8 it only proposes (`tests/test_agent_model.py`).
-* Waiting to join when green in a virtual machine and seen by Hugo: the Soda Fluid theme (PR 55), the pastel 3D icon pack (PR 56), the file-moving window (PR 57).
+* **Its ending test.** A question and the model's answer were recorded on the OS started from the ISO (`tests/test_iso_model.py`, 5.9 s a step emulated; it needs the model file and most of an hour, so it is run by hand, not on every change). A corrected memory changes the answer and keeps its history, and a forgotten one is gone from the file with its older versions (`tests/test_engram.py`, on every change).
+* **Not in it:** the new look. The Soda Fluid theme (PR 55), the pastel 3D icon pack (PR 56) and the file-moving window (PR 57) are built and wait for Hugo to see them; they are joined as one look update after this release. The model has not run on a real processor yet.
 
 ### Release 2 (in progress)
 
