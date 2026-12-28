@@ -44,6 +44,7 @@ const UL_ICL 15
 const UL_BRAND 16
 const UL_PIC 17
 const UL_FICON 18
+const UL_FACE 19
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 32 events of 4 words; then its list
@@ -449,6 +450,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           ic_at(x + ex, y + ey, sq, c & 0xffffff)
           ua_set(win, UA_ICAT, 1)
         end
+        if what == UL_FACE
+          ws_portrait(x + ex + sq / 2, y + ey + sq / 2, sq / 2, ua_font(ax & 255))
+        end
         if what == UL_FICON
           if icf(ax & 255, x + ex, y + ey, sq, c & 0xffffff) == 0
             ic(ax & 255, x + ex, y + ey, sq, (c >> 24) & 0xffffff)
@@ -457,6 +461,24 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_ICAT
         ua_set(win, UA_ICAT, fits)
+      end
+      ; the NeOS mark on its tile, in one of its three sizes
+      if what == UL_BRAND
+        bw = 44
+        bh = 34
+        if ax & 3 == 1
+          bw = 54
+          bh = 42
+        end
+        if ax & 3 == 2
+          bw = 144
+          bh = 110
+        end
+        if ex + bw <= rig
+          if ey + bh <= bot
+            brand(x + ex, y + ey, imin(ax & 3, 2))
+          end
+        end
       end
       if what == UL_TEXT
         f = ua_font(ax & 255)

@@ -392,3 +392,29 @@ fn ud_pic_put off:i64 s:buf -> i64
   vs.u64[0] = vs.u64[0] + 1
   ret 1
 endfn
+
+; ---------------------------------------------------------------- Settings
+fn ud_mo_speed sp:i64
+  if sp >= 1
+    mo_speed_set(sp)
+  end
+endfn
+
+; the name on the account, or the one shown while it has none
+fn ud_acct_name o:buf -> i64
+  n = gget(G_NAMELEN)
+  if n == 0
+    n = text(T_NAME_DEF)
+    t = static TXT
+    for i 0 n
+      o[i] = t[i]
+    end
+    ret n
+  end
+  b = static NB
+  n = imin(n, 64)
+  for i 0 n
+    o[i] = b[i]
+  end
+  ret n
+endfn

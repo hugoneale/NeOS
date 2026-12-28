@@ -57,3 +57,17 @@ agx_ledger      agx_ledger        ag                        -> i
 agx_verify      agx_verify        ag                        -> i
 # the Image Viewer: the picture it has worked out goes into the desktop's one picture store, from where its window is painted
 d_pic_put       ud_pic_put        px     i<1228800 s        -> i
+# Settings: the look, the account and the drive (apps/settings.p names these; the desktop's own copies are in it)
+theme_set       theme_set         st     i<8                -> i
+theme_undo      theme_undo        st                        -> v
+theme_can_undo  theme_can_undo    -                         -> i
+mo_speed_set    ud_mo_speed       st     i<13               -> v
+d_acct_name     ud_acct_name      -      o                  -> i
+acct_change     acct_change       ac     s i<41 i<41        -> i
+acct_erase      acct_erase        ac     s                  -> i
+drive_pw_change drive_pw_change   ac     s i<41 i<41        -> v
+drive_rk_change drive_rk_change   ac     i<2 s i<41         -> v
+nesr_take       nesr_take         ac                        -> i
+rk_take         rk_take           ac     o                  -> v
+wipe_set        wipe_set          ac     i<3                -> v
+wipe_tell       wipe_tell         ac                        -> v
