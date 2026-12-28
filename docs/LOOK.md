@@ -12,7 +12,7 @@ Every change goes the same way:
 
 A look's text and card colours are made for light or for dark. When someone switches to the other one by hand, the theme's own colours
 come back; an accent chosen by hand replaces the look's. Marble gold and Soda Fluid are light only: a dark look by name brings the lava with it,
-`dark = 1` on marble is refused, and on Soda Fluid, the theme NeOS starts with, any dark look brings the lava.
+`dark = 1` on marble is refused, and on Soda Fluid, the theme NeOS starts with, any dark look brings Lava clean.
 
 ## A look from a few numbers
 

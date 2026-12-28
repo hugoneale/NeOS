@@ -10,9 +10,10 @@ what is not built yet.
 ## 0. The Soda Fluid theme
 
 Soda Fluid is the theme NeOS starts with (`TH_SODA` in `shell/theme.p`). Its colours, pale bars, frost and dark writing are built on every
-screen from start-up to the desktop; the glass and the soda in the background are still to come, and section 15 says what exists. Where this
-section and a later one disagree about colour, bars, glass or the background, this section describes Soda Fluid and the later one the Lava
-themes, which can still be chosen in Personalise.
+screen from start-up to the desktop, over the live glass and soda (`shell/soda.p`, docs/GPU.md); section 15 says what exists. Where this
+section and a later one disagree about colour, bars, glass or the background, this section describes Soda Fluid and the later one Lava clean
+and Marble gold, which can still be chosen in Personalise. Lava plasma is gone: its lamp now holds the soda. Setup, sign-in, the installer
+and start-up stand in the soda room whatever the theme.
 Layout, spacing, type sizes, components, words and accessibility rules below do not change.
 
 **What it should feel like.** A pale, quiet room with one piece of thick clear glass in it, part filled with pink soda whose bubbles rise.
@@ -419,7 +420,7 @@ Agents may restyle and replace parts of the interface, within these limits.
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |
 | Battery level, temperature, fan | to build: needs drivers, and shows no number until then |
 | Soda Fluid theme (section 0): pale room, pale frost, light bars, dark writing | built, on every screen; the start-up terminal stays dark |
-| The soda glass in the background of Soda Fluid | to build: until then the theme shows its painted room (`SODA_LIVE` in `shell/theme.p`) |
+| The soda glass in the background of Soda Fluid | built (`shell/soda.p`); `SODA_LIVE 0` in `shell/theme.p` shows a painted room in its place |
 | Media Player, Music, Weather, Mail, App Store, web search | to build |
 
 ## 16. Where these rules come from
