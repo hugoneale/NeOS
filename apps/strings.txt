@@ -110,7 +110,7 @@ TERM_WELCOME|NeOS Terminal 0.8 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -829,3 +829,41 @@ UPD_R5|That update does not fit this drive. Nothing was changed.
 UPD_R6|The update could not be read or written to the end. The system you have is untouched.
 UPD_R7|That update was damaged on the way. Nothing was changed.
 UPD_R8|Updates need NeOS installed on a drive.
+T_C_SERVICES|services
+SVC_NONE|No service is running outside the kernel here.
+SVC_RUN|network  running in its own process. Started again after ending: 
+SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
+SVC_CRASH|Ending the network service by a fault of its own. It starts again by itself.
+SVC_DRUN|disk     running in its own process. Started again after ending: 
+SVC_DDOWN|disk     left down: it ended five times within a minute. Times it was started again: 
+DKT_WROTE|disk test: blocks written 
+DKT_READ|, read back right 
+DKT_ENDS|, times the service was ended in the middle of a request 
+DKT_AGAIN|disk test after a restart: blocks found right 
+DKT_FAGAIN|files test after a restart: blocks found right 
+DKT_FWROTE|files test: blocks written 
+DKT_SPEED|disk speed: 768 KiB written in ticks of 10 ms 
+DKT_SPEED2|, read in 
+SVC_FRUN|files    running in its own process. Started again after ending: 
+SVC_FDOWN|files    left down: it ended five times within a minute. Times it was started again: 
+SVC_FCRASH|Ending the files service by a fault of its own. It starts again by itself.
+SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by itself.
+RP_HEAD_S|NeOS report, format 1\nservice: 
+RP_HEAD_K|NeOS report, format 1\nkernel: 
+RP_HEAD_A|NeOS report, format 1\nagent: 
+RP_K_NAME|NeOS 0.7.0
+RP_S_SELF|it ended by itself
+RP_S_KILLED|it was ended from outside
+RP_S_HUNG|it stopped answering and was ended
+RP_S_AGAIN|\nstarted again, times so far: 
+RP_K_BEFORE|\nthis report was written at the next start; the times are those of the run that stopped
+RP_K_DOUBLE|a fault while handling a fault, most often a stack that ran out
+RP_K_HEAP|its memory pool was damaged, or a piece was given back twice
+RP_K_FRAME|a page of memory was given back twice
+RP_K_OOM|it ran out of memory
+RP_K_SCHED|the scheduler found a thread in a state it cannot be in
+RP_K_STACK|a stack ran out
+RP_K_LOCK|the kernel's lock was misused
+RP_K_OTHER|the kernel stopped itself
+RP_K_REASON|\nreason: 
+RP_K_CALLERS|\ncalled from:

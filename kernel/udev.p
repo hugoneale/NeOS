@@ -1,0 +1,578 @@
+; A driver outside the kernel. A service process that was granted a class of PCI device can find such a device, claim it, reach its
+; registers and give it memory to work in. It gets nothing else: no other device, no port it was not given, no page of anyone else.
+;
+;  30 dev_get(n, field)     field of the n-th device of the granted class (0 bus/dev/fn, 1 vendor | device << 16, 2 class word);
+;                           n = -1 gives how many there are. -13 without a grant, -2 past the last
+;  31 dev_claim(bdf)        the device is this process's until it ends: -13 not of the granted class, -16 somebody has it.
+;                           A process can hold four devices (a disk service drives every disk controller there is)
+;  32 dev_bar(bdf, k)       base register k of a claimed device: a port base (those ports can be used from now on), or the address
+;                           its memory is mapped at in this process (at most 16 MiB)
+;  33 dev_cfg(bdf, off, how, v)  its configuration space: how 0 read 32 bits, 1 read 16, 2 write 32, 3 write 16. The header
+;                           (below 0x40) can only be read: where the device sits is not the driver's to change
+;  34 dma(pages)            that many pages next to each other in memory, below 4 GiB, zeroed, mapped into this process; its address
+;  35 dev_pa(va)            where a byte of that memory really is, for the device's own registers
+;  36 nap(ticks)            sleep until the time has passed or a message has come; the next `yield` is where it sleeps
+;
+; Ports: `in` and `out` fault in ring 3. The fault handler (udev_port) looks at the instruction and does it for the process when the
+; port is one it was given, so driver code reads the same inside the kernel and outside it.
+;
+; When the process ends, for whatever reason, the device is told to stop writing memory by itself (bus mastering off) before the
+; pages go back to the allocator, and the device is free for the next process.
+;
+; What this does not give: a processor without an IOMMU lets a device write any memory its driver names. A driver out here can
+; still do that. It can no longer crash, hang or corrupt the kernel by its own mistakes in code.
+const SYS_DEVGET 30
+const SYS_DEVCLAIM 31
+const SYS_DEVBAR 32
+const SYS_DEVCFG 33
+const SYS_DMA 34
+const SYS_DEVPA 35
+const SYS_NAP 36
+const E_BUSY -16
+const U_DMA_BASE 0x8028000000
+const U_DEV_BASE 0x8100000000
+const UD_DMA_MAX 1024
+; an entry of a page table that names memory the process does not own (a device's registers): as_free leaves it alone
+const PTE_DEV 0x200
+; words of UDV, 32 for each process: UD_BDF is the first of four claimed devices (bus/dev/fn + 1), UD_P0 the first of four port
+; ranges (base, count)
+const UD_CLASS 0
+const UD_DMA 1
+const UD_NAP 2
+const UD_BARS 3
+const UD_SEEN 4
+const UD_BDF 8
+const UD_P0 16
+const UD_DEVS 4
+const UD_PORTS 4
+static UDV 16384
+static UDT 64
+
+fn ud_get p:i64 k:i64 -> i64
+  b = static UDV
+  i = shl p 5
+  i = add i k
+  r = ld64 b i
+  ret r
+endfn
+
+fn ud_set p:i64 k:i64 v:i64
+  b = static UDV
+  i = shl p 5
+  i = add i k
+  st64 b i v
+endfn
+
+; let process pid drive devices of this PCI class (2 network, 1 storage, 4 sound, 12 serial bus)
+fn udev_grant pid:i64 cls:i64
+  x = add cls 1
+  call ud_set pid UD_CLASS x
+  t = call ticks_now
+  call ud_set pid UD_SEEN t
+endfn
+
+; the process has ended: its device stops, and everything it was given is forgotten
+fn udev_end pid:i64 !hw
+  for d 0 UD_DEVS
+    k = add UD_BDF d
+    b = call ud_get pid k
+    if ne b 0
+      b = sub b 1
+      c = call pci_r16 b 4
+      c = and c 0xfffb
+      call pci_w16 b 4 c
+    end
+  end
+  for i 0 32
+    call ud_set pid i 0
+  end
+endfn
+
+; is device number ix of the table one this class covers
+fn ud_match ix:i64 cls:i64 -> i64
+  c = call pci_get ix 2
+  c = shr c 16
+  c = and c 255
+  r = 0
+  if eq c cls
+    r = 1
+  end
+  ret r
+endfn
+
+; n frames next to each other below 4 GiB; the address of the first, or 0
+fn pmm_alloc_run n:i64 -> i64 !hw
+  f = call irq_save
+  top = call pmm_top
+  if ugt top 0x100000
+    top = 0x100000
+  end
+  fr = 256
+  run = 0
+  r = 0
+  while ult fr top
+    u = call pmm_used fr
+    if ne u 0
+      run = 0
+    else
+      run = add run 1
+      if eq run n
+        s = sub fr n
+        s = add s 1
+        for i 0 n
+          g = add s i
+          call pmm_set g 1
+        end
+        ps = static PMS
+        c = ld64 ps 0
+        c = sub c n
+        st64 ps 0 c
+        r = shl s 12
+        break
+      end
+    end
+    fr = add fr 1
+  end
+  call irq_restore f
+  ret r
+endfn
+
+; which of the process's devices bdf is (0 to 3), or -1
+fn ud_slot pid:i64 bdf:i64 -> i64
+  want = add bdf 1
+  for d 0 UD_DEVS
+    k = add UD_BDF d
+    b = call ud_get pid k
+    if eq b want
+      ret d
+    end
+  end
+  ret -1
+endfn
+
+fn ud_bar pid:i64 b:i64 k:i64 -> i64 !hw
+  slot = call ud_slot pid b
+  if lt slot 0
+    ret E_ACCES
+  end
+  if uge k 6
+    ret E_INVAL
+  end
+  off = shl k 2
+  off = add off 0x10
+  lo = call pci_r32 b off
+  call pci_w32 b off 0xffffffff
+  sz = call pci_r32 b off
+  call pci_w32 b off lo
+  io = and lo 1
+  if ne io 0
+    base = and lo 0xfffc
+    sz = and sz 0xfffc
+    sz = xor sz 0xffff
+    sz = add sz 1
+    sz = and sz 0xffff
+    if ugt sz 256
+      sz = 256
+    end
+    if eq base 0
+      ret E_NOENT
+    end
+    for q 0 UD_PORTS
+      i = shl q 1
+      i = add i UD_P0
+      p0 = call ud_get pid i
+      if eq p0 base
+        ret base
+      end
+    end
+    for q 0 UD_PORTS
+      i = shl q 1
+      i = add i UD_P0
+      j = add i 1
+      n0 = call ud_get pid j
+      if eq n0 0
+        call ud_set pid i base
+        call ud_set pid j sz
+        ret base
+      end
+    end
+    ret E_NOMEM
+  end
+  ty = and lo 6
+  base = and lo 0xfffffff0
+  sz = and sz 0xfffffff0
+  sz = xor sz 0xffffffff
+  sz = add sz 1
+  sz = and sz 0xffffffff
+  if eq ty 4
+    o2 = add off 4
+    hi = call pci_r32 b o2
+    hs = shl hi 32
+    base = or base hs
+  end
+  if eq base 0
+    ret E_NOENT
+  end
+  if eq sz 0
+    ret E_NOENT
+  end
+  if ugt sz 0x1000000
+    sz = 0x1000000
+  end
+  ; registers, never memory: a device that names RAM as its own is not believed
+  ram = call is_ram base sz
+  if ne ram 0
+    ret E_ACCES
+  end
+  va = mul slot 6
+  va = add va k
+  bit = shl 1 va
+  va = shl va 24
+  va = add va U_DEV_BASE
+  have = call ud_get pid UD_BARS
+  x = and have bit
+  if eq x 0
+    root = call pget pid P_PML4
+    pages = add sz 4095
+    pages = shr pages 12
+    fl = or PTE_NX 0x1e
+    fl = or fl PTE_DEV
+    for i 0 pages
+      o = shl i 12
+      v = add va o
+      p = add base o
+      call as_map root v p fl
+    end
+    have = or have bit
+    call ud_set pid UD_BARS have
+  end
+  ret va
+endfn
+
+fn ud_dma pid:i64 pages:i64 -> i64 !hw
+  ; for a driver only, though it may ask before it has its device: the memory is nobody's but its own until a device is told
+  b = call ud_get pid UD_CLASS
+  if eq b 0
+    ret E_ACCES
+  end
+  if ugt pages UD_DMA_MAX
+    ret E_NOMEM
+  end
+  if eq pages 0
+    ret E_INVAL
+  end
+  have = call ud_get pid UD_DMA
+  tot = add have pages
+  if ugt tot UD_DMA_MAX
+    ret E_NOMEM
+  end
+  pa = call pmm_alloc_run pages
+  if eq pa 0
+    ret E_NOMEM
+  end
+  root = call pget pid P_PML4
+  va = shl have 12
+  va = add va U_DMA_BASE
+  for i 0 pages
+    o = shl i 12
+    p = add pa o
+    call frame_zero p
+    v = add va o
+    call as_map root v p 0x8000000000000006
+  end
+  call ud_set pid UD_DMA tot
+  ret va
+endfn
+
+fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
+  a1 = ld64 f 8
+  a2 = ld64 f 9
+  a3 = ld64 f 12
+  if eq nr SYS_NAP
+    ; nothing to wait for when mail is there already
+    e = shl pid 2
+    for i 0 UM_LINKS
+      st = call um_get e UM_ST
+      if ne st UM_FREE
+        h = call um_get e UM_H
+        t = call um_get e UM_T
+        if ne h t
+          ret 1
+        end
+        if eq st UM_GONE
+          ret 1
+        end
+      end
+      e = add e 1
+    end
+    now = call ticks_now
+    call ud_set pid UD_SEEN now
+    if eq a1 0
+      ret 0
+    end
+    if ugt a1 1000
+      a1 = 1000
+    end
+    w = add now a1
+    th = call pget pid P_TID
+    call tset th T_WAKE w
+    call tset th T_STATE S_SLEEP
+    call ud_set pid UD_NAP 1
+    ret 0
+  end
+  cls = call ud_get pid UD_CLASS
+  if eq cls 0
+    ret E_ACCES
+  end
+  cls = sub cls 1
+  if eq nr SYS_DEVGET
+    cnt = call pci_count
+    if eq cnt 0
+      call pci_scan
+    end
+    cnt = call pci_count
+    k = 0
+    for ix 0 cnt
+      m = call ud_match ix cls
+      if ne m 0
+        if eq k a1
+          if ugt a2 2
+            ret E_INVAL
+          end
+          r = call pci_get ix a2
+          ret r
+        end
+        k = add k 1
+      end
+    end
+    if eq a1 -1
+      ret k
+    end
+    ret E_NOENT
+  end
+  if eq nr SYS_DEVCLAIM
+    mine = call ud_slot pid a1
+    if ge mine 0
+      ret 0
+    end
+    free = -1
+    for d 0 UD_DEVS
+      k = add UD_BDF d
+      o = call ud_get pid k
+      if eq o 0
+        if lt free 0
+          free = k
+        end
+      end
+    end
+    if lt free 0
+      ret E_NOMEM
+    end
+    cnt = call pci_count
+    for ix 0 cnt
+      b = call pci_get ix 0
+      if eq b a1
+        m = call ud_match ix cls
+        if eq m 0
+          ret E_ACCES
+        end
+        want = add a1 1
+        for q 1 MAXPROC
+          for d 0 UD_DEVS
+            k = add UD_BDF d
+            o = call ud_get q k
+            if eq o want
+              ret E_BUSY
+            end
+          end
+        end
+        call ud_set pid free want
+        call pci_enable a1
+        ret 0
+      end
+    end
+    ret E_NOENT
+  end
+  if eq nr SYS_DEVBAR
+    r = call ud_bar pid a1 a2
+    ret r
+  end
+  if eq nr SYS_DEVCFG
+    a4 = ld64 f 5
+    b = call ud_slot pid a1
+    if lt b 0
+      ret E_ACCES
+    end
+    b = a1
+    if ugt a2 0xfc
+      ret E_INVAL
+    end
+    if eq a3 0
+      r = call pci_r32 b a2
+      ret r
+    end
+    if eq a3 1
+      r = call pci_r16 b a2
+      ret r
+    end
+    if ult a2 0x40
+      ret E_ACCES
+    end
+    if eq a3 2
+      call pci_w32 b a2 a4
+      ret 0
+    end
+    if eq a3 3
+      call pci_w16 b a2 a4
+      ret 0
+    end
+    ret E_INVAL
+  end
+  if eq nr SYS_DMA
+    r = call ud_dma pid a1
+    ret r
+  end
+  if eq nr SYS_DEVPA
+    b = call ud_get pid UD_BDF
+    if eq b 0
+      ret E_ACCES
+    end
+    have = call ud_get pid UD_DMA
+    lim = shl have 12
+    lim = add lim U_DMA_BASE
+    if ult a1 U_DMA_BASE
+      ret E_INVAL
+    end
+    if uge a1 lim
+      ret E_INVAL
+    end
+    root = call pget pid P_PML4
+    r = call as_user_pa root a1
+    ret r
+  end
+  ret E_NOSYS
+endfn
+
+; a message or a notice for process p: one that naps is woken
+fn udev_poke p:i64
+  n = call ud_get p UD_NAP
+  if ne n 0
+    call ud_set p UD_NAP 0
+    s = call pget p P_STATE
+    if eq s PS_RUN
+      t = call pget p P_TID
+      st = call tget t T_STATE
+      if eq st S_SLEEP
+        call sched_wake t
+      end
+    end
+  end
+endfn
+
+; may process pid use `size` ports from `port`
+fn ud_port_ok pid:i64 port:i64 size:i64 -> i64
+  last = add port size
+  for k 0 UD_PORTS
+    i = shl k 1
+    i = add i UD_P0
+    b = call ud_get pid i
+    i = add i 1
+    n = call ud_get pid i
+    e = add b n
+    if ne n 0
+      if uge port b
+        if ule last e
+          ret 1
+        end
+      end
+    end
+  end
+  ret 0
+endfn
+
+; a general protection fault in ring 3 at frame fa: when it is `in` or `out` on a port the process was given, do it and go on.
+; 1 when that was so
+fn udev_port fa:i64 -> i64 !hw
+  t = call cur_tid
+  pid = call tget t T_PROC
+  n0 = call ud_get pid UD_BDF
+  if eq n0 0
+    ret 0
+  end
+  f = phys fa 168
+  rip = ld64 f F_RIP
+  c = static UDT
+  e = call ucopy_in pid rip c 3
+  if lt e 0
+    ret 0
+  end
+  i = 0
+  wide = 4
+  op = ld8 c 0
+  if eq op 0x66
+    wide = 2
+    i = 1
+    op = ld8 c 1
+  end
+  len = add i 1
+  port = ld64 f 12
+  port = and port 0xffff
+  ; the forms with the port in the instruction: e4 to e7
+  x = and op 0xfc
+  if eq x 0xe4
+    j = add i 1
+    port = ld8 c j
+    len = add len 1
+    op = add op 8
+    x = 0xec
+  end
+  if ne x 0xec
+    ret 0
+  end
+  size = 1
+  b0 = and op 1
+  if ne b0 0
+    size = wide
+  end
+  ok = call ud_port_ok pid port size
+  if eq ok 0
+    ret 0
+  end
+  a = ld64 f 14
+  out = and op 2
+  if ne out 0
+    if eq size 1
+      v = and a 0xff
+      outb port v
+    end
+    if eq size 2
+      v = and a 0xffff
+      outw port v
+    end
+    if eq size 4
+      v = and a 0xffffffff
+      outl port v
+    end
+  else
+    if eq size 1
+      v = inb port
+      v = and v 0xff
+      a = and a -256
+      a = or a v
+    end
+    if eq size 2
+      v = inw port
+      v = and v 0xffff
+      a = and a -65536
+      a = or a v
+    end
+    if eq size 4
+      v = inl port
+      a = and v 0xffffffff
+    end
+    st64 f 14 a
+  end
+  rip = add rip len
+  st64 f F_RIP rip
+  ret 1
+endfn

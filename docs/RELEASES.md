@@ -50,6 +50,27 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
+### Release 4 (in progress)
+
+* **The network as a service** (roadmap 3.4, first part): the adapter's driver and the whole stack run in a process of their own
+  outside the kernel. The kernel gives it its adapter and nothing else, and starts it again when it ends: about 0.1 s later the
+  network works again, and nothing else has stopped. `tests/test_services.py` does that on four adapters, twice each, with a
+  connection open; `tests/test_os_services.py` does it in the booted desktop from the Terminal (`services crash`).
+  [SERVICES.md](SERVICES.md) says what a driver out there can and cannot do. Rule 7 gains two checks.
+* **One report format** (roadmap 3.5): a service that ends and a kernel that stops now leave the same kind of report in
+  `/home/neo/Reports` as a program that dies. A stopped kernel puts what stopped it into one sector of the drive outside the file
+  system, without the registers, and the next start turns it into the report (`tests/test_reports.py`, [REPORTS.md](REPORTS.md)).
+* **Disk controllers as a service** (roadmap 3.4, second part): the virtio-blk, AHCI and NVMe drivers run in a second process,
+  which holds the controllers and no key. When it ends in the middle of a request the kernel waits for the new one and asks
+  again: `tests/test_os_disk.py` writes a file while the service is ended three times, and every block is right, also after a
+  restart. A stopped kernel still leaves its record on such a drive: it keeps the drivers for that one moment and writes the
+  sector itself (`tests/test_reports.py nvme`).
+* **The file system as a service** (roadmap 3.4, third part): NeFS and the calls on paths run in a third process. The drive's
+  key stays in the kernel, which unseals single blocks for it. When the service ends, the kernel's side mounts again, reopens
+  the open files where they were and asks again; the same test ends it three times while a file is written. In QEMU a write
+  through the whole chain takes about 1.8 times as long as inside the kernel.
+* **Not yet:** IDE, USB, input and sound are still in the kernel. The agents do not write reports in the common format yet.
+
 ### Release 6, first half: NeOS 0.8.0
 
 Joined ahead of release 4, because it was built, green and does not depend on the apps being apart.

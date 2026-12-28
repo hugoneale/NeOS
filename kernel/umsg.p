@@ -31,10 +31,12 @@ const UM_NOTE 4
 const UM_FREE 0
 const UM_OPEN 1
 const UM_GONE 2
-static UMK 4096
+static UMK 8192
 ; the mail of an end: 8 messages, their lengths in UMN
-static UMB 131072
-static UMN 4096
+static UMB 262144
+static UMN 8192
+; the kernel's own ends are those of process 0: the thread that waits at each (its number + 1)
+static KLWT 32
 
 fn um_get e:i64 k:i64 -> i64
   b = static UMK
@@ -56,7 +58,12 @@ fn um_note e:i64 bit:i64 !hw
   n = or n bit
   call um_set e UM_NOTE n
   p = shr e 2
+  if eq p 0
+    call kl_wake e
+    ret
+  end
   call usrv_poke p
+  call udev_poke p
 endfn
 
 ; a free end of process p, or -1
@@ -98,6 +105,7 @@ fn umsg_end pid:i64 !hw
     call um_drop e
     e = add e 1
   end
+  call udev_end pid
 endfn
 
 ; the next thing to tell process pid about its links, into the four words at ev; 1 when there was one
@@ -125,7 +133,11 @@ endfn
 
 ; link process pid to whoever answers to the name of n bytes in UTX
 fn um_link pid:i64 n:i64 -> i64 !hw
-  ok = call usrv_may pid n MAY_LINK
+  ; the kernel (process 0) may link to any name: it is the one that hands the names out
+  ok = 1
+  if ne pid 0
+    ok = call usrv_may pid n MAY_LINK
+  end
   if eq ok 0
     ret E_ACCES
   end
@@ -171,6 +183,13 @@ fn umsg_call pid:i64 nr:i64 f:buf -> i64 !hw
       ret r
     end
     r = call um_link pid a2
+    ret r
+  end
+  ; a sign of life for the watcher of the services (kernel/svc.p)
+  now = call ticks_now
+  call ud_set pid UD_SEEN now
+  if uge nr SYS_DEVGET
+    r = call udev_call pid nr f
     ret r
   end
   if ugt nr SYS_UNLINK
@@ -256,8 +275,193 @@ fn umsg_call pid:i64 nr:i64 f:buf -> i64 !hw
     ; there was no room before: the other may be waiting for it
     if eq n 8
       p = shr o 2
-      call usrv_poke p
+      if eq p 0
+        call kl_wake o
+      else
+        call usrv_poke p
+        call udev_poke p
+      end
     end
   end
   ret k
+endfn
+
+; ---------------------------------------------------------------- the kernel's side of a link
+; The desktop still runs in the kernel's address space. It talks to a service the way a program would, over a link whose other end
+; belongs to process 0. Same rules: 256 bytes a message, eight waiting on each side, -32 once the service has gone.
+fn kl_wake e:i64
+  w = static KLWT
+  i = and e 3
+  t = ld64 w i
+  if ne t 0
+    t = sub t 1
+    st = call tget t T_STATE
+    if eq st S_SLEEP
+      call sched_wake t
+    end
+  end
+endfn
+
+; an end (0 to 3) of a new link to the program that answers to the name, or negative
+fn kl_link name:buf n:i64 -> i64 !hw
+  if ugt n UPATH
+    ret E_INVAL
+  end
+  f = call irq_save
+  u = static UTX
+  for i 0 n
+    c = ld8 name i
+    st8 u i c
+  end
+  r = call um_link 0 n
+  call irq_restore f
+  ret r
+endfn
+
+fn kl_unlink e:i64 !hw
+  f = call irq_save
+  if ult e UM_LINKS
+    call um_drop e
+  end
+  call irq_restore f
+endfn
+
+; 0, -32 when the other side has gone, -11 when its mailbox stayed full for `ticks`
+; the process at the other end of the kernel's link end e, or -1 when nobody is there. Call it with the kernel's lock held and
+; the answer holds until the lock is given back
+fn kl_peer e:i64 -> i64
+  if uge e UM_LINKS
+    ret -1
+  end
+  st = call um_get e UM_ST
+  if ne st UM_OPEN
+    ret -1
+  end
+  o = call um_get e UM_PEER
+  p = shr o 2
+  ret p
+endfn
+
+fn kl_send e:i64 src:buf n:i64 ticks:i64 -> i64 !hw
+  if uge e UM_LINKS
+    ret E_BADF
+  end
+  x = sub n 1
+  if uge x UM_MAX
+    ret E_INVAL
+  end
+  t0 = call ticks_now
+  loop
+    f = call irq_save
+    st = call um_get e UM_ST
+    if ne st UM_OPEN
+      call irq_restore f
+      if eq st UM_FREE
+        ret E_BADF
+      end
+      ret E_PIPE
+    end
+    o = call um_get e UM_PEER
+    h = call um_get o UM_H
+    t = call um_get o UM_T
+    d = sub h t
+    if ult d 8
+      i = and h 7
+      j = shl o 3
+      i = add i j
+      j = shl i 8
+      b = static UMB
+      w = slice b j UM_MAX
+      for k 0 n
+        c = ld8 src k
+        st8 w k c
+      end
+      l = static UMN
+      st64 l i n
+      h = add h 1
+      call um_set o UM_H h
+      call um_note o 2
+      call irq_restore f
+      ret 0
+    end
+    call irq_restore f
+    now = call ticks_now
+    dt = sub now t0
+    if uge dt ticks
+      ret E_AGAIN
+    end
+    call sched_sleep 1
+  end
+  ret E_AGAIN
+endfn
+
+; the next message into dst (at most max bytes): its length, -11 when none came within `ticks`, -32 when the other side has gone
+; and nothing is left to read
+fn kl_recv e:i64 dst:buf max:i64 ticks:i64 -> i64 !hw
+  if uge e UM_LINKS
+    ret E_BADF
+  end
+  t0 = call ticks_now
+  kw = static KLWT
+  loop
+    f = call irq_save
+    st = call um_get e UM_ST
+    if eq st UM_FREE
+      call irq_restore f
+      ret E_BADF
+    end
+    h = call um_get e UM_H
+    t = call um_get e UM_T
+    if ne h t
+      i = and t 7
+      j = shl e 3
+      i = add i j
+      l = static UMN
+      n = ld64 l i
+      if ugt n max
+        call irq_restore f
+        ret E_INVAL
+      end
+      j = shl i 8
+      b = static UMB
+      w = slice b j UM_MAX
+      for k 0 n
+        c = ld8 w k
+        st8 dst k c
+      end
+      d = sub h t
+      t = add t 1
+      call um_set e UM_T t
+      call um_set e UM_NOTE 0
+      if eq st UM_OPEN
+        if eq d 8
+          o = call um_get e UM_PEER
+          p = shr o 2
+          call usrv_poke p
+          call udev_poke p
+        end
+      end
+      call irq_restore f
+      ret n
+    end
+    if eq st UM_GONE
+      call irq_restore f
+      ret E_PIPE
+    end
+    now = call ticks_now
+    dt = sub now t0
+    if uge dt ticks
+      call irq_restore f
+      ret E_AGAIN
+    end
+    ; sleep until the time is up; a message wakes this thread earlier (kl_wake)
+    left = sub ticks dt
+    me = call cur_tid
+    me = add me 1
+    st64 kw e me
+    call sched_sleep left
+    st64 kw e 0
+    call irq_restore f
+  end
+  ret E_AGAIN
 endfn

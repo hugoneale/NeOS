@@ -394,6 +394,11 @@ fn as_free root:i64 !hw
               t1 = and e2 PTE_ADDR
               for i1 0 512
                 e1 = call pt_get t1 i1
+                ; a device's registers (PTE_DEV, kernel/udev.p) are not memory to give back
+                dv = and e1 0x200
+                if ne dv 0
+                  e1 = 0
+                end
                 if ne e1 0
                   pa = and e1 PTE_ADDR
                   call pmm_free pa

@@ -1,9 +1,8 @@
 ; N1: Realtek RTL8139 fast ethernet, I/O-port BAR0, one 8 KiB receive ring (with the wrap area) and four transmit
 ; slots used round-robin.
-static RTLR 12288
-static RTLT 8192
 static RTLS 128
-; RTLS words: 0 io base, 1 read offset in the ring, 2 next tx slot
+; RTLS words: 0 io base, 1 read offset in the ring, 2 next tx slot, 3 receive ring, 4 send slots, 5 where the adapter finds the send slots
+; The ring and the slots come from dma_alloc; the adapter is told dma_pa of them (see kernel/virtio.p).
 
 fn rtl_init bdf:i64 -> i64 !hw
   s = static RTLS
@@ -40,11 +39,19 @@ fn rtl_init bdf:i64 -> i64 !hw
     mac = or mac b
   end
   call nic_set 2 mac
-  rb = static RTLR
-  ra = addr rb
+  ra = call dma_alloc 12288
+  ta = call dma_alloc 8192
+  if eq ta 0
+    ret 0
+  end
+  st64 s 3 ra
+  st64 s 4 ta
+  x = call dma_pa ta
+  st64 s 5 x
   call mem_zero ra 12288
+  x = call dma_pa ra
   q = add io 0x30
-  outl q ra
+  outl q x
   q = add io 0x3c
   outw q 0
   q = add io 0x44
@@ -61,11 +68,12 @@ fn rtl_send a:i64 ln:i64 -> i64 !hw
   s = static RTLS
   io = ld64 s 0
   slot = ld64 s 2
-  tb = static RTLT
-  ta = addr tb
+  ta = ld64 s 4
+  tp = ld64 s 5
   off = mul slot 2048
-  off = add off ta
-  call mem_copy off a ln
+  dst = add off ta
+  call mem_copy dst a ln
+  off = add off tp
   sa = shl slot 2
   p = add io 0x20
   p = add p sa
@@ -109,8 +117,7 @@ fn rtl_recv -> i64 !hw
     ret 0
   end
   rdp = ld64 s 1
-  rb = static RTLR
-  ra = addr rb
+  ra = ld64 s 3
   w = phys ra 12288
   b0 = ld8 w rdp
   rd1 = add rdp 1

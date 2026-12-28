@@ -39,6 +39,7 @@ The simulator and the installer still build the apps into one program, from the 
 | 19 | `recv(l, ptr, len, wait)` | bytes; -11 when there is none, -22 when the buffer is too short (the message stays) |
 | 20 | `unlink(l)` | 0 |
 | 21 | `desk(op, ptr, len)` | ask the desktop, see below; 64 to 4096 bytes |
+| 30 to 36 | a device for a service | see [SERVICES.md](SERVICES.md); -13 for a program that was given none |
 
 Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
 settings, the look, the focus or the minute changed, or a file is to be opened), 6 about a link (its end, what,
@@ -137,7 +138,7 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 Two programs share no memory. They talk over a link: messages of 1 to 256 bytes, in order, at most eight waiting on each side. The shell
 decides who may link to whom, like it does for files: `usrv_grant` with right 8 lets a program answer to a name, with right 4 link to it.
 When one side ends, however that happens, the other reads what was sent before and then gets -32. The kernel's part is `kernel/umsg.p`;
-`user/mserv.p` and `user/mcli.p` show both sides. No app uses links yet: the first will be the services of roadmap step 3.4.
+`user/mserv.p` and `user/mcli.p` show both sides. The first real user is the network service ([SERVICES.md](SERVICES.md)): it answers to `/run/net`, and the kernel has an end of its own to ask it (`kl_link`). No program is given the right to link to it yet.
 
 ## The drawing list
 
@@ -162,5 +163,5 @@ rebuilding them. A list cannot paint outside its window's content, over the titl
 
 ## Reports
 
-`/home/neo/Reports/<program>-<n>.txt`, the last eight for each program: what happened in words, the time, the exception and its address,
+The format is shared with services and the kernel: [REPORTS.md](REPORTS.md). `/home/neo/Reports/<program>-<n>.txt`, the last eight for each program: what happened in words, the time, the exception and its address,
 the last system call and the registers. `crash <window id>` in the Terminal makes one on purpose.
