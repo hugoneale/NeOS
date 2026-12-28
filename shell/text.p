@@ -465,10 +465,10 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.6'
+  ; 'neosh 0.7'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x36
+    st64 b 1 0x37
     n = 9
   end
   ; 'Offline'
@@ -667,9 +667,9 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.6.0 x86_64 P-Type'
+  ; 'NeOS 0.7.0 x86_64 P-Type'
   if eq k T_TERM2
-    st64 b 0 0x362e3020534f654e
+    st64 b 0 0x372e3020534f654e
     st64 b 1 0x365f36387820302e
     st64 b 2 0x657079542d502034
     n = 24
@@ -790,9 +790,9 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.6.0 lava lamp liquid'
+  ; 'NeOS 0.7.0 lava lamp liquid'
   if eq k T_SHUT
-    st64 b 0 0x362e3020534f654e
+    st64 b 0 0x372e3020534f654e
     st64 b 1 0x206176616c20302e
     st64 b 2 0x71696c20706d616c
     st64 b 3 0x646975
