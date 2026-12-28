@@ -255,6 +255,9 @@ const T_WS_A1 251
 const T_WS_A2 252
 const T_WS_A3 253
 const T_WS_A4 254
+const T_FL_OFF 255
+const T_FL_RE 256
+const T_FL_BYE 257
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1913,6 +1916,24 @@ fn text k:i64 -> i64
     st64 b 0 0x756c706b72617053
     st64 b 1 0x67
     n = 9
+  end
+  ; 'Shutting down'
+  if eq k T_FL_OFF
+    st64 b 0 0x676e697474756853
+    st64 b 1 0x6e776f6420
+    n = 13
+  end
+  ; 'Restarting'
+  if eq k T_FL_RE
+    st64 b 0 0x6974726174736552
+    st64 b 1 0x676e
+    n = 10
+  end
+  ; 'See you soon'
+  if eq k T_FL_BYE
+    st64 b 0 0x20756f7920656553
+    st64 b 1 0x6e6f6f73
+    n = 12
   end
   ret n
 endfn

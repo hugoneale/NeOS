@@ -257,6 +257,9 @@ WS_A1|Gremlin
 WS_A2|Wrench
 WS_A3|Town Crier
 WS_A4|Sparkplug
+FL_OFF|Shutting down
+FL_RE|Restarting
+FL_BYE|See you soon
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)
