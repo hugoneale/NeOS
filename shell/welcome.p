@@ -349,9 +349,22 @@ fn draw_login
     veil(0, 0, W, H, 0, 50 << 40 | 90 << 24 | 0x14050a)
     veil_side(0, 0, px, H, 170 << 40 | 0x14050a)
   end
-  login_time(x0, big)
-  login_crew(x0, px - 48 - x0, big)
-  login_panel(px, m, pw, H - 2 * m, big)
+  ; arriving and leaving: the clock side and the panel each come and go as one (shell/flow.p)
+  a = fl_left_a()
+  if a > 0
+    lx = x0 - fl_left_dx()
+    fl_group(0, 0, px - 24, H, a)
+    login_time(lx, big)
+    login_crew(lx, px - 48 - x0, big)
+    fl_group_end()
+  end
+  a = fl_pan_a()
+  if a > 0
+    dx = fl_pan_dx()
+    fl_group(px - 48, 0, W - px + 48, H, a)
+    login_panel(px + dx, m, pw, H - 2 * m, big)
+    fl_group_end()
+  end
 endfn
 
 fn login_time x:i64 big:i64

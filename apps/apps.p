@@ -225,8 +225,7 @@ fn apps_tick
     if gget(G_STAGE) == ST_DESK
       idle = gget(G_TICK) - gget(G_LASTIN)
       if idle > lm * 60 * 30
-        gset(G_STAGE, ST_LOGIN)
-        gset(G_BAD, 0)
+        fl_lock()
         gset(G_LASTIN, gget(G_TICK))
       end
     end

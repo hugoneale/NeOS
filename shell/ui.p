@@ -240,6 +240,9 @@ fn draw_window fb:buf id:i64
   s = add mo.win_oy id
   oy = call mo_px s
   y = add y oy
+  ; a film may hold it lower and fainter (shell/flow.p)
+  oy = call fl_win_dy id
+  y = add y oy
   ; a spring may overshoot: the renderer never draws past the frame
   w = call clamp w 64 W
   h = call clamp h 64 H
@@ -251,6 +254,11 @@ fn draw_window fb:buf id:i64
   end
   y = call clamp y 0 my
   al = call win_alpha id
+  fa = call fl_win_a id
+  if lt fa 256
+    al = mul al fa
+    al = shr al 8
+  end
   bx = 0
   by = 0
   bw = 0
@@ -932,6 +940,9 @@ endfn
 ; ---------------------------------------------------------------- the frame
 fn shell_draw fb:buf
   call screen_apply
+  ; the films of arriving and leaving (shell/flow.p)
+  call fl_arm
+  call fl_poll
   gw = call gget G_W
   gh = call gget G_H
   call gfx_size gw gh
@@ -943,7 +954,10 @@ fn shell_draw fb:buf
   if ne st ls
     call gset G_LSTAGE st
     if ne ls 99
-      call xfade_start
+      xf = call fl_stage ls st
+      if ne xf 0
+        call xfade_start
+      end
     end
   end
   ; so does another accent or the other light: the colours of the whole screen change at once, never in a jump (apps/alive.p)
@@ -961,7 +975,7 @@ fn shell_draw fb:buf
   call ux_clear
   call cur_clear
   if eq st ST_SETUP
-    call draw_setup
+    call fl_setup
   end
   if eq st ST_LOGIN
     call draw_login
@@ -982,9 +996,7 @@ fn shell_draw fb:buf
       call veil 0 y0 W h0 0 ca
     end
     call desk_trial
-    call desk_topleft
-    call desk_topright
-    call desk_bottom
+    call fl_bars
     call ov_draw
     ; the start menu rises in and sinks away on its own clock
     s = call gget G_START
@@ -1036,8 +1048,14 @@ fn shell_draw fb:buf
   end
   call ux_draw fb
   call apps_post fb
+  call fl_over
   call cur_pick
   ci = call cursor_in_fb
+  ; no pointer in the dark at the end
+  dkk = call fl_nocur
+  if ne dkk 0
+    ci = 0
+  end
   if ne ci 0
     call draw_cursor
   end

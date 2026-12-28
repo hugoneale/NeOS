@@ -2,7 +2,7 @@
 """Films of living colour (docs/LOOK.md): the simulator's own pictures at 30 a second, with the glass music of tools/mkmusic.py.
    tools/film_alive.py OUT_DIR [name ...]      (build/neos-sim and ffmpeg needed; without names: all films)
 The sound level NeOS would measure in its mixer (kernel/mixer.p mix_level, shell/persist.p snd_tick) is worked out here from the
-same sounds, picture by picture, and given to the simulator as measurement 27, so the colours follow what is heard in the film.
+same sounds, picture by picture, and given to the simulator as measurement 41, so the colours follow what is heard in the film.
 The simulator has no start-up and no shutdown screen of its own: those two films fade with the brightness setting."""
 import math, os, subprocess, sys, wave
 import numpy as np
@@ -49,7 +49,7 @@ class Film:
         return out
     def script(self):
         o = list(self.pre)
-        for k, lv in enumerate(self.levels()): o += self.ev[k] + ['Y 27 %d' % lv, 'T', 'S']
+        for k, lv in enumerate(self.levels()): o += self.ev[k] + ['Y 41 %d' % lv, 'T', 'S']
         return o
     def render(self, out, sim='build/neos-sim', assets='build/assets.bin'):
         wav = out + '.wav'

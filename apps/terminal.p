@@ -1129,8 +1129,7 @@ fn nsh_exec win:i64
     ret
   end
   if is_cmd(AT_T_C_LOCK) != 0
-    gset(G_STAGE, ST_LOGIN)
-    gset(G_BAD, 0)
+    fl_lock()
     ret
   end
   if is_cmd(AT_T_C_PWD) != 0

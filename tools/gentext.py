@@ -257,6 +257,9 @@ WS_A1|Gremlin
 WS_A2|Wrench
 WS_A3|Town Crier
 WS_A4|Sparkplug
+FL_OFF|Shutting down
+FL_RE|Restarting
+FL_BYE|See you soon
 W_REDUCE|Reduce motion is on: the colours stay still.
 """
 import sys

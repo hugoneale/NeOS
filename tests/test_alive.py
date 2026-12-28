@@ -34,7 +34,7 @@ def ratio(a, b):
 def hue(c): return colorsys.rgb_to_hsv((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)[0] * 360
 def gap(a, b): return min((a - b) % 360, (b - a) % 360)
 # the wallpaper where no window, bar or panel stands
-def wall(f): return f[240:980, 800:1900].reshape(-1, 3).astype(float)
+def wall(f): return f[120:960, 1320:1900].reshape(-1, 3).astype(float)
 def soda_hue(f):
     """the hue of the most colourful tenth of the wallpaper: the soda"""
     w = wall(f); s = w.max(1) - w.min(1); top = w[s >= np.percentile(s, 90)].mean(0)
@@ -71,24 +71,26 @@ check(lights[0] > 0.6 and lights[1] < 0.3, 'Soda Fluid has both lights: the room
 
 # ---- the sound: fuller while it sounds, back when it stops, never in a jump, readable all the way
 for dark in (0, 1):
-    L = ['P 0 %d' % dark, 'J 100'] + ['T', 'R'] * 14 + ['A', 'S', 'Y 27 256']
-    for k in range(30): L += ['T', 'R', 'A']
-    L += ['S', 'Y 27 0']
-    for k in range(120): L += ['T', 'R', 'A']
-    L += ['S']
-    fr, a = run(L)
+    def take(level):
+        L = ['P 0 %d' % dark, 'J 100'] + ['T', 'R'] * 14 + ['A', 'S', 'Y 41 %d' % level]
+        for k in range(30): L += ['T', 'R', 'A']
+        L += ['S', 'Y 41 0']
+        for k in range(120): L += ['T', 'R', 'A']
+        return run(L + ['S'])
+    fr, a = take(256)
+    quiet, _ = take(0)                                  # the same seconds in silence: the soda moves, so only these compare
     amt = [x[4] for x in a]
     name = 'dark' if dark else 'light'
     check(amt[0] == 0 and amt[30] > 200, '%s: a loud sound takes hold of the colours (%d of 256 after a second)' % (name, amt[30]))
     check(max(abs(amt[i + 1] - amt[i]) for i in range(len(amt) - 1)) <= 115, '%s: the colours rise over several pictures, none differs from the last by more than 45 percent of the way' % name)
     check(amt[-1] == 0 and a[-1][0] == a[0][0], '%s: four seconds after the sound the colours are at rest again' % name)
-    check(chroma(fr[1]) > chroma(fr[0]) * 1.15 and abs(chroma(fr[2]) - chroma(fr[0])) < chroma(fr[0]) * 0.05,
-          '%s: the wallpaper is fuller while it sounds and as before afterwards (%.1f, %.1f, %.1f)' % (name, chroma(fr[0]), chroma(fr[1]), chroma(fr[2])))
+    check(chroma(fr[1]) > chroma(quiet[1]) * 1.15, '%s: the wallpaper is fuller while it sounds: %.1f against %.1f in silence' % (name, chroma(fr[1]), chroma(quiet[1])))
+    check((fr[2] == quiet[2]).all(), '%s: afterwards the picture is the very one silence gives' % name)
     check(min(ratio(0xffffff, x[0]) for x in a) >= 4.5, '%s: white writing reads on the accent at every moment of it' % name)
     check(len({(x[1], x[2], x[3]) for x in a}) == 1, '%s: writing and cards stay as they are' % name)
 
 # ---- the switches
-fr, a = run(['J 0', 'Y 27 256'] + ['T', 'R'] * 30 + ['A', 'J 60', 'P 10 1'] + ['T', 'R'] * 30 + ['A', 'P 10 0'] + ['T', 'R'] * 30 + ['A'])
+fr, a = run(['J 0', 'Y 41 256'] + ['T', 'R'] * 30 + ['A', 'J 60', 'P 10 1'] + ['T', 'R'] * 30 + ['A', 'P 10 0'] + ['T', 'R'] * 30 + ['A'])
 check(a[0][4] == 0, 'Off: the colours stay still whatever sounds')
 check(a[1][4] == 0, 'Reduce motion: the colours stay still')
 check(60 < a[2][4] < 256, 'Lively, as NeOS starts: the sound has part of the hold (%d of 256)' % a[2][4])

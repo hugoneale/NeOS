@@ -47,7 +47,9 @@ finally:
     q.close()
 
 played = [int(x) for x in re.findall(r'snd1\.(\d\d)', log)]
-check(played == [2] + list(range(1, 16)), 'log in sounds when the desktop shows, then the test plays all fifteen (%s)' % played)
+# before the test's fifteen come the sounds of arriving: start-up and log in from their films (shell/flow.p), or log in alone
+first = played[:-15]
+check(played[-15:] == list(range(1, 16)) and first in ([2], [1, 2]), 'the sounds of arriving, then the test plays all fifteen (%s)' % played)
 
 raw = open(WAV, 'rb').read()[44:]
 rec = np.frombuffer(raw[:len(raw) // 4 * 4], '<i2').reshape(-1, 2).astype(float)
@@ -59,7 +61,7 @@ if len(idx):
     cut = np.flatnonzero(np.diff(idx) > 11025)
     starts = np.r_[idx[0], idx[cut + 1]]; ends = np.r_[idx[cut], idx[-1]]
     reg = [(a, b) for a, b in zip(starts, ends) if b - a > 2205]
-check(len(reg) == 16, 'sixteen stretches of sound in the recording (%d)' % len(reg))
+check(len(reg) == len(played), 'as many stretches of sound in the recording as sounds played (%d of %d)' % (len(reg), len(played)))
 
 def at_lag(got, ref):
     """where ref starts in got (samples), by the mono sums"""
@@ -71,7 +73,7 @@ def corr(a, b):
     n = min(len(a), len(b)); a = a[:n] - a[:n].mean(); b = b[:n] - b[:n].mean()
     return float((a * b).sum() / (np.sqrt((a * a).sum() * (b * b).sum()) + 1e-9))
 
-order = [1] + list(range(15))
+order = [n - 1 for n in played]
 for (a, b), k in zip(reg, order):
     name, fr, ch, at, parts = cues[k]
     ref = np.array([mkmusic.decode(p, fr) for p in parts], dtype=float).T

@@ -11,9 +11,10 @@
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
-;   J strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 27 (Y 27 n)
+;   J strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
-;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
+;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
+;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
@@ -515,6 +516,10 @@ fn main -> i64 !os
       a = add a 1
       call gset G_HM a
     end
+    if eq op 66
+      ; B: start-up, as the host begins it when it hands the screen to the shell
+      call fl_begin FL_START
+    end
     if eq op 86
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
       call sim_dev a bb
@@ -569,6 +574,13 @@ fn main -> i64 !os
         ; E 11 cell value: a cell of the per-window app state (window * 128 + k)
         t = static AST
         v = ld64 t bb
+      end
+      if eq a 30
+        ; E 30 0 value: what the shell asks of the power (1 restart, 2 off); E 31 0 value: the film that plays (shell/flow.p)
+        v = call gget G_POWER
+      end
+      if eq a 31
+        v = call fl_kind
       end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system

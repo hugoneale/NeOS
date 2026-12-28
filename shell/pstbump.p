@@ -61,9 +61,9 @@ const SYS_SNDN 22
 const SYS_SNDGO 23
 ; a sound of NeOS: set this to its number and it plays within a tick (shell/sound.p; the last one set wins).
 ; The five pieces are stereo and each belongs to one moment; one that is still sounding is not started twice.
-const SYS_SNDCUE 31
+const SYS_SNDCUE 40
 ; how loud what NeOS plays is at this moment, 0..256: the colours follow it (apps/alive.p)
-const SYS_SNDLVL 27
+const SYS_SNDLVL 41
 const SND_STARTUP 1
 const SND_LOGIN 2
 const SND_LOGOUT 3
@@ -94,7 +94,8 @@ const SYS_SVCKILL 29
 ; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
 const SYS_DSKS 30
 const SYS_DSKR 31
-static SYSF 256
+; 64 cells: 0..31 measurements, 32.. requests
+static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512
 ; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second

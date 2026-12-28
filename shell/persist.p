@@ -1099,6 +1099,11 @@ fn snd_tick !hw
           st64 w 3 now
         end
         q = ld64 w 3
+        if eq q 0
+          ; the desktop has just shown: its own sound comes first
+          q = now
+          st64 w 3 now
+        end
         q = sub now q
         if ge q 100
           cue = t
