@@ -114,7 +114,7 @@ fn pix_init va:i64 -> i64 !hw
   ; the lava stands still here, so it is drawn once
   fb = static FB
   call gl_frame 0
-  call lv_draw fb 0
+  call wall_still fb
   bg = static BASE
   n = mul fw fh
   n = shr n 1

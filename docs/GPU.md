@@ -35,7 +35,39 @@ To add something to draw: one function in the shell that draws all of it, and at
 of `gpu/draw.p` that notes the quad, `ret`. Then a kind for it in the `quad` shader. Never write to the frame buffer
 outside such a function, because the card would not know.
 
+## Soda Fluid
+
+The background is an infinity knot and a ribbon of thick clear glass in a pale room, part filled with soda that runs round it, with
+bubbles rising through it. Glass and room are as below (traced ray by ray, once); what moves is new.
+
+**The soda** (`shell/soda.p`). Each tube is a closed channel of 512 cells holding how full it is and how much flows on. A step is the
+shallow water equations in the form with local inertia (Bates, Horritt and Fewtrell 2010): the flow follows the slope of the surface,
+the slope of the tube and a push that keeps it running, against friction that grows as the stream gets shallow. What leaves a cell
+enters the next, so the amount is the same to the last bit; a tube that is nearly full pushes back harder, as in pipe flow, and never
+overfills. There are 3 steps for a picture of the soda every 48 ms, and what is shown lies between the last two pictures.
+
+**Its surface** is level in every cut of the tube, the way weight really points there (a table from `tools/bake_knot.py`). A look
+that the bake kept passes through the room of the soda along a short straight way; how deep a place lies under a level surface
+changes evenly along it, so the two ends of the way give the length inside the soda exactly, with no steps along it. Over that
+length the soda takes green and blue from the light behind it about six times as fast as red (Beer-Lambert) and adds a little light
+of its own.
+
+**The bubbles.** Gas comes out at fixed places on the glass, as in a real glass, each sending a string of bubbles. A bubble rises in
+the cut of the tube and up the tube where it climbs, faster the larger it is, is carried by the stream, wavers as it rises, joins
+one it touches (volumes add), rests under the surface and bursts. It is drawn where the bent light shows that place: from the kept
+ways NeOS works out once, for each cell along a tube, which pixel shows its middle and how far a step across it moves on the screen.
+
+**Where it is not the real thing.** The optics are those of a tube filled with clear liquid: the kept ways cannot bend anew at a
+surface that moves, so the soda's surface tints and catches light but does not refract. Along the tube the weight is taken much
+weaker than across it; at true strength the soda would lie still in the two lowest bends. A bubble is a small picture of a ball of
+gas, not a traced one. With a card the bubbles are laid over the floating glass and do not float with it.
+
+Without a card: about 39 ms of processor time a frame on the empty desktop at 1920 x 1080 in the simulator (the lava before it: 41).
+
 ## The lava lamp
+
+The liquid drawn in the glass is now the soda above. `shell/fluid.p`, the lava described here, is still built and tested but no
+longer shown; glass, floating and the split between card and processor are as written.
 
 The background of the Lava plasma theme is an infinity knot and a ribbon of clear glass with lava moving inside. Nothing of it
 is a film or a drawn animation: the glass is followed ray by ray, and the lava is a liquid that is worked out as it goes.

@@ -11,11 +11,14 @@ processor uses with this very shader."""
 import math
 from shader_ir import Shader
 
-IOR = 1.42                                      # glass
-CORE = .76                                      # the room of the lava, as a share of the tube
+IOR = 1.50                                      # glass
+CORE = .68                                      # the room of the lava, as a share of the tube
 TILT = math.radians(24)
 ARC = ((0.015099, 3.14006), (0.0113, -0.00307))            # place along the knot against its angle: size and phase of the 2nd and 4th wave
 FLOW = (2048.0, 256.0)
+SODA = (1.1, 6.5, 7.2)                          # how fast soda takes red, green and blue from light, for a length of 1
+SODA_GLOW = (1.20, .50, .44)                    # the light a deep layer of it sends itself
+CLEAR = (-.020, -.080, -.070)                   # what the clear inside of the tube takes
 CELLS = (512.0, 32.0)
 SWAY = ((9.0, 1400.0), (13.0, 1250.0), (6.0, 700.0))           # pixels of 1080 and length of the three waves
 SWAY_EDGE = 240.0
@@ -57,8 +60,8 @@ def tube(s, ob, p, t):
     A = side * sc.y + up * sc.x
     B = s.cross(D, A)
     w = s.sin(s.vec(s.sel(knot, t - .5, t * 5.0) + s.sel(knot, math.pi / 2, 0.0), s.sel(knot, t - .5, t * 5.0 + math.pi / 2)))
-    r = s.vec(s.sel(knot, w.x * .03 + .215, w.x * .03 + .19), s.sel(knot, .120, .085))
-    r1 = s.sel(knot, w.y * -.03, w.y * .15)                                     # how the width changes along the tube
+    r = s.vec(s.sel(knot, w.x * .02 + .175, w.x * .03 + .19), s.sel(knot, .140, .085))
+    r1 = s.sel(knot, w.y * -.02, w.y * .15)                                     # how the width changes along the tube
     q = s.vec(s.dot(o, A), s.dot(o, B))
     a, b = q / r, q / (r * r)
     k0, k1 = s.sqrt(s.dot2(a, a)), s.sqrt(s.dot2(b, b))
@@ -79,17 +82,19 @@ def strip(s, r, c, a, w, l):
 
 def studio(s, r):
     """the light around the glass"""
-    c = s.mix((.13, .035, .048), (.60, .27, .28), s.smooth(-.9, .9, r.y))
-    for col, k, *at in (((1., .94, .93), 5.0, (-.35, .78, .55), (1, .25, 0), .26, .90), ((1., .90, .89), 3.4, (.85, .25, .45), (0, 1, .2), .16, .85),
+    c = s.mix((1.02, .60, .56), (1.75, 1.62, 1.60), s.smooth(-.75, .55, r.y))
+    for col, k, *at in (((1., .98, .97), 3.2, (-.35, .78, .55), (1, .25, 0), .26, .90), ((1., .97, .96), 2.2, (.85, .25, .45), (0, 1, .2), .16, .85),
                         ((1., .80, .77), 1.5, (-.85, -.30, .4), (.3, 1, 0), .13, .80), ((1., .70, .66), 1.2, (.1, -.95, .3), (1, 0, 0), .20, .90),
                         ((1., .86, .84), 1.6, (.25, .55, -.8), (1, -.3, 0), .12, .80), ((1., .74, .70), 1.1, (-.5, -.45, -.75), (.4, 1, 0), .12, .80)):
         c = c + s.val(tuple(x * k for x in col)) * strip(s, r, *at)
-    return c
+    # darker cards at both sides and below: clear glass in a pale room shows by its edges
+    side = s.smooth(.45, .95, s.abs(r.x)) * (1.0 - s.smooth(.35, .95, s.abs(r.y)))
+    return c * (s.val((1.0, 1.0, 1.0)) - s.val((.42, .62, .62)) * side)
 
 def wall(s, p):
     """the backdrop: a soft light behind the knot"""
     e = (p - (.05, .02)) * (.62, .95)
-    return s.mix((.105, .030, .066), (.42, .095, .125), s.exp2(s.dot2(e, e) * -2.308))
+    return s.mix((1.57, 1.355, 1.339), (1.826, 1.752, 1.734), s.exp2(s.dot2(e, e) * -2.308))
 
 def bent(s, r, n, eta):
     """refract: the new direction, and how much is left under the root (below 0: the light stays inside)"""
@@ -184,7 +189,7 @@ def trace():
                     s.set(inside, 0.0); s.set(near, s.sel(ob < .5, s.val((9.0, 0.0)), s.val((0.0, 9.0)))); s.set(k, k + 1.0)
             with s.Else():
                 s.set(st, s.clamp(d * -.6, .002, .02))
-                s.set(p, p + r * st); s.set(T, T * s.exp2(st * s.val((-.072, -.317, -.289))))
+                s.set(p, p + r * st); s.set(T, T * s.exp2(st * s.val((-.020, -.060, -.055))))
         with s.If(light.x + light.y > 1e-5):
             c = studio(s, seen) * light
             with s.If(ahead > .5): s.set(front, front + c)
@@ -202,7 +207,7 @@ def trace():
     return s
 
 def flow():
-    """samplers: 0 the lava one step ago, 1 now: 512 x 64 cells, the knot above the ribbon; green red: thickness, blue: heat.
+    """samplers: 0 the lava one step ago, 1 now: 512 x 64 cells, the knot above the ribbon; red: how full the tube is, blue and green: which way is up in its cut, across and deep.
     Constant 2 x: how much of the new step. A cubic through 4 x 4 cells, so that no cell shows"""
     s = Shader('ps', [(2, 'linear'), (4, 'flat'), (4, 'flat'), (4, 'flat'), (4, 'flat')], 1, consts=24, samplers=2)
     p = s.floor(s.inp(0)) + .5
@@ -219,7 +224,7 @@ def flow():
             uv = s.vec(s.frac(x), y)
             c = s.mix(s.tex(0, uv), s.tex(1, uv), s.const(2).x)
             s.set(total, total + c * (w[i].x * w[j].y))
-    s.out(0, s.vec(total.x * (255 * 256 / 16384.0) + total.y * (255 / 16384.0), total.z, 0.0, 1.0))
+    s.out(0, s.vec(total.x, total.z, total.y, 1.0))
     return s
 
 def lamp():
@@ -242,7 +247,9 @@ def lamp():
     def lava(ob, x, y):
         y = s.clamp(y * .5 + .5, .5 / 128, 1 - .5 / 128)
         return s.tex(6, s.vec(s.frac(x), y * .5 + ob * .5))
-    def deep(l, v, w): return l.x - .40 - w * w * .42 / s.max(1.0 - v * v * .8, .15)       # above 0 in the lava: a drop is round in the depth too
+    def deep(l, v, w):
+        """above 0 in the soda: under its surface. l: how full the tube is there (0..1), and which way is up in its cut"""
+        return (l.x * 2.0 - 1.0) - (v * (l.y * 2.0 - 1.0) + w * (l.z * 2.0 - 1.0)) * (255 / 254.0)
     with s.Loop(5) as turn:
         with s.If((turn > .5) & (jump < 1.0)): s.brk()
         d = s.vec(s.sel(s.abs(turn - 1.5) < .9, turn * 2.0 - 3.0, 0.0), s.sel(turn > 2.5, turn * 2.0 - 7.0, 0.0))
@@ -254,33 +261,26 @@ def lamp():
                 x = s.tex(3 + 2 * i, here)
                 ob = s.sel(x.w > .5, 1.0, 0.0)
                 N = 12
-                got, first, heat, before = s.var(0.0), s.var(-1.0), s.var(0.0), s.var(0.0)
+                got, first, before = s.var(0.0), s.var(-1.0), s.var(0.0)
                 with s.Loop(N) as j:
                     k = (j + .5) * (1.0 / N)
                     p = e.xyz + x.xyz * k
-                    l = lava(ob, p.x, p.y)
-                    v = s.clamp(deep(l, p.y, p.z) * 7.0 + .5, 0.0, 1.0)
+                    l = lava(ob, p.x, 0.0)
+                    v = s.clamp(deep(l, p.y, p.z) * 9.0 + .5, 0.0, 1.0)
                     s.set(first, s.sel((v > .5) & (first < 0.0), s.sel(j < .5, 0.0, k - (v - .5) / s.max(v - before, .01) * (1.0 / N)), first))
-                    s.set(before, v); s.set(got, got + v); s.set(heat, heat + v * l.y)
+                    s.set(before, v); s.set(got, got + v)
                 with s.If(got > .01):
-                    hot = s.smooth(.10, .95, heat / got)
-                    solid = 1.0 - s.exp2(got * e.w * s.val((-5 * 1.4427 / N, -26 * 1.4427 / N, -28 * 1.4427 / N)))
-                    col = s.var(s.mix((.78, .040, .045), (1.30, .21, .085), hot))
+                    # soda is clear: it takes green and blue from the light behind it over its length, and sends a little of its own
+                    solid = 1.0 - s.exp2(got * e.w * s.val((-SODA[0] * 1.4427 / N, -SODA[1] * 1.4427 / N, -SODA[2] * 1.4427 / N)))
                     shine = s.var(0.0)
-                    with s.If(first >= 0.0):                                        # the skin of the lava, lit from above
+                    with s.If(first > 0.0):                                         # the look meets the surface itself: the sky of the room lies on it
                         p = e.xyz + x.xyz * first
-                        dx, dy = .0035, .055
-                        gx = lava(ob, p.x + dx, p.y).x - lava(ob, p.x - dx, p.y).x
-                        gy = deep(lava(ob, p.x, p.y + dy), p.y + dy, p.z) - deep(lava(ob, p.x, p.y - dy), p.y - dy, p.z)
-                        n = s.norm(s.vec(gx * -1.6, gy * -1.6, s.abs(p.z) * .25 + .05))
-                        s.set(col, col * (s.clamp(s.dot(n, s.val((.25, .55, .60))), 0.0, 1.0) * .80 + .50))
-                        h = s.max(s.dot(n, s.val((.2491, .5479, .7970))), 0.0)
-                        h = h * h; h = h * h; h = h * h; h = h * h; h = h * h
-                        o = 1.0 - s.clamp(n.z, 0.0, 1.0)
-                        s.set(shine, h * .55 + o * o * o * .09)
-                    s.set(c, c + T * (solid * col + s.val((1.0, .62, .52)) * (shine * solid.y)))
-                    s.set(T, T * (1.0 - solid))
-                s.set(T, T * s.exp2(e.w * s.val((-.072, -1.298, -1.154))))          # the clear liquid is a little red
+                        dx = .004
+                        gx = lava(ob, p.x + dx, 0.0).x - lava(ob, p.x - dx, 0.0).x
+                        s.set(shine, s.clamp(.10 + s.abs(gx) * 6.0, 0.0, .45))
+                    s.set(c, c + T * (solid * s.val(SODA_GLOW) + s.val((1.0, .95, .94)) * (shine * (1.0 - solid.y * .5))))
+                    s.set(T, T * (1.0 - solid) * (1.0 - shine * .5))
+                s.set(T, T * s.exp2(e.w * s.val(CLEAR)))                            # the glass itself and the air in it
         k = s.sel(jump < 1.0, 1.0, s.sel(turn < .5, 1 / 3.0, 1 / 6.0))
         s.set(total, total + c * k); s.set(left, left + T * k)
     c = at(0).xyz + total + left * at(1).xyz

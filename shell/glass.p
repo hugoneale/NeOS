@@ -331,6 +331,12 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   gl_keep(fb, x - B, y + h - B * 2, x + w + B, y + h + B)
   gl_keep(fb, x - B, y + B * 2, x + B * 2, y + h - B * 2)
   gl_keep(fb, x + w - B * 2, y + B * 2, x + w + B, y + h - B * 2)
+  ; the rim of a round corner lies up to a third of the radius inside the box, so the corners are kept whole: without this the
+  ; rim there bent light from an older frame, which showed as grey flecks on a pale background
+  gl_keep(fb, x - B, y - B, x + r, y + r)
+  gl_keep(fb, x + w - r, y - B, x + w + B, y + r)
+  gl_keep(fb, x - B, y + h - r, x + r, y + h + B)
+  gl_keep(fb, x + w - r, y + h - r, x + w + B, y + h + B)
   gl_take(fb, x, y, w, h)
   fx_rect(x, y, w, h, r)
   tint = fxget(FX_TINT)
@@ -424,6 +430,10 @@ endfn
 ; soft shadow around the current fx_rect: offset dy, spread s, darkness a (0..256). Only what shows outside the
 ; panel is painted, so it costs the area of a frame, not of the whole panel.
 fn glass_shadow fb:buf dy:i64 s:i64 a:i64
+  ; in the pale room shadows are soft: a dark one would look like dirt on the pink
+  if th_soda() != 0
+    a = a * 2 / 5
+  end
   if gq_on() != 0
     gq_shadow(dy, s, a)
     ret

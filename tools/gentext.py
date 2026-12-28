@@ -163,6 +163,7 @@ THEME|Theme
 SK0|Lava clean
 SK1|Lava plasma
 SK2|Marble gold
+SK3|Soda Fluid
 UNDO|Undo
 KEEP|Keep
 P0|Lock
@@ -183,7 +184,7 @@ END|End
 NOTHING|Nothing is open.
 LOAD|Load
 MEM|Mem
-W_MARBLE|Marble gold is a light theme.
+W_MARBLE|This theme is light only.
 W_DRIVE|This works when NeOS runs from its own drive.
 W_UNDO|There is no theme change to undo.
 W_NOBACK|This is where you started.

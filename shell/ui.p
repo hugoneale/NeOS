@@ -970,7 +970,8 @@ fn shell_draw fb:buf
       sa = shr sa 3
       ca = mul sa 4
       ca = shl ca 24
-      ca = or ca 0x14050a
+      wb = call wall_back
+      ca = or ca wb
       y0 = shr H 2
       h0 = sub H y0
       call veil 0 y0 W h0 0 ca

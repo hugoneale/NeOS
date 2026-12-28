@@ -11,8 +11,8 @@ Every change goes the same way:
 4. **Keep.** It is written to `/home/neo/Interface/interface.txt` and used again after a restart. The last eight kept changes can be undone.
 
 A look's text and card colours are made for light or for dark. When someone switches to the other one by hand, the theme's own colours
-come back; an accent chosen by hand replaces the look's. Marble gold is light only: a dark look by name brings the lava with it, and
-`dark = 1` on marble is refused.
+come back; an accent chosen by hand replaces the look's. Marble gold and Soda Fluid are light only: a dark look by name brings the lava with it,
+`dark = 1` on marble is refused, and on Soda Fluid, the theme NeOS starts with, any dark look brings Lava clean.
 
 ## A look from a few numbers
 
@@ -59,7 +59,7 @@ yet, so the words are typed.
 | "make it look like a forest at night" | words add up: green, then dark |
 | "neon cyberpunk", "warm paper, square and flat", "pastel pink and bubbly" | whole looks from a few words |
 | "surprise me" | every number from the clock; "something different" keeps the colours and changes the background |
-| "lava", "marble" | the theme's own background again |
+| "lava", "marble", "soda" | the theme's own background again |
 | "keep", "undo", "go back" | as for every change |
 
 A look that was not grown (the default, or one by name) is first read back into numbers from its accent and card, so "calmer" has
