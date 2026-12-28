@@ -1,0 +1,417 @@
+; NeOS's part in the trial start (docs/SECURITY.md, tools/mkgrub.py).
+; GRUB starts a new system once, on trial, and says so on the command line: "slot=a" or "slot=b", and "trial". The state file on the boot
+; partition (/boot/neos.env) still names the old slot as the system, so a new system that never gets as far as this file is gone at the
+; next start. upd_confirm is called once the owner has signed in and the desktop is up: it writes the slot NeOS runs from into the state
+; file, and from then on that slot is the system.
+; The state file lies where the installer put it (install/inst.p): the boot partition starts at sector 2048, the file is its cluster 8.
+const UPD_P1 2048
+const UPD_ENV 2169
+static UENV 1024
+static USEC 512
+
+fn upd_raw wr:i64 lba:i64 b:buf -> i64 !hw
+  if eq wr 0
+    r = call dsk_raw_read lba b
+    ret r
+  end
+  d = static DSK
+  m = ld64 d 1
+  if eq m 1
+    r = call pio_write lba b
+    ret r
+  end
+  if eq m 2
+    r = call dsk_blk_rw 1 lba 1 b
+    if eq r 0
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+; 0: slot a, 1: slot b
+fn upd_slot -> i64
+  r = call cmd_has 0x623d746f6c73 6
+  ret r
+endfn
+
+fn upd_on_trial -> i64
+  r = call cmd_has 0x6c61697274 5
+  ret r
+endfn
+
+; the boot partition the installer made (its boot sector says "NEOSINST"): anything else is left alone
+fn upd_layout_ok -> i64 !hw
+  s = static USEC
+  r = call upd_raw 0 UPD_P1 s
+  if eq r 0
+    ret 0
+  end
+  x = ld64 s 0
+  x = shr x 24
+  y = ld32 s 2
+  y = and y 0xffffff
+  y = shl y 40
+  x = or x y
+  if ne x 0x54534e49534f454e
+    ret 0
+  end
+  ret 1
+endfn
+
+fn upd_line e:buf i:i64 v:i64 n:i64 -> i64 !hw
+  for k 0 n
+    sh = mul k 8
+    ch = shr v sh
+    ch = and ch 255
+    st8 e i ch
+    i = add i 1
+  end
+  ret i
+endfn
+
+; write GRUB's state file: "slot=" and the slot sys (0: a, 1: b), and when try is not 0 also "trial=" and the other slot.
+; 1 when it is on the drive, 0 when the file is not where it should be or could not be written (then nothing was changed)
+fn upd_env sys:i64 try:i64 -> i64 !hw
+  e = static UENV
+  e0 = slice e 0 512
+  e1 = slice e 512 512
+  r = call upd_raw 0 UPD_ENV e0
+  if eq r 0
+    ret 0
+  end
+  x = ld64 e 0
+  if ne x 0x4520425552472023
+    ret 0
+  end
+  ; keep the lines of the heading (each starts with "# " and ends the line), then the words, then '#' to the end
+  i = 0
+  while ult i 512
+    a = ld8 e i
+    j = add i 1
+    b = ld8 e j
+    if ne a 35
+      break
+    end
+    if ne b 32
+      break
+    end
+    while ult i 512
+      a = ld8 e i
+      i = add i 1
+      if eq a 10
+        break
+      end
+    end
+  end
+  if ugt i 480
+    ret 0
+  end
+  ; "slot=a\n" or "slot=b\n"
+  v = 0x0a613d746f6c73
+  if ne sys 0
+    v = 0x0a623d746f6c73
+  end
+  i = call upd_line e i v 7
+  if ne try 0
+    ; "trial=b\n" or "trial=a\n": the other slot
+    v = 0x0a623d6c61697274
+    if ne sys 0
+      v = 0x0a613d6c61697274
+    end
+    i = call upd_line e i v 8
+  end
+  while ult i 1024
+    st8 e i 35
+    i = add i 1
+  end
+  r = call upd_raw 1 UPD_ENV e0
+  if eq r 0
+    ret 0
+  end
+  l = add UPD_ENV 1
+  r = call upd_raw 1 l e1
+  if eq r 0
+    ret 0
+  end
+  call dsk_sync
+  ret 1
+endfn
+
+; 0: nothing to confirm (no trial, or NeOS runs from a disc), 1: this slot is now the system, 2: the state file is not where it should be
+; or could not be written, and nothing was changed
+fn upd_confirm -> i64 !hw
+  t = call upd_on_trial
+  if eq t 0
+    ret 0
+  end
+  rm = call ram_on
+  if ne rm 0
+    ret 0
+  end
+  r = call upd_layout_ok
+  if eq r 0
+    ret 2
+  end
+  sl = call upd_slot
+  r = call upd_env sl 0
+  if eq r 0
+    ret 2
+  end
+  ret 1
+endfn
+
+; ---- an update, written by NeOS itself into the slot it does not run from ----
+; The package (tools/mkupdate.py) lies raw at the start of a drive of its own, a USB stick for now; later the same package can come over
+; the network. Nothing in it is believed before its heading is checked against the update key this system was built with
+; (build/updkey.p, Ed25519), and the heading names the build number, the length and the SHA-512 of the system file. So a package from
+; anyone else, an older system offered again, and a package cut short or changed on the way are all refused before a sector is
+; written. What is written goes only to the other slot; the slot NeOS runs from and the owner's files are not touched. Then the state
+; file says "try the other slot once" and the rest is the trial start above: GRUB checks its own signature on the new system, and a
+; system that does not get as far as the desktop is gone at the next start.
+; Heading: 0 "NEOSUPD1", 8 build number, 16 bytes of the system file, 24 bytes of its OpenPGP signature, 32 its SHA-512,
+; 96 the Ed25519 signature of bytes 0 to 95, 160 the OpenPGP signature. The system file starts at sector 2.
+const UPD_DIR 2145
+const UPD_SLOTA 2177
+const UPD_SLOTB 14177
+const UPD_SIGA 2161
+const UPD_SIGB 2165
+const UPD_MAX 6144000
+const UPD_MAXSIG 864
+static UHD 1024
+static UBUF 8192
+static UCTX 224
+static UDG 64
+static UKEY 32
+static USIG 2048
+static UDIR 512
+
+; the drive with a package on it, or -1; the heading is then in UHD
+fn upd_find -> i64 !hw
+  g = static GDEV
+  me = ld64 g 0
+  h = static UHD
+  n = call blk_count
+  for d 0 n
+    if ne d me
+      r = call blk_rw d 0 0 2 h
+      if eq r 0
+        x = ld64 h 0
+        if eq x 0x31445055534f454e
+          ret d
+        end
+      end
+    end
+  end
+  ret -1
+endfn
+
+; SHA-512 of the first len bytes that start at sector lba of drive d into UDG; when out is not 0 every sector read is also written to
+; the system drive from sector out on. 1 when all of it could be read (and written)
+fn upd_pass d:i64 lba:i64 len:i64 out:i64 -> i64 !hw
+  b = static UBUF
+  ba = addr b
+  c = static UCTX
+  ca = addr c
+  dg = static UDG
+  da = addr dg
+  call sha5_init ca
+  done = 0
+  while ult done len
+    left = sub len done
+    nb = 8192
+    if ult left nb
+      nb = left
+    end
+    ns = add nb 511
+    ns = shr ns 9
+    if ult nb 8192
+      ; the end of the file: what follows it in its last sector is written as zeros, whatever the package holds there
+      for i 0 1024
+        st64 b i 0
+      end
+    end
+    r = call blk_rw d 0 lba ns b
+    if ne r 0
+      ret 0
+    end
+    if ult nb 8192
+      i = nb
+      while ult i 8192
+        st8 b i 0
+        i = add i 1
+      end
+    end
+    call sha5_update ca ba nb
+    if ne out 0
+      r = call dsk_blk_rw 1 out ns b
+      if ne r 0
+        ret 0
+      end
+      out = add out ns
+    end
+    lba = add lba ns
+    done = add done nb
+  end
+  call sha5_final ca da
+  ret 1
+endfn
+
+; is UDG the SHA-512 the heading names?
+fn upd_hash_ok -> i64 !hw
+  h = static UHD
+  dg = static UDG
+  r = 1
+  for i 0 8
+    j = add i 4
+    x = ld64 h j
+    y = ld64 dg i
+    if ne x y
+      r = 0
+    end
+  end
+  ret r
+endfn
+
+; 1: the new system is in the other slot and will be tried at the next start
+; 2: no drive with an update on it          3: the update is not signed with this system's update key
+; 4: it is not newer than this system       5: it does not fit the slot, or this drive is not laid out as the installer does it
+; 6: it could not be read or written to the end (the other slot may hold part of it; this system is untouched and stays the system)
+; 7: it is not the file its heading names   8: NeOS does not run from an installed drive
+fn upd_apply -> i64 !hw
+  rm = call ram_on
+  if ne rm 0
+    ret 8
+  end
+  ds = static DSK
+  m = ld64 ds 1
+  if ne m 2
+    ret 8
+  end
+  r = call upd_layout_ok
+  if eq r 0
+    ret 5
+  end
+  d = call upd_find
+  if uge d BLK_MAX
+    ret 2
+  end
+  h = static UHD
+  ha = addr h
+  sa = add ha 96
+  k = static UKEY
+  call upd_pubkey k
+  ka = addr k
+  r = call ed25519_verify sa ha 96 ka
+  if ne r 1
+    ret 3
+  end
+  num = ld64 h 1
+  len = ld64 h 2
+  sl = ld64 h 3
+  if ule num UPD_VERSION
+    ret 4
+  end
+  if eq len 0
+    ret 5
+  end
+  if ugt len UPD_MAX
+    ret 5
+  end
+  if eq sl 0
+    ret 5
+  end
+  if ugt sl UPD_MAXSIG
+    ret 5
+  end
+  ; the other slot and its two lines in /boot: they must name the clusters the installer gave them
+  cur = call upd_slot
+  slot = UPD_SLOTB
+  sig = UPD_SIGB
+  ek = 6
+  es = 9
+  ck = 3010
+  cs = 7
+  if ne cur 0
+    slot = UPD_SLOTA
+    sig = UPD_SIGA
+    ek = 3
+    es = 5
+    ck = 10
+    cs = 6
+  end
+  dr = static UDIR
+  r = call upd_raw 0 UPD_DIR dr
+  if eq r 0
+    ret 6
+  end
+  i = mul ek 16
+  i = add i 13
+  x = ld16 dr i
+  if ne x ck
+    ret 5
+  end
+  i = mul es 16
+  i = add i 13
+  x = ld16 dr i
+  if ne x cs
+    ret 5
+  end
+  ; first the whole file as the package drive gives it, and nothing is written
+  r = call upd_pass d 2 len 0
+  if eq r 0
+    ret 6
+  end
+  r = call upd_hash_ok
+  if eq r 0
+    ret 7
+  end
+  ; then into the other slot, and what counts is what can be read back from there: a drive that answers differently the second time,
+  ; or a sector that did not take, ends here
+  r = call upd_pass d 2 len slot
+  if eq r 0
+    ret 6
+  end
+  call dsk_sync
+  g = static GDEV
+  me = ld64 g 0
+  r = call upd_pass me slot len 0
+  if eq r 0
+    ret 6
+  end
+  r = call upd_hash_ok
+  if eq r 0
+    ret 6
+  end
+  ; the signature GRUB will check, and the two lengths in /boot
+  sg = static USIG
+  for i 0 256
+    st64 sg i 0
+  end
+  for i 0 sl
+    j = add i 160
+    x = ld8 h j
+    st8 sg i x
+  end
+  r = call dsk_blk_rw 1 sig 4 sg
+  if ne r 0
+    ret 6
+  end
+  i = mul ek 8
+  i = add i 7
+  st32 dr i len
+  i = mul es 8
+  i = add i 7
+  st32 dr i sl
+  r = call upd_raw 1 UPD_DIR dr
+  if eq r 0
+    ret 6
+  end
+  call dsk_sync
+  ; last: try the other slot once. Until this is on the drive, the next start is the system that runs now and nothing else
+  r = call upd_env cur 1
+  if eq r 0
+    ret 6
+  end
+  ret 1
+endfn

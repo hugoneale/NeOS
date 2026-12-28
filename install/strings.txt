@@ -46,7 +46,7 @@ T_DONE1|NeOS is installed. Boot this disk to start it; NeSecure asks for the pas
 T_DONE2|Remove the install medium, then press Enter to restart.
 T_FAIL1|The installation did not finish. The disk may be unusable until you install again.
 T_FAIL2|Press Enter to go back to the start.
-T_NOPAY|The installer payload is missing (the install ISO must load seven modules).
+T_NOPAY|The installer payload is missing (the install ISO must load nine modules).
 T_LAYOUT|Layout: boot partition (FAT16) at sector 
 T_LAYOUT2|, NeOS drive at sector 
 T_INSOK|INSTALL-OK
@@ -60,3 +60,8 @@ T_E_UNL|the new volume does not unlock with the password
 T_E_DAT|the volume content does not decrypt
 T_E_MBR|partition table read back differs
 T_RS|Restarting.
+T_KEEP1|NeOS is already on this disk. To put the NeOS system back and keep your files,
+T_KEEP2|your password and your account, type REPAIR instead.
+T_REPSTEP|Putting NeOS back on disk 
+T_REP1|NeOS is back on this disk. Your files, your password and your account are as they were.
+T_REPOK|REPAIR-OK

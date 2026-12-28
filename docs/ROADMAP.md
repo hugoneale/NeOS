@@ -164,7 +164,7 @@ four steps exist for drivers, with the inactive slot only a buffer in memory. Re
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.10 | Two system slots and a trial boot that rolls back by itself | install a broken image: the next start returns to the old one with files intact | L |
+| 5.10 | Two system slots and a trial boot that rolls back by itself **Boot loader's half done (`tests/test_slots.py`, [SECURITY.md](SECURITY.md)); NeOS confirms a good start, and checks and writes a signed update into the other slot by itself (`tests/test_update.py`).** | install a broken image: the next start returns to the old one with files intact | L |
 | 5.11 | One signed package format for apps, drivers, models and agents, with a manifest of permissions | a changed byte, a wrong signature and an undeclared permission are each refused | L |
 | 5.12 | Modules loaded and removed while running, through one versioned interface | load, use and remove a driver without a restart | L |
 | 5.13 | An agent-drafted driver goes the whole path in the OS | Sparkplug drafts, Gremlin gates, Hugo approves, it runs from the trial slot, and rolls back on failure | M |
@@ -193,7 +193,7 @@ C.1 and C.3 work with today's scripted agents. C.4 needs the real model (5.1). C
 | # | Step | Check | Size |
 |---|---|---|---|
 | 6.1 | Signed updates over the network through the slots of 5.10 | update from one release to the next, and back | M |
-| 6.2 | Snapshots, a watchdog, and recovery in Bedrock: repair, restore, reinstall while keeping files | damage the system slot: it starts Bedrock by itself, recovers, and the files are the same | L |
+| 6.2 | Snapshots, a watchdog, and recovery in Bedrock: repair, restore, reinstall while keeping files **Reinstall from the disc while keeping files done (`tests/test_repair.py`); the rest is open.** | damage the system slot: it starts Bedrock by itself, recovers, and the files are the same | L |
 | 6.3 | Installer: UEFI, choose a partition, keep another OS | install beside an existing partition and leave it untouched | L |
 | 6.4 | `docs/PARITY.md`: each everyday Windows 11 feature marked built, partial or missing | reviewed by Hugo, gaps for 1.0 agreed | S |
 | 6.5 | 1.0: a week of daily use on Hugo's PC with no lost data | a dated log of every fault | M |

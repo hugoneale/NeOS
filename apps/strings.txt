@@ -107,7 +107,7 @@ EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
 TERM_WELCOME|NeOS Terminal 0.7 (neosh). Type help for commands. Left/Right scroll.
-TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  restart  poweroff
+TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
 TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
@@ -811,3 +811,13 @@ HB_R_AFTER|After
 HB_R_OPEN| you open
 HB_R_TIMES| times)
 HB_R_GUESS|My guess for what you open next: 
+T_C_UPDATE|update
+UPD_ASK|Looking for an update on the other drives. Type update again to see what came of it.
+UPD_R1|The new system is in place. Restart to try it. If it fails to start, this one comes back.
+UPD_R2|No drive with an update on it was found.
+UPD_R3|That update is not signed by NeOS. Nothing was changed.
+UPD_R4|That update is not newer than the system you have. Nothing was changed.
+UPD_R5|That update does not fit this drive. Nothing was changed.
+UPD_R6|The update could not be read or written to the end. The system you have is untouched.
+UPD_R7|That update was damaged on the way. Nothing was changed.
+UPD_R8|Updates need NeOS installed on a drive.
