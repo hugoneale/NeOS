@@ -28,6 +28,9 @@ sched.p
 proc.p
 usrv.p
 umsg.p
+udev.p
+build/svcgen.p
+svc.p
 cap.p
 ipc.p
 ktest2.p
@@ -50,6 +53,7 @@ blk.p
 bdrv_stub.p
 ktestblk.p
 ktest5.p
+hwmem.p
 nic.p
 virtio.p
 e1000.p
@@ -75,6 +79,8 @@ tls.p
 build/tlsvec.p
 tlstest.p
 nettest.p
+netcli.p
+ktest8.p
 hda.p
 ac97.p
 mixer.p

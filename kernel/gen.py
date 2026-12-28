@@ -99,6 +99,10 @@ T_SMPBAR|one worker per cpu meets the others at a barrier, each on its own cpu
 T_SMPLOCK|a spin lock keeps a shared counter exact across cpus
 T_SMPATOM|atomic adds from every cpu are exact
 UFAULT|user process fault: pid 
+SVC_UP|service started: 
+SVC_END|service ended: 
+SVC_HUNG|service stopped answering: 
+SVC_GIVEUP|service left down, it ended five times in a minute: 
 T_UHELLO|a ring 3 process runs and exits with its status
 T_UWRITE|write() copies text out of the process's own memory
 T_UBADPTR|a kernel address passed to write() is refused (E_FAULT)
@@ -161,6 +165,18 @@ N_DNS| dns
 N_MASK| mask 
 N_NODHCP|net: dhcp failed
 T_NICUP|network adapter found and initialised
+T_S8_START|network service started outside the kernel
+T_S8_LEASE|service: adapter found, address leased
+T_S8_OUTSIDE|the kernel's own stack is not running
+T_S8_BADNR|service: a socket number that is none is refused
+T_S8_CRASH|service crashed on purpose: restarted by itself, nothing else stopped
+T_S8_KILL|service ended from outside: restarted by itself, nothing else stopped
+T_S8_AFTER|service: TCP echo after the restart
+T_S8_NODEV|a program without a device grant is refused every device call
+T_S8_BUSY|a second driver cannot take a claimed device, and a port it was not given ends it
+T_S8_STILL|service still answering
+S8_BACK|  back after ticks: 
+S8_COUNT|  counted meanwhile: 
 T_DHCP|dhcp leases an address, mask, gateway and dns server
 T_ARP|gateway hardware address resolved by arp
 T_PING|icmp echo to the gateway
