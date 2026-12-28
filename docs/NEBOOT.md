@@ -21,8 +21,8 @@ tests/record_demo.py out.mp4        # the full-screen capture
 |---|---|---|
 | 0 | NeSecure header | verifier hash of the password key |
 | 16 .. | asset pack: font atlases rasterised from Inter / JetBrains Mono, the flat and glass marks, the morph path | SHA-256 compiled into NeBoot; mismatch shows *ASSET FAILED* |
-| 16400 .. 16527 | Bedrock partition (64 KiB): responder manifest and recovery shell descriptor | SHA-256 compiled into NeBoot; mounted read-only, the ATA driver refuses writes while Bedrock runs |
-| 16528 .. | the NeOS volume (4096 sectors), encrypted in place | ChaCha20, per-sector signature |
+| 32784 .. 32911 | Bedrock partition (64 KiB): responder manifest and recovery shell descriptor | SHA-256 compiled into NeBoot; mounted read-only, the ATA driver refuses writes while Bedrock runs |
+| 32912 .. | the NeOS volume (4096 sectors), encrypted in place | ChaCha20, per-sector signature |
 
 ## Brand: Lava Lamp Liquid
 

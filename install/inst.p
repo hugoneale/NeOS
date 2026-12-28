@@ -8,15 +8,15 @@
 ;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 16 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/neos.bin, /boot/neos.bin.sig,
 ;                the second slot /boot/neos-b.bin and its .sig, /boot/neos.env,
 ;                /NEOS.CER (the certificate to enrol in the firmware for Secure Boot)
-;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 16400 Bedrock,
-;                16528 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
+;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 32784 Bedrock,
+;                32912 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
 ;   last 33      the second GPT
 const CORE_AT 34
 const CORE_ROOM 2014
 const P1START 2048
 const P1SIZE 32768
 const P2START 34816
-const DRV_SECT 20624
+const DRV_SECT 37008
 const MIN_SECT 131072
 const M_MBR 0
 const M_CORE 1
@@ -949,7 +949,7 @@ fn do_repair -> i64 !hw
   l = add p2 16
   rc = call wr_mod M_ASSETS l
   if eq rc 0
-    l = add p2 16400
+    l = add p2 32784
     rc = call wr_mod M_BED l
   end
   r = call step_done rc
@@ -967,7 +967,7 @@ fn do_repair -> i64 !hw
     rc = call ver_mod M_ASSETS l
   end
   if eq rc 0
-    l = add p2 16400
+    l = add p2 32784
     rc = call ver_mod M_BED l
   end
   r = call step_done rc
@@ -1044,7 +1044,7 @@ fn do_install -> i64 !hw
   l = add p2 16
   rc = call wr_mod M_ASSETS l
   if eq rc 0
-    l = add p2 16400
+    l = add p2 32784
     rc = call wr_mod M_BED l
   end
   r = call step_done rc
@@ -1069,7 +1069,7 @@ fn do_install -> i64 !hw
     rc = call ver_mod M_ASSETS l
   end
   if eq rc 0
-    l = add p2 16400
+    l = add p2 32784
     rc = call ver_mod M_BED l
   end
   if eq rc 0
