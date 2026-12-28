@@ -50,6 +50,15 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
+### Release 4 (in progress)
+
+* **The network as a service** (roadmap 3.4, first part): the adapter's driver and the whole stack run in a process of their own
+  outside the kernel. The kernel gives it its adapter and nothing else, and starts it again when it ends: about 0.1 s later the
+  network works again, and nothing else has stopped. `tests/test_services.py` does that on four adapters, twice each, with a
+  connection open; `tests/test_os_services.py` does it in the booted desktop from the Terminal (`services crash`).
+  [SERVICES.md](SERVICES.md) says what a driver out there can and cannot do. Rule 7 gains two checks.
+* **Not yet:** storage, the sealed volume and the file system, USB, input and sound are still in the kernel.
+
 ### Release 6, first half (in progress)
 
 Joined ahead of release 4, because it was built, green and does not depend on the apps being apart.

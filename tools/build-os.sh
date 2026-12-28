@@ -15,6 +15,7 @@ python3 kernel/gen_smp.py > build/smpgen.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p
+tools/build_svcs.sh
 python3 boot/gentexts.py build/texts.p
 # the kernel's generated build/kgen.p already defines the SHA-256 constants: drop the copy in the NeBoot texts
 awk '/^fn sha_(k|h) /{skip=1} !skip{print} skip&&/^endfn/{skip=0}' build/texts.p > build/texts_os.p
@@ -47,6 +48,8 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
+    # the network is a service (svc/net.p): its driver and stack are not in this image, only the client (netcli.p)
+    hwmem.p|nic.p|virtio.p|e1000.p|rtl8139.p|stubs_net.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac

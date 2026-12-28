@@ -17,7 +17,7 @@
 ;  13 udp_send(dst, sport, dport, n | parked << 32)
 ;  14 udp_recv(s, max)            as 10; the values are the sender's address and port
 ;  15 ping(dst, ticks)           16 resolve(name)          17 lease()   ask for an address again
-;  18 name_server(ip, port)
+;  18 name_server(ip, port)     19 tcp_peer(s)   the address at the other end
 ;  20 put(offset) + bytes        21 take(offset, n)
 const NT_HDR 40
 const NT_RHDR 32
@@ -288,6 +288,12 @@ fn nt_serve l:i64 n:i64 -> i64 !hw
     call net_set 3 a1
     call net_set 30 a2
     r = 0
+  end
+  if eq op 19
+    r = 0
+    if ult a1 5
+      r = call tg a1 2
+    end
   end
   if eq op 20
     r = -22

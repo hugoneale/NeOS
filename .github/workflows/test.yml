@@ -33,6 +33,7 @@ jobs:
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
           - {name: rules, run: "python3 tests/test_rules.py"}
+          - {name: services, run: "tools/build.sh && python3 tests/test_net.py && python3 tests/test_services.py && python3 tests/test_os_services.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

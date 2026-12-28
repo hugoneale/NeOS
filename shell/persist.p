@@ -826,15 +826,14 @@ fn sys_rates !hw
     ret
   end
   ; bytes since the last reading, to a second
-  nb = static NBYT
   bc = static BDC
   v = 0
   for k 0 4
     if eq k 0
-      v = ld64 nb 1
+      v = call nc_cached 12
     end
     if eq k 1
-      v = ld64 nb 0
+      v = call nc_cached 11
     end
     if ge k 2
       j = sub k 2
@@ -950,11 +949,23 @@ fn sys_read !hw
     call sys_set SYS_CPUS c
   end
   call sys_set SYS_BATT -1
-  v = call nic_get 3
+  sv = call svc_find 0x74656e
+  v = 0
+  if ge sv 0
+    v = call sv_get sv SV_STATE
+    x = call sv_get sv SV_RESTARTS
+    call sys_set SYS_SVCR x
+  end
+  call sys_set SYS_SVCS v
+  ; what the network service said when it was last asked (kernel/netcli.p): nothing here waits for it
+  v = call nc_cached 7
   call sys_set SYS_NETTX v
-  v = call nic_get 4
+  v = call nc_cached 8
   call sys_set SYS_NETRX v
-  v = call nic_get 1
+  v = call nc_cached 0
+  if ne v 0
+    v = 1
+  end
   call sys_set SYS_LINK v
   v = call ticks_now
   v = udiv v 100
@@ -1084,6 +1095,16 @@ fn pst_tick !hw
         outb 0xe9 u
       end
     end
+  end
+  ; someone asked for the network service to be crashed ('K' on the debug console when it is done)
+  u = call sys_get SYS_SVCKILL
+  if eq u 1
+    sv = call svc_find 0x74656e
+    if ge sv 0
+      call svc_kill sv 1
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
   end
   ; someone asked for an update ('V' and what came of it)
   u = call sys_get SYS_UPD

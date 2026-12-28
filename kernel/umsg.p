@@ -185,6 +185,9 @@ fn umsg_call pid:i64 nr:i64 f:buf -> i64 !hw
     r = call um_link pid a2
     ret r
   end
+  ; a sign of life for the watcher of the services (kernel/svc.p)
+  now = call ticks_now
+  call ud_set pid UD_SEEN now
   if uge nr SYS_DEVGET
     r = call udev_call pid nr f
     ret r

@@ -110,7 +110,7 @@ TERM_WELCOME|NeOS Terminal 0.7 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat   services
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -821,3 +821,8 @@ UPD_R5|That update does not fit this drive. Nothing was changed.
 UPD_R6|The update could not be read or written to the end. The system you have is untouched.
 UPD_R7|That update was damaged on the way. Nothing was changed.
 UPD_R8|Updates need NeOS installed on a drive.
+T_C_SERVICES|services
+SVC_NONE|No service is running outside the kernel here.
+SVC_RUN|network  running in its own process. Started again after ending: 
+SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
+SVC_CRASH|Ending the network service by a fault of its own. It starts again by itself.

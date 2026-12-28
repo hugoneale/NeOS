@@ -65,6 +65,11 @@ const SYS_RKEY 24
 const SYS_SEC 25
 ; an update (boot/upd.p): an app sets 1 to ask for one; then 10 and what came of it (upd_apply)
 const SYS_UPD 26
+; the network service (kernel/svc.p): 0 there is none, 1 running, 2 left down after ending too often; how often it was started
+; again; an app sets SYS_SVCKILL to 1 to end it by a fault of its own, for testing (0 again once that is done)
+const SYS_SVCS 27
+const SYS_SVCR 28
+const SYS_SVCKILL 29
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 256

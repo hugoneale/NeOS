@@ -801,6 +801,30 @@ fn term_open win:i64
   term_msg(win, AT_TERM_OPENED, s, 3)
 endfn
 
+; the services outside the kernel (kernel/svc.p), as the system reports them. `services crash` ends the network service by a fault of
+; its own, for testing: it has to be back by itself
+fn term_services win:i64
+  t = static TARGS
+  if t.u64[TA_N] > 1
+    sys_set(SYS_SVCKILL, 1)
+    term_say(win, AT_SVC_CRASH, 3)
+    ret
+  end
+  st = sys_get(SYS_SVCS)
+  if st == 0
+    term_say(win, AT_SVC_NONE, 2)
+    ret
+  end
+  k = AT_SVC_RUN
+  if st != 1
+    k = AT_SVC_DOWN
+  end
+  o = static TNAME
+  n = uw_utoa(o, 0, sys_get(SYS_SVCR))
+  s = slice o 0 n
+  term_msg(win, k, s, 3)
+endfn
+
 fn term_ps win:i64
   term_say(win, AT_TERM_PSHDR, 3)
   o = static TOUT
@@ -1277,6 +1301,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_DEVICES) != 0
     term_devices(win)
+    ret
+  end
+  if is_cmd(AT_T_C_SERVICES) != 0
+    term_services(win)
     ret
   end
   if is_cmd(AT_T_C_CRASH) != 0

@@ -19,7 +19,7 @@ fn rng_seed !hw
       pause
     end
   end
-  m = call nic_get 2
+  m = call rng_mac
   st64 s 0 m
   tk = call kst_get 2
   st64 s 1 tk

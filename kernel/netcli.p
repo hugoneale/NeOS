@@ -423,3 +423,9 @@ endfn
 fn nc_name_server ip:i64 port:i64 !hw
   r = call nc_ask 18 ip port 0
 endfn
+
+; the address at the other end of a connection, or 0
+fn nc_tcp_peer s:i64 -> i64 !hw
+  r = call nc_ask 19 s 0 0
+  ret r
+endfn

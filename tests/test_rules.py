@@ -65,7 +65,7 @@ def files(*dirs):
     for d in dirs:
         for f in sorted(os.listdir(d)):
             if f.endswith('.p'): yield os.path.join(d, f)
-CODE = list(files('ai', 'apps', 'shell', 'boot', 'kernel', 'gpu', 'install', 'user'))
+CODE = list(files('ai', 'apps', 'shell', 'boot', 'kernel', 'gpu', 'install', 'user', 'prog', 'svc'))
 def users(pattern, skip=()):
     rx = re.compile(pattern)
     return sorted({f for f in CODE if f not in skip and any(rx.search(l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))})
@@ -101,9 +101,16 @@ ok(1, 'the desktop image is built without the installer: it has no code that can
 agents_inst = [f for f in files('ai') if re.search(r'\binst_\w+', src(f))]
 ok(1, 'no agent can call the installer', not agents_inst)
 
-# rule 7: who can open a connection at all. Outside the kernel's own network code it is the link between paired devices and nothing else
-net = users(r'\b(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b', skip=tuple(f for f in CODE if f.startswith('kernel/')))
-ok(7, 'outside the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
+# rule 7: who can open a connection at all. The network is a service of its own (svc/net.p); the kernel only asks it (kernel/netcli.p).
+# Outside those two it is the link between paired devices and nothing else, and no program is let near the service
+NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/'))
+net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
+ok(7, 'outside the network service and the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
+asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
+ok(7, 'requests reach the network service from one file, the kernel\'s client (%s)' % ', '.join(asks), asks == ['kernel/netcli.p'])
+grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
+          if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]
+ok(7, 'no program is given the right to link to a service: nothing in the system grants one (%s)' % '; '.join(grants), not grants)
 
 if QUICK:
     print('quick run: the QEMU checks for rules 1 and 7 were skipped')

@@ -53,6 +53,7 @@ blk.p
 bdrv_stub.p
 ktestblk.p
 ktest5.p
+netdefs.p
 hwmem.p
 nic.p
 virtio.p

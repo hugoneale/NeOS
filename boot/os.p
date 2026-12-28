@@ -200,6 +200,9 @@ fn os_kernel_init !hw
   t = call thread_create nte 0 1
   ot = static OSTH
   st64 ot 1 t
+  ; the watcher of the services
+  nte = fnaddr svc_thread
+  t = call thread_create nte 0 1
 endfn
 
 fn main -> i64 !hw
@@ -401,44 +404,42 @@ fn os_vol_check -> i64 !hw
   ret r
 endfn
 
-; the network thread owns the stack: find the adapter, lease an address, then keep the tray status fresh
+; The network is a service outside the kernel (svc/net.p): its driver and the stack in a process of their own, started here and
+; started again by the watcher whenever it ends (kernel/svc.p). This thread only asks it how things are, for the tray, and runs
+; the link between paired devices (boot/link.p), which reaches the network through the same requests as anything else would.
 fn net_thread arg:i64 !hw
   n = static HNET
-  k = call net_init
-  if eq k 0
-    st64 n 0 0
-    ret
-  end
-  st64 n 0 1
-  ok = call dhcp_run
-  if eq ok 0
-    call ln_ownaddr
-  end
-  t0 = call net_now
+  st64 n 0 9
+  sv = call svc_add SVI_NET SVC_NET_CLASS 0x74656e
+  pid = call svc_start sv
+  ep = 0
   loop
-    s = call net_status
+    s = call nc_status
+    ; a change of the network's state on the debug console: '~' and the state
+    was = ld64 n 0
+    if ne s was
+      outb 0xe9 126
+      c = add s 48
+      outb 0xe9 c
+    end
     st64 n 0 s
-    ; paired devices (boot/link.p); without any it only looks at a few words
+    e = call nc_epoch
+    if ne e ep
+      ep = e
+      call ln_lost
+    end
+    ; paired devices; without any it only looks at a few words
     r = call ln_round
     w = 50
     if ne r 0
       w = 10
     end
     call sched_sleep w
-    ; no lease: a router may have come up since
-    now = call net_now
-    dt = sub now t0
-    if ugt dt 6000
-      t0 = now
-      ok = call net_get 4
-      if lt ok 2
-        ok = call dhcp_run
-        ; still none: the address of its own stays, if it has one
-        my = call net_get 0
-        if eq my 0
-          call ln_ownaddr
-        end
-      end
-    end
   end
+endfn
+
+; the adapter's hardware address for the random number generator's seed (kernel/rng.p): what the network service last reported
+fn rng_mac -> i64
+  r = call nc_cached 6
+  ret r
 endfn
