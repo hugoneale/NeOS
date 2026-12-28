@@ -374,3 +374,21 @@ fn ud_agx_report o:buf max:i64 -> i64
   end
   ret agx_report(o, imin(max, len(o)))
 endfn
+
+; ---------------------------------------------------------------- the Image Viewer's picture: 640 x 480 pixels at most, in rows of 640
+fn ud_pic_put off:i64 s:buf -> i64
+  n = len(s)
+  if off + n > 1228800
+    ret 0
+  end
+  if off & 3 != 0
+    ret 0
+  end
+  im = static VIMG
+  for i 0 n
+    im[off + i] = s[i]
+  end
+  vs = static VSER
+  vs.u64[0] = vs.u64[0] + 1
+  ret 1
+endfn

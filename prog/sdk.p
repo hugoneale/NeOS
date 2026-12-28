@@ -8,7 +8,7 @@ static PL 65536
 static PEV 32
 ; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
 ; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from
-static PX 64
+static PX 128
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
 const ENV_BYTES 1280

@@ -2,7 +2,8 @@
 #   name  app  rights  folder  tick  sources
 # app      the app whose windows it fills (apps/sdk.p)
 # rights   what it may ask of the desktop, with commas, or - for none: fr read the user's files, fw change them, st change settings,
-#          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats
+#          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats,
+#          px show a picture
 # folder   the part of the user's files the file rights hold for (- none)
 # tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
 # sources  after apps/sdk.p; then come prog/sdk.p and prog/rt.p, and prog/<name>.p last. Its window title is in prog/<name>.txt
@@ -14,3 +15,4 @@ notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p 
 editor    A_EDIT  fr,fw        /   10  apps/files.p apps/editor.p
 files     A_FILES fr,fw,op     /   10  apps/files.p
 taskmgr   A_TASK  fr,sy,ag     /   6   apps/settings.p apps/taskmgr.p
+viewer    A_IMG   fr,fw,px     /   0   apps/files.p apps/pic.p apps/viewer.p

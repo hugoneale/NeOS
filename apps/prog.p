@@ -315,6 +315,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_OFF
       box = 1
     end
+    if what == UL_PIC
+      box = 1
+    end
+    ; where the whole picture would lie, before the entry is cut to the window
+    pox = ex - ((c >> 48) & 65535)
+    poy = ey - ((c >> 32) & 65535)
     ok = 1
     if ex < 0 - 4096
       ok = 0
@@ -390,6 +396,11 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_CUR
         cur_area(x + ex, y + ey, ew, eh, imin(ax & 255, CU_WAIT))
+      end
+      if what == UL_PIC
+        if wget(win, W_APP) == A_IMG
+          view_blit(x + pox, y + poy, ax & 1023, ((x + ex) << 32) | (y + ey), (ew << 32) | eh, c & 0xffffffff)
+        end
       end
       if what == UL_OFF
         ux_off(x + ex, y + ey, ew, eh, ax & 1023)

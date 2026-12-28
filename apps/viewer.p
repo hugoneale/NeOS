@@ -36,6 +36,44 @@ fn view_serial -> i64
   ret s.u64[0]
 endfn
 
+; where the bytes of file ino lie in VD (a program outside the kernel has its own copy of the one file: prog/viewer.p)
+fn pic_src ino:i64 -> i64
+  ret vget(ino, V_OFF)
+endfn
+
+; the picture in VIMG, iw x ih (wh), drawn at ox oy at z percent, of which only the part at x0 y0 (xy0 = x0 << 32 | y0), bw x bh
+; (box = bw << 32 | bh) is painted. Checks everything it is told: the desktop also paints for programs with it (apps/prog.p)
+fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
+  iw = imin(wh >> 16, IMW)
+  ih = imin(wh & 65535, IMH)
+  z = clamp(z, 1, 800)
+  x0 = imax(xy0 >> 32, imax(ox, 0))
+  y0 = imax(xy0 & 0xffffffff, imax(oy, 0))
+  x1 = imin(imin((xy0 >> 32) + (box >> 32), ox + iw * z / 100), gget(G_W))
+  y1 = imin(imin((xy0 & 0xffffffff) + (box & 0xffffffff), oy + ih * z / 100), gget(G_H))
+  if x1 <= x0
+    ret
+  end
+  if y1 <= y0
+    ret
+  end
+  if gq_on() != 0
+    gq_picture(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), (iw << 16) | ih, view_serial())
+    ret
+  end
+  fb = static FB
+  im = static VIMG
+  for py y0 y1
+    sy = imin((py - oy) * 100 / z, ih - 1)
+    rowb = sy * IMW
+    prow = py * gget(G_W)
+    for px x0 x1
+      sx = imin((px - ox) * 100 / z, iw - 1)
+      fb.u32[prow + px] = im.u32[rowb + sx]
+    end
+  end
+endfn
+
 fn view_load win:i64 ino:i64
   vs = static VSER
   vs.u64[0] = vs.u64[0] + 1
@@ -55,7 +93,7 @@ fn view_load win:i64 ino:i64
     pic = 1
   end
   if pic != 0
-    rc = pic_load(vget(ino, V_OFF), vget(ino, V_SIZE))
+    rc = pic_load(pic_src(ino), vget(ino, V_SIZE))
     as_set(win, I_ERR, rc)
     if rc == 0
       as_set(win, I_W, pic_get(PC_OW))
@@ -269,27 +307,13 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dh = ih * z / 100
     ox = vx + (vw - dw) / 2
     oy = vy + (vh - dh) / 2
-    fb = static FB
-    im = static VIMG
     x0 = imax(ox, vx + 4)
     x1 = imin(ox + dw, vx + vw - 4)
     y0 = imax(oy, vy + 4)
     y1 = imin(oy + dh, vy + vh - 4)
-    if gq_on() != 0
-      if x1 > x0
-        if y1 > y0
-          gq_picture(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), (iw << 16) | ih, view_serial())
-        end
-      end
-      y1 = y0
-    end
-    for py y0 y1
-      sy = (py - oy) * 100 / z
-      rowb = sy * IMW
-      prow = py * gget(G_W)
-      for px x0 x1
-        sx = (px - ox) * 100 / z
-        fb.u32[prow + px] = im.u32[rowb + sx]
+    if x1 > x0
+      if y1 > y0
+        view_blit(ox, oy, z, (x0 << 32) | y0, ((x1 - x0) << 32) | (y1 - y0), (iw << 16) | ih)
       end
     end
     ; caption

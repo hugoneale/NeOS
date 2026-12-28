@@ -23,6 +23,11 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
   # the calls that ask the kernel something carry !os, and so does everything above them: the build marks them (tools/mark_os.py)
   python3 tools/mark_os.py $o.one.p $o.os.p
   python3 tools/shake.py $o.os.p $o.p > /dev/null
-  "$PC" < $o.p > $o.bin || { echo "build_progs: $name failed" >&2; head -c 600 $o.bin >&2; exit 1; }
+  if ! "$PC" < $o.p > $o.bin 2> $o.err; then
+    # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)
+    sed -e 's/^static AMEM 67111936$/static AMEM 6291456/' -e 's/^static VD 16777216$/static VD 3145728/' $o.p > $o.small.p
+    "$PC" < $o.small.p > $o.bin || { echo "build_progs: $name failed" >&2; cat $o.err >&2; head -c 600 $o.bin >&2; exit 1; }
+    echo "build_progs: $name built small (old P-Type)" >&2
+  fi
 done
 python3 prog/gen.py > build/proggen.p
