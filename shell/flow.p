@@ -12,8 +12,6 @@ const FL_LOCK 3
 const FL_OFF 4
 const FL_RESTART 5
 const FL_ARRIVE 6
-; the cell of the measurements (shell/pstbump.p) in which a sound is asked for by its number
-const FL_SNDCUE 31
 ; FLWO cells: 0 which film (0: none), 1 when it began, 2 1 once the clock is started, 3 the stage it began on,
 ; 4 1 once it has done its deed (the lock, the power), 5 the sound cue waiting to be fetched, 6 what to ask of the power
 static FLWO 64
@@ -38,7 +36,7 @@ fn fl_begin k:i64
   gset(G_MENU, 0)
   ; the sound of the film: asked for at its time 0 and played by whoever plays sounds (SYS_SNDCUE of shell/sound.p)
   if c.u64[5] != 0
-    sys_set(FL_SNDCUE, c.u64[5])
+    sys_set(SYS_SNDCUE, c.u64[5])
   end
 endfn
 

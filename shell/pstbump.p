@@ -59,11 +59,30 @@ const SYS_TNET 20
 const SYS_SND 21
 const SYS_SNDN 22
 const SYS_SNDGO 23
+; a sound of NeOS: set this to its number and it plays within a tick (shell/sound.p; the last one set wins).
+; The five pieces are stereo and each belongs to one moment; one that is still sounding is not started twice.
+const SYS_SNDCUE 40
+const SND_STARTUP 1
+const SND_LOGIN 2
+const SND_LOGOUT 3
+const SND_SHUTDOWN 4
+const SND_REBOOT 5
+const SND_NOTIFY 6
+const SND_DONE 7
+const SND_QUESTION 8
+const SND_WARNING 9
+const SND_ERROR 10
+const SND_CONNECT 11
+const SND_DISCONNECT 12
+const SND_TICK 13
+const SND_MESSAGE 14
+const SND_AGENT 15
 ; 1 when the drive has a recovery key
 const SYS_RKEY 24
 ; seconds by the computer's own clock since the first reading: right even when the machine is too slow to count its ticks
 const SYS_SEC 25
-static SYSF 256
+; 64 cells: 0..31 measurements, 32.. requests
+static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 256
 ; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second
