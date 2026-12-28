@@ -413,6 +413,7 @@ endfn
 
 ; every round of the desktop
 fn uw_tick !hw
+  call agp_pump
   on = call ua_on
   if eq on 0
     ret

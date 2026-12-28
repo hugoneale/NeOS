@@ -57,6 +57,23 @@ try:
     q.press('ret', settle=5)                                     # Open again
     check(q.count('u1') == 2, 'the Calculator can be opened again in the same window')
     shot(q, 'prog-5')
+    # an agent's task runs in a process of its own; one that misbehaves is stopped and the desktop carries on (ROADMAP 5.9).
+    # The process says so on the debug console (shell/agentproc.p): {a started, {e ended itself, {f failed, {s was stopped
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    cmd(q, 'agent 1', 2)
+    check(until(q, '{e', t=30) and q.count('{a') == 1, "an agent's task runs in a process of its own and ends")
+    cmd(q, 'agent crash', 2)
+    check(until(q, '{f', t=30), 'an agent whose process fails is ended')
+    cmd(q, 'agent spin', 2)
+    check(until(q, '{s', t=30), 'an agent whose process runs on without asking is stopped')
+    cmd(q, 'agent grab', 2)
+    check(until(q, '{s', 2, t=30), "an agent whose process keeps asking for another agent's tool is refused each time, then stopped")
+    cmd(q, 'agent 2', 2)
+    check(until(q, '{e', 2, t=60) and q.count('{a') == 5, 'after that an agent still does its task')
+    g0 = shot(q, 'prog-agents-1')
+    cmd(q, 'agent last', 3)
+    g1 = shot(q, 'prog-agents-2')
+    check(q.alive() and abs(g0 - g1).sum() > 20000, 'the desktop carries on: the Terminal still answers')
     time.sleep(10)
 finally:
     open('build/prog-boot1.log', 'w').write(q.dbg()); q.close()

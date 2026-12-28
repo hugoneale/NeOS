@@ -1296,6 +1296,73 @@ fn nsh_exec win:i64
     end
     ret
   end
+  if is_cmd(AT_T_C_AGENT) != 0
+    ; an agent's task from here; crash, spin and grab make its process misbehave, for testing
+    if argc < 2
+      term_say(win, AT_TERM_AG_USAGE, 2)
+      ret
+    end
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s = slice in _so _sl
+    id = uw_atoi(s, len(s))
+    c = s.u8[0]
+    if _sl > 1
+      if c == 99
+        agx_fault(2)
+        id = 1
+      end
+      if c == 115
+        agx_fault(3)
+        id = 1
+      end
+      if c == 103
+        agx_fault(4)
+        id = 1
+      end
+    end
+    if _sl > 1
+      if c == 108
+        ; agent last: how the last task ended
+        id = 0 - 1
+      end
+    end
+    if id == 0
+      id = 9
+    end
+    if id > 5
+      term_say(win, AT_TERM_AG_USAGE, 2)
+      ret
+    end
+    r = 5
+    if id > 0
+      r = agx_run(id - 1)
+    else
+      if agx_thinking() == 0
+        r = agx_last()
+      end
+    end
+    k = AT_TERM_AG_OTHER
+    if r == 0
+      k = AT_TERM_AG_R0
+    end
+    if r == 1
+      k = AT_TERM_AG_R1
+    end
+    if r == 5
+      k = AT_TERM_AG_BUSY
+    end
+    if r == 6
+      k = AT_TERM_AG_FAULT
+    end
+    if r == 9
+      if agx_proc_last() >= 2
+        k = AT_TERM_AG_STOP
+      end
+    end
+    term_say(win, k, 3)
+    ret
+  end
   if is_cmd(AT_T_C_KILL) != 0
     if argc < 2
       term_say(win, AT_TERM_USAGE, 2)

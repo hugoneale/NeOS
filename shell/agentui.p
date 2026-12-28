@@ -8,7 +8,7 @@
 ;   approve   a tool that needs the user parks the call; the tab shows Allow and Deny, `agx_approve` answers and resumes the script
 ;   report    AG_OUT, the text the last tool wrote
 ; shell/agentui_stub.p has the same functions for the builds that do not carry the agents (simulator, stand-alone NeBoot).
-static AGU 128
+static AGU 256
 static AGX 2048
 ; AGU words: 0 started, 1 log bytes already fed, 2 agent whose script is parked, 3 last run result, 4 last logged Reflex state, 5 a bit for each paused agent
 ;            6 agent (index + 1) the model is choosing a tool for, 0 none   7 who chose the tools of the last task: 0 nobody yet,
@@ -163,6 +163,11 @@ fn agx_think
   if eq w 0
     ret
   end
+  x = ld64 u 14
+  if ne x 0
+    ; a task waits for its process: the desktop runs it this round
+    ret
+  end
   k = ld64 u 12
   k = add k 1
   st64 u 12 k
@@ -197,6 +202,13 @@ fn agx_think
   c = ld64 u 10
   c = add c 1
   st64 u 10 c
+  pm = ld64 u 15
+  if ne pm 0
+    x = or id 768
+    st64 u 14 x
+    st64 u 6 w
+    ret
+  end
   r = call ag_run id
   st64 u 3 r
   if eq r 1
@@ -414,6 +426,11 @@ endfn
 
 ; run agent i's fixed steps. 0 finished, 1 waiting for the user, anything else: it was stopped (see the report)
 fn agx_run i:i64 -> i64
+  u = static AGU
+  w = ld64 u 6
+  if ne w 0
+    ret 3
+  end
   r = call agx_script i 2
   ret r
 endfn
@@ -434,33 +451,104 @@ fn agx_script i:i64 how:i64 -> i64
     ret 9
   end
   call ag_task_begin id
-  if eq i 0
-    call ag_script_add TL_JOURNAL 4 0
-    call ag_script_add TL_REPRO 0 0
-  end
-  if eq i 1
-    call ag_script_add TL_TESTRUN 0 0
-  end
-  if eq i 2
-    call ag_script_add TL_SVCSTAT -1 0
-  end
-  if eq i 3
-    call ag_script_add TL_SUMMARISE 0 0
-  end
-  if eq i 4
-    call ag_script_add TL_DIAGNOSE 1 0
-  end
-  r = call ag_run id
   u = static AGU
-  st64 u 3 r
   st64 u 7 how
   c = ld64 u 11
   c = add c 1
   st64 u 11 c
+  pm = ld64 u 15
+  if ne pm 0
+    ; the task runs in a process of the agent's own (shell/agentproc.p); the result comes with a later tick, as with a model
+    x = or id 512
+    st64 u 14 x
+    w = add i 1
+    st64 u 6 w
+    ret 5
+  end
+  r = call agx_inplace id 0
+  st64 u 3 r
   if eq r 1
     st64 u 2 id
   end
   ret r
+endfn
+
+; where there are no processes (the simulator, the agents as a Linux program, a start without a drive) the task runs in place.
+; The steps are the ones prog/agent.p holds. mode 0: the agent's own steps; otherwise the script goes on as it stands
+fn agx_inplace id:i64 mode:i64 -> i64
+  if eq mode 0
+    if eq id 2
+      call ag_script_add TL_JOURNAL 4 0
+      call ag_script_add TL_REPRO 0 0
+    end
+    if eq id 3
+      call ag_script_add TL_TESTRUN 0 0
+    end
+    if eq id 4
+      call ag_script_add TL_SVCSTAT -1 0
+    end
+    if eq id 5
+      call ag_script_add TL_SUMMARISE 0 0
+    end
+    if eq id 6
+      call ag_script_add TL_DIAGNOSE 1 0
+    end
+  end
+  r = call ag_run id
+  ret r
+endfn
+
+; ---- the bridge to the agent's process (shell/agentproc.p, the NeOS image only)
+; the desktop says once that it runs agents' tasks in processes
+fn agx_proc_on
+  u = static AGU
+  st64 u 15 1
+endfn
+
+; the task that waits for its process: the agent, with 256 times (mode + 2) on top; 0 when none. Reading takes it
+fn agx_proc_want -> i64
+  u = static AGU
+  x = ld64 u 14
+  st64 u 14 0
+  ret x
+endfn
+
+; the process has ended with result r (as ag_run gives it)
+fn agx_proc_done id:i64 r:i64 last:i64
+  u = static AGU
+  st64 u 6 0
+  st64 u 3 r
+  st64 u 16 last
+  if eq r 1
+    st64 u 2 id
+  end
+endfn
+
+; how the process of the last task ended: 0 well, 1 it failed, 2 it ran on too long, 3 it asked too often
+fn agx_proc_last -> i64
+  u = static AGU
+  r = ld64 u 16
+  ret r
+endfn
+
+; the result of the last task (as agx_run gives it)
+fn agx_last -> i64
+  u = static AGU
+  r = ld64 u 3
+  ret r
+endfn
+
+; for the test of a misbehaving agent (the Terminal's `agent`): the next task's process fails (2), runs on (3) or keeps asking (4)
+fn agx_fault m:i64
+  u = static AGU
+  st64 u 17 m
+endfn
+
+fn agx_fault_take -> i64
+  u = static AGU
+  m = ld64 u 17
+  st64 u 17 0
+  ret m
 endfn
 
 ; the agent id with a question waiting, or 0
@@ -476,6 +564,15 @@ fn agx_approve yes:i64 -> i64
   r = call ag_approve yes
   if ne id 0
     st64 u 2 0
+    pm = ld64 u 15
+    if ne pm 0
+      ; the parked task goes on in a new process, from the step after the one that was answered
+      x = or id 256
+      st64 u 14 x
+      w = sub id 1
+      st64 u 6 w
+      ret r
+    end
     r2 = call ag_run id
     st64 u 3 r2
     if eq r2 1

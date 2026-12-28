@@ -56,6 +56,7 @@ const UV_H0 20
 const UV_HN0 24
 ; MAY_WINDOW and, from 2 up, what the program may ask of the desktop (tools/gendesk.py names them)
 const MAY_WINDOW 1
+const MAY_AGENT 1024
 const EV_SIZE 1
 const EV_KEY 2
 const EV_CLICK 3
@@ -293,6 +294,20 @@ fn usrv_wait -> i64 !hw
   end
   call irq_restore f
   ret p
+endfn
+
+; the same, waiting for one process only (an agent's task, shell/agentproc.p)
+fn usrv_wait_for pid:i64 !hw
+  f = call irq_save
+  r = call uv_get pid UV_RQ
+  if ne r 1
+    bl = static UBELL
+    t = call cur_tid
+    st64 bl 0 t
+    call sched_sleep 1
+    st64 bl 0 0
+  end
+  call irq_restore f
 endfn
 
 ; copy the drawing list the program sent last into dst; returns its length in bytes
