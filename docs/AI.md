@@ -57,8 +57,17 @@ regression. It is not yet better than a simple method, so it should not control 
 * Verified: the P-Type runtime against a float reference (tiny random model in `tests/test_aplm.py`, and the real model token for token), VEGA
   answering through the real model in the Linux shell simulator (`tools/build_sim.sh` with `AI_MODEL`, model read from `/tmp/neos.nem`),
   ISO structure (multiboot header, model at 0x648000, drive marker at 0x3b7cc000).
-* **Not yet verified: booting the NeOS-AI ISO** (the authoring sandbox has no QEMU) and the Bedrock agent on hardware or in a VM.
-* Speed: about 1.75 s per token natively; inside a software-emulated VM expect one to two orders of magnitude slower, so use KVM, WHPX or real hardware.
+* **Verified in a VM: the ISO with the model, started through GRUB** (`AI_MODEL=model.nem tools/build-iso.sh`, then
+  `tests/test_iso_model.py`; QEMU with 4 GB and no hardware virtualisation, so every instruction is emulated). GRUB read the 1 GB
+  kernel file and NeOS started 72 s after power-on. Asked "what is a kernel" in its panel, VEGA answered: *"A kernel is the core of a
+  computer operating system, responsible for managing system resources and providing a common interface for applications. It acts
+  as a bridge between the hardware and software, enabling the system to run various programs and services. The kernel is responsible
+  for tasks such as process management, memory allocation, device drivers, and system calls."* 43 tokens read and 66 written in 644 s
+  by the OS's own clock, **5.9 s a step** emulated (kernel log line `vlm 43 66 644350`).
+  Not verified: a real processor, and the Bedrock agent on hardware or in a VM.
+* Speed: about 1 s a step natively on one core of the build machine (measured on the agents' requests, [AGENTS.md](AGENTS.md)); about
+  6 s a step in the emulated VM. An answer of 60 words therefore takes over a minute on a PC and ten in the VM. It runs on one core
+  with no vector instructions: both are the obvious next gains, and a 0.5B model would be about three times faster again.
 * The kernel-core work (memory above 4 GiB, a page allocator) must treat [0x100000, bss end) as reserved: the model is inside it.
 
 ## More agents

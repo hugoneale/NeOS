@@ -73,6 +73,11 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   if ss_get(S_THEME) == TH_CLEAN
     tint = 0x6a4a52
   end
+  ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
+  if lk(LK_BAR) >= 0
+    tint = lk(LK_BAR)
+    a = 215
+  end
   if ss_get(S_CONTRAST) != 0
     tint = 0x3a1a24
   end

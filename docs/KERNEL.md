@@ -61,6 +61,8 @@ polling ports.
 - **Paging.** The kernel replaces the boot tables (identity map of 4 GiB) with its own: identity map of all RAM and
   the first 4 GiB in 2 MiB pages (RAM write-back, everything else uncached, all no-execute), the first 2 MiB in
   4 KiB pages with page 0 absent (null guard) and `0x100000-0x1fffff` (the code) read-only, write-protect on, EFER.NXE.
+  Where the processor has them, SMEP, SMAP and UMIP are switched on (`cpu_guards`): the kernel cannot run or touch a program's pages
+  through the program's addresses, and a program cannot ask where the kernel's tables are.
   `vm_map`, `vm_unmap`, `vm_translate`. Frames above 4 GiB are reached through the identity map; the test boots with
   6 GiB of guest RAM and writes a pattern to such a frame.
 - **Heap.** `kmalloc n -> address`, `kfree`. Lives at virtual `0x40_0000_0000`, backed page by page from the frame

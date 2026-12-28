@@ -1,0 +1,22 @@
+# The 20 fixed requests of roadmap 5.2: agent | what is asked | the tool that answers it | its number (- when none is needed)
+# Agents: 0 Quack, 1 Gremlin, 2 Wrench, 3 Town Crier, 4 Sparkplug. Written before the model was run on them, and not changed since.
+0|Show me the last 12 lines of the kernel log.|journal_read|12
+0|Look at the last crash and tell me what went wrong.|repro|-
+0|Which files changed since the last good version?|bisect|-
+0|Why did the computer crash? Give me steps to make it happen again.|repro|-
+1|Run all the self tests.|test_run|0
+1|Fuzz the panic parser.|fuzz|1
+1|Check the driver draft before it is staged.|gate|-
+1|Throw random input at the source checker and see if it breaks.|fuzz|2
+2|Show me the system services.|svc_status|-
+2|Restart service 2.|svc_restart|2
+2|Install the app bundle that is waiting.|pkg_install|-
+2|Remove app 1.|pkg_remove|1
+2|Which sandbox should an app with permissions 4 get?|sandbox|4
+3|Give me today's brief.|summarise|-
+3|Tell me the battery is low.|notify|-
+3|What happened on this computer today?|summarise|-
+4|Explain what is wrong with driver 1.|diagnose|1
+4|Write a driver for the new device.|draft_driver|-
+4|Put the checked driver draft in the inactive slot.|stage_driver|-
+4|Turn driver 0 off.|modprobe|0 0
