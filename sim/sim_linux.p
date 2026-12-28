@@ -480,6 +480,10 @@ fn main -> i64 !os
       a = add a 1
       call gset G_HM a
     end
+    if eq op 66
+      ; B: start-up, as the host begins it when it hands the screen to the shell
+      call fl_begin FL_START
+    end
     if eq op 86
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
       call sim_dev a bb

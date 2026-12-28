@@ -1135,8 +1135,8 @@ endfn
 fn power_do i:i64
   call gset G_START 0
   if eq i 0
-    call gset G_STAGE ST_LOGIN
-    call gset G_BAD 0
+    ; the desktop sinks away, then the sign-in screen arrives (shell/flow.p)
+    call fl_lock
     ret
   end
   ; unsaved work is asked about first
@@ -1147,7 +1147,8 @@ fn power_do i:i64
     ret
   end
   ; restart (1) and shut down (2) belong to the host, which reads G_POWER
-  call gset G_POWER i
+  ; ... once the film of leaving has played (shell/flow.p)
+  call fl_power i
 endfn
 
 fn menu_do m:i64 i:i64
@@ -1543,6 +1544,7 @@ fn shell_tick
   t = add t 1
   call gset G_TICK t
   call mo_step
+  call fl_poll
   call apps_tick
   call desk_tick
   call ov_tick
