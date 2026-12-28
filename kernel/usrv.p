@@ -12,6 +12,9 @@
 ;  15 size(h)
 ;  16 args(ptr, len)                       the words it was started with
 ;  17 to 20                                messages between programs (kernel/umsg.p)
+;  21 desk(what, ptr, len)                 ask the desktop for something an app needs: a setting, one of the user's files, another app.
+;                                          The words at ptr go there and its answer comes back in them, at most 4096 bytes. What a
+;                                          program may ask is decided there, by the rights it was started with (shell/usrwin.p)
 ;
 ; A call that has to wait leaves its request here, and the thread sleeps. When it is woken the call is asked again with the same
 ; registers (syscall_dispatch steps back to the `int 0x80`) and finds the answer.
@@ -27,6 +30,7 @@ const SYS_READ 13
 const SYS_FWRITE 14
 const SYS_FSIZE 15
 const SYS_ARGS 16
+const SYS_DESK 21
 ; words of USV, 32 for each process
 const UV_EVH 0
 const UV_EVT 1
@@ -50,24 +54,30 @@ const UV_GRANTS 16
 ; rights of its four open files; their paths are in UHP
 const UV_H0 20
 const UV_HN0 24
+; MAY_WINDOW and, from 2 up, what the program may ask of the desktop (tools/gendesk.py names them)
 const MAY_WINDOW 1
+const MAY_AGENT 1024
 const EV_SIZE 1
 const EV_KEY 2
 const EV_CLICK 3
 const EV_CLOSE 4
 const EV_TICK 5
-const ULIST 16384
+; 6: about a link (kernel/umsg.p); 8: the window is asked to close, the program may refuse
+const EV_ASKCLOSE 8
+const ULIST 65536
 const UPATH 128
-static USV 4096
-static UEVQ 16384
-static ULST 262144
-static URQD 65536
-static UHP 8192
+static USV 8192
+static UEVQ 32768
+static ULST 2097152
+; the desktop's thread while it waits for the next request of a program it is answering, or 0 (shell/usrwin.p)
+static UBELL 8
+static URQD 131072
+static UHP 16384
 ; four grants for each process: 128 bytes of path; lengths and rights in UGN (len | rights << 8)
-static UGP 8192
-static UGN 512
-static UOUT 65536
-static UARG 4096
+static UGP 16384
+static UGN 1024
+static UOUT 131072
+static UARG 8192
 static UTX 256
 
 fn uv_get p:i64 k:i64 -> i64
@@ -269,12 +279,43 @@ fn usrv_done pid:i64 res:i64 !hw
   call irq_restore f
 endfn
 
+; the desktop has answered what was asked and waits for the next request, one tick at most: a program that draws asks many things in a
+; row, and each answer should not cost it a whole round of the desktop. Returns a process that asks, or 0
+fn usrv_wait -> i64 !hw
+  f = call irq_save
+  p = call usrv_next 0
+  if eq p 0
+    bl = static UBELL
+    t = call cur_tid
+    st64 bl 0 t
+    call sched_sleep 1
+    st64 bl 0 0
+    p = call usrv_next 0
+  end
+  call irq_restore f
+  ret p
+endfn
+
+; the same, waiting for one process only (an agent's task, shell/agentproc.p)
+fn usrv_wait_for pid:i64 !hw
+  f = call irq_save
+  r = call uv_get pid UV_RQ
+  if ne r 1
+    bl = static UBELL
+    t = call cur_tid
+    st64 bl 0 t
+    call sched_sleep 1
+    st64 bl 0 0
+  end
+  call irq_restore f
+endfn
+
 ; copy the drawing list the program sent last into dst; returns its length in bytes
 fn usrv_list pid:i64 dst:buf -> i64 !hw
   f = call irq_save
   n = call uv_get pid UV_LLEN
   l = static ULST
-  o = mul pid 2048
+  o = mul pid 8192
   m = shr n 3
   for i 0 m
     j = add o i
@@ -399,6 +440,15 @@ fn usrv_ask pid:i64 nr:i64 a1:i64 a2:i64 a3:i64 -> i64
   call uv_set pid UV_A2 a2
   call uv_set pid UV_A3 a3
   call uv_set pid UV_RQ 1
+  ; the desktop is answering a run of requests and sleeps between them: this is the next
+  bl = static UBELL
+  t = ld64 bl 0
+  if ne t 0
+    st = call tget t T_STATE
+    if eq st S_SLEEP
+      call sched_wake t
+    end
+  end
   ret E_WAIT
 endfn
 
@@ -425,6 +475,14 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
         end
       end
     end
+    if eq nr SYS_DESK
+      if ule a3 4096
+        e = call ucopy_out pid a2 dat a3
+        if lt e 0
+          ret e
+        end
+      end
+    end
     if eq nr SYS_OPEN
       ; the shell found the file: a handle for it
       if ge r 0
@@ -433,6 +491,20 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
         call uv_set pid h a3
       end
     end
+    ret r
+  end
+  if eq nr SYS_DESK
+    if ugt a3 4096
+      ret E_INVAL
+    end
+    if ult a3 64
+      ret E_INVAL
+    end
+    e = call ucopy_in pid a2 dat a3
+    if lt e 0
+      ret e
+    end
+    r = call usrv_ask pid nr a1 a3 0
     ret r
   end
   if uge nr SYS_LNEW
@@ -464,7 +536,7 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
       ret E_INVAL
     end
     l = static ULST
-    lo = shl pid 14
+    lo = shl pid 16
     dst = slice l lo ULIST
     call uv_set pid UV_LLEN 0
     e = call ucopy_in pid a1 dst a2

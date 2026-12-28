@@ -725,7 +725,7 @@ endfn
 ; SYW words: 0 cycles spent working, 1 cycles in all, both since the last reading, 2 time of the last reading in ms, 3 printed
 static SYW 32
 ; the counters as they were a second ago: 0 to 3 bytes, 4 processor clock, 5 ticks; then the cycles of each process's thread and of the two system threads
-static SYL 256
+static SYL 512
 
 ; the host loop (boot/main.p) reports every round: how long it took and whether it had anything to do
 fn sys_round cyc:i64 busy:i64

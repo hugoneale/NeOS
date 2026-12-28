@@ -110,7 +110,7 @@ TERM_WELCOME|NeOS Terminal 0.8 (neosh). Type help for commands. Left/Right scrol
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -367,6 +367,14 @@ RP_DIR|/home/neo/Reports
 RP_REGS|r15 r14 r13 r12 r11 r10 r9  r8  rdi rsi rbp rbx rdx rcx rax 
 T_C_CRASH|crash
 TERM_NOPROG|that window is not a program of its own
+T_C_AGENT|agent
+TERM_AG_USAGE|usage: agent <1 to 5> runs that agent's task. agent last says how it ended. For testing: agent crash, agent spin, agent grab
+TERM_AG_R0|the agent finished its task
+TERM_AG_R1|the agent waits for your answer (Task Manager, Agents)
+TERM_AG_FAULT|the agent's process failed and was ended. The desktop carries on
+TERM_AG_STOP|the agent's process did not keep to its limits and was stopped. The desktop carries on
+TERM_AG_OTHER|the agent did not run its task
+TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
 TK_DESK|NeOS desktop
 TK_NET|Network
 TK_USB|USB devices
