@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_install as ti, test_signed as ts
 from test_install import check, B
 from test_slots import Disk, start
-P1, P2, VOL = 2048, 34816, 16528
+P1, P2, VOL = 2048, 34816, 32912
 ACC = 'hugopass123'
 
 def installer(img):

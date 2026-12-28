@@ -169,7 +169,7 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
         check(ok, 'volume sectors decrypt to the NeOS volume content')
     assets = open(os.path.join(B, 'assets.pak'), 'rb').read(); bed = open(os.path.join(B, 'bedrock.img'), 'rb').read()
     d.seek(base + 16 * 512); check(d.read(len(assets)) == assets, 'asset pack at drive sector 16')
-    d.seek(base + 16400 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 16400')
+    d.seek(base + 32784 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 32784')
 
 def fat_hash(img):
     with open(img, 'rb') as f: f.seek(2048 * 512); return hashlib.sha256(f.read(32768 * 512)).hexdigest()
