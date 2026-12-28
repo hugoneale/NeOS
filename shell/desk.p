@@ -408,7 +408,7 @@ fn vol_click id:i64 x:i64 -> i64
   ret 0
 endfn
 
-; the right half: the Hive, the account, VEGA, power supply, network, volume, messages, power
+; the right half: the Hive (agents and VEGA), the account, power supply, network, volume, messages, power
 fn desk_topright
   ink = bar_ink()
   fb = static FB
@@ -463,17 +463,8 @@ fn desk_topright
   rrect(cx - 12, cy - 6, 22, 12, pk(3, 0x7a5a64, 256))
   rrect(cx + 13, cy - 3, 2, 6, pk(1, ink, 230))
   bar_bolt(cx - 9, cy - 8, ink)
-  ; VEGA: the filled robot
-  cx = r0 - 241
-  bar_spot(UX_PANELB, cx, pn_shown(A_VEGA))
-  rrect(cx - 1, cy - 13, 3, 6, pk(1, ink, 256))
-  rrect(cx - 10, cy - 8, 21, 18, pk(6, ink, 256))
-  rrect(cx - 13, cy - 2, 27, 7, pk(3, ink, 256))
-  rrect(cx - 6, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
-  rrect(cx + 3, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
-  rrect(cx - 4, cy + 5, 9, 2, pk(1, 0x6a4650, 256))
   ; the account: its first letter
-  cx = r0 - 285
+  cx = r0 - 241
   bar_spot(UX_ACCT, cx, 0)
   rrect(cx - 17, cy - 17, 34, 34, pk(17, 0xc9bdf6, 256))
   rrect(cx - 15, cy - 15, 30, 30, pk(15, 0xf1ecff, 256))
@@ -495,33 +486,50 @@ fn desk_topright
     lw = dtw(F_BTN, s)
     dt(F_BTN, cx - lw / 2, cy - 10, s, 0x3a2a6a)
   end
-  ; the Hive
-  st = T_HIVE_OFF
-  if agx_have() != 0
+  ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
+  ; and filled with the accent only when an agent waits for an answer
+  hw = hive_word()
+  st = 0
+  if hw == 1
     st = T_HIVE_ON
-    if agx_pending() != 0
-      st = T_HIVE_ASK1
-    end
   end
-  pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
-  px = r0 - 321 - pw
+  if hw == 2
+    st = T_HIVE_ASK1
+  end
+  if hw == 3
+    st = T_HIVE_OFF
+  end
+  pw = utw(F_BODY, T_HIVE) + 50
+  if st != 0
+    pw += utw(F_BODY, st) + 8
+  end
+  px = r0 - 277 - pw
   al = 128
   if pn_shown(A_HIVE) != 0
-    al = 190
+    al = 220
   end
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
   hk = 0x2a1016
-  hc = 0x8a5a66
-  if agx_have() != 0
-    hc = 0x2f8f5f
-    if agx_pending() != 0
-      hc = 0xb02040
+  hc = 0x7b5bd6
+  if hw == 2
+    rrect(px, cy - 15, pw, 30, pk(15, th_acc(), 256))
+    hk = 0xffffff
+    hc = 0xffffff
+  else
+    rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
+    rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
+    if hw == 3
+      hc = 0x8a5a66
     end
   end
   ic(43, px + 10, cy - 9, 18, hc)
   r = t_body(px + 34, cy - 10, T_HIVE, hk)
-  r = t_body(px + 39 + utw(F_BODY, T_HIVE), cy - 10, st, hk)
+  if st != 0
+    sk = hk
+    if hw != 2
+      sk = 0x664850
+    end
+    r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 10, st, sk)
+  end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
 
@@ -1277,7 +1285,7 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   if a >= 0
     if a < 4
       if a == 0
-        pn_toggle(A_VEGA)
+        pn_toggle(A_HIVE)
       else
         pn_toggle(A_JEPA + a - 1)
       end

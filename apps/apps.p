@@ -179,8 +179,8 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_CAL
     cal_key(win, c, mods)
   end
-  if a == A_VEGA
-    chat_key(win, c)
+  if a == A_HIVE
+    hive_key(win, c)
   end
   if a == A_RES
     res_key(win, c)
@@ -294,7 +294,7 @@ fn apps_open win:i64 a:i64
   if a == A_CAL
     cal_init(win)
   end
-  if a == A_VEGA
+  if a == A_HIVE
     chat_init(win)
   end
 endfn
