@@ -591,6 +591,34 @@ fn main -> i64 !os
         v = call grp_of bb
         v = call grp_size v
       end
+      if eq a 30
+        ; E 30 verdict count: how many entries of the agents' ledger carry this verdict (LV_ in ai/agent.p: 5 asked, 6 approved,
+        ; 7 refused, 8 ran, 12 the one switch). Always 0 in the simulator without the agents (tools/build_sim_agents.sh has them)
+        nl = call agx_ledger
+        for q 0 nl
+          vd = call agx_led q 4
+          if eq vd bb
+            v = add v 1
+          end
+        end
+      end
+      if eq a 31
+        ; E 31 tool count: how many times this tool ran (TL_ in ai/agent.p)
+        nl = call agx_ledger
+        for q 0 nl
+          vd = call agx_led q 4
+          tl = call agx_led q 3
+          if eq vd 8
+            if eq tl bb
+              v = add v 1
+            end
+          end
+        end
+      end
+      if eq a 32
+        ; E 32 0 agent: the agent whose question waits for the user (its id in the harness), 0 for none
+        v = call agx_pending
+      end
       if lt a 8
         f = a
         if eq f 1
