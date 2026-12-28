@@ -32,11 +32,35 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 
 `apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). It is a tree in memory (up to 32 MB in 2,046 files and folders, `VARENA` and `VMAXINO`; when it is full the gaps deleted files left are closed), kept on the sealed drive by `shell/persist.p` and seeded with a home folder, documents, pictures and `/etc`, `/system`. An app that replaces a file's whole contents uses `afs_put`: when there is no room it answers 0 and the old contents stay. `tests/test_vfs.py` checks the tree with random steps.
 
+## File jobs
+
+Copying, moving, sending to the Recycle bin, putting back, deleting for good and emptying the bin are jobs of `apps/fileop.p`. Files
+starts one with `fop_copy`, `fop_move` or `fop_delete`; the engine does a slice of it per shell tick (2 MiB copied or 48 things removed),
+so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
+
+- **Small jobs show nothing.** The first slice runs inside the call, so a job that fits in it is over before Files draws again. A window
+  (`A_MOVE`, "File progress", not in the app lists) opens only when a job is still running after 400 ms.
+- **What the window shows is measured.** The bar is the bytes copied in memory plus, when a drive is mounted, the bytes of the job that
+  `shell/persist.p` has written to it (`pst_mark`, one version per inode); a move is done in memory at once, so its bar is the drive
+  alone. The name is the file being worked on, a file lands in the picture when a real one is finished, and a job waiting for the drive
+  asks for the save to start now instead of after the usual pause (`pst_hurry`).
+- **Cancel is safe.** A cancelled copy removes what it had made, a cancelled move goes back under its old name, a cancelled delete for
+  good stops and the count says how many are gone. Closing the window does not stop the job.
+- **A failure says so.** No room, an original that went away, or a drive that could not be written end the job as failed: a copy is
+  taken away again, a move is put back, and the window stays open with the reason until it is closed. A job that failed before its
+  window opened says it in the status line of Files.
+- **Motion.** Time is `mo_clock()`; with Reduce motion on nothing travels and the bar alone moves. The pictures are `icon()` calls, so
+  they follow the icon set in use.
+
+![File progress: dark, waiting for the drive, a failure, a delete for good, Reduce motion](img/file-jobs.png)
+
+`python3 tests/test_fileop.py` checks all of this in the simulator, with a made-up drive (`J 100 n`, `J 101 1` in `sim/sim_linux.p`).
+
 ## What each app does
 
 | App | Done | Windows 11 parity notes |
 |---|---|---|
-| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, delete, keyboard, open in Editor or Images, drive usage | Missing: drag and drop, tabs, thumbnails, search, cut, recycle bin |
+| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut (Ctrl+X) and paste to move, delete, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | Missing: drag and drop, thumbnails, a Cut button, more than one file selected |
 | **Settings** | 9 pages: System (brightness, night light, volume), Personalisation (theme, accent), Network (is the cable connected; Wi-Fi and Bluetooth say that they are not available), Privacy and security (NeSecure wipe policy, default never wipe; telemetry off; VEGA; auto-lock), Apps, Accessibility (reduce motion, high contrast flag), Time and language (24-hour clock), Accounts (change the login password), About and updates | Real effects: brightness, night light, theme, accent, reduce motion, clock format, auto-lock, password. Saved only until their driver exists: volume, wipe policy, diagnostics |
 | **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |

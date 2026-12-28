@@ -24,6 +24,7 @@ APP16|Notes
 APP17|Calendar
 APP18|Audio Mixer
 APP19|Disk Utility
+APP20|File progress
 FILE|File
 EDIT|Edit
 VIEW|View
