@@ -198,6 +198,10 @@ fn apps_tick
   for win 1 WMAXW
     if wget(win, W_USED) != 0
       a = wget(win, W_APP)
+      if ua_get(win, UA_ST) != US_NONE
+        ; a program fills this window and hears of time by itself (shell/usrwin.p): the app inside the desktop keeps out of it
+        a = 0 - 1
+      end
       if a == A_FILES
         files_tick(win)
       end
