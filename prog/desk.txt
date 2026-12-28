@@ -1,0 +1,45 @@
+# What a program outside the kernel can ask of the desktop (system call 21). tools/gendesk.py makes both ends from this table and
+# explains its columns. New lines go at the end: a program on a drive calls by number.
+# name          desktop function  right  arguments          answer
+d_ss_put        ud_ss_put         st     i<63 i             -> v
+sys_set         ud_sys_set        sy     i<32 i             -> v
+d_dirty         ud_dirty          -      w i                -> v
+d_stay          ud_stay           -      w                  -> v
+d_gget          ud_gget           -      i<64               -> i
+app_name        app_name          -      i<20 o             -> i
+# the user's files, inside the folder the program was given
+vget            ud_vget           fr     n i<13             -> i
+vset            ud_vset           fw     n i i              -> v
+vfs_kind        vfs_kind          fr     n                  -> i
+afs_size        afs_size          fr     n                  -> i
+vfs_parent      vfs_parent        fr     n                  -> i
+vfs_time        vfs_time          fr     n                  -> i
+vfs_used        vfs_used          fr                        -> i
+vfs_files       vfs_files         fr                        -> i
+vfs_name        vfs_name          fr     n o                -> i
+vfs_find        vfs_find          fr     n s                -> i
+vfs_make        ud_make           fw     n s i              -> i
+d_afs_read      ud_read           fr     n i o i            -> i
+d_afs_write     ud_write          fw     n i s i            -> i
+d_afs_put       ud_put            fw     n s i              -> i
+d_put_part      ud_put_part       fw     p i s              -> i
+d_put_end       ud_put_end        fw     p n i              -> i
+vfs_trunc       ud_trunc          fw     n i                -> v
+vfs_remove      ud_remove         fw     p n                -> i
+afs_rename      afs_rename        fw     n s                -> i
+vfs_touch       vfs_touch         fw     n                  -> v
+vfs_move        vfs_move          fw     n n s              -> i
+vfs_is_under    vfs_is_under      fr     n n                -> i
+vfs_copy        vfs_copy          fw     n n s              -> i
+d_vfs_list      ud_list           fr     n i o              -> i
+vfs_path        vfs_path          fr     n o                -> i
+afs_resolve     ud_resolve        fr     p n s              -> i
+# windows and other apps
+d_wget          ud_wget           sy     i<16 i<16          -> i
+d_wm_close      ud_wm_close       sy     i<16               -> v
+wm_find         wm_find           op     i<20               -> i
+wm_open         wm_open           op     i<20               -> i
+wm_raise        ud_raise          op     i<16               -> v
+wm_restore      ud_restore        op     i<16               -> v
+app_open_file   app_open_file     op     i<20 n             -> v
+launch          launch            op     i<20               -> v

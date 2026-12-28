@@ -302,6 +302,17 @@ endfn
 ; 0 keeps the window open: the Editor holds unsaved work and is now asking about it
 fn apps_may_close win:i64 -> i64
   a = wget(win, W_APP)
+  ; a program with unsaved work is asked, and ends by itself when it agrees (shell/usrwin.p closes the window after two seconds of silence)
+  if ua_get(win, UA_ST) == US_RUN
+    if ua_get(win, UA_DIRTY) != 0
+      if ua_get(win, UA_ASKED) == 0
+        ua_set(win, UA_ASKED, gget(G_TICK) | 1)
+        ua_event(win, 8, 0, 0, 0)
+      end
+      ret 0
+    end
+    ret 1
+  end
   if a == A_NOTE
     nt_leave(win)
   end
@@ -318,9 +329,15 @@ endfn
 fn apps_unsaved -> i64
   for win 1 WMAXW
     if wget(win, W_USED) != 0
-      if wget(win, W_APP) == A_EDIT
-        if as_get(win, E_DIRTY) != 0
+      if ua_get(win, UA_ST) == US_RUN
+        if ua_get(win, UA_DIRTY) != 0
           ret win
+        end
+      else
+        if wget(win, W_APP) == A_EDIT
+          if as_get(win, E_DIRTY) != 0
+            ret win
+          end
         end
       end
     end
@@ -349,6 +366,11 @@ fn app_open_file a:i64 ino:i64
 endfn
 
 fn apps_load win:i64 a:i64 ino:i64
+  ; a program is told with the next state it fetches
+  if ua_get(win, UA_ST) != US_NONE
+    ua_set(win, UA_FILE, ino + 1)
+    ret
+  end
   if a == A_EDIT
     edit_load(win, ino)
   end

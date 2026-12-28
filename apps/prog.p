@@ -13,13 +13,19 @@ const UA_GEN 7
 const UA_EH 8
 const UA_ET 9
 const UA_CODE 10
+; asked whether it may close, at this tick + 1 (0: not asked); 1 while it holds unsaved work
+const UA_ASKED 11
+const UA_DIRTY 12
+; a file it is to open as soon as it runs, + 1
+const UA_FILE 13
+; when it was last told that time has passed
+const UA_TICKED 14
+const UA_ICAT 15
 ; states of a window
 const US_NONE 0
 const US_WANT 1
 const US_RUN 2
 const US_DEAD 3
-; the programs that come with NeOS, in the order of prog/PROGS
-const PROG_CALC 0
 const UL_CARD 1
 const UL_RECT 2
 const UL_TEXT 3
@@ -27,12 +33,23 @@ const UL_LINE 4
 const UL_KEY 5
 const UL_HIT 6
 const UL_BTN 7
+const UL_IC 8
+const UL_ICON 9
+const UL_TILE 10
+const UL_CUR 11
+const UL_SLIDER 12
+const UL_OFF 13
+const UL_ICAT 14
+const UL_ICL 15
+const UL_BRAND 16
+const UL_PIC 17
+const UL_FICON 18
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 32 events of 4 words; then its list
 static UAT 2048
 static UAQ 16384
-static UAL 262144
+static UAL 1048576
 ; what the shell wants of process p: 1 to end, its window is gone; 2 to fault
 static UAK 256
 ; 1 when programs can run here (the drive is open and they are installed)
@@ -66,12 +83,15 @@ fn ua_open win:i64 a:i64 -> i64
   if ua_on() == 0
     ret 0
   end
-  if a != A_CALC
-    ret 0
+  ; the programs that come with NeOS and the app each one is (prog/PROGS)
+  for i 0 PROG_N
+    if prog_app(i) == a
+      ua_set(win, UA_PROG, i)
+      ua_set(win, UA_ST, US_WANT)
+      ret 1
+    end
   end
-  ua_set(win, UA_PROG, PROG_CALC)
-  ua_set(win, UA_ST, US_WANT)
-  ret 1
+  ret 0
 endfn
 
 fn ua_closed win:i64
@@ -175,6 +195,18 @@ fn ua_font n:i64 -> i64
   if n == 9
     ret F_TINY
   end
+  if n == 10
+    ret F_MONO2
+  end
+  if n == 11
+    ret F_H1
+  end
+  if n == 12
+    ret F_SUB
+  end
+  if n == 13
+    ret F_SUB2
+  end
   ret F_BODY
 endfn
 
@@ -236,10 +268,13 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     dkc(F_BODY, x, w, y + h / 2 - 8, AT_PROG_OPENING, th_muted())
     ret 1
   end
-  o = win * 2048
+  o = win * 8192
   i = 0
-  bot = h - 8
-  ; the shell's table of clickable places is shared: one window takes 96 at most
+  ; what a program may paint on: the content of its window, a pixel inside its edge
+  lef = 1
+  rig = w - 1
+  bot = h - 1
+  ; the shell's table of clickable places is shared: one window takes 200 at most
   hits = 0
   while i + 5 <= n
     a = l.u64[o + i]
@@ -257,34 +292,91 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       break
     end
     s = slice l so sl
-    ok = 1
-    if ex < 8
-      ok = 0
-    end
-    if ey < TITLEH
-      ok = 0
-    end
-    if what >= UL_KEY
-      hits += 1
-      if hits > 96
-        ok = 0
-      end
-    end
-    if ex >= w - 8
-      ok = 0
-    end
-    if ey >= bot
-      ok = 0
-    end
     ew = (d >> 16) & 65535
     eh = d & 65535
     if what == UL_LINE
       ew = d & 65535
       eh = 1
     end
+    ; boxes are cut to the content; everything else must lie inside it whole or is left out
+    box = 0
+    if what == UL_RECT
+      box = 1
+    end
+    if what == UL_LINE
+      box = 1
+    end
+    if what == UL_HIT
+      box = 1
+    end
+    if what == UL_CUR
+      box = 1
+    end
+    if what == UL_OFF
+      box = 1
+    end
+    ok = 1
+    if ex < 0 - 4096
+      ok = 0
+    end
+    if ey < 0 - 4096
+      ok = 0
+    end
+    if ex > 8192
+      ok = 0
+    end
+    if ey > 8192
+      ok = 0
+    end
     if ok != 0
-      ew = imin(ew, w - 8 - ex)
-      eh = imin(eh, bot - ey)
+      if box != 0
+        if ex < lef
+          ew -= lef - ex
+          ex = lef
+        end
+        if ey < TITLEH
+          eh -= TITLEH - ey
+          ey = TITLEH
+        end
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        if ew <= 0
+          ok = 0
+        end
+        if eh <= 0
+          ok = 0
+        end
+      else
+        if ex < lef
+          ok = 0
+        end
+        if ey < TITLEH
+          ok = 0
+        end
+        if ex >= rig
+          ok = 0
+        end
+        if ey >= bot
+          ok = 0
+        end
+      end
+    end
+    if what == UL_HIT
+      hits += 1
+    end
+    if what == UL_KEY
+      hits += 1
+    end
+    if what == UL_BTN
+      hits += 1
+    end
+    if what == UL_OFF
+      hits += 1
+    end
+    if hits > 200
+      ok = 0
+    end
+    if ok != 0
       if what == UL_RECT
         al = imin((c >> 32) & 65535, 256)
         rd = imin((c >> 48) & 32767, imin(ew, eh) / 2)
@@ -296,28 +388,75 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       if what == UL_HIT
         hit(imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
       end
+      if what == UL_CUR
+        cur_area(x + ex, y + ey, ew, eh, imin(ax & 255, CU_WAIT))
+      end
+      if what == UL_OFF
+        ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+      end
+      if what == UL_SLIDER
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        ux_slider((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
       if what == UL_KEY
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
         if eh >= 28
           kind_set(imin((ax >> 16) & 255, 3))
           key_btn(imin(ax & 1023, 998), x + ex, y + ey, (ew << 16) | eh, s)
         end
       end
       if what == UL_BTN
+        ew = imin(ew, rig - ex)
         if bot - ey >= 34
           hot_set((ax >> 16) & 1)
           btns(imin(ax & 1023, 998), x + ex, y + ey, ew, s)
         end
+      end
+      ; pictures of the desktop's own: a square of d pixels, and it must fit
+      sq = d & 1023
+      fits = 0
+      if sq > 0
+        if ex + sq <= rig
+          if ey + sq <= bot
+            fits = 1
+          end
+        end
+      end
+      if fits != 0
+        if what == UL_IC
+          ic(ax & 255, x + ex, y + ey, sq, c & 0xffffff)
+        end
+        if what == UL_ICON
+          icon(ax & 255, x + ex, y + ey, sq, c & 7)
+        end
+        if what == UL_TILE
+          tile(ax & 255, x + ex, y + ey, sq, c & 7)
+        end
+        if what == UL_ICAT
+          ic_at(x + ex, y + ey, sq, c & 0xffffff)
+          ua_set(win, UA_ICAT, 1)
+        end
+        if what == UL_FICON
+          if icf(ax & 255, x + ex, y + ey, sq, c & 0xffffff) == 0
+            ic(ax & 255, x + ex, y + ey, sq, (c >> 24) & 0xffffff)
+          end
+        end
+      end
+      if what == UL_ICAT
+        ua_set(win, UA_ICAT, fits)
       end
       if what == UL_TEXT
         f = ua_font(ax & 255)
         if bot - ey >= fasc(f)
           col = ua_col(c & 0x1ffffff)
           al = (c >> 32) & 3
-          room = w - 8 - ex
+          room = rig - ex
           if al == 2
             ; ends at x
             tw = dtw(f, s)
-            if tw <= ex - 8
+            if tw <= ex - lef
               dt(f, x + ex - tw, y + ey, s, col)
             end
           else
@@ -336,6 +475,13 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         end
       end
     end
+    ; a stroke of a line icon, in the 24 units of the square the entry before it set up; only inside that square
+    if what == UL_ICL
+      if ua_get(win, UA_ICAT) != 0
+        ic_l(clamp(ex, 0, 24), clamp(ey, 0, 24), clamp((d >> 16) & 255, 0, 24), clamp(d & 255, 0, 24))
+      end
+    end
   end
+  ua_set(win, UA_ICAT, 0)
   ret 1
 endfn
