@@ -226,6 +226,7 @@ fn lv_still
   s = static LVS
   lv_unpack(2, s, (1920 << 16) | 1080, 0)
   lv_unpack(3, g, (1920 << 16) | 1080, 0)
+  lv_tint(0xff6b5d, 256)
   dry = static LVN
   lv_unpack(9, dry, (1920 << 16) | 1080, 0)
   for y 0 1080
@@ -418,17 +419,49 @@ fn lv_at m:i64 n:i64 -> i64
   if got < 400
     ret 0
   end
-  ; how much light is lost over the way: red slowly, green and blue six times as fast. A length of 300 is 1
+  ; how much light is lost over the way, by the soda's colour (lv_tint): h says how long the way is, 255 is opaque
   l = got * (n >> 24 & 127) * 2 / 5
-  a = 255 - t.u16[4096 + imin(l * 11 / 1064960, 511)]
-  b = 255 - t.u16[4096 + imin(l * 68 / 1064960, 511)]
-  ; the light soda sends itself, (1.20, .50, .44) for a deep layer, after the roll-off of bright light: that is worked out for the
-  ; whole pixel when the glass is baked, about .6 where soda lies in this pale room
-  r = (184 * a >> 8) + shine
-  g = (77 * b >> 8) + (shine * (510 - b) * 242 >> 17)
-  bb = (67 * b >> 8) + (shine * (510 - b) * 240 >> 17)
-  b = 255 - (255 - b) * (512 - shine) / 512
-  ret b << 24 | imin(r, 255) << 16 | imin(g, 255) << 8 | imin(bb, 255)
+  q = static LVQ
+  h = imin(l * 68 / 1064960, 511) / 2
+  a = q.u16[h]
+  b = q.u16[256 + h]
+  e = q.u16[512 + h]
+  ; the light soda sends itself, in its own colour, after the roll-off of bright light
+  r = (q.u16[768] * a >> 8) + shine
+  g = (q.u16[769] * b >> 8) + (shine * (510 - b) * 242 >> 17)
+  bb = (q.u16[770] * e >> 8) + (shine * (510 - e) * 240 >> 17)
+  ret imax(h, 1) << 24 | imin(r, 255) << 16 | imin(g, 255) << 8 | imin(bb, 255)
+endfn
+; The soda's colour and strength, for any accent and for sound to play on: rgb the colour (the default coral is 0xff6b5d),
+; strength how strongly it colours the light (256 as designed). Its brightest part passes soda almost freely, the others are held
+; back the more the weaker they are in the colour: that is how a dye works (Beer and Lambert). LVQ: for a way of length h (0..255)
+; how much red, green and blue it takes of 255, then the colour of the soda's own light
+static LVQ 2048
+fn lv_tint rgb:i64 strength:i64
+  q = static LVQ
+  r = rgb >> 16 & 255
+  g = rgb >> 8 & 255
+  b = rgb & 255
+  top = imax(imax(r, g), imax(b, 1))
+  r = r * 255 / top
+  g = g * 255 / top
+  b = b * 255 / top
+  low = 255 - imin(imin(r, g), b)
+  low = imax(low, 1)
+  for c 0 3
+    v = r
+    if c == 1
+      v = g
+    end
+    if c == 2
+      v = b
+    end
+    rate = (11 + (255 - v) * 57 / low) * strength / 256
+    q.u16[768 + c] = v * 184 / 255
+    for h 0 256
+      q.u16[c * 256 + h] = 255 - (lv_fade(imin(h * 2 * rate / 68 * 128, 65536)) * 255 >> 16)
+    end
+  end
 endfn
 ; the light on the skin of the lava at hit (256 is 1), and its glint on top
 fn lv_light ob:i64 hit:i64 -> i64
@@ -471,7 +504,7 @@ fn lv_light_lot p:i64
       ; the second tube, seen through what the first leaves open
       n = lv_at(g.u32[LV_PX * 2 + i], m)
       h = v >> 24
-      v = lv_add(v & 0xffffff, lv_dim(n & 0xffffff, h, 32)) | (h + (n >> 24) * (255 - h) / 255) << 24
+      v = lv_add(v & 0xffffff, lv_dim(n & 0xffffff, h, 32)) | imin(h + (n >> 24), 255) << 24
     end
     r.u32[i] = v
   end
@@ -512,10 +545,11 @@ fn lv_quart a:i64 b:i64 f:i64 -> i64
 endfn
 ; colour s behind lava that takes h of 255 from its green and blue; k of 32 of it lies behind
 fn lv_dim s:i64 h:i64 k:i64 -> i64
-  t = static LVT
-  r = 8160 - t.u16[4608 + h] * k
-  g = 8160 - h * k
-  ret ((s >> 16) * r >> 13) << 16 | ((s >> 8 & 255) * g >> 13) << 8 | (s & 255) * g >> 13
+  q = static LVQ
+  r = 8160 - q.u16[h] * k
+  g = 8160 - q.u16[256 + h] * k
+  b = 8160 - q.u16[512 + h] * k
+  ret ((s >> 16) * r >> 13) << 16 | ((s >> 8 & 255) * g >> 13) << 8 | (s & 255) * b >> 13
 endfn
 ; backdrop and glass s with the lava v in it
 fn lv_over s:i64 v:i64 -> i64
@@ -778,7 +812,7 @@ fn lv_span o:i64 span:i64 q:i64
       wet = 0
       if (hi | lo) != 0
         lit = lv_quart(hi, lo, (h & 1) * 2 + 1)
-        wet = imin((lit >> 24) * 10, 256)
+        wet = imin((lit >> 24) * 40, 256)
         if wet != 0
           v = lv_over(v, lit)
         end
