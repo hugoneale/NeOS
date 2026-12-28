@@ -832,6 +832,13 @@ DKT_WROTE|disk test: blocks written
 DKT_READ|, read back right 
 DKT_ENDS|, times the service was ended in the middle of a request 
 DKT_AGAIN|disk test after a restart: blocks found right 
+DKT_FAGAIN|files test after a restart: blocks found right 
+DKT_FWROTE|files test: blocks written 
+DKT_SPEED|disk speed: 768 KiB written in ticks of 10 ms 
+DKT_SPEED2|, read in 
+SVC_FRUN|files    running in its own process. Started again after ending: 
+SVC_FDOWN|files    left down: it ended five times within a minute. Times it was started again: 
+SVC_FCRASH|Ending the files service by a fault of its own. It starts again by itself.
 SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by itself.
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 

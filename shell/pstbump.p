@@ -70,7 +70,8 @@ const SYS_UPD 26
 const SYS_SVCS 27
 const SYS_SVCR 28
 const SYS_SVCKILL 29
-; the disk service, the same two values; SYS_SVCKILL 2 ends this one
+; the disk service, the same two values; SYS_SVCKILL 2 ends this one. The files service shares them: its state is in bits 8 to
+; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
 const SYS_DSKS 30
 const SYS_DSKR 31
 static SYSF 256

@@ -382,21 +382,8 @@ fn os_vol_check -> i64 !hw
   r = 0
   d = call os_store_dev
   if ge d 0
-    a = call vol_adopt d
-    r = call nf_probe
-    if eq r 1
-      z = static NFZ
-      zb = addr z
-      w = phys zb 4096
-      ds = ld64 w 7
-      for b 1 ds
-        rc = call vol_read w b
-        if ne rc 0
-          r = 0
-          break
-        end
-      end
-    end
+    ; the file system is a service: it reads them through the volume, and says
+    r = call vfs_check d
   end
   call putc 118
   c = add r 48

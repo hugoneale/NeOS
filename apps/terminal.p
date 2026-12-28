@@ -802,7 +802,7 @@ fn term_open win:i64
 endfn
 
 ; the services outside the kernel (kernel/svc.p), as the system reports them. `services crash` ends the network service by a fault of
-; its own, `services crash disk` the disk service, for testing: each has to be back by itself
+; its own, `services crash disk` the disk service, `services crash files` the files service, for testing: each has to be back by itself
 fn term_services win:i64 in:buf
   t = static TARGS
   if t.u64[TA_N] > 1
@@ -812,6 +812,11 @@ fn term_services win:i64 in:buf
         term_say(win, AT_SVC_DCRASH, 3)
         ret
       end
+      if in[targ_s(2)] == 102
+        sys_set(SYS_SVCKILL, 3)
+        term_say(win, AT_SVC_FCRASH, 3)
+        ret
+      end
     end
     sys_set(SYS_SVCKILL, 1)
     term_say(win, AT_SVC_CRASH, 3)
@@ -819,7 +824,9 @@ fn term_services win:i64 in:buf
   end
   st = sys_get(SYS_SVCS)
   ds = sys_get(SYS_DSKS)
-  if st + ds == 0
+  fs = (ds >> 8) & 255
+  ds = ds & 255
+  if st + ds + fs == 0
     term_say(win, AT_SVC_NONE, 2)
     ret
   end
@@ -838,7 +845,16 @@ fn term_services win:i64 in:buf
     if ds != 1
       k = AT_SVC_DDOWN
     end
-    n = uw_utoa(o, 0, sys_get(SYS_DSKR))
+    n = uw_utoa(o, 0, sys_get(SYS_DSKR) & 65535)
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
+  if fs != 0
+    k = AT_SVC_FRUN
+    if fs != 1
+      k = AT_SVC_FDOWN
+    end
+    n = uw_utoa(o, 0, (sys_get(SYS_DSKR) >> 16) & 65535)
     s = slice o 0 n
     term_msg(win, k, s, 3)
   end
