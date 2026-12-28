@@ -58,8 +58,8 @@ def glsl(s):
     return '\n'.join(L + ['}'])
 
 def turn(x, y, z): return np.stack([x * math.cos(logo.TILT) - y * math.sin(logo.TILT), x * math.sin(logo.TILT) + y * math.cos(logo.TILT), z], 1)
-def knot(t): return turn(.80 * np.cos(t), .45 * np.sin(2 * t), .20 * np.sin(t)) + (.02, -.01, 0)
-def ribbon(t): return np.stack([t, -.05 + .15 * np.sin(t * 2.5 + 2.7) - .03 * t, -.30 + .04 * np.cos(t * 3)], 1)
+def knot(t): return turn(.80 * np.cos(t), .45 * np.sin(2 * t), .20 * np.sin(t)) + (.02, 30, 0)
+def ribbon(t): return np.stack([t + .26 * np.sin(3 * t), .34 * np.sin(2.1 * t + .6) + .09 * np.sin(4.3 * t + 1), .20 * np.cos(2.6 * t)], 1)
 
 def guesses():
     """for every cell of the space the angle of the nearest point of the knot"""
@@ -81,7 +81,7 @@ def ups():
         tw = (2 * t + .6 if ob == 0 else t * 2.7 + .5)[:, None]
         A = np.cross(D, up) * np.cos(tw) + up * np.sin(tw); B = np.cross(D, A)
         w = np.sin(t - .5 + np.pi / 2) if ob == 0 else np.sin(t * 5.0)
-        r = (w * .02 + .175, np.full(n, .140)) if ob == 0 else (w * .03 + .19, np.full(n, .085))
+        r = (w * .02 + .175, np.full(n, .140)) if ob == 0 else (w * .02 + .25, np.full(n, .105))
         v = np.stack([A[:, 1] * r[0], B[:, 1] * r[1]], 1); v /= np.maximum(np.linalg.norm(v, axis=1), 1e-6)[:, None]
         at = lambda a: np.interp((np.arange(CELLS) + .5) / CELLS, s, a)
         e = np.stack([at(v[:, 0]), at(v[:, 1])], 1); out.append(e / np.maximum(np.linalg.norm(e, axis=1), 1e-6)[:, None])
