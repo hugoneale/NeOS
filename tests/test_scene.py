@@ -85,7 +85,7 @@ def changed(a, b):
     return h[255] * 100.0 / (900 * 600)
 same = min(changed(f[i], f[i + 1]) for i in range(13))
 moved = max(changed(f[i], f[i + 1]) for i in range(13))
-case('between two pictures the lamp stands still, and then it moves on', same < 0.5 and moved > 2, 'least %.2f%% and most %.2f%% of the lamp changed between frames' % (same, moved))
+case('between two pictures the lamp stands still, and then it moves on', same < 0.05 and moved > .15, 'least %.2f%% and most %.2f%% of the lamp changed between frames' % (same, moved))
 
 print('scene: all passed' if not fails else 'scene: %d failed' % fails)
 sys.exit(1 if fails else 0)

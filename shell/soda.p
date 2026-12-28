@@ -171,8 +171,9 @@ fn sd_wide
         s = (sa + sb) / 2
         wave = lv_sin(i * 256 + n * 5)
         surge = 10066 + sw * wave / 2778
-        jog = (hash(i + o, n) & 255) - 128
-        f8 = (ei - ej) * 2621 / 256 + s * 629 / 256 + surge + jog * 24
+        ; the pump does not push evenly: here and there, for a moment, a little more or less. The soda carries that on as waves
+        jog = (hash((i >> 3) + (j >> 2) * 64, n >> 3) & 255) - 128
+        f8 = (ei - ej) * 10484 / 256 + s * 629 / 256 + surge + jog * 640
         qa = u.u64[o + i]
         qv = qa + hf * f8 / 16777216
         r = iabs(qv) * 65536 / hf
@@ -214,8 +215,8 @@ fn sd_wide
       hf = imax(fa + da, fb + db) - fm
       qv = 0
       if hf > 1300
-        jog = (hash(i + o, n + 77) & 255) - 128
-        f8 = (ea - eb) * m.u64[i] * 24 / 256 + jog * 12
+        jog = (hash((i >> 3) + (j >> 2) * 64, (n >> 3) + 77) & 255) - 128
+        f8 = (ea - eb) * m.u64[i] * 24 / 256 + jog * 460
         qa = v.u64[o + i]
         qv = qa + hf * f8 / 16777216
         r = iabs(qv) * 65536 / hf
@@ -464,7 +465,7 @@ fn sd_bubbles
         if b.u64[o + 6] > 6 + r / 40
           b.u64[o] = 0
           if ob == 1
-            sd_ring(i, col, r * 6)
+            sd_ring(i, col, r * 20)
           end
         end
         if lev < 0 - 3600

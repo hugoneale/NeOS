@@ -870,20 +870,39 @@ fn lv_bubble m:buf cx:i64 cy:i64 r:i64
         ; only on pixels that look into the room
         if (g.u32[LV_PX + (y >> 1) * LV_W + (x >> 1)] >> 24 & 127) != 0
           k = y * 1920 + x
-          rim = d * d / 4096 * d / 4096 * 120 >> 12
+          e = m.u32[k]
+          ; a ball of gas in soda, as the light really goes (soda 1.34, gas 1): a look that meets it at the share d of its
+          ; radius (squared, 4096 is the rim) passes through while 1.34 times the sine of its angle stays under 1, and comes out
+          ; turned away from the middle, the more the nearer the rim: the gas is a lens that spreads the light, so the ball
+          ; shows what lies behind it small and upright. Past that share (.557) the look is thrown back whole, as from a
+          ; mirror: the outer ring shows the room, bright where it looks up and dark where it looks down into the soda
+          q = e
+          if d < 2281
+            t = d * 4096 / 2281
+            t = t * t >> 12
+            far = 2867 + (t * t >> 12) * 3
+            sx = clamp(x + nx * r / 4096 * far / 65536, 0, 1919)
+            sy = clamp(y + ny * r / 4096 * far / 65536, 0, 1079)
+            q = m.u32[sy * 1920 + sx]
+            ; a little of the light is thrown back at the skin on the way in and out, more towards the ring
+            q = mix(q, 0xfff6f3, 20 + (t * 90 >> 12))
+          else
+            ; the mirror ring: which way the look goes after it, up (4096) or down
+            rho = isqrt(d * 4096)
+            up = 0 - ny * 4096 / imax(rho, 1)
+            turn = isqrt(imax(4096 - d, 0) * 4096)
+            up = up * turn / 4096 * 2
+            q = mix(e, 0x9a3c38, 150)
+            if up > 0
+              q = mix(q, 0xffffff, imin(up * 250 / 4096, 250))
+            end
+          end
+          ; the lamp of the room, small and sharp on the skin
           ax = nx + 1434
           ay = ny + 1720
-          hl = imax(4096 - (ax * ax + ay * ay) * 12 / 4096, 0) * 235 >> 12
-          ax = nx - 1229
-          ay = ny - 1843
-          lo = imax(4096 - (ax * ax + ay * ay) * 5 / 4096, 0) * 70 >> 12
-          ; soft at the very edge: no stairs
-          edge = imin((4096 - d) / 3, 256)
-          e = m.u32[k]
-          q = mix(e, 0xfff4f2, 46)
-          q = mix(q, 0xc9665e, rim)
-          q = mix(q, 0xffe9e6, lo)
+          hl = imax(4096 - (ax * ax + ay * ay) * 40 / 4096, 0) * 255 >> 12
           q = mix(q, 0xffffff, hl)
+          edge = imin((4096 - d) / 3, 256)
           m.u32[k] = mix(e, q, edge)
         end
       end
