@@ -6,9 +6,11 @@ usage: bootkeys.py init                 make the keys when there are none
        bootkeys.py verify FILE          0 when FILE.sig is this key's signature of FILE
        bootkeys.py efisign IN OUT       sign a UEFI program for Secure Boot
        bootkeys.py cert OUT             the Secure Boot certificate (DER), for the owner to enrol in the PC's firmware
+       bootkeys.py updpub OUT           the public key NeOS itself checks an update with (Ed25519, 32 bytes)
+       bootkeys.py updsign FILE OUT     that key's signature of FILE (64 bytes)
        bootkeys.py kind                 'release' or 'development'
 
-Two keys, because two programs check: GRUB checks the NeOS system file with an OpenPGP key (RSA 4096, SHA-512), and the PC's firmware checks
+Three keys, because three programs check: NeOS checks an update before it writes it, with an Ed25519 key (tools/mkupdate.py); GRUB checks the NeOS system file with an OpenPGP key (RSA 4096, SHA-512), and the PC's firmware checks
 GRUB with an X.509 certificate (RSA 2048, what every Secure Boot firmware takes).
 
 Where they are: the folder NEOS_KEYS names, or else build/keys. A build without NEOS_KEYS makes itself a key pair and calls itself a
@@ -19,7 +21,7 @@ import os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RELEASE = bool(os.environ.get('NEOS_KEYS'))
 HOME = os.path.abspath(os.environ.get('NEOS_KEYS') or os.path.join(ROOT, 'build', 'keys'))
-GPG = os.path.join(HOME, 'gnupg'); KEY = os.path.join(HOME, 'secureboot.key'); CRT = os.path.join(HOME, 'secureboot.crt')
+UPD = os.path.join(HOME, 'update.key'); GPG = os.path.join(HOME, 'gnupg'); KEY = os.path.join(HOME, 'secureboot.key'); CRT = os.path.join(HOME, 'secureboot.crt')
 NAME = 'NeOS start' if RELEASE else 'NeOS start (development build, not for release)'
 
 def run(*a, **k): return subprocess.run(a, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **k)
@@ -38,6 +40,8 @@ def init():
         run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-sha256', '-nodes', '-days', '7300', '-subj', '/CN=%s/' % NAME,
             '-addext', 'keyUsage=critical,digitalSignature', '-addext', 'extendedKeyUsage=codeSigning', '-keyout', KEY, '-out', CRT)
         os.chmod(KEY, 0o600)
+    if not os.path.exists(UPD):
+        run('openssl', 'genpkey', '-algorithm', 'ed25519', '-out', UPD); os.chmod(UPD, 0o600)
 
 def main():
     a = sys.argv[1:]
@@ -52,6 +56,8 @@ def main():
         try: gpg('--verify', a[1] + '.sig', a[1])
         except subprocess.CalledProcessError: sys.exit(1)
     elif a[0] == 'efisign': run('sbsign', '--key', KEY, '--cert', CRT, '--output', a[2], a[1])
+    elif a[0] == 'updpub': open(a[1], 'wb').write(run('openssl', 'pkey', '-in', UPD, '-pubout', '-outform', 'DER').stdout[-32:])
+    elif a[0] == 'updsign': run('openssl', 'pkeyutl', '-sign', '-inkey', UPD, '-rawin', '-in', a[1], '-out', a[2])
     elif a[0] == 'cert': run('openssl', 'x509', '-in', CRT, '-outform', 'DER', '-out', a[1])
     elif a[0] != 'init': sys.exit(__doc__)
 main()
