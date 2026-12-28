@@ -22,7 +22,7 @@ python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid scene lava liquid ux icons desk draw2 welcome cursor snap switch; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid scene lava globe liquid ux icons desk draw2 welcome cursor snap switch; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 for f in draw exec virgl svga; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
 python3 gpu/gen.py build/gpu_shaders.p
 # AI (VEGA, Reflex) and the core apps, as in tools/build-boot.sh
