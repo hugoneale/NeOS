@@ -330,7 +330,8 @@ fn lv_cells x:i64
     p = v.u32[a + i]
     q = v.u32[b + i]
     h = q & 0xffff
-    d = ((p >> 16 & 255) * z + (q >> 16 & 255) * x) * 16384 / 65280
+    ; the level in 16 bits: red the coarse part, the top byte the fine one
+    d = (((p >> 16 & 255) << 8 | p >> 24) * z + ((q >> 16 & 255) << 8 | q >> 24) * x) >> 10
     f.u32[i] = h << 16 | imin(d, 65535)
   end
 endfn
@@ -367,32 +368,49 @@ fn lv_at m:i64 n:i64 -> i64
   w = w * 16
   ; the soda's surface is level in the cut of the tube, so how deep a place lies under it changes evenly along the short way
   ; through the room: the two ends say how much of the way is soda. f: under the surface by so much (16384 is the room's radius)
-  c = lv_look(ob, u, v)
-  uv = (c >> 16 & 255) - 128
-  uw = (c >> 24 & 255) - 128
-  f0 = (c & 0xffff) * 2 - 16384 - (v * uv + (w - 2040) * 2 * uw) * 4 / 127
-  v = (n >> 8 & 255) * 32 - 4080
-  w = (n >> 16 & 255) * 16
-  u = (u + ((n & 255) - 127) * 129) & 0xffff
-  c = lv_look(ob, u, v)
-  uv = (c >> 16 & 255) - 128
-  uw = (c >> 24 & 255) - 128
-  f1 = (c & 0xffff) * 2 - 16384 - (v * uv + (w - 2040) * 2 * uw) * 4 / 127
+  ; the soda's surface: in every cut the columns of soda stand side by side (shell/soda.p), so a place is under the surface by
+  ; the height of its column less its own height. Four places along the short way through the room, and straight between them:
+  ; f under the surface by so much (16384 is the room's radius)
+  wq = (w - 2040) * 2
+  v1 = (n >> 8 & 255) * 32 - 4080
+  w1 = ((n >> 16 & 255) * 16 - 2040) * 2
+  du = ((n & 255) - 127) * 129
+  c = lv_look(ob, u, 0)
+  ua = (c >> 16 & 255) - 128
+  wa = (c >> 24 & 255) - 128
+  c = lv_look(ob, (u + du) & 0xffff, 0)
+  ub = (c >> 16 & 255) - 128
+  wb = (c >> 24 & 255) - 128
   got = 0
   shine = 0
-  if f0 > 0
-    got = 81920
-    if f1 < 0
-      got = f0 * 81920 / (f0 - f1)
-      shine = imin(imin(f0, 0 - f1), 1536) * 20 / 1536
+  fa = 0
+  for k 0 4
+    uu = (u + du * k / 3) & 0xffff
+    vv = v + (v1 - v) * k / 3
+    ww = wq + (w1 - wq) * k / 3
+    uv = ua + (ub - ua) * k / 3
+    uw = wa + (wb - wa) * k / 3
+    c = lv_look(ob, uu, (vv * uw - ww * uv) / 127)
+    f = (c & 0xffff) * 2 - 16384 - (vv * uv + ww * uw) * 4 / 127
+    if k > 0
+      if fa > 0
+        if f > 0
+          got = got + 27307
+        else
+          got = got + fa * 27307 / (fa - f)
+          shine = shine + imin(imin(fa, 0 - f), 512) * 20 / 512
+        end
+      else
+        if f > 0
+          got = got + f * 27307 / (f - fa)
+          ; the look meets the surface from above: the light of the room lies on it
+          shine = shine + imin(imin(f, 0 - fa), 512) * 34 / 512
+        end
+      end
     end
-  else
-    if f1 > 0
-      got = f1 * 81920 / (f1 - f0)
-      ; the look meets the surface from above: the light of the room lies on it
-      shine = imin(imin(f1, 0 - f0), 1536) * 34 / 1536
-    end
+    fa = f
   end
+  shine = imin(shine, 40)
   if got < 400
     ret 0
   end
