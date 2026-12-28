@@ -13,7 +13,7 @@ nine numbers say where they start:
   4 the way through the lava's room of the first tube, 960 x 540: place along (16 bits), across, deep (0..255 for -1..1)
   5 the rest of it: change along (127 is none, 1/508 a step), across and deep at the far end, length (7 bits, 1/300 a step), top bit: ribbon
   6 7 the same for the second tube. All four reach two pixels past the glass
-  8 the first moment of the lava, from shell/fluid.p itself after three minutes: lava and warmth of the knot, then of the ribbon; 512 x 32 x i16, 16384 is 1
+  8 which way is up in the cut of each tube, as soda lies in it: 512 places of the knot, then of the ribbon; 2 x i16 (across, deep), 4096 is 1
 Parts 2 to 7 are packed. Four u32 say where in the part the rows, the numbers and the glass start, and 0. Rows: u16 empty pixels, u16 pixels that
 follow ... until the row is full. Numbers, half a byte at a time, for the values of each pixel in turn: how far the value is from the middle
 of the pixels to the left and above (above alone or left alone where the other is empty, 0 without both), as 0 -1 1 -2 2 ...; 0..10 as they are,
