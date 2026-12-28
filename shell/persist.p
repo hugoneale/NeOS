@@ -1003,26 +1003,43 @@ fn sys_read !hw
   end
 endfn
 
-; Sound: the card is brought up when the desktop first shows, with the NeOS chime, and the mixer is fed on every tick of the shell.
-; SNDT words: 0 tried, 1 last volume + 1
-static SNDT 16
+; Sound: the card is brought up by the first sound that is asked for, or when the desktop first shows, and the mixer is fed
+; on every tick of the shell. A sound is asked for with SYS_SNDCUE (shell/pstbump.p) and played by shell/sound.p. When nothing
+; has asked for one by the time the desktop first shows, the log in piece plays there.
+; With `sndtest` on the command line every sound is then played in turn, for tests/test_sounds.py.
+; SNDT words: 0 tried, 1 last volume + 1, 2 the next sound of the test (0 none), 3 tick when all went quiet
+static SNDT 32
 fn snd_tick !hw
   w = static SNDT
   st = call gget G_STAGE
+  cue = call sys_get SYS_SNDCUE
   a = ld64 w 0
   if eq a 0
-    if ne st ST_DESK
+    go = 0
+    if eq st ST_DESK
+      go = 1
+    end
+    if ne cue 0
+      go = 1
+    end
+    if eq go 0
       ret
     end
     st64 w 0 1
     k = call mix_init
     call sys_set SYS_SND k
-    if ne k 0
-      call sys_set SYS_SNDGO 1
+    if eq cue 0
+      cue = SND_LOGIN
+    end
+    p = 0x74736574646e73
+    x = call cmd_has p 7
+    if ne x 0
+      st64 w 2 1
     end
   end
   k = call sys_get SYS_SND
   if eq k 0
+    call sys_set SYS_SNDCUE 0
     ret
   end
   v = call ss_get S_VOL
@@ -1040,22 +1057,59 @@ fn snd_tick !hw
   g = call sys_get SYS_SNDGO
   if ne g 0
     call sys_set SYS_SNDGO 0
+    if eq cue 0
+      cue = SND_NOTIFY
+    end
+  end
+  n = call mix_nbusy
+  ; the test: one sound after another, each a second after the last has ended
+  t = ld64 w 2
+  if ne t 0
+    if eq st ST_DESK
+      if eq cue 0
+        now = call ticks_now
+        if ne n 0
+          st64 w 3 now
+        end
+        q = ld64 w 3
+        q = sub now q
+        if ge q 100
+          cue = t
+          t = add t 1
+          if gt t SND_N
+            t = 0
+          end
+          st64 w 2 t
+          st64 w 3 now
+        end
+      end
+    end
+  end
+  if ne cue 0
+    call sys_set SYS_SNDCUE 0
     v = call ss_get S_SYSVOL
     v = mul v 256
     v = udiv v 100
     if ne v 0
-      x = call chime_play v
+      x = call snd_play cue v
     end
-    ; for the tests: what plays
+    ; for the tests: the card and what plays, as snd<card>.<two digits>
     outb 0xe9 10
     outb 0xe9 115
     outb 0xe9 110
     outb 0xe9 100
     k = add k 48
     outb 0xe9 k
+    outb 0xe9 46
+    x = udiv cue 10
+    x = add x 48
+    outb 0xe9 x
+    x = urem cue 10
+    x = add x 48
+    outb 0xe9 x
     outb 0xe9 10
+    n = call mix_nbusy
   end
-  n = call mix_nbusy
   call sys_set SYS_SNDN n
   x = call mix_poll
 endfn
