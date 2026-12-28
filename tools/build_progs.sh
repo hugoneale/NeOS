@@ -10,8 +10,8 @@ PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build/prog
 python3 tools/gendesk.py prog > build/prog/desk.p
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
-python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p apps/vfs.p \
-  'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
+  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
 grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
   o=build/prog/$name

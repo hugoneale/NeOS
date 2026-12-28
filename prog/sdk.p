@@ -7,11 +7,11 @@ const PL_WORDS 8192
 static PL 65536
 static PEV 32
 ; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
-; copy of the tree was made at, + 1
+; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from
 static PX 64
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
-const ENV_BYTES 1152
+const ENV_BYTES 1280
 static PLT 4096
 ; the contents of files are with the desktop: this only keeps apps/vfs.p from bringing its 32 MiB along
 static VD 8
@@ -36,7 +36,7 @@ fn env_load
   r = dcall(0, ENV_BYTES)
   d = static DKB
   e = static ENV
-  for i 0 144
+  for i 0 160
     e.u64[i] = d.u64[i]
   end
   s = static SETS
@@ -45,6 +45,11 @@ fn env_load
   end
   if e.u64[13] != 0
     px_set(2, e.u64[13])
+  end
+  ; something new on the clipboard
+  if px(6) != e.u64[144]
+    px_set(6, e.u64[144])
+    clip_fetch()
   end
   ; the user's files have changed, or this is the first look at them
   if e.u64[11] & 2 != 0
@@ -64,6 +69,48 @@ fn ticks_since -> i64
     ret 1
   end
   ret clamp(now - last, 0, 90)
+endfn
+
+; ---------------------------------------------------------------- the clipboard: a copy here, the one everybody shares with the desktop
+fn clip_fetch
+  c = static CLIP
+  n = 0
+  off = 0
+  loop
+    rest = 16384 - off
+    t = slice c off rest
+    n = imin(d_clip_get(off, t), 16384)
+    off += 4032
+    if off >= n
+      break
+    end
+  end
+  cn = static CLIPN
+  cn.u64[0] = n
+endfn
+
+fn clip_set s:buf
+  d = static CLIP
+  n = imin(len(s), 16384)
+  for i 0 n
+    d[i] = s[i]
+  end
+  c = static CLIPN
+  c.u64[0] = n
+  off = 0
+  loop
+    m = imin(n - off, 4032)
+    t = slice s off m
+    d_clip_set(off, t)
+    off += m
+    if off >= n
+      break
+    end
+  end
+  px_set(6, px(6) + (n + 4031) / 4032)
+  if n == 0
+    px_set(6, px(6) + 1)
+  end
 endfn
 
 ; ---------------------------------------------------------------- the drawing list

@@ -32,3 +32,26 @@ wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
 app_open_file   app_open_file     op     i<20 n             -> v
 launch          launch            op     i<20               -> v
+# the clipboard every text field shares
+d_clip_set      ud_clip_set       -      i<16384 s          -> i
+d_clip_get      ud_clip_get       -      i<16384 o          -> i
+# the Task Manager: what other windows keep in their cells, and the agents (shell/agentui.p)
+d_as_peek       ud_as_peek        sy     i<16 i<128         -> i
+agx_have        agx_have          ag                        -> i
+agx_ask_default agx_ask_default   ag     i<5                -> i
+agx_thinking    agx_thinking      ag                        -> i
+agx_how         agx_how           ag                        -> i
+agx_chosen      agx_chosen        ag     o                  -> i
+agx_chosen_arg  agx_chosen_arg    ag                        -> i
+agx_by_model    agx_by_model      ag                        -> i
+agx_by_script   agx_by_script     ag                        -> i
+agx_count       agx_count         ag                        -> i
+agx_name        agx_name          ag     i<5 o              -> i
+agx_state       agx_state         ag     i<5                -> i
+agx_mandate     agx_mandate       ag     i<5                -> i
+agx_done        agx_done          ag     i<5                -> i
+agx_pending     agx_pending       ag                        -> i
+agx_approve     agx_approve       ag     i<2                -> i
+agx_report      ud_agx_report     ag     o i                -> i
+agx_ledger      agx_ledger        ag                        -> i
+agx_verify      agx_verify        ag                        -> i

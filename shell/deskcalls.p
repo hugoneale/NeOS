@@ -51,11 +51,11 @@ endfn
 ; words: 0 its window, 1 2 the window's size, 3 has the keys, 4 ticks, 5 clock, 6 day, 7 8 the screen, 9 10 the window's place,
 ; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
 ; user's files;
-; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers
-const ENV_BYTES 1152
+; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard
+const ENV_BYTES 1280
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
-  for i 0 144
+  for i 0 160
     b.u64[i] = 0
   end
   b.u64[0] = w
@@ -84,6 +84,8 @@ fn ud_env pid:i64 b:buf -> i64
   b.u64[11] = uv_get(pid, UV_MAY)
   b.u64[12] = ud_root(pid)
   b.u64[14] = WMAXW
+  cc = static UDCC
+  b.u64[144] = cc.u64[0]
   q = static PSQ
   b.u64[15] = q.u64[0]
   for i 0 64
@@ -140,6 +142,41 @@ fn ud_vn_part pid:i64 from:i64 o:buf -> i64
   end
   o.u64[0] = n
   ret 0
+endfn
+
+; ---------------------------------------------------------------- the clipboard every text field shares (apps/sdk.p)
+static UDCC 8
+fn ud_clip_set off:i64 s:buf -> i64
+  n = len(s)
+  if off < 0
+    ret 0
+  end
+  if off + n > 16384
+    ret 0
+  end
+  d = static CLIP
+  for i 0 n
+    d[off + i] = s[i]
+  end
+  c = static CLIPN
+  c.u64[0] = off + n
+  cc = static UDCC
+  cc.u64[0] = cc.u64[0] + 1
+  ret 1
+endfn
+
+fn ud_clip_get off:i64 o:buf -> i64
+  n = clip_len()
+  d = static CLIP
+  i = 0
+  while off + i < n
+    if i >= len(o)
+      break
+    end
+    o[i] = d[off + i]
+    i += 1
+  end
+  ret n
 endfn
 
 ; ---------------------------------------------------------------- settings and the system
@@ -321,4 +358,19 @@ fn ud_stay w:i64
   if w != 0
     ua_set(w, UA_ASKED, 0)
   end
+endfn
+
+; ---------------------------------------------------------------- the Task Manager
+fn ud_as_peek id:i64 k:i64 -> i64
+  if id < 1
+    ret 0
+  end
+  ret as_get(id, k)
+endfn
+
+fn ud_agx_report o:buf max:i64 -> i64
+  if max < 0
+    ret 0
+  end
+  ret agx_report(o, imin(max, len(o)))
 endfn

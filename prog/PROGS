@@ -11,3 +11,6 @@ mixer  A_MIX   st,sy  -  30  apps/settings.p apps/mixer.p
 disk      A_DISK  fr,op  /                    60  apps/files.p apps/disk.p
 calendar  A_CAL   fr,fw  /home/neo/Documents  0   apps/files.p apps/calendar.p
 notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p apps/files.p apps/notes.p
+editor    A_EDIT  fr,fw        /   10  apps/files.p apps/editor.p
+files     A_FILES fr,fw,op     /   10  apps/files.p
+taskmgr   A_TASK  fr,sy,ag     /   6   apps/settings.p apps/taskmgr.p
