@@ -71,7 +71,7 @@ check('"square" and "pill" set the corners', r[6]['corner'] == 1 and r[7]['corne
 
 r = looks('make it red', 'make it green', 'lava', 'marble and gold')
 check('the hue turns the short way and the colours follow it', all(turn(lch(x['accent'])[2], x['hue']) <= 6 for x in r[:2]), [(x['hue'], lch(x['accent'])) for x in r[:2]])
-check('"lava" brings the lava background back, "marble" the stone, which is pale', r[2]['scene'] == 0 and r[2]['theme'] == 1 and r[3]['theme'] == 2 and r[3]['dark'] == 0, r[3])
+check('"lava" brings the lava background back, "marble" the stone, which is pale', r[2]['scene'] == 0 and r[2]['theme'] == 0 and r[3]['theme'] == 2 and r[3]['dark'] == 0, r[3])
 
 # every hue, dark and light, strong and weak: the colour is the one asked for and everything can be read
 bad = []

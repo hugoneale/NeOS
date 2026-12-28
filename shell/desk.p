@@ -59,6 +59,13 @@ endfn
 
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
 fn bar_ink -> i64
+  if th_soda() != 0
+    if lk(LK_BAR) < 0
+      if ss_get(S_CONTRAST) == 0
+        ret th_ink()
+      end
+    end
+  end
   if ss_get(S_THEME) == TH_MARBLE
     if gget(G_STAGE) == ST_DESK
       ret th_ink()
@@ -72,6 +79,11 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   a = 150
   if ss_get(S_THEME) == TH_CLEAN
     tint = 0x6a4a52
+  end
+  ; Soda Fluid: pale frost, about two thirds solid, with dark writing
+  if th_soda() != 0
+    tint = 0xfff6f5
+    a = 176
   end
   ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
   if lk(LK_BAR) >= 0
@@ -120,7 +132,11 @@ fn desk_tick
 endfn
 
 ; ---------------------------------------------------------------- the top bar: the app and its menus; the Hive and the system's state
-const BARY 10
+const BARY0 10
+; the top bar's place: a film may hold it a little above (shell/flow.p)
+fn bary -> i64
+  ret BARY0 - fl_bar_dy()
+endfn
 const BARH 48
 fn desk_topleft
   fb = static FB
@@ -137,12 +153,12 @@ fn desk_topleft
     end
   end
   W = gget(G_W)
-  desk_bar(BARX, BARY, W - 2 * BARX, BARH)
+  desk_bar(BARX, bary(), W - 2 * BARX, BARH)
   mx = static MX
-  brand(BARX + 18, BARY + 7, 0)
-  ux_hit(UX_MENUT, BARX, BARY, 72, BARH)
+  brand(BARX + 18, bary() + 7, 0)
+  ux_hit(UX_MENUT, BARX, bary(), 72, BARH)
   mx.u64[0] = BARX
-  r = t_btn(BARX + 80, BARY + 14, k, ink)
+  r = t_btn(BARX + 80, bary() + 14, k, ink)
   x = BARX + 80 + utw(F_BTN, k) + 11
   open = gget(G_MENU)
   for m 1 6
@@ -150,10 +166,10 @@ fn desk_topleft
     mw = utw(F_BODY, nm) + 24
     mx.u64[m] = x
     if open == m + 1
-      rrect(x, BARY + 7, mw, 34, pk(8, ink, 50))
+      rrect(x, bary() + 7, mw, 34, pk(8, ink, 50))
     end
-    r = t_body(x + 12, BARY + 14, nm, ink)
-    ux_hit(UX_MENUT + m, x, BARY + 4, mw, 40)
+    r = t_body(x + 12, bary() + 14, nm, ink)
+    ux_hit(UX_MENUT + m, x, bary() + 4, mw, 40)
     x += mw
   end
   ; the virtual screens show once a second one is in use: Window > Next screen, or Super+Ctrl with an arrow
@@ -168,35 +184,35 @@ fn desk_topleft
     for n 0 count
       bx = x + n * 34
       if n == now
-        rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 235))
-        v = dnum(F_SMALL, bx + 12, BARY + 15, n + 1, 0x4a2a34)
+        rrect(bx + 3, bary() + 10, 26, 28, pk(8, ink, 235))
+        v = dnum(F_SMALL, bx + 12, bary() + 15, n + 1, 0x4a2a34)
       else
-        rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 40))
-        v = dnum(F_SMALL, bx + 12, BARY + 15, n + 1, ink)
+        rrect(bx + 3, bary() + 10, 26, 28, pk(8, ink, 40))
+        v = dnum(F_SMALL, bx + 12, bary() + 15, n + 1, ink)
         if wm_screen_used(n) != 0
-          rrect(bx + 12, BARY + 41, 8, 3, pk(1, ink, 235))
+          rrect(bx + 12, bary() + 41, 8, 3, pk(1, ink, 235))
         end
-        ux_hit(UX_SCR + n, bx, BARY + 8, 32, 34)
+        ux_hit(UX_SCR + n, bx, bary() + 8, 32, 34)
       end
     end
     x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
   if full == 1
-    rrect(x, BARY + 6, 150, 36, pk(10, th_card(), 200))
-    draw_winbtns(fb, x, BARY + 5, 140)
-    ux_hit(UX_WMIN, x + 10, BARY + 7, 42, 34)
-    ux_hit(UX_WMAX, x + 56, BARY + 7, 42, 34)
-    ux_hit(UX_WCLOSE, x + 100, BARY + 7, 40, 34)
+    rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
+    draw_winbtns(fb, x, bary() + 5, 140)
+    ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)
+    ux_hit(UX_WMAX, x + 56, bary() + 7, 42, 34)
+    ux_hit(UX_WCLOSE, x + 100, bary() + 7, 40, 34)
   end
 endfn
 
 ; one round place of the right-hand row, 40 px wide, lit while what it opens is open
 fn bar_spot id:i64 cx:i64 on:i64
   if on != 0
-    rrect(cx - 18, BARY + 6, 36, 36, pk(10, bar_ink(), 56))
+    rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), 56))
   end
-  ux_hit(id, cx - 20, BARY + 4, 40, 40)
+  ux_hit(id, cx - 20, bary() + 4, 40, 40)
 endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
@@ -401,7 +417,7 @@ fn desk_topright
   ink = bar_ink()
   fb = static FB
   W = gget(G_W)
-  cy = BARY + BARH / 2
+  cy = bary() + BARH / 2
   om = gget(G_MENU)
   r0 = W - BARX
   mx = static MX
@@ -525,7 +541,7 @@ fn desk_bottom
   mut = th_muted()
   W = gget(G_W)
   H = gget(G_H)
-  y = H - TASKBAND + 3
+  y = H - TASKBAND + 3 + fl_bar_dy()
   mx0 = dock_mx()
   desk_bar(mx0, y, W - 2 * mx0, 58)
   mxp = gget(G_MX)

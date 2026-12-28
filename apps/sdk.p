@@ -85,8 +85,14 @@ endfn
 ; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one
 fn ss_put k:i64 v:i64
   t = static SETS
+  ; Lava plasma (1) was the lamp with lava in it. The lamp now holds soda, so whoever asks for 1 gets Soda Fluid
+  if k == S_THEME
+    if v == 1
+      v = 3
+    end
+  end
   if k == S_DARK
-    if t.u64[S_THEME] == 2
+    if t.u64[S_THEME] >= 2
       v = 0
     end
   end
@@ -95,10 +101,39 @@ fn ss_put k:i64 v:i64
     lk_acc_off()
   end
   if k == S_THEME
-    if v == 2
+    if v >= 2
       t.u64[S_DARK] = 0
     end
   end
+endfn
+
+; Soda Fluid (theme 3, docs/DESIGN.md section 0): a pale room, pale frost and dark writing on every screen, also before the desktop
+fn th_soda -> i64
+  if ss_get(S_THEME) == 3
+    ret 1
+  end
+  ; setup, sign-in, the installer and start-up stand in the soda room whatever the theme: the other backgrounds are for the desktop
+  if gget(G_STAGE) != ST_DESK
+    ret 1
+  end
+  ret 0
+endfn
+; what stands behind large writing on the wallpaper to lift it: a dark echo over the lava, a pale one in the room
+fn wall_back -> i64
+  if th_soda() != 0
+    ret 0xfffaf9
+  end
+  ret 0x14050a
+endfn
+; writing and glyphs that stand on the wallpaper's shade or on smoky glass: white over the lava, ink in the pale room
+fn on_wall c:i64 -> i64
+  if th_soda() == 0
+    ret c
+  end
+  if c == 0xffffff
+    ret 0x300f12
+  end
+  ret 0x664850
 endfn
 
 fn sets_init
@@ -108,7 +143,8 @@ fn sets_init
   end
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
-  t.u64[S_THEME] = 1
+  t.u64[S_THEME] = 3
+  t.u64[S_ACC] = 9
   t.u64[S_DARK] = 0
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
@@ -214,6 +250,9 @@ fn th_acc -> i64
   end
   if a == 8
     c = 0xc8102e
+  end
+  if a == 9
+    c = 0xc43d4e
   end
   ret c
 endfn

@@ -7,6 +7,57 @@ The target is Hugo's Milestone 2 pictures (app drawer, Hive panel, System resour
 files under `neos-design/`. **When this page and a picture disagree, the picture wins** and this page is corrected. Section 15 says
 what is not built yet.
 
+## 0. The Soda Fluid theme
+
+Soda Fluid is the theme NeOS starts with (`TH_SODA` in `shell/theme.p`). Its colours, pale bars, frost and dark writing are built on every
+screen from start-up to the desktop, over the live glass and soda (`shell/soda.p`, docs/GPU.md); section 15 says what exists. Where this
+section and a later one disagree about colour, bars, glass or the background, this section describes Soda Fluid and the later one Lava clean
+and Marble gold, which can still be chosen in Personalise. Lava plasma is gone: its lamp now holds the soda. Setup, sign-in, the installer
+and start-up stand in the soda room whatever the theme.
+Layout, spacing, type sizes, components, words and accessibility rules below do not change.
+
+**What it should feel like.** A pale, quiet room with one piece of thick clear glass in it, part filled with pink soda whose bubbles rise.
+Everything in front is light pink frost with dark ink. Nothing is dark except the words.
+
+### The background
+
+| part | rule |
+|---|---|
+| shape | the NeOS infinity knot as a tube of thick clear glass, standing still |
+| glass | clear, no tint, index 1.5, wall about a quarter to a third of the tube radius; light bends at every surface (Snell), reflects by Fresnel, and total inner reflection is kept |
+| soda | translucent coral, about #F08078 where deep and paler where thin; index 1.33; it fills the tube to a level a little over half the knot's height, with a free surface |
+| bubbles | small spheres in the soda, most under 6 px, a few up to 14 px on a 1080 screen; they rise, and mirror the room at glancing angles |
+| room | wall #F7E0DE with a lighter pool behind the knot, floor a shade deeper with faint rings, a soft shadow and a pink light patch under the glass |
+| light | soft white from the upper left and above; darker cards out of view at both sides, so the glass has edges |
+| effort | the glass is traced once and kept; each frame only the soda and bubbles are added up. Under a solid window nothing is drawn (section 10) |
+
+### Frost and colour
+
+| role | value | use |
+|---|---|---|
+| room | #F4DEDE | what shows where nothing is drawn |
+| bar frost | white-pink, 60 to 74 % opaque, blur 30 | the top bar and the dock: **light, with ink text**, no longer dark |
+| window frost | #FFF7F6 at 58 % by the title, #FFFAFA at 80 % and more where people read | windows, panels, the drawer |
+| sheet | #FFFDFD at 62 to 92 % | content areas, fields, buttons |
+| ink | #300F12 | text and line icons, on every frost |
+| muted | #664850 | secondary text |
+| edge | #E6D3D6 | the thin edge of fields and buttons |
+| rim | #FFFFFF, 1 px outside and 1.5 px along the top inside | every floating surface: this is what makes it read as glass |
+| shadow | rgb(140,60,70) at 14 to 36 % | all shadows are warm rose, never black |
+| accent | #C43D4E (white on it is 4.9:1) | the one filled button, the close disc, focus |
+| logo | #C8102E, bare | the flat crimson mark stands bare on bars and sheets, since both are light now |
+
+- Purpose colours (section 6) keep their tints and inks. On pink frost a card sits on a sheet, never straight on the frost.
+- Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
+- A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
+- Dark mode of Soda Fluid is not designed yet. Until it is, Soda Fluid is light only, and a dark look asked for there brings the Lava look with it.
+
+### Objects with depth
+
+Soft 3D objects (app icons, illustrations in empty states and in setup) are lit like the room: light from the upper left, a warm rose shadow,
+pastel bodies, one white highlight. They come from the pastel 3D icon pack, not from this page. A 3D object never carries text, and it sits on
+frost or a sheet with a rim, so it reads as resting on glass.
+
 ## 1. What NeOS should feel like
 
 Frosted, warm-white glass floating over a slow lava lamp. The lava carries the personality. Everything in front of it is light,
@@ -368,6 +419,8 @@ Agents may restyle and replace parts of the interface, within these limits.
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |
 | Battery level, temperature, fan | to build: needs drivers, and shows no number until then |
+| Soda Fluid theme (section 0): pale room, pale frost, light bars, dark writing | built, on every screen; the start-up terminal stays dark |
+| The soda glass in the background of Soda Fluid | built (`shell/soda.p`); `SODA_LIVE 0` in `shell/theme.p` shows a painted room in its place |
 | Media Player, Music, Weather, Mail, App Store, web search | to build |
 
 ## 16. Where these rules come from

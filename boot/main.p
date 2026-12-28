@@ -979,18 +979,27 @@ fn build_static scr:i64 !hw
     call bed_static
   end
   if eq scr SC_NEOS
-    ; the plain warm white of the Lava Lamp Liquid render
+    ; the dark that start-up rises out of (shell/flow.p)
     n = mul SW SH
     for i 0 n
-      st32 fb i 0xf8f3f2
+      st32 fb i 0
     end
   end
   if eq scr SC_OFF
+    dk = call fl_dark
     act = call sget S_ACT
-    if eq act 2
-      call msg_static T_REBOOT T_BYE
+    if ne dk 0
+      ; the shell's own film of leaving has ended in the dark: nothing more to say
+      n = mul SW SH
+      for i 0 n
+        st32 fb i 0
+      end
     else
-      call msg_static T_POWEROFF T_BYE
+      if eq act 2
+        call msg_static T_REBOOT T_BYE
+      else
+        call msg_static T_POWEROFF T_BYE
+      end
     end
   end
   if eq scr SC_NODISK
@@ -1101,8 +1110,6 @@ fn draw_dyn scr:i64 ph:i64 !hw
         call shell_draw fb
       end
       call rect 0 0 1920 1080
-    else
-      call neos_frame
     end
   end
 endfn
@@ -1668,11 +1675,12 @@ fn work_step !hw
     t = rdtsc
     t = sub t t0
     t = shr t NEOS_TS
-    if gt t 760
-      ; the lava-lamp start-up dissolves into the desktop
+    if ge t 0
+      ; the shell plays the start-up itself, over its live background (shell/flow.p), out of the dark
       call shell_init
       call pst_boot
-      call xfade_start
+      call xfade_init
+      call fl_begin FL_START
       call sset S_SHELL 1
       call sset S_FORCE 1
     end
@@ -2006,6 +2014,11 @@ fn neboot_main -> i64 !hw
       end
       call sset S_ACT act
       call sset S_TMR 0
+      dk = call fl_dark
+      if ne dk 0
+        ; the film has been shown: off within a few ticks
+        call sset S_TMR 36
+      end
       call sset S_SCR SC_OFF
     end
     t = call ms_now
