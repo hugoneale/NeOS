@@ -103,7 +103,7 @@ endfn
 
 fn ip_steps x:i64 y:i64 st:i64
   brand(x + 24, y + 26, 1)
-  ws_t(F_SUB, x + 92, y + 33, T_NEOS, 0xffffff)
+  ws_t(F_SUB, x + 92, y + 33, T_NEOS, on_wall(0xffffff))
   kp = ip_get(IP_KEEP)
   for i 0 6
     ry = y + 104 + i * 50
@@ -126,23 +126,23 @@ fn ip_steps x:i64 y:i64 st:i64
       ws_t(F_BODY, x + 62, ry + 11, nm, 0xa08a8e)
     else
     if i == st
-      rrect(x + 14, ry, WS_SIDE - 28, 42, pk(10, 0xffffff, 40))
+      rrect(x + 14, ry, WS_SIDE - 28, 42, pk(10, on_wall(0xffffff), 40))
       rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 256))
       z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0x7a1022)
-      ws_t(F_BTN, x + 62, ry + 11, nm, 0xffffff)
+      ws_t(F_BTN, x + 62, ry + 11, nm, on_wall(0xffffff))
     else
       if i < st
         rrect(x + 24, ry + 9, 24, 24, pk(12, 0xf0c3c9, 256))
         ic(52, x + 28, ry + 13, 16, 0x5a0f1c)
       else
-        rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 44))
-        z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0xffffff)
+        rrect(x + 24, ry + 9, 24, 24, pk(12, on_wall(0xffffff), 44))
+        z = dnum(F_SMALL, x + 32, ry + 11, i + 1, on_wall(0xffffff))
       end
-      ws_t(F_BODY, x + 62, ry + 11, nm, 0xf0dfe2)
+      ws_t(F_BODY, x + 62, ry + 11, nm, on_wall(0xf0dfe2))
     end
     end
   end
-  ws_t(F_TINY, x + 24, y + WS_H - 40, T_IP_FOOT, 0xf0dfe2)
+  ws_t(F_TINY, x + 24, y + WS_H - 40, T_IP_FOOT, on_wall(0xf0dfe2))
 endfn
 
 ; "Disk 1, SATA disk, 128 GiB" from x; returns where it ends
@@ -219,7 +219,9 @@ fn ip_draw
   mut = th_muted()
   ux_clear()
   cur_clear()
-  veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | 0x14050a)
+  if th_soda() == 0
+    veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | 0x14050a)
+  end
   x = ws_x()
   y = (H - WS_H) / 2
   raise(x, y, WS_W, WS_H, 24, 4)

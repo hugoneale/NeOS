@@ -626,10 +626,10 @@ fn tv_draw
   W = gget(G_W)
   H = gget(G_H)
   ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - TASKBAND)
-  veil(0, 0, W, H - TASKBAND, 0, (190 << 40) | (190 << 24) | 0x14050a)
+  veil(0, 0, W, H - TASKBAND, 0, (190 << 40) | (190 << 24) | wall_back())
   n = tv_count()
   if n == 0
-    utc(F_ROWT, F_ROWT_ASC, W / 2, H / 3, T_TV_EMPTY, 0xffffff)
+    utc(F_ROWT, F_ROWT_ASC, W / 2, H / 3, T_TV_EMPTY, on_wall(0xffffff))
   end
   if n != 0
     cols = imin(n, imax((W - 80) / 348, 1))

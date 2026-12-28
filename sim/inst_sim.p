@@ -85,7 +85,7 @@ fn main -> i64 !os
       call fx_init w h
       fb = static FB
       call gl_frame 0
-      call lv_draw fb 0
+      call wall_still fb
       call ip_draw
       call ux_draw fb
       call emit_ppm fb
