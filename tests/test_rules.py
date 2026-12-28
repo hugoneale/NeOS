@@ -29,7 +29,7 @@ ok(2, 'a draft that has not passed the test gate is not staged, even when the us
 ok(2, 'a draft changed after the gate is refused at staging', 'changed after the gate' in R[120])
 ok(2, 'staging waits for the user: a no stages nothing, a yes stages it for the inactive slot', V[121] == 0 and 'staged for the inactive slot' in R[122] and V[123] > 1000)
 ok(2, 'a package whose contents do not match its hash is refused after approval too', V[82] == 0 and 'does not match its SHA-256' in R[81])
-ok(2, 'the trial start, the signed update and the repair from the disc have their tests in the build (tests/test_slots.py, test_update.py, test_repair.py, each a group on every change)', all(os.path.exists('tests/' + t) and t in src('.github/workflows/test.yml') for t in ('test_slots.py', 'test_update.py', 'test_repair.py')))
+ok(2, 'the trial start, the signed update and the repair from the disc have their tests in the build (tests/test_slots.py, test_update.py, test_repair.py, each a group on every change)', all(os.path.exists('tests/' + t) and t in open('.github/workflows/test.yml').read() for t in ('test_slots.py', 'test_update.py', 'test_repair.py')))
 still_open(2, 'packages are not signed yet (roadmap 5.11), and an agent\'s staged draft ends in memory, not in the second slot')
 
 ok(3, 'an agent is refused a tool two levels above its mandate, and any tool of another agent', V[20] == 2 and V[21] == 4)
