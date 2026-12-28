@@ -107,11 +107,13 @@ NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/
 net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
 ok(7, 'outside the network service and the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
-# the kernel links to two services: the network from netcli.p, the disk service from blkcli.p, which names /run/disk and never /run/net
+# the kernel links to three services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
+# volsrv.p. Only netcli.p names /run/net
 NETNAME = '0x74656e2f6e75722f'
 named = [f for f in CODE if NETNAME in src(f)]
 ok(7, 'requests reach the network service from one file, the kernel\'s client (links: %s; names the network service: %s)' % (', '.join(asks), ', '.join(named)),
-   asks == ['kernel/blkcli.p', 'kernel/netcli.p'] and named == ['kernel/netcli.p'] and 'nc_rpc' not in src('kernel/blkcli.p'))
+   asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
+   and not any('nc_rpc' in src(f) for f in asks if f != 'kernel/netcli.p'))
 grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
           if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]
 ok(7, 'no program is given the right to link to a service: nothing in the system grants one (%s)' % '; '.join(grants), not grants)

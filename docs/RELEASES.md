@@ -65,8 +65,11 @@ Engram memories or brain signals, and nothing outside the four running builds st
   again: `tests/test_os_disk.py` writes a file while the service is ended three times, and every block is right, also after a
   restart. A stopped kernel still leaves its record on such a drive: it keeps the drivers for that one moment and writes the
   sector itself (`tests/test_reports.py nvme`).
-* **Not yet:** the sealed volume and the file system, IDE, USB, input and sound are still in the kernel. The agents do not
-  write reports in the common format yet.
+* **The file system as a service** (roadmap 3.4, third part): NeFS and the calls on paths run in a third process. The drive's
+  key stays in the kernel, which unseals single blocks for it. When the service ends, the kernel's side mounts again, reopens
+  the open files where they were and asks again; the same test ends it three times while a file is written. In QEMU a write
+  through the whole chain takes about 1.8 times as long as inside the kernel.
+* **Not yet:** IDE, USB, input and sound are still in the kernel. The agents do not write reports in the common format yet.
 
 ### Release 6, first half (in progress)
 

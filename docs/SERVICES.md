@@ -1,13 +1,15 @@
-# Services: the network and the disk controllers outside the kernel
+# Services: the network, the disk controllers and the file system outside the kernel
 
 A service is a program in ring 3, in its own address space, that owns one kind of device and answers requests for it. The kernel
 starts it from an image that came with the system, gives it exactly its device and its name, and starts it again when it ends.
-There are two. The network: the adapter's driver and the whole stack run in `svc/net.p`. The disk controllers: the drivers for
-virtio-blk, AHCI and NVMe run in `svc/disk.p`. The NeOS image has no code for either in the kernel besides the client that asks.
+There are three. The network: the adapter's driver and the whole stack run in `svc/net.p`. The disk controllers: the drivers
+for virtio-blk, AHCI and NVMe run in `svc/disk.p`. The file system: NeFS, its journal and the calls on paths run in
+`svc/files.p`, which drives no device. While the system runs, the kernel's part in each is the client that asks.
 
 Roadmap step 3.4. Its check, "kill the network service: it restarts, and nothing else stops", is `tests/test_services.py` (the
 kernel alone, on four adapters) and `tests/test_os_services.py` (the booted desktop, from the Terminal). For the disk service
-it is `tests/test_os_disk.py`: the service is ended in the middle of requests while a file is written, and nothing is lost.
+and the files service it is `tests/test_os_disk.py`: each is ended in the middle of requests while a file is written, and
+nothing is lost.
 
 ## Map of the code
 
@@ -21,13 +23,16 @@ it is `tests/test_os_disk.py`: the service is ended in the middle of requests wh
 | `svc/net.p` | the network service: start the adapter, lease an address, then answer requests and poll |
 | `svc/disk.p` | the disk service: find the controllers, then read and write sectors when asked |
 | `kernel/blkcli.p` | the disk service as the block layer sees it; asks again when the service was started anew |
+| `svc/files.p` | the files service: NeFS and the calls on paths and open files, on blocks the kernel unseals for it |
+| `kernel/volsrv.p` | the kernel thread that is the sealed volume for the files service: one block in, one block out |
+| `kernel/vfscli.p` | the file system as the shell's thread sees it, with the names of `kernel/vfs.p`; mounts and reopens after a restart |
 | `kernel/blkdrv.p` | the same drivers called directly, where they still run in one program with the block layer: the kernel of the tests and the installer |
 | `svc/SVCS`, `tools/build_svcs.sh`, `svc/gen.py` | which services there are, how each is built, and how it gets into the image (`build/svcgen.p`) |
 
 ## What a service is given
 
 A process starts with nothing. `svc_start` gives a service two things: one PCI class it may drive (`udev_grant`), and the name it
-answers to (`/run/net`, `/run/disk`). Everything else it has to ask for:
+answers to (`/run/net`, `/run/disk`, `/run/files`; the files service gets no device class). Everything else it has to ask for:
 
 | Number | Call | Answer |
 |---|---|---|
@@ -73,7 +78,7 @@ After a restart the old connections are gone, as when a cable is pulled. `nc_epo
 forgets its sockets and opens them again (`ln_lost`).
 
 In the Terminal: `services` shows both services and how often each was started again, `services crash` ends the network
-service by a real fault, `services crash disk` the disk service.
+service by a real fault, `services crash disk` the disk service, `services crash files` the files service.
 
 ## The disk service
 
@@ -111,6 +116,36 @@ every use of it while the system runs.
 Owed: every chunk of 8 KiB is one round trip between two processes where it used to be a function call, and that has not been
 measured yet.
 
+## The files service
+
+**Who holds the key.** The drive's key and everything that uses it stay in the kernel (`kernel/vol.p`). The files service is
+NeFS (`kernel/nefs_blk.p`, `kernel/nefs.p`) and the calls on paths (`kernel/vfs.p`), the sources `tests/test_storage.py` and
+`tests/test_vfs.py` run inside the kernel, built as a process. Where that code calls `vol_read` and `vol_write`, the service
+asks: a kernel thread (`vol_thread`, `kernel/volsrv.p`) links to `/run/files`, says that it is the volume, and from then on
+unseals one block into the service's memory or takes one from there, seals it and writes it. So the service sees the files in
+the clear, which is its work, and never the key, a password or another program's memory. A fault in the largest and most
+intricate code that used to be in the kernel now ends one process.
+
+**Asking it.** `kernel/vfscli.p` has every call the shell's thread used (`vfs_open`, `vfs_read`, `vfs_write`, `vfs_stat`,
+`vfs_readdir`, `vfs_rename` and so on) under its old name, each one request. Paths and contents go through a transfer buffer of
+64 KiB in the service, copied by the kernel. Nothing above changed: the apps' tree, saving it (`shell/persist.p`), and the file
+calls 12 to 15 of programs all still run on the shell's thread and call the same names.
+
+**When it ends.** The client keeps, for each open file, its path, how it was opened and where it is at. When the service is
+gone, the caller waits; the watcher starts a new one, the volume links to it, the client mounts again (which replays the
+journal), opens the open files again at their places, and asks again. Every change is one journal transaction, so it happened
+whole or not at all, and a write at a known place can be asked twice. `tests/test_os_disk.py` writes 440 KiB while the service
+is ended three times in the middle of a request, reads every block back, crashes it from the Terminal (`services crash files`),
+and checks the file again after a restart of the machine.
+
+**The chain.** A write from the shell is now: shell's thread, files service, volume thread, disk service, and back. Measured
+in QEMU without hardware virtualization, two processors, virtio-blk: 768 KiB written and synced in 2.3 s through the services
+against 1.3 s on the branch this is based on, with everything in the kernel; read back in 0.11 s against 0.06 s. So about 1.8
+times slower there. It has not been measured on a real machine.
+
+Not moved with it: unlocking, changing the password and the recovery key, and sealing a fresh drive are the kernel's
+(`kernel/vol.p`, NeBoot) and the installer's. The installer and the kernel of the tests keep the file system inside.
+
 ## What this does and does not give
 
 * A fault in the driver or the stack (a wrong pointer, an endless loop, a frame from the network that makes it stumble) ends one
@@ -119,9 +154,9 @@ measured yet.
   device's ports or registers, and cannot move its device.
 * **Not given:** a device that may write memory by itself can be told by its driver to write anywhere. Only an IOMMU stops that,
   and NeOS does not program one yet. A driver out here is safe against its own mistakes, not against being taken over.
-* **Not moved yet:** the sealed volume and the file system; USB, input, sound and graphics. They are still in
-  the kernel. The sealed volume holds the drive's key and NeBoot unlocks it before anything else runs, so files need more than
-  a move: who holds the key has to be decided first.
+* **Not moved:** the sealed volume, by choice: the key stays in the kernel. **Not moved yet:** legacy IDE, USB, input, sound
+  and graphics.
+* The kernel has four link ends of its own and uses all four now (network, disk, files, volume). The next service needs more.
 * **Not in the service:** the virtual Wi-Fi radio and TLS. Both are still built and tested inside the kernel
   (`tests/test_wifi.py`, `tests/test_tls.py`); nothing in the desktop uses them yet.
 * A connect, a send and a name lookup still wait inside the service, so they hold up other callers for up to a few seconds.
