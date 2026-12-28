@@ -1,18 +1,38 @@
 #!/bin/sh
 # Build the programs that run outside the kernel (prog/PROGS): sources in compact P-Type -> build/prog/<name>.bin, and build/proggen.p, which
 # carries them in the NeOS image; the shell writes them to /apps on the drive (shell/usrwin.p).
+# A program is the desktop's own SDK and app source (apps/sdk.p, apps/<name>.p) on top of prog/sdk.p, which replaces what the desktop
+# does itself by drawing-list entries and calls to the desktop. Needs the generated texts of the image (tools/build-os.sh runs this).
 set -e
 cd "$(dirname "$0")/.."
 PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build/prog
-grep -v '^#' prog/PROGS | while read name srcs; do
+python3 tools/gendesk.py prog > build/prog/desk.p
+# the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
+python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
+  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
+  [ -n "$name" ] || continue
   o=build/prog/$name
-  python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p $srcs
+  if [ "$srcs" = "-" ]; then
+    # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
+    { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
+  else
+    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p $srcs prog/$name.p
+    { echo "target user"; cat $o.texts.p "$PL/lib/uw.p" build/prog/consts.p
+      for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
+      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.all.p
+  fi
+  python3 tools/prog_pick.py $o.all.p $o.one.p
   # the calls that ask the kernel something carry !os, and so does everything above them: the build marks them (tools/mark_os.py)
-  { echo "target user"; cat $o.texts.p "$PL/lib/uw.p"; for f in prog/sdk.p $srcs; do python3 "$PL/bin/p" op $f; done; cat prog/rt.p; } > $o.all.p
-  python3 tools/mark_os.py $o.all.p $o.os.p
-  python3 tools/shake.py $o.os.p $o.p
-  "$PC" < $o.p > $o.bin
+  python3 tools/mark_os.py $o.one.p $o.os.p
+  python3 tools/shake.py $o.os.p $o.p > /dev/null
+  if ! "$PC" < $o.p > $o.bin 2> $o.err; then
+    # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)
+    sed -e 's/^static AMEM 67111936$/static AMEM 6291456/' -e 's/^static VD 16777216$/static VD 3145728/' $o.p > $o.small.p
+    "$PC" < $o.small.p > $o.bin || { echo "build_progs: $name failed" >&2; cat $o.err >&2; head -c 600 $o.bin >&2; exit 1; }
+    echo "build_progs: $name built small (old P-Type)" >&2
+  fi
 done
 python3 prog/gen.py > build/proggen.p

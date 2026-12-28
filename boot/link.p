@@ -124,7 +124,7 @@ endfn
 
 fn ln_state st:i64 secs:i64 !hw
   call lnss 2 st
-  now = call net_now
+  now = call nc_now
   t = mul secs 100
   t = add t now
   call lkws 3 t
@@ -276,7 +276,7 @@ endfn
 ; ---------------------------------------------------------------- UDP: finding each other
 fn ln_udp dst:i64 port:i64 n:i64 !hw
   a = call lkm M_UB
-  r = call udp_send dst LN_PORT port a n
+  r = call nc_udp_send dst LN_PORT port a n
 endfn
 
 ; message in M_UB: magic, kind (4 bytes each), then the body
@@ -437,11 +437,11 @@ endfn
 ; ---------------------------------------------------------------- TCP helpers
 ; exactly n bytes to dst within secs seconds; 1 when they came
 fn ln_rx s:i64 dst:i64 n:i64 secs:i64 -> i64 !hw
-  t0 = call net_now
+  t0 = call nc_now
   lim = mul secs 100
   got = 0
   while ult got n
-    now = call net_now
+    now = call nc_now
     dt = sub now t0
     if uge dt lim
       ret 0
@@ -449,7 +449,7 @@ fn ln_rx s:i64 dst:i64 n:i64 secs:i64 -> i64 !hw
     left = sub lim dt
     a = add dst got
     w = sub n got
-    r = call tcp_recv s a w left
+    r = call nc_tcp_recv s a w left
     if le r 0
       ret 0
     end
@@ -459,7 +459,7 @@ fn ln_rx s:i64 dst:i64 n:i64 secs:i64 -> i64 !hw
 endfn
 
 fn ln_tx s:i64 a:i64 n:i64 -> i64 !hw
-  x = call tcp_send s a n
+  x = call nc_tcp_send s a n
   r = 0
   if eq x n
     r = 1
@@ -537,8 +537,7 @@ fn ln_compare s:i64 side:i64 peer:i64 !hw
   mine = 0
   theirs = 0
   loop
-    call net_poll
-    now = call net_now
+    now = call nc_now
     until_ = call lkw 3
     if ge now until_
       call ln_fail 5
@@ -574,8 +573,8 @@ fn ln_compare s:i64 side:i64 peer:i64 !hw
       end
     end
     if eq theirs 0
-      av = call tcp_avail s
-      cs = call tcp_state s
+      av = call nc_tcp_avail s
+      cs = call nc_tcp_state s
       if ne av 0
         i = call lkm M_IN
         x = call ln_rx s i 1 3
@@ -610,7 +609,7 @@ fn ln_compare s:i64 side:i64 peer:i64 !hw
       if lt r 0
         call ln_fail 4
       else
-        ip = call tg s 2
+        ip = call nc_tcp_peer s
         call lkps r 1 ip
         call lkws 8 r
         call ln_state DV_PAIRED 0
@@ -666,7 +665,7 @@ endfn
 ; this device asks the found device at ip
 fn ln_pair_ask ip:i64 !hw
   call ln_wipe
-  s = call tcp_connect ip LN_PORT
+  s = call nc_tcp_connect ip LN_PORT
   if lt s 0
     call ln_fail 1
     ret
@@ -699,7 +698,7 @@ fn ln_pair_ask ip:i64 !hw
       call ln_compare s 0 p2
     end
   end
-  call tcp_close s
+  call nc_tcp_close s
   call ln_wipe
 endfn
 
@@ -1012,7 +1011,7 @@ endfn
 ; this device connects to row r and both say what they have
 fn ln_talk r:i64 !hw
   ip = call lkpg r 1
-  s = call tcp_connect ip LN_PORT
+  s = call nc_tcp_connect ip LN_PORT
   ok = 0
   if ge s 0
     call ln_eph
@@ -1047,7 +1046,7 @@ fn ln_talk r:i64 !hw
       ok = call ln_hear s r
     end
     call ln_sent r ok
-    call tcp_close s
+    call nc_tcp_close s
     call ln_wipe
   end
   if ne ok 0
@@ -1098,7 +1097,7 @@ fn ln_serve s:i64 !hw
   end
   if ne ok 0
     call ln_alive row
-    ip = call tg s 2
+    ip = call nc_tcp_peer s
     call lkps row 1 ip
     ok = call ln_say_all s row
     call ln_sent row ok
@@ -1149,29 +1148,35 @@ fn ln_request !hw
   end
 endfn
 
+; the network service was started again: the sockets this side remembers went with the old one
+fn ln_lost !hw
+  call lkws 0 0
+  call lkws 1 0
+endfn
+
 fn ln_sockets on:i64 !hw
   u = call lkw 0
   l = call lkw 1
   if ne on 0
     if eq u 0
-      x = call udp_open LN_PORT
+      x = call nc_udp_open LN_PORT
       x = add x 1
       call lkws 0 x
     end
     if eq l 0
-      x = call tcp_listen LN_PORT
+      x = call nc_tcp_listen LN_PORT
       x = add x 1
       call lkws 1 x
     end
   else
     if ne u 0
       u = sub u 1
-      call udp_close u
+      call nc_udp_close u
       call lkws 0 0
     end
     if ne l 0
       l = sub l 1
-      call tcp_close l
+      call nc_tcp_close l
       call lkws 1 0
     end
   end
@@ -1180,7 +1185,7 @@ endfn
 ; one round; 1 while the network thread should come back soon
 fn ln_round !hw -> i64
   up = call lns 6
-  my = call net_get 0
+  my = call nc_cached 1
   if eq up 0
     ret 0
   end
@@ -1190,7 +1195,7 @@ fn ln_round !hw -> i64
   call ln_identity
   call ln_request
   st = call lns 2
-  now = call net_now
+  now = call nc_now
   until_ = call lkw 3
   timed = 0
   if eq st DV_SHOWN
@@ -1227,12 +1232,12 @@ fn ln_round !hw -> i64
   ba = addr b
   if ge us 0
     for i 0 8
-      n = call udp_recv us ba 512 0
+      n = call nc_udp_recv us ba 512 0
       if lt n 0
         break
       end
-      ip = call udp_peer us 0
-      port = call udp_peer us 1
+      ip = call nc_udp_peer us 0
+      port = call nc_udp_peer us 1
       call ln_udp_in n ip port
     end
   end
@@ -1240,7 +1245,7 @@ fn ln_round !hw -> i64
   l = call lkw 1
   l = sub l 1
   if ge l 0
-    cs = call tcp_state l
+    cs = call nc_tcp_state l
     if ne cs TS_LISTEN
       if ne cs TS_SYNRCVD
         i = call lkm M_IN
@@ -1257,7 +1262,7 @@ fn ln_round !hw -> i64
             call ln_serve l
           end
         end
-        call tcp_close l
+        call nc_tcp_close l
         call lkws 1 0
         ret 1
       end
@@ -1353,46 +1358,3 @@ fn ln_waiting r:i64 -> i64
   ret v
 endfn
 
-; no lease: an address of its own on this cable (RFC 3927, 169.254.x.y from the hardware address), so that two devices with nothing
-; but a cable between them can talk. It asks whether somebody has it first. The status stays "without an address": this is no internet.
-fn ln_ownaddr !hw
-  m = call nic_get 2
-  for t 0 8
-    h = mul m 0x9e3779b1
-    h = add h t
-    h = mul h 0x9e3779b1
-    ; the top bits: the lower ones do not depend on the end of the hardware address, the part that differs between two cards alike
-    h = shr h 48
-    a = and h 0xff
-    b = shr h 8
-    b = and b 0xff
-    b = urem b 254
-    b = add b 1
-    ip = shl b 8
-    ip = or ip a
-    ip = or ip 0xa9fe0000
-    call net_set 0 0
-    call net_set 1 0xffff0000
-    call net_set 2 0
-    call arp_send 1 0 ip
-    x = 0
-    t0 = call net_now
-    loop
-      call net_poll
-      x = call arp_lookup ip
-      now = call net_now
-      dt = sub now t0
-      if ne x 0
-        break
-      end
-      if ugt dt 50
-        break
-      end
-      call sched_sleep 2
-    end
-    if eq x 0
-      call net_set 0 ip
-      break
-    end
-  end
-endfn

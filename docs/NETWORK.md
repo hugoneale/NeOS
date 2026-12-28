@@ -1,5 +1,9 @@
 # NeOS networking (N1-N6)
 
+**Where it runs.** In the NeOS image the adapter's driver and the stack are a service outside the kernel (`svc/net.p`,
+[SERVICES.md](SERVICES.md)); the desktop asks it through `kernel/netcli.p`. The stand-alone kernel still builds the same sources
+into itself for the tests below, and `tests/test_services.py` runs them as the service on the same four adapters.
+
 All of it is P-Type, built by the self-hosted compiler with the rest of the kernel (`kernel/PARTS`). The stack is
 single-threaded and poll-driven: one thread owns it and calls `net_poll` (every blocking call does). Tests run in
 QEMU, `python3 tests/test_net.py`, once per adapter.
@@ -40,8 +44,8 @@ never polls, so a frame under construction is never overwritten.
 ## Shell tray
 
 `net_status` returns 0 no adapter, 1 adapter without an address, 2 address leased, 3 the gateway has answered a
-ping. The shell keeps it in `G_NET` (`shell_net_set`); the top bar lights 0, 1, 3 or 4 of its four bars. The loader
-or the future network service calls `shell_net_set` with `net_status`.
+ping. The shell keeps it in `G_NET` (`shell_net_set`); the top bar lights 0, 1, 3 or 4 of its four bars. The network thread
+asks the service twice a second (`nc_status`) and the shell shows what it said last.
 
 ## What the tests prove (QEMU 8.2, user-mode networking, servers on the host)
 

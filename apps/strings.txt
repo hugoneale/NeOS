@@ -18,11 +18,11 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.8 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.9 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.8.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.9.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -106,11 +106,11 @@ EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.8 (neosh). Type help for commands. Left/Right scroll.
+TERM_WELCOME|NeOS Terminal 0.9 (neosh). Type help for commands. Left/Right scroll.
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   look   chat
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -118,10 +118,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.8.0 neosh 0.8 built with P-Type 1.1
+TERM_VER|NeOS 0.9.0 neosh 0.9 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.8.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.9.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -315,9 +315,9 @@ ST_PW_SHORT|Use at least 4 characters
 ST_PW_FIELD|Click a field, then type
 ST_GS|Run Getting Started again
 ST_UPD|Check for updates
-ST_UPD_OK|NeOS 0.8.0 is the newest release.
+ST_UPD_OK|NeOS 0.9.0 is the newest release.
 ST_NAME|NeOS
-ST_VER|Version 0.8.0
+ST_VER|Version 0.9.0
 ST_PTYPE|Built with P-Type 1.1
 ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
 ST_DRIVE|Drive
@@ -375,6 +375,14 @@ RP_DIR|/home/neo/Reports
 RP_REGS|r15 r14 r13 r12 r11 r10 r9  r8  rdi rsi rbp rbx rdx rcx rax 
 T_C_CRASH|crash
 TERM_NOPROG|that window is not a program of its own
+T_C_AGENT|agent
+TERM_AG_USAGE|usage: agent <1 to 5> runs that agent's task. agent last says how it ended. For testing: agent crash, agent spin, agent grab
+TERM_AG_R0|the agent finished its task
+TERM_AG_R1|the agent waits for your answer (Task Manager, Agents)
+TERM_AG_FAULT|the agent's process failed and was ended. The desktop carries on
+TERM_AG_STOP|the agent's process did not keep to its limits and was stopped. The desktop carries on
+TERM_AG_OTHER|the agent did not run its task
+TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
 TK_DESK|NeOS desktop
 TK_NET|Network
 TK_USB|USB devices
@@ -829,3 +837,41 @@ UPD_R5|That update does not fit this drive. Nothing was changed.
 UPD_R6|The update could not be read or written to the end. The system you have is untouched.
 UPD_R7|That update was damaged on the way. Nothing was changed.
 UPD_R8|Updates need NeOS installed on a drive.
+T_C_SERVICES|services
+SVC_NONE|No service is running outside the kernel here.
+SVC_RUN|network  running in its own process. Started again after ending: 
+SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
+SVC_CRASH|Ending the network service by a fault of its own. It starts again by itself.
+SVC_DRUN|disk     running in its own process. Started again after ending: 
+SVC_DDOWN|disk     left down: it ended five times within a minute. Times it was started again: 
+DKT_WROTE|disk test: blocks written 
+DKT_READ|, read back right 
+DKT_ENDS|, times the service was ended in the middle of a request 
+DKT_AGAIN|disk test after a restart: blocks found right 
+DKT_FAGAIN|files test after a restart: blocks found right 
+DKT_FWROTE|files test: blocks written 
+DKT_SPEED|disk speed: 768 KiB written in ticks of 10 ms 
+DKT_SPEED2|, read in 
+SVC_FRUN|files    running in its own process. Started again after ending: 
+SVC_FDOWN|files    left down: it ended five times within a minute. Times it was started again: 
+SVC_FCRASH|Ending the files service by a fault of its own. It starts again by itself.
+SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by itself.
+RP_HEAD_S|NeOS report, format 1\nservice: 
+RP_HEAD_K|NeOS report, format 1\nkernel: 
+RP_HEAD_A|NeOS report, format 1\nagent: 
+RP_K_NAME|NeOS 0.9.0
+RP_S_SELF|it ended by itself
+RP_S_KILLED|it was ended from outside
+RP_S_HUNG|it stopped answering and was ended
+RP_S_AGAIN|\nstarted again, times so far: 
+RP_K_BEFORE|\nthis report was written at the next start; the times are those of the run that stopped
+RP_K_DOUBLE|a fault while handling a fault, most often a stack that ran out
+RP_K_HEAP|its memory pool was damaged, or a piece was given back twice
+RP_K_FRAME|a page of memory was given back twice
+RP_K_OOM|it ran out of memory
+RP_K_SCHED|the scheduler found a thread in a state it cannot be in
+RP_K_STACK|a stack ran out
+RP_K_LOCK|the kernel's lock was misused
+RP_K_OTHER|the kernel stopped itself
+RP_K_REASON|\nreason: 
+RP_K_CALLERS|\ncalled from:

@@ -77,3 +77,11 @@ endfn
 fn agx_think_ticks -> i64
   ret 0
 endfn
+fn agx_fault m:i64
+endfn
+fn agx_proc_last -> i64
+  ret 0
+endfn
+fn agx_last -> i64
+  ret 9
+endfn

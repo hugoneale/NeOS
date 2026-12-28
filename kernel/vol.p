@@ -81,6 +81,14 @@ fn vol_forget !hw
   end
 endfn
 
+; a word of the volume's state (VST): 2 its sectors, 7 the format of its sealing. The file system asks through here, so that
+; it reads the same where the volume is not in its own program (svc/files.p)
+fn vol_word w:i64 -> i64
+  v = static VST
+  r = ld64 v w
+  ret r
+endfn
+
 fn vol_blocks -> i64
   v = static VST
   r = ld64 v 3

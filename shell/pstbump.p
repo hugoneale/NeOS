@@ -85,9 +85,18 @@ const SYS_RKEY 24
 const SYS_SEC 25
 ; an update (boot/upd.p): an app sets 1 to ask for one; then 10 and what came of it (upd_apply)
 const SYS_UPD 26
+; the network service (kernel/svc.p): 0 there is none, 1 running, 2 left down after ending too often; how often it was started
+; again; an app sets SYS_SVCKILL to 1 to end it by a fault of its own, for testing (0 again once that is done)
+const SYS_SVCS 27
+const SYS_SVCR 28
+const SYS_SVCKILL 29
+; the disk service, the same two values; SYS_SVCKILL 2 ends this one. The files service shares them: its state is in bits 8 to
+; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
+const SYS_DSKS 30
+const SYS_DSKR 31
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
-static SYSP 256
+static SYSP 512
 ; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second
 const HIST_N 60
 static SYSH 2880

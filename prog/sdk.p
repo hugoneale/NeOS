@@ -1,81 +1,21 @@
-; prog/sdk.p: the app SDK for a program outside the kernel. It has the functions of apps/sdk.p under the same names, so an app's source
-; (apps/calc.p) builds for either side; here they write entries of a drawing list, which the shell checks and paints (docs/PROGRAMS.md).
-; A program is one window: `win` is always 1, and x y of its origin are 0.
-; The program brings app_init, app_key, app_click, app_draw and app_size.
-const F_BODY 1
-const F_SMALL 2
-const F_ROWT 3
-const F_MONO 4
-const F_H2 5
-const F_BTN 6
-const F_TITLE 7
-const F_WORD 8
-const F_TINY 9
-const PL_WORDS 2048
-static PL 16384
-static PST 1024
+; prog/sdk.p: what lies under the app SDK in a program outside the kernel. The program is built from the same apps/sdk.p and the same
+; app source as the desktop's own copy; the functions here take the place of the desktop's (tools/build_progs.sh keeps the last
+; definition of a name). Painting becomes entries of a drawing list, which the desktop checks and paints (docs/PROGRAMS.md); settings,
+; the look and the clock come with the state the program fetches before it handles anything (ENV); the rest is a call to the desktop
+; (build/prog/desk.p, from prog/desk.txt).
+const PL_WORDS 8192
+static PL 65536
 static PEV 32
-static PX 32
-static PNAME 64
+; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
+; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from
+static PX 128
+; words: see ud_env in shell/deskcalls.p
+static ENV 2048
+const ENV_BYTES 1280
+static PLT 4096
+; the contents of files are with the desktop: this only keeps apps/vfs.p from bringing its 32 MiB along
+static VD 8
 
-fn as_get id:i64 k:i64 -> i64
-  t = static PST
-  ret t.u64[k & 127]
-endfn
-
-fn as_set id:i64 k:i64 v:i64
-  t = static PST
-  t.u64[k & 127] = v
-endfn
-
-fn th_ink -> i64
-  ret 0x1000001
-endfn
-
-fn th_muted -> i64
-  ret 0x1000002
-endfn
-
-fn th_acc -> i64
-  ret 0x1000003
-endfn
-
-fn th_line -> i64
-  ret 0x1000004
-endfn
-
-fn th_card -> i64
-  ret 0x1000005
-endfn
-
-; the accent where it carries text
-fn th_acc_text -> i64
-  ret 0x1000006
-endfn
-
-fn imin a:i64 b:i64 -> i64
-  if a < b
-    ret a
-  end
-  ret b
-endfn
-
-fn imax a:i64 b:i64 -> i64
-  if a > b
-    ret a
-  end
-  ret b
-endfn
-
-fn fit w:i64 col:i64 -> i64
-  ret (w << 32) | col
-endfn
-
-fn pk r:i64 col:i64 a:i64 -> i64
-  ret (r << 48) | (a << 32) | col
-endfn
-
-; PX: 0 words in the list, 1 kind of the next key, 2 look of the next button
 fn px k:i64 -> i64
   t = static PX
   ret t.u64[k]
@@ -86,6 +26,94 @@ fn px_set k:i64 v:i64
   t.u64[k] = v
 endfn
 
+fn env k:i64 -> i64
+  t = static ENV
+  ret t.u64[k]
+endfn
+
+; the desktop's state as it is now. A file to open is told once, so it is kept until the loop takes it
+fn env_load
+  r = dcall(0, ENV_BYTES)
+  d = static DKB
+  e = static ENV
+  for i 0 160
+    e.u64[i] = d.u64[i]
+  end
+  s = static SETS
+  for i 0 64
+    s.u64[i] = e.u64[16 + i]
+  end
+  if e.u64[13] != 0
+    px_set(2, e.u64[13])
+  end
+  ; something new on the clipboard
+  if px(6) != e.u64[144]
+    px_set(6, e.u64[144])
+    clip_fetch()
+  end
+  ; the user's files have changed, or this is the first look at them
+  if e.u64[11] & 2 != 0
+    if px(4) != e.u64[15] + 1
+      px_set(4, e.u64[15] + 1)
+      vn_sync()
+    end
+  end
+endfn
+
+; how many 30ths of a second have passed since this was last asked: the apps' own tick handlers count in those
+fn ticks_since -> i64
+  now = env(4)
+  last = px(5)
+  px_set(5, now)
+  if last == 0
+    ret 1
+  end
+  ret clamp(now - last, 0, 90)
+endfn
+
+; ---------------------------------------------------------------- the clipboard: a copy here, the one everybody shares with the desktop
+fn clip_fetch
+  c = static CLIP
+  n = 0
+  off = 0
+  loop
+    rest = 16384 - off
+    t = slice c off rest
+    n = imin(d_clip_get(off, t), 16384)
+    off += 4032
+    if off >= n
+      break
+    end
+  end
+  cn = static CLIPN
+  cn.u64[0] = n
+endfn
+
+fn clip_set s:buf
+  d = static CLIP
+  n = imin(len(s), 16384)
+  for i 0 n
+    d[i] = s[i]
+  end
+  c = static CLIPN
+  c.u64[0] = n
+  off = 0
+  loop
+    m = imin(n - off, 4032)
+    t = slice s off m
+    d_clip_set(off, t)
+    off += m
+    if off >= n
+      break
+    end
+  end
+  px_set(6, px(6) + (n + 4031) / 4032)
+  if n == 0
+    px_set(6, px(6) + 1)
+  end
+endfn
+
+; ---------------------------------------------------------------- the drawing list
 fn pl_new
   px_set(0, 0)
 endfn
@@ -122,62 +150,250 @@ fn pl_str s:buf
   px_set(0, n + w)
 endfn
 
-fn kind_set v:i64
-  px_set(1, v)
-endfn
-
-fn hot_set v:i64
-  px_set(2, v)
-endfn
-
-fn appcard x:i64 y:i64 w:i64 h:i64
-endfn
-
+; p = pk(radius, colour, opacity) as apps/sdk.p packs it
 fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
-  pl_put(2, x, y, (w << 16) | h, p)
+  if w <= 0
+    ret
+  end
+  if h <= 0
+    ret
+  end
+  pl_put(2, x, y, (imin(w, 65535) << 16) | imin(h, 65535), (p & 0xffffff) | (((p >> 24) & 0xffff) << 32) | ((p >> 40) << 48))
 endfn
 
-; a filled box with a thin edge; r = radius
-fn edged x:i64 y:i64 w:i64 h:i64 r:i64
-  rrect(x, y, w, h, pk(r, 0x1000007, 256))
-  rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, 0x1000008, 256))
+fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
+  n = imin(len(s), 2000)
+  t = slice s 0 n
+  pl_put(3 | (n << 16) | (f << 32), x, y, 0, col & 0xffffff)
+  pl_str(t)
+  ret dtw(f, t)
 endfn
 
-fn sep x:i64 y:i64 w:i64
-  pl_put(4, x, y, w, 0)
-endfn
-
-fn hit id:i64 x:i64 y:i64 w:i64 h:i64
-  pl_put(6 | (id << 32), x, y, (w << 16) | h, 0)
-endfn
-
-fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
-  k = px(1)
-  px_set(1, 0)
-  pl_put(5 | (len(s) << 16) | (id << 32) | (k << 48), x, y, wh, 0)
-  pl_str(s)
-endfn
-
-fn btns id:i64 x:i64 y:i64 w:i64 s:buf
-  k = px(2)
-  px_set(2, 0)
-  pl_put(7 | (len(s) << 16) | (id << 32) | (k << 48), x, y, (w << 16) | 34, 0)
-  pl_str(s)
-endfn
-
-fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64 !os
-  pl_put(3 | (len(s) << 16) | (f << 32), x, y, 0, col)
-  pl_str(s)
+fn tbuf_w f:i64 s:buf -> i64
   ret dtw(f, s)
 endfn
 
-fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
-  pl_put(3 | (len(s) << 16) | (f << 32), x, y, wc >> 32, wc & 0x1ffffff)
-  pl_str(s)
-  ret 0
+fn hit id:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(6 | (id << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
 endfn
 
-fn dsr f:i64 rx:i64 y:i64 s:buf col:i64
-  pl_put(3 | (len(s) << 16) | (f << 32), rx, y, 0, col | (2 << 32))
-  pl_str(s)
+fn cur_area x:i64 y:i64 w:i64 h:i64 k:i64
+  pl_put(11 | (k << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
+endfn
+
+; k = window << 12 | id, as apps/sdk.p passes it
+fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(12 | ((k & 4095) << 32), x, y, (w << 16) | h, 0)
+endfn
+
+; a control that cannot be used yet, with the desktop's own words for why
+fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
+  pl_put(13 | (why << 32), x, y, (w << 16) | h, 0)
+endfn
+
+; the desktop's pictures: a line icon, a filled icon, a tile
+fn ic a:i64 x:i64 y:i64 s:i64 col:i64
+  pl_put(8 | (a << 32), x, y, s, col & 0xffffff)
+endfn
+
+fn icon g:i64 x:i64 y:i64 s:i64 p:i64
+  pl_put(9 | (g << 32), x, y, s, p)
+endfn
+
+fn tile g:i64 x:i64 y:i64 s:i64 p:i64
+  pl_put(10 | (g << 32), x, y, s, p)
+endfn
+
+fn ic_at x:i64 y:i64 s:i64 col:i64
+  pl_put(14, x, y, s, col & 0xffffff)
+endfn
+
+fn ic_l u:i64 v:i64 p:i64 q:i64
+  pl_put(15, u, v, (p << 16) | q, 0)
+endfn
+
+; ---------------------------------------------------------------- what the SDK reads from the desktop
+fn lk k:i64 -> i64
+  if k < 0
+    ret 0 - 1
+  end
+  if k >= 32
+    ret 0 - 1
+  end
+  ret env(80 + k)
+endfn
+
+fn lk_acc_off
+endfn
+
+fn ss_put k:i64 v:i64
+  d_ss_put(k, v)
+  env_load()
+endfn
+
+fn sys_get i:i64 -> i64
+  if i < 0
+    ret 0
+  end
+  if i >= 32
+    ret 0
+  end
+  ret env(112 + i)
+endfn
+
+fn gget k:i64 -> i64
+  if k == G_TICK
+    ret env(4)
+  end
+  if k == G_HM
+    ret env(5)
+  end
+  if k == G_DAY
+    ret env(6)
+  end
+  if k == G_W
+    ret env(7)
+  end
+  if k == G_H
+    ret env(8)
+  end
+  ret d_gget(k)
+endfn
+
+; its own window from what it was told, any other from the desktop (for a program that may ask)
+fn wget id:i64 f:i64 -> i64
+  if id == env(0)
+    if f == W_USED
+      ret 1
+    end
+    if f == W_W
+      ret env(1)
+    end
+    if f == W_H
+      ret env(2)
+    end
+    if f == W_X
+      ret env(9)
+    end
+    if f == W_Y
+      ret env(10)
+    end
+  end
+  ret d_wget(id, f)
+endfn
+
+; closing its own window is ending
+fn wm_close id:i64
+  if id == env(0)
+    px_set(1, 1)
+    ret
+  end
+  d_wm_close(id)
+endfn
+
+fn mix c1:i64 c2:i64 a:i64 -> i64
+  na = 256 - a
+  rb = (((c1 & 0xff00ff) * na + (c2 & 0xff00ff) * a) >> 8) & 0xff00ff
+  g = (((c1 & 0xff00) * na + (c2 & 0xff00) * a) >> 8) & 0xff00
+  ret rb | g
+endfn
+
+fn clamp x:i64 lo:i64 hi:i64 -> i64
+  if x < lo
+    ret lo
+  end
+  if x > hi
+    ret hi
+  end
+  ret x
+endfn
+
+; ---------------------------------------------------------------- the user's files: more than one request holds goes in parts
+fn afs_read i:i64 off:i64 dst:buf n:i64 -> i64
+  got = 0
+  while got < n
+    m = imin(n - got, 4032)
+    t = slice dst got m
+    r = d_afs_read(i, off + got, t, m)
+    if r <= 0
+      break
+    end
+    got += r
+    if r < m
+      break
+    end
+  end
+  ret got
+endfn
+
+fn afs_write i:i64 off:i64 src:buf n:i64 -> i64
+  put = 0
+  while put < n
+    m = imin(n - put, 4032)
+    t = slice src put m
+    r = d_afs_write(i, off + put, t, m)
+    if r <= 0
+      break
+    end
+    put += r
+  end
+  env_load()
+  ret put
+endfn
+
+fn afs_put i:i64 src:buf n:i64 -> i64
+  if n <= 4032
+    t = slice src 0 n
+    r = d_afs_put(i, t, n)
+    env_load()
+    ret r
+  end
+  put = 0
+  while put < n
+    m = imin(n - put, 4032)
+    t = slice src put m
+    if d_put_part(put, t) == 0
+      ret 0
+    end
+    put += m
+  end
+  r = d_put_end(i, n)
+  env_load()
+  ret r
+endfn
+
+; ---------------------------------------------------------------- the program's copy of its part of the file tree
+; apps/vfs.p looks names, sizes and folders up in VN as it does in the desktop; here VN is a copy, fetched again whenever the desktop
+; says the files have changed. The contents stay with the desktop (VD is not here).
+fn vn_sync
+  t = static VN
+  for i 0 VMAXINO
+    t.u64[i * VSTRIDE + V_KIND] = 0
+  end
+  b = static PLT
+  from = 1
+  loop
+    nx = d_vn_part(from, b)
+    c = imin(b.u64[0], 35)
+    for e 0 c
+      at = 1 + e * 14
+      i = b.u64[at]
+      if i > 0
+        if i < VMAXINO
+          for k 0 VSTRIDE
+            t.u64[i * VSTRIDE + k] = b.u64[at + 1 + k]
+          end
+        end
+      end
+    end
+    if nx <= from
+      break
+    end
+    from = nx
+  end
+endfn
+
+fn vset i:i64 k:i64 v:i64
+  d_vset(i, k, v)
+  env_load()
 endfn

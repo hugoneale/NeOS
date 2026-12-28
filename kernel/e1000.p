@@ -1,11 +1,9 @@
 ; N1: Intel 8254x ("e1000") and 82574 ("e1000e") gigabit adapters, memory-mapped BAR0, legacy descriptors, polled.
 ; 32 receive descriptors with 2048-byte buffers, 8 transmit descriptors.
-static E1KR 1024
-static E1KT 512
-static E1KRB 65536
-static E1KTB 16384
 static E1KS 128
-; E1KS words: 0 mmio base, 1 rx ring address, 2 tx ring address, 3 next rx index, 4 tx tail
+; E1KS words: 0 mmio base, 1 rx ring address, 2 tx ring address, 3 next rx index, 4 tx tail,
+;             5 receive buffers, 6 where the adapter finds them, 7 send buffers, 8 where the adapter finds them
+; Rings and buffers come from dma_alloc; the adapter is told dma_pa of them (see kernel/virtio.p).
 const E1K_RXN 32
 const E1K_TXN 8
 
@@ -60,13 +58,21 @@ fn e1k_init bdf:i64 -> i64 !hw
     call e1k_wr o 0xffffffff
   end
   ; receive ring
-  rb = static E1KR
-  ra = addr rb
-  ra = add ra 15
-  ra = and ra -16
+  ra = call dma_alloc 4096
+  ta = call dma_alloc 4096
+  bufv = call dma_alloc 65536
+  tbv = call dma_alloc 16384
+  if eq tbv 0
+    ret 0
+  end
   st64 s 1 ra
-  buf = static E1KRB
-  bufa = addr buf
+  st64 s 2 ta
+  st64 s 5 bufv
+  bufa = call dma_pa bufv
+  st64 s 6 bufa
+  st64 s 7 tbv
+  x = call dma_pa tbv
+  st64 s 8 x
   rw = phys ra 512
   for i 0 E1K_RXN
     d = mul i 2
@@ -77,7 +83,8 @@ fn e1k_init bdf:i64 -> i64 !hw
     d1 = add d1 1
     st64 rw d1 0
   end
-  call e1k_wr 0x2800 ra
+  x = call dma_pa ra
+  call e1k_wr 0x2800 x
   call e1k_wr 0x2804 0
   call e1k_wr 0x2808 512
   call e1k_wr 0x2810 0
@@ -85,12 +92,8 @@ fn e1k_init bdf:i64 -> i64 !hw
   call e1k_wr 0x2818 t
   st64 s 3 0
   ; transmit ring
-  tb = static E1KT
-  ta = addr tb
-  ta = add ta 15
-  ta = and ta -16
-  st64 s 2 ta
-  call e1k_wr 0x3800 ta
+  x = call dma_pa ta
+  call e1k_wr 0x3800 x
   call e1k_wr 0x3804 0
   tl = mul E1K_TXN 16
   call e1k_wr 0x3808 tl
@@ -111,11 +114,12 @@ fn e1k_send a:i64 ln:i64 -> i64 !hw
   ta = ld64 s 2
   tail = ld64 s 4
   tw = phys ta 128
-  tbb = static E1KTB
-  tba = addr tbb
+  tba = ld64 s 7
+  tbp = ld64 s 8
   off = mul tail 2048
-  off = add off tba
-  call mem_copy off a ln
+  dst = add off tba
+  call mem_copy dst a ln
+  off = add off tbp
   d = mul tail 2
   st64 tw d off
   d2 = mul tail 8
@@ -172,8 +176,7 @@ fn e1k_recv -> i64 !hw
   er = ld8 rw eo
   if eq er 0
     if ule ln 1514
-      bb = static E1KRB
-      ba = addr bb
+      ba = ld64 s 5
       src = mul idx 2048
       src = add src ba
       nbb = static NRXB

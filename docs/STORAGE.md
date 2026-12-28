@@ -32,7 +32,7 @@ multiple queues, 4 KiB-sector NVMe formats, hot plug and USB mass storage are no
 
 The header (sector 0) is NeSecure's: magic `NESECV01`, KDF rounds, volume sectors, salt, verifier, and the master key wrapped by the
 password key. The kernel links `boot/crypto.p` itself, so a drive sealed by NeBoot unlocks in the kernel and the reverse.
-The volume's sectors start at LBA 16528 and are in one of two formats.
+The volume's sectors start at LBA 32912 and are in one of two formats.
 
 **Format 1, as NeBoot seals a new drive.** Each sector is XORed with ChaCha20 keyed by the master key, nonce `(sector, 0)`. Writing a sector
 twice would reuse the keystream, and tampering is not seen, so it is only used once, for the first encryption.

@@ -6,29 +6,6 @@ static NTXB 2048
 ; NICS words: 0 kind (0 none, 1 virtio-net, 2 e1000, 3 rtl8139, 4 rtl8169), 1 link up, 2 MAC (6 bytes, byte 0 lowest),
 ;             3 frames sent, 4 frames received, 5 send failures, 6 receive drops, 7 base (port or mmio), 8 bdf
 
-; copy n bytes between two physical addresses
-fn mem_copy dst:i64 src:i64 n:i64 !hw
-  if eq n 0
-    ret
-  end
-  s = phys src n
-  d = phys dst n
-  for i 0 n
-    c = ld8 s i
-    st8 d i c
-  end
-endfn
-
-fn mem_zero dst:i64 n:i64 !hw
-  if eq n 0
-    ret
-  end
-  d = phys dst n
-  for i 0 n
-    st8 d i 0
-  end
-endfn
-
 fn nic_get i:i64 -> i64
   n = static NICS
   r = ld64 n i
@@ -209,4 +186,10 @@ fn nic_recv -> i64 !hw
     end
   end
   ret 0
+endfn
+
+; the adapter's hardware address, as one of the things the random number generator is seeded with (kernel/rng.p)
+fn rng_mac -> i64
+  r = call nic_get 2
+  ret r
 endfn

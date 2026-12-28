@@ -180,6 +180,7 @@ fn main -> i64 !hw
   call k5_tests
   call input_test
   call net_tests
+  call svc_tests
   call crypto_tests
   call wifi_tests
   call audio_tests
