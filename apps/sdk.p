@@ -480,6 +480,11 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
     end
   end
   if s < 30
+    if ov != 0
+      px = i3d_px(i3d_k(s))
+      img(ov, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+      ret 1
+    end
     ret icon3d(g, x, y, s)
   end
   fb = static FB
@@ -496,7 +501,8 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   sty(r - 1, 0xfff8f7, 256)
   flat(fb, x + 1, y + 3, s - 2, s - 4)
   if ov != 0
-    img(ov, x + (s - I3D_APX) / 2, y + (s - I3D_APX) / 2, I3D_APX, I3D_APX, 256)
+    px = i3d_px(i3d_k(s))
+    img(ov, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
     ret 1
   end
   ret icon3d(g, x, y, s)
@@ -513,6 +519,14 @@ fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   top = tile_col(p, 0)
   low = tile_col(p, 1)
   r = s / 4
+  if s >= 30
+    if ss_get(S_REDUCE) == 0
+      h = tile_hover(x, y, s)
+      if tile3d_o(g, x, y - h * 3 / 256, s, tile_frame(g, 0, h, i3d_k(s))) != 0
+        ret
+      end
+    end
+  end
   if tile3d(g, x, y, s) != 0
     ret
   end
@@ -549,20 +563,16 @@ endfn
 ; an app's tile, the same everywhere
 fn app_tile a:i64 x:i64 y:i64 s:i64
   g = app_glyph(a)
-  if s < 30
-    tile(g, x, y, s, app_purpose(a))
-    ret
-  end
   if ss_get(S_REDUCE) != 0
     tile(g, x, y, s, app_purpose(a))
     ret
   end
   h = tile_hover(x, y, s)
-  ov = 0
-  if i3d_k(s) == 3
-    ov = tile_frame(g, a, h)
+  ov = tile_frame(g, a, h, i3d_k(s))
+  yy = y
+  if s >= 30
+    yy = y - h * 3 / 256
   end
-  yy = y - h * 3 / 256
   if tile3d_o(g, x, yy, s, ov) == 0
     tile(g, x, yy, s, app_purpose(a))
   end
@@ -570,15 +580,39 @@ endfn
 
 ; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.
 ; One small table for every tile on the screen, by where the tile is.
-static THOV 1024
+static THOV 4096
 fn tile_hover x:i64 y:i64 s:i64 -> i64
   t = static THOV
   key = ((x & 0x7fff) << 15) | (y & 0x7fff)
-  i = ((x * 31 + y * 17) & 63) * 4
   now = mo_clock() & 0x3fffffff
+  ; its own slot: the one that holds this place, else the first of eight that nobody has drawn for a second
+  h0 = (x * 31 + y * 131 + (x >> 5)) & 255
+  i = 0 - 1
+  free = 0 - 1
+  for j 0 8
+    q = ((h0 + j) & 255) * 4
+    if i < 0
+      if t.u32[q] == key + 1
+        i = q
+      end
+      if free < 0
+        if t.u32[q] == 0
+          free = q
+        end
+        if ((now - t.u32[q + 2]) & 0x3fffffff) > 1000
+          free = q
+        end
+      end
+    end
+  end
   p = 0
   dt = 0
-  if t.u32[i] == key + 1
+  if i < 0
+    i = free
+    if i < 0
+      ret 0
+    end
+  else
     p = t.u32[i + 1]
     dt = (now - t.u32[i + 2]) & 0x3fffffff
     if dt > 400
@@ -609,27 +643,37 @@ fn tile_hover x:i64 y:i64 s:i64 -> i64
   ret p
 endfn
 
-; the moving frame of glyph g for a tile in the dock, or 0 for the still picture: two frames as the pointer comes over it,
-; then, while app a is the window in front, four frames in a loop, five a second
-fn tile_frame g:i64 a:i64 h:i64 -> i64
+; the moving frame of glyph g at size class k, or 0 for the still picture: two frames as the pointer comes over it (h, 0 to 256),
+; then, in the dock (class 3) while app a is the window in front, four frames in a loop, five a second. a 0: no app
+fn tile_frame g:i64 a:i64 h:i64 k:i64 -> i64
   if g < 0
     ret 0
   end
   if g >= I3D_GLYPHS
     ret 0
   end
+  if k < 1
+    ret 0
+  end
+  if k > 4
+    ret 0
+  end
   as = static ASSETS
-  b = I3D_ATAB / 4 + g * I3D_AFRAMES
+  b = I3D_ATAB / 4 + ((k - 1) * I3D_GLYPHS + g) * I3D_AFRAMES
   if h >= 200
     ret as.u32[b + 1]
   end
   if h >= 70
     ret as.u32[b]
   end
-  id = wm_find(a)
-  if id != 0
-    if id == gget(G_FOCUS)
-      ret as.u32[b + 2 + ((mo_clock() / 200) & 3)]
+  if a != 0
+    if k == 3
+      id = wm_find(a)
+      if id != 0
+        if id == gget(G_FOCUS)
+          ret as.u32[b + 2 + ((mo_clock() / 200) & 3)]
+        end
+      end
     end
   end
   ret 0
@@ -1024,6 +1068,14 @@ endfn
 
 ; a filled icon without a tile, in its own colours, for lists and titles; a line icon in the purpose colour if g has no filled form
 fn icon g:i64 x:i64 y:i64 s:i64 p:i64
+  if ss_get(S_REDUCE) == 0
+    ov = tile_frame(g, 0, tile_hover(x, y, s), i3d_k(s))
+    if ov != 0
+      px = i3d_px(i3d_k(s))
+      img(ov, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+      ret
+    end
+  end
   if icon3d(g, x, y, s) != 0
     ret
   end
