@@ -451,7 +451,7 @@ fn eg_correct id:i64 s:buf -> i64
   ret afs_put(f, o, q)
 endfn
 
-; forget everything: the file is its heading again. How many memories there were
+; forget everything: the file is its heading again, and the habits that were noticed go too. How many memories there were
 fn eg_wipe -> i64
   c = eg_count()
   f = eg_file(0)
@@ -461,6 +461,7 @@ fn eg_wipe -> i64
   b = static ATB
   n = atext(AT_EG_HEAD)
   afs_put(f, b, n)
+  hb_wipe()
   ret c
 endfn
 

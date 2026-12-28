@@ -1,7 +1,7 @@
 ; Multiboot information: command line and memory map.
 static CMD 256
 static MBS 64
-static MODT 200
+static MODT 392
 ; MODT words: 0 module count (at most 16), then per module 3 words from 1: start, end (exclusive), command line address
 ; MBS words: 0 mbinfo address, 1 flags, 2 cmdline length, 3 mmap address, 4 mmap length, 5 cmdline address
 

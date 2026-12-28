@@ -460,10 +460,31 @@ fn main -> i64 !os
   call val 132 r
   t = call ag_parse_action AG_GREMLIN ans
   call val 133 t
-  a2 = call ag_msg M_T_JOURNAL
-  ans2 = slice m 0 a2
-  t = call ag_parse_action AG_QUACK ans2
+  ; prose that only mentions the tool is nothing; the bare name as the whole answer is that tool
+  a2 = call ag_msg M_D_FUZZ
+  for i 0 a2
+    c = ld8 m i
+    st8 ln i c
+  end
+  ans2 = slice ln 0 a2
+  t = call ag_parse_action AG_GREMLIN ans2
   call val 134 t
+  a2 = call ag_msg M_T_JOURNAL
+  for i 0 a2
+    c = ld8 m i
+    st8 ln i c
+  end
+  st8 ln a2 32
+  j = add a2 1
+  st8 ln j 55
+  j = add j 1
+  ans3 = slice ln 0 j
+  t = call ag_parse_action AG_QUACK ans3
+  call val 135 t
+  r = call ag_parsed_arg
+  call val 136 r
+  t = call ag_parse_action AG_GREMLIN ans3
+  call val 137 t
 
   ; ---- 12 idle agents go back to sleep
   call flush
@@ -562,6 +583,40 @@ fn main -> i64 !os
   call val 219 r
   r = call ag_led_tally LV_STOPPED 0
   call val 220 r
+  ; a tool the language model chose is a proposal: it asks first, though the mandate lets the fixed steps run the same tool unasked
+  r = call ag_wake AG_WRENCH
+  r = call ag_state AG_WRENCH
+  call val 230 r
+  lm_c0 = call agt TL_SVCRESTART AGT_CALLS
+  call ag_task_begin AG_WRENCH
+  call ag_script_add_lm TL_SVCRESTART 0 0
+  r = call ag_run AG_WRENCH
+  call val 231 r
+  lm_c1 = call agt TL_SVCRESTART AGT_CALLS
+  lm_c1 = sub lm_c1 lm_c0
+  call val 232 lm_c1
+  r = call ag_approve 0
+  call val 233 r
+  lm_c1 = call agt TL_SVCRESTART AGT_CALLS
+  lm_c1 = sub lm_c1 lm_c0
+  call val 234 lm_c1
+  call ag_task_begin AG_WRENCH
+  call ag_script_add_lm TL_SVCSTAT 0 0
+  r = call ag_run AG_WRENCH
+  call val 235 r
+  lm_c2 = call agt TL_SVCSTAT AGT_CALLS
+  r = call ag_approve 1
+  call val 238 r
+  lm_c3 = call agt TL_SVCSTAT AGT_CALLS
+  lm_c3 = sub lm_c3 lm_c2
+  call val 239 lm_c3
+  r = call ag_run AG_WRENCH
+  call val 240 r
+  r = call run1 AG_WRENCH TL_SVCRESTART 0 0
+  call val 236 r
+  lm_c1 = call agt TL_SVCRESTART AGT_CALLS
+  lm_c1 = sub lm_c1 lm_c0
+  call val 237 lm_c1
   r = call ag_led_verify
   call val 221 r
   ru_m = 0

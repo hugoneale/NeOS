@@ -562,7 +562,7 @@ fn hive_click win:i64 id:i64
   end
   if id >= 20
     if id < 25
-      agx_run(id - 20)
+      agx_ask_default(id - 20)
     end
     if id >= 30
       i = id - 30
