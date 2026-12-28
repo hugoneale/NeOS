@@ -321,7 +321,7 @@ fn os_store_dev -> i64 !hw
   d = -1
   rm = call ram_on
   k = static DSK
-  size = 20624
+  size = 37008
   if eq rm 0
     base = ld64 k 2
     ps = ld64 k 4
