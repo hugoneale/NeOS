@@ -53,7 +53,9 @@ fr = run(HEAD + ['T'] * 40 + ['S'] + OPEN_APP2 + ['T'] * 40 + ['S', 'K 203 1'] +
 shown = fr[1]
 mn = fr[2:7]; rs = fr[7:]
 check('minimise: sinks away through intermediate frames', dist(mn[0], mn[-1]) > 0.05 and dist(mn[0], mn[1]) > 0)
-check('restore: comes back to exactly the frame it left', dist(rs[-1], shown) < 0.2)
+# measured where the window stands (what the window changed against the desktop before it): the soda beside it moves on meanwhile
+win = np.abs(shown - fr[0]).max(-1) > 8
+check('restore: comes back to exactly the frame it left', win.mean() > 0.02 and float(np.abs(rs[-1] - shown)[win].mean()) < 0.2)
 check('restore: through intermediate frames', dist(rs[0], rs[-1]) > 0.05)
 
 # ---- snap to a half and back: geometry moves on a spring
