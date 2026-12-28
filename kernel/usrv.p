@@ -58,16 +58,16 @@ const EV_CLOSE 4
 const EV_TICK 5
 const ULIST 16384
 const UPATH 128
-static USV 4096
-static UEVQ 16384
-static ULST 262144
-static URQD 65536
-static UHP 8192
+static USV 8192
+static UEVQ 32768
+static ULST 524288
+static URQD 131072
+static UHP 16384
 ; four grants for each process: 128 bytes of path; lengths and rights in UGN (len | rights << 8)
-static UGP 8192
-static UGN 512
-static UOUT 65536
-static UARG 4096
+static UGP 16384
+static UGN 1024
+static UOUT 131072
+static UARG 8192
 static UTX 256
 
 fn uv_get p:i64 k:i64 -> i64

@@ -7,7 +7,7 @@ static UWP 128
 static UWB 4096
 static UWC 4096
 ; per pid: when it was asked to end, in ticks
-static UWD 128
+static UWD 256
 static UWR 2048
 static UWN 64
 ; UWS: 0 position in the report text

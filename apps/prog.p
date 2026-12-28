@@ -34,7 +34,7 @@ static UAT 2048
 static UAQ 16384
 static UAL 262144
 ; what the shell wants of process p: 1 to end, its window is gone; 2 to fault
-static UAK 128
+static UAK 256
 ; 1 when programs can run here (the drive is open and they are installed)
 static UAON 8
 
@@ -77,7 +77,7 @@ endfn
 fn ua_closed win:i64
   if ua_get(win, UA_ST) == US_RUN
     k = static UAK
-    p = ua_get(win, UA_PID) & 15
+    p = ua_get(win, UA_PID) & 31
     k.u64[p] = 1
   end
   ua_set(win, UA_ST, US_NONE)
@@ -95,7 +95,7 @@ fn ua_crash win:i64 -> i64
     ret 0
   end
   k = static UAK
-  p = ua_get(win, UA_PID) & 15
+  p = ua_get(win, UA_PID) & 31
   k.u64[p] = 2
   ret 1
 endfn

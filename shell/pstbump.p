@@ -67,7 +67,7 @@ const SYS_SEC 25
 const SYS_UPD 26
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
-static SYSP 256
+static SYSP 512
 ; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second
 const HIST_N 60
 static SYSH 2880
