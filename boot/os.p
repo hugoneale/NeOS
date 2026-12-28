@@ -453,6 +453,17 @@ fn panic_keep k:buf !hw
   if eq p 0
     ret
   end
+  ; a drive the disk service holds cannot be written from a kernel that has stopped: asking would mean waiting for a process
+  ; nobody schedules any more. The record is kept for IDE drives only, until the kernel has a polled driver of its own for this
+  m = ld64 d 1
+  if eq m 2
+    g = static GDEV
+    gd = ld64 g 0
+    gk = call blk_kind gd
+    if eq gk 6
+      ret
+    end
+  end
   hm = call rtc_hm
   st64 k KS_CLOCK hm
   r = call ata_write KSTOP_LBA k

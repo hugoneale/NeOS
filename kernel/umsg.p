@@ -327,6 +327,21 @@ fn kl_unlink e:i64 !hw
 endfn
 
 ; 0, -32 when the other side has gone, -11 when its mailbox stayed full for `ticks`
+; the process at the other end of the kernel's link end e, or -1 when nobody is there. Call it with the kernel's lock held and
+; the answer holds until the lock is given back
+fn kl_peer e:i64 -> i64
+  if uge e UM_LINKS
+    ret -1
+  end
+  st = call um_get e UM_ST
+  if ne st UM_OPEN
+    ret -1
+  end
+  o = call um_get e UM_PEER
+  p = shr o 2
+  ret p
+endfn
+
 fn kl_send e:i64 src:buf n:i64 ticks:i64 -> i64 !hw
   if uge e UM_LINKS
     ret E_BADF

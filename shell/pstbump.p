@@ -70,6 +70,9 @@ const SYS_UPD 26
 const SYS_SVCS 27
 const SYS_SVCR 28
 const SYS_SVCKILL 29
+; the disk service, the same two values; SYS_SVCKILL 2 ends this one
+const SYS_DSKS 30
+const SYS_DSKR 31
 static SYSF 256
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 256

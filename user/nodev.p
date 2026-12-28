@@ -9,7 +9,7 @@ fn main -> i64 !os
   if ne r -13
     ret 2
   end
-  r = syscall 32 0
+  r = syscall 32 0x18 0
   if ne r -13
     ret 3
   end
@@ -21,7 +21,7 @@ fn main -> i64 !os
   if ne r -13
     ret 5
   end
-  r = syscall 33 0 0 0
+  r = syscall 33 0x18 0 0 0
   if ne r -13
     ret 6
   end

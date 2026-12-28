@@ -3,11 +3,12 @@
 ;
 ;  30 dev_get(n, field)     field of the n-th device of the granted class (0 bus/dev/fn, 1 vendor | device << 16, 2 class word);
 ;                           n = -1 gives how many there are. -13 without a grant, -2 past the last
-;  31 dev_claim(bdf)        the device is this process's until it ends: -13 not of the granted class, -16 somebody has it
-;  32 dev_bar(k)            base register k of the claimed device: a port base (those ports can be used from now on), or the address
+;  31 dev_claim(bdf)        the device is this process's until it ends: -13 not of the granted class, -16 somebody has it.
+;                           A process can hold four devices (a disk service drives every disk controller there is)
+;  32 dev_bar(bdf, k)       base register k of a claimed device: a port base (those ports can be used from now on), or the address
 ;                           its memory is mapped at in this process (at most 16 MiB)
-;  33 dev_cfg(off, how, v)  its configuration space: how 0 read 32 bits, 1 read 16, 2 write 32, 3 write 16. The header (below 0x40)
-;                           can only be read: where the device sits is not the driver's to change
+;  33 dev_cfg(bdf, off, how, v)  its configuration space: how 0 read 32 bits, 1 read 16, 2 write 32, 3 write 16. The header
+;                           (below 0x40) can only be read: where the device sits is not the driver's to change
 ;  34 dma(pages)            that many pages next to each other in memory, below 4 GiB, zeroed, mapped into this process; its address
 ;  35 dev_pa(va)            where a byte of that memory really is, for the device's own registers
 ;  36 nap(ticks)            sleep until the time has passed or a message has come; the next `yield` is where it sleeps
@@ -29,27 +30,27 @@ const SYS_DEVPA 35
 const SYS_NAP 36
 const E_BUSY -16
 const U_DMA_BASE 0x8028000000
-const U_DEV_BASE 0x8030000000
+const U_DEV_BASE 0x8100000000
 const UD_DMA_MAX 1024
 ; an entry of a page table that names memory the process does not own (a device's registers): as_free leaves it alone
 const PTE_DEV 0x200
-; words of UDV, 16 for each process
+; words of UDV, 32 for each process: UD_BDF is the first of four claimed devices (bus/dev/fn + 1), UD_P0 the first of four port
+; ranges (base, count)
 const UD_CLASS 0
-const UD_BDF 1
-const UD_P0 2
-const UD_N0 3
-const UD_P1 4
-const UD_N1 5
-const UD_DMA 6
-const UD_NAP 7
-const UD_BARS 8
-const UD_SEEN 9
-static UDV 8192
+const UD_DMA 1
+const UD_NAP 2
+const UD_BARS 3
+const UD_SEEN 4
+const UD_BDF 8
+const UD_P0 16
+const UD_DEVS 4
+const UD_PORTS 4
+static UDV 16384
 static UDT 64
 
 fn ud_get p:i64 k:i64 -> i64
   b = static UDV
-  i = shl p 4
+  i = shl p 5
   i = add i k
   r = ld64 b i
   ret r
@@ -57,7 +58,7 @@ endfn
 
 fn ud_set p:i64 k:i64 v:i64
   b = static UDV
-  i = shl p 4
+  i = shl p 5
   i = add i k
   st64 b i v
 endfn
@@ -72,14 +73,17 @@ endfn
 
 ; the process has ended: its device stops, and everything it was given is forgotten
 fn udev_end pid:i64 !hw
-  b = call ud_get pid UD_BDF
-  if ne b 0
-    b = sub b 1
-    c = call pci_r16 b 4
-    c = and c 0xfffb
-    call pci_w16 b 4 c
+  for d 0 UD_DEVS
+    k = add UD_BDF d
+    b = call ud_get pid k
+    if ne b 0
+      b = sub b 1
+      c = call pci_r16 b 4
+      c = and c 0xfffb
+      call pci_w16 b 4 c
+    end
   end
-  for i 0 16
+  for i 0 32
     call ud_set pid i 0
   end
 endfn
@@ -133,12 +137,24 @@ fn pmm_alloc_run n:i64 -> i64 !hw
   ret r
 endfn
 
-fn ud_bar pid:i64 k:i64 -> i64 !hw
-  b = call ud_get pid UD_BDF
-  if eq b 0
+; which of the process's devices bdf is (0 to 3), or -1
+fn ud_slot pid:i64 bdf:i64 -> i64
+  want = add bdf 1
+  for d 0 UD_DEVS
+    k = add UD_BDF d
+    b = call ud_get pid k
+    if eq b want
+      ret d
+    end
+  end
+  ret -1
+endfn
+
+fn ud_bar pid:i64 b:i64 k:i64 -> i64 !hw
+  slot = call ud_slot pid b
+  if lt slot 0
     ret E_ACCES
   end
-  b = sub b 1
   if uge k 6
     ret E_INVAL
   end
@@ -161,25 +177,24 @@ fn ud_bar pid:i64 k:i64 -> i64 !hw
     if eq base 0
       ret E_NOENT
     end
-    p0 = call ud_get pid UD_P0
-    p1 = call ud_get pid UD_P1
-    if eq p0 base
-      ret base
+    for q 0 UD_PORTS
+      i = shl q 1
+      i = add i UD_P0
+      p0 = call ud_get pid i
+      if eq p0 base
+        ret base
+      end
     end
-    if eq p1 base
-      ret base
-    end
-    n0 = call ud_get pid UD_N0
-    if eq n0 0
-      call ud_set pid UD_P0 base
-      call ud_set pid UD_N0 sz
-      ret base
-    end
-    n1 = call ud_get pid UD_N1
-    if eq n1 0
-      call ud_set pid UD_P1 base
-      call ud_set pid UD_N1 sz
-      ret base
+    for q 0 UD_PORTS
+      i = shl q 1
+      i = add i UD_P0
+      j = add i 1
+      n0 = call ud_get pid j
+      if eq n0 0
+        call ud_set pid i base
+        call ud_set pid j sz
+        ret base
+      end
     end
     ret E_NOMEM
   end
@@ -209,10 +224,12 @@ fn ud_bar pid:i64 k:i64 -> i64 !hw
   if ne ram 0
     ret E_ACCES
   end
-  va = shl k 24
+  va = mul slot 6
+  va = add va k
+  bit = shl 1 va
+  va = shl va 24
   va = add va U_DEV_BASE
   have = call ud_get pid UD_BARS
-  bit = shl 1 k
   x = and have bit
   if eq x 0
     root = call pget pid P_PML4
@@ -233,9 +250,13 @@ fn ud_bar pid:i64 k:i64 -> i64 !hw
 endfn
 
 fn ud_dma pid:i64 pages:i64 -> i64 !hw
-  b = call ud_get pid UD_BDF
+  ; for a driver only, though it may ask before it has its device: the memory is nobody's but its own until a device is told
+  b = call ud_get pid UD_CLASS
   if eq b 0
     ret E_ACCES
+  end
+  if ugt pages UD_DMA_MAX
+    ret E_NOMEM
   end
   if eq pages 0
     ret E_INVAL
@@ -330,13 +351,22 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
     ret E_NOENT
   end
   if eq nr SYS_DEVCLAIM
-    mine = call ud_get pid UD_BDF
-    if ne mine 0
-      mine = sub mine 1
-      if eq mine a1
-        ret 0
+    mine = call ud_slot pid a1
+    if ge mine 0
+      ret 0
+    end
+    free = -1
+    for d 0 UD_DEVS
+      k = add UD_BDF d
+      o = call ud_get pid k
+      if eq o 0
+        if lt free 0
+          free = k
+        end
       end
-      ret E_BUSY
+    end
+    if lt free 0
+      ret E_NOMEM
     end
     cnt = call pci_count
     for ix 0 cnt
@@ -348,12 +378,15 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
         end
         want = add a1 1
         for q 1 MAXPROC
-          o = call ud_get q UD_BDF
-          if eq o want
-            ret E_BUSY
+          for d 0 UD_DEVS
+            k = add UD_BDF d
+            o = call ud_get q k
+            if eq o want
+              ret E_BUSY
+            end
           end
         end
-        call ud_set pid UD_BDF want
+        call ud_set pid free want
         call pci_enable a1
         ret 0
       end
@@ -361,35 +394,36 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
     ret E_NOENT
   end
   if eq nr SYS_DEVBAR
-    r = call ud_bar pid a1
+    r = call ud_bar pid a1 a2
     ret r
   end
   if eq nr SYS_DEVCFG
-    b = call ud_get pid UD_BDF
-    if eq b 0
+    a4 = ld64 f 5
+    b = call ud_slot pid a1
+    if lt b 0
       ret E_ACCES
     end
-    b = sub b 1
-    if ugt a1 0xfc
+    b = a1
+    if ugt a2 0xfc
       ret E_INVAL
     end
-    if eq a2 0
-      r = call pci_r32 b a1
+    if eq a3 0
+      r = call pci_r32 b a2
       ret r
     end
-    if eq a2 1
-      r = call pci_r16 b a1
+    if eq a3 1
+      r = call pci_r16 b a2
       ret r
     end
-    if ult a1 0x40
+    if ult a2 0x40
       ret E_ACCES
     end
-    if eq a2 2
-      call pci_w32 b a1 a3
+    if eq a3 2
+      call pci_w32 b a2 a4
       ret 0
     end
-    if eq a2 3
-      call pci_w16 b a1 a3
+    if eq a3 3
+      call pci_w16 b a2 a4
       ret 0
     end
     ret E_INVAL
@@ -438,7 +472,7 @@ endfn
 ; may process pid use `size` ports from `port`
 fn ud_port_ok pid:i64 port:i64 size:i64 -> i64
   last = add port size
-  for k 0 2
+  for k 0 UD_PORTS
     i = shl k 1
     i = add i UD_P0
     b = call ud_get pid i
@@ -461,7 +495,7 @@ endfn
 fn udev_port fa:i64 -> i64 !hw
   t = call cur_tid
   pid = call tget t T_PROC
-  n0 = call ud_get pid UD_N0
+  n0 = call ud_get pid UD_BDF
   if eq n0 0
     ret 0
   end

@@ -826,6 +826,13 @@ SVC_NONE|No service is running outside the kernel here.
 SVC_RUN|network  running in its own process. Started again after ending: 
 SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
 SVC_CRASH|Ending the network service by a fault of its own. It starts again by itself.
+SVC_DRUN|disk     running in its own process. Started again after ending: 
+SVC_DDOWN|disk     left down: it ended five times within a minute. Times it was started again: 
+DKT_WROTE|disk test: blocks written 
+DKT_READ|, read back right 
+DKT_ENDS|, times the service was ended in the middle of a request 
+DKT_AGAIN|disk test after a restart: blocks found right 
+SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by itself.
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 
 RP_HEAD_A|NeOS report, format 1\nagent: 

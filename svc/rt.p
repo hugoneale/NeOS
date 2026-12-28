@@ -43,7 +43,7 @@ fn pci_enable bdf:i64
 endfn
 
 fn pci_bar bdf:i64 k:i64 -> i64
-  r = syscall 32 k
+  r = syscall 32 bdf k
   if lt r 0
     r = 0
   end
@@ -51,21 +51,21 @@ fn pci_bar bdf:i64 k:i64 -> i64
 endfn
 
 fn pci_r32 bdf:i64 off:i64 -> i64
-  r = syscall 33 off 0 0
+  r = syscall 33 bdf off 0 0
   ret r
 endfn
 
 fn pci_r16 bdf:i64 off:i64 -> i64
-  r = syscall 33 off 1 0
+  r = syscall 33 bdf off 1 0
   ret r
 endfn
 
 fn pci_w32 bdf:i64 off:i64 v:i64
-  r = syscall 33 off 2 v
+  r = syscall 33 bdf off 2 v
 endfn
 
 fn pci_w16 bdf:i64 off:i64 v:i64
-  r = syscall 33 off 3 v
+  r = syscall 33 bdf off 3 v
 endfn
 
 ; memory the device reads and writes by itself, and where the device finds it
@@ -82,4 +82,12 @@ endfn
 fn dma_pa va:i64 -> i64
   r = syscall 35 va
   ret r
+endfn
+
+; inside the kernel these keep other threads out; a service has one thread and nobody else in its memory
+fn irq_save -> i64
+  ret 0
+endfn
+
+fn irq_restore f:i64
 endfn

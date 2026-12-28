@@ -802,27 +802,46 @@ fn term_open win:i64
 endfn
 
 ; the services outside the kernel (kernel/svc.p), as the system reports them. `services crash` ends the network service by a fault of
-; its own, for testing: it has to be back by itself
-fn term_services win:i64
+; its own, `services crash disk` the disk service, for testing: each has to be back by itself
+fn term_services win:i64 in:buf
   t = static TARGS
   if t.u64[TA_N] > 1
+    if t.u64[TA_N] > 2
+      if in[targ_s(2)] == 100
+        sys_set(SYS_SVCKILL, 2)
+        term_say(win, AT_SVC_DCRASH, 3)
+        ret
+      end
+    end
     sys_set(SYS_SVCKILL, 1)
     term_say(win, AT_SVC_CRASH, 3)
     ret
   end
   st = sys_get(SYS_SVCS)
-  if st == 0
+  ds = sys_get(SYS_DSKS)
+  if st + ds == 0
     term_say(win, AT_SVC_NONE, 2)
     ret
   end
-  k = AT_SVC_RUN
-  if st != 1
-    k = AT_SVC_DOWN
-  end
   o = static TNAME
-  n = uw_utoa(o, 0, sys_get(SYS_SVCR))
-  s = slice o 0 n
-  term_msg(win, k, s, 3)
+  if st != 0
+    k = AT_SVC_RUN
+    if st != 1
+      k = AT_SVC_DOWN
+    end
+    n = uw_utoa(o, 0, sys_get(SYS_SVCR))
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
+  if ds != 0
+    k = AT_SVC_DRUN
+    if ds != 1
+      k = AT_SVC_DDOWN
+    end
+    n = uw_utoa(o, 0, sys_get(SYS_DSKR))
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
 endfn
 
 fn term_ps win:i64
@@ -1304,7 +1323,7 @@ fn nsh_exec win:i64
     ret
   end
   if is_cmd(AT_T_C_SERVICES) != 0
-    term_services(win)
+    term_services(win, in)
     ret
   end
   if is_cmd(AT_T_C_CRASH) != 0

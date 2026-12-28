@@ -11,8 +11,9 @@ grep -v '^#' svc/SVCS | while read name class srcs; do
   {
     echo "target user"
     cat svc/rt.p
-    # which adapter a vendor and device number is: the kernel's own table (kernel/pci.p)
-    awk '/^fn pci_nic_kind /{on=1} on{print} on&&/^endfn/{on=0}' kernel/pci.p
+    # the kernel's own lookups in the device table (kernel/pci.p) and its way to tell that time is up (kernel/hw.p)
+    awk '/^fn (pci_nic_kind|pci_find_cs|pci_find_id) /{on=1} on{print} on&&/^endfn/{on=0}' kernel/pci.p
+    awk '/^fn waited /{on=1} on{print} on&&/^endfn/{on=0}' kernel/hw.p
     for f in $srcs; do cat $f; echo; done
   } > $o.all.p
   python3 tools/mark_os.py $o.all.p $o.os.p

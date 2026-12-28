@@ -957,6 +957,14 @@ fn sys_read !hw
     call sys_set SYS_SVCR x
   end
   call sys_set SYS_SVCS v
+  sv = call svc_find 0x6b736964
+  v = 0
+  if ge sv 0
+    v = call sv_get sv SV_STATE
+    x = call sv_get sv SV_RESTARTS
+    call sys_set SYS_DSKR x
+  end
+  call sys_set SYS_DSKS v
   ; what the network service said when it was last asked (kernel/netcli.p): nothing here waits for it
   v = call nc_cached 7
   call sys_set SYS_NETTX v
@@ -1071,6 +1079,7 @@ static PSG 8
 fn pst_tick !hw
   call sys_read
   call rpt_tick
+  call dkt_tick
   call snd_tick
   rt = call ticks_now
   rt = mul rt 10
@@ -1097,8 +1106,17 @@ fn pst_tick !hw
       end
     end
   end
-  ; someone asked for the network service to be crashed ('K' on the debug console when it is done)
+  ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
   u = call sys_get SYS_SVCKILL
+  if eq u 2
+    sv = call svc_find 0x6b736964
+    if ge sv 0
+      call svc_kill sv 1
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+    u = 0
+  end
   if eq u 1
     sv = call svc_find 0x74656e
     if ge sv 0
