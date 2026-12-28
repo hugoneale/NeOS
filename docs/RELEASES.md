@@ -50,7 +50,7 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
-### Release 4 (in progress)
+### Release 4: NeOS 0.9.0 (in consolidation)
 
 * **The network as a service** (roadmap 3.4, first part): the adapter's driver and the whole stack run in a process of their own
   outside the kernel. The kernel gives it its adapter and nothing else, and starts it again when it ends: about 0.1 s later the
@@ -69,6 +69,8 @@ Engram memories or brain signals, and nothing outside the four running builds st
   key stays in the kernel, which unseals single blocks for it. When the service ends, the kernel's side mounts again, reopens
   the open files where they were and asks again; the same test ends it three times while a file is written. In QEMU a write
   through the whole chain takes about 1.8 times as long as inside the kernel.
+* **Apps as programs** (roadmap 3.3 and 5.9): ten apps (Calculator, Mixer, Disk Utility, Calendar, Notes, Editor, Files, Task Manager, Image Viewer, Settings) run as ring 3 programs and ask the desktop through system call 21, each request checked against the rights the program was started with. Each agent's task is a process that the harness stops when it fails, runs on or keeps asking (`tests/test_programs.py`). Still inside the desktop: Terminal, browser, VEGA's chat and the system panels; the agents' tools and the model.
+* **Drive layout:** the asset pack has 16 MiB of room (Bedrock at sector 32784, the volume at 32912).
 * **Not yet:** IDE, USB, input and sound are still in the kernel. The agents do not write reports in the common format yet.
 
 ### Release 6, first half: NeOS 0.8.0
