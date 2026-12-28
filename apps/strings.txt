@@ -834,8 +834,8 @@ HV_YOU|You
 HV_L_STOP|Stopped all agents
 HV_L_GO|Let the agents work again
 HV_L_FAIL|Tried and failed to 
-HV_L_NO|Said no when 
-HV_L_NO2|asked to 
+HV_L_NO|Said no: 
+HV_L_NO2|may not 
 HV_L_DENY|Was not allowed to 
 HV_WANTS|wants to
 HV_WAITS|Nothing happens until you answer.
