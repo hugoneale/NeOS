@@ -13,9 +13,9 @@ from that ISO and nothing else.
 | Release | Goes in | Needs | Test that ends it | State |
 |---|---|---|---|---|
 | 0.5 | The base: desktop, apps, VEGA, scripted agents, installer, sealed drive, in a virtual machine | | 14 test groups on every change | done (PR 43) |
-| 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | all four builds and the rules joined; the whole suite is running on the one tree |
-| 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | |
-| 3. Model and memory | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | |
+| 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | done (PR 47): 17 test groups pass on BIOS and UEFI |
+| 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | in progress: waiting for the first start on Hugo's PC |
+| 3. Model and memory | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | in progress, ahead of release 2, which waits for the PC: habits, looks from words, Engram contracts and the model choosing the agents' tools joined |
 | 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | |
 | 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8) | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | |
 | 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | |
@@ -49,6 +49,23 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### Release 3 (in progress)
+
+Built before release 2 closes, which the list allows: releases 2, 3 and 4 each need only release 1, and release 2 waits for the
+first start on Hugo's PC. The two small fixes of release 2 ride along.
+
+* **Habits** (PR 45): behind a switch, NeOS notices which app follows which and guesses the next, scored against a simple baseline. The guess is not shown or acted on.
+* **Looks from plain words** (PR 51, roadmap 5.8): a look is grown from eight numbers and asked for in words; 215 words understood (`tests/test_look_words.py`).
+* **Engram contracts** (PR 54, roadmap E.1, with P-Language PR 14): types for time, confidence, provenance and epistemic status; a value without a source or a confidence does not compile (`tests/test_contracts.py`).
+* **The model and the agents** (PR 58, roadmap 5.1 and 5.2): VEGA answers with the model from the ISO through GRUB; in the Agents tab the model proposes a tool and the user allows it. It was right for 16 of 20 fixed requests and a simple word match for 18, so by rule 8 it only proposes (`tests/test_agent_model.py`).
+* Waiting to join when green in a virtual machine and seen by Hugo: the Soda Fluid theme (PR 55), the pastel 3D icon pack (PR 56), the file-moving window (PR 57).
+
+### Release 2 (in progress)
+
+* **Processor guards** (security, 8c13cc8): SMEP, SMAP and UMIP are switched on where the processor has them (`tests/test_kernel.py`).
+* **Boot module table** (found by the security work): it had room for 8 modules, not the 16 it promised, so a ninth would have written past it. Now 16.
+* Waiting for the first start of the 0.6.0 disc on Hugo's PC from a USB stick: [REAL-PC.md](REAL-PC.md).
 
 ### Release 1: NeOS 0.6.0
 

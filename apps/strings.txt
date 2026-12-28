@@ -337,6 +337,12 @@ AG_NOBUILD|The Bedrock agents are not part of this build.
 AG_DONE|tasks done
 AG_LEVEL|level
 AG_HINT|Run an agent to see what it found. Tools that change things ask you first.
+AG_THINKING|Choosing a tool
+AG_BY_MODEL|The language model proposes:
+AG_BY_SCRIPT|No language model in this build, so the fixed steps ran.
+AG_BY_FALLBACK|The language model named no tool of this agent, so the fixed steps ran.
+AG_COUNTS|Proposed by the model
+AG_COUNTS2|by the fixed steps
 ST_OPEN|Open
 PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
@@ -579,6 +585,8 @@ CH_ASKS|I need your yes or no first. The question is in the Hive panel.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
+CH_TOOL|The language model proposed the tool
+CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
 DR_SUB|Search results & apps
 DR_SUB2|Search results. Enter opens the first.
 DR_T0|All
@@ -770,3 +778,36 @@ EG_R_OFF|I will not use what I remember in my answers. It stays in the file unti
 EG_R_ON|I will use what I remember in my answers again.
 EG_R_HELP|Say: remember that ..., memory, forget 3, correct 3 to ..., history 3, stop using memory, use memory, forget everything.
 EG_R_FROM|No language model is in this build, so this is only what you told me that matches:
+# Habits: what NeOS notices about its use (apps/habits.p)
+HB_FILE|habits.txt
+HB_HEAD|# What NeOS has noticed: which app you open after which, and at what time of day. Counts, nothing else. Delete a line and it is forgotten.\n
+HB_OFFLINE|!off | Nothing is being noticed. Say "notice my habits" to VEGA, or delete this line.\n
+HB_SIGNIN|signing in
+HB_L_G|guesses 
+HB_L_R| right 
+HB_L_M| mostused 
+HB_L_AFTER|after
+HB_L_TIME|time
+HB_Q0|night
+HB_Q1|morning
+HB_Q2|afternoon
+HB_Q3|evening
+HB_C_ON|notice my habits
+HB_C_ON2|start noticing
+HB_C_OFF|stop noticing
+HB_C_WIPE|forget habits
+HB_C_WIPE2|forget my habits
+HB_C_SHOW|habits
+HB_C_SHOW2|what have you noticed
+HB_R_ON|I am noticing now: which app you open after which, and at what time of day. Names, times and counts, kept in Engram/habits.txt on this drive. Say "habits" to see them, "stop noticing" or "forget habits".
+HB_R_OFF|I have stopped noticing. What I had stays in Engram/habits.txt until you say "forget habits".
+HB_R_NOFILE|I am not noticing anything. Say "notice my habits" and I will count which app you open after which and at what time of day: names, times and counts, nothing else.
+HB_R_WIPED|Done. The habits I had noticed are gone.
+HB_R_PAUSED|I am not noticing at the moment (say "notice my habits" to go on). This is what I had:
+HB_R_SC1|I guessed your next app right 
+HB_R_SC2| times out of 
+HB_R_SC3|. Always guessing your most used app would have been right 
+HB_R_AFTER|After
+HB_R_OPEN| you open
+HB_R_TIMES| times)
+HB_R_GUESS|My guess for what you open next: 

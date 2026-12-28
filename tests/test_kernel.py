@@ -43,6 +43,16 @@ p = qemu(mem='512M', args=['-cpu', 'max', '-smp', '2'])
 out, _ = p.communicate(timeout=240)
 check('boot self tests (newer processor)', p.returncode == 1 and 'all tests passed' in out and 'FAIL' not in out, out[-1500:])
 check("its random source is used", 'absent and says so: present' in out)
+# 1a'. that processor has the guards too: the kernel never runs or touches a program's pages by the program's addresses (SMEP, SMAP),
+# and a program cannot ask where the kernel's tables are (UMIP). The ring 3 tests above ran with them on, on both CPUs.
+p = qemu(mem='512M', args=['-cpu', 'max', '-smp', '2'], append='panic=ud')
+out, _ = p.communicate(timeout=240)
+import re
+m = re.search(r'cr4=([0-9a-f]{16})', out); c4 = int(m.group(1), 16) if m else 0
+check('the processor guards are on where the processor has them (cr4 %x)' % c4, c4 & 0x300800 == 0x300800, out[-800:])
+out, _ = run(append='panic=ud', mem='512M')
+m = re.search(r'cr4=([0-9a-f]{16})', out); c4 = int(m.group(1), 16) if m else -1
+check('and left alone on a processor without them', c4 & 0x300800 == 0, out[-800:])
 
 # 1b. several CPUs and ring 3: application processors start, run in parallel, user processes are isolated
 out, rc = run(mem='512M', cpus=4)

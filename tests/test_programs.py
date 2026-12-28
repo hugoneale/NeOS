@@ -26,7 +26,8 @@ def until(q, mark, n=1, t=60):
     try: q.wait_for(mark, n, t); return True
     except TimeoutError: return False
 
-EX = ['-smp', '2']
+# a processor with SMEP, SMAP and UMIP, so the programs and every system call run with the guards on (kernel/vm.p cpu_guards)
+EX = ['-smp', '2', '-cpu', 'max']
 q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
 try:
     q.wait_for('B', 1, 90); time.sleep(1)

@@ -62,6 +62,8 @@ ok('bad descriptions are refused: unaligned register, unsafe name, no registers'
 # the model's side
 ok('prompt lists only the agent\'s own tools', 'You are Quack' in P and 'journal_read:' in P and 'repro:' in P and 'bisect:' in P and 'test_run' not in P and 'TOOL name number' in P)
 ok('an answer "TOOL journal_read 12" becomes that call; another agent\'s tool and prose are ignored', V[131] == 4 and V[132] == 12 and V[133] == 0 and V[134] == 0)
+ok('an answer "journal_read 7" without the word TOOL is that call too, for the agent that owns the tool only', V[135] == 4 and V[136] == 7 and V[137] == 0)
+ok('a tool the model chose asks first, a reading one too; a no runs nothing, a yes runs it once; the fixed steps are as before', V[230] == 2 and V[231] == 1 and V[232] == 0 and V[233] == 2 and V[234] == 0 and V[235] == 1 and V[238] == 0 and V[239] == 1 and V[240] == 0 and V[236] == 0 and V[237] == 1)
 ok('idle agents go back to sleep', V[140] == 0)
 # ledger
 ok('the ledger chain verifies, counted entries, denials, questions, approvals, faults', V[150] == 0 and V[151] > 80 and V[152] >= 1 and V[153] >= 4 and V[154] >= 3 and V[155] == 1)
