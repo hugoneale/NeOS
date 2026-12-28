@@ -86,7 +86,7 @@ def shell():
 
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
-             'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture'}
+             'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)` | %s |' % (k, n, ', '.join(sent(a)), names[r]) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 
