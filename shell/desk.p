@@ -154,7 +154,7 @@ fn desk_topleft
   brand(BARX + 18, BARY + 7, 0)
   ux_hit(UX_MENUT, BARX, BARY, 72, BARH)
   mx.u64[0] = BARX
-  r = t_btn(BARX + 80, BARY + 14, k, ink)
+  r = t_btn(BARX + 80, BARY + 12, k, ink)
   x = BARX + 80 + utw(F_BTN, k) + 11
   open = gget(G_MENU)
   for m 1 6
@@ -164,7 +164,7 @@ fn desk_topleft
     if open == m + 1
       rrect(x, BARY + 7, mw, 34, pk(8, ink, 50))
     end
-    r = t_body(x + 12, BARY + 14, nm, ink)
+    r = t_body(x + 12, BARY + 12, nm, ink)
     ux_hit(UX_MENUT + m, x, BARY + 4, mw, 40)
     x += mw
   end
@@ -301,7 +301,7 @@ fn desk_notes
 endfn
 
 fn bar_bell x:i64 y:i64 col:i64
-  ic_at(x, y, 24, col)
+  ic_at(x, y, 22, col)
   ic_l(6, 16, 6, 10)
   ic_l(6, 10, 9, 6)
   ic_l(9, 6, 15, 6)
@@ -320,7 +320,7 @@ endfn
 
 ; the speaker: no arcs when silent, a stroke through it when muted
 fn bar_speaker x:i64 y:i64 col:i64
-  ic_at(x, y, 26, col)
+  ic_at(x, y, 22, col)
   ic_l(4, 9, 8, 9)
   ic_l(8, 9, 13, 5)
   ic_l(13, 5, 13, 19)
@@ -408,7 +408,7 @@ fn vol_click id:i64 x:i64 -> i64
   ret 0
 endfn
 
-; the right half: the Hive (agents and VEGA), the account, power supply, network, volume, messages, power
+; the right half: the Hive, the account, VEGA, power supply, network, volume, messages, power
 fn desk_topright
   ink = bar_ink()
   fb = static FB
@@ -418,56 +418,21 @@ fn desk_topright
   r0 = W - BARX
   mx = static MX
   mx.u64[6] = r0 - 260
+  ; One row of line icons, all 22 px in the bar's ink and 38 px apart, from the right: power, the account, a hairline, then
+  ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
+  ; Nothing here reads a battery yet, so none is drawn (docs/DESIGN.md: numbers are measured or not shown)
+  dim = mix(ink, th_card(), 130)
   on = 0
   if om == 7
     on = 1
   end
-  bar_spot(UX_MENUT + 6, r0 - 32, on)
-  ic(18, r0 - 44, cy - 12, 24, ink)
-  ; messages
-  on = 0
-  if om == 9
-    on = 1
-  end
-  cx = r0 - 73
-  bar_spot(UX_BELL, cx, on)
-  bar_bell(cx - 12, cy - 12, ink)
-  if note_count() != 0
-    rrect(cx + 3, cy - 12, 9, 9, pk(4, 0xff5a6a, 256))
-  end
-  ; the volume
-  on = 0
-  if om == 10
-    on = 1
-  end
-  cx = r0 - 113
-  bar_spot(UX_VOL, cx, on)
-  col = ink
-  if sys_get(SYS_SND) == 0
-    col = mix(0x80606a, ink, 130)
-  end
-  bar_speaker(cx - 13, cy - 13, col)
-  ; the network: arcs as far as the connection goes
-  cx = r0 - 153
-  bar_spot(UX_NET, cx, 0)
-  net = clamp(gget(G_NET), 0, 3)
-  col = ink
-  if net == 0
-    col = mix(0x80606a, ink, 130)
-  end
-  ic(10, cx - 13, cy - 14, 26, col)
-  ; the supply: nothing in NeOS reads a battery yet, so this is the mains sign, not a made-up charge
-  cx = r0 - 197
-  bar_spot(UX_BATT, cx, 0)
-  rrect(cx - 14, cy - 8, 26, 16, pk(5, ink, 230))
-  rrect(cx - 12, cy - 6, 22, 12, pk(3, 0x7a5a64, 256))
-  rrect(cx + 13, cy - 3, 2, 6, pk(1, ink, 230))
-  bar_bolt(cx - 9, cy - 8, ink)
-  ; the account: its first letter
-  cx = r0 - 241
+  cx = r0 - 32
+  bar_spot(UX_MENUT + 6, cx, on)
+  ic(18, cx - 11, cy - 11, 22, ink)
+  ; the account: its first letter on a violet disc
+  cx = r0 - 72
   bar_spot(UX_ACCT, cx, 0)
-  rrect(cx - 17, cy - 17, 34, 34, pk(17, 0xc9bdf6, 256))
-  rrect(cx - 15, cy - 15, 30, 30, pk(15, 0xf1ecff, 256))
+  rrect(cx - 14, cy - 14, 28, 28, pk(14, pu_tint(PU_VIOLET), 256))
   un = static NB
   if gget(G_NAMELEN) == 0
     ; nobody gave a name: N, as on the sign-in screen
@@ -483,9 +448,49 @@ fn desk_topright
       end
     end
     s = slice un 0 1
-    lw = dtw(F_BTN, s)
-    dt(F_BTN, cx - lw / 2, cy - 10, s, 0x3a2a6a)
+    lw = dtw(F_SMALL, s)
+    dt(F_SMALL, cx - lw / 2, cy - 10, s, pu_ink(PU_VIOLET))
   end
+  rrect(r0 - 98, cy - 11, 1, 22, pk(0, ink, 50))
+  ; messages
+  on = 0
+  if om == 9
+    on = 1
+  end
+  cx = r0 - 124
+  bar_spot(UX_BELL, cx, on)
+  bar_bell(cx - 11, cy - 11, ink)
+  if note_count() != 0
+    rrect(cx + 3, cy - 12, 9, 9, pk(4, th_acc(), 256))
+  end
+  ; the volume
+  on = 0
+  if om == 10
+    on = 1
+  end
+  cx = r0 - 162
+  bar_spot(UX_VOL, cx, on)
+  col = ink
+  if sys_get(SYS_SND) == 0
+    col = dim
+  end
+  bar_speaker(cx - 11, cy - 11, col)
+  ; the network: paler while nothing is connected
+  cx = r0 - 200
+  bar_spot(UX_NET, cx, 0)
+  col = ink
+  if clamp(gget(G_NET), 0, 3) == 0
+    col = dim
+  end
+  ic(10, cx - 11, cy - 12, 22, col)
+  ; quick settings: two sliders. It stood in the taskbar as four signal bars
+  cx = r0 - 238
+  bar_spot(UX_CTL, cx, pn_shown(A_CTL))
+  ic_at(cx - 11, cy - 11, 22, ink)
+  ic_l(4, 8, 20, 8)
+  ic_l(4, 16, 20, 16)
+  ic_dot(9, 8, 5)
+  ic_dot(15, 16, 5)
   ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
   ; and filled with the accent only when an agent waits for an answer
   hw = hive_word()
@@ -503,7 +508,7 @@ fn desk_topright
   if st != 0
     pw += utw(F_BODY, st) + 8
   end
-  px = r0 - 277 - pw
+  px = r0 - 268 - pw
   al = 128
   if pn_shown(A_HIVE) != 0
     al = 220
@@ -521,14 +526,21 @@ fn desk_topright
       hc = 0x8a5a66
     end
   end
-  ic(43, px + 10, cy - 9, 18, hc)
-  r = t_body(px + 34, cy - 10, T_HIVE, hk)
+  ; a hexagon, one cell of the hive, in place of the robot
+  ic_at(px + 10, cy - 9, 18, hc)
+  ic_l(12, 3, 20, 8)
+  ic_l(20, 8, 20, 16)
+  ic_l(20, 16, 12, 21)
+  ic_l(12, 21, 4, 16)
+  ic_l(4, 16, 4, 8)
+  ic_l(4, 8, 12, 3)
+  r = t_body(px + 34, cy - 12, T_HIVE, hk)
   if st != 0
     sk = hk
     if hw != 2
       sk = 0x664850
     end
-    r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 10, st, sk)
+    r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
   end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
@@ -614,11 +626,11 @@ fn desk_bottom
       ; a small screen: the short form
       k = T_M_SEARCH
     end
-    r = t_body(sx + 46, y + 19, k, mut)
+    r = t_body(sx + 46, y + 17, k, mut)
   else
     q = static QB
     s = slice q 0 ql
-    v = dtf(F_BODY, sx + 46, y + 19, s, fit(bw - 70, th_ink()))
+    v = dtf(F_BODY, sx + 46, y + 17, s, fit(bw - 70, th_ink()))
     rrect(sx + 48 + v, y + 18, 2, 22, pk(0, th_ink(), 256))
   end
   ux_hit(UX_SEARCH, sx, y + 9, bw, 40)
@@ -629,7 +641,7 @@ fn desk_bottom
   sl = slice b 0 cn
   cwid = tbuf_w(F_ROWT, sl)
   rx = W - mx0 - 42
-  udyn(F_ROWT, rx - cwid, y + 17 + F_ROWT_ASC, sl, ink)
+  udyn(F_ROWT, rx - cwid, y + 14 + F_ROWT_ASC, sl, ink)
   ux_hit(UX_CLOCK, rx - cwid - 8, y + 9, cwid + 18, 40)
   ; load and memory at a glance: the line is the processor, the wash under it the memory
   lx = rx - 90 - 122
@@ -662,25 +674,6 @@ fn desk_bottom
   end
   ic(app_glyph(A_SET), gx - 13, y + 16, 26, ink)
   ux_hit(UX_GEAR, gx - 20, y + 9, 40, 40)
-  ; how well the network is reached; opens the quick settings
-  sx = gx - 56
-  if pn_shown(A_CTL) != 0
-    rrect(sx - 6, y + 11, 38, 36, pk(10, ink, 56))
-  end
-  ns = gget(G_NET)
-  lit = ns + 1
-  if ns == 0
-    lit = 0
-  end
-  for i 0 4
-    al = 90
-    if i < lit
-      al = 256
-    end
-    bh = i * 4 + 6
-    rrect(sx + i * 7, y + 38 - bh, 5, bh, pk(1, ink, al))
-  end
-  ux_hit(UX_CTL, sx - 7, y + 9, 40, 40)
 endfn
 
 ; the processor's last minute as a white line; flat while nothing measures
@@ -1285,7 +1278,7 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   if a >= 0
     if a < 4
       if a == 0
-        pn_toggle(A_HIVE)
+        pn_toggle(A_VEGA)
       else
         pn_toggle(A_JEPA + a - 1)
       end

@@ -19,10 +19,10 @@ def case(name, steps, login=True):
     ok = p.returncode == 0
     print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  ' + p.stderr.decode().strip().replace('\n', ' ')))
     fails += not ok
-CLOSE = (737, 88)
-TITLE = (300, 88)
+CLOSE = (1257, 355)      # Getting Started opens in the middle of the screen: at 640, 337 on 1920 x 1080
+TITLE = (820, 355)
 case('a press alone does not close a window', [f'D {CLOSE[0]} {CLOSE[1]}'] + T() + ['E 6 1 1'])
-case('sliding off before release cancels', [f'D {CLOSE[0]} {CLOSE[1]}', 'R', 'M 900 500', 'U 900 500'] + T() + ['E 6 1 1'])
+case('sliding off before release cancels', [f'D {CLOSE[0]} {CLOSE[1]}', 'R', 'M 1500 500', 'U 1500 500'] + T() + ['E 6 1 1'])
 case('press and release on close closes', click(*CLOSE) + ['T'] * 20 + ['E 6 1 0'])
 case('double click on the title bar maximises', click(*TITLE) + click(*TITLE) + ['E 1 1 1'])
 case('File menu opens Files', click(230, 16) + click(260, 83) + ['E 6 2 1'])
@@ -45,7 +45,7 @@ def press(steps, *path):
         w, i = (0, q) if isinstance(q, int) else q
         steps = steps + click(*where(steps, i, w)) + ['T', 'R'] * 12
     return steps
-CTL, RES, HIVE = 223, 222, 200
+CTL, RES, HIVE, VEGA = 223, 222, 200, 106      # VEGA opens from its place in the bottom bar
 case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
@@ -70,9 +70,9 @@ case('closed as a window, a panel opens as a window again', press([], HIVE, (2, 
 case('a panel that comes up by itself does not take the keyboard', ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16 + ['E 6 2 1', 'E 8 0 1'])
 # always on top: Getting Started (window 1) is under Files (2) after a click on Files, unless it is pinned
 over = click(230, 16) + click(260, 83) + ['T', 'R'] * 20
-case('a window under another is not hit', over + click(400, 110) + ['E 8 0 2'])
+case('a window under another is not hit', over + click(800, 450) + ['E 8 0 2'])
 pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 45)) + ['T', 'R'] * 4
-case('Always on top keeps a window above the one in use', pin + over + click(400, 110) + ['E 8 0 1'])
+case('Always on top keeps a window above the one in use', pin + over + click(800, 450) + ['E 8 0 1'])
 case('a pinned app opens from the bottom bar', press([], 101) + ['E 6 2 1'])
 case('the search bar opens the app drawer and a tile launches', press([], 2, 131) + ['E 6 2 1'])
 case('search finds a setting and Enter opens it', press([], 2) + key(110) + key(101) + key(116) + key(119) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
@@ -81,9 +81,9 @@ case('search finds an app by the name under its icon', press([], 2) + [l for c i
 # the pointer says what it is over (E 16: 0 arrow, 1 text, 3 and 4 an edge to pull), and the edges resize
 case('the pointer is an arrow over the wallpaper', ['M 1000 900'] + T() + ['E 16 0 0'])
 case('the pointer is a text mark over the search bar', ['M 880 1050'] + T() + ['E 16 0 1'])
-case('the pointer turns at the right edge of a window', ['M 758 300'] + T() + ['E 16 0 3'])
-case('the right edge makes a window wider', drag(758, 300, 858, 300) + ['E 4 1 740', 'E 5 1 400'])
-case('the lower edge makes a window taller', drag(400, 468, 400, 528) + ['E 4 1 640', 'E 5 1 460'])
+case('the pointer turns at the right edge of a window', ['M 1278 500'] + T() + ['E 16 0 3'])
+case('the right edge makes a window wider', drag(1278, 500, 1378, 500) + ['E 4 1 740', 'E 5 1 400'])
+case('the lower edge makes a window taller', drag(900, 735, 900, 795) + ['E 4 1 640', 'E 5 1 460'])
 # setup with the mouse alone
 START, NEXT, BACK = (1292, 753), (1292, 753), (882, 753)
 case('setup: the button goes on and Back goes back', ['T'] * 6 + click(*START) + click(*NEXT) + click(*BACK) + ['E 9 0 0', 'E 17 0 1'], login=False)

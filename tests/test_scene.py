@@ -49,15 +49,15 @@ back = full + Sc().key(203, 4, 2).c + R(60)
 m, b = made(back, R(20))
 case('... and all of them again when the window is small again', read(back, 24, SEEN) == 1 and m == 20, '%d made in 20' % m)
 
-hold = Sc().app('files').t(10).key(27).c + R(30) + ['M 400 84', 'T', 'D 400 84', 'T']
+hold = Sc().app('files').t(10).key(27).c + R(30) + ['M 400 126', 'T', 'D 400 126', 'T']      # the Files title bar
 moves = []
-for i in range(1, 25): moves += ['M %d %d' % (400 + i * 10, 84 + i * 5), 'R']
+for i in range(1, 25): moves += ['M %d %d' % (400 + i * 10, 126 + i * 5), 'R']
 m, b = made(hold, moves)
 case('while a window is dragged the lamp waits for it', 6 <= m <= 10, '%d made, %d laid back in 24' % (m, b))
 win = read(hold, 8, 0)
 z0, z1 = read(hold, 25, win), read(hold + moves, 25, win)
 case('a window in the hand floats higher', z0 <= 48 and z1 >= 76, 'height %d, then %d sixteenths' % (z0, z1))
-z2 = read(hold + moves + ['U 640 204'] + R(40), 25, win)
+z2 = read(hold + moves + ['U 640 246'] + R(40), 25, win)
 case('... and comes down when it is let go', z2 == 48, 'height %d' % z2)
 
 case('the level starts at the top', read(rest, 24, LEVEL) == 3)
