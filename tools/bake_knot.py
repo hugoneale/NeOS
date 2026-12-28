@@ -159,6 +159,18 @@ class Stage:
         for x in (.5, 1.):
             b.run('trace', outs, [g], {2: (x, x, 1)}); ways.append([b.read(t).copy() for t in outs[2:]])
         return [acc[0], acc[1]] + ways[0], [a[::2, ::2] for a in ways[1]]
+def traced():
+    """the still glass as Blender's path tracer shows it (tools/soda3d/glass.py), in the light of the room NeOS draws: with air in
+    it, full of clear soda, and the light that comes to the eye without passing through soda. None if they are not there"""
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'soda3d', 'glass')
+    if not os.path.exists(os.path.join(d, 'E.png')): return None
+    B, E, Fc, Fk = (np.asarray(Image.open(os.path.join(d, n + '.png')).convert('RGB'), np.float32) for n in ('B', 'E', 'Fc', 'Fk'))
+    y, x = np.mgrid[0:1080, 0:1920].astype(np.int64)
+    ey = ((y * 2 - 1079) * 3809 // 1080 + 82) * 973 // 1024; ex = ((x * 2 - 1919) * 3809 // 1080 - 205) * 635 // 1024
+    v = np.exp2(-(((ex * ex + ey * ey) // 4096 * 9454) >> 12) / 4096.)                                    # as lv_still of shell/lava.p
+    room = np.stack([62016 + 2611 * v, 53530 + 8486 * v, 52877 + 8486 * v], -1) / 256
+    k = room / np.maximum(B, 1)
+    return [np.clip(a * k, 0, 255) / 255 for a in (E, Fc, Fk)]
 def roll(c): return c / (1 + np.maximum(c.max(-1, keepdims=True) - .7, 0) * .75)
 def main():
     look = sys.argv[1] if len(sys.argv) > 1 else None
@@ -170,7 +182,12 @@ def main():
     # bright light rolls off for the sum of both, as lamp does it: NeOS adds the two, and in a pale room each alone would stay too bright
     both = t[0][..., :3] + t[1][..., :3] * tint; k = 1 / (1 + np.maximum(both.max(-1, keepdims=True) - .7, 0) * .75)
     q2 = lambda a: np.clip(np.floor(a * 255 + .5), 0, 255).astype(np.uint32)
-    parts = [guesses().tobytes(), pull().tobytes(), pack(glass, word(q2(t[0][..., :3] * k)), FIELDS[2], np.round(t[0][..., 3] * 7)), pack(glass, word(q2(t[1][..., :3] * tint * k)), FIELDS[3])]
+    front, thru, dry = t[0][..., :3] * k, t[1][..., :3] * tint * k, None
+    tr = traced()
+    if tr is not None:
+        # the pictures come from the path tracer; the ways below still say where each look passes through the soda's room
+        dry, front = tr[0], tr[2]; thru = np.maximum(tr[1] - tr[2], 0)
+    parts = [guesses().tobytes(), pull().tobytes(), pack(glass, word(q2(front)), FIELDS[2], np.round(t[0][..., 3] * 7)), pack(glass, word(q2(thru)), FIELDS[3])]
     byte = lambda a: np.clip(np.round(a * 127.5 + 127.5), 0, 255).astype(np.uint32)
     outside = ~(half[0][..., 3] > .003)
     for k in (0, 2):
@@ -184,8 +201,10 @@ def main():
                   pack(on, np.clip(np.round(x[..., 0] * 508 + 127), 0, 255).astype(np.uint32) | byte(e[..., 1] + x[..., 1]) << 8 | byte(e[..., 2] + x[..., 2]) << 16 | n << 24 | (x[..., 3] > .5).astype(np.uint32) << 31, FIELDS[5 + k])]
         print('pixels with lava', on.sum())
     up = ups(); parts.append(np.round(up * 4096).astype('<i2').tobytes())
+    # part 9: the glass with air in it, shown where no soda lies behind the glass
+    parts.append(pack(glass, word(q2(dry if dry is not None else front + thru)), FIELDS[2]))
     parts = [p + b'\0' * (-len(p) % 8) for p in parts]
-    data = struct.pack('<10I', *np.cumsum([40] + [len(p) for p in parts])[:9], 0) + b''.join(parts)
+    data = struct.pack('<10I', *np.cumsum([40] + [len(p) for p in parts])[:10]) + b''.join(parts)
     dst = look or os.path.join(ROOT, 'assets')
     open(os.path.join(dst, 'knot.bin'), 'wb').write(data); print('knot.bin', len(data), [len(p) for p in parts])
     if look:

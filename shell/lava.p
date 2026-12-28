@@ -11,6 +11,8 @@ const LV_PX 518400
 const LV_B 7
 static LVK 8294400
 static LVS 8294400
+; LVN: the glass with air in it (1920 x 1080), shown where no soda lies behind the glass
+static LVN 8294400
 static LVR 2073600
 static LVL 2073600
 static LVI 2073600
@@ -224,6 +226,8 @@ fn lv_still
   s = static LVS
   lv_unpack(2, s, (1920 << 16) | 1080, 0)
   lv_unpack(3, g, (1920 << 16) | 1080, 0)
+  dry = static LVN
+  lv_unpack(9, dry, (1920 << 16) | 1080, 0)
   for y 0 1080
     ey = ((y * 2 - 1079) * 3809 / 1080 + 82) * 973 / 1024
     for x 0 1920
@@ -415,7 +419,7 @@ fn lv_at m:i64 n:i64 -> i64
     ret 0
   end
   ; how much light is lost over the way: red slowly, green and blue six times as fast. A length of 300 is 1
-  l = got * (n >> 24 & 127) / 5
+  l = got * (n >> 24 & 127) * 2 / 5
   a = 255 - t.u16[4096 + imin(l * 11 / 1064960, 511)]
   b = 255 - t.u16[4096 + imin(l * 68 / 1064960, 511)]
   ; the light soda sends itself, (1.20, .50, .44) for a deep layer, after the roll-off of bright light: that is worked out for the
@@ -529,6 +533,7 @@ endfn
 
 ; what the moving picture needs: a first copy without lava, and how far the glass reaches in each row. No place moves more than 32 pixels
 fn lv_reach
+  dry = static LVN
   s = static LVS
   m = static LVM
   g = static LVG
@@ -546,6 +551,9 @@ fn lv_reach
     for x 0 1920
       v = s.u32[o + x]
       m.u32[o + x] = v & 0xffffff
+      if v >> 29 != 0
+        m.u32[o + x] = dry.u32[o + x] & 0xffffff
+      end
       if v >> 24 != 0
         a = imin(a, x)
         b = x
@@ -744,6 +752,7 @@ fn lv_float fb:buf d:i64 o:i64 span:i64 a:i64
   end
 endfn
 fn lv_span o:i64 span:i64 q:i64
+  dry = static LVN
   m = static LVM
   s = static LVS
   l = static LVL
@@ -764,10 +773,17 @@ fn lv_span o:i64 span:i64 q:i64
       end
     end
     v = s.u32[o + x]
-    if (hi | lo) != 0
-      if v >> 29 != 0
-        v = lv_over(v, lv_quart(hi, lo, (h & 1) * 2 + 1))
+    if v >> 29 != 0
+      ; glass: with air in it where the look meets no soda, and the more as soda bends the light the more soda it passes
+      wet = 0
+      if (hi | lo) != 0
+        lit = lv_quart(hi, lo, (h & 1) * 2 + 1)
+        wet = imin((lit >> 24) * 10, 256)
+        if wet != 0
+          v = lv_over(v, lit)
+        end
       end
+      v = mix(dry.u32[o + x] & 0xffffff, v & 0xffffff, wet)
     end
     m.u32[o + x] = v & 0xffffff
   end
