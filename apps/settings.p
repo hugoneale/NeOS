@@ -105,12 +105,17 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
       ss_put(S_DARK, 1)
     end
   end
-  if hit >= 95
-    if hit <= 98
-      theme_set(hit - 95)
-    end
+  ; three themes: Lava clean 0, Marble gold 2, Soda Fluid 3
+  if hit == 95
+    theme_set(0)
   end
-  if hit == 99
+  if hit == 96
+    theme_set(2)
+  end
+  if hit == 97
+    theme_set(3)
+  end
+  if hit == 98
     theme_undo()
   end
   if hit >= 32
@@ -697,8 +702,12 @@ fn set_look cx:i64 ry:i64 cw:i64
   rx = cx + cw - 20
   grp(cx, ry, cw, 110 + 2 * ROWH)
   grow(cx, ry, cw, AT_ST_SKIN, 1 << 32 | AT_ST_SKIN_D)
-  segs(95, cx + 20, ry + 60, (4 << 32) | 124, AT_ST_SKIN0 << 8 | ss_get(S_THEME))
-  btn(99, rx - 100, ry + 60, 100, AT_ST_UNDO)
+  sk = ss_get(S_THEME)
+  if sk >= 2
+    sk -= 1
+  end
+  segs(95, cx + 20, ry + 60, (3 << 32) | 146, AT_ST_SKIN0 << 8 | sk)
+  btn(98, rx - 100, ry + 60, 100, AT_ST_UNDO)
   if theme_can_undo() == 0
     ux_off(rx - 100, ry + 60, 100, 36, T_W_UNDO)
   end

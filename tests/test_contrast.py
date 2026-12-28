@@ -25,7 +25,7 @@ SCREENS = {
     'drawer': (go([], SEARCH), {'title': (587, 493, 700, 513), 'subtitle': (587, 514, 742, 531), 'app': (604, 777, 657, 792), 'file': (1224, 699, 1311, 716), 'action': (1229, 964, 1266, 981)}),
 }
 # the swatches in Personalise, then Dark
-SWATCH = {'lava clean': 10, 'lava plasma': 11, 'marble gold': 12, 'soda fluid': 13}
+SWATCH = {'lava clean': 10, 'marble gold': 12, 'soda fluid': 13}
 LIGHT_ONLY = ('marble gold', 'soda fluid')
 THEMES = [(t, d) for t in SWATCH for d in ((0,) if t in LIGHT_ONLY else (0, 1))]
 

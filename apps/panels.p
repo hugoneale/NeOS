@@ -1153,10 +1153,15 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BTN, bx, yy, AT_PN_THEME, ink)
     yy += 30
   end
-  cwid = (bw - 36) / 4
+  cwid = (bw - 24) / 3
   cur = ss_get(S_THEME)
-  for i 0 4
-    px = bx + i * (cwid + 12)
+  ; three to choose from: Lava clean, Marble gold, Soda Fluid. 1 was Lava plasma, whose lamp now holds the soda
+  for slot 0 3
+    i = slot
+    if slot > 0
+      i = slot + 1
+    end
+    px = bx + slot * (cwid + 12)
     if cur == i
       rrect(px - 3, yy - 3, cwid + 6, sh + 6, pk(14, th_acc(), 256))
     end

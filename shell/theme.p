@@ -7,7 +7,7 @@ const TH_PLASMA 1
 const TH_MARBLE 2
 const TH_SODA 3
 ; 1 once the live soda (shell/soda.p, drawn by lv_draw as the lava is) is in the build: until then Soda Fluid shows its painted room
-const SODA_LIVE 0
+const SODA_LIVE 1
 static THW 8294400
 static THS 64
 ; THS cells: 0 which theme THW holds (+1), 1 undo ready, 2 previous theme, 3 previous dark, 4 previous accent,
@@ -521,26 +521,23 @@ endfn
 
 fn theme_wall fb:buf ms:i64
   calm = 1
-  if ss_get(S_THEME) == TH_PLASMA
+  t = ss_get(S_THEME)
+  ; setup and sign-in stand in the soda room with dark writing, so every other background waits for the desktop
+  if gget(G_STAGE) != ST_DESK
+    t = TH_SODA
+  end
+  if t == TH_PLASMA
+    t = TH_SODA
+  end
+  if t == TH_SODA
     calm = 0
   end
   lq_calm(calm)
-  t = ss_get(S_THEME)
-  ; the sign-in and setup screens use white text, so marble waits for the desktop
-  if t == TH_MARBLE
-    if gget(G_STAGE) != ST_DESK
-      t = TH_CLEAN
-    end
-  end
-  ; a grown look brings its own background; a pale one waits for the desktop too
+  ; a grown look brings its own background, on the desktop
   key = t + 1
   if lk_or(LK_SCENE, 0) == 1
     if gget(G_STAGE) == ST_DESK
       t = TH_GROWN
-    else
-      if ss_get(S_DARK) != 0
-        t = TH_GROWN
-      end
     end
     if t == TH_GROWN
       key = th_grown_key()

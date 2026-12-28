@@ -228,9 +228,8 @@ ST_ACCENT_D|Buttons, selections and highlights.
 ST_SKIN|Theme
 ST_SKIN_D|The material of the whole desktop.
 ST_SKIN0|Lava clean
-ST_SKIN1|Lava plasma
-ST_SKIN2|Marble gold
-ST_SKIN3|Soda Fluid
+ST_SKIN1|Marble gold
+ST_SKIN2|Soda Fluid
 ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid

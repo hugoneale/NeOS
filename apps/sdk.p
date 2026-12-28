@@ -85,6 +85,12 @@ endfn
 ; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one
 fn ss_put k:i64 v:i64
   t = static SETS
+  ; Lava plasma (1) was the lamp with lava in it. The lamp now holds soda, so whoever asks for 1 gets Soda Fluid
+  if k == S_THEME
+    if v == 1
+      v = 3
+    end
+  end
   if k == S_DARK
     if t.u64[S_THEME] >= 2
       v = 0
@@ -104,6 +110,10 @@ endfn
 ; Soda Fluid (theme 3, docs/DESIGN.md section 0): a pale room, pale frost and dark writing on every screen, also before the desktop
 fn th_soda -> i64
   if ss_get(S_THEME) == 3
+    ret 1
+  end
+  ; setup, sign-in, the installer and start-up stand in the soda room whatever the theme: the other backgrounds are for the desktop
+  if gget(G_STAGE) != ST_DESK
     ret 1
   end
   ret 0

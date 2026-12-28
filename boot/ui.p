@@ -103,17 +103,14 @@ fn draw_base
   end
 endfn
 
-; the start-up terminal keeps the lava under a deep shade, whatever the theme: its tiles are dark
+; the start-up terminal stands on a plain dark ground, whatever the theme: its tiles are dark
 fn draw_base_dark
   call fx_init SW SH
   call gset G_W SW
   call gset G_H SH
   call gfx_size SW SH
-  fb = static FB
-  call lv_draw fb 0
-  hh = shr SH 1
-  call veil 0 0 SW hh 0 0xaa006414050a
-  call veil 0 hh SW hh 0 0x6400be14050a
+  call rr 0 0 SW SH 0 0xff14050a
+  call veil 0 0 SW SH 0 0x0000402a0c16
 endfn
 
 ; a hairline on the wallpaper or on its glass: light over the lava, ink in the pale room. a: how strong, 0..255
