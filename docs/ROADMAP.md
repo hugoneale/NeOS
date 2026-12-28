@@ -164,7 +164,7 @@ four steps exist for drivers, with the inactive slot only a buffer in memory. Re
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.10 | Two system slots and a trial boot that rolls back by itself **Boot loader's half done (`tests/test_slots.py`, [SECURITY.md](SECURITY.md)); NeOS writing the update and confirming a good start is next.** | install a broken image: the next start returns to the old one with files intact | L |
+| 5.10 | Two system slots and a trial boot that rolls back by itself **Boot loader's half done (`tests/test_slots.py`, [SECURITY.md](SECURITY.md)); NeOS confirms a good start, and checks and writes a signed update into the other slot by itself (`tests/test_update.py`).** | install a broken image: the next start returns to the old one with files intact | L |
 | 5.11 | One signed package format for apps, drivers, models and agents, with a manifest of permissions | a changed byte, a wrong signature and an undeclared permission are each refused | L |
 | 5.12 | Modules loaded and removed while running, through one versioned interface | load, use and remove a driver without a restart | L |
 | 5.13 | An agent-drafted driver goes the whole path in the OS | Sparkplug drafts, Gremlin gates, Hugo approves, it runs from the trial slot, and rolls back on failure | M |

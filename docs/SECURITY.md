@@ -46,8 +46,8 @@ GRUB starts NeOS, which is the proof that Secure Boot is the part that matters).
 
 ### Two slots and the trial start
 
-This is the boot loader's half of safe updates, and NeOS's confirmation of a good start. NeOS writing an update into the other slot by itself is next;
-until then nothing in NeOS starts a trial.
+This is the boot loader's half of safe updates, and NeOS's confirmation of a good start. NeOS's own half, checking an update and writing it
+into the other slot, is the next section.
 
 - The installer puts the same system in both slots, so a slot that is damaged later has the other to fall back on from the first day.
   Each slot owns a fixed 6 MB of the partition, so an update is written over the old file in place.
@@ -62,6 +62,36 @@ until then nothing in NeOS starts a trial.
 the next start is the old system; a confirmed slot stays; a damaged update or a damaged system slot falls back at once; with both damaged
 nothing starts; a state file that is missing, rubbish or full of commands starts slot a and runs nothing. It then starts NeOS itself on
 trial: switched off at the sign-in screen, slot a is still the system; signed in, the new slot is.
+
+### NeOS updates itself
+
+`update` in Terminal looks at the start of every other drive for an update package, checks it, and writes it into the slot NeOS does not
+run from (`upd_apply` in `boot/upd.p`). The running slot and the owner's files are never written to.
+
+- **The package** (`tools/mkupdate.py SYSTEM NUMBER OUT`) is one file written raw to a drive: a heading of 96 bytes with the build number,
+  the length and the SHA-512 of the system file; an Ed25519 signature of that heading; the OpenPGP signature GRUB will check; the system file.
+- **Checked before anything is written.** The heading must be signed with the update key this system was built with (`build/updkey.p`, made
+  by `tools/genupd.py`). Its build number must be higher than the running system's, so an older signed system offered again is refused.
+  The file must fit the slot, and its SHA-512 must be the one in the heading.
+- **Checked again after writing.** The slot is read back from the system drive and hashed. A drive that answers differently the second time,
+  or a sector that did not take, ends there and no trial is set.
+- **Then one trial.** The state file gets `trial=` for the new slot, last of all. From there it is the trial start above: GRUB checks its own
+  signature, a system that does not reach the desktop is gone at the next start, and one the owner signs in to becomes the system.
+- **Two signatures, two keys.** A package needs the update key to be written and the OpenPGP key to be started. Either alone gets nowhere.
+
+`tests/test_update.py` types `update` in a running NeOS with the package on a second drive: no package, a package signed by somebody else,
+a heading changed after signing, the same and an older build number, one changed bit in the system file, and a length past the slot are each
+refused with the drive unchanged. A good package lands byte for byte in the other slot, starts once on trial and falls back unconfirmed.
+Then NeOS itself, one build on, is written by NeOS, started on trial, signed in to with the same password, and is the system.
+
+What it does not do yet:
+
+- **Fetch.** The package comes on a drive, not over the network. The same check works for a downloaded package once there is a place to put it.
+- **USB sticks.** The package drive must be one the block layer lists (SATA, NVMe, IDE). USB storage has its own driver and is not in that list yet.
+- **Ed25519 only.** ML-DSA beside it, so that a forged update also needs a break of the post-quantum scheme, is still open.
+- **The counter lives in the system.** The number compared against is the running system's own. GRUB still starts any system its key ever
+  signed, so someone who can write to the drive directly can put an old one back. Closing that needs the TPM (step 6).
+- **Only the system file.** The asset pack and GRUB itself are not updated this way.
 
 ### Putting NeOS back from the disc
 
@@ -93,13 +123,15 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 
 ### The keys
 
-`tools/bootkeys.py` holds both: an OpenPGP key that GRUB checks the system file with, and an X.509 certificate that the firmware checks GRUB with.
+`tools/bootkeys.py` holds all three: an OpenPGP key that GRUB checks the system file with, an X.509 certificate that the firmware checks GRUB
+with, and an Ed25519 key that NeOS checks an update with.
 
 - **A build without `NEOS_KEYS`** makes its own pair in `build/keys` and is a development build. Its drives start only what that build signed.
 - **A release** is built with `NEOS_KEYS=/path/to/folder`. That folder is the most valuable thing NeOS has: whoever holds it can sign a system
   that every installed PC will start. It belongs on an encrypted drive that is not connected to a network, never in the repository and
   never in a build service's settings. New release keys are made only with `NEOS_KEYS_NEW=1`, so a mistyped path cannot quietly make a second set.
-- There is no way yet to withdraw a key or a signed system that turned out to be bad. That comes with updates (step 2 below).
+- There is no way yet to withdraw a key. A signed system that turned out to be bad is passed by with a higher build number, which a running
+  NeOS will not go back below; GRUB by itself would still start it (see the limits of updates above).
 
 ### What the signed start does not do
 
@@ -107,8 +139,8 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
   only changes made by accident or by someone who did not think of that.
 - **The ISO.** The disc's own GRUB is the ordinary one with a menu. Whoever can start a PC from a disc of their choice can start anything;
   what matters for the disc is that the download is the real one, so a release publishes its SHA-256.
-- **An older signed system.** GRUB accepts any `neos.bin` its key ever signed, so a signed but faulty old version can be put back. Needs a version
-  counter the attacker cannot wind back (step 2).
+- **An older signed system.** GRUB accepts any `neos.bin` its key ever signed, so a signed but faulty old version can be put back. NeOS itself refuses to
+  write an older one (above); a counter GRUB cannot be made to forget needs the TPM (step 6).
 - **RSA is not safe against a large quantum computer.** GRUB can check nothing else today. A forged signature needs such a computer at the time of
   the attack, so nothing recorded now is at risk later. The design document's ML-DSA is for the update format (step 2), which NeOS checks itself.
 - **Proof to the owner.** The password screen cannot show that the start was checked: a changed system would show the same. A TPM that releases
@@ -120,7 +152,7 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 | # | Step | Why here | Check |
 |---|---|---|---|
 | 1 | Signed start | Without it the drive's password can be taken by changing one unsealed file | done: `tests/test_signed.py` |
-| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** **The disc repairs a drive and keeps the files (`tests/test_repair.py`).** Open: NeOS writing an update by itself, and one signed package format (Ed25519 and ML-DSA together) with a version counter | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
+| 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** **The disc repairs a drive and keeps the files (`tests/test_repair.py`).** **NeOS checks a signed, numbered package and writes it into the other slot by itself (`tests/test_update.py`).** Open: fetching over the network, packages on USB sticks, and ML-DSA beside Ed25519 | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). Still open: random placement and the one checking routine; a ring 3 program that tries each trick is ended and reported |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
 | 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done (above).** | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |

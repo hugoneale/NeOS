@@ -1240,6 +1240,41 @@ fn nsh_exec win:i64
     power_do(2)
     ret
   end
+  if is_cmd(AT_T_C_UPDATE) != 0
+    ; the work is done by the system, not by this window (boot/upd.p); the first time asks, the next says what came of it
+    u = sys_get(SYS_UPD)
+    if u < 10
+      sys_set(SYS_UPD, 1)
+      term_say(win, AT_UPD_ASK, 3)
+      ret
+    end
+    sys_set(SYS_UPD, 0)
+    u = u - 10
+    k = AT_UPD_R6
+    if u == 1
+      k = AT_UPD_R1
+    end
+    if u == 2
+      k = AT_UPD_R2
+    end
+    if u == 3
+      k = AT_UPD_R3
+    end
+    if u == 4
+      k = AT_UPD_R4
+    end
+    if u == 5
+      k = AT_UPD_R5
+    end
+    if u == 7
+      k = AT_UPD_R7
+    end
+    if u == 8
+      k = AT_UPD_R8
+    end
+    term_say(win, k, 3)
+    ret
+  end
   if is_cmd(AT_T_C_DEVICES) != 0
     term_devices(win)
     ret

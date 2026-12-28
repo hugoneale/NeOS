@@ -49,13 +49,13 @@ def start(img, fw, vars_=None, timeout=150):
 
 class Disk(Q):
     """the installed drive started as a PC would start it (BIOS), with the keyboard and the debug console of tests/qemu_driver.py"""
-    def __init__(self, img):
+    def __init__(self, img, extra=()):
         import json, socket, threading
         sock = '/tmp/neos-slots-qmp.sock'; self.dbg_path = '/tmp/neos-slots-dbg.log'
         if os.path.exists(sock): os.remove(sock)
         open(self.dbg_path, 'w').close(); self.lock = threading.Lock()
         self.p = subprocess.Popen(['qemu-system-x86_64', '-m', '512', '-display', 'none', '-no-reboot', '-vga', 'std', '-boot', 'c', '-qmp', 'unix:%s,server,nowait' % sock,
-            '-debugcon', 'file:' + self.dbg_path, '-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'virtio-blk-pci,drive=d0'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            '-debugcon', 'file:' + self.dbg_path, '-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'virtio-blk-pci,drive=d0', *extra], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             if os.path.exists(sock): break
             time.sleep(0.1)
