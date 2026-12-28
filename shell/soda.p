@@ -145,10 +145,8 @@ fn sd_run ms:i64 -> i64
   end
   if ms != c.u64[6]
     if ms >= c.u64[2]
-      for n 0 3
-        sd_step(0)
-        sd_step(1)
-      end
+      sd_step(0)
+      sd_step(1)
       sd_bubbles()
       k = c.u64[3] ^ 1
       sd_show(k)
@@ -210,7 +208,7 @@ fn sd_bubbles
   ; the places send
   for k 0 SD_NS
     if n >= s.u64[k * 2]
-      s.u64[k * 2] = n + 5 + (hash(k, n) & 31)
+      s.u64[k * 2] = n + 4 + (hash(k, n) & 15)
       ob = s.u64[k * 2 + 1] >> 16
       i = s.u64[k * 2 + 1] & 511
       e = sd_at(ob, i)
@@ -252,11 +250,11 @@ fn sd_bubbles
       hi = imax(h.u64[ob * SD_N + i], 3277)
       qa = q.u64[ob * SD_N + i]
       sl = t.u64[(ob * SD_N + i) * 2]
-      rise = 26 + r / 9
-      u = u + qa * 3 * 32768 / hi - sl * rise / 3
+      rise = 15 + r / 16
+      u = u + qa * 32768 / hi - sl * rise / 3
       b.u64[o + 1] = u & 0xffffff
       ; in the cut: up, wavering across
-      a = (b.u64[o + 5] + 2600 + r * 4) & 65535
+      a = (b.u64[o + 5] + 1500 + r * 2) & 65535
       b.u64[o + 5] = a
       wav = lv_sin(a) * (10 + r / 24) / 4096
       v = v + (uv * rise - uw * wav) / 127

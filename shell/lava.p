@@ -663,6 +663,8 @@ fn lv_sway fb:buf ms:i64
     k = x + ox - 960
     h = lv_hold(imin(x, W - 1 - x))
     a = lv_sin(p1 + k * 65536 / 1250) * 13 / 16 + lv_sin(p2 + k * 65536 / 700) * 6 / 16 + t * k / 256
+    ; the glass stands still: only the soda moves
+    a = 0
     e.u64[x] = a * h
     e.u64[1920 + x] = h
   end
@@ -671,6 +673,7 @@ fn lv_sway fb:buf ms:i64
     k = y + oy - 540
     h = lv_hold(imin(y, H - 1 - y))
     a = (lv_sin(p1 + k * 65536 / 1400) * 9 / 16 - t * k / 256) * h / 256
+    a = 0
     o = (y + oy) * 1920 + ox
     d = y * W
     k = g.u64[y + oy]
