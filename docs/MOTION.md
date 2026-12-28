@@ -29,6 +29,11 @@ sounds (docs/AUDIO.md), and each film asks for its sound at its time 0.
 | lock, log out, auto-lock (1.3 s, sound 3) | windows sink 36 px and fade, the bars leave; at 0.26 the sign-in screen starts to arrive as after start-up |
 | shut down (4.5 s, sound 4) and restart (3.5 s, sound 5) | from 0.1 windows sink one after another, from 0.3 the bars leave (on the sign-in screen: the panel and the clock); 0.5 a plate says "Shutting down" or "Restarting"; the room dims a little; 1.6 to 3.0 the dark runs along the glass from the left; the plate goes last; black, no pointer. Only at 4.5 s (3.5 s) is the host asked for the power through `G_POWER`, so the sound can end; the host then shows no screen of its own |
 
+With the strip's fluid engine joined, the soda itself comes and goes ([`shell/pour.p`](../shell/pour.p)): at start-up the glass is
+empty and the soda runs in from the left between 1.5 and 3.9 s, just behind the light; at the end it runs out between 0.5 and
+2.4 s. What is not in the glass waits in a reserve and is let in place by place, and what is in the glass flows by its own rules,
+so the amount of soda stays the same. Without that engine `pr_step` does nothing.
+
 "Reduce motion" runs the motion clock twelve times as fast, so each film is over almost at once. A film draws groups of things
 at one strength with the same kept-rectangle blend a window fade uses, and the light as plain veils, so it runs with and without
 a graphics card. It knows nothing of how the background is drawn.
