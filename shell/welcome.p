@@ -19,9 +19,9 @@ endfn
 fn ws_glass x:i64 y:i64 w:i64 h:i64 r:i64 a:i64
   fb = static FB
   if th_soda() != 0
-    material(0xfff6f5, a * 3 / 4, 3, 2, r)
+    material(lc_tint(0xfff6f5), a * 3 / 4, 3, 2, r)
   else
-    material(0x2b0d17, a, 3, 2, r)
+    material(lc_tint(0x2b0d17), a, 3, 2, r)
   end
   fx_rect(x, y, w, h, r)
   glass(fb, x, y, w, h)
@@ -32,11 +32,11 @@ endfn
 fn ws_sheet x:i64 y:i64 w:i64 h:i64 r:i64
   raise(x, y, w, h, r, 1)
   if th_dark() != 0
-    rrect(x, y, w, h, pk(r, 0x21131a, 252))
+    rrect(x, y, w, h, pk(r, lc_tint(0x21131a), 252))
     veil(x, y, w, h, r, 14 << 40 | 0xffffff)
   else
-    rrect(x, y, w, h, pk(r, 0xfffdfd, 252))
-    veil(x, y, w, h, r, 26 << 24 | 0xc98a96)
+    rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 252))
+    veil(x, y, w, h, r, 26 << 24 | lc_tint(0xc98a96))
   end
 endfn
 
@@ -136,12 +136,12 @@ fn ws_steps x:i64 y:i64 st:i64
     if i == st
       rrect(x + 14, ry, WS_SIDE - 28, 42, pk(10, on_wall(0xffffff), 40))
       rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 256))
-      z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0x7a1022)
+      z = dnum(F_SMALL, x + 32, ry + 11, i + 1, lc_tint(0x7a1022))
       ws_t(F_BTN, x + 62, ry + 11, T_WS_S0 + i, on_wall(0xffffff))
     else
       if i < st
-        rrect(x + 24, ry + 9, 24, 24, pk(12, 0xf0c3c9, 256))
-        ic(52, x + 28, ry + 13, 16, 0x5a0f1c)
+        rrect(x + 24, ry + 9, 24, 24, pk(12, lc_tint(0xf0c3c9), 256))
+        ic(52, x + 28, ry + 13, 16, lc_tint(0x5a0f1c))
       else
         rrect(x + 24, ry + 9, 24, 24, pk(12, on_wall(0xffffff), 44))
         z = dnum(F_SMALL, x + 32, ry + 11, i + 1, on_wall(0xffffff))

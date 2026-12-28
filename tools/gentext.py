@@ -257,6 +257,7 @@ WS_A1|Gremlin
 WS_A2|Wrench
 WS_A3|Town Crier
 WS_A4|Sparkplug
+W_REDUCE|Reduce motion is on: the colours stay still.
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

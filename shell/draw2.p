@@ -239,7 +239,7 @@ fn sheet_depth x:i64 y:i64 w:i64 h:i64 a:i64
   if th_dark() != 0
     veil(x, y, w, h, 14, 16 << 40 | 0xffffff)
   else
-    veil(x, y, w, h, 14, 14 << 24 | 0xb0707c)
+    veil(x, y, w, h, 14, 14 << 24 | lc_tint(0xb0707c))
   end
 endfn
 

@@ -62,6 +62,8 @@ const SYS_SNDGO 23
 ; a sound of NeOS: set this to its number and it plays within a tick (shell/sound.p; the last one set wins).
 ; The five pieces are stereo and each belongs to one moment; one that is still sounding is not started twice.
 const SYS_SNDCUE 31
+; how loud what NeOS plays is at this moment, 0..256: the colours follow it (apps/alive.p)
+const SYS_SNDLVL 27
 const SND_STARTUP 1
 const SND_LOGIN 2
 const SND_LOGOUT 3

@@ -75,14 +75,14 @@ fn bar_ink -> i64
 endfn
 fn desk_bar x:i64 y:i64 w:i64 h:i64
   fb = static FB
-  tint = 0xa8868f
+  tint = lc_tint(0xa8868f)
   a = 150
   if ss_get(S_THEME) == TH_CLEAN
-    tint = 0x6a4a52
+    tint = lc_tint(0x6a4a52)
   end
   ; Soda Fluid: pale frost, about two thirds solid, with dark writing
   if th_soda() != 0
-    tint = 0xfff6f5
+    tint = lc_tint(0xfff6f5)
     a = 176
   end
   ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
@@ -91,7 +91,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     a = 215
   end
   if ss_get(S_CONTRAST) != 0
-    tint = 0x3a1a24
+    tint = lc_tint(0x3a1a24)
   end
   raise(x, y, w, h, 14, 3)
   material(tint, a, 3, 2, 14)
@@ -99,7 +99,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   glass(fb, x, y, w, h)
   ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
   if bar_ink() == 0xffffff
-    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | 0x2a0c16)
+    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | lc_tint(0x2a0c16))
   else
     veil(x, y, w, h, 14, 60 << 40 | 0xffffff)
   end

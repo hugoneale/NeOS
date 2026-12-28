@@ -240,7 +240,7 @@ fn ux_tip fb:buf cx:i64 by:i64 s:buf
   if y < 4
     y = by + 44
   end
-  sty(12, 0x12060c, 242)
+  sty(12, lc_tint(0x12060c), 242)
   flat(fb, lx, y, lw, 28)
   sty(12, 0xffffff, 26)
   flat(fb, lx, y, lw, 1)
@@ -389,7 +389,7 @@ fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
     ; the colour of what lies under it: a panel is a shade darker than a window
     c = th_card()
     if pn_is(wget(gget(G_SEL), W_APP)) != 0
-      c = 0xd9d1d4
+      c = lc_tint(0xd9d1d4)
     end
     sty(8, c, 170)
   end
