@@ -519,12 +519,14 @@ fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   top = tile_col(p, 0)
   low = tile_col(p, 1)
   r = s / 4
-  if s >= 30
-    if ss_get(S_REDUCE) == 0
-      h = tile_hover(x, y, s)
-      if tile3d_o(g, x, y - h * 3 / 256, s, tile_frame(g, 0, h, i3d_k(s))) != 0
-        ret
-      end
+  if ss_get(S_REDUCE) == 0
+    h = tile_hover(x, y, s)
+    up = 0
+    if s >= 30
+      up = h * 3 / 256
+    end
+    if tile3d_o(g, x, y - up, s, tile_frame(g, glyph_app(g), h, i3d_k(s))) != 0
+      ret
     end
   end
   if tile3d(g, x, y, s) != 0
@@ -562,20 +564,17 @@ endfn
 
 ; an app's tile, the same everywhere
 fn app_tile a:i64 x:i64 y:i64 s:i64
-  g = app_glyph(a)
-  if ss_get(S_REDUCE) != 0
-    tile(g, x, y, s, app_purpose(a))
-    ret
+  tile(app_glyph(a), x, y, s, app_purpose(a))
+endfn
+
+; the app whose tile shows glyph g, or 0
+fn glyph_app g:i64 -> i64
+  for a 1 20
+    if app_glyph(a) == g
+      ret a
+    end
   end
-  h = tile_hover(x, y, s)
-  ov = tile_frame(g, a, h, i3d_k(s))
-  yy = y
-  if s >= 30
-    yy = y - h * 3 / 256
-  end
-  if tile3d_o(g, x, yy, s, ov) == 0
-    tile(g, x, yy, s, app_purpose(a))
-  end
+  ret 0
 endfn
 
 ; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.
