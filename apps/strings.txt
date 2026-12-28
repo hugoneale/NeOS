@@ -580,8 +580,8 @@ PN_KEEP|Keep
 T_C_CHAT|chat
 CH_DIR|/home/neo/Chats
 CH_NOMODEL|No language model is in this build of NeOS. I can change the look (say "make it calmer and blue", "darker" or "surprise me") and keep what you tell me (say "remember that ...").
-CH_PAUSED|I am paused. Let me go on in the Hive panel first.
-CH_ASKS|I need your yes or no first. The question is in the Hive panel.
+CH_PAUSED|I am switched off. Switch me on at the top of this page first.
+CH_ASKS|I need your yes or no first.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
@@ -811,3 +811,99 @@ HB_R_AFTER|After
 HB_R_OPEN| you open
 HB_R_TIMES| times)
 HB_R_GUESS|My guess for what you open next: 
+HV_ABSENT|Not here
+HV_STOPPED|Stopped
+HV_WORKING|Working
+HV_RESTING|Resting
+HV_S_OFF|All agents are stopped
+HV_S_ASK|An agent is waiting for you
+HV_S_BUSY| working
+HV_S_REST|5 agents, all resting
+HV_OFF1|Everything is stopped
+HV_OFF2|Nothing runs until you switch the agents back on.
+HV_ON|Agents on
+HV_ONOFF|Agents off
+HV_AGENTS|Your agents
+HV_DID|What they did
+HV_ALL|See everything >
+HV_ALLT|Everything the agents did
+HV_NONE|Nothing yet. What an agent does is listed here.
+HV_REC_OK| entries. Nobody has changed this record.
+HV_REC_BAD| entries. This record was changed at entry 
+HV_YOU|You
+HV_L_STOP|Stopped all agents
+HV_L_GO|Let the agents work again
+HV_L_FAIL|Tried and failed to 
+HV_L_NO|Said no: 
+HV_L_NO2|may not 
+HV_L_DENY|Was not allowed to 
+HV_WANTS|wants to
+HV_WAITS|Nothing happens until you answer.
+HV_VJOB|Answers, and changes how NeOS looks
+HV_ASK|Ask VEGA anything
+HV_ASKA|Say what you need
+HV_MAY|What this agent may do
+HV_MAY0|On its own
+HV_MAY1|Asks you first
+HV_MAY2|Never
+HV_NEVER|Uses the network, or installs NeOS anywhere
+HV_OWN0|Reads the system log and crash reports
+HV_OWN1|Runs the self tests and checks driver drafts
+HV_OWN2|Looks at services, restarts one, suggests app limits
+HV_OWN3|Writes summaries and shows notices
+HV_OWN4|Examines drivers, drafts one, switches one on or off
+HV_ASKF0|Anything a language model picked for it
+HV_ASKF1|Anything a language model picked for it
+HV_ASKF2|To install or remove an app
+HV_ASKF3|Anything a language model picked for it
+HV_ASKF4|To try a drafted driver, or one that crashed before
+HV_DO0|Look at the last crash
+HV_DO1|Run the self tests
+HV_DO2|Check the services
+HV_DO3|Write today's summary
+HV_DO4|Check the drivers
+HV_Q0|Look at the last crash and tell me what went wrong.
+HV_Q1|Run all the self tests.
+HV_Q2|Show me the system services.
+HV_Q3|Give me today's brief.
+HV_Q4|Explain what is wrong with driver 1.
+HV_W1|run a test tool
+HV_W2|run a test tool
+HV_W3|run a test tool
+HV_W4|read the system log
+HV_W5|study the last crash
+HV_W6|compare this system with the last good one
+HV_W7|run the self tests
+HV_W8|stress a part of NeOS with odd input
+HV_W9|check a driver draft
+HV_W10|look at the services
+HV_W11|restart a service
+HV_W12|install an app
+HV_W13|remove an app
+HV_W14|suggest limits for an app
+HV_W15|show a notice
+HV_W16|write a summary
+HV_W17|examine a driver
+HV_W18|draft a driver
+HV_W19|set a drafted driver ready for a trial
+HV_W20|switch a driver on or off
+HV_D1|Ran a test tool
+HV_D2|Ran a test tool
+HV_D3|Ran a test tool
+HV_D4|Read the system log
+HV_D5|Studied the last crash
+HV_D6|Compared this system with the last good one
+HV_D7|Ran the self tests
+HV_D8|Stressed a part of NeOS with odd input
+HV_D9|Checked a driver draft
+HV_D10|Looked at the services
+HV_D11|Restarted a service
+HV_D12|Installed an app
+HV_D13|Removed an app
+HV_D14|Suggested limits for an app
+HV_D15|Showed a notice
+HV_D16|Wrote a summary
+HV_D17|Examined a driver
+HV_D18|Drafted a driver
+HV_D19|Set a drafted driver ready for a trial
+HV_D20|Switched a driver on or off, or looked at it

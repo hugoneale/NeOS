@@ -491,28 +491,39 @@ fn desk_topright
   ic_l(4, 16, 20, 16)
   ic_dot(9, 8, 5)
   ic_dot(15, 16, 5)
-  ; the Hive
-  st = T_HIVE_OFF
-  if agx_have() != 0
+  ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
+  ; and filled with the accent only when an agent waits for an answer
+  hw = hive_word()
+  st = 0
+  if hw == 1
     st = T_HIVE_ON
-    if agx_pending() != 0
-      st = T_HIVE_ASK1
-    end
   end
-  pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
+  if hw == 2
+    st = T_HIVE_ASK1
+  end
+  if hw == 3
+    st = T_HIVE_OFF
+  end
+  pw = utw(F_BODY, T_HIVE) + 50
+  if st != 0
+    pw += utw(F_BODY, st) + 8
+  end
   px = r0 - 268 - pw
   al = 128
   if pn_shown(A_HIVE) != 0
-    al = 190
+    al = 220
   end
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
   hk = 0x2a1016
-  hc = 0x8a5a66
-  if agx_have() != 0
-    hc = 0x2f8f5f
-    if agx_pending() != 0
-      hc = 0xb02040
+  hc = 0x7b5bd6
+  if hw == 2
+    rrect(px, cy - 15, pw, 30, pk(15, th_acc(), 256))
+    hk = 0xffffff
+    hc = 0xffffff
+  else
+    rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
+    rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
+    if hw == 3
+      hc = 0x8a5a66
     end
   end
   ; a hexagon, one cell of the hive, in place of the robot
@@ -524,7 +535,13 @@ fn desk_topright
   ic_l(4, 16, 4, 8)
   ic_l(4, 8, 12, 3)
   r = t_body(px + 34, cy - 12, T_HIVE, hk)
-  r = t_body(px + 39 + utw(F_BODY, T_HIVE), cy - 12, st, hk)
+  if st != 0
+    sk = hk
+    if hw != 2
+      sk = 0x664850
+    end
+    r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
+  end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
 

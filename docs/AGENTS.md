@@ -3,6 +3,8 @@
 All P-Type, integer only, in `ai/`. Design document 2.4 and prompt pack G10, G14 to G25 (roster, mandates, "the model only chooses between tools").
 Tests: `python3 tests/test_agent_model.py` (the model's choices, scored), `python3 tests/test_agents.py` (builds `tools/build_agents.sh`, runs the agents as a Linux program, checks every behaviour listed here, then compiles the
 driver Sparkplug drafted into the real kernel build).
+`python3 tests/test_hive.py` presses the Hive panel's buttons with the real agents behind it (`tools/build_sim_agents.sh`) and reads the ledger: Allow runs the
+step once, Deny runs nothing, and with the one switch off nothing runs.
 
 | file | what |
 |---|---|
@@ -13,6 +15,7 @@ driver Sparkplug drafted into the real kernel build).
 | `ai/agents.p` | tool dispatch |
 | `ai/agent_lm.p` | language-model brain: builds the prompt, starts VEGA's generation loop, reads the answer. It cannot run a tool |
 | `shell/agentui.p` | the desktop's side: `agx_ask` gives a request to the model, `agx_tick` hands its answer to the harness, the fixed steps as fallback |
+| `apps/panels.p` | the Hive panel (docs/DESIGN.md, section 13a): the one place people meet the agents. It reads the harness through `agx_` calls only, and says tools and ledger entries in plain words (`HV_W`, `HV_D` in `apps/strings.txt`) |
 | `tools/genagents.py` | all texts (P-Type has no string literals) |
 
 ## Harness rules
@@ -25,13 +28,13 @@ driver Sparkplug drafted into the real kernel build).
 * **Ledger.** Every wake, call, question, answer, denial, fault and budget stop is appended to a 1,024-entry log; each 64-byte entry carries the SHA-256 of
   the one before. `ag_led_verify` finds a rewritten entry. The head hash lives in memory: persisting it on the sealed volume is still to do.
 * **The one switch.** `ag_stop_all 1` stops every agent: no wake, no tool call and no approval is taken until it is turned off, and both
-  changes are in the ledger. A question already asked stays open. Pausing all agents in the Agents panel turns it on (docs/RULES.md, rule 5).
+  changes are in the ledger. A question already asked stays open. The switch at the top of the Hive panel turns it on (docs/RULES.md, rule 5).
 * **Containment.** Step budget per task, a failing tool stops the task and shows the agent's panic line, bad arguments are reported rather than trapped.
 * **The model only proposes.** `ag_prompt` lists the agent's own tools; the answer must name a tool that agent owns, else no call. A call the model chose asks the user first, whatever the tool and the mandate.
 
 ## The language model as the agents' brain (roadmap 5.2)
 
-A request in words (the Run button's standing request in the Agents tab and the Hive panel, or a line typed to an agent in its chat) goes
+A request in words (the job button on an agent's page in the Hive panel, the Run button in the Task Manager's Agents tab, or a line typed to an agent in its conversation) goes
 to the on-device model with the list of that agent's own tools. The model is asked for one line, `TOOL name number`.
 
 1. `agx_ask` (`shell/agentui.p`) starts it: `aglm_begin` builds the prompt and VEGA's generation loop runs one step a shell tick, so the

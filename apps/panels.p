@@ -305,18 +305,113 @@ fn pn_none x:i64 y:i64 w:i64 k:i64
 endfn
 
 ; ---------------------------------------------------------------- Hive
+; One panel for everything about agents and VEGA (docs/DESIGN.md, section 13a). HV_PAGE says what it shows:
+;   0 home     the switch that stops every agent, a question that waits, the agents, what they did, and the line to VEGA
+;   1 one      the conversation with VEGA or one agent (CH_WHO): its job, what it may do, its own switch, the chat
+;   2 record   everything the agents did, newest first, from the ledger
+; Asking for VEGA anywhere (dock, Start, search) opens this panel on VEGA's conversation: wm_open hands A_VEGA to hive_show.
+const HV_PAGE 9
+; what a ledger entry says happened (the LV_ numbers of ai/agent.p, which the simulator does not carry)
+const HLV_DENY 4
+const HLV_REFUSED 7
+const HLV_OK 8
+const HLV_FAULT 9
+const HLV_STOPPED 12
+
 fn hive_state i:i64 -> i64
+  if agx_have() == 0
+    ret AT_HV_ABSENT
+  end
   if agx_paused(i) != 0
-    ret AT_PN_PAUSED
+    ret AT_HV_STOPPED
   end
-  s = agx_state(i)
-  if s == 2
-    ret AT_AG_AWAKE
+  if agx_pending() == agx_id(i)
+    ret AT_AG_ASKING
   end
-  if s == 4
-    ret AT_PN_ASKS
+  ; awake with nothing to do is resting too: working is only said while it works something out
+  if agx_thinking() == i + 1
+    ret AT_HV_WORKING
   end
-  ret AT_AG_ASLEEP
+  ret AT_HV_RESTING
+endfn
+
+; how many agents are held, and how many work
+fn hive_held -> i64
+  held = 0
+  for i 0 agx_count()
+    if agx_paused(i) != 0
+      held += 1
+    end
+  end
+  ret held
+endfn
+fn hive_busy -> i64
+  n = 0
+  for i 0 agx_count()
+    if hive_state(i) == AT_HV_WORKING
+      n += 1
+    end
+  end
+  ret n
+endfn
+
+; what the top bar says beside the word Hive: 0 nothing, 1 working, 2 needs you, 3 stopped
+fn hive_word -> i64
+  if agx_have() == 0
+    ret 0
+  end
+  if agx_pending() != 0
+    ret 2
+  end
+  if hive_held() == agx_count()
+    ret 3
+  end
+  if hive_busy() != 0
+    ret 1
+  end
+  ret 0
+endfn
+
+; the conversation of window id is with who from now on: the latest one there is, or a new one with the first words
+fn hive_with id:i64 who:i64
+  as_set(id, CH_WHO, who)
+  as_set(id, CH_F, 0)
+  for i 0 ch_count()
+    g = ch_file(i)
+    if ch_who(g) == who
+      as_set(id, CH_F, g)
+    end
+  end
+endfn
+
+; open the panel on page p; who is the partner of page 1 (0 VEGA, 1.. an agent)
+fn hive_show p:i64 who:i64 -> i64
+  id = wm_find(A_HIVE)
+  if id == 0
+    id = wm_open(A_HIVE)
+  else
+    if wget(id, W_MIN) != 0
+      wm_restore(id)
+    else
+      wm_raise(id)
+    end
+  end
+  if id == 0
+    ret 0
+  end
+  as_set(id, HV_PAGE, p)
+  if p == 1
+    hive_with(id, who)
+  end
+  ret id
+endfn
+
+; VEGA has no window of its own any more: asking for it opens the Hive on VEGA's conversation. 0 for every other app
+fn pn_instead a:i64 -> i64
+  if a != A_VEGA
+    ret 0
+  end
+  ret hive_show(1, 0)
 endfn
 
 ; the round picture of agent i (-1: VEGA), 46 px, in a ring of its colour
@@ -330,226 +425,447 @@ fn hive_face i:i64 x:i64 y:i64 hu:i64
   end
 endfn
 
-; one card: picture, name, where it runs, what it is for and does, a bar. i -1 is VEGA
-fn hive_card i:i64 x:i64 y:i64 w:i64 h:i64
-  ink = th_ink()
-  have = agx_have()
-  hu = PU_VIOLET
-  if i >= 0
-    hu = PU_BLUE + i
-    if hu > PU_ROSE
-      hu = PU_SLATE
-    end
-  end
-  rrect(x, y, w, h, pk(12, 0xffffff, 150))
-  rrect(x + 1, y + 1, w - 2, h - 2, pk(11, hue_pale(hu), 256))
-  hit(41 + i, x, y, w, h)
-  ; a short panel shows every agent all the same: name and job stand beside the picture and the bar goes
-  tight = 0
-  fy = y + 10
-  ny = y + 21
-  cy = y + 18
-  if h < 98
-    tight = 1
-    fy = y + (h - 46) / 2
-    ny = y + h / 2 - 22
-    cy = ny - 3
-  end
-  hive_face(i, x + 14, fy, hu)
-  k = T_AG0 + i
+fn hive_hue i:i64 -> i64
   if i < 0
-    k = T_APP0 + A_VEGA
+    ret PU_VIOLET
   end
-  r = utx(F_ROWT, F_ROWT_ASC, x + 74, ny, k, ink)
-  cw_ = dkw(F_SMALL, AT_PN_LOCALC) + 24
-  cx = x + w - cw_ - 12
-  rrect(cx, cy, cw_, 28, pk(14, hue_deep(hu), 90))
-  rrect(cx + 1, cy + 1, cw_ - 2, 26, pk(13, hue_pale(hu), 256))
-  rrect(cx + 1, cy + 1, cw_ - 2, 26, pk(13, hue_deep(hu), 24))
-  dkc(F_SMALL, cx, cw_, cy + 5, AT_PN_LOCALC, hue_deep(hu))
-  ; what it is for, and what it does now
-  work = 0
-  pb_new()
-  if i < 0
-    pb_k(AT_PN_VJOB)
-    if vega_present() != 0
-      pb_k(AT_PN_VREADY)
-    else
-      pb_k(AT_PN_VSHORT)
-    end
-    if ch_busy() != 0
-      work = 1
-    end
-  else
-    n = text(T_AGD0 + i)
-    tb = static TXT
-    for q 0 n
-      pb_c(tb[q])
-    end
-    pb_c(32)
-    pb_c(132)
-    pb_c(32)
-    if have == 0
-      pb_k(AT_AG_ASLEEP)
-    else
-      pb_k(hive_state(i))
-      if agx_state(i) == 2
-        work = 1
-      end
-    end
+  hu = PU_BLUE + i
+  if hu > PU_ROSE
+    hu = PU_SLATE
   end
-  if tight != 0
-    pb_at(F_SMALL, x + 74, y + h / 2 + 4, fit(w - 86, ink))
-  else
-    pb_at(F_BODY, x + 14, y + 62, fit(w - 28, ink))
-  end
-  ; nobody knows how long the work takes, so the bar travels while there is some and is empty when there is none
-  if tight == 0
-    by = y + h - 18
-    bw = w - 28
-    rrect(x + 14, by, bw, 7, pk(3, ink, 30))
-    if work != 0
-      t = gget(G_TICK) * 5 % (bw - 90)
-      rrect(x + 14 + t, by, 90, 7, pk(3, pu_bar(hu), 256))
-    end
-  end
-  if i >= 0
-    if have != 0
-      ; run it now; pause it or let it go on
-      px = cx - 42
-      rrect(px, cy - 2, 34, 32, pk(8, th_card(), 170))
-      if agx_paused(i) != 0
-        ic(42, px + 8, cy + 5, 18, ink)
-      else
-        ic(41, px + 8, cy + 5, 18, ink)
-      end
-      hit(30 + i, px, cy - 2, 34, 32)
-      px -= 66
-      rrect(px, cy - 2, 60, 32, pk(8, th_card(), 170))
-      dkc(F_SMALL, px, 60, cy + 5, AT_AG_RUN, ink)
-      hit(20 + i, px, cy - 2, 60, 32)
-      if agx_paused(i) != 0
-        ux_off(px, cy - 2, 60, 32, T_W_PAUSED)
-      end
-    end
+  ret hu
+endfn
+
+; the name of agent i goes into the line being put together
+fn pb_agent i:i64
+  n = text(T_AG0 + i)
+  tb = static TXT
+  for q 0 n
+    pb_c(tb[q])
   end
 endfn
 
-fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
+; one agent as a row: picture, name, its job, and in a word what it does now. The whole row opens its page
+fn hive_row i:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
+  mut = th_muted()
+  st = hive_state(i)
+  hu = hive_hue(i)
+  lifted(x, y, w, h, 12)
+  if st == AT_HV_WORKING
+    rrect(x + 1, y + 1, w - 2, h - 2, pk(11, hue_pale(PU_VIOLET), 256))
+  end
+  hit(41 + i, x, y, w, h)
+  cur_area(x, y, w, h, CU_HAND)
+  hive_face(i, x + 8, y + (h - 46) / 2, hu)
+  r = utx(F_BTN, F_BTN_ASC, x + 66, y + h / 2 - 21, T_AG0 + i, ink)
+  ; the word at the right, then the job in the room that is left
+  sw = dkw(F_SMALL, st)
+  col = mut
+  if st == AT_HV_WORKING
+    col = hue_deep(PU_VIOLET)
+  end
+  if st == AT_AG_ASKING
+    col = th_acc_text()
+  end
+  dk(F_SMALL, x + w - 34 - sw, y + h / 2 - 10, st, col)
+  dk(F_SMALL, x + w - 22, y + h / 2 - 10, AT_PN_CHR, mut)
+  n = text(T_AGD0 + i)
+  tb = static TXT
+  s = slice tb 0 n
+  dtf(F_SMALL, x + 66, y + h / 2 + 2, s, fit(w - 66 - 48 - sw, mut))
+  ; nobody knows how long the work takes, so the bar travels while there is some
+  if st == AT_HV_WORKING
+    bw = w - 24
+    t = gget(G_TICK) * 5 % (bw - 90)
+    rrect(x + 12 + t, y + h - 5, 90, 3, pk(1, pu_bar(PU_VIOLET), 256))
+  end
+  if st == AT_HV_STOPPED
+    rrect(x + 1, y + 1, w - 2, h - 2, pk(11, th_field(), 110))
+  end
+endfn
+
+; one line of the record, entry k of the ledger: who, and what in plain words. 0 when the entry is not worth a line
+fn hive_led_line k:i64 x:i64 y:i64 w:i64 -> i64
+  v = agx_led(k, 4)
+  tool = agx_led(k, 3)
+  ag = agx_led(k, 2)
+  who = 0 - 1
+  pb_new()
+  if v == HLV_STOPPED
+    if agx_led(k, 5) != 0
+      pb_k(AT_HV_L_STOP)
+    else
+      pb_k(AT_HV_L_GO)
+    end
+  else
+    if tool < 1
+      ret 0
+    end
+    if tool > 20
+      ret 0
+    end
+    who = ag - 2
+    if v == HLV_OK
+      pb_k(AT_HV_D1 + tool - 1)
+    else
+      if v == HLV_FAULT
+        pb_k(AT_HV_L_FAIL)
+      else
+        if v == HLV_REFUSED
+          who = 0 - 1
+          pb_k(AT_HV_L_NO)
+          pb_agent(ag - 2)
+          pb_c(32)
+          pb_k(AT_HV_L_NO2)
+        else
+          if v == HLV_DENY
+            pb_k(AT_HV_L_DENY)
+          else
+            ret 0
+          end
+        end
+      end
+      pb_k(AT_HV_W1 + tool - 1)
+    end
+  end
+  pb_c(46)
+  if y < 0
+    ret 1
+  end
+  if who < 0
+    dk(F_SMALL, x, y, AT_HV_YOU, th_ink())
+  else
+    if who < 5
+      n = text(T_AG0 + who)
+      tb = static TXT
+      s = slice tb 0 n
+      dtf(F_SMALL, x, y, s, fit(96, th_ink()))
+    end
+  end
+  pb_at(F_SMALL, x + 104, y, fit(w - 104, th_muted()))
+  ret 1
+endfn
+
+; the newest lines of the record that fit between y and low; returns how many it drew
+fn hive_record x:i64 y:i64 w:i64 low:i64 -> i64
+  n = agx_ledger()
+  drawn = 0
+  k = n
+  while k > 0
+    k -= 1
+    if y + 24 > low
+      break
+    end
+    if hive_led_line(k, x, y, w) != 0
+      y += 26
+      drawn += 1
+    end
+  end
+  ret drawn
+endfn
+
+; the question that waits, in plain words, with Allow and Deny. Returns its height
+fn hive_question x:i64 y:i64 w:i64 -> i64
+  ink = th_ink()
+  ag = agx_pending() - 2
+  rrect(x, y + 2, w, 132, pk(14, 0x8c3c46, 40))
+  rrect(x, y, w, 132, pk(14, th_acc(), 256))
+  rrect(x + 2, y + 2, w - 4, 128, pk(12, th_field(), 256))
+  if ag >= 0
+    if ag < 5
+      hive_face(ag, x + 14, y + 14, hive_hue(ag))
+    end
+  end
+  pb_new()
+  pb_agent(ag)
+  pb_c(32)
+  pb_k(AT_HV_WANTS)
+  pb_at(F_BTN, x + 72, y + 14, fit(w - 86, ink))
+  pb_new()
+  tool = agx_pend_tool()
+  if tool >= 1
+    if tool <= 20
+      pb_k(AT_HV_W1 + tool - 1)
+    end
+  end
+  pb_c(46)
+  pb_at(F_SMALL, x + 72, y + 38, fit(w - 86, ink))
+  dk(F_TINY, x + 72, y + 60, AT_HV_WAITS, th_muted())
+  half = (w - 40) / 2
+  btn(6, x + 14, y + 84, half, AT_AG_DENY)
+  hot_set(1)
+  btn(5, x + 26 + half, y + 84, half, AT_AG_ALLOW)
+  ret 144
+endfn
+
+fn hive_home win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
   bx = x + 20
   bw = w - 40
   yy = y + PN_LEAD + 16
   have = agx_have()
   n = 5
-  held = 0
+  held = hive_held()
+  busy = hive_busy()
+  off = 0
   if have != 0
-    for i 0 n
-      if agx_paused(i) != 0
-        held += 1
-      end
+    if held == n
+      off = 1
     end
   end
+  ; in a line: what the agents are doing
   hu = PU_GREEN
   pb_new()
   if have == 0
     hu = PU_AMBER
     pb_k(AT_PN_NOHIVE)
   else
-    pb_k(AT_PN_ORCH)
-    pb_n(n + 1 - held)
-    pb_k(AT_PN_ORCH2)
-  end
-  pn_status(bx, yy, bw, hu)
-  ; the whole Hive on or off
-  if have != 0
-    on = 1
-    if held == n
-      on = 0
-    end
-    toggle(4, bx + bw - 46, yy, on)
-  end
-  yy += 58
-  ; a question goes first: someone is waiting for it
-  if agx_pending() != 0
-    pn_card(bx, yy, bw, 92, PU_ROSE)
-    dk(F_SMALL, bx + 14, yy + 12, AT_AG_ASKING, ink)
-    hot_set(1)
-    btn(5, bx + 14, yy + 44, (bw - 40) / 2, AT_AG_ALLOW)
-    btn(6, bx + 26 + (bw - 40) / 2, yy + 44, (bw - 40) / 2, AT_AG_DENY)
-    yy += 104
-  end
-  foot = y + h - 66
-  room = foot - 24 - yy
-  step = clamp(room / (n + 1), 58, 124)
-  cards = n + 1
-  for i 0 cards
-    ry = yy + i * step
-    ch = step - 10
-    if step < 108
-      ch = step - 6
-    end
-    if ry + ch <= foot - 4
-      hive_card(i - 1, bx, ry, bw, ch)
-    end
-  end
-  ; the ledger, when there is one
-  if have != 0
-    pb_new()
-    pb_n(agx_ledger())
-    pb_k(AT_PN_LEDGER)
-    k = AT_AG_CHAIN_OK
-    if agx_verify() != 0
-      k = AT_AG_CHAIN_BAD
-    end
-    pb_k(k)
-    pb_at(F_TINY, bx, foot - 21, fit(bw, th_muted()))
-  end
-  rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
-  half = (bw - 12) / 2
-  btn(2, bx, foot + 14, half, AT_PN_MANAGE)
-  k = AT_PN_PAUSEALL
-  if held == n
-    k = AT_PN_GOALL
-  end
-  btn(3, bx + half + 12, foot + 14, half, k)
-  if have == 0
-    ux_off(bx + half + 12, foot + 14, half, 36, T_HIVE_ABSENT)
-  end
-endfn
-
-fn hive_click win:i64 id:i64
-  if id == 2
-    launch(A_TASK)
-    t = wm_find(A_TASK)
-    if t != 0
-      as_set(t, K_TAB, 2)
-    end
-  end
-  if id >= 40
-    if id < 46
-      ; a card opens the conversation with whom it shows
-      launch(A_VEGA)
-      t = wm_find(A_VEGA)
-      if t != 0
-        if id - 40 < ch_whos()
-          chat_click(t, id - 30)
+    if off != 0
+      hu = PU_AMBER
+      pb_k(AT_HV_S_OFF)
+    else
+      if agx_pending() != 0
+        hu = PU_ROSE
+        pb_k(AT_HV_S_ASK)
+      else
+        if busy != 0
+          hu = PU_VIOLET
+          pb_n(busy)
+          pb_k(AT_HV_S_BUSY)
+        else
+          pb_k(AT_HV_S_REST)
         end
       end
     end
   end
-  if id == 4
-    id = 3
+  pn_status(bx, yy, bw, hu)
+  ; the one switch: every agent on or off (docs/RULES.md, rule 5). It says in words which way it stands
+  if have != 0
+    toggle(4, bx + bw - 46, yy, 1 - off)
+    dkr(F_SMALL, bx + bw - 56, yy + 4, AT_HV_ON + off, mut)
   end
-  if id == 3
-    held = 0
-    for i 0 5
-      if agx_paused(i) != 0
-        held += 1
-      end
+  yy += 58
+  if off != 0
+    pn_card(bx, yy, bw, 62, PU_AMBER)
+    dk(F_BTN, bx + 14, yy + 9, AT_HV_OFF1, ink)
+    dk(F_SMALL, bx + 14, yy + 33, AT_HV_OFF2, ink)
+    yy += 72
+  end
+  ; a question goes first: someone is waiting for it
+  if agx_pending() != 0
+    yy += hive_question(bx, yy, bw)
+  end
+  foot = y + h - 74
+  dk(F_TINY, bx, yy, AT_HV_AGENTS, mut)
+  yy += 24
+  ; the agents, and under them what they did: the record gets what is left, at least a heading and two lines
+  room = foot - yy - 96
+  step = clamp(room / n, 52, 68)
+  for i 0 n
+    hive_row(i, bx, yy + i * step, bw, step - 8)
+  end
+  yy += n * step + 8
+  if yy + 50 <= foot
+    dk(F_TINY, bx, yy, AT_HV_DID, mut)
+    if have != 0
+      lw = dkw(F_TINY, AT_HV_ALL)
+      dk(F_TINY, bx + bw - lw, yy, AT_HV_ALL, th_acc_text())
+      hit(7, bx + bw - lw - 8, yy - 8, lw + 16, 34)
+      cur_area(bx + bw - lw - 8, yy - 8, lw + 16, 34, CU_HAND)
     end
+    yy += 26
+    d = 0
+    if have != 0
+      d = hive_record(bx, yy, bw, foot - 6)
+    end
+    if d == 0
+      dk(F_SMALL, bx, yy, AT_HV_NONE, mut)
+    end
+  end
+  ; the line to VEGA, always at the bottom
+  rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
+  chat_line(win, bx, y + h - 58, bw)
+endfn
+
+; everything the agents did
+fn hive_all win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  bx = x + 20
+  bw = w - 40
+  yy = y + pn_lead(win) + 14
+  btn(8, bx, yy, 40, AT_PN_CHL)
+  dk(F_BTN, bx + 54, yy + 8, AT_HV_ALLT, ink)
+  yy += 52
+  foot = y + h - 44
+  d = hive_record(bx, yy, bw, foot - 8)
+  if d == 0
+    dk(F_SMALL, bx, yy, AT_HV_NONE, mut)
+  end
+  ; the record cannot be changed without it showing: say so in plain words
+  rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
+  pb_new()
+  pb_n(agx_ledger())
+  bad = agx_verify()
+  if bad == 0
+    pb_k(AT_HV_REC_OK)
+  else
+    pb_k(AT_HV_REC_BAD)
+    pb_n(bad)
+    pb_c(46)
+  end
+  pb_at(F_TINY, bx, foot + 14, fit(bw, mut))
+endfn
+
+; the head of a conversation: back to all agents, who this is and what for, and for an agent its own switch and its job
+; as one button. Returns where the conversation starts
+fn hive_head win:i64 bx:i64 yy:i64 bw:i64 -> i64
+  ink = th_ink()
+  mut = th_muted()
+  who = as_get(win, CH_WHO)
+  f = as_get(win, CH_F)
+  if f != 0
+    who = ch_who(f)
+  end
+  i = who - 1
+  btn(8, bx, yy + 5, 40, AT_PN_CHL)
+  hive_face(i, bx + 52, yy, hive_hue(i))
+  if i < 0
+    r = utx(F_ROWT, F_ROWT_ASC, bx + 110, yy - 4, T_APP0 + A_VEGA, ink)
+    dk(F_SMALL, bx + 110, yy + 26, AT_HV_VJOB, mut)
+    ret yy + 60
+  end
+  r = utx(F_ROWT, F_ROWT_ASC, bx + 110, yy - 4, T_AG0 + i, ink)
+  n = text(T_AGD0 + i)
+  tb = static TXT
+  s = slice tb 0 n
+  dtf(F_SMALL, bx + 110, yy + 26, s, fit(bw - 170, mut))
+  if agx_have() == 0
+    ret yy + 60
+  end
+  toggle(9, bx + bw - 46, yy + 10, 1 - imin(agx_paused(i), 1))
+  yy += 60
+  hot_set(1)
+  btn(60, bx, yy, bw, AT_HV_DO0 + i)
+  if agx_paused(i) != 0
+    ux_off(bx, yy, bw, 36, T_W_PAUSED)
+  else
+    if ch_busy() != 0
+      ux_off(bx, yy, bw, 36, T_W_BUSY)
+    end
+  end
+  ret yy + 48
+endfn
+
+; nothing said to this agent yet: what it may do, in three lines
+fn hive_may i:i64 bx:i64 yy:i64 bw:i64
+  ink = th_ink()
+  mut = th_muted()
+  dk(F_TINY, bx, yy, AT_HV_MAY, mut)
+  yy += 24
+  lifted(bx, yy, bw, 176, 12)
+  for k 0 3
+    ly = yy + 12 + k * 54
+    hu = PU_GREEN
+    if k == 1
+      hu = PU_AMBER
+    end
+    if k == 2
+      hu = PU_ROSE
+    end
+    rrect(bx + 14, ly + 6, 8, 8, pk(4, pu_bar(hu), 256))
+    dk(F_SMALL, bx + 32, ly, AT_HV_MAY0 + k, ink)
+    key = AT_HV_NEVER
+    if k == 0
+      key = AT_HV_OWN0 + i
+    end
+    if k == 1
+      key = AT_HV_ASKF0 + i
+    end
+    b = static ATB
+    n = atext(key)
+    s = slice b 0 n
+    dtf(F_SMALL, bx + 32, ly + 22, s, fit(bw - 46, mut))
+  end
+endfn
+
+fn hive_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  p = as_get(win, HV_PAGE)
+  if p == 1
+    chat_draw(win, x, y, w, h)
+    ret
+  end
+  if p == 2
+    hive_all(win, x, y, w, h)
+    ret
+  end
+  hive_home(win, x, y, w, h)
+endfn
+
+fn hive_click win:i64 id:i64
+  p = as_get(win, HV_PAGE)
+  if id == 8
+    as_set(win, HV_PAGE, 0)
+    as_set(win, CH_ILEN, 0)
+    ret
+  end
+  if p == 2
+    ret
+  end
+  if p == 1
+    who = as_get(win, CH_WHO)
+    f = as_get(win, CH_F)
+    if f != 0
+      who = ch_who(f)
+    end
+    if id == 9
+      if who > 0
+        agx_pause(who - 1, 1 - imin(agx_paused(who - 1), 1))
+      end
+      ret
+    end
+    if id == 60
+      ; the agent's job in words goes into its conversation, so what it finds is read there
+      if who > 0
+        n = atext(AT_HV_Q0 + who - 1)
+        a = static ATB
+        t = static CHI
+        for i 0 n
+          t[win * 256 + i] = a[i]
+        end
+        as_set(win, CH_ILEN, n)
+        chat_send(win)
+      end
+      ret
+    end
+    chat_click(win, id)
+    ret
+  end
+  ; home
+  if id == 2
+    ; what is written goes to VEGA, and its conversation opens
+    if as_get(win, CH_ILEN) != 0
+      as_set(win, HV_PAGE, 1)
+      hive_with(win, 0)
+      chat_send(win)
+    end
+    ret
+  end
+  if id == 7
+    as_set(win, HV_PAGE, 2)
+    ret
+  end
+  if id >= 41
+    if id < 46
+      r = hive_show(1, id - 40)
+    end
+    ret
+  end
+  if id == 4
     on = 1
-    if held == 5
+    if hive_held() == agx_count()
       on = 0
     end
     agx_pause_all(on)
@@ -560,17 +876,20 @@ fn hive_click win:i64 id:i64
   if id == 6
     agx_approve(0)
   end
-  if id >= 20
-    if id < 25
-      agx_ask_default(id - 20)
-    end
-    if id >= 30
-      i = id - 30
-      if i < 5
-        agx_pause(i, 1 - imin(agx_paused(i), 1))
-      end
+endfn
+
+fn hive_key win:i64 c:i64
+  p = as_get(win, HV_PAGE)
+  if p == 2
+    ret
+  end
+  if p == 0
+    if c == 13
+      hive_click(win, 2)
+      ret
     end
   end
+  chat_key(win, c)
 endfn
 
 ; ---------------------------------------------------------------- System resources
@@ -1614,6 +1933,14 @@ fn chat_line win:i64 bx:i64 iy:i64 bw:i64
     k = AT_PN_VTRY
     if wget(win, W_APP) == A_DEV
       k = AT_PN_DVTRY
+    else
+      if as_get(win, HV_PAGE) == 0
+        k = AT_HV_ASK
+      else
+        if as_get(win, CH_WHO) > 0
+          k = AT_HV_ASKA
+        end
+      end
     end
     dk(F_SMALL, bx + 20, iy + 9, k, mut)
     ux_off(bx + bw - 82, iy, 82, 36, T_W_EMPTY)
@@ -1627,7 +1954,8 @@ fn chat_empty win:i64 bx:i64 yy:i64 bw:i64 low:i64
   who = as_get(win, CH_WHO)
   k = AT_PN_CHHELLO
   if who > 0
-    k = AT_PN_CHHELLO2
+    hive_may(who - 1, bx, yy + 6, bw)
+    ret
   end
   cy = yy + imax((low - yy - 330) / 2, 0)
   hu = PU_VIOLET
@@ -1675,35 +2003,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if f != 0
     who = ch_who(f)
   end
-  nb = static CHM
-  nw = ch_whos()
-  if nw > 1
-    track(bx, yy, bw, 36, 9)
-    ; each as wide as its name asks for, with the same room around it
-    room = bw
-    for i 0 nw
-      nl = ch_who_name(i, nb)
-      s = slice nb 0 nl
-      room -= dtw(F_TINY, s)
-    end
-    tx = bx
-    for i 0 nw
-      nl = ch_who_name(i, nb)
-      s = slice nb 0 nl
-      tw = bw / nw
-      if room >= nw * 6
-        tw = dtw(F_TINY, s) + room / nw
-      end
-      if i == who
-        rrect(tx + 2, yy + 2, tw - 4, 32, pk(7, th_card(), 250))
-      end
-      lw = imin(dtw(F_TINY, s), tw - 4)
-      dtf(F_TINY, tx + (tw - lw) / 2, yy + 11, s, fit(tw - 4, ink))
-      hit(10 + i, tx, yy + 1, tw, 34)
-      tx += tw
-    end
-    yy += 46
-  end
+  yy = hive_head(win, bx, yy, bw)
   ; the conversations with this one: earlier, later, new
   mine = 0
   at = 0
@@ -1716,44 +2016,42 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
     end
   end
-  pb_new()
-  if at > 0
-    pb_n(at)
-    pb_k(AT_PN_CHOF)
-    pb_n(mine)
-  else
-    pb_k(AT_PN_CHNEW)
+  if mine > 0
+    pb_new()
+    if at > 0
+      pb_n(at)
+      pb_k(AT_PN_CHOF)
+      pb_n(mine)
+    else
+      pb_k(AT_PN_CHNEW)
+    end
+    pb_at(F_SMALL, bx, yy + 9, fit(150, mut))
+    btn(3, bx + bw - 210, yy, 40, AT_PN_CHL)
+    if at <= 1
+      ux_off(bx + bw - 210, yy, 40, 36, T_W_CHFIRST)
+    end
+    btn(4, bx + bw - 164, yy, 40, AT_PN_CHR)
+    last = 0
+    if at == mine
+      last = 1
+    end
+    if at == 0
+      last = 1
+    end
+    if last != 0
+      ux_off(bx + bw - 164, yy, 40, 36, T_W_CHLAST)
+    end
+    btn(12, bx + bw - 116, yy, 116, AT_PN_CHADD)
+    if f == 0
+      ux_off(bx + bw - 116, yy, 116, 36, T_W_CHNEW)
+    end
+    yy += 48
   end
-  pb_at(F_SMALL, bx, yy + 9, fit(150, mut))
-  btn(3, bx + bw - 210, yy, 40, AT_PN_CHL)
-  if at <= 1
-    ux_off(bx + bw - 210, yy, 40, 36, T_W_CHFIRST)
-  end
-  btn(4, bx + bw - 164, yy, 40, AT_PN_CHR)
-  last = 0
-  if at == mine
-    last = 1
-  end
-  if at == 0
-    last = 1
-  end
-  if last != 0
-    ux_off(bx + bw - 164, yy, 40, 36, T_W_CHLAST)
-  end
-  btn(5, bx + bw - 116, yy, 116, AT_PN_CHADD)
-  if f == 0
-    ux_off(bx + bw - 116, yy, 116, 36, T_W_CHNEW)
-  end
-  yy += 48
   iy = y + h - 58
   if agx_pending() != 0
     if who > 0
-      pn_card(bx, iy - 58, bw, 48, PU_ROSE)
-      dk(F_SMALL, bx + 14, iy - 43, AT_PN_ASKS, ink)
-      hot_set(1)
-      btn(6, bx + bw - 204, iy - 52, 92, AT_AG_ALLOW)
-      btn(7, bx + bw - 104, iy - 52, 92, AT_AG_DENY)
-      iy -= 60
+      v = hive_question(bx, iy - 150, bw)
+      iy -= 152
     end
   end
   ; the messages, the newest at the bottom
@@ -1885,32 +2183,18 @@ fn chat_click win:i64 id:i64
   if id == 4
     chat_step(win, 1)
   end
-  if id == 5
+  if id == 12
     f = as_get(win, CH_F)
     if f != 0
       as_set(win, CH_WHO, ch_who(f))
     end
     as_set(win, CH_F, 0)
   end
-  if id == 6
+  if id == 5
     agx_approve(1)
   end
-  if id == 7
+  if id == 6
     agx_approve(0)
-  end
-  if id >= 10
-    w = id - 10
-    if w < ch_whos()
-      ; its latest conversation, or an empty one
-      as_set(win, CH_WHO, w)
-      as_set(win, CH_F, 0)
-      for i 0 ch_count()
-        g = ch_file(i)
-        if ch_who(g) == w
-          as_set(win, CH_F, g)
-        end
-      end
-    end
   end
 endfn
 
@@ -2325,9 +2609,6 @@ fn pn_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64
   if a == A_CTL
     ctl_draw(win, x, y, w, h)
   end
-  if a == A_VEGA
-    chat_draw(win, x, y, w, h)
-  end
 endfn
 
 fn pn_click win:i64 id:i64 x:i64
@@ -2346,8 +2627,5 @@ fn pn_click win:i64 id:i64 x:i64
   end
   if a == A_CTL
     ctl_click(win, id, x)
-  end
-  if a == A_VEGA
-    chat_click(win, id)
   end
 endfn

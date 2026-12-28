@@ -14,7 +14,7 @@ APP6|VEGA
 APP7|Calculator
 APP8|Images
 APP9|Task Manager
-APP10|Hive Core
+APP10|Hive
 APP11|System Resources & Tasks
 APP12|Jepa and kernel
 APP13|Devices
@@ -128,8 +128,8 @@ W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet
 W_AUDIO|NeOS found no sound card it can play through
 HIVE|Hive
-HIVE_OFF|off
-HIVE_ON|ready
+HIVE_OFF|stopped
+HIVE_ON|working
 HIVE_ASK|An agent needs your answer.
 HIVE_SUB|Your agents, and where you ask them
 HIVE_NONE|Not here
@@ -197,7 +197,7 @@ DRAWER|App Drawer
 SHRES|System Monitor
 SHJEPA|Jepa Kernel
 ALLAPPS|All Apps
-HIVE_ASK1|asks you
+HIVE_ASK1|needs you
 W_WEB|The web waits for the browser, which is not built yet
 W_CHFIRST|This is the first conversation
 W_CHLAST|This is the latest conversation
@@ -208,7 +208,8 @@ W_NODATE|NeOS does not know the date
 W_MUTED|Sound is switched off
 W_BINEMPTY|The Recycle bin is empty
 W_NOEVENT|Type what is planned first
-W_PAUSED|This agent is paused
+W_PAUSED|This agent is switched off
+W_BUSY|Still answering the last one
 W_PAIR|Needs the full NeOS and a network
 W_AWAY|This device does not answer now
 W_NOPANEL|This window cannot become a panel

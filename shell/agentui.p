@@ -509,3 +509,20 @@ fn agx_verify -> i64
   r = call ag_led_verify
   ret r
 endfn
+
+; the tool the waiting question is about (a TL_ number), or 0
+fn agx_pend_tool -> i64
+  r = call ag_pending
+  if eq r 0
+    ret 0
+  end
+  p = static AG_PEND
+  r = ld64 p 1
+  ret r
+endfn
+
+; field f of ledger entry k, for the Hive panel's record: 2 agent, 3 tool, 4 verdict, 5 argument
+fn agx_led k:i64 f:i64 -> i64
+  r = call ag_led_get k f
+  ret r
+endfn

@@ -562,6 +562,11 @@ fn wm_raise id:i64
 endfn
 
 fn wm_open app:i64 -> i64
+  ; an app that lives inside a panel now (VEGA, in the Hive) opens that panel instead
+  id = call pn_instead app
+  if ne id 0
+    ret id
+  end
   id = 0
   for i 1 WMAXW
     u = call wget i W_USED
