@@ -6,12 +6,15 @@
 const PL_WORDS 8192
 static PL 65536
 static PEV 32
-; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told
+; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
+; copy of the tree was made at, + 1
 static PX 64
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
 const ENV_BYTES 1152
 static PLT 4096
+; the contents of files are with the desktop: this only keeps apps/vfs.p from bringing its 32 MiB along
+static VD 8
 
 fn px k:i64 -> i64
   t = static PX
@@ -43,6 +46,24 @@ fn env_load
   if e.u64[13] != 0
     px_set(2, e.u64[13])
   end
+  ; the user's files have changed, or this is the first look at them
+  if e.u64[11] & 2 != 0
+    if px(4) != e.u64[15] + 1
+      px_set(4, e.u64[15] + 1)
+      vn_sync()
+    end
+  end
+endfn
+
+; how many 30ths of a second have passed since this was last asked: the apps' own tick handlers count in those
+fn ticks_since -> i64
+  now = env(4)
+  last = px(5)
+  px_set(5, now)
+  if last == 0
+    ret 1
+  end
+  ret clamp(now - last, 0, 90)
 endfn
 
 ; ---------------------------------------------------------------- the drawing list
@@ -269,13 +290,16 @@ fn afs_write i:i64 off:i64 src:buf n:i64 -> i64
     end
     put += r
   end
+  env_load()
   ret put
 endfn
 
 fn afs_put i:i64 src:buf n:i64 -> i64
   if n <= 4032
     t = slice src 0 n
-    ret d_afs_put(i, t, n)
+    r = d_afs_put(i, t, n)
+    env_load()
+    ret r
   end
   put = 0
   while put < n
@@ -286,29 +310,43 @@ fn afs_put i:i64 src:buf n:i64 -> i64
     end
     put += m
   end
-  ret d_put_end(i, n)
+  r = d_put_end(i, n)
+  env_load()
+  ret r
 endfn
 
-fn vfs_list dir:i64 out:buf64 -> i64
-  cap = len(out) / 8
-  t = static PLT
-  n = 0
-  off = 0
+; ---------------------------------------------------------------- the program's copy of its part of the file tree
+; apps/vfs.p looks names, sizes and folders up in VN as it does in the desktop; here VN is a copy, fetched again whenever the desktop
+; says the files have changed. The contents stay with the desktop (VD is not here).
+fn vn_sync
+  t = static VN
+  for i 0 VMAXINO
+    t.u64[i * VSTRIDE + V_KIND] = 0
+  end
+  b = static PLT
+  from = 1
   loop
-    all = d_vfs_list(dir, off, t)
-    n = imin(all, cap)
-    k = 0
-    while off < n
-      if k >= 504
-        break
+    nx = d_vn_part(from, b)
+    c = imin(b.u64[0], 35)
+    for e 0 c
+      at = 1 + e * 14
+      i = b.u64[at]
+      if i > 0
+        if i < VMAXINO
+          for k 0 VSTRIDE
+            t.u64[i * VSTRIDE + k] = b.u64[at + 1 + k]
+          end
+        end
       end
-      out[off] = t.u64[k]
-      off += 1
-      k += 1
     end
-    if off >= n
+    if nx <= from
       break
     end
+    from = nx
   end
-  ret n
+endfn
+
+fn vset i:i64 k:i64 v:i64
+  d_vset(i, k, v)
+  env_load()
 endfn

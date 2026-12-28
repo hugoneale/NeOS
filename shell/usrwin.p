@@ -70,8 +70,67 @@ fn uw_same i:i64 n:i64 -> i64 !hw
   ret same
 endfn
 
+; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up
+static UPZ 1048576
+static UPK 2097152
+fn uw_unpack !hw
+  z = static UPZ
+  o = static UPK
+  n = call prog_pack z
+  i = 0
+  w = 0
+  while ult i n
+    t = ld8 z i
+    i = add i 1
+    if ult t 128
+      for k 0 t
+        c = ld8 z i
+        st8 o w c
+        i = add i 1
+        w = add w 1
+      end
+      c = ld8 z i
+      st8 o w c
+      i = add i 1
+      w = add w 1
+    else
+      j = add i 1
+      b = ld8 z j
+      b = shl b 8
+      c = ld8 z i
+      b = or b c
+      j = add i 2
+      c = ld8 z j
+      c = shl c 16
+      b = or b c
+      i = add i 3
+      m = sub t 124
+      for k 0 m
+        j = sub w b
+        c = ld8 o j
+        st8 o w c
+        w = add w 1
+      end
+    end
+  end
+endfn
+
+; the bytes of program i into dst; returns how many
+fn prog_load i:i64 dst:buf -> i64
+  o = static UPK
+  a = call prog_off i
+  n = call prog_len i
+  for k 0 n
+    j = add a k
+    c = ld8 o j
+    st8 dst k c
+  end
+  ret n
+endfn
+
 ; at start-up: the programs of this image go to /apps, those that differ only. Then windows may use them
 fn uw_install !hw
+  call uw_unpack
   p = static UWP
   st64 p 0 0x737070612f
   rc = call vfs_mkdir p 5

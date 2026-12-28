@@ -8,3 +8,6 @@
 # sources  after apps/sdk.p; then come prog/sdk.p and prog/rt.p, and prog/<name>.p last. Its window title is in prog/<name>.txt
 calc   A_CALC  -      -  0   apps/calc.p
 mixer  A_MIX   st,sy  -  30  apps/settings.p apps/mixer.p
+disk      A_DISK  fr,op  /                    60  apps/files.p apps/disk.p
+calendar  A_CAL   fr,fw  /home/neo/Documents  0   apps/files.p apps/calendar.p
+notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p apps/files.p apps/notes.p

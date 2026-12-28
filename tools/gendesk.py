@@ -48,6 +48,8 @@ def prog():
         if 'o' in args: body += ['  x = add cap 64', '  if ugt x m', '    m = x', '  end']
         body.append('  r = call dcall %d m' % k)
         if 'o' in args: body += ['  for j 0 cap', '    q = add j 64', '    c = ld8 d q', '    st8 o j c', '  end']
+        # the program's copy of the file tree follows every change it makes itself (prog/sdk.p); d_ calls are parts of one
+        if right == 'fw' and not name.startswith('d_'): body.append('  call env_load')
         if ret == 'i': body.append('  ret r')
         o += ['fn %s %s%s' % (name, ' '.join(ps), ' -> i64' if ret == 'i' else '')] + body + ['endfn']
     return o

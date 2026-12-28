@@ -7,7 +7,6 @@ static UDX 256
 ; a file written whole in parts: 0 the program that is sending, 1 bytes so far
 static UDFS 16
 static UDFB 131072
-static UDL 16384
 
 fn ud_root pid:i64 -> i64
   t = static UDR
@@ -50,7 +49,8 @@ endfn
 
 ; ---------------------------------------------------------------- the state a program draws from
 ; words: 0 its window, 1 2 the window's size, 3 has the keys, 4 ticks, 5 clock, 6 day, 7 8 the screen, 9 10 the window's place,
-; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be;
+; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
+; user's files;
 ; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers
 const ENV_BYTES 1152
 fn ud_env pid:i64 b:buf -> i64
@@ -84,6 +84,8 @@ fn ud_env pid:i64 b:buf -> i64
   b.u64[11] = uv_get(pid, UV_MAY)
   b.u64[12] = ud_root(pid)
   b.u64[14] = WMAXW
+  q = static PSQ
+  b.u64[15] = q.u64[0]
   for i 0 64
     b.u64[16 + i] = ss_get(i)
   end
@@ -100,6 +102,46 @@ fn ud_env pid:i64 b:buf -> i64
   ret 1
 endfn
 
+; ---------------------------------------------------------------- the names, sizes and places of the program's files
+; From file number `from` on, as many as fit: o word 0 says how many, then 14 words each: the number and its 13 fields. Returns the
+; number to go on from, or 0 at the end. The folders above the program's own come too, by name only, so that a path can be written.
+fn ud_vn_part pid:i64 from:i64 o:buf -> i64
+  root = ud_root(pid)
+  n = 0
+  i = imax(from, 1)
+  while i < VMAXINO
+    full = ud_ino(pid, i)
+    show = full
+    if show == 0
+      if root != 0
+        if vget(i, V_KIND) != 0
+          show = vfs_is_under(root, i)
+        end
+      end
+    end
+    if show != 0
+      if n >= 35
+        o.u64[0] = n
+        ret i
+      end
+      at = 1 + n * 14
+      o.u64[at] = i
+      for k 0 VSTRIDE
+        o.u64[at + 1 + k] = vget(i, k)
+      end
+      o.u64[at + 1 + V_OFF] = 0
+      if full == 0
+        o.u64[at + 1 + V_SIZE] = 0
+        o.u64[at + 1 + V_CAP] = 0
+      end
+      n += 1
+    end
+    i += 1
+  end
+  o.u64[0] = n
+  ret 0
+endfn
+
 ; ---------------------------------------------------------------- settings and the system
 fn ud_ss_put k:i64 v:i64
   ss_put(k, v)
@@ -110,11 +152,6 @@ fn ud_sys_set k:i64 v:i64
   if k == SYS_SNDGO
     sys_set(k, 1)
   end
-endfn
-
-; ---------------------------------------------------------------- the user's files
-fn ud_vget i:i64 k:i64 -> i64
-  ret vget(i, k)
 endfn
 
 ; the one field an app sets itself: where a file lay before it went to the bin
@@ -222,34 +259,6 @@ fn ud_make dir:i64 name:buf kind:i64 -> i64
     ret 0
   end
   ret vfs_make(dir, name, kind)
-endfn
-
-; a path may lead anywhere: what it names must still be the program's
-fn ud_resolve pid:i64 cwd:i64 p:buf -> i64
-  r = afs_resolve(cwd, p)
-  if ud_ino(pid, r) == 0
-    ret 0
-  end
-  ret r
-endfn
-
-; the folder's entries in order, from entry `off`, as many as fit; returns how many there are in all
-fn ud_list dir:i64 off:i64 o:buf -> i64
-  l = static UDL
-  n = vfs_list(dir, l)
-  if off < 0
-    ret n
-  end
-  m = len(o) / 8
-  k = 0
-  while off + k < n
-    if k >= m
-      break
-    end
-    o.u64[k] = l.u64[off + k]
-    k += 1
-  end
-  ret n
 endfn
 
 ; ---------------------------------------------------------------- windows and other apps

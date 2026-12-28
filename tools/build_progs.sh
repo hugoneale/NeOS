@@ -17,7 +17,7 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
   o=build/prog/$name
   python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p $srcs prog/$name.p
   { echo "target user"; cat $o.texts.p "$PL/lib/uw.p" build/prog/consts.p
-    for f in apps/sdk.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
+    for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
     cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.all.p
   python3 tools/prog_pick.py $o.all.p $o.one.p
   # the calls that ask the kernel something carry !os, and so does everything above them: the build marks them (tools/mark_os.py)

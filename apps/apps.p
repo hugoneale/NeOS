@@ -377,6 +377,9 @@ fn apps_load win:i64 a:i64 ino:i64
   if a == A_IMG
     view_load(win, ino)
   end
+  if a == A_FILES
+    files_go(win, ino)
+  end
 endfn
 
 ; name of app a into dst (from the shell's string table)
