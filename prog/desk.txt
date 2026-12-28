@@ -1,0 +1,78 @@
+# What a program outside the kernel can ask of the desktop (system call 21). tools/gendesk.py makes both ends from this table and
+# explains its columns. New lines go at the end: a program on a drive calls by number.
+# name          desktop function  right  arguments          answer
+d_ss_put        ud_ss_put         st     i<63 i             -> v
+sys_set         ud_sys_set        sy     i<32 i             -> v
+d_dirty         ud_dirty          -      w i                -> v
+d_stay          ud_stay           -      w                  -> v
+d_gget          ud_gget           -      i<64               -> i
+app_name        app_name          -      i<20 o             -> i
+# the user's files, inside the folder the program was given. A program keeps a copy of the names, sizes and places of those files
+# (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
+d_vn_part       ud_vn_part        fr     p i<2048 o         -> i
+d_vset          ud_vset           fw     n i i              -> v
+vfs_make        ud_make           fw     n s i              -> i
+d_afs_read      ud_read           fr     n i o i            -> i
+d_afs_write     ud_write          fw     n i s i            -> i
+d_afs_put       ud_put            fw     n s i              -> i
+d_put_part      ud_put_part       fw     p i s              -> i
+d_put_end       ud_put_end        fw     p n i              -> i
+vfs_trunc       ud_trunc          fw     n i                -> v
+vfs_remove      ud_remove         fw     p n                -> i
+afs_rename      afs_rename        fw     n s                -> i
+vfs_touch       vfs_touch         fw     n                  -> v
+vfs_move        vfs_move          fw     n n s              -> i
+vfs_copy        vfs_copy          fw     n n s              -> i
+# windows and other apps
+d_wget          ud_wget           sy     i<16 i<16          -> i
+d_wm_close      ud_wm_close       sy     i<16               -> v
+wm_find         wm_find           op     i<20               -> i
+wm_open         wm_open           op     i<20               -> i
+wm_raise        ud_raise          op     i<16               -> v
+wm_restore      ud_restore        op     i<16               -> v
+app_open_file   app_open_file     op     i<20 n             -> v
+launch          launch            op     i<20               -> v
+# the clipboard every text field shares
+d_clip_set      ud_clip_set       -      i<16384 s          -> i
+d_clip_get      ud_clip_get       -      i<16384 o          -> i
+# the Task Manager: what other windows keep in their cells, and the agents (shell/agentui.p)
+d_as_peek       ud_as_peek        sy     i<16 i<128         -> i
+agx_have        agx_have          ag                        -> i
+agx_ask_default agx_ask_default   ag     i<5                -> i
+agx_thinking    agx_thinking      ag                        -> i
+agx_how         agx_how           ag                        -> i
+agx_chosen      agx_chosen        ag     o                  -> i
+agx_chosen_arg  agx_chosen_arg    ag                        -> i
+agx_by_model    agx_by_model      ag                        -> i
+agx_by_script   agx_by_script     ag                        -> i
+agx_count       agx_count         ag                        -> i
+agx_name        agx_name          ag     i<5 o              -> i
+agx_state       agx_state         ag     i<5                -> i
+agx_mandate     agx_mandate       ag     i<5                -> i
+agx_done        agx_done          ag     i<5                -> i
+agx_pending     agx_pending       ag                        -> i
+agx_approve     agx_approve       ag     i<2                -> i
+agx_report      ud_agx_report     ag     o i                -> i
+agx_ledger      agx_ledger        ag                        -> i
+agx_verify      agx_verify        ag                        -> i
+# the Image Viewer: the picture it has worked out goes into the desktop's one picture store, from where its window is painted
+d_pic_put       ud_pic_put        px     i<1228800 s        -> i
+# Settings: the look, the account and the drive (apps/settings.p names these; the desktop's own copies are in it)
+theme_set       theme_set         st     i<8                -> i
+theme_undo      theme_undo        st                        -> v
+theme_can_undo  theme_can_undo    -                         -> i
+mo_speed_set    ud_mo_speed       st     i<13               -> v
+d_acct_name     ud_acct_name      -      o                  -> i
+acct_change     acct_change       ac     s i<41 i<41        -> i
+acct_erase      acct_erase        ac     s                  -> i
+drive_pw_change drive_pw_change   ac     s i<41 i<41        -> v
+drive_rk_change drive_rk_change   ac     i<2 s i<41         -> v
+nesr_take       nesr_take         ac                        -> i
+rk_take         rk_take           ac     o                  -> v
+wipe_set        wipe_set          ac     i<3                -> v
+wipe_tell       wipe_tell         ac                        -> v
+# an agent's process (prog/agent.p): only the process the desktop started for the task that runs now is answered
+ag_me           ud_ag_me          ab     p                  -> i
+ag_step         ud_ag_step        ab     p i<3              -> i
+ag_tool         ud_ag_tool        ab     p i i i            -> i
+ag_end          ud_ag_end         ab     p i                -> i

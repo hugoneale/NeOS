@@ -5,18 +5,17 @@ const BLK_MAX 7
 const BLK_W 8
 const BLK_BNC_SECT 16
 static BLKT 1024
-static BNC 12288
-; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide, 5 the drive NeBoot booted from: RAM disk or IDE PIO, see boot/os.p), 1 sectors, 2-4 driver words
+; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide, 5 the drive NeBoot booted from: RAM disk or IDE PIO, see boot/os.p, 6 a drive the disk service holds, see kernel/blkcli.p), 1 sectors, 2-4 driver words
 static BLKS 64
-; BLKS words: 0 bounce physical address, 1 reads, 2 writes, 3 errors
+; BLKS words: 0 bounce buffer (memory from dma_alloc: a driver tells its device dma_pa of it), 1 reads, 2 writes, 3 errors
 
 fn blk_init !hw
   s = static BLKS
-  a = static BNC
-  p = addr a
-  p = add p 4095
-  p = and p -4096
-  st64 s 0 p
+  p = ld64 s 0
+  if eq p 0
+    p = call dma_alloc 8192
+    st64 s 0 p
+  end
   t = static BLKT
   st64 t 0 0
 endfn
@@ -103,22 +102,7 @@ fn blk_chunk dw:i64 lba:i64 n:i64 off:i64 b:buf -> i64 !hw
   end
   row = call blk_row d
   kind = call blk_kind d
-  rc = -1
-  if eq kind 1
-    rc = call vblk_rw row wr lba n
-  end
-  if eq kind 2
-    rc = call ahci_rw row wr lba n
-  end
-  if eq kind 3
-    rc = call nvme_rw row wr lba n
-  end
-  if eq kind 4
-    rc = call ide_rw row wr lba n
-  end
-  if eq kind 5
-    rc = call bdrv_rw wr lba n
-  end
+  rc = call blk_drv_rw kind row dw lba n
   if eq rc 0
     if eq wr 0
       for i 0 nw
@@ -151,6 +135,12 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   if ugt e sec
     ret -2
   end
+  ; a drive the disk service holds (kernel/blkcli.p): no bounce buffer here, the bytes go between b and the service
+  kind = call blk_kind d
+  if eq kind 6
+    rc = call rblk_rw d wr lba n b
+    ret rc
+  end
   done = 0
   while ult done n
     c = sub n done
@@ -170,32 +160,19 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret 0
 endfn
 
-; every drive writes out what it still holds in its own memory, so that a power cut from here on cannot lose or reorder it. virtio drives
-; do not hold anything back unless asked to, and the IDE driver does this after every write
+; every drive writes out what it still holds in its own memory, so that a power cut from here on cannot lose or reorder it
 fn blk_flush !hw
-  n = call blk_count
   f = call irq_save
-  for d 0 n
-    row = call blk_row d
-    kind = call blk_kind d
-    if eq kind 2
-      r = call ahci_cmd row 0 0 0 0xea
-    end
-    if eq kind 3
-      r = call nvme_flush
-    end
-  end
+  call blk_drv_flush
   call irq_restore f
+  call rblk_flush
 endfn
 
-; look for every disk the kernel has a driver for: virtio-blk, AHCI, NVMe and legacy IDE. Returns the device count.
+; look for every disk there is a driver for. Returns the device count.
 fn blk_probe -> i64 !hw
   call pci_scan
   call blk_init
-  r = call vblk_init
-  r = call ahci_init
-  r = call nvme_init
-  r = call ide_init
+  call blk_drv_probe
   n = call blk_count
   ret n
 endfn

@@ -1,8 +1,7 @@
 ; WS2: virtio-blk over PCI, legacy (transitional) register interface through I/O port BAR0, split virtqueue, polled.
 ; One request is three chained descriptors: header, data (the shared bounce buffer), status byte.
-static VBQM 24576
 static VBLS 64
-; VBLS words: 0 queue physical address, 1 request page physical address, 2 queue size, 3 io base, 4 used index seen,
+; VBLS words: 0 queue, 1 request page (both from dma_alloc; the device is told dma_pa of them), 2 queue size, 3 io base, 4 used index seen,
 ; 5 avail index, 6 device found
 
 fn vblk_init -> i64 !hw
@@ -15,11 +14,14 @@ fn vblk_init -> i64 !hw
   call pci_enable bdf
   io = call pci_bar bdf 0
   st64 s 3 io
-  m = static VBQM
-  q = addr m
-  q = add q 4095
-  q = and q -4096
-  st64 s 0 q
+  q = ld64 s 0
+  if eq q 0
+    q = call dma_alloc 16384
+    if eq q 0
+      ret -6
+    end
+    st64 s 0 q
+  end
   rq = add q 12288
   st64 s 1 rq
   p = add io 18
@@ -45,7 +47,8 @@ fn vblk_init -> i64 !hw
   for i 0 nw
     st64 w i 0
   end
-  qp = shr q 12
+  qp = call dma_pa q
+  qp = shr qp 12
   p = add io 8
   outl p qp
   p = add io 18
@@ -82,12 +85,14 @@ fn vblk_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   st64 rw 1 lba
   st8 rw 24 255
   ; descriptor 0: header, 1: data, 2: status (each 16 bytes: addr 8, len 4, flags 2, next 2)
-  st64 qw 0 rq
+  rqp = call dma_pa rq
+  st64 qw 0 rqp
   st32 qw 2 16
   st16 qw 6 1
   st16 qw 7 1
   nb = shl n 9
-  st64 qw 2 bp
+  bpp = call dma_pa bp
+  st64 qw 2 bpp
   st32 qw 6 nb
   fl = 1
   if eq wr 0
@@ -95,7 +100,7 @@ fn vblk_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   end
   st16 qw 14 fl
   st16 qw 15 2
-  sa = add rq 24
+  sa = add rqp 24
   st64 qw 4 sa
   st32 qw 10 1
   st16 qw 22 2

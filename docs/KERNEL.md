@@ -128,6 +128,8 @@ System calls are `int 0x80` (a DPL 3 gate), Linux register order, result in rax.
 | 3 | `sleep(ticks)` | |
 | 4, 5, 6 | `getpid()`, `getcpu()`, `ticks()` | |
 | 7 | `mmap(pages)` | zeroed pages at the next free address (at most 64); `-12` when out of room |
+| 8 to 20 | windows, events, files, messages | [PROGRAMS.md](PROGRAMS.md) |
+| 30 to 36 | a device for a driver outside the kernel | [SERVICES.md](SERVICES.md) |
 
 A fault in ring 3 (page fault, #GP, ...) ends that process (exit status `-1000 - vector`, a log line) and nothing else.
 

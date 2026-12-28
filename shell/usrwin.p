@@ -7,11 +7,11 @@ static UWP 128
 static UWB 4096
 static UWC 4096
 ; per pid: when it was asked to end, in ticks
-static UWD 128
+static UWD 256
 static UWR 2048
 static UWN 64
-; UWS: 0 position in the report text
-static UWS 16
+; UWS: 0 position in the report text, 1 what programs draw from has changed in this round, 2 what it was (a sum)
+static UWS 32
 
 fn usrv_textw font:i64 s:buf n:i64 -> i64
   f = call ua_font font
@@ -70,8 +70,67 @@ fn uw_same i:i64 n:i64 -> i64 !hw
   ret same
 endfn
 
+; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up
+static UPZ 1048576
+static UPK 2097152
+fn uw_unpack !hw
+  z = static UPZ
+  o = static UPK
+  n = call prog_pack z
+  i = 0
+  w = 0
+  while ult i n
+    t = ld8 z i
+    i = add i 1
+    if ult t 128
+      for k 0 t
+        c = ld8 z i
+        st8 o w c
+        i = add i 1
+        w = add w 1
+      end
+      c = ld8 z i
+      st8 o w c
+      i = add i 1
+      w = add w 1
+    else
+      j = add i 1
+      b = ld8 z j
+      b = shl b 8
+      c = ld8 z i
+      b = or b c
+      j = add i 2
+      c = ld8 z j
+      c = shl c 16
+      b = or b c
+      i = add i 3
+      m = sub t 124
+      for k 0 m
+        j = sub w b
+        c = ld8 o j
+        st8 o w c
+        w = add w 1
+      end
+    end
+  end
+endfn
+
+; the bytes of program i into dst; returns how many
+fn prog_load i:i64 dst:buf -> i64
+  o = static UPK
+  a = call prog_off i
+  n = call prog_len i
+  for k 0 n
+    j = add a k
+    c = ld8 o j
+    st8 dst k c
+  end
+  ret n
+endfn
+
 ; at start-up: the programs of this image go to /apps, those that differ only. Then windows may use them
 fn uw_install !hw
+  call uw_unpack
   p = static UWP
   st64 p 0 0x737070612f
   rc = call vfs_mkdir p 5
@@ -159,7 +218,18 @@ fn uw_start w:i64 -> i64 !hw
   f = call irq_save
   pid = call proc_create_img n -1
   if gt pid 0
-    call uv_set pid UV_MAY MAY_WINDOW
+    m = call prog_rights i
+    m = or m MAY_WINDOW
+    call uv_set pid UV_MAY m
+    ; the folder of the user's files it may work in
+    rp = static UWN
+    rn = call prog_root i rp
+    ri = 0
+    if ne rn 0
+      rs = slice rp 0 rn
+      ri = call afs_resolve 1 rs
+    end
+    call ud_root_set pid ri
     call pset pid P_TERM 1
     g = call pget pid P_GEN
     call ua_set w UA_PID pid
@@ -176,6 +246,9 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_W 0
   call ua_set w UA_EH 0
   call ua_set w UA_ET 0
+  call ua_set w UA_ASKED 0
+  call ua_set w UA_DIRTY 0
+  call ua_set w UA_TICKED 0
   call ua_set w UA_ST US_RUN
   ; debug console: a program was started
   outb 0xe9 117
@@ -271,11 +344,51 @@ fn uw_window w:i64 !hw
     t = add t 1
     call ua_set w UA_ET t
   end
+  ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
+  i = call ua_get w UA_PROG
+  ev = call prog_tick i
+  now = call gget G_TICK
+  last = call ua_get w UA_TICKED
+  due = 0
+  if ne ev 0
+    x = sub now last
+    if uge x ev
+      due = 1
+    end
+  end
+  sm = static UWS
+  x = ld64 sm 1
+  if ne x 0
+    due = 1
+  end
+  x = call ua_get w UA_FILE
+  if ne x 0
+    due = 1
+  end
+  if ne due 0
+    hd = call uv_get pid UV_EVH
+    tl = call uv_get pid UV_EVT
+    if eq hd tl
+      ok = call usrv_event pid EV_TICK 0 0 0
+      call ua_set w UA_TICKED now
+    end
+  end
+  ; asked whether it may close and no answer for two seconds: it closes
+  x = call ua_get w UA_ASKED
+  if ne x 0
+    x = sub now x
+    if ugt x 60
+      call ua_set w UA_ASKED 0
+      call ua_set w UA_DIRTY 0
+      call wm_close w
+      ret
+    end
+  end
   v = call uv_get pid UV_LVER
   s = call ua_get w UA_VER
   if ne v s
     l = static UAL
-    o = shl w 14
+    o = shl w 16
     d = slice l o ULIST
     n = call usrv_list pid d
     call ua_set w UA_LEN n
@@ -300,9 +413,32 @@ endfn
 
 ; every round of the desktop
 fn uw_tick !hw
+  call agp_pump
   on = call ua_on
   if eq on 0
     ret
+  end
+  ; has anything changed that programs draw from: the settings, the look, who has the keys, the minute
+  sm = static UWS
+  h = call gget G_FOCUS
+  x = call gget G_HM
+  h = mul h 31
+  h = add h x
+  for kk 0 64
+    x = call ss_get kk
+    h = mul h 31
+    h = add h x
+  end
+  for kk 0 LK_N
+    x = call lk kk
+    h = mul h 31
+    h = add h x
+  end
+  x = ld64 sm 2
+  st64 sm 2 h
+  st64 sm 1 0
+  if ne x h
+    st64 sm 1 1
   end
   for w 1 WMAXW
     u = call wget w W_USED
@@ -310,24 +446,46 @@ fn uw_tick !hw
       call uw_window w
     end
   end
-  p = 0
-  r = 0
-  loop
-    p = call usrv_next p
-    if eq p 0
+  ; what the programs ask. One that draws asks many things in a row: while requests keep coming they are answered at once, for at
+  ; most three ticks of a round
+  t0 = call ticks_now
+  rqd = static URQD
+  p = call usrv_next 0
+  while ne p 0
+    loop
+      if eq p 0
+        break
+      end
+      nr = call uv_get p UV_RQNR
+      r = 0
+      if eq nr SYS_WINOPEN
+        w = call uw_of p
+        r = E_ACCES
+        if ne w 0
+          r = 0
+        end
+      end
+      if eq nr SYS_DESK
+        op = call uv_get p UV_A1
+        n = call uv_get p UV_A2
+        o = shl p 12
+        dat = slice rqd o 4096
+        r = call ud_call p op dat n
+      end
+      if uge nr SYS_OPEN
+        if ule nr SYS_FSIZE
+          r = call usrv_file p
+        end
+      end
+      call usrv_done p r
+      p = call usrv_next p
+    end
+    now = call ticks_now
+    x = sub now t0
+    if ugt x 3
       break
     end
-    nr = call uv_get p UV_RQNR
-    if eq nr SYS_WINOPEN
-      w = call uw_of p
-      r = E_ACCES
-      if ne w 0
-        r = 0
-      end
-    else
-      r = call usrv_file p
-    end
-    call usrv_done p r
+    p = call usrv_wait
   end
   ; programs whose window is gone: asked first, ended after a second
   k = static UAK

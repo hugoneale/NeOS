@@ -12,7 +12,7 @@
 ; Anything a user pointer names is translated through the caller's page tables and must be user-accessible.
 ; A fault in ring 3 (page fault, general protection, ...) ends that process with an exit status and a log line; the
 ; kernel and every other process keep running.
-const MAXPROC 16
+const MAXPROC 32
 const PSTRIDE 16
 const P_USED 0
 const P_PML4 1
@@ -52,19 +52,19 @@ const E_INVAL -22
 const E_WAIT -4096
 const U_ENTRY_OFF 32
 const U_BASE 0x8000000000
-const U_DATA_MAX 4194304
+const U_DATA_MAX 134217728
 const U_STACK_TOP 0x8040000000
 const U_STACK_PAGES 16
 const U_MMAP_BASE 0x8020000000
 const U_MMAP_MAX 64
-static PROC 2048
-static POUT 4096
+static PROC 4096
+static POUT 8192
 static UIMG 262144
 ; what the processor held when a process faulted: 32 words for each pid. 0 to 20 as in the interrupt frame, then CR2 and the time in ticks
 const UC_CR2 21
 const UC_AT 22
 const UC_NR 23
-static UCRASH 4096
+static UCRASH 8192
 static PGEN 8
 
 fn pget p:i64 f:i64 -> i64
@@ -160,7 +160,7 @@ fn uimg_ok n:i64 -> i64
   ret 1
 endfn
 
-; start a process from the image of n bytes in UIMG, on CPU aff (-1 = any); returns its pid (1..15) or a negative error
+; start a process from the image of n bytes in UIMG, on CPU aff (-1 = any); returns its pid (1..31) or a negative error
 fn proc_create_img n:i64 aff:i64 -> i64 !hw
   f = call irq_save
   pid = -1

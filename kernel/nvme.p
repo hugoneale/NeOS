@@ -1,9 +1,8 @@
 ; WS2: NVMe driver (PCI class 01:08). Polled: one admin queue pair and one I/O queue pair of 16 entries, namespace 1,
 ; PRP1/PRP2 transfers of up to 8 KiB through the shared bounce buffer, 512-byte logical blocks.
-static NVM 20480
 static NVS 128
 static NVC 128
-; NVS words: 0 arena, 1 mbase base, 2 admin sq tail, 3 admin cq head, 4 admin phase, 5 io tail, 6 io head, 7 io phase,
+; NVS words: 0 arena (from dma_alloc; the controller is told dma_pa of it), 1 mbase base, 2 admin sq tail, 3 admin cq head, 4 admin phase, 5 io tail, 6 io head, 7 io phase,
 ; 8 doorbell stride in bytes, 9 command id counter
 ; NVC: the command being built, 16 dwords
 
@@ -119,11 +118,19 @@ fn nvme_init -> i64 !hw
   call pci_enable bdf
   bar = call pci_bar bdf 0
   st64 s 1 bar
-  m = static NVM
-  a = addr m
-  a = add a 4095
-  a = and a -4096
-  st64 s 0 a
+  a = ld64 s 0
+  if eq a 0
+    a = call dma_alloc 16384
+    if eq a 0
+      ret 0
+    end
+    st64 s 0 a
+  end
+  ap = call dma_pa a
+  st64 s 2 0
+  st64 s 3 0
+  st64 s 5 0
+  st64 s 6 0
   z = phys a 16384
   for i 0 2048
     st64 z i 0
@@ -144,10 +151,10 @@ fn nvme_init -> i64 !hw
     ret 0
   end
   st32 w 9 0x000f000f
-  asq = a
+  asq = ap
   st32 w 10 asq
   st32 w 11 0
-  acq = add a 4096
+  acq = add ap 4096
   st32 w 12 acq
   st32 w 13 0
   ; IOSQES 6, IOCQES 4, MPS 0, NVM command set, EN
@@ -161,8 +168,8 @@ fn nvme_init -> i64 !hw
   ; create I/O completion queue 1, then submission queue 1
   call nvme_clear
   c = static NVC
-  iocq = add a 12288
-  iosq = add a 8192
+  iocq = add ap 12288
+  iosq = add ap 8192
   st32 c 0 5
   st32 c 6 iocq
   st32 c 10 0x000f0001
@@ -182,10 +189,11 @@ fn nvme_init -> i64 !hw
   end
   ; identify namespace 1 into the bounce buffer
   bp = call blk_bounce
+  bpp = call dma_pa bp
   call nvme_clear
   st32 c 0 6
   st32 c 1 1
-  st32 c 6 bp
+  st32 c 6 bpp
   st32 c 10 0
   r = call nvme_exec 0
   if ne r 0
@@ -217,12 +225,13 @@ fn nvme_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   if ne wr 0
     opc = 1
   end
+  bpp = call dma_pa bp
   st32 c 0 opc
   st32 c 1 1
-  st32 c 6 bp
+  st32 c 6 bpp
   nb = shl n 9
   if ugt nb 4096
-    p2 = add bp 4096
+    p2 = add bpp 4096
     st32 c 8 p2
   end
   st32 c 10 lba

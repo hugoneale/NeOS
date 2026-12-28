@@ -2,13 +2,12 @@
 ; sends. Receive buffers are 2048 bytes behind a 10-byte virtio-net header; sends are synchronous.
 ; QEMU: -device virtio-net-pci,disable-modern=on   (the modern-only interface is the next step)
 const VIO_RXN 32
-static VQA 40960
-static VQB 40960
-static VRX 65536
-static VTX 2048
 static VIOS 128
 ; VIOS words: 0 iobase, 1 qsize rx, 2 qsize tx, 3 rx queue base, 4 tx queue base, 5 rx avail idx, 6 rx used seen,
-;             7 tx avail idx, 8 tx used seen, 9 rx used offset, 10 tx used offset
+;             7 tx avail idx, 8 tx used seen, 9 rx used offset, 10 tx used offset,
+;             11 receive buffers, 12 where the device finds them, 13 send buffer, 14 where the device finds it
+; The queues and buffers are memory the device reads and writes by itself: they come from dma_alloc, and the device is told
+; dma_pa of them. Inside the kernel the two are the same number; in the network service they are not (kernel/udev.p).
 
 ; set up one queue; returns its (page aligned) base address, 0 on failure
 fn vio_queue q:i64 mem:i64 -> i64 !hw
@@ -25,8 +24,7 @@ fn vio_queue q:i64 mem:i64 -> i64 !hw
   if ugt n 1024
     ret 0
   end
-  qb = add mem 4095
-  qb = and qb -4096
+  qb = mem
   ; used ring offset = align(16 n + 6 + 2 n, 4096)
   uo = mul n 18
   uo = add uo 6
@@ -39,7 +37,8 @@ fn vio_queue q:i64 mem:i64 -> i64 !hw
     st64 io 2 n
     st64 io 10 uo
   end
-  pfn = shr qb 12
+  pfn = call dma_pa qb
+  pfn = shr pfn 12
   p = add base 8
   outl p pfn
   ret qb
@@ -57,11 +56,14 @@ fn vio_init bdf:i64 -> i64 !hw
   gf = and hf 0x20
   p = add base 4
   outl p gf
-  mab = static VQA
-  ma = addr mab
+  ma = call dma_alloc 40960
+  mb = call dma_alloc 40960
+  rx = call dma_alloc 65536
+  txa = call dma_alloc 4096
+  if eq txa 0
+    ret 0
+  end
   q0 = call vio_queue 0 ma
-  mbb = static VQB
-  mb = addr mbb
   q1 = call vio_queue 1 mb
   if eq q0 0
     ret 0
@@ -69,6 +71,12 @@ fn vio_init bdf:i64 -> i64 !hw
   if eq q1 0
     ret 0
   end
+  rxp = call dma_pa rx
+  txp = call dma_pa txa
+  st64 io 11 rx
+  st64 io 12 rxp
+  st64 io 13 txa
+  st64 io 14 txp
   st64 io 3 q0
   st64 io 4 q1
   ; MAC from the device configuration space
@@ -86,14 +94,12 @@ fn vio_init bdf:i64 -> i64 !hw
   ; post the receive buffers
   n0 = ld64 io 1
   qa = phys q0 32768
-  rxb = static VRX
-  rx = addr rxb
   uo = ld64 io 9
   ao = mul n0 16
   for i 0 VIO_RXN
     d = mul i 2
     a = mul i 2048
-    a = add a rx
+    a = add a rxp
     st64 qa d a
     d1 = mul i 4
     d1 = add d1 2
@@ -124,12 +130,12 @@ fn vio_send a:i64 ln:i64 -> i64 !hw
   n1 = ld64 io 2
   uo = ld64 io 10
   qa = phys q1 32768
-  tx = static VTX
-  txa = addr tx
-  for i 0 10
-    st8 tx i 0
-  end
+  txa = ld64 io 13
+  txp = ld64 io 14
   d = phys txa 2048
+  for i 0 10
+    st8 d i 0
+  end
   s = phys a ln
   for i 0 ln
     c = ld8 s i
@@ -137,7 +143,7 @@ fn vio_send a:i64 ln:i64 -> i64 !hw
     st8 d k c
   end
   ; descriptor 0 -> VTX
-  st64 qa 0 txa
+  st64 qa 0 txp
   tl = add ln 10
   st32 qa 2 tl
   st16 qa 6 0
@@ -208,12 +214,12 @@ fn vio_recv -> i64 !hw
   id = ld32 qa eo
   eo = add eo 1
   ln = ld32 qa eo
-  rxb = static VRX
-  rx = addr rxb
+  rx = ld64 io 11
   r = 0
   if ugt ln 10
     ln = sub ln 10
     if ule ln 1514
+      id = and id 31
       b = mul id 2048
       b = add b rx
       b = add b 10

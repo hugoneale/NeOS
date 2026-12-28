@@ -57,6 +57,10 @@ MSG = [
  ("R_STAGED", "staged for the inactive slot, the active slot is untouched: "), ("R_NOGATE", "refused: the draft has not passed the gate"), ("R_DRAFTCHG", "refused: the draft changed after the gate, gate it again"),
  ("R_ERRLINE", " problem at line "), ("R_OKSRC", "source check clean"),
  ("R_ASKING", "waiting for the user: "), ("R_NOTOWN", "tool does not belong to this agent"),
+ ("R_AGFAULT", "The agent's process failed and was ended. The agent is asleep; nothing else was touched."),
+ ("R_AGLONG", "The agent's process ran on without asking for anything and was stopped."),
+ ("R_AGMANY", "The agent's process kept asking beyond its limit and was stopped."),
+ ("R_AGNOPROC", "The agent's process could not be started."),
  ("R_NOTARGET", "that fuzz target is not enabled"), ("R_FWPUT", " (put the file there, then turn the driver on)"),
  ("C_LDX", " w "), ("C_STX", " w "), ("C_STV", " v"),
  # the panic bundle keys the kernel writes (docs/KERNEL.md)
