@@ -64,7 +64,7 @@ check('snap: several frames between the old and the new geometry', sum(1 for x i
 check('snap: settles exactly', dist(f[-1], f[-2]) == 0)
 
 # ---- stage change: setup -> login -> desktop fades
-fr = run(['S'] + HEAD + steps([1, 1, 2, 4, 8, 40]))
+fr = run(['S'] + HEAD + steps([1, 1, 2, 4, 8, 40, 40]))      # the desktop's bars and windows go on arriving after the fade (shell/flow.p)
 old, f = fr[0], fr[1:]
 d = [dist(x, f[-1]) for x in f]
 check('stage: first frame after the change is still (mostly) the old one', dist(f[0], old) < dist(f[0], f[-1]))
