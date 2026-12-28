@@ -250,8 +250,8 @@ fn ud_bar pid:i64 b:i64 k:i64 -> i64 !hw
 endfn
 
 fn ud_dma pid:i64 pages:i64 -> i64 !hw
-  ; for a driver only, though it may ask before it has its device: the memory is nobody's but its own until a device is told
-  b = call ud_get pid UD_CLASS
+  ; only for a process that holds a device
+  b = call ud_get pid UD_BDF
   if eq b 0
     ret E_ACCES
   end

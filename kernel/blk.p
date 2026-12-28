@@ -20,9 +20,15 @@ fn blk_init !hw
   st64 t 0 0
 endfn
 
+; the bounce buffer. A driver that is a service gets no memory before it holds a device (kernel/udev.p), so blk_init may have
+; come away empty there: it is asked for again here, where a driver that has its device calls
 fn blk_bounce -> i64 !hw
   s = static BLKS
   r = ld64 s 0
+  if eq r 0
+    r = call dma_alloc 8192
+    st64 s 0 r
+  end
   ret r
 endfn
 

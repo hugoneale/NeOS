@@ -40,7 +40,7 @@ answers to (`/run/net`, `/run/disk`, `/run/files`; the files service gets no dev
 | 31 | `dev_claim(bdf)` | the device is this process's until it ends. -16 when another process has it. A process can hold four |
 | 32 | `dev_bar(bdf, k)` | a port base, and those ports work from now on; or the address its registers are mapped at in this process |
 | 33 | `dev_cfg(bdf, off, how, value)` | its configuration space. The header, which says where the device sits, can only be read |
-| 34 | `dma(pages)` | pages next to each other below 4 GiB, zeroed, for the device to read and write. For a process with a grant only |
+| 34 | `dma(pages)` | pages next to each other below 4 GiB, zeroed, for the device to read and write. Only for a process that holds a device |
 | 35 | `dev_pa(address)` | where a byte of that memory really is, to tell the device |
 | 36 | `nap(ticks)` | sleep until the time has passed or a message has come |
 
