@@ -3,6 +3,8 @@
 All P-Type, integer only, in `ai/`. Design document 2.4 and prompt pack G10, G14 to G25 (roster, mandates, "the model only chooses between tools").
 Tests: `python3 tests/test_agent_model.py` (the model's choices, scored), `python3 tests/test_agents.py` (builds `tools/build_agents.sh`, runs the agents as a Linux program, checks every behaviour listed here, then compiles the
 driver Sparkplug drafted into the real kernel build).
+`python3 tests/test_hive.py` presses the Hive panel's buttons with the real agents behind it (`tools/build_sim_agents.sh`) and reads the ledger: Allow runs the
+step once, Deny runs nothing, and with the one switch off nothing runs.
 
 | file | what |
 |---|---|
