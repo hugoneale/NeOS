@@ -10,6 +10,9 @@
 ;   C hhmm                    the time of day (the simulator has no clock without it)
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
+;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
+;   J strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 27 (Y 27 n)
+;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -296,6 +299,29 @@ fn emit_look !os
   end
 endfn
 
+fn emit_num v:i64 !os
+  o = static HOUT
+  st8 o 0 65
+  st8 o 1 32
+  p = call uw_utoa o 2 v
+  st8 o p 10
+  p = add p 1
+  s = slice o 0 p
+  r = syscall 1 2 s
+endfn
+fn emit_alive !os
+  v = call th_acc
+  call emit_num v
+  v = call th_ink
+  call emit_num v
+  v = call th_muted
+  call emit_num v
+  v = call th_card
+  call emit_num v
+  v = call lc_amt
+  call emit_num v
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -471,6 +497,15 @@ fn main -> i64 !os
     end
     if eq op 81
       call emit_look
+    end
+    if eq op 72
+      call lc_pick a
+    end
+    if eq op 74
+      call lc_put LK_PULSE a
+    end
+    if eq op 65
+      call emit_alive
     end
     if eq op 80
       call ss_put a bb

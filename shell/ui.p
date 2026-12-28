@@ -946,6 +946,11 @@ fn shell_draw fb:buf
       call xfade_start
     end
   end
+  ; so does another accent or the other light: the colours of the whole screen change at once, never in a jump (apps/alive.p)
+  ls = call lc_changed
+  if ne ls 0
+    call xfade_start
+  end
   call fx_init W H
   t = call gget G_TICK
   call fxset FX_T t

@@ -10,7 +10,8 @@
 ; Whole numbers only. Compact P-Type (lowered by `p op`).
 ; LCS cells: 0 level, followed quickly (x 256), 1 followed slowly (x 256), 2 the clock at the last step, 3 the amount now,
 ; 4 the accent the turn was worked out for (+ 1), 5 the turn of the hue in degrees, 6 how much of the chroma stays (256: all),
-; 7 what the tables were made for, 8 the tables change something, 9 they darken, 10 the turn as the wallpaper needs it
+; 7 what the tables were made for, 8 the tables change something, 9 they darken, 10 the turn as the wallpaper needs it,
+; 11 12 the hue of an accent of its own and which accent that was, 13 accent, light and theme at the last picture
 static LCS 128
 ; colours already turned: 256 pairs of colour + 1 and what it became
 static LCC 4096
@@ -57,17 +58,18 @@ fn lc_tick
   n = 1
   if dt > 0
     if dt < 400
-      n = clamp(dt / 16, 1, 16)
+      n = clamp(dt / 8, 1, 50)
     end
   end
   t = clamp(sys_get(SYS_SNDLVL), 0, 256) * lc_pulse() * 256 / 100
   e = s.u64[0]
   m = s.u64[1]
   for i 0 n
+    ; steps of 8 ms: up in about an eighth of a second, down in about four tenths, and a slow swell under both
     if t > e
-      e += (t - e + 3) / 4
+      e += (t - e + 15) / 16
     else
-      e -= (e - t + 23) / 24
+      e -= (e - t + 47) / 48
     end
     if e > m
       m += (e - m + 159) / 160
@@ -77,12 +79,28 @@ fn lc_tick
   end
   s.u64[0] = e
   s.u64[1] = m
-  s.u64[3] = clamp((e * 3 / 4 + m / 2) >> 8, 0, 256)
+  ; the last few steps are left out, so that silence is rest
+  s.u64[3] = clamp((((e + m / 2) >> 8) - 4) * 256 / 252, 0, 256)
 endfn
 
 fn lc_amt -> i64
   s = static LCS
   ret s.u64[3]
+endfn
+
+; 1 once each time the accent, the light or the theme is another than at the last picture: the frame fades across (shell/ui.p)
+fn lc_changed -> i64
+  s = static LCS
+  k = (th_acc0() | (ss_get(S_DARK) << 24) | (ss_get(S_THEME) << 25)) + 1
+  was = s.u64[13]
+  s.u64[13] = k
+  if was == 0
+    ret 0
+  end
+  if was == k
+    ret 0
+  end
+  ret 1
 endfn
 
 ; ---------------------------------------------------------------- the accent in every colour
@@ -377,13 +395,14 @@ fn lc_tables
   if on == 0
     ret
   end
-  ; with sound the colour is fuller, up to half as much again, and a dark room glows a little
+  ; with sound the colour is fuller, up to nine tenths as much again, and a dark room glows a little
   gain = 256
   if dk != 0
-    sat = sat * 140 / 100
-    gain = 256 + am * 36 / 64
+    sat = sat * 140 / 100 + sat * am * 40 / 6400
+    gain = 256 + am * 26 / 64
+  else
+    sat = sat + sat * am * 90 / 6400
   end
-  sat = sat + sat * am * 55 / 6400
   t = static LCT
   for ch 0 3
     m0 = lc_m(ch, d, sat, gain)
