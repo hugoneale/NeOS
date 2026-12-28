@@ -376,7 +376,7 @@ fn typing f:i64 -> i64
   if eq a A_NOTE
     ret 1
   end
-  if eq a A_VEGA
+  if eq a A_HIVE
     ret 1
   end
   if eq a A_CAL

@@ -77,7 +77,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help            (Hive ready) VEGA  me  bat wifi vol bell pwr |  top bar, 48
+| mark  App  File Edit View Window Help            (Hive)  me  bat wifi vol bell pwr |        top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -108,8 +108,8 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
 | Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Resources & Tasks |
 | The full process list | Task Manager, also from that panel | |
-| Agents | Hive pill in the top bar; Hive Core in the drawer | both open Hive Core |
-| Talking to VEGA | pinned tile; favourites | both open the conversation |
+| Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
+| Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
 | Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
 
 ## 3. Panels
@@ -262,7 +262,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | green | Terminal, Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
 | teal | Calculator |
 | violet | VEGA (spark), Audio Mixer (sliders) |
-| rose | Images, Calendar, Hive Core, Personalise, Getting Started (rocket) |
+| rose | Images, Calendar, Hive, Personalise, Getting Started (rocket) |
 | slate | Settings (gear), Quick settings, Disk Utility |
 
 ## 8. Components
@@ -396,6 +396,25 @@ Agents may restyle and replace parts of the interface, within these limits.
 5. **Never through this door:** sign-in, permission prompts, the Hive's own approval card and the recovery screens. An agent cannot
    restyle the thing that asks for consent.
 
+## 13a. The Hive: one place for agents and VEGA
+
+Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about them lives anywhere else on the desktop
+(the Task Manager keeps a technical Agents tab until the agents run outside the kernel, and it is not where people are sent).
+
+| part | rule |
+|---|---|
+| top bar | one button with the word Hive. It adds a word only when there is something to say: `working`, `needs you`, `stopped`. It is filled with the accent only for `needs you`. There is no separate VEGA or robot button |
+| the switch | top right of the panel, with its state in words beside it (Agents on, Agents off). It is the one switch of docs/RULES.md, rule 5. Off shows a card that says nothing runs |
+| a question | comes above everything else as a card with the agent's picture: "Wrench wants to remove an app.", then Deny and Allow. The same card shows in that agent's conversation. Never a tool's code name |
+| agents | one row each: picture, name, job, and one word at the right (Resting, Working, Waiting for you, Stopped). A row opens that agent's page |
+| what they did | the newest entries of the ledger as sentences ("Gremlin  Ran the self tests."). "See everything" lists them all and says in words whether the record was changed |
+| an agent's page | back, picture, name and job, its own switch, its job as one button, what it may do in three lines (on its own, asks you first, never), and its conversation |
+| VEGA | the line at the bottom of the first page. What is typed there opens VEGA's conversation. The dock's VEGA tile opens the same conversation in the same panel |
+
+- Words a person would say. Not level, mandate, ledger, chain, tool names or "Local".
+- A word is shown only when it differs between rows or over time. A label that is the same everywhere is left out.
+- Working is said only while an agent works something out. Awake with nothing to do is Resting.
+
 ## 14. Before you merge a screen
 
 - [ ] Spacing, radius, type and colour come from this page; purpose colour matches section 6
@@ -414,7 +433,7 @@ Agents may restyle and replace parts of the interface, within these limits.
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
 | Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
-| Hive Core, System Resources & Tasks, Chat, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
+| Hive (agents and VEGA in one panel, section 13a), System Resources & Tasks, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |

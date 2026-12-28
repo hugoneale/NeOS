@@ -77,3 +77,9 @@ endfn
 fn agx_think_ticks -> i64
   ret 0
 endfn
+fn agx_pend_tool -> i64
+  ret 0
+endfn
+fn agx_led k:i64 f:i64 -> i64
+  ret 0
+endfn
