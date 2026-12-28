@@ -294,6 +294,18 @@ def moon():
     shape([pts], .24, .09, M(P['yellow'][0], rough=.3, coat=.5), x=-.1)
     shape([spark_pts(.22)], .06, .03, M(P['violet'][1]), x=.6, y=0, z=.5); ball(.72, 0, -.1, .06, M(P['violet'][1]))
 
+def appgrid():
+    cols = [P['rose'][1], P['amber'][1], P['yellow'][1], P['green'][1], P['teal'][1], P['blue'][1], P['violet'][1], P['slate'][1], P['rose'][2]]
+    for i in range(9):
+        r, c = divmod(i, 3)
+        rbox(-.58 + c * .58, 0, .58 - r * .58, .46, .3, .46, .13, M(cols[i], rough=.3, coat=.5))
+
+def access():
+    k = M(W, rough=.3)
+    cyl(0, 0, 0, .92, .26, M(P['blue'][1], rough=.28, coat=.6), bevel=.1)
+    ball(0, -.2, .5, .13, k); tube([(-.48, .22), (.48, .22)], .075, k, y=-.2); tube([(0, .22), (0, -.12)], .085, k, y=-.2)
+    tube([(0, -.12), (-.26, -.58)], .075, k, y=-.2); tube([(0, -.12), (.26, -.58)], .075, k, y=-.2)
+
 def restart():
     k = M(P['green'][2], rough=.3, coat=.5)
     tube(arc(0, -.05, .7, 110, 400, 48), .12, k, caps=False); ball(.7 * math.cos(math.radians(110)), 0, -.05 + .7 * math.sin(math.radians(110)), .12, k)
@@ -308,5 +320,5 @@ CATS = {
  'devices': dict(drive=drive, laptop=laptop, phone=phone, usb=usb, printer=printer, headphones=headphones),
  'agents': dict(vega=I.vega, quack=quack, gremlin=gremlin, wrench=wrench, town_crier=towncrier, sparkplug=sparkplug, agent=agent),
  'system': dict(wifi=wifi, battery=battery, bell=bell, power=power, volume=volume, lock=lock, search=search, cloud=cloud, shield=shield, key=key, clock=clock,
-                user=user, restart=restart, star=star, warning=warning, check=check, info=info, dark_mode=moon),
+                user=user, accessibility=access, restart=restart, app_grid=appgrid, star=star, warning=warning, check=check, info=info, dark_mode=moon),
 }

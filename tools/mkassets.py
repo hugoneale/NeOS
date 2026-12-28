@@ -143,20 +143,35 @@ def sweep_path(px, py):
     return np.stack([np.interp(uu, dd, pts[:, 0]), np.interp(uu, dd, pts[:, 1])], 1)
 
 # the 3D pictures of the tiles (tools/icons3d renders them in Blender): one square picture for each glyph of shell/icons.p
-# that has one, at each of I3D_SIZES. apps/sdk.p `tile` picks the size from the tile's own; under 30 px the flat icon stays.
+# that has one, at each of I3D_SIZES. apps/sdk.p `tile` and `icon` pick the size from their own; under 30 px the picture stands without a tile.
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
-I3D_SIZES = [28, 34, 40, 64]
+I3D_SIZES = [20, 24, 28, 34, 40, 64]
 I3D_GLYPHS = 80
 I3D_LARGE = {2}
 def icons3d():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d')
     for f in sorted(os.listdir(src)):
+        if not f.endswith('.png'): continue
         g = int(f.split('-')[0])
         big = Image.open(os.path.join(src, f)).convert('RGBa')
         for k, px in enumerate(I3D_SIZES):
             if px == 64 and g not in I3D_LARGE: continue
             out[(k, g)] = big.resize((px, px), Image.LANCZOS).convert('RGBA')
+    return out
+
+# the moving frames of the app tiles (assets/src/icons3d/anim, strips of I3D_AFRAMES frames one under the other): two as the
+# pointer comes over a tile, then four of the loop while its app is in front. Only at I3D_APX, the size in the dock.
+I3D_AFRAMES = 6
+I3D_APX = 34
+def icons3d_anim():
+    out = {}
+    src = os.path.join(ROOT, 'assets/src/icons3d/anim')
+    for f in sorted(os.listdir(src)):
+        g = int(f.split('-')[0])
+        strip = Image.open(os.path.join(src, f)).convert('RGBa'); n = strip.width
+        for k in range(I3D_AFRAMES):
+            out[(g, k)] = strip.crop((0, k * n, n, k * n + n)).resize((I3D_APX, I3D_APX), Image.LANCZOS).convert('RGBA')
     return out
 
 def squeeze(pack):
@@ -194,7 +209,7 @@ def main(out_bin, out_p):
                ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]
     import cursors                                       # the mouse pointers, one under the other
     images.append(('I_CUR', cursors.strip()))
-    # agent characters (tools/mkagentframes.js): strips of AG_FRAMES square frames, frame f starts f*AG_SIZE rows down
+    # agent characters (tools/icons3d/agents.py): strips of AG_FRAMES square frames, frame f starts f*AG_SIZE rows down
     for i, key in enumerate(['quack', 'gremlin', 'wrench', 'herald', 'kestrel']):
         for m, mood in enumerate(['sleep', 'idle', 'working']):
             strip = Image.open(os.path.join(ROOT, 'assets/src/agents/%s-%s.png' % (key, mood))).convert('RGBA')
@@ -216,6 +231,14 @@ def main(out_bin, out_p):
         for g in range(I3D_GLYPHS):
             pack += struct.pack('<I', at.get((k, g), 0))
     consts += [('I3D_TAB', base), ('I3D_GLYPHS', I3D_GLYPHS)]
+    apics = icons3d_anim(); aat = {}
+    for key, im in sorted(apics.items()):
+        align(); aat[key] = len(pack); pack += premul(im)
+    align(); base = len(pack)
+    for g in range(I3D_GLYPHS):
+        for k in range(I3D_AFRAMES):
+            pack += struct.pack('<I', aat.get((g, k), 0))
+    consts += [('I3D_ATAB', base), ('I3D_AFRAMES', I3D_AFRAMES), ('I3D_APX', I3D_APX)]
     sw = sweep_path(lpx, lpy)
     align(); base = len(pack)
     for x, y in sw:

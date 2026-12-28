@@ -9,3 +9,10 @@ The pastel 3D pictures on NeOS's tiles are rendered in Blender (Cycles) by these
 `lib.py` holds the lights, the camera and the shape helpers, `icons.py` and `icons2.py` the icons themselves.
 A picture NeOS draws is kept at 128 px in `assets/src/icons3d/NN-name.png`, where NN is its glyph number in `shell/icons.p`;
 `tools/mkassets.py` scales it to the tile sizes and puts it into the asset pack.
+
+`animall.py` renders the moving frames (pointer over, then the active loop) and `agents.py` the agent characters:
+
+    HF=4,7 AF=0,3,6,9 python3 tools/icons3d/animall.py build/anim 136 48 apps/files,apps/settings
+    python3 tools/icons3d/agents.py build/agents 192 64
+
+The frames NeOS draws are kept as strips in `assets/src/icons3d/anim/` (six frames at 68 px) and `assets/src/agents/` (four at 48 px).

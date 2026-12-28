@@ -395,22 +395,44 @@ fn tile_col p:i64 k:i64 -> i64
   ret t.u32[p * 2 + k]
 endfn
 
-; which of the 3D pictures a tile of side s takes: 0 28 px, 1 34, 2 40, 3 64 (tools/mkassets.py I3D_SIZES); -1 under 30 px,
-; where a 3D picture is mud and the flat icon stays
+; which of the 3D pictures a box of side s takes: 0 20 px, 1 24, 2 28, 3 34, 4 40, 5 64 (tools/mkassets.py I3D_SIZES)
 fn i3d_k s:i64 -> i64
-  if s < 30
-    ret 0 - 1
-  end
-  if s < 36
+  if s < 22
     ret 0
   end
-  if s < 42
+  if s < 30
     ret 1
   end
-  if s < 60
+  if s < 36
     ret 2
   end
-  ret 3
+  if s < 42
+    ret 3
+  end
+  if s < 60
+    ret 4
+  end
+  ret 5
+endfn
+
+; the side of the pictures of size class k
+fn i3d_px k:i64 -> i64
+  if k == 0
+    ret 20
+  end
+  if k == 1
+    ret 24
+  end
+  if k == 2
+    ret 28
+  end
+  if k == 3
+    ret 34
+  end
+  if k == 4
+    ret 40
+  end
+  ret 64
 endfn
 
 ; where glyph g's 3D picture for size class k is in the asset pack, or 0
@@ -428,29 +450,37 @@ fn i3d_at g:i64 k:i64 -> i64
   ret a.u32[I3D_TAB / 4 + k * I3D_GLYPHS + g]
 endfn
 
-; the Soda Fluid tile: pale frost with a light edge and a small rose shadow, the 3D picture at nine tenths of it.
-; Returns 0 and draws nothing when g has no picture at this size.
-fn tile3d g:i64 x:i64 y:i64 s:i64 -> i64
+; glyph g's 3D picture alone, in the middle of a box of side s. Returns 0 and draws nothing when g has none.
+fn icon3d g:i64 x:i64 y:i64 s:i64 -> i64
   k = i3d_k(s)
   o = i3d_at(g, k)
   if o == 0
-    if k == 3
-      k = 2
+    if k == 5
+      k = 4
       o = i3d_at(g, k)
     end
   end
   if o == 0
     ret 0
   end
-  px = 28
-  if k == 1
-    px = 34
+  px = i3d_px(k)
+  img(o, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+  ret 1
+endfn
+
+; the Soda Fluid tile: pale frost with a light edge and a small rose shadow, the 3D picture at nine tenths of it.
+; Under 30 px a tile would leave the picture no room, so the picture stands alone. Returns 0 and draws nothing when g has no picture.
+fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
+  if i3d_at(g, i3d_k(s)) == 0
+    if s < 60
+      ret 0
+    end
+    if i3d_at(g, 4) == 0
+      ret 0
+    end
   end
-  if k == 2
-    px = 40
-  end
-  if k == 3
-    px = 64
+  if s < 30
+    ret icon3d(g, x, y, s)
   end
   fb = static FB
   r = s / 4
@@ -465,9 +495,17 @@ fn tile3d g:i64 x:i64 y:i64 s:i64 -> i64
   flat(fb, x + 1, y + 1, s - 2, s / 2)
   sty(r - 1, 0xfff8f7, 256)
   flat(fb, x + 1, y + 3, s - 2, s - 4)
-  img(o, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
-  ret 1
+  if ov != 0
+    img(ov, x + (s - I3D_APX) / 2, y + (s - I3D_APX) / 2, I3D_APX, I3D_APX, 256)
+    ret 1
+  end
+  ret icon3d(g, x, y, s)
 endfn
+
+fn tile3d g:i64 x:i64 y:i64 s:i64 -> i64
+  ret tile3d_o(g, x, y, s, 0)
+endfn
+
 
 ; a soft square with a filled icon: its colour hints at what it is for. Lighter at the top, a light rim, a small shadow
 fn tile g:i64 x:i64 y:i64 s:i64 p:i64
@@ -510,7 +548,91 @@ endfn
 
 ; an app's tile, the same everywhere
 fn app_tile a:i64 x:i64 y:i64 s:i64
-  tile(app_glyph(a), x, y, s, app_purpose(a))
+  g = app_glyph(a)
+  if s < 30
+    tile(g, x, y, s, app_purpose(a))
+    ret
+  end
+  if ss_get(S_REDUCE) != 0
+    tile(g, x, y, s, app_purpose(a))
+    ret
+  end
+  h = tile_hover(x, y, s)
+  ov = 0
+  if i3d_k(s) == 3
+    ov = tile_frame(g, a, h)
+  end
+  yy = y - h * 3 / 256
+  if tile3d_o(g, x, yy, s, ov) == 0
+    tile(g, x, yy, s, app_purpose(a))
+  end
+endfn
+
+; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.
+; One small table for every tile on the screen, by where the tile is.
+static THOV 1024
+fn tile_hover x:i64 y:i64 s:i64 -> i64
+  t = static THOV
+  key = ((x & 0x7fff) << 15) | (y & 0x7fff)
+  i = ((x * 31 + y * 17) & 63) * 4
+  now = mo_clock() & 0x3fffffff
+  p = 0
+  dt = 0
+  if t.u32[i] == key + 1
+    p = t.u32[i + 1]
+    dt = (now - t.u32[i + 2]) & 0x3fffffff
+    if dt > 400
+      dt = 400
+      p = 0
+    end
+  end
+  mx = gget(G_MX)
+  my = gget(G_MY)
+  over = 0
+  if mx >= x - 4
+    if mx < x + s + 4
+      if my >= y - 6
+        if my < y + s + 6
+          over = 1
+        end
+      end
+    end
+  end
+  if over != 0
+    p = imin(256, p + dt * 256 / 160)
+  else
+    p = imax(0, p - dt * 256 / 240)
+  end
+  t.u32[i] = key + 1
+  t.u32[i + 1] = p
+  t.u32[i + 2] = now
+  ret p
+endfn
+
+; the moving frame of glyph g for a tile in the dock, or 0 for the still picture: two frames as the pointer comes over it,
+; then, while app a is the window in front, four frames in a loop, five a second
+fn tile_frame g:i64 a:i64 h:i64 -> i64
+  if g < 0
+    ret 0
+  end
+  if g >= I3D_GLYPHS
+    ret 0
+  end
+  as = static ASSETS
+  b = I3D_ATAB / 4 + g * I3D_AFRAMES
+  if h >= 200
+    ret as.u32[b + 1]
+  end
+  if h >= 70
+    ret as.u32[b]
+  end
+  id = wm_find(a)
+  if id != 0
+    if id == gget(G_FOCUS)
+      ret as.u32[b + 2 + ((mo_clock() / 200) & 3)]
+    end
+  end
+  ret 0
 endfn
 
 ; ---------------------------------------------------------------- text
@@ -902,6 +1024,9 @@ endfn
 
 ; a filled icon without a tile, in its own colours, for lists and titles; a line icon in the purpose colour if g has no filled form
 fn icon g:i64 x:i64 y:i64 s:i64 p:i64
+  if icon3d(g, x, y, s) != 0
+    ret
+  end
   if icf(g, x, y, s, mix(th_card(), 0xffffff, 80)) == 0
     ic(g, x, y, s, pu_ink(p))
   end
