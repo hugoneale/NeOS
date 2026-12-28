@@ -119,7 +119,7 @@ stage 4.8 can read one, the account shows a letter until it has a photo, and app
 | 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities **Done.** | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
 | 3.3 | Move the apps out one at a time, Calculator first **Calculator done; the others follow.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
 | 3.4 | Move the drivers, file system and network stack out as services **Network done: the adapter's driver and the stack are a process of their own, restarted when it ends ([SERVICES.md](SERVICES.md)). Storage, files, USB, input and sound are still in the kernel.** | kill the network service: it restarts, and nothing else stops: `tests/test_services.py`, `tests/test_os_services.py` | L |
-| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs; kernel stops and agents still use their own.** | force a crash, restart, read the report in the OS | M |
+| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs, services and a kernel that stops ([REPORTS.md](REPORTS.md)). The agents have a function to call and do not call it yet.** | force a crash, restart, read the report in the OS: `tests/test_reports.py` | M |
 
 ## Stage 4. Real hardware
 

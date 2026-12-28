@@ -5,6 +5,7 @@ scrlog.p
 build/kgen.p
 build/usergen.p
 panic.p
+trace.p
 tss.p
 idt.p
 pic.p

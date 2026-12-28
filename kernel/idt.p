@@ -220,6 +220,12 @@ fn exc_handle vec:i64 fa:i64 !hw
   end
   call scl_on 600
   call panic_dump vec fa
+  ; what stopped it and where, kept for the next start (kernel/trace.p)
+  e = ld64 f F_ERR
+  rip = ld64 f F_RIP
+  bp = ld64 f 10
+  x = cr2
+  call kstop_note 1 vec e rip x bp
   call kexit 7
 endfn
 

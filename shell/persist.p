@@ -1070,6 +1070,7 @@ endfn
 static PSG 8
 fn pst_tick !hw
   call sys_read
+  call rpt_tick
   call snd_tick
   rt = call ticks_now
   rt = mul rt 10

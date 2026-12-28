@@ -60,5 +60,5 @@ rebuilding them. A list cannot paint outside its window's content, over the titl
 
 ## Reports
 
-`/home/neo/Reports/<program>-<n>.txt`, the last eight for each program: what happened in words, the time, the exception and its address,
+The format is shared with services and the kernel: [REPORTS.md](REPORTS.md). `/home/neo/Reports/<program>-<n>.txt`, the last eight for each program: what happened in words, the time, the exception and its address,
 the last system call and the registers. `crash <window id>` in the Terminal makes one on purpose.

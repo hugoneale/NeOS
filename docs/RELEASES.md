@@ -57,7 +57,11 @@ Engram memories or brain signals, and nothing outside the four running builds st
   network works again, and nothing else has stopped. `tests/test_services.py` does that on four adapters, twice each, with a
   connection open; `tests/test_os_services.py` does it in the booted desktop from the Terminal (`services crash`).
   [SERVICES.md](SERVICES.md) says what a driver out there can and cannot do. Rule 7 gains two checks.
-* **Not yet:** storage, the sealed volume and the file system, USB, input and sound are still in the kernel.
+* **One report format** (roadmap 3.5): a service that ends and a kernel that stops now leave the same kind of report in
+  `/home/neo/Reports` as a program that dies. A stopped kernel puts what stopped it into one sector of the drive outside the file
+  system, without the registers, and the next start turns it into the report (`tests/test_reports.py`, [REPORTS.md](REPORTS.md)).
+* **Not yet:** storage, the sealed volume and the file system, USB, input and sound are still in the kernel. The agents do not
+  write reports in the common format yet.
 
 ### Release 6, first half (in progress)
 

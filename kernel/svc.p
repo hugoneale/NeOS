@@ -19,6 +19,10 @@ const SV_BURST 8
 const SV_BURST0 9
 const SV_LAST 10
 const SV_HANGS 11
+; a report is waiting to be written (shell/report.p); how the last one ended: 1 a fault, 2 ended from outside, 3 hung, 4 by itself
+const SV_REPORT 12
+const SV_HOW 13
+const SV_FAULT 14
 const SS_NONE 0
 const SS_RUN 1
 const SS_FAILED 2
@@ -26,6 +30,8 @@ const SS_STOPPED 3
 const SVC_HANG 3000
 static SVT 1024
 static SVP 16
+; what the processor held when each service last died of a fault: 32 words each, as UCRASH (kernel/proc.p)
+static SVCR 2048
 
 fn sv_get s:i64 k:i64 -> i64
   b = static SVT
@@ -189,6 +195,7 @@ fn svc_check -> i64 !hw
       a = call svc_alive s
       pid = call sv_get s SV_PID
       now = call ticks_now
+      hg = 0
       if ne a 0
         seen = call ud_get pid UD_SEEN
         d = sub now seen
@@ -200,12 +207,41 @@ fn svc_check -> i64 !hw
           h = add h 1
           call sv_set s SV_HANGS h
           call proc_kill pid -62
+          hg = 1
           a = 0
         end
       end
       if eq a 0
         x = call pget pid P_EXIT
         call sv_set s SV_LAST x
+        ; keep what there is to say about it: the process's number is used again in a moment
+        how = 4
+        fv = call pget pid P_FAULT
+        if eq x -9
+          how = 2
+        end
+        if eq x -62
+          how = 3
+        end
+        if le x -1000
+          how = 1
+          cr = static UCRASH
+          sc = static SVCR
+          co = shl pid 5
+          so = shl s 5
+          for ci 0 32
+            cj = add co ci
+            cv = ld64 cr cj
+            cj = add so ci
+            st64 sc cj cv
+          end
+        end
+        if ne hg 0
+          how = 3
+        end
+        call sv_set s SV_HOW how
+        call sv_set s SV_FAULT fv
+        call sv_set s SV_REPORT 1
         call pr_SVC_END
         call sv_print s
         call putc 32

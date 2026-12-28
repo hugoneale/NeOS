@@ -443,3 +443,36 @@ fn rng_mac -> i64
   r = call nc_cached 6
   ret r
 endfn
+
+; ---------------------------------------------------------------- a stopped kernel's last words (kernel/trace.p)
+; Written by a kernel that is stopping, to one sector of the NeOS drive outside the file system. Only when the drive has been found
+; already: looking for a drive is more than a stopped kernel should try. In Bedrock, where every write is refused, nothing is kept.
+fn panic_keep k:buf !hw
+  d = static DSK
+  p = ld64 d 0
+  if eq p 0
+    ret
+  end
+  hm = call rtc_hm
+  st64 k KS_CLOCK hm
+  r = call ata_write KSTOP_LBA k
+  call dsk_sync
+endfn
+
+; what the last start left there, into dst (512 bytes); 1 when there was something. It is taken off the drive: one stop, one report
+fn kstop_take dst:buf -> i64 !hw
+  r = call ata_read KSTOP_LBA dst
+  if eq r 0
+    ret 0
+  end
+  m = ld64 dst 0
+  if ne m KSTOP_MAGIC
+    ret 0
+  end
+  z = static BDS
+  for i 0 64
+    st64 z i 0
+  end
+  r = call ata_write KSTOP_LBA z
+  ret 1
+endfn
