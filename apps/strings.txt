@@ -256,6 +256,14 @@ ST_LIGHT|Light
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
+ST_HUE|Any colour
+ST_HUE_D|The room, the soda and every card take it.
+ST_PULSE|Colours follow sound
+ST_PULSE_D|Fuller while NeOS plays something.
+ST_PULSE0|Off
+ST_PULSE1|Gentle
+ST_PULSE2|Lively
+ST_PULSE3|Full
 ST_SKIN|Theme
 ST_SKIN_D|The material of the whole desktop.
 ST_SKIN0|Lava clean

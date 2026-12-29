@@ -84,7 +84,8 @@ fn ss_get k:i64 -> i64
   ret t.u64[k]
 endfn
 
-; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one
+; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one.
+; The soda room has both lights (apps/alive.p)
 fn ss_put k:i64 v:i64
   t = static SETS
   ; Lava plasma (1) was the lamp with lava in it. The lamp now holds soda, so whoever asks for 1 gets Soda Fluid
@@ -94,7 +95,7 @@ fn ss_put k:i64 v:i64
     end
   end
   if k == S_DARK
-    if t.u64[S_THEME] >= 2
+    if t.u64[S_THEME] == 2
       v = 0
     end
   end
@@ -103,7 +104,7 @@ fn ss_put k:i64 v:i64
     lk_acc_off()
   end
   if k == S_THEME
-    if v >= 2
+    if v == 2
       t.u64[S_DARK] = 0
     end
   end
@@ -111,6 +112,10 @@ endfn
 
 ; Soda Fluid (theme 3, docs/DESIGN.md section 0): a pale room, pale frost and dark writing on every screen, also before the desktop
 fn th_soda -> i64
+  ; in dark mode the same room stands in the dark (apps/alive.p): then glass is smoky and writing pale, as over the lava
+  if ss_get(S_DARK) != 0
+    ret 0
+  end
   if ss_get(S_THEME) == 3
     ret 1
   end
@@ -123,9 +128,9 @@ endfn
 ; what stands behind large writing on the wallpaper to lift it: a dark echo over the lava, a pale one in the room
 fn wall_back -> i64
   if th_soda() != 0
-    ret 0xfffaf9
+    ret lc_tint(0xfffaf9)
   end
-  ret 0x14050a
+  ret lc_tint(0x14050a)
 endfn
 ; writing and glyphs that stand on the wallpaper's shade or on smoky glass: white over the lava, ink in the pale room
 fn on_wall c:i64 -> i64
@@ -133,9 +138,9 @@ fn on_wall c:i64 -> i64
     ret c
   end
   if c == 0xffffff
-    ret 0x300f12
+    ret lc_ink(0x300f12, 0xf7f1f1)
   end
-  ret 0x664850
+  ret lc_ink(0x664850, 0xf7f1f1)
 endfn
 
 fn sets_init
@@ -169,9 +174,9 @@ fn th_ink -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 0xf6eaec
+    ret lc_ink(0xf6eaec, 0x1b1218)
   end
-  ret 0x300f12
+  ret lc_ink(0x300f12, 0xf7f1f1)
 endfn
 
 fn th_muted -> i64
@@ -183,9 +188,9 @@ fn th_muted -> i64
     ret th_ink()
   end
   if ss_get(S_DARK) != 0
-    ret 0xb9a2a8
+    ret lc_ink(0xb9a2a8, 0x1b1218)
   end
-  ret 0x664850
+  ret lc_ink(0x664850, 0xf7f1f1)
 endfn
 
 fn th_line -> i64
@@ -194,9 +199,9 @@ fn th_line -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 0x4a3a40
+    ret lc_tint(0x4a3a40)
   end
-  ret 0xebd5da
+  ret lc_tint(0xebd5da)
 endfn
 
 ; the content card behind every app: light or dark glass
@@ -206,9 +211,9 @@ fn th_card -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 0x1b1218
+    ret lc_tint(0x1b1218)
   end
-  ret 0xf7f1f1
+  ret lc_tint(0xf7f1f1)
 endfn
 
 fn th_card_a -> i64
@@ -222,12 +227,19 @@ fn th_card_a -> i64
   ret 246
 endfn
 
+; the accent as it is now: what was chosen, and fuller while NeOS sounds (apps/alive.p)
 fn th_acc -> i64
+  ret lc_acc()
+endfn
+; the accent as it was chosen: a look's, or one of the ten by number
+fn th_acc0 -> i64
   v = lk(LK_ACCENT)
   if v >= 0
     ret v
   end
-  a = ss_get(S_ACC)
+  ret th_acc_n(ss_get(S_ACC))
+endfn
+fn th_acc_n a:i64 -> i64
   c = 0xc8102e
   if a == 1
     c = 0xa85a00
@@ -270,9 +282,9 @@ endfn
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
   if ss_get(S_DARK) != 0
-    ret 0x8a727a
+    ret lc_tint(0x8a727a)
   end
-  ret 0x9a7f86
+  ret lc_tint(0x9a7f86)
 endfn
 
 ; purpose colours (docs/DESIGN.md, section 6): what a thing is for, the same everywhere
@@ -873,23 +885,23 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
-  ret mix(th_acc(), 0xc4b4ba, 150)
+  ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
   if ss_get(S_DARK) != 0
-    ret 0x2c2027
+    ret lc_tint(0x2c2027)
   end
-  ret 0xfefcfc
+  ret lc_tint(0xfefcfc)
 endfn
 fn th_edge -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_outline()
   end
   if ss_get(S_DARK) != 0
-    ret 0x5a464e
+    ret lc_tint(0x5a464e)
   end
-  ret 0xd6c9cc
+  ret lc_tint(0xd6c9cc)
 endfn
 
 ; a filled box with a thin edge; r = radius
@@ -911,9 +923,9 @@ endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
   if ss_get(S_DARK) != 0
-    rrect(x, y, w, h, pk(r, 0x6a555e, 256))
+    rrect(x, y, w, h, pk(r, lc_tint(0x6a555e), 256))
   else
-    rrect(x, y, w, h, pk(r, 0xfffdfd, 256))
+    rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
   end
   if ss_get(S_CONTRAST) != 0
     rrect(x + 8, y + h - 3, w - 16, 2, pk(1, th_acc_text(), 256))

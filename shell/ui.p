@@ -14,7 +14,7 @@ fn ui_glass -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = 0x1d0c15
+    c = call lc_tint 0x1d0c15
   end
   ret c
 endfn
@@ -27,7 +27,7 @@ fn ui_field -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = 0x3a2630
+    c = call lc_tint 0x3a2630
   end
   ret c
 endfn
@@ -960,6 +960,11 @@ fn shell_draw fb:buf
         call xfade_start
       end
     end
+  end
+  ; so does another accent or the other light: the colours of the whole screen change at once, never in a jump (apps/alive.p)
+  ls = call lc_changed
+  if ne ls 0
+    call xfade_start
   end
   call fx_init W H
   t = call gget G_TICK

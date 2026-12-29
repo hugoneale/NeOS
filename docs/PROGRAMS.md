@@ -132,6 +132,8 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 | 65 | `ag_step(i<3)` | an agent's process |
 | 66 | `ag_tool(i, i, i)` | an agent's process |
 | 67 | `ag_end(i)` | an agent's process |
+| 68 | `d_lc_col(i<4, i, i)` | none |
+| 69 | `d_lc_put(i<65, i)` | change settings |
 
 ## Messages between programs
 

@@ -33,6 +33,9 @@ hundred times a second (`sched_tick`), so sound does not depend on how long a fr
 slow frame let the hardware overtake the writer and the ring was heard again and again. If nothing polls for more than
 about 140 ms the mixer skips ahead and counts an underrun (`mix_get 8`).
 
+`mix_level` gives the loudest sample mixed since it was last asked (0 when muted). The shell asks once a tick and keeps the
+square root of twice that, 0 to 256, in `SYS_SNDLVL`: the colours of the desktop follow it (docs/LOOK.md, Living colour).
+
 ## The sounds of NeOS
 
 Fifteen sounds, all in D flat with pure (just) intervals, all built on one four-note call: A flat, D flat, F, E flat.

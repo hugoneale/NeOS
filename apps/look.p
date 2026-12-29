@@ -230,12 +230,6 @@ fn lk_go -> i64
   if gn_changed() != 0
     gn_grow()
   end
-  ; Soda Fluid is the theme NeOS starts with and it is pale: a dark look asked for there, by word or by number, comes with the lava
-  if lkv(LKB_DRAFT, LK_DARK) == 1
-    if lkv(LKB_DRAFT, LK_THEME) == 3
-      lkv_set(LKB_DRAFT, LK_THEME, 0)
-    end
-  end
   lk_copy(LKB_DRAFT, LKB_NOW)
   lk_apply()
   bad = lk_check()
@@ -592,7 +586,7 @@ fn lk_named i:i64
   end
   ; a dark look asked for on marble, which has none: it comes with the lava
   if lkv(LKB_DRAFT, LK_DARK) == 1
-    if lkv(LKB_DRAFT, LK_THEME) >= 2
+    if lkv(LKB_DRAFT, LK_THEME) == 2
       lkv_set(LKB_DRAFT, LK_THEME, 0)
     end
   end

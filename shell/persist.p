@@ -1148,6 +1148,22 @@ fn snd_tick !hw
   end
   call sys_set SYS_SNDN n
   x = call mix_poll
+  ; how loud it is now, for the colours (apps/alive.p): the square root, so that quiet sounds show too; nothing when the volume is 0
+  x = call mix_level
+  x = shl x 1
+  x = call isqrt x
+  if gt x 256
+    x = 256
+  end
+  v = call ss_get S_VOL
+  m = call ss_get S_MUTE
+  if eq v 0
+    x = 0
+  end
+  if ne m 0
+    x = 0
+  end
+  call sys_set SYS_SNDLVL x
 endfn
 
 static PSG 8

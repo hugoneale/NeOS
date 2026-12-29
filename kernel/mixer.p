@@ -13,7 +13,7 @@ static MXV 1024
 static MXS 128
 ; MXS words: 0 running, 1 kind, 2 device rate, 3 bytes written, 4 last hardware position, 5 bytes played,
 ; 6 master volume, 7 muted, 8 underruns, 9 byte count at which the last voice sample ends, 10 ring address,
-; 11 polls that rendered, 12 a poll is running
+; 11 polls that rendered, 12 a poll is running, 13 the loudest sample mixed since mix_level last asked
 ; voice words (8 each): 0 active, 1 source address, 2 frames, 3 channels, 4 position (16.16), 5 step (16.16),
 ; 6 volume, 7 loop
 const MX_TARGET 24576
@@ -359,11 +359,27 @@ fn mx_render n:i64 !hw
   wp = ld64 s 3
   ra = ld64 s 10
   rw = phys ra 65536
+  pk = ld64 s 13
   for k 0 n
     q = shl k 1
     l = ld64 acc q
     q = add q 1
     r = ld64 acc q
+    ; the loudest sample, for the colours that follow the sound (mix_level)
+    a = l
+    if lt a 0
+      a = sub 0 a
+    end
+    if gt a pk
+      pk = a
+    end
+    a = r
+    if lt a 0
+      a = sub 0 a
+    end
+    if gt a pk
+      pk = a
+    end
     l = call mx_clamp l
     r = call mx_clamp r
     r = shl r 16
@@ -381,6 +397,23 @@ fn mx_render n:i64 !hw
     st64 s 9 e
   end
   st64 s 3 e
+  st64 s 13 pk
+endfn
+
+; how loud the mix has been since this was last asked: the loudest sample, 0..32767 (0 when muted). The colours of the desktop
+; follow it (apps/alive.p). The mix runs about 140 ms ahead of the loudspeaker, so the light comes a moment before the sound
+fn mix_level -> i64
+  s = static MXS
+  pk = ld64 s 13
+  st64 s 13 0
+  m = ld64 s 7
+  if ne m 0
+    pk = 0
+  end
+  if gt pk 32767
+    pk = 32767
+  end
+  ret pk
 endfn
 
 ; keep the ring filled; returns the number of frames rendered

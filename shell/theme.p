@@ -519,7 +519,23 @@ fn theme_gpu ms:i64 done:i64
   end
 endfn
 
+; the wallpaper in the frame, in the accent's colour, in the light of the mode, and fuller while NeOS sounds (apps/alive.p).
+; With a card the pictures are the card's own and stay as they are for now
 fn theme_wall fb:buf ms:i64
+  lc_tick()
+  theme_wall0(fb, ms)
+  if gq_on() == 0
+    lc_grade(fb, gget(G_W) * gget(G_H))
+  end
+endfn
+fn wall_still fb:buf
+  wall_still0(fb)
+  if gq_on() == 0
+    lc_grade(fb, gget(G_W) * gget(G_H))
+  end
+endfn
+
+fn theme_wall0 fb:buf ms:i64
   calm = 1
   t = ss_get(S_THEME)
   ; setup and sign-in stand in the soda room with dark writing, so every other background waits for the desktop
@@ -616,7 +632,7 @@ fn theme_wall fb:buf ms:i64
 endfn
 
 ; the wallpaper standing still, whole, for the screens that draw it once: start-up, the installer, the boot menu
-fn wall_still fb:buf
+fn wall_still0 fb:buf
   if th_soda() * (1 - SODA_LIVE) == 0
     lv_draw(fb, 0)
     ret

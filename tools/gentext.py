@@ -262,6 +262,7 @@ WS_A4|Sparkplug
 FL_OFF|Shutting down
 FL_RE|Restarting
 FL_BYE|See you soon
+W_REDUCE|Reduce motion is on: the colours stay still.
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

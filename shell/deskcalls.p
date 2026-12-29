@@ -184,6 +184,34 @@ fn ud_ss_put k:i64 v:i64
   ss_put(k, v)
 endfn
 
+; living colour for a program (apps/alive.p): it has not the sums, so it asks for each colour once and keeps the answer (prog/sdk.p)
+fn ud_lc_col kind:i64 c:i64 bg:i64 -> i64
+  if kind == 0
+    ret lc_tint(c & 0xffffff)
+  end
+  if kind == 1
+    ret lc_ink(c & 0xffffff, bg & 0xffffff)
+  end
+  if kind == 2
+    ret lc_hue()
+  end
+  ret lc_strip(clamp(c, 0, 59))
+endfn
+
+; of the look a program may set two values: the accent of its own (64: by its hue) and how far the colours follow the sound
+fn ud_lc_put k:i64 v:i64
+  if k == 64
+    lc_pick(v)
+    ret
+  end
+  if k != LK_ACCENT
+    if k != LK_PULSE
+      ret
+    end
+  end
+  lc_put(k, v)
+endfn
+
 ; the numbers a program may set: only the one that plays the test sound
 fn ud_sys_set k:i64 v:i64
   if k == SYS_SNDGO

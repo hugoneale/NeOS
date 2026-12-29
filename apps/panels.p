@@ -1690,7 +1690,7 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
     r = t_small(px + 12, py + 44, T_C0 + i, ink)
     hit(10 + i, px, py, tw, 72)
     if i == 3
-      if ss_get(S_THEME) >= 2
+      if ss_get(S_THEME) == 2
         ux_off(px, py, tw, 72, T_W_MARBLE)
       end
     end

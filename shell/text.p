@@ -260,6 +260,7 @@ const T_WS_A4 256
 const T_FL_OFF 257
 const T_FL_RE 258
 const T_FL_BYE 259
+const T_W_REDUCE 260
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1951,6 +1952,16 @@ fn text k:i64 -> i64
     st64 b 0 0x20756f7920656553
     st64 b 1 0x6e6f6f73
     n = 12
+  end
+  ; 'Reduce motion is on: the colours stay still.'
+  if eq k T_W_REDUCE
+    st64 b 0 0x6d20656375646552
+    st64 b 1 0x7369206e6f69746f
+    st64 b 2 0x656874203a6e6f20
+    st64 b 3 0x7372756f6c6f6320
+    st64 b 4 0x7473207961747320
+    st64 b 5 0x2e6c6c69
+    n = 44
   end
   ret n
 endfn

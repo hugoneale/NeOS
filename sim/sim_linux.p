@@ -12,6 +12,9 @@
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
+;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
+;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
+;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
@@ -360,6 +363,29 @@ fn emit_look !os
   end
 endfn
 
+fn emit_num v:i64 !os
+  o = static HOUT
+  st8 o 0 65
+  st8 o 1 32
+  p = call uw_utoa o 2 v
+  st8 o p 10
+  p = add p 1
+  s = slice o 0 p
+  r = syscall 1 2 s
+endfn
+fn emit_alive !os
+  v = call th_acc
+  call emit_num v
+  v = call th_ink
+  call emit_num v
+  v = call th_muted
+  call emit_num v
+  v = call th_card
+  call emit_num v
+  v = call lc_amt
+  call emit_num v
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -535,6 +561,15 @@ fn main -> i64 !os
     end
     if eq op 81
       call emit_look
+    end
+    if eq op 72
+      call lc_pick a
+    end
+    if eq op 71
+      call lc_put LK_PULSE a
+    end
+    if eq op 65
+      call emit_alive
     end
     if eq op 80
       call ss_put a bb

@@ -223,7 +223,75 @@ fn lk k:i64 -> i64
   ret env(80 + k)
 endfn
 
+fn lk_or k:i64 d:i64 -> i64
+  v = lk(k)
+  if v < 0
+    ret d
+  end
+  ret v
+endfn
+
 fn lk_acc_off
+endfn
+
+; living colour (apps/alive.p): the sums are the desktop's. A program asks for each colour once and keeps the answer until the accent,
+; the light or the theme is another; it draws when it is told to, so its own colours stand at rest, and the theme's colours in its
+; list (0x1000000 + n) follow the sound on the desktop
+static LCP 1040
+fn lc_ask kind:i64 c:i64 bg:i64 -> i64
+  t = static LCP
+  st = (th_acc0() | (ss_get(S_DARK) << 24) | (ss_get(S_THEME) << 25)) + 1
+  if t.u64[128] != st
+    for i 0 128
+      t.u64[i] = 0
+    end
+    t.u64[128] = st
+  end
+  k = (c | (bg << 24) | (kind << 48)) + 1
+  i = (k ^ (k >> 7) ^ (k >> 19) ^ (k >> 31)) & 63
+  for n 0 4
+    j = (i + n) & 63
+    if t.u64[j * 2] == k
+      ret t.u64[j * 2 + 1]
+    end
+    if t.u64[j * 2] == 0
+      i = j
+      break
+    end
+  end
+  v = d_lc_col(kind, c, bg)
+  t.u64[i * 2] = k
+  t.u64[i * 2 + 1] = v
+  ret v
+endfn
+
+fn lc_tint c:i64 -> i64
+  ret lc_ask(0, c & 0xffffff, 0)
+endfn
+
+fn lc_ink c:i64 bg:i64 -> i64
+  ret lc_ask(1, c & 0xffffff, bg & 0xffffff)
+endfn
+
+fn lc_acc -> i64
+  ret th_acc0()
+endfn
+
+fn lc_hue -> i64
+  ret d_lc_col(2, 0, 0)
+endfn
+
+fn lc_strip i:i64 -> i64
+  ret lc_ask(3, i, 0)
+endfn
+
+fn lc_put k:i64 v:i64
+  d_lc_put(k, v)
+  env_load()
+endfn
+
+fn lc_pick h:i64
+  lc_put(64, h)
 endfn
 
 fn ss_put k:i64 v:i64
