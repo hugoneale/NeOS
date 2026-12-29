@@ -159,6 +159,7 @@ fn crypto_tests2 !hw
   call wifi_crypto_tests
   call tls_net_test
   call pk_feed_test
+  call web_test
   call kat_head 120 115 104
   call print_hex sh 32
   call knl
@@ -541,4 +542,145 @@ fn pk_feed_test !hw
   call kdec cases
   call knl
   call tcp_close s
+endfn
+
+; ---- one page over HTTPS (`web=name` on the command line; `wp=port` for another port than 443, `as=name` to ask the
+; server found under web= for another name, `ca2=` as above) ----
+static WEBH 256
+static WEBA 256
+static WEBB 65536
+
+; the text after the 3- or 4-byte tag (packed, n bytes) up to the next space, into dst (at most 250 bytes); its length
+fn cmd_str tag:i64 n:i64 dst:buf -> i64
+  c = static CMD
+  m = static MBS
+  ln = ld64 m 2
+  r = 0
+  if ult ln n
+    ret 0
+  end
+  lim = sub ln n
+  for i 0 lim
+    ok = 1
+    if ne i 0
+      b = sub i 1
+      x = ld8 c b
+      if ne x 32
+        ok = 0
+      end
+    end
+    for k 0 n
+      j = add i k
+      x = ld8 c j
+      sh = shl k 3
+      want = shr tag sh
+      want = and want 255
+      if ne x want
+        ok = 0
+      end
+    end
+    if ne ok 0
+      if eq r 0
+        j = add i n
+        loop
+          if uge j ln
+            break
+          end
+          if uge r 250
+            break
+          end
+          x = ld8 c j
+          if ule x 32
+            break
+          end
+          st8 dst r x
+          r = add r 1
+          j = add j 1
+        end
+      end
+    end
+  end
+  ret r
+endfn
+
+fn web_test !hw
+  hb = static WEBH
+  ab = static WEBA
+  hn = call cmd_str 0x3d626577 4 hb
+  if eq hn 0
+    ret
+  end
+  ha = addr hb
+  aa = addr ab
+  k = call net_init
+  ok = call dhcp_run
+  port = 443
+  pn = call cmd_str 0x3d7077 3 ab
+  if ne pn 0
+    port = 0
+    for i 0 pn
+      x = ld8 ab i
+      x = sub x 48
+      port = mul port 10
+      port = add port x
+    end
+  end
+  pb = static TLP2
+  pa = addr pb
+  ca = call cmd_key 0x3d326163 pa
+  if ne ca 0
+    call x509_add_spki pa
+  end
+  bb = static WEBB
+  ba = addr bb
+  call https_room 65536
+  an = call cmd_str 0x3d7361 3 ab
+  st = 0
+  if ne an 0
+    ; the address of one name, the certificate checked for another
+    ip = call dns_resolve ha hn
+    call kat_head 119 105 112
+    call khex ip 8
+    call knl
+    if ne ip 0
+      s = call tcp_connect ip port
+      if ge s 0
+        r = call tls_connect s aa an
+        f = call tg6 6
+        call kat_head 119 97 115
+        call khex r 1
+        call putc 32
+        call khex f 2
+        call knl
+        call tls_close
+      end
+    end
+    ret
+  end
+  st = call https_get ha hn port 0 0 ba
+  call kat_head 119 101 98
+  call kdec st
+  call putc 32
+  far = call https_info 0
+  call kdec far
+  call putc 32
+  f = call https_info 1
+  call kdec f
+  call putc 32
+  got = call https_info 3
+  call kdec got
+  call knl
+  ; the first line of the answer
+  if ugt got 0
+    call kat_head 119 108 49
+    for i 0 got
+      if ult i 60
+        x = ld8 bb i
+        if uge x 32
+          call putc x
+        end
+      end
+    end
+    call knl
+  end
 endfn

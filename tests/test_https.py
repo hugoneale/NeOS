@@ -349,7 +349,7 @@ def kats(out):
             if len(p) == 3: d[p[1]] = p[2].strip()
     return d
 
-def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=()):
+def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=(), append='tlstest tlsnet'):
     """chain: leaf first. Returns the kernel's lines."""
     cp, kp, ip = [os.path.join(tmp, name + s) for s in ('.crt', '.key', '.chain')]
     open(cp, 'wb').write(chain[0].cert.public_bytes(ser.Encoding.PEM))
@@ -361,7 +361,7 @@ def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=()):
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.7)
     try:
-        p = qemu('tlstest tlsnet ca2=%s' % pin.hex())
+        p = qemu('%s ca2=%s' % (append, pin.hex()))
         try: out, _ = p.communicate(timeout=240)
         except subprocess.TimeoutExpired:
             p.kill(); out, _ = p.communicate(); out += '\n<<timeout>>'
@@ -392,6 +392,18 @@ def sessions():
         k = R(); go('expired certificate', [leaf(mid, k, days=(-30, -1)), mid, root], k, root.pin, False)
         k = R(); go('certificate for another host', [leaf(mid, k, names=('example.com',)), mid, root], k, root.pin, False)
         k = P256(); go('self-signed certificate', [leaf(None, k)], k, root.pin, False)
+        # the whole fetch as the Terminal will use it: name to address, connection, TLS, GET, status
+        k = P256(); ch = [leaf(mid, k, names=('10.0.2.2',)), mid, root]
+        kk, out = session(tmp, 'web', ch, k, root.pin, 4433, append='tlstest web=10.0.2.2 wp=4433')
+        w = kk.get('web', '').split()
+        check('https_get: status 200, the page received (%s bytes)' % (w[3] if len(w) > 3 else '?'),
+              len(w) == 4 and w[:3] == ['200', '5', '0'] and int(w[3]) > 500 and kk.get('wl1', '').startswith('HTTP/1.0 200'), out[-500:])
+        kk, out = session(tmp, 'web2', ch, k, er.pin, 4433, append='tlstest web=10.0.2.2 wp=4433')
+        check('https_get: an untrusted server is refused and says it was the certificate', kk.get('web', '').split()[:3] == ['0', '3', '4'], out[-500:])
+        kk, out = session(tmp, 'web3', ch, k, root.pin, 4433, append='tlstest web=10.0.2.2 wp=4433 as=example.org')
+        check('a server asked for a name its certificate does not hold is refused', kk.get('was') == '0 04', out[-500:])
+        kk, out = session(tmp, 'web4', ch, k, root.pin, 4433, append='tlstest web=10.0.2.2 wp=4433 as=10.0.2.2')
+        check('the same server asked for its own name is accepted', kk.get('was') == '1 00', out[-500:])
 
 def main():
     if not os.path.exists(BIN): sys.exit('build first: tools/build.sh')

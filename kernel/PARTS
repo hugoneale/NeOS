@@ -81,7 +81,9 @@ bn.p
 pk.p
 build/rootsgen.p
 x509.p
+tlsio.p
 tls.p
+https.p
 build/tlsvec.p
 tlstest.p
 nettest.p

@@ -2,7 +2,7 @@
 ; of its certificate: RSA (PSS), ECDSA on P-256 or P-384, or Ed25519 (kernel/pk.p). It is authenticated either by a pinned
 ; Ed25519 public key (tls_set_pin) or by its certificate chain, checked up to a root NeOS carries or a key the caller
 ; named (kernel/x509.p). A server that offers only the AES suites or only TLS 1.2 cannot be reached yet (see
-; docs/NETWORK.md). Sockets come from kernel/tcp.p.
+; docs/NETWORK.md). Sockets come through kernel/tlsio.p.
 static TLSS 512
 static TLSRB 17664
 static TLSRP 17664
@@ -83,19 +83,19 @@ endfn
 fn tls_read_exact dst:i64 n:i64 -> i64 !hw
   s = call tg6 0
   got = 0
-  t0 = call net_now
+  t0 = call tl_now
   while ult got n
     d = add dst got
     left = sub n got
-    r = call tcp_recv s d left 300
+    r = call tl_recv s d left 300
     if gt r 0
       got = add got r
-      t0 = call net_now
+      t0 = call tl_now
     else
       if lt r 0
         ret 0
       end
-      now = call net_now
+      now = call tl_now
       dt = sub now t0
       if ugt dt 800
         ret 0
@@ -218,7 +218,7 @@ fn tls_send_record ty:i64 a:i64 n:i64 enc:i64 !hw
     d = add oa 5
     call mem_copy d a n
     t = add n 5
-    call tcp_send s oa t
+    call tl_send s oa t
     ret
   end
   ; inner plaintext = data || type, sealed into TLSTO + 5
@@ -257,7 +257,7 @@ fn tls_send_record ty:i64 a:i64 n:i64 enc:i64 !hw
   seq = add seq 1
   call ts6 2 seq
   t = add cl 5
-  call tcp_send s oa t
+  call tl_send s oa t
 endfn
 
 ; traffic keys from a secret at address sec: client (which = 0) or server (which = 1) key and iv
@@ -897,7 +897,7 @@ endfn
 
 ; read up to mx bytes; waits up to ticks for the first record. Returns the count, 0 on timeout, -1 when closed.
 fn tls_recv dst:i64 mx:i64 ticks:i64 -> i64 !hw
-  t0 = call net_now
+  t0 = call tl_now
   loop
     pl = call tg6 4
     po = call tg6 5
@@ -920,16 +920,16 @@ fn tls_recv dst:i64 mx:i64 ticks:i64 -> i64 !hw
       ret -1
     end
     s = call tg6 0
-    av = call tcp_avail s
+    av = call tl_avail s
     if eq av 0
-      call net_poll
-      sst = call tcp_state s
+      call tl_poll
+      sst = call tl_state s
       if ne sst 2
         if ne sst 5
           ret -1
         end
       end
-      now = call net_now
+      now = call tl_now
       dt = sub now t0
       if ugt dt ticks
         ret 0
@@ -966,5 +966,5 @@ fn tls_close !hw
     call tls_send_record 21 xa 2 1
   end
   call ts6 1 3
-  call tcp_close s
+  call tl_close s
 endfn
