@@ -37,32 +37,46 @@ outside such a function, because the card would not know.
 
 ## Soda Fluid
 
-The background is an infinity knot and a ribbon of thick clear glass in a pale room, part filled with soda that runs round it, with
-bubbles rising through it. Glass and room are as below (traced ray by ray, once); what moves is new.
+The background is one strip of thick clear glass, twisted from the left of the screen to the right, standing still in a pale room. It
+is part filled with soda that runs through it, with bubbles rising in it.
 
-**The soda** (`shell/soda.p`). Each tube is a closed channel of 512 cells holding how full it is and how much flows on. A step is the
-shallow water equations in the form with local inertia (Bates, Horritt and Fewtrell 2010): the flow follows the slope of the surface,
-the slope of the tube and a push that keeps it running, against friction that grows as the stream gets shallow. What leaves a cell
-enters the next, so the amount is the same to the last bit; a tube that is nearly full pushes back harder, as in pipe flow, and never
-overfills. There are 3 steps for a picture of the soda every 48 ms, and what is shown lies between the last two pictures.
+**The glass** is path traced once, off line, in Blender's Cycles (`tools/soda3d/glass.py`), three ways: with air in it, full of
+clear soda, and full of soda that lets no light through, which is the light that reaches the eye without passing through soda.
+`tools/bake_knot.py` puts the three in `assets/knot.bin`, in the light of the room NeOS draws. The bake's own tracer
+(`gpu/logo.py`) still says, for every second pixel, where its look passes through the room of the soda: the ways.
 
-**Its surface** is level in every cut of the tube, the way weight really points there (a table from `tools/bake_knot.py`). A look
-that the bake kept passes through the room of the soda along a short straight way; how deep a place lies under a level surface
-changes evenly along it, so the two ends of the way give the length inside the soda exactly, with no steps along it. Over that
-length the soda takes green and blue from the light behind it about six times as fast as red (Beer-Lambert) and adds a little light
-of its own.
+**The soda** (`shell/soda.p`, `sd_wide`). The strip's soda is 512 x 32 columns that stand upright in every cut of the strip, side by
+side across it, each on its own piece of the glass floor. A step is the shallow water equations in the form with local inertia
+(Bates, Horritt and Fewtrell 2010), along the strip and across it: the flow follows the slope of the surface, the slope of the
+strip and a pump that does not push evenly, against friction that grows as the stream gets shallow. So the soda sloshes from side to
+side, waves run both ways, and a burst bubble leaves a hollow with a ring round it. What leaves a column enters the next, so the
+amount is the same to the last bit; a column under the glass roof pushes back harder, as in pipe flow. One step for a picture of the
+soda every 48 ms, and what is shown lies between the last two pictures.
 
-**The bubbles.** Gas comes out at fixed places on the glass, as in a real glass, each sending a string of bubbles. A bubble rises in
-the cut of the tube and up the tube where it climbs, faster the larger it is, is carried by the stream, wavers as it rises, joins
-one it touches (volumes add), rests under the surface and bursts. It is drawn where the bent light shows that place: from the kept
-ways NeOS works out once, for each cell along a tube, which pixel shows its middle and how far a step across it moves on the screen.
+**Drawing it** (`shell/lava.p`). At four places along each way the height of the column there, less the place's own height, says
+how far under the surface it lies; straight between them, that gives the length of the way inside the soda. Where the way meets no
+soda the pixel is the glass with air in it. Where it does, it is the light that never passes through soda, plus the light that does,
+less what the soda holds back over that length (Beer and Lambert), plus a little light of the soda's own. `lv_tint(colour, strength)`
+sets what the soda holds back: its brightest part passes almost freely, the others the less the weaker they are in the colour.
 
-**Where it is not the real thing.** The optics are those of a tube filled with clear liquid: the kept ways cannot bend anew at a
-surface that moves, so the soda's surface tints and catches light but does not refract. Along the tube the weight is taken much
-weaker than across it; at true strength the soda would lie still in the two lowest bends. A bubble is a small picture of a ball of
-gas, not a traced one. With a card the bubbles are laid over the floating glass and do not float with it.
+**The bubbles.** Gas comes out at fixed places on the glass, each sending a string of bubbles. A bubble rises in the cut of the strip
+and up the strip where it climbs, faster the larger it is, is carried by the stream, wavers as it rises, joins one it touches (volumes
+add), rests under the surface and bursts. It is drawn as a ball of gas in soda (1 against 1.34): a look that meets it near the middle
+passes through and comes out turned away from the middle, so the ball shows what lies behind it small and upright; past .75 of
+the radius the look is thrown back whole, and the ring shows the room, bright above and dark below.
 
-Without a card: about 39 ms of processor time a frame on the empty desktop at 1920 x 1080 in the simulator (the lava before it: 41).
+**With a card** the processor still lights the strip, and the card shows that picture (`GT_STRIP`): both draw the same.
+
+**The target, and where the live picture is not the real thing.** `tools/soda3d` holds a full 3D solver for the same strip (`soda.c`:
+FLIP on a staggered grid, 455,000 parts of soda, pressure by conjugate gradients, bubbles as bodies of gas) and the Blender scene
+that path traces its result (`render.py`): about 0.4 s a step and 30 s a picture, far from live. One step of it at live size
+takes 36 ms on one core, so it does not run on the desktop. Against it the live picture is simpler in these ways. The soda's moving
+surface does not bend the light: a pixel is either the glass with air or the glass full of soda, mixed where the soda is thin. The
+soda is a layer with a height in each column: it cannot fold over, splash or let go of drops. Along the strip the weight is taken
+much weaker than across it, and the waves run slower than in a real glass of this size. A bubble does not push the soda as it rises,
+only as it bursts, and what it shows behind it is taken from the finished picture, not traced.
+
+Without a card: about 39 ms of processor time a frame on the empty desktop at 1920 x 1080 in the simulator.
 
 ## The lava lamp
 
