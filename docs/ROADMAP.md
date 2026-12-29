@@ -89,7 +89,7 @@ end in **NeOS 1.0**. Stages 7 to 10 are its phases G to L.
 | 2.11 Self-repair | panic report, Quack reads it | saved crash reports, snapshots, watchdog, trial boot, Bedrock's own agents | 5 and 6 |
 | 2.5 Many CPUs | ARM64 kernel in QEMU | ARM64 desktop, Raspberry Pi 5, one image for both | 7 |
 | 2.9 Hive OS | nothing | pairing, shared settings and files, revoking a lost device | 8 |
-| 2.7 Twin kernels | nothing | hypervisor, then Linux and Windows programs | 9 |
+| 2.7 Twin kernels | a hypervisor for AMD processors that runs small test guests and holds them in, in QEMU ([TWIN.md](TWIN.md)) | a 64-bit guest, a virtual PC, Linux, then Windows; Intel processors | 9 |
 | 2.8 Install pipeline | hash check only | quarantine, scan, report, permissions, blocked call-home | 9 |
 | 4.2 Compute Chain | nothing | its open questions first | 10 |
 
@@ -204,7 +204,7 @@ C.1 and C.3 work with today's scripted agents. C.4 needs the real model (5.1). C
 |---|---|---|---|
 | 7. More machines | ARM64 desktop, Raspberry Pi 5, one image for both, later RISC-V and others | the same USB stick starts an x86-64 PC and a Pi | L |
 | 8. Hive OS (first part built: pairing by six digits, status, text, a look, asking the other's agents, forgetting a device; see [DEVICES.md](DEVICES.md)) | pairing by code, settings and files shared and merged after working offline, revoking a lost device | change a setting on each of two machines while apart: both end up the same | L |
-| 9. Other systems' programs | hypervisor, Linux programs, Windows programs with the user's own licensed copy, restart into Windows for games that refuse, and the install pipeline | a Linux server program runs; an installer's call-home is blocked and explained | L |
+| 9. Other systems' programs (hypervisor's first step built: [TWIN.md](TWIN.md), `tests/test_hv.py`) | hypervisor, Linux programs, Windows programs with the user's own licensed copy, restart into Windows for games that refuse, and the install pipeline | a Linux server program runs; an installer's call-home is blocked and explained | L |
 | 10. Compute Chain | settle its open questions in writing, then decide | a decision by Hugo | S |
 
 # Milestone 3: Engram and P/Neuro

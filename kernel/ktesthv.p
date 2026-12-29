@@ -1,0 +1,399 @@
+; Twin Core boot tests (kernel/hv.p). They run where the processor has AMD-V with nested paging; elsewhere the kernel says why not.
+static THV 64
+; THV words: 0 result of the guest run by another CPU's thread (0 waiting, 1 good, 2 bad)
+
+; the page of guest g that holds address 0x1000, as a window
+fn hv_t_hello g:i64 !hw
+  pa = call hv_gpa g 0x1000
+  w = phys pa 4096
+  n = call hv_img_hello w
+  call hv_guest_prot g 0x1000 0x8000
+  call hv_reg_set g GR_RCX 0x1111
+  call hv_reg_set g GR_RDX 0x2222
+  call hv_reg_set g GR_RDI 0x3333
+endfn
+
+; 1 when the guest's console text is exactly the hello text
+fn hv_t_text g:i64 -> i64 !hw
+  x = static KTXT
+  n = call hv_txt_hello x
+  got = call hvg_get g G_CON
+  if ne got n
+    ret 0
+  end
+  cb = static HVCON
+  r = 1
+  for i 0 n
+    k = shl g 8
+    k = add k i
+    a = ld8 cb k
+    b = ld8 x i
+    if ne a b
+      r = 0
+    end
+  end
+  ret r
+endfn
+
+fn hv_t_say g:i64 !hw
+  call pr_HV_SAYS
+  cb = static HVCON
+  n = call hvg_get g G_CON
+  for i 0 n
+    k = shl g 8
+    k = add k i
+    a = ld8 cb k
+    call putc a
+  end
+  call knl
+endfn
+
+fn hv_t_worker arg:i64 !hw
+  t = static THV
+  r = 2
+  g = call hv_guest_new 16
+  if ge g 0
+    call hv_t_hello g
+    why = call hv_run g 200
+    ok = call hv_t_text g
+    c = call cpu_id
+    if eq why W_HALT
+      if ne ok 0
+        if ne c 0
+          r = 1
+        end
+      end
+    end
+    call hv_guest_free g
+  end
+  astore t 0 r
+  call thread_exit
+endfn
+
+; a small guest from one image; returns its number. which: 1 escape, 2 spin, 3 msr, 4 nest, 5 call, 6 writer, 7 reader
+fn hv_t_new which:i64 -> i64 !hw
+  g = call hv_guest_new 64
+  if lt g 0
+    ret g
+  end
+  pa = call hv_gpa g 0x1000
+  w = phys pa 4096
+  n = 0
+  if eq which 1
+    n = call hv_img_escape w
+  end
+  if eq which 2
+    n = call hv_img_spin w
+  end
+  if eq which 3
+    n = call hv_img_msr w
+  end
+  if eq which 4
+    n = call hv_img_nest w
+  end
+  if eq which 5
+    n = call hv_img_call w
+  end
+  if eq which 6
+    n = call hv_img_writer w
+  end
+  if eq which 7
+    n = call hv_img_reader w
+  end
+  call hv_guest_prot g 0x1000 0x8000
+  if eq which 8
+    n = call hv_img_real w
+    call hv_guest_real g 0x1000 0x8000
+  end
+  ret g
+endfn
+
+fn hv_tests !hw
+  rdy = call hv_ready
+  if eq rdy 0
+    call pr_HV_NO
+    y = call hv_whynot
+    if eq y 1
+      call pr_HV_NO1
+    end
+    if eq y 2
+      call pr_HV_NO2
+    end
+    if eq y 3
+      call pr_HV_NO3
+    end
+    if eq y 4
+      call pr_HV_NO4
+    end
+    if eq y 5
+      call pr_HV_NO5
+    end
+    call knl
+    g = call hv_guest_new 16
+    ok = 0
+    if lt g 0
+      ok = 1
+    end
+    call t_begin ok
+    call pr_T_HVNONE
+    call knl
+    ret
+  end
+  call pr_HV_YES
+  call knl
+  free0 = call pmm_free_count
+
+  ; 1. a guest runs, speaks, computes and halts
+  g = call hv_guest_new 16
+  call hv_t_hello g
+  why = call hv_run g 200
+  ok = 0
+  if eq why W_HALT
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_HVRUN
+  call knl
+  call hv_t_say g
+  call pr_HV_EXITS
+  x = call hvg_get g G_EXITS
+  call kdec x
+  call knl
+  ok = call hv_t_text g
+  call t_begin ok
+  call pr_T_HVCON
+  call knl
+  ok = 1
+  x = call hv_ld32 g 0x2010
+  if ne x 0x1111
+    ok = 0
+  end
+  x = call hv_ld32 g 0x2014
+  if ne x 0x2222
+    ok = 0
+  end
+  x = call hv_ld32 g 0x2018
+  if ne x 0x3333
+    ok = 0
+  end
+  x = call hv_reg_get g GR_RBX
+  x = and x 0xffffffff
+  if ne x 0x534f4e54
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_HVREG
+  call knl
+  ok = 1
+  x = call hv_ld32 g 0x2000
+  if ne x 0x534f654e
+    ok = 0
+  end
+  x = call hv_ld32 g 0x2004
+  if ne x 0x6e697754
+    ok = 0
+  end
+  x = call hv_ld32 g 0x2008
+  if ne x 0x65726f43
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_HVCPUID
+  call knl
+  ok = 0
+  x = call hv_ld32 g 0x200c
+  if eq x 5050
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_HVSUM
+  call knl
+  call hv_guest_free g
+
+  ; 2. reaching outside its memory
+  g = call hv_t_new 1
+  why = call hv_run g 200
+  x = call hvg_get g G_INFO
+  ok = 0
+  if eq why W_MEM
+    if eq x 0x80000
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVESC
+  call knl
+  call hv_guest_free g
+
+  ; 2b. the same from a guest with no paging of its own: stopped at the address on a real processor; not let in at all
+  ; where the processor would not keep it apart
+  g = call hv_t_new 8
+  why = call hv_run g 200
+  x = call hvg_get g G_INFO
+  ok = 0
+  rf = call hv_unpaged_refused
+  if eq rf 0
+    call pr_HV_NP1
+    if eq why W_MEM
+      if eq x 0x80000
+        ok = 1
+      end
+    end
+  else
+    call pr_HV_NP2
+    n0 = call hvg_get g G_EXITS
+    if eq why W_INVALID
+      if eq n0 0
+        ok = 1
+      end
+    end
+  end
+  call knl
+  call t_begin ok
+  call pr_T_HVREAL
+  call knl
+  call hv_guest_free g
+
+  ; 3. never stopping, with interrupts off inside the guest
+  g = call hv_t_new 2
+  t0 = call kst_get 2
+  why = call hv_run g 10
+  t1 = call kst_get 2
+  ok = 0
+  if eq why W_TIME
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_HVSPIN
+  call knl
+  ok = 0
+  d = sub t1 t0
+  x = call hvg_get g G_INTR
+  if uge d 10
+    if uge x 5
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVTICK
+  call knl
+  call hv_guest_free g
+
+  ; 4. a register of the host
+  g = call hv_t_new 3
+  why = call hv_run g 200
+  ok = 0
+  n = call hvg_get g G_CON
+  cb = static HVCON
+  k = shl g 8
+  ch = ld8 cb k
+  if eq why W_HALT
+    if eq n 1
+      if eq ch 33
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVMSR
+  call knl
+  call hv_guest_free g
+
+  ; 5. a guest inside the guest
+  g = call hv_t_new 4
+  why = call hv_run g 200
+  ok = 0
+  if eq why W_FORBID
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_HVNEST
+  call knl
+  call hv_guest_free g
+
+  ; 6. a result for NeOS
+  g = call hv_t_new 5
+  why = call hv_run g 200
+  x = call hvg_get g G_INFO
+  ok = 0
+  if eq why W_DONE
+    if eq x 0x1234
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVCALL
+  call knl
+  call hv_guest_free g
+
+  ; 7. two guests at once, same addresses; and with all four places taken a fifth is refused
+  g = call hv_t_new 6
+  g2 = call hv_t_new 7
+  why = call hv_run g 200
+  w2 = call hv_run g2 200
+  ok = 0
+  x = call hv_ld32 g 0x3000
+  y2 = call hv_ld32 g2 0x2000
+  if eq why W_HALT
+    if eq w2 W_HALT
+      if eq x 0xbeef
+        if eq y2 0
+          ok = 1
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVTWO
+  call knl
+  g3 = call hv_guest_new 16
+  g4 = call hv_guest_new 16
+  g5 = call hv_guest_new 16
+  ok = 0
+  if ge g4 0
+    if lt g5 0
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVFULL
+  call knl
+  call hv_guest_free g
+  call hv_guest_free g2
+  call hv_guest_free g3
+  call hv_guest_free g4
+
+  ; 8. on another processor
+  nc = call smp_get SM_ONLINE
+  if ugt nc 1
+    t = static THV
+    astore t 0 0
+    e = fnaddr hv_t_worker
+    tid = call thread_create_on e 0 2 1
+    for i 0 400
+      r = aload t 0
+      if ne r 0
+        break
+      end
+      call sched_sleep 1
+    end
+    r = aload t 0
+    ok = 0
+    if eq r 1
+      ok = 1
+    end
+    call t_begin ok
+    call pr_T_HVCPU2
+    call knl
+    call sched_sleep 3
+  end
+
+  free1 = call pmm_free_count
+  ok = 0
+  if eq free0 free1
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_HVFREE
+  call knl
+endfn

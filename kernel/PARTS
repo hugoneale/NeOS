@@ -102,6 +102,9 @@ mixer.p
 build/chimegen.p
 chime.p
 audtest.p
+build/hvgen.p
+hv.p
+ktesthv.p
 build/aml.p
 build/battery.p
 build/acpi.p
