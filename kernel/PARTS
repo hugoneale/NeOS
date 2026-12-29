@@ -96,6 +96,9 @@ netcli.p
 ktest8.p
 mod.p
 ktest9.p
+sndcli.p
+ktest10.p
+auwait.p
 hda.p
 ac97.p
 mixer.p

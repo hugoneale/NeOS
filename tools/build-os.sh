@@ -66,6 +66,9 @@ for f in $(cat kernel/PARTS); do
     nic.p|virtio.p|e1000.p|rtl8139.p|rtl8125.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
     # TLS reaches the network through the service here (boot/tlsio.p)
     tlsio.p) ;;
+    # sound is a service too, and a module (svc/sound.p): the card's drivers, the mixer and the chime are not in this image, only
+    # the client (sndcli.p)
+    auwait.p|hda.p|ac97.p|mixer.p|build/chimegen.p|chime.p|audtest.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac

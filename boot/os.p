@@ -515,6 +515,9 @@ fn net_thread arg:i64 !hw
   ; the network's driver and stack are a module (kernel/mod.p): started when this machine has an adapter, and not otherwise
   cls = shl SVC_NET_CLASS 16
   sv = call mod_builtin SVI_NET cls 0x74656e
+  ; so are the sound card's driver, the mixer and the chime (svc/sound.p)
+  cls = shl SVC_SOUND_CLASS 16
+  sv = call mod_builtin SVI_SOUND cls 0x646e756f73
   pid = call mod_scan
   ep = 0
   loop

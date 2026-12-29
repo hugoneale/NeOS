@@ -199,6 +199,17 @@ T_M9_IN|module: loaded again without a restart, TCP echo
 T_M9_LEAK|module: nothing is left behind after four times out
 T_M9_FORGET|module: forgotten, its memory is back and it cannot be loaded
 T_M9_AGAIN|module: handed in again while running, started and used
+M10_CARD|sound card found by the module: 
+T_M10_KNOWN|sound module: the signed sound driver is taken in
+T_M10_IDLE|sound module: known but not loaded, the card is not touched
+T_M10_SCAN|sound module: loaded exactly when the machine has a card
+T_M10_NODEV|sound module: no card, so the driver stays out and can be forgotten
+T_M10_CARD|sound module: the loaded driver finds the card
+T_M10_CHIME|sound module: the chime plays through the loaded driver
+T_M10_CRASH|sound module: a fault in the middle of a chime is mended, and it plays again
+T_M10_OUT|sound module: taken out while running, card given back, not restarted
+T_M10_IN|sound module: loaded again without a restart, the chime plays
+T_M10_LEAK|sound module: nothing is left behind after three times out
 T_DHCP|dhcp leases an address, mask, gateway and dns server
 T_ARP|gateway hardware address resolved by arp
 T_PING|icmp echo to the gateway
