@@ -184,6 +184,7 @@ fn main -> i64 !hw
   call crypto_tests
   call wifi_tests
   call audio_tests
+  call usb_drive_test
   call usb_input_test
   call forced_panic
   call k2_forced

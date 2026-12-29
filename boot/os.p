@@ -454,6 +454,10 @@ fn panic_keep k:buf !hw
     g = static GDEV
     gd = ld64 g 0
     gk = call blk_kind gd
+    ; a USB drive needs the USB thread and the scheduler, and a stopped kernel has neither: nothing is kept there
+    if eq gk 7
+      ret
+    end
     if eq gk 6
       ; not in Bedrock, where every write is refused
       ro = static RO
