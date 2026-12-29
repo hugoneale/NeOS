@@ -98,6 +98,7 @@ endfn
 
 
 static CIN 65536
+static TRB 256
 static CST 64
 
 ; the number that starts at p in the input (spaces skipped); CST word 1 gets the place after it
@@ -404,6 +405,45 @@ fn do_cmd c:i64 p:i64 e:i64 !os
   if eq c 122
     r = call ag_stopped
     call val 177 r
+  end
+  if eq c 75
+    ; K kind code rip cr2: this run's log holds no stop; the record of the run before says this
+    call aq_klog_clear
+    call aq_stop_set a0 a1 0 a2 a3
+  end
+  if eq c 66
+    ; B addr: one caller more in that record
+    call aq_stop_caller a0
+  end
+  if eq c 89
+    ; Y lo hi: the kernel's function list knows this range (twice changes nothing)
+    call aq_sym_once a0 a1 @w0:rpt_tick@ @w1:rpt_tick@
+  end
+  if eq c 84
+    ; T: the report Quack filed, taken
+    tb = static TRB
+    r = call aq_rpt_take tb
+    call blk 61 tb r
+  end
+  if eq c 79
+    ; O: the report of the last tool
+    ob = static AG_OUT
+    r = call ag_out_len
+    call blk 62 ob r
+  end
+  if eq c 70
+    ; F i state again: the booted system feeds service i and driver i (both named net) from the kernel's tables
+    call aw_svc_feed a0 @w0:net@ a1 a2
+    call akd_feed a0 @w0:net@ a1 a2 0x5000
+  end
+  if eq c 78
+    ; N i: what was asked of the kernel for service i and driver i, taken
+    r = call aw_svc_want a0
+    call val 180 r
+    r = call akd_want a0
+    call val 181 r
+    r = call aw_svc_state a0
+    call val 182 r
   end
   if eq c 87
     ; W: the seeded fuzz bug (a check that will not pass)

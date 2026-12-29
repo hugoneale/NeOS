@@ -3,7 +3,9 @@ circuit services
 title Look at the services
 ; the words the router knows this job by (a longer word that starts with one of four letters or more counts too)
 words service services running restart stuck background
-limit 4
+limit 5
 step wrench svc_status -1
+; a driver is a service too: one the watcher left down is explained by the agent that knows drivers
+step sparkplug diagnose crashed-driver
 gate
 step wrench svc_restart failed-service

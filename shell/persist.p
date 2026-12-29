@@ -1179,6 +1179,38 @@ fn pst_agents !hw
       end
     end
   end
+  ; and every driver module, for Sparkplug: loaded, out, or left down by the watcher; taking one out or loading it is the
+  ; kernel's work, asked for through the harness
+  for m 0 MOD_MAX
+    ms = call md_get m MD_STATE
+    if ne ms MS_NONE
+      v = 0
+      again = 0
+      rip = 0
+      if eq ms MS_LOADED
+        v = 1
+        sv = call md_get m MD_SVC
+        ss = call sv_get sv SV_STATE
+        if eq ss SS_FAILED
+          v = 2
+        end
+        again = call sv_get sv SV_RESTARTS
+        rip = call sv_get sv SV_FAULT
+      end
+      nm = call md_get m MD_NAME
+      call akd_feed m nm v again rip
+      w = call akd_want m
+      if eq w 1
+        r = call mod_unload m
+      end
+      if eq w 2
+        x = call mod_wanted m
+        if ne x 0
+          r = call mod_load m
+        end
+      end
+    end
+  end
 endfn
 
 fn pst_tick !hw

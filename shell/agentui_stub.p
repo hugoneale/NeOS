@@ -176,6 +176,11 @@ endfn
 fn aq_rpt_take dst:buf -> i64
   ret 0
 endfn
+fn akd_feed i:i64 w0:i64 state:i64 again:i64 rip:i64
+endfn
+fn akd_want i:i64 -> i64
+  ret 0
+endfn
 fn agc_marks -> i64
   ret 0
 endfn

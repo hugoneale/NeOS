@@ -247,5 +247,24 @@ ok('the unclear requests are asked back, not guessed (%d of %d)' % (unclear_aske
 ok('the router chooses as measured when its rules were written: 25 of 25 seen, 21 of 25 unseen', a == [25, 25] and b == [21, 25])
 ok('the router made no model call', run(['i', 'q why did it crash', 'G']).v(176) == 0)
 
+# ---------------------------------------------------------------- real inputs (roadmap 5.3)
+o = run(['i', 'K 1 14 %d 0' % 0x5da63a, 'B %d' % 0x5da63a, 'B %d' % 0x4dd664, 'Y %d %d' % (0x5da50c, 0x5db000), 'Y %d %d' % (0x5da50c, 0x5db000),
+         'g %d' % QUACK, 'c %d %d 0 0' % (QUACK, T['repro']), 'O', 'T', 'T', 'c %d %d 0 0' % (QUACK, T['repro']), 'T'])
+rep = o.r(62)
+ok('with no stop in this run\'s log Quack reads the record of the run before: the exception, the place by name, the callers',
+   'before this restart' in rep and 'in rpt_tick' in rep and 'null page' in rep and 'called from: rpt_tick 00000000004dd664' in rep
+   and 'fix the access in rpt_tick' in rep)
+ok('Quack files one report about it, once', o.r(61, 0) == 'the kernel stopped before the last restart, in rpt_tick' and o.r(61, 1) == '' and o.r(61, 2) == '')
+o = run(['i', 'c %d %d 0 0' % (QUACK, T['repro']), 'g %d' % QUACK, 'K 0 0 0 0', 'c %d %d 0 0' % (QUACK, T['repro']), 'O'])
+o2 = run(['i', 'g %d' % QUACK, 'K 2 5 %d 0' % 0x4dd700, 'c %d %d 0 0' % (QUACK, T['repro']), 'O'])
+ok('a kernel that stopped itself is told by its reason, and an address no list knows stays an address',
+   'the kernel stopped itself, reason 5' in o2.r(62) and '00000000004dd700' in o2.r(62))
+o = run(['i', 'F 3 2 4', 'g %d' % WRENCH, 'c %d %d 3 0' % (WRENCH, T['svc_restart']), 'O', 'N 3', 'N 3', 'g %d' % SPARK,
+         'c %d %d 3 0' % (SPARK, T['diagnose']), 'O', 'c %d %d 3 1' % (SPARK, T['modprobe']), 'N 3', 'y', 'O', 'N 3', 'g %d' % SPARK, 'c %d %d 3 0' % (SPARK, T['modprobe']), 'y', 'N 3'])
+ok('a service the kernel feeds is not "restarted" by the table: the restart is asked of the kernel, once, and the state stays the kernel\'s',
+   'asked the system to start service net' in o.r(62, 0) and o.vs(180)[:2] == [1, 0] and o.vs(182)[0] == 2)
+ok('a driver module the kernel feeds: its state and restarts are the kernel\'s; loading it waits for a yes, and it and taking it out are then asked of the kernel',
+   'driver net crashed 4 times' in o.r(62, 1) and 'asked the system to load driver net' in o.r(62, 2) and o.vs(181)[2:] == [0, 2, 1] and o.vs(4)[-2] == 1)
+
 print('FAILED %d' % fails if fails else 'all circuit tests passed')
 sys.exit(1 if fails else 0)

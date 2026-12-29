@@ -29,7 +29,7 @@ MSG = [
  # prompt pieces
  ("PR_HEAD", "You are "), ("PR_ROLE", ", an agent in NeOS. You can only act by calling one tool. Read the request, pick the one tool below whose description fits it best, and answer with exactly one line: TOOL name number. Tools:"),
  ("PR_TOOL", "TOOL "), ("PR_TASK", "Task: "),
- ("PR_SAY", ", an agent in NeOS. Below is a report from one of your tools. Tell the user what it means in two short plain sentences. Say nothing that is not in the report."), ("R_RESTARTASK", "asked the system to start service "), ("R_NOLIMIT", ", no limit set"),
+ ("PR_SAY", ", an agent in NeOS. Below is a report from one of your tools. Tell the user what it means in two short plain sentences. Say nothing that is not in the report."), ("R_RESTARTASK", "asked the system to start service "), ("R_NOLIMIT", ", no limit set"), ("R_MODASKOFF", "asked the system to take out driver "), ("R_MODASKON", "asked the system to load driver "),
  ("R_LASTRUN", "from the record the kernel left on the drive before this restart:"), ("R_SELFSTOP", "the kernel stopped itself, reason "),
  ("R_CALLED", "called from:"), ("R_RPT", "the kernel stopped before the last restart, in "),
  # what each agent's Run button asks it (shell/agentui.p): the language model chooses the tool for it, the fixed steps are the fallback
