@@ -15,6 +15,8 @@ driver Sparkplug drafted into the real kernel build).
 | `shell/agentui.p` | the desktop's side: `agx_ask` gives a request to the model, `agx_tick` hands its answer to the harness, the fixed steps as fallback |
 | `tools/genagents.py` | all texts (P-Type has no string literals) |
 
+**Since release 7** an agent's tools and mandate come from its manifest, jobs run as circuits, the tables the agents read are the kernel's own, and the ledger is kept on the sealed drive: [CIRCUITS.md](CIRCUITS.md). Where this page says a table is filled by the host or the ledger lives in memory, that page is the newer word.
+
 ## Harness rules
 
 * **Lifecycle.** Dormant until woken (`ag_wake`); an active agent holds its memory budget from a shared pool (320 KiB by default, so Sparkplug
