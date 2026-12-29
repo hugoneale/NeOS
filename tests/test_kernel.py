@@ -60,7 +60,7 @@ check('boot self tests (4 CPUs)', rc == 0 and 'all tests passed' in out and 'FAI
 check('four CPUs online', 'smp: cpus online 4' in out)
 for want in ['every application processor reports in', 'one worker per cpu meets the others', 'a spin lock keeps a shared counter exact',
              'atomic adds from every cpu are exact', 'unpinned threads spread over more than one cpu',
-             'a ring 3 process runs and exits', 'write() copies text out of the process', 'a kernel address passed to write() is refused',
+             'a ring 3 process runs and exits', 'write() copies text out of the process', 'a kernel address passed to write() is refused', 'thirteen ways to pass memory that is not', "a length past the kernel's own buffer is refused", 'three starts of one program do not all get',
              'ring 3 reading kernel memory is a page fault', 'ring 3 running cli is a protection fault', 'ring 3 reading cr3 is a protection fault',
              'ring 3 writing its own code page', 'two processes use the same addresses', 'mmap gives zeroed', 'sleep from ring 3',
              'four processes run at once', 'process memory is all returned']:
