@@ -422,9 +422,13 @@ fn ums_lun_up u:i64 lun:i64 tries:i64 -> i64 !hw
     if eq live 0
       ret 0
     end
+    ; "I was just switched on" and "my medium may have changed" are said once and the next question is answered: no wait
+    key = shr sn 16
     more = add t 1
     if ult more tries
-      call usb_ms 100
+      if ne key 6
+        call usb_ms 100
+      end
     end
   end
   if eq ready 0
