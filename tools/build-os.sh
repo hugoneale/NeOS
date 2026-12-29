@@ -9,12 +9,15 @@ mkdir -p build
 python3 kernel/gen.py > build/kgen.p
 python3 kernel/gen_usb.py > build/usbgen.p
 python3 kernel/gen_tls.py > build/tlsgen.p
+python3 kernel/gen_roots.py > build/rootsgen.p 2>/dev/null
 python3 kernel/gen_tlstest.py > build/tlsvec.p
 python3 tools/mkchime.py > build/chimegen.p
 python3 kernel/gen_smp.py > build/smpgen.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p
+# the ACPI interpreter, the battery and the power thread are written in compact P-Type
+for f in aml battery acpi; do python3 "${PTYPE:-../P-Language}/bin/p" op kernel/$f.p -o build/$f.p; done
 tools/build_svcs.sh
 python3 boot/gentexts.py build/texts.p
 # the kernel's generated build/kgen.p already defines the SHA-256 constants: drop the copy in the NeBoot texts
@@ -58,13 +61,15 @@ for f in $(cat kernel/PARTS); do
     # and so is the file system (svc/files.p): NeFS, its journal and the calls on paths. The sealed volume and its key stay
     # (vol.p); volsrv.p unseals blocks for the service and vfscli.p asks it
     nefs_blk.p|nefs.p|vfs.p) ;;
-    nic.p|virtio.p|e1000.p|rtl8139.p|stubs_net.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
+    nic.p|virtio.p|e1000.p|rtl8139.p|rtl8125.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
+    # TLS reaches the network through the service here (boot/tlsio.p)
+    tlsio.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac
 done
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p"
-PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/sound.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/persist.p boot/link.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/sound.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/persist.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done

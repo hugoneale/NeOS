@@ -10,3 +10,14 @@ endfn
 fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64
   ret -1
 endfn
+
+; USB is the kernel's: a service has no USB drives
+fn ublk_probe
+endfn
+
+fn ublk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64
+  ret -1
+endfn
+
+fn ublk_flush
+endfn

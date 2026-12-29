@@ -5,12 +5,14 @@ T_WEL3|  - the NeOS drive: system files, recovery (Bedrock) and the encrypted Ne
 T_WEL4|Nothing is changed until you have chosen a disk and confirmed it.
 T_ENTER|Press Enter to continue.
 T_DISKS|Disks found:
-T_NODISK|No disk found. The installer has drivers for virtio, SATA (AHCI), NVMe and IDE disks.
+T_NODISK|No disk found. The installer has drivers for SATA (AHCI), NVMe, IDE and virtio disks and for USB drives.
 T_NODISK2|Press Enter to look again.
 T_K1|virtio
 T_K2|SATA (AHCI)
 T_K3|NVMe
 T_K4|IDE
+T_K7|USB drive
+T_USBSKIP|  (not listed: a USB drive that holds the NeOS disc or cannot be written)
 T_MIB| MiB
 T_GIB| GiB
 T_SMALL|  (too small: at least 64 MiB needed)

@@ -393,6 +393,11 @@ fn sc_mark
   s = static SCENE
   s.u64[10] = ((gget(G_W) << 16) | gget(G_H)) + 1
 endfn
+; the next picture is due whatever the clock says
+fn sc_fresh
+  s = static SCENE
+  s.u64[10] = 0
+endfn
 fn sc_back fb:buf
   d = static SCENEW
   n = (gget(G_W) * gget(G_H) + 1) / 2

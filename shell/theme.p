@@ -520,7 +520,7 @@ fn theme_gpu ms:i64 done:i64
 endfn
 
 ; the wallpaper in the frame, in the accent's colour, in the light of the mode, and fuller while NeOS sounds (apps/alive.p).
-; With a card the pictures are the card's own and stay as they are for now
+; With a card the strip is graded on its way there (shell/lava.p, lv_draw_gpu); a painted background stays as it is
 fn theme_wall fb:buf ms:i64
   lc_tick()
   theme_wall0(fb, ms)
@@ -570,6 +570,11 @@ fn theme_wall0 fb:buf ms:i64
     end
   end
   gpu = gq_on()
+  night = 0
+  if key == TH_SODA + 1
+    night = imin(ss_get(S_DARK), 1)
+  end
+  lv_night(night)
   if t == TH_PLASMA
     if gpu != 0
       lv_draw_gpu(ms, 0)

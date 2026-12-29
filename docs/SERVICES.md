@@ -104,7 +104,8 @@ What stays in the kernel, and why:
 * **Legacy IDE.** Its ports (0x1f0, 0x170) are not described by a device's base registers, so there is nothing to hand out.
   NeBoot's own PIO path and `kernel/ide.p` are unchanged, and a machine with only an IDE disk never starts the disk service.
 * **The live disc's RAM disk**, which is memory.
-* **USB sticks** (`kernel/usbms.p`), with the rest of USB.
+* **USB drives** (`kernel/usbms.p`, rows of kind 7), with the rest of USB: the controller is shared with the keyboard and the
+  mouse, so the drive's driver moves out when USB does. What NeOS writes there is sealed first, as for the disk service.
 * **The installer** (`tools/build-installer.sh`) is its own image and keeps the drivers inside: it runs once, from the disc.
 
 **A kernel that has stopped** cannot ask a process for anything: nothing is scheduled any more. For the one sector it leaves
@@ -157,8 +158,9 @@ Not moved with it: unlocking, changing the password and the recovery key, and se
 * **Not moved:** the sealed volume, by choice: the key stays in the kernel. **Not moved yet:** legacy IDE, USB, input, sound
   and graphics.
 * The kernel has four link ends of its own and uses all four now (network, disk, files, volume). The next service needs more.
-* **Not in the service:** the virtual Wi-Fi radio and TLS. Both are still built and tested inside the kernel
-  (`tests/test_wifi.py`, `tests/test_tls.py`); nothing in the desktop uses them yet.
+* **Not in the service:** the virtual Wi-Fi radio and TLS. The radio is still built and tested inside the kernel only
+  (`tests/test_wifi.py`). TLS runs on the desktop's side, in the network thread, and asks the service for plain TCP
+  (`boot/tlsio.p`): the keys of a connection and the root certificates never enter the service, and the service never sees a page.
 * A connect, a send and a name lookup still wait inside the service, so they hold up other callers for up to a few seconds.
 * A service image is carried in the kernel image as code that writes it out, which takes about four times its size (60 KiB of
   service, about 280 KiB of image).

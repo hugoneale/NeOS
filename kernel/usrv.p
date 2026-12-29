@@ -109,7 +109,20 @@ fn usrv_reset p:i64
 endfn
 
 ; ---------------------------------------------------------------- copying to and from a program
+; Both refuse before they touch anything: a length the kernel's own buffer cannot hold (E_INVAL; without this a program could stop the
+; kernel with one large number), and a range that is not wholly the program's (urange in kernel/proc.p, E_FAULT).
 fn ucopy_in pid:i64 va:i64 dst:buf n:i64 -> i64 !hw
+  cap = len dst
+  if ugt n cap
+    ret E_INVAL
+  end
+  if eq n 0
+    ret 0
+  end
+  ok = call urange va n
+  if eq ok 0
+    ret E_FAULT
+  end
   root = call pget pid P_PML4
   i = 0
   while ult i n
@@ -137,6 +150,17 @@ endfn
 
 ; the same the other way. The page must be one the program itself may write: the kernel's own view of memory would let it through
 fn ucopy_out pid:i64 va:i64 src:buf n:i64 -> i64 !hw
+  cap = len src
+  if ugt n cap
+    ret E_INVAL
+  end
+  if eq n 0
+    ret 0
+  end
+  ok = call urange va n
+  if eq ok 0
+    ret E_FAULT
+  end
   root = call pget pid P_PML4
   i = 0
   while ult i n

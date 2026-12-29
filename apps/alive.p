@@ -18,9 +18,7 @@ static LCC 4096
 ; the accent for each of 33 amounts: accent + 1 and what it became
 static LCA 528
 ; the wallpaper's tables: for red, green and blue 256 words that each hold what the value adds to the new red, green and blue;
-; then how much light a pixel keeps in the dark, by how colourful it is and by how bright its weakest part is
 static LCT 6144
-static LCD 4096
 const LC_BIAS 262144
 ; where no wish is kept: how strongly the colours follow the sound, of 100
 const LC_PULSE 60
@@ -55,11 +53,10 @@ fn lc_tick
     ret
   end
   s.u64[2] = now
+  ; a picture that took long counts as 400 ms, so a slow machine follows the sound as well, in fewer steps
   n = 1
   if dt > 0
-    if dt < 400
-      n = clamp(dt / 8, 1, 50)
-    end
+    n = clamp(dt / 8, 1, 50)
   end
   t = clamp(sys_get(SYS_SNDLVL), 0, 256) * lc_pulse() * 256 / 100
   e = s.u64[0]
@@ -109,7 +106,7 @@ fn lc_sync
   s = static LCS
   a = th_acc0()
   h = lc_home()
-  k = (a | (h << 24)) + 1
+  k = (a | (h << 24) | (imin(ss_get(S_DARK), 1) << 48)) + 1
   if s.u64[4] == k
     ret
   end
@@ -129,6 +126,7 @@ fn lc_sync
   c0 = imax(gns(1), 1)
   gn_lch(a)
   s.u64[5] = (gns(2) - h0 + 360) % 360
+  s.u64[14] = gns(2)
   s.u64[6] = clamp(gns(1) * 256 / c0, 24, 400)
   if gns(1) < 12
     ; a grey accent has no hue of its own to turn to
@@ -180,7 +178,17 @@ fn lc_tint c:i64 -> i64
     ret v
   end
   gn_lch(c)
-  v = gn_fit(gns(0), gns(1) * s.u64[6] / 256, (gns(2) + s.u64[5]) % 360)
+  hue = (gns(2) + s.u64[5]) % 360
+  if ss_get(S_DARK) != 0
+    if s.u64[5] != 0
+      if gns(1) < 60
+        ; dark glass and its lines are nearly grey and lie a little beside the theme's accent. Turned along they would lie as far
+        ; beside the new one, and a blue desktop would have green glass: here they take the accent's own hue
+        hue = s.u64[14]
+      end
+    end
+  end
+  v = gn_fit(gns(0), gns(1) * s.u64[6] / 256, hue)
   lc_keep(c + 1, v)
   ret v
 endfn
@@ -380,14 +388,11 @@ fn lc_tables
     ret
   end
   s.u64[7] = k
-  s.u64[9] = dk
   on = 1
   if am == 0
     if d == 0
       if sat == 256
-        if dk == 0
-          on = 0
-        end
+        on = 0
       end
     end
   end
@@ -398,7 +403,7 @@ fn lc_tables
   ; with sound the colour is fuller, up to nine tenths as much again, and a dark room glows a little
   gain = 256
   if dk != 0
-    sat = sat * 140 / 100 + sat * am * 40 / 6400
+    sat = sat + sat * am * 40 / 6400
     gain = 256 + am * 26 / 64
   else
     sat = sat + sat * am * 90 / 6400
@@ -412,14 +417,6 @@ fn lc_tables
       t.u64[ch * 256 + v] = ((m0 * v / 64 + LC_BIAS) << 42) | ((m1 * v / 64 + LC_BIAS) << 21) | (m2 * v / 64 + LC_BIAS)
     end
   end
-  if dk != 0
-    f = static LCD
-    for v 0 256
-      f.u64[v] = 26 + 230 * clamp(v - 20, 0, 110) / 110
-      x = clamp(v - 240, 0, 15)
-      f.u64[256 + v] = x * x * 256 / 225
-    end
-  end
 endfn
 
 ; n pixels of the wallpaper in fb
@@ -431,65 +428,6 @@ fn lc_grade fb:buf n:i64
   end
   t = static LCT
   o = LC_BIAS * 3
-  if s.u64[9] != 0
-    f = static LCD
-    for i 0 n
-      c = fb.u32[i]
-      r = (c >> 16) & 255
-      g = (c >> 8) & 255
-      b = c & 255
-      mx = r
-      mn = r
-      if g > mx
-        mx = g
-      end
-      if b > mx
-        mx = b
-      end
-      if g < mn
-        mn = g
-      end
-      if b < mn
-        mn = b
-      end
-      k = f.u64[mx - mn]
-      q = f.u64[256 + mn]
-      if q > k
-        k = q
-      end
-      q = 256 - k
-      r = (r * k + 10 * q) >> 8
-      g = (g * k + 5 * q) >> 8
-      b = (b * k + 9 * q) >> 8
-      v = t.u64[r] + t.u64[256 + g] + t.u64[512 + b]
-      r = (v >> 42) - o
-      g = ((v >> 21) & 0x1fffff) - o
-      b = (v & 0x1fffff) - o
-      if r < 0
-        r = 0
-      end
-      if g < 0
-        g = 0
-      end
-      if b < 0
-        b = 0
-      end
-      r = r >> 6
-      g = g >> 6
-      b = b >> 6
-      if r > 255
-        r = 255
-      end
-      if g > 255
-        g = 255
-      end
-      if b > 255
-        b = 255
-      end
-      fb.u32[i] = (c & 0xff000000) | (r << 16) | (g << 8) | b
-    end
-    ret
-  end
   for i 0 n
     c = fb.u32[i]
     v = t.u64[(c >> 16) & 255] + t.u64[256 + ((c >> 8) & 255)] + t.u64[512 + (c & 255)]

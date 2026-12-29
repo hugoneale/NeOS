@@ -24,6 +24,8 @@ static LVC 256
 ; LVM: the finished picture before it moves, and a row to spare. LVE: how far each column of the screen moves, and how free it is.
 ; LVG: first and last place in each row that the moving glass can reach. LVU: shares of two pixels for each 1/256 between them
 static LVM 8302080
+; LVD: the same in the colours of the moment (apps/alive.p), for a card: LVM stays as it was lit
+static LVD 8294400
 static LVE 30720
 static LVG 8640
 static LVU 512
@@ -191,12 +193,28 @@ fn lv_fade x:i64 -> i64
 endfn
 
 ; the tables, the ways, and backdrop with glass at 1920 x 1080: once
+; the room at night (1) or by day (0): the pictures of the glass are taken out again when it changes
+fn lv_night n:i64
+  c = static LVC
+  if c.u64[15] != n
+    ; also on a slow machine, where the clock of the wallpaper stands still and no picture would be due
+    sc_fresh()
+  end
+  c.u64[15] = n
+endfn
 fn lv_still
   c = static LVC
   if c.u64[0] != 0
-    ret
+    if c.u64[14] == c.u64[15]
+      ret
+    end
+    ; another light: all of it once more, also with a stopped clock, and a card gets the new picture
+    c.u64[3] = 0
+    gq_set(26, 1)
   end
   c.u64[0] = 1
+  c.u64[14] = c.u64[15]
+  night = c.u64[14]
   t = static LVT
   ; how thick the lava must be to be met at v across, w deep (0..63 for -1..1): a drop is round in the depth too
   for v 0 64
@@ -224,11 +242,18 @@ fn lv_still
   end
   g = static LVK
   s = static LVS
-  lv_unpack(2, s, (1920 << 16) | 1080, 0)
-  lv_unpack(3, g, (1920 << 16) | 1080, 0)
-  lv_tint(0xff6b5d, 256)
   dry = static LVN
-  lv_unpack(9, dry, (1920 << 16) | 1080, 0)
+  lv_tint(0xff6b5d, 256)
+  if night != 0
+    ; the glass as it is path traced in the room at night, lit from behind
+    lv_unpack(10, s, (1920 << 16) | 1080, 0)
+    lv_unpack(11, g, (1920 << 16) | 1080, 0)
+    lv_unpack(12, dry, (1920 << 16) | 1080, 0)
+  else
+    lv_unpack(2, s, (1920 << 16) | 1080, 0)
+    lv_unpack(3, g, (1920 << 16) | 1080, 0)
+    lv_unpack(9, dry, (1920 << 16) | 1080, 0)
+  end
   for y 0 1080
     ey = ((y * 2 - 1079) * 3809 / 1080 + 82) * 973 / 1024
     for x 0 1920
@@ -245,6 +270,10 @@ fn lv_still
         v = lv_fade((ex * ex + ey * ey) / 4096 * 9454 >> 12)
         n = hash(x, y) & 255
         s.u32[k] = (62016 + 2611 * v / 65536 + n) >> 8 << 16 | (53530 + 8486 * v / 65536 + n) >> 8 << 8 | (52877 + 8486 * v / 65536 + n) >> 8
+        if night != 0
+          ; the same room at night: the soft light is a dim glow on a dark wall, in the hue of the soda so that both turn together
+          s.u32[k] = (3584 + 5632 * v / 65536 + n) >> 8 << 16 | (2560 + 3840 * v / 65536 + n) >> 8 << 8 | (2688 + 4032 * v / 65536 + n) >> 8
+        end
       end
     end
   end
@@ -427,9 +456,16 @@ fn lv_at m:i64 n:i64 -> i64
   b = q.u16[256 + h]
   e = q.u16[512 + h]
   ; the light soda sends itself, in its own colour, after the roll-off of bright light
-  r = (q.u16[768] * a >> 8) + shine
-  g = (q.u16[769] * b >> 8) + (shine * (510 - b) * 242 >> 17)
-  bb = (q.u16[770] * e >> 8) + (shine * (510 - e) * 240 >> 17)
+  own = 256
+  cc = static LVC
+  if cc.u64[14] != 0
+    ; at night the room gives the soda little light to send on; what it shows comes through it from the lamp behind
+    own = 70
+    shine = shine / 3
+  end
+  r = (q.u16[768] * a * own >> 16) + shine
+  g = (q.u16[769] * b * own >> 16) + (shine * (510 - b) * 242 >> 17)
+  bb = (q.u16[770] * e * own >> 16) + (shine * (510 - e) * 240 >> 17)
   ret imax(h, 1) << 24 | imin(r, 255) << 16 | imin(g, 255) << 8 | imin(bb, 255)
 endfn
 ; The soda's colour and strength, for any accent and for sound to play on: rgb the colour (the default coral is 0xff6b5d),
@@ -623,7 +659,12 @@ fn lv_work ms:i64 -> i64
   c = static LVC
   n = 4
   lay = 1
-  if c.u64[0] != 0
+  old = c.u64[0]
+  if c.u64[14] != c.u64[15]
+    ; day has become night or the other way round: all the soda is lit again at once, as in the first picture
+    old = 0
+  end
+  if old != 0
     if ms == c.u64[2]
       ; the clock stands still: all of it once more, after that the picture is right as it is
       n = 4 - c.u64[3]
@@ -818,6 +859,9 @@ fn lv_span o:i64 span:i64 q:i64
       if (hi | lo) != 0
         lit = lv_quart(hi, lo, (h & 1) * 2 + 1)
         wet = imin((lit >> 24) * 18, 256)
+        ; towards the very edge of the strip, where a pixel is only partly glass, it is the glass wall: less soda shows there
+        cov = v >> 29
+        wet = wet * cov * cov / 49
         if wet != 0
           v = lv_over(v, lit)
         end
@@ -953,9 +997,22 @@ endfn
 fn lv_draw_gpu ms:i64 y0:i64
   ; the processor lights the strip, and only when a picture is due (shell/scene.p); the card shows it
   lay = 0
+  c = static LVC
   if sc_due(ms) != 0
     lay = lv_work(ms)
+    c.u64[17] = 0
   end
+  ; another accent, or a sound: the same strip in other colours, with the next picture or, when the clock stands still, at once
+  lc_tables()
+  if c.u64[16] != lcs(7)
+    if c.u64[17] == ms + 1
+      lay = 1
+    end
+    if c.u64[17] == 0
+      lay = 1
+    end
+  end
+  c.u64[17] = ms + 1
   sc_mark()
   oy = (1080 - gget(G_H)) / 2
   ox = (1920 - gget(G_W)) / 2
@@ -966,6 +1023,14 @@ fn lv_draw_gpu ms:i64 y0:i64
   end
   if lay != 0
     lv_still()
+    lc_tables()
+    c.u64[16] = lcs(7)
+    m = static LVM
+    d = static LVD
+    for i 0 1036800
+      d.u64[i] = m.u64[i]
+    end
+    lc_grade(d, 2073600)
     gq_up(GT_STRIP, (oy * 1920 + ox) * 4, 0, (gget(G_W) << 16) | gget(G_H), 7680)
   end
   y0 = clamp(y0 - oy, 0, gget(G_H))

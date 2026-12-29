@@ -58,6 +58,22 @@ const U_STACK_PAGES 16
 const U_MMAP_BASE 0x8020000000
 const U_MMAP_MAX 64
 static PROC 4096
+static PRND 16
+
+; Where a program's stack and its memory from mmap lie is different at every start: each is moved down or up by a random number of
+; pages, 0 to 16383 (64 MiB, 14 bits). A fault in a program that lets a stranger write to a chosen address is then of little use,
+; because they cannot know where the stack and the data are. The program's code and its first data are not moved yet: the compiler
+; makes code for one fixed address (docs/SECURITY.md).
+const U_RAND_MASK 16383
+fn proc_rand -> i64 !hw
+  b = static PRND
+  a = addr b
+  call rng_bytes a 8
+  r = ld64 b 0
+  r = and r U_RAND_MASK
+  r = shl r 12
+  ret r
+endfn
 static POUT 8192
 static UIMG 262144
 ; what the processor held when a process faulted: 32 words for each pid. 0 to 20 as in the interrupt frame, then CR2 and the time in ticks
@@ -212,7 +228,9 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
         g = call proc_page root va 0x8000000000000006 0 0
         ok = and ok g
       end
-      sb = sub U_STACK_TOP 65536
+      stop = call proc_rand
+      stop = sub U_STACK_TOP stop
+      sb = sub stop 65536
       for i 0 U_STACK_PAGES
         va = shl i 12
         va = add va sb
@@ -233,8 +251,10 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
       call pset pid P_PAGES pg
       call pset pid P_PML4 root
       call pset pid P_STATE PS_RUN
-      call pset pid P_MMAP U_MMAP_BASE
-      usp = sub U_STACK_TOP 16
+      mb = call proc_rand
+      mb = add mb U_MMAP_BASE
+      call pset pid P_MMAP mb
+      usp = sub stop 16
       entry = add cb U_ENTRY_OFF
       th = -1
       if ne ok 0
@@ -392,29 +412,49 @@ fn uproc_fault vec:i64 fa:i64 !hw
   call proc_end pid e fa
 endfn
 
+; ---- the one check on "memory at va, n bytes" that a program hands to the kernel (docs/SECURITY.md)
+; Every system call that takes such a pair goes through ucopy_in or ucopy_out (kernel/usrv.p), and both ask here first. A range passes
+; when all of it lies in the half of the address space that belongs to programs: not below the first program address, not at or past the
+; top of that half, not so long that the end wraps round to the start, and not longer than any call has a use for. What lies in the
+; range is then looked up page by page in the program's own page tables, where a page counts only when the program itself may use it.
+const U_TOP 0x800000000000
+const U_COPY_MAX 65536
+fn urange va:i64 n:i64 -> i64
+  if ult va U_BASE
+    ret 0
+  end
+  if uge va U_TOP
+    ret 0
+  end
+  if ugt n U_COPY_MAX
+    ret 0
+  end
+  e = add va n
+  if ugt e U_TOP
+    ret 0
+  end
+  ret 1
+endfn
+
+static PWRB 256
+
 ; copy up to 256 bytes from user memory to the console (and into the process's output buffer); returns the count or E_FAULT
 fn sys_write pid:i64 ptr:i64 len:i64 -> i64 !hw
   if ugt len 256
     ret E_INVAL
   end
-  root = call pget pid P_PML4
+  ; all of it first, so that a bad range writes nothing (the buffer is the kernel's, under the kernel lock like every system call)
+  w = static PWRB
   o = static POUT
   base = mul pid 256
   n = call pget pid P_OUTN
   tm = call pget pid P_TERM
+  r = call ucopy_in pid ptr w len
+  if lt r 0
+    ret r
+  end
   for i 0 len
-    va = add ptr i
-    pa = call as_user_pa root va
-    if eq pa 0
-      ret E_FAULT
-    end
-    w = phys pa 1
-    c = ld8 w 0
-    if eq tm 0
-      call putc c
-    else
-      call uout_put pid c
-    end
+    c = ld8 w i
     if ult n 256
       k = add base n
       st8 o k c
@@ -422,6 +462,17 @@ fn sys_write pid:i64 ptr:i64 len:i64 -> i64 !hw
     end
   end
   call pset pid P_OUTN n
+  if eq tm 0
+    for i 0 len
+      c = ld8 w i
+      call putc c
+    end
+  else
+    for i 0 len
+      c = ld8 w i
+      call uout_put pid c
+    end
+  end
   ret len
 endfn
 

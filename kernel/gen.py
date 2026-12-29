@@ -3,7 +3,7 @@
 and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.9.0 (P-Type) kernel
+BANNER|NeOS 0.10.0 (P-Type) kernel
 BOOTMODE|boot: long mode, serial up
 MEMMAP|memory map
 PANIC|NEOS-PANIC 1
@@ -106,6 +106,9 @@ SVC_GIVEUP|service left down, it ended five times in a minute:
 T_UHELLO|a ring 3 process runs and exits with its status
 T_UWRITE|write() copies text out of the process's own memory
 T_UBADPTR|a kernel address passed to write() is refused (E_FAULT)
+T_UTRICKS|thirteen ways to pass memory that is not the program's own are each refused, and its own still works
+T_URANGE|a length past the kernel's own buffer is refused, not followed
+T_UPLACE|three starts of one program do not all get their stack and their mmap memory at the same place
 T_UREAD|ring 3 reading kernel memory is a page fault that ends only that process
 T_UCLI|ring 3 running cli is a protection fault that ends only that process
 T_UCR3|ring 3 reading cr3 is a protection fault that ends only that process

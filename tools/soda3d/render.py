@@ -8,6 +8,7 @@ sys.path.insert(0, '/tmp/bl'); sys.argv = sys.argv[:1] + sys.argv[1:]
 import strip
 SIM, OUT, W, SPP, FA, FB = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
 STEP = int(sys.argv[7]) if len(sys.argv) > 7 else 1
+NIGHT = bool(os.environ.get('NIGHT')); BACK = float(os.environ.get('BACK', '60'))
 
 with open('/tmp/bl/geo.bin', 'rb') as f:
     N = np.fromfile(f, np.int32, 3); H, OX, OY, OZ = np.fromfile(f, np.float32, 4); phs = np.fromfile(f, np.float32, N.prod()).reshape(N[2], N[1], N[0])
@@ -69,14 +70,21 @@ def scene():
     mp = nt.nodes.new('ShaderNodeMapRange'); mp.inputs[1].default_value = -1; mp.inputs[2].default_value = 1
     nt.links.new(geo.outputs['Incoming'], sx.inputs[0]); nt.links.new(sx.outputs['Y'], mp.inputs[0]); nt.links.new(mp.outputs[0], ramp.inputs[0])
     ramp.color_ramp.elements[0].color = (.80, .56, .54, 1); ramp.color_ramp.elements[1].color = (1.0, .93, .91, 1)
+    if NIGHT:                                                                   # the same room at night: a dark wall, cool white lamps
+        ramp.color_ramp.elements[0].color = (.010, .007, .009, 1); ramp.color_ramp.elements[1].color = (.045, .032, .040, 1)
     nt.links.new(ramp.outputs[0], bg.inputs['Color']); bg.inputs['Strength'].default_value = .62
     for loc, size, power in (((-2.5, 3.2, 4.0), 3.0, 120), ((3.5, 1.0, 3.0), 2.0, 45), ((0, -2.5, 2.0), 4.0, 14)):
-        l = bpy.data.lights.new('l', 'AREA'); l.size = size; l.energy = power; l.color = (1, .97, .95)
+        l = bpy.data.lights.new('l', 'AREA'); l.size = size; l.energy = power; l.color = (.925, .957, 1.0) if NIGHT else (1, .97, .95)
         lo = bpy.data.objects.new('l', l); lo.location = loc; sc.collection.objects.link(lo)
         lo.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    if NIGHT:
+        # a long soft lamp behind the strip, which the eye sees only through the glass: it is what makes the soda glow
+        l = bpy.data.lights.new('behind', 'AREA'); l.shape = 'RECTANGLE'; l.size = 5.2; l.size_y = 1.5; l.energy = BACK; l.color = (1.0, .96, .93)
+        lo = bpy.data.objects.new('behind', l); lo.location = (0, 0, -1.6); sc.collection.objects.link(lo); lo.visible_camera = False
+        lo.rotation_euler = (math.pi, 0, 0)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -2.2)); back = bpy.context.object
     def backm(nt):
-        o = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs['Color'].default_value = (.93, .74, .72, 1)
+        o = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs['Color'].default_value = (.030, .021, .026, 1) if NIGHT else (.93, .74, .72, 1)
         nt.links.new(b.outputs[0], o.inputs['Surface'])
     back.data.materials.append(strip.mat('back', backm))
     return sc, obs

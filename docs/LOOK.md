@@ -28,8 +28,10 @@ accent nothing is turned and every colour is exactly what it was. Purpose colour
 colours of app tiles do not turn: they mean something.
 
 **Light and dark.** Soda Fluid has both now: in dark mode the same room stands in the dark and the soda glows in the glass, on the
-desktop, at sign-in and in setup. The dark room is made from the pale one, pixel by pixel: what has little colour (walls, floor,
-clear glass) keeps a tenth of its light, what is colourful (the soda) keeps nearly all of it, and the brightest glints stay. Marble
+desktop, at sign-in and in setup. It is not the pale picture darkened: the glass is path traced a second time in a dark
+room with a lamp behind the strip (`tools/soda3d`), and `lv_night` (`shell/lava.p`) picks the set. Clear glass is smoky, its edges
+gleam and the soda shows where the lamp's light comes through it. Bars, windows, menus and panels are one dark glass; the bars let a
+little more through. Nearly grey surfaces take the accent's own hue in the dark, so a blue desktop has blue glass and not green. Marble
 gold is still light only.
 
 **The colours follow the sound.** The kernel's mixer notes the loudest sample it mixes (`mix_level`, `kernel/mixer.p`), the shell
@@ -47,8 +49,8 @@ plays that the colours follow, and since the mix runs about 140 ms ahead of the 
 
 A change of accent, of light or of theme fades across the whole screen (the cross-fade of a change of stage), so nothing jumps.
 
-With a 3D card the wallpaper is the card's own picture and is not turned, darkened or moved by sound yet; cards, bars, writing and
-the accent are. `tools/film_alive.py` makes the films of all this from the simulator and the glass music.
+With a 3D card the processor lights the strip and colours it on its way to the card (`lv_draw_gpu`), so it follows the accent, the
+light and the sound there too. A painted background (Lava clean, a grown look) stays as it is on a card. `tools/film_alive.py` makes the films of all this from the simulator and the glass music.
 
 An app that runs as a program of its own (docs/PROGRAMS.md) does not carry these sums: it asks the desktop for each turned colour once (`d_lc_col`) and keeps the answer until the accent, the light or the theme changes. What it works out itself stands at rest; the theme's colours in its drawing list follow the sound, as they are the desktop's.
 

@@ -65,6 +65,12 @@ add), rests under the surface and bursts. It is drawn as a ball of gas in soda (
 passes through and comes out turned away from the middle, so the ball shows what lies behind it small and upright; past .75 of
 the radius the look is thrown back whole, and the ring shows the room, bright above and dark below.
 
+**At night.** The asset holds a second traced set (`tools/soda3d/glass_night`, `NIGHT=1 BACK=10` in `render.py`): the same glass in a
+dark room under cool lamps, with one lamp behind the strip that the camera does not see, so the soda glows where the light passes
+through it. `lv_night(1)` picks it (word 15 of `LVC`); `lv_still` sees the change, unpacks parts 10 to 12 of `knot.bin` in place
+of 2, 3 and 9 and lays the dark wall, and the next frame is drawn again in full. The soda's own light is taken weaker at night.
+The asset's head now holds 16 places, and the asset is 5.2 MB (was 2.7 MB).
+
 **With a card** the processor still lights the strip, and the card shows that picture (`GT_STRIP`): both draw the same.
 
 **The target, and where the live picture is not the real thing.** `tools/soda3d` holds a full 3D solver for the same strip (`soda.c`:

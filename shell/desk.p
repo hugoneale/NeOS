@@ -85,6 +85,15 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     tint = lc_tint(0xfff6f5)
     a = 176
   end
+  ; Soda Fluid at night: the bars are the same dark glass as the windows and menus, a little clearer so the soda glows through
+  night = 0
+  if ss_get(S_DARK) != 0
+    if ss_get(S_THEME) == TH_SODA
+      tint = ui_glass()
+      a = 172
+      night = 1
+    end
+  end
   ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
   if lk(LK_BAR) >= 0
     tint = lk(LK_BAR)
@@ -98,6 +107,12 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
   ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
+  if night != 0
+    if lk(LK_BAR) < 0
+      veil(x, y, w, h, 14, 20 << 40 | 0xffffff)
+      ret
+    end
+  end
   if bar_ink() == 0xffffff
     veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | lc_tint(0x2a0c16))
   else
@@ -424,7 +439,7 @@ fn desk_topright
   mx.u64[6] = r0 - 260
   ; One row of line icons, all 22 px in the bar's ink and 38 px apart, from the right: power, the account, a hairline, then
   ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
-  ; Nothing here reads a battery yet, so none is drawn (docs/DESIGN.md: numbers are measured or not shown)
+  ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
   dim = mix(ink, th_card(), 130)
   on = 0
   if om == 7
@@ -495,6 +510,37 @@ fn desk_topright
   ic_l(4, 16, 20, 16)
   ic_dot(9, 8, 5)
   ic_dot(15, 16, 5)
+  ; the battery, only where one is read: filled as far as it is charged, red when nearly empty, the bolt while on mains
+  bx = 0
+  bst = sys_get(SYS_BATST)
+  if bst & 16 != 0
+    bx = 38
+    cx = r0 - 276
+    bar_spot(UX_BATT, cx, 0)
+    back = mix(ink, th_card(), 200)
+    rrect(cx - 13, cy - 7, 24, 14, pk(4, ink, 256))
+    rrect(cx - 11, cy - 5, 20, 10, pk(2, back, 256))
+    rrect(cx + 12, cy - 3, 2, 6, pk(1, ink, 230))
+    bp = clamp(sys_get(SYS_BATT), 0, 100)
+    bw = (bp * 18 + 50) / 100
+    col = ink
+    if bp <= 15
+      if bst & 10 == 0
+        col = 0xe0566a
+      end
+    end
+    if bw > 0
+      rrect(cx - 10, cy - 4, bw, 8, pk(1, col, 256))
+    end
+    if bst & 10 != 0
+      ; the bolt is pale where it lies on the charge
+      col = back
+      if bw < 10
+        col = ink
+      end
+      bar_bolt(cx - 9, cy - 8, col)
+    end
+  end
   ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
   ; and filled with the accent only when an agent waits for an answer
   hw = hive_word()
@@ -512,7 +558,7 @@ fn desk_topright
   if st != 0
     pw += utw(F_BODY, st) + 8
   end
-  px = r0 - 268 - pw
+  px = r0 - 268 - bx - pw
   al = 128
   if pn_shown(A_HIVE) != 0
     al = 220
@@ -524,6 +570,12 @@ fn desk_topright
     hk = 0xffffff
     hc = 0xffffff
   else
+    if ss_get(S_DARK) != 0
+      ; on dark glass the pill is a lighter pane of the same glass, with pale writing
+      al = al / 5
+      hk = th_ink()
+      hc = th_muted()
+    end
     rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
     rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
     if hw == 3
@@ -543,6 +595,9 @@ fn desk_topright
     sk = hk
     if hw != 2
       sk = 0x664850
+      if ss_get(S_DARK) != 0
+        sk = th_muted()
+      end
     end
     r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
   end

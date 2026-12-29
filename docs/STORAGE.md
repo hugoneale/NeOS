@@ -26,7 +26,10 @@ at most 16 through one physically contiguous bounce buffer below 4 GiB, so every
 | `nvme.p` | NVMe (class 01:08) | admin queue and one I/O queue pair of 16 entries, namespace 1, 512-byte LBAs, PRP1/PRP2 |
 
 All three poll for completion with interrupts off for the duration of one transfer. Interrupt-driven completion, MSI-X,
-multiple queues, 4 KiB-sector NVMe formats, hot plug and USB mass storage are not done.
+multiple queues, 4 KiB-sector NVMe formats and hot plug of these three are not done.
+
+A USB drive (a stick, a disk in a USB case, a card in a USB reader) is a fourth kind of row in the same table, kind 7, driven by
+`kernel/usbms.p` on top of the USB core: see [USB.md](USB.md). It can be pulled out and put back while it is in use.
 
 ## The encrypted volume (WS3)
 

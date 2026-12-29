@@ -178,6 +178,7 @@ def glass():
             k = 40.0 + s.abs(facing) * s.sel(facing < 0.0, 60.0, 100.0)
             m = s.px - s.m.zw
             k = k + s.max(40000.0 - s.dot2(m, m), 0.0) * (150 / 40000.0)
+            k = k * s.sel(s.col.x + s.col.y + s.col.z < 0.6, 112 / 256.0, 1.0)     # dark glass: a thin gleam, not a white line
             s.set(c, s.mix(c, (1.0, 1.0, 1.0), s.min(k, 230.0) * (1 / 256.0)))
     s.out(0, s.vec(c * cov, cov))
     return s

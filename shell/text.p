@@ -257,10 +257,11 @@ const T_WS_A1 253
 const T_WS_A2 254
 const T_WS_A3 255
 const T_WS_A4 256
-const T_FL_OFF 257
-const T_FL_RE 258
-const T_FL_BYE 259
-const T_W_REDUCE 260
+const T_M_SLEEP 257
+const T_FL_OFF 258
+const T_FL_RE 259
+const T_FL_BYE 260
+const T_W_REDUCE 261
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -477,11 +478,11 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.9'
+  ; 'neosh 0.10'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x39
-    n = 9
+    st64 b 1 0x3031
+    n = 10
   end
   ; 'Offline'
   if eq k T_SHOFFLINE
@@ -679,12 +680,13 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.9.0 x86_64 P-Type'
+  ; 'NeOS 0.10.0 x86_64 P-Type'
   if eq k T_TERM2
-    st64 b 0 0x392e3020534f654e
-    st64 b 1 0x365f36387820302e
-    st64 b 2 0x657079542d502034
-    n = 24
+    st64 b 0 0x312e3020534f654e
+    st64 b 1 0x5f36387820302e30
+    st64 b 2 0x7079542d50203436
+    st64 b 3 0x65
+    n = 25
   end
   ; 'Display'
   if eq k T_SET1
@@ -802,13 +804,13 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.9.0 lava lamp liquid'
+  ; 'NeOS 0.10.0 lava lamp liquid'
   if eq k T_SHUT
-    st64 b 0 0x392e3020534f654e
-    st64 b 1 0x206176616c20302e
-    st64 b 2 0x71696c20706d616c
-    st64 b 3 0x646975
-    n = 27
+    st64 b 0 0x312e3020534f654e
+    st64 b 1 0x6176616c20302e30
+    st64 b 2 0x696c20706d616c20
+    st64 b 3 0x64697571
+    n = 28
   end
   ; 'Install NeOS on a disk: restart from the disc, choose Install'
   if eq k T_GS6
@@ -1934,6 +1936,11 @@ fn text k:i64 -> i64
     st64 b 0 0x756c706b72617053
     st64 b 1 0x67
     n = 9
+  end
+  ; 'Sleep'
+  if eq k T_M_SLEEP
+    st64 b 0 0x7065656c53
+    n = 5
   end
   ; 'Shutting down'
   if eq k T_FL_OFF

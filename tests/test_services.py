@@ -17,7 +17,10 @@ ADAPTERS = {
     'e1000': 'e1000',
     'e1000e': 'e1000e',
     'rtl8139': 'rtl8139',
+    # the first real PC's chip: the stand-in of tests/qemu-rtl8125 behind a PCI bridge, only with NEOS_QEMU_8125 (see test_net.py)
+    'rtl8125': 'rtl8125,bus=br1,addr=3',
 }
+Q8125 = os.environ.get('NEOS_QEMU_8125', '')
 
 def udp_echo(sock):
     while True:
@@ -65,7 +68,10 @@ def check(name, cond, detail=''):
         if detail: print(detail)
 
 def boot(adapter):
-    cmd = ['qemu-system-x86_64', '-kernel', BIN, '-m', '256M', '-display', 'none', '-serial', 'stdio',
+    qemu = ['qemu-system-x86_64']
+    if adapter == 'rtl8125':
+        qemu = [Q8125, '-L', '/usr/share/qemu', '-L', '/usr/share/seabios', '-device', 'pci-bridge,id=br1,chassis_nr=1']
+    cmd = qemu + ['-kernel', BIN, '-m', '256M', '-display', 'none', '-serial', 'stdio',
            '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-no-reboot', '-append', 'svctest',
            '-netdev', 'user,id=n0', '-device', ADAPTERS[adapter] + ',netdev=n0']
     return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -73,6 +79,9 @@ def boot(adapter):
 def main():
     if not os.path.exists(BIN): sys.exit('build first: tools/build.sh')
     names = sys.argv[1:] or list(ADAPTERS)
+    if 'rtl8125' in names and not Q8125:
+        names.remove('rtl8125')
+        print('SKIP rtl8125: needs a QEMU with the stand-in, see tests/qemu-rtl8125/build.sh, and NEOS_QEMU_8125=<that qemu>')
     socks = [serve('udp', 7001), serve('udp', 5353), serve('tcp', 7000)]
     threading.Thread(target=udp_echo, args=(socks[0],), daemon=True).start()
     threading.Thread(target=dns_server, args=(socks[1],), daemon=True).start()

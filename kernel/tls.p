@@ -1,11 +1,13 @@
-; T6: TLS 1.3 client (RFC 8446): TLS_CHACHA20_POLY1305_SHA256, X25519 key exchange, Ed25519 server signatures.
-; The server is authenticated either by a pinned Ed25519 public key (tls_set_pin) or by an Ed25519 certificate
-; chain checked against trust anchors (kernel/x509.p). Other suites and signature schemes are not offered, so a
-; server that needs them cannot be reached yet (see docs/NETWORK.md). Sockets come from kernel/tcp.p.
+; T6: TLS 1.3 client (RFC 8446): TLS_CHACHA20_POLY1305_SHA256 or TLS_AES_128_GCM_SHA256, X25519 key exchange. The server proves itself with the key
+; of its certificate: RSA (PSS), ECDSA on P-256 or P-384, or Ed25519 (kernel/pk.p). It is authenticated either by a pinned
+; Ed25519 public key (tls_set_pin) or by its certificate chain, checked up to a root NeOS carries or a key the caller
+; named (kernel/x509.p). A server that offers only TLS 1.2, or only AES-256 or another curve, cannot be reached yet (see
+; docs/NETWORK.md). Sockets come through kernel/tlsio.p.
 static TLSS 512
 static TLSRB 17664
 static TLSRP 17664
-static TLSHS 12288
+static TLSHS 32768
+static TLSPK 704
 static TLSTX 4352
 static TLSTO 4416
 static TLSK 128
@@ -21,7 +23,8 @@ static TLSM 128
 ; TLSS words: 0 socket, 1 state (0 none, 1 handshake, 2 established, 3 closed, 4 failed), 2 send sequence,
 ;   3 receive sequence, 4 pending plaintext length, 5 pending offset, 6 failure code, 7 inner type of last record,
 ;   8 bytes in the handshake buffer, 9 pin mode, 10 length of last record plaintext, 11 tx cursor, 12 chain mode,
-;   13 host name address, 14 host name length, 15 leaf certificate offset in the handshake buffer, 16 leaf length
+;   13 host name address, 14 host name length, 15 leaf certificate offset in the handshake buffer, 16 leaf length,
+;   17 length of the server's SubjectPublicKeyInfo kept in TLSPK (chain mode), 18 the suite the server chose
 ; failure codes: 1 tcp, 2 server hello, 3 record/decrypt, 4 certificate, 5 signature, 6 finished, 7 timeout, 8 alert
 
 fn tg6 i:i64 -> i64
@@ -80,19 +83,19 @@ endfn
 fn tls_read_exact dst:i64 n:i64 -> i64 !hw
   s = call tg6 0
   got = 0
-  t0 = call net_now
+  t0 = call tl_now
   while ult got n
     d = add dst got
     left = sub n got
-    r = call tcp_recv s d left 300
+    r = call tl_recv s d left 300
     if gt r 0
       got = add got r
-      t0 = call net_now
+      t0 = call tl_now
     else
       if lt r 0
         ret 0
       end
-      now = call net_now
+      now = call tl_now
       dt = sub now t0
       if ugt dt 800
         ret 0
@@ -181,7 +184,7 @@ fn tls_read_record -> i64 !hw
   st64 db 4 ra
   st64 db 5 cn
   st64 db 6 pa
-  r = call aead_open da
+  r = call tls_open_rec da
   if eq r 0
     call ts6 6 3
     ret -1
@@ -215,7 +218,7 @@ fn tls_send_record ty:i64 a:i64 n:i64 enc:i64 !hw
     d = add oa 5
     call mem_copy d a n
     t = add n 5
-    call tcp_send s oa t
+    call tl_send s oa t
     ret
   end
   ; inner plaintext = data || type, sealed into TLSTO + 5
@@ -249,12 +252,17 @@ fn tls_send_record ty:i64 a:i64 n:i64 enc:i64 !hw
   st64 db 5 m
   o5 = add oa 5
   st64 db 6 o5
-  call aead_seal da
+  sui = call tg6 18
+  if eq sui 0x1301
+    call gcm_seal da
+  else
+    call aead_seal da
+  end
   call mem_copy oa hdr 5
   seq = add seq 1
   call ts6 2 seq
   t = add cl 5
-  call tcp_send s oa t
+  call tl_send s oa t
 endfn
 
 ; traffic keys from a secret at address sec: client (which = 0) or server (which = 1) key and iv
@@ -267,8 +275,24 @@ fn tls_keys sec:i64 which:i64 !hw
   end
   k = add ka off
   iv = add k 32
+  ; AES-128 takes a key of 16 bytes, and the length is part of what is derived
+  sui = call tg6 18
+  if eq sui 0x1301
+    call tls_xl_len 16
+  end
   call tls_xl sec 6 0 0 k
+  call tls_xl_len 0
   call tls_xl sec 7 0 0 iv
+endfn
+
+fn tls_open_rec da:i64 -> i64 !hw
+  sui = call tg6 18
+  if eq sui 0x1301
+    r = call gcm_open da
+    ret r
+  end
+  r = call aead_open da
+  ret r
 endfn
 
 fn tls_fail code:i64 !hw
@@ -289,7 +313,7 @@ fn tls_hs_next -> i64 !hw
       x = shl b2 8
       n = or n x
       n = or n b3
-      if ugt n 12000
+      if ugt n 32000
         ret -1
       end
       tot = add n 4
@@ -310,7 +334,7 @@ fn tls_hs_next -> i64 !hw
       have = call tg6 8
       d = add ha have
       s = add have n
-      if ugt s 12288
+      if ugt s 32768
         ret -1
       end
       call mem_copy d pa n
@@ -375,8 +399,9 @@ fn tls_client_hello host:i64 hn:i64 pub:i64 -> i64 !hw
   call tw8 32
   call rng_bytes ra 32
   call twn ra 32
-  call tw16 2
+  call tw16 4
   call tw16 0x1303
+  call tw16 0x1301
   call tw8 1
   call tw8 0
   ; extensions: length is patched at the end; remember the position
@@ -396,11 +421,19 @@ fn tls_client_hello host:i64 hn:i64 pub:i64 -> i64 !hw
   call tw16 4
   call tw16 2
   call tw16 0x001d
-  ; signature_algorithms: ed25519
+  ; signature_algorithms: ECDSA on P-256 and P-384, RSA-PSS and Ed25519 for the handshake; RSA PKCS #1 for certificates
   call tw16 13
-  call tw16 4
-  call tw16 2
+  call tw16 20
+  call tw16 18
+  call tw16 0x0403
+  call tw16 0x0503
   call tw16 0x0807
+  call tw16 0x0804
+  call tw16 0x0805
+  call tw16 0x0806
+  call tw16 0x0401
+  call tw16 0x0501
+  call tw16 0x0601
   ; supported_versions: TLS 1.3
   call tw16 43
   call tw16 3
@@ -432,6 +465,50 @@ fn tls_client_hello host:i64 hn:i64 pub:i64 -> i64 !hw
 endfn
 
 static TLSZ 64
+
+; CertificateVerify in chain mode: the signature (scheme sg, sl bytes at sig) over the 130 bytes at va, under the server's
+; key in TLSPK. The scheme must be one that was offered and must fit the kind of key (RFC 8446, 4.2.3).
+fn tls_cv_check sg:i64 sig:i64 sl:i64 va:i64 -> i64 !hw
+  kb = static TLSPK
+  ka = addr kb
+  kl = call tg6 17
+  if eq kl 0
+    ret 0
+  end
+  kind = call pk_set ka kl
+  how = 0
+  if eq sg 0x0807
+    if eq kind 1
+      how = 1
+    end
+  end
+  if eq sg 0x0403
+    if eq kind 3
+      how = 5
+    end
+  end
+  if eq sg 0x0503
+    if eq kind 4
+      how = 6
+    end
+  end
+  if eq kind 2
+    if eq sg 0x0804
+      how = 8
+    end
+    if eq sg 0x0805
+      how = 9
+    end
+    if eq sg 0x0806
+      how = 10
+    end
+  end
+  if eq how 0
+    ret 0
+  end
+  r = call pk_verify how sig sl va 130
+  ret r
+endfn
 
 ; offset of the 32-byte key of the Ed25519 SubjectPublicKeyInfo (OID 1.3.101.112 followed by BIT STRING 03 21 00)
 ; inside the n DER bytes at a, or -1
@@ -514,6 +591,8 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
   call ts6 5 0
   call ts6 6 0
   call ts6 8 0
+  call ts6 17 0
+  call ts6 18 0x1303
   eb = static TLSE
   ea = addr eb
   pub = add ea 32
@@ -559,9 +638,12 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
   o = add sidl 39
   cs = call pk16 ra o
   if ne cs 0x1303
-    call tls_fail 2
-    ret 0
+    if ne cs 0x1301
+      call tls_fail 2
+      ret 0
+    end
   end
+  call ts6 18 cs
   o = add o 3
   el = call pk16 ra o
   o = add o 2
@@ -671,15 +753,15 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
         ret 0
       end
       der = add ha doff
-      ko = call der_find_ed25519 der dl
-      if lt ko 0
-        call tls_fail 24
-        ret 0
-      end
-      kp = add der ko
-      call mem_copy peerk kp 32
       pinned = call tg6 9
       if ne pinned 0
+        ko = call der_find_ed25519 der dl
+        if lt ko 0
+          call tls_fail 24
+          ret 0
+        end
+        kp = add der ko
+        call mem_copy peerk kp 32
         same = call mem_eq pka peerk 32
         if eq same 0
           call tls_fail 34
@@ -697,11 +779,27 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
         ll3 = or ll3 q1
         ll3 = or ll3 q2
         lst = add ha eo
+        le = add eo ll3
+        if ugt le tot
+          call tls_fail 14
+          ret 0
+        end
         okc = call x509_chain lst ll3
         if eq okc 0
           call tls_fail 4
           ret 0
         end
+        ; the server's key outlives this message: the handshake buffer moves on
+        ska = call xg 0 17
+        skl = call xg 0 18
+        if ugt skl 704
+          call tls_fail 4
+          ret 0
+        end
+        kb2 = static TLSPK
+        ka2 = addr kb2
+        call mem_copy ka2 ska skl
+        call ts6 17 skl
       end
       peerkey_ok = 1
       call tls_hs_pop
@@ -711,13 +809,14 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
         call tls_fail 4
         ret 0
       end
-      sg = call pk16 ha 4
-      sl = call pk16 ha 6
-      if ne sg 0x0807
+      if ult ml 4
         call tls_fail 5
         ret 0
       end
-      if ne sl 64
+      sg = call pk16 ha 4
+      sl = call pk16 ha 6
+      sl4 = add sl 4
+      if ne sl4 ml
         call tls_fail 5
         ret 0
       end
@@ -732,7 +831,17 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
       v2 = add va 98
       call mem_copy v2 th 32
       sig = add ha 8
-      okv = call ed25519_verify sig va 130 peerk
+      okv = 0
+      pinned = call tg6 9
+      if ne pinned 0
+        if eq sg 0x0807
+          if eq sl 64
+            okv = call ed25519_verify sig va 130 peerk
+          end
+        end
+      else
+        okv = call tls_cv_check sg sig sl va
+      end
       if eq okv 0
         call tls_fail 5
         ret 0
@@ -814,7 +923,7 @@ endfn
 
 ; read up to mx bytes; waits up to ticks for the first record. Returns the count, 0 on timeout, -1 when closed.
 fn tls_recv dst:i64 mx:i64 ticks:i64 -> i64 !hw
-  t0 = call net_now
+  t0 = call tl_now
   loop
     pl = call tg6 4
     po = call tg6 5
@@ -837,16 +946,16 @@ fn tls_recv dst:i64 mx:i64 ticks:i64 -> i64 !hw
       ret -1
     end
     s = call tg6 0
-    av = call tcp_avail s
+    av = call tl_avail s
     if eq av 0
-      call net_poll
-      sst = call tcp_state s
+      call tl_poll
+      sst = call tl_state s
       if ne sst 2
         if ne sst 5
           ret -1
         end
       end
-      now = call net_now
+      now = call tl_now
       dt = sub now t0
       if ugt dt ticks
         ret 0
@@ -883,5 +992,5 @@ fn tls_close !hw
     call tls_send_record 21 xa 2 1
   end
   call ts6 1 3
-  call tcp_close s
+  call tl_close s
 endfn

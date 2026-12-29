@@ -10,12 +10,15 @@ mkdir -p build
 python3 kernel/gen.py > build/kgen.p
 python3 kernel/gen_usb.py > build/usbgen.p
 python3 kernel/gen_tls.py > build/tlsgen.p
+python3 kernel/gen_roots.py > build/rootsgen.p 2>/dev/null
 python3 kernel/gen_tlstest.py > build/tlsvec.p
 python3 tools/mkchime.py > build/chimegen.p
 python3 kernel/gen_smp.py > build/smpgen.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p
+# the ACPI interpreter, the battery and the power thread are written in compact P-Type
+for f in aml battery acpi; do python3 "${PTYPE:-../P-Language}/bin/p" op kernel/$f.p -o build/$f.p; done
 tools/build_svcs.sh
 PARTS=$(sed "s#^build/#build/#; t; s#^boot/#boot/#; t; s#^#kernel/#" kernel/PARTS)
 cat $PARTS | "$PC" > build/neos.bin

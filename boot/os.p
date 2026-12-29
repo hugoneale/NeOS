@@ -48,12 +48,122 @@ fn hw_line bdf:i64 id:i64 !hw
   call knl
 endfn
 
+; the wired chip of many current boards. The network service is starting it while the log is written: wait until the service
+; answers (the two ends of the cable need a few seconds to agree, and it asks the router for an address before it takes
+; questions), then say which version the chip is, its address, whether the cable has a link and whether a router gave an
+; address. On a real PC this line is the driver's first test.
+fn hw_r8125 bdf:i64 id:i64 !hw
+  k = 0
+  if eq id 0x812510ec
+    k = 1
+  end
+  if eq id 0x816210ec
+    k = 1
+  end
+  if eq k 0
+    ret
+  end
+  st = 0
+  t0 = call nc_now
+  loop
+    st = call nc_nic 9
+    if uge st 2
+      break
+    end
+    now = call nc_now
+    dt = sub now t0
+    if ugt dt 3000
+      break
+    end
+    call sched_sleep 20
+  end
+  call pr_HW_R25
+  if ult st 2
+    call pr_HW_R25WAIT
+    call knl
+    ret
+  end
+  xv = call nc_nic 10
+  x = and xv 0xfff
+  if uge st 16
+    call pr_HW_R25FAIL
+    e = sub st 16
+    call kdec e
+    if ne x 0
+      call putc 44
+      call putc 32
+      call pr_HW_R25VER
+      call khex x 3
+    end
+    call knl
+    ret
+  end
+  call pr_HW_R25VER
+  call khex x 3
+  b8 = shr xv 16
+  if ne b8 0
+    call pr_HW_R25B
+  end
+  call pr_HW_R25MAC
+  mac = call nc_nic 2
+  for i 0 6
+    sh = shl i 3
+    b = shr mac sh
+    b = and b 255
+    call khex b 2
+    if lt i 5
+      call putc 58
+    end
+  end
+  call knl
+  call pr_HW_R25
+  ip = 0
+  ok = call nc_get 4
+  if uge ok 2
+    ip = call nc_get 0
+  end
+  up = call nc_nic 1
+  if eq up 0
+    call pr_HW_R25DN
+    call knl
+    ret
+  end
+  call pr_HW_R25UP
+  ; the link may have come after the service gave up asking: ask once more
+  if eq ip 0
+    r = call nc_lease
+    ok = call nc_get 4
+    if uge ok 2
+      ip = call nc_get 0
+    end
+  end
+  if eq ip 0
+    call pr_HW_R25NOIP
+  else
+    call pr_HW_R25IP
+    for i 0 4
+      sh = sub 3 i
+      sh = shl sh 3
+      o = shr ip sh
+      o = and o 255
+      call kdec o
+      if lt i 3
+        call putc 46
+      end
+    end
+  end
+  call knl
+endfn
+
 ; `bootlog`: what the PC has and what NeOS found, left on the screen until a key comes (which also shows that the keyboard works)
 fn hw_report !hw
   on = call scl_get 0
   if eq on 0
     ret
   end
+  ; the list is printed in one piece: a service that starts on another processor meanwhile says so on the same line of
+  ; output, and its words must not land in the middle of one of these (tests/test_realpc.py counts the lines)
+  hf = call irq_save
   call knl
   call pr_HW_HEAD
   call knl
@@ -98,6 +208,7 @@ fn hw_report !hw
     if eq top 2
       call pr_HW_NET
       call hw_line bdf id
+      call hw_r8125 bdf id
     end
     if eq mid 0x0c03
       call pr_HW_USBC
@@ -118,6 +229,7 @@ fn hw_report !hw
   call knl
   call pr_HW_KEY
   call knl
+  call irq_restore hf
   ; what was typed before now does not count
   loop
     k = call kbd_read
@@ -200,6 +312,9 @@ fn os_kernel_init !hw
   t = call thread_create nte 0 1
   ot = static OSTH
   st64 ot 1 t
+  ; power: the PC's ACPI tables, battery, lid, power button, sleep (kernel/acpi.p)
+  nte = fnaddr acpi_thread
+  t = call thread_create nte 0 2
   ; the watcher of the services
   nte = fnaddr svc_thread
   t = call thread_create nte 0 1
@@ -405,9 +520,11 @@ fn net_thread arg:i64 !hw
     ; a change of the network's state on the debug console: '~' and the state
     was = ld64 n 0
     if ne s was
+      mf = call irq_save
       outb 0xe9 126
       c = add s 48
       outb 0xe9 c
+      call irq_restore mf
     end
     st64 n 0 s
     e = call nc_epoch
@@ -416,6 +533,7 @@ fn net_thread arg:i64 !hw
       call ln_lost
     end
     ; paired devices; without any it only looks at a few words
+    call web_round
     r = call ln_round
     w = 50
     if ne r 0
@@ -448,6 +566,10 @@ fn panic_keep k:buf !hw
     g = static GDEV
     gd = ld64 g 0
     gk = call blk_kind gd
+    ; a USB drive needs the USB thread and the scheduler, and a stopped kernel has neither: nothing is kept there
+    if eq gk 7
+      ret
+    end
     if eq gk 6
       ; not in Bedrock, where every write is refused
       ro = static RO
@@ -481,4 +603,62 @@ fn kstop_take dst:buf -> i64 !hw
   end
   r = call ata_write KSTOP_LBA z
   ret 1
+endfn
+
+; ---------------------------------------------------------------- sleep
+; The screen goes dark and this thread, which draws the desktop and moves everything on it, stops until a key, the pointer's
+; button, the power button or the opening lid. Everything open was saved first. The account's sign-in screen is what shows
+; afterwards (shell/input.p power_do 3 put it there). The other threads go on: the network keeps its address, a download goes on.
+fn os_sleep !hw
+  call pst_final
+  call gpu_leave 0
+  fb = static FB
+  n = len fb
+  n = shr n 3
+  for i 0 n
+    st64 fb i 0
+  end
+  call present fb
+  call putc 122
+  call pw_set PW_SLEEP 2
+  t0 = call ticks_now
+  why = 0
+  m = static MST
+  bt = 0
+  loop
+    call sched_sleep 5
+    k = call kbd_poll
+    bt = ld64 m M_BT
+    now = call ticks_now
+    d = sub now t0
+    ; the key that sent the machine to sleep is still going up: nothing counts for the first half second
+    if uge d 50
+      if ne k 0
+        why = 1
+      end
+      if ne bt 0
+        why = 2
+      end
+    end
+    s = call pw_get PW_SLEEP
+    if eq s 3
+      why = call pw_get PW_WHY
+    end
+    if ne why 0
+      break
+    end
+  end
+  call pw_set PW_WHY why
+  call pw_set PW_SLEEP 0
+  x = call pw_get PW_SLEEPS
+  x = add x 1
+  call pw_set PW_SLEEPS x
+  ; the button that woke it is not a click on what lies under the pointer
+  st64 m M_PB bt
+  w = call gget G_W
+  h = call gget G_H
+  call video_mode w h
+  call sset S_FULL 1
+  call sset S_FORCE 1
+  call putc 90
 endfn
