@@ -940,3 +940,5 @@ CI_T_NONE|no job has run yet
 CI_T_STEP|step
 CI_T_OF|of
 SVC_FAIL|Ending the network service and leaving it down, as after five ends in a minute.
+RP_K_FN|\nfunction: 
+RP_K_CNAMES|\ncalled from, by name:

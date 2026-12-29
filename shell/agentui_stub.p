@@ -167,6 +167,15 @@ endfn
 fn aw_svc_want i:i64 -> i64
   ret 0
 endfn
+fn aq_sym_once lo:i64 hi:i64 w0:i64 w1:i64
+endfn
+fn aq_stop_set kind:i64 code:i64 err:i64 rip:i64 cr2:i64
+endfn
+fn aq_stop_caller x:i64
+endfn
+fn aq_rpt_take dst:buf -> i64
+  ret 0
+endfn
 fn agc_marks -> i64
   ret 0
 endfn
