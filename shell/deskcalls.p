@@ -185,8 +185,9 @@ fn ud_ss_put k:i64 v:i64
 endfn
 
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
-; switches its commands are: end a service by a fault of its own (for testing), take the network's driver out or load it, look for
-; an update, and clear what an update or a fetch left once it has been read. Nothing else, and no other value
+; switches its commands are: end a service by a fault of its own (for testing), take the network's driver out or load it, tie the
+; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
+; and no other value
 const MAY_TERM 2048
 fn ud_sys_set pid:i64 k:i64 v:i64
   if k == SYS_SNDGO
@@ -205,6 +206,14 @@ fn ud_sys_set pid:i64 k:i64 v:i64
     end
   end
   if k == SYS_MODCMD
+    if v >= 1
+      if v <= 2
+        sys_set(k, v)
+      end
+    end
+  end
+  ; tie the drive to this PC's TPM, or undo that: both happen at the next start (boot/main.p)
+  if k == SYS_TPMGO
     if v >= 1
       if v <= 2
         sys_set(k, v)
