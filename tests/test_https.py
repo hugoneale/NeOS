@@ -234,7 +234,9 @@ def root_cases():
                                                            '1.2.840.10045.4.3.2', '1.2.840.10045.4.3.3', '1.2.840.10045.4.3.4')
         known = ('2.5.29.17', '2.5.29.19', '2.5.29.15', '2.5.29.37')
         okext = all(not e.critical or e.oid.dotted_string in known for e in c.extensions)
-        okdate = c.not_valid_before_utc <= now <= c.not_valid_after_utc
+        # an older cryptography package gives these without a time zone, and they are UTC
+        utc = lambda t: t.replace(tzinfo=datetime.timezone.utc)
+        okdate = utc(c.not_valid_before) <= now <= utc(c.not_valid_after)
         okv = c.version == x509.Version.v3
         cs.append((101, cert_list([der]), b'', b''))
         names.append(c.subject.rfc4514_string()[:70])
