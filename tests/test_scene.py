@@ -72,7 +72,7 @@ m, b = made(low, R(48))
 case('at the lowest level the lamp is nearly still', read(low, 24, LEVEL) == 0 and 3 <= m <= 5, '%d made in 48' % m)
 case('the level can be given back to the machine', read(low + ['Z 0 0', 'Z 10 300'], 24, LEVEL) == 1)
 
-# a picture that is laid back is the picture that was made: only the bubbles differ
+# a picture that is laid back is the picture that was made
 def frames(cmds, n):
     data = ASSETS + ('\n'.join(shot.login() + cmds + ['S'] * n) + '\n').encode()
     out = subprocess.run(['build/neos-sim'], input=data, capture_output=True).stdout

@@ -9,6 +9,10 @@ const LV_W 960
 const LV_H 540
 const LV_PX 518400
 const LV_B 7
+; the soda's edge is this soft (16384 is the room's radius): the ways of the baked glass are a little rough there
+const LV_SOFT 700
+; and the bright line where the surface meets the glass is this wide
+const LV_RIM 520
 static LVK 8294400
 static LVS 8294400
 ; LVN: the glass with air in it (1920 x 1080), shown where no soda lies behind the glass
@@ -19,7 +23,6 @@ static LVI 2073600
 static LVX 8640
 static LVF 131072
 static LVT 9728
-static LVB 256
 static LVC 256
 ; LVM: the finished picture before it moves, and a row to spare. LVE: how far each column of the screen moves, and how free it is.
 ; LVG: first and last place in each row that the moving glass can reach. LVU: shares of two pixels for each 1/256 between them
@@ -33,7 +36,7 @@ static LVU 512
 ; how much of the pixel is glass (3 bits) and the share of its light that comes from in front of the lava (5 bits).
 ; LVR: the lava as last lit, 960 x 540, top byte: how much green and blue it takes. LVL: the same, mixed with its neighbours where a way breaks off.
 ; LVI: numbers of the pixels with lava, in four lots. LVX: first and last of them in each row. LVF: the lava between its last two
-; steps, 32 bits a cell: thickness (16384 is full), warmth on top. LVT: tables. LVB: bubbles (x, y, radius).
+; steps, 32 bits a cell: thickness (16384 is full), warmth on top. LVT: tables.
 ; LVC cells: 0 everything is ready, 1 the lot to light next, 2 the clock at the last picture, 3 is 4 once a picture with a stopped clock is complete, 4..8 where the lots start,
 ; 9 place in the packed numbers (half bytes), 10 place in the glass runs, 11 pixels left of this one, 12 its value,
 ; 13 whether the next picture lights (1) or lays over (0)
@@ -243,7 +246,7 @@ fn lv_still
   g = static LVK
   s = static LVS
   dry = static LVN
-  lv_tint(0xff6b5d, 256)
+  lv_tint(0xff5a4e, 420)
   if night != 0
     ; the glass as it is path traced in the room at night, lit from behind
     lv_unpack(10, s, (1920 << 16) | 1080, 0)
@@ -418,6 +421,9 @@ fn lv_at m:i64 n:i64 -> i64
   got = 0
   shine = 0
   fa = 0
+  sa = 0
+  deep = 0
+  rim = 0
   for k 0 4
     uu = (u + du * k / 3) & 0xffff
     vv = v + (v1 - v) * k / 3
@@ -426,22 +432,29 @@ fn lv_at m:i64 n:i64 -> i64
     uw = wa + (wb - wa) * k / 3
     c = lv_look(ob, uu, (vv * uw - ww * uv) / 127)
     f = (c & 0xffff) * 2 - 16384 - (vv * uv + ww * uw) * 4 / 127
+    sb = clamp(f + LV_SOFT, 0, LV_SOFT * 2)
+    deep = deep + clamp(f, 0, 12000)
+    if k == 0
+      rim = imax(LV_RIM - iabs(f), 0) * 3
+    end
+    if k == 3
+      rim = rim + imax(LV_RIM - iabs(f), 0)
+    end
     if k > 0
+      sm = clamp((fa + f) / 2 + LV_SOFT, 0, LV_SOFT * 2)
+      got = got + (sa + sm * 4 + sb) * 27307 / (LV_SOFT * 12)
       if fa > 0
-        if f > 0
-          got = got + 27307
-        else
-          got = got + fa * 27307 / (fa - f)
+        if f <= 0
           shine = shine + imin(imin(fa, 0 - f), 512) * 20 / 512
         end
       else
         if f > 0
-          got = got + f * 27307 / (f - fa)
           ; the look meets the surface from above: the light of the room lies on it
           shine = shine + imin(imin(f, 0 - fa), 512) * 34 / 512
         end
       end
     end
+    sa = sb
     fa = f
   end
   shine = imin(shine, 40)
@@ -455,14 +468,18 @@ fn lv_at m:i64 n:i64 -> i64
   a = q.u16[h]
   b = q.u16[256 + h]
   e = q.u16[512 + h]
-  ; the light soda sends itself, in its own colour, after the roll-off of bright light
-  own = 256
+  ; the light soda sends itself, in its own colour, after the roll-off of bright light. The room's light comes in through the
+  ; surface, so soda just under it is bright and the depths are darker: 316 of 256 at the top, 190 far below
+  own = 316 - deep * 126 / 48000
+  ; where the surface meets the glass it climbs a little and catches the light: a fine bright line, the nearer wall the brighter
+  shine = shine + rim * 26 / LV_RIM
   cc = static LVC
   if cc.u64[14] != 0
     ; at night the room gives the soda little light to send on; what it shows comes through it from the lamp behind
-    own = 70
+    own = own * 70 / 256
     shine = shine / 3
   end
+  shine = imin(shine, 110)
   r = (q.u16[768] * a * own >> 16) + shine
   g = (q.u16[769] * b * own >> 16) + (shine * (510 - b) * 242 >> 17)
   bb = (q.u16[770] * e * own >> 16) + (shine * (510 - e) * 240 >> 17)
@@ -545,6 +562,23 @@ fn lv_light_lot p:i64
     r.u32[i] = v
   end
 endfn
+; the light of pixel i mixed with the eight around it, k pixels away: 4 of its own, 2 of each beside, 1 of each corner, of 16
+fn lv_soft i:i64 k:i64 -> i64
+  r = static LVR
+  x = 0
+  y = 0
+  i = clamp(i, LV_W * 2 + 2, LV_PX - LV_W * 2 - 3)
+  for dy 0 3
+    o = i + (dy - 1) * k * LV_W
+    wy = 2 - iabs(dy - 1)
+    a = r.u32[o - k]
+    b = r.u32[o]
+    c = r.u32[o + k]
+    x = x + ((a & 0xff00ff) + (b & 0xff00ff) * 2 + (c & 0xff00ff)) * wy
+    y = y + ((a >> 8 & 0xff00ff) + (b >> 8 & 0xff00ff) * 2 + (c >> 8 & 0xff00ff)) * wy
+  end
+  ret (x >> 4 & 0xff00ff) | (y >> 4 & 0xff00ff) << 8
+endfn
 ; from the light of lot p to its picture; the lots around it are to be lit before
 fn lv_mix_lot p:i64
   c = static LVC
@@ -558,15 +592,12 @@ fn lv_mix_lot p:i64
     b0 = i & 1
     i = i >> 1
     v = r.u32[i]
+    ; a quarter of its own light, an eighth of each neighbour beside it and a sixteenth of each at a corner: no stairs
+    v = lv_soft(i, 1)
     if b0 != 0
-      ; half of its own light and an eighth of each neighbour's: no stairs
-      m = r.u32[i - 1]
-      n = r.u32[i + 1]
-      h = r.u32[i - LV_W]
-      e = r.u32[i + LV_W]
-      x = (v & 0xff00ff) * 4 + (m & 0xff00ff) + (n & 0xff00ff) + (h & 0xff00ff) + (e & 0xff00ff)
-      y = (v >> 8 & 0xff00ff) * 4 + (m >> 8 & 0xff00ff) + (n >> 8 & 0xff00ff) + (h >> 8 & 0xff00ff) + (e >> 8 & 0xff00ff)
-      v = (x >> 3 & 0xff00ff) | (y >> 3 & 0xff00ff) << 8
+      ; where the look breaks off the ways are rough: the same again from two pixels away, and half of each
+      n = lv_soft(i, 2)
+      v = ((v & 0xff00ff) + (n & 0xff00ff) >> 1 & 0xff00ff) | ((v >> 8 & 0xff00ff) + (n >> 8 & 0xff00ff) >> 1 & 0xff00ff) << 8
     end
     d.u32[i] = v
   end
@@ -645,7 +676,7 @@ fn lv_reach
 endfn
 
 ; the lamp on the screen. A new picture of it is worked out only when shell/scene.p says one is due; otherwise the last one is laid
-; back. The bubbles are small and drift in every frame
+; back
 fn lv_draw fb:buf ms:i64
   if sc_due(ms) != 0
     lv_paint(fb, ms)
@@ -700,8 +731,6 @@ fn lv_work ms:i64 -> i64
     for y 0 1080
       lv_row(y)
     end
-    mm = static LVM
-    lv_bubbles(mm, 0)
   end
   ret lay
 endfn
@@ -883,115 +912,6 @@ fn lv_add a:i64 b:i64 -> i64
   ret rb | g
 endfn
 
-; the bubbles in the soda (shell/soda.p), into the kept picture m before it floats: each a small ball of gas, darker at its rim
-; where the look glances off it, with the lamp of the room as a glint
-fn lv_bubbles m:buf card:i64
-  c = static SDB
-  p = static SDP
-  g = static LVK
-  for j 0 SD_NB
-    o = j * 8
-    if c.u64[o] != 0
-      ob = c.u64[o] - 1
-      u = c.u64[o + 1]
-      v = c.u64[o + 2]
-      rr = c.u64[o + 4]
-      i = ob * 512 + (u >> 15 & 511)
-      k = ob * 512 + ((u >> 15) + 1 & 511)
-      f = u >> 7 & 255
-      if p.u64[i * 4 + 2] * p.u64[i * 4 + 2] + p.u64[i * 4 + 3] * p.u64[i * 4 + 3] != 0
-        ax = p.u64[i * 4]
-        ay = p.u64[i * 4 + 1]
-        kx = p.u64[i * 4 + 2]
-        ky = p.u64[i * 4 + 3]
-        bx = p.u64[k * 4]
-        by = p.u64[k * 4 + 1]
-        if p.u64[k * 4 + 2] * p.u64[k * 4 + 2] + p.u64[k * 4 + 3] * p.u64[k * 4 + 3] != 0
-          if iabs(bx - ax) + iabs(by - ay) < 640
-            ax = ax + (bx - ax) * f / 256
-            ay = ay + (by - ay) * f / 256
-          end
-        end
-        cx = ax + v * kx / 4096
-        cy = ay + v * ky / 4096
-        r = clamp(isqrt(kx * kx + ky * ky) * rr / 4096, 20, 240)
-        ; in sight only where the look at its middle enters this tube near this place
-        hx = clamp(cx / 32, 0, LV_W - 1)
-        hy = clamp(cy / 32, 0, LV_H - 1)
-        n = g.u32[LV_PX + hy * LV_W + hx]
-        mm = g.u32[hy * LV_W + hx]
-        du = ((mm & 0xffff) - (u >> 8) + 32768 & 0xffff) - 32768
-        if (n >> 24 & 127) != 0
-          if n >> 31 == ob
-            if iabs(du) < 2600
-              if card != 0
-                ; a card draws them itself, over the glass: middle in quarters of a pixel of this screen
-                gq_bubble(cx / 4 - (1920 - gget(G_W)) * 2, cy / 4 - (1080 - gget(G_H)) * 2, imax((r + 8) / 16, 2))
-              else
-                lv_bubble(m, cx, cy, r)
-              end
-            end
-          end
-        end
-      end
-    end
-  end
-endfn
-; one bubble: middle and radius, 16 is a pixel
-fn lv_bubble m:buf cx:i64 cy:i64 r:i64
-  g = static LVK
-  ya = clamp((cy - r) / 16 - 1, 0, 1080)
-  yb = clamp((cy + r) / 16 + 2, ya, 1080)
-  xa = clamp((cx - r) / 16 - 1, 0, 1920)
-  xb = clamp((cx + r) / 16 + 2, xa, 1920)
-  for y ya yb
-    ny = (y * 16 + 8 - cy) * 4096 / r
-    for x xa xb
-      nx = (x * 16 + 8 - cx) * 4096 / r
-      d = (nx * nx + ny * ny) >> 12
-      if d < 4096
-        ; only on pixels that look into the room
-        if (g.u32[LV_PX + (y >> 1) * LV_W + (x >> 1)] >> 24 & 127) != 0
-          k = y * 1920 + x
-          e = m.u32[k]
-          ; a ball of gas in soda, as the light really goes (soda 1.34, gas 1): a look that meets it at the share d of its
-          ; radius (squared, 4096 is the rim) passes through while 1.34 times the sine of its angle stays under 1, and comes out
-          ; turned away from the middle, the more the nearer the rim: the gas is a lens that spreads the light, so the ball
-          ; shows what lies behind it small and upright. Past that share (.557) the look is thrown back whole, as from a
-          ; mirror: the outer ring shows the room, bright where it looks up and dark where it looks down into the soda
-          q = e
-          if d < 2281
-            t = d * 4096 / 2281
-            t = t * t >> 12
-            far = 2867 + (t * t >> 12) * 3
-            sx = clamp(x + nx * r / 4096 * far / 65536, 0, 1919)
-            sy = clamp(y + ny * r / 4096 * far / 65536, 0, 1079)
-            q = m.u32[sy * 1920 + sx]
-            ; a little of the light is thrown back at the skin on the way in and out, more towards the ring
-            q = mix(q, 0xfff6f3, 20 + (t * 90 >> 12))
-          else
-            ; the mirror ring: which way the look goes after it, up (4096) or down
-            rho = isqrt(d * 4096)
-            up = 0 - ny * 4096 / imax(rho, 1)
-            turn = isqrt(imax(4096 - d, 0) * 4096)
-            up = up * turn / 4096 * 2
-            q = mix(e, 0x9a3c38, 150)
-            if up > 0
-              q = mix(q, 0xffffff, imin(up * 250 / 4096, 250))
-            end
-          end
-          ; the lamp of the room, small and sharp on the skin
-          ax = nx + 1434
-          ay = ny + 1720
-          hl = imax(4096 - (ax * ax + ay * ay) * 40 / 4096, 0) * 255 >> 12
-          q = mix(q, 0xffffff, hl)
-          edge = imin((4096 - d) / 3, 256)
-          m.u32[k] = mix(e, q, edge)
-        end
-      end
-    end
-  end
-endfn
 
 ; ---------------------------------------------------------------- with a GPU: rows y0 and below
 fn lv_draw_gpu ms:i64 y0:i64

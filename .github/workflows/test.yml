@@ -22,6 +22,7 @@ jobs:
           - {name: signed, run: "tools/build-iso.sh > /dev/null && python3 tests/test_signed.py"}
           - {name: slots, run: "tools/build-iso.sh > /dev/null && python3 tests/test_slots.py"}
           - {name: repair, run: "tools/build-iso.sh > /dev/null && python3 tests/test_repair.py"}
+          - {name: tpm, run: "tools/build-iso.sh > /dev/null && python3 tests/test_tpm.py"}
           - {name: update, run: "tools/build-iso.sh > /dev/null && python3 tests/test_update.py"}
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
           - {name: wipe, run: "python3 tests/test_wipe.py"}

@@ -38,7 +38,7 @@ outside such a function, because the card would not know.
 ## Soda Fluid
 
 The background is one strip of thick clear glass, twisted from the left of the screen to the right, standing still in a pale room. It
-is part filled with soda that runs through it, with bubbles rising in it.
+is part filled with soda that runs through it.
 
 **The glass** is path traced once, off line, in Blender's Cycles (`tools/soda3d/glass.py`), three ways: with air in it, full of
 clear soda, and full of soda that lets no light through, which is the light that reaches the eye without passing through soda.
@@ -49,7 +49,7 @@ clear soda, and full of soda that lets no light through, which is the light that
 side across it, each on its own piece of the glass floor. A step is the shallow water equations in the form with local inertia
 (Bates, Horritt and Fewtrell 2010), along the strip and across it: the flow follows the slope of the surface, the slope of the
 strip and a pump that does not push evenly, against friction that grows as the stream gets shallow. So the soda sloshes from side to
-side, waves run both ways, and a burst bubble leaves a hollow with a ring round it. What leaves a column enters the next, so the
+side and waves run both ways. What leaves a column enters the next, so the
 amount is the same to the last bit; a column under the glass roof pushes back harder, as in pipe flow. One step for a picture of the
 soda every 48 ms, and what is shown lies between the last two pictures.
 
@@ -59,11 +59,15 @@ soda the pixel is the glass with air in it. Where it does, it is the light that 
 less what the soda holds back over that length (Beer and Lambert), plus a little light of the soda's own. `lv_tint(colour, strength)`
 sets what the soda holds back: its brightest part passes almost freely, the others the less the weaker they are in the colour.
 
-**The bubbles.** Gas comes out at fixed places on the glass, each sending a string of bubbles. A bubble rises in the cut of the strip
-and up the strip where it climbs, faster the larger it is, is carried by the stream, wavers as it rises, joins one it touches (volumes
-add), rests under the surface and bursts. It is drawn as a ball of gas in soda (1 against 1.34): a look that meets it near the middle
-passes through and comes out turned away from the middle, so the ball shows what lies behind it small and upright; past .75 of
-the radius the look is thrown back whole, and the ring shows the room, bright above and dark below.
+Four things make it read as a liquid and not as paint. The dye is strong (strength 420), so thin soda is pale and deep soda is a
+full red. The room's light enters through the surface, so soda just under it sends on more light than soda far below (`own` in
+`lv_at`): the body has a top and a depth. Where the surface meets the glass a fine bright line runs along it (`LV_RIM`), brighter on
+the nearer wall. And the edge of the soda is soft over a small height (`LV_SOFT`), and the lit picture is mixed with the pixels
+around it, twice as widely where the glass breaks the view (`lv_soft`): the baked ways are rough there, and without this the soda's
+outline looked torn.
+
+**No bubbles.** The soda had bubbles of gas rising in it. They are taken out: drawn this small they did not look real, and they made
+the picture restless. The soda is still, clear liquid, and what moves is its surface.
 
 **At night.** The asset holds a second traced set (`tools/soda3d/glass_night`, `NIGHT=1 BACK=10` in `render.py`): the same glass in a
 dark room under cool lamps, with one lamp behind the strip that the camera does not see, so the soda glows where the light passes
@@ -79,8 +83,7 @@ that path traces its result (`render.py`): about 0.4 s a step and 30 s a picture
 takes 36 ms on one core, so it does not run on the desktop. Against it the live picture is simpler in these ways. The soda's moving
 surface does not bend the light: a pixel is either the glass with air or the glass full of soda, mixed where the soda is thin. The
 soda is a layer with a height in each column: it cannot fold over, splash or let go of drops. Along the strip the weight is taken
-much weaker than across it, and the waves run slower than in a real glass of this size. A bubble does not push the soda as it rises,
-only as it bursts, and what it shows behind it is taken from the finished picture, not traced.
+much weaker than across it, and the waves run slower than in a real glass of this size.
 
 Without a card: about 39 ms of processor time a frame on the empty desktop at 1920 x 1080 in the simulator.
 

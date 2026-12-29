@@ -80,6 +80,15 @@ class Q:
             self.key(*(names.get(ch) or (['shift', ch.lower()] if ch.isupper() else [ch])))
             self.wait_for('k', n); time.sleep(gap)
 
+    def terminal(self, wait=25):
+        """Super+T, then wait until the Terminal's program runs: each start of a program is u1 on the debug console
+        (shell/usrwin.p). On an image where the Terminal is not a program nothing comes, and this goes on after `wait` seconds"""
+        n = self.count('u1'); t0 = time.time()
+        self.key('meta_l', 't')
+        while time.time() - t0 < wait and self.count('u1') == n: time.sleep(0.2)
+        time.sleep(max(3 - (time.time() - t0), 0) + 2)          # the window settles into its place and the program draws
+        self.press('esc', settle=1)
+
     def sign_in(self, password, timeout=90):
         """at the sign-in screen: type it and wait for the desktop. Checking a password takes seconds on a slow machine"""
         n = self.count('g2'); self.typ(password); self.press('ret'); self.wait_for('g2', n + 1, timeout); time.sleep(3)

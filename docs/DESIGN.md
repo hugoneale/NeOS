@@ -16,7 +16,7 @@ and Marble gold, which can still be chosen in Personalise. Lava plasma is gone: 
 and start-up stand in the soda room whatever the theme.
 Layout, spacing, type sizes, components, words and accessibility rules below do not change.
 
-**What it should feel like.** A pale, quiet room with one piece of thick clear glass in it, part filled with pink soda whose bubbles rise.
+**What it should feel like.** A pale, quiet room with one piece of thick clear glass in it, part filled with pink soda that moves slowly.
 Everything in front is light pink frost with dark ink. Nothing is dark except the words.
 
 ### The background
@@ -26,10 +26,9 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 | shape | the NeOS infinity knot as a tube of thick clear glass, standing still |
 | glass | clear, no tint, index 1.5, wall about a quarter to a third of the tube radius; light bends at every surface (Snell), reflects by Fresnel, and total inner reflection is kept |
 | soda | translucent coral, about #F08078 where deep and paler where thin; index 1.33; it fills the tube to a level a little over half the knot's height, with a free surface |
-| bubbles | small spheres in the soda, most under 6 px, a few up to 14 px on a 1080 screen; they rise, and mirror the room at glancing angles |
 | room | wall #F7E0DE with a lighter pool behind the knot, floor a shade deeper with faint rings, a soft shadow and a pink light patch under the glass |
 | light | soft white from the upper left and above; darker cards out of view at both sides, so the glass has edges |
-| effort | the glass is traced once and kept; each frame only the soda and bubbles are added up. Under a solid window nothing is drawn (section 10) |
+| effort | the glass is traced once and kept; each frame only the soda is added up. Under a solid window nothing is drawn (section 10) |
 
 ### Frost and colour
 

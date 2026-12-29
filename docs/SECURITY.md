@@ -141,6 +141,41 @@ on BIOS and UEFI, the old password opens it and the account made before signs in
 What it does not do: it trusts the disc (a repair with a forged disc is an installation of the forger's system, as any start from a forged
 disc is), and it replaces both slots at once, so it is for a drive that does not start, not a way to try a new version.
 
+### The drive tied to this PC's TPM
+
+The signed start stops a changed system file. On a PC with Secure Boot off, somebody who can write to the drive can still replace the boot
+loader itself, and the drive's password would open the drive for whatever that one starts. A TPM closes that. It is off until the owner
+types `tpm on` in Terminal, and needs a TPM 2.0 and a PC that starts through UEFI.
+
+- **Two halves.** With it on, the key that opens the drive is made from the password and from a secret the TPM holds. Neither is enough
+  alone. A copy of the drive cannot be opened by guessing the password somewhere else, and the PC does not open without the password.
+- **Only after an unchanged start.** The firmware measures the boot loader it starts (PCR 4) and the state of Secure Boot (PCR 7) into the
+  TPM, and the TPM gives its secret only when both are as they were. The boot loader starts nothing without NeOS's signature, so these two
+  stand for the whole start. An update of NeOS replaces the system file, not the boot loader, so nothing has to be sealed again after it.
+- **Once in a start.** When the drive is open NeOS closes PCR 4 (`tpm_close`): nothing that runs later gets the secret out again.
+- **When something changed,** the right password is answered with "The start of this PC was changed. Type the recovery key." The recovery
+  key does not go through the TPM. It opens the drive, asks for a new password and lets the TPM go; `tpm on` ties the drive to the start as
+  it is then. That is why `tpm on` asks for a recovery key first, and why Settings does not remove the key while the TPM is in use.
+- **Asked now, done at the next start.** Both `tpm on` and `tpm off` need the password's key, so they happen when it is next typed. The
+  request waits in the drive's header under a seal made with the drive's own key, so somebody who can only write to the drive cannot ask.
+  Before the header is changed, NeOS gets the secret back from the TPM once; a TPM that cannot do it changes nothing.
+
+`tests/test_tpm.py` does this on UEFI firmware with an emulated TPM, for both kinds of interface (TIS and CRB): the password alone gives an
+independent reader of the header the wrong key; a boot loader with one changed letter, the drive in another PC and in a PC without a TPM
+are refused; the other system slot opens; a forged request to let go is not obeyed; the recovery key and `tpm off` give the drive back.
+
+What to know before turning it on:
+
+- **A firmware update, a change to Secure Boot, putting NeOS back from a newer disc, or a start from another drive first** can change the
+  measurements. Then the recovery key is needed. Type `tpm off` and restart before doing any of these on purpose.
+- **It proves the start to the drive, not to the owner.** A copied password screen on a changed boot loader can still collect the password;
+  it is of no use on a copy of the drive, but it is to somebody who takes the PC too.
+- **A header copied before `tpm on`** still opens with the password alone. The drive's key itself is not changed by turning it on.
+- **A separate TPM chip talks to the processor over wires that can be listened to.** Somebody with the PC open could read the TPM's half;
+  the password's half is still missing. TPMs inside the processor have no such wires.
+- **Some PCs' TPMs are not reached:** those whose firmware wants to be called for each command (start methods other than 6 and 7).
+- It has run on an emulated TPM only, never on a real one.
+
 ### Turning Secure Boot on
 
 NeOS is not signed by Microsoft, so a PC as delivered refuses it while Secure Boot is on. The owner makes NeOS trusted on their own PC:
@@ -174,8 +209,8 @@ with, an Ed25519 key that NeOS checks an update with, and another that it checks
   write an older one (above); a counter GRUB cannot be made to forget needs the TPM (step 6).
 - **RSA is not safe against a large quantum computer.** GRUB can check nothing else today. A forged signature needs such a computer at the time of
   the attack, so nothing recorded now is at risk later. The design document's ML-DSA is for the update format (step 2), which NeOS checks itself.
-- **Proof to the owner.** The password screen cannot show that the start was checked: a changed system would show the same. A TPM that releases
-  the drive key only to an unchanged start is the answer (roadmap 4.7).
+- **Proof to the owner.** The password screen cannot show that the start was checked: a changed system would show the same. The TPM can keep the
+  drive shut after a changed start (above), but it does not tell the owner that before the password is typed.
 - **Real hardware.** All of this ran in QEMU with OVMF. Firmware set-up screens differ from maker to maker.
 
 ## What is next, in order of risk
@@ -187,7 +222,7 @@ with, an Ed25519 key that NeOS checks an update with, and another that it checks
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). **One routine checks memory handed in by a program** (`urange` in `kernel/proc.p`, asked by `ucopy_in` and `ucopy_out` in `kernel/usrv.p`, which every call that copies goes through, `write` included): the range must lie wholly in the program's half, must not wrap, and must fit the kernel's own buffer; `user/tricks.p` tries thirteen ways round it in `tests/test_kernel.py`. **A program's stack and its memory from mmap start at a random page**, 14 bits each, new at every start. Still open: the program's code and the kernel itself lie at fixed addresses, because the compiler makes code for one address; moving them needs position-independent code from P-Type first |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
 | 5 | Recovery: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done. By NeOS itself when one slot is damaged: done (`upd_heal`, `tests/test_update.py`).** Open: with both slots damaged, start Bedrock from the drive instead of only saying so | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
-| 6 | TPM: the drive key bound to an unchanged start, and the start-up screen able to prove it | Closes the gap that is left on PCs where Secure Boot can be turned off | a changed GRUB cannot unlock the drive even with the right password typed |
+| 6 | TPM: the drive key bound to an unchanged start, and the start-up screen able to prove it. **The key: done, off unless the owner turns it on (`tests/test_tpm.py`).** Open: proof to the owner, a real TPM, and a counter against putting an older signed system back | Closes the gap that is left on PCs where Secure Boot can be turned off | a changed GRUB cannot unlock the drive even with the right password typed |
 | 7 | A review of NeSecure and the crypto by someone outside | Everything here was written and checked by the same hands | their report |
 
 Steps 3 and 4 touch the kernel and the drivers, which the real-hardware work is changing too: each is agreed with that work before it starts.

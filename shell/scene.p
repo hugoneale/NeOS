@@ -20,7 +20,7 @@
 ;                                                                           19 clock units in a real ms, 1/16
 ;                                                                           20 clock at the last frame, 21 keep the picture
 static SCENE 8192
-; the wallpaper as it was last worked out, before the bubbles
+; the wallpaper as it was last worked out
 static SCENEW 8294400
 ; the painting in cells 32 pixels wide and 4 high: 60 across, a word a row
 const SN_CW 32

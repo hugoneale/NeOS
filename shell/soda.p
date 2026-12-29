@@ -21,7 +21,7 @@ static SDW 4096
 static SDC 64
 ; The strip (tube 1) has a real surface: its soda is 512 x 32 columns that stand upright in every cut, side by side across the
 ; strip, and the shallow water equations run both along the strip and across it. So the soda sloshes from side to side, waves run
-; in both directions and a burst bubble leaves a ring. SDD depth of each column (65536 is the radius of the cut; column j of cut i
+; in both directions. SDD depth of each column (65536 is the radius of the cut; column j of cut i
 ; at j * 512 + i), SDU what crosses to the next cut, SDV to the next column, SDX the same while it is worked out.
 ; SDJ, 2 cells a column: where its floor lies under the middle of the cut, and how much it holds. SDM: how strongly weight
 ; levels the soda across in each cut (of 256): the more upright the strip stands there, the narrower and quicker
@@ -260,25 +260,6 @@ fn sd_lev i:i64 v:i64 w:i64 uv:i64 uw:i64 -> i64
   ret (jt.u64[j * 2] + d.u64[j * 512 + i]) / 16
 endfn
 
-; a burst bubble at cell i, column j, lets the soda fall in where it was: a hollow, and the same amount in a ring round it
-fn sd_ring i:i64 j:i64 a:i64
-  d = static SDD
-  if j < 1
-    ret
-  end
-  if j > 30
-    ret
-  end
-  p = j * 512 + i
-  l = j * 512 + ((i + 511) & 511)
-  r = j * 512 + ((i + 1) & 511)
-  a = imin(a, d.u64[p] / 2) / 4 * 4
-  d.u64[p] = d.u64[p] - a
-  d.u64[l] = d.u64[l] + a / 4
-  d.u64[r] = d.u64[r] + a / 4
-  d.u64[p - 512] = d.u64[p - 512] + a / 4
-  d.u64[p + 512] = d.u64[p + 512] + a / 4
-endfn
 
 ; the soda as picture k for the lamp: blue and green which way is up in the cut of the tube (across and deep), red how full it is
 ; (255 is full). The same in all 32 rows of a tube
@@ -329,7 +310,6 @@ fn sd_run ms:i64 -> i64
     if ms >= c.u64[2]
       sd_step(0)
       sd_wide()
-      sd_bubbles()
       k = c.u64[3] ^ 1
       sd_show(k)
       c.u64[3] = k
@@ -345,179 +325,6 @@ fn sd_run ms:i64 -> i64
   end
   c.u64[6] = ms
   ret clamp((ms - c.u64[4]) * 256 / c.u64[5], 0, 256)
-endfn
-
-; ---------------------------------------------------------------- bubbles
-; Gas comes out of soda at fixed places on the glass, as in a real glass: each place sends a string of bubbles. A bubble rises to
-; the surface in the cut of the tube and along the tube where it climbs, is carried by the stream, wavers from side to side as it
-; rises, joins a bubble it touches (the volumes add), rests under the surface for a moment and bursts.
-; SDB, 8 cells a bubble: 0 the tube + 1 (0: none), 1 place along (65536 the whole tube, << 8), 2 3 place in the cut (4096 is the
-; glass of the room), 4 radius (the same measure), 5 angle of its wavering, 6 steps under the surface, 7 spare
-; SDS, 2 cells a place: when it sends next (in steps), and where it is (tube << 16 | cell)
-const SD_NB 96
-const SD_NS 22
-static SDB 6144
-static SDS 512
-
-; the soda at cell i of tube ob: how high its surface lies in the cut (-4096..4096), and which way is up (two bytes << 16)
-fn sd_at ob:i64 i:i64 -> i64
-  h = static SDH
-  t = static SDT
-  hi = h.u64[ob * SD_N + i]
-  ret (clamp(hi / 8, 0, 8192) + 4096) | t.u64[(ob * SD_N + i) * 2 + 1] << 16
-endfn
-
-fn sd_bubbles
-  dd = static SDD
-  fu = static SDU
-  c = static SDC
-  b = static SDB
-  s = static SDS
-  h = static SDH
-  q = static SDQ
-  t = static SDT
-  n = c.u64[1]
-  if c.u64[2] == 0
-    c.u64[2] = 1
-    for k 0 SD_NS
-      ob = 0
-      m5 = k - k / 5 * 5
-      if m5 == 4
-        ob = 1
-      end
-      s.u64[k * 2] = hash(k, 3) & 63
-      s.u64[k * 2 + 1] = ob << 16 | (hash(k, 11) & 511)
-    end
-  end
-  ; the places send
-  for k 0 SD_NS
-    if n >= s.u64[k * 2]
-      s.u64[k * 2] = n + 4 + (hash(k, n) & 15)
-      ob = s.u64[k * 2 + 1] >> 16
-      i = s.u64[k * 2 + 1] & 511
-      e = sd_at(ob, i)
-      lev = (e & 0xffff) - 8192
-      if ob == 1
-        lev = sd_lev(i, 0, 0, 0, 127)
-      end
-      if lev > 0 - 2400
-        for j 0 SD_NB
-          if b.u64[j * 8] == 0
-            uv = (e >> 16 & 255) - 128
-            uw = (e >> 24 & 255) - 128
-            r = hash(n, k)
-            r = 170 + (r & 255) * (r >> 8 & 255) / 105
-            b.u64[j * 8] = ob + 1
-            b.u64[j * 8 + 1] = (i * 128 + 64) << 8
-            b.u64[j * 8 + 2] = 0 - uv * 28
-            b.u64[j * 8 + 3] = 0 - uw * 28
-            b.u64[j * 8 + 4] = r
-            b.u64[j * 8 + 5] = hash(j, n) & 65535
-            b.u64[j * 8 + 6] = 0
-            break
-          end
-        end
-      end
-    end
-  end
-  for j 0 SD_NB
-    o = j * 8
-    if b.u64[o] != 0
-      ob = b.u64[o] - 1
-      u = b.u64[o + 1]
-      v = b.u64[o + 2]
-      w = b.u64[o + 3]
-      r = b.u64[o + 4]
-      i = (u >> 15) & 511
-      e = sd_at(ob, i)
-      lev = (e & 0xffff) - 8192
-      uv = (e >> 16 & 255) - 128
-      uw = (e >> 24 & 255) - 128
-      ; along the tube: with the stream, and up the slope
-      hi = imax(h.u64[ob * SD_N + i], 3277)
-      qa = q.u64[ob * SD_N + i]
-      col = clamp(((v * uw - w * uv) / 127 + 4096) / 256, 0, 31)
-      if ob == 1
-        ; the strip: the soda of the column it is in
-        lev = sd_lev(i, v, w, uv, uw)
-        hi = imax(dd.u64[col * 512 + i], 3277)
-        qa = fu.u64[col * 512 + i]
-      end
-      sl = t.u64[(ob * SD_N + i) * 2]
-      rise = 15 + r / 16
-      u = u + qa * 32768 / hi - sl * rise / 3
-      b.u64[o + 1] = u & 0xffffff
-      ; in the cut: up, wavering across
-      a = (b.u64[o + 5] + 1500 + r * 2) & 65535
-      b.u64[o + 5] = a
-      wav = lv_sin(a) * (10 + r / 24) / 4096
-      v = v + (uv * rise - uw * wav) / 127
-      w = w + (uw * rise + uv * wav) / 127
-      ; the glass holds it
-      d = isqrt(v * v + w * w)
-      m = 4096 - r
-      if d > m
-        v = v * m / d
-        w = w * m / d
-      end
-      ; the surface holds it for a moment, and then it bursts
-      top = (v * uv + w * uw) / 127 + r / 2
-      if top >= lev
-        v = v - uv * (top - lev) / 127
-        w = w - uw * (top - lev) / 127
-        b.u64[o + 6] = b.u64[o + 6] + 1
-        if b.u64[o + 6] > 6 + r / 40
-          b.u64[o] = 0
-          if ob == 1
-            sd_ring(i, col, r * 20)
-          end
-        end
-        if lev < 0 - 3600
-          b.u64[o] = 0
-        end
-      end
-      b.u64[o + 2] = v
-      b.u64[o + 3] = w
-    end
-  end
-  ; two that touch become one
-  for j 0 SD_NB
-    o = j * 8
-    if b.u64[o] != 0
-      k0 = j + 1
-      for k k0 SD_NB
-        p = k * 8
-        if b.u64[p] == b.u64[o]
-          ua = b.u64[o + 1]
-          ub = b.u64[p + 1]
-          du = ((ua - ub + 0x800000) & 0xffffff) - 0x800000
-          du = du / 64
-          va = b.u64[o + 2]
-          vb = b.u64[p + 2]
-          wa = b.u64[o + 3]
-          wb = b.u64[p + 3]
-          ra = b.u64[o + 4]
-          rb = b.u64[p + 4]
-          dv = va - vb
-          dw = wa - wb
-          lim = ra + rb
-          if iabs(du) < lim
-            if du * du + dv * dv + dw * dw < lim * lim
-              big = imax(ra, rb)
-              sml = imin(ra, rb)
-              b.u64[o + 4] = imin(big + sml * sml / big * sml / big / 3, 1100)
-              if rb > ra
-                b.u64[o + 1] = ub
-                b.u64[o + 2] = vb
-                b.u64[o + 3] = wb
-              end
-              b.u64[p] = 0
-            end
-          end
-        end
-      end
-    end
-  end
 endfn
 
 ; ---------------------------------------------------------------- where a place in the tube shows on the screen

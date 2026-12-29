@@ -299,12 +299,16 @@ fn ss_put k:i64 v:i64
   env_load()
 endfn
 
+; the first 32 come with the state every program is told; the ones after them are asked for
 fn sys_get i:i64 -> i64
   if i < 0
     ret 0
   end
-  if i >= 32
+  if i >= 64
     ret 0
+  end
+  if i >= 32
+    ret d_sysx(i)
   end
   ret env(112 + i)
 endfn

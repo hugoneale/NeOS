@@ -9,7 +9,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import shot
-FPS = 30                       # the simulator's clock steps 33 ms a tick
+FPS = 30                       # the simulator's clock steps 33 ms a tick, and S is a tick: one S for each picture, or the film runs at twice the speed of its sound
 RATE = 44100
 MUSIC = os.environ.get('NEOS_MUSIC', '/mnt/project-files/neos-music/wav')
 SYSVOL = 0.70                  # S_SYSVOL as NeOS starts with it
@@ -49,7 +49,7 @@ class Film:
         return out
     def script(self):
         o = list(self.pre)
-        for k, lv in enumerate(self.levels()): o += self.ev[k] + ['Y 41 %d' % lv, 'T', 'S']
+        for k, lv in enumerate(self.levels()): o += self.ev[k] + ['Y 41 %d' % lv, 'S']
         return o
     def render(self, out, sim='build/neos-sim', assets='build/assets.bin'):
         wav = out + '.wav'

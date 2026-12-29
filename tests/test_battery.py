@@ -126,7 +126,7 @@ def os_():
         d = lambda a, b: int((np.abs(np.asarray(shots[a][1]).astype(int) - np.asarray(shots[b][1]).astype(int)).sum(2) > 60).sum())
         check(d('73', '40') > 20 and d('73', 'none') > 20 and d('40', 'none') > 10, 'and looks different at 73 %%, charging at 40 %% and without a battery (%d, %d, %d pixels differ)' % (d('73', '40'), d('73', 'none'), d('40', 'none')))
         # the Terminal
-        q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+        q.terminal()
         q.typ('battery'); q.press('ret', settle=2); q.shot('build/battery-terminal.ppm')
         # sleep from the Terminal, a key wakes
         def asleep(n, how):
