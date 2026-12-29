@@ -76,8 +76,8 @@ const SYS_DSKS 30
 const SYS_DSKR 31
 ; the battery beside SYS_BATT: bit 0 discharging, 1 charging, 2 nearly empty, 3 on mains, 4 a battery is in, 5 the lid is closed;
 ; and minutes until empty or full, -1 when not known
-const SYS_BATST 32
-const SYS_BATMIN 33
+const SYS_BATST 34
+const SYS_BATMIN 35
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512
