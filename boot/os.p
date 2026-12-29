@@ -530,6 +530,7 @@ fn net_thread arg:i64 !hw
       call ln_lost
     end
     ; paired devices; without any it only looks at a few words
+    call web_round
     r = call ln_round
     w = 50
     if ne r 0

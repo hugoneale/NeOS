@@ -158,6 +158,8 @@ fn crypto_tests2 !hw
   call ed_tests
   call wifi_crypto_tests
   call tls_net_test
+  call pk_feed_test
+  call web_test
   call kat_head 120 115 104
   call print_hex sh 32
   call knl
@@ -279,6 +281,10 @@ fn tls_net_test !hw
   ca = call cmd_key 0x3d316163 pa
   if ne ca 0
     call x509_add_anchor pa
+  end
+  ca = call cmd_key 0x3d326163 pa
+  if ne ca 0
+    call x509_add_spki pa
   end
   nb = static TLN
   na = addr nb
@@ -430,4 +436,306 @@ fn wifi_crypto_tests !hw
   call kat_head 99 99 111
   call khex r 1
   call knl
+endfn
+
+; ---- signatures and certificate chains fed from the host (`pkfeed` switch) ----
+; The kernel connects to port 4434 of the gateway. The host sends case after case: four words of 32 bits (what, and the
+; lengths of three pieces), then the pieces; the kernel answers each with one byte, '1' for accepted and '0' for refused.
+;   1 to 10: kernel/pk.p's numbers: pieces are a SubjectPublicKeyInfo, a signature, a message
+;   100: a certificate list as TLS sends it, a host name: the whole check a connection makes (x509_chain)
+;   101: a certificate list: only the path to something trusted, no host name
+;   102: the SHA-256 of a SubjectPublicKeyInfo to trust from now on (32 bytes); 104: a certificate to take as a root;
+;   103: forget both kinds
+;   110: AES-128-GCM: key (16) and nonce (12), additional data, ciphertext with its tag
+;   120: an HTTP answer; after the usual byte come two bytes of length and the text of its page (boot/webtext.p)
+;   0: the end
+static PKF 131072
+static PKFH 32
+static PKFO 2048
+
+fn pk_feed_test !hw
+  p = 0x646565666b70
+  x = call cmd_has p 6
+  if eq x 0
+    ret
+  end
+  k = call net_init
+  ok = call dhcp_run
+  gw = call net_get 2
+  s = call tcp_connect gw 4434
+  call kat_head 112 107 102
+  call khex s 2
+  call knl
+  if lt s 0
+    ret
+  end
+  call ts6 0 s
+  hb = static PKFH
+  ha = addr hb
+  fb = static PKF
+  fa = addr fb
+  n = call roots_count
+  call kat_head 114 111 111
+  call kdec n
+  call knl
+  cases = 0
+  loop
+    ok = call tls_read_exact ha 16
+    if eq ok 0
+      break
+    end
+    what = ld32 hb 0
+    la = ld32 hb 1
+    lb = ld32 hb 2
+    lc = ld32 hb 3
+    if eq what 0
+      break
+    end
+    tot = add la lb
+    tot = add tot lc
+    if ugt tot 131072
+      break
+    end
+    if ne tot 0
+      ok = call tls_read_exact fa tot
+      if eq ok 0
+        break
+      end
+    end
+    pa = fa
+    pb = add fa la
+    pc = add pb lb
+    r = 0
+    if ule what 10
+      kind = call pk_set pa la
+      if ne kind 0
+        r = call pk_verify what pb lb pc lc
+      end
+    end
+    if eq what 100
+      call ts6 13 pb
+      call ts6 14 lb
+      r = call x509_chain pa la
+    end
+    if eq what 101
+      m = call x509_load pa la
+      if ne m 0
+        now = call rtc_now
+        r = call x509_path m now
+      end
+    end
+    if eq what 102
+      call x509_add_spki pa
+      r = 1
+    end
+    if eq what 103
+      call x509_clear_anchors
+      call x509_own_roots
+      r = 1
+    end
+    if eq what 104
+      r = call x509_add_root pa la
+    end
+    if eq what 110
+      ; AES-128-GCM: key and nonce, additional data, ciphertext and tag. Opened, then sealed again: both must agree with the host
+      if uge lc 16
+        if eq la 28
+          r = call gcm_feed pa pb lb pc lc
+        end
+      end
+    end
+    r = add r 48
+    st8 hb 0 r
+    sent = call tcp_send s ha 1
+    if eq what 120
+      ; an HTTP answer: its page's text goes back, two bytes of length first
+      ob = static PKFO
+      oa = addr ob
+      t = slice ob 2 2046
+      tl = call wb_page pa la t 1800
+      hi = shr tl 8
+      st8 ob 0 hi
+      st8 ob 1 tl
+      tl = add tl 2
+      sent = call tcp_send s oa tl
+    end
+    cases = add cases 1
+  end
+  call kat_head 112 107 110
+  call kdec cases
+  call knl
+  call tcp_close s
+endfn
+
+; ---- one page over HTTPS (`web=name` on the command line; `wp=port` for another port than 443, `as=name` to ask the
+; server found under web= for another name, `ca2=` as above) ----
+static WEBH 256
+static WEBA 256
+static WEBB 65536
+
+; the text after the 3- or 4-byte tag (packed, n bytes) up to the next space, into dst (at most 250 bytes); its length
+fn cmd_str tag:i64 n:i64 dst:buf -> i64
+  c = static CMD
+  m = static MBS
+  ln = ld64 m 2
+  r = 0
+  if ult ln n
+    ret 0
+  end
+  lim = sub ln n
+  for i 0 lim
+    ok = 1
+    if ne i 0
+      b = sub i 1
+      x = ld8 c b
+      if ne x 32
+        ok = 0
+      end
+    end
+    for k 0 n
+      j = add i k
+      x = ld8 c j
+      sh = shl k 3
+      want = shr tag sh
+      want = and want 255
+      if ne x want
+        ok = 0
+      end
+    end
+    if ne ok 0
+      if eq r 0
+        j = add i n
+        loop
+          if uge j ln
+            break
+          end
+          if uge r 250
+            break
+          end
+          x = ld8 c j
+          if ule x 32
+            break
+          end
+          st8 dst r x
+          r = add r 1
+          j = add j 1
+        end
+      end
+    end
+  end
+  ret r
+endfn
+
+fn web_test !hw
+  hb = static WEBH
+  ab = static WEBA
+  hn = call cmd_str 0x3d626577 4 hb
+  if eq hn 0
+    ret
+  end
+  ha = addr hb
+  aa = addr ab
+  k = call net_init
+  ok = call dhcp_run
+  port = 443
+  pn = call cmd_str 0x3d7077 3 ab
+  if ne pn 0
+    port = 0
+    for i 0 pn
+      x = ld8 ab i
+      x = sub x 48
+      port = mul port 10
+      port = add port x
+    end
+  end
+  pb = static TLP2
+  pa = addr pb
+  ca = call cmd_key 0x3d326163 pa
+  if ne ca 0
+    call x509_add_spki pa
+  end
+  bb = static WEBB
+  ba = addr bb
+  call https_room 65536
+  an = call cmd_str 0x3d7361 3 ab
+  st = 0
+  if ne an 0
+    ; the address of one name, the certificate checked for another
+    ip = call dns_resolve ha hn
+    call kat_head 119 105 112
+    call khex ip 8
+    call knl
+    if ne ip 0
+      s = call tcp_connect ip port
+      if ge s 0
+        r = call tls_connect s aa an
+        f = call tg6 6
+        call kat_head 119 97 115
+        call khex r 1
+        call putc 32
+        call khex f 2
+        call knl
+        call tls_close
+      end
+    end
+    ret
+  end
+  st = call https_get ha hn port 0 0 ba
+  call kat_head 119 101 98
+  call kdec st
+  call putc 32
+  far = call https_info 0
+  call kdec far
+  call putc 32
+  f = call https_info 1
+  call kdec f
+  call putc 32
+  got = call https_info 3
+  call kdec got
+  call knl
+  ; the first line of the answer
+  if ugt got 0
+    call kat_head 119 108 49
+    for i 0 got
+      if ult i 60
+        x = ld8 bb i
+        if uge x 32
+          call putc x
+        end
+      end
+    end
+    call knl
+  end
+endfn
+
+static GCFD 64
+static GCFO 40000
+
+fn gcm_feed kn:i64 aad:i64 an:i64 ct:i64 cl:i64 -> i64 !hw
+  d = static GCFD
+  ob = static GCFO
+  da = addr d
+  oa = addr ob
+  n = sub cl 16
+  if ugt n 16000
+    ret 0
+  end
+  nonce = add kn 16
+  st64 d 0 kn
+  st64 d 1 nonce
+  st64 d 2 aad
+  st64 d 3 an
+  st64 d 4 ct
+  st64 d 5 n
+  st64 d 6 oa
+  r = call gcm_open da
+  if eq r 0
+    ret 0
+  end
+  o2 = add oa 20000
+  st64 d 4 oa
+  st64 d 6 o2
+  call gcm_seal da
+  r = call mem_eq o2 ct cl
+  ret r
 endfn

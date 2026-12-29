@@ -157,8 +157,9 @@ Not moved with it: unlocking, changing the password and the recovery key, and se
 * **Not moved:** the sealed volume, by choice: the key stays in the kernel. **Not moved yet:** legacy IDE, USB, input, sound
   and graphics.
 * The kernel has four link ends of its own and uses all four now (network, disk, files, volume). The next service needs more.
-* **Not in the service:** the virtual Wi-Fi radio and TLS. Both are still built and tested inside the kernel
-  (`tests/test_wifi.py`, `tests/test_tls.py`); nothing in the desktop uses them yet.
+* **Not in the service:** the virtual Wi-Fi radio and TLS. The radio is still built and tested inside the kernel only
+  (`tests/test_wifi.py`). TLS runs on the desktop's side, in the network thread, and asks the service for plain TCP
+  (`boot/tlsio.p`): the keys of a connection and the root certificates never enter the service, and the service never sees a page.
 * A connect, a send and a name lookup still wait inside the service, so they hold up other callers for up to a few seconds.
 * A service image is carried in the kernel image as code that writes it out, which takes about four times its size (60 KiB of
   service, about 280 KiB of image).

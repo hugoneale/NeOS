@@ -33,3 +33,58 @@ fn mem_zero dst:i64 n:i64 !hw
     st8 d i 0
   end
 endfn
+
+; big-endian access to memory at physical address a
+fn pk8 a:i64 off:i64 -> i64 !hw
+  p = add a off
+  w = phys p 1
+  v = ld8 w 0
+  ret v
+endfn
+
+fn pk16 a:i64 off:i64 -> i64 !hw
+  p = add a off
+  w = phys p 2
+  h = ld8 w 0
+  l = ld8 w 1
+  h = shl h 8
+  v = or h l
+  ret v
+endfn
+
+fn pk32 a:i64 off:i64 -> i64 !hw
+  p = add a off
+  w = phys p 4
+  v = 0
+  for i 0 4
+    c = ld8 w i
+    v = shl v 8
+    v = or v c
+  end
+  ret v
+endfn
+
+fn pt8 a:i64 off:i64 v:i64 !hw
+  p = add a off
+  w = phys p 1
+  st8 w 0 v
+endfn
+
+fn pt16 a:i64 off:i64 v:i64 !hw
+  p = add a off
+  w = phys p 2
+  h = shr v 8
+  st8 w 0 h
+  st8 w 1 v
+endfn
+
+fn pt32 a:i64 off:i64 v:i64 !hw
+  p = add a off
+  w = phys p 4
+  for i 0 4
+    s = sub 3 i
+    s = shl s 3
+    c = shr v s
+    st8 w i c
+  end
+endfn

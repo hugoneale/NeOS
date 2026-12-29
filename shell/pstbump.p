@@ -74,7 +74,13 @@ const SYS_SVCKILL 29
 ; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
 const SYS_DSKS 30
 const SYS_DSKR 31
-static SYSF 256
+; a page from the web (boot/web.p): an app writes the address into SYSW (bytes 0 to 249, its length in word 32) and sets
+; SYS_WEB to 1; the system makes it 2 while it fetches and then 10 and what came of it: 0 answered (SYSW word 33 the status,
+; 34 the bytes received, 35 the length of the page's text, which starts at byte 512), 1 no address for the name, 2 no
+; connection, 3 the certificate was refused, 4 no way of talking both sides know, 5 no answer, 6 not an https address
+const SYS_WEB 32
+static SYSW 4096
+static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512
 ; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second

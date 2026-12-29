@@ -105,7 +105,14 @@ ok(1, 'no agent can call the installer', not agents_inst)
 # Outside those two it is the link between paired devices and nothing else, and no program is let near the service
 NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/'))
 net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
-ok(7, 'outside the network service and the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
+ok(7, 'outside the network service and the kernel two files open connections: the link between paired devices and the page fetch; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p', 'boot/tlsio.p'])
+# the page fetch (release 5, HTTPS): one caller, in the network thread, and one place that asks for it: the Terminal's `fetch`,
+# which a person types. What leaves the machine is the address typed and nothing else (boot/web.p sends one GET with no body)
+getters = users(r'\bhttps_get\b|\btl_(connect|resolve|send)\b', skip=('kernel/https.p', 'kernel/tls.p', 'kernel/tlsio.p', 'kernel/tlstest.p', 'boot/tlsio.p'))
+ok(7, 'a page is fetched from one place only (%s)' % ', '.join(getters), getters == ['boot/web.p'])
+askers = users(r'\bSYS_WEB\b|\bSYSW\b')
+ok(7, 'and asked for from one place only, the command a person types in the Terminal; no agent or model can ask (%s)' % ', '.join(askers),
+   askers == ['apps/terminal.p', 'boot/web.p', 'shell/pstbump.p'])
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
 # the kernel links to three services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
 # volsrv.p. Only netcli.p names /run/net
