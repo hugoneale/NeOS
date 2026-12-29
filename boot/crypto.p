@@ -6,6 +6,9 @@
 ;   4-5 salt(16)  6-9 verifier(32)  10-13 master key wrapped by the password key (32)
 ;   16-19 what follows wrong passwords (boot/main.p nes_limit)
 ;   20-21 salt  22-25 verifier  26-29 the same master key wrapped by the recovery key  30 "NERECV01" when there is one  31 its kdf cost
+; 32-63: the drive tied to this PC's TPM and to an unchanged start (kernel/tpm.p, boot/main.p nes_tpm_*):
+;   32 "NETPM001" when it is  33 bytes used from word 40  34-35 what the owner asked for, sealed with the master key
+;   36-39 and 40-63 what the TPM needs to give its secret back; 36-37 are different each time, and the seal in 34-35 covers them
 const RKMARK 0x313056434552454e
 const NSEC 4096
 ; What a password check costs, kept in word 1 of the header. Below 2^32 it counts SHA-256 rounds (drives sealed before Argon2id

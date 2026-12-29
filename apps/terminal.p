@@ -980,6 +980,55 @@ fn term_services win:i64 in:buf
   end
 endfn
 
+; the drive and this PC's TPM (boot/main.p nes_tpm_*): `tpm` says how it stands, `tpm on` ties the drive to this PC and its unchanged
+; start, `tpm off` undoes it. Both happen at the next start, when the drive's password is typed
+fn term_tpm win:i64
+  in = static ATIN
+  t = static TARGS
+  st = sys_get(SYS_TPM)
+  if t.u64[TA_N] > 1
+    n = targ_l(1)
+    c = 0
+    if n > 1
+      c = in[targ_s(1) + 1]
+    end
+    ; o-n, o-f-f
+    if c == 110
+      free = 0
+      if st == 1
+        free = 1
+      end
+      if st == 5
+        free = 1
+      end
+      if free != 0
+        if sys_get(SYS_RKEY) == 0
+          term_say(win, AT_TPM_RK, 2)
+          ret
+        end
+        sys_set(SYS_TPMGO, 1)
+        st = 3
+      end
+      if st == 4
+        sys_set(SYS_TPMGO, 1)
+        st = 2
+      end
+    end
+    if c == 102
+      if st == 2
+        sys_set(SYS_TPMGO, 2)
+        st = 4
+      else
+        if st == 3
+          sys_set(SYS_TPMGO, 2)
+          st = 1
+        end
+      end
+    end
+  end
+  term_say(win, AT_TPM_S0 + st, 3)
+endfn
+
 ; drivers that are modules (kernel/mod.p): loaded when the machine has their device, and taken out and loaded again while the
 ; system runs. `modules` says how the network's driver stands, `modules out` takes it out, `modules in` loads it
 fn term_modules win:i64 in:buf
@@ -1461,6 +1510,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_BATTERY) != 0
     term_battery(win)
+    ret
+  end
+  if is_cmd(AT_T_C_TPM) != 0
+    term_tpm(win)
     ret
   end
   if is_cmd(AT_T_C_UPDATE) != 0

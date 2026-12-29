@@ -74,6 +74,7 @@ aead.p
 ed25519.p
 build/pkgkey.p
 pkg.p
+tpm.p
 build/pkgvec.p
 rng.p
 wifi.p

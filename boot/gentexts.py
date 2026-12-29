@@ -10,6 +10,7 @@ T = [
  ('T_MIN','Use at least 8 characters.'),('T_MISMATCH','Passwords do not match. Start again.'),('T_WRONG','Wrong password. Try again.'),('T_LAST','Wrong password. One more and this drive is erased.'),
  ('T_RKSUB','Forgot the password? Type your recovery key.'),('T_RKNEW','The recovery key opened the drive. Choose a new password.'),
  ('T_RKTYPO','There is a mistake in that recovery key. Check each letter.'),('T_NOSAVE','The drive did not save it. Try again.'),
+ ('T_TPMNO','The start of this PC was changed. Type the recovery key.'),
  ('T_ERASED','Too many wrong passwords: this drive was erased.'),
  ('T_PQ','Your keys never leave the memory of this computer.'),('T_ENCRYPTING','Encrypting drive'),
  ('T_ENCSUB','Every sector is sealed before anything loads.'),('T_STRETCH','Deriving keys (Argon2id, 64 MB)'),
