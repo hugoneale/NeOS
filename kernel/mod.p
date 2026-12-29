@@ -45,6 +45,8 @@ const MD_VER 5
 const MD_NAME 6
 const MD_SVC 7
 const MD_LOADS 8
+; a module that came inside the system image: its image number there, plus 1. It has no package and no copy in memory
+const MD_BUILTIN 9
 const MS_NONE 0
 const MS_KNOWN 1
 const MS_LOADED 2
@@ -245,6 +247,12 @@ fn mod_image m:i64 dst:buf -> i64 !hw
   if eq st MS_NONE
     ret 0
   end
+  bi = call md_get m MD_BUILTIN
+  if ne bi 0
+    bi = sub bi 1
+    len = call svc_load bi dst
+    ret len
+  end
   va = call md_get m MD_ADDR
   len = call md_get m MD_LEN
   s = phys va len
@@ -253,6 +261,45 @@ fn mod_image m:i64 dst:buf -> i64 !hw
     st8 dst i c
   end
   ret len
+endfn
+
+; make a service image that came inside the system image a module: known, not started, and from then on loaded and taken out like
+; one from a package. It needs no check of its own: whatever checked the system image checked it. img is its number there, cls the
+; PCI class as a package names it. The module's number, or a refusal
+fn mod_builtin img:i64 cls:i64 name:i64 -> i64 !hw
+  f = call irq_save
+  r = ME_ROOM
+  x = call mod_find name
+  if ge x 0
+    r = ME_NAME
+  else
+    x = call svc_find name
+    if ge x 0
+      r = ME_NAME
+    else
+      for m 0 MOD_MAX
+        st = call md_get m MD_STATE
+        if eq st MS_NONE
+          if lt r 0
+            r = m
+          end
+        end
+      end
+    end
+  end
+  if ge r 0
+    for k 0 16
+      call md_set r k 0
+    end
+    bi = add img 1
+    call md_set r MD_BUILTIN bi
+    call md_set r MD_CLASS cls
+    call md_set r MD_IFACE MOD_IFACE
+    call md_set r MD_NAME name
+    call md_set r MD_STATE MS_KNOWN
+  end
+  call irq_restore f
+  ret r
 endfn
 
 ; has this machine a device the module drives: any device of its class. The subclass a module names is not looked at yet
@@ -348,6 +395,11 @@ fn mod_remove m:i64 -> i64 !hw
   f = call irq_save
   r = ME_STATE
   st = call md_get m MD_STATE
+  bi = call md_get m MD_BUILTIN
+  if ne bi 0
+    ; what came with the system stays known
+    st = MS_NONE
+  end
   if eq st MS_KNOWN
     va = call md_get m MD_ADDR
     call kfree va
