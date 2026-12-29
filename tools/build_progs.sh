@@ -19,7 +19,7 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
-    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p $srcs prog/$name.p
+    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
     { echo "target user"; cat $o.texts.p "$PL/lib/uw.p" build/prog/consts.p
       for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
       cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.all.p
