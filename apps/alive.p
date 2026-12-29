@@ -55,11 +55,10 @@ fn lc_tick
     ret
   end
   s.u64[2] = now
+  ; a picture that took long counts as 400 ms, so a slow machine follows the sound as well, in fewer steps
   n = 1
   if dt > 0
-    if dt < 400
-      n = clamp(dt / 8, 1, 50)
-    end
+    n = clamp(dt / 8, 1, 50)
   end
   t = clamp(sys_get(SYS_SNDLVL), 0, 256) * lc_pulse() * 256 / 100
   e = s.u64[0]
