@@ -72,9 +72,15 @@ def peer():
         out = p.talk([st(), (2, b'hello from python')])
         v = struct.unpack('<5Q', out[0][1])
         check(out[0][0] == 1 and v[1] in range(400, 600) and 0 < v[2] < v[1], 'status comes back: %d of %d MiB, on for %d s' % (v[2], v[1], v[3]))
-        time.sleep(2); out = p.talk([st(), (2, b'@quack what broke')]); time.sleep(3); out = p.talk([st()])
+        def answer(word, t=40):
+            """ask the agent, then look in until the answer with this word is there. A quick desktop
+            answers while the question's own exchange still runs, a slow one some exchanges later"""
+            out = p.talk([st(), (2, b'@quack what broke')]); end = time.time() + t
+            while not any(k == 2 and word in m for k, m in out) and time.time() < end: time.sleep(1); out = out + p.talk([st()])
+            return out
+        time.sleep(2); out = answer(b'not allowed')
         check([m for k, m in out if k == 2 and b'not allowed' in m] != [], 'an agent does not answer another device at first')
-        cmd(q, 'devices allow 1'); p.talk([st(), (2, b'@quack what broke')]); time.sleep(3); out = p.talk([st()])
+        cmd(q, 'devices allow 1'); out = answer(b'panic')
         check([m for k, m in out if k == 2 and b'panic' in m] != [], 'with its user\'s leave it does: %r' % [m for k, m in out if k == 2])
         def dead(**kw):
             try: p.talk([st(), (2, b'EVIL')], **kw); return False
