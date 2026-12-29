@@ -6,13 +6,15 @@ cd "$(dirname "$0")/.."
 PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build/svc
+# what the USB service says on the console when a device comes or goes: the kernel's own words (kernel/strings_usb.txt)
+python3 svc/gen_text.py USBX USBKBD USBMOUSE USBTAB USBPAD USBMS USBHUB USBGONE USBFAIL > build/usbtext.p
 grep -v '^#' svc/SVCS | while read name class srcs; do
   o=build/svc/$name
   {
     echo "target user"
     cat svc/rt.p
     # the kernel's own lookups in the device table (kernel/pci.p) and its way to tell that time is up (kernel/hw.p)
-    awk '/^fn (pci_nic_kind|pci_find_cs|pci_find_id) /{on=1} on{print} on&&/^endfn/{on=0}' kernel/pci.p
+    awk '/^fn (pci_nic_kind|pci_find_cs|pci_find_id|pci_find) /{on=1} on{print} on&&/^endfn/{on=0}' kernel/pci.p
     awk '/^fn waited /{on=1} on{print} on&&/^endfn/{on=0}' kernel/hw.p
     for f in $srcs; do cat $f; echo; done
   } > $o.all.p
@@ -25,6 +27,8 @@ python3 svc/gen.py > build/svcgen.p
 # every service that drives a device also as a module: a signed package the kernel can take in and load while it runs (kernel/mod.p)
 mkdir -p build/mod
 grep -v '^#' svc/SVCS | while read name class srcs; do
+  match=${class#*/}; class=${class%%/*}
   [ "$class" -ge 0 ] || continue
-  python3 tools/mkpkg.py --kind driver --name $name --a $((class * 65536)) --b 1 build/svc/$name.bin build/mod/$name.mod
+  [ "$match" != "$class" ] || match=$((class * 65536))
+  python3 tools/mkpkg.py --kind driver --name $name --a $match --b 1 build/svc/$name.bin build/mod/$name.mod
 done

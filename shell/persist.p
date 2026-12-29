@@ -26,7 +26,24 @@ fn os_mod_name i:i64 -> i64
   ret 0x74656e
 endfn
 
-; how a module stands for the apps: 0 there is none, 1 out, 2 loaded, 3 out because the machine has no device for it
+; 1 when the drive NeOS runs from is a USB drive: the USB driver is then not one to take out
+fn os_usb_sys -> i64 !hw
+  s = static DSK
+  m = ld64 s 1
+  if ne m 2
+    ret 0
+  end
+  g = static GDEV
+  d = ld64 g 0
+  k = call blk_kind d
+  if eq k 7
+    ret 1
+  end
+  ret 0
+endfn
+
+; how a module stands for the apps: 0 there is none, 1 out, 2 loaded, 3 out because the machine has no device for it, 4 loaded
+; and it stays, because NeOS runs from a drive it holds
 fn os_mod_state i:i64 -> i64 !hw
   nm = call os_mod_name i
   mm = call mod_find nm
@@ -37,6 +54,14 @@ fn os_mod_state i:i64 -> i64 !hw
       mw = call mod_wanted mm
       if eq mw 0
         mv = 3
+      end
+    end
+    if eq mv MS_LOADED
+      if eq i 2
+        x = call os_usb_sys
+        if ne x 0
+          mv = 4
+        end
       end
     end
   end
@@ -53,7 +78,11 @@ fn os_mod_cmd what:i64 -> i64 !hw
   r = -1
   if ge m 0
     if eq what 1
-      r = call mod_unload m
+      ; never the driver of the drive NeOS runs from
+      st = call os_mod_state i
+      if ne st 4
+        r = call mod_unload m
+      end
     else
       ; not on a machine without the device: there is nothing for it to drive
       w = call mod_wanted m

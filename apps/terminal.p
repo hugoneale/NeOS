@@ -942,6 +942,11 @@ fn term_services win:i64 in:buf
         term_say(win, AT_SVC_SCRASH, 3)
         ret
       end
+      if in[targ_s(2)] == 117
+        sys_set(SYS_SVCKILL, 5)
+        term_say(win, AT_SVC_UCRASH, 3)
+        ret
+      end
     end
     sys_set(SYS_SVCKILL, 1)
     term_say(win, AT_SVC_CRASH, 3)
@@ -953,6 +958,7 @@ fn term_services win:i64 in:buf
   ds = ds & 255
   xs = sys_get(SYS_XSVS)
   ss = xs & 255
+  us = (xs >> 8) & 255
   if st + ds + fs + xs == 0
     term_say(win, AT_SVC_NONE, 2)
     ret
@@ -994,12 +1000,22 @@ fn term_services win:i64 in:buf
     s = slice o 0 n
     term_msg(win, k, s, 3)
   end
+  if us != 0
+    k = AT_SVC_URUN
+    if us != 1
+      k = AT_SVC_UDOWN
+    end
+    n = uw_utoa(o, 0, (sys_get(SYS_XSVR) >> 16) & 65535)
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
 endfn
 
 ; drivers that are modules (kernel/mod.p): loaded when the machine has their device, and taken out and loaded again while the
 ; system runs. `modules` says how each stands, `modules out` takes one out, `modules in` loads it. Without a name that is the
 ; network's; `sound` and `usb` name the others
-; the line for module i (0 the network's, 1 the sound card's, 2 USB's): 0 loaded, 1 out, 2 no device, 3 going out, 4 going in
+; the line for module i (0 the network's, 1 the sound card's, 2 USB's): 0 loaded, 1 out, 2 no device, 3 going out, 4 going in,
+; 5 loaded and it stays (USB's only)
 fn mod_text i:i64 what:i64 -> i64
   if i == 1
     if what == 0
@@ -1015,6 +1031,24 @@ fn mod_text i:i64 what:i64 -> i64
       ret AT_MODS_GOOUT
     end
     ret AT_MODS_GOIN
+  end
+  if i == 2
+    if what == 0
+      ret AT_MODU_IN
+    end
+    if what == 1
+      ret AT_MODU_OUT
+    end
+    if what == 2
+      ret AT_MODU_NODEV
+    end
+    if what == 3
+      ret AT_MODU_GOOUT
+    end
+    if what == 5
+      ret AT_MODU_HELD
+    end
+    ret AT_MODU_GOIN
   end
   if what == 0
     ret AT_MOD_IN
@@ -1044,6 +1078,9 @@ fn mod_line win:i64 i:i64 -> i64
   if st == 3
     k = mod_text(i, 2)
   end
+  if st == 4
+    k = mod_text(i, 5)
+  end
   term_say(win, k, 3)
   ret 1
 endfn
@@ -1055,6 +1092,9 @@ fn term_modules win:i64 in:buf
     if t.u64[TA_N] > 2
       if in[targ_s(2)] == 115
         i = 1
+      end
+      if in[targ_s(2)] == 117
+        i = 2
       end
     end
     st = (sys_get(SYS_MODS) >> (i * 4)) & 15
@@ -1078,7 +1118,7 @@ fn term_modules win:i64 in:buf
     ret
   end
   n = 0
-  for i 0 2
+  for i 0 3
     n += mod_line(win, i)
   end
   if n == 0

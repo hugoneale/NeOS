@@ -854,6 +854,15 @@ MODS_OUT|sound    out. `modules in sound` loads it again.
 MODS_NODEV|sound    out: this PC has no sound card, so its driver was not loaded.
 MODS_GOOUT|Taking the sound card's driver out. Nothing is restarted.
 MODS_GOIN|Loading the sound card's driver.
+MODU_IN|usb      loaded. `modules out usb` takes it out while NeOS runs: USB keyboards, mice and drives stop until it is loaded again.
+MODU_OUT|usb      out. `modules in usb` loads it again.
+MODU_NODEV|usb      out: this PC has no USB controller NeOS can drive, so the driver was not loaded.
+MODU_GOOUT|Taking the USB driver out. Nothing is restarted.
+MODU_GOIN|Loading the USB driver.
+MODU_HELD|usb      loaded, and it stays: NeOS is running from a USB drive.
+SVC_URUN|usb      running in its own process. Started again after ending: 
+SVC_UDOWN|usb      left down: it ended five times within a minute. Times it was started again: 
+SVC_UCRASH|Ending the USB service by a fault of its own. It starts again by itself.
 T_C_SOUND|sound
 SND_NONE|No sound card, or its driver is out.
 SND_PLAY|Playing the NeOS chime.

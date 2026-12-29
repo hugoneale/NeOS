@@ -1,5 +1,6 @@
 ; USB: xHCI host controller driver (polled, no interrupts), for up to four controllers. DMA structures are single zeroed frames
-; from below 4 GiB (identity mapped), so a physical address is also the address the kernel uses.
+; from below 4 GiB. Every address kept here is the one the controller uses. Memory is reached through dma_va: inside the kernel
+; (its own tests, the installer) that is the same number, and in the USB service (svc/usb.p) the frame's place in the process.
 ; A "unit" is what the rest of the kernel holds: one function of one device (a keyboard, a mouse, a stick, a hub). A device with
 ; several functions (a wireless receiver with a keyboard and a mouse) has one unit for each; the first one owns the xHCI slot.
 ; State lives in the tables UG (all of USB), XS (per controller), XD (per unit) and RG (rings, per owning unit and endpoint).
@@ -46,23 +47,27 @@ const USB_CTLS 4
 
 ; ---- physical memory access (identity mapped RAM and device windows) ----
 fn m8 a:i64 -> i64 !hw
+  a = call dma_va a
   w = phys a 1
   x = ld8 w 0
   ret x
 endfn
 
 fn m32 a:i64 -> i64 !hw
+  a = call dma_va a
   w = phys a 4
   x = ld32 w 0
   ret x
 endfn
 
 fn mw8 a:i64 v:i64 !hw
+  a = call dma_va a
   w = phys a 1
   st8 w 0 v
 endfn
 
 fn mw32 a:i64 v:i64 !hw
+  a = call dma_va a
   w = phys a 4
   st32 w 0 v
 endfn
@@ -90,7 +95,8 @@ fn dma_page -> i64 !hw
   if eq pa 0
     call kpanic 3
   end
-  w = phys pa 4096
+  va = call dma_va pa
+  w = phys va 4096
   for i 0 512
     st64 w i 0
   end
@@ -319,7 +325,8 @@ fn ring_new u:i64 dci:i64 -> i64 !hw
   if eq pa 0
     pa = call dma_page
   else
-    w = phys pa 4096
+    va = call dma_va pa
+    w = phys va 4096
     for i 0 512
       st64 w i 0
     end
@@ -797,8 +804,9 @@ fn xhci_start c:i64 ix:i64 -> i64 !hw
   bdf = call pci_get ix 0
   call xs_set c 26 ix
   call xs_set c 28 bdf
-  bar = call pci_bar bdf 0
+  ; switched on first: as a service that is claiming the controller, and only a claimed one tells where its registers are
   call pci_enable bdf
+  bar = call pci_bar bdf 0
   if eq bar 0
     ret 0
   end

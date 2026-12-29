@@ -1,6 +1,8 @@
 # one line per service that NeOS brings along: name, the PCI class it may drive (-1: none), then its sources after svc/rt.p.
+# class/0xccsspp: as a module it is loaded only for that kind of device (class, subclass, interface), not for any of the class.
 # Sources without a directory are the kernel's own files: the same driver code runs inside the kernel's tests and out here.
 net 2 kernel/netdefs.p kernel/nic.p kernel/virtio.p kernel/e1000.p kernel/rtl8139.p kernel/rtl8125.p svc/nowifi.p kernel/net.p kernel/dhcp.p kernel/tcp.p kernel/ip6.p kernel/netinit.p svc/net.p
 disk 1 kernel/blk.p kernel/blkdrv.p kernel/vblk.p kernel/ahci.p kernel/nvme.p svc/nodisk.p svc/disk.p
 files -1 svc/novol.p kernel/nefs_blk.p kernel/nefs.p kernel/vfs.p svc/files.p
 sound 4 kernel/hda.p kernel/ac97.p kernel/mixer.p build/chimegen.p kernel/chime.p svc/sound.p
+usb 12/0x0c0330 build/usbtext.p kernel/xhci.p kernel/hid.p kernel/usb.p kernel/usbms.p build/usbgen.p svc/usb.p

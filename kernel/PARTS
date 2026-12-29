@@ -15,6 +15,7 @@ smp.p
 power.p
 ps2.p
 pci.p
+input.p
 xhci.p
 hid.p
 usb.p
@@ -98,6 +99,8 @@ mod.p
 ktest9.p
 sndcli.p
 ktest10.p
+usbcli.p
+ktest11.p
 auwait.p
 hda.p
 ac97.p
