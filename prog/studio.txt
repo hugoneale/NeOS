@@ -1,0 +1,54 @@
+# these, and only those of apps/strings.txt that the sources name (prog/gentexts.py)
+TITLE|P-Type Studio
+SD_T0|Map
+SD_T1|Changes
+SD_T2|Functions
+SD_T3|Scoreboard
+SD_T4|History
+SD_PT|P-Type 
+SD_LINES| lines
+SD_FNS| functions, 
+SD_BUILT| bytes when compiled
+SD_PROT|Protected
+SD_PROT_D|Changed only on its own
+SD_BIG|Largest functions, in lines
+SD_FAMILY|The family
+SD_REF|Reference compiler, in Python
+SD_SELF|Self-hosted compiler, in P-Type
+SD_SAME|Both compilers must give the same answers.
+SD_NOCH|No change is on its way.
+SD_S0|Idea
+SD_S1|Try
+SD_S2|Prove
+SD_S3|Your decision
+SD_S4|Merge
+SD_SPEED|Speed against C
+SD_SPEED_D|Before in grey, after in green. A full bar is five times as long as C.
+SD_MS| ms
+SD_PROOF|Proof
+SD_PASS|Passed
+SD_FAIL|Failed
+SD_SKIP|Not run
+SD_MERGE|Only a merge on GitHub puts a change
+SD_MERGE2|into P-Type. This window only shows it.
+SD_WRITTEN|Written
+SD_OPT|After the optimiser
+SD_MACH|Machine code
+SD_MORE| more
+SD_BYTES| bytes of machine code.
+SD_DEAD| are never reached.
+SD_PICK|Press a line to see where it went.
+SD_TAKES|Programs from pc.p take 
+SD_TAKES2| times as long as C
+SD_AVG|The average of six programs with the same answers as C. Lower is faster.
+SD_VERS|Version by version
+SD_LREF|Reference compiler
+SD_LPC|pc.p, builds NeOS
+SD_C|C
+SD_PC|pc.p
+SD_PROG|Program
+SD_AGAINST|Against C
+SD_KEPT|Kept
+SD_NOTKEPT|Not kept
+SD_HIST|Agents search this list before they start,
+SD_HIST2|so a failed idea needs a new reason.
