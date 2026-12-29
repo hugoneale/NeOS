@@ -28,6 +28,8 @@ jobs:
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py"}
           - {name: files, run: "python3 tests/test_files.py"}
+          # a drive filled to the last block: settings and the account are still saved, and the bell says what is not
+          - {name: full-drive, run: "python3 tests/test_os_full.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py"}
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}

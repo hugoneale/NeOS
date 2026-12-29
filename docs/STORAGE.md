@@ -93,6 +93,35 @@ renames it over the old file, so settings are never half written. Accounts: `acc
 `acct_add uid rounds`, `acct_auth` (returns the uid or -1), `acct_passwd`, `acct_count`. A record holds a per-account
 salt and the NeSecure KDF hash; 32 accounts. Both survive reboots (stage 2 of the test).
 
+## A full drive
+
+A changed setting is written as a second copy before the first is let go, so it needs free blocks at the very moment a full
+drive has none. Until 29 December 2026 that meant settings, the account and the paired devices' keys stopped being saved once
+the drive was full, and nothing said so.
+
+**Room kept back.** NeFS keeps its last 8 blocks (32 KiB; a 32nd of a volume smaller than 1 MiB) for the system's own files:
+`/etc` and what is in it, and `/devices` (`vfs_sys_path` in `kernel/vfs.p`, `nf_reserve` in `kernel/nefs.p`). Every other file is
+told the volume is full while those blocks are still free, and `vfs_free_blocks`, which the desktop shows, counts without them.
+The rule looks at the path's letters, so a path with `..` in it never counts as the system's, wherever it ends. This is a policy
+of the allocator and not on the drive: an older drive needs no change, and one already filled to the last block gets its
+settings saved again as soon as 32 KiB are freed.
+
+**Nothing half written.** When the second copy cannot be written whole it is removed and the first stays as it is
+(`put_atomic` in `kernel/settings.p`, `pst_state_save` in `shell/persist.p`).
+
+**Said in the bell.** The desktop keeps what did not reach the drive at the last try in `SYS_SAVE` (`shell/pstbump.p`): files of
+yours, settings or account, and whether the drive is full. The bell shows "The drive is full" with what is not saved and what to
+do, or "Changes could not be saved to the drive" when the cause is another; the card goes when its cause does, and a click on the
+first opens Disk Utility. Shutting down or restarting with files that are not on the drive is held back once, with the bell's
+panel open and the card saying they would be lost; asked a second time, it is done. Files that did not fit are tried again when
+something changes and every ten seconds.
+
+**Not done.** A file of yours is still written in place: one that no longer fits after growing leaves its first part on the
+drive, not its old version. Apps are not told at the moment of saving; the bell is where it shows.
+
+Tests: stages 7 and 8 of `tests/test_storage.py` (fill the volume, then a setting and a password, a restart, and room again), on
+all three controllers; `tests/test_os_full.py` in the booted desktop.
+
 ## Wiring it into the shell
 
 The shell and NeBoot still run from the loader (`boot/`, PIO ATA, a separate image). To persist the setup guide's

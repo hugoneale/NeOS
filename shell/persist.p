@@ -14,6 +14,47 @@ static PSX 256
 static PSY 16384
 static PSH 256
 static HNET 16
+; what did not get onto the drive at the last try: 0 the settings, 1 the account and preferences, 2 the paired devices, 3 files (how
+; many), 4 SYS_SAVE + 1 as last told to the debug console, 5 ms of the last try at the files that failed
+static PSV 64
+
+; the sum of it into SYS_SAVE, for the bell (shell/desk.p). Debug console, for the tests: 'W' and the value, each time it changes
+fn pst_saved_fact !hw
+  w = static PSV
+  v = 0
+  f = ld64 w 3
+  if ne f 0
+    v = 1
+  end
+  a = ld64 w 0
+  b = ld64 w 1
+  c = ld64 w 2
+  a = or a b
+  a = or a c
+  if ne a 0
+    v = or v 2
+  end
+  if ne v 0
+    ; full: less than a twentieth is left for files, the mark at which the bell says "almost full"
+    t = call nf_get 1
+    fr = call vfs_free_blocks
+    fr = mul fr 20
+    if ult fr t
+      v = or v 4
+    end
+  else
+    call sys_set SYS_SAVEHELD 0
+  end
+  call sys_set SYS_SAVE v
+  l = ld64 w 4
+  n = add v 1
+  if ne l n
+    st64 w 4 n
+    outb 0xe9 87
+    c = add v 48
+    outb 0xe9 c
+  end
+endfn
 
 ; take the network's module out (1) or load it (2), and leave what came of it in SYS_MODCMD; the digit for the debug console
 fn os_mod_cmd what:i64 -> i64 !hw
@@ -433,7 +474,10 @@ fn pst_settings_save !hw
   st64 k 0 0x7373
   v = slice x 0 n
   rc = call set_put k 2 v n
+  sv = static PSV
+  st64 sv 0 1
   if eq rc 0
+    st64 sv 0 0
     for i 0 n
       a = ld8 x i
       st8 h i a
@@ -524,6 +568,8 @@ fn pst_state_save !hw
   pst = static PST
   st64 pst 0 0x6568732f6374652f
   st64 pst 1 0x706d742e6c6c
+  sv = static PSV
+  st64 sv 1 1
   fd = call vfs_open pst 14 14
   if lt fd 0
     ret
@@ -531,6 +577,8 @@ fn pst_state_save !hw
   w = call vfs_write fd b 160
   cc = call vfs_close fd
   if ne w 160
+    ; the old state stays as it is, and the half copy does not stay in the way
+    cc = call vfs_unlink pst 14
     ret
   end
   st64 pst 0 0x6568732f6374652f
@@ -541,6 +589,7 @@ fn pst_state_save !hw
   rc = call vfs_rename nb 14 pst 16
   if eq rc 0
     st64 q 4 h
+    st64 sv 1 0
   end
 endfn
 
@@ -737,10 +786,13 @@ fn lkf_tick !hw
   ; debug console: 'n' and whether it is on the drive
   outb 0xe9 110
   r = 48
+  sv = static PSV
   if eq g LKF_SIZE
     r = 49
+    st64 sv 2 0
   else
     st64 s 7 1
+    st64 sv 2 1
   end
   outb 0xe9 r
 endfn
@@ -1278,7 +1330,9 @@ fn pst_tick !hw
     st64 q 9 now
     call pst_settings_save
     call pst_state_save
+    call pst_saved_fact
   end
+  sv = static PSV
   dirty = ld64 q 1
   if ne dirty 0
     ver = ld64 q 0
@@ -1286,6 +1340,7 @@ fn pst_tick !hw
     if ne ver seen
       st64 q 7 ver
       st64 q 8 now
+      st64 sv 5 0
       first = ld64 q 12
       if eq first 0
         st64 q 12 now
@@ -1303,6 +1358,14 @@ fn pst_tick !hw
     if ugt d 10000
       go = 1
     end
+    ; files that did not fit are tried again when something changes, or every ten seconds: each try writes them anew
+    lf = ld64 sv 5
+    if ne lf 0
+      d = sub now lf
+      if ult d 10000
+        go = 0
+      end
+    end
     if ne go 0
       ; a fifth more time between two pictures, on any machine
       if lt gap 12
@@ -1315,11 +1378,15 @@ fn pst_tick !hw
       if ge f 0
         st64 q 1 0
         st64 q 12 0
+        st64 sv 3 f
+        st64 sv 5 0
         if ne f 0
           st64 q 8 now
           st64 q 12 now
           st64 q 1 1
+          st64 sv 5 now
         end
+        call pst_saved_fact
       end
     end
   end
@@ -1338,5 +1405,8 @@ fn pst_final !hw
   if ne dirty 0
     f = call pst_sync 0
     st64 q 1 f
+    sv = static PSV
+    st64 sv 3 f
   end
+  call pst_saved_fact
 endfn
