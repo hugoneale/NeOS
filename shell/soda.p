@@ -326,3 +326,64 @@ fn sd_run ms:i64 -> i64
   c.u64[6] = ms
   ret clamp((ms - c.u64[4]) * 256 / c.u64[5], 0, 256)
 endfn
+
+; ---------------------------------------------------------------- where a place in the tube shows on the screen
+; The ways the lamp keeps (assets/knot.bin) say for every second pixel where its look enters the room of the soda. From them, for
+; each cell along a tube: the pixel that shows its middle line, and how far a step across the tube moves on the screen. So a bubble
+; is drawn where the bent light really shows it. SDP, 4 cells for each of 1024 cells: x y of the middle (16 is a pixel), x y of one
+; whole radius across; all 0: not in sight. SDA: the sums they are made from
+static SDP 32768
+static SDA 57344
+fn sd_places
+  g = static LVK
+  a = static SDA
+  p = static SDP
+  for i 0 7168
+    a.u64[i] = 0
+  end
+  for y 0 LV_H
+    for x 0 LV_W
+      i = y * LV_W + x
+      n = g.u32[LV_PX + i]
+      if (n >> 24 & 127) != 0
+        m = g.u32[i]
+        o = ((n >> 31) * 512 + ((m & 0xffff) >> 7)) * 7
+        v = (m >> 16 & 255) * 32 - 4080
+        px = x * 2 + 1
+        py = y * 2 + 1
+        a.u64[o] = a.u64[o] + 1
+        a.u64[o + 1] = a.u64[o + 1] + px
+        a.u64[o + 2] = a.u64[o + 2] + py
+        a.u64[o + 3] = a.u64[o + 3] + v
+        a.u64[o + 4] = a.u64[o + 4] + px * v
+        a.u64[o + 5] = a.u64[o + 5] + py * v
+        a.u64[o + 6] = a.u64[o + 6] + v * v
+      end
+    end
+  end
+  for k 0 1024
+    o = k * 7
+    cnt = a.u64[o]
+    for j 0 4
+      p.u64[k * 4 + j] = 0
+    end
+    if cnt >= 12
+      sx = a.u64[o + 1]
+      sy = a.u64[o + 2]
+      sv = a.u64[o + 3]
+      sxv = a.u64[o + 4]
+      syv = a.u64[o + 5]
+      svv = a.u64[o + 6]
+      vm = sv / cnt
+      var = svv - sv * vm
+      if var > cnt * 400000
+        kx = (sxv - sx * vm) * 65536 / var
+        ky = (syv - sy * vm) * 65536 / var
+        p.u64[k * 4] = sx * 16 / cnt - vm * kx / 4096
+        p.u64[k * 4 + 1] = sy * 16 / cnt - vm * ky / 4096
+        p.u64[k * 4 + 2] = kx
+        p.u64[k * 4 + 3] = ky
+      end
+    end
+  end
+endfn

@@ -285,6 +285,7 @@ fn lv_still
   end
   lv_lots()
   lv_reach()
+  sd_places()
 endfn
 ; one picture of the ways, k * 960 * 540 words into LVK
 fn lv_way k:i64
