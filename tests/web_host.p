@@ -1,0 +1,185 @@
+; The page engine (apps/web*.p) as a Linux program, for tests/test_web.py. Standard input: the window's width in digits, a line
+; end, then the page. Standard output: what the engine draws for the whole page, one call a line, as the browser would draw it
+; with the page's top at the window's top:
+;   D width height nodes pieces cut title      R x y w h colour radius      T font x y colour text
+; and with a 'L x y' line as input's first line instead of the width (after a width line): the address of the link there.
+static IN 3145728
+static OUT 65536
+static OUTN 8
+static HNB 32
+
+fn flush !os
+  o = static OUT
+  n = static OUTN
+  k = n.u64[0]
+  if k != 0
+    s = slice o 0 k
+    r = syscall 1 1 s
+  end
+  n.u64[0] = 0
+endfn
+
+fn putc c:i64 !os
+  o = static OUT
+  n = static OUTN
+  k = n.u64[0]
+  o[k] = c
+  k += 1
+  n.u64[0] = k
+  if k u>= 60000
+    flush()
+  end
+endfn
+
+fn putn v:i64 !os
+  if v < 0
+    putc(45)
+    v = 0 - v
+  end
+  b = static HNB
+  k = 0
+  loop
+    b[k] = 48 + v % 10
+    v = v / 10
+    k += 1
+    if v == 0
+      break
+    end
+  end
+  while k > 0
+    k -= 1
+    putc(b[k])
+  end
+  putc(32)
+endfn
+
+fn puth v:i64 !os
+  for i 0 6
+    d = (v >> ((5 - i) * 4)) & 15
+    if d < 10
+      putc(48 + d)
+    else
+      putc(87 + d)
+    end
+  end
+  putc(32)
+endfn
+
+; the desktop's calls, as lines
+fn pk r:i64 col:i64 a:i64 -> i64
+  ret (r << 40) | (a << 24) | col
+endfn
+
+fn rrect x:i64 y:i64 w:i64 h:i64 p:i64 !os
+  putc(82)
+  putc(32)
+  putn(x)
+  putn(y)
+  putn(w)
+  putn(h)
+  puth(p & 0xffffff)
+  putn(p >> 40)
+  putc(10)
+endfn
+
+fn dtw f:i64 s:buf -> i64
+  t = static HADV
+  w = 0
+  for i 0 len(s)
+    w += t.u16[f * 256 + s[i]]
+  end
+  ret w >> 2
+endfn
+
+fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64 !os
+  putc(84)
+  putc(32)
+  putn(f)
+  putn(x)
+  putn(y)
+  puth(col)
+  for i 0 len(s)
+    putc(s[i])
+  end
+  putc(10)
+  ret 0
+endfn
+
+fn main -> i64 !os
+  inb = static IN
+  src = static WSRC
+  n = 0
+  loop
+    room = 3145728 - n
+    if room == 0
+      break
+    end
+    s = slice inb n room
+    r = syscall 0 0 s
+    if r <= 0
+      break
+    end
+    n += r
+  end
+  vw = 0
+  i = 0
+  while i < n
+    c = inb[i]
+    i += 1
+    if c == 10
+      break
+    end
+    if c >= 48
+      if c <= 57
+        vw = vw * 10 + c - 48
+      end
+    end
+  end
+  m = n - i
+  for k 0 m
+    src[k] = inb[i + k]
+  end
+  hadv_init()
+  wgen_init()
+  wp_parse(m)
+  web_layout(vw, 600)
+  putc(68)
+  putc(32)
+  putn(wg(G_DOCW))
+  putn(wg(G_DOCH))
+  putn(wg(G_NN))
+  putn(wg(G_FRN))
+  putn(wg(G_CUT))
+  t = static WTX
+  to = wg(G_TITLE)
+  tn = wg(G_TITLEN)
+  for k 0 tn
+    putc(t[to + k])
+  end
+  putc(10)
+  wd_paint(0, 0, 0, wg(G_DOCH))
+  ; every link: where its first piece stands and where it leads
+  fn0 = wg(G_FRN)
+  last = 0
+  for k 0 fn0
+    a = wd_link_at(fr(k, FR_X), fr(k, FR_Y))
+    if a != 0
+      if a != last
+        last = a
+        putc(76)
+        putc(32)
+        putn(fr(k, FR_X))
+        putn(fr(k, FR_Y))
+        q = na_find(a, HA_HREF)
+        ho = na_off(q)
+        hn = na_len(q)
+        for j 0 hn
+          putc(t[ho + j])
+        end
+        putc(10)
+      end
+    end
+  end
+  flush()
+  ret 0
+endfn

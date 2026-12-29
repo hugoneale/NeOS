@@ -1,0 +1,2022 @@
+; apps/webgen.p: made by tools/genweb.py, do not edit. The names the page engine knows, as numbers, and its tables.
+const TG_HTML 0x888bb1cc15ef7930
+const TG_HEAD 0x0a8f12cc5f9a0c03
+const TG_BODY 0xcd4de79bc6c93295
+const TG_DIV 0xcaa83a18f46e5888
+const TG_P 0xaf63ed4c8602096f
+const TG_SPAN 0x8b7dc019093cd0e1
+const TG_A 0xaf63dc4c8601ec8c
+const TG_B 0xaf63df4c8601f1a5
+const TG_I 0xaf63e44c8601fa24
+const TG_U 0xaf63e84c860200f0
+const TG_S 0xaf63ee4c86020b22
+const TG_EM 0x088e3707b53944f7
+const TG_STRONG 0xa5e9f6d91985a3da
+const TG_SMALL 0x7d6ce172e098998c
+const TG_BIG 0x00541119134fd259
+const TG_SUB 0x82719d195d0fc2f5
+const TG_SUP 0x82718b195d0fa45f
+const TG_CODE 0x0bb51791194b4414
+const TG_KBD 0x3db15d1936469f54
+const TG_SAMP 0x097b5118bf93d944
+const TG_TT 0x08c84407b56ad355
+const TG_PRE 0x77fd511956a1edc6
+const TG_BR 0x08a64607b54df055
+const TG_HR 0x08ba4607b55e995f
+const TG_IMG 0x2b9cee192bd27584
+const TG_H1 0x08ba8707b55f07d2
+const TG_H2 0x08ba8607b55f061f
+const TG_H3 0x08ba8507b55f046c
+const TG_H4 0x08ba8407b55f02b9
+const TG_H5 0x08ba8307b55f0106
+const TG_H6 0x08ba8207b55eff53
+const TG_UL 0x08c45607b5670914
+const TG_OL 0x08b05a07b55666d6
+const TG_LI 0x08ad3707b553f586
+const TG_DL 0x08915c07b53bb9ad
+const TG_DT 0x08914407b53b90e5
+const TG_DD 0x08915407b53bac15
+const TG_TABLE 0x77203729b376a83f
+const TG_THEAD 0xeb218f725ddd9b79
+const TG_TBODY 0xe1cb381f1f501fab
+const TG_TFOOT 0xe4444542747391bb
+const TG_TR 0x08c83e07b56ac923
+const TG_TD 0x08c83407b56ab825
+const TG_TH 0x08c83807b56abef1
+const TG_CAPTION 0x5daa28eb864c02a5
+const TG_COL 0xf604f3190d016791
+const TG_COLGROUP 0x2f25583588649748
+const TG_SCRIPT 0xacfc82293c04634a
+const TG_STYLE 0xbf7282adbc7013f6
+const TG_TITLE 0xda31296c0c1b6029
+const TG_META 0x4320e9a2e32eac38
+const TG_LINK 0xbf4b9bad694f4809
+const TG_BASE 0x9a7ce19baa54c278
+const TG_TEXTAREA 0xeb8ebfa0bd37d89b
+const TG_INPUT 0x1ebbae8f5810b65b
+const TG_BUTTON 0x1aa9c45c0f9ef371
+const TG_SELECT 0xbd76100bd58c9c0d
+const TG_OPTION 0x03c119c726692754
+const TG_OPTGROUP 0xa8c6d3fcd74392cd
+const TG_FORM 0xdd1d0f790c2f1be7
+const TG_LABEL 0x39f7fcec8fcb623d
+const TG_SVG 0x8267a8195d078121
+const TG_IFRAME 0xcd817337396f4881
+const TG_TEMPLATE 0x33609a5e9eb92f4b
+const TG_NOSCRIPT 0xf521efd012d6d3d1
+const TG_BLOCKQUOTE 0xb2caa5490c9d4f3e
+const TG_CENTER 0x6f4b7ec4dcaa8ac4
+const TG_FONT 0xdd0ef6790c22b410
+const TG_ADDRESS 0x1737f69e334c12b3
+const TG_ARTICLE 0xaaa9f11adeb07af9
+const TG_ASIDE 0xe8bf73bc431661a7
+const TG_DETAILS 0xb9515701b1f5fc65
+const TG_SUMMARY 0xa3c2813bcd780513
+const TG_FIELDSET 0x661aece553080bdd
+const TG_FIGCAPTION 0x972154f956b0f895
+const TG_FIGURE 0x6675e27edfa85d49
+const TG_FOOTER 0xea9057719fad3a72
+const TG_HEADER 0x3a506cb501761960
+const TG_HGROUP 0xf78f9723c25a05fe
+const TG_MAIN 0x1f5962a2ce9803c8
+const TG_MENU 0x42ff01a2e311ee9a
+const TG_NAV 0x212bc41925670ff2
+const TG_SECTION 0xa699eae1563fe6ec
+const TG_AREA 0x89502e843ec2b8c4
+const TG_EMBED 0x0b0e48b4160dca6e
+const TG_SOURCE 0x76dbdc228f782db8
+const TG_TRACK 0xdec598a6c4eb90bc
+const TG_WBR 0x5ea3f71948747a2a
+const TG_PARAM 0x0c1193a7a1c363d2
+const TG_NOEMBED 0x9623409cfdc21d47
+const TG_NOFRAMES 0xe4d04d98199d27c8
+const TG_XMP 0xbfb0bc197fed45ea
+const TG_LEGEND 0xbb4f178c82a85104
+const TG_CANVAS 0xb79548aa8a35c611
+const TG_VIDEO 0xc36a8b51a75fc34c
+const TG_AUDIO 0xed4dde8cf0d45559
+const TG_OBJECT 0x8dfeaf9950df0ffa
+const TG_PICTURE 0x394c70f620b483e9
+const HA_ID 0x08b72e07b55c3ac0
+const HA_CLASS 0xd11655952fcbab9f
+const HA_STYLE 0xbf7282adbc7013f6
+const HA_HREF 0x9ab8edcc20799138
+const HA_SRC 0x825994195cfb21c9
+const HA_ALT 0xe6f0a3190519e83c
+const HA_TITLE 0xda31296c0c1b6029
+const HA_WIDTH 0xdbdacd932fd1e9bf
+const HA_HEIGHT 0x17720bf67d347222
+const HA_ALIGN 0x509903bb65ac341e
+const HA_VALIGN 0x866b72cf52e74302
+const HA_BGCOLOR 0xfc1deae9d446dee9
+const HA_COLOR 0x77f5c18e246c6638
+const HA_BORDER 0xab08095720360577
+const HA_CELLPADDING 0x3264635cbf0bb206
+const HA_CELLSPACING 0xeee4ef7237a3c26e
+const HA_COLSPAN 0xafdcebfffa777f55
+const HA_ROWSPAN 0xb3778afe35e8088f
+const HA_HIDDEN 0xa000c4df231528b9
+const HA_TYPE 0xa79439ef7bfa9c2d
+const HA_VALUE 0x7ce4fd9430e80cea
+const HA_NAME 0xc4bcadba8e631b86
+const HA_PLACEHOLDER 0x615e79d982d9f0fa
+const HA_CHECKED 0xa01d5521a3fab666
+const HA_SELECTED 0x03c44f5a1b0581d4
+const HA_DISABLED 0x0fa3391db68e4425
+const HA_REL 0x89e9c61960f4cfb4
+const HA_MEDIA 0xb333b8c7b846af83
+const HA_CONTENT 0x420c75b526b35282
+const HA_CHARSET 0x8a3eab78034977eb
+const HA_START 0xee5d97ad45ad251f
+const HA_SIZE 0x4dea9618e618ae3c
+const HA_FACE 0xef2359791696c97c
+const HA_ACTION 0x6568640b035a56df
+const HA_METHOD 0x230c05e5fb0433b0
+const HA_TARGET 0x16f3e46051eee3e8
+const HA_NOWRAP 0x00af9a37a5a2821e
+const HA_HTTP_EQUIV 0x904a920d778a4a86
+const HA_SRCSET 0xb9582a549f184e5f
+const HA_DOWNLOAD 0xba6f7ff57aa291d9
+const CP_COLOR 0x77f5c18e246c6638
+const CP_BACKGROUND 0xdd4176e7ca246edd
+const CP_BACKGROUND_COLOR 0x399986f4c4aec187
+const CP_FONT_SIZE 0xf084490718f64b3e
+const CP_FONT_WEIGHT 0xc4a166d13c212ba3
+const CP_FONT_STYLE 0xb7978aa3b668b978
+const CP_FONT_FAMILY 0xebe840646123d03f
+const CP_FONT 0xdd0ef6790c22b410
+const CP_TEXT_ALIGN 0xccbb29f8eef6b802
+const CP_TEXT_DECORATION 0x654c47ec41ce6987
+const CP_TEXT_DECORATION_LINE 0x7d09185b0c349ff4
+const CP_WHITE_SPACE 0x2f15415ad1a9e531
+const CP_LIST_STYLE 0xaf1a283bba894ee9
+const CP_LIST_STYLE_TYPE 0xbff867d5b31f70c4
+const CP_LINE_HEIGHT 0x594920bb82288195
+const CP_TEXT_TRANSFORM 0x10516e75e72b55cf
+const CP_VISIBILITY 0x512b4b435e30c025
+const CP_DISPLAY 0xe64d0ef45ab45695
+const CP_FLOAT 0xa00a62a942b20165
+const CP_POSITION 0x4cbf3a26fca1d74a
+const CP_WIDTH 0xdbdacd932fd1e9bf
+const CP_HEIGHT 0x17720bf67d347222
+const CP_MAX_WIDTH 0x6eb50ee5adddd268
+const CP_MIN_WIDTH 0xac690b779acdb50a
+const CP_MARGIN 0x56b5a72b50ecd75b
+const CP_MARGIN_TOP 0xf66c42133e2324a5
+const CP_MARGIN_RIGHT 0x46efd738c7ad9720
+const CP_MARGIN_BOTTOM 0xaa22145513205591
+const CP_MARGIN_LEFT 0x28aab16c1750be2f
+const CP_PADDING 0x01773940057fa676
+const CP_PADDING_TOP 0x6940ff75dc2f07d0
+const CP_PADDING_RIGHT 0x7c1df59854523af9
+const CP_PADDING_BOTTOM 0xc37080be8549b6ae
+const CP_PADDING_LEFT 0x86cae303dae23d0c
+const CP_BORDER 0xab08095720360577
+const CP_BORDER_TOP 0x90157fcaa63fad99
+const CP_BORDER_RIGHT 0xb237d380905404a4
+const CP_BORDER_BOTTOM 0x821ca51310c0e695
+const CP_BORDER_LEFT 0x196e1b8e28a4acdb
+const CP_BORDER_WIDTH 0xe86a282e1bfe920a
+const CP_BORDER_TOP_WIDTH 0x416e1bd55e149b88
+const CP_BORDER_RIGHT_WIDTH 0x0e69e2fae26eb2cd
+const CP_BORDER_BOTTOM_WIDTH 0xff9d5e0a56caf7e4
+const CP_BORDER_LEFT_WIDTH 0xda4fd80b6407781e
+const CP_BORDER_COLOR 0x0c324cc094135931
+const CP_BORDER_TOP_COLOR 0x80cbd294c8635003
+const CP_BORDER_RIGHT_COLOR 0x6d9c2b585798f96a
+const CP_BORDER_BOTTOM_COLOR 0x976e776ebb78b49f
+const CP_BORDER_LEFT_COLOR 0x9b2f1d4bf9ec6af5
+const CP_BORDER_STYLE 0x6d04519babf74903
+const CP_BORDER_TOP_STYLE 0x06dbf575a42275d1
+const CP_BORDER_RIGHT_STYLE 0x9f02e8d7add353cc
+const CP_BORDER_BOTTOM_STYLE 0x1ed8a87c3cbfed5d
+const CP_BORDER_LEFT_STYLE 0x28456a7cd30efea7
+const CP_BORDER_RADIUS 0x98188c4fde5e7e5c
+const CP_BOX_SIZING 0x2b82b7478038aed7
+const CP_FLEX_DIRECTION 0x84bd6b441a72e0a2
+const CP_FLEX_WRAP 0x143a7845c46529ad
+const CP_FLEX_FLOW 0xa18514c8abfea71d
+const CP_BORDER_COLLAPSE 0xcaa50b663dd1f9c1
+const CP_BORDER_SPACING 0x07d37846299a9553
+const CP_VERTICAL_ALIGN 0xa083fe1261157673
+const KW_NONE 0x3c0d17bad169557b
+const KW_BLOCK 0x14e5faab9ce0e362
+const KW_INLINE 0x0e43c3b14f8fd3d4
+const KW_INLINE_BLOCK 0x455330e3ba4b04b4
+const KW_LIST_ITEM 0xa1f57703488eb5fb
+const KW_TABLE 0x77203729b376a83f
+const KW_TABLE_ROW 0xd62234021edd66ea
+const KW_TABLE_CELL 0xa478a02977f1f6ae
+const KW_TABLE_ROW_GROUP 0xc602a21a3aebc38c
+const KW_TABLE_HEADER_GROUP 0x0defbc42e05ba5c1
+const KW_TABLE_FOOTER_GROUP 0xfe17a4eae56506d7
+const KW_TABLE_CAPTION 0x1b3e25396d747570
+const KW_INLINE_TABLE 0x8e511253cab1341d
+const KW_FLEX 0xd5e5dd79088196d2
+const KW_INLINE_FLEX 0x021e136f8ed2d98c
+const KW_GRID 0xfb539f7243dbb831
+const KW_INLINE_GRID 0x1957416952eb9eff
+const KW_CONTENTS 0xee7ef3d0c2b5ef83
+const KW_FLOW_ROOT 0x45948ae641c32d20
+const KW_LEFT 0x24b070ada2041cb0
+const KW_RIGHT 0x76aaaa535714d805
+const KW_CENTER 0x6f4b7ec4dcaa8ac4
+const KW_JUSTIFY 0x87f1b33c4b49a12f
+const KW_START 0xee5d97ad45ad251f
+const KW_END 0xc2f00318f053500a
+const KW_BOLD 0xcd32ea9bc6b26ff6
+const KW_BOLDER 0x3f94c587eaa91fc1
+const KW_LIGHTER 0x4a2ef22951d3e684
+const KW_NORMAL 0x61053f0e3ebbd272
+const KW_ITALIC 0x69d5e5f057d8992d
+const KW_OBLIQUE 0x3e872d32f7b2a544
+const KW_UNDERLINE 0xb6372d0575d2999f
+const KW_LINE_THROUGH 0x92861867c388fcef
+const KW_PRE 0x77fd511956a1edc6
+const KW_NOWRAP 0x00af9a37a5a2821e
+const KW_PRE_WRAP 0xfbe45bf8bbaec599
+const KW_PRE_LINE 0x0a59d6b7bbcf94cb
+const KW_DISC 0xca449b67578f7cec
+const KW_CIRCLE 0x2c5c798f62d3d8c9
+const KW_SQUARE 0x7884f79b0c364646
+const KW_DECIMAL 0xdd4665ded410134c
+const KW_HIDDEN 0xa000c4df231528b9
+const KW_VISIBLE 0xef7ddd8b320ee821
+const KW_COLLAPSE 0x494951a1e157797e
+const KW_ABSOLUTE 0x451531842235c47c
+const KW_FIXED 0xbcd5c37fb60a29b9
+const KW_RELATIVE 0x62cc3e310323dd7d
+const KW_STATIC 0xc534816d6d11e97b
+const KW_STICKY 0x0dd2f8af26b2997a
+const KW_UPPERCASE 0xb28b7b29ee07152b
+const KW_LOWERCASE 0x672b98dceac3aee6
+const KW_CAPITALIZE 0xce5bc8f6084d40e3
+const KW_AUTO 0x5dc77784260a7236
+const KW_TRANSPARENT 0xbdbda3148488bb71
+const KW_CURRENTCOLOR 0xe0ea7c8909f7cccd
+const KW_INHERIT 0x45d390e7a9ecfa00
+const KW_INITIAL 0x7f5f002d3284b6c3
+const KW_UNSET 0xf49fb84e699194ba
+const KW_MONOSPACE 0x8b5d7d5678767024
+const KW_COURIER 0x0ef576ccd65b2f34
+const KW_SOLID 0x3e71ea6112bd4c94
+const KW_DASHED 0x830ca406ff99e47c
+const KW_DOTTED 0xea237f963179a66d
+const KW_DOUBLE 0xa0880a9ce131dea8
+const KW_GROOVE 0xa0d6152328dcd88b
+const KW_RIDGE 0x5dba3a5349402810
+const KW_INSET 0x1406778f516b6de6
+const KW_OUTSET 0xfb4fcef85696d3a5
+const KW_THIN 0x2587a7ef32491492
+const KW_MEDIUM 0xc76a095e1ffa22b6
+const KW_THICK 0x0ea85472723d164e
+const KW_XX_SMALL 0x7cd8e2365ba52937
+const KW_X_SMALL 0x5cb8d8247954a4bd
+const KW_SMALL 0x7d6ce172e098998c
+const KW_LARGE 0xb0408fec4209f8d4
+const KW_X_LARGE 0x0596c1e930b11839
+const KW_XX_LARGE 0x9396a82b7b82934f
+const KW_SMALLER 0x004c3dbe7cbbb5fb
+const KW_LARGER 0x87ad347436f18212
+const KW_BORDER_BOX 0x156245ca6058d20b
+const KW_CONTENT_BOX 0xe7540a64f24bb99a
+const KW_ROW 0x8a0bc1196111ad9b
+const KW_COLUMN 0x5f531287628bf287
+const KW_ROW_REVERSE 0xd3c4a4c98872a63c
+const KW_COLUMN_REVERSE 0xa7f749a44476f280
+const KW_WRAP 0xbb8ba3f5d04f72c5
+const KW_WRAP_REVERSE 0xe4f4b9fa69e12a5e
+const KW_RGB 0x89efc41960f937fc
+const KW_RGBA 0x5ba1d41fc7797fc7
+const KW_HSL 0x331b0c192fbbdb40
+const KW_HSLA 0x92d0afcc1c355913
+const KW_MEDIA 0xb333b8c7b846af83
+const KW_SCREEN 0x8be4c62929b73271
+const KW_ALL 0xe6f09b190519daa4
+const KW_PRINT 0x2f0792248c7d6068
+const KW_AND 0xe6f79719051ff286
+const KW_NOT 0x215ad619258e9f4a
+const KW_ONLY 0x072ddab46af04ab7
+const KW_FIRST_CHILD 0x0d1296d7045eb5f2
+const KW_LAST_CHILD 0x2dad92ca3ff21f8a
+const KW_LINK 0xbf4b9bad694f4809
+const KW_ANY_LINK 0xc8bff06b5675ea10
+const KW_ROOT 0xa354fd1ff0c467c5
+const KW_PX 0x08d55007b5757215
+const KW_EM 0x088e3707b53944f7
+const KW_REM 0x89e9c71960f4d167
+const KW_PT 0x08d55407b57578e1
+const KW_PC 0x08d54507b5755f64
+const KW_IN 0x08b73807b55c4bbe
+const KW_CM 0x08a25b07b54a2b2d
+const KW_MM 0x08a95707b550430f
+const KW_EX 0x088e4207b53957a8
+const KW_CH 0x08a25607b54a22ae
+const KW_VW 0x08cf5107b571081a
+const KW_VH 0x08cf3407b570d6d3
+const KW_VMIN 0x1f10a100d8c35c63
+const KW_VMAX 0x1f2c9700d8dbc61d
+const KW_SEPARATE 0x896577c8c9320078
+const KW_STYLESHEET 0x7e29fbc4f6cd4c81
+const KW_CHECKBOX 0x26653529b19c5158
+const KW_RADIO 0x8813d411d1692d14
+const KW_SUBMIT 0xcb6d2489c351bf05
+const KW_RESET 0x0f136ff2c086b760
+const KW_IMAGE 0x2ab612888528489a
+const KW_PASSWORD 0x4b1a493507b3a318
+const KW_FILE 0xaad01178f02a6a23
+const KW_TEXT 0xfa04f4ef1995407e
+const KW_SEARCH 0x220bcce27242e1e9
+const WENT_N 252
+const WCMS_N 81
+const WCOL_N 148
+const WUA_N 1952
+static WENT 4032
+fn wgen_0
+  t = static WENT
+  t.u64[0] = 0x18394e1ff5776859
+  t.u64[1] = 0xc6
+  t.u64[2] = 0x2409a9c702169658
+  t.u64[3] = 0xc1
+  t.u64[4] = 0x56bc5044a5cc4f2b
+  t.u64[5] = 0xc2
+  t.u64[6] = 0x752278feab81816d
+  t.u64[7] = 0xc0
+  t.u64[8] = 0x4fda04cbc245e18b
+  t.u64[9] = 0x391
+  t.u64[10] = 0xc8c1a0c1bd9dc5c6
+  t.u64[11] = 0xc5
+  t.u64[12] = 0x3f5a954e8956508a
+  t.u64[13] = 0xc3
+  t.u64[14] = 0xdb8b598b3cabbc4a
+  t.u64[15] = 0xc4
+  t.u64[16] = 0xa0b562a796b69487
+  t.u64[17] = 0x392
+  t.u64[18] = 0x7bbc767e947c3727
+  t.u64[19] = 0xc7
+  t.u64[20] = 0xc041619aab22485
+  t.u64[21] = 0x3a7
+  t.u64[22] = 0x9357e823f15b88bb
+  t.u64[23] = 0x2021
+  t.u64[24] = 0x11c74ddc5e28f321
+  t.u64[25] = 0x394
+  t.u64[26] = 0xd97a1b198e79c9bc
+  t.u64[27] = 0xd0
+  t.u64[28] = 0x293857f837f4d6fc
+  t.u64[29] = 0xc9
+  t.u64[30] = 0x4e4287c70797d11f
+  t.u64[31] = 0xca
+  t.u64[32] = 0xbda55fd04b75bc41
+  t.u64[33] = 0xc8
+  t.u64[34] = 0x970db63fbdff8cfd
+  t.u64[35] = 0x395
+  t.u64[36] = 0xd90d44198e1d3d87
+  t.u64[37] = 0x397
+  t.u64[38] = 0xf58ec96c7efcedfe
+  t.u64[39] = 0xcb
+  t.u64[40] = 0xe2505e23917f48ca
+  t.u64[41] = 0x393
+  t.u64[42] = 0x611b2b3b32d7a900
+  t.u64[43] = 0xcd
+  t.u64[44] = 0xc4e21fdd379b9753
+  t.u64[45] = 0xce
+  t.u64[46] = 0xb233fa72dc429415
+  t.u64[47] = 0xcc
+  t.u64[48] = 0x274600d17f8d93da
+  t.u64[49] = 0x399
+  t.u64[50] = 0x5d3fc9d19eb11732
+  t.u64[51] = 0xcf
+  t.u64[52] = 0xadb0aedf301d6fe8
+  t.u64[53] = 0x39a
+  t.u64[54] = 0xc144eceb4839a42a
+  t.u64[55] = 0x39b
+  t.u64[56] = 0x9164f07b5ad0757
+  t.u64[57] = 0x39c
+  t.u64[58] = 0xaf0ceb437fc0e09d
+  t.u64[59] = 0xd1
+  t.u64[60] = 0x9203f07b5b540ac
+  t.u64[61] = 0x39d
+  t.u64[62] = 0xeb66994a4df8e9a7
+  t.u64[63] = 0x152
+  t.u64[64] = 0x854fdecc5971ea7a
+  t.u64[65] = 0xd3
+  t.u64[66] = 0xaabc956334a948f1
+  t.u64[67] = 0xd4
+  t.u64[68] = 0x4330ef573e269be7
+  t.u64[69] = 0xd2
+  t.u64[70] = 0x473fb30fc20c3ce8
+  t.u64[71] = 0x3a9
+  t.u64[72] = 0x29bb34120e7aee7c
+  t.u64[73] = 0x39f
+  t.u64[74] = 0xc20018fdaecaadf3
+  t.u64[75] = 0xd8
+  t.u64[76] = 0xe6ce7d3829111898
+  t.u64[77] = 0xd5
+  t.u64[78] = 0x66819c053d441c8
+  t.u64[79] = 0xd6
+  t.u64[80] = 0x8dbb7919f41b1c44
+  t.u64[81] = 0x3a6
+  t.u64[82] = 0x9423f07b5d22712
+  t.u64[83] = 0x3a0
+  t.u64[84] = 0xeed15a8afe9ad2a0
+  t.u64[85] = 0x2033
+  t.u64[86] = 0x8e029919f4575547
+  t.u64[87] = 0x3a8
+  t.u64[88] = 0xa01ec919fed2e5b8
+  t.u64[89] = 0x3a1
+  t.u64[90] = 0xdd0c52c6a6e1e515
+  t.u64[91] = 0x160
+  t.u64[92] = 0x9bc213b5a2a7f9f4
+  t.u64[93] = 0x3a3
+  t.u64[94] = 0xec4e33cd9cb871a2
+  t.u64[95] = 0xde
+  t.u64[96] = 0x6ce0dd19e201cfe9
+  t.u64[97] = 0x3a4
+  t.u64[98] = 0xaa999dd8cfb57a7b
+  t.u64[99] = 0x398
+  t.u64[100] = 0x866ff29b7a03848c
+  t.u64[101] = 0xda
+  t.u64[102] = 0x439d785a8808882f
+  t.u64[103] = 0xdb
+  t.u64[104] = 0x34b5d328bb7f4051
+  t.u64[105] = 0xd9
+  t.u64[106] = 0xa1f7fceef5a297ed
+  t.u64[107] = 0x3a5
+  t.u64[108] = 0xb684e9f00c12012e
+  t.u64[109] = 0xdc
+  t.u64[110] = 0x95d3f07b5e8eeca
+  t.u64[111] = 0x39e
+  t.u64[112] = 0xc3a6fd883f2a3250
+  t.u64[113] = 0xdd
+  t.u64[114] = 0x1acfea5528e30162
+  t.u64[115] = 0x178
+  t.u64[116] = 0x4957c36d35f2197f
+  t.u64[117] = 0x396
+  t.u64[118] = 0xedea01307a28bc78
+  t.u64[119] = 0xe1
+  t.u64[120] = 0x3e897139545561cb
+  t.u64[121] = 0xe2
+  t.u64[122] = 0xd5c5773918c343f3
+  t.u64[123] = 0xb4
+  t.u64[124] = 0x28976e03b7ae3319
+  t.u64[125] = 0xe6
+  t.u64[126] = 0x3b9cd06820b07e8d
+  t.u64[127] = 0xe0
+  t.u64[128] = 0x427dfe87cf9c5b9a
+  t.u64[129] = 0x2135
+  t.u64[130] = 0x8ac625bb85ed202b
+  t.u64[131] = 0x3b1
+  t.u64[132] = 0xe6f3a519051c2179
+  t.u64[133] = 0x26
+  t.u64[134] = 0xe6f79719051ff286
+  t.u64[135] = 0x2227
+  t.u64[136] = 0xe6f79619051ff0d3
+  t.u64[137] = 0x2220
+  t.u64[138] = 0xad28c1b66943af66
+  t.u64[139] = 0xe5
+  t.u64[140] = 0x7265e4bc90c95ea9
+  t.u64[141] = 0x2248
+  t.u64[142] = 0x5d4ecb7fe854daa
+  t.u64[143] = 0xe3
+  t.u64[144] = 0x5ddf5884261ecf6a
+  t.u64[145] = 0xe4
+  t.u64[146] = 0x3f77cc650c415f12
+  t.u64[147] = 0x201e
+  t.u64[148] = 0x7627619b954620a7
+  t.u64[149] = 0x3b2
+  t.u64[150] = 0x2f8cb2679876e436
+  t.u64[151] = 0xa6
+  t.u64[152] = 0xffcae49be2f70668
+  t.u64[153] = 0x2022
+  t.u64[154] = 0xf5e303190ce49c5b
+  t.u64[155] = 0x2229
+  t.u64[156] = 0x9353a36aba40d147
+  t.u64[157] = 0xe7
+  t.u64[158] = 0xc773035e6bd81236
+  t.u64[159] = 0xb8
+  t.u64[160] = 0xd9920290fd6b234f
+  t.u64[161] = 0xa2
+  t.u64[162] = 0xf5faf6190cf91825
+  t.u64[163] = 0x3c7
+  t.u64[164] = 0xf9d3a3910f026b5e
+  t.u64[165] = 0x2c6
+  t.u64[166] = 0x68f17994f4c0393a
+  t.u64[167] = 0x2663
+  t.u64[168] = 0xbc9f991195d6d24
+  t.u64[169] = 0x2245
+  t.u64[170] = 0xbf903911984eee4
+  t.u64[171] = 0xa9
+  t.u64[172] = 0x9134f99ec3d24cd3
+  t.u64[173] = 0x21b5
+  t.u64[174] = 0xf5b9fb190cc189af
+  t.u64[175] = 0x222a
+  t.u64[176] = 0x34d603fc48db38a
+  t.u64[177] = 0xa4
+  t.u64[178] = 0x98049267cb7dca5a
+  t.u64[179] = 0x21d3
+  t.u64[180] = 0x4f161d6b34db5edb
+  t.u64[181] = 0x2020
+  t.u64[182] = 0x8561726730a7e6fa
+  t.u64[183] = 0x2193
+  t.u64[184] = 0xca9a1b18f461e67f
+  t.u64[185] = 0xb0
+  t.u64[186] = 0x52076675ec13a0c1
+  t.u64[187] = 0x3b4
+  t.u64[188] = 0xc7d05999834af499
+  t.u64[189] = 0x2666
+  t.u64[190] = 0xd1376826789a1830
+  t.u64[191] = 0xf7
+  t.u64[192] = 0x3b7c8d3a9377b51c
+  t.u64[193] = 0xe9
+  t.u64[194] = 0x8e82a06095827ebf
+  t.u64[195] = 0xea
+  t.u64[196] = 0xd53c8cbc713a5661
+  t.u64[197] = 0xe8
+  t.u64[198] = 0x904fefb3d01cb2ae
+  t.u64[199] = 0x2205
+endfn
+fn wgen_1
+  t = static WENT
+  t.u64[200] = 0x867a986056f4e9f4
+  t.u64[201] = 0x2003
+  t.u64[202] = 0x914abf605db0def1
+  t.u64[203] = 0x2002
+  t.u64[204] = 0x23d316013d60439d
+  t.u64[205] = 0x3b5
+  t.u64[206] = 0x6a951dd70f5c5005
+  t.u64[207] = 0x2261
+  t.u64[208] = 0xc3042418f0643127
+  t.u64[209] = 0x3b7
+  t.u64[210] = 0xc3041b18f06421dc
+  t.u64[211] = 0xf0
+  t.u64[212] = 0xce67c8608071561e
+  t.u64[213] = 0xeb
+  t.u64[214] = 0xcec2c76080be0018
+  t.u64[215] = 0x20ac
+  t.u64[216] = 0x125f8a12243ad59c
+  t.u64[217] = 0x2203
+  t.u64[218] = 0xe4ce21791043c6d8
+  t.u64[219] = 0x192
+  t.u64[220] = 0xffa28a8eb76fc103
+  t.u64[221] = 0x2200
+  t.u64[222] = 0xccb13d66f725edce
+  t.u64[223] = 0xbd
+  t.u64[224] = 0xccb13f66f725f134
+  t.u64[225] = 0xbc
+  t.u64[226] = 0xccb7c366f72b3d2e
+  t.u64[227] = 0xbe
+  t.u64[228] = 0xd87b58562867682f
+  t.u64[229] = 0x2044
+  t.u64[230] = 0x229176bd1f6ba96a
+  t.u64[231] = 0x3b3
+  t.u64[232] = 0x8953307b53f5cd9
+  t.u64[233] = 0x2265
+  t.u64[234] = 0x8954207b53f7656
+  t.u64[235] = 0x3e
+  t.u64[236] = 0x183182cbd65f3ca6
+  t.u64[237] = 0x21d4
+  t.u64[238] = 0x2e3aa2cc74184906
+  t.u64[239] = 0x2194
+  t.u64[240] = 0xe3d0d3b4d0813150
+  t.u64[241] = 0x2665
+  t.u64[242] = 0xa9d0fecca230a7d7
+  t.u64[243] = 0x2026
+  t.u64[244] = 0x7c1958275b811f20
+  t.u64[245] = 0xed
+  t.u64[246] = 0x5223876c58644f3
+  t.u64[247] = 0xee
+  t.u64[248] = 0x6e5c7a42027b1e0e
+  t.u64[249] = 0xa1
+  t.u64[250] = 0x73472763ea078c35
+  t.u64[251] = 0xec
+  t.u64[252] = 0x2ab612888528489a
+  t.u64[253] = 0x2111
+  t.u64[254] = 0x74fb528f88cfcd27
+  t.u64[255] = 0x221e
+  t.u64[256] = 0x2b9fff192bd4c83e
+  t.u64[257] = 0x222b
+  t.u64[258] = 0xfcb7ffc57e1d1ffa
+  t.u64[259] = 0x3b9
+  t.u64[260] = 0xbbc5fe1a52d53096
+  t.u64[261] = 0xbf
+  t.u64[262] = 0x65c3dcc5b9ecc22e
+  t.u64[263] = 0x2208
+  t.u64[264] = 0x32b2c8c59d425652
+  t.u64[265] = 0xef
+  t.u64[266] = 0xec02cfcef6a7d788
+  t.u64[267] = 0x3ba
+  t.u64[268] = 0xee4ab2acf29d05a2
+  t.u64[269] = 0x21d0
+  t.u64[270] = 0x826b4caaf325324a
+  t.u64[271] = 0x3bb
+  t.u64[272] = 0x460dfad9060b275
+  t.u64[273] = 0x2329
+  t.u64[274] = 0xc9f904ec50882ed5
+  t.u64[275] = 0xab
+  t.u64[276] = 0x453d2ad90561202
+  t.u64[277] = 0x2190
+  t.u64[278] = 0xd412ddacc8cea32
+  t.u64[279] = 0x2308
+  t.u64[280] = 0xd8ff4115f6278984
+  t.u64[281] = 0x201c
+  t.u64[282] = 0x8ad4307b55409ea
+  t.u64[283] = 0x2264
+  t.u64[284] = 0xbe3e6a94956197b7
+  t.u64[285] = 0x230a
+  t.u64[286] = 0x60d68a440e9caf47
+  t.u64[287] = 0x2217
+  t.u64[288] = 0x12507e191daf66e2
+  t.u64[289] = 0x25ca
+  t.u64[290] = 0x12988d191ded3602
+  t.u64[291] = 0x200e
+  t.u64[292] = 0x53ada622aa502bea
+  t.u64[293] = 0x2039
+  t.u64[294] = 0x1d4ff95df4659adf
+  t.u64[295] = 0x2018
+  t.u64[296] = 0x8ad5407b55426cd
+  t.u64[297] = 0x3c
+  t.u64[298] = 0x1f6e56a2ceaa4b6e
+  t.u64[299] = 0xaf
+  t.u64[300] = 0xeaeebebd079118f4
+  t.u64[301] = 0x2014
+  t.u64[302] = 0x1140a762783f5b1b
+  t.u64[303] = 0xb5
+  t.u64[304] = 0x5bf4d98d7d412640
+  t.u64[305] = 0xb7
+  t.u64[306] = 0x8156a862b7957caf
+  t.u64[307] = 0x2212
+  t.u64[308] = 0x8a94f07b5503577
+  t.u64[309] = 0x3bc
+  t.u64[310] = 0x4eda67ffbb18e01d
+  t.u64[311] = 0x2207
+  t.u64[312] = 0xdded4bba9c6dfd9a
+  t.u64[313] = 0xa0
+  t.u64[314] = 0x569bac295cfedae9
+  t.u64[315] = 0x2013
+  t.u64[316] = 0x8b34f07b55889fc
+  t.u64[317] = 0x2260
+  t.u64[318] = 0x8b35307b55890c8
+  t.u64[319] = 0x220b
+  t.u64[320] = 0x215ad619258e9f4a
+  t.u64[321] = 0xac
+  t.u64[322] = 0x40677171b938df15
+  t.u64[323] = 0x2209
+  t.u64[324] = 0x49c47aba4840cc11
+  t.u64[325] = 0x2284
+  t.u64[326] = 0xc6a4182fa5857abd
+  t.u64[327] = 0xf1
+  t.u64[328] = 0x8b33f07b5586ecc
+  t.u64[329] = 0x3bd
+  t.u64[330] = 0xa04e0bb8821b609a
+  t.u64[331] = 0xf3
+  t.u64[332] = 0x9477ae01aa92a191
+  t.u64[333] = 0xf4
+  t.u64[334] = 0x5634b2efdd540b27
+  t.u64[335] = 0x153
+  t.u64[336] = 0x7a91c484ecd0a07
+  t.u64[337] = 0xf2
+  t.u64[338] = 0x7382efa38df9aed4
+  t.u64[339] = 0x203e
+  t.u64[340] = 0x3460cbae3ad8be88
+  t.u64[341] = 0x3c9
+  t.u64[342] = 0xb68093d38ddba51c
+  t.u64[343] = 0x3bf
+  t.u64[344] = 0xd603e88467e556c2
+  t.u64[345] = 0x2295
+  t.u64[346] = 0x8b05407b5565ca4
+  t.u64[347] = 0x2228
+  t.u64[348] = 0xe6041bb45892ee92
+  t.u64[349] = 0xaa
+  t.u64[350] = 0xe60422b45892fa77
+  t.u64[351] = 0xba
+  t.u64[352] = 0xd99745e9d48f4813
+  t.u64[353] = 0xf8
+  t.u64[354] = 0xfe66aa244ed765b8
+  t.u64[355] = 0xf5
+  t.u64[356] = 0xf69987244aaa232c
+  t.u64[357] = 0x2297
+  t.u64[358] = 0xdbdb18b4526580e8
+  t.u64[359] = 0xf6
+  t.u64[360] = 0x3b1120debc62f8b
+  t.u64[361] = 0xb6
+  t.u64[362] = 0x3b1250debc64fd4
+  t.u64[363] = 0x2202
+  t.u64[364] = 0xe0ad600b33c1925e
+  t.u64[365] = 0x2030
+  t.u64[366] = 0xdfc4750dd710457c
+  t.u64[367] = 0x22a5
+  t.u64[368] = 0x77b2591956620fe4
+  t.u64[369] = 0x3c6
+  t.u64[370] = 0x8d53f07b5755532
+  t.u64[371] = 0x3c0
+  t.u64[372] = 0x77af5e19565fe28c
+  t.u64[373] = 0x3d6
+  t.u64[374] = 0x9d2f4850117af252
+  t.u64[375] = 0xb1
+  t.u64[376] = 0xdcaf9735804655b5
+  t.u64[377] = 0xa3
+  t.u64[378] = 0x2f1173248c858040
+  t.u64[379] = 0x2032
+  t.u64[380] = 0x85729c0e3537be14
+  t.u64[381] = 0x220f
+  t.u64[382] = 0x8572880e35379c18
+  t.u64[383] = 0x221d
+  t.u64[384] = 0x77fa7919569ffbe7
+  t.u64[385] = 0x3c8
+  t.u64[386] = 0x1df46d07b2740bc8
+  t.u64[387] = 0x22
+  t.u64[388] = 0x579cef1f342784a8
+  t.u64[389] = 0x21d2
+  t.u64[390] = 0x8813c811d16918b0
+  t.u64[391] = 0x221a
+  t.u64[392] = 0x6db3141fd1eb23e3
+  t.u64[393] = 0x232a
+  t.u64[394] = 0x26e8f11199d730cb
+  t.u64[395] = 0xbb
+  t.u64[396] = 0x6da60f1fd1e09108
+  t.u64[397] = 0x2192
+  t.u64[398] = 0x1554ce22a96ca078
+  t.u64[399] = 0x2309
+endfn
+fn wgen_2
+  t = static WENT
+  t.u64[400] = 0x4adcdcf92a6cd582
+  t.u64[401] = 0x201d
+  t.u64[402] = 0x4ce65b1fbfdde39d
+  t.u64[403] = 0x211c
+  t.u64[404] = 0x89e9c11960f4c735
+  t.u64[405] = 0xae
+  t.u64[406] = 0x4fa34b31bea9056d
+  t.u64[407] = 0x230b
+  t.u64[408] = 0x8a15a9196119d958
+  t.u64[409] = 0x3c1
+  t.u64[410] = 0x8a07cb19610dd5c2
+  t.u64[411] = 0x200f
+  t.u64[412] = 0x795edd46be16f458
+  t.u64[413] = 0x203a
+  t.u64[414] = 0xbdbfbc9f586fc471
+  t.u64[415] = 0x2019
+  t.u64[416] = 0x8f7b7bf4f1edc677
+  t.u64[417] = 0x201a
+  t.u64[418] = 0x9e1f7fb7b4a6dd35
+  t.u64[419] = 0x161
+  t.u64[420] = 0x22d4be18cdc16d29
+  t.u64[421] = 0x22c5
+  t.u64[422] = 0x2d0ee518d3fd8b32
+  t.u64[423] = 0xa7
+  t.u64[424] = 0x824596195cea7c25
+  t.u64[425] = 0xad
+  t.u64[426] = 0xdc022c4f3092a794
+  t.u64[427] = 0x3c3
+  t.u64[428] = 0x6a593c8f89336036
+  t.u64[429] = 0x3c2
+  t.u64[430] = 0x82489e195cecbf94
+  t.u64[431] = 0x223c
+  t.u64[432] = 0xaeade2acd79a97f3
+  t.u64[433] = 0x2660
+  t.u64[434] = 0x82719d195d0fc2f5
+  t.u64[435] = 0x2282
+  t.u64[436] = 0xb6d0821921c79ab0
+  t.u64[437] = 0x2286
+  t.u64[438] = 0x82719e195d0fc4a8
+  t.u64[439] = 0x2211
+  t.u64[440] = 0x82718b195d0fa45f
+  t.u64[441] = 0x2283
+  t.u64[442] = 0xb693ca19219466ea
+  t.u64[443] = 0xb9
+  t.u64[444] = 0xb693c91921946537
+  t.u64[445] = 0xb2
+  t.u64[446] = 0xb693c81921946384
+  t.u64[447] = 0xb3
+  t.u64[448] = 0xb693961921940e8e
+  t.u64[449] = 0x2287
+  t.u64[450] = 0x2c9fd7bf12ea7dc8
+  t.u64[451] = 0xdf
+  t.u64[452] = 0x56d7bd194448c389
+  t.u64[453] = 0x3c4
+  t.u64[454] = 0xe5d2a5553611536b
+  t.u64[455] = 0x2234
+  t.u64[456] = 0xeadab6725da1db1b
+  t.u64[457] = 0x3b8
+  t.u64[458] = 0x27f794c5bdc02a7a
+  t.u64[459] = 0x3d1
+  t.u64[460] = 0xf975d97804f98979
+  t.u64[461] = 0x2009
+  t.u64[462] = 0x41804d728eb78f02
+  t.u64[463] = 0xfe
+  t.u64[464] = 0x1ebe716c32b937c9
+  t.u64[465] = 0x2dc
+  t.u64[466] = 0x29338c6c39286cb5
+  t.u64[467] = 0xd7
+  t.u64[468] = 0xdebb6ea6c4e2f4d9
+  t.u64[469] = 0x2122
+  t.u64[470] = 0xa4dd8e4e388fcc3
+  t.u64[471] = 0x21d1
+  t.u64[472] = 0x47821f8c87c6c9ac
+  t.u64[473] = 0xfa
+  t.u64[474] = 0xf444b8e445cff063
+  t.u64[475] = 0x2191
+  t.u64[476] = 0x83de90f415f4e8cf
+  t.u64[477] = 0xfb
+  t.u64[478] = 0xf074086ffeff1671
+  t.u64[479] = 0xf9
+  t.u64[480] = 0x4caa8d193e172091
+  t.u64[481] = 0xa8
+  t.u64[482] = 0xeb2f0758ad093438
+  t.u64[483] = 0x3d2
+  t.u64[484] = 0xd8375cb55d00468d
+  t.u64[485] = 0x3c5
+  t.u64[486] = 0x8bf7e8e40aa3404e
+  t.u64[487] = 0xfc
+  t.u64[488] = 0x5766aade150cb665
+  t.u64[489] = 0x2118
+  t.u64[490] = 0x8f13f07b58dcfea
+  t.u64[491] = 0x3be
+  t.u64[492] = 0x82cb32cf858d3170
+  t.u64[493] = 0xfd
+  t.u64[494] = 0xb53f77197981b277
+  t.u64[495] = 0xa5
+  t.u64[496] = 0xf3a8e9492a576982
+  t.u64[497] = 0xff
+  t.u64[498] = 0x2230c2613766819f
+  t.u64[499] = 0x3b6
+  t.u64[500] = 0xce98f41987af618c
+  t.u64[501] = 0x200d
+  t.u64[502] = 0xbd3aa5618ef70ede
+  t.u64[503] = 0x200c
+endfn
+static WCMD 1728
+fn wgen_3
+  t = static WCMD
+  t.u32[0] = 0x20
+  t.u32[1] = 0x21
+  t.u32[2] = 0x63
+  t.u32[3] = 0x504247
+  t.u32[4] = 0x24
+  t.u32[5] = 0x59504a
+  t.u32[6] = 0x7c
+  t.u32[7] = 0x53
+  t.u32[8] = 0x22
+  t.u32[9] = 0x296328
+  t.u32[10] = 0x61
+  t.u32[11] = 0x3c3c
+  t.u32[12] = 0x7e
+  t.u32[13] = 0xff
+  t.u32[14] = 0x295228
+  t.u32[15] = 0x2d
+  t.u32[16] = 0x676564
+  t.u32[17] = 0x2d2f2b
+  t.u32[18] = 0x32
+  t.u32[19] = 0x33
+  t.u32[20] = 0x27
+  t.u32[21] = 0x75
+  t.u32[22] = 0x50
+  t.u32[23] = 0x81
+  t.u32[24] = 0x2c
+  t.u32[25] = 0x31
+  t.u32[26] = 0x6f
+  t.u32[27] = 0x8b
+  t.u32[28] = 0x342f31
+  t.u32[29] = 0x322f31
+  t.u32[30] = 0x342f33
+  t.u32[31] = 0x3f
+  t.u32[32] = 0x41
+  t.u32[33] = 0x41
+  t.u32[34] = 0x41
+  t.u32[35] = 0x41
+  t.u32[36] = 0x41
+  t.u32[37] = 0x41
+  t.u32[38] = 0x4541
+  t.u32[39] = 0x43
+  t.u32[40] = 0x45
+  t.u32[41] = 0x45
+  t.u32[42] = 0x45
+  t.u32[43] = 0x45
+  t.u32[44] = 0x49
+  t.u32[45] = 0x49
+  t.u32[46] = 0x49
+  t.u32[47] = 0x49
+  t.u32[48] = 0x44
+  t.u32[49] = 0x4e
+  t.u32[50] = 0x4f
+  t.u32[51] = 0x4f
+  t.u32[52] = 0x4f
+  t.u32[53] = 0x4f
+  t.u32[54] = 0x4f
+  t.u32[55] = 0x8c
+  t.u32[56] = 0x4f
+  t.u32[57] = 0x55
+  t.u32[58] = 0x55
+  t.u32[59] = 0x55
+  t.u32[60] = 0x55
+  t.u32[61] = 0x59
+  t.u32[62] = 0x6854
+  t.u32[63] = 0x7373
+  t.u32[64] = 0x61
+  t.u32[65] = 0x61
+  t.u32[66] = 0x61
+  t.u32[67] = 0x61
+  t.u32[68] = 0x61
+  t.u32[69] = 0x61
+  t.u32[70] = 0x6561
+  t.u32[71] = 0x63
+  t.u32[72] = 0x65
+  t.u32[73] = 0x65
+  t.u32[74] = 0x65
+  t.u32[75] = 0x65
+  t.u32[76] = 0x69
+  t.u32[77] = 0x69
+  t.u32[78] = 0x69
+  t.u32[79] = 0x69
+  t.u32[80] = 0x64
+  t.u32[81] = 0x6e
+  t.u32[82] = 0x6f
+  t.u32[83] = 0x6f
+  t.u32[84] = 0x6f
+  t.u32[85] = 0x6f
+  t.u32[86] = 0x6f
+  t.u32[87] = 0x8d
+  t.u32[88] = 0x6f
+  t.u32[89] = 0x75
+  t.u32[90] = 0x75
+  t.u32[91] = 0x75
+  t.u32[92] = 0x75
+  t.u32[93] = 0x79
+  t.u32[94] = 0x6874
+  t.u32[95] = 0x79
+  t.u32[96] = 0x41
+  t.u32[97] = 0x61
+  t.u32[98] = 0x41
+  t.u32[99] = 0x61
+  t.u32[100] = 0x41
+  t.u32[101] = 0x61
+  t.u32[102] = 0x43
+  t.u32[103] = 0x63
+  t.u32[104] = 0x43
+  t.u32[105] = 0x63
+  t.u32[106] = 0x43
+  t.u32[107] = 0x63
+  t.u32[108] = 0x43
+  t.u32[109] = 0x63
+  t.u32[110] = 0x44
+  t.u32[111] = 0x64
+  t.u32[112] = 0x44
+  t.u32[113] = 0x64
+  t.u32[114] = 0x45
+  t.u32[115] = 0x65
+  t.u32[116] = 0x45
+  t.u32[117] = 0x65
+  t.u32[118] = 0x45
+  t.u32[119] = 0x65
+  t.u32[120] = 0x45
+  t.u32[121] = 0x65
+  t.u32[122] = 0x45
+  t.u32[123] = 0x65
+  t.u32[124] = 0x47
+  t.u32[125] = 0x67
+  t.u32[126] = 0x47
+  t.u32[127] = 0x67
+  t.u32[128] = 0x47
+  t.u32[129] = 0x67
+  t.u32[130] = 0x47
+  t.u32[131] = 0x67
+  t.u32[132] = 0x48
+  t.u32[133] = 0x68
+  t.u32[134] = 0x0
+  t.u32[135] = 0x0
+  t.u32[136] = 0x49
+  t.u32[137] = 0x69
+  t.u32[138] = 0x49
+  t.u32[139] = 0x69
+  t.u32[140] = 0x49
+  t.u32[141] = 0x69
+  t.u32[142] = 0x49
+  t.u32[143] = 0x69
+  t.u32[144] = 0x49
+  t.u32[145] = 0x69
+  t.u32[146] = 0x4a49
+  t.u32[147] = 0x6a69
+  t.u32[148] = 0x4a
+  t.u32[149] = 0x6a
+  t.u32[150] = 0x4b
+  t.u32[151] = 0x6b
+  t.u32[152] = 0x0
+  t.u32[153] = 0x4c
+  t.u32[154] = 0x6c
+  t.u32[155] = 0x4c
+  t.u32[156] = 0x6c
+  t.u32[157] = 0x4c
+  t.u32[158] = 0x6c
+  t.u32[159] = 0x0
+  t.u32[160] = 0x0
+  t.u32[161] = 0x4c
+  t.u32[162] = 0x6c
+  t.u32[163] = 0x4e
+  t.u32[164] = 0x6e
+  t.u32[165] = 0x4e
+  t.u32[166] = 0x6e
+  t.u32[167] = 0x4e
+  t.u32[168] = 0x6e
+  t.u32[169] = 0x0
+  t.u32[170] = 0x0
+  t.u32[171] = 0x0
+  t.u32[172] = 0x4f
+  t.u32[173] = 0x6f
+  t.u32[174] = 0x4f
+  t.u32[175] = 0x6f
+  t.u32[176] = 0x4f
+  t.u32[177] = 0x6f
+  t.u32[178] = 0x454f
+  t.u32[179] = 0x656f
+  t.u32[180] = 0x52
+  t.u32[181] = 0x72
+  t.u32[182] = 0x52
+  t.u32[183] = 0x72
+  t.u32[184] = 0x52
+  t.u32[185] = 0x72
+  t.u32[186] = 0x53
+  t.u32[187] = 0x73
+  t.u32[188] = 0x53
+  t.u32[189] = 0x73
+  t.u32[190] = 0x53
+  t.u32[191] = 0x73
+  t.u32[192] = 0x53
+  t.u32[193] = 0x73
+  t.u32[194] = 0x54
+  t.u32[195] = 0x74
+  t.u32[196] = 0x54
+  t.u32[197] = 0x74
+  t.u32[198] = 0x0
+  t.u32[199] = 0x0
+endfn
+fn wgen_4
+  t = static WCMD
+  t.u32[200] = 0x55
+  t.u32[201] = 0x75
+  t.u32[202] = 0x55
+  t.u32[203] = 0x75
+  t.u32[204] = 0x55
+  t.u32[205] = 0x75
+  t.u32[206] = 0x55
+  t.u32[207] = 0x75
+  t.u32[208] = 0x55
+  t.u32[209] = 0x75
+  t.u32[210] = 0x55
+  t.u32[211] = 0x75
+  t.u32[212] = 0x57
+  t.u32[213] = 0x77
+  t.u32[214] = 0x59
+  t.u32[215] = 0x79
+  t.u32[216] = 0x59
+  t.u32[217] = 0x5a
+  t.u32[218] = 0x7a
+  t.u32[219] = 0x5a
+  t.u32[220] = 0x7a
+  t.u32[221] = 0x5a
+  t.u32[222] = 0x7a
+  t.u32[223] = 0x73
+  t.u32[224] = 0x0
+  t.u32[225] = 0x0
+  t.u32[226] = 0x0
+  t.u32[227] = 0x0
+  t.u32[228] = 0x0
+  t.u32[229] = 0x0
+  t.u32[230] = 0x0
+  t.u32[231] = 0x0
+  t.u32[232] = 0x0
+  t.u32[233] = 0x0
+  t.u32[234] = 0x0
+  t.u32[235] = 0x0
+  t.u32[236] = 0x0
+  t.u32[237] = 0x0
+  t.u32[238] = 0x0
+  t.u32[239] = 0x0
+  t.u32[240] = 0x0
+  t.u32[241] = 0x0
+  t.u32[242] = 0x66
+  t.u32[243] = 0x0
+  t.u32[244] = 0x0
+  t.u32[245] = 0x0
+  t.u32[246] = 0x0
+  t.u32[247] = 0x0
+  t.u32[248] = 0x0
+  t.u32[249] = 0x0
+  t.u32[250] = 0x0
+  t.u32[251] = 0x0
+  t.u32[252] = 0x0
+  t.u32[253] = 0x0
+  t.u32[254] = 0x0
+  t.u32[255] = 0x0
+  t.u32[256] = 0x4f
+  t.u32[257] = 0x6f
+  t.u32[258] = 0x0
+  t.u32[259] = 0x0
+  t.u32[260] = 0x0
+  t.u32[261] = 0x0
+  t.u32[262] = 0x0
+  t.u32[263] = 0x0
+  t.u32[264] = 0x0
+  t.u32[265] = 0x0
+  t.u32[266] = 0x0
+  t.u32[267] = 0x0
+  t.u32[268] = 0x0
+  t.u32[269] = 0x0
+  t.u32[270] = 0x0
+  t.u32[271] = 0x55
+  t.u32[272] = 0x75
+  t.u32[273] = 0x0
+  t.u32[274] = 0x0
+  t.u32[275] = 0x0
+  t.u32[276] = 0x0
+  t.u32[277] = 0x0
+  t.u32[278] = 0x0
+  t.u32[279] = 0x0
+  t.u32[280] = 0x0
+  t.u32[281] = 0x0
+  t.u32[282] = 0x0
+  t.u32[283] = 0x0
+  t.u32[284] = 0x0
+  t.u32[285] = 0x0
+  t.u32[286] = 0x0
+  t.u32[287] = 0x0
+  t.u32[288] = 0x0
+  t.u32[289] = 0x0
+  t.u32[290] = 0x0
+  t.u32[291] = 0x0
+  t.u32[292] = 0x5a44
+  t.u32[293] = 0x7a44
+  t.u32[294] = 0x7a64
+  t.u32[295] = 0x4a4c
+  t.u32[296] = 0x6a4c
+  t.u32[297] = 0x6a6c
+  t.u32[298] = 0x4a4e
+  t.u32[299] = 0x6a4e
+  t.u32[300] = 0x6a6e
+  t.u32[301] = 0x41
+  t.u32[302] = 0x61
+  t.u32[303] = 0x49
+  t.u32[304] = 0x69
+  t.u32[305] = 0x4f
+  t.u32[306] = 0x6f
+  t.u32[307] = 0x55
+  t.u32[308] = 0x75
+  t.u32[309] = 0x55
+  t.u32[310] = 0x75
+  t.u32[311] = 0x55
+  t.u32[312] = 0x75
+  t.u32[313] = 0x55
+  t.u32[314] = 0x75
+  t.u32[315] = 0x55
+  t.u32[316] = 0x75
+  t.u32[317] = 0x0
+  t.u32[318] = 0x41
+  t.u32[319] = 0x61
+  t.u32[320] = 0x41
+  t.u32[321] = 0x61
+  t.u32[322] = 0x0
+  t.u32[323] = 0x0
+  t.u32[324] = 0x0
+  t.u32[325] = 0x0
+  t.u32[326] = 0x47
+  t.u32[327] = 0x67
+  t.u32[328] = 0x4b
+  t.u32[329] = 0x6b
+  t.u32[330] = 0x4f
+  t.u32[331] = 0x6f
+  t.u32[332] = 0x4f
+  t.u32[333] = 0x6f
+  t.u32[334] = 0x0
+  t.u32[335] = 0x0
+  t.u32[336] = 0x6a
+  t.u32[337] = 0x5a44
+  t.u32[338] = 0x7a44
+  t.u32[339] = 0x7a64
+  t.u32[340] = 0x47
+  t.u32[341] = 0x67
+  t.u32[342] = 0x0
+  t.u32[343] = 0x0
+  t.u32[344] = 0x4e
+  t.u32[345] = 0x6e
+  t.u32[346] = 0x41
+  t.u32[347] = 0x61
+  t.u32[348] = 0x0
+  t.u32[349] = 0x0
+  t.u32[350] = 0x0
+  t.u32[351] = 0x0
+  t.u32[352] = 0x41
+  t.u32[353] = 0x61
+  t.u32[354] = 0x41
+  t.u32[355] = 0x61
+  t.u32[356] = 0x45
+  t.u32[357] = 0x65
+  t.u32[358] = 0x45
+  t.u32[359] = 0x65
+  t.u32[360] = 0x49
+  t.u32[361] = 0x69
+  t.u32[362] = 0x49
+  t.u32[363] = 0x69
+  t.u32[364] = 0x4f
+  t.u32[365] = 0x6f
+  t.u32[366] = 0x4f
+  t.u32[367] = 0x6f
+  t.u32[368] = 0x52
+  t.u32[369] = 0x72
+  t.u32[370] = 0x52
+  t.u32[371] = 0x72
+  t.u32[372] = 0x55
+  t.u32[373] = 0x75
+  t.u32[374] = 0x55
+  t.u32[375] = 0x75
+  t.u32[376] = 0x53
+  t.u32[377] = 0x73
+  t.u32[378] = 0x54
+  t.u32[379] = 0x74
+  t.u32[380] = 0x0
+  t.u32[381] = 0x0
+  t.u32[382] = 0x48
+  t.u32[383] = 0x68
+  t.u32[384] = 0x0
+  t.u32[385] = 0x0
+  t.u32[386] = 0x0
+  t.u32[387] = 0x0
+  t.u32[388] = 0x0
+  t.u32[389] = 0x0
+  t.u32[390] = 0x41
+  t.u32[391] = 0x61
+  t.u32[392] = 0x45
+  t.u32[393] = 0x65
+  t.u32[394] = 0x4f
+  t.u32[395] = 0x6f
+  t.u32[396] = 0x4f
+  t.u32[397] = 0x6f
+  t.u32[398] = 0x4f
+  t.u32[399] = 0x6f
+endfn
+fn wgen_5
+  t = static WCMD
+  t.u32[400] = 0x4f
+  t.u32[401] = 0x6f
+  t.u32[402] = 0x59
+  t.u32[403] = 0x79
+  t.u32[404] = 0x0
+  t.u32[405] = 0x0
+  t.u32[406] = 0x0
+  t.u32[407] = 0x0
+  t.u32[408] = 0x0
+  t.u32[409] = 0x0
+  t.u32[410] = 0x0
+  t.u32[411] = 0x0
+  t.u32[412] = 0x0
+  t.u32[413] = 0x0
+  t.u32[414] = 0x0
+  t.u32[415] = 0x0
+  t.u32[416] = 0x0
+  t.u32[417] = 0x0
+  t.u32[418] = 0x0
+  t.u32[419] = 0x0
+  t.u32[420] = 0x0
+  t.u32[421] = 0x0
+  t.u32[422] = 0x0
+  t.u32[423] = 0x0
+  t.u32[424] = 0x0
+  t.u32[425] = 0x0
+  t.u32[426] = 0x0
+  t.u32[427] = 0x0
+  t.u32[428] = 0x0
+  t.u32[429] = 0x0
+  t.u32[430] = 0x0
+  t.u32[431] = 0x0
+endfn
+static WCMS 648
+fn wgen_6
+  t = static WCMS
+  t.u32[0] = 0x2c6
+  t.u32[1] = 0x5e
+  t.u32[2] = 0x2dc
+  t.u32[3] = 0x7e
+  t.u32[4] = 0x2002
+  t.u32[5] = 0x20
+  t.u32[6] = 0x2003
+  t.u32[7] = 0x20
+  t.u32[8] = 0x2004
+  t.u32[9] = 0x20
+  t.u32[10] = 0x2005
+  t.u32[11] = 0x20
+  t.u32[12] = 0x2006
+  t.u32[13] = 0x20
+  t.u32[14] = 0x2007
+  t.u32[15] = 0x20
+  t.u32[16] = 0x2008
+  t.u32[17] = 0x20
+  t.u32[18] = 0x2009
+  t.u32[19] = 0x20
+  t.u32[20] = 0x200a
+  t.u32[21] = 0x20
+  t.u32[22] = 0x200b
+  t.u32[23] = 0xff
+  t.u32[24] = 0x200c
+  t.u32[25] = 0xff
+  t.u32[26] = 0x200d
+  t.u32[27] = 0xff
+  t.u32[28] = 0x200e
+  t.u32[29] = 0xff
+  t.u32[30] = 0x200f
+  t.u32[31] = 0xff
+  t.u32[32] = 0x2010
+  t.u32[33] = 0x2d
+  t.u32[34] = 0x2011
+  t.u32[35] = 0x2d
+  t.u32[36] = 0x2012
+  t.u32[37] = 0x2d
+  t.u32[38] = 0x2013
+  t.u32[39] = 0x2d
+  t.u32[40] = 0x2014
+  t.u32[41] = 0x84
+  t.u32[42] = 0x2015
+  t.u32[43] = 0x84
+  t.u32[44] = 0x2018
+  t.u32[45] = 0x27
+  t.u32[46] = 0x2019
+  t.u32[47] = 0x27
+  t.u32[48] = 0x201a
+  t.u32[49] = 0x2c
+  t.u32[50] = 0x201b
+  t.u32[51] = 0x27
+  t.u32[52] = 0x201c
+  t.u32[53] = 0x22
+  t.u32[54] = 0x201d
+  t.u32[55] = 0x22
+  t.u32[56] = 0x201e
+  t.u32[57] = 0x22
+  t.u32[58] = 0x2020
+  t.u32[59] = 0x2b
+  t.u32[60] = 0x2021
+  t.u32[61] = 0x2b2b
+  t.u32[62] = 0x2022
+  t.u32[63] = 0x80
+  t.u32[64] = 0x2023
+  t.u32[65] = 0x86
+  t.u32[66] = 0x2026
+  t.u32[67] = 0x85
+  t.u32[68] = 0x2028
+  t.u32[69] = 0x20
+  t.u32[70] = 0x2029
+  t.u32[71] = 0x20
+  t.u32[72] = 0x202f
+  t.u32[73] = 0x20
+  t.u32[74] = 0x2030
+  t.u32[75] = 0x2e25
+  t.u32[76] = 0x2032
+  t.u32[77] = 0x27
+  t.u32[78] = 0x2033
+  t.u32[79] = 0x22
+  t.u32[80] = 0x2039
+  t.u32[81] = 0x3c
+  t.u32[82] = 0x203a
+  t.u32[83] = 0x3e
+  t.u32[84] = 0x2043
+  t.u32[85] = 0x2d
+  t.u32[86] = 0x2044
+  t.u32[87] = 0x2f
+  t.u32[88] = 0x2060
+  t.u32[89] = 0xff
+  t.u32[90] = 0x20ac
+  t.u32[91] = 0x525545
+  t.u32[92] = 0x2103
+  t.u32[93] = 0x43
+  t.u32[94] = 0x2109
+  t.u32[95] = 0x46
+  t.u32[96] = 0x2116
+  t.u32[97] = 0x6f4e
+  t.u32[98] = 0x2122
+  t.u32[99] = 0x4d54
+  t.u32[100] = 0x2190
+  t.u32[101] = 0x8f
+  t.u32[102] = 0x2191
+  t.u32[103] = 0x82
+  t.u32[104] = 0x2192
+  t.u32[105] = 0x8a
+  t.u32[106] = 0x2193
+  t.u32[107] = 0x83
+  t.u32[108] = 0x2194
+  t.u32[109] = 0x3e3c
+  t.u32[110] = 0x21d2
+  t.u32[111] = 0x3e3d
+  t.u32[112] = 0x2211
+  t.u32[113] = 0x45
+  t.u32[114] = 0x2212
+  t.u32[115] = 0x8e
+  t.u32[116] = 0x221e
+  t.u32[117] = 0x6f6f
+  t.u32[118] = 0x2248
+  t.u32[119] = 0x7e
+  t.u32[120] = 0x2260
+  t.u32[121] = 0x3d21
+  t.u32[122] = 0x2264
+  t.u32[123] = 0x3d3c
+  t.u32[124] = 0x2265
+  t.u32[125] = 0x3d3e
+  t.u32[126] = 0x25a0
+  t.u32[127] = 0x89
+  t.u32[128] = 0x25aa
+  t.u32[129] = 0x80
+  t.u32[130] = 0x25b2
+  t.u32[131] = 0x5e
+  t.u32[132] = 0x25b6
+  t.u32[133] = 0x86
+  t.u32[134] = 0x25ba
+  t.u32[135] = 0x86
+  t.u32[136] = 0x25bc
+  t.u32[137] = 0x76
+  t.u32[138] = 0x25c0
+  t.u32[139] = 0x3c
+  t.u32[140] = 0x25cb
+  t.u32[141] = 0x88
+  t.u32[142] = 0x25cf
+  t.u32[143] = 0x89
+  t.u32[144] = 0x2605
+  t.u32[145] = 0x2a
+  t.u32[146] = 0x2606
+  t.u32[147] = 0x2a
+  t.u32[148] = 0x2665
+  t.u32[149] = 0x333c
+  t.u32[150] = 0x2713
+  t.u32[151] = 0x87
+  t.u32[152] = 0x2714
+  t.u32[153] = 0x87
+  t.u32[154] = 0x2717
+  t.u32[155] = 0x78
+  t.u32[156] = 0x3000
+  t.u32[157] = 0x20
+  t.u32[158] = 0xfe0f
+  t.u32[159] = 0xff
+  t.u32[160] = 0xfeff
+  t.u32[161] = 0xff
+endfn
+static WCOL 2368
+fn wgen_7
+  t = static WCOL
+  t.u64[0] = 0x10ef6263a5118903
+  t.u64[1] = 0xf0f8ff
+  t.u64[2] = 0xcde2fcc8e5775d8f
+  t.u64[3] = 0xfaebd7
+  t.u64[4] = 0x7e2f198437c28b35
+  t.u64[5] = 0xffff
+  t.u64[6] = 0x1f10585263c2e697
+  t.u64[7] = 0x7fffd4
+  t.u64[8] = 0xa1678b7442456a40
+  t.u64[9] = 0xf0ffff
+  t.u64[10] = 0xac9cd65e70ea85f3
+  t.u64[11] = 0xf5f5dc
+  t.u64[12] = 0x499bb2df17a1f5ba
+  t.u64[13] = 0xffe4c4
+  t.u64[14] = 0x4b5dd0abbc6fc1e4
+  t.u64[15] = 0x0
+  t.u64[16] = 0x84f10e8ad3a3f1b1
+  t.u64[17] = 0xffebcd
+  t.u64[18] = 0xc5ccd29bc2dda64d
+  t.u64[19] = 0xff
+  t.u64[20] = 0x34c9fa2cf316b0ea
+  t.u64[21] = 0x8a2be2
+  t.u64[22] = 0xea78181e1cf48dcf
+  t.u64[23] = 0xa52a2a
+  t.u64[24] = 0x35ee32fdbed0efe8
+  t.u64[25] = 0xdeb887
+  t.u64[26] = 0xa752cc6134f010de
+  t.u64[27] = 0x5f9ea0
+  t.u64[28] = 0x522ae0d91af1e77d
+  t.u64[29] = 0x7fff00
+  t.u64[30] = 0x79abaf09d2ebd6f9
+  t.u64[31] = 0xd2691e
+  t.u64[32] = 0xce64498e5552be32
+  t.u64[33] = 0xff7f50
+  t.u64[34] = 0xae9c110632881888
+  t.u64[35] = 0x6495ed
+  t.u64[36] = 0xdf26d1cbf619b32a
+  t.u64[37] = 0xfff8dc
+  t.u64[38] = 0x42d0a65ef827f74e
+  t.u64[39] = 0xdc143c
+  t.u64[40] = 0x70ae2e90c1bce27a
+  t.u64[41] = 0xffff
+  t.u64[42] = 0xa1a82d75fd18630d
+  t.u64[43] = 0x8b
+  t.u64[44] = 0xf605896fe3f7fd3a
+  t.u64[45] = 0x8b8b
+  t.u64[46] = 0x6615c14292717009
+  t.u64[47] = 0xb8860b
+  t.u64[48] = 0xd74b054c7e2f025a
+  t.u64[49] = 0xa9a9a9
+  t.u64[50] = 0xdfb890fa554dcd7c
+  t.u64[51] = 0x6400
+  t.u64[52] = 0xd73cfd4c7e22b766
+  t.u64[53] = 0xa9a9a9
+  t.u64[54] = 0x4fe7f57a8425459
+  t.u64[55] = 0xbdb76b
+  t.u64[56] = 0xb67c38b554f92fc8
+  t.u64[57] = 0x8b008b
+  t.u64[58] = 0xb7344e3ebd759cd7
+  t.u64[59] = 0x556b2f
+  t.u64[60] = 0xb003bdc7be5812ab
+  t.u64[61] = 0xff8c00
+  t.u64[62] = 0xb12b12d8d8f0059a
+  t.u64[63] = 0x9932cc
+  t.u64[64] = 0x9489a9902e6c5bdc
+  t.u64[65] = 0x8b0000
+  t.u64[66] = 0x80fba6a6b79a23f
+  t.u64[67] = 0xe9967a
+  t.u64[68] = 0x8caba6765e6f4bf7
+  t.u64[69] = 0x8fbc8f
+  t.u64[70] = 0x8eea6090e8771f36
+  t.u64[71] = 0x483d8b
+  t.u64[72] = 0x31cc34795272cc95
+  t.u64[73] = 0x2f4f4f
+  t.u64[74] = 0x31da2c79527efc59
+  t.u64[75] = 0x2f4f4f
+  t.u64[76] = 0x20bd2b6c45a13a7a
+  t.u64[77] = 0xced1
+  t.u64[78] = 0xe03b6c249843d1f2
+  t.u64[79] = 0x9400d3
+  t.u64[80] = 0x6e103a1c09027e77
+  t.u64[81] = 0xff1493
+  t.u64[82] = 0x2197a80fbfdd7e70
+  t.u64[83] = 0xbfff
+  t.u64[84] = 0xd4d2ec1b2a1a9066
+  t.u64[85] = 0x696969
+  t.u64[86] = 0xd4e0f41b2a26db5a
+  t.u64[87] = 0x696969
+  t.u64[88] = 0x5477c6ff939666fe
+  t.u64[89] = 0x1e90ff
+  t.u64[90] = 0x6d9df8d49b5bfb76
+  t.u64[91] = 0xb22222
+  t.u64[92] = 0x1f078978899eb5d4
+  t.u64[93] = 0xfffaf0
+  t.u64[94] = 0xa28682e93e2794f3
+  t.u64[95] = 0x228b22
+  t.u64[96] = 0x7ccf2ebbfe29535a
+  t.u64[97] = 0xff00ff
+  t.u64[98] = 0xa285b8039e9b155b
+  t.u64[99] = 0xdcdcdc
+  t.u64[100] = 0x9dade1873e65665d
+  t.u64[101] = 0xf8f8ff
+  t.u64[102] = 0x9cefc8720ea680d3
+  t.u64[103] = 0xffd700
+  t.u64[104] = 0x5c22cb8b844db449
+  t.u64[105] = 0xdaa520
+  t.u64[106] = 0xfb6faa7243f4459a
+  t.u64[107] = 0x808080
+  t.u64[108] = 0xf40f029637fecbc
+  t.u64[109] = 0x8000
+  t.u64[110] = 0x3087393b732afcfc
+  t.u64[111] = 0xadff2f
+  t.u64[112] = 0xfb61a27243e7faa6
+  t.u64[113] = 0x808080
+  t.u64[114] = 0x6e058b905bff2ed8
+  t.u64[115] = 0xf0fff0
+  t.u64[116] = 0x3887c987443b358
+  t.u64[117] = 0xff69b4
+  t.u64[118] = 0x1f2e40fea5f7910d
+  t.u64[119] = 0xcd5c5c
+  t.u64[120] = 0x56ad7df276a720cb
+  t.u64[121] = 0x4b0082
+  t.u64[122] = 0x968f20d12b150b56
+  t.u64[123] = 0xfffff0
+  t.u64[124] = 0x3485de86b672c099
+  t.u64[125] = 0xf0e68c
+  t.u64[126] = 0xf61df4d82fc8858e
+  t.u64[127] = 0xe6e6fa
+  t.u64[128] = 0xa23628a32545f68c
+  t.u64[129] = 0xfff0f5
+  t.u64[130] = 0x5662cd6de9f07576
+  t.u64[131] = 0x7cfc00
+  t.u64[132] = 0x83b6ab0d2f753933
+  t.u64[133] = 0xfffacd
+  t.u64[134] = 0xfcc5eced0283d73b
+  t.u64[135] = 0xadd8e6
+  t.u64[136] = 0x903101bd7b741eac
+  t.u64[137] = 0xf08080
+  t.u64[138] = 0x3b1a2ce64baa6bd4
+  t.u64[139] = 0xe0ffff
+  t.u64[140] = 0x943b19faf071d73f
+  t.u64[141] = 0xfafad2
+  t.u64[142] = 0x40b848c2faf27efc
+  t.u64[143] = 0xd3d3d3
+  t.u64[144] = 0xcaa2715057d46586
+  t.u64[145] = 0x90ee90
+  t.u64[146] = 0x40ab40c2fae7e708
+  t.u64[147] = 0xd3d3d3
+  t.u64[148] = 0xa1098281982fd557
+  t.u64[149] = 0xffb6c1
+  t.u64[150] = 0x685b10881c734365
+  t.u64[151] = 0xffa07a
+  t.u64[152] = 0xb7b73542bde06d71
+  t.u64[153] = 0x20b2aa
+  t.u64[154] = 0x65369c630e28dfd0
+  t.u64[155] = 0x87cefa
+  t.u64[156] = 0x1bf56647965a8d27
+  t.u64[157] = 0x778899
+  t.u64[158] = 0x1be75e47964e4233
+  t.u64[159] = 0x778899
+  t.u64[160] = 0xeae3b282e75210de
+  t.u64[161] = 0xb0c4de
+  t.u64[162] = 0x1e251162327101cb
+  t.u64[163] = 0xffffe0
+  t.u64[164] = 0xbf5595ad6957925c
+  t.u64[165] = 0xff00
+  t.u64[166] = 0xd200e354e3b9a5c7
+  t.u64[167] = 0x32cd32
+  t.u64[168] = 0x5ce3eea9f1d4ed6b
+  t.u64[169] = 0xfaf0e6
+  t.u64[170] = 0x6c90e772edbc8708
+  t.u64[171] = 0xff00ff
+  t.u64[172] = 0x12065f2b2a321955
+  t.u64[173] = 0x800000
+  t.u64[174] = 0x1b0aff8e552197c
+  t.u64[175] = 0x66cdaa
+  t.u64[176] = 0xcb3c2fe89d0fb1ae
+  t.u64[177] = 0xcd
+  t.u64[178] = 0xd90b8f2ae98ffb2d
+  t.u64[179] = 0xba55d3
+  t.u64[180] = 0x861fdfbd84dd7764
+  t.u64[181] = 0x9370db
+  t.u64[182] = 0xfe7359f045bc0034
+  t.u64[183] = 0x3cb371
+  t.u64[184] = 0x289a8c7beea89067
+  t.u64[185] = 0x7b68ee
+  t.u64[186] = 0x1e0290469bf79d82
+  t.u64[187] = 0xfa9a
+  t.u64[188] = 0x38e1025d79b56987
+  t.u64[189] = 0x48d1cc
+  t.u64[190] = 0x894705f4c667df70
+  t.u64[191] = 0xc71585
+  t.u64[192] = 0x3c98ff5a9c199011
+  t.u64[193] = 0x191970
+  t.u64[194] = 0x9fed3f2f760976b1
+  t.u64[195] = 0xf5fffa
+  t.u64[196] = 0xc9a717278fb05efc
+  t.u64[197] = 0xffe4e1
+  t.u64[198] = 0x81badd9bd256df44
+  t.u64[199] = 0xffe4b5
+endfn
+fn wgen_8
+  t = static WCOL
+  t.u64[200] = 0xc271efd2df1275af
+  t.u64[201] = 0xffdead
+  t.u64[202] = 0xc46dc1ba8e1f6931
+  t.u64[203] = 0x80
+  t.u64[204] = 0xfd22a1528d501ed
+  t.u64[205] = 0xfdf5e6
+  t.u64[206] = 0x73d4bfa38e3f676c
+  t.u64[207] = 0x808000
+  t.u64[208] = 0xdf79ee18b9a2addd
+  t.u64[209] = 0x6b8e23
+  t.u64[210] = 0xa6dd3abcdd8405eb
+  t.u64[211] = 0xffa500
+  t.u64[212] = 0xd164ab2864bf68fa
+  t.u64[213] = 0xff4500
+  t.u64[214] = 0xa49d8fcdf5371cda
+  t.u64[215] = 0xda70d6
+  t.u64[216] = 0xc72fe1725606c499
+  t.u64[217] = 0xeee8aa
+  t.u64[218] = 0x42085f2d2672024c
+  t.u64[219] = 0x98fb98
+  t.u64[220] = 0x3761068e25c094aa
+  t.u64[221] = 0xafeeee
+  t.u64[222] = 0x4696d2650a362b51
+  t.u64[223] = 0xdb7093
+  t.u64[224] = 0x735468949a4bbba9
+  t.u64[225] = 0xffefd5
+  t.u64[226] = 0xd66ffab408f31e1d
+  t.u64[227] = 0xffdab9
+  t.u64[228] = 0xdfc4720dd7104063
+  t.u64[229] = 0xcd853f
+  t.u64[230] = 0xbf30ec0dc5331c0d
+  t.u64[231] = 0xffc0cb
+  t.u64[232] = 0xa5c04b0db6f250eb
+  t.u64[233] = 0xdda0dd
+  t.u64[234] = 0x3d243f73fff3b65c
+  t.u64[235] = 0xb0e0e6
+  t.u64[236] = 0x1d8e0fe9bdf5fc5f
+  t.u64[237] = 0x800080
+  t.u64[238] = 0x3c17617e8f0b34e8
+  t.u64[239] = 0x663399
+  t.u64[240] = 0x89e9be1960f4c21c
+  t.u64[241] = 0xff0000
+  t.u64[242] = 0x47e20d498bd74726
+  t.u64[243] = 0xbc8f8f
+  t.u64[244] = 0xb2f2efb770a164ac
+  t.u64[245] = 0x4169e1
+  t.u64[246] = 0x3e376b64c00c331a
+  t.u64[247] = 0x8b4513
+  t.u64[248] = 0x43c2f0954e7517f
+  t.u64[249] = 0xfa8072
+  t.u64[250] = 0x38eabc637ef5354a
+  t.u64[251] = 0xf4a460
+  t.u64[252] = 0xa3703a591f623337
+  t.u64[253] = 0x2e8b57
+  t.u64[254] = 0x45ee4dde017e9d1e
+  t.u64[255] = 0xfff5ee
+  t.u64[256] = 0x65bfcc7e6e21cccb
+  t.u64[257] = 0xa0522d
+  t.u64[258] = 0xdb7d47cb10b772a0
+  t.u64[259] = 0xc0c0c0
+  t.u64[260] = 0x5ccd2763861227ae
+  t.u64[261] = 0x87ceeb
+  t.u64[262] = 0x96204047092b8f76
+  t.u64[263] = 0x6a5acd
+  t.u64[264] = 0x8c22142a88471bd5
+  t.u64[265] = 0x708090
+  t.u64[266] = 0x8c2f0c2a88519899
+  t.u64[267] = 0x708090
+  t.u64[268] = 0x5872b118ec96d932
+  t.u64[269] = 0xfffafa
+  t.u64[270] = 0x1766482baf75fb37
+  t.u64[271] = 0xff7f
+  t.u64[272] = 0x1caee80ce946c268
+  t.u64[273] = 0x4682b4
+  t.u64[274] = 0x56d7b2194448b0d8
+  t.u64[275] = 0xd2b48c
+  t.u64[276] = 0xfa23daef19afc4df
+  t.u64[277] = 0x8080
+  t.u64[278] = 0xe9dc1e9dc972e654
+  t.u64[279] = 0xd8bfd8
+  t.u64[280] = 0x20e2b4bf699b4c83
+  t.u64[281] = 0xff6347
+  t.u64[282] = 0x32b02d44980684ba
+  t.u64[283] = 0x40e0d0
+  t.u64[284] = 0xd713e919b76e1232
+  t.u64[285] = 0xee82ee
+  t.u64[286] = 0x375d6a8893b316d0
+  t.u64[287] = 0xf5deb3
+  t.u64[288] = 0xced973885856e206
+  t.u64[289] = 0xffffff
+  t.u64[290] = 0x18bcce6b70fb7adf
+  t.u64[291] = 0xf5f5f5
+  t.u64[292] = 0x8346a574925e75a9
+  t.u64[293] = 0xffff00
+  t.u64[294] = 0x29eb1fbaf5875388
+  t.u64[295] = 0x9acd32
+endfn
+static WUA 1952
+fn wgen_9
+  t = static WUA
+  t.u64[0] = 0x6373202c64616568
+  t.u64[1] = 0x7473202c74706972
+  t.u64[2] = 0x746974202c656c79
+  t.u64[3] = 0x6174656d202c656c
+  t.u64[4] = 0x202c6b6e696c202c
+  t.u64[5] = 0x6574616c706d6574
+  t.u64[6] = 0x65626d656f6e202c
+  t.u64[7] = 0x6172666f6e202c64
+  t.u64[8] = 0x746164202c73656d
+  t.u64[9] = 0x63202c7473696c61
+  t.u64[10] = 0x676c6f63202c6c6f
+  t.u64[11] = 0x6964202c70756f72
+  t.u64[12] = 0x7261202c676f6c61
+  t.u64[13] = 0x65736162202c6165
+  t.u64[14] = 0x2c6d61726170202c
+  t.u64[15] = 0x2c656372756f7320
+  t.u64[16] = 0x202c6b6361727420
+  t.u64[17] = 0x5d6e65646469685b
+  t.u64[18] = 0x6c70736964207b20
+  t.u64[19] = 0x656e6f6e203a7961
+  t.u64[20] = 0x2c6c6d7468207d20
+  t.u64[21] = 0x64202c79646f6220
+  t.u64[22] = 0x61202c70202c7669
+  t.u64[23] = 0x202c737365726464
+  t.u64[24] = 0x2c656c6369747261
+  t.u64[25] = 0x202c656469736120
+  t.u64[26] = 0x6f75716b636f6c62
+  t.u64[27] = 0x61746564202c6574
+  t.u64[28] = 0x6d7573202c736c69
+  t.u64[29] = 0x6c64202c7972616d
+  t.u64[30] = 0x6464202c7464202c
+  t.u64[31] = 0x73646c656966202c
+  t.u64[32] = 0x63676966202c7465
+  t.u64[33] = 0x202c6e6f69747061
+  t.u64[34] = 0x202c657275676966
+  t.u64[35] = 0x202c7265746f6f66
+  t.u64[36] = 0x3168202c6d726f66
+  t.u64[37] = 0x3368202c3268202c
+  t.u64[38] = 0x3568202c3468202c
+  t.u64[39] = 0x6568202c3668202c
+  t.u64[40] = 0x6768202c72656461
+  t.u64[41] = 0x7268202c70756f72
+  t.u64[42] = 0x202c6e69616d202c
+  t.u64[43] = 0x616e202c756e656d
+  t.u64[44] = 0x75202c6c6f202c76
+  t.u64[45] = 0x202c657270202c6c
+  t.u64[46] = 0x2c6e6f6974636573
+  t.u64[47] = 0x2c7265746e656320
+  t.u64[48] = 0x2c646e6567656c20
+  t.u64[49] = 0x6e6f697470616320
+  t.u64[50] = 0x6f726774706f202c
+  t.u64[51] = 0x736964207b207075
+  t.u64[52] = 0x6c62203a79616c70
+  t.u64[53] = 0x6f62207d206b636f
+  t.u64[54] = 0x72616d207b207964
+  t.u64[55] = 0x787038203a6e6967
+  t.u64[56] = 0x6c64202c70207d20
+  t.u64[57] = 0x6c6f202c6c75202c
+  t.u64[58] = 0x202c756e656d202c
+  t.u64[59] = 0x616d207b20657270
+  t.u64[60] = 0x3631203a6e696772
+  t.u64[61] = 0x62207d2030207870
+  t.u64[62] = 0x746f75716b636f6c
+  t.u64[63] = 0x7275676966202c65
+  t.u64[64] = 0x6772616d207b2065
+  t.u64[65] = 0x78703631203a6e69
+  t.u64[66] = 0x207d207870303420
+  t.u64[67] = 0x6e6f66207b203168
+  t.u64[68] = 0x203a657a69732d74
+  t.u64[69] = 0x72616d203b6d6532
+  t.u64[70] = 0x362e30203a6e6967
+  t.u64[71] = 0x66203b30206d6537
+  t.u64[72] = 0x676965772d746e6f
+  t.u64[73] = 0x646c6f62203a7468
+  t.u64[74] = 0x207b203268207d20
+  t.u64[75] = 0x7a69732d746e6f66
+  t.u64[76] = 0x6d65352e31203a65
+  t.u64[77] = 0x6e696772616d203b
+  t.u64[78] = 0x6d6533382e30203a
+  t.u64[79] = 0x746e6f66203b3020
+  t.u64[80] = 0x3a7468676965772d
+  t.u64[81] = 0x207d20646c6f6220
+  t.u64[82] = 0x6e6f66207b203368
+  t.u64[83] = 0x203a657a69732d74
+  t.u64[84] = 0x203b6d6537312e31
+  t.u64[85] = 0x203a6e696772616d
+  t.u64[86] = 0x66203b30206d6531
+  t.u64[87] = 0x676965772d746e6f
+  t.u64[88] = 0x646c6f62203a7468
+  t.u64[89] = 0x207b203468207d20
+  t.u64[90] = 0x203a6e696772616d
+  t.u64[91] = 0x30206d6533332e31
+  t.u64[92] = 0x772d746e6f66203b
+  t.u64[93] = 0x62203a7468676965
+  t.u64[94] = 0x3568207d20646c6f
+  t.u64[95] = 0x2d746e6f66207b20
+  t.u64[96] = 0x2e30203a657a6973
+  t.u64[97] = 0x616d203b6d653338
+  t.u64[98] = 0x2e31203a6e696772
+  t.u64[99] = 0x203b30206d653736
+  t.u64[100] = 0x6965772d746e6f66
+  t.u64[101] = 0x6c6f62203a746867
+  t.u64[102] = 0x7b203668207d2064
+  t.u64[103] = 0x69732d746e6f6620
+  t.u64[104] = 0x35372e30203a657a
+  t.u64[105] = 0x6772616d203b6d65
+  t.u64[106] = 0x33332e32203a6e69
+  t.u64[107] = 0x6f66203b30206d65
+  t.u64[108] = 0x68676965772d746e
+  t.u64[109] = 0x20646c6f62203a74
+  t.u64[110] = 0x6c6f202c6c75207d
+  t.u64[111] = 0x7b20756e656d202c
+  t.u64[112] = 0x676e696464617020
+  t.u64[113] = 0x34203a7466656c2d
+  t.u64[114] = 0x6c75207d20787030
+  t.u64[115] = 0x206c75202c6c7520
+  t.u64[116] = 0x75206c6f202c6c6f
+  t.u64[117] = 0x6c6f206c6f202c6c
+  t.u64[118] = 0x696772616d207b20
+  t.u64[119] = 0x6c207d2030203a6e
+  t.u64[120] = 0x70736964207b2069
+  t.u64[121] = 0x73696c203a79616c
+  t.u64[122] = 0x7d206d6574692d74
+  t.u64[123] = 0x696c207b206c6f20
+  t.u64[124] = 0x656c7974732d7473
+  t.u64[125] = 0x64203a657079742d
+  t.u64[126] = 0x7d206c616d696365
+  t.u64[127] = 0x7b206c75206c7520
+  t.u64[128] = 0x74732d7473696c20
+  t.u64[129] = 0x657079742d656c79
+  t.u64[130] = 0x656c63726963203a
+  t.u64[131] = 0x207b206464207d20
+  t.u64[132] = 0x6c2d6e696772616d
+  t.u64[133] = 0x703034203a746665
+  t.u64[134] = 0x696c3a61207d2078
+  t.u64[135] = 0x6c6f63207b206b6e
+  t.u64[136] = 0x35623023203a726f
+  t.u64[137] = 0x786574203b306437
+  t.u64[138] = 0x61726f6365642d74
+  t.u64[139] = 0x6e75203a6e6f6974
+  t.u64[140] = 0x20656e696c726564
+  t.u64[141] = 0x727473202c62207d
+  t.u64[142] = 0x2c6874202c676e6f
+  t.u64[143] = 0x67656c202c746420
+  t.u64[144] = 0x6d7573202c646e65
+  t.u64[145] = 0x66207b207972616d
+  t.u64[146] = 0x676965772d746e6f
+  t.u64[147] = 0x646c6f62203a7468
+  t.u64[148] = 0x6d65202c69207d20
+  t.u64[149] = 0x202c65746963202c
+  t.u64[150] = 0x6e6664202c726176
+  t.u64[151] = 0x736572646461202c
+  t.u64[152] = 0x746e6f66207b2073
+  t.u64[153] = 0x203a656c7974732d
+  t.u64[154] = 0x7d2063696c617469
+  t.u64[155] = 0x20736e69202c7520
+  t.u64[156] = 0x642d74786574207b
+  t.u64[157] = 0x6f697461726f6365
+  t.u64[158] = 0x7265646e75203a6e
+  t.u64[159] = 0x73207d20656e696c
+  t.u64[160] = 0x656b69727473202c
+  t.u64[161] = 0x207b206c6564202c
+  t.u64[162] = 0x6365642d74786574
+  t.u64[163] = 0x3a6e6f697461726f
+  t.u64[164] = 0x68742d656e696c20
+  t.u64[165] = 0x207d206867756f72
+  t.u64[166] = 0x626b202c65646f63
+  t.u64[167] = 0x2c706d6173202c64
+  t.u64[168] = 0x657270202c747420
+  t.u64[169] = 0x2d746e6f66207b20
+  t.u64[170] = 0x203a796c696d6166
+  t.u64[171] = 0x636170736f6e6f6d
+  t.u64[172] = 0x20657270207d2065
+  t.u64[173] = 0x2d6574696877207b
+  t.u64[174] = 0x70203a6563617073
+  t.u64[175] = 0x616d73207d206572
+  t.u64[176] = 0x2c627573202c6c6c
+  t.u64[177] = 0x66207b2070757320
+  t.u64[178] = 0x657a69732d746e6f
+  t.u64[179] = 0x656c6c616d73203a
+  t.u64[180] = 0x20676962207d2072
+  t.u64[181] = 0x732d746e6f66207b
+  t.u64[182] = 0x72616c203a657a69
+  t.u64[183] = 0x6563207d20726567
+  t.u64[184] = 0x6163202c7265746e
+  t.u64[185] = 0x74202c6e6f697470
+  t.u64[186] = 0x74786574207b2068
+  t.u64[187] = 0x203a6e67696c612d
+  t.u64[188] = 0x7d207265746e6563
+  t.u64[189] = 0x6f62207b20726820
+  t.u64[190] = 0x706f742d72656472
+  t.u64[191] = 0x6f7320787031203a
+  t.u64[192] = 0x396139232064696c
+  t.u64[193] = 0x72616d203b613961
+  t.u64[194] = 0x787038203a6e6967
+  t.u64[195] = 0x626174207d203020
+  t.u64[196] = 0x736964207b20656c
+  t.u64[197] = 0x6174203a79616c70
+  t.u64[198] = 0x7274207d20656c62
+  t.u64[199] = 0x6c70736964207b20
+endfn
+fn wgen_10
+  t = static WUA
+  t.u64[200] = 0x6c626174203a7961
+  t.u64[201] = 0x207d20776f722d65
+  t.u64[202] = 0x7b206874202c6474
+  t.u64[203] = 0x79616c7073696420
+  t.u64[204] = 0x2d656c626174203a
+  t.u64[205] = 0x6170203b6c6c6563
+  t.u64[206] = 0x31203a676e696464
+  t.u64[207] = 0x656874207d207870
+  t.u64[208] = 0x646f6274202c6461
+  t.u64[209] = 0x746f6f6674202c79
+  t.u64[210] = 0x6c70736964207b20
+  t.u64[211] = 0x6c626174203a7961
+  t.u64[212] = 0x72672d776f722d65
+  t.u64[213] = 0x616d207d2070756f
+  t.u64[214] = 0x636162207b206b72
+  t.u64[215] = 0x3a646e756f72676b
+  t.u64[216] = 0x6233626566662320
+  t.u64[217] = 0x646c656966207d20
+  t.u64[218] = 0x6f62207b20746573
+  t.u64[219] = 0x7032203a72656472
+  t.u64[220] = 0x2064696c6f732078
+  t.u64[221] = 0x3b30633063306323
+  t.u64[222] = 0x676e696464617020
+  t.u64[223] = 0x323120787038203a
+  t.u64[224] = 0x6772616d203b7870
+  t.u64[225] = 0x70322030203a6e69
+  t.u64[226] = 0x2c676d69207d2078
+  t.u64[227] = 0x202c7475706e6920
+  t.u64[228] = 0x202c6e6f74747562
+  t.u64[229] = 0x202c7463656c6573
+  t.u64[230] = 0x6165726174786574
+  t.u64[231] = 0x6c70736964207b20
+  t.u64[232] = 0x696c6e69203a7961
+  t.u64[233] = 0x6b636f6c622d656e
+  t.u64[234] = 0x6f74747562207d20
+  t.u64[235] = 0x6b636162207b206e
+  t.u64[236] = 0x203a646e756f7267
+  t.u64[237] = 0x3b64653965396523
+  t.u64[238] = 0x203a726f6c6f6320
+  t.u64[239] = 0x6e207d2030303023
+  t.u64[240] = 0x6877207b2072626f
+  t.u64[241] = 0x636170732d657469
+  t.u64[242] = 0x6172776f6e203a65
+  t.u64[243] = 0x20202020207d2070
+endfn
+fn wgen_init
+  wgen_0()
+  wgen_1()
+  wgen_2()
+  wgen_3()
+  wgen_4()
+  wgen_5()
+  wgen_6()
+  wgen_7()
+  wgen_8()
+  wgen_9()
+  wgen_10()
+endfn
