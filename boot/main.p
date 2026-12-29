@@ -319,8 +319,34 @@ fn nes_recovery make:i64 !hw -> i64
 endfn
 static RKG 32
 
+; how the work on the drive's password or key went, for the desktop, which takes it on its next round
+static NESD 8
+fn nes_say r:i64 !hw
+  call gset G_NESR r
+  w = static NESD
+  st64 w 0 r
+endfn
+
+; debug console, for the tests: '%' and how it went, once the page has taken the answer: from then on it takes another password
+fn nes_told !hw
+  w = static NESD
+  c = ld64 w 0
+  if eq c 0
+    ret
+  end
+  r = call gget G_NESR
+  if ne r 0
+    ret
+  end
+  st64 w 0 0
+  outb 0xe9 37
+  c = add c 48
+  outb 0xe9 c
+endfn
+
 ; what the desktop asked for (shell/wm.p): 0x40000 a new drive password, 0x20000 erase now, 0x10000 | choice << 8 | N
 fn nes_request !hw
+  call nes_told
   v = call gget G_NESEC
   if eq v 0
     ret
@@ -333,17 +359,17 @@ fn nes_request !hw
   end
   if eq v 0x40000
     r = call nes_rekey
-    call gset G_NESR r
+    call nes_say r
     ret
   end
   if eq v 0x80000
     r = call nes_recovery 1
-    call gset G_NESR r
+    call nes_say r
     ret
   end
   if eq v 0x100000
     r = call nes_recovery 0
-    call gset G_NESR r
+    call nes_say r
     ret
   end
   h = static SEC

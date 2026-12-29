@@ -31,6 +31,18 @@ def changed(h, t=40):
     end = time.time() + t
     while head() == h and time.time() < end: time.sleep(0.2)
     time.sleep(3); return head() != h
+def worked(q, r, n=1, t=150):
+    """the drive's password was judged for the n-th time with result r (1 done, 2 wrong) and the page has taken the answer. Judging takes
+    seconds, on a slow machine many, and until then the page takes no other password"""
+    if not until(q, '%', n, t): return False
+    time.sleep(0.5); return q.dbg().split('%')[n][:1] == str(r)
+def gone(q, t=60):
+    """no recovery key in memory any more; a slow machine needs a moment to get to the click that puts it away"""
+    end = time.time() + t
+    while in_memory(q):
+        if time.time() > end: return False
+        time.sleep(1)
+    return True
 def in_memory(q):
     """every recovery key with right check letters that is in the machine's memory"""
     f = os.path.abspath('build/recovery-mem.bin'); q.cmd('pmemsave', val=0, size=512 << 20, filename=f)
@@ -48,14 +60,14 @@ try:
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1); q.typ(ACC); q.press('ret', settle=1)
     q.press('1', settle=1); q.press('ret', settle=2)                                                     # erase after five wrong passwords
     q.press('ret', settle=1); q.press('ret', settle=1); page(q); q.shot('build/recovery-page.ppm'); h = head()
-    q.typ('not-the-password'); q.press('ret'); time.sleep(8); q.shot('build/recovery-wrong.ppm')
-    check(head() == h and not in_memory(q), "making one needs the drive's password")
-    q.typ(PW); q.press('ret'); check(changed(h), 'the drive has a recovery key'); q.shot('build/recovery-key.ppm')
+    q.typ('not-the-password'); q.press('ret'); wrong = worked(q, 2); q.shot('build/recovery-wrong.ppm')
+    check(wrong and head() == h and not in_memory(q), "making one needs the drive's password")
+    q.typ(PW); q.press('ret'); check(worked(q, 1, 2) and changed(h), 'the drive has a recovery key'); q.shot('build/recovery-key.ppm')
     ks = in_memory(q); check(len(ks) == 1, 'and it is on the page (%d found)' % len(ks)); key = ks.pop() if ks else '0' * 30
     n = head(); master = ns.unlock(n, PW.encode())
     check(master is not None and ns.rk_unlock(n, key) == master, 'the reference opens the drive with it, and still with the password')
     check(n[:160] == h[:160] and n[256:] == h[256:], 'nothing else in the header changed')
-    click(q, 1002, 614); q.shot('build/recovery-done.ppm'); check(not in_memory(q), 'once written down it is nowhere in memory')
+    click(q, 1002, 614); away = gone(q); q.shot('build/recovery-done.ppm'); check(away, 'once written down it is nowhere in memory')
 finally: q.close()
 
 text = '-'.join(key[i:i + 5] for i in range(0, 30, 5)); slip = ('8' if text[0] != '8' else '9') + text[1:]
@@ -75,7 +87,7 @@ finally: q.close()
 q = Q(D, kernel='build/neos-os.bin', extra=USB)
 try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(NEW); q.press('ret'); check(until(q, 'p1', t=120), 'the next start asks for the new password'); time.sleep(12)
-    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 850, 566); check(changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
+    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 850, 566); check(worked(q, 1) and changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
     check(ns.unlock(head(), NEW.encode()) == master, 'the password still opens it')
 finally: q.close()
 
