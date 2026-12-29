@@ -38,7 +38,7 @@ class EC:
             time.sleep(0.1)
         self.s = socket.socket(socket.AF_UNIX); self.s.connect(self.path)
     def say(self, flags, pct=None):
-        self.s.send(bytes([0x80 | flags] + ([pct] if pct is not None else [])))
+        self.s.send(bytes(([pct] if pct is not None else []) + [0x80 | flags]))          # the state last: it closes the message
 
 def kernel():
     ec = EC('/tmp/neos-ec-%d.sock' % os.getpid())
