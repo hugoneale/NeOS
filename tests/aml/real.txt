@@ -1,0 +1,32 @@
+# Real laptops' ACPI tables for tests/test_aml.py, from the public collection github.com/linuxhw/ACPI at the commit below.
+# They are fetched when the test runs and are not kept in this repository: they are the makers' firmware.
+# name | battery devices the tables describe | errors while loading, starting up and reading the battery | path
+# The errors are names the tables use and do not define (the Linux kernel reports the same ones), and on two machines a wait
+# for hardware that is not there in the test.
+@d6d30c6ef6f45506567f25a302c64f009d8f5f4e
+hp-255-g9|1|1|Notebook/Hewlett-Packard/255/255 15.6 inch G9 Notebook PC/F7FA2C1C3292.bin
+hp-255-g3|1|0|Notebook/Hewlett-Packard/255/255 G3/346EE0078DE0.bin
+hp-envy-13-aq0|1|2|Notebook/Hewlett-Packard/ENVY/ENVY Laptop 13-aq0xxx/A34009921DC1.bin
+hp-elitebook-840-g5|2|0|Notebook/Hewlett-Packard/EliteBook/EliteBook 840 G5/C7DB912EFAF4.bin
+hp-elitebook-840-g7|2|0|Notebook/Hewlett-Packard/EliteBook/EliteBook 840 G7 Notebook PC/05F5CA53EEBB.bin
+hp-elitebook-850-g8|2|0|Notebook/Hewlett-Packard/EliteBook/EliteBook 850 G8 Notebook PC/5BEFC8C16D82.bin
+hp-laptop-14-cf0|1|0|Notebook/Hewlett-Packard/Laptop/Laptop 14-cf0xxx/42F2CB5F9E38.bin
+hp-laptop-14-fq0|1|0|Notebook/Hewlett-Packard/Laptop/Laptop 14-fq0xxx/0BDDD9796D2C.bin
+hp-laptop-15-da0|1|0|Notebook/Hewlett-Packard/Laptop/Laptop 15-da0xxx/0B8FB11688C5.bin
+hp-laptop-15-db0|1|1|Notebook/Hewlett-Packard/Laptop/Laptop 15-db0xxx/532B72E8E7AC.bin
+hp-laptop-15-dy2|1|0|Notebook/Hewlett-Packard/Laptop/Laptop 15-dy2xxx/22438B372705.bin
+hp-laptop-17-by3|4|5|Notebook/Hewlett-Packard/Laptop/Laptop 17-by3xxx/2CB233F0F950.bin
+hp-omen-15-en0|1|1|Notebook/Hewlett-Packard/OMEN/OMEN Laptop 15-en0xxx/53ADDB862BBA.bin
+hp-pavilion-aero-13|1|0|Notebook/Hewlett-Packard/Pavilion/Pavilion Aero Laptop 13-be0xxx/08BBC0E3A256.bin
+hp-pavilion-15-cw0|1|0|Notebook/Hewlett-Packard/Pavilion/Pavilion Laptop 15-cw0xxx/593206380A86.bin
+hp-pavilion-15-eh0|1|0|Notebook/Hewlett-Packard/Pavilion/Pavilion Laptop 15-eh0xxx/A3BB89D44DDC.bin
+hp-pavilion-g6|1|1|Notebook/Hewlett-Packard/Pavilion/Pavilion g6/704FAFDEB09B.bin
+hp-probook-445-g8|2|1|Notebook/Hewlett-Packard/ProBook/ProBook 445 G8 Notebook PC/FE0F9EF08732.bin
+hp-victus-16-d1|1|0|Notebook/Hewlett-Packard/Victus/Victus by Laptop 16-d1xxx/0F4ACA20662C.bin
+lenovo-ideapad-l340|1|0|Notebook/Lenovo/IdeaPad/IdeaPad L340-15IRH Gaming 81LK/5B5E032BF08D.bin
+lenovo-legion-s7|1|0|Notebook/Lenovo/Legion/Legion S7 15ACH6 82K8/C2B7CE808E14.bin
+dell-latitude-5521|2|0|Notebook/Dell/Latitude/Latitude 5521/C82728E65A3D.bin
+dell-precision-5570|2|0|Notebook/Dell/Precision/Precision 5570/37D31B32E5FE.bin
+asus-zenbook-pro-duo|4|0|Notebook/ASUSTek Computer/ZenBook/ZenBook Pro Duo UX581GV_UX581GV/CD8765FC9170.bin
+acer-nitro-an515-57|1|1|Notebook/Acer/Nitro/Nitro AN515-57/B3E38CC34D2E.bin
+huawei-klvl|1|0|Notebook/HUAWEI/KLVL-WXX/KLVL-WXX9/EC3A5551C690.bin

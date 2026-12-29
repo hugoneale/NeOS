@@ -13,6 +13,14 @@ endfn
 fn acpi_off !hw
 endfn
 
+; sleep needs the kernel underneath (boot/os.p)
+fn os_sleep !hw
+endfn
+
+fn sleep_asked -> i64
+  ret 0
+endfn
+
 fn pc_reset !hw
   outb 0x64 0xfe
 endfn

@@ -97,4 +97,7 @@ mixer.p
 build/chimegen.p
 chime.p
 audtest.p
+build/aml.p
+build/battery.p
+build/acpi.p
 main.p
