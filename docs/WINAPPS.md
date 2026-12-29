@@ -1,0 +1,65 @@
+# Windows programs in NeOS
+
+Hugo's wish: install an `.exe`, and NeOS takes it apart and rebuilds it in P-Type so that it is safe and faster. This page says what
+of that can be built, in which order, and what exists today. It is stage 9 of [ROADMAP.md](ROADMAP.md) and section 2.8 of the design
+document (the install pipeline: quarantine, scan, report, permissions, blocked call-home).
+
+## What is true about the wish
+
+* **Safe** can be had in full, and without rebuilding anything: a program is safe when it runs in a process that was given nothing.
+  NeOS already starts programs that way ([PROGRAMS.md](PROGRAMS.md)). A Windows program in such a process can read no file, open no
+  connection and see no other program unless Hugo allowed it, whatever its code tries.
+* **Rebuilt in P-Type, automatically, for any program** cannot be promised by anyone. A compiled program no longer says where its
+  code ends and its data begins, which numbers are addresses, or what a jump through a table can reach. Tools that lift machine code
+  work on much of a program and fail on the rest. What can be built is a translator that proves, function by function, that its P-Type
+  does the same as the original, keeps the original code in the sealed box for whatever it could not prove, and reports the share.
+* **Faster** is not to be expected from translation. A Windows program is already machine code for the same processor. A rebuilt
+  function can become safer (bounds checked, no stray jumps). Whether it is faster is measured each time and reported (rule 8).
+
+So the order is: **read it, box it, run it, then rebuild what can be proved.**
+
+## The stages
+
+| # | Stage | Check | State |
+|---|---|---|---|
+| W.1 | **Read.** Take a file apart without running it: what it is, which processor, which Windows functions it asks for, what is unusual about it | `tests/test_pe.py` | **done** (`apps/pe.p`) |
+| W.2 | **Quarantine and report.** A program that arrives is kept where nothing can start it. A window says in plain words what it is and what it could ask for, with the function that shows each point. Starting it is greyed out, with the reason, until W.4 | every control pressed in `tests/test_controls.py`; a quarantined file cannot be started from Files or the Terminal | next |
+| W.3 | **Permissions.** Each thing the report found becomes a switch: a folder, the network, sound, the clipboard. Everything is off until switched on, and the choice is saved with the program's hash, so a changed file asks again | a program started with the network off cannot connect; the refused attempt is shown ("blocked call-home") | after W.4 |
+| W.4 | **The box, first form.** A ring 3 process with no rights that loads a 64-bit Windows console program, and answers its Windows calls from a small set written in P-Type. The kernel's part: memory a process may run code from, a per-thread GS base, and a way for the box's own code to hand the processor to the program and get it back on every Windows call or fault | a real `hello.exe` built by a Windows compiler prints its line; a wild pointer in it ends the box and nothing else | |
+| W.5 | **More of Windows.** Files (inside the folder it was given), time, memory, threads, then windows and drawing mapped to NeOS windows; the processor's floating point state saved for each process; 32-bit programs | a list of real programs, the share that start and the share that work, published with every release | long |
+| W.6 | **Whole Windows.** For programs the box cannot run: Hugo's own licensed Windows as a guest of the Twin Core ([TWIN.md](TWIN.md), another thread's work), behind the same report and switches | a program that refuses the box runs in the guest, and its call-home is blocked the same way | needs the Twin Core |
+| W.7 | **Rebuild.** Lift chosen functions of a boxed program to P-Type, prove each equal to the original on recorded runs and by checking, and swap it in. What could not be proved stays original and boxed | the share of a program's run time spent in rebuilt code, and its speed beside the original | research; may end as "helps for these kinds of code only" |
+
+## W.1: what the reader tells
+
+`pe_scan` in `apps/pe.p` reads the file's bytes and fills a table of numbers. Nothing in the file is run. Every read is checked against
+the file's length and every loop has a fixed bound, because this is the code that meets a hostile file first.
+
+* **What it is:** a Windows program, library or driver; for x86, x64 or ARM64; with windows or for the console; a .NET program; an
+  installer (NSIS, Inno Setup, or one that carries an archive). Also told apart, so that the report can say so: MS-DOS and 16-bit
+  Windows programs, `.msi` packages, Linux and macOS programs, archives and scripts.
+* **What it says about itself:** company, product, description and version. Nothing proves these, and the report must say so.
+* **What it can ask Windows for,** from its list of imports (`apps/pe_api.txt`, 14 kinds): files, the network, Windows' settings
+  store, starting other programs, reaching into other programs, watching the keyboard, services and drivers, encryption, fetching
+  more code while running, windows, sound, the clipboard, games graphics, camera and microphone. For each one the first function that
+  showed it is kept, so the report can name it.
+* **What is unusual:** code that can be rewritten while it runs, a start outside the code, packed or encrypted code (measured: more
+  than 7.2 bits of randomness a byte), hardly any imports, built without Windows' two usual protections, code that runs before the
+  start, a request to run as administrator, headers that do not fit the file.
+* **A signature** is seen, not checked. Checking it (the chain up to Microsoft's roots) is a later step; until then the report says
+  "carries a signature NeOS has not checked".
+
+**What this cannot know.** The list of imports is what the program admits to. A program can fetch any other function while it runs,
+and a packed one shows almost nothing. So the report says "at least", and the report is never what keeps NeOS safe: the box is.
+This is not a virus scanner, and it does not claim a program is harmless.
+
+**Tested** (`tests/test_pe.py`): programs written byte by byte for every point above, in 32 and 64 bits; the real Windows programs
+the build machine has, where the `pefile` library must read the same libraries, functions and version texts; 3,000 damaged files
+with no fault; and a file made to keep the reader busy, which is answered in well under a second.
+
+## Rules this holds to
+
+* Rule 2: a Windows program is not a change to the system. It never gets a system slot, a driver or a right outside its box.
+* Rule 7: a boxed program has no network until Hugo switches it on for that program, and what it sent to whom is listed.
+* Rule 8: "faster" and "rebuilt" are numbers measured against the original, published as they are.
+* Hugo's own licensed copy of Windows is needed for W.6. NeOS carries no Microsoft code: the functions of W.4 and W.5 are written here.
