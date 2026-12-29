@@ -54,6 +54,9 @@ fn hw_report !hw
   if eq on 0
     ret
   end
+  ; the list is printed in one piece: a service that starts on another processor meanwhile says so on the same line of
+  ; output, and its words must not land in the middle of one of these (tests/test_realpc.py counts the lines)
+  hf = call irq_save
   call knl
   call pr_HW_HEAD
   call knl
@@ -118,6 +121,7 @@ fn hw_report !hw
   call knl
   call pr_HW_KEY
   call knl
+  call irq_restore hf
   ; what was typed before now does not count
   loop
     k = call kbd_read
@@ -405,9 +409,11 @@ fn net_thread arg:i64 !hw
     ; a change of the network's state on the debug console: '~' and the state
     was = ld64 n 0
     if ne s was
+      mf = call irq_save
       outb 0xe9 126
       c = add s 48
       outb 0xe9 c
+      call irq_restore mf
     end
     st64 n 0 s
     e = call nc_epoch
