@@ -423,4 +423,5 @@ fn blk_drv_probe !hw
     end
   end
   r = call ide_init
+  call ublk_probe
 endfn

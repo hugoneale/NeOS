@@ -104,7 +104,8 @@ What stays in the kernel, and why:
 * **Legacy IDE.** Its ports (0x1f0, 0x170) are not described by a device's base registers, so there is nothing to hand out.
   NeBoot's own PIO path and `kernel/ide.p` are unchanged, and a machine with only an IDE disk never starts the disk service.
 * **The live disc's RAM disk**, which is memory.
-* **USB sticks** (`kernel/usbms.p`), with the rest of USB.
+* **USB drives** (`kernel/usbms.p`, rows of kind 7), with the rest of USB: the controller is shared with the keyboard and the
+  mouse, so the drive's driver moves out when USB does. What NeOS writes there is sealed first, as for the disk service.
 * **The installer** (`tools/build-installer.sh`) is its own image and keeps the drivers inside: it runs once, from the disc.
 
 **A kernel that has stopped** cannot ask a process for anything: nothing is scheduled any more. For the one sector it leaves

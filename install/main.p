@@ -12,6 +12,9 @@ fn kind_name k:i64 !hw
   if eq k 4
     call is_T_K4
   end
+  if eq k 7
+    call is_T_K7
+  end
 endfn
 
 fn size_print sec:i64 !hw
@@ -95,6 +98,11 @@ fn scr_disk -> i64 !hw
     call cnl
     for i 0 n
       call disk_line i
+    end
+    sk = call ublk_skipped
+    if ne sk 0
+      call is_T_USBSKIP
+      call cnl
     end
     call cnl
     call is_T_PICK
@@ -542,6 +550,8 @@ fn main -> i64 !hw
   call con_init
   call cattr 7
   call vga_clear
+  ; a USB drive that cannot be written, and the stick this was started from, are not offered
+  call ublk_mode 1
   call blk_probe
   call inst_run
   ret 0

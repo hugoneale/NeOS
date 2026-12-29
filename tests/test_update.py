@@ -62,6 +62,8 @@ def main():
     with open(stick, 'wb') as f: f.truncate(SIZE)
     ti.run_installer('virtio', img)
     two = ['-drive', 'file=%s,format=raw,if=none,id=d1,cache=directsync' % stick, '-device', 'nvme,drive=d1,serial=update']    # another kind of drive: the virtio driver knows one drive only
+    if '--usb' in sys.argv:     # the package on a USB stick, which is how an update gets to a PC by hand
+        two = ['-drive', 'file=%s,format=raw,if=none,id=d1,cache=directsync' % stick, '-device', 'qemu-xhci,id=ux', '-device', 'usb-storage,drive=d1,bus=ux.0,port=1']
     with tempfile.TemporaryDirectory() as t:
         # the update: another system (the kernel's self-test image, which tells itself apart on the serial port)
         subprocess.run([os.path.join(ROOT, 'tools/build.sh')], check=True, stdout=subprocess.DEVNULL)

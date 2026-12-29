@@ -153,7 +153,11 @@ fn ip_name i:i64 x:i64 y:i64 col:i64 -> i64
   f = fasc(F_BTN)
   x = x + utx(F_BTN, f, x, y, T_IP_DISK, col) + 6
   x = x + dnum(F_BTN, x, y, i + 1, col) + 18
-  x = x + utx(F_BTN, f, x, y, T_IP_K1 - 1 + clamp(v >> 48, 1, 4), col) + 18
+  kk = clamp(v >> 48, 1, 4)
+  if (v >> 48) == 7
+    kk = 5
+  end
+  x = x + utx(F_BTN, f, x, y, T_IP_K1 - 1 + kk, col) + 18
   if mib >= 4096
     x = x + dnum(F_BTN, x, y, mib >> 10, col) + 6
     x = x + utx(F_BTN, f, x, y, T_IP_GIB, col)
