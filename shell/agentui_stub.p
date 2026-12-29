@@ -181,6 +181,31 @@ endfn
 fn akd_want i:i64 -> i64
   ret 0
 endfn
+fn au_len -> i64
+  ret 0
+endfn
+fn au_take dst:buf -> i64
+  ret 0
+endfn
+fn au_clear
+endfn
+fn ag_led_count -> i64
+  ret 0
+endfn
+fn ag_led_raw k:i64 dst:buf
+endfn
+fn ag_led_headcpy dst:buf
+endfn
+fn ag_led_chain e:buf n:i64 hd:buf -> i64
+  ret 0
+endfn
+fn ag_led_resume hd:buf seq:i64 -> i64
+  ret 0
+endfn
+fn agc_mark c:i64
+endfn
+fn ac_clock ms:i64 wall:i64
+endfn
 fn agc_marks -> i64
   ret 0
 endfn

@@ -1152,11 +1152,28 @@ endfn
 static PSG 8
 ; what the agents work on is the system's own: every service the kernel has, with its state and how often it was started
 ; again, goes to the table Wrench reads; a restart Wrench asked for (through the harness, after its gate) is done here
+static PSA 16
 fn pst_agents !hw
   h = call agx_have
   if eq h 0
     ret
   end
+  ; the clock, for the usage log and the limits on time: milliseconds since start, and the date and time (read from the
+  ; clock chip once, then counted on)
+  pa = static PSA
+  now = call ticks_now
+  w0 = ld64 pa 0
+  if eq w0 0
+    w0 = call rtc_now
+    st64 pa 0 w0
+    st64 pa 1 now
+  end
+  t0 = ld64 pa 1
+  d = sub now t0
+  d = udiv d 100
+  w0 = add w0 d
+  ms = mul now 10
+  call ac_clock ms w0
   for s 0 SVC_MAX
     st = call sv_get s SV_STATE
     if ne st SS_NONE

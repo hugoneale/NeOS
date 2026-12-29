@@ -99,6 +99,8 @@ endfn
 
 static CIN 65536
 static TRB 256
+static TSB 16384
+static THB 64
 static CST 64
 
 ; the number that starts at p in the input (spaces skipped); CST word 1 gets the place after it
@@ -185,6 +187,59 @@ fn world
   call akd_dev_reg 0 32 1 @w0:ctrl@ @w1:ctrl@
   call akd_dev_reg 4 32 0 @w0:status@ @w1:status@
   call akd_dev_reg 8 16 2 @w0:kick@ @w1:kick@
+endfn
+
+fn do_h a0:i64 a1:i64 !os
+  ; H 0: the host keeps the ledger (every entry and the head); H 1: it hands the head back to a new run; H 2 k: entry k of
+  ; the kept ones was changed; H 3: how this run's chain stands
+  sb = static TSB
+  hb = static THB
+  if eq a0 0
+    n = call ag_led_count
+    if gt n 256
+      n = 256
+    end
+    for k 0 n
+      off = shl k 6
+      e = slice sb off 64
+      call ag_led_raw k e
+    end
+    call ag_led_headcpy hb
+    st64 hb 4 n
+    call val 190 n
+  end
+  if eq a0 1
+    n = ld64 hb 4
+    h = slice hb 0 32
+    r = call ag_led_resume h n
+    call val 191 r
+  end
+  if eq a0 2
+    n = ld64 hb 4
+    j = shl a1 3
+    j = add j 7
+    x = ld64 sb j
+    x = xor x 1
+    st64 sb j x
+    nb = shl n 6
+    e = slice sb 0 nb
+    h = slice hb 0 32
+    r = call ag_led_chain e n h
+    call val 192 r
+    st64 sb j x
+    x = xor x 1
+    st64 sb j x
+    r = call ag_led_chain e n h
+    call val 192 r
+  end
+  if eq a0 3
+    r = call ag_led_verify
+    call val 193 r
+    r = call ag_led_get 0 0
+    call val 194 r
+    r = call ag_led_count
+    call val 195 r
+  end
 endfn
 
 fn do_cmd c:i64 p:i64 e:i64 !os
@@ -444,6 +499,9 @@ fn do_cmd c:i64 p:i64 e:i64 !os
     call val 181 r
     r = call aw_svc_state a0
     call val 182 r
+  end
+  if eq c 72
+    call do_h a0 a1
   end
   if eq c 87
     ; W: the seeded fuzz bug (a check that will not pass)

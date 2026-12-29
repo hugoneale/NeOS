@@ -1143,6 +1143,59 @@ fn term_circ_status win:i64
 endfn
 static TCREP 1536
 
+; `circuit log`: how the ledger on the drive stands, and the last lines of the usage log
+fn term_circ_log win:i64
+  o = static TOUT
+  b = static ATB
+  st = agst_state()
+  if st == 2
+    term_say(win, AT_CI_T_ASIDE, 2)
+  end
+  if st == 3
+    term_say(win, AT_CI_T_NOTKEPT, 2)
+  else
+    n = atext(AT_CI_T_KEPT)
+    for q 0 n
+      o[q] = b[q]
+    end
+    o[n] = 32
+    p = uw_utoa(o, n + 1, agst_kept())
+    s = slice o 0 p
+    term_print(win, s, 3)
+  end
+  rb = static TCREP
+  n = agst_usage_tail(rb, 1500)
+  if n == 0
+    term_say(win, AT_CI_T_NOLOG, 0)
+    ret
+  end
+  ls = 0
+  if n == 1500
+    while ls < n
+      if rb[ls] == 10
+        break
+      end
+      ls += 1
+    end
+    ls += 1
+  end
+  j = ls
+  while j < n
+    if rb[j] == 10
+      ln = j - ls
+      if ln > 200
+        ln = 200
+      end
+      if ln > 0
+        s = slice rb ls ln
+        term_print(win, s, 0)
+      end
+      ls = j + 1
+    end
+    j += 1
+  end
+endfn
+
 ; `circuit`: the jobs the agents do as fixed, visible paths (ai/circuits). With no word the list; with a name that job is
 ; started by hand; `status` and `stop`. `circuit crash <name>` makes the first step's process fail, for testing
 fn term_circuit win:i64 in:buf
@@ -1172,6 +1225,19 @@ fn term_circuit win:i64 in:buf
         term_circ_status(win)
         ret
       end
+    end
+  end
+  if l == 3
+    if in[a] == 108
+      term_circ_log(win)
+      ret
+    end
+  end
+  if l == 6
+    if in[a] == 102
+      agst_forget()
+      term_say(win, AT_CI_T_FORGOT, 3)
+      ret
     end
   end
   if l == 4

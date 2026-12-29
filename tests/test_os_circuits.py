@@ -103,6 +103,28 @@ try:
     if marks(q, '2') > 1: q.press('a', settle=1)
     check(wait(q, '4', 3, 240), 'that circuit runs to its end')
     check(q.alive(), 'the system is still running')
+
+    # 6. what the agents did is kept: after a restart the ledger on the sealed drive is taken up and this run links on to it
+    q.key('meta_l', 't'); time.sleep(4); q.press('esc', settle=1)
+    q.typ('restart'); q.press('ret')
+    end = time.time() + 90
+    while time.time() < end and q.alive(): time.sleep(1)
+    check(not q.alive(), 'the system restarts when asked')
+finally:
+    q.close()
+q = Q(DISK, kernel='build/neos-os.bin', extra=['-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'])
+try:
+    q.wait_for('A', 1, 90); time.sleep(1)
+    q.typ(PW); q.press('ret'); time.sleep(50)
+    q.sign_in(ACC)
+    check(wait(q, 'L', 1, 90), 'after the restart the kept ledger checks and is taken up')
+    check(marks(q, 'D') == 0 and marks(q, 'N') == 0, 'it was not set aside and not left out')
+    q.key('meta_l', 't'); time.sleep(4); q.press('esc', settle=1)
+    q.typ('circuit log'); q.press('ret'); time.sleep(6)
+    Image.fromarray(shot(q, 'ci3').astype(np.uint8)).save('build/os-circuits-log.png')
+    q.typ('circuit brief'); q.press('ret')
+    check(wait(q, '4', 1, 240), 'a circuit runs in the new run')
+    check(q.alive(), 'the system is still running')
 finally:
     q.close()
 sys.exit(1 if fails else 0)

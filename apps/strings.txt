@@ -929,7 +929,7 @@ CI_IDLE|Nothing has run yet. The steps of the job you pick are shown here before
 CI_NOSTART|That job cannot start now: another one is running, a question is open, or the agents are paused.
 T_C_CIRCUIT|circuit
 T_C_ASK|ask
-CI_T_USAGE|usage: circuit lists the jobs. circuit <name> starts one. circuit status. circuit stop. ask <words> lets the Coordinator choose.
+CI_T_USAGE|usage: circuit lists the jobs. circuit <name> starts one. circuit status. circuit stop. circuit log shows the usage log, circuit forget deletes it. ask <words> lets the Coordinator choose.
 CI_T_STARTED|started. `circuit status` says how it stands; a step that asks waits in Task Manager, Circuits
 CI_T_UNKNOWN|no job has that name. `circuit` lists them
 CI_T_STOPPED|asked the job to stop
@@ -942,3 +942,12 @@ CI_T_OF|of
 SVC_FAIL|Ending the network service and leaving it down, as after five ends in a minute.
 RP_K_FN|\nfunction: 
 RP_K_CNAMES|\ncalled from, by name:
+AGS_DIR|/home/neo/Agents
+AGS_LEDGER|ledger.bin
+AGS_USAGE|usage.txt
+AGS_ASIDE|ledger-set-aside.bin
+CI_T_KEPT|ledger entries kept on the sealed drive:
+CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agents/ledger-set-aside.bin and a new one was started
+CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
+CI_T_FORGOT|the usage log was deleted, on the drive and in memory
+CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt

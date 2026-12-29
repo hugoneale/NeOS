@@ -56,6 +56,8 @@ const AGS_STOP 34
 const AGS_PN 35
 const AGS_PB2 36
 const AGS_BYLM 37
+; the sequence number of this run's first entry (the entries kept from the runs before come first)
+const AGS_LBASE 38
 
 const AGA_STATE 0
 const AGA_MAND 1
@@ -142,6 +144,8 @@ static AG_TAB 1024
 static AG_TL 2048
 static AG_LED 65536
 static AG_HEAD 32
+; the hash the first entry of this run links back to: zeros, or the head of the ledger kept from the runs before
+static AG_BASE 32
 static AG_TMP 32
 static AG_OUT 8192
 static AG_SCR 768
@@ -352,6 +356,8 @@ fn ag_init
   call ag_zero a
   a = static AG_HEAD
   call ag_zero a
+  a = static AG_BASE
+  call ag_zero a
   a = static AG_PEND
   call ag_zero a
   call ag_s AGS_MEMPOOL 320
@@ -431,7 +437,9 @@ fn ag_led_add agent:i64 tool:i64 verdict:i64 a:i64 res:i64 -> i64
     st64 led j x
   end
   j = add base 4
-  st64 led j n
+  sq = call ag_g AGS_LBASE
+  sq = add sq n
+  st64 led j sq
   tk = call ag_g AGS_TICK
   j = add base 5
   st64 led j tk
@@ -465,8 +473,10 @@ fn ag_led_verify -> i64
   hd = static AG_HEAD
   pv = static AG_TMP
   d = static DIG
+  bs = static AG_BASE
   for i 0 4
-    st64 pv i 0
+    x = ld64 bs i
+    st64 pv i x
   end
   for k 0 n
     base = shl k 3
@@ -491,6 +501,87 @@ fn ag_led_verify -> i64
     if ne x y
       r = add n 1
       ret r
+    end
+  end
+  ret 0
+endfn
+
+; ---- the ledger across runs. The host keeps the entries in a file on the sealed drive (apps/agentstore.p) and, before this run
+; has written its first entry, hands back the head of what it kept: this run's entries then link on to it, one chain over all runs.
+; 1 when taken; 0 when this run has entries already (the chain is not bent to fit)
+fn ag_led_resume hd:buf seq:i64 -> i64
+  n = call ag_g AGS_LCOUNT
+  if ne n 0
+    ret 0
+  end
+  l = len hd
+  if lt l 32
+    ret 0
+  end
+  h = static AG_HEAD
+  b = static AG_BASE
+  for i 0 4
+    x = ld64 hd i
+    st64 h i x
+    st64 b i x
+  end
+  call ag_s AGS_LBASE seq
+  ret 1
+endfn
+
+; entry k of this run as its 64 bytes, and the head, for the host to keep
+fn ag_led_raw k:i64 dst:buf
+  led = static AG_LED
+  base = shl k 3
+  for i 0 8
+    j = add base i
+    x = ld64 led j
+    st64 dst i x
+  end
+endfn
+
+fn ag_led_headcpy dst:buf
+  h = static AG_HEAD
+  for i 0 4
+    x = ld64 h i
+    st64 dst i x
+  end
+endfn
+
+; does a kept piece of the chain hold: n entries in e, each linking back to the hash of the one before, the last one hashing to
+; hd. 0 when it does, otherwise the 1-based number of the first entry that does not fit (n + 1: the head)
+fn ag_led_chain e:buf n:i64 hd:buf -> i64
+  d = static DIG
+  l = len e
+  need = shl n 6
+  if lt l need
+    ret 1
+  end
+  for k 0 n
+    if gt k 0
+      base = shl k 3
+      for i 0 4
+        j = add base i
+        x = ld64 e j
+        y = ld64 d i
+        if ne x y
+          r = add k 1
+          ret r
+        end
+      end
+    end
+    off = shl k 6
+    s = slice e off 64
+    call sha_buf s 64
+  end
+  if gt n 0
+    for i 0 4
+      x = ld64 hd i
+      y = ld64 d i
+      if ne x y
+        r = add n 1
+        ret r
+      end
     end
   end
   ret 0

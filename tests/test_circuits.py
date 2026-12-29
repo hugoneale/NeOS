@@ -266,5 +266,13 @@ ok('a service the kernel feeds is not "restarted" by the table: the restart is a
 ok('a driver module the kernel feeds: its state and restarts are the kernel\'s; loading it waits for a yes, and it and taking it out are then asked of the kernel',
    'driver net crashed 4 times' in o.r(62, 1) and 'asked the system to load driver net' in o.r(62, 2) and o.vs(181)[2:] == [0, 2, 1] and o.vs(4)[-2] == 1)
 
+# ---------------------------------------------------------------- the ledger over more than one run (roadmap 5.3)
+o = run(['i', 'b %d 3' % C['check'], 'r', 'H 0', 'H 2 3', 'i', 'H 1', 'b %d 3' % C['brief'], 'r', 'H 3', 'H 1'])
+kept = o.v(190)
+ok('the kept ledger checks as a chain; one changed entry is found at the entry after it', kept > 4 and o.vs(192) == [5, 0])
+ok('a new run links its entries on to the kept head: its first entry carries the next number and its chain holds',
+   o.vs(191)[0] == 1 and o.v(193) == 0 and o.v(194) == kept and o.v(195) > 0)
+ok('once a run has entries the head is not replaced', o.vs(191)[1] == 0)
+
 print('FAILED %d' % fails if fails else 'all circuit tests passed')
 sys.exit(1 if fails else 0)

@@ -768,6 +768,10 @@ fn agc_start c:i64 -> i64
     ret 2
   end
   st64 u 19 0
+  ; started by hand: no request in words belongs to it
+  x = static AGX
+  t = slice x 1024 0
+  call ac_request t
   r = call ac_begin c ACH_HAND
   ret r
 endfn
