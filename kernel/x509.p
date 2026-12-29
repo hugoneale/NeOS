@@ -1,14 +1,22 @@
-; T7: X.509 certificate chain checking for Ed25519 PKI (RFC 5280 subset): DER walking, validity dates against the
-; CMOS clock, subjectAltName host names (with one leading wildcard label), basicConstraints cA, issuer/subject names
-; and Ed25519 signatures up to a trust anchor. Trust anchors are Ed25519 public keys (x509_add_anchor).
-; Not done: RSA and ECDSA certificates (what most public sites use), name constraints, key usage, revocation.
+; T7: X.509 certificate chains (RFC 5280 subset): DER walking, validity dates against the CMOS clock, subjectAltName host
+; names (with one leading wildcard label), basicConstraints cA, key usage, issuer/subject names and each signature (RSA,
+; ECDSA on P-256 and P-384, Ed25519: kernel/pk.p) up to something trusted. Trusted are: the root certificates NeOS carries
+; (build/rootsgen.p, made from kernel/roots.pem), and keys the caller names: an Ed25519 key (x509_add_anchor) or the SHA-256
+; of any SubjectPublicKeyInfo (x509_add_spki).
+; Not done: revocation, name constraints (a certificate that marks them critical is refused), path length limits, policies.
 static DRS 64
-static X5C 1024
+static X5C 2048
 static X5A 192
 static X5T 64
-; X5C: 4 certificates of 32 words: 0 address, 1 length, 2 tbs address, 3 tbs length, 4 issuer address, 5 issuer length,
-;   6 subject address, 7 subject length, 8 not-before, 9 not-after (YYYYMMDDHHMMSS), 10 key address (0 = none),
-;   11 signature address (0 = none), 12 is a CA, 13 SAN names address, 14 SAN names length
+static X5P 288
+static X5H 32
+; X5C: 8 certificates of 32 words: 0 address, 1 length, 2 tbs address, 3 tbs length, 4 issuer address, 5 issuer length,
+;   6 subject address, 7 subject length, 8 not-before, 9 not-after (YYYYMMDDHHMMSS), 10 Ed25519 key address (0 = none),
+;   11 signature address (0 = none), 12 is a CA, 13 SAN names address, 14 SAN names length, 15 signature length,
+;   16 how it is signed (kernel/pk.p's numbers, 0 not understood), 17 SubjectPublicKeyInfo address, 18 its length,
+;   19 key usage (0 not stated, else 1, + 2 may sign certificates), 20 extended key usage (0 not stated, 1 names servers,
+;   2 names only other uses), 21 already part of the path, 22 has a critical extension NeOS does not understand
+; X5P: 8 SHA-256 values of trusted SubjectPublicKeyInfos, word 32 their count
 
 fn xg c:i64 i:i64 -> i64
   t = static X5C
@@ -231,24 +239,148 @@ fn has3 a:i64 n:i64 b0:i64 b1:i64 b2:i64 -> i64 !hw
   ret r
 endfn
 
+; the code (build/tlsgen.p) of the object identifier at off, which must lie before lim; 0 when there is none.
+; DRS is left on that element.
+fn der_oid a:i64 lim:i64 off:i64 -> i64 !hw
+  ok = call der_tlv a lim off
+  if eq ok 0
+    ret 0
+  end
+  tg = call drs 0
+  if ne tg 6
+    ret 0
+  end
+  oo = call drs 1
+  ol = call drs 2
+  oa = add a oo
+  r = call oid_at oa ol
+  ret r
+endfn
+
+; the extensions of certificate c: the q..qend bytes of a hold Extension after Extension
+fn x509_exts c:i64 a:i64 q:i64 qend:i64 -> i64 !hw
+  while ult q qend
+    ok = call der_tlv a qend q
+    if eq ok 0
+      ret 0
+    end
+    eo = call drs 1
+    ee = call drs 3
+    code = call der_oid a ee eo
+    r = call drs 3
+    ok = call der_tlv a ee r
+    if eq ok 0
+      ret 0
+    end
+    crit = 0
+    t3 = call drs 0
+    if eq t3 1
+      bo = call drs 1
+      crit = call pk8 a bo
+      r = call drs 3
+      ok = call der_tlv a ee r
+      if eq ok 0
+        ret 0
+      end
+    end
+    t3 = call drs 0
+    if ne t3 4
+      ret 0
+    end
+    vo = call drs 1
+    vl = call drs 2
+    ve = call drs 3
+    va = add a vo
+    known = 0
+    if eq code 12
+      ; subjectAltName: SEQUENCE { GeneralName* }
+      known = 1
+      ok = call der_tlv a ve vo
+      if eq ok 0
+        ret 0
+      end
+      no = call drs 1
+      nl = call drs 2
+      na = add a no
+      call xs c 13 na
+      call xs c 14 nl
+    end
+    if eq code 13
+      known = 1
+      ca = call has3 va vl 1 1 0xff
+      call xs c 12 ca
+    end
+    if eq code 14
+      ; keyUsage: BIT STRING, keyCertSign is bit 5
+      known = 1
+      ok = call der_tlv a ve vo
+      if eq ok 0
+        ret 0
+      end
+      bo = call drs 1
+      bl = call drs 2
+      ku = 1
+      if uge bl 2
+        b1 = add bo 1
+        x = call pk8 a b1
+        x = and x 4
+        if ne x 0
+          ku = 3
+        end
+      end
+      call xs c 19 ku
+    end
+    if eq code 15
+      ; extKeyUsage: SEQUENCE { OID* }
+      known = 1
+      ok = call der_tlv a ve vo
+      if eq ok 0
+        ret 0
+      end
+      uo = call drs 1
+      ue = call drs 3
+      eku = 2
+      while ult uo ue
+        u = call der_oid a ue uo
+        okd = call drs 3
+        if ule okd uo
+          ret 0
+        end
+        uo = okd
+        if eq u 16
+          eku = 1
+        end
+        if eq u 17
+          eku = 1
+        end
+      end
+      call xs c 20 eku
+    end
+    if eq known 0
+      if ne crit 0
+        call xs c 22 1
+      end
+    end
+    q = ee
+  end
+  ret 1
+endfn
+
 fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   call xs c 0 a
   call xs c 1 n
-  for i 2 15
+  for i 2 32
     call xs c i 0
   end
   ok = call der_tlv a n 0
   if eq ok 0
     ret 0
   end
-  if ne ok 0
-    t = call drs 0
-    if ne t 0x30
-      ret 0
-    end
+  t = call drs 0
+  if ne t 0x30
+    ret 0
   end
   c0 = call drs 1
-  cl = call drs 2
   cend = call drs 3
   ; tbsCertificate
   ok = call der_tlv a cend c0
@@ -261,19 +393,30 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   tl = sub tend c0
   call xs c 2 ta
   call xs c 3 tl
-  ; signatureAlgorithm must be Ed25519 (OID 1.3.101.112)
+  ; signatureAlgorithm
   ok = call der_tlv a cend tend
   if eq ok 0
     ret 0
   end
   sco = call drs 1
-  scl = call drs 2
   send = call drs 3
-  sp = add a sco
-  e = call has3 sp scl 0x2b 0x65 0x70
-  if eq e 0
-    ret 0
+  code = call der_oid a send sco
+  how = 0
+  if eq code 11
+    how = 1
   end
+  if uge code 2
+    if ule code 4
+      how = code
+    end
+  end
+  if uge code 8
+    if ule code 10
+      how = sub code 3
+    end
+  end
+  call xs c 16 how
+  ; signatureValue: BIT STRING with no unused bits
   ok = call der_tlv a cend send
   if eq ok 0
     ret 0
@@ -284,13 +427,19 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   if ne bt 3
     ret 0
   end
-  if ne bl 65
+  if ult bl 2
+    ret 0
+  end
+  ub = call pk8 a bo
+  if ne ub 0
     ret 0
   end
   sg = add a bo
   sg = add sg 1
+  bl = sub bl 1
   call xs c 11 sg
-  ; walk the TBS fields
+  call xs c 15 bl
+  ; walk the TBS fields: version (certificates before version 3 have no names for hosts and are not accepted)
   p = tcont
   ok = call der_tlv a tend p
   if eq ok 0
@@ -300,11 +449,18 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   if ne tg 0xa0
     ret 0
   end
+  ; serial number
   p = call drs 3
   ok = call der_tlv a tend p
+  if eq ok 0
+    ret 0
+  end
   ; signature algorithm
   p = call drs 3
   ok = call der_tlv a tend p
+  if eq ok 0
+    ret 0
+  end
   ; issuer
   p = call drs 3
   ok = call der_tlv a tend p
@@ -331,8 +487,12 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   t1 = call drs 0
   o1 = call drs 1
   l1 = call drs 2
-  nb = call der_time a o1 l1 t1
   p2 = call drs 3
+  okt = call der_time_ok t1 l1
+  if eq okt 0
+    ret 0
+  end
+  nb = call der_time a o1 l1 t1
   ok = call der_tlv a vend p2
   if eq ok 0
     ret 0
@@ -340,6 +500,10 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   t2 = call drs 0
   o2 = call drs 1
   l2 = call drs 2
+  okt = call der_time_ok t2 l2
+  if eq okt 0
+    ret 0
+  end
   na = call der_time a o2 l2 t2
   call xs c 8 nb
   call xs c 9 na
@@ -361,15 +525,17 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
     ret 0
   end
   po = add a p
-  pl = call drs 3
-  pl = sub pl p
-  ko = call der_find_ed25519 po pl
-  if ge ko 0
-    kp = add po ko
+  p = call drs 3
+  pl = add a p
+  pl = sub pl po
+  call xs c 17 po
+  call xs c 18 pl
+  kind = call pk_set po pl
+  if eq kind 1
+    kp = call pk_get 1
     call xs c 10 kp
   end
   ; extensions: [3] { SEQUENCE { Extension* } }
-  p = call drs 3
   while ult p tend
     ok = call der_tlv a tend p
     if eq ok 0
@@ -385,56 +551,9 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
       end
       q = call drs 1
       qend = call drs 3
-      while ult q qend
-        ok = call der_tlv a qend q
-        if eq ok 0
-          ret 0
-        end
-        eo = call drs 1
-        ee = call drs 3
-        ; OID
-        ok = call der_tlv a ee eo
-        if eq ok 0
-          ret 0
-        end
-        oo = call drs 1
-        ol = call drs 2
-        r = call drs 3
-        ; skip an optional critical BOOLEAN
-        ok = call der_tlv a ee r
-        if eq ok 0
-          ret 0
-        end
-        t3 = call drs 0
-        if eq t3 1
-          r = call drs 3
-          ok = call der_tlv a ee r
-          if eq ok 0
-            ret 0
-          end
-        end
-        vo2 = call drs 1
-        vl2 = call drs 2
-        va = add a vo2
-        oa = add a oo
-        isx = call has3 oa ol 0x55 0x1d 0x11
-        if ne isx 0
-          ; SAN: OCTET STRING { SEQUENCE { GeneralName* } }
-          ok = call der_tlv a ee vo2
-          if ne ok 0
-            no = call drs 1
-            nl = call drs 2
-            na2 = add a no
-            call xs c 13 na2
-            call xs c 14 nl
-          end
-        end
-        isb = call has3 oa ol 0x55 0x1d 0x13
-        if ne isb 0
-          ca = call has3 va vl2 1 1 0xff
-          call xs c 12 ca
-        end
-        q = ee
+      ok = call x509_exts c a q qend
+      if eq ok 0
+        ret 0
       end
     end
     p = xe
@@ -442,8 +561,23 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   ret 1
 endfn
 
+; a UTCTime must be 13 bytes and a GeneralizedTime 15, as DER writes them (YYMMDDHHMMSSZ, YYYYMMDDHHMMSSZ)
+fn der_time_ok tag:i64 ln:i64 -> i64
+  if eq tag 0x17
+    if eq ln 13
+      ret 1
+    end
+  end
+  if eq tag 0x18
+    if eq ln 15
+      ret 1
+    end
+  end
+  ret 0
+endfn
 
-; ---- trust anchors and the chain ----
+
+; ---- what is trusted ----
 fn x509_add_anchor a:i64 !hw
   t = static X5A
   ta = addr t
@@ -457,9 +591,25 @@ fn x509_add_anchor a:i64 !hw
   end
 endfn
 
+; trust the key whose SubjectPublicKeyInfo has the SHA-256 at a (32 bytes): any kind of key, wherever it stands in a chain
+fn x509_add_spki a:i64 !hw
+  t = static X5P
+  ta = addr t
+  n = ld64 t 32
+  if ult n 8
+    o = shl n 5
+    d = add ta o
+    call mem_copy d a 32
+    n = add n 1
+    st64 t 32 n
+  end
+endfn
+
 fn x509_clear_anchors
   t = static X5A
   st64 t 20 0
+  u = static X5P
+  st64 u 32 0
 endfn
 
 fn key_is_anchor k:i64 -> i64 !hw
@@ -478,16 +628,191 @@ fn key_is_anchor k:i64 -> i64 !hw
   ret r
 endfn
 
-; does the signature of certificate c verify under the 32-byte key at k?
+; is the key of certificate c one of the named SubjectPublicKeyInfos?
+fn spki_is_trusted c:i64 -> i64 !hw
+  t = static X5P
+  ta = addr t
+  n = ld64 t 32
+  if eq n 0
+    ret 0
+  end
+  hb = static X5H
+  ha = addr hb
+  sa = call xg c 17
+  sl = call xg c 18
+  call hash256 sa sl ha
+  r = 0
+  for i 0 n
+    o = shl i 5
+    d = add ta o
+    e = call mem_eq d ha 32
+    if ne e 0
+      r = 1
+    end
+  end
+  ret r
+endfn
+
+; does the signature of certificate c verify under the 32-byte Ed25519 key at k?
 fn cert_sig_ok c:i64 k:i64 -> i64 !hw
   sg = call xg c 11
   ta = call xg c 2
   tl = call xg c 3
-  if eq sg 0
+  how = call xg c 16
+  sl = call xg c 15
+  if ne how 1
+    ret 0
+  end
+  if ne sl 64
     ret 0
   end
   r = call ed25519_verify sg ta tl k
   ret r
+endfn
+
+; does the signature of certificate c verify under the SubjectPublicKeyInfo of n bytes at spki?
+fn cert_sig_under c:i64 spki:i64 n:i64 -> i64 !hw
+  how = call xg c 16
+  if eq how 0
+    ret 0
+  end
+  kind = call pk_set spki n
+  if eq kind 0
+    ret 0
+  end
+  sg = call xg c 11
+  sl = call xg c 15
+  ta = call xg c 2
+  tl = call xg c 3
+  r = call pk_verify how sg sl ta tl
+  ret r
+endfn
+
+; ---- the root certificates NeOS carries ----
+; ROOTS holds entry after entry: a word (length of the entry | length of the name << 16 | length of the key << 32), a word
+; not-after, the root's name (its subject, DER), its SubjectPublicKeyInfo, then zero bytes up to a whole word. A zero word ends it.
+static ROOTF 32
+
+fn roots_ready !hw
+  f = static ROOTF
+  v = ld64 f 0
+  if eq v 0
+    r = static ROOTS
+    n = call roots_fill r
+    st64 f 0 1
+    st64 f 1 n
+  end
+endfn
+
+; one more root, from its certificate (n bytes of DER at a): for a network's own authority, and for the tests. 1 when it was taken.
+; Nothing about the certificate is checked: whoever calls this decides whom NeOS trusts.
+fn x509_add_root a:i64 n:i64 -> i64 !hw
+  call roots_ready
+  ok = call x509_parse 7 a n
+  if eq ok 0
+    ret 0
+  end
+  f = static ROOTF
+  r = static ROOTS
+  ra = addr r
+  o = ld64 f 2
+  if eq o 0
+    o = ROOTS_OWN
+  end
+  sa = call xg 7 6
+  sl = call xg 7 7
+  ka = call xg 7 17
+  kl = call xg 7 18
+  until = call xg 7 9
+  el = add sl kl
+  el = add el 23
+  el = and el 0xfff8
+  e = add o el
+  e8 = add e 8
+  if ugt e8 ROOTS_SIZE
+    ret 0
+  end
+  h = shl kl 32
+  x = shl sl 16
+  h = or h x
+  h = or h el
+  wi = shr o 3
+  st64 r wi h
+  w1 = add wi 1
+  st64 r w1 until
+  d = add ra o
+  d = add d 16
+  call mem_copy d sa sl
+  d = add d sl
+  call mem_copy d ka kl
+  we = shr e 3
+  st64 r we 0
+  st64 f 2 e
+  n2 = ld64 f 1
+  n2 = add n2 1
+  st64 f 1 n2
+  ret 1
+endfn
+
+; forget the roots added while running
+fn x509_own_roots !hw
+  call roots_ready
+  f = static ROOTF
+  r = static ROOTS
+  o = ld64 f 2
+  if ne o 0
+    wi = ROOTS_OWN
+    wi = shr wi 3
+    st64 r wi 0
+    st64 f 2 0
+  end
+endfn
+
+fn roots_count -> i64 !hw
+  call roots_ready
+  f = static ROOTF
+  n = ld64 f 1
+  ret n
+endfn
+
+; is certificate c signed by a root NeOS carries that is still valid at the time now?
+fn roots_check c:i64 now:i64 -> i64 !hw
+  call roots_ready
+  r = static ROOTS
+  ra = addr r
+  ia = call xg c 4
+  il = call xg c 5
+  o = 0
+  loop
+    wi = shr o 3
+    h = ld64 r wi
+    if eq h 0
+      break
+    end
+    el = and h 0xffff
+    nl = shr h 16
+    nl = and nl 0xffff
+    kl = shr h 32
+    kl = and kl 0xffff
+    if eq nl il
+      w1 = add wi 1
+      until = ld64 r w1
+      if ule now until
+        nm = add ra o
+        nm = add nm 16
+        same = call mem_eq nm ia il
+        if ne same 0
+          key = add nm nl
+          ok = call cert_sig_under c key kl
+          if ne ok 0
+            ret 1
+          end
+        end
+      end
+    end
+    o = add o el
+  end
+  ret 0
 endfn
 
 fn lower c:i64 -> i64
@@ -582,13 +907,17 @@ fn host_ok c:i64 host:i64 hn:i64 -> i64 !hw
   ret r
 endfn
 
-; The certificate_list at list (ll bytes: entries of a 3-byte length, the DER and a 2-byte extension block).
-; Returns 1 when the chain is valid for the host recorded for the connection and ends at a trust anchor.
-fn x509_chain list:i64 ll:i64 -> i64 !hw
+; The certificate_list at list (ll bytes: entries of a 3-byte length, the DER and a 2-byte extension block) into X5C.
+; Returns how many certificates there are, 0 when the list is not well formed or holds more than eight.
+fn x509_load list:i64 ll:i64 -> i64 !hw
   m = 0
   p = 0
   while ult p ll
-    if uge m 4
+    if uge m 8
+      ret 0
+    end
+    p5 = add p 5
+    if ugt p5 ll
       ret 0
     end
     b0 = call pk8 list p
@@ -602,7 +931,8 @@ fn x509_chain list:i64 ll:i64 -> i64 !hw
     dl = or dl b2
     ds = add p 3
     de = add ds dl
-    if ugt de ll
+    pe = add de 2
+    if ugt pe ll
       ret 0
     end
     da = add list ds
@@ -611,89 +941,130 @@ fn x509_chain list:i64 ll:i64 -> i64 !hw
       ret 0
     end
     m = add m 1
-    pe = add de 2
     e0 = call pk8 list de
     de1 = add de 1
     e1 = call pk8 list de1
     el = shl e0 8
     el = or el e1
     p = add pe el
+    if ugt p ll
+      ret 0
+    end
   end
-  if eq m 0
-    ret 0
-  end
-  host = call tg6 13
-  hn = call tg6 14
-  hk = call host_ok 0 host hn
-  if eq hk 0
-    ret 0
-  end
-  now = call rtc_now
+  ret m
+endfn
+
+; From the first of the m certificates in X5C, is there a path of valid certificates, each signed by the next, that ends
+; at something trusted? The server may send them in any order and may send ones that are not needed.
+fn x509_path m:i64 now:i64 -> i64 !hw
   if eq now 0
     ret 0
   end
-  for i 0 m
-    nb = call xg i 8
-    na = call xg i 9
+  cur = 0
+  for depth 0 8
+    nb = call xg cur 8
+    na = call xg cur 9
     if ult now nb
       ret 0
     end
     if ugt now na
       ret 0
     end
-    key = call xg i 10
-    if eq key 0
+    odd = call xg cur 22
+    if ne odd 0
       ret 0
     end
-    if ne i 0
-      ca = call xg i 12
+    if ne depth 0
+      ca = call xg cur 12
       if eq ca 0
         ret 0
       end
+      ku = call xg cur 19
+      if eq ku 1
+        ret 0
+      end
     end
-    anc = call key_is_anchor key
+    call xs cur 21 1
+    ; a key the caller named
+    key = call xg cur 10
+    if ne key 0
+      anc = call key_is_anchor key
+      if ne anc 0
+        ret 1
+      end
+    end
+    anc = call spki_is_trusted cur
     if ne anc 0
-      ; a certificate we trust directly: its own signature is not needed, the ones below it were checked
       ret 1
     end
-    j = add i 1
-    if ult j m
-      ; signed by the next certificate: issuer must equal that one's subject
-      ia = call xg i 4
-      il = call xg i 5
-      sa = call xg j 6
-      sl = call xg j 7
-      if ne il sl
-        ret 0
+    t = static X5A
+    ta = addr t
+    n = ld64 t 20
+    for q 0 n
+      o = shl q 5
+      d = add ta o
+      sv = call cert_sig_ok cur d
+      if ne sv 0
+        ret 1
       end
-      same = call mem_eq ia sa il
-      if eq same 0
-        ret 0
-      end
-      k2 = call xg j 10
-      if eq k2 0
-        ret 0
-      end
-      sv = call cert_sig_ok i k2
-      if eq sv 0
-        ret 0
-      end
-    else
-      ; the top of the chain must be signed by one of the anchors
-      t = static X5A
-      ta = addr t
-      n = ld64 t 20
-      found = 0
-      for q 0 n
-        o = shl q 5
-        d = add ta o
-        sv = call cert_sig_ok i d
-        if ne sv 0
-          found = 1
+    end
+    ; a root NeOS carries
+    sv = call roots_check cur now
+    if ne sv 0
+      ret 1
+    end
+    ; else the certificate that signed this one must be in the list
+    nxt = 8
+    ia = call xg cur 4
+    il = call xg cur 5
+    for j 0 m
+      used = call xg j 21
+      if eq used 0
+        if eq nxt 8
+          sl = call xg j 7
+          if eq il sl
+            sa = call xg j 6
+            same = call mem_eq ia sa il
+            if ne same 0
+              ka = call xg j 17
+              kl = call xg j 18
+              sv = call cert_sig_under cur ka kl
+              if ne sv 0
+                nxt = j
+              end
+            end
+          end
         end
       end
-      ret found
     end
+    if eq nxt 8
+      ret 0
+    end
+    cur = nxt
   end
   ret 0
+endfn
+
+; Returns 1 when the chain is valid for the host recorded for the connection and ends at something trusted.
+fn x509_chain list:i64 ll:i64 -> i64 !hw
+  m = call x509_load list ll
+  if eq m 0
+    ret 0
+  end
+  host = call tg6 13
+  hn = call tg6 14
+  if eq hn 0
+    ret 0
+  end
+  hk = call host_ok 0 host hn
+  if eq hk 0
+    ret 0
+  end
+  eku = call xg 0 20
+  if eq eku 2
+    ret 0
+  end
+  now = call rtc_now
+  r = call x509_path m now
+  ret r
 endfn

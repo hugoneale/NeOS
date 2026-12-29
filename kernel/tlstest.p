@@ -158,6 +158,7 @@ fn crypto_tests2 !hw
   call ed_tests
   call wifi_crypto_tests
   call tls_net_test
+  call pk_feed_test
   call kat_head 120 115 104
   call print_hex sh 32
   call knl
@@ -279,6 +280,10 @@ fn tls_net_test !hw
   ca = call cmd_key 0x3d316163 pa
   if ne ca 0
     call x509_add_anchor pa
+  end
+  ca = call cmd_key 0x3d326163 pa
+  if ne ca 0
+    call x509_add_spki pa
   end
   nb = static TLN
   na = addr nb
@@ -430,4 +435,110 @@ fn wifi_crypto_tests !hw
   call kat_head 99 99 111
   call khex r 1
   call knl
+endfn
+
+; ---- signatures and certificate chains fed from the host (`pkfeed` switch) ----
+; The kernel connects to port 4434 of the gateway. The host sends case after case: four words of 32 bits (what, and the
+; lengths of three pieces), then the pieces; the kernel answers each with one byte, '1' for accepted and '0' for refused.
+;   1 to 10: kernel/pk.p's numbers: pieces are a SubjectPublicKeyInfo, a signature, a message
+;   100: a certificate list as TLS sends it, a host name: the whole check a connection makes (x509_chain)
+;   101: a certificate list: only the path to something trusted, no host name
+;   102: the SHA-256 of a SubjectPublicKeyInfo to trust from now on (32 bytes); 104: a certificate to take as a root;
+;   103: forget both kinds
+;   0: the end
+static PKF 131072
+static PKFH 32
+
+fn pk_feed_test !hw
+  p = 0x646565666b70
+  x = call cmd_has p 6
+  if eq x 0
+    ret
+  end
+  k = call net_init
+  ok = call dhcp_run
+  gw = call net_get 2
+  s = call tcp_connect gw 4434
+  call kat_head 112 107 102
+  call khex s 2
+  call knl
+  if lt s 0
+    ret
+  end
+  call ts6 0 s
+  hb = static PKFH
+  ha = addr hb
+  fb = static PKF
+  fa = addr fb
+  n = call roots_count
+  call kat_head 114 111 111
+  call kdec n
+  call knl
+  cases = 0
+  loop
+    ok = call tls_read_exact ha 16
+    if eq ok 0
+      break
+    end
+    what = ld32 hb 0
+    la = ld32 hb 1
+    lb = ld32 hb 2
+    lc = ld32 hb 3
+    if eq what 0
+      break
+    end
+    tot = add la lb
+    tot = add tot lc
+    if ugt tot 131072
+      break
+    end
+    if ne tot 0
+      ok = call tls_read_exact fa tot
+      if eq ok 0
+        break
+      end
+    end
+    pa = fa
+    pb = add fa la
+    pc = add pb lb
+    r = 0
+    if ule what 10
+      kind = call pk_set pa la
+      if ne kind 0
+        r = call pk_verify what pb lb pc lc
+      end
+    end
+    if eq what 100
+      call ts6 13 pb
+      call ts6 14 lb
+      r = call x509_chain pa la
+    end
+    if eq what 101
+      m = call x509_load pa la
+      if ne m 0
+        now = call rtc_now
+        r = call x509_path m now
+      end
+    end
+    if eq what 102
+      call x509_add_spki pa
+      r = 1
+    end
+    if eq what 103
+      call x509_clear_anchors
+      call x509_own_roots
+      r = 1
+    end
+    if eq what 104
+      r = call x509_add_root pa la
+    end
+    r = add r 48
+    st8 hb 0 r
+    sent = call tcp_send s ha 1
+    cases = add cases 1
+  end
+  call kat_head 112 107 110
+  call kdec cases
+  call knl
+  call tcp_close s
 endfn
