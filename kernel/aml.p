@@ -1460,6 +1460,7 @@ fn tgt -> i64 !hw
   if nm_lead(b) != 0
     n = ns_path(0)
     if n == 0
+      axs(X_PC, pc)
       aerr(2)
       ret 0
     end
@@ -1641,8 +1642,10 @@ endfn
 
 ; a name where a value is wanted
 fn ev_name -> i64 !hw
+  p0 = ax(X_PC)
   n = ns_path(0)
   if n == 0
+    axs(X_PC, p0)
     aerr(2)
     ret 0
   end
@@ -2930,9 +2933,48 @@ fn xblock e -> i64 !hw
     if ax(X_ERR) != 0
       ret 4
     end
-    if ax(X_PC) u>= e break
+    p0 = ax(X_PC)
+    if p0 u>= e break
     m = ax(X_SP)
     s = xone(e)
+    if ax(X_ERR) != 0
+      ; While a table is loaded (no method runs), a statement that fails is left out and the rest of the table still counts:
+      ; tables name things that only some machines have. Only for statements that say where they end
+      if ax(X_FR) == 0
+        q = p0 + 1
+        op = cb(p0)
+        ok = 0
+        if op == 0xa0
+          ok = 1
+        end
+        if op == 0xa2
+          ok = 1
+        end
+        if op == 0x10
+          ok = 1
+        end
+        if op == 0x5b
+          op = cb(q)
+          q += 1
+          if op u>= 0x81
+            if op u<= 0x87
+              ok = 1
+            end
+          end
+        end
+        if ok != 0
+          aml_note_err()
+          axs(X_ERR, 0)
+          axs(X_PC, q)
+          e2 = pkgl()
+          axs(X_PC, e2)
+          s = 0
+          if ax(X_ERR) != 0
+            ret 4
+          end
+        end
+      end
+    end
     if s != 0
       ret s
     end
@@ -3001,11 +3043,29 @@ fn aml_begin
   axs(X_EVALS, ax(X_EVALS) + 1)
 endfn
 
-fn aml_note_err
+fn aml_note_err !hw
   if ax(X_ERR) != 0
     axs(X_ERRS, ax(X_ERRS) + 1)
     axs(X_LASTERR, ax(X_ERR))
     axs(X_LASTPC, ax(X_ERRPC))
+    aml_said_err()
+  end
+endfn
+
+; the full name of node n, through aml_putc
+fn aml_put_path n !hw
+  if n u<= 1
+    aml_putc(0x5c)
+    ret
+  end
+  p = nd(n, N_PAR)
+  aml_put_path(p)
+  if p u> 1
+    aml_putc(0x2e)
+  end
+  nm = nd(n, N_NAME)
+  for i 0 4
+    aml_putc((nm >> (i * 8)) & 0xff)
   end
 endfn
 
@@ -3040,6 +3100,7 @@ endfn
 ; What node n gives: a method is run with the arguments set since aml_begin, a field is read. An object, or 0 with X_ERR set
 fn aml_eval n0 -> i64 !hw
   n = ns_real(n0)
+  axs(X_BLKEND, n)
   t = nd(n, N_TY)
   r = 0
   if t == NT_METHOD

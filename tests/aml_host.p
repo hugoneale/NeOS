@@ -2,11 +2,16 @@
 ; controller and CMOS are tables in this program that remember what the AML wrote.
 ; stdin: "AMLH", number of tables (4 bytes), then for each its length and revision (4 bytes each) and its AML;
 ; then lines of commands:
-;   I            tell every device it is there (_STA, _INI), as the kernel does after loading
+;   I            tell every device it is there (_STA, _INI) and every embedded controller that it can be used (_REG), as the
+;                kernel does after loading
+;   F path       a field: its bit offset, its bits, and its region's space and start
 ;   E path       evaluate, print the result
 ;   A n          argument for the next E (up to 7, in order); cleared by E
 ;   C addr val   a byte of the embedded controller      P port val   a port      M addr val   a byte of memory (all hex)
-;   S            what the interpreter holds: names, words kept
+;   B            the battery as the kernel would see it: devices, then present, percent, state, rate, remaining, full, design,
+;                voltage, unit, mains, minutes, lid, and how many errors it took
+;   S            what the interpreter holds: names, words kept, errors so far
+;   V            from now on every error is a line of its own
 static IN 4194304
 static OUT 65536
 static OUTN 8
@@ -166,6 +171,35 @@ fn say_err !os
   aml_put_hex(cb(ax(X_ERRPC) + 1))
 endfn
 
+; every error as a line: what was being evaluated, the error, where, and the 16 bytes there
+static HVERB 8
+fn aml_said_err !os
+  v = static HVERB
+  if v.u64[0] == 0
+    ret
+  end
+  aml_putc(35)
+  aml_putc(32)
+  aml_put_path(ax(X_BLKEND))
+  aml_putc(32)
+  say_err()
+  aml_putc(32)
+  aml_putc(91)
+  for i 0 16
+    c = cb(ax(X_ERRPC) + i)
+    if c u< 32
+      c = 46
+    end
+    if c u> 126
+      c = 46
+    end
+    aml_putc(c)
+  end
+  aml_putc(93)
+  aml_putc(10)
+  axs(X_ERR, ax(X_LASTERR))
+endfn
+
 fn main -> i64 !os
   b = static IN
   n = 0
@@ -177,6 +211,10 @@ fn main -> i64 !os
     n += r
   end
   aml_reset()
+  if b[3] == 86
+    hv0 = static HVERB
+    hv0.u64[0] = 1
+  end
   nt = rd32(b, 4)
   p = 8
   at = 0
@@ -210,7 +248,65 @@ fn main -> i64 !os
     end
     op = b[p]
     if op == 73
-      aml_init_all()
+      acpi_bringup()
+    end
+    if op == 70
+      fl = q - p - 2
+      fs = p + 2
+      fa = slice b fs fl
+      fn0 = aml_lookup(fa, fl)
+      fh = 0
+      if fn0 != 0
+        fh = nobj(fn0, T_FIELD)
+      end
+      for i 0 fl
+        aml_putc(fa[i])
+      end
+      aml_putc(32)
+      if fh == 0
+        aml_putc(78)
+        aml_putc(79)
+      else
+        aml_put_dec(o(fh, 4))
+        aml_putc(32)
+        aml_put_dec(o(fh, 5))
+        aml_putc(32)
+        rn = o(fh, 2)
+        if o(fh, 1) == 0
+          if rn != 0
+            rh = nobj(rn, T_REGION)
+            if rh != 0
+              aml_put_dec(o(rh, 1))
+              aml_putc(32)
+              aml_put_hex(o(rh, 2))
+            end
+          end
+        end
+      end
+      aml_putc(10)
+    end
+    if op == 66
+      nb = bat_scan()
+      pr = bat_poll()
+      aml_putc(66)
+      aml_putc(32)
+      aml_put_dec(nb)
+      for i 0 12
+        aml_putc(32)
+        x = bat_get(i)
+        if x < 0
+          aml_putc(45)
+          x = 0 - x
+        end
+        aml_put_dec(x)
+      end
+      aml_putc(32)
+      aml_put_dec(bat_get(BV_ERRS))
+      aml_putc(10)
+    end
+    if op == 86
+      hv = static HVERB
+      hv.u64[0] = 1
     end
     if op == 83
       aml_putc(83)
