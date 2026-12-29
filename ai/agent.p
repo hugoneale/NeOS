@@ -1,7 +1,10 @@
 ; The agent harness: the one framework every Bedrock and Hive specialist runs on (design document 2.4, prompt pack G10).
 ; Pure P-Type, integer only, no hardware access, so the same file builds into the shell simulator, the Bedrock image and the tests.
 ;
-;   registry   agents and tools are tables (ag_init); an agent has a mandate level and budgets, a tool has an owner, a level and flags
+;   registry   tools are a table in the code (ag_init): a tool has a level and flags. An agent has an identity in the code and nothing
+;              else: its mandate, its budgets and the tools it may call come from its manifest (ai/manifests, read by ai/circuit.p).
+;              An agent without a manifest cannot wake, and a tool its manifest does not list is refused
+;   circuits   while a circuit runs (ai/circuit.p) only its current step can be called, and a gate in it always asks the user
 ;   lifecycle  dormant -> active -> (waiting for the user) -> dormant; an active agent holds memory from a shared pool; idle agents go to sleep
 ;   switch     one switch stops every agent (ag_stop_all): while it is on no agent wakes, no tool runs and no approval is taken
 ;   policy     a tool call is checked against the agent's mandate: run, ask the user, or deny (ag_verdict)
@@ -65,8 +68,9 @@ const AGA_IDLEMAX 7
 const AGA_DONE 8
 const AGA_FAIL 9
 const AGA_MEM 10
+const AGA_TOOLS 11
+const AGA_KEY 12
 
-const AGT_AGENT 0
 const AGT_LEVEL 1
 const AGT_FLAGS 2
 const AGT_NAME 3
@@ -86,6 +90,7 @@ const LV_FAULT 9
 const LV_BUDGET 10
 const LV_NOTACTIVE 11
 const LV_STOPPED 12
+const LV_CIRC 13
 
 ; ag_call statuses
 const AGR_OK 0
@@ -97,6 +102,7 @@ const AGR_LEDGERFULL 5
 const AGR_FAULT 6
 const AGR_BUDGET 8
 const AGR_STOPPED 9
+const AGR_NOTINCIRC 10
 
 ; tool ids
 const TL_ECHO 1
@@ -286,18 +292,43 @@ fn ag_out_len -> i64
 endfn
 
 ; ---------------------------------------------------------------- the registry
-fn ag_def id:i64 mand:i64 nm:i64 pn:i64 steps:i64 mem:i64
+; who an agent is: its name, its panic line and the key a manifest names it by. It has no mandate, no memory and no tools yet
+fn ag_ident id:i64 nm:i64 pn:i64 key:i64
   call aga_set id AGA_STATE 0
-  call aga_set id AGA_MAND mand
   call aga_set id AGA_NAME nm
   call aga_set id AGA_PANIC pn
-  call aga_set id AGA_STEPS steps
-  call aga_set id AGA_MEM mem
+  call aga_set id AGA_KEY key
   call aga_set id AGA_IDLEMAX 3000
 endfn
 
-fn ag_deft t:i64 agent:i64 level:i64 flags:i64 nm:i64 ds:i64
-  call agt_set t AGT_AGENT agent
+; what an agent may do, from its manifest. The one caller is the manifest reader (ac_commit in ai/circuit.p), once at start;
+; an agent that already has a mandate is not given another
+fn ag_def id:i64 mand:i64 steps:i64 mem:i64 tools:i64
+  was = call aga id AGA_MAND
+  if ne was 0
+    ret
+  end
+  call aga_set id AGA_MAND mand
+  call aga_set id AGA_STEPS steps
+  call aga_set id AGA_MEM mem
+  call aga_set id AGA_TOOLS tools
+endfn
+
+; 1 when the agent's manifest lists the tool
+fn ag_may agent:i64 tool:i64 -> i64
+  if lt tool 1
+    ret 0
+  end
+  if gt tool 31
+    ret 0
+  end
+  m = call aga agent AGA_TOOLS
+  m = shr m tool
+  m = and m 1
+  ret m
+endfn
+
+fn ag_deft t:i64 level:i64 flags:i64 nm:i64 ds:i64
   call agt_set t AGT_LEVEL level
   call agt_set t AGT_FLAGS flags
   call agt_set t AGT_NAME nm
@@ -311,7 +342,7 @@ fn ag_zero b:buf
   end
 endfn
 
-; sets up the registry. Memory budgets are in KiB: the pool is the policy of PIT BOSS (the resource manager), not a limit of the model.
+; sets up the registry. Memory budgets (in the manifests) are in KiB: the pool is the policy of PIT BOSS (the resource manager), not a limit of the model.
 fn ag_init
   a = static AG_ST
   call ag_zero a
@@ -325,32 +356,35 @@ fn ag_init
   call ag_zero a
   call ag_s AGS_MEMPOOL 320
   call ag_s AGS_SEED 88172645463325252
-  call ag_def AG_ECHO 2 M_N_ECHO M_P_ECHO 6 16
-  call ag_def AG_QUACK 3 M_N_QUACK M_P_QUACK 12 96
-  call ag_def AG_GREMLIN 3 M_N_GREMLIN M_P_GREMLIN 12 96
-  call ag_def AG_WRENCH 3 M_N_WRENCH M_P_WRENCH 12 64
-  call ag_def AG_HERALD 2 M_N_HERALD M_P_HERALD 8 32
-  call ag_def AG_KESTREL 3 M_N_KESTREL M_P_KESTREL 12 128
-  call ag_deft TL_ECHO AG_ECHO 2 0 M_T_ECHO M_D_ECHO
-  call ag_deft TL_CRASH AG_ECHO 2 0 M_T_CRASH M_D_CRASH
-  call ag_deft TL_DANGER AG_ECHO 4 0 M_T_DANGER M_D_DANGER
-  call ag_deft TL_JOURNAL AG_QUACK 2 0 M_T_JOURNAL M_D_JOURNAL
-  call ag_deft TL_REPRO AG_QUACK 2 0 M_T_REPRO M_D_REPRO
-  call ag_deft TL_BISECT AG_QUACK 2 0 M_T_BISECT M_D_BISECT
-  call ag_deft TL_TESTRUN AG_GREMLIN 2 0 M_T_TESTRUN M_D_TESTRUN
-  call ag_deft TL_FUZZ AG_GREMLIN 3 0 M_T_FUZZ M_D_FUZZ
-  call ag_deft TL_GATE AG_GREMLIN 3 0 M_T_GATE M_D_GATE
-  call ag_deft TL_SVCSTAT AG_WRENCH 2 0 M_T_SVCSTAT M_D_SVCSTAT
-  call ag_deft TL_SVCRESTART AG_WRENCH 3 0 M_T_SVCRESTART M_D_SVCRESTART
-  call ag_deft TL_PKGINSTALL AG_WRENCH 3 1 M_T_PKGINSTALL M_D_PKGINSTALL
-  call ag_deft TL_PKGREMOVE AG_WRENCH 3 1 M_T_PKGREMOVE M_D_PKGREMOVE
-  call ag_deft TL_SANDBOX AG_WRENCH 2 0 M_T_SANDBOX M_D_SANDBOX
-  call ag_deft TL_NOTIFY AG_HERALD 2 0 M_T_NOTIFY M_D_NOTIFY
-  call ag_deft TL_SUMMARISE AG_HERALD 2 0 M_T_SUMMARISE M_D_SUMMARISE
-  call ag_deft TL_DIAGNOSE AG_KESTREL 2 0 M_T_DIAGNOSE M_D_DIAGNOSE
-  call ag_deft TL_DRAFT AG_KESTREL 3 0 M_T_DRAFT M_D_DRAFT
-  call ag_deft TL_STAGE AG_KESTREL 3 1 M_T_STAGE M_D_STAGE
-  call ag_deft TL_MODPROBE AG_KESTREL 3 0 M_T_MODPROBE M_D_MODPROBE
+  call ag_ident AG_ECHO M_N_ECHO M_P_ECHO M_AK_ECHO
+  call ag_ident AG_QUACK M_N_QUACK M_P_QUACK M_AK_QUACK
+  call ag_ident AG_GREMLIN M_N_GREMLIN M_P_GREMLIN M_AK_GREMLIN
+  call ag_ident AG_WRENCH M_N_WRENCH M_P_WRENCH M_AK_WRENCH
+  call ag_ident AG_HERALD M_N_HERALD M_P_HERALD M_AK_HERALD
+  call ag_ident AG_KESTREL M_N_KESTREL M_P_KESTREL M_AK_KESTREL
+  call ag_deft TL_ECHO 2 0 M_T_ECHO M_D_ECHO
+  call ag_deft TL_CRASH 2 0 M_T_CRASH M_D_CRASH
+  call ag_deft TL_DANGER 4 0 M_T_DANGER M_D_DANGER
+  call ag_deft TL_JOURNAL 2 0 M_T_JOURNAL M_D_JOURNAL
+  call ag_deft TL_REPRO 2 0 M_T_REPRO M_D_REPRO
+  call ag_deft TL_BISECT 2 0 M_T_BISECT M_D_BISECT
+  call ag_deft TL_TESTRUN 2 0 M_T_TESTRUN M_D_TESTRUN
+  call ag_deft TL_FUZZ 3 0 M_T_FUZZ M_D_FUZZ
+  call ag_deft TL_GATE 3 0 M_T_GATE M_D_GATE
+  call ag_deft TL_SVCSTAT 2 0 M_T_SVCSTAT M_D_SVCSTAT
+  call ag_deft TL_SVCRESTART 3 0 M_T_SVCRESTART M_D_SVCRESTART
+  call ag_deft TL_PKGINSTALL 3 1 M_T_PKGINSTALL M_D_PKGINSTALL
+  call ag_deft TL_PKGREMOVE 3 1 M_T_PKGREMOVE M_D_PKGREMOVE
+  call ag_deft TL_SANDBOX 2 0 M_T_SANDBOX M_D_SANDBOX
+  call ag_deft TL_NOTIFY 2 0 M_T_NOTIFY M_D_NOTIFY
+  call ag_deft TL_SUMMARISE 2 0 M_T_SUMMARISE M_D_SUMMARISE
+  call ag_deft TL_DIAGNOSE 2 0 M_T_DIAGNOSE M_D_DIAGNOSE
+  call ag_deft TL_DRAFT 3 0 M_T_DRAFT M_D_DRAFT
+  call ag_deft TL_STAGE 3 1 M_T_STAGE M_D_STAGE
+  call ag_deft TL_MODPROBE 3 0 M_T_MODPROBE M_D_MODPROBE
+  ; the manifests and the circuits (ai/manifests, ai/circuits): who may call what
+  call ac_reset
+  e = call ac_load
 endfn
 
 fn ag_set_pool kib:i64
@@ -655,6 +689,11 @@ fn ag_verdict agent:i64 tool:i64 a:i64 b:i64 -> i64
   if ne v 0
     ret v
   end
+  ; an approval gate of the circuit that runs: the step behind it asks the user, whatever the tool and the mandate
+  cg = call ac_gate_here agent tool
+  if ne cg 0
+    ret 1
+  end
   ; a tool that a language model chose is a proposal: the user is asked before it runs, whatever the tool and the mandate.
   ; docs/RULES.md, rule 8: on the 20 fixed requests the model picks the right tool less often than a simple method does
   ; (tests/test_agent_model.py), so it stays advisory and controls nothing until a measurement says otherwise
@@ -705,9 +744,11 @@ fn ag_exec agent:i64 tool:i64 a:i64 b:i64 -> i64
     call aga_set agent AGA_FAIL fl
     pn = call aga agent AGA_PANIC
     call ag_s AGS_PANIC pn
+    call ac_note_exec agent tool r 1
     ret AGR_FAULT
   end
   call ag_led_add agent tool LV_OK a r
+  call ac_note_exec agent tool r 0
   ret AGR_OK
 endfn
 
@@ -728,14 +769,23 @@ fn ag_call agent:i64 tool:i64 a:i64 b:i64 -> i64
   if gt tool 31
     ret AGR_NOTOWNER
   end
-  ow = call agt tool AGT_AGENT
-  if ne ow agent
+  ow = call ag_may agent tool
+  if eq ow 0
+    ; the agent's manifest does not list this tool
     call ag_led_add agent tool LV_REFUSED a 0
     ret AGR_NOTOWNER
   end
   n = call ag_g AGS_LCOUNT
   if ge n LED_MAX
     ret AGR_LEDGERFULL
+  end
+  ; while a circuit runs, the one call that can be made is its current step, with the numbers the circuit gives it
+  cz = call ac_allows agent tool a b
+  if eq cz 0
+    call ag_led_add agent tool LV_REFUSED a 1
+    call ao_reset
+    call ao_msg M_R_NOTCIRC
+    ret AGR_NOTINCIRC
   end
   v = call ag_verdict agent tool a b
   call ag_s AGS_LASTV v
@@ -758,6 +808,7 @@ fn ag_call agent:i64 tool:i64 a:i64 b:i64 -> i64
     call ao_msg M_R_ASKING
     nm = call agt tool AGT_NAME
     call ao_msg nm
+    call ac_note_ask agent tool
     ret AGR_ASK
   end
   r = call ag_exec agent tool a b
@@ -790,9 +841,11 @@ fn ag_approve yes:i64 -> i64
   if eq yes 0
     call ag_led_add agent tool LV_REFUSED a 0
     call ao_reset
+    call ac_note_answer 0
     ret AGR_DENIED
   end
   call ag_led_add agent tool LV_APPROVED a 0
+  call ac_note_answer 1
   r = call ag_exec agent tool a b
   ret r
 endfn
@@ -896,8 +949,8 @@ fn ag_prompt agent:i64 dst:buf -> i64
   p = call ag_cat nm dst p
   p = call ag_cat M_PR_ROLE dst p
   for t 1 32
-    ow = call agt t AGT_AGENT
-    if eq ow agent
+    ow = call ag_may agent t
+    if ne ow 0
       cap = len dst
       if lt p cap
         st8 dst p 10
@@ -995,8 +1048,8 @@ fn ag_parse_action agent:i64 txt:buf -> i64
   bestat = n
   bestend = 0
   for t 1 32
-    ow = call agt t AGT_AGENT
-    if eq ow agent
+    ow = call ag_may agent t
+    if ne ow 0
       pl = call ag_pat_tool t
       at = call ag_find txt pl
       if ge at 0
@@ -1021,8 +1074,8 @@ fn ag_parse_action agent:i64 txt:buf -> i64
     end
     m = static AG_MSG
     for t 1 32
-      ow = call agt t AGT_AGENT
-      if eq ow agent
+      ow = call ag_may agent t
+      if ne ow 0
         if eq best 0
           k = call agt t AGT_NAME
           l = call ag_msg k

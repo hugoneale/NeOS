@@ -1,0 +1,9 @@
+; Look at the services, and restart one that has failed after a yes.
+circuit services
+title Look at the services
+; the words the router knows this job by (a longer word that starts with one of four letters or more counts too)
+words service services running restart stuck background
+limit 4
+step wrench svc_status -1
+gate
+step wrench svc_restart failed-service

@@ -1,0 +1,43 @@
+; Small circuits for tests/test_circuits.py, built into the test program after the real ones. They use the harness's test agent
+; (echo: `echo` gives back its number, `crash` fails, `danger` needs a level no manifest gives). Nothing here is part of NeOS.
+circuit t-clean
+title A clean step that is not clean
+step echo echo 1
+clean echo echo 5
+step echo echo 2
+
+circuit t-check
+title A check that does not pass
+check echo echo 3
+check echo echo 0
+step echo echo 2
+
+circuit t-crash
+title A tool that fails
+step echo crash
+step echo echo 2
+
+circuit t-limit
+title More steps than its limit
+limit 2
+step echo echo 1
+step echo echo 2
+step echo echo 3
+
+circuit t-danger
+title A tool above the agent's mandate
+step echo danger
+step echo echo 2
+
+circuit t-say
+title Words in the middle
+step echo echo 1
+say echo
+step echo echo 2
+say echo
+
+circuit t-budget
+title More steps than the agent may take in one go
+limit 16
+step echo echo 1
+step echo echo 2

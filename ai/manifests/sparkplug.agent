@@ -1,0 +1,10 @@
+; Sparkplug looks after drivers: explains a failure, switches a driver on or off, drafts a new one from a device description.
+; Staging a draft always asks first.
+agent sparkplug
+mandate 3
+steps 12
+memory 128
+tool diagnose
+tool modprobe
+tool draft_driver
+tool stage_driver
