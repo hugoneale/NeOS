@@ -50,6 +50,8 @@ A change of accent, of light or of theme fades across the whole screen (the cros
 With a 3D card the wallpaper is the card's own picture and is not turned, darkened or moved by sound yet; cards, bars, writing and
 the accent are. `tools/film_alive.py` makes the films of all this from the simulator and the glass music.
 
+An app that runs as a program of its own (docs/PROGRAMS.md) does not carry these sums: it asks the desktop for each turned colour once (`d_lc_col`) and keeps the answer until the accent, the light or the theme changes. What it works out itself stands at rest; the theme's colours in its drawing list follow the sound, as they are the desktop's.
+
 ## A look from a few numbers
 
 A look does not have to be a list of colours. Eight numbers are enough, and everything else is worked out from them (`apps/gene.p`):
