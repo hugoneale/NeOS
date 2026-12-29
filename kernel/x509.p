@@ -697,8 +697,7 @@ fn roots_ready !hw
   f = static ROOTF
   v = ld64 f 0
   if eq v 0
-    r = static ROOTS
-    n = call roots_fill r
+    n = call roots_fill
     st64 f 0 1
     st64 f 1 n
   end

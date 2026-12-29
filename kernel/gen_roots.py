@@ -49,7 +49,7 @@ def main():
         n += 1
     blob += b'\0' * 8
     # room for roots added while NeOS runs (x509_add_root)
-    o = ['const ROOTS_SIZE %d' % (len(blob) + 8192), 'const ROOTS_OWN %d' % (len(blob) - 8), 'static ROOTS %d' % (len(blob) + 8192), 'fn roots_fill w:buf -> i64']
+    o = ['const ROOTS_SIZE %d' % (len(blob) + 8192), 'const ROOTS_OWN %d' % (len(blob) - 8), 'static ROOTS %d' % (len(blob) + 8192), 'fn roots_fill -> i64', '  w = static ROOTS']
     for j in range(0, len(blob), 8):
         v = int.from_bytes(blob[j:j + 8], 'little')
         if v: o.append('  st64 w %d 0x%x' % (j // 8, v))

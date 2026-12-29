@@ -47,6 +47,17 @@ def feed(cases, port=4434):
             c.sendall(struct.pack('<IIII', what, len(a), len(b), len(m)) + a + b + m)
             r = c.recv(1)
             if not r: break
+            if what == 120:
+                def exact(n):
+                    b = b''
+                    while len(b) < n:
+                        x = c.recv(n - len(b))
+                        if not x: break
+                        b += x
+                    return b
+                n = int.from_bytes(exact(2), 'big')
+                got.append(exact(n).decode('latin1'))
+                continue
             got.append(r[0] - 48)
         c.sendall(struct.pack('<IIII', 0, 0, 0, 0))
         c.close()
@@ -353,6 +364,45 @@ def chain_cases():
     add('Ed25519 root and leaf', [el], 'localhost', True)
     return cs, names, want
 
+# ---------------------------------------------------------------- the text of a page
+def page_cases():
+    H = b'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n'
+    html = (b'<!doctype html><html><head><title>A  page</title><style>p { color: red }</style>'
+            b'<script>var x = "<p>not text</p>"; if (1 < 2) x = 3;</script></head>'
+            b'<body><h1>Head\n line</h1><p>First   paragraph, with <a href="/x">a link</a>.</p>'
+            b'<ul><li>one</li><LI>two</LI></ul><div>caf\xc3\xa9 costs 5 &amp; more</div><br><br><p></p>end</body></html>')
+    want = 'A page\nHead line\nFirst paragraph, with a link.\none\ntwo\ncaf costs 5 &amp; more\nend'
+    def chunked(b, sizes):
+        o, i = b'', 0
+        for n in sizes + [10 ** 6]:
+            part = b[i:i + n]; i += n
+            if not part: break
+            o += b'%x\r\n' % len(part) + part + b'\r\n'
+        return o + b'0\r\n\r\n'
+    cs = [('plain', H + b'Content-Length: %d\r\n\r\n' % len(html) + html, want),
+          ('in chunks', H + b'Transfer-Encoding: chunked\r\n\r\n' + chunked(html, [1, 16, 255, 7]), want),
+          ('in chunks, header in other letters', H + b'transfer-encoding: CHUNKED\r\n\r\n' + chunked(html, [100]), want),
+          ('no headers end', b'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n', ''),
+          ('empty body', H + b'\r\n', ''),
+          ('a tag never closed', H + b'\r\nabc <b', 'abc '),
+          ('a script never closed', H + b'\r\nabc<script>x', 'abc'),
+          ('a chunk longer than the answer', H + b'Transfer-Encoding: chunked\r\n\r\nffff\r\nabc', 'abc'),
+          ('a chunk length that is no number', H + b'Transfer-Encoding: chunked\r\n\r\nzz\r\nabc', ''),
+          ('a page longer than is kept', H + b'\r\n' + b'word ' * 1000, ('word ' * 1000)[:1800]),
+          ('nothing but tags', H + b'\r\n' + b'<' * 3000, ''),
+          ('bytes of every value', H + b'\r\n' + bytes(range(256)) * 3, None)]
+    return cs
+
+def pages():
+    cs = page_cases()
+    got, out = feed([(120, a, b'', b'') for _, a, _ in cs])
+    bad = []
+    for i, (name, _, want) in enumerate(cs):
+        g = got[i] if i < len(got) else None
+        if g is None or (want is not None and g != want) or (want is None and (len(g) > 1800 or any(ord(ch) > 126 for ch in g))):
+            bad.append('  %s: wanted %r, got %r' % (name, want, g))
+    check('the text of a page: %d answers, whole, in chunks, cut off and malformed' % len(cs), not bad, '\n'.join(bad) + out[-300:])
+
 # ---------------------------------------------------------------- 4. whole connections
 def kats(out):
     d = {}
@@ -436,6 +486,7 @@ def main():
     cs, names, want = chain_cases()
     got, out = feed(cs)
     report('chains', cs, names, want, got)
+    pages()
     sessions()
     if fails:
         print('\n%d FAILED: %s' % (len(fails), ', '.join(fails))); sys.exit(1)

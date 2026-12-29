@@ -447,9 +447,11 @@ endfn
 ;   102: the SHA-256 of a SubjectPublicKeyInfo to trust from now on (32 bytes); 104: a certificate to take as a root;
 ;   103: forget both kinds
 ;   110: AES-128-GCM: key (16) and nonce (12), additional data, ciphertext with its tag
+;   120: an HTTP answer; after the usual byte come two bytes of length and the text of its page (boot/webtext.p)
 ;   0: the end
 static PKF 131072
 static PKFH 32
+static PKFO 2048
 
 fn pk_feed_test !hw
   p = 0x646565666b70
@@ -545,6 +547,18 @@ fn pk_feed_test !hw
     r = add r 48
     st8 hb 0 r
     sent = call tcp_send s ha 1
+    if eq what 120
+      ; an HTTP answer: its page's text goes back, two bytes of length first
+      ob = static PKFO
+      oa = addr ob
+      t = slice ob 2 2046
+      tl = call wb_page pa la t 1800
+      hi = shr tl 8
+      st8 ob 0 hi
+      st8 ob 1 tl
+      tl = add tl 2
+      sent = call tcp_send s oa tl
+    end
     cases = add cases 1
   end
   call kat_head 112 107 110

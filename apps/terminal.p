@@ -801,6 +801,80 @@ fn term_open win:i64
   term_msg(win, AT_TERM_OPENED, s, 3)
 endfn
 
+; `fetch <address>` asks the system for a page over HTTPS: the network thread does the work (boot/web.p) and checks the server's
+; certificate up to a root NeOS carries. `fetch` alone shows what came of it: the status and the start of the page's text.
+fn term_fetch win:i64 in:buf
+  t = static TARGS
+  w = static SYSW
+  u = sys_get(SYS_WEB)
+  if t.u64[TA_N] > 1
+    if sys_get(SYS_OK) == 0
+      term_say(win, AT_WEB_NONE, 2)
+      ret
+    end
+    if u == 1
+      term_say(win, AT_WEB_BUSY, 3)
+      ret
+    end
+    if u == 2
+      term_say(win, AT_WEB_BUSY, 3)
+      ret
+    end
+    s0 = targ_s(1)
+    n = t.u64[4]
+    if n > 250
+      term_say(win, AT_WEB_USAGE, 2)
+      ret
+    end
+    for i 0 n
+      w[i] = in[s0 + i]
+    end
+    w.u64[32] = n
+    sys_set(SYS_WEB, 1)
+    term_say(win, AT_WEB_ASK, 3)
+    ret
+  end
+  if u == 0
+    term_say(win, AT_WEB_USAGE, 2)
+    ret
+  end
+  if u < 10
+    term_say(win, AT_WEB_BUSY, 3)
+    ret
+  end
+  sys_set(SYS_WEB, 0)
+  u = u - 10
+  if u == 0
+    o = static TNAME
+    n = uw_utoa(o, 0, w.u64[33])
+    s = slice o 0 n
+    term_msg(win, AT_WEB_OK, s, 3)
+    tl = w.u64[35]
+    if tl > 0
+      pg = slice w 512 tl
+      term_print(win, pg, 0)
+    end
+    ret
+  end
+  k = AT_WEB_R5
+  if u == 1
+    k = AT_WEB_R1
+  end
+  if u == 2
+    k = AT_WEB_R2
+  end
+  if u == 3
+    k = AT_WEB_R3
+  end
+  if u == 4
+    k = AT_WEB_R4
+  end
+  if u == 6
+    k = AT_WEB_R6
+  end
+  term_say(win, k, 2)
+endfn
+
 ; the services outside the kernel (kernel/svc.p), as the system reports them. `services crash` ends the network service by a fault of
 ; its own, `services crash disk` the disk service, `services crash files` the files service, for testing: each has to be back by itself
 fn term_services win:i64 in:buf
@@ -1332,6 +1406,10 @@ fn nsh_exec win:i64
       k = AT_UPD_R8
     end
     term_say(win, k, 3)
+    ret
+  end
+  if is_cmd(AT_T_C_FETCH) != 0
+    term_fetch(win, in)
     ret
   end
   if is_cmd(AT_T_C_DEVICES) != 0
