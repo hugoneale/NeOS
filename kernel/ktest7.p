@@ -16,6 +16,8 @@ fn u_run id:i64 aff:i64 -> i64 !hw
   ret r
 endfn
 
+static UPKT 8192
+
 ; start a program that runs until it is ended, and say how many pages below the highest possible place its stack ends (1 and up; 0: not found)
 fn u_stack_at -> i64 !hw
   p = call proc_create UI_LOOP 0
@@ -366,6 +368,100 @@ fn u_tests !hw
   ok = and ok k
   call t_begin ok
   call pr_T_UPLACE
+  call knl
+  ; signed packages (kernel/pkg.p, vectors from kernel/gen_pkgtest.py)
+  pb = static UPKT
+  n = call pkgvec_load 0 pb
+  ok = 0
+  r = call pkg_check pb n
+  if eq r 0
+    ok = 1
+  end
+  ; one bit of the program
+  i = add PKG_HEAD 20
+  x = ld8 pb i
+  y = xor x 1
+  st8 pb i y
+  r = call pkg_check pb n
+  if ne r PKG_E_HASH
+    ok = 0
+  end
+  st8 pb i x
+  ; one bit of the heading: the rights it asks for
+  x = ld8 pb 32
+  y = xor x 2
+  st8 pb 32 y
+  r = call pkg_check pb n
+  if ne r PKG_E_SIG
+    ok = 0
+  end
+  st8 pb 32 x
+  ; cut short, and with something added
+  m = sub n 1
+  r = call pkg_check pb m
+  if ne r PKG_E_FORM
+    ok = 0
+  end
+  m = add n 8
+  r = call pkg_check pb m
+  if ne r PKG_E_FORM
+    ok = 0
+  end
+  r = call pkg_check pb 100
+  if ne r PKG_E_FORM
+    ok = 0
+  end
+  r = call pkg_check pb n
+  if ne r 0
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_PKGOK
+  call knl
+  ok = 1
+  n = call pkgvec_load 1 pb
+  r = call pkg_check pb n
+  if ne r PKG_E_SIG
+    ok = 0
+  end
+  n = call pkgvec_load 2 pb
+  r = call pkg_check pb n
+  if ne r PKG_E_FIELD
+    ok = 0
+  end
+  r = call pkg_start pb n 0
+  if ne r PKG_E_FIELD
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_PKGKEY
+  call knl
+  ; started from its package: with no rights declared everything it asks for is refused (user/deny.p); with two declared it has those two
+  ok = 0
+  n = call pkgvec_load 0 pb
+  p = call pkg_start pb n 0
+  r = -1
+  if gt p 0
+    r = call proc_wait p 600
+    if eq r 0
+      n = call pkgvec_load 3 pb
+      p = call pkg_start pb n 0
+      if gt p 0
+        m = call uv_get p UV_MAY
+        if eq m 3
+          ok = 1
+        end
+        call proc_kill p -5
+        x = call proc_wait p 100
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_PKGMAY
+  if eq ok 0
+    call putc 32
+    call kdec r
+  end
   call knl
   ; ring 3 reading kernel memory, running cli, reading cr3, writing its own code: each is a fault that ends only that process
   p = call proc_create UI_EVIL_READ 0

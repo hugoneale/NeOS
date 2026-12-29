@@ -103,6 +103,27 @@ signed after the next sign-in.
 
 With both slots damaged nothing starts and the screen says so; then the disc below is the way back.
 
+### Signed packages
+
+Everything in the system image is covered by the signed start. A program, a driver, a model or an agent that comes from anywhere else
+has one way in: a package (`tools/mkpkg.py`, checked by `pkg_check` in `kernel/pkg.p`).
+
+- **The package** is a heading of 256 bytes and a payload. The heading names the kind, the version, the name, the rights the program may
+  ask for, the folder its file rights hold for, and the SHA-512 of the payload. It is signed with NeOS's package key (Ed25519, a key of
+  its own in `tools/bootkeys.py`, apart from the update key).
+- **Nothing is believed before the signature holds.** Then the payload's hash, then the fields: a kind or a right this system does not
+  know is refused even when signed.
+- **Rights come from the heading and nowhere else.** `pkg_start` gives the new process exactly the rights the signed heading names. The
+  desktop checks every request against them (`kernel/usrv.p`), so what a package did not declare is refused when it asks.
+- **One check for everyone.** Drivers that are loaded as modules use the same call, with the PCI class they may drive in the heading.
+
+The kernel's self tests (`tests/test_kernel.py`) take a good package, then refuse it with one bit changed in the program, in the heading
+and in the length, signed with somebody else's key, and signed but naming an unknown right. A program started from a package with no
+rights is refused everything it asks for; one with two rights has those two.
+
+What it does not do yet: nothing installs a package from the user's files or the network. The apps NeOS brings are still part of the
+signed image, not packages. There is no way to withdraw a package that turned out to be bad, and the signature is Ed25519 only.
+
 ### Putting NeOS back from the disc
 
 When the refusal screen says to start from the NeOS disc, the disc can now do what it says without costing the files. The installer sees
@@ -133,8 +154,8 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 
 ### The keys
 
-`tools/bootkeys.py` holds all three: an OpenPGP key that GRUB checks the system file with, an X.509 certificate that the firmware checks GRUB
-with, and an Ed25519 key that NeOS checks an update with.
+`tools/bootkeys.py` holds all four: an OpenPGP key that GRUB checks the system file with, an X.509 certificate that the firmware checks GRUB
+with, an Ed25519 key that NeOS checks an update with, and another that it checks a package with.
 
 - **A build without `NEOS_KEYS`** makes its own pair in `build/keys` and is a development build. Its drives start only what that build signed.
 - **A release** is built with `NEOS_KEYS=/path/to/folder`. That folder is the most valuable thing NeOS has: whoever holds it can sign a system
