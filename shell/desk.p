@@ -579,7 +579,9 @@ fn desk_topright
     rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
     rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
     if hw == 3
-      hc = 0x8a5a66
+      if ss_get(S_DARK) == 0
+        hc = 0x8a5a66
+      end
     end
   end
   ; a hexagon, one cell of the hive, in place of the robot
@@ -594,9 +596,8 @@ fn desk_topright
   if st != 0
     sk = hk
     if hw != 2
-      sk = 0x664850
-      if ss_get(S_DARK) != 0
-        sk = th_muted()
+      if ss_get(S_DARK) == 0
+        sk = 0x664850
       end
     end
     r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
