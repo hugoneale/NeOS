@@ -59,6 +59,13 @@ soda the pixel is the glass with air in it. Where it does, it is the light that 
 less what the soda holds back over that length (Beer and Lambert), plus a little light of the soda's own. `lv_tint(colour, strength)`
 sets what the soda holds back: its brightest part passes almost freely, the others the less the weaker they are in the colour.
 
+Four things make it read as a liquid and not as paint. The dye is strong (strength 420), so thin soda is pale and deep soda is a
+full red. The room's light enters through the surface, so soda just under it sends on more light than soda far below (`own` in
+`lv_at`): the body has a top and a depth. Where the surface meets the glass a fine bright line runs along it (`LV_RIM`), brighter on
+the nearer wall. And the edge of the soda is soft over a small height (`LV_SOFT`), and the lit picture is mixed with the pixels
+around it, twice as widely where the glass breaks the view (`lv_soft`): the baked ways are rough there, and without this the soda's
+outline looked torn.
+
 **The bubbles.** Gas comes out at fixed places on the glass, each sending a string of bubbles. A bubble rises in the cut of the strip
 and up the strip where it climbs, faster the larger it is, is carried by the stream, wavers as it rises, joins one it touches (volumes
 add), rests under the surface and bursts. It is drawn as a ball of gas in soda (1 against 1.34): a look that meets it near the middle

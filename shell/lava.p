@@ -9,6 +9,10 @@ const LV_W 960
 const LV_H 540
 const LV_PX 518400
 const LV_B 7
+; the soda's edge is this soft (16384 is the room's radius): the ways of the baked glass are a little rough there
+const LV_SOFT 700
+; and the bright line where the surface meets the glass is this wide
+const LV_RIM 520
 static LVK 8294400
 static LVS 8294400
 ; LVN: the glass with air in it (1920 x 1080), shown where no soda lies behind the glass
@@ -243,7 +247,7 @@ fn lv_still
   g = static LVK
   s = static LVS
   dry = static LVN
-  lv_tint(0xff6b5d, 256)
+  lv_tint(0xff5a4e, 420)
   if night != 0
     ; the glass as it is path traced in the room at night, lit from behind
     lv_unpack(10, s, (1920 << 16) | 1080, 0)
@@ -418,6 +422,9 @@ fn lv_at m:i64 n:i64 -> i64
   got = 0
   shine = 0
   fa = 0
+  sa = 0
+  deep = 0
+  rim = 0
   for k 0 4
     uu = (u + du * k / 3) & 0xffff
     vv = v + (v1 - v) * k / 3
@@ -426,22 +433,29 @@ fn lv_at m:i64 n:i64 -> i64
     uw = wa + (wb - wa) * k / 3
     c = lv_look(ob, uu, (vv * uw - ww * uv) / 127)
     f = (c & 0xffff) * 2 - 16384 - (vv * uv + ww * uw) * 4 / 127
+    sb = clamp(f + LV_SOFT, 0, LV_SOFT * 2)
+    deep = deep + clamp(f, 0, 12000)
+    if k == 0
+      rim = imax(LV_RIM - iabs(f), 0) * 3
+    end
+    if k == 3
+      rim = rim + imax(LV_RIM - iabs(f), 0)
+    end
     if k > 0
+      sm = clamp((fa + f) / 2 + LV_SOFT, 0, LV_SOFT * 2)
+      got = got + (sa + sm * 4 + sb) * 27307 / (LV_SOFT * 12)
       if fa > 0
-        if f > 0
-          got = got + 27307
-        else
-          got = got + fa * 27307 / (fa - f)
+        if f <= 0
           shine = shine + imin(imin(fa, 0 - f), 512) * 20 / 512
         end
       else
         if f > 0
-          got = got + f * 27307 / (f - fa)
           ; the look meets the surface from above: the light of the room lies on it
           shine = shine + imin(imin(f, 0 - fa), 512) * 34 / 512
         end
       end
     end
+    sa = sb
     fa = f
   end
   shine = imin(shine, 40)
@@ -455,14 +469,18 @@ fn lv_at m:i64 n:i64 -> i64
   a = q.u16[h]
   b = q.u16[256 + h]
   e = q.u16[512 + h]
-  ; the light soda sends itself, in its own colour, after the roll-off of bright light
-  own = 256
+  ; the light soda sends itself, in its own colour, after the roll-off of bright light. The room's light comes in through the
+  ; surface, so soda just under it is bright and the depths are darker: 316 of 256 at the top, 190 far below
+  own = 316 - deep * 126 / 48000
+  ; where the surface meets the glass it climbs a little and catches the light: a fine bright line, the nearer wall the brighter
+  shine = shine + rim * 26 / LV_RIM
   cc = static LVC
   if cc.u64[14] != 0
     ; at night the room gives the soda little light to send on; what it shows comes through it from the lamp behind
-    own = 70
+    own = own * 70 / 256
     shine = shine / 3
   end
+  shine = imin(shine, 110)
   r = (q.u16[768] * a * own >> 16) + shine
   g = (q.u16[769] * b * own >> 16) + (shine * (510 - b) * 242 >> 17)
   bb = (q.u16[770] * e * own >> 16) + (shine * (510 - e) * 240 >> 17)
@@ -545,6 +563,23 @@ fn lv_light_lot p:i64
     r.u32[i] = v
   end
 endfn
+; the light of pixel i mixed with the eight around it, k pixels away: 4 of its own, 2 of each beside, 1 of each corner, of 16
+fn lv_soft i:i64 k:i64 -> i64
+  r = static LVR
+  x = 0
+  y = 0
+  i = clamp(i, LV_W * 2 + 2, LV_PX - LV_W * 2 - 3)
+  for dy 0 3
+    o = i + (dy - 1) * k * LV_W
+    wy = 2 - iabs(dy - 1)
+    a = r.u32[o - k]
+    b = r.u32[o]
+    c = r.u32[o + k]
+    x = x + ((a & 0xff00ff) + (b & 0xff00ff) * 2 + (c & 0xff00ff)) * wy
+    y = y + ((a >> 8 & 0xff00ff) + (b >> 8 & 0xff00ff) * 2 + (c >> 8 & 0xff00ff)) * wy
+  end
+  ret (x >> 4 & 0xff00ff) | (y >> 4 & 0xff00ff) << 8
+endfn
 ; from the light of lot p to its picture; the lots around it are to be lit before
 fn lv_mix_lot p:i64
   c = static LVC
@@ -558,15 +593,12 @@ fn lv_mix_lot p:i64
     b0 = i & 1
     i = i >> 1
     v = r.u32[i]
+    ; a quarter of its own light, an eighth of each neighbour beside it and a sixteenth of each at a corner: no stairs
+    v = lv_soft(i, 1)
     if b0 != 0
-      ; half of its own light and an eighth of each neighbour's: no stairs
-      m = r.u32[i - 1]
-      n = r.u32[i + 1]
-      h = r.u32[i - LV_W]
-      e = r.u32[i + LV_W]
-      x = (v & 0xff00ff) * 4 + (m & 0xff00ff) + (n & 0xff00ff) + (h & 0xff00ff) + (e & 0xff00ff)
-      y = (v >> 8 & 0xff00ff) * 4 + (m >> 8 & 0xff00ff) + (n >> 8 & 0xff00ff) + (h >> 8 & 0xff00ff) + (e >> 8 & 0xff00ff)
-      v = (x >> 3 & 0xff00ff) | (y >> 3 & 0xff00ff) << 8
+      ; where the look breaks off the ways are rough: the same again from two pixels away, and half of each
+      n = lv_soft(i, 2)
+      v = ((v & 0xff00ff) + (n & 0xff00ff) >> 1 & 0xff00ff) | ((v >> 8 & 0xff00ff) + (n >> 8 & 0xff00ff) >> 1 & 0xff00ff) << 8
     end
     d.u32[i] = v
   end
