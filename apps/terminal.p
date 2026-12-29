@@ -984,17 +984,23 @@ endfn
 ; system runs. `modules` says how the network's driver stands, `modules out` takes it out, `modules in` loads it
 fn term_modules win:i64 in:buf
   t = static TARGS
+  st = sys_get(SYS_MODS)
+  ; what is already so, or cannot be, is not asked for: the lines below say how it stands instead
   if t.u64[TA_N] > 1
     if in[targ_s(1)] == 111
-      sys_set(SYS_MODCMD, 1)
-      term_say(win, AT_MOD_GOOUT, 3)
-      ret
+      if st == 2
+        sys_set(SYS_MODCMD, 1)
+        term_say(win, AT_MOD_GOOUT, 3)
+        ret
+      end
+    else
+      if st == 1
+        sys_set(SYS_MODCMD, 2)
+        term_say(win, AT_MOD_GOIN, 3)
+        ret
+      end
     end
-    sys_set(SYS_MODCMD, 2)
-    term_say(win, AT_MOD_GOIN, 3)
-    ret
   end
-  st = sys_get(SYS_MODS)
   k = AT_MOD_NONE
   if st == 1
     k = AT_MOD_OUT
