@@ -212,11 +212,158 @@ fn ud_lc_put k:i64 v:i64
   lc_put(k, v)
 endfn
 
-; the numbers a program may set: only the one that plays the test sound
-fn ud_sys_set k:i64 v:i64
+; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
+; switches its commands are: end a service by a fault of its own (for testing), take the network's driver out or load it, tie the
+; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
+; and no other value
+const MAY_TERM 2048
+fn ud_sys_set pid:i64 k:i64 v:i64
   if k == SYS_SNDGO
     sys_set(k, 1)
+    ret
   end
+  if uv_get(pid, UV_MAY) & MAY_TERM == 0
+    ret
+  end
+  cur = sys_get(k)
+  if k == SYS_SVCKILL
+    if v >= 1
+      if v <= 3
+        sys_set(k, v)
+      end
+    end
+  end
+  if k == SYS_MODCMD
+    if v >= 1
+      if v <= 2
+        sys_set(k, v)
+      end
+    end
+  end
+  ; tie the drive to this PC's TPM, or undo that: both happen at the next start (boot/main.p)
+  if k == SYS_TPMGO
+    if v >= 1
+      if v <= 2
+        sys_set(k, v)
+      end
+    end
+  end
+  if k == SYS_UPD
+    if v == 1
+      if cur < 10
+        sys_set(k, 1)
+      end
+    end
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
+  if k == SYS_WEB
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
+endfn
+
+; the system's numbers past the 32 that every program is told with its state
+fn ud_sysx k:i64 -> i64
+  if k < 32
+    ret 0
+  end
+  ret sys_get(k)
+endfn
+
+; ---------------------------------------------------------------- the Terminal's program
+; the names of all apps in one answer: for each its length, then its letters
+static UDNM 64
+fn ud_app_names o:buf -> i64
+  nm = static UDNM
+  p = 0
+  for a 0 NAPPS
+    n = imin(app_name(a, nm), 60)
+    o[p] = n
+    for k 0 n
+      o[p + 1 + k] = nm[k]
+    end
+    p += 1 + n
+  end
+  ret p
+endfn
+
+; the open windows in one answer, three bytes for each number a window can have: whether it is open, its app, whether it is minimised
+fn ud_wins o:buf -> i64
+  for i 0 WMAXW
+    u = 0
+    a = 0
+    m = 0
+    if i > 0
+      if wget(i, W_USED) != 0
+        u = 1
+        a = wget(i, W_APP) & 255
+        if wget(i, W_MIN) != 0
+          m = 1
+        end
+      end
+    end
+    o[i * 3] = u
+    o[i * 3 + 1] = a
+    o[i * 3 + 2] = m
+  end
+  ret WMAXW * 3
+endfn
+
+; look, devices and chat steer parts of the desktop, so they stay with it. The Terminal's program sends the line that was typed and
+; the folder it was typed in; the desktop's own copy of the command runs for window 0, which is nobody's, and what it printed there
+; goes back as lines: one byte for the kind of line, one for its length, then its letters (apps/terminal.p)
+fn ud_term_sys kind:i64 cwd:i64 s:buf o:buf -> i64
+  n = imin(len(s), 120)
+  in = static ATIN
+  for i 0 n
+    in[i] = s[i]
+  end
+  as_set(0, T_ILEN, n)
+  as_set(0, T_CNT, 0)
+  as_set(0, T_SCR, 0)
+  as_set(0, T_CWD, cwd)
+  term_parse(0)
+  t = static TARGS
+  if t.u64[TA_N] == 0
+    ret 0
+  end
+  if kind == 0
+    term_look(0)
+  end
+  if kind == 1
+    term_devices(0)
+  end
+  if kind == 2
+    term_chat(0)
+  end
+  l = static TLINES
+  cnt = as_get(0, T_CNT)
+  cap = len(o)
+  p = 0
+  first = imax(cnt - TROWS, 0)
+  for idx first cnt
+    base = (idx % TROWS) * TERM_STRIDE
+    m = imin(l[base + 1], TCOLS)
+    if p + 2 + m > cap
+      break
+    end
+    o[p] = l[base]
+    o[p + 1] = m
+    for k 0 m
+      o[p + 2 + k] = l[base + 2 + k]
+    end
+    p += 2 + m
+  end
+  as_set(0, T_CNT, 0)
+  as_set(0, T_ILEN, 0)
+  ret p
 endfn
 
 ; the one field an app sets itself: where a file lay before it went to the bin

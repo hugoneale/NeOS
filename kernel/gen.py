@@ -183,6 +183,22 @@ T_S8_BUSY|a second driver cannot take a claimed device, and a port it was not gi
 T_S8_STILL|service still answering
 S8_BACK|  back after ticks: 
 S8_COUNT|  counted meanwhile: 
+M9_ADD|module package 
+M9_SCAN|modules started for this machine: 
+M9_FREE|  pages free with the module out: 
+T_M9_KNOWN|module: the signed network driver is taken in
+T_M9_IDLE|module: known but not loaded, nothing of it runs
+T_M9_SCAN|module: loaded exactly when the machine has its device
+T_M9_NODEV|module: no adapter, so the driver stays out and can be forgotten
+T_M9_LEASE|module: loaded driver finds the adapter and leases an address
+T_M9_ECHO|module: TCP echo through the loaded driver
+T_M9_TWICE|module: a loaded one is not loaded twice nor forgotten
+T_M9_CRASH|module: a fault in a loaded driver is mended like any service's
+T_M9_OUT|module: taken out while running, device given back, not restarted
+T_M9_IN|module: loaded again without a restart, TCP echo
+T_M9_LEAK|module: nothing is left behind after four times out
+T_M9_FORGET|module: forgotten, its memory is back and it cannot be loaded
+T_M9_AGAIN|module: handed in again while running, started and used
 T_DHCP|dhcp leases an address, mask, gateway and dns server
 T_ARP|gateway hardware address resolved by arp
 T_PING|icmp echo to the gateway

@@ -2,7 +2,7 @@
 # explains its columns. New lines go at the end: a program on a drive calls by number.
 # name          desktop function  right  arguments          answer
 d_ss_put        ud_ss_put         st     i<63 i             -> v
-sys_set         ud_sys_set        sy     i<32 i             -> v
+sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
 d_gget          ud_gget           -      i<64               -> i
@@ -80,3 +80,20 @@ ag_end          ud_ag_end         ab     p i                -> i
 # accent (2) and a step of the strip to choose from (3); Settings sets the accent, its hue (64) or how far the colours follow the sound
 d_lc_col        ud_lc_col         -      i<4 i i            -> i
 d_lc_put        ud_lc_put         st     i<65 i             -> v
+# the Terminal (apps/terminal.p): the system's numbers past the first 32; lock, restart, shut down and sleep; a fetch; a program or an
+# agent's process made to fail, for testing; and look, devices and chat, which the desktop runs itself: it is sent the line that was
+# typed and the folder it was typed in, and hands back the lines to print
+d_sysx          ud_sysx           -      i<64               -> i
+power_do        power_do          tm     i<4                -> v
+web_ask         web_ask           tm     s                  -> i
+web_code        web_code          tm                        -> i
+web_text        web_text          tm     o                  -> i
+ua_crash        ua_crash          tm     i<16               -> i
+agx_fault       agx_fault         tm     i<5                -> v
+agx_run         agx_run           ag     i<5                -> i
+agx_last        agx_last          ag                        -> i
+agx_proc_last   agx_proc_last     ag                        -> i
+d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
+# every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
+d_app_names     ud_app_names      -      o                  -> i
+d_wins          ud_wins           sy     o                  -> i

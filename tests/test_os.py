@@ -25,7 +25,7 @@ def shot(q, name):
     q.shot('/tmp/%s.ppm' % name)
     return np.asarray(Image.open('/tmp/%s.ppm' % name).convert('RGB'), dtype=np.int16)
 def terminal(q):
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
 
 q = Q(DISK, kernel='build/neos-os.bin', extra=EX)
 try:

@@ -41,7 +41,7 @@ class Vm(Q):
     def again(self):
         self.wait_for('A', 1, 90); time.sleep(1); self.typ(PW); self.press('ret'); self.wait_for('p1', 1, 120); time.sleep(12); self.login()
     def login(self):
-        self.sign_in(ACC); self.key('meta_l', 't'); time.sleep(3); self.press('esc', settle=1)
+        self.sign_in(ACC); self.terminal()
 def digits(q):
     m = re.findall(r'd3(\d{6})', q.dbg()); return int(m[-1]) if m else None
 

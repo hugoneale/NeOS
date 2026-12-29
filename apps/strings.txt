@@ -107,10 +107,10 @@ EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
 TERM_WELCOME|NeOS Terminal 0.11 (neosh). Type help for commands. Left/Right scroll.
-TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
+TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  tpm  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   fetch <https address>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   fetch <https address>
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -850,6 +850,13 @@ WEB_R4|That server and NeOS know no common way of talking safely. Nothing was fe
 WEB_R5|The server gave no answer.
 WEB_R6|Only https addresses are fetched. A page that cannot be checked is not shown.
 T_C_SERVICES|services
+T_C_MODULES|modules
+MOD_NONE|No driver is a module here.
+MOD_IN|network  loaded. `modules out` takes it out while NeOS runs.
+MOD_OUT|network  out. `modules in` loads it again.
+MOD_NODEV|network  out: this PC has no network adapter, so its driver was not loaded.
+MOD_GOOUT|Taking the network's driver out. Nothing is restarted.
+MOD_GOIN|Loading the network's driver.
 SVC_NONE|No service is running outside the kernel here.
 SVC_RUN|network  running in its own process. Started again after ending: 
 SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
@@ -906,3 +913,11 @@ PN_BATPCT| percent
 PN_BATDIS|, minutes left: 
 PN_BATCHG|, minutes until full: 
 PN_BATAC|, on mains
+T_C_TPM|tpm
+TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.
+TPM_S1|Not in use. Type tpm on to tie this drive to this PC and its unchanged start.
+TPM_S2|In use. The drive opens with your password, in this PC, and only when its start was not changed.
+TPM_S3|It is turned on when you next restart and type the drive password.
+TPM_S4|It is turned off when you next restart and type the drive password.
+TPM_S5|The TPM did not take it. The drive opens with your password as before.
+TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
