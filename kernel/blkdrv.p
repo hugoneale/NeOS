@@ -44,6 +44,7 @@ fn blk_drv_probe !hw
   r = call ahci_init
   r = call nvme_init
   r = call ide_init
+  call ublk_probe
 endfn
 
 ; no drive is anybody else's here

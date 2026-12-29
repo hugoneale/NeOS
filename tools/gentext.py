@@ -40,7 +40,7 @@ USER|Neo
 SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
-SHELLV|neosh 0.9
+SHELLV|neosh 0.10
 SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes about a minute.
@@ -68,7 +68,7 @@ FILES2|Pictures
 FILES3|Downloads
 FILES4|Desktop
 TERM1|neos$ uname -a
-TERM2|NeOS 0.9.0 x86_64 P-Type
+TERM2|NeOS 0.10.0 x86_64 P-Type
 SET1|Display
 SET2|Network
 SET3|NeSecure
@@ -87,7 +87,7 @@ VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
 X|X
 MINUS|-
-SHUT|NeOS 0.9.0 lava lamp liquid
+SHUT|NeOS 0.10.0 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
 NOWEB|No browser engine yet
@@ -256,6 +256,7 @@ WS_A1|Gremlin
 WS_A2|Wrench
 WS_A3|Town Crier
 WS_A4|Sparkplug
+M_SLEEP|Sleep
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

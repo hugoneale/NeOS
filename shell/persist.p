@@ -948,7 +948,32 @@ fn sys_read !hw
     c = ld64 s SM_FOUND
     call sys_set SYS_CPUS c
   end
-  call sys_set SYS_BATT -1
+  ; the battery, as the power thread last read it (kernel/acpi.p)
+  bp = -1
+  bs = 0
+  bm = -1
+  rdy = call pw_get PW_READY
+  if eq rdy 1
+    pr = call bat_get BV_PRESENT
+    if gt pr 0
+      bp = call bat_get BV_PCT
+      bs = call bat_get BV_STATE
+      bs = and bs 7
+      bs = or bs 16
+      bm = call bat_get BV_MIN
+    end
+    ac = call bat_get BV_AC
+    if eq ac 1
+      bs = or bs 8
+    end
+    ld = call bat_get BV_LID
+    if eq ld 0
+      bs = or bs 32
+    end
+  end
+  call sys_set SYS_BATT bp
+  call sys_set SYS_BATST bs
+  call sys_set SYS_BATMIN bm
   sv = call svc_find 0x74656e
   v = 0
   if ge sv 0

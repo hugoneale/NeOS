@@ -1996,7 +1996,16 @@ fn neboot_main -> i64 !hw
     end
     call mouse_dispatch
     call nes_request
+    sa = call sleep_asked
+    if ne sa 0
+      call power_do 3
+    end
     pw = call gget G_POWER
+    if eq pw 3
+      call gset G_POWER 0
+      call os_sleep
+      pw = 0
+    end
     if ne pw 0
       call gset G_POWER 0
       ; 1 restart, 2 shut down; the power screen wants 2 for restart, 1 for off

@@ -28,3 +28,11 @@ USBTEST|usb input test ready
 USBPTR|P
 USBFAIL|xhci: attach failed, step 
 T_USBHUB|usb hub: devices behind it enumerate
+T_USBROW|usb drive is a row of the block table, sectors 
+T_USBBLK|usb drive: 24 sectors through the block layer read back
+T_USBEND|usb drive: a read past the end is refused, a flush goes through
+USBDRV|usb drive test ready
+USBDRVN|drives 
+USBDRVOK| ok 
+USBDRVBK| back 
+USBDRVRC| rc 

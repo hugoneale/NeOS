@@ -26,7 +26,7 @@ IP_D8|Take out the disc or USB stick, then restart.
 IP_T9|The installation did not finish
 IP_D9|The disk may not start until you install again.
 IP_T10|No disk found
-IP_D10|NeOS knows virtio, SATA, NVMe and IDE disks.
+IP_D10|NeOS knows SATA, NVMe and IDE disks and USB drives.
 IP_T11|This disc is not complete
 IP_D11|Parts of NeOS are missing on it. Download it again.
 IP_W0|A boot loader and a small start partition
@@ -39,6 +39,7 @@ IP_K1|Virtual disk
 IP_K2|SATA disk
 IP_K3|NVMe drive
 IP_K4|IDE disk
+IP_K5|USB drive
 IP_DISK|Disk
 IP_MIB|MiB
 IP_GIB|GiB

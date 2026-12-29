@@ -803,7 +803,7 @@ endfn
 ; ---- the drive NeOS was installed on (see install/): not a RAM disk, so find it once. The NeOS drive is the partition of
 ; type NEPART in the GPT, or of type 0xda in the MBR of drives installed before that; every drive sector number NeBoot uses is relative to its start. A drive
 ; without such an MBR (tools/mkdisk.py images) is used from sector 0. The drive is reached through ATA PIO when a legacy IDE
-; disk answers, else through the kernel's block drivers (boot/blkglue.p: virtio, AHCI, NVMe, IDE).
+; disk answers, else through the kernel's block drivers (boot/blkglue.p: virtio, AHCI, NVMe, IDE, USB drives).
 static DSK 40
 ; partition type 4e654f53-6472-6976-a5e1-7d1c0b9f2a36 as it lies on the drive
 const NEPART0 0x697664724e654f53
@@ -942,6 +942,12 @@ fn dsk_init !hw
     ret
   end
   r = call dsk_find
+  if eq r 0
+    if eq m 1
+      ; the IDE disk is not NeOS's: a USB drive with NeOS on it comes before it
+      r = call dsk_usb_ok
+    end
+  end
 endfn
 
 static SECT 512
