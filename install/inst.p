@@ -1,21 +1,22 @@
 ; The NeOS installer: disk -> GPT + GRUB (BIOS and UEFI) + FAT16 boot partition + NeOS drive (assets, Bedrock, NeSecure volume).
 ; Modules from the boot loader, in order: 0 GRUB boot code (512 bytes), 1 GRUB core image, 2 the signature of the kernel image
-; (neos.bin.sig), 3 NeOS kernel image (neos.bin), 4 asset pack, 5 Bedrock partition, 6 GRUB for UEFI, 7 the Secure Boot certificate.
+; (neos.bin.sig), 3 NeOS kernel image (neos.bin), 4 asset pack, 5 Bedrock partition, 6 GRUB for UEFI, 7 the Secure Boot certificate, 8 GRUB's state file (neos.env: which slot is the system).
 ; GRUB carries its configuration and NeOS's public key inside it and starts neos.bin only with that signature (docs/SECURITY.md).
 ; Disk layout (sectors):
 ;   0            protective MBR with GRUB's boot code       1 .. 33   GPT
 ;   34 ..        p3 "BIOS boot": GRUB core image, rest zeroed
 ;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 16 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/neos.bin, /boot/neos.bin.sig,
+;                the second slot /boot/neos-b.bin and its .sig, /boot/neos.env,
 ;                /NEOS.CER (the certificate to enrol in the firmware for Secure Boot)
-;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 16400 Bedrock,
-;                16528 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
+;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 32784 Bedrock,
+;                32912 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
 ;   last 33      the second GPT
 const CORE_AT 34
 const CORE_ROOM 2014
 const P1START 2048
 const P1SIZE 32768
 const P2START 34816
-const DRV_SECT 20624
+const DRV_SECT 37008
 const MIN_SECT 131072
 const M_MBR 0
 const M_CORE 1
@@ -25,6 +26,7 @@ const M_ASSETS 4
 const M_BED 5
 const M_EFI 6
 const M_CER 7
+const M_ENV 8
 static IS 128
 static GPTE 16384
 ; IS words: 0 device, 1 sectors, 2 p1 start, 3 p1 size, 4 p2 start, 5 p2 size, 6 policy (0 never wipe, 1 after N, 2 owner-armed),
@@ -294,12 +296,33 @@ fn fat_chain first:i64 n:i64 !hw
   end
 endfn
 
+; Where the files lie, in clusters of 2 KiB. Fixed, so that NeOS can later write an update into the other slot without rearranging anything
+; (docs/SECURITY.md): each system slot owns SLOT_CL clusters whatever the size of the file in it, and each small file one cluster.
+;   6 neos.bin.sig   7 neos-b.bin.sig   8 neos.env   9 NEOS.CER   10 .. neos.bin (slot a)   3010 .. neos-b.bin (slot b)   6010 .. BOOTX64.EFI
+; Both slots start out holding the same system, so a slot that is damaged later has the other one to fall back on from the first day.
+const C_SIGA 6
+const C_SIGB 7
+const C_ENV 8
+const C_CER 9
+const C_KA 10
+const C_KB 3010
+const C_EFI 6010
+const SLOT_CL 3000
+
+; first sector of cluster c
+fn fat_lba p1:i64 c:i64 -> i64
+  l = sub c 2
+  l = shl l 2
+  l = add l 97
+  l = add l p1
+  ret l
+endfn
+
 ; lay out the file system in memory: returns 0, or 1 when the files do not fit
-fn fat_build cfglen:i64 kernlen:i64 efilen:i64 cerlen:i64 -> i64 !hw
+fn fat_build siglen:i64 kernlen:i64 efilen:i64 cerlen:i64 envlen:i64 -> i64 !hw
   f = static FATB
   r = static ROOTB
   d = static DIRB
-  fp = static FP
   for i 0 2048
     st64 f i 0
     st64 r i 0
@@ -309,79 +332,79 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 cerlen:i64 -> i64 !hw
   end
   st16 f 0 0xfff8
   st16 f 1 0xffff
-  st16 f 2 0xffff
-  st16 f 3 0xffff
-  st16 f 4 0xffff
-  st16 f 5 0xffff
-  cc = add cfglen 2047
-  cc = shr cc 11
-  kc = add kernlen 2047
-  kc = shr kc 11
+  for c 2 10
+    st16 f c 0xffff
+  end
   ec = add efilen 2047
   ec = shr ec 11
-  rc = add cerlen 2047
-  rc = shr rc 11
-  last = add cc kc
-  last = add last ec
-  last = add last rc
-  last = add last 5
+  last = add C_EFI ec
+  room = shl SLOT_CL 11
+  bad = 0
   if ugt last 8000
+    bad = 1
+  end
+  if ugt kernlen room
+    bad = 1
+  end
+  if ugt siglen 2048
+    bad = 1
+  end
+  if ugt cerlen 2048
+    bad = 1
+  end
+  if ugt envlen 2048
+    bad = 1
+  end
+  if ne bad 0
     ret 1
   end
-  kfirst = add cc 6
-  efirst = add kfirst kc
-  call fat_chain 6 cc
-  call fat_chain kfirst kc
-  call fat_chain efirst ec
-  cfirst = add efirst ec
-  call fat_chain cfirst rc
-  st64 fp 4 cfirst
-  st64 fp 3 efirst
-  st64 fp 0 cc
-  st64 fp 1 kc
-  st64 fp 2 kfirst
-  ; root: BOOT EFI
+  call fat_chain C_KA SLOT_CL
+  call fat_chain C_KB SLOT_CL
+  call fat_chain C_EFI ec
+  ; root: BOOT EFI NEOS.CER
   na = or NM_BOOT1 0x10000000
-  cs = shl 0 16
-  cs = or cs 2
-  call de_put r 0 NM_BOOT0 na cs
+  call de_put r 0 NM_BOOT0 na 2
   na = or NM_EFI1 0x10000000
   call de_put r 1 NM_EFI0 na 4
   na = or NM_NEOSCER1 0x20000000
   cs = shl cerlen 16
-  cs = or cs cfirst
+  cs = or cs C_CER
   call de_put r 2 NM_NEOSCER0 na cs
-  ; /BOOT: . .. GRUB NEOS.BIN neos.bin.sig
+  ; /BOOT: . .. GRUB NEOS.BIN neos.bin.sig NEOS-B.BIN neos-b.bin.sig NEOS.ENV (a name with two dots takes a long-name entry in front)
   na = or NM_DOT1 0x10000000
-  cs = shl 0 16
-  cs = or cs 2
-  call de_put d 0 NM_DOT0 na cs
+  call de_put d 0 NM_DOT0 na 2
   na = or NM_DOTDOT1 0x10000000
-  cs = shl 0 16
-  cs = or cs 0
-  call de_put d 1 NM_DOTDOT0 na cs
+  call de_put d 1 NM_DOTDOT0 na 0
   na = or NM_GRUB1 0x10000000
-  cs = shl 0 16
-  cs = or cs 3
-  call de_put d 2 NM_GRUB0 na cs
+  call de_put d 2 NM_GRUB0 na 3
   na = or NM_NEOSBIN1 0x20000000
   cs = shl kernlen 16
-  cs = or cs kfirst
+  cs = or cs C_KA
   call de_put d 3 NM_NEOSBIN0 na cs
-  call fat_lfn d 128
+  call fat_lfn_a d 128
   na = or NM_NEOSSIG1 0x20000000
-  cs = shl cfglen 16
-  cs = or cs 6
+  cs = shl siglen 16
+  cs = or cs C_SIGA
   call de_put d 5 NM_NEOSSIG0 na cs
+  na = or NM_NEOSB1 0x20000000
+  cs = shl kernlen 16
+  cs = or cs C_KB
+  call de_put d 6 NM_NEOSB0 na cs
+  call fat_lfn_b d 224
+  call fat_lfn_b2 d 256
+  na = or NM_NEOSBSIG1 0x20000000
+  cs = shl siglen 16
+  cs = or cs C_SIGB
+  call de_put d 9 NM_NEOSBSIG0 na cs
+  na = or NM_NEOSENV1 0x20000000
+  cs = shl envlen 16
+  cs = or cs C_ENV
+  call de_put d 10 NM_NEOSENV0 na cs
   ; /BOOT/GRUB: . .. (empty: GRUB's configuration is inside GRUB)
   na = or NM_DOT1 0x10000000
-  cs = shl 0 16
-  cs = or cs 3
-  call de_put d 64 NM_DOT0 na cs
+  call de_put d 64 NM_DOT0 na 3
   na = or NM_DOTDOT1 0x10000000
-  cs = shl 0 16
-  cs = or cs 2
-  call de_put d 65 NM_DOTDOT0 na cs
+  call de_put d 65 NM_DOTDOT0 na 2
   ; /EFI: . .. BOOT
   na = or NM_DOT1 0x10000000
   call de_put d 128 NM_DOT0 na 4
@@ -396,9 +419,43 @@ fn fat_build cfglen:i64 kernlen:i64 efilen:i64 cerlen:i64 -> i64 !hw
   call de_put d 193 NM_DOTDOT0 na 4
   na = or NM_BOOTX641 0x20000000
   cs = shl efilen 16
-  cs = or cs efirst
+  cs = or cs C_EFI
   call de_put d 194 NM_BOOTX640 na cs
   ret 0
+endfn
+
+; the files, written (ver 0) or read back and compared (ver 1): module, cluster
+fn fat_file ver:i64 p1:i64 idx:i64 c:i64 -> i64 !hw
+  l = call fat_lba p1 c
+  if eq ver 0
+    rc = call wr_mod idx l
+    ret rc
+  end
+  rc = call ver_mod idx l
+  ret rc
+endfn
+
+fn fat_files ver:i64 p1:i64 -> i64 !hw
+  rc = call fat_file ver p1 M_SIG C_SIGA
+  if eq rc 0
+    rc = call fat_file ver p1 M_SIG C_SIGB
+  end
+  if eq rc 0
+    rc = call fat_file ver p1 M_ENV C_ENV
+  end
+  if eq rc 0
+    rc = call fat_file ver p1 M_CER C_CER
+  end
+  if eq rc 0
+    rc = call fat_file ver p1 M_KERN C_KA
+  end
+  if eq rc 0
+    rc = call fat_file ver p1 M_KERN C_KB
+  end
+  if eq rc 0
+    rc = call fat_file ver p1 M_EFI C_EFI
+  end
+  ret rc
 endfn
 
 fn fat_write p1:i64 -> i64 !hw
@@ -406,7 +463,6 @@ fn fat_write p1:i64 -> i64 !hw
   f = static FATB
   r = static ROOTB
   d = static DIRB
-  fp = static FP
   l = add p1 0
   rc = call d_write l 1 bs
   if ne rc 0
@@ -432,69 +488,18 @@ fn fat_write p1:i64 -> i64 !hw
   if ne rc 0
     ret rc
   end
-  l = add p1 113
-  rc = call wr_mod M_SIG l
+  ; the small files' clusters are zeroed first: a module ends inside its last sector, not its cluster
+  l = call fat_lba p1 C_SIGA
+  rc = call d_zero l 16
   if ne rc 0
     ret rc
   end
-  kf = ld64 fp 2
-  l = sub kf 2
-  l = shl l 2
-  l = add l 97
-  l = add l p1
-  rc = call wr_mod M_KERN l
-  if ne rc 0
-    ret rc
-  end
-  kf = ld64 fp 3
-  l = sub kf 2
-  l = shl l 2
-  l = add l 97
-  l = add l p1
-  rc = call wr_mod M_EFI l
-  if ne rc 0
-    ret rc
-  end
-  kf = ld64 fp 4
-  l = sub kf 2
-  l = shl l 2
-  l = add l 97
-  l = add l p1
-  rc = call wr_mod M_CER l
+  rc = call fat_files 0 p1
   ret rc
 endfn
 
 fn fat_verify p1:i64 -> i64 !hw
-  fp = static FP
-  l = add p1 113
-  rc = call ver_mod M_SIG l
-  if ne rc 0
-    ret rc
-  end
-  kf = ld64 fp 2
-  l = sub kf 2
-  l = shl l 2
-  l = add l 97
-  l = add l p1
-  rc = call ver_mod M_KERN l
-  if ne rc 0
-    ret rc
-  end
-  kf = ld64 fp 3
-  l = sub kf 2
-  l = shl l 2
-  l = add l 97
-  l = add l p1
-  rc = call ver_mod M_EFI l
-  if ne rc 0
-    ret rc
-  end
-  kf = ld64 fp 4
-  l = sub kf 2
-  l = shl l 2
-  l = add l 97
-  l = add l p1
-  rc = call ver_mod M_CER l
+  rc = call fat_files 1 p1
   ret rc
 endfn
 
@@ -836,6 +841,142 @@ fn step_done rc:i64 -> i64 !hw
   ret 1
 endfn
 
+; ---------------------------------------------------------------- putting NeOS back on a drive that has it, files kept
+; 1 when the chosen disk is one this installer made: the two partitions where it puts them, and a NeSecure header at the start of the second
+fn has_neos -> i64 !hw
+  dev = call is_get 0
+  v = static VB
+  rc = call blk_rw dev 0 1 2 v
+  if ne rc 0
+    ret 0
+  end
+  x = ld64 v 0
+  if ne x 0x5452415020494645
+    ret 0
+  end
+  ; entries of 128 bytes from sector 2: the first sector of each is at byte 32
+  x = ld64 v 68
+  if ne x P1START
+    ret 0
+  end
+  x = ld64 v 84
+  if ne x P2START
+    ret 0
+  end
+  rc = call blk_rw dev 0 P2START 1 v
+  if ne rc 0
+    ret 0
+  end
+  x = ld64 v 0
+  if ne x 0x313056434553454e
+    ret 0
+  end
+  ret 1
+endfn
+
+; GRUB's code at the start of the disk, with the partition entries of sector 0 left as they are
+fn mbr_code -> i64 !hw
+  dev = call is_get 0
+  m = static MB
+  rc = call blk_rw dev 0 0 1 m
+  if ne rc 0
+    ret rc
+  end
+  st = call mod_start M_MBR
+  w = phys st 512
+  for i 0 440
+    x = ld8 w i
+    st8 m i x
+  end
+  rc = call d_write 0 1 m
+  ret rc
+endfn
+
+; The system is written again: boot loader, boot partition with both slots, assets and Bedrock. The partition table, the NeSecure header
+; and the sealed volume are not written to: the password, the account and every file stay.
+fn do_repair -> i64 !hw
+  p2 = call is_get 4
+  p1 = call is_get 2
+  call cnl
+  call pix_step 2
+  call is_T_S2
+  rc = call wr_mod M_CORE CORE_AT
+  if eq rc 0
+    rc = call mbr_code
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 3
+  call is_T_S3
+  cl = call mod_end M_SIG
+  c0 = call mod_start M_SIG
+  cl = sub cl c0
+  kl = call mod_end M_KERN
+  k0 = call mod_start M_KERN
+  kl = sub kl k0
+  el = call mod_end M_EFI
+  e0 = call mod_start M_EFI
+  el = sub el e0
+  xl = call mod_end M_CER
+  x0 = call mod_start M_CER
+  xl = sub xl x0
+  vl = call mod_end M_ENV
+  v0 = call mod_start M_ENV
+  vl = sub vl v0
+  vid = call ent_word
+  vid = and vid 0xffffffff
+  call fat_boot_sector p1 vid
+  rc = call fat_build cl kl el xl vl
+  if ne rc 0
+    call is_T_E_PAY
+    call cnl
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 4
+  call is_T_S4
+  rc = call fat_write p1
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 5
+  call is_T_S5
+  l = add p2 16
+  rc = call wr_mod M_ASSETS l
+  if eq rc 0
+    l = add p2 32784
+    rc = call wr_mod M_BED l
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  call pix_step 7
+  call is_T_S7
+  rc = call fat_verify p1
+  if eq rc 0
+    rc = call ver_mod M_CORE CORE_AT
+  end
+  if eq rc 0
+    l = add p2 16
+    rc = call ver_mod M_ASSETS l
+  end
+  if eq rc 0
+    l = add p2 32784
+    rc = call ver_mod M_BED l
+  end
+  r = call step_done rc
+  if ne r 0
+    ret 1
+  end
+  ret 0
+endfn
+
 fn do_install -> i64 !hw
   sectors = call is_get 1
   p2 = call is_get 4
@@ -879,7 +1020,10 @@ fn do_install -> i64 !hw
   xl = call mod_end M_CER
   x0 = call mod_start M_CER
   xl = sub xl x0
-  rc = call fat_build cl kl el xl
+  vl = call mod_end M_ENV
+  v0 = call mod_start M_ENV
+  vl = sub vl v0
+  rc = call fat_build cl kl el xl vl
   if ne rc 0
     call is_T_E_PAY
     call cnl
@@ -900,7 +1044,7 @@ fn do_install -> i64 !hw
   l = add p2 16
   rc = call wr_mod M_ASSETS l
   if eq rc 0
-    l = add p2 16400
+    l = add p2 32784
     rc = call wr_mod M_BED l
   end
   r = call step_done rc
@@ -925,7 +1069,7 @@ fn do_install -> i64 !hw
     rc = call ver_mod M_ASSETS l
   end
   if eq rc 0
-    l = add p2 16400
+    l = add p2 32784
     rc = call ver_mod M_BED l
   end
   if eq rc 0

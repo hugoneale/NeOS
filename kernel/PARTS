@@ -5,6 +5,7 @@ scrlog.p
 build/kgen.p
 build/usergen.p
 panic.p
+trace.p
 tss.p
 idt.p
 pic.p
@@ -28,6 +29,9 @@ sched.p
 proc.p
 usrv.p
 umsg.p
+udev.p
+build/svcgen.p
+svc.p
 cap.p
 ipc.p
 ktest2.p
@@ -47,9 +51,12 @@ nefs.p
 vfs.p
 settings.p
 blk.p
+blkdrv.p
 bdrv_stub.p
 ktestblk.p
 ktest5.p
+netdefs.p
+hwmem.p
 nic.p
 virtio.p
 e1000.p
@@ -75,6 +82,8 @@ tls.p
 build/tlsvec.p
 tlstest.p
 nettest.p
+netcli.p
+ktest8.p
 hda.p
 ac97.p
 mixer.p

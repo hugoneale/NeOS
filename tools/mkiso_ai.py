@@ -10,7 +10,7 @@ magic, flags, chk, hdr, load, load_end, bss_end, entry = struct.unpack('<8I', k[
 assert magic == 0x1badb002 and load == CB and load_end - CB <= len(k) <= DATA - CB, "unexpected kernel image"
 mpad = (msz + 4095) // 4096 * 4096
 blob = b'NEOSRAM\0'.ljust(512, b'\0') + disk
-assert len(blob) <= 12582912, "disk image larger than the DISK static"
+assert len(blob) <= 20971520, "disk image larger than the DISK static"
 end = DATA + mpad + len(blob)
 assert end <= bss_end, "loader was not built with AI_MODEL of this size (bss ends at %#x, image needs %#x)" % (bss_end, end)
 k += b'\0' * (DATA - CB - len(k))

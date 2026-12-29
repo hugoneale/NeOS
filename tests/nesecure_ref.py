@@ -1,7 +1,7 @@
 """Independent Python reference of NeSecure's on-disk format, used by the tests to check the P-Type implementation."""
 import hashlib, struct
 NSEC = 4096
-VOL_LBA = 16528  # volume sector s (1-based) lives at LBA VOL_LBA + s - 1
+VOL_LBA = 32912  # volume sector s (1-based) lives at LBA VOL_LBA + s - 1
 ROUNDS = 3 << 32 | 65536
 MAGIC = b'NESECV01'
 

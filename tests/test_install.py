@@ -10,7 +10,7 @@ import nesecure_ref as ns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(ROOT, 'build')
 PW = b'correct horse battery'
-MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/neos.bin.sig', 'inst/neos.bin', 'assets.pak', 'bedrock.img', 'inst/bootx64.efi', 'inst/secureboot.cer']
+MODS = ['inst/grub-mbr.bin', 'inst/grub-core.bin', 'inst/neos.bin.sig', 'inst/neos.bin', 'assets.pak', 'bedrock.img', 'inst/bootx64.efi', 'inst/secureboot.cer', 'inst/neos.env']
 fails = 0
 def check(ok, what):
     global fails
@@ -141,10 +141,12 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
     d.seek(34 * 512); check(d.read(len(core)) == core, 'GRUB core image in the BIOS boot partition')
     off = '%s@@%d' % (img, 2048 * 512)
     ls = sh('mdir', '-i', off, '-/', '-b', '::').stdout.split()
-    check(sorted(x.lower() for x in ls if not x.endswith('/')) == ['::/boot/neos.bin', '::/boot/neos.bin.sig', '::/efi/boot/bootx64.efi', '::/neos.cer'],
-          'FAT16 holds GRUB for UEFI, the OS image, its signature and the certificate, and nothing else: no configuration file for GRUB to obey')
+    check(sorted(x.lower() for x in ls if not x.endswith('/')) == ['::/boot/neos-b.bin', '::/boot/neos-b.bin.sig', '::/boot/neos.bin', '::/boot/neos.bin.sig', '::/boot/neos.env', '::/efi/boot/bootx64.efi', '::/neos.cer'],
+          'FAT16 holds GRUB for UEFI, two system slots with their signatures, the state file and the certificate, and nothing else: no configuration file for GRUB to obey')
     with tempfile.TemporaryDirectory() as t:
         for path, name, what in (('boot/neos.bin', 'neos.bin', 'the OS image'), ('boot/neos.bin.sig', 'neos.bin.sig', "its signature"),
+                                 ('boot/neos-b.bin', 'neos.bin', 'the same OS image, in the second slot'), ('boot/neos-b.bin.sig', 'neos.bin.sig', "its signature"),
+                                 ('boot/neos.env', 'neos.env', 'the state file: slot a is the system'),
                                  ('EFI/BOOT/BOOTX64.EFI', 'bootx64.efi', 'GRUB for UEFI'), ('NEOS.CER', 'secureboot.cer', 'the Secure Boot certificate')):
             r = sh('mcopy', '-i', off, '::' + path, t + '/f')
             check(r.returncode == 0 and open(t + '/f', 'rb').read() == open(os.path.join(B, 'inst', name), 'rb').read(), '/%s is %s' % (path, what))
@@ -167,7 +169,7 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
         check(ok, 'volume sectors decrypt to the NeOS volume content')
     assets = open(os.path.join(B, 'assets.pak'), 'rb').read(); bed = open(os.path.join(B, 'bedrock.img'), 'rb').read()
     d.seek(base + 16 * 512); check(d.read(len(assets)) == assets, 'asset pack at drive sector 16')
-    d.seek(base + 16400 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 16400')
+    d.seek(base + 32784 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 32784')
 
 def fat_hash(img):
     with open(img, 'rb') as f: f.seek(2048 * 512); return hashlib.sha256(f.read(32768 * 512)).hexdigest()

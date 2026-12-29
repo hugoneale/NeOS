@@ -1,5 +1,9 @@
 # NeOS networking (N1-N6)
 
+**Where it runs.** In the NeOS image the adapter's driver and the stack are a service outside the kernel (`svc/net.p`,
+[SERVICES.md](SERVICES.md)); the desktop asks it through `kernel/netcli.p`. The stand-alone kernel still builds the same sources
+into itself for the tests below, and `tests/test_services.py` runs them as the service on the same four adapters (and the RTL8125 stand-in).
+
 All of it is P-Type, built by the self-hosted compiler with the rest of the kernel (`kernel/PARTS`). The stack is
 single-threaded and poll-driven: one thread owns it and calls `net_poll` (every blocking call does). Tests run in
 QEMU, `python3 tests/test_net.py`, once per adapter.
@@ -41,8 +45,8 @@ never polls, so a frame under construction is never overwritten.
 ## Shell tray
 
 `net_status` returns 0 no adapter, 1 adapter without an address, 2 address leased, 3 the gateway has answered a
-ping. The shell keeps it in `G_NET` (`shell_net_set`); the top bar lights 0, 1, 3 or 4 of its four bars. The loader
-or the future network service calls `shell_net_set` with `net_status`.
+ping. The shell keeps it in `G_NET` (`shell_net_set`); the top bar lights 0, 1, 3 or 4 of its four bars. The network thread
+asks the service twice a second (`nc_status`) and the shell shows what it said last.
 
 ## What the tests prove (QEMU 8.2, user-mode networking, servers on the host)
 
@@ -57,7 +61,8 @@ to a closed port refused with RST, and (virtio run) TCP server accept through a 
 under another number). Realtek does not publish the chip's documentation, so the start follows what Linux's `r8169` does for it
 (v6.6), register by register: out of the firmware's management mode, reset, the address, Realtek's PHY settings, the chip
 settings, the rings, then sender and receiver on, all speeds offered up to 2.5 Gbit. Polled, one frame sent at a time, like the
-other adapters. Left out: interrupts, link power saving (ASPM, switched off), jumbo frames, checksum and VLAN offload, the PHY
+other adapters, and like them it is one source for the kernel's own tests and for the network service (`svc/SVCS`): in the NeOS
+image it runs outside the kernel, and a fault in it restarts the service, not the PC. Left out: interrupts, link power saving (ASPM, switched off), jumbo frames, checksum and VLAN offload, the PHY
 firmware patch `rtl8125b-2.fw` (Linux runs without it too), pause frames, the RTL8125A's own PCI Express and PHY tuning.
 
 **What is tested, and what is not.** QEMU has no RTL8125 and no RTL8168. `tests/qemu-rtl8125/rtl8125.c` is a stand-in for
@@ -68,6 +73,8 @@ descriptor layout and unlocked the configuration registers before writing them, 
 
 - `tests/test_net.py rtl8125`: everything the other adapters pass (DHCP, ARP, ping, IPv6, UDP, DNS, 4 KiB over TCP), the chip
   behind a PCI bridge, no complaint from the stand-in. Taking either of two start steps out of the driver makes it fail.
+- `tests/test_services.py rtl8125`: the same as a service outside the kernel, with the service crashed and ended twice and the
+  driver starting the chip again each time.
 - `tests/test_realpc.py`: the whole system on the PC-like machine leases an address through it, and the start-up log shows the
   driver's own line (version, address, link, the address the router gave).
 

@@ -9,14 +9,14 @@
 ;
 ; QEMU has no model of this chip. tests/qemu-rtl8125 holds a stand-in written from the same register list; see docs/NETWORK.md
 ; for what that does and does not prove.
-static R25R 1024
-static R25T 512
-static R25RB 65536
-static R25TB 16384
 static R25S 128
 ; R25S words: 0 mmio base, 1 size of the BAR, 2 rx ring address, 3 tx ring address, 4 next rx index, 5 next tx index,
 ;             6 chip version (XID), 7 one if it is an RTL8125B, 8 frames dropped for an error or a fragment,
-;             9 how far the start got (see r169_init)
+;             9 how far the start got (see r169_init), 10 receive buffers, 11 where the chip finds them, 12 send buffers,
+;             13 where the chip finds them
+; Rings and buffers come from dma_alloc and the chip is told dma_pa of them, so the same source runs inside the kernel's tests
+; and in the network service (svc/net.p). What the start-up log shows is also kept in NICS words 9 (how far the start got)
+; and 10 (chip version, bit 16 set for an 8125B), which the service hands out.
 const R25_RXN 32
 const R25_TXN 8
 const R25_OWN 0x80000000
@@ -280,14 +280,8 @@ fn r25_map bdf:i64 -> i64 !hw
   if eq bar 0
     ret 0
   end
-  p = static PCS
-  sz = ld64 p 8
-  if ult sz 256
-    ret 0
-  end
-  if ugt sz 65536
-    sz = 65536
-  end
+  ; the chip's registers take 64 KiB
+  sz = 65536
   call r25_s 0 bar
   call r25_s 1 sz
   tc = call r25_r32 0x40
@@ -303,6 +297,9 @@ fn r25_map bdf:i64 -> i64 !hw
     isb = 1
   end
   call r25_s 7 isb
+  x = shl isb 16
+  x = or x xid
+  call nic_set 10 x
   if eq xid 0
     xid = 0x1000
   end
@@ -511,14 +508,28 @@ fn r25_tune !hw
   call r25_w32 0xf0 v
 endfn
 
-fn r25_rings !hw
-  rb = static R25R
-  ra = addr rb
-  ra = add ra 255
-  ra = and ra -256
-  call r25_s 2 ra
-  bb = static R25RB
-  ba = addr bb
+; 1 when the rings and buffers are there
+fn r25_rings -> i64 !hw
+  ra = call r25_g 2
+  if eq ra 0
+    ra = call dma_alloc 4096
+    ta = call dma_alloc 4096
+    bv = call dma_alloc 65536
+    tv = call dma_alloc 16384
+    if eq tv 0
+      ret 0
+    end
+    call r25_s 2 ra
+    call r25_s 3 ta
+    call r25_s 10 bv
+    x = call dma_pa bv
+    call r25_s 11 x
+    call r25_s 12 tv
+    x = call dma_pa tv
+    call r25_s 13 x
+  end
+  ra = call r25_g 2
+  ba = call r25_g 11
   rw = phys ra 512
   for i 0 R25_RXN
     a = mul i 2048
@@ -537,11 +548,7 @@ fn r25_rings !hw
     st32 rw o f
   end
   call r25_s 4 0
-  tb = static R25T
-  ta = addr tb
-  ta = add ta 255
-  ta = and ta -256
-  call r25_s 3 ta
+  ta = call r25_g 3
   tw = phys ta 128
   for i 0 R25_TXN
     d = mul i 2
@@ -554,6 +561,7 @@ fn r25_rings !hw
   st32 tw lo R25_EOR
   call r25_s 5 0
   fence
+  ret 1
 endfn
 
 fn r169_link -> i64 !hw
@@ -564,7 +572,7 @@ fn r169_link -> i64 !hw
 endfn
 
 ; returns 0 when the card runs, else the step that failed: 1 the registers do not answer, 2 the reset does not finish,
-; 3 no usable address, 4 the second reset does not finish
+; 3 no usable address, 4 the second reset does not finish, 5 no memory for the rings
 fn r25_start bdf:i64 -> i64 !hw
   call r25_wake bdf
   xid = call r25_map bdf
@@ -623,7 +631,10 @@ fn r25_start bdf:i64 -> i64 !hw
   if eq ok 0
     ret 4
   end
-  call r25_rings
+  ok = call r25_rings
+  if eq ok 0
+    ret 5
+  end
   call r25_w8 0x50 0xc0
   ; power saving on the PCI Express link stays off
   call r25_mo_m 0xe092 0x00ff 0
@@ -636,10 +647,14 @@ fn r25_start bdf:i64 -> i64 !hw
   call r25_mo_m 0xc0ac 0 0x1f80
   call r25_w16 0xda 0x4000
   ta = call r25_g 3
+  ta = call dma_pa ta
   ra = call r25_g 2
-  call r25_w32 0x24 0
+  ra = call dma_pa ra
+  hi = shr ta 32
+  call r25_w32 0x24 hi
   call r25_w32 0x20 ta
-  call r25_w32 0xe8 0
+  hi = shr ra 32
+  call r25_w32 0xe8 hi
   call r25_w32 0xe4 ra
   call r25_w8 0x50 0
   v = call r25_r8 0x37
@@ -653,8 +668,8 @@ fn r25_start bdf:i64 -> i64 !hw
   v = and v 0xffffffc0
   v = or v 0x0e
   call r25_w32 0x44 v
-  ; the two ends of the cable agree on a speed in two to five seconds; DHCP goes on trying after that
-  for i 0 500
+  ; the two ends of the cable agree on a speed in two to five seconds: wait three here, DHCP goes on trying after that
+  for i 0 150
     up = call r169_link
     if ne up 0
       break
@@ -667,13 +682,18 @@ endfn
 ; R25S word 9 tells the start-up log how far the start got: 1 running, 2 the card runs, 16 + step when a step failed
 fn r169_init bdf:i64 -> i64 !hw
   call r25_s 9 1
+  call nic_set 9 1
   e = call r25_start bdf
   if ne e 0
     e = add e 16
     call r25_s 9 e
+    call nic_set 9 e
     ret 0
   end
   call r25_s 9 2
+  call nic_set 9 2
+  up = call r169_link
+  call nic_set 1 up
   ret 1
 endfn
 
@@ -692,10 +712,10 @@ fn r169_send a:i64 ln:i64 -> i64 !hw
   if ne own 0
     ret 0
   end
-  tbb = static R25TB
-  tba = addr tbb
-  buf = mul ix 2048
-  buf = add buf tba
+  tba = call r25_g 12
+  tbp = call r25_g 13
+  bo = mul ix 2048
+  buf = add bo tba
   call mem_copy buf a ln
   n = ln
   if ult n 60
@@ -706,7 +726,8 @@ fn r169_send a:i64 ln:i64 -> i64 !hw
   end
   d = mul ix 2
   d = add d 1
-  st64 tw d buf
+  bp = add bo tbp
+  st64 tw d bp
   o1 = add o 1
   st32 tw o1 0
   f = or R25_OWN R25_FL
@@ -761,8 +782,7 @@ fn r169_recv -> i64 !hw
         if ugt n 4
           n = sub n 4
           if ule n 1514
-            bb = static R25RB
-            ba = addr bb
+            ba = call r25_g 10
             src = mul ix 2048
             src = add src ba
             nbb = static NRXB

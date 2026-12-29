@@ -29,7 +29,8 @@ ok(2, 'a draft that has not passed the test gate is not staged, even when the us
 ok(2, 'a draft changed after the gate is refused at staging', 'changed after the gate' in R[120])
 ok(2, 'staging waits for the user: a no stages nothing, a yes stages it for the inactive slot', V[121] == 0 and 'staged for the inactive slot' in R[122] and V[123] > 1000)
 ok(2, 'a package whose contents do not match its hash is refused after approval too', V[82] == 0 and 'does not match its SHA-256' in R[81])
-still_open(2, 'there is no inactive slot on the drive and no trial boot yet (roadmap 5.10); staging ends in memory')
+ok(2, 'the trial start, the signed update and the repair from the disc have their tests in the build (tests/test_slots.py, test_update.py, test_repair.py, each a group on every change)', all(os.path.exists('tests/' + t) and t in open('.github/workflows/test.yml').read() for t in ('test_slots.py', 'test_update.py', 'test_repair.py')))
+still_open(2, 'packages are not signed yet (roadmap 5.11), and an agent\'s staged draft ends in memory, not in the second slot')
 
 ok(3, 'an agent is refused a tool two levels above its mandate, and any tool of another agent', V[20] == 2 and V[21] == 4)
 ok(3, 'a tool one level above the mandate asks the user and runs only after a yes', V[75] == 1 and V[78] == 0 and V[83] == 2)
@@ -46,7 +47,17 @@ ok(5, 'the one switch: no agent wakes while it is on', V[212] == 0)
 ok(5, 'the one switch: a yes to a waiting question is not taken, nothing is staged, the question stays', V[209] == 1 and V[213] == 9 and V[214] == 6 and V[215] == 0)
 ok(5, 'the switch is in the ledger, and turning it off lets agents work again', V[220] >= 5 and V[218] == 2 and V[219] == 0)
 ok(5, 'installing, removing and staging always ask at the time, whatever the mandate', V[75] == 1 and V[83] == 2 and V[112] == 1)
+ok(8, 'a tool the language model chose is a proposal: nothing runs before the user\'s yes, and a no runs nothing', V[230] == 2 and V[231] == 1 and V[232] == 0 and V[233] == 2 and V[234] == 0)
+ok(8, 'that holds for a tool that only reads too; after a yes it runs once, and the fixed steps run the same tools unasked as before', V[235] == 1 and V[238] == 0 and V[239] == 1 and V[240] == 0 and V[236] == 0 and V[237] == 1)
 still_open(5, 'undo exists for a look VEGA applied and for files in the recycle bin, not yet for every agent action')
+
+# the Engram contracts (tests/test_contracts.py has the whole of it): an intent is a claim, and it cannot be the user's own word
+subprocess.run(['tools/build_contracts.sh'], check=True, env=env, stdout=subprocess.DEVNULL)
+def contract(mode): return subprocess.run(['build/contract-test'], input=mode, capture_output=True)
+good = contract(b'g')
+ok(6, 'an intent event cannot be written as stated by the user or as coming from the user\'s own words: the program stops',
+   good.returncode == 0 and b'V 14 1' in good.stdout and contract(b'b').returncode == -4 and contract(b'c').returncode == -4)
+ok(6, 'an intent event carries its expiry, and is not live once it has passed', b'V 15 0' in good.stdout and contract(b'd').returncode == -4)
 
 # ------------------------------------------------------------------ part 2: the source
 def src(path): return open(path).read()
@@ -54,7 +65,7 @@ def files(*dirs):
     for d in dirs:
         for f in sorted(os.listdir(d)):
             if f.endswith('.p'): yield os.path.join(d, f)
-CODE = list(files('ai', 'apps', 'shell', 'boot', 'kernel', 'gpu', 'install', 'user'))
+CODE = list(files('ai', 'apps', 'shell', 'boot', 'kernel', 'gpu', 'install', 'user', 'prog', 'svc'))
 def users(pattern, skip=()):
     rx = re.compile(pattern)
     return sorted({f for f in CODE if f not in skip and any(rx.search(l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))})
@@ -72,11 +83,16 @@ rx = users(r'\brx_get\b')
 ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manager (%s)' % ', '.join(rx), rx == ['apps/tasks.p', 'shell/agentui.p'])
 brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
 ok(6, 'no model code (VEGA, the agents\' model, Bedrock) can approve, or touch the one switch', not brains)
+# the model's answer reaches the harness as one script entry and nothing else: the brain files never run a tool themselves
+direct = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if any(re.search(r'\b(ag_call|ag_exec|ag_dispatch|ag_run|aga_set|agt_set|ag_led_add)\b', l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))]
+ok(6, 'no model code runs a tool, writes the ledger or changes a mandate itself: its answer is one entry in a script the harness checks', not direct)
+lmadd = users(r'\bag_script_add_lm\b', skip=('ai/agent.p',))
+ok(6, 'a model\'s choice enters in one place, marked as the model\'s (%s)' % ', '.join(lmadd), lmadd == ['ai/agent_lm.p'])
 
 # rule 8: a learned part controls nothing today
 pol = users(r'\bstatic SPOL\b')
 ok(8, 'the scheduler\'s policy table is touched by the scheduler alone: the Reflex Engine\'s proposals stay proposals (%s)' % ', '.join(pol), pol == ['kernel/sched.p'])
-still_open(8, 'no learned part has been measured against a baseline yet (releases 10 and 14); until one is, none may control anything')
+still_open(8, 'the language model\'s tool choice was measured (16 of 20 right, a simple word match 18: tests/test_agent_model.py) and stays a proposal; a measurement on unseen requests, and baselines for the Reflex Engine and the habits, are still owed')
 
 # rule 1: the code that writes a partition table and a boot loader exists in the installer image only
 def built_from(script):
@@ -85,9 +101,22 @@ ok(1, 'the desktop image is built without the installer: it has no code that can
 agents_inst = [f for f in files('ai') if re.search(r'\binst_\w+', src(f))]
 ok(1, 'no agent can call the installer', not agents_inst)
 
-# rule 7: who can open a connection at all. Outside the kernel's own network code it is the link between paired devices and nothing else
-net = users(r'\b(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b', skip=tuple(f for f in CODE if f.startswith('kernel/')))
-ok(7, 'outside the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
+# rule 7: who can open a connection at all. The network is a service of its own (svc/net.p); the kernel only asks it (kernel/netcli.p).
+# Outside those two it is the link between paired devices and nothing else, and no program is let near the service
+NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/'))
+net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
+ok(7, 'outside the network service and the kernel one file opens connections, the link between paired devices; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p'])
+asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
+# the kernel links to three services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
+# volsrv.p. Only netcli.p names /run/net
+NETNAME = '0x74656e2f6e75722f'
+named = [f for f in CODE if NETNAME in src(f)]
+ok(7, 'requests reach the network service from one file, the kernel\'s client (links: %s; names the network service: %s)' % (', '.join(asks), ', '.join(named)),
+   asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
+   and not any('nc_rpc' in src(f) for f in asks if f != 'kernel/netcli.p'))
+grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
+          if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]
+ok(7, 'no program is given the right to link to a service: nothing in the system grants one (%s)' % '; '.join(grants), not grants)
 
 if QUICK:
     print('quick run: the QEMU checks for rules 1 and 7 were skipped')

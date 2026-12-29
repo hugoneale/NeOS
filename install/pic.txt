@@ -74,3 +74,11 @@ IP_NPICK|That disk cannot be used. Choose another one.
 IP_NERASE|That was not ERASE, so nothing was changed.
 IP_NSHORT|The password needs 8 to 63 characters.
 IP_NDIFF|The two passwords were not the same. Choose it again.
+IP_KEEP1|Type ERASE, or REPAIR to keep your files
+IP_TR|NeOS is back
+IP_DR|Your files and password are as they were. Take out the disc.
+IP_TK|Erase or repair this disk?
+IP_DK|NeOS is on it. Repair puts the system back and keeps your files.
+IP_BREP|Repair and go on
+IP_SREP|Repair
+IP_TW|Putting NeOS back

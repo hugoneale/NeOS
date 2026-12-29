@@ -95,6 +95,41 @@ fn vm_top -> i64
   ret t
 endfn
 
+; The processor's own guards, where it has them (CPUID leaf 7). The other CPUs copy CR4 from this one when they start (smp.p).
+;   SMEP (CR4 bit 20): the kernel never runs code from a page a program can write to.
+;   SMAP (CR4 bit 21): the kernel never reads or writes a program's pages through the program's addresses. NeOS never needs to:
+;                      a system call's pointer is translated by hand and reached through the kernel's own map (proc.p).
+;   UMIP (CR4 bit 11): a program cannot ask where the kernel's tables are (sgdt, sidt, sldt, smsw, str).
+; returns the bits it set, for the self test and the log
+fn cpu_guards -> i64 !hw
+  m = cpuid 0 0
+  if ult m 7
+    ret 0
+  end
+  b = cpuid 7 1
+  c = cpuid 7 2
+  set = 0
+  x = shr b 7
+  x = and x 1
+  if ne x 0
+    set = or set 0x100000
+  end
+  x = shr b 20
+  x = and x 1
+  if ne x 0
+    set = or set 0x200000
+  end
+  x = shr c 2
+  x = and x 1
+  if ne x 0
+    set = or set 0x800
+  end
+  v = cr4
+  v = or v set
+  setcr4 v
+  ret set
+endfn
+
 fn vm_init !hw
   s = static VMS
   top = call vm_top
@@ -103,6 +138,7 @@ fn vm_init !hw
   e = rdmsr 0xc0000080
   e = or e 0x800
   wrmsr 0xc0000080 e
+  call cpu_guards
   pml4 = call pt_new
   pdpt = call pt_new
   x = or pdpt 3
@@ -358,6 +394,11 @@ fn as_free root:i64 !hw
               t1 = and e2 PTE_ADDR
               for i1 0 512
                 e1 = call pt_get t1 i1
+                ; a device's registers (PTE_DEV, kernel/udev.p) are not memory to give back
+                dv = and e1 0x200
+                if ne dv 0
+                  e1 = 0
+                end
                 if ne e1 0
                   pa = and e1 PTE_ADDR
                   call pmm_free pa

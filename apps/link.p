@@ -410,6 +410,17 @@ endfn
 
 ; every shell tick: what came in goes into the conversation, a look becomes an offer, and an agent that may answer does
 fn dv_tick
+  q = static DVAG
+  if q.u64[0] != 0
+    if agx_thinking() == 0
+      q.u64[0] = 0
+      x = 0
+      if agx_pending() != 0
+        x = 1
+      end
+      dv_agent_tell(q.u64[1], q.u64[2], x)
+    end
+  end
   b = static LKIN
   for i 0 8
     w = i * 136
@@ -471,6 +482,26 @@ fn dv_agent_answer r:i64 g:i64 f:i64
     ret
   end
   x = agx_run(g - 1)
+  if x == 3
+    n = atext(AT_CH_LATER)
+    s = slice b 0 n
+    dv_say(r, f, s)
+    ret
+  end
+  if x == 5
+    ; the task runs in the agent's process: the answer goes back when it has ended (dv_tick)
+    q = static DVAG
+    q.u64[0] = 1
+    q.u64[1] = r
+    q.u64[2] = f
+    ret
+  end
+  dv_agent_tell(r, f, x)
+endfn
+
+static DVAG 32
+fn dv_agent_tell r:i64 f:i64 x:i64
+  b = static ATB
   if x == 1
     ; it wants to change something: that is for the user of this device to approve
     n = atext(AT_CH_ASKS)

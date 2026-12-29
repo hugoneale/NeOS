@@ -17,6 +17,8 @@ tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmw
    turned on afterwards with NeOS's own certificate: [SECURITY.md](SECURITY.md)).
 2. Pick a disk. The installer lists virtio, SATA (AHCI), NVMe and IDE disks of at least 64 MiB. The disc you booted from is not listed.
 3. Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
+   On a disk that already holds NeOS you can type `REPAIR` instead: the system is written again and your files, password and account are
+   kept ([SECURITY.md](SECURITY.md)). The next two questions are then not asked.
 4. Choose the NeSecure password (8 to 63 characters, typed twice).
 5. Choose what NeSecure does after wrong passwords. **Never wipe is the default** (press Enter). After N wrong passwords in a row the
    drive's key is destroyed; or only when you say so in Settings, Privacy and security. You can change the choice there at any time.
@@ -38,8 +40,8 @@ Keys: PS/2 and USB keyboards, and the serial port (115200 8N1), where it prints 
 | 0 | protective MBR with GRUB's `boot.img` (written last, so an interrupted install leaves no half-bootable disk) |
 | 1 .. 33 | the partition table (GPT) |
 | 34 .. 2047 | p3 "BIOS boot": GRUB core image, with its configuration and NeOS's public key inside it; rest zeroed |
-| 2048 .. 34815 | p1 "NeOS start", an EFI system partition, FAT16, 16 MiB: `/EFI/BOOT/BOOTX64.EFI` (GRUB, signed for Secure Boot), `/boot/neos.bin`, `/boot/neos.bin.sig`, `/NEOS.CER` |
-| 34816 .. end - 34 | p2 the NeOS drive (type `4e654f53-6472-6976-a5e1-7d1c0b9f2a36`), laid out as in [NEBOOT.md](NEBOOT.md): NeSecure header, asset pack at 16, Bedrock at 16400, the 4096-sector encrypted volume at 16528 |
+| 2048 .. 34815 | p1 "NeOS start", an EFI system partition, FAT16, 16 MiB: `/EFI/BOOT/BOOTX64.EFI` (GRUB, signed for Secure Boot), `/boot/neos.bin` and `/boot/neos-b.bin` (the two system slots, 6 MB each) with their `.sig`, `/boot/neos.env`, `/NEOS.CER` |
+| 34816 .. end - 34 | p2 the NeOS drive (type `4e654f53-6472-6976-a5e1-7d1c0b9f2a36`), laid out as in [NEBOOT.md](NEBOOT.md): NeSecure header, asset pack at 16, Bedrock at 32784, the 4096-sector encrypted volume at 32912 |
 
 The last 33 sectors hold the second copy of the partition table. The rest of the disk is not scrubbed.
 

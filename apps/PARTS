@@ -1,6 +1,7 @@
 sdk.p
 vfs.p
 look.p
+gene.p
 files.p
 editor.p
 terminal.p
@@ -16,6 +17,8 @@ disk.p
 prog.p
 tasks.p
 engram.p
+habits.p
+contracts.p
 chat.p
 link.p
 panels.p

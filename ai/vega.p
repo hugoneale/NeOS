@@ -7,7 +7,9 @@
 ;           4 prompt tokens  5 next token  6 generated tokens  7 model present  8 who asked (0 VEGA window, 1 Bedrock)
 ;           9 token limit  10 transcript cursor already shown (Bedrock)  11 line length (Bedrock)  12 events  13 reflex age (shell ticks)
 ;           15 clock in ms given by the host (0: none)  16 clock at the last Reflex step
-;           17 bytes of context for the next question (VG_CTX)
+;           14 where an agent's answer starts in the transcript (ai/agent_lm.p)  17 bytes of context for the next question (VG_CTX)
+;           18 prompt tokens and 19 answer tokens of an agent's request
+;           20 clock when the model began on the last question, 21 ms it took, 22 set when a VEGA answer is whole (for the log line)
 static VG_IN 256
 static VG_OUT 6144
 static VG_ST 256
@@ -201,6 +203,15 @@ fn vega_submit
   call vg_out_msg 13
 endfn
 
+; the answer is whole (or is cut here): the model is free again, and the time it took is kept
+fn vega_stop
+  now = call vg_get 15
+  was = call vg_get 20
+  d = sub now was
+  call vg_set 21 d
+  call vg_set 0 0
+endfn
+
 ; one forward pass of the running conversation (called every shell tick, and by Bedrock)
 fn vega_tick
   st0 = call vg_get 0
@@ -209,6 +220,10 @@ fn vega_tick
   end
   if eq st0 1
     i = call vg_get 3
+    if eq i 0
+      now = call vg_get 15
+      call vg_set 20 now
+    end
     cnt = call vg_get 4
     last = sub cnt 1
     w = 0
@@ -245,7 +260,11 @@ fn vega_tick
   end
   if ne done 0
     call vg_put 10
-    call vg_set 0 0
+    call vega_stop
+    who = call vg_get 8
+    if eq who 0
+      call vg_set 22 1
+    end
     ret
   end
   ln = static VG_LN

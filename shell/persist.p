@@ -725,7 +725,7 @@ endfn
 ; SYW words: 0 cycles spent working, 1 cycles in all, both since the last reading, 2 time of the last reading in ms, 3 printed
 static SYW 32
 ; the counters as they were a second ago: 0 to 3 bytes, 4 processor clock, 5 ticks; then the cycles of each process's thread and of the two system threads
-static SYL 256
+static SYL 512
 
 ; the host loop (boot/main.p) reports every round: how long it took and whether it had anything to do
 fn sys_round cyc:i64 busy:i64
@@ -826,15 +826,14 @@ fn sys_rates !hw
     ret
   end
   ; bytes since the last reading, to a second
-  nb = static NBYT
   bc = static BDC
   v = 0
   for k 0 4
     if eq k 0
-      v = ld64 nb 1
+      v = call nc_cached 12
     end
     if eq k 1
-      v = ld64 nb 0
+      v = call nc_cached 11
     end
     if ge k 2
       j = sub k 2
@@ -950,11 +949,43 @@ fn sys_read !hw
     call sys_set SYS_CPUS c
   end
   call sys_set SYS_BATT -1
-  v = call nic_get 3
+  sv = call svc_find 0x74656e
+  v = 0
+  if ge sv 0
+    v = call sv_get sv SV_STATE
+    x = call sv_get sv SV_RESTARTS
+    call sys_set SYS_SVCR x
+  end
+  call sys_set SYS_SVCS v
+  sv = call svc_find 0x6b736964
+  v = 0
+  if ge sv 0
+    v = call sv_get sv SV_STATE
+    x = call sv_get sv SV_RESTARTS
+    call sys_set SYS_DSKR x
+  end
+  sv = call svc_find 0x73656c6966
+  if ge sv 0
+    fs = call sv_get sv SV_STATE
+    fs = shl fs 8
+    v = or v fs
+    fr = call sv_get sv SV_RESTARTS
+    fr = shl fr 16
+    x = call sys_get SYS_DSKR
+    x = and x 0xffff
+    x = or x fr
+    call sys_set SYS_DSKR x
+  end
+  call sys_set SYS_DSKS v
+  ; what the network service said when it was last asked (kernel/netcli.p): nothing here waits for it
+  v = call nc_cached 7
   call sys_set SYS_NETTX v
-  v = call nic_get 4
+  v = call nc_cached 8
   call sys_set SYS_NETRX v
-  v = call nic_get 1
+  v = call nc_cached 0
+  if ne v 0
+    v = 1
+  end
   call sys_set SYS_LINK v
   v = call ticks_now
   v = udiv v 100
@@ -1059,11 +1090,14 @@ endfn
 static PSG 8
 fn pst_tick !hw
   call sys_read
+  call rpt_tick
+  call dkt_tick
   call snd_tick
   rt = call ticks_now
   rt = mul rt 10
   call vega_clock rt
   call agx_reflex
+  call agx_lmlog
   ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
   w = static PSG
   t = call gget G_STAGE
@@ -1074,6 +1108,53 @@ fn pst_tick !hw
     t = add t 47
     outb 0xe9 103
     outb 0xe9 t
+    ; the desktop is up and the owner is in: a system started on trial now becomes the system ('U' and what came of it)
+    if eq t 50
+      u = call upd_confirm
+      if ne u 0
+        u = add u 48
+        outb 0xe9 85
+        outb 0xe9 u
+      end
+    end
+  end
+  ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
+  u = call sys_get SYS_SVCKILL
+  if eq u 3
+    sv = call svc_find 0x73656c6966
+    if ge sv 0
+      call svc_kill sv 1
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+    u = 0
+  end
+  if eq u 2
+    sv = call svc_find 0x6b736964
+    if ge sv 0
+      call svc_kill sv 1
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+    u = 0
+  end
+  if eq u 1
+    sv = call svc_find 0x74656e
+    if ge sv 0
+      call svc_kill sv 1
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+  end
+  ; someone asked for an update ('V' and what came of it)
+  u = call sys_get SYS_UPD
+  if eq u 1
+    u = call upd_apply
+    outb 0xe9 86
+    t = add u 48
+    outb 0xe9 t
+    u = add u 10
+    call sys_set SYS_UPD u
   end
   q = static PSQ
   t = call gget G_TICK

@@ -31,5 +31,6 @@ fn kpanic reason:i64 !hw
   call knl
   call pr_PANIC_END
   call knl
+  call kstop_note 2 reason 0 0 0 0
   call kexit 9
 endfn

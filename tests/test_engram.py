@@ -113,6 +113,48 @@ check('by hand: a line written in the Editor is a memory, and one that is not a 
 a, mem, rc = talk(['what do you know about me?', 'forget everything', 'history 3', 'forget 1'])
 check('empty: nothing kept, nothing breaks, and no file is made by asking', a[0] == string('EG_R_NONE') and a[1] == string('EG_R_NONE') and mem == '' and rc == 0, (a, mem))
 
+# ---- habits (apps/habits.p): off until asked for; then every app opened is a guess checked and a count learned
+def use(msgs_and_apps, clock='C 930'):
+    """strings are said to VEGA, tuples are apps opened and closed again (Alt+F4); returns answers, habits file, memory file"""
+    s = Sc().app('term').t(8)
+    if clock: s.c.append(clock)
+    for m in msgs_and_apps:
+        if isinstance(m, tuple):
+            for a in m: s.app(a).t(6).key(204, 2, 6)
+        else: s.typ('chat vega ' + m, 1).key(13, 0, 3)
+    s.c += ['X %d' % i for i in (22, 23, 24, 25, 26)]
+    data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + s.c) + '\n').encode()
+    p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
+    f = files(p.stderr.decode(errors='replace'))
+    chat = next((v for v in f.values() if v.startswith('> ')), '')
+    ans = [a.replace('\n  ', '\n').rstrip('\n') for a in re.findall(r'^< (.*(?:\n  .*)*)', chat, re.M)]
+    hab = next((v for v in f.values() if v.startswith(string('HB_HEAD'))), None)
+    mem = next((v for v in f.values() if v.startswith(HEAD)), None)
+    return ans, hab, mem, p.returncode
+HB = string('HB_HEAD')
+
+a, hab, mem, rc = use([('calc', 'files', 'calc', 'files'), 'habits'])
+check('habits: nothing is noticed, and no file is made, until it is asked for', hab is None and a[0] == string('HB_R_NOFILE') and rc == 0, (a, hab))
+
+a, hab, mem, rc = use(['notice my habits', ('calc', 'files') * 5 + ('notes',), 'habits'])
+want = HB + 'guesses 10 right 7 mostused 0\nafter 0 signing in > 7 Calculator : 1\nafter 1 Files > 7 Calculator : 4\nafter 1 Files > 16 Notes : 1\nafter 7 Calculator > 1 Files : 5\n' \
+          'time 1 morning > 1 Files : 5\ntime 1 morning > 7 Calculator : 5\ntime 1 morning > 16 Notes : 1\n'
+check('habits: the file holds which app followed which, the time of day, the counts and the score, and nothing else', hab == want, hab)
+check('habits: the loop guesses, is checked by what is opened next, and learns: 7 of 10 right once the pattern is seen twice',
+      a[1] == string('HB_R_SC1') + '7' + string('HB_R_SC2') + '10' + string('HB_R_SC3') + '0.\nAfter Calculator you open Files (5 times)\nAfter Files you open Calculator (4 times)\n' + string('HB_R_GUESS') + 'Files', a[1])
+
+a, hab, mem, rc = use(['notice my habits', ('calc', 'files'), 'stop noticing', ('calc', 'files', 'calc', 'files'), 'habits', 'notice my habits', ('notes',), 'habits'])
+check('habits: stopped, nothing more is counted and the file says so; started again, it goes on', a[2].startswith(string('HB_R_PAUSED')) and 'after 7 Calculator > 1 Files : 1\n' in hab and 'after 0 signing in > 16 Notes : 1' in hab and hab.startswith(HB + 'guesses 1 right 0') and '!off' not in hab, (a[2], hab))
+
+a, hab, mem, rc = use(['notice my habits', ('calc', 'files', 'calc', 'files'), 'forget habits', 'habits', ('notes',)])
+check('habits: forgotten, the counts and the score are gone and noticing goes on from nothing', a[1] == string('HB_R_WIPED') and hab == HB + 'guesses 0 right 0 mostused 0\nafter 1 Files > 16 Notes : 1\ntime 1 morning > 16 Notes : 1\n', (a, hab))
+
+a, hab, mem, rc = use(['notice my habits', 'remember that my name is Hugo', ('calc', 'files'), 'forget everything', 'yes'])
+check('habits: "forget everything" takes the habits with the memory', hab == HB + 'guesses 0 right 0 mostused 0\n' and mem == HEAD, (hab, mem))
+
+a, hab, mem, rc = use(['notice my habits', ('calc', 'files', 'calc')], clock=None)
+check('habits: without a clock no time of day is written', '\ntime ' not in hab and 'after 7 Calculator > 1 Files : 1' in hab, hab)
+
 model = os.environ.get('AI_MODEL')
 if model:
     # the simulator reads the model from /tmp/neos.nem

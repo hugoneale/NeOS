@@ -15,6 +15,7 @@ slot win_x[16]          ; where each window is drawn (it springs towards where t
 slot win_y[16]
 slot win_w[16]
 slot win_h[16]
+slot win_z[16]          ; how high each window floats, in sixteenths of a level (shell/scene.p)
 slot scr_a              ; screen change: 0 shows the old frame, 256 the new one
 slot st_a               ; start menu / spotlight opacity
 slot st_oy              ; ... and how far below its place it still is
@@ -56,7 +57,7 @@ endanim
 
 static SNAP 8294400
 
-static MOCLK 24
+static MOCLK 40
 
 ; the host pushes real time; the motion clock runs at 1x, or 12x when Settings has "Reduce motion" on (cell 2), so every
 ; spring and fade finishes almost at once
@@ -73,6 +74,18 @@ fn mo_clock_set ms:i64
       sp = 1
     end
     d = mul d sp
+    ; the look's own pace, in percent (apps/look.p)
+    tp = ld64 c 3
+    if ne tp 0
+      d = mul d tp
+      r = ld64 c 4
+      d = add d r
+      q = div d 100
+      r = mul q 100
+      r = sub d r
+      st64 c 4 r
+      d = q
+    end
     v = add v d
   end
   st64 c 0 v
@@ -82,6 +95,11 @@ endfn
 fn mo_speed_set sp:i64
   c = static MOCLK
   st64 c 2 sp
+endfn
+
+fn mo_tempo_set tp:i64
+  c = static MOCLK
+  st64 c 3 tp
 endfn
 
 fn mo_clock -> i64
@@ -205,6 +223,9 @@ fn win_born id:i64 x:i64 y:i64 w:i64 h:i64
   call mo_set s w
   s = add mo.win_h id
   call mo_set s h
+  ; no height yet: its first frame gives it one (sc_lift)
+  s = add mo.win_z id
+  call mo_set s 0
   play win_open now id
 endfn
 

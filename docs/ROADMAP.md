@@ -15,7 +15,7 @@ agents. Files, settings and the account survive a restart when a disk is attache
 The five facts that matter most for a dependable OS:
 
 1. **It cannot show a picture on a real PC.** The display code finds the QEMU/Bochs adapter only, and boot is BIOS only.
-2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work, but only test programs use them.
+2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work; the Calculator and the network service use them.
 3. **Nobody outside has looked at the drive encryption.** Every write is sealed, passwords are memory-hard and keys use the processor's random
    source where there is one, but all of it was written here and checked only against reference libraries.
 4. **The apps keep `/home` in memory** and copy it to the drive, so a file has to fit there. The drive itself now takes files up to about 1 GiB.
@@ -117,9 +117,9 @@ stage 4.8 can read one, the account shows a letter until it has a photo, and app
 |---|---|---|---|
 | 3.1 | Program loader: run a user program from a NeFS file **Done.** | save a program, run it from the Terminal | M |
 | 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities **Done.** | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
-| 3.3 | Move the apps out one at a time, Calculator first **Calculator done; the others follow.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
-| 3.4 | Move the drivers, file system and network stack out as services | kill the network service: it restarts, and nothing else stops | L |
-| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs; kernel stops and agents still use their own.** | force a crash, restart, read the report in the OS | M |
+| 3.3 | Move the apps out one at a time, Calculator first **Ten apps are out: Calculator, Audio Mixer, Disk Utility, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings ([PROGRAMS.md](PROGRAMS.md)). Still inside: Terminal, browser, VEGA's chat and the system panels.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
+| 3.4 | Move the drivers, file system and network stack out as services **Network, disk controllers and file system done: the network adapter's driver and the stack are one process, the virtio-blk, AHCI and NVMe drivers another, NeFS a third, each restarted when it ends ([SERVICES.md](SERVICES.md)). The sealed volume and the drive's key stay in the kernel by choice. IDE, USB, input and sound are still in the kernel.** | kill the network service: it restarts, and nothing else stops: `tests/test_services.py`, `tests/test_os_services.py`; end the disk service or the files service while a file is written, nothing is lost: `tests/test_os_disk.py` | L |
+| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs, services and a kernel that stops ([REPORTS.md](REPORTS.md)). The agents have a function to call and do not call it yet.** | force a crash, restart, read the report in the OS: `tests/test_reports.py` | M |
 
 ## Stage 4. Real hardware
 
@@ -142,15 +142,15 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
-| 5.2 | The Agents tab uses the model to choose tools, with the script as fallback | 20 fixed requests, share answered with the right tool reported | M |
+| 5.1 | The NeOS-AI ISO boots and VEGA answers with the real model. **Done in a VM:** started from the ISO through GRUB, VEGA answered a question with the model, 109 steps in 644 s, 5.9 s a step emulated ([AI.md](AI.md), `tests/test_iso_model.py`). Still to do: the same on a real processor, where a step should take about a second | a recorded boot with a question and an answer, and the time per token | M, needs the model file |
+| 5.2 | The Agents tab uses the model to choose tools, with the script as fallback. **Built and measured:** right tool for 16 of 20 fixed requests (12 before one rewording of the prompt), about 2 minutes a request on the build machine. A simple word match gets 18, so by rule 8 the model only proposes and every tool it names waits for Allow ([AGENTS.md](AGENTS.md)). Next: requests it has not seen, and the word match as first chooser (C.3) | 20 fixed requests, share answered with the right tool reported | M |
 | 5.3 | Real inputs for the agents: kernel symbols, services, drivers. Ledger kept on the sealed drive | a forced crash in a named function is named by Quack after a restart | M |
 | 5.4 | Reflex Engine reads the scheduler and memory manager in place of its shell estimates | a CPU-heavy program is read as batch | M |
 | 5.5 | Reflex Engine's proposals applied, inside fixed limits, with an off switch | measured gain in response time over the fixed policy, or it stays off | M |
 | 5.6 | Agent manifests, and the other specialists added when each has a real job | an agent cannot call a tool its manifest does not list | L |
 | 5.7 | Bridge to cloud models, off until Hugo turns it on | one request answered over it; nothing leaves the machine while it is off | M |
-| 5.8 | **Works for looks known by name, without a model; free requests need 5.1.** "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
-| 5.9 | Agents run as ring 3 processes (after 3.2) | an agent that misbehaves is stopped and the desktop carries on | L |
+| 5.8 | **Works for looks known by name and for free requests in about 200 known words ("make it calmer and blue"), without a model: the look is grown from eight numbers ([LOOK.md](LOOK.md)). Words outside the list need 5.1.** "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
+| 5.9 | Agents run as ring 3 processes (after 3.2) **Done for the task: each agent's task is a process that can only ask the harness for a tool; one that fails, runs on or keeps asking is stopped (`tests/test_programs.py`, [AGENTS.md](AGENTS.md)). The tools and the language model still run on the desktop's side.** | an agent that misbehaves is stopped and the desktop carries on | L |
 
 **What the JEPA test shows today.** The Reflex Engine is a small JEPA-style model (3,731 weights) trained on made-up workloads.
 On fresh made-up data its predictor's error is 0.029, against 0.057 for "nothing changes". Plain linear regression reaches 0.028, so the
@@ -164,7 +164,7 @@ four steps exist for drivers, with the inactive slot only a buffer in memory. Re
 
 | # | Step | Check | Size |
 |---|---|---|---|
-| 5.10 | Two system slots and a trial boot that rolls back by itself | install a broken image: the next start returns to the old one with files intact | L |
+| 5.10 | Two system slots and a trial boot that rolls back by itself **Boot loader's half done (`tests/test_slots.py`, [SECURITY.md](SECURITY.md)); NeOS confirms a good start, and checks and writes a signed update into the other slot by itself (`tests/test_update.py`).** | install a broken image: the next start returns to the old one with files intact | L |
 | 5.11 | One signed package format for apps, drivers, models and agents, with a manifest of permissions | a changed byte, a wrong signature and an undeclared permission are each refused | L |
 | 5.12 | Modules loaded and removed while running, through one versioned interface | load, use and remove a driver without a restart | L |
 | 5.13 | An agent-drafted driver goes the whole path in the OS | Sparkplug drafts, Gremlin gates, Hugo approves, it runs from the trial slot, and rolls back on failure | M |
@@ -193,7 +193,7 @@ C.1 and C.3 work with today's scripted agents. C.4 needs the real model (5.1). C
 | # | Step | Check | Size |
 |---|---|---|---|
 | 6.1 | Signed updates over the network through the slots of 5.10 | update from one release to the next, and back | M |
-| 6.2 | Snapshots, a watchdog, and recovery in Bedrock: repair, restore, reinstall while keeping files | damage the system slot: it starts Bedrock by itself, recovers, and the files are the same | L |
+| 6.2 | Snapshots, a watchdog, and recovery in Bedrock: repair, restore, reinstall while keeping files **Reinstall from the disc while keeping files done (`tests/test_repair.py`); the rest is open.** | damage the system slot: it starts Bedrock by itself, recovers, and the files are the same | L |
 | 6.3 | Installer: UEFI, choose a partition, keep another OS | install beside an existing partition and leave it untouched | L |
 | 6.4 | `docs/PARITY.md`: each everyday Windows 11 feature marked built, partial or missing | reviewed by Hugo, gaps for 1.0 agreed | S |
 | 6.5 | 1.0: a week of daily use on Hugo's PC with no lost data | a dated log of every fault | M |
@@ -214,9 +214,9 @@ share types, the Neural Intent Bus and the permission broker, so this is one tra
 
 | # | Step | Spec phases | Check |
 |---|---|---|---|
-| E.1 | Contracts: P-Type types for time, confidence, provenance and epistemic status; schemas for the personal graph, intent events and the audit log | Engram 0, Neuro 0 | a value without a source or a confidence does not compile |
+| E.1 | Contracts: P-Type types for time, confidence, provenance and epistemic status; schemas for the personal graph, intent events and the audit log | Engram 0, Neuro 0 | a value without a source or a confidence does not compile. **Done** ([ENGRAM.md](ENGRAM.md), `apps/contracts.p`, `tests/test_contracts.py`): the four types and `claim` records are in P-Type, every line of the memory file is read as a claim with nothing lost, and the forms for the graph, intent events and the audit log exist with one writer each. Nothing fills a graph, sends an intent or keeps an audit log yet |
 | E.2 | Memory: episodes and facts from text Hugo gives it, each linked to its source, correctable, versioned | Engram 1 | correct a memory: the new answer is used and the old one stays in the history. **First part done** ([ENGRAM.md](ENGRAM.md), `tests/test_engram.py`): what VEGA is told to remember, in a file on the sealed drive, corrected with its history kept, forgotten, switched off; given to the language model with each question. Not yet: memories from documents, a confidence, an audit log |
-| E.3 | Preferences and task traces with simple baselines | Engram 2 | retrieval usefulness measured against plain search |
+| E.3 | Preferences and task traces with simple baselines | Engram 2 | retrieval usefulness measured against plain search. **First part done** ([ENGRAM.md](ENGRAM.md)): with its switch on, NeOS counts which app follows which and at what time of day, guesses the next one, and scores its guesses against "the most used app". Not yet: anything beyond apps, anything shown or prepared from a guess, search by meaning |
 | E.4 | JEPA prototype on one prediction task, built on the Reflex Engine's runtime | Engram 3 | beats supervised and contrastive baselines on held-out data, or is reported as not doing so |
 | E.5 | P/Neuro front end and an offline simulator with known answers | Engram 4, Neuro 1 and 2 | a whole pipeline compiles and replays to the same result every time |
 | E.6 | One supported EEG headset, then a personal decoder that can say "not sure" | Engram 5 to 7, Neuro 3 and 4 | held-out sessions with false activations reported; a lost sensor stops all intents |

@@ -13,12 +13,12 @@ from that ISO and nothing else.
 | Release | Goes in | Needs | Test that ends it | State |
 |---|---|---|---|---|
 | 0.5 | The base: desktop, apps, VEGA, scripted agents, installer, sealed drive, in a virtual machine | | 14 test groups on every change | done (PR 43) |
-| 1. One base | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | in progress: rules, real PCs, learning memory and signed start joined; the 3D desktop to come |
-| 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | |
-| 3. Model and memory | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | |
-| 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | |
-| 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8) | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | |
-| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | |
+| 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | done (PR 47): 17 test groups pass on BIOS and UEFI |
+| 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | in progress: waiting for the first start on Hugo's PC |
+| 3. Model and memory (NeOS 0.7.0) | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | done, ahead of release 2, which waits for the PC: 17 test groups pass |
+| 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | apps and agents half built: ten apps run as programs and each agent's task is a process; the agent test passes. Terminal, browser, chat and the system panels are still inside the desktop |
+| 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8), USB mass storage so NeOS installs on and keeps files on a USB drive or a card in a USB reader | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | |
+| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Still to come: TPM, signed packages, loadable modules |
 | 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | |
 | 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | |
 | 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | |
@@ -50,9 +50,72 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
-### Release 1 (in progress)
+### Release 4: NeOS 0.9.0 (in consolidation)
+
+* **The network as a service** (roadmap 3.4, first part): the adapter's driver and the whole stack run in a process of their own
+  outside the kernel. The kernel gives it its adapter and nothing else, and starts it again when it ends: about 0.1 s later the
+  network works again, and nothing else has stopped. `tests/test_services.py` does that on four adapters, twice each, with a
+  connection open; `tests/test_os_services.py` does it in the booted desktop from the Terminal (`services crash`).
+  [SERVICES.md](SERVICES.md) says what a driver out there can and cannot do. Rule 7 gains two checks.
+* **One report format** (roadmap 3.5): a service that ends and a kernel that stops now leave the same kind of report in
+  `/home/neo/Reports` as a program that dies. A stopped kernel puts what stopped it into one sector of the drive outside the file
+  system, without the registers, and the next start turns it into the report (`tests/test_reports.py`, [REPORTS.md](REPORTS.md)).
+* **Disk controllers as a service** (roadmap 3.4, second part): the virtio-blk, AHCI and NVMe drivers run in a second process,
+  which holds the controllers and no key. When it ends in the middle of a request the kernel waits for the new one and asks
+  again: `tests/test_os_disk.py` writes a file while the service is ended three times, and every block is right, also after a
+  restart. A stopped kernel still leaves its record on such a drive: it keeps the drivers for that one moment and writes the
+  sector itself (`tests/test_reports.py nvme`).
+* **The file system as a service** (roadmap 3.4, third part): NeFS and the calls on paths run in a third process. The drive's
+  key stays in the kernel, which unseals single blocks for it. When the service ends, the kernel's side mounts again, reopens
+  the open files where they were and asks again; the same test ends it three times while a file is written. In QEMU a write
+  through the whole chain takes about 1.8 times as long as inside the kernel.
+* **Apps as programs** (roadmap 3.3 and 5.9): ten apps (Calculator, Mixer, Disk Utility, Calendar, Notes, Editor, Files, Task Manager, Image Viewer, Settings) run as ring 3 programs and ask the desktop through system call 21, each request checked against the rights the program was started with. Each agent's task is a process that the harness stops when it fails, runs on or keeps asking (`tests/test_programs.py`). Still inside the desktop: Terminal, browser, VEGA's chat and the system panels; the agents' tools and the model.
+* **Drive layout:** the asset pack has 16 MiB of room (Bedrock at sector 32784, the volume at 32912).
+* **Not yet:** IDE, USB, input and sound are still in the kernel. The agents do not write reports in the common format yet.
+
+### Release 6, first half: NeOS 0.8.0
+
+Joined ahead of release 4, because it was built, green and does not depend on the apps being apart.
+
+* **Safe updates** (PR 48): an installed drive has two system slots; a new system gets one trial start and the drive returns to the old one by itself when that start is not confirmed after sign-in (`tests/test_slots.py`). NeOS writes a signed update into the other slot with the Terminal command `update` (`tests/test_update.py`); the package drive must be SATA, NVMe or IDE for now. The disc can repair NeOS on a drive and keep the files (`tests/test_repair.py`).
+* Rule 2 gains these as enforcement; signed packages stay open.
+* **Not in it:** the look update. Hugo asked for a new background shape (one glass strip across the screen with the fluid moving inside), so the Soda Fluid theme, icon pack and file-moving window wait for that.
+
+### Release 3: NeOS 0.7.0
+
+Built before release 2 closes, which the list allows: releases 2, 3 and 4 each need only release 1, and release 2 waits for the
+first start on Hugo's PC. The two small fixes of release 2 ride along.
+
+* **Habits** (PR 45): behind a switch, NeOS notices which app follows which and guesses the next, scored against a simple baseline. The guess is not shown or acted on.
+* **Looks from plain words** (PR 51, roadmap 5.8): a look is grown from eight numbers and asked for in words; 215 words understood (`tests/test_look_words.py`).
+* **Engram contracts** (PR 54, roadmap E.1, with P-Language PR 14): types for time, confidence, provenance and epistemic status; a value without a source or a confidence does not compile (`tests/test_contracts.py`).
+* **The model and the agents** (PR 58, roadmap 5.1 and 5.2): VEGA answers with the model from the ISO through GRUB; in the Agents tab the model proposes a tool and the user allows it. It was right for 16 of 20 fixed requests and a simple word match for 18, so by rule 8 it only proposes (`tests/test_agent_model.py`).
+* **Its ending test.** A question and the model's answer were recorded on the OS started from the ISO (`tests/test_iso_model.py`, 5.9 s a step emulated; it needs the model file and most of an hour, so it is run by hand, not on every change). A corrected memory changes the answer and keeps its history, and a forgotten one is gone from the file with its older versions (`tests/test_engram.py`, on every change).
+* **Not in it:** the new look. The Soda Fluid theme (PR 55), the pastel 3D icon pack (PR 56) and the file-moving window (PR 57) are built and wait for Hugo to see them; they are joined as one look update after this release. The model has not run on a real processor yet.
+
+### Release 2 (in progress)
+
+* **Processor guards** (security, 8c13cc8): SMEP, SMAP and UMIP are switched on where the processor has them (`tests/test_kernel.py`).
+* **Boot module table** (found by the security work): it had room for 8 modules, not the 16 it promised, so a ninth would have written past it. Now 16.
+* Waiting for the first start of the 0.6.0 disc on Hugo's PC from a USB stick: [REAL-PC.md](REAL-PC.md).
+
+### Release 1: NeOS 0.6.0
+
+One tree and one ISO with the four builds that were running, and the rules. Tests: 17 groups on every change (0.5 had 14).
 
 * **Rules.** [RULES.md](RULES.md) and `tests/test_rules.py`: 28 checks, and 8 open points printed with them. New in the system:
   one switch that stops every agent, in the gateway every agent call passes. Pausing all agents in the Agents panel turns it on.
-* **Join order for the four builds**, lowest layer first: real PCs (kernel, USB, start-up log), security from boot up (signed
-  start), the learning memory (VEGA and the sealed drive), the 3D desktop (window depth and adaptive drawing).
+* **Real PCs** (PR 46). USB hubs of any depth and plugging in and out, devices on every PCI bus, a timer that does not need the old
+  PC timer, and a third boot menu entry that shows the start-up log and a hardware list. `tests/test_realpc.py` starts the ISO as a
+  USB stick on an emulated PC shaped like Hugo's. Not yet run on a real PC: that is release 2.
+* **Signed start** (PR 48). On an installed drive a changed system file is refused at start, on BIOS, UEFI and Secure Boot
+  (`tests/test_signed.py`, [SECURITY.md](SECURITY.md)). The disc itself is not checked. A build without `NEOS_KEYS` signs with a
+  throwaway development key.
+* **Learning memory** (PR 45). VEGA keeps what it is told on the sealed drive, with its source and date, and uses it; a memory can be
+  listed, corrected with its history kept, forgotten, or switched off (`tests/test_engram.py`, [ENGRAM.md](ENGRAM.md)).
+* **3D desktop, first part** (PR 49). A window lifts off the others when picked up, with a deeper shadow, and the background slows
+  while a window is dragged, behind a full-screen window and on a slow machine (`tests/test_scene.py`). The plasma look is not in it.
+* **Join order used**, lowest layer first: real PCs, learning memory, signed start, 3D desktop. Conflicts: two, both in text
+  (README and roadmap), both sides kept.
+* **Waiting for later releases**, already built on their own branches: the wired network driver for the PC's Realtek RTL8125, never
+  run on the real chip (PR 50, release 5); the processor guards SMEP, SMAP and UMIP (release 2); looks changed from plain words (release 3).

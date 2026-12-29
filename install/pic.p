@@ -13,6 +13,8 @@ const IP_PCT 6
 const IP_DEV 7
 const IP_NDEV 8
 const IP_DIRTY 9
+; 10: 1 the chosen disk holds NeOS and can be repaired with the files kept, 2 that is what is being done
+const IP_KEEP 10
 const IP_ROWS 4
 static IPS 128
 ; what is typed (never a password, only its length)
@@ -102,13 +104,32 @@ endfn
 fn ip_steps x:i64 y:i64 st:i64
   brand(x + 24, y + 26, 1)
   ws_t(F_SUB, x + 92, y + 33, T_NEOS, 0xffffff)
+  kp = ip_get(IP_KEEP)
   for i 0 6
     ry = y + 104 + i * 50
+    nm = T_IP_S0 + i
+    sk = 0
+    if kp == 2
+      if i == 2
+        nm = T_IP_SREP
+      end
+      if i == 3
+        sk = 1
+      end
+      if i == 4
+        sk = 1
+      end
+    end
+    if sk != 0
+      rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 24))
+      rrect(x + 30, ry + 20, 12, 2, pk(1, 0xffffff, 120))
+      ws_t(F_BODY, x + 62, ry + 11, nm, 0xa08a8e)
+    else
     if i == st
       rrect(x + 14, ry, WS_SIDE - 28, 42, pk(10, 0xffffff, 40))
       rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 256))
       z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0x7a1022)
-      ws_t(F_BTN, x + 62, ry + 11, T_IP_S0 + i, 0xffffff)
+      ws_t(F_BTN, x + 62, ry + 11, nm, 0xffffff)
     else
       if i < st
         rrect(x + 24, ry + 9, 24, 24, pk(12, 0xf0c3c9, 256))
@@ -117,7 +138,8 @@ fn ip_steps x:i64 y:i64 st:i64
         rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 44))
         z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0xffffff)
       end
-      ws_t(F_BODY, x + 62, ry + 11, T_IP_S0 + i, 0xf0dfe2)
+      ws_t(F_BODY, x + 62, ry + 11, nm, 0xf0dfe2)
+    end
     end
   end
   ws_t(F_TINY, x + 24, y + WS_H - 40, T_IP_FOOT, 0xf0dfe2)
@@ -234,8 +256,25 @@ fn ip_draw
   cw = WS_W - WS_SIDE - 10 - 88
   ty = y + 52
   by = y + WS_H - 90
-  ws_t(F_H1, cx, ty, T_IP_T0 + scr * 2, ink)
-  ws_t(F_BODY, cx, ty + 54, T_IP_D0 + scr * 2, mut)
+  tt = T_IP_T0 + scr * 2
+  td = T_IP_D0 + scr * 2
+  if ip_get(IP_KEEP) == 2
+    if scr == 7
+      tt = T_IP_TW
+    end
+    if scr == 8
+      tt = T_IP_TR
+      td = T_IP_DR
+    end
+  end
+  if scr == 2
+    if ip_get(IP_KEEP) != 0
+      tt = T_IP_TK
+      td = T_IP_DK
+    end
+  end
+  ws_t(F_H1, cx, ty, tt, ink)
+  ws_t(F_BODY, cx, ty + 54, td, mut)
   cy = ty + 104
   kb = T_CONT
   ready = 1
@@ -299,9 +338,17 @@ fn ip_draw
     edged(cx, cy, cw, 58, 12)
     ic(50, cx + 18, cy + 17, 24, th_acc_text())
     z = ip_name(ip_get(IP_DEV) - 1, cx + 60, cy + 19, ink)
-    ws_t(F_BTN, cx, cy + 84, T_IP_TYPE, ink)
-    ip_field(cx, cy + 116, cw, 31, T_IP_WORD)
     ready = sel_flag(ip_get(IP_LEN), 5)
+    if ip_get(IP_KEEP) != 0
+      ws_t(F_BTN, cx, cy + 84, T_IP_KEEP1, ink)
+      if ip_get(IP_LEN) == 6
+        ready = 1
+        kb = T_IP_BREP
+      end
+    else
+      ws_t(F_BTN, cx, cy + 84, T_IP_TYPE, ink)
+    end
+    ip_field(cx, cy + 116, cw, 31, T_IP_WORD)
   end
   if scr == 3
     ip_field(cx, cy, cw, 21, T_IP_PWH)
@@ -383,19 +430,37 @@ fn ip_work cx:i64 cy:i64 cw:i64
   veil(cx, cy + 22, w, 12, 6, 70 << 40 | 0xffffff)
   for i 0 8
     ry = cy + 58 + i * 36
-    if i + 1 < st
-      rrect(cx, ry, 22, 22, pk(11, 0x1d7a46, 256))
-      ic(52, cx + 3, ry + 3, 16, 0xffffff)
-      ws_t(F_BODY, cx + 36, ry + 1, T_IP_X1 + i, ink)
+    ; putting NeOS back leaves out the steps that would touch the files: 1 clear, 6 seal, 8 partition table
+    sk = 0
+    if ip_get(IP_KEEP) == 2
+      if i == 0
+        sk = 1
+      end
+      if i == 5
+        sk = 1
+      end
+      if i == 7
+        sk = 1
+      end
+    end
+    if sk != 0
+      rrect(cx, ry + 10, 22, 2, pk(1, th_outline(), 256))
+      ws_t(F_BODY, cx + 36, ry + 1, T_IP_X1 + i, mut)
     else
-      if i + 1 == st
-        rrect(cx, ry, 22, 22, pk(11, th_acc_text(), 256))
-        rrect(cx + 7, ry + 7, 8, 8, pk(4, th_field(), 256))
-        ws_t(F_BTN, cx + 36, ry + 1, T_IP_X1 + i, ink)
+      if i + 1 < st
+        rrect(cx, ry, 22, 22, pk(11, 0x1d7a46, 256))
+        ic(52, cx + 3, ry + 3, 16, 0xffffff)
+        ws_t(F_BODY, cx + 36, ry + 1, T_IP_X1 + i, ink)
       else
-        rrect(cx, ry, 22, 22, pk(11, th_outline(), 256))
-        rrect(cx + 2, ry + 2, 18, 18, pk(9, th_field(), 256))
-        ws_t(F_BODY, cx + 36, ry + 1, T_IP_X1 + i, mut)
+        if i + 1 == st
+          rrect(cx, ry, 22, 22, pk(11, th_acc_text(), 256))
+          rrect(cx + 7, ry + 7, 8, 8, pk(4, th_field(), 256))
+          ws_t(F_BTN, cx + 36, ry + 1, T_IP_X1 + i, ink)
+        else
+          rrect(cx, ry, 22, 22, pk(11, th_outline(), 256))
+          rrect(cx + 2, ry + 2, 18, 18, pk(9, th_field(), 256))
+          ws_t(F_BODY, cx + 36, ry + 1, T_IP_X1 + i, mut)
+        end
       end
     end
   end

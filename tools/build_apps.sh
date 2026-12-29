@@ -8,7 +8,8 @@ mkdir -p build
 python3 tools/genlook.py
 cat apps/strings.txt build/looktexts.txt > build/appstrings.txt
 python3 apps/gentexts.py build/appstrings.txt build/apptexts.p
-cat build/apptexts.p build/lookgen.p > build/apps.p
+python3 prog/gen.py tab > build/progtab.p   # which app each program outside the kernel fills (apps/prog.p)
+cat build/apptexts.p build/lookgen.p build/progtab.p > build/apps.p
 for f in $(cat apps/PARTS); do
   python3 "$PTYPE/bin/p" op apps/$f > build/_part.p || { cat build/_part.p >&2; echo "build_apps: apps/$f failed" >&2; exit 1; }
   cat build/_part.p >> build/apps.p

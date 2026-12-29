@@ -61,6 +61,8 @@ polling ports.
 - **Paging.** The kernel replaces the boot tables (identity map of 4 GiB) with its own: identity map of all RAM and
   the first 4 GiB in 2 MiB pages (RAM write-back, everything else uncached, all no-execute), the first 2 MiB in
   4 KiB pages with page 0 absent (null guard) and `0x100000-0x1fffff` (the code) read-only, write-protect on, EFER.NXE.
+  Where the processor has them, SMEP, SMAP and UMIP are switched on (`cpu_guards`): the kernel cannot run or touch a program's pages
+  through the program's addresses, and a program cannot ask where the kernel's tables are.
   `vm_map`, `vm_unmap`, `vm_translate`. Frames above 4 GiB are reached through the identity map; the test boots with
   6 GiB of guest RAM and writes a pattern to such a frame.
 - **Heap.** `kmalloc n -> address`, `kfree`. Lives at virtual `0x40_0000_0000`, backed page by page from the frame
@@ -126,6 +128,8 @@ System calls are `int 0x80` (a DPL 3 gate), Linux register order, result in rax.
 | 3 | `sleep(ticks)` | |
 | 4, 5, 6 | `getpid()`, `getcpu()`, `ticks()` | |
 | 7 | `mmap(pages)` | zeroed pages at the next free address (at most 64); `-12` when out of room |
+| 8 to 20 | windows, events, files, messages | [PROGRAMS.md](PROGRAMS.md) |
+| 30 to 36 | a device for a driver outside the kernel | [SERVICES.md](SERVICES.md) |
 
 A fault in ring 3 (page fault, #GP, ...) ends that process (exit status `-1000 - vector`, a log line) and nothing else.
 

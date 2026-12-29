@@ -21,14 +21,17 @@ MSG = [
  ("D_JOURNAL", "last N lines of the kernel log"), ("D_REPRO", "read the last panic bundle, name the faulting module, write a reproduction recipe and a direction for FORGE"),
  ("D_BISECT", "compare the known-good and the current Bedrock manifest and name the changed files"),
  ("D_TESTRUN", "run the on-device self tests (0 = all)"), ("D_FUZZ", "mutational fuzzer, argument is the target (1 panic parser, 2 source checker)"), ("D_GATE", "gate a staged driver draft: source check plus self tests"),
- ("D_SVCSTAT", "list system services"), ("D_SVCRESTART", "restart service N"), ("D_PKGINSTALL", "install the staged bundle after checking its SHA-256 (always asks)"),
+ ("D_SVCSTAT", "list system services (service N, or all of them without a number)"), ("D_SVCRESTART", "restart service N"), ("D_PKGINSTALL", "install the staged bundle after checking its SHA-256 (always asks)"),
  ("D_PKGREMOVE", "remove installed app N"), ("D_SANDBOX", "recommend a sandbox profile for the permissions bitmask"),
  ("D_NOTIFY", "show a notification (held back while Do Not Disturb is on)"), ("D_SUMMARISE", "daily brief from the ledger, services and drivers"),
  ("D_DIAGNOSE", "explain driver N from its crash record and firmware needs"), ("D_DRAFT", "write a P-Type driver draft from the device description"),
- ("D_STAGE", "stage the gated draft for the inactive slot (always asks)"), ("D_MODPROBE", "driver N: 0 off, 1 on (asks if it crashed before), 2 status"),
+ ("D_STAGE", "stage the gated draft for the inactive slot (always asks)"), ("D_MODPROBE", "two numbers N M: driver N, then M: 0 off, 1 on (asks if it crashed before), 2 status"),
  # prompt pieces
- ("PR_HEAD", "You are "), ("PR_ROLE", ", an agent in NeOS. You can only act by calling one tool. Answer with exactly one line: TOOL name number. Tools:"),
+ ("PR_HEAD", "You are "), ("PR_ROLE", ", an agent in NeOS. You can only act by calling one tool. Read the request, pick the one tool below whose description fits it best, and answer with exactly one line: TOOL name number. Tools:"),
  ("PR_TOOL", "TOOL "), ("PR_TASK", "Task: "),
+ # what each agent's Run button asks it (shell/agentui.p): the language model chooses the tool for it, the fixed steps are the fallback
+ ("Q_QUACK", "Look at the last crash and tell me what went wrong."), ("Q_GREMLIN", "Run all the self tests."), ("Q_WRENCH", "Show me the system services."),
+ ("Q_HERALD", "Give me today's brief."), ("Q_KESTREL", "Explain what is wrong with driver 1."),
  # report pieces
  ("R_ECHO", "echo "), ("R_NOLOG", "kernel log is empty"), ("R_LINES", " log lines"),
  ("R_NOPANIC", "no panic bundle in the kernel log"), ("R_PANIC", "panic: vector "), ("R_PF", "page fault"), ("R_UD", "invalid opcode"), ("R_GP", "general protection"), ("R_DF", "double fault"), ("R_OTHER", "exception"),
@@ -54,6 +57,10 @@ MSG = [
  ("R_STAGED", "staged for the inactive slot, the active slot is untouched: "), ("R_NOGATE", "refused: the draft has not passed the gate"), ("R_DRAFTCHG", "refused: the draft changed after the gate, gate it again"),
  ("R_ERRLINE", " problem at line "), ("R_OKSRC", "source check clean"),
  ("R_ASKING", "waiting for the user: "), ("R_NOTOWN", "tool does not belong to this agent"),
+ ("R_AGFAULT", "The agent's process failed and was ended. The agent is asleep; nothing else was touched."),
+ ("R_AGLONG", "The agent's process ran on without asking for anything and was stopped."),
+ ("R_AGMANY", "The agent's process kept asking beyond its limit and was stopped."),
+ ("R_AGNOPROC", "The agent's process could not be started."),
  ("R_NOTARGET", "that fuzz target is not enabled"), ("R_FWPUT", " (put the file there, then turn the driver on)"),
  ("C_LDX", " w "), ("C_STX", " w "), ("C_STV", " v"),
  # the panic bundle keys the kernel writes (docs/KERNEL.md)

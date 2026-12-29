@@ -7,7 +7,9 @@
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
+;   C hhmm                    the time of day (the simulator has no clock without it)
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -278,6 +280,22 @@ fn emit_hits !os
   end
 endfn
 
+; Q: every number of the interface in effect (apps/look.txt), plus 1, one "Q value" line each, to stderr
+fn emit_look !os
+  o = static HOUT
+  for k 0 LK_N
+    v = call lk k
+    v = add v 1
+    st8 o 0 81
+    st8 o 1 32
+    p = call uw_utoa o 2 v
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -451,8 +469,16 @@ fn main -> i64 !os
     if eq op 76
       call emit_hits
     end
+    if eq op 81
+      call emit_look
+    end
     if eq op 80
       call ss_put a bb
+    end
+    if eq op 67
+      ; C hhmm: the wall clock, as the kernel would give it
+      a = add a 1
+      call gset G_HM a
     end
     if eq op 86
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
@@ -464,6 +490,17 @@ fn main -> i64 !os
         r = call sys_hist_add
       else
         call sys_set a bb
+      end
+    end
+    if eq op 90
+      ; Z ms n: n frames of ms each for the governor; Z 0 n: level n - 1 by hand, n 0 gives the choice back
+      if eq a 0
+        lv = sub bb 1
+        call sc_pin lv
+      else
+        for i 0 bb
+          call sc_feed a
+        end
       end
     end
     if eq op 70
@@ -539,6 +576,15 @@ fn main -> i64 !os
         if eq bb 1
           v = call scr_count
         end
+      end
+      if eq a 24
+        ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
+        v = call sc_get bb
+      end
+      if eq a 25
+        ; E 25 window value: how high it floats, in sixteenths of a level
+        v = add mo.win_z bb
+        v = call mo_px v
       end
       if eq a 23
         ; E 23 window value: its snap group
