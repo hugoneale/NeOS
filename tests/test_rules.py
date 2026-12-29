@@ -112,7 +112,19 @@ getters = users(r'\bhttps_get\b|\btl_(connect|resolve|send)\b', skip=('kernel/ht
 ok(7, 'a page is fetched from one place only (%s)' % ', '.join(getters), getters == ['boot/web.p'])
 askers = users(r'\bSYS_WEB\b|\bSYSW\b')
 ok(7, 'and asked for from one place only, the command a person types in the Terminal; no agent or model can ask (%s)' % ', '.join(askers),
-   askers == ['apps/terminal.p', 'boot/web.p', 'shell/pstbump.p'])
+   askers == ['apps/terminal.p', 'boot/web.p', 'shell/deskcalls.p', 'shell/pstbump.p'] and users(r'\bweb_ask\b') == ['apps/terminal.p'])
+# the Terminal is a program of its own (release 4), so its request passes through the desktop (prog/desk.txt): three calls that
+# need the right `tm`, which one program has. The desktop's own file names the cell once, behind that right, and can only clear it
+# after an answer: it cannot start a fetch
+rows = lambda path: [l.split() for l in src(path).split('\n') if l.strip() and not l.startswith('#')]
+webcalls = [r for r in rows('prog/desk.txt') if r[1].startswith('web_')]
+may_tm = [r[0] for r in rows('prog/PROGS') if 'tm' in r[2].split(',')]
+dk = [l.strip() for l in src('shell/deskcalls.p').split('\n')]
+gate, cell = dk.index('if uv_get(pid, UV_MAY) & MAY_TERM == 0'), dk.index('if k == SYS_WEB')
+ok(7, 'the Terminal\'s program asks through the desktop, which lets one program ask (%s) and can itself only clear a finished answer' % ', '.join(may_tm),
+   sorted(r[1] for r in webcalls) == ['web_ask', 'web_code', 'web_text'] and all(r[2] == 'tm' for r in webcalls) and may_tm == ['terminal']
+   and dk.index('fn ud_sys_set pid:i64 k:i64 v:i64') < gate < cell and dk[gate + 1:gate + 3] == ['ret', 'end']
+   and dk[cell + 1:cell + 8] == ['if v == 0', 'if cur >= 10', 'sys_set(k, 0)', 'end', 'end', 'end', 'endfn'])
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
 # the kernel links to three services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
 # volsrv.p. Only netcli.p names /run/net
