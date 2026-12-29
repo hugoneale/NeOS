@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Roadmap step 4.4's check on the real internet: NeOS in QEMU fetches the front pages of well-known sites over HTTPS, each
 checked up to a root NeOS carries; and a wrong or expired certificate is refused.
-python3 tests/test_https_live.py
+python3 tests/test_https_live.py [--must]
 
 Needs a direct way out to the internet (QEMU's user-mode network). Where there is none, or connections are opened and
 re-signed by a proxy on the way, the test says so and counts as skipped: what it would show cannot be seen from there.
@@ -60,6 +60,7 @@ def main():
     if not os.path.exists(BIN): sys.exit('build first: tools/build.sh')
     if not direct():
         print('SKIPPED: no direct, unopened way to the internet from here, so real sites cannot be reached as they are')
+        if '--must' in sys.argv: sys.exit('--must: where this test has to run, a skip is a failure')
         return
     good = []
     for s in SITES:

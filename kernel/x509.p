@@ -398,6 +398,10 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   if eq ok 0
     ret 0
   end
+  stg = call drs 0
+  if ne stg 0x30
+    ret 0
+  end
   sco = call drs 1
   send = call drs 3
   code = call der_oid a send sco
@@ -455,10 +459,22 @@ fn x509_parse c:i64 a:i64 n:i64 -> i64 !hw
   if eq ok 0
     ret 0
   end
-  ; signature algorithm
+  ; signature algorithm: the signed part must name the same one as the part around it (RFC 5280, 4.1.1.2)
   p = call drs 3
   ok = call der_tlv a tend p
   if eq ok 0
+    ret 0
+  end
+  ie = call drs 3
+  inl = sub ie p
+  oul = sub send tend
+  if ne inl oul
+    ret 0
+  end
+  ina = add a p
+  oua = add a tend
+  same = call mem_eq ina oua inl
+  if eq same 0
     ret 0
   end
   ; issuer
@@ -868,9 +884,12 @@ fn host_ok c:i64 host:i64 hn:i64 -> i64 !hw
           r = 1
         end
       end
-      nw = phys nm cl
-      c0 = ld8 nw 0
+      c0 = 0
       if ugt cl 2
+        c0 = call pk8 nm 0
+      end
+      if ugt cl 2
+        nw = phys nm cl
         if eq c0 0x2a
           c1 = ld8 nw 1
           if eq c1 0x2e

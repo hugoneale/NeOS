@@ -364,6 +364,43 @@ def chain_cases():
     add('Ed25519 root and leaf', [el], 'localhost', True)
     return cs, names, want
 
+def fuzz_cases(n=500):
+    """a good chain, damaged in one place at a time: whatever arrives, the kernel must answer, and accept only what is whole"""
+    import random
+    rnd = random.Random(4)
+    root = CA('fuzz root', rsa.generate_private_key(65537, 2048))
+    mid = CA('fuzz mid', ec.generate_private_key(ec.SECP384R1()), issuer=root)
+    lf = leaf(mid, ec.generate_private_key(ec.SECP256R1()), names=('localhost', '*.example.org'),
+              extra=[(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), False)])
+    good = cert_list([lf.der, mid.der])
+    whole = set(range(3, 3 + len(lf.der))) | set(range(8 + len(lf.der), 8 + len(lf.der) + len(mid.der)))
+    cs = [(103, b'', b'', b''), (104, root.der, b'', b''), (100, good, b'localhost', b'')]
+    names, want = ['forget', 'root', 'the chain as it is'], [1, 1, 1]
+    for i in range(n):
+        b = bytearray(good); kind = rnd.randrange(6); touched = True
+        if kind == 0:
+            p = rnd.randrange(len(b)); b[p] ^= 1 << rnd.randrange(8); touched = p in whole
+        elif kind == 1:
+            p = rnd.randrange(len(b)); b[p] = rnd.choice((0, 0x7f, 0x80, 0x81, 0x82, 0x83, 0xff)); touched = p in whole and b[p] != good[p]
+        elif kind == 2: b = b[:rnd.randrange(len(b))]
+        elif kind == 3:
+            p = rnd.randrange(len(b)); del b[p:p + rnd.randrange(1, 9)]
+        elif kind == 4:
+            p = rnd.randrange(len(b)); b[p:p] = bytes(rnd.randrange(256) for _ in range(rnd.randrange(1, 9)))
+        else:
+            p = rnd.randrange(len(b) - 4); q = rnd.randrange(len(b) - 4); b[p:p + 4], b[q:q + 4] = b[q:q + 4], b[p:p + 4]
+            touched = bytes(b) != good
+        cs.append((100, bytes(b), b'localhost', b'')); names.append('damaged #%d (kind %d)' % (i, kind))
+        want.append(0 if touched else None)
+    return cs, names, want
+
+def fuzz():
+    cs, names, want = fuzz_cases()
+    got, out = feed(cs)
+    bad = [names[i] for i in range(len(cs)) if i >= len(got) or (want[i] is not None and got[i] != want[i])]
+    check('damaged chains: %d of them, each answered, none accepted (%d refused)' % (len(cs) - 3, sum(1 for g in got[3:] if g == 0)),
+          not bad and len(got) == len(cs) and 'NEOS-PANIC' not in out, ', '.join(bad[:10]) + out[-600:])
+
 # ---------------------------------------------------------------- the text of a page
 def page_cases():
     H = b'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n'
@@ -486,6 +523,7 @@ def main():
     cs, names, want = chain_cases()
     got, out = feed(cs)
     report('chains', cs, names, want, got)
+    fuzz()
     pages()
     sessions()
     if fails:

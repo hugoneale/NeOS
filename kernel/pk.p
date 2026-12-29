@@ -839,6 +839,9 @@ fn pk_set_rsa a:i64 n:i64 off:i64 -> i64 !hw
   if ne tg 2
     ret 0
   end
+  if eq ml 0
+    ret 0
+  end
   ; leading zero bytes are not part of the number
   loop
     if ult ml 2
@@ -859,6 +862,9 @@ fn pk_set_rsa a:i64 n:i64 off:i64 -> i64 !hw
   xo = call drs 1
   xl = call drs 2
   if ne tg 2
+    ret 0
+  end
+  if eq xl 0
     ret 0
   end
   loop
