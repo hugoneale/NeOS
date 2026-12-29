@@ -446,6 +446,7 @@ endfn
 ;   101: a certificate list: only the path to something trusted, no host name
 ;   102: the SHA-256 of a SubjectPublicKeyInfo to trust from now on (32 bytes); 104: a certificate to take as a root;
 ;   103: forget both kinds
+;   110: AES-128-GCM: key (16) and nonce (12), additional data, ciphertext with its tag
 ;   0: the end
 static PKF 131072
 static PKFH 32
@@ -532,6 +533,14 @@ fn pk_feed_test !hw
     end
     if eq what 104
       r = call x509_add_root pa la
+    end
+    if eq what 110
+      ; AES-128-GCM: key and nonce, additional data, ciphertext and tag. Opened, then sealed again: both must agree with the host
+      if uge lc 16
+        if eq la 28
+          r = call gcm_feed pa pb lb pc lc
+        end
+      end
     end
     r = add r 48
     st8 hb 0 r
@@ -683,4 +692,36 @@ fn web_test !hw
     end
     call knl
   end
+endfn
+
+static GCFD 64
+static GCFO 40000
+
+fn gcm_feed kn:i64 aad:i64 an:i64 ct:i64 cl:i64 -> i64 !hw
+  d = static GCFD
+  ob = static GCFO
+  da = addr d
+  oa = addr ob
+  n = sub cl 16
+  if ugt n 16000
+    ret 0
+  end
+  nonce = add kn 16
+  st64 d 0 kn
+  st64 d 1 nonce
+  st64 d 2 aad
+  st64 d 3 an
+  st64 d 4 ct
+  st64 d 5 n
+  st64 d 6 oa
+  r = call gcm_open da
+  if eq r 0
+    ret 0
+  end
+  o2 = add oa 20000
+  st64 d 4 oa
+  st64 d 6 o2
+  call gcm_seal da
+  r = call mem_eq o2 ct cl
+  ret r
 endfn

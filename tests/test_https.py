@@ -183,7 +183,20 @@ def sig_cases():
         if big: add('%s key with x + p' % nm, 4 + h, big, sig, msg, False)
         add('%s signature under an RSA name' % nm, 1 + h, key, sig, msg, False)
         add('%s signature under a PSS name' % nm, 7 + h, key, sig, msg, False)
-    # a P-256 signature must not pass under a P-384 key's name and the other way round
+    # AES-128-GCM against OpenSSL's: opened, sealed again, and changed ones refused
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    for n, an in ((0, 0), (1, 5), (15, 13), (16, 5), (17, 0), (100, 5), (1400, 5), (16001, 5)):
+        key, nonce, aad, pt = os.urandom(16), os.urandom(12), os.urandom(an), os.urandom(n)
+        ct = AESGCM(key).encrypt(nonce, pt, aad)
+        add('AES-128-GCM %d bytes, %d of additional data' % (n, an), 110, key + nonce, aad, ct, n <= 16000)
+        if n <= 16000:
+            bad = bytearray(ct); bad[-1] ^= 1
+            add('AES-128-GCM %d bytes, tag changed' % n, 110, key + nonce, aad, bytes(bad), False)
+            if n:
+                bad = bytearray(ct); bad[0] ^= 0x80
+                add('AES-128-GCM %d bytes, first byte changed' % n, 110, key + nonce, aad, bytes(bad), False)
+            if an:
+                add('AES-128-GCM %d bytes, additional data changed' % n, 110, key + nonce, aad[:-1] + bytes([aad[-1] ^ 1]), ct, False)
     ek = ed25519.Ed25519PrivateKey.generate()
     add('Ed25519 through the same door', 1, SPKI(ek.public_key()), ek.sign(msg), msg, True)
     add('Ed25519, message changed', 1, SPKI(ek.public_key()), ek.sign(msg), msg + b'!', False)
@@ -349,14 +362,14 @@ def kats(out):
             if len(p) == 3: d[p[1]] = p[2].strip()
     return d
 
-def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=(), append='tlstest tlsnet'):
+def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=(), append='tlstest tlsnet', suite='TLS_CHACHA20_POLY1305_SHA256'):
     """chain: leaf first. Returns the kernel's lines."""
     cp, kp, ip = [os.path.join(tmp, name + s) for s in ('.crt', '.key', '.chain')]
     open(cp, 'wb').write(chain[0].cert.public_bytes(ser.Encoding.PEM))
     open(ip, 'wb').write(b''.join(c.cert.public_bytes(ser.Encoding.PEM) for c in chain[1:]))
     open(kp, 'wb').write(key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption()))
     srv = subprocess.Popen(['openssl', 's_server', '-accept', str(port), '-cert', cp, '-key', kp, '-tls1_3',
-                            '-ciphersuites', 'TLS_CHACHA20_POLY1305_SHA256', '-www', '-quiet'] +
+                            '-ciphersuites', suite, '-www', '-quiet'] +
                            (['-cert_chain', ip] if len(chain) > 1 else []) + list(extra_args),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.7)
@@ -377,13 +390,17 @@ def sessions():
         port = [4433]
         def go(title, chain, key, pin, ok, **kw):
             k, out = session(tmp, 's%d' % port[0], chain, key, pin, port[0], **kw)
-            if ok:
+            if ok is None:
+                check('https: ' + title, k.get('tls') == '0' and k.get('tfc') in ('02', '08', '07'), out[-500:])
+            elif ok:
                 check('https: ' + title, k.get('tls') == '1' and k.get('thd') == b'HTTP/1.0 200'.hex(), out[-500:])
             else:
                 check('https refused: ' + title, k.get('tls') == '0' and k.get('tfc') == '04', out[-500:])
         root = CA('root rsa 4096', R(4096)); mid = CA('mid rsa 2048', R(), issuer=root)
         k = R(); go('RSA leaf (PSS in the handshake), RSA intermediate, RSA-4096 root', [leaf(mid, k), mid, root], k, root.pin, True)
         k = R(3072); go('RSA-3072 leaf', [leaf(mid, k), mid, root], k, root.pin, True)
+        k = R(); go('a server that offers only TLS_AES_128_GCM_SHA256', [leaf(mid, k), mid, root], k, root.pin, True, suite='TLS_AES_128_GCM_SHA256')
+        k = P256(); go('a server that offers only AES-256 is not reachable yet (refused before any certificate)', [leaf(mid, k), mid, root], k, root.pin, None, suite='TLS_AES_256_GCM_SHA384')
         k = P256(); go('P-256 leaf under the RSA chain', [leaf(mid, k), mid, root], k, root.pin, True)
         er = CA('root p384', P384()); em = CA('mid p384', P384(), issuer=er, sign_hash=hashes.SHA384())
         k = P384(); go('P-384 leaf, intermediate and root (sent in another order)', [leaf(em, k, sign_hash=hashes.SHA384()), er, em], k, er.pin, True)

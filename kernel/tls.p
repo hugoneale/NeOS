@@ -1,7 +1,7 @@
-; T6: TLS 1.3 client (RFC 8446): TLS_CHACHA20_POLY1305_SHA256, X25519 key exchange. The server proves itself with the key
+; T6: TLS 1.3 client (RFC 8446): TLS_CHACHA20_POLY1305_SHA256 or TLS_AES_128_GCM_SHA256, X25519 key exchange. The server proves itself with the key
 ; of its certificate: RSA (PSS), ECDSA on P-256 or P-384, or Ed25519 (kernel/pk.p). It is authenticated either by a pinned
 ; Ed25519 public key (tls_set_pin) or by its certificate chain, checked up to a root NeOS carries or a key the caller
-; named (kernel/x509.p). A server that offers only the AES suites or only TLS 1.2 cannot be reached yet (see
+; named (kernel/x509.p). A server that offers only TLS 1.2, or only AES-256 or another curve, cannot be reached yet (see
 ; docs/NETWORK.md). Sockets come through kernel/tlsio.p.
 static TLSS 512
 static TLSRB 17664
@@ -24,7 +24,7 @@ static TLSM 128
 ;   3 receive sequence, 4 pending plaintext length, 5 pending offset, 6 failure code, 7 inner type of last record,
 ;   8 bytes in the handshake buffer, 9 pin mode, 10 length of last record plaintext, 11 tx cursor, 12 chain mode,
 ;   13 host name address, 14 host name length, 15 leaf certificate offset in the handshake buffer, 16 leaf length,
-;   17 length of the server's SubjectPublicKeyInfo kept in TLSPK (chain mode)
+;   17 length of the server's SubjectPublicKeyInfo kept in TLSPK (chain mode), 18 the suite the server chose
 ; failure codes: 1 tcp, 2 server hello, 3 record/decrypt, 4 certificate, 5 signature, 6 finished, 7 timeout, 8 alert
 
 fn tg6 i:i64 -> i64
@@ -184,7 +184,7 @@ fn tls_read_record -> i64 !hw
   st64 db 4 ra
   st64 db 5 cn
   st64 db 6 pa
-  r = call aead_open da
+  r = call tls_open_rec da
   if eq r 0
     call ts6 6 3
     ret -1
@@ -252,7 +252,12 @@ fn tls_send_record ty:i64 a:i64 n:i64 enc:i64 !hw
   st64 db 5 m
   o5 = add oa 5
   st64 db 6 o5
-  call aead_seal da
+  sui = call tg6 18
+  if eq sui 0x1301
+    call gcm_seal da
+  else
+    call aead_seal da
+  end
   call mem_copy oa hdr 5
   seq = add seq 1
   call ts6 2 seq
@@ -270,8 +275,24 @@ fn tls_keys sec:i64 which:i64 !hw
   end
   k = add ka off
   iv = add k 32
+  ; AES-128 takes a key of 16 bytes, and the length is part of what is derived
+  sui = call tg6 18
+  if eq sui 0x1301
+    call tls_xl_len 16
+  end
   call tls_xl sec 6 0 0 k
+  call tls_xl_len 0
   call tls_xl sec 7 0 0 iv
+endfn
+
+fn tls_open_rec da:i64 -> i64 !hw
+  sui = call tg6 18
+  if eq sui 0x1301
+    r = call gcm_open da
+    ret r
+  end
+  r = call aead_open da
+  ret r
 endfn
 
 fn tls_fail code:i64 !hw
@@ -378,8 +399,9 @@ fn tls_client_hello host:i64 hn:i64 pub:i64 -> i64 !hw
   call tw8 32
   call rng_bytes ra 32
   call twn ra 32
-  call tw16 2
+  call tw16 4
   call tw16 0x1303
+  call tw16 0x1301
   call tw8 1
   call tw8 0
   ; extensions: length is patched at the end; remember the position
@@ -570,6 +592,7 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
   call ts6 6 0
   call ts6 8 0
   call ts6 17 0
+  call ts6 18 0x1303
   eb = static TLSE
   ea = addr eb
   pub = add ea 32
@@ -615,9 +638,12 @@ fn tls_connect s:i64 host:i64 hn:i64 -> i64 !hw
   o = add sidl 39
   cs = call pk16 ra o
   if ne cs 0x1303
-    call tls_fail 2
-    ret 0
+    if ne cs 0x1301
+      call tls_fail 2
+      ret 0
+    end
   end
+  call ts6 18 cs
   o = add o 3
   el = call pk16 ra o
   o = add o 2
