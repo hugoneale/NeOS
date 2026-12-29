@@ -1141,6 +1141,13 @@ fn pst_tick !hw
         outb 0xe9 85
         outb 0xe9 u
       end
+      ; and a slot the boot loader had to pass over is written again from this one ('H' and what came of it)
+      u = call upd_heal
+      if ne u 0
+        u = add u 48
+        outb 0xe9 72
+        outb 0xe9 u
+      end
     end
   end
   ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
