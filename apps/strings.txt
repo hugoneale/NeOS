@@ -141,7 +141,7 @@ TERM_WELCOME|NeOS Terminal 0.11 (neosh). Type help for commands. Left/Right scro
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   fetch <https address>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   fetch <https address>
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -977,6 +977,13 @@ WEB_R4|That server and NeOS know no common way of talking safely. Nothing was fe
 WEB_R5|The server gave no answer.
 WEB_R6|Only https addresses are fetched. A page that cannot be checked is not shown.
 T_C_SERVICES|services
+T_C_MODULES|modules
+MOD_NONE|No driver is a module here.
+MOD_IN|network  loaded. `modules out` takes it out while NeOS runs.
+MOD_OUT|network  out. `modules in` loads it again.
+MOD_NODEV|network  out: this PC has no network adapter, so its driver was not loaded.
+MOD_GOOUT|Taking the network's driver out. Nothing is restarted.
+MOD_GOIN|Loading the network's driver.
 SVC_NONE|No service is running outside the kernel here.
 SVC_RUN|network  running in its own process. Started again after ending: 
 SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 

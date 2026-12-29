@@ -774,10 +774,17 @@ fn udp_send dst:i64 sport:i64 dport:i64 data:i64 ln:i64 -> i64 !hw
   ret r
 endfn
 
-fn net_ephemeral -> i64
+fn net_ephemeral -> i64 !hw
   p = call net_get 8
   if eq p 0
-    p = 49152
+    ; start somewhere else each time: a driver that was started again would otherwise use the ports its predecessor used, and a
+    ; server that is not done with the old connection drops the new one that looks the same (tests/test_modules.py)
+    x = rdtsc
+    y = shr x 14
+    x = xor x y
+    x = and x 0xffffffff
+    x = urem x 15000
+    p = add x 49152
   end
   p = add p 1
   if ugt p 65000

@@ -980,6 +980,40 @@ fn term_services win:i64 in:buf
   end
 endfn
 
+; drivers that are modules (kernel/mod.p): loaded when the machine has their device, and taken out and loaded again while the
+; system runs. `modules` says how the network's driver stands, `modules out` takes it out, `modules in` loads it
+fn term_modules win:i64 in:buf
+  t = static TARGS
+  st = sys_get(SYS_MODS)
+  ; what is already so, or cannot be, is not asked for: the lines below say how it stands instead
+  if t.u64[TA_N] > 1
+    if in[targ_s(1)] == 111
+      if st == 2
+        sys_set(SYS_MODCMD, 1)
+        term_say(win, AT_MOD_GOOUT, 3)
+        ret
+      end
+    else
+      if st == 1
+        sys_set(SYS_MODCMD, 2)
+        term_say(win, AT_MOD_GOIN, 3)
+        ret
+      end
+    end
+  end
+  k = AT_MOD_NONE
+  if st == 1
+    k = AT_MOD_OUT
+  end
+  if st == 2
+    k = AT_MOD_IN
+  end
+  if st == 3
+    k = AT_MOD_NODEV
+  end
+  term_say(win, k, 3)
+endfn
+
 fn term_ps win:i64
   term_say(win, AT_TERM_PSHDR, 3)
   o = static TOUT
@@ -1473,6 +1507,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_SERVICES) != 0
     term_services(win, in)
+    ret
+  end
+  if is_cmd(AT_T_C_MODULES) != 0
+    term_modules(win, in)
     ret
   end
   if is_cmd(AT_T_C_CRASH) != 0

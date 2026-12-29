@@ -166,7 +166,7 @@ four steps exist for drivers, with the inactive slot only a buffer in memory. Re
 |---|---|---|---|
 | 5.10 | Two system slots and a trial boot that rolls back by itself **Boot loader's half done (`tests/test_slots.py`, [SECURITY.md](SECURITY.md)); NeOS confirms a good start, and checks and writes a signed update into the other slot by itself (`tests/test_update.py`).** | install a broken image: the next start returns to the old one with files intact | L |
 | 5.11 | One signed package format for apps, drivers, models and agents, with a manifest of permissions **Format, check and start with the declared rights done (`kernel/pkg.p`, `tools/mkpkg.py`, [SECURITY.md](SECURITY.md)); installing a package from files or the network is still to come.** | a changed byte, a wrong signature and an undeclared permission are each refused | L |
-| 5.12 | Modules loaded and removed while running, through one versioned interface | load, use and remove a driver without a restart | L |
+| 5.12 | Modules loaded and removed while running, through one versioned interface **Done for the network's driver (`kernel/mod.p`, `tests/test_modules.py`, `tests/test_os_modules.py`, [MODULES.md](MODULES.md)). The other drivers follow as they leave the kernel.** | load, use and remove a driver without a restart | L |
 | 5.13 | An agent-drafted driver goes the whole path in the OS | Sparkplug drafts, Gremlin gates, Hugo approves, it runs from the trial slot, and rolls back on failure | M |
 | 5.14 | `pc` runs inside NeOS | NeOS compiles a program, then its own kernel, to the same bytes as the build machine | L |
 
