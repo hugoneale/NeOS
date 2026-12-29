@@ -939,3 +939,4 @@ CI_T_UNSURE0|the Coordinator knows no job for that, so nothing was started. `cir
 CI_T_NONE|no job has run yet
 CI_T_STEP|step
 CI_T_OF|of
+SVC_FAIL|Ending the network service and leaving it down, as after five ends in a minute.

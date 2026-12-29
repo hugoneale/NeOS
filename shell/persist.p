@@ -1150,6 +1150,37 @@ fn snd_tick !hw
 endfn
 
 static PSG 8
+; what the agents work on is the system's own: every service the kernel has, with its state and how often it was started
+; again, goes to the table Wrench reads; a restart Wrench asked for (through the harness, after its gate) is done here
+fn pst_agents !hw
+  h = call agx_have
+  if eq h 0
+    ret
+  end
+  for s 0 SVC_MAX
+    st = call sv_get s SV_STATE
+    if ne st SS_NONE
+      v = 0
+      if eq st SS_RUN
+        v = 1
+      end
+      if eq st SS_FAILED
+        v = 2
+      end
+      nm = call sv_get s SV_NAME
+      r = call sv_get s SV_RESTARTS
+      call aw_svc_feed s nm v r
+      w = call aw_svc_want s
+      if ne w 0
+        ok = call svc_revive s
+        outb 0xe9 60
+        ok = add ok 114
+        outb 0xe9 ok
+      end
+    end
+  end
+endfn
+
 fn pst_tick !hw
   call sys_read
   call rpt_tick
@@ -1160,6 +1191,17 @@ fn pst_tick !hw
   call vega_clock rt
   call agx_reflex
   call agx_lmlog
+  mk = call agc_marks
+  sh = 56
+  while ge sh 0
+    c = shr mk sh
+    c = and c 255
+    if ne c 0
+      outb 0xe9 60
+      outb 0xe9 c
+    end
+    sh = sub sh 8
+  end
   ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
   w = static PSG
   t = call gget G_STAGE
@@ -1215,6 +1257,16 @@ fn pst_tick !hw
     outb 0xe9 75
     call sys_set SYS_SVCKILL 0
   end
+  if eq u 4
+    ; and left down, as after five ends in a minute
+    sv = call svc_find 0x74656e
+    if ge sv 0
+      call svc_fail sv
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+  end
+  call pst_agents
   ; someone asked for the network's driver to be taken out (1) or loaded (2) while the system runs ('M' and what came of it)
   u = call sys_get SYS_MODCMD
   if eq u 1

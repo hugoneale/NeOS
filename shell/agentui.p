@@ -798,6 +798,7 @@ fn agc_ask text:buf -> i64
   if eq r 0
     call ar_note_asked
     st64 u 19 1
+    call agc_mark 63
     v = ld64 u 22
     v = add v 1
     st64 u 22 v
@@ -926,10 +927,34 @@ fn agc_model_ms -> i64
 endfn
 
 ; once a shell tick: the circuit's next step, when nothing else is under way
+; marks for the tests that drive the booted system: a circuit's state when it changes (its digit) and '?' when the router
+; asks back. They wait here, eight at most, until the system's tick writes them to the debug console
+fn agc_mark c:i64
+  u = static AGU
+  w = ld64 u 24
+  w = shl w 8
+  w = or w c
+  st64 u 24 w
+endfn
+
+; the marks that wait, oldest in the highest byte, and none wait after this
+fn agc_marks -> i64
+  u = static AGU
+  w = ld64 u 24
+  st64 u 24 0
+  ret w
+endfn
+
 fn agc_pump
   u = static AGU
   st = call ac_state
   x = static AGX
+  w = ld64 u 23
+  if ne w st
+    st64 u 23 st
+    w = add 48 st
+    call agc_mark w
+  end
   if eq st ACT_MODEL
     d = call aglm_say_poll
     if ne d 0

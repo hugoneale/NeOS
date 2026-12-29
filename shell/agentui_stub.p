@@ -162,3 +162,11 @@ endfn
 fn agc_pick1 c1:i64 -> i64
   ret 1
 endfn
+fn aw_svc_feed i:i64 w0:i64 state:i64 restarts:i64
+endfn
+fn aw_svc_want i:i64 -> i64
+  ret 0
+endfn
+fn agc_marks -> i64
+  ret 0
+endfn

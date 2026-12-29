@@ -29,7 +29,7 @@ MSG = [
  # prompt pieces
  ("PR_HEAD", "You are "), ("PR_ROLE", ", an agent in NeOS. You can only act by calling one tool. Read the request, pick the one tool below whose description fits it best, and answer with exactly one line: TOOL name number. Tools:"),
  ("PR_TOOL", "TOOL "), ("PR_TASK", "Task: "),
- ("PR_SAY", ", an agent in NeOS. Below is a report from one of your tools. Tell the user what it means in two short plain sentences. Say nothing that is not in the report."),
+ ("PR_SAY", ", an agent in NeOS. Below is a report from one of your tools. Tell the user what it means in two short plain sentences. Say nothing that is not in the report."), ("R_RESTARTASK", "asked the system to start service "), ("R_NOLIMIT", ", no limit set"),
  # what each agent's Run button asks it (shell/agentui.p): the language model chooses the tool for it, the fixed steps are the fallback
  ("Q_QUACK", "Look at the last crash and tell me what went wrong."), ("Q_GREMLIN", "Run all the self tests."), ("Q_WRENCH", "Show me the system services."),
  ("Q_HERALD", "Give me today's brief."), ("Q_KESTREL", "Explain what is wrong with driver 1."),

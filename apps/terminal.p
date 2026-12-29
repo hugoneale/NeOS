@@ -938,6 +938,11 @@ fn term_services win:i64 in:buf
         ret
       end
     end
+    if in[targ_s(1)] == 102
+      sys_set(SYS_SVCKILL, 4)
+      term_say(win, AT_SVC_FAIL, 3)
+      ret
+    end
     sys_set(SYS_SVCKILL, 1)
     term_say(win, AT_SVC_CRASH, 3)
     ret

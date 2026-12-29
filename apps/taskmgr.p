@@ -705,6 +705,13 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   ; the jobs
   nc = agc_count()
   sel = as_get(win, K_CSEL)
+  ; the list follows the job that runs, so that it stays shown when it ends
+  if busy != 0
+    if sel != act
+      as_set(win, K_CSEL, act)
+    end
+    sel = act
+  end
   rows = 0
   for c 0 nc
     if agc_steps(c) != 0
@@ -733,11 +740,8 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   if as_get(win, K_CMSG) != 0
     dk(F_SMALL, bx, by + 44, AT_CI_NOSTART, pu_ink(PU_ROSE))
   end
-  ; the diagram: the job that runs, or the one picked in the list
+  ; the diagram: the job that runs (the list follows it, so it stays shown when it ends), or the one picked in the list
   show = sel
-  if busy != 0
-    show = act
-  end
   live = 0
   if show == act
     live = 1
