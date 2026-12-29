@@ -87,7 +87,14 @@ fn svc_start s:i64 -> i64 !hw
     st64 t i 0
   end
   img = call sv_get s SV_IMG
-  n = call svc_load img t
+  n = 0
+  if ge img MOD_IMG0
+    ; a module: its image is not part of the system image (kernel/mod.p)
+    mi = sub img MOD_IMG0
+    n = call mod_image mi t
+  else
+    n = call svc_load img t
+  end
   pid = call proc_create_img n -1
   if ge pid 0
     cls = call sv_get s SV_CLASS
@@ -266,11 +273,20 @@ fn svc_check -> i64 !hw
           ; the old process has to be gone before its pid and its device are free
           call proc_wait pid 50
           call sched_sleep 2
-          r = call sv_get s SV_RESTARTS
-          r = add r 1
-          call sv_set s SV_RESTARTS r
-          p = call svc_start s
-          n = add n 1
+          ; a module may have been taken out meanwhile (mod_unload): only what is still this service is started again
+          f2 = call irq_save
+          st2 = call sv_get s SV_STATE
+          p2 = call sv_get s SV_PID
+          if eq st2 SS_RUN
+            if eq p2 pid
+              r = call sv_get s SV_RESTARTS
+              r = add r 1
+              call sv_set s SV_RESTARTS r
+              p = call svc_start s
+              n = add n 1
+            end
+          end
+          call irq_restore f2
         end
       end
     end
