@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""media/snd.p, flac.p, mp3.p (the sound decoders) compiled for Linux, against files ffmpeg writes and what ffmpeg makes of them.
+WAV and FLAC must come out bit for bit; MP3 within one step of 65536 of ffmpeg's decoder. Then names and covers, places in the middle of
+a file, and hundreds of damaged files, which must end in an error or in sound, never in a fault or an endless loop.
+Run: python3 tests/test_sound_files.py   (needs ffmpeg, as tools/setup.sh installs it)"""
+import io, os, random, struct, subprocess, sys, tempfile
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sound_host import build, decode, ffmpeg, wav, music
+
+exe = build(); tmp = tempfile.mkdtemp(); fails = 0
+def check(ok, what):
+    global fails
+    print(('PASS ' if ok else 'FAIL ') + what); fails += not ok
+
+def enc(a, rate, args, ext, extra_in=()):
+    """a sound packed by ffmpeg into a file it can go back in to finish (the count of frames is written last)"""
+    src = os.path.join(tmp, 'in.wav'); out = os.path.join(tmp, 'out.' + ext)
+    open(src, 'wb').write(wav(a, rate))
+    ffmpeg(['-i', src, *extra_in, *args, out])
+    return open(out, 'rb').read()
+def ref(data, ch, fmt=None):
+    """what ffmpeg hears in a file"""
+    p = os.path.join(tmp, 'ref.bin'); open(p, 'wb').write(data)
+    a = np.frombuffer(ffmpeg((['-f', fmt] if fmt else []) + ['-i', p, '-f', 's16le', '-'], None), '<i2').astype(int)
+    return a.reshape(-1, ch) if ch == 2 else a
+def same(s, want):
+    return s is not None and s.kind != 0 and s.pcm.shape == want.shape and (s.pcm == want).all()
+
+st = music(2.5, 44100); mono = music(2.5, 44100, 1)[:, 0]
+
+# ---- WAV ----
+s = decode(exe, wav(st, 44100))
+check(same(s, st) and (s.kind, s.rate, s.ch, s.total, s.bits) == (1, 44100, 2, len(st), 16), 'WAV 16 bits stereo, bit for bit')
+check(same(decode(exe, wav(mono, 22050)), mono), 'WAV 16 bits mono')
+check(same(decode(exe, wav(st >> 8, 8000, 1)), (st >> 8) << 8), 'WAV 8 bits')
+check(same(decode(exe, wav(st * 256 + 77, 48000, 3)), st), 'WAV 24 bits, the top 16 heard')
+check(same(decode(exe, wav(st * 65536 + 4242, 96000, 4)), st), 'WAV 32 bits')
+for codec, name, tol in (('pcm_f32le', 'floating point of 32 bits', 1), ('pcm_f64le', 'floating point of 64 bits', 1), ('pcm_alaw', 'A-law', 0), ('pcm_mulaw', 'mu-law', 0)):
+    d = enc(st, 44100, ['-c:a', codec], 'wav'); s = decode(exe, d); r = ref(d, 2)
+    check(s is not None and s.pcm.shape == r.shape and abs(s.pcm - r).max() <= tol, 'WAV ' + name)
+six = np.stack([music(0.5, 48000, 1, k)[:, 0] // 2 for k in range(6)], -1)
+d = enc(six, 48000, ['-c:a', 'pcm_s16le'], 'wav'); s = decode(exe, d)
+fold = np.stack([np.clip((six[:, 0] * 256 + (six[:, 2] + six[:, 4]) * 181) >> 8, -32768, 32767), np.clip((six[:, 1] * 256 + (six[:, 2] + six[:, 5]) * 181) >> 8, -32768, 32767)], -1)
+check(same(s, fold) and s.srcch == 6 and s.ch == 2, 'WAV of six channels folded to two')
+info = b'INFO' + b''.join(k + struct.pack('<I', len(v)) + v + bytes(len(v) & 1) for k, v in ((b'INAM', b'Night Drive\0'), (b'IART', b'Caf\xc3\xa9 Tacvba'), (b'IPRD', b'Rev\xc3\xa9s ')))
+w = wav(st[:1000], 44100); w = w[:4] + struct.pack('<I', len(w) - 8 + 8 + len(info)) + w[8:] + b'LIST' + struct.pack('<I', len(info)) + info
+s = decode(exe, w)
+check(same(s, st[:1000]) and (s.title, s.artist, s.album) == ('Night Drive', 'Café Tacvba', 'Revés'), 'WAV names after the sound')
+s = decode(exe, wav(st, 44100), 50000)
+check(s.at == 50000 and (s.pcm == st[50000:]).all(), 'WAV from a place in the middle')
+w = wav(st, 44100); w = w[:40] + struct.pack('<I', 0) + w[44:]
+check(same(decode(exe, w), st), 'WAV that does not say how long it is')
+
+# ---- FLAC ----
+def flac(a, rate, *args, fmt='s16'):
+    return enc(a, rate, ['-c:a', 'flac', '-sample_fmt', fmt, *args], 'flac')
+d = flac(st, 44100); s = decode(exe, d)
+check(same(s, st) and (s.kind, s.rate, s.ch, s.total, s.bits) == (2, 44100, 2, len(st), 16), 'FLAC 16 bits stereo, bit for bit')
+check(same(decode(exe, flac(mono, 32000)), mono), 'FLAC mono')
+for lvl in (0, 8, 12):
+    check(same(decode(exe, flac(st, 44100, '-compression_level', str(lvl))), st), 'FLAC packed at level %d' % lvl)
+for extra, name in ((['-lpc_type', 'none'], 'constant and verbatim blocks only'), (['-lpc_type', 'fixed'], 'fixed predictors'), (['-lpc_type', 'cholesky', '-max_prediction_order', '32', '-min_prediction_order', '20', '-compression_level', '12'], 'prediction of order 20 to 32'),
+                    (['-frame_size', '192'], 'blocks of 192'), (['-frame_size', '16384'], 'blocks of 16384'), (['-ch_mode', 'indep'], 'channels on their own'), (['-ch_mode', 'left_side'], 'left and difference'),
+                    (['-ch_mode', 'right_side'], 'difference and right'), (['-ch_mode', 'mid_side'], 'sum and difference')):
+    check(same(decode(exe, flac(st, 44100, *extra)), st), 'FLAC ' + name)
+quiet = np.concatenate([np.zeros((5000, 2), int), st[:9000], np.full((5000, 2), 1234), (st[:6000] >> 3) << 3])
+check(same(decode(exe, flac(quiet, 44100)), quiet), 'FLAC silence, one value held, and samples whose low bits are empty')
+rng = np.random.default_rng(3); noise = rng.integers(-32768, 32768, (20000, 2))
+check(same(decode(exe, flac(noise, 44100, '-compression_level', '8')), noise), 'FLAC noise (the codes with an escape)')
+big = st * 256 + (st & 255)
+src = os.path.join(tmp, 'in24.wav'); open(src, 'wb').write(wav(big, 96000, 3)); out = os.path.join(tmp, 'o24.flac')
+ffmpeg(['-i', src, '-c:a', 'flac', '-sample_fmt', 's32', '-bits_per_raw_sample', '24', out]); s = decode(exe, open(out, 'rb').read())
+check(same(s, st) and s.bits == 24 and s.rate == 96000, 'FLAC 24 bits at 96 kHz, the top 16 heard')
+d = enc(six, 48000, ['-c:a', 'flac'], 'flac'); s = decode(exe, d)
+check(same(s, fold) and s.srcch == 6, 'FLAC of six channels folded to two')
+long = music(20, 44100, 2, 4); d = flac(long, 44100)
+ok = True
+for f in (0, 1, 4095, 4096, 300000, 441000, len(long) - 10, len(long)):
+    s = decode(exe, d, f, 3)
+    ok &= s is not None and s.at <= f and f - s.at < 4608 and (s.pcm == long[s.at:s.at + len(s.pcm)]).all() and (len(s.pcm) > 0 or f == len(long))
+check(ok, 'FLAC from eight places in a file: the block that holds the frame, and the right sound')
+png = os.path.join(tmp, 'c.png')
+ffmpeg(['-f', 'lavfi', '-i', 'color=c=red:s=64x64', '-frames:v', '1', png]); pic = open(png, 'rb').read()
+d = enc(st[:20000], 44100, ['-map', '0:a', '-map', '1:v', '-c:a', 'flac', '-c:v', 'copy', '-disposition:v', 'attached_pic', '-metadata', 'title=Blue in Green', '-metadata', 'artist=Björk', '-metadata', 'album=夜の歌'], 'flac', ['-i', png])
+s = decode(exe, d)
+check(same(s, st[:20000]) and (s.title, s.artist, s.album) == ('Blue in Green', 'Björk', '夜の歌'), 'FLAC names in any script')
+check(s.artn == len(pic) and d[s.art:s.art + s.artn] == pic, 'FLAC cover picture found')
+check(same(decode(exe, b'ID3\x04\0\0\0\0\0\x0a' + bytes(10) + flac(mono, 32000)), mono), 'FLAC behind an ID3 tag')
+
+# ---- MPEG audio ----
+def near(s, r, tol=1):
+    return s is not None and s.kind == 3 and s.pcm.shape == r.shape and abs(s.pcm - r).max() <= tol
+def mp3(a, rate, *args):
+    return enc(a, rate, ['-c:a', 'libmp3lame', *args], 'mp3')
+for args, name in ((['-b:a', '128k'], '128 kbit/s'), (['-b:a', '320k'], '320 kbit/s'), (['-b:a', '48k'], '48 kbit/s'), (['-q:a', '2'], 'changing bitrate'), (['-q:a', '9'], 'changing bitrate, smallest'),
+                   (['-b:a', '128k', '-joint_stereo', '0'], 'two channels on their own')):
+    d = mp3(st, 44100, *args); s = decode(exe, d); r = ref(d, 2)
+    check(near(s, r) and s.total == len(r) and abs(len(r) - len(st)) < 2, 'MP3 %s: as ffmpeg hears it, and as long as before packing' % name)
+d = mp3(mono, 44100, '-b:a', '64k'); check(near(decode(exe, d), ref(d, 1)), 'MP3 mono')
+for rate, name in ((48000, 'MPEG-1 at 48 kHz'), (32000, 'MPEG-1 at 32 kHz'), (24000, 'MPEG-2 at 24 kHz'), (22050, 'MPEG-2 at 22.05 kHz'), (16000, 'MPEG-2 at 16 kHz'), (12000, 'MPEG-2.5 at 12 kHz'), (11025, 'MPEG-2.5 at 11.025 kHz'), (8000, 'MPEG-2.5 at 8 kHz')):
+    a = music(2, rate); d = mp3(a, rate, '-b:a', '32k' if rate < 16000 else '64k'); s = decode(exe, d)
+    check(near(s, ref(d, 2)) and s.rate == rate, 'MP3 ' + name)
+click = np.zeros((44100, 2), int); click[::3000] = 20000; click[1::3000] = -20000; click += music(1, 44100) // 8
+d = mp3(click, 44100, '-b:a', '128k'); check(near(decode(exe, d), ref(d, 2)), 'MP3 with clicks (short blocks)')
+raw = ffmpeg(['-f', 'wav', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], wav(st, 44100)); s = decode(exe, raw); r = ref(raw, 2, 'mp3')
+check(near(s, r) and abs(s.total - len(r)) < 1200, 'MP3 with no note from the encoder: length worked out from the bitrate (%d for %d)' % (s.total if s else 0, len(r)))
+for codec, ext, args, name in (('mp2', 'mp2', ['-b:a', '192k'], 'layer 2'), ('mp2', 'mp2', ['-b:a', '48k', '-ac', '1'], 'layer 2 mono at a low bitrate'), ('mp2', 'mp2', ['-b:a', '64k', '-ar', '22050'], 'layer 2 of MPEG-2')):
+    d = enc(st, 44100, ['-c:a', codec, *args], ext); ch = 1 if '-ac' in args else 2; s = decode(exe, d)
+    check(near(s, ref(d, ch)), 'MPEG audio ' + name)
+for v in ('3', '4'):
+    d = enc(st[:30000], 44100, ['-map', '0:a', '-map', '1:v', '-c:a', 'libmp3lame', '-c:v', 'copy', '-id3v2_version', v, '-write_id3v1', '1', '-metadata', 'title=Blue in Green', '-metadata', 'artist=Björk', '-metadata', 'album=夜の歌'], 'mp3', ['-i', png])
+    s = decode(exe, d)
+    check(near(s, ref(d, 2)) and (s.title, s.artist, s.album) == ('Blue in Green', 'Björk', '夜の歌') and d[s.art:s.art + s.artn] == pic, 'MP3 names and cover from an ID3 2.%s tag' % v)
+old = raw + b'TAG' + b'Old Song'.ljust(30, b'\0') + b'Old Singer'.ljust(30) + b'Old Record'.ljust(30, b'\0') + bytes(35)
+s = decode(exe, old); check(s is not None and (s.title, s.artist, s.album) == ('Old Song', 'Old Singer', 'Old Record') and len(s.pcm) == len(r), 'MP3 names from the old tag at the end, which is not played')
+d = mp3(long, 44100, '-b:a', '128k'); whole = decode(exe, d).pcm; ok = True; worst = 0
+for f in (0, 1000, 44100, 300000, 600000, len(long) - 3000):
+    s = decode(exe, d, f, 4)
+    if s is None or s.at > f or f - s.at > 1152 or len(s.pcm) < 1152: ok = False; continue
+    # the frame is known to a 26th of a second: find where what is heard lies in the whole, and it must be the same sound there
+    best = min(range(-2304, 2305, 1152), key=lambda k: abs(whole[max(0, s.at + k):max(0, s.at + k) + 1152] - s.pcm[:1152]).mean() if s.at + k >= 0 else 1e9)
+    part = whole[s.at + best:s.at + best + len(s.pcm)]; worst = max(worst, abs(best)); good = len(part) > 1000 and abs(part - s.pcm[:len(part)]).max() <= 1; ok &= good
+check(ok, 'MP3 from six places in a file: the same sound as playing through, at most %d frames from where it says' % worst)
+
+# ---- what is not sound, and damage ----
+check(decode(exe, b'hello there, this is not a sound file at all. ' * 400).kind == 0, 'a text file is refused')
+check(decode(exe, bytes(100000)).kind == 0, 'a file of zeros is refused')
+check(decode(exe, b'').kind == 0 and decode(exe, b'RIFF').kind == 0 and decode(exe, b'fLaC\0\0').kind == 0, 'files of a few bytes are refused')
+random.seed(7); short = music(0.4, 44100); faults = []; kinds = {}
+seeds = [wav(short, 44100), flac(short, 44100), flac(short, 44100, '-compression_level', '12'), mp3(short, 44100, '-b:a', '96k'), mp3(short, 22050, '-q:a', '5'), enc(short, 44100, ['-c:a', 'mp2'], 'mp2')]
+for i in range(600):
+    d = bytearray(seeds[i % len(seeds)]); how = i % 3
+    if how == 0:
+        for _ in range(random.randint(1, 6)): d[random.randrange(len(d))] = random.randrange(256)
+    elif how == 1: d = d[:random.randrange(1, len(d))]
+    else:
+        at = random.randrange(len(d)); n = random.randint(1, 60); d[at:at + n] = random.randbytes(n)
+    try:
+        s = decode(exe, bytes(d), random.choice((-1, -1, 3000, 15000)), timeout=20); rc = 'fault' if s is None else ('sound' if s.kind else 'refused')
+    except subprocess.TimeoutExpired: rc = 'endless'
+    kinds[rc] = kinds.get(rc, 0) + 1
+    if rc in ('fault', 'endless'): faults.append((i, rc))
+check(not faults, '600 damaged files: %s' % kinds + (' %s' % faults[:8] if faults else ''))
+sys.exit(1 if fails else 0)
