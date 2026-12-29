@@ -108,7 +108,7 @@ fn lc_sync
   s = static LCS
   a = th_acc0()
   h = lc_home()
-  k = (a | (h << 24)) + 1
+  k = (a | (h << 24) | (imin(ss_get(S_DARK), 1) << 48)) + 1
   if s.u64[4] == k
     ret
   end
@@ -128,6 +128,7 @@ fn lc_sync
   c0 = imax(gns(1), 1)
   gn_lch(a)
   s.u64[5] = (gns(2) - h0 + 360) % 360
+  s.u64[14] = gns(2)
   s.u64[6] = clamp(gns(1) * 256 / c0, 24, 400)
   if gns(1) < 12
     ; a grey accent has no hue of its own to turn to
@@ -179,7 +180,17 @@ fn lc_tint c:i64 -> i64
     ret v
   end
   gn_lch(c)
-  v = gn_fit(gns(0), gns(1) * s.u64[6] / 256, (gns(2) + s.u64[5]) % 360)
+  hue = (gns(2) + s.u64[5]) % 360
+  if ss_get(S_DARK) != 0
+    if s.u64[5] != 0
+      if gns(1) < 60
+        ; dark glass and its lines are nearly grey and lie a little beside the theme's accent. Turned along they would lie as far
+        ; beside the new one, and a blue desktop would have green glass: here they take the accent's own hue
+        hue = s.u64[14]
+      end
+    end
+  end
+  v = gn_fit(gns(0), gns(1) * s.u64[6] / 256, hue)
   lc_keep(c + 1, v)
   ret v
 endfn

@@ -265,8 +265,8 @@ fn lv_still
         n = hash(x, y) & 255
         s.u32[k] = (62016 + 2611 * v / 65536 + n) >> 8 << 16 | (53530 + 8486 * v / 65536 + n) >> 8 << 8 | (52877 + 8486 * v / 65536 + n) >> 8
         if night != 0
-          ; the same room at night: the soft light is a dim glow on a dark wall
-          s.u32[k] = (3584 + 5632 * v / 65536 + n) >> 8 << 16 | (2560 + 3840 * v / 65536 + n) >> 8 << 8 | (3072 + 4608 * v / 65536 + n) >> 8
+          ; the same room at night: the soft light is a dim glow on a dark wall, in the hue of the soda so that both turn together
+          s.u32[k] = (3584 + 5632 * v / 65536 + n) >> 8 << 16 | (2560 + 3840 * v / 65536 + n) >> 8 << 8 | (2688 + 4032 * v / 65536 + n) >> 8
         end
       end
     end
