@@ -9,13 +9,15 @@ tools/build-iso.sh                        # build/neos.iso: live NeOS, installer
 qemu-system-x86_64 -machine q35 -m 1024 -cdrom build/neos.iso -boot d -drive file=disk.img,format=raw,if=virtio   # truncate -s 2G disk.img
 tests/test_install.py all                 # installs onto virtio, AHCI, NVMe and IDE disks and boots each result on BIOS and UEFI
 tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmware
+tests/test_install.py usb --stick         # started from a USB stick, installs onto a second USB drive and starts NeOS from it
 ```
 
 ## What you do
 
 1. Choose **Install NeOS to a disk** in the boot menu (on BIOS and on UEFI firmware; Secure Boot has to be off while installing, and can be
    turned on afterwards with NeOS's own certificate: [SECURITY.md](SECURITY.md)).
-2. Pick a disk. The installer lists virtio, SATA (AHCI), NVMe and IDE disks of at least 64 MiB. The disc you booted from is not listed.
+2. Pick a disk. The installer lists SATA (AHCI), NVMe, IDE and virtio disks and USB drives (sticks, disks in a USB case, cards in a
+   USB reader) of at least 64 MiB. The disc or stick you started from is not listed, and neither is a card that cannot be written.
 3. Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
    On a disk that already holds NeOS you can type `REPAIR` instead: the system is written again and your files, password and account are
    kept ([SECURITY.md](SECURITY.md)). The next two questions are then not asked.
@@ -77,7 +79,10 @@ with mtools, and then boots the installed disk in QEMU: GRUB, NeBoot, a refused 
 - On UEFI firmware whose picture is smaller than 800 x 600 the installer stays dark (the serial port still works).
 - Whole-disk install only: no dual boot, no resize, no choosing partition sizes. The installer seals NeBoot's 4096-sector volume; NeOS extends it to the
   end of the partition at its first start.
-- Disks only if the kernel has a driver: no USB sticks or SD cards, IDE up to 2^48 sectors, virtio/AHCI/NVMe as in [STORAGE.md](STORAGE.md).
+- Disks only if the kernel has a driver: IDE up to 2^48 sectors, virtio/AHCI/NVMe as in [STORAGE.md](STORAGE.md), USB drives as in
+  [USB.md](USB.md). An SD card works in a USB reader; the card slot built into a laptop is usually not one and has no driver yet.
+- A PC only starts from a USB drive when its firmware is told to (the boot menu key, or the boot order). When the PC's own disk
+  holds NeOS as well, NeOS uses that one.
 - GRUB is the boot loader on disk (as on the ISO); a P-Type loader is future work.
 - Wipe-after-N and owner-armed are recorded, not enforced (see above).
 - Real hardware is untested; everything here is QEMU.

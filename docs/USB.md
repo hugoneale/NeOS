@@ -10,7 +10,7 @@ to scan code table and the sample descriptors, and `strings_usb.txt`, which `gen
 | `kernel/xhci.p` | xHCI host controllers (up to four): firmware handoff, reset, device context array (with scratchpad buffers), command ring, event ring, TRB rings with link TRBs and cycle bits, control transfers, doorbells, polled events |
 | `kernel/usb.p` | hubs, plugging in and out, port reset, Enable Slot, Address Device, endpoint 0 packet size fix (Evaluate Context), descriptor walk, Configure Endpoint, HID interrupt endpoints kept armed |
 | `kernel/hid.p` | report descriptor parser and report decoding (below) |
-| `kernel/usbms.p` | Bulk-Only Transport mass storage: TEST UNIT READY, READ CAPACITY (10), READ (10), WRITE (10) |
+| `kernel/usbms.p` | USB drives (below): Bulk-Only Transport, the SCSI commands a disk needs, logical units, the table of drives and their rows in the block table |
 | `kernel/ktest4.p` | boot tests: parser on synthetic descriptors and reports (no hardware needed), xHCI bring-up, enumeration, storage read/write |
 
 ## What the services see
@@ -30,8 +30,33 @@ to scan code table and the sample descriptors, and `strings_usb.txt`, which `gen
 (relative: signed 16-bit deltas, y down; absolute: 0..32767), 48-55 wheel (signed, positive up). It returns -1 when
 empty. A poller thread (`usb_poll_thread`, high priority class) reads the event ring every tick.
 
-Mass storage for the rest of the kernel: `usb_blk_sectors`, `usb_blk_read lba n pa`, `usb_blk_write lba n pa`
-(n up to 8 sectors, `pa` a physical address). The file system thread can wrap these as a block device.
+## USB drives
+
+A stick, a disk in a USB case and a card in a USB reader are **drives like any other**: each one is a row of kind 7 in the block
+table (`kernel/blk.p`), so everything that works on a disk works on them. NeOS can be **installed on one** ([INSTALL.md](INSTALL.md)),
+**started from one** on BIOS and UEFI, keeps its sealed volume and files there, and takes a signed update package from one.
+
+* **What is a drive.** One logical unit of a device that holds a medium of 512-byte blocks. A stick has one; a card reader has one
+  for each slot (`Get Max LUN`). A slot without a card is asked again once a second, so a card put in later becomes a drive then.
+  CD drives and blocks of another size are passed over.
+* **Commands.** INQUIRY, TEST UNIT READY, REQUEST SENSE, READ CAPACITY (10), MODE SENSE (6), READ (10), WRITE (10), SYNCHRONIZE
+  CACHE (10); eight blocks a command, which is one block of NeFS. `blk_flush` reaches the stick's own memory.
+* **Slow and stubborn devices.** At start a drive gets three seconds to say it is ready. A command may take ten seconds. A refused
+  command is followed by REQUEST SENSE, as many sticks will not go on without it. A transport that went wrong gets the reset the
+  standard asks for (the class request, then both endpoints cleared), and a read or write is tried three times.
+* **Read-only.** A card with its switch at "lock" says so (MODE SENSE, or the refusal of a write): writes come back as -30.
+* **Pulled out.** The drive keeps its row. Whoever is in the middle of a read or write waits there, for up to 15 seconds. A drive
+  that comes back, in any socket, is taken for the same one only when it has the same size and the same first sector; the caller
+  then goes on and has only seen a pause. Another stick is another drive, and the old row answers -19 from then on. The same
+  holds for a card taken out of its reader.
+* **In the installer** a drive that cannot be written is not offered, and neither is the stick the installer was started from (a
+  drive that holds a disc image).
+
+`usb_blk_sectors`, `usb_blk_read lba n pa` and `usb_blk_write lba n pa` still reach the first drive at physical addresses; the
+kernel's own tests use them.
+
+**Where it runs.** In the kernel, with the rest of USB: the controllers are not a service yet ([SERVICES.md](SERVICES.md)). What is on
+a NeOS drive is sealed before it gets here, as with the disk service.
 
 ## Tests
 
@@ -41,6 +66,14 @@ checks: enumeration of each device, the parser and decoders for keyboard, mouse,
 with no USB controller, and real key, mouse and tablet events injected over QMP arriving through the xHCI interrupt
 endpoints, more than 255 reports from one device, so that a transfer ring wraps, and a keyboard behind two hubs: typed on, pulled out with a key held, another plugged in. QEMU has no touchpad model, so the touchpad is tested with a Precision Touchpad-style descriptor and
 reports built in `ktest4.p`.
+
+`python3 tests/test_usbdrive.py` is for drives while NeOS runs. The kernel writes and reads back every USB drive round after
+round, and the test pulls a stick out and puts it back in another socket (no round fails), puts a different stick of the same
+size in its place (a second drive; the first answers "gone"), plugs in a second stick and a third behind a hub, uses a reader
+with two slots of which one cannot be written, and takes a card out of its slot and puts it back.
+`python3 tests/test_install.py usb --stick` starts the installer from a USB stick made from the ISO, installs on a second USB
+drive, and starts NeOS from that drive on BIOS and on UEFI. `python3 tests/test_update.py --usb` takes the update package from a
+USB stick.
 
 ## Hubs, several controllers, plugging in and out
 
@@ -63,8 +96,13 @@ reports built in `ktest4.p`.
 - EHCI, OHCI and UHCI controllers (PCs from before about 2012) have no driver.
 - Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause/PrintScreen) are not decoded.
   LED output reports (caps lock light) are not sent.
-- Mass storage is the first device found, 512-byte-class blocks, 8 blocks per command, no LUN selection, no write-protect check, and
-  no reset recovery of its own after a failed command.
+- USB drives: no drive of 2 TiB or more beyond its first 2 TiB (READ CAPACITY 16 and READ 16 are not sent), no blocks other than
+  512 bytes, no UAS (such a device is used through its Bulk-Only setting), eight drives at most, and no TRIM. When the same PC
+  holds NeOS on its own disk and on a USB drive, the disk wins. A stopped kernel leaves no record on a USB drive
+  ([REPORTS.md](REPORTS.md)). A stick's files cannot be opened in the Files app: NeFS on the sealed volume is the only file
+  system NeOS reads.
+- An SD card slot that is built into a laptop is usually not a USB reader (it is its own PCI device, SDHCI, or a Realtek or
+  similar chip) and has no driver. A card in a USB reader works.
 - At most 63 units, four controllers, 15 ports a hub. USB 3 hubs follow the same code but QEMU has none to test with.
 - xHCI controllers that need 64-bit context (CSZ = 1) are handled by `ctx_at`; this is untested (QEMU uses 32 bytes).
 - Nothing here is tested on real hardware yet. What a first start on a real PC needs: [REAL-PC.md](REAL-PC.md).
