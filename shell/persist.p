@@ -23,7 +23,11 @@ fn os_mod_cmd what:i64 -> i64 !hw
     if eq what 1
       r = call mod_unload m
     else
-      r = call mod_load m
+      ; not on a machine without the device: there is nothing for it to drive
+      w = call mod_wanted m
+      if ne w 0
+        r = call mod_load m
+      end
     end
   end
   v = 10

@@ -2,6 +2,7 @@
 
 A service is a program in ring 3, in its own address space, that owns one kind of device and answers requests for it. The kernel
 starts it from an image that came with the system, gives it exactly its device and its name, and starts it again when it ends.
+The network's is a module: loaded only when there is an adapter, and it can be taken out while NeOS runs ([MODULES.md](MODULES.md)).
 There are three. The network: the adapter's driver and the whole stack run in `svc/net.p`. The disk controllers: the drivers
 for virtio-blk, AHCI and NVMe run in `svc/disk.p`. The file system: NeFS, its journal and the calls on paths run in
 `svc/files.p`, which drives no device. While the system runs, the kernel's part in each is the client that asks.

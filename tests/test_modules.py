@@ -8,13 +8,13 @@ module in, start it because the machine has an adapter, lease an address and ech
 then take it out and load it again three times with nothing left behind and nothing else stopping, forget it, and take it in again.
 The other packages must each be refused for its own reason: a changed signature, a changed payload, a heading changed after
 signing, somebody else's key, a module built for an interface this kernel does not have, a package that is no driver, one cut
-short, one whose payload is no program, and a second module of the same name. A driver for a device the machine does not have is
+short, one whose payload is no program, one that asks for a right only programs have, one with a name too long for a service, and a second module of the same name. A driver for a device the machine does not have is
 taken in and not started. A second boot without an adapter must start nothing.
 python3 tests/test_modules.py [adapter ...]"""
-import os, re, socket, subprocess, sys, threading
+import os, re, socket, subprocess, sys, threading, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import mkmod
+import mkpkg
 BIN = os.path.join(ROOT, 'build', 'neos.bin')
 OUT = os.path.join(ROOT, 'build', 'modtest')
 ADAPTERS = {'virtio': 'virtio-net-pci,disable-modern=on', 'e1000': 'e1000', 'e1000e': 'e1000e', 'rtl8139': 'rtl8139'}
@@ -27,6 +27,8 @@ def tcp_echo(srv):
                 if not d: break
                 c.sendall(d)
         except OSError: pass
+        # slow to close, as a busy server is: the next driver must not run into the connection the last one left behind
+        time.sleep(5)
         c.close()
     while True:
         try: c, _ = srv.accept()
@@ -43,25 +45,28 @@ def check(name, cond, detail=''):
 def flip(d, at):
     b = bytearray(d); b[at] ^= 1; return bytes(b)
 
+def driver(payload, name, cls, b=1, kind=2, **kw): return mkpkg.package(kind, name, payload, a=cls, b=b, **kw)
+
 def packages():
     """(file name, what it is, what mod_add must say: a number, or 'ok')"""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     net = open(os.path.join(ROOT, 'build', 'svc', 'net.bin'), 'rb').read()
     good = open(os.path.join(ROOT, 'build', 'mod', 'net.mod'), 'rb').read()
-    other = mkmod.package(net, 'net', 0x020000)
-    other = other[:192] + Ed25519PrivateKey.generate().sign(other[:192]) + other[256:]
+    other = driver(net, 'net', 0x020000, key=Ed25519PrivateKey.generate())
     rows = [
         ('net.mod', 'the network driver, signed', good, 'ok'),
         ('sig.mod', 'one bit of the signature changed', flip(good, 200), -2),
         ('payload.mod', 'one bit of the payload changed', flip(good, 5000), -3),
         ('head.mod', 'the class changed after signing', flip(good, 42), -2),
         ('other.mod', "signed with somebody else's key", other, -2),
-        ('iface.mod', 'built for interface 2', mkmod.package(net, 'net2', 0x020000, iface=2), -6),
-        ('app.mod', 'a signed package that is no driver', mkmod.package(net, 'app', 0, kind=1), -5),
-        ('radio.mod', 'a driver for a device this machine has not', mkmod.package(net, 'radio', 0x0d0000), 'ok'),
+        ('iface.mod', 'built for interface 2', driver(net, 'net2', 0x020000, b=2), -6),
+        ('app.mod', 'a signed package that is no driver', driver(net, 'app', 0, kind=1), -5),
+        ('radio.mod', 'a driver for a device this machine has not', driver(net, 'radio', 0x0d0000), 'ok'),
         ('short.mod', 'cut short', good[:3000], -1),
-        ('noprog.mod', 'signed, but the payload is no program', mkmod.package(bytes(range(200)), 'noprog', 0x020000), -8),
-        ('twice.mod', 'a second module called net', mkmod.package(net, 'net', 0x020000, version=2), -9),
+        ('noprog.mod', 'signed, but the payload is no program', driver(bytes(range(200)), 'noprog', 0x020000), -8),
+        ('rights.mod', 'a driver that asks for a right of programs', driver(net, 'rights', 0x020000, rights=2), -4),
+        ('long.mod', 'a name longer than a service can have', driver(net, 'networking', 0x020000), -4),
+        ('twice.mod', 'a second module called net', driver(net, 'net', 0x020000, version=2), -9),
     ]
     os.makedirs(OUT, exist_ok=True)
     for f, _, d, _ in rows: open(os.path.join(OUT, f), 'wb').write(d)

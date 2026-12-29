@@ -7,34 +7,19 @@
 ; calls 30 to 36 (kernel/udev.p) and links (kernel/umsg.p). It has a number, MOD_IFACE. A module says which number it was built
 ; for, and one that names a number this kernel does not speak is refused before a byte of it runs.
 ;
-; Whether a package is genuine is decided in one place, mod_verify. It is to become a call to the signed package check of roadmap
-; step 5.11 (pkg_check) as soon as that is in the tree; the heading it reads here has the layout agreed for that check.
+; Whether a package is genuine is decided by pkg_check (kernel/pkg.p), the one check for every kind of signed package.
 const MOD_MAX 8
 const MOD_IFACE 1
-const MOD_HEAD 256
 const MOD_BIG 262144
 ; a service whose image number is this or more is module (number - MOD_IMG0)
 const MOD_IMG0 64
-; refusals of mod_add; -1 to -4 are the package check's own
-const ME_FORM -1
-const ME_SIG -2
-const ME_HASH -3
-const ME_FIELD -4
+; refusals of mod_add; -1 to -4 are pkg_check's own (PKG_E_FORM, PKG_E_SIG, PKG_E_HASH, PKG_E_FIELD)
 const ME_KIND -5
 const ME_IFACE -6
 const ME_ROOM -7
 const ME_IMAGE -8
 const ME_NAME -9
 const ME_STATE -10
-; words of the heading
-const MH_KIND 1
-const MH_VER 2
-const MH_LEN 3
-const MH_RIGHTS 4
-const MH_A 5
-const MH_B 6
-const MH_ZERO 7
-const MH_NAME 8
 ; words of MDT, 16 for each module
 const MD_STATE 0
 const MD_ADDR 1
@@ -51,8 +36,8 @@ const MS_NONE 0
 const MS_KNOWN 1
 const MS_LOADED 2
 static MDT 1024
-static MDK 32
-static MDH 64
+; 1 while a package is being taken in: one at a time
+static MDL 8
 
 fn md_get m:i64 k:i64 -> i64
   b = static MDT
@@ -69,63 +54,15 @@ fn md_set m:i64 k:i64 v:i64
   st64 b i v
 endfn
 
-; is the package of n bytes at a genuine: 0, or ME_FORM (not a package, or its lengths do not fit), ME_SIG, ME_HASH, ME_FIELD.
-; The heading: 0 "NEOSPKG1", 8 kind (2 a driver), 16 version, 24 bytes of payload, 32 rights, 40 field a (for a driver the PCI class
-; as class*65536 + subclass*256 + interface), 48 field b (for a driver the interface number), 56 zero, 64 name, 96 folder,
-; 128 SHA-512 of the payload, 192 Ed25519 signature of bytes 0 to 191. The payload follows from byte 256.
-fn mod_verify a:i64 n:i64 -> i64 !hw
-  if ult n MOD_HEAD
-    ret ME_FORM
-  end
-  h = phys a MOD_HEAD
-  m = ld64 h 0
-  if ne m 0x31474b50534f454e
-    ret ME_FORM
-  end
-  len = ld64 h MH_LEN
-  if ugt len MOD_BIG
-    ret ME_FORM
-  end
-  t = add len MOD_HEAD
-  if ugt t n
-    ret ME_FORM
-  end
-  k = static MDK
-  call upd_pubkey k
-  ka = addr k
-  sa = add a 192
-  r = call ed25519_verify sa a 192 ka
-  if ne r 1
-    ret ME_SIG
-  end
-  o = static MDH
-  oa = addr o
-  pa = add a MOD_HEAD
-  call hash512 pa len oa
-  bad = 0
-  for i 0 8
-    j = add i 16
-    x = ld64 h j
-    y = ld64 o i
-    if ne x y
-      bad = 1
+; a row of the table nobody uses, or ME_ROOM
+fn mod_free_row -> i64
+  for m 0 MOD_MAX
+    st = call md_get m MD_STATE
+    if eq st MS_NONE
+      ret m
     end
   end
-  if ne bad 0
-    ret ME_HASH
-  end
-  z = ld64 h MH_ZERO
-  if ne z 0
-    ret ME_FIELD
-  end
-  kind = ld64 h MH_KIND
-  if eq kind 0
-    ret ME_FIELD
-  end
-  if ugt kind 4
-    ret ME_FIELD
-  end
-  ret 0
+  ret ME_ROOM
 endfn
 
 ; the module with this name, or -1
@@ -142,99 +79,121 @@ fn mod_find name:i64 -> i64
   ret -1
 endfn
 
-; take in the package of n bytes at a. Its bytes are copied, so where it came from can go. The module's number, or a refusal.
-; Nothing of it runs here
-fn mod_add a:i64 n:i64 -> i64 !hw
-  f = call irq_save
-  r = call mod_verify a n
-  if eq r 0
-    h = phys a MOD_HEAD
-    kind = ld64 h MH_KIND
-    ifv = ld64 h MH_B
-    name = ld64 h MH_NAME
-    len = ld64 h MH_LEN
-    cls = ld64 h MH_A
-    ver = ld64 h MH_VER
-    if ne kind 2
-      r = ME_KIND
-    end
-    if eq r 0
-      if eq ifv 0
-        r = ME_IFACE
-      end
-      if ugt ifv MOD_IFACE
-        r = ME_IFACE
-      end
-    end
-    if eq r 0
-      if eq name 0
-        r = ME_FIELD
-      end
-      if ugt cls 0xffffff
-        r = ME_FIELD
-      end
-    end
-    if eq r 0
-      ; the payload has to be a program for ring 3; proc_create_img looks at the rest of its header when it is started
-      if ult len 40
-        r = ME_IMAGE
-      else
-        pa = add a MOD_HEAD
-        p = phys pa 8
-        mg = ld32 p 0
-        if ne mg 0x5253554e
-          r = ME_IMAGE
-        end
-      end
-    end
-    if eq r 0
-      ; one module for a name, and never the name of a service the system brought along
-      x = call mod_find name
-      if ge x 0
-        r = ME_NAME
-      end
-      x = call svc_find name
-      if ge x 0
-        r = ME_NAME
-      end
-    end
-    if eq r 0
-      r = ME_ROOM
-      for m 0 MOD_MAX
-        st = call md_get m MD_STATE
-        if eq st MS_NONE
-          if lt r 0
-            r = m
-          end
-        end
-      end
-    end
-    if ge r 0
-      va = call kmalloc len
-      if eq va 0
-        r = ME_ROOM
-      else
-        src = add a MOD_HEAD
-        s = phys src len
-        d = phys va len
-        for i 0 len
-          c = ld8 s i
-          st8 d i c
-        end
-        for k 0 16
-          call md_set r k 0
-        end
-        call md_set r MD_ADDR va
-        call md_set r MD_LEN len
-        call md_set r MD_CLASS cls
-        call md_set r MD_IFACE ifv
-        call md_set r MD_VER ver
-        call md_set r MD_NAME name
-        call md_set r MD_STATE MS_KNOWN
-      end
+; may the genuine package b be a module here, and one that is not known yet? 0, or the refusal. pkg_check has passed it, so the
+; heading says what NeOS signed; whether that is a driver for this kernel is asked here
+fn mod_fits b:buf -> i64 !hw
+  x = call pkg_field b PKG_KIND
+  if ne x PKG_K_DRIVER
+    ret ME_KIND
+  end
+  x = call pkg_field b PKG_B
+  if eq x 0
+    ret ME_IFACE
+  end
+  if ugt x MOD_IFACE
+    ret ME_IFACE
+  end
+  ; the desktop's rights are for programs with a window; a service has none, so a driver that asks for one is a mistake
+  x = call pkg_field b PKG_RIGHTS
+  if ne x 0
+    ret PKG_E_FIELD
+  end
+  x = call pkg_field b PKG_A
+  if ugt x 0xffffff
+    ret PKG_E_FIELD
+  end
+  ; the name its service answers to has 1 to 8 letters
+  name = ld64 b 8
+  if eq name 0
+    ret PKG_E_FIELD
+  end
+  for i 9 12
+    x = ld64 b i
+    if ne x 0
+      ret PKG_E_FIELD
     end
   end
-  call irq_restore f
+  ; the payload has to be a program for ring 3; proc_create_img looks at the rest of its header when it is started
+  x = call pkg_field b PKG_LEN
+  if ult x 40
+    ret ME_IMAGE
+  end
+  x = ld32 b 64
+  if ne x 0x5253554e
+    ret ME_IMAGE
+  end
+  ; one module for a name, and never the name of a service the system brought along
+  x = call mod_find name
+  if ge x 0
+    ret ME_NAME
+  end
+  x = call svc_find name
+  if ge x 0
+    ret ME_NAME
+  end
+  ret 0
+endfn
+
+; take in the package of n bytes at a. The module's number, or a refusal. Nothing of it runs here.
+; It is copied first and the copy is what is checked and kept, so changing the original afterwards changes nothing. The check takes a
+; while and is done without the kernel's lock. It works in the static buffers of kernel/ed25519.p and sha.p, which TLS uses too: until
+; those have a lock of their own, this must not run at the same time as a TLS connection on another thread
+fn mod_add a:i64 n:i64 -> i64 !hw
+  if ult n PKG_HEAD
+    ret PKG_E_FORM
+  end
+  lim = add MOD_BIG PKG_HEAD
+  if ugt n lim
+    ret PKG_E_FORM
+  end
+  l = static MDL
+  loop
+    x = acas l 0 0 1
+    if eq x 0
+      break
+    end
+    call sched_sleep 1
+  end
+  va = call kmalloc n
+  r = ME_ROOM
+  if ne va 0
+    s = phys a n
+    d = phys va n
+    for i 0 n
+      c = ld8 s i
+      st8 d i c
+    end
+    r = call pkg_check d n
+    f = call irq_save
+    if eq r 0
+      r = call mod_fits d
+    end
+    if eq r 0
+      r = call mod_free_row
+    end
+    if ge r 0
+      for k 0 16
+        call md_set r k 0
+      end
+      call md_set r MD_ADDR va
+      x = call pkg_field d PKG_LEN
+      call md_set r MD_LEN x
+      x = call pkg_field d PKG_A
+      call md_set r MD_CLASS x
+      x = call pkg_field d PKG_B
+      call md_set r MD_IFACE x
+      x = call pkg_field d PKG_VER
+      call md_set r MD_VER x
+      x = ld64 d 8
+      call md_set r MD_NAME x
+      call md_set r MD_STATE MS_KNOWN
+    end
+    call irq_restore f
+    if lt r 0
+      call kfree va
+    end
+  end
+  x = acas l 0 1 0
   ret r
 endfn
 
@@ -254,6 +213,7 @@ fn mod_image m:i64 dst:buf -> i64 !hw
     ret len
   end
   va = call md_get m MD_ADDR
+  va = add va PKG_HEAD
   len = call md_get m MD_LEN
   s = phys va len
   for i 0 len
@@ -277,14 +237,7 @@ fn mod_builtin img:i64 cls:i64 name:i64 -> i64 !hw
     if ge x 0
       r = ME_NAME
     else
-      for m 0 MOD_MAX
-        st = call md_get m MD_STATE
-        if eq st MS_NONE
-          if lt r 0
-            r = m
-          end
-        end
-      end
+      r = call mod_free_row
     end
   end
   if ge r 0
@@ -424,41 +377,6 @@ fn mod_scan -> i64 !hw
         if ge p 0
           n = add n 1
         end
-      end
-    end
-  end
-  ret n
-endfn
-
-; is boot module i a package (it starts with the package's eight letters)
-fn mod_boot_is i:i64 -> i64 !hw
-  a = call mod_start i
-  e = call mod_end i
-  n = sub e a
-  if ult n MOD_HEAD
-    ret 0
-  end
-  h = phys a 8
-  m = ld64 h 0
-  if ne m 0x31474b50534f454e
-    ret 0
-  end
-  ret 1
-endfn
-
-; take in every package the boot loader handed over; how many were accepted
-fn mod_boot -> i64 !hw
-  c = call mod_count
-  n = 0
-  for i 0 c
-    x = call mod_boot_is i
-    if ne x 0
-      a = call mod_start i
-      e = call mod_end i
-      len = sub e a
-      r = call mod_add a len
-      if ge r 0
-        n = add n 1
       end
     end
   end

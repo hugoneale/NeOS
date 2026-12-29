@@ -34,6 +34,7 @@ jobs:
           - {name: speed, run: "python3 tests/test_latency.py"}
           - {name: rules, run: "python3 tests/test_rules.py"}
           - {name: services, run: "tools/build.sh && python3 tests/test_net.py && python3 tests/test_services.py && python3 tests/test_os_services.py"}
+          - {name: modules, run: "tools/build.sh && python3 tests/test_modules.py && python3 tests/test_os_modules.py"}
           - {name: reports, run: "python3 tests/test_reports.py"}
           # HTTPS: signatures, chains and roots, then real sites (the runner has a direct way to the internet), then fetch in the booted NeOS
           - {name: https, run: "tools/build.sh && python3 tests/test_tls.py && python3 tests/test_https.py && python3 tests/test_https_live.py --must && python3 tests/test_os_fetch.py"}

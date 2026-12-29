@@ -94,7 +94,6 @@ tlstest.p
 nettest.p
 netcli.p
 ktest8.p
-build/updkey.p
 mod.p
 ktest9.p
 hda.p

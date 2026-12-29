@@ -13,7 +13,8 @@ python3 kernel/gen_roots.py > build/rootsgen.p 2>/dev/null
 python3 kernel/gen_tlstest.py > build/tlsvec.p
 python3 tools/mkchime.py > build/chimegen.p
 python3 kernel/gen_smp.py > build/smpgen.p
-python3 tools/genupd.py > build/updkey.p
+python3 tools/genupd.py pkg > build/pkgkey.p
+python3 kernel/gen_pkgtest.py > build/pkgvec.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p

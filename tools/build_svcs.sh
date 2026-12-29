@@ -26,5 +26,5 @@ python3 svc/gen.py > build/svcgen.p
 mkdir -p build/mod
 grep -v '^#' svc/SVCS | while read name class srcs; do
   [ "$class" -ge 0 ] || continue
-  python3 tools/mkmod.py --name $name --class $((class * 65536)) build/svc/$name.bin build/mod/$name.mod
+  python3 tools/mkpkg.py --kind driver --name $name --a $((class * 65536)) --b 1 build/svc/$name.bin build/mod/$name.mod
 done
