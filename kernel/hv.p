@@ -36,7 +36,7 @@ const G_CON 9
 const G_LASTCPU 10
 const G_REGS 16
 const G_HOSTF 32
-; G_VMCB: the control block, with the host's save page right after it. G_REGS: 14 registers in the order of the saved
+; G_VMCB: the control block; the host's save page and the page of floating-point and vector registers follow it (gen_hv.py). G_REGS: 14 registers in the order of the saved
 ; interrupt frame (r15 r14 r13 r12 r11 r10 r9 r8 rdi rsi rbp rbx rdx rcx); rax, rsp, rip and rflags live in the control block.
 ; G_HOSTF: the 21 words of the caller's frame while the guest runs.
 const GR_RDI 8
@@ -59,6 +59,7 @@ const W_TRIPLE 6
 const W_INVALID 7
 const W_UNKNOWN 8
 const W_UNSUP 9
+const W_PAUSE 10
 
 ; control block, in 8-byte words unless said
 const VC_EXIT 14
@@ -134,6 +135,29 @@ fn hv_pages n:i64 -> i64 !hw
     end
   end
   ret r
+endfn
+
+; let guests read and write special register m themselves (two bits per register in the register map)
+fn hv_msr_open map:i64 m:i64 !hw
+  base = 0
+  if uge m 0xc0000000
+    base = 0x800
+    m = sub m 0xc0000000
+  end
+  bit = shl m 1
+  byte = shr bit 3
+  byte = add byte base
+  pg = shr byte 12
+  pg = shl pg 12
+  off = and byte 0xfff
+  pg = add pg map
+  w = phys pg 4096
+  x = ld8 w off
+  sh = and bit 7
+  mask = shl 3 sh
+  mask = xor mask 0xff
+  x = and x mask
+  st8 w off x
 endfn
 
 fn hv_init !hw
@@ -215,8 +239,22 @@ fn hv_init !hw
   call vm_map pg pg 0x8000000000000002
   w = phys pg 4096
   call hv_fill pg 0
-  sl = slice w 0 64
+  sl = slice w 0 128
   x = call hv_stub_copy sl
+  ; the special registers the processor keeps per guest are the guest's own to read and write: FS and GS base, the system-call
+  ; registers. Every other one still comes to NeOS.
+  for i 0 3
+    k = add i 0xc0000100
+    call hv_msr_open ms k
+  end
+  for i 0 4
+    k = add i 0xc0000081
+    call hv_msr_open ms k
+  end
+  for i 0 3
+    k = add i 0x174
+    call hv_msr_open ms k
+  end
   call vm_map pg pg 0
   call tlb_epoch_bump
   st64 s 2 pg
@@ -425,7 +463,7 @@ fn hv_guest_new pages:i64 -> i64 !hw
     need = add pages 64
     vm = 0
     if ugt fc need
-      vm = call hv_pages 2
+      vm = call hv_pages 3
     end
     if eq vm 0
       g = -1
@@ -437,6 +475,14 @@ fn hv_guest_new pages:i64 -> i64 !hw
       call hvg_set g G_VMCB vm
       a = add vm 4096
       call hv_fill a 0
+      ; floating-point and vector registers as a processor has them after start-up, twice: the guest's, and the clean set
+      a = add vm 8192
+      call hv_fill a 0
+      fx = phys a 4096
+      st16 fx 0 0x37f
+      st32 fx 6 0x1f80
+      st16 fx 256 0x37f
+      st32 fx 134 0x1f80
       root = call pt_new
       call hvg_set g G_NPT root
       call hvg_set g G_PAGES pages
@@ -463,6 +509,8 @@ fn hv_guest_free g:i64 !hw
     root = call hvg_get g G_NPT
     call npt_free root 3
     vm = call hvg_get g G_VMCB
+    call pmm_free vm
+    vm = add vm 4096
     call pmm_free vm
     vm = add vm 4096
     call pmm_free vm
@@ -504,9 +552,44 @@ fn hv_guest_prot g:i64 ip:i64 sp:i64 !hw
   st64 v 141 0xe000
   call hv_seg v 0x480 0 0 0x7ff
   st64 v 145 0xe100
-  st64 v VS_CR0 0x80000011
+  st64 v VS_CR0 0x80000013
   st64 v VS_CR3 0xf000
-  st64 v VS_CR4 0x10
+  st64 v VS_CR4 0x610
+endfn
+
+; the guest in 64-bit mode, as a 64-bit system expects to be started: the first GiB of its addresses mapped one to one by tables
+; at 0xa000 to 0xcfff, descriptor tables at 0xe000 (GDT: 64-bit code 0x18, data 0x10) and 0xe100 (IDT, empty). At least 16 pages.
+fn hv_guest_long g:i64 ip:i64 sp:i64 !hw
+  call hv_guest_real g ip sp
+  vm = call hvg_get g G_VMCB
+  v = phys vm 4096
+  call hv_st32 g 0xa000 0xb007
+  call hv_st32 g 0xb000 0xc007
+  for i 0 512
+    a = shl i 3
+    a = add a 0xc000
+    x = shl i 21
+    x = or x 0x87
+    call hv_st32 g a x
+  end
+  call hv_st32 g 0xe010 0x0000ffff
+  call hv_st32 g 0xe014 0x00cf9300
+  call hv_st32 g 0xe018 0x0000ffff
+  call hv_st32 g 0xe01c 0x00af9b00
+  call hv_seg v 0x400 0x10 0xc93 0xffffffff
+  call hv_seg v 0x410 0x18 0xa9b 0xffffffff
+  call hv_seg v 0x420 0x10 0xc93 0xffffffff
+  call hv_seg v 0x430 0x10 0xc93 0xffffffff
+  call hv_seg v 0x440 0x10 0xc93 0xffffffff
+  call hv_seg v 0x450 0x10 0xc93 0xffffffff
+  call hv_seg v 0x460 0 0 0x1f
+  st64 v 141 0xe000
+  call hv_seg v 0x480 0 0 0x7ff
+  st64 v 145 0xe100
+  st64 v VS_EFER 0x1500
+  st64 v VS_CR0 0x80000033
+  st64 v VS_CR3 0xa000
+  st64 v VS_CR4 0x620
 endfn
 
 ; Does the processor keep a guest apart when the guest has no paging of its own? A real AMD processor does. QEMU's emulation
@@ -566,6 +649,13 @@ fn hv_vec_enter fa:i64 !hw
     k2 = add c 8
     hs = ld64 s k2
     wrmsr 0xc0010117 hs
+    ; the stub saves and loads the guest's floating-point and vector registers: that needs them switched on for this CPU
+    c4 = cr4
+    c4 = or c4 0x200
+    setcr4 c4
+    c0 = cr0
+    c0 = and c0 0xfffffffffffffff3
+    setcr0 c0
     st64 s k 1
   end
   vm = call hvg_get g G_VMCB
@@ -757,8 +847,30 @@ fn hv_x_io g:i64 v:buf -> i64 !hw
   ret 0
 endfn
 
-; a special register: none is the guest's yet. It gets the fault a real processor gives for a register it does not have
+; a special register that the processor does not keep per guest. EFER is kept for the guest by NeOS: the guest sees and sets
+; its own system-call, long-mode and no-execute bits and never the AMD-V bit. For any other register the guest gets the fault a
+; real processor gives for a register it does not have.
 fn hv_x_msr g:i64 v:buf !hw
+  m = call hv_reg_get g GR_RCX
+  m = and m 0xffffffff
+  if eq m 0xc0000080
+    i1 = ld64 v VC_INFO1
+    wr = and i1 1
+    e = ld64 v VS_EFER
+    if eq wr 0
+      lo = and e 0xffffefff
+      st64 v VS_RAX lo
+      call hv_reg_set g GR_RDX 0
+    else
+      nv = ld64 v VS_RAX
+      nv = and nv 0x901
+      e = and e 0x1400
+      e = or e nv
+      st64 v VS_EFER e
+    end
+    call hv_next g v 2
+    ret
+  end
   c0 = ld64 v VS_CR0
   pe = and c0 1
   inj = 0x8000030d
@@ -805,13 +917,16 @@ fn hv_exit g:i64 code:i64 -> i64 !hw
     ret W_UNSUP
   end
   if eq code 0x81
-    ; vmmcall: the guest speaks to NeOS. Call 0 says "done", with a result in rbx; nothing else exists yet
+    ; vmmcall: the guest speaks to NeOS. Call 0 says "done", with a result in rbx; call 1 gives up its turn (hv_run again goes on)
     a = ld64 v VS_RAX
     call hv_next g v 3
     if eq a 0
       x = call hv_reg_get g GR_RBX
       call hvg_set g G_INFO x
       ret W_DONE
+    end
+    if eq a 1
+      ret W_PAUSE
     end
     st64 v VS_RAX -1
     ret 0

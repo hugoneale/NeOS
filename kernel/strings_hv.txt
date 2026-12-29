@@ -26,3 +26,7 @@ T_HVFULL|a fifth guest is refused
 HV_NP1|twin: a guest without paging of its own is kept apart by this processor
 HV_NP2|twin: this processor does not keep a guest without paging of its own apart (QEMU's emulation): such guests are refused
 T_HVREAL|a guest without paging of its own cannot reach outside its memory either
+T_HVLONG|a 64-bit guest runs with all 64 bits of its registers and memory
+T_HVOWN|a guest reads and writes its own special registers
+T_HVHOST|and the host's are as they were
+T_HVFX|two guests taking turns each keep their own vector registers

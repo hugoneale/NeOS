@@ -7,7 +7,7 @@ licensed copy, run as guests, and their programs are shown in NeOS. NeOS stays t
 Code: `kernel/hv.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py` and by the kernel's own start-up tests
 (`kernel/ktesthv.p`).
 
-## What is built: step T1
+## What is built: steps T1 and T2
 
 A hypervisor for **AMD processors** (AMD-V, also called SVM) with nested paging. Hugo's PC has a Ryzen 7 9700X, and QEMU can
 emulate AMD-V without help from the build machine, so every push tests it. Intel's VT-x is step T7.
@@ -17,7 +17,9 @@ emulate AMD-V without help from the build machine, so every push tests it. Intel
 | runs its own code in its own processor mode | the processor's guest mode; NeOS loads and saves all its registers | a guest prints a line, adds 1 to 100 and halts |
 | has only the memory NeOS gave it | a second set of page tables, from the guest's addresses to frames picked by NeOS | a read one byte outside is stopped, with the address |
 | cannot keep the processor | every interrupt of the PC ends the guest's turn, even with the guest's interrupts off | `cli; jmp $` is stopped after its 10 ticks, and NeOS's clock ran on |
-| sees no port and no special register of the PC | all 65,536 ports and every special register come to NeOS first | reading the register with the host's processor number gives the guest a fault |
+| sees no port and no special register of the PC | all 65,536 ports and every special register of the host come to NeOS first | reading the register that says where the host keeps its state gives the guest a fault |
+| has special registers of its own (T2) | FS and GS base and the system-call registers are kept per guest by the processor, EFER by NeOS | a 64-bit guest sets its GS base and reads its EFER; the host's are unchanged afterwards |
+| has floating-point and vector registers of its own (T2) | saved after every turn, then wiped from the processor | two guests take turns and each finds its own value |
 | cannot become a hypervisor | every AMD-V instruction comes to NeOS | `vmrun` in a guest stops it |
 | is told who runs it | `cpuid` leaf 0x40000000 answers `NeOSTwinCore` | read from inside the guest |
 | leaves nothing behind | frames are zeroed when given and returned when the guest ends | free memory before and after is equal |
@@ -31,9 +33,9 @@ thread like any other. Only ring 0 can start one: the two interrupt gates of the
 |---|---|
 | `hv_ready -> 0/1` | can this PC run a guest. `hv_whynot` says why not: no AMD-V, switched off in the firmware, no nested paging |
 | `hv_guest_new pages -> g` | a guest with that many zeroed pages from address 0; -1 when refused |
-| `hv_guest_prot g ip sp`, `hv_guest_real g ip sp` | start state: 32-bit protected mode with paging, or real mode as at power-on |
+| `hv_guest_long g ip sp`, `hv_guest_prot g ip sp`, `hv_guest_real g ip sp` | start state: 64-bit mode as a 64-bit system expects to be started, 32-bit protected mode with paging, or real mode as at power-on |
 | `hv_gpa g addr`, `hv_ld32`, `hv_st32` | reach the guest's memory from NeOS |
-| `hv_run g ticks -> why` | run until it halts (1), says done (2), its time is up (3), touches memory it was not given (4), uses a forbidden instruction (5), triple-faults (6), is in a state the processor refuses (7), or does something NeOS does not know (8) or does not handle yet (9) |
+| `hv_run g ticks -> why` | run until it halts (1), says done (2), its time is up (3), touches memory it was not given (4), uses a forbidden instruction (5), triple-faults (6), is in a state the processor refuses (7), or does something NeOS does not know (8) or does not handle yet (9). 10: the guest gave up its turn, and `hv_run` again goes on |
 | `hv_guest_free g` | end it and return its memory |
 
 The install pipeline of design 2.8 gets its gate in front of `hv_guest_new` (agreed with the Windows programs work): a guest is
@@ -54,7 +56,6 @@ Honest list, in the order it will be built. A step is done when its check passes
 
 | # | Step | Check |
 |---|---|---|
-| T2 | A 64-bit guest: long mode start state, the special registers a 64-bit system needs (EFER, system-call registers, FS and GS base) as the guest's own, floating-point and vector state kept per guest | a 64-bit test guest uses them and the host's values are unchanged |
 | T3 | The virtual PC's small parts: serial port, clock and timer, interrupt controller, interrupts delivered into the guest | a guest counts its own timer ticks and prints them |
 | T4 | Linux starts: the kernel image loaded by its 64-bit boot protocol with a memory map and a command line, console on the serial port | an unchanged Linux kernel prints its start-up log in a NeOS window and reaches a shell from a RAM disk |
 | T5 | A drive and a network card for the guest (virtio), each behind the gate: a file on the sealed drive as its disk, no network unless allowed | the roadmap's check: a Linux server program runs, and is reached from NeOS |
@@ -62,12 +63,13 @@ Honest list, in the order it will be built. A step is done when its check passes
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |
 
-Also open in T1 itself:
+Also open in what is built:
 
 - **Never run on a real processor.** Everything here ran under QEMU's emulation only. The first real run belongs with the first boot of Hugo's PC ([REAL-PC.md](REAL-PC.md)): `SVM` must be on in the firmware, and the start-up log says so if it is not.
 - **One switch of worlds costs two interrupts.** Fine for a first guest, slow for a busy one. A direct stub, or a `vmrun` form in P-Type ([PTYPE-NEEDS.md](PTYPE-NEEDS.md)), fixes that before T4 is measured.
 - **The device models will be programs, not kernel code.** The kernel keeps the world switch, the guest's memory and the decision what a guest may touch. The serial port, drive and network card of T3 to T5 are to run in ring 3 like NeOS's own drivers ([SERVICES.md](SERVICES.md)), so a fault in one ends that guest and nothing else.
-- Debug registers and the floating-point state are not separated between two guests yet (T2). The four test guests use neither.
+- Debug registers are not separated between two guests yet, and the wide vector registers (AVX) are hidden from guests: `cpuid` does not offer them and switching them on stops the guest.
+- A CPU that has run a guest keeps the plain vector registers switched on afterwards (CR4.OSFXSR), wiped clean after every guest turn. NeOS's own programs do not use them.
 
 ## The rules
 

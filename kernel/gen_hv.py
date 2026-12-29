@@ -2,25 +2,29 @@
 """Writes build/hvgen.p: the world-switch stub of the hypervisor and the small guests of its self tests, as bytes.
 `pc` has no form for the AMD-V instructions, so they live in one stub (kernel/hv.p explains how it is entered and left).
 
-The stub, entered with rax = the guest's control block, whose host save page follows it:
-   0  0F 01 DD            clgi                  no interrupt of any kind from here on
-   3  48 05 00 10 00 00   add rax, 0x1000
-   9  0F 01 DB            vmsave                the host's FS, GS, TR, LDTR and system-call registers into the host page
-  12  48 2D 00 10 00 00   sub rax, 0x1000
-  18  0F 01 DA            vmload                the guest's
-  21  FB                  sti                   so that a device interrupt ends the guest's turn (it is not taken here: clgi)
-  22  0F 01 D8            vmrun                 the guest runs until something it does, or an interrupt, hands control back
-  25  FA                  cli
-  26  0F 01 DB            vmsave                the guest's
-  29  48 05 00 10 00 00   add rax, 0x1000
-  35  0F 01 DA            vmload                the host's
-  38  0F 01 DC            stgi
-  41  CD 84               int 0x84              back into P-Type, with the guest's registers still in the processor
-  43  0F 0B               ud2
+The stub, entered with rax = the guest's control block. Three more things follow that block: at +0x1000 the host save page,
+at +0x2000 the guest's floating-point and vector registers (512 bytes), at +0x2200 a clean set of those registers.
+   0  0F 01 DD                  clgi                  no interrupt of any kind from here on
+   3  48 05 00 10 00 00         add rax, 0x1000
+   9  0F 01 DB                  vmsave                the host's FS, GS, TR, LDTR and system-call registers into the host page
+  12  48 2D 00 10 00 00         sub rax, 0x1000
+  18  0F 01 DA                  vmload                the guest's
+  21  48 0F AE 88 00 20 00 00   fxrstor64 [rax+0x2000]   the guest's floating-point and vector registers
+  29  FB                        sti                   so that a device interrupt ends the guest's turn (it is not taken here: clgi)
+  30  0F 01 D8                  vmrun                 the guest runs until something it does, or an interrupt, hands control back
+  33  FA                        cli
+  34  48 0F AE 80 00 20 00 00   fxsave64 [rax+0x2000]    kept for the guest's next turn
+  42  48 0F AE 88 00 22 00 00   fxrstor64 [rax+0x2200]   and wiped from the processor, so nothing of them is left for anyone else
+  50  0F 01 DB                  vmsave                the guest's
+  53  48 05 00 10 00 00         add rax, 0x1000
+  59  0F 01 DA                  vmload                the host's
+  62  0F 01 DC                  stgi
+  65  CD 84                     int 0x84              back into P-Type, with the guest's registers still in the processor
+  67  0F 0B                     ud2
 """
-STUB = bytes.fromhex("0f01dd" "480500100000" "0f01db" "482d00100000" "0f01da" "fb" "0f01d8" "fa"
-                     "0f01db" "480500100000" "0f01da" "0f01dc" "cd84" "0f0b")
-assert len(STUB) == 45
+STUB = bytes.fromhex("0f01dd" "480500100000" "0f01db" "482d00100000" "0f01da" "480fae8800200000" "fb" "0f01d8" "fa"
+                     "480fae8000200000" "480fae8800220000" "0f01db" "480500100000" "0f01da" "0f01dc" "cd84" "0f0b")
+assert len(STUB) == 69
 
 # ---- guests. 32-bit protected mode with paging, flat segments, loaded at 0x1000 and started there with ESP = 0x8000
 # (hv_guest_prot in kernel/hv.p builds the tables). One guest is in 16-bit real mode, for the check on nested paging.
@@ -58,8 +62,8 @@ GUESTS = {
     # cli / jmp $ : never stops, and never lets an interrupt in
     "spin": bytes.fromhex("fa" "ebfe"),
     # sets its own handler for a refused instruction (vector 13 of its table at 0xe100 -> 0x1020), then reads the register
-    # that holds the host's processor number (rdmsr 0xc0000101). Refused: the handler writes '!'. Allowed: the next lines write '?'.
-    "msr": bytes.fromhex("c70568e1000020100800" "c7056ce10000008e0000" "b9010100c0" "0f32" "b03fe6e9f4" "b021e6e9f4"),
+    # that says where the host keeps its own state (rdmsr 0xc0010117). Refused: the handler writes '!'. Allowed: the next lines write '?'.
+    "msr": bytes.fromhex("c70568e1000020100800" "c7056ce10000008e0000" "b9170101c0" "0f32" "b03fe6e9f4" "b021e6e9f4"),
     # vmrun / hlt : tries to start a guest of its own
     "nest": bytes.fromhex("0f01d8" "f4"),
     # mov ebx, 0x1234 / xor eax, eax / vmmcall / hlt : hands NeOS a result
@@ -68,6 +72,14 @@ GUESTS = {
     "writer": bytes.fromhex("c70500300000efbe0000" "f4"),
     # mov eax, [0x3000] / mov [0x2000], eax / hlt
     "reader": bytes.fromhex("a100300000" "a300200000" "f4"),
+    # ---- 64-bit guests (hv_guest_long)
+    # mov rax, 0x1122334455667788 / mov [0x2000], rax / mov r15, 0x0123456789abcdef / hlt
+    "long": bytes.fromhex("48b88877665544332211" "4889042500200000" "49bfefcdab8967452301" "f4"),
+    # its own special registers: mov ecx, 0xc0000101 / mov eax, 0x5678 / xor edx, edx / wrmsr   (GS base := 0x5678)
+    #   mov ecx, 0xc0000080 / rdmsr / mov [0x2008], eax   (what EFER looks like from inside) / hlt
+    "regs": bytes.fromhex("b9010100c0" "b878560000" "31d2" "0f30" "b9800000c0" "0f32" "89042508200000" "f4"),
+    # a vector register across a pause: movq xmm0, rbx / mov eax, 1 / vmmcall (pause) / movq [0x2000], xmm0 / hlt
+    "fx": bytes.fromhex("66480f6ec3" "b801000000" "0f01d9" "660fd6042500200000" "f4"),
     # 16-bit real mode: mov ax, 0x8000 / mov ds, ax / mov al, [0] / hlt : reads address 0x80000 with no paging of its own
     "real": bytes.fromhex("b80080" "8ed8" "a00000" "f4"),
 }
@@ -82,7 +94,7 @@ def emit(name, b, o):
 
 o = []
 emit("hv_stub_copy", STUB, o)
-o.append("const HV_STUB_RET 43")
+o.append("const HV_STUB_RET 67")
 for n, b in GUESTS.items():
     emit("hv_img_%s" % n, b, o)
 emit("hv_txt_hello", MSG, o)

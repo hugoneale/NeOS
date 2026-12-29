@@ -70,7 +70,8 @@ fn hv_t_worker arg:i64 !hw
   call thread_exit
 endfn
 
-; a small guest from one image; returns its number. which: 1 escape, 2 spin, 3 msr, 4 nest, 5 call, 6 writer, 7 reader
+; a small guest from one image; returns its number. which: 1 escape, 2 spin, 3 msr, 4 nest, 5 call, 6 writer, 7 reader,
+; 8 real mode, 9 to 11 the 64-bit guests long, regs and fx
 fn hv_t_new which:i64 -> i64 !hw
   g = call hv_guest_new 64
   if lt g 0
@@ -101,11 +102,121 @@ fn hv_t_new which:i64 -> i64 !hw
     n = call hv_img_reader w
   end
   call hv_guest_prot g 0x1000 0x8000
+  if eq which 9
+    n = call hv_img_long w
+  end
+  if eq which 10
+    n = call hv_img_regs w
+  end
+  if eq which 11
+    n = call hv_img_fx w
+  end
+  if uge which 9
+    call hv_guest_long g 0x1000 0x8000
+  end
   if eq which 8
     n = call hv_img_real w
     call hv_guest_real g 0x1000 0x8000
   end
   ret g
+endfn
+
+; 64 bits of guest memory at a multiple of 8
+fn hv_ld64 g:i64 gpa:i64 -> i64 !hw
+  lo = call hv_ld32 g gpa
+  a = add gpa 4
+  hi = call hv_ld32 g a
+  hi = shl hi 32
+  r = or hi lo
+  ret r
+endfn
+
+; T2: 64-bit guests
+fn hv_tests64 !hw
+  g = call hv_t_new 9
+  why = call hv_run g 200
+  ok = 0
+  x = call hv_ld64 g 0x2000
+  y = call hv_reg_get g 0
+  if eq why W_HALT
+    if eq x 0x1122334455667788
+      if eq y 0x0123456789abcdef
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVLONG
+  call knl
+  call hv_guest_free g
+
+  ; the guest's own special registers, and the host's untouched
+  g = call hv_t_new 10
+  h0 = rdmsr 0xc0000101
+  e0 = rdmsr 0xc0000080
+  why = call hv_run g 200
+  h1 = rdmsr 0xc0000101
+  e1 = rdmsr 0xc0000080
+  vm = call hvg_get g G_VMCB
+  v = phys vm 4096
+  gs = ld64 v 139
+  x = call hv_ld32 g 0x2008
+  ok = 0
+  if eq why W_HALT
+    if eq gs 0x5678
+      if eq x 0x500
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVOWN
+  call knl
+  ok = 0
+  if eq h0 h1
+    if eq e0 e1
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVHOST
+  call knl
+  call hv_guest_free g
+
+  ; two guests take turns; each finds its own value in the vector register after the other's turn
+  g = call hv_t_new 11
+  g2 = call hv_t_new 11
+  call hv_reg_set g GR_RBX 0x1111111122222222
+  call hv_reg_set g2 GR_RBX 0x3333333344444444
+  w1 = call hv_run g 200
+  w2 = call hv_run g2 200
+  ok = 0
+  if eq w1 W_PAUSE
+    if eq w2 W_PAUSE
+      ok = 1
+    end
+  end
+  w1 = call hv_run g 200
+  w2 = call hv_run g2 200
+  x = call hv_ld64 g 0x2000
+  y = call hv_ld64 g2 0x2000
+  if ne w1 W_HALT
+    ok = 0
+  end
+  if ne w2 W_HALT
+    ok = 0
+  end
+  if ne x 0x1111111122222222
+    ok = 0
+  end
+  if ne y 0x3333333344444444
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_HVFX
+  call knl
+  call hv_guest_free g
+  call hv_guest_free g2
 endfn
 
 fn hv_tests !hw
@@ -362,6 +473,8 @@ fn hv_tests !hw
   call hv_guest_free g2
   call hv_guest_free g3
   call hv_guest_free g4
+
+  call hv_tests64
 
   ; 8. on another processor
   nc = call smp_get SM_ONLINE
