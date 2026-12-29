@@ -30,14 +30,16 @@ def curve(s, ob, t):
         a = s.sin(s.vec(t, t + math.pi / 2, t * 2.0, t * 2.0 + math.pi / 2))
         ca, sa = math.cos(TILT), math.sin(TILT)
         turn = lambda x, y, z: s.vec(x * ca - y * sa, x * sa + y * ca, z)
-        s.set(c, turn(a.y * .80, a.z * .45, a.x * .20) + (.02, -.01, 0.0))
+        s.set(c, turn(a.y * .80, a.z * .45, a.x * .20) + (.02, 30.0, 0.0))
         s.set(d, turn(a.x * -.80, a.w * .90, a.y * .20))
         s.set(e, turn(a.y * -.80, a.z * -1.80, a.x * -.20))
     with s.Else():
-        a = s.sin(s.vec(t * 2.5 + 2.7, t * 2.5 + 2.7 + math.pi / 2, t * 3.0, t * 3.0 + math.pi / 2))
-        s.set(c, s.vec(t, a.x * .15 - .05 - t * .03, a.w * .04 - .30))
-        s.set(d, s.vec(1.0, a.y * .375 - .03, a.z * -.12))
-        s.set(e, s.vec(0.0, a.x * -.9375, a.w * -.36))
+        # one strip from the left of the screen to the right: it leans back on itself, rises and falls, and swings in the depth
+        a = s.sin(s.vec(t * 3.0, t * 3.0 + math.pi / 2, t * 2.1 + .6, t * 2.1 + .6 + math.pi / 2))
+        b = s.sin(s.vec(t * 4.3 + 1.0, t * 4.3 + 1.0 + math.pi / 2, t * 2.6, t * 2.6 + math.pi / 2))
+        s.set(c, s.vec(t + a.x * .26, a.z * .34 + b.x * .09, b.w * .20))
+        s.set(d, s.vec(a.y * .78 + 1.0, a.w * .714 + b.y * .387, b.z * -.52))
+        s.set(e, s.vec(a.x * -2.34, a.z * -1.4994 + b.x * -1.6641, b.w * -1.352))
     return c, d, e
 
 def tube(s, ob, p, t):
@@ -60,8 +62,8 @@ def tube(s, ob, p, t):
     A = side * sc.y + up * sc.x
     B = s.cross(D, A)
     w = s.sin(s.vec(s.sel(knot, t - .5, t * 5.0) + s.sel(knot, math.pi / 2, 0.0), s.sel(knot, t - .5, t * 5.0 + math.pi / 2)))
-    r = s.vec(s.sel(knot, w.x * .02 + .175, w.x * .03 + .19), s.sel(knot, .140, .085))
-    r1 = s.sel(knot, w.y * -.02, w.y * .15)                                     # how the width changes along the tube
+    r = s.vec(s.sel(knot, w.x * .02 + .175, w.x * .02 + .25), s.sel(knot, .140, .105))
+    r1 = s.sel(knot, w.y * -.02, w.y * .10)                                     # how the width changes along the tube
     q = s.vec(s.dot(o, A), s.dot(o, B))
     a, b = q / r, q / (r * r)
     k0, k1 = s.sqrt(s.dot2(a, a)), s.sqrt(s.dot2(b, b))

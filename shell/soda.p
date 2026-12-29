@@ -19,6 +19,19 @@ static SDQ 8192
 static SDT 16384
 static SDW 4096
 static SDC 64
+; The strip (tube 1) has a real surface: its soda is 512 x 32 columns that stand upright in every cut, side by side across the
+; strip, and the shallow water equations run both along the strip and across it. So the soda sloshes from side to side, waves run
+; in both directions and a burst bubble leaves a ring. SDD depth of each column (65536 is the radius of the cut; column j of cut i
+; at j * 512 + i), SDU what crosses to the next cut, SDV to the next column, SDX the same while it is worked out.
+; SDJ, 2 cells a column: where its floor lies under the middle of the cut, and how much it holds. SDM: how strongly weight
+; levels the soda across in each cut (of 256): the more upright the strip stands there, the narrower and quicker
+const SD_NX 32
+static SDD 131072
+static SDU 131072
+static SDV 131072
+static SDX 131072
+static SDJ 512
+static SDM 4096
 
 fn sd_start
   c = static SDC
@@ -40,10 +53,33 @@ fn sd_start
     uw = clamp(fl_i16(a, p8 + i * 2 + 1) * 127 / 4096 + 128, 1, 255)
     t.u64[i * 2 + 1] = uv | (uw << 8)
   end
+  jt = static SDJ
+  m = static SDM
+  dd = static SDD
+  qu = static SDU
+  qv = static SDV
+  for j 0 SD_NX
+    x = j * 4096 + 2048 - 65536
+    r = isqrt(4294967296 - x * x)
+    jt.u64[j * 2] = 0 - r
+    jt.u64[j * 2 + 1] = r * 2
+    for i 0 SD_N
+      d = 6554 + r + (hash(i, j) & 1023)
+      dd.u64[j * 512 + i] = clamp(d, 0, r * 2)
+      qu.u64[j * 512 + i] = 0
+      qv.u64[j * 512 + i] = 0
+    end
+  end
+  for i 0 SD_N
+    e = t.u64[(SD_N + i) * 2 + 1]
+    ca = (e & 255) - 128
+    cb = (e >> 8 & 255) - 128
+    m.u64[i] = 26 + 230 * ca * ca / (ca * ca + cb * cb * 573 / 100 + 1)
+  end
   ; let it find its run before it is seen
   for n 0 1200
     sd_step(0)
-    sd_step(1)
+    sd_wide()
   end
 endfn
 
@@ -105,9 +141,146 @@ fn sd_step ob:i64
   end
 endfn
 
+; one step of the strip's soda, along and across
+fn sd_wide
+  c = static SDC
+  t = static SDT
+  d = static SDD
+  u = static SDU
+  v = static SDV
+  x = static SDX
+  jt = static SDJ
+  m = static SDM
+  n = c.u64[1]
+  c.u64[1] = n + 1
+  sw = lv_sin(n * 15)
+  for j 0 SD_NX
+    o = j * 512
+    cap = jt.u64[j * 2 + 1] * 9 / 10
+    for i 0 SD_N
+      i1 = (i + 1) & 511
+      di = d.u64[o + i]
+      dj = d.u64[o + i1]
+      hf = imax(di, dj)
+      qv = 0
+      if hf > 1300
+        ei = di + imax(di - cap, 0) * 4
+        ej = dj + imax(dj - cap, 0) * 4
+        sa = t.u64[(SD_N + i) * 2]
+        sb = t.u64[(SD_N + i1) * 2]
+        s = (sa + sb) / 2
+        wave = lv_sin(i * 256 + n * 5)
+        surge = 10066 + sw * wave / 2778
+        ; the pump does not push evenly: here and there, for a moment, a little more or less. The soda carries that on as waves
+        jog = (hash((i >> 3) + (j >> 2) * 64, n >> 3) & 255) - 128
+        f8 = (ei - ej) * 10484 / 256 + s * 629 / 256 + surge + jog * 640
+        qa = u.u64[o + i]
+        qv = qa + hf * f8 / 16777216
+        r = iabs(qv) * 65536 / hf
+        den = 65536 + r * 1048 / hf
+        qv = qv * 65536 / den
+      end
+      x.u64[o + i] = qv
+    end
+    for i 0 SD_N
+      i1 = (i + 1) & 511
+      p = (i + 511) & 511
+      wa = x.u64[o + i]
+      wb = x.u64[o + p]
+      wc = x.u64[o + i1]
+      qv = wa + (wb + wc - wa * 2) * 12 / 100
+      if qv > 0
+        qv = imin(qv, d.u64[o + i] / 6)
+      else
+        qv = 0 - imin(0 - qv, d.u64[o + i1] / 6)
+      end
+      u.u64[o + i] = qv
+    end
+  end
+  ; across: the surface of one column against the next, each on its own floor
+  last = SD_NX - 1
+  for j 0 last
+    o = j * 512
+    o1 = o + 512
+    fa = jt.u64[j * 2]
+    fb = jt.u64[j * 2 + 2]
+    ca = jt.u64[j * 2 + 1] * 9 / 10
+    cb = jt.u64[j * 2 + 3] * 9 / 10
+    fm = imax(fa, fb)
+    for i 0 SD_N
+      da = d.u64[o + i]
+      db = d.u64[o1 + i]
+      ea = fa + da + imax(da - ca, 0) * 4
+      eb = fb + db + imax(db - cb, 0) * 4
+      hf = imax(fa + da, fb + db) - fm
+      qv = 0
+      if hf > 1300
+        jog = (hash((i >> 3) + (j >> 2) * 64, (n >> 3) + 77) & 255) - 128
+        f8 = (ea - eb) * m.u64[i] * 24 / 256 + jog * 460
+        qa = v.u64[o + i]
+        qv = qa + hf * f8 / 16777216
+        r = iabs(qv) * 65536 / hf
+        den = 65536 + r * 1048 / hf
+        qv = qv * 65536 / den
+        if qv > 0
+          qv = imin(qv, da / 6)
+        else
+          qv = 0 - imin(0 - qv, db / 6)
+        end
+      end
+      v.u64[o + i] = qv
+    end
+  end
+  for j 0 SD_NX
+    o = j * 512
+    for i 0 SD_N
+      p = (i + 511) & 511
+      dn = d.u64[o + i] - u.u64[o + i] + u.u64[o + p]
+      if j < last
+        dn = dn - v.u64[o + i]
+      end
+      if j > 0
+        dn = dn + v.u64[o - 512 + i]
+      end
+      d.u64[o + i] = dn
+    end
+  end
+endfn
+
+; how high the strip's soda stands at cell i where a place v w of the cut lies (all in 4096 to the glass), uv uw which way is up
+fn sd_lev i:i64 v:i64 w:i64 uv:i64 uw:i64 -> i64
+  d = static SDD
+  jt = static SDJ
+  xh = (v * uw - w * uv) / 127
+  j = clamp((xh + 4096) / 256, 0, 31)
+  ret (jt.u64[j * 2] + d.u64[j * 512 + i]) / 16
+endfn
+
+; a burst bubble at cell i, column j, lets the soda fall in where it was: a hollow, and the same amount in a ring round it
+fn sd_ring i:i64 j:i64 a:i64
+  d = static SDD
+  if j < 1
+    ret
+  end
+  if j > 30
+    ret
+  end
+  p = j * 512 + i
+  l = j * 512 + ((i + 511) & 511)
+  r = j * 512 + ((i + 1) & 511)
+  a = imin(a, d.u64[p] / 2) / 4 * 4
+  d.u64[p] = d.u64[p] - a
+  d.u64[l] = d.u64[l] + a / 4
+  d.u64[r] = d.u64[r] + a / 4
+  d.u64[p - 512] = d.u64[p - 512] + a / 4
+  d.u64[p + 512] = d.u64[p + 512] + a / 4
+endfn
+
 ; the soda as picture k for the lamp: blue and green which way is up in the cut of the tube (across and deep), red how full it is
 ; (255 is full). The same in all 32 rows of a tube
 fn sd_show k:i64
+  jt = static SDJ
+  dd = static SDD
   h = static SDH
   t = static SDT
   v = static FLV
@@ -118,6 +291,11 @@ fn sd_show k:i64
       e = u | clamp(hi * 255 >> 16, 0, 255) << 16 | 255 << 24
       b = k * 32768 + ob * 16384 + i
       for r 0 32
+        if ob == 1
+          ; the strip: every row is one column, its surface in 16 bits (red the coarse part, the top byte the fine one)
+          lev = clamp((jt.u64[r * 2] + dd.u64[r * 512 + i] + 65536) / 2, 0, 65535)
+          e = u | (lev >> 8) << 16 | (lev & 255) << 24
+        end
         v.u32[b + r * 512] = e
       end
     end
@@ -145,10 +323,8 @@ fn sd_run ms:i64 -> i64
   end
   if ms != c.u64[6]
     if ms >= c.u64[2]
-      for n 0 3
-        sd_step(0)
-        sd_step(1)
-      end
+      sd_step(0)
+      sd_wide()
       sd_bubbles()
       k = c.u64[3] ^ 1
       sd_show(k)
@@ -188,6 +364,8 @@ fn sd_at ob:i64 i:i64 -> i64
 endfn
 
 fn sd_bubbles
+  dd = static SDD
+  fu = static SDU
   c = static SDC
   b = static SDB
   s = static SDS
@@ -210,11 +388,14 @@ fn sd_bubbles
   ; the places send
   for k 0 SD_NS
     if n >= s.u64[k * 2]
-      s.u64[k * 2] = n + 5 + (hash(k, n) & 31)
+      s.u64[k * 2] = n + 4 + (hash(k, n) & 15)
       ob = s.u64[k * 2 + 1] >> 16
       i = s.u64[k * 2 + 1] & 511
       e = sd_at(ob, i)
       lev = (e & 0xffff) - 8192
+      if ob == 1
+        lev = sd_lev(i, 0, 0, 0, 127)
+      end
       if lev > 0 - 2400
         for j 0 SD_NB
           if b.u64[j * 8] == 0
@@ -251,12 +432,19 @@ fn sd_bubbles
       ; along the tube: with the stream, and up the slope
       hi = imax(h.u64[ob * SD_N + i], 3277)
       qa = q.u64[ob * SD_N + i]
+      col = clamp(((v * uw - w * uv) / 127 + 4096) / 256, 0, 31)
+      if ob == 1
+        ; the strip: the soda of the column it is in
+        lev = sd_lev(i, v, w, uv, uw)
+        hi = imax(dd.u64[col * 512 + i], 3277)
+        qa = fu.u64[col * 512 + i]
+      end
       sl = t.u64[(ob * SD_N + i) * 2]
-      rise = 26 + r / 9
-      u = u + qa * 3 * 32768 / hi - sl * rise / 3
+      rise = 15 + r / 16
+      u = u + qa * 32768 / hi - sl * rise / 3
       b.u64[o + 1] = u & 0xffffff
       ; in the cut: up, wavering across
-      a = (b.u64[o + 5] + 2600 + r * 4) & 65535
+      a = (b.u64[o + 5] + 1500 + r * 2) & 65535
       b.u64[o + 5] = a
       wav = lv_sin(a) * (10 + r / 24) / 4096
       v = v + (uv * rise - uw * wav) / 127
@@ -276,6 +464,9 @@ fn sd_bubbles
         b.u64[o + 6] = b.u64[o + 6] + 1
         if b.u64[o + 6] > 6 + r / 40
           b.u64[o] = 0
+          if ob == 1
+            sd_ring(i, col, r * 20)
+          end
         end
         if lev < 0 - 3600
           b.u64[o] = 0

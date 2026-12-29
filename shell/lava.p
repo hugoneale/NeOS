@@ -11,6 +11,8 @@ const LV_PX 518400
 const LV_B 7
 static LVK 8294400
 static LVS 8294400
+; LVN: the glass with air in it (1920 x 1080), shown where no soda lies behind the glass
+static LVN 8294400
 static LVR 2073600
 static LVL 2073600
 static LVI 2073600
@@ -224,6 +226,8 @@ fn lv_still
   s = static LVS
   lv_unpack(2, s, (1920 << 16) | 1080, 0)
   lv_unpack(3, g, (1920 << 16) | 1080, 0)
+  dry = static LVN
+  lv_unpack(9, dry, (1920 << 16) | 1080, 0)
   for y 0 1080
     ey = ((y * 2 - 1079) * 3809 / 1080 + 82) * 973 / 1024
     for x 0 1920
@@ -330,7 +334,8 @@ fn lv_cells x:i64
     p = v.u32[a + i]
     q = v.u32[b + i]
     h = q & 0xffff
-    d = ((p >> 16 & 255) * z + (q >> 16 & 255) * x) * 16384 / 65280
+    ; the level in 16 bits: red the coarse part, the top byte the fine one
+    d = (((p >> 16 & 255) << 8 | p >> 24) * z + ((q >> 16 & 255) << 8 | q >> 24) * x) >> 10
     f.u32[i] = h << 16 | imin(d, 65535)
   end
 endfn
@@ -367,37 +372,54 @@ fn lv_at m:i64 n:i64 -> i64
   w = w * 16
   ; the soda's surface is level in the cut of the tube, so how deep a place lies under it changes evenly along the short way
   ; through the room: the two ends say how much of the way is soda. f: under the surface by so much (16384 is the room's radius)
-  c = lv_look(ob, u, v)
-  uv = (c >> 16 & 255) - 128
-  uw = (c >> 24 & 255) - 128
-  f0 = (c & 0xffff) * 2 - 16384 - (v * uv + (w - 2040) * 2 * uw) * 4 / 127
-  v = (n >> 8 & 255) * 32 - 4080
-  w = (n >> 16 & 255) * 16
-  u = (u + ((n & 255) - 127) * 129) & 0xffff
-  c = lv_look(ob, u, v)
-  uv = (c >> 16 & 255) - 128
-  uw = (c >> 24 & 255) - 128
-  f1 = (c & 0xffff) * 2 - 16384 - (v * uv + (w - 2040) * 2 * uw) * 4 / 127
+  ; the soda's surface: in every cut the columns of soda stand side by side (shell/soda.p), so a place is under the surface by
+  ; the height of its column less its own height. Four places along the short way through the room, and straight between them:
+  ; f under the surface by so much (16384 is the room's radius)
+  wq = (w - 2040) * 2
+  v1 = (n >> 8 & 255) * 32 - 4080
+  w1 = ((n >> 16 & 255) * 16 - 2040) * 2
+  du = ((n & 255) - 127) * 129
+  c = lv_look(ob, u, 0)
+  ua = (c >> 16 & 255) - 128
+  wa = (c >> 24 & 255) - 128
+  c = lv_look(ob, (u + du) & 0xffff, 0)
+  ub = (c >> 16 & 255) - 128
+  wb = (c >> 24 & 255) - 128
   got = 0
   shine = 0
-  if f0 > 0
-    got = 81920
-    if f1 < 0
-      got = f0 * 81920 / (f0 - f1)
-      shine = imin(imin(f0, 0 - f1), 1536) * 20 / 1536
+  fa = 0
+  for k 0 4
+    uu = (u + du * k / 3) & 0xffff
+    vv = v + (v1 - v) * k / 3
+    ww = wq + (w1 - wq) * k / 3
+    uv = ua + (ub - ua) * k / 3
+    uw = wa + (wb - wa) * k / 3
+    c = lv_look(ob, uu, (vv * uw - ww * uv) / 127)
+    f = (c & 0xffff) * 2 - 16384 - (vv * uv + ww * uw) * 4 / 127
+    if k > 0
+      if fa > 0
+        if f > 0
+          got = got + 27307
+        else
+          got = got + fa * 27307 / (fa - f)
+          shine = shine + imin(imin(fa, 0 - f), 512) * 20 / 512
+        end
+      else
+        if f > 0
+          got = got + f * 27307 / (f - fa)
+          ; the look meets the surface from above: the light of the room lies on it
+          shine = shine + imin(imin(f, 0 - fa), 512) * 34 / 512
+        end
+      end
     end
-  else
-    if f1 > 0
-      got = f1 * 81920 / (f1 - f0)
-      ; the look meets the surface from above: the light of the room lies on it
-      shine = imin(imin(f1, 0 - f0), 1536) * 34 / 1536
-    end
+    fa = f
   end
+  shine = imin(shine, 40)
   if got < 400
     ret 0
   end
   ; how much light is lost over the way: red slowly, green and blue six times as fast. A length of 300 is 1
-  l = got * (n >> 24 & 127) / 5
+  l = got * (n >> 24 & 127) * 2 / 5
   a = 255 - t.u16[4096 + imin(l * 11 / 1064960, 511)]
   b = 255 - t.u16[4096 + imin(l * 68 / 1064960, 511)]
   ; the light soda sends itself, (1.20, .50, .44) for a deep layer, after the roll-off of bright light: that is worked out for the
@@ -511,6 +533,7 @@ endfn
 
 ; what the moving picture needs: a first copy without lava, and how far the glass reaches in each row. No place moves more than 32 pixels
 fn lv_reach
+  dry = static LVN
   s = static LVS
   m = static LVM
   g = static LVG
@@ -528,6 +551,9 @@ fn lv_reach
     for x 0 1920
       v = s.u32[o + x]
       m.u32[o + x] = v & 0xffffff
+      if v >> 29 != 0
+        m.u32[o + x] = dry.u32[o + x] & 0xffffff
+      end
       if v >> 24 != 0
         a = imin(a, x)
         b = x
@@ -663,6 +689,8 @@ fn lv_sway fb:buf ms:i64
     k = x + ox - 960
     h = lv_hold(imin(x, W - 1 - x))
     a = lv_sin(p1 + k * 65536 / 1250) * 13 / 16 + lv_sin(p2 + k * 65536 / 700) * 6 / 16 + t * k / 256
+    ; the glass stands still: only the soda moves
+    a = 0
     e.u64[x] = a * h
     e.u64[1920 + x] = h
   end
@@ -671,6 +699,7 @@ fn lv_sway fb:buf ms:i64
     k = y + oy - 540
     h = lv_hold(imin(y, H - 1 - y))
     a = (lv_sin(p1 + k * 65536 / 1400) * 9 / 16 - t * k / 256) * h / 256
+    a = 0
     o = (y + oy) * 1920 + ox
     d = y * W
     k = g.u64[y + oy]
@@ -723,6 +752,7 @@ fn lv_float fb:buf d:i64 o:i64 span:i64 a:i64
   end
 endfn
 fn lv_span o:i64 span:i64 q:i64
+  dry = static LVN
   m = static LVM
   s = static LVS
   l = static LVL
@@ -743,10 +773,17 @@ fn lv_span o:i64 span:i64 q:i64
       end
     end
     v = s.u32[o + x]
-    if (hi | lo) != 0
-      if v >> 29 != 0
-        v = lv_over(v, lv_quart(hi, lo, (h & 1) * 2 + 1))
+    if v >> 29 != 0
+      ; glass: with air in it where the look meets no soda, and the more as soda bends the light the more soda it passes
+      wet = 0
+      if (hi | lo) != 0
+        lit = lv_quart(hi, lo, (h & 1) * 2 + 1)
+        wet = imin((lit >> 24) * 10, 256)
+        if wet != 0
+          v = lv_over(v, lit)
+        end
       end
+      v = mix(dry.u32[o + x] & 0xffffff, v & 0xffffff, wet)
     end
     m.u32[o + x] = v & 0xffffff
   end
@@ -833,20 +870,39 @@ fn lv_bubble m:buf cx:i64 cy:i64 r:i64
         ; only on pixels that look into the room
         if (g.u32[LV_PX + (y >> 1) * LV_W + (x >> 1)] >> 24 & 127) != 0
           k = y * 1920 + x
-          rim = d * d / 4096 * d / 4096 * 120 >> 12
+          e = m.u32[k]
+          ; a ball of gas in soda, as the light really goes (soda 1.34, gas 1): a look that meets it at the share d of its
+          ; radius (squared, 4096 is the rim) passes through while 1.34 times the sine of its angle stays under 1, and comes out
+          ; turned away from the middle, the more the nearer the rim: the gas is a lens that spreads the light, so the ball
+          ; shows what lies behind it small and upright. Past that share (.557) the look is thrown back whole, as from a
+          ; mirror: the outer ring shows the room, bright where it looks up and dark where it looks down into the soda
+          q = e
+          if d < 2281
+            t = d * 4096 / 2281
+            t = t * t >> 12
+            far = 2867 + (t * t >> 12) * 3
+            sx = clamp(x + nx * r / 4096 * far / 65536, 0, 1919)
+            sy = clamp(y + ny * r / 4096 * far / 65536, 0, 1079)
+            q = m.u32[sy * 1920 + sx]
+            ; a little of the light is thrown back at the skin on the way in and out, more towards the ring
+            q = mix(q, 0xfff6f3, 20 + (t * 90 >> 12))
+          else
+            ; the mirror ring: which way the look goes after it, up (4096) or down
+            rho = isqrt(d * 4096)
+            up = 0 - ny * 4096 / imax(rho, 1)
+            turn = isqrt(imax(4096 - d, 0) * 4096)
+            up = up * turn / 4096 * 2
+            q = mix(e, 0x9a3c38, 150)
+            if up > 0
+              q = mix(q, 0xffffff, imin(up * 250 / 4096, 250))
+            end
+          end
+          ; the lamp of the room, small and sharp on the skin
           ax = nx + 1434
           ay = ny + 1720
-          hl = imax(4096 - (ax * ax + ay * ay) * 12 / 4096, 0) * 235 >> 12
-          ax = nx - 1229
-          ay = ny - 1843
-          lo = imax(4096 - (ax * ax + ay * ay) * 5 / 4096, 0) * 70 >> 12
-          ; soft at the very edge: no stairs
-          edge = imin((4096 - d) / 3, 256)
-          e = m.u32[k]
-          q = mix(e, 0xfff4f2, 46)
-          q = mix(q, 0xc9665e, rim)
-          q = mix(q, 0xffe9e6, lo)
+          hl = imax(4096 - (ax * ax + ay * ay) * 40 / 4096, 0) * 255 >> 12
           q = mix(q, 0xffffff, hl)
+          edge = imin((4096 - d) / 3, 256)
           m.u32[k] = mix(e, q, edge)
         end
       end
