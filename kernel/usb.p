@@ -201,6 +201,19 @@ endfn
 ; ---- taking a device away ----
 ; give the slot back to the controller and forget every unit of the device
 fn usb_drop u:i64 !hw
+  ; a drive first: whoever is in the middle of a read or write on it stops waiting, before the controller is asked anything
+  for t 1 USB_UNITS
+    k = call xd_get t 47
+    o = call xd_get t 34
+    kd = call xd_get t 0
+    if ne k 0
+      if eq o u
+        if eq kd 5
+          call usbms_gone t
+        end
+      end
+    end
+  end
   c = call xd_get u 32
   slot = call xd_get u 33
   ok = 1
@@ -252,6 +265,9 @@ fn unit_forget t:i64 ok:i64 !hw
       call mw64 rb 0
       call hid_kbd t rb
     end
+  end
+  if eq kind 5
+    call usbms_gone t
   end
   ms = call ug_get 1
   if eq ms t
@@ -1290,6 +1306,7 @@ fn usb_service !hw
     end
   end
   n = call usb_hubs_run
+  call usbms_poll
   for u 1 USB_UNITS
     k = call xd_get u 47
     if ne k 0

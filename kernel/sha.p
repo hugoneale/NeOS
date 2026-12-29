@@ -468,6 +468,13 @@ fn hkdf_extract salt:i64 ikm:i64 out:i64 !hw
 endfn
 
 static HKI 128
+static HKL 8
+
+; the next tls_xl gives n bytes (0: as many as its label usually has)
+fn tls_xl_len n:i64
+  h = static HKL
+  st64 h 0 n
+endfn
 
 ; HKDF-Expand-Label (RFC 8446, 7.1) for the TLS 1.3 labels in tls_label_*: out = first bytes of
 ; HMAC(secret, HkdfLabel || 0x01). ctx is the context (a transcript hash or empty, cn bytes).
@@ -475,6 +482,11 @@ fn tls_xl secret:i64 id:i64 ctx:i64 cn:i64 out:i64 !hw
   b = static HKI
   ba = addr b
   ol = call tls_label_out id
+  hl = static HKL
+  ov = ld64 hl 0
+  if ne ov 0
+    ol = ov
+  end
   ll = call tls_label_len id
   w = phys ba 128
   st8 w 0 0

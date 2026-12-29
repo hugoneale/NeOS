@@ -889,6 +889,35 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
         pb_at(F_BODY, bx + 34, yy + 2, fit(w - 150, ink))
         yy += 36
       end
+      if sys_get(SYS_BATST) & 16 != 0
+        ; the battery: its charge, and how long it lasts or takes when the battery says
+        ic_at(bx, yy, 24, hue_deep(PU_GREEN))
+        ic_l(5, 8, 19, 8)
+        ic_l(19, 8, 19, 18)
+        ic_l(19, 18, 5, 18)
+        ic_l(5, 18, 5, 8)
+        ic_l(21, 11, 21, 15)
+        pb_new()
+        pb_k(AT_PN_BATT)
+        if sys_get(SYS_BATT) >= 0
+          pb_n(sys_get(SYS_BATT))
+          pb_k(AT_PN_BATPCT)
+        end
+        if sys_get(SYS_BATMIN) >= 0
+          if sys_get(SYS_BATST) & 2 != 0
+            pb_k(AT_PN_BATCHG)
+          else
+            pb_k(AT_PN_BATDIS)
+          end
+          pb_n(sys_get(SYS_BATMIN))
+        else
+          if sys_get(SYS_BATST) & 8 != 0
+            pb_k(AT_PN_BATAC)
+          end
+        end
+        pb_at(F_BODY, bx + 34, yy + 2, fit(w - 150, ink))
+        yy += 36
+      end
     else
       res_full(bx, yy, bw, tab)
       yy += 250

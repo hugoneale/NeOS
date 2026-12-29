@@ -439,7 +439,7 @@ fn desk_topright
   mx.u64[6] = r0 - 260
   ; One row of line icons, all 22 px in the bar's ink and 38 px apart, from the right: power, the account, a hairline, then
   ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
-  ; Nothing here reads a battery yet, so none is drawn (docs/DESIGN.md: numbers are measured or not shown)
+  ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
   dim = mix(ink, th_card(), 130)
   on = 0
   if om == 7
@@ -510,6 +510,37 @@ fn desk_topright
   ic_l(4, 16, 20, 16)
   ic_dot(9, 8, 5)
   ic_dot(15, 16, 5)
+  ; the battery, only where one is read: filled as far as it is charged, red when nearly empty, the bolt while on mains
+  bx = 0
+  bst = sys_get(SYS_BATST)
+  if bst & 16 != 0
+    bx = 38
+    cx = r0 - 276
+    bar_spot(UX_BATT, cx, 0)
+    back = mix(ink, th_card(), 200)
+    rrect(cx - 13, cy - 7, 24, 14, pk(4, ink, 256))
+    rrect(cx - 11, cy - 5, 20, 10, pk(2, back, 256))
+    rrect(cx + 12, cy - 3, 2, 6, pk(1, ink, 230))
+    bp = clamp(sys_get(SYS_BATT), 0, 100)
+    bw = (bp * 18 + 50) / 100
+    col = ink
+    if bp <= 15
+      if bst & 10 == 0
+        col = 0xe0566a
+      end
+    end
+    if bw > 0
+      rrect(cx - 10, cy - 4, bw, 8, pk(1, col, 256))
+    end
+    if bst & 10 != 0
+      ; the bolt is pale where it lies on the charge
+      col = back
+      if bw < 10
+        col = ink
+      end
+      bar_bolt(cx - 9, cy - 8, col)
+    end
+  end
   ; the Hive
   st = T_HIVE_OFF
   if agx_have() != 0
@@ -519,7 +550,7 @@ fn desk_topright
     end
   end
   pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
-  px = r0 - 268 - pw
+  px = r0 - 268 - bx - pw
   al = 128
   if pn_shown(A_HIVE) != 0
     al = 190

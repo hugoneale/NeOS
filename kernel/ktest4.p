@@ -286,6 +286,138 @@ fn k4_tests !hw
   ms = call usb_ms_unit
   if ne ms 0
     call usb_ms_tests
+    call usb_blk_tests
+  end
+endfn
+
+; the first USB drive in the block table, or -1
+fn usb_blk_row -> i64 !hw
+  n = call blk_count
+  for d 0 n
+    k = call blk_kind d
+    if eq k 7
+      ret d
+    end
+  end
+  ret -1
+endfn
+
+; the same drive as a row of the block table, which is how NeBoot, the sealed volume and the installer reach it
+fn usb_blk_tests !hw
+  n = call blk_probe
+  d = call usb_blk_row
+  ok = 0
+  if ge d 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_USBROW
+  s = call blk_sectors d
+  call kdec s
+  call knl
+  if lt d 0
+    ret
+  end
+  ; 24 sectors at an odd place: three commands, and nothing next to them touched
+  a = call blk_selftest d 101 24 77
+  b = call blk_selftest d 99 2 5
+  c = call blk_selftest d 125 3 9
+  ok = 0
+  if ne a 0
+    if ne b 0
+      if ne c 0
+        ok = 1
+      end
+    end
+  end
+  x = static BT2
+  rc = call blk_rw d 0 101 24 x
+  y = ld64 x 0
+  if ne y 77
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_USBBLK
+  call knl
+  ; past the end, and a flush
+  e = sub s 1
+  rc = call blk_rw d 0 e 2 x
+  ok = 0
+  if ne rc 0
+    ok = 1
+  end
+  call blk_flush
+  r2 = call blk_rw d 0 e 1 x
+  if ne r2 0
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_USBEND
+  call knl
+endfn
+
+; kernel command line `usbdrive`: every USB drive in the block table is written and read back, again and again, and each round
+; says how it went, so the test can pull drives out and put them back in the middle (tests/test_usbdrive.py)
+;   D<row> ok <round> back <drives that came back>      D<row> rc <what blk_rw said>      drives <how many USB rows>
+fn usb_drive_test !hw
+  p = 0x6576697264627375
+  x = call cmd_has p 8
+  if eq x 0
+    ret
+  end
+  ; the block tests before this one filled the table their own way, without the USB drives
+  n = call blk_probe
+  call pr_USBDRV
+  call knl
+  round = 0
+  shown = -1
+  loop
+    n = call blk_count
+    nu = 0
+    for d 0 n
+      k = call blk_kind d
+      if eq k 7
+        nu = add nu 1
+      end
+    end
+    if ne nu shown
+      shown = nu
+      call pr_USBDRVN
+      call kdec nu
+      call knl
+    end
+    for d 0 n
+      k = call blk_kind d
+      if eq k 7
+        lba = urem round 16
+        lba = shl lba 3
+        lba = add lba 256
+        sd = add round d
+        ok = call blk_selftest d lba 8 sd
+        call putc 68
+        call kdec d
+        if ne ok 0
+          call pr_USBDRVOK
+          call kdec round
+          call pr_USBDRVBK
+          bk = call ublk_stat 5
+          call kdec bk
+        else
+          call pr_USBDRVRC
+          a = static BT1
+          ; what the write said, or the read when the write was taken (0: both went through and the sectors differ)
+          rc = call blk_rw d 1 lba 1 a
+          if eq rc 0
+            rc = call blk_rw d 0 lba 1 a
+          end
+          rc = sub 0 rc
+          call kdec rc
+        end
+        call knl
+      end
+    end
+    round = add round 1
+    call sched_sleep 10
   end
 endfn
 

@@ -5,7 +5,8 @@
 ; State lives in the tables UG (all of USB), XS (per controller), XD (per unit) and RG (rings, per owning unit and endpoint).
 static UG 256
 ; UG words: 0 controllers, 1 first mass storage unit, 2 mass storage tag, 3 block lock, 4 devices attached, 5 waits may sleep,
-;   6 transfer lock, 7 clock ticks per millisecond, 8 tick of the last look at all ports, 9 units in use
+;   6 transfer lock, 7 clock ticks per millisecond, 8 tick of the last look at all ports, 9 units in use, 10 scratch frame,
+;   11 storage unit that is being taken away, 12 how long the next transfer may take (0: as usual)
 static XS 2048
 ; XS words per controller (64 each): 0 cap base, 1 op base, 2 runtime base, 3 doorbell base, 4 context size, 5 max slots,
 ;   6 max ports, 7 DCBAA, 11 event ring, 12 event dequeue index, 13 event cycle, 14 ERST, 15 running,
@@ -527,6 +528,11 @@ fn xhci_wait u:i64 dci:i64 -> i64 !hw
   call xs_set c 19 0
   call xdoorbell c slot dci
   r = 0
+  ; a storage command is given more time than the rest (UG word 12)
+  pat = call ug_get 12
+  if eq pat 0
+    pat = 4
+  end
   t0 = rdtsc
   loop
     call xhci_poll_one c
@@ -536,8 +542,13 @@ fn xhci_wait u:i64 dci:i64 -> i64 !hw
       break
     end
     pause
-    late = call waited t0 4
+    late = call waited t0 pat
     if ne late 0
+      break
+    end
+    ; the unit is being taken away (kernel/usbms.p): nothing will come any more
+    ab = call ug_get 11
+    if eq ab u
       break
     end
   end

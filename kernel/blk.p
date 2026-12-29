@@ -5,7 +5,7 @@ const BLK_MAX 7
 const BLK_W 8
 const BLK_BNC_SECT 16
 static BLKT 1024
-; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide, 5 the drive NeBoot booted from: RAM disk or IDE PIO, see boot/os.p, 6 a drive the disk service holds, see kernel/blkcli.p), 1 sectors, 2-4 driver words
+; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide, 5 the drive NeBoot booted from: RAM disk or IDE PIO, see boot/os.p, 6 a drive the disk service holds, see kernel/blkcli.p, 7 a USB drive, see kernel/usbms.p: word 2 is its number there), 1 sectors, 2-4 driver words
 static BLKS 64
 ; BLKS words: 0 bounce buffer (memory from dma_alloc: a driver tells its device dma_pa of it), 1 reads, 2 writes, 3 errors
 
@@ -147,6 +147,11 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
     rc = call rblk_rw d wr lba n b
     ret rc
   end
+  ; a USB drive has its own frame and waits with interrupts on
+  if eq kind 7
+    rc = call ublk_rw d wr lba n b
+    ret rc
+  end
   done = 0
   while ult done n
     c = sub n done
@@ -172,6 +177,7 @@ fn blk_flush !hw
   call blk_drv_flush
   call irq_restore f
   call rblk_flush
+  call ublk_flush
 endfn
 
 ; look for every disk there is a driver for. Returns the device count.

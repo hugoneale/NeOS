@@ -224,4 +224,18 @@ fn net_tests2 !hw
     call pr_T_TCPSRV
     call knl
   end
+  ; --- the RTL8125 stand-in of tests/qemu-rtl8125 keeps count of what a driver got wrong, at registers the chip does not have
+  k = call nic_get 0
+  if eq k 4
+    call pr_N_R25
+    v = call r25_r32 0xfc
+    call khex v 8
+    call pr_N_R25F
+    v = call r25_r32 0xf8
+    call khex v 8
+    call pr_N_R25D
+    v = call r25_g 8
+    call kdec v
+    call knl
+  end
 endfn

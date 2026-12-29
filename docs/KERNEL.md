@@ -20,6 +20,7 @@ This document describes the x86-64 kernel. The AArch64 kernel (QEMU virt) is in 
 | `kernel/mbi.p` | multiboot info: command line, memory map |
 | `kernel/pmm.p`, `vm.p`, `heap.p` | **K2** frame allocator (bitmap, 64 GiB), 4-level paging, kernel heap |
 | `kernel/sched.p` | **K3** threads, priority classes, preemptive round-robin, sleep, block/wake, policy table |
+| `kernel/aml.p`, `kernel/battery.p`, `kernel/acpi.p` | Battery, mains, lid, power button and sleep through the PC's ACPI byte code (`docs/POWER.md`) |
 | `kernel/cap.p`, `ipc.p` | capabilities and synchronous IPC |
 | `kernel/ktest2.p`, `ktest3.p`, `main.p` | boot tests and the entry point |
 

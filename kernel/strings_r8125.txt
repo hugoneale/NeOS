@@ -1,0 +1,13 @@
+N_R25|net: rtl8125 stand-in complaints 
+N_R25F| frames in/out 
+N_R25D| dropped 
+HW_R25|              Realtek RTL8125: 
+HW_R25WAIT|its driver has not finished starting
+HW_R25FAIL|did not start, step 
+HW_R25VER|chip version 
+HW_R25B| (8125B)
+HW_R25MAC|, address 
+HW_R25UP|cable: link
+HW_R25DN|cable: no link (no cable, or the other end is off)
+HW_R25IP|, address from the router: 
+HW_R25NOIP|, no address from a router yet

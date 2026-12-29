@@ -174,6 +174,7 @@ fn main -> i64 !hw
   call k2_tests
   call k3_tests
   call smp_tests
+  call acpi_tests
   call u_tests
   call k4_tests
   call kblk_tests
@@ -184,6 +185,7 @@ fn main -> i64 !hw
   call crypto_tests
   call wifi_tests
   call audio_tests
+  call usb_drive_test
   call usb_input_test
   call forced_panic
   call k2_forced

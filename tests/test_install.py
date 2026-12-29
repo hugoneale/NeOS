@@ -2,7 +2,8 @@
 """Boots the NeOS installer in QEMU, answers its prompts over the serial port, then checks the disk from outside with an
 independent Python implementation (GPT, FAT16 via mtools, GRUB, NeSecure header and volume) and boots the installed disk, on BIOS and on
 UEFI firmware (OVMF, with no graphics adapter NeOS knows, only the firmware's picture).
-usage: tests/test_install.py [virtio|ahci|nvme|ide|all] [--iso] [--uefi]      --uefi: installs from the ISO on UEFI firmware too
+usage: tests/test_install.py [virtio|ahci|nvme|ide|usb|all] [--iso] [--uefi] [--stick]      --uefi: installs from the ISO on UEFI firmware too
+       usb: the target is a USB drive; --stick: the installer itself is started from a USB stick made from the ISO
 Needs build/neos.iso and what it is made of: tools/build-iso.sh"""
 import hashlib, os, subprocess, sys, time, struct, select, tempfile, uuid, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +36,7 @@ class Serial:
             elif self.p.poll() is not None: break
         i = self.buf.find(text)
         if i < 0: raise EOFError('qemu ended waiting for %r: %r' % (text, self.buf[-1500:]))
+        self.buf_before = self.buf[:i]
         self.buf = self.buf[i + len(text):]
     def send(self, s):
         for ch in s:
@@ -48,6 +50,8 @@ def drive_args(kind, img):
     if kind == 'virtio': return ['-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'virtio-blk-pci,drive=d0']
     if kind == 'ahci': return ['-machine', 'q35', '-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'ich9-ahci,id=a', '-device', 'ide-hd,drive=d0,bus=a.0']
     if kind == 'nvme': return ['-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'nvme,drive=d0,serial=neos0']
+    # a USB drive on a controller of its own; the firmware starts from it (bootindex) when there is nothing else to start from
+    if kind == 'usb': return ['-drive', 'file=%s,format=raw,if=none,id=d0' % img, '-device', 'qemu-xhci,id=ux', '-device', 'usb-storage,drive=d0,bus=ux.0,port=1,bootindex=1']
     if kind == 'ide': return ['-drive', 'file=%s,format=raw,if=ide' % img]
 
 def uefi_args(kind):
@@ -60,7 +64,12 @@ def uefi_args(kind):
 def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
     a = ['-m', '512']
     if uefi: a = ['-m', '1024'] + uefi_args(kind)
-    if iso: a += ['-cdrom', os.path.join(B, 'neos.iso'), '-boot', 'd', '-qmp', 'unix:/tmp/neos-iso-qmp.sock,server,nowait']
+    if iso == 'stick':
+        # the disc as a USB stick that can be written, which is what a PC is installed from: it must not be offered as a target
+        stick = '/tmp/neos-inst-stick.img'; open(stick, 'wb').write(open(os.path.join(B, 'neos.iso'), 'rb').read())
+        a += ['-drive', 'file=%s,format=raw,if=none,id=st' % stick, '-device', 'qemu-xhci,id=us', '-device', 'usb-storage,drive=st,bus=us.0,port=1,bootindex=0',
+              '-qmp', 'unix:/tmp/neos-iso-qmp.sock,server,nowait']
+    elif iso: a += ['-cdrom', os.path.join(B, 'neos.iso'), '-boot', 'd', '-qmp', 'unix:/tmp/neos-iso-qmp.sock,server,nowait']
     else: a += ['-kernel', os.path.join(B, 'installer.bin'), '-initrd', ','.join(os.path.join(B, m) for m in MODS)]
     if os.path.exists('/tmp/neos-iso-qmp.sock'): os.remove('/tmp/neos-iso-qmp.sock')
     s = Serial(a + drive_args(kind, img))
@@ -81,6 +90,12 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
             hmp('sendkey down'); time.sleep(0.5); hmp('sendkey ret')
         s.expect('Press Enter to continue.', 90); time.sleep(0.3); s.send('\r')
         s.expect('Disks found:'); s.expect('1) ')
+        if kind == 'usb':
+            s.expect('USB drive 128 MiB')
+            if iso == 'stick':
+                s.expect('Install on disk number'); listed = s.buf_before
+                check(b'2) ' not in listed and b'not listed: a USB drive that holds the NeOS disc' in listed, 'the stick the installer was started from is not offered as a target')
+                s.send('\r'); s.expect('Disks found:')
         if iso: time.sleep(2); check_screen(hmp, 'disk', uefi)
         s.line('Install on disk number', '1')
         s.line('anything else changes nothing:', 'erase')                 # wrong: asked again
@@ -244,7 +259,7 @@ def main():
         img = '/tmp/neos-inst-%s.img' % kind
         if os.path.exists(img): os.remove(img)
         with open(img, 'wb') as f: f.truncate(128 << 20)
-        out = run_installer(kind, img, iso=uefi or '--iso' in sys.argv, uefi=uefi)
+        out = run_installer(kind, img, iso='stick' if '--stick' in sys.argv else (uefi or '--iso' in sys.argv), uefi=uefi)
         check(True, 'installer reported INSTALL-OK on %s' % kind)
         check_disk(img)
         boot_installed(kind, img)

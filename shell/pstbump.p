@@ -35,7 +35,7 @@ const SYS_RAMUSED 3
 const SYS_DISK 4
 const SYS_DISKFREE 5
 const SYS_CPUS 6
-; battery in percent, or -1 when it is not known. Always -1 for now: reading one needs the ACPI interpreter of stage 4
+; battery in percent, or -1 when there is none or it does not say (kernel/battery.p, read from the PC's ACPI tables)
 const SYS_BATT 7
 ; network frames sent and received since the start, and link 1 or 0
 const SYS_NETTX 8
@@ -94,6 +94,16 @@ const SYS_SVCKILL 29
 ; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
 const SYS_DSKS 30
 const SYS_DSKR 31
+; a page from the web (boot/web.p): an app writes the address into SYSW (bytes 0 to 249, its length in word 32) and sets
+; SYS_WEB to 1; the system makes it 2 while it fetches and then 10 and what came of it: 0 answered (SYSW word 33 the status,
+; 34 the bytes received, 35 the length of the page's text, which starts at byte 512), 1 no address for the name, 2 no
+; connection, 3 the certificate was refused, 4 no way of talking both sides know, 5 no answer, 6 not an https address
+const SYS_WEB 32
+static SYSW 4096
+; the battery beside SYS_BATT: bit 0 discharging, 1 charging, 2 nearly empty, 3 on mains, 4 a battery is in, 5 the lid is closed;
+; and minutes until empty or full, -1 when not known
+const SYS_BATST 34
+const SYS_BATMIN 35
 ; 64 cells: 0..31 measurements, 32.. requests
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second

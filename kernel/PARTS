@@ -61,7 +61,7 @@ nic.p
 virtio.p
 e1000.p
 rtl8139.p
-stubs_net.p
+rtl8125.p
 net.p
 dhcp.p
 tcp.p
@@ -77,8 +77,15 @@ wifi.p
 wifitest.p
 sha1.p
 aes.p
+gcm.p
+bn.p
+pk.p
+build/rootsgen.p
 x509.p
+tlsio.p
 tls.p
+https.p
+boot/webtext.p
 build/tlsvec.p
 tlstest.p
 nettest.p
@@ -90,4 +97,7 @@ mixer.p
 build/chimegen.p
 chime.p
 audtest.p
+build/aml.p
+build/battery.p
+build/acpi.p
 main.p

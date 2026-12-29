@@ -450,6 +450,9 @@ fn menu_item m:i64 i:i64 -> i64
     if eq i 2
       k = T_M_SHUTDOWN
     end
+    if eq i 3
+      k = T_M_SLEEP
+    end
   end
   if eq m 1
     if eq i 0
@@ -602,6 +605,9 @@ fn menu_icon_of k:i64 -> i64
   end
   if eq k T_M_SHUTDOWN
     g = 18
+  end
+  if eq k T_M_SLEEP
+    g = 14
   end
   if eq k T_M_OPENFILES
     g = 1
