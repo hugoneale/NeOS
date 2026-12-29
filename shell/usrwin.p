@@ -77,7 +77,7 @@ static UPK 2097152
 fn uw_unpack !hw
   z = static UPZ
   o = static UPK
-  n = call prog_pack z
+  n = call prog_pack
   i = 0
   w = 0
   while ult i n
