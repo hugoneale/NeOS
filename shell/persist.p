@@ -15,6 +15,31 @@ static PSY 16384
 static PSH 256
 static HNET 16
 
+; take the network's module out (1) or load it (2), and leave what came of it in SYS_MODCMD; the digit for the debug console
+fn os_mod_cmd what:i64 -> i64 !hw
+  m = call mod_find 0x74656e
+  r = -1
+  if ge m 0
+    if eq what 1
+      r = call mod_unload m
+    else
+      ; not on a machine without the device: there is nothing for it to drive
+      w = call mod_wanted m
+      if ne w 0
+        r = call mod_load m
+      end
+    end
+  end
+  v = 10
+  c = 48
+  if lt r 0
+    v = 11
+    c = 49
+  end
+  call sys_set SYS_MODCMD v
+  ret c
+endfn
+
 ; ---------------------------------------------------------------- path helpers
 fn pst_child plen:i64 -> i64 !hw
   ; reads the kernel's last directory entry name into PST after "<plen>/" and returns the new length, 0 when too long
@@ -982,6 +1007,18 @@ fn sys_read !hw
     call sys_set SYS_SVCR x
   end
   call sys_set SYS_SVCS v
+  mm = call mod_find 0x74656e
+  mv = 0
+  if ge mm 0
+    mv = call md_get mm MD_STATE
+    if eq mv MS_KNOWN
+      mw = call mod_wanted mm
+      if eq mw 0
+        mv = 3
+      end
+    end
+  end
+  call sys_set SYS_MODS mv
   sv = call svc_find 0x6b736964
   v = 0
   if ge sv 0
@@ -1141,6 +1178,13 @@ fn pst_tick !hw
         outb 0xe9 85
         outb 0xe9 u
       end
+      ; and a slot the boot loader had to pass over is written again from this one ('H' and what came of it)
+      u = call upd_heal
+      if ne u 0
+        u = add u 48
+        outb 0xe9 72
+        outb 0xe9 u
+      end
     end
   end
   ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
@@ -1170,6 +1214,18 @@ fn pst_tick !hw
     end
     outb 0xe9 75
     call sys_set SYS_SVCKILL 0
+  end
+  ; someone asked for the network's driver to be taken out (1) or loaded (2) while the system runs ('M' and what came of it)
+  u = call sys_get SYS_MODCMD
+  if eq u 1
+    u = call os_mod_cmd 1
+    outb 0xe9 77
+    outb 0xe9 u
+  end
+  if eq u 2
+    u = call os_mod_cmd 2
+    outb 0xe9 77
+    outb 0xe9 u
   end
   ; someone asked for an update ('V' and what came of it)
   u = call sys_get SYS_UPD

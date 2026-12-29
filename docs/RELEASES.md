@@ -18,7 +18,7 @@ from that ISO and nothing else.
 | 3. Model and memory (NeOS 0.7.0) | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | done, ahead of release 2, which waits for the PC: 17 test groups pass |
 | 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | apps and agents half built: ten apps run as programs and each agent's task is a process; the agent test passes. Terminal, browser, chat and the system panels are still inside the desktop |
 | 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8), USB mass storage so NeOS installs on and keeps files on a USB drive or a card in a USB reader | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | in progress: HTTPS built and tested in a virtual machine, with `fetch` in the Terminal (4.4). The PC's own network chips, battery, sleep and USB storage are separate parts |
-| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Still to come: TPM, signed packages, loadable modules |
+| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Second part as NeOS 0.11.0: a damaged slot is mended, signed packages, the network's driver as a loadable module. Still to come: TPM, the other drivers as modules |
 | 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | |
 | 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | |
 | 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | |
@@ -49,6 +49,23 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### Release 6, second part: NeOS 0.11.0
+
+* **NeOS mends a damaged system slot** (PR 73): when one of the two system slots is damaged, the drive starts from the other one and
+  NeOS rewrites the damaged one from it after sign-in. The user's files are not touched. With both damaged, the disc is needed.
+* **Signed packages** (roadmap 5.11, PR 75): one format and one check for apps, drivers, models and agents. The signature, the
+  payload's hash and every field are checked before anything runs, and a program gets the rights its signed heading names and no
+  others (`kernel/pkg.p`, `tools/mkpkg.py`, `tests/test_kernel.py`). Nothing installs a package from files or the network yet.
+* **The recovery key test** failed now and then on slow machines: it waited 8 seconds after a wrong password, and until NeOS has
+  judged one password the page takes no other. The system now says on the debug console when it is done, and the test waits for that.
+* **Drivers that load when needed** (roadmap 5.12, first part, PR 76): the network's driver is a module. It is started only when the
+  machine has a network adapter, and can be taken out and put back while NeOS runs (`modules`, `modules out`, `modules in` in the
+  Terminal; `tests/test_modules.py`, `tests/test_os_modules.py`, [MODULES.md](MODULES.md)). USB, sound, graphics and IDE are still
+  inside the kernel, and a driver cannot be handed over as a file yet.
+* **Connections after a driver restart**: they could fail right after the network's process was started again (NeOS 0.10.0 and
+  before), because it gave out the same local ports from the start each time. They now start at a different place each time.
+* **Still to come in release 6:** TPM, and the other drivers as modules.
 
 ### Release 5, first part: NeOS 0.10.0
 

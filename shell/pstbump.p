@@ -72,6 +72,10 @@ const SYS_SVCR 28
 const SYS_SVCKILL 29
 ; the disk service, the same two values; SYS_SVCKILL 2 ends this one. The files service shares them: its state is in bits 8 to
 ; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
+; the network's driver as a module (kernel/mod.p): 0 there is none, 1 known and out, 2 loaded, 3 out because this machine has no
+; adapter. An app sets SYS_MODCMD to 1 to take it out and 2 to load it; then 10 and what came of it (0 done, 1 refused)
+const SYS_MODS 36
+const SYS_MODCMD 37
 const SYS_DSKS 30
 const SYS_DSKR 31
 ; a page from the web (boot/web.p): an app writes the address into SYSW (bytes 0 to 249, its length in word 32) and sets

@@ -72,6 +72,9 @@ sha.p
 curve25519.p
 aead.p
 ed25519.p
+build/pkgkey.p
+pkg.p
+build/pkgvec.p
 rng.p
 wifi.p
 wifitest.p
@@ -91,6 +94,8 @@ tlstest.p
 nettest.p
 netcli.p
 ktest8.p
+mod.p
+ktest9.p
 hda.p
 ac97.p
 mixer.p

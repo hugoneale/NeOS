@@ -22,3 +22,9 @@ grep -v '^#' svc/SVCS | while read name class srcs; do
   echo "built $o.bin ($(wc -c < $o.bin) bytes)"
 done
 python3 svc/gen.py > build/svcgen.p
+# every service that drives a device also as a module: a signed package the kernel can take in and load while it runs (kernel/mod.p)
+mkdir -p build/mod
+grep -v '^#' svc/SVCS | while read name class srcs; do
+  [ "$class" -ge 0 ] || continue
+  python3 tools/mkpkg.py --kind driver --name $name --a $((class * 65536)) --b 1 build/svc/$name.bin build/mod/$name.mod
+done

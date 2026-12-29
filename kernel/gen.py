@@ -3,7 +3,7 @@
 and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.10.0 (P-Type) kernel
+BANNER|NeOS 0.11.0 (P-Type) kernel
 BOOTMODE|boot: long mode, serial up
 MEMMAP|memory map
 PANIC|NEOS-PANIC 1
@@ -109,6 +109,9 @@ T_UBADPTR|a kernel address passed to write() is refused (E_FAULT)
 T_UTRICKS|thirteen ways to pass memory that is not the program's own are each refused, and its own still works
 T_URANGE|a length past the kernel's own buffer is refused, not followed
 T_UPLACE|three starts of one program do not all get their stack and their mmap memory at the same place
+T_PKGOK|a package signed by NeOS is taken, and one changed byte of its program, of its heading or of its length is refused
+T_PKGKEY|a package signed with somebody else's key is refused, and so is a signed one that names a right nobody knows
+T_PKGMAY|a packaged program gets the rights its signed heading names and is refused what it did not declare
 T_UREAD|ring 3 reading kernel memory is a page fault that ends only that process
 T_UCLI|ring 3 running cli is a protection fault that ends only that process
 T_UCR3|ring 3 reading cr3 is a protection fault that ends only that process
@@ -180,6 +183,22 @@ T_S8_BUSY|a second driver cannot take a claimed device, and a port it was not gi
 T_S8_STILL|service still answering
 S8_BACK|  back after ticks: 
 S8_COUNT|  counted meanwhile: 
+M9_ADD|module package 
+M9_SCAN|modules started for this machine: 
+M9_FREE|  pages free with the module out: 
+T_M9_KNOWN|module: the signed network driver is taken in
+T_M9_IDLE|module: known but not loaded, nothing of it runs
+T_M9_SCAN|module: loaded exactly when the machine has its device
+T_M9_NODEV|module: no adapter, so the driver stays out and can be forgotten
+T_M9_LEASE|module: loaded driver finds the adapter and leases an address
+T_M9_ECHO|module: TCP echo through the loaded driver
+T_M9_TWICE|module: a loaded one is not loaded twice nor forgotten
+T_M9_CRASH|module: a fault in a loaded driver is mended like any service's
+T_M9_OUT|module: taken out while running, device given back, not restarted
+T_M9_IN|module: loaded again without a restart, TCP echo
+T_M9_LEAK|module: nothing is left behind after four times out
+T_M9_FORGET|module: forgotten, its memory is back and it cannot be loaded
+T_M9_AGAIN|module: handed in again while running, started and used
 T_DHCP|dhcp leases an address, mask, gateway and dns server
 T_ARP|gateway hardware address resolved by arp
 T_PING|icmp echo to the gateway

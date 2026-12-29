@@ -6,6 +6,7 @@ What has to hold:
   - a good package is written into the other slot only: the state file then names it for one trial, the running slot is untouched.
   - the next start is the new system, checked by GRUB; unless it is confirmed, the start after that is the old one again.
   - the whole way round with NeOS itself as the update: written by NeOS, started on trial, the owner signs in, and it is the system.
+  - a system slot that was damaged is passed over by the boot loader and written again by NeOS from the good one.
 usage: tests/test_update.py         needs build/neos.iso and what it is made of: tools/build-iso.sh"""
 import hashlib, os, shutil, struct, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -128,6 +129,25 @@ def main():
         finally: q.close()
         st = sl.state(img, t)
         check(ok and st.get('slot') == 'b' and 'trial' not in st, 'it starts on trial, the owner signs in with the same password and files, and it is the system from then on (%s, %s)' % (ok, st))
+        # a damaged system slot is mended: slot b is the system now; change one bit of it
+        sl.flip(img, t, 'neos-b.bin'); before = slots(img, t)
+        q = sl.Disk(img, two)
+        try:
+            desk(q); ok = True
+            try: q.wait_for('H1', 1, 120)
+            except TimeoutError: ok = False
+            time.sleep(3)
+        finally: q.close()
+        after = slots(img, t); st = sl.state(img, t)
+        get(img, 'boot/neos-b.bin', t + '/b'); get(img, 'boot/neos-b.bin.sig', t + '/b.sig')
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/bootkeys.py'), 'verify', t + '/b'], capture_output=True)
+        check(ok and after[2:] == after[:2] and after[:2] == before[:2] and r.returncode == 0,
+              "the system's slot damaged: the other one starts, and after sign-in NeOS has written the damaged slot again, signature and all (%s, %s)" % (ok, st))
+        q = sl.Disk(img, two)
+        try:
+            desk(q); time.sleep(20)
+            d = q.dbg(); check('H1' not in d and 'H2' not in d and slots(img, t) == after, 'at the next start there is nothing to mend, and nothing is written')
+        finally: q.close()
     print('FAILED %d' % ti.fails if ti.fails else 'all update checks passed')
     sys.exit(1 if ti.fails else 0)
 if __name__ == '__main__': main()

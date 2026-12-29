@@ -93,6 +93,37 @@ What it does not do yet:
   signed, so someone who can write to the drive directly can put an old one back. Closing that needs the TPM (step 6).
 - **Only the system file.** The asset pack and GRUB itself are not updated this way.
 
+### A damaged slot is mended
+
+When the system's own slot is missing or fails its signature, GRUB starts the other one and tells NeOS so. The PC works, but it has one
+good system where it had two. Once the owner has signed in, NeOS writes the slot it runs from, which GRUB has just checked, over the
+damaged one, with its signature and its length, and reads it back (`upd_heal` in `boot/upd.p`). The owner's files are not touched, and
+a start with both slots whole writes nothing. `tests/test_update.py` changes one bit of the system's slot and finds both slots equal and
+signed after the next sign-in.
+
+With both slots damaged nothing starts and the screen says so; then the disc below is the way back.
+
+### Signed packages
+
+Everything in the system image is covered by the signed start. A program, a driver, a model or an agent that comes from anywhere else
+has one way in: a package (`tools/mkpkg.py`, checked by `pkg_check` in `kernel/pkg.p`).
+
+- **The package** is a heading of 256 bytes and a payload. The heading names the kind, the version, the name, the rights the program may
+  ask for, the folder its file rights hold for, and the SHA-512 of the payload. It is signed with NeOS's package key (Ed25519, a key of
+  its own in `tools/bootkeys.py`, apart from the update key).
+- **Nothing is believed before the signature holds.** Then the payload's hash, then the fields: a kind or a right this system does not
+  know is refused even when signed.
+- **Rights come from the heading and nowhere else.** `pkg_start` gives the new process exactly the rights the signed heading names. The
+  desktop checks every request against them (`kernel/usrv.p`), so what a package did not declare is refused when it asks.
+- **One check for everyone.** Drivers that are loaded as modules use the same call, with the PCI class they may drive in the heading.
+
+The kernel's self tests (`tests/test_kernel.py`) take a good package, then refuse it with one bit changed in the program, in the heading
+and in the length, signed with somebody else's key, and signed but naming an unknown right. A program started from a package with no
+rights is refused everything it asks for; one with two rights has those two.
+
+What it does not do yet: nothing installs a package from the user's files or the network. The apps NeOS brings are still part of the
+signed image, not packages. There is no way to withdraw a package that turned out to be bad, and the signature is Ed25519 only.
+
 ### Putting NeOS back from the disc
 
 When the refusal screen says to start from the NeOS disc, the disc can now do what it says without costing the files. The installer sees
@@ -123,8 +154,8 @@ Step 3 matters as much as step 2: with no firmware password, someone at the keyb
 
 ### The keys
 
-`tools/bootkeys.py` holds all three: an OpenPGP key that GRUB checks the system file with, an X.509 certificate that the firmware checks GRUB
-with, and an Ed25519 key that NeOS checks an update with.
+`tools/bootkeys.py` holds all four: an OpenPGP key that GRUB checks the system file with, an X.509 certificate that the firmware checks GRUB
+with, an Ed25519 key that NeOS checks an update with, and another that it checks a package with.
 
 - **A build without `NEOS_KEYS`** makes its own pair in `build/keys` and is a development build. Its drives start only what that build signed.
 - **A release** is built with `NEOS_KEYS=/path/to/folder`. That folder is the most valuable thing NeOS has: whoever holds it can sign a system
@@ -155,7 +186,7 @@ with, and an Ed25519 key that NeOS checks an update with.
 | 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** **The disc repairs a drive and keeps the files (`tests/test_repair.py`).** **NeOS checks a signed, numbered package and writes it into the other slot by itself (`tests/test_update.py`).** Open: fetching over the network, and ML-DSA beside Ed25519 (a package can come on a USB stick now) | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). **One routine checks memory handed in by a program** (`urange` in `kernel/proc.p`, asked by `ucopy_in` and `ucopy_out` in `kernel/usrv.p`, which every call that copies goes through, `write` included): the range must lie wholly in the program's half, must not wrap, and must fit the kernel's own buffer; `user/tricks.p` tries thirteen ways round it in `tests/test_kernel.py`. **A program's stack and its memory from mmap start at a random page**, 14 bits each, new at every start. Still open: the program's code and the kernel itself lie at fixed addresses, because the compiler makes code for one address; moving them needs position-independent code from P-Type first |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
-| 5 | Recovery in Bedrock: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done (above).** | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
+| 5 | Recovery: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done. By NeOS itself when one slot is damaged: done (`upd_heal`, `tests/test_update.py`).** Open: with both slots damaged, start Bedrock from the drive instead of only saying so | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
 | 6 | TPM: the drive key bound to an unchanged start, and the start-up screen able to prove it | Closes the gap that is left on PCs where Secure Boot can be turned off | a changed GRUB cannot unlock the drive even with the right password typed |
 | 7 | A review of NeSecure and the crypto by someone outside | Everything here was written and checked by the same hands | their report |
 
