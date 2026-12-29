@@ -15,6 +15,8 @@ python3 kernel/gen_smp.py > build/smpgen.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p
+# the ACPI interpreter, the battery and the power thread are written in compact P-Type
+for f in aml battery acpi; do python3 "${PTYPE:-../P-Language}/bin/p" op kernel/$f.p -o build/$f.p; done
 tools/build_svcs.sh
 python3 boot/gentexts.py build/texts.p
 # the kernel's generated build/kgen.p already defines the SHA-256 constants: drop the copy in the NeBoot texts

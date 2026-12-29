@@ -1,0 +1,6 @@
+ACPI_HEAD|ACPI: tables 
+ACPI_NAMES|, names 
+ACPI_ERRS|, errors 
+ACPI_BATS|, batteries 
+ACPI_ERR|ACPI error 
+ACPI_BAT|BAT
