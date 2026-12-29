@@ -72,6 +72,9 @@ sha.p
 curve25519.p
 aead.p
 ed25519.p
+build/pkgkey.p
+pkg.p
+build/pkgvec.p
 rng.p
 wifi.p
 wifitest.p
