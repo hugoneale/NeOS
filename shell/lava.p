@@ -196,6 +196,10 @@ endfn
 ; the room at night (1) or by day (0): the pictures of the glass are taken out again when it changes
 fn lv_night n:i64
   c = static LVC
+  if c.u64[15] != n
+    ; also on a slow machine, where the clock of the wallpaper stands still and no picture would be due
+    sc_fresh()
+  end
   c.u64[15] = n
 endfn
 fn lv_still
@@ -655,7 +659,12 @@ fn lv_work ms:i64 -> i64
   c = static LVC
   n = 4
   lay = 1
-  if c.u64[0] != 0
+  old = c.u64[0]
+  if c.u64[14] != c.u64[15]
+    ; day has become night or the other way round: all the soda is lit again at once, as in the first picture
+    old = 0
+  end
+  if old != 0
     if ms == c.u64[2]
       ; the clock stands still: all of it once more, after that the picture is right as it is
       n = 4 - c.u64[3]
@@ -991,12 +1000,19 @@ fn lv_draw_gpu ms:i64 y0:i64
   c = static LVC
   if sc_due(ms) != 0
     lay = lv_work(ms)
-    ; another accent, or a sound: the same strip in other colours
-    lc_tables()
-    if c.u64[16] != lcs(7)
+    c.u64[17] = 0
+  end
+  ; another accent, or a sound: the same strip in other colours, with the next picture or, when the clock stands still, at once
+  lc_tables()
+  if c.u64[16] != lcs(7)
+    if c.u64[17] == ms + 1
+      lay = 1
+    end
+    if c.u64[17] == 0
       lay = 1
     end
   end
+  c.u64[17] = ms + 1
   sc_mark()
   oy = (1080 - gget(G_H)) / 2
   ox = (1920 - gget(G_W)) / 2
