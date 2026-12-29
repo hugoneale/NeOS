@@ -110,7 +110,7 @@ TERM_WELCOME|NeOS Terminal 0.11 (neosh). Type help for commands. Left/Right scro
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  tpm  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   fetch <https address>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   sound   fetch <https address>
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -849,6 +849,26 @@ MOD_OUT|network  out. `modules in` loads it again.
 MOD_NODEV|network  out: this PC has no network adapter, so its driver was not loaded.
 MOD_GOOUT|Taking the network's driver out. Nothing is restarted.
 MOD_GOIN|Loading the network's driver.
+MODS_IN|sound    loaded. `modules out sound` takes it out while NeOS runs.
+MODS_OUT|sound    out. `modules in sound` loads it again.
+MODS_NODEV|sound    out: this PC has no sound card, so its driver was not loaded.
+MODS_GOOUT|Taking the sound card's driver out. Nothing is restarted.
+MODS_GOIN|Loading the sound card's driver.
+MODU_IN|usb      loaded. `modules out usb` takes it out while NeOS runs: USB keyboards, mice and drives stop until it is loaded again.
+MODU_OUT|usb      out. `modules in usb` loads it again.
+MODU_NODEV|usb      out: this PC has no USB controller NeOS can drive, so the driver was not loaded.
+MODU_GOOUT|Taking the USB driver out. Nothing is restarted.
+MODU_GOIN|Loading the USB driver.
+MODU_HELD|usb      loaded, and it stays: NeOS is running from a USB drive.
+SVC_URUN|usb      running in its own process. Started again after ending: 
+SVC_UDOWN|usb      left down: it ended five times within a minute. Times it was started again: 
+SVC_UCRASH|Ending the USB service by a fault of its own. It starts again by itself.
+T_C_SOUND|sound
+SND_NONE|No sound card, or its driver is out.
+SND_PLAY|Playing the NeOS chime.
+SVC_SRUN|sound    running in its own process. Started again after ending: 
+SVC_SDOWN|sound    left down: it ended five times within a minute. Times it was started again: 
+SVC_SCRASH|Ending the sound service by a fault of its own. It starts again by itself.
 SVC_NONE|No service is running outside the kernel here.
 SVC_RUN|network  running in its own process. Started again after ending: 
 SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
