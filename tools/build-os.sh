@@ -58,7 +58,7 @@ for f in $(cat kernel/PARTS); do
     # and so is the file system (svc/files.p): NeFS, its journal and the calls on paths. The sealed volume and its key stay
     # (vol.p); volsrv.p unseals blocks for the service and vfscli.p asks it
     nefs_blk.p|nefs.p|vfs.p) ;;
-    nic.p|virtio.p|e1000.p|rtl8139.p|stubs_net.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
+    nic.p|virtio.p|e1000.p|rtl8139.p|rtl8125.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac

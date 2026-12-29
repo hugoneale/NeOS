@@ -48,6 +48,113 @@ fn hw_line bdf:i64 id:i64 !hw
   call knl
 endfn
 
+; the wired chip of many current boards. The network service is starting it while the log is written: wait until the service
+; answers (the two ends of the cable need a few seconds to agree, and it asks the router for an address before it takes
+; questions), then say which version the chip is, its address, whether the cable has a link and whether a router gave an
+; address. On a real PC this line is the driver's first test.
+fn hw_r8125 bdf:i64 id:i64 !hw
+  k = 0
+  if eq id 0x812510ec
+    k = 1
+  end
+  if eq id 0x816210ec
+    k = 1
+  end
+  if eq k 0
+    ret
+  end
+  st = 0
+  t0 = call nc_now
+  loop
+    st = call nc_nic 9
+    if uge st 2
+      break
+    end
+    now = call nc_now
+    dt = sub now t0
+    if ugt dt 3000
+      break
+    end
+    call sched_sleep 20
+  end
+  call pr_HW_R25
+  if ult st 2
+    call pr_HW_R25WAIT
+    call knl
+    ret
+  end
+  xv = call nc_nic 10
+  x = and xv 0xfff
+  if uge st 16
+    call pr_HW_R25FAIL
+    e = sub st 16
+    call kdec e
+    if ne x 0
+      call putc 44
+      call putc 32
+      call pr_HW_R25VER
+      call khex x 3
+    end
+    call knl
+    ret
+  end
+  call pr_HW_R25VER
+  call khex x 3
+  b8 = shr xv 16
+  if ne b8 0
+    call pr_HW_R25B
+  end
+  call pr_HW_R25MAC
+  mac = call nc_nic 2
+  for i 0 6
+    sh = shl i 3
+    b = shr mac sh
+    b = and b 255
+    call khex b 2
+    if lt i 5
+      call putc 58
+    end
+  end
+  call knl
+  call pr_HW_R25
+  ip = 0
+  ok = call nc_get 4
+  if uge ok 2
+    ip = call nc_get 0
+  end
+  up = call nc_nic 1
+  if eq up 0
+    call pr_HW_R25DN
+    call knl
+    ret
+  end
+  call pr_HW_R25UP
+  ; the link may have come after the service gave up asking: ask once more
+  if eq ip 0
+    r = call nc_lease
+    ok = call nc_get 4
+    if uge ok 2
+      ip = call nc_get 0
+    end
+  end
+  if eq ip 0
+    call pr_HW_R25NOIP
+  else
+    call pr_HW_R25IP
+    for i 0 4
+      sh = sub 3 i
+      sh = shl sh 3
+      o = shr ip sh
+      o = and o 255
+      call kdec o
+      if lt i 3
+        call putc 46
+      end
+    end
+  end
+  call knl
+endfn
+
 ; `bootlog`: what the PC has and what NeOS found, left on the screen until a key comes (which also shows that the keyboard works)
 fn hw_report !hw
   on = call scl_get 0
@@ -101,6 +208,7 @@ fn hw_report !hw
     if eq top 2
       call pr_HW_NET
       call hw_line bdf id
+      call hw_r8125 bdf id
     end
     if eq mid 0x0c03
       call pr_HW_USBC
