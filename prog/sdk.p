@@ -465,3 +465,20 @@ fn vset i:i64 k:i64 v:i64
   d_vset(i, k, v)
   env_load()
 endfn
+
+; file jobs: the desktop does them (apps/fileop.p there) and shows their window
+fn fop_busy -> i64
+  ret d_fop_busy()
+endfn
+
+fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
+  ret d_fop_copy(src, dir, name)
+endfn
+
+fn fop_move win:i64 kind:i64 ino:i64 dir:i64 name:buf -> i64
+  ret d_fop_move(kind, ino, dir, name)
+endfn
+
+fn fop_delete win:i64 kind:i64 ino:i64 -> i64
+  ret d_fop_delete(kind, ino)
+endfn

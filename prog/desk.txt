@@ -80,3 +80,9 @@ ag_end          ud_ag_end         ab     p i                -> i
 # accent (2) and a step of the strip to choose from (3); Settings sets the accent, its hue (64) or how far the colours follow the sound
 d_lc_col        ud_lc_col         -      i<4 i i            -> i
 d_lc_put        ud_lc_put         st     i<65 i             -> v
+# file jobs (apps/fileop.p): the desktop does the copying, moving and removing and shows the window with its progress; while one
+# job runs another is refused
+d_fop_busy      fop_busy          fr                        -> i
+d_fop_copy      fop_copy          fw     w n n s            -> i
+d_fop_move      fop_move          fw     w i<8 n n s        -> i
+d_fop_delete    fop_delete        fw     w i<8 n            -> i
