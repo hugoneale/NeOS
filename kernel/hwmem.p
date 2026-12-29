@@ -5,6 +5,14 @@ static DMAP 524288
 static DMAN 8
 
 fn dma_alloc bytes:i64 -> i64 !hw
+  ; two drivers may start at once: the count is read and written under the kernel's lock
+  f = call irq_save
+  r = call dma_take bytes
+  call irq_restore f
+  ret r
+endfn
+
+fn dma_take bytes:i64 -> i64 !hw
   n = static DMAN
   u = ld64 n 0
   b = static DMAP

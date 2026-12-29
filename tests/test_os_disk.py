@@ -45,6 +45,9 @@ for kind in args:
     print('== controller ' + kind, flush=True)
     P = kind + ': '
     subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+    # the demo drive's volume is 2 MiB, too small for the test's files beside what the system keeps; a volume grows to the end
+    # of its drive when it is mounted, so the drive gets 16 MiB more
+    with open(DISK, 'ab') as f: f.truncate(os.path.getsize(DISK) + (16 << 20))
     # ------------------------------------------------------------ first start: write with the service dying, then crash it by hand
     q = start(kind, 1)
     try:
