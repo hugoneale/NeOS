@@ -207,12 +207,25 @@ fn exc_handle vec:i64 fa:i64 !hw
   cs = ld64 f F_CS
   cs = and cs 3
   if eq cs 3
+    ; a driver outside the kernel using a port it was given (kernel/udev.p)
+    if eq vec 13
+      h = call udev_port fa
+      if ne h 0
+        ret
+      end
+    end
     ; a fault in ring 3 ends the process, not the kernel
     call uproc_fault vec fa
     ret
   end
   call scl_on 600
   call panic_dump vec fa
+  ; what stopped it and where, kept for the next start (kernel/trace.p)
+  e = ld64 f F_ERR
+  rip = ld64 f F_RIP
+  bp = ld64 f 10
+  x = cr2
+  call kstop_note 1 vec e rip x bp
   call kexit 7
 endfn
 

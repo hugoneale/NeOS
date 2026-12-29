@@ -83,3 +83,11 @@ endfn
 fn agx_led k:i64 f:i64 -> i64
   ret 0
 endfn
+fn agx_fault m:i64
+endfn
+fn agx_proc_last -> i64
+  ret 0
+endfn
+fn agx_last -> i64
+  ret 9
+endfn

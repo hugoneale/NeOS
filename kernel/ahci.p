@@ -1,8 +1,7 @@
 ; WS2: AHCI SATA host controller driver (PCI class 01:06). Polled, one command slot, 48-bit LBA DMA through the shared
 ; bounce buffer. Up to two ports with an ATA disk attached get a block device each.
-static AHM 12288
 static AHS 16
-; AHS words: 0 dma arena physical base, 1 ports found
+; AHS words: 0 arena for the ports' command memory (from dma_alloc; the controller is told dma_pa of it), 1 ports found
 
 fn ahci_wait_clear w:buf idx:i64 mask:i64 -> i64 !hw
   for i 0 2000000
@@ -42,11 +41,14 @@ fn ahci_init -> i64 !hw
   g = or g 0x80000000
   st32 w 1 g
   pi = ld32 w 3
-  m = static AHM
-  a = addr m
-  a = add a 4095
-  a = and a -4096
-  st64 s 0 a
+  a = ld64 s 0
+  if eq a 0
+    a = call dma_alloc 8192
+    if eq a 0
+      ret 0
+    end
+    st64 s 0 a
+  end
   found = 0
   for p 0 32
     bit = shr pi p
@@ -67,11 +69,12 @@ fn ahci_init -> i64 !hw
             arena = add arena a
             ; command list at +0, received FIS at +1024, command table at +2048
             clb = add base 0
-            st32 w clb arena
+            ap = call dma_pa arena
+            st32 w clb ap
             clbu = add base 1
             st32 w clbu 0
             fb = add base 2
-            fa = add arena 1024
+            fa = add ap 1024
             st32 w fb fa
             fbu = add base 3
             st32 w fbu 0
@@ -137,7 +140,8 @@ fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
   end
   st32 mw 0 h
   st32 mw 1 0
-  ct = add arena 2048
+  ap = call dma_pa arena
+  ct = add ap 2048
   st32 mw 2 ct
   st32 mw 3 0
   ; command table at +2048: CFIS (dword index 512), PRD at +0x80
@@ -165,7 +169,8 @@ fn ahci_cmd row:i64 wr:i64 lba:i64 n:i64 cmd:i64 -> i64 !hw
   st8 mw 2061 l
   ; PRD: base, 0, byte count - 1
   d = add ct 128
-  st32 mw 544 bp
+  bpp = call dma_pa bp
+  st32 mw 544 bpp
   st32 mw 545 0
   st32 mw 546 0
   nb = shl n 9

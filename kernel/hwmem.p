@@ -1,0 +1,29 @@
+; Memory a device reads and writes by itself (rings, buffers). A driver asks for it with dma_alloc and tells the device dma_pa of
+; it. Inside the kernel an address is where the memory is, so the two are the same number; a driver built as a service gets both
+; from the kernel instead (svc/rt.p, kernel/udev.p). Whole pages, zeroed, never given back: a driver takes its memory once.
+static DMAP 524288
+static DMAN 8
+
+fn dma_alloc bytes:i64 -> i64 !hw
+  n = static DMAN
+  u = ld64 n 0
+  b = static DMAP
+  base = addr b
+  a = add base u
+  a = add a 4095
+  a = and a -4096
+  sz = add bytes 4095
+  sz = and sz -4096
+  e = add a sz
+  lim = add base 524288
+  if ugt e lim
+    ret 0
+  end
+  u = sub e base
+  st64 n 0 u
+  ret a
+endfn
+
+fn dma_pa va:i64 -> i64
+  ret va
+endfn

@@ -1,0 +1,40 @@
+; prog/settings.p: Settings (apps/settings.p) as a program of its own. What it changes outside its window (the look, the account,
+; the drive) it asks of the desktop by name (prog/desk.txt); the passwords typed into it are sent with that request and wiped here.
+static SNM 64
+
+fn app_init win:i64
+  set_init(win)
+endfn
+
+fn app_key win:i64 c:i64 mods:i64
+  set_key(win, c, mods)
+endfn
+
+fn app_click win:i64 hit:i64 x:i64 y:i64
+  set_click(win, hit, x, y)
+endfn
+
+fn app_tick win:i64
+  set_tick(win)
+endfn
+
+fn app_draw win:i64 w:i64 h:i64
+  set_draw(win, 0, 0, w, h)
+endfn
+
+; the name on the account
+fn ws_name f:i64 x:i64 y:i64 col:i64
+  b = static SNM
+  n = imin(d_acct_name(b), 64)
+  s = slice b 0 n
+  dtf(f, x, y, s, fit(360, col))
+endfn
+
+; the round picture with its first letter, and the NeOS mark: the desktop's own pictures
+fn ws_portrait cx:i64 cy:i64 r:i64 f:i64
+  pl_put(19 | (f << 32), cx - r, cy - r, 2 * r, 0)
+endfn
+
+fn brand x:i64 y:i64 k:i64
+  pl_put(16 | (k << 32), x, y, 0, 0)
+endfn

@@ -15,6 +15,7 @@ python3 kernel/gen_smp.py > build/smpgen.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p
+tools/build_svcs.sh
 python3 boot/gentexts.py build/texts.p
 # the kernel's generated build/kgen.p already defines the SHA-256 constants: drop the copy in the NeBoot texts
 awk '/^fn sha_(k|h) /{skip=1} !skip{print} skip&&/^endfn/{skip=0}' build/texts.p > build/texts_os.p
@@ -40,6 +41,9 @@ fi
 AIPARTS="build/reflex/reflex_weights.p $PL/lib/lm.p $PL/lib/rx.p build/vegatexts.p"
 PTYPE=$PL tools/build_apps.sh
 PTYPE=$PL tools/build_progs.sh
+# what the programs ask of the desktop (system call 21): the checks from prog/desk.txt, and the desktop's own part
+python3 tools/gendesk.py shell > build/deskgen.p
+python3 "$PL/bin/p" op shell/deskcalls.p -o build/deskcalls.p
 # the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
 python3 tools/genagents.py build/agenttexts.p
 # kernel parts without the boot self-tests; boot/hw.p must come right after kernel/boot.p (its DISK is the first static)
@@ -47,11 +51,20 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
+    # the network is a service (svc/net.p): its driver and stack are not in this image, only the client (netcli.p)
+    # so are the disk controllers (svc/disk.p); the kernel keeps the block table, IDE, and the client (blkcli.p). The three
+    # drivers stay in the image for a kernel that has stopped and has one sector to write (blk_emergency), and run only then
+    blkdrv.p) ;;
+    # and so is the file system (svc/files.p): NeFS, its journal and the calls on paths. The sealed volume and its key stay
+    # (vol.p); volsrv.p unseals blocks for the service and vfscli.p asks it
+    nefs_blk.p|nefs.p|vfs.p) ;;
+    nic.p|virtio.p|e1000.p|rtl8139.p|stubs_net.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac
 done
-PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/sound.p shell/persist.p boot/link.p build/model_static.p boot/os.p"
+KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p"
+PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/sound.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/persist.p boot/link.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done

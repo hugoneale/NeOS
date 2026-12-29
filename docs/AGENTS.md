@@ -32,6 +32,32 @@ step once, Deny runs nothing, and with the one switch off nothing runs.
 * **Containment.** Step budget per task, a failing tool stops the task and shows the agent's panic line, bad arguments are reported rather than trapped.
 * **The model only proposes.** `ag_prompt` lists the agent's own tools; the answer must name a tool that agent owns, else no call. A call the model chose asks the user first, whatever the tool and the mandate.
 
+## An agent's task is a process (roadmap 5.9)
+
+In the NeOS image an agent does not run inside the desktop. For every task the desktop starts `/apps/agent` (`prog/agent.p`) in ring 3,
+in its own address space, with no window and no files. The process holds the agent's steps. All it can do is ask, through system call
+21 ([PROGRAMS.md](PROGRAMS.md)): who am I (`ag_me`), the step a model chose (`ag_step`), run this tool (`ag_tool`), I have ended
+(`ag_end`). The harness answers on the desktop's side (`shell/agentproc.p`): the mandate, the question to the user, the ledger and the
+one switch are where they were, and they bind the process to the one agent it was started for. It cannot speak for another agent, and
+a program that is not the agent process of the task that runs now is not answered at all.
+
+A process that misbehaves is stopped, the agent is put to sleep, the ledger gets the entry and the desktop carries on:
+
+| What it does | What happens |
+|---|---|
+| fails (any processor fault) | the kernel ends it; ledger entry `fault`, the agent's fail count goes up |
+| runs on without asking, for two seconds not counting the time its tools take | ended; ledger entry `stopped` |
+| asks more than 40 times in one task (for tools of its own or not) | each call past an agent's step budget is refused; then ended; ledger entry `stopped` |
+| asks for a tool that is not its own | refused, with a ledger entry each time |
+
+When a task waits for the user's answer its process ends; after the answer a new process goes on from the next step. The desktop waits
+for the process while it runs, as it waited for the steps before, so a process that runs on holds the desktop for those two seconds.
+Where there are no programs (the simulator, the agents as a Linux program, a start without a drive) the steps run in place as before.
+
+The Terminal runs a task with `agent <1 to 5>` and says how the last one ended with `agent last`. For testing, `agent crash`,
+`agent spin` and `agent grab` make the next process fail, run on, or keep asking for another agent's tool. `tests/test_programs.py`
+uses them: each is stopped, the next ordinary task still runs, and the Terminal still answers.
+
 ## The language model as the agents' brain (roadmap 5.2)
 
 A request in words (the job button on an agent's page in the Hive panel, the Run button in the Task Manager's Agents tab, or a line typed to an agent in its conversation) goes
@@ -110,6 +136,6 @@ The test compiles a drafted driver with the real `pc` inside the full kernel bui
 * **Wired since the combined image (docs/INTEGRATION.md):** the kernel's console bytes reach Quack's ring and the Task Manager has an Agents tab. Still
   host-filled: the symbol table (`aq_sym_add`, needs a build-time symbol map), manifests, and the service and driver tables. Earlier note: the kernel did not yet feed the agents: the log ring, symbol table (`aq_sym_add`), manifests, service and driver tables are filled by the host (tests do it). Wiring
   the kernel's serial output into `ag_klog_put` and a build-time symbol map are the next steps.
-* Containment is cooperative: the agents run in one address space. Process isolation needs the user-space work (ring 3, syscalls).
+* Containment: an agent's task runs in a process of its own (below). The tools themselves still run on the desktop's side, in one address space with it, after the harness has allowed them: a tool that goes wrong is caught by the harness's own checks (`AGS_FAULT`), not by the processor. The language model also runs on the desktop's side; what it writes is only ever read as the name of a tool.
 * `pkg_install` checks a hash only. There is no signature check (ML-DSA is not built), and the report says so.
 * Coders, WEAVER, Pigeon and the other specialists are not built; they sit on this harness.

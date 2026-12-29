@@ -1,2 +1,21 @@
-# one line per program that NeOS brings along: name, then its sources after prog/sdk.p (in the order of the PROG_ numbers in apps/prog.p)
-calc apps/calc.p prog/calc.p
+# one line per program that NeOS brings along:
+#   name  app  rights  folder  tick  sources
+# app      the app whose windows it fills (apps/sdk.p)
+# rights   what it may ask of the desktop, with commas, or - for none: fr read the user's files, fw change them, st change settings,
+#          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats,
+#          px show a picture, ab it is an agent's process
+# folder   the part of the user's files the file rights hold for (- none)
+# tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
+# A line with - for app and sources is a program without a window, in core P-Type: prog/<name>.p alone (the agents' process).
+# sources  after apps/sdk.p; then come prog/sdk.p and prog/rt.p, and prog/<name>.p last. Its window title is in prog/<name>.txt
+calc   A_CALC  -      -  0   apps/calc.p
+mixer  A_MIX   st,sy  -  30  apps/settings.p apps/mixer.p
+disk      A_DISK  fr,op  /                    60  apps/files.p apps/disk.p
+calendar  A_CAL   fr,fw  /home/neo/Documents  0   apps/files.p apps/calendar.p
+notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p apps/files.p apps/notes.p
+editor    A_EDIT  fr,fw        /   10  apps/files.p apps/editor.p
+files     A_FILES fr,fw,op     /   10  apps/files.p
+taskmgr   A_TASK  fr,sy,ag     /   6   apps/settings.p apps/taskmgr.p
+viewer    A_IMG   fr,fw,px     /   0   apps/files.p apps/pic.p apps/viewer.p
+settings  A_SET   st,op,ac     -   15  apps/settings.p
+agent - ab - 0 -

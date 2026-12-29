@@ -15,7 +15,7 @@ agents. Files, settings and the account survive a restart when a disk is attache
 The five facts that matter most for a dependable OS:
 
 1. **It cannot show a picture on a real PC.** The display code finds the QEMU/Bochs adapter only, and boot is BIOS only.
-2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work, but only test programs use them.
+2. **The desktop, apps and agents run inside the kernel's address space.** Ring 3 processes work; the Calculator and the network service use them.
 3. **Nobody outside has looked at the drive encryption.** Every write is sealed, passwords are memory-hard and keys use the processor's random
    source where there is one, but all of it was written here and checked only against reference libraries.
 4. **The apps keep `/home` in memory** and copy it to the drive, so a file has to fit there. The drive itself now takes files up to about 1 GiB.
@@ -117,9 +117,9 @@ stage 4.8 can read one, the account shows a letter until it has a photo, and app
 |---|---|---|---|
 | 3.1 | Program loader: run a user program from a NeFS file **Done.** | save a program, run it from the Terminal | M |
 | 3.2 | Blocking system calls and IPC from ring 3, with file, window and input calls behind capabilities **Done.** | a ring 3 program opens a window, takes keys and is refused a file it was not given | L |
-| 3.3 | Move the apps out one at a time, Calculator first **Calculator done; the others follow.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
-| 3.4 | Move the drivers, file system and network stack out as services | kill the network service: it restarts, and nothing else stops | L |
-| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs; kernel stops and agents still use their own.** | force a crash, restart, read the report in the OS | M |
+| 3.3 | Move the apps out one at a time, Calculator first **Ten apps are out: Calculator, Audio Mixer, Disk Utility, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings ([PROGRAMS.md](PROGRAMS.md)). Still inside: Terminal, browser, VEGA's chat and the system panels.** | crash the Calculator on purpose: its window closes and the desktop carries on | L |
+| 3.4 | Move the drivers, file system and network stack out as services **Network, disk controllers and file system done: the network adapter's driver and the stack are one process, the virtio-blk, AHCI and NVMe drivers another, NeFS a third, each restarted when it ends ([SERVICES.md](SERVICES.md)). The sealed volume and the drive's key stay in the kernel by choice. IDE, USB, input and sound are still in the kernel.** | kill the network service: it restarts, and nothing else stops: `tests/test_services.py`, `tests/test_os_services.py`; end the disk service or the files service while a file is written, nothing is lost: `tests/test_os_disk.py` | L |
+| 3.5 | One trace format for kernel, services and agents, saved on the drive with each crash report **Done for programs, services and a kernel that stops ([REPORTS.md](REPORTS.md)). The agents have a function to call and do not call it yet.** | force a crash, restart, read the report in the OS: `tests/test_reports.py` | M |
 
 ## Stage 4. Real hardware
 
@@ -150,7 +150,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 5.6 | Agent manifests, and the other specialists added when each has a real job | an agent cannot call a tool its manifest does not list | L |
 | 5.7 | Bridge to cloud models, off until Hugo turns it on | one request answered over it; nothing leaves the machine while it is off | M |
 | 5.8 | **Works for looks known by name and for free requests in about 200 known words ("make it calmer and blue"), without a model: the look is grown from eight numbers ([LOOK.md](LOOK.md)). Words outside the list need 5.1.** "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
-| 5.9 | Agents run as ring 3 processes (after 3.2) | an agent that misbehaves is stopped and the desktop carries on | L |
+| 5.9 | Agents run as ring 3 processes (after 3.2) **Done for the task: each agent's task is a process that can only ask the harness for a tool; one that fails, runs on or keeps asking is stopped (`tests/test_programs.py`, [AGENTS.md](AGENTS.md)). The tools and the language model still run on the desktop's side.** | an agent that misbehaves is stopped and the desktop carries on | L |
 
 **What the JEPA test shows today.** The Reflex Engine is a small JEPA-style model (3,731 weights) trained on made-up workloads.
 On fresh made-up data its predictor's error is 0.029, against 0.057 for "nothing changes". Plain linear regression reaches 0.028, so the

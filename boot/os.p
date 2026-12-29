@@ -200,6 +200,9 @@ fn os_kernel_init !hw
   t = call thread_create nte 0 1
   ot = static OSTH
   st64 ot 1 t
+  ; the watcher of the services
+  nte = fnaddr svc_thread
+  t = call thread_create nte 0 1
 endfn
 
 fn main -> i64 !hw
@@ -379,21 +382,8 @@ fn os_vol_check -> i64 !hw
   r = 0
   d = call os_store_dev
   if ge d 0
-    a = call vol_adopt d
-    r = call nf_probe
-    if eq r 1
-      z = static NFZ
-      zb = addr z
-      w = phys zb 4096
-      ds = ld64 w 7
-      for b 1 ds
-        rc = call vol_read w b
-        if ne rc 0
-          r = 0
-          break
-        end
-      end
-    end
+    ; the file system is a service: it reads them through the volume, and says
+    r = call vfs_check d
   end
   call putc 118
   c = add r 48
@@ -401,44 +391,94 @@ fn os_vol_check -> i64 !hw
   ret r
 endfn
 
-; the network thread owns the stack: find the adapter, lease an address, then keep the tray status fresh
+; The network is a service outside the kernel (svc/net.p): its driver and the stack in a process of their own, started here and
+; started again by the watcher whenever it ends (kernel/svc.p). This thread only asks it how things are, for the tray, and runs
+; the link between paired devices (boot/link.p), which reaches the network through the same requests as anything else would.
 fn net_thread arg:i64 !hw
   n = static HNET
-  k = call net_init
-  if eq k 0
-    st64 n 0 0
-    ret
-  end
-  st64 n 0 1
-  ok = call dhcp_run
-  if eq ok 0
-    call ln_ownaddr
-  end
-  t0 = call net_now
+  st64 n 0 9
+  sv = call svc_add SVI_NET SVC_NET_CLASS 0x74656e
+  pid = call svc_start sv
+  ep = 0
   loop
-    s = call net_status
+    s = call nc_status
+    ; a change of the network's state on the debug console: '~' and the state
+    was = ld64 n 0
+    if ne s was
+      outb 0xe9 126
+      c = add s 48
+      outb 0xe9 c
+    end
     st64 n 0 s
-    ; paired devices (boot/link.p); without any it only looks at a few words
+    e = call nc_epoch
+    if ne e ep
+      ep = e
+      call ln_lost
+    end
+    ; paired devices; without any it only looks at a few words
     r = call ln_round
     w = 50
     if ne r 0
       w = 10
     end
     call sched_sleep w
-    ; no lease: a router may have come up since
-    now = call net_now
-    dt = sub now t0
-    if ugt dt 6000
-      t0 = now
-      ok = call net_get 4
-      if lt ok 2
-        ok = call dhcp_run
-        ; still none: the address of its own stays, if it has one
-        my = call net_get 0
-        if eq my 0
-          call ln_ownaddr
-        end
+  end
+endfn
+
+; the adapter's hardware address for the random number generator's seed (kernel/rng.p): what the network service last reported
+fn rng_mac -> i64
+  r = call nc_cached 6
+  ret r
+endfn
+
+; ---------------------------------------------------------------- a stopped kernel's last words (kernel/trace.p)
+; Written by a kernel that is stopping, to one sector of the NeOS drive outside the file system. Only when the drive has been found
+; already: looking for a drive is more than a stopped kernel should try. In Bedrock, where every write is refused, nothing is kept.
+fn panic_keep k:buf !hw
+  d = static DSK
+  p = ld64 d 0
+  if eq p 0
+    ret
+  end
+  hm = call rtc_hm
+  st64 k KS_CLOCK hm
+  ; a drive the disk service holds: a stopped kernel cannot ask a process, so it writes the sector with its own hands
+  m = ld64 d 1
+  if eq m 2
+    g = static GDEV
+    gd = ld64 g 0
+    gk = call blk_kind gd
+    if eq gk 6
+      ; not in Bedrock, where every write is refused
+      ro = static RO
+      q = ld64 ro 0
+      if ne q 0
+        ret
       end
+      base = ld64 d 2
+      l = add base KSTOP_LBA
+      r = call blk_emergency gd l k
+      ret
     end
   end
+  r = call ata_write KSTOP_LBA k
+  call dsk_sync
+endfn
+
+; what the last start left there, into dst (512 bytes); 1 when there was something. It is taken off the drive: one stop, one report
+fn kstop_take dst:buf -> i64 !hw
+  r = call ata_read KSTOP_LBA dst
+  if eq r 0
+    ret 0
+  end
+  m = ld64 dst 0
+  if ne m KSTOP_MAGIC
+    ret 0
+  end
+  z = static BDS
+  for i 0 64
+    st64 z i 0
+  end
+  r = call ata_write KSTOP_LBA z
+  ret 1
 endfn
