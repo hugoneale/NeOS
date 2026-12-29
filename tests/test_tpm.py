@@ -62,7 +62,7 @@ class PC(Q):
             self.press('ret', settle=1); self.typ('hugo'); self.press('ret', settle=1); self.typ(ACC); self.press('ret', settle=1)
             for _ in range(4): self.press('ret', settle=1)
         else: self.wait_for('g1', 1, 240); time.sleep(3)
-        self.sign_in(ACC, 240); self.key('meta_l', 't'); time.sleep(4); self.press('esc', settle=1)
+        self.sign_in(ACC, 240); self.terminal()
     def say(self, s, name): self.typ(s); self.press('ret', settle=3); self.shot(os.path.join(ROOT, 'build', name + '.ppm'))
 
 def head(img):
