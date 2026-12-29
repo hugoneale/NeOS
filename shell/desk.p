@@ -85,6 +85,15 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     tint = lc_tint(0xfff6f5)
     a = 176
   end
+  ; Soda Fluid at night: the bars are the same dark glass as the windows and menus, a little clearer so the soda glows through
+  night = 0
+  if ss_get(S_DARK) != 0
+    if ss_get(S_THEME) == TH_SODA
+      tint = ui_glass()
+      a = 172
+      night = 1
+    end
+  end
   ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
   if lk(LK_BAR) >= 0
     tint = lk(LK_BAR)
@@ -98,6 +107,12 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
   ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
+  if night != 0
+    if lk(LK_BAR) < 0
+      veil(x, y, w, h, 14, 20 << 40 | 0xffffff)
+      ret
+    end
+  end
   if bar_ink() == 0xffffff
     veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | lc_tint(0x2a0c16))
   else
@@ -509,10 +524,16 @@ fn desk_topright
   if pn_shown(A_HIVE) != 0
     al = 190
   end
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
   hk = 0x2a1016
   hc = 0x8a5a66
+  if ss_get(S_DARK) != 0
+    ; on dark glass the pill is a lighter pane of the same glass, with pale writing
+    al = al / 5
+    hk = th_ink()
+    hc = th_muted()
+  end
+  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
+  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
   if agx_have() != 0
     hc = 0x2f8f5f
     if agx_pending() != 0

@@ -570,6 +570,12 @@ fn theme_wall0 fb:buf ms:i64
     end
   end
   gpu = gq_on()
+  lv_night(0)
+  if key == TH_SODA + 1
+    if ss_get(S_DARK) != 0
+      lv_night(1)
+    end
+  end
   if t == TH_PLASMA
     if gpu != 0
       lv_draw_gpu(ms, 0)

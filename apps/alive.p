@@ -379,14 +379,13 @@ fn lc_tables
     ret
   end
   s.u64[7] = k
-  s.u64[9] = dk
+  ; the strip of glass is lit for the night where it is lit (shell/lava.p, lv_night): nothing is darkened here
+  s.u64[9] = 0
   on = 1
   if am == 0
     if d == 0
       if sat == 256
-        if dk == 0
-          on = 0
-        end
+        on = 0
       end
     end
   end
@@ -397,7 +396,7 @@ fn lc_tables
   ; with sound the colour is fuller, up to nine tenths as much again, and a dark room glows a little
   gain = 256
   if dk != 0
-    sat = sat * 140 / 100 + sat * am * 40 / 6400
+    sat = sat + sat * am * 40 / 6400
     gain = 256 + am * 26 / 64
   else
     sat = sat + sat * am * 90 / 6400

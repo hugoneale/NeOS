@@ -265,6 +265,10 @@ fn gl_rim fb:buf px:i64 py:i64 d:i64 body:i64
       if q < 40000
         k += (40000 - q) * 150 / 40000
       end
+      ; dark glass in a dark room: the edge is a thin gleam, not a white line
+      if ss_get(S_DARK) != 0
+        k = k * 112 / 256
+      end
       c = mix(c, 0xffffff, clamp(k, 0, 230))
     end
   end
