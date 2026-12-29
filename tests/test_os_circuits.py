@@ -37,7 +37,11 @@ def wait(q, m, n, t):
 SER = 'build/os-circuits-serial.log'
 if os.path.exists(SER): os.remove(SER)
 def serial(): return open(SER, errors='replace').read() if os.path.exists(SER) else ''
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0', '-serial', 'file:' + SER])
+PCAP = 'build/os-circuits-net%d.pcap'
+for n in (1, 2):
+    if os.path.exists(PCAP % n): os.remove(PCAP % n)
+def net(n): return ['-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0', '-object', 'filter-dump,id=f0,netdev=n0,file=' + PCAP % n]
+q = Q(DISK, kernel='build/neos-os.bin', extra=net(1) + ['-serial', 'file:' + SER])
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret'); time.sleep(50)
@@ -104,6 +108,15 @@ try:
     check(wait(q, '4', 3, 240), 'that circuit runs to its end')
     check(q.alive(), 'the system is still running')
 
+    # 5b. a request for a driver, typed into the tab. No device has been described to Sparkplug on this machine, so there is
+    # nothing to draft from: the circuit has to stop at its first check, and stage nothing
+    n5, n2 = marks(q, '5'), marks(q, '2')
+    q.typ('draft a driver for the new card'); q.press('ret')
+    check(wait(q, '5', n5 + 1, 240), 'draft a driver, with no device described: the circuit stops at its first check')
+    check(marks(q, '2') == n2, 'and it asked for no approval: there is nothing to stage')
+    time.sleep(12)
+    Image.fromarray(shot(q, 'ci4').astype(np.uint8)).save('build/os-circuits-driver.png')
+
     # 6. what the agents did is kept: after a restart the ledger on the sealed drive is taken up and this run links on to it
     q.key('meta_l', 't'); time.sleep(4); q.press('esc', settle=1)
     q.typ('restart'); q.press('ret')
@@ -112,7 +125,7 @@ try:
     check(not q.alive(), 'the system restarts when asked')
 finally:
     q.close()
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'])
+q = Q(DISK, kernel='build/neos-os.bin', extra=net(2))
 try:
     q.wait_for('A', 1, 90); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(50)
@@ -127,4 +140,29 @@ try:
     check(q.alive(), 'the system is still running')
 finally:
     q.close()
+
+# 7. nothing left the machine (rule 7; there is no bridge to cloud models in this image, and none of this may need one): every
+# frame the machine sent in both runs, with all circuits, the gate, the router's question and the restart in them
+import struct
+def frames(path):
+    d = open(path, 'rb').read(); at = 24
+    while at + 16 <= len(d):
+        n = struct.unpack('<I', d[at + 8:at + 12])[0]
+        yield d[at + 16:at + 16 + n]; at += 16 + n
+MAC = bytes.fromhex('525400123456')
+sent, away = 0, []
+for n in (1, 2):
+    for f in frames(PCAP % n):
+        if f[6:12] != MAC: continue
+        sent += 1
+        et = struct.unpack('>H', f[12:14])[0]
+        if et == 0x0800:
+            dst, proto = f[30:34], f[23]
+            ihl = (f[14] & 15) * 4; dport = struct.unpack('>H', f[14 + ihl + 2:14 + ihl + 4])[0] if proto in (6, 17) else 0
+            local = dst == b'\xff\xff\xff\xff' or dst[:3] == b'\x0a\x00\x02'
+            if not local or proto == 6 or (proto == 17 and dport == 53): away.append('%d to %s:%d' % (proto, '.'.join(map(str, dst)), dport))
+        elif et == 0x86dd:
+            dst = f[38:54]
+            if not (dst[0] == 0xff or dst[:2] == b'\xfe\x80'): away.append('IPv6 to ' + dst.hex())
+check(sent > 0 and not away, 'while the circuits ran nothing left the machine: %d frames sent, all of them asking the local network for an address (%s)' % (sent, ', '.join(away[:4])))
 sys.exit(1 if fails else 0)
