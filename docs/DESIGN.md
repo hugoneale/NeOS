@@ -77,7 +77,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help            (Hive ready) VEGA  me  bat wifi vol bell pwr |  top bar, 48
+| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr |  top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -91,7 +91,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
         +----------------------------------------------------------------------+
 ```
 
-- The top bar and the dock are single floating bars with rounded ends: dark tinted glass with white text and icons.
+- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
 - The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
   Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
@@ -102,7 +102,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 | control | places | what it does |
 |---|---|---|
-| Network | Wi-Fi in the top bar; signal bars in the dock | the same state; the top bar opens Settings on its Network page, the dock opens Quick settings |
+| Network | Wi-Fi in the top bar, beside the Quick settings sliders | the same state; the Wi-Fi mark opens Settings on its Network page, the sliders open Quick settings |
 | Settings | pinned tile and gear in the dock | both open Settings |
 | Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |

@@ -11,10 +11,10 @@ os.chdir(ROOT)
 exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 
 FLOOR = 4.5
-BARS = {'app name': (76, 18, 113, 40), 'Hive': (1503, 27, 1534, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
+BARS = {'app name': (76, 18, 113, 40), 'Hive': (1556, 23, 1588, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
         'clock': (1727, 1033, 1804, 1053)}
 SCREENS = {
-    'desktop': ([], dict(BARS, **{'window title': (165, 80, 290, 102), 'window text': (184, 193, 540, 215)})),
+    'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (680, 220, 744, 240),
                              'column head': (426, 267, 470, 285), 'file name': (426, 352, 512, 372), 'drive': (174, 667, 240, 687)}),
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
