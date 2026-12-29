@@ -248,9 +248,9 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 - **3D pictures.** Where a glyph has one, its picture is a Blender render in the same purpose pastels (`tools/icons3d`,
   `assets/src/icons3d`, `tile3d` and `icon3d` in `apps/sdk.p`). From 30 px up it sits at nine tenths of a pale frost tile (#FFF8F7,
   edge #E6D3D6, a small rose shadow); under 30 px, and in lists, it stands alone. A glyph without a picture keeps the flat icon.
-- **Tiles that move.** An app tile rises 3 px under the pointer. In the dock its picture reacts too (two frames: the folder opens,
-  the gear turns a notch) and loops four frames, five a second, while its app is the window in front. Time is the motion clock.
-  With Reduce motion on, tiles stay still.
+- **Icons that move.** Every 3D picture reacts to the pointer with two frames (the folder opens, the gear turns a notch, the
+  others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
+  frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.
 - **Agents** are characters in the same style, rendered by `tools/icons3d/agents.py`: asleep, idle and working, four frames each.
 - In a toolbar, an icon sits before its word. An icon-only button has a tooltip.
 - A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`

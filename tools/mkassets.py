@@ -160,18 +160,20 @@ def icons3d():
             out[(k, g)] = big.resize((px, px), Image.LANCZOS).convert('RGBA')
     return out
 
-# the moving frames of the app tiles (assets/src/icons3d/anim, strips of I3D_AFRAMES frames one under the other): two as the
-# pointer comes over a tile, then four of the loop while its app is in front. Only at I3D_APX, the size in the dock.
+# the moving frames (assets/src/icons3d/anim, strips of frames one under the other): two as the pointer comes over a picture and,
+# for an app, four more of the loop while it is the window in front. At each of I3D_ASIZES, which are I3D_SIZES 1 to 4.
 I3D_AFRAMES = 6
-I3D_APX = 34
+I3D_ASIZES = [24, 28, 34, 40]
 def icons3d_anim():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d/anim')
     for f in sorted(os.listdir(src)):
         g = int(f.split('-')[0])
         strip = Image.open(os.path.join(src, f)).convert('RGBa'); n = strip.width
-        for k in range(I3D_AFRAMES):
-            out[(g, k)] = strip.crop((0, k * n, n, k * n + n)).resize((I3D_APX, I3D_APX), Image.LANCZOS).convert('RGBA')
+        for k in range(strip.height // n):
+            fr = strip.crop((0, k * n, n, k * n + n))
+            for z, px in enumerate(I3D_ASIZES):
+                out[(z, g, k)] = fr.resize((px, px), Image.LANCZOS).convert('RGBA')
     return out
 
 def squeeze(pack):
@@ -235,10 +237,11 @@ def main(out_bin, out_p):
     for key, im in sorted(apics.items()):
         align(); aat[key] = len(pack); pack += premul(im)
     align(); base = len(pack)
-    for g in range(I3D_GLYPHS):
-        for k in range(I3D_AFRAMES):
-            pack += struct.pack('<I', aat.get((g, k), 0))
-    consts += [('I3D_ATAB', base), ('I3D_AFRAMES', I3D_AFRAMES), ('I3D_APX', I3D_APX)]
+    for z in range(len(I3D_ASIZES)):
+        for g in range(I3D_GLYPHS):
+            for k in range(I3D_AFRAMES):
+                pack += struct.pack('<I', aat.get((z, g, k), 0))
+    consts += [('I3D_ATAB', base), ('I3D_AFRAMES', I3D_AFRAMES)]
     snd = open(os.path.join(ROOT, 'assets/audio/neos-sounds.bin'), 'rb').read()                     # the glass music and the small sounds (tools/mkmusic.py)
     align(); base = len(pack); pack += snd
     snd_n = struct.unpack_from('<I', snd, 8)[0]
