@@ -50,7 +50,22 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
-### Release 4: NeOS 0.9.0 (in consolidation)
+### Release 5 (in progress)
+
+Joined on top of NeOS 0.9.0, all tested in QEMU; none of it has run on the real PC yet.
+
+* **HTTPS** (roadmap 4.4): certificate chains checked up to roots NeOS carries, host name and dates checked; `fetch <address>`
+  in the Terminal. A wrong or expired certificate is refused (`tests/test_tls.py`, `tests/test_https.py`, `tests/test_os_fetch.py`).
+* **Battery and sleep** (4.8): the firmware's power tables read by NeOS's own interpreter; battery, mains, lid and sleep
+  (`tests/test_aml.py`, `tests/test_battery.py`).
+* **USB drives**: NeOS installs on and keeps files on a USB drive or a card in a USB reader.
+* **The PC's wired network chip** (4.5, RTL8125): the driver runs in the network service. Tested against a stand-in only,
+  because no emulator has this chip.
+* **Kernel memory checks**: one routine checks every range a program hands to the kernel; a program's stack and mmap area start
+  at a random page.
+* **Still to come:** Wi-Fi (waits for the PC's start-up log to name the chip), and the ending test on the real machine.
+
+### Release 4: NeOS 0.9.0
 
 * **The network as a service** (roadmap 3.4, first part): the adapter's driver and the whole stack run in a process of their own
   outside the kernel. The kernel gives it its adapter and nothing else, and starts it again when it ends: about 0.1 s later the
