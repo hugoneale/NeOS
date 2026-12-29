@@ -4,10 +4,10 @@ Design document 2.7 ("Twin kernels") and stage 9 of the [build plan](ROADMAP.md)
 runs beside NeOS on the same processor: its own processor mode, registers and memory. Linux, and later Windows with the user's own
 licensed copy, run as guests, and their programs are shown in NeOS. NeOS stays the only system that touches the real hardware.
 
-Code: `kernel/hv.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py` and by the kernel's own start-up tests
+Code: `kernel/hv.p`, `kernel/hvdev.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py` and by the kernel's own start-up tests
 (`kernel/ktesthv.p`).
 
-## What is built: steps T1 and T2
+## What is built: steps T1 to T3
 
 A hypervisor for **AMD processors** (AMD-V, also called SVM) with nested paging. Hugo's PC has a Ryzen 7 9700X, and QEMU can
 emulate AMD-V without help from the build machine, so every push tests it. Intel's VT-x is step T7.
@@ -23,8 +23,10 @@ emulate AMD-V without help from the build machine, so every push tests it. Intel
 | cannot become a hypervisor | every AMD-V instruction comes to NeOS | `vmrun` in a guest stops it |
 | is told who runs it | `cpuid` leaf 0x40000000 answers `NeOSTwinCore` | read from inside the guest |
 | leaves nothing behind | frames are zeroed when given and returned when the guest ends | free memory before and after is equal |
+| has a small PC around it (T3) | two interrupt controllers, the timer chip, the first serial port and the clock chip's ports, all worked out by NeOS on the guest's own record (`kernel/hvdev.p`) | a guest sets its timer to 10 ms, sleeps, and is woken five times at that pace; its serial text arrives |
+| takes interrupts only from its own PC (T3) | NeOS hands an interrupt in when the guest can take one, and is told by the processor the moment a guest that had them off lets them in | one arrives exactly at the guest's `sti` |
 
-Four guests at most, 64 MiB each, for now. A guest runs in the thread that calls `hv_run`, on any CPU, and the scheduler treats that
+Four guests at most, 64 MiB each, for now. A guest that waits for an interrupt costs no processor time. A guest runs in the thread that calls `hv_run`, on any CPU, and the scheduler treats that
 thread like any other. Only ring 0 can start one: the two interrupt gates of the hypervisor are closed to programs.
 
 ### The calls
@@ -56,7 +58,6 @@ Honest list, in the order it will be built. A step is done when its check passes
 
 | # | Step | Check |
 |---|---|---|
-| T3 | The virtual PC's small parts: serial port, clock and timer, interrupt controller, interrupts delivered into the guest | a guest counts its own timer ticks and prints them |
 | T4 | Linux starts: the kernel image loaded by its 64-bit boot protocol with a memory map and a command line, console on the serial port | an unchanged Linux kernel prints its start-up log in a NeOS window and reaches a shell from a RAM disk |
 | T5 | A drive and a network card for the guest (virtio), each behind the gate: a file on the sealed drive as its disk, no network unless allowed | the roadmap's check: a Linux server program runs, and is reached from NeOS |
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
@@ -67,7 +68,7 @@ Also open in what is built:
 
 - **Never run on a real processor.** Everything here ran under QEMU's emulation only. The first real run belongs with the first boot of Hugo's PC ([REAL-PC.md](REAL-PC.md)): `SVM` must be on in the firmware, and the start-up log says so if it is not.
 - **One switch of worlds costs two interrupts.** Fine for a first guest, slow for a busy one. A direct stub, or a `vmrun` form in P-Type ([PTYPE-NEEDS.md](PTYPE-NEEDS.md)), fixes that before T4 is measured.
-- **The device models will be programs, not kernel code.** The kernel keeps the world switch, the guest's memory and the decision what a guest may touch. The serial port, drive and network card of T3 to T5 are to run in ring 3 like NeOS's own drivers ([SERVICES.md](SERVICES.md)), so a fault in one ends that guest and nothing else.
+- **The device models will be programs, not kernel code.** The kernel keeps the world switch, the guest's memory and the decision what a guest may touch. The drive and network card of T5 are to run in ring 3 like NeOS's own drivers ([SERVICES.md](SERVICES.md)), so a fault in one ends that guest and nothing else. The interrupt controllers, the timer and the serial port of T3 are in the kernel: they are asked thousands of times a second, are small, and touch nothing but the guest's record. The serial port has no input yet, and the clock chip gives no time.
 - Debug registers are not separated between two guests yet, and the wide vector registers (AVX) are hidden from guests: `cpuid` does not offer them and switching them on stops the guest.
 - A CPU that has run a guest keeps the plain vector registers switched on afterwards (CR4.OSFXSR), wiped clean after every guest turn. NeOS's own programs do not use them.
 

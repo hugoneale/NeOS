@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Twin Core, steps T1 and T2 (kernel/hv.p, docs/TWIN.md): boots the kernel on an emulated AMD processor and checks that a guest runs
+"""Twin Core, steps T1 to T3 (kernel/hv.p, kernel/hvdev.p, docs/TWIN.md): boots the kernel on an emulated AMD processor and checks that a guest runs
 beside NeOS and is held in: its own memory only, no register or port of the host, no guest of its own, and the processor back
 whenever its time is up. Also on two and four CPUs, and on a processor that cannot run a guest.   python3 tests/test_hv.py"""
 import os, subprocess, sys
@@ -33,7 +33,11 @@ WANT = ['a guest runs in its own processor mode and halts', "the guest's console
         'a fifth guest is refused', 'guest memory is all returned',
         # T2
         'a 64-bit guest runs with all 64 bits of its registers and memory', 'a guest reads and writes its own special registers',
-        "and the host's are as they were", 'two guests taking turns each keep their own vector registers']
+        "and the host's are as they were", 'two guests taking turns each keep their own vector registers',
+        # T3
+        'a guest sets its timer, sleeps and is woken by five of its own interrupts', "and they came at the guest timer's pace",
+        'an interrupt that comes while the guest has them off arrives the moment it lets them in',
+        'a guest sets up its serial port and its text arrives']
 
 # 1. a processor with AMD-V and nested paging, one CPU
 out, rc = run('max')

@@ -85,6 +85,32 @@ GUESTS = {
 }
 assert GUESTS["msr"].index(bytes.fromhex("b021e6e9f4")) == 0x20
 
+# ---- guests that use the virtual PC (T3). 32-bit, as above; their interrupt table is at 0xe100, so vector 0x20 is at 0xe200.
+def timer_guest(body):
+    setup = bytes.fromhex(
+        "c70500e2000000000800"   # mov dword [0xe200], 0x0008hhhh   handler (patched below)
+        "c70504e20000008e0000"   # mov dword [0xe204], 0x00008e00
+        "b011e620" "b020e621" "b004e621" "b001e621"   # the interrupt controller's set-up: vectors from 0x20
+        "b0fee621"               # only line 0 (the timer) is let through
+        "b034e643" "b09ce640" "b02ee640")             # timer channel 0, periodic, every 11932 chip ticks = 10 ms
+    handler = bytes.fromhex("ff0500200000" "50" "b020e620" "58" "cf")   # inc dword [0x2000] / push eax / end of interrupt / pop eax / iretd
+    code = bytearray(setup + body)
+    code[6:8] = (0x1000 + len(code)).to_bytes(2, 'little')
+    return bytes(code + handler)
+# sti / l: hlt / cmp dword [0x2000], 5 / jb l / cli / mov dx, 0x3f8 / mov al, 'T' / out dx, al / hlt
+GUESTS["ticks"] = timer_guest(bytes.fromhex("fb" "f4" "833d0020000005" "72f6" "fa" "66baf803" "b054" "ee" "f4"))
+# interrupts stay off for a long loop, then: sti / nop / cli / mov eax, [0x2000] / mov [0x2004], eax / hlt
+GUESTS["window"] = timer_guest(bytes.fromhex("b900008000" "49" "75fd" "fb" "90" "fa" "a100200000" "a304200000" "f4"))
+# the serial port: line settings as a system makes them (divisor, 8 bits), then "ok\n" a byte at a time when the port says it is ready
+ser = bytearray(bytes.fromhex("66bafb03" "b080" "ee"      # mov dx, 0x3fb / mov al, 0x80 / out dx, al   divisor access on
+                              "66baf803" "b001" "ee"      # divisor low = 1
+                              "66bafb03" "b003" "ee"))    # 8 bits, no parity, divisor access off
+for ch in b"ok\n":
+    ser += bytes.fromhex("66bafd03" "ec" "a820" "74fb")   # l: mov dx, 0x3fd / in al, dx / test al, 0x20 / jz l-ish (waits for ready)
+    ser += bytes.fromhex("66baf803" "b0%02x" % ch + "ee") # mov dx, 0x3f8 / mov al, ch / out dx, al
+ser += bytes.fromhex("f4")
+GUESTS["serial"] = bytes(ser)
+
 def emit(name, b, o):
     pad = b + b'\0' * (-len(b) % 8)
     o.append("fn %s w:buf -> i64 !hw" % name)

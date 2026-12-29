@@ -71,7 +71,7 @@ fn hv_t_worker arg:i64 !hw
 endfn
 
 ; a small guest from one image; returns its number. which: 1 escape, 2 spin, 3 msr, 4 nest, 5 call, 6 writer, 7 reader,
-; 8 real mode, 9 to 11 the 64-bit guests long, regs and fx
+; 8 real mode, 9 to 11 the 64-bit guests long, regs and fx, 12 to 14 the virtual PC's ticks, window and serial
 fn hv_t_new which:i64 -> i64 !hw
   g = call hv_guest_new 64
   if lt g 0
@@ -101,6 +101,15 @@ fn hv_t_new which:i64 -> i64 !hw
   if eq which 7
     n = call hv_img_reader w
   end
+  if eq which 12
+    n = call hv_img_ticks w
+  end
+  if eq which 13
+    n = call hv_img_window w
+  end
+  if eq which 14
+    n = call hv_img_serial w
+  end
   call hv_guest_prot g 0x1000 0x8000
   if eq which 9
     n = call hv_img_long w
@@ -112,7 +121,9 @@ fn hv_t_new which:i64 -> i64 !hw
     n = call hv_img_fx w
   end
   if uge which 9
-    call hv_guest_long g 0x1000 0x8000
+    if ule which 11
+      call hv_guest_long g 0x1000 0x8000
+    end
   end
   if eq which 8
     n = call hv_img_real w
@@ -217,6 +228,79 @@ fn hv_tests64 !hw
   call knl
   call hv_guest_free g
   call hv_guest_free g2
+endfn
+
+; T3: the virtual PC's timer, interrupts and serial port
+fn hv_testsdev !hw
+  g = call hv_t_new 12
+  t0 = call ticks_now
+  why = call hv_run g 300
+  t1 = call ticks_now
+  d = sub t1 t0
+  x = call hv_ld32 g 0x2000
+  n = call hv_serial_count g
+  ch = call hv_serial_byte g 0
+  ok = 0
+  if eq why W_HALT
+    if uge x 5
+      if eq n 1
+        if eq ch 84
+          ok = 1
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVTICKS
+  call knl
+  ; five periods of 10 ms cannot pass in less than 4 of NeOS's own ticks, and should not take 50
+  ok = 0
+  if uge d 4
+    if ult d 50
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVTIME
+  call knl
+  call hv_guest_free g
+
+  g = call hv_t_new 13
+  why = call hv_run g 600
+  x = call hv_ld32 g 0x2004
+  ok = 0
+  if eq why W_HALT
+    if eq x 1
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_HVWIN
+  call knl
+  call hv_guest_free g
+
+  g = call hv_t_new 14
+  why = call hv_run g 200
+  n = call hv_serial_count g
+  c0 = call hv_serial_byte g 0
+  c1 = call hv_serial_byte g 1
+  c2 = call hv_serial_byte g 2
+  ok = 0
+  if eq why W_HALT
+    if eq n 3
+      if eq c0 111
+        if eq c1 107
+          if eq c2 10
+            ok = 1
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVSER
+  call knl
+  call hv_guest_free g
 endfn
 
 fn hv_tests !hw
@@ -475,6 +559,7 @@ fn hv_tests !hw
   call hv_guest_free g4
 
   call hv_tests64
+  call hv_testsdev
 
   ; 8. on another processor
   nc = call smp_get SM_ONLINE

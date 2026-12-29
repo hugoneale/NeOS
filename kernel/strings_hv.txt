@@ -30,3 +30,7 @@ T_HVLONG|a 64-bit guest runs with all 64 bits of its registers and memory
 T_HVOWN|a guest reads and writes its own special registers
 T_HVHOST|and the host's are as they were
 T_HVFX|two guests taking turns each keep their own vector registers
+T_HVTICKS|a guest sets its timer, sleeps and is woken by five of its own interrupts
+T_HVTIME|and they came at the guest timer's pace
+T_HVWIN|an interrupt that comes while the guest has them off arrives the moment it lets them in
+T_HVSER|a guest sets up its serial port and its text arrives

@@ -60,6 +60,7 @@ const W_INVALID 7
 const W_UNKNOWN 8
 const W_UNSUP 9
 const W_PAUSE 10
+const W_WAIT 11
 
 ; control block, in 8-byte words unless said
 const VC_EXIT 14
@@ -435,6 +436,7 @@ fn hv_guest_real g:i64 ip:i64 sp:i64 !hw
   call hvg_set g G_WHY 0
   call hvg_set g G_INFO 0
   call hvg_set g G_LASTCPU -1
+  call hvd_reset g
 endfn
 
 ; a new guest with `pages` pages of zeroed memory from address 0; its number, or -1
@@ -604,6 +606,7 @@ fn hv_probe !hw
     pa = call hv_gpa g 0x1000
     w = phys pa 4096
     n = call hv_img_real w
+    hz = call hvd_hz
     why = call hv_run g 100
     x = call hvg_get g G_INFO
     if eq why W_MEM
@@ -817,6 +820,21 @@ fn hv_x_io g:i64 v:buf -> i64 !hw
   sz = shr i1 4
   sz = and sz 7
   a = ld64 v VS_RAX
+  if eq sz 1
+    ; a part of the virtual PC (kernel/hvdev.p)?
+    dv = call hvd_io g port isin a
+    if ne dv 0
+      if ne isin 0
+        iv = call hvd_inval g
+        a = and a 0xffffffffffffff00
+        a = or a iv
+        st64 v VS_RAX a
+      end
+      nx = ld64 v VC_INFO2
+      st64 v VS_RIP nx
+      ret 0
+    end
+  end
   if ne isin 0
     if eq sz 1
       a = or a 0xff
@@ -897,7 +915,18 @@ fn hv_exit g:i64 code:i64 -> i64 !hw
   end
   if eq code 0x78
     call hv_next g v 1
+    ; with its interrupts on, the guest is waiting for one; with them off it has stopped for good
+    rf = ld64 v VS_RFL
+    rf = shr rf 9
+    rf = and rf 1
+    if ne rf 0
+      ret W_WAIT
+    end
     ret W_HALT
+  end
+  if eq code 0x64
+    ; the guest can take an interrupt now: hvd_inject gives it one before the next turn
+    ret 0
   end
   if eq code 0x7b
     r = call hv_x_io g v
@@ -978,11 +1007,27 @@ fn hv_run g:i64 budget:i64 -> i64 !hw
       end
       st16 v 1 1
     end
+    call hvd_tick g
+    call hvd_inject g v
     st64 v VC_EXIT -1
     call hv_enter g
     code = ld64 v VC_EXIT
     call hvg_inc g G_EXITS
     why = call hv_exit g code
+    if eq why W_WAIT
+      ; the guest sleeps until an interrupt: NeOS does not spend the processor on it meanwhile
+      why = 0
+      call hvd_tick g
+      pk = call hvd_irq_peek g
+      if eq pk 0
+        ar = call hvd_armed g
+        if eq ar 0
+          why = W_HALT
+        else
+          call sched_sleep 1
+        end
+      end
+    end
     if ne why 0
       break
     end

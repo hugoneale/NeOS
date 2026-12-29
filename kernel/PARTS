@@ -104,6 +104,7 @@ chime.p
 audtest.p
 build/hvgen.p
 hv.p
+hvdev.p
 ktesthv.p
 build/aml.p
 build/battery.p
