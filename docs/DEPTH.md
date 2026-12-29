@@ -11,7 +11,7 @@ The code is `shell/scene.p`. `tests/test_scene.py` checks every rule on this pag
 | Part | How it is made | Is it ray tracing? |
 |---|---|---|
 | The glass of the lamp | A ray for every pixel is bent where it enters and leaves, thrown back inside where the angle is too flat, and loses colour over its way (`gpu/logo.py`). With a card: 16 rays a pixel, in the first two seconds. Without one: the same rays, made when NeOS is built and kept on the disc at 1920 x 1080 | **Yes**, once. The glass and the eye stand still, so the ways are kept |
-| The soda inside it | A stream with a free surface, worked out as it goes (shallow water equations, `shell/soda.p`), and bubbles that rise, join and burst. Each frame, every kept way is cut by the surface as it is now | **Yes, along kept ways.** New light every frame, no new rays |
+| The soda inside it | A stream with a free surface, worked out as it goes (shallow water equations, `shell/soda.p`). Each frame, every kept way is cut by the surface as it is now | **Yes, along kept ways.** New light every frame, no new rays |
 | Shadows of windows | From each window's height (below). Soft, never traced | No |
 | Light of the lava on windows, reflections of windows in the glass | Not there yet. They will be a blurred bright copy of the lava (glow) and never true light paths | No |
 
@@ -24,7 +24,7 @@ and keeps it, and works out anew only what moves. The picture is the same one a 
 ## Only what is seen
 
 The lamp costs about half of a frame on a machine without a card. `sc_due` decides in every frame whether a new picture of it is
-worked out. If not, the last one is laid back (a copy, about a twentieth of the cost) and only the bubbles move.
+worked out. If not, the last one is laid back (a copy, about a twentieth of the cost) as it is.
 
 A new picture is due when the last one is older than the longest of these:
 
