@@ -415,3 +415,154 @@ fn upd_apply -> i64 !hw
   end
   ret 1
 endfn
+
+; ---- a damaged slot, mended ----
+; When the system's own slot is missing or fails its signature, GRUB starts the other one and says "fallback". The PC works, but it has
+; one good system left where it had two. Once the owner is signed in, NeOS writes the slot it runs from (which GRUB has just checked)
+; over the damaged one, with its signature and its length, and reads it back. The owner's files are not touched.
+; 0: nothing to mend   1: both slots are whole again   2: it could not be done, and nothing depends on it: this slot still starts
+static UDG2 64
+fn upd_heal -> i64 !hw
+  fb = call cmd_has 0x6b6361626c6c6166 8
+  if eq fb 0
+    ret 0
+  end
+  rm = call ram_on
+  if ne rm 0
+    ret 0
+  end
+  ds = static DSK
+  m = ld64 ds 1
+  if ne m 2
+    ret 2
+  end
+  r = call upd_layout_ok
+  if eq r 0
+    ret 2
+  end
+  ; this slot: a unless the command line says b
+  cur = call upd_slot
+  from = UPD_SLOTA
+  fsig = UPD_SIGA
+  fk = 3
+  fs = 5
+  fck = 10
+  fcs = 6
+  to = UPD_SLOTB
+  tsig = UPD_SIGB
+  tk = 6
+  ts = 9
+  tck = 3010
+  tcs = 7
+  if ne cur 0
+    from = UPD_SLOTB
+    fsig = UPD_SIGB
+    fk = 6
+    fs = 9
+    fck = 3010
+    fcs = 7
+    to = UPD_SLOTA
+    tsig = UPD_SIGA
+    tk = 3
+    ts = 5
+    tck = 10
+    tcs = 6
+  end
+  dr = static UDIR
+  r = call upd_raw 0 UPD_DIR dr
+  if eq r 0
+    ret 2
+  end
+  ; all four lines of /boot must name the clusters the installer gave them
+  ok = 1
+  i = mul fk 16
+  i = add i 13
+  x = ld16 dr i
+  if ne x fck
+    ok = 0
+  end
+  i = mul fs 16
+  i = add i 13
+  x = ld16 dr i
+  if ne x fcs
+    ok = 0
+  end
+  i = mul tk 16
+  i = add i 13
+  x = ld16 dr i
+  if ne x tck
+    ok = 0
+  end
+  i = mul ts 16
+  i = add i 13
+  x = ld16 dr i
+  if ne x tcs
+    ok = 0
+  end
+  if eq ok 0
+    ret 2
+  end
+  i = mul fk 8
+  i = add i 7
+  len = ld32 dr i
+  i = mul fs 8
+  i = add i 7
+  sl = ld32 dr i
+  if eq len 0
+    ret 2
+  end
+  if ugt len UPD_MAX
+    ret 2
+  end
+  if ugt sl 2048
+    ret 2
+  end
+  g = static GDEV
+  me = ld64 g 0
+  r = call upd_pass me from len to
+  if eq r 0
+    ret 2
+  end
+  call dsk_sync
+  dg = static UDG
+  d2 = static UDG2
+  for i 0 8
+    x = ld64 dg i
+    st64 d2 i x
+  end
+  r = call upd_pass me to len 0
+  if eq r 0
+    ret 2
+  end
+  for i 0 8
+    x = ld64 dg i
+    y = ld64 d2 i
+    if ne x y
+      ok = 0
+    end
+  end
+  if eq ok 0
+    ret 2
+  end
+  sg = static USIG
+  r = call dsk_blk_rw 0 fsig 4 sg
+  if ne r 0
+    ret 2
+  end
+  r = call dsk_blk_rw 1 tsig 4 sg
+  if ne r 0
+    ret 2
+  end
+  i = mul tk 8
+  i = add i 7
+  st32 dr i len
+  i = mul ts 8
+  i = add i 7
+  st32 dr i sl
+  r = call upd_raw 1 UPD_DIR dr
+  if eq r 0
+    ret 2
+  end
+  call dsk_sync
+  ret 1
+endfn
