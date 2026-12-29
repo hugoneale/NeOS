@@ -7,9 +7,11 @@ Start 1: first-time guide, sign in. Pictures are copied in the Terminal until th
   dark mode is switched on from the View menu, which the settings store must still write (a second copy, then a rename);
   `poweroff` is held back once, with the bell's panel open, because the copies that did not fit would be gone;
   the copies are deleted, everything is on the drive again and the bell's card goes.
-Start 2 (same drive): the sign-in screen and not the guide, and dark mode is still on.
-Run: tests/test_os_full.py [--built]   (about 6 minutes; QEMU, numpy and Pillow needed)"""
-import os, subprocess, sys, time
+  a picture is saved, the drive is filled to its last block, and the picture grows: four lines that fit in its last block, then a fifth that does not.
+Start 2 (same drive, switched off without warning): the sign-in screen and not the guide, dark mode is still on, and the picture
+on the drive is the last version that fitted, whole.
+Run: tests/test_os_full.py [--built]   (about 12 minutes; QEMU, numpy and Pillow needed)"""
+import os, re, subprocess, sys, time
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -94,6 +96,29 @@ try:
     click(q, 1828, 35)
     e = shot(q, 'full-5-clear')
     check(rose(e) < 3000, 'and the bell\'s card is gone (%d)' % rose(e))
+    q.press('esc', settle=1); click(q, 960, 500)
+    # a file that is on the drive gets a new version that does not fit: the one on the drive has to stay whole.
+    # A picture of 69174 bytes ends 458 bytes before the end of its last block, so 600 bytes more need one block more
+    cmd(q, 'clear'); n0 = q.count('S0'); cmd(q, 'cp Pictures/photo.bmp n')
+    check(until(q, 'S0', n=n0 + 1, t=60) and last_w(q) == 0, 'a picture is copied and written to the drive')
+    for i in range(4): cmd(q, 'cp Pictures/photo.bmp d%d' % i)
+    check(wait_w(q, {5}, 180), 'the drive is filled again (%d)' % last_w(q))
+    time.sleep(12)
+    late = q.dbg()[q.dbg().rfind('W5'):]
+    for name in sorted(set(re.findall(r'F/home/neo/(d\d) ', late))): cmd(q, 'rm ' + name)
+    check(wait_w(q, {0}, 120), 'the copies that did not fit are deleted (%d)' % last_w(q))
+    for i in range(20):                                        # the last blocks, one at a time
+        cmd(q, 'echo x > e%d' % i, 5)
+        if last_w(q) == 5: break
+    check(last_w(q) == 5, 'small files take the last blocks, until one no longer fits (%d files)' % i)
+    time.sleep(8)
+    for name in sorted(set(re.findall(r'F/home/neo/(e\d+) ', q.dbg()[q.dbg().rfind('W5'):]))): cmd(q, 'rm ' + name)
+    check(wait_w(q, {0}, 120), 'without it everything is on the drive, and no block is free')
+    for i in range(4): cmd(q, 'echo ' + 'a' * 100 + ' >> n', 6)
+    check(last_w(q) == 0, 'four lines of 101 bytes are added to the first picture and saved: they fit in its last block')
+    cmd(q, 'echo ' + 'a' * 100 + ' >> n')
+    check(wait_w(q, {5}, 120) and '/home/neo/n ' in q.dbg()[q.dbg().rfind('W5'):], 'a fifth line needs one block more: that version does not fit')
+    time.sleep(15)                                             # and is tried once more
     check('NEOS-PANIC' not in q.dbg() and q.alive(), 'nothing stopped')
 finally:
     open('build/full-boot1.log', 'w').write(q.dbg())
@@ -108,6 +133,18 @@ try:
     q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
     f = shot(q, 'full-6-again')
     check(light(f) < 0.2, 'dark mode is still on after the restart (%.2f)' % light(f))
+    # The picture on the drive must be the last version that fitted, whole: the one with four lines added, not a part of the one
+    # with five. `ls -l` shows sizes for a folder, so the same file is made again here and both are copied into Pictures: of the
+    # six there, three have one size (69128), the photo another (69174), and these two a third, the same for both.
+    # The Terminal's lines are 20 pixels high, and the sizes stand in the first 110 pixels
+    cmd(q, 'cp Pictures/photo.bmp r')
+    for i in range(4): cmd(q, 'echo ' + 'a' * 100 + ' >> r')
+    cmd(q, 'clear'); cmd(q, 'cp n Pictures'); cmd(q, 'cp r Pictures'); cmd(q, 'ls -l Pictures'); time.sleep(3)
+    g = shot(q, 'full-7-whole')
+    rows = [g[194 + 20 * k:214 + 20 * k, 24:134] for k in range(6)]
+    same = sorted(sum(1 for r in rows if np.abs(r - x).max() < 40) for x in rows)
+    check(all((r.max(axis=2) > 120).sum() > 60 for r in rows) and same == [1, 2, 2, 3, 3, 3],
+          'the picture on the drive is the last version that fitted, whole (%s)' % same)
 finally:
     open('build/full-boot2.log', 'w').write(q.dbg())
     q.close()

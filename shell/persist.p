@@ -15,7 +15,8 @@ static PSY 16384
 static PSH 256
 static HNET 16
 ; what did not get onto the drive at the last try: 0 the settings, 1 the account and preferences, 2 the paired devices, 3 files (how
-; many), 4 SYS_SAVE + 1 as last told to the debug console, 5 ms of the last try at the files that failed
+; many), 4 SYS_SAVE + 1 as last told to the debug console, 5 ms of the last try at the files that failed, 6 the index of what is
+; shared between devices (/hive)
 static PSV 64
 
 ; the sum of it into SYS_SAVE, for the bell (shell/desk.p). Debug console, for the tests: 'W' and the value, each time it changes
@@ -30,6 +31,8 @@ fn pst_saved_fact !hw
   b = ld64 w 1
   c = ld64 w 2
   a = or a b
+  a = or a c
+  c = ld64 w 6
   a = or a c
   if ne a 0
     v = or v 2
@@ -179,6 +182,54 @@ fn pst_prune plen:i64 !hw
   end
 endfn
 
+; blocks a file of sz bytes takes on NeFS: its data, and the blocks of pointers past the first ten (kernel/nefs.p)
+fn pst_blocks sz:i64 -> i64
+  n = add sz 4095
+  n = shr n 12
+  if ugt n 10
+    x = sub n 10
+    if ugt x 512
+      x = sub x 1
+      x = shr x 9
+      x = add x 1
+      n = add n x
+    end
+    n = add n 1
+  end
+  ret n
+endfn
+
+; the sz bytes of app inode ino into the file at p (made, or emptied first); 0 when all of them went in
+static PSTT 16
+fn pst_write p:buf pn:i64 ino:i64 sz:i64 -> i64 !hw
+  fd = call vfs_open p pn 14
+  if lt fd 0
+    ret fd
+  end
+  off = 0
+  ok = 0
+  d = static PSD
+  while ult off sz
+    n = sub sz off
+    if ugt n 65536
+      n = 65536
+    end
+    got = call afs_read ino off d n
+    if eq got 0
+      ok = -5
+      break
+    end
+    w = call vfs_write fd d got
+    if ne w got
+      ok = -28
+      break
+    end
+    off = add off got
+  end
+  cc = call vfs_close fd
+  ret ok
+endfn
+
 ; write app inode ino to NeFS, after the folders it is in; 0 when that went well
 fn pst_one ino:i64 -> i64 !hw
   sy = static PSY
@@ -209,38 +260,43 @@ fn pst_one ino:i64 -> i64 !hw
     st64 sy ino v
     ret 0
   end
-  fd = call vfs_open pst plen 14
-  if lt fd 0
-    call pst_dbg_path plen fd
+  ; a file. The version on the drive stays whole until the new one is: it is written beside it, as /.saving, and renamed over it. When
+  ; there is no room for both but the new one fits once the old one is gone, it is written in the old one's place. When it does not
+  ; fit even then, nothing on the drive is touched
+  sz = call afs_size ino
+  need = call pst_blocks sz
+  have = 0
+  rc = call vfs_stat pst plen
+  if eq rc 0
+    have = call vfs_stat_get 1
+    have = call pst_blocks have
+  end
+  free = call vfs_free_blocks
+  tp = static PSTT
+  st64 tp 0 0x676e697661732e2f
+  if ule need free
+    w = call pst_write tp 8 ino sz
+    if eq w 0
+      rc = call vfs_rename tp 8 pst plen
+      if eq rc 0
+        st64 sy ino v
+        ret 0
+      end
+    end
+    x = call vfs_unlink tp 8
+    free = call vfs_free_blocks
+  end
+  room = add free have
+  if ugt need room
+    call pst_dbg_path plen -28
     ret 1
   end
-  sz = call afs_size ino
-  off = 0
-  ok = 1
-  d = static PSD
-  while ult off sz
-    n = sub sz off
-    if ugt n 65536
-      n = 65536
-    end
-    got = call afs_read ino off d n
-    if eq got 0
-      ok = 0
-      break
-    end
-    w = call vfs_write fd d got
-    if ne w got
-      ok = 0
-      break
-    end
-    off = add off got
-  end
-  cc = call vfs_close fd
-  if eq ok 1
+  w = call pst_write pst plen ino sz
+  if eq w 0
     st64 sy ino v
     ret 0
   end
-  call pst_dbg_path plen ok
+  call pst_dbg_path plen w
   ret 1
 endfn
 
@@ -648,6 +704,10 @@ fn pst_boot !hw
   end
   st64 q 2 1
   outb 0xe9 77
+  ; a second copy that was being written when the machine went off: the file it was for is whole
+  tp = static PSTT
+  st64 tp 0 0x676e697661732e2f
+  rc = call vfs_unlink tp 8
   call pst_settings_load
   ; what follows wrong passwords is what the drive's header says (the installer may have set it)
   ; (HDR, which NeBoot read: the kernel's own copy is only filled when the kernel unlocks the volume itself)

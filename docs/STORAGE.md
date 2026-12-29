@@ -116,11 +116,17 @@ first opens Disk Utility. Shutting down or restarting with files that are not on
 panel open and the card saying they would be lost; asked a second time, it is done. Files that did not fit are tried again when
 something changes and every ten seconds.
 
-**Not done.** A file of yours is still written in place: one that no longer fits after growing leaves its first part on the
-drive, not its old version. Apps are not told at the moment of saving; the bell is where it shows.
+**A file of yours stays whole.** The desktop writes a changed file beside the one on the drive, as `/.saving`, and renames it
+over it in one transaction (`pst_one` in `shell/persist.p`), so the drive holds the old version or the new one, also after a
+power cut. When there is no room for both but the new one fits once the old one is gone, it is written in the old one's
+place, as before; a power cut in that case can still leave a part. When it does not fit even then, nothing on the drive is
+touched: the version there is the last one that fitted. A `/.saving` left by a power cut is removed at the next start.
+
+**Not done.** Apps are not told at the moment of saving; the bell is where it shows.
 
 Tests: stages 7 and 8 of `tests/test_storage.py` (fill the volume, then a setting and a password, a restart, and room again), on
-all three controllers; `tests/test_os_full.py` in the booted desktop.
+all three controllers; `tests/test_os_full.py` in the booted desktop, which also grows a saved file past the room left and checks after a
+restart that the last version that fitted is on the drive, whole.
 
 ## Wiring it into the shell
 
