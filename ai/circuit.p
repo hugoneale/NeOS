@@ -117,7 +117,7 @@ const ACH_RULE 1
 const ACH_ASKED 2
 const ACH_HAND 3
 
-static ACS 1024
+static AC_ST 1024
 static AC_TAB 10240
 static AC_OUT 8192
 static AU_LOG 32768
@@ -125,13 +125,13 @@ static AC_REQ 128
 static AC_W 32
 
 fn acg k:i64 -> i64
-  s = static ACS
+  s = static AC_ST
   v = ld64 s k
   ret v
 endfn
 
 fn acs k:i64 v:i64
-  s = static ACS
+  s = static AC_ST
   st64 s k v
 endfn
 
@@ -160,7 +160,7 @@ fn acst c:i64 i:i64 k:i64 -> i64
 endfn
 
 fn ac_reset
-  a = static ACS
+  a = static AC_ST
   call ag_zero a
   a = static AC_TAB
   call ag_zero a

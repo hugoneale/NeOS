@@ -1014,6 +1014,250 @@ fn term_modules win:i64 in:buf
   term_say(win, k, 3)
 endfn
 
+; the name of circuit c and its title into TOUT from p on: "repair   Repair after a crash"; the place after it
+fn term_circ_line c:i64 p:i64 -> i64
+  o = static TOUT
+  nm = static TNAME
+  n = agc_name(c, nm)
+  for q 0 n
+    o[p + q] = nm[q]
+  end
+  p += n
+  while p < 12
+    o[p] = 32
+    p += 1
+  end
+  o[p] = 32
+  p += 1
+  n = agc_title(c, nm)
+  for q 0 n
+    o[p + q] = nm[q]
+  end
+  ret p + n
+endfn
+
+; the state of the job that runs or ran last, as one line: "repair: Waiting for your answer, step 6 of 9"
+fn term_circ_status win:i64
+  act = agc_active()
+  if act == 0
+    term_say(win, AT_CI_T_NONE, 2)
+    ret
+  end
+  c = act - 1
+  o = static TOUT
+  nm = static TNAME
+  b = static ATB
+  p = agc_name(c, nm)
+  for q 0 p
+    o[q] = nm[q]
+  end
+  o[p] = 58
+  o[p + 1] = 32
+  p += 2
+  st = agc_state()
+  k = AT_CI_ST_RUN
+  if st == 2
+    k = AT_CI_ST_USER
+  end
+  if st == 3
+    k = AT_CI_ST_MODEL
+  end
+  if st == 4
+    k = AT_CI_ST_DONE
+  end
+  if st == 5
+    k = AT_CI_ST_STOP
+  end
+  n = atext(k)
+  for q 0 n
+    o[p + q] = b[q]
+  end
+  p += n
+  o[p] = 44
+  o[p + 1] = 32
+  p += 2
+  n = atext(AT_CI_T_STEP)
+  for q 0 n
+    o[p + q] = b[q]
+  end
+  p += n
+  o[p] = 32
+  p += 1
+  cur = agc_cursor() + 1
+  ns = agc_steps(c)
+  if cur > ns
+    cur = ns
+  end
+  p = uw_utoa(o, p, cur)
+  o[p] = 32
+  p += 1
+  n = atext(AT_CI_T_OF)
+  for q 0 n
+    o[p + q] = b[q]
+  end
+  p += n
+  o[p] = 32
+  p += 1
+  p = uw_utoa(o, p, ns)
+  s = slice o 0 p
+  term_print(win, s, 3)
+  ; the report so far, its last lines
+  rb = static TCREP
+  rl = agc_report_len()
+  off = 0
+  if rl > 1500
+    off = rl - 1500
+  end
+  n = agc_report(rb, 1500, off)
+  ls = 0
+  if off > 0
+    ; from the first whole line
+    while ls < n
+      if rb[ls] == 10
+        break
+      end
+      ls += 1
+    end
+    ls += 1
+  end
+  j = ls
+  while j < n
+    if rb[j] == 10
+      ln = j - ls
+      if ln > 200
+        ln = 200
+      end
+      if ln > 0
+        s = slice rb ls ln
+        term_print(win, s, 0)
+      end
+      ls = j + 1
+    end
+    j += 1
+  end
+endfn
+static TCREP 1536
+
+; `circuit`: the jobs the agents do as fixed, visible paths (ai/circuits). With no word the list; with a name that job is
+; started by hand; `status` and `stop`. `circuit crash <name>` makes the first step's process fail, for testing
+fn term_circuit win:i64 in:buf
+  t = static TARGS
+  argc = t.u64[TA_N]
+  nc = agc_count()
+  o = static TOUT
+  if argc < 2
+    for c 0 nc
+      if agc_steps(c) != 0
+        p = term_circ_line(c, 0)
+        s = slice o 0 p
+        term_print(win, s, 0)
+      end
+    end
+    if nc == 0
+      term_say(win, AT_AG_NOBUILD, 2)
+    end
+    ret
+  end
+  k = 1
+  a = targ_s(1)
+  l = targ_l(1)
+  if l == 6
+    if in[a] == 115
+      if in[a + 3] == 116
+        term_circ_status(win)
+        ret
+      end
+    end
+  end
+  if l == 4
+    if in[a] == 115
+      if in[a + 3] == 112
+        agc_stop()
+        term_say(win, AT_CI_T_STOPPED, 3)
+        ret
+      end
+    end
+  end
+  if l == 5
+    if in[a] == 99
+      if in[a + 4] == 104
+        if argc > 2
+          agx_fault(2)
+          k = 2
+          a = targ_s(2)
+          l = targ_l(2)
+        end
+      end
+    end
+  end
+  nm = static TNAME
+  for c 0 nc
+    n = agc_name(c, nm)
+    if n == l
+      same = 1
+      for q 0 n
+        if nm[q] != in[a + q]
+          same = 0
+        end
+      end
+      if same != 0
+        r = agc_start(c)
+        if r == 0
+          term_say(win, AT_CI_T_STARTED, 3)
+        else
+          term_say(win, AT_CI_NOSTART, 2)
+        end
+        ret
+      end
+    end
+  end
+  term_say(win, AT_CI_T_UNKNOWN, 2)
+endfn
+
+; `ask <words>`: the Coordinator's router places the request by its rules, or says that it is not sure and starts nothing
+fn term_ask win:i64 in:buf
+  t = static TARGS
+  argc = t.u64[TA_N]
+  if argc < 2
+    term_say(win, AT_CI_T_USAGE, 2)
+    ret
+  end
+  a = targ_s(1)
+  e = targ_s(argc - 1) + targ_l(argc - 1)
+  _so = a
+  _sl = e - a
+  s = slice in _so _sl
+  r = agc_ask(s)
+  o = static TOUT
+  if r > 0
+    p = term_circ_line(r - 1, 0)
+    s2 = slice o 0 p
+    term_msg(win, AT_CI_T_SENT, s2, 3)
+    ret
+  end
+  if r < 0
+    term_say(win, AT_CI_NOSTART, 2)
+    ret
+  end
+  b = agc_best()
+  if b < 0
+    term_say(win, AT_CI_T_UNSURE0, 2)
+    ret
+  end
+  term_say(win, AT_CI_T_UNSURE, 2)
+  p = term_circ_line(b, 0)
+  s2 = slice o 0 p
+  term_print(win, s2, 0)
+  b = agc_second()
+  if b >= 0
+    p = term_circ_line(b, 0)
+    s2 = slice o 0 p
+    term_print(win, s2, 0)
+  end
+  ; the Terminal asks no questions: the request is closed here, and `circuit <name>` starts the job that was meant
+  agc_pick1(0)
+endfn
+
 fn term_ps win:i64
   term_say(win, AT_TERM_PSHDR, 3)
   o = static TOUT
@@ -1512,6 +1756,14 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_MODULES) != 0
     term_modules(win, in)
+    ret
+  end
+  if is_cmd(AT_T_C_CIRCUIT) != 0
+    term_circuit(win, in)
+    ret
+  end
+  if is_cmd(AT_T_C_ASK) != 0
+    term_ask(win, in)
     ret
   end
   if is_cmd(AT_T_C_CRASH) != 0

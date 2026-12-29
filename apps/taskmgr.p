@@ -5,6 +5,11 @@ const K_TAB 0
 const K_SEL 1
 const K_N 2
 const K_LAST 3
+; the Circuits tab: the job picked in the list, the length of the request being typed, what the last try to start one answered
+const K_CSEL 4
+const K_QN 5
+const K_CMSG 6
+static TMQ 128
 static TMH 512
 static TMT 64
 static TMR 16
@@ -71,11 +76,27 @@ fn task_click win:i64 hit:i64 x:i64 y:i64
   if hit == 4
     as_set(win, K_TAB, 2)
   end
+  if hit == 7
+    as_set(win, K_TAB, 3)
+  end
   if hit == 5
     agx_approve(1)
   end
   if hit == 6
     agx_approve(0)
+  end
+  if hit >= 8
+    if hit <= 13
+      task_cclick(win, hit)
+      ret
+    end
+  end
+  if hit >= 300
+    if hit < 316
+      as_set(win, K_CSEL, hit - 300)
+      as_set(win, K_CMSG, 0)
+    end
+    ret
   end
   if hit >= 200
     agx_ask_default(hit - 200)
@@ -98,7 +119,11 @@ endfn
 
 fn task_key win:i64 c:i64 mods:i64
   if c == 9
-    as_set(win, K_TAB, (as_get(win, K_TAB) + 1) % 3)
+    as_set(win, K_TAB, (as_get(win, K_TAB) + 1) % 4)
+    ret
+  end
+  if as_get(win, K_TAB) == 3
+    task_ckey(win, c)
     ret
   end
   if as_get(win, K_TAB) == 2
@@ -149,10 +174,11 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = y + TITLEH + 12
   tab = as_get(win, K_TAB)
   bx = x + 24
-  track(bx, top, 426, 36, 9)
+  track(bx, top, 546, 36, 9)
   seg(1, bx, top, 138, AT_TM_PROC << 1 | sel_flag(tab, 0))
   seg(2, bx + 138, top, 150, AT_TM_PERF << 1 | sel_flag(tab, 1))
-  seg(4, bx + 288, top, 138, AT_TM_AGENTS << 1 | sel_flag(tab, 2))
+  seg(4, bx + 288, top, 128, AT_TM_AGENTS << 1 | sel_flag(tab, 2))
+  seg(7, bx + 416, top, 130, AT_TM_CIRCUITS << 1 | sel_flag(tab, 3))
   if tab == 0
     task_procs(win, x, y, w, h)
   end
@@ -161,6 +187,9 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if tab == 2
     task_agents(win, x, y, w, h)
+  end
+  if tab == 3
+    task_circuits(win, x, y, w, h)
   end
 endfn
 
@@ -407,4 +436,451 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
   a8 = dnum(F_SMALL, cx + a7 + 6, fy, agx_by_model(), ink)
   a9 = dk(F_SMALL, cx + a7 + a8 + 14, fy, AT_AG_COUNTS2, mut)
   dnum(F_SMALL, cx + a7 + a8 + a9 + 20, fy, agx_by_script(), ink)
+endfn
+
+; ---------------------------------------------------------------- the Circuits tab (roadmap C.1 and C.3)
+; A job of the agents is a circuit: a fixed path of steps. The tab takes a request in words (the Coordinator's rules place it,
+; or ask which job was meant), lists the jobs, and draws the picked or running one as a diagram with the step it is at lit.
+
+; 1 while a job runs or waits
+fn tc_busy -> i64
+  st = agc_state()
+  if st >= 1
+    if st <= 3
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+; send what is typed to the Coordinator; the job it chose becomes the one shown
+fn tc_send win:i64
+  n = as_get(win, K_QN)
+  if n == 0
+    ret
+  end
+  q = static TMQ
+  s = slice q 0 n
+  r = agc_ask(s)
+  as_set(win, K_QN, 0)
+  as_set(win, K_CMSG, 0)
+  if r > 0
+    as_set(win, K_CSEL, r - 1)
+  end
+  if r < 0
+    as_set(win, K_CMSG, 1)
+  end
+endfn
+
+fn tc_start win:i64
+  r = agc_start(as_get(win, K_CSEL))
+  as_set(win, K_CMSG, 0)
+  if r != 0
+    as_set(win, K_CMSG, 1)
+  end
+endfn
+
+; the user's answer to "which job did you mean": which 0 the nearest, 1 the second, 2 none
+fn tc_pick win:i64 which:i64
+  c = 0 - 1
+  if which == 0
+    c = agc_best()
+  end
+  if which == 1
+    c = agc_second()
+  end
+  r = agc_pick1(c + 1)
+  as_set(win, K_CMSG, 0)
+  if c >= 0
+    as_set(win, K_CSEL, c)
+    if r != 0
+      as_set(win, K_CMSG, 1)
+    end
+  end
+endfn
+
+fn task_cclick win:i64 hit:i64
+  if hit == 8
+    tc_send(win)
+  end
+  if hit == 9
+    tc_start(win)
+  end
+  if hit == 10
+    agc_stop()
+  end
+  if hit >= 11
+    tc_pick(win, hit - 11)
+  end
+endfn
+
+; keys: a question that waits takes A and D; the Coordinator's question 1, 2 and 0; otherwise the keys type the request,
+; Enter sends it (or, with nothing typed, starts the job picked in the list), the arrows pick a job, Esc stops the job that runs
+fn task_ckey win:i64 c:i64
+  if agx_pending() != 0
+    if c == 97
+      agx_approve(1)
+    end
+    if c == 100
+      agx_approve(0)
+    end
+    ret
+  end
+  if agc_asked() != 0
+    if c == 49
+      tc_pick(win, 0)
+    end
+    if c == 50
+      tc_pick(win, 1)
+    end
+    if c == 48
+      tc_pick(win, 2)
+    end
+    if c == 27
+      tc_pick(win, 2)
+    end
+    ret
+  end
+  n = as_get(win, K_QN)
+  if c == 13
+    if n > 0
+      tc_send(win)
+    else
+      tc_start(win)
+    end
+    ret
+  end
+  if c == 27
+    if tc_busy() != 0
+      agc_stop()
+    else
+      as_set(win, K_QN, 0)
+    end
+    ret
+  end
+  if c == 8
+    if n > 0
+      as_set(win, K_QN, n - 1)
+    end
+    ret
+  end
+  sel = as_get(win, K_CSEL)
+  if c == 202
+    if sel > 0
+      as_set(win, K_CSEL, sel - 1)
+    end
+    ret
+  end
+  if c == 203
+    if sel + 1 < agc_count()
+      as_set(win, K_CSEL, sel + 1)
+    end
+    ret
+  end
+  if c >= 32
+    if c < 127
+      if n < 100
+        q = static TMQ
+        q[n] = c
+        as_set(win, K_QN, n + 1)
+      end
+    end
+  end
+endfn
+
+; one step's dot: how it stands (0 not reached, 1 now, 2 done, 3 waiting for the user, 4 failed, 5 passed over, 6 the user
+; said no, 7 waiting for the model's words)
+fn tc_dot x:i64 y:i64 st:i64
+  if st == 0
+    rrect(x, y, 14, 14, pk(7, th_muted(), 70))
+    rrect(x + 2, y + 2, 10, 10, pk(5, th_card(), 256))
+    ret
+  end
+  col = th_acc()
+  halo = 0
+  if st == 1
+    halo = 1
+  end
+  if st == 7
+    halo = 1
+  end
+  if st == 2
+    col = pu_bar(PU_GREEN)
+  end
+  if st == 3
+    col = pu_bar(PU_AMBER)
+    halo = 1
+  end
+  if st == 4
+    col = pu_bar(PU_ROSE)
+  end
+  if st == 6
+    col = pu_bar(PU_ROSE)
+  end
+  if st == 5
+    col = pu_bar(PU_SLATE)
+  end
+  if halo != 0
+    rrect(x - 5, y - 5, 24, 24, pk(12, col, 64))
+  end
+  rrect(x, y, 14, 14, pk(7, col, 256))
+endfn
+
+fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  top = y + TITLEH + 12
+  bx = x + 24
+  tw = w - 48
+  if agx_have() == 0
+    dk(F_BODY, bx, top + 64, AT_AG_NOBUILD, mut)
+    ret
+  end
+  nb = static TMN
+  y1 = top + 52
+  pend = agx_pending()
+  asked = agc_asked()
+  busy = tc_busy()
+  ; the request
+  q = static TMQ
+  n = as_get(win, K_QN)
+  qs = slice q 0 n
+  foc = 1
+  if pend != 0
+    foc = 0
+  end
+  if asked != 0
+    foc = 0
+  end
+  tfield(bx, y1, tw - 112, qs, foc)
+  if n == 0
+    dk(F_SMALL, bx + 20, y1 + 9, AT_CI_HINT, mut)
+  end
+  btn(8, bx + tw - 100, y1, 100, AT_CI_ASK)
+  y2 = y1 + 48
+  act = agc_active() - 1
+  if pend != 0
+    ; a step that asks: who, which tool, Allow and Deny
+    rrect(bx, y2, tw, 44, pk(8, pu_tint(PU_AMBER), 256))
+    nl = agx_name(pend - 2, nb)
+    sn = slice nb 0 nl
+    a1 = dt(F_BODY, bx + 14, y2 + 12, sn, pu_ink(PU_AMBER))
+    a2 = 0
+    if act >= 0
+      if agc_state() == 2
+        tl = agc_step_tool(act, agc_cursor(), nb)
+        st2 = slice nb 0 tl
+        a2 = dt(F_BODY, bx + 22 + a1, y2 + 12, st2, pu_ink(PU_AMBER))
+        a2 += 8
+      end
+    end
+    dk(F_BODY, bx + 22 + a1 + a2, y2 + 12, AT_CI_GATE, pu_ink(PU_AMBER))
+    btn(5, bx + tw - 230, y2 + 4, 100, AT_AG_ALLOW)
+    btn(6, bx + tw - 120, y2 + 4, 100, AT_AG_DENY)
+    y2 += 52
+  else
+    if asked != 0
+      ; the Coordinator is not sure: the nearest jobs to pick from, or none
+      rrect(bx, y2, tw, 44, pk(8, pu_tint(PU_BLUE), 256))
+      a1 = dk(F_BODY, bx + 14, y2 + 12, AT_CI_NOTSURE, pu_ink(PU_BLUE))
+      px = bx + tw - 130
+      btn(13, px, y2 + 4, 120, AT_CI_NONE)
+      c2 = agc_second()
+      if c2 >= 0
+        tl = agc_title(c2, nb)
+        st2 = slice nb 0 tl
+        px -= 210
+        btns(12, px, y2 + 4, 200, st2)
+      end
+      c1 = agc_best()
+      if c1 >= 0
+        tl = agc_title(c1, nb)
+        st2 = slice nb 0 tl
+        px -= 210
+        btns(11, px, y2 + 4, 200, st2)
+      end
+      y2 += 52
+    end
+  end
+  ; the jobs
+  nc = agc_count()
+  sel = as_get(win, K_CSEL)
+  rows = 0
+  for c 0 nc
+    if agc_steps(c) != 0
+      if rows < 7
+        ry = y2 + rows * 40
+        on = 0
+        if sel == c
+          on = 1
+        end
+        row_bg(bx, ry, 256, 36, on)
+        tl = agc_title(c, nb)
+        st2 = slice nb 0 tl
+        dt(F_BODY, bx + 12, ry + 8, st2, ink)
+        hit(300 + c, bx, ry, 256, 36)
+        rows += 1
+      end
+    end
+  end
+  by = y2 + rows * 40 + 8
+  if busy != 0
+    btn(10, bx, by, 120, AT_CI_STOP)
+  else
+    hot_set(1)
+    btn(9, bx, by, 120, AT_CI_RUN)
+  end
+  if as_get(win, K_CMSG) != 0
+    dk(F_SMALL, bx, by + 44, AT_CI_NOSTART, pu_ink(PU_ROSE))
+  end
+  ; the diagram: the job that runs, or the one picked in the list
+  show = sel
+  if busy != 0
+    show = act
+  end
+  live = 0
+  if show == act
+    live = 1
+  end
+  dx = bx + 290
+  tl = agc_title(show, nb)
+  st2 = slice nb 0 tl
+  a1 = dt(F_ROWT, dx, y2 + 2, st2, ink)
+  if live != 0
+    st = agc_state()
+    k = AT_CI_ST_RUN
+    pc = PU_BLUE
+    if st == 2
+      k = AT_CI_ST_USER
+      pc = PU_AMBER
+    end
+    if st == 3
+      k = AT_CI_ST_MODEL
+    end
+    if st == 4
+      k = AT_CI_ST_DONE
+      pc = PU_GREEN
+    end
+    if st == 5
+      k = AT_CI_ST_STOP
+      pc = PU_ROSE
+    end
+    kw = dkw(F_SMALL, k)
+    rrect(dx + a1 + 14, y2 + 2, kw + 20, 22, pk(11, pu_tint(pc), 256))
+    dk(F_SMALL, dx + a1 + 24, y2 + 4, k, pu_ink(pc))
+  end
+  ns = agc_steps(show)
+  for i 0 ns
+    sy = y2 + 34 + i * 26
+    st = 0
+    if live != 0
+      st = agc_step_state(i)
+    end
+    if i + 1 < ns
+      rrect(dx + 6, sy + 14, 2, 14, pk(1, th_line(), 256))
+    end
+    tc_dot(dx, sy, st)
+    col = ink
+    if st == 0
+      if live != 0
+        col = mut
+      end
+    end
+    if st == 5
+      col = mut
+    end
+    nl = agx_name(agc_step(show, i, 0), nb)
+    sn = slice nb 0 nl
+    a1 = dt(F_SMALL, dx + 28, sy - 1, sn, col)
+    if agc_step(show, i, 2) == 3
+      dk(F_SMALL, dx + 36 + a1, sy - 1, AT_CI_WORDS, mut)
+    else
+      tl = agc_step_tool(show, i, nb)
+      st2 = slice nb 0 tl
+      dt(F_SMALL, dx + 36 + a1, sy - 1, st2, mut)
+    end
+    if agc_step(show, i, 3) != 0
+      kw = dkw(F_SMALL, AT_CI_ASKS)
+      rrect(dx + 300, sy - 3, kw + 20, 20, pk(10, pu_tint(PU_AMBER), 256))
+      dk(F_SMALL, dx + 310, sy - 2, AT_CI_ASKS, pu_ink(PU_AMBER))
+    end
+  end
+  ; the report of the job that runs or ran last: its last lines
+  fy = y + h - 34
+  ry0 = y2 + 34 + ns * 26 + 6
+  left = by + 70
+  if left > ry0
+    ry0 = left
+  end
+  room = (fy - ry0 - 4) / 18
+  rb = static TMB
+  rl = agc_report_len()
+  if rl == 0
+    if room > 0
+      dk(F_SMALL, bx, ry0, AT_CI_IDLE, mut)
+    end
+  end
+  off = 0
+  if rl > 1400
+    off = rl - 1400
+  end
+  rn = agc_report(rb, 1400, off)
+  ; where the last `room` lines start
+  ls = rn
+  cnt = 0
+  j = rn
+  while j > 0
+    j -= 1
+    if rb[j] == 10
+      if j + 1 < rn
+        cnt += 1
+        if cnt > room
+          break
+        end
+        ls = j + 1
+      end
+    end
+  end
+  if j == 0
+    if cnt < room
+      if off == 0
+        ls = 0
+      end
+    end
+  end
+  lines = 0
+  j = ls
+  while j <= rn
+    c = 10
+    if j < rn
+      c = rb[j]
+    end
+    if c == 10
+      ln = j - ls
+      if ln > 118
+        ln = 118
+      end
+      if ln > 0
+        if lines < room
+          sl = slice rb ls ln
+          dt(F_SMALL, bx, ry0 + lines * 18, sl, ink)
+          lines += 1
+        end
+      end
+      ls = j + 1
+    end
+    j += 1
+  end
+  ; jobs since start, model calls, what the router did
+  a1 = dk(F_SMALL, bx, fy, AT_CI_JOBS, mut)
+  a2 = dnum(F_SMALL, bx + a1 + 6, fy, agc_jobs(), ink)
+  cx = bx + a1 + a2 + 26
+  a1 = dk(F_SMALL, cx, fy, AT_CI_MODEL, mut)
+  a2 = dnum(F_SMALL, cx + a1 + 6, fy, agc_model_calls(), ink)
+  cx = cx + a1 + a2 + 26
+  a1 = dk(F_SMALL, cx, fy, AT_CI_PLACED, mut)
+  a2 = dnum(F_SMALL, cx + a1 + 6, fy, agc_routed(0), ink)
+  cx = cx + a1 + a2 + 26
+  a1 = dk(F_SMALL, cx, fy, AT_CI_ASKED, mut)
+  dnum(F_SMALL, cx + a1 + 6, fy, agc_routed(1), ink)
 endfn
