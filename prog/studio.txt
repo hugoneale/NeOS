@@ -1,4 +1,3 @@
-# these, and only those of apps/strings.txt that the sources name (prog/gentexts.py)
 TITLE|P-Type Studio
 SD_T0|Map
 SD_T1|Changes

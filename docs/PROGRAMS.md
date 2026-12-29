@@ -19,8 +19,8 @@ other windows) by drawing-list entries and calls to the desktop, then `prog/rt.p
 define the same name the last one wins (`tools/prog_pick.py`). `tools/build_progs.sh` compiles it with `target user`; the image carries
 all programs packed and writes them to `/apps` at start-up when a file differs.
 
-A program takes every string of `apps/strings.txt` (80 KB of code). One whose own file, `prog/<name>.txt`, starts with a `#` line takes only
-those its sources name; P-Type Studio does.
+The strings of `apps/strings.txt` keep their numbers in every program, but a program carries only the text of the groups its sources name (a group
+is what stands before the first `_` or the number at the end), so count from one string to another only within a group.
 
 The simulator and the installer still build the apps into one program, from the same sources.
 

@@ -95,6 +95,7 @@ try:
     for n in names:
         q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
         cmd(q, 'open ' + n, 8)
+        shot(q, 'prog-' + n)
     check(q.count('u1') == len(names) and q.alive(), 'Audio Mixer, Calendar, Notes, Files, Settings and P-Type Studio each start as a program of their own')
     shot(q, 'prog-8')
 finally:
