@@ -867,3 +867,22 @@ RP_K_LOCK|the kernel's lock was misused
 RP_K_OTHER|the kernel stopped itself
 RP_K_REASON|\nreason: 
 RP_K_CALLERS|\ncalled from:
+TERM_HELP4|battery   sleep
+T_C_SLEEP|sleep
+T_C_BATTERY|battery
+SLEEP_GO|Going to sleep. A key or the power button wakes the computer.
+BAT_NONE|No battery was found in this computer.
+BAT_PCT|Battery, percent: 
+BAT_DIS|Discharging. Minutes left: 
+BAT_CHG|Charging. Minutes until full: 
+BAT_DISX|Discharging.
+BAT_CHGX|Charging.
+BAT_IDLE|Not charging.
+BAT_LOW|The battery is nearly empty.
+BAT_AC|On mains power.
+BAT_NOAC|On battery power.
+PN_BATT|Battery: 
+PN_BATPCT| percent
+PN_BATDIS|, minutes left: 
+PN_BATCHG|, minutes until full: 
+PN_BATAC|, on mains

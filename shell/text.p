@@ -254,6 +254,7 @@ const T_WS_A1 250
 const T_WS_A2 251
 const T_WS_A3 252
 const T_WS_A4 253
+const T_M_SLEEP 254
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1906,6 +1907,11 @@ fn text k:i64 -> i64
     st64 b 0 0x756c706b72617053
     st64 b 1 0x67
     n = 9
+  end
+  ; 'Sleep'
+  if eq k T_M_SLEEP
+    st64 b 0 0x7065656c53
+    n = 5
   end
   ret n
 endfn

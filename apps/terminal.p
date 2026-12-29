@@ -801,6 +801,52 @@ fn term_open win:i64
   term_msg(win, AT_TERM_OPENED, s, 3)
 endfn
 
+; the battery and the mains, as the system read them from the PC's ACPI tables (kernel/battery.p)
+fn term_battery win:i64
+  st = sys_get(SYS_BATST)
+  o = static TNAME
+  if st & 16 == 0
+    term_say(win, AT_BAT_NONE, 2)
+  else
+    if sys_get(SYS_BATT) >= 0
+      n = uw_utoa(o, 0, sys_get(SYS_BATT))
+      s = slice o 0 n
+      term_msg(win, AT_BAT_PCT, s, 3)
+    end
+    m = sys_get(SYS_BATMIN)
+    k = AT_BAT_IDLE
+    if st & 1 != 0
+      k = AT_BAT_DISX
+      if m >= 0
+        k = AT_BAT_DIS
+      end
+    end
+    if st & 2 != 0
+      k = AT_BAT_CHGX
+      if m >= 0
+        k = AT_BAT_CHG
+      end
+    end
+    if m >= 0
+      n = uw_utoa(o, 0, m)
+      s = slice o 0 n
+      term_msg(win, k, s, 3)
+    else
+      term_say(win, k, 3)
+    end
+    if st & 4 != 0
+      term_say(win, AT_BAT_LOW, 2)
+    end
+  end
+  if st & 8 != 0
+    term_say(win, AT_BAT_AC, 3)
+  else
+    if st & 16 != 0
+      term_say(win, AT_BAT_NOAC, 3)
+    end
+  end
+endfn
+
 ; the services outside the kernel (kernel/svc.p), as the system reports them. `services crash` ends the network service by a fault of
 ; its own, `services crash disk` the disk service, `services crash files` the files service, for testing: each has to be back by itself
 fn term_services win:i64 in:buf
@@ -1088,6 +1134,7 @@ fn nsh_exec win:i64
     term_say(win, AT_TERM_HELP2, 3)
     term_say(win, AT_TERM_HELP2B, 3)
     term_say(win, AT_TERM_HELP3, 3)
+    term_say(win, AT_TERM_HELP4, 3)
     ret
   end
   if is_cmd(AT_T_C_VER) != 0
@@ -1297,6 +1344,15 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_OFF) != 0
     power_do(2)
+    ret
+  end
+  if is_cmd(AT_T_C_SLEEP) != 0
+    term_say(win, AT_SLEEP_GO, 3)
+    power_do(3)
+    ret
+  end
+  if is_cmd(AT_T_C_BATTERY) != 0
+    term_battery(win)
     ret
   end
   if is_cmd(AT_T_C_UPDATE) != 0

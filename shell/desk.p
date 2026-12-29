@@ -444,13 +444,36 @@ fn desk_topright
     col = mix(0x80606a, ink, 130)
   end
   ic(10, cx - 13, cy - 14, 26, col)
-  ; the supply: nothing in NeOS reads a battery yet, so this is the mains sign, not a made-up charge
+  ; the supply. With a battery: filled as far as it is charged, red when nearly empty, the bolt while on mains.
+  ; Without one (a desktop PC, or nothing read): the mains sign alone, never a made-up charge
   cx = r0 - 197
   bar_spot(UX_BATT, cx, 0)
   rrect(cx - 14, cy - 8, 26, 16, pk(5, ink, 230))
   rrect(cx - 12, cy - 6, 22, 12, pk(3, 0x7a5a64, 256))
   rrect(cx + 13, cy - 3, 2, 6, pk(1, ink, 230))
-  bar_bolt(cx - 9, cy - 8, ink)
+  bst = sys_get(SYS_BATST)
+  if bst & 16 != 0
+    bp = clamp(sys_get(SYS_BATT), 0, 100)
+    bw = (bp * 20 + 50) / 100
+    col = ink
+    if bp <= 15
+      if bst & 10 == 0
+        col = 0xe0566a
+      end
+    end
+    if bw > 0
+      rrect(cx - 11, cy - 5, bw, 10, pk(2, col, 256))
+    end
+    if bst & 10 != 0
+      ; on mains: the bolt, dark where it lies on the charge
+      bar_bolt(cx - 9, cy - 8, 0x7a5a64)
+      if bw < 10
+        bar_bolt(cx - 9, cy - 8, ink)
+      end
+    end
+  else
+    bar_bolt(cx - 9, cy - 8, ink)
+  end
   ; VEGA: the filled robot
   cx = r0 - 241
   bar_spot(UX_PANELB, cx, pn_shown(A_VEGA))

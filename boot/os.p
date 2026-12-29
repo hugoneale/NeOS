@@ -204,6 +204,9 @@ fn os_kernel_init !hw
   t = call thread_create nte 0 1
   ot = static OSTH
   st64 ot 1 t
+  ; power: the PC's ACPI tables, battery, lid, power button, sleep (kernel/acpi.p)
+  nte = fnaddr acpi_thread
+  t = call thread_create nte 0 2
   ; the watcher of the services
   nte = fnaddr svc_thread
   t = call thread_create nte 0 1
@@ -487,4 +490,62 @@ fn kstop_take dst:buf -> i64 !hw
   end
   r = call ata_write KSTOP_LBA z
   ret 1
+endfn
+
+; ---------------------------------------------------------------- sleep
+; The screen goes dark and this thread, which draws the desktop and moves everything on it, stops until a key, the pointer's
+; button, the power button or the opening lid. Everything open was saved first. The account's sign-in screen is what shows
+; afterwards (shell/input.p power_do 3 put it there). The other threads go on: the network keeps its address, a download goes on.
+fn os_sleep !hw
+  call pst_final
+  call gpu_leave 0
+  fb = static FB
+  n = len fb
+  n = shr n 3
+  for i 0 n
+    st64 fb i 0
+  end
+  call present fb
+  call putc 122
+  call pw_set PW_SLEEP 2
+  t0 = call ticks_now
+  why = 0
+  m = static MST
+  bt = 0
+  loop
+    call sched_sleep 5
+    k = call kbd_poll
+    bt = ld64 m M_BT
+    now = call ticks_now
+    d = sub now t0
+    ; the key that sent the machine to sleep is still going up: nothing counts for the first half second
+    if uge d 50
+      if ne k 0
+        why = 1
+      end
+      if ne bt 0
+        why = 2
+      end
+    end
+    s = call pw_get PW_SLEEP
+    if eq s 3
+      why = call pw_get PW_WHY
+    end
+    if ne why 0
+      break
+    end
+  end
+  call pw_set PW_WHY why
+  call pw_set PW_SLEEP 0
+  x = call pw_get PW_SLEEPS
+  x = add x 1
+  call pw_set PW_SLEEPS x
+  ; the button that woke it is not a click on what lies under the pointer
+  st64 m M_PB bt
+  w = call gget G_W
+  h = call gget G_H
+  call video_mode w h
+  call sset S_FULL 1
+  call sset S_FORCE 1
+  call putc 90
 endfn

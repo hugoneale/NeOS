@@ -35,7 +35,7 @@ const SYS_RAMUSED 3
 const SYS_DISK 4
 const SYS_DISKFREE 5
 const SYS_CPUS 6
-; battery in percent, or -1 when it is not known. Always -1 for now: reading one needs the ACPI interpreter of stage 4
+; battery in percent, or -1 when there is none or it does not say (kernel/battery.p, read from the PC's ACPI tables)
 const SYS_BATT 7
 ; network frames sent and received since the start, and link 1 or 0
 const SYS_NETTX 8
@@ -74,7 +74,11 @@ const SYS_SVCKILL 29
 ; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
 const SYS_DSKS 30
 const SYS_DSKR 31
-static SYSF 256
+; the battery beside SYS_BATT: bit 0 discharging, 1 charging, 2 nearly empty, 3 on mains, 4 a battery is in, 5 the lid is closed;
+; and minutes until empty or full, -1 when not known
+const SYS_BATST 32
+const SYS_BATMIN 33
+static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512
 ; 60 readings, one a second, of: 0 load, 1 memory in percent, 2 down, 3 up, 4 read, 5 write in bytes a second

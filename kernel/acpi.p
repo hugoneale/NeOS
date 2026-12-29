@@ -22,6 +22,19 @@ const PW_SAID 9
 const PW_ECERR 10
 const PW_BATS 11
 const PW_ROUND 12
+const PW_SLEEP 13
+; 0 awake, 2 asleep (the screen is dark and the desktop waits), 3 asked to wake
+const PW_ASK 14
+; 1: something asked for sleep (the power button, the lid); the desktop's loop takes it from here
+const PW_SLEEPS 15
+const PW_WHY 16
+; what ended the last sleep: 1 a key, 2 the pointer's button, 3 the power button, 4 the lid was opened
+const PW_LID 17
+const PW_DEEP 18
+; times the sleep went all the way to the PC's own sleep state (S3), and what stopped it the last time it did not (kernel/sleep.p)
+const PW_DEEPNO 19
+const PW_LOWER 20
+const PW_SHOWN 21
 static PWS 256
 
 fn pw_get i -> i64
@@ -473,7 +486,18 @@ fn aml_timer -> i64 !hw
   ret udiv(t, d)
 endfn
 
-fn aml_putc c !hw
+fn aml_putc c0 !hw
+  c = c0
+  if pw_get(PW_LOWER) != 0
+    if c u>= 65
+      if c u<= 90
+        c += 32
+      end
+    end
+    if c == 46
+      c = 47
+    end
+  end
   call putc c
 endfn
 
@@ -487,10 +511,19 @@ fn aml_said_err !hw
   f = call irq_save
   call pr_ACPI_ERR
   aml_put_dec(ax(X_LASTERR))
-  aml_putc(32)
-  aml_put_path(ax(X_BLKEND))
-  aml_putc(32)
+  ; The name is only written with the start-up log on the screen (`bootlog`), in small letters and with / between its parts:
+  ; the tests read single capital letters and dots on the debug console as marks, and a firmware's names would look like them
+  on = call scl_get 0
+  if on != 0
+    aml_putc(32)
+    pw_set(PW_LOWER, 1)
+    aml_put_path(ax(X_BLKEND))
+    pw_set(PW_LOWER, 0)
+  end
+  call pr_ACPI_AT
+  pw_set(PW_LOWER, 1)
   aml_put_hex(ax(X_LASTPC))
+  pw_set(PW_LOWER, 0)
   call knl
   call irq_restore f
 endfn
@@ -515,6 +548,16 @@ fn pwrbtn_setup !hw
   pw_set(PW_EVT, p)
   ; what was pressed before now (to switch the PC on) does not count
   outw p 0x100
+  ; the second half of the block says which events are wanted. Some machines (QEMU among them) do not even note a press
+  ; that is not wanted. Its interrupt line is not listened to: the button is asked ten times a second instead.
+  ln = call fadt_get fa 88 1
+  ln = ln & 0xff
+  if ln >= 4
+    e = p + (ln >> 1)
+    v = inw e
+    v = v | 0x100
+    outw e v
+  end
 endfn
 
 ; 1 when the button was pressed since the last call
@@ -623,7 +666,7 @@ fn acpi_start !hw
   acpi_tsc()
   pw_set(PW_READY, 0)
   pw_set(PW_BATS, 0)
-  p = 0x6970636e6f6e
+  p = 0x697063616f6e
   x = call cmd_has p 6
   if x != 0
     pw_set(PW_READY, 2)
@@ -649,6 +692,109 @@ fn acpi_start !hw
   pw_set(PW_ERRS, ax(X_ERRS))
   pw_set(PW_READY, 1)
   acpi_report()
+endfn
+
+; ---------------------------------------------------------------- asking for sleep, and waking
+fn sleep_ask
+  if pw_get(PW_SLEEP) == 0
+    pw_set(PW_ASK, 1)
+  end
+endfn
+
+; 1 once when sleep was asked for from inside the kernel
+fn sleep_asked -> i64
+  a = pw_get(PW_ASK)
+  if a != 0
+    pw_set(PW_ASK, 0)
+  end
+  ret a
+endfn
+
+fn sleep_wake why
+  if pw_get(PW_SLEEP) == 2
+    pw_set(PW_WHY, why)
+    pw_set(PW_SLEEP, 3)
+  end
+endfn
+
+; a change of the battery on the debug console, for the tests: [percent;state;mains], x for what is not known
+fn bat_mark !hw
+  v = (bat_get(BV_PCT) & 0xff) | ((bat_get(BV_STATE) & 7) << 8) | ((bat_get(BV_AC) & 3) << 12) | ((bat_get(BV_PRESENT) & 3) << 16)
+  if v == pw_get(PW_SHOWN)
+    ret
+  end
+  pw_set(PW_SHOWN, v)
+  f = call irq_save
+  outb 0xe9 91
+  for i 0 3
+    x = bat_get(BV_PCT)
+    if i == 1
+      x = bat_get(BV_STATE)
+    end
+    if i == 2
+      x = bat_get(BV_AC)
+    end
+    if i != 0
+      outb 0xe9 59
+    end
+    if x < 0
+      outb 0xe9 120
+    else
+      if x u>= 100
+        outb 0xe9 49
+      end
+      if x u>= 10
+        d = udiv(x, 10) % 10 + 48
+        outb 0xe9 d
+      end
+      d = urem(x, 10) + 48
+      outb 0xe9 d
+    end
+  end
+  outb 0xe9 93
+  call irq_restore f
+endfn
+
+; The thread: ten times a second the power button, every two seconds the battery, the mains and the lid. The power button
+; and a closing lid ask for sleep; the button again, or the lid opening, wake.
+fn acpi_thread arg !hw
+  acpi_start()
+  pw_set(PW_LID, bat_get(BV_LID))
+  n = 0
+  loop
+    call sched_sleep 10
+    n += 1
+    pw_set(PW_ROUND, n)
+    if pwrbtn_poll() != 0
+      if pw_get(PW_SLEEP) == 2
+        sleep_wake(3)
+      else
+        sleep_ask()
+      end
+    end
+    if pw_get(PW_READY) == 1
+      d = static BATD
+      if pw_get(PW_BATS) + d.u64[6] != 0
+        if urem(n, 20) == 0
+          x = bat_poll()
+          bat_mark()
+          lid = bat_get(BV_LID)
+          was = pw_get(PW_LID)
+          pw_set(PW_LID, lid)
+          if was == 1
+            if lid == 0
+              sleep_ask()
+            end
+          end
+          if was == 0
+            if lid == 1
+              sleep_wake(4)
+            end
+          end
+        end
+      end
+    end
+  end
 endfn
 
 ; ---------------------------------------------------------------- boot test (kernel switch `acpitest`, tests/test_battery.py)

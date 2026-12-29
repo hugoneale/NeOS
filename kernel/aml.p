@@ -82,7 +82,7 @@ const O_KEPT1 524288
 const O_METH1 655360
 const O_END 917504
 const AML_CODE 2097152
-static AX 512
+static AMX 512
 static AMC 2097152
 static AMO 7340032
 static ANS 2097152
@@ -91,12 +91,12 @@ static AMF 8192
 static AARG 64
 
 fn ax i -> i64
-  s = static AX
+  s = static AMX
   ret s.u64[i]
 endfn
 
 fn axs i v
-  s = static AX
+  s = static AMX
   s.u64[i] = v
 endfn
 
@@ -1047,7 +1047,7 @@ fn hexch d -> i64
 endfn
 
 ; a number as text into string s from byte at on; base 10 or 16; digits: at least that many (16 only). Returns the next byte
-fn put_num s at v base digits -> i64
+fn a_put_num s at v base digits -> i64
   p = at
   if base == 10
     n = 1
@@ -1104,14 +1104,14 @@ fn to_str h how -> i64 !hw
         p += 1
       end
       if how == 1
-        p = put_num(s, p, ob(h, i), 10, 0)
+        p = a_put_num(s, p, ob(h, i), 10, 0)
       else
         if how == 2
           obs(s, p, 48)
           obs(s, p + 1, 120)
           p += 2
         end
-        p = put_num(s, p, ob(h, i), 16, 2)
+        p = a_put_num(s, p, ob(h, i), 16, 2)
       end
     end
     os(s, 1, p)
@@ -1121,13 +1121,13 @@ fn to_str h how -> i64 !hw
   s = mk_bytes(T_STR, 24, 0)
   p = 0
   if how == 1
-    p = put_num(s, 0, v, 10, 0)
+    p = a_put_num(s, 0, v, 10, 0)
   end
   if how == 0
-    p = put_num(s, 0, v, 16, int_bytes() * 2)
+    p = a_put_num(s, 0, v, 16, int_bytes() * 2)
   end
   if how == 2
-    p = put_num(s, 0, v, 16, 1)
+    p = a_put_num(s, 0, v, 16, 1)
   end
   os(s, 1, p)
   ret s
@@ -2988,7 +2988,7 @@ endfn
 
 ; ---------------------------------------------------------------- for the caller
 fn aml_reset
-  x = static AX
+  x = static AMX
   for i 0 64
     x.u64[i] = 0
   end

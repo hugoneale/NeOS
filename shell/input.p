@@ -1139,6 +1139,16 @@ fn power_do i:i64
     call gset G_BAD 0
     ret
   end
+  if eq i 3
+    ; sleep: the sign-in screen is what shows on waking; the host (boot/os.p) darkens the screen and waits. Nothing is closed
+    st = call gget G_STAGE
+    if eq st ST_DESK
+      call gset G_STAGE ST_LOGIN
+      call gset G_BAD 0
+    end
+    call gset G_POWER 3
+    ret
+  end
   ; unsaved work is asked about first
   w = call apps_unsaved
   if ne w 0
