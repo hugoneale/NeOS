@@ -618,8 +618,8 @@ fn lv_draw fb:buf ms:i64
     sc_back(fb)
   end
 endfn
-; the lava as it stands, over the picture of backdrop and glass
-fn lv_paint fb:buf ms:i64
+; lights the soda into the kept picture (LVM); 1 when the picture is another now
+fn lv_work ms:i64 -> i64
   c = static LVC
   n = 4
   lay = 1
@@ -662,6 +662,11 @@ fn lv_paint fb:buf ms:i64
     mm = static LVM
     lv_bubbles(mm, 0)
   end
+  ret lay
+endfn
+; the lava as it stands, over the picture of backdrop and glass
+fn lv_paint fb:buf ms:i64
+  lv_work(ms)
   lv_sway(fb, ms)
 endfn
 ; the lava in row y of the kept picture; the rest of the row stays as it is
@@ -812,7 +817,7 @@ fn lv_span o:i64 span:i64 q:i64
       wet = 0
       if (hi | lo) != 0
         lit = lv_quart(hi, lo, (h & 1) * 2 + 1)
-        wet = imin((lit >> 24) * 40, 256)
+        wet = imin((lit >> 24) * 18, 256)
         if wet != 0
           v = lv_over(v, lit)
         end
@@ -946,19 +951,23 @@ endfn
 
 ; ---------------------------------------------------------------- with a GPU: rows y0 and below
 fn lv_draw_gpu ms:i64 y0:i64
-  gq_set(25, lv_flow(ms))
-  ; the card lights the lava anew only when a picture is due (shell/scene.p); the floating goes on in every frame
+  ; the processor lights the strip, and only when a picture is due (shell/scene.p); the card shows it
+  lay = 0
   if sc_due(ms) != 0
-    ; stays asked for until the card has done it (gx_lamp)
-    gq_set(26, 1)
+    lay = lv_work(ms)
   end
   sc_mark()
   oy = (1080 - gget(G_H)) / 2
   ox = (1920 - gget(G_W)) / 2
+  if gq_get(26) != 0
+    ; a card that starts, or starts again, has no picture yet
+    lay = 1
+    gq_set(26, 0)
+  end
+  if lay != 0
+    lv_still()
+    gq_up(GT_STRIP, (oy * 1920 + ox) * 4, 0, (gget(G_W) << 16) | gget(G_H), 7680)
+  end
   y0 = clamp(y0 - oy, 0, gget(G_H))
   gq_lamp(y0, ox, oy)
-  ; the ways for the bubbles come from the kept glass, card or not
-  lv_still()
-  mm = static LVM
-  lv_bubbles(mm, 1)
 endfn

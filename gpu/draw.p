@@ -62,7 +62,9 @@ const GT_LIGHT 18
 const GT_WAY 20
 ; the lamp before it sways
 const GT_LAMP 24
-const GT_N 25
+; the strip as the processor lights it (shell/lava.p, LVM): the card only shows it
+const GT_STRIP 25
+const GT_N 26
 ; where glyphs and images went in their atlas: open addressing, asset offset + 1 << 32 | x << 16 | y
 const GA_N 4096
 static GQA 32768

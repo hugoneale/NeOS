@@ -124,6 +124,9 @@ fn gt_fmt t:i64 -> i64
   if t == GT_GUESS
     ret 1
   end
+  if t == GT_STRIP
+    ret 0
+  end
   if t >= GT_FLOW
     ret 3
   end
@@ -153,6 +156,10 @@ fn gt_mem t:i64 -> i64 !hw
   end
   if t == GT_GUESS
     b = static ASSETS
+    a = addr b
+  end
+  if t == GT_STRIP
+    b = static LVM
     a = addr b
   end
   if t == GT_FL0
@@ -186,6 +193,9 @@ fn gt_mem t:i64 -> i64 !hw
   ret a
 endfn
 fn gt_bytes t:i64 -> i64
+  if t == GT_STRIP
+    ret 8294400
+  end
   k = 0
   if t >= GT_GLYPH
     if t <= GT_IMAGE
@@ -213,6 +223,9 @@ fn gt_bytes t:i64 -> i64
 endfn
 ; 1 when the texture is drawn to
 fn gt_target t:i64 -> i64
+  if t == GT_STRIP
+    ret 0
+  end
   if t <= GT_QB
     ret 1
   end
@@ -501,33 +514,15 @@ fn gx_trace i:i64 !hw
 endfn
 
 fn gx_lamp i:i64 !hw
-  c = static FLC
-  gx_trace(i)
-  ; the size of a pixel, for the lamp and for the floating after it
+  ; The strip is lit by the processor (shell/lava.p): path traced glass and the soda's real surface are worked out there, and the
+  ; card shows that picture. The size of a pixel for the shader; nothing sways, the glass stands still
   gpc_div(1, 2, 1, gget(G_W))
   gpc_div(1, 3, 1, gget(G_H))
-  ; the walk through the lava is the dear part: only when shell/scene.p asked for a new picture (gq_lamp asks for the first)
-  if gq_get(26) != 0
-    gq_set(26, 0)
-    gpc(2, 0, gq_get(25), 8)
-    q = gx_quad(2048, 256)
-    gb_target(GT_FLOW)
-    gb_use(SH_FLOW, GT_FL0 + (c.u64[3] ^ 1), GT_FL0 + c.u64[3], 0)
-    gb_const(3)
-    gb_draw(q / 16, 1)
-    gb_target(GT_LAMP)
-    gb_use(SH_LAMP, GT_LIGHT, GT_LIGHT + 1, 0)
-    gb_const(2)
-    gb_draw(i, 1)
-  end
   gx_scene()
-  ; angles in turns of 65536, 411775 / 2^32 of a radian each; the turn is in 1/65536
-  t = c.u64[6]
-  for k 0 3
-    gpc(2, k, lv_phase(k, t) * 411775, 32)
+  for k 0 4
+    gpc(2, k, 0, 0)
   end
-  gpc(2, 3, lv_turn(t), 16)
-  gb_use(SH_SWAY, GT_LAMP, 0 - 1, 0)
+  gb_use(SH_SWAY, GT_STRIP, 0 - 1, 0)
   gb_const(3)
   gb_draw(i, 1)
 endfn
