@@ -20,7 +20,7 @@ SODA = (1.1, 6.5, 7.2)                          # how fast soda takes red, green
 SODA_GLOW = (1.20, .50, .44)                    # the light a deep layer of it sends itself
 CLEAR = (-.020, -.080, -.070)                   # what the clear inside of the tube takes
 CELLS = (512.0, 32.0)
-SWAY = ((9.0, 1400.0), (13.0, 1250.0), (6.0, 700.0))           # pixels of 1080 and length of the three waves
+SWAY = ((0.0, 1400.0), (0.0, 1250.0), (0.0, 700.0))            # the glass stands still: only the soda moves (as lv_sway of shell/lava.p)
 SWAY_EDGE = 240.0
 
 def curve(s, ob, t):
