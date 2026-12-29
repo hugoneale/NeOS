@@ -46,6 +46,10 @@ jobs:
           # USB drives: pulled out and put back while written, installed on from a stick and started from, and an update taken from one
           - {name: usb-drives, run: "tools/build.sh && python3 tests/test_usbdrive.py && tools/build-iso.sh > /dev/null && python3 tests/test_install.py usb --stick && python3 tests/test_update.py --usb"}
           - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
+          # the sound driver as a process outside the kernel and as a module: loaded, played through, ended, started again
+          - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py"}
+          # the USB driver the same way, and NeOS run from a USB stick while the driver is ended under it
+          - {name: usb-service, run: "tools/build.sh && python3 tests/test_usbmod.py && python3 tests/test_os_usb.py"}
     name: ${{ matrix.name }}
     defaults:
       run:
