@@ -15,7 +15,9 @@ USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 fails = []
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
-    if not ok: fails.append(what)
+    if not ok:
+        fails.append(what)
+        if 'q' in globals(): print('  the machine said last: %r' % q.dbg()[-400:], flush=True)       # a dot for each frame: shows a desktop that stood still
 def head(): return open(D, 'rb').read(512)
 def tries(): return struct.unpack_from('<Q', head(), 152)[0]
 def until(q, mark, n=1, t=60):
