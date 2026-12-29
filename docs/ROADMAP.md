@@ -57,7 +57,7 @@ painted whole on one processor core. The graphics work that opens Milestone 2 ha
 | 1.5 | Sealed drive fixed: a fresh nonce for every write and a tag for every block; a damaged drive is reported, never formatted over | `tests/test_storage.py`, and Bedrock's check in `tests/test_os.py` | done |
 | 1.6 | The volume uses the whole disk or partition | `tests/test_storage.py huge` (100 MiB file on a 4 GiB drive across a restart), `tests/test_install.py` | done |
 | 1.7 | Memory-hard password hashing (Argon2id), and keys from the processor's random number source where it has one | `tests/test_argon2.py` against the reference library, the random source in `tests/test_kernel.py`, a password check under 5 s in `tests/test_neboot.py` (about 1 s, emulated) | done |
-| 1.8 | Measured facts for the desktop to show: load, memory, drive size and free space, CPUs, network traffic, uptime (`sys_get` in `shell/pstbump.p`). No battery value until the ACPI interpreter of stage 4 | `tests/test_os.py` | done |
+| 1.8 | Measured facts for the desktop to show: load, memory, drive size and free space, CPUs, network traffic, uptime (`sys_get` in `shell/pstbump.p`). The battery value comes from the ACPI interpreter of 4.8 | `tests/test_os.py` | done |
 | 1.9 | PNG and JPEG decoding, whole numbers only (`apps/pic.p`) | `tests/test_pic.py`: Pillow gives the same picture, and 600 damaged files cause no fault | done |
 
 ## Stage 2. Look, feel and function
@@ -108,8 +108,8 @@ Hugo's five pictures of 23 December are the target. `docs/DESIGN.md` holds the r
 | Files as pictured, Notes, Calendar, Audio Mixer, Disk Utility | `apps/` | `tests/test_apps.py` |
 | Agents change the look from inside Hive, on trial, with undo | `apps/look.p`, `docs/LOOK.md` | `tests/test_apps.py` |
 
-Drawn differently from the pictures, because nothing invented is shown: the agents are the real ones, the battery is a mains sign until
-stage 4.8 can read one, the account shows a letter until it has a photo, and apps that do not exist yet have no icon.
+Drawn differently from the pictures, because nothing invented is shown: the agents are the real ones, the battery is a mains sign on
+a PC that has none, the account shows a letter until it has a photo, and apps that do not exist yet have no icon.
 
 ## Stage 3. Apps apart from the kernel
 
@@ -134,7 +134,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 4.5 | Wired network for the PC's own chip (Realtek RTL8125), then Wi-Fi for its own chip (Realtek RTL8852BE) | an address and a web page on the real machine | L |
 | 4.6 | Signed boot chain (ML-DSA) and hybrid key wrapping (ML-KEM-1024 with X25519) **Signed start done with what GRUB and PC firmware can check (RSA): `tests/test_signed.py`, [SECURITY.md](SECURITY.md), which also orders the security work still open. ML-DSA comes with the update format; key wrapping is still to come.** | published test vectors; a changed kernel byte is refused at start | L |
 | 4.7 | Recovery key, wipe choices carried out, optional TPM **Wipe choices, erasing on purpose, a new drive password (tests/test_wipe.py) and the recovery key done (tests/test_recovery.py); TPM is still to come.** | a test drive set to "wipe after 5" is unreadable after 5 wrong passwords; the default never wipes | M |
-| 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; battery and sleep are still to come.** | ACPI power-off in QEMU, then on the PC | M |
+| 4.8 | Power: shut down, restart, battery, sleep **Shut down and restart through the PC's own ACPI tables done in QEMU, on BIOS and UEFI; Battery, mains, lid and power button read through NeOS's own interpreter for the firmware's byte code, checked against 26 real laptops' tables; sleep that darkens and locks. Not run on a real laptop yet, and no deep sleep (S3): `docs/POWER.md`.** | ACPI power-off in QEMU, then on the PC | M |
 
 ## Stage 5. AI that is real, and an OS that can change itself safely
 

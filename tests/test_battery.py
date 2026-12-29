@@ -164,7 +164,7 @@ def plain():
         time.sleep(4)
         head = re.findall(r'acpi: tables \d+, names \d+, errors 0, batteries 0', q.dbg())
         check(len(head) == 1, 'without the table: no battery, no error (%s)' % (head and head[0]))
-        check('[' not in q.dbg().split('acpi: tables')[1][:4000] or True, 'nothing is polled')
+        check(not re.search(r'\[[0-9x]+;\d;\d\]', q.dbg()), 'and no battery reading is ever reported')
         tray(q, 'plain')
     finally: q.close()
 
