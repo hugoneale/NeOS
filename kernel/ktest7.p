@@ -16,6 +16,28 @@ fn u_run id:i64 aff:i64 -> i64 !hw
   ret r
 endfn
 
+; start a program that runs until it is ended, and say how many pages below the highest possible place its stack ends (1 and up; 0: not found)
+fn u_stack_at -> i64 !hw
+  p = call proc_create UI_LOOP 0
+  if lt p 0
+    ret 0
+  end
+  root = call pget p P_PML4
+  r = 0
+  for i 1 16400
+    va = shl i 12
+    va = sub U_STACK_TOP va
+    pa = call as_user_pa root va
+    if ne pa 0
+      r = i
+      break
+    end
+  end
+  call proc_kill p -5
+  x = call proc_wait p 100
+  ret r
+endfn
+
 ; pretend to be the shell for process p until it has ended: open its window, answer its requests, send it three keys. The bits of the
 ; result say what was seen: 1 window with its title, 2 a drawing list, 4 open, 8 read, 16 write with its bytes
 fn u_serve p:i64 -> i64 !hw
@@ -284,6 +306,66 @@ fn u_tests !hw
   end
   call t_begin ok
   call pr_T_UBADPTR
+  call knl
+  ; every other way to hand over memory that is not the program's (user/tricks.p): the exit status names the first one let through
+  r = call u_run UI_TRICKS 0
+  ok = 0
+  if eq r 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_UTRICKS
+  if ne r 0
+    call putc 32
+    call kdec r
+  end
+  call knl
+  ; the copy routines themselves: a kernel buffer of 256 bytes and a request for 257 is an error, where it used to be a kernel stop
+  u = static UTX
+  ok = 0
+  r = call ucopy_in 1 U_BASE u 257
+  if eq r E_INVAL
+    r = call ucopy_out 1 U_BASE u 257
+    if eq r E_INVAL
+      r = call urange U_BASE 65537
+      if eq r 0
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_URANGE
+  call knl
+  ; random placement: the mmap area as the program sees it, the stack as its page tables have it
+  m1 = call u_run UI_WHERE 0
+  m2 = call u_run UI_WHERE 0
+  m3 = call u_run UI_WHERE 0
+  ok = 0
+  if ne m1 m2
+    ok = 1
+  end
+  if ne m2 m3
+    ok = 1
+  end
+  if lt m1 0
+    ok = 0
+  end
+  s1 = call u_stack_at
+  s2 = call u_stack_at
+  s3 = call u_stack_at
+  k = 0
+  if ne s1 s2
+    k = 1
+  end
+  if ne s2 s3
+    k = 1
+  end
+  if eq s1 0
+    k = 0
+  end
+  ok = and ok k
+  call t_begin ok
+  call pr_T_UPLACE
   call knl
   ; ring 3 reading kernel memory, running cli, reading cr3, writing its own code: each is a fault that ends only that process
   p = call proc_create UI_EVIL_READ 0
