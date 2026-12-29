@@ -50,7 +50,7 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
-### Release 5 (in progress)
+### Release 5, first part: NeOS 0.10.0
 
 Joined on top of NeOS 0.9.0, all tested in QEMU; none of it has run on the real PC yet.
 
