@@ -99,8 +99,9 @@ def timer_guest(body):
     return bytes(code + handler)
 # sti / l: hlt / cmp dword [0x2000], 5 / jb l / cli / mov dx, 0x3f8 / mov al, 'T' / out dx, al / hlt
 GUESTS["ticks"] = timer_guest(bytes.fromhex("fb" "f4" "833d0020000005" "72f6" "fa" "66baf803" "b054" "ee" "f4"))
-# interrupts stay off for a long loop, then: sti / nop / cli / mov eax, [0x2000] / mov [0x2004], eax / hlt
-GUESTS["window"] = timer_guest(bytes.fromhex("b900008000" "49" "75fd" "fb" "90" "fa" "a100200000" "a304200000" "f4"))
+# interrupts stay off until the controller shows the timer's request waiting (mov al, 0x0a / out 0x20, al /
+# l: in al, 0x20 / test al, 1 / jz l), then: sti / nop / cli / mov eax, [0x2000] / mov [0x2004], eax / hlt
+GUESTS["window"] = timer_guest(bytes.fromhex("b00a" "e620" "e420" "a801" "74fa" "fb" "90" "fa" "a100200000" "a304200000" "f4"))
 # the serial port: line settings as a system makes them (divisor, 8 bits), then "ok\n" a byte at a time when the port says it is ready
 ser = bytearray(bytes.fromhex("66bafb03" "b080" "ee"      # mov dx, 0x3fb / mov al, 0x80 / out dx, al   divisor access on
                               "66baf803" "b001" "ee"      # divisor low = 1

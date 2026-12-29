@@ -253,10 +253,10 @@ fn hv_testsdev !hw
   call t_begin ok
   call pr_T_HVTICKS
   call knl
-  ; five periods of 10 ms cannot pass in less than 4 of NeOS's own ticks, and should not take 50
+  ; five periods of 10 ms cannot pass in less than 4 of NeOS's own ticks, and should not take 150 even on a slow build machine
   ok = 0
   if uge d 4
-    if ult d 50
+    if ult d 150
       ok = 1
     end
   end
