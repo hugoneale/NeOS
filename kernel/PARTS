@@ -94,6 +94,8 @@ tlstest.p
 nettest.p
 netcli.p
 ktest8.p
+mod.p
+ktest9.p
 hda.p
 ac97.p
 mixer.p

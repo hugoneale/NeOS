@@ -506,14 +506,16 @@ fn os_vol_check -> i64 !hw
   ret r
 endfn
 
-; The network is a service outside the kernel (svc/net.p): its driver and the stack in a process of their own, started here and
-; started again by the watcher whenever it ends (kernel/svc.p). This thread only asks it how things are, for the tray, and runs
+; The network is a service outside the kernel (svc/net.p): its driver and the stack in a process of their own, loaded here as a
+; module when there is an adapter, and started again by the watcher whenever it ends (kernel/svc.p). This thread only asks it how things are, for the tray, and runs
 ; the link between paired devices (boot/link.p), which reaches the network through the same requests as anything else would.
 fn net_thread arg:i64 !hw
   n = static HNET
   st64 n 0 9
-  sv = call svc_add SVI_NET SVC_NET_CLASS 0x74656e
-  pid = call svc_start sv
+  ; the network's driver and stack are a module (kernel/mod.p): started when this machine has an adapter, and not otherwise
+  cls = shl SVC_NET_CLASS 16
+  sv = call mod_builtin SVI_NET cls 0x74656e
+  pid = call mod_scan
   ep = 0
   loop
     s = call nc_status

@@ -115,6 +115,7 @@ fn nes_erase !hw
     st64 mk i 0
     st64 kk i 0
   end
+  call nes_tpm_drop
   call vol_forget
   ; debug console: the key is gone
   call putc 90
@@ -188,6 +189,289 @@ fn nes_wrap off:i64
   end
 endfn
 
+; ---- the drive tied to this PC's TPM (kernel/tpm.p, docs/SECURITY.md). Off unless the owner turns it on.
+; When it is on, the key that wraps the master key is the password's key and a secret of the TPM together, and the TPM gives its secret
+; only after an unchanged start. The verifier stays the password's alone, so a wrong password is still told from a changed start.
+; The recovery key does not go through the TPM: it is the way in when the PC or its start did change.
+; Turning it on or off needs the password's key, so it is done at the next start, when the password is typed. What the owner asked for
+; waits in the header, sealed with the master key, so that nobody who can only write to the drive can ask for it.
+; TSEC words: 0 1 when the secret is in use, 1 to 4 the secret
+static TSEC 40
+static TSCR 32
+; the TPM's secret into KEK, or out of it again; nothing when it is not in use
+fn nes_bind
+  t = static TSEC
+  u = ld64 t 0
+  if eq u 0
+    ret
+  end
+  m = static SHM
+  s = slice t 8 32
+  call copy_in m 0 s 32
+  ; "NeOS-TPM"
+  st64 m 4 0x4d50542d534f654e
+  call sha_msg 40
+  d = static DIG
+  kk = static KEK
+  for i 0 4
+    a = ld64 kk i
+    b = ld64 d i
+    a = xor a b
+    st64 kk i a
+    st64 d i 0
+    st64 m i 0
+  end
+endfn
+
+fn nes_tpm_drop
+  t = static TSEC
+  for i 0 5
+    st64 t i 0
+  end
+endfn
+
+; the seal on what was asked for: SHA-256 of the master key, the header's own number (new with every binding and every request) and the answer (1 on, 2 off), sixteen bytes, in DIG
+fn nes_tpm_mac what:i64
+  m = static SHM
+  mk = static MASTER
+  h = static HDR
+  s = slice mk 0 32
+  call copy_in m 0 s 32
+  a = ld64 h TPH_UNI
+  st64 m 4 a
+  j = add TPH_UNI 1
+  a = ld64 h j
+  st64 m 5 a
+  st8 m 48 what
+  call sha_msg 49
+  for i 0 4
+    st64 m i 0
+  end
+endfn
+
+fn nes_tpm_asked what:i64 -> i64
+  call nes_tpm_mac what
+  h = static HDR
+  d = static DIG
+  a = ld64 h TPH_ASK
+  b = ld64 d 0
+  if ne a b
+    ret 0
+  end
+  j = add TPH_ASK 1
+  a = ld64 h j
+  b = ld64 d 1
+  if ne a b
+    ret 0
+  end
+  ret 1
+endfn
+
+fn nes_tpm_wipe
+  h = static HDR
+  for i 32 64
+    st64 h i 0
+  end
+endfn
+
+; is the drive tied to a TPM
+fn nes_tpm_is -> i64
+  h = static HDR
+  m = ld64 h TPH_MARK
+  if eq m 0x3130304d5054454e
+    ret 1
+  end
+  ret 0
+endfn
+
+; the right password was typed and its key is in KEK: the TPM's part. 0 when the TPM does not give it
+fn nes_tpm_open !hw -> i64
+  t = static TSEC
+  is = call nes_tpm_is
+  if eq is 0
+    call nes_tpm_drop
+    ret 1
+  end
+  ; locked again from the start menu: the TPM gives its secret once in a start (tpm_close), so the one from before is used
+  u = ld64 t 0
+  if ne u 0
+    call nes_bind
+    ret 1
+  end
+  x = static TSCR
+  r = call tpm_unseal x
+  if eq r 0
+    ret 0
+  end
+  t = static TSEC
+  for i 0 4
+    a = ld64 x i
+    st64 x i 0
+    j = add i 1
+    st64 t j a
+  end
+  st64 t 0 1
+  call nes_bind
+  ret 1
+endfn
+
+; the drive is open, and KEK is what wraps the master key now: do what the owner asked for at the last start.
+; debug console: 'X' and 1 tied, 2 undone, 3 the TPM did not take it
+fn nes_tpm_do !hw
+  h = static HDR
+  is = call nes_tpm_is
+  st = 0
+  if eq is 0
+    a = call nes_tpm_asked 1
+    m = ld64 h 30
+    if ne m RKMARK
+      a = 0
+    end
+    u = call tpm_shut
+    if ne u 0
+      if ne a 0
+        ; too late in this start to seal anything to it: at the next one
+        st = 3
+        a = 0
+      end
+    end
+    if ne a 0
+      st = 5
+      call nes_tpm_wipe
+      x = static TSCR
+      call gen_random x 0
+      call gen_random x 16
+      r = call tpm_ready
+      if ne r 0
+        r = call tpm_seal x
+      end
+      t = static TSEC
+      for i 0 4
+        a = ld64 x i
+        st64 x i 0
+        j = add i 1
+        st64 t j a
+      end
+      if ne r 0
+        ; what cannot be read back now would lock the owner out at the next start
+        r = call tpm_unseal x
+        for i 0 4
+          a = ld64 x i
+          st64 x i 0
+          j = add i 1
+          b = ld64 t j
+          if ne a b
+            r = 0
+          end
+        end
+      end
+      if ne r 0
+        st64 t 0 1
+        call nes_bind
+        st64 h TPH_MARK 0x3130304d5054454e
+      else
+        call nes_tpm_wipe
+        call nes_tpm_drop
+      end
+      call nes_wrap 48
+      w = call nes_store
+      if eq w 1
+        if ne r 0
+          st = 2
+        end
+      else
+        ; HDR is what the drive has: tied to nothing
+        call nes_tpm_drop
+      end
+    end
+  else
+    st = 2
+    a = call nes_tpm_asked 2
+    if ne a 0
+      call nes_bind
+      call nes_tpm_wipe
+      call nes_wrap 48
+      w = call nes_store
+      if eq w 1
+        call nes_tpm_drop
+        st = 1
+        call putc 88
+        call putc 50
+      end
+    else
+      a = 0
+    end
+  end
+  if eq is 0
+    if eq st 2
+      call putc 88
+      call putc 49
+    end
+    if eq st 5
+      call putc 88
+      call putc 51
+    end
+  end
+  if eq st 0
+    st = call tpm_ready
+  end
+  call sys_set SYS_TPM st
+  call tpm_close
+endfn
+
+; from the desktop: tie the drive to the TPM at the next start (1), or undo it (2)
+fn nes_tpm_ask what:i64 !hw
+  h = static HDR
+  now = call sys_get SYS_TPM
+  s = static SEC
+  ok = call ata_read 0 s
+  m = ld64 s 0
+  if ne m MAGIC
+    ret
+  end
+  for i 0 64
+    x = ld64 s i
+    st64 h i x
+  end
+  is = call nes_tpm_is
+  j = add TPH_ASK 1
+  st = 0
+  if ne is 0
+    ; tied: ask for the end of it, or take that back
+    st64 h TPH_ASK 0
+    st64 h j 0
+    st = 2
+    if eq what 2
+      st = 4
+    end
+  else
+    call nes_tpm_wipe
+    st = 1
+    if eq what 1
+      m = ld64 h 30
+      if ne m RKMARK
+        ret
+      end
+      o = shl TPH_UNI 3
+      call gen_random h o
+      st = 3
+    end
+  end
+  if ge st 3
+    call nes_tpm_mac what
+    d = static DIG
+    a = ld64 d 0
+    st64 h TPH_ASK a
+    a = ld64 d 1
+    st64 h j a
+  end
+  r = call nes_store
+  if ne r 1
+    st = now
+  end
+  call sys_set SYS_TPM st
+endfn
+
 ; HDR to the drive, and read back: 1 when it is there. Otherwise HDR becomes what the drive has, and 3
 fn nes_store !hw -> i64
   h = static HDR
@@ -230,6 +514,7 @@ fn nes_rekey !hw -> i64
     st64 h 1 KDF_ROUNDS
     call gen_random h 32
     call nes_kdf 1
+    call nes_bind
     call nes_wrap 48
     r = call nes_store
   end
@@ -248,6 +533,14 @@ fn nes_recovery make:i64 !hw -> i64
   if ne r 1
     call nes_clean
     ret r
+  end
+  if eq make 0
+    ; a drive tied to the TPM keeps its recovery key: without one, a change to the PC would shut the owner out
+    is = call nes_tpm_is
+    if ne is 0
+      call nes_clean
+      ret 3
+    end
   end
   for i 20 32
     st64 h i 0
@@ -347,6 +640,11 @@ endfn
 ; what the desktop asked for (shell/wm.p): 0x40000 a new drive password, 0x20000 erase now, 0x10000 | choice << 8 | N
 fn nes_request !hw
   call nes_told
+  v = call sys_get SYS_TPMGO
+  if ne v 0
+    call sys_set SYS_TPMGO 0
+    call nes_tpm_ask v
+  end
   v = call gget G_NESEC
   if eq v 0
     ret
@@ -449,11 +747,15 @@ fn do_repw !hw
   st64 h 1 KDF_ROUNDS
   call gen_random h 32
   call kdf KDF_ROUNDS
+  ; the owner came in without the TPM, so it is let go; `tpm on` ties the drive to the start as it is now
+  call nes_tpm_drop
+  call nes_tpm_wipe
   call nes_wrap 48
   r = call nes_store
   call nes_clean
   if eq r 1
     call sset S_REC 0
+    call nes_tpm_do
     call unlock_done
   else
     ex = add T_NOSAVE 1
@@ -502,6 +804,18 @@ fn do_unlock !hw
       st64 h 19 0
       ok = call ata_write 0 h
     end
+    ok = call nes_tpm_open
+    if eq ok 0
+      ; the password is right and the TPM says no
+      call nes_clean
+      call putc 88
+      call putc 48
+      ex = add T_TPMNO 1
+      call sset S_ERR ex
+      call sset S_SHAKE 12
+      call sset S_SCR SC_LOCK
+      ret
+    end
     mk = static MASTER
     kk = static KEK
     for i 0 32
@@ -510,6 +824,10 @@ fn do_unlock !hw
       b = ld8 kk i
       c = xor a b
       st8 mk i c
+    end
+    call nes_tpm_do
+    for i 0 4
+      st64 kk i 0
     end
     call clear_pw
     call unlock_done
@@ -557,8 +875,12 @@ fn do_setup !hw
   mk = static MASTER
   call gen_random mk 0
   call gen_random mk 16
+  call nes_tpm_drop
   call nes_wrap 48
   ok = call ata_write 0 h
+  st = call tpm_ready
+  call sys_set SYS_TPM st
+  call tpm_close
   call clear_pw
   call sset S_DONE 0
   call sset S_ERR 0
