@@ -159,7 +159,7 @@ fn gt_mem t:i64 -> i64 !hw
     a = addr b
   end
   if t == GT_STRIP
-    b = static LVM
+    b = static LVD
     a = addr b
   end
   if t == GT_FL0

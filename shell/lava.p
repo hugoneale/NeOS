@@ -24,6 +24,8 @@ static LVC 256
 ; LVM: the finished picture before it moves, and a row to spare. LVE: how far each column of the screen moves, and how free it is.
 ; LVG: first and last place in each row that the moving glass can reach. LVU: shares of two pixels for each 1/256 between them
 static LVM 8302080
+; LVD: the same in the colours of the moment (apps/alive.p), for a card: LVM stays as it was lit
+static LVD 8294400
 static LVE 30720
 static LVG 8640
 static LVU 512
@@ -986,8 +988,14 @@ endfn
 fn lv_draw_gpu ms:i64 y0:i64
   ; the processor lights the strip, and only when a picture is due (shell/scene.p); the card shows it
   lay = 0
+  c = static LVC
   if sc_due(ms) != 0
     lay = lv_work(ms)
+    ; another accent, or a sound: the same strip in other colours
+    lc_tables()
+    if c.u64[16] != lcs(7)
+      lay = 1
+    end
   end
   sc_mark()
   oy = (1080 - gget(G_H)) / 2
@@ -999,6 +1007,14 @@ fn lv_draw_gpu ms:i64 y0:i64
   end
   if lay != 0
     lv_still()
+    lc_tables()
+    c.u64[16] = lcs(7)
+    m = static LVM
+    d = static LVD
+    for i 0 1036800
+      d.u64[i] = m.u64[i]
+    end
+    lc_grade(d, 2073600)
     gq_up(GT_STRIP, (oy * 1920 + ox) * 4, 0, (gget(G_W) << 16) | gget(G_H), 7680)
   end
   y0 = clamp(y0 - oy, 0, gget(G_H))

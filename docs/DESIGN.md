@@ -50,7 +50,7 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 - Purpose colours (section 6) keep their tints and inks. On pink frost a card sits on a sheet, never straight on the frost.
 - Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
 - A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
-- Dark mode of Soda Fluid is not designed yet. Until it is, Soda Fluid is light only, and a dark look asked for there brings the Lava look with it.
+- Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Bars, windows, menus and panels are one dark glass in the accent's hue, with pale writing and a thin gleam for an edge.
 
 ### Objects with depth
 

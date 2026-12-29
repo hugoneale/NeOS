@@ -18,9 +18,7 @@ static LCC 4096
 ; the accent for each of 33 amounts: accent + 1 and what it became
 static LCA 528
 ; the wallpaper's tables: for red, green and blue 256 words that each hold what the value adds to the new red, green and blue;
-; then how much light a pixel keeps in the dark, by how colourful it is and by how bright its weakest part is
 static LCT 6144
-static LCD 4096
 const LC_BIAS 262144
 ; where no wish is kept: how strongly the colours follow the sound, of 100
 const LC_PULSE 60
@@ -390,8 +388,6 @@ fn lc_tables
     ret
   end
   s.u64[7] = k
-  ; the strip of glass is lit for the night where it is lit (shell/lava.p, lv_night): nothing is darkened here
-  s.u64[9] = 0
   on = 1
   if am == 0
     if d == 0
@@ -421,14 +417,6 @@ fn lc_tables
       t.u64[ch * 256 + v] = ((m0 * v / 64 + LC_BIAS) << 42) | ((m1 * v / 64 + LC_BIAS) << 21) | (m2 * v / 64 + LC_BIAS)
     end
   end
-  if dk != 0
-    f = static LCD
-    for v 0 256
-      f.u64[v] = 26 + 230 * clamp(v - 20, 0, 110) / 110
-      x = clamp(v - 240, 0, 15)
-      f.u64[256 + v] = x * x * 256 / 225
-    end
-  end
 endfn
 
 ; n pixels of the wallpaper in fb
@@ -440,65 +428,6 @@ fn lc_grade fb:buf n:i64
   end
   t = static LCT
   o = LC_BIAS * 3
-  if s.u64[9] != 0
-    f = static LCD
-    for i 0 n
-      c = fb.u32[i]
-      r = (c >> 16) & 255
-      g = (c >> 8) & 255
-      b = c & 255
-      mx = r
-      mn = r
-      if g > mx
-        mx = g
-      end
-      if b > mx
-        mx = b
-      end
-      if g < mn
-        mn = g
-      end
-      if b < mn
-        mn = b
-      end
-      k = f.u64[mx - mn]
-      q = f.u64[256 + mn]
-      if q > k
-        k = q
-      end
-      q = 256 - k
-      r = (r * k + 10 * q) >> 8
-      g = (g * k + 5 * q) >> 8
-      b = (b * k + 9 * q) >> 8
-      v = t.u64[r] + t.u64[256 + g] + t.u64[512 + b]
-      r = (v >> 42) - o
-      g = ((v >> 21) & 0x1fffff) - o
-      b = (v & 0x1fffff) - o
-      if r < 0
-        r = 0
-      end
-      if g < 0
-        g = 0
-      end
-      if b < 0
-        b = 0
-      end
-      r = r >> 6
-      g = g >> 6
-      b = b >> 6
-      if r > 255
-        r = 255
-      end
-      if g > 255
-        g = 255
-      end
-      if b > 255
-        b = 255
-      end
-      fb.u32[i] = (c & 0xff000000) | (r << 16) | (g << 8) | b
-    end
-    ret
-  end
   for i 0 n
     c = fb.u32[i]
     v = t.u64[(c >> 16) & 255] + t.u64[256 + ((c >> 8) & 255)] + t.u64[512 + (c & 255)]
