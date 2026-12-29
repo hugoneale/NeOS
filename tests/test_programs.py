@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Programs outside the kernel, in the NeOS image: the Calculator is loaded from /apps on the drive, works, is made to fault, and the desktop
+"""Programs outside the kernel, in the NeOS image (agents' processes too): the Calculator is loaded from /apps on the drive, works, is made to fault, and the desktop
 goes on; the report is in /home/neo/Reports and still there after a restart. A program file that was tampered with does not run as it is.
 Run: tests/test_programs.py   (about 4 minutes; QEMU, numpy and Pillow needed)"""
 import os, subprocess, sys, time
@@ -57,6 +57,23 @@ try:
     q.press('ret', settle=5)                                     # Open again
     check(q.count('u1') == 2, 'the Calculator can be opened again in the same window')
     shot(q, 'prog-5')
+    # an agent's task runs in a process of its own; one that misbehaves is stopped and the desktop carries on (ROADMAP 5.9).
+    # The process says so on the debug console (shell/agentproc.p): {a started, {e ended itself, {f failed, {s was stopped
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    cmd(q, 'agent 1', 2)
+    check(until(q, '{e', t=30) and q.count('{a') == 1, "an agent's task runs in a process of its own and ends")
+    cmd(q, 'agent crash', 2)
+    check(until(q, '{f', t=30), 'an agent whose process fails is ended')
+    cmd(q, 'agent spin', 2)
+    check(until(q, '{s', t=30), 'an agent whose process runs on without asking is stopped')
+    cmd(q, 'agent grab', 2)
+    check(until(q, '{s', 2, t=30), "an agent whose process keeps asking for another agent's tool is refused each time, then stopped")
+    cmd(q, 'agent 2', 2)
+    check(until(q, '{e', 2, t=60) and q.count('{a') == 5, 'after that an agent still does its task')
+    g0 = shot(q, 'prog-agents-1')
+    cmd(q, 'agent last', 3)
+    g1 = shot(q, 'prog-agents-2')
+    check(q.alive() and abs(g0 - g1).sum() > 20000, 'the desktop carries on: the Terminal still answers')
     time.sleep(10)
 finally:
     open('build/prog-boot1.log', 'w').write(q.dbg()); q.close()
@@ -73,6 +90,13 @@ try:
     e = shot(q, 'prog-7')
     print('changed on the screen: %d' % abs(e - e0).sum())
     check(abs(e - e0).sum() > 100000, 'the report is there after a restart')
+    # more of the apps that are programs now: each start is one more u1 on the debug console
+    names = ('mixer', 'calendar', 'notes', 'files', 'settings')
+    for n in names:
+        q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+        cmd(q, 'open ' + n, 8)
+    check(q.count('u1') == len(names) and q.alive(), 'Audio Mixer, Calendar, Notes, Files and Settings each start as a program of their own')
+    shot(q, 'prog-8')
 finally:
     open('build/prog-boot2.log', 'w').write(q.dbg()); q.close()
 sys.exit(1 if fails else 0)

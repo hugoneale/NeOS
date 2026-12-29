@@ -49,7 +49,7 @@ check('every sector decrypts to the original data', ok)
 check('salt is not zero', h['salt'] != bytes(16))
 assets = open('build/assets.pak', 'rb').read(); br = open('build/bedrock.img', 'rb').read()
 check('asset pack untouched', d[16 * 512:16 * 512 + len(assets)] == assets)
-check('Bedrock partition intact after its read-only write test', d[16400 * 512:16400 * 512 + len(br)] == br)
+check('Bedrock partition intact after its read-only write test', d[32784 * 512:32784 * 512 + len(br)] == br)
 
 # boot 2: the drive is encrypted -> NeSecure asks for the password (screen A)
 q = Q(DISK)

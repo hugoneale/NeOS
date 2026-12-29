@@ -1,0 +1,5 @@
+# one line per service that NeOS brings along: name, the PCI class it may drive (-1: none), then its sources after svc/rt.p.
+# Sources without a directory are the kernel's own files: the same driver code runs inside the kernel's tests and out here.
+net 2 kernel/netdefs.p kernel/nic.p kernel/virtio.p kernel/e1000.p kernel/rtl8139.p kernel/stubs_net.p svc/nowifi.p kernel/net.p kernel/dhcp.p kernel/tcp.p kernel/ip6.p kernel/netinit.p svc/net.p
+disk 1 kernel/blk.p kernel/blkdrv.p kernel/vblk.p kernel/ahci.p kernel/nvme.p svc/nodisk.p svc/disk.p
+files -1 svc/novol.p kernel/nefs_blk.p kernel/nefs.p kernel/vfs.p svc/files.p

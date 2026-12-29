@@ -1,17 +1,7 @@
 ; N4: TCP (RFC 9293 subset): active and passive open, in-order receive into a 4 KiB ring per socket, stop-and-wait
 ; send with retransmission, graceful close, RST handling. Four sockets. No out-of-order queue, no congestion
 ; window, no SACK or timestamps: a segment that is not the next in sequence is answered with a duplicate ACK.
-const TS_FREE 0
-const TS_SYNSENT 1
-const TS_EST 2
-const TS_FIN1 3
-const TS_FIN2 4
-const TS_CLOSEWAIT 5
-const TS_LASTACK 6
-const TS_TIMEWAIT 7
-const TS_LISTEN 8
-const TS_SYNRCVD 9
-const TS_CLOSED 10
+; the states of a connection (TS_...) are in kernel/netdefs.p: whoever asks the network service for a state reads them too
 const TCP_RTO 60
 static TCPS 1280
 static TCPB 16384

@@ -7,7 +7,7 @@ CB, DATA = 0x100000, 0x648000
 magic, flags, chk, hdr, load, load_end, bss_end, entry = struct.unpack('<8I', k[:32])
 assert magic == 0x1badb002 and load == CB and load_end - CB <= len(k) <= DATA - CB, "unexpected kernel image"
 blob = b'NEOSRAM\0'.ljust(512, b'\0') + disk
-assert len(blob) <= 12582912, "disk image larger than the DISK static"
+assert len(blob) <= 20971520, "disk image larger than the DISK static"
 k += b'\0' * (DATA - CB - len(k)) + blob
 struct.pack_into('<I', k, 20, DATA + len(blob))
 open(sys.argv[3], 'wb').write(k)

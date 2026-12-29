@@ -609,8 +609,7 @@ endfn
 fn vfs_mkfs ninodes:i64 -> i64 !hw
   call vol_grow
   call vol2_on
-  v = static VST
-  ns = ld64 v 2
+  ns = call vol_word 2
   ni = shr ns 5
   if ugt ni 8192
     ni = 8192
@@ -641,8 +640,7 @@ endfn
 ; does not open is damaged or changed: it is reported and left alone, never formatted over.
 fn vfs_adopt dev:i64 -> i64 !hw
   a = call vol_adopt dev
-  v = static VST
-  fm = ld64 v 7
+  fm = call vol_word 7
   if ne fm 2
     call vol_grow
     call vol2_on

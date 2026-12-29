@@ -1,0 +1,27 @@
+; prog/notes.p: Notes (apps/notes.p) as a program of its own
+fn app_init win:i64
+  nt_init(win)
+endfn
+
+fn app_key win:i64 c:i64 mods:i64
+  nt_key(win, c, mods)
+endfn
+
+fn app_click win:i64 hit:i64 x:i64 y:i64
+  nt_click(win, hit, x)
+endfn
+
+fn app_tick win:i64
+  n = ticks_since()
+  for i 0 n
+    nt_tick(win)
+  end
+endfn
+
+fn app_leave win:i64
+  nt_leave(win)
+endfn
+
+fn app_draw win:i64 w:i64 h:i64
+  nt_draw(win, 0, 0, w, h)
+endfn

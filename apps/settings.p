@@ -260,13 +260,109 @@ fn set_key win:i64 c:i64 mods:i64
   as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
 endfn
 
+; ---------------------------------------------------------------- the account and the drive
+; What Settings asks of the desktop for them. Here it is done at once; Settings as a program outside the kernel asks for the same by
+; these names (prog/desk.txt), so nothing below takes a length it does not check.
+; b: the typed fields, 40 bytes each, the current password first and the new one second; o1 and n1 their lengths.
+; 1 when the current one was right and the sign-in password is now the new one
+fn acct_change b:buf o1:i64 n1:i64 -> i64
+  pb = static PB
+  if len(b) < 80
+    ret 0
+  end
+  o1 = clamp(o1, 0, 40)
+  n1 = clamp(n1, 0, 40)
+  for i 0 o1
+    pb[i] = b[i]
+  end
+  gset(G_PWLEN, o1)
+  ok = pw_ok()
+  wipe_pw()
+  if ok == 0
+    ret 0
+  end
+  for i 0 n1
+    pb[i] = b[40 + i]
+  end
+  gset(G_PWLEN, n1)
+  gset(G_PWHASH, pw_hash())
+  wipe_pw()
+  ret 1
+endfn
+
+; the owner erases the drive: only with the sign-in password s, because there is no way back. 0 when it was wrong
+fn acct_erase s:buf -> i64
+  pb = static PB
+  n = imin(len(s), 40)
+  for i 0 n
+    pb[i] = s[i]
+  end
+  gset(G_PWLEN, n)
+  ok = pw_ok()
+  wipe_pw()
+  if ok == 0
+    ret 0
+  end
+  wipe_now()
+  ret 1
+endfn
+
+; a new password for the drive itself, fields as for acct_change: the host checks the current one and wraps the key again
+; (boot/main.p nes_rekey); how it went comes with nesr_take
+fn drive_pw_change b:buf o1:i64 n1:i64
+  if len(b) < 80
+    ret
+  end
+  q = static NPW
+  q.u64[0] = clamp(o1, 0, 40)
+  q.u64[1] = clamp(n1, 0, 40)
+  for i 0 40
+    q[16 + i] = b[i]
+    q[80 + i] = b[40 + i]
+  end
+  drive_pw_ask()
+endfn
+
+; a recovery key for the drive (make 1) or none any more (0), with the drive's password in the first n bytes of s
+fn drive_rk_change make:i64 s:buf n:i64
+  if len(s) < 40
+    ret
+  end
+  q = static NPW
+  q.u64[0] = clamp(n, 0, 40)
+  for i 0 40
+    q[16 + i] = s[i]
+  end
+  drive_rk_ask(make)
+endfn
+
+; how the host's work on the drive's password or key went, told once: 0 nothing yet
+fn nesr_take -> i64
+  r = gget(G_NESR)
+  if r != 0
+    gset(G_NESR, 0)
+  end
+  ret r
+endfn
+
+; the new recovery key, 35 characters, handed over once
+fn rk_take dst:buf
+  q = static NPW
+  n = imin(len(dst), 35)
+  for i 0 n
+    dst[i] = q[80 + i]
+  end
+  for i 0 35
+    q[80 + i] = 0
+  end
+endfn
+
 ; the host works on a new drive password: say how it went
 fn set_tick win:i64
-  r = gget(G_NESR)
+  r = nesr_take()
   if r == 0
     ret
   end
-  gset(G_NESR, 0)
   k = as_get(win, SS_RK)
   if k > 1
     as_set(win, SS_RK, 0)
@@ -277,12 +373,9 @@ fn set_tick win:i64
     if r == 1
       set_say(win, AT_ST_RK_GONE)
       if k == 2
-        q = static NPW
         b = static RKS
-        for i 0 35
-          b[i] = q[80 + i]
-          q[80 + i] = 0
-        end
+        ks = slice b 0 35
+        rk_take(ks)
         as_set(win, SS_MSG, 0)
         as_set(win, SS_RK, 1)
       end
@@ -323,21 +416,17 @@ fn set_recovery win:i64 make:i64
     ret
   end
   b = static SPW
-  q = static NPW
   n = as_get(win, SS_L1)
   if n == 0
     set_say(win, AT_ST_PW_WRONG)
     ret
   end
-  q.u64[0] = n
-  for i 0 40
-    q[16 + i] = b[i]
-  end
+  s = slice b 0 40
+  drive_rk_change(make, s, n)
   set_clear(win)
   as_set(win, SS_FIELD, 1)
   as_set(win, SS_RK, 3 - make)
   set_say(win, AT_ST_RK_WAIT)
-  drive_rk_ask(make)
 endfn
 
 ; the page of the recovery key, from ry down
@@ -379,21 +468,16 @@ endfn
 ; the owner erases the drive: with the sign-in password, because there is no way back
 fn set_erase win:i64
   b = static SPW
-  pb = static PB
   n = as_get(win, SS_L1)
+  s = slice b 0 n
+  ok = acct_erase(s)
   for i 0 n
-    pb[i] = b[i]
     b[i] = 0
   end
-  gset(G_PWLEN, n)
   as_set(win, SS_L1, 0)
-  ok = pw_ok()
-  wipe_pw()
   if ok == 0
     set_say(win, AT_ST_PW_WRONG)
-    ret
   end
-  wipe_now()
 endfn
 
 ; is the new password typed the same way twice
@@ -415,7 +499,6 @@ endfn
 ; a new password for the drive itself: the host checks the current one and wraps the key again (boot/main.p nes_rekey)
 fn set_drive_pw win:i64
   b = static SPW
-  q = static NPW
   n = as_get(win, SS_L2)
   if n < 8
     set_say(win, AT_ST_DP_SHORT)
@@ -425,12 +508,8 @@ fn set_drive_pw win:i64
     set_say(win, AT_ST_PW_MISMATCH)
     ret
   end
-  q.u64[0] = as_get(win, SS_L1)
-  q.u64[1] = n
-  for i 0 40
-    q[16 + i] = b[i]
-    q[80 + i] = b[40 + i]
-  end
+  s = slice b 0 80
+  drive_pw_change(s, as_get(win, SS_L1), n)
   for i 0 120
     b[i] = 0
   end
@@ -439,13 +518,11 @@ fn set_drive_pw win:i64
   as_set(win, SS_L3, 0)
   as_set(win, SS_FIELD, 0)
   set_say(win, AT_ST_DP_WAIT)
-  drive_pw_ask()
 endfn
 
 ; verify the current password against the login hash, then re-key to the new one
 fn set_password win:i64
   b = static SPW
-  pb = static PB
   o1 = as_get(win, SS_L1)
   n1 = as_get(win, SS_L2)
   if as_get(win, SS_WHICH) == 2
@@ -464,22 +541,12 @@ fn set_password win:i64
     set_say(win, AT_ST_PW_MISMATCH)
     ret
   end
-  for i 0 o1
-    pb[i] = b[i]
-  end
-  gset(G_PWLEN, o1)
-  ok = pw_ok()
-  wipe_pw()
+  s = slice b 0 80
+  ok = acct_change(s, o1, n1)
   if ok == 0
     set_say(win, AT_ST_PW_WRONG)
     ret
   end
-  for i 0 n1
-    pb[i] = b[40 + i]
-  end
-  gset(G_PWLEN, n1)
-  gset(G_PWHASH, pw_hash())
-  wipe_pw()
   for i 0 120
     b[i] = 0
   end

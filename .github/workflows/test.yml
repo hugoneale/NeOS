@@ -33,6 +33,12 @@ jobs:
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
           - {name: rules, run: "python3 tests/test_rules.py"}
+          - {name: services, run: "tools/build.sh && python3 tests/test_net.py && python3 tests/test_services.py && python3 tests/test_os_services.py"}
+          - {name: reports, run: "python3 tests/test_reports.py"}
+          # looking for the cause of one failure of the 100 MiB test in the kernel group (32cb752): the same test twelve times
+          # here, four at once, where it failed. To be taken out again when the cause is known
+          - {name: storage-repeat, run: "tools/build.sh && for r in 1 2 3; do for i in 1 2 3 4; do (python3 tests/test_storage.py huge > build/huge-$r-$i.log 2>&1; echo \"run $r-$i: $?\") & done; wait; done; cat build/huge-*.log | grep -a -B3 -A40 FAIL | head -300; ! grep -l FAIL build/huge-*.log"}
+          - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
     name: ${{ matrix.name }}
     defaults:
       run:

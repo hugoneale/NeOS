@@ -68,7 +68,7 @@ fn tk_make
       end
       if ua_get(w, UA_ST) == US_RUN
         kind = TKK_PROG
-        p = ua_get(w, UA_PID) & 15
+        p = ua_get(w, UA_PID) & 31
         cpu += sp.u64[p * 2]
         kib = sp.u64[p * 2 + 1]
       end

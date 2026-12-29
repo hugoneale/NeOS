@@ -567,5 +567,5 @@ endfn
 ; drive layout: sector 0 NeSecure header, 16.. asset pack (plain, hash-checked), BR_LBA.. Bedrock (read-only, hash-checked),
 ; VOL_LBA.. the encrypted NeOS volume (volume sector s lives at VOL_LBA + s - 1)
 const ASSET_LBA 16
-const BR_LBA 16400
-const VOL_LBA 16528
+const BR_LBA 32784
+const VOL_LBA 32912

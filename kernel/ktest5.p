@@ -616,11 +616,25 @@ fn fs_huge dev:i64 rd:i64 !hw
           ok = 0
         end
         if eq ok 0
+          ; which piece, and what the call gave: without these a failure says nothing
+          call kdec c
+          call putc 32
+          call kdec g
+          call putc 32
           break
         end
       end
       x = call vfs_close fd
     end
+  end
+  if eq ok 0
+    ; what format or mount gave, what open gave, and the block layer's count of errors
+    call kdec rc
+    call putc 32
+    bs = static BLKS
+    e = ld64 bs 3
+    call kdec e
+    call knl
   end
   call t_begin ok
   if eq rd 0
