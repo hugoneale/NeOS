@@ -43,10 +43,13 @@ l, r = film[2][:, :120].mean(), film[2][:, 360:].mean()
 check('start-up: the light comes in from the left', l > r + 30, 'left %.0f, right %.0f at 2.1 s' % (l, r))
 mid = (slice(110, 160), slice(180, 300))
 check('start-up: the NeOS plate stands in the middle while the light comes', dist(film[3][mid], plain[3][mid]) > 6)
+# the soda (shell/pour.p): red in the glass at the left of the screen. At 2.1 s it has not come, at the end it is there
+def red(f): x = f[60:200, 20:200]; return float((x[..., 0] - x[..., 2]).mean())
+check('start-up: the glass is empty before the soda runs in', red(film[2]) < red(plain[2]) - 3, 'red %.1f, with soda %.1f' % (red(film[2]), red(plain[2])))
 side = (slice(0, 270), slice(350, 480))
 check('start-up: the sign-in panel is not there yet at 3 s', dist(film[3][side], plain[3][side]) > 4)
-# the background lives on, and is worked out a little less often while less of it can be seen, so it is not to the bit the same
-check('start-up: ends on the sign-in screen as it is drawn without it', dist(film[5], plain[5]) < 0.05, 'distance %.4f' % dist(film[5], plain[5]))
+# the background lives on: the soda that has just run in is still finding its level, so it is not the same to the bit
+check('start-up: ends on the sign-in screen as it is drawn without it', dist(film[5], plain[5]) < 1.5, 'distance %.4f' % dist(film[5], plain[5]))
 
 # ---- sign in: the fade from the sign-in screen, then bars and windows arrive
 STILL = HEAD[:7] + ['K 49 0'] + HEAD[7:]                          # key 1 on the guide's look page stops the live background
