@@ -11,13 +11,15 @@ grep -v '^#' svc/SVCS | while read name class srcs; do
   {
     echo "target user"
     cat svc/rt.p
+    if [ "$ARCH" = a64 ]; then cat svc/a64/rt.p; fi
     # the kernel's own lookups in the device table (kernel/pci.p) and its way to tell that time is up (kernel/hw.p)
     awk '/^fn (pci_nic_kind|pci_find_cs|pci_find_id) /{on=1} on{print} on&&/^endfn/{on=0}' kernel/pci.p
     awk '/^fn waited /{on=1} on{print} on&&/^endfn/{on=0}' kernel/hw.p
     for f in $srcs; do cat $f; echo; done
   } > $o.all.p
   python3 tools/mark_os.py $o.all.p $o.os.p
-  python3 tools/shake.py $o.os.p $o.p
+  # --keep: on AArch64 the compiler calls these for the port and clock forms (they exist only in svc/a64/rt.p)
+  python3 tools/shake.py $o.os.p $o.p --keep port_in --keep port_out --keep tsc_now
   "$PC" < $o.p > $o.bin
   echo "built $o.bin ($(wc -c < $o.bin) bytes)"
 done

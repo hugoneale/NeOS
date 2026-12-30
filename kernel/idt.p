@@ -10,6 +10,10 @@ const F_CS 17
 const F_RFL 18
 const F_RSP 19
 const F_SS 20
+; the bytes of `int 0x80`: how far back a system call that has to wait is sent, to be asked again
+const INT_LEN 2
+; a page of the kernel's own code, for the tests that it is mapped and cannot be written
+const KIMG_PAGE 0x100000
 static KST 256
 ; KST words: 0 ticks (PIT), 1 breakpoints seen, 2 lapic ticks, 3 spurious, 4 unhandled, 5 yields, 6 test mode
 

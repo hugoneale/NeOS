@@ -3,7 +3,7 @@ import json, os, socket, subprocess, threading, time
 
 class Q:
     gpu = False
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std', gpu=False, log=None):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std', gpu=False, log=None, arch=None):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
@@ -16,8 +16,17 @@ class Q:
         # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/test_gpu.py starts one)
         self.gpu = gpu
         video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', vga, '-display', 'none']
-        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
-            '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
+        if (arch or os.environ.get('NEOS_ARCH')) == 'a64':
+            # AArch64 (docs/ARM64.md): QEMU's virt board, a plain PCI display, USB keyboard and tablet, the drive on NVMe.
+            # The markers the guest writes to port 0xe9 on a PC leave through semihosting here, into the same file
+            drive = ['-drive', 'file=%s,format=raw,if=none,id=d0' % disk, '-device', 'nvme,drive=d0,serial=neos'] if disk else []
+            self.p = subprocess.Popen(['qemu-system-aarch64', '-M', 'virt', '-cpu', 'cortex-a72', '-kernel', kernel, '-m', mem, '-display', 'none',
+                '-device', 'bochs-display', '-device', 'qemu-xhci', '-device', 'usb-kbd', '-device', 'usb-tablet', *drive,
+                *(['-no-reboot'] if no_reboot else []), '-qmp', 'unix:%s,server,nowait' % sock,
+                '-chardev', 'file,id=dbg,path=' + self.dbg_path, '-semihosting-config', 'enable=on,target=native,chardev=dbg', *extra])
+        else:
+            self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
+                '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):
             if os.path.exists(sock): break
             time.sleep(0.1)

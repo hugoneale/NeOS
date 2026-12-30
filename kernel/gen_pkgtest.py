@@ -8,8 +8,9 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(root, 'tools'))
 import mkpkg
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-deny = open(os.path.join(root, 'build', 'user', 'deny.bin'), 'rb').read()
-loop = open(os.path.join(root, 'build', 'user', 'loop.bin'), 'rb').read()
+udir = sys.argv[1] if len(sys.argv) > 1 else 'user'      # user-a64: the programs as built for AArch64
+deny = open(os.path.join(root, 'build', udir, 'deny.bin'), 'rb').read()
+loop = open(os.path.join(root, 'build', udir, 'loop.bin'), 'rb').read()
 pk = [mkpkg.package(1, 'deny', deny), mkpkg.package(1, 'deny', deny, key=Ed25519PrivateKey.generate()),
       mkpkg.package(1, 'deny', deny, rights=1 << 20), mkpkg.package(1, 'loop', loop, rights=3)]
 o = ['fn pkgvec_load id:i64 w:buf -> i64 !hw']

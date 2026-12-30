@@ -1,0 +1,3 @@
+#!/bin/sh
+# P-Language's compiler for AArch64, called the way the x86 compiler is: source on standard input, image on standard output
+exec python3 "${PTYPE:-$(dirname "$0")/../../P-Language}/compiler/pca64.py" "$@"

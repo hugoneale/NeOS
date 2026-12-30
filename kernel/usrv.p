@@ -175,7 +175,7 @@ fn ucopy_out pid:i64 va:i64 src:buf n:i64 -> i64 !hw
     end
     ew = phys pt 8
     e = ld64 ew 0
-    e = and e 2
+    e = call pte_writable e
     if eq e 0
       ret E_FAULT
     end

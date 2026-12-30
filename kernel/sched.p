@@ -441,7 +441,7 @@ fn sched_switch fa:i64 !hw
   end
   have = call cpu_get c CF_CR3
   if ne have want
-    setcr3 want
+    call as_switch want
     call cpu_set c CF_CR3 want
   end
   call tset nxt T_STATE S_RUN

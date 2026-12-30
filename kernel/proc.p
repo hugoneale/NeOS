@@ -558,7 +558,7 @@ fn syscall_dispatch fa:i64 !hw
     ; the call has to wait: go back to the `int 0x80` itself, so that it is asked again when the process is woken
     if eq r E_WAIT
       ip = ld64 f F_RIP
-      ip = sub ip 2
+      ip = sub ip INT_LEN
       st64 f F_RIP ip
       call tset t T_STATE S_BLOCKED
       call sched_switch fa
