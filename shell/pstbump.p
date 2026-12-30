@@ -76,6 +76,11 @@ const SYS_SVCKILL 29
 ; adapter. An app sets SYS_MODCMD to 1 to take it out and 2 to load it; then 10 and what came of it (0 done, 1 refused)
 const SYS_MODS 36
 const SYS_MODCMD 37
+; the drive and this PC's TPM (boot/main.p nes_tpm_*): 0 no TPM that can be used, 1 there is one and it is not used, 2 the drive is tied to
+; it, 3 it will be at the next start, 4 it will not be any more from the next start on, 5 the TPM did not take it. An app sets
+; SYS_TPMGO to 1 to have it tied, 2 to have it undone
+const SYS_TPM 38
+const SYS_TPMGO 39
 const SYS_DSKS 30
 const SYS_DSKR 31
 ; a page from the web (boot/web.p): an app writes the address into SYSW (bytes 0 to 249, its length in word 32) and sets

@@ -49,7 +49,7 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.typ(ACC); q.press('ret'); time.sleep(6)
-    q.key('ctrl', 'spc'); time.sleep(6); q.typ('terminal'); time.sleep(4); q.press('ret', settle=1); time.sleep(8)
+    q.terminal()
 
     # 1. a circuit started by name runs to its end with no question
     q.typ('circuit check'); q.press('ret')
@@ -118,7 +118,7 @@ try:
     Image.fromarray(shot(q, 'ci4').astype(np.uint8)).save('build/os-circuits-driver.png')
 
     # 6. what the agents did is kept: after a restart the ledger on the sealed drive is taken up and this run links on to it
-    q.key('meta_l', 't'); time.sleep(4); q.press('esc', settle=1)
+    q.terminal()
     q.typ('restart'); q.press('ret')
     end = time.time() + 90
     while time.time() < end and q.alive(): time.sleep(1)
@@ -132,7 +132,7 @@ try:
     q.sign_in(ACC)
     check(wait(q, 'L', 1, 90), 'after the restart the kept ledger checks and is taken up')
     check(marks(q, 'D') == 0 and marks(q, 'N') == 0, 'it was not set aside and not left out')
-    q.key('meta_l', 't'); time.sleep(4); q.press('esc', settle=1)
+    q.terminal()
     q.typ('circuit log'); q.press('ret'); time.sleep(6)
     Image.fromarray(shot(q, 'ci3').astype(np.uint8)).save('build/os-circuits-log.png')
     q.typ('circuit brief'); q.press('ret')

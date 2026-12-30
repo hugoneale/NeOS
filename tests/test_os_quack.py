@@ -84,7 +84,7 @@ try:
     check(bool(r) and r.get('function') == want, 'the kernel\'s report names the function the stop was in (%s)' % want, repr(r))
     cn = [l for l in (r['lines'] if r else []) if l.startswith('called from, by name:')]
     check(bool(cn) and len(cn[0].split()) >= 7, 'and who called whom, by name', repr(cn))
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     q.typ('circuit repair'); q.press('ret')
     check(marks(q, '1', 1, 30), 'the repair circuit starts')
     check(marks(q, 'u', 1, 300), 'Quack read the record through its tools and filed a report')

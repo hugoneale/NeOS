@@ -10,7 +10,8 @@ static UWC 4096
 static UWD 256
 static UWR 2048
 static UWN 64
-; UWS: 0 position in the report text, 1 what programs draw from has changed in this round, 2 what it was (a sum)
+; UWS: 0 position in the report text, 1 what programs draw from has changed in this round, 2 what it was (a sum), 3 a key or a click
+; went to a program in this round
 static UWS 32
 
 fn usrv_textw font:i64 s:buf n:i64 -> i64
@@ -76,7 +77,7 @@ static UPK 2097152
 fn uw_unpack !hw
   z = static UPZ
   o = static UPK
-  n = call prog_pack z
+  n = call prog_pack
   i = 0
   w = 0
   while ult i n
@@ -250,9 +251,11 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
   call ua_set w UA_ST US_RUN
-  ; debug console: a program was started
+  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next
   outb 0xe9 117
   outb 0xe9 49
+  c = add i 97
+  outb 0xe9 c
   ret 1
 endfn
 
@@ -326,9 +329,9 @@ fn uw_window w:i64 !hw
     if eq h t
       break
     end
-    i = and t 31
+    i = and t 127
     i = shl i 2
-    o = shl w 7
+    o = shl w 9
     i = add i o
     k = ld64 q i
     j = add i 1
@@ -343,6 +346,9 @@ fn uw_window w:i64 !hw
     end
     t = add t 1
     call ua_set w UA_ET t
+    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
+    sm = static UWS
+    st64 sm 3 1
   end
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG
@@ -384,6 +390,16 @@ fn uw_window w:i64 !hw
       ret
     end
   end
+  call uw_list w
+endfn
+
+; what the program of window w drew last, when it is newer than what the window shows
+fn uw_list w:i64 !hw
+  st = call ua_get w UA_ST
+  if ne st US_RUN
+    ret
+  end
+  pid = call ua_get w UA_PID
   v = call uv_get pid UV_LVER
   s = call ua_get w UA_VER
   if ne v s
@@ -451,6 +467,16 @@ fn uw_tick !hw
   t0 = call ticks_now
   rqd = static URQD
   p = call usrv_next 0
+  ; a program that was just handed a key or a click wakes and asks at once: waiting one tick for that here saves it a whole
+  ; round of the desktop, and the user the wait for what was typed to show
+  ev = ld64 sm 3
+  st64 sm 3 0
+  if eq p 0
+    if ne ev 0
+      p = call usrv_wait
+    end
+  end
+  any = p
   while ne p 0
     loop
       if eq p 0
@@ -486,6 +512,15 @@ fn uw_tick !hw
       break
     end
     p = call usrv_wait
+  end
+  ; what was drawn while the requests were answered shows in this round's picture
+  if ne any 0
+    for w 1 WMAXW
+      u = call wget w W_USED
+      if ne u 0
+        call uw_list w
+      end
+    end
   end
   ; programs whose window is gone: asked first, ended after a second
   k = static UAK

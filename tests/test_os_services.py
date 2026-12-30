@@ -45,7 +45,7 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     a = shot(q, 'svc-1')
     cmd(q, 'services', 3)
     b = shot(q, 'svc-2')
