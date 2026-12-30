@@ -60,7 +60,19 @@ fn film_open size:i64 -> i64
   mv_set(MV_SIZE, size)
   mv_set(MV_DIRECT, 1)
   fk_set(FK_KIND, FK_MP4)
-  snd = snd_open(size)
+  ; what snd_open does (media/snd.p), for this one kind of sound: a film's program need not carry the others
+  sns = static SNS
+  for i 0 64
+    sns.u64[i] = 0
+  end
+  sn_set(SN_SIZE, size)
+  snd = 0
+  if mp4_open(size) != 0
+    if m4a_open() != 0
+      snd = SK_M4A
+    end
+  end
+  sn_set(SN_KIND, snd)
   if m4_get(0, M4K_HAVE) == 0
     fk_set(FK_KIND, 0)
     ret 0
@@ -125,7 +137,7 @@ fn film_snd_next -> i64
   if mv_get(MV_SND) == 0
     ret 0
   end
-  ret snd_next()
+  ret m4a_next()
 endfn
 
 fn film_seek ms:i64 -> i64
@@ -142,7 +154,7 @@ fn film_seek ms:i64 -> i64
   fk_set(FK_DUE, t)
   if mv_get(MV_SND) != 0
     r = imax(sn_get(SN_RATE), 1)
-    a = snd_seek(t * r / 1000)
+    a = m4a_seek(imin(t * r / 1000, sn_get(SN_TOTAL)))
     mv_set(MV_AT0, a * 1000 / r)
   end
   ret t
