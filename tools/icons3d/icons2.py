@@ -311,10 +311,21 @@ def restart():
     tube(arc(0, -.05, .7, 110, 400, 48), .12, k, caps=False); ball(.7 * math.cos(math.radians(110)), 0, -.05 + .7 * math.sin(math.radians(110)), .12, k)
     shape([[(-.2, -.27), (.42, 0), (-.2, .27)]], .24, .06, k, x=.47, z=.5, rot=(90, 40, 0), smooth=.05)
 
+def studio():
+    # P-Type Studio: a violet window of code with a run button
+    l, m, d = P['violet']
+    rbox(0, 0, 0, 1.85, .34, 1.5, .2, M(m))
+    rbox(0, -.16, -.1, 1.6, .08, 1.02, .1, M('#3A3566', rough=.25))
+    for i, c in enumerate((P['rose'][1], P['amber'][1], P['green'][1])): ball(-.68 + i * .17, -.19, .58, .055, M(c))
+    for i, (x, w, c) in enumerate(((0, .5, P['rose'][1]), (.14, .62, '#F3F0FF'), (.14, .4, P['teal'][1]), (0, .3, P['amber'][1]))):
+        rbox(-.62 + x + w / 2, -.23, .22 - i * .2, w, .06, .085, .035, M(c, emit=.35))
+    cyl(.5, -.24, -.3, .3, .1, M(P['green'][2]), bevel=.03)
+    shape([[(-.1, .15), (.16, 0), (-.1, -.15)]], .05, .02, M('#F4FFF9', emit=.5), x=.5, y=-.31, z=-.3, smooth=1)
+
 CATS = {
  'apps': dict(files=I.files, editor=editor, notes=I.notes, browser=I.browser, devices=devices, terminal=I.terminal, task_manager=taskmgr, system_monitor=monitor,
               kernel=chip, calculator=I.calculator, vega=I.vega, audio_mixer=mixer, images=images, calendar=calendar, hive_core=I.hive, personalise=personalise,
-              getting_started=rocket, settings=I.settings, quick_settings=quick, disk_utility=disk, engram=engram, store=store, media=media, music=music, weather=weather, mail=mail),
+              getting_started=rocket, settings=I.settings, quick_settings=quick, disk_utility=disk, engram=engram, store=store, media=media, music=music, weather=weather, mail=mail, studio=studio),
  'places': dict(home=home, documents=documents, pictures=pictures, desktop=desktop, downloads=downloads, system=system, recycle_bin=I.bin),
  'files': dict(document=f_doc, text=f_text, image=f_image, audio=f_audio, video=f_video, code=f_code, archive=f_archive, app=f_app),
  'devices': dict(drive=drive, laptop=laptop, phone=phone, usb=usb, printer=printer, headphones=headphones),
