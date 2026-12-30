@@ -1,0 +1,3 @@
+T_BOX1|a box runs its guest, and the guest's calls and its fault go to the host
+T_BOX2|a guest cannot make a system call, and cannot start in the kernel's memory
+T_BOX3|a process without the right gets no box

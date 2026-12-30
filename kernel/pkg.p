@@ -17,7 +17,7 @@ const PKG_K_DRIVER 2
 const PKG_K_MODEL 3
 const PKG_K_AGENT 4
 ; the rights anybody knows (prog/PROGS and the window right): a bit outside these is a package for some other NeOS
-const PKG_RIGHTS_KNOWN 2047
+const PKG_RIGHTS_KNOWN 4095
 const PKG_E_FORM -1
 const PKG_E_SIG -2
 const PKG_E_HASH -3

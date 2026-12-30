@@ -176,6 +176,7 @@ fn main -> i64 !hw
   call smp_tests
   call acpi_tests
   call u_tests
+  call box_tests
   call k4_tests
   call kblk_tests
   call k5_tests
