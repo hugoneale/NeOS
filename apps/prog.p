@@ -137,6 +137,21 @@ fn ua_event win:i64 kind:i64 a:i64 b:i64 c:i64
   ua_set(win, UA_EH, h + 1)
 endfn
 
+; show part a of what the program has (Settings: one of its pages). Told as an event, so a program that is only just starting
+; hears it too
+fn ua_show win:i64 a:i64
+  if ua_get(win, UA_ST) != US_NONE
+    ua_event(win, 9, a, 0, 0)
+  end
+endfn
+
+; a program that stopped is to run again in its window: what was meant for the one that stopped is not for the new one
+fn ua_again win:i64
+  ua_set(win, UA_EH, 0)
+  ua_set(win, UA_ET, 0)
+  ua_set(win, UA_ST, US_WANT)
+endfn
+
 fn ua_key win:i64 c:i64 mods:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -144,7 +159,7 @@ fn ua_key win:i64 c:i64 mods:i64 -> i64
   end
   if st == US_DEAD
     if c == 13
-      ua_set(win, UA_ST, US_WANT)
+      ua_again(win)
     end
     ret 1
   end
@@ -159,7 +174,7 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
   end
   if st == US_DEAD
     if hit == UA_AGAIN
-      ua_set(win, UA_ST, US_WANT)
+      ua_again(win)
     end
     if hit == UA_CLOSE
       wm_close(win)
@@ -254,7 +269,10 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   if st == US_NONE
     ret 0
   end
-  appcard(x, y, w, h)
+  ; a panel at the side of the screen stands on the side's own glass
+  if wm_docked(win) == 0
+    appcard(x, y, w, h)
+  end
   if st == US_DEAD
     dkc(F_ROWT, x, w, y + h / 2 - 70, AT_PROG_DEAD, th_ink())
     dkc(F_BODY, x, w, y + h / 2 - 36, AT_PROG_DEAD2, th_muted())

@@ -1726,6 +1726,9 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   yy += 180
   ic(12, bx, yy + 2, 22, ink)
+  ; where the slider lies, for the click: as a program the panel does not know where on the screen its window is
+  as_set(win, 100, bx + 40)
+  as_set(win, 101, bw - 90)
   slider(20, bx + 40, yy, bw - 90, ss_get(S_BRIGHT))
   dnum(F_SMALL, bx + bw - 34, yy + 2, ss_get(S_BRIGHT), mut)
   yy += 48
@@ -1780,7 +1783,7 @@ fn ctl_click win:i64 id:i64 x:i64
     set_flip(S_CLOCK24)
   end
   if id == 20
-    v = slider_val(wget(win, W_X) + 60, wget(win, W_W) - 130, x)
+    v = slider_val(as_get(win, 100), as_get(win, 101), x)
     ss_put(S_BRIGHT, imax(v, 20))
   end
   if id == 30

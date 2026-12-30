@@ -106,3 +106,9 @@ d_wins          ud_wins           sy     o                  -> i
 # what a program asked while it drew its last picture, asked again in one request before the next: only the calls marked => (they
 # read and change nothing), each checked like a question that comes alone (tools/gendesk.py, ud_many)
 d_many          ud_many           -      p s o              -> i
+# the panels (prog/panel.p): the desktop's own words, the two choices of the first-time guide, a page of Settings, the network
+d_text          ud_text           -      i<512 o            => i
+pref_get        ud_pref_get       -      i<8                => i
+toggle_pref     ud_pref_flip      st     i<8                -> v
+settings_open   settings_open     op     i<9                -> v
+pn_net          ud_pn_net         -                         => i

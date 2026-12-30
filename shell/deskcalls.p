@@ -51,7 +51,8 @@ endfn
 ; words: 0 its window, 1 2 the window's size, 3 has the keys, 4 ticks, 5 clock, 6 day, 7 8 the screen, 9 10 the window's place,
 ; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
 ; user's files;
-; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard
+; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard,
+; 145 its window stands at a side of the screen (a panel)
 const ENV_BYTES 1280
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
@@ -67,6 +68,7 @@ fn ud_env pid:i64 b:buf -> i64
     end
     b.u64[9] = wget(w, W_X)
     b.u64[10] = wget(w, W_Y)
+    b.u64[145] = wm_docked(w)
     f = ua_get(w, UA_FILE)
     if f != 0
       ua_set(w, UA_FILE, 0)
@@ -592,4 +594,46 @@ fn ud_acct_name o:buf -> i64
     o[i] = b[i]
   end
   ret n
+endfn
+
+; ---------------------------------------------------------------- the panels as programs (prog/panel.p)
+; one of the desktop's own texts (shell/text.p): a panel says what the desktop says, in the same words. A number that is no text
+; gives none
+fn ud_text k:i64 o:buf -> i64
+  n = imin(text(k), 256)
+  t = static TXT
+  for i 0 n
+    o[i] = t[i]
+  end
+  ret n
+endfn
+
+; the two choices of the first-time guide: the moving background and the tips. The count of wrong passwords kept beside them is
+; not a program's to read or to change
+fn ud_pref_ok k:i64 -> i64
+  if k == P_NOLAVA
+    ret 1
+  end
+  if k == P_NOTIPS
+    ret 1
+  end
+  ret 0
+endfn
+
+fn ud_pref_get k:i64 -> i64
+  if ud_pref_ok(k) == 0
+    ret 0
+  end
+  ret pref_get(k)
+endfn
+
+fn ud_pref_flip k:i64
+  if ud_pref_ok(k) != 0
+    toggle_pref(k)
+  end
+endfn
+
+; the network in a word: 0 no adapter, 1 not connected, 2 connected (to a paired computer counts), 3 online (apps/panels.p)
+fn ud_pn_net -> i64
+  ret pn_net()
 endfn

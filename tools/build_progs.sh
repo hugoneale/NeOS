@@ -20,9 +20,19 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
     python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
-    { echo "target user"; cat $o.texts.p "$PL/lib/uw.p" build/prog/consts.p
+    { cat "$PL/lib/uw.p" build/prog/consts.p
       for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
-      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.all.p
+      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.code.p
+    { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
+    # A program is built from whole source files and uses a part of them (the Quick settings panel is 180 lines of apps/panels.p), so
+    # the first choice of texts, by what the files name, brings far too many. Put together once to see which functions stay, then
+    # choose the texts again by what those name
+    python3 tools/prog_pick.py $o.all.p $o.one.p
+    python3 tools/mark_os.py $o.one.p $o.os.p
+    python3 tools/shake.py $o.os.p $o.first.p > /dev/null
+    sed -e '/^fn atext /,/^endfn/d' -e '/^const AT_/d' $o.first.p > $o.named.p
+    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p $o.named.p
+    { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
   fi
   python3 tools/prog_pick.py $o.all.p $o.one.p
   # the calls that ask the kernel something carry !os, and so does everything above them: the build marks them (tools/mark_os.py)
