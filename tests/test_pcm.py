@@ -6,7 +6,8 @@ Intel HDA card and once with AC'97, and records what the card plays to a WAV fil
 /run/sound and plays a tone that climbs, each sample made by a whole-number rule this test knows too: three seconds at the card's
 rate, which must arrive at the card bit for bit; three on one channel at half the rate, which must arrive as the mixer's straight
 lines between its samples, bit for bit; three with a pause of half a second and half the volume after it; two programs at once;
-and one that was not given the right to, which must be refused. No stream may run dry or lose a frame.
+one that was not given the right to, which must be refused; and three seconds with little delay (a
+game's), of which never more than 62 ms are sent and not heard yet. No stream may run dry or lose a frame.
 
 Then recording (`sndtest pcm rec`, user/sndrec.p): QEMU's microphone is fed from a file, at its true pace, by SDL's file sound
 driver: 440 Hz on the left and 660 Hz on the right. A program must hear just that on two channels and sound on one, lose
@@ -89,9 +90,10 @@ def main():
         for line, what in (('three seconds at the card\'s rate, never dry', 'a program plays three seconds and its stream never runs dry'),
                            ('one channel at half the card\'s rate', 'one channel at half the rate'), ('paused, then on at half the volume', 'pause, go on, volume'),
                            ('two programs at once', 'two programs at once'), ('not given the right is refused', 'a program without the right is refused'),
+                           ('little delay', 'with little delay, never more than 62 ms ahead of what is heard, and never dry'),
                            ('the service is well and silent afterwards', 'the service is well and silent afterwards')):
             check(card + ': ' + what, ('ok  sound from a program' in o or 'ok  sound from' in o) and re.search(r'ok  sound from[^\n]*' + re.escape(line), o) is not None, tail)
-        check(card + ': a program may not set the card\'s volume (it ends with 0 only when that was refused)', o.count('a program that plays sound ended with 0') == 4, tail)
+        check(card + ': a program may not set the card\'s volume (it ends with 0 only when that was refused)', o.count('a program that plays sound ended with 0') == 5, tail)
         check(card + ': no FAIL lines, no kernel panic', 'FAIL' not in o and 'NEOS-PANIC' not in o and 'all tests passed' in o, tail)
         if not os.path.exists(wav):
             check(card + ': recording written', False); continue
@@ -99,8 +101,8 @@ def main():
         a = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(int).reshape(-1, 2); os.remove(wav)
         st = stretches(a)
         print('   heard: ' + ', '.join('%.2f to %.2f s' % (x / 44100, y / 44100) for x, y in st))
-        check(card + ': five stretches of sound are heard', len(st) == 5, str(st))
-        if len(st) != 5: continue
+        check(card + ': six stretches of sound are heard', len(st) == 6, str(st))
+        if len(st) != 6: continue
         # the program sends whole messages of 62 frames: a few more than three seconds
         n = -(-132300 // 62) * 62; g = tone(n)
         s = a[st[0][0]:st[0][1] + 1]
@@ -122,6 +124,8 @@ def main():
               abs(d[2] - 1.5) < 0.03 and abs(d[3] - 1.5) < 0.03 and 0.45 < gap < 0.9 and 16000 < p1 <= 16384 and abs(p2 * 2 - p1) < 200)
         s = a[st[4][0]:st[4][1]]
         check(card + ': two programs at once are heard together for three seconds', abs(d[4] - 3.0) < 0.2 and np.abs(s).max() > 20000)
+        n = -(-132300 // 62) * 62; g = tone(n); s = a[st[5][0]:st[5][1] + 1]
+        check(card + ': the stream with little delay arrives bit for bit too', len(s) == n and (s[:, 0] == g).all() and (s[:, 1] == -g).all(), str(len(s) - n))
     for card in sys.argv[1:] or list(CARDS):
         print('== recording,', card)
         recording(card)

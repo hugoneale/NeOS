@@ -20,7 +20,10 @@
 ;                     frames the service keeps for it at most (more than a second) and the card's rate; -16 with no voice free
 ;   7 state()         frames taken so far, how many of them have been heard, how many more it takes now, and how often
 ;                     the stream ran dry (frames thrown away because they did not fit, << 32)
-;   8 set(what, v)    0 volume 0 to 256; 1 pause (1) and go on (0); 2 forget what has not been heard yet; 3 close
+;   8 set(what, v)    0 volume 0 to 256; 1 pause (1) and go on (0); 2 forget what has not been heard yet; 3 close;
+;                     4 little delay (1) or as usual (0), for games: while such a stream is open the card's ring holds
+;                     SN_LOW bytes (32 ms) instead of 140 ms, and the first frames after silence are not held back. The
+;                     program then has to bring its frames in time, a tick or two before they are due
 ;   9                 not a request and never answered: the word 9, then frames of sound, at most 248 bytes of them. A program
 ;                     sends what `state` said fits; what does not fit is thrown away, so the service never waits for a program
 ;
@@ -68,6 +71,9 @@ const ST_DRY 15
 ; mixer takes a tick's worth at a time and would run dry again between the first frames and the next
 const ST_HOLD 16
 const ST_HOLDT 17
+; 1: little delay (set 4)
+const ST_LOW 18
+const SN_LOW 5632
 ; what was recorded and not fetched yet: a ring of 262144 frames of two channels, six seconds
 static SNC 1048576
 static SNCT 64
@@ -220,6 +226,7 @@ fn st_open l:i64 rate:i64 ch:i64 -> i64 !hw
   call st_set l ST_AHEAD a
   call st_set l ST_DRY 1
   call st_set l ST_HOLD 0
+  call st_set l ST_LOW 0
   call st_set l ST_OPEN 1
   ret 0
 endfn
@@ -247,6 +254,8 @@ fn st_write l:i64 n:i64
       call st_set l ST_W r
     end
     h = call st_get l ST_HOLD
+    lw = call st_get l ST_LOW
+    h = or h lw
     if eq h 0
       call st_set l ST_HOLD 1
       now = syscall 6
@@ -424,7 +433,34 @@ fn st_ctl l:i64 what:i64 val:i64 -> i64 !hw
     call st_close l
     ret 0
   end
+  if eq what 4
+    if ne val 0
+      val = 1
+    end
+    call st_set l ST_LOW val
+    if ne val 0
+      call st_set l ST_HOLD 0
+      call st_run l
+    end
+    ret 0
+  end
   ret -22
+endfn
+
+; 1 while a stream with little delay is open; the mixer is told how much to keep queued
+fn st_low -> i64
+  r = 0
+  for l 0 4
+    o = call st_get l ST_OPEN
+    x = call st_get l ST_LOW
+    if ne o 0
+      r = or r x
+    end
+  end
+  s = static MXS
+  t = mul r SN_LOW
+  st64 s 12 t
+  ret r
 endfn
 
 ; ---- sound coming in (kernel/audin.p) ----
@@ -821,6 +857,7 @@ fn main -> i64 !hw
     last = ld64 e 4
     if ne now last
       st64 e 4 now
+      x = call st_low
       x = call mix_poll
       call rc_tend
     end
@@ -837,6 +874,10 @@ fn main -> i64 !hw
       p = call rc_get RC_OWNER
       if ne p 0
         w = 2
+      end
+      p = call st_low
+      if ne p 0
+        w = 1
       end
       call svc_nap w
     end

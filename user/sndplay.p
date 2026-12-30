@@ -1,6 +1,7 @@
 target user
 ; test program for the sound service (svc/sound.p): a program that plays sound of its own. Started with two words: the rate and
-; what to do (bits 0 and 1: the channels; 4: pause half way for half a second and go on at half the volume). It plays three
+; what to do (bits 0 and 1: the channels; 4: pause half way for half a second and go on at half the volume; 8: little delay, and
+; never more than 62 ms of sound sent and not heard yet). It plays three
 ; seconds of a tone that climbs, each sample a whole-number rule tests/test_pcm.py knows too, left and right opposed.
 ; Returns 0, or what went wrong.
 static B 1024
@@ -84,6 +85,15 @@ fn main -> i64 !hw !os
   if ult most 20000
     ret 23
   end
+  low = and how 8
+  if ne low 0
+    r = call rq l 8 4 1
+    if ne r 0
+      ret 29
+    end
+    ; what was queued before that is silence: it has to leave the card first
+    x = syscall 3 20
+  end
   st64 s 0 0
   st64 s 1 200
   st64 s 2 0
@@ -108,6 +118,10 @@ fn main -> i64 !hw !os
     hd = ld64 b 9
     ahead = sub ahead hd
     lim = shr rate 1
+    if ne low 0
+      lim = shr rate 4
+      lim = sub lim 62
+    end
     while uge room 62
       if uge sent total
         break
@@ -116,7 +130,8 @@ fn main -> i64 !hw !os
         x = syscall 3 1
         break
       end
-      if ne how ch
+      pz = and how 4
+      if ne pz 0
         if eq paused 0
           if uge sent half
             ; wait until all of the first half was heard, then silence for half a second, then on at half the volume
