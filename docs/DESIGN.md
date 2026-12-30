@@ -258,7 +258,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | amber | Files (orange folder) |
 | yellow | Editor (lines and a pencil), Notes (a ruled sheet with an orange top) |
 | blue | Browser (globe), Devices |
-| green | Terminal, Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
+| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
 | teal | Calculator |
 | violet | VEGA (spark), Audio Mixer (sliders) |
 | rose | Images, Calendar, Hive Core, Personalise, Getting Started (rocket) |
