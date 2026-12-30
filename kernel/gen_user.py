@@ -11,7 +11,7 @@ o.append("const UI_COUNT %d" % len(files))
 o.append("fn uimg_load id:i64 w:buf -> i64 !hw")
 for i, f in enumerate(files):
     d = open(f, 'rb').read()
-    assert len(d) <= 65536, f
+    assert len(d) <= 131072, f
     d += b'\0' * (-len(d) % 8)
     o.append("  if eq id %d" % i)
     for j in range(0, len(d), 8):

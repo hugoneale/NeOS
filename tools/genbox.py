@@ -2,7 +2,7 @@
 """Writes the source of user/wintest (to stdout, compact P-Type): the kernel's test of the Windows side of the sealed box.
 It carries box/win.p and the small Windows programs of tests/win, runs each in a box of its own and checks how it ended.
 Exit status: 42 when all is as it must be; 9 when this process may not keep a box; else the number of the check that failed."""
-import os, sys
+import os, subprocess, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = os.path.join(root, 'tests', 'win')
 
@@ -12,13 +12,13 @@ def fnv(b):
     return h
 
 progs = []
-for n in ('hello', 'wild', 'lost', 'spin', 'fp', 'teb'):
+for n in ('hello', 'wild', 'lost', 'spin', 'fp', 'teb', 'mem'):
     progs.append(open(os.path.join(W, n + '.exe'), 'rb').read())
 pe = int.from_bytes(progs[0][0x3c:0x40], 'little')
 imp = pe + 24 + 112 + 8
 assert imp % 4 == 0
 size = max(len(p) for p in progs)
-assert size <= 8192
+assert size <= 8192, size
 
 o = []
 o.append("static WBF 8192")
@@ -37,6 +37,7 @@ o.append("    end")
 o.append("  end")
 o.append("  t.u64[64] = k")
 o.append("endfn")
+o.append(subprocess.run([sys.executable, os.path.join(root, 'tools', 'genwin.py')], check=True, capture_output=True, text=True).stdout)
 o.append(open(os.path.join(root, 'box', 'win.p')).read())
 o.append("fn wb_limit n:i64")
 o.append("  s = static WB")
@@ -189,6 +190,12 @@ o.append("""fn main -> i64 !hw !os
   r = wb_run()
   if r != 7
     ret 27
+  end
+  ; a program that asks for memory, gives it back, asks for the time and sleeps
+  put_file(6)
+  r = wb_run()
+  if r != 7
+    ret 100 + r
   end
   ; and the first program runs again, in a new box, as if nothing had happened
   put_file(0)

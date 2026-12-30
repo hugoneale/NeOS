@@ -1,0 +1,28 @@
+# box/win_api.txt: the Windows functions the sealed box answers (box/win.p), one name a line. tools/genwin.py gives each its
+# number (the line it stands on here, counted without these notes) and writes the table the host finds them by.
+# Everything not listed here does not exist for a program in the box: calling it closes the program.
+ExitProcess
+GetStdHandle
+WriteFile
+lstrlenA
+GetProcessHeap
+HeapAlloc
+HeapFree
+HeapReAlloc
+HeapSize
+VirtualAlloc
+VirtualFree
+GetLastError
+SetLastError
+GetCommandLineA
+GetCommandLineW
+GetModuleHandleA
+GetModuleHandleW
+GetCurrentProcess
+GetCurrentProcessId
+GetCurrentThreadId
+GetTickCount
+GetTickCount64
+QueryPerformanceCounter
+QueryPerformanceFrequency
+Sleep

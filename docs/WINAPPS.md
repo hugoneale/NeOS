@@ -131,6 +131,22 @@ processor number in the GS base; it is now in `IA32_KERNEL_GS_BASE`, and the GS 
 0 for every NeOS program, and for a guest what its host names at `enter` (an address in the process, or it is refused).
 `box/win.p` lays the two blocks behind the stubs. `teb.exe` checks them from inside and leaves with 7.
 
+## W.5, third piece: memory, identity, time
+
+The functions the box answers are listed in `box/win_api.txt` (25 so far); `tools/genwin.py` makes the table from it. New:
+`GetProcessHeap`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, `VirtualFree`, `GetLastError`,
+`SetLastError`, `GetCommandLineA/W`, `GetModuleHandleA/W`, `GetCurrentProcess`, `GetCurrentProcessId`, `GetCurrentThreadId`,
+`GetTickCount`, `GetTickCount64`, `QueryPerformanceCounter`, `QueryPerformanceFrequency`, `Sleep`.
+
+The heap is more pages of the same box, asked of the kernel a megabyte at a time (at most 16 MiB) and cut into blocks by the
+host; the list of blocks is the host's own. Memory at an address of the program's choosing is not given. `mem.exe` checks from
+inside: blocks are apart, zeroed when asked, kept across a resize, used again after being given back (2,000 blocks of 64 KiB
+one after the other), refused when too large; the clock moves across a `Sleep`.
+
+Still far from a program with a C library: that needs about sixty more functions of this kind (files, environment, locks,
+thread-local slots, code pages), or a C library of our own in place of `msvcrt.dll`. Which of the two, and which programs
+first, is the next decision in this stage.
+
 ## Rules this holds to
 
 * Rule 2: a Windows program is not a change to the system. It never gets a system slot, a driver or a right outside its box.

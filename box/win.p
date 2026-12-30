@@ -35,6 +35,12 @@ const WB_USED 21
 const WB_STATUS 22
 ; the thread block Windows programs find through GS, and behind it the process block
 const WB_TEB 23
+; the program's heap: where it starts (0: none yet), how many bytes of it are mapped, how many blocks it is cut into
+const WB_HEAP 24
+const WB_HEAPSZ 25
+const WB_HN 26
+const WB_HEAPMAX 16777216
+const WB_HBLOCKS 4096
 ; the program gets the processor for this many ticks at a time, then the host looks up
 const WB_TURN 5
 const WBW_EXIT 0
@@ -63,16 +69,15 @@ const WBX_DIVIDE 0xC0000094
 const WBX_NOFN 0xC0000139
 const WBX_FORMAT 0xC000007B
 const WBX_TIME 0x102
-; the functions answered here, by the FNV-1a hash of their names
-const WBF_EXIT 1
-const WBF_STDH 2
-const WBF_WRITE 3
-const WBF_LEN 4
+; the functions answered here have the numbers 1 to WBF_COUNT (box/win_api.txt, tools/genwin.py); any other the program names gets
+; a number from here on, by which the host can say which one it was
 const WBF_UNKNOWN 0x10000
 static WB 256
 static WBC 192
 ; for each stub: where in the program the name of its function is
 static WBU 16384
+; the heap's blocks in the order of their addresses, three words each: where it starts, its size (bit 0: in use), the size asked for
+static WBH 98304
 
 fn wb_get i:i64 -> i64
   s = static WB
@@ -365,29 +370,6 @@ fn wb_relocs -> i64 !hw
   ret 0
 endfn
 
-; which of the functions answered here has the name at address a? 0: none
-fn wb_known a:i64 -> i64 !hw
-  h = 0xcbf29ce484222325
-  for i 0 128
-    c = wg8(a + i)
-    if c == 0 break
-    h = (h ^ c) * 0x100000001b3
-  end
-  if h == 0xd607154085ca83da
-    ret WBF_EXIT
-  end
-  if h == 0x68a841fb77b7b54a
-    ret WBF_STDH
-  end
-  if h == 0x2fa16c1d95e4306a
-    ret WBF_WRITE
-  end
-  if h == 0x3338ad32c8e8cbe8
-    ret WBF_LEN
-  end
-  ret 0
-endfn
-
 ; stub i: mov eax, num / int 0x80 / ret. The program's call ends there, and the question is num
 fn wb_stub i:i64 num:i64 -> i64 !hw
   s = static WB
@@ -454,12 +436,12 @@ fn wb_imports -> i64 !hw
     end
   end
   ; after the stubs: where the program's first function returns to, if it returns at all. What it returned is its exit status:
-  ; mov ecx, eax / mov eax, WBF_EXIT / int 0x80
+  ; mov ecx, eax / mov eax, WBF_EXIT_PROCESS / int 0x80
   a = s.u64[WB_STUBS] + nst * 8
   wp8(a, 0x89)
   wp8(a + 1, 0xc1)
   wp8(a + 2, 0xb8)
-  wp32(a + 3, WBF_EXIT)
+  wp32(a + 3, WBF_EXIT_PROCESS)
   wp8(a + 7, 0xcd)
   wp8(a + 8, 0x80)
   s.u64[WB_NST] = nst
@@ -490,6 +472,9 @@ fn wb_load -> i64 !hw !os
   s.u64[WB_IMG] = base + WB_STACK
   s.u64[WB_STUBS] = base + WB_STACK + s.u64[WB_ISIZE]
   s.u64[WB_TEB] = base + WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ
+  s.u64[WB_HEAP] = 0
+  s.u64[WB_HEAPSZ] = 0
+  s.u64[WB_HN] = 0
   r = wb_sections()
   if r < 0
     ret r
@@ -558,6 +543,356 @@ fn wb_strlen a:i64 -> i64 !hw
   ret n
 endfn
 
+; ---- the heap. The program's memory beyond what it was loaded with comes from here: more pages of the box, asked of the kernel
+; a megabyte at a time and cut into blocks. The list of blocks is the host's, so a program that writes past a block spoils its
+; own data and not the list
+fn wb_hset i:i64 a:i64 z:i64 asked:i64
+  h = static WBH
+  h.u64[i * 3] = a
+  h.u64[i * 3 + 1] = z
+  h.u64[i * 3 + 2] = asked
+endfn
+
+; a free block of z bytes at a is put in at place i
+fn wb_hins i:i64 a:i64 z:i64
+  s = static WB
+  h = static WBH
+  n = s.u64[WB_HN]
+  k = n
+  while k > i
+    wb_hset(k, h.u64[k * 3 - 3], h.u64[k * 3 - 2], h.u64[k * 3 - 1])
+    k -= 1
+  end
+  wb_hset(i, a, z, 0)
+  s.u64[WB_HN] = n + 1
+endfn
+
+fn wb_hdel i:i64
+  s = static WB
+  h = static WBH
+  n = s.u64[WB_HN] - 1
+  for k i n
+    wb_hset(k, h.u64[k * 3 + 3], h.u64[k * 3 + 4], h.u64[k * 3 + 5])
+  end
+  s.u64[WB_HN] = n
+endfn
+
+; at least need more bytes for the heap; 1 when they are there
+fn wb_hgrow need:i64 -> i64 !hw !os
+  s = static WB
+  h = static WBH
+  z = (need + 1048575) & -1048576
+  if s.u64[WB_HEAPSZ] + z u> WB_HEAPMAX
+    ret 0
+  end
+  n = s.u64[WB_HN]
+  if n u>= WB_HBLOCKS
+    ret 0
+  end
+  pages = z >> 12
+  a = syscall 40 pages
+  ; the box is one stretch of memory: what does not join it is of no use
+  if a != s.u64[WB_BASE] + s.u64[WB_TOTAL]
+    ret 0
+  end
+  s.u64[WB_TOTAL] = s.u64[WB_TOTAL] + z
+  if s.u64[WB_HEAP] == 0
+    s.u64[WB_HEAP] = a
+  end
+  s.u64[WB_HEAPSZ] = s.u64[WB_HEAPSZ] + z
+  if n != 0
+    if (h.u64[n * 3 - 2] & 1) == 0
+      h.u64[n * 3 - 2] = h.u64[n * 3 - 2] + z
+      ret 1
+    end
+  end
+  wb_hins(n, a, z)
+  ret 1
+endfn
+
+; asked bytes at an address that is a multiple of al (16 or 4096); 0 when there is no room
+fn wb_alloc asked:i64 al:i64 -> i64 !hw !os
+  s = static WB
+  h = static WBH
+  if asked u> WB_HEAPMAX
+    ret 0
+  end
+  z = (asked + 15) & -16
+  if z == 0
+    z = 16
+  end
+  for round 0 2
+    n = s.u64[WB_HN]
+    for i 0 n
+      bz = h.u64[i * 3 + 1]
+      if (bz & 1) == 0
+        b = h.u64[i * 3]
+        a = (b + al - 1) & (0 - al)
+        pad = a - b
+        if pad + z u<= bz
+          if n + 2 u<= WB_HBLOCKS
+            k = i
+            if pad != 0
+              h.u64[i * 3 + 1] = pad
+              wb_hins(i + 1, a, bz - pad)
+              k = i + 1
+              bz = bz - pad
+            end
+            if bz - z u>= 16
+              wb_hins(k + 1, a + z, bz - z)
+              bz = z
+            end
+            wb_hset(k, a, bz | 1, asked)
+            ret a
+          end
+        end
+      end
+    end
+    if wb_hgrow(z + al) == 0
+      ret 0
+    end
+  end
+  ret 0
+endfn
+
+; the block in use that starts at a, or -1
+fn wb_hfind a:i64 -> i64
+  s = static WB
+  h = static WBH
+  n = s.u64[WB_HN]
+  for i 0 n
+    if h.u64[i * 3] == a
+      if (h.u64[i * 3 + 1] & 1) != 0
+        ret i
+      end
+    end
+  end
+  ret -1
+endfn
+
+fn wb_free a:i64 -> i64
+  s = static WB
+  h = static WBH
+  i = wb_hfind(a)
+  if i < 0
+    ret 0
+  end
+  z = h.u64[i * 3 + 1] & -2
+  h.u64[i * 3 + 1] = z
+  if i + 1 u< s.u64[WB_HN]
+    nz = h.u64[i * 3 + 4]
+    if (nz & 1) == 0
+      h.u64[i * 3 + 1] = z + nz
+      wb_hdel(i + 1)
+    end
+  end
+  if i != 0
+    pz = h.u64[i * 3 - 2]
+    if (pz & 1) == 0
+      h.u64[i * 3 - 2] = pz + h.u64[i * 3 + 1]
+      wb_hdel(i)
+    end
+  end
+  ret 1
+endfn
+
+fn wb_zero a:i64 n:i64 !hw
+  if n == 0
+    ret
+  end
+  if wg_ok(a, n) == 0
+    ret
+  end
+  g = phys a n
+  for i 0 n
+    g[i] = 0
+  end
+endfn
+
+fn wb_realloc fl:i64 p:i64 n:i64 -> i64 !hw !os
+  h = static WBH
+  i = wb_hfind(p)
+  if i < 0
+    ret 0
+  end
+  old = h.u64[i * 3 + 2]
+  q = wb_alloc(n, 16)
+  if q == 0
+    ret 0
+  end
+  k = old
+  if n u< k
+    k = n
+  end
+  if k != 0
+    src = phys p k
+    dst = phys q k
+    for j 0 k
+      dst[j] = src[j]
+    end
+  end
+  if (fl & 8) != 0
+    if n u> k
+      wb_zero(q + k, n - k)
+    end
+  end
+  x = wb_free(p)
+  ret q
+endfn
+
+; the functions beyond the first four: 1 when f was one of them (its answer is in the program's rax)
+fn wb_more f:i64 -> i64 !hw !os
+  s = static WB
+  c = static WBC
+  h = static WBH
+  a0 = c.u64[13]
+  a1 = c.u64[12]
+  a2 = c.u64[7]
+  teb = s.u64[WB_TEB]
+  r = 0
+  if f == WBF_GET_PROCESS_HEAP
+    c.u64[14] = 0x20
+    ret 1
+  end
+  if f == WBF_HEAP_ALLOC
+    r = wb_alloc(a2, 16)
+    if r != 0
+      if (a1 & 8) != 0
+        wb_zero(r, a2)
+      end
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_HEAP_FREE
+    r = 1
+    if a2 != 0
+      r = wb_free(a2)
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_HEAP_RE_ALLOC
+    c.u64[14] = wb_realloc(a1, a2, c.u64[6])
+    ret 1
+  end
+  if f == WBF_HEAP_SIZE
+    i = wb_hfind(a2)
+    r = -1
+    if i >= 0
+      r = h.u64[i * 3 + 2]
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_VIRTUAL_ALLOC
+    ; memory at an address of the program's choosing is not given; one it already has stays its own
+    if a0 != 0
+      if wb_hfind(a0) < 0
+        a0 = 0
+      end
+      c.u64[14] = a0
+      ret 1
+    end
+    z = (a1 + 4095) & -4096
+    r = wb_alloc(z, 4096)
+    if r != 0
+      wb_zero(r, z)
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_VIRTUAL_FREE
+    c.u64[14] = wb_free(a0)
+    ret 1
+  end
+  if f == WBF_GET_LAST_ERROR
+    c.u64[14] = wg32(teb + 0x68)
+    ret 1
+  end
+  if f == WBF_SET_LAST_ERROR
+    wp32(teb + 0x68, a0)
+    ret 1
+  end
+  if f == WBF_GET_COMMAND_LINE_A
+    c.u64[14] = teb + 4096 + 0x800
+    ret 1
+  end
+  if f == WBF_GET_COMMAND_LINE_W
+    c.u64[14] = teb + 4096 + 0x900
+    ret 1
+  end
+  m = 0
+  if f == WBF_GET_MODULE_HANDLE_A
+    m = 1
+  end
+  if f == WBF_GET_MODULE_HANDLE_W
+    m = 1
+  end
+  if m != 0
+    ; the program itself; other modules are not there (error 126, as Windows says it)
+    r = s.u64[WB_IMG]
+    if a0 != 0
+      r = 0
+      wp32(teb + 0x68, 126)
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_GET_CURRENT_PROCESS
+    c.u64[14] = -1
+    ret 1
+  end
+  if f == WBF_GET_CURRENT_PROCESS_ID
+    c.u64[14] = 4
+    ret 1
+  end
+  if f == WBF_GET_CURRENT_THREAD_ID
+    c.u64[14] = 8
+    ret 1
+  end
+  ; time: the kernel's clock ticks a hundred times a second
+  if f == WBF_GET_TICK_COUNT
+    t = syscall 6
+    c.u64[14] = (t * 10) & 0xffffffff
+    ret 1
+  end
+  if f == WBF_GET_TICK_COUNT64
+    t = syscall 6
+    c.u64[14] = t * 10
+    ret 1
+  end
+  if f == WBF_QUERY_PERFORMANCE_COUNTER
+    r = 0
+    if wg_ok(a0, 8) != 0
+      t = syscall 6
+      wp64(a0, t)
+      r = 1
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_QUERY_PERFORMANCE_FREQUENCY
+    r = 0
+    if wg_ok(a0, 8) != 0
+      wp64(a0, 100)
+      r = 1
+    end
+    c.u64[14] = r
+    ret 1
+  end
+  if f == WBF_SLEEP
+    t = ((a0 & 0xffffffff) + 9) / 10
+    if t u> 6000
+      t = 6000
+    end
+    x = syscall 3 t
+    c.u64[14] = 0
+    ret 1
+  end
+  ret 0
+endfn
+
 ; one question of the program, its registers in WBC: 1 when the program has ended with it (its status is in WB_STATUS)
 fn wb_call -> i64 !hw !os
   s = static WB
@@ -566,21 +901,24 @@ fn wb_call -> i64 !hw !os
   s.u64[WB_CALLS] = s.u64[WB_CALLS] + 1
   f = c.u64[14] & 0xffffffff
   a0 = c.u64[13]
-  if f == WBF_EXIT
+  if f == WBF_EXIT_PROCESS
     s.u64[WB_WHY] = WBW_EXIT
     s.u64[WB_STATUS] = a0 & 0xffffffff
     ret 1
   end
-  if f == WBF_STDH
+  if f == WBF_GET_STD_HANDLE
     c.u64[14] = wb_stdh(a0)
     ret 0
   end
-  if f == WBF_WRITE
+  if f == WBF_WRITE_FILE
     c.u64[14] = wb_write(a0, c.u64[12], c.u64[7], c.u64[6])
     ret 0
   end
-  if f == WBF_LEN
+  if f == WBF_LSTRLEN_A
     c.u64[14] = wb_strlen(a0)
+    ret 0
+  end
+  if wb_more(f) != 0
     ret 0
   end
   ; a function the box does not have, or a question the program made up. No answer is guessed: the program is closed
@@ -617,6 +955,12 @@ fn wb_go -> i64 !hw !os
   wp64(teb + 0x48, 8)
   wp64(teb + 0x60, teb + 4096)
   wp64(teb + 4096 + 0x10, s.u64[WB_IMG])
+  ; its command line, as bytes and as 16-bit letters: program.exe
+  wp64(teb + 4096 + 0x800, 0x2e6d6172676f7270)
+  wp64(teb + 4096 + 0x808, 0x657865)
+  for i 0 12
+    wp8(teb + 4096 + 0x900 + i * 2, wg8(teb + 4096 + 0x800 + i))
+  end
   c.u64[13] = teb + 4096
   ca = addr c
   s.u64[WB_CALLS] = 0
