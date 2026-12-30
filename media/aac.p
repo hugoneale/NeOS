@@ -25,43 +25,43 @@ static AAW 18432
 static AAREV 2048
 static AASEED 4096
 static AALPC 256
-const A_BP 0
-const A_BEND 1
-const A_CACHE 2
-const A_CN 3
-const A_ERR 4
-const A_INIT 5
-const A_SFI 6
-const A_RATE 7
-const A_CHCFG 8
-const A_NEXT 9       ; the sample of the track that comes next
-const A_DROP 10      ; frames to leave out before the next that are given
-const A_RND 11
-const A_NCH 12       ; channels in the block worked out last
-const A_LFE 13       ; which of them are deep bass
-const A_POS 14       ; frames given so far
-const A_SKIP 15      ; frames at the start of the track that are not sound
-const A_PSHAPE 16    ; the window shape of each channel's block before (8)
+const AAK_BP 0
+const AAK_BEND 1
+const AAK_CACHE 2
+const AAK_CN 3
+const AAK_ERR 4
+const AAK_INIT 5
+const AAK_SFI 6
+const AAK_RATE 7
+const AAK_CHCFG 8
+const AAK_NEXT 9       ; the sample of the track that comes next
+const AAK_DROP 10      ; frames to leave out before the next that are given
+const AAK_RND 11
+const AAK_NCH 12       ; channels in the block worked out last
+const AAK_LFE 13       ; which of them are deep bass
+const AAK_POS 14       ; frames given so far
+const AAK_SKIP 15      ; frames at the start of the track that are not sound
+const AAK_PSHAPE 16    ; the window shape of each channel's block before (8)
 ; a channel of the element being read: 2048 numbers
-const I_WSEQ 0
-const I_SHAPE 1
-const I_MAXSFB 2
-const I_NWIN 3
-const I_NGRP 4
-const I_GG 5
-const I_TNS 6
-const I_PULSE 7
-const I_NSWB 8
-const I_PSTART 9
-const I_PN 10
-const I_GLEN 16
-const I_CB 32
-const I_SF 544
-const I_MS 1056
-const I_POFF 1568
-const I_PAMP 1572
-const I_NF 1600
-const I_FILT 1608
+const AAC_WSEQ 0
+const AAC_SHAPE 1
+const AAC_MAXSFB 2
+const AAC_NWIN 3
+const AAC_NGRP 4
+const AAC_GG 5
+const AAC_TNS 6
+const AAC_PULSE 7
+const AAC_NSWB 8
+const AAC_PSTART 9
+const AAC_PN 10
+const AAC_GLEN 16
+const AAC_CB 32
+const AAC_SF 544
+const AAC_MS 1056
+const AAC_POFF 1568
+const AAC_PAMP 1572
+const AAC_NF 1600
+const AAC_FILT 1608
 
 fn aa_g i:i64 -> i64
   s = static AAS
@@ -71,20 +71,20 @@ endfn
 ; ---------------------------------------------------------------- bits
 fn aa_start off:i64 n:i64
   s = static AAS
-  s.u64[A_BP] = off
-  s.u64[A_BEND] = off + n
-  s.u64[A_CACHE] = 0
-  s.u64[A_CN] = 0
-  s.u64[A_ERR] = 0
+  s.u64[AAK_BP] = off
+  s.u64[AAK_BEND] = off + n
+  s.u64[AAK_CACHE] = 0
+  s.u64[AAK_CN] = 0
+  s.u64[AAK_ERR] = 0
 endfn
 
 fn aa_bits n:i64 -> i64
   s = static AAS
-  cn = s.u64[A_CN]
-  c = s.u64[A_CACHE]
+  cn = s.u64[AAK_CN]
+  c = s.u64[AAK_CACHE]
   if cn < n
-    p = s.u64[A_BP]
-    e = s.u64[A_BEND]
+    p = s.u64[AAK_BP]
+    e = s.u64[AAK_BEND]
     while cn <= 48
       b = 0
       if p < e
@@ -94,21 +94,21 @@ fn aa_bits n:i64 -> i64
       c = ((c << 8) | b) & 0xffffffffffffff
       cn += 8
     end
-    s.u64[A_BP] = p
-    s.u64[A_CACHE] = c
+    s.u64[AAK_BP] = p
+    s.u64[AAK_CACHE] = c
   end
   cn -= n
-  s.u64[A_CN] = cn
+  s.u64[AAK_CN] = cn
   ret (c >> cn) & ((1 << n) - 1)
 endfn
 
 ; 1 when more was read than the block holds
 fn aa_over -> i64
   s = static AAS
-  if s.u64[A_ERR] != 0
+  if s.u64[AAK_ERR] != 0
     ret 1
   end
-  if s.u64[A_BP] * 8 - s.u64[A_CN] > s.u64[A_BEND] * 8
+  if s.u64[AAK_BP] * 8 - s.u64[AAK_CN] > s.u64[AAK_BEND] * 8
     ret 1
   end
   ret 0
@@ -116,7 +116,7 @@ endfn
 
 fn aa_fail -> i64
   s = static AAS
-  s.u64[A_ERR] = 1
+  s.u64[AAK_ERR] = 1
   ret 0 - 1
 endfn
 
@@ -156,10 +156,10 @@ endfn
 
 fn aa_init
   s = static AAS
-  if s.u64[A_INIT] != 0
+  if s.u64[AAK_INIT] != 0
     ret
   end
-  s.u64[A_INIT] = 1
+  s.u64[AAK_INIT] = 1
   aac_tables()
   ; |q|^(4/3) with 16 fractional bits: q times its cube root
   q = static AAIQ
@@ -330,51 +330,51 @@ endfn
 ; where band i of channel c begins
 fn aa_swb c:i64 i:i64 -> i64
   s = static AAS
-  if aa_i(c, I_WSEQ) == 2
+  if aa_i(c, AAC_WSEQ) == 2
     t = static AASWS
-    ret t.u16[s.u64[A_SFI] * 32 + i]
+    ret t.u16[s.u64[AAK_SFI] * 32 + i]
   end
   t = static AASWL
-  ret t.u16[s.u64[A_SFI] * 64 + i]
+  ret t.u16[s.u64[AAK_SFI] * 64 + i]
 endfn
 
 fn aa_ics_info c:i64 -> i64
   s = static AAS
   x = aa_bits(1)
   seq = aa_bits(2)
-  aa_is(c, I_WSEQ, seq)
-  aa_is(c, I_SHAPE, aa_bits(1))
+  aa_is(c, AAC_WSEQ, seq)
+  aa_is(c, AAC_SHAPE, aa_bits(1))
   nswb = 0
   if seq == 2
     t = static AANS
-    nswb = t[s.u64[A_SFI]]
-    aa_is(c, I_MAXSFB, aa_bits(4))
+    nswb = t[s.u64[AAK_SFI]]
+    aa_is(c, AAC_MAXSFB, aa_bits(4))
     gr = aa_bits(7)
     ng = 1
-    aa_is(c, I_GLEN, 1)
+    aa_is(c, AAC_GLEN, 1)
     for i 0 7
       if gr & (64 >> i) != 0
-        aa_is(c, I_GLEN + ng - 1, aa_i(c, I_GLEN + ng - 1) + 1)
+        aa_is(c, AAC_GLEN + ng - 1, aa_i(c, AAC_GLEN + ng - 1) + 1)
       else
         ng += 1
-        aa_is(c, I_GLEN + ng - 1, 1)
+        aa_is(c, AAC_GLEN + ng - 1, 1)
       end
     end
-    aa_is(c, I_NGRP, ng)
-    aa_is(c, I_NWIN, 8)
+    aa_is(c, AAC_NGRP, ng)
+    aa_is(c, AAC_NWIN, 8)
   else
     t = static AANL
-    nswb = t[s.u64[A_SFI]]
-    aa_is(c, I_MAXSFB, aa_bits(6))
+    nswb = t[s.u64[AAK_SFI]]
+    aa_is(c, AAC_MAXSFB, aa_bits(6))
     if aa_bits(1) != 0
       ret aa_fail()
     end
-    aa_is(c, I_NGRP, 1)
-    aa_is(c, I_GLEN, 1)
-    aa_is(c, I_NWIN, 1)
+    aa_is(c, AAC_NGRP, 1)
+    aa_is(c, AAC_GLEN, 1)
+    aa_is(c, AAC_NWIN, 1)
   end
-  aa_is(c, I_NSWB, nswb)
-  if aa_i(c, I_MAXSFB) > nswb
+  aa_is(c, AAC_NSWB, nswb)
+  if aa_i(c, AAC_MAXSFB) > nswb
     ret aa_fail()
   end
   ret 0
@@ -512,23 +512,23 @@ fn aa_dequant c:i64 pair:i64
   sp = static AASPEC
   sd = static AASEED
   short = 0
-  if aa_i(c, I_WSEQ) == 2
+  if aa_i(c, AAC_WSEQ) == 2
     short = 1
   end
-  ng = aa_i(c, I_NGRP)
-  ms = aa_i(c, I_MAXSFB)
+  ng = aa_i(c, AAC_NGRP)
+  ms = aa_i(c, AAC_MAXSFB)
   so = c * 1024
   for i 0 1024
     sp.u64[so + i] = 0
   end
   wb = 0
   for g 0 ng
-    gl = aa_i(c, I_GLEN + g)
+    gl = aa_i(c, AAC_GLEN + g)
     for b 0 ms
-      cb = aa_i(c, I_CB + g * 64 + b)
+      cb = aa_i(c, AAC_CB + g * 64 + b)
       o0 = aa_swb(c, b)
       n = aa_swb(c, b + 1) - o0
-      sf = aa_i(c, I_SF + g * 64 + b)
+      sf = aa_i(c, AAC_SF + g * 64 + b)
       if cb == 13
         ; noise of the energy the scale factor says
         gn = aa_pow(sf) >> 8
@@ -537,11 +537,11 @@ fn aa_dequant c:i64 pair:i64
           if short != 0
             p = (wb + w) * 128 + o0
           end
-          seed = s.u64[A_RND]
+          seed = s.u64[AAK_RND]
           corr = 0
           if pair != 0
-            if aa_i(0, I_CB + g * 64 + b) == 13
-              if aa_i(0, I_MS + g * 64 + b) != 0
+            if aa_i(0, AAC_CB + g * 64 + b) == 13
+              if aa_i(0, AAC_MS + g * 64 + b) != 0
                 corr = 1
                 seed = sd.u64[((g * 64 + b) * 8 + w) & 511]
               end
@@ -557,7 +557,7 @@ fn aa_dequant c:i64 pair:i64
             e += r * r
           end
           if corr == 0
-            s.u64[A_RND] = x
+            s.u64[AAK_RND] = x
           end
           ; the root of the energy
           lo = 1
@@ -628,20 +628,20 @@ fn aa_ics c:i64 cw:i64 -> i64
   q = static AAQ
   tc = static AATNC
   gg = aa_bits(8)
-  aa_is(c, I_GG, gg)
+  aa_is(c, AAC_GG, gg)
   if cw == 0
     if aa_ics_info(c) < 0
       ret 0 - 1
     end
   end
   short = 0
-  if aa_i(c, I_WSEQ) == 2
+  if aa_i(c, AAC_WSEQ) == 2
     short = 1
   end
-  ng = aa_i(c, I_NGRP)
-  ms = aa_i(c, I_MAXSFB)
-  nswb = aa_i(c, I_NSWB)
-  nwin = aa_i(c, I_NWIN)
+  ng = aa_i(c, AAC_NGRP)
+  ms = aa_i(c, AAC_MAXSFB)
+  nswb = aa_i(c, AAC_NSWB)
+  nwin = aa_i(c, AAC_NWIN)
   ; ---- which book each band uses
   sb = 5
   if short != 0
@@ -673,7 +673,7 @@ fn aa_ics c:i64 cw:i64 -> i64
         ret aa_fail()
       end
       for j 0 l
-        aa_is(c, I_CB + g * 64 + k + j, cb)
+        aa_is(c, AAC_CB + g * 64 + k + j, cb)
       end
       k += l
     end
@@ -688,7 +688,7 @@ fn aa_ics c:i64 cw:i64 -> i64
   first = 1
   for g 0 ng
     for b 0 ms
-      cb = aa_i(c, I_CB + g * 64 + b)
+      cb = aa_i(c, AAC_CB + g * 64 + b)
       v = 0
       if cb != 0
         if cb >= 14
@@ -727,12 +727,12 @@ fn aa_ics c:i64 cw:i64 -> i64
           end
         end
       end
-      aa_is(c, I_SF + g * 64 + b, v)
+      aa_is(c, AAC_SF + g * 64 + b, v)
     end
   end
   ; ---- single large values added afterwards
   pulse = aa_bits(1)
-  aa_is(c, I_PULSE, pulse)
+  aa_is(c, AAC_PULSE, pulse)
   if pulse != 0
     if short != 0
       ret aa_fail()
@@ -742,16 +742,16 @@ fn aa_ics c:i64 cw:i64 -> i64
     if st >= nswb
       ret aa_fail()
     end
-    aa_is(c, I_PN, np)
-    aa_is(c, I_PSTART, st)
+    aa_is(c, AAC_PN, np)
+    aa_is(c, AAC_PSTART, st)
     for i 0 np
-      aa_is(c, I_POFF + i, aa_bits(5))
-      aa_is(c, I_PAMP + i, aa_bits(4))
+      aa_is(c, AAC_POFF + i, aa_bits(5))
+      aa_is(c, AAC_PAMP + i, aa_bits(4))
     end
   end
   ; ---- the filters that shape the noise in time
   tns = aa_bits(1)
-  aa_is(c, I_TNS, tns)
+  aa_is(c, AAC_TNS, tns)
   if tns != 0
     for w 0 nwin
       nf = 0
@@ -760,15 +760,15 @@ fn aa_ics c:i64 cw:i64 -> i64
       else
         nf = aa_bits(2)
       end
-      aa_is(c, I_NF + w, nf)
+      aa_is(c, AAC_NF + w, nf)
       if nf != 0
         res = aa_bits(1)
         for f 0 nf
-          fo = I_FILT + f * 32
+          fo = AAC_FILT + f * 32
           ln = 0
           order = 0
           if short != 0
-            fo = I_FILT + w * 32
+            fo = AAC_FILT + w * 32
             ln = aa_bits(4)
             order = aa_bits(3)
           else
@@ -802,9 +802,9 @@ fn aa_ics c:i64 cw:i64 -> i64
   end
   wb = 0
   for g 0 ng
-    gl = aa_i(c, I_GLEN + g)
+    gl = aa_i(c, AAC_GLEN + g)
     for b 0 ms
-      cb = aa_i(c, I_CB + g * 64 + b)
+      cb = aa_i(c, AAC_CB + g * 64 + b)
       if cb >= 1
         if cb <= 11
           o0 = aa_swb(c, b)
@@ -824,18 +824,18 @@ fn aa_ics c:i64 cw:i64 -> i64
     wb += gl
   end
   if pulse != 0
-    k = aa_swb(c, aa_i(c, I_PSTART))
-    np = aa_i(c, I_PN)
+    k = aa_swb(c, aa_i(c, AAC_PSTART))
+    np = aa_i(c, AAC_PN)
     for i 0 np
-      k += aa_i(c, I_POFF + i)
+      k += aa_i(c, AAC_POFF + i)
       if k >= 1024
         ret aa_fail()
       end
       v = q.u64[k]
       if v > 0
-        v += aa_i(c, I_PAMP + i)
+        v += aa_i(c, AAC_PAMP + i)
       else
-        v -= aa_i(c, I_PAMP + i)
+        v -= aa_i(c, AAC_PAMP + i)
       end
       q.u64[k] = v
     end
@@ -850,22 +850,22 @@ endfn
 fn aa_stereo msp:i64
   sp = static AASPEC
   short = 0
-  if aa_i(0, I_WSEQ) == 2
+  if aa_i(0, AAC_WSEQ) == 2
     short = 1
   end
-  ng = aa_i(0, I_NGRP)
-  ms = aa_i(0, I_MAXSFB)
+  ng = aa_i(0, AAC_NGRP)
+  ms = aa_i(0, AAC_MAXSFB)
   wb = 0
   for g 0 ng
-    gl = aa_i(0, I_GLEN + g)
+    gl = aa_i(0, AAC_GLEN + g)
     for b 0 ms
-      c0 = aa_i(0, I_CB + g * 64 + b)
-      c1 = aa_i(1, I_CB + g * 64 + b)
-      used = aa_i(0, I_MS + g * 64 + b)
+      c0 = aa_i(0, AAC_CB + g * 64 + b)
+      c1 = aa_i(1, AAC_CB + g * 64 + b)
+      used = aa_i(0, AAC_MS + g * 64 + b)
       o0 = aa_swb(0, b)
       n = aa_swb(0, b + 1) - o0
       if c1 >= 14
-        gn = aa_pow(0 - aa_i(1, I_SF + g * 64 + b))
+        gn = aa_pow(0 - aa_i(1, AAC_SF + g * 64 + b))
         if c1 == 14
           gn = 0 - gn
         end
@@ -914,25 +914,25 @@ fn aa_tns c:i64
   s = static AAS
   sp = static AASPEC
   lp = static AALPC
-  if aa_i(c, I_TNS) == 0
+  if aa_i(c, AAC_TNS) == 0
     ret
   end
   short = 0
   t = static AATNL
-  if aa_i(c, I_WSEQ) == 2
+  if aa_i(c, AAC_WSEQ) == 2
     short = 1
     t = static AATNS
   end
-  mm = imin(aa_i(c, I_MAXSFB), t[s.u64[A_SFI]])
-  nwin = aa_i(c, I_NWIN)
+  mm = imin(aa_i(c, AAC_MAXSFB), t[s.u64[AAK_SFI]])
+  nwin = aa_i(c, AAC_NWIN)
   so = c * 1024
   for w 0 nwin
-    bottom = aa_i(c, I_NSWB)
-    nf = aa_i(c, I_NF + w)
+    bottom = aa_i(c, AAC_NSWB)
+    nf = aa_i(c, AAC_NF + w)
     for f 0 nf
-      fo = I_FILT + f * 32
+      fo = AAC_FILT + f * 32
       if short != 0
-        fo = I_FILT + w * 32
+        fo = AAC_FILT + w * 32
       end
       top = bottom
       bottom = imax(top - aa_i(c, fo), 0)
@@ -983,9 +983,9 @@ fn aa_synth c:i64 oc:i64
   ov = static AAOV
   out = static AAOUT
   w = static AAW
-  seq = aa_i(c, I_WSEQ)
-  cur = aa_i(c, I_SHAPE) * 1152
-  prev = s.u64[A_PSHAPE + oc] * 1152
+  seq = aa_i(c, AAC_WSEQ)
+  cur = aa_i(c, AAC_SHAPE) * 1152
+  prev = s.u64[AAK_PSHAPE + oc] * 1152
   oo = oc * 1024
   so = c * 1024
   if seq == 2
@@ -1048,7 +1048,7 @@ fn aa_synth c:i64 oc:i64
       ov.u64[oo + n] = b
     end
   end
-  s.u64[A_PSHAPE + oc] = aa_i(c, I_SHAPE)
+  s.u64[AAK_PSHAPE + oc] = aa_i(c, AAC_SHAPE)
   for n 0 1024
     out.u64[oo + n] = sar(out.u64[oo + n] + 512, 10)
   end
@@ -1116,7 +1116,7 @@ fn aac_block off:i64 n:i64 -> i64
       cw = aa_bits(1)
       msp = 0
       for i 0 512
-        aa_is(0, I_MS + i, 0)
+        aa_is(0, AAC_MS + i, 0)
       end
       if cw != 0
         if aa_ics_info(0) < 0
@@ -1131,8 +1131,8 @@ fn aac_block off:i64 n:i64 -> i64
           bad = 1
           break
         end
-        ng = aa_i(0, I_NGRP)
-        ms = aa_i(0, I_MAXSFB)
+        ng = aa_i(0, AAC_NGRP)
+        ms = aa_i(0, AAC_MAXSFB)
         for g 0 ng
           for b 0 ms
             v = 1
@@ -1142,7 +1142,7 @@ fn aac_block off:i64 n:i64 -> i64
             if msp == 0
               v = 0
             end
-            aa_is(0, I_MS + g * 64 + b, v)
+            aa_is(0, AAC_MS + g * 64 + b, v)
           end
         end
       end
@@ -1178,7 +1178,7 @@ fn aac_block off:i64 n:i64 -> i64
         cnt += aa_bits(8)
       end
       if al != 0
-        x = aa_bits(s.u64[A_CN] & 7)
+        x = aa_bits(s.u64[AAK_CN] & 7)
       end
       for i 0 cnt
         x = aa_bits(8)
@@ -1206,7 +1206,7 @@ fn aac_block off:i64 n:i64 -> i64
       for i 0 k
         x = aa_bits(1)
       end
-      x = aa_bits(s.u64[A_CN] & 7)
+      x = aa_bits(s.u64[AAK_CN] & 7)
       cnt = aa_bits(8)
       for i 0 cnt
         x = aa_bits(8)
@@ -1233,8 +1233,8 @@ fn aac_block off:i64 n:i64 -> i64
     aa_silence()
     ret 0
   end
-  s.u64[A_NCH] = nch
-  s.u64[A_LFE] = lfe
+  s.u64[AAK_NCH] = nch
+  s.u64[AAK_LFE] = lfe
   ret 1024
 endfn
 
@@ -1288,12 +1288,12 @@ fn aac_config off:i64 n:i64 -> i64
     ret 0
   end
   r = static AARATE
-  s.u64[A_SFI] = sfi
-  s.u64[A_RATE] = r.u32[sfi]
-  s.u64[A_CHCFG] = ch
-  s.u64[A_RND] = 0x1f2e3d4c
+  s.u64[AAK_SFI] = sfi
+  s.u64[AAK_RATE] = r.u32[sfi]
+  s.u64[AAK_CHCFG] = ch
+  s.u64[AAK_RND] = 0x1f2e3d4c
   for i 0 8
-    s.u64[A_PSHAPE + i] = 0
+    s.u64[AAK_PSHAPE + i] = 0
   end
   aa_silence()
   ret 1
@@ -1304,8 +1304,8 @@ fn aa_pcm f0:i64 f1:i64 at:i64 chn:i64
   s = static AAS
   out = static AAOUT
   pcm = static SNPCM
-  nch = s.u64[A_NCH]
-  lfe = s.u64[A_LFE]
+  nch = s.u64[AAK_NCH]
+  lfe = s.u64[AAK_LFE]
   for n f0 f1
     l = 0
     r = 0
@@ -1362,20 +1362,20 @@ endfn
 ; mp4_open has read the file: 1 when its sound is AAC this reads
 fn m4a_open -> i64
   s = static AAS
-  if m4_get(1, T_HAVE) == 0
+  if m4_get(1, M4K_HAVE) == 0
     ret 0
   end
-  if m4_get(1, T_CODEC) != M4C_AAC
+  if m4_get(1, M4K_CODEC) != M4C_AAC
     ret 0
   end
-  if aac_config(m4_get(1, T_CFG), m4_get(1, T_CFGN)) == 0
+  if aac_config(m4_get(1, M4K_CFG), m4_get(1, M4K_CFGN)) == 0
     ret 0
   end
-  rate = s.u64[A_RATE]
-  ts = m4_get(1, T_TS)
-  ch = s.u64[A_CHCFG]
+  rate = s.u64[AAK_RATE]
+  ts = m4_get(1, M4K_TS)
+  ch = s.u64[AAK_CHCFG]
   if ch == 0
-    ch = imax(m4_get(1, T_CH), 1)
+    ch = imax(m4_get(1, M4K_CH), 1)
   end
   if ch == 7
     ch = 8
@@ -1384,48 +1384,48 @@ fn m4a_open -> i64
   sn_set(SN_SRCCH, ch)
   sn_set(SN_CHN, imin(ch, 2))
   sn_set(SN_BITS, 16)
-  skip = m4_get(1, T_SKIP) * rate / ts
-  s.u64[A_SKIP] = skip
-  tot = m4_get(1, T_TOTAL) * rate / ts - skip
+  skip = m4_get(1, M4K_SKIP) * rate / ts
+  s.u64[AAK_SKIP] = skip
+  tot = m4_get(1, M4K_TOTAL) * rate / ts - skip
   sn_set(SN_TOTAL, imax(tot, 0))
-  s.u64[A_NEXT] = 0
-  s.u64[A_DROP] = skip
-  s.u64[A_POS] = 0
+  s.u64[AAK_NEXT] = 0
+  s.u64[AAK_DROP] = skip
+  s.u64[AAK_POS] = 0
   ret 1
 endfn
 
 fn m4a_next -> i64
   s = static AAS
-  n = m4_get(1, T_N)
+  n = m4_get(1, M4K_N)
   chn = sn_get(SN_CHN)
   tot = sn_get(SN_TOTAL)
   for turn 0 64
-    i = s.u64[A_NEXT]
+    i = s.u64[AAK_NEXT]
     if i >= n
       ret 0
     end
-    if s.u64[A_POS] >= tot
+    if s.u64[AAK_POS] >= tot
       ret 0
     end
-    s.u64[A_NEXT] = i + 1
+    s.u64[AAK_NEXT] = i + 1
     got = 0
     if m4_at(1, i) != 0
-      got = aac_block(m4_get(1, C_OFF), m4_get(1, C_LEN))
+      got = aac_block(m4_get(1, M4P_OFF), m4_get(1, M4P_LEN))
     end
     if got == 0
       aa_silence()
-      s.u64[A_NCH] = 1
-      s.u64[A_LFE] = 0
+      s.u64[AAK_NCH] = 1
+      s.u64[AAK_LFE] = 0
     end
-    d = s.u64[A_DROP]
+    d = s.u64[AAK_DROP]
     if d >= 1024
-      s.u64[A_DROP] = d - 1024
+      s.u64[AAK_DROP] = d - 1024
     else
-      s.u64[A_DROP] = 0
-      k = imin(1024 - d, tot - s.u64[A_POS])
+      s.u64[AAK_DROP] = 0
+      k = imin(1024 - d, tot - s.u64[AAK_POS])
       aa_pcm(d, d + k, 0, chn)
-      s.u64[A_POS] = s.u64[A_POS] + k
-      sn_set(SN_AT, s.u64[A_POS])
+      s.u64[AAK_POS] = s.u64[AAK_POS] + k
+      sn_set(SN_AT, s.u64[AAK_POS])
       ret k
     end
   end
@@ -1434,9 +1434,9 @@ endfn
 
 fn m4a_seek f:i64 -> i64
   s = static AAS
-  skip = s.u64[A_SKIP]
+  skip = s.u64[AAK_SKIP]
   k = (f + skip) / 1024
-  k = clamp(k, 0, imax(m4_get(1, T_N) - 1, 0))
+  k = clamp(k, 0, imax(m4_get(1, M4K_N) - 1, 0))
   k0 = imax(k - 1, 0)
   at = k * 1024 - skip
   drop = (k - k0) * 1024
@@ -1444,9 +1444,9 @@ fn m4a_seek f:i64 -> i64
     drop += 0 - at
     at = 0
   end
-  s.u64[A_NEXT] = k0
-  s.u64[A_DROP] = drop
-  s.u64[A_POS] = at
+  s.u64[AAK_NEXT] = k0
+  s.u64[AAK_DROP] = drop
+  s.u64[AAK_POS] = at
   aa_silence()
   sn_set(SN_AT, at)
   ret at

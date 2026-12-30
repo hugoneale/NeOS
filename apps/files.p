@@ -222,6 +222,9 @@ fn files_media ino:i64 -> i64
   if name_ext(ino, 109, 112, 50) != 0
     ret 72
   end
+  if name_ext(ino, 109, 52, 97) != 0
+    ret 72
+  end
   if name_ext(ino, 109, 112, 103) != 0
     ret 73
   end

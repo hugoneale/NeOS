@@ -62,7 +62,13 @@ fn mus_is ino:i64 -> i64
   if dot == 0
     ret 0
   end
-  ; mp3 mp2 mp1 mpa wav wave flac ogg oga
+  ; mp3 mp2 mp1 mpa wav wave flac ogg oga m4a m4b
+  if e == 0x6d3461
+    ret 1
+  end
+  if e == 0x6d3462
+    ret 1
+  end
   if e == 0x6d7033
     ret 1
   end

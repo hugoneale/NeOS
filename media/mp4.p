@@ -4,10 +4,10 @@
 ; sound) are packed into chunks, how long each lasts and which pictures stand alone. The tables are copied into M4T as they are, so that
 ; a sample is found without reading the file again: 16 MiB, which holds a film of many hours; a file with more is refused.
 ;   k = mp4_open size        1 when the file is one this reads and holds a track. Then for track t (0 the pictures, 1 the sound):
-;   m4_get(t, T_HAVE)        1 when there is such a track; T_CODEC says what it is (M4C_AVC, M4C_AAC, M4C_MP3), T_N how many samples,
-;                            T_TS ticks of its clock in a second, T_CFG and T_CFGN where the decoder's settings lie in the file
-;   m4_at(t, i)              sample i: then C_OFF and C_LEN (where it lies), C_DTS (when it is worked out), C_CTO (how much later it is
-;                            shown) and C_KEY (it stands alone); 0 when there is no such sample or it lies outside the file
+;   m4_get(t, M4K_HAVE)        1 when there is such a track; M4K_CODEC says what it is (M4C_AVC, M4C_AAC, M4C_MP3), M4K_N how many samples,
+;                            M4K_TS ticks of its clock in a second, M4K_CFG and M4K_CFGN where the decoder's settings lie in the file
+;   m4_at(t, i)              sample i: then M4P_OFF and M4P_LEN (where it lies), M4P_DTS (when it is worked out), M4P_CTO (how much later it is
+;                            shown) and M4P_KEY (it stands alone); 0 when there is no such sample or it lies outside the file
 ;   m4_find(t, time)         the sample that is being worked out at this time of the track's clock
 ;   m4_key(t, i)             the last sample at or before i that stands alone
 ; Every number a file gives is checked against the file and the tables before it is used.
@@ -22,50 +22,50 @@ const M4C_AVC 1
 const M4C_AAC 2
 const M4C_MP3 3
 ; a track is 96 numbers from 32 + t * 96
-const T_HAVE 0
-const T_TS 1
-const T_DUR 2
-const T_N 3
-const T_STSZ 4       ; where in M4T the sizes are; T_FIX when all are the same
-const T_FIX 5
-const T_STCO 6       ; where the chunks begin, T_NCH of them, 4 bytes each or 8 (T_CO64)
-const T_NCH 7
-const T_CO64 8
-const T_STSC 9       ; runs of chunks with the same number of samples
-const T_NSC 10
-const T_STTS 11      ; runs of samples that last the same
-const T_NTT 12
-const T_CTTS 13      ; runs of samples shown the same time later
-const T_NCT 14
-const T_STSS 15      ; the samples that stand alone; without the table (T_HASSS 0) all do
-const T_NSS 16
-const T_HASSS 17
-const T_CFG 18
-const T_CFGN 19
-const T_W 20
-const T_H 21
-const T_CH 22
-const T_RATE 23
-const T_SKIP 24      ; ticks of the track's clock to leave out at its start (an edit list)
-const T_CODEC 25
-const T_CTV1 26      ; the times later are signed
-const T_TOTAL 27     ; ticks all its samples last
+const M4K_HAVE 0
+const M4K_TS 1
+const M4K_DUR 2
+const M4K_N 3
+const M4K_STSZ 4       ; where in M4T the sizes are; M4K_FIX when all are the same
+const M4K_FIX 5
+const M4K_STCO 6       ; where the chunks begin, M4K_NCH of them, 4 bytes each or 8 (M4K_CO64)
+const M4K_NCH 7
+const M4K_CO64 8
+const M4K_STSC 9       ; runs of chunks with the same number of samples
+const M4K_NSC 10
+const M4K_STTS 11      ; runs of samples that last the same
+const M4K_NTT 12
+const M4K_CTTS 13      ; runs of samples shown the same time later
+const M4K_NCT 14
+const M4K_STSS 15      ; the samples that stand alone; without the table (M4K_HASSS 0) all do
+const M4K_NSS 16
+const M4K_HASSS 17
+const M4K_CFG 18
+const M4K_CFGN 19
+const M4K_W 20
+const M4K_H 21
+const M4K_CH 22
+const M4K_RATE 23
+const M4K_SKIP 24      ; ticks of the track's clock to leave out at its start (an edit list)
+const M4K_CODEC 25
+const M4K_CTV1 26      ; the times later are signed
+const M4K_TOTAL 27     ; ticks all its samples last
 ; where the track is
-const C_I 32
-const C_CH 33
-const C_SC 34
-const C_FIRST 35
-const C_OFF 36
-const C_LEN 37
-const C_TI 38
-const C_TK 39
-const C_DTS 40
-const C_CI 41
-const C_CK 42
-const C_CTO 43
-const C_KEY 44
-const C_SPC 45       ; samples in each chunk of the run, and the chunk the next run begins with
-const C_NEXTFC 46
+const M4P_I 32
+const M4P_CH 33
+const M4P_SC 34
+const M4P_FIRST 35
+const M4P_OFF 36
+const M4P_LEN 37
+const M4P_TI 38
+const M4P_TK 39
+const M4P_DTS 40
+const M4P_CI 41
+const M4P_CK 42
+const M4P_CTO 43
+const M4P_KEY 44
+const M4P_SPC 45       ; samples in each chunk of the run, and the chunk the next run begins with
+const M4P_NEXTFC 46
 
 fn m4_g i:i64 -> i64
   s = static M4S
@@ -226,7 +226,7 @@ fn m4_esds t:i64 p:i64 lim:i64
   if oti == 0x6b
     c = M4C_MP3
   end
-  m4_set(t, T_CODEC, c)
+  m4_set(t, M4K_CODEC, c)
   if q + 2 > ee
     ret
   end
@@ -238,8 +238,8 @@ fn m4_esds t:i64 p:i64 lim:i64
   if q + n > ee
     ret
   end
-  m4_set(t, T_CFG, q)
-  m4_set(t, T_CFGN, n)
+  m4_set(t, M4K_CFG, q)
+  m4_set(t, M4K_CFGN, n)
 endfn
 
 ; one track: [p, lim) is the body of its `trak` box
@@ -265,7 +265,7 @@ fn m4_trak p:i64 lim:i64
   if t < 0
     ret
   end
-  if m4_get(t, T_HAVE) != 0
+  if m4_get(t, M4K_HAVE) != 0
     ret
   end
   for i 0 96
@@ -276,13 +276,13 @@ fn m4_trak p:i64 lim:i64
     ret
   end
   if sn_u8(h) == 1
-    m4_set(t, T_TS, sn_be(h + 20, 4))
-    m4_set(t, T_DUR, sn_be(h + 24, 8))
+    m4_set(t, M4K_TS, sn_be(h + 20, 4))
+    m4_set(t, M4K_DUR, sn_be(h + 24, 8))
   else
-    m4_set(t, T_TS, sn_be(h + 12, 4))
-    m4_set(t, T_DUR, sn_be(h + 16, 4))
+    m4_set(t, M4K_TS, sn_be(h + 12, 4))
+    m4_set(t, M4K_DUR, sn_be(h + 16, 4))
   end
-  if m4_get(t, T_TS) == 0
+  if m4_get(t, M4K_TS) == 0
     ret
   end
   mi = m4_child(md, mde, 0x6d696e66)
@@ -313,8 +313,8 @@ fn m4_trak p:i64 lim:i64
   end
   fmt = sn_be(en + 4, 4)
   if t == 0
-    m4_set(t, T_W, sn_be(en + 32, 2))
-    m4_set(t, T_H, sn_be(en + 34, 2))
+    m4_set(t, M4K_W, sn_be(en + 32, 2))
+    m4_set(t, M4K_H, sn_be(en + 34, 2))
     ok = 0
     if fmt == 0x61766331
       ok = 1
@@ -325,14 +325,14 @@ fn m4_trak p:i64 lim:i64
     if ok != 0
       c = m4_child(en + 86, ene, 0x61766343)
       if c != 0
-        m4_set(t, T_CODEC, M4C_AVC)
-        m4_set(t, T_CFG, c)
-        m4_set(t, T_CFGN, s.u64[M4_BLEN])
+        m4_set(t, M4K_CODEC, M4C_AVC)
+        m4_set(t, M4K_CFG, c)
+        m4_set(t, M4K_CFGN, s.u64[M4_BLEN])
       end
     end
   else
-    m4_set(t, T_CH, sn_be(en + 24, 2))
-    m4_set(t, T_RATE, sn_be(en + 32, 2))
+    m4_set(t, M4K_CH, sn_be(en + 24, 2))
+    m4_set(t, M4K_RATE, sn_be(en + 32, 2))
     ver = sn_be(en + 16, 2)
     q = en + 36
     if ver == 1
@@ -345,15 +345,15 @@ fn m4_trak p:i64 lim:i64
       m4_esds(t, q, ene)
     end
     if fmt == 0x2e6d7033
-      m4_set(t, T_CODEC, M4C_MP3)
+      m4_set(t, M4K_CODEC, M4C_MP3)
     end
   end
   ; ---- the tables
   b = m4_child(st, ste, 0x7374737a)
   if b != 0
-    m4_set(t, T_FIX, sn_be(b + 4, 4))
+    m4_set(t, M4K_FIX, sn_be(b + 4, 4))
     n = sn_be(b + 8, 4)
-    if m4_get(t, T_FIX) == 0
+    if m4_get(t, M4K_FIX) == 0
       if n * 4 + 12 > s.u64[M4_BLEN]
         ret
       end
@@ -361,9 +361,9 @@ fn m4_trak p:i64 lim:i64
       if o < 0
         ret
       end
-      m4_set(t, T_STSZ, o)
+      m4_set(t, M4K_STSZ, o)
     end
-    m4_set(t, T_N, n)
+    m4_set(t, M4K_N, n)
   end
   b = m4_child(st, ste, 0x7374636f)
   if b != 0
@@ -375,8 +375,8 @@ fn m4_trak p:i64 lim:i64
     if o < 0
       ret
     end
-    m4_set(t, T_STCO, o)
-    m4_set(t, T_NCH, n)
+    m4_set(t, M4K_STCO, o)
+    m4_set(t, M4K_NCH, n)
   else
     b = m4_child(st, ste, 0x636f3634)
     if b == 0
@@ -390,9 +390,9 @@ fn m4_trak p:i64 lim:i64
     if o < 0
       ret
     end
-    m4_set(t, T_STCO, o)
-    m4_set(t, T_NCH, n)
-    m4_set(t, T_CO64, 1)
+    m4_set(t, M4K_STCO, o)
+    m4_set(t, M4K_NCH, n)
+    m4_set(t, M4K_CO64, 1)
   end
   b = m4_child(st, ste, 0x73747363)
   if b == 0
@@ -406,8 +406,8 @@ fn m4_trak p:i64 lim:i64
   if o < 0
     ret
   end
-  m4_set(t, T_STSC, o)
-  m4_set(t, T_NSC, n)
+  m4_set(t, M4K_STSC, o)
+  m4_set(t, M4K_NSC, n)
   b = m4_child(st, ste, 0x73747473)
   if b == 0
     ret
@@ -420,22 +420,22 @@ fn m4_trak p:i64 lim:i64
   if o < 0
     ret
   end
-  m4_set(t, T_STTS, o)
-  m4_set(t, T_NTT, n)
+  m4_set(t, M4K_STTS, o)
+  m4_set(t, M4K_NTT, n)
   tot = 0
   for i 0 n
     tot += m4_t32(o + i * 8) * m4_t32(o + i * 8 + 4)
   end
-  m4_set(t, T_TOTAL, tot)
+  m4_set(t, M4K_TOTAL, tot)
   b = m4_child(st, ste, 0x63747473)
   if b != 0
     n = sn_be(b + 4, 4)
     if n * 8 + 8 <= s.u64[M4_BLEN]
       o = m4_keep(b + 8, n * 8)
       if o >= 0
-        m4_set(t, T_CTTS, o)
-        m4_set(t, T_NCT, n)
-        m4_set(t, T_CTV1, sn_u8(b))
+        m4_set(t, M4K_CTTS, o)
+        m4_set(t, M4K_NCT, n)
+        m4_set(t, M4K_CTV1, sn_u8(b))
       end
     end
   end
@@ -445,9 +445,9 @@ fn m4_trak p:i64 lim:i64
     if n * 4 + 8 <= s.u64[M4_BLEN]
       o = m4_keep(b + 8, n * 4)
       if o >= 0
-        m4_set(t, T_STSS, o)
-        m4_set(t, T_NSS, n)
-        m4_set(t, T_HASSS, 1)
+        m4_set(t, M4K_STSS, o)
+        m4_set(t, M4K_NSS, n)
+        m4_set(t, M4K_HASSS, 1)
       end
     end
   end
@@ -472,26 +472,26 @@ fn m4_trak p:i64 lim:i64
           q += 12
         end
         if mt >= 0
-          m4_set(t, T_SKIP, imin(mt, m4_get(t, T_TOTAL)))
+          m4_set(t, M4K_SKIP, imin(mt, m4_get(t, M4K_TOTAL)))
           break
         end
       end
     end
   end
-  if m4_get(t, T_CODEC) == 0
+  if m4_get(t, M4K_CODEC) == 0
     ret
   end
-  if m4_get(t, T_N) == 0
+  if m4_get(t, M4K_N) == 0
     ret
   end
-  if m4_get(t, T_NCH) == 0
+  if m4_get(t, M4K_NCH) == 0
     ret
   end
-  if m4_get(t, T_NSC) == 0
+  if m4_get(t, M4K_NSC) == 0
     ret
   end
-  m4_set(t, C_I, 0 - 1)
-  m4_set(t, T_HAVE, 1)
+  m4_set(t, M4P_I, 0 - 1)
+  m4_set(t, M4K_HAVE, 1)
 endfn
 
 ; one name of a song (moov / udta / meta / ilst): the item of this kind becomes tag tg, or the cover picture when tg is 3
@@ -569,7 +569,7 @@ fn mp4_open size:i64 -> i64
     m4_trak(b, b + n)
     p = b + n
   end
-  if m4_get(0, T_HAVE) + m4_get(1, T_HAVE) == 0
+  if m4_get(0, M4K_HAVE) + m4_get(1, M4K_HAVE) == 0
     ret 0
   end
   u = m4_child(mv, mve, 0x75647461)
@@ -591,16 +591,16 @@ fn mp4_open size:i64 -> i64
 endfn
 
 fn m4_size t:i64 i:i64 -> i64
-  f = m4_get(t, T_FIX)
+  f = m4_get(t, M4K_FIX)
   if f != 0
     ret f
   end
-  ret m4_t32(m4_get(t, T_STSZ) + i * 4)
+  ret m4_t32(m4_get(t, M4K_STSZ) + i * 4)
 endfn
 
 fn m4_chunk t:i64 c:i64 -> i64
-  o = m4_get(t, T_STCO)
-  if m4_get(t, T_CO64) != 0
+  o = m4_get(t, M4K_STCO)
+  if m4_get(t, M4K_CO64) != 0
     ret (m4_t32(o + c * 8) << 32) | m4_t32(o + c * 8 + 4)
   end
   ret m4_t32(o + c * 4)
@@ -608,25 +608,25 @@ endfn
 
 ; the run of chunks e: how many samples each holds and where the next run begins
 fn m4_run t:i64 e:i64
-  o = m4_get(t, T_STSC) + e * 12
-  nch = m4_get(t, T_NCH)
-  m4_set(t, C_SC, e)
-  m4_set(t, C_SPC, m4_t32(o + 4))
+  o = m4_get(t, M4K_STSC) + e * 12
+  nch = m4_get(t, M4K_NCH)
+  m4_set(t, M4P_SC, e)
+  m4_set(t, M4P_SPC, m4_t32(o + 4))
   nx = nch
-  if e + 1 < m4_get(t, T_NSC)
+  if e + 1 < m4_get(t, M4K_NSC)
     nx = imin(m4_t32(o + 12) - 1, nch)
   end
-  m4_set(t, C_NEXTFC, nx)
+  m4_set(t, M4P_NEXTFC, nx)
 endfn
 
 ; does sample i stand alone
 fn m4_iskey t:i64 i:i64 -> i64
-  if m4_get(t, T_HASSS) == 0
+  if m4_get(t, M4K_HASSS) == 0
     ret 1
   end
-  o = m4_get(t, T_STSS)
+  o = m4_get(t, M4K_STSS)
   lo = 0
-  hi = m4_get(t, T_NSS)
+  hi = m4_get(t, M4K_NSS)
   while lo < hi
     m = (lo + hi) / 2
     v = m4_t32(o + m * 4) - 1
@@ -643,12 +643,12 @@ fn m4_iskey t:i64 i:i64 -> i64
 endfn
 
 fn m4_key t:i64 i:i64 -> i64
-  if m4_get(t, T_HASSS) == 0
+  if m4_get(t, M4K_HASSS) == 0
     ret i
   end
-  o = m4_get(t, T_STSS)
+  o = m4_get(t, M4K_STSS)
   lo = 0
-  hi = m4_get(t, T_NSS)
+  hi = m4_get(t, M4K_NSS)
   best = 0
   while lo < hi
     m = (lo + hi) / 2
@@ -665,7 +665,7 @@ endfn
 
 ; the signed time a sample is shown after it is worked out
 fn m4_cto t:i64 e:i64 -> i64
-  v = m4_t32(m4_get(t, T_CTTS) + e * 8 + 4)
+  v = m4_t32(m4_get(t, M4K_CTTS) + e * 8 + 4)
   if v >= 0x80000000
     v -= 0x100000000
   end
@@ -674,96 +674,96 @@ endfn
 
 fn m4_done t:i64 i:i64 -> i64
   n = m4_size(t, i)
-  off = m4_get(t, C_OFF)
-  m4_set(t, C_LEN, n)
-  m4_set(t, C_I, i)
-  m4_set(t, C_KEY, m4_iskey(t, i))
+  off = m4_get(t, M4P_OFF)
+  m4_set(t, M4P_LEN, n)
+  m4_set(t, M4P_I, i)
+  m4_set(t, M4P_KEY, m4_iskey(t, i))
   if off + n > m4_g(M4_SIZE)
-    m4_set(t, C_I, 0 - 1)
+    m4_set(t, M4P_I, 0 - 1)
     ret 0
   end
   ret 1
 endfn
 
 fn m4_at t:i64 i:i64 -> i64
-  if m4_get(t, T_HAVE) == 0
+  if m4_get(t, M4K_HAVE) == 0
     ret 0
   end
   if i < 0
     ret 0
   end
-  if i >= m4_get(t, T_N)
+  if i >= m4_get(t, M4K_N)
     ret 0
   end
-  cur = m4_get(t, C_I)
+  cur = m4_get(t, M4P_I)
   if i == cur
     ret 1
   end
-  ntt = m4_get(t, T_NTT)
-  nct = m4_get(t, T_NCT)
-  stts = m4_get(t, T_STTS)
-  ctts = m4_get(t, T_CTTS)
+  ntt = m4_get(t, M4K_NTT)
+  nct = m4_get(t, M4K_NCT)
+  stts = m4_get(t, M4K_STTS)
+  ctts = m4_get(t, M4K_CTTS)
   if cur >= 0
     if i == cur + 1
       ; ---- the next one
-      if i - m4_get(t, C_FIRST) >= m4_get(t, C_SPC)
-        c = m4_get(t, C_CH) + 1
-        if c >= m4_get(t, T_NCH)
-          m4_set(t, C_I, 0 - 1)
+      if i - m4_get(t, M4P_FIRST) >= m4_get(t, M4P_SPC)
+        c = m4_get(t, M4P_CH) + 1
+        if c >= m4_get(t, M4K_NCH)
+          m4_set(t, M4P_I, 0 - 1)
           ret 0
         end
-        if c >= m4_get(t, C_NEXTFC)
-          m4_run(t, m4_get(t, C_SC) + 1)
-          if m4_get(t, C_SPC) == 0
-            m4_set(t, C_I, 0 - 1)
+        if c >= m4_get(t, M4P_NEXTFC)
+          m4_run(t, m4_get(t, M4P_SC) + 1)
+          if m4_get(t, M4P_SPC) == 0
+            m4_set(t, M4P_I, 0 - 1)
             ret 0
           end
         end
-        m4_set(t, C_CH, c)
-        m4_set(t, C_FIRST, i)
-        m4_set(t, C_OFF, m4_chunk(t, c))
+        m4_set(t, M4P_CH, c)
+        m4_set(t, M4P_FIRST, i)
+        m4_set(t, M4P_OFF, m4_chunk(t, c))
       else
-        m4_set(t, C_OFF, m4_get(t, C_OFF) + m4_get(t, C_LEN))
+        m4_set(t, M4P_OFF, m4_get(t, M4P_OFF) + m4_get(t, M4P_LEN))
       end
-      e = m4_get(t, C_TI)
+      e = m4_get(t, M4P_TI)
       if e < ntt
-        m4_set(t, C_DTS, m4_get(t, C_DTS) + m4_t32(stts + e * 8 + 4))
-        k = m4_get(t, C_TK) + 1
+        m4_set(t, M4P_DTS, m4_get(t, M4P_DTS) + m4_t32(stts + e * 8 + 4))
+        k = m4_get(t, M4P_TK) + 1
         if k >= m4_t32(stts + e * 8)
           k = 0
           e += 1
         end
-        m4_set(t, C_TK, k)
-        m4_set(t, C_TI, e)
+        m4_set(t, M4P_TK, k)
+        m4_set(t, M4P_TI, e)
       end
-      e = m4_get(t, C_CI)
+      e = m4_get(t, M4P_CI)
       if e < nct
-        k = m4_get(t, C_CK) + 1
+        k = m4_get(t, M4P_CK) + 1
         if k >= m4_t32(ctts + e * 8)
           k = 0
           e += 1
         end
-        m4_set(t, C_CK, k)
-        m4_set(t, C_CI, e)
+        m4_set(t, M4P_CK, k)
+        m4_set(t, M4P_CI, e)
       end
-      m4_set(t, C_CTO, 0)
+      m4_set(t, M4P_CTO, 0)
       if e < nct
-        m4_set(t, C_CTO, m4_cto(t, e))
+        m4_set(t, M4P_CTO, m4_cto(t, e))
       end
       ret m4_done(t, i)
     end
   end
   ; ---- from the tables
-  m4_set(t, C_I, 0 - 1)
-  nsc = m4_get(t, T_NSC)
-  nch = m4_get(t, T_NCH)
+  m4_set(t, M4P_I, 0 - 1)
+  nsc = m4_get(t, M4K_NSC)
+  nch = m4_get(t, M4K_NCH)
   acc = 0
   found = 0
   for e 0 nsc
     m4_run(t, e)
-    spc = m4_get(t, C_SPC)
-    fc = m4_t32(m4_get(t, T_STSC) + e * 12) - 1
-    nx = m4_get(t, C_NEXTFC)
+    spc = m4_get(t, M4P_SPC)
+    fc = m4_t32(m4_get(t, M4K_STSC) + e * 12) - 1
+    nx = m4_get(t, M4P_NEXTFC)
     if spc == 0
       break
     end
@@ -776,8 +776,8 @@ fn m4_at t:i64 i:i64 -> i64
     cnt = (nx - fc) * spc
     if i < acc + cnt
       k = (i - acc) / spc
-      m4_set(t, C_CH, fc + k)
-      m4_set(t, C_FIRST, acc + k * spc)
+      m4_set(t, M4P_CH, fc + k)
+      m4_set(t, M4P_FIRST, acc + k * spc)
       found = 1
       break
     end
@@ -786,12 +786,12 @@ fn m4_at t:i64 i:i64 -> i64
   if found == 0
     ret 0
   end
-  off = m4_chunk(t, m4_get(t, C_CH))
-  f = m4_get(t, C_FIRST)
+  off = m4_chunk(t, m4_get(t, M4P_CH))
+  f = m4_get(t, M4P_FIRST)
   for j f i
     off += m4_size(t, j)
   end
-  m4_set(t, C_OFF, off)
+  m4_set(t, M4P_OFF, off)
   dts = 0
   acc = 0
   e = 0
@@ -807,9 +807,9 @@ fn m4_at t:i64 i:i64 -> i64
     acc += cnt
     e += 1
   end
-  m4_set(t, C_TI, e)
-  m4_set(t, C_TK, k)
-  m4_set(t, C_DTS, dts)
+  m4_set(t, M4P_TI, e)
+  m4_set(t, M4P_TK, k)
+  m4_set(t, M4P_DTS, dts)
   acc = 0
   e = 0
   k = 0
@@ -822,19 +822,19 @@ fn m4_at t:i64 i:i64 -> i64
     acc += cnt
     e += 1
   end
-  m4_set(t, C_CI, e)
-  m4_set(t, C_CK, k)
-  m4_set(t, C_CTO, 0)
+  m4_set(t, M4P_CI, e)
+  m4_set(t, M4P_CK, k)
+  m4_set(t, M4P_CTO, 0)
   if e < nct
-    m4_set(t, C_CTO, m4_cto(t, e))
+    m4_set(t, M4P_CTO, m4_cto(t, e))
   end
   ret m4_done(t, i)
 endfn
 
 fn m4_find t:i64 time:i64 -> i64
-  ntt = m4_get(t, T_NTT)
-  stts = m4_get(t, T_STTS)
-  n = m4_get(t, T_N)
+  ntt = m4_get(t, M4K_NTT)
+  stts = m4_get(t, M4K_STTS)
+  n = m4_get(t, M4K_N)
   acc = 0
   dts = 0
   for e 0 ntt

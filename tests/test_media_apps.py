@@ -115,6 +115,12 @@ check(r['cur11'] == 1 and r['st11'] == 1, 'the arrows walk the list and Enter pl
 check(r['cur12'] == 0, 'a click on a row plays that song')
 check(r['shuf'] == 1, 'S turns on playing in any order')
 
+m4a = ff('s.m4a', tone(440, 2) + ['-ar', '16000', '-ac', '1', '-c:a', 'aac', '-b:a', '24k'])
+s = term(['mkdir Music', 'echo x > Music/a.m4a']); s.put(23, m4a)
+s.app('music').t(10).read('n', W, N, small).key(13).t(20).read('st', W, ST, small).read('kind', W, KIND, small).read('rate', W, RATE, [16000, 44100]).read('t', W, T10, range(0, 60))
+r, _ = s.go()
+check(r['n'] == 1 and r['st'] == 1 and r['kind'] == 5 and r['rate'] == 16000 and r['t'] is not None and r['t'] >= 5, 'an .m4a song (AAC) is listed and plays')
+
 # ------------------------------------------------------------------ Video
 film = ff('f.mpg', ['-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=25:duration=4'] + tone(440, 4) + ['-c:v', 'mpeg1video', '-b:v', '150k', '-c:a', 'mp2', '-b:a', '32k', '-ar', '22050', '-ac', '1', '-f', 'mpeg'])
 silent = ff('g.m1v', ['-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25:duration=2', '-c:v', 'mpeg1video', '-b:v', '100k', '-f', 'mpeg1video'])

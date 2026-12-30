@@ -145,7 +145,7 @@ def lower(text):
 def build():
     src = HEAD
     parts = ''
-    for f in ('snd.p', 'flac.p', 'mp3tab.p', 'mp3.p', 'vorbistab.p', 'vorbis.p', 'mpgtab.p', 'mpg.p'):
+    for f in ('snd.p', 'flac.p', 'mp3tab.p', 'mp3.p', 'vorbistab.p', 'vorbis.p', 'mp4.p', 'aactab.p', 'aac.p', 'mpgtab.p', 'mpg.p'):
         t = open(os.path.join(ROOT, 'media', f)).read()
         if f.endswith('tab.p'): src += t
         else: parts += t

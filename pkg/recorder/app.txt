@@ -8,6 +8,6 @@ prefix rec
 rights fr,fw,sn
 folder /home/neo
 tick 1
-raw media/mp3tab.p media/vorbistab.p media/mpgtab.p
-uses media/snd.p media/flac.p media/mp3.p media/vorbis.p media/mpg.p media/play.p
+raw media/mp3tab.p media/vorbistab.p media/mpgtab.p media/aactab.p
+uses media/snd.p media/flac.p media/mp3.p media/vorbis.p media/mp4.p media/aac.p media/mpg.p media/play.p
 prog media/playprog.p
