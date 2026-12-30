@@ -4,6 +4,11 @@ All of it is P-Type, built by the self-hosted `pc` with no C, assembler or linke
 `kernel/pci.p`, `xhci.p`, `hid.p`, `usb.p`, `usbms.p`, `ktest4.p`, plus two generators (`gen_usb.py` for the HID usage
 to scan code table and the sample descriptors, and `strings_usb.txt`, which `gen.py` merges into the string table).
 
+In the desktop's image these drivers do not run in the kernel: the same sources are built as a process of their own,
+`svc/usb.p`, which the kernel loads as a module when there is an xHCI controller and starts again when it ends
+([SERVICES.md](SERVICES.md), section USB). The kernel keeps the input rings (`kernel/input.p`) and the table of drives
+(`kernel/usbcli.p`). In the kernel of the tests and in the installer they run inside, as described here.
+
 | file | what |
 |---|---|
 | `kernel/pci.p` | PCI configuration space (ports 0xcf8/0xcfc), bus 0-7 scan with multifunction devices, table of found functions, BAR size and 64-bit base, `pci_find class`, `pci_enable` |

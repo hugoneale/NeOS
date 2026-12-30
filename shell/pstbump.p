@@ -72,10 +72,21 @@ const SYS_SVCR 28
 const SYS_SVCKILL 29
 ; the disk service, the same two values; SYS_SVCKILL 2 ends this one. The files service shares them: its state is in bits 8 to
 ; 15 of SYS_DSKS, how often it was started again in bits 16 to 31 of SYS_DSKR, and SYS_SVCKILL 3 ends it
-; the network's driver as a module (kernel/mod.p): 0 there is none, 1 known and out, 2 loaded, 3 out because this machine has no
-; adapter. An app sets SYS_MODCMD to 1 to take it out and 2 to load it; then 10 and what came of it (0 done, 1 refused)
+; the drivers that are modules (kernel/mod.p), four bits each: the network's in bits 0 to 3, the sound card's in 4 to 7, USB's in
+; 8 to 11. 0 there is none, 1 known and out, 2 loaded, 3 out because this machine has no such device, 4 loaded and not to be taken
+; out, because NeOS runs from a drive it holds. An app sets SYS_MODCMD to 1 to take one out and 2 to load it, plus 16 for the
+; sound card's and 32 for USB's; then 10 and what came of it (0 done, 1 refused)
 const SYS_MODS 36
 const SYS_MODCMD 37
+; the drive and this PC's TPM (boot/main.p nes_tpm_*): 0 no TPM that can be used, 1 there is one and it is not used, 2 the drive is tied to
+; it, 3 it will be at the next start, 4 it will not be any more from the next start on, 5 the TPM did not take it. An app sets
+; SYS_TPMGO to 1 to have it tied, 2 to have it undone
+const SYS_TPM 38
+const SYS_TPMGO 39
+; the sound service and the USB service, as SYS_SVCS and SYS_SVCR: the state in bits 0 to 7 (sound) and 8 to 15 (USB), how often
+; each was started again in bits 0 to 15 and 16 to 31. SYS_SVCKILL 4 ends the sound service, 5 the USB service
+const SYS_XSVS 42
+const SYS_XSVR 43
 const SYS_DSKS 30
 const SYS_DSKR 31
 ; a page from the web (boot/web.p): an app writes the address into SYSW (bytes 0 to 249, its length in word 32) and sets
@@ -90,16 +101,16 @@ const SYS_BATST 34
 const SYS_BATMIN 35
 ; what could not be written to the drive (shell/persist.p): bit 0 files of yours, bit 1 settings, the account or the paired devices,
 ; bit 2 and the drive is full. 0 when everything is saved. SYS_SAVEHELD is 1 once shutting down was held back to say so
-const SYS_SAVE 38
-const SYS_SAVEHELD 39
+const SYS_SAVE 44
+const SYS_SAVEHELD 45
 ; the snapshot of the home folder (shell/persist.p): an app sets SYS_SNAP to 1 to take one now, 2 to have it put back at the next
 ; start, 3 to call that off; then ten times that, 10 and what came of it (0 done, 1 could not be written, 2 no snapshot). When the one there is was
 ; taken (rtc_now, 0: none) and how many files it holds. SYS_SNAPBACK: 0, or after a start that put files back 1 + how many, or -1
 ; when that was asked for and there was no snapshot
-const SYS_SNAP 40
-const SYS_SNAPAT 41
-const SYS_SNAPN 42
-const SYS_SNAPBACK 43
+const SYS_SNAP 46
+const SYS_SNAPAT 47
+const SYS_SNAPN 48
+const SYS_SNAPBACK 49
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512

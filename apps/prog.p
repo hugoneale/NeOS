@@ -47,9 +47,10 @@ const UL_FICON 18
 const UL_FACE 19
 const UA_AGAIN 1
 const UA_CLOSE 2
-; per window 16 words; then what happened to it and is not sent yet: 32 events of 4 words; then its list
+; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
+; program starts or is busy is not lost; then its list
 static UAT 2048
-static UAQ 16384
+static UAQ 65536
 static UAL 1048576
 ; what the shell wants of process p: 1 to end, its window is gone; 2 to fault
 static UAK 256
@@ -121,14 +122,14 @@ fn ua_crash win:i64 -> i64
   ret 1
 endfn
 
-; note something for the program; when it lets 32 pile up the newest are dropped
+; note something for the program; when it lets 128 pile up the newest are dropped
 fn ua_event win:i64 kind:i64 a:i64 b:i64 c:i64
   h = ua_get(win, UA_EH)
-  if h - ua_get(win, UA_ET) >= 32
+  if h - ua_get(win, UA_ET) >= 128
     ret
   end
   q = static UAQ
-  i = win * 128 + (h & 31) * 4
+  i = win * 512 + (h & 127) * 4
   q.u64[i] = kind
   q.u64[i + 1] = a
   q.u64[i + 2] = b

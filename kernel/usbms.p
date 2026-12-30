@@ -110,7 +110,8 @@ fn ms_bot u:i64 cb0:i64 cb1:i64 dpa:i64 len:i64 dl:i64 -> i64 !hw
   tag = add tag 1
   tag = and tag 0xffffffff
   call ug_set 2 tag
-  w = phys buf 64
+  bufv = call dma_va buf
+  w = phys bufv 64
   for i 0 8
     st64 w i 0
   end
@@ -297,6 +298,7 @@ endfn
 
 ; what 512 bytes add up to: enough to tell one drive's first sector from another's
 fn ums_sum pa:i64 -> i64 !hw
+  pa = call dma_va pa
   w = phys pa 512
   h = 0x4e654f53
   for i 0 64
@@ -464,7 +466,8 @@ fn ums_lun_up u:i64 lun:i64 tries:i64 -> i64 !hw
   cb = shl 192 32
   cb = or cb 0x3f0000
   cb = or cb 0x1a
-  w = phys dp 8
+  dpv = call dma_va dp
+  w = phys dpv 8
   st64 w 0 0
   r = call ms_cmd u cb 0 dp 192 dl
   if eq r 0
@@ -537,7 +540,8 @@ fn usbms_init u:i64 !hw
     dl = or dl 1
     cb = shl 36 32
     cb = or cb 0x12
-    w = phys dp 8
+    dpv = call dma_va dp
+    w = phys dpv 8
     st64 w 0 0
     r = call ms_cmd u cb 0 dp 36 dl
     ty = 0
@@ -665,7 +669,8 @@ fn ums_is_disc i:i64 -> i64 !hw
   x = 0
   if eq r 0
     dp = call xd_get u 28
-    w = phys dp 8
+    dpv = call dma_va dp
+    w = phys dpv 8
     x = ld64 w 0
     x = shr x 8
     x = and x 0xffffffffff
@@ -745,7 +750,8 @@ fn ublk_chunk iw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
       dp = call xd_get u 28
       r = 9
       if ne dp 0
-        fw = phys dp 4096
+        dpv = call dma_va dp
+        fw = phys dpv 4096
         if ne wr 0
           for k 0 nw
             j = add off k
@@ -834,9 +840,9 @@ fn ublk_chunk iw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
       ; waits for the drive instead of failing
       call usb_unlock
       if eq r 5
-        call sched_sleep 2
+        call ublk_pause 2
       else
-        call sched_sleep 30
+        call ublk_pause 30
       end
       call usb_lock
     else
@@ -854,7 +860,7 @@ fn ublk_chunk iw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
         ret -19
       end
       call usb_unlock
-      call sched_sleep 10
+      call ublk_pause 10
       slept = add slept 10
       call usb_lock
     end
@@ -974,7 +980,8 @@ fn usb_blk_io wr:i64 lba:i64 n:i64 pa:i64 -> i64 !hw
       call usb_lock
       dp = call xd_get u 28
       a = phys pa len
-      f = phys dp 4096
+      dpv = call dma_va dp
+      f = phys dpv 4096
       if ne wr 0
         for k 0 len
           c = ld8 a k

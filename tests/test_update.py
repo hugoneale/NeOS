@@ -93,7 +93,7 @@ def main():
         before = slots(img, t); st0 = said()
         q = sl.Disk(img, two)
         try:
-            desk(q, first=True); q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+            desk(q, first=True); q.terminal()
             for want, pkg, what in bad:
                 insert(stick, pkg); got = update(q); time.sleep(1)
                 same = slots(img, t) == before and said() == st0
@@ -117,7 +117,7 @@ def main():
         full = t + '/full.upd'; mkupdate.package(os.path.join(ROOT, 'build/inst/neos.bin'), now + 1, full); insert(stick, full)
         q = sl.Disk(img, two)
         try:
-            desk(q); q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+            desk(q); q.terminal()
             got = update(q); time.sleep(2)
         finally: q.close()
         st = sl.state(img, t)

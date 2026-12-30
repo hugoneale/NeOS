@@ -42,6 +42,11 @@ endfn
 ; append s as one or more lines (newlines and the 100-column edge split it)
 ; letters that fit in a line of this window
 fn term_cols win:i64 -> i64
+  ; window 0 is nobody's: what the desktop prints there for the Terminal's program (shell/deskcalls.p) is broken into lines by
+  ; that program, for the width of its own window
+  if win == 0
+    ret TCOLS
+  end
   ch = static TONE
   ch[0] = 77
   one = slice ch 0 1
@@ -283,6 +288,8 @@ fn term_tree win:i64 dir:i64 depth:i64
   end
 endfn
 
+; what cat shows of a file: its first 4000 bytes
+static TCAT 4096
 fn term_cat win:i64 ino:i64
   if vfs_kind(ino) == VKIND_DIR
     ret
@@ -291,7 +298,7 @@ fn term_cat win:i64 ino:i64
   if sz > 4000
     sz = 4000
   end
-  e = static EBUF
+  e = static TCAT
   s = slice e 0 sz
   n = afs_read(ino, 0, s, sz)
   t = slice e 0 n
@@ -803,9 +810,56 @@ endfn
 
 ; `fetch <address>` asks the system for a page over HTTPS: the network thread does the work (boot/web.p) and checks the server's
 ; certificate up to a root NeOS carries. `fetch` alone shows what came of it: the status and the start of the page's text.
+; The three below are where the Terminal and the system meet over a fetch. The Terminal's program asks the desktop for them
+; (prog/desk.txt), so each checks what it is handed.
+; the address goes to the system: 1 when it took it
+fn web_ask s:buf -> i64
+  u = sys_get(SYS_WEB)
+  if u == 1
+    ret 0
+  end
+  if u == 2
+    ret 0
+  end
+  n = len(s)
+  if n < 1
+    ret 0
+  end
+  if n > 250
+    ret 0
+  end
+  w = static SYSW
+  for i 0 n
+    w[i] = s[i]
+  end
+  w.u64[32] = n
+  sys_set(SYS_WEB, 1)
+  ret 1
+endfn
+
+; the number the server answered with
+fn web_code -> i64
+  w = static SYSW
+  ret w.u64[33]
+endfn
+
+; the start of the page's text into o; returns how much there is
+fn web_text o:buf -> i64
+  w = static SYSW
+  n = w.u64[35]
+  if n < 0
+    n = 0
+  end
+  n = imin(imin(n, 3584), len(o))
+  for i 0 n
+    o[i] = w[512 + i]
+  end
+  ret n
+endfn
+
+static TWEB 3584
 fn term_fetch win:i64 in:buf
   t = static TARGS
-  w = static SYSW
   u = sys_get(SYS_WEB)
   if t.u64[TA_N] > 1
     if sys_get(SYS_OK) == 0
@@ -826,11 +880,11 @@ fn term_fetch win:i64 in:buf
       term_say(win, AT_WEB_USAGE, 2)
       ret
     end
-    for i 0 n
-      w[i] = in[s0 + i]
+    a = slice in s0 n
+    if web_ask(a) == 0
+      term_say(win, AT_WEB_BUSY, 3)
+      ret
     end
-    w.u64[32] = n
-    sys_set(SYS_WEB, 1)
     term_say(win, AT_WEB_ASK, 3)
     ret
   end
@@ -842,20 +896,22 @@ fn term_fetch win:i64 in:buf
     term_say(win, AT_WEB_BUSY, 3)
     ret
   end
-  sys_set(SYS_WEB, 0)
   u = u - 10
   if u == 0
     o = static TNAME
-    n = uw_utoa(o, 0, w.u64[33])
+    n = uw_utoa(o, 0, web_code())
     s = slice o 0 n
     term_msg(win, AT_WEB_OK, s, 3)
-    tl = w.u64[35]
+    pg0 = static TWEB
+    tl = web_text(pg0)
     if tl > 0
-      pg = slice w 512 tl
+      pg = slice pg0 0 tl
       term_print(win, pg, 0)
     end
+    sys_set(SYS_WEB, 0)
     ret
   end
+  sys_set(SYS_WEB, 0)
   k = AT_WEB_R5
   if u == 1
     k = AT_WEB_R1
@@ -937,6 +993,16 @@ fn term_services win:i64 in:buf
         term_say(win, AT_SVC_FCRASH, 3)
         ret
       end
+      if in[targ_s(2)] == 115
+        sys_set(SYS_SVCKILL, 4)
+        term_say(win, AT_SVC_SCRASH, 3)
+        ret
+      end
+      if in[targ_s(2)] == 117
+        sys_set(SYS_SVCKILL, 5)
+        term_say(win, AT_SVC_UCRASH, 3)
+        ret
+      end
     end
     sys_set(SYS_SVCKILL, 1)
     term_say(win, AT_SVC_CRASH, 3)
@@ -946,7 +1012,10 @@ fn term_services win:i64 in:buf
   ds = sys_get(SYS_DSKS)
   fs = (ds >> 8) & 255
   ds = ds & 255
-  if st + ds + fs == 0
+  xs = sys_get(SYS_XSVS)
+  ss = xs & 255
+  us = (xs >> 8) & 255
+  if st + ds + fs + xs == 0
     term_say(win, AT_SVC_NONE, 2)
     ret
   end
@@ -978,60 +1047,228 @@ fn term_services win:i64 in:buf
     s = slice o 0 n
     term_msg(win, k, s, 3)
   end
+  if ss != 0
+    k = AT_SVC_SRUN
+    if ss != 1
+      k = AT_SVC_SDOWN
+    end
+    n = uw_utoa(o, 0, sys_get(SYS_XSVR) & 65535)
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
+  if us != 0
+    k = AT_SVC_URUN
+    if us != 1
+      k = AT_SVC_UDOWN
+    end
+    n = uw_utoa(o, 0, (sys_get(SYS_XSVR) >> 16) & 65535)
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
+endfn
+
+; the drive and this PC's TPM (boot/main.p nes_tpm_*): `tpm` says how it stands, `tpm on` ties the drive to this PC and its unchanged
+; start, `tpm off` undoes it. Both happen at the next start, when the drive's password is typed
+fn term_tpm win:i64
+  in = static ATIN
+  t = static TARGS
+  st = sys_get(SYS_TPM)
+  if t.u64[TA_N] > 1
+    n = targ_l(1)
+    c = 0
+    if n > 1
+      c = in[targ_s(1) + 1]
+    end
+    ; o-n, o-f-f
+    if c == 110
+      free = 0
+      if st == 1
+        free = 1
+      end
+      if st == 5
+        free = 1
+      end
+      if free != 0
+        if sys_get(SYS_RKEY) == 0
+          term_say(win, AT_TPM_RK, 2)
+          ret
+        end
+        sys_set(SYS_TPMGO, 1)
+        st = 3
+      end
+      if st == 4
+        sys_set(SYS_TPMGO, 1)
+        st = 2
+      end
+    end
+    if c == 102
+      if st == 2
+        sys_set(SYS_TPMGO, 2)
+        st = 4
+      else
+        if st == 3
+          sys_set(SYS_TPMGO, 2)
+          st = 1
+        end
+      end
+    end
+  end
+  term_say(win, AT_TPM_S0 + st, 3)
 endfn
 
 ; drivers that are modules (kernel/mod.p): loaded when the machine has their device, and taken out and loaded again while the
-; system runs. `modules` says how the network's driver stands, `modules out` takes it out, `modules in` loads it
+; system runs. `modules` says how each stands, `modules out` takes one out, `modules in` loads it. Without a name that is the
+; network's; `sound` and `usb` name the others
+; the line for module i (0 the network's, 1 the sound card's, 2 USB's): 0 loaded, 1 out, 2 no device, 3 going out, 4 going in,
+; 5 loaded and it stays (USB's only)
+fn mod_text i:i64 what:i64 -> i64
+  if i == 1
+    if what == 0
+      ret AT_MODS_IN
+    end
+    if what == 1
+      ret AT_MODS_OUT
+    end
+    if what == 2
+      ret AT_MODS_NODEV
+    end
+    if what == 3
+      ret AT_MODS_GOOUT
+    end
+    ret AT_MODS_GOIN
+  end
+  if i == 2
+    if what == 0
+      ret AT_MODU_IN
+    end
+    if what == 1
+      ret AT_MODU_OUT
+    end
+    if what == 2
+      ret AT_MODU_NODEV
+    end
+    if what == 3
+      ret AT_MODU_GOOUT
+    end
+    if what == 5
+      ret AT_MODU_HELD
+    end
+    ret AT_MODU_GOIN
+  end
+  if what == 0
+    ret AT_MOD_IN
+  end
+  if what == 1
+    ret AT_MOD_OUT
+  end
+  if what == 2
+    ret AT_MOD_NODEV
+  end
+  if what == 3
+    ret AT_MOD_GOOUT
+  end
+  ret AT_MOD_GOIN
+endfn
+
+; how module i stands, as a line; 0 when there is no such module
+fn mod_line win:i64 i:i64 -> i64
+  st = (sys_get(SYS_MODS) >> (i * 4)) & 15
+  if st == 0
+    ret 0
+  end
+  k = mod_text(i, 1)
+  if st == 2
+    k = mod_text(i, 0)
+  end
+  if st == 3
+    k = mod_text(i, 2)
+  end
+  if st == 4
+    k = mod_text(i, 5)
+  end
+  term_say(win, k, 3)
+  ret 1
+endfn
+
 fn term_modules win:i64 in:buf
   t = static TARGS
-  st = sys_get(SYS_MODS)
-  ; what is already so, or cannot be, is not asked for: the lines below say how it stands instead
   if t.u64[TA_N] > 1
+    i = 0
+    if t.u64[TA_N] > 2
+      if in[targ_s(2)] == 115
+        i = 1
+      end
+      if in[targ_s(2)] == 117
+        i = 2
+      end
+    end
+    st = (sys_get(SYS_MODS) >> (i * 4)) & 15
+    ; what is already so, or cannot be, is not asked for: the line below says how it stands instead
     if in[targ_s(1)] == 111
       if st == 2
-        sys_set(SYS_MODCMD, 1)
-        term_say(win, AT_MOD_GOOUT, 3)
+        sys_set(SYS_MODCMD, 1 + i * 16)
+        term_say(win, mod_text(i, 3), 3)
         ret
       end
     else
       if st == 1
-        sys_set(SYS_MODCMD, 2)
-        term_say(win, AT_MOD_GOIN, 3)
+        sys_set(SYS_MODCMD, 2 + i * 16)
+        term_say(win, mod_text(i, 4), 3)
         ret
       end
     end
+    if mod_line(win, i) == 0
+      term_say(win, AT_MOD_NONE, 3)
+    end
+    ret
   end
-  k = AT_MOD_NONE
-  if st == 1
-    k = AT_MOD_OUT
+  n = 0
+  for i 0 3
+    n += mod_line(win, i)
   end
-  if st == 2
-    k = AT_MOD_IN
+  if n == 0
+    term_say(win, AT_MOD_NONE, 3)
   end
-  if st == 3
-    k = AT_MOD_NODEV
+endfn
+
+; the NeOS chime through the sound card, to hear that sound works
+fn term_sound win:i64
+  if sys_get(SYS_SND) == 0
+    term_say(win, AT_SND_NONE, 2)
+    ret
   end
-  term_say(win, k, 3)
+  sys_set(SYS_SNDGO, 1)
+  term_say(win, AT_SND_PLAY, 3)
+endfn
+
+; the open windows as `ps` lists them: here the desktop's own. The Terminal's program fetches them in one request before it lists
+; them (prog/terminal.p)
+fn tw_load
+endfn
+
+fn tw_get i:i64 f:i64 -> i64
+  ret wget(i, f)
 endfn
 
 fn term_ps win:i64
   term_say(win, AT_TERM_PSHDR, 3)
+  tw_load()
   o = static TOUT
   nm = static TNAME
   for i 1 WMAXW
-    if wget(i, W_USED) != 0
+    if tw_get(i, W_USED) != 0
       p = uw_utoa(o, 0, i)
       while p < 5
         o[p] = 32
         p += 1
       end
-      a = wget(i, W_APP)
+      a = tw_get(i, W_APP)
       n = app_name(a, nm)
       for q 0 n
         o[p + q] = nm[q]
       end
       p += n
-      if wget(i, W_MIN) != 0
+      if tw_get(i, W_MIN) != 0
         o[p] = 32
         o[p + 1] = 40
         o[p + 2] = 109
@@ -1284,8 +1521,7 @@ fn nsh_exec win:i64
     ret
   end
   if is_cmd(AT_T_C_LOCK) != 0
-    gset(G_STAGE, ST_LOGIN)
-    gset(G_BAD, 0)
+    power_do(0)
     ret
   end
   if is_cmd(AT_T_C_PWD) != 0
@@ -1463,6 +1699,10 @@ fn nsh_exec win:i64
     term_battery(win)
     ret
   end
+  if is_cmd(AT_T_C_TPM) != 0
+    term_tpm(win)
+    ret
+  end
   if is_cmd(AT_T_C_UPDATE) != 0
     ; the work is done by the system, not by this window (boot/upd.p); the first time asks, the next says what came of it
     u = sys_get(SYS_UPD)
@@ -1558,6 +1798,10 @@ fn nsh_exec win:i64
     term_modules(win, in)
     ret
   end
+  if is_cmd(AT_T_C_SOUND) != 0
+    term_sound(win)
+    ret
+  end
   if is_cmd(AT_T_C_CRASH) != 0
     ; for testing: the program in that window dies of a real fault
     if argc < 2
@@ -1568,6 +1812,10 @@ fn nsh_exec win:i64
     _sl = targ_l(1)
     s = slice in _so _sl
     id = uw_atoi(s, len(s))
+    ; crash this: the Terminal's own window, which is a program too
+    if s.u8[0] == 116
+      id = win
+    end
     if ua_crash(id) != 0
       term_say(win, AT_TERM_DONE, 3)
     else

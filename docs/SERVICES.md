@@ -1,16 +1,19 @@
-# Services: the network, the disk controllers and the file system outside the kernel
+# Services: the network, the disk controllers, the file system, USB and sound outside the kernel
 
 A service is a program in ring 3, in its own address space, that owns one kind of device and answers requests for it. The kernel
 starts it from an image that came with the system, gives it exactly its device and its name, and starts it again when it ends.
 The network's is a module: loaded only when there is an adapter, and it can be taken out while NeOS runs ([MODULES.md](MODULES.md)).
-There are three. The network: the adapter's driver and the whole stack run in `svc/net.p`. The disk controllers: the drivers
+There are five. The network: the adapter's driver and the whole stack run in `svc/net.p`. The disk controllers: the drivers
 for virtio-blk, AHCI and NVMe run in `svc/disk.p`. The file system: NeFS, its journal and the calls on paths run in
-`svc/files.p`, which drives no device. While the system runs, the kernel's part in each is the client that asks.
+`svc/files.p`, which drives no device. USB: the xHCI controllers, hubs, keyboards, mice, tablets, touchpads and USB drives run
+in `svc/usb.p`. Sound: the HDA and AC'97 drivers and the mixer run in `svc/sound.p`. USB and sound are modules like the
+network. While the system runs, the kernel's part in each is the client that asks.
 
 Roadmap step 3.4. Its check, "kill the network service: it restarts, and nothing else stops", is `tests/test_services.py` (the
 kernel alone, on four adapters) and `tests/test_os_services.py` (the booted desktop, from the Terminal). For the disk service
 and the files service it is `tests/test_os_disk.py`: each is ended in the middle of requests while a file is written, and
-nothing is lost.
+nothing is lost. For USB it is `tests/test_usbmod.py` (the kernel alone) and `tests/test_os_usb.py` (the desktop, started
+from a USB stick while the service is ended under it); for sound `tests/test_sound.py` and `tests/test_os_sound.py`.
 
 ## Map of the code
 
@@ -27,6 +30,11 @@ nothing is lost.
 | `svc/files.p` | the files service: NeFS and the calls on paths and open files, on blocks the kernel unseals for it |
 | `kernel/volsrv.p` | the kernel thread that is the sealed volume for the files service: one block in, one block out |
 | `kernel/vfscli.p` | the file system as the shell's thread sees it, with the names of `kernel/vfs.p`; mounts and reopens after a restart |
+| `svc/usb.p` | the USB service: the drivers of [USB.md](USB.md) around a loop that polls the controllers and answers for the drives |
+| `kernel/usbcli.p` | the kernel's table of USB drives and its requests to the service; finds each drive again after a restart |
+| `kernel/input.p` | the keyboard and pointer rings, which the USB service fills through system call 38 |
+| `svc/sound.p` | the sound service: the drivers and mixer of [AUDIO.md](AUDIO.md), polled there |
+| `kernel/sndcli.p` | sound as the desktop sees it: volume, mute, the chime, each a request that waits half a second at most |
 | `kernel/blkdrv.p` | the same drivers called directly, where they still run in one program with the block layer: the kernel of the tests and the installer |
 | `svc/SVCS`, `tools/build_svcs.sh`, `svc/gen.py` | which services there are, how each is built, and how it gets into the image (`build/svcgen.p`) |
 
@@ -105,8 +113,6 @@ What stays in the kernel, and why:
 * **Legacy IDE.** Its ports (0x1f0, 0x170) are not described by a device's base registers, so there is nothing to hand out.
   NeBoot's own PIO path and `kernel/ide.p` are unchanged, and a machine with only an IDE disk never starts the disk service.
 * **The live disc's RAM disk**, which is memory.
-* **USB drives** (`kernel/usbms.p`, rows of kind 7), with the rest of USB: the controller is shared with the keyboard and the
-  mouse, so the drive's driver moves out when USB does. What NeOS writes there is sealed first, as for the disk service.
 * **The installer** (`tools/build-installer.sh`) is its own image and keeps the drivers inside: it runs once, from the disc.
 
 **A kernel that has stopped** cannot ask a process for anything: nothing is scheduled any more. For the one sector it leaves
@@ -148,6 +154,39 @@ times slower there. It has not been measured on a real machine.
 Not moved with it: unlocking, changing the password and the recovery key, and sealing a fresh drive are the kernel's
 (`kernel/vol.p`, NeBoot) and the installer's. The installer and the kernel of the tests keep the file system inside.
 
+## USB
+
+The whole of USB is one process, because keyboard, mouse and drives share the controller. Three things had to be new.
+
+**Memory the device names.** A USB driver follows addresses the controller hands back (a finished transfer names its place
+in a ring), so it keeps physical addresses throughout and turns one into a pointer with `dma_va`: the same address inside
+the kernel, and in the service a fixed window where system call 37 (`dma_at`) puts each frame at its physical address plus
+`U_PHYS_BASE`. The frames are low ones, because some controllers take 32-bit addresses only.
+
+**Input.** The service decodes reports and hands the kernel scan codes, mouse packets and pointer events with system call
+38, which only a process holding a claimed serial-bus device may use. The rings stay in the kernel (`kernel/input.p`), so
+what was typed is not lost with the service, and when the service ends every key and button it held is let go.
+
+**The drive NeOS runs from.** The table of USB drives is the kernel's (`kernel/usbcli.p`), not the service's. When the
+service ends, the rows stay. The new service finds the devices again, and each drive it reports is matched to the row it
+was by its size and a sum of its first sector (for a write to that sector that was under way: either sum). A read or write
+caught in between is asked again and its caller only sees a pause, as with the disk service. Requests carry a number, so
+an answer to an older question is never taken for the current one. The Terminal refuses `modules out usb` while the
+system's drive is a USB drive. `tests/test_os_usb.py` ends the service three times in the middle of writing 768 KiB to the
+stick NeOS runs from, then crashes it with a real fault, and finds every block right after a restart.
+
+Limits: a service that ends five times within a minute is left down (`kernel/svc.p`), also when the system's drive hangs
+on it: its reads and writes are then refused after a minute of waiting each. Two drives of the same size with the same first sector (two blank
+sticks of one make) cannot be told apart after a restart of the service. A kernel that has stopped leaves no report on a
+USB drive, as before. The installer and the kernel of the tests keep USB inside.
+
+## Sound
+
+`svc/sound.p` owns PCI class 4 and runs the mixer's poll itself. The desktop asks through `kernel/sndcli.p`: status, master
+volume, mute, play the chime, be quiet. No request waits longer than half a second, so a dead sound service costs a silent
+chime and nothing else. Volume and mute are told to a new service again. The Terminal has `sound`, `services crash sound`
+and `modules out sound` / `modules in sound`.
+
 ## What this does and does not give
 
 * A fault in the driver or the stack (a wrong pointer, an endless loop, a frame from the network that makes it stumble) ends one
@@ -156,18 +195,19 @@ Not moved with it: unlocking, changing the password and the recovery key, and se
   device's ports or registers, and cannot move its device.
 * **Not given:** a device that may write memory by itself can be told by its driver to write anywhere. Only an IOMMU stops that,
   and NeOS does not program one yet. A driver out here is safe against its own mistakes, not against being taken over.
-* **Not moved:** the sealed volume, by choice: the key stays in the kernel. **Not moved yet:** legacy IDE, USB, input, sound
-  and graphics.
-* The kernel has four link ends of its own and uses all four now (network, disk, files, volume). The next service needs more.
+* **Not moved:** the sealed volume, by choice: the key stays in the kernel. **Not moved yet:** legacy IDE, the PS/2 keyboard and
+  mouse, and graphics.
+* The kernel has twelve link ends of its own and uses seven (network, disk, files, volume, sound, two for USB).
 * **Not in the service:** the virtual Wi-Fi radio and TLS. The radio is still built and tested inside the kernel only
   (`tests/test_wifi.py`). TLS runs on the desktop's side, in the network thread, and asks the service for plain TCP
   (`boot/tlsio.p`): the keys of a connection and the root certificates never enter the service, and the service never sees a page.
 * A connect, a send and a name lookup still wait inside the service, so they hold up other callers for up to a few seconds.
-* A service image is carried in the kernel image as code that writes it out, which takes about four times its size (60 KiB of
-  service, about 280 KiB of image).
+* A service image is carried in the kernel image as code that writes it out, six words to a call, which takes about 1.35
+  times its size (it was four times before sound, with its chime, came in).
 
 ## Adding a service
 
-One line in `svc/SVCS`: its name, the PCI class it may drive, its sources. A driver that is to run on both sides takes its
+One line in `svc/SVCS`: its name, the PCI class it may drive (or `class/0xccsspp` for a module that is to be loaded only
+for one subclass and interface, as USB is for xHCI), its sources. A driver that is to run on both sides takes its
 device memory from `dma_alloc`, tells the device `dma_pa`, and finds its registers with `pci_bar`. Register it at start with
 `svc_add`, start it with `svc_start`, and give it a test that kills it.

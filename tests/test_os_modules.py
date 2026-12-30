@@ -47,7 +47,7 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     a = shot(q, 'mod-1')
     cmd(q, 'modules', 3)
     b = shot(q, 'mod-2')

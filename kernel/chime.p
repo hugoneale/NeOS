@@ -1,6 +1,6 @@
 ; AU4: the NeOS boot chime. 4 s at 22.05 kHz, stored as 44 KB of 4-bit IMA ADPCM (build/chimegen.p, made by
 ; tools/mkchime.py from assets/audio/neos-boot-chime.wav) and decoded to PCM the first time it is played.
-static CHB 44112
+static CHB 44160
 static CHMT 512
 static CHP 176416
 static CHMW 16
@@ -98,7 +98,7 @@ fn chime_addr -> i64 !hw
 endfn
 
 ; at boot: bring audio up and start the chime without waiting for it (the `nochime` switch skips it,
-; `audtest` leaves the device to the audio test)
+; `audtest` leaves the device to the audio test, `sndtest` to the sound module)
 fn audio_boot !hw
   p = 0x656d6968636f6e
   x = call cmd_has p 7
@@ -106,6 +106,12 @@ fn audio_boot !hw
     ret
   end
   p = 0x74736574647561
+  x = call cmd_has p 7
+  if ne x 0
+    ret
+  end
+  ; `sndtest`: the card is the sound module's in that run (kernel/ktest10.p)
+  p = 0x74736574646e73
   x = call cmd_has p 7
   if ne x 0
     ret
