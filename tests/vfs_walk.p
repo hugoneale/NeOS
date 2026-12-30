@@ -199,7 +199,7 @@ fn main -> i64 !os
   end
   made = 0
   for k 0 VMAXINO
-    nset((k * 1237) % 2048)
+    nset((k * 1237) % 8192)
     if vfs_make(1, s, VKIND_FILE) != 0
       made += 1
     end

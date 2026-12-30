@@ -4,6 +4,8 @@
 ;   fs=2  reboot: wrong password refused, right one opens it, everything is still there
 ;   fs=3  journal commit, then the machine "loses power" (exit) before the blocks are applied
 ;   fs=4  reboot: the journal is replayed and the interrupted change is whole
+;   fs=7  fill the volume with a file: nothing more fits, but a setting and a password are still saved
+;   fs=8  reboot: both are the new ones; delete the file and put the old ones back
 ;   fs=5  seal and format the whole drive, write a 100 MiB file      fs=6  reboot: read it back
 static FP1 64
 static FP2 64
@@ -43,6 +45,16 @@ fn fs_stage -> i64 !hw
   x = call cmd_has p 4
   if ne x 0
     ret 6
+  end
+  p = 0x373d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 7
+  end
+  p = 0x383d7366
+  x = call cmd_has p 4
+  if ne x 0
+    ret 8
   end
   ret 0
 endfn
@@ -645,6 +657,186 @@ fn fs_huge dev:i64 rd:i64 !hw
   call knl
 endfn
 
+; ---------------------------------------------------------------- a full volume
+; create the file at p and write n bytes of TBIG to it; how many went in, or the error of the open
+fn full_put p:buf pn:i64 n:i64 -> i64 !hw
+  d = static TBIG
+  fd = call vfs_open p pn 14
+  if lt fd 0
+    ret fd
+  end
+  w = call vfs_write fd d n
+  c = call vfs_close fd
+  ret w
+endfn
+
+; 1 when the setting "theme" is what (0 dark, 1 light)
+fn full_theme_is what:i64 -> i64 !hw
+  k = static FP1
+  v = static FP2
+  o = static TRD
+  kn = call str_k_theme k
+  g = call set_get k kn o 64
+  vn = call str_v_dark v
+  if ne what 0
+    vn = call str_v_light v
+  end
+  ok = 0
+  if eq g vn
+    ok = call bytes_eq o v vn
+  end
+  ret ok
+endfn
+
+; the uid that hugo's password gives (which: 0 the first one, 1 the new one), -1 when it is not the password
+fn full_auth which:i64 -> i64 !hw
+  nm = static FP1
+  pw = static FP2
+  nn = call str_u_hugo nm
+  pn = call str_w_good pw
+  if ne which 0
+    pn = call str_w_new pw
+  end
+  rc = call acct_req nm nn pw pn
+  r = call acct_auth
+  ret r
+endfn
+
+fn fs_full dev:i64 !hw
+  w = static FP2
+  pn = call volume_pw w
+  rc = call vfs_mount dev w pn
+  call fill_big 131072
+  d = static TBIG
+  p = static FP1
+  n = call str_p_fill p
+  fd = call vfs_open p n 14
+  total = 0
+  last = 0
+  if ge fd 0
+    for i 0 4096
+      last = call vfs_write fd d 131072
+      if ne last 131072
+        break
+      end
+      total = add total last
+    end
+    c = call vfs_close fd
+  end
+  ; nothing more: another file gets no block, and the free room reads as none
+  n = call str_p_more p
+  more = call full_put p n 12288
+  free = call vfs_free_blocks
+  ok = 0
+  if ugt total 0
+    if ne last 131072
+      if eq more -28
+        if eq free 0
+          ok = 1
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_FULLFILE
+  call knl
+  ; a setting: the store writes a second copy and renames it over the first
+  k = static FP1
+  v = static TSM
+  kn = call str_k_theme k
+  vn = call str_v_light v
+  r1 = call set_put k kn v vn
+  ok = 0
+  if eq r1 0
+    ok = call full_theme_is 1
+  end
+  call t_begin ok
+  call pr_T_FULLSET
+  call knl
+  ; a password
+  x = call full_auth 1
+  r1 = call acct_passwd FSROUNDS
+  x = call full_auth 1
+  y = call full_auth 0
+  ok = 0
+  if eq r1 0
+    if eq x 1000
+      if eq y -1
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_FULLACC
+  call knl
+  ; "/etc/../docs/cheat.bin" is a file in /docs
+  n = call str_p_cheat p
+  more = call full_put p n 12288
+  ok = 0
+  if eq more -28
+    ok = 1
+  end
+  call t_begin ok
+  call pr_T_FULLPATH
+  call knl
+endfn
+
+fn fs_full2 dev:i64 !hw
+  w = static FP2
+  pn = call volume_pw w
+  rc = call vfs_mount dev w pn
+  ok = call full_theme_is 1
+  x = call full_auth 1
+  if ne x 1000
+    ok = 0
+  end
+  f0 = call vfs_free_blocks
+  if ne f0 0
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_FULLKEPT
+  call knl
+  p = static FP1
+  n = call str_p_fill p
+  r1 = call vfs_unlink p n
+  n = call str_p_more p
+  r2 = call vfs_unlink p n
+  n = call str_p_cheat p
+  r3 = call vfs_unlink p n
+  f1 = call vfs_free_blocks
+  call fill_big 12288
+  n = call str_p_more p
+  more = call full_put p n 12288
+  r2 = call vfs_unlink p n
+  ; as the stages before left them, which the test starts again after this one
+  k = static FP1
+  v = static TSM
+  kn = call str_k_theme k
+  vn = call str_v_dark v
+  r4 = call set_put k kn v vn
+  x = call full_auth 0
+  r5 = call acct_passwd FSROUNDS
+  x = call full_auth 0
+  ok = 0
+  if eq r1 0
+    if ugt f1 100
+      if eq more 12288
+        if eq r4 0
+          if eq r5 0
+            if eq x 1000
+              ok = call full_theme_is 0
+            end
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_FULLFREED
+  call knl
+endfn
+
 fn k5_tests !hw
   st = call fs_stage
   if eq st 0
@@ -673,5 +865,11 @@ fn k5_tests !hw
   end
   if eq st 6
     call fs_huge 0 1
+  end
+  if eq st 7
+    call fs_full 0
+  end
+  if eq st 8
+    call fs_full2 0
   end
 endfn
