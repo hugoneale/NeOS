@@ -32,7 +32,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `size` | width and height of its window when it opens |
 | `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
-| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `sn` play and record through the sound service (docs/AUDIO.md); `-` for none |
+| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `sn` play and record through the sound service (docs/AUDIO.md), `gm` fill the screen and read controllers (docs/GAMES.md); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
@@ -49,6 +49,7 @@ draw  win x y w h       draw; register click regions while drawing
 click win hit x y       a click landed on region `hit` (0 = background)
 key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
+frame win               a game: time for the next picture (docs/GAMES.md; optional)
 open  win ino           show this file or folder (optional)
 unsaved win -> i64      1 while it holds work that is not saved (optional)
 may_close win -> i64    0 keeps the window open: say why in the window (optional)

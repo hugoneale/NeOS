@@ -41,9 +41,15 @@ one stream for each link, 16 bits, one or two channels, 4000 to 192000 frames a 
 ```
 6 play(rate, ch)   open the stream; the answer says how many frames the service keeps for it (about 1.4 s at 44.1 kHz)
 7 state()          frames taken, frames heard, frames it takes now, times it ran dry
-8 set(what, v)     0 volume 0..256, 1 pause / go on, 2 forget what has not been heard, 3 close
+8 set(what, v)     0 volume 0..256, 1 pause / go on, 2 forget what has not been heard, 3 close,
+                   4 little delay (1) or as usual (0)
 9 + frames         not answered: the word 9 and up to 248 bytes of sound. Send what state() said fits; the rest is dropped
 ```
+
+**Little delay**, for games: while a stream with `set(4, 1)` is open the ring holds 32 ms instead of 140 ms, and the first frames after
+silence are not held back. The program has to bring its frames a tick or two before they are due. `tests/test_pcm.py` holds that such a
+stream arrives whole and is never more than 62 ms ahead of what is heard. The ring is one for all: other programs' sound runs on the
+short one too meanwhile, so a sound service that is late would be heard there as well.
 
 The service never waits for a program: a stream that gets nothing plays silence, and the next frames are heard at once (the first
 twentieth of a second is gathered before it starts, so that a slow start does not stutter). `frames sent - taken + heard` is the

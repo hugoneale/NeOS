@@ -33,7 +33,8 @@ def light(a):
 def full(a):
     c = [a[4, 4], a[4, -5], a[-5, 4], a[-5, -5], a[1050, 960], a[24, 300]]
     return sum(bool(p[2] >= p[0] and p.max() < 90) for p in c) >= 4
-def start(): return Sc().app('lantern').t(4).key(32).t(2)
+# for its first second the light flickers: nothing can hurt it yet
+def start(): return Sc().app('lantern').t(4).key(32).t(36)
 def push(k): return start().shot().key(k).key(k).t(4).shot()
 jobs = {
     'left': (push(LEFT), 2), 'right': (push(RIGHT), 2), 'up': (push(UP), 2), 'down': (push(DOWN), 2),
