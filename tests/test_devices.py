@@ -70,7 +70,7 @@ def peer():
         import struct
         st = lambda: (1, struct.pack('<5Q', 12, 4096, 1000, 60, 0))
         out = p.talk([st(), (2, b'hello from python')])
-        v = struct.unpack('<5Q', out[0][1])
+        v = struct.unpack('<5Q', out[0][1][:40])
         check(out[0][0] == 1 and v[1] in range(400, 600) and 0 < v[2] < v[1], 'status comes back: %d of %d MiB, on for %d s' % (v[2], v[1], v[3]))
         def answer(word, t=40):
             """ask the agent, then look in until the answer with this word is there. A quick desktop

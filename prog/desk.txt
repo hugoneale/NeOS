@@ -147,6 +147,11 @@ dv_forget       dv_forget         nx     i<8                -> i
 dv_allow        dv_allow          nx     i<8 i<2            -> i
 dv_send_look    dv_send_look      nx     i<8                -> i
 dv_send         ud_dv_send        nx     i<8 s              -> i
+# sharing with a paired device (shell/hive.p): the folder Shared and the settings, how far the two are, and a lost device revoked
+dv_share_state  dv_share_state    nx     i<8                => i
+dv_shared       dv_shared         nx     i<8                => i
+dv_share        dv_share          nx     i<8 i<2            -> i
+dv_revoke       dv_revoke         nx     i<8                -> i
 # circuits and the Coordinator's router (shell/agentui.p, ai/circuit.p): the Task Manager's Circuits tab
 agc_count       agc_count         ag                        -> i
 agc_name        agc_name          ag     i<16 o             -> i

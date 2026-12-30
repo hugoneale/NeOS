@@ -204,33 +204,37 @@ nothing else stops.
 | 120 | `dv_allow(i<8, i<2)` | looks, devices and chats |
 | 121 | `dv_send_look(i<8)` | looks, devices and chats |
 | 122 | `dv_send(i<8, s)` | looks, devices and chats |
-| 123 | `agc_count()` | agents |
-| 124 | `agc_name(i<16, o)` | agents |
-| 125 | `agc_title(i<16, o)` | agents |
-| 126 | `agc_steps(i<16)` | agents |
-| 127 | `agc_step(i<16, i<16, i<4)` | agents |
-| 128 | `agc_step_tool(i<16, i<16, o)` | agents |
-| 129 | `agc_active()` | agents |
-| 130 | `agc_state()` | agents |
-| 131 | `agc_cursor()` | agents |
-| 132 | `agc_step_state(i<16)` | agents |
-| 133 | `agc_start(i<16)` | agents |
-| 134 | `agc_ask(s)` | agents |
-| 135 | `agc_asked()` | agents |
-| 136 | `agc_best()` | agents |
-| 137 | `agc_second()` | agents |
-| 138 | `agc_pick1(i<17)` | agents |
-| 139 | `agc_stop()` | agents |
-| 140 | `agc_report(o, i, i)` | agents |
-| 141 | `agc_report_len()` | agents |
-| 142 | `agc_jobs()` | agents |
-| 143 | `agc_routed(i<2)` | agents |
-| 144 | `agc_model_calls()` | agents |
-| 145 | `agst_forget()` | agents |
-| 146 | `agst_state()` | agents |
-| 147 | `agst_kept()` | agents |
-| 148 | `agst_usage_tail(o, i)` | agents |
-| 149 | `d_tr_saved(n)` | change files |
+| 123 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
+| 124 | `dv_shared(i<8)`, only reads | looks, devices and chats |
+| 125 | `dv_share(i<8, i<2)` | looks, devices and chats |
+| 126 | `dv_revoke(i<8)` | looks, devices and chats |
+| 127 | `agc_count()` | agents |
+| 128 | `agc_name(i<16, o)` | agents |
+| 129 | `agc_title(i<16, o)` | agents |
+| 130 | `agc_steps(i<16)` | agents |
+| 131 | `agc_step(i<16, i<16, i<4)` | agents |
+| 132 | `agc_step_tool(i<16, i<16, o)` | agents |
+| 133 | `agc_active()` | agents |
+| 134 | `agc_state()` | agents |
+| 135 | `agc_cursor()` | agents |
+| 136 | `agc_step_state(i<16)` | agents |
+| 137 | `agc_start(i<16)` | agents |
+| 138 | `agc_ask(s)` | agents |
+| 139 | `agc_asked()` | agents |
+| 140 | `agc_best()` | agents |
+| 141 | `agc_second()` | agents |
+| 142 | `agc_pick1(i<17)` | agents |
+| 143 | `agc_stop()` | agents |
+| 144 | `agc_report(o, i, i)` | agents |
+| 145 | `agc_report_len()` | agents |
+| 146 | `agc_jobs()` | agents |
+| 147 | `agc_routed(i<2)` | agents |
+| 148 | `agc_model_calls()` | agents |
+| 149 | `agst_forget()` | agents |
+| 150 | `agst_state()` | agents |
+| 151 | `agst_kept()` | agents |
+| 152 | `agst_usage_tail(o, i)` | agents |
+| 153 | `d_tr_saved(n)` | change files |
 
 ## Messages between programs
 

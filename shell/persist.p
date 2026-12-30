@@ -1213,6 +1213,7 @@ fn pst_boot !hw
   call lk_start
   call uw_install
   call lkf_load
+  call hv_start
 endfn
 
 ; ---------------------------------------------------------------- paired devices (apps/link.p, boot/link.p)
@@ -1272,6 +1273,7 @@ endfn
 ; keys and paired devices changed: write them again
 fn lkf_tick !hw
   call dv_tick
+  call hv_tick
   s = static DVS
   c = ld64 s 7
   if eq c 0
