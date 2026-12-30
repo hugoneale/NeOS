@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""media/snd.p, flac.p, mp3.p (the sound decoders) compiled for Linux, against files ffmpeg writes and what ffmpeg makes of them.
-WAV and FLAC must come out bit for bit; MP3 within one step of 65536 of ffmpeg's decoder. Then names and covers, places in the middle of
-a file, and hundreds of damaged files, which must end in an error or in sound, never in a fault or an endless loop.
+"""media/snd.p, flac.p, mp3.p, vorbis.p (the sound decoders) compiled for Linux, against files ffmpeg writes and what ffmpeg makes of them.
+WAV and FLAC must come out bit for bit; MP3 and Ogg Vorbis within one step of 65536 of ffmpeg's decoders. Then names and covers, places in the middle of
+a file, and 800 damaged files, which must end in an error or in sound, never in a fault or an endless loop.
 Run: python3 tests/test_sound_files.py   (needs ffmpeg, as tools/setup.sh installs it)"""
 import io, os, random, struct, subprocess, sys, tempfile
 import numpy as np
@@ -123,13 +123,48 @@ for f in (0, 1000, 44100, 300000, 600000, len(long) - 3000):
     part = whole[s.at + best:s.at + best + len(s.pcm)]; worst = max(worst, abs(best)); good = len(part) > 1000 and abs(part - s.pcm[:len(part)]).max() <= 1; ok &= good
 check(ok, 'MP3 from six places in a file: the same sound as playing through, at most %d frames from where it says' % worst)
 
+# ---- Ogg Vorbis ----
+def ogg(a, rate, *args, codec='libvorbis'):
+    return enc(a, rate, ['-c:a', codec, *args], 'ogg')
+def vnear(s, r, tol=1, n=None):
+    # ffmpeg does not always end where the file says the sound ends (a block more, or one less): compare what both have, and count the
+    # frames apart
+    if s is None or s.kind != 4 or (n is not None and len(s.pcm) != n): return False
+    k = min(len(r), len(s.pcm))
+    return k > 0.99 * len(s.pcm) and abs(s.pcm[:k] - r[:k]).max() <= tol
+for q in ('0', '4', '9'):
+    d = ogg(st, 44100, '-q:a', q); s = decode(exe, d); r = ref(d, 2)
+    check(vnear(s, r, 2 if q == '9' else 1, len(st)) and s.total == len(st), 'Vorbis at quality %s: as ffmpeg hears it, and as long as before packing' % q)
+d = ogg(mono, 44100, '-q:a', '3'); check(vnear(decode(exe, d), ref(d, 1)), 'Vorbis mono')
+for rate in (8000, 22050, 48000, 96000):
+    a = music(1.5, rate); d = ogg(a, rate, '-q:a', '5'); s = decode(exe, d)
+    check(vnear(s, ref(d, 2)) and s.rate == rate, 'Vorbis at %g kHz' % (rate / 1000))
+d = ogg(click, 44100, '-q:a', '6'); check(vnear(decode(exe, d), ref(d, 2), 1, len(click)), 'Vorbis with clicks (short blocks between long ones)')
+d = ogg(st, 44100, '-strict', '-2', '-b:a', '128k', codec='vorbis'); check(vnear(decode(exe, d), ref(d, 2), 2), "Vorbis from ffmpeg's own encoder (other code books)")
+d = enc(six, 48000, ['-c:a', 'libvorbis', '-q:a', '5'], 'ogg'); s = decode(exe, d)
+p6 = os.path.join(tmp, 'six.ogg'); open(p6, 'wb').write(d)
+r6 = np.frombuffer(ffmpeg(['-i', p6, '-f', 's16le', '-'], None), '<i2').astype(int).reshape(-1, 6)
+f6 = np.stack([np.clip((r6[:, 0] * 256 + (r6[:, 2] + r6[:, 4]) * 181) >> 8, -32768, 32767), np.clip((r6[:, 1] * 256 + (r6[:, 2] + r6[:, 5]) * 181) >> 8, -32768, 32767)], -1)
+check(s is not None and s.srcch == 6 and len(s.pcm) == len(six) and abs(s.pcm - f6[:len(s.pcm)]).max() <= 3, 'Vorbis of six channels folded to two')
+d = enc(st[:30000], 44100, ['-c:a', 'libvorbis', '-metadata', 'title=Blue in Green', '-metadata', 'artist=Björk', '-metadata', 'album=夜の歌'], 'ogg'); s = decode(exe, d)
+check(vnear(s, ref(d, 2), 1, 30000) and (s.title, s.artist, s.album) == ('Blue in Green', 'Björk', '夜の歌'), 'Vorbis names')
+d = ogg(long, 44100, '-q:a', '4'); whole = decode(exe, d).pcm; ok = len(whole) == len(long)
+for f in (0, 1, 5000, 44100, 300000, 600000, len(long) - 3000, len(long)):
+    s = decode(exe, d, f, 4)
+    ok &= s is not None and s.at <= f and f - s.at < 4096 and (len(s.pcm) > 0 or f == len(long)) and abs(whole[s.at:s.at + len(s.pcm)] - s.pcm).max(initial=0) <= 1 and s.at + len(s.pcm) <= len(whole)
+check(ok, 'Vorbis from eight places in a file: the block that holds the frame, and the same sound as playing through')
+src = os.path.join(tmp, 'in.wav'); open(src, 'wb').write(wav(st, 44100)); ogv = os.path.join(tmp, 'film.ogv')
+ffmpeg(['-f', 'lavfi', '-i', 'testsrc=s=64x48:r=10:d=2.5', '-i', src, '-c:v', 'libtheora', '-c:a', 'libvorbis', '-shortest', ogv]); d = open(ogv, 'rb').read(); s = decode(exe, d)
+ra = np.frombuffer(ffmpeg(['-i', ogv, '-vn', '-f', 's16le', '-'], None), '<i2').astype(int).reshape(-1, 2)
+check(s is not None and s.kind == 4 and len(s.pcm) > 80000 and abs(s.pcm - ra[:len(s.pcm)]).max() <= 1, 'the sound of an Ogg film: the pages of its pictures are passed over')
+
 # ---- what is not sound, and damage ----
 check(decode(exe, b'hello there, this is not a sound file at all. ' * 400).kind == 0, 'a text file is refused')
 check(decode(exe, bytes(100000)).kind == 0, 'a file of zeros is refused')
 check(decode(exe, b'').kind == 0 and decode(exe, b'RIFF').kind == 0 and decode(exe, b'fLaC\0\0').kind == 0, 'files of a few bytes are refused')
 random.seed(7); short = music(0.4, 44100); faults = []; kinds = {}
-seeds = [wav(short, 44100), flac(short, 44100), flac(short, 44100, '-compression_level', '12'), mp3(short, 44100, '-b:a', '96k'), mp3(short, 22050, '-q:a', '5'), enc(short, 44100, ['-c:a', 'mp2'], 'mp2')]
-for i in range(600):
+seeds = [wav(short, 44100), flac(short, 44100), flac(short, 44100, '-compression_level', '12'), mp3(short, 44100, '-b:a', '96k'), mp3(short, 22050, '-q:a', '5'), enc(short, 44100, ['-c:a', 'mp2'], 'mp2'), ogg(short, 44100, '-q:a', '4'), ogg(short, 22050, '-q:a', '1')]
+for i in range(800):
     d = bytearray(seeds[i % len(seeds)]); how = i % 3
     if how == 0:
         for _ in range(random.randint(1, 6)): d[random.randrange(len(d))] = random.randrange(256)
@@ -141,5 +176,5 @@ for i in range(600):
     except subprocess.TimeoutExpired: rc = 'endless'
     kinds[rc] = kinds.get(rc, 0) + 1
     if rc in ('fault', 'endless'): faults.append((i, rc))
-check(not faults, '600 damaged files: %s' % kinds + (' %s' % faults[:8] if faults else ''))
+check(not faults, '800 damaged files: %s' % kinds + (' %s' % faults[:8] if faults else ''))
 sys.exit(1 if fails else 0)
