@@ -32,6 +32,7 @@ const MD_RT0 21      ; the tone that stands in for a microphone: the tick it beg
 const MD_RGIVEN 22
 const MD_RCH 23
 const MD_RPH 24
+const MD_PULLS 25     ; how often the file was read from
 static MDS 256
 ; a message for the service: the word 9, then frames
 static MDM 512
@@ -81,6 +82,7 @@ fn md_pull off:i64 dst:buf base:i64 -> i64
   if n <= 0
     ret 0
   end
+  md_set(MD_PULLS, md_get(MD_PULLS) + 1)
   t = slice dst base n
   ret afs_read(ino, off, t, n)
 endfn

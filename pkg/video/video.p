@@ -41,6 +41,8 @@ const VID_DROP 36    ; pictures left out because they came too late
 const VID_VIS 37
 const VID_T10 38     ; the place and the length in tenths of a second
 const VID_MS10 39
+const VID_PULLS 40    ; how often the file was read from, when the film was open and now
+const VID_PULLS2 41
 static VID_LIST 2048
 static VID_ALL 16384
 static VID_B 256
@@ -160,6 +162,7 @@ endfn
 fn vid_play win:i64 ino:i64 -> i64
   md_out_close()
   md_src(win, ino, 1)
+  md_set(MD_PULLS, 0)
   as_set(win, VID_PIC, 0)
   as_set(win, VID_ERR, 0)
   if mpg_open(md_size()) == 0
@@ -170,6 +173,7 @@ fn vid_play win:i64 ino:i64 -> i64
     ret 0
   end
   as_set(win, VID_INO, ino + 1)
+  as_set(win, VID_PULLS, md_get(MD_PULLS))
   as_set(win, VID_W, mv_get(MV_W))
   as_set(win, VID_H, mv_get(MV_H))
   as_set(win, VID_MS, mv_get(MV_MS))
@@ -439,6 +443,7 @@ fn vid_tick win:i64
     as_set(win, VID_POS, clk)
   end
   as_set(win, VID_T10, as_get(win, VID_POS) / 100)
+  as_set(win, VID_PULLS2, md_get(MD_PULLS))
   as_set(win, VID_MS10, as_get(win, VID_MS) / 100)
   go = 0
   if st == 1
