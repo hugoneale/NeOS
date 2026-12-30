@@ -1,6 +1,6 @@
 ; apps/web.p: the browser's window: an address, back and forward, and the page under them. It runs only as a program outside
 ; the kernel (prog/PROGS, `browser`), because what it reads was written by strangers: it has no way to the user's files, to
-; other windows or to the settings, and one way out, to ask the desktop for a page by its https address (web_ask; the network
+; other windows or to the settings, and one way out, to ask the desktop for a page by its https address (page_ask; the network
 ; thread fetches it and checks the site's certificate, boot/web.p). The page engine is apps/webdom.p, webcss.p, weblay.p, webdraw.p.
 ; What comes back is the site's whole answer. Here its headers are read: where it sends the reader on to, what kind of file
 ; it is, whether the body came in chunks. Then the engine gets the body.
@@ -422,7 +422,7 @@ fn br_send
     e[i] = q[i]
   end
   bg_set(B_ELEN, n)
-  if web_ask(s) == 0
+  if page_ask(s) == 0
     br_fail(7)
     ret
   end
@@ -717,12 +717,12 @@ fn br_done code:i64
     ret
   end
   src = static WSRC
-  sz = wmin(web_size(), WSRC_MAX)
+  sz = wmin(page_size(), WSRC_MAX)
   off = 0
   while off < sz
     m = wmin(4032, sz - off)
     o = slice src off m
-    r = web_part(off, o)
+    r = page_part(off, o)
     if r <= 0
       break
     end
@@ -891,7 +891,7 @@ fn web_tick win:i64
   if bg(B_STATE) != BS_LOADING
     ret
   end
-  s = web_state()
+  s = page_state()
   if s >= 10
     br_done(s - 10)
   end

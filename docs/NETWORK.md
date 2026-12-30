@@ -109,7 +109,11 @@ first run: it names the step when the start fails.
 - **In NeOS: `fetch` in the Terminal.** `fetch www.wikipedia.org` (or `fetch https://name:port/page`) asks; the network thread fetches
   the page through the network service and checks the certificate; `fetch` again shows what came of it: the status and the start of
   the page's text (tags, scripts and styles taken out, a body sent in chunks made whole). Only https: a plain http address is
-  refused. This is the first way a person can reach the web from NeOS; the browser comes later.
+  refused. This was the first way a person could reach the web from NeOS.
+- **In NeOS: the Browser.** A program outside the kernel with one right, to ask for pages ([BROWSER.md](BROWSER.md)). It asks the
+  desktop for an https address; the same network thread fetches it (`webp_round`, up to 2 MiB with headers) and the program reads
+  the answer, follows a site that sends it on, makes chunks whole, lays the page out and draws it. `tests/test_browser.py` runs it
+  in the booted system against servers of its own: one whose certificate a test authority signed, and one nobody vouches for.
 - **Tests.** `tests/test_tls.py`: the hashes, ChaCha20-Poly1305, X25519 and Ed25519 against Python and OpenSSL, sessions with a pinned
   key and Ed25519 chains. `tests/test_https.py` feeds the kernel 489 signature cases (NIST's published ECDSA and RSA cases, right and
   wrong; RSA-PSS, AES-GCM and malformed keys and signatures made with Python's cryptography), the own signature of each of the 113

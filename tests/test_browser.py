@@ -64,6 +64,8 @@ DISK = 'build/browser-test.img'
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []
+PROGS = [l.split()[0] for l in open('prog/PROGS') if l.strip() and l[0] != '#']
+def started(q, name): return q.count('u1' + chr(97 + PROGS.index(name)))
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
     if not ok: fails.append(what)
@@ -101,10 +103,10 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
-    before = q.count('u1')
+    q.terminal()
+    before = started(q, 'browser')
     q.typ('open browser'); q.press('ret', settle=6)
-    check(q.count('u1') == before + 1, 'the browser runs as a program outside the kernel')
+    check(started(q, 'browser') == before + 1, 'the browser runs as a program outside the kernel')
     a = shot(q, 'browser-1-start')
     check(has(a, (27, 33, 48)) > 20000 and has(a, (255, 255, 255)) > 20000, 'it shows its own first page, laid out by the engine')
     check(go(q, '10.0.2.2:4437/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')

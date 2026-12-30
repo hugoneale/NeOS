@@ -2,7 +2,7 @@
 # explains its columns. New lines go at the end: a program on a drive calls by number.
 # name          desktop function  right  arguments          answer
 d_ss_put        ud_ss_put         st     i<63 i             -> v
-sys_set         ud_sys_set        sy     i<32 i             -> v
+sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
 d_gget          ud_gget           -      i<64               -> i
@@ -76,9 +76,26 @@ ag_me           ud_ag_me          ab     p                  -> i
 ag_step         ud_ag_step        ab     p i<3              -> i
 ag_tool         ud_ag_tool        ab     p i i i            -> i
 ag_end          ud_ag_end         ab     p i                -> i
+# the Terminal (apps/terminal.p): the system's numbers past the first 32; lock, restart, shut down and sleep; a fetch; a program or an
+# agent's process made to fail, for testing; and look, devices and chat, which the desktop runs itself: it is sent the line that was
+# typed and the folder it was typed in, and hands back the lines to print
+d_sysx          ud_sysx           -      i<64               -> i
+power_do        power_do          tm     i<4                -> v
+web_ask         web_ask           tm     s                  -> i
+web_code        web_code          tm                        -> i
+web_text        web_text          tm     o                  -> i
+ua_crash        ua_crash          tm     i<16               -> i
+agx_fault       agx_fault         tm     i<5                -> v
+agx_run         agx_run           ag     i<5                -> i
+agx_last        agx_last          ag                        -> i
+agx_proc_last   agx_proc_last     ag                        -> i
+d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
+# every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
+d_app_names     ud_app_names      -      o                  -> i
+d_wins          ud_wins           sy     o                  -> i
 # the browser: one page at a time over HTTPS, fetched by the network thread, which checks the certificate (boot/web.p). The
 # address must start with https:// ; the answer is read in parts, headers first
-web_ask         ud_web_ask        nw     p s                -> i
-web_state       ud_web_state      nw     p                  -> i
-web_size        ud_web_size       nw     p                  -> i
-web_part        ud_web_part       nw     p i o              -> i
+page_ask        ud_web_ask        nw     p s                -> i
+page_state      ud_web_state      nw     p                  -> i
+page_size       ud_web_size       nw     p                  -> i
+page_part       ud_web_part       nw     p i o              -> i

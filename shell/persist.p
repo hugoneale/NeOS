@@ -15,13 +15,74 @@ static PSY 16384
 static PSH 256
 static HNET 16
 
-; take the network's module out (1) or load it (2), and leave what came of it in SYS_MODCMD; the digit for the debug console
+; the name of the module an app means: 0 the network's, 1 the sound card's, 2 USB's
+fn os_mod_name i:i64 -> i64
+  if eq i 1
+    ret 0x646e756f73
+  end
+  if eq i 2
+    ret 0x627375
+  end
+  ret 0x74656e
+endfn
+
+; 1 when the drive NeOS runs from is a USB drive: the USB driver is then not one to take out
+fn os_usb_sys -> i64 !hw
+  s = static DSK
+  m = ld64 s 1
+  if ne m 2
+    ret 0
+  end
+  g = static GDEV
+  d = ld64 g 0
+  k = call blk_kind d
+  if eq k 7
+    ret 1
+  end
+  ret 0
+endfn
+
+; how a module stands for the apps: 0 there is none, 1 out, 2 loaded, 3 out because the machine has no device for it, 4 loaded
+; and it stays, because NeOS runs from a drive it holds
+fn os_mod_state i:i64 -> i64 !hw
+  nm = call os_mod_name i
+  mm = call mod_find nm
+  mv = 0
+  if ge mm 0
+    mv = call md_get mm MD_STATE
+    if eq mv MS_KNOWN
+      mw = call mod_wanted mm
+      if eq mw 0
+        mv = 3
+      end
+    end
+    if eq mv MS_LOADED
+      if eq i 2
+        x = call os_usb_sys
+        if ne x 0
+          mv = 4
+        end
+      end
+    end
+  end
+  ret mv
+endfn
+
+; take a module out (1) or load it (2), plus 16 times which one, and leave what came of it in SYS_MODCMD; the digit for the
+; debug console
 fn os_mod_cmd what:i64 -> i64 !hw
-  m = call mod_find 0x74656e
+  i = shr what 4
+  what = and what 15
+  nm = call os_mod_name i
+  m = call mod_find nm
   r = -1
   if ge m 0
     if eq what 1
-      r = call mod_unload m
+      ; never the driver of the drive NeOS runs from
+      st = call os_mod_state i
+      if ne st 4
+        r = call mod_unload m
+      end
     else
       ; not on a machine without the device: there is nothing for it to drive
       w = call mod_wanted m
@@ -1007,18 +1068,35 @@ fn sys_read !hw
     call sys_set SYS_SVCR x
   end
   call sys_set SYS_SVCS v
-  mm = call mod_find 0x74656e
-  mv = 0
-  if ge mm 0
-    mv = call md_get mm MD_STATE
-    if eq mv MS_KNOWN
-      mw = call mod_wanted mm
-      if eq mw 0
-        mv = 3
-      end
-    end
-  end
+  mv = call os_mod_state 0
+  x = call os_mod_state 1
+  x = shl x 4
+  mv = or mv x
+  x = call os_mod_state 2
+  x = shl x 8
+  mv = or mv x
   call sys_set SYS_MODS mv
+  ; the sound service and the USB service
+  v = 0
+  x = 0
+  sv = call svc_find 0x646e756f73
+  if ge sv 0
+    v = call sv_get sv SV_STATE
+    x = call sv_get sv SV_RESTARTS
+    x = and x 65535
+  end
+  sv = call svc_find 0x627375
+  if ge sv 0
+    fs = call sv_get sv SV_STATE
+    fs = shl fs 8
+    v = or v fs
+    fr = call sv_get sv SV_RESTARTS
+    fr = and fr 65535
+    fr = shl fr 16
+    x = or x fr
+  end
+  call sys_set SYS_XSVS v
+  call sys_set SYS_XSVR x
   sv = call svc_find 0x6b736964
   v = 0
   if ge sv 0
@@ -1092,9 +1170,13 @@ fn sys_read !hw
   end
 endfn
 
-; Sound: the card is brought up when the desktop first shows, with the NeOS chime, and the mixer is fed on every tick of the shell.
-; SNDT words: 0 tried, 1 last volume + 1
-static SNDT 16
+; Sound: the card's driver, the mixer and the chime are a service outside the kernel (svc/sound.p), loaded as a module when the
+; machine has a card. The desktop asks it: how it stands about once a second, the volume when that changes or the service is new,
+; and the NeOS chime when the desktop first shows and when an app asks for a sound (SYS_SNDGO). No call waits longer than half a
+; second, and without a service each says no at once.
+; SNDT words: 0 the desktop has shown, 1 last volume + 1, 2 the service's epoch the volume was set in, 3 tick of the last look,
+; 4 the first chime was asked for
+static SNDT 64
 fn snd_tick !hw
   w = static SNDT
   st = call gget G_STAGE
@@ -1104,14 +1186,40 @@ fn snd_tick !hw
       ret
     end
     st64 w 0 1
-    k = call mix_init
-    call sys_set SYS_SND k
-    if ne k 0
-      call sys_set SYS_SNDGO 1
-    end
   end
   k = call sys_get SYS_SND
+  g = call sys_get SYS_SNDGO
+  now = call ticks_now
+  last = ld64 w 3
+  d = sub now last
+  ; how often to look: seldom while there is no card, often while something plays
+  every = 100
   if eq k 0
+    every = 200
+  end
+  n = call sys_get SYS_SNDN
+  if ne n 0
+    every = 20
+  end
+  if eq last 0
+    d = every
+  end
+  if ne g 0
+    if ne k 0
+      d = every
+    end
+  end
+  if uge d every
+    now = add now 1
+    st64 w 3 now
+    k = call sc_status
+    call sys_set SYS_SND k
+    n = call sc_cached 2
+    call sys_set SYS_SNDN n
+  end
+  if eq k 0
+    ; nothing to play it: a sound that was asked for is not kept for later
+    call sys_set SYS_SNDGO 0
     ret
   end
   v = call ss_get S_VOL
@@ -1121,19 +1229,37 @@ fn snd_tick !hw
   end
   v = add v 1
   l = ld64 w 1
+  ep = call sc_epoch
+  le = ld64 w 2
+  ch = 0
   if ne l v
-    st64 w 1 v
-    v = sub v 1
-    call mix_master v
+    ch = 1
   end
-  g = call sys_get SYS_SNDGO
+  if ne le ep
+    ch = 1
+  end
+  if ne ch 0
+    x = sub v 1
+    x = call sc_master x
+    if eq x 0
+      st64 w 1 v
+      ep = call sc_epoch
+      st64 w 2 ep
+    end
+  end
+  f = ld64 w 4
+  if eq f 0
+    st64 w 4 1
+    g = 1
+  end
   if ne g 0
     call sys_set SYS_SNDGO 0
     v = call ss_get S_SYSVOL
     v = mul v 256
     v = udiv v 100
     if ne v 0
-      x = call chime_play v
+      x = call sc_chime v
+      call sys_set SYS_SNDN 1
     end
     ; for the tests: what plays
     outb 0xe9 10
@@ -1144,9 +1270,6 @@ fn snd_tick !hw
     outb 0xe9 k
     outb 0xe9 10
   end
-  n = call mix_nbusy
-  call sys_set SYS_SNDN n
-  x = call mix_poll
 endfn
 
 static PSG 8
@@ -1189,6 +1312,18 @@ fn pst_tick !hw
   end
   ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
   u = call sys_get SYS_SVCKILL
+  if uge u 4
+    sv = call svc_find 0x646e756f73
+    if eq u 5
+      sv = call svc_find 0x627375
+    end
+    if ge sv 0
+      call svc_kill sv 1
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+    u = 0
+  end
   if eq u 3
     sv = call svc_find 0x73656c6966
     if ge sv 0
@@ -1215,17 +1350,15 @@ fn pst_tick !hw
     outb 0xe9 75
     call sys_set SYS_SVCKILL 0
   end
-  ; someone asked for the network's driver to be taken out (1) or loaded (2) while the system runs ('M' and what came of it)
+  ; someone asked for a driver to be taken out (1) or loaded (2) while the system runs ('M' and what came of it)
   u = call sys_get SYS_MODCMD
-  if eq u 1
-    u = call os_mod_cmd 1
-    outb 0xe9 77
-    outb 0xe9 u
-  end
-  if eq u 2
-    u = call os_mod_cmd 2
-    outb 0xe9 77
-    outb 0xe9 u
+  x = and u 15
+  if ne x 0
+    if ult x 3
+      u = call os_mod_cmd u
+      outb 0xe9 77
+      outb 0xe9 u
+    end
   end
   ; someone asked for an update ('V' and what came of it)
   u = call sys_get SYS_UPD

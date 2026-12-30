@@ -60,7 +60,7 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     ok, diff = fetched(q, '10.0.2.2:4435', 'W3')
     check(ok, 'a server whose certificate no root vouches for is refused for its certificate')
     check(diff > 20000, 'the Terminal says what came of it')

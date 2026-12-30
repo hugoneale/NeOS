@@ -1,0 +1,43 @@
+# The Browser
+
+The Browser shows pages from the web in a NeOS window. It is written in P-Type like the rest of NeOS, and it is a program outside
+the kernel with one right: to ask the desktop for a page ([PROGRAMS.md](PROGRAMS.md)). It has no files, no settings and no reach
+into other windows, because a page is written by strangers.
+
+## The parts
+
+| Part | File | What it does |
+|---|---|---|
+| Names | `tools/genweb.py`, `apps/webgen.p` | tag, attribute, property and colour names as numbers; the 250 named characters; the default style sheet (`apps/web.css`); the start page (`apps/webstart.html`) |
+| Tree | `apps/webdom.p` | reads HTML into a tree of up to 24,000 nodes: tags that close themselves or each other, entities, UTF-8 mapped to the glyphs NeOS has, `<script>` and `<style>` bodies kept apart |
+| Styles | `apps/webcss.p` | reads CSS: type, class, id and attribute selectors, descendants and children, `:first-child`, `:link`, `@media` by width, `var()`, colours by name, hex, `rgb()`, `rgba()`, `hsl()`; the cascade by weight and order; inherited values; the old attributes (`bgcolor`, `align`, `width`, `<font>`, `<center>`) |
+| Layout | `apps/weblay.p` | blocks with margins, borders and padding, widths in px, em, rem and percent, `max-width`, centring with `margin: auto`; lines of text broken at words in the desktop's fonts; lists with marks and numbers; tables with cells sized by what is in them; `<pre>`; `<br>` and `<hr>` |
+| Drawing | `apps/webdraw.p` | backgrounds, borders, rounded corners, see-through colours, text, underlines; finds the link under a click and the place a `#name` points to |
+| Window | `apps/web.p`, `prog/browser.p` | the address bar, asking and following (a site may send the reader on up to five times), chunked answers, the pages before and after, scrolling, the words shown when a page cannot be fetched |
+
+## Keys
+
+Ctrl+L goes to the address bar, Enter asks for the page. Space moves a screen down, Shift+Space a screen up, the arrows a little,
+Home to the top. Backspace goes to the page before. Ctrl+R asks again. A click on a link follows it (the test does not click yet).
+
+## What is checked
+
+`tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers
+worked out by hand, 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
+style sheet with more selectors than the engine keeps. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
+HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, and is refused by
+a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_rules.py`.
+
+## What is not there yet
+
+- **JavaScript.** Scripts are read past and never run. Pages that build themselves with scripts show little or nothing.
+- **Pictures.** `<img>` shows its `alt` words. No PNG, JPEG, SVG, video or sound in a page.
+- **Style sheets from another file** (`<link rel=stylesheet>`). Only `<style>` in the page and `style=` on a tag count, so many
+  sites show in the default look.
+- **Layout:** no `float`, no flex or grid (their children stack as blocks), no `position`, no `calc()`, no `:hover`, no
+  animations, no web fonts. The 13 fonts of the desktop stand in for every family.
+- **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
+- **Forms:** fields and buttons are drawn but cannot be typed into or sent. Only GET.
+- **TLS 1.2**, so a server without TLS 1.3 cannot be reached. No cookies, no cache, no sign-ins, no downloads, no tabs.
+- **Mouse wheel**, and a scroll bar to drag. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
+- A page with its headers may be 2 MiB at most; a longer one is cut there.

@@ -112,14 +112,45 @@ getters = users(r'\bhttps_get\b|\btl_(connect|resolve|send)\b', skip=('kernel/ht
 ok(7, 'a page is fetched from one place only (%s)' % ', '.join(getters), getters == ['boot/web.p'])
 askers = users(r'\bSYS_WEB\b|\bSYSW\b')
 ok(7, 'and asked for from one place only, the command a person types in the Terminal; no agent or model can ask (%s)' % ', '.join(askers),
-   askers == ['apps/terminal.p', 'boot/web.p', 'shell/pstbump.p'])
+   askers == ['apps/terminal.p', 'boot/web.p', 'shell/deskcalls.p', 'shell/pstbump.p'] and users(r'\bweb_ask\b') == ['apps/terminal.p'])
+# the Terminal is a program of its own (release 4), so its request passes through the desktop (prog/desk.txt): three calls that
+# need the right `tm`, which one program has. The desktop's own file names the cell once, behind that right, and can only clear it
+# after an answer: it cannot start a fetch
+rows = lambda path: [l.split() for l in src(path).split('\n') if l.strip() and not l.startswith('#')]
+webcalls = [r for r in rows('prog/desk.txt') if r[1].startswith('web_')]
+may_tm = [r[0] for r in rows('prog/PROGS') if 'tm' in r[2].split(',')]
+dk = [l.strip() for l in src('shell/deskcalls.p').split('\n')]
+gate, cell = dk.index('if uv_get(pid, UV_MAY) & MAY_TERM == 0'), dk.index('if k == SYS_WEB')
+ok(7, 'the Terminal\'s program asks through the desktop, which lets one program ask (%s) and can itself only clear a finished answer' % ', '.join(may_tm),
+   sorted(r[1] for r in webcalls) == ['web_ask', 'web_code', 'web_text'] and all(r[2] == 'tm' for r in webcalls) and may_tm == ['terminal']
+   and dk.index('fn ud_sys_set pid:i64 k:i64 v:i64') < gate < cell and dk[gate + 1:gate + 3] == ['ret', 'end']
+   and dk[cell + 1:cell + 8] == ['if v == 0', 'if cur >= 10', 'sys_set(k, 0)', 'end', 'end', 'end', 'endfn'])
+# the browser (apps/web.p) is the second thing that asks for pages, and it asks for more than a person types: where a page sends the
+# reader on, and the links pressed. So it is a program with that one right and no other: no files, no settings, no other windows, no
+# agents. What a page can make it send is an https address, one line of visible ASCII, and nothing of the user's, because the program
+# can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's four calls and the fetch touch
+pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
+may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
+ok(7, 'the browser\'s four calls need the right nw, one program has it (%s) and has no other right and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_ask', 'page_part', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
+   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw', '-']])
+pagecell = users(r'\bWPQ\b|\bWPB\b')
+ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
+ask = ask[:ask.index('endfn')]
+ok(7, 'its request is written in one place, which takes an https address of visible ASCII and nothing else, and fetched in one (%s)' % ', '.join(pagecell),
+   pagecell == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bwebp_round\b') == ['boot/os.p', 'boot/web.p']
+   and 'if s.u64[0] != 0x2f2f3a7370747468' in ask and 'if c < 33' in ask and 'if c > 126' in ask
+   and sum('WPQ' in l for l in dk) == 4 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 1)
+browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
+ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
+   not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|d_pic_put|acct_\w+)\(', browser_src))
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
-# the kernel links to three services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
-# volsrv.p. Only netcli.p names /run/net
+# the kernel links to five services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
+# volsrv.p, sound from sndcli.p, USB from usbcli.p. Only netcli.p names /run/net
 NETNAME = '0x74656e2f6e75722f'
 named = [f for f in CODE if NETNAME in src(f)]
 ok(7, 'requests reach the network service from one file, the kernel\'s client (links: %s; names the network service: %s)' % (', '.join(asks), ', '.join(named)),
-   asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
+   asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/sndcli.p', 'kernel/usbcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
    and not any('nc_rpc' in src(f) for f in asks if f != 'kernel/netcli.p'))
 grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
           if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]
