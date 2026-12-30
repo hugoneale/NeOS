@@ -45,6 +45,7 @@ try:
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret'); time.sleep(50)
     guide = shot(q, '2-guide')
     check(moved(lock, guide), 'the drive is sealed and the first-time guide opens')
+    check('p1' in q.dbg() and 'p0' not in q.dbg(), 'the programs that come with NeOS were found behind the system on the disc')
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
