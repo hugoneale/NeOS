@@ -1,0 +1,10 @@
+# Sheets: tables that calculate. Numbers, text and formulas in cells, formats, sorting, charts, CSV files.
+id 98
+name Sheets
+size 1100 760
+icon 70 green
+prefix sps
+rights fr,fw
+folder /
+tick 0
+uses type/tt.p

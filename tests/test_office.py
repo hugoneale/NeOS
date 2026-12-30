@@ -90,5 +90,58 @@ s.key(203).check(11, V + 7, 0 | 12 << 4 | 3 << 16).check(11, V + 8, 1).shot()
 p = sim('Writer reads Rich Text from another program: faces by likeness, sizes, bold, colour, centring, accents', s)
 if len(p) == 1: Image.fromarray(p[0].astype('uint8')).save('build/office/writer-foreign.png')
 
+# ---------------------------------------------------------------- Sheets (cells mirrored by sps_mirror in pkg/sheets/sps4_ui.p)
+M = 1000000
+def go(s, name): return s.key(103, 4).typ(name).key(13)
+def put(s, name, text): return go(s, name).typ(text).key(13)
+def val(s, name, v): return go(s, name).check(11, W + 2, int(round(v * M)))
+s = Sc().app('sheets').t(30).check(6, 2, 1)
+rows = [('Month', 'Sales', 'Costs', 'Profit'), ('Jan', '1200', '800.50', '=B2-C2'), ('Feb', '1500', '910', '=B3-C3'), ('Mar', '$1,750.25', '1005', '=B4-C4'),
+        ('Apr', '990', '700', '=B5-C5'), ('Total', '=SUM(B2:B5)', '=SUM(C2:C5)', '=SUM(D2:D5)'), ('Share', '=B2/B6', '=ROUND(AVERAGE(C2:C5),1)', '=IF(D6>1000,MAX(D2:D5),0)')]
+for r in rows:
+    for v in r: s.typ(v).key(9)
+    s.key(13).key(27).key(203).key(208)
+s.check(11, W + 7, 7).check(11, W + 8, 4)
+val(s, 'D2', 399.5).check(11, W + 3, 3); val(s, 'B4', 1750.25).check(11, W + 3, 1 | 2 << 4); val(s, 'B6', 5440.25); val(s, 'B7', 0.220578); val(s, 'C7', 853.9); val(s, 'D7', 745.25)
+p = sim('Sheets: numbers, money, text and formulas typed into cells come to the right values', s)
+
+s = Sc().app('sheets').t(30)
+for name, text in [('B2', '1200'), ('B3', '1500'), ('B4', '1750.25'), ('B5', '990'), ('C2', '6000'), ('F1', '=1/0'), ('F2', '=F3'), ('F3', '=F2'), ('F4', '=NOPE(1)'), ('F5', '=(0.1+0.2=0.3)+(1/3*3=1)'),
+                   ('F6', '=2^10+10%'), ('F7', '=MEDIAN(B2:B5)'), ('F8', '=ROUNDUP(2.341,2)+ROUNDDOWN(2.349,2)+MOD(-7,3)+SQRT(16)+INT(-2.5)+ABS(-3)'),
+                   ('F9', '=IF(AND(B2>1000,OR(C2>9000,NOT(0))),COUNT(A1:D5),-1)'), ('F10', '=COUNTA(B1:B6)+PRODUCT(2,3,4)+POWER(9,0.5)'), ('F11', '=IF(B2>0,7,1/0)'),
+                   ('F12', '=-B2^2+SUM(B2:B3,10)*2-(3-5)'), ('F13', '=123456789.25*1000'), ('F14', '=$B$2+B$3+$B4'), ('F15', '=A1+'), ('H1', '1'), ('H2', '=H1+1'), ('I1', '=I2+1')]:
+    put(s, name, text)
+go(s, 'H2:H300').key(100, 4); go(s, 'I1:I200').key(100, 4)
+go(s, 'F1').check(11, W + 3, 4).check(11, W + 2, 1); go(s, 'F2').check(11, W + 3, 4).check(11, W + 2, 4); go(s, 'F4').check(11, W + 2, 2); go(s, 'F15').check(11, W + 2, 6)
+val(s, 'F5', 1); val(s, 'F6', 1024.1); val(s, 'F7', 1350); val(s, 'F8', 2.35 + 2.34 + 2 + 4 - 3 + 3); val(s, 'F9', 5); val(s, 'F10', 4 + 24 + 3); val(s, 'F11', 7)
+val(s, 'F12', 1200 ** 2 + 2710 * 2 + 2); val(s, 'F13', 123456789250); val(s, 'F14', 1200 + 1500 + 1750.25); val(s, 'H300', 300); val(s, 'I1', 200)
+# undo and redo; a copied formula moves its names; one with $ signs does not
+put(s, 'D2', '=C2-B2'); put(s, 'B2', '2000'); val(s, 'D2', 4000); s.key(122, 4); val(s, 'D2', 4800); s.key(121, 4); val(s, 'D2', 4000)
+go(s, 'D2').key(99, 4); go(s, 'D3').key(118, 4); put(s, 'C3', '1800'); val(s, 'D3', 300); go(s, 'F14').key(99, 4); go(s, 'G15').key(118, 4); val(s, 'G15', 2000 + 1800 + 990)
+p = sim('Sheets: errors, exact decimals, 24 functions, chains 300 cells deep either way, undo, copy and paste', s)
+
+s = Sc().app('sheets').t(30)
+for r in rows:
+    for v in r[:4]: s.typ(v).key(9)
+    s.key(13).key(27).key(203).key(208)
+go(s, 'A7:D7').key(8); go(s, 'A6:D6').key(8)
+go(s, 'B2').click(795, 174); val(s, 'B2', 1750.25).check(11, W + 3, 1 | 2 << 4); val(s, 'D2', 745.25); val(s, 'B5', 990); val(s, 'D5', 290)      # largest sales first
+go(s, 'A2').click(693, 174); val(s, 'B2', 990); val(s, 'B5', 1750.25); val(s, 'D5', 745.25)                                                   # months by name: Apr Feb Jan Mar
+go(s, 'B2:D5').click(367, 215).check(11, W + 3, 3 | 2 << 4)                                                                                  # money
+go(s, 'A1:D5').click(897, 173).check(11, W + 9, 1).t(2).shot().click(897, 173).t(2).shot().click(897, 173).check(11, W + 9, 3).t(2).shot()
+s.key(115, 4).check(11, W + 6, 2).typ('budget').key(13).t(3).check(11, W + 6, 0).check(11, W + 5, 0)
+s.key(110, 4).t(2).check(11, W + 7, 0).key(111, 4).t(3).check(11, W + 6, 1).check(11, W + 11, 1).key(13).t(3).check(11, W + 6, 0).check(11, W + 7, 5)
+val(s, 'D5', 745.25).check(11, W + 3, 3); val(s, 'B5', 1750.25).check(11, W + 3, 1 | 2 << 4); go(s, 'A3').check(11, W + 3, 2)
+p = sim('Sheets: sorting moves rows with their formulas, formats, three charts, saving as CSV and opening it again', s)
+if len(p) == 3:
+    def near(pic, rgb): return int((abs(pic[480:830, 730:1240] - np.array(rgb)).sum(axis=2) < 40).sum())
+    for name, pic in zip(('bars', 'lines', 'parts'), p): Image.fromarray(pic.astype('uint8')).save('build/office/sheets-%s.png' % name)
+    check(near(p[0], (0x1f, 0x66, 0xc8)) > 3000 and near(p[0], (0x1f, 0x7a, 0x40)) > 1500, 'bars: a column of bars for each series (%d blue, %d green pixels)' % (near(p[0], (0x1f, 0x66, 0xc8)), near(p[0], (0x1f, 0x7a, 0x40))))
+    check(100 < near(p[1], (0x1f, 0x66, 0xc8)) < 1500, 'lines: thin lines instead of bars (%d blue pixels)' % near(p[1], (0x1f, 0x66, 0xc8)))
+    q = [near(p[2], c) for c in ((0x1f, 0x66, 0xc8), (0xc8, 0x10, 0x2e), (0x1f, 0x7a, 0x40), (0xd9, 0x62, 0x0f))]
+    check(min(q) > 3000 and abs(q[3] / sum(q) - 1750.25 / 5440.25) < 0.02, 'parts: four slices, the largest a third of the round (%s)' % q)
+else:
+    check(False, 'three pictures of Sheets')
+
 print('office: all passed' if not fails else 'office: %d FAILED' % len(fails))
 sys.exit(1 if fails else 0)
