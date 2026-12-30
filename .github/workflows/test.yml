@@ -46,6 +46,10 @@ jobs:
           # USB drives: pulled out and put back while written, installed on from a stick and started from, and an update taken from one
           - {name: usb-drives, run: "tools/build.sh && python3 tests/test_usbdrive.py && tools/build-iso.sh > /dev/null && python3 tests/test_install.py usb --stick && python3 tests/test_update.py --usb"}
           - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
+          # AArch64 (docs/ARM64.md): the same source built by P-Language's pca64, in QEMU's virt machine. The kernel's self tests
+          # on several machines and with up to 8 processors; then the whole system from the drive password to the desktop
+          - {name: arm64-kernel, run: "tools/build_a64.sh && python3 tests/test_kernel_a64.py"}
+          - {name: arm64-desktop, run: "python3 tests/test_os_a64.py"}
     name: ${{ matrix.name }}
     defaults:
       run:
