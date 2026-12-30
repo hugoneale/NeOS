@@ -6,7 +6,7 @@ certificate no root vouches for is refused and the window says so; the desktop g
 
 The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
 real authority signs for a server on this machine. No other image carries it.
-Run: tests/test_browser.py   (about 4 minutes; QEMU, openssl, numpy and Pillow needed)"""
+Run: tests/test_browser.py   (about 12 minutes; QEMU, openssl, numpy and Pillow needed)"""
 import http.server, os, ssl, subprocess, sys, tempfile, threading, time
 import numpy as np
 from PIL import Image
@@ -26,7 +26,7 @@ ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256
         '-addext', 'subjectAltName=DNS:10.0.2.2', '-keyout', 'bad.key', '-out', 'bad.pem')
 subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, NEOS_TEST_ROOT=tmp + '/ca.pem'))
 
-GREEN, BLUE, ROSE, AMBER, TEAL = (18, 171, 52), (20, 60, 200), (230, 30, 120), (224, 138, 0), (0, 128, 128)
+GREEN, BLUE, ROSE, AMBER, TEAL, VIOLET, LIME = (18, 171, 52), (20, 60, 200), (230, 30, 120), (224, 138, 0), (0, 128, 128), (128, 0, 200), (150, 220, 0)
 def block(rgb, words): return '<div style="background:#%02x%02x%02x;height:260px;color:white;padding:20px"><h1>%s</h1></div>' % (rgb + (words,))
 PAGES = {
     '/': '<html><head><title>One</title><style>body{margin:0}</style></head><body>' + block(GREEN, 'Page one') + '<p><a href="two.html">to page two</a></p>' + '<p>line</p>' * 80 + '</body></html>',
@@ -37,9 +37,14 @@ PAGES = {
     '/ask.html': '<html><body style="margin:0"><div style="background:#%02x%02x%02x;height:120px;padding:30px"><form action="/find"><input type="hidden" name="in" value="a&amp;b"><input name="q" size="30"> <input type="submit" name="go" value="Find"></form></div></body></html>' % TEAL,
     '/find?in=a%26b&q=neos+web%2F1': '<html><body style="margin:0">' + block(ROSE, 'Found') + '</body></html>',
     '/find?in=a%26b&q=neos+web%2F1&go=Find': '<html><body style="margin:0">' + block(GREEN, 'Found by the button') + '</body></html>',
+    '/pics.html': '<html><body style="margin:0"><p>A picture as it is, one made smaller, one that is no picture:</p><img src="/p/violet.png"> <img src="/p/photo.jpg" width="120"> <img src="/p/none.png" alt="nothing here"></body></html>',
     '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
 }
 seen = []
+import io
+def picture(rgb, size, kind):
+    b = io.BytesIO(); Image.new('RGB', size, rgb).save(b, kind, quality=95); return b.getvalue()
+PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG')}
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -47,6 +52,10 @@ class H(http.server.BaseHTTPRequestHandler):
         seen.append(self.path)
         if self.path == '/go':
             self.send_response(302); self.send_header('Location', '/two.html'); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
+        if self.path in PICS:
+            body = PICS[self.path]
+            self.send_response(200); self.send_header('Content-Type', 'image/png' if self.path.endswith('png') else 'image/jpeg'); self.send_header('Connection', 'close')
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); self.close_connection = True; return
         body = PAGES.get(self.path)
         if body is None:
             self.send_response(404); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
@@ -166,6 +175,18 @@ try:
         if len(xs): click(q, x0 + int(xs.mean()), y0 + int(ys.mean()))
         check(len(xs) > 0 and until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1&go=Find' in seen, 'a click on the form\'s button sends it too, and says which button')
     else: check(False, 'the form\'s page is shown')
+    n = q.count('P0')
+    check(go(q, '10.0.2.2:4437/pics.html') and until(q, 'P0', n + 3, 90) and '/p/violet.png' in seen and '/p/photo.jpg' in seen, 'a page with pictures: each one is asked for after the page')
+    near = lambda a, rgb: int((abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 40).sum())
+    end = time.time() + 90
+    while True:                      # working a JPEG out takes the emulated machine a while
+        a = shot(q, 'browser-6i-pictures')
+        if (has(a, VIOLET) > 50000 and near(a, LIME) > 5000) or time.time() > end: break
+        time.sleep(3)
+    v, l = has(a, VIOLET), near(a, LIME)
+    check(55000 < v < 65000, 'a PNG is shown at its own size, 300 x 200 (%d pixels of its colour)' % v)
+    check(8500 < l < 10500, 'a JPEG is shown at the width the page gives it, 120 x 80 (%d pixels of its colour)' % l)
+    check(go(q, '10.0.2.2:4437/two.html') and has(shown(q, 'browser-6j-after', BLUE), VIOLET) < 500, 'on the next page the pictures are gone')
     # the app drawer: what is typed there goes to the browser, by the web row
     n = q.count('P0'); m = len(seen)
     q.key('meta_l'); time.sleep(2); q.typ('10.0.2.2:4437/two.html'); time.sleep(1); q.press('ret')

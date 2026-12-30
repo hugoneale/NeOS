@@ -30,6 +30,7 @@ const B_XLOAD 17
 const B_PEND 18
 const B_SEP 19
 const B_POLL 20
+const B_VW 21
 ; B_STATE
 const BS_START 0
 const BS_LOADING 1
@@ -45,8 +46,16 @@ static BRQ 4096
 static BRT 4096
 static BRO 4096
 static BRH 131072
-static BRX 8192
-static BRXL 64
+; what the page asks for besides itself, in turn: style sheets first, then pictures. BRX: the whole address of each, BR_XW
+; bytes apart; BRXL: its length; BRXK: 0 for a style sheet, for a picture its row in WIM + 1
+const BR_XW 640
+const BR_XN 32
+static BRX 20480
+static BRXL 256
+static BRXK 256
+; a picture's answer, headers and all, and the pixels being sent to the desktop
+const BR_VD 2097152
+static BRR 4096
 
 fn bg k:i64 -> i64
   b = static BR
@@ -477,6 +486,7 @@ fn br_start
   for i 0 WSTART_N
     d[i] = s[i]
   end
+  br_pics_free()
   wp_parse(WSTART_N)
   bg_set(B_STATE, BS_START)
   bg_set(B_ULEN, 0)
@@ -782,6 +792,7 @@ fn br_done code:i64
   end
   sz = off
   ; the engine's tables still hold the last page; from here on they do not
+  br_pics_free()
   wp_parse(0)
   wg_set(G_SRCN, sz)
   if sz < 12
@@ -999,16 +1010,63 @@ fn br_sheet_of n:i64 cnt:i64 -> i64
   if m < 9
     ret 0
   end
-  if m > 1000
+  if m > BR_XW
     ret 0
   end
   x = static BRX
   xl = static BRXL
+  xk = static BRXK
   o = static BRO
   for i 0 m
-    x[cnt * 1024 + i] = o[i]
+    x[cnt * BR_XW + i] = o[i]
   end
   xl.u64[cnt] = m
+  xk.u64[cnt] = 0
+  ret 1
+endfn
+
+; node n as a picture to fetch: an <img src>, its whole address to place cnt of BRX and a row in WIM. 1 when it did
+fn br_pic_of n:i64 cnt:i64 -> i64
+  if nd(n, N_KIND) != NK_EL
+    ret 0
+  end
+  if nd(n, N_TAG) != TG_IMG
+    ret 0
+  end
+  k = na_find(n, HA_SRC)
+  if k < 0
+    ret 0
+  end
+  t = static BRT
+  tx = static WTX
+  off = na_off(k)
+  m = wmin(na_len(k), 3000)
+  for i 0 m
+    t[i] = tx[off + i]
+  end
+  u = static BRU
+  un = bg(B_ULEN)
+  base = slice u 0 un
+  m = br_resolve(base, m)
+  if m < 9
+    ret 0
+  end
+  if m > BR_XW
+    ret 0
+  end
+  r = wi_new(n)
+  if r < 0
+    ret 0
+  end
+  x = static BRX
+  xl = static BRXL
+  xk = static BRXK
+  o = static BRO
+  for i 0 m
+    x[cnt * BR_XW + i] = o[i]
+  end
+  xl.u64[cnt] = m
+  xk.u64[cnt] = r + 1
   ret 1
 endfn
 
@@ -1023,7 +1081,23 @@ fn br_sheets_find
       cnt += br_sheet_of(n, cnt)
     end
   end
+  for n 2 nn
+    if cnt < BR_XN
+      cnt += br_pic_of(n, cnt)
+    end
+  end
   bg_set(B_XN, cnt)
+endfn
+
+; the desktop gets back the room it gave this page's pictures
+fn br_pics_free
+  k = wg(G_IMN)
+  for r 0 k
+    if wi_get(r, 1) == 2
+      d_pix_free(wi_get(r, 2))
+      wi_set(r, 1, 3)
+    end
+  end
 endfn
 
 ; ask for the next one; a sheet that cannot be asked for is left out
@@ -1036,7 +1110,7 @@ fn br_sheet_next
       bg_set(B_XLOAD, 0)
       ret
     end
-    xo = i * 1024
+    xo = i * BR_XW
     xn = xl.u64[i]
     s = slice x xo xn
     if page_ask(s) != 0
@@ -1047,90 +1121,244 @@ fn br_sheet_next
   end
 endfn
 
+; an answer of sz bytes in s, headers first: with status 200 its body is moved to the start of s, made whole if it came in
+; chunks, and its length is returned; -1 otherwise
+fn br_answer s:buf sz:i64 -> i64
+  if sz < 12
+    ret 0 - 1
+  end
+  st = (s[9] - 48) * 100 + (s[10] - 48) * 10 + s[11] - 48
+  if st != 200
+    ret 0 - 1
+  end
+  ; where the headers end, and whether they say the body comes in chunks
+  b0 = 0 - 1
+  chunked = 0
+  i = 0
+  while i + 1 < sz
+    c = s[i]
+    if c == 10
+      d = s[i + 1]
+      if d == 10
+        b0 = i + 2
+        break
+      end
+      if d == 13
+        b0 = i + 3
+        break
+      end
+    end
+    if w_lower(c) == 99
+      if i + 7 < sz
+        same = 1
+        for j 0 7
+          if w_lower(s[i + j]) != (0x64656b6e756863 >> (j * 8)) & 255
+            same = 0
+          end
+        end
+        if same != 0
+          chunked = 1
+        end
+      end
+    end
+    i += 1
+  end
+  if b0 < 0
+    ret 0 - 1
+  end
+  if b0 > sz
+    ret 0 - 1
+  end
+  n = sz - b0
+  for i 0 n
+    s[i] = s[b0 + i]
+  end
+  if chunked != 0
+    cs = slice s 0 n
+    n = br_dechunk(cs)
+  end
+  ret n
+endfn
+
+; read the answer that waits with the desktop into s; returns how many bytes came
+fn br_read s:buf sz:i64 -> i64
+  off = 0
+  while off < sz
+    m = wmin(4032, sz - off)
+    o = slice s off m
+    r = page_part(off, o)
+    if r <= 0
+      break
+    end
+    off += r
+  end
+  ret off
+endfn
+
 ; the answer for a sheet: with status 200 its text joins the page's styles and the page is laid out again
 fn br_sheet_done code:i64
-  bg_set(B_XI, bg(B_XI) + 1)
   xs = static WXS
   base = wg(G_XEND)
   sz = page_size()
   k = wg(G_XSN)
-  if code == 0
-    if sz >= 12
-      if sz <= WXS_MAX - base
-        if k < WXS_N
-          off = 0
-          while off < sz
-            m = wmin(4032, sz - off)
-            at = base + off
-            o = slice xs at m
-            r = page_part(off, o)
-            if r <= 0
-              break
-            end
-            off += r
-          end
-          sz = off
-          st = 0
-          if sz >= 12
-            st = (xs[base + 9] - 48) * 100 + (xs[base + 10] - 48) * 10 + xs[base + 11] - 48
-          end
-          ; where the headers end, and whether they say the body comes in chunks
-          b0 = 0 - 1
-          chunked = 0
-          i = 0
-          while i + 1 < sz
-            c = xs[base + i]
-            if c == 10
-              d = xs[base + i + 1]
-              if d == 10
-                b0 = i + 2
-                break
-              end
-              if d == 13
-                b0 = i + 3
-                break
-              end
-            end
-            if w_lower(c) == 99
-              if i + 7 < sz
-                same = 1
-                for j 0 7
-                  if w_lower(xs[base + i + j]) != (0x64656b6e756863 >> (j * 8)) & 255
-                    same = 0
-                  end
-                end
-                if same != 0
-                  chunked = 1
-                end
-              end
-            end
-            i += 1
-          end
-          if st == 200
-            if b0 > 0
-              if b0 <= sz
-                n = sz - b0
-                for i 0 n
-                  xs[base + i] = xs[base + b0 + i]
-                end
-                if chunked != 0
-                  cs = slice xs base n
-                  n = br_dechunk(cs)
-                end
-                x = static WXR
-                x.u64[k * 2] = base
-                x.u64[k * 2 + 1] = base + n
-                wg_set(G_XSN, k + 1)
-                wg_set(G_XEND, base + n)
-                bg_set(B_LW, 0)
-              end
-            end
-          end
-        end
+  if code != 0
+    ret
+  end
+  if sz > WXS_MAX - base
+    ret
+  end
+  if k >= WXS_N
+    ret
+  end
+  room = WXS_MAX - base
+  s = slice xs base room
+  sz = br_read(s, sz)
+  n = br_answer(s, sz)
+  if n < 0
+    ret
+  end
+  x = static WXR
+  x.u64[k * 2] = base
+  x.u64[k * 2 + 1] = base + n
+  wg_set(G_XSN, k + 1)
+  wg_set(G_XEND, base + n)
+  bg_set(B_LW, 0)
+endfn
+
+; the answer for the picture of row r: decoded here, in the browser's own process, laid out at the size the page gives
+; it, made that size and handed to the desktop, which only ever sees finished pixels
+fn br_pic_done code:i64 r:i64
+  wi_set(r, 1, 3)
+  if code != 0
+    ret
+  end
+  sz = page_size()
+  if sz > BR_VD
+    ret
+  end
+  vd = static VD
+  s = slice vd 0 BR_VD
+  sz = br_read(s, sz)
+  n = br_answer(s, sz)
+  if n < 16
+    ret
+  end
+  pg = static PIXG
+  pg.u64[0] = 0
+  if pic_load(0, n) != 0
+    ret
+  end
+  pw = pic_get(PC_OW)
+  ph = pic_get(PC_OH)
+  if pw * ph == 0
+    ret
+  end
+  wi_set(r, 3, pw)
+  wi_set(r, 4, ph)
+  wi_set(r, 1, 1)
+  ; how large does the page want it
+  vw = bg(B_LW)
+  if vw == 0
+    vw = bg(B_VW)
+  end
+  if vw == 0
+    vw = 800
+  end
+  web_layout(vw, wmax(bg(B_VH), 20))
+  bg_set(B_LW, 0)
+  node = wi_get(r, 0)
+  dw = 0
+  dh = 0
+  fn0 = wg(G_FRN)
+  for k 0 fn0
+    if fr(k, FR_NODE) == node
+      if fr(k, FR_KIND) == FK_BOX
+        dw = fr(k, FR_W)
+        dh = fr(k, FR_H)
       end
     end
   end
+  wi_set(r, 1, 3)
+  if dw < 1
+    ret
+  end
+  if dh < 1
+    ret
+  end
+  if dw > 2048
+    ret
+  end
+  if dh > 1024
+    ret
+  end
+  psl = d_pix_new(dw, dh)
+  if psl == 0
+    ret
+  end
+  ; each pixel of the size shown is the average of the pixels of the picture it covers
+  im = static VIMG
+  row = static BRR
+  cnt = 0
+  at = 0
+  for y 0 dh
+    y0 = y * ph / dh
+    y1 = wmax((y + 1) * ph / dh, y0 + 1)
+    for x 0 dw
+      x0 = x * pw / dw
+      x1 = wmax((x + 1) * pw / dw, x0 + 1)
+      cr = 0
+      cg = 0
+      cb2 = 0
+      m = 0
+      for yy y0 y1
+        for xx x0 x1
+          c = im.u32[yy * PIX_W + xx]
+          cr += (c >> 16) & 255
+          cg += (c >> 8) & 255
+          cb2 += c & 255
+          m += 1
+        end
+      end
+      row.u32[cnt] = ((cr / m) << 16) | ((cg / m) << 8) | (cb2 / m)
+      cnt += 1
+      if cnt == 1000
+        nb = cnt * 4
+        o = slice row 0 nb
+        d_pix_put(psl, at * 4, o)
+        at += cnt
+        cnt = 0
+      end
+    end
+  end
+  if cnt != 0
+    nb = cnt * 4
+    o = slice row 0 nb
+    d_pix_put(psl, at * 4, o)
+  end
+  wi_set(r, 2, psl)
+  wi_set(r, 5, dw)
+  wi_set(r, 6, dh)
+  wi_set(r, 1, 2)
+endfn
+
+; the answer for the thing asked for besides the page; then the next one
+fn br_extra_done code:i64
+  i = bg(B_XI)
+  bg_set(B_XI, i + 1)
+  xk = static BRXK
+  k = xk.u64[i]
+  if k == 0
+    br_sheet_done(code)
+  else
+    br_pic_done(code, k - 1)
+    bg_set(B_LW, 0)
+  end
   br_sheet_next()
+endfn
+
+; a picture's pixels on the screen: psl, x << 32 | y, w << 16 | h, and the first of its rows to show
+fn pic_show psl:i64 xy:i64 wh:i64 sy:i64
+  pl_put(28 | (psl << 32), xy >> 32, xy & 0xffffffff, wh, sy)
 endfn
 
 ; ---------------------------------------------------------------- forms
@@ -1388,7 +1616,7 @@ fn web_tick win:i64
     if bg(B_STATE) == BS_PAGE
       s = page_state()
       if s >= 10
-        br_sheet_done(s - 10)
+        br_extra_done(s - 10)
       end
       if s == 0
         bg_set(B_XI, bg(B_XI) + 1)
@@ -1633,6 +1861,7 @@ fn web_draw win:i64 w:i64 h:i64
   vw = wmax(w - BR_SIDE, 120)
   vh = wmax(h - top, 20)
   bg_set(B_VH, vh)
+  bg_set(B_VW, vw)
   st = bg(B_STATE)
   if st == BS_ERROR
     rrect(0, top, w, vh, pk(0, 0xffffff, 256))

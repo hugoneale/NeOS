@@ -193,6 +193,29 @@ fn wd_piece k:i64 x:i64 y:i64
   w = fr(k, FR_W)
   h = fr(k, FR_H)
   tag = nd(n, N_TAG)
+  if tag == TG_IMG
+    r = wi_find(n)
+    if r >= 0
+      if wi_get(r, 1) == 2
+        ; the pixels are with the desktop: the part of them that lies between the page's first and last line on the screen
+        pw = wmin(w, wi_get(r, 5))
+        ph = wmin(h, wi_get(r, 6))
+        sy = 0
+        if y < wg(G_CLIP0)
+          sy = wg(G_CLIP0) - y
+        end
+        if y + ph > wg(G_CLIP1)
+          ph = wg(G_CLIP1) - y
+        end
+        if ph > sy
+          if pw > 0
+            pic_show(wi_get(r, 2), (x << 32) | (y + sy), (pw << 16) | (ph - sy), sy)
+          end
+        end
+        ret
+      end
+    end
+  end
   off = fr(k, FR_OFF)
   m = fr(k, FR_LEN)
   f = F_SMALL
@@ -267,6 +290,8 @@ endfn
 
 ; the page from its line sy down, vh lines of it, with the page's left edge at ox and line sy at oy on the screen
 fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
+  wg_set(G_CLIP0, oy)
+  wg_set(G_CLIP1, oy + vh)
   rrect(ox, oy, wg(G_VW), vh, pk(0, wd_canvas(), 256))
   nn = wg(G_NN)
   bot = sy + vh

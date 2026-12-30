@@ -1,7 +1,7 @@
 # The Browser
 
 The Browser shows pages from the web in a NeOS window. It is written in P-Type like the rest of NeOS, and it is a program outside
-the kernel with one right: to ask the desktop for a page ([PROGRAMS.md](PROGRAMS.md)). It has no files, no settings and no reach
+the kernel with two rights: to ask the desktop for a page and to show a picture ([PROGRAMS.md](PROGRAMS.md)). It has no files, no settings and no reach
 into other windows, because a page is written by strangers.
 
 ## The parts
@@ -37,7 +37,10 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
 ## What is not there yet
 
 - **JavaScript.** Scripts are read past and never run. Pages that build themselves with scripts show little or nothing.
-- **Pictures.** `<img>` shows its `alt` words. No PNG, JPEG, SVG, video or sound in a page.
+- **Pictures:** PNG and JPEG, the first 24 of a page, each at most 2 MiB as a file and shown at most 640 x 480 (larger ones
+  are averaged down). They are worked out in the Browser's own process (`apps/pic.p`), made the size the page gives them and
+  handed to the desktop as finished pixels. No GIF, WebP or SVG, no pictures in the background of a box, none written into
+  the page itself (`data:`); those show their `alt` words.
 - **Style sheets:** the first eight a page names with `<link rel="stylesheet">` are fetched, one after the other, 1 MiB in
   all, and the page is laid out again as each arrives. Not `@import`, and not a sheet its server sends on to another address.
 - **Layout:** no `float`, no flex or grid (their children stack as blocks), no `position`, no `calc()`, no `:hover`, no

@@ -106,6 +106,10 @@ fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64 !os
   ret 0
 endfn
 
+; a picture: the host has none to show
+fn pic_show slot:i64 xy:i64 wh:i64 sy:i64
+endfn
+
 fn main -> i64 !os
   inb = static IN
   src = static WSRC

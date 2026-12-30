@@ -1450,3 +1450,49 @@ fn wv_typed n:i64 -> i64
   end
   ret 1
 endfn
+
+; ---------------------------------------------------------------- the page's pictures
+; WIM: a row of 8 words for each <img> whose picture is asked for, WIM_N at most: 0 the node, 1 how far it is (0 asked for,
+; 1 its size is known, 2 its pixels are with the desktop, 3 there is none), 2 the desktop's slot, 3 4 its own width and
+; height, 5 6 the size its pixels were handed over at. WG word G_IMN counts the rows. A new page starts with none
+const WIM_N 24
+static WIM 1536
+const G_IMN 53
+; where the page is cut off on the screen, for pictures: the first line and the one after the last
+const G_CLIP0 54
+const G_CLIP1 55
+
+fn wi_find n:i64 -> i64
+  t = static WIM
+  k = wg(G_IMN)
+  for i 0 k
+    if t.u64[i * 8] == n
+      ret i
+    end
+  end
+  ret 0 - 1
+endfn
+
+fn wi_get r:i64 k:i64 -> i64
+  t = static WIM
+  ret t.u64[r * 8 + k]
+endfn
+
+fn wi_set r:i64 k:i64 v:i64
+  t = static WIM
+  t.u64[r * 8 + k] = v
+endfn
+
+; a row for the picture of node n, -1 when all are taken
+fn wi_new n:i64 -> i64
+  r = wg(G_IMN)
+  if r >= WIM_N
+    ret 0 - 1
+  end
+  for k 0 8
+    wi_set(r, k, 0)
+  end
+  wi_set(r, 0, n)
+  wg_set(G_IMN, r + 1)
+  ret r
+endfn

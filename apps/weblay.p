@@ -565,6 +565,37 @@ fn li_box_size n:i64 lw:i64 -> i64
       wg_set(G_BOFF, na_off(k))
       wg_set(G_BLEN, na_len(k))
     end
+    ; a picture that has arrived: its own size, or the size the page gives it, the other side following in proportion
+    r = wi_find(n)
+    if r >= 0
+      known = 0
+      if wi_get(r, 1) == 1
+        known = 1
+      end
+      if wi_get(r, 1) == 2
+        known = 1
+      end
+      pw = wi_get(r, 3)
+      ph = wi_get(r, 4)
+      if pw * ph == 0
+        known = 0
+      end
+      if known != 0
+        wg_set(G_BLEN, 0)
+        if w < 0
+          if h < 0
+            w = pw
+            h = ph
+          else
+            w = wmax(pw * h / ph, 1)
+          end
+        else
+          if h < 0
+            h = wmax(ph * w / pw, 1)
+          end
+        end
+      end
+    end
   end
   if w < 0
     if h < 0

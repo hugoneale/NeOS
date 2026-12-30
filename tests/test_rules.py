@@ -126,14 +126,14 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
    and dk.index('fn ud_sys_set pid:i64 k:i64 v:i64') < gate < cell and dk[gate + 1:gate + 3] == ['ret', 'end']
    and dk[cell + 1:cell + 8] == ['if v == 0', 'if cur >= 10', 'sys_set(k, 0)', 'end', 'end', 'end', 'endfn'])
 # the browser (apps/web.p) is the second thing that asks for pages, and it asks for more than a person types: where a page sends the
-# reader on, and the links pressed. So it is a program with that one right and no other: no files, no settings, no other windows, no
+# reader on, and the links pressed. So it is a program with that right and the right to show a picture, and no other: no files, no settings, no other windows, no
 # agents. What a page can make it send is an https address, one line of visible ASCII, and nothing of the user's, because the program
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's four calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s five calls need the right nw, one program has it (%s) and has no other right and no folder' % ', '.join(r[0] for r in may_nw),
+ok(7, 'the browser\'s five calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
    sorted(r[0] for r in pagecalls) == ['page_ask', 'page_first', 'page_part', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
-   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw', '-']])
+   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
 ask = ask[:ask.index('endfn')]
@@ -149,7 +149,7 @@ ok(7, 'the app drawer hands the browser only what was typed into it, from one pl
    and 'q = static QB' in dw and 'd[8 + i] = q[i]' in dw and sum('DRWEB' in l and not l.startswith(';') for l in dk) == 1 and 'd.u64[0] = 0' in dk)
 browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
 ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
-   not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|d_pic_put|acct_\w+)\(', browser_src))
+   not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|acct_\w+)\(', browser_src))
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
 # the kernel links to five services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
 # volsrv.p, sound from sndcli.p, USB from usbcli.p. Only netcli.p names /run/net
