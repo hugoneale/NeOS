@@ -167,11 +167,15 @@ nothing else stops.
 | 79 | `d_app_names(o)` | none |
 | 80 | `d_wins(o)` | system |
 | 81 | `d_app_part(i<NAPPS, o)` | none |
-| 82 | `page_ask(s)` | ask for pages |
-| 83 | `page_state()` | ask for pages |
-| 84 | `page_size()` | ask for pages |
-| 85 | `page_part(i, o)` | ask for pages |
-| 86 | `page_first(o)` | ask for pages |
+| 82 | `d_pix_new(i<2049, i<1025)` | show a picture |
+| 83 | `d_pix_put(i<64, i, s)` | show a picture |
+| 84 | `d_pix_free(i<64)` | show a picture |
+| 85 | `d_pix_box(i<64, i, i<2049, s)` | show a picture |
+| 86 | `page_ask(s)` | ask for pages |
+| 87 | `page_state()` | ask for pages |
+| 88 | `page_size()` | ask for pages |
+| 89 | `page_part(i, o)` | ask for pages |
+| 90 | `page_first(o)` | ask for pages |
 
 ## The Browser
 

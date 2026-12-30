@@ -357,6 +357,8 @@ fn uw_window w:i64 !hw
     code = call pget pid P_EXIT
     call ua_set w UA_CODE code
     call ua_set w UA_ST US_DEAD
+    ; its pictures go back to the sheet (apps/pic.p)
+    call pix_gone w
     if le code -1000
       call uw_report w pid
     else
