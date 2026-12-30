@@ -12,7 +12,7 @@ def fnv(b):
     return h
 
 progs = []
-for n in ('hello', 'wild', 'lost', 'spin', 'fp'):
+for n in ('hello', 'wild', 'lost', 'spin', 'fp', 'teb'):
     progs.append(open(os.path.join(W, n + '.exe'), 'rb').read())
 pe = int.from_bytes(progs[0][0x3c:0x40], 'little')
 imp = pe + 24 + 112 + 8
@@ -183,6 +183,12 @@ o.append("""fn main -> i64 !hw !os
   r = wb_run()
   if r != 7
     ret 26
+  end
+  ; a program that reads its thread block through GS, as every C library does first
+  put_file(5)
+  r = wb_run()
+  if r != 7
+    ret 27
   end
   ; and the first program runs again, in a new box, as if nothing had happened
   put_file(0)

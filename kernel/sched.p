@@ -35,6 +35,8 @@ const T_SAVED 40
 const T_KTOP 41
 const T_CPUMASK 42
 const T_LASTCPU 43
+; the GS base a ring 3 thread runs with (0 for all but the guest of a box, kernel/box.p)
+const T_GSB 44
 const S_FREE 0
 const S_READY 1
 const S_RUN 2
@@ -440,6 +442,8 @@ fn sched_switch fa:i64 !hw
     want = call proc_cr3 pr
     kt = call tget nxt T_KTOP
     call tss_set_rsp0 c kt
+    gb = call tget nxt T_GSB
+    wrmsr 0xc0000101 gb
   end
   have = call cpu_get c CF_CR3
   if ne have want

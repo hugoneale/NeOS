@@ -33,6 +33,8 @@ const WB_CALLS 19
 const WB_LIMIT 20
 const WB_USED 21
 const WB_STATUS 22
+; the thread block Windows programs find through GS, and behind it the process block
+const WB_TEB 23
 ; the program gets the processor for this many ticks at a time, then the host looks up
 const WB_TURN 5
 const WBW_EXIT 0
@@ -48,9 +50,10 @@ const WBL_FIXED -4
 const WBL_NOMEM -5
 const WBL_NOBOX -6
 ; the guest's memory: its stack lowest (below it there is nothing, so a stack that runs over ends the program), then the program
-; as Windows would lay it out, then the stubs
+; as Windows would lay it out, then the stubs, then the thread block and the process block
 const WB_STACK 262144
 const WB_STUBSZ 16384
+const WB_TEBSZ 8192
 const WB_MAXFN 2040
 const WB_MAXIMG 16777216
 ; what Windows gives back for these ends, so that a report reads the same here and there
@@ -473,7 +476,7 @@ fn wb_load -> i64 !hw !os
   if r < 0
     ret r
   end
-  total = WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ
+  total = WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_TEBSZ
   pages = total >> 12
   base = syscall 40 pages
   if base == -38
@@ -486,6 +489,7 @@ fn wb_load -> i64 !hw !os
   s.u64[WB_TOTAL] = total
   s.u64[WB_IMG] = base + WB_STACK
   s.u64[WB_STUBS] = base + WB_STACK + s.u64[WB_ISIZE]
+  s.u64[WB_TEB] = base + WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ
   r = wb_sections()
   if r < 0
     ret r
@@ -603,11 +607,23 @@ fn wb_go -> i64 !hw !os
   wp64(sp, s.u64[WB_STUBS] + s.u64[WB_NST] * 8)
   c.u64[16] = s.u64[WB_IMG] + s.u64[WB_ENTRY]
   c.u64[19] = sp
+  ; what a program reads through GS without asking: its stack's ends, the block itself, its numbers, and the process block
+  ; with the address the program stands at. The first function also gets the process block in rcx
+  teb = s.u64[WB_TEB]
+  wp64(teb + 0x08, s.u64[WB_BASE] + WB_STACK)
+  wp64(teb + 0x10, s.u64[WB_BASE])
+  wp64(teb + 0x30, teb)
+  wp64(teb + 0x40, 4)
+  wp64(teb + 0x48, 8)
+  wp64(teb + 0x60, teb + 4096)
+  wp64(teb + 4096 + 0x10, s.u64[WB_IMG])
+  c.u64[13] = teb + 4096
   ca = addr c
   s.u64[WB_CALLS] = 0
   s.u64[WB_USED] = 0
   loop
     c.u64[21] = WB_TURN
+    c.u64[15] = s.u64[WB_TEB]
     why = syscall 41 ca
     if why == 1
       if wb_call() != 0

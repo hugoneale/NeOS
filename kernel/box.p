@@ -4,8 +4,9 @@
 ; rights and no others. The kernel does three things for it and knows nothing about Windows:
 ;   40 xmap(pages)   pages the process may write and run, for the guest's code (at most BOX_PAGES)
 ;   41 enter(ctx)    hand the processor to the guest with the registers in ctx (the trap frame's 21 words: r15 .. r8, rdi, rsi, rbp,
-;                    rbx, rdx, rcx, rax, -, rip, -, flags, rsp, -). The host's own registers are kept here meanwhile. Word 21 is
-;                    how many ticks of the clock the turn may last (0: as long as the guest likes)
+;                    rbx, rdx, rcx, rax, gs, rip, -, flags, rsp, -). The host's own registers are kept here meanwhile. Word 21 is
+;                    how many ticks of the clock the turn may last (0: as long as the guest likes). gs (word 15) is the base
+;                    of the guest's GS segment, 0 or an address in the process; the host sets it before every turn
 ;   back             the guest's next `int 0x80`, whatever its number, and any fault of the guest end its turn: its registers go to
 ;                    ctx, with word 21 = why (BOX_CALL, BOX_FAULT, or BOX_TIME when the turn's ticks are used up), 22 the exception,
 ;                    23 the address of a page fault, and the host returns from its enter with why. So a guest cannot make a system call at all, and its fault is the host's to report.
@@ -76,6 +77,13 @@ fn box_enter pid:i64 ctx:i64 f:buf -> i64 !hw
   if eq ok 0
     ret E_INVAL
   end
+  gs = ld64 c F_ERR
+  if ne gs 0
+    ok = call urange gs 1
+    if eq ok 0
+      ret E_INVAL
+    end
+  end
   h = static BXH
   o = shl pid 5
   for i 0 21
@@ -83,6 +91,9 @@ fn box_enter pid:i64 ctx:i64 f:buf -> i64 !hw
     v = ld64 f i
     st64 h j v
   end
+  t = call cur_tid
+  call tset t T_GSB gs
+  wrmsr 0xc0000101 gs
   for i 0 15
     v = ld64 c i
     st64 f i v
@@ -156,6 +167,10 @@ fn box_back pid:i64 why:i64 vec:i64 addr:i64 f:buf -> i64 !hw
   st64 c 22 vec
   st64 c 23 addr
   call pset pid P_BOX 0
+  ; the host has no GS segment
+  t = call cur_tid
+  call tset t T_GSB 0
+  wrmsr 0xc0000101 0
   ctx = call pget pid P_CTX
   r = call ucopy_out pid ctx c 192
   if lt r 0

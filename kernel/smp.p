@@ -1,5 +1,6 @@
 ; SMP: the kernel lock, CPU numbering, ACPI MADT discovery and application-processor (AP) start-up.
-;  - CPU numbers: the boot CPU is 0. A CPU keeps its number in IA32_GS_BASE (rdmsr 0xc0000101), so `cpu_id` is one
+;  - CPU numbers: the boot CPU is 0. A CPU keeps its number in IA32_KERNEL_GS_BASE (rdmsr 0xc0000102; NeOS never
+;    swaps it in, and IA32_GS_BASE itself belongs to the ring 3 thread that runs: kernel/box.p), so `cpu_id` is one
 ;    register read and returns 0 before any other CPU exists.
 ;  - The kernel lock (BKL): one recursive spin lock. `irq_save` takes it (and turns interrupts off), `irq_restore`
 ;    releases it, and every interrupt handler (`vec_dispatch`) holds it while it runs. Code that blocks drops it
@@ -41,7 +42,7 @@ fn ncpu -> i64
 endfn
 
 fn cpu_id -> i64 !hw
-  r = rdmsr 0xc0000101
+  r = rdmsr 0xc0000102
   ret r
 endfn
 
@@ -295,7 +296,7 @@ fn ap_main !hw
   apic = shr x 24
   m = static CPUMAP
   me = ld8 m apic
-  wrmsr 0xc0000101 me
+  wrmsr 0xc0000102 me
   call gdt_load_ap me
   b = static IDT
   lidt b

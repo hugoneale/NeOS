@@ -59,6 +59,7 @@ fn main -> i64 !hw !os
   end
   ; second turn: the number of exit in rax ends nothing: it is one more question to the host
   st64 c 21 0
+  st64 c 15 0
   r = syscall 41 ca
   if ne r 1
     ret 5
@@ -69,6 +70,7 @@ fn main -> i64 !hw !os
   end
   ; third turn: it reads where there is nothing. The host hears of it: a page fault (14) at 0x1000
   st64 c 21 0
+  st64 c 15 0
   r = syscall 41 ca
   if ne r 2
     ret 7
@@ -85,6 +87,7 @@ fn main -> i64 !hw !os
   x = add base 32
   st64 c 16 x
   st64 c 21 3
+  st64 c 15 0
   r = syscall 41 ca
   if ne r 3
     ret 13
@@ -93,8 +96,16 @@ fn main -> i64 !hw !os
   if ne x y
     ret 14
   end
+  ; a guest's GS segment may not lie in the kernel's half of the memory
+  st64 c 21 0
+  st64 c 15 0x1000
+  r = syscall 41 ca
+  if ne r -22
+    ret 15
+  end
   ; a guest may not be started in the kernel's half of the memory
   st64 c 21 0
+  st64 c 15 0
   st64 c 16 0x1000
   r = syscall 41 ca
   if ne r -22
