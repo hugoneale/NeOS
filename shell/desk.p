@@ -204,8 +204,8 @@ fn bar_spot id:i64 cx:i64 on:i64
 endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
-; stored: a line goes when its cause is gone. Kind 8 is a reminder or an alarm that is due while its app is closed (shell/due.p):
-; its words are shown on the desktop alone, never before somebody is signed in. Kind 7 is kept free for the release it joins.
+; stored: a line goes when its cause is gone. Kind 8 is a reminder, an alarm or a timer that is due while its app is closed
+; (shell/due.p): its words are shown on the desktop alone, never before somebody is signed in
 const NOTE_N 9
 fn note_kind k:i64 -> i64
   if k == 8
@@ -214,9 +214,6 @@ fn note_kind k:i64 -> i64
         ret 1
       end
     end
-    ret 0
-  end
-  if k == 7
     ret 0
   end
   if k == 0
@@ -246,6 +243,12 @@ fn note_kind k:i64 -> i64
       if sv & 4 == 0
         ret 1
       end
+    end
+  end
+  ; a start that was asked to put the files back from the snapshot says what came of it, until the note is clicked
+  if k == 7
+    if sys_get(SYS_SNAPBACK) != 0
+      ret 1
     end
   end
   if sys_get(SYS_OK) != 0
@@ -285,6 +288,9 @@ fn note_more k:i64 -> i64
   if k == 8
     ret 1
   end
+  if k == 7
+    ret 1
+  end
   ret 0
 endfn
 fn note_h k:i64 -> i64
@@ -304,6 +310,10 @@ fn note_open k:i64
     else
       wm_restore(id)
     end
+    ret
+  end
+  if k == 7
+    sys_set(SYS_SNAPBACK, 0)
     ret
   end
   a = A_RES
@@ -356,6 +366,9 @@ fn desk_notes
       if k > 4
         hu = PU_AMBER
       end
+      if k == 7
+        hu = PU_BLUE
+      end
       ch = note_h(k)
       pn_card(x + 10, yy, 340, ch, hu)
       if k == 8
@@ -370,7 +383,14 @@ fn desk_notes
           dnum(F_SMALL, x + 24 + da, yy + 33, due_count() - 1, th_muted())
         end
       else
-        dk(F_SMALL, x + 24, yy + 15, AT_NT_0 + k, th_ink())
+        t = AT_NT_0 + k
+        if k == 7
+          if sys_get(SYS_SNAPBACK) < 0
+            t = AT_NT_7N
+          end
+          dk(F_SMALL, x + 24, yy + 33, AT_NT_7H, th_muted())
+        end
+        dk(F_SMALL, x + 24, yy + 15, t, th_ink())
       end
       if k == 3
         t = AT_NT_3F

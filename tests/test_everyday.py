@@ -58,6 +58,20 @@ def image():
             os.remove('build/everyday-due-0.png')
             bell = (slice(10, 60), slice(1800, 1860))
             check(q.alive() and abs(a[bell] - b[bell]).sum() > 500, 'due: a reminder whose minute comes with Reminders closed marks the bell in the booted system')
+        if '--only' in sys.argv and 'timer' in sys.argv[sys.argv.index('--only') + 1].split(','):
+            # only when asked for, on its own (it takes six minutes, and the bell must be empty before it): the Clock's timer of five
+            # minutes is started with the keys, the Clock is closed, and the bell gets its mark when the timer runs out
+            q.terminal()
+            q.typ('open clock'); q.press('ret', settle=8)
+            q.press('tab', settle=1); q.press('tab', settle=1); q.press('spc', settle=5)
+            shot(q, 'everyday-timer-open')
+            q.press('alt', 'f4', settle=4)
+            a = shot(q, 'everyday-timer-0'); bell = (slice(10, 60), slice(1800, 1860)); t0 = time.time(); rang = 0
+            while time.time() - t0 < 420 and rang == 0:
+                time.sleep(10)
+                b = shot(q, 'everyday-timer')
+                if abs(a[bell] - b[bell]).sum() > 500: rang = time.time() - t0
+            check(q.alive() and rang > 200, 'timer: started in the Clock, it marks the bell with the Clock closed (after %d s)' % rang)
         # what is typed into each once it is open: the picture must change, and the desktop must still be there
         for name, opened, keys in [('stickies', 'sticky', 'Milk'), ('reminders', 'reminders', 'Call home'), ('contacts', 'contacts', 'Ada'),
                                    ('dictionary', 'dictionary', 'app'), ('clock', 'clock', ' '), ('calc', 'calculator', '12x3'),
