@@ -15,6 +15,11 @@ const IP_NDEV 8
 const IP_DIRTY 9
 ; 10: 1 the chosen disk holds NeOS and can be repaired with the files kept, 2 that is what is being done
 const IP_KEEP 10
+; 11: where NeOS goes, 0 the whole disk, 1 beside what is there, 2 a NeOS beside something is put back; 12 the number of choices on
+; the screen that asks, 13 the text that says why a free space is not among them + 1
+const IP_MODE 11
+const IP_NOPT 12
+const IP_WHY 13
 const IP_ROWS 4
 static IPS 128
 ; what is typed (never a password, only its length)
@@ -22,6 +27,12 @@ static IPB 64
 ; the disks: kind << 48 | sectors
 static IPD 256
 static IPN 64
+; the choices of where NeOS goes: kind << 48 | sectors. Kinds: 1 a free space, 2 repair, 3 the whole disk
+static IPO 64
+fn ip_opt i:i64 v:i64
+  s = static IPO
+  s.u64[i & 7] = v
+endfn
 
 fn ip_get k:i64 -> i64
   s = static IPS
@@ -70,6 +81,9 @@ fn ip_rows -> i64
   if s == 5
     ret 3
   end
+  if s == 12
+    ret ip_get(IP_NOPT)
+  end
   ret 0
 endfn
 fn ip_fits i:i64 -> i64
@@ -109,6 +123,11 @@ fn ip_steps x:i64 y:i64 st:i64
     ry = y + 104 + i * 50
     nm = T_IP_S0 + i
     sk = 0
+    if ip_get(IP_MODE) == 1
+      if i == 2
+        nm = T_IP_SCONF
+      end
+    end
     if kp == 2
       if i == 2
         nm = T_IP_SREP
@@ -255,6 +274,9 @@ fn ip_draw
   if scr == 11
     st = 0
   end
+  if scr == 12
+    st = 1
+  end
   ip_steps(x, y, st)
   sx = x + WS_SIDE
   ws_sheet(sx, y + 10, WS_W - WS_SIDE - 10, WS_H - 20, 16)
@@ -264,6 +286,13 @@ fn ip_draw
   by = y + WS_H - 90
   tt = T_IP_T0 + scr * 2
   td = T_IP_D0 + scr * 2
+  md = ip_get(IP_MODE)
+  if md == 1
+    if scr == 8
+      tt = T_IP_TB8
+      td = T_IP_DB8
+    end
+  end
   if ip_get(IP_KEEP) == 2
     if scr == 7
       tt = T_IP_TW
@@ -278,6 +307,10 @@ fn ip_draw
       tt = T_IP_TK
       td = T_IP_DK
     end
+    if md == 1
+      tt = T_IP_TB
+      td = T_IP_DB
+    end
   end
   ws_t(F_H1, cx, ty, tt, ink)
   ws_t(F_BODY, cx, ty + 54, td, mut)
@@ -285,6 +318,10 @@ fn ip_draw
   kb = T_CONT
   ready = 1
   back = sel_flag(clamp(scr, 1, 6), scr)
+  if scr == 12
+    back = 1
+    ready = ip_where(cx, cy, cw)
+  end
   if scr == 0
     kb = T_IP_BGO
     for i 0 3
@@ -345,6 +382,20 @@ fn ip_draw
     ic(50, cx + 18, cy + 17, 24, th_acc_text())
     z = ip_name(ip_get(IP_DEV) - 1, cx + 60, cy + 19, ink)
     ready = sel_flag(ip_get(IP_LEN), 5)
+    wd = T_IP_WORD
+    if md == 1
+      ws_t(F_BTN, cx, cy + 84, T_IP_TYPEB, ink)
+      ready = sel_flag(ip_get(IP_LEN), 7)
+      kb = T_IP_BBE
+      wd = T_IP_WORDB
+    end
+    if md == 2
+      ws_t(F_BTN, cx, cy + 84, T_IP_TYPER, ink)
+      ready = sel_flag(ip_get(IP_LEN), 6)
+      kb = T_IP_BREP
+      wd = T_IP_WORDR
+    end
+    if md == 0
     if ip_get(IP_KEEP) != 0
       ws_t(F_BTN, cx, cy + 84, T_IP_KEEP1, ink)
       if ip_get(IP_LEN) == 6
@@ -354,7 +405,8 @@ fn ip_draw
     else
       ws_t(F_BTN, cx, cy + 84, T_IP_TYPE, ink)
     end
-    ip_field(cx, cy + 116, cw, 31, T_IP_WORD)
+    end
+    ip_field(cx, cy + 116, cw, 31, wd)
   end
   if scr == 3
     ip_field(cx, cy, cw, 21, T_IP_PWH)
@@ -389,7 +441,8 @@ fn ip_draw
     veil(cx, cy + 10, 84, 84, 42, 60 << 24 | 0x000000)
     ic(52, cx + 22, cy + 32, 40, 0xffffff)
   end
-  if scr >= 9
+  wrong = sel_flag(clamp(scr, 9, 11), scr)
+  if wrong != 0
     ; it went wrong: a sign as large as the one for a good end
     rrect(cx, cy + 10, 84, 84, pk(42, 0xa85a00, 256))
     veil(cx, cy + 10, 84, 84, 42, 60 << 24 | 0x000000)
@@ -417,6 +470,59 @@ fn ip_draw
   if back != 0
     ws_btn(WS_BACK, cx, by, 112, T_WS_BACK, 0)
   end
+endfn
+
+; where NeOS goes on a disk that holds something: a row for each choice. Returns 1 when one is chosen
+fn ip_where cx:i64 cy:i64 cw:i64 -> i64
+  o = static IPO
+  ink = th_ink()
+  mut = th_muted()
+  n = imin(ip_get(IP_NOPT), IP_ROWS)
+  row = ip_row()
+  f = fasc(F_BTN)
+  for i 0 n
+    ry = cy - 8 + i * 66
+    v = o.u64[i]
+    k = v >> 48
+    raise(cx, ry, cw, 58, 12, 1)
+    if sel_flag(row, i + 1) != 0
+      rrect(cx - 1, ry - 1, cw + 2, 60, pk(13, th_acc_text(), 256))
+      rrect(cx + 1, ry + 1, cw - 2, 56, pk(11, mix(th_field(), th_acc_text(), 20), 256))
+    else
+      edged(cx, ry, cw, 58, 12)
+    end
+    g = 50
+    if k == 2
+      g = 22
+    end
+    ic(g, cx + 18, ry + 17, 24, th_acc_text())
+    x = cx + 60
+    x = x + utx(F_BTN, f, x, ry + 9, T_IP_OF + (k - 1) * 2, ink) + 14
+    if k == 1
+      mib = (v & 0xffffffffffff) >> 11
+      if mib >= 4096
+        x = x + dnum(F_BTN, x, ry + 9, mib >> 10, ink) + 6
+        x = x + utx(F_BTN, f, x, ry + 9, T_IP_GIB, ink)
+      else
+        x = x + dnum(F_BTN, x, ry + 9, mib, ink) + 6
+        x = x + utx(F_BTN, f, x, ry + 9, T_IP_MIB, ink)
+      end
+    end
+    ws_t(F_SMALL, cx + 60, ry + 31, T_IP_OFD + (k - 1) * 2, mut)
+    ux_hit(UX_OPT + i, cx, ry, cw, 58)
+  end
+  w = ip_get(IP_WHY)
+  if w != 0
+    if ip_get(IP_NOTE) == 0
+      ws_t(F_SMALL, cx, cy + n * 66 + 4, w - 1, mut)
+    end
+  end
+  if row > 0
+    if row <= n
+      ret 1
+    end
+  end
+  ret 0
 endfn
 
 ; the work: how far it is, and its eight steps
