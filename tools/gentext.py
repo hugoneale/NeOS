@@ -24,6 +24,7 @@ APP16|Notes
 APP17|Calendar
 APP18|Audio Mixer
 APP19|Disk Utility
+APP20|Program Check
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -213,6 +214,9 @@ W_AWAY|This device does not answer now
 W_NOPANEL|This window cannot become a panel
 M_ONTOP|Always on top
 M_DOCK|Panel or window
+W_WINBOX|NeOS cannot run Windows programs yet
+W_INQUAR|It is in Quarantine already
+W_NOPROG|Open a program from Files first
 W_VEGA|VEGA cannot be turned off yet
 WS_S0|Welcome
 WS_S1|Your name

@@ -11,6 +11,9 @@ python3 apps/gentexts.py build/appstrings.txt build/apptexts.p
 python3 prog/gen.py tab > build/progtab.p   # which app each program outside the kernel fills (apps/prog.p)
 cat build/apptexts.p build/lookgen.p build/progtab.p > build/apps.p
 for f in $(cat apps/PARTS); do
+  # the NeOS image never reads a stranger's program inside the desktop: there Program Check is only the program of its own
+  # (prog/check.p), and the desktop holds a window that says so (apps/check_os.p)
+  if [ -n "$APPS_OS" ]; then case $f in pe_tab.p|pe.p) continue ;; check.p) f=check_os.p ;; esac; fi
   python3 "$PTYPE/bin/p" op apps/$f > build/_part.p || { cat build/_part.p >&2; echo "build_apps: apps/$f failed" >&2; exit 1; }
   cat build/_part.p >> build/apps.p
 done

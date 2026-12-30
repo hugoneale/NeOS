@@ -18,4 +18,5 @@ files     A_FILES fr,fw,op     /   10  apps/files.p
 taskmgr   A_TASK  fr,sy,ag     /   6   apps/settings.p apps/taskmgr.p
 viewer    A_IMG   fr,fw,px     /   0   apps/files.p apps/pic.p apps/viewer.p
 settings  A_SET   st,op,ac     -   15  apps/settings.p
+check     A_CHECK fr,fw        /home 0  apps/files.p apps/pe_tab.p apps/pe.p apps/check.p
 agent - ab - 0 -

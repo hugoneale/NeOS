@@ -914,6 +914,17 @@ fn icf_more a:i64 pale:i64 -> i64
     fi_l(26, 72, 56, 72)
     ret 1
   end
+  if a == 75
+    ; Program Check: a window with a tick in it
+    fi_pen(1, 0x2f8f8a)
+    fi_box(10, 14, 86, 82, 10)
+    fi_pen(1, 0x1f6f6b)
+    fi_box(10, 14, 86, 30, 10)
+    fi_pen(9, pale)
+    fi_l(32, 56, 44, 68)
+    fi_l(44, 68, 66, 44)
+    ret 1
+  end
   if a == 74
     fi_pen(4, 0xe2ad69)
     fi_l(14, 42, 82, 42)

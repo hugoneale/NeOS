@@ -23,7 +23,7 @@ So the order is: **read it, box it, run it, then rebuild what can be proved.**
 | # | Stage | Check | State |
 |---|---|---|---|
 | W.1 | **Read.** Take a file apart without running it: what it is, which processor, which Windows functions it asks for, what is unusual about it | `tests/test_pe.py` | **done** (`apps/pe.p`) |
-| W.2 | **Quarantine and report.** A program that arrives is kept where nothing can start it. A window says in plain words what it is and what it could ask for, with the function that shows each point. Starting it is greyed out, with the reason, until W.4 | every control pressed in `tests/test_controls.py`; a quarantined file cannot be started from Files or the Terminal | next |
+| W.2 | **Quarantine and report.** A program that arrives is kept where nothing can start it. A window says in plain words what it is and what it could ask for, with the function that shows each point. Starting it is greyed out, with the reason, until W.4 | every control pressed in `tests/test_controls.py`; the window's answers and the move in `tests/test_apps.py`; it starts as its own program in `tests/test_programs.py` | **done** (`apps/check.p`, `prog/check.p`). Nothing can start a Windows program yet, from Quarantine or anywhere |
 | W.3 | **Permissions.** Each thing the report found becomes a switch: a folder, the network, sound, the clipboard. Everything is off until switched on, and the choice is saved with the program's hash, so a changed file asks again | a program started with the network off cannot connect; the refused attempt is shown ("blocked call-home") | after W.4 |
 | W.4 | **The box, first form.** A ring 3 process with no rights that loads a 64-bit Windows console program, and answers its Windows calls from a small set written in P-Type. The kernel's part: memory a process may run code from, a per-thread GS base, and a way for the box's own code to hand the processor to the program and get it back on every Windows call or fault | a real `hello.exe` built by a Windows compiler prints its line; a wild pointer in it ends the box and nothing else | |
 | W.5 | **More of Windows.** Files (inside the folder it was given), time, memory, threads, then windows and drawing mapped to NeOS windows; the processor's floating point state saved for each process; 32-bit programs | a list of real programs, the share that start and the share that work, published with every release | long |
@@ -56,6 +56,20 @@ This is not a virus scanner, and it does not claim a program is harmless.
 **Tested** (`tests/test_pe.py`): programs written byte by byte for every point above, in 32 and 64 bits; the real Windows programs
 the build machine has, where the `pefile` library must read the same libraries, functions and version texts; 3,000 damaged files
 with no fault; and a file made to keep the reader busy, which is answered in well under a second.
+
+## W.2: Program Check and Quarantine
+
+Opening a program in Files or from the app drawer no longer hands it to the Editor. A file that begins like a program (Windows, MS-DOS,
+Linux, macOS, a Windows installer package) opens in **Program Check**: what it calls itself and who it says it is from ("Nothing proves
+this"), one row for each thing it can ask for with the function that showed it, a second tab with what is unusual, and two buttons.
+**Run in a sealed box** is greyed out and says why. **Move to Quarantine** moves the file to `/home/neo/Quarantine`.
+
+In the NeOS image the reading happens only in Program Check's own process (`prog/check.p`: it may read and move the user's files,
+nothing else). The desktop shares the kernel's memory, so its copy of the window (`apps/check_os.p`) holds no reader at all and only
+says that the drive is needed. The simulator keeps the reader inside, for the tests.
+
+Limits today: a file must fit in the 16 MiB the program has for it, and in the memory `/home` is kept in; nothing arrives from the
+network yet, so nothing is put into Quarantine by itself.
 
 ## Rules this holds to
 

@@ -810,9 +810,13 @@ fn dr_open_file ino:i64
   gset(G_QLEN, 0)
   if file_kind(ino) == 2
     app_open_file(A_IMG, ino)
-  else
-    app_open_file(A_EDIT, ino)
+    ret
   end
+  if file_is_prog(ino) != 0
+    app_open_file(A_CHECK, ino)
+    ret
+  end
+  app_open_file(A_EDIT, ino)
 endfn
 
 ; Enter: the first thing on the list

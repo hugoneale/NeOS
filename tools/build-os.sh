@@ -44,7 +44,7 @@ else
   echo "static MODEL 4096" > build/model_static.p
 fi
 AIPARTS="build/reflex/reflex_weights.p $PL/lib/lm.p $PL/lib/rx.p build/vegatexts.p"
-PTYPE=$PL tools/build_apps.sh
+APPS_OS=1 PTYPE=$PL tools/build_apps.sh
 PTYPE=$PL tools/build_progs.sh
 # what the programs ask of the desktop (system call 21): the checks from prog/desk.txt, and the desktop's own part
 python3 tools/gendesk.py shell > build/deskgen.p

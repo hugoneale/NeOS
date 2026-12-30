@@ -148,6 +148,25 @@ s = Sc().app('calen').t(10)
 for _ in range(9): s.key(201)
 run('calendar: the arrows cross into the next year', s.t(4).check(11, W, 20819))
 
+# A Windows program put into the file system byte by byte is opened in Program Check, never in the Editor; tests/test_pe.py checks the reading.
+# The cells: 3 the kind of file + 1, 4 what it can ask for, 5 what is unusual, 6 how the move to Quarantine went
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+from pemake import build, version
+def program(name, data):
+    s = Sc().app('term').t(8).typ('echo x > ' + name, 1).key(13, 0, 3)
+    s.c += ['W 22 256'] + ['W 22 %d' % x for x in data]
+    return s.app(name).t(30).r()      # the file is read when the window is first drawn
+exe = build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA']), ('USER32.dll', ['SetWindowsHookExW'])],
+            res={24: b'<assembly><requestedExecutionLevel level="requireAdministrator"/></assembly>', 16: version('Example Software Ltd', 'Free Game Installer', 'x')}, code_flags=0xe0000020)
+s = program('setup.exe', exe).check(6, 3, 1).check(11, 3 * 128 + 3, 2).check(11, 3 * 128 + 4, 1 | 2 | 32 | 512).check(11, 3 * 128 + 5, 1 | 64)
+run('program check: a Windows program opens there: files, network, keys and windows; rewritable code, asks for administrator', s)
+# the buttons are at the bottom of the window (apps/check.p): Run is greyed out, Move to Quarantine moves the file
+s.click(452, 340).t(6).check(11, 3 * 128 + 1, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1)
+s.app('term').t(8).typ('cd Quarantine', 1).key(13, 0, 3).typ('echo y >> setup.exe', 1).key(13, 0, 3).check(12, 22, len(exe) + 2)
+run('program check: the second tab, then the program is moved to Quarantine, once', s)
+run('program check: a file that only starts like a program is told apart (MS-DOS)', program('old.exe', b'MZ' + b'\x90' * 90).check(11, 3 * 128 + 3, 3))
+run('program check: a Linux program is told apart', program('tool', b'\x7fELF' + b'\0' * 90).check(11, 3 * 128 + 3, 6))
+
 # PNG and JPEG files put into the file system byte by byte; tests/test_pic.py checks the pixels
 import io
 from PIL import Image

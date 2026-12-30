@@ -36,6 +36,9 @@ fn app_size a:i64 -> i64
   if a == A_DISK
     ret (760 << 16) | 600
   end
+  if a == A_CHECK
+    ret (720 << 16) | 760
+  end
   if pn_is(a) != 0
     ret (500 << 16) | 760
   end
@@ -94,6 +97,10 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     du_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_CHECK
+    ck_draw(win, x, y, w, h)
+    ret 1
+  end
   if pn_is(a) != 0
     pn_draw(win, x, y, w, h, a)
     ret 1
@@ -140,6 +147,9 @@ fn apps_click win:i64 x:i64 y:i64
   end
   if a == A_DISK
     du_click(win, hit)
+  end
+  if a == A_CHECK
+    ck_click(win, hit)
   end
   if pn_is(a) != 0
     pn_click(win, hit, x)
@@ -298,6 +308,9 @@ fn apps_open win:i64 a:i64
   if a == A_CAL
     cal_init(win)
   end
+  if a == A_CHECK
+    ck_init(win)
+  end
   if a == A_VEGA
     chat_init(win)
   end
@@ -383,6 +396,9 @@ fn apps_load win:i64 a:i64 ino:i64
   end
   if a == A_FILES
     files_go(win, ino)
+  end
+  if a == A_CHECK
+    ck_load(win, ino)
   end
 endfn
 

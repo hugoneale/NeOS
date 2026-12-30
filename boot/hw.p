@@ -732,6 +732,32 @@ fn pio_read lba:i64 buf512:buf !hw -> i64
   ret 1
 endfn
 
+; how many sectors the drive on the old-style port has (IDENTIFY DEVICE, words 60 and 61), or 0 when it does not say
+static ATID 512
+fn pio_sectors !hw -> i64
+  w = call ata_wait
+  if eq w 0
+    ret 0
+  end
+  outb 0x1f6 0xe0
+  outb 0x1f2 0
+  outb 0x1f3 0
+  outb 0x1f4 0
+  outb 0x1f5 0
+  outb 0x1f7 0xec
+  d = call ata_drq
+  if eq d 0
+    ret 0
+  end
+  b = static ATID
+  for i 0 256
+    x = inw 0x1f0
+    st16 b i x
+  end
+  n = ld32 b 30
+  ret n
+endfn
+
 static RO 8
 ; set while Bedrock runs: every write to the drive is refused
 fn ata_ro on:i64

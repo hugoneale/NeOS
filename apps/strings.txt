@@ -905,3 +905,74 @@ PN_BATPCT| percent
 PN_BATDIS|, minutes left: 
 PN_BATCHG|, minutes until full: 
 PN_BATAC|, on mains
+# Program Check (apps/check.p). CK_F0.. follow PE_FORM, CK_M0.. PE_MACH, CK_A0.. the kinds of apps/pe_api.txt, CK_W0.. the bits of PE_WARN, CK_I0.. PE_INST
+CK_TITLE|Program Check
+CK_NONE|Open a program in Files to see what it is before anything runs.
+CK_F0|Not a program
+CK_F1|Windows program
+CK_F2|MS-DOS program
+CK_F3|Program for 16-bit Windows
+CK_F4|Windows installer package
+CK_F5|Linux program
+CK_F6|macOS program
+CK_F7|Archive
+CK_F8|Script
+CK_F1L|Windows library
+CK_F1D|Windows driver
+CK_F1N|Windows .NET program
+CK_M0|, for another processor
+CK_M1|, for 32-bit PCs
+CK_M2|, for 64-bit PCs
+CK_M3|, for ARM64
+CK_M4|, for 32-bit ARM
+CK_S2|, with windows
+CK_S3|, for the Terminal
+CK_FROM|Says it is from 
+CK_NOFROM|Does not say who made it.
+CK_UNPROVEN|Nothing proves this.
+CK_SIGNED|Carries a signature that NeOS has not checked yet.
+CK_TAB0|Can ask for
+CK_TAB1|Worth knowing
+CK_ATLEAST|From its list of Windows functions. It can fetch more while it runs.
+CK_DOTNET|A .NET program: its list says little about what it does.
+CK_ANONE|Its list shows nothing it could ask for.
+CK_A0|Read and change files
+CK_A1|Use the network
+CK_A2|Change Windows settings
+CK_A3|Start other programs
+CK_A4|Reach into other programs
+CK_A5|Watch or send key presses
+CK_A6|Change the system: services, drivers
+CK_A7|Use encryption
+CK_A8|Fetch more code while running
+CK_A9|Show windows
+CK_A10|Play sound
+CK_A11|Read the clipboard
+CK_A12|Games graphics and controllers
+CK_A13|Camera or microphone
+CK_LIBS| libraries, 
+CK_FNS| functions
+CK_W0|Its code can be rewritten while it runs
+CK_W1|It starts outside its own code
+CK_W2|Packed or encrypted: what it does cannot be read
+CK_W3|Almost no list: it fetches what it uses itself
+CK_W4|Built without Windows' usual protections
+CK_W5|Runs code before its start
+CK_W6|Asks to run as administrator
+CK_W7|Its headers do not fit the file
+CK_I0|
+CK_I1|NSIS installer: carries files not looked into
+CK_I2|Inno Setup installer: carries files not looked into
+CK_I3|Carries an archive that was not looked into
+CK_WNONE|Nothing unusual found.
+CK_NOTSCAN|This is a reading of the file, not a virus scan. It does not show a program is harmless.
+CK_BOX|In NeOS it will run in a sealed box, with nothing allowed until you switch it on.
+CK_OTHER|NeOS reads only Windows programs in detail so far.
+CK_NOTPROG|NeOS does not know this file as a program.
+CK_RUN|Run in a sealed box
+CK_QUAR|Move to Quarantine
+CK_MOVED|Moved to Quarantine in your home folder.
+CK_NOMOVE|Could not move it: Quarantine has a file of that name.
+CK_QPATH|/home/neo/Quarantine
+CK_QNAME|Quarantine
+CK_NEEDDRIVE|This works when NeOS runs from its own drive: a stranger's file is read outside the desktop.

@@ -95,6 +95,13 @@ STATES = {
     'audio mixer': app('audio'), 'disk utility': app('disk'),
     'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
 }
+# Program Check with a Windows program written here (tests/pemake.py), put into a file byte by byte and opened from the drawer
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+from pemake import build
+PROG = Sc().app('term').t(8).typ('echo x > setup.exe', 1).key(13, 0, 3)
+PROG.c += ['W 22 256'] + ['W 22 %d' % x for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
+STATES['program check'] = PROG.click(890, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
+STATES['program check: none'] = app('program check')
 for i in range(9):
     STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
 
@@ -114,6 +121,7 @@ SECOND = {
     'calendar': [Sc().app('calen').t(10).key(201).key(201).t(4).c],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
+SECOND['program check'] = [go(STATES['program check'], (3, 2))]                             # the second tab open
 for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
 SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
 P = STATES['settings 2']

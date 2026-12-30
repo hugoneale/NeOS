@@ -4,8 +4,8 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Ten apps run this way: Calculator, Audio Mixer, Disk Utility, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer and
-Settings. Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: the Terminal, the browser, VEGA's
+Eleven apps run this way: Calculator, Audio Mixer, Disk Utility, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer,
+Settings and Program Check ([WINAPPS.md](WINAPPS.md)). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: the Terminal, the browser, VEGA's
 chat and the system panels (Hive, resources, devices, personalise, control). They are next; the Terminal is the largest, because most
 of its commands are the desktop's own.
 
