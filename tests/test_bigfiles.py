@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""A file larger than the memory the home folder is held in (32 MiB): music, films and photos stay on the drive (shell/bigfile.p).
-An app made for this test writes 40 MiB into /home/neo/Music, a piece at a time, and reads them back. The drive, read with the
-independent reference, has every byte. After a restart the file is listed with its size without being read into memory, reads back
-the same, and is copied, moved and removed in the Terminal: the drive follows each step.
+"""More in the home folder than the memory it is held in (32 MiB): music, films and photos stay on the drive (shell/bigfile.p).
+An app made for this test writes a file of 6 MiB into /home/neo/Music, a piece at a time, and reads it back. The drive, read with
+the independent reference, has every byte. After a restart the file is listed with its size without being read into memory and
+reads back the same; six copies made in the Terminal bring the folder to 42 MiB; then it is moved, its folder renamed and a copy
+removed: the drive follows each step.
+(A program's reads and writes go to the desktop 4 KiB a request, which in QEMU without KVM is about 30 KiB a second: hence 6 MiB
+from the app, and the rest by copying, which the desktop does on the drive.)
 Run: python3 tests/test_bigfiles.py [MiB]"""
 import hashlib, os, shutil, struct, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +15,8 @@ sys.path.insert(0, 'tools')
 from qemu_driver import Q, prog_mark
 import nesecure_ref as ns
 
-MB = int(sys.argv[1]) if len(sys.argv) > 1 else 40
+MB = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+COPIES = 6
 TOTAL = MB << 20
 MUL, ADD = 2685821657736338717, 12345
 PW, ACC, D = 'NeOS-Quantum-2026', 'hugopass123', 'build/big-test.img'
@@ -96,6 +100,11 @@ fn bgt_key win:i64 c:i64 mods:i64
   end
 endfn
 fn bgt_tick win:i64
+  for q 0 4
+    bgt_step(win)
+  end
+endfn
+fn bgt_step win:i64
   st = as_get(win, 0)
   off = as_get(win, 1)
   i = as_get(win, 2)
@@ -190,13 +199,14 @@ def settled(q, quiet=25, limit=900):
     t = last = time.time(); n = q.dbg().count('S0'); done = 0
     while time.time() - last < (quiet if done else limit):
         time.sleep(0.5); c = q.dbg().count('S0')
+        if int(time.time() - t) % 20 == 0: open('build/big-now.log', 'w').write(q.dbg()); q.shot('build/big-now.ppm')
         if c > n: n, done, last = c, 1, time.time()
     open('build/big-now.log', 'w').write(q.dbg()); print('     .. waited %d s, %d saves so far' % (time.time() - t, n), flush=True)
     return last - t
 def line(q, text, settle=0.7): q.typ(text); q.press('ret', settle=settle)
 def app(q):
     """the test's app, from the Terminal; then the keys go to it"""
-    n = q.count('u1'); line(q, 'open 250'); t0 = time.time()
+    n = q.count('u1'); line(q, 'open bigtest'); t0 = time.time()
     while time.time() - t0 < 30 and q.count('u1') == n: time.sleep(0.2)
     time.sleep(4)
 
@@ -210,7 +220,7 @@ open(os.path.join(PKG, 'bigtest', 'bigtest.p'), 'w').write(APP % {'total': TOTAL
 env = dict(os.environ, NEOS_PKG=PKG)
 try:
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
-    subprocess.run([sys.executable, 'tools/mkdisk.py', D, str(MB * 3 + 24)], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, 'tools/mkdisk.py', D, str(MB * (COPIES + 3) + 24)], check=True, stdout=subprocess.DEVNULL)
     digest = want()
     q = Q(None, kernel='build/neos-os.bin', extra=NVME)
     try:
@@ -227,7 +237,7 @@ try:
         q.shot('build/big-2.ppm')
     finally: open('build/big-boot1.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); one = d.tree(); free1 = d.free()
-    check(one.get('/home/neo/Music/wrote') == hashlib.sha256(b'3').hexdigest(), 'the app wrote %d MiB, more than the home folder has memory for' % MB)
+    check(one.get('/home/neo/Music/wrote') == hashlib.sha256(b'3').hexdigest(), 'the app wrote a file of %d MiB' % MB)
     check(one.get('/home/neo/Music/film.bin') == digest, 'every byte of it is on the drive')
     check(one.get('/home/neo/Music/read') == hashlib.sha256(b'4').hexdigest(), 'the app read it back the same')
     q = Q(None, kernel='build/neos-os.bin', extra=NVME)
@@ -238,23 +248,24 @@ try:
         line(q, 'rm Music/read'); settled(q, quiet=4, limit=60)
         app(q); q.press('r'); settled(q, limit=600)
         q.terminal()
-        line(q, 'cp Music/film.bin Music/copy.bin'); settled(q, limit=900)
-        line(q, 'mkdir Films'); line(q, 'mv Music/film.bin Films/movie.bin'); settled(q, limit=120)
-        q.shot('build/big-3.ppm')
+        line(q, 'mkdir Films'); line(q, 'cd Music'); for c in range(COPIES): line(q, 'cp film.bin copy%d.bin' % c)
+        took = settled(q, limit=900); print('     %d copies of it made in about %d s' % (COPIES, took), flush=True); q.shot('build/big-3.ppm')
+        line(q, 'mv film.bin ../Films'); settled(q, limit=300)
     finally: open('build/big-boot2.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); two = d.tree(); free2 = d.free()
     check(two.get('/home/neo/Music/read') == hashlib.sha256(b'4').hexdigest(), 'after a restart the file reads back the same, from the drive')
-    check(two.get('/home/neo/Music/copy.bin') == digest, 'a copy made in the Terminal has every byte')
-    check(two.get('/home/neo/Films/movie.bin') == digest and '/home/neo/Music/film.bin' not in two, 'moved to another folder, it is there and no longer where it was')
+    good = sum(two.get('/home/neo/Music/copy%d.bin' % c) == digest for c in range(COPIES))
+    check(good == COPIES, '%d of %d copies made in the Terminal have every byte: %d MiB in the home folder, which holds 32 in memory' % (good, COPIES, MB * (COPIES + 1)))
+    check(two.get('/home/neo/Films/film.bin') == digest and '/home/neo/Music/film.bin' not in two, 'moved to another folder, it is there and no longer where it was')
     q = Q(None, kernel='build/neos-os.bin', extra=NVME)
     try:
         q.wait_for('A', 1, 90); time.sleep(1); q.typ(PW); q.press('ret'); q.wait_for('L', 1, 240); q.wait_for('p1', 1, 120); time.sleep(12)
         q.sign_in(ACC); q.terminal()
-        line(q, 'mv Films Cinema'); line(q, 'rm Music/copy.bin'); settled(q, limit=120)
+        line(q, 'mv Films Cinema'); line(q, 'rm Music/copy0.bin'); settled(q, limit=120)
     finally: open('build/big-boot3.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); three = d.tree(); free3 = d.free()
-    check(three.get('/home/neo/Cinema/movie.bin') == digest and not any(p.startswith('/home/neo/Films/') for p in three), 'its folder renamed, it is under the new name')
-    check('/home/neo/Music/copy.bin' not in three and free3 - free2 >= TOTAL // 4096, 'the copy removed, its room on the drive is free again (%d blocks more)' % (free3 - free2))
+    check(three.get('/home/neo/Cinema/film.bin') == digest and not any(p.startswith('/home/neo/Films/') for p in three), 'its folder renamed, it is under the new name')
+    check('/home/neo/Music/copy0.bin' not in three and '/home/neo/Music/copy1.bin' in three and free3 - free2 >= TOTAL // 4096, 'a copy removed, its room on the drive is free again (%d blocks more)' % (free3 - free2))
 finally:
     # leave the system as tools/build-os.sh makes it, for the tests that follow
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

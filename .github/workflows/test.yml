@@ -29,6 +29,7 @@ jobs:
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
           - {name: files, run: "python3 tests/test_files.py"}
+          - {name: big-files, run: "python3 tests/test_bigfiles.py"}
           # a drive filled to the last block: settings and the account are still saved, and the bell says what is not
           - {name: full-drive, run: "python3 tests/test_os_full.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
