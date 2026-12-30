@@ -45,6 +45,8 @@ const UL_BRAND 16
 const UL_PIC 17
 const UL_FICON 18
 const UL_FACE 19
+; 20 to 35 are taken by other work
+const UL_RUN 36
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -320,6 +322,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_PIC
       box = 1
     end
+    if what == UL_RUN
+      box = 1
+    end
+    ; where a run of letters starts: its pen and its line, which may lie outside the box it is cut to
+    rox = ex + ((c >> 24) & 65535) - 32768
+    roy = ey + ((c >> 40) & 65535) - 32768
     ; where the whole picture would lie, before the entry is cut to the window
     pox = ex - ((c >> 48) & 65535)
     poy = ey - ((c >> 32) & 65535)
@@ -406,6 +414,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_OFF
         ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+      end
+      ; letters from the window's own sheet (apps/sheet.p checks every one), cut to the box
+      if what == UL_RUN
+        sh_clip(x + ex, y + ey, x + ex + ew, y + ey + eh)
+        sh_run(win, x + rox, y + roy, c & 0xffffff, s)
+        sh_clip(0, 0, 0, 0)
       end
       if what == UL_SLIDER
         ew = imin(ew, rig - ex)

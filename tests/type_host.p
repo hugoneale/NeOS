@@ -18,6 +18,46 @@ fn afs_read ino:i64 off:i64 dst:buf n:i64 -> i64
   ret n
 endfn
 
+const F_SMALL 2
+const F_BODY 1
+const F_ROWT 3
+const F_H2 5
+const F_H1 11
+const F_MONO 4
+const F_MONO2 10
+const VKIND_FILE 1
+const VKIND_DIR 2
+; what the engine asks of the desktop and the test does not use
+fn sheet_clip x:i64 y:i64 w:i64 h:i64
+endfn
+fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
+  ret 0
+endfn
+fn dtw f:i64 s:buf -> i64
+  ret 0
+endfn
+fn fasc f:i64 -> i64
+  ret 0
+endfn
+fn afs_resolve cwd:i64 p:buf -> i64
+  ret 0
+endfn
+fn vfs_find dir:i64 name:buf -> i64
+  ret 0
+endfn
+fn vfs_make dir:i64 name:buf kind:i64 -> i64
+  ret 0
+endfn
+fn vfs_kind i:i64 -> i64
+  ret 0
+endfn
+fn vfs_name i:i64 dst:buf -> i64
+  ret 0
+endfn
+fn vfs_list dir:i64 out:buf -> i64
+  ret 0
+endfn
+
 fn sheet_put off:i64 s:buf -> i64
   ret 1
 endfn

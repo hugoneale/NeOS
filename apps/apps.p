@@ -385,6 +385,7 @@ endfn
 ; a window is closing
 fn apps_closed win:i64
   ua_closed(win)
+  sh_free(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)

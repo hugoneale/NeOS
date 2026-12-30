@@ -49,6 +49,8 @@ const TT_F_GLEN 20
 const TT_F_SUB 21
 const TT_F_SLEN 22
 const TT_F_SENC 23
+const TT_F_NQ 24
+const TT_F_SQ 25
 ; the glyph of each byte, + 1 (0: not looked up yet): 24 faces x 256
 static TTG 12288
 ; the outline being worked on
@@ -67,6 +69,7 @@ static TTC 65536
 ; the run being drawn
 static TTR 8192
 static TTN 96
+static TTL 2048
 static TTX 256
 const TT_X_FACES 0
 const TT_X_USED 1
@@ -240,19 +243,30 @@ fn tt_names f:i64 nm:i64
     if pl == 1
       ok = 1
     end
+    ; a file that sorts its faces into a family of more than four says so in names 16 and 17: those win
+    if id == 16
+      id = 1
+      ok = ok * 4
+    end
+    if id == 17
+      id = 2
+      ok = ok * 4
+    end
     if ok != 0
       if id == 1
-        if ok + enc >= tt_f(f, TT_F_NENC) + 1
+        if ok >= tt_f(f, TT_F_NQ)
           tt_fs(f, TT_F_NAME, o)
           tt_fs(f, TT_F_NLEN, l)
-          tt_fs(f, TT_F_NENC, enc + ok - 1)
+          tt_fs(f, TT_F_NENC, enc)
+          tt_fs(f, TT_F_NQ, ok)
         end
       end
       if id == 2
-        if ok + enc >= tt_f(f, TT_F_SENC) + 1
+        if ok >= tt_f(f, TT_F_SQ)
           tt_fs(f, TT_F_SUB, o)
           tt_fs(f, TT_F_SLEN, l)
-          tt_fs(f, TT_F_SENC, enc + ok - 1)
+          tt_fs(f, TT_F_SENC, enc)
+          tt_fs(f, TT_F_SQ, ok)
         end
       end
     end
@@ -415,6 +429,13 @@ fn tt_parse n:i64 -> i64
   end
   if ms & 2 != 0
     st = st | TT_ITALIC
+  end
+  ; heavier than 550 counts as bold, whatever the file calls it
+  os2 = tt_table(base, n, 0x4f532f32)
+  if os2 != 0
+    if tt_r16(os2 + 4) >= 550
+      st = st | TT_BOLD
+    end
   end
   post = tt_table(base, n, 0x706f7374)
   if post != 0
@@ -783,49 +804,49 @@ fn tt_fat size:i64 -> i64
 endfn
 
 ; how far byte b moves the pen in 64ths of a pixel. use = face | made-up style << 8
-fn tt_adv use:i64 size:i64 b:i64 -> i64
-  f = use & 255
+fn tt_adv fu:i64 size:i64 b:i64 -> i64
+  f = fu & 255
   a = tt_gadv(f, tt_glyph_of(f, b)) * size * 64 / tt_f(f, TT_F_UPEM)
-  if (use >> 8) & TT_BOLD != 0
+  if (fu >> 8) & TT_BOLD != 0
     a += tt_fat(size) * 64
   end
   ret a
 endfn
 
 ; the width of s in 64ths of a pixel, and in whole pixels
-fn tt_width64 use:i64 size:i64 s:buf -> i64
-  f = use & 255
+fn tt_width64 fu:i64 size:i64 s:buf -> i64
+  f = fu & 255
   n = len(s)
   up = tt_f(f, TT_F_UPEM)
   w = 0
   for i 0 n
     w += tt_gadv(f, tt_glyph_of(f, s[i])) * size * 64 / up
   end
-  if (use >> 8) & TT_BOLD != 0
+  if (fu >> 8) & TT_BOLD != 0
     w += tt_fat(size) * 64 * n
   end
   ret w
 endfn
 
-fn tt_width use:i64 size:i64 s:buf -> i64
-  ret (tt_width64(use, size, s) + 32) >> 6
+fn tt_width fu:i64 size:i64 s:buf -> i64
+  ret (tt_width64(fu, size, s) + 32) >> 6
 endfn
 
 ; how far the letters reach above and below the line they stand on, and from one line to the next, in pixels
-fn tt_asc use:i64 size:i64 -> i64
-  f = use & 255
+fn tt_asc fu:i64 size:i64 -> i64
+  f = fu & 255
   u = tt_f(f, TT_F_UPEM)
   ret (tt_f(f, TT_F_ASC) * size + u - 1) / u
 endfn
 
-fn tt_desc use:i64 size:i64 -> i64
-  f = use & 255
+fn tt_desc fu:i64 size:i64 -> i64
+  f = fu & 255
   u = tt_f(f, TT_F_UPEM)
   ret (tt_f(f, TT_F_DESC) * size + u - 1) / u
 endfn
 
-fn tt_line_h use:i64 size:i64 -> i64
-  f = use & 255
+fn tt_line_h fu:i64 size:i64 -> i64
+  f = fu & 255
   u = tt_f(f, TT_F_UPEM)
   ret ((tt_f(f, TT_F_ASC) + tt_f(f, TT_F_DESC) + tt_f(f, TT_F_GAP)) * size + u - 1) / u
 endfn
@@ -1384,19 +1405,34 @@ fn tt_flush
   tt_xs(TT_X_STAGED, 0)
 endfn
 
-; once at the start of every drawing: when the sheet is nearly full, begin it again
+; once at the start of every drawing: when the sheet is nearly full, begin it again. A window that has no sheet asks again
 fn tt_frame
+  first = 0
   if tt_x(TT_X_INIT) == 0
     tt_xs(TT_X_INIT, 1)
-    tt_cache_new()
-  end
-  if tt_x(TT_X_TOP) > TT_SHEET * 3 / 4
-    tt_cache_new()
+    first = 1
   end
   if tt_x(TT_X_NOSHEET) != 0
-    tt_xs(TT_X_NOSHEET, 0)
-    tt_cache_new()
+    first = 1
   end
+  if tt_x(TT_X_TOP) > TT_SHEET * 3 / 4
+    first = 1
+  end
+  if first != 0
+    tt_cache_new()
+    ; eight bytes that are a picture of nothing: is there a sheet for this window?
+    o = static TTO
+    o.u64[0] = 0
+    t = slice o 0 8
+    if sheet_put(0, t) == 0
+      tt_xs(TT_X_NOSHEET, 1)
+    else
+      tt_xs(TT_X_NOSHEET, 0)
+      tt_xs(TT_X_TOP, 8)
+      tt_xs(TT_X_STAGE, 8)
+    end
+  end
+  sheet_clip(0, 0, 0, 0)
 endfn
 
 ; 1 while the desktop has given this window no sheet: the app then draws with the desktop's own fonts
@@ -1444,10 +1480,10 @@ endfn
 
 ; where the picture of byte b is in the sheet, made now if it is not there yet: use = face | made-up style << 8.
 ; -1 for a letter without a shape (a space) and for one that cannot be shown now
-fn tt_glyph use:i64 size:i64 b:i64 -> i64
+fn tt_glyph fu:i64 size:i64 b:i64 -> i64
   c = static TTC
   o = static TTO
-  key = (1 << 62) | ((b & 255) << 40) | ((size & 0xffff) << 16) | (use & 0xffff)
+  key = (1 << 62) | ((b & 255) << 40) | ((size & 0xffff) << 16) | (fu & 0xffff)
   i = ((key * 0x9e3779b97f4a7c15) >> 52) & 4095
   loop
     e = c.u64[i * 2]
@@ -1462,8 +1498,8 @@ fn tt_glyph use:i64 size:i64 b:i64 -> i64
   if tt_x(TT_X_MADE) >= 3000
     ret 0 - 1
   end
-  f = use & 255
-  n = tt_picture(f, tt_glyph_of(f, b), size, use >> 8)
+  f = fu & 255
+  n = tt_picture(f, tt_glyph_of(f, b), size, fu >> 8)
   at = 0 - 1
   if o.u16[0] != 0
     at = tt_store(n)
@@ -1479,23 +1515,23 @@ endfn
 
 ; draw s in colour col with its first letter's pen at x on the line y (xy = x << 16 | y): use = face | made-up style << 8.
 ; Returns its width in pixels
-fn tt_draw use:i64 size:i64 xy:i64 s:buf col:i64 -> i64
+fn tt_draw fu:i64 size:i64 xy:i64 s:buf col:i64 -> i64
   r = static TTR
-  f = use & 255
+  f = fu & 255
   n = len(s)
   if n > 2040
     n = 2040
   end
   up = tt_f(f, TT_F_UPEM)
   fat = 0
-  if (use >> 8) & TT_BOLD != 0
+  if (fu >> 8) & TT_BOLD != 0
     fat = tt_fat(size) * 64
   end
   pen = 0
   k = 0
   for i 0 n
     b = s[i]
-    at = tt_glyph(use, size, b)
+    at = tt_glyph(fu, size, b)
     px = (pen + 32) >> 6
     if at >= 0
       if px < 32768
@@ -1512,4 +1548,135 @@ fn tt_draw use:i64 size:i64 xy:i64 s:buf col:i64 -> i64
     sheet_run(xy >> 16, xy & 0xffff, col, r)
   end
   ret (pen + 32) >> 6
+endfn
+
+; how many bytes of s fit into maxw pixels
+fn tt_cut fu:i64 size:i64 s:buf maxw:i64 -> i64
+  n = len(s)
+  w = 0
+  lim = maxw * 64
+  for i 0 n
+    w += tt_adv(fu, size, s[i])
+    if w > lim
+      ret i
+    end
+  end
+  ret n
+endfn
+
+; like tt_draw, and in a window without a sheet with the desktop's own font that is nearest in size
+fn tt_text fu:i64 size:i64 xy:i64 s:buf col:i64 -> i64
+  if tt_x(TT_X_NOSHEET) == 0
+    ret tt_draw(fu, size, xy, s, col)
+  end
+  f = F_SMALL
+  if size >= 16
+    f = F_BODY
+  end
+  if size >= 19
+    f = F_ROWT
+  end
+  if size >= 25
+    f = F_H2
+  end
+  if size >= 33
+    f = F_H1
+  end
+  if tt_f(fu & 255, TT_F_STYLE) & TT_MONO != 0
+    f = F_MONO
+    if size >= 17
+      f = F_MONO2
+    end
+  end
+  n = len(s)
+  maxw = tt_width(fu, size, s) + 4
+  while n > 0
+    t = slice s 0 n
+    if dtw(f, t) <= maxw
+      break
+    end
+    n -= 1
+  end
+  t = slice s 0 n
+  dt(f, xy >> 16, (xy & 0xffff) - fasc(f), t, col)
+  ret tt_width(fu, size, s)
+endfn
+
+; ---------------------------------------------------------------- the typefaces on this computer
+; /home/neo/Fonts, where the user's own typefaces are; made if `make` says so. 0 when it is not there
+fn tt_user_dir make:i64 -> i64
+  b = static TTN
+  b.u64[0] = 0x656e2f656d6f682f
+  b.u64[1] = 0x6f
+  s = slice b 0 9
+  home = afs_resolve(1, s)
+  if home == 0
+    ret 0
+  end
+  b.u64[0] = 0x73746e6f46
+  s = slice b 0 5
+  d = vfs_find(home, s)
+  if d == 0
+    if make != 0
+      d = vfs_make(home, s, VKIND_DIR)
+    end
+  end
+  ret d
+endfn
+
+; 1 when file i is called something.ttf
+fn tt_is_ttf i:i64 -> i64
+  b = static TTN
+  if vfs_kind(i) != VKIND_FILE
+    ret 0
+  end
+  t = slice b 0 48
+  n = vfs_name(i, t)
+  if n < 5
+    ret 0
+  end
+  if b[n - 4] != 46
+    ret 0
+  end
+  if tt_low(b[n - 3]) != 116
+    ret 0
+  end
+  if tt_low(b[n - 2]) != 116
+    ret 0
+  end
+  if tt_low(b[n - 1]) != 102
+    ret 0
+  end
+  ret 1
+endfn
+
+; every typeface file in folder dir; returns how many were read
+fn tt_load_dir dir:i64 -> i64
+  l = static TTL
+  if dir == 0
+    ret 0
+  end
+  n = vfs_list(dir, l)
+  got = 0
+  for k 0 n
+    i = l.u64[k]
+    if tt_is_ttf(i) != 0
+      if tt_open(i) >= 0
+        got += 1
+      end
+    end
+  end
+  ret got
+endfn
+
+; the typefaces NeOS brings (/system/fonts), then the user's own (/home/neo/Fonts). Forgets what was read before
+fn tt_load_all -> i64
+  b = static TTN
+  tt_forget()
+  b.u64[0] = 0x2f6d65747379732f
+  b.u64[1] = 0x73746e6f66
+  s = slice b 0 13
+  n = tt_load_dir(afs_resolve(1, s))
+  n += tt_load_dir(tt_user_dir(0))
+  ret n
 endfn

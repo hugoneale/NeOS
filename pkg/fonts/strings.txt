@@ -1,0 +1,31 @@
+FNT_LIST|Typefaces
+FNT_ADD|Add a typeface
+FNT_BACK|Back
+FNT_REMOVE|Remove
+FNT_OURS|Comes with NeOS
+FNT_YOURS|Added by you
+FNT_REG|Regular
+FNT_BOLD|Bold
+FNT_ITAL|Italic
+FNT_BI|Bold italic
+FNT_MADE|This family has no file for this style. NeOS makes it from the nearest one.
+FNT_TRY|Type here to try your own words
+FNT_FOX|The quick brown fox jumps over the lazy dog
+FNT_UP|ABCDEFGHIJKLMNOPQRSTUVWXYZ
+FNT_LOW|abcdefghijklmnopqrstuvwxyz
+FNT_NUM|0123456789  . , ; : ! ? & @ # % ( )
+FNT_ADDT|Typeface files in your folders
+FNT_ADDH|Files that end in .ttf, in your home folder and the folders in it. Adding copies the file to Fonts in your home folder.
+FNT_NONE|No typeface files found. Put a .ttf file into Downloads or Documents and come back.
+FNT_ADDIT|Add
+FNT_ADDED|Added. Every office app can use it the next time it opens.
+FNT_BAD|That file is not a typeface NeOS can draw. It needs TrueType outlines.
+FNT_FULL|There is no room for another typeface.
+FNT_ASK|Remove this typeface from NeOS? Its files in Fonts are deleted.
+FNT_YES|Remove it
+FNT_NO|Keep it
+FNT_GONE|Removed.
+FNT_KEEP|The typefaces that come with NeOS stay.
+FNT_PLAIN|Six windows already draw with typefaces, so this one shows the desktop's own. Close one and come back.
+FNT_SMALLER|Smaller
+FNT_LARGER|Larger
