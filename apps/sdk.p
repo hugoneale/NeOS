@@ -802,6 +802,13 @@ fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
 endfn
 
+; a place the held pointer is followed in, across and down (a canvas). The app's click handler is told id with the phase above it:
+; hit & 4095 is id, hit >> 12 is 1 when the button went down, 2 for each move while it is held, 3 when it came up
+fn drag_area id:i64 x:i64 y:i64 w:i64 h:i64
+  hit(id, x, y, w, h)
+  ux_drag_area((cw() << 12) | id, x, y, w, h)
+endfn
+
 fn slider_val x0:i64 w:i64 x:i64 -> i64
   v = (x - x0) * 100 / w
   ret clamp(v, 0, 100)

@@ -1,5 +1,6 @@
-; apps/viewer.p: Image Viewer. PNG and JPEG (apps/pic.p) are known by their first bytes, whatever the file is called. Also decodes .nim (NeOS raw: "NIM1", u16 w, u16 h, RGB bytes) and 24-bit uncompressed .bmp
-; into a 32-bit buffer, shows it fitted or at 25..800 % (nearest neighbour), and steps through the images in the folder.
+; apps/viewer.p: Image Viewer. Pictures are known by their first bytes, whatever the file is called (pic_open): PNG and JPEG
+; (apps/pic.p), NeOS raw and 24-bit uncompressed .bmp. It shows one fitted or at 25..800 % (nearest neighbour) and steps through the
+; images in the folder. Here too: the pictures of every app (pix_new, pix_draw), which other apps build on.
 ; Also owns the seed images in Pictures, generated in P-Type (lava lamp, sunset, test bars, one BMP).
 const I_INO 0
 const I_W 1
@@ -41,8 +42,174 @@ fn pic_src ino:i64 -> i64
   ret vget(ino, V_OFF)
 endfn
 
-; the picture in VIMG, iw x ih (wh), drawn at ox oy at z percent, of which only the part at x0 y0 (xy0 = x0 << 32 | y0), bw x bh
-; (box = bw << 32 | bh) is painted. Checks everything it is told: the desktop also paints for programs with it (apps/prog.p)
+; ---------------------------------------------------------------- pictures of any app (the sheet and its slots: apps/pic.p)
+; In a program outside the kernel pix_new, pix_free, pix_touch and pix_draw have other versions (prog/sdk.p): the program keeps a
+; sheet of its own and sends what changed. The rest is the same there.
+; a picture of w x h pixels for window win: its slot, or 0 when there is no room. It goes back when the window closes
+fn pix_new win:i64 w:i64 h:i64 -> i64
+  if win < 1
+    ret 0
+  end
+  ret pxa_alloc(win + 1, w, h)
+endfn
+
+fn pix_free sl:i64
+  pxa_free(sl)
+endfn
+
+; window win has closed, or its program has died
+fn pix_gone win:i64
+  for i 1 PIX_N
+    if pix_g(i, 0) == win + 1
+      pxa_free(i)
+    end
+  end
+endfn
+
+; rows y0 up to y1 of the slot have changed
+fn pix_touch sl:i64 y0:i64 y1:i64
+  if sl == 0
+    vs = static VSER
+    vs.u64[0] = vs.u64[0] + 1
+    ret
+  end
+  if pix_ok(sl) != 0
+    pix_s(sl, 5, pix_g(sl, 5) + 1)
+  end
+endfn
+
+; never 0
+fn pix_serial sl:i64 -> i64
+  if sl == 0
+    ret view_serial() + 1
+  end
+  ret pix_g(sl, 5)
+endfn
+
+; paint from a slot. sz: slot | zoom percent << 8 (0 is 100). Pixel sx sy of the slot (sxy = sx << 32 | sy) lies at ox oy on the
+; screen; painted is what falls into clip (x << 48 | y << 32 | w << 16 | h). Everything is checked here: the desktop paints for
+; programs with this (apps/prog.p), and what they send comes from strangers' files
+fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
+  sl = sz & 255
+  if pix_ok(sl) == 0
+    ret
+  end
+  z = (sz >> 8) & 1023
+  if z == 0
+    z = 100
+  end
+  z = imin(z, 800)
+  sw = pix_w(sl)
+  sh = pix_h(sl)
+  sx = (sxy >> 32) & 0xffff
+  sy = sxy & 0xffff
+  if sx >= sw
+    ret
+  end
+  if sy >= sh
+    ret
+  end
+  if ox < 0 - 65536
+    ret
+  end
+  if oy < 0 - 65536
+    ret
+  end
+  if ox > 65536
+    ret
+  end
+  if oy > 65536
+    ret
+  end
+  cx = (clip >> 48) & 0xffff
+  cy = (clip >> 32) & 0xffff
+  x0 = imax(cx, ox)
+  y0 = imax(cy, oy)
+  x1 = imin(imin(cx + ((clip >> 16) & 0xffff), ox + (sw - sx) * z / 100), gget(G_W))
+  y1 = imin(imin(cy + (clip & 0xffff), oy + (sh - sy) * z / 100), gget(G_H))
+  if x1 <= x0
+    ret
+  end
+  if y1 <= y0
+    ret
+  end
+  ax = pix_at(sl) % PIX_W
+  ay = pix_at(sl) / PIX_W
+  if gq_on() != 0
+    ; a card that has started anew holds none of the pictures
+    if gq_get(19) == 0
+      for i 0 PIX_N
+        pix_s(i, 6, 0)
+      end
+      gq_set(19, 1)
+    end
+    ser = pix_serial(sl)
+    if pix_g(sl, 6) != ser
+      pix_s(sl, 6, ser)
+      gq_up(GT_PIC, (ay * PIX_W + ax) * 4, (ax << 16) | ay, (sw << 16) | sh, PIX_W * 4)
+    end
+    gq_pix(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), ((ax + sx) << 16) | (ay + sy))
+    ret
+  end
+  fb = static FB
+  im = static VIMG
+  gw = gget(G_W)
+  for py y0 y1
+    rowb = (ay + sy + (py - oy) * 100 / z) * PIX_W + ax + sx
+    prow = py * gw
+    if z == 100
+      rowb += x0 - ox
+      n = x1 - x0
+      for i 0 n
+        fb.u32[prow + x0 + i] = im.u32[rowb + i]
+      end
+    else
+      for px x0 x1
+        fb.u32[prow + px] = im.u32[rowb + (px - ox) * 100 / z]
+      end
+    end
+  end
+endfn
+
+; paint the slot into the box w x h (wh = w << 16 | h) at x y, from its pixel sx sy on (sxy = sx << 32 | sy), at z percent
+fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
+  x0 = imax(x, 0)
+  y0 = imax(y, 0)
+  w = (wh >> 16) - (x0 - x)
+  h = (wh & 65535) - (y0 - y)
+  if w <= 0
+    ret
+  end
+  if h <= 0
+    ret
+  end
+  if x0 > 65535
+    ret
+  end
+  if y0 > 65535
+    ret
+  end
+  pix_paint((sl & 255) | (clamp(z, 0, 800) << 8), x, y, (x0 << 48) | (y0 << 32) | (imin(w, 65535) << 16) | imin(h, 65535), sxy)
+endfn
+
+; the picture pic_open has worked out becomes a slot of window win: the slot, or 0 when there is no room. Its size is the slot's
+fn pix_keep win:i64 -> i64
+  w = pic_get(PC_OW)
+  h = pic_get(PC_OH)
+  sl = pix_new(win, w, h)
+  if sl == 0
+    ret 0
+  end
+  g = static PIXG
+  g.u64[0] = pix_at(sl)
+  pic_end()
+  g.u64[0] = 0
+  pix_touch(sl, 0, h)
+  ret sl
+endfn
+
+; the Image Viewer's picture, iw x ih (wh), drawn at ox oy at z percent, of which only the part at x0 y0 (xy0 = x0 << 32 | y0), bw x bh
+; (box = bw << 32 | bh) is painted. The desktop also paints for the Viewer's program with it (apps/prog.p)
 fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
   iw = imin(wh >> 16, IMW)
   ih = imin(wh & 65535, IMH)
@@ -57,21 +224,92 @@ fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
   if y1 <= y0
     ret
   end
-  if gq_on() != 0
-    gq_picture(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), (iw << 16) | ih, view_serial())
-    ret
+  pix_paint(z << 8, ox, oy, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), 0)
+endfn
+
+; start a picture that is put pixel by pixel (pic_put): 0 when fine, as pic_begin
+fn pic_raw w:i64 h:i64 -> i64
+  s = static PICS
+  for i 0 64
+    s.u64[i] = 0
   end
-  fb = static FB
-  im = static VIMG
-  for py y0 y1
-    sy = imin((py - oy) * 100 / z, ih - 1)
-    rowb = sy * IMW
-    prow = py * gget(G_W)
-    for px x0 x1
-      sx = imin((px - ox) * 100 / z, iw - 1)
-      fb.u32[prow + px] = im.u32[rowb + sx]
+  s.u64[PC_TURN] = 1
+  if w > PIC_MAX
+    ret 2
+  end
+  if h > PIC_MAX
+    ret 2
+  end
+  ret pic_begin(w, h)
+endfn
+
+; work out picture file ino, whatever it is called: PNG, JPEG, 24-bit .bmp without compression, or NeOS raw ("NIM1", u16 w, u16 h,
+; RGB bytes). 0: it waits for pic_end or pix_keep, its size in pic_get(PC_OW), pic_get(PC_OH); 1: damaged or not a picture; 2: too large
+fn pic_open ino:i64 -> i64
+  sig = vrd(ino, 0, 4)
+  pic = 0
+  if sig == 0x474e5089
+    pic = 1
+  end
+  if sig & 0xffffff == 0xffd8ff
+    pic = 1
+  end
+  if pic != 0
+    ret pic_decode(pic_src(ino), vget(ino, V_SIZE))
+  end
+  size = vget(ino, V_SIZE)
+  if sig == 0x314d494e
+    w = vrd(ino, 4, 2)
+    h = vrd(ino, 6, 2)
+    if 8 + w * h * 3 > size
+      ret 1
     end
+    rc = pic_raw(w, h)
+    if rc != 0
+      ret rc
+    end
+    for y 0 h
+      for x 0 w
+        c = vrd(ino, 8 + (y * w + x) * 3, 3)
+        ; file order is R G B: swap into 0xRRGGBB
+        pic_put(x, y, ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255))
+      end
+    end
+    ret 0
   end
+  if sig & 0xffff == 0x4d42
+    off = vrd(ino, 10, 4)
+    w = vrd(ino, 18, 4)
+    h = vrd(ino, 22, 4)
+    if vrd(ino, 28, 2) != 24
+      ret 1
+    end
+    if vrd(ino, 30, 4) != 0
+      ret 1
+    end
+    if w > PIC_MAX
+      ret 2
+    end
+    if h > PIC_MAX
+      ret 2
+    end
+    stride = (w * 3 + 3) / 4 * 4
+    if off + stride * h > size
+      ret 1
+    end
+    rc = pic_raw(w, h)
+    if rc != 0
+      ret rc
+    end
+    for y 0 h
+      for x 0 w
+        ; BMP order is B G R, the lowest row first
+        pic_put(x, y, vrd(ino, off + (h - 1 - y) * stride + x * 3, 3))
+      end
+    end
+    ret 0
+  end
+  ret 1
 endfn
 
 fn view_load win:i64 ino:i64
@@ -82,96 +320,16 @@ fn view_load win:i64 ino:i64
   as_set(win, I_ZOOM, 0)
   as_set(win, I_W, 0)
   as_set(win, I_H, 0)
-  im = static VIMG
   as_set(win, I_SW, 0)
-  sig = vrd(ino, 0, 4)
-  pic = 0
-  if sig == 0x474e5089
-    pic = 1
+  rc = pic_open(ino)
+  as_set(win, I_ERR, rc)
+  if rc == 0
+    pic_end()
+    as_set(win, I_W, pic_get(PC_OW))
+    as_set(win, I_H, pic_get(PC_OH))
+    as_set(win, I_SW, pic_get(PC_SW))
+    as_set(win, I_SH, pic_get(PC_SH))
   end
-  if sig & 0xffffff == 0xffd8ff
-    pic = 1
-  end
-  if pic != 0
-    rc = pic_load(pic_src(ino), vget(ino, V_SIZE))
-    as_set(win, I_ERR, rc)
-    if rc == 0
-      as_set(win, I_W, pic_get(PC_OW))
-      as_set(win, I_H, pic_get(PC_OH))
-      as_set(win, I_SW, pic_get(PC_SW))
-      as_set(win, I_SH, pic_get(PC_SH))
-    end
-    ret
-  end
-  if name_ext(ino, 110, 105, 109) != 0
-    if vrd(ino, 0, 4) != 0x314d494e
-      as_set(win, I_ERR, 1)
-      ret
-    end
-    w = vrd(ino, 4, 2)
-    h = vrd(ino, 6, 2)
-    if w > IMW
-      as_set(win, I_ERR, 2)
-      ret
-    end
-    if h > IMH
-      as_set(win, I_ERR, 2)
-      ret
-    end
-    row = static VTMP
-    for y 0 h
-      for x 0 w
-        c = vrd(ino, 8 + (y * w + x) * 3, 3)
-        ; file order is R G B: swap into 0xRRGGBB
-        r = c & 255
-        g = (c >> 8) & 255
-        b = (c >> 16) & 255
-        im.u32[y * IMW + x] = (r << 16) | (g << 8) | b
-      end
-    end
-    as_set(win, I_W, w)
-    as_set(win, I_H, h)
-    ret
-  end
-  if name_ext(ino, 98, 109, 112) != 0
-    if vrd(ino, 0, 2) != 0x4d42
-      as_set(win, I_ERR, 1)
-      ret
-    end
-    off = vrd(ino, 10, 4)
-    w = vrd(ino, 18, 4)
-    h = vrd(ino, 22, 4)
-    bpp = vrd(ino, 28, 2)
-    comp = vrd(ino, 30, 4)
-    if bpp != 24
-      as_set(win, I_ERR, 1)
-      ret
-    end
-    if comp != 0
-      as_set(win, I_ERR, 1)
-      ret
-    end
-    if w > IMW
-      as_set(win, I_ERR, 2)
-      ret
-    end
-    if h > IMH
-      as_set(win, I_ERR, 2)
-      ret
-    end
-    stride = (w * 3 + 3) / 4 * 4
-    for y 0 h
-      for x 0 w
-        c = vrd(ino, off + (h - 1 - y) * stride + x * 3, 3)
-        ; BMP order is B G R
-        im.u32[y * IMW + x] = c
-      end
-    end
-    as_set(win, I_W, w)
-    as_set(win, I_H, h)
-    ret
-  end
-  as_set(win, I_ERR, 1)
 endfn
 
 ; step to the next (d = 1) or previous image in the same folder

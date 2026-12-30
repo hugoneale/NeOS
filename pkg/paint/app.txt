@@ -1,0 +1,11 @@
+# Paint: draw with the pointer on a canvas of 640 x 480, open a picture and draw on it, save as PNG.
+id 84
+name Paint
+size 900 680
+icon 47 rose
+prefix pnt
+rights fr,fw,px
+folder /home/neo
+tick 0
+uses apps/files.p apps/pic.p apps/viewer.p apps/picw.p
+room VD 8388608 AMEM 33554432
