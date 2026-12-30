@@ -422,8 +422,104 @@ endfn
 ; over the damaged one, with its signature and its length, and reads it back. The owner's files are not touched.
 ; 0: nothing to mend   1: both slots are whole again   2: it could not be done, and nothing depends on it: this slot still starts
 static UDG2 64
-fn upd_heal -> i64 !hw
+; ---- the watchdog of the start ----
+; GRUB counts in the state file how often the system was started without getting as far as its first screen ("tries=1", then
+; "tries=2"). With two such starts behind it, GRUB starts the other slot instead and says "watchdog"; NeOS then puts the slot that
+; does not start back from the one that does, as for a damaged one. upd_alive takes the count off: it is called when the first
+; screen is built, before anyone has typed anything, so a PC that is switched off at the password counts as started.
+; 1 when a count was taken off, 0 when there was none or the file is not where it should be (then nothing was written)
+fn upd_alive -> i64 !hw
+  rm = call ram_on
+  if ne rm 0
+    ret 0
+  end
+  r = call upd_layout_ok
+  if eq r 0
+    ret 0
+  end
+  e = static UENV
+  e0 = slice e 0 512
+  e1 = slice e 512 512
+  r = call upd_raw 0 UPD_ENV e0
+  if eq r 0
+    ret 0
+  end
+  l = add UPD_ENV 1
+  r = call upd_raw 0 l e1
+  if eq r 0
+    ret 0
+  end
+  x = ld64 e 0
+  if ne x 0x4520425552472023
+    ret 0
+  end
+  ; the line "tries=...": at the start of a line, up to and with its end
+  at = -1
+  for i 1 1000
+    j = sub i 1
+    p = ld8 e j
+    if eq p 10
+      same = 1
+      for k 0 6
+        j = add i k
+        c = ld8 e j
+        sh = mul k 8
+        w = shr 0x3d7365697274 sh
+        w = and w 255
+        if ne c w
+          same = 0
+        end
+      end
+      if ne same 0
+        if lt at 0
+          at = i
+        end
+      end
+    end
+  end
+  if lt at 0
+    ret 0
+  end
+  en = at
+  while ult en 1024
+    c = ld8 e en
+    en = add en 1
+    if eq c 10
+      break
+    end
+  end
+  ; what follows moves up, and '#' fills the end, as GRUB keeps the file
+  n = sub en at
+  i = at
+  while ult i 1024
+    j = add i n
+    c = 35
+    if ult j 1024
+      c = ld8 e j
+    end
+    st8 e i c
+    i = add i 1
+  end
+  r = call upd_raw 1 UPD_ENV e0
+  if eq r 0
+    ret 0
+  end
+  r = call upd_raw 1 l e1
+  if eq r 0
+    ret 0
+  end
+  call dsk_sync
+  ret 1
+endfn
+
+static UHL 8
+; 1 when this start came from the spare slot ("fallback": the system's own is damaged; "watchdog": it did not start twice) and
+; the system's own has not been put back yet
+fn upd_heal_due -> i64 !hw
   fb = call cmd_has 0x6b6361626c6c6166 8
+  if eq fb 0
+    fb = call cmd_has 0x676f646863746177 8
+  end
   if eq fb 0
     ret 0
   end
@@ -431,6 +527,28 @@ fn upd_heal -> i64 !hw
   if ne rm 0
     ret 0
   end
+  u = static UHL
+  d = ld64 u 0
+  if ne d 0
+    ret 0
+  end
+  ret 1
+endfn
+
+fn upd_heal -> i64 !hw
+  fb = call upd_heal_due
+  if eq fb 0
+    ret 0
+  end
+  r = call upd_heal_do
+  if eq r 1
+    u = static UHL
+    st64 u 0 1
+  end
+  ret r
+endfn
+
+fn upd_heal_do -> i64 !hw
   ds = static DSK
   m = ld64 ds 1
   if ne m 2
