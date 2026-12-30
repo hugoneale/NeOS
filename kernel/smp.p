@@ -300,6 +300,7 @@ fn ap_main !hw
   b = static IDT
   lidt b
   call lapic_init_ap
+  call fpu_cpu
   s = static SMPD
   o = aadd s SM_ONLINE 1
   loop

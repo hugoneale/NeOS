@@ -26,6 +26,7 @@ vm.p
 heap.p
 hwrng.p
 sched.p
+fpu.p
 proc.p
 usrv.p
 box.p

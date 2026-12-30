@@ -12,7 +12,7 @@ def fnv(b):
     return h
 
 progs = []
-for n in ('hello', 'wild', 'lost', 'spin'):
+for n in ('hello', 'wild', 'lost', 'spin', 'fp'):
     progs.append(open(os.path.join(W, n + '.exe'), 'rb').read())
 pe = int.from_bytes(progs[0][0x3c:0x40], 'little')
 imp = pe + 24 + 112 + 8
@@ -175,6 +175,14 @@ o.append("""fn main -> i64 !hw !os
   end
   if wb_get(WB_CALLS) != 0
     ret 25
+  end
+  ; a program that counts in the floating-point registers and checks its own answer: right only if those registers stayed
+  ; its own all the while (the kernel's test runs two of these hosts at once)
+  put_file(4)
+  wb_limit(0)
+  r = wb_run()
+  if r != 7
+    ret 26
   end
   ; and the first program runs again, in a new box, as if nothing had happened
   put_file(0)

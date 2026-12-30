@@ -133,6 +133,7 @@ fn sched_init !hw
   e = fnaddr idle_thread
   t = call thread_create e 0 3
   call cpu_set 0 CF_IDLE t
+  call fpu_init
 endfn
 
 fn idle_thread arg:i64 !hw
@@ -260,6 +261,7 @@ fn thread_make entry:i64 arg:i64 prio:i64 aff:i64 usp:i64 -> i64 !hw
       j = add k i
       st64 b j 0
     end
+    call fpu_thread_new t
     call tset t 8 arg
     call tset t 16 entry
     call tset t 17 8
@@ -458,6 +460,8 @@ fn sched_switch fa:i64 !hw
   rn = call tget nxt T_RUNS
   rn = add rn 1
   call tset nxt T_RUNS rn
+  ; the floating-point registers stay closed to a ring 3 thread that does not own them (kernel/fpu.p)
+  call fpu_switch c nxt
   call sched_reap
 endfn
 

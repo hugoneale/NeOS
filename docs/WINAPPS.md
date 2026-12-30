@@ -25,7 +25,7 @@ So the order is: **read it, box it, run it, then rebuild what can be proved.**
 | W.1 | **Read.** Take a file apart without running it: what it is, which processor, which Windows functions it asks for, what is unusual about it | `tests/test_pe.py` | **done** (`apps/pe.p`) |
 | W.2 | **Quarantine and report.** A program that arrives is kept where nothing can start it. A window says in plain words what it is and what it could ask for, with the function that shows each point. Starting it is greyed out, with the reason, until W.4 | every control pressed in `tests/test_controls.py`; the window's answers and the move in `tests/test_apps.py`; it starts as its own program in `tests/test_programs.py` | **done** (`apps/check.p`, `prog/check.p`). Nothing can start a Windows program yet, from Quarantine or anywhere |
 | W.3 | **Permissions.** Each thing the report found becomes a switch: a folder, the network, sound, the clipboard. Everything is off until switched on, and the choice is saved with the program's hash, so a changed file asks again | a program started with the network off cannot connect; the refused attempt is shown ("blocked call-home") | after W.4 |
-| W.4 | **The box, first form.** A ring 3 process with no rights that loads a 64-bit Windows console program, and answers its Windows calls from a small set written in P-Type. The kernel's part: memory a process may run code from, a per-thread GS base, and a way for the box's own code to hand the processor to the program and get it back on every Windows call or fault | a real `hello.exe` built by a Windows compiler prints its line; a wild pointer in it ends the box and nothing else | **first form done** (`kernel/box.p`, `box/win.p`, `tests/win`): three real programs run in the kernel's self tests. Not yet: started from Program Check, a GS base of its own, floating point |
+| W.4 | **The box, first form.** A ring 3 process with no rights that loads a 64-bit Windows console program, and answers its Windows calls from a small set written in P-Type. The kernel's part: memory a process may run code from, a per-thread GS base, and a way for the box's own code to hand the processor to the program and get it back on every Windows call or fault | a real `hello.exe` built by a Windows compiler prints its line; a wild pointer in it ends the box and nothing else | **first form done** (`kernel/box.p`, `box/win.p`, `tests/win`): three real programs run in the kernel's self tests. Not yet: started from Program Check, a GS base of its own |
 | W.5 | **More of Windows.** Files (inside the folder it was given), time, memory, threads, then windows and drawing mapped to NeOS windows; the processor's floating point state saved for each process; 32-bit programs | a list of real programs, the share that start and the share that work, published with every release | long |
 | W.6 | **Whole Windows.** For programs the box cannot run: Hugo's own licensed Windows as a guest of the Twin Core ([TWIN.md](TWIN.md), another thread's work), behind the same report and switches | a program that refuses the box runs in the guest, and its call-home is blocked the same way | needs the Twin Core |
 | W.7 | **Rebuild.** Lift chosen functions of a boxed program to P-Type, prove each equal to the original on recorded runs and by checking, and swap it in. What could not be proved stays original and boxed | the share of a program's run time spent in rebuilt code, and its speed beside the original | research; may end as "helps for these kinds of code only" |
@@ -110,6 +110,18 @@ them, built by `tests/win/build.sh` with mingw-w64, no C library):
 
 What this form does not have, and so what no one should conclude from it: no program with a C library runs yet (those need a
 GS base and thread block, memory and file functions: W.5); the guest's pages are all writable and runnable; nothing is faster than on Windows, and nothing has been rebuilt.
+
+## W.5, first piece: floating point
+
+Every 64-bit Windows program uses the SSE registers, and NeOS, being P-Type, never did: they were switched off. Now
+(`kernel/fpu.p`) every processor has them on, without AVX, and they belong to one thread at a time. A ring 3 thread that does
+not own them runs with them closed; its first use is an exception, which stores the owner's registers, loads this thread's own
+(clean ones the first time) and hands them over. The thread then stays on that processor. So no program can read what another
+left in them, and programs that never use them pay nothing.
+
+Measured in every kernel start: two hosts run `fp.exe` at once, four million steps in the registers each, and both must reach
+the exact bits worked out beforehand; the registers change hands about ten times on the way. With the closing taken out, both
+come out wrong, so the check can fail.
 
 ## Rules this holds to
 
