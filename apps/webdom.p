@@ -1000,6 +1000,17 @@ fn wp_flush a:i64 b:i64
   if wg(G_PRE) != 0
     col = 0
   end
+  if t == TG_PRE
+    if nd(p, N_FIRST) == 0
+      ; the line end right after <pre> is not a line of its text
+      if sb(a) == 13
+        a += 1
+      end
+      if sb(a) == 10
+        a += 1
+      end
+    end
+  end
   save = wg(G_TXN)
   off = wp_text(a, b, col)
   m = wg(G_TXN) - off

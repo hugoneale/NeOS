@@ -31,7 +31,7 @@ fn wd_canvas -> i64
       if own != 0
         b = st(n, S_BG)
         if b >= 0
-          c = b
+          c = b & 0xffffff
         end
       end
     end
@@ -51,7 +51,7 @@ fn wd_box n:i64 x:i64 y:i64
   end
   bg = st(n, S_BG)
   if bg >= 0
-    rrect(x, y, w, h, pk(st(n, S_RAD), bg, 256))
+    rrect(x, y, w, h, pk(st(n, S_RAD), bg & 0xffffff, 256 - (bg >> 24)))
   end
   col = st(n, S_BCOL)
   if col < 0
@@ -206,7 +206,7 @@ fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
               if nd(sn, N_FL) & NF_BOX == 0
                 bg = st(sn, S_BG)
                 if bg >= 0
-                  rrect(x - 1, yy, w + 2, h, pk(2, bg, 256))
+                  rrect(x - 1, yy, w + 2, h, pk(2, bg & 0xffffff, 256 - (bg >> 24)))
                 end
               end
             end

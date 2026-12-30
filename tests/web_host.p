@@ -1,7 +1,7 @@
 ; The page engine (apps/web*.p) as a Linux program, for tests/test_web.py. Standard input: the window's width in digits, a line
 ; end, then the page. Standard output: what the engine draws for the whole page, one call a line, as the browser would draw it
 ; with the page's top at the window's top:
-;   D width height nodes pieces cut title      R x y w h colour radius      T font x y colour text
+;   D width height nodes pieces cut title      R x y w h colour radius opacity(of 256)      T font x y colour text
 ; and with a 'L x y' line as input's first line instead of the width (after a width line): the address of the link there.
 static IN 3145728
 static OUT 65536
@@ -79,6 +79,7 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64 !os
   putn(h)
   puth(p & 0xffffff)
   putn(p >> 40)
+  putn((p >> 24) & 0xffff)
   putc(10)
 endfn
 

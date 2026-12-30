@@ -1,5 +1,5 @@
 /* apps/web.css: how a page looks before it says anything itself. tools/genweb.py packs it into apps/webgen.p. */
-head, script, style, title, meta, link, template, noembed, noframes, datalist, col, colgroup, dialog, area, base, param, source, track, [hidden] { display: none }
+head, script, style, title, meta, link, template, noembed, noframes, datalist, col, colgroup, dialog, area, base, param, source, track { display: none }
 html, body, div, p, address, article, aside, blockquote, details, summary, dl, dt, dd, fieldset, figcaption, figure, footer, form,
 h1, h2, h3, h4, h5, h6, header, hgroup, hr, main, menu, nav, ol, ul, pre, section, center, legend, caption, optgroup { display: block }
 body { margin: 8px }
@@ -28,7 +28,7 @@ small, sub, sup { font-size: smaller }
 big { font-size: larger }
 center, caption, th { text-align: center }
 hr { border-top: 1px solid #9a9a9a; margin: 8px 0 }
-table { display: table }
+table { display: table; text-align: left }
 tr { display: table-row }
 td, th { display: table-cell; padding: 1px }
 thead, tbody, tfoot { display: table-row-group }
@@ -37,3 +37,5 @@ fieldset { border: 2px solid #c0c0c0; padding: 8px 12px; margin: 0 2px }
 img, input, button, select, textarea { display: inline-block }
 button { background: #e9e9ed; color: #000 }
 nobr { white-space: nowrap }
+/* last, so that it holds for every kind of element above */
+[hidden] { display: none }

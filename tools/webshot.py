@@ -18,13 +18,15 @@ def shot(page, out, width=800):
     lines = dump.split(b'\n')
     d = lines[0].split(b' ')
     h = max(int(d[2]), 1)
-    im = Image.new('RGB', (width, min(h, 6000)), 'white'); dr = ImageDraw.Draw(im)
+    im = Image.new('RGB', (width, min(h, 6000)), 'white'); dr = ImageDraw.Draw(im, 'RGBA')
     cache = {}
     for l in lines[1:]:
         if l[:2] == b'R ':
-            x, y, w, hh, col, rad = l[2:].split(b' ')[:6]
-            x, y, w, hh, rad = int(x), int(y), int(w), int(hh), int(rad)
-            if w > 0 and hh > 0: dr.rounded_rectangle([x, y, x + w - 1, y + hh - 1], radius=min(rad, w // 2, hh // 2), fill='#' + col.decode())
+            x, y, w, hh, col, rad, op = l[2:].split(b' ')[:7]
+            x, y, w, hh, rad, op = int(x), int(y), int(w), int(hh), int(rad), int(op)
+            if w > 0 and hh > 0:
+                c = tuple(int(col[i:i + 2], 16) for i in (0, 2, 4)) + (min(op, 255),)
+                dr.rounded_rectangle([x, y, x + w - 1, y + hh - 1], radius=min(rad, w // 2, hh // 2), fill=c)
         if l[:2] == b'T ':
             f, x, y, col, text = l[2:].split(b' ', 4)
             name = IDS[int(f)]

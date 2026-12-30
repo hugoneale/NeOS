@@ -19,6 +19,15 @@ static WPV 512
 static WPS 512
 ; a number read by cv_num: where it ended, and whether a '%' followed
 static WNUM 16
+; the page's own names for values (--name: value): the name's number, which sheet, and where the value stands in it
+const WMAXV 4096
+static WVAR 131072
+; a value with its var(--name) parts filled in, and a second one for names that stand for names
+const WVB_MAX 4096
+static WVB 4096
+static WVC 4096
+const G_VARN 47
+const G_VARPASS 48
 ; parts of a selector
 const SP_COMB 0
 const SP_TAG 1
@@ -161,6 +170,20 @@ fn cb i:i64 -> i64
   if m == 1
     s = static WSRC
     ret s[i]
+  end
+  if m == 3
+    if i u>= WVB_MAX
+      ret 0
+    end
+    v = static WVB
+    ret v[i]
+  end
+  if m == 4
+    if i u>= WVB_MAX
+      ret 0
+    end
+    x = static WVC
+    ret x[i]
   end
   t = static WTX
   ret t[i]
@@ -529,6 +552,25 @@ fn cv_len a:i64 z:i64 -> i64
   ret W_NONE
 endfn
 
+; a colour that lets what is behind it through: al thousandths of it cover. In the bits above the colour: how much shows through,
+; of 256; nothing above an opaque colour. -1 when nothing of it is left
+fn cv_alpha rgb:i64 al:i64 -> i64
+  if al <= 0
+    ret -1
+  end
+  if al >= 1000
+    ret rgb
+  end
+  t = 256 - al * 256 / 1000
+  if t < 1
+    ret rgb
+  end
+  if t > 255
+    t = 255
+  end
+  ret rgb | (t << 24)
+endfn
+
 ; n hexadecimal digits at a as a colour (3, 4, 6 or 8 of them), -2 when they are not
 fn cv_hex a:i64 n:i64 -> i64
   v = 0
@@ -539,11 +581,14 @@ fn cv_hex a:i64 n:i64 -> i64
     end
     v = (v << 4) | d
   end
+  al = 255
   if n == 4
+    al = (v & 15) * 17
     v = v >> 4
     n = 3
   end
   if n == 8
+    al = v & 255
     v = v >> 8
     n = 6
   end
@@ -551,10 +596,11 @@ fn cv_hex a:i64 n:i64 -> i64
     r = (v >> 8) & 15
     g = (v >> 4) & 15
     b = v & 15
-    ret (r * 17 << 16) | (g * 17 << 8) | (b * 17)
+    v = (r * 17 << 16) | (g * 17 << 8) | (b * 17)
+    n = 6
   end
   if n == 6
-    ret v
+    ret cv_alpha(v, al * 1000 / 255)
   end
   ret -2
 endfn
@@ -626,9 +672,9 @@ fn cv_hsl hd:i64 s:i64 l:i64 -> i64
     r = c
     b = x
   end
-  r = cv_byte((r + m) * 255, 0)
-  g = cv_byte((g + m) * 255, 0)
-  b = cv_byte((b + m) * 255, 0)
+  r = cv_byte((r + m) * 255 + 500, 0)
+  g = cv_byte((g + m) * 255 + 500, 0)
+  b = cv_byte((b + m) * 255 + 500, 0)
   ret (r << 16) | (g << 8) | b
 endfn
 
@@ -714,13 +760,10 @@ fn cv_color a:i64 z:i64 -> i64
       end
     end
   end
-  if al <= 0
-    ret -1
-  end
   if hsl != 0
-    ret cv_hsl(v0 / 1000, v1, v2)
+    ret cv_alpha(cv_hsl(v0 / 1000, v1, v2), al)
   end
-  ret (v0 << 16) | (v1 << 8) | v2
+  ret cv_alpha((v0 << 16) | (v1 << 8) | v2, al)
 endfn
 
 ; ---------------------------------------------------------------- declarations
@@ -1569,6 +1612,184 @@ fn css_decl h:i64 a:i64 z:i64
   cd_word(h, wh_css(a, z - a, 1))
 endfn
 
+; ---------------------------------------------------------------- the page's own names for values
+fn var_def h:i64 a:i64 z:i64
+  n = wg(G_VARN)
+  if n >= WMAXV
+    ret
+  end
+  v = static WVAR
+  v.u64[n * 4] = h
+  v.u64[n * 4 + 1] = wg(G_CSRC)
+  v.u64[n * 4 + 2] = a
+  v.u64[n * 4 + 3] = z
+  wg_set(G_VARN, n + 1)
+endfn
+
+; the last value given to the name h: its place in WVAR, or -1
+fn var_find h:i64 -> i64
+  v = static WVAR
+  k = wg(G_VARN)
+  while k > 0
+    k -= 1
+    if v.u64[k * 4] == h
+      ret k
+    end
+  end
+  ret -1
+endfn
+
+fn var_out which:i64 k:i64 c:i64 -> i64
+  if k >= WVB_MAX
+    ret k
+  end
+  if which == 3
+    b = static WVB
+    b[k] = c
+  else
+    d = static WVC
+    d[k] = c
+  end
+  ret k + 1
+endfn
+
+; the value in [a, z) of the sheet being read, written to WVB (which 3) or WVC (4) with every var(--name) replaced by what the
+; name stands for, or by what follows its comma. Returns the length, -1 when a name stands for nothing
+fn var_expand a:i64 z:i64 which:i64 -> i64
+  out = 0
+  i = a
+  v = static WVAR
+  while i < z
+    is = 0
+    if cb(i) == 118
+      if cb(i + 1) == 97
+        if cb(i + 2) == 114
+          if cb(i + 3) == 40
+            is = 1
+          end
+        end
+      end
+    end
+    if is == 0
+      out = var_out(which, out, cb(i))
+      i += 1
+      cont
+    end
+    j = cs_ws(i + 4, z)
+    e = cs_ident(j, z)
+    hh = wh_css(j, e - j, 0)
+    k = e
+    d = 1
+    fb = -1
+    while k < z
+      c = cb(k)
+      if c == 40
+        d += 1
+      end
+      if c == 41
+        d -= 1
+        if d == 0
+          break
+        end
+      end
+      if c == 44
+        if d == 1
+          if fb < 0
+            fb = k + 1
+          end
+        end
+      end
+      k += 1
+    end
+    vi = var_find(hh)
+    if vi >= 0
+      src = wg(G_CSRC)
+      cend = wg(G_CEND)
+      va = v.u64[vi * 4 + 2]
+      vz = v.u64[vi * 4 + 3]
+      wg_set(G_CSRC, v.u64[vi * 4 + 1])
+      wg_set(G_CEND, vz)
+      for q va vz
+        out = var_out(which, out, cb(q))
+      end
+      wg_set(G_CSRC, src)
+      wg_set(G_CEND, cend)
+    else
+      if fb < 0
+        ret -1
+      end
+      for q fb k
+        out = var_out(which, out, cb(q))
+      end
+    end
+    i = k + 1
+  end
+  ret out
+endfn
+
+; 1 when "var(" stands in [a, z)
+fn var_in a:i64 z:i64 -> i64
+  i = a
+  while i + 3 < z
+    if cb(i) == 118
+      if cb(i + 1) == 97
+        if cb(i + 2) == 114
+          if cb(i + 3) == 40
+            ret 1
+          end
+        end
+      end
+    end
+    i += 1
+  end
+  ret 0
+endfn
+
+; a declaration whose value names other values: filled in (names that stand for names too, three deep), then read
+fn css_var_decl h:i64 a:i64 z:i64
+  src = wg(G_CSRC)
+  cend = wg(G_CEND)
+  n = var_expand(a, z, 3)
+  for round 0 3
+    if n < 0
+      break
+    end
+    wg_set(G_CSRC, 3)
+    wg_set(G_CEND, n)
+    if var_in(0, n) == 0
+      break
+    end
+    m = var_expand(0, n, 4)
+    if m >= 0
+      b = static WVB
+      c = static WVC
+      for q 0 m
+        b[q] = c[q]
+      end
+    end
+    n = m
+  end
+  if n > 0
+    wg_set(G_CSRC, 3)
+    wg_set(G_CEND, n)
+    if var_in(0, n) == 0
+      v0 = cs_ws(0, n)
+      v1 = n
+      while v1 > v0
+        if w_space(cb(v1 - 1)) == 0
+          break
+        end
+        v1 -= 1
+      end
+      if v1 > v0
+        css_decl(h, v0, v1)
+      end
+    end
+  end
+  wg_set(G_CSRC, src)
+  wg_set(G_CEND, cend)
+endfn
+
 ; the declarations in [a, z)
 fn css_decls a:i64 z:i64
   i = a
@@ -1606,9 +1827,27 @@ fn css_decls a:i64 z:i64
           v1 -= 1
         end
         if v1 > v0
-          wg_set(G_IMP, imp)
-          css_decl(h, v0, v1)
-          wg_set(G_IMP, 0)
+          own = 0
+          if cb(i) == 45
+            if cb(i + 1) == 45
+              own = 1
+            end
+          end
+          if own != 0
+            if wg(G_VARPASS) != 0
+              var_def(wh_css(i, e - i, 0), v0, v1)
+            end
+          else
+            if wg(G_VARPASS) == 0
+              wg_set(G_IMP, imp)
+              if var_in(v0, v1) != 0
+                css_var_decl(h, v0, v1)
+              else
+                css_decl(h, v0, v1)
+              end
+              wg_set(G_IMP, 0)
+            end
+          end
         end
       end
     end
@@ -2547,7 +2786,7 @@ fn ws_compute n:i64
     st_set(n, S_DISP, pv.u64[P_DISP])
   end
   if ps.u64[P_COLOR] >= 0
-    st_set(n, S_COLOR, pv.u64[P_COLOR])
+    st_set(n, S_COLOR, pv.u64[P_COLOR] & 0xffffff)
   end
   if ps.u64[P_BG] >= 0
     st_set(n, S_BG, pv.u64[P_BG])
@@ -2625,7 +2864,7 @@ fn ws_compute n:i64
     end
   end
   if ps.u64[P_BCOL] >= 0
-    st_set(n, S_BCOL, pv.u64[P_BCOL])
+    st_set(n, S_BCOL, pv.u64[P_BCOL] & 0xffffff)
   end
   if ps.u64[P_W] >= 0
     st_set(n, S_W, ws_len(pv.u64[P_W], fs, 1))
@@ -2733,11 +2972,23 @@ fn ws_all vw:i64 vh:i64
   wg_set(G_SLN, 0)
   wg_set(G_IMP, 0)
   wg_set(G_DEPTH, 0)
+  wg_set(G_VARN, 0)
+  r = static WCSR
+  k = wg(G_CSRN)
+  ; first the page's own names for values, wherever they are given, then the rules that use them
+  wg_set(G_VARPASS, 1)
+  for i 0 k
+    wg_set(G_CSRC, 1)
+    wg_set(G_CEND, wg(G_SRCN))
+    css_sheet(r.u64[i * 2], r.u64[i * 2 + 1], 0)
+  end
+  wg_set(G_VARPASS, 0)
+  wg_set(G_RLN, 0)
+  wg_set(G_DCN, 0)
+  wg_set(G_SLN, 0)
   wg_set(G_CSRC, 0)
   wg_set(G_CEND, WUA_N)
   css_sheet(0, WUA_N, 1)
-  r = static WCSR
-  k = wg(G_CSRN)
   for i 0 k
     wg_set(G_CSRC, 1)
     wg_set(G_CEND, wg(G_SRCN))
@@ -2757,6 +3008,12 @@ fn ws_all vw:i64 vh:i64
   st_set(1, S_LST, 1)
   st_set(1, S_FONT, F_BODY)
   st_set(1, S_SPACE, -1)
+  if wg(G_SEEN) & 4 == 0
+    ; a page without a <body> still keeps its text off the window's edge
+    for q 0 4
+      st_set(1, S_PT + q, 8)
+    end
+  end
   nn = wg(G_NN)
   for n 2 nn
     if nd(n, N_KIND) == NK_EL

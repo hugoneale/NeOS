@@ -180,7 +180,7 @@ fn wl_lh sn:i64 -> i64
     lh = (0 - lh) * st(sn, S_FS) / 1000
   end
   ; the desktop's fonts are a little larger than their names say: a line never gets so tight that its letters touch
-  low = nat * 4 / 5
+  low = nat * 9 / 10
   if lh < low
     lh = low
   end
@@ -1116,6 +1116,12 @@ fn lay_table n:i64 x:i64 y:i64 avail:i64 -> i64
     end
     if na_word(n, HA_ALIGN) == KW_CENTER
       centre = 1
+    end
+    ; a table inside <center>, or inside a box whose lines are centred the old way
+    if st(nd(n, N_PAR), S_ALIGN) == 1
+      if nd(nd(n, N_PAR), N_TAG) == TG_CENTER
+        centre = 1
+      end
     end
     if centre != 0
       nx = x + (avail - w) / 2
