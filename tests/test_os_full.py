@@ -111,7 +111,7 @@ try:
     fill(q, 'd')
     check(last_w(q) == 5, 'the drive is filled again (%d)' % last_w(q))
     time.sleep(12)
-    late = q.dbg()[q.dbg().rfind('W5'):]
+    late = q.dbg()[q.dbg().rfind('W0'):]
     for name in sorted(set(re.findall(r'F/home/neo/(d\d+) ', late))): cmd(q, 'rm ' + name)
     check(wait_w(q, {0}, 120), 'the copies that did not fit are deleted (%d)' % last_w(q))
     for i in range(20):                                        # the last blocks, one at a time
@@ -119,12 +119,12 @@ try:
         if last_w(q) == 5: break
     check(last_w(q) == 5, 'small files take the last blocks, until one no longer fits (%d files)' % i)
     time.sleep(8)
-    for name in sorted(set(re.findall(r'F/home/neo/(e\d+) ', q.dbg()[q.dbg().rfind('W5'):]))): cmd(q, 'rm ' + name)
+    for name in sorted(set(re.findall(r'F/home/neo/(e\d+) ', q.dbg()[q.dbg().rfind('W0'):]))): cmd(q, 'rm ' + name)
     check(wait_w(q, {0}, 120), 'without it everything is on the drive, and no block is free')
     for i in range(4): cmd(q, 'echo ' + 'a' * 100 + ' >> n', 6)
     check(last_w(q) == 0, 'four lines of 101 bytes are added to the first picture and saved: they fit in its last block')
     cmd(q, 'echo ' + 'a' * 100 + ' >> n')
-    check(wait_w(q, {5}, 120) and '/home/neo/n ' in q.dbg()[q.dbg().rfind('W5'):], 'a fifth line needs one block more: that version does not fit')
+    check(wait_w(q, {5}, 120) and '/home/neo/n ' in q.dbg()[q.dbg().rfind('W0'):], 'a fifth line needs one block more: that version does not fit')
     time.sleep(15)                                             # and is tried once more
     check('NEOS-PANIC' not in q.dbg() and q.alive(), 'nothing stopped')
 finally:
