@@ -29,10 +29,17 @@ const WB_DETAIL 17
 const WB_ADDR 18
 ; how many questions it asked
 const WB_CALLS 19
+; the most ticks of the clock the program may run in all (0: no limit; set by the file that includes this one), and those used
+const WB_LIMIT 20
+const WB_USED 21
+const WB_STATUS 22
+; the program gets the processor for this many ticks at a time, then the host looks up
+const WB_TURN 5
 const WBW_EXIT 0
 const WBW_FAULT 1
 const WBW_MISSING 2
 const WBW_LOAD 3
+const WBW_TIME 4
 ; why a program was not started
 const WBL_FORM -1
 const WBL_DAMAGED -2
@@ -52,6 +59,7 @@ const WBX_ILLEGAL 0xC000001D
 const WBX_DIVIDE 0xC0000094
 const WBX_NOFN 0xC0000139
 const WBX_FORMAT 0xC000007B
+const WBX_TIME 0x102
 ; the functions answered here, by the FNV-1a hash of their names
 const WBF_EXIT 1
 const WBF_STDH 2
@@ -546,11 +554,46 @@ fn wb_strlen a:i64 -> i64 !hw
   ret n
 endfn
 
+; one question of the program, its registers in WBC: 1 when the program has ended with it (its status is in WB_STATUS)
+fn wb_call -> i64 !hw !os
+  s = static WB
+  c = static WBC
+  u = static WBU
+  s.u64[WB_CALLS] = s.u64[WB_CALLS] + 1
+  f = c.u64[14] & 0xffffffff
+  a0 = c.u64[13]
+  if f == WBF_EXIT
+    s.u64[WB_WHY] = WBW_EXIT
+    s.u64[WB_STATUS] = a0 & 0xffffffff
+    ret 1
+  end
+  if f == WBF_STDH
+    c.u64[14] = wb_stdh(a0)
+    ret 0
+  end
+  if f == WBF_WRITE
+    c.u64[14] = wb_write(a0, c.u64[12], c.u64[7], c.u64[6])
+    ret 0
+  end
+  if f == WBF_LEN
+    c.u64[14] = wb_strlen(a0)
+    ret 0
+  end
+  ; a function the box does not have, or a question the program made up. No answer is guessed: the program is closed
+  s.u64[WB_WHY] = WBW_MISSING
+  s.u64[WB_DETAIL] = 0
+  k = f - WBF_UNKNOWN
+  if k u< s.u64[WB_NST]
+    s.u64[WB_DETAIL] = u.u64[k]
+  end
+  s.u64[WB_STATUS] = WBX_NOFN
+  ret 1
+endfn
+
 ; ---- running: start the loaded program and answer it until it ends. Returns its exit status; WB_WHY says how it ended
 fn wb_go -> i64 !hw !os
   s = static WB
   c = static WBC
-  u = static WBU
   for i 0 24
     c.u64[i] = 0
   end
@@ -562,56 +605,41 @@ fn wb_go -> i64 !hw !os
   c.u64[19] = sp
   ca = addr c
   s.u64[WB_CALLS] = 0
+  s.u64[WB_USED] = 0
   loop
+    c.u64[21] = WB_TURN
     why = syscall 41 ca
-    if why != 1
-      s.u64[WB_WHY] = WBW_FAULT
-      s.u64[WB_DETAIL] = 14
-      s.u64[WB_ADDR] = c.u64[16]
-      if why == 2
-        s.u64[WB_DETAIL] = c.u64[22]
-        s.u64[WB_ADDR] = c.u64[23]
-        if c.u64[22] == 6
-          ret WBX_ILLEGAL
-        end
-        if c.u64[22] == 0
-          ret WBX_DIVIDE
-        end
+    if why == 1
+      if wb_call() != 0
+        ret s.u64[WB_STATUS]
       end
-      ret WBX_ACCESS
-    end
-    s.u64[WB_CALLS] = s.u64[WB_CALLS] + 1
-    f = c.u64[14] & 0xffffffff
-    a0 = c.u64[13]
-    r = 0
-    if f == WBF_EXIT
-      s.u64[WB_WHY] = WBW_EXIT
-      ret a0 & 0xffffffff
-    end
-    done = 0
-    if f == WBF_STDH
-      r = wb_stdh(a0)
-      done = 1
-    end
-    if f == WBF_WRITE
-      r = wb_write(a0, c.u64[12], c.u64[7], c.u64[6])
-      done = 1
-    end
-    if f == WBF_LEN
-      r = wb_strlen(a0)
-      done = 1
-    end
-    if done == 0
-      ; a function the box does not have, or a question the program made up. No answer is guessed: the program is closed
-      s.u64[WB_WHY] = WBW_MISSING
-      s.u64[WB_DETAIL] = 0
-      k = f - WBF_UNKNOWN
-      if k u< s.u64[WB_NST]
-        s.u64[WB_DETAIL] = u.u64[k]
+    else
+      if why == 3
+        ; its turn is over and it goes on where it was, unless it has had all the time it may have
+        s.u64[WB_USED] = s.u64[WB_USED] + WB_TURN
+        if s.u64[WB_LIMIT] != 0
+          if s.u64[WB_USED] u>= s.u64[WB_LIMIT]
+            s.u64[WB_WHY] = WBW_TIME
+            ret WBX_TIME
+          end
+        end
+      else
+        s.u64[WB_WHY] = WBW_FAULT
+        s.u64[WB_DETAIL] = 14
+        s.u64[WB_ADDR] = c.u64[16]
+        if why == 2
+          s.u64[WB_DETAIL] = c.u64[22]
+          s.u64[WB_ADDR] = c.u64[23]
+          if c.u64[22] == 6
+            ret WBX_ILLEGAL
+          end
+          if c.u64[22] == 0
+            ret WBX_DIVIDE
+          end
+        end
+        ret WBX_ACCESS
       end
-      ret WBX_NOFN
     end
-    c.u64[14] = r
   end
   ret 0
 endfn

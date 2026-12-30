@@ -4,21 +4,23 @@
 ; rights and no others. The kernel does three things for it and knows nothing about Windows:
 ;   40 xmap(pages)   pages the process may write and run, for the guest's code (at most BOX_PAGES)
 ;   41 enter(ctx)    hand the processor to the guest with the registers in ctx (the trap frame's 21 words: r15 .. r8, rdi, rsi, rbp,
-;                    rbx, rdx, rcx, rax, -, rip, -, flags, rsp, -). The host's own registers are kept here meanwhile
+;                    rbx, rdx, rcx, rax, -, rip, -, flags, rsp, -). The host's own registers are kept here meanwhile. Word 21 is
+;                    how many ticks of the clock the turn may last (0: as long as the guest likes)
 ;   back             the guest's next `int 0x80`, whatever its number, and any fault of the guest end its turn: its registers go to
-;                    ctx, with word 21 = why (BOX_CALL or BOX_FAULT), 22 the exception, 23 the address of a page fault, and the host
-;                    returns from its enter with why. So a guest cannot make a system call at all, and its fault is the host's to report.
+;                    ctx, with word 21 = why (BOX_CALL, BOX_FAULT, or BOX_TIME when the turn's ticks are used up), 22 the exception,
+;                    23 the address of a page fault, and the host returns from its enter with why. So a guest cannot make a system call at all, and its fault is the host's to report.
 ; What a guest can do is therefore what its host does for it, and the host can do what the process was given. A guest that overwrites
 ; its host has gained nothing: the host had no more rights than the guest's own process.
-const UR_BOX 2048
+const UR_BOX 16384
 const SYS_XMAP 40
 const SYS_ENTER 41
 const BOX_PAGES 8192
 const BOX_CALL 1
 const BOX_FAULT 2
+const BOX_TIME 3
 const P_BOX 14
 const P_CTX 15
-; for each process: the host's frame (21 words), then word 21 the pages it has from xmap
+; for each process: the host's frame (21 words), then word 21 the pages it has from xmap, 22 the tick at which the guest's turn ends
 static BXH 8192
 static BXC 192
 
@@ -93,9 +95,54 @@ fn box_enter pid:i64 ctx:i64 f:buf -> i64 !hw
   v = and v 0xcd5
   v = or v 0x202
   st64 f F_RFL v
+  v = ld64 c 21
+  if ne v 0
+    if ugt v 100000
+      v = 100000
+    end
+    now = call ticks_now
+    v = add v now
+  end
+  j = add o 22
+  st64 h j v
   call pset pid P_CTX ctx
   call pset pid P_BOX 1
   ret 0
+endfn
+
+; every tick of the clock (kernel/apic.p): a guest whose turn is used up goes back to its host, wherever it is. Without this a
+; guest that never asks anything would hold its host for ever
+fn box_tick fa:i64 !hw
+  f = phys fa 168
+  cs = ld64 f F_CS
+  cs = and cs 3
+  if ne cs 3
+    ret
+  end
+  t = call cur_tid
+  pid = call tget t T_PROC
+  if le pid 0
+    ret
+  end
+  g = call pget pid P_BOX
+  if eq g 0
+    ret
+  end
+  h = static BXH
+  o = shl pid 5
+  o = add o 22
+  dl = ld64 h o
+  if eq dl 0
+    ret
+  end
+  now = call ticks_now
+  if ult now dl
+    ret
+  end
+  ok = call box_back pid BOX_TIME 0 0 f
+  if eq ok 0
+    call proc_end pid -14 fa
+  end
 endfn
 
 ; the guest's turn is over: 1 when the frame is the host's again; 0 when the host's ctx is gone, and the process has to end

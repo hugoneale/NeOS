@@ -12,7 +12,7 @@ def fnv(b):
     return h
 
 progs = []
-for n in ('hello', 'wild', 'lost'):
+for n in ('hello', 'wild', 'lost', 'spin'):
     progs.append(open(os.path.join(W, n + '.exe'), 'rb').read())
 pe = int.from_bytes(progs[0][0x3c:0x40], 'little')
 imp = pe + 24 + 112 + 8
@@ -38,6 +38,10 @@ o.append("  end")
 o.append("  t.u64[64] = k")
 o.append("endfn")
 o.append(open(os.path.join(root, 'box', 'win.p')).read())
+o.append("fn wb_limit n:i64")
+o.append("  s = static WB")
+o.append("  s.u64[WB_LIMIT] = n")
+o.append("endfn")
 o.append("fn put_file k:i64")
 o.append("  f = static WBF")
 o.append("  s = static WB")
@@ -56,15 +60,15 @@ for i, d in enumerate(progs):
     o.append("  end")
 o.append("  ; the first program again, spoilt: cut off in the middle of its code, with a first byte that is not Windows',")
 o.append("  ; and saying that it imports from a place far outside itself")
-o.append("  if k == 3")
+o.append("  if k == 13")
 o.append("    put_file(0)")
 o.append("    s.u64[WB_FSIZE] = 1500")
 o.append("  end")
-o.append("  if k == 4")
+o.append("  if k == 14")
 o.append("    put_file(0)")
 o.append("    f[0] = 0x7f")
 o.append("  end")
-o.append("  if k == 5")
+o.append("  if k == 15")
 o.append("    put_file(0)")
 o.append("    f.u32[%d] = 0x7ffff000" % (imp // 4))
 o.append("  end")
@@ -138,7 +142,7 @@ o.append("""fn main -> i64 !hw !os
     ret 15
   end
   ; a file cut off in the middle, one that is no Windows program, and one whose numbers point far outside it: none is started
-  put_file(3)
+  put_file(13)
   r = wb_run()
   if wb_get(WB_WHY) != WBW_LOAD
     ret 16
@@ -146,18 +150,31 @@ o.append("""fn main -> i64 !hw !os
   if wb_get(WB_DETAIL) != WBL_DAMAGED
     ret 17
   end
-  put_file(4)
+  put_file(14)
   r = wb_run()
   if wb_get(WB_DETAIL) != WBL_FORM
     ret 18
   end
-  put_file(5)
+  put_file(15)
   r = wb_run()
   if wb_get(WB_WHY) != WBW_LOAD
     ret 19
   end
   if wb_get(WB_DETAIL) != WBL_DAMAGED
     ret 20
+  end
+  ; a program that never ends and never asks: the processor comes back at every turn, and after 20 ticks it is closed
+  put_file(3)
+  wb_limit(20)
+  r = wb_run()
+  if r != WBX_TIME
+    ret 23
+  end
+  if wb_get(WB_WHY) != WBW_TIME
+    ret 24
+  end
+  if wb_get(WB_CALLS) != 0
+    ret 25
   end
   ; and the first program runs again, in a new box, as if nothing had happened
   put_file(0)

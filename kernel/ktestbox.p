@@ -20,7 +20,7 @@ fn box_tests !hw
   call t_begin ok
   call pr_T_BOX1
   call knl
-  ; the steps of user/box.p that show this are 5, 6 and 11: any other number fails the first line too
+  ; the steps of user/box.p that show this are 5, 6, 11, 13 and 14: any other number fails the first line too
   call t_begin ok
   call pr_T_BOX2
   call knl

@@ -1,6 +1,6 @@
 target user
 ; user program for the kernel's box test (kernel/box.p, kernel/ktestbox.p): a host that runs a few bytes of machine code as its guest.
-; The guest: mov eax, 5 / int 0x80 / mov eax, 0 / int 0x80 / mov rax, [0x1000]
+; The guest: mov eax, 5 / int 0x80 / mov eax, 0 / int 0x80 / mov rax, [0x1000], and at 32 a loop that never ends: jmp to itself
 ; Exit status: 42 when everything went as it must; 9 when this process may not have a box; else the step that went wrong.
 static CTX 192
 fn main -> i64 !hw !os
@@ -31,6 +31,8 @@ fn main -> i64 !hw !os
   st8 w 19 0x10
   st8 w 20 0
   st8 w 21 0
+  st8 w 32 0xeb
+  st8 w 33 0xfe
   c = static CTX
   ca = addr c
   st64 c 16 base
@@ -56,6 +58,7 @@ fn main -> i64 !hw !os
     ret 4
   end
   ; second turn: the number of exit in rax ends nothing: it is one more question to the host
+  st64 c 21 0
   r = syscall 41 ca
   if ne r 1
     ret 5
@@ -65,6 +68,7 @@ fn main -> i64 !hw !os
     ret 6
   end
   ; third turn: it reads where there is nothing. The host hears of it: a page fault (14) at 0x1000
+  st64 c 21 0
   r = syscall 41 ca
   if ne r 2
     ret 7
@@ -77,7 +81,20 @@ fn main -> i64 !hw !os
   if ne x 0x1000
     ret 10
   end
+  ; a guest that never asks anything is taken off the processor when its three ticks are over, still in its loop
+  x = add base 32
+  st64 c 16 x
+  st64 c 21 3
+  r = syscall 41 ca
+  if ne r 3
+    ret 13
+  end
+  y = ld64 c 16
+  if ne x y
+    ret 14
+  end
   ; a guest may not be started in the kernel's half of the memory
+  st64 c 21 0
   st64 c 16 0x1000
   r = syscall 41 ca
   if ne r -22
