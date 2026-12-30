@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put the packed programs (build/progs.pak, prog/gen.py) behind the code of a NeOS system file, so that the boot loader loads them
 with it. Code and programs share the room from 1 MiB to 6 MiB, where the image's page tables and statics start (kernel/vm.p).
-The last 16 bytes of the file are "NEOSPRGT" and the address the pack starts at: shell/usrwin.p finds it by them.
+The pack starts at the first page after the code: shell/usrwin.p looks for it there, whatever a disc puts behind it.
 usage: addprogs.py neos-os.bin progs.pak"""
 import struct, sys
 k = bytearray(open(sys.argv[1], 'rb').read()); pak = open(sys.argv[2], 'rb').read()
@@ -11,7 +11,7 @@ assert magic == 0x1badb002 and load == CB and load_end - CB == len(k), 'unexpect
 code = len(k)
 k += b'\0' * (-len(k) % 4096)
 start = CB + len(k)
-k += pak + b'\0' * (-len(pak) % 8) + b'NEOSPRGT' + struct.pack('<Q', start)
+k += pak + b'\0' * (-len(pak) % 8)
 room = TOP - CB - len(k)
 if room < 0:
     sys.exit('addprogs: code (%d bytes) and packed programs (%d bytes) are %d bytes more than the 5 MiB below the statics hold.\n'
