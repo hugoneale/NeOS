@@ -3,7 +3,7 @@
 one constant UI_<NAME> per program and `uimg_load id w`, which copies the image into a buffer and returns its size."""
 import glob, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-files = sorted(glob.glob(os.path.join(root, 'build', 'user', '*.bin')))
+files = sorted(glob.glob(os.path.join(root, 'build', sys.argv[1] if len(sys.argv) > 1 else 'user', '*.bin')))
 o = []
 for i, f in enumerate(files):
     o.append("const UI_%s %d" % (os.path.basename(f)[:-4].upper(), i))

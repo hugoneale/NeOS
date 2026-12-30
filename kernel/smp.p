@@ -72,8 +72,7 @@ fn klock_acquire !hw
   mine = ld64 ep c
   if ne mine e
     st64 ep c e
-    x = cr3
-    setcr3 x
+    call tlb_flush_all
   end
 endfn
 

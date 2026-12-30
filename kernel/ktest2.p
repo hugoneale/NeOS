@@ -145,12 +145,12 @@ fn k2_tests !hw
   call knl
   ; guards
   t0 = call vm_translate 0
-  t1 = call vm_translate 0x100000
+  t1 = call vm_translate KIMG_PAGE
   ok = 1
   if ne t0 0
     ok = 0
   end
-  if ne t1 0x100000
+  if ne t1 KIMG_PAGE
     ok = 0
   end
   call t_begin ok
@@ -266,9 +266,7 @@ fn k2_heap_tests !hw
     end
     last = r
   end
-  f = cpuid 1 2
-  f = shr f 30
-  f = and f 1
+  f = call hw_rng_has
   want = 64
   if ne f 0
     want = 0
@@ -301,7 +299,7 @@ fn k2_forced !hw
   p = 0x70773d63696e6170
   x = call cmd_has p 8
   if ne x 0
-    w = phys 0x100000 8
+    w = phys KIMG_PAGE 8
     st64 w 0 1
   end
   p = 0x66643d63696e6170

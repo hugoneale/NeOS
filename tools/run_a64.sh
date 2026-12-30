@@ -1,6 +1,7 @@
 #!/bin/sh
-# Boot the AArch64 kernel in QEMU's virt machine; serial goes to stdout. Exit status = the kernel's (0 = all tests passed).
-#   tools/run_a64.sh [-append "panic=ud"] ...      MEM=512M picks the guest RAM size (default 256M)
+# Run the AArch64 kernel (build/neos-a64.img) in QEMU: the serial line on the terminal, the debug channel discarded.
+#   tools/run_a64.sh [kernel command line]
 cd "$(dirname "$0")/.."
-exec qemu-system-aarch64 -M virt,gic-version=2 -cpu max -m ${MEM:-256M} -nographic -no-reboot \
-  -semihosting-config enable=on,target=native -kernel build/neos-a64.img "$@"
+exec qemu-system-aarch64 -M virt -cpu cortex-a72 -m 256M -display none -serial stdio -monitor none \
+  -chardev null,id=dbg -semihosting-config enable=on,target=native,chardev=dbg \
+  -kernel build/neos-a64.img ${1:+-append "$1"}

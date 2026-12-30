@@ -327,6 +327,23 @@ fn vm_translate va:i64 -> i64 !hw
   ret r
 endfn
 
+; the three things the shared code asks of an address space that each processor does its own way (kernel/a64/vm.p has the others)
+fn as_switch root:i64 !hw
+  setcr3 root
+endfn
+
+; forget every translation this processor remembers
+fn tlb_flush_all !hw
+  x = cr3
+  setcr3 x
+endfn
+
+; may the page behind this table entry be written
+fn pte_writable e:i64 -> i64
+  r = and e 2
+  ret r
+endfn
+
 fn vm_kernel_cr3 -> i64
   s = static VMS
   r = ld64 s 0

@@ -10,12 +10,18 @@ const HWR_VEC 0x82
 static HWR 32
 ; HWR words: 0 state (0 not looked, 1 present, 2 absent), 1 the value on its way from the stub to the caller
 
-fn hwr_init !hw
-  h = static HWR
-  st64 h 0 2
+; does the processor say it has one
+fn hw_rng_has -> i64 !hw
   f = cpuid 1 2
   f = shr f 30
   f = and f 1
+  ret f
+endfn
+
+fn hwr_init !hw
+  h = static HWR
+  st64 h 0 2
+  f = call hw_rng_has
   if eq f 0
     ret
   end

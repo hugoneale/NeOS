@@ -295,6 +295,10 @@ def main():
     for i in range(32):
         o.append("  if eq v %d\n    call pr_EXC%d\n  end" % (i, i))
     o.append("endfn\n")
+    if 'a64' in sys.argv:
+        # AArch64 has no vector stubs: the compiler's entry code calls exc_handler (kernel/a64/exc.p)
+        sys.stdout.write("\n".join(o) + "\n")
+        return
     for v in range(256):
         kind = "esr" if v in ERRVEC else "isr"
         o.append("fn isr_v%d %s !hw\n  fa = iframe\n  call vec_dispatch %d fa\nendfn\n" % (v, kind, v))
