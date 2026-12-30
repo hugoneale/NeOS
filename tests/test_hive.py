@@ -180,6 +180,11 @@ def peer():
     try:
         q.first(); time.sleep(2)
         lost, mine = Peer(port, b'lost'), Peer(port, b'mine')
+        # the device with the smaller key makes the connections, and NeOS cannot reach this side through QEMU's user network: it would
+        # take the Python device for gone each time it tried. Keys that start with a zero byte make this side the caller
+        from devices_peer import X25519PrivateKey, raw
+        for p in (lost, mine):
+            while p.pub[0] != 0: p.key = X25519PrivateKey.generate(); p.pub = raw(p.key.public_key())
         for i, p in enumerate((lost, mine)):
             cmd(q, 'devices show'); q.mark('d1', i + 1); s, d = p.ask(); q.mark('d3', i + 1)
             cmd(q, 'devices yes'); ok = p.their_yes(s); p.yes(s); q.mark('d5', i + 1); s.close(); time.sleep(1)
