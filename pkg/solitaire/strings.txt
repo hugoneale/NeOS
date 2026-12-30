@@ -1,0 +1,15 @@
+SOL_NEW|New game
+SOL_UNDO|Undo
+SOL_HINT|Hint
+SOL_D1|Draw one
+SOL_D3|Draw three
+SOL_SCORE|Score
+SOL_MOVES|Moves
+SOL_WON|You won
+SOL_WON2|Every card is home.
+SOL_AGAIN|Play again
+SOL_FINISH|Finish
+SOL_NOHINT|No move left. Start a new game, or undo.
+SOL_DRAWHINT|Turn a card from the stock.
+SOL_NEXT|The next game draws this way.
+SOL_KEYS|Arrows move, Enter picks up and puts down, D turns a card, U undoes, H suggests, N deals.
