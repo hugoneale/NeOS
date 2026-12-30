@@ -223,6 +223,10 @@ fn ic_l u:i64 v:i64 p:i64 q:i64
   pl_put(15, u, v, (p << 16) | q, 0)
 endfn
 
+fn ic_ring u:i64 v:i64 r:i64
+  pl_put(22, u, v, r, 0)
+endfn
+
 ; ---------------------------------------------------------------- what the SDK reads from the desktop
 fn lk k:i64 -> i64
   if k < 0
@@ -360,6 +364,10 @@ fn wget id:i64 f:i64 -> i64
     end
     if f == W_Y
       ret env(10)
+    end
+    ; which app it is: code shared between panels asks its own window
+    if f == W_APP
+      ret env(146)
     end
   end
   ret d_wget(id, f)

@@ -2,13 +2,16 @@
 """The system panels as programs outside the kernel, in the NeOS image (docs/PROGRAMS.md). Quick settings is opened and runs as a
 program of its own (prog/ctl.p): its switches and its slider change the settings of the whole desktop, a line of it opens Settings at
 the page it names, and when it is made to fault its place says so, the desktop goes on, and it opens again. Then Jepa and kernel
-(prog/jepa.p) and Personalise (prog/pers.p): each starts as a program, does what it is for, and is made to fault and opened again.
-Run: tests/test_panels.py   (about 6 minutes; QEMU, numpy and Pillow needed)"""
-import os, subprocess, sys, time
+(prog/jepa.p), Personalise (prog/pers.p), System Resources & Tasks (prog/res.p) and Devices (prog/dev.p): each starts as a program,
+does what it is for, and is made to fault and opened again. Devices is paired with a second device, which is the other
+implementation of the protocol in tests/devices_peer.py, by clicks in the panel alone.
+Run: tests/test_panels.py   (about 12 minutes; QEMU, numpy, Pillow and cryptography needed)"""
+import os, re, socket, struct, subprocess, sys, time
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
+from devices_peer import Peer
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 DISK = 'build/panel-test.img'
@@ -54,12 +57,28 @@ def seen(q, name, want, t=30):
         if want(a) or time.time() > end: return bool(want(a)), a
         time.sleep(1)
 
+def still(q, name, t=20):
+    """pictures until the panel has stopped changing. A click counts where the button goes down and comes up on the same control, so
+    one made while a panel lays itself out anew is dropped, as it should be"""
+    end = time.time() + t; a = shot(q, name)
+    while time.time() < end:
+        time.sleep(1.2); b = shot(q, name)
+        if abs(b[80:1000, 1444:1910] - a[80:1000, 1444:1910]).max() < 12: return b
+        a = b
+    return a
+def digits(q):
+    m = re.findall(r'd3(\d{6})', q.dbg()); return int(m[-1]) if m else None
+def free_port():
+    s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
+PORT = free_port()
+
 # the panel stands at the right side of the screen: its empty lower part, and a part of the desktop it does not cover
 LOW = (slice(620, 960), slice(1470, 1880))
 BAR = (slice(24, 44), slice(600, 1400))
 def lum(a, part): return float(a[part].mean())
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'])
+q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet',
+      '-device', 'virtio-net-pci,netdev=n0', '-netdev', 'user,id=n0,hostfwd=tcp:127.0.0.1:%d-:5870' % PORT])
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
@@ -145,6 +164,79 @@ try:
     ok, p3 = seen(q, 'panel-pers-4', lambda p: abs(lum(p, BAR) - lum(p0, BAR)) < 6)
     check(ok, 'and Undo in the panel takes it back (%.0f)' % lum(p3, BAR))
     check(fault(q, 'personalise', 'pers'), 'made to fault it ends alone and opens again')
+
+    # ---- System Resources & Tasks: the curves, the list of what runs, its search, and ending everything
+    q.terminal()
+    cmd(q, 'open resources', 8)
+    r0 = shot(q, 'panel-res-1')
+    check(started(q, 'res') == 1, 'System Resources & Tasks runs as a program outside the kernel')
+    box = r0[235:275, 1782:1890].astype(int)                      # the processor's curve, in green
+    green = ((box[..., 1] > box[..., 0] + 15) & (box[..., 1] > box[..., 2] + 5)).sum()
+    check(green > 200, 'the curve of the last minute is drawn for it by the desktop (%d green points)' % green)
+    rows = lambda a: int((a[540:890, 1460:1890].max(axis=2) < 110).sum())      # the writing in the list of tasks
+    n0 = rows(r0)
+    q.typ('pers')
+    ok, r1 = seen(q, 'panel-res-2', lambda a: 100 < rows(a) < n0 // 6)
+    check(n0 > 2000 and ok, 'it lists what runs, and typing in its search leaves Personalise alone in the list (%d to %d)' % (n0, rows(r1)))
+    for i in range(4): q.press('backspace', settle=0.3)           # Esc would put a docked panel away
+    ok, r2 = seen(q, 'panel-res-3', lambda a: rows(a) > n0 * 2 // 3)
+    left = lambda a: a[120:980, 60:900]
+    click(q, 1740, 966, 4)                                        # Force Quit All
+    click(q, 1740, 966, 1)                                        # and yes
+    ok, r3 = seen(q, 'panel-res-4', lambda a: abs(left(a) - left(r2)).mean() > 25 and rows(a) < n0 * 2 // 3)
+    check(ok and q.alive(), 'asked twice, it closes every other window and the desktop carries on')
+    check(fault(q, 'resources', 'res'), 'made to fault it ends alone and opens again')
+
+    # ---- Devices: paired with a second device by the six digits, text both ways, what that device may do here, and a fault
+    q.terminal()
+    cmd(q, 'open devices', 8)
+    check(started(q, 'dev') == 1, 'Devices runs as a program outside the kernel')
+    tone = lambda a: float((a[150:190, 1700:1880, 0] - a[150:190, 1700:1880, 2]).mean())   # blue: this device; amber: the digits; grey: one device
+    named = lambda a: int((a[310:356, 1510:1640].max(axis=2) < 110).sum())                # the line of the first paired device
+    said = lambda a: int((a[700:940, 1460:1890].max(axis=2) < 110).sum())                 # what was said, at the foot of the panel
+    ok, a = seen(q, 'panel-dev-1', lambda a: tone(a) < -15)
+    check(ok and named(a) == 0, 'it shows this device, and no other yet')
+    peer = Peer(PORT, b'python'); n0 = q.count('d1')
+    still(q, 'panel-dev-1')
+    click(q, 1565, 470, 1)                                        # Make visible
+    check(until(q, 'd1', n0 + 1, t=30), 'Make visible, clicked in the panel, opens this device to others for two minutes')
+    sk, d = peer.ask()
+    ok = until(q, 'd3', t=40); ok2, a = seen(q, 'panel-dev-2', lambda a: tone(a) > 25)
+    check(ok and ok2 and digits(q) == d, 'another device asks: the panel shows the six digits that both have (%06d)' % d)
+    still(q, 'panel-dev-2')
+    click(q, 1778, 320, 1)                                        # Same on both
+    try: yes = peer.their_yes(sk); peer.yes(sk)
+    except (OSError, EOFError): yes = False
+    ok = until(q, 'd5', t=40); sk.close()
+    ok2, a = seen(q, 'panel-dev-3', lambda a: tone(a) < -15 and named(a) > 100)
+    check(yes and ok and ok2, 'Same on both, clicked in the panel: the two are paired and the other one is listed')
+    still(q, 'panel-dev-3')
+    click(q, 1600, 332, 1)                                        # the paired device
+    ok, a = seen(q, 'panel-dev-4', lambda a: abs(tone(a)) < 8)
+    check(ok, 'a click on it opens it: what was said with it, and what it may do here')
+    s0 = said(a)
+    q.typ('good evening'); q.press('ret', settle=1)
+    st = (1, struct.pack('<5Q', 12, 4096, 1000, 60, 0)); heard = []; end = time.time() + 30
+    while (2, b'good evening') not in heard and time.time() < end:
+        try: heard += peer.talk([st])
+        except (OSError, EOFError): pass
+        time.sleep(1)
+    ok, a = seen(q, 'panel-dev-5', lambda a: said(a) > s0 + 150)
+    check((2, b'good evening') in heard and ok, 'a line typed in the panel arrives at the other device and stands in the panel')
+    s1 = said(a)
+    try: peer.talk([st, (2, b'hello from python')])
+    except (OSError, EOFError): pass
+    ok, a = seen(q, 'panel-dev-6', lambda a: said(a) > s1 + 150)
+    check(ok, 'what the other device writes shows in the panel, read through the desktop: the program has no right to the files')
+    sat = lambda a: float((a[206:228, 1832:1872].max(axis=2) - a[206:228, 1832:1872].min(axis=2)).mean())
+    t0 = sat(a)
+    still(q, 'panel-dev-6')
+    click(q, 1852, 216, 1)                                        # May ask the agents here
+    ok, a = seen(q, 'panel-dev-7', lambda a: sat(a) > t0 + 20)
+    check(ok, 'the switch for what that device may ask of the agents here turns on (%d to %d)' % (t0, sat(a)))
+    check(fault(q, 'devices', 'dev'), 'made to fault it ends alone and opens again')
+    ok, a = seen(q, 'panel-dev-8', lambda a: tone(a) < -15 and named(a) > 100)
+    check(ok, 'and the paired device is still listed: the pairing is kept by the desktop, not by the program')
 finally:
     open('build/panel-boot.log', 'w').write(q.dbg()); q.close()
 sys.exit(1 if fails else 0)

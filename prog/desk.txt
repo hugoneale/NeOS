@@ -120,3 +120,30 @@ pers_try        pers_try          st     i<64 i             -> v
 pers_named      pers_named        st     i<16               -> i
 lk_undo         lk_undo           st                        -> i
 lk_can_undo     lk_can_undo       -                         => i
+# Resources and tasks (apps/panels.p, res_draw): everything that runs in one answer, the table of apps/tasks.p with the names after it
+d_tasks         ud_tasks          sy     o                  -> i
+# other devices that run NeOS, for the Devices panel's program (apps/link.p; right nx)
+dv_ready        dv_ready          nx                        => i
+dv_state        dv_state          nx                        => i
+dv_code         dv_code           nx                        => i
+dv_why          dv_why            nx                        => i
+dv_left         dv_left           nx                        => i
+dv_found        dv_found          nx                        => i
+dv_found_name   dv_found_name     nx     i<8 o              => i
+dv_me           dv_me             nx     o                  => i
+dv_count        dv_count          nx                        => i
+dv_at           dv_at             nx     i<8                => i
+dv_name         dv_name           nx     i<8 o              => i
+dv_get          ud_dv_get         nx     i<8 i<12           => i
+dv_offer        dv_offer          nx                        => i
+dev_talk        ud_dev_talk       nx     i<8 o              -> i
+dv_show         dv_show           nx                        -> i
+dv_look         dv_look           nx                        -> i
+dv_stop         dv_stop           nx                        -> i
+dv_pair         dv_pair           nx     i<8                -> i
+dv_answer       dv_answer         nx     i<2                -> i
+dv_take         dv_take           nx     i<2                -> i
+dv_forget       dv_forget         nx     i<8                -> i
+dv_allow        dv_allow          nx     i<8 i<2            -> i
+dv_send_look    dv_send_look      nx     i<8                -> i
+dv_send         ud_dv_send        nx     i<8 s              -> i

@@ -34,3 +34,24 @@ fn wm_docked id:i64 -> i64
   end
   ret 0
 endfn
+
+; a curve of the system's last minute: the desktop has the readings and draws it (apps/prog.p, entry 21). mx is the height
+; of the box in the curve's own measure, 0 for as high as its highest reading
+fn pn_curve x:i64 y:i64 wh:i64 k:i64 mx:i64 hu:i64
+  pl_put(21 | (k << 32), x, y, wh, (pu_bar(hu) & 0x1ffffff) | (mx << 32))
+endfn
+
+fn pn_line x:i64 y:i64 wh:i64 k:i64 col:i64
+  pl_put(21 | (k << 32), x, y, wh, (col & 0x1ffffff) | (100 << 32))
+endfn
+
+; a letter as its small form, for a search that does not mind capitals
+fn dr_low c:i64 -> i64
+  if c >= 65
+    if c <= 90
+      ret c + 32
+    end
+  end
+  ret c
+endfn
+

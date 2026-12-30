@@ -210,6 +210,14 @@ fn pb_at f:i64 x:i64 y:i64 wc:i64 -> i64
   s = slice b 0 n
   ret dtf(f, x, y, s, wc)
 endfn
+; how wide the line is in font f
+fn pb_w f:i64 -> i64
+  l = static PNL
+  b = static PNB
+  n = l.u64[0]
+  s = slice b 0 n
+  ret tbuf_w(f, s)
+endfn
 fn pb_right f:i64 rx:i64 y:i64 col:i64
   l = static PNL
   b = static PNB
@@ -1120,10 +1128,10 @@ fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
   nb = static TMN
   nl = tk_name(i, nb)
   sn = slice nb 0 nl
-  dtf(F_BODY, x + 34, y + 7, sn, fit(w - 222, ink))
   hit(100 + i, x - 8, y, w + 16, 34)
   if sel == i + 1
     if tk_get(i, TK_END) != 0
+      dtf(F_BODY, x + 34, y + 7, sn, fit(w - 112, ink))
       rrect(x + w - 66, y + 1, 66, 32, pk(8, hue_deep(PU_ROSE), 256))
       dkc(F_SMALL, x + w - 66, 66, y + 8, AT_PN_END, 0xffffff)
       hit(200 + i, x + w - 66, y + 1, 66, 32)
@@ -1149,6 +1157,8 @@ fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
     pb_k(AT_PN_DOT)
   end
   pb_k(AT_PN_ST0 + clamp(tk_get(i, TK_STATE), 0, 3))
+  ; the name gets what the numbers leave: a program's numbers are longer than a window's, and a long name ran into them
+  dtf(F_BODY, x + 34, y + 7, sn, fit(imax(w - 46 - pb_w(F_SMALL), 60), ink))
   pb_right(F_SMALL, x + w, y + 8, th_muted())
 endfn
 
@@ -2359,6 +2369,15 @@ fn dev_how r:i64
   pb_mib(dv_get(r, DV_RAM))
 endfn
 
+; what was said with device r, into b: how many bytes (the panel's own program gets the end of it from the desktop)
+fn dev_talk r:i64 b:buf -> i64
+  f = dv_file(r, 0)
+  if f == 0
+    ret 0
+  end
+  ret afs_read(f, 0, b, 8192)
+endfn
+
 ; one paired device: what was said, the look, what it may do here
 fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
@@ -2391,12 +2410,8 @@ fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
   btn(35, x + half + 12, yy, half, k)
   yy += 48
   iy = y + h - 36
-  f = dv_file(r, 0)
-  n = 0
-  if f != 0
-    b = static CHTX
-    n = afs_read(f, 0, b, 8192)
-  end
+  b = static CHTX
+  n = dev_talk(r, b)
   chat_msgs(x, yy, w, iy - 12, n)
   if n == 0
     dk(F_SMALL, x, yy + 8, AT_PN_DVHELLO, fit(w, mut))

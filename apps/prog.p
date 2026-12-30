@@ -46,6 +46,8 @@ const UL_PIC 17
 const UL_FICON 18
 const UL_FACE 19
 const UL_GRAD 20
+const UL_CURVE 21
+const UL_ICRING 22
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -57,6 +59,8 @@ static UAL 1048576
 static UAK 256
 ; 1 when programs can run here (the drive is open and they are installed)
 static UAON 8
+; the readings of a curve while it is drawn
+static UAH 480
 
 fn ua_get win:i64 k:i64 -> i64
   t = static UAT
@@ -495,6 +499,28 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           end
         end
       end
+      ; one of the curves of the system's last minute (shell/pstbump.p): the desktop has the readings, the program says where,
+      ; in which colour and to what height (0: as high as the highest reading)
+      if what == UL_CURVE
+        if ew > 1
+          if eh > 4
+            if ex + ew <= rig
+              if ey + eh <= bot
+                k = imin(ax & 7, 5)
+                top = (c >> 32) & 65535
+                hv = static UAH
+                for j 0 60
+                  hv.u64[j] = sys_hist(k, j)
+                  if (c >> 32) & 65535 == 0
+                    top = imax(top, hv.u64[j])
+                  end
+                end
+                spark(x + ex, y + ey, (ew << 40) | (eh << 24) | ua_col(c & 0x1ffffff), hv, (60 << 40) | imax(top, 1))
+              end
+            end
+          end
+        end
+      end
       ; the NeOS mark on its tile, in one of its three sizes
       if what == UL_BRAND
         bw = 44
@@ -545,6 +571,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_ICL
       if ua_get(win, UA_ICAT) != 0
         ic_l(clamp(ex, 0, 24), clamp(ey, 0, 24), clamp((d >> 16) & 255, 0, 24), clamp(d & 255, 0, 24))
+      end
+    end
+    ; a ring of such an icon: its middle and how far out it reaches
+    if what == UL_ICRING
+      if ua_get(win, UA_ICAT) != 0
+        ic_ring(clamp(ex, 0, 24), clamp(ey, 0, 24), clamp(d & 255, 0, 12))
       end
     end
   end

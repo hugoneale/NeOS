@@ -69,6 +69,7 @@ fn ud_env pid:i64 b:buf -> i64
     b.u64[9] = wget(w, W_X)
     b.u64[10] = wget(w, W_Y)
     b.u64[145] = wm_docked(w)
+    b.u64[146] = wget(w, W_APP)
     f = ua_get(w, UA_FILE)
     if f != 0
       ua_set(w, UA_FILE, 0)
@@ -636,4 +637,65 @@ endfn
 ; the network in a word: 0 no adapter, 1 not connected, 2 connected (to a paired computer counts), 3 online (apps/panels.p)
 fn ud_pn_net -> i64
   ret pn_net()
+endfn
+
+; everything that runs, for a panel that is a program: the table of apps/tasks.p (8 words, then 8 a row) and after it the names,
+; 32 bytes each; the last word of a row says how long its name is. One answer, so that rows and names are of the same moment
+static UDTN 256
+fn ud_tasks o:buf -> i64
+  n = imin(tk_count(), TK_MAX)
+  t = static TKT
+  m = 8 + n * 8
+  for i 0 m
+    o.u64[i] = t.u64[i]
+  end
+  o.u64[0] = n
+  nm = static UDTN
+  base = (8 + n * 8) * 8
+  for i 0 n
+    l = clamp(tk_name(i, nm), 0, 32)
+    o.u64[8 + i * 8 + 7] = l
+    for j 0 l
+      o[base + i * 32 + j] = nm[j]
+    end
+  end
+  ret base + n * 32
+endfn
+
+; ---------------------------------------------------------------- the Devices panel's program (prog/dev.p)
+; a figure of paired device r: only words 0 to 11, the figures (prog/desk.txt holds the bound). The name and the two keys lie in
+; the same record after them and are not a program's to read
+fn ud_dv_get r:i64 f:i64 -> i64
+  ret dv_get(r, f)
+endfn
+
+; what was said with device r: the end of it, from a message's first line, as much as one answer holds
+fn ud_dev_talk r:i64 o:buf -> i64
+  b = static CHTX
+  n = dev_talk(r, b)
+  room = imin(len(o), 4000)
+  a = 0
+  if n > room
+    a = n - room
+    while a < n
+      if b[a - 1] == 10
+        if b[a] != 32
+          break
+        end
+      end
+      a += 1
+    end
+  end
+  m = n - a
+  for i 0 m
+    o[i] = b[a + i]
+  end
+  ret m
+endfn
+
+fn ud_dv_send r:i64 s:buf -> i64
+  if len(s) > 200
+    ret 0
+  end
+  ret dv_send(r, s)
 endfn
