@@ -451,14 +451,23 @@ def kats(out):
             if len(p) == 3: d[p[1]] = p[2].strip()
     return d
 
-def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=(), append='tlstest tlsnet', suite='TLS_CHACHA20_POLY1305_SHA256'):
+def session(tmp, name, chain, key, pin, port, host='localhost', extra_args=(), append='tlstest tlsnet', suite='TLS_CHACHA20_POLY1305_SHA256', old=None):
     """chain: leaf first. Returns the kernel's lines."""
     cp, kp, ip = [os.path.join(tmp, name + s) for s in ('.crt', '.key', '.chain')]
     open(cp, 'wb').write(chain[0].cert.public_bytes(ser.Encoding.PEM))
     open(ip, 'wb').write(b''.join(c.cert.public_bytes(ser.Encoding.PEM) for c in chain[1:]))
     open(kp, 'wb').write(key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption()))
-    srv = subprocess.Popen(['openssl', 's_server', '-accept', str(port), '-cert', cp, '-key', kp, '-tls1_3',
-                            '-ciphersuites', suite, '-www', '-quiet'] +
+    # old: a server without TLS 1.3, which offers this one TLS 1.2 suite
+    if old and 'no-ems' in extra_args:
+        # OpenSSL's test server cannot leave out the extended master secret; Python's can (option 1, SSL_OP_NO_EXTENDED_MASTER_SECRET)
+        full = os.path.join(tmp, name + '.full'); open(full, 'wb').write(open(cp, 'rb').read() + open(ip, 'rb').read())
+        code = ('import ssl, socket\nc = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.maximum_version = ssl.TLSVersion.TLSv1_2; c.options |= 1\n'
+                'c.set_ciphers(%r); c.load_cert_chain(%r, %r)\ns = socket.create_server(("127.0.0.1", %d))\n'
+                'while True:\n    try:\n        k = c.wrap_socket(s.accept()[0], server_side=True); k.recv(4096)\n'
+                '        k.sendall(b"HTTP/1.0 200 ok\\r\\nContent-Type: text/html\\r\\n\\r\\n<p>old</p>"); k.close()\n    except Exception: pass\n') % (old, full, kp, port)
+        srv = subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else: srv = subprocess.Popen(['openssl', 's_server', '-accept', str(port), '-cert', cp, '-key', kp] +
+                           (['-tls1_2', '-cipher', old] if old else ['-tls1_3', '-ciphersuites', suite]) + ['-www', '-quiet'] +
                            (['-cert_chain', ip] if len(chain) > 1 else []) + list(extra_args),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.7)
@@ -498,6 +507,29 @@ def sessions():
         k = R(); go('expired certificate', [leaf(mid, k, days=(-30, -1)), mid, root], k, root.pin, False)
         k = R(); go('certificate for another host', [leaf(mid, k, names=('example.com',)), mid, root], k, root.pin, False)
         k = P256(); go('self-signed certificate', [leaf(None, k)], k, root.pin, False)
+        # TLS 1.2, for servers that have no 1.3: the same two ciphers and a fresh X25519 exchange, nothing older
+        def go12(title, chain, key, pin, ok, old, extra=()):
+            port[0] += 1
+            kk, out = session(tmp, 't%d' % port[0], chain, key, pin, port[0], append='tlstest web=10.0.2.2 wp=%d' % port[0], old=old, extra_args=extra)
+            w = kk.get('web', '').split()
+            if ok is True: check('TLS 1.2: ' + title, len(w) == 4 and w[:3] == ['200', '5', '0'] and kk.get('wl1', '').startswith('HTTP/1.0 200'), out[-500:])
+            else: check('TLS 1.2 refused: ' + title, len(w) >= 3 and w[0] == '0' and w[2] in ok, out[-500:])
+        k = R(); c = [leaf(mid, k, names=('10.0.2.2',)), mid, root]
+        go12('RSA certificate, ChaCha20-Poly1305', c, k, root.pin, True, 'ECDHE-RSA-CHACHA20-POLY1305')
+        go12('RSA certificate, AES-128-GCM', c, k, root.pin, True, 'ECDHE-RSA-AES128-GCM-SHA256')
+        go12('RSA certificate that signs the older way (PKCS #1)', c, k, root.pin, True, 'ECDHE-RSA-AES128-GCM-SHA256', ('-sigalgs', 'rsa_pkcs1_sha256'))
+        go12('a server without the extended master secret', c, k, root.pin, True, 'ECDHE-RSA-CHACHA20-POLY1305', ('no-ems',))
+        go12('a server that asks for a certificate of ours gets none and goes on', c, k, root.pin, True, 'ECDHE-RSA-AES128-GCM-SHA256', ('-verify', '1'))
+        go12('a root NeOS was not told to trust', c, k, er.pin, ('4',), 'ECDHE-RSA-CHACHA20-POLY1305')
+        go12('a server with only AES-256', c, k, root.pin, ('2', '8', '7'), 'ECDHE-RSA-AES256-GCM-SHA384')
+        go12('a server with only the old CBC ciphers', c, k, root.pin, ('2', '8', '7'), 'ECDHE-RSA-AES128-SHA256')
+        go12('a server with only the RSA key exchange (no forward secrecy)', c, k, root.pin, ('2', '8', '7'), 'AES128-GCM-SHA256')
+        go12('a server with only the curve P-256', c, k, root.pin, ('2', '8', '7'), 'ECDHE-RSA-AES128-GCM-SHA256', ('-curves', 'P-256'))
+        k = P256(); c = [leaf(mid, k, names=('10.0.2.2',)), mid, root]
+        go12('a server with an ECDSA certificate (not offered: it needs an exchange on the certificate\'s curve)', c, k, root.pin, ('2', '8', '7'), 'ECDHE-ECDSA-CHACHA20-POLY1305')
+        k = R(); c = [leaf(mid, k, names=('10.0.2.2',), days=(-30, -1)), mid, root]
+        go12('expired certificate', c, k, root.pin, ('4',), 'ECDHE-RSA-CHACHA20-POLY1305')
+        port[0] = 4433
         # the whole fetch as the Terminal will use it: name to address, connection, TLS, GET, status
         k = P256(); ch = [leaf(mid, k, names=('10.0.2.2',)), mid, root]
         kk, out = session(tmp, 'web', ch, k, root.pin, 4433, append='tlstest web=10.0.2.2 wp=4433')

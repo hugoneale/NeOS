@@ -38,6 +38,6 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
   animations, no web fonts. The 13 fonts of the desktop stand in for every family.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
 - **Forms:** fields and buttons are drawn but cannot be typed into or sent. Only GET.
-- **TLS 1.2**, so a server without TLS 1.3 cannot be reached. No cookies, no cache, no sign-ins, no downloads, no tabs.
+- **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cookies, no cache, no sign-ins, no downloads, no tabs.
 - **Mouse wheel**, and a scroll bar to drag. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
 - A page with its headers may be 2 MiB at most; a longer one is cut there.

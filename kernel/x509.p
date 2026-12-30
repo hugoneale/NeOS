@@ -930,11 +930,18 @@ endfn
 fn x509_load list:i64 ll:i64 -> i64 !hw
   m = 0
   p = 0
+  ; TLS 1.2 has no block of extensions after each certificate
+  xt = 2
+  v12 = call tg6 19
+  if ne v12 0
+    xt = 0
+  end
   while ult p ll
     if uge m 8
       ret 0
     end
-    p5 = add p 5
+    p5 = add p 3
+    p5 = add p5 xt
     if ugt p5 ll
       ret 0
     end
@@ -949,7 +956,7 @@ fn x509_load list:i64 ll:i64 -> i64 !hw
     dl = or dl b2
     ds = add p 3
     de = add ds dl
-    pe = add de 2
+    pe = add de xt
     if ugt pe ll
       ret 0
     end
@@ -959,11 +966,14 @@ fn x509_load list:i64 ll:i64 -> i64 !hw
       ret 0
     end
     m = add m 1
-    e0 = call pk8 list de
-    de1 = add de 1
-    e1 = call pk8 list de1
-    el = shl e0 8
-    el = or el e1
+    el = 0
+    if ne xt 0
+      e0 = call pk8 list de
+      de1 = add de 1
+      e1 = call pk8 list de1
+      el = shl e0 8
+      el = or el e1
+    end
     p = add pe el
     if ugt p ll
       ret 0

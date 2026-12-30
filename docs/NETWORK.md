@@ -103,6 +103,13 @@ first run: it names the step when the start fails.
   One root uses P-521, which NeOS does not read, so 116 can end a chain. `x509_add_root` takes one more at run time (a network's own
   authority, and the tests), `x509_add_spki` trusts one key by the SHA-256 of its SubjectPublicKeyInfo, `tls_set_pin` pins an
   Ed25519 key.
+- **TLS 1.2 for servers that have no 1.3** (RFC 5246). NeOS offers 1.3 first and takes 1.2 only when the server has nothing newer;
+  a server that has 1.3 and answers 1.2 leaves a mark in its random, and NeOS then refuses (a downgrade by someone in between).
+  Only two suites: `ECDHE-RSA-CHACHA20-POLY1305` and `ECDHE-RSA-AES128-GCM-SHA256`, the key exchange on X25519, so every session
+  has forward secrecy. The certificate's RSA key signs the exchange (PSS or PKCS #1 with SHA-256, 384 or 512). The extended
+  master secret (RFC 7627) is used where the server has it. No CBC, no RSA key exchange, no compression, no renegotiation, no
+  resumption. A server that asks for a certificate of ours is told there is none. `tests/test_https.py` holds twelve sessions with
+  such servers: five that must work and seven that must be refused.
 - **API**: `tls_connect sock host hostlen`, `tls_send`, `tls_recv`, `tls_close`; `https_get host hn port path pn dst` fetches one page
   and returns the HTTP status, `https_info` says how far it got when there is none. TLS reaches the network through nine calls
   (`kernel/tlsio.p`: the stack in the same image; `boot/tlsio.p`: the network service).
@@ -142,7 +149,8 @@ first run: it names the step when the start fails.
 
 ## Not done yet (honest list)
 
-- **TLS beyond ordinary sites.** No TLS 1.2, so a server without TLS 1.3 cannot be reached. No AES-256 suite, no key exchange on
+- **TLS beyond ordinary sites.** TLS 1.2 only in its sound part (below), so a 1.2 server with an ECDSA certificate, or with only
+  CBC ciphers or the RSA key exchange, cannot be reached. No AES-256 suite, no key exchange on
   P-256 (a server that insists on either refuses the connection before any certificate is seen). No revocation check (CRL, OCSP),
   no name constraints (a certificate that marks them critical is refused whole), no path length limits, no certificate
   transparency, no IP addresses or international names in certificates, no session resumption, no client certificates. HTTP is
