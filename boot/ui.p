@@ -667,19 +667,43 @@ fn pen x4:i64 y4:i64 col:i64
 endfn
 
 
+; Bedrock came up by itself because GRUB had to pass over the system's own slot. BREPS word 0: 1 it will put that slot back, 2 it
+; did, 3 it could not; word 1: 1 once NeOS was started after that without being asked
+static BREPS 32
+fn brep_get w:i64 -> i64
+  r = static BREPS
+  v = ld64 r w
+  ret v
+endfn
+fn brep_set w:i64 v:i64
+  r = static BREPS
+  st64 r w v
+endfn
+
 ; ---------------------------------------------------------------- Bedrock: the read-only recovery shell
 ; the check-up at the left on a light sheet, what they found at the right on dark glass, the keys below
 fn bed_static
-  call topbar T_BEDBAR_L T_BEDBAR_R
+  rp = call brep_get 0
+  if eq rp 0
+    call topbar T_BEDBAR_L T_BEDBAR_R
+  else
+    call topbar T_BEDBAR_L T_BEDBAR_R2
+  end
   call raise 36 88 1216 892 24 4
   call ws_glass 36 88 1216 892 24 226
   call ws_sheet 46 98 1196 872 18
-  w = call tx F_H1 80 160 T_BEDWIN INK
-  w = call tx F_BODY 80 196 T_BEDWIN2 BODYC
-  t = call pu_tint 2
-  c = call pk 15 t 256
-  call rrect 1096 128 112 30 c
-  call txc F_SMALL 1152 148 T_READONLY 0x1b6b47
+  if eq rp 0
+    w = call tx F_H1 80 160 T_BEDWIN INK
+    w = call tx F_BODY 80 196 T_BEDWIN2 BODYC
+    t = call pu_tint 2
+    c = call pk 15 t 256
+    call rrect 1096 128 112 30 c
+    call txc F_SMALL 1152 148 T_READONLY 0x1b6b47
+  else
+    ; the one time Bedrock writes: it says so, and the chip that says "Read-only" is not shown
+    w = call tx F_H1 80 160 T_BEDREP INK
+    w = call tx F_BODY 80 196 T_BEDREP2 BODYC
+  end
   call raise 1272 88 612 892 24 4
   call ws_glass 1272 88 612 892 24 236
   w = call tx F_SUB 1300 138 T_TRACE WHITE
@@ -753,6 +777,13 @@ fn resp_row i:i64 nk:i64
       k = T_W_OK
       if eq ok3 0
         k = T_W_BAD
+      end
+      rp = call brep_get 0
+      if eq rp 2
+        k = T_W_FIX
+      end
+      if eq rp 3
+        k = T_W_NOFIX
       end
     end
   end
@@ -860,18 +891,49 @@ fn bed_dyn
     col = 0x8a4b08
     g = 25
   end
+  rp = call brep_get 0
+  if eq ok 1
+    if eq rp 2
+      k = T_REPAIRED
+    end
+    if eq rp 3
+      k = T_NOTREP
+      p = 3
+      col = 0x8a4b08
+      g = 25
+    end
+  end
   t = call pu_tint p
   c = call pk 14 t 256
   call rrect 80 708 1128 92 c
   call ic g 104 738 32 col
-  w = call tx F_ROWT 160 748 T_ASKLOAD INK
+  ; asked to put the files back from the snapshot: the question says so, and Start NeOS is the yes
+  fb = call brep_get 2
+  q = T_ASKLOAD
+  if ne fb 0
+    q = T_ASKBACK
+    k = T_BACKBODY
+  end
+  w = call tx F_ROWT 160 748 q INK
   w = call tx F_BODY 160 777 k BODYC
   bs = call sget S_BSEL
   if eq bs 0
     call rr 966 884 248 64 20 0x50c8102e
-  else
+  end
+  if eq bs 1
     call rr 754 884 200 64 20 0x50c8102e
   end
+  if eq bs 2
+    call rr 78 884 272 64 20 0x50c8102e
+  end
+  call raise 84 890 260 52 14 1
+  c = call pk 14 0xffffff 256
+  call rrect 84 890 260 52 c
+  q = T_BTN_BACK
+  if ne fb 0
+    q = T_BTN_BACKOFF
+  end
+  call txc F_BTN 214 923 q INK
   call nbutton 972 890 236 T_BTN_LOAD
   call raise 760 890 188 52 14 1
   c = call pk 14 0xffffff 256

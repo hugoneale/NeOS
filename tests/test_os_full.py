@@ -19,7 +19,7 @@ from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 DISK = 'build/full-test.img'
-subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK, '2'], check=True, stdout=subprocess.DEVNULL)
 USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []
