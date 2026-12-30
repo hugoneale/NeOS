@@ -25,7 +25,7 @@ So the order is: **read it, box it, run it, then rebuild what can be proved.**
 | W.1 | **Read.** Take a file apart without running it: what it is, which processor, which Windows functions it asks for, what is unusual about it | `tests/test_pe.py` | **done** (`apps/pe.p`) |
 | W.2 | **Quarantine and report.** A program that arrives is kept where nothing can start it. A window says in plain words what it is and what it could ask for, with the function that shows each point. Starting it is greyed out, with the reason, until W.4 | every control pressed in `tests/test_controls.py`; the window's answers and the move in `tests/test_apps.py`; it starts as its own program in `tests/test_programs.py` | **done** (`apps/check.p`, `prog/check.p`). Nothing can start a Windows program yet, from Quarantine or anywhere |
 | W.3 | **Permissions.** Each thing the report found becomes a switch: a folder, the network, sound, the clipboard. Everything is off until switched on, and the choice is saved with the program's hash, so a changed file asks again | a program started with the network off cannot connect; the refused attempt is shown ("blocked call-home") | after W.4 |
-| W.4 | **The box, first form.** A ring 3 process with no rights that loads a 64-bit Windows console program, and answers its Windows calls from a small set written in P-Type. The kernel's part: memory a process may run code from, a per-thread GS base, and a way for the box's own code to hand the processor to the program and get it back on every Windows call or fault | a real `hello.exe` built by a Windows compiler prints its line; a wild pointer in it ends the box and nothing else | |
+| W.4 | **The box, first form.** A ring 3 process with no rights that loads a 64-bit Windows console program, and answers its Windows calls from a small set written in P-Type. The kernel's part: memory a process may run code from, a per-thread GS base, and a way for the box's own code to hand the processor to the program and get it back on every Windows call or fault | a real `hello.exe` built by a Windows compiler prints its line; a wild pointer in it ends the box and nothing else | **first form done** (`kernel/box.p`, `box/win.p`, `tests/win`): three real programs run in the kernel's self tests. Not yet: started from Program Check, a GS base of its own, floating point, a time limit for a program that never asks anything |
 | W.5 | **More of Windows.** Files (inside the folder it was given), time, memory, threads, then windows and drawing mapped to NeOS windows; the processor's floating point state saved for each process; 32-bit programs | a list of real programs, the share that start and the share that work, published with every release | long |
 | W.6 | **Whole Windows.** For programs the box cannot run: Hugo's own licensed Windows as a guest of the Twin Core ([TWIN.md](TWIN.md), another thread's work), behind the same report and switches | a program that refuses the box runs in the guest, and its call-home is blocked the same way | needs the Twin Core |
 | W.7 | **Rebuild.** Lift chosen functions of a boxed program to P-Type, prove each equal to the original on recorded runs and by checking, and swap it in. What could not be proved stays original and boxed | the share of a program's run time spent in rebuilt code, and its speed beside the original | research; may end as "helps for these kinds of code only" |
@@ -70,6 +70,46 @@ says that the drive is needed. The simulator keeps the reader inside, for the te
 
 Limits today: a file must fit in the 16 MiB the program has for it, and in the memory `/home` is kept in; nothing arrives from the
 network yet, so nothing is put into Quarantine by itself.
+
+## W.4: the box, first form
+
+A box is an ordinary NeOS process with one more right (`UR_BOX`, bit 2048; no program of NeOS has it yet). Two parts:
+
+**The kernel's part** (`kernel/box.p`) knows nothing about Windows. `xmap(pages)` (call 40) gives the process memory it may write
+and run. `enter(ctx)` (call 41) hands the processor to the guest with the registers in `ctx`. The guest's next `int 0x80`, whatever
+its number, and any fault of the guest end its turn: its registers go back to `ctx`, and the host returns from `enter` knowing
+which of the two it was. So **a guest cannot make a system call at all**: what it can do is what its host does for it, and the host
+can do what the process was given, which for a box is nothing but writing text. A guest that overwrites its host has gained
+nothing; the host had no more rights than the process the guest already is in.
+
+**The Windows part** (`box/win.p`, compact P-Type) is the host. It checks the file (64-bit, for this processor, every number
+inside the file), lays the program out as Windows would, with its stack below it and nothing below that, moves it to where it
+stands (relocations), and gives every function the program names a stub of eight bytes: `mov eax, n / int 0x80 / ret`. A call
+into Windows ends there and arrives in P-Type as question n, with the arguments in the registers Windows uses. Answered so far:
+
+| function | answer |
+|---|---|
+| `ExitProcess` | the program ends with that status (so does a return from its first function) |
+| `GetStdHandle` | a number for input, output or errors |
+| `WriteFile` | text on output or errors, after the address and length were checked to lie inside the box |
+| `lstrlenA` | counted, inside the box only |
+
+Everything else gets a stub too, because programs name far more functions than they call. If the program does call one, the box
+does **not** guess an answer: it closes the program and knows the name of the function (`0xC0000139`, as Windows says it). A
+fault closes the program with the kind of fault and its address (`0xC0000005` for memory, as on Windows).
+
+Measured by `user/wintest` in every kernel start (`kernel/ktestbox.p`), with the programs of `tests/win` (C sources beside
+them, built by `tests/win/build.sh` with mingw-w64, no C library):
+
+* `hello.exe` is moved, asks five things, writes `Hello from a Windows program. fib(20) = 6765` and leaves with status 7;
+* `wild.exe` writes through address 8: the box reports a page fault at 8, and the host and NeOS carry on;
+* `lost.exe` calls `Beep`: closed, and the name is known;
+* a file cut off in the middle, one that is not a Windows program and one whose numbers point outside itself are not started;
+* a process without the right gets no box.
+
+What this form does not have, and so what no one should conclude from it: no program with a C library runs yet (those need a
+GS base and thread block, memory and file functions: W.5); the guest's pages are all writable and runnable; a guest that loops
+without asking anything is ended only with its process; nothing is faster than on Windows, and nothing has been rebuilt.
 
 ## Rules this holds to
 
