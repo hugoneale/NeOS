@@ -34,3 +34,9 @@ T_HVTICKS|a guest sets its timer, sleeps and is woken by five of its own interru
 T_HVTIME|and they came at the guest timer's pace
 T_HVWIN|an interrupt that comes while the guest has them off arrives the moment it lets them in
 T_HVSER|a guest sets up its serial port and its text arrives
+HVL_HEAD|twin: starting Linux as a guest
+HVL_NOHV|twin: no guest can run on this processor
+HVL_NOMOD|twin: no Linux image and RAM disk were given
+HVL_REFUSED|twin: the Linux image was refused, reason 
+HVL_END|twin: Linux ended, why / detail / last address: 
+HVL_STATS|twin: times it handed the processor back / ticks / bytes on its serial port: 

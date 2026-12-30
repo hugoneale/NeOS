@@ -132,16 +132,6 @@ fn hv_t_new which:i64 -> i64 !hw
   ret g
 endfn
 
-; 64 bits of guest memory at a multiple of 8
-fn hv_ld64 g:i64 gpa:i64 -> i64 !hw
-  lo = call hv_ld32 g gpa
-  a = add gpa 4
-  hi = call hv_ld32 g a
-  hi = shl hi 32
-  r = or hi lo
-  ret r
-endfn
-
 ; T2: 64-bit guests
 fn hv_tests64 !hw
   g = call hv_t_new 9

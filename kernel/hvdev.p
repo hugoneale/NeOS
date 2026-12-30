@@ -7,35 +7,35 @@
 ; cycle counter, which the guest reads at the same rate.
 static HVD 2048
 ; one guest is 64 words. Controllers at 0 (first) and 8 (second), each:
-const PC_IRR 0
-const PC_ISR 1
-const PC_IMR 2
-const PC_BASE 3
-const PC_STEP 4
-const PC_ICW4 5
-const PC_RDISR 6
+const HPC_IRR 0
+const HPC_ISR 1
+const HPC_IMR 2
+const HPC_BASE 3
+const HPC_STEP 4
+const HPC_ICW4 5
+const HPC_RDISR 6
 ; timer channels at 16, 24, 32, each:
-const PT_RELOAD 0
-const PT_MODE 1
-const PT_ACC 2
-const PT_WTOG 3
-const PT_WLO 4
-const PT_START 5
-const PT_RTOG 6
-const PT_LATCH 7
-const D_DUE 40
-const D_PER 41
-const D_P61 42
-const D_IER 44
-const D_LCR 45
-const D_MCR 46
-const D_DLL 47
-const D_DLM 48
-const D_SCR 49
-const D_THRE 50
-const D_SERN 51
-const D_CMOS 52
-const D_ECHO 53
+const HPT_RELOAD 0
+const HPT_MODE 1
+const HPT_ACC 2
+const HPT_WTOG 3
+const HPT_WLO 4
+const HPT_START 5
+const HPT_RTOG 6
+const HPT_LATCH 7
+const HD_DUE 40
+const HD_PER 41
+const HD_P61 42
+const HD_IER 44
+const HD_LCR 45
+const HD_MCR 46
+const HD_DLL 47
+const HD_DLM 48
+const HD_SCR 49
+const HD_THRE 50
+const HD_SERN 51
+const HD_CMOS 52
+const HD_ECHO 53
 static HVSER 16384
 ; HVSER: 4096 bytes per guest of what it sent to its serial port (the newest are kept: it is a ring)
 
@@ -59,11 +59,11 @@ fn hvd_reset g:i64
   for i 0 64
     call hvd_set g i 0
   end
-  call hvd_set g PC_IMR 0xff
-  k = add 8 PC_IMR
+  call hvd_set g HPC_IMR 0xff
+  k = add 8 HPC_IMR
   call hvd_set g k 0xff
-  call hvd_set g PC_BASE 8
-  k = add 8 PC_BASE
+  call hvd_set g HPC_BASE 8
+  k = add 8 HPC_BASE
   call hvd_set g k 0x70
 endfn
 
@@ -106,12 +106,12 @@ endfn
 
 ; the line (0 to 7) controller pc of guest g would send next, or -1. extra: lines asked for from outside the record (the cascade)
 fn hvd_pic_line g:i64 pc:i64 extra:i64 -> i64
-  k = add pc PC_IRR
+  k = add pc HPC_IRR
   irr = call hvd_get g k
   irr = or irr extra
-  k = add pc PC_IMR
+  k = add pc HPC_IMR
   imr = call hvd_get g k
-  k = add pc PC_ISR
+  k = add pc HPC_ISR
   isr = call hvd_get g k
   nm = xor imr 0xff
   want = and irr nm
@@ -148,11 +148,11 @@ endfn
 
 fn hvd_pic_take g:i64 pc:i64 line:i64
   b = shl 1 line
-  k = add pc PC_ISR
+  k = add pc HPC_ISR
   x = call hvd_get g k
   x = or x b
   call hvd_set g k x
-  k = add pc PC_IRR
+  k = add pc HPC_IRR
   x = call hvd_get g k
   nb = xor b 0xff
   x = and x nb
@@ -171,13 +171,13 @@ fn hvd_irq_ack g:i64 -> i64
     ret -1
   end
   call hvd_pic_take g 0 m
-  v = call hvd_get g PC_BASE
+  v = call hvd_get g HPC_BASE
   v = and v 0xf8
   v = add v m
   if eq m 2
     if ge s2 0
       call hvd_pic_take g 8 s2
-      k = add 8 PC_BASE
+      k = add 8 HPC_BASE
       v = call hvd_get g k
       v = and v 0xf8
       v = add v s2
@@ -194,26 +194,26 @@ fn hvd_irq_raise g:i64 n:i64
     n = sub n 8
   end
   b = shl 1 n
-  k = add pc PC_IRR
+  k = add pc HPC_IRR
   x = call hvd_get g k
   x = or x b
   call hvd_set g k x
 endfn
 
 fn hvd_pic_out g:i64 pc:i64 data:i64 val:i64
-  ks = add pc PC_STEP
+  ks = add pc HPC_STEP
   step = call hvd_get g ks
   if eq data 0
     i1 = and val 0x10
     if ne i1 0
       ; start of the set-up sequence
-      k = add pc PC_IMR
+      k = add pc HPC_IMR
       call hvd_set g k 0
-      k = add pc PC_ISR
+      k = add pc HPC_ISR
       call hvd_set g k 0
-      k = add pc PC_IRR
+      k = add pc HPC_IRR
       call hvd_set g k 0
-      k = add pc PC_ICW4
+      k = add pc HPC_ICW4
       x = and val 1
       call hvd_set g k x
       call hvd_set g ks 2
@@ -222,7 +222,7 @@ fn hvd_pic_out g:i64 pc:i64 data:i64 val:i64
     o3 = and val 8
     if ne o3 0
       x = and val 3
-      k = add pc PC_RDISR
+      k = add pc HPC_RDISR
       if eq x 2
         call hvd_set g k 0
       end
@@ -233,7 +233,7 @@ fn hvd_pic_out g:i64 pc:i64 data:i64 val:i64
     end
     ; end of interrupt: the named line, or the one in service with the highest priority
     cmd = and val 0xe0
-    k = add pc PC_ISR
+    k = add pc HPC_ISR
     isr = call hvd_get g k
     if eq cmd 0x60
       n = and val 7
@@ -257,13 +257,13 @@ fn hvd_pic_out g:i64 pc:i64 data:i64 val:i64
     ret
   end
   if eq step 2
-    k = add pc PC_BASE
+    k = add pc HPC_BASE
     call hvd_set g k val
     call hvd_set g ks 3
     ret
   end
   if eq step 3
-    k = add pc PC_ICW4
+    k = add pc HPC_ICW4
     x = call hvd_get g k
     nx = 0
     if ne x 0
@@ -276,19 +276,19 @@ fn hvd_pic_out g:i64 pc:i64 data:i64 val:i64
     call hvd_set g ks 0
     ret
   end
-  k = add pc PC_IMR
+  k = add pc HPC_IMR
   x = and val 0xff
   call hvd_set g k x
 endfn
 
 fn hvd_pic_in g:i64 pc:i64 data:i64 -> i64
-  k = add pc PC_IMR
+  k = add pc HPC_IMR
   if eq data 0
-    k = add pc PC_RDISR
+    k = add pc HPC_RDISR
     x = call hvd_get g k
-    k = add pc PC_IRR
+    k = add pc HPC_IRR
     if ne x 0
-      k = add pc PC_ISR
+      k = add pc HPC_ISR
     end
   end
   r = call hvd_get g k
@@ -301,7 +301,7 @@ endfn
 fn hvd_pit_elapsed g:i64 ch:i64 -> i64 !hw
   hz = call hvd_hz
   now = rdtsc
-  k = add ch PT_START
+  k = add ch HPT_START
   st = call hvd_get g k
   dt = sub now st
   q = udiv dt hz
@@ -314,13 +314,13 @@ fn hvd_pit_elapsed g:i64 ch:i64 -> i64 !hw
 endfn
 
 fn hvd_pit_count g:i64 ch:i64 -> i64 !hw
-  k = add ch PT_RELOAD
+  k = add ch HPT_RELOAD
   rl = call hvd_get g k
   if eq rl 0
     ret 0
   end
   el = call hvd_pit_elapsed g ch
-  k = add ch PT_MODE
+  k = add ch HPT_MODE
   md = call hvd_get g k
   c = 0
   if uge md 2
@@ -362,10 +362,10 @@ fn hvd_pit_load g:i64 ch:i64 rl:i64 !hw
   if eq rl 0
     rl = 65536
   end
-  k = add ch PT_RELOAD
+  k = add ch HPT_RELOAD
   call hvd_set g k rl
   now = rdtsc
-  k = add ch PT_START
+  k = add ch HPT_START
   call hvd_set g k now
   if eq ch 16
     hz = call hvd_hz
@@ -375,12 +375,12 @@ fn hvd_pit_load g:i64 ch:i64 rl:i64 !hw
       per = 1
     end
     due = add now per
-    call hvd_set g D_DUE due
+    call hvd_set g HD_DUE due
     md = call hvd_get g 17
     if ult md 2
       per = 0
     end
-    call hvd_set g D_PER per
+    call hvd_set g HD_PER per
   end
 endfn
 
@@ -398,7 +398,7 @@ fn hvd_pit_out g:i64 port:i64 val:i64 !hw
     if eq acc 0
       x = call hvd_pit_count g ch
       x = or x 0x10000
-      k = add ch PT_LATCH
+      k = add ch HPT_LATCH
       call hvd_set g k x
       ret
     end
@@ -407,25 +407,25 @@ fn hvd_pit_out g:i64 port:i64 val:i64 !hw
     if uge md 6
       md = sub md 4
     end
-    k = add ch PT_MODE
+    k = add ch HPT_MODE
     call hvd_set g k md
-    k = add ch PT_ACC
+    k = add ch HPT_ACC
     call hvd_set g k acc
-    k = add ch PT_WTOG
+    k = add ch HPT_WTOG
     call hvd_set g k 0
-    k = add ch PT_RTOG
+    k = add ch HPT_RTOG
     call hvd_set g k 0
-    k = add ch PT_RELOAD
+    k = add ch HPT_RELOAD
     call hvd_set g k 0
     if eq ch 16
-      call hvd_set g D_DUE 0
+      call hvd_set g HD_DUE 0
     end
     ret
   end
   c = sub port 0x40
   ch = shl c 3
   ch = add ch 16
-  k = add ch PT_ACC
+  k = add ch HPT_ACC
   acc = call hvd_get g k
   val = and val 0xff
   if eq acc 1
@@ -436,9 +436,9 @@ fn hvd_pit_out g:i64 port:i64 val:i64 !hw
     call hvd_pit_load g ch x
   end
   if eq acc 3
-    kt = add ch PT_WTOG
+    kt = add ch HPT_WTOG
     tg = call hvd_get g kt
-    kl = add ch PT_WLO
+    kl = add ch HPT_WLO
     if eq tg 0
       call hvd_set g kl val
       call hvd_set g kt 1
@@ -459,13 +459,13 @@ fn hvd_pit_in g:i64 port:i64 -> i64 !hw
   c = sub port 0x40
   ch = shl c 3
   ch = add ch 16
-  kl = add ch PT_LATCH
+  kl = add ch HPT_LATCH
   lt = call hvd_get g kl
   v = and lt 0xffff
   if eq lt 0
     v = call hvd_pit_count g ch
   end
-  k = add ch PT_ACC
+  k = add ch HPT_ACC
   acc = call hvd_get g k
   r = and v 0xff
   if eq acc 2
@@ -476,7 +476,7 @@ fn hvd_pit_in g:i64 port:i64 -> i64 !hw
     call hvd_set g kl 0
   end
   if eq acc 3
-    kt = add ch PT_RTOG
+    kt = add ch HPT_RTOG
     tg = call hvd_get g kt
     if eq tg 0
       call hvd_set g kt 1
@@ -495,7 +495,7 @@ endfn
 
 ; the timer's interrupt, when it is due. Several periods missed while the guest did not run count as one
 fn hvd_tick g:i64 !hw
-  due = call hvd_get g D_DUE
+  due = call hvd_get g HD_DUE
   if eq due 0
     ret
   end
@@ -504,21 +504,21 @@ fn hvd_tick g:i64 !hw
     ret
   end
   call hvd_irq_raise g 0
-  per = call hvd_get g D_PER
+  per = call hvd_get g HD_PER
   if eq per 0
-    call hvd_set g D_DUE 0
+    call hvd_set g HD_DUE 0
     ret
   end
   due = add due per
   if ule due now
     due = add now per
   end
-  call hvd_set g D_DUE due
+  call hvd_set g HD_DUE due
 endfn
 
 ; 1 while something can still wake a guest that waits for an interrupt
 fn hvd_armed g:i64 -> i64
-  due = call hvd_get g D_DUE
+  due = call hvd_get g HD_DUE
   r = 0
   if ne due 0
     r = 1
@@ -530,14 +530,14 @@ endfn
 
 fn hvd_ser_put g:i64 ch:i64 !hw
   sb = static HVSER
-  n = call hvd_get g D_SERN
+  n = call hvd_get g HD_SERN
   i = and n 4095
   k = shl g 12
   k = add k i
   st8 sb k ch
   n = add n 1
-  call hvd_set g D_SERN n
-  e = call hvd_get g D_ECHO
+  call hvd_set g HD_SERN n
+  e = call hvd_get g HD_ECHO
   if ne e 0
     call putc ch
   end
@@ -545,7 +545,7 @@ endfn
 
 ; how many bytes the guest has sent, and one of the newest 4096 of them
 fn hv_serial_count g:i64 -> i64
-  n = call hvd_get g D_SERN
+  n = call hvd_get g HD_SERN
   ret n
 endfn
 
@@ -559,84 +559,84 @@ fn hv_serial_byte g:i64 i:i64 -> i64
 endfn
 
 fn hv_serial_echo g:i64 on:i64
-  call hvd_set g D_ECHO on
+  call hvd_set g HD_ECHO on
 endfn
 
 fn hvd_ser_out g:i64 reg:i64 val:i64 !hw
   val = and val 0xff
-  lcr = call hvd_get g D_LCR
+  lcr = call hvd_get g HD_LCR
   dlab = shr lcr 7
   if eq reg 0
     if ne dlab 0
-      call hvd_set g D_DLL val
+      call hvd_set g HD_DLL val
       ret
     end
     call hvd_ser_put g val
     ; sent at once, so "ready for the next byte" is true again straight away
-    ier = call hvd_get g D_IER
+    ier = call hvd_get g HD_IER
     ier = and ier 2
     if ne ier 0
-      call hvd_set g D_THRE 1
+      call hvd_set g HD_THRE 1
       call hvd_irq_raise g 4
     end
     ret
   end
   if eq reg 1
     if ne dlab 0
-      call hvd_set g D_DLM val
+      call hvd_set g HD_DLM val
       ret
     end
-    old = call hvd_get g D_IER
-    call hvd_set g D_IER val
+    old = call hvd_get g HD_IER
+    call hvd_set g HD_IER val
     nw = and val 2
     od = and old 2
     if ne nw 0
       if eq od 0
-        call hvd_set g D_THRE 1
+        call hvd_set g HD_THRE 1
         call hvd_irq_raise g 4
       end
     end
     ret
   end
   if eq reg 3
-    call hvd_set g D_LCR val
+    call hvd_set g HD_LCR val
   end
   if eq reg 4
-    call hvd_set g D_MCR val
+    call hvd_set g HD_MCR val
   end
   if eq reg 7
-    call hvd_set g D_SCR val
+    call hvd_set g HD_SCR val
   end
 endfn
 
 fn hvd_ser_in g:i64 reg:i64 -> i64
-  lcr = call hvd_get g D_LCR
+  lcr = call hvd_get g HD_LCR
   dlab = shr lcr 7
   r = 0
   if eq reg 0
     if ne dlab 0
-      r = call hvd_get g D_DLL
+      r = call hvd_get g HD_DLL
     end
   end
   if eq reg 1
-    r = call hvd_get g D_IER
+    r = call hvd_get g HD_IER
     if ne dlab 0
-      r = call hvd_get g D_DLM
+      r = call hvd_get g HD_DLM
     end
   end
   if eq reg 2
     r = 1
-    t = call hvd_get g D_THRE
+    t = call hvd_get g HD_THRE
     if ne t 0
       r = 2
-      call hvd_set g D_THRE 0
+      call hvd_set g HD_THRE 0
     end
   end
   if eq reg 3
     r = lcr
   end
   if eq reg 4
-    r = call hvd_get g D_MCR
+    r = call hvd_get g HD_MCR
   end
   if eq reg 5
     r = 0x60
@@ -645,13 +645,13 @@ fn hvd_ser_in g:i64 reg:i64 -> i64
     r = 0xb0
   end
   if eq reg 7
-    r = call hvd_get g D_SCR
+    r = call hvd_get g HD_SCR
   end
   ret r
 endfn
 
-; ---- all ports. Returns 1 when the port belongs to a part above; the value read goes through D_CMOS+1 (word 54)
-const D_INVAL 54
+; ---- all ports. Returns 1 when the port belongs to a part above; the value read goes through HD_CMOS+1 (word 54)
+const HD_INVAL 54
 fn hvd_io g:i64 port:i64 isin:i64 val:i64 -> i64 !hw
   r = 0
   pc = -1
@@ -674,7 +674,7 @@ fn hvd_io g:i64 port:i64 isin:i64 val:i64 -> i64 !hw
     else
       call hvd_pic_out g pc d val
     end
-    call hvd_set g D_INVAL r
+    call hvd_set g HD_INVAL r
     ret 1
   end
   if uge port 0x40
@@ -684,20 +684,20 @@ fn hvd_io g:i64 port:i64 isin:i64 val:i64 -> i64 !hw
       else
         call hvd_pit_out g port val
       end
-      call hvd_set g D_INVAL r
+      call hvd_set g HD_INVAL r
       ret 1
     end
   end
   if eq port 0x61
     if ne isin 0
-      r = call hvd_get g D_P61
+      r = call hvd_get g HD_P61
       o = call hvd_pit_out2 g
       o = shl o 5
       r = or r o
     else
-      old = call hvd_get g D_P61
+      old = call hvd_get g HD_P61
       nv = and val 3
-      call hvd_set g D_P61 nv
+      call hvd_set g HD_P61 nv
       og = and old 1
       ng = and nv 1
       if eq og 0
@@ -708,7 +708,7 @@ fn hvd_io g:i64 port:i64 isin:i64 val:i64 -> i64 !hw
         end
       end
     end
-    call hvd_set g D_INVAL r
+    call hvd_set g HD_INVAL r
     ret 1
   end
   if uge port 0x3f8
@@ -719,35 +719,35 @@ fn hvd_io g:i64 port:i64 isin:i64 val:i64 -> i64 !hw
       else
         call hvd_ser_out g reg val
       end
-      call hvd_set g D_INVAL r
+      call hvd_set g HD_INVAL r
       ret 1
     end
   end
   if eq port 0x70
     if eq isin 0
       x = and val 0x7f
-      call hvd_set g D_CMOS x
+      call hvd_set g HD_CMOS x
     end
-    call hvd_set g D_INVAL 0xff
+    call hvd_set g HD_INVAL 0xff
     ret 1
   end
   if eq port 0x71
     ; register 0x0d says the clock chip's battery is good; the time itself reads as zeros for now
-    x = call hvd_get g D_CMOS
+    x = call hvd_get g HD_CMOS
     if eq x 0x0d
       r = 0x80
     end
     if eq x 0x0b
       r = 0x02
     end
-    call hvd_set g D_INVAL r
+    call hvd_set g HD_INVAL r
     ret 1
   end
   ret 0
 endfn
 
 fn hvd_inval g:i64 -> i64
-  r = call hvd_get g D_INVAL
+  r = call hvd_get g HD_INVAL
   ret r
 endfn
 

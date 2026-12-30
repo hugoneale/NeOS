@@ -184,6 +184,7 @@ fn main -> i64 !hw
   call svc_tests
   call mod_tests
   call hv_tests
+  call hv_linux_test
   call crypto_tests
   call wifi_tests
   call audio_tests

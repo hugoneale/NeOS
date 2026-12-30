@@ -39,6 +39,9 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|main.p|ktest*.p|nettest.p|wifitest.p|tlstest.p|audtest.p|build/tlsvec.p) ;;
+    # the hypervisor (docs/TWIN.md) is not in this image yet: nothing here starts a guest. kernel/hv_none.p answers its two vectors
+    hv.p) KP="$KP kernel/hv_none.p" ;;
+    build/hvgen.p|hvdev.p|hvlinux.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac

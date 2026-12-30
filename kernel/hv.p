@@ -16,7 +16,7 @@
 ; cannot move to another CPU in between. A device interrupt during the guest ends the guest's turn and is taken by NeOS as
 ; soon as hv_enter is back, which is also how the scheduler keeps its say over a guest that never stops.
 const HV_MAXG 4
-const HV_MAXPAGES 16384
+const HV_MAXPAGES 262144
 static HVS 512
 ; HVS words: 0 state (0 not looked, 1 ready, 2 cannot), 1 why not (1 no AMD-V, 2 switched off by the firmware, 3 no nested paging,
 ;   4 no memory, 5 memory manager not up), 2 the stub, 3 port map (3 pages, all refused), 4 register map (2 pages, all refused),
@@ -393,10 +393,10 @@ fn hv_guest_real g:i64 ip:i64 sp:i64 !hw
   call hv_fill vm 0
   v = phys vm 4096
   ; what hands the processor back to NeOS: machine check; interrupts of every kind, cpuid, hlt, every port, every special
-  ; register, task switches, a triple fault; every AMD-V instruction, wbinvd, monitor, mwait, xsetbv
+  ; register, task switches, a triple fault; every AMD-V instruction, rdtscp, wbinvd, monitor, mwait, xsetbv
   st32 v 2 0x40000
   st32 v 3 0xb904000f
-  st32 v 4 0x2e7f
+  st32 v 4 0x2eff
   x = ld64 s 3
   st64 v 8 x
   x = ld64 s 4
@@ -784,7 +784,7 @@ fn hv_x_cpuid g:i64 v:buf !hw
     d = 0x65726f43
   end
   if eq leaf 0x80000000
-    a = 0x80000001
+    a = 0x80000008
     b = cpuid 0x80000000 1
     c = cpuid 0x80000000 2
     d = cpuid 0x80000000 3
@@ -792,8 +792,26 @@ fn hv_x_cpuid g:i64 v:buf !hw
   if eq leaf 0x80000001
     a = cpuid 0x80000001 0
     c = cpuid 0x80000001 2
-    c = and c 0xfffffffb
+    c = and c 0x1e1
     d = cpuid 0x80000001 3
+    d = and d 0xf7ffffff
+  end
+  ; the processor's name and its cache sizes, as they are
+  if uge leaf 0x80000002
+    if ule leaf 0x80000006
+      a = cpuid leaf 0
+      b = cpuid leaf 1
+      c = cpuid leaf 2
+      d = cpuid leaf 3
+    end
+  end
+  ; its clock runs at one pace whatever the processor does; and how wide its addresses are
+  if eq leaf 0x80000007
+    d = cpuid leaf 3
+    d = and d 0x100
+  end
+  if eq leaf 0x80000008
+    a = cpuid leaf 0
   end
   a = and a 0xffffffff
   b = and b 0xffffffff
@@ -862,7 +880,63 @@ fn hv_x_io g:i64 v:buf -> i64 !hw
   end
   nx = ld64 v VC_INFO2
   st64 v VS_RIP nx
+  ; the way a PC is asked to restart: 0xfe to the keyboard controller. For a guest that is "done"
+  if eq isin 0
+    if eq port 0x64
+      ch = and a 0xff
+      if eq ch 0xfe
+        call hvg_set g G_INFO 0xfe
+        ret W_DONE
+      end
+    end
+  end
   ret 0
+endfn
+
+; Registers a system looks at while it starts and that mean nothing in a guest: the processor's microcode level and tuning
+; switches, machine-check and memory-type set-up, the interrupt controller's address. They read as zero and writes are dropped,
+; so nothing of the host's shows and nothing of the host's changes.
+fn hv_msr_quiet m:i64 -> i64
+  r = 0
+  if eq m 0x1b
+    r = 1
+  end
+  if eq m 0x8b
+    r = 1
+  end
+  if eq m 0x48
+    r = 1
+  end
+  if eq m 0x49
+    r = 1
+  end
+  if eq m 0xfe
+    r = 1
+  end
+  if eq m 0x2ff
+    r = 1
+  end
+  if eq m 0x1a0
+    r = 1
+  end
+  if uge m 0x179
+    if ule m 0x17b
+      r = 1
+    end
+  end
+  if eq m 0xc0000103
+    r = 1
+  end
+  if uge m 0xc0010000
+    if ule m 0xc0011fff
+      if ne m 0xc0010117
+        if ne m 0xc0010114
+          r = 1
+        end
+      end
+    end
+  end
+  ret r
 endfn
 
 ; a special register that the processor does not keep per guest. EFER is kept for the guest by NeOS: the guest sees and sets
@@ -889,6 +963,36 @@ fn hv_x_msr g:i64 v:buf !hw
     call hv_next g v 2
     ret
   end
+  i1 = ld64 v VC_INFO1
+  wr = and i1 1
+  if eq m 0x277
+    ; how the guest's own page tables cache memory: kept per guest by the processor
+    if eq wr 0
+      x = ld64 v 205
+      lo = and x 0xffffffff
+      hi = shr x 32
+      st64 v VS_RAX lo
+      call hv_reg_set g GR_RDX hi
+    else
+      lo = ld64 v VS_RAX
+      lo = and lo 0xffffffff
+      hi = call hv_reg_get g GR_RDX
+      hi = shl hi 32
+      x = or hi lo
+      st64 v 205 x
+    end
+    call hv_next g v 2
+    ret
+  end
+  q = call hv_msr_quiet m
+  if ne q 0
+    if eq wr 0
+      st64 v VS_RAX 0
+      call hv_reg_set g GR_RDX 0
+    end
+    call hv_next g v 2
+    ret
+  end
   c0 = ld64 v VS_CR0
   pe = and c0 1
   inj = 0x8000030d
@@ -896,6 +1000,183 @@ fn hv_x_msr g:i64 v:buf !hw
     inj = 0x80000b0d
   end
   st64 v VC_INJ inj
+endfn
+
+fn hv_ld8 g:i64 gpa:i64 -> i64 !hw
+  pa = call hv_gpa g gpa
+  if eq pa 0
+    ret -1
+  end
+  pg = and pa 0xfffffffffffff000
+  w = phys pg 4096
+  i = and pa 0xfff
+  r = ld8 w i
+  ret r
+endfn
+
+; 64 bits of guest memory at a multiple of 8
+fn hv_ld64 g:i64 gpa:i64 -> i64 !hw
+  lo = call hv_ld32 g gpa
+  a = add gpa 4
+  hi = call hv_ld32 g a
+  hi = shl hi 32
+  r = or hi lo
+  ret r
+endfn
+
+; where an address of the guest's own 64-bit page tables is in the guest's memory, or -1
+fn hv_gva g:i64 v:buf gva:i64 -> i64 !hw
+  t = ld64 v VS_CR3
+  t = and t PTE_ADDR
+  lvl = 3
+  r = -1
+  loop
+    sh = mul lvl 9
+    sh = add sh 12
+    i = shr gva sh
+    i = and i 511
+    i = shl i 3
+    a = add t i
+    pa = call hv_gpa g a
+    if eq pa 0
+      break
+    end
+    e = call hv_ld64 g a
+    p = and e 1
+    if eq p 0
+      break
+    end
+    big = and e PTE_PS
+    if eq lvl 0
+      big = 1
+    end
+    if ne big 0
+      m = shl 1 sh
+      m = sub m 1
+      nm = xor m -1
+      r = and e PTE_ADDR
+      r = and r nm
+      off = and gva m
+      r = add r off
+      break
+    end
+    t = and e PTE_ADDR
+    lvl = sub lvl 1
+  end
+  ret r
+endfn
+
+; the value of general register n (0 rax .. 15 r15) of a stopped guest
+fn hv_gpr g:i64 v:buf n:i64 -> i64 !hw
+  if eq n 0
+    r = ld64 v VS_RAX
+    ret r
+  end
+  if eq n 4
+    r = ld64 v VS_RSP
+    ret r
+  end
+  ; frame order: 0 r15 .. 7 r8, 8 rdi, 9 rsi, 10 rbp, 11 rbx, 12 rdx, 13 rcx
+  k = 0
+  if uge n 8
+    k = sub 15 n
+  end
+  if eq n 1
+    k = 13
+  end
+  if eq n 2
+    k = 12
+  end
+  if eq n 3
+    k = 11
+  end
+  if eq n 5
+    k = 10
+  end
+  if eq n 6
+    k = 9
+  end
+  if eq n 7
+    k = 8
+  end
+  r = call hv_reg_get g k
+  ret r
+endfn
+
+; A write to CR0. It comes to NeOS only where the processor would not keep a guest without paging apart (hv_probe); there the
+; write is read from the guest's code (mov cr0, register, in 64-bit mode), done for the guest, and refused if it would switch
+; the guest's paging off.
+fn hv_x_cr0 g:i64 v:buf -> i64 !hw
+  e = ld64 v VS_EFER
+  e = shr e 10
+  e = and e 1
+  if eq e 0
+    ret W_UNSUP
+  end
+  rip = ld64 v VS_RIP
+  a = call hv_gva g v rip
+  if lt a 0
+    ret W_UNSUP
+  end
+  ; the few bytes of the instruction must lie in one page
+  x = and rip 0xfff
+  if ugt x 0xff8
+    ret W_UNSUP
+  end
+  n = 0
+  rex = 0
+  b = call hv_ld8 g a
+  x = and b 0xf0
+  if eq x 0x40
+    rex = b
+    n = 1
+  end
+  k = add a n
+  b0 = call hv_ld8 g k
+  k = add k 1
+  b1 = call hv_ld8 g k
+  k = add k 1
+  mrm = call hv_ld8 g k
+  if ne b0 0x0f
+    ret W_UNSUP
+  end
+  if ne b1 0x22
+    ret W_UNSUP
+  end
+  ; the three bytes may not cross into a page the guest does not have (hv_ld8 gives -1), and must name CR0
+  if lt mrm 0
+    ret W_UNSUP
+  end
+  x = shr mrm 3
+  x = and x 7
+  if ne x 0
+    ret W_UNSUP
+  end
+  x = and rex 4
+  if ne x 0
+    ret W_UNSUP
+  end
+  rm = and mrm 7
+  x = and rex 1
+  x = shl x 3
+  rm = or rm x
+  val = call hv_gpr g v rm
+  pg = shr val 31
+  pg = and pg 1
+  if eq pg 0
+    ret W_UNSUP
+  end
+  ; the processor's own rule: the reserved upper half must be zero
+  hi = shr val 32
+  if ne hi 0
+    ret W_UNSUP
+  end
+  val = or val 0x10
+  st64 v VS_CR0 val
+  n = add n 3
+  rip = add rip n
+  st64 v VS_RIP rip
+  ret 0
 endfn
 
 ; returns 0 to let the guest go on, or why it stops
@@ -940,7 +1221,8 @@ fn hv_exit g:i64 code:i64 -> i64 !hw
     ret W_TRIPLE
   end
   if eq code 0x10
-    ret W_UNSUP
+    r = call hv_x_cr0 g v
+    ret r
   end
   if eq code 0x65
     ret W_UNSUP

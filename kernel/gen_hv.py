@@ -125,4 +125,7 @@ o.append("const HV_STUB_RET 67")
 for n, b in GUESTS.items():
     emit("hv_img_%s" % n, b, o)
 emit("hv_txt_hello", MSG, o)
+# what NeOS tells Linux at its start: console on the serial port, no parts of a PC that the guest does not have
+emit("hv_txt_linux", b"console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 nolapic noapic acpi=off pci=off nokaslr tsc=reliable "
+     b"8250.nr_uarts=1 i8042.noaux i8042.nokbd i8042.nopnp rdinit=/init panic=1\0", o)
 print("\n".join(o))
