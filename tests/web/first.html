@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><title>Hello &amp; welcome</title>
+<style>
+body { font-family: sans-serif; margin: 20px; background: #f6f7f9 }
+h1 { color: #c8102e }
+.card { background: white; border: 1px solid #d0d4da; border-radius: 8px; padding: 12px 16px; margin: 12px 0; max-width: 500px }
+.card p { margin: 4px 0 }
+#nav { display: flex; background: #223; color: white; padding: 6px }
+#nav a { color: #9cf; padding: 0 10px }
+code { background: #eee }
+@media (max-width: 300px) { h1 { color: blue } }
+</style></head>
+<body>
+<div id=nav><div><a href="/">Home</a></div><div><a href="/docs">Docs</a></div><div>Plain</div></div>
+<h1>The first page</h1>
+<p>This is a <b>paragraph</b> with a <a href="https://example.com/x?y=1&amp;z=2">link</a>, some <code>code</code> and caf&eacute; na&iuml;ve “quotes” — dash… and enough words to wrap over more than a single line of the window, we hope.
+<p>Second paragraph<br>after a break.
+<ul><li>One<li>Two <i>italic</i><ul><li>Nested</ul><li>Three</ul>
+<ol start=3><li>Third<li>Fourth</ol>
+<div class="card"><p>In a card</p><p style="color: green; text-align: right">right and green</p></div>
+<table border=1 cellpadding=4><tr><th>Name<th>What it is</tr><tr><td>NeOS<td>An operating system written in P-Type and its sister languages</tr><tr><td colspan=2 align=center>both</td></tr></table>
+<pre>line one
+  line two</pre>
+<hr>
+<form><input type=text name=q placeholder="Search"> <input type=submit value="Go"> <input type=checkbox></form>
+<img src="x.png" alt="A picture" width=120 height=60> <img src=y.png alt="no size">
+</body></html>

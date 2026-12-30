@@ -31,12 +31,44 @@ const UM_NOTE 4
 const UM_FREE 0
 const UM_OPEN 1
 const UM_GONE 2
-static UMK 8192
+; the kernel's own ends come after those of the processes: twelve, as if it were processes 0, MAXPROC and MAXPROC + 1
+const KL_ENDS 12
+static UMK 16384
 ; the mail of an end: 8 messages, their lengths in UMN
-static UMB 262144
-static UMN 8192
-; the kernel's own ends are those of process 0: the thread that waits at each (its number + 1)
-static KLWT 32
+static UMB 278528
+static UMN 16384
+; the kernel's own ends, numbered 0 to 11 for its callers: the thread that waits at each (its number + 1)
+static KLWT 96
+
+; the process an end belongs to; 0 is the kernel, whichever of its ends it is
+fn um_pid e:i64 -> i64
+  p = shr e 2
+  if uge p MAXPROC
+    p = 0
+  end
+  ret p
+endfn
+
+; the kernel's end number k as an end of the table, and back
+fn kl_e k:i64 -> i64
+  if ult k 4
+    ret k
+  end
+  e = shl MAXPROC 2
+  e = add e k
+  e = sub e 4
+  ret e
+endfn
+
+fn kl_k e:i64 -> i64
+  if ult e 4
+    ret e
+  end
+  k = shl MAXPROC 2
+  k = sub e k
+  k = add k 4
+  ret k
+endfn
 
 fn um_get e:i64 k:i64 -> i64
   b = static UMK
@@ -57,7 +89,7 @@ fn um_note e:i64 bit:i64 !hw
   n = call um_get e UM_NOTE
   n = or n bit
   call um_set e UM_NOTE n
-  p = shr e 2
+  p = call um_pid e
   if eq p 0
     call kl_wake e
     ret
@@ -119,7 +151,7 @@ fn umsg_event pid:i64 ev:buf -> i64
       n = xor n m
       call um_set e UM_NOTE n
       p = call um_get e UM_PEER
-      p = shr p 2
+      p = call um_pid p
       st64 ev 0 EV_LINK
       st64 ev 1 i
       st64 ev 2 m
@@ -151,6 +183,16 @@ fn um_link pid:i64 n:i64 -> i64 !hw
     end
     if ne ok 0
       a = call um_new pid
+      if eq pid 0
+        ; the kernel has more ends than a process
+        if lt a 0
+          a = call um_new MAXPROC
+        end
+        if lt a 0
+          x = add MAXPROC 1
+          a = call um_new x
+        end
+      end
       b = call um_new q
       if lt a 0
         ret E_NOMEM
@@ -162,6 +204,9 @@ fn um_link pid:i64 n:i64 -> i64 !hw
       call um_open b a
       call um_note b 1
       r = and a 3
+      if eq pid 0
+        r = call kl_k a
+      end
       ret r
     end
   end
@@ -274,7 +319,7 @@ fn umsg_call pid:i64 nr:i64 f:buf -> i64 !hw
   if eq st UM_OPEN
     ; there was no room before: the other may be waiting for it
     if eq n 8
-      p = shr o 2
+      p = call um_pid o
       if eq p 0
         call kl_wake o
       else
@@ -291,7 +336,7 @@ endfn
 ; belongs to process 0. Same rules: 256 bytes a message, eight waiting on each side, -32 once the service has gone.
 fn kl_wake e:i64
   w = static KLWT
-  i = and e 3
+  i = call kl_k e
   t = ld64 w i
   if ne t 0
     t = sub t 1
@@ -302,7 +347,7 @@ fn kl_wake e:i64
   end
 endfn
 
-; an end (0 to 3) of a new link to the program that answers to the name, or negative
+; an end (0 to 11) of a new link to the program that answers to the name, or negative
 fn kl_link name:buf n:i64 -> i64 !hw
   if ugt n UPATH
     ret E_INVAL
@@ -320,7 +365,8 @@ endfn
 
 fn kl_unlink e:i64 !hw
   f = call irq_save
-  if ult e UM_LINKS
+  if ult e KL_ENDS
+    e = call kl_e e
     call um_drop e
   end
   call irq_restore f
@@ -330,9 +376,10 @@ endfn
 ; the process at the other end of the kernel's link end e, or -1 when nobody is there. Call it with the kernel's lock held and
 ; the answer holds until the lock is given back
 fn kl_peer e:i64 -> i64
-  if uge e UM_LINKS
+  if uge e KL_ENDS
     ret -1
   end
+  e = call kl_e e
   st = call um_get e UM_ST
   if ne st UM_OPEN
     ret -1
@@ -343,9 +390,10 @@ fn kl_peer e:i64 -> i64
 endfn
 
 fn kl_send e:i64 src:buf n:i64 ticks:i64 -> i64 !hw
-  if uge e UM_LINKS
+  if uge e KL_ENDS
     ret E_BADF
   end
+  e = call kl_e e
   x = sub n 1
   if uge x UM_MAX
     ret E_INVAL
@@ -397,10 +445,11 @@ endfn
 
 ; the next message into dst (at most max bytes): its length, -11 when none came within `ticks`, -32 when the other side has gone
 ; and nothing is left to read
-fn kl_recv e:i64 dst:buf max:i64 ticks:i64 -> i64 !hw
-  if uge e UM_LINKS
+fn kl_recv k0:i64 dst:buf max:i64 ticks:i64 -> i64 !hw
+  if uge k0 KL_ENDS
     ret E_BADF
   end
+  e = call kl_e k0
   t0 = call ticks_now
   kw = static KLWT
   loop
@@ -458,9 +507,9 @@ fn kl_recv e:i64 dst:buf max:i64 ticks:i64 -> i64 !hw
     left = sub ticks dt
     me = call cur_tid
     me = add me 1
-    st64 kw e me
+    st64 kw k0 me
     call sched_sleep left
-    st64 kw e 0
+    st64 kw k0 0
     call irq_restore f
   end
   ret E_AGAIN

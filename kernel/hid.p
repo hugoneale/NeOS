@@ -7,9 +7,6 @@
 ; Pointer event word (ptr_read): bits 0-3 kind (0 relative, 1 absolute), 4-11 buttons, 16-31 x, 32-47 y (relative:
 ; signed 16 bit deltas, y positive = down; absolute: 0..32767), 48-55 wheel (signed, positive = up).
 static HIDMAP 512
-static PTR 2048
-static PTS 64
-; PTS words: 0 head, 1 tail, 2 events pushed
 static HF 98304
 ; HF per unit (64 of them) 24 fields x 8 words: 0 usage (page << 16 | usage), 1 bit offset, 2 bit size, 3 logical min, 4 logical max,
 ;   5 flags (bit 2 = relative), 6 report id, 7 finger index + 1 (0 = not in a finger collection)
@@ -324,42 +321,8 @@ fn hid_classify slot:i64 -> i64
 endfn
 
 ; ---- outputs ----
-fn ptr_push w:i64 !hw
-  f = call irq_save
-  p = static PTS
-  b = static PTR
-  h = ld64 p 0
-  t = ld64 p 1
-  d = sub h t
-  if ult d 256
-    i = and h 255
-    st64 b i w
-    h = add h 1
-    st64 p 0 h
-  end
-  n = ld64 p 2
-  n = add n 1
-  st64 p 2 n
-  call irq_restore f
-endfn
-
-fn ptr_read -> i64 !hw
-  f = call irq_save
-  p = static PTS
-  b = static PTR
-  h = ld64 p 0
-  t = ld64 p 1
-  r = -1
-  if ne h t
-    i = and t 255
-    r = ld64 b i
-    t = add t 1
-    st64 p 1 t
-  end
-  call irq_restore f
-  ret r
-endfn
-
+; ptr_push, kbd_put and mouse_put put an event into the kernel's rings: kernel/input.p inside the kernel, and a request to the
+; kernel when this runs as the USB service (svc/usb.p)
 fn ptr_pack kind:i64 btn:i64 x:i64 y:i64 wh:i64 -> i64
   w = and kind 15
   b = and btn 255
@@ -388,18 +351,6 @@ fn clamp8 v:i64 -> i64
   ret r
 endfn
 
-fn kbd_put b:i64 !hw
-  f = call irq_save
-  p = static PS2S
-  k = static KBR
-  h = ld64 p 0
-  i = and h 255
-  st8 k i b
-  h = add h 1
-  st64 p 0 h
-  call irq_restore f
-endfn
-
 ; a relative pointer movement: PS/2 style packet (y up) into the mouse ring plus a pointer event
 fn rel_move btn:i64 dx:i64 dy:i64 wh:i64 !hw
   w = call ptr_pack 0 btn dx dy wh
@@ -417,21 +368,7 @@ fn rel_move btn:i64 dx:i64 dy:i64 wh:i64 !hw
   sy = shl sy 5
   b0 = or b0 sx
   b0 = or b0 sy
-  f = call irq_save
-  p = static PS2S
-  m = static MSR
-  h = ld64 p 2
-  i = and h 255
-  st8 m i b0
-  i = add h 1
-  i = and i 255
-  st8 m i cx
-  i = add h 2
-  i = and i 255
-  st8 m i cy
-  h = add h 3
-  st64 p 2 h
-  call irq_restore f
+  call mouse_put b0 cx cy
 endfn
 
 ; ---- keyboards ----

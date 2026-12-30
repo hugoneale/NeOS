@@ -1,13 +1,11 @@
 ; AU3: audio device selection and the software mixer.
-; The mixer owns a 64 KiB looping ring (DMA memory shared with the HDA or AC'97 driver), mixes up to 8 voices into
-; it as 16-bit stereo at the device rate and keeps about 24 KiB (140 ms) of audio queued. The timer tick of the first
-; processor calls mix_poll a hundred times a second (kernel/sched.p), so sound does not depend on how long a picture
-; takes to draw; wait_ticks and the shell loop call it too. Voices are 16-bit signed PCM, mono or stereo,
+; The mixer owns a 64 KiB looping ring (device memory from dma_alloc, shared with the HDA or AC'97 driver), mixes up to 8 voices into
+; it as 16-bit stereo at the device rate and keeps about 24 KiB (140 ms) of audio queued. It is poll driven, like the
+; network stack: call mix_poll often (wait_ticks and the shell loop do). Voices are 16-bit signed PCM, mono or stereo,
 ; any sample rate (linear interpolation), with a volume of 0..256 and an optional loop.
 ;   mix_init -> device kind (0 none, 1 hda, 2 ac97)      mix_play src frames rate ch vol -> voice or -1
 ;   mix_set v field value (0 volume, 1 loop)             mix_stop v      mix_busy v      mix_drain
 ;   mix_master v (0..100, hardware amp)  mix_mute m      mix_poll        mix_get what
-static MXR 69632
 static MXA 65536
 static MXV 1024
 static MXS 128
@@ -84,10 +82,11 @@ fn mix_init -> i64 !hw
   st64 s 1 kind
   r = call aud_rate
   st64 s 2 r
-  rb = static MXR
-  ra = addr rb
-  ra = add ra 4095
-  ra = and ra -4096
+  ra = call dma_alloc 65536
+  if eq ra 0
+    st64 s 1 0
+    ret 0
+  end
   st64 s 10 ra
   rw = phys ra 65536
   for i 0 8192
