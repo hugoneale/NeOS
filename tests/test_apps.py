@@ -148,6 +148,21 @@ s = Sc().app('calen').t(10)
 for _ in range(9): s.key(201)
 run('calendar: the arrows cross into the next year', s.t(4).check(11, W, 20819))
 
+# P-Type Studio: cells 0 screen, 1 part, 2 function, 3 source line, 4 experiment
+D = [l.split('|') for l in open('apps/studio.txt', encoding='utf-8').read().splitlines()]
+kind = lambda k: [l for l in D if l[0] == k]
+first = [int(D[i + 1][1]) for i, l in enumerate(D) if l[0] == 'N']      # where each function starts in its file
+s = Sc().app('studio').t(10).check(11, W, 0)
+for _ in range(20): s.key(203)
+s.check(11, W + 1, len(kind('P')) - 1).key(200).check(11, W, 4)         # down stops at the last part; left goes round to History
+for _ in range(len(kind('X')) + 3): s.key(203, 0, 1)
+s.check(11, W + 4, len(kind('X')) - 1)
+run('studio: the keys walk the map and the experiments, and stop at the ends', s)
+s = Sc().app('studio').t(10).key(201).key(201).check(11, W, 2).key(203).check(11, W + 3, first[0]).key(203).check(11, W + 3, first[0] + 1)
+for _ in range(len(first) - 1): s.key(13)
+s.check(11, W + 2, len(first) - 1).check(11, W + 3, 0).key(203).check(11, W + 3, first[-1]).key(13).check(11, W + 2, 0)
+run('studio: Enter goes through the functions, down follows a line', s)
+
 # PNG and JPEG files put into the file system byte by byte; tests/test_pic.py checks the pixels
 import io
 from PIL import Image
