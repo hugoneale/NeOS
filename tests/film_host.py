@@ -224,10 +224,11 @@ def decode(exe, data, seek=-1, most=0, mode=3, ow=0, oh=0, timeout=300):
     return m
 
 def frames(data, w, h, extra=()):
-    """the pictures of a film as ffmpeg works them out: a list of (Y, Cb, Cr)"""
+    """the pictures of a film as ffmpeg works them out: a list of (Y, Cb, Cr). One thread: with more, its H.264 pictures are now and then
+    different from one run to the next when the vectors of another picture are used"""
     with tempfile.NamedTemporaryFile() as f:
         f.write(data); f.flush()
-        raw = ffmpeg(['-i', f.name] + list(extra) + ['-an', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'])
+        raw = ffmpeg(['-threads', '1', '-i', f.name] + list(extra) + ['-an', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'])
     cw, chh = (w + 1) // 2, (h + 1) // 2; n = w * h + 2 * cw * chh; out = []
     for i in range(len(raw) // n):
         a = np.frombuffer(raw, 'u1', n, i * n).astype(int)
@@ -243,8 +244,8 @@ def film(seconds=2, size='352x288', rate=25, sound=True, args=(), fmt='mpeg', sr
 
 def mp4(seconds=1, size='352x288', rate=25, x264='', args=(), sound=False, src='testsrc2', vf=None):
     """an MP4 film with H.264 pictures made by ffmpeg and x264; x264: its own settings"""
-    a = ['-f', 'lavfi', '-i', '%s=size=%s:rate=%s:duration=%s' % (src, size, rate, seconds)]
-    if sound: a += ['-f', 'lavfi', '-i', 'aevalsrc=0.4*sin(2*PI*(300+200*t)*t)|0.3*sin(2*PI*500*t):s=44100:d=%s' % seconds, '-c:a', 'aac', '-b:a', '128k']
+    a = ['-f', 'lavfi', '-t', str(seconds), '-i', '%s%ssize=%s:rate=%s' % (src, ':' if '=' in src else '=', size, rate)]
+    if sound: a += ['-f', 'lavfi', '-i', 'aevalsrc=0.4*sin(2*PI*(300+200*t)*t)|0.3*sin(2*PI*500*t):s=44100:d=%s' % seconds, '-c:a', 'aac', '-aac_pns', '0', '-b:a', '128k']
     if vf: a += ['-vf', vf]
     f = os.path.join(tempfile.mkdtemp(), 'f.mp4')
     ffmpeg(a + ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-x264-params', 'threads=1' + (':' + x264 if x264 else '')] + list(args) + ['-y', f])

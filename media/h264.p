@@ -1106,6 +1106,11 @@ fn h2_gap
     h2_fs(f, HF_OUT, 0)
     h2_fs(f, HF_HAS, 1)
     h2_fs(f, HF_COL, 0)
+    ; the numbering has got this far: the next picture must not find the same gap again
+    if s.u64[HK_PFN] > p
+      s.u64[HK_PFNO] = s.u64[HK_PFNO] + m
+    end
+    s.u64[HK_PFN] = p
     p = (p + 1) & (m - 1)
   end
   s.u64[HK_CUR] = 0 - 1
@@ -2028,6 +2033,7 @@ endfn
 
 fn h2_seek ms:i64 -> i64
   s = static H2S
+  n = m4_get(0, M4K_N)
   ts = m4_get(0, M4K_TS)
   i = m4_find(0, ms * ts / 1000 + m4_get(0, M4K_SKIP))
   k = m4_key(0, i)
@@ -2041,9 +2047,10 @@ fn h2_seek ms:i64 -> i64
     end
   end
   h2_restart(k)
+  ; the picture that stands on the screen at ms may have come up to a picture's length earlier
   s.u64[HK_FROM] = 0 - 0x100000000
-  if k > 0
-    s.u64[HK_FROM] = ms
+  if ms > 0
+    s.u64[HK_FROM] = ms - m4_get(0, M4K_TOTAL) * 1000 / ts / imax(n, 1) + 1
   end
   if h2_frame() == 0
     ret 0 - 1
