@@ -765,7 +765,7 @@ fn h2_grey
 endfn
 
 ; ---------------------------------------------------------------- blocks fetched from other pictures
-; what the functions below work on: 0 where from, 1 its row, 2 where to, 3 its row, 4 how wide, 5 how high
+; what the functions below work on: 0 where from, 1 its row, 2 where to, 3 its row, 4 how wide, 5 how high, 6 how far the dots of h2_taps are apart
 static H2A 64
 
 ; the dots at so as they are; av: the mean of them and what is there
@@ -800,9 +800,10 @@ fn h2_copy src:buf so:i64 dst:buf av:i64
   end
 endfn
 
-; halfway between dots, d apart: six of them weigh 1 -5 20 20 -5 1
-fn h2_taps src:buf so:i64 d:i64 dst:buf av:i64
+; halfway between dots, H2A[6] apart: six of them weigh 1 -5 20 20 -5 1
+fn h2_taps src:buf so:i64 dst:buf av:i64
   q = static H2A
+  d = q.u64[6]
   ss = q.u64[1]
   o = q.u64[2]
   ds = q.u64[3]
@@ -975,30 +976,36 @@ fn h2_luma src:buf dst:buf fx:i64 fy:i64
     c += 1
   end
   if fy == 0
-    h2_taps(src, so, 1, dst, 0)
+    a.u64[6] = 1
+    h2_taps(src, so, dst, 0)
     if fx != 2
       h2_copy(src, c, dst, 1)
     end
     ret
   end
   if fx == 0
-    h2_taps(src, so, ss, dst, 0)
+    a.u64[6] = ss
+    h2_taps(src, so, dst, 0)
     if fy != 2
       h2_copy(src, r, dst, 1)
     end
     ret
   end
   if fx & fy & 1 != 0
-    h2_taps(src, r, 1, dst, 0)
-    h2_taps(src, c, ss, dst, 1)
+    a.u64[6] = 1
+    h2_taps(src, r, dst, 0)
+    a.u64[6] = ss
+    h2_taps(src, c, dst, 1)
     ret
   end
   h2_middle(src, so, dst)
   if fy != 2
-    h2_taps(src, r, 1, dst, 1)
+    a.u64[6] = 1
+    h2_taps(src, r, dst, 1)
   end
   if fx != 2
-    h2_taps(src, c, ss, dst, 1)
+    a.u64[6] = ss
+    h2_taps(src, c, dst, 1)
   end
 endfn
 

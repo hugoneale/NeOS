@@ -119,6 +119,8 @@ const MV_PREVU 95
 const MV_UPOS 96
 const MV_ASKIP 97
 const MV_TR0 98
+const MV_FBY 104       ; where the picture to show starts, and its colours
+const MV_FBC 105
 
 fn mv_get i:i64 -> i64
   s = static MVS
@@ -1780,8 +1782,7 @@ endfn
 
 ; ---- the picture as dots of red, green and blue ----
 ; the brightness between four dots: e holds the dot to the left and how far to go right, yf how far to go down, in 256ths
-fn mv_blend r0:i64 r1:i64 e:i64 yf:i64 -> i64
-  f = static MVF
+fn mv_blend f:buf r0:i64 r1:i64 e:i64 yf:i64 -> i64
   xi = e & 0xffff
   xf = e >> 16
   a = f[r0 + xi] * (256 - xf) + f[r0 + xi + 1] * xf
@@ -1789,19 +1790,17 @@ fn mv_blend r0:i64 r1:i64 e:i64 yf:i64 -> i64
   ret (a * (256 - yf) + b * yf + 32768) >> 16
 endfn
 
-; row y of what is shown, from row yi of the picture
-fn mv_row y:i64 yi:i64 yf:i64 ow:i64
-  f = static MVF
+; row y of what is shown, from row yi of the picture, whose first dot stands in f at MV_FBY and whose colours start at MV_FBC
+fn mv_row f:buf y:i64 yi:i64 yf:i64 ow:i64
   xm = static MVXM
   pix = static MVPIX
   lw = mv_get(MV_LW)
-  fb = mv_get(MV_SHOW) * mv_get(MV_FR)
-  r0 = fb + yi * lw
+  r0 = mv_get(MV_FBY) + yi * lw
   r1 = r0
   if yi + 1 < mv_get(MV_H)
     r1 = r0 + lw
   end
-  cb0 = fb + lw * mv_get(MV_LH) + (yi >> 1) * (lw >> 1)
+  cb0 = mv_get(MV_FBC) + (yi >> 1) * (lw >> 1)
   cr0 = cb0 + ((lw * mv_get(MV_LH)) >> 2)
   o = y * 640
   for x 0 ow
@@ -1811,7 +1810,7 @@ fn mv_row y:i64 yi:i64 yf:i64 ow:i64
     if (yf | (e >> 16)) == 0
       yy = f[r0 + xi]
     else
-      yy = mv_blend(r0, r1, e, yf)
+      yy = mv_blend(f, r0, r1, e, yf)
     end
     yy = sar((yy - 16) * 76309, 16)
     u = f[cb0 + (xi >> 1)] - 128
@@ -1845,6 +1844,14 @@ fn mv_row y:i64 yi:i64 yf:i64 ow:i64
 endfn
 
 fn mpg_show ow:i64 oh:i64 smooth:i64
+  f = static MVF
+  fb = mv_get(MV_SHOW) * mv_get(MV_FR)
+  mv_set(MV_FBY, fb)
+  mv_set(MV_FBC, fb + mv_get(MV_LW) * mv_get(MV_LH))
+  mv_show(f, ow, oh, smooth)
+endfn
+
+fn mv_show f:buf ow:i64 oh:i64 smooth:i64
   xm = static MVXM
   w = mv_get(MV_W)
   h = mv_get(MV_H)
@@ -1871,13 +1878,13 @@ fn mpg_show ow:i64 oh:i64 smooth:i64
   end
   for y 0 oh
     if smooth == 0
-      mv_row(y, y * h / oh, 0, ow)
+      mv_row(f, y, y * h / oh, 0, ow)
     else
       fy = imax(0, (2 * y + 1) * h * 128 / oh - 128)
       if (fy >> 8) >= h - 1
         fy = (h - 1) << 8
       end
-      mv_row(y, fy >> 8, fy & 255, ow)
+      mv_row(f, y, fy >> 8, fy & 255, ow)
     end
   end
 endfn

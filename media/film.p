@@ -149,3 +149,23 @@ endfn
 fn film_fast how:i64
   h2_set(HK_FAST, how)
 endfn
+
+fn film_show ow:i64 oh:i64 smooth:i64
+  if fk_get(FK_KIND) == FK_MPG
+    mpg_show(ow, oh, smooth)
+    ret
+  end
+  if h2_g(HK_SHOWN) == 0
+    ret
+  end
+  f = static H2F
+  sp = h2_g(HK_SEL)
+  a = (h2_g(HK_SHOWN) - 1) * h2_g(HK_FSZ)
+  t = h2_sg(sp, SP_CT)
+  l = h2_sg(sp, SP_CL)
+  lw = h2_g(HK_LW)
+  mv_set(MV_FBY, a + t * lw + l)
+  mv_set(MV_FBC, a + h2_g(HK_YSZ) + (t >> 1) * (lw >> 1) + (l >> 1))
+  mv_set(MV_HAVE, 1)
+  mv_show(f, ow, oh, smooth)
+endfn

@@ -1685,17 +1685,17 @@ fn h2_mark
         end
         s.u64[HK_MMCO5] = 1
       end
-      lt = 0 - 1
+      ltn = 0 - 1
       if k == 3
-        lt = b
+        ltn = b
       end
       if k == 6
-        lt = a
+        ltn = a
       end
-      if lt >= 0
+      if ltn >= 0
         for f 0 nf
           if h2_fg(f, HF_REF) == 2
-            if h2_fg(f, HF_LT) == lt
+            if h2_fg(f, HF_LT) == ltn
               h2_fs(f, HF_REF, 0)
             end
           end
