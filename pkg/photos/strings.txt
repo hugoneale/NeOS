@@ -1,0 +1,18 @@
+PHO_DIR|/home/neo/Pictures
+PHO_ALL|Pictures
+PHO_BACK|All photos
+PHO_PREV|Previous
+PHO_NEXT|Next
+PHO_PLAY|Slideshow
+PHO_STOP|Stop
+PHO_PAINT|Edit in Paint
+PHO_DEL|Delete
+PHO_SURE|Delete for good?
+PHO_NONE|No pictures in this folder yet. Save one from Paint, or copy pictures here with Files.
+PHO_NODIR|There is no Pictures folder
+PHO_BAD|This file cannot be shown
+PHO_NOPIC|No room for more pictures. Close a window that shows pictures.
+PHO_COUNT1|picture
+PHO_COUNT|pictures
+PHO_ALBUMS|Albums
+PHO_KEYS|Arrows choose, Enter opens, Space starts the slideshow, Esc goes back

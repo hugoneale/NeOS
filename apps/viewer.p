@@ -217,6 +217,25 @@ fn pix_keep win:i64 -> i64
   ret sl
 endfn
 
+; the picture pic_open has worked out goes into slot sl, at its corner: 1, or 0 when the slot is smaller than the picture. Nothing is
+; told (pix_touch): an app that only works with the pixels keeps them to itself
+fn pix_take sl:i64 -> i64
+  if pix_ok(sl) == 0
+    ret 0
+  end
+  if pic_get(PC_OW) > pix_w(sl)
+    ret 0
+  end
+  if pic_get(PC_OH) > pix_h(sl)
+    ret 0
+  end
+  g = static PIXG
+  g.u64[0] = pix_at(sl)
+  pic_end()
+  g.u64[0] = 0
+  ret 1
+endfn
+
 ; the Image Viewer's picture, iw x ih (wh), drawn at ox oy at z percent, of which only the part at x0 y0 (xy0 = x0 << 32 | y0), bw x bh
 ; (box = bw << 32 | bh) is painted. The desktop also paints for the Viewer's program with it (apps/prog.p)
 fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
