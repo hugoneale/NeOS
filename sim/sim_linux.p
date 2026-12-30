@@ -100,7 +100,8 @@ endfn
 const SH 1080
 static FB 8294400
 static PPM 6220900
-static IN 262144
+; the script: up to 16 MiB, so that a test can put a song or a short film into the file system byte by byte
+static IN 16777216
 static OUTB 8
 static XOUT 16512
 static HDR 32
@@ -142,7 +143,7 @@ fn rd_all -> i64 !os
       break
     end
     n = add n r
-    if gt n 257000
+    if gt n 16770000
       break
     end
   end

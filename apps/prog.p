@@ -400,7 +400,8 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         cur_area(x + ex, y + ey, ew, eh, imin(ax & 255, CU_WAIT))
       end
       if what == UL_PIC
-        if wget(win, W_APP) == A_IMG
+        ow = static VOWN
+        if ow.u64[0] == win
           view_blit(x + pox, y + poy, ax & 1023, ((x + ex) << 32) | (y + ey), (ew << 32) | eh, c & 0xffffffff)
         end
       end

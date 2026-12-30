@@ -34,7 +34,7 @@ A file is never held whole. The program brings one function, `snd_pull off -> n`
 
 ```
 k = snd_open(size)        ; 0: not a sound file this reads. Else SK_WAV, SK_FLAC, SK_MP3, SK_OGG
-sn_get(SN_RATE)           ; frames a second          sn_get(SN_CH)     1 or 2: what comes out
+sn_get(SN_RATE)           ; frames a second          sn_get(SN_CHN)     1 or 2: what comes out
 sn_get(SN_TOTAL)          ; frames in all, 0 unknown sn_get(SN_SRCCH)  channels in the file
 SNTAG                     ; title, artist, album: 128 bytes each, ended by a zero
 sn_get(SN_ART), sn_get(SN_ARTN)   ; the cover picture's place and size in the file, 0 when there is none
@@ -80,7 +80,7 @@ flipped, cut short or overwritten, with and without a jump to the middle.
 mpg_pull off w -> n       the program brings this: up to 131072 bytes of the file from off into window w of MVIN
 snd_pull off              the program's own is   ret mpg_snd_pull(off)   so that the film's sound is heard as a sound file
 k = mpg_open size         0: not a film this reads. Then mv_get of MV_W, MV_H, MV_DW, MV_DH (the shape on square dots),
-                          MV_FPSN / MV_FPSD, MV_MS (how long), MV_SND (0: silent), and sn_get of SN_RATE, SN_CH
+                          MV_FPSN / MV_FPSD, MV_MS (how long), MV_SND (0: silent), and sn_get of SN_RATE, SN_CHN
 r = mpg_frame             1: the next picture is ready, due at MV_T0 + (MV_NUM - 1) * 1000 * MV_FPSD / MV_FPSN ms
 n = mpg_snd_next          the next n frames of sound wait in SNPCM; the first sounds at MV_AT0 ms
 mpg_show ow oh smooth     the ready picture at ow x oh into MVPIX: rows of 640, 0xRRGGBB, as d_pic_put takes them

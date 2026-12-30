@@ -37,7 +37,10 @@ endfn
 fn pic_send win:i64
   vs = static VSER
   if px(7) == vs.u64[0]
-    ret
+    ; and nobody has put a picture of theirs in the desktop's store since
+    if env(145) != 0
+      ret
+    end
   end
   px_set(7, vs.u64[0])
   im = static VIMG

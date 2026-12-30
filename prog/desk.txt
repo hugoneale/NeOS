@@ -56,7 +56,7 @@ agx_report      ud_agx_report     ag     o i                -> i
 agx_ledger      agx_ledger        ag                        -> i
 agx_verify      agx_verify        ag                        -> i
 # the Image Viewer: the picture it has worked out goes into the desktop's one picture store, from where its window is painted
-d_pic_put       ud_pic_put        px     i<1228800 s        -> i
+d_pic_put       ud_pic_put        px     p i<1228800 s      -> i
 # Settings: the look, the account and the drive (apps/settings.p names these; the desktop's own copies are in it)
 theme_set       theme_set         st     i<8                -> i
 theme_undo      theme_undo        st                        -> v

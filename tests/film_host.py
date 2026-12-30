@@ -65,7 +65,7 @@ fn main -> i64 !os
   o.u64[7] = mv_get(MV_MS)
   o.u64[8] = mv_get(MV_SND)
   o.u64[9] = sn_get(SN_RATE)
-  o.u64[10] = sn_get(SN_CH)
+  o.u64[10] = sn_get(SN_CHN)
   o.u64[11] = t0
   o.u64[12] = mv_get(MV_AT0)
   o.u64[13] = mv_get(MV_LW) | (mv_get(MV_LH) << 32)
@@ -116,7 +116,7 @@ fn main -> i64 !os
   if (mode & 2) != 0
     if mv_get(MV_SND) != 0
       pcm = static SNPCM
-      ch = sn_get(SN_CH)
+      ch = sn_get(SN_CHN)
       loop
         fr = mpg_snd_next()
         if fr <= 0

@@ -6,7 +6,7 @@
 ; loop by what a file may say, so a damaged or hostile file ends in a spoilt picture or an early end, never in a fault or an endless loop.
 ;   k = mpg_open size       0: not a film this reads. Else 1, and mv_get of MV_W and MV_H (the picture), MV_DW and MV_DH (its shape on a
 ;                           screen of square dots), MV_FPSN / MV_FPSD (pictures a second), MV_MS (how long, in ms; 0 when the file does
-;                           not say), MV_SND (0: silent, else SK_MP3: sn_get of SN_RATE and SN_CH say what the sound is like)
+;                           not say), MV_SND (0: silent, else SK_MP3: sn_get of SN_RATE and SN_CHN say what the sound is like)
 ;   r = mpg_frame           1: the next picture is ready, 0: the end. Picture number mv_get(MV_NUM) - 1 since the start or the last
 ;                           mpg_seek is due at MV_T0 + (MV_NUM - 1) * 1000 * MV_FPSD / MV_FPSN ms
 ;   n = mpg_snd_next        the next n frames of the sound wait in SNPCM, as after snd_next; 0 at the end. The first of them since the
@@ -1587,7 +1587,7 @@ fn mpg_snd_next -> i64
     ret 0
   end
   loop
-    n = snd_next()
+    n = mp3_next()
     if n <= 0
       break
     end
@@ -1599,7 +1599,7 @@ fn mpg_snd_next -> i64
     s.u64[MV_ASKIP] = skip - d
     n -= d
     if n > 0
-      nch = sn_get(SN_CH)
+      nch = sn_get(SN_CHN)
       k = n * nch
       for i 0 k
         o.u16[i] = o.u16[i + d * nch]

@@ -5,11 +5,11 @@
 ;   WAV    8, 16, 24 and 32 bits, floating point of 32 and 64 bits, A-law and mu-law, one to eight channels  (this file)
 ;   FLAC   media/flac.p        MP3   media/mp3.p        Ogg Vorbis   media/vorbis.p
 ; The program brings   snd_pull off -> n   which puts up to SN_WIN bytes of the file from off into SNIN and says how many.
-;   k = snd_open size      0 not a sound file this reads, else SK_WAV, SK_FLAC, SK_MP3, SK_OGG. Then sn_get of SN_RATE, SN_CH (1 or 2, what
+;   k = snd_open size      0 not a sound file this reads, else SK_WAV, SK_FLAC, SK_MP3, SK_OGG. Then sn_get of SN_RATE, SN_CHN (1 or 2, what
 ;                          comes out), SN_SRCCH (what the file holds), SN_BITS, SN_TOTAL (frames, 0 when the file does not say),
 ;                          SN_ART and SN_ARTN (where a cover picture lies in the file, for apps/pic.p), and SNTAG: title, artist and album
 ;                          as UTF-8, 128 bytes each, ended by a zero
-;   n = snd_next           the next n frames wait in SNPCM (16 bits, signed, left and right in turn when SN_CH is 2); 0 at the end
+;   n = snd_next           the next n frames wait in SNPCM (16 bits, signed, left and right in turn when SN_CHN is 2); 0 at the end
 ;   at = snd_seek frame    the next frames come from here; the answer is where it really is (the start of a block at or before the wish)
 ; More than two channels are folded to two: front left and right as they are, the centre and the surrounds at 0.7, the deep bass left out.
 const SN_WIN 131072
@@ -28,7 +28,7 @@ const SN_WOFF 1
 const SN_WLEN 2
 const SN_KIND 3
 const SN_RATE 4
-const SN_CH 5
+const SN_CHN 5
 const SN_SRCCH 6
 const SN_BITS 7
 const SN_TOTAL 8
@@ -36,7 +36,7 @@ const SN_TOTAL 8
 const SN_POS 9
 const SN_AT 10
 ; a read went past the end of the file
-const SN_OVER 11
+const SN_OVR 11
 ; the sound itself lies in [SN_DATA, SN_END)
 const SN_DATA 12
 const SN_END 13
@@ -68,7 +68,7 @@ fn sn_u8 p:i64 -> i64
   o = p - s.u64[SN_WOFF]
   if o u>= s.u64[SN_WLEN]
     if p u>= s.u64[SN_SIZE]
-      s.u64[SN_OVER] = 1
+      s.u64[SN_OVR] = 1
       ret 0
     end
     n = snd_pull(p)
@@ -79,7 +79,7 @@ fn sn_u8 p:i64 -> i64
     s.u64[SN_WLEN] = n
     if n <= 0
       s.u64[SN_WLEN] = 0
-      s.u64[SN_OVER] = 1
+      s.u64[SN_OVR] = 1
       ret 0
     end
     o = 0
@@ -469,9 +469,9 @@ endfn
 fn sn_layout ch:i64 order:i64
   s = static SNS
   s.u64[SN_SRCCH] = ch
-  s.u64[SN_CH] = 2
+  s.u64[SN_CHN] = 2
   if ch == 1
-    s.u64[SN_CH] = 1
+    s.u64[SN_CHN] = 1
   end
   r = sn_roles(ch, order)
   for c 0 8
