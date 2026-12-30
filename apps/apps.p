@@ -221,6 +221,9 @@ fn apps_tick
       if a == A_EDIT
         edit_tick(win)
       end
+      if a == A_TERM
+        term_tick(win)
+      end
       if a == A_TASK
         task_tick(win)
       end

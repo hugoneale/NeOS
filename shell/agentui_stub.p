@@ -85,3 +85,19 @@ endfn
 fn agx_last -> i64
   ret 9
 endfn
+; the compiler as a program and the transfer drive (shell/pcrun.p, shell/xfer.p) are in the NeOS image only
+fn pcx_ask src:i64 out:i64 fresh:i64 -> i64
+  ret 2
+endfn
+fn pcx_result o:buf -> i64
+  ret -2
+endfn
+fn pcx_bytes -> i64
+  ret 0
+endfn
+fn xf_ask kind:i64 ino:i64 -> i64
+  ret 2
+endfn
+fn xf_result -> i64
+  ret -2
+endfn

@@ -375,6 +375,28 @@ TERM_AG_FAULT|the agent's process failed and was ended. The desktop carries on
 TERM_AG_STOP|the agent's process did not keep to its limits and was stopped. The desktop carries on
 TERM_AG_OTHER|the agent did not run its task
 TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
+T_C_PC|pc
+T_C_IMPORT|import
+T_C_EXPORT|export
+TERM_HELP5|pc <source.p> <result>   import   export <file>
+TERM_PC_USAGE|usage: pc <source.p> <result> compiles a P-Type source with P-Type's own compiler, here on this machine
+TERM_PC_GO|compiling 
+TERM_PC_OK|compiled. Bytes: 
+TERM_PC_FAIL|the compiler failed and was ended. The desktop carries on
+TERM_PC_NONE|the compiler is not on this drive
+TERM_PC_BUSY|the compiler is at work on something else
+TERM_PC_SAME|the result cannot be the source itself
+TERM_XF_USAGE|usage: import brings the files of a transfer drive into this folder. export <file> puts a file on it
+TERM_XF_GO|working with the transfer drive
+TERM_XF_BUSY|the transfer drive is in use
+TERM_XF_IN|files brought in: 
+TERM_XF_SKIP|files left where they are (a file of that name is here already, or the name is not a plain one): 
+TERM_XF_OUT|the file is on the transfer drive
+TERM_XF_E1|there is no transfer drive (tools/xfer.py makes one)
+TERM_XF_E2|the transfer drive could not be read or written
+TERM_XF_E3|there is no room for it
+TERM_XF_E4|the transfer drive holds seven files already
+TERM_XF_E5|the transfer drive has a file of that name already
 TK_DESK|NeOS desktop
 TK_NET|Network
 TK_USB|USB devices
