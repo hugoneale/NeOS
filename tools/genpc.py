@@ -76,6 +76,14 @@ WRITEOUT = '''fn writeout !os
 endfn
 '''
 
+# `map N` writes the list of functions to a file the caller opened. A NeOS program is handed no such file: the list is given
+# up, exactly as pc gives it up on the build machine when nobody opened that file, and the program's bytes are the same
+MAPFLUSH = '''fn mapflush n:i64 -> i64 !os
+  call vset VMAPFD 0
+  ret 0
+endfn
+'''
+
 def fn(src, name, new):
     m = re.search(r'^fn %s\b.*?^endfn\n' % name, src, re.M | re.S)
     assert m, 'pc.p has no function ' + name
@@ -85,6 +93,7 @@ src = open(sys.argv[1]).read()
 room = re.search(r'^static SRC (\d+)$', src, re.M).group(1)                 # as much source as the compiler has room for
 READALL = READALL.replace('SRCROOM', room)
 src = fn(fn(src, 'readall', READALL), 'writeout', WRITEOUT)
+if re.search(r'^fn mapflush\b', src, re.M): src = fn(src, 'mapflush', MAPFLUSH)      # a P-Type from before `map` has none
 assert src.count('  syscall 60 1\n') == 1, 'pc.p ends somewhere else than expected'
 src = src.replace('  syscall 60 1\n', '  syscall 0 1\n')                 # exit(1) is call 0 in NeOS
 left = [l for l in re.findall(r'^\s*(?:\w+ = )?syscall .*$', src, re.M) if not re.search(r'syscall (1 2 w|0 1|21 PC_(READ|WRITE) rq)$', l)]
