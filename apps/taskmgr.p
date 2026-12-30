@@ -543,6 +543,52 @@ fn tc_bclick win:i64 hit:i64
   end
 endfn
 
+; the words an online service gave for this job, above the job's report, broken between words; the height they take. Two
+; lines are left for the report
+fn tc_words bx:i64 y0:i64 room:i64 -> i64
+  rb = static TMB
+  ws = slice rb 0 1000
+  n = bridge_words(ws)
+  if n == 0
+    ret 0
+  end
+  if room < 4
+    ret 0
+  end
+  dk(F_SMALL, bx, y0, AT_CI_BR_WORDS, th_muted())
+  lines = 1
+  ls = 0
+  while ls < n
+    if lines >= room - 2
+      break
+    end
+    e = imin(ls + 110, n)
+    if e < n
+      k = e
+      while k > ls + 40
+        if rb[k] == 32
+          break
+        end
+        k -= 1
+      end
+      if rb[k] == 32
+        e = k
+      end
+    end
+    ln = e - ls
+    sl = slice rb ls ln
+    dt(F_SMALL, bx, y0 + lines * 18, sl, th_ink())
+    lines += 1
+    ls = e
+    if ls < n
+      if rb[ls] == 32
+        ls += 1
+      end
+    end
+  end
+  ret lines * 18 + 6
+endfn
+
 ; the message, every sign of it, in pages of as many lines as fit; Allow stands under its last page only
 fn tc_bridge win:i64 bx:i64 y2:i64 tw:i64 fy:i64
   nb = static TMN
@@ -939,6 +985,7 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   if left > ry0
     ry0 = left
   end
+  ry0 += tc_words(bx, ry0, (fy - ry0 - 4) / 18)
   room = (fy - ry0 - 4) / 18
   rb = static TMB
   rl = agc_report_len()

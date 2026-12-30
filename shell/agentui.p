@@ -1007,6 +1007,13 @@ fn agc_pump
   x = static AGX
   w = ld64 u 23
   if ne w st
+    if eq st ACT_RUN
+      if ne w ACT_MODEL
+        if ne w ACT_USER
+          call bridge_forget
+        end
+      end
+    end
     st64 u 23 st
     w = add 48 st
     call agc_mark w

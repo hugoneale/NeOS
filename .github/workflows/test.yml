@@ -52,6 +52,9 @@ jobs:
           # release 7: manifests, circuits, the router's 50 requests and the usage log in the harness; then circuits in the booted
           # NeOS with a gate, a restart and everything the machine sent recorded; then Quack naming what stopped the kernel
           - {name: circuits, run: "tools/build.sh && python3 tests/test_circuits.py && python3 tests/test_os_circuits.py && python3 tests/test_os_quack.py"}
+          # the bridge to an online AI service: its requests and answers, clicked through in the simulator, and in the booted NeOS
+          # with a stand-in service on the runner. No real service, no real key
+          - {name: bridge, run: "python3 tests/test_bridge.py && python3 tests/test_bridge_ui.py && python3 tests/test_os_bridge.py"}
           # HTTPS: signatures, chains and roots, then real sites (the runner has a direct way to the internet), then fetch in the booted NeOS
           - {name: https, run: "tools/build.sh && python3 tests/test_tls.py && python3 tests/test_https.py && python3 tests/test_https_live.py --must && python3 tests/test_os_fetch.py"}
           # the firmware's power language against the reference interpreter and 26 real laptops' tables; battery, lid, sleep in QEMU

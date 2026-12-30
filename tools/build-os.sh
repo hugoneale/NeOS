@@ -6,6 +6,10 @@ cd "$(dirname "$0")/.."
 PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build
+OUT=build/neos-os.bin
+MAP=build/neos-os.map
+# an image for the bridge's own test (tools/genbridgetest.py) trusts a certificate made for that test: it never takes the real one's name
+if [ -n "$BRIDGE_TEST" ]; then OUT=build/neos-os-bridgetest.bin; MAP=build/neos-os-bridgetest.map; fi
 python3 kernel/gen.py > build/kgen.p
 python3 kernel/gen_usb.py > build/usbgen.p
 python3 kernel/gen_tls.py > build/tlsgen.p
@@ -92,11 +96,11 @@ for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
 # the kernel's functions by address, for naming the place a stop happened at (shell/ksym.p, docs/AGENTS.md). A P-Type that
 # does not know `map` yet builds the same image without the list, and a stop is then reported by address alone
-rm -f build/neos-os.map build/ksyms.bin
-if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> build/neos-os.map > build/neos-os.bin 2>/dev/null; then
-  python3 tools/mkksyms.py build/neos-os.map build/ksyms.bin
+rm -f "$MAP" build/ksyms.bin
+if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> "$MAP" > "$OUT" 2>/dev/null; then
+  python3 tools/mkksyms.py "$MAP" build/ksyms.bin
 else
-  rm -f build/neos-os.map
-  "$PC" < build/os-shaken.p > build/neos-os.bin
+  rm -f "$MAP"
+  "$PC" < build/os-shaken.p > "$OUT"
 fi
-echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"
+echo "built $OUT ($(wc -c < "$OUT") bytes)"

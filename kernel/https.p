@@ -120,8 +120,16 @@ fn https_talk qa:i64 p:i64 dst:i64 -> i64 !hw
       if uge idle lim
         break
       end
+      ; the server has closed its side and nothing is left to read: the answer is whole (or as whole as it will get)
+      s = call tg6 0
+      sst = call tl_state s
+      if eq sst 5
+        break
+      end
     else
+      ; what has begun goes on without long waits
       idle = 0
+      lim = 5
       got = add got n
     end
   end

@@ -257,6 +257,18 @@ nothing else stops.
 | 174 | `pcx_bytes()` | the system's commands |
 | 175 | `xf_ask(i<3, n)` | the system's commands |
 | 176 | `xf_result()` | the system's commands |
+| 177 | `bridge_service()` | the online AI service |
+| 178 | `bridge_service_set(i<4)` | the online AI service |
+| 179 | `bridge_key_len(i<4)` | the online AI service |
+| 180 | `bridge_key_set(i<4, s)` | the online AI service |
+| 181 | `bridge_model(i<4, o)` | the online AI service |
+| 182 | `bridge_model_set(i<4, s)` | the online AI service |
+| 183 | `bridge_state()` | the online AI service |
+| 184 | `bridge_text_len()` | the online AI service |
+| 185 | `bridge_text(o, i, i)` | the online AI service |
+| 186 | `bridge_host(i<4, o)` | the online AI service |
+| 187 | `bridge_decide(i<2)` | the online AI service |
+| 188 | `bridge_words(o)` | the online AI service |
 
 ## The compiler inside NeOS
 

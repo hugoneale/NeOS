@@ -102,6 +102,11 @@ fn b_more c:i64 k:i64 p:i64 n:i64 !os
       call val 21 v
     end
   end
+  if eq c 119
+    d = slice x 0 1000
+    v = call bridge_words d
+    call blk 22 x v
+  end
   if eq c 122
     call bridge_clear
     q = static BRQ
@@ -175,6 +180,10 @@ fn b_cmd c:i64 k:i64 p:i64 n:i64 !os
   end
   if eq c 104
     call b_state
+    ret
+  end
+  if eq c 102
+    call bridge_forget
     ret
   end
   if eq c 120

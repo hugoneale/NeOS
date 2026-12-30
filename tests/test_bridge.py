@@ -91,7 +91,7 @@ def answer(s, status, body, chunked=False, cut=None):
         h = b'Transfer-Encoding: Chunked\r\n'
     else: h = b'Content-Length: %d\r\n' % len(b)
     raw = b'HTTP/1.1 %d X\r\nContent-Type: application/json\r\n' % status + h + b'\r\n' + b
-    return run('k%d x' % s, 's%d' % s, 'o5 r', 'y1', b'a%d ' % status + raw[:cut], 'r', 'h')
+    return run('k%d x' % s, 's%d' % s, 'o5 r', 'y1', b'a%d ' % status + raw[:cut], 'r', 'h', 'z', 'w', 'f', 'w')
 claude = dict(id='msg_1', type='message', role='assistant', model='claude-opus-5-6', content=[dict(type='thinking', thinking='', signature='abc"text":"no"'), dict(type='text', text='The network\u2019s service failed.\nIt \u201cruns\u201d again \u2014 fine.')],
               stop_reason='end_turn', usage=dict(input_tokens=71, output_tokens=23))
 openai = dict(id='resp_1', object='response', status='completed', error=None, model='gpt-6.3-astra', text=dict(format=dict(type='text')),
@@ -100,6 +100,7 @@ gemini = dict(candidates=[dict(content=dict(parts=[dict(text='First part, '), di
 want = b'The network\'s service failed. It "runs" again - fine.'
 o = answer(1, 200, claude)
 ok('Claude\'s answer: its words, in plain signs, and both token counts', (o[WORDS], o[TIN], o[TOUT]) == (want, 71, 23))
+ok('the words stay for the window that shows them until the next job starts', o.get(22) == [want, b''])
 o = answer(1, 200, json.dumps(claude, ensure_ascii=False).encode())
 ok('the same with its signs unescaped', o[WORDS] == want)
 ok('the same in pieces of 7 and of 100 bytes', answer(1, 200, claude, 7)[WORDS] == want and answer(1, 200, claude, 100)[WORDS] == want)
@@ -109,6 +110,7 @@ o = answer(3, 200, gemini)
 ok('Gemini\'s answer: its parts joined and both token counts', (o[WORDS], o[TIN], o[TOUT]) == (b'First part, second part.', 8, 9))
 o = answer(1, 401, dict(type='error', error=dict(type='authentication_error', message='invalid x-api-key')))
 ok('a refused key: no words, failed because of the status, and the service\'s reason is kept for the report', o[WORDS] == b'' and (o[STATE], o[WHY]) == (5, 5) and o[13] == b'invalid x-api-key')
+ok('and a failure leaves no words to show', o.get(22) == [b'', b''])
 o = answer(3, 429, dict(error=dict(code=429, message='Quota exceeded', status='RESOURCE_EXHAUSTED')))
 ok('the same for Gemini\'s form of an error', o[WORDS] == b'' and o[13] == b'Quota exceeded')
 o = answer(1, 200, dict(claude, content=[], stop_reason='refusal'))

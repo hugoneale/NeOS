@@ -1097,8 +1097,39 @@ fn bridge_note
   call aco_c 10
 endfn
 
-; the answer was used or given up: the request, which held the key, and the answer are wiped
+; the words the service gave for the job that runs or ran last, for the window that shows them: up to len dst bytes; 0 without any
+fn bridge_words dst:buf -> i64
+  st = call bg 1
+  if ne st 0
+    ret 0
+  end
+  n = call bg 6
+  cap = len dst
+  if gt n cap
+    n = cap
+  end
+  a = static BRA
+  for i 0 n
+    c = ld8 a i
+    st8 dst i c
+  end
+  ret n
+endfn
+
+; another job starts: the words of the one before are not its own
+fn bridge_forget
+  st = call bg 1
+  if eq st 0
+    call bs 6 0
+  end
+endfn
+
+; the answer was used or given up: the request, which held the key, and the answer are wiped. Of a failure no words stay
 fn bridge_clear
+  st = call bg 1
+  if ne st 4
+    call bs 6 0
+  end
   q = static BRQ
   call ag_zero q
   r = static BRR

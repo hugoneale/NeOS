@@ -247,6 +247,9 @@ fn bridge_host s:i64 dst:buf -> i64
 endfn
 fn bridge_decide yes:i64
 endfn
+fn bridge_words dst:buf -> i64
+  ret 0
+endfn
 fn bridge_pack dst:buf -> i64
   ret 0
 endfn

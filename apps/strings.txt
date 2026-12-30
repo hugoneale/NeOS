@@ -1250,5 +1250,6 @@ ST_BR_SAVED|Saved on the sealed drive.
 ST_BR_BAD|Not taken: spaces, or too long.
 CI_BR_ASK|An agent asks to send this message to
 CI_BR_MORE|More
+CI_BR_WORDS|In plain words, from the online service:
 CI_BR_PAGE|There is more of it: Space shows the next page. D denies it.
 CI_BR_KEYS|This is all of it. Ctrl and Enter allows it, D denies it.
