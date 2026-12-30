@@ -754,6 +754,13 @@ endfn
 
 fn agc_state -> i64
   v = call ac_state
+  if eq v ACT_MODEL
+    ; a message for the online service that waits for Allow is a question to the user like a gate
+    b = call bridge_state
+    if eq b 1
+      ret ACT_USER
+    end
+  end
   ret v
 endfn
 

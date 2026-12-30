@@ -12,6 +12,8 @@ const K_CMSG 6
 ; a message for the online AI service that waits for Allow: where the page shown starts and where it ends
 const K_BOFF 7
 const K_BEND 8
+; 1 once the window has turned to the tab the waiting message is on
+const K_BSEEN 9
 static TMQ 128
 static TMH 512
 static TMT 64
@@ -20,7 +22,7 @@ static TMN 64
 static TMB 2048
 
 fn task_init win:i64
-  for k 0 8
+  for k 0 10
     as_set(win, k, 0)
   end
 endfn
@@ -60,6 +62,15 @@ endfn
 
 ; one sample every 6 ticks into the ring (60 samples = about 12 s at 30 fps)
 fn task_tick win:i64
+  if bridge_state() == 1
+    if as_get(win, K_BSEEN) == 0
+      as_set(win, K_BSEEN, 1)
+      as_set(win, K_BOFF, 0)
+      as_set(win, K_TAB, 3)
+    end
+  else
+    as_set(win, K_BSEEN, 0)
+  end
   n = as_get(win, K_N)
   if gget(G_TICK) % 6 != 0
     ret
@@ -131,7 +142,7 @@ fn task_key win:i64 c:i64 mods:i64
     ret
   end
   if as_get(win, K_TAB) == 3
-    task_ckey(win, c)
+    task_ckey(win, c, mods)
     ret
   end
   if as_get(win, K_TAB) == 2
@@ -581,6 +592,7 @@ fn tc_bridge win:i64 bx:i64 y2:i64 tw:i64 fy:i64
   as_set(win, K_BEND, off + ls)
   if off + ls >= total
     btn(14, bx + tw - 230, y2 + 4, 100, AT_AG_ALLOW)
+    dk(F_SMALL, bx, fy, AT_CI_BR_KEYS, th_muted())
   else
     btn(16, bx + tw - 230, y2 + 4, 100, AT_CI_BR_MORE)
     dk(F_SMALL, bx, fy, AT_CI_BR_PAGE, th_muted())
@@ -605,10 +617,13 @@ endfn
 
 ; keys: a question that waits takes A and D; the Coordinator's question 1, 2 and 0; otherwise the keys type the request,
 ; Enter sends it (or, with nothing typed, starts the job picked in the list), the arrows pick a job, Esc stops the job that runs
-fn task_ckey win:i64 c:i64
+fn task_ckey win:i64 c:i64 mods:i64
   if bridge_state() == 1
-    if c == 97
-      tc_bclick(win, 14)
+    ; Allow takes Ctrl and Enter: what it sends cannot be taken back, and a letter may still be meant for the field above
+    if c == 13
+      if mods == 4
+        tc_bclick(win, 14)
+      end
     end
     if c == 100
       tc_bclick(win, 15)
@@ -751,6 +766,9 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
     foc = 0
   end
   if asked != 0
+    foc = 0
+  end
+  if bridge_state() == 1
     foc = 0
   end
   tfield(bx, y1, tw - 112, qs, foc)

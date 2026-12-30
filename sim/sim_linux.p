@@ -15,11 +15,12 @@
 ;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
-;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
+;   E what id value           check: 33 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
+static SBRN 64
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
 ; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
 ; Word 1 not 0: nothing can be written, and each save ends with a failure
@@ -750,6 +751,26 @@ fn main -> i64 !os
       if eq a 32
         ; E 32 0 agent: the agent whose question waits for the user (its id in the harness), 0 for none
         v = call agx_pending
+      end
+      if eq a 33
+        ; E 33 what value: the bridge to an online AI service (ai/bridge.p): 0 the service chosen, 1 its state (1 a message
+        ; waits for Allow, 2 allowed), 2 how long the chosen service's key is, 3 how long its model's name is. Sending is not
+        ; in the simulator: an allowed message stays allowed
+        if eq bb 0
+          v = call bridge_service
+        end
+        if eq bb 1
+          v = call bridge_state
+        end
+        if eq bb 2
+          vd = call bridge_service
+          v = call bridge_key_len vd
+        end
+        if eq bb 3
+          vd = call bridge_service
+          nb = static SBRN
+          v = call bridge_model vd nb
+        end
       end
       if lt a 8
         f = a

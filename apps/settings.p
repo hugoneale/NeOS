@@ -415,6 +415,12 @@ fn set_bridge win:i64 cx:i64 ry:i64 cw:i64
   grow(cx, ry, cw, AT_ST_BR_KEY, d)
   dots = static STMP
   pl = imin(as_get(win, SS_BK), 22)
+  if has != 0
+    ; a key that is there shows as dots, and not how long it is
+    if as_get(win, SS_FIELD) != 4
+      pl = 12
+    end
+  end
   for q 0 pl
     dots[q] = 137
   end

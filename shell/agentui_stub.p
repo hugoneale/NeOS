@@ -215,22 +215,6 @@ endfn
 fn agc_marks -> i64
   ret 0
 endfn
-; the compiler as a program and the transfer drive (shell/pcrun.p, shell/xfer.p) are in the NeOS image only
-fn pcx_ask src:i64 out:i64 fresh:i64 -> i64
-  ret 2
-endfn
-fn pcx_result o:buf -> i64
-  ret -2
-endfn
-fn pcx_bytes -> i64
-  ret 0
-endfn
-fn xf_ask kind:i64 ino:i64 -> i64
-  ret 2
-endfn
-fn xf_result -> i64
-  ret -2
-endfn
 ; the bridge to an online AI service (ai/bridge.p) is not in a build without the agents
 fn bridge_service -> i64
   ret 0
@@ -271,4 +255,20 @@ fn bridge_unpack src:buf -> i64
 endfn
 fn bridge_dirty -> i64
   ret 0
+endfn
+; the compiler as a program and the transfer drive (shell/pcrun.p, shell/xfer.p) are in the NeOS image only
+fn pcx_ask src:i64 out:i64 fresh:i64 -> i64
+  ret 2
+endfn
+fn pcx_result o:buf -> i64
+  ret -2
+endfn
+fn pcx_bytes -> i64
+  ret 0
+endfn
+fn xf_ask kind:i64 ino:i64 -> i64
+  ret 2
+endfn
+fn xf_result -> i64
+  ret -2
 endfn

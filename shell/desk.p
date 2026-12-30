@@ -238,6 +238,9 @@ fn note_kind k:i64 -> i64
     if agx_pending() != 0
       ret 1
     end
+    if bridge_state() == 1
+      ret 1
+    end
   end
   if k == 1
     if dv_state() == DV_COMPARE
@@ -326,6 +329,18 @@ fn note_open k:i64
   if k == 7
     sys_set(SYS_SNAPBACK, 0)
     ret
+  end
+  if k == 0
+    if agx_pending() == 0
+      ; a message for the online AI service waits for Allow: it is read in the Task Manager, which turns to it by itself
+      id = wm_find(A_TASK)
+      if id == 0
+        id = wm_open(A_TASK)
+      else
+        wm_restore(id)
+      end
+      ret
+    end
   end
   a = A_RES
   if k == 0
