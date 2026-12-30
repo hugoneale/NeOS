@@ -14,6 +14,7 @@ python3 kernel/gen_roots.py > build/rootsgen.p 2>/dev/null
 python3 kernel/gen_tlstest.py > build/tlsvec.p
 python3 tools/mkchime.py > build/chimegen.p
 python3 kernel/gen_smp.py > build/smpgen.p
+python3 kernel/gen_hv.py > build/hvgen.p          # the hypervisor's world-switch stub and its test guests
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p

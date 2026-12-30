@@ -57,6 +57,9 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
+    # the hypervisor (docs/TWIN.md) is not in this image yet: nothing here starts a guest. kernel/hv_none.p answers its two vectors
+    hv.p) KP="$KP kernel/hv_none.p kernel/hvn_none.p" ;;
+    build/hvgen.p|hvdev.p|hvpci.p|hvnet.p|hvlinux.p) ;;
     # the network is a service (svc/net.p): its driver and stack are not in this image, only the client (netcli.p)
     # so are the disk controllers (svc/disk.p); the kernel keeps the block table, IDE, and the client (blkcli.p). The three
     # drivers stay in the image for a kernel that has stopped and has one sector to write (blk_emergency), and run only then

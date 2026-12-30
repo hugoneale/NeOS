@@ -40,6 +40,9 @@ jobs:
           - {name: speed, run: "python3 tests/test_latency.py"}
           - {name: rules, run: "python3 tests/test_rules.py"}
           - {name: services, run: "tools/build.sh && python3 tests/test_net.py && python3 tests/test_services.py && python3 tests/test_os_services.py"}
+          - {name: twin, run: "tools/build.sh && python3 tests/test_hv.py"}
+          # an unchanged Ubuntu kernel as a guest of NeOS; the kernel and busybox come from apt and are not kept in the repository
+          - {name: twin-linux, run: "tools/build.sh && python3 tests/test_twin_linux.py --must"}
           - {name: modules, run: "tools/build.sh && python3 tests/test_modules.py && python3 tests/test_os_modules.py"}
           - {name: reports, run: "python3 tests/test_reports.py"}
           # release 7: manifests, circuits, the router's 50 requests and the usage log in the harness; then circuits in the booted
