@@ -81,9 +81,7 @@ short list of special registers a kernel sets at start-up (`hv_msr_quiet`), whil
 where the processor does not keep an unpaged guest apart (below), it takes every write to CR0 itself and carries it out for the
 guest unless it would switch paging off (`hv_x_cr0`).
 
-**The hypervisor is linked into the desktop image, but nothing there calls it yet.** Unused functions are dropped when the
-image is built, so what stays today is its two interrupt gates, about 2 KB. The calls a program uses to start a guest (T6)
-bring the rest in. The installer carries `kernel/hv_none.p` in its place.
+**The hypervisor is in the desktop image** (about 74 KB of it), reached only through the system calls below. The installer carries `kernel/hv_none.p` in its place.
 
 ### A drive for the guest (T5, first half)
 
@@ -104,8 +102,9 @@ interrupt; past the end and read-only refused and the drive unchanged; no drive 
 `tests/test_twin_linux.py`: it finds the drive, opens the ext4 file system on it, reads a line and 3 MB of random bytes whose
 checksum matches, writes a file and closes the file system cleanly; NeOS then finds Linux's line on the drive.
 
-**The drive is memory so far**, handed over by the boot loader in the test. A file on the sealed drive as the guest's disk, so
-that what the guest writes is kept, is the next piece; the install pipeline's question to Hugo goes in front of `hv_disk_give`.
+**In the tests the drive is memory**, handed over by the boot loader. `hv_disk_src` takes a file on the sealed drive instead, so
+that what the guest writes is kept; that path is used by the calls below and has no test of its own yet. The install pipeline's
+question to Hugo goes in front of both.
 
 ### A network card for the guest, to NeOS only (T5, second part)
 
@@ -136,13 +135,33 @@ The link needs NeOS's own network to be up, because NeOS's stack knows one adapt
 is the one built into the test kernel: on the desktop the stack is a service outside the kernel and the hypervisor is not in
 that image yet.
 
+### What a program may ask (T6, the kernel's half)
+
+`kernel/hvcall.p`: system calls 48 to 52 for a program started with the new right `tw`, "may run a guest" (bit 65536 in
+`prog/PROGS`, `tools/mkpkg.py`, `kernel/pkg.p`). No program has that right yet, so nothing on the desktop can start a guest.
+
+| Call | |
+|---|---|
+| 48 `twin_open(megabytes)` | start Linux from `/home/neo/Linux/vmlinuz`, with `initrd` as its RAM disk and `disk.img` as its drive when those files are there. What Linux writes to the drive is kept in that file |
+| 49 `twin_read(ptr, len)` | what the guest wrote on its console since the last call |
+| 50 `twin_write(ptr, len)` | type to the guest |
+| 51 `twin_stat(what)` | starting, running, ended and how, or why it could not start |
+| 52 `twin_close()` | end the guest |
+
+One guest of a program at a time, 64 MiB to 1 GiB. It runs in a kernel thread and ends when the program that asked for it is
+gone. It gets no network card. For that, the loader and the drive read from **sources** (`kernel/hvsrc.p`): a run of memory, as
+in the tests, or an open file.
+
+**Not checked yet beyond building:** these calls have no test, because no program uses them. The window that does is next,
+and its test starts Linux from files on NeOS's drive. Until then, treat this part as written, not proven.
+
 ## What is not built
 
 Honest list, in the order it will be built. A step is done when its check passes.
 
 | # | Step | Check |
 |---|---|---|
-| T5 | The rest of it: the guest's drive kept in a file on the sealed drive; the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
+| T5 | The rest of it: a test for the guest's drive kept in a file on the sealed drive; the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |

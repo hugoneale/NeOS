@@ -110,6 +110,8 @@ hvpci.p
 hvnet.p
 hvnic.p
 hvlinux.p
+hvcall.p
+ktesthvl.p
 ktesthv.p
 build/aml.p
 build/battery.p

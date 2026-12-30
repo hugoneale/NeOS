@@ -531,6 +531,13 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
     r = call usrv_ask pid nr a1 a3 0
     ret r
   end
+  if uge nr 48
+    ; a guest of the hypervisor (kernel/hvcall.p)
+    if ule nr 53
+      r = call hvc_call pid nr f dat
+      ret r
+    end
+  end
   if uge nr SYS_LNEW
     r = call umsg_call pid nr f
     ret r
