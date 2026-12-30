@@ -118,8 +118,9 @@ check(r['shuf'] == 1, 'S turns on playing in any order')
 # ------------------------------------------------------------------ Video
 film = ff('f.mpg', ['-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=25:duration=4'] + tone(440, 4) + ['-c:v', 'mpeg1video', '-b:v', '150k', '-c:a', 'mp2', '-b:a', '32k', '-ar', '22050', '-ac', '1', '-f', 'mpeg'])
 silent = ff('g.m1v', ['-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25:duration=2', '-c:v', 'mpeg1video', '-b:v', '100k', '-f', 'mpeg1video'])
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(TMP, 'f.mpg'), '-vf', 'scale=638:479:flags=bilinear', os.path.join(TMP, 'fr%03d.png')], check=True)
-def frame(k): return np.asarray(Image.open(os.path.join(TMP, 'fr%03d.png' % (k + 1))).convert('RGB'), dtype=np.int16)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(TMP, 'f.mpg'), os.path.join(TMP, 'fr%03d.png')], check=True)
+# pictures are compared at a quarter of their dots: the desktop paints the film larger dot by dot, which moves its edges a little
+def frame(k): return np.asarray(Image.open(os.path.join(TMP, 'fr%03d.png' % (k + 1))).convert('RGB').resize((160, 120), Image.BOX), dtype=np.int16)
 VST, VN, VSEL, VSND, VPOS, VMS, VPW, VPH, VZ, VERR, VSHOWN, VPIC, VW, VH, VHASSND, VDROP = 0, 3, 4, 7, 38, 39, 17, 18, 19, 22, 27, 28, 31, 32, 35, 36
 s = term(['mkdir Videos', 'echo x > Videos/trial.mpg', 'echo x > Videos/silent.m1v', 'echo x > Videos/broken.mpg'])
 s.put(23, film).put(24, silent)
@@ -139,23 +140,27 @@ r, fr = s.go('build/media-video-')
 check(r['n'] == 3 and r['st0'] == 0, 'Video lists the three films of the folder')
 check(r['st1'] == 1 and r['w'] == 320 and r['h'] == 240 and r['hassnd'] == 1 and r['ms'] is not None, 'Enter plays one: 320 x 240, with sound, about four seconds long (%s tenths)' % r['ms'])
 check(r['shown1'] is not None and r['pos1'] is not None and abs(r['shown1'] - r['pos1'] * 2.5) <= 4, 'it shows the pictures in step with its clock: %s pictures after %s tenths of a second' % (r['shown1'], r['pos1']))
+def on_screen(shot_, pw, ph, ks):
+    """how far the film's place on the screen is from the nearest of the pictures ks, and which that is. The window is drawn about
+    190, 140 from the corner of the screen, its title bar is 44 high and the place for the picture 818 x 484; the film goes over at
+    its own size and the desktop paints it larger, in the middle"""
+    a = np.asarray(shot_, dtype=np.int16); z = min(818 * 100 // pw, 484 * 100 // ph); dw, dh = pw * z // 100, ph * z // 100
+    best = (999.0, -1)
+    for dx in range(-3, 4):
+        for dy in range(-3, 4):
+            x0, y0 = 191 + (818 - dw) // 2 + dx, 184 + (484 - dh) // 2 + dy
+            got = np.asarray(Image.fromarray(a[y0:y0 + dh, x0:x0 + dw].astype(np.uint8)).resize((160, 120), Image.BOX), dtype=np.int16)
+            best = min(best, min((float(np.abs(got - frame(k)).mean()), k) for k in ks))
+    return best
 ok, how = False, ''
-if r['pw'] and r['ph'] and r['z'] and len(fr) >= 2:
-    a = np.asarray(fr[1], dtype=np.int16); pw, ph, z = r['pw'], r['ph'], r['z']
-    # the window is drawn 190, 140 from the corner of the screen, its title bar is 44 high, the place for the picture 818 x 484
-    dw, dh = pw * z // 100, ph * z // 100
-    x0, y0 = 190 + 1 + (818 - dw) // 2, 140 + 44 + (484 - dh) // 2
-    got = np.asarray(Image.fromarray(a[y0:y0 + dh, x0:x0 + dw].astype(np.uint8)).resize((638, 479), Image.BILINEAR), dtype=np.int16)
+if r['pw'] and r['ph'] and len(fr) >= 2:
     k0 = (r['pos1'] or 0) * 25 // 10
-    best = min((np.abs(got - frame(k)).mean(), k) for k in range(max(k0 - 5, 0), min(k0 + 5, 99)))
-    ok, how = best[0] < 6, 'picture %d of the film, %.1f of 255 apart on average' % (best[1], best[0])
+    best = on_screen(fr[1], r['pw'], r['ph'], range(max(k0 - 5, 0), min(k0 + 5, 99)))
+    ok, how = best[0] < 4, 'picture %d of the film, %.1f of 255 apart on average' % (best[1], best[0])
 check(ok, 'what is on the screen is the picture ffmpeg makes of that moment (%s)' % how)
+check(r['pw'] == 320 and r['ph'] == 240, 'the film goes to the desktop at its own size, 320 x 240, and is painted larger there')
 check(r['st2'] == 2 and r['shown2a'] is not None and r['shown2a'] == r['shown2b'], 'Space pauses: no more pictures (%s)' % r['shown2a'])
-ok = False
-if len(fr) >= 3 and r['pw']:
-    a = np.asarray(fr[2], dtype=np.int16)
-    got = np.asarray(Image.fromarray(a[y0:y0 + dh, x0:x0 + dw].astype(np.uint8)).resize((638, 479), Image.BILINEAR), dtype=np.int16)
-    ok = np.abs(got - frame(0)).mean() < 6
+ok = len(fr) >= 3 and bool(r['pw']) and on_screen(fr[2], r['pw'], r['ph'], [0, 1, 2])[0] < 4
 check(ok and r['pos3'] is not None and r['pos3'] < 3, 'a jump back while paused shows the first picture at once')
 check(r['st4'] == 3 and r['pos4'] is not None, 'the film plays to its end and stops there (%s tenths)' % r['pos4'])
 check(r['drop'] is not None and r['drop'] <= 2, 'hardly a picture was left out for being late (%s)' % r['drop'])

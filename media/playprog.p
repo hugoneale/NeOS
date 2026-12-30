@@ -142,27 +142,3 @@ endfn
 fn md_rec_close
   r = md_rq(12, 0, 0)
 endfn
-
-; the picture goes to the desktop row by row (the right px), and the desktop paints it where the drawing list says
-fn md_pic_send w:i64 h:i64
-  src = static MVPIX
-  w = clamp(w, 1, 640)
-  h = clamp(h, 1, 480)
-  n = w * 4
-  for y 0 h
-    o = y * 2560
-    s = slice src o n
-    r = d_pic_put(o, s)
-  end
-endfn
-
-fn md_pic_draw ox:i64 oy:i64 z:i64 w:i64 h:i64
-  pl_put(17 | (z << 32), ox, oy, ((w * z / 100) << 16) | (h * z / 100), (w << 16) | h)
-endfn
-
-fn md_pic_lost -> i64
-  if env(145) == 0
-    ret 1
-  end
-  ret 0
-endfn

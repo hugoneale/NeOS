@@ -145,12 +145,22 @@ try:
             # ---- Video
             q.terminal(); q.typ('open video'); q.press('ret', settle=12)
             check(q.count(prog_mark('video')) == 1 and q.alive(), 'Video starts as a program of its own')
-            a = size(); q.press('ret', settle=3); p1 = shot('media-image-video'); time.sleep(2); p2 = shot('media-image-video2'); time.sleep(4); b = size()
+            # the emulated machine is some fifty times slower than a real one, and handing a picture to the desktop is what a program
+            # there is slowest at: the film is given the time it takes to open, and a picture a second is what it shows. The sound
+            # must come through whole all the same, and the pictures must be the film's and move
             def bars(p): return [int(((np.abs(p - np.array(c)).max(2)) < 48).sum()) for c in ((255, 0, 255), (0, 255, 255), (255, 255, 0), (0, 255, 0), (0, 0, 255))]
-            check(min(bars(p1)) > 3000, 'the film\'s colour bars are on the screen (%s dots of magenta, cyan, yellow, green, blue)' % bars(p1))
-            check(int((np.abs(p1 - p2).max(2) > 60).sum()) > 200, 'two seconds later the picture is another one')
-            k = tones(heard(a, b), 1500)
-            check(k >= 12, 'the film\'s sound is heard: 1500 Hz for %.1f s of the %.1f that passed' % (k / 4, (b - a) / 44100))
+            a = size(); t0 = time.time(); q.press('ret', settle=2); p1 = shot('media-image-video')
+            while min(bars(p1)) <= 3000 and time.time() - t0 < 60:
+                time.sleep(2); p1 = shot('media-image-video')
+            t1 = time.time() - t0
+            check(min(bars(p1)) > 3000, 'the film\'s colour bars are on the screen after %.0f s (%s dots of magenta, cyan, yellow, green, blue)' % (t1, bars(p1)))
+            moved = 0
+            while time.time() - t0 < t1 + 30:
+                time.sleep(2); p2 = shot('media-image-video2'); moved = int((np.abs(p1 - p2).max(2) > 60).sum())
+                if moved > 200: break
+            check(moved > 200, 'a little later the picture is another one (%d dots differ)' % moved)
+            b = size(); k = tones(heard(a, b), 1500)
+            check(k >= 20, 'the film\'s sound is heard: 1500 Hz for %.1f s of its 7, in the %.1f that passed' % (k / 4, (b - a) / 44100))
             check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'the system is still up')
         finally:
             open('build/media-image-boot.log', 'w').write(q.dbg()); q.close()

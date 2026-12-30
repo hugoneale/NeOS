@@ -43,6 +43,14 @@ const VID_T10 38     ; the place and the length in tenths of a second
 const VID_MS10 39
 const VID_PULLS 40    ; how often the file was read from, when the film was open and now
 const VID_PULLS2 41
+const VID_SLOT 42     ; the film's place in the desktop's sheet of pictures (pix_new), 0 none
+const VID_SLW 43      ; and its size
+const VID_SLH 44
+const VID_DET 45      ; how often the picture's size is halved before it goes to the desktop: 0, or 1 or 2 on a machine too slow
+const VID_BAD 46      ; turns in a row in which pictures were left out, and turns in a row without
+const VID_GOOD 47
+const VID_OLD 48      ; the place the film had before its size changed: given back once a drawing has gone out since (VID_OLDD), so that none names it any more
+const VID_OLDD 49
 static VID_LIST 2048
 static VID_ALL 16384
 static VID_B 256
@@ -136,7 +144,7 @@ fn vid_stop win:i64
   end
   as_set(win, VID_ST, 0)
   as_set(win, VID_INO, 0)
-  as_set(win, VID_PIC, 0)
+  vid_unslot(win)
   vid_scan(win)
 endfn
 
@@ -200,6 +208,9 @@ fn vid_play win:i64 ino:i64 -> i64
   as_set(win, VID_POS, 0)
   as_set(win, VID_SHOWN, 0)
   as_set(win, VID_DROP, 0)
+  as_set(win, VID_DET, 0)
+  as_set(win, VID_BAD, 0)
+  as_set(win, VID_GOOD, 0)
   ; until the window has been drawn and says how much room there is: as large as the desktop's store
   as_set(win, VID_PW, 0)
   vid_fit(win, 640, 480)
@@ -310,8 +321,9 @@ fn vid_feed win:i64
   as_set(win, VID_OFF, off)
 endfn
 
-; the size the picture is handed over at, for a place of aw x ah dots: as large as fits, in the film's shape, and no larger
-; than the desktop's store (640 x 480): beyond that the desktop makes it larger
+; the size the picture is handed over at, for a place of aw x ah dots. The film's own size when that fits the place: the desktop
+; makes it larger as it paints (VID_Z percent), and the fewer dots go over, the less a program asks of the desktop for each
+; picture. A film larger than the place, or than 640 x 480, is made smaller here
 fn vid_fit win:i64 aw:i64 ah:i64
   dw = imax(mv_get(MV_DW), 1)
   dh = imax(mv_get(MV_DH), 1)
@@ -323,15 +335,35 @@ fn vid_fit win:i64 aw:i64 ah:i64
   end
   fw = imax(fw, 16)
   fh = imax(fh, 16)
-  z = 100
-  if fw > 640
-    z = (fw * 100 + 639) / 640
+  pw = fw
+  ph = fh
+  if dw < fw
+    pw = dw
+    ph = dh
   end
-  if fh * 100 > 480 * z
-    z = (fh * 100 + 479) / 480
+  if pw > 640
+    ph = ph * 640 / pw
+    pw = 640
   end
-  pw = clamp(fw * 100 / z, 1, 640)
-  ph = clamp(fh * 100 / z, 1, 480)
+  if ph > 480
+    pw = pw * 480 / ph
+    ph = 480
+  end
+  det = as_get(win, VID_DET)
+  pw = pw >> det
+  ph = ph >> det
+  ; the desktop paints a picture at up to eight times its size
+  if pw * 8 < fw
+    ph = imax(ph, 1) * ((fw + 7) / 8) / imax(pw, 1)
+    pw = (fw + 7) / 8
+  end
+  if ph * 8 < fh
+    pw = imax(pw, 1) * ((fh + 7) / 8) / imax(ph, 1)
+    ph = (fh + 7) / 8
+  end
+  pw = clamp(pw, 16, 640)
+  ph = clamp(ph, 12, 480)
+  z = clamp(fw * 100 / pw, 1, 800)
   if as_get(win, VID_FORCE) == 0
     if pw != as_get(win, VID_PW)
       as_set(win, VID_FORCE, 2)
@@ -345,15 +377,89 @@ fn vid_fit win:i64 aw:i64 ah:i64
   as_set(win, VID_Z, z)
 endfn
 
+; give the film's places in the desktop's sheet back
+fn vid_unslot win:i64
+  sl = as_get(win, VID_SLOT)
+  if sl != 0
+    pix_free(sl)
+  end
+  sl = as_get(win, VID_OLD)
+  if sl != 0
+    pix_free(sl)
+  end
+  as_set(win, VID_SLOT, 0)
+  as_set(win, VID_OLD, 0)
+  as_set(win, VID_PIC, 0)
+endfn
+
+; the picture the decoder holds goes to the desktop. When its size has changed it goes into a new place, and the window shows
+; the old one until the new one is whole
 fn vid_show win:i64
   pw = as_get(win, VID_PW)
   if pw == 0
     ret
   end
   ph = as_get(win, VID_PH)
-  smooth = 1
-  mpg_show(pw, ph, smooth)
-  md_pic_send(pw, ph)
+  sl = as_get(win, VID_SLOT)
+  fresh = 1
+  if sl != 0
+    if as_get(win, VID_SLW) == pw
+      if as_get(win, VID_SLH) == ph
+        fresh = 0
+      end
+    end
+  end
+  if fresh != 0
+    sl = pix_new(win, pw, ph)
+    if sl == 0
+      vid_unslot(win)
+      sl = pix_new(win, pw, ph)
+      if sl == 0
+        ret
+      end
+    end
+  end
+  mpg_show(pw, ph, 1)
+  src = static MVPIX
+  im = static VIMG
+  base = pix_at(sl)
+  for y 0 ph
+    o = y * 640
+    d = base + y * PIX_W
+    for x 0 pw
+      im.u32[d + x] = src.u32[o + x]
+    end
+  end
+  ; a picture is many requests to the desktop, and on a slow machine they take longer than the sound that is waiting lasts:
+  ; it goes over a few rows at a time, and the sound is fed in between
+  rows = imax(4032 / pw, 2)
+  feed = 0
+  if as_get(win, VID_ST) == 1
+    feed = as_get(win, VID_SND)
+  end
+  y = 0
+  while y < ph
+    y1 = imin(y + rows, ph)
+    pix_touch(sl, y, y1)
+    y = y1
+    if feed != 0
+      if y < ph
+        md_out_poll()
+        vid_feed(win)
+      end
+    end
+  end
+  if fresh != 0
+    old = as_get(win, VID_OLD)
+    if old != 0
+      pix_free(old)
+    end
+    as_set(win, VID_OLD, as_get(win, VID_SLOT))
+    as_set(win, VID_OLDD, 0)
+    as_set(win, VID_SLOT, sl)
+    as_set(win, VID_SLW, pw)
+    as_set(win, VID_SLH, ph)
+  end
   as_set(win, VID_PIC, 1)
 endfn
 
@@ -362,7 +468,10 @@ fn vid_pictures win:i64 clk:i64
   fd = imax(mv_get(MV_FPSD), 1)
   fn2 = imax(mv_get(MV_FPSN), 1)
   one = imax(1000 * fd / fn2, 1)
-  for turn 0 6
+  left = 0
+  ; up to thirty pictures a turn are worked out and left out to catch up with the clock: a machine that is slow at showing them
+  ; would otherwise fall further and further behind the sound
+  for turn 0 30
     if as_get(win, VID_READY) == 0
       if as_get(win, VID_VEOF) != 0
         break
@@ -390,7 +499,7 @@ fn vid_pictures win:i64 clk:i64
     as_set(win, VID_READY, 0)
     late = 0
     if due + one <= clk
-      if turn < 5
+      if turn < 29
         if force != 1
           late = 1
         end
@@ -398,6 +507,7 @@ fn vid_pictures win:i64 clk:i64
     end
     if late != 0
       as_set(win, VID_DROP, as_get(win, VID_DROP) + 1)
+      left += 1
     else
       as_set(win, VID_FORCE, 0)
       vid_show(win)
@@ -405,10 +515,43 @@ fn vid_pictures win:i64 clk:i64
       break
     end
   end
+  ; a machine that cannot keep up leaves pictures out turn after turn: then they go to the desktop at half the size, and at a
+  ; quarter if that is not enough, which is what takes the time. After a long while without a picture left out, back up a step
+  if left >= 3
+    as_set(win, VID_GOOD, 0)
+    bad = as_get(win, VID_BAD) + 1
+    if bad >= 2
+      bad = 0
+      if as_get(win, VID_DET) < 2
+        as_set(win, VID_DET, as_get(win, VID_DET) + 1)
+        as_set(win, VID_PW, 0)
+      end
+    end
+    as_set(win, VID_BAD, bad)
+  end
+  if left == 0
+    as_set(win, VID_BAD, 0)
+    good = as_get(win, VID_GOOD) + 1
+    if good >= 600
+      good = 0
+      if as_get(win, VID_DET) > 0
+        as_set(win, VID_DET, as_get(win, VID_DET) - 1)
+        as_set(win, VID_PW, 0)
+      end
+    end
+    as_set(win, VID_GOOD, good)
+  end
 endfn
 
 fn vid_tick win:i64
   st = as_get(win, VID_ST)
+  old = as_get(win, VID_OLD)
+  if old != 0
+    if as_get(win, VID_OLDD) != 0
+      pix_free(old)
+      as_set(win, VID_OLD, 0)
+    end
+  end
   if st == 0
     age = as_get(win, VID_AGE) + 1
     if age >= 60
@@ -421,7 +564,7 @@ fn vid_tick win:i64
   if md_mine(win) == 0
     as_set(win, VID_ST, 0)
     as_set(win, VID_INO, 0)
-    as_set(win, VID_PIC, 0)
+    vid_unslot(win)
     ret
   end
   if as_get(win, VID_SND) != 0
@@ -476,6 +619,7 @@ fn vid_tick win:i64
 endfn
 
 fn vid_leave win:i64
+  vid_unslot(win)
   if md_mine(win) != 0
     md_out_close()
   end
@@ -609,16 +753,15 @@ fn vid_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ah = h - TITLEH - 92
   rrect(ax, ay, aw, ah, pk(0, 0x000000, 256))
   vid_fit(win, aw, ah)
-  if md_pic_lost() != 0
-    if as_get(win, VID_FORCE) == 0
-      as_set(win, VID_FORCE, 2)
-    end
-  end
+  as_set(win, VID_OLDD, 1)
   if as_get(win, VID_PIC) != 0
-    pw = as_get(win, VID_PW)
-    ph = as_get(win, VID_PH)
-    z = as_get(win, VID_Z)
-    md_pic_draw(ax + (aw - pw * z / 100) / 2, ay + (ah - ph * z / 100) / 2, z, pw, ph)
+    ; the slot as it is, which after the window changed its size is the old one for a moment
+    pw = as_get(win, VID_SLW)
+    ph = as_get(win, VID_SLH)
+    z = clamp(imin(aw * 100 / pw, ah * 100 / ph), 1, 800)
+    bw2 = pw * z / 100
+    bh2 = ph * z / 100
+    pix_draw(as_get(win, VID_SLOT), ax + (aw - bw2) / 2, ay + (ah - bh2) / 2, (bw2 << 16) | bh2, 0, z)
   end
   hit(2, ax, ay, aw, ah)
   ; ---- where in the film

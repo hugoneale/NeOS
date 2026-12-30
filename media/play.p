@@ -33,6 +33,8 @@ const MD_RGIVEN 22
 const MD_RCH 23
 const MD_RPH 24
 const MD_PULLS 25     ; how often the file was read from
+const MD_WOFF 26      ; what each of the film's two windows holds: where in the file + 1 (26, 27) and how much (28, 29)
+const MD_WN 28
 static MDS 256
 ; a message for the service: the word 9, then frames
 static MDM 512
@@ -55,6 +57,8 @@ fn md_src win:i64 ino:i64 film:i64
   md_set(MD_SIZE, afs_size(ino))
   md_set(MD_FILM, film)
   md_set(MD_OWNER, win + 1)
+  md_set(MD_WOFF, 0)
+  md_set(MD_WOFF + 1, 0)
 endfn
 
 ; 1 while the decoders hold this window's file
@@ -95,9 +99,25 @@ fn snd_pull off:i64 -> i64
   ret md_pull(off, d, 0)
 endfn
 
+; a film has two windows on its file. Opening a short film asks for the same piece through both (its start, and its end for the
+; length): the second is copied from the first, which costs a program far less than asking the desktop for the file again
 fn mpg_pull off:i64 w:i64 -> i64
   d = static MVIN
-  ret md_pull(off, d, w * 131072)
+  o = 1 - w
+  n = 0
+  if md_get(MD_WOFF + o) == off + 1
+    n = md_get(MD_WN + o)
+    a = o * 16384
+    b = w * 16384
+    for i 0 16384
+      d.u64[b + i] = d.u64[a + i]
+    end
+  else
+    n = md_pull(off, d, w * 131072)
+  end
+  md_set(MD_WOFF + w, off + 1)
+  md_set(MD_WN + w, n)
+  ret n
 endfn
 
 ; ---------------------------------------------------------------- the sound service, when there is none: media/playprog.p has the real ones
@@ -196,7 +216,8 @@ fn md_out_poll
     if md_dev_state() == 0
       hd = clamp(md_get(MD_DHEARD) - md_get(MD_BASE), 0, sent)
       md_set(MD_HEARD, hd)
-      md_set(MD_ROOM, clamp(rate / 2 - (sent - hd), 0, md_get(MD_DROOM)))
+      ; up to a second ahead, so that a slow turn of the app does not leave the card without sound
+      md_set(MD_ROOM, clamp(rate - (sent - hd), 0, md_get(MD_DROOM)))
       ret
     end
     ; the service is gone: go on by the clock from where the sound was
@@ -405,31 +426,4 @@ fn md_rec_take dst:buf most:i64 -> i64
 endfn
 
 fn md_rec_close
-endfn
-
-; ---------------------------------------------------------------- the picture of a film (media/mpg.p leaves it in MVPIX)
-; hand the picture of w x h dots to the desktop. Here, inside the desktop, that is a copy into its picture store
-fn md_pic_send w:i64 h:i64
-  src = static MVPIX
-  im = static VIMG
-  w = clamp(w, 1, 640)
-  h = clamp(h, 1, 480)
-  for y 0 h
-    o = y * 640
-    for x 0 w
-      im.u32[o + x] = src.u32[o + x]
-    end
-  end
-  vs = static VSER
-  vs.u64[0] = vs.u64[0] + 1
-endfn
-
-; paint the picture that was handed over, w x h dots, with its corner at ox oy, at z percent
-fn md_pic_draw ox:i64 oy:i64 z:i64 w:i64 h:i64
-  view_blit(ox, oy, z, (ox << 32) | oy, ((w * z / 100) << 32) | (h * z / 100), (w << 16) | h)
-endfn
-
-; 1 when another window has put its picture into the desktop's store since: hand it over again
-fn md_pic_lost -> i64
-  ret 0
 endfn
