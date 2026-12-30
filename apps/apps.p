@@ -384,7 +384,10 @@ endfn
 fn app_open_file a:i64 ino:i64
   id = wm_find(a)
   if id == 0
+    ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
+    tr_hush(1)
     id = wm_open(a)
+    tr_hush(0)
   else
     wm_restore(id)
   end
@@ -393,6 +396,7 @@ fn app_open_file a:i64 ino:i64
   end
   wm_raise(id)
   apps_load(id, a, ino)
+  tr_step(1, a, ino)
 endfn
 
 fn apps_load win:i64 a:i64 ino:i64

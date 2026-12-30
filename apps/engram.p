@@ -462,6 +462,7 @@ fn eg_wipe -> i64
   n = atext(AT_EG_HEAD)
   afs_put(f, b, n)
   hb_wipe()
+  tr_wipe()
   ret c
 endfn
 

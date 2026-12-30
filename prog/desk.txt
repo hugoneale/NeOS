@@ -175,3 +175,6 @@ agst_forget     agst_forget       ag                        -> v
 agst_state      agst_state        ag                        -> i
 agst_kept       agst_kept         ag                        -> i
 agst_usage_tail agst_usage_tail   ag     o i                -> i
+# a file the program saved is a step of the user's work, kept only when they asked for that (apps/traces.p): the file must lie in
+# what the program was given, and the app is the one whose window asks
+d_tr_saved      ud_tr_saved       fw     w n                -> v

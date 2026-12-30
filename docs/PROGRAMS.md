@@ -86,8 +86,8 @@ nothing else stops.
 | 2 | `sys_set(i<64, i)` | system |
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
-| 5 | `d_gget(i<64)` | none |
-| 6 | `app_name(i<21, o)` | none |
+| 5 | `d_gget(i<64)`, only reads | none |
+| 6 | `app_name(i<21, o)`, only reads | none |
 | 7 | `d_vn_part(i<2148, o)` | read files |
 | 8 | `d_vset(n, i, i)` | change files |
 | 9 | `vfs_make(n, s, i)` | change files |
@@ -102,9 +102,9 @@ nothing else stops.
 | 18 | `vfs_touch(n)` | change files |
 | 19 | `vfs_move(n, n, s)` | change files |
 | 20 | `vfs_copy(n, n, s)` | change files |
-| 21 | `d_wget(i<16, i<16)` | system |
+| 21 | `d_wget(i<16, i<16)`, only reads | system |
 | 22 | `d_wm_close(i<16)` | system |
-| 23 | `wm_find(i<21)` | open apps |
+| 23 | `wm_find(i<21)`, only reads | open apps |
 | 24 | `wm_open(i<21)` | open apps |
 | 25 | `wm_raise(i<16)` | open apps |
 | 26 | `wm_restore(i<16)` | open apps |
@@ -112,31 +112,31 @@ nothing else stops.
 | 28 | `launch(i<21)` | open apps |
 | 29 | `d_clip_set(i<16384, s)` | none |
 | 30 | `d_clip_get(i<16384, o)` | none |
-| 31 | `d_as_peek(i<16, i<128)` | system |
-| 32 | `agx_have()` | agents |
+| 31 | `d_as_peek(i<16, i<128)`, only reads | system |
+| 32 | `agx_have()`, only reads | agents or see the agents |
 | 33 | `agx_ask_default(i<5)` | agents |
-| 34 | `agx_thinking()` | agents |
-| 35 | `agx_how()` | agents |
-| 36 | `agx_chosen(o)` | agents |
-| 37 | `agx_chosen_arg()` | agents |
-| 38 | `agx_by_model()` | agents |
-| 39 | `agx_by_script()` | agents |
-| 40 | `agx_count()` | agents |
-| 41 | `agx_name(i<5, o)` | agents |
-| 42 | `agx_state(i<5)` | agents |
-| 43 | `agx_mandate(i<5)` | agents |
-| 44 | `agx_done(i<5)` | agents |
-| 45 | `agx_pending()` | agents |
+| 34 | `agx_thinking()`, only reads | agents or see the agents |
+| 35 | `agx_how()`, only reads | agents or see the agents |
+| 36 | `agx_chosen(o)`, only reads | agents or see the agents |
+| 37 | `agx_chosen_arg()`, only reads | agents or see the agents |
+| 38 | `agx_by_model()`, only reads | agents or see the agents |
+| 39 | `agx_by_script()`, only reads | agents or see the agents |
+| 40 | `agx_count()`, only reads | agents or see the agents |
+| 41 | `agx_name(i<5, o)`, only reads | agents or see the agents |
+| 42 | `agx_state(i<5)`, only reads | agents or see the agents |
+| 43 | `agx_mandate(i<5)`, only reads | agents or see the agents |
+| 44 | `agx_done(i<5)`, only reads | agents or see the agents |
+| 45 | `agx_pending()`, only reads | agents or see the agents |
 | 46 | `agx_approve(i<2)` | agents |
-| 47 | `agx_report(o, i)` | agents |
-| 48 | `agx_ledger()` | agents |
-| 49 | `agx_verify()` | agents |
+| 47 | `agx_report(o, i)` | agents or see the agents |
+| 48 | `agx_ledger()`, only reads | agents or see the agents |
+| 49 | `agx_verify()`, only reads | agents or see the agents |
 | 50 | `d_pic_put(i<1228800, s)` | show a picture |
 | 51 | `theme_set(i<8)` | change settings |
 | 52 | `theme_undo()` | change settings |
-| 53 | `theme_can_undo()` | none |
+| 53 | `theme_can_undo()`, only reads | none |
 | 54 | `mo_speed_set(i<13)` | change settings |
-| 55 | `d_acct_name(o)` | none |
+| 55 | `d_acct_name(o)`, only reads | none |
 | 56 | `acct_change(s, i<41, i<41)` | account and drive |
 | 57 | `acct_erase(s)` | account and drive |
 | 58 | `drive_pw_change(s, i<41, i<41)` | account and drive |
@@ -149,21 +149,88 @@ nothing else stops.
 | 65 | `ag_step(i<3)` | an agent's process |
 | 66 | `ag_tool(i, i, i)` | an agent's process |
 | 67 | `ag_end(i)` | an agent's process |
-| 68 | `d_lc_col(i<4, i, i)` | none |
+| 68 | `d_lc_col(i<4, i, i)`, only reads | none |
 | 69 | `d_lc_put(i<65, i)` | change settings |
-| 70 | `d_sysx(i<64)` | none |
-| 71 | `power_do(i<4)` | the system's commands |
-| 72 | `web_ask(s)` | the system's commands |
-| 73 | `web_code()` | the system's commands |
-| 74 | `web_text(o)` | the system's commands |
-| 75 | `ua_crash(i<16)` | the system's commands |
-| 76 | `agx_fault(i<5)` | the system's commands |
-| 77 | `agx_run(i<5)` | agents |
-| 78 | `agx_last()` | agents |
-| 79 | `agx_proc_last()` | agents |
-| 80 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
-| 81 | `d_app_names(o)` | none |
-| 82 | `d_wins(o)` | system |
+| 70 | `d_fop_busy()`, only reads | read files |
+| 71 | `d_fop_copy(n, n, s)` | change files |
+| 72 | `d_fop_move(i<8, n, n, s)` | change files |
+| 73 | `d_fop_delete(i<8, n)` | change files |
+| 74 | `d_sysx(i<64)`, only reads | none |
+| 75 | `power_do(i<4)` | the system's commands |
+| 76 | `web_ask(s)` | the system's commands |
+| 77 | `web_code()` | the system's commands |
+| 78 | `web_text(o)` | the system's commands |
+| 79 | `ua_crash(i<16)` | the system's commands |
+| 80 | `agx_fault(i<5)` | the system's commands |
+| 81 | `agx_run(i<5)` | agents |
+| 82 | `agx_last()`, only reads | agents or see the agents |
+| 83 | `agx_proc_last()`, only reads | agents or see the agents |
+| 84 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
+| 85 | `d_app_names(o)` | none |
+| 86 | `d_wins(o)` | system |
+| 87 | `d_many(s, o)` | none |
+| 88 | `d_text(i<512, o)`, only reads | none |
+| 89 | `pref_get(i<8)`, only reads | none |
+| 90 | `toggle_pref(i<8)` | change settings |
+| 91 | `settings_open(i<9)` | open apps |
+| 92 | `pn_net()`, only reads | none |
+| 93 | `rfx_get(i<6)`, only reads | none |
+| 94 | `pers_try(i<64, i)` | change settings |
+| 95 | `pers_named(i<16)` | change settings |
+| 96 | `lk_undo()` | change settings |
+| 97 | `lk_can_undo()`, only reads | none |
+| 98 | `d_tasks(o)` | system |
+| 99 | `dv_ready()`, only reads | looks, devices and chats |
+| 100 | `dv_state()`, only reads | looks, devices and chats |
+| 101 | `dv_code()`, only reads | looks, devices and chats |
+| 102 | `dv_why()`, only reads | looks, devices and chats |
+| 103 | `dv_left()`, only reads | looks, devices and chats |
+| 104 | `dv_found()`, only reads | looks, devices and chats |
+| 105 | `dv_found_name(i<8, o)`, only reads | looks, devices and chats |
+| 106 | `dv_me(o)`, only reads | looks, devices and chats |
+| 107 | `dv_count()`, only reads | looks, devices and chats |
+| 108 | `dv_at(i<8)`, only reads | looks, devices and chats |
+| 109 | `dv_name(i<8, o)`, only reads | looks, devices and chats |
+| 110 | `dv_get(i<8, i<12)`, only reads | looks, devices and chats |
+| 111 | `dv_offer()`, only reads | looks, devices and chats |
+| 112 | `dev_talk(i<8, o)` | looks, devices and chats |
+| 113 | `dv_show()` | looks, devices and chats |
+| 114 | `dv_look()` | looks, devices and chats |
+| 115 | `dv_stop()` | looks, devices and chats |
+| 116 | `dv_pair(i<8)` | looks, devices and chats |
+| 117 | `dv_answer(i<2)` | looks, devices and chats |
+| 118 | `dv_take(i<2)` | looks, devices and chats |
+| 119 | `dv_forget(i<8)` | looks, devices and chats |
+| 120 | `dv_allow(i<8, i<2)` | looks, devices and chats |
+| 121 | `dv_send_look(i<8)` | looks, devices and chats |
+| 122 | `dv_send(i<8, s)` | looks, devices and chats |
+| 123 | `agc_count()` | agents |
+| 124 | `agc_name(i<16, o)` | agents |
+| 125 | `agc_title(i<16, o)` | agents |
+| 126 | `agc_steps(i<16)` | agents |
+| 127 | `agc_step(i<16, i<16, i<4)` | agents |
+| 128 | `agc_step_tool(i<16, i<16, o)` | agents |
+| 129 | `agc_active()` | agents |
+| 130 | `agc_state()` | agents |
+| 131 | `agc_cursor()` | agents |
+| 132 | `agc_step_state(i<16)` | agents |
+| 133 | `agc_start(i<16)` | agents |
+| 134 | `agc_ask(s)` | agents |
+| 135 | `agc_asked()` | agents |
+| 136 | `agc_best()` | agents |
+| 137 | `agc_second()` | agents |
+| 138 | `agc_pick1(i<17)` | agents |
+| 139 | `agc_stop()` | agents |
+| 140 | `agc_report(o, i, i)` | agents |
+| 141 | `agc_report_len()` | agents |
+| 142 | `agc_jobs()` | agents |
+| 143 | `agc_routed(i<2)` | agents |
+| 144 | `agc_model_calls()` | agents |
+| 145 | `agst_forget()` | agents |
+| 146 | `agst_state()` | agents |
+| 147 | `agst_kept()` | agents |
+| 148 | `agst_usage_tail(o, i)` | agents |
+| 149 | `d_tr_saved(n)` | change files |
 
 ## Messages between programs
 
