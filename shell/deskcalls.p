@@ -186,8 +186,8 @@ endfn
 
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
 ; switches its commands are: end a service by a fault of its own (for testing), take a driver out or load it, tie the
-; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
-; and no other value
+; drive to the TPM or undo that, look for an update, take a snapshot of the files or have it put back at the next start, and clear what
+; an update, a snapshot or a fetch left once it has been read. Nothing else, and no other value
 const MAY_TERM 2048
 fn ud_sys_set pid:i64 k:i64 v:i64
   if k == SYS_SNDGO
@@ -231,6 +231,22 @@ fn ud_sys_set pid:i64 k:i64 v:i64
     if v == 1
       if cur < 10
         sys_set(k, 1)
+      end
+    end
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
+  ; the snapshot of the home folder (shell/persist.p): take one now (1), have it put back at the next start (2), call that off
+  ; (3); and 0 once the answer has been read
+  if k == SYS_SNAP
+    if v >= 1
+      if v <= 3
+        if cur < 10
+          sys_set(k, v)
+        end
       end
     end
     if v == 0
