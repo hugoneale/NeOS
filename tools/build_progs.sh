@@ -27,9 +27,10 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
-    python3 prog/gentexts.py $txt apps/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs $main
+    # raw:path among the sources is core P-Type already (an app's generated tables): taken as it is
+    python3 prog/gentexts.py $txt apps/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $(echo $srcs | sed 's/raw://g') $main
     { echo "target user"; cat $o.texts.p "$PL/lib/uw.p" build/prog/consts.p build/appreg.p
-      for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
+      for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do case $f in raw:*) cat ${f#raw:} ;; *) python3 "$PL/bin/p" op $f ;; esac; done
       cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op $main; } > $o.all.p
   fi
   python3 tools/prog_pick.py $o.all.p $o.one.p

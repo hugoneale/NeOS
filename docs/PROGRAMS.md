@@ -16,8 +16,12 @@ to hear that time has passed, and its sources. A program is built from the same 
 (`apps/<name>.p` on `apps/sdk.p`), followed by `prog/sdk.p`, which replaces what the desktop does itself (drawing, settings, files,
 other windows) by drawing-list entries and calls to the desktop, then `prog/rt.p` (the loop) and `prog/<name>.p` (`app_init`, `app_key`,
 `app_click`, `app_draw`, and if it wants them `app_tick`, `app_open`, `app_may_close`, `app_leave`, `app_unsaved`). Where two files
-define the same name the last one wins (`tools/prog_pick.py`). `tools/build_progs.sh` compiles it with `target user`; the image carries
-all programs packed and writes them to `/apps` at start-up when a file differs.
+define the same name the last one wins (`tools/prog_pick.py`). `tools/build_progs.sh` compiles it with `target user`; the system file carries
+all programs packed behind its code (`tools/addprogs.py`: code and programs share the room below the image's statics, and the build says how
+much is left) and writes them to `/apps` at start-up when a file differs.
+
+A new app is not listed in `prog/PROGS`: it has a folder in `pkg/`, and its line and its `app_init`, `app_key` and the others are made
+from that ([APPS.md](APPS.md), "Adding an app"). `prog/PROGS` holds the programs of the desktop's own apps.
 
 The strings of `apps/strings.txt` keep their numbers in every program, but a program carries only the text of the groups its sources name (a group
 is what stands before the first `_` or the number at the end), so count from one string to another only within a group.
@@ -69,11 +73,11 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 |---|---|---|
 | 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 1 | `d_ss_put(i<63, i)` | change settings |
-| 2 | `sys_set(i<32, i)` | system |
+| 2 | `sys_set(i<64, i)` | system |
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
 | 5 | `d_gget(i<64)` | none |
-| 6 | `app_name(i<21, o)` | none |
+| 6 | `app_name(i<NAPPS, o)` | none |
 | 7 | `d_vn_part(i<2148, o)` | read files |
 | 8 | `d_vset(n, i, i)` | change files |
 | 9 | `vfs_make(n, s, i)` | change files |
@@ -90,12 +94,12 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 | 20 | `vfs_copy(n, n, s)` | change files |
 | 21 | `d_wget(i<16, i<16)` | system |
 | 22 | `d_wm_close(i<16)` | system |
-| 23 | `wm_find(i<21)` | open apps |
-| 24 | `wm_open(i<21)` | open apps |
+| 23 | `wm_find(i<NAPPS)` | open apps |
+| 24 | `wm_open(i<NAPPS)` | open apps |
 | 25 | `wm_raise(i<16)` | open apps |
 | 26 | `wm_restore(i<16)` | open apps |
-| 27 | `app_open_file(i<21, n)` | open apps |
-| 28 | `launch(i<21)` | open apps |
+| 27 | `app_open_file(i<NAPPS, n)` | open apps |
+| 28 | `launch(i<NAPPS)` | open apps |
 | 29 | `d_clip_set(i<16384, s)` | none |
 | 30 | `d_clip_get(i<16384, o)` | none |
 | 31 | `d_as_peek(i<16, i<128)` | system |
@@ -135,6 +139,20 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 | 65 | `ag_step(i<3)` | an agent's process |
 | 66 | `ag_tool(i, i, i)` | an agent's process |
 | 67 | `ag_end(i)` | an agent's process |
+| 68 | `d_sysx(i<64)` | none |
+| 69 | `power_do(i<4)` | the system's commands |
+| 70 | `web_ask(s)` | the system's commands |
+| 71 | `web_code()` | the system's commands |
+| 72 | `web_text(o)` | the system's commands |
+| 73 | `ua_crash(i<16)` | the system's commands |
+| 74 | `agx_fault(i<5)` | the system's commands |
+| 75 | `agx_run(i<5)` | agents |
+| 76 | `agx_last()` | agents |
+| 77 | `agx_proc_last()` | agents |
+| 78 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
+| 79 | `d_app_names(o)` | none |
+| 80 | `d_wins(o)` | system |
+| 81 | `d_app_part(i<NAPPS, o)` | none |
 
 ## Messages between programs
 

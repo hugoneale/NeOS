@@ -21,13 +21,20 @@ An app.txt holds one `key value` a line:
   rights  what its program may ask of the desktop, as in prog/PROGS (- for none)
   folder  the part of the user's files its file rights hold for (- for none)
   tick    how often it hears that time has passed, in 30ths of a second (0 never)
-  uses    sources of the desktop it builds on, such as apps/files.p (optional)"""
-import os, re, sys
+  uses    other sources it builds on, compact P-Type, by their paths: the desktop's (apps/files.p) or shared by several apps
+          (media/mp3.p). In the simulator each is built in once (optional)
+  raw     the same in core P-Type, taken as they are: generated tables (optional)
+  gen     a command that makes files under build/ before anything is built, run from the top of the repository (optional)"""
+import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PKG = os.environ.get('NEOS_PKG', os.path.join(ROOT, 'pkg'))
+def pkgdir():
+    """pkg/, or the folder NEOS_PKG names (tests/test_pkg.py builds with a hundred generated apps)"""
+    return os.environ.get('NEOS_PKG', os.path.join(ROOT, 'pkg'))
 FIRST, MAX = 32, 256
 PURPOSE = ['violet', 'blue', 'green', 'amber', 'rose', 'slate', 'teal', 'yellow']
-RIGHTS = {'-', 'fr', 'fw', 'st', 'sy', 'op', 'ag', 'ac', 'nx', 'px'}
+# the rights are the desktop's (tools/gendesk.py), without the two that belong to an agent's process and to the Terminal
+import gendesk
+RIGHTS = set(gendesk.RIGHTS) - {'ab', 'tm'}
 # handler, its arguments as the desktop calls it, whether it answers
 HANDLERS = {'init': 'win', 'draw': 'win x y w h', 'click': 'win hit x y', 'key': 'win c mods', 'tick': 'win', 'open': 'win ino',
             'may_close': 'win', 'leave': 'win', 'unsaved': 'win'}
@@ -41,12 +48,12 @@ def builtin():
     return {k: int(v) for k, v in re.findall(r'^const (A_\w+) (\d+)', s, re.M)}
 
 def load():
-    apps = []
+    apps, PKG = [], pkgdir()
     if not os.path.isdir(PKG): return apps
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'rights': '-', 'folder': '-', 'tick': '0'}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'gen': '', 'rights': '-', 'folder': '-', 'tick': '0'}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -128,10 +135,26 @@ def check(apps):
             if '|' not in l or not k.startswith(a['prefix'].upper() + '_'): die('%s/strings.txt: `%s` does not start with %s_' % (w, k, a['prefix'].upper()))
         for u in a['uses'].split():
             if not os.path.isfile(os.path.join(ROOT, u)): die('%s: uses %s, which is not there' % (w, u))
+        for u in a['raw'].split():
+            # a generated file is made by `gen`, later than this check
+            if not u.startswith('build/') and not os.path.isfile(os.path.join(ROOT, u)): die('%s: raw %s is not there' % (w, u))
 
 def st(d, b='b', ind='    '):
     d = d + b'\0' * (-len(d) % 8)
     return ['%sst64 %s %d 0x%x' % (ind, b, j // 8, int.from_bytes(d[j:j + 8], 'little')) for j in range(0, len(d), 8)]
+
+def gen(apps):
+    for a in apps:
+        if a['gen'] and subprocess.run(a['gen'], shell=True, cwd=ROOT).returncode: die('pkg/%s: `%s` failed' % (a['dir'], a['gen']))
+
+def shared(apps):
+    """what the apps use beyond their folders and the desktop does not hold already, each once: for a build with the apps inside"""
+    have = {'apps/' + l.strip() for l in open(os.path.join(ROOT, 'apps', 'PARTS'))}
+    out = []
+    for a in apps:
+        for u in ['raw:' + u for u in a['raw'].split()] + a['uses'].split():
+            if u not in have and u not in out and 'raw:' + u not in have: out.append(u)
+    return out
 
 def reg(apps, inline):
     base = builtin()
@@ -221,7 +244,7 @@ endfn
 """
 
 def new(name, i, p=None):
-    d = os.path.join(PKG, name)
+    d = os.path.join(pkgdir(), name)
     if os.path.exists(d): die('pkg/%s is there already' % name)
     p = p or name[:8]
     apps = load()
@@ -240,13 +263,14 @@ if __name__ == '__main__':
     if m == 'new': new(*sys.argv[2:5]); sys.exit()
     apps = load(); check(apps)
     if m == 'reg':
-        os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True); reg(apps, sys.argv[2:] == ['inline'])
+        os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True); gen(apps); reg(apps, sys.argv[2:] == ['inline'])
     elif m == 'parts':
-        print('\n'.join(rel(os.path.join(a['path'], s)) for a in apps for s in a['src']))
+        # a line `raw:path` is core P-Type and goes in as it is
+        print('\n'.join(shared(apps) + [rel(os.path.join(a['path'], s)) for a in apps for s in a['src']]))
     elif m == 'strings':
         print('\n'.join(l for a in apps for l in strings(a)))
     elif m == 'progs':
         for a in apps:
-            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']]))
+            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']]))
     elif m == 'prog': prog(apps, sys.argv[2], sys.argv[3])
     elif m != 'check': die(__doc__)

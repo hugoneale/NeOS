@@ -19,6 +19,8 @@ PARTS=$(sed 's#^#apps/#' apps/PARTS | grep -v '^apps/apps.p$')
 [ -z "$PKG_INLINE" ] || PARTS="$PARTS $(python3 tools/genapps.py parts)"
 # the calls into the apps in folders (build/pkgapps.p) come before apps/apps.p, which makes them
 for f in $PARTS build/pkgapps.p apps/apps.p; do
+  # raw:path is core P-Type already (an app's generated tables)
+  case $f in raw:*) cat ${f#raw:} >> build/apps.p; continue ;; esac
   python3 "$PTYPE/bin/p" op $f > build/_part.p || { cat build/_part.p >&2; echo "build_apps: $f failed" >&2; exit 1; }
   cat build/_part.p >> build/apps.p
 done

@@ -1,3 +1,8 @@
-CLK_HELLO|Clock
-CLK_HINT|Press the button, or Enter.
-CLK_MORE|One more
+CLK_NOW|The time
+CLK_WATCH|Stopwatch
+CLK_START|Start
+CLK_STOP|Stop
+CLK_LAP|Lap
+CLK_RESET|Reset
+CLK_LAPS|Laps
+CLK_KEYS|Space starts and stops. L notes a lap, R sets it back.

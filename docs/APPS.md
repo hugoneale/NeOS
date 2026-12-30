@@ -10,9 +10,78 @@ Seven apps ship in NeOS 0.11, all written in P-Type and built by the self-hosted
 | ![Task Manager](img/apps-taskmgr.png) | ![Start](img/apps-start.png) |
 | ![P-Type Studio](img/apps-studio.png) | |
 
-## Writing an app
+## Adding an app
 
-An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p op` in `tools/build_apps.sh`; the order is in `apps/PARTS`):
+A new app is a folder, `pkg/<name>/`, and nothing else: no line in `apps/apps.p`, `apps/sdk.p`, `apps/strings.txt`, `prog/PROGS` or
+`tools/gentext.py`. Two people can add apps side by side without touching the same file. `tools/genapps.py` reads the folders and makes
+what the builds need; `python3 tools/genapps.py new <name> <number> [prefix]` starts one that opens, says its name and counts.
+
+```
+pkg/clock/app.txt       what it is (below)
+pkg/clock/clock.p       its code, compact P-Type; several .p files are taken in the order of their names
+pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
+```
+
+`app.txt`, one `key value` a line:
+
+| key | holds |
+|---|---|
+| `id` | its number, 32 to 255. It never changes once released: settings and habits remember apps by number. Take one from the block your work was given (below) |
+| `name` | what stands in its title bar, the app drawer, Settings and `open` in the Terminal |
+| `short` | under its icon when the name is long (optional, at most 14 letters) |
+| `size` | width and height of its window when it opens |
+| `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
+| `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
+| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture; `-` for none |
+| `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
+| `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
+| `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
+| `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
+| `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
+
+Its handlers are found by their names, `<prefix>_` and:
+
+```
+init  win               the window has opened
+draw  win x y w h       draw; register click regions while drawing
+click win hit x y       a click landed on region `hit` (0 = background)
+key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
+tick  win               time has passed (optional)
+open  win ino           show this file or folder (optional)
+unsaved win -> i64      1 while it holds work that is not saved (optional)
+may_close win -> i64    0 keeps the window open: say why in the window (optional)
+leave win               the window is closing: the last moment to save (optional)
+```
+
+**One name space.** In the simulator all apps are one program, so an app keeps to its prefix: functions `clk_…`, constants and statics
+`CLK_…`, strings `CLK_…` (used as `AT_CLK_…`). The generator refuses a name outside the prefix, a prefix or a number that is taken, and
+a prefix the desktop itself uses (`files`, `set`, `cal` …). The app's number is the constant `A_<NAME>` everywhere (`A_CLOCK`), so one
+app can open another with `launch(A_CLOCK)`.
+
+**Where it runs.** In the NeOS image an app in a folder is a program of its own, outside the kernel and the desktop
+([PROGRAMS.md](PROGRAMS.md)): `tools/build_progs.sh` builds it from `apps/sdk.p`, what it `uses`, its own files and `prog/sdk.p`, and
+it is started from `/apps/<name>` on the drive. In the simulator its code is inside the desktop, so the same test scripts drive it. So
+write it with the SDK alone: what the SDK cannot do in a program (the list is `prog/sdk.p` and `prog/desk.txt`) the app cannot do.
+
+**Numbers.** 0 to 20 are the desktop's own apps, 21 to 31 are kept for it. From 32 on, in blocks so that work side by side does not
+collide: 32-47 system tools and accessories, 48-71 the browser and the internet, 72-95 music, video and pictures, 96-119 office and
+writing, 120-143 messages, mail and people, 144-167 games, 168-191 developer tools, 192-215 settings and maintenance, 216-255 free.
+
+**Testing one.** `python3 tests/test_pkg.py` builds the simulator with every app in `pkg/` (and a hundred generated ones, to prove the
+room) and opens them; add checks for a new app to a test of its own, written like `tests/test_apps.py`: `Sc().app('clock')` opens it
+through the drawer, `.key`, `.click` and `.check(11, window * 128 + cell, value)` drive it and look at its cells.
+`python3 tests/test_pkg.py --image` starts programs in the booted system.
+
+**How many.** The desktop holds 256 app numbers. The drawer shows the apps in pages (dots under the grid, or the left and right arrow
+keys while nothing is typed), Settings > Apps twenty to a page. What limits the count today is the system file: its code and the packed
+programs share the 5 MiB below the image's statics, and a slot on an installed drive is 6 MB. `tools/build-os.sh` prints the room left
+(`tools/addprogs.py`): 710 KB with the thirteen programs of today. A hundred generated apps of a few lines each took 95 KB of it together,
+because what programs share packs away; an app's own code costs about a third of its size.
+
+## Writing one of the desktop's own apps
+
+The twenty apps the desktop itself names (`apps/sdk.p`) are older than the folders and are dispatched by hand. A new app does not go
+here. An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p op` in `tools/build_apps.sh`; the order is in `apps/PARTS`):
 
 ```
 <app>_draw  win x y w h     draw into the frame; register click regions while drawing
@@ -21,7 +90,7 @@ An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p op` in
 <app>_tick  win             once per shell tick
 ```
 
-plus `<app>_init win` on open. Then add one line per entry point in `apps/apps.p` (P-Type has no function pointers yet, see PTYPE-NEEDS 22), an id in `apps/sdk.p`, a name in `tools/gentext.py`, and strings in `apps/strings.txt`.
+plus `<app>_init win` on open, one line per entry point in `apps/apps.p` (P-Type has no function pointers yet, see PTYPE-NEEDS 22), an id in `apps/sdk.p`, a name in `tools/gentext.py`, and strings in `apps/strings.txt`.
 
 State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in the app's own `static` buffers. Settings are shared (`set_get S_...`).
 

@@ -259,7 +259,7 @@ ST_LOCK_D|Locks when you stop using the computer.
 ST_LOCK0|Never
 ST_LOCKM| min
 ST_APPS_H|Installed apps
-ST_APPS_D|Core apps that ship with NeOS.
+ST_APPS_D|The apps that come with NeOS.
 ST_REDUCE|Reduce motion
 ST_REDUCE_D|Windows appear instantly instead of springing.
 ST_CONTRAST|High contrast
