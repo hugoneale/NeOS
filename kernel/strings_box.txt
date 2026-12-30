@@ -1,3 +1,6 @@
 T_BOX1|a box runs its guest, and the guest's calls and its fault go to the host
 T_BOX2|a guest cannot make a system call, and cannot start in the kernel's memory
 T_BOX3|a process without the right gets no box
+T_BOX4|a Windows program runs in a box: moved to its place, its five questions answered, its line written, its status 7
+T_BOX5|a Windows program that goes wrong, calls what is not there or is damaged ends alone, and the box says why
+T_BOX6|without the right, no Windows program is started

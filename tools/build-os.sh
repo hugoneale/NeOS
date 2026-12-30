@@ -15,6 +15,7 @@ python3 tools/mkchime.py > build/chimegen.p
 python3 kernel/gen_smp.py > build/smpgen.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
+PC="$PC" tools/build_box.sh
 python3 kernel/gen_user.py > build/usergen.p
 python3 tools/genupd.py pkg > build/pkgkey.p      # the key a package must be signed with (kernel/pkg.p)
 python3 kernel/gen_pkgtest.py > build/pkgvec.p    # packages for the self tests

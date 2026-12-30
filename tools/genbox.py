@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Writes the source of user/wintest (to stdout, compact P-Type): the kernel's test of the Windows side of the sealed box.
+It carries box/win.p and the small Windows programs of tests/win, runs each in a box of its own and checks how it ended.
+Exit status: 42 when all is as it must be; 9 when this process may not keep a box; else the number of the check that failed."""
+import os, sys
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+W = os.path.join(root, 'tests', 'win')
+
+def fnv(b):
+    h = 0xcbf29ce484222325
+    for c in b: h = ((h ^ c) * 0x100000001b3) & (2**64 - 1)
+    return h
+
+progs = []
+for n in ('hello', 'wild', 'lost'):
+    progs.append(open(os.path.join(W, n + '.exe'), 'rb').read())
+pe = int.from_bytes(progs[0][0x3c:0x40], 'little')
+imp = pe + 24 + 112 + 8
+assert imp % 4 == 0
+size = max(len(p) for p in progs)
+assert size <= 8192
+
+o = []
+o.append("static WBF 8192")
+o.append("static OUT 520")
+o.append("; what the programs write goes to the kernel's log, and is kept here to be checked")
+o.append("fn wb_out a:i64 n:i64 !hw !os")
+o.append("  w = phys a n")
+o.append("  r = syscall 1 1 w n")
+o.append("  t = static OUT")
+o.append("  k = t.u64[64]")
+o.append("  for i 0 n")
+o.append("    if k u< 512")
+o.append("      t[k] = w[i]")
+o.append("      k += 1")
+o.append("    end")
+o.append("  end")
+o.append("  t.u64[64] = k")
+o.append("endfn")
+o.append(open(os.path.join(root, 'box', 'win.p')).read())
+o.append("fn put_file k:i64")
+o.append("  f = static WBF")
+o.append("  s = static WB")
+o.append("  t = static OUT")
+o.append("  t.u64[64] = 0")
+o.append("  for i 0 1024")
+o.append("    f.u64[i] = 0")
+o.append("  end")
+for i, d in enumerate(progs):
+    o.append("  if k == %d" % i)
+    o.append("    s.u64[WB_FSIZE] = %d" % len(d))
+    d = d + b'\0' * (-len(d) % 8)
+    for j in range(0, len(d), 8):
+        v = int.from_bytes(d[j:j + 8], 'little')
+        if v: o.append("    st64 f %d 0x%x" % (j // 8, v))
+    o.append("  end")
+o.append("  ; the first program again, spoilt: cut off in the middle of its code, with a first byte that is not Windows',")
+o.append("  ; and saying that it imports from a place far outside itself")
+o.append("  if k == 3")
+o.append("    put_file(0)")
+o.append("    s.u64[WB_FSIZE] = 1500")
+o.append("  end")
+o.append("  if k == 4")
+o.append("    put_file(0)")
+o.append("    f[0] = 0x7f")
+o.append("  end")
+o.append("  if k == 5")
+o.append("    put_file(0)")
+o.append("    f.u32[%d] = 0x7ffff000" % (imp // 4))
+o.append("  end")
+o.append("endfn")
+o.append("; FNV-1a of what was written")
+o.append("fn out_hash -> i64")
+o.append("  t = static OUT")
+o.append("  h = 0xcbf29ce484222325")
+o.append("  n = t.u64[64]")
+o.append("  for i 0 n")
+o.append("    h = (h ^ t[i]) * 0x100000001b3")
+o.append("  end")
+o.append("  ret h")
+o.append("endfn")
+hello = b"Hello from a Windows program. fib(20) = 6765\r\n"
+wild = b"about to go wrong\r\n"
+o.append("""fn main -> i64 !hw !os
+  ; a program that is in order: it is moved, asks five things, writes its line and leaves with 7
+  put_file(0)
+  r = wb_run()
+  if wb_get(WB_WHY) == WBW_LOAD
+    if wb_get(WB_DETAIL) == WBL_NOBOX
+      ret 9
+    end
+    ret 1
+  end
+  if r != 7
+    ret 2
+  end
+  if wb_get(WB_WHY) != WBW_EXIT
+    ret 3
+  end
+  if out_hash() != 0x%x
+    ret 4
+  end
+  if wb_get(WB_CALLS) != 5
+    ret 5
+  end
+  ; a program that writes where nothing is: the box hears of it, with the address, and this host lives on
+  put_file(1)
+  r = wb_run()
+  if r != WBX_ACCESS
+    ret 6
+  end
+  if wb_get(WB_WHY) != WBW_FAULT
+    ret 7
+  end
+  if wb_get(WB_DETAIL) != 14
+    ret 8
+  end
+  if wb_get(WB_ADDR) != 8
+    ret 10
+  end
+  if out_hash() != 0x%x
+    ret 11
+  end
+  ; a program that calls what the box does not have: closed, and the name of the function is known (Beep)
+  put_file(2)
+  r = wb_run()
+  if r != WBX_NOFN
+    ret 12
+  end
+  if wb_get(WB_WHY) != WBW_MISSING
+    ret 13
+  end
+  a = wb_get(WB_DETAIL)
+  if wg32(a) != 0x70656542
+    ret 14
+  end
+  if wg8(a + 4) != 0
+    ret 15
+  end
+  ; a file cut off in the middle, one that is no Windows program, and one whose numbers point far outside it: none is started
+  put_file(3)
+  r = wb_run()
+  if wb_get(WB_WHY) != WBW_LOAD
+    ret 16
+  end
+  if wb_get(WB_DETAIL) != WBL_DAMAGED
+    ret 17
+  end
+  put_file(4)
+  r = wb_run()
+  if wb_get(WB_DETAIL) != WBL_FORM
+    ret 18
+  end
+  put_file(5)
+  r = wb_run()
+  if wb_get(WB_WHY) != WBW_LOAD
+    ret 19
+  end
+  if wb_get(WB_DETAIL) != WBL_DAMAGED
+    ret 20
+  end
+  ; and the first program runs again, in a new box, as if nothing had happened
+  put_file(0)
+  r = wb_run()
+  if r != 7
+    ret 21
+  end
+  p = syscall 4
+  if p <= 0
+    ret 22
+  end
+  ret 42
+endfn""" % (fnv(hello), fnv(wild)))
+print("\n".join(o))

@@ -17,6 +17,7 @@ python3 tools/genupd.py pkg > build/pkgkey.p
 python3 kernel/gen_pkgtest.py > build/pkgvec.p
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
+PC="$PC" tools/build_box.sh
 python3 kernel/gen_user.py > build/usergen.p
 python3 install/gen.py > build/instgen.p
 # the picture (install/pic.p, install/screen.p) is drawn with the shell's own code: these are its parts, as in tools/build-os.sh
