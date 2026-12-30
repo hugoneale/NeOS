@@ -847,7 +847,7 @@ endfn
 ; ---- the interrupt into the guest. Called before every turn
 fn hvd_inject g:i64 v:buf !hw
   ; a delivery that the last exit cut short is finished first
-  inj = ld64 v VC_INJ
+  inj = ld64 v HVC_INJ
   x = shr inj 31
   x = and x 1
   if ne x 0
@@ -858,7 +858,7 @@ fn hvd_inject g:i64 v:buf !hw
   x = shr xi 31
   x = and x 1
   if ne x 0
-    st64 v VC_INJ xi
+    st64 v HVC_INJ xi
     ret
   end
   ctl = ld64 v 12
@@ -867,7 +867,7 @@ fn hvd_inject g:i64 v:buf !hw
   ic = and ic 0xffffffef
   p = call hvd_irq_peek g
   if ne p 0
-    rf = ld64 v VS_RFL
+    rf = ld64 v HVX_RFL
     rf = shr rf 9
     rf = and rf 1
     sh = ld64 v 13
@@ -876,7 +876,7 @@ fn hvd_inject g:i64 v:buf !hw
       if ne rf 0
         vec = call hvd_irq_ack g
         e = or vec 0x80000000
-        st64 v VC_INJ e
+        st64 v HVC_INJ e
         p = 0
       end
     end

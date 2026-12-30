@@ -157,7 +157,7 @@ fn hv_linux_new kern:i64 klen:i64 rd:i64 rdlen:i64 pages:i64 -> i64 !hw
   x = call hv_txt_linux w
   ; processor state the protocol asks for: 64-bit mode, the first 4 GiB mapped one to one, code 0x10, data 0x18, interrupts off
   call hv_guest_real g 0 0
-  vm = call hvg_get g G_VMCB
+  vm = call hvg_get g HG_VMCB
   v = phys vm 4096
   call hv_st64 g 0xa000 0xb007
   for i 0 4
@@ -184,14 +184,14 @@ fn hv_linux_new kern:i64 klen:i64 rd:i64 rdlen:i64 pages:i64 -> i64 !hw
   call hv_seg v 0x450 0x18 0xc93 0xffffffff
   call hv_seg v 0x460 0 0 0x1f
   st64 v 141 0x9000
-  st64 v VS_EFER 0x1500
-  st64 v VS_CR0 0x80000033
-  st64 v VS_CR3 0xa000
-  st64 v VS_CR4 0x20
+  st64 v HVX_EFER 0x1500
+  st64 v HVX_CR0 0x80000033
+  st64 v HVX_CR3 0xa000
+  st64 v HVX_CR4 0x20
   e = add load 0x200
-  st64 v VS_RIP e
-  st64 v VS_RSP 0x8000
-  call hv_reg_set g GR_RSI 0x10000
+  st64 v HVX_RIP e
+  st64 v HVX_RSP 0x8000
+  call hv_reg_set g HGR_RSI 0x10000
   ret g
 endfn
 
@@ -372,16 +372,16 @@ fn hv_linux_test !hw
   call pr_HVL_END
   call kdec why
   call putc 32
-  y = call hvg_get g G_INFO
+  y = call hvg_get g HG_INFO
   call khex y 16
   call putc 32
-  vm = call hvg_get g G_VMCB
+  vm = call hvg_get g HG_VMCB
   v = phys vm 4096
-  y = ld64 v VS_RIP
+  y = ld64 v HVX_RIP
   call khex y 16
   call knl
   call pr_HVL_STATS
-  y = call hvg_get g G_EXITS
+  y = call hvg_get g HG_EXITS
   call kdec y
   call putc 32
   y = sub t1 t0

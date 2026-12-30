@@ -81,9 +81,9 @@ short list of special registers a kernel sets at start-up (`hv_msr_quiet`), whil
 where the processor does not keep an unpaged guest apart (below), it takes every write to CR0 itself and carries it out for the
 guest unless it would switch paging off (`hv_x_cr0`).
 
-**The hypervisor is in the kernel image the tests boot, not in the desktop image or the installer.** Nothing on the desktop can
-start a guest yet (T6), so those two images carry `kernel/hv_none.p` in its place, which only counts a stray use of the two
-interrupt gates. It joins them with T6.
+**The hypervisor is linked into the desktop image, but nothing there calls it yet.** Unused functions are dropped when the
+image is built, so what stays today is its two interrupt gates, about 2 KB. The calls a program uses to start a guest (T6)
+bring the rest in. The installer carries `kernel/hv_none.p` in its place.
 
 ### A drive for the guest (T5, first half)
 
