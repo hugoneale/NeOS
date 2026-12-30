@@ -1338,3 +1338,115 @@ fn wp_plain n:i64
   nd_set(t, N_A, off)
   nd_set(t, N_B, wg(G_TXN) - off)
 endfn
+
+; ---------------------------------------------------------------- what was typed into the page's fields
+; WFV: rows of 128 bytes for the fields that were typed in, 16 at most: word 0 the field's node, word 1 how many bytes,
+; the text from byte 16 (WFV_MAX at most). WG word G_FVN counts the rows, G_FOCUSN is the field being typed in (0 none).
+; A new page starts with none
+const WFV_N 16
+const WFV_MAX 100
+static WFV 2048
+const G_FVN 51
+const G_FOCUSN 52
+
+fn wv_find n:i64 -> i64
+  v = static WFV
+  k = wg(G_FVN)
+  for i 0 k
+    if v.u64[i * 16] == n
+      ret i
+    end
+  end
+  ret 0 - 1
+endfn
+
+fn wv_len r:i64 -> i64
+  v = static WFV
+  ret v.u64[r * 16 + 1]
+endfn
+
+; the row for field n, made from the value the page gave it when there is none yet; -1 when all rows are taken
+fn wv_row n:i64 -> i64
+  r = wv_find(n)
+  if r >= 0
+    ret r
+  end
+  r = wg(G_FVN)
+  if r >= WFV_N
+    ret 0 - 1
+  end
+  v = static WFV
+  t = static WTX
+  m = 0
+  k = na_find(n, HA_VALUE)
+  if k >= 0
+    off = na_off(k)
+    m = na_len(k)
+    if m > WFV_MAX
+      m = WFV_MAX
+    end
+    for i 0 m
+      v[r * 128 + 16 + i] = t[off + i]
+    end
+  end
+  v.u64[r * 16] = n
+  v.u64[r * 16 + 1] = m
+  wg_set(G_FVN, r + 1)
+  ret r
+endfn
+
+; a key into field n: 8 takes the last byte away, anything else is added
+fn wv_key n:i64 c:i64
+  r = wv_row(n)
+  if r < 0
+    ret
+  end
+  v = static WFV
+  m = v.u64[r * 16 + 1]
+  if c == 8
+    if m > 0
+      v.u64[r * 16 + 1] = m - 1
+    end
+    ret
+  end
+  if m < WFV_MAX
+    v[r * 128 + 16 + m] = c
+    v.u64[r * 16 + 1] = m + 1
+  end
+endfn
+
+; 1 for a field one types a line into
+fn wv_typed n:i64 -> i64
+  if nd(n, N_KIND) != NK_EL
+    ret 0
+  end
+  if nd(n, N_TAG) != TG_INPUT
+    ret 0
+  end
+  ty = na_word(n, HA_TYPE)
+  if ty == KW_HIDDEN
+    ret 0
+  end
+  if ty == KW_CHECKBOX
+    ret 0
+  end
+  if ty == KW_RADIO
+    ret 0
+  end
+  if ty == KW_SUBMIT
+    ret 0
+  end
+  if ty == KW_RESET
+    ret 0
+  end
+  if ty == TG_BUTTON
+    ret 0
+  end
+  if ty == KW_IMAGE
+    ret 0
+  end
+  if ty == KW_FILE
+    ret 0
+  end
+  ret 1
+endfn

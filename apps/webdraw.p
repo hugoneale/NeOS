@@ -92,6 +92,101 @@ fn wd_fit f:i64 off:i64 m:i64 w:i64 -> i64
   ret m
 endfn
 
+; field n at (x, y), wh its width and height: when it was typed in or is being typed in, what was typed (the end of it
+; when it is longer than the field), with a caret and a blue edge while it has the keys. 1 when it drew the text
+fn wd_typed n:i64 x:i64 y:i64 wh:i64 -> i64
+  w = wh >> 16
+  h = wh & 0xffff
+  r = wv_find(n)
+  focus = 0
+  if wg(G_FOCUSN) == n
+    focus = 1
+    wd_outline(x, y, wh, 2, 0x0b57d0)
+  end
+  if r < 0
+    if focus == 0
+      ret 0
+    end
+  end
+  f = F_SMALL
+  m = 0
+  if r >= 0
+    m = wv_len(r)
+  end
+  v = static WFV
+  base = r * 128 + 16
+  a = m
+  u = 0
+  w4 = (w - 16) * 4
+  secret = 0
+  if na_word(n, HA_TYPE) == KW_PASSWORD
+    secret = 1
+  end
+  while a > 0
+    c = v[base + a - 1]
+    if secret != 0
+      c = 128
+    end
+    u += wf_adv(f, c)
+    if u > w4
+      u -= wf_adv(f, c)
+      break
+    end
+    a -= 1
+  end
+  ty = y + (h - wf_lh(f)) / 2
+  if m > a
+    if secret != 0
+      d = static WFD
+      k = m - a
+      for i 0 k
+        d[i] = 128
+      end
+      s = slice d 0 k
+      dt(f, x + 6, ty, s, 0x101418)
+    else
+      at = base + a
+      k = m - a
+      s = slice v at k
+      dt(f, x + 6, ty, s, 0x101418)
+    end
+  end
+  if focus != 0
+    rrect(x + 6 + (u >> 2) + 1, y + 5, 1, h - 10, pk(0, 0x101418, 256))
+  end
+  ret 1
+endfn
+
+static WFD 128
+
+; the field or button of a form at (x, y) on the page, 0 when there is none there
+fn wd_field_at x:i64 y:i64 -> i64
+  fn0 = wg(G_FRN)
+  for k 0 fn0
+    if fr(k, FR_KIND) == FK_BOX
+      fy = fr(k, FR_Y)
+      if y >= fy
+        if y < fy + fr(k, FR_H)
+          fx = fr(k, FR_X)
+          if x >= fx
+            if x < fx + fr(k, FR_W)
+              a = fr(k, FR_NODE)
+              t = nd(a, N_TAG)
+              if t == TG_INPUT
+                ret a
+              end
+              if t == TG_BUTTON
+                ret a
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  ret 0
+endfn
+
 ; a picture that is not loaded, a form field or a button: piece k at (x, y)
 fn wd_piece k:i64 x:i64 y:i64
   n = fr(k, FR_NODE)
@@ -140,6 +235,13 @@ fn wd_piece k:i64 x:i64 y:i64
       end
     end
     wd_outline(x, y, wh, 1, 0x8a8f98)
+    if press == 0
+      if wv_typed(n) != 0
+        if wd_typed(n, x, y, wh) != 0
+          ret
+        end
+      end
+    end
   else
     rrect(x, y, w, h, pk(0, 0xeef0f3, 256))
     wd_outline(x, y, wh, 1, 0xd3d7de)

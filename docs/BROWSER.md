@@ -18,7 +18,7 @@ into other windows, because a page is written by strangers.
 ## Keys
 
 Ctrl+L goes to the address bar, Enter asks for the page. Space moves a screen down, Shift+Space a screen up, the arrows a little,
-Home to the top. Backspace goes to the page before. Ctrl+R asks again. A click on a link follows it (the test does not click yet).
+Home to the top. Backspace goes to the page before. Ctrl+R asks again. A click on a link follows it; a click on a field gives it the keys.
 
 ## What is checked
 
@@ -37,7 +37,9 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
 - **Layout:** no `float`, no flex or grid (their children stack as blocks), no `position`, no `calc()`, no `:hover`, no
   animations, no web fonts. The 13 fonts of the desktop stand in for every family.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
-- **Forms:** fields and buttons are drawn but cannot be typed into or sent. Only GET.
+- **Forms:** a line can be typed into a field (100 signs, up to 16 fields a page) and the form sent with Enter or its button,
+  as a question in the address (GET). A form that sends its fields in the body (POST) is not sent, so no sign-ins. Tick
+  boxes, lists to choose from and large text fields are drawn and cannot be changed.
 - **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cookies, no cache, no sign-ins, no downloads, no tabs.
 - **Mouse wheel**, and a scroll bar to drag. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
 - A page with its headers may be 2 MiB at most; a longer one is cut there.

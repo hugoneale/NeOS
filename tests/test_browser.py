@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
+USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 tmp = tempfile.mkdtemp()
 def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
@@ -25,7 +26,7 @@ ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256
         '-addext', 'subjectAltName=DNS:10.0.2.2', '-keyout', 'bad.key', '-out', 'bad.pem')
 subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, NEOS_TEST_ROOT=tmp + '/ca.pem'))
 
-GREEN, BLUE, ROSE, AMBER = (18, 171, 52), (20, 60, 200), (230, 30, 120), (224, 138, 0)
+GREEN, BLUE, ROSE, AMBER, TEAL = (18, 171, 52), (20, 60, 200), (230, 30, 120), (224, 138, 0), (0, 128, 128)
 def block(rgb, words): return '<div style="background:#%02x%02x%02x;height:260px;color:white;padding:20px"><h1>%s</h1></div>' % (rgb + (words,))
 PAGES = {
     '/': '<html><head><title>One</title><style>body{margin:0}</style></head><body>' + block(GREEN, 'Page one') + '<p><a href="two.html">to page two</a></p>' + '<p>line</p>' * 80 + '</body></html>',
@@ -33,6 +34,9 @@ PAGES = {
     '/styled.html': '<html><head><link rel="stylesheet" href="/look/s.css"><link rel="stylesheet" media="print" href="/look/print.css"></head><body><div class="box"><h1>Styled from a file</h1></div></body></html>',
     '/look/s.css': 'body{margin:0} .box{background:#%02x%02x%02x;height:300px;color:white}' % AMBER,
     '/look/print.css': '.box{background:#000 !important}',
+    '/ask.html': '<html><body style="margin:0"><div style="background:#%02x%02x%02x;height:120px;padding:30px"><form action="/find"><input type="hidden" name="in" value="a&amp;b"><input name="q" size="30"> <input type="submit" name="go" value="Find"></form></div></body></html>' % TEAL,
+    '/find?in=a%26b&q=neos+web%2F1': '<html><body style="margin:0">' + block(ROSE, 'Found') + '</body></html>',
+    '/find?in=a%26b&q=neos+web%2F1&go=Find': '<html><body style="margin:0">' + block(GREEN, 'Found by the button') + '</body></html>',
     '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
 }
 seen = []
@@ -84,6 +88,15 @@ def shown(q, name, rgb, t=40):
         a = shot(q, name)
         if has(a, rgb) > 50000 or time.time() > end: return a
         time.sleep(2)
+def click(q, x, y):
+    ev = [{'type': 'abs', 'data': {'axis': a, 'value': int(v) * 32767 // (n - 1)}} for a, v, n in (('x', x, 1920), ('y', y, 1080))]
+    q.cmd('input-send-event', events=ev); time.sleep(0.4)
+    for down in (True, False): q.cmd('input-send-event', events=[{'type': 'btn', 'data': {'button': 'left', 'down': down}}])
+    time.sleep(2)
+def box(a, rgb):
+    """the corners of what has this colour on the screen"""
+    ys, xs = np.nonzero(abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12)
+    return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
 def until(q, mark, n=1, t=60):
     try: q.wait_for(mark, n, t); return True
     except TimeoutError: return False
@@ -96,7 +109,7 @@ def go(q, addr, mark='P0', t=90):
     q.typ(addr); q.press('ret')
     return until(q, mark, n + 1, t)
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'])
+q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB)
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     check(until(q, '~2', t=60) or '~3' in q.dbg(), 'the network has an address')
@@ -132,6 +145,27 @@ try:
     check(go(q, '10.0.2.2:4437/styled.html') and until(q, 'P0', n + 2, 60), 'a page that names a style sheet in a file of its own: the sheet is fetched too')
     a = shown(q, 'browser-6b-sheet', AMBER)
     check(has(a, AMBER) > 50000 and '/look/s.css' in seen and '/look/print.css' not in seen, 'and the page takes its look from it (a sheet for print is left alone)')
+    check(go(q, '10.0.2.2:4437/ask.html'), 'a page with a form is fetched')
+    a = shown(q, 'browser-6c-form', TEAL)
+    if has(a, TEAL) > 20000:
+        x0, y0, x1, y1 = box(a, TEAL)
+        n = q.count('P0'); click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
+        b = shot(q, 'browser-6d-typed')
+        check(abs(a - b).sum() > 3000, 'a click on a field and what is typed shows in it')
+        q.press('ret')
+        check(until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1' in seen, 'Enter sends the form as a question in the address, each sign written as an address carries it')
+        check(has(shown(q, 'browser-6e-found', ROSE), ROSE) > 50000, 'and the answer is shown')
+        n = q.count('P0'); q.key('backspace'); until(q, 'P0', n + 1, 60)
+        a = shown(q, 'browser-6f-form', TEAL)
+        x0, y0, x1, y1 = box(a, TEAL)
+        click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
+        b = shot(q, 'browser-6g-typed')
+        # the button stands right of the field: the grey thing in the teal box
+        ys, xs = np.nonzero(abs(b[y0:y1, x0:x1] - np.array((233, 233, 237), dtype=np.int16)).sum(axis=2) < 12)
+        n = q.count('P0')
+        if len(xs): click(q, x0 + int(xs.mean()), y0 + int(ys.mean()))
+        check(len(xs) > 0 and until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1&go=Find' in seen, 'a click on the form\'s button sends it too, and says which button')
+    else: check(False, 'the form\'s page is shown')
     check(go(q, '10.0.2.2:4438/', 'P3'), 'a site whose certificate no root vouches for is refused')
     time.sleep(10); a = shot(q, 'browser-7-refused')
     check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')

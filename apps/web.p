@@ -28,6 +28,7 @@ const B_XN 15
 const B_XI 16
 const B_XLOAD 17
 const B_PEND 18
+const B_SEP 19
 ; B_STATE
 const BS_START 0
 const BS_LOADING 1
@@ -1099,6 +1100,237 @@ fn br_sheet_done code:i64
   br_sheet_next()
 endfn
 
+; ---------------------------------------------------------------- forms
+; one byte of a field's name or value onto BRO at k, written as an address carries it (letters, digits and - _ . ~ as
+; they are, a blank as +, the rest as % and two hex digits). Returns the new end; nothing is added past 2900
+fn br_enc k:i64 c:i64 -> i64
+  o = static BRO
+  if k > 2900
+    ret k
+  end
+  plain = 0
+  if c >= 48
+    if c <= 57
+      plain = 1
+    end
+  end
+  if c >= 65
+    if c <= 90
+      plain = 1
+    end
+  end
+  if c >= 97
+    if c <= 122
+      plain = 1
+    end
+  end
+  if c == 45
+    plain = 1
+  end
+  if c == 95
+    plain = 1
+  end
+  if c == 46
+    plain = 1
+  end
+  if c == 126
+    plain = 1
+  end
+  if c == 32
+    c = 43
+    plain = 1
+  end
+  if plain != 0
+    o[k] = c
+    ret k + 1
+  end
+  if c > 126
+    c = 63
+  end
+  hi = c >> 4
+  lo = c & 15
+  o[k] = 37
+  o[k + 1] = hi + 48
+  if hi > 9
+    o[k + 1] = hi + 55
+  end
+  o[k + 2] = lo + 48
+  if lo > 9
+    o[k + 2] = lo + 55
+  end
+  ret k + 3
+endfn
+
+; field n of the form onto the address in BRO at k, as name=value after ? or &; first: nothing was added yet.
+; by: the button that was pressed (other buttons say nothing). Returns the new end
+fn br_pair n:i64 k:i64 by:i64 -> i64
+  tag = nd(n, N_TAG)
+  ty = na_word(n, HA_TYPE)
+  take = 0
+  if tag == TG_INPUT
+    take = 1
+    if ty == KW_SUBMIT
+      take = 0
+    end
+    if ty == KW_IMAGE
+      take = 0
+    end
+    if ty == KW_RESET
+      take = 0
+    end
+    if ty == TG_BUTTON
+      take = 0
+    end
+    if ty == KW_FILE
+      take = 0
+    end
+    if ty == KW_CHECKBOX
+      if na_find(n, HA_CHECKED) < 0
+        take = 0
+      end
+    end
+    if ty == KW_RADIO
+      if na_find(n, HA_CHECKED) < 0
+        take = 0
+      end
+    end
+  end
+  if n == by
+    take = 1
+  end
+  if take == 0
+    ret k
+  end
+  kn = na_find(n, HA_NAME)
+  if kn < 0
+    ret k
+  end
+  if na_len(kn) == 0
+    ret k
+  end
+  o = static BRO
+  tx = static WTX
+  if k > 2900
+    ret k
+  end
+  o[k] = bg(B_SEP)
+  bg_set(B_SEP, 38)
+  k += 1
+  a = na_off(kn)
+  m = na_len(kn)
+  for i 0 m
+    k = br_enc(k, tx[a + i])
+  end
+  o[k] = 61
+  k += 1
+  r = wv_find(n)
+  if r >= 0
+    v = static WFV
+    m = wv_len(r)
+    for i 0 m
+      k = br_enc(k, v[r * 128 + 16 + i])
+    end
+    ret k
+  end
+  kv = na_find(n, HA_VALUE)
+  if kv >= 0
+    a = na_off(kv)
+    m = na_len(kv)
+    for i 0 m
+      k = br_enc(k, tx[a + i])
+    end
+  else
+    small = 0
+    if ty == KW_CHECKBOX
+      small = 1
+    end
+    if ty == KW_RADIO
+      small = 1
+    end
+    if small != 0
+      k = br_enc(k, 111)
+      k = br_enc(k, 110)
+    end
+  end
+  ret k
+endfn
+
+; 1 when node n stands inside node form
+fn br_inside n:i64 form:i64 -> i64
+  a = nd(n, N_PAR)
+  while a > 1
+    if a == form
+      ret 1
+    end
+    a = nd(a, N_PAR)
+  end
+  ret 0
+endfn
+
+; send the form that field fd stands in, as a question in the address (GET). by: the button pressed, 0 for Enter.
+; A form that wants to send its fields in the body (POST) is not sent: the browser only ever asks for pages
+fn br_submit fd:i64 by:i64
+  form = nd(fd, N_PAR)
+  while form > 1
+    if nd(form, N_TAG) == TG_FORM
+      break
+    end
+    form = nd(form, N_PAR)
+  end
+  if form <= 1
+    ret
+  end
+  if na_word(form, HA_METHOD) == KW_POST
+    ret
+  end
+  t = static BRT
+  tx = static WTX
+  m = 0
+  k = na_find(form, HA_ACTION)
+  if k >= 0
+    off = na_off(k)
+    m = wmin(na_len(k), 2000)
+    for i 0 m
+      t[i] = tx[off + i]
+    end
+  end
+  u = static BRU
+  un = bg(B_ULEN)
+  if un == 0
+    ret
+  end
+  base = slice u 0 un
+  n = br_resolve(base, m)
+  if n == 0
+    ret
+  end
+  ; the question the address had, and any place on the page, give way to the form's
+  o = static BRO
+  e = 0
+  while e < n
+    c = o[e]
+    if c == 63
+      break
+    end
+    if c == 35
+      break
+    end
+    e += 1
+  end
+  bg_set(B_SEP, 63)
+  nn = wg(G_NN)
+  for q 2 nn
+    if nd(q, N_KIND) == NK_EL
+      if br_inside(q, form) != 0
+        e = br_pair(q, e, by)
+      end
+    end
+  end
+  wg_set(G_FOCUSN, 0)
+  bg_set(B_FRAG, 0)
+  br_go(e, 1)
+endfn
+
 ; ---------------------------------------------------------------- the window
 fn web_init win:i64
   wgen_init()
@@ -1192,6 +1424,38 @@ fn web_key win:i64 c:i64 mods:i64
       ret
     end
   end
+  fd = wg(G_FOCUSN)
+  if bg(B_FOCUS) != 0
+    fd = 0
+  end
+  if fd != 0
+    ; a field of the page has the keys
+    if c == 27
+      wg_set(G_FOCUSN, 0)
+      ret
+    end
+    if c == 13
+      br_submit(fd, 0)
+      ret
+    end
+    if c == 10
+      br_submit(fd, 0)
+      ret
+    end
+    ok = 0
+    if c == 8
+      ok = 1
+    end
+    if c >= 32
+      if c <= 126
+        ok = 1
+      end
+    end
+    if ok != 0
+      wv_key(fd, c)
+    end
+    ret
+  end
   if bg(B_FOCUS) != 0
     if c == 13
       br_typed()
@@ -1275,7 +1539,39 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     bg_set(B_SY, wmax((y - top) * wg(G_DOCH) / vh - vh / 2, 0))
   end
   if h == 1
-    a = wd_link_at(x, y - top + bg(B_SY))
+    wg_set(G_FOCUSN, 0)
+    py = y - top + bg(B_SY)
+    fd = wd_field_at(x, py)
+    if fd != 0
+      if wv_typed(fd) != 0
+        wg_set(G_FOCUSN, fd)
+        ret
+      end
+      press = 0
+      if nd(fd, N_TAG) == TG_BUTTON
+        press = 1
+        ty = na_word(fd, HA_TYPE)
+        if ty == KW_RESET
+          press = 0
+        end
+        if ty == TG_BUTTON
+          press = 0
+        end
+      else
+        ty = na_word(fd, HA_TYPE)
+        if ty == KW_SUBMIT
+          press = 1
+        end
+        if ty == KW_IMAGE
+          press = 1
+        end
+      end
+      if press != 0
+        br_submit(fd, fd)
+      end
+      ret
+    end
+    a = wd_link_at(x, py)
     if a != 0
       br_link(a)
     end
