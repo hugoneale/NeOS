@@ -94,6 +94,8 @@ STATES = {
     'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
     'audio mixer': app('audio'), 'disk utility': app('disk'),
     'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
+    'studio': app('studio'), 'studio: changes': then(app('studio'), 340, 182), 'studio: functions': then(app('studio'), 447, 182),
+    'studio: scoreboard': then(app('studio'), 556, 182), 'studio: history': then(app('studio'), 663, 182),
 }
 for i in range(9):
     STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
@@ -112,6 +114,9 @@ SECOND = {
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
     'notes': [Sc().app('notes').t(10).typ('First').key(110, 4).typ('Second').t(4).c],
     'calendar': [Sc().app('calen').t(10).key(201).key(201).t(4).c],
+    'studio': [STATES['studio: changes'], then(app('studio'), 549, 376)], 'studio: changes': [STATES['studio']],
+    'studio: functions': [STATES['studio'], then(STATES['studio: functions'], 236, 269)],
+    'studio: scoreboard': [STATES['studio']], 'studio: history': [STATES['studio'], then(STATES['studio: history'], 400, 263)],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
 for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
@@ -134,7 +139,7 @@ def walk(name):
         if ident == 999 or ident >= 1024:
             continue                                  # panel backgrounds, and dimmed controls that say why
         n += 1
-        text_row = (name, ident >= 100) == ('notes', True) or name == 'editor' and ident >= 200     # a line of the text field, not a button
+        text_row = (name, ident >= 100) == ('notes', True) or name in ('editor', 'studio: functions') and ident >= 200     # a line of the text field, not a button
         if name == 'terminal' and ident == 1:
             continue                                  # the terminal's own page
         if (w < MIN_W or h < MIN_H) and not text_row:

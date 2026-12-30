@@ -1,0 +1,748 @@
+V|1.1.0|957521a|2026-12-29|97249
+F|cP|Compute|FF4D6D|Numeric kernels, SIMD and parallel work
+F|mP|Media|FF7A45|Sound synthesis, mixing and media files
+F|sP|System|FFA62B|Kernels and drivers: typed device maps and registers
+F|qP|Query|FFD23F|Queries over structured data, compiled to one loop
+F|uP|User|C6F432|App lifecycle and user-facing workflow
+F|tP|Test|5DFF9B|Tests, fuzzing and benchmarks next to the code
+F|xP|Shell|2EF2C4|Scripts and automation without the ceremony
+F|wP|Web|7FDCFF|HTTP and the web: parse, respond, publish dP pages
+F|nP|Network|4D9BFF|Packets, checksums and protocols
+F|gP|General|6F6BFF|General-purpose apps on the standard library
+F|aP|AI|A86BFF|Inference with shape-checked fixed-point tensors
+F|dP|Design|E86BFF|Interfaces, glass, frost, Aero, liquid glass and light
+F|oP|Motion|FF6BB5|Fluid animation: easing, springs and choreographies that retarget smoothly
+P|lower|Lowering|Every sister language becomes core P-Type|1277|0|55
+P|verify|Verifier|Parses, then checks types, bounds and capabilities. The one part everything trusts.|1458|1|46
+P|optimise|Optimiser|Tidies, inlines, and picks settings per function|505|0|29
+P|x86_64|x86-64|PCs and servers|1458|0|52
+P|aarch64|AArch64|ARM machines, and bare metal|744|0|48
+P|riscv64|RISC-V|RISC-V machines|511|0|34
+P|pc|pc.p|The compiler NeOS is built with. It is written in P-Type and compiles itself.|5509|0|170
+P|neos|NeOS|The kernel, the drivers, the desktop and its programs. This window is one of them.|0|0|0
+G|0|expand|313
+G|0|check|136
+G|0|lower|67
+G|0|track|55
+G|0|load_module|34
+G|0|statement|28
+G|1|_parse|234
+G|1|_verify_fn|209
+G|1|run_vm|173
+G|1|decode|129
+G|1|expand_sugar|67
+G|1|body_bytes|53
+G|2|accumulate|55
+G|2|inline|32
+G|2|prop|30
+G|2|workload|28
+G|2|simplify|24
+G|2|tune_fn|24
+G|3|FnGen.gen|201
+G|3|FnGen.allocate|99
+G|3|analyse|89
+G|3|FnGen.alu|61
+G|3|FnGen.intervals|51
+G|3|compile_module|42
+G|4|Gen.gen|101
+G|4|build|90
+G|4|Gen.p7|64
+G|4|Gen.alu|52
+G|4|Gen.hw|33
+G|4|Gen.call|31
+G|5|Gen.gen|103
+G|5|Gen.p7|72
+G|5|Gen.alu|63
+G|5|compile_module|33
+G|5|Gen.falu|25
+G|5|Gen.f32alu|18
+G|6|stmt|247
+G|6|assign|200
+G|6|hwval|176
+G|6|inline|131
+G|6|startbare|114
+G|6|arith|113
+S|2026-12-15|380765a|1616|2568
+S|2026-12-16|97a134d|1503|2556
+S|2026-12-16|1fd9446|1508|2565
+S|2026-12-22|965b03d|1490|2547
+S|2026-12-23|ef70e12|1492|1660
+S|2026-12-27|542ddc1|1509|1662
+S|2026-12-29|25baf0d|1494|1500
+K|Hashing|3650|3661|3671
+K|Recursion|697|1845|2062
+K|Sieve|2434|3212|2945
+K|SHA-256|1421|2943|2576
+K|Sorting|2013|2192|2571
+K|Matrix|634|894|868
+C|0001|Turn the last self call into a loop in pc|improve|proved|Recursion is where pc is furthest behind: 4.8 times as long as C, when the reference compiler needs 2.7. NeOS is built with pc.|When a function ends by calling itself and adding the result to something, pc now jumps back to the start and keeps a running value. The reference compiler already does this. Every other return adds the running value to its own result.
+H|Protected parts|pass|Verifier, tests and benchmarks untouched
+H|Rebuilds itself|pass|pc compiles its own source to the same 97,249 bytes
+H|Compiled programs|pass|None of 91 compiled programs changed
+H|Tests|pass|21 suites pass; not run here: test_a64, test_a64_bare; 3 skipped their boot part
+H|Hostile input|pass|354,820 broken programs and 4,065 random ones, no failures
+H|Speed|pass|Faster: Recursion (pc) 39%
+B|Hashing|pc|3612|3615|3623
+B|Recursion|pc|675|3319|2021
+B|Sieve|pc|2158|2843|2801
+B|SHA-256|pc|1384|2567|2456
+B|Sorting|pc|1930|2455|2474
+B|Matrix|pc|588|866|830
+T|Remove instructions that are never reached|Only 23 of 49,880 bytes in pc itself, and no benchmark would run faster.
+X|0|Fewer bits per instruction|Already about 4.2 bytes per instruction. The rest needs a complex decoder.|Binary format
+X|0|Error-correcting footer on binaries|Corrected all 4,184 single-bit flips for 2 bytes. Recommended for transfers, not built yet.|Binary format
+X|0|Shared dictionary of common instruction pairs|Function bodies shrink to 57%, but only in storage, and the loader would need a decoder.|Binary format
+X|1|Loops written as for and while that unfold into core steps|26% fewer source tokens with identical output.|Language
+X|1|Genetic search over compiler settings, per function|SHA-256 gained 43%. The other five programs stayed within noise.|Reference compiler, tuner
+X|1|Variables in registers, constants, tight loops and fast division|A NeOS desktop frame went from 137 to 38 ms, and the kernel image from 1.69 to 1.20 MB.|pc.p
+X|0|Padding so no branch crosses a 32-byte line|Removes swings from code placement, but costs about 3% on tight loops.|Reference compiler, x86-64
+X|0|Loop tops aligned to 16 or 32 bytes|Matrix 5 to 8% slower from padding in inner loops.|Reference compiler, x86-64
+X|0|Loop rotation: exit test at the bottom|No measurable change. Off, and p tune can turn it on.|Reference compiler, x86-64
+X|1|Constant stores straight to memory|No measurable change, one instruction fewer.|Reference compiler, x86-64
+X|1|Call-aware register split, with sharing|Recursion 15% faster, and sorting no longer slows.|Reference compiler, x86-64
+X|1|Registers shared between values that are never live together|Matrix 101 to 89 ms.|Reference compiler, x86-64
+X|1|Every function starts on a 16-byte boundary|Speeds stopped depending on the code in front. The same recursion code had varied by 14%.|Reference compiler, x86-64
+X|1|Loop exits as one jump that is not taken|Sieve 362 to 314 ms. Matrix and sorting gained a few percent.|Reference compiler, x86-64
+X|0|Accumulator recursion with the base case tested once before the loop|5% slower than the plain version.|Reference compiler, optimiser
+X|1|Accumulator recursion: the last self call becomes a loop|Recursion 221 to 196 ms. Same answers, shallower stack.|Reference compiler, optimiser
+X|0|Separate registers for values that live across a call, without sharing|Recursion lost three push and pop pairs, but sorting slowed by about 10%. Kept later, once registers could be shared.|Reference compiler, x86-64
+X|1|Early exit before the prologue|Recursion 11% faster (255 to 227 ms). The base case no longer saves registers.|Reference compiler, x86-64
+N|examples/bench3.p|fib|100|8
+W|25|fn fib n:i64 -> i64
+W|26|  if lt n 2
+W|27|    ret n
+W|28|  end
+W|29|  a = sub n 1
+W|30|  x = call fib a
+W|31|  b = sub n 2
+W|32|  y = call fib b
+W|33|  x = add x y
+W|34|  ret x
+W|35|endfn
+I|0|t5 = 0
+I|0|loop
+I|26|  if n < 2
+I|26|    t6 = t5 + n
+I|27|    ret t6
+I|28|  end
+I|29|  a = n - 1
+I|30|  x = fib(a)
+I|31|  b = n - 2
+I|33|  t5 = t5 + x
+I|33|  n = b
+I|33|  cont
+I|33|end
+I|34|ret t5
+M|0|0|0|push rbx
+M|0|1|0|push r12
+M|0|3|0|movabs rax,0x0
+M|0|d|0|cmp rsp,rax
+M|0|10|0|jb +0x62
+M|0|16|0|xor ebx,ebx
+M|26|18|0|cmp rdi,0x2
+M|26|1c|0|jge +0x30
+M|26|22|0|mov r12,rbx
+M|26|25|0|add r12,rdi
+M|27|28|0|mov rax,r12
+M|27|2b|0|jmp +0x5e
+M|29|30|0|mov r12,rdi
+M|29|33|0|sub r12,0x1
+M|30|37|0|push rdi
+M|30|38|0|mov rdi,r12
+M|30|3b|0|call fib
+M|30|40|0|pop rdi
+M|30|41|0|mov rsi,rax
+M|31|44|0|mov r12,rdi
+M|31|47|0|sub r12,0x2
+M|33|4b|0|add rbx,rsi
+M|33|4e|0|mov rdi,r12
+M|33|51|0|jmp +0x18
+M|33|56|1|jmp +0x18
+M|34|5b|1|mov rax,rbx
+M|0|5e|0|pop r12
+M|0|60|0|pop rbx
+M|0|61|0|ret
+M|0|62|0|ud2
+N|examples/bench3.p|fnv|56|2
+W|15|fn fnv s:buf h:i64 -> i64
+W|16|  n = len s
+W|17|  for i 0 n
+W|18|    c = ld8 s i
+W|19|    h = xor h c
+W|20|    h = mul h 0x100000001b3
+W|21|  end
+W|22|  ret h
+W|23|endfn
+I|16|n = len s
+I|17|i = 0
+I|17|loop
+I|17|  if i >=u n
+I|17|    break
+I|17|  end
+I|18|  c = s.u8[i]
+I|19|  h = h ^ c
+I|20|  h = h * 0x100000001b3
+I|21|  i = i + 1
+I|21|end
+I|22|ret h
+M|0|0|0|push r15
+M|16|2|0|mov r9,rsi
+M|17|5|0|xor ecx,ecx
+M|17|7|0|cmp rcx,r9
+M|17|a|0|jae +0x30
+M|18|10|0|movzx r8d,BYTE PTR [rdi+rcx*1+0x0]
+M|19|16|0|xor rdx,r8
+M|20|19|0|movabs r15,0x100000001b3
+M|20|23|0|imul rdx,r15
+M|21|27|0|add rcx,0x1
+M|21|2b|0|jmp +0x7
+M|22|30|0|mov rax,rdx
+M|0|33|0|pop r15
+M|0|35|0|ret
+M|0|36|1|ud2
+N|examples/bench3.p|fill|79|2
+W|4|fn fill s:buf
+W|5|  x = 88172645463325252
+W|6|  n = len s
+W|7|  for i 0 n
+W|8|    x = mul x 6364136223846793005
+W|9|    x = add x 1442695040888963407
+W|10|    b = shr x 56
+W|11|    st8 s i b
+W|12|  end
+W|13|endfn
+I|5|x = 0x139408dcbbf7a44
+I|6|n = len s
+I|7|i = 0
+I|7|loop
+I|7|  if i >=u n
+I|7|    break
+I|7|  end
+I|8|  x = x * 0x5851f42d4c957f2d
+I|9|  x = x + 0x14057b7ef767814f
+I|10|  b = x >> 56
+I|11|  s.u8[i] = b
+I|12|  i = i + 1
+I|12|end
+M|0|0|0|push r15
+M|5|2|0|movabs rdx,0x139408dcbbf7a44
+M|6|c|0|mov r9,rsi
+M|7|f|0|xor ecx,ecx
+M|7|11|0|cmp rcx,r9
+M|7|14|0|jae +0x4a
+M|8|1a|0|movabs r15,0x5851f42d4c957f2d
+M|8|24|0|imul rdx,r15
+M|9|28|0|movabs r15,0x14057b7ef767814f
+M|9|32|0|add rdx,r15
+M|10|35|0|mov r8,rdx
+M|10|38|0|shr r8,0x38
+M|11|3c|0|mov BYTE PTR [rdi+rcx*1+0x0],r8b
+M|12|41|0|add rcx,0x1
+M|12|45|0|jmp +0x11
+M|0|4a|0|pop r15
+M|0|4c|0|ret
+M|0|4d|1|ud2
+N|examples/bench3.p|fill64|83|2
+W|63|fn fill64 a:buf
+W|64|  x = 88172645463325252
+W|65|  n = len a
+W|66|  n = shr n 3
+W|67|  for i 0 n
+W|68|    x = mul x 6364136223846793005
+W|69|    x = add x 1442695040888963407
+W|70|    v = shr x 32
+W|71|    st64 a i v
+W|72|  end
+W|73|endfn
+I|64|x = 0x139408dcbbf7a44
+I|65|n = len a
+I|66|n = n >> 3
+I|67|i = 0
+I|67|loop
+I|67|  if i >=u n
+I|67|    break
+I|67|  end
+I|68|  x = x * 0x5851f42d4c957f2d
+I|69|  x = x + 0x14057b7ef767814f
+I|70|  v = x >> 32
+I|71|  a.u64[i] = v
+I|72|  i = i + 1
+I|72|end
+M|0|0|0|push r15
+M|64|2|0|movabs rdx,0x139408dcbbf7a44
+M|65|c|0|mov r9,rsi
+M|66|f|0|shr r9,0x3
+M|67|13|0|xor ecx,ecx
+M|67|15|0|cmp rcx,r9
+M|67|18|0|jae +0x4e
+M|68|1e|0|movabs r15,0x5851f42d4c957f2d
+M|68|28|0|imul rdx,r15
+M|69|2c|0|movabs r15,0x14057b7ef767814f
+M|69|36|0|add rdx,r15
+M|70|39|0|mov r8,rdx
+M|70|3c|0|shr r8,0x20
+M|71|40|0|mov QWORD PTR [rdi+rcx*8+0x0],r8
+M|72|45|0|add rcx,0x1
+M|72|49|0|jmp +0x15
+M|0|4e|0|pop r15
+M|0|50|0|ret
+M|0|51|1|ud2
+N|examples/bench3.p|sieve|133|0
+W|37|fn sieve s:buf -> i64
+W|38|  n = len s
+W|39|  i = 2
+W|40|  loop
+W|41|    p = mul i i
+W|42|    if uge p n
+W|43|      break
+W|44|    end
+W|45|    v = ld8 s i
+W|46|    if eq v 0
+W|47|      for j p n i
+W|48|        st8 s j 1
+W|49|      end
+W|50|    end
+W|51|    i = add i 1
+W|52|  end
+W|53|  c = 0
+W|54|  for i 2 n
+W|55|    v = ld8 s i
+W|56|    if eq v 0
+W|57|      c = add c 1
+W|58|    end
+W|59|  end
+W|60|  ret c
+W|61|endfn
+I|38|n = len s
+I|39|i = 2
+I|40|loop
+I|41|  p = i * i
+I|42|  if p >=u n
+I|43|    break
+I|44|  end
+I|45|  v = s.u8[i]
+I|46|  if v == 0
+I|47|    j = p
+I|47|    loop
+I|47|      if j >=u n
+I|47|        break
+I|47|      end
+I|48|      s.u8[j] = 1
+I|49|      j = j + i
+I|49|    end
+I|50|  end
+I|51|  i = i + 1
+I|52|end
+I|53|p = 0
+I|54|i = 2
+I|54|loop
+I|54|  if i >=u n
+I|54|    break
+I|54|  end
+I|55|  v = s.u8[i]
+I|56|  if v == 0
+I|57|    p = p + 1
+I|58|  end
+I|59|  i = i + 1
+I|59|end
+I|60|ret p
+M|38|0|0|mov r8,rsi
+M|39|3|0|mov ecx,0x2
+M|41|8|0|mov r9,rcx
+M|41|b|0|imul r9,rcx
+M|42|f|0|cmp r9,r8
+M|42|12|0|jae +0x52
+M|45|18|0|cmp rcx,rsi
+M|45|1b|0|jae +0x83
+M|45|21|0|movzx edx,BYTE PTR [rdi+rcx*1+0x0]
+M|46|26|0|cmp rdx,0x0
+M|46|2a|0|jne +0x49
+M|47|30|0|mov rdx,r9
+M|47|33|0|cmp rdx,r8
+M|47|36|0|jae +0x49
+M|48|3c|0|mov BYTE PTR [rdi+rdx*1+0x0],0x1
+M|49|41|0|add rdx,rcx
+M|49|44|0|jmp +0x33
+M|51|49|0|add rcx,0x1
+M|52|4d|0|jmp +0x8
+M|53|52|0|xor r9d,r9d
+M|54|55|0|mov ecx,0x2
+M|54|5a|0|cmp rcx,r8
+M|54|5d|0|jae +0x7f
+M|55|63|0|movzx edx,BYTE PTR [rdi+rcx*1+0x0]
+M|56|68|0|cmp rdx,0x0
+M|56|6c|0|jne +0x76
+M|57|72|0|add r9,0x1
+M|59|76|0|add rcx,0x1
+M|59|7a|0|jmp +0x5a
+M|60|7f|0|mov rax,r9
+M|0|82|0|ret
+M|0|83|0|ud2
+N|examples/bench3.p|matmul|244|0
+W|237|fn matmul m:buf n:i64
+W|238|  nn = mul n n
+W|239|  nn2 = shl nn 1
+W|240|  for i 0 n
+W|241|    ri = mul i n
+W|242|    for j 0 n
+W|243|      s = 0
+W|244|      for k 0 n
+W|245|        ia = add ri k
+W|246|        va = ld64 m ia
+W|247|        ib = mul k n
+W|248|        ib = add ib j
+W|249|        ib = add ib nn
+W|250|        vb = ld64 m ib
+W|251|        t = mul va vb
+W|252|        s = add s t
+W|253|      end
+W|254|      ic = add ri j
+W|255|      ic = add ic nn2
+W|256|      st64 m ic s
+W|257|    end
+W|258|  end
+W|259|endfn
+I|238|nn = n * n
+I|239|nn2 = nn << 1
+I|240|i = 0
+I|240|loop
+I|240|  if i >=u n
+I|240|    break
+I|240|  end
+I|241|  ri = i * n
+I|242|  j = 0
+I|242|  loop
+I|242|    if j >=u n
+I|242|      break
+I|242|    end
+I|243|    s = 0
+I|244|    k = 0
+I|244|    loop
+I|244|      if k >=u n
+I|244|        break
+I|244|      end
+I|245|      ia = ri + k
+I|246|      va = m.u64[ia]
+I|247|      ib = k * n
+I|248|      ib = ib + j
+I|249|      ib = ib + nn
+I|250|      vb = m.u64[ib]
+I|251|      t = va * vb
+I|252|      s = s + t
+I|253|      k = k + 1
+I|253|    end
+I|254|    ia = ri + j
+I|255|    ia = ia + nn2
+I|256|    m.u64[ia] = s
+I|257|    j = j + 1
+I|257|  end
+I|258|  i = i + 1
+I|258|end
+M|0|0|0|push rbp
+M|0|1|0|mov rbp,rsp
+M|0|4|0|sub rsp,0x18
+M|0|8|0|push rbx
+M|0|9|0|push r12
+M|0|b|0|push r13
+M|0|d|0|push r14
+M|238|f|0|mov r13,rdx
+M|238|12|0|imul r13,rdx
+M|238|16|0|mov QWORD PTR [rbp-0x8],r13
+M|239|1a|0|mov r14,r13
+M|239|1d|0|shl r14,0x1
+M|239|21|0|mov QWORD PTR [rbp-0x10],r14
+M|240|25|0|xor r13d,r13d
+M|240|28|0|mov QWORD PTR [rbp-0x18],r13
+M|240|2c|0|mov r13,QWORD PTR [rbp-0x18]
+M|240|30|0|cmp r13,rdx
+M|240|33|0|jae +0xe9
+M|241|39|0|mov r12,r13
+M|241|3c|0|imul r12,rdx
+M|242|40|0|xor r11d,r11d
+M|242|43|0|cmp r11,rdx
+M|242|46|0|jae +0xd8
+M|243|4c|0|xor ebx,ebx
+M|244|4e|0|xor ecx,ecx
+M|244|50|0|cmp rcx,rdx
+M|244|53|0|jae +0xad
+M|245|59|0|mov r8,r12
+M|245|5c|0|add r8,rcx
+M|246|5f|0|mov rax,rsi
+M|246|62|0|shr rax,0x3
+M|246|66|0|cmp r8,rax
+M|246|69|0|jae +0xf2
+M|246|6f|0|mov r9,QWORD PTR [rdi+r8*8+0x0]
+M|247|74|0|mov r8,rcx
+M|247|77|0|imul r8,rdx
+M|248|7b|0|add r8,r11
+M|249|7e|0|mov r13,QWORD PTR [rbp-0x8]
+M|249|82|0|add r8,r13
+M|250|85|0|mov rax,rsi
+M|250|88|0|shr rax,0x3
+M|250|8c|0|cmp r8,rax
+M|250|8f|0|jae +0xf2
+M|250|95|0|mov r10,QWORD PTR [rdi+r8*8+0x0]
+M|251|9a|0|mov r8,r9
+M|251|9d|0|imul r8,r10
+M|252|a1|0|add rbx,r8
+M|253|a4|0|add rcx,0x1
+M|253|a8|0|jmp +0x50
+M|254|ad|0|mov r8,r12
+M|254|b0|0|add r8,r11
+M|255|b3|0|mov r13,QWORD PTR [rbp-0x10]
+M|255|b7|0|add r8,r13
+M|256|ba|0|mov rax,rsi
+M|256|bd|0|shr rax,0x3
+M|256|c1|0|cmp r8,rax
+M|256|c4|0|jae +0xf2
+M|256|ca|0|mov QWORD PTR [rdi+r8*8+0x0],rbx
+M|257|cf|0|add r11,0x1
+M|257|d3|0|jmp +0x43
+M|258|d8|0|mov r13,QWORD PTR [rbp-0x18]
+M|258|dc|0|add r13,0x1
+M|258|e0|0|mov QWORD PTR [rbp-0x18],r13
+M|258|e4|0|jmp +0x2c
+M|0|e9|0|pop r14
+M|0|eb|0|pop r13
+M|0|ed|0|pop r12
+M|0|ef|0|pop rbx
+M|0|f0|0|leave
+M|0|f1|0|ret
+M|0|f2|0|ud2
+N|examples/bench3.p|rec|31|11
+W|267|fn rec n:i64 -> i64
+W|268|  a = add n 1
+W|269|  r = call rec a
+W|270|  r = add r n
+W|271|  ret r
+W|272|endfn
+I|0|t3 = 0
+I|0|loop
+I|268|  a = n + 1
+I|270|  t3 = t3 + n
+I|270|  n = a
+I|270|  cont
+I|270|end
+I|271|ret t3
+M|0|0|0|xor edx,edx
+M|268|2|0|mov rsi,rdi
+M|268|5|0|add rsi,0x1
+M|270|9|0|add rdx,rdi
+M|270|c|0|mov rdi,rsi
+M|270|f|0|jmp +0x2
+M|270|14|1|jmp +0x2
+M|271|19|1|mov rax,rdx
+M|0|1c|1|ret
+M|0|1d|1|ud2
+N|examples/bench3.p|get|20|0
+W|262|fn get s:buf i:i64 -> i64
+W|263|  v = ld8 s i
+W|264|  ret v
+W|265|endfn
+I|263|v = s.u8[i]
+I|264|ret v
+M|263|0|0|cmp rdx,rsi
+M|263|3|0|jae +0x12
+M|263|9|0|movzx ecx,BYTE PTR [rdi+rdx*1+0x0]
+M|264|e|0|mov rax,rcx
+M|0|11|0|ret
+M|0|12|0|ud2
+N|examples/bench3.p|qsort|352|0
+W|188|fn qsort a:buf lo:i64 hi:i64
+W|189|  loop
+W|190|    if ge lo hi
+W|191|      break
+W|192|    end
+W|193|    m = add lo hi
+W|194|    m = shr m 1
+W|195|    p = ld64 a m
+W|196|    i = lo
+W|197|    j = hi
+W|198|    loop
+W|199|      if gt i j
+W|200|        break
+W|201|      end
+W|202|      loop
+W|203|        v = ld64 a i
+W|204|        if uge v p
+W|205|          break
+W|206|        end
+W|207|        i = add i 1
+W|208|      end
+W|209|      loop
+W|210|        v = ld64 a j
+W|211|        if ule v p
+W|212|          break
+W|213|        end
+W|214|        j = sub j 1
+W|215|      end
+W|216|      if le i j
+W|217|        x = ld64 a i
+W|218|        y = ld64 a j
+W|219|        st64 a i y
+W|220|        st64 a j x
+W|221|        i = add i 1
+W|222|        j = sub j 1
+W|223|      end
+W|224|    end
+W|225|    l1 = sub j lo
+W|226|    l2 = sub hi i
+W|227|    if lt l1 l2
+W|228|      call qsort a lo j
+W|229|      lo = i
+W|230|    else
+W|231|      call qsort a i hi
+W|232|      hi = j
+W|233|    end
+W|234|  end
+W|235|endfn
+I|189|loop
+I|190|  if lo >= hi
+I|191|    break
+I|192|  end
+I|193|  m = lo + hi
+I|194|  m = m >> 1
+I|195|  p = a.u64[m]
+I|196|  i = lo
+I|197|  j = hi
+I|198|  loop
+I|199|    if i > j
+I|200|      break
+I|201|    end
+I|202|    loop
+I|203|      v = a.u64[i]
+I|204|      if v >=u p
+I|205|        break
+I|206|      end
+I|207|      i = i + 1
+I|208|    end
+I|209|    loop
+I|210|      v = a.u64[j]
+I|211|      if v <=u p
+I|212|        break
+I|213|      end
+I|214|      j = j - 1
+I|215|    end
+I|216|    if i <= j
+I|217|      v = a.u64[i]
+I|218|      y = a.u64[j]
+I|219|      a.u64[i] = y
+I|220|      a.u64[j] = v
+I|221|      i = i + 1
+I|222|      j = j - 1
+I|223|    end
+I|224|  end
+I|225|  v = j - lo
+I|226|  y = hi - i
+I|227|  if v < y
+I|228|    qsort(a, lo, j)
+I|229|    lo = i
+I|230|  else
+I|231|    qsort(a, i, hi)
+I|232|    hi = j
+I|233|  end
+I|234|end
+M|0|0|0|push rbx
+M|0|1|0|push r12
+M|0|3|0|push r13
+M|0|5|0|push r14
+M|0|7|0|movabs rax,0x0
+M|0|11|0|cmp rsp,rax
+M|0|14|0|jb +0x15e
+M|190|1a|0|cmp rdx,rcx
+M|190|1d|0|jge +0x156
+M|193|23|0|mov rbx,rdx
+M|193|26|0|add rbx,rcx
+M|194|29|0|shr rbx,0x1
+M|195|2d|0|mov rax,rsi
+M|195|30|0|shr rax,0x3
+M|195|34|0|cmp rbx,rax
+M|195|37|0|jae +0x15e
+M|195|3d|0|mov r14,QWORD PTR [rdi+rbx*8+0x0]
+M|196|42|0|mov r12,rdx
+M|197|45|0|mov r13,rcx
+M|199|48|0|cmp r12,r13
+M|199|4b|0|jg +0x109
+M|203|51|0|mov rax,rsi
+M|203|54|0|shr rax,0x3
+M|203|58|0|cmp r12,rax
+M|203|5b|0|jae +0x15e
+M|203|61|0|mov rbx,QWORD PTR [rdi+r12*8+0x0]
+M|204|66|0|cmp rbx,r14
+M|204|69|0|jae +0x78
+M|207|6f|0|add r12,0x1
+M|208|73|0|jmp +0x51
+M|210|78|0|mov rax,rsi
+M|210|7b|0|shr rax,0x3
+M|210|7f|0|cmp r13,rax
+M|210|82|0|jae +0x15e
+M|210|88|0|mov rbx,QWORD PTR [rdi+r13*8+0x0]
+M|211|8d|0|cmp rbx,r14
+M|211|90|0|jbe +0x9f
+M|214|96|0|sub r13,0x1
+M|215|9a|0|jmp +0x78
+M|216|9f|0|cmp r12,r13
+M|216|a2|0|jg +0x104
+M|217|a8|0|mov rax,rsi
+M|217|ab|0|shr rax,0x3
+M|217|af|0|cmp r12,rax
+M|217|b2|0|jae +0x15e
+M|217|b8|0|mov rbx,QWORD PTR [rdi+r12*8+0x0]
+M|218|bd|0|mov rax,rsi
+M|218|c0|0|shr rax,0x3
+M|218|c4|0|cmp r13,rax
+M|218|c7|0|jae +0x15e
+M|218|cd|0|mov r8,QWORD PTR [rdi+r13*8+0x0]
+M|219|d2|0|mov rax,rsi
+M|219|d5|0|shr rax,0x3
+M|219|d9|0|cmp r12,rax
+M|219|dc|0|jae +0x15e
+M|219|e2|0|mov QWORD PTR [rdi+r12*8+0x0],r8
+M|220|e7|0|mov rax,rsi
+M|220|ea|0|shr rax,0x3
+M|220|ee|0|cmp r13,rax
+M|220|f1|0|jae +0x15e
+M|220|f7|0|mov QWORD PTR [rdi+r13*8+0x0],rbx
+M|221|fc|0|add r12,0x1
+M|222|100|0|sub r13,0x1
+M|224|104|0|jmp +0x48
+M|225|109|0|mov rbx,r13
+M|225|10c|0|sub rbx,rdx
+M|226|10f|0|mov r8,rcx
+M|226|112|0|sub r8,r12
+M|227|115|0|cmp rbx,r8
+M|227|118|0|jge +0x13a
+M|228|11e|0|push rdi
+M|228|11f|0|push rsi
+M|228|120|0|push rdx
+M|228|121|0|push rcx
+M|228|122|0|push r8
+M|228|124|0|mov rcx,r13
+M|228|127|0|call qsort
+M|228|12c|0|pop r8
+M|228|12e|0|pop rcx
+M|228|12f|0|pop rdx
+M|228|130|0|pop rsi
+M|228|131|0|pop rdi
+M|229|132|0|mov rdx,r12
+M|230|135|0|jmp +0x151
+M|231|13a|0|push rdi
+M|231|13b|0|push rsi
+M|231|13c|0|push rdx
+M|231|13d|0|push rcx
+M|231|13e|0|push r8
+M|231|140|0|mov rdx,r12
+M|231|143|0|call qsort
+M|231|148|0|pop r8
+M|231|14a|0|pop rcx
+M|231|14b|0|pop rdx
+M|231|14c|0|pop rsi
+M|231|14d|0|pop rdi
+M|232|14e|0|mov rcx,r13
+M|234|151|0|jmp +0x1a
+M|0|156|0|pop r14
+M|0|158|0|pop r13
+M|0|15a|0|pop r12
+M|0|15c|0|pop rbx
+M|0|15d|0|ret
+M|0|15e|0|ud2
