@@ -281,7 +281,7 @@ fn uw_start w:i64 -> i64 !hw
     end
     call ud_root_set pid ri
     ; the right to play and record: it may link to the sound service
-    sn = and m 4096
+    sn = and m 32768
     if ne sn 0
       st64 rp 0 0x756f732f6e75722f
       st64 rp 1 0x646e

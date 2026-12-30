@@ -86,12 +86,6 @@ fn ud_env pid:i64 b:buf -> i64
   b.u64[14] = WMAXW
   cc = static UDCC
   b.u64[144] = cc.u64[0]
-  ow = static VOWN
-  if w != 0
-    if ow.u64[0] == w
-      b.u64[145] = 1
-    end
-  end
   q = static PSQ
   b.u64[15] = q.u64[0]
   for i 0 64
@@ -547,11 +541,7 @@ fn ud_agx_report o:buf max:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- the Image Viewer's picture: 640 x 480 pixels at most, in rows of 640
-; It is one store: it belongs to the window whose program wrote to it last (VOWN, apps/viewer.p), only that one's window shows it, and a program is
-; told whether it still is the one (word 145 of its state), so that the Image Viewer sends its picture again after a film
-fn ud_pic_put pid:i64 off:i64 s:buf -> i64
-  ow = static VOWN
-  ow.u64[0] = uw_of(pid)
+fn ud_pic_put off:i64 s:buf -> i64
   n = len(s)
   if off + n > 1228800
     ret 0

@@ -31,8 +31,6 @@ endfn
 
 ; counts pictures loaded, so the GPU knows when to fetch a new one
 static VSER 8
-; the window whose program wrote the picture store last (shell/deskcalls.p): only that window shows it
-static VOWN 8
 fn view_serial -> i64
   s = static VSER
   ret s.u64[0]
