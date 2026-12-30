@@ -621,7 +621,7 @@ fn sol_toprow win:i64
     k = clamp(as_get(win, SOL_SHOWN), 1, imin(n, 3))
     for j 0 k
       i = n - k + j
-      m = 2
+      m = 34
       if j == k - 1
         m = sol_marks(win, 1, i)
       end

@@ -251,7 +251,7 @@ fn gm_ring x:i64 y:i64 w:i64 h:i64 k:i64
 endfn
 
 ; card c face up with its corner at x y. m: 1 picked up, 2 another card lies on it (only its top strip shows), 4 suggested,
-; 8 coarse signs (many cards in one window), 16 the keys are here
+; 8 coarse signs (many cards in one window), 16 the keys are here, 32 the small sign under the rank (cards fanned sideways)
 fn gm_card c:i64 x:i64 y:i64 m:i64
   b = static GM_T
   t = slice b 56 4
@@ -279,7 +279,11 @@ fn gm_card c:i64 x:i64 y:i64 m:i64
   n = gm_rank(rk, t)
   t = slice b 56 n
   dt(F_BTN, x + 7, y + 3, t, col)
-  gm_pip(su, x + GM_CW - 19, y + 7, 12 | q, col)
+  if m & 32 != 0
+    gm_pip(su, x + 7, y + 25, 12 | q, col)
+  else
+    gm_pip(su, x + GM_CW - 19, y + 7, 12 | q, col)
+  end
   if m & 2 != 0
     ret
   end
