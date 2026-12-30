@@ -1,0 +1,37 @@
+PDF_OPEN|Open
+PDF_BACK|Back
+PDF_NEXT|Next
+PDF_MINUS|-
+PDF_PLUS|+
+PDF_FIT|Fit width
+PDF_FIND|Find
+PDF_SIGN|Sign
+PDF_SAVESIGN|Save signed copy
+PDF_PAGE|Page
+PDF_OF|of
+PDF_GOTO|Go to page
+PDF_ONPAGE|on this page
+PDF_OPENT|Open a PDF file
+PDF_OPENH|The PDF files in your home folder and the folders in it
+PDF_NONE|There are no PDF files here yet. Put one into Documents or Downloads.
+PDF_CANCEL|Cancel
+PDF_SIGNT|Sign this file
+PDF_SIGNH|Type your name, then click where it should stand on the page.
+PDF_PLACE|Place it
+PDF_EMPTYT|No file open
+PDF_EMPTYH|Open a PDF file to read it, search it or sign it.
+PDF_PICTURE|Picture
+PDF_M_BIG|This file is too large to open here: the limit is 4 MB.
+PDF_M_BAD|This is not a PDF file, or it is damaged.
+PDF_M_LOCK|This file is locked with a password and cannot be opened here.
+PDF_M_NOPAGE|This file has no pages.
+PDF_M_NOFONT|The typefaces for documents are missing.
+PDF_M_CLICK|Click where the signature should stand.
+PDF_M_PLACED|Click again to move it, or save a signed copy.
+PDF_M_SAVED|Saved a signed copy and opened it.
+PDF_M_FULL|There is no room to save the copy.
+PDF_M_CANT|This file cannot take a signature here.
+PDF_M_NOTFOUND|Not found in this file.
+PDF_M_PARTLY|Part of this page could not be read.
+PDF_M_NAME|Type a name first.
+PDF_PCT|%

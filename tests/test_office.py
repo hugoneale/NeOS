@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The office apps in the simulator (pkg/fontbook, and the ones that follow), driven through the drawer, keys and clicks.
   python3 tests/test_office.py"""
-import os, subprocess, sys
+import os, re, subprocess, sys
 import numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -177,6 +177,38 @@ for q in ['# Hello', '- one', '- two', '---', '# Second', 'Plain line', '<!-- no
 s.app('slides').t(30).key(111, 4).t(3).check(11, V + 6, 1).key(13).t(3).check(11, V + 0, 2).check(11, V + 2, 1).check(11, V + 3, 5).check(11, V + 4, 7)
 s.key(203).check(11, V + 3, 6).check(11, V + 4, 10).check(11, V + 10, 6)
 p = sim('Slides reads Markdown written elsewhere: headings, points, notes', s)
+
+# ---------------------------------------------------------------- PDF Reader (cells: pdf_mirror in pkg/pdf/pdf5_ui.p). tests/test_pdf.py has the file side
+def put_pdf():
+    """a script that has put tests/pdf/packed.pdf into Documents, and the file's number"""
+    s = Sc().app('terminal').t(20).typ('echo zqzq > Documents/report.pdf').key(13).t(3)
+    q = Sc(); q.c = s.c + ['X %d' % i for i in range(16, 400)]
+    e = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + q.c) + '\n').encode(), capture_output=True).stderr
+    m = re.search(rb'X (\d+) \d+\nzqzq', e); n = int(m[1]); d = open('tests/pdf/packed.pdf', 'rb').read()
+    s.c += ['W %d 256' % n] + ['W %d %d' % (n, b) for b in d] + ['E 12 %d %d' % (n, len(d))]
+    return s
+if not ONLY or 'PDF' in ONLY:
+    s = put_pdf().app('pdf reader').t(30).check(6, 3, 1).check(11, V + 9, 0).key(111, 4).t(3).check(11, V + 11, 1).key(13).t(4)
+    s.check(11, V + 9, 1).check(11, V + 0, 2).check(11, V + 1, 0).check(11, V + 4, 160).shot()
+    s.key(102, 4).typ('fox').check(11, V + 6, 30).check(11, V + 7, 0).key(13).check(11, V + 7, 1).shot()
+    s.key(8).key(8).key(8).typ('courier').check(11, V + 6, 0).key(13).check(11, V + 1, 1).check(11, V + 6, 1).key(27)
+    s.key(ord('1')).key(13).check(11, V + 1, 0).key(43).check(11, V + 4, 200).key(201).check(11, V + 18, 80).check(11, V + 1, 0).key(ord('w')).check(11, V + 4, 160)
+    s.key(201).check(11, V + 1, 1).key(200).check(11, V + 1, 0).key(32).key(32).t(2).shot()
+    s.click(980, 208).check(11, V + 5, 4).typ('Ada Lovelace').key(13).check(11, V + 8, 1).click(700, 600).check(11, V + 8, 2)
+    s.click(1100, 208).t(4).check(11, V + 8, 0).check(11, V + 9, 1).check(11, V + 0, 2).shot().key(111, 4).t(2).check(11, V + 11, 2)
+    p = sim('PDF Reader: open, find on this page and the next, go to a page, zoom, move sideways, sign, the signed copy opens', s)
+    if len(p) == 4:
+        a, b, c, d = p
+        check(ink(a, 300, 300, 800, 580) > 8000, 'the page is on screen (%d dark pixels)' % ink(a, 300, 300, 800, 580))
+        yel = lambda q: int(((q[240:880, 200:1200, 0] > 240) & (q[240:880, 200:1200, 2] < 190) & (q[240:880, 200:1200, 1] > 200)).sum())
+        check(yel(a) < 50 and yel(b) > 3000, 'what was looked for is marked (%d yellow pixels)' % yel(b))
+        red = ((c[240:880, 200:1200] == [204, 26, 26]).all(axis=2)).sum()
+        check(red > 20000, 'the filled box and circle are painted in the colour of the file (%d pixels)' % red)
+        blue = (abs(d - c)[560:615, 690:930].sum(axis=2) > 60).sum()
+        check(blue > 600, 'the name stands where it was clicked, read back from the signed file (%d pixels)' % blue)
+        Image.fromarray(d.astype('uint8')).save('build/office/pdf.png')
+    else:
+        check(False, 'four pictures of PDF Reader')
 
 print('office: all passed' if not fails else 'office: %d FAILED' % len(fails))
 sys.exit(1 if fails else 0)
