@@ -23,3 +23,6 @@ const SEL_UCODE 0x33
 ; a system call is one instruction of 4 bytes here (2 on x86): how far back a call that has to wait is sent
 const INT_LEN 4
 const KIMG_PAGE 0x40080000
+; the two PC ports shared code names: writes to them arrive in port_out (hw.p)
+const EXITPORT 0xf4
+const COM1 0x3f8

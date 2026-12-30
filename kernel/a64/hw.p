@@ -3,7 +3,7 @@
 ;  - the debug channel is ARM semihosting (SYS_WRITEC), which QEMU writes to a file for the tests. A machine without it answers the
 ;    first try with an unknown instruction; exc.p then switches the channel off for good
 ;  - x86 port I/O in shared code arrives here as port_in and port_out (the compiler turns `inb` and `outb` into these calls):
-;    0xe9 is the debug channel, 0xf4 the exit port, 0x1000 to 0xffff the board's window of PCI ports, and every other port is
+;    0xe9 is the debug channel, 0xf4 the exit port, 0x3f8 the serial line, 0x1000 to 0xffff the board's window of PCI ports, and every other port is
 ;    one with no chip behind it: it reads all ones and a write is lost
 static SHB 64
 ; SHB words: 0 the character on its way out, 1 and 2 the exit block, 3 set when semihosting is not there, 4 the same for PSCI
@@ -23,6 +23,8 @@ fn ser_init !hw
     q = 0
   end
   st64 c 1 q
+  ; programs may read the counter and its rate: their clock is the same one (svc/a64/rt.p)
+  msr cntkctl_el1 2
 endfn
 
 ; nanoseconds since the counter started. Shared code reads `rdtsc` as a clock of about a GHz (waits, animation, entropy): the
@@ -120,6 +122,9 @@ fn port_in port:i64 size:i64 -> i64 !hw
   if eq size 4
     r = 0xffffffff
   end
+  if eq port 0x3fd
+    ret 0x20
+  end
   if uge port 0x1000
     if ult port 0x10000
       a = add port PIO_BASE
@@ -145,6 +150,11 @@ fn port_out port:i64 v:i64 size:i64 !hw
   end
   if eq port 0xf4
     call kexit v
+  end
+  if eq port 0x3f8
+    u = mmio UART
+    st32 u 0 v
+    ret
   end
   if uge port 0x1000
     if ult port 0x10000

@@ -36,3 +36,13 @@ endfn
 ; the PC's task segment keeps the stack a program's system call lands on; here that is the thread's own stack pointer (sched.p)
 fn tss_set_rsp0 c:i64 top:i64
 endfn
+
+; the PC's local timer chip and what the processor says about its own clock rate: neither exists here. Shared code that asks
+; falls back to the tick counter, and measures the clock itself
+fn lapic_present -> i64 !hw
+  ret 0
+endfn
+
+fn tsc_hz_cpuid -> i64 !hw
+  ret 1000000000
+endfn
