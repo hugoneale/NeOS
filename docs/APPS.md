@@ -79,6 +79,32 @@ programs share the 5 MiB below the image's statics, and a slot on an installed d
 (`tools/addprogs.py`): 710 KB with the thirteen programs of today. A hundred generated apps of a few lines each took 95 KB of it together,
 because what programs share packs away; an app's own code costs about a third of its size.
 
+## Pictures in an app
+
+An app that shows pixels of its own (a canvas, a photo, a page's pictures) keeps them in the desktop's sheet of pictures. It lists
+`uses apps/files.p apps/pic.p apps/viewer.p` and the right `px`:
+
+```
+sl = pix_new(win, w, h)             a white picture of w x h for this window: its slot, 0 when the sheet is full
+im = static VIMG                    pixel x y of it is im.u32[pix_at(sl) + y * PIX_W + x], 0xRRGGBB
+pix_touch(sl, y0, y1)               rows y0 up to y1 have changed
+pix_part(sl, x0 << 32 | y0, x1 << 32 | y1)    the same for a box: far quicker for small changes
+pix_draw(sl, x, y, w << 16 | h, sx << 32 | sy, zoom)    paint it into a box, from its pixel sx sy on, at zoom percent (nearest pixel)
+pix_free(sl)                        not needed when the window closes
+rc = pic_open(ino)                  work out a picture file: PNG, JPEG, 24-bit BMP, NeOS raw; 0 when fine, size in pic_get(PC_OW), pic_get(PC_OH)
+sl = pix_keep(win)                  ... and make it a slot of its own; or pix_take(sl) to put it into a slot the app has
+n = pnw_png(pix_at(sl), w, h)       the picture as a PNG file: n bytes in PNWO (uses apps/picw.p)
+```
+
+A picture file is averaged down to 640 x 480. A program that reads picture files needs `room VD <bytes>` for the file and
+`room AMEM <bytes>` for JPEG (2 bytes for each pixel of the file); `room VIMG <bytes>` keeps less than the whole sheet in the program
+(8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
+in the simulator, `tests/test_os_pictures.py` in the booted system.
+
+**The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
+The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.
+Elsewhere `hit >> 12` is 0, as before.
+
 ## Writing one of the desktop's own apps
 
 The twenty apps the desktop itself names (`apps/sdk.p`) are older than the folders and are dispatched by hand. A new app does not go
@@ -114,6 +140,8 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 | **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
+| **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
+| **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint | Missing: by date, search, favourites, editing in place, pictures from other folders |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
 
 ## Settings the shell reads

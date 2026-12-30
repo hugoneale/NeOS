@@ -167,6 +167,10 @@ nothing else stops.
 | 79 | `d_app_names(o)` | none |
 | 80 | `d_wins(o)` | system |
 | 81 | `d_app_part(i<NAPPS, o)` | none |
+| 82 | `d_pix_new(i<2049, i<1025)` | show a picture |
+| 83 | `d_pix_put(i<64, i, s)` | show a picture |
+| 84 | `d_pix_free(i<64)` | show a picture |
+| 85 | `d_pix_box(i<64, i, i<2049, s)` | show a picture |
 
 ## Messages between programs
 
@@ -188,10 +192,20 @@ Entries of five 8-byte words, each followed by its text filled up to a whole wor
 
 Kinds: 2 rectangle, 3 text (extra: font), 4 line, 5 key (extra: region, look << 16), 6 clickable place, 7 button, 8 small icon,
 9 icon, 10 app tile, 11 caret area, 12 slider, 13 switch, 14 icon at a size, 15 icon with a label, 16 the NeOS mark, 17 a picture the
-program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait.
+program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 28 a piece of one of the program's own pictures
+(extra: slot, zoom percent << 8; word 4: the picture's pixel at the corner of the box, x << 32 | y), 29 an area that follows the
+held pointer (extra: region).
 Fonts: 1 body, 2 small, 3 row title, 4 fixed width, 5 heading, 6 button, 7 title, 8 word, 9 tiny, 10 fixed width large, 11 large
 heading, 12 and 13 subtitles.
 Colours: `0xRRGGBB`, or `0x1000000 + n` for one of the theme: 1 ink, 2 muted, 3 accent, 4 line, 5 card, 6 accent as text.
+
+**Pictures.** The desktop keeps one sheet of 2048 x 1024 pixels for the pictures of all windows (`apps/pic.p`); the graphics card reads
+the same sheet as one texture. A program with the right `px` asks for a slot of any size in it (`d_pix_new`, white at first), sends
+pixels as `0x00RRGGBB` words into the slot's own rows (`d_pix_put`) or into a box of it (`d_pix_box`), and names the slot in entry 28.
+The desktop checks the slot's owner, the size and every offset; a window's slots go back when it closes or its program dies. An app
+does none of this by hand: `pix_new`, `pix_touch`, `pix_part` and `pix_draw` are the same inside the desktop and in a program
+([APPS.md](APPS.md), "Pictures in an app"). A program's memory for its statics is taken when it starts: one that reads picture files says
+in its `app.txt` how much it needs (`room`), and less is quicker to start and leaves room for others.
 
 The desktop checks every entry and paints it with the ordinary SDK (`apps/prog.p`), so a theme or a faster renderer reaches programs without
 rebuilding them. A list cannot paint outside its window's content, over the title bar, or claim more than 200 clickable places.
