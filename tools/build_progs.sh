@@ -17,6 +17,12 @@ cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
 grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
   o=build/prog/$name
+  if [ "$name" = "pc" ]; then
+    # P-Type's own compiler: its source as it is in the P-Type repository, with reading and writing done NeOS's way (tools/genpc.py)
+    python3 tools/genpc.py "$PL/selfhost/pc.p" > $o.p
+    "$PC" < $o.p > $o.bin || { echo "build_progs: pc failed" >&2; head -c 600 $o.bin >&2; exit 1; }
+    continue
+  fi
   if [ "$srcs" = "-" ]; then
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p

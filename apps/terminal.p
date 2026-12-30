@@ -7,6 +7,9 @@ const T_CNT 2
 const T_SCR 3
 const T_HN 4
 const T_HSEL 5
+; 1 while this Terminal waits for the compiler (shell/pcrun.p), and for the transfer drive (shell/xfer.p)
+const T_PC 6
+const T_XF 7
 const TCOLS 100
 const TROWS 120
 const TERM_STRIDE 104
@@ -20,6 +23,7 @@ static TNAME 64
 static TONE 8
 static TTREE 98304
 static ATP 32
+static TPCO 512
 const TA_N 0
 const TA_REDIR 130
 
@@ -1843,6 +1847,7 @@ fn nsh_exec win:i64
     term_say(win, AT_TERM_HELP2B, 3)
     term_say(win, AT_TERM_HELP3, 3)
     term_say(win, AT_TERM_HELP4, 3)
+    term_say(win, AT_TERM_HELP5, 3)
     ret
   end
   if is_cmd(AT_T_C_VER) != 0
@@ -2011,6 +2016,18 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_RM) != 0
     term_rm(win)
+    ret
+  end
+  if is_cmd(AT_T_C_PC) != 0
+    term_pc(win)
+    ret
+  end
+  if is_cmd(AT_T_C_IMPORT) != 0
+    term_xfer(win, 1)
+    ret
+  end
+  if is_cmd(AT_T_C_EXPORT) != 0
+    term_xfer(win, 2)
     ret
   end
   if is_cmd(AT_T_C_CP) != 0
@@ -2633,7 +2650,208 @@ endfn
 fn term_click win:i64 hit:i64 x:i64 y:i64
 endfn
 
+; a text of the Terminal and a number after it
+fn term_msgn win:i64 k:i64 v:i64 attr:i64
+  o = static TOUT
+  b = static ATB
+  n = atext(k)
+  for i 0 n
+    o[i] = b[i]
+  end
+  t = slice o n 64
+  n += uw_utoa(t, 0, v)
+  _so = 0
+  s = slice o _so n
+  term_print(win, s, attr)
+endfn
+
+; pc source result: P-Type's own compiler, as a program of its own (shell/pcrun.p). It is given these two files and nothing else
+fn term_pc win:i64
+  in = static ATIN
+  if targ_l(2) == 0
+    term_say(win, AT_TERM_PC_USAGE, 2)
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s1 = slice in _so _sl
+  so = targ_s(2)
+  sl = targ_l(2)
+  s2 = slice in so sl
+  src = targ_ino(win, 1)
+  if src == 0
+    term_msg(win, AT_TERM_NOFILE, s1, 2)
+    ret
+  end
+  if vfs_kind(src) == VKIND_DIR
+    term_msg(win, AT_TERM_ISDIR, s1, 2)
+    ret
+  end
+  out = targ_ino(win, 2)
+  fresh = 0
+  if out != 0
+    if vfs_kind(out) == VKIND_DIR
+      term_msg(win, AT_TERM_ISDIR, s2, 2)
+      ret
+    end
+    if out == src
+      term_say(win, AT_TERM_PC_SAME, 2)
+      ret
+    end
+    if files_writable(out) == 0
+      term_msg(win, AT_TERM_RO, s2, 2)
+      ret
+    end
+  else
+    ; a new file: in the folder that stands before the last '/', or here
+    cut = 0 - 1
+    for i 0 sl
+      if in[so + i] == 47
+        cut = i
+      end
+    end
+    dir = as_get(win, T_CWD)
+    if cut == 0
+      dir = 1
+    end
+    if cut > 0
+      d = slice in so cut
+      dir = afs_resolve(dir, d)
+    end
+    nl = sl - cut - 1
+    if dir != 0
+      if vfs_kind(dir) != VKIND_DIR
+        dir = 0
+      end
+    end
+    if nl < 1
+      dir = 0
+    end
+    if nl > 40
+      dir = 0
+    end
+    if dir == 0
+      term_msg(win, AT_TERM_NOFILE, s2, 2)
+      ret
+    end
+    if files_writable(dir) == 0
+      term_msg(win, AT_TERM_RO, s2, 2)
+      ret
+    end
+    no = so + cut + 1
+    name = slice in no nl
+    out = vfs_make(dir, name, VKIND_FILE)
+    if out == 0
+      term_msg(win, AT_TERM_RO, s2, 2)
+      ret
+    end
+    fresh = 1
+  end
+  if pcx_ask(src, out, fresh) != 0
+    if fresh != 0
+      vfs_remove(out)
+    end
+    term_say(win, AT_TERM_PC_BUSY, 2)
+    ret
+  end
+  as_set(win, T_PC, 1)
+  term_msg(win, AT_TERM_PC_GO, s1, 3)
+endfn
+
+; import, export file: the transfer drive (shell/xfer.p)
+fn term_xfer win:i64 what:i64
+  ino = as_get(win, T_CWD)
+  in = static ATIN
+  if what == 2
+    if targ_l(1) == 0
+      term_say(win, AT_TERM_XF_USAGE, 2)
+      ret
+    end
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s1 = slice in _so _sl
+    ino = targ_ino(win, 1)
+    if ino == 0
+      term_msg(win, AT_TERM_NOFILE, s1, 2)
+      ret
+    end
+    if vfs_kind(ino) == VKIND_DIR
+      term_msg(win, AT_TERM_ISDIR, s1, 2)
+      ret
+    end
+  else
+    if files_writable(ino) == 0
+      term_say(win, AT_TERM_RO, 2)
+      ret
+    end
+  end
+  if xf_ask(what, ino) != 0
+    term_say(win, AT_TERM_XF_BUSY, 2)
+    ret
+  end
+  as_set(win, T_XF, what)
+  term_say(win, AT_TERM_XF_GO, 3)
+endfn
+
+; what the compiler and the transfer drive have to say once they are done
 fn term_tick win:i64
+  if as_get(win, T_PC) != 0
+    o = static TPCO
+    ob = slice o 0 500
+    r = pcx_result(ob)
+    if r != 0 - 1
+      as_set(win, T_PC, 0)
+      if r >= 0
+        n = r >> 8
+        code = r & 255
+        ; without the end of its last line
+        while n > 0
+          if o[n - 1] != 10
+            break
+          end
+          n -= 1
+        end
+        if n > 0
+          _so = 0
+          s = slice o _so n
+          term_print(win, s, 2)
+        end
+        if code == 0
+          term_msgn(win, AT_TERM_PC_OK, pcx_bytes(), 3)
+        end
+        if code == 254
+          term_say(win, AT_TERM_PC_NONE, 2)
+        end
+        if code == 255
+          term_say(win, AT_TERM_PC_FAIL, 2)
+        end
+      end
+    end
+  end
+  what = as_get(win, T_XF)
+  if what != 0
+    r = xf_result()
+    if r != 0 - 1
+      as_set(win, T_XF, 0)
+      if r >= 0
+        code = r & 255
+        done = (r >> 8) & 65535
+        skip = r >> 24
+        if code == 0
+          if what == 1
+            term_msgn(win, AT_TERM_XF_IN, done, 3)
+          else
+            term_say(win, AT_TERM_XF_OUT, 3)
+          end
+        else
+          term_say(win, AT_TERM_XF_E1 + code - 1, 2)
+        end
+        if skip > 0
+          term_msgn(win, AT_TERM_XF_SKIP, skip, 2)
+        end
+      end
+    end
+  end
 endfn
 
 fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64

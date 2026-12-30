@@ -28,6 +28,8 @@ jobs:
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py"}
+          # P-Type's own compiler inside NeOS: a small program and then the kernel, to the same bytes as here (roadmap 5.14)
+          - {name: compiler, run: "python3 tests/test_pc_inside.py"}
           - {name: files, run: "python3 tests/test_files.py"}
           - {name: work, run: "python3 tests/test_os_work.py"}
           # a drive filled to the last block: settings and the account are still saved, and the bell says what is not

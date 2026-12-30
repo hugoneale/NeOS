@@ -4,9 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Twelve apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer,
-Settings and the Terminal. Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: VEGA's chat and the
-system panels (Hive, resources, devices, personalise, control). The browser is being written as a program from its first line.
+Twelve apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: VEGA's chat and the system panels (Hive, resources, devices, personalise, control). The browser is being written as a program from its first line.
 
 ## Writing one
 
@@ -235,6 +233,40 @@ nothing else stops.
 | 151 | `agst_kept()` | agents |
 | 152 | `agst_usage_tail(o, i)` | agents |
 | 153 | `d_tr_saved(n)` | change files |
+| 154 | `d_pc_read(i, o, i)` | none |
+| 155 | `d_pc_write(i, s, i)` | none |
+| 156 | `pcx_ask(n, n, i<2)` | the system's commands |
+| 157 | `pcx_result(o)` | the system's commands |
+| 158 | `pcx_bytes()` | the system's commands |
+| 159 | `xf_ask(i<3, n)` | the system's commands |
+| 160 | `xf_result()` | the system's commands |
+
+## The compiler inside NeOS
+
+P-Type's own compiler is one of the programs NeOS brings along (`/apps/pc`). It is `selfhost/pc.p` from the P-Type repository, the same
+source the build machine compiles NeOS with; `tools/genpc.py` changes only how it reads and writes. In the Terminal:
+
+```
+pc hello.p hello.bin
+```
+
+compiles the source and puts the result in the second file. The compiler runs as a process of its own, with no window and no right. It
+is started for one source and one result and can name no file: it asks the desktop for "the next piece of my source" and hands over
+"a piece of my result" (calls `d_pc_read` and `d_pc_write`, `shell/pcrun.p`). A source with a mistake gets the compiler's own message, `pc: error E line N`,
+and leaves no result; a compiler that fails or runs for five minutes is ended and the desktop carries on. The desktop does not wait
+while it works.
+
+NeOS compiles its own kernel this way, to the same bytes as the build machine: `tests/test_pc_inside.py` brings the kernel's source in,
+compiles it inside NeOS, takes the result out and compares it with `build/neos.bin`. That takes about 18 seconds in the emulator;
+the build machine needs a third of a second.
+
+## The transfer drive
+
+Files get into NeOS and out of it on a transfer drive: any second drive that begins with the heading `shell/xfer.p` describes.
+`tools/xfer.py make DRIVE FILE...` makes one from up to seven files, `list` and `get` read one back. In the Terminal, `import` brings
+its files into the folder you are in, and `export FILE` puts a file on it. Nothing is read from the drive unless you ask, only plain
+names are taken (letters, digits, `.`, `-`, `_`), and a file that is already there is never replaced. The drive has to be one the disk
+service drives (AHCI, NVMe, virtio, USB); a system that was started from an old IDE disk has no second drive to look at.
 
 ## Messages between programs
 

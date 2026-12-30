@@ -9,6 +9,7 @@
 # folder   the part of the user's files the file rights hold for (- none)
 # tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
 # A line with - for app and sources is a program without a window, in core P-Type: prog/<name>.p alone (the agents' process).
+# pc is P-Type's own compiler: its source comes from the P-Type repository (tools/genpc.py, shell/pcrun.p).
 # sources  after apps/sdk.p; then come prog/sdk.p and prog/rt.p, and prog/<name>.p last. Its window title is in prog/<name>.txt
 # The system panels (apps/panels.p) are programs too, one each; prog/panel.p is what they share.
 calc   A_CALC  -      -  0   apps/calc.p
@@ -29,3 +30,4 @@ pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.
 res       A_RES   sy,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 dev       A_DEV   nx,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 agent - ab - 0 -
+pc - - - 0 -
