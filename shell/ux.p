@@ -93,7 +93,10 @@ fn ux_slide px:i64 -> i64
         y = clamp(gget(G_MY), s.u64[o + 2], s.u64[o + 2] + (hh & 0xffffffff) - 1)
         if s.u64[81] != k
           s.u64[81] = k
-          apps_drag(win, (1 << 12) | (k & 4095), x, y)
+          ; it begins where the button went down, not where the pointer has got to since
+          bx = clamp(gget(G_PX), s.u64[o + 1], s.u64[o + 1] + s.u64[o + 3] - 1)
+          by = clamp(gget(G_PY), s.u64[o + 2], s.u64[o + 2] + (hh & 0xffffffff) - 1)
+          apps_drag(win, (1 << 12) | (k & 4095), bx, by)
           if gget(G_BTN) != 0
             ret 1
           end
