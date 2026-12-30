@@ -12,21 +12,403 @@
 ;   4 chime(vol)      play the NeOS chime at volume 0 to 256; the voice it plays on, or -1 when all eight are busy
 ;   5 quiet()         stop every sound
 ;
-; What it plays today is what it brought along. Sound from a program needs a way to hand samples over; the mixer here is ready
-; for it and no request does it yet.
+;
+; A program that was given the right to (prog/PROGS: sn) links to /run/sound too and plays sound of its own, one stream for
+; each link. It may ask 1 and 4 and what follows; 2, 3 and 5 are the desktop's alone (-13).
+;
+;   6 play(rate, ch)  open this link's stream: 16 bits, 1 or 2 channels, 4000 to 192000 a second. Answers 0, then how many
+;                     frames the service keeps for it at most (more than a second) and the card's rate; -16 with no voice free
+;   7 state()         frames taken so far, how many of them have been heard, how many more it takes now, and how often
+;                     the stream ran dry (frames thrown away because they did not fit, << 32)
+;   8 set(what, v)    0 volume 0 to 256; 1 pause (1) and go on (0); 2 forget what has not been heard yet; 3 close
+;   9                 not a request and never answered: the word 9, then frames of sound, at most 248 bytes of them. A program
+;                     sends what `state` said fits; what does not fit is thrown away, so the service never waits for a program
+;
+; A stream that gets nothing plays silence, and the next frames are heard at once. What `state` says lets a player know
+; which of its frames is in the air now: the frames it sent, less taken, plus heard.
 static SNQ 256
 static SNA 256
+static SNE 64
+; the frames of each link's stream: a ring of ST_N frames of two channels
+const ST_N 65536
+static SNR 1048576
+; SNT words, 32 for each link
+static SNT 1024
+; who is at the other end: 0 not known yet, 1 the kernel (the desktop), 2 a program
+const ST_WHO 0
+const ST_OPEN 1
+const ST_VOICE 2
+const ST_RATE 3
+const ST_CH 4
+; frames written and frames the mixer has gone through, both counted from the start; where the voice stood last
+const ST_W 5
+const ST_R 6
+const ST_LAST 7
+; up to here the ring holds nothing old ahead of what was written
+const ST_Z 8
+const ST_UNDER 9
+const ST_PAUSE 10
+const ST_VOL 11
+const ST_LOST 12
+const ST_STEP 13
+; how far the mixer can read ahead in one go, and so how much silence is kept after the last frame
+const ST_AHEAD 14
+const ST_DRY 15
+; after silence the first frames are held back until a twentieth of a second has come, or three ticks have passed: the
+; mixer takes a tick's worth at a time and would run dry again between the first frames and the next
+const ST_HOLD 16
+const ST_HOLDT 17
 
 ; a short wait in timer ticks for the drivers: out here that is a sleep
 fn au_wait n:i64
   call svc_sleep n
 endfn
 
-fn sn_serve -> i64 !hw
+fn st_get l:i64 k:i64 -> i64
+  t = static SNT
+  i = shl l 5
+  i = add i k
+  r = ld64 t i
+  ret r
+endfn
+
+fn st_set l:i64 k:i64 v:i64
+  t = static SNT
+  i = shl l 5
+  i = add i k
+  st64 t i v
+endfn
+
+; silence in frames [a, b) of link l's ring
+fn st_zero l:i64 a:i64 b:i64
+  w = static SNR
+  ch = call st_get l ST_CH
+  base = shl l 17
+  while lt a b
+    f = and a 65535
+    o = mul f ch
+    o = add o base
+    st16 w o 0
+    if eq ch 2
+      o = add o 1
+      st16 w o 0
+    end
+    a = add a 1
+  end
+endfn
+
+; let link l's voice run, or stand still while it is paused or held back
+fn st_run l:i64
+  v = call st_get l ST_VOICE
+  mv = static MXV
+  b = shl v 3
+  b = add b 5
+  x = call st_get l ST_STEP
+  p = call st_get l ST_PAUSE
+  h = call st_get l ST_HOLD
+  p = or p h
+  if ne p 0
+    x = 0
+  end
+  st64 mv b x
+endfn
+
+fn st_close l:i64 !hw
+  o = call st_get l ST_OPEN
+  if ne o 0
+    v = call st_get l ST_VOICE
+    call mix_stop v
+  end
+  call st_set l ST_OPEN 0
+endfn
+
+; how many more frames link l's stream takes now
+fn st_room l:i64 -> i64
+  w = call st_get l ST_W
+  r = call st_get l ST_R
+  a = call st_get l ST_AHEAD
+  n = sub ST_N a
+  n = sub n 64
+  if gt w r
+    n = sub n w
+    n = add n r
+  end
+  if lt n 0
+    n = 0
+  end
+  ret n
+endfn
+
+fn st_open l:i64 rate:i64 ch:i64 -> i64 !hw
+  call st_close l
+  if ult rate 4000
+    ret -22
+  end
+  if ugt rate 192000
+    ret -22
+  end
+  if eq ch 0
+    ret -22
+  end
+  if ugt ch 2
+    ret -22
+  end
+  dr = call mix_get 2
+  if eq dr 0
+    ret -19
+  end
+  w = static SNR
+  base = shl l 15
+  for i 0 32768
+    j = add base i
+    st64 w j 0
+  end
+  rb = slice w 0 8
+  pa = addr rb
+  o = shl l 18
+  pa = add pa o
+  v = call mix_play pa ST_N rate ch 256
+  if lt v 0
+    ret -16
+  end
+  call mix_set v 1 1
+  mv = static MXV
+  b = shl v 3
+  b = add b 5
+  step = ld64 mv b
+  ; the mixer makes at most 4096 frames at the card's rate in one go
+  a = mul rate 4096
+  a = udiv a dr
+  a = add a 64
+  call st_set l ST_VOICE v
+  call st_set l ST_RATE rate
+  call st_set l ST_CH ch
+  call st_set l ST_W 0
+  call st_set l ST_R 0
+  call st_set l ST_LAST 0
+  call st_set l ST_Z ST_N
+  call st_set l ST_UNDER 0
+  call st_set l ST_PAUSE 0
+  call st_set l ST_VOL 256
+  call st_set l ST_LOST 0
+  call st_set l ST_STEP step
+  call st_set l ST_AHEAD a
+  call st_set l ST_DRY 1
+  call st_set l ST_HOLD 0
+  call st_set l ST_OPEN 1
+  ret 0
+endfn
+
+; the frames of the message of n bytes in SNQ go into link l's ring
+fn st_write l:i64 n:i64
+  o = call st_get l ST_OPEN
+  if eq o 0
+    ret
+  end
+  q = static SNQ
+  w = static SNR
+  ch = call st_get l ST_CH
+  fr = sub n 8
+  fr = shr fr ch
+  dry = call st_get l ST_DRY
+  if ne dry 0
+    ; silence was playing: these frames go where the mixer is now, after the frame it may be part of the way through,
+    ; and the mixer stands still until enough of them have come
+    call st_tend l
+    r = call st_get l ST_R
+    r = add r 2
+    x = call st_get l ST_W
+    if gt r x
+      call st_set l ST_W r
+    end
+    h = call st_get l ST_HOLD
+    if eq h 0
+      call st_set l ST_HOLD 1
+      now = syscall 6
+      call st_set l ST_HOLDT now
+      call st_run l
+    end
+  end
+  room = call st_room l
+  if ugt fr room
+    x = call st_get l ST_LOST
+    x = add x fr
+    x = sub x room
+    call st_set l ST_LOST x
+    fr = room
+  end
+  at = call st_get l ST_W
+  base = shl l 17
+  i = 4
+  for k 0 fr
+    f = add at k
+    f = and f 65535
+    o = mul f ch
+    o = add o base
+    v = ld16 q i
+    st16 w o v
+    i = add i 1
+    if eq ch 2
+      o = add o 1
+      v = ld16 q i
+      st16 w o v
+      i = add i 1
+    end
+  end
+  at = add at fr
+  call st_set l ST_W at
+  if ne fr 0
+    call st_set l ST_DRY 0
+  end
+endfn
+
+; see how far the mixer has read link l's stream, and keep silence ahead of what was written
+fn st_tend l:i64
+  o = call st_get l ST_OPEN
+  if eq o 0
+    ret
+  end
+  v = call st_get l ST_VOICE
+  mv = static MXV
+  b = shl v 3
+  b = add b 4
+  pos = ld64 mv b
+  cur = shr pos 16
+  cur = and cur 65535
+  last = call st_get l ST_LAST
+  d = sub cur last
+  d = and d 65535
+  r = call st_get l ST_R
+  r = add r d
+  call st_set l ST_R r
+  call st_set l ST_LAST cur
+  w = call st_get l ST_W
+  if gt r w
+    ; it ran dry: silence is heard until the next frames come
+    dry = call st_get l ST_DRY
+    if eq dry 0
+      u = call st_get l ST_UNDER
+      u = add u 1
+      call st_set l ST_UNDER u
+      call st_set l ST_DRY 1
+    end
+    w = r
+  end
+  z = call st_get l ST_Z
+  if lt z w
+    z = w
+  end
+  t = call st_get l ST_AHEAD
+  t = add t w
+  if lt z t
+    call st_zero l z t
+    z = t
+  end
+  call st_set l ST_Z z
+  h = call st_get l ST_HOLD
+  if ne h 0
+    go = 0
+    have = sub w r
+    x = call st_get l ST_RATE
+    x = udiv x 20
+    if uge have x
+      go = 1
+    end
+    now = syscall 6
+    t0 = call st_get l ST_HOLDT
+    now = sub now t0
+    if uge now 3
+      go = 1
+    end
+    if ne go 0
+      call st_set l ST_HOLD 0
+      call st_run l
+    end
+  end
+endfn
+
+; how many of the frames taken have been heard: those the mixer went through, less what still waits in the card's ring
+fn st_heard l:i64 -> i64
+  r = call st_get l ST_R
+  wp = call mix_get 3
+  pl = call mix_get 5
+  lead = sub wp pl
+  if lt lead 0
+    lead = 0
+  end
+  lead = shr lead 2
+  rate = call st_get l ST_RATE
+  dr = call mix_get 2
+  lead = mul lead rate
+  lead = udiv lead dr
+  r = sub r lead
+  if lt r 0
+    r = 0
+  end
+  w = call st_get l ST_W
+  if gt r w
+    r = w
+  end
+  ret r
+endfn
+
+fn st_ctl l:i64 what:i64 val:i64 -> i64 !hw
+  o = call st_get l ST_OPEN
+  if eq o 0
+    ret -9
+  end
+  v = call st_get l ST_VOICE
+  mv = static MXV
+  b = shl v 3
+  b = add b 5
+  if eq what 0
+    if ugt val 256
+      val = 256
+    end
+    call st_set l ST_VOL val
+    p = call st_get l ST_PAUSE
+    if eq p 0
+      call mix_set v 0 val
+    end
+    ret 0
+  end
+  if eq what 1
+    if ne val 0
+      call st_set l ST_PAUSE 1
+      call mix_set v 0 0
+    else
+      call st_set l ST_PAUSE 0
+      x = call st_get l ST_VOL
+      call mix_set v 0 x
+    end
+    call st_run l
+    ret 0
+  end
+  if eq what 2
+    call st_tend l
+    r = call st_get l ST_R
+    call st_set l ST_W r
+    call st_set l ST_Z r
+    call st_set l ST_DRY 1
+    call st_set l ST_HOLD 0
+    call st_run l
+    call st_tend l
+    ret 0
+  end
+  if eq what 3
+    call st_close l
+    ret 0
+  end
+  ret -22
+endfn
+
+fn sn_serve l:i64 -> i64 !hw
   q = static SNQ
   a = static SNA
   op = ld64 q 0
   a1 = ld64 q 1
+  a2 = ld64 q 2
+  who = call st_get l ST_WHO
   st64 a 0 -38
   st64 a 1 0
   st64 a 2 0
@@ -40,6 +422,23 @@ fn sn_serve -> i64 !hw
     st64 a 2 n
     u = call mix_get 8
     st64 a 3 u
+  end
+  if ne who 1
+    ; how loud the card is, and silencing everything, are the desktop's to say
+    x = 0
+    if eq op 2
+      x = 1
+    end
+    if eq op 3
+      x = 1
+    end
+    if eq op 5
+      x = 1
+    end
+    if ne x 0
+      st64 a 0 -13
+      ret 32
+    end
   end
   if eq op 2
     call mix_master a1
@@ -61,10 +460,55 @@ fn sn_serve -> i64 !hw
     st64 a 0 v
   end
   if eq op 5
+    ; the sounds of the system; what programs play is theirs to stop
     for i 0 8
-      call mix_stop i
+      mine = 1
+      for k 0 4
+        o = call st_get k ST_OPEN
+        v = call st_get k ST_VOICE
+        if ne o 0
+          if eq v i
+            mine = 0
+          end
+        end
+      end
+      if ne mine 0
+        call mix_stop i
+      end
     end
     st64 a 0 0
+  end
+  if eq op 6
+    r = call st_open l a1 a2
+    st64 a 0 r
+    if eq r 0
+      n = call st_room l
+      st64 a 1 n
+      n = call mix_get 2
+      st64 a 2 n
+    end
+  end
+  if eq op 7
+    o = call st_get l ST_OPEN
+    st64 a 0 -9
+    if ne o 0
+      call st_tend l
+      n = call st_get l ST_W
+      st64 a 0 n
+      n = call st_heard l
+      st64 a 1 n
+      n = call st_room l
+      st64 a 2 n
+      n = call st_get l ST_LOST
+      n = shl n 32
+      u = call st_get l ST_UNDER
+      n = or n u
+      st64 a 3 n
+    end
+  end
+  if eq op 8
+    r = call st_ctl l a1 a2
+    st64 a 0 r
   end
   ret 32
 endfn
@@ -87,22 +531,69 @@ fn main -> i64 !hw
   k = call mix_init
   q = static SNQ
   a = static SNA
+  e = static SNE
   loop
     busy = 0
-    for l 0 4
-      rq = slice q 0 256
-      n = syscall 19 l rq 0
-      if eq n -32
-        x = syscall 20 l
+    ; who has come and who has gone
+    for turn 0 16
+      ev = slice e 0 32
+      n = syscall 10 ev 0
+      if ne n 1
+        break
       end
-      if ge n 40
-        ln = call sn_serve
-        ans = slice a 0 ln
-        x = syscall 18 l ans 0
+      kind = ld64 e 0
+      l = ld64 e 1
+      what = ld64 e 2
+      pid = ld64 e 3
+      if eq kind 6
+        if ult l 4
+          if eq what 1
+            call st_close l
+            who = 2
+            if eq pid 0
+              who = 1
+            end
+            call st_set l ST_WHO who
+          end
+        end
+      end
+    end
+    for l 0 4
+      ; as much as waits on a link, in order: its mailbox holds eight
+      for turn 0 8
+        rq = slice q 0 256
+        n = syscall 19 l rq 0
+        if eq n -32
+          call st_close l
+          call st_set l ST_WHO 0
+          x = syscall 20 l
+        end
+        if lt n 8
+          break
+        end
+        op = ld64 q 0
+        if eq op 9
+          call st_write l n
+        else
+          if ge n 40
+            ln = call sn_serve l
+            ans = slice a 0 ln
+            x = syscall 18 l ans 0
+          end
+        end
         busy = 1
       end
     end
-    x = call mix_poll
+    for l 0 4
+      call st_tend l
+    end
+    ; the card is looked at once a tick at most, however much mail there is
+    now = syscall 6
+    last = ld64 e 4
+    if ne now last
+      st64 e 4 now
+      x = call mix_poll
+    end
     if eq busy 0
       ; the ring holds about 140 ms: twice in that time while something plays, and seldom while all is silent
       w = 8
