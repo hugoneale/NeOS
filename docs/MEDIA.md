@@ -1,11 +1,8 @@
 # Sound and film files
 
 What NeOS can read of the files music and films come in. All P-Type, whole numbers only, in `media/`. Tests:
-`python3 tests/test_sound_files.py` and `python3 tests/test_film_files.py` (the decoders compiled for Linux, against files ffmpeg writes
-and what ffmpeg makes of them).
-
-This is the first part of the music player, the film player and the recorder: the decoders. The apps are not built yet, and nothing in
-`media/` is in the image yet.
+`python3 tests/test_sound_files.py`, `python3 tests/test_film_files.py` and `python3 tests/test_h264.py` (the decoders compiled for Linux,
+against files ffmpeg writes and what ffmpeg makes of them).
 
 ## Sound
 
@@ -15,6 +12,8 @@ This is the first part of the music player, the film player and the recorder: th
 | `media/flac.p` | FLAC |
 | `media/mp3.p`, `media/mp3tab.p` | MPEG audio: MP3, and layers 1 and 2 (the sound of MPEG films). The tables are written by `tools/gen_mp3tab.py` |
 | `media/vorbis.p`, `media/vorbistab.p` | Ogg Vorbis. The table is written by `tools/gen_vorbistab.py` |
+| `media/aac.p`, `media/aactab.p` | AAC. The tables are written by `tools/gen_aactab.py` |
+| `media/mp4.p` | the MP4 file (`.m4a`, `.mp4`, `.mov`) both sound and films lie in: its tracks, and where each piece is and when it is due |
 
 | kind | reads | how close |
 |---|---|---|
@@ -23,6 +22,7 @@ This is the first part of the music player, the film player and the recorder: th
 | MP3 | MPEG-1, MPEG-2 and MPEG-2.5 at every rate and bitrate, constant or changing, joint stereo; as long as before packing (the encoder's note of the silence it added is read) | within 1 of 65536 of ffmpeg |
 | MPEG audio layers 1 and 2 | every bitrate and rate | within 1 of 65536 of ffmpeg |
 | Ogg Vorbis | everything in Vorbis I but floor type 0 (the encoders of 2000); 1 to 8 channels; the sound of an Ogg file that also holds pictures | within 1 of 65536 of ffmpeg (2 at the highest quality) |
+| AAC in an MP4 file (`.m4a`, `.m4b`) | AAC-LC at every rate, 1 to 6 channels, all its tools; as long as before packing | within 1 of 65536 of ffmpeg, but for noise bands, which each decoder fills with its own chance numbers |
 
 Names (title, artist, album) are read from ID3 tags of versions 1, 2.2, 2.3 and 2.4, Vorbis comments and the INFO list of a WAV, in any
 script, and come out as UTF-8. A cover picture is found in ID3 tags and in FLAC: where its bytes lie in the file, for `apps/pic.p`.
@@ -59,7 +59,7 @@ flipped, cut short or overwritten, with and without a jump to the middle.
 
 ### Limits
 
-- Not read yet: AAC and ALAC (`.m4a`), Opus, WMA, AIFF, ADPCM in WAV, the cover of an Ogg file, free-format MP3 has no test (no encoder
+- Not read yet: the AAC of very low rates (HE-AAC plays at half its rate, without the top), AAC outside an MP4 file, ALAC, Opus, WMA, AIFF, ADPCM in WAV, the cover of an Ogg file, free-format MP3 has no test (no encoder
   writes it here), and neither has MPEG layer 1 or intensity stereo in MP3, for the same reason.
 - 16 bits come out whatever the file holds: 24-bit files are cut to their top 16 bits, without dither.
 - Vorbis keeps its tables in fixed room: 256 code books, about half a million code-tree nodes and vector values. Every file tried fits many
@@ -69,12 +69,31 @@ flipped, cut short or overwritten, with and without a jump to the middle.
 
 | file | what |
 |---|---|
+| `media/film.p` | the one way in for both kinds of film |
+| `media/h264.p` | H.264: the settings, the pictures that are kept and their order, the slices |
+| `media/h264mb.p` | H.264: reading the blocks, both codes, and the vectors |
+| `media/h264px.p` | H.264: the dots. Blocks guessed from their neighbours or fetched from other pictures, the values left over, the edge filter |
+| `media/h264tab.p` | its tables, written by `tools/gen_h264tab.py` |
 | `media/mpg.p`, `media/mpgtab.p` | MPEG-1 video, alone or with its sound in a program stream. The tables are written by `tools/gen_mpgtab.py` |
 
 | kind | reads | how close |
 |---|---|---|
+| H.264 in an MP4 file (`.mp4`, `.m4v`, `.mov`) | Baseline, Main and High with 8 bits and 4:2:0, whole pictures: both codes, all blocks and vectors, pictures from both sides, weights, up to 16 kept pictures, 8 x 8 blocks, a film's own quantiser weights, slices, up to 1920 x 1088; sound in AAC | **the same as ffmpeg's in every dot**; sound as above |
 | MPEG-1 film (`.mpg`, `.mpeg`, the `.dat` of a Video CD, MPEG-1 packed as a DVD packs it) | all three kinds of picture, whole and half dot movement, a film's own block weights, any size up to 1280 x 720, every picture rate; sound in layers 1 to 3 through `media/mp3.p` | pictures within 4 of 256 of ffmpeg's and 0.02 on average (8 after six seconds without a picture that stands alone); sound within 1 of 65536 |
 | MPEG-1 pictures alone (`.m1v`, `.mpv`) | the same, silent | the same |
+
+A program goes through `media/film.p`; the calls of `media/mpg.p` below it are the same with `mpg_` in front:
+
+```
+k = film_open size        0: not a film this reads. Then mv_get of MV_W, MV_H, MV_DW, MV_DH, MV_FPSN / MV_FPSD, MV_MS, MV_SND as below
+r = film_frame            1: the next picture is ready, due at film_due() ms; 0: the end
+n = film_snd_next         the next n frames of sound wait in SNPCM; the first sounds at MV_AT0 ms
+film_show ow oh smooth    the ready picture at ow x oh into MVPIX
+t = film_seek ms          go there: the picture that stands on the screen at ms (MPEG-1: one a little before)
+film_fast how             for a machine that is too slow: 1 leaves out pictures nothing leans on, 2 also the edge filter, 0 neither
+```
+
+An MP4 file keeps its sound as it is, so while `mv_get(MV_DIRECT)` is 1 the program's `snd_pull` brings the file's own bytes.
 
 ```
 mpg_pull off w -> n       the program brings this: up to 131072 bytes of the file from off into window w of MVIN
@@ -95,13 +114,25 @@ It is quick: 352 x 288 at about 1300 pictures a second on the machine the tests 
 `tests/test_film_files.py` holds 41 checks: 19 kinds of film against ffmpeg, files that must be refused, 21 places in the middle of
 three films, the picture at seven sizes, and 400 damaged films, none of which may end in a fault or an endless loop.
 
+`tests/test_h264.py` compares every dot with ffmpeg: 25 kinds of film, 200 films x264 makes with settings picked at random, and 400
+streams written at random by `tests/h264_gen.py` for what x264 never makes (pictures kept for long, lists and weights by hand, gaps in
+the numbering, blocks stored as they are). Then the times, going to a place, the sound, kinds that must be refused, and 400 damaged
+films. ffmpeg works with one thread there: with more, its own pictures of some of the random streams change from run to run. The
+standard's official films (ITU-T H.264.1) could not be fetched where this was built, and have not been tried.
+
+On the machine the tests run on, one core at 2.1 GHz, compiled for Linux, with noisy moving pictures: 640 x 360 at about 200 pictures a
+second, 1280 x 720 at 46 (97 with `film_fast(1)`), 1920 x 1080 at 21 (51). So 720p plays there with room, and 1080p only by leaving
+pictures out.
+
 ### Limits
 
-- Not read yet: MPEG-2 video (DVD, refused cleanly), MPEG-4 and H.264 (`.mp4`, `.mkv`), Motion JPEG and everything else in AVI, WebM.
-  MPEG-1 is the one film format whose patents have all run out and that is small enough to write whole; H.264 is the one that matters
-  most after it and is many times the work.
-- Pictures larger than 1280 x 720 are refused (three pictures are kept at once, in fixed room).
-- A film's sound other than MPEG audio (AC-3 on DVDs) is not heard; the film plays silent.
+- H.264: films made of two fields (interlaced), 10 bits, 4:2:2 and 4:4:4 are refused, and so is a film that changes its size half way.
+  Only MP4 files: no `.mkv`, `.avi` or `.ts`, and none cut into fragments for streaming. The parts of Baseline nobody uses (slice groups,
+  slices out of order, spare slices) are not read.
+- H.264 and AAC may still be under patents in some countries: whoever sells or ships NeOS there has to look into it.
+- Not read yet: H.265, AV1, VP9 (WebM), MPEG-2 video (DVD, refused cleanly), MPEG-4 part 2, Motion JPEG.
+- MPEG-1 pictures larger than 1280 x 720 are refused (three pictures are kept at once, in fixed room).
+- A film's sound other than AAC in MP4 and MPEG audio in MPEG-1 (AC-3 on DVDs) is not heard; the film plays silent.
 - Scaling takes the nearest dot, or blends brightness between four dots with colour from the nearest; nothing finer.
 
 ## The three apps
@@ -124,11 +155,11 @@ Inside the desktop (the simulator) there is no sound service and the clock is th
 Video hands each picture to the desktop's sheet of pictures (`pix_new`, `pix_touch`, `pix_draw` in `apps/viewer.p`, right `px`) at
 the film's own size, at most 640 x 480, and the desktop paints it larger. A picture is many requests of a program to the desktop,
 so it goes over a few rows at a time and the sound is fed in between; when pictures are left out turn after turn they go over at
-half and then a quarter of the size. Opening reads 128 KiB of the film through the desktop, which is the wait before the first picture.
+half and then a quarter of the size, and `film_fast` spares the work on H.264 pictures nothing leans on. Opening reads 128 KiB of the film through the desktop, which is the wait before the first picture.
 
-`python3 tests/test_media_apps.py` runs the three in the simulator (39 checks: lists, playing, seeking, the picture on the screen
+`python3 tests/test_media_apps.py` runs the three in the simulator (47 checks: lists, playing, seeking, the picture on the screen
 against ffmpeg's, recording and deleting). `python3 tests/test_media_image.py` boots the image under QEMU with a sound card whose
 output goes to a file and whose microphone is fed from one, and checks that Recorder returns what the microphone was given, Music
-plays its MP3 and Video shows the film and plays all its sound. It needs ffmpeg and QEMU's SDL audio; an emulator without hardware
+plays its MP3 and Video shows an MPEG-1 and an MP4 film and plays all their sound. It needs ffmpeg and QEMU's SDL audio; an emulator without hardware
 help is about fifty times slower than a real machine, so there the film shows about a picture a second. Films cannot yet be brought
 into a booted system from outside: the test writes its files with small apps made for it.

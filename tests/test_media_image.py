@@ -3,8 +3,8 @@
 the left and 660 Hz on the right from a file, and what the card plays is written to a file (SDL's file sound driver).
   Recorder records four seconds through the sound service, saves them, and plays them back: both tones are heard
   Music lists the folder and plays an MP3: its tone is heard
-  Video plays a film: its colour bars are on the screen, the picture moves, and its sound is heard
-The song and the film come from a small app that only this test builds (it writes them into the user's files): there is no other
+  Video plays an MPEG-1 film and an MP4 film (H.264 and AAC): their colour bars are on the screen, the picture moves, the sound is heard
+The song and the films come from a small app that only this test builds (it writes them into the user's files): there is no other
 way yet to bring a file into the booted system.
 Run: python3 tests/test_media_image.py   (QEMU with SDL sound, ffmpeg, numpy, Pillow; about 15 minutes without KVM)"""
 import os, shutil, subprocess, sys, tempfile, time
@@ -28,11 +28,14 @@ song = ff('song.mp3', ['-f', 'lavfi', '-i', 'sine=frequency=1000:duration=5', '-
 film = ff('film.mpg', ['-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=25:duration=7', '-f', 'lavfi', '-i', 'sine=frequency=1500:duration=7',
                        '-c:v', 'mpeg1video', '-b:v', '30k', '-c:a', 'mp2', '-b:a', '32k', '-ar', '22050', '-ac', '1', '-f', 'mpeg'])
 
-# ---- the apps that bring the two files: pkg/ and a few more folders, each with a piece of at most 60 KB (a program is 256 KiB at most)
+film4 = ff('film.mp4', ['-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=25:duration=7', '-f', 'lavfi', '-i', 'sine=frequency=2000:duration=7',
+                        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-b:v', '40k', '-x264-params', 'threads=1:bframes=2', '-c:a', 'aac', '-aac_pns', '0', '-b:a', '32k', '-ar', '22050', '-ac', '1'])
+
+# ---- the apps that bring the files: pkg/ and a few more folders, each with a piece of at most 60 KB (a program is 256 KiB at most)
 PKG = os.path.join(ROOT, 'build', 'mediatest-pkg')
 shutil.rmtree(PKG, ignore_errors=True); shutil.copytree(os.path.join(ROOT, 'pkg'), PKG)
 PIECE = 60000
-pieces = [('MUSIC', 'SONG', 0, song)] + [('VIDEOS', 'FILM', o, film[o:o + PIECE]) for o in range(0, len(film), PIECE)]
+pieces = [('MUSIC', 'SONG', 0, song)] + [('VIDEOS', kf, o, d[o:o + PIECE]) for kf, d in (('FILM4', film4), ('FILM', film)) for o in range(0, len(d), PIECE)]
 SEEDS = ['fsd%d' % k for k in range(len(pieces))]
 for k, (kd, kf, off, data) in enumerate(pieces):
     n = SEEDS[k]; N = n.upper(); d = os.path.join(PKG, n); os.makedirs(d)
@@ -45,7 +48,7 @@ for k, (kd, kf, off, data) in enumerate(pieces):
     tab += 'fn %s_fill\n' % n + ''.join('  call %s_fill%d\n' % (n, j) for j in range(len(parts))) + 'endfn\n'
     open(os.path.join(ROOT, 'build', n + '_tab.p'), 'w').write(tab)
     open(os.path.join(d, 'app.txt'), 'w').write('id %d\nname Seed%s\nsize 420 300\nicon 70 slate\nprefix %s\nrights fr,fw\nfolder /home/neo\ntick 0\nraw build/%s_tab.p\n' % (76 + k, 'abcdefgh'[k], n, n))
-    open(os.path.join(d, 'strings.txt'), 'w').write('%s_HOME|/home/neo\n%s_MUSIC|Music\n%s_VIDEOS|Videos\n%s_SONG|song.mp3\n%s_FILM|film.mpg\n%s_DONE|Bytes written\n' % ((N,) * 6))
+    open(os.path.join(d, 'strings.txt'), 'w').write('%s_HOME|/home/neo\n%s_MUSIC|Music\n%s_VIDEOS|Videos\n%s_SONG|song.mp3\n%s_FILM|film.mpg\n%s_FILM4|film.mp4\n%s_DONE|Bytes written\n' % ((N,) * 7))
     open(os.path.join(d, n + '.p'), 'w').write("""; written by tests/test_media_image.py: puts a piece of a song or a film into the user's files
 fn %(n)s_init win:i64
   %(n)s_fill()
@@ -123,7 +126,7 @@ try:
             q.sign_in(ACC)
             for k, n in enumerate(SEEDS):
                 q.terminal(); q.typ('open seed' + 'abcdefgh'[k]); q.press('ret', settle=15)
-            check(all(q.count(prog_mark(n)) == 1 for n in SEEDS), 'the song and the film are written into the user\'s files')
+            check(all(q.count(prog_mark(n)) == 1 for n in SEEDS), 'the song and the films are written into the user\'s files')
             # ---- Recorder
             q.terminal(); q.typ('open recorder'); q.press('ret', settle=12)
             check(q.count(prog_mark('recorder')) == 1 and q.alive(), 'Recorder starts as a program of its own')
@@ -149,18 +152,22 @@ try:
             # there is slowest at: the film is given the time it takes to open, and a picture a second is what it shows. The sound
             # must come through whole all the same, and the pictures must be the film's and move
             def bars(p): return [int(((np.abs(p - np.array(c)).max(2)) < 48).sum()) for c in ((255, 0, 255), (0, 255, 255), (255, 255, 0), (0, 255, 0), (0, 0, 255))]
-            a = size(); t0 = time.time(); q.press('ret', settle=2); p1 = shot('media-image-video')
-            while min(bars(p1)) <= 3000 and time.time() - t0 < 60:
-                time.sleep(2); p1 = shot('media-image-video')
-            t1 = time.time() - t0
-            check(min(bars(p1)) > 3000, 'the film\'s colour bars are on the screen after %.0f s (%s dots of magenta, cyan, yellow, green, blue)' % (t1, bars(p1)))
-            moved = 0
-            while time.time() - t0 < t1 + 30:
-                time.sleep(2); p2 = shot('media-image-video2'); moved = int((np.abs(p1 - p2).max(2) > 60).sum())
-                if moved > 200: break
-            check(moved > 200, 'a little later the picture is another one (%d dots differ)' % moved)
-            b = size(); k = tones(heard(a, b), 1500)
-            check(k >= 20, 'the film\'s sound is heard: 1500 Hz for %.1f s of its 7, in the %.1f that passed' % (k / 4, (b - a) / 44100))
+            # the film written last stands first in the list
+            for kind, hz, keys in (('MPEG-1 film', 1500, []), ('MP4 film', 2000, ['esc', 'down'])):
+                for c in keys: q.press(c, settle=3)
+                a = size(); t0 = time.time(); q.press('ret', settle=2); p1 = shot('media-image-video')
+                while min(bars(p1)) <= 3000 and time.time() - t0 < 60:
+                    time.sleep(2); p1 = shot('media-image-video')
+                t1 = time.time() - t0
+                check(min(bars(p1)) > 3000, '%s: its colour bars are on the screen after %.0f s (%s dots of magenta, cyan, yellow, green, blue)' % (kind, t1, bars(p1)))
+                moved = 0
+                while time.time() - t0 < t1 + 30:
+                    time.sleep(2); p2 = shot('media-image-video2'); moved = int((np.abs(p1 - p2).max(2) > 60).sum())
+                    if moved > 200: break
+                check(moved > 200, '%s: a little later the picture is another one (%d dots differ)' % (kind, moved))
+                while size() - a < 44100 * 14 and time.time() - t0 < 60: time.sleep(1)
+                b = size(); k = tones(heard(a, b), hz)
+                check(k >= 20, '%s: its sound is heard: %d Hz for %.1f s of its 7, in the %.1f that passed' % (kind, hz, k / 4, (b - a) / 44100))
             check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'the system is still up')
         finally:
             open('build/media-image-boot.log', 'w').write(q.dbg()); q.close()
