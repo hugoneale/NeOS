@@ -105,6 +105,7 @@ audtest.p
 build/hvgen.p
 hv.p
 hvdev.p
+hvsrc.p
 hvpci.p
 hvnet.p
 hvnic.p

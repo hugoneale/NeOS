@@ -5,7 +5,7 @@
 ; Layout in the guest's memory, all below 640 KiB: GDT 0x9000, page tables 0xa000 to 0xffff (the first 4 GiB, one to one),
 ; start-up facts 0x10000, command line 0x20000. The RAM disk goes to the top of memory.
 static HVL 64
-; HVL words: 0 why the last start was refused (1 not a Linux image, 2 too old or not 64-bit, 3 does not fit, 4 no guest)
+; HVL words: 0 why the last start was refused (1 not a Linux image, 2 too old or not 64-bit, 3 does not fit, 4 no guest, 5 could not be read)
 
 fn hv_st64 g:i64 gpa:i64 x:i64 !hw
   call hv_st32 g gpa x
@@ -60,12 +60,54 @@ endfn
 ; start Linux from an image at kern (klen bytes) with a RAM disk at rd (rdlen bytes, 0 for none), with `pages` pages of memory.
 ; Returns the guest, ready for hv_run, or -1 (hv_linux_whynot says why)
 fn hv_linux_new kern:i64 klen:i64 rd:i64 rdlen:i64 pages:i64 -> i64 !hw
+  ks = call hv_src_mem kern klen
+  rs = -1
+  if ne rdlen 0
+    rs = call hv_src_mem rd rdlen
+  end
+  g = call hv_linux_load ks rs pages
+  call hv_src_free ks
+  if ge rs 0
+    call hv_src_free rs
+  end
+  ret g
+endfn
+
+; the same from sources (kernel/hvsrc.p): ks the kernel image, rs the RAM disk or -1. Files on the drive are sources too
+fn hv_linux_load ks:i64 rs:i64 pages:i64 -> i64 !hw
   l = static HVL
   st64 l 0 1
+  klen = call hv_src_len ks
+  rdlen = 0
+  if ge rs 0
+    rdlen = call hv_src_len rs
+  end
   if ult klen 0x4000
     ret -1
   end
-  k = phys kern 0x1000
+  hp = call hv_pages 1
+  if eq hp 0
+    st64 l 0 4
+    ret -1
+  end
+  ok = call hv_src_rw ks 0 4096 hp 0
+  g = -1
+  if ne ok 0
+    g = call hv_linux_load2 ks rs pages hp
+  end
+  call pmm_free hp
+  ret g
+endfn
+
+; hp: a page that holds the image's first 4096 bytes
+fn hv_linux_load2 ks:i64 rs:i64 pages:i64 hp:i64 -> i64 !hw
+  l = static HVL
+  klen = call hv_src_len ks
+  rdlen = 0
+  if ge rs 0
+    rdlen = call hv_src_len rs
+  end
+  k = phys hp 0x1000
   x = ld16 k 255
   if ne x 0xaa55
     ret -1
@@ -123,14 +165,20 @@ fn hv_linux_new kern:i64 klen:i64 rd:i64 rdlen:i64 pages:i64 -> i64 !hw
   end
   st64 l 0 0
   ; the kernel
-  src = add kern ss
   n = sub klen ss
-  call hv_copy_in g load src n
+  ok = call hv_src_guest g ks ss load n 1
   ; the RAM disk, at the top
   rda = 0
   if ne rdlen 0
     rda = sub top rdp
-    call hv_copy_in g rda rd rdlen
+    ok2 = call hv_src_guest g rs 0 rda rdlen 1
+    ok = and ok ok2
+  end
+  if eq ok 0
+    ; a file that could not be read to its end
+    st64 l 0 5
+    call hv_guest_free g
+    ret -1
   end
   ; start-up facts: the image's own header, then what the loader fills in
   for i 0x1f1 hend
