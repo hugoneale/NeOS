@@ -95,13 +95,29 @@ What it does not do yet:
 
 ### A damaged slot is mended
 
-When the system's own slot is missing or fails its signature, GRUB starts the other one and tells NeOS so. The PC works, but it has one
-good system where it had two. Once the owner has signed in, NeOS writes the slot it runs from, which GRUB has just checked, over the
-damaged one, with its signature and its length, and reads it back (`upd_heal` in `boot/upd.p`). The owner's files are not touched, and
-a start with both slots whole writes nothing. `tests/test_update.py` changes one bit of the system's slot and finds both slots equal and
-signed after the next sign-in.
+When the system's own slot is missing or fails its signature, GRUB starts the other one and tells NeOS so ("fallback"). The PC works,
+but it has one good system where it had two. As soon as the drive's password is in, Bedrock comes up by itself instead of the start
+menu, in repair mode: Wrench writes the slot NeOS runs from, which GRUB has just checked, over the damaged one, with its signature and
+its length, and reads it back (`upd_heal` in `boot/upd.p`). Then NeOS starts, without a key being pressed. The owner's files are not
+touched, and a start with both slots whole writes nothing. If Bedrock could not do it, NeOS tries once more after sign-in.
+`tests/test_update.py` changes one bit of the system's slot and finds both slots equal and signed before the sign-in screen.
 
 With both slots damaged nothing starts and the screen says so; then the disc below is the way back.
+
+### The watchdog of the start
+
+A signature says the system file is the one NeOS made, not that it starts on this PC. So GRUB counts, in the same state file, how often
+the system slot was started without getting as far as its first screen: `tries=1`, then `tries=2`. NeOS takes the count off when the
+first screen is built, before anyone has typed anything (`upd_alive`), so switching the PC off at the password does not count. With two
+such starts behind it, GRUB starts the other slot instead and says "watchdog", and Bedrock puts the slot that does not start back from
+the one that does, as for a damaged one. A trial start is not counted: it has its own rule. If the state file cannot be written,
+nothing is counted and the start goes on as before.
+
+`tests/test_slots.py`, on BIOS and UEFI: NeOS started three times leaves no count; a signed system that never reports is started twice
+and passed over on the third start; and then both slots hold the system that starts.
+
+What it does not catch: a system that gets to its first screen and fails after it, and two starts cut short by hand within the first
+seconds, which look the same as a system that hangs and cost a confirmed update (the older system is put back).
 
 ### Signed packages
 
@@ -186,7 +202,7 @@ with, an Ed25519 key that NeOS checks an update with, and another that it checks
 | 2 | Updates. **Done: two system slots and a trial start that goes back by itself, in the boot loader (`tests/test_slots.py`).** **NeOS confirms a good start.** **The disc repairs a drive and keeps the files (`tests/test_repair.py`).** **NeOS checks a signed, numbered package and writes it into the other slot by itself (`tests/test_update.py`).** Open: fetching over the network, and ML-DSA beside Ed25519 (a package can come on a USB stick now) | No update path means a fault found later cannot be fixed on installed PCs, and an unsigned one would undo step 1 | a broken update returns to the old system with files intact; a changed, wrongly signed or older package is refused |
 | 3 | The processor's own guards (SMEP, SMAP, UMIP), random placement of the kernel and of programs, and every system call's arguments checked by one routine | Cheap, and it turns many faults from "take over" into "stop" | **The guards are on** where the processor has them (`cpu_guards` in `kernel/vm.p`; `tests/test_kernel.py` and `tests/test_programs.py` run with them). **One routine checks memory handed in by a program** (`urange` in `kernel/proc.p`, asked by `ucopy_in` and `ucopy_out` in `kernel/usrv.p`, which every call that copies goes through, `write` included): the range must lie wholly in the program's half, must not wrap, and must fit the kernel's own buffer; `user/tricks.p` tries thirteen ways round it in `tests/test_kernel.py`. **A program's stack and its memory from mmap start at a random page**, 14 bits each, new at every start. Still open: the program's code and the kernel itself lie at fixed addresses, because the compiler makes code for one address; moving them needs position-independent code from P-Type first |
 | 4 | Picture decoding, then the network stack and TLS, then the file system and drivers, moved out of the kernel into programs with only the permissions they need | These read what strangers send. Today a fault in any of them is a fault in the kernel | kill the service: it starts again and nothing else stops (roadmap 3.4) |
-| 5 | Recovery: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done. By NeOS itself when one slot is damaged: done (`upd_heal`, `tests/test_update.py`).** Open: with both slots damaged, start Bedrock from the drive instead of only saying so | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
+| 5 | Recovery: check the system slot against its signature, restore it from the other slot, keep the files. **From the disc: done. By Bedrock itself, before sign-in, when one slot is damaged or does not start twice: done (`upd_heal`, the watchdog; `tests/test_update.py`, `tests/test_slots.py`).** Open: with both slots damaged, start Bedrock from the drive instead of only saying so | The way back when 1 to 4 fail | damage the system slot: NeOS starts Bedrock by itself and recovers |
 | 6 | TPM: the drive key bound to an unchanged start, and the start-up screen able to prove it | Closes the gap that is left on PCs where Secure Boot can be turned off | a changed GRUB cannot unlock the drive even with the right password typed |
 | 7 | A review of NeSecure and the crypto by someone outside | Everything here was written and checked by the same hands | their report |
 

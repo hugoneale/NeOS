@@ -1498,6 +1498,50 @@ fn nsh_exec win:i64
     term_say(win, k, 3)
     ret
   end
+  sn = is_cmd(AT_T_C_SNAPSHOT)
+  rs = is_cmd(AT_T_C_RESTORE)
+  if sn + rs != 0
+    ; the snapshot of the home folder is the system's (shell/persist.p): this window asks, and says what came of it
+    u = sys_get(SYS_SNAP)
+    if u >= 10
+      sys_set(SYS_SNAP, 0)
+      k = AT_SNP_FAIL
+      if u == 20
+        k = AT_SNP_TOOK
+      end
+      if u == 30
+        k = AT_SNP_BACK
+      end
+      if u == 32
+        k = AT_SNP_NONE
+      end
+      if u == 40
+        k = AT_SNP_OFF
+      end
+      term_say(win, k, 3)
+      ret
+    end
+    if sn != 0
+      if argc < 2
+        k = AT_SNP_HAVE0
+        if sys_get(SYS_SNAPAT) != 0
+          k = AT_SNP_HAVE
+        end
+        term_say(win, k, 3)
+        term_say(win, AT_SNP_HELP, 3)
+        ret
+      end
+      sys_set(SYS_SNAP, 1)
+    else
+      if argc < 2
+        sys_set(SYS_SNAP, 2)
+      else
+        sys_set(SYS_SNAP, 3)
+      end
+    end
+    term_say(win, AT_SNP_ASK, 3)
+    ret
+  end
   if is_cmd(AT_T_C_FETCH) != 0
     term_fetch(win, in)
     ret
