@@ -1,5 +1,14 @@
 """Tiny QMP driver: boots NeBoot in QEMU, types keys, takes screendumps."""
-import json, os, socket, subprocess, threading, time
+import json, os, socket, subprocess, sys, threading, time
+
+def prog_mark(name):
+    """what the debug console shows when program `name` starts (shell/usrwin.p): the programs of prog/PROGS, then the apps in pkg/"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(root, 'tools'))
+    import genapps
+    names = [l.split()[0] for l in open(os.path.join(root, 'prog', 'PROGS')) if l.strip() and l[0] != '#'] + [a['dir'] for a in genapps.load()]
+    i = names.index(name)
+    return 'u1' + (chr(97 + i) if i < 26 else '{%03d' % i)
 
 class Q:
     gpu = False

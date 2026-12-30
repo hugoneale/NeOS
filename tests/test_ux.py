@@ -46,7 +46,7 @@ def press(steps, *path):
         steps = steps + click(*where(steps, i, w)) + ['T', 'R'] * 12
     return steps
 CTL, RES, HIVE, VEGA = 223, 222, 200, 274
-case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
+case('Personalise switches the theme', press([], 2, 2048 + 14, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
@@ -68,7 +68,7 @@ case('a window under another is not hit', over + click(400, 110) + ['E 8 0 2'])
 pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 45)) + ['T', 'R'] * 4
 case('Always on top keeps a window above the one in use', pin + over + click(400, 110) + ['E 8 0 1'])
 case('a pinned app opens from the bottom bar', press([], 101) + ['E 6 2 1'])
-case('the search bar opens the app drawer and a tile launches', press([], 2, 131) + ['E 6 2 1'])
+case('the search bar opens the app drawer and a tile launches', press([], 2, 2048 + 1) + ['E 6 2 1'])
 case('search finds a setting and Enter opens it', press([], 2) + key(110) + key(101) + key(116) + key(119) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
 case('search finds a file and Enter opens it', press([], 2, 282) + key(116) + key(111) + key(100) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
 case('search finds an app by the name under its icon', press([], 2) + [l for c in b'monitor' for l in key(c)] + key(13) + ['T', 'R'] * 10 + ['E 6 2 1', 'E 1 2 8'])

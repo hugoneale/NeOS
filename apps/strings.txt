@@ -259,7 +259,7 @@ ST_LOCK_D|Locks when you stop using the computer.
 ST_LOCK0|Never
 ST_LOCKM| min
 ST_APPS_H|Installed apps
-ST_APPS_D|Core apps that ship with NeOS.
+ST_APPS_D|The apps that come with NeOS.
 ST_REDUCE|Reduce motion
 ST_REDUCE_D|Windows appear instantly instead of springing.
 ST_CONTRAST|High contrast
@@ -933,3 +933,5 @@ TPM_S3|It is turned on when you next restart and type the drive password.
 TPM_S4|It is turned off when you next restart and type the drive password.
 TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
+PG_PREV|Earlier
+PG_NEXT|More

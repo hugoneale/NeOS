@@ -435,7 +435,11 @@ fn os_store_dev -> i64 !hw
   d = -1
   rm = call ram_on
   k = static DSK
-  size = 37008
+  ; the RAM drive: as many sectors as DISK holds after its marker sector. The volume grows into them when NeFS is first made
+  rd = static DISK
+  size = len rd
+  size = shr size 9
+  size = sub size 1
   if eq rm 0
     base = ld64 k 2
     ps = ld64 k 4

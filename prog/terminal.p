@@ -58,13 +58,32 @@ fn term_chat win:i64
 endfn
 
 ; every app's name, fetched once and kept: `open` looks through all of them
-static TAN 1024
+static TAN 12288
 static TANX 8
 fn app_name a:i64 dst:buf -> i64
   x = static TANX
   t = static TAN
   if x.u64[0] == 0
-    x.u64[0] = imin(d_app_names(t), 1024) + 1
+    ; in parts: each answer holds as many names as fit, the next one starts after them
+    m = 0
+    from = 0
+    while from < NAPPS
+      if m + 4032 > 12288
+        break
+      end
+      s = slice t m 4032
+      g = d_app_part(from, s)
+      if g == 0
+        break
+      end
+      q = 0
+      while q < g
+        q += 1 + t[m + q]
+        from += 1
+      end
+      m += g
+    end
+    x.u64[0] = m + 1
   end
   m = x.u64[0] - 1
   p = 0

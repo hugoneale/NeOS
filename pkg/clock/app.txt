@@ -1,0 +1,9 @@
+# Clock: the time of day and a stopwatch with lap times. The first app in a folder of its own, and the pattern for the next.
+id 32
+name Clock
+size 560 420
+icon 24 blue
+prefix clk
+rights -
+folder -
+tick 3

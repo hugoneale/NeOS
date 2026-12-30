@@ -791,7 +791,8 @@ fn term_open win:i64
   for a 1 NAPPS
     n = app_name(a, nm)
     ok = 0
-    if uw_find(nm, n, s, len(s)) != 0
+    ; a number no app has gives no name
+    if n * uw_find(nm, n, s, len(s)) != 0
       ok = 1
     end
     if ok != 0

@@ -6,7 +6,7 @@ sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
 d_gget          ud_gget           -      i<64               -> i
-app_name        app_name          -      i<21 o             -> i
+app_name        app_name          -      i<NAPPS o             -> i
 # the user's files, inside the folder the program was given. A program keeps a copy of the names, sizes and places of those files
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
 d_vn_part       ud_vn_part        fr     p i<2148 o         -> i
@@ -26,12 +26,12 @@ vfs_copy        vfs_copy          fw     n n s              -> i
 # windows and other apps
 d_wget          ud_wget           sy     i<16 i<16          -> i
 d_wm_close      ud_wm_close       sy     i<16               -> v
-wm_find         wm_find           op     i<21               -> i
-wm_open         wm_open           op     i<21               -> i
+wm_find         wm_find           op     i<NAPPS               -> i
+wm_open         wm_open           op     i<NAPPS               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
-app_open_file   app_open_file     op     i<21 n             -> v
-launch          launch            op     i<21               -> v
+app_open_file   app_open_file     op     i<NAPPS n             -> v
+launch          launch            op     i<NAPPS               -> v
 # the clipboard every text field shares
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
@@ -93,3 +93,5 @@ d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
 # every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
 d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
+# the names of the apps from a number on, as many as fit in one answer: with many apps they no longer fit in one
+d_app_part      ud_app_part       -      i<NAPPS o          -> i
