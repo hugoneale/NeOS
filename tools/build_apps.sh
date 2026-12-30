@@ -10,7 +10,8 @@ python3 tools/genlook.py
 python3 apps/gentexts.py build/appstrings.txt build/apptexts.p
 python3 tools/genstudio.py build/studiodata.p   # what P-Type Studio shows (apps/studio.txt)
 python3 prog/gen.py tab > build/progtab.p   # which app each program outside the kernel fills (apps/prog.p)
-cat build/apptexts.p build/lookgen.p build/progtab.p build/studiodata.p > build/apps.p
+python3 tools/genseed.py seed $NEOS_SEED > build/seed.p   # more files for a new home folder: only a test names any
+cat build/apptexts.p build/lookgen.p build/progtab.p build/studiodata.p build/seed.p > build/apps.p
 for f in $(cat apps/PARTS); do
   # the NeOS image never reads a stranger's program inside the desktop: there Program Check is only the program of its own
   # (prog/check.p), and the desktop holds a window that says so (apps/check_os.p)

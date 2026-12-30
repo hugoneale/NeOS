@@ -986,7 +986,7 @@ CK_I2|Inno Setup installer: carries files not looked into
 CK_I3|Carries an archive that was not looked into
 CK_WNONE|Nothing unusual found.
 CK_NOTSCAN|This is a reading of the file, not a virus scan. It does not show a program is harmless.
-CK_BOX|In NeOS it will run in a sealed box, with nothing allowed until you switch it on.
+CK_BOX|In NeOS it runs in a sealed box: it gets none of your files, no network and no clipboard.
 CK_OTHER|NeOS reads only Windows programs in detail so far.
 CK_NOTPROG|NeOS does not know this file as a program.
 CK_RUN|Run in a sealed box
@@ -996,6 +996,32 @@ CK_NOMOVE|Could not move it: Quarantine has a file of that name.
 CK_QPATH|/home/neo/Quarantine
 CK_QNAME|Quarantine
 CK_NEEDDRIVE|This works when NeOS runs from its own drive: a stranger's file is read outside the desktop.
+# Sealed Box (prog/box.p). BX_S0.. follow BXS_, BX_W0.. WBW_, BX_L0.. WBL_ (box/win.p)
+BX_TITLE|Sealed Box
+BX_S0|Open a Windows program in Files, then press Run in a sealed box.
+BX_S1|Reading the program
+BX_S2|Running
+BX_S3|Ended
+BX_S4|This program is larger than the 8 MB a box can hold so far.
+BX_S5|The file could not be read.
+BX_W0|Ended by itself with status 
+BX_W1|Closed: it used memory that is not its own, at 
+BX_W2|Closed: it asked for a part of Windows NeOS does not have yet: 
+BX_W3|Not started
+BX_W4|Closed: its time was up.
+BX_W5|Stopped by you.
+BX_L0|Not started: this is not a 64-bit Windows program.
+BX_L1|Not started: the file is damaged.
+BX_L2|Not started: the program is too large for the box.
+BX_L3|Not started: it runs only at one fixed place in memory.
+BX_L4|Not started: there is not enough memory.
+BX_L5|Not started: this window may not keep a box.
+BX_STOP|Stop
+BX_TRY|Or see it work: NeOS brings a small Windows program along.
+BX_SAMPLE|Run the sample program
+BX_SNAME|Sample Windows program
+BX_QUIET|It wrote nothing.
+BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.
 TPM_S1|Not in use. Type tpm on to tie this drive to this PC and its unchanged start.

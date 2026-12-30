@@ -1,7 +1,7 @@
 ; apps/check.p: Program Check. A program from another system (a Windows .exe first of all) is opened here, not started: the window
 ; says what it is, what its list of Windows functions shows it can ask for, with the function that shows each point, and what is
-; unusual about it (apps/pe.p reads the file; nothing in it is run). From here it can be moved to Quarantine. Starting it in a sealed
-; box is greyed out until the box exists (docs/WINAPPS.md, W.2 and W.4).
+; unusual about it (apps/pe.p reads the file; nothing in it is run). From here it can be moved to Quarantine, or started in a sealed
+; box when it is of a kind the box can run (docs/WINAPPS.md, W.2 and W.4).
 const C_INO 0       ; the file + 1
 const C_TAB 1
 const C_MSG 2       ; a line under the buttons: an app string + 1
@@ -86,12 +86,38 @@ fn ck_inq ino:i64 -> i64
   ret vfs_is_under(ino, q)
 endfn
 
+; is this a program the sealed box can start: 64-bit Windows, a program, for the Terminal, and not .NET
+fn ck_runs -> i64
+  if pe_get(PE_FORM) != PEF_WIN
+    ret 0
+  end
+  if pe_get(PE_MACH) != 2
+    ret 0
+  end
+  if pe_get(PE_TYPE) != 1
+    ret 0
+  end
+  if pe_get(PE_DOTNET) != 0
+    ret 0
+  end
+  if pe_get(PE_SUB) != 3
+    ret 0
+  end
+  ret 1
+endfn
+
 fn ck_click win:i64 hit:i64
   if hit == 1
     as_set(win, C_TAB, 0)
   end
   if hit == 2
     as_set(win, C_TAB, 1)
+  end
+  if hit == 3
+    i = as_get(win, C_INO)
+    if i != 0
+      app_open_file(A_BOX, i - 1)
+    end
   end
   if hit == 4
     i = as_get(win, C_INO)
@@ -320,7 +346,13 @@ fn ck_draw win:i64 x:i64 y:i64 w:i64 h:i64
     a = dk(F_BODY, bx, yy + 62, k, ink)
   end
   btn(3, bx, by, 220, AT_CK_RUN)
-  ux_off(bx, by, 220, 36, T_W_WINBOX)
+  if ck_runs() == 0
+    ux_off(bx, by, 220, 36, T_W_WINBOX)
+  else
+    if ck_inq(as_get(win, C_INO) - 1) != 0
+      ux_off(bx, by, 220, 36, T_W_QRUN)
+    end
+  end
   btn(4, bx + bw - 220, by, 220, AT_CK_QUAR)
   if ck_inq(as_get(win, C_INO) - 1) != 0
     ux_off(bx + bw - 220, by, 220, 36, T_W_INQUAR)

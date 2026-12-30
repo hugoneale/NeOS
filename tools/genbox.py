@@ -22,6 +22,9 @@ assert size <= 65536, size
 
 o = []
 o.append("static WBF 65536")
+o.append("fn wb_idle -> i64")
+o.append("  ret 0")
+o.append("endfn")
 o.append("static OUT 520")
 o.append("; what the programs write goes to the kernel's log, and is kept here to be checked")
 o.append("fn wb_out a:i64 n:i64 !hw !os")

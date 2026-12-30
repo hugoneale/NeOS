@@ -7,6 +7,7 @@
 ;
 ; The file that includes this one brings:  static WBF <bytes>   the program file, and its length in WB word WB_FSIZE
 ;                                          fn wb_out a n        n bytes at address a (checked, inside the box) are written out
+;                                          fn wb_idle -> i64    called often between two turns; 1 ends the program
 const WB_BASE 0
 const WB_TOTAL 1
 const WB_IMG 2
@@ -52,6 +53,7 @@ const WBW_FAULT 1
 const WBW_MISSING 2
 const WBW_LOAD 3
 const WBW_TIME 4
+const WBW_STOP 5
 ; why a program was not started
 const WBL_FORM -1
 const WBL_DAMAGED -2
@@ -73,6 +75,7 @@ const WBX_DIVIDE 0xC0000094
 const WBX_NOFN 0xC0000139
 const WBX_FORMAT 0xC000007B
 const WBX_TIME 0x102
+const WBX_STOP 0xC000013A
 ; the functions answered here have the numbers 1 to WBF_COUNT (box/win_api.txt, tools/genwin.py); any other the program names gets
 ; a number from here on, by which the host can say which one it was
 const WBF_UNKNOWN 0x10000
@@ -903,7 +906,17 @@ fn wb_more f:i64 -> i64 !hw !os
     if t u> 6000
       t = 6000
     end
-    x = syscall 3 t
+    ; in pieces, so that the window still answers while the program sleeps
+    loop
+      n = t
+      if n > 5
+        n = 5
+      end
+      x = syscall 3 n
+      t -= 5
+      if t <= 0 break
+      if wb_idle() != 0 break
+    end
     c.u64[14] = 0
     ret 1
   end
@@ -960,6 +973,12 @@ fn wb_loop cb:i64 -> i64 !hw !os
   c = static WBC
   ca = addr c
   loop
+    ; the host looks up: somebody may want the program to end
+    if wb_idle() != 0
+      s.u64[WB_WHY] = WBW_STOP
+      s.u64[WB_STATUS] = WBX_STOP
+      ret 1
+    end
     c.u64[21] = WB_TURN
     c.u64[15] = s.u64[WB_TEB]
     why = syscall 41 ca

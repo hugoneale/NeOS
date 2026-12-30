@@ -90,7 +90,7 @@ end in **NeOS 1.0**. Stages 7 to 10 are its phases G to L.
 | 2.5 Many CPUs | ARM64 kernel in QEMU | ARM64 desktop, Raspberry Pi 5, one image for both | 7 |
 | 2.9 Hive OS | nothing | pairing, shared settings and files, revoking a lost device | 8 |
 | 2.7 Twin kernels | nothing | hypervisor, then Linux and Windows programs | 9 |
-| 2.8 Install pipeline | hash check; a reader that takes a Windows program apart without running it; Program Check with its report and Quarantine; the sealed box in its first form, which runs small real Windows programs in the kernel's self tests ([WINAPPS.md](WINAPPS.md), `tests/test_pe.py`, `kernel/ktestbox.p`) | starting a program from Program Check, permissions, blocked call-home, more of Windows | 9 |
+| 2.8 Install pipeline | hash check; a reader that takes a Windows program apart without running it; Program Check with its report and Quarantine; Run in a sealed box: small 64-bit Windows programs for the Terminal, in a window with a Stop button ([WINAPPS.md](WINAPPS.md), `tests/test_pe.py`, `kernel/ktestbox.p`, `tests/test_box.py`) | permissions, blocked call-home, more of Windows | 9 |
 | 4.2 Compute Chain | nothing | its open questions first | 10 |
 
 Two points where this plan follows Hugo's later decisions and not the document: the language is P-Type, not Rust, and a drive is never wiped by default.

@@ -69,6 +69,13 @@ the same round, so what was typed shows at once. A window keeps at most 128 even
 When a program starts, the desktop writes `u1` and a letter on the debug console: `a` for the first line of `prog/PROGS`, `b` for the
 second and so on. Tests wait for that mark (`started` in `tests/test_programs.py`, `Q.terminal` in `tests/qemu_driver.py`).
 
+## The Sealed Box
+
+The Sealed Box (`prog/box.p`) is the one program with the right `bx`: it may make memory a guest runs in and hand the processor to it (system
+calls 40 and 41, [KERNEL.md](KERNEL.md)), because the guest is a Windows program. For that it gives up what other programs have: it
+reads no folder, has no clipboard and does not learn the account's name. It gets the bytes of one file, the one Program Check was asked to
+run, once and from front to back, and never one from Quarantine. See [WINAPPS.md](WINAPPS.md).
+
 ## The Terminal
 
 The Terminal is the one program with the right `tm`, the system's commands: lock, sleep, restart and shut down, `fetch`, looking for an
@@ -82,12 +89,13 @@ nothing else stops.
 | Number | Call | Right |
 |---|---|---|
 | 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
+| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 1 | `d_ss_put(i<63, i)` | change settings |
 | 2 | `sys_set(i<64, i)` | system |
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
 | 5 | `d_gget(i<64)` | none |
-| 6 | `app_name(i<21, o)` | none |
+| 6 | `app_name(i<NAPPS, o)` | none |
 | 7 | `d_vn_part(i<2148, o)` | read files |
 | 8 | `d_vset(n, i, i)` | change files |
 | 9 | `vfs_make(n, s, i)` | change files |
@@ -104,12 +112,12 @@ nothing else stops.
 | 20 | `vfs_copy(n, n, s)` | change files |
 | 21 | `d_wget(i<16, i<16)` | system |
 | 22 | `d_wm_close(i<16)` | system |
-| 23 | `wm_find(i<21)` | open apps |
-| 24 | `wm_open(i<21)` | open apps |
+| 23 | `wm_find(i<NAPPS)` | open apps |
+| 24 | `wm_open(i<NAPPS)` | open apps |
 | 25 | `wm_raise(i<16)` | open apps |
 | 26 | `wm_restore(i<16)` | open apps |
-| 27 | `app_open_file(i<21, n)` | open apps |
-| 28 | `launch(i<21)` | open apps |
+| 27 | `app_open_file(i<NAPPS, n)` | open apps |
+| 28 | `launch(i<NAPPS)` | open apps |
 | 29 | `d_clip_set(i<16384, s)` | none |
 | 30 | `d_clip_get(i<16384, o)` | none |
 | 31 | `d_as_peek(i<16, i<128)` | system |
@@ -162,6 +170,10 @@ nothing else stops.
 | 78 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
 | 79 | `d_app_names(o)` | none |
 | 80 | `d_wins(o)` | system |
+| 81 | `d_box_name(o)` | the box of a stranger's program |
+| 82 | `d_box_size()` | the box of a stranger's program |
+| 83 | `d_box_read(i, o)` | the box of a stranger's program |
+| 84 | `d_box_done(i, i)` | the box of a stranger's program |
 
 ## Messages between programs
 

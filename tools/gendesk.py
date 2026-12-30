@@ -16,7 +16,7 @@ What is refused answers 0.
 The words of a request: 0 to 5 the numbers, 6 room for the answer, 7 bytes sent; the bytes themselves from byte 64, either way."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048}
+RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'bx': 16384}
 ROOM = 4032
 ops = []
 for l in open(os.path.join(root, 'prog', 'desk.txt')):
@@ -68,6 +68,8 @@ def shell():
     for k, (name, fn, right, args, ret) in enumerate(ops, 1):
         o.append('  if eq op %d' % k)
         if RIGHTS[right]: o += ['    m = and may %d' % RIGHTS[right], '    if eq m 0', '      ret 0', '    end']
+        # what every program may ask, but not the one that shares its memory with a stranger's (prog/box.p)
+        if name in ('d_clip_set', 'd_clip_get', 'd_acct_name'): o += ['    m = and may %d' % RIGHTS['bx'], '    if ne m 0', '      ret 0', '    end']
         call, ni = [], 0
         for a in args:
             if a == 's': call.append('s')
@@ -89,7 +91,7 @@ def shell():
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
              'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process',
-             'tm': 'the system\'s commands'}
+             'tm': 'the system\'s commands', 'bx': 'the box of a stranger\'s program'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)` | %s |' % (k, n, ', '.join(sent(a)), names[r]) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 

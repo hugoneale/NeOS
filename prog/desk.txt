@@ -93,3 +93,9 @@ d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
 # every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
 d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
+# the one file a sealed box was opened for: its name, its size, and its bytes from start to end, once
+d_box_name      ud_box_name       bx     p o                -> i
+d_box_size      ud_box_size       bx     p                  -> i
+d_box_read      ud_box_read       bx     p i o              -> i
+# how the program in the box ended (WBW_ in box/win.p) and its exit status
+d_box_done      ud_box_done       bx     i i                -> v

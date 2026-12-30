@@ -25,6 +25,103 @@ fn ud_extra_set pid:i64 i:i64
   t.u64[pid & 31] = i
 endfn
 
+; ---------------------------------------------------------------- the sealed box (prog/box.p) and its one file
+; per pid: which process it is (P_GEN), the file, how far it has been read. A process that shares its memory with a stranger's program
+; gets the file it was opened for, in order and once: when the last byte is out, so is the right to ask. The program starts after that
+const MAY_BOX 16384
+static UBX 1024
+fn ud_box_give pid:i64 i:i64
+  t = static UBX
+  k = (pid & 31) * 4
+  g = pget(pid, P_GEN)
+  if t.u64[k] == g
+    ret
+  end
+  t.u64[k] = g
+  t.u64[k + 1] = i
+  t.u64[k + 2] = 0
+endfn
+
+; the file process pid may still read, or 0. Nothing starts out of Quarantine, whoever asks
+fn ud_box_file pid:i64 -> i64
+  t = static UBX
+  k = (pid & 31) * 4
+  if t.u64[k] != pget(pid, P_GEN)
+    ret 0
+  end
+  i = t.u64[k + 1]
+  if i < 2
+    ret 0
+  end
+  if vfs_kind(i) != VKIND_FILE
+    ret 0
+  end
+  q = files_path(AT_CK_QPATH)
+  if q != 0
+    if vfs_is_under(i, q) != 0
+      ret 0
+    end
+  end
+  ret i
+endfn
+
+fn ud_box_name pid:i64 o:buf -> i64
+  i = ud_box_file(pid)
+  if i == 0
+    ret 0
+  end
+  if len(o) < 256
+    ret 0
+  end
+  ret vfs_name(i, o)
+endfn
+
+; a program in a box has ended: X, how (WBW_, a digit) and its exit status on the debug console, for the tests
+fn ud_box_done why:i64 st:i64 !hw
+  outb 0xe9 88
+  why = (why & 7) + 48
+  outb 0xe9 why
+  k = 28
+  while k >= 0
+    c = ((st >> k) & 15) + 48
+    if c > 57
+      c += 39
+    end
+    outb 0xe9 c
+    k -= 4
+  end
+endfn
+
+fn ud_box_size pid:i64 -> i64
+  i = ud_box_file(pid)
+  if i == 0
+    ret 0
+  end
+  ret afs_size(i)
+endfn
+
+fn ud_box_read pid:i64 off:i64 o:buf -> i64
+  i = ud_box_file(pid)
+  if i == 0
+    ret 0
+  end
+  t = static UBX
+  k = (pid & 31) * 4
+  if off != t.u64[k + 2]
+    ret 0
+  end
+  r = afs_read(i, off, o, len(o))
+  if r <= 0
+    t.u64[k + 1] = 0
+    ret 0
+  end
+  t.u64[k + 2] = off + r
+  if off + r >= afs_size(i)
+    t.u64[k + 1] = 0
+  end
+  ret r
+endfn
+
 ; may program pid touch file or folder i
 fn ud_ino pid:i64 i:i64 -> i64
   if i < 1
@@ -71,7 +168,12 @@ fn ud_env pid:i64 b:buf -> i64
     if f != 0
       ua_set(w, UA_FILE, 0)
       if f - 1 < VMAXINO
-        ud_extra_set(pid, f - 1)
+        ; a sealed box is told of one file in its life, and may ask for that one only through d_box_read
+        if (uv_get(pid, UV_MAY) & MAY_BOX) != 0
+          ud_box_give(pid, f - 1)
+        else
+          ud_extra_set(pid, f - 1)
+        end
         b.u64[13] = f
       end
     end
