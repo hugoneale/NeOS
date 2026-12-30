@@ -78,47 +78,37 @@ mmio KIMG 0x100000 5242880
 fn uw_unpack -> i64 !hw
   km = mmio KIMG
   o = static UPK
-  ; the multiboot heading: word 2 holds where the loaded file ends, in its upper half
-  e = ld64 km 2
-  e = shr e 32
-  e = sub e 0x100000
-  if ugt e 5242880
+  ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
+  ; the drive's image on the live disc (tools/mkiso_image.py). So the pages are looked through, from the last below the statics down
+  s = 5238784
+  found = 0
+  while ugt s 0
+    t = shr s 3
+    m = ld64 km t
+    if eq m 0x474f5250534f454e
+      t = add t 1
+      n = ld64 km t
+      t = add t 1
+      m = ld64 km t
+      if eq n PROG_PACKED
+        if eq m PROG_BYTES
+          found = s
+          break
+        end
+      end
+    end
+    s = sub s 4096
+  end
+  if eq found 0
     ret 0
   end
-  if ult e 4096
-    ret 0
-  end
-  t = sub e 16
-  t = shr t 3
-  m = ld64 km t
-  if ne m 0x54475250534f454e
-    ret 0
-  end
-  t = add t 1
-  s = ld64 km t
-  s = sub s 0x100000
-  x = add s 24
-  if uge x e
-    ret 0
-  end
-  rest = sub e s
-  pk = slice km s rest
-  m = ld64 pk 0
-  if ne m 0x474f5250534f454e
-    ret 0
-  end
-  n = ld64 pk 1
-  x = add n 40
+  n = PROG_PACKED
+  rest = sub 5242880 found
+  x = add n 24
   if ugt x rest
     ret 0
   end
-  if ne n PROG_PACKED
-    ret 0
-  end
-  m = ld64 pk 2
-  if ne m PROG_BYTES
-    ret 0
-  end
+  pk = slice km found rest
   z = slice pk 24 n
   i = 0
   w = 0

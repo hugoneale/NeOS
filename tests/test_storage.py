@@ -3,7 +3,7 @@
 accounts, across reboots on one disk image.   python3 tests/test_storage.py [virtio|ahci|nvme|huge ...]
 
 Per controller: stage 1 formats and writes, stage 2 reboots and checks, stage 3 stops the machine right after a journal
-commit, stage 4 reboots and checks the journal replay. Python then opens the image with the independent NeSecure
+commit, stage 4 reboots and checks the journal replay, stages 7 and 8 fill the volume and check that settings and accounts are still saved. Python then opens the image with the independent NeSecure
 reference (tests/nesecure_ref.py) and checks the NeFS superblock the kernel wrote, that no (mount id, write number) pair is
 ever used twice, that a changed bit is reported, and that a power cut between an entry and its data loses nothing."""
 import os, subprocess, sys, tempfile
@@ -64,6 +64,16 @@ def run_kind(kind):
     check(kind + ': stage 4 replays the journal and the interrupted change is whole', rc == 0 and 'FAIL' not in out and 'journal was replayed' in out, out[-1500:])
     out, rc = boot(kind, img, 2)
     check(kind + ': stage 2 again after the replay', rc == 0 and 'FAIL' not in out, out[-1500:])
+    # a full drive: no more of a file fits, but settings and accounts are still saved, and are there after a restart
+    out, rc = boot(kind, img, 7)
+    r = [l for l in out.splitlines() if 'full volume' in l or 'kept back' in l]
+    check(kind + ': on a full volume a file is refused, and a setting and a password are still saved',
+          rc == 0 and 'FAIL' not in out and sum(1 for l in r if l.startswith('ok  ')) == 4, out[-1500:])
+    out, rc = boot(kind, img, 8)
+    check(kind + ': both are the new ones after a restart, and deleting a file makes room again',
+          rc == 0 and 'FAIL' not in out and 'ok  after a restart of the full volume' in out and 'ok  deleting a file makes room' in out, out[-1500:])
+    out, rc = boot(kind, img, 2)
+    check(kind + ': stage 2 again after the full volume', rc == 0 and 'FAIL' not in out, out[-1500:])
     after = open(img, 'rb').read()
     used = lambda d: {b: v2_slots(d[v2_places(b)[0]:][:128]) for b in range(16384 // 8 // 33 * 32)}
     ua, ub = used(after), used(before)

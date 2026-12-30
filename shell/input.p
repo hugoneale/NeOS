@@ -1167,6 +1167,17 @@ fn power_do i:i64
     call wm_close w
     ret
   end
+  ; files that are not on the drive would be gone: the first time, the bell opens and says so instead. Asked again, it is done
+  sv = call sys_get SYS_SAVE
+  sv = and sv 1
+  if ne sv 0
+    h = call sys_get SYS_SAVEHELD
+    if eq h 0
+      call sys_set SYS_SAVEHELD 1
+      call gset G_MENU 9
+      ret
+    end
+  end
   ; restart (1) and shut down (2) belong to the host, which reads G_POWER
   call gset G_POWER i
 endfn
@@ -1333,7 +1344,7 @@ fn shell_click x:i64 y:i64 key:i64
     call gset G_MENU 0
     if eq om 9
       ni = sub id UX_NOTE
-      if ult ni 5
+      if ult ni NOTE_N
         call note_open ni
         ret
       end
