@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A full drive in the booted NeOS: settings and the account are still saved, and the person is told what is not.
 
-The demo drive's volume is 2 MiB, with about 270 KiB free once the system has put its programs on it.
-Start 1: first-time guide, sign in. Pictures are copied in the Terminal until the copies no longer fit on the drive. Then:
+The demo drive's volume is 2 MiB, of which the system's programs take a part.
+Start 1: first-time guide, sign in. A picture is copied in the Terminal until a copy no longer fits on the drive. Then:
   the bell says so (its red dot, and a card "The drive is full" in its panel);
   dark mode is switched on from the View menu, which the settings store must still write (a second copy, then a rename);
   `poweroff` is held back once, with the bell's panel open, because the copies that did not fit would be gone;
@@ -50,6 +50,13 @@ def wait_w(q, want, t=120):
         if last_w(q) in want: return True
         time.sleep(0.5)
     return False
+def fill(q, name):
+    """copy a picture of 69 KB again and again until a copy no longer fits on the drive; how many copies were made"""
+    for i in range(60):
+        cmd(q, 'cp Pictures/photo.bmp %s%d' % (name, i), 1)
+        if i % 3 == 2 and wait_w(q, {5}, 12): break
+    wait_w(q, {5}, 120)
+    return i + 1
 def rose(img):
     """pixels of the bell's panel in the red of an urgent card, pale in light mode and deep in dark mode"""
     r = img[122:204, 1554:1888]
@@ -70,8 +77,8 @@ try:
     q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
     check(wait_w(q, {0}, 60), 'start 1: with room on the drive everything is saved')
     a = shot(q, 'full-1-room')
-    for i in range(6): cmd(q, 'cp Pictures/photo.bmp c%d.bmp' % i)
-    check(wait_w(q, {5}, 180), 'six pictures are copied and do not all fit: the desktop knows files are not on the drive, and that it is full (%d)' % last_w(q))
+    made = fill(q, 'c')
+    check(last_w(q) == 5, '%d pictures are copied and do not all fit: the desktop knows files are not on the drive, and that it is full (%d)' % (made, last_w(q)))
     time.sleep(3)
     click(q, 1828, 35)
     b = shot(q, 'full-2-bell')
@@ -90,7 +97,7 @@ try:
     check(q.alive() and rose(d) > 10000, 'poweroff is held back the first time, and the bell\'s panel says what would be lost')
     q.press('esc', settle=1)
     click(q, 960, 500)
-    for i in range(6): cmd(q, 'rm c%d.bmp' % i, 1)
+    for i in range(made): cmd(q, 'rm c%d' % i, 1)
     check(wait_w(q, {0}, 180), 'the copies are deleted: everything is on the drive again (%d)' % last_w(q))
     time.sleep(3)
     click(q, 1828, 35)
@@ -101,11 +108,11 @@ try:
     # A picture of 69174 bytes ends 458 bytes before the end of its last block, so 600 bytes more need one block more
     cmd(q, 'clear'); n0 = q.count('S0'); cmd(q, 'cp Pictures/photo.bmp n')
     check(until(q, 'S0', n=n0 + 1, t=60) and last_w(q) == 0, 'a picture is copied and written to the drive')
-    for i in range(4): cmd(q, 'cp Pictures/photo.bmp d%d' % i)
-    check(wait_w(q, {5}, 180), 'the drive is filled again (%d)' % last_w(q))
+    fill(q, 'd')
+    check(last_w(q) == 5, 'the drive is filled again (%d)' % last_w(q))
     time.sleep(12)
     late = q.dbg()[q.dbg().rfind('W5'):]
-    for name in sorted(set(re.findall(r'F/home/neo/(d\d) ', late))): cmd(q, 'rm ' + name)
+    for name in sorted(set(re.findall(r'F/home/neo/(d\d+) ', late))): cmd(q, 'rm ' + name)
     check(wait_w(q, {0}, 120), 'the copies that did not fit are deleted (%d)' % last_w(q))
     for i in range(20):                                        # the last blocks, one at a time
         cmd(q, 'echo x > e%d' % i, 5)
