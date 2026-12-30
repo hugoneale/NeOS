@@ -3,7 +3,7 @@
 and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.11.0 (P-Type) kernel
+BANNER|NeOS 0.12.0 (P-Type) kernel
 BOOTMODE|boot: long mode, serial up
 MEMMAP|memory map
 PANIC|NEOS-PANIC 1
@@ -199,6 +199,37 @@ T_M9_IN|module: loaded again without a restart, TCP echo
 T_M9_LEAK|module: nothing is left behind after four times out
 T_M9_FORGET|module: forgotten, its memory is back and it cannot be loaded
 T_M9_AGAIN|module: handed in again while running, started and used
+M10_CARD|sound card found by the module: 
+T_M10_KNOWN|sound module: the signed sound driver is taken in
+T_M10_IDLE|sound module: known but not loaded, the card is not touched
+T_M10_SCAN|sound module: loaded exactly when the machine has a card
+T_M10_NODEV|sound module: no card, so the driver stays out and can be forgotten
+T_M10_CARD|sound module: the loaded driver finds the card
+T_M10_CHIME|sound module: the chime plays through the loaded driver
+T_M10_CRASH|sound module: a fault in the middle of a chime is mended, and it plays again
+T_M10_OUT|sound module: taken out while running, card given back, not restarted
+T_M10_IN|sound module: loaded again without a restart, the chime plays
+T_M10_LEAK|sound module: nothing is left behind after three times out
+M11_FOUND|usb module: controllers and devices found: 
+M11_TYPE|usb module: type a now
+M11_HOLD|usb module: hold b now
+M11_ENDS|usb module: times the driver was ended in the middle of a write: 
+M11_GOOD|, blocks read back right: 
+M11_ASKED|, requests asked again: 
+T_M11_KNOWN|usb module: the signed USB driver is taken in
+T_M11_IDLE|usb module: known but not loaded, nobody answers
+T_M11_SCAN|usb module: loaded exactly when the machine has an xHCI controller
+T_M11_NODEV|usb module: no controller, so the driver stays out and can be forgotten
+T_M11_FOUND|usb module: the loaded driver finds the controller and what is plugged in
+T_M11_DRIVE|usb module: a stick is written and read back through it
+T_M11_KEYS|usb module: keys typed on the host arrive
+T_M11_ENDS|usb module: ended twice in the middle of writes, every block reads back right
+T_M11_HELD|usb module: a key held when the driver ends is let go
+T_M11_CRASH|usb module: after the fault the drive is found again and holds what was written
+T_M11_OUT|usb module: taken out while running, controller given back, not restarted
+T_M11_IN|usb module: loaded again without a restart, the same drive is back and is written
+T_M11_KEYS2|usb module: a key typed after all that arrives
+T_M11_LEAK|usb module: nothing is left behind after three times out
 T_DHCP|dhcp leases an address, mask, gateway and dns server
 T_ARP|gateway hardware address resolved by arp
 T_PING|icmp echo to the gateway

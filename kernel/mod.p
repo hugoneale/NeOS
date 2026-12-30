@@ -4,7 +4,7 @@
 ; any other: a ring 3 process with its one class of device, watched and started again when it ends (kernel/svc.p).
 ;
 ; The one interface between a module and the kernel is what a service has always had: the image header (kernel/proc.p), the device
-; calls 30 to 36 (kernel/udev.p) and links (kernel/umsg.p). It has a number, MOD_IFACE. A module says which number it was built
+; calls 30 to 38 (kernel/udev.p) and links (kernel/umsg.p). It has a number, MOD_IFACE. A module says which number it was built
 ; for, and one that names a number this kernel does not speak is refused before a byte of it runs.
 ;
 ; Whether a package is genuine is decided by pkg_check (kernel/pkg.p), the one check for every kind of signed package.
@@ -255,15 +255,25 @@ fn mod_builtin img:i64 cls:i64 name:i64 -> i64 !hw
   ret r
 endfn
 
-; has this machine a device the module drives: any device of its class. The subclass a module names is not looked at yet
+; has this machine a device the module drives. A module that names only a class (0x020000: any network adapter) wants any
+; device of it; one that names more (0x0c0330: an xHCI USB controller, not any serial bus) wants exactly that kind
 fn mod_wanted m:i64 -> i64
-  cls = call md_get m MD_CLASS
-  cls = shr cls 16
+  full = call md_get m MD_CLASS
+  cls = shr full 16
+  low = and full 0xffff
   n = call pci_count
   for i 0 n
-    x = call ud_match i cls
-    if ne x 0
-      ret 1
+    if eq low 0
+      x = call ud_match i cls
+      if ne x 0
+        ret 1
+      end
+    else
+      c = call pci_get i 2
+      c = and c 0xffffff
+      if eq c full
+        ret 1
+      end
     end
   end
   ret 0

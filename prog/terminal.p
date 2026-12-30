@@ -1,0 +1,118 @@
+; prog/terminal.p: the Terminal (apps/terminal.p) as a program of its own. The command line, its history, the file commands and the
+; arithmetic run here. What a command asks of the system goes to the desktop by name (prog/desk.txt), which checks every request.
+; look, devices and chat are the desktop's own: the line that was typed goes to it, and the lines it answers with come back.
+static TSY 4096
+
+fn app_init win:i64
+  term_init(win)
+endfn
+
+fn app_key win:i64 c:i64 mods:i64
+  nsh_key(win, c, mods)
+endfn
+
+fn app_click win:i64 hit:i64 x:i64 y:i64
+  term_click(win, hit, x, y)
+endfn
+
+fn app_tick win:i64
+  term_tick(win)
+endfn
+
+fn app_draw win:i64 w:i64 h:i64
+  term_draw(win, 0, 0, w, h)
+endfn
+
+; kind: 0 look, 1 devices, 2 chat. Each line comes as its kind, its length and its letters
+fn term_sys win:i64 kind:i64
+  in = static ATIN
+  n = as_get(win, T_ILEN)
+  _so = win * 128
+  s = slice in _so n
+  o = static TSY
+  m = imin(d_term_sys(kind, as_get(win, T_CWD), s, o), 4032)
+  p = 0
+  while p + 2 <= m
+    a = o[p]
+    l = o[p + 1]
+    q = p + 2
+    if q + l > m
+      break
+    end
+    t = slice o q l
+    term_print(win, t, a)
+    p = q + l
+  end
+endfn
+
+fn term_look win:i64
+  term_sys(win, 0)
+endfn
+
+fn term_devices win:i64
+  term_sys(win, 1)
+endfn
+
+fn term_chat win:i64
+  term_sys(win, 2)
+endfn
+
+; every app's name, fetched once and kept: `open` looks through all of them
+static TAN 1024
+static TANX 8
+fn app_name a:i64 dst:buf -> i64
+  x = static TANX
+  t = static TAN
+  if x.u64[0] == 0
+    x.u64[0] = imin(d_app_names(t), 1024) + 1
+  end
+  m = x.u64[0] - 1
+  p = 0
+  for i 0 a
+    if p >= m
+      ret 0
+    end
+    p += 1 + t[p]
+  end
+  if p >= m
+    ret 0
+  end
+  n = imin(t[p], len(dst))
+  if p + 1 + n > m
+    ret 0
+  end
+  for k 0 n
+    dst[k] = t[p + 1 + k]
+  end
+  ret n
+endfn
+
+; the open windows, fetched in one request when `ps` starts
+static TWN 64
+fn tw_load
+  t = static TWN
+  for i 0 64
+    t[i] = 0
+  end
+  d_wins(t)
+endfn
+
+fn tw_get i:i64 f:i64 -> i64
+  t = static TWN
+  if i < 0
+    ret 0
+  end
+  if i > 20
+    ret 0
+  end
+  if f == W_USED
+    ret t[i * 3]
+  end
+  if f == W_APP
+    ret t[i * 3 + 1]
+  end
+  if f == W_MIN
+    ret t[i * 3 + 2]
+  end
+  ret 0
+endfn
