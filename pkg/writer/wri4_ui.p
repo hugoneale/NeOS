@@ -5,7 +5,7 @@ static WRI_LS 16384
 static WRI_FD 64
 ; what was copied here, with its looks: text, then from byte 16384 on the looks
 static WRI_CL 81920
-static WRI_B 256
+static WRI_WB 256
 bytes WRI_P_HOME "/home/neo"
 bytes WRI_P_DOCS "Documents"
 table WRI_SIZES 8 9 10 11 12 14 16 18 20 24 28 32 36 48 60 72
@@ -24,7 +24,7 @@ bytes WRI_P_MONO "mono"
 ; ---------------------------------------------------------------- files
 ; the folder new documents go to: /home/neo/Documents
 fn wri_docs -> i64
-  b = static WRI_B
+  b = static WRI_WB
   n = WRI_P_HOME.len
   for i 0 n
     b[i] = WRI_P_HOME(i)
@@ -48,7 +48,7 @@ endfn
 
 ; what file i is by its name: 1 Rich Text, 2 plain text, 0 neither
 fn wri_kind i:i64 -> i64
-  b = static WRI_B
+  b = static WRI_WB
   if vfs_kind(i) != VKIND_FILE
     ret 0
   end
@@ -552,7 +552,7 @@ fn wri_lb id:i64 x:i64 y:i64 kind:i64 on:i64
 endfn
 
 fn wri_tools1 x:i64 y:i64 w:i64
-  b = static WRI_B
+  b = static WRI_WB
   tx = x + 16
   wri_tb(10, tx, y, 64, AT_WRI_NEW, 0)
   tx += 70
@@ -581,7 +581,7 @@ fn wri_tools1 x:i64 y:i64 w:i64
 endfn
 
 fn wri_tools2 x:i64 y:i64 w:i64
-  b = static WRI_B
+  b = static WRI_WB
   a = wri_now()
   pa = wri_para(wri_g(WRI_CUR))
   tx = x + 16
@@ -654,7 +654,7 @@ endfn
 
 ; the lists that drop from the tools
 fn wri_menus x:i64 y:i64
-  b = static WRI_B
+  b = static WRI_WB
   m = wri_g(WRI_MENU)
   if m == 1
     nf = imin(tt_families(), 16)
@@ -695,7 +695,7 @@ fn wri_card x:i64 y:i64 w:i64 h:i64
 endfn
 
 fn wri_over_open x:i64 y:i64 w:i64 h:i64
-  b = static WRI_B
+  b = static WRI_WB
   o = static WRI_OL
   cw2 = imin(w - 80, 720)
   cx = x + (w - cw2) / 2
@@ -777,7 +777,7 @@ endfn
 
 ; the line of facts at the foot
 fn wri_foot x:i64 y:i64 w:i64
-  b = static WRI_B
+  b = static WRI_WB
   nm = static WRI_NM
   mut = th_muted()
   ln = wri_line_of(wri_g(WRI_CUR))
@@ -1102,7 +1102,7 @@ fn wri_field b:buf k:i64 c:i64 max:i64
 endfn
 
 fn wri_key_ctrl c:i64
-  b = static WRI_B
+  b = static WRI_WB
   if c < 128
     c = tt_low(c)
   end
@@ -1244,7 +1244,7 @@ fn wri_key win:i64 c:i64 mods:i64
 endfn
 
 fn wri_key2 c:i64 mods:i64
-  b = static WRI_B
+  b = static WRI_WB
   if wri_g(WRI_READY) != 1
     ret
   end
@@ -1334,7 +1334,7 @@ endfn
 ; ---------------------------------------------------------------- the window's life
 fn wri_init win:i64
   x = static WRI_X
-  b = static WRI_B
+  b = static WRI_WB
   for i 0 128
     x.u64[i] = 0
   end
