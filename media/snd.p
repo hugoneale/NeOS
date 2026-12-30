@@ -17,6 +17,7 @@ const SK_WAV 1
 const SK_FLAC 2
 const SK_MP3 3
 const SK_OGG 4
+const SK_M4A 5
 static SNIN 131072
 static SNPCM 262144
 ; the block being worked out: up to eight channels of 65536 samples, a word each
@@ -828,10 +829,36 @@ fn snd_open size:i64 -> i64
   if a == 0x4f676753
     k = ogv_open(base)
   end
+  ; an MP4 file says so in its second word
+  b = sn_be(base + 4, 4)
+  m4 = 0
+  if b == 0x66747970
+    m4 = 1
+  end
+  if b == 0x6d6f6f76
+    m4 = 1
+  end
+  if b == 0x6d646174
+    m4 = 1
+  end
+  if b == 0x77696465
+    m4 = 1
+  end
+  if m4 != 0
+    if base == 0
+      if mp4_open(size) != 0
+        if m4a_open() != 0
+          k = SK_M4A
+        end
+      end
+    end
+  end
   if k == 0
     if a != 0x52494646
       if a != 0x4f676753
-        k = mp3_open(base)
+        if m4 == 0
+          k = mp3_open(base)
+        end
       end
     end
   end
@@ -854,6 +881,9 @@ fn snd_next -> i64
   end
   if k == SK_OGG
     n = ogv_next()
+  end
+  if k == SK_M4A
+    n = m4a_next()
   end
   ret n
 endfn
@@ -881,6 +911,9 @@ fn snd_seek f:i64 -> i64
   end
   if k == SK_OGG
     r = ogv_seek(f)
+  end
+  if k == SK_M4A
+    r = m4a_seek(f)
   end
   ret r
 endfn
