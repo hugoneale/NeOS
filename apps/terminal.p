@@ -566,6 +566,9 @@ fn term_dv_list win:i64
     if dv_get(r, DV_ALLOWED) != 0
       p = tdo_key(p, AT_DV_MAYASK)
     end
+    if dv_get(r, DV_SHARED) != 0
+      p = tdo_key(p, AT_DV_SH1 + clamp(dv_share_state(r), 1, 3) - 1)
+    end
     tdo_say(win, p, 0)
     if dv_offer() == r + 1
       n = dv_name(r, nm)
@@ -575,6 +578,39 @@ fn term_dv_list win:i64
       o[n] = 32
       p = tdo_key(n + 1, AT_DV_OFFER)
       tdo_say(win, p, 3)
+    end
+  end
+  ; what is shared, when it is with anyone
+  any = 0
+  for i 0 dv_count()
+    if dv_get(dv_at(i), DV_SHARED) != 0
+      any = 1
+    end
+  end
+  if any != 0
+    p = tdo_key(0, AT_DV_SHN)
+    p = uw_utoa(o, p, dv_shared(1))
+    if dv_shared(2) != 0
+      p = tdo_key(p, AT_DV_SHW)
+      p = uw_utoa(o, p, dv_shared(2))
+    end
+    if dv_shared(3) != 0
+      p = tdo_key(p, AT_DV_SHK)
+      p = uw_utoa(o, p, dv_shared(3))
+    end
+    tdo_say(win, p, 0)
+    w = dv_shared(4)
+    if w & HV_P_SAVE != 0
+      term_say(win, AT_DV_SHP1, 2)
+    end
+    if w & HV_P_ROOM != 0
+      term_say(win, AT_DV_SHP2, 2)
+    end
+    if w & HV_P_BIG != 0
+      term_say(win, AT_DV_SHP4, 3)
+    end
+    if w & HV_P_MANY != 0
+      term_say(win, AT_DV_SHP8, 3)
     end
   end
 endfn
@@ -596,7 +632,7 @@ fn term_devices win:i64
   al = targ_l(1)
   c = slice in a al
   op = 0 - 1
-  for k 0 11
+  for k 0 13
     n = atext(AT_DV_C_SHOW + k)
     if uw_eq(b, n, c, al) != 0
       op = k
@@ -666,6 +702,20 @@ fn term_devices win:i64
       m = as_get(win, T_ILEN) - (a - win * 128)
       s = slice in a m
       ok = dv_rename(s)
+    end
+  end
+  if op == 11
+    on = 1
+    if dv_get(r, DV_SHARED) != 0
+      on = 0
+    end
+    ok = dv_share(r, on)
+  end
+  if op == 12
+    ok = dv_revoke(r)
+    if ok != 0
+      term_say(win, AT_DV_REVOKED, 0)
+      ret
     end
   end
   if ok == 0

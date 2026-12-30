@@ -70,7 +70,7 @@ def peer():
         import struct
         st = lambda: (1, struct.pack('<5Q', 12, 4096, 1000, 60, 0))
         out = p.talk([st(), (2, b'hello from python')])
-        v = struct.unpack('<5Q', out[0][1])
+        v = struct.unpack('<5Q', out[0][1][:40])
         check(out[0][0] == 1 and v[1] in range(400, 600) and 0 < v[2] < v[1], 'status comes back: %d of %d MiB, on for %d s' % (v[2], v[1], v[3]))
         time.sleep(2); out = p.talk([st(), (2, b'@quack what broke')]); time.sleep(3); out = p.talk([st()])
         check([m for k, m in out if k == 2 and b'not allowed' in m] != [], 'an agent does not answer another device at first')

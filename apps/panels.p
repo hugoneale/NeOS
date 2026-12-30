@@ -2067,6 +2067,30 @@ fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_SMALL, x + 14, yy + 13, AT_PN_DVMAY, ink)
   toggle(34, x + w - 60, yy + 9, dv_get(r, DV_ALLOWED))
   yy += 54
+  ; the folder Shared and the settings, and how far the two devices are with it
+  sh = dv_get(r, DV_SHARED)
+  ch = 44
+  if sh != 0
+    ch = 62
+  end
+  lifted(x, yy, w, ch, 10)
+  dk(F_SMALL, x + 14, yy + 13, AT_PN_DVSHARE, ink)
+  toggle(36, x + w - 60, yy + 9, sh)
+  if sh != 0
+    pb_new()
+    pb_k(AT_PN_DVSH1 + clamp(dv_share_state(r), 1, 3) - 1)
+    pb_k(AT_PN_SEP)
+    pb_n(dv_shared(1))
+    pb_k(AT_PN_DVSHF)
+    hu = mut
+    if dv_shared(4) != 0
+      pb_new()
+      pb_k(AT_PN_DVSHBAD)
+      hu = ink
+    end
+    pb_at(F_TINY, x + 14, yy + 38, fit(w - 80, hu))
+  end
+  yy += ch + 10
   half = (w - 12) / 2
   k = AT_PN_DVGIVE
   if as_get(win, DEV_SURE) == 2
@@ -2081,6 +2105,12 @@ fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
     k = AT_PN_DVSURE
   end
   btn(35, x + half + 12, yy, half, k)
+  yy += 46
+  k = AT_PN_DVREVOKE
+  if as_get(win, DEV_SURE) == 3
+    k = AT_PN_DVRSURE
+  end
+  btn(37, x, yy, w, k)
   yy += 48
   iy = y + h - 36
   f = dv_file(r, 0)
@@ -2195,7 +2225,9 @@ fn dev_click win:i64 id:i64
   sel = as_get(win, DEV_SEL)
   r = sel - 1
   if id != 35
-    as_set(win, DEV_SURE, 0)
+    if id != 37
+      as_set(win, DEV_SURE, 0)
+    end
   end
   v = 0
   if id == 1
@@ -2255,6 +2287,18 @@ fn dev_click win:i64 id:i64
       as_set(win, DEV_SURE, 1)
     else
       v = dv_forget(r)
+      as_set(win, DEV_SURE, 0)
+      as_set(win, DEV_SEL, 0)
+    end
+  end
+  if id == 36
+    v = dv_share(r, 1 - dv_get(r, DV_SHARED))
+  end
+  if id == 37
+    if as_get(win, DEV_SURE) != 3
+      as_set(win, DEV_SURE, 3)
+    else
+      v = dv_revoke(r)
       as_set(win, DEV_SURE, 0)
       as_set(win, DEV_SEL, 0)
     end

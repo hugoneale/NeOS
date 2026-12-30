@@ -556,6 +556,14 @@ PN_DVGIVE|Offer my look
 PN_DVGIVEN|Offered
 PN_DVFORGET|Forget
 PN_DVSURE|Forget it: sure?
+PN_DVSHARE|Share files and settings
+PN_DVSH1|Waits for the other device
+PN_DVSH2|Exchanging
+PN_DVSH3|In step
+PN_DVSHF| files in Shared
+PN_DVSHBAD|Something is in the way: type devices in the Terminal
+PN_DVREVOKE|Revoke: it is lost or no longer mine
+PN_DVRSURE|Revoke it on all my devices: sure?
 PN_DVHELLO|Send a line of text to this device.
 PN_DVTRY|Write to this device
 PN_NETSET|Network settings
@@ -621,7 +629,7 @@ T_C_RESTART|restart
 T_C_OFF|poweroff
 DV_DIR|/home/neo/Devices
 DV_NOTALLOWED|My user has not allowed other devices to ask the agents here.
-DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices name <name>
+DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices share <n>   devices revoke <n>   devices name <name>
 DV_OFF|Other devices cannot be reached: this needs the full NeOS and a network.
 DV_S0|Not looking and not visible.
 DV_S1|Visible to other devices for two minutes. On the other one: devices find
@@ -657,6 +665,20 @@ DV_C_TAKE|take
 DV_C_ALLOW|allow
 DV_C_FORGET|forget
 DV_C_NAME|name
+DV_C_SHARE|share
+DV_C_REVOKE|revoke
+HV_DIR|/home/neo/Shared
+DV_SH1|, sharing: waits for it
+DV_SH2|, sharing: exchanging
+DV_SH3|, sharing: in step
+DV_SHN|Shared files: 
+DV_SHW|, still to come: 
+DV_SHK|, other versions kept: 
+DV_SHP1|The list of shared files could not be saved to the drive.
+DV_SHP2|There is no room here for a shared file.
+DV_SHP4|Files over 2 MiB, or more than 127 letters deep, are not shared.
+DV_SHP8|Only 256 files can be shared.
+DV_REVOKED|Revoked. This device has forgotten it, and the devices it shares with will when they next hear from this one.
 P_NOTES|/home/neo/Documents/Notes
 P_CAL|/home/neo/Documents/Calendar.txt
 F_NOTES|Notes
