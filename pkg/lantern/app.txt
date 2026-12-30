@@ -1,0 +1,11 @@
+# Lantern: a small game of our own. It is there to play, and to prove what games are given: a picture of its own at full speed, the
+# whole screen, controllers, held keys and sound without delay (docs/GAMES.md).
+id 160
+name Lantern
+size 688 484
+icon 70 amber
+prefix lan
+rights px,sn,gm
+folder -
+tick 1
+uses apps/pic.p apps/viewer.p

@@ -2554,6 +2554,10 @@ fn neboot_main -> i64 !hw
       if ne scr SC_NEOS
         sh = 1
       end
+      gw = call gf_win
+      if ne gw 0
+        sh = 0
+      end
       if eq sh 0
         ; the start-up animation has the screen to itself
         call cursor_hide

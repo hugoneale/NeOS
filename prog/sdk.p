@@ -7,7 +7,8 @@ const PL_WORDS 8192
 static PL 65536
 static PEV 32
 ; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
-; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from
+; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from,
+; 7 the slot a game plays in (pix_fast), 8 its window's drawing list has to go out again
 static PX 128
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
@@ -259,6 +260,10 @@ fn pix_touch sl:i64 y0:i64 y1:i64
   b = static PLT
   base = pix_at(sl)
   d = pix_g(sl, 7)
+  if sl == px(7)
+    pix_rows(sl, y0, y1)
+    ret
+  end
   p = y0 * w
   pe = y1 * w
   while p < pe
@@ -280,6 +285,164 @@ fn pix_touch sl:i64 y0:i64 y1:i64
     end
     p += m
   end
+endfn
+
+; a game's picture goes over by the kernel, 64 KiB at a time (kernel/game.p)
+fn pix_rows sl:i64 y0:i64 y1:i64
+  im = static VIMG
+  w = pix_w(sl)
+  base = pix_at(sl)
+  most = imax(16384 / w, 1)
+  y = y0
+  while y < y1
+    n = imin(y1 - y, most)
+    o = (base + y * PIX_W) * 4
+    m = ((n - 1) * PIX_W + w) * 4
+    s = slice im o m
+    last = 0
+    if y + n >= y1
+      last = 1
+    end
+    what = y | (n << 16) | (last << 32)
+    st = PIX_W * 4
+    r = syscall 54 s what st
+    if r < 0
+      ret
+    end
+    y += n
+  end
+endfn
+
+; apps/game.p has what these three do
+fn pix_fast sl:i64 -> i64
+  if pix_ok(sl) == 0
+    ret 0
+  end
+  if sl < 1
+    ret 0
+  end
+  if d_pix_fast(pix_g(sl, 7)) == 0
+    ret 0
+  end
+  px_set(7, sl)
+  ret 1
+endfn
+
+fn scr_full on:i64 -> i64
+  ret d_scr_full(on)
+endfn
+
+fn game_in o:buf -> i64
+  s = slice o 0 160
+  r = syscall 55 s
+  if r < 0
+    ret 0
+  end
+  ret r
+endfn
+
+fn gm_drop sl:i64
+endfn
+
+fn game_ticks -> i64
+  r = syscall 6
+  ret r
+endfn
+
+; the game's own stream of the sound service (svc/sound.p), with little delay. GSN: 0 the link + 1, 1 rate, 2 the tick the stream runs
+; from, 3 frames handed over since then, 4 when it last asked how much waits; from byte 64 a request and its answer
+static GSN 256
+; so much sound is on its way ahead of the clock, in hundredths of a second: what the service wants to have in time
+const GSN_LEAD 3
+fn gsnd_rq op:i64 a:i64 b:i64 -> i64
+  g = static GSN
+  l = g.u64[0] - 1
+  if l < 0
+    ret 0 - 99
+  end
+  g.u64[8] = op
+  g.u64[9] = a
+  g.u64[10] = b
+  g.u64[11] = 0
+  g.u64[12] = 0
+  m = slice g 64 40
+  r = syscall 18 l m 1
+  if r >= 0
+    m = slice g 128 64
+    r = syscall 19 l m 1
+    if r >= 32
+      ret g.u64[16]
+    end
+  end
+  r = syscall 20 l
+  g.u64[0] = 0
+  ret 0 - 99
+endfn
+
+fn gsnd_open rate:i64 -> i64
+  g = static GSN
+  ; "/run/sound"
+  g.u64[8] = 0x756f732f6e75722f
+  g.u64[9] = 0x646e
+  p = slice g 64 10
+  l = syscall 17 p
+  if l < 0
+    ret 0
+  end
+  g.u64[0] = l + 1
+  g.u64[1] = rate
+  if gsnd_rq(6, rate, 1) != 0
+    ret 0
+  end
+  r = gsnd_rq(8, 4, 1)
+  g.u64[2] = game_ticks()
+  g.u64[3] = 0
+  g.u64[4] = g.u64[2]
+  ret 1
+endfn
+
+fn gsnd_due -> i64
+  g = static GSN
+  if g.u64[0] == 0
+    ret 0
+  end
+  t = game_ticks()
+  rate = g.u64[1]
+  ; every other second: how much really waits there. The card's clock and this one never agree quite
+  if t - g.u64[4] > 200
+    g.u64[4] = t
+    taken = gsnd_rq(7, 0, 0)
+    if taken >= 0
+      if taken - g.u64[17] > rate * 12 / 100
+        g.u64[3] = g.u64[3] + rate / 50
+      end
+    end
+  end
+  n = (t - g.u64[2] + GSN_LEAD) * rate / 100 - g.u64[3]
+  if n > rate / 8
+    ; held up for longer than that: what was missed stays missed
+    g.u64[2] = t
+    g.u64[3] = 0
+    n = GSN_LEAD * rate / 100
+  end
+  ret imax(n, 0)
+endfn
+
+fn gsnd_put b:buf n:i64
+  g = static GSN
+  l = g.u64[0] - 1
+  if l < 0
+    ret
+  end
+  b.u64[0] = 9
+  k = 8 + n * 2
+  m = slice b 0 k
+  r = syscall 18 l m 1
+  if r < 0
+    g.u64[0] = 0
+    ret
+  end
+  g.u64[3] = g.u64[3] + n
 endfn
 
 fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64

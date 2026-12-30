@@ -186,6 +186,91 @@ fn umsg_tests !hw
   call knl
 endfn
 
+; start user/game.p, with the right to a game's picture or without
+fn u_game_run may:i64 -> i64 !hw
+  f = call irq_save
+  p = call proc_create UI_GAME 0
+  if gt p 0
+    b = static UTX
+    st64 b 0 110
+    if ne may 0
+      st64 b 0 103
+      call uv_set p UV_MAY MAY_GAME
+      ; the picture: 6 x 4 pixels, 8 to a row, in the middle of a page that holds something else
+      g = static UGPIC
+      a = addr g
+      a = add a 64
+      call gm_bind p a 32 0x60004 9
+      call gm_front p 3 77 5 1
+      call gm_key 14 1
+      call gm_key 128 1
+      call gm_key 14 0
+      call gm_key 142 1
+      call gm_key 128 0
+    end
+    call usrv_args p b 1
+  end
+  call irq_restore f
+  ret p
+endfn
+
+static UGPIC 256
+fn u_game -> i64 !hw
+  g = static UGPIC
+  for i 0 32
+    st64 g i 0x1111111111111111
+  end
+  p = call u_game_run 0
+  r = call proc_wait p 600
+  if ne r 0
+    ret 0
+  end
+  p = call u_game_run 1
+  call sched_sleep 10
+  ; now somebody else is in front
+  call gm_front 0 0 0 0 0
+  r = call proc_wait p 600
+  call gm_key 14 0
+  call gm_key 142 0
+  if ne r 0
+    ret 0
+  end
+  ; one whole picture was told of, and only once
+  r = call gm_news p
+  if ne r 9
+    ret 0
+  end
+  r = call gm_news p
+  if ne r 0
+    ret 0
+  end
+  ; every pixel is in its place without what stood above its colour, and nothing beside the picture was touched
+  for i 0 64
+    y = sub i 16
+    x = and y 7
+    y = shr y 3
+    want = 0x11111111
+    if ult y 4
+      if ult x 6
+        want = shl y 4
+        want = or want x
+      end
+    end
+    v = ld32 g i
+    if ne v want
+      ret 0
+    end
+  end
+  ; the place goes back: a program that still runs has no picture any more
+  call gm_bind p 4096 32 0x60004 9
+  call gm_drop 9
+  v = call gm_get p 0
+  if ne v 0
+    ret 0
+  end
+  ret 1
+endfn
+
 fn usrv_tests !hw
   b = static UTX
   p = call proc_create UI_WIN 0
@@ -224,6 +309,10 @@ fn usrv_tests !hw
     call kdec r
     call knl
   end
+  ok = call u_game
+  call t_begin ok
+  call pr_T_UGAME
+  call knl
   ; the same without any rights
   r = call u_run UI_DENY 0
   ok = 0

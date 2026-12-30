@@ -45,3 +45,9 @@ endfn
 fn sys_round cyc:i64 busy:i64
   ret
 endfn
+
+; no programs outside the kernel here, so no games of their own (kernel/game.p)
+fn gm_key sc:i64 down:i64
+endfn
+fn gm_drop slot:i64
+endfn

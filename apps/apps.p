@@ -249,6 +249,8 @@ fn apps_tick
       end
       if a >= APP_FIRST_PKG
         r = pkg_tick(win, a)
+        ; a game makes a picture every round of the desktop
+        r = pkg_frame(win, a)
       end
     end
   end

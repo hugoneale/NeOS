@@ -100,3 +100,6 @@ d_app_part      ud_app_part       -      i<NAPPS o          -> i
 d_pix_new       ud_pix_new        px     w i<2049 i<1025    -> i
 d_pix_put       ud_pix_put        px     w i<64 i s         -> i
 d_pix_free      ud_pix_free       px     w i<64             -> i
+# a game (apps/game.p, kernel/game.p): the slot it plays in, and the whole screen
+d_pix_fast      ud_pix_fast       gm     p w i<64           -> i
+d_scr_full      ud_scr_full       gm     w i<2              -> i

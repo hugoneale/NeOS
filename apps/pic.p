@@ -211,6 +211,8 @@ fn pxa_free sl:i64
     ret
   end
   pix_s(sl, 0, 0)
+  ; a game writes into its place from the kernel: no longer (kernel/game.p)
+  gm_drop(sl)
 endfn
 ; words of PICS
 const PC_BASE 0

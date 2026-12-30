@@ -630,6 +630,70 @@ fn ud_pix_free win:i64 sl:i64 -> i64
   ret 1
 endfn
 
+; the slot a game plays in: the kernel copies its pixels from now on (system call 54, kernel/game.p)
+fn ud_pix_fast pid:i64 win:i64 sl:i64 -> i64 !hw
+  if ud_pix_mine(win, sl) == 0
+    ret 0
+  end
+  if gf_pic(win, sl) == 0
+    ret 0
+  end
+  im = static VIMG
+  a = addr im
+  gm_bind(pid, a + pix_at(sl) * 4, PIX_W * 4, (pix_w(sl) << 16) | pix_h(sl), sl)
+  ret 1
+endfn
+
+fn ud_scr_full win:i64 on:i64 -> i64
+  ret gf_ask(win, on)
+endfn
+
+; every round of the desktop (shell/usrwin.p): what games have finished is shown, and the one in front gets the controllers. The
+; middle button of any of them brings the desktop back
+fn ud_games !hw
+  fw = gf_win()
+  if fw != 0
+    for i 0 4
+      if pad_get(i, 0) != 0
+        if pad_get(i, 1) & 0x4000 != 0
+          gf_off()
+          fw = 0
+        end
+      end
+    end
+  end
+  w = gget(G_FOCUS)
+  p = 0
+  how = 0
+  x = 0
+  y = 0
+  if gf_front(w) != 0
+    if gf_slot(w) != 0
+      p = ua_get(w, UA_PID)
+      how = 1
+      s = static GFS
+      if fw == w
+        how = 3
+        z = imax(s.u64[4], 1)
+        x = (gget(G_MX) - s.u64[2]) * 100 / z
+        y = (gget(G_MY) - s.u64[3]) * 100 / z
+      end
+    end
+  end
+  m = static MST
+  bt = 0
+  if how == 3
+    bt = m.u64[M_BT]
+  end
+  gm_front(p, how, x, y, bt)
+  for q 1 MAXPROC
+    sl = gm_news(q)
+    if sl != 0
+      pix_touch(sl, 0, pix_h(sl))
+    end
+  end
+endfn
+
 ; ---------------------------------------------------------------- Settings
 fn ud_mo_speed sp:i64
   if sp >= 1

@@ -31,6 +31,7 @@ sched.p
 proc.p
 usrv.p
 umsg.p
+game.p
 udev.p
 build/svcgen.p
 svc.p

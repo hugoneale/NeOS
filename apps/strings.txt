@@ -935,3 +935,4 @@ TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
 PG_PREV|Earlier
 PG_NEXT|More
+GAME_LEAVE|The Windows key takes you back to the desktop
