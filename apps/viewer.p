@@ -45,12 +45,16 @@ endfn
 ; ---------------------------------------------------------------- pictures of any app (the sheet and its slots: apps/pic.p)
 ; In a program outside the kernel pix_new, pix_free, pix_touch and pix_draw have other versions (prog/sdk.p): the program keeps a
 ; sheet of its own and sends what changed. The rest is the same there.
-; a picture of w x h pixels for window win: its slot, or 0 when there is no room. It goes back when the window closes
+; a white picture of w x h pixels for window win: its slot, or 0 when there is no room. It goes back when the window closes
 fn pix_new win:i64 w:i64 h:i64 -> i64
   if win < 1
     ret 0
   end
-  ret pxa_alloc(win + 1, w, h)
+  sl = pxa_alloc(win + 1, w, h)
+  if sl != 0
+    pix_white(sl)
+  end
+  ret sl
 endfn
 
 fn pix_free sl:i64
@@ -76,6 +80,11 @@ fn pix_touch sl:i64 y0:i64 y1:i64
   if pix_ok(sl) != 0
     pix_s(sl, 5, pix_g(sl, 5) + 1)
   end
+endfn
+
+; the same for a box of it: x0 y0 up to x1 y1 (xy = x << 32 | y). Worth it for small changes: a program sends only the box
+fn pix_part sl:i64 xy0:i64 xy1:i64
+  pix_touch(sl, xy0 & 0xffffffff, xy1 & 0xffffffff)
 endfn
 
 ; never 0

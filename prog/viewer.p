@@ -2,6 +2,8 @@
 ; outside the kernel, and hands the finished pixels to the desktop, which paints them into its window.
 ; the one file being looked at; the decoders read it from here (pic_fetch in prog/sdk.p)
 static VD 16777216
+; of the sheet of pictures (apps/pic.p) it needs only the rows its own picture lies in
+static VIMG 3932160
 ; the JPEG decoder's work memory: in the desktop it borrows the password check's (boot/crypto.p)
 static AMEM 67111936
 

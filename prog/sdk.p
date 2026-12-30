@@ -230,6 +230,8 @@ fn pix_new win:i64 w:i64 h:i64 -> i64
     ret 0
   end
   pix_s(sl, 7, d)
+  ; white here as it is there: nothing to send
+  pix_white(sl)
   ret sl
 endfn
 
@@ -279,6 +281,51 @@ fn pix_touch sl:i64 y0:i64 y1:i64
       ret
     end
     p += m
+  end
+endfn
+
+fn pix_part sl:i64 xy0:i64 xy1:i64
+  if sl < 1
+    ret
+  end
+  if pix_ok(sl) == 0
+    ret
+  end
+  x0 = clamp(xy0 >> 32, 0, pix_w(sl))
+  y0 = clamp(xy0 & 0xffffffff, 0, pix_h(sl))
+  x1 = clamp(xy1 >> 32, x0, pix_w(sl))
+  y1 = clamp(xy1 & 0xffffffff, y0, pix_h(sl))
+  rw = x1 - x0
+  if rw == 0
+    ret
+  end
+  im = static VIMG
+  b = static PLT
+  base = pix_at(sl)
+  d = pix_g(sl, 7)
+  ; whole rows of the box, as many as a request holds; a box wider than that goes in rows
+  if rw > 1008
+    pix_touch(sl, y0, y1)
+    ret
+  end
+  per = 1008 / rw
+  y = y0
+  while y < y1
+    k = imin(per, y1 - y)
+    m = 0
+    for j 0 k
+      row = base + (y + j) * PIX_W + x0
+      for i 0 rw
+        b.u32[m] = im.u32[row + i]
+        m += 1
+      end
+    end
+    m4 = m * 4
+    t = slice b 0 m4
+    if d_pix_box(d, (x0 << 16) | y, rw, t) == 0
+      ret
+    end
+    y += k
   end
 endfn
 

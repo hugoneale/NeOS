@@ -622,6 +622,44 @@ fn ud_pix_put win:i64 sl:i64 off:i64 s:buf -> i64
   ret 1
 endfn
 
+; bytes into a box of a slot of its own: rw pixels wide from x y on (xy = x << 16 | y), row after row. What a stroke changed is
+; small, and a request for each whole row would take long
+fn ud_pix_box win:i64 sl:i64 xy:i64 rw:i64 s:buf -> i64
+  if ud_pix_mine(win, sl) == 0
+    ret 0
+  end
+  n = len(s)
+  if n & 3 != 0
+    ret 0
+  end
+  m = n / 4
+  x0 = (xy >> 16) & 0xffff
+  y = xy & 0xffff
+  if rw < 1
+    ret 0
+  end
+  if x0 + rw > pix_w(sl)
+    ret 0
+  end
+  if y + (m + rw - 1) / rw > pix_h(sl)
+    ret 0
+  end
+  im = static VIMG
+  base = pix_at(sl)
+  y0 = y
+  x = 0
+  for i 0 m
+    im.u32[base + y * PIX_W + x0 + x] = s.u32[i] & 0xffffff
+    x += 1
+    if x >= rw
+      x = 0
+      y += 1
+    end
+  end
+  pix_touch(sl, y0, y + 1)
+  ret 1
+endfn
+
 fn ud_pix_free win:i64 sl:i64 -> i64
   if ud_pix_mine(win, sl) == 0
     ret 0

@@ -79,6 +79,11 @@ fn pxa_fits x:i64 y:i64 w:i64 h:i64 -> i64
   if y + h > PIX_H
     ret 0
   end
+  ; a program may keep less than the whole sheet (prog/viewer.p, `room VIMG` in an app.txt): it then has room for less
+  sheet = static VIMG
+  if (y + h) * PIX_W * 4 > len(sheet)
+    ret 0
+  end
   if x < IMW
     if y < IMH
       ret 0
@@ -201,6 +206,20 @@ fn pxa_alloc who:i64 w:i64 h:i64 -> i64
   t.u64[o + 5] = t.u64[o + 5] + 1
   t.u64[o + 7] = 0
   ret fs
+endfn
+
+; a slot starts white
+fn pix_white sl:i64
+  im = static VIMG
+  base = pix_at(sl)
+  w = pix_w(sl)
+  h = pix_h(sl)
+  for y 0 h
+    row = base + y * PIX_W
+    for x 0 w
+      im.u32[row + x] = 0xffffff
+    end
+  end
 endfn
 
 fn pxa_free sl:i64

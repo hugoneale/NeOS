@@ -100,3 +100,4 @@ d_app_part      ud_app_part       -      i<NAPPS o          -> i
 d_pix_new       ud_pix_new        px     w i<2049 i<1025    -> i
 d_pix_put       ud_pix_put        px     w i<64 i s         -> i
 d_pix_free      ud_pix_free       px     w i<64             -> i
+d_pix_box       ud_pix_box        px     w i<64 i i<2049 s  -> i
