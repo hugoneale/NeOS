@@ -72,7 +72,7 @@ header is written loses the call whole; after it, the next mount replays the jou
 before the commit that links them (ordered mode); overwriting existing data in place is not atomic. The test stops the
 machine right after a commit (`NFS[20]` hook) and checks the replay on the next boot, on all three controllers.
 
-Missing today: snapshots (the roadmap's NeoFS v1 promise), hard links, symlinks, permissions enforcement (uid and mode
+Missing today: snapshots inside the file system (the shell keeps one of the home folder, see below), hard links, symlinks, permissions enforcement (uid and mode
 are stored, not checked), a real-time clock (mtime counts ticks since boot), extents, TRIM, online resize, `fsck`.
 Truncating a file that spans more than about ten bitmap blocks (a 1.2 GiB+ volume) fails cleanly with no change.
 
@@ -127,6 +127,29 @@ touched: the version there is the last one that fitted. A `/.saving` left by a p
 Tests: stages 7 and 8 of `tests/test_storage.py` (fill the volume, then a setting and a password, a restart, and room again), on
 all three controllers; `tests/test_os_full.py` in the booted desktop, which also grows a saved file past the room left and checks after a
 restart that the last version that fitted is on the drive, whole.
+
+## The snapshot of the home folder
+
+A snapshot is the home folder as it was at one moment. Taking one copies nothing. From then on, the first time a file is changed or
+deleted, the version on the drive is not given up but moved to the same place under `/.snap`, where no app looks (`snap_keep` in
+`shell/persist.p`, called where a file is replaced and where a deleted one is removed). Putting the snapshot back moves those files to
+where they were, at the next start and before the files are read, so no app sees half of it.
+
+- **When.** One is taken at the first start of each day, and with `snapshot now` in the Terminal. There is one snapshot: a new one
+  gives the old one up.
+- **Putting it back.** In Bedrock, "Put my files back" and then "Start NeOS"; or `restore` in the Terminal, which happens at the next
+  start (`restore off` calls it off). The bell then says that files were put back, or that there was no snapshot.
+- **Room.** What the snapshot holds counts as free room, because it is given up the moment a file needs it: a snapshot never makes the
+  drive full, and never keeps a file from being saved.
+
+Limits, as built: one snapshot, of files, not of settings or the account. A file made after the snapshot stays when it is put back, and
+if it was changed since, its first version is what comes back. The versions the files had just before putting back are not kept. A
+file is not kept when the drive had no room to write the new version beside the old one. Between moving the old version away and
+putting the new one in its place lie two steps: a power cut exactly there leaves the old version in the snapshot and the file missing
+until it is put back.
+
+Test: `tests/test_os_snap.py` in the booted desktop: a note written over and a picture deleted after a snapshot are back at the next
+start, byte count and all, a file made later stays, and a start that was not asked puts nothing back.
 
 ## Wiring it into the shell
 
