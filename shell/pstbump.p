@@ -25,6 +25,8 @@ endfn
 ; ---------------------------------------------------------------- facts about the machine
 ; What the kernel measured, for the bars, Task Manager, Files and Settings to show. shell/persist.p fills it about once a second;
 ; in the simulator and the stand-alone NeBoot nothing does, and SYS_OK stays 0: show no number then, not a made-up one.
+; Every fact has a number of its own, below 64 (SYSF): tools/gendesk.py stops the build when two have the same. Free: 50 to 63; 40 and 41
+; are the sound service's in the release being built (pull request 94)
 const SYS_OK 0
 ; share of the last second spent working rather than waiting for something to do, 0 to 100
 const SYS_LOAD 1
@@ -101,16 +103,16 @@ const SYS_BATST 34
 const SYS_BATMIN 35
 ; what could not be written to the drive (shell/persist.p): bit 0 files of yours, bit 1 settings, the account or the paired devices,
 ; bit 2 and the drive is full. 0 when everything is saved. SYS_SAVEHELD is 1 once shutting down was held back to say so
-const SYS_SAVE 38
-const SYS_SAVEHELD 39
+const SYS_SAVE 44
+const SYS_SAVEHELD 45
 ; the snapshot of the home folder (shell/persist.p): an app sets SYS_SNAP to 1 to take one now, 2 to have it put back at the next
 ; start, 3 to call that off; then ten times that, 10 and what came of it (0 done, 1 could not be written, 2 no snapshot). When the one there is was
 ; taken (rtc_now, 0: none) and how many files it holds. SYS_SNAPBACK: 0, or after a start that put files back 1 + how many, or -1
 ; when that was asked for and there was no snapshot
-const SYS_SNAP 40
-const SYS_SNAPAT 41
-const SYS_SNAPN 42
-const SYS_SNAPBACK 43
+const SYS_SNAP 46
+const SYS_SNAPAT 47
+const SYS_SNAPN 48
+const SYS_SNAPBACK 49
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512
