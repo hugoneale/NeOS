@@ -1,17 +1,24 @@
 #!/bin/sh
 # Lower the app sources (compact P-Type, apps/PARTS lists them in order) to core P with `p op`, and generate the app strings.
 #   tools/build_apps.sh   -> build/apps.p (strings first, then every app)
+# The apps in folders of their own (pkg/<name>, tools/genapps.py) are named in every build; their code is inside the desktop only
+# when PKG_INLINE=1 (the simulator). Elsewhere they are programs alone (tools/build_progs.sh).
 set -e
 cd "$(dirname "$0")/.."
 PTYPE=${PTYPE:-../P-Language}
 mkdir -p build
 python3 tools/genlook.py
+python3 tools/genapps.py reg ${PKG_INLINE:+inline}
 { cat apps/strings.txt build/looktexts.txt; grep '^SD_' prog/studio.txt; } > build/appstrings.txt
+[ -z "$PKG_INLINE" ] || python3 tools/genapps.py strings >> build/appstrings.txt
 python3 apps/gentexts.py build/appstrings.txt build/apptexts.p
 python3 tools/genstudio.py build/studiodata.p   # what P-Type Studio shows (apps/studio.txt)
 python3 prog/gen.py tab > build/progtab.p   # which app each program outside the kernel fills (apps/prog.p)
-cat build/apptexts.p build/lookgen.p build/progtab.p build/studiodata.p > build/apps.p
-for f in $(cat apps/PARTS); do
-  python3 "$PTYPE/bin/p" op apps/$f > build/_part.p || { cat build/_part.p >&2; echo "build_apps: apps/$f failed" >&2; exit 1; }
+cat build/apptexts.p build/lookgen.p build/progtab.p build/appreg.p build/studiodata.p > build/apps.p
+PARTS=$(sed 's#^#apps/#' apps/PARTS | grep -v '^apps/apps.p$')
+[ -z "$PKG_INLINE" ] || PARTS="$PARTS $(python3 tools/genapps.py parts)"
+# the calls into the apps in folders (build/pkgapps.p) come before apps/apps.p, which makes them
+for f in $PARTS build/pkgapps.p apps/apps.p; do
+  python3 "$PTYPE/bin/p" op $f > build/_part.p || { cat build/_part.p >&2; echo "build_apps: $f failed" >&2; exit 1; }
   cat build/_part.p >> build/apps.p
 done

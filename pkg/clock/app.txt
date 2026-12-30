@@ -1,0 +1,8 @@
+id 32
+name Clock
+size 640 420
+icon 70 slate
+prefix clk
+rights -
+folder -
+tick 0

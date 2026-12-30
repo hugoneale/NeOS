@@ -78,4 +78,6 @@ python3 tools/genupd.py > build/updkey.p    # this build's number and the key an
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
 "$PC" < build/os-shaken.p > build/neos-os.bin
+# the packed programs go behind the code, into the room the image leaves below its statics (tools/addprogs.py)
+python3 tools/addprogs.py build/neos-os.bin build/progs.pak
 echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"

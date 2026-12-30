@@ -13,6 +13,9 @@ const SS_L3 5
 const SS_WHICH 6
 ; the recovery key: 0 nothing, 1 it is on the page (RKS), 2 asked for one, 3 asked to remove it
 const SS_RK 7
+; Apps: which page of the list shows, twenty apps on each
+const SS_APAGE 8
+const SS_APER 20
 ; the new key, from when the host made it until the owner has written it down
 static RKS 40
 static SPW 128
@@ -184,9 +187,15 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 91
     launch(A_START)
   end
-  if hit >= 100
-    if hit < 100 + NAPPS
-      launch(hit - 100)
+  if hit == 92
+    as_set(win, SS_APAGE, imax(as_get(win, SS_APAGE) - 1, 0))
+  end
+  if hit == 93
+    as_set(win, SS_APAGE, as_get(win, SS_APAGE) + 1)
+  end
+  if hit >= 400
+    if hit < 400 + NAPPS
+      launch(hit - 400)
     end
   end
 endfn
@@ -709,7 +718,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     set_privacy(win, cx, ry, cw)
   end
   if sec == 4
-    set_apps(cx, ry, cw)
+    set_apps(win, cx, ry, cw)
   end
   if sec == 5
     grp(cx, ry, cw, 2 * ROWH)
@@ -869,26 +878,57 @@ fn set_privacy win:i64 cx:i64 ry:i64 cw:i64
   end
 endfn
 
-fn set_apps cx:i64 ry:i64 cw:i64
+fn set_apps win:i64 cx:i64 ry:i64 cw:i64
   dk(F_SMALL, cx, ry, AT_ST_APPS_D, th_muted())
   ry += 28
   nm = static STMP
-  ; two columns, so that every app fits
-  half = NAPPS / 2
+  ; how many there are (the numbers have gaps), and the page of them that shows: two columns of ten
+  total = 0
+  for a 1 NAPPS
+    total += app_has(a)
+  end
+  pages = imax((total + SS_APER - 1) / SS_APER, 1)
+  pg = clamp(as_get(win, SS_APAGE), 0, pages - 1)
+  as_set(win, SS_APAGE, pg)
+  half = SS_APER / 2
   colw = cw / 2
   grp(cx, ry, cw, half * 44 + 16)
   rrect(cx + colw, ry + 16, 1, half * 44 - 16, pk(0, th_line(), 256))
+  n = 0
   for a 1 NAPPS
-    ax = cx + (a - 1) / half * colw + 20
-    ay = ry + 8 + (a - 1) % half * 44
-    nn = app_name(a, nm)
-    app_tile(a, ax, ay + 7, 30)
-    ns = slice nm 0 nn
-    dtf(F_BODY, ax + 42, ay + 11, ns, fit(colw - 148, th_ink()))
-    ; Settings is open already
-    if a != A_SET
-      btn(100 + a, ax + colw - 102, ay + 4, 66, AT_ST_OPEN)
+    if app_has(a) != 0
+      if n / SS_APER == pg
+        m = n - pg * SS_APER
+        ax = cx + m / half * colw + 20
+        ay = ry + 8 + m % half * 44
+        nn = app_name(a, nm)
+        app_tile(a, ax, ay + 7, 30)
+        ns = slice nm 0 nn
+        dtf(F_BODY, ax + 42, ay + 11, ns, fit(colw - 148, th_ink()))
+        ; Settings is open already
+        if a != A_SET
+          btn(400 + a, ax + colw - 102, ay + 4, 66, AT_ST_OPEN)
+        end
+      end
+      n += 1
     end
+  end
+  if pages > 1
+    by = ry + half * 44 + 28
+    if pg > 0
+      btn(92, cx, by, 96, AT_PG_PREV)
+    end
+    if pg < pages - 1
+      btn(93, cx + cw - 96, by, 96, AT_PG_NEXT)
+    end
+    ; "2 / 5" between them
+    n = uw_itoa(nm, 0, pg + 1)
+    nm[n] = 32
+    nm[n + 1] = 47
+    nm[n + 2] = 32
+    n = uw_itoa(nm, n + 3, pages)
+    ns = slice nm 0 n
+    dsc(F_SMALL, cx, by + 10, ns, fit(cw, th_muted()))
   end
 endfn
 

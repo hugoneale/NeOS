@@ -913,3 +913,5 @@ TPM_S3|It is turned on when you next restart and type the drive password.
 TPM_S4|It is turned off when you next restart and type the drive password.
 TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
+PG_PREV|Earlier
+PG_NEXT|More

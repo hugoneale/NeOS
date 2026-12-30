@@ -256,8 +256,18 @@ const T_WS_A2 252
 const T_WS_A3 253
 const T_WS_A4 254
 const T_M_SLEEP 255
-; put text number k into TXT; returns its length
+; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
+  if uge k 65536
+    a = sub k 65536
+    if uge a 256
+      a = sub a 256
+      n = call pkg_short a
+      ret n
+    end
+    n = call pkg_text a
+    ret n
+  end
   b = static TXT
   n = 0
   ; 'NeOS'
@@ -1922,4 +1932,13 @@ fn text k:i64 -> i64
     n = 5
   end
   ret n
+endfn
+; the text number of app a's name: the desktop's own apps have theirs here, an app in a folder brings its own
+fn app_tk a:i64 -> i64
+  if uge a 32
+    r = add a 65536
+    ret r
+  end
+  r = add a T_APP0
+  ret r
 endfn

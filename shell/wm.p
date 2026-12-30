@@ -562,6 +562,11 @@ fn wm_raise id:i64
 endfn
 
 fn wm_open app:i64 -> i64
+  ; a number no app has opens nothing (the numbers have gaps: tools/genapps.py)
+  h = call app_has app
+  if eq h 0
+    ret 0
+  end
   id = 0
   for i 1 WMAXW
     u = call wget i W_USED

@@ -1,0 +1,3 @@
+CLK_HELLO|Clock
+CLK_HINT|Press the button, or Enter.
+CLK_MORE|One more
