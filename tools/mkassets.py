@@ -196,7 +196,7 @@ def main(out_bin, out_p):
     snd_n = struct.unpack_from('<I', snd, 8)[0]
     snd_at = struct.unpack_from('<4I', snd, 384 + 16 * (snd_n - 1))
     snd_pcm = (snd_at[3] + snd_at[1] * snd_at[2]) * 2
-    consts += [('A_SND', base), ('SND_N', snd_n)]
+    consts += [('A_SND', base), ('SND_N', snd_n), ('SND_BYTES', len(snd))]
     sw = sweep_path(lpx, lpy)
     align(); base = len(pack)
     for x, y in sw:
@@ -214,7 +214,6 @@ def main(out_bin, out_p):
     lines.append('const ASSET_SECTORS %d' % (len(pak) // 512))              # as packed on the drive
     lines.append('const ASSET_ROOM %d' % (len(pack) + 1024))
     lines.append('static ASSETS %d' % (len(pack) + 1024))
-    lines.append('static SNDPCM %d' % (snd_pcm + 64))                     # the sounds unpacked, 16 bits a sample (shell/sound.p)
     for i in range(4):
         lines.append('const ASSET_H%d 0x%016x' % (i, struct.unpack('<Q', hsh[i * 8:i * 8 + 8])[0]))
     br = bedrock_image()

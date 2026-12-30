@@ -180,14 +180,21 @@ fn dkt_tick !hw
     ret
   end
   ; the disk service ended in the middle of requests
+  ; (or the USB service, when the drive NeOS runs from is a USB drive: tests/test_os_usb.py)
   ends0 = call rblk_stat 2
+  x = call uc_stat 2
+  ends0 = add ends0 x
   call rblk_arm 3
+  call uc_arm 3
   t1 = call ticks_now
   wrote = call dkt_write 13 DKT_BLOCKS
   call blk_flush
   call rblk_arm 0
+  call uc_arm 0
   good = call dkt_right 13 DKT_BLOCKS
   ends = call rblk_stat 2
+  x = call uc_stat 2
+  ends = add ends x
   ends = sub ends ends0
   call dkt_say AT_DKT_WROTE
   call dkt_num wrote

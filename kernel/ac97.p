@@ -2,8 +2,7 @@
 ; the NABM BAR. 32 buffer descriptors of 2048 bytes make the same 64 KiB ring the HDA driver uses; the last-valid
 ; index is kept one entry behind the current one so playback never stops.
 static ACS 64
-; ACS words: 0 NAM base, 1 NABM base, 2 sample rate, 3 ring address
-static ACB 512
+; ACS words: 0 NAM base, 1 NABM base, 2 sample rate, 3 ring address, 4 the descriptor list (device memory, as the ring)
 
 fn ac_nam_r reg:i64 -> i64 !hw
   s = static ACS
@@ -74,14 +73,19 @@ fn ac97_start ring:i64 !hw
   s = static ACS
   nab = ld64 s 1
   st64 s 3 ring
-  b = static ACB
-  ba = addr b
-  ba = add ba 7
-  ba = and ba -8
+  ba = ld64 s 4
+  if eq ba 0
+    ba = call dma_alloc 4096
+    st64 s 4 ba
+  end
+  if eq ba 0
+    ret
+  end
   bw = phys ba 256
   for i 0 32
     a = mul i 2048
     a = add a ring
+    a = call dma_pa a
     k = shl i 1
     st32 bw k a
     k = add k 1
@@ -103,7 +107,8 @@ fn ac97_start ring:i64 !hw
     pause
   end
   p = add nab 0x10
-  outl p ba
+  bp = call dma_pa ba
+  outl p bp
   p = add nab 0x15
   outb p 31
   outb cr 1

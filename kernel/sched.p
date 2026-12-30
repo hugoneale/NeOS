@@ -467,8 +467,6 @@ fn sched_tick fa:i64 !hw
     tk = call sch_get 1
     tk = add tk 1
     call sch_set 1 tk
-    ; sound is fed from here, so a slow frame of the desktop cannot starve the card
-    x = call mix_poll
   end
   st = call sch_get 9
   if eq st 0

@@ -83,16 +83,21 @@ def main():
     o.append('fn chime_steps t:buf')
     for i, v in enumerate(STEP): o.append('  st32 t %d %d' % (i, v))
     o.append('endfn\n')
-    # the data goes in as 8-byte words; the static is chime_load's argument
-    padded = blob + b'\0' * (-len(blob) % 8)
-    for part in range(0, len(padded) // 8, 2048):
-        o.append('fn chime_part%d t:buf' % (part // 2048))
-        for i in range(part, min(part + 2048, len(padded) // 8)):
-            o.append('  st64 t %d 0x%x' % (i, int.from_bytes(padded[8*i:8*i+8], 'little')))
-        o.append('endfn\n')
-    o.append('fn chime_load t:buf')
-    for part in range(0, len(padded) // 8, 2048):
-        o.append('  call chime_part%d t' % (part // 2048))
-    o.append('endfn')
+    # the data goes in as the arguments of calls, six words each (a store for every word takes three times the room); the static
+    # is chime_load's argument, and CHMC says where the next word goes: the count so far, and the static's address
+    padded = blob + b'\0' * (-len(blob) % 48)
+    words = [int.from_bytes(padded[j:j+8], 'little') for j in range(0, len(padded), 8)]
+    o += ['static CHMC 16', 'fn chime_w a:i64 b:i64 c:i64 d:i64 e:i64 f:i64 !hw', '  w = static CHMC', '  i = ld64 w 0', '  x = ld64 w 1',
+          '  t = phys x %d' % len(padded),
+          '  st64 t i a', '  i = add i 1', '  st64 t i b', '  i = add i 1', '  st64 t i c', '  i = add i 1',
+          '  st64 t i d', '  i = add i 1', '  st64 t i e', '  i = add i 1', '  st64 t i f', '  i = add i 1', '  st64 w 0 i', 'endfn\n']
+    parts = 0
+    for k in range(0, len(words), 6):
+        if k % 6000 == 0:
+            if k: o.append('endfn\n')
+            o.append('fn chime_part%d !hw' % parts); parts += 1
+        o.append('  call chime_w ' + ' '.join('0x%x' % v for v in words[k:k+6]))
+    o.append('endfn\n')
+    o += ['fn chime_load t:buf !hw', '  w = static CHMC', '  st64 w 0 0', '  x = addr t', '  st64 w 1 x'] + ['  call chime_part%d' % q for q in range(parts)] + ['endfn']
     sys.stdout.write('\n'.join(o) + '\n')
 main()

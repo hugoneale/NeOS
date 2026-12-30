@@ -4,6 +4,9 @@ All P-Type, in `kernel/PARTS` after the network stack. Tests: `python3 tests/tes
 and then an AC'97 card, records the card to a WAV on the host and checks the sound) and `python3 tests/test_sounds.py` (the
 music and the small sounds, in the whole image).
 
+In the desktop's image the drivers and the mixer are a process of their own, `svc/sound.p`, loaded as a module when
+there is a sound card ([SERVICES.md](SERVICES.md), section Sound; `tests/test_sound.py`, `tests/test_os_sound.py`).
+
 | file | what |
 |---|---|
 | `kernel/hda.p` | Intel High Definition Audio: reset, codec found through the Immediate Command registers, widget walk (audio function group, output pin, optional mixer/selector, DAC), 44.1 kHz 16-bit stereo stream from a 32-entry BDL, DAC amp volume and mute |
@@ -13,7 +16,8 @@ music and the small sounds, in the whole image).
 | `tools/mkchime.py` | packs `assets/audio/neos-boot-chime.wav` into the kernel as 44 KB of 4-bit IMA ADPCM at 22.05 kHz (correlation with the original 0.99) |
 | `kernel/audtest.p` | the `audtest` boot test |
 | `tools/mkmusic.py` | the glass music and the small sounds, made from maths alone (sums of sines shaped like tapped and bowed glass, a made-up hall); `--pack` writes `assets/audio/neos-sounds.bin` |
-| `shell/sound.p` | plays a sound of the bank by its number; `snd_tick` in `shell/persist.p` picks up requests |
+| `shell/sound.p` | hands a sound of the bank to the sound service and asks for it by its number; `snd_tick` in `shell/persist.p` picks up requests |
+| `svc/cues.p` | in the sound service: unpacks a sound that was handed over and plays it |
 
 ## Mixer API
 
@@ -28,9 +32,10 @@ call mix_drain                           ; block until every voice has been hear
 call chime_play 256                      ; the boot chime on a voice
 ```
 
-Any source rate works (linear interpolation to the device rate). The timer tick of the first processor calls `mix_poll` a
-hundred times a second (`sched_tick`), so sound does not depend on how long a frame of the desktop takes; before that a
-slow frame let the hardware overtake the writer and the ring was heard again and again. If nothing polls for more than
+Any source rate works (linear interpolation to the device rate). In the desktop image the mixer runs in the
+sound service (`svc/sound.p`), whose own loop calls `mix_poll` every 20 ms while anything plays, so sound does not depend on
+how long a frame of the desktop takes; when the desktop itself polled, a slow frame let the hardware overtake the writer and
+the ring was heard again and again. If nothing polls for more than
 about 140 ms the mixer skips ahead and counts an underrun (`mix_get 8`).
 
 `mix_level` gives the loudest sample mixed since it was last asked (0 when muted). The shell asks once a tick and keeps the
@@ -57,7 +62,8 @@ shows. If nothing has asked for a sound by then, the log in piece plays there. T
 `SND_NOTIFY`.
 
 The bank is 0.6 MB in the asset pack (`A_SND`): 4-bit IMA ADPCM at 22.05 kHz, the five pieces in stereo, the small sounds
-mono; a sound is unpacked to PCM (`SNDPCM`) the first time it is played. `tools/mkmusic.py OUTDIR` writes the pieces at
+mono. The desktop hands a sound to the sound service the first time it is played ([SERVICES.md](SERVICES.md)), and there it
+is unpacked to PCM (`SNDPCM`, `svc/cues.p`). `tools/mkmusic.py OUTDIR` writes the pieces at
 full quality for listening, `--decode OUTDIR` what NeOS plays. After changing the music run `tools/mkmusic.py --pack` and
 commit the bank. Test: `tests/test_sounds.py` boots the image with `sndtest`, which plays all fifteen in turn, records the
 card and compares every one with the bank, left and right included.
