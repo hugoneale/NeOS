@@ -1,0 +1,41 @@
+/* apps/web.css: how a page looks before it says anything itself. tools/genweb.py packs it into apps/webgen.p. */
+head, script, style, title, meta, link, template, noembed, noframes, datalist, col, colgroup, dialog, area, base, param, source, track { display: none }
+html, body, div, p, address, article, aside, blockquote, details, summary, dl, dt, dd, fieldset, figcaption, figure, footer, form,
+h1, h2, h3, h4, h5, h6, header, hgroup, hr, main, menu, nav, ol, ul, pre, section, center, legend, caption, optgroup { display: block }
+body { margin: 8px }
+p, dl, ul, ol, menu, pre { margin: 16px 0 }
+blockquote, figure { margin: 16px 40px }
+h1 { font-size: 2em; margin: 0.67em 0; font-weight: bold }
+h2 { font-size: 1.5em; margin: 0.83em 0; font-weight: bold }
+h3 { font-size: 1.17em; margin: 1em 0; font-weight: bold }
+h4 { margin: 1.33em 0; font-weight: bold }
+h5 { font-size: 0.83em; margin: 1.67em 0; font-weight: bold }
+h6 { font-size: 0.75em; margin: 2.33em 0; font-weight: bold }
+ul, ol, menu { padding-left: 40px }
+ul ul, ul ol, ol ul, ol ol { margin: 0 }
+li { display: list-item }
+ol { list-style-type: decimal }
+ul ul { list-style-type: circle }
+dd { margin-left: 40px }
+a:link { color: #0b57d0; text-decoration: underline }
+b, strong, th, dt, legend, summary { font-weight: bold }
+i, em, cite, var, dfn, address { font-style: italic }
+u, ins { text-decoration: underline }
+s, strike, del { text-decoration: line-through }
+code, kbd, samp, tt, pre { font-family: monospace }
+pre { white-space: pre }
+small, sub, sup { font-size: smaller }
+big { font-size: larger }
+center, caption, th { text-align: center }
+hr { border-top: 1px solid #9a9a9a; margin: 8px 0 }
+table { display: table; text-align: left }
+tr { display: table-row }
+td, th { display: table-cell; padding: 1px }
+thead, tbody, tfoot { display: table-row-group }
+mark { background: #ffeb3b }
+fieldset { border: 2px solid #c0c0c0; padding: 8px 12px; margin: 0 2px }
+img, input, button, select, textarea { display: inline-block }
+button { background: #e9e9ed; color: #000 }
+nobr { white-space: nowrap }
+/* last, so that it holds for every kind of element above */
+[hidden] { display: none }

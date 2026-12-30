@@ -35,3 +35,15 @@ endfn
 fn dma_pa va:i64 -> i64
   ret va
 endfn
+
+; The USB driver (kernel/xhci.p and what sits on it) keeps the addresses the controller uses, and reaches memory through this:
+; inside the kernel the two are the same number. As a service it has its frames mapped at a fixed distance (svc/usb.p).
+fn dma_va a:i64 -> i64
+  ret a
+endfn
+
+; a caller of a USB drive waits for it with the drive's lock given back: inside the kernel the USB thread works meanwhile. The
+; USB service has one thread, and does that work itself here (svc/usb.p)
+fn ublk_pause n:i64 !hw
+  call sched_sleep n
+endfn

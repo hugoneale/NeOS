@@ -1,0 +1,69 @@
+# Sound and film files
+
+What NeOS can read of the files music and films come in. All P-Type, whole numbers only, in `media/`. Tests:
+`python3 tests/test_sound_files.py` (the decoders compiled for Linux, against files ffmpeg writes and what ffmpeg hears in them).
+
+This is the first part of the music player, the film player and the recorder: the decoders. The apps are not built yet, and nothing in
+`media/` is in the image yet.
+
+## Sound
+
+| file | what |
+|---|---|
+| `media/snd.p` | the one way in for every kind of sound file, names and covers, folding many channels to two, and WAV |
+| `media/flac.p` | FLAC |
+| `media/mp3.p`, `media/mp3tab.p` | MPEG audio: MP3, and layers 1 and 2 (the sound of MPEG films). The tables are written by `tools/gen_mp3tab.py` |
+| `media/vorbis.p`, `media/vorbistab.p` | Ogg Vorbis. The table is written by `tools/gen_vorbistab.py` |
+
+| kind | reads | how close |
+|---|---|---|
+| WAV | 8, 16, 24 and 32 bits, floating point of 32 and 64 bits, A-law, mu-law; 1 to 8 channels | bit for bit |
+| FLAC | every kind of block, 4 to 32 bits, 1 to 8 channels, any block size; the checksum of every block is checked | bit for bit |
+| MP3 | MPEG-1, MPEG-2 and MPEG-2.5 at every rate and bitrate, constant or changing, joint stereo; as long as before packing (the encoder's note of the silence it added is read) | within 1 of 65536 of ffmpeg |
+| MPEG audio layers 1 and 2 | every bitrate and rate | within 1 of 65536 of ffmpeg |
+| Ogg Vorbis | everything in Vorbis I but floor type 0 (the encoders of 2000); 1 to 8 channels; the sound of an Ogg file that also holds pictures | within 1 of 65536 of ffmpeg (2 at the highest quality) |
+
+Names (title, artist, album) are read from ID3 tags of versions 1, 2.2, 2.3 and 2.4, Vorbis comments and the INFO list of a WAV, in any
+script, and come out as UTF-8. A cover picture is found in ID3 tags and in FLAC: where its bytes lie in the file, for `apps/pic.p`.
+
+### Using it
+
+A file is never held whole. The program brings one function, `snd_pull off -> n`, which puts up to 128 KiB of the file from `off` into
+`SNIN`; the decoders ask for bytes by their place and the window follows.
+
+```
+k = snd_open(size)        ; 0: not a sound file this reads. Else SK_WAV, SK_FLAC, SK_MP3, SK_OGG
+sn_get(SN_RATE)           ; frames a second          sn_get(SN_CH)     1 or 2: what comes out
+sn_get(SN_TOTAL)          ; frames in all, 0 unknown sn_get(SN_SRCCH)  channels in the file
+SNTAG                     ; title, artist, album: 128 bytes each, ended by a zero
+sn_get(SN_ART), sn_get(SN_ARTN)   ; the cover picture's place and size in the file, 0 when there is none
+n = snd_next()            ; the next n frames are in SNPCM, 16 bits, left and right in turn; 0 at the end
+at = snd_seek(frame)      ; go on from here; the answer is where it really is, at or before the wish
+```
+
+The output is what the mixer takes (`mix_play`, [AUDIO.md](AUDIO.md)): 16 bits, one or two channels, any rate. More than two channels
+are folded: front left and right as they are, the centre and the surrounds at 0.7, the deep bass left out.
+
+`snd_seek` lands on the block that holds the frame: exactly for WAV, within one block for FLAC (4096 frames as most files are written) and
+Vorbis (at most 4096), and within one frame of 1152 for MP3 at a constant bitrate. For MP3 with a changing bitrate the place is worked out
+from the encoder's table of a hundred places and is a guess to about a hundredth of the file; what is heard is right either way.
+
+On one core of the build machine a three-minute song decodes in well under a second in every format.
+
+### Damage
+
+A damaged or hostile file ends in silence or in "not a sound file", never in a fault or an endless loop: every read is bounded by the
+file, every loop by what a file may say, and every table by its size. `tests/test_sound_files.py` feeds the decoders 800 files with bytes
+flipped, cut short or overwritten, with and without a jump to the middle.
+
+### Limits
+
+- Not read yet: AAC and ALAC (`.m4a`), Opus, WMA, AIFF, ADPCM in WAV, the cover of an Ogg file, free-format MP3 has no test (no encoder
+  writes it here), and neither has MPEG layer 1 or intensity stereo in MP3, for the same reason.
+- 16 bits come out whatever the file holds: 24-bit files are cut to their top 16 bits, without dither.
+- Vorbis keeps its tables in fixed room: 256 code books, about half a million code-tree nodes and vector values. Every file tried fits many
+  times over; one that does not is refused.
+
+## Film
+
+Not started. Planned first: MPEG-1 video with layer 2 sound (`.mpg`), and Motion JPEG in AVI through `apps/pic.p`.

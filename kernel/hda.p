@@ -2,10 +2,11 @@
 ; MMIO BAR0. Commands go through the Immediate Command interface (no CORB/RIRB rings). One output stream plays a
 ; looping 64 KiB ring described by a 32 entry buffer descriptor list; the mixer (mixer.p) keeps the ring filled.
 ; The codec path is found by walking the widget tree: audio function group -> output pin -> (mixer) -> DAC.
+; The same source runs inside the kernel (its own tests) and as the sound service (svc/sound.p): the list and the ring are memory
+; asked for with dma_alloc, and the controller is told dma_pa of them.
 static HDS 256
-static HDB 4352
 ; HDS words: 0 mmio base, 1 codec address, 2 DAC node, 3 output pin node, 4 stream descriptor offset, 5 afg node,
-; 6 DAC amp steps, 7 pin devtype, 8 ring address, 9 codec vendor id, 10 amp offset (0 dB step)
+; 6 DAC amp steps, 7 pin devtype, 8 ring address, 9 codec vendor id, 10 amp offset (0 dB step), 11 the descriptor list
 const AU_RING 65536
 const AU_CHUNK 2048
 
@@ -56,25 +57,6 @@ fn hd_w8 off:i64 v:i64 !hw
   b = ld64 s 0
   w = phys b 8192
   st8 w off v
-endfn
-
-; short busy wait in timer ticks (10 ms)
-fn au_wait n:i64 !hw
-  c = 0
-  p = call lapic_present
-  if ne p 0
-    c = 2
-  end
-  t0 = call kst_get c
-  lim = add t0 n
-  loop
-    now = call kst_get c
-    if uge now lim
-      break
-    end
-    sti
-    hlt
-  end
 endfn
 
 ; send one verb (20 bits: 12-bit verb and 8-bit payload, or 4-bit verb and 16-bit payload) through the immediate
@@ -367,7 +349,7 @@ fn hda_init bdf:i64 -> i64 !hw
   ret 1
 endfn
 
-; point the stream at the ring (physical address, 64 KiB) and start it
+; point the stream at the ring (64 KiB of device memory) and start it
 fn hda_start ring:i64 !hw
   s = static HDS
   sd = ld64 s 4
@@ -402,14 +384,19 @@ fn hda_start ring:i64 !hw
     pause
   end
   ; buffer descriptor list: 32 entries (address 8, length 4, flags 4)
-  b = static HDB
-  ba = addr b
-  ba = add ba 127
-  ba = and ba -128
+  ba = ld64 s 11
+  if eq ba 0
+    ba = call dma_alloc 4096
+    st64 s 11 ba
+  end
+  if eq ba 0
+    ret
+  end
   bw = phys ba 512
   for i 0 32
     a = mul i AU_CHUNK
     a = add a ring
+    a = call dma_pa a
     k = shl i 1
     st64 bw k a
     l = shl i 2
@@ -418,10 +405,12 @@ fn hda_start ring:i64 !hw
     l = add l 1
     st32 bw l 0
   end
+  bp = call dma_pa ba
   sdo = add sd 0x18
-  call hd_w32 sdo ba
+  call hd_w32 sdo bp
+  bp = shr bp 32
   sdo = add sd 0x1c
-  call hd_w32 sdo 0
+  call hd_w32 sdo bp
   sdo = add sd 0x08
   call hd_w32 sdo AU_RING
   sdo = add sd 0x0c

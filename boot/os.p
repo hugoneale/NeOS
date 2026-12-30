@@ -1,13 +1,5 @@
-; NeOS entry: the kernel core brings up interrupts, memory, the scheduler and USB, then the NeBoot and desktop chain
+; NeOS entry: the kernel core brings up interrupts, memory, the scheduler and the USB service, then the NeBoot and desktop chain
 ; (boot/main.p neboot_main) runs as the boot thread on top of it and reads input through kbd_read, mouse_read, ptr_read.
-fn usb_poll_thread arg:i64 !hw
-  loop
-    call xhci_poll
-    call usb_service
-    call sched_sleep 1
-  end
-endfn
-
 ; the firmware's picture (UEFI). With `bootlog` on the command line the kernel's log is shown on it until the first screen
 fn fw_init !hw
   va = call fw_map
@@ -297,15 +289,22 @@ fn os_kernel_init !hw
   call fw_init
   call heap_init
   call sched_init
-  call hid_map_init
-  have = call xhci_init
-  if ne have 0
-    call usb_enumerate
-    e = fnaddr usb_poll_thread
-    t = call thread_create e 0 1
-    ot = static OSTH
-    st64 ot 0 t
+  ; USB is a service outside the kernel and a module (svc/usb.p): loaded here when the machine has an xHCI controller, so that
+  ; the keyboard works from the first screen on. It is given ten seconds to find what is plugged in; the thread keeps the
+  ; table of USB drives from then on (kernel/usbcli.p)
+  call pci_scan
+  um = call mod_builtin SVI_USB SVC_USB_MATCH 0x627375
+  if ge um 0
+    have = call mod_wanted um
+    if ne have 0
+      pid = call mod_load um
+      x = call uc_ready 1000
+    end
   end
+  e = fnaddr uc_thread
+  t = call thread_create e 0 1
+  ot = static OSTH
+  st64 ot 0 t
   k = static KIN
   st64 k 0 1
   nte = fnaddr net_thread
@@ -530,6 +529,9 @@ fn net_thread arg:i64 !hw
   ; the network's driver and stack are a module (kernel/mod.p): started when this machine has an adapter, and not otherwise
   cls = shl SVC_NET_CLASS 16
   sv = call mod_builtin SVI_NET cls 0x74656e
+  ; so are the sound card's driver, the mixer and the chime (svc/sound.p)
+  cls = shl SVC_SOUND_CLASS 16
+  sv = call mod_builtin SVI_SOUND cls 0x646e756f73
   pid = call mod_scan
   ep = 0
   loop
