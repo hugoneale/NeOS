@@ -12,6 +12,11 @@
 ;  34 dma(pages)            that many pages next to each other in memory, below 4 GiB, zeroed, mapped into this process; its address
 ;  35 dev_pa(va)            where a byte of that memory really is, for the device's own registers
 ;  36 nap(ticks)            sleep until the time has passed or a message has come; the next `yield` is where it sleeps
+;  37 dma_at(1)             one page below 4 GiB, zeroed, mapped into this process at its own address plus U_PHYS_BASE; that
+;                           address. For a driver that keeps the addresses its device uses and needs to follow the ones the
+;                           device hands back (USB: svc/usb.p)
+;  38 input(kind, value)    for the service that holds the USB controllers (class 12): a byte for the keyboard ring (kind 0), a
+;                           pointer event (1) or a mouse packet (2), as kernel/input.p takes them
 ;
 ; Ports: `in` and `out` fault in ring 3. The fault handler (udev_port) looks at the instruction and does it for the process when the
 ; port is one it was given, so driver code reads the same inside the kernel and outside it.
@@ -28,6 +33,11 @@ const SYS_DEVCFG 33
 const SYS_DMA 34
 const SYS_DEVPA 35
 const SYS_NAP 36
+const SYS_DMAAT 37
+const SYS_INPUT 38
+; where a page of syscall 37 is mapped: this much above its own address
+const U_PHYS_BASE 0x9000000000
+const UD_PHYS_MAX 4096
 const E_BUSY -16
 const U_DMA_BASE 0x8028000000
 const U_DEV_BASE 0x8100000000
@@ -41,6 +51,9 @@ const UD_DMA 1
 const UD_NAP 2
 const UD_BARS 3
 const UD_SEEN 4
+; pages given by syscall 37; 1 once the process has sent a key or a pointer event
+const UD_PHYS 5
+const UD_INPUT 6
 const UD_BDF 8
 const UD_P0 16
 const UD_DEVS 4
@@ -82,6 +95,11 @@ fn udev_end pid:i64 !hw
       c = and c 0xfffb
       call pci_w16 b 4 c
     end
+  end
+  x = call ud_get pid UD_INPUT
+  if ne x 0
+    ; no key and no button stays down because its driver ended
+    call input_release
   end
   for i 0 32
     call ud_set pid i 0
@@ -284,6 +302,32 @@ fn ud_dma pid:i64 pages:i64 -> i64 !hw
   ret va
 endfn
 
+; one page for a process that holds a device, mapped at its own address plus U_PHYS_BASE; that address, or negative
+fn ud_dma_at pid:i64 pages:i64 -> i64 !hw
+  b = call ud_get pid UD_BDF
+  if eq b 0
+    ret E_ACCES
+  end
+  if ne pages 1
+    ret E_INVAL
+  end
+  have = call ud_get pid UD_PHYS
+  if uge have UD_PHYS_MAX
+    ret E_NOMEM
+  end
+  pa = call pmm_alloc_run 1
+  if eq pa 0
+    ret E_NOMEM
+  end
+  call frame_zero pa
+  root = call pget pid P_PML4
+  va = add pa U_PHYS_BASE
+  call as_map root va pa 0x8000000000000006
+  have = add have 1
+  call ud_set pid UD_PHYS have
+  ret pa
+endfn
+
 fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
   a1 = ld64 f 8
   a2 = ld64 f 9
@@ -430,6 +474,23 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
   end
   if eq nr SYS_DMA
     r = call ud_dma pid a1
+    ret r
+  end
+  if eq nr SYS_DMAAT
+    r = call ud_dma_at pid a1
+    ret r
+  end
+  if eq nr SYS_INPUT
+    ; keys come from whoever holds a USB controller, and from nobody else
+    if ne cls 12
+      ret E_ACCES
+    end
+    b = call ud_get pid UD_BDF
+    if eq b 0
+      ret E_ACCES
+    end
+    call ud_set pid UD_INPUT 1
+    r = call input_from a1 a2
     ret r
   end
   if eq nr SYS_DEVPA

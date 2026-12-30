@@ -264,6 +264,12 @@ endfn
 
 fn k4_tests !hw
   call t4_hid_tests
+  ; `usbmod`: the controllers are the USB module's in that run (kernel/ktest11.p)
+  p = 0x646f6d627375
+  x = call cmd_has p 6
+  if ne x 0
+    ret
+  end
   have = call xhci_init
   call t4_pci_usb
   if eq have 0

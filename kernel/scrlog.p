@@ -134,11 +134,27 @@ fn scl_newline !hw
 endfn
 
 ; every byte the kernel prints comes through here (kernel/hw.p putc)
+; The picture is mapped in the kernel's own address space only (kernel/vm.p fw_map). A byte printed for a process, while its
+; address space is the loaded one (a service saying what it found), is drawn with the kernel's loaded for that moment
 fn scl_putc c:i64 !hw
   on = call scl_get 0
   if eq on 0
     ret
   end
+  kr = call vm_kernel_cr3
+  hf = call irq_save
+  was = cr3
+  if ne was kr
+    setcr3 kr
+  end
+  call scl_put1 c
+  if ne was kr
+    setcr3 was
+  end
+  call irq_restore hf
+endfn
+
+fn scl_put1 c:i64 !hw
   if eq c 10
     call scl_newline
     ret
