@@ -3,13 +3,61 @@
 world clock (pkg/stickies, pkg/reminders, pkg/contacts, pkg/dictionary, pkg/clock; everyday/evd.p is what they share).
 Each is driven in the simulator through the drawer, keys and clicks, and looked at through its cells (E 11) and the size of the
 file it keeps in Documents (E 12; the first file an app makes in a fresh system is number 22).
-Run: tools/build_sim.sh && python3 tests/test_everyday.py"""
+Run: tools/build_sim.sh && python3 tests/test_everyday.py
+     python3 tests/test_everyday.py --image [--built] [--only clock,notes]   the same apps, and the older ones that grew, as programs in the booted
+     NeOS image: each starts as a program of its own, draws, takes keys and leaves the desktop alive (about 5 minutes; QEMU,
+     numpy and Pillow needed; pictures in build/everyday-*.png)"""
 import os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools')); os.chdir(ROOT)
 from shotlib import Sc
 import shot
 fails = []
+def image():
+    import time
+    import numpy as np
+    from PIL import Image
+    sys.path.insert(0, os.path.join(ROOT, 'tests'))
+    from qemu_driver import Q, prog_mark
+    if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
+    disk = 'build/everyday-test.img'
+    subprocess.run([sys.executable, 'tools/mkdisk.py', disk], check=True, stdout=subprocess.DEVNULL)
+    pw, acc = 'NeOS-Quantum-2026', 'hugopass123'
+    def check(ok, what):
+        print(('PASS ' if ok else 'FAIL ') + what, flush=True)
+        if not ok: fails.append(what)
+    def shot(q, name):
+        q.shot('build/%s.ppm' % name)
+        im = Image.open('build/%s.ppm' % name).convert('RGB'); im.save('build/%s.png' % name); os.remove('build/%s.ppm' % name)
+        return np.asarray(im, dtype=np.int16)
+    q = Q(disk, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max'])
+    try:
+        q.wait_for('B', 1, 90); time.sleep(1)
+        q.typ(pw); q.press('ret'); time.sleep(1); q.typ(pw); q.press('ret')
+        q.wait_for('p1', 1, 120)
+        time.sleep(12)
+        q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
+        q.typ(acc); q.press('ret', settle=1)
+        for _ in range(4): q.press('ret', settle=1)
+        q.sign_in(acc)
+        # what is typed into each once it is open: the picture must change, and the desktop must still be there
+        for name, opened, keys in [('stickies', 'sticky', 'Milk'), ('reminders', 'reminders', 'Call home'), ('contacts', 'contacts', 'Ada'),
+                                   ('dictionary', 'dictionary', 'app'), ('clock', 'clock', ' '), ('calc', 'calculator', '12x3'),
+                                   ('editor', 'editor', 'hello'), ('notes', 'notes', 'hello'), ('calendar', 'calendar', 'Dentist')]:
+            if '--only' in sys.argv and name not in sys.argv[sys.argv.index('--only') + 1].split(','): continue
+            q.terminal()
+            q.typ('open ' + opened); q.press('ret', settle=8)
+            a = shot(q, 'everyday-' + name + '-0')
+            q.typ(keys); time.sleep(3)
+            b = shot(q, 'everyday-' + name)
+            os.remove('build/everyday-' + name + '-0.png')
+            check(q.count(prog_mark(name)) >= 1, name + ' starts as a program of its own in the booted system')
+            check(q.alive() and abs(a - b).sum() > 2000, name + ': keys reach it and its drawing comes back')
+    finally:
+        open('build/everyday-boot.log', 'w').write(q.dbg()); q.close()
+    print('everyday, in the image: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
+    sys.exit(1 if fails else 0)
+if '--image' in sys.argv: image()
 W = 2 * 128      # the app's window is the second one
 F = 22           # the file it makes: the first new file of a fresh system
 def sim(name, sc):
