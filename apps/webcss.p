@@ -185,6 +185,13 @@ fn cb i:i64 -> i64
     x = static WVC
     ret x[i]
   end
+  if m == 7
+    if i u>= WXS_MAX
+      ret 0
+    end
+    e = static WXS
+    ret e[i]
+  end
   t = static WTX
   ret t[i]
 endfn
@@ -2963,6 +2970,25 @@ fn ws_node n:i64
   ws_compute(n)
 endfn
 
+; the page's style sheets in turn: those from files of their own, then those written in the page (a page that mixes
+; the two usually names its files first)
+fn ws_sheets
+  x = static WXR
+  xn = wg(G_XSN)
+  for i 0 xn
+    wg_set(G_CSRC, 7)
+    wg_set(G_CEND, x.u64[i * 2 + 1])
+    css_sheet(x.u64[i * 2], x.u64[i * 2 + 1], 0)
+  end
+  r = static WCSR
+  k = wg(G_CSRN)
+  for i 0 k
+    wg_set(G_CSRC, 1)
+    wg_set(G_CEND, wg(G_SRCN))
+    css_sheet(r.u64[i * 2], r.u64[i * 2 + 1], 0)
+  end
+endfn
+
 ; every element's style. vw, vh: the window the page is shown in
 fn ws_all vw:i64 vh:i64
   wg_set(G_VW, vw)
@@ -2973,15 +2999,9 @@ fn ws_all vw:i64 vh:i64
   wg_set(G_IMP, 0)
   wg_set(G_DEPTH, 0)
   wg_set(G_VARN, 0)
-  r = static WCSR
-  k = wg(G_CSRN)
   ; first the page's own names for values, wherever they are given, then the rules that use them
   wg_set(G_VARPASS, 1)
-  for i 0 k
-    wg_set(G_CSRC, 1)
-    wg_set(G_CEND, wg(G_SRCN))
-    css_sheet(r.u64[i * 2], r.u64[i * 2 + 1], 0)
-  end
+  ws_sheets()
   wg_set(G_VARPASS, 0)
   wg_set(G_RLN, 0)
   wg_set(G_DCN, 0)
@@ -2989,11 +3009,7 @@ fn ws_all vw:i64 vh:i64
   wg_set(G_CSRC, 0)
   wg_set(G_CEND, WUA_N)
   css_sheet(0, WUA_N, 1)
-  for i 0 k
-    wg_set(G_CSRC, 1)
-    wg_set(G_CEND, wg(G_SRCN))
-    css_sheet(r.u64[i * 2], r.u64[i * 2 + 1], 0)
-  end
+  ws_sheets()
   for q 0 64
     st_set(0, q, 0)
   end

@@ -25,11 +25,14 @@ ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256
         '-addext', 'subjectAltName=DNS:10.0.2.2', '-keyout', 'bad.key', '-out', 'bad.pem')
 subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, NEOS_TEST_ROOT=tmp + '/ca.pem'))
 
-GREEN, BLUE, ROSE = (18, 171, 52), (20, 60, 200), (230, 30, 120)
+GREEN, BLUE, ROSE, AMBER = (18, 171, 52), (20, 60, 200), (230, 30, 120), (224, 138, 0)
 def block(rgb, words): return '<div style="background:#%02x%02x%02x;height:260px;color:white;padding:20px"><h1>%s</h1></div>' % (rgb + (words,))
 PAGES = {
     '/': '<html><head><title>One</title><style>body{margin:0}</style></head><body>' + block(GREEN, 'Page one') + '<p><a href="two.html">to page two</a></p>' + '<p>line</p>' * 80 + '</body></html>',
     '/two.html': '<html><body style="margin:0">' + block(BLUE, 'Page two') + '</body></html>',
+    '/styled.html': '<html><head><link rel="stylesheet" href="/look/s.css"><link rel="stylesheet" media="print" href="/look/print.css"></head><body><div class="box"><h1>Styled from a file</h1></div></body></html>',
+    '/look/s.css': 'body{margin:0} .box{background:#%02x%02x%02x;height:300px;color:white}' % AMBER,
+    '/look/print.css': '.box{background:#000 !important}',
     '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
 }
 seen = []
@@ -44,7 +47,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if body is None:
             self.send_response(404); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
         body = body.encode()
-        self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Connection', 'close')
+        self.send_response(200); self.send_header('Content-Type', 'text/css' if self.path.endswith('.css') else 'text/html; charset=utf-8'); self.send_header('Connection', 'close')
         if self.path == '/three':
             self.send_header('Transfer-Encoding', 'chunked'); self.end_headers()
             for i in range(0, len(body), 37): self.wfile.write(b'%x\r\n' % len(body[i:i + 37]) + body[i:i + 37] + b'\r\n')
@@ -125,6 +128,10 @@ try:
     check(until(q, 'P0', n + 1, 60), 'Backspace asks for the page before')
     a = shown(q, 'browser-6-back', BLUE)
     check(has(a, BLUE) > 50000, 'which is shown again')
+    n = q.count('P0')
+    check(go(q, '10.0.2.2:4437/styled.html') and until(q, 'P0', n + 2, 60), 'a page that names a style sheet in a file of its own: the sheet is fetched too')
+    a = shown(q, 'browser-6b-sheet', AMBER)
+    check(has(a, AMBER) > 50000 and '/look/s.css' in seen and '/look/print.css' not in seen, 'and the page takes its look from it (a sheet for print is left alone)')
     check(go(q, '10.0.2.2:4438/', 'P3'), 'a site whose certificate no root vouches for is refused')
     time.sleep(10); a = shot(q, 'browser-7-refused')
     check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')

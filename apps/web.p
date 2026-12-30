@@ -22,6 +22,12 @@ const B_QLEN 11
 const B_NOHIST 12
 const B_VH 13
 const B_OLEN 14
+; style sheets in files of their own: how many the page names, which one is next, 1 while one is being fetched; and 1
+; while a new page waits for the network to finish with the last thing asked
+const B_XN 15
+const B_XI 16
+const B_XLOAD 17
+const B_PEND 18
 ; B_STATE
 const BS_START 0
 const BS_LOADING 1
@@ -37,6 +43,8 @@ static BRQ 4096
 static BRT 4096
 static BRO 4096
 static BRH 131072
+static BRX 8192
+static BRXL 64
 
 fn bg k:i64 -> i64
   b = static BR
@@ -422,9 +430,19 @@ fn br_send
     e[i] = q[i]
   end
   bg_set(B_ELEN, n)
+  bg_set(B_XLOAD, 0)
+  bg_set(B_XN, 0)
+  bg_set(B_PEND, 0)
   if page_ask(s) == 0
-    br_fail(7)
-    ret
+    ; one thing at a time: if a style sheet of the page before is still on its way, this waits for it to end
+    w = page_state()
+    if w != 1
+      if w != 2
+        br_fail(7)
+        ret
+      end
+    end
+    bg_set(B_PEND, 1)
   end
   bg_set(B_STATE, BS_LOADING)
 endfn
@@ -650,8 +668,8 @@ fn br_has a:i64 n:i64 word:i64 k:i64 -> i64
 endfn
 
 ; a body sent in chunks, n bytes from the start of WSRC, made whole in place. Returns its length
-fn br_dechunk n:i64 -> i64
-  s = static WSRC
+fn br_dechunk s:buf -> i64
+  n = len(s)
   r = 0
   w = 0
   loop
@@ -856,7 +874,8 @@ fn br_done code:i64
     src[i] = src[b0 + i]
   end
   if chunked != 0
-    n = br_dechunk(n)
+    cs = slice src 0 n
+    n = br_dechunk(cs)
   end
   if kind == 2
     wp_plain(n)
@@ -877,6 +896,207 @@ fn br_done code:i64
   if bg(B_NOHIST) == 0
     br_hist_put()
   end
+  if kind != 2
+    br_sheets_find()
+    br_sheet_next()
+  end
+endfn
+
+; ---------------------------------------------------------------- style sheets in files of their own
+; node n as a style sheet to fetch: if it is <link rel="stylesheet" href> and not for print, its whole address goes to
+; place cnt of BRX. Returns 1 when it did
+fn br_sheet_of n:i64 cnt:i64 -> i64
+  if nd(n, N_KIND) != NK_EL
+    ret 0
+  end
+  if nd(n, N_TAG) != TG_LINK
+    ret 0
+  end
+  k = na_find(n, HA_REL)
+  if k < 0
+    ret 0
+  end
+  tx = static WTX
+  ; rel is a list of words, one of them "stylesheet"
+  a = na_off(k)
+  z = a + na_len(k)
+  is = 0
+  while a < z
+    while a < z
+      if tx[a] > 32
+        break
+      end
+      a += 1
+    end
+    b = a
+    while b < z
+      if tx[b] <= 32
+        break
+      end
+      b += 1
+    end
+    if b > a
+      if wh_tx(a, b - a, 1) == KW_STYLESHEET
+        is = 1
+      end
+    end
+    a = b
+  end
+  if is == 0
+    ret 0
+  end
+  if na_word(n, HA_MEDIA) == KW_PRINT
+    ret 0
+  end
+  k = na_find(n, HA_HREF)
+  if k < 0
+    ret 0
+  end
+  t = static BRT
+  off = na_off(k)
+  m = wmin(na_len(k), 3000)
+  for i 0 m
+    t[i] = tx[off + i]
+  end
+  u = static BRU
+  un = bg(B_ULEN)
+  base = slice u 0 un
+  m = br_resolve(base, m)
+  if m < 9
+    ret 0
+  end
+  if m > 1000
+    ret 0
+  end
+  x = static BRX
+  xl = static BRXL
+  o = static BRO
+  for i 0 m
+    x[cnt * 1024 + i] = o[i]
+  end
+  xl.u64[cnt] = m
+  ret 1
+endfn
+
+; the style sheets the page names, the first eight
+fn br_sheets_find
+  bg_set(B_XN, 0)
+  bg_set(B_XI, 0)
+  nn = wg(G_NN)
+  cnt = 0
+  for n 2 nn
+    if cnt < WXS_N
+      cnt += br_sheet_of(n, cnt)
+    end
+  end
+  bg_set(B_XN, cnt)
+endfn
+
+; ask for the next one; a sheet that cannot be asked for is left out
+fn br_sheet_next
+  x = static BRX
+  xl = static BRXL
+  loop
+    i = bg(B_XI)
+    if i >= bg(B_XN)
+      bg_set(B_XLOAD, 0)
+      ret
+    end
+    xo = i * 1024
+    xn = xl.u64[i]
+    s = slice x xo xn
+    if page_ask(s) != 0
+      bg_set(B_XLOAD, 1)
+      ret
+    end
+    bg_set(B_XI, i + 1)
+  end
+endfn
+
+; the answer for a sheet: with status 200 its text joins the page's styles and the page is laid out again
+fn br_sheet_done code:i64
+  bg_set(B_XI, bg(B_XI) + 1)
+  xs = static WXS
+  base = wg(G_XEND)
+  sz = page_size()
+  k = wg(G_XSN)
+  if code == 0
+    if sz >= 12
+      if sz <= WXS_MAX - base
+        if k < WXS_N
+          off = 0
+          while off < sz
+            m = wmin(4032, sz - off)
+            at = base + off
+            o = slice xs at m
+            r = page_part(off, o)
+            if r <= 0
+              break
+            end
+            off += r
+          end
+          sz = off
+          st = 0
+          if sz >= 12
+            st = (xs[base + 9] - 48) * 100 + (xs[base + 10] - 48) * 10 + xs[base + 11] - 48
+          end
+          ; where the headers end, and whether they say the body comes in chunks
+          b0 = 0 - 1
+          chunked = 0
+          i = 0
+          while i + 1 < sz
+            c = xs[base + i]
+            if c == 10
+              d = xs[base + i + 1]
+              if d == 10
+                b0 = i + 2
+                break
+              end
+              if d == 13
+                b0 = i + 3
+                break
+              end
+            end
+            if w_lower(c) == 99
+              if i + 7 < sz
+                same = 1
+                for j 0 7
+                  if w_lower(xs[base + i + j]) != (0x64656b6e756863 >> (j * 8)) & 255
+                    same = 0
+                  end
+                end
+                if same != 0
+                  chunked = 1
+                end
+              end
+            end
+            i += 1
+          end
+          if st == 200
+            if b0 > 0
+              if b0 <= sz
+                n = sz - b0
+                for i 0 n
+                  xs[base + i] = xs[base + b0 + i]
+                end
+                if chunked != 0
+                  cs = slice xs base n
+                  n = br_dechunk(cs)
+                end
+                x = static WXR
+                x.u64[k * 2] = base
+                x.u64[k * 2 + 1] = base + n
+                wg_set(G_XSN, k + 1)
+                wg_set(G_XEND, base + n)
+                bg_set(B_LW, 0)
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  br_sheet_next()
 endfn
 
 ; ---------------------------------------------------------------- the window
@@ -888,7 +1108,41 @@ fn web_init win:i64
 endfn
 
 fn web_tick win:i64
+  if bg(B_XLOAD) != 0
+    if bg(B_STATE) == BS_PAGE
+      s = page_state()
+      if s >= 10
+        br_sheet_done(s - 10)
+      end
+      if s == 0
+        bg_set(B_XI, bg(B_XI) + 1)
+        br_sheet_next()
+      end
+    else
+      bg_set(B_XLOAD, 0)
+    end
+    ret
+  end
   if bg(B_STATE) != BS_LOADING
+    ret
+  end
+  if bg(B_PEND) != 0
+    ; the network is free again once the last answer is there: now ask for the page
+    s = page_state()
+    if s == 1
+      ret
+    end
+    if s == 2
+      ret
+    end
+    q = static BRQ
+    qn = bg(B_QLEN)
+    a = slice q 0 qn
+    if page_ask(a) == 0
+      br_fail(7)
+      ret
+    end
+    bg_set(B_PEND, 0)
     ret
   end
   s = page_state()

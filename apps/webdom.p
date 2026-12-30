@@ -23,6 +23,14 @@ static WSTK 2048
 static WG 2048
 ; where the style sheets inside the page are: start and end in WSRC, 64 of them
 static WCSR 1024
+; style sheets that came from files of their own (apps/web.p fetches them): their text, one after the other, and where
+; each begins and ends. WG words G_XSN (how many) and G_XEND (bytes of WXS in use); a new page starts with none
+const WXS_MAX 1048576
+const WXS_N 8
+static WXS 1048576
+static WXR 256
+const G_XSN 49
+const G_XEND 50
 ; words of a node
 const N_KIND 0
 const N_TAG 1

@@ -32,8 +32,8 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
 
 - **JavaScript.** Scripts are read past and never run. Pages that build themselves with scripts show little or nothing.
 - **Pictures.** `<img>` shows its `alt` words. No PNG, JPEG, SVG, video or sound in a page.
-- **Style sheets from another file** (`<link rel=stylesheet>`). Only `<style>` in the page and `style=` on a tag count, so many
-  sites show in the default look.
+- **Style sheets:** the first eight a page names with `<link rel="stylesheet">` are fetched, one after the other, 1 MiB in
+  all, and the page is laid out again as each arrives. Not `@import`, and not a sheet its server sends on to another address.
 - **Layout:** no `float`, no flex or grid (their children stack as blocks), no `position`, no `calc()`, no `:hover`, no
   animations, no web fonts. The 13 fonts of the desktop stand in for every family.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
