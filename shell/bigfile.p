@@ -29,6 +29,35 @@ fn dkf_fail on:i64 !hw
   end
 endfn
 
+; n bytes of b to the open file fd; how many went in. When the drive is full and a snapshot of the home folder holds room, the snapshot
+; is given up for it, as when any other file is saved (shell/persist.p snap_drop, which uses PST)
+fn dkf_out fd:i64 b:buf n:i64 -> i64 !hw
+  put = call vfs_write fd b n
+  if lt put 0
+    put = 0
+  end
+  if eq put n
+    ret n
+  end
+  v = static SNV
+  o = ld64 v 0
+  h = ld64 v 2
+  if eq o 0
+    ret put
+  end
+  if eq h 0
+    ret put
+  end
+  call snap_drop
+  m = sub n put
+  t = slice b put m
+  more = call vfs_write fd t m
+  if gt more 0
+    put = add put more
+  end
+  ret put
+endfn
+
 ; the bytes that wait go to the drive
 fn dkf_flush !hw
   c = static DKFC
@@ -45,10 +74,8 @@ fn dkf_flush !hw
   at = ld64 c 4
   w = static DKFW
   x = call vfs_seek fd at
-  put = call vfs_write fd w ln
-  if lt put 0
-    put = 0
-  end
+  ws = slice w 0 ln
+  put = call dkf_out fd ws ln
   if eq put ln
     call dkf_fail 0
     ret
@@ -239,7 +266,7 @@ fn dkf_putb i:i64 s:buf n:i64 -> i64 !hw
   end
   put = 0
   if ne n 0
-    put = call vfs_write fd s n
+    put = call dkf_out fd s n
   end
   x = call vfs_close fd
   if lt put 0
@@ -615,7 +642,8 @@ fn dkf_tick !hw
       done = 1
       break
     end
-    w = call vfs_write fd buf n
+    bs = slice buf 0 n
+    w = call dkf_out fd bs n
     if ne w n
       bad = 1
       break
@@ -625,6 +653,7 @@ fn dkf_tick !hw
   x = call vfs_close fs
   x = call vfs_close fd
   if ne bad 0
+    pl = call vfs_path j p
     x = call vfs_remove j
     x = call vfs_unlink p pl
     call dkf_fail 1
