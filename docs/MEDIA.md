@@ -103,3 +103,32 @@ three films, the picture at seven sizes, and 400 damaged films, none of which ma
 - Pictures larger than 1280 x 720 are refused (three pictures are kept at once, in fixed room).
 - A film's sound other than MPEG audio (AC-3 on DVDs) is not heard; the film plays silent.
 - Scaling takes the nearest dot, or blends brightness between four dots with colour from the nearest; nothing finer.
+
+## The three apps
+
+Music (`pkg/music`, app 72), Video (`pkg/video`, 73) and Recorder (`pkg/recorder`, 74) are app folders (docs/APPS.md). What they
+share is `media/play.p`:
+
+| | |
+|---|---|
+| `md_src(win, ino, film)`, `md_mine(win)` | the decoders hold one file at a time; the window that chose it owns it, and another window's app sees that it no longer does |
+| `md_out_open(rate, ch)` | a stream of sound: 1 when it is heard through the sound service, 0 when there is none and the clock stands in, so that a film still runs |
+| `md_out_poll`, `md_out_room`, `md_out_write(pcm, f0, n)` | once a turn: how much fits (up to a second ahead), and write that much |
+| `md_out_heard`, `md_out_idle` | how many frames have been heard: the clock that a song's place and a film's pictures go by |
+| `md_out_pause`, `md_out_vol(0..100)`, `md_out_flush`, `md_out_close` | |
+| `md_rec_open(ch)`, `md_rec_take(dst, most)`, `md_rec_close` | the input; in the simulator a tone of 440 Hz stands in for the microphone |
+
+Inside the desktop (the simulator) there is no sound service and the clock is the stream. A program gets `media/playprog.p` on top
+(`prog` in app.txt), which reaches the service over `/run/sound`; that needs the right `sn`.
+
+Video hands each picture to the desktop's sheet of pictures (`pix_new`, `pix_touch`, `pix_draw` in `apps/viewer.p`, right `px`) at
+the film's own size, at most 640 x 480, and the desktop paints it larger. A picture is many requests of a program to the desktop,
+so it goes over a few rows at a time and the sound is fed in between; when pictures are left out turn after turn they go over at
+half and then a quarter of the size. Opening reads 128 KiB of the film through the desktop, which is the wait before the first picture.
+
+`python3 tests/test_media_apps.py` runs the three in the simulator (39 checks: lists, playing, seeking, the picture on the screen
+against ffmpeg's, recording and deleting). `python3 tests/test_media_image.py` boots the image under QEMU with a sound card whose
+output goes to a file and whose microphone is fed from one, and checks that Recorder returns what the microphone was given, Music
+plays its MP3 and Video shows the film and plays all its sound. It needs ffmpeg and QEMU's SDL audio; an emulator without hardware
+help is about fifty times slower than a real machine, so there the film shows about a picture a second. Films cannot yet be brought
+into a booted system from outside: the test writes its files with small apps made for it.
