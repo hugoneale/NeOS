@@ -12,6 +12,9 @@ DefinitionBlock ("", "SSDT", 2, "NEOS", "TESTBAT", 1)
         Name (POLL, 0)
         Method (PUMP, 0, Serialized)
         {
+            /* QEMU hands the port one byte at a time, the next one a moment after the last was read: a charge and its
+               state come as two bytes, the state last, and a reading between them would mix the new charge with the
+               old state. So after a charge its state is waited for */
             Local0 = 0
             Local2 = 0      /* a charge has come and its state has not: wait for it, half a second at most */
             While (((LSR & 1) || Local2) && (Local0 < 500))

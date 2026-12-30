@@ -608,7 +608,8 @@ fn usb_config_eps u:i64 -> i64 !hw
   kind = call xd_get u 0
   o = call xd_get u 34
   ic = call xd_get u 3
-  w = phys ic 4096
+  icv = call dma_va ic
+  w = phys icv 4096
   for i 0 512
     st64 w i 0
   end

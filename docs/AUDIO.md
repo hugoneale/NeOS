@@ -3,6 +3,9 @@
 All P-Type, in `kernel/PARTS` after the network stack. Tests: `python3 tests/test_audio.py` (boots QEMU with an Intel HDA
 and then an AC'97 card, records the card to a WAV on the host and checks the sound).
 
+In the desktop's image the drivers and the mixer are a process of their own, `svc/sound.p`, loaded as a module when
+there is a sound card ([SERVICES.md](SERVICES.md), section Sound; `tests/test_sound.py`, `tests/test_os_sound.py`).
+
 | file | what |
 |---|---|
 | `kernel/hda.p` | Intel High Definition Audio: reset, codec found through the Immediate Command registers, widget walk (audio function group, output pin, optional mixer/selector, DAC), 44.1 kHz 16-bit stereo stream from a 32-entry BDL, DAC amp volume and mute |

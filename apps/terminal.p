@@ -993,9 +993,19 @@ fn term_services win:i64 in:buf
         term_say(win, AT_SVC_FCRASH, 3)
         ret
       end
+      if in[targ_s(2)] == 115
+        sys_set(SYS_SVCKILL, 4)
+        term_say(win, AT_SVC_SCRASH, 3)
+        ret
+      end
+      if in[targ_s(2)] == 117
+        sys_set(SYS_SVCKILL, 5)
+        term_say(win, AT_SVC_UCRASH, 3)
+        ret
+      end
     end
     if in[targ_s(1)] == 102
-      sys_set(SYS_SVCKILL, 4)
+      sys_set(SYS_SVCKILL, 6)
       term_say(win, AT_SVC_FAIL, 3)
       ret
     end
@@ -1007,7 +1017,10 @@ fn term_services win:i64 in:buf
   ds = sys_get(SYS_DSKS)
   fs = (ds >> 8) & 255
   ds = ds & 255
-  if st + ds + fs == 0
+  xs = sys_get(SYS_XSVS)
+  ss = xs & 255
+  us = (xs >> 8) & 255
+  if st + ds + fs + xs == 0
     term_say(win, AT_SVC_NONE, 2)
     ret
   end
@@ -1036,6 +1049,24 @@ fn term_services win:i64 in:buf
       k = AT_SVC_FDOWN
     end
     n = uw_utoa(o, 0, (sys_get(SYS_DSKR) >> 16) & 65535)
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
+  if ss != 0
+    k = AT_SVC_SRUN
+    if ss != 1
+      k = AT_SVC_SDOWN
+    end
+    n = uw_utoa(o, 0, sys_get(SYS_XSVR) & 65535)
+    s = slice o 0 n
+    term_msg(win, k, s, 3)
+  end
+  if us != 0
+    k = AT_SVC_URUN
+    if us != 1
+      k = AT_SVC_UDOWN
+    end
+    n = uw_utoa(o, 0, (sys_get(SYS_XSVR) >> 16) & 65535)
     s = slice o 0 n
     term_msg(win, k, s, 3)
   end
@@ -1091,37 +1122,128 @@ fn term_tpm win:i64
 endfn
 
 ; drivers that are modules (kernel/mod.p): loaded when the machine has their device, and taken out and loaded again while the
-; system runs. `modules` says how the network's driver stands, `modules out` takes it out, `modules in` loads it
+; system runs. `modules` says how each stands, `modules out` takes one out, `modules in` loads it. Without a name that is the
+; network's; `sound` and `usb` name the others
+; the line for module i (0 the network's, 1 the sound card's, 2 USB's): 0 loaded, 1 out, 2 no device, 3 going out, 4 going in,
+; 5 loaded and it stays (USB's only)
+fn mod_text i:i64 what:i64 -> i64
+  if i == 1
+    if what == 0
+      ret AT_MODS_IN
+    end
+    if what == 1
+      ret AT_MODS_OUT
+    end
+    if what == 2
+      ret AT_MODS_NODEV
+    end
+    if what == 3
+      ret AT_MODS_GOOUT
+    end
+    ret AT_MODS_GOIN
+  end
+  if i == 2
+    if what == 0
+      ret AT_MODU_IN
+    end
+    if what == 1
+      ret AT_MODU_OUT
+    end
+    if what == 2
+      ret AT_MODU_NODEV
+    end
+    if what == 3
+      ret AT_MODU_GOOUT
+    end
+    if what == 5
+      ret AT_MODU_HELD
+    end
+    ret AT_MODU_GOIN
+  end
+  if what == 0
+    ret AT_MOD_IN
+  end
+  if what == 1
+    ret AT_MOD_OUT
+  end
+  if what == 2
+    ret AT_MOD_NODEV
+  end
+  if what == 3
+    ret AT_MOD_GOOUT
+  end
+  ret AT_MOD_GOIN
+endfn
+
+; how module i stands, as a line; 0 when there is no such module
+fn mod_line win:i64 i:i64 -> i64
+  st = (sys_get(SYS_MODS) >> (i * 4)) & 15
+  if st == 0
+    ret 0
+  end
+  k = mod_text(i, 1)
+  if st == 2
+    k = mod_text(i, 0)
+  end
+  if st == 3
+    k = mod_text(i, 2)
+  end
+  if st == 4
+    k = mod_text(i, 5)
+  end
+  term_say(win, k, 3)
+  ret 1
+endfn
+
 fn term_modules win:i64 in:buf
   t = static TARGS
-  st = sys_get(SYS_MODS)
-  ; what is already so, or cannot be, is not asked for: the lines below say how it stands instead
   if t.u64[TA_N] > 1
+    i = 0
+    if t.u64[TA_N] > 2
+      if in[targ_s(2)] == 115
+        i = 1
+      end
+      if in[targ_s(2)] == 117
+        i = 2
+      end
+    end
+    st = (sys_get(SYS_MODS) >> (i * 4)) & 15
+    ; what is already so, or cannot be, is not asked for: the line below says how it stands instead
     if in[targ_s(1)] == 111
       if st == 2
-        sys_set(SYS_MODCMD, 1)
-        term_say(win, AT_MOD_GOOUT, 3)
+        sys_set(SYS_MODCMD, 1 + i * 16)
+        term_say(win, mod_text(i, 3), 3)
         ret
       end
     else
       if st == 1
-        sys_set(SYS_MODCMD, 2)
-        term_say(win, AT_MOD_GOIN, 3)
+        sys_set(SYS_MODCMD, 2 + i * 16)
+        term_say(win, mod_text(i, 4), 3)
         ret
       end
     end
+    if mod_line(win, i) == 0
+      term_say(win, AT_MOD_NONE, 3)
+    end
+    ret
   end
-  k = AT_MOD_NONE
-  if st == 1
-    k = AT_MOD_OUT
+  n = 0
+  for i 0 3
+    n += mod_line(win, i)
   end
-  if st == 2
-    k = AT_MOD_IN
+  if n == 0
+    term_say(win, AT_MOD_NONE, 3)
   end
-  if st == 3
-    k = AT_MOD_NODEV
+endfn
+
+; the NeOS chime through the sound card, to hear that sound works
+fn term_sound win:i64
+  if sys_get(SYS_SND) == 0
+    term_say(win, AT_SND_NONE, 2)
+    ret
   end
-  term_say(win, k, 3)
+  sys_set(SYS_SNDGO, 1)
+  term_say(win, AT_SND_PLAY, 3)
 endfn
 
 ; the open windows as `ps` lists them: here the desktop's own. The Terminal's program fetches them in one request before it lists
@@ -1945,6 +2067,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_MODULES) != 0
     term_modules(win, in)
+    ret
+  end
+  if is_cmd(AT_T_C_SOUND) != 0
+    term_sound(win)
     ret
   end
   if is_cmd(AT_T_C_CIRCUIT) != 0

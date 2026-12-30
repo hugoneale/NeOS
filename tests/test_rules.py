@@ -148,12 +148,12 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
    and dk.index('fn ud_sys_set pid:i64 k:i64 v:i64') < gate < cell and dk[gate + 1:gate + 3] == ['ret', 'end']
    and dk[cell + 1:cell + 8] == ['if v == 0', 'if cur >= 10', 'sys_set(k, 0)', 'end', 'end', 'end', 'endfn'])
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
-# the kernel links to three services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
-# volsrv.p. Only netcli.p names /run/net
+# the kernel links to five services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
+# volsrv.p, sound from sndcli.p, USB from usbcli.p. Only netcli.p names /run/net
 NETNAME = '0x74656e2f6e75722f'
 named = [f for f in CODE if NETNAME in src(f)]
 ok(7, 'requests reach the network service from one file, the kernel\'s client (links: %s; names the network service: %s)' % (', '.join(asks), ', '.join(named)),
-   asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
+   asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/sndcli.p', 'kernel/usbcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
    and not any('nc_rpc' in src(f) for f in asks if f != 'kernel/netcli.p'))
 grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
           if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]

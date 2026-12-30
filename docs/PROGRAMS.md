@@ -4,10 +4,9 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Eleven apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer and
-Settings. Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: the Terminal, the browser, VEGA's
-chat and the system panels (Hive, resources, devices, personalise, control). They are next; the Terminal is the largest, because most
-of its commands are the desktop's own.
+Twelve apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer,
+Settings and the Terminal. Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: VEGA's chat and the
+system panels (Hive, resources, devices, personalise, control). The browser is being written as a program from its first line.
 
 ## Writing one
 
@@ -63,13 +62,28 @@ because a program on a drive calls by number.
 A program that works with files keeps a copy of the names, sizes and places of the files in its folder and looks things up there with
 the desktop's own code (`apps/vfs.p`). File contents and every change go through the desktop.
 
-The desktop answers requests in bursts: while a program keeps asking it is answered at once, for at most three ticks of a round.
+The desktop answers requests in bursts: while a program keeps asking it is answered at once, for at most three ticks of a round. After
+a key or a click has been handed to a program the desktop waits one tick for its first request, and it takes the program's new drawing in
+the same round, so what was typed shows at once. A window keeps at most 128 events that its program has not fetched yet.
+
+When a program starts, the desktop writes `u1` and a letter on the debug console: `a` for the first line of `prog/PROGS`, `b` for the
+second and so on. Tests wait for that mark (`started` in `tests/test_programs.py`, `Q.terminal` in `tests/qemu_driver.py`).
+
+## The Terminal
+
+The Terminal is the one program with the right `tm`, the system's commands: lock, sleep, restart and shut down, `fetch`, looking for an
+update, ending a service or taking a driver out (for testing), tying the drive to the TPM, and making a program or an agent's process
+fail. For each of them the desktop lets one value through and nothing else (`ud_sys_set` in `shell/deskcalls.p`); rule 7's test holds
+that only this program can ask for a page (`tests/test_rules.py`). `look`, `devices` and `chat` are the desktop's own: the program
+sends the line that was typed and the folder it was typed in, the desktop runs it and hands back the lines to print (`d_term_sys`).
+`crash this` makes the Terminal's own program fail, which is how its test shows that the window offers to open it again and that
+nothing else stops.
 
 | Number | Call | Right |
 |---|---|---|
 | 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 1 | `d_ss_put(i<63, i)` | change settings |
-| 2 | `sys_set(i<32, i)` | system |
+| 2 | `sys_set(i<64, i)` | system |
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
 | 5 | `d_gget(i<64)` | none |
@@ -135,6 +149,19 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 | 65 | `ag_step(i<3)` | an agent's process |
 | 66 | `ag_tool(i, i, i)` | an agent's process |
 | 67 | `ag_end(i)` | an agent's process |
+| 68 | `d_sysx(i<64)` | none |
+| 69 | `power_do(i<4)` | the system's commands |
+| 70 | `web_ask(s)` | the system's commands |
+| 71 | `web_code()` | the system's commands |
+| 72 | `web_text(o)` | the system's commands |
+| 73 | `ua_crash(i<16)` | the system's commands |
+| 74 | `agx_fault(i<5)` | the system's commands |
+| 75 | `agx_run(i<5)` | agents |
+| 76 | `agx_last()` | agents |
+| 77 | `agx_proc_last()` | agents |
+| 78 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
+| 79 | `d_app_names(o)` | none |
+| 80 | `d_wins(o)` | system |
 
 ## Messages between programs
 

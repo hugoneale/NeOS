@@ -185,7 +185,7 @@ fn ud_ss_put k:i64 v:i64
 endfn
 
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
-; switches its commands are: end a service by a fault of its own (for testing), take the network's driver out or load it, tie the
+; switches its commands are: end a service by a fault of its own (for testing), take a driver out or load it, tie the
 ; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
 ; and no other value
 const MAY_TERM 2048
@@ -198,18 +198,25 @@ fn ud_sys_set pid:i64 k:i64 v:i64
     ret
   end
   cur = sys_get(k)
+  ; a service made to stop, for testing: the network's, the disk's, the files', the sound's, USB's
   if k == SYS_SVCKILL
-    ; 1 to 3 end a service by a fault of its own; 4 ends the network service and leaves it down (`services fail`, for the tests)
+    ; 1 to 5 end a service by a fault of its own; 6 ends the network service and leaves it down (`services fail`, for the tests)
     if v >= 1
-      if v <= 4
+      if v <= 6
         sys_set(k, v)
       end
     end
   end
+  ; a driver taken out (1) or loaded (2): the network's, plus 16 the sound card's, plus 32 USB's
   if k == SYS_MODCMD
-    if v >= 1
-      if v <= 2
-        sys_set(k, v)
+    m = v & 15
+    if m >= 1
+      if m <= 2
+        if v >> 4 <= 2
+          if v >= 0
+            sys_set(k, v)
+          end
+        end
       end
     end
   end
