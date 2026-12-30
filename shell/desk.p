@@ -235,11 +235,17 @@ fn note_kind k:i64 -> i64
       end
     end
   end
+  ; a screenshot was just saved, or could not be (shell/shot.p)
+  if k == 5
+    if shot_note() != 0
+      ret 1
+    end
+  end
   ret 0
 endfn
 fn note_count -> i64
   n = 0
-  for k 0 5
+  for k 0 6
     n += note_kind(k)
   end
   ret n
@@ -255,6 +261,10 @@ fn note_open k:i64
   end
   if k == 2
     a = A_DEV
+  end
+  if k == 5
+    shot_show()
+    ret
   end
   if pn_shown(a) == 0
     pn_toggle(a)
@@ -275,7 +285,7 @@ fn desk_notes
   if n == 0
     dk(F_SMALL, x + 18, yy + 8, AT_NT_NONE, th_muted())
   end
-  for k 0 5
+  for k 0 6
     if note_kind(k) != 0
       hu = PU_ROSE
       if k > 0
@@ -285,7 +295,11 @@ fn desk_notes
         hu = PU_AMBER
       end
       pn_card(x + 10, yy, 340, 48, hu)
-      dk(F_SMALL, x + 24, yy + 15, AT_NT_0 + k, th_ink())
+      tx = AT_NT_0 + k
+      if k == 5
+        tx = shot_text()
+      end
+      dk(F_SMALL, x + 24, yy + 15, tx, th_ink())
       ux_hit(UX_NOTE + k, x + 10, yy, 340, 48)
       yy += 56
     end

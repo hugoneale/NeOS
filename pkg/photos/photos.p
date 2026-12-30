@@ -346,6 +346,16 @@ fn pho_click win:i64 hit:i64 x:i64 y:i64
       app_open_file(A_PAINT, pho_file(as_get(win, PHO_SEL)))
     end
   end
+  if hit == 15
+    if n > 0
+      f = pho_file(as_get(win, PHO_SEL))
+      if ss_get(S_WALLPIC) == f
+        r = wall_off()
+      else
+        r = wall_set(f)
+      end
+    end
+  end
   if hit == 6
     pho_delete(win)
   end
@@ -498,7 +508,16 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
       k = AT_PHO_SURE
       hot_set(1)
     end
-    btn(6, gx + 540, top, 150, k)
+    btn(6, gx + 540, top, 140, k)
+    ; this picture as the desktop's background, or the theme's own again
+    k = AT_PHO_WALL
+    if n > 0
+      if ss_get(S_WALLPIC) == pho_file(as_get(win, PHO_SEL))
+        k = AT_PHO_NOWALL
+        hot_set(1)
+      end
+    end
+    btn(15, gx + 688, top, 80, k)
     sy = top + 48
     sh = y + h - 52 - sy
     rrect(gx, sy, gw, sh, pk(8, 0x1b1218, 235))

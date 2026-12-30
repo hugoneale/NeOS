@@ -477,6 +477,12 @@ fn theme_gpu ms:i64 done:i64
 endfn
 
 fn theme_wall fb:buf ms:i64
+  ; a picture of the person's own instead, on the desktop (shell/wallpic.p)
+  if gget(G_STAGE) == ST_DESK
+    if wall_pic(fb) != 0
+      ret
+    end
+  end
   calm = 1
   if ss_get(S_THEME) == TH_PLASMA
     calm = 0

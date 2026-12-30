@@ -945,3 +945,7 @@ VIEW_SAVED|Saved as a PNG copy beside the picture
 VIEW_NOSAVE|The drive is full: not saved
 VIEW_HOWCROP|Pull a box on the picture, then press Crop
 VIEW_EDITED| edited
+SHOT_DIR|Screenshots
+SHOT_NAME|Screenshot
+NT_SHOT|Screenshot saved in Pictures
+NT_NOSHOT|The screenshot could not be saved

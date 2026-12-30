@@ -16,3 +16,5 @@ PHO_COUNT1|picture
 PHO_COUNT|pictures
 PHO_ALBUMS|Albums
 PHO_KEYS|Arrows choose, Enter opens, Space starts the slideshow, Esc goes back
+PHO_WALL|Wallpaper
+PHO_NOWALL|Wallpaper
