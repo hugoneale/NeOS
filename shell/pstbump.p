@@ -99,6 +99,10 @@ static SYSW 4096
 ; and minutes until empty or full, -1 when not known
 const SYS_BATST 34
 const SYS_BATMIN 35
+; what could not be written to the drive (shell/persist.p): bit 0 files of yours, bit 1 settings, the account or the paired devices,
+; bit 2 and the drive is full. 0 when everything is saved. SYS_SAVEHELD is 1 once shutting down was held back to say so
+const SYS_SAVE 38
+const SYS_SAVEHELD 39
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512

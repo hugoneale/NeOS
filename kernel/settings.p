@@ -34,6 +34,11 @@ fn put_atomic pn:i64 tn:i64 n:i64 which:i64 -> i64 !hw
   end
   c = call vfs_close fd
   if ne w n
+    ; not all of it went in: the old file stays as it is, and the half copy does not stay in the way
+    c = call vfs_unlink tmp tn
+    if lt w 0
+      ret w
+    end
     ret -28
   end
   rc = call vfs_rename tmp tn path pn
