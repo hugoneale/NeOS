@@ -2,6 +2,10 @@
 ; Alarms and the timer ring with the system's sound while the Clock is open: a program that is not running cannot ring.
 ; Your city, the other cities and the alarms are kept in Documents/Clock.txt, a line each:
 ;     home|London        city|Tokyo        alarm|07:30|1|w|Wake up      (on 1 or 0; o once, d every day, w weekdays, e weekends)
+; An alarm for once that is on carries its day: alarm|07:30|1|o2026-12-31|Wake up. A timer that runs is a line too:
+; timer|123456|2026-12-31|07:30, the tick it ends at and the minute that falls in. With both, the desktop can ring what is due
+; while the Clock is closed (shell/due.p, which only reads), and the Clock, opened again, takes up the timer where it is and
+; switches off the once-only alarm whose day has passed.
 ; The time in another city is yours moved by the difference of the two cities, summer time on either side counted in by the
 ; rules of the European Union, North America, south-east Australia and New Zealand; the system's own clock is taken as it is.
 ; Every name here starts with clk_ (functions) or CLK_ (constants, statics, strings): tools/genapps.py checks it.
@@ -26,6 +30,7 @@ const CLK_SNZ 22     ; the minute a put-off alarm rings again, and which one + 1
 const CLK_SNZA 23
 const CLK_MSG 24
 const CLK_MSGT 25
+const CLK_TW 26      ; the end of the timer as the file has it, 0 when it has none
 const CLK_NA 8
 const CLK_NC 6
 const CLK_CITIES 32
@@ -239,8 +244,34 @@ fn clk_line p:i64 e:i64
           if b[f.u64[2]] == 49
             on = 1
           end
-          clk_aset(i, 1, on)
           c = b[f.u64[3]]
+          ; once, and its day is over: it rang, or was missed, while the Clock was closed
+          if c == 111
+            if on != 0
+              if f.u64[4] - f.u64[3] >= 12
+                day = evd_unstamp(b, f.u64[4] - 1, f.u64[3] + 1)
+                today = evd_today()
+                if day >= 0
+                  if today != 0
+                    gone = 0
+                    if day < today
+                      gone = 1
+                    end
+                    if day == today
+                      if tm < evd_now()
+                        gone = 1
+                      end
+                    end
+                    if gone != 0
+                      on = 0
+                      clk_gset(13, 1)
+                    end
+                  end
+                end
+              end
+            end
+          end
+          clk_aset(i, 1, on)
           rep = 0
           if c == 100
             rep = 1
@@ -266,6 +297,42 @@ fn clk_line p:i64 e:i64
   end
 endfn
 
+; timer|end tick|day|time: kept in CLK_G 11 (the tick) and 12 (the minute it falls in, counted from 1970, + 1)
+fn clk_tline p:i64 e:i64
+  b = static CLK_F
+  q = p + 6
+  v = 0
+  while q < e
+    if b[q] == 124
+      break
+    end
+    if b[q] < 48
+      ret
+    end
+    if b[q] > 57
+      ret
+    end
+    if v > 100000000000000
+      ret
+    end
+    v = v * 10 + b[q] - 48
+    q += 1
+  end
+  if q + 17 > e
+    ret
+  end
+  day = evd_unstamp(b, e, q + 1)
+  if day < 0
+    ret
+  end
+  if b[q + 14] != 58
+    ret
+  end
+  tm = (b[q + 12] - 48) * 600 + (b[q + 13] - 48) * 60 + (b[q + 15] - 48) * 10 + b[q + 16] - 48
+  clk_gset(11, v)
+  clk_gset(12, day * 1440 + clamp(tm, 0, 1439) + 1)
+endfn
+
 fn clk_read
   ino = evd_path(AT_CLK_PATH)
   b = static CLK_F
@@ -274,16 +341,29 @@ fn clk_read
   clk_gset(0, 10)
   clk_gset(1, 0)
   clk_gset(8, 0)
+  clk_gset(11, 0)
+  clk_gset(12, 0)
+  clk_gset(13, 0)
   p = 0
   while p < n
     e = evd_eol(b, n, p)
     if e > p
       clk_line(p, e)
+      if e - p > 6
+        if clk_is(b, p, 5, AT_CLK_KTIMER) != 0
+          clk_tline(p, e)
+        end
+      end
     end
     p = e + 1
   end
   clk_gset(9, evd_ver(ino))
   clk_gset(10, 0)
+  ; an alarm was switched off as it was read: the file is told
+  if clk_g(13) != 0
+    clk_gset(13, 0)
+    clk_touch()
+  end
 endfn
 
 ; app string k at place n of the file; returns the place after it
@@ -329,8 +409,22 @@ fn clk_write win:i64
     b[n + 8] = 124
     ; o d w e
     b[n + 9] = (0x6577646f >> (clk_a(i, 2) * 8)) & 255
-    b[n + 10] = 124
-    n += 11
+    n += 10
+    ; once and on: the day it is meant for, which is today while its time is still to come
+    if clk_a(i, 2) == 0
+      if clk_a(i, 1) != 0
+        day = evd_today()
+        if day != 0
+          if tm <= evd_now()
+            day += 1
+          end
+          evd_stamp(b, n, day)
+          n += 10
+        end
+      end
+    end
+    b[n] = 124
+    n += 1
     m = clk_a(i, 3)
     for k 0 m
       b[n + k] = l[i * 32 + k]
@@ -338,6 +432,27 @@ fn clk_write win:i64
     n += m
     b[n] = 10
     n += 1
+  end
+  ; a timer that runs: the tick it ends at, and the minute of the clock that falls in
+  if as_get(win, CLK_TST) == 1
+    te = as_get(win, CLK_TEND)
+    n = clk_puts(n, AT_CLK_KTIMER)
+    b[n] = 124
+    t = slice b 0 2048
+    n = uw_utoa(t, n + 1, te)
+    b[n] = 124
+    ab = evd_today() * 1440 + evd_now() + (imax(te - gget(G_TICK), 0) + 1799) / 1800
+    evd_stamp(b, n + 1, ab / 1440)
+    n += 11
+    b[n] = 124
+    tm = ab % 1440
+    b[n + 1] = 48 + tm / 600
+    b[n + 2] = 48 + tm / 60 % 10
+    b[n + 3] = 58
+    b[n + 4] = 48 + tm % 60 / 10
+    b[n + 5] = 48 + tm % 10
+    b[n + 6] = 10
+    n += 7
   end
   ino = evd_make(AT_CLK_PATH, AT_CLK_DIR, AT_CLK_FILE, VKIND_FILE)
   if evd_save(ino, b, n) == 0
@@ -354,6 +469,28 @@ fn clk_init win:i64
   as_set(win, CLK_TSET, 300)
   clk_zones()
   clk_read()
+  ; a timer was running when the Clock was closed: it goes on if its end is still to come, by the ticks and by the clock
+  te = clk_g(11)
+  if te != 0
+    now = gget(G_TICK)
+    left = clk_g(12) - 1 - evd_today() * 1440 - evd_now()
+    good = 0
+    if te > now
+      if left >= 0
+        if te - now <= (left + 2) * 1800
+          good = 1
+        end
+      end
+    end
+    if good != 0
+      as_set(win, CLK_TST, 1)
+      as_set(win, CLK_TEND, te)
+      as_set(win, CLK_TW, te)
+      as_set(win, CLK_TAB, 2)
+    else
+      clk_touch()
+    end
+  end
 endfn
 
 fn clk_leave win:i64
@@ -518,6 +655,16 @@ fn clk_tick win:i64
       as_set(win, CLK_TST, 0)
       clk_ring(win, 100)
     end
+  end
+  ; the file follows the timer: its end while it runs, nothing once it is paused, set back or done
+  want = 0
+  if as_get(win, CLK_TST) == 1
+    want = as_get(win, CLK_TEND)
+  end
+  if want != as_get(win, CLK_TW)
+    as_set(win, CLK_TW, want)
+    clk_touch()
+    d = clk_g(10)
   end
   ; a new minute: which alarms are set for it?
   day = evd_today()

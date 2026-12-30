@@ -16,6 +16,7 @@ CLK_T3|Stopwatch
 CLK_KHOME|home
 CLK_KCITY|city
 CLK_KALARM|alarm
+CLK_KTIMER|timer
 CLK_HOME|You are in
 CLK_ADDCITY|Add a city
 CLK_PICKHOME|Which city keeps your time?
@@ -37,7 +38,7 @@ CLK_R3|Weekends
 CLK_LABEL|What it is for
 CLK_DEL|Delete
 CLK_AFULL|Eight alarms fit here
-CLK_OPEN|Alarms and the timer ring while the Clock is open.
+CLK_OPEN|Alarms and the timer ring with the Clock closed too.
 CLK_ALARM|Alarm
 CLK_TIMEUP|The timer has run out
 CLK_SNOOZE|In 5 minutes

@@ -5,16 +5,20 @@
 ; a reminder chimes once. While the app's own window is open it says so itself, and this keeps out of it.
 ; It only reads. A file that is missing, longer than DUE_CAP or not in the form it expects is passed over.
 ; While nobody is signed in the chime still sounds; the words are shown only on the desktop (note_kind in shell/desk.p).
-; A timer lives in the Clock's window alone and is not kept in a file, so it cannot sound once the Clock is closed.
+; An alarm for once carries its day (alarm|07:30|1|o2026-12-31|label), so it rings on that day alone. A timer that runs is a
+; line of the Clock's file, timer|end tick|day|time: it rings when the ticks reach its end or the clock passes its minute,
+; whichever comes first, and one whose minute was long past when the line was first seen (left from before a restart) does not.
 const SYS_DUE 50
 const DUE_MAX 8
 const DUE_SLOT 96
 const DUE_CAP 32768
 const DUE_APP_CLOCK 32
 const DUE_APP_REM 34
-; DUE_G: 0 how many are waiting, 1 the minute last looked at (day * 1440 + minute, + 1), 2 the tick of the last look
-static DUE_G 24
-; a slot: byte 0 kind (1 reminder, 2 alarm), 1 length of the words, 2 chimes left, 8.. the words
+; DUE_G: 0 how many are waiting, 1 the minute last looked at (day * 1440 + minute, + 1), 2 the tick alarms last chimed again,
+; 3 the tick the timer's line was last looked for, 4 the Clock's file as it was then (inode * 2^32 + version + 1), 5 the tick
+; the timer ends at (0 none), 6 the minute its end falls in (counted from 1970), 7 1 when it has rung or is not to ring
+static DUE_G 64
+; a slot: byte 0 kind (1 reminder, 2 alarm, 3 timer), 1 length of the words, 2 chimes left, 8.. the words
 static DUE_Q 768
 static DUE_B 32768
 
@@ -67,7 +71,7 @@ fn due_open
   end
   due_dismiss()
   a = DUE_APP_REM
-  if k == 2
+  if k >= 2
     a = DUE_APP_CLOCK
   end
   id = wm_find(a)
@@ -91,7 +95,7 @@ fn due_add kind:i64 b:buf p:i64 e:i64
   q[at] = kind
   q[at + 1] = m
   q[at + 2] = 0
-  if kind == 2
+  if kind >= 2
     q[at + 2] = 30
   end
   for i 0 m
@@ -293,6 +297,19 @@ fn due_alarms today:i64 now:i64
                     ok = 0
                   end
                 end
+                ; once, with its day: on that day alone
+                if r == 111
+                  if p + 25 <= e
+                    if b[p + 15] != 124
+                      dd = due_day(b, p + 15)
+                      if dd >= 0
+                        if dd != today
+                          ok = 0
+                        end
+                      end
+                    end
+                  end
+                end
                 if ok != 0
                   w = due_part(b, p, e, 4)
                   if w < 0
@@ -315,12 +332,93 @@ fn due_alarms today:i64 now:i64
   end
 endfn
 
+; about once a second: has the Clock's file changed? Then its timer line is read again (DUE_G 5 to 7)
+fn due_timer_look today:i64 now:i64
+  g = static DUE_G
+  a = static ATB
+  n = atext(AT_DUE_CPATH)
+  s = slice a 0 n
+  ino = afs_resolve(1, s)
+  key = 0
+  if ino != 0
+    key = ino * 4294967296 + vget(ino, V_VER) + 1
+  end
+  if key == g.u64[4]
+    ret
+  end
+  g.u64[4] = key
+  g.u64[5] = 0
+  g.u64[7] = 0
+  n = due_read(AT_DUE_CPATH)
+  b = static DUE_B
+  p = 0
+  while p < n
+    e = p
+    while e < n
+      if b[e] == 10
+        break
+      end
+      e += 1
+    end
+    ; "timer|", the tick, the day, the time
+    if e - p >= 24
+      if b[p] == 116
+        if b[p + 5] == 124
+          q = p + 6
+          v = 0
+          good = 1
+          while q < e
+            c = b[q]
+            if c == 124
+              break
+            end
+            if c < 48
+              good = 0
+            end
+            if c > 57
+              good = 0
+            end
+            if q - p > 22
+              good = 0
+            end
+            if good == 0
+              break
+            end
+            v = v * 10 + c - 48
+            q += 1
+          end
+          if q + 17 > e
+            good = 0
+          end
+          if good != 0
+            dd = due_day(b, q + 1)
+            tm = due_hm(b, q + 12)
+            if dd >= 0
+              if tm >= 0
+                if v > 0
+                  g.u64[5] = v
+                  g.u64[6] = dd * 1440 + tm
+                  ; left from before a restart, or from a clock that has since been set
+                  if today * 1440 + now > g.u64[6] + 1
+                    g.u64[7] = 1
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    p = e + 1
+  end
+endfn
+
 ; from the desktop's tick, up to 30 times a second: it looks at the two files when the minute of the clock changes, so a slow
-; machine that counts few ticks misses nothing; nearly always it returns after comparing two numbers
+; machine that counts few ticks misses nothing; nearly always it returns after comparing a few numbers
 fn due_tick
   g = static DUE_G
   q = static DUE_Q
-  ; an alarm that still waits chimes again, about every ten seconds
+  ; an alarm or a timer that still waits chimes again, about every ten seconds
   t = gget(G_TICK)
   far = 1
   if t >= g.u64[2]
@@ -334,7 +432,7 @@ fn due_tick
     again = 0
     for i 0 n
       at = i * DUE_SLOT
-      if q[at] == 2
+      if q[at] >= 2
         if q[at + 2] > 0
           q[at + 2] = q[at + 2] - 1
           again = 1
@@ -347,14 +445,49 @@ fn due_tick
   end
   d = gget(G_DAY)
   hm = gget(G_HM)
+  ; a machine without a clock still counts ticks, and the Clock writes 9:41 on day 0 there (evd_today, evd_now)
+  today = imax(d - 1, 0)
+  now = 581
+  if hm != 0
+    now = (hm - 1) / 100 * 60 + (hm - 1) % 100
+  end
+  ; the timer: its line about once a second, its end at every tick
+  far = 1
+  if t >= g.u64[3]
+    if t - g.u64[3] < 30
+      far = 0
+    end
+  end
+  if far != 0
+    g.u64[3] = t
+    due_timer_look(today, now)
+  end
+  if g.u64[5] != 0
+    if g.u64[7] == 0
+      done = 0
+      if t >= g.u64[5]
+        done = 1
+      end
+      if today * 1440 + now > g.u64[6]
+        done = 1
+      end
+      if done != 0
+        g.u64[7] = 1
+        if wm_find(DUE_APP_CLOCK) == 0
+          a = static ATB
+          m = atext(AT_DUE_TDONE)
+          due_add(3, a, 0, m)
+        end
+      end
+    end
+  end
+  ; reminders and alarms go by the clock alone
   if d == 0
     ret
   end
   if hm == 0
     ret
   end
-  today = d - 1
-  now = (hm - 1) / 100 * 60 + (hm - 1) % 100
   stamp = today * 1440 + now + 1
   if g.u64[1] == stamp
     ret

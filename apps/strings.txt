@@ -1104,4 +1104,6 @@ DUE_RPATH|/home/neo/Documents/Reminders.txt
 DUE_CPATH|/home/neo/Documents/Clock.txt
 DUE_R|Reminder. Press to open Reminders
 DUE_A|Alarm. Press to open the Clock
+DUE_TM|Timer. Press to open the Clock
 DUE_MORE|, and more waiting: 
+DUE_TDONE|The timer has run out
