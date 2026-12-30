@@ -285,6 +285,13 @@ s = Sc().app('notes').t(10).typ('0123456789abcdef' * 8, 0)
 for i in range(6): s.key(99, 4, 1).key(118, 4, 2)
 run('notes: a note grows past the old 4,000 characters', s.t(40).check(11, W + 1, 8192).check(12, 23, 8192))
 
+# ---- Calendar: events that come round again, and Remind me (cell 4 how it comes round, 5 remind, 16.. where the day's events start) ----
+s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).typ('Gym').click(954, 632, 2).check(11, W + 4, 2).key(13).t(4).check(12, 22, 19 + 17)
+s.r().check(11, W + 16, 0).check(11, W + 17, 19).key(203).r().check(11, W, 20817).check(11, W + 16, 19)
+run('calendar: an event set to Week is there a week later too, and is written as 2026-12-23+w', s)
+s = Sc().app('calen').t(10).click(837, 671, 2).check(11, W + 5, 1).typ('09:30 Standup').key(13).t(4).check(12, 22, 25).check(12, 23, 46)
+run('calendar: with Remind me on, the event is written into Reminders.txt as well, with its time', s)
+
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
         for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER|NeBoot|NeoBoot|NeSecure) v?(\d+\.\d+)', open(f).read())}

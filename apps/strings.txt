@@ -1078,3 +1078,18 @@ NOTE_ROOT|Notes
 NOTE_MOVED|Moved to the next folder
 NOTE_NOFOLD|Make a folder first, with the + under New note
 NOTE_FNAME|Name the folder, then Enter
+CAL_R0|Once
+CAL_R1|Day
+CAL_R2|Week
+CAL_R3|Month
+CAL_R4|Year
+CAL_E1|every day
+CAL_E2|every week
+CAL_E3|every month
+CAL_E4|every year
+CAL_REMIND|Remind me
+CAL_SOON|Coming up
+CAL_RLIST|Calendar
+CAL_RPATH|/home/neo/Documents/Reminders.txt
+CAL_RFILE|Reminders.txt
+CAL_REMSET|It is in Reminders too.
