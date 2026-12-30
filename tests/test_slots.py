@@ -7,6 +7,8 @@ What has to hold, on BIOS and on UEFI (the trial also with Secure Boot on):
   - a trial whose file was changed or damaged is passed over in the same start: the old system comes up.
   - when the system's own slot is damaged, the other slot starts. With both damaged, nothing starts and the screen says so.
   - a state file that is missing or holds rubbish starts slot a.
+  - the watchdog: a system that is started twice without getting to its first screen is passed over for the other slot, which
+    then puts it back. NeOS itself leaves no count behind.
 The "new system" is the kernel's self-test image: it tells itself apart from NeOS by what it writes to the serial port.
 usage: tests/test_slots.py          needs build/neos.iso and what it is made of: tools/build-iso.sh"""
 import os, shutil, subprocess, sys, tempfile, time
@@ -61,7 +63,13 @@ class Disk(Q):
             time.sleep(0.1)
         self.s = socket.socket(socket.AF_UNIX); self.s.connect(sock); self.f = self.s.makefile('rw'); self.f.readline(); self.cmd('qmp_capabilities')
     def unlock(self):
-        self.wait_for('A', 1, 120); self.typ(ti.PW.decode()); self.press('ret'); self.wait_for('E', 1, 120); self.press('ret'); self.wait_for('M', 1, 240)
+        """the drive's password, then NeOS from the start menu. On a start from the spare slot there is no menu: Bedrock comes up by
+        itself, puts the other slot back ('H' and how it went) and starts NeOS."""
+        self.wait_for('A', 1, 120); self.typ(ti.PW.decode()); self.press('ret')
+        t = time.time()
+        while time.time() - t < 240 and 'E' not in self.dbg() and 'H1' not in self.dbg() and 'H2' not in self.dbg(): time.sleep(0.5)
+        if 'H1' not in self.dbg() and 'H2' not in self.dbg(): self.wait_for('E', 1, 5); self.press('ret')
+        self.wait_for('M', 1, 300)
 
 def confirm(good, img, t):
     """NeOS's own part: a system started on trial becomes the system once the owner has signed in, and not before"""
@@ -95,6 +103,30 @@ def confirm(good, img, t):
     check(ok and st.get('slot') == 'b' and 'trial' not in st, 'on trial and signed in: NeOS makes the new slot the system (%s, %s)' % (ok, st))
     lines = open(t + '/got.env', 'rb').read()
     check(len(lines) == 1024 and lines.startswith(b'# GRUB Environment Block'), 'the state file NeOS wrote is one GRUB reads: 1024 bytes under the same heading')
+
+def watchdog(good, img, t, new):
+    """a system that passes its signature and still does not start: after two tries the spare slot starts, and NeOS puts it back"""
+    import test_update as tu
+    # the system goes into slot b the way NeOS's own update writes it (boot/upd.p upd_apply): into the slot's sectors, with its
+    # signature and the two lengths in /boot. The slot keeps the room the installer gave it, which a file copied in would not
+    import struct
+    shutil.copy(good, img); d = open(new, 'rb').read(); sg = open(new + '.sig', 'rb').read()
+    with open(img, 'r+b') as f:
+        f.seek(14177 * 512); f.write(d + b'\0' * (-len(d) % 512)); f.seek(2165 * 512); f.write(sg.ljust(2048, b'\0'))
+        f.seek(2145 * 512 + 6 * 32 + 28); f.write(struct.pack('<I', len(d))); f.seek(2145 * 512 + 9 * 32 + 28); f.write(struct.pack('<I', len(sg)))
+    env(img, t, slot='b')
+    a = start(img, 'bios'); b = start(img, 'bios'); st = state(img, t)
+    check(a == 'new' and b == 'new' and st.get('tries') == '2', 'a system that never says it is up is started twice, and both starts are counted (%s, %s, %s)' % (a, b, st))
+    before = tu.slots(img, t)
+    q = Disk(img)
+    try:
+        q.unlock(); time.sleep(3); d = q.dbg()
+    finally: q.close()
+    after = tu.slots(img, t); st = state(img, t)
+    check('H1' in d and 'E' not in d, 'the third start is the spare slot: Bedrock comes up by itself and puts the system back before NeOS starts')
+    check(after[2:] == after[:2] and after[:2] == before[:2] and 'tries' not in st and st.get('slot') == 'b', 'both slots hold the system that starts, and the count is gone (%s)' % st)
+    a = start(img, 'bios'); st = state(img, t)
+    check(a == 'old' and 'tries' not in st, 'the start after that is NeOS from its own slot, and it takes its count off (%s, %s)' % (a, st))
 
 def main():
     good = '/tmp/neos-slots-good.img'; img = '/tmp/neos-slots.img'
@@ -140,6 +172,12 @@ def main():
             a = start(img, fw); check(a == 'old', '%s: a state file with commands in it runs none of them (%s)' % (name, a))
             mt('mdel', '-i', '%s@@%d' % (img, ts.OFF), '::boot/neos.env')
             a = start(img, fw); check(a == 'old', '%s: no state file starts slot a (%s)' % (name, a))
+            # the watchdog: NeOS takes its count off at its first screen; the self-test kernel never does
+            fresh(); a = [start(img, fw) for _ in range(3)]; st = state(img, t)
+            check(a == ['old'] * 3 and 'tries' not in st, '%s: NeOS starts as often as it is asked, and no count is left behind (%s, %s)' % (name, a, st))
+            env(img, t, slot='b'); a = [start(img, fw) for _ in range(4)]; st = state(img, t)
+            check(a == ['new', 'new', 'old', 'new'], '%s: a system that does not get to its first screen twice is passed over once for the other slot (%s, %s)' % (name, a, st))
+        watchdog(good, img, t, new)
         confirm(good, img, t)
     print('FAILED %d' % ti.fails if ti.fails else 'all slot checks passed')
     sys.exit(1 if ti.fails else 0)
