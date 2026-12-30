@@ -269,6 +269,11 @@ fn unit_forget t:i64 ok:i64 !hw
   if eq kind 5
     call usbms_gone t
   end
+  if uge kind 10
+    if ule kind 12
+      call pad_gone t
+    end
+  end
   ms = call ug_get 1
   if eq ms t
     call ug_set 1 0
@@ -501,8 +506,25 @@ fn usb_parse_if u:i64 buf:i64 tl:i64 nth:i64 -> i64 !hw
           if eq cl 9
             kind = 6
           end
+          ; game controllers that are not HID devices (kernel/pad.p): the Xbox 360's protocol, and the first interface of
+          ; an Xbox One or Series controller
+          if eq cl 255
+            if eq sc 93
+              if eq pr 1
+                kind = 11
+              end
+            end
+            if eq sc 71
+              if eq pr 208
+                if eq ifn 0
+                  kind = 12
+                end
+              end
+            end
+          end
           if ne kind 0
             cur = 1
+            call xd_set u 55 0
             call xd_set u 0 kind
             call xd_set u 11 ifn
             call xd_set u 5 0
@@ -557,6 +579,12 @@ fn usb_parse_if u:i64 buf:i64 tl:i64 nth:i64 -> i64 !hw
               call xd_set u 5 dci
               call xd_set u 24 ml
               call xd_set u 23 iv
+            end
+          else
+            ; the way out to a game controller
+            have = call xd_get u 55
+            if eq have 0
+              call xd_set u 55 num
             end
           end
         end
@@ -655,11 +683,27 @@ fn usb_config_eps u:i64 -> i64 !hw
     ev = call usb_ep_interval u iv
     af = shl 1 di
     af = or af 1
+    ; a game controller that is also told things (kernel/pad.p): an interrupt endpoint outwards as well
+    dd = 0
+    if ugt kind 10
+      dd = call xd_get u 55
+    end
+    if ne dd 0
+      if gt dd top
+        top = dd
+      end
+      s2 = shl 1 dd
+      af = or af s2
+    end
     ia = add ic 4
     call mw32 ia af
     call ctx_slot u top
     ri = call ring_new u di
     call ctx_ep u di 7 ml ev ri
+    if ne dd 0
+      ro = call ring_new u dd
+      call ctx_ep u dd 3 64 ev ro
+    end
   end
   cc = call xhci_slot_cmd u XCMD_CONFIG_EP 0 ic
   if ne cc 1
@@ -714,16 +758,26 @@ fn usb_event o:i64 dci:i64 cc:i64 res:i64 !hw
     call xd_set u 45 1
     ret
   end
-  if ugt kind 4
-    ret
-  end
   if eq kind 0
     ret
   end
   buf = call xd_get u 6
   rb = add buf 2048
   ml = call xd_get u 24
+  if ugt ml 1024
+    ml = 1024
+  end
   n = sub ml res
+  if uge kind 10
+    if ule kind 12
+      call pad_report u rb n
+      call hid_arm u
+    end
+    ret
+  end
+  if ugt kind 4
+    ret
+  end
   call hid_report u rb n
   call hid_arm u
 endfn
@@ -748,6 +802,11 @@ fn usb_report_attach u:i64 !hw
   end
   if eq k 4
     call pr_USBPAD
+  end
+  if uge k 10
+    if ule k 12
+      call pr_USBGAME
+    end
   end
   if eq k 5
     call pr_USBMS
@@ -841,6 +900,20 @@ fn usb_start_unit u:i64 -> i64 !hw
     end
     ret 1
   end
+  ; a game controller with a protocol of its own
+  if ugt kind 10
+    ok = call usb_config_eps u
+    if eq ok 0
+      call usb_fail 11
+      ret 0
+    end
+    ok = call pad_begin u
+    if eq ok 0
+      ret 0
+    end
+    call hid_arm u
+    ret 1
+  end
   ; HID: boot devices use boot protocol, the rest are described by their report descriptor
   bp = call xd_get u 13
   if ne kind 8
@@ -875,6 +948,13 @@ fn usb_start_unit u:i64 -> i64 !hw
   if eq ok 0
     call usb_fail 11
     ret 0
+  end
+  k = call xd_get u 0
+  if eq k 10
+    ok = call pad_begin u
+    if eq ok 0
+      ret 0
+    end
   end
   call hid_arm u
   ret 1

@@ -71,7 +71,7 @@ for f in $(cat kernel/PARTS); do
     auwait.p|hda.p|ac97.p|mixer.p|build/chimegen.p|chime.p|audtest.p) ;;
     # and so is USB (svc/usb.p): the controllers, hubs, keyboards, pointers and the drives' commands. The kernel keeps the rings
     # the keys go into (input.p) and the table of USB drives (usbcli.p), so a drive outlives the driver
-    xhci.p|hid.p|usb.p|usbms.p|build/usbgen.p) ;;
+    xhci.p|hid.p|pad.p|usb.p|usbms.p|build/usbgen.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac

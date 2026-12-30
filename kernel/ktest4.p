@@ -524,3 +524,64 @@ fn usb_input_test !hw
     hlt
   end
 endfn
+
+static PADSEEN 64
+; kernel command line `padtest`: print what the game controllers say. G, the place and what it is when one comes or goes;
+; J, the place and its state whenever that changes. It ends when back and start are held together on any controller
+fn pad_input_test !hw
+  p = 0x74736574646170
+  x = call cmd_has p 7
+  if eq x 0
+    ret
+  end
+  have = call usb_controllers
+  if eq have 0
+    ret
+  end
+  call pr_PADTEST
+  call knl
+  ; what was printed last: for each place what it is and how often its state had changed
+  seen = static PADSEEN
+  for i 0 8
+    st64 seen i 0
+  end
+  done = 0
+  loop
+    for i 0 4
+      w = call pad_get i 0
+      n = call pad_get i 2
+      i4 = add i 4
+      ow = ld64 seen i
+      on = ld64 seen i4
+      if ne w ow
+        st64 seen i w
+        call putc 71
+        call khex i 1
+        call putc 32
+        call khex w 16
+        call knl
+      end
+      if ne n on
+        st64 seen i4 n
+        v = call pad_get i 1
+        if ne w 0
+          call putc 74
+          call khex i 1
+          call putc 32
+          call khex v 16
+          call knl
+          b = and v 0xc0
+          if eq b 0xc0
+            done = 1
+          end
+        end
+      end
+    end
+    if ne done 0
+      break
+    end
+    sti
+    hlt
+  end
+endfn
+
