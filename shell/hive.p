@@ -28,7 +28,6 @@ const HV_F_OUT 8
 ; dark, accent, notifications, usage figures, less motion, VEGA, lock after, contrast, big text, night light, 24 hours, theme, by the clock
 const HV_SETS 0xbfe43
 const HV_MAGIC 0x3156484e
-const HV_FILE 69632
 ; the entries, 256 bytes each. Words: 0 flags, 1 2 stamp (time, device), 3 size, 4 5 contents, 6 to 11 came from, 12 inode here,
 ; 13 its version when last looked at, 14 length of the path, 15 (in HVN) the row + 1 it is wanted from; path from byte 128
 static HVX 65536
@@ -49,7 +48,7 @@ static HVE 256
 static HVNM 64
 static HVM 2048
 ; 0 last look at the folder, 1 to be saved, 2 last save, 3 folder, 4 5 sum, 6 sum is right, 7 whose turn, 8 9 sum as printed,
-; 10 11 result of hv_hash, 12 length of the folder's path, 13 loaded, 16 result of hv_dir, 17 look in progress went wrong
+; 10 11 result of hv_hash, 12 length of the folder's path, 13 loaded, 16 result of hv_dir, 18 count of the newest copy on the drive, 19 which
 static HVC 256
 static HVWK 70000
 
@@ -635,34 +634,126 @@ fn hv_say !hw
   outb 0xe9 125
 endfn
 
-; ---------------------------------------------------------------- kept on the drive: /hive
+; ---------------------------------------------------------------- kept on the drive: /etc/hive.a and /etc/hive.b
+; Two copies, written in turn, each over itself. The one being written may be cut short by a power cut or a full drive; the other
+; is then still whole, and the sum in each says which is. Writing over a file takes no new blocks, so a drive that has filled up
+; since still takes every change, and when the list grows it may use the room NeFS keeps back for what is in /etc (kernel/vfs.p).
+; Words: 0 magic, 1 a count that goes up with every save, 2 bytes in all, 3 sum of what follows; then the first 208 words of HVS,
+; the number of entries, and for each its words 0 to 14 and its path, filled up to whole words
+const HV_MAGIC2 0x3256484e
+
+; the path of copy k into HVA; its length
+fn hv_path k -> i64
+  p = static HVA
+  p.u64[0] = 0x7669682f6374652f
+  p.u64[1] = 0x612e65 + (k << 16)
+  ret 11
+endfn
+
+fn hv_fsum n -> i64
+  w = static HVWK
+  h = 0xcbf29ce484222325
+  i = 4
+  while i < n / 8
+    h = (h ^ w.u64[i]) * 0x100000001b3
+    h = h ^ (h >> 29)
+    i += 1
+  end
+  ret h
+endfn
+
+; copy k into HVWK: its count when it is whole, else 0
+fn hv_read k !hw -> i64
+  w = static HVWK
+  p = static HVA
+  n = hv_path(k)
+  w.u64[0] = 0
+  fd = vfs_open(p, n, 1)
+  if fd < 0
+    ret 0
+  end
+  g = vfs_read(fd, w, 69992)
+  cc = vfs_close(fd)
+  if g < 1704
+    ret 0
+  end
+  if w.u64[0] != HV_MAGIC2
+    ret 0
+  end
+  n = w.u64[2]
+  if n > g
+    ret 0
+  end
+  if n < 1704
+    ret 0
+  end
+  if n & 7 != 0
+    ret 0
+  end
+  if hv_fsum(n) != w.u64[3]
+    ret 0
+  end
+  if w.u64[1] == 0
+    ret 0
+  end
+  ret w.u64[1]
+endfn
+
 fn hv_load !hw
   w = static HVWK
   x = static HVX
   s = static HVS
   p = static HVA
-  d = static LKID
+  c = static HVC
+  ; the form of the first version, which nobody outside the tests had: its room is given back
   p.u64[0] = 0x657669682f
-  fd = vfs_open(p, 5, 1)
-  if fd >= 0
-    g = vfs_read(fd, w, HV_FILE)
-    cc = vfs_close(fd)
-    if g == HV_FILE
-      if w.u64[0] == HV_MAGIC
-        for i 0 512
-          s.u64[i] = w.u64[i]
-        end
-        for i 0 8192
-          x.u64[i] = w.u64[512 + i]
-        end
-        for i 0 HV_MAX
-          x.u64[i * 32 + 12] = 0
-          x.u64[i * 32 + 13] = 0
-          if x.u64[i * 32 + 14] > 127
-            x.u64[i * 32] = 0
-          end
-        end
+  cc = vfs_unlink(p, 5)
+  p.u64[0] = 0x6d742e657669682f
+  p.u64[1] = 0x70
+  cc = vfs_unlink(p, 9)
+  a = hv_read(0)
+  b = hv_read(1)
+  best = 0
+  if b > a
+    best = 1
+  end
+  c.u64[18] = hv_read(best)
+  c.u64[19] = best
+  if c.u64[18] != 0
+    for i 0 208
+      s.u64[i] = w.u64[4 + i]
+    end
+    cnt = w.u64[212]
+    pos = 213
+    lim = w.u64[2] / 8
+    j = 0
+    while cnt > 0
+      cnt -= 1
+      if pos + 15 > lim
+        break
       end
+      n = w.u64[pos + 14]
+      if n > 127
+        break
+      end
+      m = (n + 7) / 8
+      if pos + 15 + m > lim
+        break
+      end
+      if j < HV_MAX
+        for k 0 32
+          x.u64[j * 32 + k] = 0
+        end
+        for k 0 12
+          x.u64[j * 32 + k] = w.u64[pos + k]
+        end
+        x.u64[j * 32 + 14] = n
+        for k 0 n
+          x[j * 256 + 128 + k] = w[(pos + 15) * 8 + k]
+        end
+        j += 1
+      end
+      pos += 15 + m
     end
   end
   if s.u64[0] != HV_MAGIC
@@ -674,48 +765,73 @@ fn hv_load !hw
       s.u64[8 + 3 * k] = ss_get(k)
     end
   end
-  s.u64[2] = d.u64[4]
 endfn
 
-; 1 when it is on the drive. A second copy first, so that a full drive leaves the old one whole
+; 1 when it is on the drive: written over the older of the two copies
 fn hv_save -> i64 !hw
   w = static HVWK
   x = static HVX
   s = static HVS
   p = static HVA
-  t = static HVE
-  for i 0 512
-    w.u64[i] = s.u64[i]
+  c = static HVC
+  for i 0 208
+    w.u64[4 + i] = s.u64[i]
   end
-  for i 0 8192
-    w.u64[512 + i] = x.u64[i]
+  cnt = 0
+  pos = 213
+  for i 0 HV_MAX
+    if x.u64[i * 32] != 0
+      n = x.u64[i * 32 + 14]
+      m = (n + 7) / 8
+      for k 0 15
+        w.u64[pos + k] = x.u64[i * 32 + k]
+      end
+      w.u64[pos + 12] = 0
+      w.u64[pos + 13] = 0
+      for k 0 m
+        w.u64[pos + 15 + k] = 0
+      end
+      for k 0 n
+        w[(pos + 15) * 8 + k] = x[i * 256 + 128 + k]
+      end
+      pos += 15 + m
+      cnt += 1
+    end
   end
-  p.u64[0] = 0x6d742e657669682f
-  p.u64[1] = 0x70
-  fd = vfs_open(p, 9, 14)
+  w.u64[212] = cnt
+  tot = pos * 8
+  w.u64[0] = HV_MAGIC2
+  w.u64[1] = c.u64[18] + 1
+  w.u64[2] = tot
+  w.u64[3] = hv_fsum(tot)
+  k = 1 - c.u64[19]
+  n = hv_path(k)
+  fd = vfs_open(p, n, 6)
   if fd < 0
     ret 0
   end
-  g = vfs_write(fd, w, HV_FILE)
+  g = vfs_write(fd, w, tot)
   cc = vfs_close(fd)
-  if g != HV_FILE
-    cc = vfs_unlink(p, 9)
-    ret 0
-  end
-  t.u64[0] = 0x657669682f
-  rc = vfs_rename(p, 9, t, 5)
-  if rc != 0
-    ret 0
-  end
   cc = vfs_sync()
+  if g != tot
+    ret 0
+  end
+  c.u64[18] = c.u64[18] + 1
+  c.u64[19] = k
   ret 1
 endfn
 
 ; ---------------------------------------------------------------- taking over what another device has
 ; file node goes to the Recycle bin, where it can be put back
-fn hv_bin node
+fn hv_bin node !hw
   b = static ATB
   nm = static HVNM
+  ; the bin is a second place on the drive until the first is cleared. With no room for that the file would stay where it was
+  ; and be taken for new at the next start: then it is removed for good, which needs no room
+  if vfs_free_blocks() * 4096 < afs_size(node) + 16384
+    x = vfs_remove(node)
+    ret
+  end
   n = atext(AT_P_BIN)
   s = slice b 0 n
   bin = afs_resolve(1, s)
@@ -1822,11 +1938,15 @@ fn hv_tick !hw
       c.u64[2] = now
       c.u64[1] = 0
       g = hv_save()
+      ; the bell says what did not reach the drive (PSV, shell/persist.p)
+      sv = static PSV
       if g == 0
         c.u64[1] = 1
         q.u64[4] = q.u64[4] | HV_P_SAVE
+        sv.u64[6] = 1
       else
         q.u64[4] = q.u64[4] & (0 - 1 - HV_P_SAVE)
+        sv.u64[6] = 0
       end
       outb 0xe9 123
       outb 0xe9 118

@@ -44,8 +44,14 @@ it is kept.
 `devices` says so. Empty folders are not carried. About 60 KiB cross in each exchange and there is one or two of those a second,
 so this is for documents, not for films. A file is put in place only when all of it has arrived and is what was promised.
 More than six versions of one file passed on while a device was away can make that device keep its own old version beside the new one.
-The list of what is shared is the file `/hive` on the sealed drive, beside `/devices`; when the drive is full it cannot be written,
-`devices` says so, and it is written when there is room again.
+**A full drive.** The list of what is shared is kept on the sealed drive as two copies, `/etc/hive.a` and `/etc/hive.b`, written
+in turn, each over itself. Writing over a file takes no new blocks, so a drive that has filled up since still takes every change
+to the list; when the list has to grow it may use the room NeFS keeps back for the system's own files ([STORAGE.md](STORAGE.md)).
+A copy cut short by a power cut is found by its sum and the other one is used. Should neither take the change, the bell says that
+changes could not be saved and `devices` says which. A deletion taken over from another device normally moves the file to the
+Recycle bin; with no room on the drive for that second place, the file is removed for good, because a file left where it was
+would be taken for a new one at the next start and come back on every device. The shared files themselves are ordinary files:
+one that does not fit on a full drive is not saved, as the bell says.
 
 ## Revoking a device
 
@@ -117,6 +123,7 @@ and finds a damaged transfer between a person's own devices, and it is the conne
 others out.
 
 Tests: `tests/test_sharing.py`: two virtual machines on one cable that are changed while the cable is out, restarted, and one of them
-revoked; and a second implementation in Python that offers files, sends paths and contents that must be refused, and revokes.
+revoked; a second implementation in Python that offers files, sends paths and contents that must be refused, and revokes; and a
+drive filled to the last block, on which a deletion is taken over, the machine is switched off, and the file has not come back.
 `tests/test_devices.py`. It pairs with a second implementation written in Python (`tests/devices_peer.py`), which also cheats, and pairs two
 virtual machines on one cable.
