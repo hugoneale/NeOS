@@ -202,44 +202,60 @@ nothing else stops.
 | 120 | `dv_allow(i<8, i<2)` | looks, devices and chats |
 | 121 | `dv_send_look(i<8)` | looks, devices and chats |
 | 122 | `dv_send(i<8, s)` | looks, devices and chats |
-| 123 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
-| 124 | `dv_shared(i<8)`, only reads | looks, devices and chats |
-| 125 | `dv_share(i<8, i<2)` | looks, devices and chats |
-| 126 | `dv_revoke(i<8)` | looks, devices and chats |
-| 127 | `agc_count()` | agents |
-| 128 | `agc_name(i<16, o)` | agents |
-| 129 | `agc_title(i<16, o)` | agents |
-| 130 | `agc_steps(i<16)` | agents |
-| 131 | `agc_step(i<16, i<16, i<4)` | agents |
-| 132 | `agc_step_tool(i<16, i<16, o)` | agents |
-| 133 | `agc_active()` | agents |
-| 134 | `agc_state()` | agents |
-| 135 | `agc_cursor()` | agents |
-| 136 | `agc_step_state(i<16)` | agents |
-| 137 | `agc_start(i<16)` | agents |
-| 138 | `agc_ask(s)` | agents |
-| 139 | `agc_asked()` | agents |
-| 140 | `agc_best()` | agents |
-| 141 | `agc_second()` | agents |
-| 142 | `agc_pick1(i<17)` | agents |
-| 143 | `agc_stop()` | agents |
-| 144 | `agc_report(o, i, i)` | agents |
-| 145 | `agc_report_len()` | agents |
-| 146 | `agc_jobs()` | agents |
-| 147 | `agc_routed(i<2)` | agents |
-| 148 | `agc_model_calls()` | agents |
-| 149 | `agst_forget()` | agents |
-| 150 | `agst_state()` | agents |
-| 151 | `agst_kept()` | agents |
-| 152 | `agst_usage_tail(o, i)` | agents |
-| 153 | `d_tr_saved(n)` | change files |
-| 154 | `d_pc_read(i, o, i)` | none |
-| 155 | `d_pc_write(i, s, i)` | none |
-| 156 | `pcx_ask(n, n, i<2)` | the system's commands |
-| 157 | `pcx_result(o)` | the system's commands |
-| 158 | `pcx_bytes()` | the system's commands |
-| 159 | `xf_ask(i<3, n)` | the system's commands |
-| 160 | `xf_result()` | the system's commands |
+| 123 | `agx_id(i<5)`, only reads | agents or see the agents |
+| 124 | `agx_paused(i<5)`, only reads | agents or see the agents |
+| 125 | `agx_pend_tool()`, only reads | agents or see the agents |
+| 126 | `agx_led(i, i<8)`, only reads | agents or see the agents |
+| 127 | `agent_mood(i<5)`, only reads | agents or see the agents |
+| 128 | `agx_pause(i<5, i<2)` | agents |
+| 129 | `agx_pause_all(i<2)` | agents |
+| 130 | `vega_present()`, only reads | none |
+| 131 | `ch_count()`, only reads | looks, devices and chats |
+| 132 | `ch_file(i<24)`, only reads | looks, devices and chats |
+| 133 | `ch_is(i)`, only reads | looks, devices and chats |
+| 134 | `ch_who(i)`, only reads | looks, devices and chats |
+| 135 | `ch_busy()`, only reads | looks, devices and chats |
+| 136 | `ch_new(i<6)` | looks, devices and chats |
+| 137 | `ch_send(i, s)` | looks, devices and chats |
+| 138 | `ch_text(i, o)` | looks, devices and chats |
+| 139 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
+| 140 | `dv_shared(i<8)`, only reads | looks, devices and chats |
+| 141 | `dv_share(i<8, i<2)` | looks, devices and chats |
+| 142 | `dv_revoke(i<8)` | looks, devices and chats |
+| 143 | `agc_count()` | agents |
+| 144 | `agc_name(i<16, o)` | agents |
+| 145 | `agc_title(i<16, o)` | agents |
+| 146 | `agc_steps(i<16)` | agents |
+| 147 | `agc_step(i<16, i<16, i<4)` | agents |
+| 148 | `agc_step_tool(i<16, i<16, o)` | agents |
+| 149 | `agc_active()` | agents |
+| 150 | `agc_state()` | agents |
+| 151 | `agc_cursor()` | agents |
+| 152 | `agc_step_state(i<16)` | agents |
+| 153 | `agc_start(i<16)` | agents |
+| 154 | `agc_ask(s)` | agents |
+| 155 | `agc_asked()` | agents |
+| 156 | `agc_best()` | agents |
+| 157 | `agc_second()` | agents |
+| 158 | `agc_pick1(i<17)` | agents |
+| 159 | `agc_stop()` | agents |
+| 160 | `agc_report(o, i, i)` | agents |
+| 161 | `agc_report_len()` | agents |
+| 162 | `agc_jobs()` | agents |
+| 163 | `agc_routed(i<2)` | agents |
+| 164 | `agc_model_calls()` | agents |
+| 165 | `agst_forget()` | agents |
+| 166 | `agst_state()` | agents |
+| 167 | `agst_kept()` | agents |
+| 168 | `agst_usage_tail(o, i)` | agents |
+| 169 | `d_tr_saved(n)` | change files |
+| 170 | `d_pc_read(i, o, i)` | none |
+| 171 | `d_pc_write(i, s, i)` | none |
+| 172 | `pcx_ask(n, n, i<2)` | the system's commands |
+| 173 | `pcx_result(o)` | the system's commands |
+| 174 | `pcx_bytes()` | the system's commands |
+| 175 | `xf_ask(i<3, n)` | the system's commands |
+| 176 | `xf_result()` | the system's commands |
 
 ## The compiler inside NeOS
 

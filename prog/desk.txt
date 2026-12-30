@@ -147,6 +147,25 @@ dv_forget       dv_forget         nx     i<8                -> i
 dv_allow        dv_allow          nx     i<8 i<2            -> i
 dv_send_look    dv_send_look      nx     i<8                -> i
 dv_send         ud_dv_send        nx     i<8 s              -> i
+# the Hive panel's program (prog/hive.p). The agents: which is paused, the tool a waiting question is about, the record, an agent's
+# mood for its picture (seen with av too), and the switch for one agent or for all (ag). The conversations with VEGA and the agents
+# (nx): one is named by the number of its file, which the desktop checks against the conversations there are
+agx_id          agx_id            ag|av  i<5                => i
+agx_paused      agx_paused        ag|av  i<5                => i
+agx_pend_tool   agx_pend_tool     ag|av                     => i
+agx_led         ud_agx_led        ag|av  i i<8              => i
+agent_mood      agent_mood        ag|av  i<5                => i
+agx_pause       agx_pause         ag     i<5 i<2            -> v
+agx_pause_all   agx_pause_all     ag     i<2                -> v
+vega_present    vega_present      -                         => i
+ch_count        ch_count          nx                        => i
+ch_file         ch_file           nx     i<24               => i
+ch_is           ch_is             nx     i                  => i
+ch_who          ud_ch_who         nx     i                  => i
+ch_busy         ch_busy           nx                        => i
+ch_new          ud_ch_new         nx     i<6                -> i
+ch_send         ud_ch_send        nx     i s                -> i
+ch_text         ud_ch_text        nx     i o                -> i
 # sharing with a paired device (shell/hive.p): the folder Shared and the settings, how far the two are, and a lost device revoked
 dv_share_state  dv_share_state    nx     i<8                => i
 dv_shared       dv_shared         nx     i<8                => i

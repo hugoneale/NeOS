@@ -2,10 +2,11 @@
 """The system panels as programs outside the kernel, in the NeOS image (docs/PROGRAMS.md). Quick settings is opened and runs as a
 program of its own (prog/ctl.p): its switches and its slider change the settings of the whole desktop, a line of it opens Settings at
 the page it names, and when it is made to fault its place says so, the desktop goes on, and it opens again. Then Jepa and kernel
-(prog/jepa.p), Personalise (prog/pers.p), System Resources & Tasks (prog/res.p) and Devices (prog/dev.p): each starts as a program,
-does what it is for, and is made to fault and opened again. Devices is paired with a second device, which is the other
-implementation of the protocol in tests/devices_peer.py, by clicks in the panel alone.
-Run: tests/test_panels.py   (about 12 minutes; QEMU, numpy, Pillow and cryptography needed)"""
+(prog/jepa.p), Personalise (prog/pers.p), System Resources & Tasks (prog/res.p), Devices (prog/dev.p) and the Hive with its
+conversations (prog/hive.p): each starts as a program, does what it is for, and is made to fault and opened again. Devices is paired
+with a second device, which is the other implementation of the protocol in tests/devices_peer.py, by clicks in the panel alone. In
+the Hive the one switch stops the agents, a line goes to VEGA, and an agent does its job from its page.
+Run: tests/test_panels.py   (about 16 minutes; QEMU, numpy, Pillow and cryptography needed)"""
 import os, re, socket, struct, subprocess, sys, time
 import numpy as np
 from PIL import Image
@@ -237,6 +238,64 @@ try:
     check(fault(q, 'devices', 'dev'), 'made to fault it ends alone and opens again')
     ok, a = seen(q, 'panel-dev-8', lambda a: tone(a) < -15 and named(a) > 100)
     check(ok, 'and the paired device is still listed: the pairing is kept by the desktop, not by the program')
+
+    # ---- Hive: the agents and their one switch, a line to VEGA, an agent's job from its page, VEGA asked for by name, and a fault
+    HROWS = (slice(212, 544), slice(1462, 1890))                  # the five agents
+    HSW = (slice(128, 154), slice(1844, 1890))                    # the one switch
+    HTALK = (slice(250, 930), slice(1460, 1890))                  # a conversation
+    HJOB = (slice(210, 240), slice(1470, 1880))                   # an agent's job: a button in the accent colour
+    ink = lambda a, part: int((a[part].max(axis=2) < 110).sum())
+    hue = lambda a, part: float((a[part].max(axis=2) - a[part].min(axis=2)).mean())
+    home = lambda a: hue(a, HSW) > 50 and ink(a, HROWS) > 1800
+    halt = lambda a: float((a[190:246, 1470:1880, 0] - a[190:246, 1470:1880, 2]).mean())      # the amber notice that all is stopped
+    def listed(a, y0, y1):
+        # a line of the agents' record: who, a gap, and what was done. The sentence that nothing was done yet has no gap
+        return ink(a, (slice(y0, y1), slice(1567, 1890))) > 100 and ink(a, (slice(y0, y1), slice(1530, 1560))) == 0
+    def mine(a):
+        t = a[HTALK]; return int(((t[:, :, 2] - t[:, :, 1] > 8) & (t.min(axis=2) > 190)).sum())
+    def answer(a):
+        # dark pixels of what stands below the last line of mine in a conversation: the answer to it
+        t = a[HTALK]; m = ((t[:, :, 2] - t[:, :, 1] > 8) & (t.min(axis=2) > 190)).sum(axis=1)
+        rows = np.nonzero(m > 100)[0]
+        return 0 if len(rows) == 0 else int((t[rows[-1] + 4:].max(axis=2) < 110).sum())
+    q.terminal()
+    cmd(q, 'open hive', 6)
+    ok, a = seen(q, 'panel-hive-1', home)
+    check(started(q, 'hive') == 1 and ok and not listed(a, 582, 606),
+          'Hive runs as a program outside the kernel and lists the agents, read through the desktop')
+    still(q, 'panel-hive-1')
+    click(q, 1866, 141, 1)                                        # the one switch
+    ok, a = seen(q, 'panel-hive-2', lambda a: hue(a, HSW) < 20 and halt(a) > 15 and listed(a, 655, 680))
+    check(ok, 'the one switch, clicked in the panel, stops every agent, and the record kept by the desktop says who did it')
+    still(q, 'panel-hive-2')
+    click(q, 1866, 141, 1)
+    ok, a = seen(q, 'panel-hive-3', lambda a: home(a) and halt(a) < 8)
+    check(ok, 'and clicked again it lets them work again')
+    q.typ('hello hive'); q.press('ret', settle=1)
+    ok, a = seen(q, 'panel-hive-4', lambda a: mine(a) > 4000 and answer(a) > 400)
+    check(ok, 'a line typed in the panel goes to VEGA: its conversation opens with the line and the answer (%d, %d)' % (mine(a), answer(a)))
+    still(q, 'panel-hive-4')
+    click(q, 1482, 170, 1)                                        # back
+    ok, a = seen(q, 'panel-hive-5', home)
+    still(q, 'panel-hive-5')
+    click(q, 1675, 240, 1)                                        # the first agent
+    ok2, a = seen(q, 'panel-hive-5', lambda a: hue(a, HJOB) > 60 and mine(a) < 1000)
+    check(ok and ok2, 'back, and a click on an agent opens its page: its job, and what it may do on its own')
+    still(q, 'panel-hive-5')
+    click(q, 1676, 226, 1)                                        # its job
+    ok, a = seen(q, 'panel-hive-6', lambda a: mine(a) > 4000 and answer(a) > 200, t=60)
+    check(ok, 'its job, clicked there, is done by the agent: the words of the job and what it found stand in its conversation')
+    still(q, 'panel-hive-6')
+    click(q, 1482, 170, 1)
+    ok, a = seen(q, 'panel-hive-7', lambda a: home(a) and listed(a, 582, 606) and listed(a, 608, 632))
+    check(ok, 'and what it did is on the record, which the panel reads line by line through the desktop')
+    q.terminal()
+    cmd(q, 'open vega', 4)
+    ok, a = seen(q, 'panel-hive-8', lambda a: mine(a) > 4000 and answer(a) > 400 and hue(a, HJOB) < 30)
+    check(ok and started(q, 'hive') == 1, 'VEGA asked for by name: the desktop tells the running panel, and it shows the conversation with VEGA')
+    check(fault(q, 'hive', 'hive'), 'made to fault it ends alone and opens again')
+    ok, a = seen(q, 'panel-hive-9', lambda a: home(a) and listed(a, 582, 606))
+    check(ok, 'and the record is as it was: the agents and what they did belong to the desktop, not to the program')
 finally:
     open('build/panel-boot.log', 'w').write(q.dbg()); q.close()
 sys.exit(1 if fails else 0)

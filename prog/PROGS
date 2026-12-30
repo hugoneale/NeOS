@@ -29,5 +29,6 @@ jepa      A_JEPA  av           -   30  apps/settings.p apps/panels.p prog/panel.
 pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 res       A_RES   sy,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 dev       A_DEV   nx,op        -   15  apps/settings.p apps/panels.p prog/panel.p
+hive      A_HIVE  ag,nx,op     -   8   apps/settings.p apps/panels.p prog/panel.p
 agent - ab - 0 -
 pc - - - 0 -

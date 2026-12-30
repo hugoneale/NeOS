@@ -685,9 +685,8 @@ fn ud_dv_get r:i64 f:i64 -> i64
 endfn
 
 ; what was said with device r: the end of it, from a message's first line, as much as one answer holds
-fn ud_dev_talk r:i64 o:buf -> i64
-  b = static CHTX
-  n = dev_talk(r, b)
+; the end of the n bytes of a conversation in b, from a message's first line, as much as one answer holds
+fn ud_tail b:buf n:i64 o:buf -> i64
   room = imin(len(o), 4000)
   a = 0
   if n > room
@@ -708,9 +707,63 @@ fn ud_dev_talk r:i64 o:buf -> i64
   ret m
 endfn
 
+fn ud_dev_talk r:i64 o:buf -> i64
+  b = static CHTX
+  n = dev_talk(r, b)
+  ret ud_tail(b, n, o)
+endfn
+
 fn ud_dv_send r:i64 s:buf -> i64
   if len(s) > 200
     ret 0
   end
   ret dv_send(r, s)
+endfn
+
+; ---------------------------------------------------------------- the Hive panel's program (prog/hive.p)
+; an entry of the agents' record: only one that is there
+fn ud_agx_led k:i64 f:i64 -> i64
+  if k < 0
+    ret 0
+  end
+  if k >= agx_ledger()
+    ret 0
+  end
+  ret agx_led(k, f)
+endfn
+
+; a conversation is named by the number of its file, and only a number that is one of the conversations is taken
+fn ud_ch_who f:i64 -> i64
+  if ch_is(f) == 0
+    ret 0
+  end
+  ret ch_who(f)
+endfn
+
+; 3, as when another answer is still coming: nothing was sent
+fn ud_ch_send f:i64 s:buf -> i64
+  if ch_is(f) == 0
+    ret 3
+  end
+  if len(s) > 200
+    ret 3
+  end
+  ret ch_send(f, s)
+endfn
+
+; with VEGA (0) or with one of the agents there are
+fn ud_ch_new w:i64 -> i64
+  if w > agx_count()
+    ret 0
+  end
+  ret ch_new(w)
+endfn
+
+fn ud_ch_text f:i64 o:buf -> i64
+  if ch_is(f) == 0
+    ret 0
+  end
+  b = static CHTX
+  n = ch_text(f, b)
+  ret ud_tail(b, n, o)
 endfn

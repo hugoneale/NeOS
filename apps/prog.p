@@ -48,6 +48,7 @@ const UL_FACE 19
 const UL_GRAD 20
 const UL_CURVE 21
 const UL_ICRING 22
+const UL_AGENT 23
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -480,6 +481,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         if what == UL_FICON
           if icf(ax & 255, x + ex, y + ey, sq, c & 0xffffff) == 0
             ic(ax & 255, x + ex, y + ey, sq, (c >> 24) & 0xffffff)
+          end
+        end
+        ; an agent's moving picture (shell/ui.p), which the desktop has: which agent, and in which of its three moods
+        if what == UL_AGENT
+          if sq == AG_SIZE
+            agent_sprite(imin(ax & 15, 4), imin((ax >> 8) & 3, 2), x + ex, y + ey)
           end
         end
       end

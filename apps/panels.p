@@ -411,6 +411,8 @@ fn hive_show p:i64 who:i64 -> i64
   if p == 1
     hive_with(id, who)
   end
+  ; the panel as a program of its own keeps its page itself and is told (prog/hive.p)
+  ua_show(id, p | (who << 4))
   ret id
 endfn
 
@@ -2047,7 +2049,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   yy = y + pn_lead(win) + 14
   f = as_get(win, CH_F)
   if f != 0
-    if vfs_kind(f) != VKIND_FILE
+    if ch_is(f) == 0
       f = 0
       as_set(win, CH_F, 0)
     end
@@ -2112,7 +2114,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   b = static CHTX
   n = 0
   if f != 0
-    n = afs_read(f, 0, b, 8192)
+    n = ch_text(f, b)
   end
   low = iy - 12
   if ch_busy() == f
