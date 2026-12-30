@@ -1,4 +1,4 @@
-; pkg/fonts: the typefaces on this computer. On the left every family, written in itself; on the right the chosen one in four
+; pkg/fontbook: the typefaces on this computer. On the left every family, written in itself; on the right the chosen one in four
 ; styles and five sizes, with the user's own words if they type some. A .ttf file from the home folder can be added (it is copied
 ; to /home/neo/Fonts) and one that was added can be removed. The files that come with NeOS (/system/fonts) stay.
 ; The drawing of letters is type/tt.p. Every name starts with fnt_ or FNT_.

@@ -14,17 +14,17 @@
 ; back when its window closes. With six sheets taken, sheet_put answers 0 and the app draws with the desktop's fonts instead.
 ; On the processor the pictures are blended like the desktop's own letters; on the graphics card they go through the same atlas
 ; (GT_GLYPH), because the sheets lie in the same memory as the asset pack.
-const SH_N 6
-const SH_BYTES 1048576
+const SHEET_N 6
+const SHEET_BYTES 1048576
 ; for each sheet: the window that has it + 1, how far it is written
-static SHT 128
+static SHEETT 128
 ; what may be painted on now: left, top, right, bottom on the screen; right = 0: no limit but the window
-static SHC 64
+static SHEETC 64
 
 ; the sheet of window win, or -1
 fn sh_of win:i64 -> i64
-  t = static SHT
-  for i 0 SH_N
+  t = static SHEETT
+  for i 0 SHEET_N
     if t.u64[i * 2] == win + 1
       ret i
     end
@@ -34,12 +34,12 @@ endfn
 
 ; the sheet of window win, a free one if it has none yet; -1 when all are taken
 fn sh_take win:i64 -> i64
-  t = static SHT
+  t = static SHEETT
   i = sh_of(win)
   if i >= 0
     ret i
   end
-  for k 0 SH_N
+  for k 0 SHEET_N
     if t.u64[k * 2] == 0
       t.u64[k * 2] = win + 1
       t.u64[k * 2 + 1] = 0
@@ -51,7 +51,7 @@ endfn
 
 ; the window is closing: its sheet is free again, and what the card kept of it is forgotten
 fn sh_free win:i64
-  t = static SHT
+  t = static SHEETT
   i = sh_of(win)
   if i < 0
     ret
@@ -64,22 +64,22 @@ endfn
 ; copy s into the sheet of window win at off. 0 when it does not fit or no sheet is free
 fn sh_put win:i64 off:i64 s:buf -> i64
   a = static ASSETS
-  t = static SHT
+  t = static SHEETT
   n = len(s)
   if n == 0
     ret 0
   end
-  if off u> SH_BYTES
+  if off u> SHEET_BYTES
     ret 0
   end
-  if n u> SH_BYTES - off
+  if n u> SHEET_BYTES - off
     ret 0
   end
   i = sh_take(win)
   if i < 0
     ret 0
   end
-  base = ASSET_ROOM + i * SH_BYTES + off
+  base = ASSET_ROOM + i * SHEET_BYTES + off
   for k 0 n
     a[base + k] = s[k]
   end
@@ -95,7 +95,7 @@ fn sh_put win:i64 off:i64 s:buf -> i64
 endfn
 
 fn sh_clip x0:i64 y0:i64 x1:i64 y1:i64
-  c = static SHC
+  c = static SHEETC
   c.u64[0] = x0
   c.u64[1] = y0
   c.u64[2] = x1
@@ -103,11 +103,11 @@ fn sh_clip x0:i64 y0:i64 x1:i64 y1:i64
 endfn
 
 ; the picture at ofs in the asset memory (wh = width << 16 | height) with its top left corner at (x, y), in colour col:
-; only what lies inside the limits (SHC 4..7) is painted
+; only what lies inside the limits (SHEETC 4..7) is painted
 fn sh_blit ofs:i64 x:i64 y:i64 wh:i64 col:i64
   fb = static FB
   a = static ASSETS
-  c = static SHC
+  c = static SHEETC
   w = wh >> 16
   h = wh & 65535
   x0 = imax(x, c.u64[4])
@@ -150,8 +150,8 @@ endfn
 ; paint the pictures that recs names from the sheet of window win, the pen starting at x on the line y
 fn sh_run win:i64 x:i64 y:i64 col:i64 recs:buf32
   a = static ASSETS
-  t = static SHT
-  c = static SHC
+  t = static SHEETT
+  c = static SHEETC
   i = sh_of(win)
   if i < 0
     ret
@@ -173,7 +173,7 @@ fn sh_run win:i64 x:i64 y:i64 col:i64 recs:buf32
   c.u64[5] = y0
   c.u64[6] = x1
   c.u64[7] = y1
-  base = ASSET_ROOM + i * SH_BYTES
+  base = ASSET_ROOM + i * SHEET_BYTES
   top = t.u64[i * 2 + 1]
   n = len(recs) / 4
   pc = win * 128 + 127

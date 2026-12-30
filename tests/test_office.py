@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The office apps in the simulator (pkg/fonts, and the ones that follow), driven through the drawer, keys and clicks.
+"""The office apps in the simulator (pkg/fontbook, and the ones that follow), driven through the drawer, keys and clicks.
   python3 tests/test_office.py"""
 import os, subprocess, sys
 import numpy as np
@@ -30,7 +30,7 @@ def ink(pic, x, y, w, h):
     """how many pixels in the box are dark: letters on the pale window"""
     return int((pic[y:y + h, x:x + w].sum(axis=2) < 300).sum())
 
-# ---------------------------------------------------------------- Fonts (window 2, cells in pkg/fonts/fonts.p)
+# ---------------------------------------------------------------- Fonts (window 2, cells in pkg/fontbook/fonts.p)
 W = 2 * 128
 s = Sc().app('fonts').t(30).check(6, 2, 1).check(11, W + 10, 14).shot()
 s.key(203, 0, 2).key(203, 0, 2).check(11, W + 0, 2).key(201, 0, 2).check(11, W + 1, 1).shot()
