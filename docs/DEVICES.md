@@ -116,7 +116,7 @@ The contents' number is 128 bits worked out from the bytes (`hv_hash`). It is no
 and finds a damaged transfer between a person's own devices, and it is the connection's encryption, not this number, that keeps
 others out.
 
-Tests: `tests/test_hive.py`: two virtual machines on one cable that are changed while the cable is out, restarted, and one of them
+Tests: `tests/test_sharing.py`: two virtual machines on one cable that are changed while the cable is out, restarted, and one of them
 revoked; and a second implementation in Python that offers files, sends paths and contents that must be refused, and revokes.
 `tests/test_devices.py`. It pairs with a second implementation written in Python (`tests/devices_peer.py`), which also cheats, and pairs two
 virtual machines on one cable.

@@ -6,7 +6,7 @@ two:  two NeOS on one cable. Nothing moves while only one of them shares. Then f
       Then one revokes the other, and the revoked one gets nothing that is new.
 peer: one NeOS and a second implementation in Python (devices_peer.py). What it is told by a device it shares with is checked: a
       path that leads out of the folder, contents that are not what was promised. A device revoked by one it shares with is forgotten.
-Run: tests/test_hive.py [--built] [two|peer]   (about 15 minutes; QEMU, Pillow and cryptography needed)
+Run: tests/test_sharing.py [--built] [two|peer]   (about 15 minutes; QEMU, Pillow and cryptography needed)
      --reuse keeps the two paired drives in build/ and starts from them the next time, for working on the later steps"""
 import os, re, shutil, socket, struct, subprocess, sys, threading, time
 from PIL import Image
