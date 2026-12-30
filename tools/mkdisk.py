@@ -5,8 +5,11 @@
   32256 .. 32511      the kernel's function names (build/ksyms.bin, when the build made one): plain, not secret, used for
                       naming where a stop happened and for nothing else
   32784 .. 32911      Bedrock partition (read-only, hash checked)
-  32912 ..           the NeOS volume, 4096 sectors, encrypted in place on first boot"""
-import sys
+  32912 ..           the NeOS volume: 4096 sectors, encrypted in place on first boot, and then room that has never held anything;
+                     NeOS lets the volume grow into it when it first makes its file system (kernel/vol.p, vol_grow)
+usage: mkdisk.py [out [size]]    size: how large the volume is to be. `16` (the default): that many MiB. `room=1200`: what the
+                                 programs of this build take in /apps and 1200 KiB more, for a test that fills the drive"""
+import glob, os, sys
 sys.path.insert(0, __file__.rsplit('/', 2)[0] + '/tests')
 from nesecure_ref import NSEC, VOL_LBA, volume_plain
 ASSET_LBA, BR_LBA = 16, 32784
@@ -18,13 +21,21 @@ assert ASSET_LBA * 512 + len(assets) <= BR_LBA * 512 and BR_LBA * 512 + len(br) 
 img = bytearray(VOL_LBA * 512)
 img[ASSET_LBA * 512:ASSET_LBA * 512 + len(assets)] = assets
 img[BR_LBA * 512:BR_LBA * 512 + len(br)] = br
-import os
 if os.path.exists(d + '/ksyms.bin'):
     ks = open(d + '/ksyms.bin', 'rb').read()
     assert len(ks) <= 256 * 512
     img[32256 * 512:32256 * 512 + len(ks)] = ks
+size = sys.argv[2] if len(sys.argv) > 2 else '16'
+if size.startswith('room='):
+    # each program file takes whole blocks of 4 KiB, and one more for what the file system keeps about it
+    progs = sum((os.path.getsize(p) + 4095) // 4096 * 4096 + 4096 for p in glob.glob(d + '/prog/*.bin'))
+    vol = (progs + int(size[5:]) * 1024) // 512
+else:
+    vol = int(size) * 2048
+vol = max(vol, NSEC) // 8 * 8
 with open(out, 'wb') as f:
     f.write(img)
     for s in range(1, NSEC + 1):
         f.write(volume_plain(s))
+    f.truncate((VOL_LBA + vol) * 512)      # the rest reads as zeros and takes no room on the host until it is written
 print('wrote', out)
