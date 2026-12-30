@@ -40,6 +40,24 @@ def image():
         q.typ(acc); q.press('ret', settle=1)
         for _ in range(4): q.press('ret', settle=1)
         q.sign_in(acc)
+        if '--only' not in sys.argv or 'due' in sys.argv[sys.argv.index('--only') + 1].split(','):
+            # a reminder two minutes from now by the machine's clock (the host's, in UTC), written from the Terminal with Reminders
+            # closed: when its minute comes the bell in the top bar gets its mark (shell/due.p)
+            import datetime
+            def typed(text):
+                for part in text.split('|'):
+                    q.typ(part); q.press('shift', 'backslash')
+                q.press('backspace')
+            q.terminal()
+            due = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=2)
+            q.typ('echo '); typed(due.strftime('0|%Y-%m-%d|%H:%M|-|0|x|Tea with Ada')); q.typ(' > Documents/Reminders.txt'); q.press('ret', settle=2)
+            a = shot(q, 'everyday-due-0')
+            wait = (due.replace(second=0, microsecond=0) - datetime.datetime.now(datetime.UTC).replace(tzinfo=None)).total_seconds() + 30
+            time.sleep(max(wait, 0))
+            b = shot(q, 'everyday-due')
+            os.remove('build/everyday-due-0.png')
+            bell = (slice(10, 60), slice(1800, 1860))
+            check(q.alive() and abs(a[bell] - b[bell]).sum() > 500, 'due: a reminder whose minute comes with Reminders closed marks the bell in the booted system')
         # what is typed into each once it is open: the picture must change, and the desktop must still be there
         for name, opened, keys in [('stickies', 'sticky', 'Milk'), ('reminders', 'reminders', 'Call home'), ('contacts', 'contacts', 'Ada'),
                                    ('dictionary', 'dictionary', 'app'), ('clock', 'clock', ' '), ('calc', 'calculator', '12x3'),
@@ -159,6 +177,24 @@ sim('Clock: an alarm rings in its minute, is put off five minutes and rings agai
 s = Sc().clock(859).app('reminders').t(10).typ('Milk').key(13).click(676, 650).click(929, 650).t(4).check(11, W + 9, 0).clock(900).t(20).check(11, W + 9, 1)
 s.click(995, 227).check(11, W + 9, 0)
 sim('Reminders: it says so when something is due in this minute', s)
+
+# ---- due while the app is closed (shell/due.p): the desktop reads the two files once a minute and puts what is due in the bell ----
+# The bell is at (1828, 35); its first note at (1720, 155). Calendar or the Terminal is window 2, what the note opens is window 3.
+def later(s, hhmm): s.c += ['C %d' % hhmm] + ['T'] * 310; return s
+s = Sc().app('calen').t(10).click(837, 671, 2).typ('09:45 Tea with Ada').key(13).t(4)
+s.click(1828, 35, 3).click(1720, 155, 3).check(6, 3, 0)                       # not yet due: the bell is empty
+later(s, 945).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 1)           # due, Reminders closed: the note opens Reminders
+s.click(1828, 35, 3).click(1720, 155, 3).check(6, 4, 0)                       # and it has left the bell
+sim('Due: a reminder whose time comes while Reminders is closed stands in the bell and opens Reminders', s)
+s = Sc().app('term').t(8).typ('echo alarm|07:30|1|d|Wake up > Documents/Clock.txt', 0).key(13, 0, 3)
+later(s, 730).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 1)
+sim('Due: an alarm of the Clock file rings while the Clock is closed, and its note opens the Clock', s)
+s = Sc().app('term').t(8)
+for c in ['echo 0|2026-12-23|09:4 > Documents/Reminders.txt', 'echo alarm|07:3 >> Documents/Clock.txt', 'echo alarm|25:99|1|d| >> Documents/Clock.txt',
+          'echo 0|2026-12-23|09:45|-|0|x >> Documents/Reminders.txt', 'echo 0|2026-19-99|09:45|-|0|x|no such day >> Documents/Reminders.txt']:
+    s.typ(c, 0).key(13, 0, 3)
+later(s, 945).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 0)
+sim('Due: lines that are cut short or make no sense are passed over without a fault', s)
 
 print('everyday: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
 sys.exit(1 if fails else 0)
