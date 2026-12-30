@@ -55,6 +55,18 @@ try:
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
     q.terminal()
+    # Photos first: its small pictures are worked out in the program and shown from the desktop's sheet
+    cmd(q, 'open photos', 8)
+    check(q.count(prog_mark('photos')) == 1, 'Photos runs as a program outside the kernel')
+    t0 = time.time(); n = 0
+    while time.time() - t0 < 240:
+        p = shot(q, 'pictures-0')
+        n = int(((p[..., 0] == 255) & (p[..., 1] == 224) & (p[..., 2] == 0)).sum())       # the yellow of the test bars, in two files
+        if n > 1500: break
+        time.sleep(6)
+    check(n > 1500, 'the small pictures of the Pictures folder show (%d yellow pixels after %d s)' % (n, time.time() - t0))
+    at(q, 1500, 800); button(q, True); button(q, False); time.sleep(2)
+    cmd(q, 'kill 3', 6)
     cmd(q, 'open paint', 8)
     check(q.count(prog_mark('paint')) == 1, 'Paint runs as a program outside the kernel')
     # a slow machine needs a while to hand the program its memory and to take the first canvas over
