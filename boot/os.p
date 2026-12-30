@@ -452,15 +452,6 @@ fn os_store_dev -> i64 !hw
         size = call blk_sectors d
       end
     else
-      ; a drive without a partition table (tools/mkdisk.py) is as large as it says it is, so that the volume can take all of it
-      if eq ps 0
-        if eq md 1
-          t = call pio_sectors
-          if ugt t size
-            size = t
-          end
-        end
-      end
       ; ATA PIO addresses 28 bits
       top = sub 0x0fffffff base
       if ugt size top

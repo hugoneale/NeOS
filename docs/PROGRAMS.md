@@ -4,7 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Eleven apps run this way: Calculator, Audio Mixer, Disk Utility, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer,
+Twelve apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer,
 Settings and Program Check ([WINAPPS.md](WINAPPS.md)). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: the Terminal, the browser, VEGA's
 chat and the system panels (Hive, resources, devices, personalise, control). They are next; the Terminal is the largest, because most
 of its commands are the desktop's own.
@@ -18,6 +18,9 @@ other windows) by drawing-list entries and calls to the desktop, then `prog/rt.p
 `app_click`, `app_draw`, and if it wants them `app_tick`, `app_open`, `app_may_close`, `app_leave`, `app_unsaved`). Where two files
 define the same name the last one wins (`tools/prog_pick.py`). `tools/build_progs.sh` compiles it with `target user`; the image carries
 all programs packed and writes them to `/apps` at start-up when a file differs.
+
+The strings of `apps/strings.txt` keep their numbers in every program, but a program carries only the text of the groups its sources name (a group
+is what stands before the first `_` or the number at the end), so count from one string to another only within a group.
 
 The simulator and the installer still build the apps into one program, from the same sources.
 
@@ -70,8 +73,8 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
 | 5 | `d_gget(i<64)` | none |
-| 6 | `app_name(i<20, o)` | none |
-| 7 | `d_vn_part(i<2048, o)` | read files |
+| 6 | `app_name(i<21, o)` | none |
+| 7 | `d_vn_part(i<2148, o)` | read files |
 | 8 | `d_vset(n, i, i)` | change files |
 | 9 | `vfs_make(n, s, i)` | change files |
 | 10 | `d_afs_read(n, i, o, i)` | read files |
@@ -87,12 +90,12 @@ The desktop answers requests in bursts: while a program keeps asking it is answe
 | 20 | `vfs_copy(n, n, s)` | change files |
 | 21 | `d_wget(i<16, i<16)` | system |
 | 22 | `d_wm_close(i<16)` | system |
-| 23 | `wm_find(i<20)` | open apps |
-| 24 | `wm_open(i<20)` | open apps |
+| 23 | `wm_find(i<21)` | open apps |
+| 24 | `wm_open(i<21)` | open apps |
 | 25 | `wm_raise(i<16)` | open apps |
 | 26 | `wm_restore(i<16)` | open apps |
-| 27 | `app_open_file(i<20, n)` | open apps |
-| 28 | `launch(i<20)` | open apps |
+| 27 | `app_open_file(i<21, n)` | open apps |
+| 28 | `launch(i<21)` | open apps |
 | 29 | `d_clip_set(i<16384, s)` | none |
 | 30 | `d_clip_get(i<16384, o)` | none |
 | 31 | `d_as_peek(i<16, i<128)` | system |

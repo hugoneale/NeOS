@@ -91,11 +91,14 @@ try:
     print('changed on the screen: %d' % abs(e - e0).sum())
     check(abs(e - e0).sum() > 100000, 'the report is there after a restart')
     # more of the apps that are programs now: each start is one more u1 on the debug console
-    names = ('mixer', 'calendar', 'notes', 'files', 'settings', 'program')
+    names = ('mixer', 'calendar', 'notes', 'files', 'settings', 'studio', 'program')
     for n in names:
         q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+        # the desktop holds fifteen windows: before the last program, the first of these Terminals is closed
+        if n == names[-1]: cmd(q, 'kill 3', 2)
         cmd(q, 'open ' + n, 8)
-    check(q.count('u1') == len(names) and q.alive(), 'Audio Mixer, Calendar, Notes, Files, Settings and Program Check each start as a program of their own')
+        shot(q, 'prog-' + n)
+    check(q.count('u1') == len(names) and q.alive(), 'Audio Mixer, Calendar, Notes, Files, Settings, P-Type Studio and Program Check each start as a program of their own')
     shot(q, 'prog-8')
 finally:
     open('build/prog-boot2.log', 'w').write(q.dbg()); q.close()

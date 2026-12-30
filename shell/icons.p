@@ -1025,6 +1025,20 @@ fn icf_more a:i64 pale:i64 -> i64
     fi_box(4, 66, 92, 78, 5)
     ret 1
   end
+  if a == 77
+    ; P-Type Studio: one block that leads to two
+    fi_pen(7, 0x3a9268)
+    fi_l(34, 48, 50, 48)
+    fi_l(50, 24, 50, 72)
+    fi_l(50, 24, 64, 24)
+    fi_l(50, 72, 64, 72)
+    fi_pen(1, 0x3a9268)
+    fi_box(8, 32, 40, 64, 8)
+    fi_pen(1, 0x57b88a)
+    fi_box(60, 10, 88, 38, 8)
+    fi_box(60, 58, 88, 86, 8)
+    ret 1
+  end
   if a == 73
     fi_pen(5, 0xcb5663)
     fi_arc(48, 48, (13 << 8) | 13, 1024)

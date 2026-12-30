@@ -24,7 +24,8 @@ APP16|Notes
 APP17|Calendar
 APP18|Audio Mixer
 APP19|Disk Utility
-APP20|Program Check
+APP20|P-Type Studio
+APP21|Program Check
 FILE|File
 EDIT|Edit
 VIEW|View
