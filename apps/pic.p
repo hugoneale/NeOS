@@ -22,6 +22,12 @@ static PIXT 4096
 ; 0: the pixel of the sheet pic_end writes its picture from; 1 to 6: a picture worked out in lots of rows (pic_window)
 static PIXG 64
 
+; 1 when the sheet has its memory. Asked before anything is written into it; in the simulator and in a program it always has. The
+; image takes the memory here, at the first picture (shell/picmem.p, put in place of this one by tools/picmem.py)
+fn pix_room -> i64
+  ret 1
+endfn
+
 fn pix_g sl:i64 k:i64 -> i64
   t = static PIXT
   ret t.u64[(sl & 63) * 8 + k]
@@ -120,6 +126,9 @@ fn pxa_alloc who:i64 w:i64 h:i64 -> i64
     ret 0
   end
   if h > PIX_H
+    ret 0
+  end
+  if pix_room() == 0
     ret 0
   end
   t = static PIXT
@@ -473,6 +482,9 @@ fn pic_put x:i64 y:i64 c:i64
 endfn
 
 fn pic_end
+  if pix_room() == 0
+    ret
+  end
   q = static PACC
   im = static VIMG
   pg = static PIXG

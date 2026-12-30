@@ -27,8 +27,6 @@ const I_PX 16
 const I_PY 17
 const I_PZ 18
 static VTMP 64
-; the picture while it is being turned
-static VTR 1228800
 static VNM 128
 
 fn view_init win:i64
@@ -159,6 +157,9 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
     ret
   end
   if y1 <= y0
+    ret
+  end
+  if pix_room() == 0
     ret
   end
   ax = pix_at(sl) % PIX_W
@@ -419,13 +420,17 @@ endfn
 
 ; a quarter turn: d 1 to the right, -1 to the left. A picture that is then taller than the Viewer's place is made smaller to fit
 fn view_turn win:i64 d:i64
+  if pix_room() == 0
+    ret
+  end
   w = as_get(win, I_W)
   h = as_get(win, I_H)
   if w * h == 0
     ret
   end
   im = static VIMG
-  t = static VTR
+  ; the picture as it was lies in the decoder's sums meanwhile: they are free between two pictures
+  t = static PACC
   for y 0 h
     for x 0 w
       t.u32[y * w + x] = im.u32[y * PIX_W + x]
@@ -457,6 +462,9 @@ endfn
 
 ; keep only the box that was pulled
 fn view_crop win:i64
+  if pix_room() == 0
+    ret
+  end
   if as_get(win, I_SEL) == 0
     as_set(win, I_MSG, 3)
     ret
@@ -488,6 +496,9 @@ endfn
 
 ; the picture as it is now into a new PNG file beside the one it came from: "name edited.png", "name edited 2.png" ...
 fn view_save win:i64
+  if pix_room() == 0
+    ret
+  end
   ino = as_get(win, I_INO)
   if ino == 0
     ret

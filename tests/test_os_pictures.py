@@ -65,6 +65,26 @@ try:
         if n > 1500: break
         time.sleep(6)
     check(n > 1500, 'the small pictures of the Pictures folder show (%d yellow pixels after %d s)' % (n, time.time() - t0))
+    # the second picture as the desktop's background, asked for by the program, and the theme's own again
+    edge = lambda a: float(a[150:900, 0:6].mean())
+    e0 = edge(shot(q, 'pictures-w0'))
+    q.press('right', settle=2); q.press('ret', settle=1)
+    # until the picture is shown large the button at that place is another one
+    for _ in range(15):
+        time.sleep(4); a = shot(q, 'pictures-w0b')
+        if ((a[..., 0] > 200) & (a[..., 1] < 120) & (a[..., 2] > 60) & (a[..., 2] < 140)).sum() > 100000: break
+    at(q, 1112, 212); button(q, True); button(q, False)
+    e1 = e0
+    for _ in range(10):
+        time.sleep(6); e1 = edge(shot(q, 'pictures-w1'))
+        if e1 > e0 + 60: break
+    check(e1 > e0 + 60, 'Photos makes a picture the desktop\'s background (the screen\'s edge went from %.0f to %.0f)' % (e0, e1))
+    at(q, 1112, 212); button(q, True); button(q, False)
+    e2 = e1
+    for _ in range(10):
+        time.sleep(6); e2 = edge(shot(q, 'pictures-w2'))
+        if abs(e2 - e0) < 30: break
+    check(abs(e2 - e0) < 30, 'and gives the theme\'s background back (%.0f)' % e2)
     at(q, 1500, 800); button(q, True); button(q, False); time.sleep(2)
     cmd(q, 'kill 3', 6)
     cmd(q, 'open paint', 8)
@@ -114,6 +134,16 @@ try:
         q.key('ctrl', 's'); time.sleep(25)
         shot(q, 'pictures-6')
         check(q.count(prog_mark('viewer')) == 1 and 'stopped' not in q.dbg()[-400:], 'Save a copy leaves the Viewer running')
+        # Print Screen: the desktop keeps the screen as a PNG, and the Viewer's Next finds nothing new in Pictures itself
+        q.key('print')
+        time.sleep(60)
+        at(q, 1500, 700); button(q, True); button(q, False); time.sleep(2)
+        cmd(q, 'view Pictures/Screenshots/Screenshot.png', 10)
+        dark = 255.0
+        for _ in range(20):
+            time.sleep(6); e = shot(q, 'pictures-7'); dark = float(e[250:695, 220:1140].mean())
+            if dark < 150: break
+        check(dark < 150, 'Print Screen saved the screen as a PNG and the Viewer shows it (brightness of the picture %.0f)' % dark)
     check(q.alive(), 'the desktop is still up')
 finally:
     open('build/pictures-boot.log', 'w').write(q.dbg()); q.close()

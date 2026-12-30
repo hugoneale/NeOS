@@ -102,6 +102,20 @@ A picture file is averaged down to 640 x 480. A program that reads picture files
 (8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
 in the simulator, `tests/test_os_pictures.py` in the booted system.
 
+**Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
+("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
+screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
+seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
+With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
+
+**A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
+(a program needs the right to read files, and the file must lie in what it was given). The desktop (`shell/wallpic.p`) shows the
+part of the picture with the screen's shape, from its middle, at the screen's size: larger pictures are averaged down, in several
+passes over the file so that the full 1920 x 1080 is kept, smaller ones are enlarged smoothly. It is worked out once into the
+memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
+the theme. A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
+`tests/test_shot.py` drives both in the simulator.
+
 **The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
 The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.
 Elsewhere `hit >> 12` is 0, as before.
@@ -168,7 +182,7 @@ holds 42 MB, then moves, renames and removes, checking the drive with the indepe
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
 | **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
-| **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint | Missing: by date, search, favourites, editing in place, pictures from other folders |
+| **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint; Wallpaper makes the picture the desktop's background, and pressed again gives the theme's back | Missing: by date, search, favourites, editing in place, pictures from other folders |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
 
 ## Settings the shell reads

@@ -205,7 +205,8 @@ endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
 ; stored: a line goes when its cause is gone
-const NOTE_N 8
+; 7 the snapshot's line and 8 something is due: they come with other work
+const NOTE_N 10
 fn note_kind k:i64 -> i64
   if k == 0
     if agx_pending() != 0
@@ -254,7 +255,7 @@ fn note_kind k:i64 -> i64
     end
   end
   ; a screenshot was just saved, or could not be (shell/shot.p)
-  if k == 7
+  if k == 9
     if shot_note() != 0
       ret 1
     end
@@ -283,7 +284,7 @@ fn note_h k:i64 -> i64
 endfn
 fn note_open k:i64
   gset(G_MENU, 0)
-  if k == 7
+  if k == 9
     shot_show()
     ret
   end
@@ -349,7 +350,7 @@ fn desk_notes
       ch = note_h(k)
       pn_card(x + 10, yy, 340, ch, hu)
       tx = AT_NT_0 + k
-      if k == 7
+      if k == 9
         tx = shot_text()
       end
       dk(F_SMALL, x + 24, yy + 15, tx, th_ink())

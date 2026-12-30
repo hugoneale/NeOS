@@ -171,6 +171,8 @@ nothing else stops.
 | 83 | `d_pix_put(i<64, i, s)` | show a picture |
 | 84 | `d_pix_free(i<64)` | show a picture |
 | 85 | `d_pix_box(i<64, i, i<2049, s)` | show a picture |
+| 86 | `wall_set(n)` | read files |
+| 87 | `wall_off()` | read files |
 
 ## Messages between programs
 
