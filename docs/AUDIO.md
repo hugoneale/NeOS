@@ -32,6 +32,25 @@ Any source rate works (linear interpolation to the device rate). The mixer is po
 nothing calls `mix_poll` for more than about 140 ms the hardware overtakes the writer, the mixer skips ahead and counts an
 underrun (`mix_get 8`). Interrupt-driven refill comes with the multi-core and user-space work.
 
+## Sound from programs
+
+A program that was given the right (`sn`, which lets it link to `/run/sound`) plays sound of its own through the sound service:
+one stream for each link, 16 bits, one or two channels, 4000 to 192000 frames a second. Requests are five words, answers four
+(`svc/sound.p` has the list):
+
+```
+6 play(rate, ch)   open the stream; the answer says how many frames the service keeps for it (about 1.4 s at 44.1 kHz)
+7 state()          frames taken, frames heard, frames it takes now, times it ran dry
+8 set(what, v)     0 volume 0..256, 1 pause / go on, 2 forget what has not been heard, 3 close
+9 + frames         not answered: the word 9 and up to 248 bytes of sound. Send what state() said fits; the rest is dropped
+```
+
+The service never waits for a program: a stream that gets nothing plays silence, and the next frames are heard at once (the first
+twentieth of a second is gathered before it starts, so that a slow start does not stutter). `frames sent - taken + heard` is the
+frame in the air now, which is what a player shows as its place and what a film player times its pictures by. The card's volume,
+mute and "quiet" stay the desktop's: a program that asks gets -13. `tests/test_pcm.py` plays three seconds from a program in ring 3
+on both cards and finds every sample in the recording, bit for bit.
+
 ## Boot chime
 
 `audio_boot` runs right after the timer tests: it brings audio up, starts the chime without waiting, and does nothing when
@@ -41,7 +60,7 @@ QEMU: `-audiodev pa,id=a0 -device intel-hda -device hda-output,audiodev=a0` or `
 
 ## Limits
 
-- One output stream, stereo 16-bit; no capture, no HDMI/DisplayPort codecs, no jack detection (the first output pin that is
+- One output stream to the card, stereo 16-bit (programs' streams are mixed into it); no capture, no HDMI/DisplayPort codecs, no jack detection (the first output pin that is
   not marked unconnected is used; headphone pins get the headphone enable bit).
 - The ring position comes from LPIB (HDA) or CIV/PICB (AC'97), which real chips report with some jitter; the 140 ms lead covers it.
 - Not tried on real hardware yet.
