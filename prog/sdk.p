@@ -366,6 +366,11 @@ fn afs_put i:i64 src:buf n:i64 -> i64
   ret r
 endfn
 
+; wait a moment (one hundredth of a second) for something the desktop is doing
+fn stick_nap !os
+  r = syscall 3 1
+endfn
+
 ; ---------------------------------------------------------------- the program's copy of its part of the file tree
 ; apps/vfs.p looks names, sizes and folders up in VN as it does in the desktop; here VN is a copy, fetched again whenever the desktop
 ; says the files have changed. The contents stay with the desktop (VD is not here).

@@ -1045,6 +1045,21 @@ fn icf_more a:i64 pale:i64 -> i64
     end
     ret 1
   end
+  if a == 80
+    ; a USB stick: the metal plug with its two holes, and the body
+    fi_pen(1, 0xa9b4bf)
+    fi_box(32, 8, 64, 36, 4)
+    fi_pen(1, 0x5d6975)
+    fi_box(39, 16, 45, 24, 1)
+    fi_box(51, 16, 57, 24, 1)
+    fi_pen(1, 0x6b7887)
+    fi_box(22, 32, 74, 90, 9)
+    fi_pen(1, 0x93a1b0)
+    fi_box(28, 38, 68, 84, 5)
+    fi_pen(4, 0x5dbf8a)
+    fi_l(42, 76, 54, 76)
+    ret 1
+  end
   ret 0
 endfn
 ; a sheet with its top right corner folded: edge, sheet and fold colours

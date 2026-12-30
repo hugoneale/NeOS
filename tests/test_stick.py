@@ -357,5 +357,82 @@ for src in ('fat12', 'fat16', 'fat32', 'fat16-gpt', 'exfat', 'exfat-mbr'):
         ended += ok; opened += lines[:1] not in ([], ['V 0'])
     check(ended == N, '%s: %d images with bytes changed at random, the reader ended by itself on %d (%d still opened as a volume)' % (src, N, ended, opened))
 
+
+# ---------------------------------------------------------------- the app, in the simulator
+# the same files, chosen and copied with the keys: what is in the home folder afterwards is what was on the stick
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from shotlib import Sc
+import shot
+subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
+STICK = '/tmp/neos-sim.stick'
+LATIN = 'AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo-ouuuuyty'
+def plain(name):
+    out = ''
+    for ch in cut(name):
+        u = ord(ch)
+        out += ch if 32 <= u < 127 else LATIN[u - 0xc0] if 0xc0 <= u < 0x100 else '-' if 0x2010 <= u <= 0x2015 else '_'
+    return out
+def saved(name):
+    """the name a file gets in NeOS: 31 letters at most, its ending kept"""
+    n = plain(name)
+    if len(n) <= 31: return n
+    at = next((len(n) - k for k in range(1, 9) if n[len(n) - k] == '.'), len(n))
+    return n[:31 - (len(n) - at)] + n[at:]
+def copied(t, into):
+    out = set()
+    for l in expected(t):
+        what, rest = l[0], l[2:]
+        path, tail = (rest, '') if what == 'D' else (rest.rsplit(' ', 2)[0], ' ' + ' '.join(rest.rsplit(' ', 2)[1:]))
+        out.add('%s /home/neo/%s/%s%s' % (what, into, '/'.join(saved(p) for p in path[1:].split('/')), tail))
+    return out
+def sim(sc, img):
+    if os.path.exists(STICK): os.remove(STICK)
+    if img: shutil.copy(img, STICK)
+    data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + sc.c) + '\n').encode()
+    p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
+    if os.path.exists(STICK): os.remove(STICK)
+    err = p.stderr.decode('utf-8', 'replace').splitlines()
+    tree = [l for l in err if l[:7] in ('D /home', 'F /home')]
+    return p.returncode, tree, [l for l in err if l not in tree]
+def cell(s, k, v): return s.check(11, 2 * 128 + k, v)
+app = lambda: Sc().app('usb').t(20)
+PHASE, NSEL, DEST, NOTE, OK, HAD, BAD, LEFT = 0, 5, 6, 7, 8, 9, 10, 11
+def x(s): s.c.append('I'); return s
+rc, tree0, err = sim(x(app()), None)
+check(rc == 0 and tree0, 'the app opens without a stick, and says to plug one in' + ('' if rc == 0 else ': %s' % err[-2:]))
+tree0 = set(tree0)
+for name in ('fat12', 'fat16', 'exfat', 'exfat-mbr'):
+    img, t, kind = IMGS[name]
+    nf = sum(v is not None for v in t.values())
+    # Ctrl+A chooses all, 5 is Downloads, Ctrl+C copies
+    s = app(); cell(s, PHASE, 1).key(97, 4).key(53).key(99, 4).t(120)
+    cell(cell(cell(cell(cell(s, PHASE, 1), NOTE, 1), OK, nf), BAD, 0), LEFT, 0)
+    rc, tree, err = sim(x(s), img)
+    got, want = set(tree) - tree0, copied(t, 'Downloads')
+    check(rc == 0 and got == want, '%s: all chosen and copied to Downloads: %d folders and files, every byte right' % (name, len(want))
+          + ('' if rc == 0 and got == want else ': %s missing %s extra %s' % (err[-2:], sorted(want - got)[:3], sorted(got - want)[:3])))
+img, t, kind = IMGS['exfat-mbr']
+plainn = sum(v is not None and all(plain(p) == saved(p) == p for p in k.split('/')[-1:]) for k, v in t.items()); nf = sum(v is not None for v in t.values())
+s = app().key(97, 4).key(53).key(99, 4).t(120).key(97, 4).key(99, 4).t(120)
+cell(cell(cell(s, NOTE, 1), HAD, plainn), OK, nf - plainn)
+rc, tree, err = sim(x(s), img)
+check(rc == 0, 'copied a second time: the %d files that are there already are not copied again, the %d whose names had to change are kept beside the first' % (plainn, nf - plainn) + ('' if rc == 0 else ': %s' % err[-2:]))
+check(copied(t, 'Downloads') <= set(tree), 'and nothing that was there was replaced')
+# the folder photos: third in the list; Enter opens it, Backspace goes up again
+s = app().key(203).key(203); cell(s, 3, 2).key(13); cell(s, 21, 1).key(8); cell(s, 21, 0)
+rc, tree, err = sim(s, img); check(rc == 0, 'arrows move, Enter opens a folder, Backspace goes up' + ('' if rc == 0 else ': %s' % err[-2:]))
+# the first file chosen says where to: the picture in photos goes to Pictures
+s = app().key(203).key(203).key(13).key(203).key(32); cell(cell(s, NSEL, 1), DEST, 1).key(99, 4).t(30); cell(s, OK, 1)
+rc, tree, err = sim(x(s), img); got = set(tree) - tree0
+check(rc == 0 and got == {'F /home/neo/Pictures/IMG_0001.JPG %d %s' % (len(t['photos/IMG_0001.JPG']), fnv(t['photos/IMG_0001.JPG']))}, 'a picture is offered Pictures, and goes there' + ('' if rc == 0 else ': %s' % err[-2:]))
+s = app(); s.c.append('V 110 1'); s.t(30); cell(s, PHASE, 0); s.c.append('V 110 0'); s.t(30); cell(s, PHASE, 1)
+rc, tree, err = sim(s, img); check(rc == 0, 'a stick pulled out is gone from the window, and is shown again when it is back' + ('' if rc == 0 else ': %s' % err[-2:]))
+rc, tree, err = sim(cell(app(), PHASE, 4), noise); check(rc == 0, 'a stick NeOS cannot read is said to be one' + ('' if rc == 0 else ': %s' % err[-2:]))
+# a stick whose files end before their size does: they are not kept, and it says how many
+d = bytearray(open(IMGS['fat16'][0], 'rb').read()); fat16_all(lambda c: 0xffff)(d); bad = os.path.join(W, 'bad.img'); open(bad, 'wb').write(d)
+s = app().key(97, 4).key(53).key(99, 4).t(120)
+rc, tree, err = sim(x(s), bad); want = copied(IMGS['fat16'][1], 'Downloads'); got = set(tree) - tree0
+check(rc == 0 and {l for l in got if l[0] == 'F'} < want, 'from a damaged stick only whole files are kept (%d of %d)' % (sum(l[0] == 'F' for l in got), nf) + ('' if rc == 0 else ': %s' % err[-2:]))
+
 print('\n%d failed' % len(fails) if fails else '\nall passed')
 sys.exit(1 if fails else 0)

@@ -95,3 +95,9 @@ d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
 # the names of the apps from a number on, as many as fit in one answer: with many apps they no longer fit in one
 d_app_part      ud_app_part       -      i<NAPPS o          -> i
+# a USB stick's sectors, read only, and a run of them added to one of the user's files (shell/stick.p): for the app that knows FAT and exFAT
+stick_get       ud_stick_get      rd     i<8 i<3            -> i
+stick_ask       ud_stick_ask      rd     p i<8 i i          -> i
+stick_state     ud_stick_state    rd                        -> i
+stick_take      ud_stick_take     rd     p i<131072 o       -> i
+stick_copy      ud_stick_copy     rd     p i<8 i i n        -> i

@@ -211,51 +211,52 @@ const T_W_PAIR 207
 const T_W_AWAY 208
 const T_W_NOPANEL 209
 const T_M_ONTOP 210
-const T_M_DOCK 211
-const T_W_VEGA 212
-const T_WS_S0 213
-const T_WS_S1 214
-const T_WS_S2 215
-const T_WS_S3 216
-const T_WS_S4 217
-const T_WS_S5 218
-const T_WS_NAME2 219
-const T_WS_WIPE2 220
-const T_WS_PREF2 221
-const T_WS_CREW 222
-const T_WS_O1 223
-const T_WS_O2 224
-const T_WS_O3 225
-const T_WS_L2 226
-const T_WS_T2 227
-const T_WS_BACK 228
-const T_WS_START 229
-const T_WS_FINISH 230
-const T_WS_PWHOLD 231
-const T_WS_PWNEED 232
-const T_WS_WAIT 233
-const T_WS_SEC 234
-const T_WS_GO 235
-const T_WS_POWER 236
-const T_WS_G0 237
-const T_WS_G1 238
-const T_WS_G2 239
-const T_WS_LOCKED 240
-const T_WS_NET0 241
-const T_WS_NET1 242
-const T_WS_NET2 243
-const T_WS_ASLEEP 244
-const T_WS_R0 245
-const T_WS_R1 246
-const T_WS_R2 247
-const T_WS_R3 248
-const T_WS_R4 249
-const T_WS_A0 250
-const T_WS_A1 251
-const T_WS_A2 252
-const T_WS_A3 253
-const T_WS_A4 254
-const T_M_SLEEP 255
+const T_W_NOPICK 211
+const T_M_DOCK 212
+const T_W_VEGA 213
+const T_WS_S0 214
+const T_WS_S1 215
+const T_WS_S2 216
+const T_WS_S3 217
+const T_WS_S4 218
+const T_WS_S5 219
+const T_WS_NAME2 220
+const T_WS_WIPE2 221
+const T_WS_PREF2 222
+const T_WS_CREW 223
+const T_WS_O1 224
+const T_WS_O2 225
+const T_WS_O3 226
+const T_WS_L2 227
+const T_WS_T2 228
+const T_WS_BACK 229
+const T_WS_START 230
+const T_WS_FINISH 231
+const T_WS_PWHOLD 232
+const T_WS_PWNEED 233
+const T_WS_WAIT 234
+const T_WS_SEC 235
+const T_WS_GO 236
+const T_WS_POWER 237
+const T_WS_G0 238
+const T_WS_G1 239
+const T_WS_G2 240
+const T_WS_LOCKED 241
+const T_WS_NET0 242
+const T_WS_NET1 243
+const T_WS_NET2 244
+const T_WS_ASLEEP 245
+const T_WS_R0 246
+const T_WS_R1 247
+const T_WS_R2 248
+const T_WS_R3 249
+const T_WS_R4 250
+const T_WS_A0 251
+const T_WS_A1 252
+const T_WS_A2 253
+const T_WS_A3 254
+const T_WS_A4 255
+const T_M_SLEEP 256
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -1625,6 +1626,14 @@ fn text k:i64 -> i64
     st64 b 0 0x6f20737961776c41
     st64 b 1 0x706f74206e
     n = 13
+  end
+  ; 'Choose a file or a folder first'
+  if eq k T_W_NOPICK
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x726f20656c696620
+    st64 b 2 0x65646c6f66206120
+    st64 b 3 0x74737269662072
+    n = 31
   end
   ; 'Panel or window'
   if eq k T_M_DOCK

@@ -68,7 +68,7 @@ fn puth v:i64 !os
 endfn
 
 ; the drive: sectors of the image
-fn stk_io lba:i64 n:i64 dst:buf -> i64
+fn usd_io lba:i64 n:i64 dst:buf -> i64
   m = static IMG
   t = static IMGN
   total = t.u64[0] >> 9
@@ -106,7 +106,7 @@ fn path_of q:i64 i:i64 -> i64
   end
   p[n] = 47
   n += 1
-  m = stk_ename(i, nm)
+  m = usd_ename(i, nm)
   if n + m > 900
     ret 0
   end
@@ -137,7 +137,7 @@ fn main -> i64 !os
     got += r
   end
   t.u64[0] = got
-  kind = stk_mount(got >> 9)
+  kind = usd_mount(got >> 9)
   putc(86)
   putc(32)
   putn(kind)
@@ -159,9 +159,9 @@ fn main -> i64 !os
     end
     n = 0
     if hq.u64[q * 128 + 4] != 0
-      n = stk_list_root()
+      n = usd_list_root()
     else
-      n = stk_list_dir(hq.u64[q * 128], hq.u64[q * 128 + 1], hq.u64[q * 128 + 2])
+      n = usd_list_dir(hq.u64[q * 128], hq.u64[q * 128 + 1], hq.u64[q * 128 + 2])
     end
     if n < 0
       pl = hq.u64[q * 128 + 3]
@@ -170,9 +170,9 @@ fn main -> i64 !os
       end
       line(69, pl)
       putc(10)
-      n = stk_count()
+      n = usd_count()
     end
-    if stk_more() != 0
+    if usd_more() != 0
       pl = hq.u64[q * 128 + 3]
       for k 0 pl
         p[k] = hq[q * 1024 + 64 + k]
@@ -189,14 +189,14 @@ fn main -> i64 !os
         pl = 0
       end
       if pl != 0
-        if stk_e(i, STK_K) == 2
+        if usd_e(i, USD_K) == 2
           line(68, pl)
           putc(10)
           w = qn.u64[0]
           if w < HQMAX
-            hq.u64[w * 128] = stk_e(i, STK_CLUS)
-            hq.u64[w * 128 + 1] = stk_e(i, STK_FLAGS)
-            hq.u64[w * 128 + 2] = stk_e(i, STK_SIZE)
+            hq.u64[w * 128] = usd_e(i, USD_CLUS)
+            hq.u64[w * 128 + 1] = usd_e(i, USD_FLAGS)
+            hq.u64[w * 128 + 2] = usd_e(i, USD_SIZE)
             hq.u64[w * 128 + 3] = pl
             hq.u64[w * 128 + 4] = 0
             for k 0 pl
@@ -205,11 +205,11 @@ fn main -> i64 !os
             qn.u64[0] = w + 1
           end
         else
-          stk_f_entry(1, i)
+          usd_f_entry(1, i)
           h = 0xcbf29ce484222325
           bad = 0
           loop
-            r = stk_f_read(1, d)
+            r = usd_f_read(1, d)
             if r == 0
               break
             end
@@ -226,7 +226,7 @@ fn main -> i64 !os
           else
             line(70, pl)
             putc(32)
-            putn(stk_e(i, STK_SIZE))
+            putn(usd_e(i, USD_SIZE))
             putc(32)
             puth(h)
           end

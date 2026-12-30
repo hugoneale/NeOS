@@ -63,6 +63,14 @@ fn sim_name p:buf c:i64
 endfn
 fn sim_dev a:i64 v:i64
   s = static DVS
+  if eq a 110
+    p = static SIMSV
+    st64 p 1 v
+    g = ld64 p 2
+    g = add g 1
+    st64 p 2 g
+    ret
+  end
   if lt a 32
     st64 s a v
     ret
@@ -301,6 +309,7 @@ fn main -> i64 !os
   in = static IN
   call rd_assets
   call rd_ai
+  call rd_stick
   n = call rd_all
   call shell_init
   ; Wednesday 23 December 2026: the simulator has no clock, and the same day each time keeps its pictures the same
@@ -472,6 +481,9 @@ fn main -> i64 !os
     if eq op 81
       call emit_look
     end
+    if eq op 73
+      call emit_tree
+    end
     if eq op 80
       call ss_put a bb
     end
@@ -627,4 +639,186 @@ endfn
 ; accounts are not kept here, so the quick password value is enough
 fn pw_slow h:i64 -> i64
   ret h
+endfn
+
+; ---------------------------------------------------------------- a USB stick (shell/stick.p in the NeOS image): the file
+; /tmp/neos-sim.stick, up to 23 MiB, is drive 0 when it exists. `V 110 1` pulls it out, `V 110 0` puts it in again
+static SIMSTK 25165824
+static SIMSV 64
+static SIMSP 32
+fn rd_stick !os
+  p = static SIMSP
+  v = static SIMSV
+  m = static SIMSTK
+  st64 p 0 0x6f656e2f706d742f
+  st64 p 1 0x74732e6d69732d73
+  st64 p 2 0x6b6369
+  ; the length of the slice is what the system call takes as its flags: 0, only to read
+  s = slice p 0 0
+  fd = syscall 2 s 0
+  if lt fd 0
+    ret
+  end
+  n = 0
+  loop
+    r0 = sub 25165824 n
+    if eq r0 0
+      break
+    end
+    if gt r0 1048576
+      r0 = 1048576
+    end
+    s2 = slice m n r0
+    r = syscall 0 fd s2
+    if le r 0
+      break
+    end
+    n = add n r
+  end
+  st64 v 0 n
+  st64 v 2 1
+endfn
+
+fn stick_get i:i64 k:i64 -> i64
+  v = static SIMSV
+  n = ld64 v 0
+  out = ld64 v 1
+  if ne i 0
+    ret 0
+  end
+  if ne out 0
+    ret 0
+  end
+  if eq n 0
+    ret 0
+  end
+  if eq k 0
+    ret 1
+  end
+  if eq k 1
+    r = shr n 9
+    ret r
+  end
+  r = ld64 v 2
+  ret r
+endfn
+
+fn stick_ask i:i64 lba:i64 n:i64 -> i64
+  v = static SIMSV
+  h = call stick_get i 1
+  e = add lba n
+  if ugt e h
+    ret 2
+  end
+  st64 v 3 lba
+  st64 v 4 n
+  ret 0
+endfn
+
+fn stick_state -> i64
+  v = static SIMSV
+  r = ld64 v 5
+  ret r
+endfn
+
+fn stick_take off:i64 o:buf -> i64
+  v = static SIMSV
+  m = static SIMSTK
+  lba = ld64 v 3
+  at = shl lba 9
+  at = add at off
+  n = len o
+  for k 0 n
+    j = add at k
+    c = ld8 m j
+    st8 o k c
+  end
+  ret n
+endfn
+
+fn stick_copy i:i64 lba:i64 bytes:i64 ino:i64 -> i64
+  v = static SIMSV
+  m = static SIMSTK
+  h = call stick_get i 0
+  if eq h 0
+    ret 2
+  end
+  st64 v 5 0
+  at = shl lba 9
+  if lt lba 0
+    ; zeros: the end of the image is never written, so its last megabyte serves
+    at = 24117248
+  end
+  s = slice m at bytes
+  off = call afs_size ino
+  r = call afs_write ino off s bytes
+  if ne r bytes
+    st64 v 5 2
+  end
+  ret 0
+endfn
+
+fn stick_nap
+endfn
+
+; I: every folder and file under /home/neo to stderr, a line each: "D path" or "F path size sum", the bytes added up as
+; tests/test_stick.py does (FNV-1a, 16 hex digits)
+static SIMTP 1024
+static SIMTB 4096
+fn emit_tree !os
+  p = static SIMTP
+  b = static SIMTB
+  for i 2 VMAXINO
+    k = call vget i V_KIND
+    u = 0
+    if ne k 0
+      u = call vfs_is_under i 3
+    end
+    if ne u 0
+      q = slice p 2 900
+      n = call vfs_path i q
+      n = add n 2
+      st8 p 0 68
+      st8 p 1 32
+      if eq k VKIND_FILE
+        st8 p 0 70
+        h = 0xcbf29ce484222325
+        size = call afs_size i
+        off = 0
+        while ult off size
+          r = call afs_read i off b 4096
+          if le r 0
+            break
+          end
+          for j 0 r
+            c = ld8 b j
+            h = xor h c
+            h = mul h 0x100000001b3
+          end
+          off = add off r
+        end
+        st8 p n 32
+        n = add n 1
+        n = call uw_utoa p n size
+        st8 p n 32
+        n = add n 1
+        for j 0 16
+          sh = sub 15 j
+          sh = mul sh 4
+          d = shr h sh
+          d = and d 15
+          c = add d 48
+          if ugt d 9
+            c = add d 87
+          end
+          st8 p n c
+          n = add n 1
+        end
+      end
+      st8 p n 10
+      n = add n 1
+      w = slice p 0 n
+      r = syscall 1 2 w
+    end
+  end
 endfn
