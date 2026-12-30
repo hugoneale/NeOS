@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeOS kernel and OS architecture</title>
+<meta name="claude:search" content="A large colour-blocked architecture diagram of NeOS, a from-scratch Rust operating system. Layers run from hardware and the UEFI loader up through the kernel, system services, compositor, desktop shell, apps and the AI layer (VEGA, agents, Hive, Corkscrew). Built, in-progress and planned parts are shown differently. Also called a system stack or block diagram.">
+<style>
+:root{--bg:#0d1117;--ink:#e8edf5;--mut:#9aa7ba;
+--boot:#c2410c;--hw:#475569;--kern:#2563eb;--svc:#0d9488;--gfx:#7c3aed;--shell:#db2777;--app:#ca8a04;--ai:#16a34a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,sans-serif;padding:28px 20px 60px}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font-size:34px;margin:0 0 4px}h2{margin:34px 0 10px;font-size:20px}
+.sub{color:var(--mut);max-width:900px;margin:0 0 18px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;background:#161c26;border:1px solid #263041;padding:12px 16px;border-radius:12px;margin-bottom:22px}
+.lg{display:flex;align-items:center;gap:8px;color:var(--mut)}
+.sw{width:38px;height:22px;border-radius:5px}
+.layer{border-radius:16px;padding:14px 16px 16px;margin:0 0 14px;position:relative;border:2px solid}
+.layer>.lt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.layer .lt b{font-size:17px;letter-spacing:.3px}.layer .lt span{font-size:13px;color:#ffffffb8}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.box{border-radius:10px;padding:10px 12px;border:2px solid #ffffff55;background:#ffffff1c;min-height:84px}
+.box h4{margin:0 0 3px;font-size:15px}.box p{margin:0;font-size:12.5px;color:#ffffffcc}
+.box code{font:11.5px ui-monospace,Consolas,monospace;background:#0004;padding:1px 5px;border-radius:4px}
+.b-built{background:#ffffff2e;border-style:solid}
+.b-wip{border-style:dashed;border-color:#fff;background:#ffffff14}
+.b-plan{border-style:dotted;border-color:#ffffff88;background:#0002;opacity:.92}
+.tag{float:right;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;text-transform:uppercase;letter-spacing:.5px}
+.tag.built{background:#22c55e;color:#04210f}.tag.wip{background:#fbbf24;color:#2b1d00}.tag.plan{background:#94a3b8;color:#111}
+.L-ai{background:#16a34a33;border-color:var(--ai)}.L-app{background:#ca8a0433;border-color:var(--app)}
+.L-shell{background:#db277733;border-color:var(--shell)}.L-gfx{background:#7c3aed33;border-color:var(--gfx)}
+.L-svc{background:#0d948833;border-color:var(--svc)}.L-kern{background:#2563eb33;border-color:var(--kern)}
+.L-boot{background:#c2410c33;border-color:var(--boot)}.L-hw{background:#47556955;border-color:var(--hw)}
+.L-ai .box{border-color:#86efac}.L-app .box{border-color:#fde047}.L-shell .box{border-color:#f9a8d4}.L-gfx .box{border-color:#c4b5fd}.L-svc .box{border-color:#5eead4}.L-kern .box{border-color:#93c5fd}.L-boot .box{border-color:#fdba74}.L-hw .box{border-color:#cbd5e1}
+.arrow{text-align:center;color:var(--mut);font-size:13px;margin:-4px 0 10px}
+.arrow:before{content:"▲ ";}.arrow.dn:before{content:"▼ "}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.two{grid-template-columns:1fr}}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.step{padding:8px 12px;border-radius:9px;font-size:13px;font-weight:600;color:#fff}
+.sep{color:var(--mut)}
+.card{background:#161c26;border:1px solid #263041;border-radius:12px;padding:14px 16px}
+.card ol,.card ul{margin:6px 0 0 18px;padding:0}.card li{margin:3px 0}
+.hint{color:var(--mut);font-size:13px}
+.L-core{background:linear-gradient(135deg,#f9731640,#a855f740);border-color:#f59e0b}.L-core .box{border-color:#fcd34d}
+.vision{background:linear-gradient(90deg,#2563eb33,#16a34a33,#ca8a0433);border:1px solid #3b4a63;border-radius:14px;padding:14px 18px;margin:0 0 22px;font-size:16px}
+.vision b{display:inline-block;margin-right:6px}
+.spine{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12.5px}.spine span{background:#0004;border:1px solid #ffffff44;border-radius:99px;padding:3px 10px}
+</style></head><body><div class="wrap">
+<h1>NeOS: how the whole system works</h1>
+<p class="sub">A from-scratch operating system written in Rust. Read it bottom to top; the Adaptive Core on top is what ties everything together: the hardware runs the boot loader, the loader starts the kernel, the kernel feeds the graphics engine, the graphics engine draws the desktop, and apps and the AI layer sit on top. Each colour is one layer.</p>
+
+<div class="vision"><b>The goal:</b> the customisability of Linux, the care-free, hassle-free experience of macOS, and the functionality and features of Windows. Whenever something breaks or a user wants something changed, the agents can do everything needed to fix, update and manage the OS for them.</div>
+<div class="legend">
+<div class="lg"><div class="sw" style="background:#ffffff2e;border:2px solid #fff"></div>Built and running today</div>
+<div class="lg"><div class="sw" style="background:#ffffff14;border:2px dashed #fff"></div>In progress / next</div>
+<div class="lg"><div class="sw" style="background:#0002;border:2px dotted #ffffff88"></div>Planned</div>
+<div class="lg"><span class="tag built">built</span><span class="tag wip">next</span><span class="tag plan">planned</span></div>
+</div>
+
+<!-- Adaptive Core -->
+<div class="layer L-core"><div class="lt"><b>9 · Adaptive Core: AI as a first-class part of the kernel</b><span>The thread that ties the kernel, settings, scheduler, agents and Hive together</span></div>
+<div class="grid">
+<div class="box b-plan"><span class="tag plan">planned</span><h4>1 · Live system graph</h4><p>The kernel publishes processes, windows, files, devices, power, network and focus as one typed graph. VEGA reads the real machine state instead of guessing from screenshots.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>2 · Agent-writable settings</h4><p>Every setting (layout, theme, scheduler priorities, power curves) is a knob with limits and an undo. "Move the buttons right" is one safe call.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>3 · Intent-aware scheduling</h4><p>VEGA tells the scheduler what matters now ("gaming", "build running"). CPU, GPU, memory and fans follow intent. Pit Boss tunes it over time.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>4 · Adaptive UI</h4><p>Panels, taskbar and the VEGA panel rearrange around coding, browsing, presenting or battery saving. Each change shows a small "VEGA changed X" note.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>5 · Memory of you, on device</h4><p>A private knowledge core learns habits and pre-loads things. You can inspect and delete any of it.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>6 · Self-healing loop</h4><p>Crashes, slowdowns and driver faults go to agents that diagnose, patch config, roll back through Bedrock A/B and log why.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>7 · Agents as sandboxed processes</h4><p>Specialists are real kernel tasks holding capability tokens, so they can only touch what they were granted. No all-powerful AI.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>8 · Hive as one shared brain</h4><p>Learned fixes, preferences and heavy compute are shared across paired devices. The laptop can borrow the PC's GPU.</p></div>
+</div>
+<div class="spine"><span>Reads: kernel (4 services) → system graph</span><span>Writes: settings registry</span><span>Steers: scheduler</span><span>Runs: agents (capability tokens)</span><span>Repairs: Bedrock A/B rollback</span><span>Shares: the Hive</span></div>
+<p class="hint" style="margin:8px 0 0"><b>Guardrail:</b> every adaptive change is visible, explainable and undoable.</p></div>
+<div class="arrow dn">Adaptive Core connects down through every layer below</div>
+
+<!-- AI -->
+<div class="layer L-ai"><div class="lt"><b>8 · AI layer: VEGA and agents</b><span>The assistant that lives inside the OS and can act on it</span></div>
+<div class="grid">
+<div class="box b-plan"><span class="tag plan">planned</span><h4>VEGA core</h4><p>The main assistant. Takes a request, decides which specialist to wake, and answers.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Specialist agents</h4><p>Small agents that sleep until VEGA wakes them (files, settings, code, system care).</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Knowledge cores</h4><p>Loadable packs of knowledge an agent pulls in only when it needs them.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Bedrock harness</h4><p>Loads models (Unsloth-derived), manages context, and runs a Claude Code / Cursor / OpenCode-style agent loop.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>The Hive</h4><p>Pairs several devices so agents and models can share work across them.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Corkscrew</h4><p>The Windows bridge: lets NeOS run or talk to Windows apps and files.</p></div>
+</div></div>
+<div class="arrow">agents act through the settings registry, syscalls and app APIs</div>
+
+<!-- Apps -->
+<div class="layer L-app"><div class="lt"><b>7 · Apps</b><span>Each app is a window drawn by the window manager</span></div>
+<div class="grid">
+<div class="box b-built"><span class="tag built">built</span><h4>Terminal</h4><p>Command line inside a window.</p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Files</h4><p>Browse files (backed by real storage once the filesystem lands).</p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Settings</h4><p>The UI that will read and write the settings registry.</p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>VEGA app</h4><p>Chat front-end shown in the right-hand VEGA panel.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>App SDK and runtime</h4><p>How third-party apps get windows, input and syscalls.</p></div>
+</div></div>
+<div class="arrow">apps ask the shell and window manager for windows, input and drawing</div>
+
+<!-- Shell -->
+<div class="layer L-shell"><div class="lt"><b>6 · Desktop shell</b><span>What the user sees around the windows</span></div>
+<div class="grid">
+<div class="box b-built"><span class="tag built">built</span><h4>Top bar</h4><p>Clock (from the RTC), status and quick controls.</p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Fixed taskbar</h4><p>Launches apps and shows open windows.</p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Slide-in panels</h4><p>Panels that glide in on springs. The VEGA panel is on the right.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Login and lock screen</h4><p>Appears after boot, backed by accounts.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Power menu</h4><p>Sleep, restart, shut down (reboot and poweroff already exist in the kernel).</p></div>
+</div>
+<p class="hint" style="margin:8px 0 0">Code: <code>kernel/src/shell.rs</code></p></div>
+<div class="arrow">the shell is just special windows managed by the window manager</div>
+
+<!-- GFX -->
+<div class="layer L-gfx"><div class="lt"><b>5 · Window manager and compositor</b><span>Turns windows into one picture, 60 times a second</span></div>
+<div class="grid">
+<div class="box b-built"><span class="tag built">built</span><h4>Window manager</h4><p>Owns every window: position, size, focus, stacking order, dragging. Takes input events and decides who gets them. <code>wm.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Compositor</h4><p>Draws wallpaper plus all windows into an off-screen scene buffer, then copies it to the screen in one go. <code>wm.rs</code> + <code>gfx.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Liquid Glass renderer</h4><p>Software 2D drawing: blur, translucency, rounded shapes, text from built-in fonts, hardware cursor overlay. <code>gfx.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Spring animation engine</h4><p>Physics springs (Smooth, Snappy…) that move windows and panels so motion feels natural. <code>anim.rs</code></p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>GPU path</h4><p>Hardware-accelerated drawing instead of CPU-only.</p></div>
+</div></div>
+<div class="arrow">the compositor writes pixels into the framebuffer; the WM receives input events</div>
+
+<!-- Services -->
+<div class="layer L-svc"><div class="lt"><b>4 · System services</b><span>The long-term plumbing of a full OS</span></div>
+<div class="grid">
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Storage and filesystem</h4><p>Disk drivers plus a filesystem so files persist across reboots.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Networking</h4><p>NIC driver, TCP/IP, DNS: needed for updates, the Hive and cloud models.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Bedrock updates</h4><p>Two system slots, A and B. Install into the idle slot, boot it, and roll back to the other if it fails.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Settings registry</h4><p>One central store of every setting. The Settings app and AI agents both write to it.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Accounts, login, power</h4><p>Users, permissions, sign-in, sleep and shutdown policy.</p></div>
+</div></div>
+<div class="arrow">services reach hardware only through kernel syscalls</div>
+
+<!-- Kernel -->
+<div class="layer L-kern"><div class="lt"><b>3 · The kernel</b><span>Runs in the CPU's most privileged mode and owns the machine</span></div>
+<div class="grid">
+<div class="box b-built"><span class="tag built">built</span><h4>Memory</h4><p>Reads the memory map from the loader, picks the largest free region and builds a heap (up to 256 MiB). <code>main.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>CPU setup: GDT and IDT</h4><p>Tables that define CPU segments and tell it where to jump on each interrupt or fault. <code>arch.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Interrupts (PIC)</h4><p>The 8259 interrupt controller routes keyboard, mouse and timer signals into the kernel. <code>arch.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Timer and clock</h4><p>Milliseconds since boot from the CPU's TSC, calibrated against the PIT, plus a real-time clock. <code>arch.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>PS/2 keyboard and mouse</h4><p>Decodes scancodes and mouse packets into an event queue the window manager reads. <code>input.rs</code></p></div>
+<div class="box b-wip"><span class="tag wip">next</span><h4>USB HID</h4><p>Keyboards and mice over USB, for real PCs that have no PS/2.</p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Serial log</h4><p>Debug text out of the serial port (<code>klog!</code>). <code>serial.rs</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Panic handler</h4><p>On a fatal error: log it and halt safely.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Scheduler</h4><p>Runs many tasks by sharing CPU time between them, with priorities.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Syscalls and user mode</h4><p>The safe doorway apps and services use to ask the kernel for things, with memory protection between processes.</p></div>
+<div class="box b-plan"><span class="tag plan">planned</span><h4>Virtual memory</h4><p>Per-process address spaces so one crash cannot take down the rest.</p></div>
+</div></div>
+<div class="arrow">the kernel is started by the loader and handed one structure, BootInfo</div>
+
+<!-- Boot -->
+<div class="layer L-boot"><div class="lt"><b>2 · Boot: loader and contract</b><span>Gets the kernel into memory and hands over control</span></div>
+<div class="grid">
+<div class="box b-built"><span class="tag built">built</span><h4>Custom UEFI loader</h4><p>Reads <code>\neos\kernel.elf</code> and <code>initrd.bin</code> from the boot partition, loads the kernel anywhere in RAM, sets up the screen, then exits UEFI. <code>boot/</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>BootInfo contract</h4><p>A shared struct: magic number, framebuffer, memory map (up to 256 regions), ACPI pointer, kernel and initrd location, and the chosen Bedrock slot. <code>shared/</code></p></div>
+<div class="box b-built"><span class="tag built">built</span><h4>Kernel image and initrd</h4><p>A static ELF kernel and an asset archive (fonts, images).</p></div>
+<div class="box b-wip"><span class="tag wip">next</span><h4>Slot A / B choice</h4><p>The field exists already; the loader will pick the slot Bedrock marks good.</p></div>
+</div></div>
+<div class="arrow">firmware starts the loader from the boot partition</div>
+
+<!-- HW -->
+<div class="layer L-hw"><div class="lt"><b>1 · Hardware and firmware</b><span>Today it runs in a VM and on a PC</span></div>
+<div class="grid">
+<div class="box b-built"><h4>x86-64 CPU</h4><p>Long mode, interrupts, TSC.</p></div>
+<div class="box b-built"><h4>UEFI firmware</h4><p>Provides screen (GOP), memory map and file access at boot.</p></div>
+<div class="box b-built"><h4>Screen (framebuffer)</h4><p>A block of memory whose pixels show on the display.</p></div>
+<div class="box b-built"><h4>Keyboard, mouse, timer, clock</h4><p>PS/2 ports, 8254 PIT, RTC.</p></div>
+<div class="box b-plan"><h4>Disk, network, USB, GPU</h4><p>Drivers still to come.</p></div>
+</div></div>
+
+<h2>Walkthrough 1: from power button to desktop</h2>
+<div class="card"><div class="flow">
+<div class="step" style="background:var(--hw)">Power on</div><span class="sep">→</span>
+<div class="step" style="background:var(--hw)">UEFI firmware</div><span class="sep">→</span>
+<div class="step" style="background:var(--boot)">NeOS loader loads kernel.elf + initrd</div><span class="sep">→</span>
+<div class="step" style="background:var(--boot)">Builds BootInfo, exits UEFI</div><span class="sep">→</span>
+<div class="step" style="background:var(--kern)">kmain: check magic, splash screen</div><span class="sep">→</span>
+<div class="step" style="background:var(--kern)">GDT, IDT, PIC, timer</div><span class="sep">→</span>
+<div class="step" style="background:var(--kern)">Heap, keyboard, mouse</div><span class="sep">→</span>
+<div class="step" style="background:var(--gfx)">Renderer and window manager start</div><span class="sep">→</span>
+<div class="step" style="background:var(--shell)">Splash crossfades to desktop</div>
+</div><p class="hint">The progress bar on the splash is driven by the same spring engine as the windows.</p></div>
+
+<h2>Walkthrough 2: a mouse click becomes pixels</h2>
+<div class="card"><div class="flow">
+<div class="step" style="background:var(--hw)">Mouse moves</div><span class="sep">→</span>
+<div class="step" style="background:var(--kern)">IRQ12 interrupt</div><span class="sep">→</span>
+<div class="step" style="background:var(--kern)">input.rs queues an event</div><span class="sep">→</span>
+<div class="step" style="background:var(--gfx)">Window manager pops it, finds the window under the cursor</div><span class="sep">→</span>
+<div class="step" style="background:var(--shell)">Shell or app reacts</div><span class="sep">→</span>
+<div class="step" style="background:var(--gfx)">Springs animate the change</div><span class="sep">→</span>
+<div class="step" style="background:var(--gfx)">Compositor draws scene (every 16 ms)</div><span class="sep">→</span>
+<div class="step" style="background:var(--hw)">Copied to the framebuffer, cursor on top</div>
+</div><p class="hint">The main loop sleeps with <code>hlt</code> between events, so an idle desktop uses almost no CPU.</p></div>
+
+<h2>Walkthrough 3: how an AI request will work (planned)</h2>
+<div class="card"><div class="flow">
+<div class="step" style="background:var(--app)">You type in the VEGA panel</div><span class="sep">→</span>
+<div class="step" style="background:var(--ai)">VEGA core picks a specialist</div><span class="sep">→</span>
+<div class="step" style="background:var(--ai)">Agent wakes, loads a knowledge core</div><span class="sep">→</span>
+<div class="step" style="background:var(--ai)">Bedrock harness runs the model and tool loop</div><span class="sep">→</span>
+<div class="step" style="background:var(--svc)">Agent writes to the settings registry or files via syscalls</div><span class="sep">→</span>
+<div class="step" style="background:var(--shell)">Desktop updates; agent goes back to sleep</div>
+</div><p class="hint">Heavy work can be handed to another paired device through the Hive, and Windows files or apps are reached through Corkscrew.</p></div>
+
+<h2>Update safety: Bedrock A/B</h2>
+<div class="card"><ol>
+<li>The system lives in slot A. An update downloads into the idle slot B.</li>
+<li>The loader boots B once (BootInfo already carries the slot number).</li>
+<li>If B reaches the desktop and confirms, B becomes the good slot. If not, the next boot returns to A automatically.</li></ol></div>
+<p class="hint" style="margin-top:22px">Status is based on the source tree at E:\NeOS\os (kernel 0.2) and the project brief. Anything marked planned is a design target, not code yet.</p>
+</div></body></html>
