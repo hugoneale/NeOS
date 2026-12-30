@@ -869,7 +869,8 @@ fn aa_stereo msp:i64
         if c1 == 14
           gn = 0 - gn
         end
-        if msp == 1
+        ; the direction turns round where the band is marked for sum and difference: as ffmpeg reads it, also when all bands are
+        if msp != 0
           if used != 0
             gn = 0 - gn
           end
@@ -1317,31 +1318,31 @@ fn aa_pcm f0:i64 f1:i64 at:i64 chn:i64
       r = out.u64[1024 + n]
     end
     if nch >= 3
-      ; the centre first, then pairs from the front to the back; the centre and the back at 0.7
-      c = out.u64[n] * 181 / 256
-      l = out.u64[1024 + n] + c
-      r = out.u64[2048 + n] + c
+      ; the centre first, then pairs from the front to the back; the centre and the pairs behind at 0.7, a single one behind at half
+      l = out.u64[1024 + n] * 256 + out.u64[n] * 181
+      r = out.u64[2048 + n] * 256 + out.u64[n] * 181
       k = 3
       while k < nch
         if (lfe >> k) & 1 == 0
+          two = 0
           if k + 1 < nch
             if (lfe >> (k + 1)) & 1 == 0
-              l += out.u64[k * 1024 + n] * 181 / 256
-              r += out.u64[(k + 1) * 1024 + n] * 181 / 256
-              k += 1
-            else
-              c = out.u64[k * 1024 + n] * 128 / 256
-              l += c
-              r += c
+              two = 1
             end
+          end
+          if two != 0
+            l += out.u64[k * 1024 + n] * 181
+            r += out.u64[(k + 1) * 1024 + n] * 181
+            k += 1
           else
-            c = out.u64[k * 1024 + n] * 128 / 256
-            l += c
-            r += c
+            l += out.u64[k * 1024 + n] * 128
+            r += out.u64[k * 1024 + n] * 128
           end
         end
         k += 1
       end
+      l = sar(l, 8)
+      r = sar(r, 8)
     end
     if chn == 1
       if nch >= 2

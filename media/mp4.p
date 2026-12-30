@@ -494,6 +494,29 @@ fn m4_trak p:i64 lim:i64
   m4_set(t, T_HAVE, 1)
 endfn
 
+; one name of a song (moov / udta / meta / ilst): the item of this kind becomes tag tg, or the cover picture when tg is 3
+fn m4_name p:i64 lim:i64 kind:i64 tg:i64
+  s = static M4S
+  it = m4_child(p, lim, kind)
+  if it == 0
+    ret
+  end
+  d = m4_child(it, it + s.u64[M4_BLEN], 0x64617461)
+  if d == 0
+    ret
+  end
+  n = s.u64[M4_BLEN] - 8
+  if n <= 0
+    ret
+  end
+  if tg == 3
+    sn_set(SN_ART, d + 8)
+    sn_set(SN_ARTN, n)
+  else
+    sn_tag_put(tg, d + 8, imin(n, 1024), 1)
+  end
+endfn
+
 fn mp4_open size:i64 -> i64
   s = static M4S
   for i 0 256
@@ -548,6 +571,21 @@ fn mp4_open size:i64 -> i64
   end
   if m4_get(0, T_HAVE) + m4_get(1, T_HAVE) == 0
     ret 0
+  end
+  u = m4_child(mv, mve, 0x75647461)
+  if u != 0
+    u = m4_child(u, u + s.u64[M4_BLEN], 0x6d657461)
+    if u != 0
+      ue = u + s.u64[M4_BLEN]
+      il = m4_child(u + 4, ue, 0x696c7374)
+      if il != 0
+        ile = il + s.u64[M4_BLEN]
+        m4_name(il, ile, 0xa96e616d, 0)
+        m4_name(il, ile, 0xa9415254, 1)
+        m4_name(il, ile, 0xa9616c62, 2)
+        m4_name(il, ile, 0x636f7672, 3)
+      end
+    end
   end
   ret 1
 endfn
