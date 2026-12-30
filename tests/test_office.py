@@ -13,11 +13,14 @@ fails = []
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
     if not ok: fails.append(what)
-subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
+ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
+subprocess.run(["tools/build_sim.sh"], check=True, stdout=subprocess.DEVNULL)
 os.makedirs('build/office', exist_ok=True)
 
 def sim(name, sc):
-    """run the script: its checks must hold; returns the pictures it asked for"""
+    """run the script: its checks must hold; returns the pictures it asked for. With a word on the command line only the
+    scripts whose names hold it are run (for work on one app; the whole run is the test)"""
+    if ONLY and ONLY not in name: return []
     data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + sc.c) + '\n').encode()
     p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
     cmds = shot.login() + sc.c
@@ -47,7 +50,7 @@ if len(p) == 3:
     check(abs(b - c)[380:630, 450:1020].sum() > 200000 and ink(c, 450, 380, 570, 250) > 800, 'the user\'s own words are shown in the typeface')
     Image.fromarray(c.astype('uint8')).save('build/office/fonts.png')
 else:
-    check(False, 'three pictures of Fonts')
+    check(bool(ONLY), 'three pictures of Fonts')
 
 # ---------------------------------------------------------------- Writer (cells mirrored by wri_mirror in pkg/writer/wri4_ui.p)
 def page(pic): return pic[250:850, 290:1070]
@@ -76,7 +79,7 @@ if len(p) == 3:
     d = (abs(page(a) - page(c)).sum(axis=2) > 60).sum()
     check(d < 40, 'the document read back from its file looks the same as before saving (%d pixels differ)' % d)
 else:
-    check(False, 'three pictures of Writer')
+    check(bool(ONLY), 'three pictures of Writer')
 
 # a file as WordPad or Word writes it, made in the Terminal, then opened in Writer (window 3)
 V = 3 * 128
@@ -141,7 +144,39 @@ if len(p) == 3:
     q = [near(p[2], c) for c in ((0x1f, 0x66, 0xc8), (0xc8, 0x10, 0x2e), (0x1f, 0x7a, 0x40), (0xd9, 0x62, 0x0f))]
     check(min(q) > 3000 and abs(q[3] / sum(q) - 1750.25 / 5440.25) < 0.02, 'parts: four slices, the largest a third of the round (%s)' % q)
 else:
-    check(False, 'three pictures of Sheets')
+    check(bool(ONLY), 'three pictures of Sheets')
+
+# ---------------------------------------------------------------- Slides (cells mirrored by sld_mirror in pkg/slides/sld2_ui.p)
+def stage(pic): return pic[240:710, 420:1250]
+s = Sc().app('slides').t(30).check(6, 2, 1).check(11, W + 0, 1)
+s.key(13).typ('NeOS in one hour').key(13).check(11, W + 8, 2).typ('What it is and where it goes').check(11, W + 3, 16).check(11, W + 4, 28).check(11, W + 2, 0)
+s.key(109, 4).check(11, W + 0, 2).check(11, W + 1, 1).check(11, W + 2, 1).typ('Why another system').key(13)
+s.typ('Small enough to read').key(13).typ('Fast on old machines').key(13).key(9).typ('boots in seconds').key(13).typ('no background work').key(13).key(9, 8).typ('Yours: no account needed')
+body = 'Small enough to read\nFast on old machines\n\tboots in seconds\n\tno background work\nYours: no account needed'
+s.check(11, W + 4, len(body)).key(27).click(830, 780).check(11, W + 8, 3).typ('Mention the boot time.').check(11, W + 10, 22).key(27)
+s.click(885, 216).check(11, W + 2, 2).key(122, 4).check(11, W + 2, 1).key(121, 4).check(11, W + 2, 2).key(122, 4)
+s.key(100, 4).check(11, W + 0, 3).check(11, W + 1, 2).check(11, W + 4, len(body)).click(483, 216).check(11, W + 1, 1).key(116, 4).check(11, W + 7, 1)
+s.key(115, 4).check(11, W + 6, 2).typ('talk').key(13).t(3).check(11, W + 6, 0).check(11, W + 5, 0).shot()
+s.key(110, 4).t(2).check(11, W + 0, 1).check(11, W + 7, 0).key(111, 4).t(3).check(11, W + 6, 1).key(13).t(3).check(11, W + 0, 3).check(11, W + 7, 1)
+s.key(203).check(11, W + 1, 1).check(11, W + 4, len(body)).check(11, W + 10, 22).check(11, W + 2, 1).shot()
+s.key(112, 4).check(11, W + 9, 1).t(2).shot().key(201).check(11, W + 1, 2).key(201).check(11, W + 9, 0)
+p = sim('Slides: titles, points one step in, notes, layouts, undo, duplicate, move, themes, save as Markdown, open, the show', s)
+if len(p) == 3:
+    a, b, c = p
+    Image.fromarray(a.astype('uint8')).save('build/office/slides.png'); Image.fromarray(c.astype('uint8')).save('build/office/slides-show.png')
+    d = (abs(stage(a) - stage(b)).sum(axis=2) > 60).sum()
+    check(d < 40, 'the slide read back from its file looks the same as before saving (%d pixels differ)' % d)
+    dark = (stage(a).sum(axis=2) < 200).mean()
+    check(dark > 0.5, 'the Lava theme paints the slide dark (%d%% of it)' % (dark * 100))
+    check((c[200:1000, 200:1700].sum(axis=2) < 200).mean() > 0.6 and abs(c - a)[300:700].sum() > 1000000, 'the show takes the whole window')
+else:
+    check(bool(ONLY), 'three pictures of Slides')
+
+s = Sc().app('terminal').t(20)
+for q in ['# Hello', '- one', '- two', '---', '# Second', 'Plain line', '<!-- notes: say hi -->']: s.typ('echo ' + q + ' >> Documents/aaa.md').key(13).t(3)
+s.app('slides').t(30).key(111, 4).t(3).check(11, V + 6, 1).key(13).t(3).check(11, V + 0, 2).check(11, V + 2, 1).check(11, V + 3, 5).check(11, V + 4, 7)
+s.key(203).check(11, V + 3, 6).check(11, V + 4, 10).check(11, V + 10, 6)
+p = sim('Slides reads Markdown written elsewhere: headings, points, notes', s)
 
 print('office: all passed' if not fails else 'office: %d FAILED' % len(fails))
 sys.exit(1 if fails else 0)

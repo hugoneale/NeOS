@@ -1103,7 +1103,9 @@ endfn
 
 fn wri_key_ctrl c:i64
   b = static WRI_B
-  c = tt_low(c)
+  if c < 128
+    c = tt_low(c)
+  end
   if c == 98
     wri_flip(WRI_B)
   end
