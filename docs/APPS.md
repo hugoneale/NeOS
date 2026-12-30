@@ -128,7 +128,33 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 
 ## File system
 
-`apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). It is a tree in memory (up to 32 MB in 2,046 files and folders, `VARENA` and `VMAXINO`; when it is full the gaps deleted files left are closed), kept on the sealed drive by `shell/persist.p` and seeded with a home folder, documents, pictures and `/etc`, `/system`. An app that replaces a file's whole contents uses `afs_put`: when there is no room it answers 0 and the old contents stay. `tests/test_vfs.py` checks the tree with random steps.
+`apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). It is a tree in memory (up to 32 MB in 8,190 files and folders, `VARENA` and `VMAXINO`; larger files stay on the drive, see "Music, films and photos" below; when it is full the gaps deleted files left are closed), kept on the sealed drive by `shell/persist.p` and seeded with a home folder, documents, pictures and `/etc`, `/system`. An app that replaces a file's whole contents uses `afs_put`: when there is no room it answers 0 and the old contents stay. `tests/test_vfs.py` checks the tree with random steps.
+
+### Music, films and photos: files kept on the drive
+
+The memory tree holds 32 MB, which is plenty for documents and nothing for a film. So in the NeOS image a file of 1 MB or more
+(`VBIGAT`) under `/home` has its name, size and place in the tree like any other, and its bytes on the drive alone, under the same
+path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What an app has to know:
+
+- **Nothing changes in how it is called.** `afs_read`, `afs_write`, `afs_put`, `vfs_trunc`, `vfs_remove`, `afs_rename`, `vfs_move` and
+  `vfs_copy` work on these files as on any other: a program's request goes to the desktop, and the desktop reads or writes the drive.
+  A file that grows past 1 MB, or that no longer fits in memory, moves to the drive by itself.
+- **Read it in pieces.** A song or a film does not fit in a program's memory either: read what is needed (`afs_read(i, off, dst, n)`),
+  not the whole file. One request carries 4,032 bytes; `afs_read` asks as often as it takes.
+- **It grows at its end.** A write may start anywhere up to the file's size, not beyond it. It can be emptied (`vfs_trunc(i, 0)`) but
+  not cut to another length. `afs_put` replaces it whole (up to 128 KB, as for any file).
+- **A copy takes time.** `vfs_copy` answers at once with the new file, which then grows a piece at a time as the desktop copies it
+  on the drive. Its size says how far it is.
+- **Out of `/home` they cannot go**: nothing outside it is saved.
+- **How large:** one file up to about 1 GB (NeFS), all of them together as much as the drive has free. The simulator has no drive
+  and no such files: there a file stops at the 32 MB of memory.
+
+- **How fast:** a program's reads and writes reach the desktop 4 KB a request (the size of every request, `kernel/usrv.p`), and the
+  desktop answers a few requests each round. That is enough to play music and too slow for a film at full rate; a request that
+  carries more than one page is the next step and belongs to the kernel. Writes are gathered and reach the drive 64 KB at a time.
+
+`tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
+holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
 ## What each app does
 

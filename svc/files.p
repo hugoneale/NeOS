@@ -194,7 +194,7 @@ fn fs_serve -> i64 !hw
     r = call vfs_mounted
     v = call nf_get 1
     st64 a 1 v
-    v = call nf_get 10
+    v = call nf_free_user
     st64 a 2 v
     ln = 24
   end

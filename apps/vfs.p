@@ -5,7 +5,7 @@
 ;   vfs_find/vfs_make/afs_read/afs_write/vfs_trunc/vfs_remove/afs_rename/vfs_copy/vfs_list/vfs_path/afs_resolve
 const VKIND_FILE 1
 const VKIND_DIR 2
-const VMAXINO 2048
+const VMAXINO 8192
 const VSTRIDE 13
 const VARENA 33554432
 const V_KIND 0
@@ -18,7 +18,13 @@ const V_NLEN 6
 const V_NAME 7
 const V_VER 11
 const V_FROM 12
-static VN 212992
+; a file kept on the drive: its bytes are not in VD. V_OFF holds this mark, V_CAP is 0, or, while it is still being copied, the number
+; of the file it is copied from + 1. Only the NeOS image has such files (shell/bigfile.p reads and writes them); music, films and
+; photos are larger than the memory set aside for the home folder
+const VBIG 4611686018427387904
+; from this size on a file is kept on the drive
+const VBIGAT 1048576
+static VN 851968
 static VD 33554432
 static VX 1024
 static VNB 64
@@ -36,6 +42,16 @@ endfn
 
 fn vfs_kind i:i64 -> i64
   ret vget(i, V_KIND)
+endfn
+
+fn vfs_big i:i64 -> i64
+  if vget(i, V_KIND) != VKIND_FILE
+    ret 0
+  end
+  if vget(i, V_OFF) == VBIG
+    ret 1
+  end
+  ret 0
 endfn
 
 fn afs_size i:i64 -> i64
@@ -206,6 +222,9 @@ endfn
 
 ; make sure file i can hold cap bytes: move it to the end of the arena when it has to grow; 1 on success
 fn vgrow i:i64 cap:i64 -> i64
+  if vget(i, V_OFF) == VBIG
+    ret 0
+  end
   old = vget(i, V_CAP)
   if cap <= old
     ret 1
@@ -245,6 +264,9 @@ fn vgrow i:i64 cap:i64 -> i64
 endfn
 
 fn afs_read i:i64 off:i64 dst:buf n:i64 -> i64
+  if vget(i, V_OFF) == VBIG
+    ret 0
+  end
   sz = vget(i, V_SIZE)
   if off >= sz
     ret 0
@@ -295,6 +317,9 @@ fn afs_put i:i64 src:buf n:i64 -> i64
 endfn
 
 fn vfs_trunc i:i64 n:i64
+  if vget(i, V_OFF) == VBIG
+    ret
+  end
   if n < vget(i, V_SIZE)
     vset(i, V_SIZE, n)
     vset(i, V_VER, pst_bump())
@@ -393,6 +418,14 @@ fn vfs_copy i:i64 dir:i64 name:buf -> i64
   j = vfs_make(dir, name, k)
   if j == 0
     ret 0
+  end
+  if vfs_big(i) != 0
+    ; its bytes are on the drive: the copy is made there, a piece at a time (shell/bigfile.p), and grows as it is
+    vset(j, V_OFF, VBIG)
+    vset(j, V_CAP, i + 1)
+    x = static VX
+    x.u64[2] = 1
+    ret j
   end
   if k == VKIND_FILE
     sz = vget(i, V_SIZE)

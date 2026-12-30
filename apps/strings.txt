@@ -406,8 +406,15 @@ NT_NONE|Nothing. Questions and warnings show here.
 NT_0|An agent asks for your yes or no
 NT_1|Another device wants to pair
 NT_2|A device offers you its look
-NT_3|The drive is almost full
-NT_4|Memory is almost full
+NT_3|The drive is full
+NT_4|Changes could not be saved to the drive
+NT_5|The drive is almost full
+NT_6|Memory is almost full
+NT_3F|New and changed files are not saved
+NT_3S|Settings and files are not saved
+NT_3H|Delete files to make room
+NT_3P|Shut down now and they are lost
+NT_4H|NeOS keeps trying. Check the drive
 PN_CPUC|CPU: 
 PN_MEMC|Memory: 
 PN_NETC|Network: ↓ 

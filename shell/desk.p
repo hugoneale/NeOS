@@ -205,6 +205,7 @@ endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
 ; stored: a line goes when its cause is gone
+const NOTE_N 8
 fn note_kind k:i64 -> i64
   if k == 0
     if agx_pending() != 0
@@ -221,22 +222,39 @@ fn note_kind k:i64 -> i64
       ret 1
     end
   end
+  ; something did not get onto the drive (SYS_SAVE, shell/persist.p): because it is full (3), or for another reason (4)
+  sv = sys_get(SYS_SAVE)
+  if k == 3
+    if sv & 4 != 0
+      ret 1
+    end
+  end
+  if k == 4
+    if sv != 0
+      if sv & 4 == 0
+        ret 1
+      end
+    end
+  end
   if sys_get(SYS_OK) != 0
-    if k == 3
-      if sys_get(SYS_DISK) > 0
-        if sys_get(SYS_DISKFREE) * 20 < sys_get(SYS_DISK)
-          ret 1
+    if k == 5
+      ; said already, and more to the point, by "The drive is full"
+      if sv & 4 == 0
+        if sys_get(SYS_DISK) > 0
+          if sys_get(SYS_DISKFREE) * 20 < sys_get(SYS_DISK)
+            ret 1
+          end
         end
       end
     end
-    if k == 4
+    if k == 6
       if sys_get(SYS_RAMUSED) * 10 > sys_get(SYS_RAM) * 9
         ret 1
       end
     end
   end
   ; a screenshot was just saved, or could not be (shell/shot.p)
-  if k == 5
+  if k == 7
     if shot_note() != 0
       ret 1
     end
@@ -245,13 +263,40 @@ fn note_kind k:i64 -> i64
 endfn
 fn note_count -> i64
   n = 0
-  for k 0 6
+  for k 0 NOTE_N
     n += note_kind(k)
   end
   ret n
 endfn
+; the lines under a note's first: what it means for the person and what to do. 0 when the first line says it all
+fn note_more k:i64 -> i64
+  if k == 3
+    ret 2
+  end
+  if k == 4
+    ret 1
+  end
+  ret 0
+endfn
+fn note_h k:i64 -> i64
+  ret 48 + note_more(k) * 18
+endfn
 fn note_open k:i64
   gset(G_MENU, 0)
+  if k == 7
+    shot_show()
+    ret
+  end
+  if k == 3
+    ; where the drive's room is, and what takes it
+    id = wm_find(A_DISK)
+    if id == 0
+      id = wm_open(A_DISK)
+    else
+      wm_restore(id)
+    end
+    ret
+  end
   a = A_RES
   if k == 0
     a = A_HIVE
@@ -262,10 +307,6 @@ fn note_open k:i64
   if k == 2
     a = A_DEV
   end
-  if k == 5
-    shot_show()
-    ret
-  end
   if pn_shown(a) == 0
     pn_toggle(a)
   end
@@ -275,7 +316,15 @@ fn desk_notes
     ret
   end
   n = note_count()
-  h = imax(n, 1) * 56 + 56
+  h = 56
+  for k 0 NOTE_N
+    if note_kind(k) != 0
+      h += note_h(k) + 8
+    end
+  end
+  if n == 0
+    h += 56
+  end
   x = gget(G_W) - BARX - 360
   y = TOPH + 6
   desk_panel(x, y, 360, h, 240)
@@ -285,23 +334,42 @@ fn desk_notes
   if n == 0
     dk(F_SMALL, x + 18, yy + 8, AT_NT_NONE, th_muted())
   end
-  for k 0 6
+  for k 0 NOTE_N
     if note_kind(k) != 0
       hu = PU_ROSE
       if k > 0
         hu = PU_BLUE
       end
       if k > 2
+        hu = PU_ROSE
+      end
+      if k > 4
         hu = PU_AMBER
       end
-      pn_card(x + 10, yy, 340, 48, hu)
+      ch = note_h(k)
+      pn_card(x + 10, yy, 340, ch, hu)
       tx = AT_NT_0 + k
-      if k == 5
+      if k == 7
         tx = shot_text()
       end
       dk(F_SMALL, x + 24, yy + 15, tx, th_ink())
-      ux_hit(UX_NOTE + k, x + 10, yy, 340, 48)
-      yy += 56
+      if k == 3
+        t = AT_NT_3F
+        if sys_get(SYS_SAVE) & 2 != 0
+          t = AT_NT_3S
+        end
+        dk(F_SMALL, x + 24, yy + 33, t, th_muted())
+        t = AT_NT_3H
+        if sys_get(SYS_SAVEHELD) != 0
+          t = AT_NT_3P
+        end
+        dk(F_SMALL, x + 24, yy + 51, t, th_muted())
+      end
+      if k == 4
+        dk(F_SMALL, x + 24, yy + 33, AT_NT_4H, th_muted())
+      end
+      ux_hit(UX_NOTE + k, x + 10, yy, 340, ch)
+      yy += ch + 8
     end
   end
 endfn
