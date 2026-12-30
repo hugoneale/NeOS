@@ -43,6 +43,8 @@ fn main -> i64 !os
   ev = static PEV
   loop
     r = syscall 10 ev 1
+    ; time has passed: what the desktop said for the last picture is asked afresh (build/prog/desk.p)
+    call dq_stale
     call env_load
     call cw_set win
     while eq r 1
@@ -92,7 +94,9 @@ fn main -> i64 !os
     h = call env 2
     call pl_new
     call cw_set win
+    call dq_load
     call app_draw win w h
+    call dq_stale
     l = static PL
     m = call px 0
     m = shl m 3

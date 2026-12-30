@@ -5,8 +5,8 @@ d_ss_put        ud_ss_put         st     i<63 i             -> v
 sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
-d_gget          ud_gget           -      i<64               -> i
-app_name        app_name          -      i<21 o             -> i
+d_gget          ud_gget           -      i<64               => i
+app_name        app_name          -      i<21 o             => i
 # the user's files, inside the folder the program was given. A program keeps a copy of the names, sizes and places of those files
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
 d_vn_part       ud_vn_part        fr     p i<2148 o         -> i
@@ -24,9 +24,9 @@ vfs_touch       vfs_touch         fw     n                  -> v
 vfs_move        vfs_move          fw     n n s              -> i
 vfs_copy        vfs_copy          fw     n n s              -> i
 # windows and other apps
-d_wget          ud_wget           sy     i<16 i<16          -> i
+d_wget          ud_wget           sy     i<16 i<16          => i
 d_wm_close      ud_wm_close       sy     i<16               -> v
-wm_find         wm_find           op     i<21               -> i
+wm_find         wm_find           op     i<21               => i
 wm_open         wm_open           op     i<21               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
@@ -36,33 +36,33 @@ launch          launch            op     i<21               -> v
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
 # the Task Manager: what other windows keep in their cells, and the agents (shell/agentui.p)
-d_as_peek       ud_as_peek        sy     i<16 i<128         -> i
-agx_have        agx_have          ag                        -> i
+d_as_peek       ud_as_peek        sy     i<16 i<128         => i
+agx_have        agx_have          ag                        => i
 agx_ask_default agx_ask_default   ag     i<5                -> i
-agx_thinking    agx_thinking      ag                        -> i
-agx_how         agx_how           ag                        -> i
-agx_chosen      agx_chosen        ag     o                  -> i
-agx_chosen_arg  agx_chosen_arg    ag                        -> i
-agx_by_model    agx_by_model      ag                        -> i
-agx_by_script   agx_by_script     ag                        -> i
-agx_count       agx_count         ag                        -> i
-agx_name        agx_name          ag     i<5 o              -> i
-agx_state       agx_state         ag     i<5                -> i
-agx_mandate     agx_mandate       ag     i<5                -> i
-agx_done        agx_done          ag     i<5                -> i
-agx_pending     agx_pending       ag                        -> i
+agx_thinking    agx_thinking      ag                        => i
+agx_how         agx_how           ag                        => i
+agx_chosen      agx_chosen        ag     o                  => i
+agx_chosen_arg  agx_chosen_arg    ag                        => i
+agx_by_model    agx_by_model      ag                        => i
+agx_by_script   agx_by_script     ag                        => i
+agx_count       agx_count         ag                        => i
+agx_name        agx_name          ag     i<5 o              => i
+agx_state       agx_state         ag     i<5                => i
+agx_mandate     agx_mandate       ag     i<5                => i
+agx_done        agx_done          ag     i<5                => i
+agx_pending     agx_pending       ag                        => i
 agx_approve     agx_approve       ag     i<2                -> i
 agx_report      ud_agx_report     ag     o i                -> i
-agx_ledger      agx_ledger        ag                        -> i
+agx_ledger      agx_ledger        ag                        => i
 agx_verify      agx_verify        ag                        -> i
 # the Image Viewer: the picture it has worked out goes into the desktop's one picture store, from where its window is painted
 d_pic_put       ud_pic_put        px     i<1228800 s        -> i
 # Settings: the look, the account and the drive (apps/settings.p names these; the desktop's own copies are in it)
 theme_set       theme_set         st     i<8                -> i
 theme_undo      theme_undo        st                        -> v
-theme_can_undo  theme_can_undo    -                         -> i
+theme_can_undo  theme_can_undo    -                         => i
 mo_speed_set    ud_mo_speed       st     i<13               -> v
-d_acct_name     ud_acct_name      -      o                  -> i
+d_acct_name     ud_acct_name      -      o                  => i
 acct_change     acct_change       ac     s i<41 i<41        -> i
 acct_erase      acct_erase        ac     s                  -> i
 drive_pw_change drive_pw_change   ac     s i<41 i<41        -> v
@@ -78,18 +78,18 @@ ag_tool         ud_ag_tool        ab     p i i i            -> i
 ag_end          ud_ag_end         ab     p i                -> i
 # living colour (apps/alive.p): a colour turned to the accent in use (kind 0), a writing colour for a ground (1), the hue of the
 # accent (2) and a step of the strip to choose from (3); Settings sets the accent, its hue (64) or how far the colours follow the sound
-d_lc_col        ud_lc_col         -      i<4 i i            -> i
+d_lc_col        ud_lc_col         -      i<4 i i            => i
 d_lc_put        ud_lc_put         st     i<65 i             -> v
 # file jobs (apps/fileop.p): the desktop does the copying, moving and removing and shows the window with its progress; while one
 # job runs another is refused
-d_fop_busy      fop_busy          fr                        -> i
+d_fop_busy      fop_busy          fr                        => i
 d_fop_copy      fop_copy          fw     w n n s            -> i
 d_fop_move      fop_move          fw     w i<8 n n s        -> i
 d_fop_delete    fop_delete        fw     w i<8 n            -> i
 # the Terminal (apps/terminal.p): the system's numbers past the first 32; lock, restart, shut down and sleep; a fetch; a program or an
 # agent's process made to fail, for testing; and look, devices and chat, which the desktop runs itself: it is sent the line that was
 # typed and the folder it was typed in, and hands back the lines to print
-d_sysx          ud_sysx           -      i<64               -> i
+d_sysx          ud_sysx           -      i<64               => i
 power_do        power_do          tm     i<4                -> v
 web_ask         web_ask           tm     s                  -> i
 web_code        web_code          tm                        -> i
@@ -97,9 +97,12 @@ web_text        web_text          tm     o                  -> i
 ua_crash        ua_crash          tm     i<16               -> i
 agx_fault       agx_fault         tm     i<5                -> v
 agx_run         agx_run           ag     i<5                -> i
-agx_last        agx_last          ag                        -> i
-agx_proc_last   agx_proc_last     ag                        -> i
+agx_last        agx_last          ag                        => i
+agx_proc_last   agx_proc_last     ag                        => i
 d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
 # every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
 d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
+# what a program asked while it drew its last picture, asked again in one request before the next: only the calls marked => (they
+# read and change nothing), each checked like a question that comes alone (tools/gendesk.py, ud_many)
+d_many          ud_many           -      p s o              -> i
