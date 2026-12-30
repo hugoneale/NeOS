@@ -198,6 +198,17 @@ fn pst_rmtree plen:i64 ty:i64 -> i64 !hw
       g = add g 1
     end
   end
+  if eq ty 1
+    ; a file the owner deleted: the snapshot keeps it when it has no older version of it
+    rc = call vfs_stat pst plen
+    if eq rc 0
+      sz = call vfs_stat_get 1
+      k = call snap_keep plen sz
+      if ne k 0
+        ret 0
+      end
+    end
+  end
   rc = call vfs_unlink pst plen
   ret rc
 endfn
@@ -260,6 +271,373 @@ fn pst_blocks sz:i64 -> i64
     n = add n 1
   end
   ret n
+endfn
+
+; ---------------------------------------------------------------- the snapshot (docs/STORAGE.md)
+; A snapshot is the home folder as it was at one moment. Taking one costs nothing: from then on, the first time a file is changed or
+; deleted, the version on the drive is not given up but moved to the same place under /.snap, where no app looks. Putting the
+; snapshot back moves those files to where they were. There is one snapshot: a new one is taken at the first start of each day, and
+; the old one is given up then. It is also given up as soon as a file needs its room: a snapshot never makes the drive full.
+; SNV: 0 a snapshot is open, 1 when it was taken (rtc_now), 2 blocks its files hold, 3 how many files, 4 last SYS_SNAP told
+static SNP 1024
+static SNV 64
+
+; "/.snap" and PST[0..plen) into SNP; the length, 0 when too long
+fn snap_name plen:i64 -> i64
+  pst = static PST
+  sp = static SNP
+  if ugt plen 1000
+    ret 0
+  end
+  st64 sp 0 0x70616e732e2f
+  for i 0 plen
+    c = ld8 pst i
+    j = add i 6
+    st8 sp j c
+  end
+  r = add plen 6
+  ret r
+endfn
+
+fn snap_facts !hw
+  v = static SNV
+  t = ld64 v 1
+  o = ld64 v 0
+  if eq o 0
+    t = 0
+  end
+  call sys_set SYS_SNAPAT t
+  n = ld64 v 3
+  call sys_set SYS_SNAPN n
+endfn
+
+; the folders above SNP[0..n), from position from on
+fn snap_dirs sp:buf from:i64 n:i64 !hw
+  i = from
+  while ult i n
+    c = ld8 sp i
+    if eq c 47
+      rc = call vfs_mkdir sp i
+    end
+    i = add i 1
+  end
+endfn
+
+; the file at PST[0..plen), sz bytes, is about to be replaced or deleted: keep it for the snapshot. 1 when it was moved there (it is
+; no longer at its place), 0 when not: there is no snapshot, an older version is kept already, or there was no room for a folder
+fn snap_keep plen:i64 sz:i64 -> i64 !hw
+  v = static SNV
+  o = ld64 v 0
+  if eq o 0
+    ret 0
+  end
+  pst = static PST
+  sp = static SNP
+  n = call snap_name plen
+  if eq n 0
+    ret 0
+  end
+  rc = call vfs_stat sp n
+  if eq rc 0
+    ret 0
+  end
+  call snap_dirs sp 7 n
+  rc = call vfs_rename pst plen sp n
+  if ne rc 0
+    ret 0
+  end
+  b = call pst_blocks sz
+  x = ld64 v 2
+  x = add x b
+  st64 v 2 x
+  x = ld64 v 3
+  x = add x 1
+  st64 v 3 x
+  call snap_facts
+  ret 1
+endfn
+
+; give the snapshot up: its files are deleted for good. PST is used
+fn snap_drop !hw
+  v = static SNV
+  st64 v 0 0
+  st64 v 1 0
+  st64 v 2 0
+  st64 v 3 0
+  pst = static PST
+  st64 pst 0 0x70616e732e2f
+  rc = call vfs_stat pst 6
+  if eq rc 0
+    rc = call pst_rmtree 6 2
+  end
+  call snap_facts
+endfn
+
+; a new snapshot, from now. 1 when it is open
+fn snap_take -> i64 !hw
+  call snap_drop
+  sp = static SNP
+  st64 sp 0 0x70616e732e2f
+  rc = call vfs_mkdir sp 6
+  if ne rc 0
+    ret 0
+  end
+  ; "/.snap/.at": when
+  st64 sp 0 0x2e2f70616e732e2f
+  st64 sp 1 0x7461
+  fd = call vfs_open sp 10 14
+  if lt fd 0
+    rc = call vfs_unlink sp 6
+    ret 0
+  end
+  now = call rtc_now
+  d = static PSD
+  st64 d 0 now
+  w = call vfs_write fd d 8
+  cc = call vfs_close fd
+  if ne w 8
+    rc = call vfs_unlink sp 10
+    rc = call vfs_unlink sp 6
+    ret 0
+  end
+  v = static SNV
+  st64 v 0 1
+  st64 v 1 now
+  call snap_facts
+  ret 1
+endfn
+
+; walk the snapshot's folder PST[0..plen) ("/.snap/home/..."). back 0: count what it holds into SNV. back 1: move every file to
+; where it was; returns how many went back. Debug console, for the tests: 'R', the place and the size of each file put back
+fn snap_walk plen:i64 back:i64 -> i64 !hw
+  pst = static PST
+  sp = static SNP
+  v = static SNV
+  n = 0
+  idx = 0
+  while ult idx 4096
+    ty = call vfs_readdir pst plen idx
+    if le ty 0
+      break
+    end
+    cl = call pst_child plen
+    adv = 1
+    if ne cl 0
+      if eq ty 2
+        x = call snap_walk cl back
+        n = add n x
+      else
+        rc = call vfs_stat pst cl
+        sz = 0
+        if eq rc 0
+          sz = call vfs_stat_get 1
+        end
+        if eq back 0
+          b = call pst_blocks sz
+          x = ld64 v 2
+          x = add x b
+          st64 v 2 x
+          x = ld64 v 3
+          x = add x 1
+          st64 v 3 x
+        else
+          tn = sub cl 6
+          for i 0 tn
+            j = add i 6
+            c = ld8 pst j
+            st8 sp i c
+          end
+          call snap_dirs sp 1 tn
+          rc = call vfs_rename pst cl sp tn
+          if eq rc 0
+            adv = 0
+            n = add n 1
+            outb 0xe9 82
+            for i 0 tn
+              c = ld8 sp i
+              outb 0xe9 c
+            end
+            outb 0xe9 32
+            call snap_dbg_num sz
+            outb 0xe9 10
+          end
+        end
+      end
+    end
+    if eq adv 1
+      idx = add idx 1
+    end
+  end
+  ret n
+endfn
+
+fn snap_dbg_num x:i64 !hw
+  if uge x 10
+    y = div x 10
+    call snap_dbg_num y
+  end
+  d = urem x 10
+  d = add d 48
+  outb 0xe9 d
+endfn
+
+; "/.snap/.back": the owner asked, in Terminal, for the files to be put back at the next start
+fn snap_mark_path
+  sp = static SNP
+  st64 sp 0 0x2e2f70616e732e2f
+  st64 sp 1 0x6b636162
+endfn
+
+; once at start, before the files are read into the apps' tree: read what snapshot there is; put it back when that was asked for
+; (in Bedrock, or with `restore` in Terminal); take a new one when there is none or a day has gone by
+fn snap_boot !hw
+  v = static SNV
+  pst = static PST
+  sp = static SNP
+  d = static PSD
+  st64 v 0 0
+  st64 v 1 0
+  st64 v 2 0
+  st64 v 3 0
+  st64 sp 0 0x2e2f70616e732e2f
+  st64 sp 1 0x7461
+  fd = call vfs_open sp 10 1
+  if ge fd 0
+    n = call vfs_read fd d 8
+    cc = call vfs_close fd
+    if eq n 8
+      at = ld64 d 0
+      st64 v 0 1
+      st64 v 1 at
+    end
+  end
+  ask = call brep_get 2
+  call brep_set 2 0
+  call snap_mark_path
+  mp = static SNP
+  rc = call vfs_stat mp 12
+  if eq rc 0
+    ask = 1
+    rc = call vfs_unlink mp 12
+  end
+  o = ld64 v 0
+  if ne ask 0
+    back = 1
+    if ne o 0
+      ; "/.snap/home"
+      st64 pst 0 0x682f70616e732e2f
+      st64 pst 1 0x656d6f
+      rc = call vfs_stat pst 11
+      if eq rc 0
+        n = call snap_walk 11 1
+        back = add back n
+        st64 pst 0 0x682f70616e732e2f
+        st64 pst 1 0x656d6f
+        n = call snap_walk 11 0
+      end
+      ; what was put back is how the files are now: the next snapshot starts here. A file that could not go back (a folder
+      ; stands where it was) stays in the snapshot, and the snapshot stays
+      left = ld64 v 3
+      if eq left 0
+        st64 v 1 0
+      end
+    end
+    call sys_set SYS_SNAPBACK back
+    if eq o 0
+      call sys_set SYS_SNAPBACK -1
+    end
+    outb 0xe9 82
+    outb 0xe9 61
+    b = sub back 1
+    call snap_dbg_num b
+    outb 0xe9 10
+  else
+    if ne o 0
+      st64 pst 0 0x682f70616e732e2f
+      st64 pst 1 0x656d6f
+      rc = call vfs_stat pst 11
+      if eq rc 0
+        n = call snap_walk 11 0
+      end
+    end
+  end
+  ; a new one: none yet, a day has gone by, or the clock went back
+  now = call rtc_now
+  at = ld64 v 1
+  o = ld64 v 0
+  fresh = 0
+  if eq o 0
+    fresh = 1
+  end
+  if eq at 0
+    fresh = 1
+  end
+  if ne now 0
+    if ult now at
+      fresh = 1
+    end
+    day = call snap_day now
+    was = call snap_day at
+    if ne day was
+      fresh = 1
+    end
+  end
+  if ne fresh 0
+    x = call snap_take
+  end
+  call snap_facts
+endfn
+
+; rtc_now is year month day hour minute second as one decimal number: the day is what stands above the last six digits
+fn snap_day t:i64 -> i64
+  r = div t 1000000
+  ret r
+endfn
+
+; an app asked (SYS_SNAP): 1 take a snapshot now, 2 put the files back at the next start, 3 call that off. Then ten times that, 10
+; and what came of it: 0 done, 1 it could not be written, 2 there is no snapshot to put back
+fn snap_tick !hw
+  u = call sys_get SYS_SNAP
+  if eq u 0
+    ret
+  end
+  if uge u 10
+    ret
+  end
+  r = 1
+  if eq u 1
+    x = call snap_take
+    if ne x 0
+      r = 0
+    end
+  end
+  v = static SNV
+  o = ld64 v 0
+  call snap_mark_path
+  mp = static SNP
+  if eq u 2
+    r = 2
+    if ne o 0
+      r = 1
+      fd = call vfs_open mp 12 14
+      if ge fd 0
+        cc = call vfs_close fd
+        r = 0
+      end
+    end
+  end
+  if eq u 3
+    rc = call vfs_unlink mp 12
+    r = 0
+  end
+  s = call vfs_sync
+  outb 0xe9 78
+  c = add r 48
+  outb 0xe9 c
+  r = add r 10
+  x = mul u 10
+  r = add r x
+  call sys_set SYS_SNAP r
 endfn
 
 ; the sz bytes of app inode ino into the file at p (made, or emptied first); 0 when all of them went in
@@ -335,17 +713,34 @@ fn pst_one ino:i64 -> i64 !hw
   sz = call afs_size ino
   need = call pst_blocks sz
   have = 0
+  osz = 0
+  ex = 0
   rc = call vfs_stat pst plen
   if eq rc 0
-    have = call vfs_stat_get 1
-    have = call pst_blocks have
+    ex = 1
+    osz = call vfs_stat_get 1
+    have = call pst_blocks osz
   end
   free = call vfs_free_blocks
+  if ugt need free
+    ; the snapshot gives way before a file goes unsaved
+    sn = static SNV
+    held = ld64 sn 2
+    if ne held 0
+      call snap_drop
+      plen = call vfs_path ino pst
+      free = call vfs_free_blocks
+    end
+  end
   tp = static PSTT
   st64 tp 0 0x676e697661732e2f
   if ule need free
     w = call pst_write tp 8 ino sz
     if eq w 0
+      if ne ex 0
+        ; the version this one replaces goes to the snapshot, unless that holds an older one
+        k = call snap_keep plen osz
+      end
       rc = call vfs_rename tp 8 pst plen
       if eq rc 0
         st64 sy ino v
@@ -800,6 +1195,7 @@ fn pst_boot !hw
   tp = static PSTT
   st64 tp 0 0x676e697661732e2f
   rc = call vfs_unlink tp 8
+  call snap_boot
   call pst_settings_load
   ; what follows wrong passwords is what the drive's header says (the installer may have set it)
   ; (HDR, which NeBoot read: the kernel's own copy is only filled when the kernel unlocks the volume itself)
@@ -1164,6 +1560,10 @@ fn sys_read !hw
   if ne m 0
     t = call nf_get 1
     f = call vfs_free_blocks
+    ; what the snapshot holds is given up when the room is needed: it counts as free
+    sn = static SNV
+    x = ld64 sn 2
+    f = add f x
   end
   t = shl t 2
   f = shl f 2
@@ -1514,6 +1914,7 @@ fn pst_tick !hw
     u = add u 10
     call sys_set SYS_UPD u
   end
+  call snap_tick
   q = static PSQ
   t = call gget G_TICK
   r = urem t 30

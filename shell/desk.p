@@ -205,7 +205,7 @@ endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
 ; stored: a line goes when its cause is gone
-const NOTE_N 7
+const NOTE_N 8
 fn note_kind k:i64 -> i64
   if k == 0
     if agx_pending() != 0
@@ -234,6 +234,12 @@ fn note_kind k:i64 -> i64
       if sv & 4 == 0
         ret 1
       end
+    end
+  end
+  ; a start that was asked to put the files back from the snapshot says what came of it, until the note is clicked
+  if k == 7
+    if sys_get(SYS_SNAPBACK) != 0
+      ret 1
     end
   end
   if sys_get(SYS_OK) != 0
@@ -270,6 +276,9 @@ fn note_more k:i64 -> i64
   if k == 4
     ret 1
   end
+  if k == 7
+    ret 1
+  end
   ret 0
 endfn
 fn note_h k:i64 -> i64
@@ -285,6 +294,10 @@ fn note_open k:i64
     else
       wm_restore(id)
     end
+    ret
+  end
+  if k == 7
+    sys_set(SYS_SNAPBACK, 0)
     ret
   end
   a = A_RES
@@ -336,9 +349,19 @@ fn desk_notes
       if k > 4
         hu = PU_AMBER
       end
+      if k == 7
+        hu = PU_BLUE
+      end
       ch = note_h(k)
       pn_card(x + 10, yy, 340, ch, hu)
-      dk(F_SMALL, x + 24, yy + 15, AT_NT_0 + k, th_ink())
+      t = AT_NT_0 + k
+      if k == 7
+        if sys_get(SYS_SNAPBACK) < 0
+          t = AT_NT_7N
+        end
+        dk(F_SMALL, x + 24, yy + 33, AT_NT_7H, th_muted())
+      end
+      dk(F_SMALL, x + 24, yy + 15, t, th_ink())
       if k == 3
         t = AT_NT_3F
         if sys_get(SYS_SAVE) & 2 != 0
