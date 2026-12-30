@@ -540,7 +540,8 @@ fn ud_agx_report o:buf max:i64 -> i64
   ret agx_report(o, imin(max, len(o)))
 endfn
 
-; ---------------------------------------------------------------- the Image Viewer's picture: 640 x 480 pixels at most, in rows of 640
+; ---------------------------------------------------------------- pictures (the sheet: apps/pic.p, apps/viewer.p)
+; the Image Viewer's own, 640 x 480 pixels at most: off counts in rows of 640, and one call stays within a row
 fn ud_pic_put off:i64 s:buf -> i64
   n = len(s)
   if off + n > 1228800
@@ -549,12 +550,83 @@ fn ud_pic_put off:i64 s:buf -> i64
   if off & 3 != 0
     ret 0
   end
-  im = static VIMG
-  for i 0 n
-    im[off + i] = s[i]
+  y = off / 2560
+  xb = off % 2560
+  if xb + n > 2560
+    ret 0
   end
-  vs = static VSER
-  vs.u64[0] = vs.u64[0] + 1
+  im = static VIMG
+  o = y * PIX_W * 4 + xb
+  for i 0 n
+    im[o + i] = s[i]
+  end
+  pix_touch(0, y, y + 1)
+  ret 1
+endfn
+
+; a picture of w x h for the asking window: its slot, 0 when there is no room
+fn ud_pix_new win:i64 w:i64 h:i64 -> i64
+  ret pix_new(win, w, h)
+endfn
+
+; 1 when the slot is one of window win's own
+fn ud_pix_mine win:i64 sl:i64 -> i64
+  if sl < 1
+    ret 0
+  end
+  if sl >= PIX_N
+    ret 0
+  end
+  if win < 1
+    ret 0
+  end
+  if pix_g(sl, 0) != win + 1
+    ret 0
+  end
+  ret 1
+endfn
+
+; bytes into a slot of its own: off counts in the slot's own rows, (y * w + x) * 4, and the bytes may run over the ends of rows
+fn ud_pix_put win:i64 sl:i64 off:i64 s:buf -> i64
+  if ud_pix_mine(win, sl) == 0
+    ret 0
+  end
+  n = len(s)
+  w = pix_w(sl)
+  h = pix_h(sl)
+  if off < 0
+    ret 0
+  end
+  if (off | n) & 3 != 0
+    ret 0
+  end
+  if off + n > w * h * 4
+    ret 0
+  end
+  im = static VIMG
+  base = pix_at(sl)
+  p = off / 4
+  m = n / 4
+  y = p / w
+  x = p % w
+  y0 = y
+  for i 0 m
+    im.u32[base + y * PIX_W + x] = s.u32[i] & 0xffffff
+    x += 1
+    if x >= w
+      x = 0
+      y += 1
+    end
+  end
+  pix_touch(sl, y0, y + 1)
+  ret 1
+endfn
+
+fn ud_pix_free win:i64 sl:i64 -> i64
+  if ud_pix_mine(win, sl) == 0
+    ret 0
+  end
+  pix_free(sl)
   ret 1
 endfn
 

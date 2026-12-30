@@ -186,6 +186,10 @@ fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(12 | ((k & 4095) << 32), x, y, (w << 16) | h, 0)
 endfn
 
+fn ux_drag_area k:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(29 | ((k & 4095) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
+endfn
+
 ; a control that cannot be used yet, with the desktop's own words for why
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   pl_put(13 | (why << 32), x, y, (w << 16) | h, 0)
@@ -210,6 +214,119 @@ endfn
 
 fn ic_l u:i64 v:i64 p:i64 q:i64
   pl_put(15, u, v, (p << 16) | q, 0)
+endfn
+
+; ---------------------------------------------------------------- pictures (apps/pic.p, apps/viewer.p)
+; The program keeps a sheet of its own, laid out by the same code, and paints into it; the desktop holds what is shown. A slot here
+; remembers the desktop's number for it (word 7); what changed goes over row by row.
+fn pix_new win:i64 w:i64 h:i64 -> i64
+  sl = pxa_alloc(1, w, h)
+  if sl == 0
+    ret 0
+  end
+  d = d_pix_new(w, h)
+  if d == 0
+    pxa_free(sl)
+    ret 0
+  end
+  pix_s(sl, 7, d)
+  ret sl
+endfn
+
+fn pix_free sl:i64
+  if pix_ok(sl) == 0
+    ret
+  end
+  if sl == 0
+    ret
+  end
+  d_pix_free(pix_g(sl, 7))
+  pxa_free(sl)
+endfn
+
+; rows y0 up to y1 have changed: as many pixels as a request holds at a time, over the ends of rows
+fn pix_touch sl:i64 y0:i64 y1:i64
+  if sl < 1
+    ret
+  end
+  if pix_ok(sl) == 0
+    ret
+  end
+  w = pix_w(sl)
+  y0 = clamp(y0, 0, pix_h(sl))
+  y1 = clamp(y1, y0, pix_h(sl))
+  im = static VIMG
+  b = static PLT
+  base = pix_at(sl)
+  d = pix_g(sl, 7)
+  p = y0 * w
+  pe = y1 * w
+  while p < pe
+    m = imin(pe - p, 1008)
+    y = p / w
+    x = p % w
+    for i 0 m
+      b.u32[i] = im.u32[base + y * PIX_W + x]
+      x += 1
+      if x >= w
+        x = 0
+        y += 1
+      end
+    end
+    m4 = m * 4
+    t = slice b 0 m4
+    if d_pix_put(d, p * 4, t) == 0
+      ret
+    end
+    p += m
+  end
+endfn
+
+fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
+  if sl < 1
+    ret
+  end
+  if pix_ok(sl) == 0
+    ret
+  end
+  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z, 0, 800) << 40), x, y, wh, sxy)
+endfn
+
+; the Image Viewer's own picture
+fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
+  x0 = xy0 >> 32
+  y0 = xy0 & 0xffffffff
+  pl_put(17 | (z << 32), x0, y0, ((box >> 32) << 16) | (box & 65535), ((x0 - ox) << 48) | ((y0 - oy) << 32) | wh)
+endfn
+
+; the one picture file being read: the decoders take it from VD (px 8: its number + 1). A program that reads pictures says how large
+; VD is to be, and AMEM for the JPEG decoder's work (prog/viewer.p; `room` in an app's app.txt)
+fn pic_fetch ino:i64
+  if px(8) == ino + 1
+    ret
+  end
+  px_set(8, ino + 1)
+  d = static VD
+  n = imin(afs_size(ino), len(d))
+  s = slice d 0 n
+  got = afs_read(ino, 0, s, n)
+endfn
+
+fn pic_src ino:i64 -> i64
+  pic_fetch(ino)
+  ret 0
+endfn
+
+fn vrd ino:i64 off:i64 n:i64 -> i64
+  pic_fetch(ino)
+  d = static VD
+  v = 0
+  for i 0 n
+    if off + i < len(d)
+      v = v | (d[off + i] << (i * 8))
+    end
+  end
+  ret v
 endfn
 
 ; ---------------------------------------------------------------- what the SDK reads from the desktop

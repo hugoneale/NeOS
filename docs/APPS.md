@@ -38,6 +38,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
+| `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
 

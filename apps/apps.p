@@ -162,6 +162,16 @@ fn apps_click win:i64 x:i64 y:i64
   r = pkg_click(win, hit, x, y, a)
 endfn
 
+; the held pointer in a drag area of window win (drag_area in apps/sdk.p): hit is the region with the phase above it. Only programs
+; and the apps in folders have such areas
+fn apps_drag win:i64 hit:i64 x:i64 y:i64
+  cw_set(win)
+  if ua_click(win, hit, x, y) != 0
+    ret
+  end
+  r = pkg_click(win, hit, x, y, wget(win, W_APP))
+endfn
+
 fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
@@ -385,6 +395,7 @@ endfn
 ; a window is closing
 fn apps_closed win:i64
   ua_closed(win)
+  pix_gone(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)
