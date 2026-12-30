@@ -64,7 +64,7 @@ try:
     time.sleep(60)
     rest = reflex(q); print('     Reflex at rest: %s' % rest[-3:])
     check(bool(rest) and rest[-1][0] == 2 and rest[-1][3] == 0, 'Reflex Engine: a desktop left alone is read as idle, with no anomaly')
-    n = len(rest); q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    n = len(rest); q.terminal()
     t = time.time()
     # keys go out at a fixed 6 a second without waiting for each to be drawn: emulated frames are slow, the keyboard is not
     while time.time() - t < 45: q.type('echo hello neos ', delay=0.16)

@@ -19,6 +19,9 @@ skip = {k for k in keys if k not in have and group(k) not in groups}
 # a string the sources count from (AT_DAY0 + d) must have its neighbour here too, or the table was split between two groups
 for f in srcs:
     for k in re.findall(r'\bAT_(\w+) *\+', open(f).read()):
+        # a string that is not in these tables at all belongs to code the program replaces with its own (the Terminal's `look`
+        # runs in the desktop): if anything still named it, the compiler would stop
+        if k not in keys: continue
         i = keys.index(k) + 1
         assert i < len(keys) and keys[i] not in skip, '%s counts from AT_%s, but %s was left out' % (f, k, keys[i:i + 1])
 open(t + '.skip', 'w').write('\n'.join(k for k in keys if k in skip))

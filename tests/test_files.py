@@ -56,7 +56,7 @@ def saved(q, dots):
     print('     saved in %d s, %d pictures drawn meanwhile' % (last - t, q.count('.') - dots))
     return 'S0' in q.dbg()[q.dbg().rindex('S'):]
 def line(q, text): q.typ(text); q.press('ret', settle=0.7)
-def terminal(q): q.sign_in(ACC); q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+def terminal(q): q.sign_in(ACC); q.terminal()
 
 subprocess.run([sys.executable, 'tools/mkdisk.py', D], check=True, stdout=subprocess.DEVNULL); os.truncate(D, 96 << 20)
 q = Q(None, kernel='build/neos-os.bin', extra=NVME)

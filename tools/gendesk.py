@@ -16,13 +16,15 @@ What is refused answers 0.
 The words of a request: 0 to 5 the numbers, 6 room for the answer, 7 bytes sent; the bytes themselves from byte 64, either way."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024}
+RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048}
 ROOM = 4032
 ops = []
 for l in open(os.path.join(root, 'prog', 'desk.txt')):
     l = l.split('#')[0].split()
     if not l: continue
     assert l[-2] == '->' and l[2] in RIGHTS and l[-1] in 'iv', l
+    # what takes an app's number takes every app there is: a plain number here would shut out the next app that is added
+    assert l[0] not in ('app_name', 'wm_find', 'wm_open', 'app_open_file', 'launch') or 'i<NAPPS' in l, l
     ops.append((l[0], l[1], l[2], l[3:-2], l[-1]))
 # number 0 is the state every program reads before it draws (shell/usrwin.p, ud_env)
 def sent(args): return [a for a in args if a not in 'pw']
@@ -86,7 +88,8 @@ def shell():
 
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
-             'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process'}
+             'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process',
+             'tm': 'the system\'s commands'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)` | %s |' % (k, n, ', '.join(sent(a)), names[r]) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 

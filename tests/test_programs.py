@@ -10,6 +10,9 @@ from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 DISK = 'build/prog-test.img'
+# each start of a program is u1 on the debug console, followed by a letter for which one: a for the first of prog/PROGS
+PROGS = [l.split()[0] for l in open('prog/PROGS') if l.strip() and l[0] != '#']
+def started(q, name): return q.count('u1' + chr(97 + PROGS.index(name)))
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []
@@ -38,14 +41,15 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     cmd(q, 'open calculator', 5)
-    check('u1' in q.dbg(), 'the Calculator runs as a program outside the kernel')
+    check(started(q, 'terminal') == 1, 'the Terminal runs as a program outside the kernel')
+    check(started(q, 'calc') == 1, 'the Calculator runs as a program outside the kernel')
     a = shot(q, 'prog-1')
     q.typ('12.5'); q.press('x'); q.press('4'); q.press('ret', settle=3)
     b = shot(q, 'prog-2')
     check(abs(a - b).sum() > 20000, 'keys reach it and its drawing comes back')
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     cmd(q, 'ps', 2); shot(q, 'prog-ps')
     cmd(q, 'crash 3', 4)
     check(until(q, 'x1', t=20), 'it died of a real fault and a report was written')
@@ -55,11 +59,11 @@ try:
     check(q.alive() and abs(c - d).sum() > 20000, 'the desktop goes on: the Terminal still works')
     cmd(q, 'open calculator', 4)
     q.press('ret', settle=5)                                     # Open again
-    check(q.count('u1') == 2, 'the Calculator can be opened again in the same window')
+    check(started(q, 'calc') == 2, 'the Calculator can be opened again in the same window')
     shot(q, 'prog-5')
     # an agent's task runs in a process of its own; one that misbehaves is stopped and the desktop carries on (ROADMAP 5.9).
     # The process says so on the debug console (shell/agentproc.p): {a started, {e ended itself, {f failed, {s was stopped
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     cmd(q, 'agent 1', 2)
     check(until(q, '{e', t=30) and q.count('{a') == 1, "an agent's task runs in a process of its own and ends")
     cmd(q, 'agent crash', 2)
@@ -74,6 +78,17 @@ try:
     cmd(q, 'agent last', 3)
     g1 = shot(q, 'prog-agents-2')
     check(q.alive() and abs(g0 - g1).sum() > 20000, 'the desktop carries on: the Terminal still answers')
+    # the Terminal is a program too: made to fault from its own command line, its window says so and the desktop carries on;
+    # Enter opens it again in the same window, and it answers
+    t0, x0 = started(q, 'terminal'), q.count('x1')
+    cmd(q, 'crash this', 4)
+    check(until(q, 'x1', x0 + 1, t=20) and q.alive(), 'the Terminal made to fault ends alone: a report is written and the desktop carries on')
+    h0 = shot(q, 'prog-term-1')
+    q.press('ret', settle=5)                                     # Open again
+    check(started(q, 'terminal') == t0 + 1, 'the Terminal can be opened again in the same window')
+    cmd(q, 'help', 3)
+    h1 = shot(q, 'prog-term-2')
+    check(q.alive() and abs(h0 - h1).sum() > 20000, 'and it answers again')
     time.sleep(10)
 finally:
     open('build/prog-boot1.log', 'w').write(q.dbg()); q.close()
@@ -84,21 +99,21 @@ try:
     q.typ(PW); q.press('ret')
     check(until(q, 'p1', t=120), 'second start: the programs are still in place'); time.sleep(12)
     q.sign_in(ACC)
-    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    q.terminal()
     e0 = shot(q, 'prog-6')
     cmd(q, 'cat Reports/calc-1.txt', 4)
     e = shot(q, 'prog-7')
     print('changed on the screen: %d' % abs(e - e0).sum())
     check(abs(e - e0).sum() > 100000, 'the report is there after a restart')
-    # more of the apps that are programs now: each start is one more u1 on the debug console
-    names = ('mixer', 'calendar', 'notes', 'files', 'settings', 'studio', 'program')
+    # more of the apps that are programs now: each start is one more u1 with its letter on the debug console
+    names = ('mixer', 'calendar', 'notes', 'files', 'settings', 'studio', 'check')
     for n in names:
-        q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+        q.terminal()
         # the desktop holds fifteen windows: before the last program, the first of these Terminals is closed
-        if n == names[-1]: cmd(q, 'kill 3', 2)
-        cmd(q, 'open ' + n, 8)
+        if n == names[-1]: cmd(q, 'kill 3', 4)
+        cmd(q, 'open ' + ('program' if n == 'check' else n), 8)
         shot(q, 'prog-' + n)
-    check(q.count('u1') == len(names) and q.alive(), 'Audio Mixer, Calendar, Notes, Files, Settings, P-Type Studio and Program Check each start as a program of their own')
+    check(all(started(q, n) == 1 for n in names) and q.alive(), 'Audio Mixer, Calendar, Notes, Files, Settings, P-Type Studio and Program Check each start as a program of their own')
     shot(q, 'prog-8')
 finally:
     open('build/prog-boot2.log', 'w').write(q.dbg()); q.close()

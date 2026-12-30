@@ -18,11 +18,11 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.11 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.12 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.11.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.12.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -106,11 +106,11 @@ EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.11 (neosh). Type help for commands. Left/Right scroll.
-TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  restart  poweroff
+TERM_WELCOME|NeOS Terminal 0.12 (neosh). Type help for commands. Left/Right scroll.
+TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  tpm  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   fetch <https address>
+TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   sound   fetch <https address>
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -118,10 +118,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.11.0 neosh 0.11 built with P-Type 1.1
+TERM_VER|NeOS 0.12.0 neosh 0.12 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.11.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.12.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -307,9 +307,9 @@ ST_PW_SHORT|Use at least 4 characters
 ST_PW_FIELD|Click a field, then type
 ST_GS|Run Getting Started again
 ST_UPD|Check for updates
-ST_UPD_OK|NeOS 0.11.0 is the newest release.
+ST_UPD_OK|NeOS 0.12.0 is the newest release.
 ST_NAME|NeOS
-ST_VER|Version 0.11.0
+ST_VER|Version 0.12.0
 ST_PTYPE|Built with P-Type 1.1
 ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
 ST_DRIVE|Drive
@@ -849,6 +849,26 @@ MOD_OUT|network  out. `modules in` loads it again.
 MOD_NODEV|network  out: this PC has no network adapter, so its driver was not loaded.
 MOD_GOOUT|Taking the network's driver out. Nothing is restarted.
 MOD_GOIN|Loading the network's driver.
+MODS_IN|sound    loaded. `modules out sound` takes it out while NeOS runs.
+MODS_OUT|sound    out. `modules in sound` loads it again.
+MODS_NODEV|sound    out: this PC has no sound card, so its driver was not loaded.
+MODS_GOOUT|Taking the sound card's driver out. Nothing is restarted.
+MODS_GOIN|Loading the sound card's driver.
+MODU_IN|usb      loaded. `modules out usb` takes it out while NeOS runs: USB keyboards, mice and drives stop until it is loaded again.
+MODU_OUT|usb      out. `modules in usb` loads it again.
+MODU_NODEV|usb      out: this PC has no USB controller NeOS can drive, so the driver was not loaded.
+MODU_GOOUT|Taking the USB driver out. Nothing is restarted.
+MODU_GOIN|Loading the USB driver.
+MODU_HELD|usb      loaded, and it stays: NeOS is running from a USB drive.
+SVC_URUN|usb      running in its own process. Started again after ending: 
+SVC_UDOWN|usb      left down: it ended five times within a minute. Times it was started again: 
+SVC_UCRASH|Ending the USB service by a fault of its own. It starts again by itself.
+T_C_SOUND|sound
+SND_NONE|No sound card, or its driver is out.
+SND_PLAY|Playing the NeOS chime.
+SVC_SRUN|sound    running in its own process. Started again after ending: 
+SVC_SDOWN|sound    left down: it ended five times within a minute. Times it was started again: 
+SVC_SCRASH|Ending the sound service by a fault of its own. It starts again by itself.
 SVC_NONE|No service is running outside the kernel here.
 SVC_RUN|network  running in its own process. Started again after ending: 
 SVC_DOWN|network  left down: it ended five times within a minute. Times it was started again: 
@@ -870,7 +890,7 @@ SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by its
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 
 RP_HEAD_A|NeOS report, format 1\nagent: 
-RP_K_NAME|NeOS 0.11.0
+RP_K_NAME|NeOS 0.12.0
 RP_S_SELF|it ended by itself
 RP_S_KILLED|it was ended from outside
 RP_S_HUNG|it stopped answering and was ended
@@ -976,3 +996,11 @@ CK_NOMOVE|Could not move it: Quarantine has a file of that name.
 CK_QPATH|/home/neo/Quarantine
 CK_QNAME|Quarantine
 CK_NEEDDRIVE|This works when NeOS runs from its own drive: a stranger's file is read outside the desktop.
+T_C_TPM|tpm
+TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.
+TPM_S1|Not in use. Type tpm on to tie this drive to this PC and its unchanged start.
+TPM_S2|In use. The drive opens with your password, in this PC, and only when its start was not changed.
+TPM_S3|It is turned on when you next restart and type the drive password.
+TPM_S4|It is turned off when you next restart and type the drive password.
+TPM_S5|The TPM did not take it. The drive opens with your password as before.
+TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
