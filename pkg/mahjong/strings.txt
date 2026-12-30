@@ -1,0 +1,12 @@
+MJG_NEW|New game
+MJG_UNDO|Undo
+MJG_HINT|Hint
+MJG_MIX|Shuffle
+MJG_LEFT|Tiles
+MJG_PAIRS|Pairs free
+MJG_WON|You cleared the heap
+MJG_WON2|All 144 tiles are gone.
+MJG_AGAIN|Play again
+MJG_STUCK|No two free tiles are alike. Shuffle what is left, or undo.
+MJG_HOW|A tile is free when nothing lies on it and its left or right side is open.
+MJG_BLOCKED|That tile is not free.
