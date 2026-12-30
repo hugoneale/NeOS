@@ -8,3 +8,4 @@ rights fr,fw
 folder /
 tick 0
 uses type/tt.p
+opens ttf

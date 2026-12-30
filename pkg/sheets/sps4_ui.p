@@ -125,6 +125,9 @@ fn sps_after
     sps_s(SPS_DIRTY, 0)
     wm_close(cw())
   end
+  if nx & 255 == 5
+    sps_load(nx >> 8)
+  end
 endfn
 
 fn sps_save
@@ -1486,12 +1489,13 @@ fn sps_init win:i64
   sps_mirror(win)
 endfn
 
+; a file handed over by Files or the Terminal: when there is work that is not saved, ask first
 fn sps_open win:i64 ino:i64
   if sps_g(SPS_READY) != 1
     ret
   end
   if vfs_kind(ino) == VKIND_FILE
-    sps_load(ino)
+    sps_then(5 | (ino << 8))
   end
   sps_mirror(win)
 endfn

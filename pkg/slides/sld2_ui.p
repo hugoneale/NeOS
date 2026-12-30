@@ -111,6 +111,9 @@ fn sld_after
     sld_s(SLD_DIRTY, 0)
     wm_close(cw())
   end
+  if nx & 255 == 5
+    sld_load(nx >> 8)
+  end
 endfn
 
 fn sld_save
@@ -1337,12 +1340,13 @@ fn sld_init win:i64
   sld_mirror(win)
 endfn
 
+; a file handed over by Files or the Terminal: when there is work that is not saved, ask first
 fn sld_open win:i64 ino:i64
   if sld_g(SLD_READY) != 1
     ret
   end
   if vfs_kind(ino) == VKIND_FILE
-    sld_load(ino)
+    sld_then(5 | (ino << 8))
   end
   sld_mirror(win)
 endfn

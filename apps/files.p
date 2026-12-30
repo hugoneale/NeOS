@@ -237,6 +237,47 @@ fn file_kind ino:i64 -> i64
   ret 1
 endfn
 
+; the app that opens this file: an app in a folder that says so (`opens` in its app.txt), the Image Viewer, or the Editor
+fn file_app ino:i64 -> i64
+  t = static FTMP
+  n = vfs_name(ino, t)
+  k = 0
+  i = n - 1
+  lim = n - 8
+  while i > 0
+    if i < lim
+      break
+    end
+    if t[i] == 46
+      k = 1
+      break
+    end
+    i -= 1
+  end
+  if k != 0
+    k = 0
+    i += 1
+    while i < n
+      c = t[i]
+      if c >= 65
+        if c <= 90
+          c += 32
+        end
+      end
+      k = (k << 8) | c
+      i += 1
+    end
+    a = pkg_opens(k)
+    if a != 0
+      ret a
+    end
+  end
+  if file_kind(ino) == 2
+    ret A_IMG
+  end
+  ret A_EDIT
+endfn
+
 ; "812 B", "3.4 KB", "1.2 MB" into dst
 fn fsize n:i64 dst:buf -> i64
   if n < 1024
@@ -401,12 +442,7 @@ fn files_open win:i64
     files_go(win, ino)
     ret
   end
-  k = file_kind(ino)
-  if k == 2
-    app_open_file(A_IMG, ino)
-  else
-    app_open_file(A_EDIT, ino)
-  end
+  app_open_file(file_app(ino), ino)
 endfn
 
 ; may this inode be changed? the system folder is read-only

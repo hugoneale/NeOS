@@ -167,6 +167,7 @@ nothing else stops.
 | 79 | `d_app_names(o)` | none |
 | 80 | `d_wins(o)` | system |
 | 81 | `d_app_part(i<NAPPS, o)` | none |
+| 82 | `d_sheet_put(i, s)` | none |
 
 ## Messages between programs
 
@@ -188,13 +189,20 @@ Entries of five 8-byte words, each followed by its text filled up to a whole wor
 
 Kinds: 2 rectangle, 3 text (extra: font), 4 line, 5 key (extra: region, look << 16), 6 clickable place, 7 button, 8 small icon,
 9 icon, 10 app tile, 11 caret area, 12 slider, 13 switch, 14 icon at a size, 15 icon with a label, 16 the NeOS mark, 17 a picture the
-program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait.
+program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 36 a run of letters the program drew itself.
 Fonts: 1 body, 2 small, 3 row title, 4 fixed width, 5 heading, 6 button, 7 title, 8 word, 9 tiny, 10 fixed width large, 11 large
 heading, 12 and 13 subtitles.
 Colours: `0xRRGGBB`, or `0x1000000 + n` for one of the theme: 1 ink, 2 muted, 3 accent, 4 line, 5 card, 6 accent as text.
 
 The desktop checks every entry and paints it with the ordinary SDK (`apps/prog.p`), so a theme or a faster renderer reaches programs without
 rebuilding them. A list cannot paint outside its window's content, over the title bar, or claim more than 200 clickable places.
+
+**Letters a program draws itself** (`apps/sheet.p`). A window may have a sheet: 1 MB of small pictures, one byte a pixel, which only it can
+fill (`d_sheet_put(where, bytes)`). Entry 36 paints a run of them in one colour: words 1 and 2 are the corner of the box the run may paint
+in and word 3 its size, word 4 holds the colour, then x + 32768 and y + 32768 from that corner at bits 24 and 40; the text is one 4-byte
+record a letter, the picture's place / 8 in 17 bits and how far right of the pen in 15. A picture is 8 bytes (width, height, how far right
+of the pen, how far above the line) and then its pixels. The desktop checks every record against the sheet. There are six sheets; a window
+that gets none is told so and draws with the desktop's own fonts. `type/tt.p` does all of this for an app: `tt_text(face, size, place, words, colour)`.
 
 ## Reports
 

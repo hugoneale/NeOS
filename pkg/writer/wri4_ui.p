@@ -193,6 +193,9 @@ fn wri_after
     wri_s(WRI_UNSAVED, 0)
     wm_close(cw())
   end
+  if nx & 255 == 5
+    wri_load(nx >> 8)
+  end
 endfn
 
 ; save under the name in the field
@@ -1361,12 +1364,13 @@ fn wri_init win:i64
   wri_mirror(win)
 endfn
 
+; a file handed over by Files or the Terminal: when there is work that is not saved, ask first
 fn wri_open win:i64 ino:i64
   if wri_g(WRI_READY) != 1
     ret
   end
   if vfs_kind(ino) == VKIND_FILE
-    wri_load(ino)
+    wri_then(5 | (ino << 8))
   end
   wri_mirror(win)
 endfn

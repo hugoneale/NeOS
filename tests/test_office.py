@@ -197,6 +197,10 @@ if not ONLY or 'PDF' in ONLY:
     s.click(980, 208).check(11, V + 5, 4).typ('Ada Lovelace').key(13).check(11, V + 8, 1).click(700, 600).check(11, V + 8, 2)
     s.click(1100, 208).t(4).check(11, V + 8, 0).check(11, V + 9, 1).check(11, V + 0, 2).shot().key(111, 4).t(2).check(11, V + 11, 2)
     p = sim('PDF Reader: open, find on this page and the next, go to a page, zoom, move sideways, sign, the signed copy opens', s)
+    s = put_pdf().typ('echo zz >> Documents/sums.csv').key(13).t(2).app('report.pdf').check(6, 3, 1).check(11, V + 9, 1).check(11, V + 0, 2)
+    s.app('sums.csv').check(6, 4, 1).check(11, 4 * 128 + 5, 0)
+    s.typ('5').key(13).check(11, 4 * 128 + 5, 1).app('sums.csv').check(11, 4 * 128 + 6, 3).key(27).check(11, 4 * 128 + 6, 0).check(11, 4 * 128 + 5, 1)
+    sim('PDF and CSV files open in their apps from the drawer, and a sheet with unsaved work asks before it gives way', s)
     if len(p) == 4:
         a, b, c, d = p
         check(ink(a, 300, 300, 800, 580) > 8000, 'the page is on screen (%d dark pixels)' % ink(a, 300, 300, 800, 580))
