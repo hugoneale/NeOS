@@ -4,7 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Twelve apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: VEGA's chat and the system panels (Hive, resources, devices, personalise, control). The browser is being written as a program from its first line.
+Eighteen windows run this way. Twelve are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Six are the system panels: Quick settings, Jepa and kernel, Personalise, System Resources & Tasks, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
 
 ## Writing one
 
@@ -44,8 +44,9 @@ The simulator and the installer still build the apps into one program, from the 
 Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
 settings, the look, the focus or the minute changed, or a file is to be opened), 6 about a link (its end, what,
 pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone), 8 the user wants to close the window: a program with
-unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment. A program told to close has one
-second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
+desktop asks the program to show one part of itself, as when VEGA is asked for and the Hive is to open on the conversation with VEGA
+(`app_show`; a program without it hears nothing). A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
 
 ## Asking the desktop (system call 21)
 
@@ -284,6 +285,38 @@ its files into the folder you are in, and `export FILE` puts a file on it. Nothi
 names are taken (letters, digits, `.`, `-`, `_`), and a file that is already there is never replaced. The drive has to be one the disk
 service drives (AHCI, NVMe, virtio, USB); a system that was started from an old IDE disk has no second drive to look at.
 
+## The system panels
+
+The six panels that stand at the right edge of the screen are programs like the apps, each with a line in `prog/PROGS`. They are built
+from the source the desktop itself has for them (`apps/panels.p`), with `prog/panel.p` for what they share. A panel keeps nothing: what
+it shows it reads from the desktop each time it draws, and what it changes it asks the desktop to change. So a panel that faults leaves
+an "Open again" in its place, the desktop goes on, and the panel opened again shows what it showed before.
+
+| Panel | Program | Rights | What it can do, and no more |
+|---|---|---|---|
+| Quick settings | `prog/ctl.p` | `st`, `op` | set the switches and the slider it shows; open Settings at a page |
+| Jepa and kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
+| Personalise | `prog/pers.p` | `st`, `op` | set the accent and the look by its name |
+| System Resources & Tasks | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |
+| Devices | `prog/dev.p` | `nx`, `op` | see and pair devices, say what a paired one may do, and write to it |
+| Hive | `prog/hive.p` | `ag`, `nx`, `op` | stop and free the agents, allow or refuse what one asks, and write in a conversation |
+
+Three things were added for them:
+
+- **A right to look and not to touch.** `av` lets a program read the agents' names, states and record. Where the table has `ag|av`
+  either right is enough; every call that changes something about an agent names `ag` alone.
+- **Only what is there.** A device is a row of the list and only the words of its record that are not its name or its keys can be
+  read. A conversation is named by the number of its file, and only a number that is one of the conversations is taken. An entry of
+  the agents' record has to exist. A line written to a device or into a conversation is at most 200 bytes. A program has no way to
+  read the files behind any of these.
+- **What only the desktop can draw.** The curves of the last minute, an agent's moving picture and the ring around an icon are
+  entries of the drawing list (21, 23 and 22): the program says where, and the desktop, which has the readings and the pictures,
+  draws them.
+
+`crash <name>` in the Terminal makes the program of that window fail (`crash hive`, `crash devices`), as `crash this` does for the
+Terminal itself. `tests/test_panels.py` opens every panel in the started system, uses it by clicks and keys alone, makes it fail and
+opens it again: 48 checks. Devices is paired there with a second device that is another implementation of the protocol.
+
 ## Messages between programs
 
 Two programs share no memory. They talk over a link: messages of 1 to 256 bytes, in order, at most eight waiting on each side. The shell
@@ -304,7 +337,10 @@ Entries of five 8-byte words, each followed by its text filled up to a whole wor
 
 Kinds: 2 rectangle, 3 text (extra: font), 4 line, 5 key (extra: region, look << 16), 6 clickable place, 7 button, 8 small icon,
 9 icon, 10 app tile, 11 caret area, 12 slider, 13 switch, 14 icon at a size, 15 icon with a label, 16 the NeOS mark, 17 a picture the
-program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait.
+program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 20 a rounded box that runs from one colour to another,
+21 one of the curves of the system's last minute, 22 an icon in a ring, 23 an agent's picture (extra: which agent, its mood << 8).
+Numbers are given out in fours so that work going on side by side does not collide: 24 to 27 are free, 28 to 31 belong to pictures,
+32 to 35 to the browser, 36 to 39 to documents, 40 to 43 to music and video.
 Fonts: 1 body, 2 small, 3 row title, 4 fixed width, 5 heading, 6 button, 7 title, 8 word, 9 tiny, 10 fixed width large, 11 large
 heading, 12 and 13 subtitles.
 Colours: `0xRRGGBB`, or `0x1000000 + n` for one of the theme: 1 ink, 2 muted, 3 accent, 4 line, 5 card, 6 accent as text.
