@@ -1,0 +1,10 @@
+# Chess: against the computer at three strengths, or two people at one board. All the rules, with castling, en passant and promotion.
+id 148
+name Chess
+size 820 640
+icon 70 slate
+prefix chs
+rights fr,fw
+folder /home/neo/Documents
+tick 3
+uses games/kit.p

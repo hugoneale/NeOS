@@ -592,3 +592,10 @@ fn gm_lose g:i64
   gm_st_put(GM_OPEN, 0)
   gm_st_save(g)
 endfn
+
+; that game ended with nobody winning: the run of wins stays as it is
+fn gm_draw g:i64
+  gm_st_load(g)
+  gm_st_put(GM_OPEN, 0)
+  gm_st_save(g)
+endfn
