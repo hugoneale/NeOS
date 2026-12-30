@@ -42,3 +42,26 @@ endfn
 
 fn vol_forget !hw
 endfn
+
+; no TPM without the kernel (kernel/tpm.p)
+const TPH_MARK 32
+const TPH_ASK 34
+const TPH_UNI 36
+fn tpm_ready -> i64 !hw
+  ret 0
+endfn
+
+fn tpm_seal sec:buf -> i64 !hw
+  ret 0
+endfn
+
+fn tpm_unseal sec:buf -> i64 !hw
+  ret 0
+endfn
+
+fn tpm_close !hw
+endfn
+
+fn tpm_shut -> i64
+  ret 0
+endfn

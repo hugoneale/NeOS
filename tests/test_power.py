@@ -24,7 +24,7 @@ def first(q):
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1); q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     terminal(q)
-def terminal(q): q.sign_in(ACC); q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+def terminal(q): q.sign_in(ACC); q.terminal()
 def gone(q, timeout=60):
     """why the machine ended, in QEMU's words, or None when it is still there"""
     q.s.settimeout(timeout)

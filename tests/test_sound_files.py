@@ -2,7 +2,7 @@
 """media/snd.p, flac.p, mp3.p, vorbis.p (the sound decoders) compiled for Linux, against files ffmpeg writes and what ffmpeg makes of them.
 WAV and FLAC must come out bit for bit; MP3 and Ogg Vorbis within one step of 65536 of ffmpeg's decoders. Then names and covers, places in the middle of
 a file, and 800 damaged files, which must end in an error or in sound, never in a fault or an endless loop.
-Run: python3 tests/test_sound_files.py   (needs ffmpeg and numpy; tools/setup.sh does not install ffmpeg yet)"""
+Run: python3 tests/test_sound_files.py   (needs ffmpeg and numpy; ffmpeg is not in tools/setup.sh: apt-get install ffmpeg)"""
 import io, os, random, struct, subprocess, sys, tempfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

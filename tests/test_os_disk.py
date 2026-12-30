@@ -83,7 +83,7 @@ for kind in args:
         m = re.search(r'disk speed: 768 KiB written in ticks of 10 ms (\d+), read in (\d+)', serial(1))
         if m: print('   768 KiB through both services: written in %.2f s, read in %.2f s' % (int(m.group(1)) / 100, int(m.group(2)) / 100), flush=True)
         s = serial(1)
-        q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+        q.terminal()
         a = shot(q, 'disk-%s-1' % kind)
         cmd(q, 'services', 3)
         b = shot(q, 'disk-%s-2' % kind)
