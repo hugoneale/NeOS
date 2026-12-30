@@ -6,7 +6,7 @@ import os, subprocess, sys, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import NEW, Sc
 import shot
 
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
@@ -24,7 +24,7 @@ def run(name, sc):
     if not ok: fails += 1
 
 # window ids: Getting Started is 1, the first app opened is 2, the next 3 ...
-# inodes: root 1, home 2, neo 3, Documents 4, Pictures 5, Desktop 6, Downloads 7, etc 8, system 9, welcome.txt 10 ... images 18-21, first new file 22
+# inodes: root 1, home 2, neo 3, Documents 4, Pictures 5, Desktop 6, Downloads 7, etc 8, system 9, welcome.txt 10 ... images 18-21, typefaces 22-36, first new file NEW
 
 s = Sc().app('calc').t(10)
 for ch in '12*3.5+7=': s.key(ord(ch), 0, 1)
@@ -40,13 +40,13 @@ run('calculator: overflow does not trap', s)
 s = Sc().app('term').t(8)
 for c in ['echo hi > t.txt', 'mkdir d', 'cp t.txt d', 'cd d', 'ls', 'cd ..', 'rm t.txt', 'echo more >> d/t.txt']:
     s.typ(c, 1).key(13, 0, 2)
-s.check(12, 24, 7)      # d/t.txt (a copy of t.txt) got 'more' appended: 2 + 4 + newline
+s.check(12, NEW + 2, 7)      # d/t.txt (a copy of t.txt) got 'more' appended: 2 + 4 + newline
 run('terminal: echo, mkdir, cp, cd, rm', s)
 
 s = Sc().app('term').t(8)
 for c in ['echo hi > t.txt', 'calc (12.5+7.5)*3/4', 'nosuchcommand', 'history', 'ps', 'tree', 'free', 'help']:
     s.typ(c, 1).key(13, 0, 2)
-s.check(12, 22, 2).check(11, 2 * 128 + 4, 8)      # 2-byte file; 8 commands in the history
+s.check(12, NEW, 2).check(11, 2 * 128 + 4, 8)      # 2-byte file; 8 commands in the history
 run('terminal: files, calc, errors, history', s)
 
 n = len(string('C_WELCOME'))
@@ -84,12 +84,12 @@ s.key(13, 0, 3).check(11, 2 * 128 + 0, 6)         # Enter on the first row (Desk
 s.key(8, 0, 3).check(11, 2 * 128 + 0, 3)          # Backspace goes up
 run('files: open the home folder, Enter goes in, Backspace goes up', s)
 
-# Recycle bin (inode 22 is the first new one). Files window 2: cell 0 folder, 3 rows, 4 mode
+# Recycle bin (inode NEW is the first new one). Files window 2: cell 0 folder, 3 rows, 4 mode
 W = 2 * 128
 def _r(s): s.c.append('R'); return s
 Sc.r = _r
 s = Sc().app('files').t(10).r().check(11, W + 3, 5).key(127, 0, 5).r().check(11, W + 3, 4)
-s.click(255, 421).t(3).r().check(11, W + 0, 22).r().check(11, W + 3, 1)
+s.click(255, 421).t(3).r().check(11, W + 0, NEW).r().check(11, W + 3, 1)
 s.click(416, 219).t(3).r().check(11, W + 3, 0)
 s.click(235, 193).t(3).r().check(11, W + 3, 5)
 run('files: Delete moves to the Recycle bin, Restore puts it back', s)
@@ -137,12 +137,12 @@ for c in ['cd Pictures', 'view lava.nim']: s.typ(c, 1).key(13, 0, 3)
 s.t(20).check(11, 3 * 128 + 1, 192).check(11, 3 * 128 + 2, 120)
 run('image viewer: lava.nim decodes to 192 x 120', s)
 
-# Notes and Calendar keep what is written as files in Documents; the first new file or folder is 22
-s = Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk').t(40).check(12, 23, 13).key(110, 4).typ('Two').t(40).check(12, 24, 3)
+# Notes and Calendar keep what is written as files in Documents; the first new file or folder is NEW
+s = Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk').t(40).check(12, NEW + 1, 13).key(110, 4).typ('Two').t(40).check(12, NEW + 2, 3)
 run('notes: typing starts a note, and it is kept', s)
-s = Sc().app('notes').t(10).typ('ab').key(200).typ('c').key(203).key(8).t(40).check(12, 23, 2).key(110, 4).key(110, 4).t(4).check(11, W + 1, 0).check(6, 2, 1)
+s = Sc().app('notes').t(10).typ('ab').key(200).typ('c').key(203).key(8).t(40).check(12, NEW + 1, 2).key(110, 4).key(110, 4).t(4).check(11, W + 1, 0).check(6, 2, 1)
 run('notes: the caret moves, and an empty note is not left behind', s)
-s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).check(12, 22, 19).key(201).typ('Call').key(13).t(4).check(12, 22, 35).check(11, W, 20811)
+s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).check(12, NEW, 19).key(201).typ('Call').key(13).t(4).check(12, NEW, 35).check(11, W, 20811)
 run('calendar: an event is added to the chosen day', s)
 s = Sc().app('calen').t(10)
 for _ in range(9): s.key(201)
@@ -169,7 +169,7 @@ from PIL import Image
 for name, fmt in (('a.png', 'PNG'), ('b.jpeg', 'JPEG')):
     b = io.BytesIO(); Image.new('RGB', (900, 30), (200, 16, 46)).save(b, fmt)
     s = Sc().app('term').t(8).typ('echo x > ' + name, 1).key(13, 0, 3)
-    s.c += ['W 22 256'] + ['W 22 %d' % x for x in b.getvalue()]
+    s.c += ['W %d 256' % NEW] + ['W %d %d' % (NEW, x) for x in b.getvalue()]
     s.typ('view ' + name, 1).key(13, 0, 3).t(20).check(11, 3 * 128 + 4, 0).check(11, 3 * 128 + 1, 640).check(11, 3 * 128 + 2, 21).check(11, 3 * 128 + 5, 900)
     run('image viewer: a %s of 900 x 30 opens and is fitted' % fmt, s)
 
@@ -203,11 +203,11 @@ run('look: a file is read, a wrong line changes nothing', look('look corner 3', 
 s = Sc().app('vega').t(8).typ('Make it look like Windows XP', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1).typ('keep', 1).key(13, 0, 3).t(640).check(14, 5, 0x245edb + 1)
 run('VEGA: "Make it look like Windows XP", kept, without a language model', s)
 s = Sc().app('term').t(8).typ('echo every word of a longer line counts > w.txt', 1).key(13, 0, 3)
-s.check(12, 22, len('every word of a longer line counts'))
+s.check(12, NEW, len('every word of a longer line counts'))
 run('terminal: a line of more than six words, with the file name at its end', s)
 # chats: file 1 of the Chats folder is a new inode after the folder; the size says what was written
 s = Sc().app('term').t(8).typ('chat vega hello', 1).key(13, 0, 3)
-s.check(12, 23, len('> hello\n') + len('< ' + string('CH_NOMODEL') + '\n'))
+s.check(12, NEW + 1, len('> hello\n') + len('< ' + string('CH_NOMODEL') + '\n'))
 run('chat: a question and the answer are kept in a file', s)
 s = Sc().app('term').t(8).typ('chat vega make it look like windows xp', 1).key(13, 0, 3).check(14, 5, 0x245edb + 1)
 for i in range(60): s.typ('chat vega hello', 0).key(13, 0, 1)
