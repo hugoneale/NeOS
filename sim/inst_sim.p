@@ -1,6 +1,6 @@
 ; The installer's and NeBoot's screens as a Linux program (tools/build-instsim.sh): no disk, no kernel, only install/pic.p.
 ; Input: the asset pack, then lines of numbers: "S screen step note permille disk disks" draws one, "L n hidden text" is what was typed before it,
-; "D i kind sectors" a disk, "G w h" the size, "B n k" a screen of NeBoot. Every S and B writes a picture.
+; "D i kind sectors" a disk, "O" and "M" the choices of where NeOS goes, "G w h" the size, "B n k" a screen of NeBoot. Every S and B writes a picture.
 fn main -> i64 !os
   call rd_assets
   n = call rd_all
@@ -68,6 +68,27 @@ fn main -> i64 !os
     end
     if eq op 66
       call boot_view a b
+    end
+    ; "O i kind sectors" a choice of where NeOS goes, "M mode choices why": 0 the whole disk, 1 beside, 2 repair; why 1 no room, 2 a bad table, 3 MBR
+    if eq op 79
+      b = shl b 48
+      b = or b c
+      call ip_opt a b
+    end
+    if eq op 77
+      call ip_set IP_MODE a
+      call ip_set IP_NOPT b
+      w = 0
+      if eq c 1
+        w = add T_IP_NOFREE 1
+      end
+      if eq c 2
+        w = add T_IP_BADTAB 1
+      end
+      if eq c 3
+        w = add T_IP_OLDTAB 1
+      end
+      call ip_set IP_WHY w
     end
     if eq op 83
       call ip_set IP_SCR a

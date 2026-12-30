@@ -194,7 +194,7 @@ C.1 and C.3 work with today's scripted agents. C.4 needs the real model (5.1). C
 |---|---|---|---|
 | 6.1 | Signed updates over the network through the slots of 5.10 | update from one release to the next, and back | M |
 | 6.2 | Snapshots, a watchdog, and recovery in Bedrock: repair, restore, reinstall while keeping files **Reinstall from the disc while keeping files done (`tests/test_repair.py`); the rest is open.** | damage the system slot: it starts Bedrock by itself, recovers, and the files are the same | L |
-| 6.3 | Installer: UEFI, choose a partition, keep another OS | install beside an existing partition and leave it untouched | L |
+| 6.3 | Installer: UEFI, choose a partition, keep another OS **Installing into free space beside another system done (`tests/test_beside.py`, [INSTALL.md](INSTALL.md)): the other partitions, sector 0 and the rest of the disk stay byte for byte the same. Open: shrinking a partition, an entry in the firmware's boot list, a real Fedora or Windows beside it.** | install beside an existing partition and leave it untouched | L |
 | 6.4 | `docs/PARITY.md`: each everyday Windows 11 feature marked built, partial or missing | reviewed by Hugo, gaps for 1.0 agreed | S |
 | 6.5 | 1.0: a week of daily use on Hugo's PC with no lost data | a dated log of every fault | M |
 

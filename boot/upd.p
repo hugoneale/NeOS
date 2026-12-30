@@ -3,13 +3,28 @@
 ; partition (/boot/neos.env) still names the old slot as the system, so a new system that never gets as far as this file is gone at the
 ; next start. upd_confirm is called once the owner has signed in and the desktop is up: it writes the slot NeOS runs from into the state
 ; file, and from then on that slot is the system.
-; The state file lies where the installer put it (install/inst.p): the boot partition starts at sector 2048, the file is its cluster 8.
-const UPD_P1 2048
-const UPD_ENV 2169
+; The state file lies where the installer put it (install/inst.p): the boot partition is the 32768 sectors in front of the NeOS drive
+; (sector 2048 when NeOS has the whole disk, anywhere when it was installed beside another system), the file is its cluster 8.
+; These are sector numbers inside the boot partition; upd_at turns one into a sector of the disk.
+const UPD_P1 0
+const UPD_ENV 121
+
+fn upd_at rel:i64 -> i64 !hw
+  d = static DSK
+  b = ld64 d 2
+  if ult b 32768
+    b = 34816
+  end
+  b = sub b 32768
+  r = add b rel
+  ret r
+endfn
 static UENV 1024
 static USEC 512
 
+; one sector of the boot partition, lba counted from its start
 fn upd_raw wr:i64 lba:i64 b:buf -> i64 !hw
+  lba = call upd_at lba
   if eq wr 0
     r = call dsk_raw_read lba b
     ret r
@@ -171,11 +186,11 @@ endfn
 ; system that does not get as far as the desktop is gone at the next start.
 ; Heading: 0 "NEOSUPD1", 8 build number, 16 bytes of the system file, 24 bytes of its OpenPGP signature, 32 its SHA-512,
 ; 96 the Ed25519 signature of bytes 0 to 95, 160 the OpenPGP signature. The system file starts at sector 2.
-const UPD_DIR 2145
-const UPD_SLOTA 2177
-const UPD_SLOTB 14177
-const UPD_SIGA 2161
-const UPD_SIGB 2165
+const UPD_DIR 97
+const UPD_SLOTA 129
+const UPD_SLOTB 12129
+const UPD_SIGA 113
+const UPD_SIGB 117
 const UPD_MAX 6144000
 const UPD_MAXSIG 864
 static UHD 1024
@@ -326,15 +341,15 @@ fn upd_apply -> i64 !hw
   end
   ; the other slot and its two lines in /boot: they must name the clusters the installer gave them
   cur = call upd_slot
-  slot = UPD_SLOTB
-  sig = UPD_SIGB
+  slot = call upd_at UPD_SLOTB
+  sig = call upd_at UPD_SIGB
   ek = 6
   es = 9
   ck = 3010
   cs = 7
   if ne cur 0
-    slot = UPD_SLOTA
-    sig = UPD_SIGA
+    slot = call upd_at UPD_SLOTA
+    sig = call upd_at UPD_SIGA
     ek = 3
     es = 5
     ck = 10
@@ -442,27 +457,27 @@ fn upd_heal -> i64 !hw
   end
   ; this slot: a unless the command line says b
   cur = call upd_slot
-  from = UPD_SLOTA
-  fsig = UPD_SIGA
+  from = call upd_at UPD_SLOTA
+  fsig = call upd_at UPD_SIGA
   fk = 3
   fs = 5
   fck = 10
   fcs = 6
-  to = UPD_SLOTB
-  tsig = UPD_SIGB
+  to = call upd_at UPD_SLOTB
+  tsig = call upd_at UPD_SIGB
   tk = 6
   ts = 9
   tck = 3010
   tcs = 7
   if ne cur 0
-    from = UPD_SLOTB
-    fsig = UPD_SIGB
+    from = call upd_at UPD_SLOTB
+    fsig = call upd_at UPD_SIGB
     fk = 6
     fs = 9
     fck = 3010
     fcs = 7
-    to = UPD_SLOTA
-    tsig = UPD_SIGA
+    to = call upd_at UPD_SLOTA
+    tsig = call upd_at UPD_SIGA
     tk = 3
     ts = 5
     tck = 10

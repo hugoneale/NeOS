@@ -868,7 +868,7 @@ fn dsk_find -> i64 !hw
   if eq gpt 0
     ret 0
   end
-  ; the first header, then up to 16 partitions of 128 bytes
+  ; the first header, then all 128 partitions of 128 bytes: beside another system NeOS's own can stand anywhere in the table
   r = call dsk_raw_read 1 t
   if eq r 0
     ret 0
@@ -882,7 +882,7 @@ fn dsk_find -> i64 !hw
     ret 0
   end
   at = ld64 t 9
-  for i 0 4
+  for i 0 32
     l = add at i
     r = call dsk_raw_read l t
     if eq r 0

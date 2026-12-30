@@ -7,7 +7,9 @@ const BLK_BNC_SECT 16
 static BLKT 1024
 ; BLKT word 0: device count. Row d (words 8 + 8*d): 0 kind (1 virtio, 2 ahci, 3 nvme, 4 ide, 5 the drive NeBoot booted from: RAM disk or IDE PIO, see boot/os.p, 6 a drive the disk service holds, see kernel/blkcli.p, 7 a USB drive, see kernel/usbms.p: word 2 is its number there), 1 sectors, 2-4 driver words
 static BLKS 64
-; BLKS words: 0 bounce buffer (memory from dma_alloc: a driver tells its device dma_pa of it), 1 reads, 2 writes, 3 errors
+; BLKS words: 0 bounce buffer (memory from dma_alloc: a driver tells its device dma_pa of it), 1 reads, 2 writes, 3 errors,
+; 4 the device a fence stands on + 1 (0: none), 5 and 6 the fence: the first sector that may be written and the one after the last,
+; 7 not 0 while the two copies of that device's partition table may be written as well
 
 fn blk_init !hw
   s = static BLKS
@@ -141,6 +143,12 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   if ugt e sec
     ret -2
   end
+  if ne wr 0
+    ok = call blk_fence_ok d lba e sec
+    if eq ok 0
+      ret -7
+    end
+  end
   ; a drive the disk service holds (kernel/blkcli.p): no bounce buffer here, the bytes go between b and the service
   kind = call blk_kind d
   if eq kind 6
@@ -167,6 +175,56 @@ fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
       ret rc
     end
     done = add done c
+  end
+  ret 0
+endfn
+
+; A fence around the part of drive d that may be written: sectors lo up to hi - 1. Everything else on that drive, sector 0 and the
+; partition table included, is refused by blk_rw until the fence is taken down (lo = hi = 0 with d = -1). The installer puts it up
+; before it installs beside another system (docs/INSTALL.md): whatever its own code or the volume code then asks for, a sector of
+; the other system cannot be written. blk_fence_table opens the two copies of the partition table (sectors 1 to 33 and the last 33)
+; for the one step that adds NeOS's lines to it, and closes them again.
+fn blk_fence d:i64 lo:i64 hi:i64
+  s = static BLKS
+  v = add d 1
+  st64 s 4 v
+  st64 s 5 lo
+  st64 s 6 hi
+  st64 s 7 0
+endfn
+
+fn blk_fence_table on:i64
+  s = static BLKS
+  st64 s 7 on
+endfn
+
+; 1 when sectors lba up to e - 1 of drive d (which has sec sectors) may be written
+fn blk_fence_ok d:i64 lba:i64 e:i64 sec:i64 -> i64
+  s = static BLKS
+  f = ld64 s 4
+  v = add d 1
+  if ne f v
+    ret 1
+  end
+  lo = ld64 s 5
+  hi = ld64 s 6
+  if uge lba lo
+    if ule e hi
+      ret 1
+    end
+  end
+  tb = ld64 s 7
+  if eq tb 0
+    ret 0
+  end
+  if uge lba 1
+    if ule e 34
+      ret 1
+    end
+  end
+  t = sub sec 33
+  if uge lba t
+    ret 1
   end
   ret 0
 endfn
