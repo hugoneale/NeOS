@@ -253,6 +253,38 @@ s = Sc().app('calc').t(10).key(52, 4, 1).click(585 + 160, 301 + 96 + 15, 1).clic
 s.c += ['R', 'T']
 run('calculator, converter: 1 kilobyte is 1000 bytes', s.check(11, 2 * 128 + 9, 7).check(11, 2 * 128 + 10, 2).check(11, 2 * 128 + 26, 100000000000))
 
+# ---- Text Editor: replace, go to a line, wrap, documents past the old 16 KiB (window 2: cell 1 caret, 2 length, 4 mode, 16 wrap) ----
+E2 = 2 * 128
+T = 'a cat and a cat and a Cat'
+s = Sc().app('edit').t(10).typ(T, 1).key(104, 4, 2).check(11, E2 + 4, 4).typ('cat', 1).key(9, 0, 1).typ('horse', 1)
+s.click(873, 228, 2).check(11, E2 + 2, 31).key(27, 0, 1).key(122, 4, 2).check(11, E2 + 2, 25)
+run('editor: Ctrl+H, All replaces every match whatever its capitals; Ctrl+Z takes it back in one step', s)
+s = Sc().app('edit').t(10).typ(T, 1).key(104, 4, 2).typ('cat', 1).key(9, 0, 1).typ('horse', 1).key(13, 0, 1).check(11, E2 + 2, 25).check(11, E2 + 1, 5)
+run('editor: Enter in Replace selects the first match, then replaces it and selects the next', s.key(13, 0, 1).check(11, E2 + 2, 27).check(11, E2 + 1, 17))
+s = Sc().app('edit').t(10).typ('a', 1).key(13, 0, 1).typ('b', 1).key(13, 0, 1).typ('c', 1).key(103, 4, 1).check(11, E2 + 4, 5).typ('2', 1).key(13, 0, 1)
+run('editor: Ctrl+G goes to a line', s.check(11, E2 + 1, 2).check(11, E2 + 4, 0))
+# 81 letters fit a row of the window as it opens; 300 typed fold into rows that start at 0, 81, 162 and 243
+s = Sc().app('edit').t(10).typ('ab ' * 100, 0).key(208, 0, 2).check(11, E2 + 1, 0).click(580, 179, 2).check(11, E2 + 16, 1)
+s.key(97, 4, 1).key(208, 0, 2)
+s.c += ['R', 'T']
+run('editor: Wrap folds a long line; Home goes to the start of the row, not of the line', s.check(11, E2 + 1, 243))
+s = Sc().app('edit').t(10).typ('0123456789abcdef' * 8, 0)
+for i in range(8): s.key(97, 4, 1).key(99, 4, 1).key(118, 4, 1).key(118, 4, 1)
+run('editor: a document grows past 16 KiB', s.check(11, E2 + 2, 32768))
+
+# ---- Notes: lists to tick and folders (cell 0 the open note, 1 length, 2 caret, 11 folder) ----
+s = Sc().app('notes').t(10).typ('Shopping').key(13).key(108, 4, 1).typ('Milk').key(13).typ('Eggs').t(40).check(12, 23, 26)
+s.click(459, 273, 2).check(11, W + 2, 26).t(40).check(12, 23, 26)        # a click on the box ticks it: the caret stays where it was
+s.key(13).check(11, W + 1, 31).key(13).check(11, W + 1, 27)
+run('notes: Ctrl+L starts a list to tick, Enter goes on with it, Enter on an empty box ends it', s)
+s = Sc().app('notes').t(10).click(383, 233, 2).check(11, W + 12, 1).typ('Work').key(13, 0, 3).check(11, W + 11, 1).check(11, W, 0)
+s.typ('Plan').t(40).check(11, W, 24).check(12, 24, 4).click(185, 233, 3).check(11, W + 11, 0).check(11, W, 0)
+s.click(347, 233, 3).check(11, W, 24).click(787, 179, 3).check(11, W + 11, 0).check(11, W, 24)
+run('notes: + names a folder, a note starts inside it, the arrows step between folders, Move takes the note along', s)
+s = Sc().app('notes').t(10).typ('0123456789abcdef' * 8, 0)
+for i in range(6): s.key(99, 4, 1).key(118, 4, 2)
+run('notes: a note grows past the old 4,000 characters', s.t(40).check(11, W + 1, 8192).check(12, 23, 8192))
+
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
         for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER|NeBoot|NeoBoot|NeSecure) v?(\d+\.\d+)', open(f).read())}

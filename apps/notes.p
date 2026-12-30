@@ -2,6 +2,10 @@
 ; title in the list at the left, newest first. Typing writes into the open note, or starts one; it is kept a moment after the last
 ; key and whenever the note is left. Ctrl+N starts a note, Ctrl+C copies the whole note, Ctrl+V pastes at the caret.
 ; Delete moves a note to the Recycle bin. An empty note is thrown away when it is left.
+; A note holds up to 32,000 characters. Lists to tick: a line that starts with "[ ] " shows a box, "[x] " a ticked one; a click
+; on the box ticks it, Ctrl+L (or Checklist) makes the line one or plain again, Enter goes on with the next box and Enter on an
+; empty box ends the list. In the file it stays those plain characters. Folders are the folders inside Documents/Notes: the row
+; under New note steps through them, + names a new one, Move puts the open note in the next folder.
 const N_INO 0
 const N_LEN 1
 const N_CUR 2
@@ -13,13 +17,24 @@ const N_MSGT 7
 const N_W 8         ; width of a line, set by nt_draw
 const N_VIS 9
 const N_TX 10       ; left edge of the words on the screen
-const NT_CAP 4000
-static NTB 65536    ; 4096 bytes a window
-static NTL 2048     ; where each line starts, filled by nt_wrap
+const N_FOLD 11     ; 0 = the Notes folder itself, 1 and up = the folders inside it
+const N_MODE 12     ; 1 = a new folder is being named
+const N_FLEN 13
+const NT_CAP 32000
+const NT_SLOT 32768
+static NTB 524288   ; 32768 bytes a window
+static NTL 16016    ; where each line starts, filled by nt_wrap
 static NTS 1280
 static NTH 128
+static NTD 8        ; the folder the list shows
+static NTF 264      ; the folders inside Notes
+static NTN 32       ; the name of a new folder as it is typed
 
 fn nt_init win:i64
+  for k 11 14
+    as_set(win, k, 0)
+  end
+  nt_use(win)
   n = nt_list()
   if n > 0
     nt_load(win, nt_at(0))
@@ -28,13 +43,21 @@ endfn
 
 ; the notes, newest first: how many; nt_at gives one
 fn nt_list -> i64
-  dir = files_path(AT_P_NOTES)
+  d = static NTD
+  dir = d.u64[0]
   if dir == 0
     ret 0
   end
   l = static NTS
   s = slice l 0 1280
-  n = vfs_list(dir, s)
+  m = vfs_list(dir, s)
+  n = 0
+  for i 0 m
+    if vfs_kind(l.u64[i]) == VKIND_FILE
+      l.u64[n] = l.u64[i]
+      n += 1
+    end
+  end
   ; the numbers in the names grow, so the highest number is the newest
   for i 1 n
     ino = l.u64[i]
@@ -76,7 +99,7 @@ endfn
 
 fn nt_load win:i64 ino:i64
   b = static NTB
-  at = win * 4096
+  at = win * NT_SLOT
   n = imin(afs_size(ino), NT_CAP)
   s = slice b at n
   if n > 0
@@ -102,7 +125,7 @@ fn nt_save win:i64
     ret
   end
   b = static NTB
-  at = win * 4096
+  at = win * NT_SLOT
   n = as_get(win, N_LEN)
   s = slice b at n
   afs_put(ino, s, n)
@@ -122,16 +145,239 @@ fn nt_leave win:i64
   end
 endfn
 
-fn nt_new win:i64
-  nt_leave(win)
+; the Notes folder, made when it is not there yet
+fn nt_root -> i64
   dir = files_path(AT_P_NOTES)
-  t = static ATB
   if dir == 0
+    t = static ATB
     docs = files_path(AT_P_DOCS)
     n = atext(AT_F_NOTES)
     s = slice t 0 n
     dir = vfs_make(docs, s, VKIND_DIR)
   end
+  ret dir
+endfn
+
+; the folders inside Notes, into NTF; how many (32 at most)
+fn nt_folders -> i64
+  root = files_path(AT_P_NOTES)
+  if root == 0
+    ret 0
+  end
+  l = static NTS
+  f = static NTF
+  s = slice l 0 1280
+  m = vfs_list(root, s)
+  n = 0
+  for i 0 m
+    if vfs_kind(l.u64[i]) == VKIND_DIR
+      if n < 32
+        f.u64[n] = l.u64[i]
+        n += 1
+      end
+    end
+  end
+  ret n
+endfn
+
+; the folder this window shows becomes the one nt_list reads
+fn nt_use win:i64
+  d = static NTD
+  f = static NTF
+  dir = files_path(AT_P_NOTES)
+  k = as_get(win, N_FOLD)
+  if k > 0
+    if k > nt_folders()
+      as_set(win, N_FOLD, 0)
+    else
+      dir = f.u64[k - 1]
+    end
+  end
+  d.u64[0] = dir
+endfn
+
+; step to the folder before or after, and open its newest note
+fn nt_step win:i64 d:i64
+  nt_leave(win)
+  n = nt_folders() + 1
+  as_set(win, N_FOLD, (as_get(win, N_FOLD) + n + d) % n)
+  nt_open_first(win)
+endfn
+
+fn nt_open_first win:i64
+  nt_use(win)
+  as_set(win, N_INO, 0)
+  as_set(win, N_LEN, 0)
+  as_set(win, N_CUR, 0)
+  as_set(win, N_LTOP, 0)
+  if nt_list() > 0
+    nt_load(win, nt_at(0))
+  end
+endfn
+
+; the name typed becomes a folder inside Notes, and the list shows it
+fn nt_mkdir win:i64
+  n = as_get(win, N_FLEN)
+  as_set(win, N_MODE, 0)
+  if n == 0
+    ret
+  end
+  root = nt_root()
+  nb = static NTN
+  s = slice nb 0 n
+  made = 0
+  if root != 0
+    made = vfs_make(root, s, VKIND_DIR)
+  end
+  if made == 0
+    nt_say(win, AT_NOTE_NOROOM)
+    ret
+  end
+  nt_leave(win)
+  m = nt_folders()
+  f = static NTF
+  for i 0 m
+    if f.u64[i] == made
+      as_set(win, N_FOLD, i + 1)
+    end
+  end
+  nt_open_first(win)
+endfn
+
+; the open note goes to the next folder, and the list follows it
+fn nt_move win:i64
+  nt_save(win)
+  ino = as_get(win, N_INO)
+  if ino == 0
+    ret
+  end
+  m = nt_folders()
+  if m == 0
+    nt_say(win, AT_NOTE_NOFOLD)
+    ret
+  end
+  k = (as_get(win, N_FOLD) + 1) % (m + 1)
+  f = static NTF
+  dir = files_path(AT_P_NOTES)
+  if k > 0
+    dir = f.u64[k - 1]
+  end
+  fl = files_free_name(ino, dir)
+  nb = static FTMP
+  s = slice nb 0 fl
+  if fl == 0
+    nt_say(win, AT_FILES_NOROOM)
+    ret
+  end
+  if vfs_move(ino, dir, s) == 0
+    nt_say(win, AT_FILES_NOROOM)
+    ret
+  end
+  as_set(win, N_FOLD, k)
+  nt_use(win)
+  nt_say(win, AT_NOTE_MOVED)
+endfn
+
+; ---------------------------------------------------------------- lists to tick
+; the start of the paragraph that holds place p
+fn nt_para win:i64 p:i64 -> i64
+  b = static NTB
+  at = win * NT_SLOT
+  while p > 0
+    if b[at + p - 1] == 10
+      break
+    end
+    p -= 1
+  end
+  ret p
+endfn
+
+; what stands at the paragraph start p: 0 plain words, 1 a box "[ ] ", 2 a ticked box "[x] "
+fn nt_box win:i64 p:i64 -> i64
+  if p + 4 > as_get(win, N_LEN)
+    ret 0
+  end
+  b = static NTB
+  at = win * NT_SLOT + p
+  if b[at] != 91
+    ret 0
+  end
+  if b[at + 2] != 93
+    ret 0
+  end
+  if b[at + 3] != 32
+    ret 0
+  end
+  if b[at + 1] == 32
+    ret 1
+  end
+  if b[at + 1] == 120
+    ret 2
+  end
+  ret 0
+endfn
+
+; the line of the caret becomes a box to tick, or plain again
+fn nt_listline win:i64
+  cur = as_get(win, N_CUR)
+  ps = nt_para(win, cur)
+  if nt_box(win, ps) != 0
+    for i 0 4
+      nt_cut(win, ps + 4 - i)
+    end
+    as_set(win, N_CUR, imax(cur - 4, ps))
+    ret
+  end
+  as_set(win, N_CUR, ps)
+  nt_put(win, 91)
+  nt_put(win, 32)
+  nt_put(win, 93)
+  nt_put(win, 32)
+  if as_get(win, N_CUR) == ps + 4
+    as_set(win, N_CUR, cur + 4)
+  end
+endfn
+
+; Enter: a list goes on with the next box; Enter on an empty box ends the list
+fn nt_enter win:i64
+  cur = as_get(win, N_CUR)
+  ps = nt_para(win, cur)
+  if nt_box(win, ps) == 0
+    nt_put(win, 10)
+    ret
+  end
+  b = static NTB
+  at = win * NT_SLOT
+  last = 0
+  if ps + 4 >= as_get(win, N_LEN)
+    last = 1
+  else
+    if b[at + ps + 4] == 10
+      last = 1
+    end
+  end
+  if last != 0
+    if cur == ps + 4
+      nt_listline(win)
+      ret
+    end
+  end
+  nt_put(win, 10)
+  nt_put(win, 91)
+  nt_put(win, 32)
+  nt_put(win, 93)
+  nt_put(win, 32)
+endfn
+
+fn nt_new win:i64
+  nt_leave(win)
+  dir = nt_root()
+  if dir != 0
+    nt_use(win)
+    d = static NTD
+    dir = d.u64[0]
+  end
+  t = static ATB
   if dir == 0
     nt_say(win, AT_NOTE_NOROOM)
     ret
@@ -194,12 +440,12 @@ endfn
 fn nt_wrap win:i64 -> i64
   b = static NTB
   l = static NTL
-  at = win * 4096
+  at = win * NT_SLOT
   n = as_get(win, N_LEN)
   wide = imax(as_get(win, N_W), 60)
   p = 0
   ln = 0
-  while ln < 250
+  while ln < 2000
     l.u64[ln] = p
     ln += 1
     e = p
@@ -249,7 +495,7 @@ endfn
 
 fn nt_width win:i64 p:i64 e:i64 -> i64
   b = static NTB
-  at = win * 4096 + p
+  at = win * NT_SLOT + p
   n = e - p
   s = slice b at n
   ret dtw(F_BODY, s)
@@ -278,7 +524,7 @@ fn nt_end win:i64 i:i64 -> i64
     ret n
   end
   if e > l.u64[i]
-    if b[win * 4096 + e - 1] == 10
+    if b[win * NT_SLOT + e - 1] == 10
       e -= 1
     end
   end
@@ -330,7 +576,7 @@ fn nt_put win:i64 c:i64
     ret
   end
   b = static NTB
-  at = win * 4096
+  at = win * NT_SLOT
   cur = as_get(win, N_CUR)
   k = n
   while k > cur
@@ -353,7 +599,7 @@ fn nt_cut win:i64 p:i64
     ret
   end
   b = static NTB
-  at = win * 4096
+  at = win * NT_SLOT
   for k p n
     b[at + k - 1] = b[at + k]
   end
@@ -364,7 +610,7 @@ endfn
 
 fn nt_copy win:i64
   b = static NTB
-  at = win * 4096
+  at = win * NT_SLOT
   n = as_get(win, N_LEN)
   if n > 0
     s = slice b at n
@@ -374,11 +620,30 @@ fn nt_copy win:i64
 endfn
 
 fn nt_key win:i64 c:i64 mods:i64
+  nt_use(win)
+  if as_get(win, N_MODE) == 1
+    if c == 27
+      as_set(win, N_MODE, 0)
+      ret
+    end
+    if c == 13
+      nt_mkdir(win)
+      ret
+    end
+    if c != 47
+      nb = static NTN
+      as_set(win, N_FLEN, uw_edit(nb, as_get(win, N_FLEN), 24, c))
+    end
+    ret
+  end
   if mods == 4
+    if c == 108
+      nt_listline(win)
+    end
     if c >= 200
       if c <= 201
         b = static NTB
-        at = win * 4096
+        at = win * NT_SLOT
         n = as_get(win, N_LEN)
         t = slice b at n
         as_set(win, N_CUR, word_step(t, n, as_get(win, N_CUR), c))
@@ -404,7 +669,7 @@ fn nt_key win:i64 c:i64 mods:i64
   cur = as_get(win, N_CUR)
   n = as_get(win, N_LEN)
   if c == 13
-    nt_put(win, 10)
+    nt_enter(win)
   end
   if c >= 32
     if c <= 126
@@ -434,6 +699,23 @@ fn nt_key win:i64 c:i64 mods:i64
 endfn
 
 fn nt_click win:i64 hit:i64 x:i64
+  nt_use(win)
+  if hit == 4
+    nt_step(win, 0 - 1)
+  end
+  if hit == 5
+    nt_step(win, 1)
+  end
+  if hit == 6
+    nt_listline(win)
+  end
+  if hit == 7
+    nt_move(win)
+  end
+  if hit == 8
+    as_set(win, N_MODE, 1 - as_get(win, N_MODE))
+    as_set(win, N_FLEN, 0)
+  end
   if hit == 1
     nt_new(win)
   end
@@ -461,6 +743,20 @@ fn nt_click win:i64 hit:i64 x:i64
     lines = nt_wrap(win)
     i = as_get(win, N_TOP) + hit - 100
     if i < lines
+      ; a click on a box ticks it, or takes the tick away
+      l = static NTL
+      p = l.u64[i]
+      if p == nt_para(win, p)
+        if nt_box(win, p) != 0
+          if x - as_get(win, N_TX) < nt_width(win, p, p + 4)
+            b = static NTB
+            at = win * NT_SLOT + p + 1
+            b[at] = 152 - b[at]
+            as_set(win, N_DIRTY, 20)
+            ret
+          end
+        end
+      end
       as_set(win, N_CUR, nt_near(win, i, x - as_get(win, N_TX)))
     else
       as_set(win, N_CUR, as_get(win, N_LEN))
@@ -491,7 +787,7 @@ fn nt_head win:i64 ino:i64 which:i64 -> i64
     b = static NTB
     n = imin(as_get(win, N_LEN), 128)
     for i 0 n
-      h[i] = b[win * 4096 + i]
+      h[i] = b[win * NT_SLOT + i]
     end
   else
     n = imin(afs_size(ino), 128)
@@ -524,6 +820,7 @@ fn nt_head win:i64 ino:i64 which:i64 -> i64
 endfn
 
 fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  nt_use(win)
   appcard(x, y, w, h)
   ink = th_ink()
   mut = th_muted()
@@ -546,8 +843,40 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   btni(1, x + 16, top, side - 32, 28 << 16 | AT_NOTE_NEW)
   rrect(x + side, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
   sep(x + 1, top + 47, side - 1)
+  ; the folder the list shows: step through them, or name a new one
+  fy = top + 54
+  hb = static NTH
+  k1 = static NTN
+  if as_get(win, N_MODE) == 1
+    fl = as_get(win, N_FLEN)
+    fs = slice k1 0 fl
+    tfield(x + 16, fy, side - 32, fs, 1)
+    if fl == 0
+      dk(F_SMALL, x + 34, fy + 10, AT_NOTE_FNAME, fit(side - 60, mut))
+    end
+  else
+    hb[0] = 60
+    fs = slice hb 0 1
+    btns(4, x + 16, fy, 30, fs)
+    hb[0] = 62
+    fs = slice hb 0 1
+    btns(5, x + side - 82, fy, 30, fs)
+    hb[0] = 43
+    fs = slice hb 0 1
+    btns(8, x + side - 46, fy, 30, fs)
+    fk = as_get(win, N_FOLD)
+    if fk == 0
+      dkc(F_BODY, x + 50, side - 136, fy + 7, AT_NOTE_ROOT, ink)
+    else
+      fo = static NTF
+      fl = vfs_name(fo.u64[fk - 1], hb)
+      fs = slice hb 0 fl
+      dsc(F_BODY, x + 50, fy + 7, fs, fit(side - 136, ink))
+    end
+  end
+  sep(x + 1, fy + 43, side - 1)
   n = nt_list()
-  ly = top + 56
+  ly = fy + 52
   vis = imax((y + h - 12 - ly) / 60, 1)
   sel = 0
   for i 0 n
@@ -557,7 +886,6 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   lt = uw_scroll_to(as_get(win, N_LTOP), sel, vis, n)
   as_set(win, N_LTOP, lt)
-  hb = static NTH
   for r 0 vis
     i = lt + r
     if i < n
@@ -588,11 +916,14 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   pw = w - side - 33
   btni(2, px, top, 90, 29 << 16 | AT_NOTE_COPY)
   btni(3, px + 98, top, 102, 31 << 16 | AT_NOTE_DEL)
+  btn(6, px + 208, top, 104, AT_NOTE_LIST)
+  btn(7, px + 320, top, 74, AT_NOTE_MOVE)
   if as_get(win, N_LEN) == 0
     ux_off(px, top, 90, 36, T_W_NONOTE)
   end
   if ino == 0
     ux_off(px + 98, top, 102, 36, T_W_NONOTE)
+    ux_off(px + 320, top, 74, 36, T_W_NONOTE)
   end
   if as_get(win, N_MSGT) > 0
     dkr(F_SMALL, px + pw, top + 9, as_get(win, N_MSG), mut)
@@ -623,7 +954,7 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   as_set(win, N_TOP, tp)
   b = static NTB
   l = static NTL
-  at = win * 4096
+  at = win * NT_SLOT
   for r 0 vl
     i = tp + r
     ry = py + 10 + r * 28
@@ -631,8 +962,30 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       p = l.u64[i]
       m = nt_end(win, i) - p
       a = at + p
-      t3 = slice b a m
-      dt(F_BODY, tx, ry + 4, t3, ink)
+      bx = 0
+      if p == nt_para(win, p)
+        bx = nt_box(win, p)
+      end
+      if bx != 0
+        ; a box to tick stands where its four characters would
+        w4 = nt_width(win, p, p + 4)
+        a += 4
+        m = imax(m - 4, 0)
+        t3 = slice b a m
+        if bx == 2
+          rrect(tx, ry + 7, 15, 15, pk(4, th_acc(), 256))
+          ic(52, tx + 1, ry + 8, 13, 0xffffff)
+          tw = dt(F_BODY, tx + w4, ry + 4, t3, mut)
+          rrect(tx + w4, ry + 15, tw, 1, pk(0, mut, 256))
+        else
+          rrect(tx, ry + 7, 15, 15, pk(4, mut, 256))
+          rrect(tx + 2, ry + 9, 11, 11, pk(2, paper, 256))
+          dt(F_BODY, tx + w4, ry + 4, t3, ink)
+        end
+      else
+        t3 = slice b a m
+        dt(F_BODY, tx, ry + 4, t3, ink)
+      end
       if i == cl
         if (gget(G_TICK) / 18) % 2 == 0
           rrect(tx + nt_width(win, p, as_get(win, N_CUR)), ry + 4, 2, 20, pk(1, ink, 256))

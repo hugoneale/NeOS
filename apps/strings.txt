@@ -1066,3 +1066,15 @@ CALC_U69|Millimetres of mercury
 CALC_FROM|From: 
 CALC_TO|To: 
 CALC_SWAP|Swap the two units
+EDIT_REPL|Replace
+EDIT_WRAP|Wrap
+EDIT_WITH|With
+EDIT_ALL|All
+EDIT_GOTO|Go to line
+EDIT_REPLD|Replaced
+NOTE_LIST|Checklist
+NOTE_MOVE|Move
+NOTE_ROOT|Notes
+NOTE_MOVED|Moved to the next folder
+NOTE_NOFOLD|Make a folder first, with the + under New note
+NOTE_FNAME|Name the folder, then Enter
