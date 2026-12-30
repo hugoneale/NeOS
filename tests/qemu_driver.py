@@ -65,7 +65,8 @@ class Q:
     def wait_for(self, ch, n, timeout=60):
         t = time.time()
         while self.count(ch) < n:
-            if time.time() - t > timeout: raise TimeoutError('marker %r x%d' % (ch, n))
+            # what the machine said last goes into the error: a wait that ran out is not understood without it
+            if time.time() - t > timeout: raise TimeoutError('marker %r x%d after %d s; the machine said last: %r' % (ch, n, timeout, self.dbg()[-400:]))
             time.sleep(0.05)
 
     def press(self, *keys, settle=0.0):
