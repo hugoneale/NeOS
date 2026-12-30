@@ -165,6 +165,7 @@ Honest list, in the order it will be built. A step is done when its check passes
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |
+| T9 | A real device handed to a guest whole, for games in a Linux guest (asked for by the games work): several virtual CPUs with a virtual interrupt controller, guests of 8 GB and more, AMD-Vi so the device's own memory access stays inside the guest, PCI passthrough of the graphics card with its sound function and of a USB controller, firmware in the guest | a Linux guest shows a picture through the real graphics card. This cannot be tested in an emulator, only on Hugo's PC, and RTX 50 cards are reported not to come back from a reset under passthrough: unproven until tried |
 
 Also open in what is built:
 
