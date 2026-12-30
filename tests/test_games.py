@@ -10,7 +10,8 @@ to win, and the presses that play it are sent to the real game, which has to agr
   Hearts        a whole hand against the three others: 26 points are given out (or 78 after a moon), nobody breaks a rule
   Mahjong       pairs are taken until the heap is gone, shuffling what is left when no pair is free; undo puts a pair back
   Chess         fool's mate, castling, en passant, promotion, moves the rules forbid; the computer answers and finds a mate in one
-Run: python3 tests/test_games.py [name ...]"""
+  --image       the booted system instead: each game is a program within its 256 KiB, starts from /apps and draws
+Run: python3 tests/test_games.py [name ...] | --image"""
 import os, random, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -635,10 +636,45 @@ def t_chess():
     hint = probe(s, [17], [(a | b << 8) + 65536 for a in range(48, 64) for b in range(32, 48)])
     check(17 in hint, 'H suggests a first move for White')
 
+def t_image():
+    """the booted system: every game starts from /apps as a program of its own and draws its table"""
+    import time
+    from qemu_driver import Q, prog_mark
+    subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
+    for g in GAMES:
+        n = os.path.getsize('build/prog/%s.bin' % g)
+        check(n <= 256 * 1024, '%s is a program of %d KiB, within the 256 a program may have' % (g, (n + 1023) // 1024))
+    DISK = 'build/games-test.img'
+    subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+    PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+    q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max'])
+    try:
+        q.wait_for('B', 1, 180); time.sleep(1)
+        q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+        q.wait_for('p1', 1, 600)
+        time.sleep(12)
+        q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
+        q.typ(ACC); q.press('ret', settle=1)
+        for _ in range(4): q.press('ret', settle=1)
+        q.sign_in(ACC)
+        for g in GAMES:
+            # through Start, as a person would: Super, the name, Enter
+            q.press('meta_l', settle=2); q.typ(NAMES.get(g, g)); time.sleep(1); q.press('ret', settle=8)
+            ok = q.count(prog_mark(g)) == 1 and q.alive()
+            # a hint, then a new game: the program takes keys and draws again
+            q.typ('h'); time.sleep(1); q.shot('build/games-%s.ppm' % g)
+            check(ok and q.alive(), '%s starts in the booted system as a program of its own' % g)
+    finally:
+        open('build/games-boot.log', 'w').write(q.dbg()); q.close()
+NAMES = {'mines': 'minesweeper'}
+GAMES = ['solitaire', 'spider', 'freecell', 'hearts', 'chess', 'mines', 'mahjong', 'games']
+
 TESTS = {'solitaire': t_solitaire, 'freecell': t_freecell, 'spider': t_spider, 'mines': t_mines, 'hearts': t_hearts,
          'mahjong': t_mahjong, 'chess': t_chess}
 if __name__ == '__main__':
     subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
-    for n in (sys.argv[1:] or TESTS): TESTS[n]()
+    if '--image' in sys.argv: t_image()
+    else:
+        for n in (sys.argv[1:] or TESTS): TESTS[n]()
     print('games: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
     sys.exit(1 if fails else 0)
