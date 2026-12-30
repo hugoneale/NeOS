@@ -95,6 +95,7 @@ check('NeOS pings the guest and is answered', "twin: the guest answered NeOS's p
 check('a line NeOS sends to a second Linux program arrives', 'NeOS-TWIN: said to port 8081: goodbye from NeOS' in lx)
 m = re.search(r'network card, frames to NeOS / to the guest / thrown away / lost: (\d+) (\d+) (\d+) (\d+)', lx)
 check('frames went both ways and none was lost', bool(m) and int(m.group(1)) > 10 and int(m.group(2)) > 10 and m.group(4) == '0')
+check('a line NeOS types on the guest\'s serial port is read by the Linux shell and carried out', 'NeOS-TWIN: a line was typed: echo typed-' in lx and re.search(r'\nTYPED-42', lx) is not None)
 m = re.search(r'twin: Linux ended, why / detail / last address: (\d+) (\w+)', lx)
 check('Linux asks for a restart and NeOS ends the guest there', bool(m) and m.group(1) == '2' and int(m.group(2), 16) == 0xfe)
 check('Linux did not stop with an error of its own', 'Kernel panic' not in lx and 'BUG:' not in lx)

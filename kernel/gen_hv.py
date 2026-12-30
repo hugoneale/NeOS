@@ -130,6 +130,7 @@ emit("hv_txt_hello", MSG, o)
 # what NeOS tells Linux at its start: console on the serial port, no parts of a PC that the guest does not have
 emit("hv_txt_linux", b"console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 nolapic noapic acpi=off nokaslr tsc=reliable "
      b"8250.nr_uarts=1 i8042.noaux i8042.nokbd i8042.nopnp rdinit=/init panic=1\0", o)
+emit("hv_txt_typed", b"echo typed-$((40+2)) | /bin/busybox tr a-z A-Z\n", o)
 emit("hv_txt_get", b"GET /hello.txt HTTP/1.0\r\n\r\n", o)
 emit("hv_txt_bye", b"goodbye from NeOS\n", o)
 print("\n".join(o))

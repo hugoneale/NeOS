@@ -1333,6 +1333,7 @@ fn hv_run g:i64 budget:i64 -> i64 !hw
       st16 v 1 1
     end
     call hvd_tick g
+    call hvd_ser_pump g
     call hvn_pump g
     call hvd_inject g v
     st64 v VC_EXIT -1
@@ -1344,10 +1345,13 @@ fn hv_run g:i64 budget:i64 -> i64 !hw
       ; the guest sleeps until an interrupt: NeOS does not spend the processor on it meanwhile
       why = 0
       call hvd_tick g
+      call hvd_ser_pump g
       pk = call hvd_irq_peek g
       if eq pk 0
         ar = call hvd_armed g
         nt = call hvn_on g
+        ar = or ar nt
+        nt = call hvd_keys g
         ar = or ar nt
         if eq ar 0
           why = W_HALT

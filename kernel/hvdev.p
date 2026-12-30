@@ -37,6 +37,10 @@ const HD_SERN 51
 const HD_CMOS 52
 const HD_ECHO 53
 static HVSER 16384
+static HVSIN 1024
+const HD_INH 55
+const HD_INT 56
+const HD_KEYS 57
 ; HVSER: 4096 bytes per guest of what it sent to its serial port (the newest are kept: it is a ring)
 
 fn hvd_get g:i64 f:i64 -> i64
@@ -562,6 +566,68 @@ fn hv_serial_echo g:i64 on:i64
   call hvd_set g HD_ECHO on
 endfn
 
+; ---- typing to the guest: bytes that arrive on its serial port. 256 per guest wait in a ring; the thread that types writes
+; only the head, the thread that runs the guest only the tail
+fn hvd_ser_avail g:i64 -> i64
+  h = call hvd_get g HD_INH
+  t = call hvd_get g HD_INT
+  r = sub h t
+  ret r
+endfn
+
+; what the guest sees of them: nothing until it has asked to be told of arriving bytes. A driver that sets the port up
+; reads and throws away whatever is there first, and a line typed before that must not be lost to it
+fn hvd_ser_seen g:i64 -> i64
+  ier = call hvd_get g HD_IER
+  ier = and ier 1
+  if eq ier 0
+    ret 0
+  end
+  r = call hvd_ser_avail g
+  ret r
+endfn
+
+; one byte typed to the guest. 0 when 256 already wait
+fn hv_serial_type g:i64 ch:i64 -> i64
+  n = call hvd_ser_avail g
+  if uge n 256
+    ret 0
+  end
+  sb = static HVSIN
+  h = call hvd_get g HD_INH
+  i = and h 255
+  k = shl g 8
+  k = add k i
+  st8 sb k ch
+  h = add h 1
+  call hvd_set g HD_INH h
+  call hvd_set g HD_KEYS 1
+  ret 1
+endfn
+
+; someone may type to this guest: while it waits for an interrupt it is not taken for halted for good
+fn hv_serial_open g:i64
+  call hvd_set g HD_KEYS 1
+endfn
+
+fn hvd_keys g:i64 -> i64
+  r = call hvd_get g HD_KEYS
+  ret r
+endfn
+
+; bytes wait and the guest asked to be told: its serial port's interrupt. Called before every turn
+fn hvd_ser_pump g:i64
+  n = call hvd_ser_avail g
+  if eq n 0
+    ret
+  end
+  ier = call hvd_get g HD_IER
+  ier = and ier 1
+  if ne ier 0
+    call hvd_irq_raise g 4
+  end
+endfn
+
 fn hvd_ser_out g:i64 reg:i64 val:i64 !hw
   val = and val 0xff
   lcr = call hvd_get g HD_LCR
@@ -616,6 +682,18 @@ fn hvd_ser_in g:i64 reg:i64 -> i64
   if eq reg 0
     if ne dlab 0
       r = call hvd_get g HD_DLL
+    else
+      n = call hvd_ser_seen g
+      if ne n 0
+        sb = static HVSIN
+        t = call hvd_get g HD_INT
+        i = and t 255
+        k = shl g 8
+        k = add k i
+        r = ld8 sb k
+        t = add t 1
+        call hvd_set g HD_INT t
+      end
     end
   end
   if eq reg 1
@@ -627,9 +705,20 @@ fn hvd_ser_in g:i64 reg:i64 -> i64
   if eq reg 2
     r = 1
     t = call hvd_get g HD_THRE
-    if ne t 0
-      r = 2
-      call hvd_set g HD_THRE 0
+    n = call hvd_ser_seen g
+    ier = call hvd_get g HD_IER
+    ier = and ier 1
+    if eq ier 0
+      n = 0
+    end
+    if ne n 0
+      ; a byte waits: that comes before "ready for the next byte"
+      r = 4
+    else
+      if ne t 0
+        r = 2
+        call hvd_set g HD_THRE 0
+      end
     end
   end
   if eq reg 3
@@ -640,6 +729,10 @@ fn hvd_ser_in g:i64 reg:i64 -> i64
   end
   if eq reg 5
     r = 0x60
+    n = call hvd_ser_seen g
+    if ne n 0
+      r = 0x61
+    end
   end
   if eq reg 6
     r = 0xb0

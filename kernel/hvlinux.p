@@ -338,6 +338,13 @@ fn hv_linux_test !hw
     end
     call knl
   end
+  ; a line is typed to the guest before it starts; it waits on the guest's serial port until a program there reads it
+  b = static HVLB
+  tn = call hv_txt_typed b
+  for i 0 tn
+    ch = ld8 b i
+    z = call hv_serial_type g ch
+  end
   call hv_serial_echo g 1
   t0 = call ticks_now
   why = 0
