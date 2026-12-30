@@ -12,6 +12,8 @@ python3 tools/gendesk.py prog > build/prog/desk.p
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
 python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
   $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+# the texts a program may carry: the apps' and the names of the looks (build/looktexts.txt, for the Personalise panel)
+cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
 grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
   o=build/prog/$name
@@ -19,7 +21,7 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
-    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
+    python3 prog/gentexts.py prog/$name.txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
     { cat "$PL/lib/uw.p" build/prog/consts.p
       for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
       cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.code.p
@@ -31,7 +33,7 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
     python3 tools/mark_os.py $o.one.p $o.os.p
     python3 tools/shake.py $o.os.p $o.first.p > /dev/null
     sed -e '/^fn atext /,/^endfn/d' -e '/^const AT_/d' $o.first.p > $o.named.p
-    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p $o.named.p
+    python3 prog/gentexts.py prog/$name.txt build/prog/strings.txt $o.texts.p $o.named.p
     { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
   fi
   python3 tools/prog_pick.py $o.all.p $o.one.p

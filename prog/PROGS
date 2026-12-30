@@ -5,6 +5,7 @@
 #          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats,
 #          px show a picture, ab it is an agent's process, tm the system's commands (the Terminal: power, services, modules,
 #          update, fetch, and making a program fail for testing)
+#          av see what the agents do (names, states, the ledger) and change nothing of it
 # folder   the part of the user's files the file rights hold for (- none)
 # tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
 # A line with - for app and sources is a program without a window, in core P-Type: prog/<name>.p alone (the agents' process).
@@ -23,4 +24,6 @@ studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac     -   15  apps/settings.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/terminal.p
 ctl       A_CTL   st,op        -   30  apps/settings.p apps/panels.p prog/panel.p
+jepa      A_JEPA  av           -   30  apps/settings.p apps/panels.p prog/panel.p
+pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 agent - ab - 0 -

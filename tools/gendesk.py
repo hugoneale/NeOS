@@ -6,6 +6,8 @@
                                           then calls the desktop's own function
   gendesk.py doc                          the table for docs/PROGRAMS.md
 A line of the table:   name  desktop-function  right  arguments...  -> i|v      (=> i for a call that only reads)
+  right       one of prog/PROGS' rights, - for none, or a|b when either is enough (what the agents do may be seen with av, and
+              with ag, which also acts on them)
   arguments   i      a number the desktop's function takes as it comes
               i<N    a number from 0 to N-1; anything else is refused
               n      one of the user's files or folders by number; refused unless it lies in what the program was given
@@ -19,14 +21,17 @@ question of that request through ud_call like one that comes alone, and takes no
 The words of a request: 0 to 5 the numbers, 6 room for the answer, 7 bytes sent; the bytes themselves from byte 64, either way."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048}
+RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'av': 8192}
+def mask(right):
+    """the bits that allow a call: a|b in the table is either right"""
+    return sum(RIGHTS[r] for r in right.split('|'))
 ROOM = 4032
 DQ_MAX, DQ_CAP, DQ_WORDS = 96, 256, 500      # questions remembered, the most bytes one may bring back, words for all answers
 ops, READS = [], set()
 for l in open(os.path.join(root, 'prog', 'desk.txt')):
     l = l.split('#')[0].split()
     if not l: continue
-    assert l[-2] in ('->', '=>') and l[2] in RIGHTS and l[-1] in 'iv', l
+    assert l[-2] in ('->', '=>') and all(r in RIGHTS for r in l[2].split('|')) and l[-1] in 'iv', l
     ops.append((l[0], l[1], l[2], l[3:-2], l[-1]))
     if l[-2] == '=>':
         assert l[-1] == 'i' and 's' not in l[3:-2] and l[3:-2].count('o') <= 1 and len([a for a in l[3:-2] if a not in 'pwo']) <= 3, l
@@ -280,7 +285,7 @@ def shell():
          '  s = slice sc 0 ni', '  o = slice b 64 %d' % ROOM, '  w = call uw_of pid']
     for k, (name, fn, right, args, ret) in enumerate(ops, 1):
         o.append('  if eq op %d' % k)
-        if RIGHTS[right]: o += ['    m = and may %d' % RIGHTS[right], '    if eq m 0', '      ret 0', '    end']
+        if mask(right): o += ['    m = and may %d' % mask(right), '    if eq m 0', '      ret 0', '    end']
         call, ni = [], 0
         for a in args:
             if a == 's': call.append('s')
@@ -384,8 +389,8 @@ endfn
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
              'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process',
-             'tm': 'the system\'s commands'}
+             'tm': 'the system\'s commands', 'av': 'see the agents'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
-    return o + ['| %d | `%s(%s)`%s | %s |' % (k, n, ', '.join(sent(a)), ', only reads' if n in READS else '', names[r]) for k, (n, f, r, a, t) in enumerate(ops, 1)]
+    return o + ['| %d | `%s(%s)`%s | %s |' % (k, n, ', '.join(sent(a)), ', only reads' if n in READS else '', ' or '.join(names[x] for x in r.split('|'))) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 
 if __name__ == '__main__': print('\n'.join({'prog': prog, 'shell': shell, 'doc': doc}[sys.argv[1]]()))

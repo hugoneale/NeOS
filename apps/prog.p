@@ -45,6 +45,7 @@ const UL_BRAND 16
 const UL_PIC 17
 const UL_FICON 18
 const UL_FACE 19
+const UL_GRAD 20
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -480,6 +481,19 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_ICAT
         ua_set(win, UA_ICAT, fits)
+      end
+      ; a rounded box that runs from one colour at the left to another at the right (shell/draw2.p): whole or not at all
+      if what == UL_GRAD
+        if ew > 0
+          if eh > 0
+            if ex + ew <= rig
+              if ey + eh <= bot
+                rd = imin((ax >> 16) & 255, imin(ew, eh) / 2)
+                grad(x + ex, y + ey, ew, eh, (rd << 16) | imin(ax & 511, 256), c & 0xffffffffffff)
+              end
+            end
+          end
+        end
       end
       ; the NeOS mark on its tile, in one of its three sizes
       if what == UL_BRAND

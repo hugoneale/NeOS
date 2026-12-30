@@ -1553,6 +1553,9 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   yy += 52 - sm * 8
   dk(F_BTN, bx, yy, AT_PN_CORNER, ink)
+  ; where the three sliders lie, for the click: as a program the panel does not know where on the screen its window is
+  as_set(win, 100, bx + 150)
+  as_set(win, 101, bw - 200)
   v = lk_or(LK_CORNER, 8)
   dnum(F_SMALL, bx + bw - 24, yy + 2, v, mut)
   slider(40, bx + 150, yy, bw - 200, v * 100 / 24)
@@ -1596,6 +1599,18 @@ fn pers_try k:i64 v:i64
   end
 endfn
 
+; look i of the ones with a name, tried at once: 0 when it is on (apps/look.p, lk_go)
+fn pers_named i:i64 -> i64
+  if i < 0
+    ret 1
+  end
+  if i >= LK_LOOKS
+    ret 1
+  end
+  lk_named(i)
+  ret lk_go()
+endfn
+
 ; the arrows on a slider: one step of d
 fn pers_nudge id:i64 d:i64 -> i64
   if id == 40
@@ -1614,9 +1629,7 @@ fn pers_nudge id:i64 d:i64 -> i64
 endfn
 
 fn pers_click win:i64 id:i64 x:i64
-  px = wget(win, W_X) + 20 + 150
-  bw = wget(win, W_W) - 40
-  v = slider_val(px, bw - 200, x)
+  v = slider_val(as_get(win, 100), as_get(win, 101), x)
   if id >= 10
     if id < 14
       theme_set(id - 10)
@@ -1656,8 +1669,7 @@ fn pers_click win:i64 id:i64 x:i64
   end
   if id >= 50
     if id < 50 + LK_LOOKS
-      lk_named(id - 50)
-      r = lk_go()
+      r = pers_named(id - 50)
     end
   end
   if id == 60

@@ -37,24 +37,24 @@ d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
 # the Task Manager: what other windows keep in their cells, and the agents (shell/agentui.p)
 d_as_peek       ud_as_peek        sy     i<16 i<128         => i
-agx_have        agx_have          ag                        => i
+agx_have        agx_have          ag|av                     => i
 agx_ask_default agx_ask_default   ag     i<5                -> i
-agx_thinking    agx_thinking      ag                        => i
-agx_how         agx_how           ag                        => i
-agx_chosen      agx_chosen        ag     o                  => i
-agx_chosen_arg  agx_chosen_arg    ag                        => i
-agx_by_model    agx_by_model      ag                        => i
-agx_by_script   agx_by_script     ag                        => i
-agx_count       agx_count         ag                        => i
-agx_name        agx_name          ag     i<5 o              => i
-agx_state       agx_state         ag     i<5                => i
-agx_mandate     agx_mandate       ag     i<5                => i
-agx_done        agx_done          ag     i<5                => i
-agx_pending     agx_pending       ag                        => i
+agx_thinking    agx_thinking      ag|av                     => i
+agx_how         agx_how           ag|av                     => i
+agx_chosen      agx_chosen        ag|av  o                  => i
+agx_chosen_arg  agx_chosen_arg    ag|av                     => i
+agx_by_model    agx_by_model      ag|av                     => i
+agx_by_script   agx_by_script     ag|av                     => i
+agx_count       agx_count         ag|av                     => i
+agx_name        agx_name          ag|av  i<5 o              => i
+agx_state       agx_state         ag|av  i<5                => i
+agx_mandate     agx_mandate       ag|av  i<5                => i
+agx_done        agx_done          ag|av  i<5                => i
+agx_pending     agx_pending       ag|av                     => i
 agx_approve     agx_approve       ag     i<2                -> i
-agx_report      ud_agx_report     ag     o i                -> i
-agx_ledger      agx_ledger        ag                        => i
-agx_verify      agx_verify        ag                        -> i
+agx_report      ud_agx_report     ag|av  o i                -> i
+agx_ledger      agx_ledger        ag|av                     => i
+agx_verify      agx_verify        ag|av                     => i
 # the Image Viewer: the picture it has worked out goes into the desktop's one picture store, from where its window is painted
 d_pic_put       ud_pic_put        px     i<1228800 s        -> i
 # Settings: the look, the account and the drive (apps/settings.p names these; the desktop's own copies are in it)
@@ -97,8 +97,8 @@ web_text        web_text          tm     o                  -> i
 ua_crash        ua_crash          tm     i<16               -> i
 agx_fault       agx_fault         tm     i<5                -> v
 agx_run         agx_run           ag     i<5                -> i
-agx_last        agx_last          ag                        => i
-agx_proc_last   agx_proc_last     ag                        => i
+agx_last        agx_last          ag|av                     => i
+agx_proc_last   agx_proc_last     ag|av                     => i
 d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
 # every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
 d_app_names     ud_app_names      -      o                  -> i
@@ -112,3 +112,11 @@ pref_get        ud_pref_get       -      i<8                => i
 toggle_pref     ud_pref_flip      st     i<8                -> v
 settings_open   settings_open     op     i<9                -> v
 pn_net          ud_pn_net         -                         => i
+# Jepa and kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
+rfx_get         rfx_get           -      i<6                => i
+# Personalise (apps/panels.p, pers_draw): one value of the look tried, a look by its number tried, and back. What is tried goes
+# back by itself unless the user keeps it (apps/look.p)
+pers_try        pers_try          st     i<64 i             -> v
+pers_named      pers_named        st     i<16               -> i
+lk_undo         lk_undo           st                        -> i
+lk_can_undo     lk_can_undo       -                         => i

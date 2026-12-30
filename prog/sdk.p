@@ -161,6 +161,17 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pl_put(2, x, y, (imin(w, 65535) << 16) | imin(h, 65535), (p & 0xffffff) | (((p >> 24) & 0xffff) << 32) | ((p >> 40) << 48))
 endfn
 
+; a rounded box from one colour at the left to another at the right: ra = radius << 16 | opacity, cc = right << 24 | left
+fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
+  if w <= 0
+    ret
+  end
+  if h <= 0
+    ret
+  end
+  pl_put(20 | ((ra & 0xffffffff) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), cc & 0xffffffffffff)
+endfn
+
 fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
   n = imin(len(s), 2000)
   t = slice s 0 n

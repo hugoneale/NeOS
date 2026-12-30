@@ -777,6 +777,18 @@ fn term_look win:i64
   term_say(win, AT_LK_TRY, 3)
 endfn
 
+; the first app whose name holds the word s, or -1
+fn term_app s:buf -> i64
+  nm = static TNAME
+  for a 1 NAPPS
+    n = app_name(a, nm)
+    if uw_find(nm, n, s, len(s)) != 0
+      ret a
+    end
+  end
+  ret 0 - 1
+endfn
+
 fn term_open win:i64
   in = static ATIN
   if targ_l(1) == 0
@@ -785,21 +797,7 @@ fn term_open win:i64
   _so = targ_s(1)
   _sl = targ_l(1)
   s = slice in _so _sl
-  nm = static TNAME
-  b = static ATB
-  found = 0 - 1
-  for a 1 NAPPS
-    n = app_name(a, nm)
-    ok = 0
-    if uw_find(nm, n, s, len(s)) != 0
-      ok = 1
-    end
-    if ok != 0
-      if found < 0
-        found = a
-      end
-    end
-  end
+  found = term_app(s)
   if found < 0
     term_msg(win, AT_TERM_NOAPP, s, 2)
     ret
@@ -1642,9 +1640,17 @@ fn nsh_exec win:i64
     _sl = targ_l(1)
     s = slice in _so _sl
     id = uw_atoi(s, len(s))
-    ; crash this: the Terminal's own window, which is a program too
+    ; crash this: the Terminal's own window, which is a program too. Any other word is the name of an app: its window
     if s.u8[0] == 116
       id = win
+    else
+      if s.u8[0] > 57
+        id = 0
+        a = term_app(s)
+        if a > 0
+          id = wm_find(a)
+        end
+      end
     end
     if ua_crash(id) != 0
       term_say(win, AT_TERM_DONE, 3)
