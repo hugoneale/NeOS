@@ -28,6 +28,7 @@ jobs:
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
+          - {name: games, run: "python3 tests/test_games.py && python3 tests/test_games.py --image"}
           - {name: files, run: "python3 tests/test_files.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py"}
