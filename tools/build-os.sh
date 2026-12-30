@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the NeOS image: the kernel core (interrupts, memory, scheduler, USB) with the NeBoot and desktop chain running on top.
+# Build the NeOS image: the kernel core (interrupts, memory, scheduler) with the NeBoot and desktop chain running on top.
 #   tools/build-os.sh   -> build/neos-os.bin (a multiboot image; tools/build-iso.sh wraps it with the drive image)
 set -e
 cd "$(dirname "$0")/.."
@@ -70,11 +70,18 @@ for f in $(cat kernel/PARTS); do
     nic.p|virtio.p|e1000.p|rtl8139.p|rtl8125.p|net.p|dhcp.p|tcp.p|ip6.p|netinit.p|wifi.p|wifitest.p) ;;
     # TLS reaches the network through the service here (boot/tlsio.p)
     tlsio.p) ;;
+    # sound is a service too, and a module (svc/sound.p): the card's drivers, the mixer and the chime are not in this image, only
+    # the client (sndcli.p)
+    auwait.p|hda.p|ac97.p|mixer.p|build/chimegen.p|chime.p|audtest.p) ;;
+    # and so is USB (svc/usb.p): the controllers, hubs, keyboards, pointers and the drives' commands. The kernel keeps the rings
+    # the keys go into (input.p) and the table of USB drives (usbcli.p), so a drive outlives the driver
+    xhci.p|hid.p|usb.p|usbms.p|build/usbgen.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac
 done
-KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p"
+# the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
+KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p"
 PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/persist.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p

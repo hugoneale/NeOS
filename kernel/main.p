@@ -183,6 +183,8 @@ fn main -> i64 !hw
   call net_tests
   call svc_tests
   call mod_tests
+  call snd_tests
+  call usbmod_tests
   call hv_tests
   call hv_linux_test
   call crypto_tests

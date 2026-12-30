@@ -3,7 +3,7 @@ static CMD 256
 static MBS 64
 static MODT 392
 ; MODT words: 0 module count (at most 16), then per module 3 words from 1: start, end (exclusive), command line address
-; MBS words: 0 mbinfo address, 1 flags, 2 cmdline length, 3 mmap address, 4 mmap length, 5 cmdline address
+; MBS words: 0 mbinfo address, 1 flags, 2 cmdline length, 3 mmap address, 4 mmap length, 5 cmdline address, 6 1 when UEFI firmware started us
 
 ; what a multiboot2 loader adds, which is how a PC that starts through UEFI gets here (tools/mb2wrap.py):
 ; FWB  the firmware's picture: 0 address (0: none), 1 bytes from line to line, 2 width, 3 height, 4 to 6 where red, green and blue start
@@ -129,6 +129,9 @@ fn mb2_init a:i64 !hw
         end
       end
     end
+    if eq ty 12
+      st64 m 6 1
+    end
     r = 0
     if eq ty 14
       r = 1
@@ -217,6 +220,13 @@ fn mb_init !hw
     st64 m 3 ma
     st64 m 4 ml
   end
+endfn
+
+; did UEFI firmware start this PC
+fn mb_efi -> i64
+  m = static MBS
+  r = ld64 m 6
+  ret r
 endfn
 
 ; 1 when the packed pattern (first n bytes of p, at most 8) occurs in the command line

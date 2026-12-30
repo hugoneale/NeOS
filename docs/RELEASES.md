@@ -16,9 +16,9 @@ from that ISO and nothing else.
 | 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | done (PR 47): 17 test groups pass on BIOS and UEFI |
 | 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | in progress: waiting for the first start on Hugo's PC |
 | 3. Model and memory (NeOS 0.7.0) | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | done, ahead of release 2, which waits for the PC: 17 test groups pass |
-| 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | apps and agents half built: ten apps run as programs and each agent's task is a process; the agent test passes. Terminal, browser, chat and the system panels are still inside the desktop |
+| 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | apps and agents mostly built: twelve apps run as programs, the Terminal among them since NeOS 0.12.0, and each agent's task is a process; the agent test passes. VEGA's chat and the system panels are still inside the desktop; the browser is being written as a program |
 | 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8), USB mass storage so NeOS installs on and keeps files on a USB drive or a card in a USB reader | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | in progress: HTTPS built and tested in a virtual machine, with `fetch` in the Terminal (4.4). The PC's own network chips, battery, sleep and USB storage are separate parts |
-| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Second part as NeOS 0.11.0: a damaged slot is mended, signed packages, the network's driver as a loadable module. Still to come: TPM, the other drivers as modules |
+| 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Second part as NeOS 0.11.0: a damaged slot is mended, signed packages, the network's driver as a loadable module. Third part as NeOS 0.12.0: the drive can be tied to the PC's TPM (emulated TPM only so far), and the sound and USB drivers are modules. Still to come: a real TPM, and graphics, IDE and PS/2 as modules |
 | 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | |
 | 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | |
 | 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | |
@@ -49,6 +49,39 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### Releases 4 and 6, third part: NeOS 0.12.0
+
+* **The Terminal is a program of its own** (roadmap 3.3): it runs in ring 3 like the eleven apps before it, so a fault in it closes
+  its window and nothing else. Its commands that change the system (lock, sleep, restart, `fetch`, `update`, `services crash`,
+  `modules`, `tpm`) go through the desktop, which lets the one program with the new right `tm` set one value for each and nothing
+  else; `look`, `devices` and `chat` are run by the desktop, which hands back the lines to print. `crash this` makes the Terminal
+  itself fail: its window offers to open it again (`tests/test_programs.py`). Rule 7's test now also holds that only this program
+  can ask for a page ([PROGRAMS.md](PROGRAMS.md)).
+* **Programs answer sooner:** the desktop waits one tick for a program's first request after a key or a click and shows its new
+  picture in the same round. In the emulator a Terminal command shows after about 2 seconds, where it took about 8 when the
+  Terminal first ran outside. A window now keeps 128 waiting events, so fast typing is not lost.
+* **The drive tied to this PC** (roadmap 4.7, PR 78): after `tpm on` in the Terminal the drive's key is made, from the next start
+  on, from the password and a secret the PC's TPM gives only to an unchanged start; `tpm off` undoes it. It is off until asked
+  for, asks for a recovery key first, and needs a TPM 2.0 and a start through UEFI. Tested with an emulated TPM, both kinds of interface, not on a real one yet
+  (`tests/test_tpm.py`, [SECURITY.md](SECURITY.md)).
+* **USB and sound outside the kernel** (roadmap 3.4 and 5.12, PR 79): all of USB (controllers, hubs, keyboards, pointers, drives)
+  is one process and sound another. Each is started only when the machine has such a device, is started again when it ends, and
+  can be taken out and loaded while NeOS runs (`modules out sound`, `modules in usb`, `services crash usb`, and `sound` to hear the
+  chime). NeOS run from a USB stick keeps its USB driver. A drive outlives the driver: `tests/test_os_usb.py` ends the service
+  while NeOS writes to the stick it runs from ([SERVICES.md](SERVICES.md), [MODULES.md](MODULES.md)). Still in the kernel: PS/2,
+  legacy IDE and graphics.
+* **P-Type Studio** (PR 77, merged after NeOS 0.11.0): the five screens of P-Type's own Studio as an app, which shows how the
+  compiler stands and changes nothing. It runs as a program outside the desktop. Programs now carry only the strings they can
+  show, which halves the room they take on the drive.
+* **Two engines that are in no image yet**, tested on the build machine in a new group, `engines`: the page engine of the new
+  browser (HTML, CSS, layout and drawing; `tests/test_web.py`) and decoders for WAV, FLAC, MP3 and Ogg Vorbis, held against
+  ffmpeg and against 800 damaged files (`tests/test_sound_files.py`, [MEDIA.md](MEDIA.md)).
+* **Tests:** the battery test's stand-in laptop sent a charge and its state as two bytes that could be read apart; the state now
+  closes the message. With the Terminal's program added, the 2 MiB test drive was nearly full and the bell said so, which the
+  battery picture counted as red; smaller programs cured it. 32 groups run on every change.
+* **Still to come:** VEGA's chat and the system panels as programs (release 4); a real TPM, and graphics, IDE and PS/2 as modules
+  (release 6); the browser, music and video as apps.
 
 ### Release 6, second part: NeOS 0.11.0
 
