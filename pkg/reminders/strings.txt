@@ -1,0 +1,57 @@
+RMD_PATH|/home/neo/Documents/Reminders.txt
+RMD_DIR|/home/neo/Documents
+RMD_FILE|Reminders.txt
+RMD_HEAD|# done|day|time|again (d w m y)|priority 0-3|list|what
+RMD_LISTS|lists
+RMD_V0|Today
+RMD_V1|Scheduled
+RMD_V2|All
+RMD_V3|Done
+RMD_L0|Reminders
+RMD_ADD|Add
+RMD_SAVE|Keep
+RMD_NEW|Add a reminder
+RMD_NEWLIST|New list
+RMD_LISTNAME|Name of the list
+RMD_DELLIST|Remove list
+RMD_NONE|Nothing here
+RMD_NODAY|No day
+RMD_CLEAR|Clear
+RMD_NOTIME|No time
+RMD_TODAY|Today
+RMD_TOMORROW|Tomorrow
+RMD_YESTERDAY|Yesterday
+RMD_R0|Once
+RMD_R1|Every day
+RMD_R2|Every week
+RMD_R3|Every month
+RMD_R4|Every year
+RMD_P0|No priority
+RMD_P1|Low
+RMD_P2|Medium
+RMD_P3|High
+RMD_EDIT|Edit
+RMD_DEL|Delete
+RMD_FULL|The list is full: 200 reminders
+RMD_LFULL|There is room for twelve lists
+RMD_NOROOM|There is no room on the drive to keep the reminders
+RMD_DUE|Due now
+RMD_OK|OK
+RMD_PICK|Choose a reminder first
+RMD_OWN|The first list stays
+RMD_TYPE|Write what to remember first
+RMD_DAY|Day
+RMD_TIME|Time
+RMD_MO1|Jan
+RMD_MO2|Feb
+RMD_MO3|Mar
+RMD_MO4|Apr
+RMD_MO5|May
+RMD_MO6|Jun
+RMD_MO7|Jul
+RMD_MO8|Aug
+RMD_MO9|Sep
+RMD_MO10|Oct
+RMD_MO11|Nov
+RMD_MO12|Dec
+RMD_KEYS|Enter adds. Up and Down choose, Ctrl+D ticks off, Delete removes.
