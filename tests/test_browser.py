@@ -166,6 +166,11 @@ try:
         if len(xs): click(q, x0 + int(xs.mean()), y0 + int(ys.mean()))
         check(len(xs) > 0 and until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1&go=Find' in seen, 'a click on the form\'s button sends it too, and says which button')
     else: check(False, 'the form\'s page is shown')
+    # the app drawer: what is typed there goes to the browser, by the web row
+    n = q.count('P0'); m = len(seen)
+    q.key('meta_l'); time.sleep(2); q.typ('10.0.2.2:4437/two.html'); time.sleep(1); q.press('ret')
+    check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'an address typed into the app drawer is opened in the browser')
+    check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
     check(go(q, '10.0.2.2:4438/', 'P3'), 'a site whose certificate no root vouches for is refused')
     time.sleep(10); a = shot(q, 'browser-7-refused')
     check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')

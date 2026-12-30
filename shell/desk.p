@@ -15,6 +15,11 @@ const UX_KEEP 270
 const UX_PANELB 274
 const UX_DTAB 280
 const UX_DFILE 290
+; the drawer's row that hands what was typed to the browser
+const UX_DWEB 285
+; what the drawer hands to the browser: word 0 how many bytes, the text from byte 8 (an address, or words to look for).
+; Written in one place, dr_web, when the person presses that row or Enter on it; read once by the browser (shell/deskcalls.p)
+static DRWEB 256
 const UX_DSET 300
 ; which tab of the app drawer shows
 const G_DTAB 50
@@ -711,7 +716,19 @@ fn dock_tip cx:i64 y:i64 k:i64
 endfn
 
 ; ---------------------------------------------------------------- the app drawer, above the search field
-; what each tab holds: 0 all, 1 apps, 2 files, 3 settings, 4 web (waits for the browser)
+; what each tab holds: 0 all, 1 apps, 2 files, 3 settings, 4 web: what was typed goes to the browser
+fn dr_web
+  q = static QB
+  d = static DRWEB
+  n = imin(gget(G_QLEN), 120)
+  for i 0 n
+    d[8 + i] = q[i]
+  end
+  d.u64[0] = n
+  gset(G_START, 0)
+  gset(G_QLEN, 0)
+  launch(2)
+endfn
 fn sp_x -> i64
   ; a little right of the middle, as in the picture, where there is room
   sp = (gget(G_W) - SP_W) / 2
@@ -823,6 +840,14 @@ endfn
 fn dr_go
   ql = gget(G_QLEN)
   tab = gget(G_DTAB)
+  if tab == 4
+    if ql != 0
+      dr_web()
+    else
+      launch(2)
+    end
+    ret
+  end
   if tab < 2
     for a 1 NAPPS
       if app_has(a) != 0
@@ -846,7 +871,14 @@ fn dr_go
       if dr_files(1) != 0
         f = static DRF
         dr_open_file(f.u64[0])
+        ret
       end
+    end
+  end
+  ; nothing on this machine has that name: the web is the last row of "All"
+  if tab == 0
+    if ql != 0
+      dr_web()
     end
   end
 endfn
@@ -1091,17 +1123,8 @@ fn draw_start fb:buf
     if i == tab
       rrect(tx + i * 68 + 2, y + 22, 64, 32, pk(16, th_card(), 250))
     end
-    c = ink
-    if i == 4
-      c = mut
-    end
-    dkc(F_BODY, tx + i * 68, 68, y + 28, AT_DR_T0 + i, c)
-    if i < 4
-      ux_hit(UX_DTAB + i, tx + i * 68, y + 20, 68, 36)
-    else
-      ; no browser yet: said in the quiet ink, and in words when it is pressed
-      ux_hit(UX_OFF + T_W_WEB, tx + i * 68, y + 20, 68, 36)
-    end
+    dkc(F_BODY, tx + i * 68, 68, y + 28, AT_DR_T0 + i, ink)
+    ux_hit(UX_DTAB + i, tx + i * 68, y + 20, 68, 36)
   end
   rrect(x + 1, y + 73, SP_W - 2, 1, pk(0, th_line(), 256))
   top = y + 86
@@ -1212,6 +1235,32 @@ fn draw_start fb:buf
         pl = vfs_name(vfs_parent(ino), nb)
         s = slice nb 0 pl
         dsr(F_TINY, bx + 566, iy + 15, s, mut)
+      end
+    end
+    ; the web: what was typed goes to the browser, as an address or as words to look for
+    want = 0
+    if tab == 0
+      want = 1
+    end
+    if tab == 4
+      want = 1
+    end
+    if want != 0
+      if n < 9
+        iy = top + n * 48
+        if ql != 0
+          dr_row(UX_DWEB, bx, iy, n)
+          app_tile(2, bx + 12, iy + 6, 32)
+          r = t_body(bx + 60, iy + 12, T_WEBQ, ink)
+          qb = static QB
+          s = slice qb 0 ql
+          dtf(F_BODY, bx + 68 + utw(F_BODY, T_WEBQ), iy + 12, s, fit(300, th_acc()))
+        else
+          dr_row(UX_PIN + 2, bx, iy, n)
+          app_tile(2, bx + 12, iy + 6, 32)
+          r = t_body(bx + 60, iy + 12, app_tk(2), ink)
+        end
+        n += 1
       end
     end
     if n == 0
@@ -1359,9 +1408,13 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     end
   end
   if gget(G_START) != 0
+    if id == UX_DWEB
+      dr_web()
+      ret 1
+    end
     a = id - UX_DTAB
     if a >= 0
-      if a < 4
+      if a < 5
         gset(G_DTAB, a)
         gset(G_DPAGE, 0)
         ret 1

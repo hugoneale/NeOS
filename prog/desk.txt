@@ -101,3 +101,5 @@ page_ask        ud_web_ask        nw     p s                -> i
 page_state      ud_web_state      nw     p                  -> i
 page_size       ud_web_size       nw     p                  -> i
 page_part       ud_web_part       nw     p i o              -> i
+# what the person typed into the app drawer's web row, handed to the browser once
+page_first      ud_web_first      nw     p o                -> i

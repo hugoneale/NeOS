@@ -20,6 +20,12 @@ into other windows, because a page is written by strangers.
 Ctrl+L goes to the address bar, Enter asks for the page. Space moves a screen down, Shift+Space a screen up, the arrows a little,
 Home to the top. Backspace goes to the page before. Ctrl+R asks again. A click on a link follows it; a click on a field gives it the keys.
 
+## From the app drawer
+
+The drawer's Web tab, and the last row of its All tab, hand what was typed to the Browser: an address is opened, words are looked
+for. Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
+needs no scripts; it is one line in `tools/genweb.py`.
+
 ## What is checked
 
 `tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers

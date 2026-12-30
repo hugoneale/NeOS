@@ -29,6 +29,7 @@ const B_XI 16
 const B_XLOAD 17
 const B_PEND 18
 const B_SEP 19
+const B_POLL 20
 ; B_STATE
 const BS_START 0
 const BS_LOADING 1
@@ -527,6 +528,38 @@ fn br_typed
     n -= 1
   end
   if n == a
+    ret
+  end
+  ; words, not an address (a blank in it, or no dot and no colon): they are looked for on the web
+  dots = 0
+  blanks = 0
+  for j a n
+    c = e[j]
+    if c == 46
+      dots += 1
+    end
+    if c == 58
+      dots += 1
+    end
+    if c == 32
+      blanks += 1
+    end
+  end
+  words = blanks
+  if dots == 0
+    words = 1
+  end
+  if words != 0
+    o = static BRO
+    f = static WFIND
+    for j 0 WFIND_N
+      o[j] = f[j]
+    end
+    k = WFIND_N
+    for j a n
+      k = br_enc(k, e[j])
+    end
+    br_go(k, 1)
     ret
   end
   ; "name.org/page" means "https://name.org/page"
@@ -1339,6 +1372,17 @@ fn web_init win:i64
   br_start()
 endfn
 
+; what the app drawer was given for the web, if anything: it is taken as if typed into the address bar
+fn br_handed
+  e = static BRE
+  o = slice e 0 200
+  n = page_first(o)
+  if n > 0
+    bg_set(B_ELEN, n)
+    br_typed()
+  end
+endfn
+
 fn web_tick win:i64
   if bg(B_XLOAD) != 0
     if bg(B_STATE) == BS_PAGE
@@ -1356,6 +1400,12 @@ fn web_tick win:i64
     ret
   end
   if bg(B_STATE) != BS_LOADING
+    ; a look now and then (about twice a second) for something the app drawer hands over
+    bg_set(B_POLL, bg(B_POLL) + 1)
+    if bg(B_POLL) >= 8
+      bg_set(B_POLL, 0)
+      br_handed()
+    end
     ret
   end
   if bg(B_PEND) != 0

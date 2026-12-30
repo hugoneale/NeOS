@@ -112,6 +112,11 @@ start = open(os.path.join(ROOT, 'apps/webstart.html'), 'rb').read()
 out.append('const WSTART_N %d' % len(start))
 start += b' ' * (-len(start) % 8)
 fills.append(('WSTART', 'u64', [int.from_bytes(start[i:i + 8], 'little') for i in range(0, len(start), 8)]))
+# where words typed instead of an address are looked for: a search page that needs no scripts. One line to change
+find = b'https://html.duckduckgo.com/html/?q='
+out.append('const WFIND_N %d' % len(find))
+find += b' ' * (-len(find) % 8)
+fills.append(('WFIND', 'u64', [int.from_bytes(find[i:i + 8], 'little') for i in range(0, len(find), 8)]))
 out.append('const WENT_N %d' % len(ents))
 out.append('const WCMS_N %d' % len(sparse))
 out.append('const WCOL_N %d' % len(cols))

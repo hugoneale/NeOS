@@ -673,3 +673,21 @@ fn ud_web_part pid:i64 off:i64 o:buf -> i64
   end
   ret n
 endfn
+
+; what the drawer's web row was given, once: the browser asks for it when it starts and while it stands idle. It is what
+; the person typed there and nothing else (shell/desk.p, dr_web)
+fn ud_web_first pid:i64 o:buf -> i64
+  d = static DRWEB
+  n = d.u64[0]
+  if n == 0
+    ret 0
+  end
+  if n > len(o)
+    n = len(o)
+  end
+  for i 0 n
+    o[i] = d[8 + i]
+  end
+  d.u64[0] = 0
+  ret n
+endfn

@@ -131,8 +131,8 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's four calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s four calls need the right nw, one program has it (%s) and has no other right and no folder' % ', '.join(r[0] for r in may_nw),
-   sorted(r[0] for r in pagecalls) == ['page_ask', 'page_part', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
+ok(7, 'the browser\'s five calls need the right nw, one program has it (%s) and has no other right and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_ask', 'page_first', 'page_part', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
    and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
@@ -141,6 +141,12 @@ ok(7, 'its request is written in one place, which takes an https address of visi
    pagecell == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bwebp_round\b') == ['boot/os.p', 'boot/web.p']
    and 'if s.u64[0] != 0x2f2f3a7370747468' in ask and 'if c < 33' in ask and 'if c > 126' in ask
    and sum('WPQ' in l for l in dk) == 4 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 1)
+# what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
+handed = [l.strip() for l in src('shell/desk.p').split('\n')]
+dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]
+ok(7, 'the app drawer hands the browser only what was typed into it, from one place (dr_web), and it is read once',
+   users(r'\bDRWEB\b') == ['shell/desk.py'.replace('.py', '.p'), 'shell/deskcalls.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
+   and 'q = static QB' in dw and 'd[8 + i] = q[i]' in dw and sum('DRWEB' in l and not l.startswith(';') for l in dk) == 1 and 'd.u64[0] = 0' in dk)
 browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
 ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
    not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|d_pic_put|acct_\w+)\(', browser_src))

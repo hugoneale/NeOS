@@ -332,6 +332,7 @@ const HH_LOCATION 0x8f90406e9a94abe6
 const HH_CONTENT_TYPE 0x0f4dd5cf6a7a0235
 const HH_TRANSFER_ENCODING 0x8640bd735e9d802c
 const WSTART_N 1828
+const WFIND_N 36
 const WENT_N 252
 const WCMS_N 81
 const WCOL_N 148
@@ -2252,6 +2253,15 @@ fn wgen_12
   t.u64[227] = 0x74682f3c3e79646f
   t.u64[228] = 0x202020200a3e6c6d
 endfn
+static WFIND 40
+fn wgen_13
+  t = static WFIND
+  t.u64[0] = 0x2f2f3a7370747468
+  t.u64[1] = 0x6375642e6c6d7468
+  t.u64[2] = 0x2e6f676b6375646b
+  t.u64[3] = 0x6c6d74682f6d6f63
+  t.u64[4] = 0x202020203d713f2f
+endfn
 fn wgen_init
   wgen_0()
   wgen_1()
@@ -2266,4 +2276,5 @@ fn wgen_init
   wgen_10()
   wgen_11()
   wgen_12()
+  wgen_13()
 endfn
