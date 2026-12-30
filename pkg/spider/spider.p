@@ -4,20 +4,18 @@
 ; Cells: piles 0 to 9 are the columns, 10 the stock. The cards stand in cells SPD_C on, pile after pile, each from its bottom
 ; card up; a card is suit * 13 + rank, plus 64 when it lies face up (games/kit.p).
 const SPD_ST 0
-const SPD_T0 1
-const SPD_SECS 2
-const SPD_SELP 3
-const SPD_SELI 4
-const SPD_MODE 5     ; suits in this game: 1, 2 or 4
-const SPD_NEXT 6
-const SPD_HINT 7     ; (from pile + 1) | card << 8 | (to pile + 1) << 16
-const SPD_MSG 8
-const SPD_CUR 9      ; where the keys are: (pile + 1) | card << 8
-const SPD_MOVES 10
-const SPD_DONE 11    ; runs that have left the table
-const SPD_DSUIT 12   ; and the suit of each, two bits a run
-const SPD_N 13       ; 13 to 23
-const SPD_C 24
+const SPD_T0 1       ; the tick of the first move; once the game is won, the seconds it took
+const SPD_SELP 2
+const SPD_SELI 3
+const SPD_NEXT 4     ; suits in the next game: 1, 2 or 4
+const SPD_HINT 5     ; (from pile + 1) | card << 8 | (to pile + 1) << 16
+const SPD_MSG 6
+const SPD_CUR 7      ; where the keys are: (pile + 1) | card << 8
+const SPD_MOVES 8
+const SPD_DONE 9     ; runs that have left the table
+const SPD_DSUIT 10   ; and the suit of each, two bits a run
+const SPD_N 11       ; 11 to 21
+const SPD_C 22       ; 22 to 125: the last two cells of a window are not an app's to use (docs/APPS.md)
 const SPD_UN 118
 static SPD_D 128
 static SPD_L 64
@@ -81,11 +79,10 @@ fn spd_new win:i64
   end
   gm_tseed()
   gm_shuffle(d, 104)
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   as_set(win, SPD_NEXT, nx)
-  as_set(win, SPD_MODE, nx)
   k = 0
   for p 0 10
     m = 5
@@ -116,7 +113,7 @@ endfn
 
 fn spd_secs win:i64 -> i64
   if as_get(win, SPD_ST) == 2
-    ret as_get(win, SPD_SECS)
+    ret as_get(win, SPD_T0)
   end
   t0 = as_get(win, SPD_T0)
   if t0 == 0
@@ -185,7 +182,8 @@ fn spd_after win:i64
     ; a whole run from king to ace on top of a column leaves the table
     n = spd_n(win, p)
     if n >= 13
-      if spd_get(win, p, n - 13) & 63 % 13 == 12
+      kc = spd_get(win, p, n - 13) & 63
+      if kc % 13 == 12
         if spd_run(win, p, n - 13) != 0
           su = (spd_get(win, p, n - 1) & 63) / 13
           for j 0 13
@@ -212,9 +210,9 @@ fn spd_after win:i64
     as_set(win, SPD_CUR, (p + 1) | (clamp(cur >> 8, 0, imax(spd_n(win, p) - 1, 0)) << 8))
   end
   if as_get(win, SPD_DONE) == 8
-    as_set(win, SPD_SECS, spd_secs(win))
+    as_set(win, SPD_T0, spd_secs(win))
     as_set(win, SPD_ST, 2)
-    gm_win(GM_SPIDER, as_get(win, SPD_SECS), spd_score(win))
+    gm_win(GM_SPIDER, as_get(win, SPD_T0), spd_score(win))
   end
 endfn
 

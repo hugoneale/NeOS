@@ -71,7 +71,7 @@ fn msw_game win:i64 -> i64
 endfn
 
 fn msw_new win:i64 lv:i64
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   w = 9

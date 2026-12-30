@@ -87,7 +87,7 @@ fn sol_new win:i64
   if nx != 3
     nx = 1
   end
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   as_set(win, SOL_NEXT, nx)

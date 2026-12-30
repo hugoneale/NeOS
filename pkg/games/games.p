@@ -27,7 +27,7 @@ fn gml_load win:i64
 endfn
 
 fn gml_init win:i64
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   gml_load(win)

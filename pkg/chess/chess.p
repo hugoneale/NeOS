@@ -762,7 +762,7 @@ endfn
 fn chs_new win:i64
   mode = as_get(win, CHS_MODE)
   lv = as_get(win, CHS_LEVEL)
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   as_set(win, CHS_MODE, mode)

@@ -80,7 +80,7 @@ fn frc_deal win:i64 seed:i64
     d[i] = i
   end
   gm_shuffle(d, 52)
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   as_set(win, FRC_SEED, seed)

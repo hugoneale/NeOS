@@ -165,7 +165,7 @@ fn hrt_deal win:i64
 endfn
 
 fn hrt_new win:i64
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   hrt_deal(win)

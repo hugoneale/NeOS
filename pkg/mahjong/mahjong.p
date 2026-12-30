@@ -254,7 +254,7 @@ fn mjg_new win:i64
   bb = static MJG_B
   bo = win * 256
   b = slice bb bo 256
-  for i 0 128
+  for i 0 126
     as_set(win, i, 0)
   end
   gm_tseed()
