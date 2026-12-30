@@ -857,13 +857,13 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   else
     hb[0] = 60
     fs = slice hb 0 1
-    btns(4, x + 16, fy, 30, fs)
+    btns(4, x + 16, fy, 32, fs)
     hb[0] = 62
     fs = slice hb 0 1
-    btns(5, x + side - 82, fy, 30, fs)
+    btns(5, x + side - 84, fy, 32, fs)
     hb[0] = 43
     fs = slice hb 0 1
-    btns(8, x + side - 46, fy, 30, fs)
+    btns(8, x + side - 48, fy, 32, fs)
     fk = as_get(win, N_FOLD)
     if fk == 0
       dkc(F_BODY, x + 50, side - 136, fy + 7, AT_NOTE_ROOT, ink)
