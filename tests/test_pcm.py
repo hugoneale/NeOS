@@ -7,7 +7,11 @@ Intel HDA card and once with AC'97, and records what the card plays to a WAV fil
 rate, which must arrive at the card bit for bit; three on one channel at half the rate, which must arrive as the mixer's straight
 lines between its samples, bit for bit; three with a pause of half a second and half the volume after it; two programs at once;
 and one that was not given the right to, which must be refused. No stream may run dry or lose a frame.
-python3 tests/test_pcm.py [hda|ac97 ...]"""
+
+Then recording (`sndtest pcm rec`, user/sndrec.p): QEMU's microphone is fed from a file, at its true pace, by SDL's file sound
+driver: 440 Hz on the left and 660 Hz on the right. A program must hear just that on two channels and sound on one, lose
+nothing, and a second program must be told that another is recording. On a card without an input it must be told so.
+python3 tests/test_pcm.py [hda|ac97 ...]   (QEMU with its SDL sound module: qemu-system-gui, which tools/setup.sh installs)"""
 import os, re, subprocess, sys, tempfile, wave
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +34,38 @@ def boot(card):
     try: o = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300).stdout
     except subprocess.TimeoutExpired as e: o = (e.stdout or b'').decode(errors='replace') + '\n(timed out)'
     return o, wav
+
+RECCARDS = {'hda': [('line in', ['-device', 'intel-hda', '-device', 'hda-duplex,audiodev=snd0']), ('microphone', ['-device', 'intel-hda', '-device', 'hda-micro,audiodev=snd0']),
+                    ('no input', ['-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0'])],
+            'ac97': [('microphone', ['-device', 'AC97,audiodev=snd0'])]}
+def boot_rec(dev):
+    """boot with a microphone that hears 440 Hz on the left and 660 Hz on the right"""
+    d = tempfile.mkdtemp(); t = np.arange(44100 * 60) / 44100
+    np.stack([12000 * np.sin(2 * np.pi * 440 * t), 12000 * np.sin(2 * np.pi * 660 * t)], 1).astype('<i2').tofile(os.path.join(d, 'in.raw'))
+    env = dict(os.environ, SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=os.path.join(d, 'out.raw'), SDL_DISKAUDIOFILEIN=os.path.join(d, 'in.raw'))
+    cmd = ['qemu-system-x86_64', '-kernel', BIN, '-m', '256M', '-display', 'none', '-serial', 'stdio', '-nic', 'none',
+           '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-no-reboot', '-append', 'sndtest pcm rec', '-initrd', MOD,
+           '-audiodev', 'sdl,id=snd0,in.frequency=44100,in.format=s16,in.channels=2,out.frequency=44100,out.format=s16,out.channels=2'] + dev
+    try: o = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, env=env).stdout
+    except subprocess.TimeoutExpired as e: o = (e.stdout or b'').decode(errors='replace') + '\n(timed out)'
+    for f in os.listdir(d): os.remove(os.path.join(d, f))
+    os.rmdir(d)
+    return o
+
+def recording(card):
+    for name, dev in RECCARDS[card]:
+        o = boot_rec(dev); tail = o[-1500:]; who = '%s, %s: ' % (card, name)
+        two = re.search(r'heard on two channels: (-?\d+)', o); one = re.search(r'heard on one channel: (-?\d+)', o)
+        two = int(two[1]) if two else -1; one = int(one[1]) if one else -1
+        if name == 'no input':
+            check(who + 'a program that wants to record is told there is nothing to record from', two == 19 and one == 19 and 'NEOS-PANIC' not in o, tail)
+            continue
+        l, r = (two - 1000000) // 1000, (two - 1000000) % 1000
+        check(who + 'a program records two seconds on two channels and hears 440 Hz left and 660 Hz right (%d, %d), nothing lost' % (l, r),
+              two > 1000000 and abs(l - 440) <= 2 and abs(r - 660) <= 2, tail)
+        check(who + 'and on one channel the two together', one > 1000000 and (one - 1000000) // 1000 == (one - 1000000) % 1000 > 400, tail)
+        check(who + 'a second program is told that another records, and the first goes on', 'ok  recording: a second program is told' in o, tail)
+        check(who + 'no FAIL lines, no kernel panic', 'FAIL' not in o and 'NEOS-PANIC' not in o and 'all tests passed' in o, tail)
 
 def tone(n):
     """what user/sndplay.p plays: a triangle whose pace goes up by one every 32 samples"""
@@ -86,9 +122,12 @@ def main():
               abs(d[2] - 1.5) < 0.03 and abs(d[3] - 1.5) < 0.03 and 0.45 < gap < 0.9 and 16000 < p1 <= 16384 and abs(p2 * 2 - p1) < 200)
         s = a[st[4][0]:st[4][1]]
         check(card + ': two programs at once are heard together for three seconds', abs(d[4] - 3.0) < 0.2 and np.abs(s).max() > 20000)
+    for card in sys.argv[1:] or list(CARDS):
+        print('== recording,', card)
+        recording(card)
     print()
     if fails:
         print('FAILED: ' + '; '.join(fails)); sys.exit(1)
-    print('programs play their own sound through the sound service')
+    print('programs play their own sound through the sound service, and record')
 
 main()

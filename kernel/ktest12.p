@@ -25,6 +25,52 @@ fn p12_start rate:i64 how:i64 may:i64 -> i64 !hw
   ret p
 endfn
 
+; start user/sndrec.p for one or two channels
+fn p12_rec ch:i64 -> i64 !hw
+  f = call irq_save
+  p = call proc_create UI_SNDREC -1
+  if gt p 0
+    b = static UTX
+    st64 b 0 0x756f732f6e75722f
+    st64 b 1 0x646e
+    g = call usrv_grant p b 10 MAY_LINK
+    a = static M12
+    st64 a 0 ch
+    call usrv_args p a 8
+  end
+  call irq_restore f
+  ret p
+endfn
+
+; `sndtest pcm rec`: a program records. What it heard is printed for tests/test_pcm.py, which knows what was played to the card
+fn rec_tests !hw
+  p = call p12_rec 2
+  r = call proc_wait p 1500
+  call pr_P12_HEARD
+  call m9_num r
+  call knl
+  p = call p12_rec 1
+  r = call proc_wait p 1500
+  call pr_P12_HEARD1
+  call m9_num r
+  call knl
+  ; two at once: the second is told that another is recording, and the first is not disturbed
+  p = call p12_rec 2
+  call sched_sleep 50
+  q = call p12_rec 2
+  r2 = call proc_wait q 1500
+  r = call proc_wait p 1500
+  ok = 0
+  if eq r2 20
+    if gt r 1000000
+      ok = 1
+    end
+  end
+  call t_begin ok
+  call pr_T_P12_RECTWO
+  call knl
+endfn
+
 ; say how a program ended, and count the check
 fn p12_say r:i64 want:i64 !hw
   call pr_P12_CODE
@@ -38,6 +84,12 @@ fn p12_say r:i64 want:i64 !hw
 endfn
 
 fn pcm_tests !hw
+  p = 0x636572
+  x = call cmd_has p 3
+  if ne x 0
+    call rec_tests
+    ret
+  end
   p = call p12_start 44100 2 1
   r = call proc_wait p 1500
   call p12_say r 0

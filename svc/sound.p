@@ -24,6 +24,16 @@
 ;   9                 not a request and never answered: the word 9, then frames of sound, at most 248 bytes of them. A program
 ;                     sends what `state` said fits; what does not fit is thrown away, so the service never waits for a program
 ;
+; And it records, when the card has an input (kernel/audin.p): the microphone, or the line input where there is none. One program
+; at a time; the sound is the card's rate, 16 bits.
+;
+;  10 listen(ch)      start: 1 or 2 channels (1: the mean of left and right). Answers 0, then the rate; -19 when the card has no
+;                     input, -16 when another program is recording
+;  11 take(most)      the answer says how many frames follow (at most `most`, and at most seven messages' worth), then how many
+;                     more wait and how often frames were lost because nobody fetched them for six seconds; then come the
+;                     frames, each message the word 9 and up to 248 bytes of them
+;  12 enough()        stop recording
+;
 ; A stream that gets nothing plays silence, and the next frames are heard at once. What `state` says lets a player know
 ; which of its frames is in the air now: the frames it sent, less taken, plus heard.
 static SNQ 256
@@ -58,6 +68,21 @@ const ST_DRY 15
 ; mixer takes a tick's worth at a time and would run dry again between the first frames and the next
 const ST_HOLD 16
 const ST_HOLDT 17
+; what was recorded and not fetched yet: a ring of 262144 frames of two channels, six seconds
+static SNC 1048576
+static SNCT 64
+static SNM 256
+; SNCT words: the link that records + 1, its channels, frames recorded and frames handed out, where the card's ring was read
+; up to, how often frames were lost, the rate
+const RC_OWNER 0
+const RC_CH 1
+const RC_W 2
+const RC_R 3
+const RC_LAST 4
+const RC_OVER 5
+const RC_RATE 6
+; frames to send after the answer that is on its way
+const RC_OWE 7
 
 ; a short wait in timer ticks for the drivers: out here that is a sleep
 fn au_wait n:i64
@@ -402,6 +427,177 @@ fn st_ctl l:i64 what:i64 val:i64 -> i64 !hw
   ret -22
 endfn
 
+; ---- sound coming in (kernel/audin.p) ----
+fn rc_get k:i64 -> i64
+  t = static SNCT
+  r = ld64 t k
+  ret r
+endfn
+
+fn rc_set k:i64 v:i64
+  t = static SNCT
+  st64 t k v
+endfn
+
+; take what the card has written since the last look into the service's own, longer ring
+fn rc_tend !hw
+  o = call rc_get RC_OWNER
+  if eq o 0
+    ret
+  end
+  pos = call cap_pos
+  last = call rc_get RC_LAST
+  d = sub pos last
+  d = and d 65535
+  d = shr d 2
+  if eq d 0
+    ret
+  end
+  ra = call cap_ring
+  rw = phys ra 65536
+  sw = static SNC
+  cw = call rc_get RC_W
+  li = shr last 2
+  for i 0 d
+    j = add li i
+    j = and j 16383
+    v = ld32 rw j
+    j = add cw i
+    j = and j 262143
+    st32 sw j v
+  end
+  cw = add cw d
+  call rc_set RC_W cw
+  d = shl d 2
+  last = add last d
+  last = and last 65535
+  call rc_set RC_LAST last
+  ; what nobody fetched in six seconds is lost
+  cr = call rc_get RC_R
+  x = sub cw cr
+  if ugt x 262080
+    cr = sub cw 262080
+    call rc_set RC_R cr
+    n = call rc_get RC_OVER
+    n = add n 1
+    call rc_set RC_OVER n
+  end
+endfn
+
+fn rc_close l:i64 !hw
+  o = call rc_get RC_OWNER
+  x = add l 1
+  if eq o x
+    call cap_close
+    call rc_set RC_OWNER 0
+  end
+endfn
+
+fn rc_open l:i64 ch:i64 -> i64 !hw
+  o = call rc_get RC_OWNER
+  x = add l 1
+  if ne o 0
+    if ne o x
+      ret -16
+    end
+  end
+  if eq ch 0
+    ret -22
+  end
+  if ugt ch 2
+    ret -22
+  end
+  r = call cap_open
+  if eq r 0
+    ret -19
+  end
+  call rc_set RC_OWNER x
+  call rc_set RC_CH ch
+  call rc_set RC_W 0
+  call rc_set RC_R 0
+  call rc_set RC_OVER 0
+  call rc_set RC_RATE r
+  p = call cap_pos
+  p = and p 65532
+  call rc_set RC_LAST p
+  ret 0
+endfn
+
+; how many frames go out for a wish of `most`: what waits, and no more than seven messages' worth after the answer
+fn rc_count l:i64 most:i64 -> i64 !hw
+  o = call rc_get RC_OWNER
+  x = add l 1
+  if ne o x
+    ret -9
+  end
+  call rc_tend
+  cw = call rc_get RC_W
+  cr = call rc_get RC_R
+  n = sub cw cr
+  if ugt n most
+    n = most
+  end
+  ch = call rc_get RC_CH
+  per = 868
+  if eq ch 2
+    per = 434
+  end
+  if ugt n per
+    n = per
+  end
+  ret n
+endfn
+
+; send n frames to link l: the word 9, then the frames, 62 of two channels or 124 of one in a message
+fn rc_send l:i64 n:i64 !hw
+  m = static SNM
+  sw = static SNC
+  ch = call rc_get RC_CH
+  cr = call rc_get RC_R
+  per = 124
+  if eq ch 2
+    per = 62
+  end
+  while gt n 0
+    k = n
+    if ugt k per
+      k = per
+    end
+    st64 m 0 9
+    i = 4
+    for f 0 k
+      j = add cr f
+      j = and j 262143
+      v = ld32 sw j
+      a = and v 0xffff
+      b = shr v 16
+      b = and b 0xffff
+      if eq ch 2
+        st16 m i a
+        i = add i 1
+        st16 m i b
+        i = add i 1
+      else
+        ; one channel: the mean of the two
+        a = shl a 48
+        a = sar a 48
+        b = shl b 48
+        b = sar b 48
+        a = add a b
+        a = sar a 1
+        st16 m i a
+        i = add i 1
+      end
+    end
+    by = shl i 1
+    s = slice m 0 by
+    x = syscall 18 l s 0
+    cr = add cr k
+    n = sub n k
+  end
+  call rc_set RC_R cr
+endfn
+
 fn sn_serve l:i64 -> i64 !hw
   q = static SNQ
   a = static SNA
@@ -510,6 +706,32 @@ fn sn_serve l:i64 -> i64 !hw
     r = call st_ctl l a1 a2
     st64 a 0 r
   end
+  if eq op 10
+    r = call rc_open l a1
+    st64 a 0 r
+    if eq r 0
+      n = call rc_get RC_RATE
+      st64 a 1 n
+    end
+  end
+  if eq op 11
+    n = call rc_count l a1
+    st64 a 0 n
+    if ge n 0
+      call rc_set RC_OWE n
+      w = call rc_get RC_W
+      r = call rc_get RC_R
+      w = sub w r
+      w = sub w n
+      st64 a 1 w
+      r = call rc_get RC_OVER
+      st64 a 2 r
+    end
+  end
+  if eq op 12
+    call rc_close l
+    st64 a 0 0
+  end
   ret 32
 endfn
 
@@ -549,6 +771,7 @@ fn main -> i64 !hw
         if ult l 4
           if eq what 1
             call st_close l
+            call rc_close l
             who = 2
             if eq pid 0
               who = 1
@@ -565,6 +788,7 @@ fn main -> i64 !hw
         n = syscall 19 l rq 0
         if eq n -32
           call st_close l
+          call rc_close l
           call st_set l ST_WHO 0
           x = syscall 20 l
         end
@@ -576,9 +800,14 @@ fn main -> i64 !hw
           call st_write l n
         else
           if ge n 40
+            call rc_set RC_OWE 0
             ln = call sn_serve l
             ans = slice a 0 ln
             x = syscall 18 l ans 0
+            owe = call rc_get RC_OWE
+            if ne owe 0
+              call rc_send l owe
+            end
           end
         end
         busy = 1
@@ -593,6 +822,7 @@ fn main -> i64 !hw
     if ne now last
       st64 e 4 now
       x = call mix_poll
+      call rc_tend
     end
     if eq busy 0
       ; the ring holds about 140 ms: twice in that time while something plays, and seldom while all is silent
@@ -601,6 +831,10 @@ fn main -> i64 !hw
         w = 100
       end
       p = call sn_playing
+      if ne p 0
+        w = 2
+      end
+      p = call rc_get RC_OWNER
       if ne p 0
         w = 2
       end

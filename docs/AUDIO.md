@@ -51,6 +51,15 @@ frame in the air now, which is what a player shows as its place and what a film 
 mute and "quiet" stay the desktop's: a program that asks gets -13. `tests/test_pcm.py` plays three seconds from a program in ring 3
 on both cards and finds every sample in the recording, bit for bit.
 
+## Recording
+
+`kernel/audin.p` is the input side of both drivers, and the sound service hands what it hears to one program at a time
+(requests 10 to 12 of `svc/sound.p`): the card's rate, 16 bits, two channels or their mean on one. HDA: the first converter
+with an input pin behind it, straight or through one selector, a microphone before a line input, on the first input stream.
+AC'97: the microphone through the PCM-in box, at 12 dB of gain. The service keeps six seconds for a program that is slow
+to fetch. `tests/test_pcm.py` feeds QEMU's microphone 440 Hz on the left and 660 Hz on the right from a file and a program in
+ring 3 must hear just that, on a line input, a microphone and AC'97; on a card without an input it is told so.
+
 ## Boot chime
 
 `audio_boot` runs right after the timer tests: it brings audio up, starts the chime without waiting, and does nothing when
@@ -60,7 +69,7 @@ QEMU: `-audiodev pa,id=a0 -device intel-hda -device hda-output,audiodev=a0` or `
 
 ## Limits
 
-- One output stream to the card, stereo 16-bit (programs' streams are mixed into it); no capture, no HDMI/DisplayPort codecs, no jack detection (the first output pin that is
+- One output stream to the card, stereo 16-bit (programs' streams are mixed into it); one input, no choice between inputs and no gain control yet, no HDMI/DisplayPort codecs, no jack detection (the first output pin that is
   not marked unconnected is used; headphone pins get the headphone enable bit).
 - The ring position comes from LPIB (HDA) or CIV/PICB (AC'97), which real chips report with some jitter; the 140 ms lead covers it.
 - Not tried on real hardware yet.
