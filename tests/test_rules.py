@@ -92,7 +92,13 @@ ok(6, 'a model\'s choice enters in one place, marked as the model\'s (%s)' % ', 
 # rule 8: a learned part controls nothing today
 pol = users(r'\bstatic SPOL\b')
 ok(8, 'the scheduler\'s policy table is touched by the scheduler alone: the Reflex Engine\'s proposals stay proposals (%s)' % ', '.join(pol), pol == ['kernel/sched.p'])
-still_open(8, 'the language model\'s tool choice was measured (16 of 20 right, a simple word match 18: tests/test_agent_model.py) and stays a proposal; a measurement on unseen requests, and baselines for the Reflex Engine and the habits, are still owed')
+wk = users(r'\b(tr_guess|tr_guesses|tr_pick)\b|\bstatic TRG\b')
+ok(8, 'the guess at the next step of the user\'s work is made, scored against two simple guesses and shown in one file; nothing else in NeOS reads it to open, prepare or allow anything (%s)' % ', '.join(wk), wk == ['apps/traces.p'])
+wf = users(r'\bAT_TR_FILE\b|\btr_file\b')
+ok(7, 'the log of the user\'s work is opened by one file, which has no way to the network (%s)' % ', '.join(wf), wf == ['apps/traces.p'] and not re.search(r'\b(net_|link_|web_|tls)', src('apps/traces.p')))
+steps = users(r'\btr_step\b', skip=('apps/traces.p',))
+ok(7, 'a step of work is noted from three places: an app opened, a file opened, and a save a program reports for a file it was given; no key, word or window content reaches the log (%s)' % ', '.join(steps), steps == ['apps/apps.p', 'shell/deskcalls.p', 'shell/wm.p'])
+still_open(8, 'the language model\'s tool choice was measured (16 of 20 right, a simple word match 18: tests/test_agent_model.py) and stays a proposal; a measurement on unseen requests, and baselines for the Reflex Engine are still owed. The habit and work guesses are scored against simple guesses as they are made, but only on scripted use so far: weeks of real use on a real machine are owed before either may do more than be shown')
 
 # rule 1: the code that writes a partition table and a boot loader exists in the installer image only
 def built_from(script):

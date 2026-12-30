@@ -76,3 +76,6 @@ ag_me           ud_ag_me          ab     p                  -> i
 ag_step         ud_ag_step        ab     p i<3              -> i
 ag_tool         ud_ag_tool        ab     p i i i            -> i
 ag_end          ud_ag_end         ab     p i                -> i
+# a file the program saved is a step of the user's work, kept only when they asked for that (apps/traces.p): the file must lie in
+# what the program was given, and the app is the one whose window asks
+d_tr_saved      ud_tr_saved       fw     w n                -> v

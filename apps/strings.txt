@@ -819,6 +819,58 @@ HB_R_AFTER|After
 HB_R_OPEN| you open
 HB_R_TIMES| times)
 HB_R_GUESS|My guess for what you open next: 
+TR_FILE|work.txt
+TR_HEAD|# What NeOS has noticed of your work: the apps and files you opened and saved, in order, with the time. Names and times, never what is in a file. Delete a line and it is forgotten.\n
+TR_OFFLINE|!off | Nothing is being noticed. Say "notice my work" to VEGA, or delete this line.\n
+TR_L_G|guesses 
+TR_L_R| right 
+TR_L_H| habit 
+TR_L_M| mostused 
+TR_L_OPEN|open
+TR_L_FILE|file
+TR_L_SAVE|save
+TR_L_TASK|task
+TR_W_OPEN|open 
+TR_W_SAVE|save 
+TR_W_IN| in 
+TR_C_ON|notice my work
+TR_C_ON2|learn how i work
+TR_C_OFF|stop noticing my work
+TR_C_WIPE|forget my work
+TR_C_SHOW|my work
+TR_C_SHOW2|what was i working on
+TR_C_LEARN|what have you learned
+TR_C_LEARN2|what have you learned about me
+TR_C_KEEP|remember what you learned
+TR_R_ON|I am noticing your work now: the apps and files you open and save, in order, with the time. Names and times, never what is in a file, kept in Engram/work.txt on this drive. Say "my work" to see it, "stop noticing my work" or "forget my work".
+TR_R_OFF|I have stopped noticing your work. What I had stays in Engram/work.txt until you say "forget my work".
+TR_R_NOFILE|I am not noticing your work. Say "notice my work" and I will keep the apps and files you open and save, in order, with the time: names and times, never what is in a file.
+TR_R_WIPED|Done. What I had noticed of your work is gone.
+TR_R_PAUSED|I am not noticing your work at the moment (say "notice my work" to go on). This is what I had:
+TR_R_KEPT1|Steps kept: 
+TR_R_KEPT2|. Tasks: 
+TR_R_KEPT3|.
+TR_R_SC1|I guessed your next step right 
+TR_R_SC2| times out of 
+TR_R_SC3|. Guessing from the last step alone would have been right 
+TR_R_SC4|, and always guessing your most common step 
+TR_R_FEW|That is too few guesses to say whether mine are any better.
+TR_R_BETTER|That is better than both simple guesses. A guess is still only shown: nothing is opened or prepared from it.
+TR_R_WORSE|That is not better than the simple guesses, so my guessing counts as not working.
+TR_R_GUESS|My guess for your next step: 
+TR_R_LEARN|This is what your work shows so far. None of it is a memory unless you say "remember what you learned":
+TR_R_NOLEARN|Your work does not show anything sure yet. I look for what holds in more than half of at least 5 tasks or file openings.
+TR_R_SURE|, sure to 
+TR_R_SURE2| in 1000)
+TR_R_KEEP|Kept as noticed, not told, with how sure I am. Say "memory" to see them and "forget" with a number to drop one. Memory 
+TR_R_FULL|My memory file is full, so I kept nothing. Say "forget" with a number to make room.
+TR_P_LEAD|Noticed, not told: 
+TR_P_1|your usual first step is to 
+TR_P_2|the file you open most is 
+TR_P_3|you mostly start work in the 
+TR_P_OF| of 
+TR_P_N1| tasks)
+TR_P_N2| openings)
 T_C_UPDATE|update
 UPD_ASK|Looking for an update on the other drives. Type update again to see what came of it.
 UPD_R1|The new system is in place. Restart to try it. If it fails to start, this one comes back.

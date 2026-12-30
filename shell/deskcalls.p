@@ -354,6 +354,13 @@ fn ud_dirty w:i64 v:i64
   end
 endfn
 
+; the program in window w saved file i: a step of the user's work, when they asked for that to be noticed (apps/traces.p)
+fn ud_tr_saved w:i64 i:i64
+  if w != 0
+    tr_step(2, wget(w, W_APP), i)
+  end
+endfn
+
 fn ud_stay w:i64
   if w != 0
     ua_set(w, UA_ASKED, 0)
