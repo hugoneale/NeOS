@@ -6,7 +6,7 @@ static MV 16384
 static BUFW 8192
 static BUFR 8192
 static RN 8
-static LS 16384
+static LS 65536
 fn gget k:i64 -> i64
   ret 0
 endfn

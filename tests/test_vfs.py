@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The apps' file tree (apps/vfs.p) under 20,000 random steps, every file checked byte for byte (tests/vfs_walk.p). The arena is cut down to
-128 KiB, so it is full most of the time and has to close its gaps. Then the whole table: 2047 places, and a folder of that size in order.
+128 KiB, so it is full most of the time and has to close its gaps. Then the whole table: 8191 places, and a folder of that size in order.
 Run: python3 tests/test_vfs.py"""
 import os, re, subprocess, sys
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,6 +21,6 @@ out = [int(x) for x in r.stdout.split()]
 check(r.returncode == 0 and len(out) == 4, 'the walk ends by itself: %s' % out)
 if len(out) == 4:
     check(out[0] > 0, 'every file holds what was written, also after %d writes that found no room' % out[0])
-    check(out[1] == 2046 and out[2] == 2046, 'a folder of %d files, and no more than there are places' % out[1])
+    check(out[1] == 8190 and out[2] == 8190, 'a folder of %d files, and no more than there are places' % out[1])
     check(out[3] == 0, 'in order')
 sys.exit(bad > 0)
