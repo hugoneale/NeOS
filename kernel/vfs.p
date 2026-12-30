@@ -16,7 +16,7 @@ static VSTK 128
 static VSN 128
 static VRES 64
 static VMNT 16
-; VFD: 16 slots x 4 words: 0 inode (0 = free), 1 offset, 2 flags, 3 spare.  VMNT words: 0 mounted
+; VFD: 16 slots x 4 words: 0 inode (0 = free), 1 offset, 2 flags, 3 one of the system's own files (vfs_sys_path).  VMNT words: 0 mounted
 ; VRES: stat result: 0 type, 1 size, 2 mtime, 3 uid, 4 nlink, 5 inode, 6 perm
 
 fn vfs_mounted -> i64
@@ -220,8 +220,67 @@ fn vfs_fail rc:i64 -> i64 !hw
   ret rc
 endfn
 
+; 1 when the path is one of the system's own, which may use the blocks NeFS keeps back (nf_reserve): /etc and what is in it, and
+; /devices. A path with ".." in it is never one, wherever it ends: the test is on the letters, and such a path could start in /etc
+; and end elsewhere
+fn vfs_sys_path p:buf n:i64 -> i64
+  if ult n 4
+    ret 0
+  end
+  for i 1 n
+    c = ld8 p i
+    if eq c 46
+      j = sub i 1
+      d = ld8 p j
+      if eq d 46
+        ret 0
+      end
+    end
+  end
+  ; "/etc" or "/etc/..."
+  w = 0
+  for i 0 4
+    c = ld8 p i
+    k = shl i 3
+    c = shl c k
+    w = or w c
+  end
+  if eq w 0x6374652f
+    if eq n 4
+      ret 1
+    end
+    c = ld8 p 4
+    if eq c 47
+      ret 1
+    end
+    ret 0
+  end
+  ; "/devices"
+  if ne n 8
+    ret 0
+  end
+  w = 0
+  for i 0 8
+    c = ld8 p i
+    k = shl i 3
+    c = shl c k
+    w = or w c
+  end
+  if eq w 0x736563697665642f
+    ret 1
+  end
+  ret 0
+endfn
+
+; say before a call that may take blocks whether it is for one of the system's own files
+fn vfs_sys_set p:buf n:i64
+  y = call vfs_sys_path p n
+  call nf_set 22 y
+endfn
+
 ; ---------------------------------------------------------------- directories and names
 fn vfs_mkdir p:buf n:i64 -> i64 !hw
+  call vfs_sys_set p n
   d = call vfs_resolve p n 1
   if le d 0
     ret d
@@ -291,6 +350,7 @@ endfn
 
 ; move or rename; an existing file at the destination is replaced in the same transaction (atomic replace)
 fn vfs_rename a:buf an:i64 b:buf bn:i64 -> i64 !hw
+  call vfs_sys_set b bn
   sd = call vfs_resolve a an 1
   if le sd 0
     ret sd
@@ -423,6 +483,8 @@ fn vfs_open p:buf n:i64 flags:i64 -> i64 !hw
   if lt slot 0
     ret -23
   end
+  call vfs_sys_set p n
+  sy = call nf_get 22
   ino = call vfs_resolve p n 0
   if lt ino 0
     if ne ino -2
@@ -479,6 +541,8 @@ fn vfs_open p:buf n:i64 flags:i64 -> i64 !hw
   st64 f k1 0
   k2 = add k 2
   st64 f k2 flags
+  k3 = add k 3
+  st64 f k3 sy
   ret slot
 endfn
 
@@ -555,6 +619,9 @@ fn vfs_write fd:i64 b:buf n:i64 -> i64 !hw
   if ne a 0
     off = call ino_rd ino 1
   end
+  k3 = add k 3
+  sy = ld64 f k3
+  call nf_set 22 sy
   put = call nf_write ino off n b
   if lt put 0
     ret -5
@@ -599,8 +666,9 @@ fn vfs_sync -> i64 !hw
   ret rc
 endfn
 
+; blocks a file can still take: without the ones kept back for the system's own files
 fn vfs_free_blocks -> i64
-  r = call nf_get 10
+  r = call nf_free_user
   ret r
 endfn
 

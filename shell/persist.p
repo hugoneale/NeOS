@@ -11,9 +11,55 @@ static PSD 65536
 static PNM 64
 static PSB 1024
 static PSX 256
-static PSY 16384
+static PSY 65536
 static PSH 256
 static HNET 16
+; what did not get onto the drive at the last try: 0 the settings, 1 the account and preferences, 2 the paired devices, 3 files (how
+; many), 4 SYS_SAVE + 1 as last told to the debug console, 5 ms of the last try at the files that failed, 6 the index of what is
+; shared between devices (/hive), 7 a write to a file kept on the drive did not go in whole (shell/bigfile.p)
+static PSV 64
+
+; the sum of it into SYS_SAVE, for the bell (shell/desk.p). Debug console, for the tests: 'W' and the value, each time it changes
+fn pst_saved_fact !hw
+  w = static PSV
+  v = 0
+  f = ld64 w 3
+  g = ld64 w 7
+  f = or f g
+  if ne f 0
+    v = 1
+  end
+  a = ld64 w 0
+  b = ld64 w 1
+  c = ld64 w 2
+  a = or a b
+  a = or a c
+  c = ld64 w 6
+  a = or a c
+  if ne a 0
+    v = or v 2
+  end
+  if ne v 0
+    ; full: less than a twentieth is left for files, the mark at which the bell says "almost full"
+    t = call nf_get 1
+    fr = call vfs_free_blocks
+    fr = mul fr 20
+    if ult fr t
+      v = or v 4
+    end
+  else
+    call sys_set SYS_SAVEHELD 0
+  end
+  call sys_set SYS_SAVE v
+  l = ld64 w 4
+  n = add v 1
+  if ne l n
+    st64 w 4 n
+    outb 0xe9 87
+    c = add v 48
+    outb 0xe9 c
+  end
+endfn
 
 ; the name of the module an app means: 0 the network's, 1 the sound card's, 2 USB's
 fn os_mod_name i:i64 -> i64
@@ -199,6 +245,54 @@ fn pst_prune plen:i64 !hw
   end
 endfn
 
+; blocks a file of sz bytes takes on NeFS: its data, and the blocks of pointers past the first ten (kernel/nefs.p)
+fn pst_blocks sz:i64 -> i64
+  n = add sz 4095
+  n = shr n 12
+  if ugt n 10
+    x = sub n 10
+    if ugt x 512
+      x = sub x 1
+      x = shr x 9
+      x = add x 1
+      n = add n x
+    end
+    n = add n 1
+  end
+  ret n
+endfn
+
+; the sz bytes of app inode ino into the file at p (made, or emptied first); 0 when all of them went in
+static PSTT 16
+fn pst_write p:buf pn:i64 ino:i64 sz:i64 -> i64 !hw
+  fd = call vfs_open p pn 14
+  if lt fd 0
+    ret fd
+  end
+  off = 0
+  ok = 0
+  d = static PSD
+  while ult off sz
+    n = sub sz off
+    if ugt n 65536
+      n = 65536
+    end
+    got = call afs_read ino off d n
+    if eq got 0
+      ok = -5
+      break
+    end
+    w = call vfs_write fd d got
+    if ne w got
+      ok = -28
+      break
+    end
+    off = add off got
+  end
+  cc = call vfs_close fd
+  ret ok
+endfn
+
 ; write app inode ino to NeFS, after the folders it is in; 0 when that went well
 fn pst_one ino:i64 -> i64 !hw
   sy = static PSY
@@ -229,38 +323,49 @@ fn pst_one ino:i64 -> i64 !hw
     st64 sy ino v
     ret 0
   end
-  fd = call vfs_open pst plen 14
-  if lt fd 0
-    call pst_dbg_path plen fd
-    ret 1
-  end
-  sz = call afs_size ino
-  off = 0
-  ok = 1
-  d = static PSD
-  while ult off sz
-    n = sub sz off
-    if ugt n 65536
-      n = 65536
-    end
-    got = call afs_read ino off d n
-    if eq got 0
-      ok = 0
-      break
-    end
-    w = call vfs_write fd d got
-    if ne w got
-      ok = 0
-      break
-    end
-    off = add off got
-  end
-  cc = call vfs_close fd
-  if eq ok 1
+  ; a file kept on the drive is there already: reads and writes of it go to the drive (shell/bigfile.p)
+  big = call vfs_big ino
+  if ne big 0
     st64 sy ino v
     ret 0
   end
-  call pst_dbg_path plen ok
+  ; a file. The version on the drive stays whole until the new one is: it is written beside it, as /.saving, and renamed over it. When
+  ; there is no room for both but the new one fits once the old one is gone, it is written in the old one's place. When it does not
+  ; fit even then, nothing on the drive is touched
+  sz = call afs_size ino
+  need = call pst_blocks sz
+  have = 0
+  rc = call vfs_stat pst plen
+  if eq rc 0
+    have = call vfs_stat_get 1
+    have = call pst_blocks have
+  end
+  free = call vfs_free_blocks
+  tp = static PSTT
+  st64 tp 0 0x676e697661732e2f
+  if ule need free
+    w = call pst_write tp 8 ino sz
+    if eq w 0
+      rc = call vfs_rename tp 8 pst plen
+      if eq rc 0
+        st64 sy ino v
+        ret 0
+      end
+    end
+    x = call vfs_unlink tp 8
+    free = call vfs_free_blocks
+  end
+  room = add free have
+  if ugt need room
+    call pst_dbg_path plen -28
+    ret 1
+  end
+  w = call pst_write pst plen ino sz
+  if eq w 0
+    st64 sy ino v
+    ret 0
+  end
+  call pst_dbg_path plen w
   ret 1
 endfn
 
@@ -338,7 +443,20 @@ fn pst_pull ino:i64 plen:i64 !hw
         else
           f = call vfs_make ino nv 1
           if ne f 0
-            fd = call vfs_open pst cl 1
+            ; music, films and photos stay on the drive: the tree gets the name and the size (shell/bigfile.p)
+            bsz = 0
+            rc = call vfs_stat pst cl
+            if eq rc 0
+              bsz = call vfs_stat_get 1
+            end
+            fd = -1
+            if ult bsz VBIGAT
+              fd = call vfs_open pst cl 1
+            end
+            if uge bsz VBIGAT
+              call vset f V_OFF VBIG
+              call vset f V_SIZE bsz
+            else
             if ge fd 0
               off = 0
               lost = 0
@@ -350,12 +468,20 @@ fn pst_pull ino:i64 plen:i64 !hw
                 end
                 g = call afs_write f off d n
                 if ne g n
-                  lost = 1
+                  lost = 2
                   break
                 end
                 off = add off n
               end
               cc = call vfs_close fd
+              if eq lost 2
+                ; no room for it in memory: it stays on the drive, like the large ones
+                call vfs_trunc f 0
+                call vset f V_CAP 0
+                call vset f V_OFF VBIG
+                call vset f V_SIZE bsz
+                lost = 0
+              end
               if ne lost 0
                 ; not all of it is here: better no file than half of one, which the next save would write over the whole one
                 x = call vfs_remove f
@@ -364,6 +490,7 @@ fn pst_pull ino:i64 plen:i64 !hw
             else
               x = call vfs_remove f
               call pst_kept
+            end
             end
           else
             call pst_kept
@@ -391,6 +518,7 @@ fn pst_sync ms:i64 -> i64 !hw
   st64 pst 0 0x656d6f682f
   st64 q 14 ms
   st64 q 15 0
+  call dkf_close
   rc = call vfs_mkdir pst 5
   sp = slice pst 0 5
   h = call afs_resolve 1 sp
@@ -494,7 +622,10 @@ fn pst_settings_save !hw
   st64 k 0 0x7373
   v = slice x 0 n
   rc = call set_put k 2 v n
+  sv = static PSV
+  st64 sv 0 1
   if eq rc 0
+    st64 sv 0 0
     for i 0 n
       a = ld8 x i
       st8 h i a
@@ -585,6 +716,8 @@ fn pst_state_save !hw
   pst = static PST
   st64 pst 0 0x6568732f6374652f
   st64 pst 1 0x706d742e6c6c
+  sv = static PSV
+  st64 sv 1 1
   fd = call vfs_open pst 14 14
   if lt fd 0
     ret
@@ -592,6 +725,8 @@ fn pst_state_save !hw
   w = call vfs_write fd b 160
   cc = call vfs_close fd
   if ne w 160
+    ; the old state stays as it is, and the half copy does not stay in the way
+    cc = call vfs_unlink pst 14
     ret
   end
   st64 pst 0 0x6568732f6374652f
@@ -602,6 +737,7 @@ fn pst_state_save !hw
   rc = call vfs_rename nb 14 pst 16
   if eq rc 0
     st64 q 4 h
+    st64 sv 1 0
   end
 endfn
 
@@ -660,6 +796,10 @@ fn pst_boot !hw
   end
   st64 q 2 1
   outb 0xe9 77
+  ; a second copy that was being written when the machine went off: the file it was for is whole
+  tp = static PSTT
+  st64 tp 0 0x676e697661732e2f
+  rc = call vfs_unlink tp 8
   call pst_settings_load
   ; what follows wrong passwords is what the drive's header says (the installer may have set it)
   ; (HDR, which NeBoot read: the kernel's own copy is only filled when the kernel unlocks the volume itself)
@@ -798,10 +938,13 @@ fn lkf_tick !hw
   ; debug console: 'n' and whether it is on the drive
   outb 0xe9 110
   r = 48
+  sv = static PSV
   if eq g LKF_SIZE
     r = 49
+    st64 sv 2 0
   else
     st64 s 7 1
+    st64 sv 2 1
   end
   outb 0xe9 r
 endfn
@@ -1274,6 +1417,7 @@ endfn
 
 static PSG 8
 fn pst_tick !hw
+  call dkf_tick
   call sys_read
   call rpt_tick
   call dkt_tick
@@ -1411,7 +1555,9 @@ fn pst_tick !hw
     st64 q 9 now
     call pst_settings_save
     call pst_state_save
+    call pst_saved_fact
   end
+  sv = static PSV
   dirty = ld64 q 1
   if ne dirty 0
     ver = ld64 q 0
@@ -1419,6 +1565,7 @@ fn pst_tick !hw
     if ne ver seen
       st64 q 7 ver
       st64 q 8 now
+      st64 sv 5 0
       first = ld64 q 12
       if eq first 0
         st64 q 12 now
@@ -1436,6 +1583,14 @@ fn pst_tick !hw
     if ugt d 10000
       go = 1
     end
+    ; files that did not fit are tried again when something changes, or every ten seconds: each try writes them anew
+    lf = ld64 sv 5
+    if ne lf 0
+      d = sub now lf
+      if ult d 10000
+        go = 0
+      end
+    end
     if ne go 0
       ; a fifth more time between two pictures, on any machine
       if lt gap 12
@@ -1448,11 +1603,15 @@ fn pst_tick !hw
       if ge f 0
         st64 q 1 0
         st64 q 12 0
+        st64 sv 3 f
+        st64 sv 5 0
         if ne f 0
           st64 q 8 now
           st64 q 12 now
           st64 q 1 1
+          st64 sv 5 now
         end
+        call pst_saved_fact
       end
     end
   end
@@ -1471,5 +1630,8 @@ fn pst_final !hw
   if ne dirty 0
     f = call pst_sync 0
     st64 q 1 f
+    sv = static PSV
+    st64 sv 3 f
   end
+  call pst_saved_fact
 endfn

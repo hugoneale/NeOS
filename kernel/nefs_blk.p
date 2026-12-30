@@ -13,6 +13,7 @@ static NFZ 4096
 ; NFS words: 0 mounted, 1 nblocks, 2 bitmap start, 3 bitmap blocks, 4 inode table start, 5 inode blocks, 6 inodes,
 ;   7 data start, 8 journal start, 9 journal blocks, 10 free blocks, 11 generation, 12 txn count, 13 journal seq,
 ;   14 cache hits, 15 cache misses, 16 alloc hint, 17 inode hint, 18 commits, 19 replays,
+;   22 the call in hand may use the reserve (kernel/nefs.p nf_alloc),
 ;   32..47 txn block numbers, 48..55 cache tags (block + 1)
 
 fn nf_get w:i64 -> i64
