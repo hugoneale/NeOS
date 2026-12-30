@@ -3,7 +3,8 @@
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
 ; address of the FIRST static (0x648000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
-static DISK 20971520
+; 48 MiB: the 16 MiB in front of the volume, and a volume of 32 MiB for the programs in /apps and what the user saves
+static DISK 50331648
 const RD_MARK 0x4d4152534f454e
 const SW 1920
 const SH 1080
@@ -730,6 +731,32 @@ fn pio_read lba:i64 buf512:buf !hw -> i64
     st16 buf512 i x
   end
   ret 1
+endfn
+
+; how many sectors the drive on the old-style port has (IDENTIFY DEVICE, words 60 and 61), or 0 when it does not say
+static ATID 512
+fn pio_sectors !hw -> i64
+  w = call ata_wait
+  if eq w 0
+    ret 0
+  end
+  outb 0x1f6 0xe0
+  outb 0x1f2 0
+  outb 0x1f3 0
+  outb 0x1f4 0
+  outb 0x1f5 0
+  outb 0x1f7 0xec
+  d = call ata_drq
+  if eq d 0
+    ret 0
+  end
+  b = static ATID
+  for i 0 256
+    x = inw 0x1f0
+    st16 b i x
+  end
+  n = ld32 b 30
+  ret n
 endfn
 
 static RO 8

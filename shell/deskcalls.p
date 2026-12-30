@@ -260,15 +260,26 @@ endfn
 ; the names of all apps in one answer: for each its length, then its letters
 static UDNM 64
 fn ud_app_names o:buf -> i64
+  ret ud_app_part(0, o)
+endfn
+
+; the same from app number a0 on, as many as the answer has room for: a program asks again from where this one stopped.
+; A number no app has is a name of no letters
+fn ud_app_part a0:i64 o:buf -> i64
   nm = static UDNM
   p = 0
-  for a 0 NAPPS
+  a = a0
+  while a < NAPPS
     n = imin(app_name(a, nm), 60)
+    if p + 1 + n > len(o)
+      ret p
+    end
     o[p] = n
     for k 0 n
       o[p + 1 + k] = nm[k]
     end
     p += 1 + n
+    a += 1
   end
   ret p
 endfn

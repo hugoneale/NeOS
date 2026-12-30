@@ -71,13 +71,55 @@ fn uw_same i:i64 n:i64 -> i64 !hw
   ret same
 endfn
 
-; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up
-static UPZ 1048576
-static UPK 2097152
-fn uw_unpack !hw
-  z = static UPZ
+; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
+; boot loader loads them with the file. The file's own heading says where it ends; the 16 bytes before that say where the pack
+; starts. Unpacked here once, at start-up, into UPK. 1 when the pack is the one this image was built with
+mmio KIMG 0x100000 5242880
+fn uw_unpack -> i64 !hw
+  km = mmio KIMG
   o = static UPK
-  n = call prog_pack
+  ; the multiboot heading: word 2 holds where the loaded file ends, in its upper half
+  e = ld64 km 2
+  e = shr e 32
+  e = sub e 0x100000
+  if ugt e 5242880
+    ret 0
+  end
+  if ult e 4096
+    ret 0
+  end
+  t = sub e 16
+  t = shr t 3
+  m = ld64 km t
+  if ne m 0x54475250534f454e
+    ret 0
+  end
+  t = add t 1
+  s = ld64 km t
+  s = sub s 0x100000
+  x = add s 24
+  if uge x e
+    ret 0
+  end
+  rest = sub e s
+  pk = slice km s rest
+  m = ld64 pk 0
+  if ne m 0x474f5250534f454e
+    ret 0
+  end
+  n = ld64 pk 1
+  x = add n 40
+  if ugt x rest
+    ret 0
+  end
+  if ne n PROG_PACKED
+    ret 0
+  end
+  m = ld64 pk 2
+  if ne m PROG_BYTES
+    ret 0
+  end
+  z = slice pk 24 n
   i = 0
   w = 0
   while ult i n
@@ -114,6 +156,7 @@ fn uw_unpack !hw
       end
     end
   end
+  ret 1
 endfn
 
 ; the bytes of program i into dst; returns how many
@@ -131,12 +174,18 @@ endfn
 
 ; at start-up: the programs of this image go to /apps, those that differ only. Then windows may use them
 fn uw_install !hw
-  call uw_unpack
+  ok = call uw_unpack
+  if eq ok 0
+    ; a system file without its programs (built without tools/addprogs.py): the apps inside the desktop are used
+    call ua_enable 0
+    outb 0xe9 112
+    outb 0xe9 48
+    ret
+  end
   p = static UWP
   st64 p 0 0x737070612f
   rc = call vfs_mkdir p 5
   im = static UIMG
-  ok = 1
   for i 0 PROG_N
     f = call irq_save
     n = call prog_load i im
@@ -251,11 +300,26 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
   call ua_set w UA_ST US_RUN
-  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next
+  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next; from the 27th on
+  ; a brace and its place in the list as three digits (u1{031)
   outb 0xe9 117
   outb 0xe9 49
-  c = add i 97
-  outb 0xe9 c
+  if ult i 26
+    c = add i 97
+    outb 0xe9 c
+  else
+    outb 0xe9 123
+    c = udiv i 100
+    c = add c 48
+    outb 0xe9 c
+    c = udiv i 10
+    c = urem c 10
+    c = add c 48
+    outb 0xe9 c
+    c = urem i 10
+    c = add c 48
+    outb 0xe9 c
+  end
   ret 1
 endfn
 

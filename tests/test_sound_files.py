@@ -6,7 +6,7 @@ Run: python3 tests/test_sound_files.py   (needs ffmpeg and numpy; ffmpeg is not 
 import io, os, random, struct, subprocess, sys, tempfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sound_host import build, decode, ffmpeg, wav, music
+from sound_host import build, decode, ffmpeg, wav, music, ROOT
 
 exe = build(); tmp = tempfile.mkdtemp(); fails = 0
 def check(ok, what):
@@ -129,18 +129,34 @@ def ogg(a, rate, *args, codec='libvorbis'):
 def vnear(s, r, tol=1, n=None):
     # ffmpeg does not always end where the file says the sound ends (a block more, or one less): compare what both have, and count the
     # frames apart
-    if s is None or s.kind != 4 or (n is not None and len(s.pcm) != n): return False
-    k = min(len(r), len(s.pcm))
-    return k > 0.99 * len(s.pcm) and abs(s.pcm[:k] - r[:k]).max() <= tol
+    global why
+    why = 'the decoder died' if s is None else 'kind %s' % s.kind if s.kind != 4 else ''
+    if why: return False
+    k = min(len(r), len(s.pcm)); far = abs(s.pcm[:k] - r[:k]); worst = int(far.max()) if k else -1
+    why = '%s frames, ffmpeg %s, wanted %s; largest difference %s (allowed %s), %s samples beyond it, the first at %s' % (
+        len(s.pcm), len(r), n, worst, tol, int((far > tol).sum()), np.argwhere(far > tol)[:3].tolist())
+    return (n is None or len(s.pcm) == n) and k > 0.99 * len(s.pcm) and worst <= tol
+def vcheck(d, ok, what):
+    """a check on a Vorbis file; one that fails says why and leaves the file where the run on GitHub keeps what failed, and in its log"""
+    check(ok, what)
+    if ok: return
+    print('     ' + why)
+    os.makedirs(os.path.join(ROOT, 'build', 'sound-fail'), exist_ok=True)
+    name = ''.join(c if c.isalnum() else '-' for c in what)[:60]
+    open(os.path.join(ROOT, 'build', 'sound-fail', name + '.ogg.log'), 'wb').write(d)
+    import base64, zlib
+    z = base64.b64encode(zlib.compress(d, 9)).decode()
+    print('     the file (zlib, base64): ' + name); [print('     =' + z[i:i + 160]) for i in range(0, len(z), 160)]
+why = ''
 for q in ('0', '4', '9'):
     d = ogg(st, 44100, '-q:a', q); s = decode(exe, d); r = ref(d, 2)
-    check(vnear(s, r, 2 if q == '9' else 1, len(st)) and s.total == len(st), 'Vorbis at quality %s: as ffmpeg hears it, and as long as before packing' % q)
-d = ogg(mono, 44100, '-q:a', '3'); check(vnear(decode(exe, d), ref(d, 1)), 'Vorbis mono')
+    vcheck(d, vnear(s, r, 2 if q == '9' else 1, len(st)) and s.total == len(st), 'Vorbis at quality %s: as ffmpeg hears it, and as long as before packing' % q)
+d = ogg(mono, 44100, '-q:a', '3'); vcheck(d, vnear(decode(exe, d), ref(d, 1)), 'Vorbis mono')
 for rate in (8000, 22050, 48000, 96000):
     a = music(1.5, rate); d = ogg(a, rate, '-q:a', '5'); s = decode(exe, d)
-    check(vnear(s, ref(d, 2)) and s.rate == rate, 'Vorbis at %g kHz' % (rate / 1000))
-d = ogg(click, 44100, '-q:a', '6'); check(vnear(decode(exe, d), ref(d, 2), 1, len(click)), 'Vorbis with clicks (short blocks between long ones)')
-d = ogg(st, 44100, '-strict', '-2', '-b:a', '128k', codec='vorbis'); check(vnear(decode(exe, d), ref(d, 2), 2), "Vorbis from ffmpeg's own encoder (other code books)")
+    vcheck(d, vnear(s, ref(d, 2)) and s.rate == rate, 'Vorbis at %g kHz' % (rate / 1000))
+d = ogg(click, 44100, '-q:a', '6'); vcheck(d, vnear(decode(exe, d), ref(d, 2), 1, len(click)), 'Vorbis with clicks (short blocks between long ones)')
+d = ogg(st, 44100, '-strict', '-2', '-b:a', '128k', codec='vorbis'); vcheck(d, vnear(decode(exe, d), ref(d, 2), 2), "Vorbis from ffmpeg's own encoder (other code books)")
 d = enc(six, 48000, ['-c:a', 'libvorbis', '-q:a', '5'], 'ogg'); s = decode(exe, d)
 p6 = os.path.join(tmp, 'six.ogg'); open(p6, 'wb').write(d)
 r6 = np.frombuffer(ffmpeg(['-i', p6, '-f', 's16le', '-'], None), '<i2').astype(int).reshape(-1, 6)

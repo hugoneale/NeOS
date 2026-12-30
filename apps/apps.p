@@ -1,8 +1,12 @@
 ; apps/apps.p: the app dispatcher. The shell calls these entry points; each forwards to the app by id.
-; (P-Type has no function pointers yet, PTYPE-NEEDS 22, so dispatch is an if-chain: adding an app = one line per entry point.)
+; (P-Type has no function pointers yet, PTYPE-NEEDS 22, so dispatch is an if-chain.) The apps named here are the desktop's own; every
+; other app has a folder in pkg/ and is reached through the pkg_ calls, which tools/genapps.py makes: adding one changes nothing here.
 
 ; default window size of an app, packed w << 16 | h
 fn app_size a:i64 -> i64
+  if a >= APP_FIRST_PKG
+    ret pkg_size(a)
+  end
   if a == A_FILES
     ret (940 << 16) | 620
   end
@@ -105,7 +109,8 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     pn_draw(win, x, y, w, h, a)
     ret 1
   end
-  ret 0
+  ; an app in a folder of its own (pkg/, tools/genapps.py), in a build that has those inside the desktop
+  ret pkg_draw(win, x, y, w, h, a)
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
@@ -154,6 +159,7 @@ fn apps_click win:i64 x:i64 y:i64
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
+  r = pkg_click(win, hit, x, y, a)
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64
@@ -203,6 +209,7 @@ fn apps_key win:i64 c:i64 mods:i64
       chat_key(win, c)
     end
   end
+  r = pkg_key(win, c, mods, a)
 endfn
 
 fn apps_tick
@@ -229,6 +236,9 @@ fn apps_tick
       end
       if a == A_NOTE
         nt_tick(win)
+      end
+      if a >= APP_FIRST_PKG
+        r = pkg_tick(win, a)
       end
     end
   end
@@ -314,6 +324,7 @@ fn apps_open win:i64 a:i64
   if a == A_VEGA
     chat_init(win)
   end
+  r = pkg_init(win, a)
 endfn
 
 ; 0 keeps the window open: the Editor holds unsaved work and is now asking about it
@@ -339,6 +350,12 @@ fn apps_may_close win:i64 -> i64
       ret 0
     end
   end
+  if a >= APP_FIRST_PKG
+    if pkg_may_close(win, a) == 0
+      ret 0
+    end
+    r = pkg_leave(win, a)
+  end
   ret 1
 endfn
 
@@ -355,6 +372,9 @@ fn apps_unsaved -> i64
           if as_get(win, E_DIRTY) != 0
             ret win
           end
+        end
+        if pkg_unsaved(win, wget(win, W_APP)) != 0
+          ret win
         end
       end
     end
@@ -397,12 +417,16 @@ fn apps_load win:i64 a:i64 ino:i64
   if a == A_FILES
     files_go(win, ino)
   end
+  r = pkg_open(win, ino, a)
 endfn
 
 ; name of app a into dst (from the shell's string table)
 fn app_name a:i64 dst:buf -> i64
+  if app_has(a) == 0
+    ret 0
+  end
   b = static TXT
-  n = text(T_APP0 + a)
+  n = text(app_tk(a))
   for i 0 n
     dst[i] = b[i]
   end
