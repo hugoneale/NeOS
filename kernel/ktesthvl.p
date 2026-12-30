@@ -233,3 +233,176 @@ fn hv_linux_test !hw
   end
   call hv_guest_free g
 endfn
+
+; ---- Linux from files (kernel/hvcall.p, kernel/hvsrc.p), by a program in ring 3 (user/twin.p). `twinfile` on the command line, with a
+; drive for NeOS and three modules: format the drive, put the modules there as files, run the program. `twinkept`, after a restart
+; with the same drive: is what Linux wrote still in its drive's file?
+
+; module i as the file `which` (0 vmlinuz, 1 initrd, 2 disk.img). 1 when all of it was written
+fn hvf_put i:i64 which:i64 -> i64 !hw
+  p = static HVLB
+  n = 0
+  if eq which 0
+    n = call hv_txt_fk p
+  end
+  if eq which 1
+    n = call hv_txt_fr p
+  end
+  if eq which 2
+    n = call hv_txt_fd p
+  end
+  fd = call vfs_open p n 14
+  if lt fd 0
+    ret 0
+  end
+  a = call mod_start i
+  e = call mod_end i
+  ok = 1
+  while ult a e
+    c = sub e a
+    if ugt c 65536
+      c = 65536
+    end
+    w = phys a c
+    r = call vfs_write fd w c
+    if ne r c
+      ok = 0
+      break
+    end
+    a = add a c
+  end
+  x = call vfs_close fd
+  ret ok
+endfn
+
+fn hvf_start -> i64 !hw
+  ; its right before its first instruction
+  f = call irq_save
+  p = call proc_create UI_TWIN 0
+  if ge p 0
+    call uv_set p UV_MAY MAY_TWIN
+  end
+  call irq_restore f
+  ret p
+endfn
+
+fn hvf_run !hw
+  pw = static FP2
+  pn = call volume_pw pw
+  ns = call blk_sectors 0
+  ns = sub ns VOL_LBA
+  ns = and ns -8
+  ok = call vfs_format 0 pw pn FSROUNDS ns
+  b = static HVLB
+  n = call hv_txt_dirs b
+  x = call vfs_mkdir b 5
+  x = call vfs_mkdir b 9
+  x = call vfs_mkdir b n
+  if eq ok 1
+    for i 0 3
+      r = call hvf_put i i
+      ok = and ok r
+    end
+  else
+    ok = 0
+  end
+  x = call vfs_sync
+  call t_begin ok
+  call pr_HVF_PUT
+  call knl
+  p = call hvf_start
+  r = call proc_wait p 60000
+  call knl
+  call pr_HVF_CODE
+  call khex r 16
+  call knl
+  ok = 0
+  if eq r 0
+    ok = 1
+  end
+  call t_begin ok
+  call pr_HVF_RUN
+  call knl
+  ; the same program, ended while its guest runs
+  p = call hvf_start
+  st = 0
+  for i 0 6000
+    st = call hvc_get 0
+    if eq st 2
+      break
+    end
+    call sched_sleep 1
+  end
+  call sched_sleep 50
+  call proc_kill p -5
+  s2 = -1
+  for i 0 1000
+    s2 = call hvc_get 0
+    if eq s2 0
+      break
+    end
+    call sched_sleep 1
+  end
+  ok = 0
+  if eq st 2
+    if eq s2 0
+      ok = 1
+    end
+  end
+  for g 0 HV_MAXG
+    u = call hvg_get g HG_USED
+    if ne u 0
+      ok = 0
+    end
+  end
+  call t_begin ok
+  call pr_HVF_KILL
+  call knl
+endfn
+
+fn hvf_kept !hw
+  pw = static FP2
+  pn = call volume_pw pw
+  ok = 0
+  rc = call vfs_mount 0 pw pn
+  if eq rc 1
+    b = static HVLB
+    n = call hv_txt_fd b
+    fd = call vfs_open b n 1
+    if ge fd 0
+      w = slice b 0 1024
+      loop
+        n = call vfs_read fd w 1024
+        if ne n 1024
+          break
+        end
+        x = ld64 b 0
+        if eq x 0x4f52572d4e495754
+          x = ld64 b 1
+          if eq x 0x00000a32342d4554
+            ok = 1
+          end
+        end
+      end
+      x = call vfs_close fd
+    end
+  end
+  call t_begin ok
+  call pr_HVF_KEPT
+  call knl
+endfn
+
+fn hv_file_test !hw
+  p = 0x656c69666e697774
+  x = call cmd_has p 8
+  if ne x 0
+    call pr_HVF_HEAD
+    call knl
+    call hvf_run
+  end
+  p = 0x7470656b6e697774
+  x = call cmd_has p 8
+  if ne x 0
+    call hvf_kept
+  end
+endfn

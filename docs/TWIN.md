@@ -103,7 +103,7 @@ interrupt; past the end and read-only refused and the drive unchanged; no drive 
 checksum matches, writes a file and closes the file system cleanly; NeOS then finds Linux's line on the drive.
 
 **In the tests the drive is memory**, handed over by the boot loader. `hv_disk_src` takes a file on the sealed drive instead, so
-that what the guest writes is kept; that path is used by the calls below and has no test of its own yet. The install pipeline's
+that what the guest writes is kept; the calls below use it. The install pipeline's
 question to Hugo goes in front of both.
 
 ### A network card for the guest, to NeOS only (T5, second part)
@@ -152,8 +152,12 @@ One guest of a program at a time, 64 MiB to 1 GiB. It runs in a kernel thread an
 gone. It gets no network card. For that, the loader and the drive read from **sources** (`kernel/hvsrc.p`): a run of memory, as
 in the tests, or an open file.
 
-**Not checked yet beyond building:** these calls have no test, because no program uses them. The window that does is next,
-and its test starts Linux from files on NeOS's drive. Until then, treat this part as written, not proven.
+Checks, in `tests/test_twin_linux.py`: the three files are put on NeOS's sealed drive; a program in ring 3 (`user/twin.p`) starts
+Linux from them, is refused a wrong size, a second guest and an address that is not its own, reads the console, types a line the
+shell carries out, and sees the guest end; a program that is ended takes its guest with it; after a restart of NeOS the line Linux
+wrote is still in `disk.img`, and it cannot be read on the PC's drive from outside. A program without the right is refused all
+five calls (`user/deny.p`). **Not checked:** the same calls in the desktop image, where the file system is a service of its own.
+The window (T6) brings that test.
 
 ## What is not built
 
@@ -161,7 +165,7 @@ Honest list, in the order it will be built. A step is done when its check passes
 
 | # | Step | Check |
 |---|---|---|
-| T5 | The rest of it: a test for the guest's drive kept in a file on the sealed drive; the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
+| T5 | The rest of it: the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |
