@@ -4,8 +4,8 @@
 static VD 16777216
 ; of the sheet of pictures (apps/pic.p) it needs only the rows its own picture lies in
 static VIMG 3932160
-; the JPEG decoder's work memory: in the desktop it borrows the password check's (boot/crypto.p)
-static AMEM 67111936
+; the JPEG decoder's work memory, enough for 16 million pixels: in the desktop it borrows the password check's (boot/crypto.p)
+static AMEM 33554432
 
 ; the pixels go to the desktop when a new picture was loaded: row by row, only what the picture covers
 fn pic_send win:i64
@@ -35,6 +35,11 @@ endfn
 
 fn app_click win:i64 hit:i64 x:i64 y:i64
   view_click(win, hit, x, y)
+endfn
+
+; the slideshow counts by the clock, so one call is enough however much time has passed
+fn app_tick win:i64
+  view_tick(win)
 endfn
 
 fn app_open win:i64 ino:i64

@@ -10,10 +10,29 @@ const I_ERR 4
 ; the size in the file, larger than I_W x I_H when the picture was averaged down
 const I_SW 5
 const I_SH 6
+; the box pulled on the picture for Crop, in the picture's pixels (I_SEL 1 while there is one)
+const I_SEL 8
+const I_BX0 9
+const I_BY0 10
+const I_BX1 11
+const I_BY1 12
+; 0, or the tick the slideshow last stepped at
+const I_PLAY 13
+; 1 when the picture was turned or cut and is not saved
+const I_EDIT 14
+; 0, 1 saved, 2 no room, 3 how to crop
+const I_MSG 15
+; where the picture was drawn and how large, for the pointer
+const I_PX 16
+const I_PY 17
+const I_PZ 18
 static VTMP 64
+; the picture while it is being turned
+static VTR 1228800
+static VNM 128
 
 fn view_init win:i64
-  for k 0 8
+  for k 0 24
     as_set(win, k, 0)
   end
 endfn
@@ -349,6 +368,9 @@ fn view_load win:i64 ino:i64
   as_set(win, I_W, 0)
   as_set(win, I_H, 0)
   as_set(win, I_SW, 0)
+  as_set(win, I_SEL, 0)
+  as_set(win, I_EDIT, 0)
+  as_set(win, I_MSG, 0)
   rc = pic_open(ino)
   as_set(win, I_ERR, rc)
   if rc == 0
@@ -385,6 +407,172 @@ fn view_step win:i64 d:i64
   end
 endfn
 
+; the picture has other pixels now: the card and the Viewer's program send it again
+fn view_changed win:i64
+  vs = static VSER
+  vs.u64[0] = vs.u64[0] + 1
+  as_set(win, I_EDIT, 1)
+  as_set(win, I_SEL, 0)
+  as_set(win, I_SW, 0)
+  as_set(win, I_MSG, 0)
+endfn
+
+; a quarter turn: d 1 to the right, -1 to the left. A picture that is then taller than the Viewer's place is made smaller to fit
+fn view_turn win:i64 d:i64
+  w = as_get(win, I_W)
+  h = as_get(win, I_H)
+  if w * h == 0
+    ret
+  end
+  im = static VIMG
+  t = static VTR
+  for y 0 h
+    for x 0 w
+      t.u32[y * w + x] = im.u32[y * PIX_W + x]
+    end
+  end
+  nw = h
+  nh = w
+  if nh > IMH
+    nw = imax(h * IMH / w, 1)
+    nh = IMH
+  end
+  for y 0 nh
+    ry = y * w / nh
+    for x 0 nw
+      rx = x * h / nw
+      c = 0
+      if d > 0
+        c = t.u32[(h - 1 - rx) * w + ry]
+      else
+        c = t.u32[rx * w + w - 1 - ry]
+      end
+      im.u32[y * PIX_W + x] = c
+    end
+  end
+  as_set(win, I_W, nw)
+  as_set(win, I_H, nh)
+  view_changed(win)
+endfn
+
+; keep only the box that was pulled
+fn view_crop win:i64
+  if as_get(win, I_SEL) == 0
+    as_set(win, I_MSG, 3)
+    ret
+  end
+  x0 = imin(as_get(win, I_BX0), as_get(win, I_BX1))
+  y0 = imin(as_get(win, I_BY0), as_get(win, I_BY1))
+  x1 = imax(as_get(win, I_BX0), as_get(win, I_BX1)) + 1
+  y1 = imax(as_get(win, I_BY0), as_get(win, I_BY1)) + 1
+  x1 = imin(x1, as_get(win, I_W))
+  y1 = imin(y1, as_get(win, I_H))
+  nw = x1 - x0
+  nh = y1 - y0
+  if nw < 2
+    ret
+  end
+  if nh < 2
+    ret
+  end
+  im = static VIMG
+  for y 0 nh
+    for x 0 nw
+      im.u32[y * PIX_W + x] = im.u32[(y0 + y) * PIX_W + x0 + x]
+    end
+  end
+  as_set(win, I_W, nw)
+  as_set(win, I_H, nh)
+  view_changed(win)
+endfn
+
+; the picture as it is now into a new PNG file beside the one it came from: "name edited.png", "name edited 2.png" ...
+fn view_save win:i64
+  ino = as_get(win, I_INO)
+  if ino == 0
+    ret
+  end
+  dir = vfs_parent(ino)
+  b = static VNM
+  a = static ATB
+  f = 0
+  for k 1 100
+    m = vfs_name(ino, b)
+    ; without what follows its last dot
+    for i 0 m
+      if b[m - 1 - i] == 46
+        if i < 6
+          m = m - 1 - i
+        end
+        break
+      end
+    end
+    m = imin(m, 40)
+    e = atext(AT_VIEW_EDITED)
+    for i 0 e
+      b[m + i] = a[i]
+    end
+    m += e
+    if k > 1
+      b[m] = 32
+      m = uw_utoa(b, m + 1, k)
+    end
+    b[m] = 46
+    b[m + 1] = 112
+    b[m + 2] = 110
+    b[m + 3] = 103
+    m += 4
+    s = slice b 0 m
+    if vfs_find(dir, s) == 0
+      f = vfs_make(dir, s, VKIND_FILE)
+      break
+    end
+  end
+  if f == 0
+    as_set(win, I_MSG, 2)
+    ret
+  end
+  im = static VIMG
+  if pnz_file(f, im, 0, PIX_W | (as_get(win, I_W) << 32) | (as_get(win, I_H) << 48)) == 0
+    r = vfs_remove(f)
+    as_set(win, I_MSG, 2)
+    ret
+  end
+  as_set(win, I_INO, f)
+  as_set(win, I_EDIT, 0)
+  as_set(win, I_MSG, 1)
+endfn
+
+fn view_play win:i64
+  if as_get(win, I_PLAY) != 0
+    as_set(win, I_PLAY, 0)
+  else
+    as_set(win, I_PLAY, imax(gget(G_TICK), 1))
+  end
+endfn
+
+; the held pointer on the picture pulls the box for Crop
+fn view_pull win:i64 ph:i64 x:i64 y:i64
+  z = imax(as_get(win, I_PZ), 1)
+  px = clamp((x - as_get(win, I_PX)) * 100 / z, 0, imax(as_get(win, I_W) - 1, 0))
+  py = clamp((y - as_get(win, I_PY)) * 100 / z, 0, imax(as_get(win, I_H) - 1, 0))
+  if ph == 1
+    as_set(win, I_BX0, px)
+    as_set(win, I_BY0, py)
+    as_set(win, I_SEL, 0)
+    as_set(win, I_MSG, 0)
+  end
+  as_set(win, I_BX1, px)
+  as_set(win, I_BY1, py)
+  if ph >= 2
+    if px != as_get(win, I_BX0)
+      if py != as_get(win, I_BY0)
+        as_set(win, I_SEL, 1)
+      end
+    end
+  end
+endfn
+
 fn view_zoom win:i64 d:i64
   z = as_get(win, I_ZOOM)
   if z == 0
@@ -417,9 +605,58 @@ fn view_key win:i64 c:i64 mods:i64
   if c == 48
     as_set(win, I_ZOOM, 0)
   end
+  ; R turns right, L left, C crops, Space starts and stops the slideshow, Ctrl+S saves a copy, Esc lets the box go
+  if c == 115
+    if mods & 4 != 0
+      view_save(win)
+    end
+  end
+  if mods & 4 != 0
+    ret
+  end
+  if c == 114
+    view_turn(win, 1)
+  end
+  if c == 108
+    view_turn(win, 0 - 1)
+  end
+  if c == 99
+    view_crop(win)
+  end
+  if c == 32
+    view_play(win)
+  end
+  if c == 27
+    as_set(win, I_SEL, 0)
+    as_set(win, I_PLAY, 0)
+  end
 endfn
 
 fn view_click win:i64 hit:i64 x:i64 y:i64
+  if hit & 4095 == 12
+    if hit >> 12 != 0
+      view_pull(win, hit >> 12, x, y)
+    end
+    ret
+  end
+  if hit >> 12 != 0
+    ret
+  end
+  if hit == 6
+    view_turn(win, 0 - 1)
+  end
+  if hit == 7
+    view_turn(win, 1)
+  end
+  if hit == 8
+    view_crop(win)
+  end
+  if hit == 9
+    view_play(win)
+  end
+  if hit == 10
+    view_save(win)
+  end
   if hit == 1
     view_step(win, 0 - 1)
   end
@@ -437,7 +674,17 @@ fn view_click win:i64 hit:i64 x:i64 y:i64
   end
 endfn
 
+; the slideshow: on to the next picture of the folder every three seconds, by the clock
 fn view_tick win:i64
+  p = as_get(win, I_PLAY)
+  if p == 0
+    ret
+  end
+  now = gget(G_TICK)
+  if now - p >= 90
+    view_step(win, 1)
+    as_set(win, I_PLAY, imax(now, 1))
+  end
 endfn
 
 fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
@@ -461,6 +708,28 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ux_off(bx + 212, top, 40, 36, T_W_NOIMG)
     ux_off(bx + 258, top, 40, 36, T_W_NOIMG)
     ux_off(bx + 304, top, 64, 36, T_W_NOIMG)
+  end
+  ; turning, cutting, the slideshow and keeping the result
+  btn(6, bx + 392, top, 96, AT_VIEW_TURNL)
+  btn(7, bx + 494, top, 104, AT_VIEW_TURNR)
+  if as_get(win, I_SEL) != 0
+    hot_set(1)
+  end
+  btn(8, bx + 604, top, 64, AT_VIEW_CROP)
+  pk2 = AT_VIEW_PLAY
+  if as_get(win, I_PLAY) != 0
+    pk2 = AT_VIEW_STOP
+    hot_set(1)
+  end
+  btn(9, bx + 674, top, 104, pk2)
+  if as_get(win, I_EDIT) != 0
+    btn(10, bx + 784, top, 116, AT_VIEW_SAVE)
+  end
+  if as_get(win, I_INO) == 0
+    ux_off(bx + 392, top, 96, 36, T_W_NOIMG)
+    ux_off(bx + 494, top, 104, 36, T_W_NOIMG)
+    ux_off(bx + 604, top, 64, 36, T_W_NOIMG)
+    ux_off(bx + 674, top, 104, 36, T_W_NOIMG)
   end
   ino = as_get(win, I_INO)
   iw = as_get(win, I_W)
@@ -500,6 +769,30 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if x1 > x0
       if y1 > y0
         view_blit(ox, oy, z, (x0 << 32) | y0, ((x1 - x0) << 32) | (y1 - y0), (iw << 16) | ih)
+        ; the pointer pulls a box on what is shown of the picture
+        as_set(win, I_PX, ox)
+        as_set(win, I_PY, oy)
+        as_set(win, I_PZ, z)
+        drag_area(12, x0, y0, x1 - x0, y1 - y0)
+        if as_get(win, I_SEL) != 0
+          sx0 = ox + imin(as_get(win, I_BX0), as_get(win, I_BX1)) * z / 100
+          sy0 = oy + imin(as_get(win, I_BY0), as_get(win, I_BY1)) * z / 100
+          sx1 = ox + (imax(as_get(win, I_BX0), as_get(win, I_BX1)) + 1) * z / 100
+          sy1 = oy + (imax(as_get(win, I_BY0), as_get(win, I_BY1)) + 1) * z / 100
+          sx0 = clamp(sx0, x0, x1 - 2)
+          sy0 = clamp(sy0, y0, y1 - 2)
+          sx1 = clamp(sx1, sx0 + 2, x1)
+          sy1 = clamp(sy1, sy0 + 2, y1)
+          ; a white line with a dark one inside it shows on any picture
+          rrect(sx0, sy0, sx1 - sx0, 2, pk(0, 0xffffff, 256))
+          rrect(sx0, sy1 - 2, sx1 - sx0, 2, pk(0, 0xffffff, 256))
+          rrect(sx0, sy0, 2, sy1 - sy0, pk(0, 0xffffff, 256))
+          rrect(sx1 - 2, sy0, 2, sy1 - sy0, pk(0, 0xffffff, 256))
+          rrect(sx0 + 2, sy0 + 2, sx1 - sx0 - 4, 1, pk(0, 0x1b1218, 256))
+          rrect(sx0 + 2, sy1 - 3, sx1 - sx0 - 4, 1, pk(0, 0x1b1218, 256))
+          rrect(sx0 + 2, sy0 + 2, 1, sy1 - sy0 - 4, pk(0, 0x1b1218, 256))
+          rrect(sx1 - 3, sy0 + 2, 1, sy1 - sy0 - 4, pk(0, 0x1b1218, 256))
+        end
       end
     end
     ; caption
@@ -526,7 +819,18 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     cb[zn] = 37
     zn1 = zn + 1
     zs = slice cb 0 zn1
-    dsr(F_SMALL, x + w - 28, cy, zs, mut)
+    zr = x + w - 28
+    dsr(F_SMALL, zr, cy, zs, mut)
+    vm = as_get(win, I_MSG)
+    if vm == 1
+      dkr(F_SMALL, zr - 60, cy, AT_VIEW_SAVED, ink)
+    end
+    if vm == 2
+      dkr(F_SMALL, zr - 60, cy, AT_VIEW_NOSAVE, 0xff8a99)
+    end
+    if vm == 3
+      dkr(F_SMALL, zr - 60, cy, AT_VIEW_HOWCROP, mut)
+    end
   else
     dk(F_SMALL, x + 28, y + h - 40, AT_VIEW_INFO, mut)
   end

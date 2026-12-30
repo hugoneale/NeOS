@@ -935,3 +935,13 @@ TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
 PG_PREV|Earlier
 PG_NEXT|More
+VIEW_TURNL|Turn left
+VIEW_TURNR|Turn right
+VIEW_CROP|Crop
+VIEW_PLAY|Slideshow
+VIEW_STOP|Stop
+VIEW_SAVE|Save a copy
+VIEW_SAVED|Saved as a PNG copy beside the picture
+VIEW_NOSAVE|The drive is full: not saved
+VIEW_HOWCROP|Pull a box on the picture, then press Crop
+VIEW_EDITED| edited

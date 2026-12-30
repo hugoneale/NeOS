@@ -93,7 +93,8 @@ pix_draw(sl, x, y, w << 16 | h, sx << 32 | sy, zoom)    paint it into a box, fro
 pix_free(sl)                        not needed when the window closes
 rc = pic_open(ino)                  work out a picture file: PNG, JPEG, 24-bit BMP, NeOS raw; 0 when fine, size in pic_get(PC_OW), pic_get(PC_OH)
 sl = pix_keep(win)                  ... and make it a slot of its own; or pix_take(sl) to put it into a slot the app has
-n = pnw_png(pix_at(sl), w, h)       the picture as a PNG file: n bytes in PNWO (uses apps/picw.p)
+n = pnw_png(pix_at(sl), w, h)       the picture as a PNG file: n bytes in PNWO (uses apps/pngz.p apps/picw.p)
+n = pnz_file(f, im, at, PIX_W | w << 32 | h << 48)    the picture at im.u32[at ..] written into file f a piece at a time (apps/pngz.p, 240 KB of memory)
 ```
 
 A picture file is averaged down to 640 x 480. A program that reads picture files needs `room VD <bytes>` for the file and
@@ -138,7 +139,7 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 | **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
-| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
+| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
 | **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
 | **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint | Missing: by date, search, favourites, editing in place, pictures from other folders |

@@ -99,6 +99,21 @@ try:
             if reds(c) > 1500: break
             time.sleep(6)
         check(q.count(prog_mark('viewer')) == 1 and reds(c) > 1500, 'the painting was saved as PNG and the Image Viewer shows it (%d red pixels)' % reds(c))
+        # a quarter turn in the Viewer: the stroke that lay wider than high now stands
+        def red_box(a):
+            a = a[250:695, 220:1140]          # where the Viewer shows its picture
+            m = (abs(a[..., 0] - 0xc8) < 6) & (abs(a[..., 1] - 0x10) < 6) & (abs(a[..., 2] - 0x2e) < 6)
+            ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
+            return (int(xs[-1] - xs[0]), int(ys[-1] - ys[0])) if len(xs) else (0, 0)
+        b0 = red_box(c)
+        q.typ('r'); b1 = b0
+        for _ in range(20):
+            time.sleep(6); d = shot(q, 'pictures-5'); b1 = red_box(d)
+            if b1[1] > b1[0]: break
+        check(b0[0] > b0[1] and b1[1] > b1[0], 'R in the Image Viewer turns the picture (the stroke was %s, is %s)' % (b0, b1))
+        q.key('ctrl', 's'); time.sleep(25)
+        shot(q, 'pictures-6')
+        check(q.count(prog_mark('viewer')) == 1 and 'stopped' not in q.dbg()[-400:], 'Save a copy leaves the Viewer running')
     check(q.alive(), 'the desktop is still up')
 finally:
     open('build/pictures-boot.log', 'w').write(q.dbg()); q.close()
