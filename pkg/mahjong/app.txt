@@ -2,7 +2,7 @@
 id 150
 name Mahjong
 size 780 660
-icon 70 amber
+icon 106 rose
 prefix mjg
 rights fr,fw
 folder /home/neo/Documents

@@ -2,7 +2,7 @@
 id 149
 name Minesweeper
 size 900 640
-icon 17 slate
+icon 105 rose
 prefix msw
 rights fr,fw
 folder /home/neo/Documents

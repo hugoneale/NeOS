@@ -2,7 +2,7 @@
 id 144
 name Solitaire
 size 760 720
-icon 70 green
+icon 100 rose
 prefix sol
 rights fr,fw
 folder /home/neo/Documents

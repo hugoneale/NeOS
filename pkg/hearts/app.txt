@@ -2,7 +2,7 @@
 id 147
 name Hearts
 size 860 720
-icon 70 rose
+icon 103 rose
 prefix hrt
 rights fr,fw
 folder /home/neo/Documents

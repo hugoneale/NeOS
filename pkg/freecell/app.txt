@@ -2,7 +2,7 @@
 id 146
 name FreeCell
 size 780 720
-icon 70 teal
+icon 102 rose
 prefix frc
 rights fr,fw
 folder /home/neo/Documents

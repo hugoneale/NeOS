@@ -2,7 +2,7 @@
 id 145
 name Spider
 size 880 740
-icon 70 violet
+icon 101 rose
 prefix spd
 rights fr,fw
 folder /home/neo/Documents

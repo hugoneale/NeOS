@@ -2,7 +2,7 @@
 id 148
 name Chess
 size 820 640
-icon 70 slate
+icon 104 rose
 prefix chs
 rights fr,fw
 folder /home/neo/Documents
