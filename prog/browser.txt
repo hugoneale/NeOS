@@ -1,0 +1,13 @@
+TITLE|Browser
+BR_LOAD|Fetching the page
+BR_HINT|Type an address and press Enter
+BR_E1|There is no site with this name
+BR_E2|The site did not take the connection
+BR_E3|The site's certificate was refused, so nothing was fetched
+BR_E4|This site and NeOS have no way of talking that both know
+BR_E5|The site did not answer
+BR_E6|Only https addresses are fetched
+BR_E7|Another page is being fetched, or this address cannot be asked for
+BR_E8|This kind of file cannot be shown yet
+BR_E9|The site sends the reader round in circles
+BR_AGAIN|Try again

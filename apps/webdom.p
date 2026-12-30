@@ -1293,3 +1293,40 @@ fn wp_parse n:i64
   end
   wp_flush(ts, n)
 endfn
+
+; a page that is plain text, not HTML: all of it as written, in one <pre>
+fn wp_plain n:i64
+  wp_parse(0)
+  if n > WSRC_MAX
+    n = WSRC_MAX
+    wg_set(G_CUT, 1)
+  end
+  wg_set(G_SRCN, n)
+  e = wn_new(NK_EL, TG_PRE)
+  if e == 0
+    ret
+  end
+  wp_push(e)
+  t = wn_new(NK_TEXT, 0)
+  if t == 0
+    ret
+  end
+  off = wg(G_TXN)
+  for i 0 n
+    c = sb(i)
+    if c == 10
+      wt_put(10)
+    end
+    if c == 9
+      wt_put(32)
+      wt_put(32)
+    end
+    if c >= 32
+      if c < 127
+        wt_put(c)
+      end
+    end
+  end
+  nd_set(t, N_A, off)
+  nd_set(t, N_B, wg(G_TXN) - off)
+endfn

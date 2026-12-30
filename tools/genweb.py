@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The names and tables the page engine is built with: apps/webgen.p from the lists below, apps/web.css (how a page looks before it
-says anything itself), Python's list of HTML's named characters and Unicode's own tables. P-Type has no text in its sources, so a name
+says anything itself), apps/webstart.html (the browser's first page), Python's list of HTML's named characters and Unicode's own tables. P-Type has no text in its sources, so a name
 is known by a number worked out from its letters (FNV-1a, 64 bits, capitals as small letters), here and in apps/webdom.p alike.
 usage: tools/genweb.py > apps/webgen.p     (tests/test_web.py refuses a file that no longer fits this script)"""
 import html.entities, os, re, sys, unicodedata
@@ -91,7 +91,8 @@ wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32""".
 def cname(s): return re.sub(r'[^A-Z0-9]', '_', s.upper())
 
 out = ['; apps/webgen.p: made by tools/genweb.py, do not edit. The names the page engine knows, as numbers, and its tables.']
-for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS)):
+HEADERS = 'location content-type transfer-encoding'.split()
+for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS), ('HH', HEADERS)):
     for n in names: out.append('const %s_%s 0x%016x' % (pre, cname(n), h(n)))
 
 fills = []   # (static, kind, [values])
@@ -107,6 +108,10 @@ css = re.sub(r'/\*.*?\*/', '', open(os.path.join(ROOT, 'apps/web.css')).read(), 
 css = re.sub(r'\s+', ' ', css).strip().encode()
 css += b' ' * (-len(css) % 8)
 fills.append(('WUA', 'u64', [int.from_bytes(css[i:i + 8], 'little') for i in range(0, len(css), 8)]))
+start = open(os.path.join(ROOT, 'apps/webstart.html'), 'rb').read()
+out.append('const WSTART_N %d' % len(start))
+start += b' ' * (-len(start) % 8)
+fills.append(('WSTART', 'u64', [int.from_bytes(start[i:i + 8], 'little') for i in range(0, len(start), 8)]))
 out.append('const WENT_N %d' % len(ents))
 out.append('const WCMS_N %d' % len(sparse))
 out.append('const WCOL_N %d' % len(cols))

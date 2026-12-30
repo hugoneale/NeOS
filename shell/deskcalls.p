@@ -418,3 +418,93 @@ fn ud_acct_name o:buf -> i64
   end
   ret n
 endfn
+
+; ---------------------------------------------------------------- pages for the browser (right nw)
+; A program with the right asks for one address at a time; the network thread fetches it (boot/web.p, webp_round) and the
+; program reads the answer in parts. Only an https address is taken, and only its owner hears of a page or reads it.
+fn ud_web_ask pid:i64 s:buf -> i64
+  q = static WPQ
+  u = q.u64[0]
+  if u == 1
+    ret 0
+  end
+  if u == 2
+    ret 0
+  end
+  n = len(s)
+  if n < 9
+    ret 0
+  end
+  if n > 3000
+    ret 0
+  end
+  ; "https://"
+  if s.u64[0] != 0x2f2f3a7370747468
+    ret 0
+  end
+  for i 0 n
+    c = s[i]
+    ; an address is one line of visible ASCII: nothing in it can start a second line of the request
+    if c < 33
+      ret 0
+    end
+    if c > 126
+      ret 0
+    end
+    q[512 + i] = c
+  end
+  q.u64[1] = pid
+  q.u64[2] = n
+  q.u64[3] = 0
+  q.u64[4] = 0
+  q.u64[0] = 1
+  ret 1
+endfn
+
+fn ud_web_state pid:i64 -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  ret q.u64[0]
+endfn
+
+fn ud_web_size pid:i64 -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] < 10
+    ret 0
+  end
+  ret q.u64[4]
+endfn
+
+fn ud_web_part pid:i64 off:i64 o:buf -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] < 10
+    ret 0
+  end
+  size = q.u64[4]
+  if size > WPB_MAX
+    size = WPB_MAX
+  end
+  if off < 0
+    ret 0
+  end
+  if off >= size
+    ret 0
+  end
+  n = len(o)
+  if n > size - off
+    n = size - off
+  end
+  b = static WPB
+  for i 0 n
+    o[i] = b[off + i]
+  end
+  ret n
+endfn

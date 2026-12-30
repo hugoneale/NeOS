@@ -1,0 +1,1104 @@
+; apps/web.p: the browser's window: an address, back and forward, and the page under them. It runs only as a program outside
+; the kernel (prog/PROGS, `browser`), because what it reads was written by strangers: it has no way to the user's files, to
+; other windows or to the settings, and one way out, to ask the desktop for a page by its https address (web_ask; the network
+; thread fetches it and checks the site's certificate, boot/web.p). The page engine is apps/webdom.p, webcss.p, weblay.p, webdraw.p.
+; What comes back is the site's whole answer. Here its headers are read: where it sends the reader on to, what kind of file
+; it is, whether the body came in chunks. Then the engine gets the body.
+const BR_TOOL 52
+const BR_SIDE 12
+; words of BR
+const B_SY 0
+const B_FOCUS 1
+const B_ULEN 2
+const B_ELEN 3
+const B_STATE 4
+const B_ERR 5
+const B_HPOS 6
+const B_HN 7
+const B_LW 8
+const B_REDIR 9
+const B_FRAG 10
+const B_QLEN 11
+const B_NOHIST 12
+const B_VH 13
+const B_OLEN 14
+; B_STATE
+const BS_START 0
+const BS_LOADING 1
+const BS_PAGE 2
+const BS_ERROR 3
+const BR_HMAX 32
+static BR 256
+; the address of the page shown, the one being typed, the one being fetched, a scratch for a link's own words and for the
+; address made of them, and the last 32 pages (each: its length, then its bytes)
+static BRU 4096
+static BRE 4096
+static BRQ 4096
+static BRT 4096
+static BRO 4096
+static BRH 131072
+
+fn bg k:i64 -> i64
+  b = static BR
+  ret b.u64[k]
+endfn
+
+fn bg_set k:i64 v:i64
+  b = static BR
+  b.u64[k] = v
+endfn
+
+; ---------------------------------------------------------------- addresses
+; 1 for a byte a scheme's name may hold
+fn br_schemec c:i64 -> i64
+  if w_alnum(c) != 0
+    ret 1
+  end
+  if c == 43
+    ret 1
+  end
+  if c == 45
+    ret 1
+  end
+  if c == 46
+    ret 1
+  end
+  ret 0
+endfn
+
+fn br_out k:i64 c:i64 -> i64
+  if k >= 3000
+    ret k
+  end
+  o = static BRO
+  o[k] = c
+  ret k + 1
+endfn
+
+; "https://" into BRO
+fn br_out_https -> i64
+  o = static BRO
+  o.u64[0] = 0x2f2f3a7370747468
+  ret 8
+endfn
+
+; ".." and "." taken out of the path of the n bytes in BRO. Returns the new length
+fn br_dots n:i64 -> i64
+  o = static BRO
+  ; the path starts at the first '/' after "https://"
+  p = 8
+  while p < n
+    if o[p] == 47
+      break
+    end
+    p += 1
+  end
+  if p >= n
+    ret n
+  end
+  r = p
+  w = p
+  while r < n
+    c = o[r]
+    if c == 63
+      break
+    end
+    if c == 35
+      break
+    end
+    ; a part starts at r with '/'
+    e = r + 1
+    while e < n
+      c = o[e]
+      if c == 47
+        break
+      end
+      if c == 63
+        break
+      end
+      if c == 35
+        break
+      end
+      e += 1
+    end
+    m = e - r - 1
+    dot = 0
+    if m == 1
+      if o[r + 1] == 46
+        dot = 1
+      end
+    end
+    if m == 2
+      if o[r + 1] == 46
+        if o[r + 2] == 46
+          dot = 2
+        end
+      end
+    end
+    if dot == 0
+      for i r e
+        o[w] = o[i]
+        w += 1
+      end
+    else
+      if dot == 2
+        while w > p
+          w -= 1
+          if o[w] == 47
+            break
+          end
+        end
+      end
+      ; "a/." and "a/.." name a folder: its '/' stays
+      last = 0
+      if e >= n
+        last = 1
+      else
+        if o[e] != 47
+          last = 1
+        end
+      end
+      if last != 0
+        o[w] = 47
+        w += 1
+      end
+    end
+    r = e
+  end
+  if w == p
+    o[w] = 47
+    w += 1
+  end
+  while r < n
+    o[w] = o[r]
+    w += 1
+    r += 1
+  end
+  ret w
+endfn
+
+; the address the m bytes in BRT mean when they stand in the page `base`: into BRO. Returns its length, 0 for what is no
+; address of a page (mailto:, javascript: ...)
+fn br_resolve base:buf m:i64 -> i64
+  t = static BRT
+  bn = len(base)
+  ; blanks off both ends
+  a = 0
+  while a < m
+    if t[a] > 32
+      break
+    end
+    a += 1
+  end
+  while m > a
+    if t[m - 1] > 32
+      break
+    end
+    m -= 1
+  end
+  k = 0
+  i = a
+  if i < m
+    if w_alnum(t[i]) != 0
+      if t[i] > 57
+        while i < m
+          if br_schemec(t[i]) == 0
+            break
+          end
+          i += 1
+        end
+      end
+    end
+  end
+  scheme = 0
+  if i > a
+    if i < m
+      if t[i] == 58
+        scheme = 1
+      end
+    end
+  end
+  if scheme != 0
+    ; http and https alone, and http is asked for as https
+    sl = i - a
+    ok = 0
+    if sl == 5
+      ok = 1
+    end
+    if sl == 4
+      ok = 1
+    end
+    if ok != 0
+      if w_lower(t[a]) != 104
+        ok = 0
+      end
+      if w_lower(t[a + 1]) != 116
+        ok = 0
+      end
+      if w_lower(t[a + 2]) != 116
+        ok = 0
+      end
+      if w_lower(t[a + 3]) != 112
+        ok = 0
+      end
+      if sl == 5
+        if w_lower(t[a + 4]) != 115
+          ok = 0
+        end
+      end
+    end
+    if ok == 0
+      ret 0
+    end
+    if i + 2 >= m
+      ret 0
+    end
+    k = br_out_https()
+    i3 = i + 3
+    for j i3 m
+      k = br_out(k, t[j])
+    end
+    ret br_dots(k)
+  end
+  if m - a >= 2
+    if t[a] == 47
+      if t[a + 1] == 47
+        k = br_out_https()
+        a2 = a + 2
+        for j a2 m
+          k = br_out(k, t[j])
+        end
+        ret br_dots(k)
+      end
+    end
+  end
+  if bn < 9
+    ret 0
+  end
+  ; the base: where its site ends, where its path ends, where its '#' is
+  oe = 8
+  while oe < bn
+    c = base[oe]
+    if c == 47
+      break
+    end
+    if c == 63
+      break
+    end
+    if c == 35
+      break
+    end
+    oe += 1
+  end
+  pe = oe
+  while pe < bn
+    c = base[pe]
+    if c == 63
+      break
+    end
+    if c == 35
+      break
+    end
+    pe += 1
+  end
+  he = pe
+  while he < bn
+    if base[he] == 35
+      break
+    end
+    he += 1
+  end
+  keep = he
+  first = 0
+  if a < m
+    first = t[a]
+  end
+  if first == 47
+    keep = oe
+  end
+  if first == 63
+    keep = pe
+  end
+  slash = 0
+  rel = 1
+  if first == 47
+    rel = 0
+  end
+  if first == 63
+    rel = 0
+  end
+  if first == 35
+    rel = 0
+  end
+  if a >= m
+    rel = 0
+  end
+  if rel != 0
+    ; beside the page: up to the last '/' of its path
+    keep = oe
+    for j oe pe
+      if base[j] == 47
+        keep = j + 1
+      end
+    end
+    if keep == oe
+      slash = 1
+    end
+  end
+  for j 0 keep
+    k = br_out(k, base[j])
+  end
+  if slash != 0
+    k = br_out(k, 47)
+  end
+  for j a m
+    k = br_out(k, t[j])
+  end
+  ret br_dots(k)
+endfn
+
+; ---------------------------------------------------------------- the pages seen
+fn br_hist_put
+  n = bg(B_ULEN)
+  if n > 2040
+    ret
+  end
+  h = static BRH
+  u = static BRU
+  pos = bg(B_HPOS)
+  ; the same page again (fetched again) is no new step
+  if pos >= 0
+    if h.u64[pos * 256] == n
+      same = 1
+      for i 0 n
+        if h[pos * 2048 + 8 + i] != u[i]
+          same = 0
+        end
+      end
+      if same != 0
+        ret
+      end
+    end
+  end
+  pos += 1
+  if pos >= BR_HMAX
+    for i 0 129024
+      h[i] = h[i + 2048]
+    end
+    pos = BR_HMAX - 1
+  end
+  h.u64[pos * 256] = n
+  for i 0 n
+    h[pos * 2048 + 8 + i] = u[i]
+  end
+  bg_set(B_HPOS, pos)
+  bg_set(B_HN, pos + 1)
+endfn
+
+; ---------------------------------------------------------------- fetching
+fn br_edit_is_url
+  u = static BRU
+  e = static BRE
+  n = bg(B_ULEN)
+  for i 0 n
+    e[i] = u[i]
+  end
+  bg_set(B_ELEN, n)
+endfn
+
+fn br_fail code:i64
+  bg_set(B_STATE, BS_ERROR)
+  bg_set(B_ERR, code)
+endfn
+
+; ask for the address in BRQ
+fn br_send
+  q = static BRQ
+  n = bg(B_QLEN)
+  s = slice q 0 n
+  ; the address bar shows where we are going
+  e = static BRE
+  for i 0 n
+    e[i] = q[i]
+  end
+  bg_set(B_ELEN, n)
+  if web_ask(s) == 0
+    br_fail(7)
+    ret
+  end
+  bg_set(B_STATE, BS_LOADING)
+endfn
+
+; the address in BRO (n bytes) becomes the one to fetch; hist 0 when it comes out of the list of pages seen
+fn br_go n:i64 hist:i64
+  if n < 9
+    ret
+  end
+  o = static BRO
+  q = static BRQ
+  for i 0 n
+    q[i] = o[i]
+  end
+  bg_set(B_QLEN, n)
+  bg_set(B_REDIR, 0)
+  nh = 0
+  if hist == 0
+    nh = 1
+  end
+  bg_set(B_NOHIST, nh)
+  bg_set(B_FOCUS, 0)
+  br_send()
+endfn
+
+; the first page, which is a part of the browser
+fn br_start
+  s = static WSTART
+  d = static WSRC
+  for i 0 WSTART_N
+    d[i] = s[i]
+  end
+  wp_parse(WSTART_N)
+  bg_set(B_STATE, BS_START)
+  bg_set(B_ULEN, 0)
+  bg_set(B_ELEN, 0)
+  bg_set(B_SY, 0)
+  bg_set(B_LW, 0)
+  bg_set(B_FRAG, 0)
+endfn
+
+; a step through the pages seen: -1 back, 1 forward
+fn br_step d:i64
+  pos = bg(B_HPOS) + d
+  if pos >= bg(B_HN)
+    ret
+  end
+  if pos < -1
+    ret
+  end
+  bg_set(B_HPOS, pos)
+  if pos < 0
+    br_start()
+    ret
+  end
+  h = static BRH
+  o = static BRO
+  n = h.u64[pos * 256]
+  for i 0 n
+    o[i] = h[pos * 2048 + 8 + i]
+  end
+  br_go(n, 0)
+endfn
+
+; what was typed into the address bar
+fn br_typed
+  e = static BRE
+  t = static BRT
+  n = bg(B_ELEN)
+  a = 0
+  while a < n
+    if e[a] > 32
+      break
+    end
+    a += 1
+  end
+  while n > a
+    if e[n - 1] > 32
+      break
+    end
+    n -= 1
+  end
+  if n == a
+    ret
+  end
+  ; "name.org/page" means "https://name.org/page"
+  has = 0
+  i = a
+  while i + 2 < n
+    if e[i] == 58
+      if e[i + 1] == 47
+        if e[i + 2] == 47
+          has = 1
+        end
+      end
+    end
+    i += 1
+  end
+  k = 0
+  if has == 0
+    t.u64[0] = 0x2f2f3a7370747468
+    k = 8
+  end
+  for j a n
+    if k < 3000
+      c = e[j]
+      ; a blank in an address is written %20
+      if c == 32
+        t[k] = 37
+        t[k + 1] = 50
+        t[k + 2] = 48
+        k += 3
+      else
+        t[k] = c
+        k += 1
+      end
+    end
+  end
+  u = static BRU
+  un = bg(B_ULEN)
+  b = slice u 0 un
+  m = br_resolve(b, k)
+  if m == 0
+    br_fail(6)
+    ret
+  end
+  br_go(m, 1)
+endfn
+
+; the number of what follows '#' in the n bytes of BRO (as the engine numbers ids), 0 without one; G_ gets no say here
+fn br_frag n:i64 -> i64
+  o = static BRO
+  i = 0
+  while i < n
+    if o[i] == 35
+      break
+    end
+    i += 1
+  end
+  if i + 1 >= n
+    ret 0
+  end
+  h = 0xcbf29ce484222325
+  i1 = i + 1
+  for j i1 n
+    h = (h ^ o[j]) * 0x100000001b3
+  end
+  ret h
+endfn
+
+; a link was pressed: element a of the page
+fn br_link a:i64
+  k = na_find(a, HA_HREF)
+  if k < 0
+    ret
+  end
+  t = static BRT
+  tx = static WTX
+  off = na_off(k)
+  m = wmin(na_len(k), 3000)
+  for i 0 m
+    t[i] = tx[off + i]
+  end
+  u = static BRU
+  un = bg(B_ULEN)
+  b = slice u 0 un
+  n = br_resolve(b, m)
+  if n == 0
+    ret
+  end
+  f = br_frag(n)
+  if f != 0
+    ; the same page, another place on it: nothing is fetched
+    o = static BRO
+    same = 1
+    j = 0
+    loop
+      c = 35
+      if j < n
+        c = o[j]
+      end
+      d = 35
+      if j < un
+        d = u[j]
+      end
+      if c != d
+        same = 0
+        break
+      end
+      if c == 35
+        break
+      end
+      j += 1
+    end
+    if same != 0
+      y = wd_find(f)
+      if y >= 0
+        bg_set(B_SY, y)
+      end
+      ret
+    end
+  end
+  bg_set(B_FRAG, f)
+  br_go(n, 1)
+endfn
+
+; 1 when the k letters packed in `word` (lowest first) stand somewhere in the n bytes of the answer at a, capitals or not
+fn br_has a:i64 n:i64 word:i64 k:i64 -> i64
+  i = 0
+  while i + k <= n
+    ok = 1
+    for j 0 k
+      if w_lower(sb(a + i + j)) != (word >> (j * 8)) & 255
+        ok = 0
+      end
+    end
+    if ok != 0
+      ret 1
+    end
+    i += 1
+  end
+  ret 0
+endfn
+
+; a body sent in chunks, n bytes from the start of WSRC, made whole in place. Returns its length
+fn br_dechunk n:i64 -> i64
+  s = static WSRC
+  r = 0
+  w = 0
+  loop
+    size = 0
+    digits = 0
+    while r < n
+      v = w_hexv(s[r])
+      if v < 0
+        break
+      end
+      if size < 0x1000000
+        size = size * 16 + v
+      end
+      r += 1
+      digits += 1
+    end
+    if digits == 0
+      break
+    end
+    while r < n
+      if s[r] == 10
+        break
+      end
+      r += 1
+    end
+    r += 1
+    if size == 0
+      break
+    end
+    if r >= n
+      break
+    end
+    if size > n - r
+      size = n - r
+    end
+    for i 0 size
+      s[w + i] = s[r + i]
+    end
+    w += size
+    r += size
+    ; the line end after the chunk
+    if r < n
+      if s[r] == 13
+        r += 1
+      end
+    end
+    if r < n
+      if s[r] == 10
+        r += 1
+      end
+    end
+  end
+  ret w
+endfn
+
+; the network thread has an answer: read it, follow it on, or show it
+fn br_done code:i64
+  if code != 0
+    if code > 6
+      code = 5
+    end
+    br_fail(code)
+    ret
+  end
+  src = static WSRC
+  sz = wmin(web_size(), WSRC_MAX)
+  off = 0
+  while off < sz
+    m = wmin(4032, sz - off)
+    o = slice src off m
+    r = web_part(off, o)
+    if r <= 0
+      break
+    end
+    off += r
+  end
+  sz = off
+  ; the engine's tables still hold the last page; from here on they do not
+  wp_parse(0)
+  wg_set(G_SRCN, sz)
+  if sz < 12
+    br_fail(5)
+    ret
+  end
+  status = (sb(9) - 48) * 100 + (sb(10) - 48) * 10 + sb(11) - 48
+  b0 = -1
+  loc0 = 0
+  locn = 0
+  kind = 1
+  chunked = 0
+  ls = 0
+  first = 1
+  while ls < sz
+    lend = ls
+    while lend < sz
+      if sb(lend) == 10
+        break
+      end
+      lend += 1
+    end
+    ve = lend
+    if ve > ls
+      if sb(ve - 1) == 13
+        ve -= 1
+      end
+    end
+    if ve == ls
+      b0 = lend + 1
+      break
+    end
+    if first == 0
+      k = ls
+      while k < ve
+        if sb(k) == 58
+          break
+        end
+        k += 1
+      end
+      h = wh_src(ls, k - ls)
+      v0 = k + 1
+      while v0 < ve
+        if sb(v0) != 32
+          break
+        end
+        v0 += 1
+      end
+      if h == HH_LOCATION
+        loc0 = v0
+        locn = ve - v0
+      end
+      if h == HH_TRANSFER_ENCODING
+        if br_has(v0, ve - v0, 0x6b6e756863, 5) != 0
+          chunked = 1
+        end
+      end
+      if h == HH_CONTENT_TYPE
+        kind = 0
+        if br_has(v0, ve - v0, 0x6c6d74, 3) != 0
+          kind = 1
+        end
+        if br_has(v0, ve - v0, 0x6c6d78, 3) != 0
+          kind = 1
+        end
+        if br_has(v0, ve - v0, 0x6e69616c70, 5) != 0
+          kind = 2
+        end
+        if br_has(v0, ve - v0, 0x6e6f736a, 4) != 0
+          kind = 2
+        end
+      end
+    end
+    first = 0
+    ls = lend + 1
+  end
+  if b0 < 0
+    br_fail(5)
+    ret
+  end
+  moved = 0
+  if status >= 301
+    if status <= 308
+      if status != 304
+        moved = 1
+      end
+    end
+  end
+  if moved != 0
+    if locn != 0
+      if bg(B_REDIR) >= 6
+        br_fail(9)
+        ret
+      end
+      t = static BRT
+      locn = wmin(locn, 3000)
+      for i 0 locn
+        t[i] = sb(loc0 + i)
+      end
+      q = static BRQ
+      qn = bg(B_QLEN)
+      b = slice q 0 qn
+      n = br_resolve(b, locn)
+      if n == 0
+        br_fail(6)
+        ret
+      end
+      ob = static BRO
+      for i 0 n
+        q[i] = ob[i]
+      end
+      bg_set(B_QLEN, n)
+      bg_set(B_REDIR, bg(B_REDIR) + 1)
+      br_send()
+      ret
+    end
+  end
+  if kind == 0
+    br_fail(8)
+    ret
+  end
+  n = sz - b0
+  for i 0 n
+    src[i] = src[b0 + i]
+  end
+  if chunked != 0
+    n = br_dechunk(n)
+  end
+  if kind == 2
+    wp_plain(n)
+  else
+    wp_parse(n)
+  end
+  u = static BRU
+  q = static BRQ
+  qn = bg(B_QLEN)
+  for i 0 qn
+    u[i] = q[i]
+  end
+  bg_set(B_ULEN, qn)
+  br_edit_is_url()
+  bg_set(B_STATE, BS_PAGE)
+  bg_set(B_SY, 0)
+  bg_set(B_LW, 0)
+  if bg(B_NOHIST) == 0
+    br_hist_put()
+  end
+endfn
+
+; ---------------------------------------------------------------- the window
+fn web_init win:i64
+  wgen_init()
+  bg_set(B_HPOS, 0 - 1)
+  bg_set(B_HN, 0)
+  br_start()
+endfn
+
+fn web_tick win:i64
+  if bg(B_STATE) != BS_LOADING
+    ret
+  end
+  s = web_state()
+  if s >= 10
+    br_done(s - 10)
+  end
+  if s == 0
+    ; the desktop no longer knows of the request
+    br_fail(5)
+  end
+endfn
+
+fn br_scroll d:i64
+  y = bg(B_SY) + d
+  if y < 0
+    y = 0
+  end
+  bg_set(B_SY, y)
+endfn
+
+fn web_key win:i64 c:i64 mods:i64
+  if mods == 4
+    if c == 108
+      bg_set(B_FOCUS, 1)
+      ret
+    end
+    if c == 114
+      if bg(B_ULEN) != 0
+        u = static BRU
+        o = static BRO
+        n = bg(B_ULEN)
+        for i 0 n
+          o[i] = u[i]
+        end
+        br_go(n, 1)
+      end
+      ret
+    end
+  end
+  if mods == 2
+    if c == 200
+      br_step(0 - 1)
+      ret
+    end
+    if c == 201
+      br_step(1)
+      ret
+    end
+  end
+  if bg(B_FOCUS) != 0
+    if c == 13
+      br_typed()
+      ret
+    end
+    if c == 10
+      br_typed()
+      ret
+    end
+    if c == 27
+      bg_set(B_FOCUS, 0)
+      br_edit_is_url()
+      ret
+    end
+    ok = 0
+    if c == 8
+      ok = 1
+    end
+    if c >= 32
+      if c <= 126
+        ok = 1
+      end
+    end
+    if ok != 0
+      e = static BRE
+      bg_set(B_ELEN, uw_edit(e, bg(B_ELEN), 2000, c))
+    end
+    ret
+  end
+  page = wmax(bg(B_VH) - 60, 40)
+  if c == 203
+    br_scroll(60)
+  end
+  if c == 202
+    br_scroll(0 - 60)
+  end
+  if c == 32
+    if mods == 8
+      br_scroll(0 - page)
+    else
+      br_scroll(page)
+    end
+  end
+  if c == 208
+    bg_set(B_SY, 0)
+  end
+  if c == 8
+    br_step(0 - 1)
+  end
+endfn
+
+fn web_click win:i64 h:i64 x:i64 y:i64
+  top = TITLEH + BR_TOOL
+  if h == 4
+    bg_set(B_FOCUS, 1)
+    ret
+  end
+  bg_set(B_FOCUS, 0)
+  if h == 2
+    br_step(0 - 1)
+  end
+  if h == 3
+    br_step(1)
+  end
+  if h == 7
+    br_send()
+  end
+  st = bg(B_STATE)
+  shown = 0
+  if st == BS_START
+    shown = 1
+  end
+  if st == BS_PAGE
+    shown = 1
+  end
+  if shown == 0
+    ret
+  end
+  vh = wmax(bg(B_VH), 1)
+  if h == 6
+    bg_set(B_SY, wmax((y - top) * wg(G_DOCH) / vh - vh / 2, 0))
+  end
+  if h == 1
+    a = wd_link_at(x, y - top + bg(B_SY))
+    if a != 0
+      br_link(a)
+    end
+  end
+endfn
+
+fn web_draw win:i64 w:i64 h:i64
+  top = TITLEH + BR_TOOL
+  vw = wmax(w - BR_SIDE, 120)
+  vh = wmax(h - top, 20)
+  bg_set(B_VH, vh)
+  st = bg(B_STATE)
+  if st == BS_ERROR
+    rrect(0, top, w, vh, pk(0, 0xffffff, 256))
+    dkc(F_ROWT, 0, w, top + 70, AT_BR_E1 + bg(B_ERR) - 1, 0x101418)
+    if bg(B_QLEN) != 0
+      btn(7, w / 2 - 70, top + 120, 140, AT_BR_AGAIN)
+    end
+  else
+    if bg(B_LW) != vw
+      web_layout(vw, vh)
+      bg_set(B_LW, vw)
+      f = bg(B_FRAG)
+      if f != 0
+        y = wd_find(f)
+        if y >= 0
+          bg_set(B_SY, y)
+        end
+        bg_set(B_FRAG, 0)
+      end
+    end
+    dh = wg(G_DOCH)
+    sy = bg(B_SY)
+    if sy > dh - vh
+      sy = dh - vh
+    end
+    if sy < 0
+      sy = 0
+    end
+    bg_set(B_SY, sy)
+    wd_paint(0, top, sy, vh)
+    rrect(vw, top, w - vw, vh, pk(0, 0xf1f3f6, 256))
+    if dh > vh
+      th = wmax(vh * vh / dh, 28)
+      ty = top + sy * (vh - th) / (dh - vh)
+      rrect(vw + 3, ty, w - vw - 6, th, pk(3, 0x9aa1ad, 256))
+      hit(6, vw, top, w - vw, vh)
+    end
+    hit(1, 0, top, vw, vh)
+  end
+  ; the bar over the page
+  rrect(0, TITLEH + 1, w, BR_TOOL - 1, pk(0, th_card(), 256))
+  rrect(0, top - 1, w, 1, pk(0, th_line(), 256))
+  t = static BRT
+  t[0] = 143
+  t[1] = 138
+  s = slice t 0 1
+  btns(2, 12, TITLEH + 8, 40, s)
+  s2 = slice t 1 1
+  btns(3, 58, TITLEH + 8, 40, s2)
+  e = static BRE
+  en = bg(B_ELEN)
+  fw = wmax(w - 122, 60)
+  if en == 0
+    if bg(B_FOCUS) == 0
+      edged(110, TITLEH + 8, fw, 36, 8)
+      dk(F_BODY, 122, TITLEH + 16, AT_BR_HINT, th_muted())
+      en = 0 - 1
+    end
+  end
+  if en >= 0
+    es = slice e 0 en
+    tfield(110, TITLEH + 8, fw, es, bg(B_FOCUS))
+  end
+  hit(4, 110, TITLEH + 8, fw, 36)
+  if st == BS_LOADING
+    rrect(0, top - 3, w, 3, pk(0, th_acc(), 256))
+    dkr(F_SMALL, w - 24, TITLEH + 17, AT_BR_LOAD, th_muted())
+  end
+endfn

@@ -4,7 +4,7 @@
 ;   1 the TLS failure code when 3 (4 = the certificate, 5 = the server's signature; kernel/tls.p), 2 the HTTP status (200 ...),
 ;   3 bytes received (headers and body)
 static HTPS 64
-static HTPQ 1024
+static HTPQ 4096
 
 fn https_info i:i64 -> i64
   h = static HTPS
@@ -14,7 +14,7 @@ endfn
 
 fn ht_put pos:i64 v:i64 -> i64
   q = static HTPQ
-  if ult pos 1000
+  if ult pos 4000
     st8 q pos v
     pos = add pos 1
   end
@@ -70,7 +70,7 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
   if ugt hn 253
     ret 0
   end
-  if ugt pn 600
+  if ugt pn 3000
     ret 0
   end
   ip = call tl_resolve host hn

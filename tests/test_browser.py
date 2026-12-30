@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""The browser in the booted NeOS: a program outside the kernel with one right, to ask for pages (prog/PROGS, `browser`).
+Here it starts and shows its own first page; a page is fetched over HTTPS from a server on this machine, laid out and drawn;
+a site that sends the reader on is followed; a page in chunks is made whole; back returns to the page before; a site whose
+certificate no root vouches for is refused and the window says so; the desktop goes on throughout.
+
+The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
+real authority signs for a server on this machine. No other image carries it.
+Run: tests/test_browser.py   (about 4 minutes; QEMU, openssl, numpy and Pillow needed)"""
+import http.server, os, ssl, subprocess, sys, tempfile, threading, time
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qemu_driver import Q
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+tmp = tempfile.mkdtemp()
+def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
+# an authority of the test's own, a server certificate it signed, and one nobody signed
+ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=NeOS browser test authority',
+        '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign', '-keyout', 'ca.key', '-out', 'ca.pem')
+ssl_run('req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=10.0.2.2', '-keyout', 'k.pem', '-out', 'c.csr')
+open(tmp + '/ext', 'w').write('subjectAltName=DNS:10.0.2.2\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
+ssl_run('x509', '-req', '-in', 'c.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '2', '-extfile', 'ext', '-out', 'c.pem')
+ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=10.0.2.2',
+        '-addext', 'subjectAltName=DNS:10.0.2.2', '-keyout', 'bad.key', '-out', 'bad.pem')
+subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, NEOS_TEST_ROOT=tmp + '/ca.pem'))
+
+GREEN, BLUE, ROSE = (18, 171, 52), (20, 60, 200), (230, 30, 120)
+def block(rgb, words): return '<div style="background:#%02x%02x%02x;height:260px;color:white;padding:20px"><h1>%s</h1></div>' % (rgb + (words,))
+PAGES = {
+    '/': '<html><head><title>One</title><style>body{margin:0}</style></head><body>' + block(GREEN, 'Page one') + '<p><a href="two.html">to page two</a></p>' + '<p>line</p>' * 80 + '</body></html>',
+    '/two.html': '<html><body style="margin:0">' + block(BLUE, 'Page two') + '</body></html>',
+    '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
+}
+seen = []
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def log_message(self, *a): pass
+    def do_GET(self):
+        seen.append(self.path)
+        if self.path == '/go':
+            self.send_response(302); self.send_header('Location', '/two.html'); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
+        body = PAGES.get(self.path)
+        if body is None:
+            self.send_response(404); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
+        body = body.encode()
+        self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Connection', 'close')
+        if self.path == '/three':
+            self.send_header('Transfer-Encoding', 'chunked'); self.end_headers()
+            for i in range(0, len(body), 37): self.wfile.write(b'%x\r\n' % len(body[i:i + 37]) + body[i:i + 37] + b'\r\n')
+            self.wfile.write(b'0\r\n\r\n')
+        else:
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+        self.close_connection = True
+def serve(port, cert, key):
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', port), H)
+    c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.minimum_version = ssl.TLSVersion.TLSv1_3; c.load_cert_chain(cert, key)
+    s.socket = c.wrap_socket(s.socket, server_side=True)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+serve(4437, tmp + '/c.pem', tmp + '/k.pem')
+serve(4438, tmp + '/bad.pem', tmp + '/bad.key')
+
+DISK = 'build/browser-test.img'
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
+fails = []
+def check(ok, what):
+    print(('PASS ' if ok else 'FAIL ') + what, flush=True)
+    if not ok: fails.append(what)
+def shot(q, name):
+    q.shot('build/%s.ppm' % name)
+    im = Image.open('build/%s.ppm' % name).convert('RGB'); im.save('build/%s.png' % name); os.remove('build/%s.ppm' % name)
+    return np.asarray(im, dtype=np.int16)
+def has(a, rgb): return int((abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12).sum())
+def shown(q, name, rgb, t=40):
+    """a screenshot once enough of the colour is on the screen, or the last one taken"""
+    end = time.time() + t
+    while True:
+        a = shot(q, name)
+        if has(a, rgb) > 50000 or time.time() > end: return a
+        time.sleep(2)
+def until(q, mark, n=1, t=60):
+    try: q.wait_for(mark, n, t); return True
+    except TimeoutError: return False
+def go(q, addr, mark='P0', t=90):
+    """type an address into the browser and wait for the network thread's word on the debug console ('P' and a digit)"""
+    n = q.count(mark)
+    q.key('ctrl', 'l'); time.sleep(0.6)
+    for _ in range(60): q.key('backspace')
+    time.sleep(0.5)
+    q.typ(addr); q.press('ret')
+    return until(q, mark, n + 1, t)
+
+q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'])
+try:
+    q.wait_for('B', 1, 90); time.sleep(1)
+    check(until(q, '~2', t=60) or '~3' in q.dbg(), 'the network has an address')
+    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+    until(q, 'p1', t=120); time.sleep(12)
+    q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
+    q.typ(ACC); q.press('ret', settle=1)
+    for _ in range(4): q.press('ret', settle=1)
+    q.sign_in(ACC)
+    q.key('meta_l', 't'); time.sleep(3); q.press('esc', settle=1)
+    before = q.count('u1')
+    q.typ('open browser'); q.press('ret', settle=6)
+    check(q.count('u1') == before + 1, 'the browser runs as a program outside the kernel')
+    a = shot(q, 'browser-1-start')
+    check(has(a, (27, 33, 48)) > 20000 and has(a, (255, 255, 255)) > 20000, 'it shows its own first page, laid out by the engine')
+    check(go(q, '10.0.2.2:4437/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')
+    a = shown(q, 'browser-2-page', GREEN)
+    check(has(a, GREEN) > 50000 and '/' in seen, 'the page is laid out and drawn: its green box fills the window\'s width')
+    q.press('spc', settle=6)
+    b = shot(q, 'browser-3-scrolled')
+    check(has(b, GREEN) < has(a, GREEN) // 4, 'the space bar moves down the page')
+    check(go(q, '10.0.2.2:4437/go') and '/go' in seen, 'a site that sends the reader on is asked')
+    a = shown(q, 'browser-4-sent-on', BLUE)
+    check(has(a, BLUE) > 50000 and seen[-1] == '/two.html', 'and followed to where it points')
+    check(go(q, 'https://10.0.2.2:4437/three'), 'a page that comes in chunks is fetched')
+    a = shown(q, 'browser-5-chunks', ROSE)
+    check(has(a, ROSE) > 50000, 'and made whole')
+    n = q.count('P0'); q.key('backspace')
+    check(until(q, 'P0', n + 1, 60), 'Backspace asks for the page before')
+    a = shown(q, 'browser-6-back', BLUE)
+    check(has(a, BLUE) > 50000, 'which is shown again')
+    check(go(q, '10.0.2.2:4438/', 'P3'), 'a site whose certificate no root vouches for is refused')
+    time.sleep(10); a = shot(q, 'browser-7-refused')
+    check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')
+    check(go(q, 'http://10.0.2.2:4437/') and has(shown(q, 'browser-7b', GREEN), GREEN) > 50000, 'an http address is asked for as https')
+    check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
+    q.key('meta_l', 't'); time.sleep(3)
+    c = shot(q, 'browser-8a'); q.typ('uptime'); q.press('ret', settle=2); d = shot(q, 'browser-8b')
+    check(abs(c - d).sum() > 5000, 'the Terminal answers beside it')
+finally:
+    open('build/browser-boot.log', 'w').write(q.dbg()); q.close()
+print('\n%d failed' % len(fails) if fails else '\nthe browser works in the booted NeOS')
+sys.exit(1 if fails else 0)

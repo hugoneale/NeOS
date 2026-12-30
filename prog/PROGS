@@ -3,7 +3,7 @@
 # app      the app whose windows it fills (apps/sdk.p)
 # rights   what it may ask of the desktop, with commas, or - for none: fr read the user's files, fw change them, st change settings,
 #          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats,
-#          px show a picture, ab it is an agent's process
+#          px show a picture, ab it is an agent's process, nw ask the network thread for pages over HTTPS
 # folder   the part of the user's files the file rights hold for (- none)
 # tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
 # A line with - for app and sources is a program without a window, in core P-Type: prog/<name>.p alone (the agents' process).
@@ -19,4 +19,5 @@ taskmgr   A_TASK  fr,sy,ag     /   6   apps/settings.p apps/taskmgr.p
 viewer    A_IMG   fr,fw,px     /   0   apps/files.p apps/pic.p apps/viewer.p
 studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac     -   15  apps/settings.p
+browser   A_BROWSER nw          -   2   apps/webgen.p apps/webdom.p apps/webcss.p apps/weblay.p apps/webdraw.p apps/web.p
 agent - ab - 0 -

@@ -76,3 +76,9 @@ ag_me           ud_ag_me          ab     p                  -> i
 ag_step         ud_ag_step        ab     p i<3              -> i
 ag_tool         ud_ag_tool        ab     p i i i            -> i
 ag_end          ud_ag_end         ab     p i                -> i
+# the browser: one page at a time over HTTPS, fetched by the network thread, which checks the certificate (boot/web.p). The
+# address must start with https:// ; the answer is read in parts, headers first
+web_ask         ud_web_ask        nw     p s                -> i
+web_state       ud_web_state      nw     p                  -> i
+web_size        ud_web_size       nw     p                  -> i
+web_part        ud_web_part       nw     p i o              -> i
