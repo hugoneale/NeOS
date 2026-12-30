@@ -14,14 +14,20 @@ const SS_WHICH 6
 ; the recovery key: 0 nothing, 1 it is on the page (RKS), 2 asked for one, 3 asked to remove it
 const SS_RK 7
 ; the new key, from when the host made it until the owner has written it down
+; the online AI service (ai/bridge.p): a key or a model's name while it is typed, and how long each is
+const SS_BK 8
+const SS_BM 9
+static SBK 256
+static SBM 64
 static RKS 40
 static SPW 128
 static STMP 64
 
 fn set_init win:i64
-  for k 0 8
+  for k 0 10
     as_set(win, k, 0)
   end
+  set_bwipe(win)
   rk_hide(win)
 endfn
 
@@ -171,6 +177,11 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 72
     set_flip(S_CLOCK24)
   end
+  if hit >= 62
+    if hit <= 65
+      set_bclick(win, hit)
+    end
+  end
   if hit >= 81
     if hit <= 83
       as_set(win, SS_FIELD, hit - 80)
@@ -231,6 +242,10 @@ fn set_key win:i64 c:i64 mods:i64
   if f == 0
     ret
   end
+  if f >= 4
+    set_bkey(win, f, c, mods)
+    ret
+  end
   if as_get(win, SS_SEC) == 3
     ; the password that confirms erasing the drive
     if c == 13
@@ -272,6 +287,162 @@ fn set_key win:i64 c:i64 mods:i64
   s = slice b _so 40
   nl = as_get(win, SS_L1 + f - 1)
   as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
+endfn
+
+; ---------------------------------------------------------------- the online AI service (Network)
+; what is typed is gone
+fn set_bwipe win:i64
+  b = static SBK
+  for i 0 256
+    b[i] = 0
+  end
+  m = static SBM
+  for i 0 64
+    m[i] = 0
+  end
+  as_set(win, SS_BK, 0)
+  as_set(win, SS_BM, 0)
+endfn
+
+; 62 the next service (Off, Claude, OpenAI, Google Gemini), 63 the key's field, 64 the key is removed, 65 the model's field
+fn set_bclick win:i64 hit:i64
+  as_set(win, SS_MSG, 0)
+  if hit == 62
+    bridge_service_set((bridge_service() + 1) % 4)
+    set_bwipe(win)
+    as_set(win, SS_FIELD, 0)
+  end
+  if hit == 63
+    as_set(win, SS_FIELD, 4)
+  end
+  if hit == 64
+    b = static SBK
+    e = slice b 0 0
+    bridge_key_set(bridge_service(), e)
+    set_bwipe(win)
+  end
+  if hit == 65
+    as_set(win, SS_FIELD, 5)
+  end
+endfn
+
+; a key (field 4) or a model's name (field 5) is typed or pasted; Enter hands it to the bridge and wipes it here
+fn set_bkey win:i64 f:i64 c:i64 mods:i64
+  sv = bridge_service()
+  if c == 13
+    ok = 0
+    if f == 4
+      b = static SBK
+      n = as_get(win, SS_BK)
+      v = slice b 0 n
+      if n > 0
+        ok = bridge_key_set(sv, v)
+      end
+    else
+      m = static SBM
+      n2 = as_get(win, SS_BM)
+      v2 = slice m 0 n2
+      ok = bridge_model_set(sv, v2)
+    end
+    set_bwipe(win)
+    as_set(win, SS_FIELD, 0)
+    set_say(win, AT_ST_BR_BAD)
+    if ok != 0
+      set_say(win, AT_ST_BR_SAVED)
+    end
+    ret
+  end
+  if c == 9
+    as_set(win, SS_FIELD, 9 - f)
+    ret
+  end
+  if mods == 4
+    if c == 118
+      cb = static CLIP
+      for i 0 clip_len()
+        set_btype(win, f, cb[i])
+      end
+    end
+    ret
+  end
+  set_btype(win, f, c)
+endfn
+
+fn set_btype win:i64 f:i64 c:i64
+  if f == 4
+    b = static SBK
+    s = slice b 0 250
+    as_set(win, SS_BK, uw_edit(s, as_get(win, SS_BK), 250, c))
+  else
+    m = static SBM
+    s2 = slice m 0 60
+    as_set(win, SS_BM, uw_edit(s2, as_get(win, SS_BM), 60, c))
+  end
+endfn
+
+; the group on the Network page: the service, and for a chosen one its key and its model
+fn set_bridge win:i64 cx:i64 ry:i64 cw:i64
+  ink = th_ink()
+  mut = th_muted()
+  rx = cx + cw - 20
+  sv = bridge_service()
+  has = bridge_key_len(sv)
+  rows = 1
+  if sv != 0
+    rows = 3
+  end
+  grp(cx, ry, cw, rows * ROWH)
+  d = AT_ST_BR_OFF_D
+  if sv != 0
+    d = AT_ST_BR_NOKEY_D
+    if has != 0
+      d = AT_ST_BR_ON_D
+    end
+  end
+  grow(cx, ry, cw, AT_ST_BR, 1 << 32 | d)
+  btn(62, rx - 170, ry + 14, 170, AT_ST_BR0 + sv)
+  if sv == 0
+    ret
+  end
+  ry += ROWH
+  d = AT_ST_BR_KEY_NO
+  if has != 0
+    d = AT_ST_BR_KEY_YES
+  end
+  if as_get(win, SS_MSG) > 0
+    d = as_get(win, SS_MSG) - 1
+  end
+  grow(cx, ry, cw, AT_ST_BR_KEY, d)
+  dots = static STMP
+  pl = imin(as_get(win, SS_BK), 22)
+  for q 0 pl
+    dots[q] = 137
+  end
+  ds = slice dots 0 pl
+  fw = 240
+  if has == 0
+    fw = 340
+  end
+  tfield(rx - 340, ry + 14, fw, ds, sel_flag(as_get(win, SS_FIELD), 4))
+  hit(63, rx - 340, ry + 14, fw, 36)
+  if has != 0
+    btn(64, rx - 90, ry + 14, 90, AT_ST_BR_REMOVE)
+  end
+  ry += ROWH
+  grow(cx, ry, cw, AT_ST_BR_MODEL, AT_ST_BR_MODEL_D)
+  if as_get(win, SS_FIELD) == 5
+    m = static SBM
+    n = as_get(win, SS_BM)
+    ms = slice m 0 n
+    tfield(rx - 340, ry + 14, 340, ms, 1)
+  else
+    nm = static STMP
+    ns = slice nm 0 64
+    n2 = bridge_model(sv, ns)
+    ms2 = slice nm 0 n2
+    tfield(rx - 340, ry + 14, 340, ms2, 0)
+  end
+  hit(65, rx - 340, ry + 14, 340, 36)
 endfn
 
 ; ---------------------------------------------------------------- the account and the drive
@@ -718,6 +889,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     sval(cx, ry + ROWH, cw, AT_ST_NONE, th_muted())
     grow(cx, ry + 2 * ROWH, cw, AT_ST_BT, AT_ST_BT_D)
     sval(cx, ry + 2 * ROWH, cw, AT_ST_NONE, th_muted())
+    set_bridge(win, cx, ry + 3 * ROWH + 20, cw)
   end
   if sec == 3
     set_privacy(win, cx, ry, cw)

@@ -21,6 +21,7 @@ prog.p
 tasks.p
 engram.p
 agentstore.p
+bridgestore.p
 habits.p
 contracts.p
 traces.p

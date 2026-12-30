@@ -231,3 +231,44 @@ endfn
 fn xf_result -> i64
   ret -2
 endfn
+; the bridge to an online AI service (ai/bridge.p) is not in a build without the agents
+fn bridge_service -> i64
+  ret 0
+endfn
+fn bridge_service_set s:i64
+endfn
+fn bridge_key_len s:i64 -> i64
+  ret 0
+endfn
+fn bridge_key_set s:i64 key:buf -> i64
+  ret 0
+endfn
+fn bridge_model s:i64 dst:buf -> i64
+  ret 0
+endfn
+fn bridge_model_set s:i64 name:buf -> i64
+  ret 0
+endfn
+fn bridge_state -> i64
+  ret 0
+endfn
+fn bridge_text_len -> i64
+  ret 0
+endfn
+fn bridge_text dst:buf max:i64 off:i64 -> i64
+  ret 0
+endfn
+fn bridge_host s:i64 dst:buf -> i64
+  ret 0
+endfn
+fn bridge_decide yes:i64
+endfn
+fn bridge_pack dst:buf -> i64
+  ret 0
+endfn
+fn bridge_unpack src:buf -> i64
+  ret 0
+endfn
+fn bridge_dirty -> i64
+  ret 0
+endfn

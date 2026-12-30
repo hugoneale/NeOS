@@ -1231,3 +1231,23 @@ CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agent
 CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
+BRS_FILE|bridge.bin
+ST_BR|Online AI service
+ST_BR_OFF_D|Off. Nothing an agent writes leaves this computer.
+ST_BR_NOKEY_D|Off until you add your own key for this service.
+ST_BR_ON_D|On. NeOS shows you every message and sends it only when you allow it.
+ST_BR0|Off
+ST_BR1|Claude
+ST_BR2|OpenAI
+ST_BR3|Google Gemini
+ST_BR_KEY|Your key
+ST_BR_KEY_NO|None yet. Type or paste it here and press Enter.
+ST_BR_KEY_YES|Kept on the sealed drive. It goes to this service and nowhere else.
+ST_BR_REMOVE|Remove
+ST_BR_MODEL|Model
+ST_BR_MODEL_D|The service's own name for it. Type another and press Enter.
+ST_BR_SAVED|Saved on the sealed drive.
+ST_BR_BAD|Not taken: a key or a model's name has no spaces and is not that long.
+CI_BR_ASK|An agent asks to send this message to
+CI_BR_MORE|More
+CI_BR_PAGE|Read to the end to allow it.

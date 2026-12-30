@@ -27,6 +27,7 @@ fn agx_start
   end
   st64 u 0 1
   call ag_init
+  call bridge_init
   call aq_klog_clear
   t = call klog_total
   st64 u 1 0
@@ -966,6 +967,33 @@ fn agc_marks -> i64
   ret w
 endfn
 
+; a `say` step waits for the online AI service (ai/bridge.p; bst its state). An answer: its words join the report as a
+; model's. Refused by the user, or failed: the step is passed over, and the report says which
+fn agc_online bst:i64
+  if ult bst 4
+    ret
+  end
+  x = static AGX
+  t = slice x 0 1024
+  n = 0
+  if eq bst 4
+    n = call bridge_take t 1000
+  end
+  call bridge_note
+  if eq n 0
+    call ac_say_none
+    call agc_mark 110
+  else
+    t = slice x 0 n
+    tin = call bridge_tokens 0
+    tout = call bridge_tokens 1
+    ms = call bridge_ms
+    call ac_say_done t tin tout ms
+    call agc_mark 97
+  end
+  call bridge_clear
+endfn
+
 fn agc_pump
   u = static AGU
   st = call ac_state
@@ -977,6 +1005,11 @@ fn agc_pump
     call agc_mark w
   end
   if eq st ACT_MODEL
+    bst = call bridge_state
+    if ne bst 0
+      call agc_online bst
+      ret
+    end
     d = call aglm_say_poll
     if ne d 0
       t = slice x 0 1024
@@ -989,6 +1022,8 @@ fn agc_pump
     end
     ret
   end
+  ; no step waits for words: a message for the online service that still waits is withdrawn
+  call bridge_drop
   if ne st ACT_RUN
     ret
   end
@@ -1012,7 +1047,14 @@ fn agc_pump
     t = slice x 0 n
     ok = call aglm_say_begin id t
     if eq ok 0
-      call ac_say_none
+      ; no model of NeOS's own took it. With the bridge on, the words are put before the user as a message for the online
+      ; service (ai/bridge.p): it waits for their Allow, and the step waits with it
+      ok = call bridge_offer id t
+      if eq ok 0
+        call ac_say_none
+      else
+        call agc_mark 115
+      end
     end
     ret
   end
