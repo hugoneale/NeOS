@@ -16,6 +16,9 @@ const GM_CHESS 4
 const GM_MINES 5
 const GM_MAHJONG 6
 const GM_GAMES 7
+; Minesweeper keeps a file for each size of field: the small one is GM_MINES
+const GM_MINES_M 8
+const GM_MINES_L 9
 ; what a score file holds, one number a line
 const GM_PLAYED 0
 const GM_WON 1
@@ -411,6 +414,14 @@ fn gm_name g:i64 p:buf -> i64
   end
   if g == GM_MAHJONG
     p.u64[0] = 0x676e6f6a68616d
+    n = 7
+  end
+  if g == GM_MINES_M
+    p.u64[0] = 0x363173656e696d
+    n = 7
+  end
+  if g == GM_MINES_L
+    p.u64[0] = 0x303373656e696d
     n = 7
   end
   ret n
