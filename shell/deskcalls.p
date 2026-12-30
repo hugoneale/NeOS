@@ -732,6 +732,7 @@ fn ud_web_ask pid:i64 s:buf -> i64
   q.u64[2] = n
   q.u64[3] = 0
   q.u64[4] = 0
+  q.u64[5] = 0
   q.u64[0] = 1
   ret 1
 endfn
@@ -799,5 +800,181 @@ fn ud_web_first pid:i64 o:buf -> i64
     o[i] = d[8 + i]
   end
   d.u64[0] = 0
+  ret n
+endfn
+
+; ---------------------------------------------------------------- a file from the web into Downloads
+; The browser has no folder. What it asks for is that the answer it was just given is kept: the desktop writes it, into
+; Downloads and nowhere else, under a name of its own making, never over a file that is there, and once for each key or
+; click the person gave that window: a page that took the program over could not fill the drive by itself.
+; UDPR: the program whose window the last key or click went to, 0 once that press has been used
+static UDPR 8
+
+; a key (2) or a click (3) went to program pid
+fn ud_pressed pid:i64 k:i64
+  if k == 2
+    u = static UDPR
+    u.u64[0] = pid
+  end
+  if k == 3
+    v = static UDPR
+    v.u64[0] = pid
+  end
+endfn
+
+; n bytes of the answer from off on belong to the file: they join what was gathered before them (a body sent in chunks has
+; other bytes in between). Only ever towards the front, so nothing outside the answer is touched
+fn ud_web_keep pid:i64 off:i64 n:i64 -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] != 10
+    ret 0
+  end
+  size = imin(q.u64[4], WPB_MAX)
+  to = q.u64[5]
+  if off < to
+    ret 0
+  end
+  if off > size
+    ret 0
+  end
+  if n < 0
+    ret 0
+  end
+  if n > size - off
+    ret 0
+  end
+  b = static WPB
+  for i 0 n
+    b[to + i] = b[off + i]
+  end
+  q.u64[5] = to + n
+  ret 1
+endfn
+
+; the name a file is saved under, into UDN: letters, digits and . - _ stay, anything else becomes _, no dot in front, 26
+; bytes at most with the ending kept, and before the ending -2, -3 ... for the k-th try. Returns its length
+static UDN 64
+fn ud_down_name s:buf k:i64 -> i64
+  d = static UDN
+  n = imin(len(s), 200)
+  dot = n
+  for i 1 n
+    if s[i] == 46
+      dot = i
+    end
+  end
+  if n - dot > 8
+    dot = n
+  end
+  m = imin(dot, 26 - (n - dot))
+  w = 0
+  for i 0 m
+    d[w] = ud_down_c(s[i])
+    w += 1
+  end
+  if w == 0
+    d[0] = 95
+    w = 1
+  end
+  if d[0] == 46
+    d[0] = 95
+  end
+  if k > 1
+    d[w] = 45
+    w += 1
+    if k > 9
+      d[w] = 48 + k / 10
+      w += 1
+    end
+    d[w] = 48 + k % 10
+    w += 1
+  end
+  for i dot n
+    d[w] = ud_down_c(s[i])
+    w += 1
+  end
+  ret w
+endfn
+
+fn ud_down_c c:i64 -> i64
+  r = 95
+  if c >= 48
+    if c <= 57
+      r = c
+    end
+  end
+  if c >= 65
+    if c <= 90
+      r = c
+    end
+  end
+  if c >= 97
+    if c <= 122
+      r = c
+    end
+  end
+  if c == 45
+    r = c
+  end
+  if c == 46
+    r = c
+  end
+  ret r
+endfn
+
+; what was gathered becomes a file in Downloads, named after s. Its name goes to o; returns the name's length, 0 when it was
+; not saved
+fn ud_web_save pid:i64 s:buf o:buf -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] != 10
+    ret 0
+  end
+  u = static UDPR
+  if u.u64[0] != pid
+    ret 0
+  end
+  u.u64[0] = 0
+  pn = atext(AT_P_DOWN)
+  pb = static ATB
+  ps = slice pb 0 pn
+  dir = afs_resolve(1, ps)
+  if dir == 0
+    ret 0
+  end
+  d = static UDN
+  k = 1
+  id = 0
+  n = 0
+  while k < 100
+    n = ud_down_name(s, k)
+    nm = slice d 0 n
+    if vfs_find(dir, nm) == 0
+      id = vfs_make(dir, nm, 1)
+      break
+    end
+    k += 1
+  end
+  if id == 0
+    ret 0
+  end
+  m = q.u64[5]
+  b = static WPB
+  if afs_put(id, b, m) == 0
+    ; no room on the drive: no empty file is left behind
+    x = vfs_remove(id)
+    ret 0
+  end
+  if n > len(o)
+    n = len(o)
+  end
+  for i 0 n
+    o[i] = d[i]
+  end
   ret n
 endfn

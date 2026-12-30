@@ -17,8 +17,15 @@ into other windows, because a page is written by strangers.
 
 ## Keys
 
-Ctrl+L goes to the address bar, Enter asks for the page. Space moves a screen down, Shift+Space a screen up, the arrows a little,
+Ctrl+L goes to the address bar; what is typed takes the place of the address there. Enter asks for the page. Space moves a screen down, Shift+Space a screen up, the arrows a little,
 Home to the top. Backspace goes to the page before. Ctrl+R asks again. A click on a link follows it; a click on a field gives it the keys.
+
+## Files
+
+What cannot be shown as a page, and what a site marks as an attachment, is offered with its name and size; the button or Ctrl+S saves
+it in Downloads. Ctrl+S on a page saves the page. A picture opened by its own address is shown. The Browser still has no folder: the
+desktop writes the file, only into Downloads, never over one that is there (the second is called `name-2`), and once for each key or
+click given to the Browser's window. A file may be 8 MiB; one that arrived only in part is not saved.
 
 ## From the app drawer
 
@@ -49,6 +56,6 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
 - **Forms:** a line can be typed into a field (100 signs, up to 16 fields a page) and the form sent with Enter or its button,
   as a question in the address (GET). A form that sends its fields in the body (POST) is not sent, so no sign-ins. Tick
   boxes, lists to choose from and large text fields are drawn and cannot be changed.
-- **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cookies, no cache, no sign-ins, no downloads, no tabs.
+- **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cookies, no cache, no sign-ins, no tabs.
 - **Mouse wheel**, and a scroll bar to drag. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
-- A page with its headers may be 2 MiB at most; a longer one is cut there.
+- A page with its headers may be 3 MiB at most; a longer one is cut there.

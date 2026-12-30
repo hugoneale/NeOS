@@ -113,10 +113,11 @@ endfn
 ; https only, the certificate checked, one GET without a body. The whole answer, headers and all, stays in WPB for the program
 ; to read; nothing of it is looked at here. One page at a time.
 ; WPQ words: 0 state (0 free, 1 asked, 2 being fetched, 10 + what came of it as above), 1 the program that asked, 2 the
-; address's length, 3 the HTTP status, 4 bytes of answer; the address from byte 512
-const WPB_MAX 2097152
+; address's length, 3 the HTTP status, 4 bytes of answer, 5 bytes of a file to save gathered at the start of WPB
+; (shell/deskcalls.p, ud_web_keep); the address from byte 512
+const WPB_MAX 8388608
 static WPQ 4096
-static WPB 2097152
+static WPB 8388608
 
 fn webp_round !hw
   q = static WPQ

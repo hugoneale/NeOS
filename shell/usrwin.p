@@ -415,6 +415,7 @@ fn uw_window w:i64 !hw
     ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
     sm = static UWS
     st64 sm 3 1
+    call ud_pressed pid k
   end
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG

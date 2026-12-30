@@ -31,11 +31,23 @@ const B_PEND 18
 const B_SEP 19
 const B_POLL 20
 const B_VW 21
+; a file to save: how many bytes, the length of its name, how it stands (0 can be saved, 1 saved, 2 could not be, 3 only a
+; part arrived), and 1 while the next answer is to be saved whatever it is (Ctrl+S)
+const B_KLEN 22
+const B_FLEN 23
+const B_KEPT 24
+const B_WANT 25
+; 1 from when the address bar is given the keys until the first one: what is typed then takes the place of the address
+const B_FRESH 26
+; the most an answer can hold (boot/web.p, WPB_MAX)
+const BR_ANSMAX 8388608
+static BRF 256
 ; B_STATE
 const BS_START 0
 const BS_LOADING 1
 const BS_PAGE 2
 const BS_ERROR 3
+const BS_OFFER 4
 const BR_HMAX 32
 static BR 256
 ; the address of the page shown, the one being typed, the one being fetched, a scratch for a link's own words and for the
@@ -470,6 +482,7 @@ fn br_go n:i64 hist:i64
   end
   bg_set(B_QLEN, n)
   bg_set(B_REDIR, 0)
+  bg_set(B_WANT, 0)
   nh = 0
   if hist == 0
     nh = 1
@@ -496,8 +509,36 @@ fn br_start
   bg_set(B_FRAG, 0)
 endfn
 
+; the page last shown, asked for again; keep 1: to be saved, not shown
+fn br_again keep:i64
+  n = bg(B_ULEN)
+  if n == 0
+    br_start()
+    ret
+  end
+  u = static BRU
+  o = static BRO
+  for i 0 n
+    o[i] = u[i]
+  end
+  br_go(n, 0)
+  bg_set(B_WANT, keep)
+endfn
+
 ; a step through the pages seen: -1 back, 1 forward
 fn br_step d:i64
+  ; from a screen that is no page (an error, a file) back means the page one came from
+  if d < 0
+    st = bg(B_STATE)
+    if st == BS_ERROR
+      br_again(0)
+      ret
+    end
+    if st == BS_OFFER
+      br_again(0)
+      ret
+    end
+  end
   pos = bg(B_HPOS) + d
   if pos >= bg(B_HN)
     ret
@@ -770,6 +811,312 @@ fn br_dechunk s:buf -> i64
 endfn
 
 ; the network thread has an answer: read it, follow it on, or show it
+; the whole number in the answer's bytes a to z, -1 when there is none
+fn br_dec a:i64 z:i64 -> i64
+  v = 0
+  if a >= z
+    ret 0 - 1
+  end
+  for i a z
+    c = sb(i)
+    if c < 48
+      ret 0 - 1
+    end
+    if c > 57
+      ret 0 - 1
+    end
+    if v < 1000000000000
+      v = v * 10 + c - 48
+    end
+  end
+  ret v
+endfn
+
+; <img src="the address just fetched"> into WSRC; returns its length
+fn br_pic_page -> i64
+  d = static WSRC
+  q = static BRQ
+  n = bg(B_QLEN)
+  ; <img src="
+  d.u64[0] = 0x63727320676d693c
+  d[8] = 61
+  d[9] = 34
+  w = 10
+  for i 0 n
+    c = q[i]
+    if c != 34
+      d[w] = c
+      w += 1
+    end
+  end
+  d[w] = 34
+  d[w + 1] = 62
+  ret w + 2
+endfn
+
+; a name for the file into BRF: what the site calls it (filename= in the bytes d0, dn of its answer), or the last part of
+; its address
+fn br_file_name d0:i64 dn:i64 page:i64
+  f = static BRF
+  w = 0
+  at = 0 - 1
+  i = 0
+  while i + 9 <= dn
+    if br_has(d0 + i, 8, 0x656d616e656c6966, 8) != 0
+      if sb(d0 + i + 8) == 61
+        at = d0 + i + 9
+        break
+      end
+    end
+    i += 1
+  end
+  if at >= 0
+    e = d0 + dn
+    if sb(at) == 34
+      at += 1
+    end
+    while at < e
+      c = sb(at)
+      if c == 34
+        break
+      end
+      if c == 59
+        break
+      end
+      if w < 200
+        f[w] = c
+        w += 1
+      end
+      at += 1
+    end
+  else
+    q = static BRQ
+    n = bg(B_QLEN)
+    k = 8
+    s = 0
+    while k < n
+      c = q[k]
+      if c == 63
+        break
+      end
+      if c == 35
+        break
+      end
+      if c == 47
+        s = 1
+        w = 0
+      else
+        if s != 0
+          if w < 200
+            f[w] = c
+            w += 1
+          end
+        end
+      end
+      k += 1
+    end
+  end
+  dots = 0
+  for j 0 w
+    if f[j] == 46
+      dots += 1
+    end
+    if f[j] < 33
+      f[j] = 95
+    end
+    if f[j] > 126
+      f[j] = 95
+    end
+  end
+  if w == 0
+    f.u32[0] = 0x65676170
+    w = 4
+  end
+  if page == 1
+    if dots == 0
+      ; .html
+      f[w] = 46
+      f[w + 1] = 104
+      f[w + 2] = 116
+      f[w + 3] = 109
+      f[w + 4] = 108
+      w += 5
+    end
+  end
+  bg_set(B_FLEN, w)
+endfn
+
+; the chunks of the body that starts at r in the answer of sz bytes, each kept; returns how many bytes, -1 when the last one
+; never came
+fn br_keep_chunks r:i64 sz:i64 -> i64
+  t = static BRT
+  total = 0
+  loop
+    o = slice t 0 64
+    got = page_part(r, o)
+    if got < 3
+      ret 0 - 1
+    end
+    size = 0
+    k = 0
+    while k < got
+      v = w_hexv(t[k])
+      if v < 0
+        break
+      end
+      if size < 0x10000000
+        size = size * 16 + v
+      end
+      k += 1
+    end
+    if k == 0
+      ret 0 - 1
+    end
+    while k < got
+      if t[k] == 10
+        break
+      end
+      k += 1
+    end
+    if k >= got
+      ret 0 - 1
+    end
+    if size == 0
+      ret total
+    end
+    r += k + 1
+    if r + size > sz
+      ret 0 - 1
+    end
+    if page_keep(r, size) == 0
+      ret 0 - 1
+    end
+    total += size
+    ; the line end after the chunk
+    r += size + 2
+  end
+  ret 0 - 1
+endfn
+
+; the answer is a file: it is offered, not shown. hc: where its body starts << 32 | 1 when it came in chunks
+fn br_offer hc:i64 d0:i64 dn:i64 kind:i64
+  br_file_name(d0, dn, kind)
+  b0 = hc >> 32
+  sz = page_size()
+  want = bg(B_KLEN)
+  n = 0 - 1
+  if hc & 1 != 0
+    n = br_keep_chunks(b0, sz)
+  else
+    if page_keep(b0, sz - b0) != 0
+      n = sz - b0
+    end
+    if want > n
+      n = 0 - 1
+    end
+    if want < 0
+      if sz >= BR_ANSMAX
+        n = 0 - 1
+      end
+    end
+  end
+  bg_set(B_KEPT, 0)
+  if n < 0
+    bg_set(B_KEPT, 3)
+    n = 0
+  end
+  bg_set(B_KLEN, n)
+  bg_set(B_STATE, BS_OFFER)
+endfn
+
+; the person pressed Save
+fn br_save
+  if bg(B_KEPT) != 0
+    if bg(B_KEPT) != 2
+      ret
+    end
+  end
+  f = static BRF
+  fl = bg(B_FLEN)
+  s = slice f 0 fl
+  t = static BRT
+  o = slice t 0 64
+  n = page_save(s, o)
+  if n < 1
+    bg_set(B_KEPT, 2)
+    ret
+  end
+  for i 0 n
+    f[i] = t[i]
+  end
+  bg_set(B_FLEN, n)
+  bg_set(B_KEPT, 1)
+endfn
+
+; how large the file is, in words, into BRT from byte 64; returns the length
+fn br_size_words -> i64
+  t = static BRT
+  v = bg(B_KLEN)
+  unit = 0
+  if v >= 10240
+    v = v / 1024
+    unit = 1
+  end
+  d = 1
+  while d * 10 <= v
+    d = d * 10
+  end
+  w = 64
+  while d > 0
+    t[w] = 48 + (v / d) % 10
+    w += 1
+    d = d / 10
+  end
+  t[w] = 32
+  w += 1
+  if unit != 0
+    t[w] = 75
+    t[w + 1] = 66
+    ret w + 2 - 64
+  end
+  t[w] = 98
+  t[w + 1] = 121
+  t[w + 2] = 116
+  t[w + 3] = 101
+  t[w + 4] = 115
+  ret w + 5 - 64
+endfn
+
+; the screen for a file: what it is called, how large, and the button
+fn br_offer_draw w:i64 top:i64
+  k = bg(B_KEPT)
+  head = AT_BR_FILE
+  if k == 1
+    head = AT_BR_SAVED
+  end
+  if k == 2
+    head = AT_BR_NOSAVE
+  end
+  if k == 3
+    head = AT_BR_CUT
+  end
+  dkc(F_ROWT, 0, w, top + 60, head, 0x101418)
+  f = static BRF
+  n = wmin(bg(B_FLEN), 60)
+  s = slice f 0 n
+  dsc(F_BODY, 0, top + 100, s, (w << 24) | 0x0b57d0)
+  if k == 3
+    ret
+  end
+  m = br_size_words()
+  t = static BRT
+  s2 = slice t 64 m
+  dsc(F_SMALL, 0, top + 128, s2, (w << 24) | 0x5f6368)
+  if k != 1
+    btn(8, w / 2 - 100, top + 164, 200, AT_BR_SAVE)
+  end
+endfn
+
 fn br_done code:i64
   if code != 0
     if code > 6
@@ -805,6 +1152,9 @@ fn br_done code:i64
   locn = 0
   kind = 1
   chunked = 0
+  disp0 = 0
+  dispn = 0
+  bg_set(B_KLEN, 0 - 1)
   ls = 0
   first = 1
   while ls < sz
@@ -845,6 +1195,13 @@ fn br_done code:i64
         loc0 = v0
         locn = ve - v0
       end
+      if h == HH_CONTENT_DISPOSITION
+        disp0 = v0
+        dispn = ve - v0
+      end
+      if h == HH_CONTENT_LENGTH
+        bg_set(B_KLEN, br_dec(v0, ve))
+      end
       if h == HH_TRANSFER_ENCODING
         if br_has(v0, ve - v0, 0x6b6e756863, 5) != 0
           chunked = 1
@@ -863,6 +1220,11 @@ fn br_done code:i64
         end
         if br_has(v0, ve - v0, 0x6e6f736a, 4) != 0
           kind = 2
+        end
+        if kind == 0
+          if br_has(v0, ve - v0, 0x2f6567616d69, 6) != 0
+            kind = 3
+          end
         end
       end
     end
@@ -910,8 +1272,22 @@ fn br_done code:i64
       ret
     end
   end
+  ; "attachment" says the site means it to be saved; Ctrl+S says the person does
+  if br_has(disp0, dispn, 0x686361747461, 6) != 0
+    kind = 0
+  end
+  want = bg(B_WANT)
+  bg_set(B_WANT, 0)
+  if want != 0
+    br_offer((b0 << 32) | chunked, disp0, dispn, kind)
+    ret
+  end
   if kind == 0
-    br_fail(8)
+    if status != 200
+      br_fail(8)
+      ret
+    end
+    br_offer((b0 << 32) | chunked, disp0, dispn, kind)
     ret
   end
   n = sz - b0
@@ -921,6 +1297,10 @@ fn br_done code:i64
   if chunked != 0
     cs = slice src 0 n
     n = br_dechunk(cs)
+  end
+  if kind == 3
+    ; a picture by itself: a page with nothing but it, which asks for it again as any page does
+    n = br_pic_page()
   end
   if kind == 2
     wp_plain(n)
@@ -1602,10 +1982,15 @@ endfn
 
 ; what the app drawer was given for the web, if anything: it is taken as if typed into the address bar
 fn br_handed
-  e = static BRE
-  o = slice e 0 200
+  ; into a place of its own first: with nothing handed over, what comes back is not the drawer's
+  b = static BRT
+  o = slice b 0 200
   n = page_first(o)
   if n > 0
+    e = static BRE
+    for i 0 n
+      e[i] = b[i]
+    end
     bg_set(B_ELEN, n)
     br_typed()
   end
@@ -1675,8 +2060,20 @@ endfn
 
 fn web_key win:i64 c:i64 mods:i64
   if mods == 4
+    if c == 115
+      ; save: the file that is offered, or the page that is shown, asked for once more to have it as it came
+      if bg(B_STATE) == BS_OFFER
+        br_save()
+        ret
+      end
+      if bg(B_STATE) == BS_PAGE
+        br_again(1)
+      end
+      ret
+    end
     if c == 108
       bg_set(B_FOCUS, 1)
+      bg_set(B_FRESH, 1)
       ret
     end
     if c == 114
@@ -1759,6 +2156,10 @@ fn web_key win:i64 c:i64 mods:i64
     end
     if ok != 0
       e = static BRE
+      if bg(B_FRESH) != 0
+        bg_set(B_ELEN, 0)
+      end
+      bg_set(B_FRESH, 0)
       bg_set(B_ELEN, uw_edit(e, bg(B_ELEN), 2000, c))
     end
     ret
@@ -1788,6 +2189,9 @@ endfn
 fn web_click win:i64 h:i64 x:i64 y:i64
   top = TITLEH + BR_TOOL
   if h == 4
+    if bg(B_FOCUS) == 0
+      bg_set(B_FRESH, 1)
+    end
     bg_set(B_FOCUS, 1)
     ret
   end
@@ -1800,6 +2204,10 @@ fn web_click win:i64 h:i64 x:i64 y:i64
   end
   if h == 7
     br_send()
+  end
+  if h == 8
+    br_save()
+    ret
   end
   st = bg(B_STATE)
   shown = 0
@@ -1819,7 +2227,7 @@ fn web_click win:i64 h:i64 x:i64 y:i64
   if h == 1
     wg_set(G_FOCUSN, 0)
     py = y - top + bg(B_SY)
-    fd = wd_field_at(x, py)
+    fd = wd_field_at(x - 1, py)
     if fd != 0
       if wv_typed(fd) != 0
         wg_set(G_FOCUSN, fd)
@@ -1849,7 +2257,7 @@ fn web_click win:i64 h:i64 x:i64 y:i64
       end
       ret
     end
-    a = wd_link_at(x, py)
+    a = wd_link_at(x - 1, py)
     if a != 0
       br_link(a)
     end
@@ -1863,13 +2271,19 @@ fn web_draw win:i64 w:i64 h:i64
   bg_set(B_VH, vh)
   bg_set(B_VW, vw)
   st = bg(B_STATE)
-  if st == BS_ERROR
+  if st == BS_OFFER
+    rrect(0, top, w, vh, pk(0, 0xffffff, 256))
+    br_offer_draw(w, top)
+    st = BS_ERROR
+  end
+  if bg(B_STATE) == BS_ERROR
     rrect(0, top, w, vh, pk(0, 0xffffff, 256))
     dkc(F_ROWT, 0, w, top + 70, AT_BR_E1 + bg(B_ERR) - 1, 0x101418)
     if bg(B_QLEN) != 0
       btn(7, w / 2 - 70, top + 120, 140, AT_BR_AGAIN)
     end
-  else
+  end
+  if st != BS_ERROR
     if bg(B_LW) != vw
       web_layout(vw, vh)
       bg_set(B_LW, vw)
@@ -1891,7 +2305,8 @@ fn web_draw win:i64 w:i64 h:i64
       sy = 0
     end
     bg_set(B_SY, sy)
-    wd_paint(0, top, sy, vh)
+    ; one pixel in from the window's edge: the desktop leaves out text that starts on the edge itself
+    wd_paint(1, top, sy, vh)
     rrect(vw, top, w - vw, vh, pk(0, 0xf1f3f6, 256))
     if dh > vh
       th = wmax(vh * vh / dh, 28)

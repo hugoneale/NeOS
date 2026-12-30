@@ -118,7 +118,7 @@ first run: it names the step when the start fails.
   the page's text (tags, scripts and styles taken out, a body sent in chunks made whole). Only https: a plain http address is
   refused. This was the first way a person could reach the web from NeOS.
 - **In NeOS: the Browser.** A program outside the kernel with one right, to ask for pages ([BROWSER.md](BROWSER.md)). It asks the
-  desktop for an https address; the same network thread fetches it (`webp_round`, up to 2 MiB with headers) and the program reads
+  desktop for an https address; the same network thread fetches it (`webp_round`, up to 8 MiB with headers) and the program reads
   the answer, follows a site that sends it on, makes chunks whole, lays the page out and draws it. `tests/test_browser.py` runs it
   in the booted system against servers of its own: one whose certificate a test authority signed, and one nobody vouches for.
 - **Tests.** `tests/test_tls.py`: the hashes, ChaCha20-Poly1305, X25519 and Ed25519 against Python and OpenSSL, sessions with a pinned

@@ -176,6 +176,8 @@ nothing else stops.
 | 88 | `page_size()` | ask for pages |
 | 89 | `page_part(i, o)` | ask for pages |
 | 90 | `page_first(o)` | ask for pages |
+| 91 | `page_keep(i, i)` | ask for pages |
+| 92 | `page_save(s, o)` | ask for pages |
 
 ## The Browser
 
@@ -184,7 +186,9 @@ no other windows, no agents. A page is written by strangers, so the code that re
 user's. The program hands the desktop one address (`page_ask`); the desktop lets through an https address of visible ASCII and nothing
 else, the network thread fetches it with the certificate checked (`webp_round` in `boot/web.p`), and the program reads the answer in
 pieces (`page_state`, `page_size`, `page_part`). One request at a time. `page_first` hands it, once, what the person typed into the
-app drawer's web row. What the engine shows and what it leaves out is in
+app drawer's web row. A file from the web is saved by the desktop, not by the program: `page_keep` says which bytes of the
+answer belong to it, `page_save` writes them into Downloads as a new file, under a name the desktop cleans, once for each key or click
+the person gave the Browser's window. What the engine shows and what it leaves out is in
 [BROWSER.md](BROWSER.md).
 
 ## Messages between programs

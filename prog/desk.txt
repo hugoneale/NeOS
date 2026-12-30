@@ -109,3 +109,7 @@ page_size       ud_web_size       nw     p                  -> i
 page_part       ud_web_part       nw     p i o              -> i
 # what the person typed into the app drawer's web row, handed to the browser once
 page_first      ud_web_first      nw     p o                -> i
+# a file from the web: n bytes of the answer from off on belong to it; then save it in Downloads (shell/deskcalls.p says how
+# little that lets a program do)
+page_keep       ud_web_keep       nw     p i i              -> i
+page_save       ud_web_save       nw     p s o              -> i

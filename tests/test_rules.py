@@ -131,8 +131,8 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's four calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s five calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
-   sorted(r[0] for r in pagecalls) == ['page_ask', 'page_first', 'page_part', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
+ok(7, 'the browser\'s seven calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_ask', 'page_first', 'page_keep', 'page_part', 'page_save', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
    and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
@@ -140,7 +140,13 @@ ask = ask[:ask.index('endfn')]
 ok(7, 'its request is written in one place, which takes an https address of visible ASCII and nothing else, and fetched in one (%s)' % ', '.join(pagecell),
    pagecell == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bwebp_round\b') == ['boot/os.p', 'boot/web.p']
    and 'if s.u64[0] != 0x2f2f3a7370747468' in ask and 'if c < 33' in ask and 'if c > 126' in ask
-   and sum('WPQ' in l for l in dk) == 4 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 1)
+   and sum('q = static WPQ' in l for l in dk) == 6 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 3)
+# a file from the web: the desktop writes it, into Downloads only, under a name it cleans, never over another, once for each press
+sv = dk[dk.index('fn ud_web_save pid:i64 s:buf o:buf -> i64'):]; sv = sv[:sv.index('endfn')]
+ok(7, 'a file from the web is written by the desktop: into Downloads, as a new file, once for each key or click given to that window',
+   'pn = atext(AT_P_DOWN)' in sv and 'P_DOWN|/home/neo/Downloads' in src('apps/strings.txt') and 'if vfs_find(dir, nm) == 0' in sv
+   and sv.index('if u.u64[0] != pid') < sv.index('u.u64[0] = 0') < sv.index('dir = afs_resolve(1, ps)')
+   and users(r'\bud_pressed\b') == ['shell/deskcalls.p', 'shell/usrwin.p'] and users(r'\bUDPR\b') == ['shell/deskcalls.p'])
 # what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
 handed = [l.strip() for l in src('shell/desk.p').split('\n')]
 dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]

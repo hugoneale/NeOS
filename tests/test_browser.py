@@ -6,7 +6,7 @@ certificate no root vouches for is refused and the window says so; the desktop g
 
 The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
 real authority signs for a server on this machine. No other image carries it.
-Run: tests/test_browser.py   (about 12 minutes; QEMU, openssl, numpy and Pillow needed)"""
+Run: tests/test_browser.py [part ...]   (two parts side by side, about 7 minutes; QEMU, openssl, numpy and Pillow needed)"""
 import http.server, os, ssl, subprocess, sys, tempfile, threading, time
 import numpy as np
 from PIL import Image
@@ -14,17 +14,32 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
 USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-tmp = tempfile.mkdtemp()
-def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
-# an authority of the test's own, a server certificate it signed, and one nobody signed
-ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=NeOS browser test authority',
-        '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign', '-keyout', 'ca.key', '-out', 'ca.pem')
-ssl_run('req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=10.0.2.2', '-keyout', 'k.pem', '-out', 'c.csr')
-open(tmp + '/ext', 'w').write('subjectAltName=DNS:10.0.2.2\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
-ssl_run('x509', '-req', '-in', 'c.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '2', '-extfile', 'ext', '-out', 'c.pem')
-ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=10.0.2.2',
-        '-addext', 'subjectAltName=DNS:10.0.2.2', '-keyout', 'bad.key', '-out', 'bad.pem')
-subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, NEOS_TEST_ROOT=tmp + '/ca.pem'))
+# The parts are apart: each boots its own machine and has servers of its own, so they run side by side (two processors each)
+PARTS = 2
+if len(sys.argv) < 3:
+    tmp = tempfile.mkdtemp()
+    def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
+    # an authority of the test's own, a server certificate it signed, and one nobody signed
+    ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=NeOS browser test authority',
+            '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign', '-keyout', 'ca.key', '-out', 'ca.pem')
+    ssl_run('req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=10.0.2.2', '-keyout', 'k.pem', '-out', 'c.csr')
+    open(tmp + '/ext', 'w').write('subjectAltName=DNS:10.0.2.2\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
+    ssl_run('x509', '-req', '-in', 'c.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '2', '-extfile', 'ext', '-out', 'c.pem')
+    ssl_run('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=10.0.2.2',
+            '-addext', 'subjectAltName=DNS:10.0.2.2', '-keyout', 'bad.key', '-out', 'bad.pem')
+    subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, NEOS_TEST_ROOT=tmp + '/ca.pem'))
+    want = [int(a) for a in sys.argv[1:]] or list(range(1, PARTS + 1))
+    side = max(1, (os.cpu_count() or 2) // 2)
+    bad = 0
+    for i in range(0, len(want), side):
+        run = [(n, subprocess.Popen([sys.executable, os.path.abspath('tests/test_browser.py'), str(n), tmp], stdout=open('build/browser-part-%d.log' % n, 'w'), stderr=subprocess.STDOUT)) for n in want[i:i + side]]
+        for n, r in run:
+            r.wait(); print('part %d\n%s' % (n, open('build/browser-part-%d.log' % n).read()), flush=True); bad += r.returncode != 0
+    print('%d part(s) failed' % bad if bad else 'the browser works in the booted NeOS')
+    sys.exit(1 if bad else 0)
+PART, tmp = int(sys.argv[1]), sys.argv[2]
+PORT = 4427 + 10 * PART
+SITE, BAD = '10.0.2.2:%d' % PORT, '10.0.2.2:%d' % (PORT + 1)
 
 GREEN, BLUE, ROSE, AMBER, TEAL, VIOLET, LIME = (18, 171, 52), (20, 60, 200), (230, 30, 120), (224, 138, 0), (0, 128, 128), (128, 0, 200), (150, 220, 0)
 def block(rgb, words): return '<div style="background:#%02x%02x%02x;height:260px;color:white;padding:20px"><h1>%s</h1></div>' % (rgb + (words,))
@@ -44,7 +59,7 @@ seen = []
 import io
 def picture(rgb, size, kind):
     b = io.BytesIO(); Image.new('RGB', size, rgb).save(b, kind, quality=95); return b.getvalue()
-PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG')}
+PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG'), '/get/file': picture(AMBER, (300, 200), 'PNG')}
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -55,6 +70,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path in PICS:
             body = PICS[self.path]
             self.send_response(200); self.send_header('Content-Type', 'image/png' if self.path.endswith('png') else 'image/jpeg'); self.send_header('Connection', 'close')
+            if self.path == '/get/file':        # a file to be saved, sent in chunks
+                self.send_header('Content-Disposition', 'attachment; filename="My  picture.png"'); self.send_header('Transfer-Encoding', 'chunked'); self.end_headers()
+                for i in range(0, len(body), 100): self.wfile.write(b'%x\r\n' % len(body[i:i + 100]) + body[i:i + 100] + b'\r\n')
+                self.wfile.write(b'0\r\n\r\n'); self.close_connection = True; return
             self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); self.close_connection = True; return
         body = PAGES.get(self.path)
         if body is None:
@@ -73,17 +92,18 @@ def serve(port, cert, key):
     c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.minimum_version = ssl.TLSVersion.TLSv1_3; c.load_cert_chain(cert, key)
     s.socket = c.wrap_socket(s.socket, server_side=True)
     threading.Thread(target=s.serve_forever, daemon=True).start()
-serve(4437, tmp + '/c.pem', tmp + '/k.pem')
-serve(4438, tmp + '/bad.pem', tmp + '/bad.key')
+serve(PORT, tmp + '/c.pem', tmp + '/k.pem')
+serve(PORT + 1, tmp + '/bad.pem', tmp + '/bad.key')
 
-DISK = 'build/browser-test.img'
+DISK = 'build/browser-test-%d.img' % PART
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []
+T0 = time.time()
 PROGS = [l.split()[0] for l in open('prog/PROGS') if l.strip() and l[0] != '#']
 def started(q, name): return q.count('u1' + chr(97 + PROGS.index(name)))
 def check(ok, what):
-    print(('PASS ' if ok else 'FAIL ') + what, flush=True)
+    print(('PASS ' if ok else 'FAIL ') + what + '  [%d s]' % (time.time() - T0), flush=True)
     if not ok: fails.append(what)
 def shot(q, name):
     q.shot('build/%s.ppm' % name)
@@ -113,12 +133,10 @@ def go(q, addr, mark='P0', t=90):
     """type an address into the browser and wait for the network thread's word on the debug console ('P' and a digit)"""
     n = q.count(mark)
     q.key('ctrl', 'l'); time.sleep(0.6)
-    for _ in range(60): q.key('backspace')
-    time.sleep(0.5)
     q.typ(addr); q.press('ret')
     return until(q, mark, n + 1, t)
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB)
+q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB, mem='1024')     # the Image Viewer beside the Browser needs more than 512 MB
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     check(until(q, '~2', t=60) or '~3' in q.dbg(), 'the network has an address')
@@ -132,75 +150,93 @@ try:
     before = started(q, 'browser')
     q.typ('open browser'); q.press('ret', settle=6)
     check(started(q, 'browser') == before + 1, 'the browser runs as a program outside the kernel')
-    a = shot(q, 'browser-1-start')
+    a = shot(q, 'browser-1-start-%d' % PART)
     check(has(a, (27, 33, 48)) > 20000 and has(a, (255, 255, 255)) > 20000, 'it shows its own first page, laid out by the engine')
-    check(go(q, '10.0.2.2:4437/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')
-    a = shown(q, 'browser-2-page', GREEN)
-    check(has(a, GREEN) > 50000 and '/' in seen, 'the page is laid out and drawn: its green box fills the window\'s width')
-    q.press('spc', settle=6)
-    b = shot(q, 'browser-3-scrolled')
-    check(has(b, GREEN) < has(a, GREEN) // 4, 'the space bar moves down the page')
-    check(go(q, '10.0.2.2:4437/go') and '/go' in seen, 'a site that sends the reader on is asked')
-    a = shown(q, 'browser-4-sent-on', BLUE)
-    check(has(a, BLUE) > 50000 and seen[-1] == '/two.html', 'and followed to where it points')
-    check(go(q, 'https://10.0.2.2:4437/three'), 'a page that comes in chunks is fetched')
-    a = shown(q, 'browser-5-chunks', ROSE)
-    check(has(a, ROSE) > 50000, 'and made whole')
-    n = q.count('P0'); q.key('backspace')
-    check(until(q, 'P0', n + 1, 60), 'Backspace asks for the page before')
-    a = shown(q, 'browser-6-back', BLUE)
-    check(has(a, BLUE) > 50000, 'which is shown again')
-    n = q.count('P0')
-    check(go(q, '10.0.2.2:4437/styled.html') and until(q, 'P0', n + 2, 60), 'a page that names a style sheet in a file of its own: the sheet is fetched too')
-    a = shown(q, 'browser-6b-sheet', AMBER)
-    check(has(a, AMBER) > 50000 and '/look/s.css' in seen and '/look/print.css' not in seen, 'and the page takes its look from it (a sheet for print is left alone)')
-    check(go(q, '10.0.2.2:4437/ask.html'), 'a page with a form is fetched')
-    a = shown(q, 'browser-6c-form', TEAL)
-    if has(a, TEAL) > 20000:
-        x0, y0, x1, y1 = box(a, TEAL)
-        n = q.count('P0'); click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
-        b = shot(q, 'browser-6d-typed')
-        check(abs(a - b).sum() > 3000, 'a click on a field and what is typed shows in it')
-        q.press('ret')
-        check(until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1' in seen, 'Enter sends the form as a question in the address, each sign written as an address carries it')
-        check(has(shown(q, 'browser-6e-found', ROSE), ROSE) > 50000, 'and the answer is shown')
-        n = q.count('P0'); q.key('backspace'); until(q, 'P0', n + 1, 60)
-        a = shown(q, 'browser-6f-form', TEAL)
-        x0, y0, x1, y1 = box(a, TEAL)
-        click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
-        b = shot(q, 'browser-6g-typed')
-        # the button stands right of the field: the grey thing in the teal box
-        ys, xs = np.nonzero(abs(b[y0:y1, x0:x1] - np.array((233, 233, 237), dtype=np.int16)).sum(axis=2) < 12)
+    if PART == 1:
+        check(go(q, SITE + '/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')
+        a = shown(q, 'browser-2-page', GREEN)
+        check(has(a, GREEN) > 50000 and '/' in seen, 'the page is laid out and drawn: its green box fills the window\'s width')
+        q.press('spc', settle=6)
+        b = shot(q, 'browser-3-scrolled')
+        check(has(b, GREEN) < has(a, GREEN) // 4, 'the space bar moves down the page')
+        check(go(q, SITE + '/go') and '/go' in seen, 'a site that sends the reader on is asked')
+        a = shown(q, 'browser-4-sent-on', BLUE)
+        check(has(a, BLUE) > 50000 and seen[-1] == '/two.html', 'and followed to where it points')
+        check(go(q, 'https://' + SITE + '/three'), 'a page that comes in chunks is fetched')
+        a = shown(q, 'browser-5-chunks', ROSE)
+        check(has(a, ROSE) > 50000, 'and made whole')
+        n = q.count('P0'); q.key('backspace')
+        check(until(q, 'P0', n + 1, 60), 'Backspace asks for the page before')
+        a = shown(q, 'browser-6-back', BLUE)
+        check(has(a, BLUE) > 50000, 'which is shown again')
         n = q.count('P0')
-        if len(xs): click(q, x0 + int(xs.mean()), y0 + int(ys.mean()))
-        check(len(xs) > 0 and until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1&go=Find' in seen, 'a click on the form\'s button sends it too, and says which button')
-    else: check(False, 'the form\'s page is shown')
-    n = q.count('P0')
-    check(go(q, '10.0.2.2:4437/pics.html') and until(q, 'P0', n + 3, 90) and '/p/violet.png' in seen and '/p/photo.jpg' in seen, 'a page with pictures: each one is asked for after the page')
-    near = lambda a, rgb: int((abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 40).sum())
-    end = time.time() + 90
-    while True:                      # working a JPEG out takes the emulated machine a while
-        a = shot(q, 'browser-6i-pictures')
-        if (has(a, VIOLET) > 50000 and near(a, LIME) > 5000) or time.time() > end: break
-        time.sleep(3)
-    v, l = has(a, VIOLET), near(a, LIME)
-    check(55000 < v < 65000, 'a PNG is shown at its own size, 300 x 200 (%d pixels of its colour)' % v)
-    check(8500 < l < 10500, 'a JPEG is shown at the width the page gives it, 120 x 80 (%d pixels of its colour)' % l)
-    check(go(q, '10.0.2.2:4437/two.html') and has(shown(q, 'browser-6j-after', BLUE), VIOLET) < 500, 'on the next page the pictures are gone')
-    # the app drawer: what is typed there goes to the browser, by the web row
-    n = q.count('P0'); m = len(seen)
-    q.key('meta_l'); time.sleep(2); q.typ('10.0.2.2:4437/two.html'); time.sleep(1); q.press('ret')
-    check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'an address typed into the app drawer is opened in the browser')
-    check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
-    check(go(q, '10.0.2.2:4438/', 'P3'), 'a site whose certificate no root vouches for is refused')
-    time.sleep(10); a = shot(q, 'browser-7-refused')
-    check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')
-    check(go(q, 'http://10.0.2.2:4437/') and has(shown(q, 'browser-7b', GREEN), GREEN) > 50000, 'an http address is asked for as https')
+        check(go(q, SITE + '/styled.html') and until(q, 'P0', n + 2, 60), 'a page that names a style sheet in a file of its own: the sheet is fetched too')
+        a = shown(q, 'browser-6b-sheet', AMBER)
+        check(has(a[230:330, 190:500], (255, 255, 255)) > 600, 'its words stand at the very left edge of the page and are drawn')
+        check(has(a, AMBER) > 50000 and '/look/s.css' in seen and '/look/print.css' not in seen, 'and the page takes its look from it (a sheet for print is left alone)')
+        check(go(q, SITE + '/ask.html'), 'a page with a form is fetched')
+        a = shown(q, 'browser-6c-form', TEAL)
+        if has(a, TEAL) > 20000:
+            x0, y0, x1, y1 = box(a, TEAL)
+            n = q.count('P0'); click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
+            b = shot(q, 'browser-6d-typed')
+            check(abs(a - b).sum() > 3000, 'a click on a field and what is typed shows in it')
+            q.press('ret')
+            check(until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1' in seen, 'Enter sends the form as a question in the address, each sign written as an address carries it')
+            check(has(shown(q, 'browser-6e-found', ROSE), ROSE) > 50000, 'and the answer is shown')
+            n = q.count('P0'); q.key('backspace'); until(q, 'P0', n + 1, 60)
+            a = shown(q, 'browser-6f-form', TEAL)
+            x0, y0, x1, y1 = box(a, TEAL)
+            click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
+            b = shot(q, 'browser-6g-typed')
+            # the button stands right of the field: the grey thing in the teal box
+            ys, xs = np.nonzero(abs(b[y0:y1, x0:x1] - np.array((233, 233, 237), dtype=np.int16)).sum(axis=2) < 12)
+            n = q.count('P0')
+            if len(xs): click(q, x0 + int(xs.mean()), y0 + int(ys.mean()))
+            check(len(xs) > 0 and until(q, 'P0', n + 1, 60) and '/find?in=a%26b&q=neos+web%2F1&go=Find' in seen, 'a click on the form\'s button sends it too, and says which button')
+        else: check(False, 'the form\'s page is shown')
+    if PART == 2:
+        n = q.count('P0')
+        check(go(q, SITE + '/pics.html') and until(q, 'P0', n + 3, 90) and '/p/violet.png' in seen and '/p/photo.jpg' in seen, 'a page with pictures: each one is asked for after the page')
+        near = lambda a, rgb: int((abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 40).sum())
+        end = time.time() + 90
+        while True:                      # working a JPEG out takes the emulated machine a while
+            a = shot(q, 'browser-6i-pictures')
+            if (has(a, VIOLET) > 50000 and near(a, LIME) > 5000) or time.time() > end: break
+            time.sleep(3)
+        v, l = has(a, VIOLET), near(a, LIME)
+        check(55000 < v < 65000, 'a PNG is shown at its own size, 300 x 200 (%d pixels of its colour)' % v)
+        check(8500 < l < 10500, 'a JPEG is shown at the width the page gives it, 120 x 80 (%d pixels of its colour)' % l)
+        check(go(q, SITE + '/two.html') and has(shown(q, 'browser-6j-after', BLUE), VIOLET) < 500, 'on the next page the pictures are gone')
+        # a picture by its own address is shown; a file is offered and saved, twice, the second beside the first
+        n = q.count('P0')
+        check(go(q, SITE + '/p/violet.png') and until(q, 'P0', n + 2, 60) and has(shown(q, 'browser-6k-picture', VIOLET, 60), VIOLET) > 55000, 'a picture opened by its own address is shown')
+        check(go(q, SITE + '/get/file'), 'a file the site means to be saved is fetched')
+        time.sleep(6); a = shot(q, 'browser-6l-offer')
+        check(has(a, VIOLET) < 500 and has(a, AMBER) < 500, 'and offered, not shown')
+        q.key('ctrl', 's'); time.sleep(5); b = shot(q, 'browser-6m-saved')
+        check(abs(a - b).sum() > 3000, 'Ctrl+S saves it, and the window says so')
+        check(go(q, SITE + '/get/file'), 'the same file again')
+        time.sleep(6); click(q, 190 + 319, 234 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
+        check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
+        # the app drawer: what is typed there goes to the browser, by the web row
+        n = q.count('P0'); m = len(seen)
+        q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1); q.press('ret')
+        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'an address typed into the app drawer is opened in the browser')
+        check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
+        check(go(q, BAD + '/', 'P3'), 'a site whose certificate no root vouches for is refused')
+        time.sleep(10); a = shot(q, 'browser-7-refused')
+        check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')
+        check(go(q, 'http://' + SITE + '/') and has(shown(q, 'browser-7b', GREEN), GREEN) > 50000, 'an http address is asked for as https')
     check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
     q.key('meta_l', 't'); time.sleep(3)
-    c = shot(q, 'browser-8a'); q.typ('uptime'); q.press('ret', settle=2); d = shot(q, 'browser-8b')
+    c = shot(q, 'browser-8a-%d' % PART); q.typ('uptime'); q.press('ret', settle=2); d = shot(q, 'browser-8b-%d' % PART)
     check(abs(c - d).sum() > 5000, 'the Terminal answers beside it')
+    if PART == 2:
+      q.typ('view /home/neo/Downloads/My__picture.png'); q.press('ret')
+      check(has(shown(q, 'browser-8c-file', AMBER, 60), AMBER) > 50000, 'the saved file is whole: the Image Viewer shows it')
+      q.key('meta_l', 't'); time.sleep(3); q.typ('ls /home/neo/Downloads'); q.press('ret', settle=3); shot(q, 'browser-8d-list')
 finally:
-    open('build/browser-boot.log', 'w').write(q.dbg()); q.close()
-print('\n%d failed' % len(fails) if fails else '\nthe browser works in the booted NeOS')
+    open('build/browser-boot-%d.log' % PART, 'w').write(q.dbg()); q.close()
+print('\n%d failed' % len(fails) if fails else '\npart passed')
 sys.exit(1 if fails else 0)
