@@ -7,8 +7,8 @@ import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG = os.path.join(ROOT, 'build', 'neos-a64.img')
 
-def run(append=None, mem='512M', machine='virt', cpu='cortex-a72', timeout=240):
-    cmd = ['qemu-system-aarch64', '-M', machine, '-cpu', cpu, '-m', mem, '-display', 'none', '-serial', 'stdio', '-monitor', 'none',
+def run(append=None, mem='512M', machine='virt', cpu='cortex-a72', timeout=240, cpus=1):
+    cmd = ['qemu-system-aarch64', '-M', machine, '-cpu', cpu, '-m', mem, '-smp', str(cpus), '-display', 'none', '-serial', 'stdio', '-monitor', 'none',
            '-chardev', 'null,id=dbg', '-semihosting-config', 'enable=on,target=native,chardev=dbg', '-kernel', IMG]
     if append: cmd += ['-append', append]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
@@ -55,6 +55,18 @@ for name, kw in [('Cortex-A76, the processor of a Raspberry Pi 5', dict(cpu='cor
                  ('started at EL2', dict(machine='virt,virtualization=on')), ('with EL3 present', dict(machine='virt,secure=on'))]:
     out, rc = run(**kw)
     check('boot self tests (%s)' % name, rc == 0 and 'all tests passed' in out and 'FAIL' not in out, out[-1500:])
+
+# 2a. several processors: the others are named in the device tree and started through the firmware
+for n in (2, 4, 8):
+    out, rc = run(cpus=n)
+    check('boot self tests (%d CPUs)' % n, rc == 0 and 'all tests passed' in out and 'FAIL' not in out, out[-1500:])
+    check('%d CPUs online' % n, 'smp: cpus online %d' % n in out)
+    if n == 4:
+        for want in ['every application processor reports in', 'one worker per cpu meets the others', 'a spin lock keeps a shared counter exact',
+                     'atomic adds from every cpu are exact', 'unpinned threads spread over more than one cpu', 'four processes run at once']:
+            check(want, 'ok  ' + want in out, out[-1200:])
+out, rc = run(append='panic=ud', cpus=4)
+check('panic bundle with 4 CPUs running', 'NEOS-PANIC 1' in out and 'vec=06' in out and rc == 7, out[-800:])
 
 # 3. forced faults end in a panic bundle with the right kind and exit status 7 (9 for the kernel's own panics). An address no
 #    processor has (gp) is a page fault here; a stack that runs out (so) hits the guard page below it, and is still reported,

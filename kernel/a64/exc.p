@@ -58,6 +58,15 @@ fn gic_init !hw
   st32 d 0 1
 endfn
 
+; a further processor: its own side of the interrupt controller (the timer's interrupt is switched on for each processor apart)
+fn gic_init_ap !hw
+  d = mmio GICD
+  c = mmio GICC
+  st32 d 0x40 0x08000000
+  st32 c 1 0xff
+  st32 c 0 1
+endfn
+
 fn timer_start hz:i64 !hw
   g = static GST
   f = mrs cntfrq_el0
@@ -94,7 +103,11 @@ fn irq_dispatch fa:i64 !hw
     tv = ld64 g 0
     msr cntv_tval_el0 tv
     st32 c 4 iar
-    call kst_inc 0
+    ; every processor has its own timer; the first one's counts the time
+    me = call cpu_id
+    if eq me 0
+      call kst_inc 0
+    end
     call kst_inc 2
     call sched_tick fa
     ret

@@ -242,6 +242,30 @@ fn vm_init !hw
   st64 s 1 1
 endfn
 
+; a further processor starts with translation off: the same settings and the same tables as the first
+fn vm_init_ap !hw
+  s = static VMS
+  l0 = ld64 s 0
+  msr mair_el1 0x4404ff
+  pr = mrs id_aa64mmfr0_el1
+  pr = and pr 7
+  if ugt pr 5
+    pr = 5
+  end
+  tcr = shl pr 32
+  tcr = or tcr 0x803510
+  msr tcr_el1 tcr
+  msr ttbr0_el1 l0
+  isb
+  tlbi
+  dsb
+  isb
+  c = mrs sctlr_el1
+  c = or c 0x1005
+  msr sctlr_el1 c
+  isb
+endfn
+
 fn vm_pte va:i64 create:i64 -> i64 !hw
   s = static VMS
   t = ld64 s 0

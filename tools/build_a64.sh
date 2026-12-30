@@ -18,6 +18,6 @@ python3 kernel/gen_pkgtest.py user-a64 > build/pkgvec_a64x.p
 K=kernel/a64
 PARTS=$(sed "s#^build/kgen.p#build/kgenx.p#; t; s#^build/usergen.p#build/usergen_a64x.p#; t; s#^build/pkgvec.p#build/pkgvec_a64x.p#; t; s#^build/#build/#; t; s#^boot/#boot/#; t; s#^#kernel/#" kernel/PARTS | grep -v '^kernel/boot.p$')
 python3 tools/a64cat.py $K/plat.p $K/hw.p $K/smp.p $K/fdt.p $K/exc.p $K/vm.p $K/sched.p $K/proc.p $K/pci.p build/kgen_a64.p $K/main.p $PARTS > build/neos-a64-all.p
-python3 tools/shake.py build/neos-a64-all.p build/neos-a64.p --keep exc_handler --keep port_in --keep port_out --keep tsc_now
+python3 tools/shake.py build/neos-a64-all.p build/neos-a64.p --keep exc_handler --keep port_in --keep port_out --keep tsc_now --keep ap_main
 python3 "$PCA" build/neos-a64.p -o build/neos-a64.img --map build/neos-a64.map "$@"
 echo "built build/neos-a64.img ($(wc -c < build/neos-a64.img) bytes)"

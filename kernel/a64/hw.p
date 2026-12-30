@@ -25,6 +25,8 @@ fn ser_init !hw
   st64 c 1 q
   ; programs may read the counter and its rate: their clock is the same one (svc/a64/rt.p)
   msr cntkctl_el1 2
+  ; this is processor 0 (smp.p cpu_id)
+  msr tpidr_el1 0
 endfn
 
 ; nanoseconds since the counter started. Shared code reads `rdtsc` as a clock of about a GHz (waits, animation, entropy): the
@@ -97,6 +99,17 @@ fn psci fnid:i64 -> i64 !hw
     ret -1
   end
   r = hvc fnid 0 0 0
+  ret r
+endfn
+
+; ask the firmware to start processor id at entry, with ctx in its first register
+fn psci_on id:i64 entry:i64 ctx:i64 -> i64 !hw
+  s = static SHB
+  off = ld64 s 4
+  if ne off 0
+    ret -1
+  end
+  r = hvc 0xc4000003 id entry ctx
   ret r
 endfn
 

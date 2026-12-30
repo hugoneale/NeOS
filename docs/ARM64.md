@@ -58,6 +58,7 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -m 1G -kernel build/neos-os-a64.img 
 | exceptions | `kernel/a64/exc.p` | exception classes handed on under the x86 numbers shared code knows (6, 13, 14); GICv2; the 100 Hz timer; the panic bundle with x0 to x30 |
 | memory | `kernel/a64/vm.p` | 4 KiB pages, 48 bits, the same address layout and the same page flags as x86 (converted in one place); a program's translations are tagged with its number, so a switch forgets nothing |
 | threads | `kernel/a64/sched.p` | the frame is 38 words instead of 21; everything else is `kernel/sched.p` |
+| processors | `kernel/a64/smp.p` | which processor this is (TPIDR_EL1), starting the others through PSCI, each with an exception stack of its own |
 | PCI | `kernel/a64/pci.p` | configuration space in memory (ECAM); the kernel gives the devices their addresses, which a PC's firmware does |
 | the desktop's hardware | `boot/a64/hw.p` | the display (a plain PCI display set to 1920 x 1080, then used like a picture the firmware left on), the PL031 clock answered like the PC's clock chip, power |
 | a service's runtime | `svc/a64/rt.p` | the clock and the (absent) ports for programs |
@@ -67,9 +68,10 @@ caused by a bad stack is therefore still reported: `panic=so` ends in a panic bu
 
 ## What is tested
 
-`tests/test_kernel_a64.py`, 54 checks: the 47 self tests (the memory, scheduler, message, capability, program and
+`tests/test_kernel_a64.py`, 67 checks: the 47 self tests (the memory, scheduler, message, capability, program and
 package tests are the x86 ones, same source) with 256 MiB and 6 GiB, on a Cortex-A72, a Cortex-A76 (the Raspberry
-Pi 5's processor), QEMU's newest model, started at EL2 and with EL3 present; seven forced faults and their bundles.
+Pi 5's processor), QEMU's newest model, started at EL2 and with EL3 present; the multi-processor tests (every processor reports in, a barrier, a spin lock,
+atomic adds, threads spreading, four programs at once) with 2, 4 and 8 processors; seven forced faults and their bundles.
 
 `tests/test_os_a64.py`, 23 checks: NeBoot seals a fresh NVMe drive through the disk service; the first-time guide and
 sign-in with a USB keyboard; the Terminal; a file saved and read back after a restart; the Calculator as a program
@@ -80,8 +82,9 @@ sound card plays the chime; the three services run outside the kernel; the image
 ## Limits
 
 - **QEMU only.** No real board has started it.
-- **One processor.** The kernel's lock, per-processor data and the entry for further processors are there; starting them
-  (PSCI) and their timers are not written.
+- **The desktop uses one processor**, as the x86 desktop does today. The kernel starts up to eight (named in the device
+  tree, started through the firmware by PSCI) and its multi-processor tests pass with 2, 4 and 8; nothing in the desktop
+  image starts them yet on either machine. A kernel started at EL2 has no firmware to ask and stays on one.
 - **GICv2 only**, which is what QEMU's default and the Raspberry Pi have. A machine with GICv3 stops with a panic.
 - **No installer and no disc.** The image is started by something that knows the Linux arm64 protocol (`-kernel`, or a
   board's firmware). The ISO, GRUB and the installer are x86. "One image for both machines" is not done.
@@ -108,7 +111,7 @@ no Raspberry Pi 5 model. What the port would take, in the order to do it:
 3. **The board's addresses** (`kernel/a64/plat.p`, today constants of QEMU's board): the serial port is a PL011 at
    0x107d001000, the interrupt controller a GIC-400 (GICv2, the kind already driven) at 0x107fff9000 and 0x107fffa000.
    Both should come from the device tree, which `fdt.p` already walks. Memory starts at 0 there, not at 1 GiB.
-4. **Power and further processors** go through the firmware by `smc`, where QEMU uses `hvc` (one instruction in `hw.p`).
+4. **Power and further processors** go through the firmware by `smc`, where QEMU uses `hvc` (two instructions in `hw.p`).
 5. **The picture.** The firmware leaves a framebuffer on and says where it is. NeOS already draws into such a picture
    (`boot/fwfb.p`, written for PCs that start through UEFI): what is new is asking the Pi's firmware for it.
 6. **The RP1 chip.** USB, Ethernet and the pins hang behind a PCI Express bridge of the Pi's own. Its USB controllers

@@ -85,6 +85,7 @@ fn main -> i64 !hw
   call k2_tests
   call pci_assign
   call k3_tests
+  call smp_tests
   y0 = call kst_get 5
   int 0x81
   y1 = call kst_get 5

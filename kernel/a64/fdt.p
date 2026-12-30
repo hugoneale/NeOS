@@ -12,7 +12,8 @@ static FWB 64
 static RSDPB 64
 static MMB 8192
 static MODP 4096
-static FDT 128
+static FDT 256
+; FDT words: 16 processors named in the tree, 17 to 24 what each calls itself (MPIDR), then
 ; FDT words: 0 tree address, 5 its size, 7 and 8 where its structure and its strings start, 9 and 10 PCI configuration space
 ; (address, size), 11 and 12 the initial ram disk, 13 memory ranges found
 
@@ -100,6 +101,7 @@ fn fdt_walk !hw
   lim = shr total 2
   depth = 0
   kind = 0
+  incpu = 0
   loop
     if uge wi lim
       break
@@ -135,12 +137,27 @@ fn fdt_walk !hw
         if ne x 0
           kind = 3
         end
+        x = call fdt_is w boff 0x73757063 4 1
+        if ne x 0
+          kind = 4
+        end
+      end
+      ; a processor: /cpus/cpu@N
+      incpu = 0
+      if eq depth 3
+        if eq kind 4
+          x = call fdt_is w boff 0x40757063 4 0
+          if ne x 0
+            incpu = 1
+          end
+        end
       end
       n = add n 3
       n = shr n 2
       wi = add wi n
     end
     if eq tok 2
+      incpu = 0
       depth = sub depth 1
       if ult depth 2
         kind = 0
@@ -152,6 +169,23 @@ fn fdt_walk !hw
       no = call be32 w wn
       dw = add wi 2
       nb = add offstr no
+      if eq depth 3
+        if ne incpu 0
+          isreg = call fdt_is w nb 0x676572 3 1
+          if ne isreg 0
+            nc = ld64 f 16
+            if ult nc 8
+              cells = shr plen 2
+              v = call fdt_cells w dw cells
+              k = add nc 17
+              st64 f k v
+              nc = add nc 1
+              st64 f 16 nc
+            end
+            incpu = 0
+          end
+        end
+      end
       if eq depth 2
         isreg = call fdt_is w nb 0x676572 3 1
         if eq kind 1

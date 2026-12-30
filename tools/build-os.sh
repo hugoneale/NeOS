@@ -90,7 +90,7 @@ if [ "$ARCH" = a64 ]; then
   K=kernel/a64
   REST=$(for f in $PARTS_LIST; do [ $f = kernel/boot.p ] || echo $f; done)
   python3 tools/a64cat.py $K/plat.p $REST $K/hw.p $K/smp.p $K/fdt.p $K/exc.p $K/vm.p $K/sched.p $K/proc.p $K/pci.p build/kgen_a64.p boot/a64/hw.p > build/os-all.p
-  python3 tools/shake.py build/os-all.p build/os-shaken.p --keep exc_handler --keep port_in --keep port_out --keep tsc_now
+  python3 tools/shake.py build/os-all.p build/os-shaken.p --keep exc_handler --keep port_in --keep port_out --keep tsc_now --keep ap_main
   "$PC" build/os-shaken.p -o build/neos-os-a64.img --map build/neos-os-a64.map
   echo "built build/neos-os-a64.img ($(wc -c < build/neos-os-a64.img) bytes)"
   exit 0
