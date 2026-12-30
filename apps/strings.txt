@@ -935,3 +935,134 @@ TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
 PG_PREV|Earlier
 PG_NEXT|More
+CALC_NAN|Not defined
+CALC_M0|Standard
+CALC_M1|Scientific
+CALC_M2|Programmer
+CALC_M3|Converter
+CALC_S0|2nd
+CALC_S1|Deg
+CALC_S2|(
+CALC_S3|)
+CALC_S4|sin
+CALC_S5|cos
+CALC_S6|tan
+CALC_S7|pi
+CALC_S8|ln
+CALC_S9|log
+CALC_S10|e^x
+CALC_S11|e
+CALC_S12|x^2
+CALC_S13|sqrt
+CALC_S14|x^y
+CALC_S15|1/x
+CALC_S16|n!
+CALC_S17||x|
+CALC_S18|10^x
+CALC_S19|mod
+CALC_S20|asin
+CALC_S21|acos
+CALC_S22|atan
+CALC_S23|Rad
+CALC_P0|Hex
+CALC_P1|Dec
+CALC_P2|Oct
+CALC_P3|Bin
+CALC_P4|A
+CALC_P5|B
+CALC_P6|C
+CALC_P7|D
+CALC_P8|E
+CALC_P9|F
+CALC_P10|(
+CALC_P11|)
+CALC_P12|AND
+CALC_P13|OR
+CALC_P14|XOR
+CALC_P15|NOT
+CALC_P16|<<
+CALC_P17|>>
+CALC_P18|Mod
+CALC_C0|Length
+CALC_C1|Mass
+CALC_C2|Temperature
+CALC_C3|Area
+CALC_C4|Volume
+CALC_C5|Speed
+CALC_C6|Time
+CALC_C7|Data
+CALC_C8|Energy
+CALC_C9|Pressure
+CALC_U0|Millimetres
+CALC_U1|Centimetres
+CALC_U2|Metres
+CALC_U3|Kilometres
+CALC_U4|Inches
+CALC_U5|Feet
+CALC_U6|Yards
+CALC_U7|Miles
+CALC_U8|Nautical miles
+CALC_U9|Milligrams
+CALC_U10|Grams
+CALC_U11|Kilograms
+CALC_U12|Tonnes
+CALC_U13|Ounces
+CALC_U14|Pounds
+CALC_U15|Stone
+CALC_U16|Celsius
+CALC_U17|Fahrenheit
+CALC_U18|Kelvin
+CALC_U19|Square centimetres
+CALC_U20|Square metres
+CALC_U21|Hectares
+CALC_U22|Square kilometres
+CALC_U23|Square inches
+CALC_U24|Square feet
+CALC_U25|Acres
+CALC_U26|Square miles
+CALC_U27|Millilitres
+CALC_U28|Litres
+CALC_U29|Cubic metres
+CALC_U30|Teaspoons (US)
+CALC_U31|Tablespoons (US)
+CALC_U32|Cups (US)
+CALC_U33|Pints (US)
+CALC_U34|Pints (UK)
+CALC_U35|Gallons (US)
+CALC_U36|Gallons (UK)
+CALC_U37|Metres a second
+CALC_U38|Kilometres an hour
+CALC_U39|Miles an hour
+CALC_U40|Knots
+CALC_U41|Feet a second
+CALC_U42|Milliseconds
+CALC_U43|Seconds
+CALC_U44|Minutes
+CALC_U45|Hours
+CALC_U46|Days
+CALC_U47|Weeks
+CALC_U48|Years
+CALC_U49|Bits
+CALC_U50|Bytes
+CALC_U51|Kilobytes
+CALC_U52|Megabytes
+CALC_U53|Gigabytes
+CALC_U54|Terabytes
+CALC_U55|Kibibytes
+CALC_U56|Mebibytes
+CALC_U57|Gibibytes
+CALC_U58|Joules
+CALC_U59|Kilojoules
+CALC_U60|Calories
+CALC_U61|Kilocalories
+CALC_U62|Watt hours
+CALC_U63|Kilowatt hours
+CALC_U64|Pascals
+CALC_U65|Kilopascals
+CALC_U66|Bar
+CALC_U67|Pounds a square inch
+CALC_U68|Atmospheres
+CALC_U69|Millimetres of mercury
+CALC_FROM|From: 
+CALC_TO|To: 
+CALC_SWAP|Swap the two units

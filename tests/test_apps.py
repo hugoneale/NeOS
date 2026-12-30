@@ -221,6 +221,38 @@ s.shot(2)
 run('smoke: all apps open and render', s)
 
 # one release, one number: whatever a screen or a file says about itself has to be the version in /etc
+# ---- Calculator: scientific, programmer and converter modes (Ctrl+1 to Ctrl+4 choose the mode) ----
+# The keys beside the keypad are clicked: twenty places, four to a row, from (575, 301) in a window opened at its first place.
+def calc_in(mode, keys):
+    s = Sc().app('calc').t(10).key(49 + mode, 4, 1)
+    for k in keys:
+        if isinstance(k, int): s.click(575 + k % 4 * 81 + 34, 301 + k // 4 * 70 + 31, 1)
+        else: s.key(ord(k), 0, 1)
+    s.c += ['R', 'T']
+    return s.check(11, 2 * 128 + 6, 0)
+CE = 2 * 128 + 1
+for name, keys, want in [('sin 30 = 0.5', ['3', '0', 4], 5000), ('cos 60 = 0.5', ['6', '0', 5], 5000), ('tan 45 = 1', ['4', '5', 6], 10000),
+                         ('2nd sin 0.5 = 30', ['.', '5', 0, 4], 300000), ('2nd tan 1 = 45', ['1', 0, 6], 450000), ('ln 2 = 0.6931', ['2', 8], 6931),
+                         ('log 1000 = 3', ['1', '0', '0', '0', 9], 30000), ('e^-1 = 0.3679', ['1', 'n', 10], 3679), ('sqrt 2 = 1.4142', ['2', 13], 14142),
+                         ('2^10 = 1024', ['2', '^', '1', '0', '='], 10240000), ('2^0.5 = 1.4142', ['2', 14, '.', '5', '='], 14142),
+                         ('5! = 120', ['5', 16], 1200000), ('2*(3+4) = 14', ['2', '*', '(', '3', '+', '4', ')', '='], 140000),
+                         ('10 mod 3 = 1', ['1', '0', 19, '3', '='], 10000), ('in radians, sin pi = 0', [1, 7, 4], 0)]:
+    run('calculator, scientific: ' + name, calc_in(1, keys).check(11, CE, want))
+run('calculator, scientific: the root of a negative number is an error, not a trap', Sc().app('calc').t(10).key(50, 4, 1).typ('4n').click(575 + 81 + 34, 301 + 210 + 31, 1).check(11, 2 * 128 + 6, 3))
+for name, keys, want in [('hex ff AND 3c = 3c', [0, 'f', 'f', 12, '3', 'c', '='], 0x3c), ('255 XOR 15 = 240', ['2', '5', '5', 14, '1', '5', '='], 240),
+                         ('1 << 10 = 1024', ['1', 16, '1', '0', '='], 1024), ('NOT 0 is all 64 bits', ['0', 15], 2 ** 64 - 1),
+                         ('binary 101 + 1 = 110', [3, '1', '0', '1', '+', '1', '='], 6), ('17 mod 5 = 2', ['1', '7', '%', '5', '='], 2)]:
+    run('calculator, programmer: ' + name, calc_in(2, keys).check(11, CE, want))
+# converter: cell 26 is the answer and cell 25 how many decimals it carries; the kinds are two to a row from (575, 301), 32 apart
+s = calc_in(3, '12.5').check(11, 2 * 128 + 25, 8).check(11, 2 * 128 + 26, 4101049868)
+run('calculator, converter: 12.5 metres is 41.01049868 feet', s)
+s = Sc().app('calc').t(10).key(52, 4, 1).click(585, 301 + 32 + 15, 1).typ('100').t(1)
+s.c += ['R', 'T']
+run('calculator, converter: 100 Celsius is 212 Fahrenheit', s.check(11, 2 * 128 + 26, 2120000))
+s = Sc().app('calc').t(10).key(52, 4, 1).click(585 + 160, 301 + 96 + 15, 1).click(575 + 292, 491, 1).click(575 + 292, 491, 1).typ('1').t(1)
+s.c += ['R', 'T']
+run('calculator, converter: 1 kilobyte is 1000 bytes', s.check(11, 2 * 128 + 9, 7).check(11, 2 * 128 + 10, 2).check(11, 2 * 128 + 26, 100000000000))
+
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
         for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER|NeBoot|NeoBoot|NeSecure) v?(\d+\.\d+)', open(f).read())}
