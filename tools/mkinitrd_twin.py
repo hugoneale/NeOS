@@ -27,6 +27,21 @@ if [ -b /dev/vda ]; then
 else
   /bin/busybox echo "NeOS-TWIN: no drive"
 fi
+if /bin/busybox ifconfig eth0 10.0.2.16 netmask 255.255.255.0 up 2>/dev/null; then
+  /bin/busybox echo "NeOS-TWIN: a network card is here"
+  /bin/busybox ping -c 1 -W 5 10.0.2.15 >/dev/null 2>&1 && /bin/busybox echo "NeOS-TWIN: NeOS answers ping"
+  if /bin/busybox ping -c 1 -W 2 10.0.2.2 >/dev/null 2>&1; then
+    /bin/busybox echo "NeOS-TWIN: OUTSIDE REACHED"
+  else
+    /bin/busybox echo "NeOS-TWIN: nothing outside NeOS answers"
+  fi
+  /bin/busybox mkdir /www
+  /bin/busybox echo "served by Linux, $((6*7))" > /www/hello.txt
+  /bin/busybox httpd -p 8080 -h /www && /bin/busybox echo "NeOS-TWIN: web server started"
+  /bin/busybox echo "NeOS-TWIN: said to port 8081: $(/bin/busybox nc -l -p 8081)"
+else
+  /bin/busybox echo "NeOS-TWIN: no network card"
+fi
 /bin/busybox reboot -f
 """
 bb = open(sys.argv[1], 'rb').read()

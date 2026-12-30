@@ -148,6 +148,11 @@ endfn
 ; bytes sent and received since the start
 static NBYT 16
 fn nic_send a:i64 ln:i64 -> i64 !hw
+  ; a guest's network card hangs on NeOS's stack (kernel/hvnet.p): a frame for a guest alone does not go to the adapter
+  tw = call hvn_host_send a ln
+  if ne tw 0
+    ret 1
+  end
   nb = static NBYT
   v = ld64 nb 0
   v = add v ln
@@ -162,6 +167,11 @@ fn nic_send a:i64 ln:i64 -> i64 !hw
 endfn
 
 fn nic_recv -> i64 !hw
+  ; a frame from a guest's network card comes first
+  tw = call hvn_host_recv
+  if ne tw 0
+    ret tw
+  end
   m = call wg 12
   if eq m 0
     r = call nic_hw_recv

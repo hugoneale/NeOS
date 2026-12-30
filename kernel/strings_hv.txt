@@ -46,3 +46,13 @@ T_HVDISK3|a guest that was given no drive finds none on its PCI bus
 HVL_DISK|twin: the guest's drive, sectors read / written / requests refused: 
 HVL_MARK|twin: the drive holds the line Linux wrote
 HVL_NOMARK|twin: the drive does not hold the line Linux wrote
+HVL_NONET|twin: NeOS has no network of its own up, so the guest gets no network card
+HVL_NET|twin: the guest has a network card; NeOS will look for it at 
+HVL_NOCONN|twin: the Linux server was not reached
+HVL_ANS|twin: the Linux server answered: 
+HVL_PING|twin: the guest answered NeOS's ping
+HVL_NOPING|twin: the guest did not answer NeOS's ping
+HVL_NETSTAT|twin: the guest's network card, frames to NeOS / to the guest / thrown away / lost: 
+T_HVNET1|a guest's network card: a frame it sends to everyone reaches NeOS, one for another address is thrown away
+T_HVNET2|a frame NeOS sends to the guest's address lands in the guest's memory and does not go to the adapter
+T_HVNET3|a guest that was given no network card finds none, and its rings' memory is back when it ends

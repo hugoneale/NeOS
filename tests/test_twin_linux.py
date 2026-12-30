@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Twin Core, steps T4 and T5 (kernel/hvlinux.p, kernel/hvpci.p, docs/TWIN.md): an unchanged Linux kernel starts as a guest of
 NeOS, runs a program from a RAM disk, opens the drive NeOS gave it (an ext4 file system made here with mke2fs), reads a small
-and a 3 MB file from it, writes one, and asks for a restart. The kernel is the one Ubuntu ships (downloaded with apt, not kept in this repository),
+and a 3 MB file from it and writes one. Then it starts a web server, NeOS fetches a page from it over the guest's network card,
+whose cable goes to NeOS only, and Linux asks for a restart. The kernel is the one Ubuntu ships (downloaded with apt, not kept in this repository),
 the program is a static busybox.   python3 tests/test_twin_linux.py [--must]
 Without the two packages the test says so and passes; with --must (CI) it fails."""
 import glob, hashlib, os, re, shutil, subprocess, sys
@@ -52,7 +53,7 @@ if r.returncode:
     print(('FAIL' if MUST else 'SKIP') + ' mke2fs could not make the drive: ' + r.stderr)
     sys.exit(1 if MUST else 0)
 
-cmd = ['qemu-system-x86_64', '-kernel', BIN, '-initrd', '%s,%s,%s' % (k, rd, img), '-append', 'twinlinux', '-m', '1G', '-display', 'none',
+cmd = ['qemu-system-x86_64', '-kernel', BIN, '-initrd', '%s,%s,%s' % (k, rd, img), '-append', 'twinlinux twinnet', '-netdev', 'user,id=n0', '-device', 'virtio-net-pci,disable-modern=on,netdev=n0', '-m', '1G', '-display', 'none',
        '-serial', 'stdio', '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-no-reboot', '-cpu', 'max']
 p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
 try: out, _ = p.communicate(timeout=1500)
@@ -85,6 +86,15 @@ check('it closes the file system cleanly', 'NeOS-TWIN: closed cleanly' in lx and
 check('the line Linux wrote to a file is on the drive afterwards', 'twin: the drive holds the line Linux wrote' in lx)
 m = re.search(r'the guest.s drive, sectors read / written / requests refused: (\d+) (\d+) (\d+)', lx)
 check('NeOS counted the sectors, and refused no request', bool(m) and int(m.group(1)) > 5800 and int(m.group(2)) > 0 and m.group(3) == '0')
+check('Linux finds a network card and brings it up', '[1af4:1000]' in lx and 'NeOS-TWIN: a network card is here' in lx)
+check('Linux pings NeOS and is answered', 'NeOS-TWIN: NeOS answers ping' in lx)
+check('nothing beyond NeOS answers the guest: the PC\'s own network is not reachable from it', 'NeOS-TWIN: nothing outside NeOS answers' in lx and 'OUTSIDE REACHED' not in lx)
+m = re.search(r'twin: the Linux server answered: (.*)', lx)
+check('NeOS fetches a page from the web server Linux runs', bool(m) and 'HTTP/1.1 200 OK' in m.group(1) and 'served by Linux, 42' in m.group(1))
+check('NeOS pings the guest and is answered', "twin: the guest answered NeOS's ping" in lx)
+check('a line NeOS sends to a second Linux program arrives', 'NeOS-TWIN: said to port 8081: goodbye from NeOS' in lx)
+m = re.search(r'network card, frames to NeOS / to the guest / thrown away / lost: (\d+) (\d+) (\d+) (\d+)', lx)
+check('frames went both ways and none was lost', bool(m) and int(m.group(1)) > 10 and int(m.group(2)) > 10 and m.group(4) == '0')
 m = re.search(r'twin: Linux ended, why / detail / last address: (\d+) (\w+)', lx)
 check('Linux asks for a restart and NeOS ends the guest there', bool(m) and m.group(1) == '2' and int(m.group(2), 16) == 0xfe)
 check('Linux did not stop with an error of its own', 'Kernel panic' not in lx and 'BUG:' not in lx)

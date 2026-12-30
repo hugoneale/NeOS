@@ -89,7 +89,7 @@ end in **NeOS 1.0**. Stages 7 to 10 are its phases G to L.
 | 2.11 Self-repair | panic report, Quack reads it | saved crash reports, snapshots, watchdog, trial boot, Bedrock's own agents | 5 and 6 |
 | 2.5 Many CPUs | ARM64 kernel in QEMU | ARM64 desktop, Raspberry Pi 5, one image for both | 7 |
 | 2.9 Hive OS | nothing | pairing, shared settings and files, revoking a lost device | 8 |
-| 2.7 Twin kernels | a hypervisor for AMD processors that holds its guests in, with a small virtual PC; an unchanged Ubuntu Linux kernel starts in it and runs a program, in QEMU ([TWIN.md](TWIN.md)) | a drive and network for guests, Linux programs in NeOS windows, then Windows; Intel processors; a run on a real processor | 9 |
+| 2.7 Twin kernels | a hypervisor for AMD processors that holds its guests in, with a small virtual PC; an unchanged Ubuntu Linux kernel starts in it, uses a drive NeOS gave it, and runs a web server that NeOS reaches, in QEMU ([TWIN.md](TWIN.md)) | the guest's drive kept on the sealed drive, the switch that lets a guest out to the network, Linux programs in NeOS windows, then Windows; Intel processors; a run on a real processor | 9 |
 | 2.8 Install pipeline | hash check only | quarantine, scan, report, permissions, blocked call-home | 9 |
 | 4.2 Compute Chain | nothing | its open questions first | 10 |
 

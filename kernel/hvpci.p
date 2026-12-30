@@ -451,6 +451,10 @@ fn hvp_cfg g:i64 dev:i64 reg:i64 -> i64
     end
     ret 0
   end
+  if eq dev 2
+    r = call hvn_cfg g reg
+    ret r
+  end
   if ne dev 1
     ret 0xffffffff
   end
@@ -529,6 +533,17 @@ fn hvp_io g:i64 port:i64 isin:i64 sz:i64 val:i64 -> i64 !hw
       if ne en 0
         r = call hvp_cfg g dev reg
         if eq isin 0
+          if eq dev 2
+            if ne r 0xffffffff
+              mm = shl m sh
+              nv = and val m
+              nv = shl nv sh
+              keep = xor mm 0xffffffff
+              w = and r keep
+              w = or w nv
+              call hvn_cfgw g reg w
+            end
+          end
           if eq dev 1
             if ne r 0xffffffff
               ; put the written bytes into the word, then keep the parts a guest may set
@@ -560,6 +575,10 @@ fn hvp_io g:i64 port:i64 isin:i64 sz:i64 val:i64 -> i64 !hw
       call hvp_set g HP_INVAL r
       ret 1
     end
+  end
+  nt = call hvn_io g port isin sz val
+  if ne nt 0
+    ret 1
   end
   s = call hvp_get g HP_SECT
   if eq s 0

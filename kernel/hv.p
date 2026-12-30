@@ -438,6 +438,7 @@ fn hv_guest_real g:i64 ip:i64 sp:i64 !hw
   call hvg_set g G_LASTCPU -1
   call hvd_reset g
   call hvp_reset g
+  call hvn_reset g
 endfn
 
 ; a new guest with `pages` pages of zeroed memory from address 0; its number, or -1
@@ -517,6 +518,7 @@ fn hv_guest_free g:i64 !hw
     call pmm_free vm
     vm = add vm 4096
     call pmm_free vm
+    call hvn_reset g
     call hvg_set g G_USED 0
   end
   call irq_restore f
@@ -1313,6 +1315,7 @@ fn hv_run g:i64 budget:i64 -> i64 !hw
       st16 v 1 1
     end
     call hvd_tick g
+    call hvn_pump g
     call hvd_inject g v
     st64 v VC_EXIT -1
     call hv_enter g
@@ -1326,6 +1329,8 @@ fn hv_run g:i64 budget:i64 -> i64 !hw
       pk = call hvd_irq_peek g
       if eq pk 0
         ar = call hvd_armed g
+        nt = call hvn_on g
+        ar = or ar nt
         if eq ar 0
           why = W_HALT
         else

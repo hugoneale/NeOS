@@ -551,6 +551,7 @@ fn hv_tests !hw
   call hv_tests64
   call hv_testsdev
   call hv_testsdisk
+  call hv_testsnet
 
   ; 8. on another processor
   nc = call smp_get SM_ONLINE
@@ -756,4 +757,168 @@ fn hv_testsdisk !hw
   call pmm_free dk
   dk = add dk 4096
   call pmm_free dk
+endfn
+
+; ---- the guest's network card (kernel/hvnet.p), with NeOS playing the guest's driver. Receive queue at 0x4000, send queue
+; at 0x6000; a frame to send at 0x8000 (ten bytes of virtio header, then the frame), a buffer to receive into at 0x9000.
+fn hvt_nsend g:i64 dst:i64 n:i64 !hw
+  call hv_st64 g 0x8000 0
+  call hv_st64 g 0x8008 0
+  ; the frame from byte 10: to dst, from the guest, type 0x88b5 (for experiments), then a mark
+  a = 0x800a
+  call hvp_st g a 6 dst
+  a = 0x8010
+  call hvp_st g a 6 0x01654e005452
+  a = 0x8016
+  call hvp_st g a 2 0xb588
+  a = 0x8018
+  call hvp_st g a 8 0x4e6f547375427754
+  call hv_st64 g 0x6000 0x8000
+  call hv_st32 g 0x6008 74
+  call hvp_st g 0x600c 2 0
+  call hvp_st g 0x600e 2 0
+  k = and n 127
+  k = shl k 1
+  k = add k 0x6804
+  call hvp_st g k 2 0
+  n = add n 1
+  call hvp_st g 0x6802 2 n
+  z = call hvp_io g 0xc050 0 2 1
+endfn
+
+fn hv_testsnet !hw
+  ok = call hv_ready
+  if eq ok 0
+    ret
+  end
+  free0 = call pmm_free_count
+  g = call hv_guest_new 16
+  if lt g 0
+    ret
+  end
+  z = call hvp_io g 0xcf8 0 4 0x80001000
+  z = call hvp_io g 0xcfc 1 4 0
+  none = call hvp_inval g
+  gv = call hv_net_give g 0x01654e005452
+  z = call hvp_io g 0xcfc 1 4 0
+  id = call hvp_inval g
+  z = call hvp_io g 0xcf8 0 4 0x80001004
+  z = call hvp_io g 0xcfc 0 2 1
+  z = call hvp_io g 0xc054 1 4 0
+  mac4 = call hvp_inval g
+  z = call hvp_io g 0xc04e 0 2 1
+  z = call hvp_io g 0xc048 0 4 6
+  z = call hvp_io g 0xc04e 0 2 0
+  z = call hvp_io g 0xc048 0 4 4
+  z = call hvp_io g 0xc052 0 1 7
+  ; to everyone, then to an address that is neither NeOS's nor everyone's
+  call hvt_nsend g 0xffffffffffff 0
+  call hvt_nsend g 0x020000000002 1
+  n1 = call hvn_host_recv
+  b = static NRXB
+  m0 = ld64 b 0
+  n2 = call hvn_host_recv
+  dr = call hv_net_stat g 2
+  ui = call hvp_ld g 0x7002 2
+  ok = 0
+  if eq none 0xffffffff
+    if eq gv 1
+      if eq id 0x10001af4
+        if eq mac4 0x4e005452
+          if eq n1 64
+            if eq m0 0x5452ffffffffffff
+              if eq n2 0
+                if eq dr 1
+                  if eq ui 2
+                    ok = 1
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVNET1
+  call knl
+
+  ; NeOS sends 60 bytes to the guest: one receive buffer of 1526 bytes waits at 0x9000
+  call hv_st64 g 0x4000 0x9000
+  call hv_st32 g 0x4008 1526
+  call hvp_st g 0x400c 2 2
+  call hvp_st g 0x400e 2 0
+  call hvp_st g 0x4804 2 0
+  call hvp_st g 0x4802 2 1
+  fr = call hv_pages 1
+  fw = phys fr 4096
+  for i 0 8
+    st64 fw i 0x1111111111111111
+  end
+  st64 fw 0 0x000001654e005452
+  sent0 = call nic_get 3
+  cons = call nic_send fr 60
+  sent1 = call nic_get 3
+  sent0 = sub sent1 sent0
+  ; one to another address is not for the guest
+  st64 fw 0 0x0000020000000002
+  oth = call hvn_host_send fr 60
+  call hvn_pump g
+  rx = call hv_net_stat g 1
+  ul = call hvp_ld g 0x5008 4
+  h0 = call hv_ld64 g 0x9000
+  d0 = call hvp_ld g 0x900a 8
+  d7 = call hvp_ld g 0x903e 8
+  z = call hvp_io g 0xc053 1 1 0
+  isr = call hvp_inval g
+  k = add 8 HPC_IRR
+  irr = call hvd_get g k
+  irr = and irr 4
+  call pmm_free fr
+  ok = 0
+  if eq cons 1
+    if eq sent0 0
+      if eq oth 0
+        if eq rx 1
+          if eq ul 70
+            if eq h0 0
+              if eq d0 0x000001654e005452
+                if eq d7 0x1111111111111111
+                  if eq isr 1
+                    if ne irr 0
+                      ok = 1
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVNET2
+  call knl
+  call hv_guest_free g
+
+  g = call hv_guest_new 16
+  z = call hvp_io g 0xcf8 0 4 0x80001000
+  z = call hvp_io g 0xcfc 1 4 0
+  none = call hvp_inval g
+  z = call hvp_io g 0xc052 1 1 0
+  call hv_guest_free g
+  free1 = call pmm_free_count
+  ok = 0
+  if eq none 0xffffffff
+    if eq z 0
+      if eq free0 free1
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVNET3
+  call knl
 endfn

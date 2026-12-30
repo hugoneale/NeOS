@@ -201,6 +201,75 @@ fn hv_linux_whynot -> i64
   ret r
 endfn
 
+static HVLB 4096
+; HVL words 1 and 2: how the guest ended and that it has, written by the thread that runs it while NeOS talks to it
+
+fn hvl_thread g:i64 !hw
+  why = call hv_run g 60000
+  l = static HVL
+  st64 l 1 why
+  st64 l 2 1
+  call thread_exit
+endfn
+
+; NeOS as the client of a server program in the guest: fetch a page on port 8080, ping, then a line to port 8081
+fn hvl_talk ip:i64 !hw
+  l = static HVL
+  b = static HVLB
+  a = addr b
+  s = -1
+  for try 0 150
+    dn = ld64 l 2
+    if ne dn 0
+      break
+    end
+    s = call tcp_connect ip 8080
+    if ge s 0
+      break
+    end
+    call sched_sleep 20
+  end
+  if lt s 0
+    call pr_HVL_NOCONN
+    call knl
+    ret
+  end
+  n = call hv_txt_get b
+  x = call tcp_send s a n
+  call knl
+  call pr_HVL_ANS
+  loop
+    n = call tcp_recv s a 2048 300
+    if le n 0
+      break
+    end
+    for i 0 n
+      ch = ld8 b i
+      if uge ch 32
+        call putc ch
+      end
+      if eq ch 10
+        call putc 124
+      end
+    end
+  end
+  call knl
+  call tcp_close s
+  r = call net_ping ip 300
+  if ne r 0
+    call pr_HVL_PING
+  else
+    call pr_HVL_NOPING
+  end
+  call knl
+  s = call tcp_connect ip 8081
+  if ge s 0
+    n = call hv_txt_bye b
+    x = call tcp_send s a n
+    call tcp_close s
+  end
+endfn
+
 ; `twinlinux` on NeOS's command line, with a Linux image and a RAM disk as the boot loader's first two modules: start it, show
 ; what it writes on its serial port, and say how it ended. Used by tests/test_twin_linux.py.
 fn hv_linux_test !hw
@@ -246,9 +315,51 @@ fn hv_linux_test !hw
     dl = sub d1 d0
     call hv_disk_give g d0 dl 0
   end
+  ; `twinnet`: the guest gets a network card whose cable goes to NeOS's own stack, which must be up for that
+  nt = 0
+  gip = 0
+  p = 0x74656e6e697774
+  x = call cmd_has p 7
+  if ne x 0
+    k = call net_init
+    if ne k 0
+      k = call dhcp_run
+    end
+    if ne k 0
+      nt = call hv_net_give g 0x01654e005452
+    end
+    if eq nt 0
+      call pr_HVL_NONET
+    else
+      gip = call net_src
+      gip = add gip 1
+      call pr_HVL_NET
+      call print_ip gip
+    end
+    call knl
+  end
   call hv_serial_echo g 1
   t0 = call ticks_now
-  why = call hv_run g 60000
+  why = 0
+  if eq nt 0
+    why = call hv_run g 60000
+  else
+    l = static HVL
+    st64 l 2 0
+    e = fnaddr hvl_thread
+    th = call thread_create e g 2
+    call hvl_talk gip
+    ; the stack is kept turning for the guest until it ends
+    loop
+      dn = ld64 l 2
+      if ne dn 0
+        break
+      end
+      z = call net_poll
+      call sched_sleep 1
+    end
+    why = ld64 l 1
+  end
   t1 = call ticks_now
   call knl
   call pr_HVL_END
@@ -303,6 +414,15 @@ fn hv_linux_test !hw
       call pr_HVL_MARK
     else
       call pr_HVL_NOMARK
+    end
+    call knl
+  end
+  if ne nt 0
+    call pr_HVL_NETSTAT
+    for i 0 4
+      y = call hv_net_stat g i
+      call kdec y
+      call putc 32
     end
     call knl
   end

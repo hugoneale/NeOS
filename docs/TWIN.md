@@ -4,10 +4,10 @@ Design document 2.7 ("Twin kernels") and stage 9 of the [build plan](ROADMAP.md)
 runs beside NeOS on the same processor: its own processor mode, registers and memory. Linux, and later Windows with the user's own
 licensed copy, run as guests, and their programs are shown in NeOS. NeOS stays the only system that touches the real hardware.
 
-Code: `kernel/hv.p`, `kernel/hvdev.p`, `kernel/hvpci.p`, `kernel/hvlinux.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py`,
+Code: `kernel/hv.p`, `kernel/hvdev.p`, `kernel/hvpci.p`, `kernel/hvnet.p`, `kernel/hvlinux.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py`,
 `python3 tests/test_twin_linux.py` and by the kernel's own start-up tests (`kernel/ktesthv.p`).
 
-## What is built: steps T1 to T4, and the drive of T5
+## What is built: steps T1 to T4, and of T5 the drive and a network card to NeOS
 
 A hypervisor for **AMD processors** (AMD-V, also called SVM) with nested paging. Hugo's PC has a Ryzen 7 9700X, and QEMU can
 emulate AMD-V without help from the build machine, so every push tests it. Intel's VT-x is step T7.
@@ -62,13 +62,13 @@ command line, where the RAM disk is) and starts it in 64-bit mode by Linux's 64-
 | | |
 |---|---|
 | `hv_linux_new kern klen rd rdlen pages -> g` | a guest with that much memory, holding that kernel image and RAM disk, ready for `hv_run`; -1 with `hv_linux_whynot` |
-| what Linux sees | a 64-bit processor without the wide vector registers, the memory NeOS gave it, two interrupt controllers, the timer chip, one serial port, a PCI bus with a drive on it when NeOS gave one. No network, no ACPI |
+| what Linux sees | a 64-bit processor without the wide vector registers, the memory NeOS gave it, two interrupt controllers, the timer chip, one serial port, a PCI bus with a drive and a network card on it when NeOS gave them. No ACPI |
 | its console | the guest's serial port, kept by NeOS (`hv_serial_count`, `hv_serial_byte`) and echoed to NeOS's own log when asked |
 | its end | a restart asked through the keyboard controller's port, the way a PC does it, ends the guest with reason 2 |
 
 To try it: `qemu-system-x86_64 -kernel build/neos.bin -initrd "vmlinuz,initrd.cpio" -append twinlinux -cpu max -m 1G -serial stdio`.
 NeOS runs its own tests, then starts the first file as a Linux kernel with the second as its RAM disk and 256 MiB. A third file,
-if given, is the guest's drive.
+if given, is the guest's drive. With `twinnet` as well and an adapter for NeOS, the guest gets a network card.
 `tools/mkinitrd_twin.py` builds the RAM disk from a static busybox. The test downloads the kernel and busybox with `apt`; neither
 is kept in this repository and neither is in any NeOS image.
 
@@ -107,13 +107,42 @@ checksum matches, writes a file and closes the file system cleanly; NeOS then fi
 **The drive is memory so far**, handed over by the boot loader in the test. A file on the sealed drive as the guest's disk, so
 that what the guest writes is kept, is the next piece; the install pipeline's question to Hugo goes in front of `hv_disk_give`.
 
+### A network card for the guest, to NeOS only (T5, second part)
+
+`kernel/hvnet.p`. Only after `hv_net_give g mac` does the guest find a second PCI device, a virtio network card of the same
+port-driven kind. **Its cable goes to one place: NeOS's own network stack.**
+
+| A frame | goes |
+|---|---|
+| from the guest, to NeOS's address or to everyone | to NeOS's stack, as if it had come from the adapter |
+| from the guest, to any other address | nowhere. Counted and thrown away |
+| from NeOS, to the guest's address | to the guest only, not to the adapter |
+| from NeOS, to everyone | to the adapter as before, and to the guest |
+| from the PC's real network | never to the guest |
+
+So NeOS and the guest can talk, the guest cannot reach the house's network or the internet, and nothing out there can reach the
+guest. That switch, per guest and off until Hugo turns it on (rule 7), is not built. The two hooks are in the adapter layer
+(`nic_send`, `nic_recv` in `kernel/nic.p`); images without the hypervisor carry `kernel/hvn_none.p` there. Frames cross between
+the thread that runs the guest and the thread that owns the stack through two rings of 16 frames.
+
+Checks: three in the start-up tests (a frame to everyone reaches NeOS and one for another address is thrown away; a frame from
+NeOS lands in the guest's memory and does not go to the adapter; no card unless given, and the rings' memory comes back). And
+the roadmap's check, in `tests/test_twin_linux.py`: Linux brings the card up, pings NeOS, gets no answer from the address of
+the emulator's router, and starts a web server (busybox `httpd`); **NeOS fetches a page from it**, pings the guest, and sends
+a line to a second Linux program.
+
+Limits: the guest's address is picked by hand, one above NeOS's own (10.0.2.16 in the test); NeOS hands out no addresses yet.
+The link needs NeOS's own network to be up, because NeOS's stack knows one adapter. And the stack that talks to the guest
+is the one built into the test kernel: on the desktop the stack is a service outside the kernel and the hypervisor is not in
+that image yet.
+
 ## What is not built
 
 Honest list, in the order it will be built. A step is done when its check passes.
 
 | # | Step | Check |
 |---|---|---|
-| T5 | The rest of it: the guest's drive kept in a file on the sealed drive, and a network card (virtio) that is off unless allowed | the roadmap's check: a Linux server program runs, and is reached from NeOS |
+| T5 | The rest of it: the guest's drive kept in a file on the sealed drive; the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |

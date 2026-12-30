@@ -40,8 +40,8 @@ for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|main.p|ktest*.p|nettest.p|wifitest.p|tlstest.p|audtest.p|build/tlsvec.p) ;;
     # the hypervisor (docs/TWIN.md) is not in this image yet: nothing here starts a guest. kernel/hv_none.p answers its two vectors
-    hv.p) KP="$KP kernel/hv_none.p" ;;
-    build/hvgen.p|hvdev.p|hvpci.p|hvlinux.p) ;;
+    hv.p) KP="$KP kernel/hv_none.p kernel/hvn_none.p" ;;
+    build/hvgen.p|hvdev.p|hvpci.p|hvnet.p|hvlinux.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac
