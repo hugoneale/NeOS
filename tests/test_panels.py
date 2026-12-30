@@ -125,23 +125,25 @@ try:
     x0 = q.count('x1')
     cmd(q, 'crash quick', 4)
     check(until(q, 'x1', x0 + 1, t=20) and q.alive(), 'Quick settings made to fault ends alone: a report is written and the desktop carries on')
-    f = shot(q, 'panel-6')
-    check(abs(f[150:560, 1460:1890] - e[150:560, 1460:1890]).mean() > 8, 'its place says that it stopped')
+    # the mark comes when the program has ended; the picture of it comes a frame or two later
+    ok, f = seen(q, 'panel-6', lambda a: abs(a[150:560, 1460:1890] - e[150:560, 1460:1890]).mean() > 8)
+    check(ok, 'its place says that it stopped')
     cmd(q, 'help', 3)
-    g = shot(q, 'panel-7')
-    check(abs(g[120:980, 980:1430] - f[120:980, 980:1430]).sum() > 20000, 'the Terminal still answers')
+    ok, g = seen(q, 'panel-7', lambda a: abs(a[120:980, 980:1430] - f[120:980, 980:1430]).sum() > 20000)
+    check(ok, 'the Terminal still answers')
     click(q, 1600, 565, 6)                                       # Open again
-    h = shot(q, 'panel-8')
+    h = opened(q, 'panel-8')
     check(started(q, 'ctl') == 2, 'Quick settings can be opened again in the same place')
     check(abs(h[150:310, 1460:1890] - e[150:310, 1460:1890]).mean() < 1, 'and its switches stand as before')
 
     # ---- a way out: the Network line opens Settings, a program too, at its Network page
     click(q, 1676, 396, 8)
-    s = shot(q, 'panel-9')
+    # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line.
+    # Settings is a program too, and its window says "Opening..." until it has drawn
+    def strips(a): return [float(a[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]
+    ok, s = seen(q, 'panel-9', lambda a: int(np.argmin(strips(a))) == 2 and sorted(strips(a))[1] - min(strips(a)) > 5, 60)
     check(started(q, 'settings') == 1 and q.alive(), 'the Network line opens Settings')
-    # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line
-    rows = [float(s[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]
-    check(int(np.argmin(rows)) == 2 and sorted(rows)[1] - min(rows) > 5, 'at its Network page, the third of nine (%s)' % ' '.join('%.0f' % r for r in rows))
+    check(ok, 'at its Network page, the third of nine (%s)' % ' '.join('%.0f' % r for r in strips(s)))
 
     # ---- Jepa and kernel: it only shows, and may see the agents' ledger without the right to act on them
     q.terminal()
