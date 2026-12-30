@@ -18,6 +18,8 @@ step once, Deny runs nothing, and with the one switch off nothing runs.
 | `apps/panels.p` | the Hive panel (docs/DESIGN.md, section 13a): the one place people meet the agents. It reads the harness through `agx_` calls only, and says tools and ledger entries in plain words (`HV_W`, `HV_D` in `apps/strings.txt`) |
 | `tools/genagents.py` | all texts (P-Type has no string literals) |
 
+**Since release 7** an agent's tools and mandate come from its manifest, jobs run as circuits, the tables the agents read are the kernel's own, and the ledger is kept on the sealed drive: [CIRCUITS.md](CIRCUITS.md). Where this page says a table is filled by the host or the ledger lives in memory, that page is the newer word.
+
 ## Harness rules
 
 * **Lifecycle.** Dormant until woken (`ag_wake`); an active agent holds its memory budget from a shared pool (320 KiB by default, so Sparkplug

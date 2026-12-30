@@ -15,6 +15,9 @@ static AGX 2048
 ;            1 the model, 2 the fixed steps (no model in the build, or it was busy), 3 the fixed steps (the model's answer named no tool)
 ;            8 the tool the model chose last, 9 its number   10 tasks the model chose a tool for, 11 tasks the fixed steps ran
 ;            12 shell ticks the model took for its last answer   13 set when a task's log line is still to be written
+;            14 the task that waits for its process, 15 tasks run in processes, 16 how the last process ended, 17 the test's fault
+;            18 the task under way is a step of the circuit that runs   19 the router asked which circuit (the request is kept in
+;            AGX from byte 1024, word 20 its length)   21 requests the router placed, 22 requests it asked back
 
 fn agx_start
   u = static AGU
@@ -153,6 +156,7 @@ fn agx_tick
   st64 u 1 f
   call ag_tick
   call agx_think
+  call agc_pump
 endfn
 
 ; the model's side of a request, once a shell tick: when its line is whole the tool it names is run through the harness.
@@ -232,6 +236,11 @@ fn agx_ask i:i64 text:buf -> i64
   if ne pend 0
     ; a question is waiting for the user: nothing new starts until it is answered
     ret 1
+  end
+  cb = call agc_busy
+  if ne cb 0
+    ; a circuit runs: its steps are all that is done until it has ended
+    ret 3
   end
   id = add i 2
   st = call ag_state id
@@ -441,6 +450,10 @@ fn agx_script i:i64 how:i64 -> i64
   if ne z 0
     ret 9
   end
+  cb = call agc_busy
+  if ne cb 0
+    ret 3
+  end
   id = add i 2
   st = call ag_state id
   if eq st 0
@@ -521,6 +534,16 @@ fn agx_proc_done id:i64 r:i64 last:i64
   st64 u 16 last
   if eq r 1
     st64 u 2 id
+  end
+  cf = ld64 u 18
+  if ne cf 0
+    ; it was a step of the circuit: the harness has noted what ran; a process that failed or was stopped ends the circuit
+    st64 u 18 0
+    if ne last 0
+      call ac_abort ACW_PROC
+    else
+      call ac_settle r
+    end
   end
 endfn
 
@@ -622,4 +645,398 @@ endfn
 fn agx_led k:i64 f:i64 -> i64
   r = call ag_led_get k f
   ret r
+endfn
+
+; ---------------------------------------------------------------- circuits and the Coordinator's router (ai/circuit.p)
+; A circuit is started by the user: by hand (agc_start), or by a request in words that the router's rules place (agc_ask). When
+; the rules are not sure nothing starts and the user is asked which circuit was meant (agc_asked, agc_pick). Every step is one
+; task of its agent, run like any other: in a process of the agent's own where there are processes, through the harness always.
+fn agc_count -> i64
+  n = call ac_count
+  ret n
+endfn
+
+; 1 while a circuit runs or waits (for the user at a gate, or for the model's words)
+fn agc_busy -> i64
+  st = call ac_state
+  if eq st 0
+    ret 0
+  end
+  if ge st ACT_DONE
+    ret 0
+  end
+  ret 1
+endfn
+
+fn agc_ok c:i64 -> i64
+  n = call ac_count
+  if lt c 0
+    ret 0
+  end
+  if ge c n
+    ret 0
+  end
+  ret 1
+endfn
+
+fn agc_name c:i64 dst:buf -> i64
+  ok = call agc_ok c
+  if eq ok 0
+    ret 0
+  end
+  n = call ac_name c dst
+  ret n
+endfn
+
+fn agc_title c:i64 dst:buf -> i64
+  ok = call agc_ok c
+  if eq ok 0
+    ret 0
+  end
+  n = call ac_title c dst
+  ret n
+endfn
+
+; how many steps circuit c has; 0 for one that was refused at start
+fn agc_steps c:i64 -> i64
+  ok = call agc_ok c
+  if eq ok 0
+    ret 0
+  end
+  n = call ac_steps c
+  ret n
+endfn
+
+; step i of circuit c: what 0 the agent (0 to 4, as the Agents tab numbers them), 1 the tool, 2 the kind (3: words from the
+; model), 3 whether the user is asked before it
+fn agc_step c:i64 i:i64 what:i64 -> i64
+  n = call agc_steps c
+  if lt i 0
+    ret 0
+  end
+  if ge i n
+    ret 0
+  end
+  v = call ac_step c i what
+  if eq what 0
+    v = sub v 2
+  end
+  ret v
+endfn
+
+; the name of the tool of step i, into dst; 0 for a step of words
+fn agc_step_tool c:i64 i:i64 dst:buf -> i64
+  t = call agc_step c i 1
+  if eq t 0
+    ret 0
+  end
+  k = call agt t AGT_NAME
+  n = call ag_msg k
+  m = static AG_MSG
+  cap = len dst
+  if gt n cap
+    n = cap
+  end
+  for j 0 n
+    x = ld8 m j
+    st8 dst j x
+  end
+  ret n
+endfn
+
+; the circuit that runs or ran last (index + 1, 0 none); its state (1 running, 2 waiting for the user, 3 waiting for the
+; model's words, 4 finished, 5 stopped); the step it is at; why it stopped; how step i stands
+fn agc_active -> i64
+  v = call ac_active
+  ret v
+endfn
+
+fn agc_state -> i64
+  v = call ac_state
+  ret v
+endfn
+
+fn agc_cursor -> i64
+  v = call ac_cursor
+  ret v
+endfn
+
+fn agc_why -> i64
+  v = call ac_why
+  ret v
+endfn
+
+fn agc_step_state i:i64 -> i64
+  if lt i 0
+    ret 0
+  end
+  if ge i AC_MAXS
+    ret 0
+  end
+  v = call ac_step_state i
+  ret v
+endfn
+
+; start circuit c by hand. 0 started; 1 no such circuit, 2 another job or a question is open, 6 all agents are paused
+fn agc_start c:i64 -> i64
+  u = static AGU
+  w = ld64 u 6
+  if ne w 0
+    ret 2
+  end
+  st64 u 19 0
+  ; started by hand: no request in words belongs to it
+  x = static AGX
+  t = slice x 1024 0
+  call ac_request t
+  r = call ac_begin c ACH_HAND
+  ret r
+endfn
+
+; a request in words. Above 0: the rules chose that circuit (index + 1) and it has started. 0: the rules are not sure, nothing
+; has started, and agc_best and agc_second name the nearest circuits to offer (agc_pick starts the one the user means).
+; Below 0: the circuit was chosen but could not start (minus the reason, as agc_start gives it)
+fn agc_ask text:buf -> i64
+  u = static AGU
+  w = ld64 u 6
+  if ne w 0
+    ret -2
+  end
+  x = static AGX
+  n = len text
+  if gt n 100
+    n = 100
+  end
+  for j 0 n
+    c = ld8 text j
+    q = add 1024 j
+    st8 x q c
+  end
+  st64 u 20 n
+  t = slice x 1024 n
+  call ac_request t
+  r = call ar_route t
+  if eq r 0
+    call ar_note_asked
+    st64 u 19 1
+    call agc_mark 63
+    v = ld64 u 22
+    v = add v 1
+    st64 u 22 v
+    ret 0
+  end
+  st64 u 19 0
+  c = sub r 1
+  e = call ac_begin c ACH_RULE
+  if ne e 0
+    r = sub 0 e
+    ret r
+  end
+  v = ld64 u 21
+  v = add v 1
+  st64 u 21 v
+  ret r
+endfn
+
+; 1 while the router's question "which circuit did you mean" is open; the two nearest circuits (-1: none)
+fn agc_asked -> i64
+  u = static AGU
+  v = ld64 u 19
+  ret v
+endfn
+
+fn agc_best -> i64
+  v = call ar_best
+  ret v
+endfn
+
+fn agc_second -> i64
+  v = call ar_second
+  ret v
+endfn
+
+; the user's answer to the router's question: circuit c was meant (as agc_start answers), or with c below 0 none of them
+fn agc_pick c:i64 -> i64
+  u = static AGU
+  a = ld64 u 19
+  if eq a 0
+    ret 1
+  end
+  st64 u 19 0
+  if lt c 0
+    ret 0
+  end
+  w = ld64 u 6
+  if ne w 0
+    ret 2
+  end
+  x = static AGX
+  n = ld64 u 20
+  t = slice x 1024 n
+  call ac_request t
+  r = call ac_begin c ACH_ASKED
+  ret r
+endfn
+
+; the same for a program, which sends no numbers below 0: the circuit's number + 1, or 0 for none of them
+fn agc_pick1 c1:i64 -> i64
+  c = sub c1 1
+  r = call agc_pick c
+  ret r
+endfn
+
+; the user stops the circuit that runs. One that waits at a gate is stopped by the user's no (agx_approve 0)
+fn agc_stop
+  call ac_abort ACW_CANCEL
+endfn
+
+; the circuit's report: up to max bytes from byte off, into dst. Returns how many; agc_report_len is the whole length
+fn agc_report dst:buf max:i64 off:i64 -> i64
+  n = call ac_out_len
+  if lt off 0
+    ret 0
+  end
+  if lt max 0
+    ret 0
+  end
+  if ge off n
+    ret 0
+  end
+  m = sub n off
+  if gt m max
+    m = max
+  end
+  cap = len dst
+  if gt m cap
+    m = cap
+  end
+  o = static AC_OUT
+  for j 0 m
+    q = add off j
+    c = ld8 o q
+    st8 dst j c
+  end
+  ret m
+endfn
+
+fn agc_report_len -> i64
+  n = call ac_out_len
+  ret n
+endfn
+
+; jobs since start; requests the router placed and asked back; model calls and their milliseconds in all jobs
+fn agc_jobs -> i64
+  v = call ac_jobs
+  ret v
+endfn
+
+fn agc_routed which:i64 -> i64
+  u = static AGU
+  k = add 21 which
+  v = ld64 u k
+  ret v
+endfn
+
+fn agc_model_calls -> i64
+  v = call ac_model_calls 1
+  ret v
+endfn
+
+fn agc_model_ms -> i64
+  v = call ac_model_ms 1
+  ret v
+endfn
+
+; once a shell tick: the circuit's next step, when nothing else is under way
+; marks for the tests that drive the booted system: a circuit's state when it changes (its digit) and '?' when the router
+; asks back. They wait here, eight at most, until the system's tick writes them to the debug console
+fn agc_mark c:i64
+  u = static AGU
+  w = ld64 u 24
+  w = shl w 8
+  w = or w c
+  st64 u 24 w
+endfn
+
+; the marks that wait, oldest in the highest byte, and none wait after this
+fn agc_marks -> i64
+  u = static AGU
+  w = ld64 u 24
+  st64 u 24 0
+  ret w
+endfn
+
+fn agc_pump
+  u = static AGU
+  st = call ac_state
+  x = static AGX
+  w = ld64 u 23
+  if ne w st
+    st64 u 23 st
+    w = add 48 st
+    call agc_mark w
+  end
+  if eq st ACT_MODEL
+    d = call aglm_say_poll
+    if ne d 0
+      t = slice x 0 1024
+      n = call aglm_answer t 1024
+      t = slice x 0 n
+      tin = call aglm_prompt_tokens
+      tout = call aglm_answer_tokens
+      ms = call aglm_ms
+      call ac_say_done t tin tout ms
+    end
+    ret
+  end
+  if ne st ACT_RUN
+    ret
+  end
+  w = ld64 u 6
+  if ne w 0
+    ret
+  end
+  w = ld64 u 14
+  if ne w 0
+    ret
+  end
+  ag = call ac_prepare
+  if eq ag 0
+    ret
+  end
+  if lt ag 0
+    ; a step of words: the report of the step before goes to the model. Without one the step is passed over
+    id = sub 0 ag
+    t = slice x 0 1024
+    n = call agx_report t 1024
+    t = slice x 0 n
+    ok = call aglm_say_begin id t
+    if eq ok 0
+      call ac_say_none
+    end
+    ret
+  end
+  i = sub ag 2
+  z = call agx_paused i
+  if ne z 0
+    call ac_abort ACW_WAKE
+    ret
+  end
+  st64 u 7 4
+  pm = ld64 u 15
+  if ne pm 0
+    ; the step runs in a process of the agent's own: it takes the one call from the task and asks the harness for it
+    w = or ag 768
+    st64 u 14 w
+    w = sub ag 1
+    st64 u 6 w
+    st64 u 18 1
+    ret
+  end
+  r = call ag_run ag
+  st64 u 3 r
+  if eq r 1
+    st64 u 2 ag
+  end
+  call ac_settle r
 endfn

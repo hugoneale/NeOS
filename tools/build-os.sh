@@ -51,6 +51,7 @@ python3 tools/gendesk.py shell > build/deskgen.p
 python3 "$PL/bin/p" op shell/deskcalls.p -o build/deskcalls.p
 # the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
 python3 tools/genagents.py build/agenttexts.p
+python3 tools/gencircuits.py build/agentdata.p
 # kernel parts without the boot self-tests; boot/hw.p must come right after kernel/boot.p (its DISK is the first static)
 KP=""
 for f in $(cat kernel/PARTS); do
@@ -78,10 +79,18 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p"
-PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
-"$PC" < build/os-shaken.p > build/neos-os.bin
+# the kernel's functions by address, for naming the place a stop happened at (shell/ksym.p, docs/AGENTS.md). A P-Type that
+# does not know `map` yet builds the same image without the list, and a stop is then reported by address alone
+rm -f build/neos-os.map build/ksyms.bin
+if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> build/neos-os.map > build/neos-os.bin 2>/dev/null; then
+  python3 tools/mkksyms.py build/neos-os.map build/ksyms.bin
+else
+  rm -f build/neos-os.map
+  "$PC" < build/os-shaken.p > build/neos-os.bin
+fi
 echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"

@@ -22,6 +22,36 @@ fn aw_svc_def i:i64 w0:i64 w1:i64 state:i64 lim:i64
   st64 s j lim
   j = add b 4
   st64 s j 0
+  j = add b 5
+  st64 s j 0
+  j = add b 6
+  st64 s j 0
+endfn
+
+; the booted system's own table of services is the source from here on (the shell calls this each tick for every service it
+; has): name, state and restarts are the kernel's, and a restart is asked of the kernel, not done here
+fn aw_svc_feed i:i64 w0:i64 state:i64 restarts:i64
+  s = static AG_SVC
+  b = shl i 3
+  st64 s b w0
+  j = add b 1
+  st64 s j 0
+  j = add b 2
+  st64 s j state
+  j = add b 4
+  st64 s j restarts
+  j = add b 6
+  st64 s j 1
+endfn
+
+; the restart Wrench asked for on service i, taken: 1 once after each ask
+fn aw_svc_want i:i64 -> i64
+  s = static AG_SVC
+  b = shl i 3
+  j = add b 5
+  v = ld64 s j
+  st64 s j 0
+  ret v
 endfn
 
 fn aw_svc_state i:i64 -> i64
@@ -55,10 +85,14 @@ fn aw_svc_line i:i64
   j = add b 4
   v = ld64 s j
   call ao_dec v
-  call ao_msg M_R_LIMIT
   j = add b 3
   v = ld64 s j
-  call ao_dec v
+  if eq v 0
+    call ao_msg M_R_NOLIMIT
+  else
+    call ao_msg M_R_LIMIT
+    call ao_dec v
+  end
   call ao_nl
 endfn
 
@@ -111,6 +145,18 @@ fn aw_svc_restart a:i64 -> i64
   end
   s = static AG_SVC
   b = shl a 3
+  j = add b 6
+  live = ld64 s j
+  if ne live 0
+    ; the kernel starts it; the table shows what came of it at the next look
+    j = add b 5
+    st64 s j 1
+    call ao_msg M_R_RESTARTASK
+    w0 = ld64 s b
+    call ao_name w0 0
+    call ao_nl
+    ret 1
+  end
   j = add b 2
   st64 s j 1
   j = add b 4

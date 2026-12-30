@@ -1399,6 +1399,86 @@ fn snd_tick !hw
 endfn
 
 static PSG 8
+; what the agents work on is the system's own: every service the kernel has, with its state and how often it was started
+; again, goes to the table Wrench reads; a restart Wrench asked for (through the harness, after its gate) is done here
+static PSA 16
+fn pst_agents !hw
+  h = call agx_have
+  if eq h 0
+    ret
+  end
+  ; the clock, for the usage log and the limits on time: milliseconds since start, and the date and time (read from the
+  ; clock chip once, then counted on)
+  pa = static PSA
+  now = call ticks_now
+  w0 = ld64 pa 0
+  if eq w0 0
+    w0 = call rtc_now
+    st64 pa 0 w0
+    st64 pa 1 now
+  end
+  t0 = ld64 pa 1
+  d = sub now t0
+  d = udiv d 100
+  w0 = add w0 d
+  ms = mul now 10
+  call ac_clock ms w0
+  for s 0 SVC_MAX
+    st = call sv_get s SV_STATE
+    if ne st SS_NONE
+      v = 0
+      if eq st SS_RUN
+        v = 1
+      end
+      if eq st SS_FAILED
+        v = 2
+      end
+      nm = call sv_get s SV_NAME
+      r = call sv_get s SV_RESTARTS
+      call aw_svc_feed s nm v r
+      w = call aw_svc_want s
+      if ne w 0
+        ok = call svc_revive s
+        outb 0xe9 60
+        ok = add ok 114
+        outb 0xe9 ok
+      end
+    end
+  end
+  ; and every driver module, for Sparkplug: loaded, out, or left down by the watcher; taking one out or loading it is the
+  ; kernel's work, asked for through the harness
+  for m 0 MOD_MAX
+    ms = call md_get m MD_STATE
+    if ne ms MS_NONE
+      v = 0
+      again = 0
+      rip = 0
+      if eq ms MS_LOADED
+        v = 1
+        sv = call md_get m MD_SVC
+        ss = call sv_get sv SV_STATE
+        if eq ss SS_FAILED
+          v = 2
+        end
+        again = call sv_get sv SV_RESTARTS
+        rip = call sv_get sv SV_FAULT
+      end
+      nm = call md_get m MD_NAME
+      call akd_feed m nm v again rip
+      w = call akd_want m
+      if eq w 1
+        r = call mod_unload m
+      end
+      if eq w 2
+        x = call mod_wanted m
+        if ne x 0
+          r = call mod_load m
+        end
+      end
+    end
+  end
+endfn
+
 fn pst_tick !hw
   call sys_read
   call rpt_tick
@@ -1409,6 +1489,17 @@ fn pst_tick !hw
   call vega_clock rt
   call agx_reflex
   call agx_lmlog
+  mk = call agc_marks
+  sh = 56
+  while ge sh 0
+    c = shr mk sh
+    c = and c 255
+    if ne c 0
+      outb 0xe9 60
+      outb 0xe9 c
+    end
+    sh = sub sh 8
+  end
   ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
   w = static PSG
   t = call gget G_STAGE
@@ -1438,6 +1529,16 @@ fn pst_tick !hw
   end
   ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
   u = call sys_get SYS_SVCKILL
+  if eq u 6
+    ; the network service, and left down, as after five ends in a minute (`services fail`)
+    sv = call svc_find 0x74656e
+    if ge sv 0
+      call svc_fail sv
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+    u = 0
+  end
   if uge u 4
     sv = call svc_find 0x646e756f73
     if eq u 5
@@ -1476,6 +1577,7 @@ fn pst_tick !hw
     outb 0xe9 75
     call sys_set SYS_SVCKILL 0
   end
+  call pst_agents
   ; someone asked for a driver to be taken out (1) or loaded (2) while the system runs ('M' and what came of it)
   u = call sys_get SYS_MODCMD
   x = and u 15

@@ -231,8 +231,9 @@ fn ud_sys_set pid:i64 k:i64 v:i64
   cur = sys_get(k)
   ; a service made to stop, for testing: the network's, the disk's, the files', the sound's, USB's
   if k == SYS_SVCKILL
+    ; 1 to 5 end a service by a fault of its own; 6 ends the network service and leaves it down (`services fail`, for the tests)
     if v >= 1
-      if v <= 5
+      if v <= 6
         sys_set(k, v)
       end
     end

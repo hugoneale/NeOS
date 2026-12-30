@@ -147,3 +147,31 @@ dv_forget       dv_forget         nx     i<8                -> i
 dv_allow        dv_allow          nx     i<8 i<2            -> i
 dv_send_look    dv_send_look      nx     i<8                -> i
 dv_send         ud_dv_send        nx     i<8 s              -> i
+# circuits and the Coordinator's router (shell/agentui.p, ai/circuit.p): the Task Manager's Circuits tab
+agc_count       agc_count         ag                        -> i
+agc_name        agc_name          ag     i<16 o             -> i
+agc_title       agc_title         ag     i<16 o             -> i
+agc_steps       agc_steps         ag     i<16               -> i
+agc_step        agc_step          ag     i<16 i<16 i<4      -> i
+agc_step_tool   agc_step_tool     ag     i<16 i<16 o        -> i
+agc_active      agc_active        ag                        -> i
+agc_state       agc_state         ag                        -> i
+agc_cursor      agc_cursor        ag                        -> i
+agc_step_state  agc_step_state    ag     i<16               -> i
+agc_start       agc_start         ag     i<16               -> i
+agc_ask         agc_ask           ag     s                  -> i
+agc_asked       agc_asked         ag                        -> i
+agc_best        agc_best          ag                        -> i
+agc_second      agc_second        ag                        -> i
+agc_pick1       agc_pick1         ag     i<17               -> i
+agc_stop        agc_stop          ag                        -> v
+agc_report      agc_report        ag     o i i              -> i
+agc_report_len  agc_report_len    ag                        -> i
+agc_jobs        agc_jobs          ag                        -> i
+agc_routed      agc_routed        ag     i<2                -> i
+agc_model_calls agc_model_calls   ag                        -> i
+# the agents' files on the sealed drive (apps/agentstore.p): how the kept ledger stands, the usage log's last lines, and deleting it
+agst_forget     agst_forget       ag                        -> v
+agst_state      agst_state        ag                        -> i
+agst_kept       agst_kept         ag                        -> i
+agst_usage_tail agst_usage_tail   ag     o i                -> i

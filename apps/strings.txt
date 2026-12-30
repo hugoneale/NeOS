@@ -1068,3 +1068,49 @@ TPM_S3|It is turned on when you next restart and type the drive password.
 TPM_S4|It is turned off when you next restart and type the drive password.
 TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
+# circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
+TM_CIRCUITS|Circuits
+CI_ASK|Ask
+CI_HINT|Say what you need, or pick a job below.
+CI_RUN|Run
+CI_STOP|Stop
+CI_ASKS|asks you first
+CI_WORDS|puts it in plain words
+CI_NOTSURE|Not sure which job you mean.
+CI_NONE|None of these
+CI_GATE|asks before it runs
+CI_ST_RUN|Running
+CI_ST_USER|Waiting for your answer
+CI_ST_MODEL|Waiting for the language model
+CI_ST_DONE|Finished
+CI_ST_STOP|Stopped
+CI_JOBS|Jobs
+CI_MODEL|model calls
+CI_PLACED|placed by rule
+CI_ASKED|asked back
+CI_IDLE|Nothing has run yet. The steps of the job you pick are shown here before it starts.
+CI_NOSTART|That job cannot start now: another one is running, a question is open, or the agents are paused.
+T_C_CIRCUIT|circuit
+T_C_ASK|ask
+CI_T_USAGE|usage: circuit lists the jobs. circuit <name> starts one. circuit status. circuit stop. circuit log shows the usage log, circuit forget deletes it. ask <words> lets the Coordinator choose.
+CI_T_STARTED|started. `circuit status` says how it stands; a step that asks waits in Task Manager, Circuits
+CI_T_UNKNOWN|no job has that name. `circuit` lists them
+CI_T_STOPPED|asked the job to stop
+CI_T_SENT|the Coordinator chose:
+CI_T_UNSURE|the Coordinator is not sure which job you mean, so nothing was started. Nearest:
+CI_T_UNSURE0|the Coordinator knows no job for that, so nothing was started. `circuit` lists the jobs
+CI_T_NONE|no job has run yet
+CI_T_STEP|step
+CI_T_OF|of
+SVC_FAIL|Ending the network service and leaving it down, as after five ends in a minute.
+RP_K_FN|\nfunction: 
+RP_K_CNAMES|\ncalled from, by name:
+AGS_DIR|/home/neo/Agents
+AGS_LEDGER|ledger.bin
+AGS_USAGE|usage.txt
+AGS_ASIDE|ledger-set-aside.bin
+CI_T_KEPT|ledger entries kept on the sealed drive:
+CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agents/ledger-set-aside.bin and a new one was started
+CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
+CI_T_FORGOT|the usage log was deleted, on the drive and in memory
+CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt

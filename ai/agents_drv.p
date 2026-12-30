@@ -7,6 +7,9 @@
 
 static AG_DRV 512
 static AG_DEV 512
+; per driver, once the booted system feeds the table: word i 1 (the kernel's modules are the source), word 8 + i what Sparkplug
+; asked of the kernel (1 take it out, 2 load it)
+static AG_DRVK 128
 
 ; AG_DRV: 8 drivers x 8 words: 0 vend | devid << 16, 1 state (0 off, 1 on, 2 crashed and kept off, 3 off for missing firmware),
 ; 2 crash count, 3 4 name, 5 firmware file name (first 8 bytes), 6 rip of the last crash, 7 firmware file name (next 8 bytes)
@@ -31,6 +34,34 @@ fn akd_fw1 i:i64 w:i64
   b = shl i 3
   j = add b 7
   st64 d j w
+endfn
+
+; host, in the booted system: module i as the kernel has it. Its name, whether it is loaded (state 1), known but out (0) or left
+; down after it kept ending (2), how often it was started again and where its last fault was
+fn akd_feed i:i64 w0:i64 state:i64 again:i64 rip:i64
+  d = static AG_DRV
+  k = static AG_DRVK
+  b = shl i 3
+  j = add b 1
+  st64 d j state
+  j = add b 2
+  st64 d j again
+  j = add b 3
+  st64 d j w0
+  j = add b 4
+  st64 d j 0
+  j = add b 6
+  st64 d j rip
+  st64 k i 1
+endfn
+
+; what Sparkplug asked for on driver i, taken: 0 nothing, 1 take it out, 2 load it
+fn akd_want i:i64 -> i64
+  k = static AG_DRVK
+  j = add 8 i
+  v = ld64 k j
+  st64 k j 0
+  ret v
 endfn
 
 ; host: a driver crashed (the crash record the kernel keeps)
@@ -150,6 +181,25 @@ fn ak_modprobe a:i64 b:i64 -> i64
   d = static AG_DRV
   bs = shl a 3
   j = add bs 1
+  kk = static AG_DRVK
+  live = ld64 kk a
+  if ne live 0
+    if ult b 2
+      ; the kernel takes it out or loads it; the table shows what came of it at the next look
+      w = add b 1
+      q = add 8 a
+      st64 kk q w
+      if eq b 0
+        call ao_msg M_R_MODASKOFF
+      else
+        call ao_msg M_R_MODASKON
+      end
+      call ak_drv_name a
+      call ao_nl
+      st = ld64 d j
+      ret st
+    end
+  end
   if eq b 0
     st64 d j 0
   end
