@@ -36,7 +36,7 @@ python3 tools/genvega.py build/vegatexts.p
 mkdir -p build/reflex; python3 "$PL/tools/aplm/reflex_train.py" build/reflex > build/reflex/train.log
 MODEL_POST=build/model_static.p; HW=boot/hw.p
 if [ -n "$AI_MODEL" ]; then
-  # NeOS-AI: MODEL becomes the first static (0x648000) and the drive image follows it (tools/mkiso_ai.py)
+  # NeOS-AI: MODEL becomes the first static and the drive image follows it (tools/mkiso_ai.py)
   SZ=$(( ($(wc -c < "$AI_MODEL") + 4095) / 4096 * 4096 ))
   sed "s/^static DISK /static MODEL $SZ\nstatic DISK /" boot/hw.p > build/hw_ai.p; HW=build/hw_ai.p
   : > build/model_static.p

@@ -10,7 +10,7 @@
 ;        10 bytes of what it said (in PCT)
 ; A compiler that runs longer than this is ended (the NeOS kernel takes a few seconds on a slow machine)
 const PCR_TICKS 30000
-const PCR_MAX 8388608
+const PCR_MAX 16777216
 static PCRUN 128
 static PCTXT 512
 

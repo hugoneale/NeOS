@@ -14,7 +14,7 @@ python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
 # AI: VEGA's strings, the trained Reflex model, and the language model slot. AI_MODEL=path/to/model.nem builds the
-# NeOS-AI variant: the model becomes the FIRST static (so tools/mkiso_ai.py can put it at 0x648000, the drive image after it).
+# NeOS-AI variant: the model becomes the FIRST static (so tools/mkiso_ai.py can put it there, the drive image after it).
 python3 tools/genvega.py build/vegatexts.p
 mkdir -p build/reflex; python3 "$PL/tools/aplm/reflex_train.py" build/reflex > build/reflex/train.log
 MODEL_PRE=""; MODEL_POST=""; HW=boot/hw.p

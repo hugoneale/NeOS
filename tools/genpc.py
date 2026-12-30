@@ -13,7 +13,7 @@ READALL = '''fn readall !os
   rq = slice d 0 4096
   p = 0
   loop
-    room = sub 8388608 p
+    room = sub SRCROOM p
     if eq room 0
       call die 80
     end
@@ -82,6 +82,8 @@ def fn(src, name, new):
     return src[:m.start()] + new + src[m.end():]
 
 src = open(sys.argv[1]).read()
+room = re.search(r'^static SRC (\d+)$', src, re.M).group(1)                 # as much source as the compiler has room for
+READALL = READALL.replace('SRCROOM', room)
 src = fn(fn(src, 'readall', READALL), 'writeout', WRITEOUT)
 assert src.count('  syscall 60 1\n') == 1, 'pc.p ends somewhere else than expected'
 src = src.replace('  syscall 60 1\n', '  syscall 0 1\n')                 # exit(1) is call 0 in NeOS
