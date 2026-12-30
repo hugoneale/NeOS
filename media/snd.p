@@ -844,6 +844,9 @@ fn snd_open size:i64 -> i64
   if b == 0x77696465
     m4 = 1
   end
+  if b == 0x66726565
+    m4 = 1
+  end
   if m4 != 0
     if base == 0
       if mp4_open(size) != 0

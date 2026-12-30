@@ -9,7 +9,7 @@
 ; Every app that uses this is one program with its own copy; in the simulator all apps share one, and MD_OWNER says whose file it is.
 const MD_INO 0       ; the file + 1
 const MD_SIZE 1
-const MD_FILM 2      ; 1: the sound comes out of a film (media/mpg.p)
+const MD_FILM 2      ; 1: the sound belongs to a film (media/film.p)
 const MD_OWNER 3     ; the window that chose the file, + 1
 const MD_DEV 4       ; 1: the stream is the sound service's; 0: the clock
 const MD_RATE 5      ; of the stream, after halving
@@ -93,7 +93,9 @@ endfn
 
 fn snd_pull off:i64 -> i64
   if md_get(MD_FILM) != 0
-    ret mpg_snd_pull(off)
+    if mv_get(MV_DIRECT) == 0
+      ret mpg_snd_pull(off)
+    end
   end
   d = static SNIN
   ret md_pull(off, d, 0)

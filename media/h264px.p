@@ -177,7 +177,7 @@ fn h2_crest
     ret
   end
   mat = 4
-  if h2_m(mb, HB_T) <= HT_PCM
+  if h2_m(mb, HB_TY) <= HT_PCM
     mat = 1
   end
   st = s.u64[HK_LW] / 2

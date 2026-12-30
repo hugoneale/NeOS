@@ -93,6 +93,16 @@ fn vid_is ino:i64 -> i64
   if e == 0x6d7076
     ret 1
   end
+  ; mp4, m4v, mov
+  if e == 0x6d7034
+    ret 1
+  end
+  if e == 0x6d3476
+    ret 1
+  end
+  if e == 0x6d6f76
+    ret 1
+  end
   ret 0
 endfn
 
@@ -173,7 +183,8 @@ fn vid_play win:i64 ino:i64 -> i64
   md_set(MD_PULLS, 0)
   as_set(win, VID_PIC, 0)
   as_set(win, VID_ERR, 0)
-  if mpg_open(md_size()) == 0
+  film_fast(0)
+  if film_open(md_size()) == 0
     md_src(win, ino, 0)
     as_set(win, VID_ST, 0)
     as_set(win, VID_INO, 0)
@@ -233,7 +244,7 @@ fn vid_seek win:i64 ms:i64
     ms = imin(ms, tot)
   end
   ms = imax(ms, 0)
-  t = mpg_seek(ms)
+  t = film_seek(ms)
   as_set(win, VID_VEOF, 0)
   as_set(win, VID_READY, 0)
   if t < 0
@@ -303,7 +314,7 @@ fn vid_feed win:i64
       if as_get(win, VID_AEOF) != 0
         break
       end
-      have = mpg_snd_next()
+      have = film_snd_next()
       off = 0
       if have <= 0
         have = 0
@@ -419,7 +430,7 @@ fn vid_show win:i64
       end
     end
   end
-  mpg_show(pw, ph, 1)
+  film_show(pw, ph, 1)
   src = static MVPIX
   im = static VIMG
   base = pix_at(sl)
@@ -476,12 +487,12 @@ fn vid_pictures win:i64 clk:i64
       if as_get(win, VID_VEOF) != 0
         break
       end
-      if mpg_frame() == 0
+      if film_frame() == 0
         as_set(win, VID_VEOF, 1)
         break
       end
       as_set(win, VID_READY, 1)
-      as_set(win, VID_DUE, mv_get(MV_T0) + (mv_get(MV_NUM) - 1) * 1000 * fd / fn2)
+      as_set(win, VID_DUE, film_due())
     end
     due = as_get(win, VID_DUE)
     force = as_get(win, VID_FORCE)
@@ -517,7 +528,10 @@ fn vid_pictures win:i64 clk:i64
   end
   ; a machine that cannot keep up leaves pictures out turn after turn: then they go to the desktop at half the size, and at a
   ; quarter if that is not enough, which is what takes the time. After a long while without a picture left out, back up a step
+  ; Working out an H.264 picture takes time too: while the film is behind, those nothing leans on are not worked out at all, and when
+  ; that is not enough the edges of the blocks stay rough
   if left >= 3
+    film_fast(1 + (as_get(win, VID_DET) >> 1))
     as_set(win, VID_GOOD, 0)
     bad = as_get(win, VID_BAD) + 1
     if bad >= 2
@@ -532,6 +546,9 @@ fn vid_pictures win:i64 clk:i64
   if left == 0
     as_set(win, VID_BAD, 0)
     good = as_get(win, VID_GOOD) + 1
+    if good == 60
+      film_fast(0)
+    end
     if good >= 600
       good = 0
       if as_get(win, VID_DET) > 0

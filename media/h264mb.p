@@ -163,7 +163,7 @@ endfn
 fn h2_iok mb:i64 -> i64
   s = static H2S
   if s.u64[HK_CIP] != 0
-    if h2_m(mb, HB_T) > HT_PCM
+    if h2_m(mb, HB_TY) > HT_PCM
       ret 0
     end
   end
@@ -1466,12 +1466,12 @@ fn h2_citype c:i64 first:i64 -> i64
   if first != 0
     k = 0
     if s.u64[HK_AL] != 0
-      if h2_m(s.u64[HK_MB] - 1, HB_T) > HT_I8
+      if h2_m(s.u64[HK_MB] - 1, HB_TY) > HT_I8
         k += 1
       end
     end
     if s.u64[HK_AT] != 0
-      if h2_m(s.u64[HK_MB] - s.u64[HK_MW], HB_T) > HT_I8
+      if h2_m(s.u64[HK_MB] - s.u64[HK_MW], HB_TY) > HT_I8
         k += 1
       end
     end
@@ -1510,12 +1510,12 @@ fn h2_cbtype -> i64
   s = static H2S
   k = 27
   if s.u64[HK_AL] != 0
-    if h2_m(s.u64[HK_MB] - 1, HB_T) < HT_BDIR
+    if h2_m(s.u64[HK_MB] - 1, HB_TY) < HT_BDIR
       k += 1
     end
   end
   if s.u64[HK_AT] != 0
-    if h2_m(s.u64[HK_MB] - s.u64[HK_MW], HB_T) < HT_BDIR
+    if h2_m(s.u64[HK_MB] - s.u64[HK_MW], HB_TY) < HT_BDIR
       k += 1
     end
   end
@@ -2310,7 +2310,7 @@ fn h2_slicedata first:i64
           k = 24
         end
         if s.u64[HK_AL] != 0
-          t = h2_m(mb - 1, HB_T)
+          t = h2_m(mb - 1, HB_TY)
           if t != HT_PSKIP
             if t != HT_BSKIP
               k += 1
@@ -2318,7 +2318,7 @@ fn h2_slicedata first:i64
           end
         end
         if s.u64[HK_AT] != 0
-          t = h2_m(mb - s.u64[HK_MW], HB_T)
+          t = h2_m(mb - s.u64[HK_MW], HB_TY)
           if t != HT_PSKIP
             if t != HT_BSKIP
               k += 1

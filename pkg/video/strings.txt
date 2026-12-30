@@ -2,8 +2,8 @@ VID_PATH|/home/neo/Videos
 VID_HOME|/home/neo
 VID_FILMS|Films in
 VID_EMPTY|No films in this folder yet
-VID_EMPTY2|Put MPEG films (.mpg, .mpeg) into a folder called Videos in your files, or open one from Files.
-VID_BAD|This film cannot be played: it is damaged, or of a kind Video does not read yet (it reads MPEG-1).
+VID_EMPTY2|Put films (.mp4, .mov, .mpg) into a folder called Videos in your files, or open one from Files.
+VID_BAD|This film cannot be played: it is damaged, or of a kind Video does not read yet (it reads H.264 in .mp4 files, and MPEG-1).
 VID_SILENT|No sound device was found: the film runs silently.
 VID_KEYS|Space plays and pauses. Left and right jump five seconds. Esc goes back to the list.
 VID_LIST|All films

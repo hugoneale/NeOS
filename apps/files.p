@@ -234,6 +234,16 @@ fn files_media ino:i64 -> i64
   if name_ext(ino, 109, 112, 118) != 0
     ret 73
   end
+  ; .mp4 .m4v .mov
+  if name_ext(ino, 109, 112, 52) != 0
+    ret 73
+  end
+  if name_ext(ino, 109, 52, 118) != 0
+    ret 73
+  end
+  if name_ext(ino, 109, 111, 118) != 0
+    ret 73
+  end
   t = static FTMP
   n = vfs_name(ino, t)
   if n > 5

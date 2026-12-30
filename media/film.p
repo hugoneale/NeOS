@@ -1,6 +1,6 @@
 ; media/film.p: a film of any kind this system reads, for the film player: MPEG-1 (media/mpg.p) or H.264 in an MP4 file (media/mp4.p,
-; media/h264.p). The program that uses it brings mpg_pull and snd_pull (media/mpg.p, media/snd.p); while fk_get(FK_KIND) is FK_MP4 snd_pull
-; must bring the file's own bytes, since the sound's blocks lie in the file as they are.
+; media/h264.p). The program that uses it brings mpg_pull and snd_pull (media/mpg.p, media/snd.p); while mv_get(MV_DIRECT) is 1 snd_pull
+; must bring the file's own bytes, since the sound's blocks lie in an MP4 file as they are.
 ;   k = film_open size       0 no film, else FK_MPG or FK_MP4; then mv_get of MV_W, MV_H, MV_DW, MV_DH, MV_FPSN, MV_FPSD, MV_MS, MV_SND as
 ;                            media/mpg.p says
 ;   r = film_frame           1: the next picture is ready, due at film_due() ms; 0: the end
@@ -46,6 +46,7 @@ fn film_open size:i64 -> i64
   if k == 0x66726565
     m = 1
   end
+  mv_set(MV_DIRECT, 0)
   if m == 0
     if mpg_open(size) != 0
       fk_set(FK_KIND, FK_MPG)
@@ -57,6 +58,7 @@ fn film_open size:i64 -> i64
     mv_set(i, 0)
   end
   mv_set(MV_SIZE, size)
+  mv_set(MV_DIRECT, 1)
   fk_set(FK_KIND, FK_MP4)
   snd = snd_open(size)
   if m4_get(0, M4K_HAVE) == 0

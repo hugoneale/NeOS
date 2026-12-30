@@ -121,6 +121,7 @@ const MV_ASKIP 97
 const MV_TR0 98
 const MV_FBY 104       ; where the picture to show starts, and its colours
 const MV_FBC 105
+const MV_DIRECT 106    ; 1: the sound lies in the file as it is (MP4): snd_pull brings the file's own bytes
 
 fn mv_get i:i64 -> i64
   s = static MVS

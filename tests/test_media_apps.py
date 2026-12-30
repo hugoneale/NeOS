@@ -176,6 +176,28 @@ check(r['st7'] == 1 and r['hassnd7'] == 0 and r['w7'] == 160 and r['shown7'] is 
 check(r['st8'] == 3, 'and ends after its two seconds')
 check(r['st9'] == 0 and r['err9'] == 1, 'a file that is not a film is not played, and Video says so')
 
+# an MP4 film: H.264 pictures, some of them from both sides, and AAC sound; larger than the desktop's store of pictures
+film4 = ff('f.mp4', ['-f', 'lavfi', '-i', 'testsrc=size=720x540:rate=25:duration=4'] + tone(440, 4) + ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-x264-params', 'threads=1:bframes=2:keyint=25', '-c:a', 'aac', '-b:a', '64k', '-ar', '44100', '-ac', '1'])
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(TMP, 'f.mp4'), os.path.join(TMP, 'fr%03d.png')], check=True)
+s = term(['mkdir Videos', 'echo x > Videos/new.mp4', 'echo x > Videos/other.mov']).put(23, film4).put(24, film4[:9000])
+s.app('video').t(10).read('n', W, VN, small).key(13).t(40).shot()
+s.read('st1', W, VST, small).read('w', W, VW, [720, 640]).read('h', W, VH, [540, 480]).read('ms', W, VMS, range(30, 50)).read('hassnd', W, VHASSND, small)
+s.read('shown1', W, VSHOWN, range(0, 200)).read('pos1', W, VPOS, range(0, 60)).read('pw', W, VPW, range(0, 641)).read('ph', W, VPH, range(0, 481))
+s.key(32).t(3).key(200).t(3).read('pos3', W, VPOS, range(0, 60)).shot().key(32).t(150).read('st4', W, VST, small).read('drop', W, VDROP, range(0, 200))
+s.key(27).t(3).key(203).key(13).t(5).read('st9', W, VST, small).read('err9', W, VERR, small)
+r, fr = s.go('build/media-video4-')
+check(r['n'] == 2, 'Video lists .mp4 and .mov files')
+check(r['st1'] == 1 and r['w'] == 720 and r['h'] == 540 and r['hassnd'] == 1 and r['ms'] is not None, 'an MP4 film plays: 720 x 540, with sound, about four seconds long (%s tenths)' % r['ms'])
+check(r['shown1'] is not None and r['pos1'] is not None and abs(r['shown1'] - r['pos1'] * 2.5) <= 4, 'its pictures come in step with the clock: %s pictures after %s tenths of a second' % (r['shown1'], r['pos1']))
+ok, how = False, ''
+if r['pw'] and r['ph'] and len(fr) >= 1:
+    k0 = (r['pos1'] or 0) * 25 // 10; best = on_screen(fr[0], r['pw'], r['ph'], range(max(k0 - 5, 0), min(k0 + 5, 99)))
+    ok, how = best[0] < 5, 'picture %d of the film, %.1f of 255 apart on average' % (best[1], best[0])
+check(ok, 'what is on the screen is the picture ffmpeg makes of that moment (%s)' % how)
+check(r['pos3'] is not None and r['pos3'] < 3 and len(fr) >= 2 and on_screen(fr[1], r['pw'], r['ph'], [0, 1, 2])[0] < 5, 'a jump back to the start shows the first picture')
+check(r['st4'] == 3 and r['drop'] is not None and r['drop'] <= 4, 'it plays to its end, and hardly a picture is left out (%s)' % r['drop'])
+check(r['st9'] == 0 and r['err9'] == 1, 'an MP4 file cut short before its tables is not played, and Video says so')
+
 # ------------------------------------------------------------------ Recorder, and Music with what it recorded
 RST, RRATE, RCH, RN, RCNT, RERR, RMODE, RSAVED, RASK = 0, 1, 2, 3, 5, 8, 9, 12, 19
 s = P().app('term').t(8).app('recorder').t(10).read('st0', W, RST, small).read('cnt0', W, RCNT, small).shot()

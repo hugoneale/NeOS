@@ -22,7 +22,7 @@ fn mpg_pull off:i64 w:i64 -> i64
 endfn
 
 fn snd_pull off:i64 -> i64
-  if fk_get(FK_KIND) != FK_MP4
+  if mv_get(MV_DIRECT) == 0
     ret mpg_snd_pull(off)
   end
   d = static VD

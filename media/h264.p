@@ -30,7 +30,7 @@ static H2F 33554560
 ; for each block of 16 x 16: 16 bytes (HB_), and the slice it belongs to + 1 (0: not worked out yet)
 static H2MB 130560
 static H2MS 16384
-const HB_T 0         ; what it is, below
+const HB_TY 0         ; what it is, below
 const HB_CBP 1
 const HB_QP 2
 const HB_T8 3
