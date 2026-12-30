@@ -121,8 +121,12 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 - **How large:** one file up to about 1 GB (NeFS), all of them together as much as the drive has free. The simulator has no drive
   and no such files: there a file stops at the 32 MB of memory.
 
-`tests/test_bigfiles.py` writes 40 MB into `/home/neo/Music` from an app, reads it back, restarts, and copies, moves and removes it,
-checking the drive with the independent reference each time.
+- **How fast:** a program's reads and writes reach the desktop 4 KB a request (the size of every request, `kernel/usrv.p`), and the
+  desktop answers a few requests each round. That is enough to play music and too slow for a film at full rate; a request that
+  carries more than one page is the next step and belongs to the kernel. Writes are gathered and reach the drive 64 KB at a time.
+
+`tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
+holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
 ## What each app does
 

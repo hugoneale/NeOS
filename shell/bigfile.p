@@ -12,13 +12,67 @@
 static DKFA 1024
 static DKFN 64
 static DKFH 16
-; the file held open: 0 its number in the tree + 1, 1 the kernel's number for it, 2 opened for writing, 3 ms of its last use
+; the file held open: 0 its number in the tree + 1, 1 the kernel's number for it, 2 opened for writing, 3 ms of its last use,
+; 4 5 where in it the bytes in DKFW belong and how many they are
 static DKFC 64
+; what a program wrote one request (4,032 bytes) at a time goes to the drive 64 KiB at a time: every write to the drive is a
+; transaction of its own, and a film written in four thousand of them a megabyte takes minutes
+static DKFW 65536
+
+; a write to the drive that did not go in whole is told like a file that could not be saved (PSV word 7, shell/persist.p)
+fn dkf_fail on:i64 !hw
+  w = static PSV
+  old = ld64 w 7
+  if ne old on
+    st64 w 7 on
+    call pst_saved_fact
+  end
+endfn
+
+; the bytes that wait go to the drive
+fn dkf_flush !hw
+  c = static DKFC
+  i = ld64 c 0
+  ln = ld64 c 5
+  if eq i 0
+    ret
+  end
+  if eq ln 0
+    ret
+  end
+  st64 c 5 0
+  fd = ld64 c 1
+  at = ld64 c 4
+  w = static DKFW
+  x = call vfs_seek fd at
+  put = call vfs_write fd w ln
+  if lt put 0
+    put = 0
+  end
+  if eq put ln
+    call dkf_fail 0
+    ret
+  end
+  ; the drive is full: the file ends where the drive took it
+  call dkf_fail 1
+  i = sub i 1
+  e = add at ln
+  sz = call vget i V_SIZE
+  if eq sz e
+    e = add at put
+    call vset i V_SIZE e
+    v = call pst_bump
+    call vset i V_VER v
+    sy = static PSY
+    st64 sy i v
+  end
+endfn
 
 fn dkf_close !hw
   c = static DKFC
   i = ld64 c 0
   if ne i 0
+    call dkf_flush
     fd = ld64 c 1
     x = call vfs_close fd
     st64 c 0 0
@@ -91,16 +145,6 @@ fn dkf_fd i:i64 wr:i64 -> i64 !hw
   ret fd
 endfn
 
-; a write to the drive that did not go in whole is told like a file that could not be saved (PSV word 7, shell/persist.p)
-fn dkf_fail on:i64 !hw
-  w = static PSV
-  old = ld64 w 7
-  if ne old on
-    st64 w 7 on
-    call pst_saved_fact
-  end
-endfn
-
 ; the tree learns of a change to file i that is on the drive already: a new version, and saved
 fn dkf_changed i:i64 size:i64 !hw
   call vset i V_SIZE size
@@ -125,6 +169,7 @@ fn dkf_read i:i64 off:i64 o:buf n:i64 -> i64 !hw
   if lt fd 0
     ret 0
   end
+  call dkf_flush
   x = call vfs_seek fd off
   got = call vfs_read fd o n
   if lt got 0
@@ -147,22 +192,40 @@ fn dkf_write i:i64 off:i64 s:buf n:i64 -> i64 !hw
   if lt fd 0
     ret 0
   end
-  x = call vfs_seek fd off
-  put = call vfs_write fd s n
-  if lt put 0
-    put = 0
+  if ugt n 4096
+    n = 4096
   end
-  if ne put n
-    call dkf_fail 1
-  else
-    call dkf_fail 0
+  ; it joins the bytes that wait when it follows them and there is room
+  c = static DKFC
+  ln = ld64 c 5
+  at = ld64 c 4
+  e = add at ln
+  if ne off e
+    call dkf_flush
+    ln = 0
   end
-  e = add off put
+  room = sub 65536 ln
+  if ugt n room
+    call dkf_flush
+    ln = 0
+  end
+  if eq ln 0
+    st64 c 4 off
+  end
+  w = static DKFW
+  for k 0 n
+    b = ld8 s k
+    j = add ln k
+    st8 w j b
+  end
+  ln = add ln n
+  st64 c 5 ln
+  e = add off n
   if ult e sz
     e = sz
   end
   call dkf_changed i e
-  ret put
+  ret n
 endfn
 
 ; the whole file becomes the n bytes of s
@@ -310,6 +373,50 @@ fn dkf_trunc i:i64 n:i64 !hw
   end
 endfn
 
+; what is about to be removed may be what a copy is still being made of (a move done as copy and remove): the copy takes over the
+; bytes on the drive, which are the ones it was going to get, and any other copy of the same file goes on from that one
+fn dkf_heirs i:i64 !hw
+  for j 2 VMAXINO
+    big = call vfs_big j
+    c = 0
+    if ne big 0
+      c = call vget j V_CAP
+    end
+    if ne c 0
+      src = sub c 1
+      u = call vfs_is_under src i
+      sb = call vfs_big src
+      if eq sb 0
+        u = 0
+      end
+      if ne u 0
+        par = call vfs_parent j
+        x = call pst_one par
+        a = static DKFA
+        al = call vfs_path src a
+        p = static PST
+        pl = call vfs_path j p
+        rc = call vfs_rename a al p pl
+        if eq rc 0
+          sz = call vget src V_SIZE
+          call vset j V_CAP 0
+          call dkf_changed j sz
+          j1 = add j 1
+          for k j1 VMAXINO
+            kb = call vfs_big k
+            if ne kb 0
+              kc = call vget k V_CAP
+              if eq kc c
+                call vset k V_CAP j1
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+endfn
+
 fn dkf_rm pid:i64 i:i64 -> i64 !hw
   any = call dkf_any i
   if eq any 0
@@ -317,6 +424,10 @@ fn dkf_rm pid:i64 i:i64 -> i64 !hw
     ret r
   end
   call dkf_close
+  root = call ud_root pid
+  if ne i root
+    call dkf_heirs i
+  end
   p = static PST
   n = call vfs_path i p
   k = call vfs_kind i
