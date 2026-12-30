@@ -908,12 +908,13 @@ endfn
 ; save the files: all of them when ms is 0, else for about ms milliseconds. Returns the number of failures, or -1 when there is more to
 ; do. New places are written before old ones are removed: a file that moved is on the drive all the time
 fn pst_sync ms:i64 -> i64 !hw
+  ; first: it may use PST
+  call dkf_close
   pst = static PST
   q = static PSQ
   st64 pst 0 0x656d6f682f
   st64 q 14 ms
   st64 q 15 0
-  call dkf_close
   rc = call vfs_mkdir pst 5
   sp = slice pst 0 5
   h = call afs_resolve 1 sp
