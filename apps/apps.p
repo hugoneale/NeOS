@@ -39,6 +39,9 @@ fn app_size a:i64 -> i64
   if a == A_MOVE
     ret (520 << 16) | 366
   end
+  if a == A_STUDIO
+    ret (1060 << 16) | 660
+  end
   if pn_is(a) != 0
     ret (500 << 16) | 760
   end
@@ -99,6 +102,9 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   end
   if a == A_MOVE
     fop_draw(win, x, y, w, h)
+  end
+  if a == A_STUDIO
+    st_draw(win, x, y, w, h)
     ret 1
   end
   if pn_is(a) != 0
@@ -151,6 +157,9 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_MOVE
     fop_click(win, hit)
   end
+  if a == A_STUDIO
+    st_click(win, hit)
+  end
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
@@ -191,6 +200,9 @@ fn apps_key win:i64 c:i64 mods:i64
   end
   if a == A_MOVE
     fop_key(win, c)
+  end
+  if a == A_STUDIO
+    st_key(win, c, mods)
   end
   if a == A_HIVE
     hive_key(win, c)

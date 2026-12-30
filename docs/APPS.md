@@ -8,6 +8,7 @@ Seven apps ship in NeOS 0.11, all written in P-Type and built by the self-hosted
 | ![Editor](img/apps-editor.png) | ![Settings, dark](img/apps-settings-dark.png) |
 | ![Calculator](img/apps-calculator.png) | ![Images](img/apps-viewer.png) |
 | ![Task Manager](img/apps-taskmgr.png) | ![Start](img/apps-start.png) |
+| ![P-Type Studio](img/apps-studio.png) | |
 
 ## Writing an app
 
@@ -66,6 +67,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
+| **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
 
 ## Settings the shell reads
