@@ -12,16 +12,16 @@ def fnv(b):
     return h
 
 progs = []
-for n in ('hello', 'wild', 'lost', 'spin', 'fp', 'teb', 'mem'):
+for n in ('hello', 'wild', 'lost', 'spin', 'fp', 'teb', 'mem', 'cprog'):
     progs.append(open(os.path.join(W, n + '.exe'), 'rb').read())
 pe = int.from_bytes(progs[0][0x3c:0x40], 'little')
 imp = pe + 24 + 112 + 8
 assert imp % 4 == 0
 size = max(len(p) for p in progs)
-assert size <= 8192, size
+assert size <= 65536, size
 
 o = []
-o.append("static WBF 8192")
+o.append("static WBF 65536")
 o.append("static OUT 520")
 o.append("; what the programs write goes to the kernel's log, and is kept here to be checked")
 o.append("fn wb_out a:i64 n:i64 !hw !os")
@@ -39,6 +39,7 @@ o.append("  t.u64[64] = k")
 o.append("endfn")
 o.append(subprocess.run([sys.executable, os.path.join(root, 'tools', 'genwin.py')], check=True, capture_output=True, text=True).stdout)
 o.append(open(os.path.join(root, 'box', 'win.p')).read())
+o.append(open(os.path.join(root, 'box', 'win_crt.p')).read())
 o.append("fn wb_limit n:i64")
 o.append("  s = static WB")
 o.append("  s.u64[WB_LIMIT] = n")
@@ -48,7 +49,7 @@ o.append("  f = static WBF")
 o.append("  s = static WB")
 o.append("  t = static OUT")
 o.append("  t.u64[64] = 0")
-o.append("  for i 0 1024")
+o.append("  for i 0 8192")
 o.append("    f.u64[i] = 0")
 o.append("  end")
 for i, d in enumerate(progs):
@@ -86,6 +87,7 @@ o.append("  ret h")
 o.append("endfn")
 hello = b"Hello from a Windows program. fib(20) = 6765\r\n"
 wild = b"about to go wrong\r\n"
+cprog = b"Hello from printf: 1 3.14 program.exe|ff    |z\n"
 o.append("""fn main -> i64 !hw !os
   ; a program that is in order: it is moved, asks five things, writes its line and leaves with 7
   put_file(0)
@@ -197,6 +199,15 @@ o.append("""fn main -> i64 !hw !os
   if r != 7
     ret 100 + r
   end
+  ; a program written the ordinary way, with the C library: main, malloc, printf with numbers of every kind
+  put_file(7)
+  r = wb_run()
+  if r != 7
+    ret 200 + (r & 31)
+  end
+  if out_hash() != 0x%x
+    ret 28
+  end
   ; and the first program runs again, in a new box, as if nothing had happened
   put_file(0)
   r = wb_run()
@@ -208,5 +219,5 @@ o.append("""fn main -> i64 !hw !os
     ret 22
   end
   ret 42
-endfn""" % (fnv(hello), fnv(wild)))
+endfn""" % (fnv(hello), fnv(wild), fnv(cprog)))
 print("\n".join(o))

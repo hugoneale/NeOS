@@ -26,3 +26,55 @@ GetTickCount64
 QueryPerformanceCounter
 QueryPerformanceFrequency
 Sleep
+InitializeCriticalSection
+EnterCriticalSection
+LeaveCriticalSection
+DeleteCriticalSection
+IsDBCSLeadByteEx
+SetUnhandledExceptionFilter
+TlsGetValue
+VirtualProtect
+VirtualQuery
+MultiByteToWideChar
+WideCharToMultiByte
+# the C library (msvcrt.dll). A name with @ is not a function but a place the program reads: so far into the process block's page
+__getmainargs
+__iob_func
+__set_app_type
+__setusermatherr
+___lc_codepage_func
+___mb_cur_max_func
+_amsg_exit
+_cexit
+_errno
+_initterm
+_lock
+_unlock
+_onexit
+atexit
+abort
+exit
+_exit
+malloc
+calloc
+realloc
+free
+memcpy
+memmove
+memset
+memcmp
+strlen
+strcmp
+strncmp
+wcslen
+strerror
+localeconv
+signal
+fputc
+fwrite
+fflush
+puts
+putchar
+__initenv @0xa18
+_fmode @0xa08
+_commode @0xa10

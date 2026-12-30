@@ -143,9 +143,24 @@ host; the list of blocks is the host's own. Memory at an address of the program'
 inside: blocks are apart, zeroed when asked, kept across a resize, used again after being given back (2,000 blocks of 64 KiB
 one after the other), refused when too large; the clock moves across a `Sleep`.
 
-Still far from a program with a C library: that needs about sixty more functions of this kind (files, environment, locks,
-thread-local slots, code pages), or a C library of our own in place of `msvcrt.dll`. Which of the two, and which programs
-first, is the next decision in this stage.
+## W.5, fourth piece: the C library
+
+A program written the ordinary way asks for `msvcrt.dll`, the C library of Windows. NeOS has no such file and carries no
+Microsoft code: the functions are answered by the host in P-Type like those of Windows itself (`box/win_crt.p`), 76 now in the
+list. They are the ones a C compiler's start-up code and a `printf` need: arguments and environment, the three standard
+files, `malloc` and its family, `memcpy` and its family, locks (answered, with one thread they do nothing), text between bytes
+and 16-bit letters, `fputc`, `fwrite`, `puts`, `exit`. Three names are places and not functions (`_fmode` and two more): the
+program reads those in a page the host filled. `_initterm` runs the program's own start-up functions: the host hands the
+processor to each inside the box and gets it back when it returns.
+
+`cprog.exe` is twelve lines of C with `main`, `malloc`, `strcpy` and
+`printf("Hello from %s: %d %4.2f %s|%-6x|%c\n", ...)`, built by mingw-w64 with nothing special. In the box it writes
+`Hello from printf: 1 3.14 program.exe|ff    |z` and returns 7, checked in every kernel start.
+
+What is still missing for real command-line tools, in the order planned: files (inside the one folder the program is given),
+standard input, arguments from the person, the environment, `fprintf` and `sprintf` on the host side, more than one thread,
+and loading a second module. A program that names a function not in the list still starts; it is closed, with the name, only
+when it calls it.
 
 ## Rules this holds to
 

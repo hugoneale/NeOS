@@ -39,6 +39,10 @@ const WB_TEB 23
 const WB_HEAP 24
 const WB_HEAPSZ 25
 const WB_HN 26
+; how deep the host is in running the program's own functions for it (box/win_crt.p), and what the last of them returned
+const WB_DEPTH 27
+const WB_CBRAX 28
+const WBF_CBRET 0xfffe
 const WB_HEAPMAX 16777216
 const WB_HBLOCKS 4096
 ; the program gets the processor for this many ticks at a time, then the host looks up
@@ -76,6 +80,8 @@ static WB 256
 static WBC 192
 ; for each stub: where in the program the name of its function is
 static WBU 16384
+; the program's registers, kept while one of its own functions runs for the host: 24 words for each depth
+static WBSV 1536
 ; the heap's blocks in the order of their addresses, three words each: where it starts, its size (bit 0: in use), the size asked for
 static WBH 98304
 
@@ -430,7 +436,15 @@ fn wb_imports -> i64 !hw
             num = f
           end
         end
-        wp64(fa, wb_stub(nst, num))
+        st = wb_stub(nst, num)
+        ; a name that is a place and not a function: the program reads there, in the process block's page
+        if num u< WBF_UNKNOWN
+          dp = wb_data(num)
+          if dp != 0
+            st = s.u64[WB_TEB] + 4096 + dp
+          end
+        end
+        wp64(fa, st)
         nst += 1
       end
     end
@@ -444,6 +458,8 @@ fn wb_imports -> i64 !hw
   wp32(a + 3, WBF_EXIT_PROCESS)
   wp8(a + 7, 0xcd)
   wp8(a + 8, 0x80)
+  ; and where one of the program's own functions returns to when the host ran it: mov eax, WBF_CBRET / int 0x80
+  a = wb_stub(nst + 2, WBF_CBRET)
   s.u64[WB_NST] = nst
   if s.u64[WB_ERR] != 0
     ret WBL_DAMAGED
@@ -740,7 +756,8 @@ fn wb_realloc fl:i64 p:i64 n:i64 -> i64 !hw !os
   ret q
 endfn
 
-; the functions beyond the first four: 1 when f was one of them (its answer is in the program's rax)
+; the functions beyond the first four: 1 when f was one of them (its answer is in the program's rax), 2 when the program has
+; ended over it
 fn wb_more f:i64 -> i64 !hw !os
   s = static WB
   c = static WBC
@@ -890,7 +907,7 @@ fn wb_more f:i64 -> i64 !hw !os
     c.u64[14] = 0
     ret 1
   end
-  ret 0
+  ret wb_crt(f)
 endfn
 
 ; one question of the program, its registers in WBC: 1 when the program has ended with it (its status is in WB_STATUS)
@@ -918,7 +935,11 @@ fn wb_call -> i64 !hw !os
     c.u64[14] = wb_strlen(a0)
     ret 0
   end
-  if wb_more(f) != 0
+  m = wb_more(f)
+  if m == 2
+    ret 1
+  end
+  if m != 0
     ret 0
   end
   ; a function the box does not have, or a question the program made up. No answer is guessed: the program is closed
@@ -929,6 +950,58 @@ fn wb_call -> i64 !hw !os
     s.u64[WB_DETAIL] = u.u64[k]
   end
   s.u64[WB_STATUS] = WBX_NOFN
+  ret 1
+endfn
+
+; the program has the processor until it ends (1; how is in WB_WHY, its status in WB_STATUS) or, when cb is 1, until the function
+; the host is running for itself returns (0)
+fn wb_loop cb:i64 -> i64 !hw !os
+  s = static WB
+  c = static WBC
+  ca = addr c
+  loop
+    c.u64[21] = WB_TURN
+    c.u64[15] = s.u64[WB_TEB]
+    why = syscall 41 ca
+    if why == 1
+      if cb != 0
+        if (c.u64[14] & 0xffffffff) == WBF_CBRET
+          ret 0
+        end
+      end
+      if wb_call() != 0
+        ret 1
+      end
+    else
+      if why == 3
+        ; its turn is over and it goes on where it was, unless it has had all the time it may have
+        s.u64[WB_USED] = s.u64[WB_USED] + WB_TURN
+        if s.u64[WB_LIMIT] != 0
+          if s.u64[WB_USED] u>= s.u64[WB_LIMIT]
+            s.u64[WB_WHY] = WBW_TIME
+            s.u64[WB_STATUS] = WBX_TIME
+            ret 1
+          end
+        end
+      else
+        s.u64[WB_WHY] = WBW_FAULT
+        s.u64[WB_DETAIL] = 14
+        s.u64[WB_ADDR] = c.u64[16]
+        s.u64[WB_STATUS] = WBX_ACCESS
+        if why == 2
+          s.u64[WB_DETAIL] = c.u64[22]
+          s.u64[WB_ADDR] = c.u64[23]
+          if c.u64[22] == 6
+            s.u64[WB_STATUS] = WBX_ILLEGAL
+          end
+          if c.u64[22] == 0
+            s.u64[WB_STATUS] = WBX_DIVIDE
+          end
+        end
+        ret 1
+      end
+    end
+  end
   ret 1
 endfn
 
@@ -962,46 +1035,12 @@ fn wb_go -> i64 !hw !os
     wp8(teb + 4096 + 0x900 + i * 2, wg8(teb + 4096 + 0x800 + i))
   end
   c.u64[13] = teb + 4096
-  ca = addr c
+  wb_crt_init()
   s.u64[WB_CALLS] = 0
   s.u64[WB_USED] = 0
-  loop
-    c.u64[21] = WB_TURN
-    c.u64[15] = s.u64[WB_TEB]
-    why = syscall 41 ca
-    if why == 1
-      if wb_call() != 0
-        ret s.u64[WB_STATUS]
-      end
-    else
-      if why == 3
-        ; its turn is over and it goes on where it was, unless it has had all the time it may have
-        s.u64[WB_USED] = s.u64[WB_USED] + WB_TURN
-        if s.u64[WB_LIMIT] != 0
-          if s.u64[WB_USED] u>= s.u64[WB_LIMIT]
-            s.u64[WB_WHY] = WBW_TIME
-            ret WBX_TIME
-          end
-        end
-      else
-        s.u64[WB_WHY] = WBW_FAULT
-        s.u64[WB_DETAIL] = 14
-        s.u64[WB_ADDR] = c.u64[16]
-        if why == 2
-          s.u64[WB_DETAIL] = c.u64[22]
-          s.u64[WB_ADDR] = c.u64[23]
-          if c.u64[22] == 6
-            ret WBX_ILLEGAL
-          end
-          if c.u64[22] == 0
-            ret WBX_DIVIDE
-          end
-        end
-        ret WBX_ACCESS
-      end
-    end
-  end
-  ret 0
+  s.u64[WB_DEPTH] = 0
+  e = wb_loop(0)
+  ret s.u64[WB_STATUS]
 endfn
 
 fn wb_run -> i64 !hw !os
