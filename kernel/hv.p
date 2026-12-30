@@ -34,6 +34,7 @@ const G_EXITS 7
 const G_INTR 8
 const G_CON 9
 const G_LASTCPU 10
+const G_TS 11
 const G_REGS 16
 const G_HOSTF 32
 ; G_VMCB: the control block; the host's save page and the page of floating-point and vector registers follow it (gen_hv.py). G_REGS: 14 registers in the order of the saved
@@ -660,9 +661,20 @@ fn hv_vec_enter fa:i64 !hw
     c4 = or c4 0x200
     setcr4 c4
     c0 = cr0
-    c0 = and c0 0xfffffffffffffff3
+    c0 = and c0 0xfffffffffffffffb
     setcr0 c0
     st64 s k 1
+  end
+  ; The scheduler may have marked this CPU's floating-point registers as another thread's (CR0.TS, kernel/fpu.p). The stub
+  ; saves them, lends the processor to the guest and puts them back, so whose they are does not change; but it must not
+  ; fault while it does, because the guest's FS, GS and TR are loaded then. So the mark comes off here and goes back on
+  ; in hv_vec_exit.
+  c0 = cr0
+  ts = and c0 8
+  call hvg_set g G_TS ts
+  if ne ts 0
+    c0 = xor c0 8
+    setcr0 c0
   end
   vm = call hvg_get g G_VMCB
   v = phys vm 4096
@@ -717,6 +729,12 @@ fn hv_vec_exit fa:i64 !hw
     ret
   end
   g = sub g 1
+  ts = call hvg_get g G_TS
+  if ne ts 0
+    c0 = cr0
+    c0 = or c0 8
+    setcr0 c0
+  end
   for i 0 14
     x = ld64 f i
     k = add i G_REGS
