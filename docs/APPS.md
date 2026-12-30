@@ -97,6 +97,9 @@ n = pnw_png(pix_at(sl), w, h)       the picture as a PNG file: n bytes in PNWO (
 n = pnz_file(f, im, at, PIX_W | w << 32 | h << 48)    the picture at im.u32[at ..] written into file f a piece at a time (apps/pngz.p, 240 KB of memory)
 ```
 
+The sheet's 8 MB are not part of the image's own memory: the desktop takes them at the first picture, or at start-up when there is a
+graphics card (`shell/picmem.p`, `tools/picmem.py`). When they cannot be had `pix_new` answers 0.
+
 A picture file is averaged down to 640 x 480. A program that reads picture files needs `room VD <bytes>` for the file and
 `room AMEM <bytes>` for JPEG (2 bytes for each pixel of the file); `room VIMG <bytes>` keeps less than the whole sheet in the program
 (8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
@@ -113,7 +116,8 @@ With a graphics card composing the screen there is no frame in memory to read ye
 part of the picture with the screen's shape, from its middle, at the screen's size: larger pictures are averaged down, in several
 passes over the file so that the full 1920 x 1080 is kept, smaller ones are enlarged smoothly. It is worked out once into the
 memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
-the theme. A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
+the theme. Setting 41 keeps what the file's path adds up to, because files get new numbers at every start.
+A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
 `tests/test_shot.py` drives both in the simulator.
 
 **The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.

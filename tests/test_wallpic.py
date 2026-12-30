@@ -15,6 +15,8 @@ static AMEM 50331648
 static THW 8294400
 static THS 64
 const S_WALLPIC 40
+const S_WALLNAME 41
+const G_TICK 4
 const VMAXINO 2048
 const V_KIND 0
 const V_SIZE 3
@@ -44,6 +46,9 @@ fn imax a:i64 b:i64 -> i64
   ret b
 endfn
 fn gget k:i64 -> i64
+  if eq k G_TICK
+    ret 0
+  end
   t = static TIN
   v = ld64 t k
   ret v
@@ -69,6 +74,9 @@ fn pic_open ino:i64 -> i64
   st64 t 3 p
   r = call pic_decode 0 n
   ret r
+endfn
+fn vfs_path i:i64 dst:buf -> i64
+  ret 0
 endfn
 fn gq_on -> i64
   ret 0
@@ -102,7 +110,7 @@ fn main -> i64 !os
     n = add n r
   end
   w = static THW
-  drew = 0
+  drew = call wall_set 7
   for k 0 64
     drew = call wall_pic w
     st = static WPS

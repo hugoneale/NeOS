@@ -7,8 +7,68 @@
 ; the picture arrives from the top. A picture smaller than the screen is enlarged smoothly.
 ; A file that is gone or does not decode leaves the theme's background.
 ; 0 what is shown or in work (file, its size, the screen's size), 1: 1 in work, 2 ready, 3 the file cannot be shown,
-; 2 the first row of the next lot, 3 the next row of the screen to fill
+; 2 the first row of the next lot, 3 the next row of the screen to fill, 4 the file S_WALLPIC is known to mean since this start,
+; 5 the tick its name was last looked at
 static WPS 64
+static WPN 1024
+
+; a file's path as one number of 40 bits, never 0
+fn wall_name ino:i64 -> i64
+  b = static WPN
+  n = vfs_path(ino, b)
+  h = 0xcbf29ce484222325
+  for i 0 n
+    h = (h ^ b[i]) * 0x100000001b3
+  end
+  h = (h ^ (h >> 40)) & 0xffffffffff
+  if h == 0
+    ret 1
+  end
+  ret h
+endfn
+
+; the file the setting means, 0 when there is none. The first time after a start it is looked for by its name, since the numbers of
+; files are new then. After that the number holds: a file that is renamed or moved stays the background, one that is deleted does not
+fn wall_find -> i64
+  ino = ss_get(S_WALLPIC)
+  st = static WPS
+  if ino == 0
+    ret 0
+  end
+  now = gget(G_TICK)
+  if ino == st.u64[4]
+    if vget(ino, V_KIND) != VKIND_FILE
+      ss_put(S_WALLPIC, 0)
+      ret 0
+    end
+    if now - st.u64[5] >= 30
+      st.u64[5] = now
+      h = wall_name(ino)
+      if h != ss_get(S_WALLNAME)
+        ss_put(S_WALLNAME, h)
+      end
+    end
+    ret ino
+  end
+  ; the files may still be on their way from the drive: asked again every second
+  if st.u64[5] != 0
+    if now - st.u64[5] < 30
+      ret 0
+    end
+  end
+  st.u64[5] = imax(now, 1)
+  want = ss_get(S_WALLNAME)
+  for i 1 VMAXINO
+    if vget(i, V_KIND) == VKIND_FILE
+      if wall_name(i) == want
+        st.u64[4] = i
+        ss_put(S_WALLPIC, i)
+        ret i
+      end
+    end
+  end
+  ret 0
+endfn
 
 ; pixel x of row r of the lot that was worked out, as a colour (the sums were made colours by wall_lot)
 fn wall_px r:i64 x:i64 iw:i64 -> i64
@@ -123,15 +183,9 @@ endfn
 ; the background from the person's picture: 1 when it was drawn, 0 when the theme is to draw its own
 fn wall_pic fb:buf -> i64
   st = static WPS
-  ino = ss_get(S_WALLPIC)
+  ino = wall_find()
   if ino == 0
     st.u64[0] = 0
-    ret 0
-  end
-  if ino >= VMAXINO
-    ret 0
-  end
-  if vget(ino, V_KIND) != VKIND_FILE
     ret 0
   end
   W = gget(G_W)
@@ -180,16 +234,21 @@ fn wall_pic fb:buf -> i64
   ret 1
 endfn
 
-; the file becomes the background, 0 gives the theme's back: 1, or 0 when ino is not a file
+; the file becomes the background: 1, or 0 when ino is not a file
 fn wall_set ino:i64 -> i64
-  if ino != 0
-    if ino >= VMAXINO
-      ret 0
-    end
-    if vget(ino, V_KIND) != VKIND_FILE
-      ret 0
-    end
+  if ino < 1
+    ret 0
   end
+  if ino >= VMAXINO
+    ret 0
+  end
+  if vget(ino, V_KIND) != VKIND_FILE
+    ret 0
+  end
+  st = static WPS
+  st.u64[4] = ino
+  st.u64[5] = gget(G_TICK)
+  ss_put(S_WALLNAME, wall_name(ino))
   ss_put(S_WALLPIC, ino)
   ret 1
 endfn
