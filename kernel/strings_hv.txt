@@ -40,3 +40,9 @@ HVL_NOMOD|twin: no Linux image and RAM disk were given
 HVL_REFUSED|twin: the Linux image was refused, reason 
 HVL_END|twin: Linux ended, why / detail / last address: 
 HVL_STATS|twin: times it handed the processor back / ticks / bytes on its serial port: 
+T_HVDISK1|a guest's drive: a read and a write through its request queue reach the right sectors, and its interrupt is asked for
+T_HVDISK2|a request past the end of the drive and a write to a read-only drive are refused, and the drive is unchanged
+T_HVDISK3|a guest that was given no drive finds none on its PCI bus
+HVL_DISK|twin: the guest's drive, sectors read / written / requests refused: 
+HVL_MARK|twin: the drive holds the line Linux wrote
+HVL_NOMARK|twin: the drive does not hold the line Linux wrote

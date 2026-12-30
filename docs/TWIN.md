@@ -4,10 +4,10 @@ Design document 2.7 ("Twin kernels") and stage 9 of the [build plan](ROADMAP.md)
 runs beside NeOS on the same processor: its own processor mode, registers and memory. Linux, and later Windows with the user's own
 licensed copy, run as guests, and their programs are shown in NeOS. NeOS stays the only system that touches the real hardware.
 
-Code: `kernel/hv.p`, `kernel/hvdev.p`, `kernel/hvlinux.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py`,
+Code: `kernel/hv.p`, `kernel/hvdev.p`, `kernel/hvpci.p`, `kernel/hvlinux.p`, `kernel/gen_hv.py`. Checked by `python3 tests/test_hv.py`,
 `python3 tests/test_twin_linux.py` and by the kernel's own start-up tests (`kernel/ktesthv.p`).
 
-## What is built: steps T1 to T4
+## What is built: steps T1 to T4, and the drive of T5
 
 A hypervisor for **AMD processors** (AMD-V, also called SVM) with nested paging. Hugo's PC has a Ryzen 7 9700X, and QEMU can
 emulate AMD-V without help from the build machine, so every push tests it. Intel's VT-x is step T7.
@@ -19,7 +19,7 @@ emulate AMD-V without help from the build machine, so every push tests it. Intel
 | cannot keep the processor | every interrupt of the PC ends the guest's turn, even with the guest's interrupts off | `cli; jmp $` is stopped after its 10 ticks, and NeOS's clock ran on |
 | sees no port and no special register of the PC | all 65,536 ports and every special register of the host come to NeOS first | reading the register that says where the host keeps its state gives the guest a fault |
 | has special registers of its own (T2) | FS and GS base and the system-call registers are kept per guest by the processor, EFER by NeOS | a 64-bit guest sets its GS base and reads its EFER; the host's are unchanged afterwards |
-| has floating-point and vector registers of its own (T2) | saved after every turn, then wiped from the processor | two guests take turns and each finds its own value |
+| has floating-point and vector registers of its own (T2) | saved after every turn; the thread that runs the guest then gets its own back | two guests take turns and each finds its own value |
 | cannot become a hypervisor | every AMD-V instruction comes to NeOS | `vmrun` in a guest stops it |
 | is told who runs it | `cpuid` leaf 0x40000000 answers `NeOSTwinCore` | read from inside the guest |
 | leaves nothing behind | frames are zeroed when given and returned when the guest ends | free memory before and after is equal |
@@ -62,16 +62,18 @@ command line, where the RAM disk is) and starts it in 64-bit mode by Linux's 64-
 | | |
 |---|---|
 | `hv_linux_new kern klen rd rdlen pages -> g` | a guest with that much memory, holding that kernel image and RAM disk, ready for `hv_run`; -1 with `hv_linux_whynot` |
-| what Linux sees | a 64-bit processor without the wide vector registers, the memory NeOS gave it, two interrupt controllers, the timer chip, one serial port. No drive, no network, no ACPI, no PCI |
+| what Linux sees | a 64-bit processor without the wide vector registers, the memory NeOS gave it, two interrupt controllers, the timer chip, one serial port, a PCI bus with a drive on it when NeOS gave one. No network, no ACPI |
 | its console | the guest's serial port, kept by NeOS (`hv_serial_count`, `hv_serial_byte`) and echoed to NeOS's own log when asked |
 | its end | a restart asked through the keyboard controller's port, the way a PC does it, ends the guest with reason 2 |
 
 To try it: `qemu-system-x86_64 -kernel build/neos.bin -initrd "vmlinuz,initrd.cpio" -append twinlinux -cpu max -m 1G -serial stdio`.
-NeOS runs its own tests, then starts the first file as a Linux kernel with the second as its RAM disk and 256 MiB.
+NeOS runs its own tests, then starts the first file as a Linux kernel with the second as its RAM disk and 256 MiB. A third file,
+if given, is the guest's drive.
 `tools/mkinitrd_twin.py` builds the RAM disk from a static busybox. The test downloads the kernel and busybox with `apt`; neither
 is kept in this repository and neither is in any NeOS image.
 
-Measured under QEMU's emulation: about 108,000 returns to NeOS for one start to a program, 17,931 bytes of console.
+Measured under QEMU's emulation: about 108,000 returns to NeOS for one start to a program, 17,931 bytes of console; with the
+drive test about 123,000.
 
 Three things NeOS does for Linux that the test guests did not need: it answers the processor-description leaves a 64-bit kernel
 reads (`cpuid` 0x80000000 and up, with the features NeOS does not carry for a guest hidden); it accepts, and ignores, writes to a
@@ -83,13 +85,35 @@ guest unless it would switch paging off (`hv_x_cr0`).
 start a guest yet (T6), so those two images carry `kernel/hv_none.p` in its place, which only counts a stray use of the two
 interrupt gates. It joins them with T6.
 
+### A drive for the guest (T5, first half)
+
+`kernel/hvpci.p`. The guest finds a PCI bus with a host bridge and, **only when NeOS gave this guest a drive**, one virtio block
+device of the port-driven kind (virtio 0.9), which Linux and the virtio drivers for Windows both carry. Its 64 ports and the two
+PCI configuration ports come to NeOS like every other port. The guest puts requests in a queue in its own memory; NeOS carries
+each out and asks for the device's interrupt.
+
+| | |
+|---|---|
+| `hv_disk_give g base bytes ro` | **the gate.** This guest's drive is that run of the PC's memory; `ro` 1: it may only be read. Never called: no drive on the bus |
+| `hv_disk_stat g 0/1/2` | sectors read, sectors written, requests refused |
+| what a guest can reach | sectors inside the drive, nothing else: every request is checked against the drive's length, and every address the guest names is looked up in the guest's own memory |
+| what is refused, with an error to the guest | a request past the end, one that is not whole sectors, a write to a read-only drive, a request NeOS does not know |
+
+Checks: three in the kernel's start-up tests, where NeOS plays the guest's driver through the ports (a read, a write, the
+interrupt; past the end and read-only refused and the drive unchanged; no drive given, none found). And Linux itself in
+`tests/test_twin_linux.py`: it finds the drive, opens the ext4 file system on it, reads a line and 3 MB of random bytes whose
+checksum matches, writes a file and closes the file system cleanly; NeOS then finds Linux's line on the drive.
+
+**The drive is memory so far**, handed over by the boot loader in the test. A file on the sealed drive as the guest's disk, so
+that what the guest writes is kept, is the next piece; the install pipeline's question to Hugo goes in front of `hv_disk_give`.
+
 ## What is not built
 
 Honest list, in the order it will be built. A step is done when its check passes.
 
 | # | Step | Check |
 |---|---|---|
-| T5 | A drive and a network card for the guest (virtio), each behind the gate: a file on the sealed drive as its disk, no network unless allowed | the roadmap's check: a Linux server program runs, and is reached from NeOS |
+| T5 | The rest of it: the guest's drive kept in a file on the sealed drive, and a network card (virtio) that is off unless allowed | the roadmap's check: a Linux server program runs, and is reached from NeOS |
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |
@@ -103,7 +127,8 @@ Also open in what is built:
 - Linux measures the processor's clock against the guest's timer chip; its fast method fails under emulation and it falls back to the slower one. To be looked at on a real processor.
 - **The device models will be programs, not kernel code.** The kernel keeps the world switch, the guest's memory and the decision what a guest may touch. The drive and network card of T5 are to run in ring 3 like NeOS's own drivers ([SERVICES.md](SERVICES.md)), so a fault in one ends that guest and nothing else. The interrupt controllers, the timer and the serial port of T3 are in the kernel: they are asked thousands of times a second, are small, and touch nothing but the guest's record. The serial port has no input yet, and the clock chip gives no time.
 - Debug registers are not separated between two guests yet, and the wide vector registers (AVX) are hidden from guests: `cpuid` does not offer them and switching them on stops the guest.
-- A CPU that has run a guest keeps the plain vector registers switched on afterwards (CR4.OSFXSR), wiped clean after every guest turn. NeOS's own programs do not use them.
+- A CPU that has run a guest keeps the plain vector registers switched on afterwards (CR4.OSFXSR). The thread that runs a guest gets its own floating-point and vector registers back after every guest turn, so nothing of the guest's stays in the processor. Switching them on for every CPU at start-up, and keeping them per thread, is being built with the Windows programs work.
+- The drive is carried out inside the kernel, one request at a time, while the guest waits.
 
 ## The rules
 

@@ -437,6 +437,7 @@ fn hv_guest_real g:i64 ip:i64 sp:i64 !hw
   call hvg_set g G_INFO 0
   call hvg_set g G_LASTCPU -1
   call hvd_reset g
+  call hvp_reset g
 endfn
 
 ; a new guest with `pages` pages of zeroed memory from address 0; its number, or -1
@@ -838,6 +839,28 @@ fn hv_x_io g:i64 v:buf -> i64 !hw
   sz = shr i1 4
   sz = and sz 7
   a = ld64 v VS_RAX
+  ; the guest's PCI bus or its drive (kernel/hvpci.p)?
+  dv = call hvp_io g port isin sz a
+  if ne dv 0
+    if ne isin 0
+      iv = call hvp_inval g
+      if eq sz 4
+        a = iv
+      end
+      if eq sz 2
+        a = and a 0xffffffffffff0000
+        a = or a iv
+      end
+      if eq sz 1
+        a = and a 0xffffffffffffff00
+        a = or a iv
+      end
+      st64 v VS_RAX a
+    end
+    nx = ld64 v VC_INFO2
+    st64 v VS_RIP nx
+    ret 0
+  end
   if eq sz 1
     ; a part of the virtual PC (kernel/hvdev.p)?
     dv = call hvd_io g port isin a

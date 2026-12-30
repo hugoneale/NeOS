@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Twin Core, step T4 (kernel/hvlinux.p, docs/TWIN.md): an unchanged Linux kernel starts as a guest of NeOS, runs a program
-from a RAM disk and asks for a restart. The kernel is the one Ubuntu ships (downloaded with apt, not kept in this repository),
+"""Twin Core, steps T4 and T5 (kernel/hvlinux.p, kernel/hvpci.p, docs/TWIN.md): an unchanged Linux kernel starts as a guest of
+NeOS, runs a program from a RAM disk, opens the drive NeOS gave it (an ext4 file system made here with mke2fs), reads a small
+and a 3 MB file from it, writes one, and asks for a restart. The kernel is the one Ubuntu ships (downloaded with apt, not kept in this repository),
 the program is a static busybox.   python3 tests/test_twin_linux.py [--must]
 Without the two packages the test says so and passes; with --must (CI) it fails."""
-import glob, os, re, subprocess, sys
+import glob, hashlib, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, 'build', 'neos.bin')
@@ -37,7 +38,21 @@ if not k:
 rd = os.path.join(DIR, 'initrd.cpio')
 subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'mkinitrd_twin.py'), b, rd], check=True)
 
-cmd = ['qemu-system-x86_64', '-kernel', BIN, '-initrd', '%s,%s' % (k, rd), '-append', 'twinlinux', '-m', '1G', '-display', 'none',
+# the guest's drive: 16 MiB, ext4, with a line of text and 3 MB of bytes that are different on every run
+dd, img = os.path.join(DIR, 'd'), os.path.join(DIR, 'disk.img')
+shutil.rmtree(dd, ignore_errors=True); os.makedirs(dd)
+HELLO = "hello from NeOS, on the guest's drive"
+open(os.path.join(dd, 'hello.txt'), 'w').write(HELLO + '\n')
+big = os.urandom(3000000)
+open(os.path.join(dd, 'big.bin'), 'wb').write(big)
+if os.path.exists(img): os.remove(img)
+mk = shutil.which('mke2fs') or '/usr/sbin/mke2fs'
+r = subprocess.run([mk, '-q', '-t', 'ext4', '-d', dd, img, '16M'], capture_output=True, text=True)
+if r.returncode:
+    print(('FAIL' if MUST else 'SKIP') + ' mke2fs could not make the drive: ' + r.stderr)
+    sys.exit(1 if MUST else 0)
+
+cmd = ['qemu-system-x86_64', '-kernel', BIN, '-initrd', '%s,%s,%s' % (k, rd, img), '-append', 'twinlinux', '-m', '1G', '-display', 'none',
        '-serial', 'stdio', '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-no-reboot', '-cpu', 'max']
 p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
 try: out, _ = p.communicate(timeout=1500)
@@ -62,6 +77,14 @@ check('it finds the RAM disk and unpacks it', 'Run /init as init process' in lx)
 check('a Linux program runs and writes to the console', 'NeOS-TWIN: Linux user space is running' in lx)
 check('that program asks the kernel who it is', re.search(r'\nLinux \S+ x86_64', lx) is not None)
 check('and computes', 'NeOS-TWIN: 6 times 7 is 42' in lx)
+check('Linux finds a PCI bus with the drive on it', '[1af4:1001]' in lx and re.search(r'virtio_blk virtio0: \[vda\] 32768 512-byte', lx) is not None)
+check('it opens the file system on the drive', 'NeOS-TWIN: its file system opened' in lx)
+check('and reads the line NeOS left there', 'the file NeOS left says: ' + HELLO in lx)
+check('3 MB read through the drive are the bytes that were put there', 'big file: ' + hashlib.md5(big).hexdigest() in lx)
+check('it closes the file system cleanly', 'NeOS-TWIN: closed cleanly' in lx and 'EXT4-fs error' not in lx and 'I/O error' not in lx)
+check('the line Linux wrote to a file is on the drive afterwards', 'twin: the drive holds the line Linux wrote' in lx)
+m = re.search(r'the guest.s drive, sectors read / written / requests refused: (\d+) (\d+) (\d+)', lx)
+check('NeOS counted the sectors, and refused no request', bool(m) and int(m.group(1)) > 5800 and int(m.group(2)) > 0 and m.group(3) == '0')
 m = re.search(r'twin: Linux ended, why / detail / last address: (\d+) (\w+)', lx)
 check('Linux asks for a restart and NeOS ends the guest there', bool(m) and m.group(1) == '2' and int(m.group(2), 16) == 0xfe)
 check('Linux did not stop with an error of its own', 'Kernel panic' not in lx and 'BUG:' not in lx)

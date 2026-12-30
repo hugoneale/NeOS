@@ -550,6 +550,7 @@ fn hv_tests !hw
 
   call hv_tests64
   call hv_testsdev
+  call hv_testsdisk
 
   ; 8. on another processor
   nc = call smp_get SM_ONLINE
@@ -584,4 +585,175 @@ fn hv_tests !hw
   call t_begin ok
   call pr_T_HVFREE
   call knl
+endfn
+
+; ---- the guest's drive (kernel/hvpci.p), driven the way a guest's driver does it: through the ports and a request queue
+; that NeOS writes into the guest's memory here. Queue at 0x4000, request header 0x8000, data 0x9000, answer byte 0xa000.
+fn hvt_dreq g:i64 typ:i64 sec:i64 n:i64 -> i64 !hw
+  call hv_st32 g 0x8000 typ
+  call hv_st32 g 0x8004 0
+  call hv_st64 g 0x8008 sec
+  ; the data piece is the guest's to write for a read (flags 3), NeOS's to read for a write (flags 1)
+  fl = 3
+  if eq typ 1
+    fl = 1
+  end
+  call hvp_st g 0x401c 2 fl
+  call hv_st8 g 0xa000 0x55
+  k = and n 127
+  k = shl k 1
+  k = add k 0x4804
+  call hvp_st g k 2 0
+  n = add n 1
+  call hvp_st g 0x4802 2 n
+  z = call hvp_io g 0xc010 0 2 0
+  r = call hv_ld8 g 0xa000
+  ret r
+endfn
+
+fn hv_testsdisk !hw
+  ok = call hv_ready
+  if eq ok 0
+    ret
+  end
+  g = call hv_guest_new 16
+  dk = call hv_pages 2
+  if lt g 0
+    ret
+  end
+  if eq dk 0
+    ret
+  end
+  dw = phys dk 8192
+  for i 0 1024
+    st64 dw i 0
+  end
+  ; sector 3 holds a pattern
+  for i 0 64
+    x = mul i 0x0101010101010101
+    x = add x 0x1122334455667788
+    k = add i 192
+    st64 dw k x
+  end
+  call hv_disk_give g dk 8192 0
+  z = call hvp_io g 0xcf8 0 4 0x80000800
+  z = call hvp_io g 0xcfc 1 4 0
+  id = call hvp_inval g
+  z = call hvp_io g 0xcf8 0 4 0x80000804
+  z = call hvp_io g 0xcfc 0 2 1
+  z = call hvp_io g 0xc012 0 1 7
+  z = call hvp_io g 0xc008 0 4 4
+  z = call hvp_io g 0xc014 1 4 0
+  cap = call hvp_inval g
+  ; three pieces: header, 512 bytes of data, the answer byte
+  call hv_st64 g 0x4000 0x8000
+  call hv_st32 g 0x4008 16
+  call hvp_st g 0x400c 2 1
+  call hvp_st g 0x400e 2 1
+  call hv_st64 g 0x4010 0x9000
+  call hv_st32 g 0x4018 512
+  call hvp_st g 0x401e 2 2
+  call hv_st64 g 0x4020 0xa000
+  call hv_st32 g 0x4028 1
+  call hvp_st g 0x402c 2 2
+  call hvp_st g 0x402e 2 0
+  s1 = call hvt_dreq g 0 3 0
+  ui = call hvp_ld g 0x5002 2
+  ul = call hvp_ld g 0x5008 4
+  d0 = call hv_ld64 g 0x9000
+  d63 = call hv_ld64 g 0x91f8
+  z = call hvp_io g 0xc013 1 1 0
+  isr = call hvp_inval g
+  z = call hvp_io g 0xc013 1 1 0
+  isr2 = call hvp_inval g
+  k = add 8 HPC_IRR
+  irr = call hvd_get g k
+  irr = and irr 8
+  ; the same 512 bytes written to sector 5
+  s2 = call hvt_dreq g 1 5 1
+  w0 = ld64 dw 320
+  w63 = ld64 dw 383
+  w64 = ld64 dw 384
+  ok = 0
+  if eq id 0x10011af4
+    if eq cap 16
+      if eq s1 0
+        if eq ui 1
+          if eq ul 513
+            if eq d0 0x1122334455667788
+              if eq d63 w63
+                if eq isr 1
+                  if eq isr2 0
+                    if ne irr 0
+                      if eq s2 0
+                        if eq w0 d0
+                          if eq w64 0
+                            ok = 1
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVDISK1
+  call knl
+
+  ; one sector past the end; then the drive made read-only and a write to sector 1
+  s3 = call hvt_dreq g 0 16 2
+  s4 = call hvt_dreq g 0 0xffffffffffffffff 3
+  call hv_disk_give g dk 8192 1
+  s5 = call hvt_dreq g 1 1 4
+  w1 = ld64 dw 64
+  s6 = call hvt_dreq g 0 15 5
+  bad = call hv_disk_stat g 2
+  ok = 0
+  if eq s3 1
+    if eq s4 1
+      if eq s5 1
+        if eq w1 0
+          if eq s6 0
+            if eq bad 3
+              ok = 1
+            end
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVDISK2
+  call knl
+  call hv_guest_free g
+
+  g = call hv_guest_new 16
+  z = call hvp_io g 0xcf8 0 4 0x80000800
+  z = call hvp_io g 0xcfc 1 4 0
+  id = call hvp_inval g
+  z = call hvp_io g 0xcf8 0 4 0x80000000
+  z = call hvp_io g 0xcfc 1 4 0
+  br = call hvp_inval g
+  z = call hvp_io g 0xc012 1 1 0
+  ok = 0
+  if eq id 0xffffffff
+    if eq br 0x00014e45
+      if eq z 0
+        ok = 1
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_HVDISK3
+  call knl
+  call hv_guest_free g
+  call pmm_free dk
+  dk = add dk 4096
+  call pmm_free dk
 endfn

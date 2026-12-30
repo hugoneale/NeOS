@@ -237,6 +237,15 @@ fn hv_linux_test !hw
     call knl
     ret
   end
+  ; a third module is the guest's drive
+  d0 = 0
+  dl = 0
+  if uge n 3
+    d0 = call mod_start 2
+    d1 = call mod_end 2
+    dl = sub d1 d0
+    call hv_disk_give g d0 dl 0
+  end
   call hv_serial_echo g 1
   t0 = call ticks_now
   why = call hv_run g 60000
@@ -263,5 +272,39 @@ fn hv_linux_test !hw
   y = call hv_serial_count g
   call kdec y
   call knl
+  if ne dl 0
+    call pr_HVL_DISK
+    y = call hv_disk_stat g 0
+    call kdec y
+    call putc 32
+    y = call hv_disk_stat g 1
+    call kdec y
+    call putc 32
+    y = call hv_disk_stat g 2
+    call kdec y
+    call knl
+    ; the line Linux was asked to write into a file starts a block of the file system: look at every 1024 bytes
+    found = 0
+    off = 0
+    lim = sub dl 1024
+    while ule off lim
+      a = add d0 off
+      w = phys a 16
+      x = ld64 w 0
+      if eq x 0x4f52572d4e495754
+        x = ld64 w 1
+        if eq x 0x00000a32342d4554
+          found = 1
+        end
+      end
+      off = add off 1024
+    end
+    if ne found 0
+      call pr_HVL_MARK
+    else
+      call pr_HVL_NOMARK
+    end
+    call knl
+  end
   call hv_guest_free g
 endfn

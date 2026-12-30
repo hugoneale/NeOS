@@ -14,6 +14,19 @@ INIT = b"""#!/bin/busybox sh
 /bin/busybox echo "NeOS-TWIN: Linux user space is running"
 /bin/busybox uname -srm
 /bin/busybox echo "NeOS-TWIN: 6 times 7 is $((6*7))"
+/bin/busybox mount -t devtmpfs dev /dev
+if [ -b /dev/vda ]; then
+  /bin/busybox echo "NeOS-TWIN: a drive is here"
+  /bin/busybox mkdir /mnt
+  /bin/busybox mount -t ext4 /dev/vda /mnt && /bin/busybox echo "NeOS-TWIN: its file system opened"
+  /bin/busybox echo "NeOS-TWIN: the file NeOS left says: $(/bin/busybox cat /mnt/hello.txt)"
+  /bin/busybox echo "NeOS-TWIN: big file: $(/bin/busybox md5sum < /mnt/big.bin)"
+  /bin/busybox echo "TWIN-WROTE-$((6*7))" > /mnt/from-linux.txt
+  /bin/busybox sync
+  /bin/busybox umount /mnt && /bin/busybox echo "NeOS-TWIN: closed cleanly"
+else
+  /bin/busybox echo "NeOS-TWIN: no drive"
+fi
 /bin/busybox reboot -f
 """
 bb = open(sys.argv[1], 'rb').read()

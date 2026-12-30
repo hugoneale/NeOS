@@ -3,28 +3,30 @@
 `pc` has no form for the AMD-V instructions, so they live in one stub (kernel/hv.p explains how it is entered and left).
 
 The stub, entered with rax = the guest's control block. Three more things follow that block: at +0x1000 the host save page,
-at +0x2000 the guest's floating-point and vector registers (512 bytes), at +0x2200 a clean set of those registers.
+at +0x2000 the guest's floating-point and vector registers (512 bytes), at +0x2200 a clean set a new guest starts with,
+at +0x2400 those of the thread that runs the guest, kept while the guest has the processor.
    0  0F 01 DD                  clgi                  no interrupt of any kind from here on
    3  48 05 00 10 00 00         add rax, 0x1000
    9  0F 01 DB                  vmsave                the host's FS, GS, TR, LDTR and system-call registers into the host page
   12  48 2D 00 10 00 00         sub rax, 0x1000
   18  0F 01 DA                  vmload                the guest's
-  21  48 0F AE 88 00 20 00 00   fxrstor64 [rax+0x2000]   the guest's floating-point and vector registers
-  29  FB                        sti                   so that a device interrupt ends the guest's turn (it is not taken here: clgi)
-  30  0F 01 D8                  vmrun                 the guest runs until something it does, or an interrupt, hands control back
-  33  FA                        cli
-  34  48 0F AE 80 00 20 00 00   fxsave64 [rax+0x2000]    kept for the guest's next turn
-  42  48 0F AE 88 00 22 00 00   fxrstor64 [rax+0x2200]   and wiped from the processor, so nothing of them is left for anyone else
-  50  0F 01 DB                  vmsave                the guest's
-  53  48 05 00 10 00 00         add rax, 0x1000
-  59  0F 01 DA                  vmload                the host's
-  62  0F 01 DC                  stgi
-  65  CD 84                     int 0x84              back into P-Type, with the guest's registers still in the processor
-  67  0F 0B                     ud2
+  21  48 0F AE 80 00 24 00 00   fxsave64 [rax+0x2400]    the floating-point and vector registers of the thread that runs the guest
+  29  48 0F AE 88 00 20 00 00   fxrstor64 [rax+0x2000]   the guest's
+  37  FB                        sti                   so that a device interrupt ends the guest's turn (it is not taken here: clgi)
+  38  0F 01 D8                  vmrun                 the guest runs until something it does, or an interrupt, hands control back
+  41  FA                        cli
+  42  48 0F AE 80 00 20 00 00   fxsave64 [rax+0x2000]    kept for the guest's next turn
+  50  48 0F AE 88 00 24 00 00   fxrstor64 [rax+0x2400]   the thread's own back: it finds what it left, and nothing of the guest's stays
+  58  0F 01 DB                  vmsave                the guest's
+  61  48 05 00 10 00 00         add rax, 0x1000
+  67  0F 01 DA                  vmload                the host's
+  70  0F 01 DC                  stgi
+  73  CD 84                     int 0x84              back into P-Type, with the guest's registers still in the processor
+  75  0F 0B                     ud2
 """
-STUB = bytes.fromhex("0f01dd" "480500100000" "0f01db" "482d00100000" "0f01da" "480fae8800200000" "fb" "0f01d8" "fa"
-                     "480fae8000200000" "480fae8800220000" "0f01db" "480500100000" "0f01da" "0f01dc" "cd84" "0f0b")
-assert len(STUB) == 69
+STUB = bytes.fromhex("0f01dd" "480500100000" "0f01db" "482d00100000" "0f01da" "480fae8000240000" "480fae8800200000" "fb" "0f01d8" "fa"
+                     "480fae8000200000" "480fae8800240000" "0f01db" "480500100000" "0f01da" "0f01dc" "cd84" "0f0b")
+assert len(STUB) == 77
 
 # ---- guests. 32-bit protected mode with paging, flat segments, loaded at 0x1000 and started there with ESP = 0x8000
 # (hv_guest_prot in kernel/hv.p builds the tables). One guest is in 16-bit real mode, for the check on nested paging.
@@ -121,11 +123,11 @@ def emit(name, b, o):
 
 o = []
 emit("hv_stub_copy", STUB, o)
-o.append("const HV_STUB_RET 67")
+o.append("const HV_STUB_RET 75")
 for n, b in GUESTS.items():
     emit("hv_img_%s" % n, b, o)
 emit("hv_txt_hello", MSG, o)
 # what NeOS tells Linux at its start: console on the serial port, no parts of a PC that the guest does not have
-emit("hv_txt_linux", b"console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 nolapic noapic acpi=off pci=off nokaslr tsc=reliable "
+emit("hv_txt_linux", b"console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 nolapic noapic acpi=off nokaslr tsc=reliable "
      b"8250.nr_uarts=1 i8042.noaux i8042.nokbd i8042.nopnp rdinit=/init panic=1\0", o)
 print("\n".join(o))
