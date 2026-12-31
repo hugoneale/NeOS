@@ -20,7 +20,11 @@ def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
     if not ok: fails.append(what)
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'], mem='1024')
+def start(mark='B'):
+    q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'], mem='1024')
+    q.wait_for(mark, 1, 90); time.sleep(1)
+    q.typ(PW); q.press('ret')
+    return q
 def to(x, y, wait=0.9):
     q.cmd('input-send-event', events=[{'type': 'abs', 'data': {'axis': a, 'value': int(v) * 32767 // (n - 1)}} for a, v, n in (('x', x, 1920), ('y', y, 1080))]); time.sleep(wait)
 def button(down, which='left', wait=0.8): q.cmd('input-send-event', events=[{'type': 'btn', 'data': {'button': which, 'down': down}}]); time.sleep(wait)
@@ -57,9 +61,9 @@ APPS = {      # how to open it; what makes the second tab show something else
     'browser': (lambda: click(1039, 1037), lambda: (q.key('ctrl', 'h'), time.sleep(3))),
     'editor': (lambda: click(1147, 1037), lambda: q.typ('kept without saving')),
 }
+q = start()
 try:
-    q.wait_for('B', 1, 90); time.sleep(1)
-    q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
+    time.sleep(1); q.typ(PW); q.press('ret')                    # twice: the drive's password is a new one
     q.wait_for('p1', 1, 150); time.sleep(12)
     q.press('ret', settle=1); q.typ('hugo'); q.press('ret', settle=1)
     q.typ(ACC); q.press('ret', settle=1)
@@ -109,6 +113,15 @@ try:
             break
         to(1600, 900); check(settled('tabs-%s-7' % app, second, first), '%s: the middle button closes a tab, and the other one shows' % app)
         q.key('ctrl', 'w'); time.sleep(5)
+    # the choice is the app's, and it is there after a restart
+    if not only or 'files' in only:
+        if not only: q.key('alt', 'f4'); time.sleep(3); q.press('esc', settle=2)
+        n = q.count(prog_mark('files')); click(985, 1037); q.wait_for(prog_mark('files'), n + 1, 60); time.sleep(8)
+        px, py = tab(0); click(px, py, 'right'); click(px + 80, py + 341); to(1600, 900); time.sleep(12); was = shot('tabs-restart-1')
+        q.close()
+        q = start('A'); q.sign_in(ACC); n = q.count(prog_mark('files')); click(985, 1037); q.wait_for(prog_mark('files'), n + 1, 60); time.sleep(8); to(1600, 900)
+        now = shot('tabs-restart-2'); part = lambda a: a[Y + 46:Y + 180, X + 4:X + 260]
+        check(like(part(was), part(now)) < 60 and abs(int(now[Y + 300, X + 100]) - int(now[Y + 300, X + 300])) > 8, 'files: its tabs are at the side after a restart')
 finally:
     q.close()
 print('%d failed' % len(fails) if fails else 'tabs work in the booted NeOS')

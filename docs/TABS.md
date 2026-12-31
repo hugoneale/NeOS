@@ -30,9 +30,10 @@ that is loading.
 
 ## At the side
 
-*Tabs at the side* in the menu of a tab, or of the title bar, puts them below each other at the left of that window. *Tabs on top* brings
-them back. New windows of the app open as it was left last. All that is said above holds there too: a tab is pulled out of the column and
-into another one, whether the other window has its tabs at the side or on top.
+Each app has its own choice: tabs along the top, or below each other in a column at the left. It is made in Settings under *System*,
+*Windows and desktops*, or with *Tabs at the side* and *Tabs on top* in the app's View menu, a tab's menu or the title bar's. All windows
+of the app follow at once, new ones open so, and it is kept after a restart. All that is said above holds in the column too: a tab is
+pulled out of it and into another one.
 
 | Part | What it does |
 |---|---|

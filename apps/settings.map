@@ -178,7 +178,12 @@ Language models|They are large. A second drive helps.|dd:This drive
 ### Other drives|@disks
 Drives and partitions|Format, split or repair a drive.|go:
 Network folders|A folder on another computer or a home server.|btn:Add
-## windows|snap|Windows and desktops|Snapping, switching and virtual desktops
+## windows|snap|Windows and desktops|Tabs, snapping, switching and virtual desktops
+### Where the tabs are
+=Browser|Along the top of the window, or in a column at its left.|seg:On top*,At the side|tabs3
+=Files||seg:On top*,At the side|tabs1
+=Text Editor||seg:On top*,At the side|tabs0
+=Settings||seg:On top*,At the side|tabs2
 ### Snapping|@win
 Snap windows to the sides|Works today. It cannot be turned off yet.|sw:1
 Suggest what goes beside it||sw:1

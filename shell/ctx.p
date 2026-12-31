@@ -511,6 +511,11 @@ fn bar_show m:i64 w:i64
     ctx_put(T_M_THEME | CT_T, bar_tick(ss_get(S_DARK), 14), CK_DO << 32 | 6, no)
     ctx_deed(T_M_STILL | CT_T, bar_tick(pref_get(P_NOLAVA), 28), CK_DO, 7)
     ctx_deed(T_M_MOTION | CT_T, bar_tick(ss_get(S_REDUCE), 17), CK_DO, 8)
+    if w != 0
+      if ts_has(w) != 0
+        ts_sideitem(w)
+      end
+    end
     ctx_sep()
     ctx_deed(T_APP0 + A_TASK | CT_T, 9, CK_LAUNCH, A_TASK)
   end

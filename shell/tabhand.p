@@ -793,6 +793,7 @@ fn ts_tick
     end
   end
   ts_hover()
+  vt_follow()
   ; a program that does not answer for twenty seconds keeps its tab
   b = static TXW
   for t 0 TX_N

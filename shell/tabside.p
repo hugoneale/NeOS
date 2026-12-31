@@ -22,7 +22,6 @@ const TD_LAT 25        ; which row of the list of all tabs the keys are on
 const VT_ALL 255      ; the box that is open lists every tab, it is not a group's
 const VT_LN 16         ; so many rows at a time
 const VT_LW 320
-const S_TABSIDE 39    ; how the tabs of each app were left, two bits each
 static TVF 64
 static TVM 256
 
@@ -43,6 +42,20 @@ fn vt w:i64 -> i64
     ret 2
   end
   ret m
+endfn
+; every tick: the choice is the app's, so all its windows follow it wherever it was made. How far the column is folded is each window's
+fn vt_follow
+  for w 1 WMAXW
+    if ts_has(w) != 0
+      p = vt_last(wget(w, W_APP))
+      m = tw(w, TW_VERT)
+      if imin(p, 1) != imin(m, 1)
+        if td(TD_K) == 0
+          vt_set(w, p)
+        end
+      end
+    end
+  end
 endfn
 ; how much of the window's left side they take
 fn ts_side w:i64 -> i64
@@ -75,6 +88,17 @@ fn vt_last a:i64 -> i64
   end
   ret m
 endfn
+fn vt_set w:i64 m:i64
+  tw_set(w, TW_VERT, m)
+  tw_set(w, TW_LAID, 0)
+  tw_set(w, TW_SCR, 0)
+  tw_set(w, TW_SCRX, 0)
+  tw_set(w, TW_SEEN, 0)
+  tw_set(w, TW_FRZ, 0)
+  if td(TD_FIND) == w
+    td_set(TD_FIND, 0)
+  end
+endfn
 ; the app asks (or the menu): m as in TW_VERT, anything else only asks
 fn ts_vert w:i64 m:i64 -> i64
   if ts_has(w) == 0
@@ -82,13 +106,7 @@ fn ts_vert w:i64 m:i64 -> i64
   end
   if m >= 0
     if m <= 2
-      tw_set(w, TW_VERT, m)
-      tw_set(w, TW_LAID, 0)
-      tw_set(w, TW_SCR, 0)
-      tw_set(w, TW_SCRX, 0)
-      tw_set(w, TW_SEEN, 0)
-      tw_set(w, TW_FRZ, 0)
-      td_set(TD_FIND, 0)
+      vt_set(w, m)
       b = vt_bit(wget(w, W_APP))
       ss_put(S_TABSIDE, (ss_get(S_TABSIDE) & (0xffffff ^ (3 << b))) | m << b)
     end
