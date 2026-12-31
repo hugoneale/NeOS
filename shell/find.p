@@ -981,6 +981,15 @@ fn ds_build
         end
       end
     end
+    ; a line that is something to do, or a person: only the app it belongs to stands beside it, not everything the words touch
+    if n.u64[4] != 0
+      v = 0
+    end
+    if iq_act() != 0
+      if v != DS_APP | (iq_act_app() << 8)
+        v = 0
+      end
+    end
     if v != 0
       ds_more(6, v | DS_MEANT)
     end

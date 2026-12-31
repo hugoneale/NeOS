@@ -37,7 +37,7 @@ been changed by something else since. Enter twice does a thing once.
 
 | 101 lines not tuned on | right first | among the first three |
 |---|---|---|
-| By meaning | 84 | 94 |
+| By meaning | 83 | 93 |
 | Counting words | 81 | 91 |
 
 The lead is small, and both the lines and the descriptions come from the same writer. Real use may differ.
