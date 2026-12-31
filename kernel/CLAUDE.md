@@ -10,6 +10,7 @@ AArch64 kernel (`tools/build_a64.sh`, `docs/ARM64.md`).
 | Large buffers of the full image, taken at start-up | `late.p`, the list `LATE`, `tools/latemem.py` | `tests/test_iso.py`, `tests/test_install.py nvme --uefi` |
 | Threads, capabilities, IPC | `sched.p cap.p ipc.p` | `tests/test_kernel.py` |
 | Processes, system calls, windows for programs | `proc.p usrv.p umsg.p lend.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py` |
+| Drivers that learn | `smart.p` (the frame, built into a service, not the kernel), `svc/smartnet.p`, `ktest13.p` (`docs/SMART.md`) | `tests/test_smart.py` |
 | Services and modules | `svc.p mod.p udev.p pkg.p` (`docs/SERVICES.md`, `docs/MODULES.md`) | `tests/test_services.py`, `tests/test_modules.py` |
 | Disks | `blk.p blkdrv.p vblk.p ahci.p nvme.p ide.p` | `tests/test_storage.py`, `tests/test_slowdrive.py` |
 | Sealed volume, file system | `vol.p volsrv.p nefs_blk.p nefs.p vfs.p settings.p` (`docs/STORAGE.md`) | `tests/test_storage.py` |

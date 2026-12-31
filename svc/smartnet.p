@@ -28,6 +28,19 @@ fn putc c:i64
   end
 endfn
 
+; up to eight letters in a word, the first one lowest
+fn putw w:i64
+  x = w
+  loop
+    c = and x 255
+    if eq c 0
+      break
+    end
+    call putc c
+    x = shr x 8
+  end
+endfn
+
 fn knl
   b = static SNL
   s = static SNC
