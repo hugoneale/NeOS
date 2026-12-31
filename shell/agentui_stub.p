@@ -215,10 +215,6 @@ endfn
 fn agc_marks -> i64
   ret 0
 endfn
-; so is the sealed box a Windows program runs in
-fn box_start i:i64 s:buf -> i64
-  ret 0
-endfn
 ; the compiler as a program and the transfer drive (shell/pcrun.p, shell/xfer.p) are in the NeOS image only
 fn pcx_ask src:i64 out:i64 fresh:i64 -> i64
   ret 2
@@ -234,4 +230,8 @@ fn xf_ask kind:i64 ino:i64 -> i64
 endfn
 fn xf_result -> i64
   ret -2
+endfn
+; the sealed box a Windows program runs in is in the NeOS image only too
+fn box_start i:i64 s:buf -> i64
+  ret 0
 endfn
