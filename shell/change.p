@@ -144,6 +144,13 @@ fn chg_run
       ret
     end
   end
+  if chg_part() == PT_WALL
+    if ss_get(S_WALLPIC) != 0
+      ; a photo of the person's own covers whatever is drawn
+      chg_set(5, AT_BW_PHOTO)
+      ret
+    end
+  end
   chg_set(10, ss_get(S_DARK))
   r = BW_NONE
   if chg_part() == PT_ALL

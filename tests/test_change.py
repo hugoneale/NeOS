@@ -104,6 +104,7 @@ job('the part named in the words counts', opened(WALL) + ['Q'] + say('make the d
 job('"bluer" on a pale bar is blue', opened(TOP) + say('bluer') + ['Q'], lambda l: '' if (l[0]['bar_top'] & 255) > (l[0]['bar_top'] >> 16) + 20 else hex(l[0]['bar_top']))
 job('in a terminal: look make the dock green', Sc().app('term').t(8).c + ['Q'] + Sc().typ('look make the dock green', 1).key(13, 0, 3).c + ['Q'], only(DOCK))
 job('a whole look takes the place of the parts', opened(DOCK) + say('green') + say('make everything violet') + ['Q'], lambda l: '' if l[0]['bar_dock'] == -1 and l[0]['hue'] == 295 else l)
+job('a photo as the wallpaper: it says that the photo is in the way', opened(WALL) + typ('violet') + ['P 40 9'] + key(13)[:1] + E(TRIAL, 0) + says('BW_PHOTO'))
 # ---------------------------------------------------------------- the desktop under it
 job('a press beside it closes it when nothing is on trial', opened(DOCK) + left(1700, 500) + E(SHOWN, 0))
 job('while a change is on trial the desktop can be used', opened(DOCK) + say('green') + left(300, 350) + E(SHOWN, 1) + E(HAS, 0) + E(TRIAL, 1) + ['E 8 0 2'])

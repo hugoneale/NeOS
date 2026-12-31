@@ -1721,6 +1721,7 @@ BW_SHARED|Light and dark are shared, so the rest follows.
 BW_KEPT|Kept. You can still undo it.
 BW_WENT|It is back as it was.
 BW_NOUNDO|There is nothing to undo.
+BW_PHOTO|Your own photo is the wallpaper. Take it away in Photos first.
 BW_KEEP|Keep it
 BW_BACKIN|This is a preview. It goes back in 
 BW_SEC| seconds.
