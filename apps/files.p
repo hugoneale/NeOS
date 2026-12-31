@@ -427,6 +427,10 @@ fn files_open win:i64
     files_go(win, ino)
     ret
   end
+  if name_ext(ino, 122, 105, 112) != 0
+    app_open_file(A_ZIP, ino)
+    ret
+  end
   k = file_kind(ino)
   if k == 2
     app_open_file(A_IMG, ino)
@@ -473,6 +477,12 @@ endfn
 fn files_new_name ino:i64 dir:i64 how:i64 -> i64
   nb = static FTMP
   n = vfs_name(ino, nb)
+  ret files_fit_name(dir, n, vfs_kind(ino), how)
+endfn
+
+; the same for the name of n letters that is in FTMP, of a thing of this kind
+fn files_fit_name dir:i64 n:i64 kind:i64 how:i64 -> i64
+  nb = static FTMP
   s = slice nb 0 n
   if vfs_find(dir, s) == 0
     ret n
@@ -482,7 +492,7 @@ fn files_new_name ino:i64 dir:i64 how:i64 -> i64
     o[i] = nb[i]
   end
   e = n
-  if vfs_kind(ino) == VKIND_FILE
+  if kind == VKIND_FILE
     j = n - 1
     while j > 0
       if n - j > 8
@@ -656,6 +666,17 @@ endfn
 
 ; hand the first n files of FPK to a file job
 fn files_job win:i64 kind:i64 n:i64 dir:i64 -> i64
+  if files_send(win, n) == 0
+    ret 0
+  end
+  if fop_batch(win, kind, n, dir) == 0
+    files_say(win, AT_FILES_NOROOM)
+    ret 0
+  end
+  ret 1
+endfn
+
+fn files_send win:i64 n:i64 -> i64
   p = static FPK
   at = 0
   while at < n
@@ -667,10 +688,6 @@ fn files_job win:i64 kind:i64 n:i64 dir:i64 -> i64
       ret 0
     end
     at += m
-  end
-  if fop_batch(win, kind, n, dir) == 0
-    files_say(win, AT_FILES_NOROOM)
-    ret 0
   end
   ret 1
 endfn
@@ -833,6 +850,19 @@ fn files_hold win:i64 n:i64 cut:i64
   for i 0 n
     c.u16[8 + i] = p.u16[i]
   end
+endfn
+
+; the selected files in one .zip beside them: the Zip app makes it
+fn files_zip win:i64
+  n = files_pick(win)
+  if n == 0
+    ret
+  end
+  if files_wait(win) != 0
+    ret
+  end
+  files_send(win, n)
+  r = fop_zip(win, n)
 endfn
 
 fn files_copy win:i64
@@ -1091,6 +1121,9 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit == 21
     as_set(win, F_MODE, 5)
+  end
+  if hit == 19
+    files_zip(win)
   end
   if hit == 18
     files_cut(win)
@@ -1486,6 +1519,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     bx = files_tool(5, bx, ry, r4, 28 << 16 | AT_FILES_RENAME)
     bx = files_tool(8, bx, ry, 102, 31 << 16 | AT_FILES_DELETE)
+    bx = files_tool(19, bx, ry, 76, 91 << 16 | AT_FILES_ZIP)
   end
   ; list
   sep(lx, ry + 47, lw)
@@ -1561,6 +1595,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
         fk = file_kind(ino)
         if fk == 2
           kk = AT_FILES_KIMAGE
+        end
+        if name_ext(ino, 122, 105, 112) != 0
+          kk = AT_FILES_ZIP
         end
         sb = static FSZ
         sn = fsize(afs_size(ino), sb)

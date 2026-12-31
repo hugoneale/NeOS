@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Several files at once in the booted system, where Files is a program outside the kernel and the desktop does its jobs (apps/fileop.p):
-selected with Shift and the arrows, with Ctrl+A and with Ctrl and the mouse, then cut, copied, deleted and brought back with one Undo.
+selected with Shift and the arrows, with Ctrl+A and with Ctrl and the mouse, then cut, copied, deleted and brought back with one Undo; then packed into a .zip
+and unpacked by the Zip app (pkg/zip).
 What counts is the sealed drive after the machine is off, read with the independent reference (tests/nesecure_ref.py).
-Run: python3 tests/test_os_files.py [--built]   (about 4 minutes)"""
-import os, subprocess, sys, time
+Run: python3 tests/test_os_files.py [--built]   (about 7 minutes)"""
+import io, os, subprocess, sys, time, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests')); os.chdir(ROOT)
 from PIL import Image
@@ -54,6 +55,10 @@ try:
     click(q, 700, 360); shot(q, 'files-click')
     hold(q, 'ctrl', True); click(q, 700, 448); hold(q, 'ctrl', False); shot(q, 'files-ctrl')      # a and c, not b
     keys(q, 'ctrl+c', 'backspace', 'up', 'ret', 'ctrl+v'); saved(q, limit=20); shot(q, 'files-copied')
+    # the four pictures into one .zip, then out of it again: Zip is a program of its own too
+    m = prog_mark('zip'); n = q.count(m)
+    click(q, 290, 312); keys(q, 'ctrl+a'); click(q, 1013, 273); q.wait_for(m, n + 1, 60); saved(q, limit=60); time.sleep(4); shot(q, 'files-zip')
+    keys(q, 'ret'); saved(q, limit=60); time.sleep(4); shot(q, 'files-unzip')
     s = open(SER, errors='replace').read()
     check(q.alive() and 'NEOS-PANIC' not in s and 'user process fault' not in s, 'NeOS and Files run on')
 finally:
@@ -63,5 +68,11 @@ home = sorted(p[10:] for p in t if p.startswith('/home/neo/A'))
 check(home == ['A1/a.txt', 'A1/c.txt', 'A1/d.txt', 'A1/e.txt', 'A2/a.txt', 'A2/b.txt', 'A2/c.txt'],
       'three files moved to A2 and brought back from the bin by one Undo, two of them, picked with the mouse, copied to A1: %s' % ' '.join(home))
 check(all(v == p[-5:-4].encode() for p, v in t.items() if p.startswith('/home/neo/A')), 'every one holds what it held')
+pics = {p[19:]: v for p, v in t.items() if p.startswith('/home/neo/Pictures/')}
+try:
+    z = zipfile.ZipFile(io.BytesIO(pics.pop('Pictures.zip'))); inside = {n: z.read(n) for n in z.namelist()}
+    check(len(inside) == 4 and all(pics[n] == v for n, v in inside.items()), 'Pictures.zip holds the four pictures, every byte right')
+    check(all(pics.get('Pictures/' + n) == v for n, v in inside.items()), 'and so does the folder it was unpacked into')
+except Exception as e: check(False, 'Pictures.zip: %r' % e)
 print('\n%d failed' % len(fails) if fails else '\nall passed')
 sys.exit(1 if fails else 0)

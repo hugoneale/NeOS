@@ -89,6 +89,7 @@ FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
 FILES_BUSY|One moment: another file job is still running
 FILES_CUTB|Cut
+FILES_ZIP|Zip
 FILES_SELECTED| selected
 FILES_MANY|Too many: up to 2048 at a time
 FILES_CUT|Cut: paste it where it should go

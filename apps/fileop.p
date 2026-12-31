@@ -826,10 +826,46 @@ fn fop_pick win:i64 k:i64 s:buf -> i64
   end
   w = static FOW
   w.u64[0] = win
+  w.u64[1] = 0
   for i 0 n
     q[k * 2 + i] = s[i]
   end
   ret n / 2
+endfn
+
+; Files wants the n picked files in one .zip: the Zip app is told, and asks for them. It is a program with rights of its own, so what
+; it may not read it cannot pack
+fn fop_zip win:i64 n:i64 -> i64
+  w = static FOW
+  if w.u64[0] != win
+    ret 0
+  end
+  q = static FOQ
+  n = fo_sift(n)
+  if n == 0
+    ret 0
+  end
+  w.u64[1] = n
+  app_open_file(A_ZIP, q.u16[0])
+  ret 1
+endfn
+
+; the files to pack from place k on into s, two bytes each: how many there are in all, 0 when nothing was asked for. Asked for once
+fn fop_picked k:i64 s:buf -> i64
+  w = static FOW
+  q = static FOQ
+  n = w.u64[1]
+  if k >= n
+    ret 0
+  end
+  m = imin(n - k, len(s) / 2)
+  for i 0 m
+    s.u16[i] = q.u16[k + i]
+  end
+  if k + m >= n
+    w.u64[1] = 0
+  end
+  ret n
 endfn
 
 ; the picked files without what is gone, what is named twice, and what lies in another picked folder and goes with it

@@ -232,3 +232,5 @@ files_push      files_push        fw     i<3 n n            -> v
 files_can_undo  files_can_undo    fr                        => i
 d_fl_undo       files_undo        fw     w                  -> v
 fop_note        fop_note          fr                        => i
+d_fop_zip       fop_zip           fw     w i<2049           -> i
+fop_picked      fop_picked        fr     i<8192 o           -> i

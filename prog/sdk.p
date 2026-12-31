@@ -672,6 +672,10 @@ fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
   ret d_fop_batch(kind, n, dir)
 endfn
 
+fn fop_zip win:i64 n:i64 -> i64
+  ret d_fop_zip(n)
+endfn
+
 fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   ret d_fop_delete(kind, ino)
 endfn

@@ -289,6 +289,14 @@ nothing else stops.
 | 182 | `stick_copy(i<8, n, s)` | read a USB stick |
 | 183 | `d_lend_read(i<7, n, i, i)` | read files |
 | 184 | `d_lend_write(i<7, n, i, i)` | change files |
+| 185 | `d_fop_pick(i<8192, s)` | change files |
+| 186 | `d_fop_batch(i<8, i<2049, n)` | change files |
+| 187 | `files_push(i<3, n, n)` | change files |
+| 188 | `files_can_undo()`, only reads | read files |
+| 189 | `d_fl_undo()` | change files |
+| 190 | `fop_note()`, only reads | read files |
+| 191 | `d_fop_zip(i<2049)` | change files |
+| 192 | `fop_picked(i<8192, o)` | read files |
 
 ## The compiler inside NeOS
 
