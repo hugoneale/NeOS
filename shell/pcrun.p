@@ -222,6 +222,11 @@ fn pcr_start !hw
     call pcr_end 254 0
     ret
   end
+  ; the result is made in memory, also when the last one was so large that it stayed on the drive
+  big = call vfs_big out
+  if ne big 0
+    x = call dkf_empty out
+  end
   call vfs_trunc out 0
   t = call ticks_now
   st64 g 4 t
