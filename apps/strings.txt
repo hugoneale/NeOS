@@ -738,7 +738,7 @@ DV_C_FORGET|forget
 DV_C_NAME|name
 DV_C_SHARE|share
 DV_C_REVOKE|revoke
-HV_DIR|/home/neo/Shared
+SHR_DIR|/home/neo/Shared
 DV_SH1|, sharing: waits for it
 DV_SH2|, sharing: exchanging
 DV_SH3|, sharing: in step
