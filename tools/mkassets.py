@@ -275,6 +275,11 @@ def main(out_bin, out_p):
     for x, y in sw:
         pack += struct.pack('<hh', int(round(x * 4)), int(round(y * 4)))
     consts += [('P_SWEEP', base), ('P_SWEEP_N', len(sw))]
+    # the words Start searches by meaning with, and those an action is made of (shell/smart.p)
+    align()
+    import gensmart
+    base = len(pack); sb = gensmart.blob(); pack += sb
+    consts += [('P_SMART', base), ('P_SMART_N', len(sb))] + gensmart.consts()
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

@@ -203,6 +203,9 @@ fn dr_files mx:i64 -> i64
         nl = vfs_name(i, nb)
         s = slice nb 0 nl
         ok = dr_has(s)
+        if ok == 0
+          ok = iq_name(s)
+        end
       end
       if ok != 0
         if bin != 0
@@ -665,6 +668,12 @@ const DS_ASK 6
 ; the row that hands what was typed to the browser. It is the last row and never the one Enter takes by itself: what is typed
 ; may be a question for VEGA or a file's name, and it leaves the machine only when the person chooses this row (rule 7)
 const DS_WEB 7
+; from shell/smart.p: a contact; what was typed as something to do; what has just been done
+const DS_WHO 10
+const DS_ACT 11
+const DS_DONE 12
+; an app or a page of Settings found by what it is for, not by its name: this bit on top of DS_APP or DS_SET
+const DS_MEANT 0x100000000
 ; what the search hands to the browser: word 0 how many bytes, the text from byte 8 (an address, or words to look for).
 ; Written in one place, dr_web, when the person chooses that row; read once by the browser (shell/deskcalls.p)
 static DRWEB 256
@@ -681,7 +690,7 @@ fn dr_web
   launch(A_BROWSER)
 endfn
 ; candidates of the four kinds, eight each, and how many of each there are in all
-static DSC 256
+static DSC 512
 static DSN 64
 ; the rows on screen
 static DSL 128
@@ -779,7 +788,10 @@ fn ds_page_has i:i64 -> i64
   n = t & 65535
   b = static SMR
   s = slice b o n
-  ret dr_has(s)
+  if dr_has(s) != 0
+    ret 1
+  end
+  ret iq_name(s)
 endfn
 ; one more of kind k
 fn ds_more k:i64 v:i64
@@ -804,6 +816,11 @@ fn ds_inside
   q0 = dr_low(q[0])
   bin = files_path(AT_P_BIN)
   home = files_path(AT_P_HOME)
+  ; the contacts' file is passed over when its people stand in the list themselves
+  vcf = 0
+  if iq_people() != 0
+    vcf = iq_file(AT_IQ_VCF)
+  end
   left = 524288
   for i 2 VMAXINO
     ok = 0
@@ -818,6 +835,9 @@ fn ds_inside
     end
     if ok != 0
       if file_kind(i) == 2
+        ok = 0
+      end
+      if i == vcf
         ok = 0
       end
       if vfs_is_under(i, home) == 0
@@ -884,6 +904,15 @@ endfn
 fn ds_room -> i64
   ret clamp((st_most() - 84 - 6 * 24) / 48, 4, DS_MOST)
 endfn
+; the kinds in the order they stand: apps, people, settings, by meaning, files, inside files. "anna's number": people first
+fn ds_order j:i64 -> i64
+  if j < 2
+    if iq(15) != 0
+      j = 1 - j
+    end
+  end
+  ret (0x326140 >> (j * 4)) & 15
+endfn
 ; what is typed has changed: look everything up again
 fn ds_build
   gset(G_DSTALE, 0)
@@ -898,11 +927,27 @@ fn ds_build
     dr_recent()
     ret
   end
+  iq_read()
+  if iq_done() != 0
+    l.u64[0] = DS_DONE
+    n.u64[5] = 1
+    ret
+  end
   for a 1 NAPPS
     if app_has(a) != 0
-      if app_matches(a, ql) != 0
+      r = app_matches(a, ql)
+      if r == 0
+        r = iq_app(a)
+      end
+      if r != 0
         ds_more(0, DS_APP | (a << 8))
       end
+    end
+  end
+  m = iq_people()
+  for i 0 m
+    if i < 8
+      ds_more(4, DS_WHO | (iq_person(i) << 8))
     end
   end
   for i 0 DSW_N
@@ -924,19 +969,67 @@ fn ds_build
   cn = static DRFN
   n.u64[2] = cn.u64[0]
   ds_inside()
+  ; by meaning: what the names did not find already
+  c = static DSC
+  m = iq_hits()
+  for i 0 m
+    v = iq_hit(i)
+    for k 0 16
+      if c.u64[k] == v
+        if k % 8 < n.u64[k / 8]
+          v = 0
+        end
+      end
+    end
+    if v != 0
+      ds_more(6, v | DS_MEANT)
+    end
+  end
   ; a few of each kind first, then the rest of the room in the same order
   web = 0
   if app_has(A_BROWSER) != 0
     web = 1
   end
   room = ds_room() - 1 - web
-  c = static DSC
+  r = 0
+  ; first what was clearly asked for: something to do, or a question
+  act = iq_act()
+  ask = iq_asks()
+  if ask == 1
+    ask = 0
+    if n.u64[0] + n.u64[4] + n.u64[6] == 0
+      ask = 2
+    end
+  end
+  late = 0
+  if act == IA_JOB
+    if iq_job_first() == 0
+      late = 1
+    end
+  end
+  if act != 0
+    if late == 0
+      l.u64[r] = DS_ACT
+      r += 1
+      room -= 1
+    end
+  end
+  if ask != 0
+    l.u64[r] = DS_ASK
+    r += 1
+  end
+  if late != 0
+    l.u64[r] = DS_ACT
+    r += 1
+    room -= 1
+  end
   got = static DSG
-  for k 0 4
+  for k 0 8
     got.u64[k] = 0
   end
   for round 0 8
-    for k 0 4
+    for j 0 6
+      k = ds_order(j)
       if got.u64[k] == round
         if round < imin(n.u64[k], 8)
           if room > 0
@@ -947,22 +1040,24 @@ fn ds_build
       end
     end
   end
-  r = 0
-  for k 0 4
+  for j 0 6
+    k = ds_order(j)
     for i 0 got.u64[k]
       l.u64[r] = c.u64[k * 8 + i]
       r += 1
     end
   end
-  l.u64[r] = DS_ASK
-  r += 1
+  if ask == 0
+    l.u64[r] = DS_ASK
+    r += 1
+  end
   if web != 0
     l.u64[r] = DS_WEB
     r += 1
   end
   n.u64[5] = r
 endfn
-static DSG 32
+static DSG 64
 fn ds_rows -> i64
   n = static DSN
   if gget(G_DSTALE) != 0
@@ -979,11 +1074,11 @@ fn ds_move d:i64
 endfn
 
 ; hand what is typed to VEGA: her panel opens and the words go there as if they were typed in it
-static DSQ 64
+static DSQ 128
 fn ds_ask
   q = static QB
   t = static DSQ
-  n = imin(gget(G_QLEN), 40)
+  n = imin(gget(G_QLEN), 100)
   for i 0 n
     t[i] = q[i]
   end
@@ -996,6 +1091,80 @@ fn ds_ask
     apps_key(id, t[i], 0)
   end
   apps_key(id, 13, 0)
+endfn
+
+; Contacts, with this person looked for in it. Were it open already, the keys could land in a line that is being changed: then it
+; only comes to the front
+fn ds_who i:i64
+  t = static DSQ
+  n = iq_who(i, 0)
+  x = static IQS
+  for j 0 n
+    t[j] = x[j]
+  end
+  was = wm_find(IQ_PEOPLE_APP)
+  launch(IQ_PEOPLE_APP)
+  if was != 0
+    ret
+  end
+  id = wm_find(IQ_PEOPLE_APP)
+  if id == 0
+    ret
+  end
+  for j 0 n
+    apps_key(id, t[j], 0)
+  end
+endfn
+; IQS as it was filled last, n bytes, in the middle of x..x+w or from x on
+fn ds_iqs f:i64 x:i64 y:i64 n:i64 wc:i64
+  b = static IQS
+  s = slice b 0 n
+  dtf(f, x, y, s, wc)
+endfn
+fn ds_iqsc f:i64 x:i64 w:i64 y:i64 n:i64 col:i64
+  b = static IQS
+  s = slice b 0 n
+  dtf(f, x + imax(w - dtw(f, s), 0) / 2, y, s, fit(w, col))
+endfn
+; the two lines of a row of shell/smart.p, into IQS: f 0 the first, 1 the second
+fn ds_line2 k:i64 a:i64 f:i64 -> i64
+  if k == DS_WHO
+    ret iq_who(a, f)
+  end
+  if k == DS_ACT
+    ret iq_say(f)
+  end
+  ret iq_said(f)
+endfn
+; and its picture, s px
+fn ds_pic k:i64 x:i64 y:i64 s:i64
+  a = IQ_PEOPLE_APP
+  g = 0
+  if k != DS_WHO
+    a = iq_act_app()
+    j = iq_act()
+    if j == IA_SWITCH
+      g = dsw_get(iq(2), 4)
+    end
+    if j == IA_VOL
+      g = 36
+    end
+    if j == IA_BRIGHT
+      g = 14
+    end
+    if j == IA_POWER
+      g = 26
+    end
+  end
+  if a != 0
+    app_tile(a, x, y, s)
+  else
+    i = 22
+    if s > 60
+      i = 48
+    end
+    ic(g, x + (s - i) / 2, y + (s - i) / 2, i, pu_ink(PU_BLUE))
+  end
 endfn
 
 ; do what row i is for
@@ -1025,6 +1194,17 @@ fn ds_do i:i64
   if k == DS_ASK
     ds_ask()
   end
+  if k == DS_WHO
+    ds_who(a)
+  end
+  if k == DS_ACT
+    iq_do()
+    gset(G_DSEL, 0)
+    gset(G_DSTALE, 1)
+  end
+  if k == DS_DONE
+    iq_do()
+  end
   if k == DS_WEB
     dr_web()
   end
@@ -1048,6 +1228,18 @@ fn ds_also
     gset(G_START, 0)
     gset(G_QLEN, 0)
     app_open_file(A_FILES, vfs_parent(a))
+  end
+  if k == DS_WHO
+    n = iq_who(a, 1)
+    x = static IQS
+    s = slice x 0 n
+    clip_set(s)
+    gset(G_START, 0)
+    gset(G_QLEN, 0)
+  end
+  if k == DS_DONE
+    iq_undo()
+    gset(G_DSTALE, 1)
   end
 endfn
 ; Enter
@@ -1216,6 +1408,21 @@ fn ds_row i:i64 v:i64 x:i64 y:i64 w:i64
   ix = x + 34 - s0 / 2
   iy = y + (h - s0) / 2
   room = w - 66 - 14
+  if k >= DS_WHO
+    ds_pic(k, ix, iy, s0)
+    n = ds_line2(k, a, 0)
+    m = n
+    ds_iqs(f, tx, y1, n, fit(room, ink))
+    n = ds_line2(k, a, 1)
+    if n == 0
+      if k == DS_WHO
+        dk(F_SMALL, tx, y2, AT_IQ_NONUM, mut)
+      end
+    else
+      ds_iqs(F_SMALL, tx, y2, n, fit(room, mut))
+    end
+    ret
+  end
   if k == DS_APP
     app_tile(a, ix, iy, s0)
     t = static TXT
@@ -1293,7 +1500,16 @@ endfn
 fn ds_group v:i64 -> i64
   k = v & 255
   if k <= DS_SET
+    if v >= DS_MEANT
+      ret 6
+    end
     ret k - 1
+  end
+  if k >= DS_WHO
+    if k == DS_WHO
+      ret 5
+    end
+    ret 7
   end
   if k == DS_WEB
     ; under the same heading as VEGA
@@ -1363,6 +1579,40 @@ fn ds_pane x:i64 y:i64 w:i64
     else
       edged(x, y, w, w, 16)
       mid = x + w / 2
+      if k >= DS_WHO
+        ds_pic(k, mid - 40, y + 84, 80)
+        n = ds_line2(k, a, 0)
+        ds_iqsc(F_ROWT, x + 10, w - 20, y + 196, n, ink)
+        n = ds_line2(k, a, 1)
+        if n > 0
+          ds_iqsc(F_SMALL, x + 10, w - 20, y + 226, n, mut)
+        end
+        if k == DS_WHO
+          n = iq_who(a, 2)
+          if n > 0
+            ds_iqsc(F_SMALL, x + 10, w - 20, y + 250, n, mut)
+          end
+          m = iq_who(a, 1)
+          if m > 0
+            b2 = AT_IQ_COPYN
+            t = static IQS
+            for j 0 m
+              if t[j] == 64
+                b2 = AT_IQ_COPYM
+              end
+            end
+          end
+        end
+        if k == DS_ACT
+          b1 = AT_IQ_DOIT
+        end
+        if k == DS_DONE
+          b1 = AT_IQ_CLOSE
+          if iq_can_undo() != 0
+            b2 = AT_IQ_UNDO
+          end
+        end
+      end
       if k == DS_APP
         app_tile(a, mid - 40, y + 84, 80)
         utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(a), ink)

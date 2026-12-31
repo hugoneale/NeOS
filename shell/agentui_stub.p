@@ -133,6 +133,9 @@ endfn
 fn agc_ask text:buf -> i64
   ret -1
 endfn
+fn agc_guess text:buf -> i64
+  ret 0
+endfn
 fn agc_asked -> i64
   ret 0
 endfn

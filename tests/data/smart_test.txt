@@ -1,0 +1,102 @@
+; the measurement: nothing was tuned on these. A description, and what it should find among the first three.
+sum up my shopping bill|Calculator
+divide by seven|Calculator
+percentage of a price|Calculator
+view a film|Video
+listen to an album|Music
+type an essay|Writer
+table with formulas|Sheets
+budget with columns|Sheets
+slideshow for a talk|Slides
+sketch something|Paint
+paintbrush|Paint
+browse pictures from my camera|Photos,Images
+compressed folder|Zip
+open a pdf document|PDF Reader
+sign a contract document|PDF Reader
+phone numbers of people|Contacts
+address book|Contacts
+email address of a colleague|Contacts
+stopwatch|Clock
+what time is it in tokyo|Clock
+countdown for cooking eggs|Clock
+tasks i have to finish|Reminders
+remember to buy milk|Reminders
+visit a website|Browser
+look something up online|Browser
+definition of a term|Dictionary
+spelling and synonyms|Dictionary
+stop an app that hangs|Task Manager
+which program is slow|Task Manager,System Monitor
+processor and temperature|System Monitor
+shell commands|Terminal
+bash prompt|Terminal
+battleship puzzle with bombs|Minesweeper
+play against the computer with kings and queens|Chess
+patience with cards|Solitaire,FreeCell,Spider
+matching tiles|Mahjong
+all my games|Games
+microphone memo|Recorder
+meetings next week|Calendar
+birthday planner|Calendar,Contacts
+sticky paper on the desk|Sticky Notes
+jot down an idea|Notes,Sticky Notes
+manage my documents|Files
+where are my downloads|Files
+copy and move folders|Files
+edit a text file|Editor
+write code|Editor,P-Type Studio
+partition a hard disk|Disk Utility
+make each program louder or quieter|Audio Mixer,s:sound
+typefaces|Fonts,s:fonts
+thumb drive|USB drive,s:usb
+copy of everything in case my computer breaks|Backup,s:backup
+artificial intelligence assistant|VEGA,s:assistant
+chat with the ai|VEGA,s:online,Hive
+my robots and what they do|Hive,s:crew
+pair another laptop|Devices,s:paired
+wallpaper|s:background,Personalise
+change the desktop picture|s:background,Personalise
+make windows see through|s:colours,Personalise
+brightness of the monitor|s:display
+eyes hurt at night|s:display,s:vision
+internet connection by cable|s:cable,s:network
+join wireless network|s:wifi
+turn off all radios on a flight|s:airplane
+private tunnel|s:vpn
+block programs from the internet|s:firewall
+mouse pointer speed|s:mouse
+two finger scrolling|s:touchpad
+keyboard shortcuts|s:keyboard
+connect a printer|s:printers
+webcam|s:cameras
+xbox controller|s:pads
+battery is empty too fast|s:power
+make the computer sleep|s:power
+free up space|s:storage
+disk is full|s:storage,Disk Utility
+fingerprint login|s:signin
+screen lock|s:lockscreen,s:signin
+kids account for my daughter|s:people
+is my computer safe from viruses|s:protection
+what does this computer send away|s:leaves
+delete my history|s:traces,s:history
+stolen laptop|s:finddevice
+undo an update|s:log,s:snapshots
+something is wrong with the system|s:repair,Disk Utility
+time zone|s:clock
+speak german|s:language
+currency and dates|s:region
+autocorrect|s:typing
+talk instead of typing|s:speech
+i am colour blind|s:vision
+zoom in on part of the screen|s:magnifier
+read the text aloud to me|s:reader
+i am deaf|s:hearing
+too much movement makes me dizzy|s:calm,s:motion
+which app opens photos|s:defaults
+programs that begin at login|s:startup
+run an exe file|s:windowsapps,Program Check
+install linux software|s:linux
+do not disturb|s:notices,s:focus
+stop popups|s:notices

@@ -381,7 +381,7 @@ fn key_start c:i64
     ret
   end
   qb = static QB
-  n = call edit_buf qb ql c 40
+  n = call edit_buf qb ql c 100
   if ne n ql
     call gset G_DSEL 0
     call gset G_DSTALE 1

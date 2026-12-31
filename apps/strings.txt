@@ -1591,6 +1591,70 @@ DS_S1|Settings
 DS_S2|Files
 DS_S3|Inside your files
 DS_S4|Or ask
+DS_S5|People
+DS_S6|What you may mean
+DS_S7|Do it now
+IQ_VCF|/home/neo/Documents/Contacts.vcf
+IQ_VB|BEGIN
+IQ_VE|END
+IQ_VN|FN
+IQ_VT|TEL
+IQ_VM|EMAIL
+IQ_VO|ORG
+IQ_CFILE|Clock.txt
+IQ_CALF|Calendar.txt
+IQ_TLINE|timer|
+IQ_ALINE|alarm|
+IQ_RLINE||0|Reminders|
+IQ_ALARMW|Alarm
+IQ_TIMER|Set a timer for 
+IQ_ALARM|Set an alarm for 
+IQ_REMIND|Remind me: 
+IQ_EVENT|Add to Calendar: 
+IQ_OFF|Turn off: 
+IQ_ON|Turn on: 
+IQ_VOL|Set the volume to 
+IQ_BRIGHT|Set the brightness to 
+IQ_STOP|Stop the timer
+IQ_P0|Lock the screen
+IQ_P1|Restart
+IQ_P2|Shut down
+IQ_P3|Sleep
+IQ_P0D|Your windows stay open
+IQ_P1D|Unsaved work is asked about first
+IQ_P2D|Unsaved work is asked about first
+IQ_P3D|Your windows stay open
+IQ_HOUR|hour
+IQ_MIN|minute
+IQ_SEC|second
+IQ_TODAY|Today
+IQ_TOMORROW|Tomorrow
+IQ_NODAY|No day set
+IQ_ATW| at 
+IQ_R1|, every day
+IQ_R2|, every week
+IQ_R3|, every month
+IQ_R4|, every year
+IQ_R5|, on weekdays
+IQ_R6|, at weekends
+IQ_RINGS|Rings at 
+IQ_INSTEAD|, instead of the one that runs now
+IQ_NOWIS|It is now 
+IQ_COPY|Enter copies it
+IQ_JOBD|A job for the agents. They ask before they change anything
+IQ_T_CLOCK|It will not ring
+IQ_DONE|Done
+IQ_DTIMER|The timer runs
+IQ_DCOPY|Copied
+IQ_NOROOM|That could not be saved
+IQ_BACK|Taken back
+IQ_FULL|The Clock already has eight alarms
+IQ_UNDO|Undo
+IQ_CLOSE|Close
+IQ_DOIT|Do it
+IQ_COPYN|Copy number
+IQ_COPYM|Copy email
+IQ_NONUM|No number or email
 DS_FOUND| found on this computer
 DS_NOW|Change it right here
 DS_RUN|Open now
