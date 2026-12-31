@@ -57,7 +57,7 @@ try:
     keys(q, 'ctrl+c', 'backspace', 'up', 'ret', 'ctrl+v'); saved(q, limit=20); shot(q, 'files-copied')
     # the four pictures into one .zip, then out of it again: Zip is a program of its own too
     m = prog_mark('zip'); n = q.count(m)
-    click(q, 290, 312); keys(q, 'ctrl+a'); click(q, 1107, 532); q.wait_for(m, n + 1, 60); saved(q, limit=60); time.sleep(4); shot(q, 'files-zip')
+    click(q, 290, 312); keys(q, 'ctrl+a'); click(q, 1165, 566); q.wait_for(m, n + 1, 60); saved(q, limit=60); time.sleep(4); shot(q, 'files-zip')
     keys(q, 'ret'); saved(q, limit=60); time.sleep(4); shot(q, 'files-unzip')
     s = open(SER, errors='replace').read()
     check(q.alive() and 'NEOS-PANIC' not in s and 'user process fault' not in s, 'NeOS and Files run on')
