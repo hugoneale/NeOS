@@ -257,6 +257,14 @@ fn uw_start w:i64 -> i64 !hw
   if lt n 40
     ret 0
   end
+  ; room for it, with what can be done without given up first (shell/reclaim.p). UA_CODE says why it did not start
+  call ua_set w UA_CODE 0
+  z = call uimg_pages
+  ok = call bud_make_room BUD_PROG z
+  if eq ok 0
+    call ua_set w UA_CODE E_NOMEM
+    ret 0
+  end
   ; the lock is held until the new process has its rights: it may start on another CPU at once
   f = call irq_save
   pid = call proc_create_img n -1
@@ -293,6 +301,7 @@ fn uw_start w:i64 -> i64 !hw
   end
   call irq_restore f
   if le pid 0
+    call ua_set w UA_CODE pid
     ret 0
   end
   d = static UWD
