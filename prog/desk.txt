@@ -246,3 +246,7 @@ page_shelve     ud_web_shelve     nw     p i i s            -> i
 page_shelved    ud_web_shelved    nw     p i                -> i
 # random bytes for a page's scripts
 page_random     ud_web_random     nw     p o                -> i
+# what sites left in the Browser (cookies with an end, localStorage), one file of the system's: page_sites reads it, page_site gathers a new
+# one piece by piece (from -1: it starts afresh; -2: keep what was handed over)
+page_sites      ud_web_sites      nw     i o                -> i
+page_site       ud_web_site       nw     p i s              -> i

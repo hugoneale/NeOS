@@ -19,6 +19,8 @@ const JF_HOW 7
 const JFH_NEW 1
 const JFH_ENTRY 2
 const JFH_AGAIN 4
+; a property that was not written: why (jx_missed)
+const JG_MISS 9
 const JG_FP 10
 const JG_TR 11
 const JG_DEPTH 12
@@ -62,6 +64,10 @@ const JR_RES 48
 const JR_RETV 49
 const JR_SYMREG 50
 const JR_SRC 81
+; what import(..) calls, and what the module being read needs of others
+const JR_IMPORT 82
+const JR_MODS 83
+const JR_BIGINT 84
 ; how many functions of the engine may stand inside each other: each takes some of the program's stack (kernel/proc.p, sys_room makes it 1 MiB)
 const JX_DEEP 1600
 const JR_SYMSPREAD 72
@@ -265,6 +271,9 @@ fn js_true v:i64 -> i64
     end
     ret 0
   end
+  if t == JT_BIG
+    ret jq_n(jp(v))
+  end
   if t >= JT_OBJ
     ret 1
   end
@@ -398,6 +407,9 @@ fn js_num v:i64 -> i64
   end
   if t == JT_SYM
     ret js_type(JA_msg_symnum, JV_HOLE, 0)
+  end
+  if t == JT_BIG
+    ret js_type(JA_msg_bignum, JV_HOLE, 0)
   end
   v = js_prim(v, 1)
   if v == JV_EXC
@@ -610,6 +622,9 @@ fn js_str v:i64 -> i64
   if t == JT_SYM
     ret js_type(JA_msg_symstr, JV_HOLE, 0)
   end
+  if t == JT_BIG
+    ret jq_text(v, 10)
+  end
   v = js_prim(v, 2)
   if v == JV_EXC
     ret v
@@ -669,6 +684,9 @@ fn js_typeof v:i64 -> i64
   if t == JT_SYM
     ret ja(JA_symbol)
   end
+  if t == JT_BIG
+    ret ja(JA_bigint)
+  end
   if t == JT_OBJ
     if js_callable(v) != 0
       ret ja(JA_function)
@@ -712,10 +730,14 @@ fn js_obj v:i64 -> i64
     if t == JT_SYM
       o = jo_new(JC_SYMBOL, jgl(JR_SYMBOL))
     else
-      if t == JT_ODD
-        o = jo_new(JC_BOOL, jgl(JR_BOOLEAN))
+      if t == JT_BIG
+        o = jo_new(JC_NUM, jgl(JR_BIGINT))
       else
-        o = jo_new(JC_NUM, jgl(JR_NUMBER))
+        if t == JT_ODD
+          o = jo_new(JC_BOOL, jgl(JR_BOOLEAN))
+        else
+          o = jo_new(JC_NUM, jgl(JR_NUMBER))
+        end
       end
     end
   end
@@ -739,6 +761,13 @@ fn js_seq a:i64 b:i64 -> i64
   if t < JT_OBJ
     if (b >> 48) < JT_OBJ
       ret jn_eq(a, b)
+    end
+  end
+  if t == JT_BIG
+    if (b >> 48) == JT_BIG
+      if jq_cmp(a, b) == 0
+        ret 1
+      end
     end
   end
   ret 0
@@ -822,6 +851,21 @@ fn js_eq a:i64 b:i64 -> i64
   if oc_ != 0
     ret 0
   end
+  oc_ = 0
+  if ta == JT_BIG
+    oc_ = 1
+  end
+  if oc_ == 0
+    if tb == JT_BIG
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    if jq_any(a, b) == 0
+      ret 1
+    end
+    ret 0
+  end
   ret jn_eq(js_num(a), js_num(b))
 endfn
 
@@ -848,6 +892,42 @@ fn js_less a:i64 b:i64 first:i64 -> i64
       end
       ret 0
     end
+  end
+  oc_ = 0
+  if (a >> 48) == JT_BIG
+    if (a >> 48) != JT_SYM
+      if (b >> 48) != JT_SYM
+        oc_ = 1
+      end
+    end
+  end
+  if oc_ == 0
+    if (b >> 48) == JT_BIG
+      if (a >> 48) != JT_SYM
+        if (b >> 48) != JT_SYM
+          oc_ = 1
+        end
+      end
+    end
+  end
+  if oc_ != 0
+    c = jq_any(a, b)
+    oc_ = 0
+    if c == 2
+      oc_ = 1
+    end
+    if oc_ == 0
+      if c == -2
+        oc_ = 1
+      end
+    end
+    if oc_ != 0
+      ret -1
+    end
+    if c < 0
+      ret 1
+    end
+    ret 0
   end
   a = js_num(a)
   if a == JV_EXC
@@ -892,6 +972,18 @@ fn js_plus a:i64 b:i64 -> i64
     end
     ret js_cat(a, b)
   end
+  oc_ = 0
+  if (a >> 48) == JT_BIG
+    oc_ = 1
+  end
+  if oc_ == 0
+    if (b >> 48) == JT_BIG
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret jq_op(JB_ADD, a, b)
+  end
   a = js_num(a)
   if a == JV_EXC
     ret a
@@ -905,13 +997,25 @@ endfn
 
 ; the operators on two numbers
 fn js_arith op:i64 a:i64 b:i64 -> i64
-  a = js_num(a)
+  a = js_numeric(a)
   if a == JV_EXC
     ret a
   end
-  b = js_num(b)
+  b = js_numeric(b)
   if b == JV_EXC
     ret b
+  end
+  oc_ = 0
+  if (a >> 48) == JT_BIG
+    oc_ = 1
+  end
+  if oc_ == 0
+    if (b >> 48) == JT_BIG
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret jq_op(op, a, b)
   end
   if op < JB_AND
     if op < JB_DIV
@@ -1142,25 +1246,29 @@ fn js_get o:i64 k:i64 -> i64
         if t == JT_SYM
           q = jgl(JR_SYMBOL)
         else
-          oc_ = 0
-          if o == JV_TRUE
-            oc_ = 1
-          end
-          if oc_ == 0
-            if o == JV_FALSE
+          if t == JT_BIG
+            q = jgl(JR_BIGINT)
+          else
+            oc_ = 0
+            if o == JV_TRUE
               oc_ = 1
             end
-          end
-          if oc_ != 0
-            q = jgl(JR_BOOLEAN)
-          else
-            if o == JV_HOLE
-              ret js_fail(JR_REFERR, JA_msg_tdz, JV_HOLE, 0)
+            if oc_ == 0
+              if o == JV_FALSE
+                oc_ = 1
+              end
+            end
+            if oc_ != 0
+              q = jgl(JR_BOOLEAN)
             else
-              a = js_cat(ja(JA_msg_noread), js_str(o))
-              a = js_cat(a, ja(JA_msg_reading))
-              a = js_cat(js_cat(a, jx_show(k)), ja(JA_msg_quote))
-              ret js_throw(jx_error(jgl(JR_TYPEERR), a))
+              if o == JV_HOLE
+                ret js_fail(JR_REFERR, JA_msg_tdz, JV_HOLE, 0)
+              else
+                a = js_cat(ja(JA_msg_noread), js_str(o))
+                a = js_cat(a, ja(JA_msg_reading))
+                a = js_cat(js_cat(a, jx_show(k)), ja(JA_msg_quote))
+                ret js_throw(jx_error(jgl(JR_TYPEERR), a))
+              end
             end
           end
         end
@@ -1223,6 +1331,66 @@ fn js_set o:i64 k:i64 v:i64 -> i64
   ret js_setfor(o, k, v, o)
 endfn
 
+; o.k was not written, or not taken away (4): an error in strict code, nothing in the rest. Why it was not stands in JG_MISS: 1 it may not be
+; written, 2 it has only a getter, 3 the object takes nothing new
+fn jx_strict -> i64
+  h = static JH
+  f = static JFR
+  ret h.u64[f.u64[(jgl(JG_FP) - 1) * 16 + JF_INFO] + JI_FLAGS] & JF_STRICT
+endfn
+
+fn jx_missed o:i64 k:i64 v:i64 -> i64
+  why = jgl(JG_MISS)
+  jgs(JG_MISS, 0)
+  oc_ = 0
+  if jx_strict() == 0
+    oc_ = 1
+  end
+  if oc_ == 0
+    if v == JV_EXC
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret v
+  end
+  a = ja(JA_msg_readonly)
+  if why == 2
+    a = ja(JA_msg_getonly)
+  end
+  if why == 3
+    a = ja(JA_msg_nonewp)
+  end
+  if why == 4
+    a = ja(JA_msg_nodel)
+  end
+  a = js_cat(a, js_keystr(jx_show(k)))
+  if why == 3
+    ret js_throw(jx_error(jgl(JR_TYPEERR), js_cat(a, ja(JA_msg_noext))))
+  end
+  if why == 2
+    a = js_cat(a, ja(JA_msg_of))
+  else
+    if why == 1
+      a = js_cat(a, ja(JA_msg_ofobj))
+    else
+      a = js_cat(a, ja(JA_msg_ofdel))
+    end
+  end
+  w = ja(JA_msg_object)
+  if jv_cls(o) == JC_ARRAY
+    w = ja(JA_msg_array)
+  end
+  a = js_cat(a, w)
+  if why == 2
+    a = js_cat(a, ja(JA_msg_only))
+  end
+  if why == 1
+    a = js_cat(a, ja(JA_msg_tick))
+  end
+  ret js_throw(jx_error(jgl(JR_TYPEERR), a))
+endfn
+
 fn js_setfor o:i64 k:i64 v:i64 me:i64 -> i64
   h = static JH
   if (o >> 48) != JT_OBJ
@@ -1241,6 +1409,7 @@ fn js_setfor o:i64 k:i64 v:i64 me:i64 -> i64
       a = js_cat(js_cat(a, jx_show(k)), ja(JA_msg_quote))
       ret js_throw(jx_error(jgl(JR_TYPEERR), a))
     end
+    jgs(JG_MISS, 1)
     ret v
   end
   p = o & 0xffffffff
@@ -1339,17 +1508,21 @@ fn js_setfor o:i64 k:i64 v:i64 me:i64 -> i64
     if f & JP_A != 0
       f = h.u64[(h.u64[e + 1] & 0xffffffff) + 2]
       if f == JV_UNDEF
+        jgs(JG_MISS, 2)
         ret v
       end
       r = js_call1(f, me, v)
       if r == JV_EXC
         ret r
       end
+      jgs(JG_MISS, 0)
       ret v
     end
     if f & JP_W != 0
       h.u64[e + 1] = v
+      ret v
     end
+    jgs(JG_MISS, 1)
     ret v
   end
   ; an ancestor may have a setter, or a property that may not be written
@@ -1381,15 +1554,18 @@ fn js_setfor o:i64 k:i64 v:i64 me:i64 -> i64
       if f & JP_A != 0
         f = h.u64[(h.u64[e + 1] & 0xffffffff) + 2]
         if f == JV_UNDEF
+          jgs(JG_MISS, 2)
           ret v
         end
         r = js_call1(f, me, v)
         if r == JV_EXC
           ret r
         end
+        jgs(JG_MISS, 0)
         ret v
       end
       if (f & JP_W) == 0
+        jgs(JG_MISS, 1)
         ret v
       end
       break
@@ -1402,7 +1578,14 @@ fn js_setfor o:i64 k:i64 v:i64 me:i64 -> i64
       if (w & JOF_FROZEN) == 0
         if jl_get(o, k & JLOW) != JV_HOLE
           r = jl_set(o, k & JLOW, v)
+          ret v
         end
+      end
+    end
+    jgs(JG_MISS, 3)
+    if (k >> 48) == JT_INT
+      if jl_get(o, k & JLOW) != JV_HOLE
+        jgs(JG_MISS, 1)
       end
     end
     ret v
@@ -3015,7 +3198,14 @@ fn jx_setglobal k:i64 v:i64 -> i64
     h.u64[e + 1] = v
     ret v
   end
-  ret js_set(jgl(JR_WINDOW), k, v)
+  w = jgl(JR_WINDOW)
+  ; a name nobody made known, in strict code
+  if jx_strict() != 0
+    if js_has(w, k) == 0
+      ret js_fail(JR_REFERR, 0, k, JA_msg_undef)
+    end
+  end
+  ret js_set(w, k, v)
 endfn
 
 fn jx_deflex k:i64 v:i64
@@ -3281,7 +3471,11 @@ fn js_run ex:i64 -> i64
               else
                 if op == JB_SETG
                   g.u64[JG_SP] = sp
-                  if jx_setglobal(h.u64[kb + a], s.u64[sp - 1]) == JV_EXC
+                  v = jx_setglobal(h.u64[kb + a], s.u64[sp - 1])
+                  if g.u64[JG_MISS] != 0
+                    v = jx_missed(g.u64[JR_WINDOW], h.u64[kb + a], v)
+                  end
+                  if v == JV_EXC
                     ev = 2
                   end
                 else
@@ -3406,6 +3600,9 @@ fn js_run ex:i64 -> i64
                 if op == JB_SETP
                   g.u64[JG_SP] = sp
                   v = js_set(s.u64[sp - 2], h.u64[kb + a], s.u64[sp - 1])
+                  if g.u64[JG_MISS] != 0
+                    v = jx_missed(s.u64[sp - 2], h.u64[kb + a], v)
+                  end
                   sp -= 1
                   s.u64[sp - 1] = s.u64[sp]
                   if v == JV_EXC
@@ -3513,6 +3710,9 @@ fn js_run ex:i64 -> i64
                     cont
                   end
                   v = js_set(s.u64[sp - 3], y, s.u64[sp - 1])
+                  if g.u64[JG_MISS] != 0
+                    v = jx_missed(s.u64[sp - 3], y, v)
+                  end
                   sp -= 2
                   s.u64[sp - 1] = s.u64[sp + 1]
                   if v == JV_EXC
@@ -3522,6 +3722,10 @@ fn js_run ex:i64 -> i64
                   if op == JB_DELP
                     g.u64[JG_SP] = sp
                     v = js_delete(s.u64[sp - 1], h.u64[kb + a])
+                    if v == JV_FALSE
+                      g.u64[JG_MISS] = 4
+                      v = jx_missed(s.u64[sp - 1], h.u64[kb + a], v)
+                    end
                     s.u64[sp - 1] = v
                     if v == JV_EXC
                       ev = 2
@@ -3535,6 +3739,10 @@ fn js_run ex:i64 -> i64
                   v = y
                   if y != JV_EXC
                     v = js_delete(s.u64[sp - 2], y)
+                  end
+                  if v == JV_FALSE
+                    g.u64[JG_MISS] = 4
+                    v = jx_missed(s.u64[sp - 2], y, v)
                   end
                   sp -= 1
                   s.u64[sp - 1] = v
@@ -3950,15 +4158,23 @@ fn js_run ex:i64 -> i64
             end
           else
             if op == JB_BNOT
-              v = js_num(v)
-              if v != JV_EXC
-                v = jint(~jn_i32(v))
+              v = js_numeric(v)
+              if (v >> 48) == JT_BIG
+                v = jq_add(jq_minus(v), jq_of(1, 0, 0), 1)
+              else
+                if v != JV_EXC
+                  v = jint(~jn_i32(v))
+                end
               end
             else
               if op == JB_NEG
-                v = js_num(v)
-                if v != JV_EXC
-                  v = jn_neg(v)
+                v = js_numeric(v)
+                if (v >> 48) == JT_BIG
+                  v = jq_minus(v)
+                else
+                  if v != JV_EXC
+                    v = jn_neg(v)
+                  end
                 end
               end
             end
@@ -3983,31 +4199,39 @@ fn js_run ex:i64 -> i64
           if op < JB_DEC
             if op == JB_INC
               if (v >> 48) != JT_INT
-                v = js_num(v)
+                v = js_numeric(v)
               end
-              if v != JV_EXC
-                if op == JB_INC
-                  v = jn_add(v, JV_INT0 + 1)
-                else
-                  v = jn_sub(v, JV_INT0 + 1)
+              if (v >> 48) == JT_BIG
+                v = jq_add(v, jq_of(1, 0, 0), op - JB_INC)
+              else
+                if v != JV_EXC
+                  if op == JB_INC
+                    v = jn_add(v, JV_INT0 + 1)
+                  else
+                    v = jn_sub(v, JV_INT0 + 1)
+                  end
                 end
               end
             end
           else
             if op == JB_DEC
               if (v >> 48) != JT_INT
-                v = js_num(v)
+                v = js_numeric(v)
               end
-              if v != JV_EXC
-                if op == JB_INC
-                  v = jn_add(v, JV_INT0 + 1)
-                else
-                  v = jn_sub(v, JV_INT0 + 1)
+              if (v >> 48) == JT_BIG
+                v = jq_add(v, jq_of(1, 0, 0), op - JB_INC)
+              else
+                if v != JV_EXC
+                  if op == JB_INC
+                    v = jn_add(v, JV_INT0 + 1)
+                  else
+                    v = jn_sub(v, JV_INT0 + 1)
+                  end
                 end
               end
             else
               if op == JB_NUM
-                v = js_num(v)
+                v = js_numeric(v)
               end
             end
           end
@@ -4829,8 +5053,17 @@ fn js_run ex:i64 -> i64
               end
             else
               if op == JB_IMPORT
-                v = js_type(JA_msg_noimport, JV_HOLE, 0)
-                ev = 2
+                ; the page brings the function that fetches modules (apps/page5.js)
+                x = g.u64[JR_IMPORT]
+                if js_callable(x) == 0
+                  v = js_type(JA_msg_noimport, JV_HOLE, 0)
+                else
+                  v = js_call1(x, JV_UNDEF, s.u64[sp - 1])
+                end
+                s.u64[sp - 1] = v
+                if v == JV_EXC
+                  ev = 2
+                end
               end
             end
           else

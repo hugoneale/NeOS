@@ -128,6 +128,8 @@ fn webp_round !hw
   q = static WPQ
   u = ld64 q 0
   if ne u 1
+    ; a connection that was kept for the page's next request goes when none came
+    call https_idle
     ret
   end
   st64 q 0 2

@@ -581,6 +581,73 @@ fn jl_prun t:i64 a:i64 n:i64 -> i64
   ret jx_runpiece(f)
 endfn
 
+; $dom.module(text): a module: [its function*, 1 when it waits outside of its functions, what it needs of others] (apps/jsread.p, modules)
+fn jl_pmodule t:i64 a:i64 n:i64 -> i64
+  f = 0
+  w_ = 0
+  v = js_str(jarg(a, n, 0))
+  if v == JV_EXC
+    ret v
+  end
+  p = static JPARS
+  for w_ 0 2
+    k = js_tobuf(ja(JA_mod_head), 0)
+    if w_ != 0
+      k = js_tobuf(ja(JA_mod_wait), 0)
+    end
+    k = js_tobuf(v, k)
+    k = js_tobuf(ja(JA_mod_tail), k)
+    js_keepsrc(k)
+    l = ja_new(0)
+    jgs(JR_MODS, l)
+    p.u64[J_TAIL] = k
+    p.u64[J_MOD] = 1
+    e = js_tobuf(ja(JA_mod_end), k)
+    f = jx_compile(e, 2)
+    if f != 0
+      f = jx_runpiece(f)
+    end
+    oc_ = 0
+    if f != 0
+      oc_ = 1
+    end
+    if oc_ == 0
+      if p.u64[J_TLA] == 0
+        oc_ = 1
+      end
+    end
+    if oc_ != 0
+      break
+    end
+    jgs(JG_EXC, JV_UNDEF)
+  end
+  oc_ = 0
+  if f == 0
+    oc_ = 1
+  end
+  if oc_ == 0
+    if f == JV_EXC
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret JV_EXC
+  end
+  js_push(f)
+  r = ja_new(0)
+  js_drop(1)
+  ja_push(r, f)
+  ja_push(r, jint(w_))
+  ja_push(r, jgl(JR_MODS))
+  ret r
+endfn
+
+; $dom.importer(f): f is what import(..) calls in a script that is no module
+fn jl_pimporter t:i64 a:i64 n:i64 -> i64
+  jgs(JR_IMPORT, jarg(a, n, 0))
+  ret JV_UNDEF
+endfn
+
 ; the attributes' names of an element
 fn jl_nnames t:i64 a:i64 n:i64 -> i64
   o = jarg(a, n, 0)

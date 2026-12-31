@@ -421,6 +421,19 @@ fn js_res p:i64
   jms(M_LABEL, jm(M_LABEL) - 1)
 endfn
 
+; name node p stands for something of another module: it becomes (0, I[number].name)
+fn js_resimp p:i64 q:i64
+  h = static JH
+  a = jn_new(JN_IDX, 0, jr_id(ja(JA_mod_all)), jn_val(JN_NUM, h.u64[q + 1]))
+  if h.u64[q + 2] != JV_UNDEF
+    a = jn_new(JN_MEM, 0, a, jn_val(JN_STR, h.u64[q + 2]))
+  end
+  h.u64[p] = (h.u64[p] >> 32 << 32) | JN_SEQ
+  jnfs(p, 0, jn_val(JN_NUM, JV_INT0))
+  jnfs(p, 1, a)
+  js_res(a)
+endfn
+
 fn js_res2 p:i64
   k = jnk(p)
   if k < JN_RE
@@ -456,6 +469,12 @@ fn js_res2 p:i64
             if k == JN_ID
               a = jnf(p, 0)
               v = js_use(a)
+              if v != 0
+                if jnfl(v) & JVF_IMP != 0
+                  js_resimp(p, jnf(v, 2))
+                  ret
+                end
+              end
               jnfs(p, 1, v)
               n = jm(M_WN)
               if n != 0
@@ -1414,6 +1433,11 @@ fn jm_into p:i64 init:i64
     je0(JB_POP)
     ret
   end
+  if k == JN_SEQ
+    je0(JB_KONST)
+    je0(JB_POP)
+    ret
+  end
   jms(M_ERR, 5)
 endfn
 
@@ -1430,7 +1454,7 @@ fn jm_key q:i64 -> i64
       end
     end
   end
-  ret js_key(js_nb(jn_text(v)))
+  ret js_pkey(v)
 endfn
 
 ; ---------------------------------------------------------------- expressions: each leaves one value
@@ -1646,8 +1670,21 @@ fn jm_assign p:i64
     end
     ret
   end
+  if k == JN_SEQ
+    jm_x(b)
+    je0(JB_KONST)
+    ret
+  end
   jm_x(a)
   jms(M_ERR, 5)
+endfn
+
+; what a module exports without a name is called default
+fn jm_called n:i64 -> i64
+  if n == jp(ja(JA_mod_default))
+    ret jp(ja(JA_default))
+  end
+  ret n
 endfn
 
 ; && (2) || (3) ?? (4): the jump past the right side
@@ -1688,6 +1725,12 @@ fn jm_step p:i64 post:i64
     if post != 0
       je0(JB_POP)
     end
+    ret
+  end
+  ; what was imported cannot be changed from here
+  if k == JN_SEQ
+    je0(JB_UNDEF)
+    je0(JB_KONST)
     ret
   end
   jm_x(jnf(a, 0))
@@ -2474,6 +2517,7 @@ fn jm_class p:i64
   else
     je0(JB_NULL)
   end
+  name = jm_called(name)
   if name == 0
     name = jp(jgl(16))
   end
@@ -3525,7 +3569,7 @@ fn jm_func p:i64 top:i64 -> i64
   h.u64[r + JI_NPAR] = n
   h.u64[r + JI_NLOC] = jm(M_TOP)
   h.u64[r + JI_FLAGS] = ff
-  k = jnf(p, 0)
+  k = jm_called(jnf(p, 0))
   if k != 0
     h.u64[r + JI_NAME] = jsv(k)
   else

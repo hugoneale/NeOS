@@ -1139,20 +1139,22 @@ fn jy_read a:i64 k:i64 -> i64
   for i 0 n
     v = v | (h[a + i] << (i * 8))
   end
-  if k < 5
-    if k == 0
-      ret jint(sar(v << 56, 56))
+  if k < 7
+    if k < 3
+      if k == 0
+        ret jint(sar(v << 56, 56))
+      end
     else
       if k == 3
         ret jint(sar(v << 48, 48))
+      else
+        if k == 5
+          ret jint(sar(v << 32, 32))
+        end
       end
     end
   else
-    if k < 7
-      if k == 5
-        ret jint(sar(v << 32, 32))
-      end
-    else
+    if k < 9
       if k == 7
         ret jf_val(js_f32(v))
       else
@@ -1160,15 +1162,34 @@ fn jy_read a:i64 k:i64 -> i64
           ret jf_val(v)
         end
       end
+    else
+      if k == 9
+        if v < 0
+          ret jq_of(0 - v, 0, 1)
+        end
+        ret jq_of(v, 0, 0)
+      else
+        if k == 10
+          ret jq_of(v, 0, 0)
+        end
+      end
     end
   end
   ret jint(v)
 endfn
 
+; a value as a list of kind k keeps it
+fn jy_num k:i64 v:i64 -> i64
+  if k > 8
+    ret js_tobig(v, 1)
+  end
+  ret js_num(v)
+endfn
+
 fn jy_set o:i64 i:i64 v:i64 -> i64
   h = static JH
   p = jp(o)
-  w = js_num(v)
+  w = jy_num(h.u64[p + JO_B] & 255, v)
   if w == JV_EXC
     ret w
   end
@@ -1203,7 +1224,11 @@ fn jy_write a:i64 k:i64 v:i64
       if k == 8
         w = jn_d(v)
       else
-        w = jn_u32(v)
+        if k > 8
+          w = jq_u64(v)
+        else
+          w = jn_u32(v)
+        end
       end
     end
   end
@@ -1636,7 +1661,7 @@ fn jl_vset k:i64 t:i64 a:i64 n:i64 -> i64
   end
   i = jarg_int(a, n, 0, 0)
   z = jy_size(k)
-  v = js_num(jarg(a, n, 1))
+  v = jy_num(k, jarg(a, n, 1))
   if v == JV_EXC
     ret v
   end

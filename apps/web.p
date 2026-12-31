@@ -495,6 +495,15 @@ fn br_ask s:buf part:i64 -> i64
   if page_add(0, one) == 0
     ret 0
   end
+  plain = 0
+  if part == 0
+    plain = bg(B_WANT)
+  end
+  if plain == 0
+    if ww_packed() == 0
+      ret 0 - 1
+    end
+  end
   from = 0
   other = 0
   b = static BRI
@@ -549,6 +558,13 @@ fn br_ask s:buf part:i64 -> i64
   if page_ask(s) == 0
     ret 0 - 1
   end
+  k = 0x544547
+  if part == 0
+    if bg(B_POST) != 0
+      k = 0x54534f50
+    end
+  end
+  wk_ask(s, k)
   ret 1
 endfn
 
@@ -557,6 +573,7 @@ fn br_send
   q = static BRQ
   n = bg(B_QLEN)
   s = slice q 0 n
+  wk_new()
   ; the address bar shows where we are going
   e = static BRE
   for i 0 n
@@ -1338,6 +1355,7 @@ fn br_done code:i64
   locn = 0
   kind = 1
   chunked = 0
+  packed = 0
   disp0 = 0
   dispn = 0
   date = 0
@@ -1397,6 +1415,11 @@ fn br_done code:i64
       if h == HH_CONTENT_LENGTH
         bg_set(B_KLEN, br_dec(v0, ve))
       end
+      if h == HH_CONTENT_ENCODING
+        if w_lower(sb(v0)) == 103
+          packed = 1
+        end
+      end
       if h == HH_TRANSFER_ENCODING
         if br_has(v0, ve - v0, 0x6b6e756863, 5) != 0
           chunked = 1
@@ -1429,6 +1452,10 @@ fn br_done code:i64
   if b0 < 0
     br_fail(5)
     ret
+  end
+  if date > 0
+    ct = static CJT
+    ct.u64[2] = date
   end
   if cooks != 0
     cq = static BRQ
@@ -1492,6 +1519,12 @@ fn br_done code:i64
       br_fail(8)
       ret
     end
+    if packed & (1 - bg(B_POST)) != 0
+      ; a file to save is asked for once more, as it is: the desktop writes what comes from the site, byte for byte
+      bg_set(B_WANT, 1)
+      br_send()
+      ret
+    end
     br_offer((b0 << 32) | chunked, disp0, dispn, kind)
     ret
   end
@@ -1502,6 +1535,14 @@ fn br_done code:i64
   if chunked != 0
     cs = slice src 0 n
     n = br_dechunk(cs)
+  end
+  if packed != 0
+    cs = slice src 0 WSRC_MAX
+    n = gz_plain(cs, n)
+    if n < 0
+      br_fail(5)
+      ret
+    end
   end
   if kind == 3
     ; a picture by itself: a page with nothing but it, which asks for it again as any page does
@@ -1536,7 +1577,7 @@ fn br_done code:i64
     end
   end
   if kind != 2
-    if pj_needs() != 0
+    if (pj_needs() | wk(0)) != 0
       ww_begin()
     end
     br_sheets_find()
@@ -2090,6 +2131,14 @@ fn br_answer s:buf sz:i64 -> i64
     cs = slice s 0 n
     n = br_dechunk(cs)
   end
+  if n > 18
+    ; packed for the way: nothing that is asked for here begins like that by itself
+    if s[0] == 31
+      if s[1] == 139
+        n = gz_plain(s, n)
+      end
+    end
+  end
   ret n
 endfn
 
@@ -2484,24 +2533,26 @@ endfn
 ; by: the button that was pressed (other buttons say nothing). Returns the new end
 fn br_pair n:i64 k:i64 by:i64 -> i64
   tag = nd(n, N_TAG)
-  ty = na_word(n, HA_TYPE)
+  if wv_off(n) != 0
+    ret k
+  end
   take = 0
-  if tag == TG_INPUT
+  if wv_typed(n) != 0
     take = 1
-    if ty == KW_SUBMIT
-      take = 0
+  end
+  if tag == TG_SELECT
+    take = 1
+  end
+  if tag == TG_INPUT
+    ty = na_word(n, HA_TYPE)
+    if ty == KW_HIDDEN
+      take = 1
     end
-    if ty == KW_IMAGE
-      take = 0
+    if ty == KW_RANGE
+      take = 1
     end
-    if ty == KW_RESET
-      take = 0
-    end
-    if ty == TG_BUTTON
-      take = 0
-    end
-    if ty == KW_FILE
-      take = 0
+    if ty == HA_COLOR
+      take = 1
     end
     if wv_tickable(n) != 0
       take = wv_ticked(n)
@@ -2520,6 +2571,42 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
   if na_len(kn) == 0
     ret k
   end
+  if tag == TG_SELECT
+    ; each row that is chosen
+    many = 0
+    if na_find(n, HA_MULTIPLE) >= 0
+      many = 1
+    end
+    c = wv_chosen(n)
+    i = 0
+    q = wv_next(n, n)
+    while q != 0
+      if nd(q, N_TAG) == TG_OPTION
+        on = 0
+        if i == c
+          on = 1
+        end
+        if many != 0
+          on = wv_on(q, HA_SELECTED)
+        end
+        if na_find(q, HA_DISABLED) >= 0
+          on = 0
+        end
+        if on != 0
+          k = br_pair1(q, k, kn)
+        end
+        i += 1
+      end
+      q = wv_next(n, q)
+    end
+    ret k
+  end
+  ret br_pair1(n, k, kn)
+endfn
+
+; name kn = what field or row n holds
+fn br_pair1 n:i64 k:i64 kn:i64 -> i64
+  ty = na_word(n, HA_TYPE)
   o = static BRB
   tx = static WTX
   if k > bg(B_LIM)
@@ -2541,11 +2628,30 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
   if wv_tickable(n) != 0
     r = 0 - 1
   end
+  if nd(n, N_TAG) == TG_TEXTAREA
+    r = wv_row(n)
+  end
+  if nd(n, N_TAG) == TG_OPTION
+    r = 0 - 1
+    if na_find(n, HA_VALUE) < 0
+      wv_words(n)
+      a = wg(G_BOFF)
+      m = wg(G_BLEN)
+      for i 0 m
+        k = br_enc(k, tx[a + i])
+      end
+      ret k
+    end
+  end
   if r >= 0
     v = static WFV
     m = wv_len(r)
+    a = wv_get(r, 2)
     for i 0 m
-      k = br_enc(k, v[r * 128 + 16 + i])
+      if v[a + i] == 10
+        k = br_enc(k, 13)
+      end
+      k = br_enc(k, v[a + i])
     end
     ret k
   end
@@ -2657,7 +2763,7 @@ fn br_submit fd:i64 by:i64
       end
     end
   end
-  wg_set(G_FOCUSN, 0)
+  wv_focus(0)
   bg_set(B_FRAG, 0)
   if post != 0
     if k > lim
@@ -2686,6 +2792,7 @@ fn web_init win:i64
   bg_set(B_HN, 0)
   tb_init()
   sh_load()
+  sk_load()
   br_start()
 endfn
 
@@ -2710,6 +2817,7 @@ fn br_handed
 endfn
 
 fn web_tick win:i64
+  sk_turn()
   if bg(B_STATE) == BS_PAGE
     if ww_turn() != 0
       ret
@@ -2718,6 +2826,7 @@ fn web_tick win:i64
       ; the network works for a script
       s = page_state()
       if s >= 10
+        wk_got(s - 10)
         ww_done(s - 10)
         ww_after()
       end
@@ -2735,6 +2844,7 @@ fn web_tick win:i64
       end
       s = page_state()
       if s >= 10
+        wk_got(s - 10)
         br_extra_done(s - 10)
       end
       if s == 0
@@ -2788,6 +2898,7 @@ fn web_tick win:i64
   end
   s = page_state()
   if s >= 10
+    wk_got(s - 10)
     br_done(s - 10)
   end
   if s == 0
@@ -2797,6 +2908,15 @@ fn web_tick win:i64
 endfn
 
 fn br_scroll d:i64
+  if wg(G_POP) != 0
+    ; the open list moves, not the page under it
+    s = 3
+    if d < 0
+      s = 0 - 3
+    end
+    wg_set(G_POPT, wmax(wg(G_POPT) + s, 0))
+    ret
+  end
   y = bg(B_SY) + d
   if y < 0
     y = 0
@@ -2891,7 +3011,7 @@ fn br_look_open
   bg_set(B_FIND, 1)
   bg_set(B_FDF, 1)
   bg_set(B_FOCUS, 0)
-  wg_set(G_FOCUSN, 0)
+  wv_focus(0)
   br_look(1)
 endfn
 
@@ -2994,7 +3114,174 @@ fn br_look_draw vw:i64 top:i64
   end
 endfn
 
-; Tab: the keys go to the next field one types into, after the last one to the first
+; field n has the keys from now on (0: none has), with the caret at its end
+fn wv_focus n:i64
+  wg_set(G_FOCUSN, n)
+  wg_set(G_POP, 0)
+  wg_set(G_BEHIND, 0)
+  wg_set(G_SELB, 0)
+endfn
+
+; row k of list n was chosen by the person: the scripts of the page hear of it
+fn br_choose n:i64 k:i64
+  wg_set(G_POP, 0)
+  if k < 0
+    ret
+  end
+  if pj(0) != 0
+    ww_chosen(n, k)
+    ret
+  end
+  wv_pick(n, k)
+endfn
+
+; a press while a list is open, or on one: 1 when that was all it did
+fn br_pop_press x:i64 y:i64 -> i64
+  if wg(G_POP) == 0
+    ret 0
+  end
+  k = wv_pop_at(x, y)
+  if k == 0 - 2
+    ret 1
+  end
+  br_choose(wg(G_FOCUSN), k)
+  ret 1
+endfn
+
+; which row of list n, which shows its rows, is y pixels down from its top: its number among the options, -1 for none
+fn br_row_at n:i64 y:i64 -> i64
+  r = (y - st(n, S_BT) - wl_res(st(n, S_PT), 0)) / wmax(wl_lh(n), 1)
+  i = 0
+  q = wv_next(n, n)
+  while q != 0
+    opt = 0
+    if nd(q, N_TAG) == TG_OPTION
+      opt = 1
+    end
+    if r == 0
+      if opt == 0
+        ret 0 - 1
+      end
+      if na_find(q, HA_DISABLED) >= 0
+        ret 0 - 1
+      end
+      ret i
+    end
+    r -= 1
+    i += opt
+    q = wv_next(n, q)
+  end
+  ret 0 - 1
+endfn
+
+; a key in field n of a page without scripts that one does not type into, or that wv_edit has no use for: 1 when it was used up
+fn br_field_key n:i64 c:i64 -> i64
+  tag = nd(n, N_TAG)
+  go = 0
+  if c == 13
+    go = 1
+  end
+  if c == 10
+    go = 1
+  end
+  press = 0
+  if c == 32
+    press = 1
+  end
+  if go != 0
+    press = 1
+  end
+  if tag == TG_SELECT
+    k = wv_chosen(n)
+    if press != 0
+      if wv_rows(n) == 0
+        wv_open(n)
+      end
+      ret 1
+    end
+    i = k
+    if c == 202
+      i = wv_step(n, k, 0 - 1)
+    end
+    if c == 203
+      i = wv_step(n, k, 1)
+    end
+    if c > 32
+      if c < 127
+        i = wv_letter(n, k, c)
+      end
+    end
+    if i == k
+      ret 0
+    end
+    if na_find(n, HA_MULTIPLE) < 0
+      wv_pick(n, i)
+    end
+    ret 1
+  end
+  if wv_tickable(n) != 0
+    if c == 32
+      wv_tick(n)
+      ret 1
+    end
+  end
+  if na_word(n, HA_TYPE) == KW_RANGE
+    d = 0
+    if c == 200
+      d = 0 - 1
+    end
+    if c == 202
+      d = 1
+    end
+    if c == 201
+      d = 1
+    end
+    if c == 203
+      d = 0 - 1
+    end
+    if d != 0
+      wv_value_set(n, wv_value(n, (wv_milli(n, HA_MIN, 0) + wv_milli(n, HA_MAX, 100000)) / 2) + d * wv_milli(n, HA_STEP, 1000))
+      ret 1
+    end
+  end
+  pressed = 0
+  if tag == TG_BUTTON
+    pressed = 1
+  end
+  if tag == TG_INPUT
+    pressed = wv_press(n)
+  end
+  if pressed != 0
+    if press != 0
+      br_button(n)
+      ret 1
+    end
+    ret 0
+  end
+  if go != 0
+    br_submit(n, 0)
+    ret 1
+  end
+  ret 0
+endfn
+
+; button n of a page without scripts is pressed
+fn br_button n:i64
+  ty = na_word(n, HA_TYPE)
+  if ty == TG_BUTTON
+    ret
+  end
+  if ty == KW_RESET
+    ; the fields are as the page came
+    f = wg(G_FOCUSN)
+    wv_none()
+    wv_focus(f)
+    ret
+  end
+  br_submit(n, n)
+endfn
+
+; Tab: the keys go to the next field, after the last one to the first; what stands in it is selected
 fn br_field_next fd:i64
   nn = wg(G_NN)
   n = fd
@@ -3003,14 +3290,23 @@ fn br_field_next fd:i64
     if n >= nn
       n = 2
     end
-    if wv_typed(n) != 0
-      wg_set(G_FOCUSN, n)
+    if wv_stop(n) != 0
+      wv_focus(n)
+      if wv_typed(n) != 0
+        r = wv_row(n)
+        if r >= 0
+          wg_set(G_SELB, wv_len(r))
+        end
+      end
       ret
     end
   end
 endfn
 
 fn web_key win:i64 c:i64 mods:i64
+  if wk_key(c, mods) != 0
+    ret
+  end
   if c == 212
     br_scroll(0 - (mods >> 8) * 72)
     ret
@@ -3030,7 +3326,26 @@ fn web_key win:i64 c:i64 mods:i64
       ret
     end
   end
+  past = 0
   if c >= 210
+    past = 1
+    if wg(G_FOCUSN) != 0
+      if (bg(B_FOCUS) | bg(B_FIND)) == 0
+        ; an open list and the text of a field have their own ends
+        if wg(G_POP) != 0
+          past = 0
+        end
+        if c == 214
+          if pj(0) == 0
+            if wv_typed(wg(G_FOCUSN)) != 0
+              past = 0
+            end
+          end
+        end
+      end
+    end
+  end
+  if past != 0
     if pj(0) != 0
       if (bg(B_FOCUS) | bg(B_FIND)) == 0
         if bg(B_STATE) == BS_PAGE
@@ -3101,12 +3416,12 @@ fn web_key win:i64 c:i64 mods:i64
       ; all of the field that has the keys: the next key writes over it
       if bg(B_FOCUS) != 0
         bg_set(B_FRESH, 1)
-      else
-        if bg(B_FIND) != 0
-          bg_set(B_FDF, 1)
-        end
+        ret
       end
-      ret
+      if bg(B_FIND) != 0
+        bg_set(B_FDF, 1)
+        ret
+      end
     end
     if c == 104
       br_shelf()
@@ -3148,6 +3463,15 @@ fn web_key win:i64 c:i64 mods:i64
   if bg(B_FOCUS) != 0
     fd = 0
   end
+  if wg(G_POP) != 0
+    if fd != 0
+      k = wv_pop_key(c)
+      if k >= 0
+        br_choose(fd, k)
+      end
+      ret
+    end
+  end
   if pj(0) != 0
     if (bg(B_FOCUS) | bg(B_FIND)) == 0
       if bg(B_STATE) == BS_PAGE
@@ -3159,37 +3483,37 @@ fn web_key win:i64 c:i64 mods:i64
       end
     end
   end
+  if c == 9
+    if fd == 0
+      if (bg(B_FOCUS) | bg(B_FIND)) == 0
+        if bg(B_STATE) == BS_PAGE
+          br_field_next(1)
+        end
+        ret
+      end
+    end
+  end
   if fd != 0
     ; a field of the page has the keys
     if c == 27
-      wg_set(G_FOCUSN, 0)
+      wv_focus(0)
       ret
     end
     if c == 9
       br_field_next(fd)
       ret
     end
-    if c == 13
-      br_submit(fd, 0)
-      ret
-    end
-    if c == 10
-      br_submit(fd, 0)
-      ret
-    end
-    ok = 0
-    if c == 8
-      ok = 1
-    end
-    if c >= 32
-      if c <= 126
-        ok = 1
+    if wv_typed(fd) != 0
+      if wv_edit(fd, c, mods) != 0
+        ret
       end
     end
-    if ok != 0
-      wv_key(fd, c)
+    if br_field_key(fd, c) != 0
+      ret
     end
-    ret
+    if wv_typed(fd) != 0
+      ret
+    end
   end
   if bg(B_FOCUS) != 0
     if c == 13
@@ -3265,6 +3589,9 @@ fn br_scroll_key c:i64 mods:i64
 endfn
 
 fn web_click win:i64 h:i64 x:i64 y:i64
+  if wk_hit(h) != 0
+    ret
+  end
   top = TITLEH + BR_TOOL
   if h == 4
     if bg(B_FOCUS) == 0
@@ -3293,7 +3620,7 @@ fn web_click win:i64 h:i64 x:i64 y:i64
       br_shelf()
     end
     if h == 31
-      wg_set(G_FOCUSN, 0)
+      wv_focus(0)
     end
     if h == 32
       br_look_go(0 - 1)
@@ -3336,43 +3663,21 @@ fn web_click win:i64 h:i64 x:i64 y:i64
   end
   if h == 1
     py = y - top + bg(B_SY)
+    if br_pop_press(x, y) != 0
+      ret
+    end
     if pj(0) != 0
       ww_press(x, y - top, py)
       ret
     end
-    wg_set(G_FOCUSN, 0)
+    wv_focus(0)
     fd = wd_field_at(x - 1, py)
     if fd != 0
-      if wv_typed(fd) != 0
-        wg_set(G_FOCUSN, fd)
+      if wv_off(fd) != 0
         ret
       end
-      if wv_tickable(fd) != 0
-        wv_tick(fd)
-        ret
-      end
-      press = 0
-      if nd(fd, N_TAG) == TG_BUTTON
-        press = 1
-        ty = na_word(fd, HA_TYPE)
-        if ty == KW_RESET
-          press = 0
-        end
-        if ty == TG_BUTTON
-          press = 0
-        end
-      else
-        ty = na_word(fd, HA_TYPE)
-        if ty == KW_SUBMIT
-          press = 1
-        end
-        if ty == KW_IMAGE
-          press = 1
-        end
-      end
-      if press != 0
-        br_submit(fd, fd)
-      end
+      wv_focus(fd)
+      br_press_field(fd, x, y)
       ret
     end
     a = wd_link_at(x - 1, py)
@@ -3382,10 +3687,118 @@ fn web_click win:i64 h:i64 x:i64 y:i64
   end
 endfn
 
+; where on the page field n is drawn: the number of its piece, -1 when it is not
+fn br_piece n:i64 -> i64
+  fn0 = wg(G_FRN)
+  for k 0 fn0
+    if fr(k, FR_NODE) == n
+      if fr(k, FR_KIND) == FK_BOX
+        ret k
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+
+; how far down the page its top is; one that stays put while the page moves counts from the top of what is seen
+fn br_field_y n:i64 -> i64
+  k = br_piece(n)
+  if k < 0
+    ret 0
+  end
+  y = fr(k, FR_Y)
+  q = n
+  while q > 1
+    if st(q, S_POS) == 3
+      ret y + bg(B_SY)
+    end
+    q = nd(q, N_PAR)
+  end
+  ret y
+endfn
+
+; the place in the text of field n under (x, y) of the window
+fn br_spot n:i64 x:i64 y:i64 -> i64
+  k = br_piece(n)
+  if k < 0
+    ret 0
+  end
+  if wg(G_FLB) != n
+    ; it has not been drawn with the keys: it begins at its start
+    fw = fr(k, FR_W)
+    iy = br_field_y(n) - bg(B_SY) + TITLEH + BR_TOOL + st(n, S_BT) + wl_res(st(n, S_PT), fw)
+    ix = fr(k, FR_X) + 1 + st(n, S_BL) + wl_res(st(n, S_PL), fw)
+    w = fw - wv_edge(n, fw, 0)
+    if st(n, S_ALIGN) != 0
+      r = wv_row(n)
+      if r >= 0
+        d = wmax(w * 4 - wv_wide(wv_get(r, 2), 0, wv_len(r), st(n, S_FONT)), 0) / 4
+        if st(n, S_ALIGN) == 1
+          d = d / 2
+        end
+        if nd(n, N_TAG) != TG_TEXTAREA
+          ix += d
+        end
+      end
+    end
+    wg_set(G_FLA, wv_at(ix, iy))
+    wg_set(G_FLW, wmax(w * 4 - 48, 40))
+    wg_set(G_FTOP, 0)
+  end
+  ret wv_under(n, x, y)
+endfn
+
+; a press at (x, y) of the window on field n, which has the keys now
+fn br_press_field n:i64 x:i64 y:i64
+  if wv_typed(n) != 0
+    r = wv_row(n)
+    if r >= 0
+      wv_to(r, br_spot(n, x, y), 0)
+    end
+    ret
+  end
+  fx = 0
+  fw = 1
+  k = br_piece(n)
+  if k >= 0
+    fx = fr(k, FR_X)
+    fw = fr(k, FR_W)
+  end
+  if wv_tickable(n) != 0
+    wv_tick(n)
+    ret
+  end
+  if nd(n, N_TAG) == TG_SELECT
+    if wv_rows(n) == 0
+      wv_open(n)
+      ret
+    end
+    k = br_row_at(n, y - TITLEH - BR_TOOL + bg(B_SY) - br_field_y(n))
+    if k >= 0
+      wv_pick(n, k)
+    end
+    ret
+  end
+  if na_word(n, HA_TYPE) == KW_RANGE
+    lo = wv_milli(n, HA_MIN, 0)
+    hi = wv_milli(n, HA_MAX, 100000)
+    at = wmax(wmin(x - 1 - fx - 8, fw - 16), 0)
+    wv_value_set(n, lo + (hi - lo) * at / wmax(fw - 16, 1))
+    ret
+  end
+  if nd(n, N_TAG) == TG_BUTTON
+    br_button(n)
+    ret
+  end
+  if wv_press(n) != 0
+    br_button(n)
+  end
+endfn
+
 fn web_draw win:i64 w:i64 h:i64
   top = TITLEH + BR_TOOL
   vw = wmax(w - BR_SIDE, 120)
-  vh = wmax(h - top, 20)
+  vh = wmax(h - top - wk_h(h), 20)
   bg_set(B_VH, vh)
   bg_set(B_VW, vw)
   st = bg(B_STATE)
@@ -3443,6 +3856,7 @@ fn web_draw win:i64 w:i64 h:i64
       br_look_draw(vw, top)
     end
   end
+  wk_draw(w, h)
   ; the bar over the page
   bar = TITLEH + BR_TABS
   tb_draw(w)

@@ -20,3 +20,13 @@ BR_NOSAVE|It could not be saved: the drive may be full
 BR_CUT|Only a part of it arrived, so it cannot be saved
 BR_OK|OK
 BR_NO|Cancel
+DV_CONS|Console
+DV_TREE|Page
+DV_NET|Network
+DV_CLEAR|Clear
+DV_AGAIN|Read again
+DV_HINT|Type JavaScript and press Enter
+DV_SLOW|The scripts of this page took too long and were stopped
+DV_FULL|The scripts of this page ran out of memory and were stopped
+DV_NONE|There is no page to show
+DV_QUIET|Nothing was asked of the network yet

@@ -18,12 +18,14 @@ pick = lambda e: [f for f in sorted(glob.glob('tests/js/*' + e)) if not sys.argv
 for f in pick('.js'):
     r = subprocess.run(['build/js-host'], stdin=open(f), capture_output=True, timeout=120, env={})
     verdict(os.path.basename(f), open(f[:-3] + '.out').read().split('\n'), r.stdout.decode('utf8', 'replace').split('\n'), r.returncode, 'as Node')
+# what a page's modules ask for and the page itself does not name
+EXTRA = {'m1.html': ('m/one.js', 'mlib.js', 'mdef.js', 'mcls.js', 'mcyc1.js', 'mcyc2.js', 'mtla.js', 'mthrow.js', 'mbad.js'), 'm2.html': ('m/one.js', 'mlib.js', 'mdef.js', 'mcls.js', 'mcyc1.js', 'mcyc2.js', 'mtla.js', 'mthrow.js', 'mbad.js')}
 KIND = {'js': 'text/javascript', 'css': 'text/css', 'json': 'application/json', 'html': 'text/html'}
 for f in pick('.html'):
     page = open(f, 'rb').read(); b = b'J 800\nU https://t.test/page.html\n'
-    for g in sorted(glob.glob('tests/js/files/*')):
-        n = os.path.basename(g)
-        if n.encode() in page:
+    for g in sorted(glob.glob('tests/js/files/**', recursive=True)):
+        n = g[15:]
+        if os.path.isfile(g) and (n.encode() in page or n in EXTRA.get(os.path.basename(f), ())):
             d = ('HTTP/1.1 200 OK\r\nContent-Type: %s\r\n\r\n' % KIND.get(n.split('.')[-1], 'text/plain')).encode() + open(g, 'rb').read()
             b += b'F https://t.test/%s %d\n' % (n.encode(), len(d)) + d + b'\n'
     b += b'P %d\n' % len(page) + page + b'\n'

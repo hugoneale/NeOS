@@ -153,6 +153,15 @@ num EPSILON 2.220446049250313e-16
 num POSITIVE_INFINITY inf
 num NEGATIVE_INFINITY -inf
 num NaN nan
+ctor BigInt JR_BIGINT JR_OBJECT 1 jl_BigInt
+proto
+toString 0 jl_bigstr
+toLocaleString 0 jl_bigstr
+valueOf 0 jl_bigval
+str @toStringTag BigInt
+static
+asIntN 2 jl_bigcut:1
+asUintN 2 jl_bigcut:0
 ctor Boolean JR_BOOLEAN JR_OBJECT 1 jl_Boolean
 proto
 toString 0 jl_boolstr
@@ -528,6 +537,18 @@ static
 from 1 jl_yfrom
 of 0 jl_yof
 num BYTES_PER_ELEMENT 8
+ctor BigInt64Array - JR_TYPED 3 jl_Typed:9
+num BYTES_PER_ELEMENT 8
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 8
+ctor BigUint64Array - JR_TYPED 3 jl_Typed:10
+num BYTES_PER_ELEMENT 8
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 8
 ctor DataView - JR_OBJECT 1 jl_DataView
 getInt8 1 jl_vget:0
 getUint8 1 jl_vget:1
@@ -537,6 +558,10 @@ getInt32 1 jl_vget:5
 getUint32 1 jl_vget:6
 getFloat32 1 jl_vget:7
 getFloat64 1 jl_vget:8
+getBigInt64 1 jl_vget:9
+getBigUint64 1 jl_vget:10
+setBigInt64 2 jl_vset:9
+setBigUint64 2 jl_vset:10
 setInt8 2 jl_vset:0
 setUint8 2 jl_vset:1
 setInt16 2 jl_vset:3

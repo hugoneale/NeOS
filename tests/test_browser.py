@@ -7,7 +7,7 @@ certificate no root vouches for is refused and the window says so; the desktop g
 The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
 real authority signs for a server on this machine. No other image carries it.
 Run: tests/test_browser.py [part ...]   (five parts, two side by side, about 20 minutes; QEMU, openssl, numpy and Pillow needed)"""
-import http.server, json, os, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
+import gzip, http.server, json, os, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -64,7 +64,7 @@ PAGES = {
 SECRET, PAD = 'pass word:1', 'x/' * 9000
 LOGIN = ('<html><body style="margin:0"><div style="background:#%02x%02x%02x;height:160px;padding:30px"><form method="post" action="/session?from=1"><input type="hidden" name="token" value="' % TEAL + PAD + '">'
          '<input name="user" size="20"> <input type="password" name="pw" size="20"> <input type="checkbox" name="keep"> <input type="submit" value="Sign in"></form></div></body></html>')
-seen, posts, asked = [], [], []
+seen, posts, asked, conns, packed = [], [], [], [], []
 # a page with scripts, as sites have them: what its script finds out it tells the server (said), as JSON. The other site is the same machine on
 # another port, whose certificate is good
 FAR = '10.0.2.2:%d' % (PORT + 2)
@@ -87,7 +87,15 @@ class H(http.server.BaseHTTPRequestHandler):
     def answer(self, status, body, *heads):
         body = body.encode(); self.send_response(status)
         for k, v in heads: self.send_header(k, v)
-        self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(body))); self.send_header('Connection', 'close'); self.end_headers(); self.wfile.write(body); self.close_connection = True
+        self.send_header('Content-Type', 'text/html')
+        if PART == 5:
+            # this one keeps the connection, sends what is long in pieces, and packs it for the way when the browser can unpack that
+            if len(body) > 200 and 'gzip' in (self.headers.get('Accept-Encoding') or ''): body = gzip.compress(body); self.send_header('Content-Encoding', 'gzip'); packed.append(self.path)
+            if len(body) > 200: self.send_header('Transfer-Encoding', 'chunked'); body = b''.join(b'%x\r\n' % len(body[i:i + 700]) + body[i:i + 700] + b'\r\n' for i in range(0, len(body), 700)) + b'0\r\n\r\n'
+            else: self.send_header('Content-Length', str(len(body)))
+            self.end_headers(); self.wfile.write(body); return
+        self.send_header('Content-Length', str(len(body))); self.send_header('Connection', 'close'); self.end_headers(); self.wfile.write(body); self.close_connection = True
+    def setup(self): conns.append(1); super().setup()
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0)).decode()
         seen.append(self.path); posts.append((self.path, dict(self.headers), body))
@@ -104,7 +112,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         seen.append(self.path); asked.append((self.path, self.headers.get('Cookie') or '', self.headers.get('Origin')))
         if self.path == '/login':
-            self.answer(200, LOGIN, ('Set-Cookie', 'sid=visitor; Path=/'), ('Set-Cookie', 'seen=1; Path=/')); return
+            self.answer(200, LOGIN, ('Set-Cookie', 'sid=visitor; Path=/'), ('Set-Cookie', 'seen=1; Path=/'), ('Set-Cookie', 'kept=1; Max-Age=86400; Path=/two.html')); return
         if self.path == '/home':
             inside = 'sid=hugo-1' in (self.headers.get('Cookie') or '')
             self.answer(200, '<html><body style="margin:0">' + (block(GREEN, 'Signed in') + '<img src="/p/violet.png">' if inside else block(ROSE, 'Not signed in')) + '</body></html>'); return
@@ -352,11 +360,12 @@ try:
         check(has(shown(q, 'browser-9m-own', BLUE), BLUE) > 50000, 'a link that asks for a tab of its own gets one')
         q.key('ctrl', 'w'); check(has(shown(q, 'browser-9n-closed', AMBER), AMBER) > 50000, 'Ctrl+W closes it, and the page it was opened from is there')
         click(q, 190 + 60, 200); check(has(shown(q, 'browser-9o-click', GREEN), GREEN) > 50000, 'a click on a tab shows it')
-        # the browser is closed and opened again: the site is a stranger again
-        q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
+        # the browser is closed and opened again: the site is a stranger again, but for the cookie it gave an end in time, which was put away on the drive
+        time.sleep(8); q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
         q.key('meta_l', 't'); time.sleep(3); n = started(q, 'browser'); q.typ('open browser'); q.press('ret', settle=6)
         check(started(q, 'browser') == n + 1, 'the browser is closed and opened again')
         check(go(q, SITE + '/home') and asked[-1][:2] == ('/home', '') and has(shown(q, 'browser-9h-out', ROSE), ROSE) > 50000, 'nothing is left of the sign-in')
+        check(go(q, SITE + '/two.html') and asked[-1][:2] == ('/two.html', 'kept=1'), 'but the cookie with an end in time was kept on the drive')
     if PART == 4:
         LINK, MARK = (11, 87, 208), (255, 159, 67)
         def rows(a, rgb, n=6, end=530):
@@ -436,6 +445,7 @@ try:
         check(v.get('c') is True, 'confirm() asks the person and waits for the answer')
         check(v.get('no') == 'TypeError', 'what another site answers stays closed to the page unless that site opens it')
         check(v.get('yes') == 'open to you' and [f[0] for f in far] == ['OPTIONS', 'PUT'] and far[1][2] == bytes([0, 13, 10, 255]) and far[1][1].get('x-key') == 'a b' and not far[1][1].get('Cookie'), 'a site that opens it is asked first, then gets what the script sends, byte for byte and without cookies (%s)' % ([v] + far))
+        n = len(seen) + len(far); check('/app.html' in packed and '/app.js' in packed and len(conns) < n - 2, 'the page and its script came packed, and connections were used for more than one request (%d for %d)' % (len(conns), n))
         # the rest of what this page does (its picture, going back, what it keeps) is in test_page.py, which takes seconds
     check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
     q.key('meta_l', 't'); time.sleep(3)

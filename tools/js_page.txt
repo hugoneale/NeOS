@@ -30,6 +30,8 @@ named 1 jl_nnamed
 hooks 1 jl_phooks
 now 0 jl_pnow
 run 1 jl_prun
+module 1 jl_pmodule
+importer 1 jl_pimporter
 jobs 0 jl_pjobs
 box 1 jl_pbox
 st 2 jl_pst
@@ -54,6 +56,10 @@ loading 0 jl_ploading
 ask 6 jl_pask
 copy 1 jl_pcopy
 caret 1 jl_pcaret
+pop 1 jl_ppop
+spot 3 jl_pspot
+line 2 jl_pline
+clip 0 jl_pclip
 on JR_GLOBAL
 obj console
 log 0 jl_conlog:0

@@ -280,6 +280,8 @@ nothing else stops.
 | 193 | `page_shelve(i, i, s)` | ask for pages |
 | 194 | `page_shelved(i)` | ask for pages |
 | 195 | `page_random(o)` | ask for pages |
+| 196 | `page_sites(i, o)` | ask for pages |
+| 197 | `page_site(i, s)` | ask for pages |
 
 ## The Browser
 

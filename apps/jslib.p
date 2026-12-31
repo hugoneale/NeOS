@@ -40,6 +40,7 @@ fn jl_setup
   for i JR_BUFFER a4_
     g.u64[i] = jo_new(JC_OBJECT, g.u64[JR_OBJECT])
   end
+  g.u64[JR_BIGINT] = jo_plain()
   g.u64[JR_ITERPROTO] = jo_plain()
   g.u64[JR_GENPROTO] = jo_new(JC_OBJECT, g.u64[JR_ITERPROTO])
   g.u64[JR_AGENPROTO] = jo_plain()
@@ -3661,6 +3662,9 @@ fn js_mhash k:i64 -> i64
   if (k >> 48) == JT_STR
     ret js_hash(js_flat(k)) * 0x9E3779B1
   end
+  if (k >> 48) == JT_BIG
+    k = jq_u64(k)
+  end
   ret (k ^ (k >> 32)) * 0x9E3779B1
 endfn
 
@@ -3696,6 +3700,11 @@ fn js_mfind p:i64 k:i64 -> i64
         if js_same(x, k) != 0
           ret j - 1
         end
+      end
+    end
+    if (k >> 48) == JT_BIG
+      if js_seq(x, k) != 0
+        ret j - 1
       end
     end
     i = (i + 1) & m

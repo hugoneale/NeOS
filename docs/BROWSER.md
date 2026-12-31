@@ -13,11 +13,14 @@ into other windows, because a page is written by strangers.
 | Styles | `apps/webcss.p`, `apps/webmore.p` | reads CSS: selectors by type, class, id and attribute, `:is()`, `:where()`, `:not()`, `:has()` with one part, `:nth-child()`; `@media`; `var()`, `calc()`, `min()`, `max()`, `clamp()`; colours in every notation; the cascade by weight and order; the old attributes (`bgcolor`, `align`, `width`, `<font>`, `<center>`) |
 | Boxes | `apps/webbox.p` | blocks and the margins between them, boxes at the side (`float`), rows and columns that share their room (flex), grids, boxes moved or taken out of the page (`position`), what a box hides at its edge |
 | Lines and tables | `apps/weblay.p` | lines of text broken at words in the desktop's fonts; lists with marks and numbers; tables with cells sized by what is in them; `<pre>`; `<br>` and `<hr>` |
+| Fields | `apps/webfld.p` | what is typed into the fields of a form and where the caret is, lists to choose from, tick boxes, sliders, and how each is drawn |
 | Drawing | `apps/webdraw.p` | backgrounds, borders, rounded corners, see-through colours and boxes, text, underlines; finds the link under a click and the place a `#name` points to |
 | Pictures | `apps/webpics.p`, `apps/pic.p`, `apps/picx.p`, `apps/svg.p` | PNG, JPEG, GIF, WebP and SVG, colours that run into each other (gradients), pictures behind boxes; made at the size they are shown, and only when they come into view where nothing has to be fetched |
 | JavaScript | `apps/js*.p`, `tools/js_lib.txt` | the engine: reads scripts (`jsread.p`), turns them into code of its own (`jsmake.p`) and runs that (`jsrun.p`); numbers, memory, texts, patterns, dates and the objects every script expects |
 | The page for scripts | `apps/page1.js` to `page5.js`, `apps/jsdom.p`, `apps/webjs.p`, `tools/js_page.txt` | the tree, events, styles, forms, `fetch` and the rest as scripts see them; mostly JavaScript that the engine itself runs, over a few functions in P-Type |
 | Between scripts and window | `apps/webwin.p` | when scripts get their turn, what they ask of the network, where they go, what a site keeps, the questions of `alert()` and its like, and the clicks and keys that go to them |
+| What stays | `apps/webkeep.p` | cookies with an end and what sites store, put away on the drive |
+| Tools | `apps/webdev.p` | the console, the page as a tree, the network |
 | Window | `apps/web.p`, `prog/browser.p` | the address bar, asking and following (a site may send the reader on up to five times), chunked answers, the pages before and after, scrolling, the words shown when a page cannot be fetched |
 
 ## Keys
@@ -71,27 +74,43 @@ Ctrl+Shift+N opens a private tab, which is dark. What is opened there does not g
 others' and are forgotten when the last private tab is closed. A bookmark made there is kept, as is a file saved there. The sites
 themselves, and the network, see the same as from any other tab.
 
+## Forms
+
+Fields look as the page's styles say, and stand where Chromium puts them. A press puts the caret where it is; the arrows, Home and End
+move it, Shift with them selects, Ctrl+A selects all, Ctrl+C, Ctrl+X and Ctrl+V go through the clipboard every program shares. A text
+area breaks its lines and moves with the caret. A list opens with a press, the space bar or Enter; the arrows, a letter or a press take a row, Esc closes
+it. The arrows change numbers and sliders by their step. Tab goes from field to field, Enter in a field of one line sends the form. On a
+page with scripts the scripts hear of each key, change, copy and paste, and may stop it. Text up to 32 KiB a page, 64 fields.
+
 ## Signing in, and cookies
 
 A form that says so is sent in the body of the request (POST), with the address of its site as the origin, at most 64 KiB; more
 than that is not sent at all. A site that sends the reader on after it is asked without the form, unless it answers 307 or 308.
 Going back to such a page, or fetching it again, asks for its address without the form.
 
-Cookies are how a site knows who signed in (`apps/webjar.p`). They are kept in the Browser's own memory and in no file: closing the
-Browser forgets them, so one signs in again after that. A cookie goes back only to the host that set it, or to the hosts of one site
+Cookies are how a site knows who signed in (`apps/webjar.p`). Those that a site gave an end in time, and what
+sites store (`localStorage`), are still there when the Browser is opened again, so one stays signed in where one asked for that; the others
+are forgotten when it is closed. What stays is put away by the desktop in one file on the sealed drive (`/etc/browser.jar`,
+`apps/webkeep.p`, `ud_web_sites`) that no folder shows and no other program can ask for, a second after it changed; private tabs leave
+nothing in it. Ctrl+H lists the sites, lets go of one or of all of them, and turns the keeping off. A cookie goes back only to the host that set it, or to the hosts of one site
 when the host named its site. A page's pictures and style sheets carry them only when they come from the page's own site, and only
 pages can leave them, so a third party's picture cannot follow anyone from site to site. A form or a link on another site carries
 what the site allowed with `SameSite`; a site that said nothing gets `Lax`. Which endings are shared by many sites (co.uk) is
 guessed from their length, not looked up: under an ending such as github.io, one person's site can set a cookie another's receives.
-Up to 80 cookies of 4 KiB are kept, and the one set longest ago gives way.
+Up to 240 cookies of 4 KiB are kept, and the one set longest ago gives way.
 
 The kernel writes the request. It takes the cookies, the origin and the fields from the Browser only as visible ASCII
 (`ud_web_add` in `shell/deskcalls.p`), so no page can add a line of its own to a request.
 
+A connection to a site stays open for 10 seconds after an answer, and the next request to the same site takes it, so a page and what
+belongs to it need one greeting instead of one each (`kernel/https.p`). A request that must not arrive twice takes such a connection
+only within 3 seconds and is never sent again by itself. Answers may come packed (gzip); the Browser's program unpacks them
+(`apps/gz.p`), not the kernel, up to the 3 MiB a page may have.
+
 ## Pages with scripts
 
 A page's scripts run in an engine written for NeOS. It knows the language as it was in 2023 (classes, generators, `async`, optional
-chaining, private fields, labelled patterns with looks behind, proxies, typed arrays), and pages find what they mostly use: the tree and
+chaining, private fields, modules with `import()`, import maps and top-level `await`, `BigInt`, labelled patterns with looks behind, proxies, typed arrays), and pages find what they mostly use: the tree and
 its events, `innerHTML`, custom elements and shadow roots, `MutationObserver`, `ResizeObserver` and `IntersectionObserver`, `fetch` and
 `XMLHttpRequest`, `FormData`, `URL`, timers, `requestAnimationFrame`, `history`, `localStorage`, `getComputedStyle`, `matchMedia`,
 `crypto.getRandomValues`, `structuredClone`, `TextDecoder`, `Blob`. The large libraries React 18 and 19, Vue 3, AngularJS, jQuery and D3 run on
@@ -110,25 +129,33 @@ What a page's scripts can do to others is held in more than one place:
   Browser and the kernel. The desktop refuses a script's line by any of those names, whatever the Browser lets through
   (`ud_web_line` in `shell/deskcalls.p`), and the kernel writes the length of the body.
 - Cookies a site marks `HttpOnly` are not shown to scripts and cannot be written over by them.
-- What a site keeps (`localStorage`) is one site's, 1 MiB each, 4 MiB in all, in the Browser's memory until it is closed.
+- What a site keeps (`localStorage`) is one site's, 1 MiB each, 4 MiB in all; the newest 960 KiB of it, cookies included, stay when the Browser is closed.
 - `alert`, `confirm` and `prompt` stand in the page's own part of the window and name the site that asks.
+
+## Tools for people who make pages
+
+Ctrl+Shift+I (or J) opens them at the bottom of the window, Esc closes them (`apps/webdev.p`). *Console* shows what the scripts said and what
+stopped them, and has a line for JavaScript that runs in the page, with `await`; the arrow up brings earlier lines back. *Page* is the page as
+a tree, as its scripts have made it. *Network* lists the last 64 requests: method, answer, time, size, address. They run inside the page's
+engine with the page's rights, so they can do nothing the page cannot.
 
 ## What is checked
 
 `tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers
-worked out by hand, the places of the boxes of 85 pages against where Chromium puts them (within a pixel, `tests/weblay`), 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
+worked out by hand, the places of the boxes of 93 pages against where Chromium puts them (within a pixel, `tests/weblay`), 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
 style sheet with more selectors than the engine keeps, and the rules for cookies, case by case. `tests/test_picx.py` holds GIF and WebP pictures against another decoder, dot for dot, `tests/test_svg.py` drawings against Chromium's, and
 both feed 400 damaged files each. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
 HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in, opens and closes tabs, is a stranger again after the Browser was closed, and is refused by
 a server nobody vouches for. `tests/test_js.py` runs scripts and pages with scripts and compares what they write and leave behind
 with what Node and Chromium made of the same ones. `tests/test_page.py` runs the Browser's program itself, with the test in the place of the
-desktop and the network (`tests/neos_run.py`): clicks, keys, questions, other sites, and pages and scripts far too deep, in a few seconds. Rule 7's checks for the Browser are in `tests/test_rules.py`.
+desktop and the network (`tests/neos_run.py`): clicks, keys, questions, other sites, and pages and scripts far too deep, in a few seconds. `tests/test_forms.py` fills in one form
+on a page without scripts and on one with, and then presses 3000 keys at random. `tests/test_keep.py` holds the connections that stay open against answers of every shape
+and damaged ones, `tests/test_gz.py` the unpacking against 147 texts and 20,000 damaged ones. Rule 7's checks for the Browser are in `tests/test_rules.py`.
 
 ## What is not there yet
 
-- **JavaScript:** no modules (`import`), no `BigInt`, no workers, no `WebSocket`, no canvas. `eval` sees the page's names, not those of the
-  function it stands in. There is no window for errors yet. Each request makes its own connection. What a site keeps is gone when the
-  Browser is closed, and a tab that is not shown starts its page's scripts anew when it is shown again.
+- **JavaScript:** no workers, no `WebSocket`, no canvas. `eval` sees the page's names, not those of the
+  function it stands in. A tab that is not shown starts its page's scripts anew when it is shown again.
 - **Pictures:** of a moving GIF or WebP the first frame is shown. No AVIF. The first 96 of a page are fetched, each at most 2 MiB as a file;
   large ones are averaged down. A picture a page names twice is fetched once. In SVG: no text, patterns, masks, filters or movement.
   Behind boxes: no gradient in a circle that is cut to an ellipse by its corners, no `filter`, no `mask`.
@@ -137,9 +164,7 @@ desktop and the network (`tests/neos_run.py`): clicks, keys, questions, other si
 - **Layout:** of `transform` only being moved; `position: sticky` and `fixed` stand where they are in the page and do not follow the reader; no
   `::before` and `::after` boxes, no `:hover`, no columns of text, no animations, no web fonts. The 13 fonts of the desktop stand in for every family.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
-- **Forms:** a line can be typed into a field (100 signs, up to 16 fields and boxes a page), Tab goes to the next field, tick boxes
-  and round ones can be clicked, and the form is sent with Enter or its button. Lists to choose from and large text fields are
-  drawn, cannot be changed, and are not sent. No files are sent.
+- **Forms:** no files are sent, there is no calendar for dates and no picker for colours, and a slider is pressed, not dragged.
 - **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cache.
 - **A scroll bar to drag.** A click on it jumps there; the wheel, Space, Page Up, Page Down, Home and End move the page. A mouse on the
   old PS/2 socket has no wheel here; USB mice and touch pads do. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.

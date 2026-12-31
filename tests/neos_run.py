@@ -20,7 +20,7 @@ def calls():
     return {o[0]: i for i, o in enumerate(gendesk.ops, 1)}
 
 class Program:
-    def __init__(self, name, w=900, h=700, stack=4 << 20):
+    def __init__(self, name, w=900, h=700, stack=4 << 20, desk=None):
         d = bytearray(open(os.path.join(ROOT, 'build', 'prog', name + '.bin'), 'rb').read())
         magic, one, code, data, cb, db = struct.unpack_from('<4I2Q', d)
         assert magic == 0x5253554e
@@ -33,7 +33,8 @@ class Program:
         open(f, 'wb').write((head + ph).ljust(4096, b'\0') + d); os.chmod(f, 0o755)
         self.w, self.h, self.ticks, self.t0 = w, h, 100, 0
         self.hm, self.day, self.mouse, self.clip = 9 * 100 + 41 + 1, 20000, 0, b''
-        self.list, self.log, self.said, self.calls, self.dead, self.draws, self.asks = b'', [], b'', {}, None, 0, 0
+        self.clip, self.clips = b'', 0
+        self.list, self.log, self.said, self.calls, self.dead, self.draws, self.asks = b'', [], b'', dict(desk or {}), None, 0, 0
         self.num = calls(); self.name = {v: k for k, v in self.num.items()}
         self.pid = os.fork()
         if not self.pid:
@@ -98,7 +99,9 @@ class Program:
     def desk(self, op, a, n):
         name = self.name.get(op, '?'); b = self.get(a, 64); w = struct.unpack('<8q', b)
         if op == 0: self.put(a, self.env()); return 1
+        if name == 'd_clip_get': o = self.clip[w[0]:w[0] + w[6]]; self.put(a + 64, o); return len(self.clip)
         data = self.get(a + 64, w[7]) if 0 < w[7] <= 4096 else b''
+        if name == 'd_clip_set': self.clip = self.clip[:w[0]] + data; self.clips += 1; return 1
         f = self.calls.get(name); self.log.append(name)
         if f is None: return 0
         r = f(w[:6], data, w[6])
@@ -107,7 +110,7 @@ class Program:
     def env(self):
         e = [0] * 160
         e[:9] = [1, self.w, self.h, 1, self.ticks // 3, self.hm, self.day, 1920, 1080]      # shell/deskcalls.p, ud_env
-        e[14], e[147] = 24, self.mouse
+        e[14], e[144], e[147] = 24, self.clips, self.mouse
         for i in range(32): e[80 + i] = -1
         return struct.pack('<160q', *e)
     def send(self, *e):
@@ -155,7 +158,8 @@ class Net:
     """the network behind page_ask, page_state and the others, from a function: serve(method, url, headers, body) -> (status, headers, body)"""
     def __init__(self, p, serve):
         self.serve, self.with_, self.got, self.ans, self.shelf_, self.new = serve, {}, [], b'', {0: b'', 1: b''}, b''
-        for k in 'ask state size part add shelf shelve shelved random first keep save'.split(): p.calls['page_' + k] = getattr(self, k)
+        self.jar, self.jarnew = b'', b''
+        for k in 'ask state size part add shelf shelve shelved random first keep save sites site'.split(): p.calls['page_' + k] = getattr(self, k)
     def add(self, w, d, room):
         k = w[0]
         if k == 0: self.with_ = {'lines': []}
@@ -175,6 +179,12 @@ class Net:
     def state(self, w, d, room): return 10
     def size(self, w, d, room): return len(self.ans)
     def part(self, w, d, room): o = self.ans[w[0]:w[0] + room]; return len(o), o
+    def sites(self, w, d, room): o = self.jar[w[0]:w[0] + room]; return len(o), o
+    def site(self, w, d, room):
+        if w[0] == -1: self.jarnew = b''
+        elif w[0] == -2: self.jar = self.jarnew
+        else: self.jarnew += d
+        return 1
     def shelf(self, w, d, room): o = self.shelf_[w[0]][w[1]:w[1] + room]; return len(o), o
     def shelve(self, w, d, room):
         if w[1] < 0: self.new = b''

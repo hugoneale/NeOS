@@ -159,8 +159,8 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s twelve calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
-   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_random', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] == 'page_shelf') for r in pagecalls)
+ok(7, 'the browser\'s fourteen calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_random', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_site', 'page_sites', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] in ('page_shelf', 'page_sites')) for r in pagecalls)
    and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
@@ -194,9 +194,15 @@ ok(7, 'a script cannot write the lines of a request that are the browser\'s own 
    sorted(int(x, 16) for x in re.findall(r'ret (0x\w+)', part('ud_web_closed'))) == sorted(map(fnv, CLOSED)) and re.search(r'^const WLN_N %d$' % len(CLOSED), wl, re.M)
    and 'h == ud_web_closed(i)' in part('ud_web_line') and 'p4 == 0x%x' % int.from_bytes(b'sec-', 'little') in part('ud_web_line') and 'p4 == 0x%x' % int.from_bytes(b'prox', 'little') in part('ud_web_line')
    and 'if ud_web_method(s) == 0' in add and 'r = ud_web_line(s)' in add)
-# cookies are in the browser's memory only: the jar's file asks the desktop for nothing at all, and one function of the window sends them
+# what sites left there (cookies with an end, what they store) is put away in one file of the system's, whose path the desktop alone writes, and
+# which nothing else names: not under /home, so no folder, no program and no agent gets to it; and nothing of a private tab is in it
+sk, ps, jarw = src('apps/webkeep.p'), part('ud_web_site'), ['0x%x' % int.from_bytes(b, 'little') for b in (b'/etc/bro', b'wser.jar')]
+ok(7, 'what sites left in the browser is put away in one file of the system\'s that nothing but the desktop\'s three functions names, and private tabs leave nothing in it',
+   users(jarw[0]) == ['shell/deskcalls.p'] and users(jarw[1]) == ['shell/deskcalls.p'] and users(r'\bUJB\b') == ['shell/deskcalls.p'] and users(r'\bpage_sites?\b') == ['apps/webkeep.p']
+   and 'if w.u64[0] != pid' in ps and 'vfs_open' not in ps and part('ud_web_sites').count('vfs_open(p, 16, 1)') == 1 and 'cj(i, 6) == 0' in sk.split('fn sk_make')[1].split('endfn')[0].replace('if cj(i, 6) == 0', 'cj(i, 6) == 0'))
+# the jar's file asks the desktop for nothing at all, and one function of the window sends them
 desk_calls = '|'.join(r[0] for r in rows('prog/desk.txt'))
-ok(7, 'cookies stay in the browser\'s memory: the jar calls nothing of the desktop\'s, and what it gives out goes to the request that is theirs, and to the site\'s own scripts without those it keeps from them',
+ok(7, 'cookies go to no one else: the jar calls nothing of the desktop\'s, and what it gives out goes to the request that is theirs, and to the site\'s own scripts without those it keeps from them',
    not re.search(r'\b(%s)\(' % desk_calls, src('apps/webjar.p')) and users(r'\bck_line\b') == ['apps/web.p', 'apps/webjar.p', 'apps/webwin.p'] and all(len(re.findall(r'\bck_line\(', src(f))) == 1 for f in ('apps/web.p', 'apps/webwin.p'))
    and 'ck_line(s, 8)' in src('apps/webwin.p') and 'cj(i, 4) & 8 != 0' in src('apps/webjar.p'))
 # a file from the web: the desktop writes it, into Downloads only, under a name it cleans, never over another, once for each press

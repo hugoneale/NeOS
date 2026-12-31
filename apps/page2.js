@@ -202,7 +202,7 @@ const HTMLImageElement = el('img', 'HTMLImageElement', { src: 'u', alt: 's', src
   // one that is not in the document is only said to have come: it is fetched when it is shown
   set_(k, v) { if (k !== 'src') return; hide(this, 'size_', null); if (v) queue(() => { if (this.size_ || connected(this) || $.ga(this, 'src') !== v) return; this.size_ = [1, 1]; fire(this, 'load'); }); }
 });
-const HTMLScriptElement = el('script', 'HTMLScriptElement', { src: 'u', type: 's', charset: 's', defer: 'b', async: 'b', noModule: 'b', crossOrigin: 's', integrity: 's', referrerPolicy: 's' }, class HTMLScriptElement extends HTMLElement { get text() { return $.text(this); } set text(v) { this.textContent = v; } static supports(t) { return t === 'classic'; } set_(k) { if (k === 'src' && connected(this)) runLater(this); } });
+const HTMLScriptElement = el('script', 'HTMLScriptElement', { src: 'u', type: 's', charset: 's', defer: 'b', async: 'b', noModule: 'b', crossOrigin: 's', integrity: 's', referrerPolicy: 's' }, class HTMLScriptElement extends HTMLElement { get text() { return $.text(this); } set text(v) { this.textContent = v; } static supports(t) { return /^(classic|module|importmap)$/.test(t); } set_(k) { if (k === 'src' && connected(this)) runLater(this); } });
 const splitRules = t => { const r = []; let d = 0, a = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '{') d++; else if (c === '}' && !--d) { r.push(t.slice(a, i + 1).trim()); a = i + 1; } } return r; };
 const adopted = new Set();
 class CSSStyleSheet {
@@ -265,7 +265,10 @@ const HTMLInputElement = el('input', 'HTMLInputElement', { name: 's', placeholde
   set value(v) { v = str(v); const t = this.type; if (asAttr.test(t)) this.setAttribute('value', v); else { if (t === 'number' && v && isNaN(+v)) v = ''; if ($.get(this, VAL) !== v) $.set(this, VAL, v); hide(this, 'sel_', null); } same(this); }
   get checked() { return $.get(this, ON) ?? $.ga(this, 'checked') !== null; } set checked(v) { v = !!v; if (v && this.type === 'radio') for (const r of group(this)) if (r !== this && r.checked) $.set(r, ON, false); if ($.get(this, ON) !== v) $.set(this, ON, v); }
   get valueAsNumber() { return this.value === '' ? NaN : +this.value; } set valueAsNumber(v) { this.value = String(v); } get valueAsDate() { const d = new Date(this.value); return isNaN(d) ? null : d; } get files() { return nodes([], HTMLCollection); } get list() { const i = $.ga(this, 'list'); return i ? document.getElementById(i) : null; }
-  stepUp(n = 1) { this.value = String((+this.value || 0) + n * (+this.step || 1)); } stepDown(n = 1) { this.stepUp(-n); } showPicker() { }
+  stepUp(n = 1) {
+    const w = +this.step > 0 ? +this.step : 1, lo = $.ga(this, 'min') ? +this.min : -Infinity, hi = $.ga(this, 'max') ? +this.max : Infinity, b = isFinite(lo) ? lo : 0; let v = +this.value || 0; if (hi < lo) return;
+    const k = +((v - b) / w).toFixed(9); v = b + (Number.isInteger(k) ? k + n : n > 0 ? Math.floor(k) + n : Math.ceil(k) + n) * w; if (v > hi) v = isFinite(lo) ? b + Math.floor((hi - b) / w) * w : hi; this.value = String(+Math.max(lo, v).toFixed(9));
+  } stepDown(n = 1) { this.stepUp(-n); } showPicker() { }
 });
 mix(HTMLInputElement, Control); mix(HTMLInputElement, Typed);
 const HTMLTextAreaElement = el('textarea', 'HTMLTextAreaElement', { name: 's', placeholder: 's', disabled: 'b', readOnly: 'b', required: 'b', rows: 'n rows 2', cols: 'n cols 20', maxLength: 'n maxlength -1', minLength: 'n minlength -1', wrap: 's', autocomplete: 's' }, class HTMLTextAreaElement extends HTMLElement {

@@ -3,6 +3,7 @@
 ; A value of JavaScript is 64 bits. A double stands for itself; what no double looks like (from 0xFFF8 at the top on) is the rest:
 ;   0xFFF8 a whole number of 48 bits     0xFFF9 an object     0xFFFA a string     0xFFFB a symbol     (its place in the heap, apps/jsheap.p)
 ;   0xFFFC undefined, null, false, true and a hole            0xFFFD a part of an object that no script sees
+;   0xFFFE a BigInt (apps/jsbig.p)
 ; A number that is whole and fits 48 bits is always kept as one, so two equal numbers are the same bits (but for -0 and NaN).
 const JT_INT 0xFFF8
 const JT_OBJ 0xFFF9
@@ -10,11 +11,13 @@ const JT_STR 0xFFFA
 const JT_SYM 0xFFFB
 const JT_ODD 0xFFFC
 const JT_REF 0xFFFD
+const JT_BIG 0xFFFE
 const JV_INT0 0xFFF8000000000000
 const JV_OBJ0 0xFFF9000000000000
 const JV_STR0 0xFFFA000000000000
 const JV_SYM0 0xFFFB000000000000
 const JV_REF0 0xFFFD000000000000
+const JV_BIG0 0xFFFE000000000000
 const JV_UNDEF 0xFFFC000000000000
 const JV_NULL 0xFFFC000000000001
 const JV_FALSE 0xFFFC000000000002

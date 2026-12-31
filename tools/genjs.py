@@ -5,7 +5,7 @@ usage: tools/genjs.py > build/jsgen.p     (tools/build_progs.sh; tests/test_js.p
 import os, re, struct, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.environ.get('JSSRC', 'apps'); EXT = os.environ.get('JSEXT', '.p'); LIB = os.environ.get('JSLIB', 'tools/js_lib.txt')
-FILES = [f for f in ('jsread', 'jsmake', 'jsrun', 'jslib', 'jstext', 'jsre', 'jsdate', 'jsdom', 'webjs') + tuple(os.environ.get('JSMORE', 'webwin').split()) if os.path.exists('%s/%s%s' % (SRC, f, EXT))]
+FILES = [f for f in ('jsread', 'jsmake', 'jsrun', 'jsbig', 'jslib', 'jstext', 'jsre', 'jsdate', 'jsdom', 'webjs') + tuple(os.environ.get('JSMORE', 'webwin webdev').split()) if os.path.exists('%s/%s%s' % (SRC, f, EXT))]
 src = '\n'.join(open('%s/%s%s' % (SRC, f, EXT)).read() for f in FILES)
 KW = '''break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof new
 return super switch this throw try typeof var void while with null true false enum'''.split()
@@ -33,8 +33,15 @@ TEXT = {'use_strict': 'use strict', 'new_target': 'new.target', 'home': '\x02hom
         're_props': 'LL,LetterL,AlphabeticL,AlphaL,LuU,Uppercase_LetterU,UppercaseU,Lll,Lowercase_Letterl,Lowercasel,NN,NumberN,Ndd,Decimal_Numberd,PP,PunctuationP,SS,SymbolS,ScS,Currency_SymbolS,ZZ,SeparatorZ,ZsZ,White_SpaceZ,MM,MarkM,MnM,McM,MeM,Nonspacing_MarkM,Enclosing_MarkM,Spacing_MarkM,LtU,LmL,LoL,PcP,PdP,PsP,PeP,PiP,PfP,PoP,SkS,SmS,SoS,NlN,NoN,Math_SymbolS,Other_LetterL,Modifier_LetterL,ID_StartL,XID_StartL,ID_ContinueI,XID_ContinueI,RGI_EmojiE,ZlZ,ZpZ,ControlC,FormatC,Connector_PunctuationP,Dash_PunctuationP,Close_PunctuationP,Final_PunctuationP,Initial_PunctuationP,Open_PunctuationP,Other_PunctuationP,CcC,CfC,CC,EmojiE,Emoji_PresentationE,Extended_PictographicE,Latina,Latna,Greekg,Cyrillicc,Hanh,Hiraganai,Katakanak,Hanguln,Arabicr,Hebrewb',
         'GMT': 'GMT', 'gmtlong': ' GMT+0000 (Coordinated Universal Time)', 'daynames': 'SunMonTueWedThuFriSat', 'monthnames': 'JanFebMarAprMayJunJulAugSepOctNovDec',
         'daylong': 'Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday', 'monthlong': 'January,February,March,April,May,June,July,August,September,October,November,December', 'two_digit': '2-digit',
-        'typednames': 'Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array', 'uncaught': 'Uncaught ', 'dead': 'stopped ',
-        'slash': '/', 'star': '*', 'text_node': '#text', 'comment_node': '#comment', 'doctype_node': '#doctype', 'fragment_node': '#fragment', 'reempty': '(?:)', 'linebreak': '\n'}
+        'typednames': 'Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array,BigInt64Array,BigUint64Array', 'uncaught': 'Uncaught ', 'dead': 'stopped ',
+        'msg_readonly': 'Cannot assign to read only property \'', 'msg_getonly': 'Cannot set property ', 'msg_nonewp': 'Cannot add property ', 'msg_nodel': 'Cannot delete property \'', 'msg_noext': ', object is not extensible',
+        'msg_of': ' of ', 'msg_ofobj': "' of object '", 'msg_ofdel': "' of ", 'msg_array': '[object Array]', 'msg_only': ' which has only a getter', 'msg_tick': "'",
+        'msg_bignum': 'Cannot convert a BigInt value to a number', 'msg_bigmix': 'Cannot mix BigInt and other types, use explicit conversions', 'msg_bigushr': 'BigInts have no unsigned right shift, use >> instead',
+        'msg_bigbig': 'Maximum BigInt size exceeded', 'msg_bigzero': 'Division by zero', 'msg_bigexp': 'Exponent must be non-negative', 'msg_tobig': 'Cannot convert ', 'msg_toabig': ' to a BigInt',
+        'msg_thenum': 'The number ', 'msg_nobig': ' cannot be converted to a BigInt because it is not an integer', 'msg_bigjson': 'Do not know how to serialize a BigInt',
+        'mod_meta': 'µµm', 'mod_import': 'µµi', 'mod_default': 'µµd', 'mod_all': 'µµa', 'mod_row': ':()=>', 'mod_end': '}}})',
+        'mod_head': '(function*(µµx,µµa,µµm,µµi){"use strict";µµx(µµe());yield;', 'mod_wait': '(async function*(µµx,µµa,µµm,µµi){"use strict";µµx(µµe());yield;',
+        'mod_tail': '\nfunction µµe(){return{', 'slash': '/', 'star': '*', 'text_node': '#text', 'comment_node': '#comment', 'doctype_node': '#doctype', 'fragment_node': '#fragment', 'reempty': '(?:)', 'linebreak': '\n'}
 if os.path.exists(os.path.join(os.path.dirname(LIB), 'js_text.txt')):
     for l in open(os.path.join(os.path.dirname(LIB), 'js_text.txt')):
         if '\t' in l: k, v = l.rstrip('\n').split('\t', 1); TEXT[k] = v.replace('\\n', '\n')

@@ -359,7 +359,7 @@ fn jm_value v:i64
   if t == JT_ODD
     ret
   end
-  if t > JT_REF
+  if t > JT_BIG
     ret
   end
   jm_push(v & 0xffffffff)

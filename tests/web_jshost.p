@@ -190,6 +190,22 @@ fn jl_pcopy t:i64 a:i64 n:i64 -> i64
   ret JV_UNDEF
 endfn
 
+fn jl_ppop t:i64 a:i64 n:i64 -> i64
+  ret JV_UNDEF
+endfn
+
+fn jl_pspot t:i64 a:i64 n:i64 -> i64
+  ret jint(0 - 1)
+endfn
+
+fn jl_pline t:i64 a:i64 n:i64 -> i64
+  ret JV_INT0
+endfn
+
+fn jl_pclip t:i64 a:i64 n:i64 -> i64
+  ret jgl(JR_EMPTY)
+endfn
+
 fn jl_pcaret t:i64 a:i64 n:i64 -> i64
   ret JV_UNDEF
 endfn

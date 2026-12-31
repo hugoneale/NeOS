@@ -26,7 +26,14 @@ const J_NOIN 13
 const J_C 14
 const J_CE 15
 const J_ESC 16
-const J_LAST 17
+; for a module: 1 while one is read, how many modules it names, where in JSB the function that hands out what it exports is added to
+const J_MOD 17
+const J_MODN 18
+const J_TAIL 19
+; the name something nameless gets that is exported as default, and 1 when await stands outside of functions
+const J_ANON 20
+const J_TLA 21
+const J_LAST 22
 const JTK_END 0
 const JTK_NUM 1
 const JTK_STR 2
@@ -134,6 +141,8 @@ const JVF_CAP 16
 const JVF_TOP 32
 ; its first value is written already
 const JVF_INIT 64
+; it stands for something of another module: where, in half 2 until the names have their slots
+const JVF_IMP 128
 
 fn jr k:i64 -> i64
   s = static JPARS
@@ -1015,6 +1024,7 @@ fn jr_number i:i64 -> i64
   end
   if b != 0
     i += 2
+    z = i
     v = JV_INT0
     loop
       c = s[i]
@@ -1039,6 +1049,7 @@ fn jr_number i:i64 -> i64
       i += 1
     end
     if s[i] == 110
+      v = jq_read(0, z, i, b)
       i += 1
     end
     jrs(J_CE, i)
@@ -1047,10 +1058,13 @@ fn jr_number i:i64 -> i64
   a1_ = jr(J_NN) - i + 1
   w = slice s i a1_
   k = jx_decimal(w)
-  if s[i + (k & 0xffffffff)] == 110
-    k += 1
+  z = i + (k & 0xffffffff)
+  if s[z] == 110
+    v = jq_read(0, i, z, 10)
+    jrs(J_CE, z + 1)
+    ret v
   end
-  jrs(J_CE, i + (k & 0xffffffff))
+  jrs(J_CE, z)
   g = static JDX
   ret g.u64[3]
 endfn
@@ -2356,7 +2370,7 @@ fn jr_unary -> i64
             op = JB_DELP
           else
             if k == JKW_await
-              if (t.u64[J_FF] & JF_ASYNC) != 0
+              if (jr_await() | (t.u64[J_FF] & JF_ASYNC)) != 0
                 if jr_deeper() != 0
                   ret jn_new(JN_ODD, 0, 0, 0)
                 end
@@ -2380,7 +2394,9 @@ fn jr_unary -> i64
     t.u64[J_DEEP] = t.u64[J_DEEP] - 1
     if op == JB_NEG
       if jnk(a) == JN_NUM
-        ret jn_val(JN_NUM, jn_neg(jh(a + 1)))
+        if jq_is(jh(a + 1)) == 0
+          ret jn_val(JN_NUM, jn_neg(jh(a + 1)))
+        end
       end
     end
     ret jn_new(JN_UN, op, a, 0)
@@ -2668,9 +2684,15 @@ fn jr_prim -> i64
             jr_next()
             if jr_take(46) != 0
               jr_next()
-              ret jn_new(JN_IMPORT, 1, 0, 0)
+              if t.u64[J_MOD] == 0
+                jr_err(1)
+              end
+              ret jr_id(ja(JA_mod_meta))
             end
             a = jr_args()
+            if t.u64[J_MOD] != 0
+              ret jn_new(JN_CALL, 0, jr_id(ja(JA_mod_import)), a)
+            end
             ret jn_new(JN_IMPORT, 0, a, 0)
           end
         else
@@ -3150,6 +3172,9 @@ fn jr_enter ff:i64 -> i64
   t.u64[J_NOIN] = 0
   t.u64[J_FF] = ff
   sc = js_open(1)
+  if t.u64[J_MOD] == 1
+    t.u64[J_MOD] = sc
+  end
   ret k
 endfn
 
@@ -3248,12 +3273,24 @@ fn jr_func2 ff:i64 -> i64
   end
   f = jn_new(JN_FUNC, 0, 0, 0)
   name = 0
+  oc_ = 0
   if t.u64[J_TK] == JTK_ID
     if jr_is(40) == 0
-      name = t.u64[J_TV]
-      jr_next()
-      jnfs(f, 0, jp(name))
-      if ff & JF_DECL != 0
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    name = t.u64[J_TV]
+    jr_next()
+    jnfs(f, 0, jp(name))
+    if ff & JF_DECL != 0
+      v = js_declare(jr(J_FS), name, JVK_FN)
+    end
+  else
+    if (ff & JF_DECL) != 0
+      if t.u64[J_ANON] != 0
+        name = t.u64[J_ANON]
+        jnfs(f, 0, jp(name))
         v = js_declare(jr(J_FS), name, JVK_FN)
       end
     end
@@ -3362,19 +3399,35 @@ fn jr_class2 expr:i64 -> i64
   old = t.u64[J_FF]
   t.u64[J_FF] = old | JF_STRICT
   sc = t.u64[J_SCR]
-  if jr_isname() != 0
-    v = t.u64[J_TV]
-    if expr == 0
-      r = js_declare(sc, v, JVK_CLASS)
+  oc_ = 0
+  if expr == 0
+    if t.u64[J_ANON] != 0
+      if jr_isname() == 0
+        oc_ = 1
+      end
     end
+  end
+  if oc_ != 0
+    v = t.u64[J_ANON]
+    r = js_declare(sc, v, JVK_CLASS)
     n = js_open(0)
     jnfs(p, 5, n)
-    r = js_declare(n, v, JVK_CONST)
     jnfs(p, 0, jr_id(v))
-    jr_next()
   else
-    n = js_open(0)
-    jnfs(p, 5, n)
+    if jr_isname() != 0
+      v = t.u64[J_TV]
+      if expr == 0
+        r = js_declare(sc, v, JVK_CLASS)
+      end
+      n = js_open(0)
+      jnfs(p, 5, n)
+      r = js_declare(n, v, JVK_CONST)
+      jnfs(p, 0, jr_id(v))
+      jr_next()
+    else
+      n = js_open(0)
+      jnfs(p, 5, n)
+    end
   end
   derived = 0
   if jr_kw(JKW_extends) != 0
@@ -3743,8 +3796,11 @@ fn jr_stmt2 -> i64
               ret jn_new(JN_DO, 0, a, b)
             else
               if k == JKW_export
-                jr_err(6)
-                ret jn_new(JN_EMPTY, 0, 0, 0)
+                if jm_top() == 0
+                  jr_err(6)
+                  ret jn_new(JN_EMPTY, 0, 0, 0)
+                end
+                ret jm_export()
               end
             end
           else
@@ -3770,8 +3826,11 @@ fn jr_stmt2 -> i64
               c = jr_ahead(1)
               if c != 40
                 if c != 46
-                  jr_err(6)
-                  ret jn_new(JN_EMPTY, 0, 0, 0)
+                  if jm_top() == 0
+                    jr_err(6)
+                    ret jn_new(JN_EMPTY, 0, 0, 0)
+                  end
+                  ret jm_import()
                 end
               end
             else
@@ -3956,6 +4015,7 @@ fn jr_for -> i64
   f = 0
   if jr_kw(JKW_await) != 0
     f = 2
+    jr_await()
     jr_next()
   end
   jr_want(40)
@@ -4122,14 +4182,506 @@ fn jr_switch -> i64
   ret p
 endfn
 
+; ---------------------------------------------------------------- modules
+; A module is read as the body of a function* (async, when await stands outside of its functions). Its first turn makes its functions and hands
+; out what it exports, its second runs it: so modules that need each other are all made before the first of them runs (apps/page5.js, link).
+; The text in JSB is   (function*(X, I, META, IMPORT) {"use strict"; X(E()); yield; ... and behind it   function E() { return {   }}})
+; where every export adds a line that reads it, "name": () => name,   and a name that was imported is read from the other module each time
+; it is used: I[number of the import].name. X, I, E and the others are names nobody writes (tools/genjs.py, mod_).
+; await outside of the functions of a module: it is read again as one that waits
+fn jr_await -> i64
+  t = static JPARS
+  oc_ = 0
+  if t.u64[J_MOD] < 2
+    oc_ = 1
+  end
+  if oc_ == 0
+    if t.u64[J_FS] != t.u64[J_MOD]
+      oc_ = 1
+    end
+  end
+  if oc_ == 0
+    if (t.u64[J_FF] & JF_ASYNC) != 0
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret 0
+  end
+  t.u64[J_TLA] = 1
+  jr_err(1)
+  ret 0
+endfn
+
+; is this a place where import and export may stand
+fn jm_top -> i64
+  t = static JPARS
+  oc_ = 0
+  if t.u64[J_MOD] == 0
+    oc_ = 1
+  end
+  if oc_ == 0
+    if t.u64[J_SCR] != t.u64[J_FS]
+      oc_ = 1
+    end
+  end
+  if oc_ == 0
+    if t.u64[J_FS] != t.u64[J_MOD]
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret 0
+  end
+  ret 1
+endfn
+
+; the word w (as, from) is next and is taken
+fn jm_word w:i64 -> i64
+  t = static JPARS
+  if t.u64[J_TK] != JTK_ID
+    ret 0
+  end
+  if js_same(t.u64[J_TV], ja(w)) == 0
+    ret 0
+  end
+  jr_next()
+  ret 1
+endfn
+
+; a name as another module sees it: any word or a string
+fn jm_name -> i64
+  t = static JPARS
+  v = t.u64[J_TV]
+  if t.u64[J_TK] != JTK_ID
+    if t.u64[J_TK] != JTK_STR
+      jr_err(1)
+      ret jgl(JR_EMPTY)
+    end
+  end
+  jr_next()
+  ret js_key(v)
+endfn
+
+; name is known here as what module number k calls key (0: all of that module)
+fn jm_known name:i64 k:i64 key:i64
+  v = js_declare(jr(J_SCR), name, JVK_CONST)
+  if jnfl(v) & JVF_IMP != 0
+    jr_err(1)
+  end
+  jnfl_or(v, JVF_IMP)
+  a = jn_val(JN_NUM, jint(k))
+  jnfs(v, 2, a)
+  if key != 0
+    jhs(a + 2, key)
+  else
+    jhs(a + 2, JV_UNDEF)
+  end
+endfn
+
+; from "module": it is number k, its row for the loader is l
+fn jm_from l:i64
+  t = static JPARS
+  if t.u64[J_TK] != JTK_STR
+    jr_err(1)
+    ret
+  end
+  jhs(jp(jh(jp(l) + JO_ELEMS)) + 1, t.u64[J_TV])
+  jr_next()
+  oc_ = 0
+  if jr_kw(JKW_with) != 0
+    oc_ = 1
+  end
+  if oc_ == 0
+    if jm_word(JA_assert) != 0
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    if jr_kw(JKW_with) != 0
+      jr_next()
+    end
+    jr_want(123)
+    loop
+      if jr_is(125) != 0
+        break
+      end
+      if t.u64[J_ERR] != 0
+        break
+      end
+      jr_next()
+    end
+    jr_want(125)
+  end
+  jr_semi()
+endfn
+
+; a row for the loader: the module's name, 1 when all it exports is exported here too, then the names that must be there
+fn jm_row -> i64
+  l = ja_new(0)
+  ja_push(l, jgl(JR_EMPTY))
+  ja_push(l, JV_INT0)
+  ja_push(jgl(JR_MODS), l)
+  jrs(J_MODN, jr(J_MODN) + 1)
+  ret l
+endfn
+
+fn jm_import -> i64
+  t = static JPARS
+  jr_next()
+  k = t.u64[J_MODN]
+  l = jm_row()
+  if t.u64[J_TK] != JTK_STR
+    more = 1
+    if jr_isname() != 0
+      jm_known(t.u64[J_TV], k, ja(JA_default))
+      ja_push(l, ja(JA_default))
+      jr_next()
+      more = jr_take(44)
+    end
+    if more != 0
+      if jr_take(42) != 0
+        if jm_word(JA_as) == 0
+          jr_err(1)
+        end
+        if jr_isname() == 0
+          jr_err(1)
+          ret jn_new(JN_EMPTY, 0, 0, 0)
+        end
+        jm_known(t.u64[J_TV], k, 0)
+        jr_next()
+      else
+        jr_want(123)
+        loop
+          if jr_is(125) != 0
+            break
+          end
+          if t.u64[J_ERR] != 0
+            break
+          end
+          v = t.u64[J_TV]
+          plain = jr_isname()
+          a = jm_name()
+          if jm_word(JA_as) != 0
+            v = t.u64[J_TV]
+            plain = jr_isname()
+            jr_next()
+          end
+          if plain == 0
+            jr_err(1)
+            break
+          end
+          jm_known(v, k, a)
+          ja_push(l, a)
+          if jr_take(44) == 0
+            break
+          end
+        end
+        jr_want(125)
+      end
+    end
+    if jm_word(JA_from) == 0
+      jr_err(1)
+    end
+  end
+  jm_from(l)
+  ret jn_new(JN_EMPTY, 0, 0, 0)
+endfn
+
+; the row "name": () => .. behind the module's text: value v of this module, or of module number k what it calls v (UNDEF: all of it)
+fn jm_out name:i64 v:i64 k:i64
+  j = 0
+  b = static JSB
+  i = jr(J_TAIL)
+  if i + js_len(name) * 3 + 200 > JSB_MAX
+    jr_err(2)
+    ret
+  end
+  if v != JV_UNDEF
+    if i + js_len(name) * 3 + js_len(v) * 3 + 200 > JSB_MAX
+      jr_err(2)
+      ret
+    end
+  end
+  b[i] = 34
+  e = js_tobuf(name, i + 1)
+  a1_ = i + 1
+  for j a1_ e
+    oc_ = 0
+    if b[j] == 34
+      oc_ = 1
+    end
+    if oc_ == 0
+      if b[j] == 92
+        oc_ = 1
+      end
+    end
+    if oc_ == 0
+      if b[j] == 10
+        oc_ = 1
+      end
+    end
+    if oc_ == 0
+      if b[j] == 13
+        oc_ = 1
+      end
+    end
+    if oc_ != 0
+      jr_err(1)
+      ret
+    end
+  end
+  b[e] = 34
+  e = js_tobuf(ja(JA_mod_row), e + 1)
+  if k >= 0
+    e = js_tobuf(ja(JA_mod_all), e)
+    b[e] = 91
+    e = js_tobuf(js_str(jint(k)), e + 1)
+    b[e] = 93
+    e += 1
+    if v != JV_UNDEF
+      b[e] = 91
+      b[e + 1] = 34
+      i = e + 2
+      e = js_tobuf(v, i)
+      for j i e
+        oc_ = 0
+        if b[j] == 34
+          oc_ = 1
+        end
+        if oc_ == 0
+          if b[j] == 92
+            oc_ = 1
+          end
+        end
+        if oc_ == 0
+          if b[j] == 10
+            oc_ = 1
+          end
+        end
+        if oc_ == 0
+          if b[j] == 13
+            oc_ = 1
+          end
+        end
+        if oc_ != 0
+          jr_err(1)
+          ret
+        end
+      end
+      b[e] = 34
+      b[e + 1] = 93
+      e += 2
+    end
+  else
+    e = js_tobuf(v, e)
+  end
+  b[e] = 44
+  jrs(J_TAIL, e + 1)
+  e = js_tobuf(ja(JA_mod_end), e + 1)
+  a2_ = e + 16
+  for j e a2_
+    b[j] = 0
+  end
+  jrs(J_NN, e)
+endfn
+
+; every name in pattern p is exported as it is called
+fn jm_outs p:i64
+  if p == 0
+    ret
+  end
+  k = jnk(p)
+  if k == JN_ID
+    jm_out(jsv(jnf(p, 0)), jsv(jnf(p, 0)), -1)
+    ret
+  end
+  oc_ = 0
+  if k == JN_ASSIGN
+    oc_ = 1
+  end
+  if oc_ == 0
+    if k == JN_SPREAD
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    jm_outs(jnf(p, 0))
+    ret
+  end
+  oc_ = 0
+  if k == JN_ARR
+    oc_ = 1
+  end
+  if oc_ == 0
+    if k == JN_OBJ
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    q = jnf(p, 0)
+    while q != 0
+      if jnk(q) == JN_PROP
+        jm_outs(jnf(q, 1))
+      else
+        jm_outs(q)
+      end
+      q = jnf(q, 4)
+    end
+  end
+endfn
+
+fn jm_export -> i64
+  a = 0
+  t = static JPARS
+  none = jn_new(JN_EMPTY, 0, 0, 0)
+  jr_next()
+  if jr_take(42) != 0
+    k = t.u64[J_MODN]
+    l = jm_row()
+    if jm_word(JA_as) != 0
+      jm_out(jm_name(), JV_UNDEF, k)
+    else
+      ja_set1(l)
+    end
+    if jm_word(JA_from) == 0
+      jr_err(1)
+    end
+    jm_from(l)
+    ret none
+  end
+  if jr_take(123) != 0
+    names = ja_new(0)
+    js_push(names)
+    loop
+      if jr_is(125) != 0
+        break
+      end
+      if t.u64[J_ERR] != 0
+        break
+      end
+      a = jm_name()
+      b = a
+      if jm_word(JA_as) != 0
+        b = jm_name()
+      end
+      ja_push(names, a)
+      ja_push(names, b)
+      if jr_take(44) == 0
+        break
+      end
+    end
+    jr_want(125)
+    m = ja_len(names)
+    i = 0
+    if jm_word(JA_from) != 0
+      k = t.u64[J_MODN]
+      l = jm_row()
+      while i < m
+        ja_push(l, jl_get(names, i))
+        jm_out(jl_get(names, i + 1), jl_get(names, i), k)
+        i += 2
+      end
+      js_drop(1)
+      jm_from(l)
+      ret none
+    end
+    while i < m
+      jm_out(jl_get(names, i + 1), jl_get(names, i), -1)
+      i += 2
+    end
+    js_drop(1)
+    jr_semi()
+    ret none
+  end
+  if jr_kw(JKW_default) != 0
+    jr_next()
+    d = ja(JA_mod_default)
+    k = t.u64[J_KW]
+    oc_ = 0
+    if k == JKW_function
+      oc_ = 1
+    end
+    if oc_ == 0
+      if k == JKW_class
+        oc_ = 1
+      end
+    end
+    if oc_ == 0
+      if k == JKW_async
+        if jr_isfunc() != 0
+          if jr_ahead(0) < 256
+            oc_ = 1
+          end
+        end
+      end
+    end
+    if oc_ != 0
+      t.u64[J_ANON] = d
+      if k == JKW_class
+        a = jr_class(0)
+      else
+        ff = JF_DECL
+        if k == JKW_async
+          jr_next()
+          ff = ff | JF_ASYNC
+        end
+        a = jr_func(ff)
+      end
+      t.u64[J_ANON] = 0
+      n = jnf(a, 0)
+      if k == JKW_class
+        n = jnf(n, 0)
+      end
+      jm_out(ja(JA_default), jsv(n), -1)
+      ret a
+    end
+    b = jr_assign()
+    jr_named(b, jp(ja(JA_default)))
+    jr_semi()
+    a = jr_id(d)
+    js_bind(a, JVK_CONST)
+    jm_out(ja(JA_default), d, -1)
+    ret jn_new(JN_VAR, JVK_CONST, jn_new(JN_DECL, JVK_CONST, a, b), 0)
+  end
+  a = jr_stmt()
+  k = jnk(a)
+  if k == JN_VAR
+    q = jnf(a, 0)
+    while q != 0
+      jm_outs(jnf(q, 0))
+      q = jnf(q, 4)
+    end
+  else
+    if k == JN_FUNC
+      jm_out(jsv(jnf(a, 0)), jsv(jnf(a, 0)), -1)
+    else
+      if k == JN_CLASS
+        jm_outs(jnf(a, 0))
+      else
+        jr_err(1)
+      end
+    end
+  end
+  ret a
+endfn
+
+fn ja_set1 l:i64
+  x = jl_set(l, 1, jint(1))
+endfn
+
 ; the n bytes in JSB: the tree of a whole script (a function without parameters), 0 when it cannot be read (J_ERR, J_EPOS)
 fn jr_script n:i64 ff:i64 -> i64
   i = 0
   t = static JPARS
   s = static JSB
+  tail = t.u64[J_TAIL]
+  mod = t.u64[J_MOD]
   for i 0 J_LAST
     t.u64[i] = 0
   end
+  t.u64[J_TAIL] = tail
+  t.u64[J_MOD] = mod
   a1_ = n + 16
   for i n a1_
     s[i] = 0
@@ -4160,6 +4712,7 @@ fn jr_script n:i64 ff:i64 -> i64
   jr_list(b, 0)
   jnfs(f, 2, b)
   jnfl_or(f, t.u64[J_FF])
+  t.u64[J_MOD] = 0
   if t.u64[J_ERR] != 0
     ret 0
   end

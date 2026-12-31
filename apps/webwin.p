@@ -438,7 +438,10 @@ fn ww_site -> i64
   u = static BRU
   n = bg(B_ULEN)
   s = slice u 0 n
-  n = ck_org(s)
+  ret ww_hash(u, ck_org(s))
+endfn
+
+fn ww_hash u:buf n:i64 -> i64
   h = 0xcbf29ce484222325
   for i 0 n
     h = (h ^ w_lower(u[i])) * 0x100000001b3
@@ -532,6 +535,7 @@ fn jl_pkeep t:i64 a:i64 n:i64 -> i64
   b.u64[p / 8 + 2] = ww_store(k)
   b.u64[p / 8 + 3] = m
   wws(18, p + b.u64[p / 8])
+  sk_stored(b.u64[p / 8 + 2])
   ret JV_TRUE
 endfn
 
@@ -597,9 +601,8 @@ fn jl_pcaret t:i64 a:i64 n:i64 -> i64
   ret JV_UNDEF
 endfn
 
-; what stands in field o, around its caret, is what the window draws in it (WFV, apps/webdom.p)
+; what stands in field o, which has the keys, and where its caret is, is what the window draws in it (WFV, apps/webfld.p)
 fn ww_field o:i64
-  wg_set(G_BEHIND, 0)
   k = pj_node(o)
   oc_ = 0
   if k == 0
@@ -624,40 +627,129 @@ fn ww_field o:i64
   end
   js_push(v)
   c = js_get(o, ja(JA_selectionEnd))
+  b = js_get(o, ja(JA_selectionStart))
   js_drop(2)
-  m = js_len(v)
+  m = jmin(js_len(v), WFV_MAX - 64)
   e = m
   if (c >> 48) == JT_INT
     e = jmin(jival(c), m)
   end
-  ; up to WFV_MAX signs of it: those in front of the caret and a few behind
-  z = jmin(m, e + 24)
-  y = jmax(0, z - WFV_MAX)
+  a = e
+  if (b >> 48) == JT_INT
+    a = jmin(jival(b), e)
+  end
   wg_set(G_FVN, 0)
+  wg_set(G_FVT, 0)
   r = wv_row(k)
   if r < 0
     ret
   end
+  if wv_make(r, 0, wv_len(r), m) == 0
+    ret
+  end
   f = static WFV
+  q = wv_get(r, 2)
   p = js_flat(v)
-  for i y z
+  for i 0 m
     c = js_ch(p, i)
-    oc_ = 0
-    if c > 126
-      oc_ = 1
-    end
-    if oc_ == 0
-      if c < 32
+    if c != 10
+      oc_ = 0
+      if c > 126
         oc_ = 1
       end
+      if oc_ == 0
+        if c < 32
+          oc_ = 1
+        end
+      end
+      if oc_ != 0
+        c = wc_map(c)
+        oc_ = 0
+        if c > 254
+          oc_ = 1
+        end
+        if oc_ == 0
+          if c < 32
+            oc_ = 1
+          end
+        end
+        if oc_ != 0
+          c = 63
+        end
+      end
     end
-    if oc_ != 0
-      c = 63
-    end
-    f[r * 128 + 16 + i - y] = c
+    f[q + i] = c
   end
-  f.u64[r * 16 + 1] = z - y
-  wg_set(G_BEHIND, z - e)
+  wg_set(G_BEHIND, m - e)
+  wg_set(G_SELB, m - a)
+endfn
+
+; $dom.pop(list): it opens under its field
+fn jl_ppop t:i64 a:i64 n:i64 -> i64
+  k = pj_node(jarg(a, n, 0))
+  if k != 0
+    if k == wg(G_FOCUSN)
+      wv_open(k)
+    end
+  end
+  ret JV_UNDEF
+endfn
+
+; $dom.spot(field, x, y): the place in its text under a press; in a list the number of the row; -1 for none
+fn jl_pspot t:i64 a:i64 n:i64 -> i64
+  k = pj_node(jarg(a, n, 0))
+  if k == 0
+    ret jint(0 - 1)
+  end
+  x = ws_zoom(jarg_int(a, n, 1, 0)) + 1
+  y = ws_zoom(jarg_int(a, n, 2, 0)) + TITLEH + BR_TOOL
+  if nd(k, N_TAG) == TG_SELECT
+    ret jint(br_row_at(k, y - TITLEH - BR_TOOL + bg(B_SY) - br_field_y(k)))
+  end
+  if wv_typed(k) == 0
+    ret jint(0 - 1)
+  end
+  ret jint(br_spot(k, x, y))
+endfn
+
+; $dom.line(field, how): the caret's way up, down, to the start or the end of its line
+fn jl_pline t:i64 a:i64 n:i64 -> i64
+  k = pj_node(jarg(a, n, 0))
+  oc_ = 0
+  if k == 0
+    oc_ = 1
+  end
+  if oc_ == 0
+    if k != wg(G_FOCUSN)
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ret JV_INT0
+  end
+  if wv_typed(k) == 0
+    ret JV_INT0
+  end
+  ww_field(jarg(a, n, 0))
+  r = wv_row(k)
+  if r < 0
+    ret JV_INT0
+  end
+  ret jint(wv_go(k, r, jarg_int(a, n, 1, 0)))
+endfn
+
+; $dom.clip(): what was copied last
+fn jl_pclip t:i64 a:i64 n:i64 -> i64
+  c = static CLIP
+  ret js_utf(c, clip_len())
+endfn
+
+; the person chose row k of list n
+fn ww_chosen n:i64 k:i64
+  js_push(pj_obj(n))
+  js_push(jint(k))
+  r = pj_call(JA_picked, 2)
+  ww_soon()
 endfn
 
 ; ---------------------------------------------------------------- the network
@@ -894,10 +986,38 @@ fn ww_send l:i64 -> i64
   ret ww_ask(u)
 endfn
 
+; the site may pack its answer for the way (apps/gz.p): one line of the request says so
+fn ww_packed -> i64
+  t = static WWE
+  t.u64[8] = 0x652d747065636361
+  t.u64[9] = 0x3a676e69646f636e
+  t.u64[10] = 0x70697a6720
+  s = slice t 64 21
+  ret page_add(5, s)
+endfn
+
 fn ww_ask u:buf -> i64
+  if ww_packed() == 0
+    ret 0 - 1
+  end
   if page_ask(u) == 0
     ret 0 - 1
   end
+  l = ww_queue()
+  s = static WWE
+  s.u64[8] = 0x544547
+  if ja_len(l) != 0
+    if ww(9) == 0
+      if (jl_get(l, 2) >> 48) == JT_STR
+        if js_len(jl_get(l, 2)) < 9
+          s.u64[8] = 0
+          o = slice s 64 9
+          n = ww_put(jl_get(l, 2), o)
+        end
+      end
+    end
+  end
+  wk_ask(u, s.u64[8])
   ret 1
 endfn
 
@@ -960,6 +1080,7 @@ fn ww_done code:i64
   ; the lines in front of the body
   b0 = 0 - 1
   chunked = 0
+  packed = 0
   to = 0
   ton = 0
   i = 0
@@ -1008,6 +1129,13 @@ fn ww_done code:i64
     if h == HH_LOCATION
       to = c
       ton = z - c
+    end
+    if h == HH_CONTENT_ENCODING
+      if c < z
+        if w_lower(b[c]) == 103
+          packed = 1
+        end
+      end
     end
     i = e + 1
   end
@@ -1086,6 +1214,15 @@ fn ww_done code:i64
   body = slice b b0 n
   if chunked != 0
     n = br_dechunk(body)
+  end
+  if packed != 0
+    a2_ = JSB_MAX - 64 - b0
+    body = slice b b0 a2_
+    n = gz_plain(body, n)
+    if n < 0
+      ww_fail()
+      ret
+    end
   end
   body = slice b b0 n
   e = jl_get(l, 1)

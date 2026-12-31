@@ -115,7 +115,7 @@ for (const [k, v] of Object.entries({
 })) hide(W, k, v);
 const isA = (C, n) => Object.defineProperty(C.prototype, Symbol.toStringTag, { value: n, configurable: true, writable: true });
 for (const C of [NodeList, HTMLCollection, NamedNodeMap]) if (Object.getPrototypeOf(C.prototype) === Array.prototype) hide(C.prototype, 'toString', Object.prototype.toString);
-for (const C of [DOMException, Event, EventTarget, Node, NodeList, HTMLCollection, MutationObserver, CharacterData, Text, Comment, DocumentFragment, ShadowRoot, DocumentType, DOMTokenList, CSSStyleDeclaration, CSSStyleSheet, Attr, NamedNodeMap, DOMRect, DOMRectReadOnly, Element, HTMLElement, SVGElement, SVGSVGElement, Document, HTMLDocument, TreeWalker, Range, URL, URLSearchParams, FormData, AbortController, AbortSignal, Headers, Request, Response, Blob, File, FileReader, ReadableStream, XMLHttpRequest, XMLHttpRequestEventTarget, DOMParser, XMLSerializer, WebSocket, EventSource, MessagePort, MessageChannel, BroadcastChannel, Storage, IntersectionObserver, ResizeObserver, PerformanceObserver, MediaQueryList, Navigator, Screen, Location, History, Window, Selection, CustomEvent, MouseEvent, KeyboardEvent, InputEvent]) { hide(W, C.name, C); isA(C, C.name); }
+for (const C of [DOMException, Event, EventTarget, Node, NodeList, HTMLCollection, MutationObserver, CharacterData, Text, Comment, DocumentFragment, ShadowRoot, DocumentType, DOMTokenList, CSSStyleDeclaration, CSSStyleSheet, Attr, NamedNodeMap, DOMRect, DOMRectReadOnly, Element, HTMLElement, SVGElement, SVGSVGElement, Document, HTMLDocument, TreeWalker, Range, URL, URLSearchParams, FormData, AbortController, AbortSignal, Headers, Request, Response, Blob, File, DataTransfer, FileReader, ReadableStream, XMLHttpRequest, XMLHttpRequestEventTarget, DOMParser, XMLSerializer, WebSocket, EventSource, MessagePort, MessageChannel, BroadcastChannel, Storage, IntersectionObserver, ResizeObserver, PerformanceObserver, MediaQueryList, Navigator, Screen, Location, History, Window, Selection, CustomEvent, MouseEvent, KeyboardEvent, InputEvent]) { hide(W, C.name, C); isA(C, C.name); }
 for (const n in H) isA(H[n], n);
 const winOn = ['load', 'error', 'blur', 'focus', 'resize', 'scroll', 'beforeunload', 'unload', 'pagehide', 'pageshow', 'popstate', 'hashchange', 'message', 'unhandledrejection', 'rejectionhandled', 'online', 'offline', 'storage', 'languagechange']; addOn(W, new Set([...HANDLERS, ...winOn]));
 // <body onload="..."> is the window's
@@ -123,12 +123,65 @@ for (const l of winOn) Object.defineProperty(H.HTMLBodyElement.prototype, 'on' +
 
 // ---------------------------------------------------------------- the scripts of the page, one after the other
 const ran = new WeakSet(), scripts = [], late = []; let ready = 0, busy = false, loaded = false, pending = 0;
-const isJS = s => /^(|(text|application)\/(x-)?(java|ecma)script)$/.test(($.ga(s, 'type') || '').trim().toLowerCase());
+const typeOf_ = s => ($.ga(s, 'type') || '').trim().toLowerCase(), isMod = s => typeOf_(s) === 'module';
+const isJS = s => isMod(s) || typeOf_(s) === 'importmap' || $.ga(s, 'nomodule') === null && /^(|(text|application)\/(x-)?(java|ecma)script)$/.test(typeOf_(s));
+
+// ---- modules: each is fetched once, with all it needs; then all are made, tied to each other, and run, those it needs first
+const mods = new Map(), maps = { imports: {}, scopes: {} };
+const mapped = (m, spec) => { if (Object.hasOwn(m, spec)) return m[spec]; let b = ''; for (const k of Object.keys(m)) if (k.endsWith('/') && spec.startsWith(k) && k.length > b.length) b = k; return b ? m[b] + spec.slice(b.length) : undefined; };
+function modURL(spec, base) {
+  let u; try { u = /^(\.{0,2}\/)/.test(spec) ? new URL(spec, base).href : new URL(spec).href; } catch {}
+  for (const k of Object.keys(maps.scopes).sort((a, b) => b.length - a.length)) { const at = new URL(k, document.baseURI).href; if (base === at || at.endsWith('/') && base.startsWith(at)) { const v = mapped(maps.scopes[k], u) ?? mapped(maps.scopes[k], spec); if (v) return new URL(v, document.baseURI).href; } }
+  const v = mapped(maps.imports, spec) ?? (u && mapped(maps.imports, u)); if (v) return new URL(v, document.baseURI).href;
+  if (!u) throw new TypeError(`Failed to resolve module specifier "${spec}". Relative references must start with either "/", "./", or "../".`); return u;
+}
+const modFetch = url => new Promise((ok, no) => ask('GET', url, null, null, 3, (st, h, b, u) => st >= 200 && st < 300 ? ok([text8(b), h, u || url]) : no(new TypeError('Failed to fetch dynamically imported module: ' + url))));
+// the row of a module: read, with rows for all it names
+function modRow(url, text) {
+  let r = mods.get(url); if (r && text === undefined) return r;
+  r = { url, deps: [], ns: Object.create(null), all: [], out: null, made: false, ran: undefined }; if (text === undefined) mods.set(url, r);
+  const read = (t, at) => { r.url = at; const [f, wait, rows] = $.module(t); r.f = f; r.wait = wait; r.rows = rows; r.deps = rows.map(x => modRow(modURL(x[0], at))); };
+  r.got = text !== undefined ? (async () => read(text, url))() : modFetch(url).then(([t, h, at]) => { if (/\bjson\b/i.test(headersOf(h).get('content-type') || '')) { const v = JSON.parse(t); r.f = function* (x) { x({ default: () => v }); yield; }; r.rows = []; r.wait = 0; } else read(t, at); });
+  r.got.catch(() => {}); return r;
+}
+async function modAll(r, seen = new Set()) { if (seen.has(r)) return; seen.add(r); await r.got; for (const d of r.deps) await modAll(d, seen); }
+// what r gives out under a name: a function that reads it; null when no module has it, 0 when two have
+function modFind(r, k, seen = new Set()) {
+  if (seen.has(r)) return null; seen.add(r); if (Object.hasOwn(r.out, k)) return r.out[k]; if (k === 'default') return null;
+  let got = null; r.rows.forEach((x, i) => { if (x[1]) { const f = modFind(r.deps[i], k, seen); if (f && got && f !== got) got = 0; else if (f && got === null) got = f; } }); return got;
+}
+const modNames = (r, seen = new Set()) => { if (seen.has(r)) return []; seen.add(r); const l = Object.keys(r.out); r.rows.forEach((x, i) => { if (x[1]) l.push(...modNames(r.deps[i], seen).filter(k => k !== 'default')); }); return [...new Set(l)]; };
+function modLink(r) {
+  const fresh = [], go = m => { if (m.made) return; m.made = true; fresh.push(m); m.deps.forEach(go); }; go(r);
+  for (const m of fresh) { const meta = Object.create(null); meta.url = m.url; meta.resolve = s => modURL(String(s), m.url); m.all = m.deps.map(d => d.ns); m.g = m.f.call(undefined, o => { m.out = o; }, m.all, meta, s => modImport(s, m.url)); m.first = m.g.next(); }
+  try {
+    for (const m of fresh) m.rows.forEach((x, i) => { for (const k of x.slice(2)) if (!modFind(m.deps[i], k)) throw new SyntaxError(`The requested module '${x[0]}' does not provide an export named '${k}'`); });
+  } catch (e) { for (const m of fresh) m.bad = [e]; throw e; }
+  for (const m of fresh) { for (const k of modNames(m).sort()) { const f = modFind(m, k); if (f) Object.defineProperty(m.ns, k, { get: f, enumerable: true }); } Object.defineProperty(m.ns, Symbol.toStringTag, { value: 'Module' }); Object.preventExtensions(m.ns); }
+}
+// a promise when something in it waits, else nothing
+function modRun(m) {
+  if (m.bad) throw m.bad[0]; if (m.ran !== undefined) return m.ran; m.ran = null; const waits = [];
+  try { for (const d of m.deps) { const p = modRun(d); if (p) waits.push(p); } } catch (e) { m.bad = [e]; throw e; }
+  const go = () => { const p = m.g.next(); return m.wait ? p.then(() => {}) : null; };
+  if (waits.length) m.ran = Promise.all(waits).then(go); else try { m.ran = go(); } catch (e) { m.bad = [e]; throw e; }
+  if (m.ran) m.ran.catch(e => { m.bad = [e]; }); return m.ran;
+}
+const modImport = async (spec, base) => { const m = modRow(modURL(String(spec), base)); await modAll(m); modLink(m); await modRun(m); return m.ns; };
+$.importer(s => modImport(s, document.baseURI));
+function importMap(s) { try { const m = JSON.parse($.text(s)); Object.assign(maps.imports, m.imports); for (const k of Object.keys(m.scopes || {})) maps.scopes[k] = { ...maps.scopes[k], ...m.scopes[k] }; } catch (x) { report(x); } }
+// a <script type="module">: done() when it has run or cannot
+function modScript(s, done) {
+  const src = $.ga(s, 'src'); let m; try { m = src === null ? modRow(document.baseURI, $.text(s)) : modRow(s.src); } catch (x) { report(x); done(); return; }
+  // one that waits for something holds up only those that need it, not the page
+  modAll(m).then(() => { modLink(m); const p = theirs(() => modRun(m)); if (p) p.catch(report); done(); if (src !== null) fire(s, 'load'); }).catch(x => { done(); if (src !== null && !m.f) fire(s, 'error'); else report(x); });
+}
 const exec = (s, code) => { const o = document.currentScript; document.currentScript = s; after = null; try { theirs(() => $.run(code)); } catch (x) { report(x); } document.currentScript = o; };
 const load = (s, done) => ask('GET', s.src, null, null, 3, (st, h, b) => { done(); if (st >= 200 && st < 300) { exec(s, text8(b)); fire(s, 'load'); } else fire(s, 'error'); });
 // a script that a script put into the page: its own text runs at once, a file when it has come
 function runLater(s) {
   if (ran.has(s) || !isJS(s)) return; const src = $.ga(s, 'src'), t = src === null ? $.text(s) : ''; if (src === null ? !t : !src) return; ran.add(s);
+  if (typeOf_(s) === 'importmap') { importMap(s); return; } if (isMod(s)) { pending++; modScript(s, () => { pending--; }); return; }
   if (src === null) exec(s, t); else { pending++; load(s, () => { pending--; }); }
 }
 // the next script that the page itself has; true when there was one
@@ -136,6 +189,7 @@ function nextScript() {
   while (!busy && (scripts.length || late.length)) {
     if (!scripts.length && state === 'loading') { state = 'interactive'; fire(document, 'readystatechange'); ready = 1; }
     const s = scripts.shift() || late.shift(), src = $.ga(s, 'src'); if (ran.has(s) || !connected(s) || !isJS(s) || src === '') continue; ran.add(s);
+    if (typeOf_(s) === 'importmap') { importMap(s); continue; } if (isMod(s)) { if ($.ga(s, 'async') !== null) { pending++; modScript(s, () => { pending--; }); } else { busy = true; modScript(s, () => { busy = false; }); } return true; }
     if (src === null) exec(s, $.text(s)); else { busy = true; load(s, () => { busy = false; }); } return true;
   }
   return false;
@@ -160,13 +214,32 @@ $.hooks({
   begin() {
     $.page(document); const b = document.body; for (const l of winOn) { const c = b && $.ga(b, 'on' + l); if (c) try { setOn(W, l, new Function('event', c)); } catch (x) { report(x); } }
     for (const f of $.find(document, 0, 'form')) formHas(f);
-    for (const s of $.find(document, 0, 'script')) ($.ga(s, 'src') !== null && ($.ga(s, 'defer') !== null || $.ga(s, 'async') !== null) ? late : scripts).push(s); for (const l of $.find(document, 0, 'link')) seenLinks.set(l, l.rel.toLowerCase() + ' ' + l.href);
+    for (const s of $.find(document, 0, 'script')) (isMod(s) || $.ga(s, 'src') !== null && ($.ga(s, 'defer') !== null || $.ga(s, 'async') !== null) ? late : scripts).push(s); for (const l of $.find(document, 0, 'link')) seenLinks.set(l, l.rel.toLowerCase() + ' ' + l.href);
   },
   // a turn of work. Returns in how many ms there is more to do, -1 when it only waits to be told of something
   tick() {
     let more = nextScript(); if (!more && !busy && !scripts.length && !late.length) more = finish(); for (let n = tasks.length; n > 0; n--) run(tasks.shift(), []); const now = $.now();
     for (const t of [...timers.values()].filter(t => t.at <= now).sort((a, b) => a.at - b.at || a.id - b.id)) { if (!timers.has(t.id)) continue; if (t.again) t.at = Math.max(now, t.at + t.ms); else timers.delete(t.id); deep = t.deep; run(t.f, t.a); deep = 0; }
-    if (more || tasks.length) return 0; let w = frames.size ? 16 : -1; for (const t of timers.values()) { const d = Math.max(0, t.at - now); if (w < 0 || d < w) w = d; } return w;
+    if (more || tasks.length || !busy && (scripts.length || late.length || !loaded && !pending && !$.loading())) return 0; let w = frames.size ? 16 : -1; for (const t of timers.values()) { const d = Math.max(0, t.at - now); if (w < 0 || d < w) w = d; } return w;
+  },
+  // the tools at the bottom of the window (apps/webdev.p): a line to try, and the page as text
+  run(s) {
+    const g = (0, eval), say = v => { W.$_ = v; $.log(8, shown(v, 0)); }, bad = e => $.log(2, 'Uncaught ' + (e && e.stack && e instanceof Error ? e.stack : shown(e, 0)));
+    try {
+      if (/\bawait\b/.test(s)) { let f; try { f = g('(async () => (' + s + '\n))'); } catch (_) { f = g('(async () => {' + s + '\n})'); } f().then(say, bad); return; }
+      let v; if (/^\s*\{/.test(s)) try { v = g('(' + s + '\n)'); say(v); return; } catch (e) { if (!(e instanceof SyntaxError)) throw e; } say(g(s.replace(/^\s*(?:let|const)\s/, 'var ')));
+    } catch (e) { bad(e); }
+  },
+  tree() {
+    let o = '', n = 0; const cut = (s, k) => { s = s.replace(/\s+/g, ' ').trim(); return s.length > k ? s.slice(0, k) + '\u2026' : s; };
+    const go = (e, d) => {
+      if (o.length > 120000 || d > 200) return; const p = ' '.repeat(Math.min(d, 40) * 2);
+      if (e.nodeType === 3) { const t = cut(e.data, 300); if (t) o += p + t + '\n'; return; } if (e.nodeType === 8) { o += p + '<!-- ' + cut(e.data, 100) + ' -->\n'; return; } if (e.nodeType !== 1) return;
+      const t = e.localName, h = '<' + t + [...e.attributes].map(a => ' ' + a.name + (a.value ? '="' + cut(a.value, 120) + '"' : '')).join('') + '>', l = [...(t === 'template' ? e.content : e).childNodes].filter(c => c.nodeType !== 3 || c.data.trim()), r = e.shadowRoot;
+      if (!r && !l.length) { o += p + h + '\n'; return; } if (!r && l.length === 1 && l[0].nodeType === 3 && l[0].data.length < 100) { o += p + h + cut(l[0].data, 100) + '</' + t + '>\n'; return; }
+      o += p + h + '\n'; if (r) { o += p + '  #shadow-root\n'; for (const c of r.childNodes) go(c, d + 2); } for (const c of l) go(c, d + 1); o += p + '</' + t + '>\n';
+    };
+    for (const c of document.childNodes) go(c, 0); return o;
   },
   // before the page is painted
   frame() { if (frames.size) { const l = [...frames.values()], t = performance.now(); frames.clear(); for (const f of l) run(f, [t]); } if (lookSoon) look(); },
@@ -176,8 +249,9 @@ $.hooks({
   // a press of the mouse button b on e: what the element does, it does here
   press(e, x, y, b, m) {
     e = e && connected(e) ? e : document.body || document.documentElement; const i = at_(e, x, y, b, m); i.buttons = 1;
-    if (pair(e, 'down', i)) { let f = e; while (f && !canFocus(f)) f = f.parentElement; if (f !== focused) { setFocus(f); $.focus(f); } } i.buttons = 0; pair(e, 'up', i); if (!connected(e)) return; if (b) fire(e, b === 2 ? 'contextmenu' : 'auxclick', PointerEvent, i); else if (!('disabled' in e && isOff(e))) press(e, i);
+    if (pair(e, 'down', i)) { let f = e; while (f && !canFocus(f)) f = f.parentElement; if (f !== focused) { setFocus(f); $.focus(f); } aim(e, x, y); } i.buttons = 0; pair(e, 'up', i); if (!connected(e)) return; if (b) fire(e, b === 2 ? 'contextmenu' : 'auxclick', PointerEvent, i); else if (!('disabled' in e && isOff(e))) press(e, i);
   },
+  picked(e, i) { if (e && connected(e) && !isOff(e)) choose(e, i); },
   hover(e, x, y) {
     const o = over && connected(over) ? over : null, i = at_(e, x, y, 0, 0); e = e && connected(e) ? e : null; over = e; const up = (n, not) => { const l = []; for (; n && n.nodeType === ELEMENT && !(not && n.contains(not)); n = n.parentNode) l.push(n); return l; };
     if (o !== e) { const quiet = { ...i, bubbles: false }; if (o) { pair(o, 'out', { ...i, relatedTarget: e }); for (const p of up(o, e)) pair(p, 'leave', quiet); } if (e) { pair(e, 'over', { ...i, relatedTarget: o }); for (const p of up(e, o).reverse()) pair(p, 'enter', quiet); } } if (e) pair(e, 'move', i);
@@ -191,19 +265,61 @@ $.hooks({
   sheet(e, ok) { fire(e, ok ? 'load' : 'error'); }, picture(e, w, h) { hide(e, 'size_', [w, h]); fire(e, w ? 'load' : 'error'); }, leave() { fire(W, 'beforeunload', BeforeUnloadEvent, { cancelable: true }); fire(W, 'pagehide', PageTransitionEvent); fire(W, 'unload'); },
   rejected(p, r) { queue(() => { if (p.then === undefined) return; let m = ''; try { m = r && r.name ? r.name + ': ' + r.message : String(r); } catch (_) { } if (fire(W, 'unhandledrejection', PRE, { promise: p, reason: r, cancelable: true })) $.log(2, 'Uncaught (in promise) ' + m); }); }, report,
 });
+// a value the way the console of a browser writes it
+function shown(v, d) {
+  if (typeof v === 'string') return d ? "'" + (v.length > 100 ? v.slice(0, 100) + '\u2026' : v) + "'" : JSON.stringify(v); if (typeof v === 'bigint') return v + 'n'; if (Object.is(v, -0)) return '-0'; if (typeof v === 'symbol') return v.toString(); if (v === null || typeof v !== 'object' && typeof v !== 'function') return String(v);
+  try {
+    if (typeof v === 'function') return /^class\b/.test(Function.prototype.toString.call(v)) ? 'class ' + v.name : '\u0192 ' + v.name + '()'; if (v === W) return 'Window'; if (v instanceof Error) return d ? v.name + ': ' + v.message : v.stack || String(v);
+    if (v instanceof Element) return '<' + v.localName + [...v.attributes].slice(0, 6).map(a => ' ' + a.name + '="' + (a.value.length > 60 ? a.value.slice(0, 60) + '\u2026' : a.value) + '"').join('') + '>'; if (v instanceof Node) return v.nodeName + (v.nodeType === 3 ? ' ' + shown(v.data, 1) : ''); if (v instanceof Date) return String(v); if (v instanceof RegExp) return String(v);
+    const c = v.constructor && v.constructor !== Object && typeof v.constructor === 'function' ? v.constructor.name + ' ' : '', most = d ? 5 : 100, more = (l, n) => l.join(', ') + (n > most ? ', \u2026' : '');
+    if (v instanceof Promise) return 'Promise {}'; if (v instanceof Map) return c.trim() + '(' + v.size + ') {' + (d > 1 ? '\u2026' : more([...v].slice(0, most).map(([k, x]) => shown(k, d + 1) + ' => ' + shown(x, d + 1)), v.size)) + '}'; if (v instanceof Set) return c.trim() + '(' + v.size + ') {' + (d > 1 ? '\u2026' : more([...v].slice(0, most).map(x => shown(x, d + 1)), v.size)) + '}';
+    if (Array.isArray(v) || ArrayBuffer.isView(v) || v instanceof NodeList || v instanceof HTMLCollection) return (v instanceof Array ? '' : c.trim()) + (d && v instanceof Array ? '' : '(' + v.length + ') ') + (d > 1 ? '[\u2026]' : '[' + more(Array.from(v).slice(0, most).map(x => shown(x, d + 1)), v.length) + ']');
+    if (d > 1) return c + '{\u2026}'; const k = Object.keys(v); return c + '{' + more(k.slice(0, most).map(n => (/^[\w$]+$/.test(n) ? n : shown(n, 1)) + ': ' + (Object.getOwnPropertyDescriptor(v, n)?.get ? '(\u2026)' : shown(v[n], d + 1))), k.length) + '}';
+  } catch (e) { return Object.prototype.toString.call(v); }
+}
+const told = (e, how) => { fire(e, 'input', how ? InputEvent : Event, how || { bubbles: true }); if (!how) { if (e.was_ !== undefined) e.was_ = e.value; fire(e, 'change', Event, { bubbles: true }); } };
+const enters = e => e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && !/^(checkbox|radio|submit|button|reset|image|file|range|color|hidden)$/.test(e.type));
+// the person chose row i of a list
+function choose(e, i) {
+  const l = optsOf(e), o = l[i]; if (!o || isOff(o)) return; if (e.multiple) o.selected = !o.selected; else { if (e.selectedIndex === i) return; e.selectedIndex = i; } told(e);
+}
+// the mouse button goes down on e: the caret goes there, a list opens, a slider follows
+function aim(e, x, y) {
+  if (isOff(e)) return; if (enters(e)) { const p = $.spot(e, x, y); if (p >= 0) { e.setSelectionRange(p, p); hide(e, 'back_', false); $.caret(e); } return; }
+  const s = e.closest ? e.closest('select') : null; if (s && !isOff(s)) { if (s.multiple || s.size > 1) choose(s, $.spot(s, x, y)); else $.pop(s); return; }
+  if (e instanceof HTMLInputElement && e.type === 'range') { const r = e.getBoundingClientRect(), a = $.ga(e, 'min') ? +e.min : 0, b = $.ga(e, 'max') ? +e.max : 100; slide(e, a + (b - a) * Math.min(1, Math.max(0, (x - r.left - 8) / Math.max(1, r.width - 16)))); }
+}
+function slide(e, v) {
+  const a = $.ga(e, 'min') ? +e.min : 0, b = $.ga(e, 'max') ? +e.max : 100, s = e.step === 'any' ? 0 : +e.step || 1; if (s) v = +(a + Math.round((v - a) / s) * s).toFixed(8); v = String(Math.min(b, Math.max(a, v)));
+  if (v !== e.value) { e.value = v; told(e); }
+}
 // a key in the element that has the keys; true when it was used up
 function type(e, k, m) {
-  const area = e instanceof HTMLTextAreaElement, field = area || (e instanceof HTMLInputElement && !/^(checkbox|radio|submit|button|reset|image|file|range|color|hidden)$/.test(e.type));
+  const area = e instanceof HTMLTextAreaElement, field = enters(e);
   if (field && !isOff(e)) {
-    const v = e.value, n = v.length; let a = e.selectionStart, b = e.selectionEnd; const go = p => { p = Math.min(n, Math.max(0, p)); e.setSelectionRange(p, p); $.caret(e); return true; };
+    const v = e.value, n = v.length; let a = e.selectionStart, b = e.selectionEnd; const back = a < b && e.back_, at = back ? a : b;
+    const go = p => { p = Math.min(n, Math.max(0, p)); if (m & 2) { const o = back ? b : a; e.setSelectionRange(Math.min(o, p), Math.max(o, p)); hide(e, 'back_', p < o); } else { e.setSelectionRange(p, p); hide(e, 'back_', false); } $.caret(e); return true; };
     const put = (t, how) => {
-      if (e.readOnly || !fire(e, 'beforeinput', InputEvent, { bubbles: true, cancelable: true, data: t || null, inputType: how })) return true; const x = +$.ga(e, 'maxlength'); if (t && x > 0 && n - (b - a) + t.length > x) return true;
-      $.set(e, VAL, v.slice(0, a) + t + v.slice(b)); e.setSelectionRange(a + t.length, a + t.length); $.caret(e); fire(e, 'input', InputEvent, { bubbles: true, data: t || null, inputType: how }); return true;
+      if (e.readOnly || !fire(e, 'beforeinput', InputEvent, { bubbles: true, cancelable: true, data: t || null, inputType: how })) return true; const x = +$.ga(e, 'maxlength'); if (t && x > 0 && n - (b - a) + t.length > x) { t = t.slice(0, Math.max(0, x - n + b - a)); if (!t) return true; }
+      $.set(e, VAL, v.slice(0, a) + t + v.slice(b)); e.setSelectionRange(a + t.length, a + t.length); $.caret(e); told(e, { bubbles: true, data: t || null, inputType: how }); return true;
     };
-    if (m & 1) { if (k !== 'a') return false; e.select(); $.caret(e); return true; } if (k.length === 1) return put(k, 'insertText'); if (k === 'Enter' && area) return put('\n', 'insertLineBreak');
-    if (k === 'Backspace') { if (a === b && !a--) return true; return put('', 'deleteContentBackward'); } if (k === 'Delete') { if (a === b && b++ >= n) return true; return put('', 'deleteContentForward'); } if (k === 'ArrowLeft') return go(a < b ? a : a - 1); if (k === 'ArrowRight') return go(a < b ? b : b + 1); if (k === 'Home') return go(0); if (k === 'End') return go(n);
+    if (m & 1) {
+      if (k === 'a') { e.select(); $.caret(e); return true; } if (!/^[cxv]$/.test(k)) return false; const own = v.slice(a, b), d = new DataTransfer(); if (k === 'v') d.setData('text/plain', $.clip());
+      if (!fire(e, k === 'c' ? 'copy' : k === 'x' ? 'cut' : 'paste', ClipboardEvent, { bubbles: true, cancelable: true, clipboardData: d })) { if (k !== 'v' && d.getData('text/plain')) $.copy(d.getData('text/plain')); return true; }
+      if (k === 'v') { const t = $.clip(); return t ? put(area ? t : t.replace(/[\r\n]+/g, ' '), 'insertFromPaste') : true; } if (own && e.type !== 'password') { $.copy(own); if (k === 'x') return put('', 'deleteByCut'); } return true;
+    }
+    if (k.length === 1) return put(k, 'insertText'); if (k === 'Enter' && area) return put('\n', 'insertLineBreak');
+    if (k === 'Backspace') { if (a === b && !a--) return true; return put('', 'deleteContentBackward'); } if (k === 'Delete') { if (a === b && b++ >= n) return true; return put('', 'deleteContentForward'); }
+    if (k === 'ArrowLeft') return go(a < b && !(m & 2) ? a : at - 1); if (k === 'ArrowRight') return go(a < b && !(m & 2) ? b : at + 1);
+    if (e.type === 'number' && /^Arrow(Up|Down)$/.test(k)) { const w = e.value; e.stepUp(k === 'ArrowUp' ? 1 : -1); if (e.value !== w) told(e); return true; }
+    const w = { ArrowUp: -1, ArrowDown: 1, Home: -2, End: 2 }[k]; if (w) return go(area ? $.line(e, w) : w < 0 ? 0 : n);
   }
-  if (e instanceof HTMLSelectElement && /^Arrow(Up|Down)$/.test(k)) { const i = e.selectedIndex + (k === 'ArrowDown' ? 1 : -1); if (i >= 0 && i < e.length) { e.selectedIndex = i; fire(e, 'input', Event, { bubbles: true }); fire(e, 'change', Event, { bubbles: true }); } return true; }
+  if (e instanceof HTMLSelectElement && !isOff(e)) {
+    if (/^Arrow(Up|Down)$/.test(k)) { const d = k === 'ArrowDown' ? 1 : -1, l = optsOf(e); let i = e.selectedIndex + d; while (l[i] && isOff(l[i])) i += d; if (l[i] && !e.multiple) choose(e, i); return true; }
+    if (k === 'Enter' || k === ' ') { if (!e.multiple && e.size < 2) $.pop(e); return true; }
+    if (k.length === 1 && !(m & 5)) { const l = optsOf(e), n = l.length, s = e.selectedIndex; for (let i = 1; i <= n; i++) { const o = l[(s + i + n) % n]; if (!isOff(o) && o.text.toLowerCase().startsWith(k.toLowerCase())) { if (!e.multiple) choose(e, l.indexOf(o)); break; } } return true; }
+  }
+  if (e instanceof HTMLInputElement && e.type === 'range' && !isOff(e)) { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[k]; if (d) { slide(e, +e.value + d * (+e.step || 1)); return true; } }
   if (k === 'Enter' && field) { typed(e); const f = formOf(e); if (f) { const b = f.elements.find(x => x.type === 'submit') || select(f, 'input[type=image]', true)[0]; if (b) b.click(); else f.requestSubmit(); } return true; }
   const button = e instanceof HTMLButtonElement || e.localName === 'summary' || (e instanceof HTMLInputElement && !field); if ((k === 'Enter' && (button || (e.localName === 'a' && e.href))) || (k === ' ' && button)) { e.click(); return true; }
   if (k === 'Tab') { const l = $.find(document, 0, '*').filter(x => canFocus(x) && x.tabIndex >= 0 && x.type !== 'hidden' && boxOf(x)); if (!l.length) return false; const i = l.indexOf(e), n = l[m & 2 ? (i < 1 ? l.length : i) - 1 : (i + 1) % l.length]; n.focus(); n.scrollIntoView({ block: 'nearest' }); return true; }

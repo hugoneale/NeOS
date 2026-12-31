@@ -1437,6 +1437,128 @@ fn ud_web_shelved pid:i64 k:i64 -> i64
   ret afs_put(f, b, w.u64[2])
 endfn
 
+; ---------------------------------------------------------------- what sites left in the browser
+; Cookies that have an end in time, and what sites store: /etc/browser.jar on the sealed drive, next to the shell's own state. No folder
+; shows it, and only a program with the right to ask for pages (the browser) gets it. The desktop looks at none of it.
+; UJB: the file as it is read or gathered; UJN words: 0 the program that gathers, 1 bytes so far, 2 bytes that were read
+const UJB_MAX 983040
+static UJB 983040
+static UJN 24
+static UJP 64
+
+; the file's path, or with k 1 that of the copy it is written to first; 16 bytes
+fn ud_jar_name k:i64
+  p = static UJP
+  p.u64[0] = 0x6f72622f6374652f
+  p.u64[1] = 0x72616a2e72657377
+  if k != 0
+    p.u64[1] = 0x706d742e72657377
+  end
+endfn
+
+fn ud_web_sites off:i64 o:buf -> i64 !hw
+  w = static UJN
+  b = static UJB
+  q = static PSQ
+  if q.u64[2] == 0
+    ret 0
+  end
+  if off == 0
+    w.u64[0] = 0
+    w.u64[2] = 0
+    p = static UJP
+    ud_jar_name(0)
+    fd = vfs_open(p, 16, 1)
+    if fd < 0
+      ret 0
+    end
+    n = vfs_read(fd, b, UJB_MAX)
+    vfs_close(fd)
+    if n < 0
+      n = 0
+    end
+    w.u64[2] = n
+  end
+  if w.u64[0] != 0
+    ret 0
+  end
+  if off u>= w.u64[2]
+    ret 0
+  end
+  n = imin(len(o), w.u64[2] - off)
+  for i 0 n
+    o[i] = b[off + i]
+  end
+  ret n
+endfn
+
+fn ud_web_site pid:i64 off:i64 s:buf -> i64 !hw
+  w = static UJN
+  b = static UJB
+  q = static PSQ
+  if q.u64[2] == 0
+    ret 0
+  end
+  if off == 0 - 1
+    w.u64[0] = pid
+    w.u64[1] = 0
+    ret 1
+  end
+  if w.u64[0] != pid
+    ret 0
+  end
+  if off == 0 - 2
+    w.u64[0] = 0
+    w.u64[2] = 0
+    ret ud_jar_write(w.u64[1])
+  end
+  n = len(s)
+  if off != w.u64[1]
+    ret 0
+  end
+  if off + n > UJB_MAX
+    ret 0
+  end
+  for i 0 n
+    b[off + i] = s[i]
+  end
+  w.u64[1] = off + n
+  ret 1
+endfn
+
+; n bytes of UJB to the drive: into a copy first, which takes the file's place when all of it is there
+fn ud_jar_write n:i64 -> i64 !hw
+  p = static UJP
+  b = static UJB
+  ud_jar_name(1)
+  fd = vfs_open(p, 16, 14)
+  if fd < 0
+    ret 0
+  end
+  a = 0
+  while a < n
+    m = imin(65536, n - a)
+    s = slice b a m
+    if vfs_write(fd, s, m) != m
+      break
+    end
+    a += m
+  end
+  vfs_close(fd)
+  if a < n
+    vfs_unlink(p, 16)
+    ret 0
+  end
+  t = static UJP
+  t2 = slice t 32 16
+  t2.u64[0] = 0x6f72622f6374652f
+  t2.u64[1] = 0x72616a2e72657377
+  if vfs_rename(p, 16, t2, 16) != 0
+    ret 0
+  end
+  ret 1
+endfn
+
 ; the name a file is saved under, into UDN: letters, digits and . - _ stay, anything else becomes _, no dot in front, 26
 ; bytes at most with the ending kept, and before the ending -2, -3 ... for the k-th try. Returns its length
 static UDN 64

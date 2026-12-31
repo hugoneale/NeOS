@@ -2,7 +2,7 @@
 """The browser's window with pages that have scripts: the program as NeOS runs it (build/prog/browser.bin), with this file in the place of the
 desktop and of the network (tests/neos_run.py). Seconds, no virtual machine. Part 5 of test_browser.py does the same in NeOS, over HTTPS.
   test_page.py [--built]: --built takes build/prog/browser.bin as it is"""
-import json, os, subprocess, sys, time
+import gzip, json, os, subprocess, sys, time
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, 'tests')
 from neos_run import Program, Net, Died
 from web_app import *
@@ -11,7 +11,7 @@ SITE, FAR = 'https://shop.test', 'https://far.test'
 fails = []
 def check(ok, what):
     print('PASS' if ok else 'FAIL', what); fails.append(what) if not ok else None
-said, far, two = {}, [], '<html><body style="margin:0"><h1>Another page</h1></body></html>'
+packed, said, far, two = [], {}, [], '<html><body style="margin:0"><h1>Another page</h1></body></html>'
 HTML = lambda s, *h: (200, [('Content-Type', 'text/html')] + list(h), s.encode())
 PAGES = {'/two.html': two}
 def png(w, h):
@@ -19,6 +19,11 @@ def png(w, h):
     c = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d))
     return b'\x89PNG\r\n\x1a\n' + c(b'IHDR', struct.pack('>2I5B', w, h, 8, 2, 0, 0, 0)) + c(b'IDAT', zlib.compress((b'\0' + bytes((150, 220, 0)) * w) * h)) + c(b'IEND', b'')
 def serve(m, url, h, body):
+    """the site; what is long is packed for the way when the browser says it can unpack that"""
+    st, hs, b = site(m, url, h, body)
+    if 'gzip' in h.get('accept-encoding', '') and len(b) > 60: packed.append(url); return st, hs + [('Content-Encoding', 'gzip')], gzip.compress(b)
+    return st, hs, b
+def site(m, url, h, body):
     path = url.split('/', 3)[3]; path = '/' + path
     if url.startswith(FAR):
         far.append((m, h, body))
@@ -29,6 +34,7 @@ def serve(m, url, h, body):
     if path == '/look/app.css': return 200, [('Content-Type', 'text/css')], APPCSS.encode()
     if path == '/app.js': return 200, [('Content-Type', 'text/javascript')], APPJS.replace('https://@FAR@', FAR).encode()
     if path == '/p/lime.webp': return 200, [('Content-Type', 'image/png')], png(240, 200)
+    if path.endswith('.bin'): return 200, [('Content-Type', 'application/octet-stream')], PAGES[path].encode()
     if path in PAGES: return HTML(PAGES[path])
     return 404, [], b''
 p = Program('browser'); net = Net(p, serve)
@@ -64,6 +70,37 @@ try:
     check(said.get('back') == '/app.html', 'Alt+Left goes back inside the page, among the addresses it gave itself')
     check('Another page' in p.words(), 'and a script can go to another page')
     said.clear(); go('/app.html'); check((said.get('start') or {}).get('was') == '1', 'what the page kept (localStorage) is there the next time')
+    # what sites left with an end in time, and what they store, is put away and there when the Browser is opened again; private tabs leave nothing
+    PAGES['/keep.html'] = "<p>keep</p><script>localStorage.n = 'store-' + ((+localStorage.n?.slice(6) || 0) + 1); document.cookie = 'long=1; max-age=9000'; document.cookie = 'short=1'; fetch('/said', { method: 'POST', body: JSON.stringify({ k: 'keep', v: localStorage.n }) })</script>"
+    said.clear(); go('/keep.html'); p.tick(250); jar = net.jar
+    check(b'long=1' in jar and b'store-1' in jar and b'short=1' not in jar and b's-1' not in jar, 'cookies with an end and what a site stores are put away, cookies without one are not (%d bytes)' % len(jar))
+    p.key(ord('n'), 12); p.tick(4); go('/keep.html'); PAGES['/hide.html'] = "<script>document.cookie = 'hidden=1; max-age=9000'; localStorage.x = 'hidden-2'</script>"; go('/hide.html'); p.tick(250)
+    check(b'hidden' not in net.jar and b'store-2' not in net.jar, 'a private tab leaves nothing there'); p.close()
+    def again(jar):
+        q = Program('browser', desk={'page_sites': lambda w, d, room: (len(jar[w[0]:w[0] + room]), jar[w[0]:w[0] + room])}); n = Net(q, serve); n.jar = jar; q.tick(4); return q, n
+    def link(t):
+        x, y = next((x, y) for x, y, s in p.texts() if s.startswith(t)); p.press(x + 4, y + 4); p.tick(4)
+    p, net = again(jar); said.clear(); go('/keep.html')
+    check(said.get('keep') == 'store-2' and said.get('keep lines', {}).get('cookie') == 'long=1; short=1', 'opened again, the Browser still has them (%s)' % said)
+    p.key(ord('h'), 4); p.tick(4); check('Sites that know you' in p.words() and 'shop.test' in p.words(), 'the page with the history lists the site')
+    link('Forget all'); p.tick(60); check(b'long=1' not in net.jar and b'store' not in net.jar, 'and lets go of all of them')
+    link('Forget them each'); go('/keep.html'); p.tick(250); check(len(net.jar) == 24, 'or keeps nothing from then on')
+    for bad in (jar[:len(jar) // 2], jar[:16] + b'\xff' * 400, jar[:40] + b'\xff' * 8 + jar[48:], b'x' * 5000):
+        p.close(); p, net = again(bad); go('/two.html'); check('Another page' in p.words(), 'a damaged file of these does no harm')
+    check(any('app.html' in u for u in packed) and any('app.css' in u for u in packed) and any('app.js' in u for u in packed) and any('lime' in u for u in packed), 'pages, styles, scripts and pictures came packed for the way (%s)' % sorted({u.rsplit('/', 1)[-1] for u in packed}))
+    n = len(packed); PAGES['/tool.bin'] = 'x' * 900; go('/tool.bin'); check('tool.bin' in p.words() and '900' in p.words(), 'a file to save is asked for again, not packed')
+    # the tools for people who make pages: the console with a line to try, the page as a tree, the network
+    PAGES['/dev.html'] = "<p id=a class=k>hi <b>there</b></p><script>console.log('said'); fetch('/nothing.txt'); setTimeout(() => { throw new TypeError('oops') }, 10)</script>"
+    def hit(k):
+        a, x, y, w, h = [h for h in p.hits() if h[0] == k][-1]; p.click(k, x + 2, y + 2); p.tick(2)
+    go('/dev.html'); p.key(ord('I'), 12); p.tick(2); check('said' in p.words() and 'Uncaught TypeError: oops' in p.words(), 'Ctrl+Shift+I shows what the scripts said and what went wrong')
+    for s, r in (('1 + 1', '2'), ('document.querySelector("#a")', '<p id="a" class="k">'), ('({ a: 1, b: [1, 2] })', '{a: 1, b: [1, 2]}'), ('let q = 5', 'undefined'), ('q', '5'), ('await Promise.resolve(7n)', '7n'), ('nope', 'Uncaught ReferenceError: nope is not defined')):
+        p.type(s); p.key(13); p.tick(3); check(p.console().rstrip('\n').split('\n')[-1][1:].startswith(r), 'a line tried there: %s' % s)
+    p.type('document.body.append("NEW")'); p.key(13); p.tick(3); check('NEW' in p.words(), 'and it reaches the page')
+    p.key(202); p.key(202); check(p.words().endswith('> nope'), 'the arrow up brings lines back'); p.key(203); p.key(203)
+    hit(52); check('<b>there</b>' in p.words() and 'NEW' in p.words(), 'the page as a tree'); hit(53); check('GET 404' in p.words() and 'nothing.txt' in p.words(), 'what was asked of the network, and what came back')
+    p.key(ord('l'), 4); p.type(SITE[8:] + '/two.html'); p.key(13); p.tick(40); check('Another page' in p.words() and 'nothing.txt' not in p.words(), 'another page begins them anew'); hit(51); p.type('1+2'); p.key(13); p.tick(4); check(p.console() == '71+2\n83\n', 'a page without scripts has them too')
+    p.key(27); p.tick(2); check('Network' not in p.words(), 'Esc puts them away')
     # what is deeper than anything sensible, in the page and in its scripts, must end in an error of the script, never in the end of the browser
     N = 20000
     for name, js in (('brackets', "eval('['.repeat(N) + ']'.repeat(N))"), ('blocks', "eval('{'.repeat(N) + '}'.repeat(N))"), ('a function that calls itself', 'const f = () => f() + 1; f()'),

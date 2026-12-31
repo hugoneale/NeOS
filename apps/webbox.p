@@ -398,6 +398,14 @@ fn li_fit w:i64
   wg_set(G_LW, wmax(lb(L_BX1) - lb(L_BX0), 1))
 endfn
 
+; 1 for a picture and the like: not as wide or high as its place unless the page says so. A field is, in a row, a column or a grid
+fn bx_solid n:i64 -> i64
+  if li_replaced(nd(n, N_TAG)) == 0
+    ret 0
+  end
+  ret 1 - wv_field(n)
+endfn
+
 ; how wide box n wants to be when nothing makes it as wide as its place, without its margins
 fn bx_fit n:i64 avail:i64 -> i64
   ml = wl_res(st(n, S_ML), avail)
@@ -1663,7 +1671,7 @@ fn fx_column n:i64 cx:i64 cy:i64 cw:i64 ch:i64 least:i64 -> i64
       if st(c, S_W) != WL_AUTO
         fit = 1
       end
-      if li_replaced(nd(c, N_TAG)) != 0
+      if bx_solid(c) != 0
         fit = 1
       end
       if fit != 0
@@ -2516,7 +2524,7 @@ fn gd_part n:i64 k:i64 t0:i64 gap:i64 -> i64
   if st(c, S_W) != WL_AUTO
     fit = 1
   end
-  if li_replaced(nd(c, N_TAG)) != 0
+  if bx_solid(c) != 0
     fit = 1
   end
   if fit != 0
@@ -2544,7 +2552,7 @@ fn gd_set n:i64 k:i64 t0:i64 r0:i64 cx:i64 cy:i64
     if v == 0
       if nd(c, N_KIND) == NK_EL
         if st(c, S_H) == WL_AUTO
-          if li_replaced(nd(c, N_TAG)) == 0
+          if bx_solid(c) == 0
             it_high(k, wmax(room, 0))
           end
         end

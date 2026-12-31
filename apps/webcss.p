@@ -1444,12 +1444,44 @@ fn cv_weight a:i64 z:i64 -> i64
   ret -1
 endfn
 
+; "/ 1.5" after the size in a font: how high its line is, normal without it. Returns where to go on
+fn cd_lead i:i64 z:i64 -> i64
+  a = i
+  while a < z
+    if w_space(cb(a)) == 0
+      break
+    end
+    a += 1
+  end
+  v = LU_AUTO
+  if a < z
+    if cb(a) == 47
+      a += 1
+      while a < z
+        if w_space(cb(a)) == 0
+          break
+        end
+        a += 1
+      end
+      i = cv_tok(a, z)
+      v = cv_len(a, i)
+      if v == W_NONE
+        v = LU_AUTO
+      end
+    end
+  end
+  cd_put(P_LH, v)
+  ret i
+endfn
+
 ; the words of a value one by one, for the properties that are lists of words
 fn cd_words h:i64 a:i64 z:i64
   i = a
   mono = 0
   deco = 0
   seen = 0
+  bold = 0
+  ital = 0
   loop
     i = cv_sep(i, z)
     if i >= z
@@ -1471,10 +1503,10 @@ fn cd_words h:i64 a:i64 z:i64
       end
       w = cv_weight(i, e)
       if w == 1
-        cd_put(P_BOLD, 1)
+        bold = 1
       end
       if hh == KW_ITALIC
-        cd_put(P_ITALIC, 1)
+        ital = 1
       end
       if seen == 0
         if w < 0
@@ -1482,6 +1514,7 @@ fn cd_words h:i64 a:i64 z:i64
           if v != W_NONE
             cd_put(P_FS, v)
             seen = 1
+            e = cd_lead(e, z)
           end
         end
       end
@@ -1579,6 +1612,10 @@ fn cd_words h:i64 a:i64 z:i64
     cd_put(P_MONO, mono)
   end
   if h == CP_FONT
+    if seen != 0
+      cd_put(P_BOLD, bold)
+      cd_put(P_ITALIC, ital)
+    end
     cd_put(P_MONO, mono)
   end
   if h == CP_TEXT_DECORATION

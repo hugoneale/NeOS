@@ -259,10 +259,10 @@ jars('the private tabs have a jar of their own, and emptying it leaves the other
      (('S', W + '/', 'a=1'), ('J', 1), ('G', W + '/'), ('S', W + '/', 'a=2'), ('G', W + '/'), ('J', 0), ('G', W + '/'), ('J', 1), ('J', 2), ('G', W + '/'), ('J', 0), ('G', W + '/'), ['', 'a=2', 'a=1', '', 'a=1']))
 jars('what is no cookie, or could end a line, is not kept; a full jar drops the oldest; a line too long leaves some out',
      (('S', W + '/', '=1'), ('S', W + '/', 'x'), ('S', W + '/', ''), ('S', W + '/', 'a=1\r2'), ('S', W + '/', 'a=\x012'), ('S', W + '/', 'b=' + 'x' * 5000), ('G', W + '/'), ['']),
-     tuple(('S', W + '/', 'c%d=1' % i) for i in range(81)) + (('G', W + '/'), ['; '.join(['c80=1'] + ['c%d=1' % i for i in range(1, 80)])]),
+     tuple(('S', W + '/', 'c%d=1' % i) for i in range(241)) + (('G', W + '/'), ['; '.join(['c240=1'] + ['c%d=1' % i for i in range(1, 240)])]),
      tuple(('S', W + '/', 'c%d=%s' % (i, 'y' * 3000)) for i in range(4)) + (('G', W + '/'), ['; '.join('c%d=%s' % (i, 'y' * 3000) for i in range(2))]))
 # the numbered words of the window, the tabs, the engine and a fetch fit into their blocks, and the tab's own copy is as long as what goes into it
-srcs = {f: open(f).read() for f in ('apps/web.p', 'apps/webtab.p', 'apps/webdom.p', 'apps/webjar.p')}
+srcs = {f: open(f).read() for f in ('apps/web.p', 'apps/webtab.p', 'apps/webdom.p', 'apps/webfld.p', 'apps/webjar.p')}
 size = {m[1]: int(m[2]) for t in srcs.values() for m in re.finditer(r'(?m)^static (\w+) (\d+)', t)}
 last = lambda f, pre: max(int(m[1]) for m in re.finditer(r'(?m)^const %s_\w+ (\d+)' % pre, srcs[f]) if int(m[1]) < 1000)
 move = srcs['apps/webtab.p']; move = move[move.index('fn tb_move'):]; move = move[:move.index('endfn')]

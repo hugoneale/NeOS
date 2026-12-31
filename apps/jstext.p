@@ -1448,7 +1448,10 @@ fn jl_Number t:i64 a:i64 n:i64 -> i64
   w = jgl(JG_NEWT)
   v = JV_INT0
   if n != 0
-    v = js_num(js_st(a))
+    v = js_numeric(js_st(a))
+    if (v >> 48) == JT_BIG
+      v = jq_num(v)
+    end
   end
   oc_ = 0
   if v == JV_EXC
@@ -1470,7 +1473,7 @@ endfn
 
 fn jl_numval t:i64 a:i64 n:i64 -> i64
   if jv_cls(t) == JC_NUM
-    ret jh(jp(t) + JO_A)
+    t = jh(jp(t) + JO_A)
   end
   if (t >> 48) < JT_OBJ
     ret t
@@ -2629,6 +2632,9 @@ fn jj_write o:i64 k:i64 v:i64 deep:i64 pre:i64 -> i64
         ret 1
       end
     end
+  end
+  if t == JT_BIG
+    ret js_type(JA_msg_bigjson, JV_HOLE, 0)
   end
   if t != JT_OBJ
     ret JV_UNDEF

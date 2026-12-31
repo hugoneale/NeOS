@@ -170,6 +170,25 @@ fn pw_behind n:i64 own:i64 -> i64
   ret wd_canvas()
 endfn
 
+; 1 when what lies behind element n is one colour: no picture and no run of colours before the first box that has one
+fn pw_plain n:i64 -> i64
+  while n > 1
+    if nd(n, N_KIND) == NK_EL
+      if st(n, S_BGI) != 0
+        ret 0
+      end
+      b = st(n, S_BG)
+      if b >= 0
+        if b >> 24 < 128
+          ret 1
+        end
+      end
+    end
+    n = nd(n, N_PAR)
+  end
+  ret 1
+endfn
+
 ; how much of the pixel (x, y) of a box of w x h with round corners is inside, 0 to 255
 fn pw_round x:i64 y:i64 w:i64 h:i64 rad:i64 -> i64
   dx = 0

@@ -33,7 +33,7 @@ class Document extends Node {
   open() { if (state !== 'loading') empty(this.body || this); return this; } close() { } writeln(...a) { this.write(...a, '\n'); }
   // while the page's own scripts run, what they write comes right after them; later it goes to the end
   write(...a) {
-    const h = a.join(''), s = this.currentScript; if (!s || !s.parentNode || state !== 'loading') { if (this.body) this.body.insertAdjacentHTML('beforeend', h); return; }
+    const h = a.map(String).join(''), s = this.currentScript; if (!s || !s.parentNode || state !== 'loading') { if (this.body) this.body.insertAdjacentHTML('beforeend', h); return; }
     const p = s.parentNode, l = [...parseIn(p, h).childNodes], x = after && after.parentNode === p ? after.nextSibling : s.nextSibling, more = []; for (const n of l) { $.ins(p, n, x); after = n; if (n.nodeType === ELEMENT) for (const k of [n, ...$.find(n, 0, '*')]) if (k.localName === 'script') more.push(k); else if (k.localName === 'link') sheetIn(k); }
     scripts.unshift(...more);
   }
@@ -189,6 +189,12 @@ class Blob {
   slice(a, b, t) { return new Blob([this.b_.slice(a, b)], { type: t }); } text() { return Promise.resolve(text8(this.b_)); } arrayBuffer() { return Promise.resolve(this.b_.slice().buffer); } bytes() { return Promise.resolve(this.b_.slice()); } stream() { return streamOf(this.b_); }
 }
 class File extends Blob { constructor(p, n, o) { super(p, o); this.name = String(n); this.lastModified = o && o.lastModified || Date.now(); } }
+// what is dragged, copied or pasted
+class DataTransfer {
+  #d = new Map(); constructor() { this.dropEffect = 'none'; this.effectAllowed = 'all'; this.files = []; } #k(t) { t = String(t).toLowerCase(); return t === 'text' ? 'text/plain' : t === 'url' ? 'text/uri-list' : t; }
+  getData(t) { return this.#d.get(this.#k(t)) || ''; } setData(t, v) { this.#d.set(this.#k(t), String(v)); } clearData(t) { if (t === undefined) this.#d.clear(); else this.#d.delete(this.#k(t)); } get types() { return [...this.#d.keys()]; } setDragImage() { }
+  get items() { return [...this.#d].map(([type, v]) => ({ kind: 'string', type, getAsString(f) { queue(() => f(v)); }, getAsFile() { return null; } })); }
+}
 class FileReader extends EventTarget {
   constructor() { super(); this.readyState = 0; this.result = null; this.error = null; } #go(b, f) { this.readyState = 1; queue(() => { this.result = f(b.b_); this.readyState = 2; fire(this, 'load', ProgressEvent); fire(this, 'loadend', ProgressEvent); }); } abort() { }
   readAsText(b) { this.#go(b, text8); } readAsArrayBuffer(b) { this.#go(b, x => x.slice().buffer); } readAsDataURL(b) { this.#go(b, x => 'data:' + (b.type || 'application/octet-stream') + ';base64,' + btoa(latin(x))); } readAsBinaryString(b) { this.#go(b, latin); }

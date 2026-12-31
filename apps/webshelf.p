@@ -310,6 +310,13 @@ fn sh_page
   p = so_list(p, 0, 400)
   p = so_own(p, OW_HIST)
   p = so_list(p, 1, 200)
+  p = so_own(p, OW_SITES)
+  if sk(5) != 0
+    p = so_own(p, OW_SOFF)
+  else
+    p = so_own(p, OW_SON)
+  end
+  p = sk_list(p)
   p = so_own(p, OW_END)
   wp_parse(p)
   bg_set(B_STATE, BS_START)
@@ -321,7 +328,7 @@ fn sh_page
   bg_set(B_FRAG, 0)
 endfn
 
-; a link of that page that is no address: x:0:12 takes line 12 of shelf 0 away, x:1:c the whole history. t[0..m] in BRT.
+; a link of that page that is no address: x:0:12 takes line 12 of shelf 0 away, x:1:c the whole history; x:2 to x:4 are webkeep.p's. t[0..m] in BRT.
 ; 1 when it was one
 fn sh_link m:i64 -> i64
   if bg(B_ULEN) != 0
@@ -339,6 +346,14 @@ fn sh_link m:i64 -> i64
   end
   k = t[2] - 48
   if k u> 1
+    v = 0
+    for i 4 m
+      v = v * 10 + t[i] - 48
+    end
+    sk_link(k, v)
+    y = bg(B_SY)
+    sh_page()
+    bg_set(B_SY, y)
     ret 1
   end
   if t[4] == 99
