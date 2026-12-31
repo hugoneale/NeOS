@@ -9,7 +9,7 @@
 ;   service; after a restart 'e1' / 'e0' for the first file and 'h1' / 'h0' for the second
 const DKT_BLOCKS 192
 const DKT_FBLOCKS 110
-static DKBAR 32
+static DKG 32
 static DKB 4096
 static DKP 16
 
@@ -125,7 +125,7 @@ fn dkt_mark c:i64 ok:i64 !hw
 endfn
 
 fn dkt_tick !hw
-  g = static DKBAR
+  g = static DKG
   done = ld64 g 0
   if ne done 0
     ret
