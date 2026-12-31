@@ -110,6 +110,11 @@ fn ud_lend_read pid:i64 s:i64 i:i64 off:i64 n:i64 -> i64 !hw
     lb_done(s, ud_read(i, off, d, n))
     ret 1
   end
+  if vget(i, V_CAP) != 0
+    ; a copy that is still being made has no bytes yet (shell/bigfile.p)
+    lb_done(s, 0)
+    ret 1
+  end
   ; what waits for the drive goes there first: names that changed, bytes of this file that were written
   x = dkf_names()
   dkf_flush()
@@ -136,7 +141,7 @@ fn ud_lend_write pid:i64 s:i64 i:i64 off:i64 n:i64 -> i64 !hw
   b = static LBD
   done = 0
   while done < n
-    m = imin(n - done, 4096)
+    m = imin(n - done, 65536)
     bo = s * LB_SIZE + done
     d = slice b bo m
     r = dkf_wr(i, off + done, d, m)

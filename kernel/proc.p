@@ -420,7 +420,7 @@ endfn
 ; top of that half, not so long that the end wraps round to the start, and not longer than any call has a use for. What lies in the
 ; range is then looked up page by page in the program's own page tables, where a page counts only when the program itself may use it.
 const U_TOP 0x800000000000
-const U_COPY_MAX 65536
+const U_COPY_MAX 131072
 fn urange va:i64 n:i64 -> i64
   if ult va U_BASE
     ret 0

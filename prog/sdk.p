@@ -447,52 +447,53 @@ fn ra_drop s:i64
   r = ra_op(5, s)
 endfn
 
-; a large read: two pieces asked for ahead, so that the drive works while the bytes are taken. How many bytes, or -1 when no buffer is free
+; a large read: three pieces asked for ahead, so that the drive works while the bytes are taken. How many bytes; 0 also when no buffer is free
+static RAQ 32
 fn afs_rbig i:i64 off:i64 dst:buf n:i64 -> i64
-  a = ra_ask(i, off, imin(n, 131072))
-  if a < 0
-    ret -1
-  end
-  asked = imin(n, 131072)
+  q = static RAQ
+  asked = 0
   got = 0
+  head = 0
+  cnt = 0
   loop
-    b = 0 - 1
-    m = imin(n - asked, 131072)
-    if m > 0
-      b = ra_ask(i, off + asked, m)
+    while cnt < 3
+      m = imin(n - asked, 131072)
+      if m <= 0
+        break
+      end
+      s = ra_ask(i, off + asked, m)
+      if s < 0
+        break
+      end
+      q.u64[(head + cnt) % 3] = s
+      cnt += 1
+      asked += m
     end
+    if cnt == 0
+      break
+    end
+    s = q.u64[head]
     want = imin(n - got, 131072)
-    r = ra_wait(a)
+    r = ra_wait(s)
     if r > 0
       t = slice dst got r
-      r = ra_take(a, 0, t)
+      r = ra_take(s, 0, t)
     end
-    ra_drop(a)
+    ra_drop(s)
+    head = (head + 1) % 3
+    cnt -= 1
     if r > 0
       got += r
     end
-    short = 0
     if r < want
-      short = 1
-    end
-    if short != 0
-      if b >= 0
-        ra_drop(b)
+      ; the end of the file, or it cannot be read: what was asked for behind it is not wanted
+      while cnt > 0
+        ra_drop(q.u64[head])
+        head = (head + 1) % 3
+        cnt -= 1
       end
       break
     end
-    if m <= 0
-      break
-    end
-    if b < 0
-      ; the buffer that was just given back
-      b = ra_ask(i, off + asked, m)
-      if b < 0
-        break
-      end
-    end
-    asked += m
-    a = b
   end
   ret got
 endfn
