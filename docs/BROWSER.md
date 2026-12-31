@@ -29,8 +29,8 @@ click given to the Browser's window. A file may be 8 MiB; one that arrived only 
 
 ## From the app drawer
 
-The drawer's Web tab, and the last row of its All tab, hand what was typed to the Browser: an address is opened, words are looked
-for. Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
+The drawer's Web tab, and a click on the last row of its All tab, hand what was typed to the Browser: an address is opened, words are
+looked for. Enter on the All tab stays on the machine, because what was typed there may be a question for VEGA. Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
 needs no scripts; it is one line in `tools/genweb.py`.
 
 ## What is checked

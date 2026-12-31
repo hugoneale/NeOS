@@ -221,8 +221,10 @@ try:
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
         # the app drawer: what is typed there goes to the browser, by the web row
         n = q.count('P0'); m = len(seen)
-        q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1); q.press('ret')
-        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'an address typed into the app drawer is opened in the browser')
+        q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1); q.press('ret'); time.sleep(12)
+        check(len(seen) == m and q.count('P0') == n, 'Enter in the app drawer sends nothing to the web')
+        click(q, 1423, 510); q.press('ret')          # the drawer's Web tab
+        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'on its Web tab Enter opens the address in the browser')
         check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
         check(go(q, BAD + '/', 'P3'), 'a site whose certificate no root vouches for is refused')
         time.sleep(10); a = shot(q, 'browser-7-refused')

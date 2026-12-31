@@ -875,12 +875,8 @@ fn dr_go
       end
     end
   end
-  ; nothing on this machine has that name: the web is the last row of "All"
-  if tab == 0
-    if ql != 0
-      dr_web()
-    end
-  end
+  ; nothing on this machine has that name: Enter stops here. What was typed may be a question for VEGA or a file's name, and it
+  ; leaves the machine only when the person says so: by the web row, or on the Web tab (rule 7)
 endfn
 
 ; a row of results: the first one is what Enter opens
@@ -1249,7 +1245,12 @@ fn draw_start fb:buf
       if n < 9
         iy = top + n * 48
         if ql != 0
-          dr_row(UX_DWEB, bx, iy, n)
+          ; marked as what Enter opens only on the Web tab, because only there it is
+          if tab == 4
+            dr_row(UX_DWEB, bx, iy, n)
+          else
+            dr_row(UX_DWEB, bx, iy, 1)
+          end
           app_tile(2, bx + 12, iy + 6, 32)
           r = t_body(bx + 60, iy + 12, T_WEBQ, ink)
           qb = static QB

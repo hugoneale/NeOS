@@ -153,6 +153,9 @@ dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]
 ok(7, 'the app drawer hands the browser only what was typed into it, from one place (dr_web), and it is read once',
    users(r'\bDRWEB\b') == ['shell/desk.py'.replace('.py', '.p'), 'shell/deskcalls.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
    and 'q = static QB' in dw and 'd[8 + i] = q[i]' in dw and sum('DRWEB' in l and not l.startswith(';') for l in dk) == 1 and 'd.u64[0] = 0' in dk)
+dg = handed[handed.index('fn dr_go'):]; dg = dg[:dg.index('endfn')]
+ok(7, 'Enter in the app drawer reaches the web on the Web tab only: words that match nothing on the machine stay on it',
+   sum('dr_web(' in l for l in dg) == 1 and dg.index('if tab == 4') < dg.index('dr_web()') < dg.index('ret') and sum('dr_web(' in l for l in handed) == 2)
 browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
 ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
    not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|acct_\w+)\(', browser_src))
