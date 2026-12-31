@@ -48,7 +48,7 @@ def setup(s):
 # the simulator's first files, found by what they say: their numbers change when the image gets more files
 ok, first = run(Sc().t(4), range(2, 80))
 def numbered(start): return [i for i, v in first.items() if v.startswith(start)][0]
-WELCOME, TODO, LAVA, README = numbered(b'Welcome to NeOS'), numbered(b'- Set a drive password'), numbered(b'Slow red light'), numbered(b'NeOS 0.13 core apps')
+WELCOME, TODO, LAVA, README = numbered(b'Welcome to NeOS'), numbered(b'- Set a drive password'), numbered(b'Slow red light'), numbered(b'NeOS 0.')
 
 # ---------------------------------------------------------------- the question
 fresh()
