@@ -111,9 +111,9 @@ fn dr_files mx:i64 -> i64
 endfn
 
 
+; what was typed stays until the drawer is opened again (start_toggle), so that it fades as it stood and not as All apps
 fn dr_open_file ino:i64
   gset(G_START, 0)
-  gset(G_QLEN, 0)
   ; a .zip goes to Zip, as from Files (files_open)
   if name_ext(ino, 122, 105, 112) != 0
     app_open_file(A_ZIP, ino)
@@ -598,7 +598,6 @@ fn dr_web
   end
   d.u64[0] = n
   gset(G_START, 0)
-  gset(G_QLEN, 0)
   launch(A_BROWSER)
 endfn
 ; candidates of the four kinds, eight each, and how many of each there are in all
@@ -966,7 +965,6 @@ fn ds_also
   end
   if k == DS_IN
     gset(G_START, 0)
-    gset(G_QLEN, 0)
     app_open_file(A_FILES, vfs_parent(a))
   end
 endfn

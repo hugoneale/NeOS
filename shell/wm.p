@@ -489,6 +489,45 @@ fn wa_h -> i64
   ret h
 endfn
 
+; how much of the title strip of a window at y is under the top bar: all of it when it fills the screen, part of it on the way
+fn win_under y:i64 -> i64
+  u = sub TOPH y
+  u = call clamp u 0 TITLEH
+  ret u
+endfn
+
+; how much of the title strip of a window that fills the screen has nothing to show and goes under the top bar. An app that keeps
+; something of its own up there answers 0 here and stands below the bar whole
+fn win_strip id:i64 -> i64
+  ; its tabs stand there, with its buttons at their end (shell/tabrow.p)
+  t = call ts_has id
+  if ne t 0
+    ret 0
+  end
+  ret TITLEH
+endfn
+
+; the window whose title and buttons the top bar shows: the one in front when it fills the screen, 0 for none
+fn wm_barwin -> i64
+  f = call gget G_FOCUS
+  if eq f 0
+    ret 0
+  end
+  m = call wget f W_MODE
+  if ne m M_MAX
+    ret 0
+  end
+  m = call wget f W_MIN
+  if ne m 0
+    ret 0
+  end
+  un = call win_strip f
+  if eq un 0
+    ret 0
+  end
+  ret f
+endfn
+
 ; ---------------------------------------------------------------- configure / ack / commit
 fn wm_configure id:i64 w:i64 h:i64
   s = call gget G_SERIAL
@@ -765,6 +804,12 @@ fn wm_set_mode id:i64 mode:i64
   y = ay
   w = W
   h = ah
+  if eq mode M_MAX
+    ; its title and buttons are in the top bar: the strip of its own title lies under that bar, and what it shows begins right below
+    un = call win_strip id
+    y = sub ay un
+    h = add ah un
+  end
   if eq mode M_NORMAL
     x = call wget id W_RX
     y = call wget id W_RY
