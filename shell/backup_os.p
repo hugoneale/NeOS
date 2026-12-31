@@ -19,6 +19,15 @@ fn bos_thread arg:i64 !hw
   loop
     if bkj(BKJ_ST) == 1
       bkd_run()
+      ; for the tests, on the debug console: "!b", which job ended, how
+      f = irq_save()
+      outb 0xe9 33
+      outb 0xe9 98
+      c = 48 + bkj(BKJ_LAST)
+      outb 0xe9 c
+      c = 48 + bkj(BKJ_RES)
+      outb 0xe9 c
+      irq_restore(f)
     else
       sched_sleep(5)
     end

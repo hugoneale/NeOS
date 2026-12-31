@@ -25,7 +25,6 @@ if '--built' not in sys.argv: subprocess.run(['tools/build_sim.sh'], check=True,
 
 # cells of the window (pkg/backup/backup.p) and inodes of the simulator's first files
 SCR, MSG, BAD, SEL = 2, 6, 20, 8
-WELCOME, TODO, LAVA, README = 10, 11, 12, 13
 def cell(s, k, v): return s.check(11, WIN + k, v)
 def ctrl(s, ch, h=30): return s.key(ord(ch), 4, h)
 def run(s, dump=()):
@@ -46,8 +45,10 @@ def setup(s):
     s.key(13, 0, 4); cell(s, SCR, 1)
     s.typ(PW).key(9).typ(PW).key(13, 0, 4)
     return cell(s, SCR, 2)
-first = {i: None for i in (WELCOME, TODO, LAVA, README)}
-ok, first = run(Sc().t(4), first)
+# the simulator's first files, found by what they say: their numbers change when the image gets more files
+ok, first = run(Sc().t(4), range(2, 80))
+def numbered(start): return [i for i, v in first.items() if v.startswith(start)][0]
+WELCOME, TODO, LAVA, README = numbered(b'Welcome to NeOS'), numbered(b'- Set a drive password'), numbered(b'Slow red light'), numbered(b'NeOS 0.13 core apps')
 
 # ---------------------------------------------------------------- the question
 fresh()
@@ -78,7 +79,7 @@ for _ in range(4): s.key(203, 0, 1)                                    # Documen
 cell(s, SEL, 4)
 ctrl(s, 'p'); cell(s, SCR, 4)                                          # it is not the same as the one in the home folder
 s.key(13, 0, 30); cell(s, SCR, 5)                                      # Keep both
-ok, mid = run(s, range(10, 60))
+ok, mid = run(s, range(2, 120))
 check(ok, 'set up after the question; a backup, changes, a second backup; the older one shows its files; a file that differs brings the question')
 check(mid.get(README) == first[README] + b'!' and first[README] in [v for k, v in mid.items() if k != README],
       'Keep both: the changed file is as it was, and the one from the backup is beside it')
@@ -86,7 +87,7 @@ fresh()                                                                # the sam
 s.key(13, 0, 4); cell(s, SCR, 3)
 ctrl(s, 'a'); cell(s, SCR, 4)
 s.key(9).key(13, 0, 40); cell(s, SCR, 5)                               # Replace mine
-ok, end = run(s, range(10, 60))
+ok, end = run(s, range(2, 120))
 check(ok, 'everything is put back, with Replace for the files that differ')
 have = list(end.values())
 check(first[LAVA] in have and first[README] in have and first[README] + b'!' not in have and first[WELCOME] in have,
@@ -107,9 +108,9 @@ s.typ(PW).key(13, 0, 30); cell(s, MSG, 0)
 s.key(13, 0, 30); cell(s, SCR, 3)                                      # the newest backup opens
 ctrl(s, 'a'); cell(s, SCR, 4)
 s.key(9).key(13, 0, 40); cell(s, SCR, 5)
-ok, there = run(s, range(10, 60))
+ok, there = run(s, range(2, 120))
 check(ok, 'where its key is not kept the drive wants its password: a wrong one is refused, the right one opens it')
-check(first[README] + b'!' in there.values() and b'' in [there.get(i, b'x') for i in range(10, 60)], 'and the newest backup is put back there')
+check(first[README] + b'!' in there.values() and b'' in [there.get(i, b'x') for i in range(2, 120)], 'and the newest backup is put back there')
 check(open(IMG, 'rb').read() == kept, 'looking at a drive and putting files back writes nothing to it')
 
 # ---------------------------------------------------------------- pulled out, plugged in again

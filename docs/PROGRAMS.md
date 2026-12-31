@@ -298,6 +298,21 @@ nothing else stops.
 | 190 | `fop_note()`, only reads | read files |
 | 191 | `d_fop_zip(i<2049)` | change files |
 | 192 | `fop_picked(i<8192, o)` | read files |
+| 193 | `bkd_drive(i<8, i<5)`, only reads | backup drives |
+| 194 | `bkd_dname(i<8, o)`, only reads | backup drives |
+| 195 | `bkd_get(i<24)`, only reads | backup drives |
+| 196 | `bkd_snap(i<1000, i<5)`, only reads | backup drives |
+| 197 | `bkd_pass(s)` | backup drives |
+| 198 | `bkd_arm(i<8)` | backup drives |
+| 199 | `bkd_make(i<8, i)` | backup drives |
+| 200 | `bkd_open(i<8)` | backup drives |
+| 201 | `bkd_backup()` | backup drives |
+| 202 | `bkd_stop()` | backup drives |
+| 203 | `bkd_view(i<1000)` | backup drives |
+| 204 | `bkd_restore(i<8193, i<4)` | backup drives |
+| 205 | `bkd_auto(i<2)` | backup drives |
+| 206 | `bkd_list(i<8193, i<8192, o)` | backup drives |
+| 207 | `bkd_close()` | backup drives |
 
 ## The compiler inside NeOS
 

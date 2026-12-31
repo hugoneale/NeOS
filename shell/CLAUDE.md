@@ -14,6 +14,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Live backgrounds | `lava.p fluid.p liquid.p scene.p` (`docs/DEPTH.md`) | `tests/test_fluid.py`, `tests/test_scene.py` |
 | Motion | `motion.p` (`docs/MOTION.md`) | `tests/test_motion.py` |
 | Saving to the drive (full image only) | `persist.p pstbump.p` | `tests/test_os.py` |
+| Backup onto a sealed USB drive (docs/BACKUP.md): the engine, its sealing, its place in the desktop, the NeOS image's side | `backup.p backupc.p backupd.p backup_os.p` | `tests/test_backup.py`, `tests/test_backup_app.py` (seconds), `tests/test_os_backup.py` |
 | Programs and agents as processes (full image only) | `usrwin.p deskcalls.p agentproc.p agentui.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py`, `tests/test_os_agents.py` |
 | Reports of what went wrong | `report.p` (`docs/REPORTS.md`) | `tests/test_reports.py` |
 

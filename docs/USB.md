@@ -119,6 +119,12 @@ damaged ones and against several hundred with bytes changed at random, then copi
 `python3 tests/test_os_stick.py` does it in the booted system: plug in, copy, compare every byte on the sealed drive, pull a stick out in
 the middle of a film, and start NeOS from a USB drive, which is not offered. It needs `dosfstools exfatprogs sleuthkit gdisk`.
 
+## A drive for backups
+
+Backup ([BACKUP.md](BACKUP.md)) is the one part of NeOS that writes to a USB drive: only to a drive the user agreed to erase for it, after a
+question that names the drive by its maker and size, and never to the drive NeOS runs from or to a start-up disc. For that question a drive's
+maker and product, as it answers them to INQUIRY, are kept by `kernel/usbms.p` and handed on by the USB service (request 6, `ucd_name`).
+
 ## Not done yet (honest list)
 
 - Interrupts: the controllers are polled (every tick). MSI/MSI-X and a real IRQ path come with the IOAPIC work.
