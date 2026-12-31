@@ -383,6 +383,24 @@ fn tip_text k:i64 -> i64
   ret tip_find(0, gget(G_STAGE) + 1, id)
 endfn
 
+; for tests/test_tips.py: does control k say what it does? What only covers others (the ground of a panel) counts as said
+fn tip_said k:i64 -> i64
+  id = k & 4095
+  if id == 0
+    ret 1
+  end
+  if id == UX_BLOCK
+    ret 1
+  end
+  if ux_live(k) == 0
+    ret 1
+  end
+  if tip_text(k) != 0
+    ret 1
+  end
+  ret 0
+endfn
+
 ; the words of the thing under the pointer, laid out in lines
 fn tip_make k:i64
   b = static TIPB
@@ -523,31 +541,33 @@ endfn
 
 ; after everything else is drawn
 fn tip_draw
-  now = mo_clock()
+  now = mo_real()
   x = gget(G_MX)
   y = gget(G_MY)
+  ; while a button is down nothing is at rest, and what is pressed stays quiet afterwards (tip_away)
+  if gget(G_DRAG) + gget(G_BTN) != 0
+    tp_set(4, 2)
+    ret
+  end
   k = 0
-  if gget(G_DRAG) + gget(G_BTN) == 0
-    f = gget(G_KF)
-    if tp(12) != 0
-      r = 0
-      if f != 0
-        r = ux_row(f)
-      end
-      if r != 0
-        tip_place(ux_field(r, 1), ux_field(r, 2), ux_field(r, 3), ux_field(r, 4))
-        k = f + 1
-        x = tp(7)
-        y = tp(8)
-      end
+  f = gget(G_KF)
+  if tp(12) != 0
+    r = 0
+    if f != 0
+      r = ux_row(f)
     end
-    if k == 0
-      k = tip_at(x, y)
+    if r != 0
+      tip_place(ux_field(r, 1), ux_field(r, 2), ux_field(r, 3), ux_field(r, 4))
+      k = f + 1
+      x = tp(7)
+      y = tp(8)
     end
+  end
+  if k == 0
+    k = tip_at(x, y)
   end
   if k != tp(0)
     ; another thing: it all begins again
-    old = tp(12)
     tp_set(0, k)
     tp_set(4, 0)
     tp_set(5, 0)

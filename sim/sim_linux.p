@@ -16,6 +16,7 @@
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
+;   j                         every control that has no tooltip to stderr, as "J number", and "TIP" when one is on the screen
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
@@ -340,6 +341,41 @@ endfn
 
 static HOUT 64
 ; L: every control on screen, one "kind x y w h" line each, to stderr
+; every control without a tooltip (shell/tip.p), as "J number" on stderr
+fn emit_bare !os
+  v = call tip_on
+  if ne v 0
+    o = static HOUT
+    st8 o 0 84
+    st8 o 1 73
+    st8 o 2 80
+    st8 o 3 10
+    s = slice o 0 4
+    r = syscall 1 2 s
+  end
+  t = static UXT
+  cnt = ld64 t 0
+  o = static HOUT
+  for i 0 cnt
+    b = mul i 5
+    b = add b 1
+    v = ld64 t b
+    n = call tip_said v
+    if eq n 0
+      q = udiv v 10000
+      q = urem q 10
+      q = add q 48
+      st8 o 0 74
+      st8 o 1 32
+      st8 o 2 q
+      call dec4 o 3 v
+      st8 o 7 10
+      s = slice o 0 8
+      r = syscall 1 2 s
+    end
+  end
+endfn
+
 fn emit_hits !os
   t = static UXT
   cnt = ld64 t 0
@@ -593,6 +629,9 @@ fn main -> i64 !os
     end
     if eq op 76
       call emit_hits
+    end
+    if eq op 106
+      call emit_bare
     end
     if eq op 81
       call emit_look

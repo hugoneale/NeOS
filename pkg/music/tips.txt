@@ -1,0 +1,9 @@
+about|Plays your songs, one after the other.
+1|Song before|Goes to the start of this song, or to the song before.
+2|Play or pause|Starts the music, or pauses it. (Space)
+3|Next song|Goes to the next song.
+4|Repeat|Plays the whole list again, or only this song. Press for the next choice.
+5|Shuffle|Plays the songs in a mixed order.
+10|Where you are in the song. Drag to another place.
+11|How loud the music is.
+100-199|Plays this song.

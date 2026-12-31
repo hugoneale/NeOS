@@ -71,6 +71,7 @@ fn mx_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   dk(F_SMALL, bx + 58, yy + 26, d, mut)
+  tip_area(1, bx, yy, bw, 48)
   yy += 64
   mx_row(win, 1, bx, yy, bw, AT_MX_MAIN)
   mx_row(win, 2, bx, yy + 76, bw, AT_MX_SYS)

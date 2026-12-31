@@ -10,7 +10,7 @@ A file:
   == 3 converter              the entries that follow hold while the app shows screen 3 (tip_page in apps/sdk.p); `== all` for every screen
   20|What it does.            a control by its number, or by the name of a constant in the sources: CALC_MODE, CALC_MODE+2
   30-39,42|Name|What it does. several at once, and a name in front for a control that has no word on it
-  ~4|What this shows.         something to read, registered with tip_area(4, ...)"""
+  ~4|What this shows.         something to read, registered with tip_area(4, ...); ~@AT_PN_FREE for tip_area(AT_PN_FREE % 400, ...)"""
 import glob, os, re, sys
 from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,7 +63,8 @@ def read(f, app=None):
             if e[0] == '~': e, add = e[1:], AREA
             if app == MENU: dom = MENU if e.startswith('AT_') else MENUT
             a, _, b = e.partition('-')
-            r = (value(a, w) + add, value(b or a, w) + add)
+            if a[0] == '@': r = (value(a[1:], w) % 400 + add,) * 2          # a reading known by its label: tip_area(k % 400, ...)
+            else: r = (value(a, w) + add, value(b or a, w) + add)
             if not 0 <= r[0] <= r[1] < 4096: die('%s: %s is no control number' % (w, e))
             by.setdefault(dom, []).append(r)
         out += [(d, page, r, text) for d, r in by.items()]

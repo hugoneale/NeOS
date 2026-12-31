@@ -1,0 +1,12 @@
+about|Shows the files of a USB stick and copies them to this PC. It never changes the stick.
+1|Up|Goes up one folder.
+2|Copies what you chose to the folder at the left.
+3|Stops copying. Files that are finished stay.
+4|Chooses everything in this folder, or nothing.
+5|Shows the other USB stick.
+6|Goes one screen up.
+7|Goes one screen down.
+8|Opens the folder where the files were put.
+10-14|Copies the files to this folder.
+100-199|Opens this folder. For a file: chooses it.
+200-299|Choose|Ticks this one, to copy it.

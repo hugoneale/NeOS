@@ -1,0 +1,86 @@
+; The apps that look into the system: Task Manager, Terminal, Program Check, Sealed Box, Studio, Browser, moving files
+app A_TASK
+about|What is running, how busy this PC is, and what your agents are doing.
+1|The apps that are open now.
+2|How busy the processor, the memory and the drive are.
+4|The agents, what each may do, and what waits for your answer.
+7|Jobs that several agents do together, step by step.
+3|Ends the chosen app at once. Anything not saved in it is lost.
+5|Lets the agent do this one thing, now.
+6|Tells the agent no. Nothing is changed.
+8|Finds the job that fits what you typed.
+9|Starts the chosen job. A step that changes something asks you first.
+10|Stops the job after the step it is doing.
+11,12|This job fits what you asked. Press to choose it.
+13|Goes back to the list. Nothing is started.
+14|Sends exactly the message you see here to the online service.
+15|Sends nothing.
+16|Shows the rest of the message. You can allow it only after you have seen all of it.
+100-199|Chooses this app. End task then closes it.
+200-219|Starts the usual job of this agent.
+300-399|Shows the steps of this job before it starts.
+~1|Paint is how much an app drew just now. Memory is what the app keeps for itself.
+~2|How much all apps together drew, over the last minute. The newest moment is at the right.
+~3|What the last agent found, in its own words.
+~5|How many windows are open.
+~6|How long NeOS has been running since it started.
+~7|How many files are held in memory, ready to use.
+~8|How much room all your files take.
+~4|The steps of the chosen job, and how far it is.
+
+app A_TERM
+about|Type commands to look at files, start apps and control NeOS. Type help to see them all.
+1|Type a command and press Enter. The arrow up brings back the one before.
+
+app A_CHECK
+about|Tells you what a program from outside is and what it could do, before anything runs.
+3|Starts the program cut off from your files, the network and the clipboard.
+4|Moves the file to the Quarantine folder, out of the way.
+10|What the program could ask Windows for.
+11|Anything unusual about how it was made.
+12|What you let this program do when it runs.
+20|Gives the program one folder of its own. It never sees your other files.
+~1|What kind of program this is, and who it says made it.
+
+app A_BOX
+about|Runs a Windows program sealed off: it sees none of your files, no network and no clipboard.
+1|Ends the program at once.
+2|Starts a small harmless Windows program, to see how the box works.
+~1|What the program wrote, and what it was refused.
+
+app A_STUDIO
+about|Shows how P-Type, the language of NeOS, is built and how fast it is. It only shows, it changes nothing.
+10|The parts of the language and how they fit together.
+11|Changes being tried, from idea to merge.
+12|One function as written, after the optimiser, and as machine code.
+13|How fast P-Type is compared with other languages.
+14|What was tried before, and whether it was kept.
+20-27|Shows what this part does.
+40-59|Shows this function at every step.
+60-99|Shows what this change was and how it went.
+200-799|Marks this line in all three columns, to see where it went.
+
+app A_BROWSER
+about|Opens websites. Nothing you do here is sent to anyone but the site itself.
+1|The page. Press a link to follow it.
+2|Back|Goes to the page before this one.
+3|Forward|Goes to the page you came back from.
+4|Address|Type a web address, or words to look for, and press Enter.
+6|Scroll bar|Drag it, or press above or below it, to move through the page.
+7|Loads the page again.
+8|Saves this file in your Downloads folder.
+10-19|Shows this tab.
+20-29|Close|Closes this tab.
+30|New tab|Opens an empty tab.
+31|Type a word to find it in this page.
+32|Before|Goes to the place before this one.
+33|Next|Goes to the next place.
+34|Close|Stops searching in the page.
+35|Bookmark|Keeps this page in your bookmarks, or takes it out again.
+36|More|Shows bookmarks, history and everything else the browser can do.
+
+app A_MOVE
+about|Shows how far copying, moving or deleting is.
+1|Stops here. What was half copied is removed again.
+2|Closes this window. The work is finished.
+~1|How much is done, and how long the rest will take.

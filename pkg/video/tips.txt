@@ -1,0 +1,7 @@
+about|Plays films from your folders.
+1|Play or pause|Starts the film, or pauses it. (Space)
+2|The film. Press to pause or go on.
+3|Goes back to the list of films.
+10|Where you are in the film. Drag to another place.
+11|How loud the film is.
+100-199|Plays this film.

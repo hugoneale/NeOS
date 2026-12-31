@@ -659,6 +659,7 @@ fn hive_home win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   pn_status(bx, yy, bw, hu)
+  tip_page(1)
   ; the one switch: every agent on or off (docs/RULES.md, rule 5). It says in words which way it stands
   if have != 0
     toggle(4, bx + bw - 46, yy, 1 - off)
@@ -695,6 +696,7 @@ fn hive_home win:i64 x:i64 y:i64 w:i64 h:i64
     end
     yy += 26
     d = 0
+    tip_area(1, bx, yy - 26, bw, foot - yy + 20)
     if have != 0
       d = hive_record(bx, yy, bw, foot - 6)
     end
@@ -718,6 +720,7 @@ fn hive_all win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_BTN, bx + 54, yy + 8, AT_HV_ALLT, ink)
   yy += 52
   foot = y + h - 44
+  tip_area(1, bx, yy, bw, foot - yy)
   d = hive_record(bx, yy, bw, foot - 8)
   if d == 0
     dk(F_SMALL, bx, yy, AT_HV_NONE, mut)
@@ -784,6 +787,7 @@ fn hive_may i:i64 bx:i64 yy:i64 bw:i64
   dk(F_TINY, bx, yy, AT_HV_MAY, mut)
   yy += 24
   lifted(bx, yy, bw, 176, 12)
+  tip_area(2, bx, yy - 24, bw, 200)
   for k 0 3
     ly = yy + 12 + k * 54
     hu = PU_GREEN
@@ -925,6 +929,7 @@ fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
   mut = th_muted()
   tx = x + 34
   gx = x + w - 108
+  tip_area(k + 2, x, y - 6, w, 48)
   if k == 0
     ic(45, x, y + 4, 24, hue_deep(PU_GREEN))
     pb_new()
@@ -996,7 +1001,9 @@ fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
 endfn
 
 ; a name on the left, what pb_ holds on the right
+; (its own words, for whoever rests on it: ~@AT_... in tips/panels.txt)
 fn res_fact x:i64 y:i64 w:i64 k:i64
+  tip_area(k % 400, x, y - 4, w, 28)
   dk(F_SMALL, x, y, k, th_muted())
   pb_right(F_SMALL, x + w, y, th_ink())
 endfn
@@ -1019,6 +1026,7 @@ fn res_full x:i64 y:i64 w:i64 k:i64
     c = 4
   end
   pn_card(x, y, w, 140, hu)
+  tip_area(1, x, y, w, 140)
   dk(F_TINY, x + 14, y + 10, AT_PN_MINUTE, th_muted())
   pn_curve(x + 12, y + 34, ((w - 24) << 16) | 96, c, mx, hu)
   fy = y + 156
@@ -1206,6 +1214,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
     pb_mib(sys_get(SYS_RAM))
   end
   pn_status(bx, yy, bw, hu)
+  tip_area(6, bx, yy, bw, 46)
   yy += 58
   pn_tabs(10, bx, yy, (5 << 32) | bw, AT_PN_T0, tab)
   yy += 50
@@ -1425,6 +1434,7 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_TINY, bx, yy + 24, AT_PN_RFX_D, mut)
   yy += 54
   pn_card(bx, yy, bw, 74, PU_VIOLET)
+  tip_area(1, bx, yy, bw, 74)
   dk(F_TINY, bx + 14, yy + 10, AT_PN_SEES, mut)
   dk(F_ROWT, bx + 14, yy + 34, AT_PN_W0 + clamp(rfx_get(0), 0, 2), ink)
   if rfx_get(1) != 0
@@ -1435,6 +1445,7 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   yy += 86
   ; how far the last forecast was off: the measure of how well it knows this computer
   pn_card(bx, yy, bw, 66, PU_BLUE)
+  tip_area(2, bx, yy, bw, 66)
   dk(F_SMALL, bx + 14, yy + 12, AT_PN_OFF, ink)
   e = rfx_get(2) * 1000 / 65536
   pb_new()
@@ -2584,6 +2595,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
     pb_k(AT_PN_MEMORY)
   end
   pb_at(F_TINY, bx + 64, yy + 64, fit(bw - 80, mut))
+  tip_area(1, bx, yy, bw, 110)
   yy += 124
   dk(F_BTN, bx, yy, AT_PN_OTHERS, ink)
   yy += 32
