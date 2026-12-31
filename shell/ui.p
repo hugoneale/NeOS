@@ -712,9 +712,10 @@ fn shell_draw fb:buf
     call draw_login
   end
   if eq st ST_DESK
+    call tl_desk
     call draw_windows fb
     call draw_preview fb
-    ; while the app drawer is open the windows behind it step back
+    ; while Start is open the windows behind it step back
     sa = call mo_px mo.st_a
     if gt sa 7
       sa = shr sa 3
@@ -727,54 +728,10 @@ fn shell_draw fb:buf
       call veil 0 y0 W h0 0 ca
     end
     call desk_trial
+    ; Start is the bottom bar grown tall: it is drawn with the bars (shell/desk.p)
+    call start_anim
     call fl_bars
     call ov_draw
-    ; the start menu rises in and sinks away on its own clock
-    s = call gget G_START
-    now = call mo_clock
-    tg = call mo_target mo.st_a
-    if ne s 0
-      if lt tg 16711680
-        call anim_start_show now
-      end
-    else
-      if gt tg 0
-        call anim_start_hide now
-      end
-    end
-    sa = call mo_px mo.st_a
-    if gt sa 0
-      px0 = call sp_x
-      py0 = call sp_y
-      bx = sub px0 60
-      by = sub py0 60
-      bw = call sp_w
-      bh = call sp_h
-      bw = add bw 120
-      bh = add bh 140
-      bx = call clamp bx 0 W
-      by = call clamp by 0 H
-      x1 = add bx bw
-      y1 = add by bh
-      x1 = call clamp x1 0 W
-      y1 = call clamp y1 0 H
-      bw = sub x1 bx
-      bh = sub y1 by
-      if lt sa 255
-        call snap_rect bx by bw bh
-      end
-      ; a drawer on its way out is only a picture: it takes no presses and no focus
-      nh = call ux_mark
-      call draw_start fb
-      if eq s 0
-        call ux_forget nh
-      end
-      if lt sa 255
-        ab = shr sa 7
-        ab = add sa ab
-        call blend_rect bx by bw bh ab
-      end
-    end
   end
   if eq st ST_DESK
     call draw_menu fb

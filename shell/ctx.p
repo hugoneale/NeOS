@@ -152,6 +152,8 @@ fn ctx_desktop
   ctx_deed(AT_CX_TASKV, 95, CK_DO, 1)
   ctx_deed(AT_CX_NEWDESK, 22, CK_DO, 2)
   ctx_sep()
+  ctx_deed(AT_TL_DESK, 5, CK_DO, 20)
+  ctx_deed(AT_TL_HIDE + ss_get(S_NOTILES), 22, CK_DO, 21)
   ctx_deed(AT_CX_LOOK, 47, CK_SET, 1)
   ctx_deed(AT_CX_SCREEN, 27, CK_SET, 0)
 endfn
@@ -586,6 +588,12 @@ fn ctx_do i:i64 w:i64
   end
   if i == 14
     wm_tile()
+  end
+  if i == 20
+    tl_edit_set(2)
+  end
+  if i == 21
+    set_flip(S_NOTILES)
   end
   if i == 15
     ov_set(11, ov(11) ^ 1)
