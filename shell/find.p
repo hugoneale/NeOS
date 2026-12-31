@@ -1149,8 +1149,8 @@ fn ds_ask
   for i 0 n
     t[i] = q[i]
   end
-  launch(A_VEGA)
-  id = gget(G_FOCUS)
+  ; no room for one more window: what was typed goes nowhere, not into the window in front
+  id = launch(A_VEGA)
   if id == 0
     ret
   end
