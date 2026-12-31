@@ -203,6 +203,11 @@ fn vio_recv -> i64 !hw
   seen = ld64 io 6
   sn = and seen 0xffff
   if eq u sn
+    o = call nic_owed
+    if ne o 0
+      p = add base 16
+      outw p 0
+    end
     ret 0
   end
   m = sub n0 1
@@ -246,7 +251,11 @@ fn vio_recv -> i64 !hw
   seen = add seen 1
   st64 io 6 seen
   fence
-  p = add base 16
-  outw p 0
+  ; the buffer is back in the ring; the adapter is told now or with the next ones (nic_giveback), at most 8 of its 32 later
+  g = call nic_giveback
+  if ne g 0
+    p = add base 16
+    outw p 0
+  end
   ret r
 endfn

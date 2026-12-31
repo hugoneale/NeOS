@@ -189,6 +189,20 @@ T_S8_NODEV|a program without a device grant is refused every device call
 T_S8_BUSY|a second driver cannot take a claimed device, and a port it was not given ends it
 T_S8_STILL|service still answering
 S8_BACK|  back after ticks: 
+T_S13_START|smart: the network driver starts with a new record and its written setting
+T_S13_LEARN|smart: it tried other settings by itself while frames came in
+T_S13_LIMIT|smart: the setting in use is inside its limits
+T_S13_NOLEVEL|smart: a level or a knob that does not exist is not taken
+T_S13_UNDONE|smart: a setting that stops the adapter is undone
+T_S13_AGAIN|smart: the undone setting is refused from then on
+T_S13_DIED|smart: the driver ended in a trial, and the next start undid and refused it
+T_S13_KEPT|smart: what was learned is still there after the restart
+T_S13_NET|smart: the network works
+S13_GO|smarttest: send frames
+S13_OFFER|smarttest: cut the link for level 
+S13_KILL|smarttest: ending the driver in the trial of level 
+S13_TRIALS|smarttest: trials 
+S13_LEVEL|  level in use 
 S8_COUNT|  counted meanwhile: 
 M9_ADD|module package 
 M9_SCAN|modules started for this machine: 
