@@ -17,13 +17,12 @@ const USD_ITEMS 13
 const USD_TOTAL 14
 const USD_DONE 15
 const USD_FILE 16     ; the file being written, 0 none
-const USD_WAIT 17     ; bytes of the piece that is on its way
+const USD_WAIT 17     ; bytes of the pieces that are on their way
 const USD_PLBA 18     ; a piece that waits for its turn: where it is, and
-const USD_PLEN 19     ; how long
+const USD_PLEN 19     ; how long; -1 when the file has no more
 const USD_INTO 20     ; the folder everything goes to
 const USD_DEEP 21     ; folders below the stick's top
 const USD_OWN 22      ; the user has chosen where to
-const USD_LOOKT 23    ; when the drives were last looked at
 const USD_SHORT 24    ; the folder could not be read to its end, or holds more than is listed
 const USD_VIS 25      ; rows that fit
 const USD_FILES 26    ; files among the items
@@ -610,6 +609,8 @@ fn usd_undo win:i64
   as_set(win, USD_FILE, 0)
   as_set(win, USD_WAIT, 0)
   as_set(win, USD_PLEN, 0)
+  t = static USD_IO
+  t.u64[3] = 0
 endfn
 
 ; KiB the home folder can still take
@@ -792,27 +793,27 @@ fn usd_item_bad win:i64
   end
 endfn
 
-; one step of the copy: 1 go on at once, 0 the desktop is at work, or the copy is over
-fn usd_step win:i64 -> i64
+; the pieces that were on their way have ended, as r says. 1 go on, 0 the copy is over
+fn usd_landed win:i64 r:i64 -> i64
   wt = as_get(win, USD_WAIT)
-  if wt > 0
-    r = stick_state()
-    if r == 0 - 1
-      ret 0
-    end
-    as_set(win, USD_WAIT, 0)
-    if r == 0
-      as_set(win, USD_DONE, as_get(win, USD_DONE) + wt)
-      ret 1
-    end
-    if r == 1
-      usd_item_bad(win)
-      ret 1
-    end
-    usd_undo(win)
-    usd_over(win, 4)
-    ret 0
+  as_set(win, USD_WAIT, 0)
+  if r == 0
+    as_set(win, USD_DONE, as_get(win, USD_DONE) + wt)
+    ret 1
   end
+  if r == 1
+    usd_item_bad(win)
+    ret 1
+  end
+  usd_undo(win)
+  usd_over(win, 4)
+  ret 0
+endfn
+
+; one step of the copy: 1 go on at once, 0 the desktop is at work, or the copy is over. Pieces are asked for until the desktop has
+; enough of them; when they are written it is asked for more
+fn usd_step win:i64 -> i64
+  t = static USD_IO
   f = as_get(win, USD_FILE)
   if f == 0
     p = as_get(win, USD_PTR)
@@ -827,29 +828,51 @@ fn usd_step win:i64 -> i64
   n = as_get(win, USD_PLEN)
   if n == 0
     n = usd_f_piece(1)
-    if n == 0
-      as_set(win, USD_FILE, 0)
-      as_set(win, USD_OK, as_get(win, USD_OK) + 1)
-      ret 1
-    end
     if n < 0
+      usd_settle()
       usd_item_bad(win)
       ret 1
+    end
+    if n == 0
+      n = 0 - 1
     end
     a = static USD_AT
     as_set(win, USD_PLBA, a.u64[0])
     as_set(win, USD_PLEN, n)
   end
-  r = stick_copy(as_get(win, USD_DRV), as_get(win, USD_PLBA), n, f)
-  if r == 0
-    as_set(win, USD_WAIT, n)
-    as_set(win, USD_PLEN, 0)
-    ret 1
+  ; pieces asked for before a part of the cluster table was read have ended by now
+  if t.u64[3] == 2
+    ret usd_landed(win, usd_ended())
   end
-  if r == 1
-    ret 0
+  if n > 0
+    r = stick_copy(as_get(win, USD_DRV), as_get(win, USD_PLBA), n, f)
+    if r == 0
+      t.u64[3] = 1
+      as_set(win, USD_WAIT, as_get(win, USD_WAIT) + n)
+      as_set(win, USD_PLEN, 0)
+      ret 1
+    end
+    if r == 2
+      usd_settle()
+      usd_item_bad(win)
+      ret 1
+    end
+    if as_get(win, USD_WAIT) == 0
+      ; the desktop is busy with something else, or an older failure was never heard of: it is now
+      r = stick_state()
+      ret 0
+    end
   end
-  usd_item_bad(win)
+  if as_get(win, USD_WAIT) > 0
+    r = usd_ended()
+    if r < 0
+      ret 0
+    end
+    ret usd_landed(win, r)
+  end
+  as_set(win, USD_FILE, 0)
+  as_set(win, USD_PLEN, 0)
+  as_set(win, USD_OK, as_get(win, USD_OK) + 1)
   ret 1
 endfn
 
@@ -861,8 +884,8 @@ fn usd_cancel win:i64
   if ph > 3
     ret
   end
-  ; the piece on its way ends first
-  r = usd_wait()
+  ; the pieces on their way end first
+  usd_settle()
   usd_undo(win)
   usd_over(win, 2)
 endfn
@@ -878,25 +901,27 @@ fn usd_tick win:i64
     ret
   end
   if ph == 3
-    ; a few pieces, with short waits between: then the window is drawn and hears its keys
+    ; for a third of a second, or longer on a slow machine until three steps are done: then the window is drawn and hears its keys
     naps = 0
-    for k 0 60
+    did = 0
+    for k 0 500
       if as_get(win, USD_PHASE) == 3
-        if naps < 8
+        most = 30
+        if did < 3
+          most = 300
+        end
+        if naps < most
           if usd_step(win) == 0
             stick_nap()
             naps += 1
+          else
+            did += 1
           end
         end
       end
     end
     ret
   end
-  now = gget(G_TICK)
-  if now - as_get(win, USD_LOOKT) u< 15
-    ret
-  end
-  as_set(win, USD_LOOKT, now)
   usd_find(win)
 endfn
 
@@ -969,7 +994,7 @@ fn usd_draw_copy win:i64 x:i64 y:i64 w:i64 h:i64
   n = fsize(dn, b)
   s = slice b 0 n
   q = cx + dt(F_SMALL, cx, cy + 94, s, mut)
-  q += dk(F_SMALL, q, cy + 94, AT_USD_OF, mut)
+  q += dk(F_SMALL, q, cy + 94, AT_USD_OF, mut) + 5
   n = fsize(tot, b)
   s = slice b 0 n
   q += dt(F_SMALL, q, cy + 94, s, mut)
@@ -981,19 +1006,19 @@ fn usd_draw_note win:i64 x:i64 y:i64
   why = as_get(win, USD_NOTE)
   col = th_ink()
   q = x
-  q += dk(F_SMALL, q, y, AT_USD_N1 + why - 1, col)
+  q += dk(F_SMALL, q, y, AT_USD_N1 + why - 1, col) + 5
   if why == 4
     ret
   end
-  q += usd_say(q, y, as_get(win, USD_OK), AT_USD_COPIED, col)
+  q += usd_say(q, y, as_get(win, USD_OK), AT_USD_COPIED, col) + 5
   if as_get(win, USD_HAD) > 0
-    q += usd_say(q, y, as_get(win, USD_HAD), AT_USD_HADM, col)
+    q += usd_say(q, y, as_get(win, USD_HAD), AT_USD_HADM, col) + 5
   end
   if as_get(win, USD_BAD) > 0
-    q += usd_say(q, y, as_get(win, USD_BAD), AT_USD_BADM, col)
+    q += usd_say(q, y, as_get(win, USD_BAD), AT_USD_BADM, col) + 5
   end
   if as_get(win, USD_LEFT) > 0
-    q += usd_say(q, y, as_get(win, USD_LEFT), AT_USD_LEFTM, col)
+    q += usd_say(q, y, as_get(win, USD_LEFT), AT_USD_LEFTM, col) + 5
   end
 endfn
 
@@ -1059,7 +1084,7 @@ fn usd_draw win:i64 x:i64 y:i64 w:i64 h:i64
   for d from deep
     n = p.u64[d * 8 + 3]
     if q < right - 60
-      q += dk(F_BODY, q, top + 8, AT_USD_SLASH, mut)
+      q += dk(F_BODY, q, top + 8, AT_USD_SLASH, mut) + 8
       po = d * 64 + 32
       s = slice p po n
       q += dtf(F_BODY, q, top + 8, s, fit(imax(right - 20 - q, 10), ink))

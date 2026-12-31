@@ -8,13 +8,22 @@
 ;
 ; Reading waits for the drive, up to half a minute when a stick is pulled out in the middle: a thread does it, never the desktop.
 ;   STKS: 0 how it stands (0 nothing to do, 1 the thread is to read, 2 it has read, 3 sectors wait for the app), 1 the drive (its number in
-;         kernel/usbcli.p), 2 the first sector, 3 how many, 4 what for (0 the app looks at them, 1 a file, 2 what kind of drive it
-;         is), 5 what the thread's read gave, 6 the program that asked, 7 the file, 8 bytes still to come, 9 how the last one ended
-;         (0 well, 1 the drive could not be read, 2 no room for the file, 3 the file is gone), 10 the thread runs, 11 rounds
+;         kernel/usbcli.p), 2 how many runs the thread is to read now (STKR), 3 how many sectors they are, 4 what for (0 the app
+;         looks at them, 1 a file, 2 what kind of drive it is), 5 what the thread's read gave, 6 the program that asked, 7 the file,
+;         8 bytes of the file in what is being read, 9 how the last one ended (0 well, 1 the drive could not be read, 2 no room for
+;         the file, 3 the file is gone), 10 the thread runs, 11 1 when the app has not yet heard that a copy failed, 12 runs that
+;         wait (STKQ), 13 the first of them, 14 the bytes they are
+;   STKQ: runs of the file that wait for their turn, 2 words each: the first sector (-1 zeros), bytes. A file that lies in many small
+;         pieces on the stick is read many pieces at once, or each would cost a round of the desktop
+;   STKR: the runs the thread reads one behind the other into STKB, 2 words each: the first sector (-1 zeros), sectors
 ;   STKD: for each drive 4 words: 0 it was there in the last round, 1 how often it came (a stick that was away may have been changed),
 ;         2 its kind (0 not known yet, 1 an ordinary one, 2 a start-up disc)
 const STK_SECT 256
+const STK_RUNS 64
+const STK_AHEAD 1048576
 static STKS 128
+static STKQ 1024
+static STKR 1024
 static STKD 256
 static STKB 131072
 
@@ -54,15 +63,45 @@ fn stick_here i:i64 -> i64
   ret 1
 endfn
 
-fn stick_thread arg:i64 !hw
+; the runs of STKR into STKB: 0, or what the drive answered
+fn stick_read !hw -> i64
   s = static STKS
   b = static STKB
+  t = static STKR
+  i = s.u64[1]
+  ; a stick that is pulled out is not waited for longer than its driver does
+  ucd_set(i, 7, ucd_get(i, 7) | 2)
+  at = 0
+  cnt = s.u64[2]
+  for k 0 cnt
+    lba = t.u64[k * 2]
+    n = t.u64[k * 2 + 1]
+    m = n * 512
+    if at + n > STK_SECT
+      ret -22
+    end
+    o = at * 512
+    w = slice b o m
+    if lba < 0
+      for j 0 m
+        w[j] = 0
+      end
+    else
+      e = uc_rw(i, 0, lba, n, w)
+      if e != 0
+        ret e
+      end
+    end
+    at += n
+  end
+  ret 0
+endfn
+
+fn stick_thread arg:i64 !hw
+  s = static STKS
   loop
     if s.u64[0] == 1
-      i = s.u64[1]
-      ; a stick that is pulled out is not waited for longer than its driver does
-      ucd_set(i, 7, ucd_get(i, 7) | 2)
-      s.u64[5] = uc_rw(i, 0, s.u64[2], s.u64[3], b)
+      s.u64[5] = stick_read()
       s.u64[0] = 2
     end
     sched_sleep(1)
@@ -80,45 +119,80 @@ fn stick_busy -> i64
   ret 0
 endfn
 
-fn stick_start i:i64 lba:i64 n:i64 what:i64 !hw
+fn stick_go what:i64 !hw
   s = static STKS
   if s.u64[10] == 0
     e = fnaddr stick_thread
     t = call thread_create e 0 1
     s.u64[10] = 1
   end
-  s.u64[1] = i
-  s.u64[2] = lba
-  s.u64[3] = n
   s.u64[4] = what
   s.u64[0] = 1
 endfn
 
-; the next sectors of a run that goes to a file
+; one run, not for a file
+fn stick_start i:i64 lba:i64 n:i64 what:i64 !hw
+  s = static STKS
+  t = static STKR
+  t.u64[0] = lba
+  t.u64[1] = n
+  s.u64[1] = i
+  s.u64[2] = 1
+  s.u64[3] = n
+  stick_go(what)
+endfn
+
+; as many of the runs that wait as there is room for. One that ends inside a sector is the last of its round: what follows it in the
+; file starts at the next byte, not at the next sector
 fn stick_more !hw
   s = static STKS
-  left = s.u64[8]
-  if s.u64[2] < 0
-    ; zeros: nothing to read
-    b = static STKB
-    for k 0 16384
-      b.u64[k] = 0
+  q = static STKQ
+  t = static STKR
+  sect = 0
+  bytes = 0
+  runs = 0
+  while s.u64[12] > 0
+    if sect >= STK_SECT
+      break
     end
-    s.u64[4] = 1
-    s.u64[5] = 0
-    s.u64[0] = 2
-    ret
+    h = s.u64[13] * 2
+    lba = q.u64[h]
+    left = q.u64[h + 1]
+    n = imin((left + 511) >> 9, STK_SECT - sect)
+    m = imin(n * 512, left)
+    t.u64[runs * 2] = lba
+    t.u64[runs * 2 + 1] = n
+    runs += 1
+    sect += n
+    bytes += m
+    s.u64[14] = s.u64[14] - m
+    if m == left
+      s.u64[13] = (s.u64[13] + 1) % STK_RUNS
+      s.u64[12] = s.u64[12] - 1
+    else
+      q.u64[h + 1] = left - m
+      if lba >= 0
+        q.u64[h] = lba + n
+      end
+    end
+    if (m & 511) != 0
+      break
+    end
   end
-  n = (left + 511) >> 9
-  if n > STK_SECT
-    n = STK_SECT
-  end
-  stick_start(s.u64[1], s.u64[2], n, 1)
+  s.u64[2] = runs
+  s.u64[3] = sect
+  s.u64[8] = bytes
+  stick_go(1)
 endfn
 
 fn stick_end r:i64
   s = static STKS
   s.u64[9] = r
+  s.u64[12] = 0
+  s.u64[14] = 0
+  if r != 0
+    s.u64[11] = 1
+  end
   s.u64[0] = 0
 endfn
 
@@ -136,9 +210,6 @@ fn stick_save !hw
     ret
   end
   n = s.u64[8]
-  if n > STK_SECT * 512
-    n = STK_SECT * 512
-  end
   put = 0
   while put < n
     m = imin(n - put, 4096)
@@ -149,16 +220,19 @@ fn stick_save !hw
     end
     put += m
   end
-  left = s.u64[8] - n
-  s.u64[8] = left
-  if s.u64[2] >= 0
-    s.u64[2] = s.u64[2] + STK_SECT
-  end
-  if left == 0
+  if s.u64[12] == 0
     stick_end(0)
     ret
   end
   stick_more()
+endfn
+
+; for the tests, on the debug console: U and a digit (0 a drive is gone, 1 an ordinary stick is there, 2 a start-up disc, 3 to 6 a piece
+; of a file ended, with STKS 9)
+fn stick_mark d:i64 !hw
+  outb 0xe9 85
+  c = d + 48
+  outb 0xe9 c
 endfn
 
 ; every round of the desktop
@@ -175,12 +249,33 @@ fn stick_tick !hw
       if now != 0
         t.u64[i * 4 + 1] = t.u64[i * 4 + 1] + 1
         t.u64[i * 4 + 2] = 0
+      else
+        stick_mark(0)
       end
     end
   end
   if s.u64[0] == 2
     if s.u64[4] == 1
-      stick_save()
+      ; a piece, and those after it as long as the drive has them ready within two hundredths of a second
+      t0 = ticks_now()
+      loop
+        stick_save()
+        while s.u64[0] == 1
+          if ticks_now() - t0 > 2
+            break
+          end
+          sched_sleep(1)
+        end
+        if s.u64[0] != 2
+          break
+        end
+        if ticks_now() - t0 > 2
+          break
+        end
+      end
+      if s.u64[0] == 0
+        stick_mark(3 + s.u64[9])
+      end
       ret
     end
     if s.u64[4] == 0
@@ -201,6 +296,7 @@ fn stick_tick !hw
       end
     end
     t.u64[s.u64[1] * 4 + 2] = k
+    stick_mark(k)
     s.u64[0] = 0
     ret
   end
@@ -277,16 +373,18 @@ fn ud_stick_ask pid:i64 i:i64 lba:i64 n:i64 -> i64 !hw
   end
   s.u64[6] = pid
   s.u64[9] = 1
+  s.u64[11] = 0
   stick_start(i, lba, n, 0)
   ret 0
 endfn
 
-; how it stands: -1 at work, otherwise how the last one ended (STKS 9)
+; how it stands: -1 at work, otherwise how all that was asked for since the last answer ended (STKS 9)
 fn ud_stick_state -> i64
   s = static STKS
   if stick_busy() != 0
     ret -1
   end
+  s.u64[11] = 0
   ret s.u64[9]
 endfn
 
@@ -311,14 +409,12 @@ fn ud_stick_take pid:i64 off:i64 o:buf -> i64
   ret n
 endfn
 
-; add bytes of drive i, from sector lba on, to the end of file ino (lba -1: that many zeros). 0 it is being done, 1 not now, 2 no
+; add bytes of drive i, from sector lba on, to the end of file ino (lba -1: that many zeros), behind what was asked for before. 0 it is
+; taken on, 1 not now (enough waits already, or an earlier piece failed: ask stick_state), 2 no
 fn ud_stick_copy pid:i64 i:i64 lba:i64 bytes:i64 ino:i64 -> i64 !hw
   s = static STKS
   if (uv_get(pid, UV_MAY) & 4) == 0
     ret 2
-  end
-  if stick_busy() != 0
-    ret 1
   end
   if bytes < 1
     ret 2
@@ -334,12 +430,50 @@ fn ud_stick_copy pid:i64 i:i64 lba:i64 bytes:i64 ino:i64 -> i64 !hw
       ret 2
     end
   end
-  s.u64[1] = i
-  s.u64[2] = lba
-  s.u64[6] = pid
-  s.u64[7] = ino
-  s.u64[8] = bytes
-  s.u64[9] = 0
-  stick_more()
+  busy = stick_busy()
+  if busy != 0
+    ; only behind a copy of the same program to the same file from the same drive
+    if s.u64[4] != 1
+      ret 1
+    end
+    if s.u64[6] != pid
+      ret 1
+    end
+    if s.u64[7] != ino
+      ret 1
+    end
+    if s.u64[1] != i
+      ret 1
+    end
+    if s.u64[12] >= STK_RUNS
+      ret 1
+    end
+    if s.u64[14] + bytes > STK_AHEAD
+      ret 1
+    end
+  else
+    if s.u64[11] != 0
+      if s.u64[6] == pid
+        ret 1
+      end
+    end
+    s.u64[1] = i
+    s.u64[6] = pid
+    s.u64[7] = ino
+    s.u64[9] = 0
+    s.u64[11] = 0
+    s.u64[12] = 0
+    s.u64[13] = 0
+    s.u64[14] = 0
+  end
+  q = static STKQ
+  e = (s.u64[13] + s.u64[12]) % STK_RUNS * 2
+  q.u64[e] = lba
+  q.u64[e + 1] = bytes
+  s.u64[12] = s.u64[12] + 1
+  s.u64[14] = s.u64[14] + bytes
+  if busy == 0
+    stick_more()
+  end
   ret 0
 endfn

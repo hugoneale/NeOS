@@ -11,7 +11,7 @@ USD_E3|It reads FAT32 and exFAT, which most sticks use. This one has another for
 USD_E4|This is a start-up stick
 USD_E5|It starts or installs a system and holds no files to copy.
 USD_STICK|USB stick
-USD_SLASH|  /  
+USD_SLASH|  /
 USD_ALL|Choose all
 USD_OTHER|Other stick
 USD_COPY|Copy
@@ -20,7 +20,7 @@ USD_CANCEL|Stop
 USD_LOOKING|Looking what is there
 USD_FOUND| files found
 USD_COPYING|Copying
-USD_OF| of 
+USD_OF| of
 USD_COPIED| copied.
 USD_HADM| already there.
 USD_BADM| could not be read.
@@ -29,7 +29,7 @@ USD_CHOSEN| chosen. Copy to:
 USD_HINT|Choose files or folders, then where they go. The stick itself is never changed.
 USD_HINT1|This folder holds more than NeOS can list: the rest is not shown.
 USD_HINT2|Part of this folder could not be read: what was found is shown.
-USD_N1|Done. 
-USD_N2|Stopped. 
-USD_N3|The stick was pulled out. 
+USD_N1|Done.
+USD_N2|Stopped.
+USD_N3|The stick was pulled out.
 USD_N4|There is no room for that in your home folder. Nothing more was copied.

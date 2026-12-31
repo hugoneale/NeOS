@@ -167,6 +167,11 @@ nothing else stops.
 | 79 | `d_app_names(o)` | none |
 | 80 | `d_wins(o)` | system |
 | 81 | `d_app_part(i<NAPPS, o)` | none |
+| 82 | `stick_get(i<8, i<3)` | read a USB stick |
+| 83 | `stick_ask(i<8, i, i)` | read a USB stick |
+| 84 | `stick_state()` | read a USB stick |
+| 85 | `stick_take(i<131072, o)` | read a USB stick |
+| 86 | `stick_copy(i<8, i, i, n)` | read a USB stick |
 
 ## Messages between programs
 

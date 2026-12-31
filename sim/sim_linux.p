@@ -718,6 +718,8 @@ endfn
 fn stick_state -> i64
   v = static SIMSV
   r = ld64 v 5
+  st64 v 5 0
+  st64 v 6 0
   ret r
 endfn
 
@@ -728,12 +730,22 @@ fn stick_take off:i64 o:buf -> i64
   at = shl lba 9
   at = add at off
   n = len o
+  h = ld64 v 4
+  h = shl h 9
+  h = sub h off
+  if ugt n h
+    n = h
+  end
   for k 0 n
     j = add at k
     c = ld8 m j
     st8 o k c
   end
-  ret n
+  ; as the desktop does: it says what it had, up to 4032, which can be more than there was room for
+  if ugt h 4032
+    h = 4032
+  end
+  ret h
 endfn
 
 fn stick_copy i:i64 lba:i64 bytes:i64 ino:i64 -> i64
@@ -743,7 +755,17 @@ fn stick_copy i:i64 lba:i64 bytes:i64 ino:i64 -> i64
   if eq h 0
     ret 2
   end
-  st64 v 5 0
+  ; as the desktop: no more than a megabyte before stick_state is asked, and nothing behind a piece that failed
+  w = ld64 v 6
+  w = add w bytes
+  if ugt w 1048576
+    ret 1
+  end
+  r = ld64 v 5
+  if ne r 0
+    ret 1
+  end
+  st64 v 6 w
   at = shl lba 9
   if lt lba 0
     ; zeros: the end of the image is never written, so its last megabyte serves
