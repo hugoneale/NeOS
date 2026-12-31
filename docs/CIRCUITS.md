@@ -169,6 +169,7 @@ one request answered, Deny, a forged certificate, a restart, every frame on the 
 * With the network service left down the desktop answers slowly (several seconds a key). That was there before and is not
   repaired here; the repair circuit brings the service back.
 * The usage log and the ledger are read in the Terminal. Settings has no page for them yet.
-* The kernel image is 4,684,660 bytes of the 5,238,784 its layout allows.
+* With the bridge the image needs the P-Type that allows 15 MB of code (P-Type PR 17): it is 4,971,177 bytes there, and with the P-Type
+  before that it is over the 5,238,784 its layout allowed.
 * No language model was available for these tests: every `say` step was passed over. The path that hands a report to the model
   and takes its words is built and has run in the harness with a fixed text only.
