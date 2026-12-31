@@ -57,6 +57,7 @@ CONT|Continue
 LOGIN_T|Welcome back
 LOGIN_BAD|Wrong password, try again
 SEARCH|Search apps, files and the web
+SUPER|Super
 PINNED|Favourites
 RESULTS|Results
 WEBQ|Search the web for
@@ -178,8 +179,6 @@ SECS|seconds
 OPEN|Open apps
 END|End
 NOTHING|Nothing is open.
-LOAD|Load
-MEM|Mem
 W_MARBLE|This theme is light only.
 W_DRIVE|This works when NeOS runs from its own drive.
 W_UNDO|There is no theme change to undo.

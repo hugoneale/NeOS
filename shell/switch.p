@@ -718,8 +718,7 @@ fn pv_w a:i64 -> i64
   ret n * 228 + 20
 endfn
 fn pv_x a:i64 -> i64
-  ix = dock_mx() + 13 + (a - 1) * 55
-  ret clamp(ix + 19 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
+  ret clamp(dock_tx(a) + DCKT / 2 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
 endfn
 const PVH 208
 fn pv_hover x:i64 y:i64
@@ -738,7 +737,7 @@ fn pv_hover x:i64 y:i64
     k = ux_key(x, y)
     b = k - UX_DOCK
     if b >= 1
-      if b <= PINS
+      if b < 30
         if b != a
           keep = 0
           if pv_count(b) != 0
@@ -768,7 +767,7 @@ fn pv_hover x:i64 y:i64
     b = 0
   end
   if b >= 1
-    if b <= PINS
+    if b < 30
       if gget(G_START) + gget(G_MENU) + gget(G_DRAG) == 0
         if pv_count(b) != 0
           t = 0 - b

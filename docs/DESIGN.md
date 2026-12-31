@@ -79,7 +79,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr |  top bar, 48
+| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr  day time |  top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -88,14 +88,15 @@ quiet and easy to read, with soft pastels that say what a thing is for.
       |         |                   |                          |                     |
       +-----------------------------+                          | [Action] [Action]   |
                                                                +---------------------+
-        +----------------------------------------------------------------------+
-        | [f][w][t][s][e][v] | :::      ( Search apps, files and the web )   sig gear load 9:52 |  dock, 58
-        +----------------------------------------------------------------------+
+                 +------------------------------------------------------------+
+                 | :::  ( Search   Super )  | [f][w][t][e][v] | [n][c] | tv |  dock, 60, in the middle
+                 +------------------------------------------------------------+
 ```
 
-- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
+- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account, power, and at the end the day and the time. The clock's room does not change with the time; the day is left out below 1500 px. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
-- An open app has a short bar under its tile in the dock, in the bar's ink; the one in front has a long bar.
+- The dock is as wide as what is in it: every app, the search line, five pinned apps, the open apps that are not pinned (in the order they were opened, after a hairline) and Task View. Panels at a side of the screen are not listed.
+- An open app has a short bar under its tile, in the bar's ink; the one in front stands on a light field and has a long bar in the accent (in the bar's ink where the bar is dark).
 - The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
   Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
@@ -106,10 +107,11 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | control | places | what it does |
 |---|---|---|
 | Network | Wi-Fi in the top bar, the first card of Quick settings | the same state; both open Settings on its Network page |
-| Settings | pinned tile and gear in the dock | both open Settings |
+| Settings | the menu of the NeOS mark; the drawer; Quick settings | all open Settings |
+| The clock | the right end of the top bar | opens Calendar; its right-click menu leads to the time settings |
 | Lock, restart, power off | power button in the top bar; Quick Actions in the drawer; Lock and Power in Quick settings | the same actions; Power in Quick settings only opens the menu of the top bar |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
-| Load, memory, tasks | load graph in the dock; System Monitor in the drawer; the computer's line in Quick settings | all open System Monitor |
+| Load, memory, tasks | System Monitor in the drawer; the computer's line in Quick settings; the dock's right-click menu | all open System Monitor |
 | Messages | the bell in the top bar; under Quick settings while that stands at a side | one list (below) |
 | The full process list | Task Manager, also from that panel | |
 | Agents | Hive button in the top bar; Hive in the drawer; the Agents card of Quick settings | all open the Hive panel |

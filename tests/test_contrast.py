@@ -11,11 +11,11 @@ os.chdir(ROOT)
 exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 
 FLOOR = 4.5
-BARS = {'app name': (76, 18, 113, 40), 'Hive': (1583, 23, 1618, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
-        'clock': (1727, 1033, 1804, 1053)}
+BARS = {'app name': (76, 18, 113, 40), 'Hive': (1403, 23, 1438, 45), 'search hint': (731, 1031, 785, 1051), 'day': (1718, 24, 1810, 44),
+        'clock': (1822, 24, 1882, 44)}
 SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
-    'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1140, 544, 1180, 564),
+    'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1230, 529, 1274, 549),
                              'column head': (426, 216, 470, 234), 'file name': (426, 302, 512, 322), 'kind': (1073, 407, 1120, 424), 'drive': (174, 747, 240, 767)}),
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
     'settings: look': (then(app('sett'), 276, 220), {'theme name': (436, 378, 528, 398), 'label': (441, 454, 540, 474), 'description': (441, 530, 690, 548), 'end': (892, 582, 946, 600), 'say it': (481, 722, 750, 742), 'button': (1052, 722, 1130, 742)}),
@@ -133,7 +133,7 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
               ''.join(', %s %.1f' % x for x in low.items())))
 # what is not writing but has to be seen: 3:1 (docs/DESIGN.md, section 12). The marks of the open apps in the dock and the line
 # icons of the places in Files, in every theme and in Soda Fluid's dark mode too; a closed app has no mark
-PARTS = {'mark of an open app': (120, 1061, 138, 1067), 'mark of the app in front': (224, 1061, 254, 1067),
+PARTS = {'mark of an open app': (974, 1059, 996, 1068), 'mark of the app in front': (1078, 1059, 1108, 1068),
          'home': (176, 190, 202, 213), 'documents': (176, 228, 202, 251), 'pictures': (176, 266, 202, 289), 'desktop': (176, 304, 202, 327),
          'downloads': (176, 342, 202, 365), 'system': (176, 380, 202, 403), 'recycle bin': (176, 418, 202, 441), 'drive': (176, 504, 202, 527)}
 def parts(theme):
@@ -144,7 +144,7 @@ def parts(theme):
         for n in names:
             l = lum(np.asarray(frame.crop(PARTS[n]), dtype=np.float64)).ravel(); bg = np.median(l)
             got[n] = max((max(v, bg) + 0.05) / (min(v, bg) + 0.05) for v in np.percentile(l, (3, 97)))
-        if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((175, 1061, 193, 1067)), dtype=np.float64)))
+        if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((1028, 1059, 1050, 1068)), dtype=np.float64)))
     return theme, got, closed
 with ThreadPoolExecutor(os.cpu_count()) as pool:
     for theme, got, closed in pool.map(parts, THEMES):

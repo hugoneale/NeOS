@@ -117,21 +117,6 @@ fn res_h i:i64 -> i64
   ret 1080
 endfn
 
-; the search bar takes what the pinned apps and the system tray leave, up to the width of the app drawer
-fn sb_w -> i64
-  w = call gget G_W
-  w = sub w 1040
-  w = call clamp w 230 440
-  ret w
-endfn
-
-fn sb_x -> i64
-  w = call gget G_W
-  s = call sb_w
-  w = sub w s
-  w = shr w 1
-  ret w
-endfn
 const SP_H 532
 
 ; preferences chosen in the first-time guide and in Settings

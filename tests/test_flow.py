@@ -30,7 +30,7 @@ def run(script):
 def dist(a, b): return float(np.abs(a - b).mean())
 def at(ms): return ['R'] * (ms // 33 - 1) + ['S']                # a frame ms after the one before, every frame between drawn as a host draws it
 def click(x, y): return ['R', 'M %d %d' % (x, y), 'R', 'D %d %d' % (x, y), 'U %d %d' % (x, y)]
-POWER = click(1868, 34) + ['T'] * 12                             # the power menu of the top bar; its entries:
+POWER = click(1688, 34) + ['T'] * 12                             # the power menu of the top bar; its entries:
 LOCK, RESTART, OFF = click(1700, 96), click(1700, 130), click(1700, 164)
 
 # ---- start-up, on a machine that has an account

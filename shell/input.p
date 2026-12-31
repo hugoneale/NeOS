@@ -1250,7 +1250,7 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     if eq id UX_CLOCK
-      call settings_open 6
+      call launch A_CAL
       ret
     end
     t = sub id UX_AGENT

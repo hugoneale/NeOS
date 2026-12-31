@@ -77,11 +77,11 @@ class go:
 def cmds(state): return state.get() if isinstance(state, go) else state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
-SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 106, 280      # 106: VEGA in the bottom bar; the top bar's robot is gone
+SEARCH, CLOCK, MENU, HIVE, CTL, PANELB, TAB = 2, 26, 30, 200, 223, 106, 280      # 106: VEGA in the dock
 STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
-    'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
+    'quick settings': go([], CTL), 'system resources': go([], SEARCH, 2048 + 11), 'resources: processor': go([], SEARCH, 2048 + 11, (2, 11)),
     'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 2048 + 6), 'jepa and kernel': go([], SEARCH, 2048 + 12), 'devices': go([], SEARCH, 2048 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
     'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 2048 + 13, (2, 20)),

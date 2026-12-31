@@ -80,7 +80,7 @@ try:
     made = fill(q, 'c')
     check(last_w(q) == 5, '%d pictures are copied and do not all fit: the desktop knows files are not on the drive, and that it is full (%d)' % (made, last_w(q)))
     time.sleep(3)
-    t0 = time.time(); click(q, 1777, 35)
+    t0 = time.time(); click(q, 1597, 35)
     b = shot(q, 'full-2-bell')
     while rose(b) <= 10000 and time.time() - t0 < 30:          # one click; a busy machine draws the panel late
         time.sleep(1); b = shot(q, 'full-2-bell')
@@ -102,7 +102,7 @@ try:
     for i in range(made): cmd(q, 'rm c%d' % i, 1)
     check(wait_w(q, {0}, 180), 'the copies are deleted: everything is on the drive again (%d)' % last_w(q))
     time.sleep(3)
-    click(q, 1777, 35)
+    click(q, 1597, 35)
     e = shot(q, 'full-5-clear')
     check(rose(e) < 3000, 'and the bell\'s card is gone (%d)' % rose(e))
     q.press('esc', settle=1); click(q, 960, 500)

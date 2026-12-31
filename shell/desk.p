@@ -2,14 +2,12 @@
 ; Two floating bars, as in the Milestone 2 pictures. Every control registers a hit region (ux.p) and does
 ; something real; what cannot work yet is dimmed and says why. Compact P-Type (lowered by `p op`).
 const UX_HIVE 200
-const UX_RES 222
 const UX_CTL 223
 const UX_WCLOSE 250
 const UX_TVB 253
-const UX_SHOWD 254
 const UX_WMAX 251
 const UX_WMIN 252
-const PINS 6
+const PINS 5
 const UX_SCR 260
 const UX_KEEP 270
 const UX_PANELB 274
@@ -32,7 +30,6 @@ const UX_BELL 320
 const UX_NET 321
 const UX_BATT 322
 const UX_ACCT 323
-const UX_GEAR 324
 const UX_QACT 325
 const UX_VOL 340
 const UX_VSL 341
@@ -251,7 +248,7 @@ endfn
 
 ; what the speaker opens: the volume, silence, and the way to the Audio Mixer
 fn vol_x -> i64
-  ret gget(G_W) - BARX - 300
+  ret gget(G_W) - BARX - bar_clkw() - 300
 endfn
 fn desk_vol
   x = vol_x()
@@ -314,6 +311,66 @@ fn vol_click id:i64 x:i64 -> i64
   ret 0
 endfn
 
+; the clock at the right end: the day and the time. Its room stays the same, so that the icons beside it stand still
+fn bar_clkw -> i64
+  if bar_dated() != 0
+    ret 180
+  end
+  ret 90
+endfn
+; 1 when the day is known and there is room for it
+fn bar_dated -> i64
+  if gget(G_DAY) == 0
+    ret 0
+  end
+  if gget(G_W) < 1500
+    ret 0
+  end
+  ret 1
+endfn
+static CLD 32
+fn desk_clock
+  ink = bar_ink()
+  y = bary() + 12
+  rx = gget(G_W) - BARX - 18
+  n = clock_str()
+  t = static TBC
+  s = slice t 0 n
+  x = rx - dtw(F_BTN, s)
+  dt(F_BTN, x, y, s, ink)
+  if bar_dated() != 0
+    ; "Wed 30 Dec": the day of the week, the day, the first three letters of the month
+    day = gget(G_DAY) - 1
+    v = cal_to_ymd(day)
+    b = static CLD
+    t = static ATB
+    n = atext(AT_DY0 + cal_weekday(day))
+    for i 0 n
+      b[i] = t[i]
+    end
+    b[n] = 32
+    n += 1
+    d = v % 100
+    if d >= 10
+      b[n] = 48 + d / 10
+      n += 1
+    end
+    b[n] = 48 + d % 10
+    b[n + 1] = 32
+    n += 2
+    m = atext(AT_MON1 + v / 100 % 100 - 1)
+    for i 0 3
+      b[n + i] = t[i]
+    end
+    n += 3
+    s = slice b 0 n
+    x = x - 9 - dtw(F_BODY, s)
+    dt(F_BODY, x, y, s, mix(ink, th_card(), 40))
+  end
+  x0 = rx + 18 - bar_clkw()
+  ux_hit(UX_CLOCK, x0, bary() + 4, bar_clkw() - 6, 40)
+endfn
+
 ; the right half: the Hive, the account, VEGA, power supply, network, volume, messages, power
 fn desk_topright
   ink = bar_ink()
@@ -321,7 +378,8 @@ fn desk_topright
   W = gget(G_W)
   cy = bary() + BARH / 2
   om = gget(G_MENU)
-  r0 = W - BARX
+  desk_clock()
+  r0 = W - BARX - bar_clkw()
   mx = static MX
   mx.u64[6] = r0 - 260
   ; One row of line icons in the bar's ink, all 20 px, the size at which their strokes fill whole pixels, and 38 px apart,
@@ -487,149 +545,210 @@ fn desk_topright
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
 
-; ---------------------------------------------------------------- the bottom bar: pinned apps, search, system
-; its side margin: as in the picture on a wide screen, less on a small one
-fn dock_mx -> i64
-  ret clamp((gget(G_W) - 1240) / 7, 10, 100)
+; ---------------------------------------------------------------- the dock: every app, search, the pinned apps, the running ones
+; pinned: Files, Browser, Terminal, Editor, VEGA. Settings is in the NeOS menu, the drawer and Quick settings
+fn dock_pin i:i64 -> i64
+  if i < 3
+    ret i + 1
+  end
+  ret i + 2
 endfn
-; pinned: Files, Browser, Terminal, Settings, Editor, VEGA
-fn desk_bottom
-  fb = static FB
-  ink = bar_ink()
-  mut = th_muted()
-  W = gget(G_W)
-  H = gget(G_H)
-  y = H - TASKBAND + 3 + fl_bar_dy()
-  mx0 = dock_mx()
-  desk_bar(mx0, y, W - 2 * mx0, 58)
-  mxp = gget(G_MX)
-  myp = gget(G_MY)
-  f = gget(G_FOCUS)
+; the running apps that are not pinned, in the order in which they were opened: how many, then their numbers
+const DRUN_MAX 16
+static DRUN 24
+; where the tile of each app begins, as it was last drawn; 0 while it is not in the dock
+static DCKX 256
+const DCKP 54
+const DCKT 42
+const DCKH 60
+; 1 when the dock shows app a because it is open: a panel at a side of the screen does not count
+fn dock_runs a:i64 -> i64
   for i 0 PINS
-    a = i + 1
-    ix = mx0 + 13 + i * 55
-    id = wm_find(a)
-    app_tile(a, ix, y + 10, 38)
-    if id != 0
-      ; open: a short bar under the tile in the bar's ink; the one in front has a long one
-      if id == f
-        rrect(ix + 8, y + 51, 22, 4, pk(2, ink, 256))
-      else
-        rrect(ix + 15, y + 51, 8, 4, pk(2, ink, 170))
-      end
+    if dock_pin(i) == a
+      ret 0
     end
-    ux_hit(UX_DOCK + a, ix - 6, y + 4, 50, 50)
-    if myp >= y
-      if mxp >= ix - 6
-        if mxp < ix + 44
-          if ov(0) != OV_PEEK
-            if ov(0) != OV_MENU
-              dock_tip(ix + 19, y, app_tk(a))
-            end
-          end
+  end
+  for i 1 WMAXW
+    if wget(i, W_USED) != 0
+      if wget(i, W_APP) == a
+        if wm_docked(i) == 0
+          ret 1
         end
       end
     end
   end
-  gx = mx0 + 13 + PINS * 55
-  ; Task View: two sheets, one behind the other
-  tvx = gx + 66
-  if ov(0) == OV_TASK
-    rrect(tvx - 4, y + 9, 40, 40, pk(10, ink, 56))
+  ret 0
+endfn
+; those that were closed leave the list, new ones come at its end; how many fit is most
+fn dock_sync most:i64 -> i64
+  d = static DRUN
+  n = 0
+  m = d[0]
+  for i 0 m
+    a = d[1 + i]
+    if dock_runs(a) != 0
+      d[1 + n] = a
+      n += 1
+    end
   end
-  rrect(tvx + 8, y + 18, 20, 15, pk(3, ink, 130))
-  rrect(tvx + 3, y + 24, 20, 15, pk(3, ink, 250))
-  ux_hit(UX_TVB, tvx - 4, y + 8, 40, 42)
-  ; the last sliver of the bar shows the desktop
-  rrect(W - mx0 - 16, y + 9, 1, 40, pk(0, ink, 120))
-  ux_hit(UX_SHOWD, W - mx0 - 33, y + 9, 32, 40)
-  rrect(gx + 1, y + 11, 1, 36, pk(0, ink, 90))
-  ; every app: the same drawer as the search field
+  for a 1 NAPPS
+    if dock_runs(a) != 0
+      have = 0
+      for i 0 n
+        if d[1 + i] == a
+          have = 1
+        end
+      end
+      if have == 0
+        if n < DRUN_MAX
+          d[1 + n] = a
+          n += 1
+        end
+      end
+    end
+  end
+  d[0] = n
+  ret imin(n, most)
+endfn
+; where the tile of app a begins, from left to right
+fn dock_tx a:i64 -> i64
+  t = static DCKX
+  ret t.u64[a]
+endfn
+fn dock_rule x:i64 y:i64
+  rrect(x, y + 13, 1, 34, pk(0, bar_ink(), 56))
+endfn
+; the tile of app a at x, with the mark under it while it is open
+fn dock_app a:i64 x:i64 y:i64
+  t = static DCKX
+  t.u64[a] = x
+  ink = bar_ink()
+  id = wm_find(a)
+  front = 0
+  if id != 0
+    if id == gget(G_FOCUS)
+      front = 1
+    end
+  end
+  if front != 0
+    rrect(x - 4, y + 3, DCKT + 8, 46, pk(11, ink, 26))
+  end
+  app_tile(a, x, y + 5, DCKT)
+  if front != 0
+    ; the one in front: long and in the accent
+    rrect(x + 10, y + 51, 22, 4, pk(2, dock_mark(), 256))
+  else
+    if id != 0
+      rrect(x + 17, y + 51, 8, 4, pk(2, ink, 180))
+    end
+  end
+  ux_hit(UX_DOCK + a, x - 6, y + 3, DCKP, 54)
+  mx = gget(G_MX)
+  if gget(G_MY) < y
+    ret
+  end
+  if mx < x - 6
+    ret
+  end
+  if mx >= x - 6 + DCKP
+    ret
+  end
+  if ov(0) != OV_PEEK
+    if ov(0) != OV_MENU
+      dock_tip(x + DCKT / 2, y, app_tk(a))
+    end
+  end
+endfn
+; the accent, or the bar's own ink where the bar is dark
+fn dock_mark -> i64
+  if bar_ink() == 0xffffff
+    ret 0xffffff
+  end
+  if ss_get(S_DARK) != 0
+    ret bar_ink()
+  end
+  ret th_acc()
+endfn
+fn desk_bottom
+  ink = bar_ink()
+  W = gget(G_W)
+  y = gget(G_H) - TASKBAND + 2 + fl_bar_dy()
+  bw = clamp(W - 1030, 200, 250)
+  ; all that is always there, then the running apps with a line before them
+  wid = bw + 162 + PINS * DCKP - 12
+  n = dock_sync((W - 2 * BARX - wid - 16) / DCKP)
+  if n != 0
+    wid += 16 + n * DCKP
+  end
+  x = (W - wid) / 2
+  desk_bar(x, y, wid, DCKH)
+  t = static DCKX
+  for a 0 32
+    t.u64[a] = 0
+  end
+  ; every app: nine squares
   for i 0 9
-    rrect(gx + 22 + i % 3 * 10, y + 16 + i / 3 * 10, 6, 6, pk(3, ink, 250))
+    rrect(x + 20 + i % 3 * 9, y + 18 + i / 3 * 9, 6, 6, pk(3, ink, 250))
   end
-  ux_hit(UX_START, gx + 14, y + 8, 42, 42)
-  ; search
-  sx = sb_x()
-  bw = sb_w()
-  drawer = gget(G_START)
-  if drawer != 0
-    halo(sx, y + 9, bw, 40, (20 << 16) | 9, (170 << 24) | 0xe8f0ff)
-    grad(sx - 2, y + 7, bw + 4, 44, (22 << 16) | 256, (0xffb4bc << 24) | 0xa8cbff)
+  ux_hit(UX_START, x + 10, y + 9, 44, 42)
+  dock_search(x + 60, y + 9, bw)
+  x += 60 + bw + 14
+  dock_rule(x, y)
+  x += 15
+  for i 0 PINS
+    dock_app(dock_pin(i), x, y)
+    x += DCKP
   end
-  rrect(sx, y + 9, bw, 40, pk(20, th_card(), 236))
-  rrect(sx, y + 9, bw, 40, pk(20, th_ink(), 30))
-  ic(19, sx + 14, y + 19, 20, mut)
+  if n != 0
+    x += 1
+    dock_rule(x, y)
+    x += 15
+    d = static DRUN
+    for i 0 n
+      dock_app(d[1 + i], x, y)
+      x += DCKP
+    end
+  end
+  ; Task View: two sheets, one behind the other
+  x += 1
+  dock_rule(x, y)
+  x += 9
+  if ov(0) == OV_TASK
+    rrect(x, y + 10, 40, 40, pk(10, ink, 56))
+  end
+  ic(95, x + 10, y + 20, 20, ink)
+  ux_hit(UX_TVB, x, y + 9, 40, 42)
+endfn
+
+; the search line in the dock: the key that opens it stands at its end until something is typed
+fn dock_search x:i64 y:i64 w:i64
+  open = gget(G_START)
+  if open != 0
+    halo(x, y, w, 42, (21 << 16) | 9, (170 << 24) | 0xe8f0ff)
+    grad(x - 2, y - 2, w + 4, 46, (23 << 16) | 256, (0xffb4bc << 24) | 0xa8cbff)
+  end
+  rrect(x, y, w, 42, pk(21, mix(th_card(), th_ink(), 40), 256))
+  rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  ic(19, x + 15, y + 11, 20, th_muted())
   ql = gget(G_QLEN)
   if ql == 0
-    if drawer != 0
-      rrect(sx + 42, y + 18, 2, 22, pk(0, th_ink(), 256))
+    if open != 0
+      rrect(x + 43, y + 10, 2, 22, pk(0, th_ink(), 256))
     end
-    k = T_SEARCH
-    if utw(F_BODY, k) > bw - 60
-      ; a small screen: the short form
-      k = T_M_SEARCH
+    dk(F_BODY, x + 47, y + 9, AT_FILES_SEARCH, th_muted())
+    if open == 0
+      kw = utw(F_TINY, T_SUPER) + 16
+      rrect(x + w - kw - 12, y + 11, kw, 20, pk(6, th_ink(), 24))
+      r = utx(F_TINY, F_TINY_ASC, x + w - kw - 4, y + 13, T_SUPER, th_ink())
     end
-    r = t_body(sx + 46, y + 17, k, mut)
   else
     q = static QB
     s = slice q 0 ql
-    v = dtf(F_BODY, sx + 46, y + 17, s, fit(bw - 70, th_ink()))
-    rrect(sx + 48 + v, y + 18, 2, 22, pk(0, th_ink(), 256))
+    v = dtf(F_BODY, x + 47, y + 9, s, fit(w - 70, th_ink()))
+    rrect(x + 49 + v, y + 10, 2, 22, pk(0, th_ink(), 256))
   end
-  ux_hit(UX_SEARCH, sx, y + 9, bw, 40)
-  cur_area(sx, y + 9, bw, 40, CU_TEXT)
-  ; the clock
-  cn = clock_str()
-  b = static TBC
-  sl = slice b 0 cn
-  cwid = tbuf_w(F_ROWT, sl)
-  rx = W - mx0 - 42
-  udyn(F_ROWT, rx - cwid, y + 14 + F_ROWT_ASC, sl, ink)
-  ux_hit(UX_CLOCK, rx - cwid - 8, y + 9, cwid + 18, 40)
-  ; load and memory at a glance: the line is the processor, the wash under it the memory
-  lx = rx - 90 - 122
-  if pn_shown(A_RES) != 0
-    rrect(lx - 8, y + 5, 134, 48, pk(10, ink, 56))
-  end
-  r = utx(F_TINY, F_TINY_ASC, lx, y + 9, T_LOAD, ink)
-  mx1 = lx + 118 - utw(F_TINY, T_MEM)
-  if sys_get(SYS_OK) != 0
-    ; with their numbers, in percent
-    r = dnum(F_TINY, lx + utw(F_TINY, T_LOAD) + 5, y + 9, clamp(sys_get(SYS_LOAD), 0, 100), ink)
-    mx1 -= 20
-    r = dnum(F_TINY, lx + 102, y + 9, clamp(sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1), 0, 99), ink)
-  end
-  r = utx(F_TINY, F_TINY_ASC, mx1, y + 9, T_MEM, ink)
-  if sys_get(SYS_OK) != 0
-    mem = sys_get(SYS_RAMUSED) * 20 / imax(sys_get(SYS_RAM), 1)
-    rrect(lx, y + 50 - mem, 118, mem + 1, pk(0, ink, 60))
-  end
-  bar_curve(lx, y + 30, (118 << 16) | 20)
-  ux_hit(UX_RES, lx - 8, y + 5, 134, 48)
-  ; settings
-  gx = lx - 32
-  sh = 0
-  if wm_find(A_SET) != 0
-    sh = 1
-  end
-  if sh != 0
-    rrect(gx - 18, y + 11, 36, 36, pk(10, ink, 56))
-  end
-  ic(app_glyph(A_SET), gx - 13, y + 16, 26, ink)
-  ux_hit(UX_GEAR, gx - 20, y + 9, 40, 40)
-endfn
-
-; the processor's last minute as a white line; flat while nothing measures
-fn bar_curve x:i64 y:i64 wh:i64
-  ink = bar_ink()
-  w = wh >> 16
-  h = wh & 65535
-  if sys_get(SYS_OK) == 0
-    rrect(x, y + h - 3, w, 2, pk(1, ink, 200))
-    ret
-  end
-  pn_line(x, y, wh, 0, ink)
+  ux_hit(UX_SEARCH, x, y, w, 42)
+  cur_area(x, y, w, 42, CU_TEXT)
 endfn
 
 ; the name of a pinned app, above it
@@ -1261,10 +1380,6 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     settings_open(7)
     ret 1
   end
-  if id == UX_GEAR
-    launch(A_SET)
-    ret 1
-  end
   a = id - UX_QACT
   if a >= 0
     if a < 3
@@ -1272,10 +1387,6 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
       power_do(a)
       ret 1
     end
-  end
-  if id == UX_RES
-    pn_toggle(A_RES)
-    ret 1
   end
   a = id - UX_SCR
   if a >= 0
@@ -1330,10 +1441,6 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   end
   if id == UX_TVB
     tv_toggle()
-    ret 1
-  end
-  if id == UX_SHOWD
-    show_desktop()
     ret 1
   end
   f = gget(G_FOCUS)

@@ -14,9 +14,9 @@ Windows are handled as Windows 11 handles them. `Win` is the Super or Windows ke
 | Rest on the maximise button | Snap layouts (six on screens 1600 wide or more, four below) |
 | Right-click anything | A menu of what can be done there, see below |
 | Right-click a title bar | Restore, move, size, minimise, maximise, always on top, on all desktops, close |
-| Rest on a taskbar icon | Previews of its windows and of its snap group |
-| Taskbar: the two sheets | Task View |
-| Taskbar: the sliver at the right end | Show desktop |
+| Rest on an open app in the dock | Previews of its windows and of its snap group |
+| Dock: the two sheets at its right end | Task View |
+| Right-click an empty part of a bar | Task View, show desktop, Task Manager, System Monitor, Settings |
 | Window menu: Shake to minimise | Off to begin with, as in Windows 11. When on, shaking a title bar minimises the other windows |
 
 After a window is snapped, the other windows are offered for the empty places (Snap Assist).

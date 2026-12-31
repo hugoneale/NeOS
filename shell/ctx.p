@@ -149,7 +149,7 @@ fn ctx_desktop
   ctx_deed(T_M_NEWDOC | CT_T, 5, CK_LAUNCH, A_EDIT)
   ctx_deed(T_M_NEWTERM | CT_T, 3, CK_LAUNCH, A_TERM)
   ctx_sep()
-  ctx_deed(AT_CX_TASKV, 46, CK_DO, 1)
+  ctx_deed(AT_CX_TASKV, 95, CK_DO, 1)
   ctx_deed(AT_CX_NEWDESK, 22, CK_DO, 2)
   ctx_sep()
   ctx_deed(AT_CX_LOOK, 47, CK_SET, 1)
@@ -157,10 +157,11 @@ fn ctx_desktop
 endfn
 ; a bar where it is empty
 fn ctx_onbar
-  ctx_deed(AT_CX_TASKV, 46, CK_DO, 1)
+  ctx_deed(AT_CX_TASKV, 95, CK_DO, 1)
   ctx_deed(AT_CX_SHOWD, 27, CK_DO, 0)
   ctx_sep()
   ctx_deed(T_APP0 + A_TASK | CT_T, 9, CK_LAUNCH, A_TASK)
+  ctx_deed(T_APP0 + A_RES | CT_T, app_glyph(A_RES), CK_LAUNCH, A_RES)
   ctx_deed(AT_CX_ALLSET, 4, CK_SET, 0)
 endfn
 ; an app in the dock or in the drawer: open it, or go to one of its windows, and what can be done to all of them
@@ -258,10 +259,6 @@ fn ctx_control k:i64 -> i64
   if k == UX_CLOCK
     ctx_deed(T_APP0 + A_CAL | CT_T, 24, CK_LAUNCH, A_CAL)
     ctx_deed(AT_CX_TIMESET, 4, CK_SET, 6)
-    ret 1
-  end
-  if k == UX_GEAR
-    ctx_app(A_SET)
     ret 1
   end
   if k == UX_MENUT + 6
