@@ -2,7 +2,7 @@
 id 98
 name Sheets
 size 1100 760
-icon 70 green
+icon 112 green
 prefix sps
 rights fr,fw
 folder /
