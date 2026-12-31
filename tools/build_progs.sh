@@ -14,7 +14,7 @@ python3 tools/genseed.py sample > build/boxsample.p
 python3 tools/genwin.py > build/wintab.p      # the Windows functions the sealed box answers (box/win_api.txt)
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
 python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
-  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' 'build/setmap.p:S[CP]_\w+' prog/fonts.p > build/prog/consts.p
 # the texts a program may carry: the apps' and the names of the looks (build/looktexts.txt, for the Personalise panel)
 cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
 python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the apps in folders are called and look like

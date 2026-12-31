@@ -3,7 +3,7 @@
 One script per check; the first lines of each say what it proves. Run them with `tools/quiet.py` and read `build/logs/<name>.log`
 only when one fails, with `grep`, not whole.
 
-- No virtual machine, seconds: anything on the simulator or built as a Linux program. `test_apps test_windows test_ux test_controls
+- No virtual machine, seconds: anything on the simulator or built as a Linux program. `test_apps test_settings test_windows test_ux test_controls
   test_keyboard test_layout test_contrast test_frame test_motion test_scene test_fluid test_engram test_contracts test_look_words test_lineicons test_menus
   test_vfs test_pic test_web test_aml test_argon2 test_agents test_agent_model test_sound_files test_backup test_backup_app`, and `test_shell.sh`.
 - Everything else boots QEMU. The kernel alone, a minute or so each: `test_kernel test_storage test_net test_usb test_tls

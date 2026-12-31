@@ -96,8 +96,8 @@ try:
     check(marks(q, '<s') == 0 and not conns, 'off: no message was put together and no connection opened')
     # the service and the key, in Settings
     app(q, 'settings')
-    click(q, 310, 307); click(q, 1071, 490)      # the second window: 34 down and right of the first
-    click(q, 984, 554); q.typ(KEY); pic(q, 'typing'); q.press('ret'); time.sleep(5)
+    click(q, 306, 474); click(q, 794, 711); click(q, 1091, 325)      # VEGA and agents, Online AI, Claude; the second window: 34 down and right of the first
+    click(q, 1146, 389); q.typ(KEY); pic(q, 'typing'); q.press('ret'); time.sleep(5)
     on = pic(q, 'settings')
     q.key('alt', 'f4'); time.sleep(4)
     # waits

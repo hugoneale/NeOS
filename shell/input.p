@@ -1179,7 +1179,7 @@ fn settings_open sec:i64
   call launch 4
   id = call wm_find 4
   if ne id 0
-    call as_set id SS_SEC sec
+    call set_show id sec
     ; Settings as a program of its own keeps its page itself: tell it (prog/rt.p, app_show)
     call ua_show id sec
   end

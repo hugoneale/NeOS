@@ -116,16 +116,6 @@ s = Sc().app('files').t(10).key(51, 9, 20).check(7, 2, 0).check(7, 1, 2).key(36,
 run('screens: Shift moves the focused window to another screen', s)
 s = Sc().app('files').t(10).key(50, 1, 20).app('files').t(10).check(7, 2, 0).check(6, 3, 0)
 run('screens: opening an app that is on another screen goes to it', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(860, 526).check(13, 1, 2)
-run('settings: Look, accent swatch', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(851, 291).t(3).check(13, 17, 2).check(13, 0, 0)
-run('settings: marble gold theme switches the desktop to light', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(851, 291).t(3).click(1231, 180).t(3).check(13, 17, 3).check(13, 0, 0)
-run('settings: undo puts the previous theme back', s)
-s = Sc().app('sett').t(10).t(2).click(280, 218).t(3).click(996, 463).t(12).check(13, 19, 1).check(13, 0, 0)
-run('settings: By the clock follows the clock (9:41 is day, so light)', s)
-s = Sc().app('sett').t(10).click(1142, 258).check(13, 2, 50)
-run('settings: brightness slider', s)
 
 s = Sc().app('calc').t(8).app('task').t(10).key(203, 0, 2).key(203, 0, 2).key(127, 0, 2).t(60).check(6, 2, 0).check(6, 3, 1)
 run('task manager: Down, Down, Delete ends the calculator', s)
@@ -204,15 +194,16 @@ def look(*cmds):
     for c in cmds: s.typ(c, 1).key(13, 0, 3)
     return s
 # G_NESEC (52) is what the drive's start-up check is told: 0x20000 erase now, 0x10000 | choice << 8 | tries
-def secur(): return Sc().app('sett').t(10).click(276, 312).t(3)
+# Privacy and security, Wrong passwords and erasing
+def secur(): return Sc().app('sett').t(10).click(272, 773).t(3).click(760, 402).t(3)
 run('security: never is the choice of a new drive', secur().check(13, 7, 0).check(18, 52, 0))
-run('security: erase after wrong attempts, one try fewer', secur().click(560, 340).click(1144, 341).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
-erase = lambda pw: secur().click(560, 390).click(1012, 390).typ(pw, 1).click(1186, 390)
+run('security: erase after wrong attempts, one try fewer', secur().click(706, 332).t(3).click(1162, 390).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
+erase = lambda pw: secur().click(882, 332).t(3).click(1212, 448).t(3).typ(pw, 1).click(1172, 334)
 run('security: erase this drive only with the right password', erase('Nope').check(18, 52, 0x1020a))
 run('security: erase this drive', erase('Neo').check(18, 52, 0x20000))
-# Accounts: fields 1 to 3 have their lengths in cells 3 to 5, which are emptied once the change is done. In the simulator the password is Neo
+# Accounts, Signing in (0) or Drive password and recovery (1), Change: fields 1 to 3 have their lengths in cells 3 to 5, which are emptied once the change is done. In the simulator the password is Neo
 def acct(which, *words):
-    s = Sc().app('sett').t(10).click(276, 496).t(3).click(524 + 165 * which, 402).click(972, 466)
+    s = Sc().app('sett').t(10).click(272, 647).t(3).click(760, 402 + 60 * which).t(3).click(1212, 288).t(3).click(1112, 282)
     for i, w in enumerate(words): s.typ(w, 1).key(9 if i < 2 else 13, 0, 3)
     return s
 run('accounts: a new password typed two different ways is refused', acct(0, 'Neo', 'abcd', 'abce').check(11, 2 * 128 + 4, 4))
