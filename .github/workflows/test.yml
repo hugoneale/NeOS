@@ -27,6 +27,8 @@ jobs:
           - {name: signed, run: "tools/build-iso.sh > /dev/null && python3 tests/test_signed.py"}
           - {name: slots, run: "tools/build-iso.sh > /dev/null && python3 tests/test_slots.py"}
           - {name: repair, run: "tools/build-iso.sh > /dev/null && python3 tests/test_repair.py"}
+          # NeOS goes beside another system: every sector outside its own space stays byte for byte the same (docs/INSTALL.md)
+          - {name: beside, run: "tools/build-iso.sh > /dev/null && python3 tests/test_beside.py"}
           - {name: tpm, run: "tools/build-iso.sh > /dev/null && python3 tests/test_tpm.py"}
           - {name: update, run: "tools/build-iso.sh > /dev/null && python3 tests/test_update.py"}
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
