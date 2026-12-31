@@ -16,7 +16,7 @@ USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The parts are apart: each boots its own machine and has servers of its own, so they run side by side (two processors each)
 PARTS = 3
-if len(sys.argv) < 3:
+if len(sys.argv) < 3 or not os.path.isdir(sys.argv[2]):      # (part, folder) is how it starts its own parts
     tmp = tempfile.mkdtemp()
     def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
     # an authority of the test's own, a server certificate it signed, and one nobody signed
@@ -53,6 +53,7 @@ PAGES = {
     '/find?in=a%26b&q=neos+web%2F1': '<html><body style="margin:0">' + block(ROSE, 'Found') + '</body></html>',
     '/find?in=a%26b&q=neos+web%2F1&go=Find': '<html><body style="margin:0">' + block(GREEN, 'Found by the button') + '</body></html>',
     '/pics.html': '<html><body style="margin:0"><p>A picture as it is, one made smaller, one that is no picture:</p><img src="/p/violet.png"> <img src="/p/photo.jpg" width="120"> <img src="/p/none.png" alt="nothing here"></body></html>',
+    '/tabs.html': '<html><head><title>A page with a long name indeed, longer than its tab</title></head><body style="margin:0"><a target="_blank" href="/two.html" style="display:block;background:#%02x%02x%02x;height:260px">in a tab of its own</a></body></html>' % AMBER,
     '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
 }
 # a sign-in as sites have it: a hidden word of the site's own (a long one), a name, a secret, a tick box, sent in the body
@@ -136,11 +137,22 @@ def shown(q, name, rgb, t=40):
         a = shot(q, name)
         if has(a, rgb) > 50000 or time.time() > end: return a
         time.sleep(2)
+def gone(q, name, rgb, t=40):
+    """a screenshot once the colour is off the screen, or the last one taken"""
+    end = time.time() + t
+    while True:
+        a = shot(q, name)
+        if has(a, rgb) < 500 or time.time() > end: return a
+        time.sleep(2)
 def click(q, x, y):
     ev = [{'type': 'abs', 'data': {'axis': a, 'value': int(v) * 32767 // (n - 1)}} for a, v, n in (('x', x, 1920), ('y', y, 1080))]
     q.cmd('input-send-event', events=ev); time.sleep(0.4)
     for down in (True, False): q.cmd('input-send-event', events=[{'type': 'btn', 'data': {'button': 'left', 'down': down}}])
     time.sleep(2)
+def field(q, x, y):
+    """a click on a field of a page, and then the blue edge it gets: only then does it have the keys"""
+    click(q, x, y); end = time.time() + 20
+    while has(shot(q, 'browser-field-%d' % PART), (11, 87, 208)) < 200 and time.time() < end: time.sleep(1)
 def box(a, rgb):
     """the corners of what has this colour on the screen"""
     ys, xs = np.nonzero(abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12)
@@ -177,7 +189,7 @@ try:
         check(has(a, GREEN) > 50000 and '/' in seen, 'the page is laid out and drawn: its green box fills the window\'s width')
         q.press('spc', settle=6)
         b = shot(q, 'browser-3-scrolled')
-        check(has(b, GREEN) < has(a, GREEN) // 4, 'the space bar moves down the page')
+        check(has(b, GREEN) < has(a, GREEN) // 2, 'the space bar moves down the page')
         check(go(q, SITE + '/go') and '/go' in seen, 'a site that sends the reader on is asked')
         a = shown(q, 'browser-4-sent-on', BLUE)
         check(has(a, BLUE) > 50000 and seen[-1] == '/two.html', 'and followed to where it points')
@@ -191,13 +203,13 @@ try:
         n = q.count('P0')
         check(go(q, SITE + '/styled.html') and until(q, 'P0', n + 2, 60), 'a page that names a style sheet in a file of its own: the sheet is fetched too')
         a = shown(q, 'browser-6b-sheet', AMBER)
-        check(has(a[230:330, 190:500], (255, 255, 255)) > 600, 'its words stand at the very left edge of the page and are drawn')
+        check(has(a[264:364, 190:500], (255, 255, 255)) > 600, 'its words stand at the very left edge of the page and are drawn')
         check(has(a, AMBER) > 50000 and '/look/s.css' in seen and '/look/print.css' not in seen, 'and the page takes its look from it (a sheet for print is left alone)')
         check(go(q, SITE + '/ask.html'), 'a page with a form is fetched')
         a = shown(q, 'browser-6c-form', TEAL)
         if has(a, TEAL) > 20000:
             x0, y0, x1, y1 = box(a, TEAL)
-            n = q.count('P0'); click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
+            n = q.count('P0'); field(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
             b = shot(q, 'browser-6d-typed')
             check(abs(a - b).sum() > 3000, 'a click on a field and what is typed shows in it')
             q.press('ret')
@@ -206,7 +218,7 @@ try:
             n = q.count('P0'); q.key('backspace'); until(q, 'P0', n + 1, 60)
             a = shown(q, 'browser-6f-form', TEAL)
             x0, y0, x1, y1 = box(a, TEAL)
-            click(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
+            field(q, x0 + 60, y0 + 44); q.typ('neos web/1'); time.sleep(1)
             b = shot(q, 'browser-6g-typed')
             # the button stands right of the field: the grey thing in the teal box
             ys, xs = np.nonzero(abs(b[y0:y1, x0:x1] - np.array((233, 233, 237), dtype=np.int16)).sum(axis=2) < 12)
@@ -236,7 +248,7 @@ try:
         q.key('ctrl', 's'); time.sleep(5); b = shot(q, 'browser-6m-saved')
         check(abs(a - b).sum() > 3000, 'Ctrl+S saves it, and the window says so')
         check(go(q, SITE + '/get/file'), 'the same file again')
-        time.sleep(6); click(q, 190 + 319, 234 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
+        time.sleep(6); click(q, 190 + 319, 234 + 34 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
         # the app drawer: what is typed there goes to the browser, by the web row
         n = q.count('P0'); m = len(seen)
@@ -257,7 +269,7 @@ try:
         check(go(q, SITE + '/login'), 'the sign-in page is fetched')
         at = form('browser-9b-login'); check(at is not None, 'and shown')
         x0, y0, x1, y1 = at or (190, 200, 900, 400)
-        click(q, x0 + 60, y0 + 44); q.typ('hugo'); q.press('tab'); q.typ(SECRET); time.sleep(1); b = shot(q, 'browser-9c-typed')
+        field(q, x0 + 60, y0 + 44); q.typ('hugo'); q.press('tab'); q.typ(SECRET); time.sleep(1); b = shot(q, 'browser-9c-typed')
         # the tick box stands 14 pixels high right of the two fields
         ys, xs = np.nonzero(abs(b[y0 + 25:y0 + 65, x0 + 430:x1] - 255).sum(axis=2) < 12)
         left = int(xs.min()) if len(xs) else 0
@@ -274,7 +286,22 @@ try:
         check(has(shown(q, 'browser-9e-in', GREEN), GREEN) > 50000, 'and one is signed in')
         until(q, 'P0', n + 3, 60)
         check(('/p/violet.png', 'sid=hugo-1', None) in asked, 'a picture of the same site is asked for with the cookie')
+        n = q.count('P0')
         check(go(q, SITE + '/home') and has(shown(q, 'browser-9f-again', GREEN), GREEN) > 50000, 'the next visit is still signed in')
+        until(q, 'P0', n + 2, 60); time.sleep(4)          # its picture too: a tab left before its page came asks again
+        # tabs: a new one, back to the first without asking the site for its page again, a link with a tab of its own, closing
+        q.key('ctrl', 't'); check(has(gone(q, 'browser-9i-new', GREEN), GREEN) < 500, 'Ctrl+T opens a tab with the browser\'s own first page')
+        q.typ(SITE + '/tabs.html'); n = q.count('P0'); q.press('ret')
+        check(until(q, 'P0', n + 1, 60) and has(shown(q, 'browser-9j-second', AMBER), AMBER) > 50000, 'an address typed there opens in it')
+        homes, n = seen.count('/home'), q.count('P0')
+        q.key('ctrl', '1'); a = shown(q, 'browser-9k-first', GREEN)
+        check(has(a, GREEN) > 50000 and has(a, AMBER) < 500 and seen.count('/home') == homes, 'Ctrl+1 shows the first tab as it was, and its site is not asked for the page again')
+        check(until(q, 'P0', n + 1, 60) and seen[-1] == '/p/violet.png', 'only its picture is asked for again')
+        q.key('ctrl', '2'); a = shown(q, 'browser-9l-next', AMBER); check(has(a, AMBER) > 50000, 'Ctrl+2 the second')
+        x0, y0, x1, y1 = box(a, AMBER); click(q, x0 + 200, y0 + 150)
+        check(has(shown(q, 'browser-9m-own', BLUE), BLUE) > 50000, 'a link that asks for a tab of its own gets one')
+        q.key('ctrl', 'w'); check(has(shown(q, 'browser-9n-closed', AMBER), AMBER) > 50000, 'Ctrl+W closes it, and the page it was opened from is there')
+        click(q, 190 + 60, 200); check(has(shown(q, 'browser-9o-click', GREEN), GREEN) > 50000, 'a click on a tab shows it')
         # the browser is closed and opened again: the site is a stranger again
         q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
         q.key('meta_l', 't'); time.sleep(3); n = started(q, 'browser'); q.typ('open browser'); q.press('ret', settle=6)

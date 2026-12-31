@@ -22,5 +22,5 @@ viewer    A_IMG   fr,fw,px     /   15  apps/files.p apps/pic.p apps/viewer.p app
 studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac     -   15  apps/settings.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/terminal.p
-browser   A_BROWSER nw,px       -   2   apps/pic.p apps/webgen.p apps/webdom.p apps/webcss.p apps/weblay.p apps/webdraw.p apps/webjar.p apps/web.p
+browser   A_BROWSER nw,px       -   2   apps/pic.p apps/webgen.p apps/webdom.p apps/webcss.p apps/weblay.p apps/webdraw.p apps/webjar.p apps/webtab.p apps/web.p
 agent - ab - 0 -

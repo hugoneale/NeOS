@@ -394,6 +394,35 @@ fn wd_link_at x:i64 y:i64 -> i64
       end
     end
   end
+  ; no words there: the box on top at that place, when it is a link or stands in one
+  n = wg(G_NN) - 1
+  while n > 1
+    if nd(n, N_FL) & NF_BOX != 0
+      by = nd(n, N_Y)
+      if y >= by
+        if y < by + nd(n, N_H)
+          bx = nd(n, N_X)
+          if x >= bx
+            if x < bx + nd(n, N_W)
+              if st(n, S_FL) & SF_HIDDEN == 0
+                a = n
+                while a > 1
+                  if nd(a, N_TAG) == TG_A
+                    if na_find(a, HA_HREF) >= 0
+                      ret a
+                    end
+                  end
+                  a = nd(a, N_PAR)
+                end
+                ret 0
+              end
+            end
+          end
+        end
+      end
+    end
+    n -= 1
+  end
   ret 0
 endfn
 

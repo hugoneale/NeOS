@@ -210,5 +210,14 @@ jars('what is no cookie, or could end a line, is not kept; a full jar drops the 
      (('S', W + '/', '=1'), ('S', W + '/', 'x'), ('S', W + '/', ''), ('S', W + '/', 'a=1\r2'), ('S', W + '/', 'a=\x012'), ('S', W + '/', 'b=' + 'x' * 5000), ('G', W + '/'), ['']),
      tuple(('S', W + '/', 'c%d=1' % i) for i in range(81)) + (('G', W + '/'), ['; '.join(['c80=1'] + ['c%d=1' % i for i in range(1, 80)])]),
      tuple(('S', W + '/', 'c%d=%s' % (i, 'y' * 3000)) for i in range(4)) + (('G', W + '/'), ['; '.join('c%d=%s' % (i, 'y' * 3000) for i in range(2))]))
+# the numbered words of the window, the tabs, the engine and a fetch fit into their blocks, and the tab's own copy is as long as what goes into it
+srcs = {f: open(f).read() for f in ('apps/web.p', 'apps/webtab.p', 'apps/webdom.p', 'apps/webjar.p')}
+size = {m[1]: int(m[2]) for t in srcs.values() for m in re.finditer(r'(?m)^static (\w+) (\d+)', t)}
+last = lambda f, pre: max(int(m[1]) for m in re.finditer(r'(?m)^const %s_\w+ (\d+)' % pre, srcs[f]) if int(m[1]) < 1000)
+move = srcs['apps/webtab.p']; move = move[move.index('fn tb_move'):]; move = move[:move.index('endfn')]
+parts = sum(size[n] for n in re.findall(r'static (\w+)', move))
+num = lambda n: int(re.search(r'(?m)^const %s (\d+)' % n, srcs['apps/webtab.p'])[1])
+check(last('apps/web.p', 'B') * 8 < size['BR'] and last('apps/webdom.p', 'G') * 8 < size['WG'] and parts == num('TB_W') and size['TBX'] == parts * num('TB_N'),
+      'the numbered words fit their blocks, and a tab\'s copy is exactly as long as what goes into it (%d bytes)' % parts)
 print('%d failed' % len(fails) if fails else 'all passed')
 sys.exit(1 if fails else 0)

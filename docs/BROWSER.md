@@ -33,6 +33,15 @@ The drawer's Web tab, and a click on the last row of its All tab, hand what was 
 looked for. Enter on the All tab stays on the machine, because what was typed there may be a question for VEGA. Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
 needs no scripts; it is one line in `tools/genweb.py`.
 
+## Tabs
+
+Up to eight (`apps/webtab.p`). Ctrl+T opens one, Ctrl+W closes the one shown, a click or Ctrl+1 to Ctrl+8 shows one
+(Ctrl+Tab is the desktop's, for reaching every control by keyboard), and a link that asks for a window of its own (`target="_blank"`) gets a tab. What the app drawer hands over opens in a new
+tab when a page is open. The page engine holds one page, the one that is shown. A tab that is not shown is put aside with its page as it came, its style sheets,
+its history, what was typed and how far it was read, and is laid out again from that. Its pictures are asked for again, because the
+desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
+tab is shown; a form that was sent is not, and the tab says that the site did not answer.
+
 ## Signing in, and cookies
 
 A form that says so is sent in the body of the request (POST), with the address of its site as the origin, at most 64 KiB; more
@@ -55,7 +64,7 @@ The kernel writes the request. It takes the cookies, the origin and the fields f
 `tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers
 worked out by hand, 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
 style sheet with more selectors than the engine keeps, and the rules for cookies, case by case. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
-HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in and is a stranger again after the Browser was closed, and is refused by
+HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in, opens and closes tabs, is a stranger again after the Browser was closed, and is refused by
 a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_rules.py`.
 
 ## What is not there yet

@@ -4,7 +4,9 @@
 ; thread fetches it and checks the site's certificate, boot/web.p). The page engine is apps/webdom.p, webcss.p, weblay.p, webdraw.p.
 ; What comes back is the site's whole answer. Here its headers are read: where it sends the reader on to, what kind of file
 ; it is, whether the body came in chunks. Then the engine gets the body.
-const BR_TOOL 52
+; the row of tabs, and it with the bar under it that has the address
+const BR_TABS 34
+const BR_TOOL 86
 const BR_SIDE 12
 ; words of BR
 const B_SY 0
@@ -48,6 +50,8 @@ const B_PLEN 29
 const B_ILEN 30
 ; how many bytes br_enc may fill
 const B_LIM 31
+; 1 when the page is plain text
+const B_PLAIN 32
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -58,7 +62,7 @@ const BS_PAGE 2
 const BS_ERROR 3
 const BS_OFFER 4
 const BR_HMAX 32
-static BR 256
+static BR 512
 ; the address of the page shown, the one being typed, the one being fetched, a scratch for a link's own words and for the
 ; address made of them, and the last 32 pages (each: its length, then its bytes)
 static BRU 4096
@@ -457,7 +461,8 @@ endfn
 
 ; the desktop is asked for the address s, with what goes along: the cookies that belong to it (apps/webjar.p), and for a form
 ; its fields and the page's origin. part: 1 for a style sheet or a picture of the page shown, which carries cookies only when it
-; is of the page's own site. Returns 0 when the network is busy
+; is of the page's own site. Returns 1 when it is asked for, 0 when the network is busy, -1 for
+; an address that cannot be asked for
 fn br_ask s:buf part:i64 -> i64
   one = slice s 0 1
   if page_add(0, one) == 0
@@ -499,7 +504,7 @@ fn br_ask s:buf part:i64 -> i64
     k = wmin(m - i, 4000)
     t = slice l i k
     if page_add(1, t) == 0
-      ret 0
+      ret 0 - 1
     end
     i += k
   end
@@ -509,7 +514,7 @@ fn br_ask s:buf part:i64 -> i64
     k = wmin(ck_org(g), 300)
     o = slice b 0 k
     if page_add(2, o) == 0
-      ret 0
+      ret 0 - 1
     end
     fb = static BRB
     m = bg(B_PLEN)
@@ -518,12 +523,15 @@ fn br_ask s:buf part:i64 -> i64
       k = wmin(m - i, 4000)
       p = slice fb i k
       if page_add(3, p) == 0
-        ret 0
+        ret 0 - 1
       end
       i += k
     end
   end
-  ret page_ask(s)
+  if page_ask(s) == 0
+    ret 0 - 1
+  end
+  ret 1
 endfn
 
 ; ask for the address in BRQ
@@ -540,15 +548,13 @@ fn br_send
   bg_set(B_XLOAD, 0)
   bg_set(B_XN, 0)
   bg_set(B_PEND, 0)
-  if br_ask(s, 0) == 0
-    ; one thing at a time: if a style sheet of the page before is still on its way, this waits for it to end
-    w = page_state()
-    if w != 1
-      if w != 2
-        br_fail(7)
-        ret
-      end
-    end
+  r = br_ask(s, 0)
+  if r < 0
+    br_fail(7)
+    ret
+  end
+  if r == 0
+    ; one thing at a time: when something else is still on its way, this waits for it to end
     bg_set(B_PEND, 1)
   end
   bg_set(B_STATE, BS_LOADING)
@@ -599,6 +605,7 @@ fn br_start
   br_pics_free()
   wp_parse(WSTART_N)
   bg_set(B_STATE, BS_START)
+  bg_set(B_PLAIN, 0)
   bg_set(B_ULEN, 0)
   bg_set(B_ELEN, 0)
   bg_set(B_SY, 0)
@@ -824,6 +831,17 @@ fn br_link a:i64
       if y >= 0
         bg_set(B_SY, y)
       end
+      ret
+    end
+  end
+  if na_word(a, HA_TARGET) == KW__BLANK
+    if tb_new() != 0
+      ; the new tab has no page yet; the address of the one the link stands on is what br_go calls where it comes from
+      bg_set(B_ULEN, un)
+      bg_set(B_FRAG, f)
+      bg_set(B_BY, 1)
+      br_go(n, 1)
+      bg_set(B_ULEN, 0)
       ret
     end
   end
@@ -1444,7 +1462,9 @@ fn br_done code:i64
     ; a picture by itself: a page with nothing but it, which asks for it again as any page does
     n = br_pic_page()
   end
+  bg_set(B_PLAIN, 0)
   if kind == 2
+    bg_set(B_PLAIN, 1)
     wp_plain(n)
   else
     wp_parse(n)
@@ -1635,8 +1655,14 @@ fn br_sheet_next
     xo = i * BR_XW
     xn = xl.u64[i]
     s = slice x xo xn
-    if br_ask(s, 1) != 0
+    r = br_ask(s, 1)
+    if r > 0
       bg_set(B_XLOAD, 1)
+      ret
+    end
+    if r == 0
+      ; the network is busy: web_tick tries again
+      bg_set(B_XLOAD, 2)
       ret
     end
     bg_set(B_XI, i + 1)
@@ -2147,6 +2173,7 @@ fn web_init win:i64
   wgen_init()
   bg_set(B_HPOS, 0 - 1)
   bg_set(B_HN, 0)
+  tb_init()
   br_start()
 endfn
 
@@ -2157,6 +2184,10 @@ fn br_handed
   o = slice b 0 200
   n = page_first(o)
   if n > 0
+    if bg(B_STATE) != BS_START
+      ; a page that is open stays: this gets a tab of its own
+      tb_new()
+    end
     e = static BRE
     for i 0 n
       e[i] = b[i]
@@ -2169,6 +2200,10 @@ endfn
 fn web_tick win:i64
   if bg(B_XLOAD) != 0
     if bg(B_STATE) == BS_PAGE
+      if bg(B_XLOAD) == 2
+        br_sheet_next()
+        ret
+      end
       s = page_state()
       if s >= 10
         br_extra_done(s - 10)
@@ -2192,18 +2227,15 @@ fn web_tick win:i64
     ret
   end
   if bg(B_PEND) != 0
-    ; the network is free again once the last answer is there: now ask for the page
-    s = page_state()
-    if s == 1
-      ret
-    end
-    if s == 2
-      ret
-    end
+    ; the page waits until the network is free
     q = static BRQ
     qn = bg(B_QLEN)
     a = slice q 0 qn
-    if br_ask(a, 0) == 0
+    r = br_ask(a, 0)
+    if r == 0
+      ret
+    end
+    if r < 0
       br_fail(7)
       ret
     end
@@ -2256,6 +2288,20 @@ fn web_key win:i64 c:i64 mods:i64
         br_again(1)
       end
       ret
+    end
+    if c == 116
+      tb_new()
+      ret
+    end
+    if c == 119
+      tb_close(tb(TB_CUR))
+      ret
+    end
+    if c >= 49
+      if c <= 56
+        tb_show(c - 49)
+        ret
+      end
     end
     if c == 108
       bg_set(B_FOCUS, 1)
@@ -2386,6 +2432,20 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     ret
   end
   bg_set(B_FOCUS, 0)
+  if h >= 10
+    if h < 18
+      tb_show(h - 10)
+    end
+    if h >= 20
+      if h < 28
+        tb_close(h - 20)
+      end
+    end
+    if h == 30
+      tb_new()
+    end
+    ret
+  end
   if h == 2
     br_step(0 - 1)
   end
@@ -2511,32 +2571,34 @@ fn web_draw win:i64 w:i64 h:i64
     hit(1, 0, top, vw, vh)
   end
   ; the bar over the page
-  rrect(0, TITLEH + 1, w, BR_TOOL - 1, pk(0, th_card(), 256))
+  bar = TITLEH + BR_TABS
+  tb_draw(w)
+  rrect(0, bar, w, BR_TOOL - BR_TABS, pk(0, th_card(), 256))
   rrect(0, top - 1, w, 1, pk(0, th_line(), 256))
   t = static BRT
   t[0] = 143
   t[1] = 138
   s = slice t 0 1
-  btns(2, 12, TITLEH + 8, 40, s)
+  btns(2, 12, bar + 8, 40, s)
   s2 = slice t 1 1
-  btns(3, 58, TITLEH + 8, 40, s2)
+  btns(3, 58, bar + 8, 40, s2)
   e = static BRE
   en = bg(B_ELEN)
   fw = wmax(w - 122, 60)
   if en == 0
     if bg(B_FOCUS) == 0
-      edged(110, TITLEH + 8, fw, 36, 8)
-      dk(F_BODY, 122, TITLEH + 16, AT_BR_HINT, th_muted())
+      edged(110, bar + 8, fw, 36, 8)
+      dk(F_BODY, 122, bar + 16, AT_BR_HINT, th_muted())
       en = 0 - 1
     end
   end
   if en >= 0
     es = slice e 0 en
-    tfield(110, TITLEH + 8, fw, es, bg(B_FOCUS))
+    tfield(110, bar + 8, fw, es, bg(B_FOCUS))
   end
-  hit(4, 110, TITLEH + 8, fw, 36)
+  hit(4, 110, bar + 8, fw, 36)
   if st == BS_LOADING
     rrect(0, top - 3, w, 3, pk(0, th_acc(), 256))
-    dkr(F_SMALL, w - 24, TITLEH + 17, AT_BR_LOAD, th_muted())
+    dkr(F_SMALL, w - 24, bar + 17, AT_BR_LOAD, th_muted())
   end
 endfn

@@ -33,7 +33,7 @@ fixed relative static sticky uppercase lowercase capitalize auto transparent cur
 dashed dotted double groove ridge inset outset thin medium thick xx-small x-small small large x-large xx-large smaller larger border-box
 content-box row column row-reverse column-reverse wrap wrap-reverse rgb rgba hsl hsla media screen all print and not only first-child
 last-child link any-link root px em rem pt pc in cm mm ex ch vw vh vmin vmax separate stylesheet checkbox radio submit reset image
-password file text search post""".split()
+password file text search post _blank""".split()
 
 # what the fonts can draw above ASCII, as tools/mkassets.py packs it into single bytes from 128
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
