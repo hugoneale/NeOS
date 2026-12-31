@@ -472,6 +472,7 @@ fn mix_poll -> i64 !hw
   want = sub tg lead
   ; more is queued than wanted: the wish has just become smaller
   if le want 0
+    st64 s 12 0
     ret 0
   end
   fr = shr want 2
