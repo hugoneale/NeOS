@@ -180,7 +180,7 @@ one after the other), refused when too large; the clock moves across a `Sleep`.
 A program written the ordinary way asks for `msvcrt.dll`, the C library of Windows. NeOS has no such file and carries no
 Microsoft code: the functions are answered by the host in P-Type like those of Windows itself (`box/win_crt.p`), 76 now in the
 list. They are the ones a C compiler's start-up code and a `printf` need: arguments and environment, the three standard
-files, `malloc` and its family, `memcpy` and its family, locks (answered, with one thread they do nothing), text between bytes
+files, `malloc` and its family, `memcpy` and its family, locks (the seventh piece), text between bytes
 and 16-bit letters, `fputc`, `fwrite`, `puts`, `exit`. Three names are places and not functions (`_fmode` and two more): the
 program reads those in a page the host filled. `_initterm` runs the program's own start-up functions: the host hands the
 processor to each inside the box and gets it back when it returns.
@@ -190,8 +190,8 @@ processor to each inside the box and gets it back when it returns.
 `Hello from printf: 1 3.14 program.exe|ff    |z` and returns 7, checked in every kernel start.
 
 What is still missing for real command-line tools, in the order planned: files (inside the one folder the program is given),
-standard input, arguments from the person, the environment, `fprintf` and `sprintf` on the host side, more than one thread,
-and loading a second module. A program that names a function not in the list still starts; it is closed, with the name, only
+standard input, arguments from the person, the environment, `fprintf` and `sprintf` on the host side, more than one thread
+(files, printing and threads have come since, below), and loading a second module. A program that names a function not in the list still starts; it is closed, with the name, only
 when it calls it.
 
 ## W.5, fifth piece: files
@@ -211,6 +211,27 @@ program's own comparison inside the box. A number with a point is written from i
 each against what `msvcrt.dll` gives, and compares some 2,700 numbers and formats with the compiler's own `printf`, which is part of that program.
 
 Not there: `scanf`, reading numbers with a point (`atof`), `%a`, the calendar, and the functions of `math.h`. `%n` is not carried out, on purpose.
+
+## W.5, seventh piece: threads, locks, time
+
+`box/win_thr.p`. A program may have 32 threads. They share the one processor its box has, so two never run in the same moment, and the kernel knows
+nothing of them: the host keeps each thread's registers and changes threads when one waits, ends, gives way, or has had five ticks. The floating
+point registers are the process's and the host never touches them, so a stub of four instructions inside the box stores one thread's and loads
+another's. Each thread has its own block (error number, `TlsAlloc` places, the thread data a compiler lays out in `.tls`) behind its own stack.
+
+Answered: `CreateThread`, `_beginthreadex` and their relatives, `WaitForSingleObject` and `WaitForMultipleObjects`, events, mutexes, semaphores,
+critical sections, `SRWLOCK`s, condition variables, `TlsAlloc`. What is given back or signalled goes to a waiting thread at once, so two `SetEvent`s
+let two threads go. When all wait, the box sleeps and Stop still works. A function of the program that the host runs (`qsort`'s comparison) may
+wait too, and several threads may be inside one; they come back in the order last in, first out.
+
+`QueryPerformanceCounter` counts ten millionths of a second from the processor's own counter, its rate measured once against the kernel's clock.
+`Sleep` and `GetTickCount` have steps of a hundredth of a second. The date is the one NeOS shows; the box takes local time for world time.
+
+`tests/win/threads.c` tries all of it: with the change of floating point registers taken out, its sums come out wrong and it says so.
+
+Not there: names shared between programs (a name given to an event or mutex is not looked at), priorities (accepted, without effect),
+the program's own functions at a thread's start and end (TLS callbacks, `FlsAlloc`'s), `WaitOnAddress`, `InitOnce`. A thread's stack has at most
+1 MB and no guard below it: one that runs over damages the program's own memory. A thread that ends itself inside a function the host runs closes the program.
 
 ## Rules this holds to
 

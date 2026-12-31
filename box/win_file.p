@@ -37,7 +37,7 @@ endfn
 ; Windows' error number e, and what the C library calls it
 fn wf_err e:i64 !hw
   s = static WB
-  teb = s.u64[WB_TEB]
+  teb = s.u64[WB_CTEB]
   wp32(teb + 0x68, e)
   c = 22
   if e == 2
@@ -528,7 +528,7 @@ fn wf_open n:i64 how:i64 disp:i64 -> i64 !hw
     end
   else
     s = static WB
-    wp32(s.u64[WB_TEB] + 0x68, 0)
+    wp32(s.u64[WB_CTEB] + 0x68, 0)
   end
   ret k
 endfn

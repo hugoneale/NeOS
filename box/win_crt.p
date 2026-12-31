@@ -1,7 +1,7 @@
 ; box/win_crt.p: the second part of the Windows side of the box (after box/win.p): the functions around threads and text that
 ; every program built with a C compiler names, and the C library itself (msvcrt.dll on Windows), answered in P-Type.
 ; NeOS carries no Microsoft code: a program that asks for msvcrt.dll gets these answers and no file.
-; One thread only so far, so locks are answered and do nothing.
+; Threads, locks and time are in box/win_thr.p.
 
 ; the program's argument k beyond the fourth (k from 0), from its stack
 fn wb_sarg k:i64 -> i64 !hw
@@ -51,6 +51,7 @@ fn wb_callg fn:i64 a0:i64 a1:i64 -> i64 !hw !os
   c.u64[13] = a0
   c.u64[12] = a1
   s.u64[WB_DEPTH] = d + 1
+  wq_gs(8 + d, wq_g(0))
   e = wb_loop(1)
   s.u64[WB_DEPTH] = d
   if e != 0
@@ -227,25 +228,10 @@ fn wb_sys f:i64 -> i64 !hw
   a2 = c.u64[7]
   a3 = c.u64[6]
   z = 0
-  if f == WBF_INITIALIZE_CRITICAL_SECTION
-    z = 1
-  end
-  if f == WBF_ENTER_CRITICAL_SECTION
-    z = 1
-  end
-  if f == WBF_LEAVE_CRITICAL_SECTION
-    z = 1
-  end
-  if f == WBF_DELETE_CRITICAL_SECTION
-    z = 1
-  end
   if f == WBF_IS_DBCSLEAD_BYTE_EX
     z = 1
   end
   if f == WBF_SET_UNHANDLED_EXCEPTION_FILTER
-    z = 1
-  end
-  if f == WBF_TLS_GET_VALUE
     z = 1
   end
   if z != 0
@@ -436,7 +422,7 @@ fn wb_crt f:i64 -> i64 !hw !os
     ret 1
   end
   if f == WBF_U_ERRNO
-    c.u64[14] = d + 0xa00
+    c.u64[14] = s.u64[WB_CTEB] + 4096 + 0xa00
     ret 1
   end
   if f == WBF_LOCALECONV

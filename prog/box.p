@@ -126,6 +126,21 @@ fn wh_root -> i64
   ret env(12)
 endfn
 
+; the date and time the bars show, in seconds since 1970; 0 when NeOS does not know them
+fn wh_now -> i64
+  d = env(6)
+  h = env(5)
+  if d == 0
+    ret 0
+  end
+  r = (d - 1) * 86400
+  if h != 0
+    h -= 1
+    r += h / 100 * 3600 + h % 100 * 60
+  end
+  ret r
+endfn
+
 ; the program of sz bytes in WBF runs until it ends
 fn bx_run win:i64 sz:i64
   s = static WB

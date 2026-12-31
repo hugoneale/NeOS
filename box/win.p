@@ -44,6 +44,8 @@ const WB_HN 26
 ; how deep the host is in running the program's own functions for it (box/win_crt.p), and what the last of them returned
 const WB_DEPTH 27
 const WB_CBRAX 28
+; the thread block of the thread that runs (box/win_thr.p); WB_TEB is the first thread's, with the process block behind it
+const WB_CTEB 29
 const WBF_CBRET 0xfffe
 const WB_HEAPMAX 16777216
 const WB_HBLOCKS 4096
@@ -496,6 +498,22 @@ fn wb_imports -> i64 !hw
   wp32(a + 4, WBF_CBRET)
   wp8(a + 8, 0xcd)
   wp8(a + 9, 0x80)
+  ; where a thread's first function returns to: mov ecx, eax / mov eax, WBF_EXIT_THREAD / int 0x80
+  a = s.u64[WB_STUBS] + nst * 8 + 32
+  wp8(a, 0x89)
+  wp8(a + 1, 0xc1)
+  wp8(a + 2, 0xb8)
+  wp32(a + 3, WBF_EXIT_THREAD)
+  wp8(a + 7, 0xcd)
+  wp8(a + 8, 0x80)
+  ; one thread's floating point registers for another's: fxsave64 [rax] / fxrstor64 [rdx] / mov eax, WBF_FPRET / int 0x80
+  a = s.u64[WB_STUBS] + nst * 8 + 48
+  wp32(a, 0x00ae0f48)
+  wp32(a + 4, 0x0aae0f48)
+  wp8(a + 8, 0xb8)
+  wp32(a + 9, WBF_FPRET)
+  wp8(a + 13, 0xcd)
+  wp8(a + 14, 0x80)
   s.u64[WB_NST] = nst
   if s.u64[WB_ERR] != 0
     ret WBL_DAMAGED
@@ -860,11 +878,11 @@ fn wb_more f:i64 -> i64 !hw !os
     ret 1
   end
   if f == WBF_GET_LAST_ERROR
-    c.u64[14] = wg32(teb + 0x68)
+    c.u64[14] = wg32(s.u64[WB_CTEB] + 0x68)
     ret 1
   end
   if f == WBF_SET_LAST_ERROR
-    wp32(teb + 0x68, a0)
+    wp32(s.u64[WB_CTEB] + 0x68, a0)
     ret 1
   end
   if f == WBF_GET_COMMAND_LINE_A
@@ -887,7 +905,7 @@ fn wb_more f:i64 -> i64 !hw !os
     r = s.u64[WB_IMG]
     if a0 != 0
       r = 0
-      wp32(teb + 0x68, 126)
+      wp32(s.u64[WB_CTEB] + 0x68, 126)
     end
     c.u64[14] = r
     ret 1
@@ -900,58 +918,10 @@ fn wb_more f:i64 -> i64 !hw !os
     c.u64[14] = 4
     ret 1
   end
-  if f == WBF_GET_CURRENT_THREAD_ID
-    c.u64[14] = 8
-    ret 1
-  end
-  ; time: the kernel's clock ticks a hundred times a second
-  if f == WBF_GET_TICK_COUNT
-    t = syscall 6
-    c.u64[14] = (t * 10) & 0xffffffff
-    ret 1
-  end
-  if f == WBF_GET_TICK_COUNT64
-    t = syscall 6
-    c.u64[14] = t * 10
-    ret 1
-  end
-  if f == WBF_QUERY_PERFORMANCE_COUNTER
-    r = 0
-    if wg_ok(a0, 8) != 0
-      t = syscall 6
-      wp64(a0, t)
-      r = 1
-    end
-    c.u64[14] = r
-    ret 1
-  end
-  if f == WBF_QUERY_PERFORMANCE_FREQUENCY
-    r = 0
-    if wg_ok(a0, 8) != 0
-      wp64(a0, 100)
-      r = 1
-    end
-    c.u64[14] = r
-    ret 1
-  end
-  if f == WBF_SLEEP
-    t = ((a0 & 0xffffffff) + 9) / 10
-    if t u> 6000
-      t = 6000
-    end
-    ; in pieces, so that the window still answers while the program sleeps
-    loop
-      n = t
-      if n > 5
-        n = 5
-      end
-      x = syscall 3 n
-      t -= 5
-      if t <= 0 break
-      if wb_idle() != 0 break
-    end
-    c.u64[14] = 0
-    ret 1
+  ; threads, locks and time
+  r = wq_all(f)
+  if r != 0
+    ret r
   end
   ret wb_crt(f)
 endfn
@@ -1016,16 +986,23 @@ fn wb_loop cb:i64 -> i64 !hw !os
       ret 1
     end
     c.u64[21] = WB_TURN
-    c.u64[15] = s.u64[WB_TEB]
+    c.u64[15] = s.u64[WB_CTEB]
     why = syscall 41 ca
     if why == 1
-      if cb != 0
-        if (c.u64[14] & 0xffffffff) == WBF_CBRET
-          ret 0
+      x = 0
+      if (c.u64[14] & 0xffffffff) == WBF_CBRET
+        x = wq_cbret()
+        if x == 1
+          if cb != 0
+            ret 0
+          end
+          x = 0
         end
       end
-      if wb_call() != 0
-        ret 1
+      if x == 0
+        if wb_call() != 0
+          ret 1
+        end
       end
     else
       if why == 3
@@ -1056,6 +1033,9 @@ fn wb_loop cb:i64 -> i64 !hw !os
         ret 1
       end
     end
+    if wq_turn() != 0
+      ret 1
+    end
   end
   ret 1
 endfn
@@ -1076,12 +1056,6 @@ fn wb_go -> i64 !hw !os
   ; what a program reads through GS without asking: its stack's ends, the block itself, its numbers, and the process block
   ; with the address the program stands at. The first function also gets the process block in rcx
   teb = s.u64[WB_TEB]
-  wp64(teb + 0x08, s.u64[WB_BASE] + WB_STACK)
-  wp64(teb + 0x10, s.u64[WB_BASE])
-  wp64(teb + 0x30, teb)
-  wp64(teb + 0x40, 4)
-  wp64(teb + 0x48, 8)
-  wp64(teb + 0x60, teb + 4096)
   wp64(teb + 4096 + 0x10, s.u64[WB_IMG])
   ; its command line, as bytes and as 16-bit letters: program.exe
   wp64(teb + 4096 + 0x800, 0x2e6d6172676f7270)
@@ -1094,6 +1068,11 @@ fn wb_go -> i64 !hw !os
   s.u64[WB_CALLS] = 0
   s.u64[WB_USED] = 0
   s.u64[WB_DEPTH] = 0
+  if wq_init() != 0
+    s.u64[WB_WHY] = WBW_LOAD
+    s.u64[WB_DETAIL] = WBL_DAMAGED
+    ret WBX_FORMAT
+  end
   e = wb_loop(0)
   ret s.u64[WB_STATUS]
 endfn

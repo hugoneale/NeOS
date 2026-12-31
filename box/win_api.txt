@@ -78,6 +78,66 @@ putchar
 __initenv @0xa18
 _fmode @0xa08
 _commode @0xa10
+# threads, locks and time (box/win_thr.p)
+CreateThread
+_beginthreadex
+_beginthread
+ExitThread
+_endthreadex
+_endthread
+GetCurrentThread
+GetExitCodeThread
+ResumeThread
+SuspendThread
+SetThreadPriority
+GetThreadPriority
+SwitchToThread
+SleepEx
+WaitForSingleObject
+WaitForSingleObjectEx
+WaitForMultipleObjects
+WaitForMultipleObjectsEx
+CreateEventA
+CreateEventW
+SetEvent
+ResetEvent
+CreateMutexA
+CreateMutexW
+ReleaseMutex
+CreateSemaphoreA
+CreateSemaphoreW
+ReleaseSemaphore
+DuplicateHandle
+InitializeCriticalSectionAndSpinCount
+InitializeCriticalSectionEx
+TryEnterCriticalSection
+InitializeSRWLock
+AcquireSRWLockExclusive
+AcquireSRWLockShared
+TryAcquireSRWLockExclusive
+TryAcquireSRWLockShared
+ReleaseSRWLockExclusive
+ReleaseSRWLockShared
+InitializeConditionVariable
+SleepConditionVariableCS
+SleepConditionVariableSRW
+WakeConditionVariable
+WakeAllConditionVariable
+TlsAlloc
+TlsFree
+TlsSetValue
+FlsAlloc
+FlsFree
+FlsGetValue
+FlsSetValue
+timeGetTime
+timeBeginPeriod
+timeEndPeriod
+GetSystemInfo
+GetSystemTimeAsFileTime
+GetSystemTimePreciseAsFileTime
+time
+_time64
 # files (box/win_file.p)
 CreateFileA
 CreateFileW

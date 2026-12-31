@@ -22,11 +22,12 @@ else:
     if fs: o.append('  b = static SEEDB')
     for i, (n, d) in enumerate(fs):
         # its own function for each: a function has only so many lines
-        o += ['  call seed_f%d b dir' % i]
+        o += ['  call seed_f%d dir' % i]
     for i, (path, z, n) in enumerate(more): o += ['  call seed_m%d b dir' % i]
     o.append('endfn')
     for i, (n, d) in enumerate(fs):
-        o += ['fn seed_f%d b:buf dir:i64' % i, '  z = len b', '  for i 0 z', '    st8 b i 0', '  end'] + [l[2:] for l in words(n, 'b')]
+        # into the static itself, not a buf it is handed: a line costs 18 bytes instead of 32 (prog/gen.py)
+        o += ['fn seed_f%d dir:i64' % i, '  b = static SEEDB', '  z = len b', '  for i 0 z', '    st8 b i 0', '  end'] + [l[2:] for l in words(n, 'b')]
         o += ['  s = slice b 0 %d' % len(n), '  f = call vfs_make dir s VKIND_FILE', '  st64 b 0 0', '  st64 b 1 0'] + [l[2:] for l in words(d, 'b')]
         o += ['  s = slice b 0 %d' % len(d), '  r = call afs_write f 0 s %d' % len(d), 'endfn']
 if sys.argv[1] == 'seed':

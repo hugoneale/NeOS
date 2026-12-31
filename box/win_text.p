@@ -930,7 +930,7 @@ endfn
 
 fn wt_range !hw
   s = static WB
-  wp32(s.u64[WB_TEB] + 4096 + 0xa00, 34)
+  wp32(s.u64[WB_CTEB] + 4096 + 0xa00, 34)
 endfn
 
 fn wt_at p:i64 -> i64 !hw
