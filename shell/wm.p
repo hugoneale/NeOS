@@ -1000,6 +1000,11 @@ fn wm_hit x:i64 y:i64 -> i64
             bz = z
             best = i
             reg = H_BODY
+            sd = call ts_side i
+            if ult dx sd
+              ; its tabs stand there: that is title bar too
+              reg = H_TITLE
+            end
             if ult dy TITLEH
               reg = H_TITLE
               r = sub ww dx

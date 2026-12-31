@@ -304,6 +304,10 @@ const T_TAB_B0 300
 const T_TAB_B1 301
 const T_TAB_B2 302
 const T_TAB_B3 303
+const T_TAB_BELOW 304
+const T_TAB_SIDE 305
+const T_TAB_TOP 306
+const T_TAB_FIND 307
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2315,6 +2319,31 @@ fn text k:i64 -> i64
   if eq k T_TAB_B3
     st64 b 0 0x72672065736f6c43
     st64 b 1 0x70756f
+    n = 11
+  end
+  ; 'Close those below'
+  if eq k T_TAB_BELOW
+    st64 b 0 0x68742065736f6c43
+    st64 b 1 0x6f6c65622065736f
+    st64 b 2 0x77
+    n = 17
+  end
+  ; 'Tabs at the side'
+  if eq k T_TAB_SIDE
+    st64 b 0 0x2074612073626154
+    st64 b 1 0x6564697320656874
+    n = 16
+  end
+  ; 'Tabs on top'
+  if eq k T_TAB_TOP
+    st64 b 0 0x206e6f2073626154
+    st64 b 1 0x706f74
+    n = 11
+  end
+  ; 'Search tabs'
+  if eq k T_TAB_FIND
+    st64 b 0 0x7420686372616553
+    st64 b 1 0x736261
     n = 11
   end
   ret n

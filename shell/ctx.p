@@ -135,6 +135,9 @@ fn ctx_window id:i64
     g = 52
   end
   ctx_put(T_WM_ALL | CT_T, g, CK_WIN << 32 | 6, 0)
+  if ts_has(id) != 0
+    ts_sideitem(id)
+  end
   ctx_sep()
   ctx_put(T_M_CLOSE | CT_T, 54, CK_WIN << 32 | 7, 0)
 endfn
@@ -338,7 +341,14 @@ fn ctx_right x:i64 y:i64
     ret
   end
   wm_raise(w)
+  bar = 0
   if y - wget(w, W_Y) < TITLEH
+    bar = 1
+  end
+  if x - wget(w, W_X) < ts_side(w)
+    bar = 1
+  end
+  if bar != 0
     if ts_right(w, x, y) != 0
       ret
     end

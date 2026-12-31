@@ -3,7 +3,7 @@
 pulled out of its window with the mouse and becomes a window under the pointer that shows the same; put back into the row it shows the same
 again, the window it left is gone, and its neighbour is untouched. Unsaved text comes along. The middle button closes a tab.
 What the row does in every detail is tests/test_tabs.py, in the simulator.
-Run: python3 tests/test_tabs_os.py [--built] [app ...]   (about 6 minutes; QEMU, numpy and Pillow needed)"""
+Run: python3 tests/test_tabs_os.py [--built] [app ...]   (about 9 minutes; QEMU, numpy and Pillow needed)"""
 import os, subprocess, sys, time
 import numpy as np
 from PIL import Image
@@ -35,6 +35,8 @@ def shot(name):
     q.shot('build/%s.ppm' % name); im = Image.open('build/%s.ppm' % name).convert('RGB')
     im.save('build/%s.png' % name); os.remove('build/%s.ppm' % name)
     return np.asarray(im.convert('L'), dtype=np.int16)
+
+def shot_of(name): return np.asarray(Image.open('build/%s.png' % name).convert('L'), dtype=np.int16)
 
 X, Y = 120, 70                           # where the first window of an empty desktop opens
 def tab(i, x=X, y=Y): return x + 10 + 232 * i + 90, y + 26
@@ -83,6 +85,24 @@ try:
         check(settled('tabs-%s-5' % app, second, first), '%s: back in the row it shows the same again' % app)
         q.key('ctrl', '1')
         check(settled('tabs-%s-6' % app, first, second), '%s: and its neighbour is as it was' % app)
+        # its tabs at the side: the program draws and hears beside them, and knows nothing of it
+        def left(a, s): return a[Y + 60:Y + 360, X + 20 + s:X + 200 + s]
+        def beside(name, s, want, other):
+            for _ in range(15):
+                to(1600, 900); a = shot(name)
+                if like(left(a, s), want) < max(like(left(a, s), other) // 10, 200): return True
+                time.sleep(2)
+            return False
+        top = left(shot('tabs-%s-a' % app), 0); two = left(shot_of('tabs-%s-2' % app), 0)
+        px, py = tab(0); click(px, py, 'right'); click(px + 80, py + 341)
+        wide = 58 if app == 'browser' else 264                      # its window is a small one: the column is folded at once
+        check(beside('tabs-%s-side' % app, wide, top, two), '%s: beside its tabs it shows the same, moved' % app)
+        click(X + 27, Y + 64)
+        check(beside('tabs-%s-fold' % app, 58, top, two), '%s: and when they are folded' % app)
+        click(X + 29, Y + 130 + 38 + 19)
+        check(beside('tabs-%s-fold2' % app, 58, two, top), '%s: a picture of the folded strip shows its tab' % app)
+        click(X + 29, Y + 130 + 38 + 19, 'right'); click(X + 109, Y + 130 + 38 + 19 + 341); time.sleep(2); q.key('ctrl', '1')
+        check(settled('tabs-%s-top' % app, first, second), '%s: on top again' % app)
         click(*tab(0), 'middle')
         if app == 'editor':
             time.sleep(2); a = shot('tabs-editor-7'); q.press('esc', settle=2); check(settled('tabs-editor-8', first, second), 'editor: one with unsaved text is not closed without a question')

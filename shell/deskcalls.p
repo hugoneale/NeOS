@@ -226,18 +226,22 @@ fn ud_env pid:i64 b:buf -> i64
   end
   b.u64[0] = w
   if w != 0
-    b.u64[1] = wget(w, W_W)
+    ; tabs at the side: its window begins right of them (shell/tabside.p)
+    side = ts_side(w)
+    b.u64[1] = wget(w, W_W) - side
     b.u64[2] = wget(w, W_H)
     if gget(G_FOCUS) == w
       b.u64[3] = 1
     end
-    b.u64[9] = wget(w, W_X)
+    b.u64[9] = wget(w, W_X) + side
     b.u64[10] = wget(w, W_Y)
     b.u64[145] = wm_docked(w)
     b.u64[146] = wget(w, W_APP)
     ; where the pointer is in its window, + 1, while nothing lies over it
     if wm_hit(gget(G_MX), gget(G_MY)) >> 8 == w
-      b.u64[147] = ((gget(G_MX) - wget(w, W_X)) << 32) + gget(G_MY) - wget(w, W_Y) + 1
+      if gget(G_MX) - wget(w, W_X) >= side
+        b.u64[147] = ((gget(G_MX) - wget(w, W_X) - side) << 32) + gget(G_MY) - wget(w, W_Y) + 1
+      end
     end
     f = ua_get(w, UA_FILE)
     if f != 0
@@ -1202,6 +1206,13 @@ fn ud_ts_took w:i64 t:i64
     ua_set(w, UA_VER, uv_get(ua_get(w, UA_PID), UV_LVER))
   end
   ts_took(w, t)
+endfn
+
+; another window of the program in window w, when the person is at that one: nothing in the background opens windows
+fn ud_win_more w:i64
+  if gget(G_FOCUS) == w
+    k = wm_open(wget(w, W_APP))
+  end
 endfn
 
 ; two windows of the Browser are two programs, and there is one way out. 1 while another one still has to fetch its answer, or is just now

@@ -123,6 +123,36 @@ def full():
     return s.t(10)
 case('32 and no more; every one can still be shown', full().look().key(49, CT, 3).look(), has('32', lambda sn: len(sn[0][6]) == 32 and max(t[3] + t[4] for t in sn[0][6]) < 1180 - 138), has('first', lambda sn: sn[0][5] == 0))
 
+# ---- at the side (shell/tabside.p): rows of 38 from 88 below the window's top
+R = [211 + 38 * i for i in range(12)]
+def side(s): return s.right(X[0], Y).click(X[0] + 80, Y + 341).rest()
+def rows(sn, i=0): return [(t[3], t[4]) for t in sn[i][6]]
+case('at the side they stand below each other, and on top again', side(files(A, B, D)).look().right(300, R[1]).click(380, R[1] + 341).rest().look(), has('rows', lambda sn: rows(sn) == [(88, 38), (126, 38), (164, 38)] and front(sn[0]) == D), has('a row', lambda sn: sn[0][6][0][3] == 10 and sn[0][6][0][4] == 232))
+case('the app beside them hears the pointer where it draws', side(files(A, B)).click(255 + 264, PLACE[D]).t(4).look(), is_([A, D]))
+case('a click shows a tab, its cross closes it, the foot brings it back', side(files(A, B, D)).click(260, R[0]).t(4).look().click(391, R[1]).t(6).look().click(260, 780).t(8).look(), is_([A, B, D], fr=[A]), is_([A, D], fr=[A]), is_([A, D, B], fr=[B]))
+case('one is moved down the column', side(files(A, B, D)).pull((260, R[0]), (270, R[2] + 6)).look(), is_([B, D, A], fr=[A]))
+case('out of the column it is a window with its tabs at the side, and back into the column', side(files(A, B, D)).pull((260, R[1]), (500, 300), (1100, 500)).t(6).look().pull((1100, 500), (700, 400), (300, R[0] - 8)).t(8).look(), has('two windows, both at the side', lambda sn: sorted(map(tuple, all_(sn))) == [(A, D), (B,)] and all(w[6][0][3] == 88 for w in sn)), has('one again', lambda sn: len(sn) == 1 and sorted(names(sn[0])) == sorted([A, B, D]) and names(sn[0])[0] == B))
+case('Escape brings it back into its place in the column', side(files(A, B, D)).pull((260, R[1]), (500, 300), (1100, 500), up=False).key(27).rest().look(), is_([A, B, D]))
+case('a group: named, folded, open again', side(files(A, B, D)).right(300, R[0]).click(380, R[0] + 151).typ('Work').key(13).rest().look().click(230, R[0]).rest().look().click(230, R[0]).rest().look(), has('Work - -', lambda sn: groups(sn[0]) == ['Work', '-', '-'] and rows(sn)[0] == (126, 38)), has('no room for it', lambda sn: rows(sn)[0][1] == 0 and rows(sn)[1][0] == 126), has('open', lambda sn: rows(sn)[0][1] == 38))
+def pins(n):
+    s = side(files(A, B, D, 'Downloads', 'System'))
+    for i in range(n):
+        y = R[i] if not i else 88 + 104 + 48 + 18 + 38 * 0
+        s.right(300, y).click(380, y + 119).rest()
+    return s
+case('pinned ones stand four to a row above the others', pins(2).look(), has('two pins', lambda sn: [t[2] & 1 for t in sn[0][6]] == [1, 1, 0, 0, 0] and rows(sn)[2][0] == 136))
+case('the search leaves what it finds; Enter shows it', side(files(A, B, D)).click(300, 167).typ('pic').rest().look().key(13).rest().look(), has('only Pictures', lambda sn: [w for _, w in rows(sn)] == [0, 38, 0]), has('all, Pictures shows', lambda sn: [w for _, w in rows(sn)] == [38] * 3 and front(sn[0]) == B))
+case('folded to the pictures', side(files(A, B, D)).click(181, 168).rest().click(183, 104 + 130 + 19).t(4).look().click(255 + 58, PLACE['Downloads']).t(4).look(), is_([A, B, D], fr=[A]), is_(['Downloads', B, D], fr=['Downloads']))
+case('a new window has them where they were put last', side(files(A, B)).key(110, CT, 16).look(), has('both at the side', lambda sn: len(sn) == 2 and all(w[6][0][3] == 88 for w in sn)))
+case('a list that is too long rolls to the tab that shows, and with the wheel', side(full()).look().key(49, CT).rest().look(), has('the last is seen', lambda sn: rows(sn)[31][0] + 38 <= 700 - 40), has('the first is seen', lambda sn: rows(sn)[0][0] == 88))
+def narrow(x): return side(files(A, B)).pull((1332, 500), (x, 500), step=8).rest()
+case('a narrow window folds them, a very narrow one has them on top', narrow(154 + 700).look(), has('folded', lambda sn: 690 < sn[0][3] < 710 and rows(sn)[0] == (130, 38)))
+case('a very narrow one has them on top', narrow(154 + 420).look(), has('on top', lambda sn: 400 < sn[0][3] < 440 and rows(sn)[0][0] == 10))
+def cmd(s, *c): s.c += list(c); return s
+case('the wheel rolls the list, and only the list', cmd(side(full()), 'M 260 400', 'T', 'w 30').rest().look(), has('back at the first', lambda sn: rows(sn)[0][0] == 88 and sn[0][5] == 31))
+case('the arrow lists every tab; what is typed is searched, Enter shows it', files(A, B, D).click(1177, Y).t(4).typ('pic').key(13).t(4).look(), is_([A, B, D], fr=[B]))
+case('its rows are clicked, or walked with the arrows', files(A, B, D).click(1177, Y).t(4).click(1050, 154 + 56 + 18).t(4).look().click(1177, Y).t(4).key(203).key(203).key(13).t(4).look(), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]))
+
 if __name__ == '__main__':
     only = [a for a in sys.argv[1:] if a[0] != '-']
     todo = [c for c in CASES if not only or any(o in c[0] for o in only)]; fails = 0

@@ -1178,18 +1178,20 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   btn(8, bx + 272, top, 88, AT_EDIT_REPL)
   hot_set(as_get(win, E_WRAP))
   btn(9, bx + 368, top, 70, AT_EDIT_WRAP)
-  ; document name and state
-  nm = static ETMP
-  nx = bx + 458
-  if ino == 0
-    dk(F_BODY, nx, top + 5, AT_EDIT_UNTITLED, ink)
-  else
-    nn = vfs_name(ino, nm)
-    ns = slice nm 0 nn
-    dtf(F_BODY, nx, top + 5, ns, fit(w - 560, ink))
-  end
-  if as_get(win, E_DIRTY) != 0
-    rrect(x + w - 44, top + 12, 10, 10, pk(5, th_acc(), 256))
+  ; document name and state, where there is room; the tab says both too
+  if w >= 700
+    nm = static ETMP
+    nx = bx + 458
+    if ino == 0
+      dk(F_BODY, nx, top + 5, AT_EDIT_UNTITLED, ink)
+    else
+      nn = vfs_name(ino, nm)
+      ns = slice nm 0 nn
+      dtf(F_BODY, nx, top + 5, ns, fit(w - 560, ink))
+    end
+    if as_get(win, E_DIRTY) != 0
+      rrect(x + w - 44, top + 12, 10, 10, pk(5, th_acc(), 256))
+    end
   end
   ; find or save-as bar
   ty0 = top + 48

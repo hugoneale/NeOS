@@ -46,6 +46,7 @@ const TF_PIN 1
 const TF_DIRTY 2
 const TF_LOAD 4
 const TF_PRIV 8
+const TF_SND 16
 ; the order of the row: 32 slots per window
 static TSO 4096
 ; per window 8 groups of 16 words: 0 used, 1 colour, 2 folded, 3 bytes of the name, 4 to 7 the name, 8 x, 9 w, 10 11 where they are going
@@ -91,6 +92,7 @@ const TS_TOP 7       ; from the window's top to a tab's
 const TS_LEFT 10
 const TS_MAXW 232
 const TS_PINW 42
+const TS_LIST 36     ; the arrow before them: every tab in a list
 const TS_ENDS 138    ; the three buttons of the window
 
 fn tw w:i64 k:i64 -> i64
@@ -247,6 +249,7 @@ fn ts_open w:i64 a:i64
     ret
   end
   tw_set(w, TW_ON, 1)
+  tw_set(w, TW_VERT, vt_last(a))
   if td(TD_RECV) == 0
     ts_put(w, 0, 0)
     ; it is there at once: only a tab that joins others grows
@@ -592,10 +595,10 @@ fn ts_say w:i64 s:i64 meta:i64 str:buf
   if ts_coming(w, s) >= 0
     ret
   end
-  tt_set(w, s, TT_FLAG, (tt(w, s, TT_FLAG) & TF_PIN) | (meta & (TF_DIRTY | TF_LOAD | TF_PRIV)))
+  tt_set(w, s, TT_FLAG, (tt(w, s, TT_FLAG) & TF_PIN) | (meta & (TF_DIRTY | TF_LOAD | TF_PRIV | TF_SND)))
   g = (meta >> 8) & 0xffff
   if g != 0
-    tt_set(w, s, TT_ICON, g | ((meta >> 24) & 7) << 16)
+    tt_set(w, s, TT_ICON, g | ((meta >> 24) & 7) << 16 | (tt(w, s, TT_ICON) >> 32) << 32)
   end
   t = static TST
   n = len(str)
