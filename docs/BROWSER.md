@@ -45,13 +45,14 @@ needs no scripts; it is one line in `tools/genweb.py`.
 
 ## Tabs
 
-Up to eight (`apps/webtab.p`). Ctrl+T opens one, Ctrl+W closes the one shown, a click or Ctrl+1 to Ctrl+8 shows one
-Ctrl+Page Down and
-Ctrl+Page Up go along the row (Ctrl+Tab is the desktop's, for reaching every control by keyboard), and a link that asks for a window of its own (`target="_blank"`) gets a tab. What the app drawer hands over opens in a new
-tab when a page is open. The page engine holds one page, the one that is shown. A tab that is not shown is put aside with its page as it came, its style sheets,
-its history, what was typed and how far it was read, and is laid out again from that. Its pictures are asked for again, because the
-desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
-tab is shown; a form that was sent is not, and the tab says that the site did not answer.
+The row, its keys, groups and dragging are the desktop's, the same in every app: `docs/TABS.md`. A window holds up to 32. A link that asks
+for a window of its own (`target="_blank"`) gets a tab, and what the app drawer hands over opens in a new one when a page is open.
+
+The page engine holds one page, the one that is shown. A tab that is not shown is put aside (`apps/webtab.p`) with its page as it came, its
+style sheets, its history, what was typed and how far it was read, and is laid out again from that. Its pictures are asked for again,
+because the desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
+tab is shown; a form that was sent is not, and the tab says that the site did not answer. A tab that goes to another window takes the same
+with it, and the cookies of its jar.
 
 ## Looking for words
 

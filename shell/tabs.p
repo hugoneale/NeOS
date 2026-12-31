@@ -407,10 +407,11 @@ fn tx_done t:i64 n:i64
     tx_set(t, 0, 3)
     d = txf(t, 1)
     s = txf(t, 2)
-    ts_send(d, 5, s, t)
+    ; shown first, while the window still holds the picture that came with the tab (ts_waits), so that the one before is not seen again
     if tw(d, TW_ACT) == s
       ts_send(d, 1, s, 0)
     end
+    ts_send(d, 5, s, t)
   end
   ; an emptied window goes with its last tab
   if tw(src, TW_END) != 0

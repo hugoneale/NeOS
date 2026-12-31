@@ -1,0 +1,78 @@
+# Tabs
+
+The Browser, Files, the Text Editor and Settings keep several things open in one window, as tabs. There is one system for all of them,
+and it behaves as Chrome's does. The row stands in the title bar and belongs to the desktop, so it is the same in every app and still
+moves when a program hangs. Checked by `tests/test_tabs.py` (the simulator) and `tests/test_tabs_os.py` (the booted system).
+
+## With the mouse
+
+| Do | Result |
+|---|---|
+| The plus after the last tab, or the menu's New tab beside this | A new tab |
+| Press a tab | It shows. It is in front from the moment the button goes down |
+| Its cross, or the middle button anywhere on it | It closes. The others keep their width until the pointer leaves the row, so the next cross comes under the pointer |
+| Drag it along the row | The others make room. It stays in the row until it is pulled out of it |
+| Pull it out of the row | It becomes a window under the pointer, with what it showed, and hangs there until it is let go |
+| Drag it, or a window's only tab, over another row of the same app | It goes in there, and shows before it is let go. Pulled out again it is a window again |
+| Escape while dragging | Everything is as it was |
+| Ctrl or Shift with a press | Several tabs are chosen. They are dragged, pinned, grouped and closed together |
+| Rest on a tab | Its whole name, and its folder or address |
+| Drag files over a tab | The tab shows, and the files can be dropped in it |
+| Right button on a tab | New, duplicate, move to a new window, pin, group, close, close the others or those to the right, reopen |
+| Double-click the empty part of the row | Maximise or restore, as on any title bar |
+
+A window holds 32 tabs. They grow narrower as there are more. A pinned tab is only its picture and stands at the left.
+
+## Groups
+
+Choose a group in a tab's menu. A group has a name and one of eight colours, and a line under its tabs in that colour.
+
+- Press its name to fold it away and to open it. The tab in front is never folded away: the next one outside the group comes forward.
+- Drag its name to move the whole group, along the row, into a window of its own or into another window.
+- A tab dragged between two tabs of a group joins it; dragged out of it, it leaves.
+- The right button on its name opens a box: its name, its colour, a new tab in it, ungroup, move to a new window, close.
+
+## With the keys
+
+| Keys | Result |
+|---|---|
+| Ctrl+T, Ctrl+W | A new tab, close this one. The last tab closes the window |
+| Ctrl+Shift+T | Reopen the tab closed last, as it was. The last eight are kept |
+| Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Page Down, Ctrl+Page Up | The next tab, the one before |
+| Ctrl+1 to Ctrl+8, Ctrl+9 | That tab, the last tab |
+| Ctrl+Shift+Page Up, Page Down | Move this tab along the row |
+| Ctrl+N, Ctrl+Shift+W | Another window, close the window |
+| F6, Shift+F6 | Go round the controls, the tabs among them; Enter presses. Ctrl+Tab does this in a window with one tab |
+
+## What goes along with a tab
+
+| App | A new tab | What moves with it |
+|---|---|---|
+| Browser | Its first page | The page, where it was read to, what was typed, back and forward, private or not, and the cookies of its site |
+| Files | Home | The folder, back and forward, the selection, the view, a search |
+| Text Editor | An empty text | The text with what is not saved yet, the caret, the selection |
+| Settings | Home | The page and a search. Never a password that was being typed, nor the recovery key |
+
+Text that is not saved is never lost by moving a tab. Closing one with such text asks first, and closing a window asks for each.
+
+## Underneath
+
+The desktop owns the row (`shell/tabs.p` the records, `tabrow.p` how it is laid out and drawn, `tabhand.p` what the pointer and the keys
+do). What is in a tab belongs to its app, which knows it by a number from 0 to 31. The desktop sends six wishes: show, close, new, pack
+and let go, take, pack and keep. The app answers with the names of its tabs and with bytes. `prog/desk.txt` has the calls a program
+makes (`ts_...`), and event 14 brings it the wishes (`docs/PROGRAMS.md`).
+
+An app is written as if it had one document. `apps/tabs.p` keeps the others for it. It needs six short functions: pack what it has into
+bytes, unpack them, start afresh, say whether something is unsaved, say its name, ask before closing. The Browser has its own end
+(`apps/webtab.p`), because its page is too large to be packed at every change of tab.
+
+A tab that goes to another window is packed by its app, stored by the desktop, and handed only to a window of the same app. The desktop
+does not read it. If the app cannot take it, or does not answer in 20 seconds, the tab goes back to where it was.
+
+## Not as in Chrome
+
+- Groups are not kept when the computer restarts, and neither are tabs.
+- A page's scripts start anew when its tab is shown again or moves to another window, and a film or sound in it stops. What a script
+  kept for the session does not come along.
+- Two Browser windows are two programs. Each keeps the cookies it has, and the one that writes them to the drive last wins.
+- A page larger than 1.5 MiB is asked for again after its tab moved to another window.

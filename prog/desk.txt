@@ -332,4 +332,4 @@ d_ts_give       ts_give           -      w i<40 i s         -> i
 d_ts_given      ts_given          -      w i<40 i           -> v
 d_ts_size       ts_size           -      w i<40             -> i
 d_ts_take       ts_take           -      w i<40 i o         -> i
-d_ts_took       ts_took           -      w i<40             -> v
+d_ts_took       ud_ts_took         -      w i<40             -> v

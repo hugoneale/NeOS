@@ -1196,6 +1196,14 @@ endfn
 ; page a form stands on, which makes the request a POST, 3 more of that form's fields, 4 the method a script of the page wants, 5 one
 ; line "name: value" of the script's, 6 more of what it sends. Every byte of 1 to 5 is visible ASCII (in a line of cookies and of a
 ; script also a space), so nothing in it can start a line of its own in the request; 6 is behind the lines, and its length is one of them
+; a program has taken what is in a tab. What it drew up to now was without that: only its next picture is shown
+fn ud_ts_took w:i64 t:i64
+  if ts_waits(w) != 0
+    ua_set(w, UA_VER, uv_get(ua_get(w, UA_PID), UV_LVER))
+  end
+  ts_took(w, t)
+endfn
+
 ; two windows of the Browser are two programs, and there is one way out. 1 while another one still has to fetch its answer, or is just now
 ; putting its request together: then this one asks again in a moment. A third of a second is enough for the first, a tenth for the second
 static WQH 16
