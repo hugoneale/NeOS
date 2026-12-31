@@ -29,6 +29,7 @@ jobs:
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
           - {name: pictures, run: "python3 tests/test_os_pictures.py && python3 tests/test_os_wallpaper.py --built"}
+          - {name: games, run: "tools/build-os.sh > /dev/null && python3 tests/test_games_image.py --built"}
           - {name: files, run: "python3 tests/test_files.py"}
           - {name: big-files, run: "python3 tests/test_bigfiles.py"}
           # a drive filled to the last block: settings and the account are still saved, and the bell says what is not

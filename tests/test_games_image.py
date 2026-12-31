@@ -43,6 +43,11 @@ def full(a):
     """the cave reaches the corners and lies where the desktop has its bars: dark and blue, not red. A spark or a stone may cover two of them"""
     c = [a[4, 4], a[4, -5], a[-5, 4], a[-5, -5], a[1050, 960], a[24, 300]]
     return sum(bool(p[2] >= p[0] and p.max() < 90) for p in c) >= 4
+def seen(limit=15):
+    """the light, waited for: it flickers for the first second of a round, which takes the emulated machine many times as long"""
+    t = time.time(); p = None
+    while p is None and time.time() - t < limit: p = light(shot())
+    return p
 def until(f, limit=20):
     t = time.time()
     while time.time() - t < limit:
@@ -53,14 +58,14 @@ def hold(key, down): q.cmd('input-send-event', events=[{'type': 'key', 'data': {
 def moved(how, stop, want, secs=1.5):
     """the light before, during and after something is held; want -1 to the left, 1 to the right. In its window a picture takes the
     emulated machine most of a second, and the game passes over what it could not show: there it takes longer"""
-    a = light(shot()); how(); time.sleep(secs); b = light(shot()); stop(); time.sleep(1.2)
+    a = seen(); how(); time.sleep(secs); b = seen(3); stop(); time.sleep(1.2)
     if not a or not b: return False, (a, b)
     return (b[0] - a[0]) * want > 25, (round(a[0]), round(b[0]))
 def rate(secs=4):
     n, t = q.count('.'), time.time(); time.sleep(secs); return (q.count('.') - n) / (time.time() - t)
 def again():
     """a round that has ended is begun anew, so that there is a light to look at"""
-    if light(shot()) is None: q.press('spc', settle=2)
+    if seen(6) is None: q.press('spc', settle=1)
 try:
     q.wait_for('B', 1, 180); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
@@ -73,8 +78,8 @@ try:
     q.terminal(); q.typ('open lantern'); q.press('ret', settle=6)
     check(q.count(prog_mark('lantern')) == 1, 'Lantern starts as a program of its own')
     q.press('spc', settle=2)
-    a = shot('window')
-    check(light(a) is not None and not full(a), 'its picture is in its window, the desktop around it (%s)' % (light(a),))
+    at = seen(); a = shot('window')
+    check(at is not None and not full(a), 'its picture is in its window, the desktop around it (%s)' % (at,))
     again(); ok, at = moved(lambda: hold('right', True), lambda: hold('right', False), 1, 7)
     check(ok, 'a held key moves the light for as long as it is held (%s)' % (at,))
     again(); ok, at = moved(lambda: fake.send(Xbox360.report(lx=-32000)), lambda: fake.send(Xbox360.report()), -1, 7)
@@ -98,7 +103,8 @@ try:
     check(until(lambda: not full(shot()), 10), 'the Windows key brings the desktop back')
     time.sleep(1); q.press('esc', settle=1)
     # the drawer the key may have opened is away; the controller's Y fills the screen again and its middle button leaves
-    fake.send(Xbox360.report(['y'])); time.sleep(0.6); fake.send(Xbox360.report())
+    # held for longer than one picture takes in the window here: a game sees what is down at that moment
+    fake.send(Xbox360.report(['y'])); time.sleep(3); fake.send(Xbox360.report())
     check(until(lambda: full(shot()), 10), 'Y on the controller fills the screen')
     fake.send(Xbox360.report(['guide'])); time.sleep(0.6); fake.send(Xbox360.report())
     check(until(lambda: not full(shot()), 10), 'its middle button brings the desktop back')
