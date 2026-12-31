@@ -1100,6 +1100,21 @@ fn ov_key c:i64 mods:i64 -> i64
     ret 0
   end
   if o == OV_MENU
+    ; Ctrl+Tab walks over everything on the screen, as always, and Enter presses what it stands on
+    if c == 9
+      if mods & 4 != 0
+        ret 0
+      end
+      c = 203
+      if mods & 8 != 0
+        c = 202
+      end
+    end
+    if c == 13
+      if gget(G_KF) != 0
+        ret 0
+      end
+    end
     menu_key(c)
     ret 1
   end
