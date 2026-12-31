@@ -1,7 +1,9 @@
 sdk.p
 vfs.p
 look.p
+fileop.p
 gene.p
+alive.p
 files.p
 perm.p
 editor.p
@@ -23,8 +25,10 @@ box.p
 prog.p
 tasks.p
 engram.p
+agentstore.p
 habits.p
 contracts.p
+traces.p
 chat.p
 link.p
 panels.p

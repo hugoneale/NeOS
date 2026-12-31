@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 : "${AI_MODEL:?set AI_MODEL to a .nem file}"
 export AI_MODEL
 tools/build-boot.sh
-python3 tools/mkdisk.py build/disk.img
+python3 tools/mkdisk.py build/disk.img 2   # only the sealed start of the volume travels in the ISO: it grows in RAM (DISK, boot/hw.p)
 python3 tools/mkiso_ai.py build/neboot.bin build/disk.img "$AI_MODEL" build/neos-ai.bin
 if command -v grub-mkrescue >/dev/null && command -v xorriso >/dev/null; then
   rm -rf build/iso-ai && mkdir -p build/iso-ai/boot/grub && mv build/neos-ai.bin build/iso-ai/boot/neboot.bin

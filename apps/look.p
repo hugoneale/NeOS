@@ -587,7 +587,7 @@ fn lk_named i:i64
   ; a dark look asked for on marble, which has none: it comes with the lava
   if lkv(LKB_DRAFT, LK_DARK) == 1
     if lkv(LKB_DRAFT, LK_THEME) == 2
-      lkv_set(LKB_DRAFT, LK_THEME, 1)
+      lkv_set(LKB_DRAFT, LK_THEME, 0)
     end
   end
 endfn

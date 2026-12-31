@@ -71,49 +71,10 @@ fn uw_same i:i64 n:i64 -> i64 !hw
   ret same
 endfn
 
-; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up
-static UPZ 1048576
-static UPK 2097152
+; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up (shell/unlz.p)
 fn uw_unpack !hw
-  z = static UPZ
-  o = static UPK
   n = call prog_pack
-  i = 0
-  w = 0
-  while ult i n
-    t = ld8 z i
-    i = add i 1
-    if ult t 128
-      for k 0 t
-        c = ld8 z i
-        st8 o w c
-        i = add i 1
-        w = add w 1
-      end
-      c = ld8 z i
-      st8 o w c
-      i = add i 1
-      w = add w 1
-    else
-      j = add i 1
-      b = ld8 z j
-      b = shl b 8
-      c = ld8 z i
-      b = or b c
-      j = add i 2
-      c = ld8 z j
-      c = shl c 16
-      b = or b c
-      i = add i 3
-      m = sub t 124
-      for k 0 m
-        j = sub w b
-        c = ld8 o j
-        st8 o w c
-        w = add w 1
-      end
-    end
-  end
+  r = call unlz n PROG_BYTES
 endfn
 
 ; the bytes of program i into dst; returns how many
@@ -245,8 +206,8 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_VER 0
   call ua_set w UA_LEN 0
   call ua_set w UA_W 0
-  call ua_set w UA_EH 0
-  call ua_set w UA_ET 0
+  ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
+  ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
   call ua_set w UA_ASKED 0
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
@@ -430,6 +391,8 @@ endfn
 ; every round of the desktop
 fn uw_tick !hw
   call agp_pump
+  call pcr_pump
+  call xf_pump
   on = call ua_on
   if eq on 0
     ret

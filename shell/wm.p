@@ -562,6 +562,11 @@ fn wm_raise id:i64
 endfn
 
 fn wm_open app:i64 -> i64
+  ; an app that lives inside a panel now (VEGA, in the Hive) opens that panel instead
+  id = call pn_instead app
+  if ne id 0
+    ret id
+  end
   id = 0
   for i 1 WMAXW
     u = call wget i W_USED
@@ -576,6 +581,7 @@ fn wm_open app:i64 -> i64
   end
   ; what is opened is noticed, when the user has asked for that (apps/habits.p)
   call hb_seen app
+  call tr_step 0 app 0
   n = 0
   for i 1 WMAXW
     u = call wget i W_USED
@@ -598,6 +604,13 @@ fn wm_open app:i64 -> i64
   mx = sub SWd aw
   my = add top room
   my = sub my ah
+  ; Getting Started greets from the middle of the screen, between the bars
+  if eq app 0
+    x = shr mx 1
+    y = sub room ah
+    y = shr y 1
+    y = add top y
+  end
   x = call clamp x 0 mx
   y = call clamp y top my
   call wset id W_USED 1

@@ -72,7 +72,7 @@ header is written loses the call whole; after it, the next mount replays the jou
 before the commit that links them (ordered mode); overwriting existing data in place is not atomic. The test stops the
 machine right after a commit (`NFS[20]` hook) and checks the replay on the next boot, on all three controllers.
 
-Missing today: snapshots (the roadmap's NeoFS v1 promise), hard links, symlinks, permissions enforcement (uid and mode
+Missing today: snapshots inside the file system (the shell keeps one of the home folder, see below), hard links, symlinks, permissions enforcement (uid and mode
 are stored, not checked), a real-time clock (mtime counts ticks since boot), extents, TRIM, online resize, `fsck`.
 Truncating a file that spans more than about ten bitmap blocks (a 1.2 GiB+ volume) fails cleanly with no change.
 
@@ -92,6 +92,64 @@ themselves.
 renames it over the old file, so settings are never half written. Accounts: `acct_req name password`, then
 `acct_add uid rounds`, `acct_auth` (returns the uid or -1), `acct_passwd`, `acct_count`. A record holds a per-account
 salt and the NeSecure KDF hash; 32 accounts. Both survive reboots (stage 2 of the test).
+
+## A full drive
+
+A changed setting is written as a second copy before the first is let go, so it needs free blocks at the very moment a full
+drive has none. Until 29 December 2026 that meant settings, the account and the paired devices' keys stopped being saved once
+the drive was full, and nothing said so.
+
+**Room kept back.** NeFS keeps its last 8 blocks (32 KiB; a 32nd of a volume smaller than 1 MiB) for the system's own files:
+`/etc` and what is in it, and `/devices` (`vfs_sys_path` in `kernel/vfs.p`, `nf_reserve` in `kernel/nefs.p`). Every other file is
+told the volume is full while those blocks are still free, and `vfs_free_blocks`, which the desktop shows, counts without them.
+The rule looks at the path's letters, so a path with `..` in it never counts as the system's, wherever it ends. This is a policy
+of the allocator and not on the drive: an older drive needs no change, and one already filled to the last block gets its
+settings saved again as soon as 32 KiB are freed.
+
+**Nothing half written.** When the second copy cannot be written whole it is removed and the first stays as it is
+(`put_atomic` in `kernel/settings.p`, `pst_state_save` in `shell/persist.p`).
+
+**Said in the bell.** The desktop keeps what did not reach the drive at the last try in `SYS_SAVE` (`shell/pstbump.p`): files of
+yours, settings or account, and whether the drive is full. The bell shows "The drive is full" with what is not saved and what to
+do, or "Changes could not be saved to the drive" when the cause is another; the card goes when its cause does, and a click on the
+first opens Disk Utility. Shutting down or restarting with files that are not on the drive is held back once, with the bell's
+panel open and the card saying they would be lost; asked a second time, it is done. Files that did not fit are tried again when
+something changes and every ten seconds.
+
+**A file of yours stays whole.** The desktop writes a changed file beside the one on the drive, as `/.saving`, and renames it
+over it in one transaction (`pst_one` in `shell/persist.p`), so the drive holds the old version or the new one, also after a
+power cut. When there is no room for both but the new one fits once the old one is gone, it is written in the old one's
+place, as before; a power cut in that case can still leave a part. When it does not fit even then, nothing on the drive is
+touched: the version there is the last one that fitted. A `/.saving` left by a power cut is removed at the next start.
+
+**Not done.** Apps are not told at the moment of saving; the bell is where it shows.
+
+Tests: stages 7 and 8 of `tests/test_storage.py` (fill the volume, then a setting and a password, a restart, and room again), on
+all three controllers; `tests/test_os_full.py` in the booted desktop, which also grows a saved file past the room left and checks after a
+restart that the last version that fitted is on the drive, whole.
+
+## The snapshot of the home folder
+
+A snapshot is the home folder as it was at one moment. Taking one copies nothing. From then on, the first time a file is changed or
+deleted, the version on the drive is not given up but moved to the same place under `/.snap`, where no app looks (`snap_keep` in
+`shell/persist.p`, called where a file is replaced and where a deleted one is removed). Putting the snapshot back moves those files to
+where they were, at the next start and before the files are read, so no app sees half of it.
+
+- **When.** One is taken at the first start of each day, and with `snapshot now` in the Terminal. There is one snapshot: a new one
+  gives the old one up.
+- **Putting it back.** In Bedrock, "Put my files back" and then "Start NeOS"; or `restore` in the Terminal, which happens at the next
+  start (`restore off` calls it off). The bell then says that files were put back, or that there was no snapshot.
+- **Room.** What the snapshot holds counts as free room, because it is given up the moment a file needs it: a snapshot never makes the
+  drive full, and never keeps a file from being saved.
+
+Limits, as built: one snapshot, of files, not of settings or the account. A file made after the snapshot stays when it is put back, and
+if it was changed since, its first version is what comes back. The versions the files had just before putting back are not kept. A
+file is not kept when the drive had no room to write the new version beside the old one. Between moving the old version away and
+putting the new one in its place lie two steps: a power cut exactly there leaves the old version in the snapshot and the file missing
+until it is put back.
+
+Test: `tests/test_os_snap.py` in the booted desktop: a note written over and a picture deleted after a snapshot are back at the next
+start, byte count and all, a file made later stays, and a start that was not asked puts nothing back.
 
 ## Wiring it into the shell
 

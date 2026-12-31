@@ -4,7 +4,7 @@
 set -e
 SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
 $SUDO apt-get update -q
-$SUDO apt-get install -y -q qemu-system-x86 qemu-system-arm grub-pc-bin grub-efi-amd64-bin ovmf grub-common xorriso mtools acpica-tools gnupg openssl sbsigntool swtpm libcairo2 fonts-inter fonts-jetbrains-mono \
+$SUDO apt-get install -y -q qemu-system-x86 qemu-system-arm grub-pc-bin grub-efi-amd64-bin ovmf grub-common xorriso mtools acpica-tools gnupg openssl sbsigntool gdisk e2fsprogs swtpm libcairo2 fonts-inter fonts-jetbrains-mono \
   xvfb x11-apps imagemagick qemu-system-gui qemu-system-modules-opengl libgl1-mesa-dri
 # tests/test_sound_files.py also needs ffmpeg, to make its files and to compare with: its group on GitHub installs that itself, since
 # no other test wants it. Here: apt-get install ffmpeg

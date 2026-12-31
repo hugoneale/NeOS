@@ -567,7 +567,7 @@ endfn
 ; ---------------------------------------------------------------- top bar and the whole screen
 ; the lava under a deep shade; the tiles are dark sheets on it. No glass here: a tile is drawn again with every key
 fn term_static
-  call draw_base
+  call draw_base_dark
   call veil 0 0 SW SH 0 0xb400c814050a
   call brand 24 12 0
   w = call tx F_BTN 84 35 T_TERMT WHITE

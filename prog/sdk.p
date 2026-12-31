@@ -161,6 +161,17 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pl_put(2, x, y, (imin(w, 65535) << 16) | imin(h, 65535), (p & 0xffffff) | (((p >> 24) & 0xffff) << 32) | ((p >> 40) << 48))
 endfn
 
+; a rounded box from one colour at the left to another at the right: ra = radius << 16 | opacity, cc = right << 24 | left
+fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
+  if w <= 0
+    ret
+  end
+  if h <= 0
+    ret
+  end
+  pl_put(20 | ((ra & 0xffffffff) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), cc & 0xffffffffffff)
+endfn
+
 fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
   n = imin(len(s), 2000)
   t = slice s 0 n
@@ -212,6 +223,10 @@ fn ic_l u:i64 v:i64 p:i64 q:i64
   pl_put(15, u, v, (p << 16) | q, 0)
 endfn
 
+fn ic_ring u:i64 v:i64 r:i64
+  pl_put(22, u, v, r, 0)
+endfn
+
 ; ---------------------------------------------------------------- what the SDK reads from the desktop
 fn lk k:i64 -> i64
   if k < 0
@@ -223,7 +238,75 @@ fn lk k:i64 -> i64
   ret env(80 + k)
 endfn
 
+fn lk_or k:i64 d:i64 -> i64
+  v = lk(k)
+  if v < 0
+    ret d
+  end
+  ret v
+endfn
+
 fn lk_acc_off
+endfn
+
+; living colour (apps/alive.p): the sums are the desktop's. A program asks for each colour once and keeps the answer until the accent,
+; the light or the theme is another; it draws when it is told to, so its own colours stand at rest, and the theme's colours in its
+; list (0x1000000 + n) follow the sound on the desktop
+static LCP 1040
+fn lc_ask kind:i64 c:i64 bg:i64 -> i64
+  t = static LCP
+  st = (th_acc0() | (ss_get(S_DARK) << 24) | (ss_get(S_THEME) << 25)) + 1
+  if t.u64[128] != st
+    for i 0 128
+      t.u64[i] = 0
+    end
+    t.u64[128] = st
+  end
+  k = (c | (bg << 24) | (kind << 48)) + 1
+  i = (k ^ (k >> 7) ^ (k >> 19) ^ (k >> 31)) & 63
+  for n 0 4
+    j = (i + n) & 63
+    if t.u64[j * 2] == k
+      ret t.u64[j * 2 + 1]
+    end
+    if t.u64[j * 2] == 0
+      i = j
+      break
+    end
+  end
+  v = d_lc_col(kind, c, bg)
+  t.u64[i * 2] = k
+  t.u64[i * 2 + 1] = v
+  ret v
+endfn
+
+fn lc_tint c:i64 -> i64
+  ret lc_ask(0, c & 0xffffff, 0)
+endfn
+
+fn lc_ink c:i64 bg:i64 -> i64
+  ret lc_ask(1, c & 0xffffff, bg & 0xffffff)
+endfn
+
+fn lc_acc -> i64
+  ret th_acc0()
+endfn
+
+fn lc_hue -> i64
+  ret d_lc_col(2, 0, 0)
+endfn
+
+fn lc_strip i:i64 -> i64
+  ret lc_ask(3, i, 0)
+endfn
+
+fn lc_put k:i64 v:i64
+  d_lc_put(k, v)
+  env_load()
+endfn
+
+fn lc_pick h:i64
+  lc_put(64, h)
 endfn
 
 fn ss_put k:i64 v:i64
@@ -281,6 +364,10 @@ fn wget id:i64 f:i64 -> i64
     end
     if f == W_Y
       ret env(10)
+    end
+    ; which app it is: code shared between panels asks its own window
+    if f == W_APP
+      ret env(146)
     end
   end
   ret d_wget(id, f)
@@ -400,4 +487,21 @@ endfn
 fn vset i:i64 k:i64 v:i64
   d_vset(i, k, v)
   env_load()
+endfn
+
+; file jobs: the desktop does them (apps/fileop.p there) and shows their window
+fn fop_busy -> i64
+  ret d_fop_busy()
+endfn
+
+fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
+  ret d_fop_copy(src, dir, name)
+endfn
+
+fn fop_move win:i64 kind:i64 ino:i64 dir:i64 name:buf -> i64
+  ret d_fop_move(kind, ino, dir, name)
+endfn
+
+fn fop_delete win:i64 kind:i64 ino:i64 -> i64
+  ret d_fop_delete(kind, ino)
 endfn

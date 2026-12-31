@@ -163,3 +163,98 @@ fn aglm_finish agent:i64 -> i64
   call ag_script_add_lm tool a b
   ret tool
 endfn
+
+; ---------------------------------------------------------------- words for a circuit's `say` step (roadmap C.4)
+; The one other thing the model is asked for: the report of the step before, put into plain words. Its answer is text for the
+; circuit's report (ac_say_done, called by shell/agentui.p) and can do nothing: it is not read as a tool.
+;   aglm_say_begin agent report:buf   1 when the model has started, 0 without a model or while it is busy
+;   aglm_say_poll                     1 when the words are whole (the model stopped, or two lines are written)
+fn aglm_say_begin agent:i64 report:buf -> i64
+  ok = call vega_present
+  if eq ok 0
+    ret 0
+  end
+  busy = call vega_busy
+  if ne busy 0
+    ret 0
+  end
+  sys = static AGLM_SYS
+  sl = slice sys 0 1024
+  p = call ag_cat M_PR_HEAD sl 0
+  nm = call aga agent AGA_NAME
+  p = call ag_cat nm sl p
+  p = call ag_cat M_PR_SAY sl p
+  usr = static VG_USR
+  n = len report
+  if gt n 1200
+    n = 1200
+  end
+  for i 0 n
+    c = ld8 report i
+    st8 usr i c
+  end
+  s = slice sys 0 p
+  u = slice usr 0 n
+  cnt = call lm_chat s p u n
+  call lm_reset
+  call vg_set 3 0
+  call vg_set 4 cnt
+  call vg_set 6 0
+  call vg_set 8 2
+  call vg_set 9 60
+  call vg_set 18 cnt
+  call vg_set 19 0
+  k = call ag_msg nm
+  m = static AG_MSG
+  for i 0 k
+    c = ld8 m i
+    call vg_put c
+  end
+  call vg_put 58
+  call vg_put 32
+  start = call vg_get 2
+  call vg_set 14 start
+  call vg_set 0 1
+  ret 1
+endfn
+
+fn aglm_say_poll -> i64
+  busy = call vega_busy
+  if eq busy 0
+    ret 1
+  end
+  if ne busy 2
+    ret 0
+  end
+  o = static VG_OUT
+  n = call vg_get 2
+  st = call vg_get 14
+  if lt n st
+    call vega_stop
+    ret 1
+  end
+  lines = 0
+  seen = 0
+  i = st
+  while lt i n
+    c = ld8 o i
+    if eq c 10
+      if ne seen 0
+        lines = add lines 1
+        seen = 0
+      end
+    else
+      if ne c 32
+        seen = 1
+      end
+    end
+    i = add i 1
+  end
+  if ge lines 2
+    g = call vg_get 6
+    call vg_set 19 g
+    call vega_stop
+    ret 1
+  end
+  ret 0
+endfn

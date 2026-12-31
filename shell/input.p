@@ -376,7 +376,7 @@ fn typing f:i64 -> i64
   if eq a A_NOTE
     ret 1
   end
-  if eq a A_VEGA
+  if eq a A_HIVE
     ret 1
   end
   if eq a A_CAL
@@ -1129,14 +1129,16 @@ fn settings_open sec:i64
   id = call wm_find 4
   if ne id 0
     call as_set id SS_SEC sec
+    ; Settings as a program of its own keeps its page itself: tell it (prog/rt.p, app_show)
+    call ua_show id sec
   end
 endfn
 
 fn power_do i:i64
   call gset G_START 0
   if eq i 0
-    call gset G_STAGE ST_LOGIN
-    call gset G_BAD 0
+    ; the desktop sinks away, then the sign-in screen arrives (shell/flow.p)
+    call fl_lock
     ret
   end
   if eq i 3
@@ -1156,8 +1158,20 @@ fn power_do i:i64
     call wm_close w
     ret
   end
+  ; files that are not on the drive would be gone: the first time, the bell opens and says so instead. Asked again, it is done
+  sv = call sys_get SYS_SAVE
+  sv = and sv 1
+  if ne sv 0
+    h = call sys_get SYS_SAVEHELD
+    if eq h 0
+      call sys_set SYS_SAVEHELD 1
+      call gset G_MENU 9
+      ret
+    end
+  end
   ; restart (1) and shut down (2) belong to the host, which reads G_POWER
-  call gset G_POWER i
+  ; ... once the film of leaving has played (shell/flow.p)
+  call fl_power i
 endfn
 
 fn menu_do m:i64 i:i64
@@ -1322,7 +1336,7 @@ fn shell_click x:i64 y:i64 key:i64
     call gset G_MENU 0
     if eq om 9
       ni = sub id UX_NOTE
-      if ult ni 5
+      if ult ni NOTE_N
         call note_open ni
         ret
       end
@@ -1553,6 +1567,7 @@ fn shell_tick
   t = add t 1
   call gset G_TICK t
   call mo_step
+  call fl_poll
   call apps_tick
   call desk_tick
   call ov_tick
@@ -1560,6 +1575,7 @@ fn shell_tick
   call wm_reap
   call vega_tick
   call vega_reflex_tick
+  call agst_tick
   call agx_tick
   call dev_watch
 endfn

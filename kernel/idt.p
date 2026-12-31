@@ -285,6 +285,15 @@ fn vec_dispatch2 vec:i64 fa:i64 !hw
     call kst_inc 3
     ret
   end
+  ; a guest is given the processor, and gives it back (kernel/hv.p)
+  if eq vec 0x83
+    call hv_vec_enter fa
+    ret
+  end
+  if eq vec 0x84
+    call hv_vec_exit fa
+    ret
+  end
   call kst_inc 4
   call pr_UNH
   call khex vec 2

@@ -1,0 +1,9 @@
+; Quack reads what went wrong: the kernel log, the last crash, what changed since the system last worked.
+; It reads and reports. It changes nothing.
+agent quack
+mandate 3
+steps 12
+memory 96
+tool journal_read
+tool repro
+tool bisect

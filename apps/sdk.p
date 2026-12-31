@@ -33,6 +33,8 @@ const A_DISK 19
 const A_STUDIO 20
 const A_CHECK 21
 const A_BOX 22
+; the window of a long file job (apps/fileop.p). It is not an app to start: the lists of apps end at NAPPS
+const A_MOVE 23
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -85,9 +87,16 @@ fn ss_get k:i64 -> i64
   ret t.u64[k]
 endfn
 
-; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one
+; marble is pale stone: dark mode would put pale text on it, so whoever asks (a button, a menu, an agent's look) gets the light one.
+; The soda room has both lights (apps/alive.p)
 fn ss_put k:i64 v:i64
   t = static SETS
+  ; Lava plasma (1) was the lamp with lava in it. The lamp now holds soda, so whoever asks for 1 gets Soda Fluid
+  if k == S_THEME
+    if v == 1
+      v = 3
+    end
+  end
   if k == S_DARK
     if t.u64[S_THEME] == 2
       v = 0
@@ -104,6 +113,39 @@ fn ss_put k:i64 v:i64
   end
 endfn
 
+; Soda Fluid (theme 3, docs/DESIGN.md section 0): a pale room, pale frost and dark writing on every screen, also before the desktop
+fn th_soda -> i64
+  ; in dark mode the same room stands in the dark (apps/alive.p): then glass is smoky and writing pale, as over the lava
+  if ss_get(S_DARK) != 0
+    ret 0
+  end
+  if ss_get(S_THEME) == 3
+    ret 1
+  end
+  ; setup, sign-in, the installer and start-up stand in the soda room whatever the theme: the other backgrounds are for the desktop
+  if gget(G_STAGE) != ST_DESK
+    ret 1
+  end
+  ret 0
+endfn
+; what stands behind large writing on the wallpaper to lift it: a dark echo over the lava, a pale one in the room
+fn wall_back -> i64
+  if th_soda() != 0
+    ret lc_tint(0xfffaf9)
+  end
+  ret lc_tint(0x14050a)
+endfn
+; writing and glyphs that stand on the wallpaper's shade or on smoky glass: white over the lava, ink in the pale room
+fn on_wall c:i64 -> i64
+  if th_soda() == 0
+    ret c
+  end
+  if c == 0xffffff
+    ret lc_ink(0x300f12, 0xf7f1f1)
+  end
+  ret lc_ink(0x664850, 0xf7f1f1)
+endfn
+
 fn sets_init
   t = static SETS
   if t.u64[S_INIT] != 0
@@ -111,7 +153,8 @@ fn sets_init
   end
   t.u64[S_INIT] = 1
   t.u64[S_ACC] = 0
-  t.u64[S_THEME] = 1
+  t.u64[S_THEME] = 3
+  t.u64[S_ACC] = 9
   t.u64[S_DARK] = 0
   t.u64[S_BRIGHT] = 100
   t.u64[S_VOL] = 60
@@ -134,9 +177,9 @@ fn th_ink -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 0xf6eaec
+    ret lc_ink(0xf6eaec, 0x1b1218)
   end
-  ret 0x300f12
+  ret lc_ink(0x300f12, 0xf7f1f1)
 endfn
 
 fn th_muted -> i64
@@ -148,9 +191,9 @@ fn th_muted -> i64
     ret th_ink()
   end
   if ss_get(S_DARK) != 0
-    ret 0xb9a2a8
+    ret lc_ink(0xb9a2a8, 0x1b1218)
   end
-  ret 0x664850
+  ret lc_ink(0x664850, 0xf7f1f1)
 endfn
 
 fn th_line -> i64
@@ -159,9 +202,9 @@ fn th_line -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 0x4a3a40
+    ret lc_tint(0x4a3a40)
   end
-  ret 0xebd5da
+  ret lc_tint(0xebd5da)
 endfn
 
 ; the content card behind every app: light or dark glass
@@ -171,9 +214,9 @@ fn th_card -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret 0x1b1218
+    ret lc_tint(0x1b1218)
   end
-  ret 0xf7f1f1
+  ret lc_tint(0xf7f1f1)
 endfn
 
 fn th_card_a -> i64
@@ -187,12 +230,19 @@ fn th_card_a -> i64
   ret 246
 endfn
 
+; the accent as it is now: what was chosen, and fuller while NeOS sounds (apps/alive.p)
 fn th_acc -> i64
+  ret lc_acc()
+endfn
+; the accent as it was chosen: a look's, or one of the ten by number
+fn th_acc0 -> i64
   v = lk(LK_ACCENT)
   if v >= 0
     ret v
   end
-  a = ss_get(S_ACC)
+  ret th_acc_n(ss_get(S_ACC))
+endfn
+fn th_acc_n a:i64 -> i64
   c = 0xc8102e
   if a == 1
     c = 0xa85a00
@@ -218,6 +268,9 @@ fn th_acc -> i64
   if a == 8
     c = 0xc8102e
   end
+  if a == 9
+    c = 0xc43d4e
+  end
   ret c
 endfn
 
@@ -232,9 +285,9 @@ endfn
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
   if ss_get(S_DARK) != 0
-    ret 0x8a727a
+    ret lc_tint(0x8a727a)
   end
-  ret 0x9a7f86
+  ret lc_tint(0x9a7f86)
 endfn
 
 ; purpose colours (docs/DESIGN.md, section 6): what a thing is for, the same everywhere
@@ -302,6 +355,9 @@ fn app_purpose a:i64 -> i64
   if a == A_VEGA
     ret PU_VIOLET
   end
+  if a == A_MOVE
+    ret PU_AMBER
+  end
   if a == A_BROWSER
     ret PU_BLUE
   end
@@ -361,6 +417,9 @@ fn app_glyph a:i64 -> i64
   if a == A_START
     ret 32
   end
+  if a == A_MOVE
+    ret 1
+  end
   if a == A_HIVE
     ret 73
   end
@@ -416,12 +475,143 @@ fn tile_col p:i64 k:i64 -> i64
   ret t.u32[p * 2 + k]
 endfn
 
+; which of the 3D pictures a box of side s takes: 0 20 px, 1 24, 2 28, 3 34, 4 40, 5 64 (tools/mkassets.py I3D_SIZES)
+fn i3d_k s:i64 -> i64
+  if s < 22
+    ret 0
+  end
+  if s < 30
+    ret 1
+  end
+  if s < 36
+    ret 2
+  end
+  if s < 42
+    ret 3
+  end
+  if s < 60
+    ret 4
+  end
+  ret 5
+endfn
+
+; the side of the pictures of size class k
+fn i3d_px k:i64 -> i64
+  if k == 0
+    ret 20
+  end
+  if k == 1
+    ret 24
+  end
+  if k == 2
+    ret 28
+  end
+  if k == 3
+    ret 34
+  end
+  if k == 4
+    ret 40
+  end
+  ret 64
+endfn
+
+; where glyph g's 3D picture for size class k is in the asset pack, or 0
+fn i3d_at g:i64 k:i64 -> i64
+  if g < 0
+    ret 0
+  end
+  if g >= I3D_GLYPHS
+    ret 0
+  end
+  if k < 0
+    ret 0
+  end
+  a = static ASSETS
+  ret a.u32[I3D_TAB / 4 + k * I3D_GLYPHS + g]
+endfn
+
+; glyph g's 3D picture alone, in the middle of a box of side s. Returns 0 and draws nothing when g has none.
+fn icon3d g:i64 x:i64 y:i64 s:i64 -> i64
+  k = i3d_k(s)
+  o = i3d_at(g, k)
+  if o == 0
+    if k == 5
+      k = 4
+      o = i3d_at(g, k)
+    end
+  end
+  if o == 0
+    ret 0
+  end
+  px = i3d_px(k)
+  img(o, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+  ret 1
+endfn
+
+; the Soda Fluid tile: pale frost with a light edge and a small rose shadow, the 3D picture at nine tenths of it.
+; Under 30 px a tile would leave the picture no room, so the picture stands alone. Returns 0 and draws nothing when g has no picture.
+fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
+  if i3d_at(g, i3d_k(s)) == 0
+    if s < 60
+      ret 0
+    end
+    if i3d_at(g, 4) == 0
+      ret 0
+    end
+  end
+  if s < 30
+    if ov != 0
+      px = i3d_px(i3d_k(s))
+      img(ov, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+      ret 1
+    end
+    ret icon3d(g, x, y, s)
+  end
+  fb = static FB
+  r = s / 4
+  sty(r, 0x8c3c46, 26)
+  flat(fb, x - 1, y + 1, s + 2, s + 2)
+  flat(fb, x, y + 2, s, s)
+  sty(r, 0xe6d3d6, 256)
+  flat(fb, x, y, s, s)
+  sty(r - 1, 0xfff8f7, 256)
+  flat(fb, x + 1, y + 1, s - 2, s - 2)
+  sty(r - 1, 0xfffdfd, 256)
+  flat(fb, x + 1, y + 1, s - 2, s / 2)
+  sty(r - 1, 0xfff8f7, 256)
+  flat(fb, x + 1, y + 3, s - 2, s - 4)
+  if ov != 0
+    px = i3d_px(i3d_k(s))
+    img(ov, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+    ret 1
+  end
+  ret icon3d(g, x, y, s)
+endfn
+
+fn tile3d g:i64 x:i64 y:i64 s:i64 -> i64
+  ret tile3d_o(g, x, y, s, 0)
+endfn
+
+
 ; a soft square with a filled icon: its colour hints at what it is for. Lighter at the top, a light rim, a small shadow
 fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   fb = static FB
   top = tile_col(p, 0)
   low = tile_col(p, 1)
   r = s / 4
+  if ss_get(S_REDUCE) == 0
+    h = tile_hover(x, y, s)
+    up = 0
+    if s >= 30
+      up = h * 3 / 256
+    end
+    if tile3d_o(g, x, y - up, s, tile_frame(g, glyph_app(g), h, i3d_k(s))) != 0
+      ret
+    end
+  end
+  if tile3d(g, x, y, s) != 0
+    ret
+  end
   sty(r, 0x30121a, 18)
   flat(fb, x - 1, y + 1, s + 2, s + 1)
   flat(fb, x, y + 1, s, s)
@@ -455,6 +645,117 @@ endfn
 ; an app's tile, the same everywhere
 fn app_tile a:i64 x:i64 y:i64 s:i64
   tile(app_glyph(a), x, y, s, app_purpose(a))
+endfn
+
+; the app whose tile shows glyph g, or 0
+fn glyph_app g:i64 -> i64
+  for a 1 20
+    if app_glyph(a) == g
+      ret a
+    end
+  end
+  ret 0
+endfn
+
+; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.
+; One small table for every tile on the screen, by where the tile is.
+static THOV 4096
+fn tile_hover x:i64 y:i64 s:i64 -> i64
+  t = static THOV
+  key = ((x & 0x7fff) << 15) | (y & 0x7fff)
+  now = mo_clock() & 0x3fffffff
+  ; its own slot: the one that holds this place, else the first of eight that nobody has drawn for a second
+  h0 = (x * 31 + y * 131 + (x >> 5)) & 255
+  i = 0 - 1
+  free = 0 - 1
+  for j 0 8
+    q = ((h0 + j) & 255) * 4
+    if i < 0
+      if t.u32[q] == key + 1
+        i = q
+      end
+      if free < 0
+        if t.u32[q] == 0
+          free = q
+        end
+        if ((now - t.u32[q + 2]) & 0x3fffffff) > 1000
+          free = q
+        end
+      end
+    end
+  end
+  p = 0
+  dt = 0
+  if i < 0
+    i = free
+    if i < 0
+      ret 0
+    end
+  else
+    p = t.u32[i + 1]
+    dt = (now - t.u32[i + 2]) & 0x3fffffff
+    if dt > 400
+      dt = 400
+      p = 0
+    end
+  end
+  mx = gget(G_MX)
+  my = gget(G_MY)
+  over = 0
+  if mx >= x - 4
+    if mx < x + s + 4
+      if my >= y - 6
+        if my < y + s + 6
+          over = 1
+        end
+      end
+    end
+  end
+  if over != 0
+    p = imin(256, p + dt * 256 / 160)
+  else
+    p = imax(0, p - dt * 256 / 240)
+  end
+  t.u32[i] = key + 1
+  t.u32[i + 1] = p
+  t.u32[i + 2] = now
+  ret p
+endfn
+
+; the moving frame of glyph g at size class k, or 0 for the still picture: two frames as the pointer comes over it (h, 0 to 256),
+; then, in the dock (class 3) while app a is the window in front, four frames in a loop, five a second. a 0: no app
+fn tile_frame g:i64 a:i64 h:i64 k:i64 -> i64
+  if g < 0
+    ret 0
+  end
+  if g >= I3D_GLYPHS
+    ret 0
+  end
+  if k < 1
+    ret 0
+  end
+  if k > 4
+    ret 0
+  end
+  as = static ASSETS
+  b = I3D_ATAB / 4 + ((k - 1) * I3D_GLYPHS + g) * I3D_AFRAMES
+  if h >= 200
+    ret as.u32[b + 1]
+  end
+  if h >= 70
+    ret as.u32[b]
+  end
+  if a != 0
+    if k == 3
+      id = wm_find(a)
+      if id != 0
+        if id == gget(G_FOCUS)
+          ret as.u32[b + 2 + ((mo_clock() / 200) & 3)]
+        end
+      end
+    end
+  end
+  ret 0
 endfn
 
 ; ---------------------------------------------------------------- text
@@ -648,23 +949,23 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
-  ret mix(th_acc(), 0xc4b4ba, 150)
+  ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
   if ss_get(S_DARK) != 0
-    ret 0x2c2027
+    ret lc_tint(0x2c2027)
   end
-  ret 0xfefcfc
+  ret lc_tint(0xfefcfc)
 endfn
 fn th_edge -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_outline()
   end
   if ss_get(S_DARK) != 0
-    ret 0x5a464e
+    ret lc_tint(0x5a464e)
   end
-  ret 0xd6c9cc
+  ret lc_tint(0xd6c9cc)
 endfn
 
 ; a filled box with a thin edge; r = radius
@@ -686,9 +987,9 @@ endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
   if ss_get(S_DARK) != 0
-    rrect(x, y, w, h, pk(r, 0x6a555e, 256))
+    rrect(x, y, w, h, pk(r, lc_tint(0x6a555e), 256))
   else
-    rrect(x, y, w, h, pk(r, 0xfffdfd, 256))
+    rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
   end
   if ss_get(S_CONTRAST) != 0
     rrect(x + 8, y + h - 3, w - 16, 2, pk(1, th_acc_text(), 256))
@@ -846,6 +1147,17 @@ endfn
 
 ; a filled icon without a tile, in its own colours, for lists and titles; a line icon in the purpose colour if g has no filled form
 fn icon g:i64 x:i64 y:i64 s:i64 p:i64
+  if ss_get(S_REDUCE) == 0
+    ov = tile_frame(g, 0, tile_hover(x, y, s), i3d_k(s))
+    if ov != 0
+      px = i3d_px(i3d_k(s))
+      img(ov, x + (s - px) / 2, y + (s - px) / 2, px, px, 256)
+      ret
+    end
+  end
+  if icon3d(g, x, y, s) != 0
+    ret
+  end
   if icf(g, x, y, s, mix(th_card(), 0xffffff, 80)) == 0
     ic(g, x, y, s, pu_ink(p))
   end

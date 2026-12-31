@@ -36,6 +36,9 @@ fn app_size a:i64 -> i64
   if a == A_DISK
     ret (760 << 16) | 600
   end
+  if a == A_MOVE
+    ret (520 << 16) | 366
+  end
   if a == A_STUDIO
     ret (1060 << 16) | 660
   end
@@ -103,6 +106,9 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     du_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_MOVE
+    fop_draw(win, x, y, w, h)
+  end
   if a == A_STUDIO
     st_draw(win, x, y, w, h)
     ret 1
@@ -162,6 +168,9 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_DISK
     du_click(win, hit)
   end
+  if a == A_MOVE
+    fop_click(win, hit)
+  end
   if a == A_STUDIO
     st_click(win, hit)
   end
@@ -206,11 +215,14 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_CAL
     cal_key(win, c, mods)
   end
+  if a == A_MOVE
+    fop_key(win, c)
+  end
   if a == A_STUDIO
     st_key(win, c, mods)
   end
-  if a == A_VEGA
-    chat_key(win, c)
+  if a == A_HIVE
+    hive_key(win, c)
   end
   if a == A_RES
     res_key(win, c)
@@ -225,6 +237,7 @@ endfn
 fn apps_tick
   lk_tick()
   ch_tick()
+  fop_step()
   for win 1 WMAXW
     if wget(win, W_USED) != 0
       a = wget(win, W_APP)
@@ -237,6 +250,9 @@ fn apps_tick
       end
       if a == A_EDIT
         edit_tick(win)
+      end
+      if a == A_TERM
+        term_tick(win)
       end
       if a == A_TASK
         task_tick(win)
@@ -255,8 +271,7 @@ fn apps_tick
     if gget(G_STAGE) == ST_DESK
       idle = gget(G_TICK) - gget(G_LASTIN)
       if idle > lm * 60 * 30
-        gset(G_STAGE, ST_LOGIN)
-        gset(G_BAD, 0)
+        fl_lock()
         gset(G_LASTIN, gget(G_TICK))
       end
     end
@@ -334,7 +349,7 @@ fn apps_open win:i64 a:i64
   if a == A_BOX
     bx_init(win)
   end
-  if a == A_VEGA
+  if a == A_HIVE
     chat_init(win)
   end
 endfn
@@ -387,6 +402,7 @@ endfn
 
 ; a window is closing
 fn apps_closed win:i64
+  fop_closed(win)
   ua_closed(win)
 endfn
 
@@ -398,7 +414,10 @@ fn app_open_file a:i64 ino:i64
     id = 0
   end
   if id == 0
+    ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
+    tr_hush(1)
     id = wm_open(a)
+    tr_hush(0)
   else
     wm_restore(id)
   end
@@ -407,6 +426,7 @@ fn app_open_file a:i64 ino:i64
   end
   wm_raise(id)
   apps_load(id, a, ino)
+  tr_step(1, a, ino)
 endfn
 
 fn apps_load win:i64 a:i64 ino:i64

@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 tools/build-boot.sh
 tools/build-os.sh
-python3 tools/mkdisk.py build/disk.img
+python3 tools/mkdisk.py build/disk.img 2   # only the sealed start of the volume travels in the ISO: it grows in RAM (DISK, boot/hw.p)
 rm -rf build/iso && mkdir -p build/iso/boot/grub
 # the drive travels inside the kernel file (RAM disk), so the ISO boots alone in any VM, with no IDE disk
 if [ -n "$AI_MODEL" ]; then

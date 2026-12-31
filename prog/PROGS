@@ -5,10 +5,13 @@
 #          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats,
 #          px show a picture, ab it is an agent's process, bx it keeps a stranger's program as its guest (kernel/box.p), tm the system's commands (the Terminal: power, services, modules,
 #          update, fetch, and making a program fail for testing)
+#          av see what the agents do (names, states, the ledger) and change nothing of it
 # folder   the part of the user's files the file rights hold for (- none)
 # tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
 # A line with - for app and sources is a program without a window, in core P-Type: prog/<name>.p alone (the agents' process).
+# pc is P-Type's own compiler: its source comes from the P-Type repository (tools/genpc.py, shell/pcrun.p).
 # sources  after apps/sdk.p; then come prog/sdk.p and prog/rt.p, and prog/<name>.p last. Its window title is in prog/<name>.txt
+# The system panels (apps/panels.p) are programs too, one each; prog/panel.p is what they share.
 calc   A_CALC  -      -  0   apps/calc.p
 mixer  A_MIX   st,sy  -  30  apps/settings.p apps/mixer.p
 disk      A_DISK  fr,op  /                    60  apps/files.p apps/disk.p
@@ -23,4 +26,11 @@ settings  A_SET   st,op,ac     -   15  apps/settings.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/terminal.p
 check     A_CHECK fr,fw,op     /home 0  apps/files.p apps/pe_tab.p apps/pe.p apps/check.p
 box       A_BOX   bx           -     0  build/wintab.p build/boxsample.p box/win.p box/win_crt.p box/win_thr.p box/win_text.p box/win_file.p box/win_net.p
+ctl       A_CTL   st,op        -   30  apps/settings.p apps/panels.p prog/panel.p
+jepa      A_JEPA  av           -   30  apps/settings.p apps/panels.p prog/panel.p
+pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.p
+res       A_RES   sy,op        -   15  apps/settings.p apps/panels.p prog/panel.p
+dev       A_DEV   nx,op        -   15  apps/settings.p apps/panels.p prog/panel.p
+hive      A_HIVE  ag,nx,op     -   8   apps/settings.p apps/panels.p prog/panel.p
 agent - ab - 0 -
+pc - - - 0 -

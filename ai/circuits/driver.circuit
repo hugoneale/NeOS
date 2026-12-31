@@ -1,0 +1,12 @@
+; Draft a driver from a device description. The draft is checked, gated, and staged only after a yes. Nothing is loaded here.
+circuit driver
+title Draft a driver
+; the words the router knows this job by (a longer word that starts with one of four letters or more counts too)
+words driver drivers draft drafted hardware device card sparkplug recognised
+limit 8
+check sparkplug draft_driver
+clean gremlin fuzz 2 300
+check gremlin gate
+gate
+check sparkplug stage_driver
+step towncrier notify note-driver 1

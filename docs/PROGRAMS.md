@@ -4,9 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Thirteen apps run this way: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer,
-Settings, the Terminal and Program Check ([WINAPPS.md](WINAPPS.md)). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)). Still inside the desktop: VEGA's chat and the
-system panels (Hive, resources, devices, personalise, control). The browser is being written as a program from its first line.
+Nineteen windows run this way. Thirteen are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings, the Terminal and Program Check ([WINAPPS.md](WINAPPS.md)). Six are the system panels: Quick settings, Jepa and kernel, Personalise, System Resources & Tasks, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
 
 ## Writing one
 
@@ -46,8 +44,9 @@ The simulator and the installer still build the apps into one program, from the 
 Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
 settings, the look, the focus or the minute changed, or a file is to be opened), 6 about a link (its end, what,
 pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone), 8 the user wants to close the window: a program with
-unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment. A program told to close has one
-second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
+desktop asks the program to show one part of itself, as when VEGA is asked for and the Hive is to open on the conversation with VEGA
+(`app_show`; a program without it hears nothing). A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
 
 ## Asking the desktop (system call 21)
 
@@ -89,14 +88,12 @@ nothing else stops.
 | Number | Call | Right |
 |---|---|---|
 | 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
-| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
-| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 1 | `d_ss_put(i<63, i)` | change settings |
 | 2 | `sys_set(i<64, i)` | system |
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
-| 5 | `d_gget(i<64)` | none |
-| 6 | `app_name(i<NAPPS, o)` | none |
+| 5 | `d_gget(i<64)`, only reads | none |
+| 6 | `app_name(i<NAPPS, o)`, only reads | none |
 | 7 | `d_vn_part(i<2148, o)` | read files |
 | 8 | `d_vset(n, i, i)` | change files |
 | 9 | `vfs_make(n, s, i)` | change files |
@@ -111,9 +108,9 @@ nothing else stops.
 | 18 | `vfs_touch(n)` | change files |
 | 19 | `vfs_move(n, n, s)` | change files |
 | 20 | `vfs_copy(n, n, s)` | change files |
-| 21 | `d_wget(i<16, i<16)` | system |
+| 21 | `d_wget(i<16, i<16)`, only reads | system |
 | 22 | `d_wm_close(i<16)` | system |
-| 23 | `wm_find(i<NAPPS)` | open apps |
+| 23 | `wm_find(i<NAPPS)`, only reads | open apps |
 | 24 | `wm_open(i<NAPPS)` | open apps |
 | 25 | `wm_raise(i<16)` | open apps |
 | 26 | `wm_restore(i<16)` | open apps |
@@ -121,31 +118,31 @@ nothing else stops.
 | 28 | `launch(i<NAPPS)` | open apps |
 | 29 | `d_clip_set(i<16384, s)` | none |
 | 30 | `d_clip_get(i<16384, o)` | none |
-| 31 | `d_as_peek(i<16, i<128)` | system |
-| 32 | `agx_have()` | agents |
+| 31 | `d_as_peek(i<16, i<128)`, only reads | system |
+| 32 | `agx_have()`, only reads | agents or see the agents |
 | 33 | `agx_ask_default(i<5)` | agents |
-| 34 | `agx_thinking()` | agents |
-| 35 | `agx_how()` | agents |
-| 36 | `agx_chosen(o)` | agents |
-| 37 | `agx_chosen_arg()` | agents |
-| 38 | `agx_by_model()` | agents |
-| 39 | `agx_by_script()` | agents |
-| 40 | `agx_count()` | agents |
-| 41 | `agx_name(i<5, o)` | agents |
-| 42 | `agx_state(i<5)` | agents |
-| 43 | `agx_mandate(i<5)` | agents |
-| 44 | `agx_done(i<5)` | agents |
-| 45 | `agx_pending()` | agents |
+| 34 | `agx_thinking()`, only reads | agents or see the agents |
+| 35 | `agx_how()`, only reads | agents or see the agents |
+| 36 | `agx_chosen(o)`, only reads | agents or see the agents |
+| 37 | `agx_chosen_arg()`, only reads | agents or see the agents |
+| 38 | `agx_by_model()`, only reads | agents or see the agents |
+| 39 | `agx_by_script()`, only reads | agents or see the agents |
+| 40 | `agx_count()`, only reads | agents or see the agents |
+| 41 | `agx_name(i<5, o)`, only reads | agents or see the agents |
+| 42 | `agx_state(i<5)`, only reads | agents or see the agents |
+| 43 | `agx_mandate(i<5)`, only reads | agents or see the agents |
+| 44 | `agx_done(i<5)`, only reads | agents or see the agents |
+| 45 | `agx_pending()`, only reads | agents or see the agents |
 | 46 | `agx_approve(i<2)` | agents |
-| 47 | `agx_report(o, i)` | agents |
-| 48 | `agx_ledger()` | agents |
-| 49 | `agx_verify()` | agents |
+| 47 | `agx_report(o, i)` | agents or see the agents |
+| 48 | `agx_ledger()`, only reads | agents or see the agents |
+| 49 | `agx_verify()`, only reads | agents or see the agents |
 | 50 | `d_pic_put(i<1228800, s)` | show a picture |
 | 51 | `theme_set(i<8)` | change settings |
 | 52 | `theme_undo()` | change settings |
-| 53 | `theme_can_undo()` | none |
+| 53 | `theme_can_undo()`, only reads | none |
 | 54 | `mo_speed_set(i<13)` | change settings |
-| 55 | `d_acct_name(o)` | none |
+| 55 | `d_acct_name(o)`, only reads | none |
 | 56 | `acct_change(s, i<41, i<41)` | account and drive |
 | 57 | `acct_erase(s)` | account and drive |
 | 58 | `drive_pw_change(s, i<41, i<41)` | account and drive |
@@ -158,26 +155,181 @@ nothing else stops.
 | 65 | `ag_step(i<3)` | an agent's process |
 | 66 | `ag_tool(i, i, i)` | an agent's process |
 | 67 | `ag_end(i)` | an agent's process |
-| 68 | `d_sysx(i<64)` | none |
-| 69 | `power_do(i<4)` | the system's commands |
-| 70 | `web_ask(s)` | the system's commands |
-| 71 | `web_code()` | the system's commands |
-| 72 | `web_text(o)` | the system's commands |
-| 73 | `ua_crash(i<16)` | the system's commands |
-| 74 | `agx_fault(i<5)` | the system's commands |
-| 75 | `agx_run(i<5)` | agents |
-| 76 | `agx_last()` | agents |
-| 77 | `agx_proc_last()` | agents |
-| 78 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
-| 79 | `d_app_names(o)` | none |
-| 80 | `d_wins(o)` | system |
-| 81 | `d_box_name(o)` | the box of a stranger's program |
-| 82 | `d_box_size()` | the box of a stranger's program |
-| 83 | `d_box_read(i, o)` | the box of a stranger's program |
-| 84 | `d_box_done(i, i)` | the box of a stranger's program |
-| 85 | `bp_get(n)` | open apps |
-| 86 | `bp_set(n, i)` | open apps |
-| 87 | `bp_dir(n, i<2)` | open apps |
+| 68 | `d_lc_col(i<4, i, i)`, only reads | none |
+| 69 | `d_lc_put(i<65, i)` | change settings |
+| 70 | `d_fop_busy()`, only reads | read files |
+| 71 | `d_fop_copy(n, n, s)` | change files |
+| 72 | `d_fop_move(i<8, n, n, s)` | change files |
+| 73 | `d_fop_delete(i<8, n)` | change files |
+| 74 | `d_sysx(i<64)`, only reads | none |
+| 75 | `power_do(i<4)` | the system's commands |
+| 76 | `web_ask(s)` | the system's commands |
+| 77 | `web_code()` | the system's commands |
+| 78 | `web_text(o)` | the system's commands |
+| 79 | `ua_crash(i<16)` | the system's commands |
+| 80 | `agx_fault(i<5)` | the system's commands |
+| 81 | `agx_run(i<5)` | agents |
+| 82 | `agx_last()`, only reads | agents or see the agents |
+| 83 | `agx_proc_last()`, only reads | agents or see the agents |
+| 84 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
+| 85 | `d_app_names(o)` | none |
+| 86 | `d_wins(o)` | system |
+| 87 | `d_box_name(o)` | the box of a stranger's program |
+| 88 | `d_box_size()` | the box of a stranger's program |
+| 89 | `d_box_read(i, o)` | the box of a stranger's program |
+| 90 | `d_box_done(i, i)` | the box of a stranger's program |
+| 91 | `bp_get(n)` | open apps |
+| 92 | `bp_set(n, i)` | open apps |
+| 93 | `bp_dir(n, i<2)` | open apps |
+| 94 | `d_many(s, o)` | none |
+| 95 | `d_text(i<512, o)`, only reads | none |
+| 96 | `pref_get(i<8)`, only reads | none |
+| 97 | `toggle_pref(i<8)` | change settings |
+| 98 | `settings_open(i<9)` | open apps |
+| 99 | `pn_net()`, only reads | none |
+| 100 | `rfx_get(i<6)`, only reads | none |
+| 101 | `pers_try(i<64, i)` | change settings |
+| 102 | `pers_named(i<16)` | change settings |
+| 103 | `lk_undo()` | change settings |
+| 104 | `lk_can_undo()`, only reads | none |
+| 105 | `d_tasks(o)` | system |
+| 106 | `dv_ready()`, only reads | looks, devices and chats |
+| 107 | `dv_state()`, only reads | looks, devices and chats |
+| 108 | `dv_code()`, only reads | looks, devices and chats |
+| 109 | `dv_why()`, only reads | looks, devices and chats |
+| 110 | `dv_left()`, only reads | looks, devices and chats |
+| 111 | `dv_found()`, only reads | looks, devices and chats |
+| 112 | `dv_found_name(i<8, o)`, only reads | looks, devices and chats |
+| 113 | `dv_me(o)`, only reads | looks, devices and chats |
+| 114 | `dv_count()`, only reads | looks, devices and chats |
+| 115 | `dv_at(i<8)`, only reads | looks, devices and chats |
+| 116 | `dv_name(i<8, o)`, only reads | looks, devices and chats |
+| 117 | `dv_get(i<8, i<12)`, only reads | looks, devices and chats |
+| 118 | `dv_offer()`, only reads | looks, devices and chats |
+| 119 | `dev_talk(i<8, o)` | looks, devices and chats |
+| 120 | `dv_show()` | looks, devices and chats |
+| 121 | `dv_look()` | looks, devices and chats |
+| 122 | `dv_stop()` | looks, devices and chats |
+| 123 | `dv_pair(i<8)` | looks, devices and chats |
+| 124 | `dv_answer(i<2)` | looks, devices and chats |
+| 125 | `dv_take(i<2)` | looks, devices and chats |
+| 126 | `dv_forget(i<8)` | looks, devices and chats |
+| 127 | `dv_allow(i<8, i<2)` | looks, devices and chats |
+| 128 | `dv_send_look(i<8)` | looks, devices and chats |
+| 129 | `dv_send(i<8, s)` | looks, devices and chats |
+| 130 | `agx_id(i<5)`, only reads | agents or see the agents |
+| 131 | `agx_paused(i<5)`, only reads | agents or see the agents |
+| 132 | `agx_pend_tool()`, only reads | agents or see the agents |
+| 133 | `agx_led(i, i<8)`, only reads | agents or see the agents |
+| 134 | `agent_mood(i<5)`, only reads | agents or see the agents |
+| 135 | `agx_pause(i<5, i<2)` | agents |
+| 136 | `agx_pause_all(i<2)` | agents |
+| 137 | `vega_present()`, only reads | none |
+| 138 | `ch_count()`, only reads | looks, devices and chats |
+| 139 | `ch_file(i<24)`, only reads | looks, devices and chats |
+| 140 | `ch_is(i)`, only reads | looks, devices and chats |
+| 141 | `ch_who(i)`, only reads | looks, devices and chats |
+| 142 | `ch_busy()`, only reads | looks, devices and chats |
+| 143 | `ch_new(i<6)` | looks, devices and chats |
+| 144 | `ch_send(i, s)` | looks, devices and chats |
+| 145 | `ch_text(i, o)` | looks, devices and chats |
+| 146 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
+| 147 | `dv_shared(i<8)`, only reads | looks, devices and chats |
+| 148 | `dv_share(i<8, i<2)` | looks, devices and chats |
+| 149 | `dv_revoke(i<8)` | looks, devices and chats |
+| 150 | `agc_count()` | agents |
+| 151 | `agc_name(i<16, o)` | agents |
+| 152 | `agc_title(i<16, o)` | agents |
+| 153 | `agc_steps(i<16)` | agents |
+| 154 | `agc_step(i<16, i<16, i<4)` | agents |
+| 155 | `agc_step_tool(i<16, i<16, o)` | agents |
+| 156 | `agc_active()` | agents |
+| 157 | `agc_state()` | agents |
+| 158 | `agc_cursor()` | agents |
+| 159 | `agc_step_state(i<16)` | agents |
+| 160 | `agc_start(i<16)` | agents |
+| 161 | `agc_ask(s)` | agents |
+| 162 | `agc_asked()` | agents |
+| 163 | `agc_best()` | agents |
+| 164 | `agc_second()` | agents |
+| 165 | `agc_pick1(i<17)` | agents |
+| 166 | `agc_stop()` | agents |
+| 167 | `agc_report(o, i, i)` | agents |
+| 168 | `agc_report_len()` | agents |
+| 169 | `agc_jobs()` | agents |
+| 170 | `agc_routed(i<2)` | agents |
+| 171 | `agc_model_calls()` | agents |
+| 172 | `agst_forget()` | agents |
+| 173 | `agst_state()` | agents |
+| 174 | `agst_kept()` | agents |
+| 175 | `agst_usage_tail(o, i)` | agents |
+| 176 | `d_tr_saved(n)` | change files |
+| 177 | `d_pc_read(i, o, i)` | none |
+| 178 | `d_pc_write(i, s, i)` | none |
+| 179 | `pcx_ask(n, n, i<2)` | the system's commands |
+| 180 | `pcx_result(o)` | the system's commands |
+| 181 | `pcx_bytes()` | the system's commands |
+| 182 | `xf_ask(i<3, n)` | the system's commands |
+| 183 | `xf_result()` | the system's commands |
+
+## The compiler inside NeOS
+
+P-Type's own compiler is one of the programs NeOS brings along (`/apps/pc`). It is `selfhost/pc.p` from the P-Type repository, the same
+source the build machine compiles NeOS with; `tools/genpc.py` changes only how it reads and writes. In the Terminal:
+
+```
+pc hello.p hello.bin
+```
+
+compiles the source and puts the result in the second file. The compiler runs as a process of its own, with no window and no right. It
+is started for one source and one result and can name no file: it asks the desktop for "the next piece of my source" and hands over
+"a piece of my result" (calls `d_pc_read` and `d_pc_write`, `shell/pcrun.p`). A source with a mistake gets the compiler's own message, `pc: error E line N`,
+and leaves no result; a compiler that fails or runs for five minutes is ended and the desktop carries on. The desktop does not wait
+while it works.
+
+NeOS compiles its own kernel this way, to the same bytes as the build machine: `tests/test_pc_inside.py` brings the kernel's source in,
+compiles it inside NeOS, takes the result out and compares it with `build/neos.bin`. That takes about 18 seconds in the emulator;
+the build machine needs a third of a second.
+
+## The transfer drive
+
+Files get into NeOS and out of it on a transfer drive: any second drive that begins with the heading `shell/xfer.p` describes.
+`tools/xfer.py make DRIVE FILE...` makes one from up to seven files, `list` and `get` read one back. In the Terminal, `import` brings
+its files into the folder you are in, and `export FILE` puts a file on it. Nothing is read from the drive unless you ask, only plain
+names are taken (letters, digits, `.`, `-`, `_`), and a file that is already there is never replaced. The drive has to be one the disk
+service drives (AHCI, NVMe, virtio, USB); a system that was started from an old IDE disk has no second drive to look at.
+
+## The system panels
+
+The six panels that stand at the right edge of the screen are programs like the apps, each with a line in `prog/PROGS`. They are built
+from the source the desktop itself has for them (`apps/panels.p`), with `prog/panel.p` for what they share. A panel keeps nothing: what
+it shows it reads from the desktop each time it draws, and what it changes it asks the desktop to change. So a panel that faults leaves
+an "Open again" in its place, the desktop goes on, and the panel opened again shows what it showed before.
+
+| Panel | Program | Rights | What it can do, and no more |
+|---|---|---|---|
+| Quick settings | `prog/ctl.p` | `st`, `op` | set the switches and the slider it shows; open Settings at a page |
+| Jepa and kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
+| Personalise | `prog/pers.p` | `st`, `op` | set the accent and the look by its name |
+| System Resources & Tasks | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |
+| Devices | `prog/dev.p` | `nx`, `op` | see and pair devices, say what a paired one may do, and write to it |
+| Hive | `prog/hive.p` | `ag`, `nx`, `op` | stop and free the agents, allow or refuse what one asks, and write in a conversation |
+
+Three things were added for them:
+
+- **A right to look and not to touch.** `av` lets a program read the agents' names, states and record. Where the table has `ag|av`
+  either right is enough; every call that changes something about an agent names `ag` alone.
+- **Only what is there.** A device is a row of the list and only the words of its record that are not its name or its keys can be
+  read. A conversation is named by the number of its file, and only a number that is one of the conversations is taken. An entry of
+  the agents' record has to exist. A line written to a device or into a conversation is at most 200 bytes. A program has no way to
+  read the files behind any of these.
+- **What only the desktop can draw.** The curves of the last minute, an agent's moving picture and the ring around an icon are
+  entries of the drawing list (21, 23 and 22): the program says where, and the desktop, which has the readings and the pictures,
+  draws them.
+
+`crash <name>` in the Terminal makes the program of that window fail (`crash hive`, `crash devices`), as `crash this` does for the
+Terminal itself. `tests/test_panels.py` opens every panel in the started system, uses it by clicks and keys alone, makes it fail and
+opens it again: 48 checks. Devices is paired there with a second device that is another implementation of the protocol.
 
 ## Messages between programs
 
@@ -199,7 +351,10 @@ Entries of five 8-byte words, each followed by its text filled up to a whole wor
 
 Kinds: 2 rectangle, 3 text (extra: font), 4 line, 5 key (extra: region, look << 16), 6 clickable place, 7 button, 8 small icon,
 9 icon, 10 app tile, 11 caret area, 12 slider, 13 switch, 14 icon at a size, 15 icon with a label, 16 the NeOS mark, 17 a picture the
-program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait.
+program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 20 a rounded box that runs from one colour to another,
+21 one of the curves of the system's last minute, 22 an icon in a ring, 23 an agent's picture (extra: which agent, its mood << 8).
+Numbers are given out in fours so that work going on side by side does not collide: 24 to 27 are free, 28 to 31 belong to pictures,
+32 to 35 to the browser, 36 to 39 to documents, 40 to 43 to music and video.
 Fonts: 1 body, 2 small, 3 row title, 4 fixed width, 5 heading, 6 button, 7 title, 8 word, 9 tiny, 10 fixed width large, 11 large
 heading, 12 and 13 subtitles.
 Colours: `0xRRGGBB`, or `0x1000000 + n` for one of the theme: 1 ink, 2 muted, 3 accent, 4 line, 5 card, 6 accent as text.

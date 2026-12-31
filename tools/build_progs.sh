@@ -14,17 +14,35 @@ python3 tools/genwin.py > build/wintab.p      # the Windows functions the sealed
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
 python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
   $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+# the texts a program may carry: the apps' and the names of the looks (build/looktexts.txt, for the Personalise panel)
+cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
 grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
   o=build/prog/$name
+  if [ "$name" = "pc" ]; then
+    # P-Type's own compiler: its source as it is in the P-Type repository, with reading and writing done NeOS's way (tools/genpc.py)
+    python3 tools/genpc.py "$PL/selfhost/pc.p" > $o.p
+    "$PC" < $o.p > $o.bin || { echo "build_progs: pc failed" >&2; head -c 600 $o.bin >&2; exit 1; }
+    continue
+  fi
   if [ "$srcs" = "-" ]; then
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
-    python3 prog/gentexts.py prog/$name.txt apps/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
-    { echo "target user"; cat $o.texts.p "$PL/lib/uw.p" build/prog/consts.p
+    python3 prog/gentexts.py prog/$name.txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
+    { cat "$PL/lib/uw.p" build/prog/consts.p
       for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
-      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.all.p
+      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.code.p
+    { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
+    # A program is built from whole source files and uses a part of them (the Quick settings panel is 180 lines of apps/panels.p), so
+    # the first choice of texts, by what the files name, brings far too many. Put together once to see which functions stay, then
+    # choose the texts again by what those name
+    python3 tools/prog_pick.py $o.all.p $o.one.p
+    python3 tools/mark_os.py $o.one.p $o.os.p
+    python3 tools/shake.py $o.os.p $o.first.p > /dev/null
+    sed -e '/^fn atext /,/^endfn/d' -e '/^const AT_/d' $o.first.p > $o.named.p
+    python3 prog/gentexts.py prog/$name.txt build/prog/strings.txt $o.texts.p $o.named.p
+    { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
   fi
   python3 tools/prog_pick.py $o.all.p $o.one.p
   # the calls that ask the kernel something carry !os, and so does everything above them: the build marks them (tools/mark_os.py)

@@ -1,0 +1,56 @@
+# 50 requests for the Coordinator's router (roadmap C.3), written on 29 December 2026 BEFORE the router's word lists existed,
+# and not changed since. Each line: the circuit a person would want (or `ask` when the request is unclear, mixes two jobs,
+# or is no job for the agents at all), the set, and the request.
+#   set A  25 requests the word lists were written against
+#   set B  25 requests that were not looked at while the word lists were written: the number that counts
+# Circuits: repair (after a crash), driver (draft a driver), check (test the system), services, brief (today's summary).
+repair	A	My computer just crashed, can you find out why?
+repair	A	The screen froze and then everything restarted. What happened?
+repair	A	Something went wrong during the night, there is a panic in the log. Fix it.
+repair	A	NeOS fell over while I was copying files, please repair whatever broke.
+repair	A	why did it crash
+driver	A	Write a driver for the new timer card.
+driver	A	My wifi card has no driver. Can you draft one?
+driver	A	The device I plugged in is not recognised, build a driver for it.
+driver	A	Draft the driver for this hardware and get it ready to try.
+driver	A	sparkplug please make a driver
+check	A	Run all the tests.
+check	A	Is the system healthy? Test everything.
+check	A	Check that nothing is broken before I update.
+check	A	do a full self test
+check	A	Try to break the parsers and tell me if anything gives.
+services	A	Which services are running?
+services	A	The network service seems stuck, restart it.
+services	A	Show me the state of the background services.
+services	A	Is the file service still up?
+services	A	restart the disk service
+brief	A	What happened today?
+brief	A	Give me the daily brief.
+brief	A	Summarise what the agents did.
+ask	A	Make it blue.
+ask	A	Do the thing.
+repair	B	It died on me again. Look at the last crash and sort it out.
+repair	B	After the restart I want to know which part of the kernel faulted.
+repair	B	There was a page fault. What caused it and what changed since it last worked?
+repair	B	Everything locked up and rebooted. Recover and tell me what you did.
+repair	B	Find the bug behind yesterday's panic.
+repair	B	The machine keeps crashing when I open big files.
+driver	B	I need a driver for the sensor board, here is its register list.
+driver	B	Can Sparkplug write the code for this network card and put it in the trial slot?
+driver	B	No driver exists for this device. Start one.
+driver	B	Generate driver source from the device description.
+driver	B	new hardware needs a driver drafted and gated
+check	B	Give the system a once-over and run the self tests.
+check	B	Fuzz the source checker.
+check	B	Before I trust this build, test it.
+check	B	Are all the self tests passing?
+check	B	Verify the ledger and run the checks.
+services	B	List the services and their memory limits.
+services	B	Something is wrong with the sound service, bring it back.
+services	B	Has any service failed?
+services	B	How many times has the network service been restarted?
+brief	B	Anything I should know about from this morning?
+brief	B	Tell me the news from the agents.
+brief	B	A short summary of the day, please.
+ask	B	Can you sort out my computer?
+ask	B	Open my notes and play some music.
