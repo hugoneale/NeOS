@@ -13,6 +13,10 @@ endfn
 fn app_open win:i64 ino:i64
 endfn
 
+; the desktop wants part a of the program shown (Settings: one of its pages)
+fn app_show win:i64 a:i64
+endfn
+
 ; 1 when the window may close; 0 when the program keeps it open and says why in its window
 fn app_may_close win:i64 -> i64
   ret 1
@@ -43,6 +47,8 @@ fn main -> i64 !os
   ev = static PEV
   loop
     r = syscall 10 ev 1
+    ; time has passed: what the desktop said for the last picture is asked afresh (build/prog/desk.p)
+    call dq_stale
     call env_load
     call cw_set win
     ticked = 0
@@ -68,6 +74,9 @@ fn main -> i64 !os
           call app_tick win
         end
         ticked = 1
+      end
+      if eq k 9
+        call app_show win a
       end
       if eq k 8
         m = call app_may_close win
@@ -98,7 +107,9 @@ fn main -> i64 !os
     h = call env 2
     call pl_new
     call cw_set win
+    call dq_load
     call app_draw win w h
+    call dq_stale
     l = static PL
     m = call px 0
     m = shl m 3

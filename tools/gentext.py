@@ -14,7 +14,7 @@ APP6|VEGA
 APP7|Calculator
 APP8|Images
 APP9|Task Manager
-APP10|Hive Core
+APP10|Hive
 APP11|System Resources & Tasks
 APP12|Jepa and kernel
 APP13|Devices
@@ -25,6 +25,7 @@ APP17|Calendar
 APP18|Audio Mixer
 APP19|Disk Utility
 APP20|P-Type Studio
+APP21|File progress
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -41,7 +42,7 @@ USER|Neo
 SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
-SHELLV|neosh 0.12
+SHELLV|neosh 0.13
 SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes about a minute.
@@ -69,7 +70,7 @@ FILES2|Pictures
 FILES3|Downloads
 FILES4|Desktop
 TERM1|neos$ uname -a
-TERM2|NeOS 0.12.0 x86_64 P-Type
+TERM2|NeOS 0.13.0 x86_64 P-Type
 SET1|Display
 SET2|Network
 SET3|NeSecure
@@ -88,7 +89,7 @@ VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
 X|X
 MINUS|-
-SHUT|NeOS 0.12.0 lava lamp liquid
+SHUT|NeOS 0.13.0 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
 NOWEB|No browser engine yet
@@ -129,8 +130,8 @@ W_EDITOR|Works in the Editor
 W_CLIP|There is no clipboard or undo yet
 W_AUDIO|NeOS found no sound card it can play through
 HIVE|Hive
-HIVE_OFF|off
-HIVE_ON|ready
+HIVE_OFF|stopped
+HIVE_ON|working
 HIVE_ASK|An agent needs your answer.
 HIVE_SUB|Your agents, and where you ask them
 HIVE_NONE|Not here
@@ -164,6 +165,7 @@ THEME|Theme
 SK0|Lava clean
 SK1|Lava plasma
 SK2|Marble gold
+SK3|Soda Fluid
 UNDO|Undo
 KEEP|Keep
 P0|Lock
@@ -184,7 +186,7 @@ END|End
 NOTHING|Nothing is open.
 LOAD|Load
 MEM|Mem
-W_MARBLE|Marble gold is a light theme.
+W_MARBLE|This theme is light only.
 W_DRIVE|This works when NeOS runs from its own drive.
 W_UNDO|There is no theme change to undo.
 W_NOBACK|This is where you started.
@@ -197,7 +199,7 @@ DRAWER|App Drawer
 SHRES|System Monitor
 SHJEPA|Jepa Kernel
 ALLAPPS|All Apps
-HIVE_ASK1|asks you
+HIVE_ASK1|needs you
 W_WEB|The web waits for the browser, which is not built yet
 W_CHFIRST|This is the first conversation
 W_CHLAST|This is the latest conversation
@@ -208,7 +210,8 @@ W_NODATE|NeOS does not know the date
 W_MUTED|Sound is switched off
 W_BINEMPTY|The Recycle bin is empty
 W_NOEVENT|Type what is planned first
-W_PAUSED|This agent is paused
+W_PAUSED|This agent is switched off
+W_BUSY|Still answering the last one
 W_PAIR|Needs the full NeOS and a network
 W_AWAY|This device does not answer now
 W_NOPANEL|This window cannot become a panel
@@ -259,6 +262,10 @@ WS_A2|Wrench
 WS_A3|Town Crier
 WS_A4|Sparkplug
 M_SLEEP|Sleep
+FL_OFF|Shutting down
+FL_RE|Restarting
+FL_BYE|See you soon
+W_REDUCE|Reduce motion is on: the colours stay still.
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

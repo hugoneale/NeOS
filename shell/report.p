@@ -7,6 +7,7 @@ static RPN 64
 static RPS 512
 static RPG 16
 
+static RPA 256
 ; a byte to the serial line only: the debug console carries the tests' markers
 fn rpt_ser c:i64 !hw
   sp = static SERP
@@ -247,6 +248,78 @@ fn rpt_kwhy reason:i64 -> i64
   ret r
 endfn
 
+; the name of the function of table entry p, into the report
+fn rpt_fname2 p:i64
+  for i 0 40
+    c = call ksym_ch p i
+    if eq c 0
+      break
+    end
+    call rp_c c
+  end
+endfn
+
+; a line with the name of the function that holds address x, when the kernel's function list is there and knows it
+fn rpt_fn key:i64 x:i64 !hw
+  have = call ksym_load
+  if eq have 0
+    ret
+  end
+  p = call ksym_find x
+  if lt p 0
+    ret
+  end
+  call rp_k key
+  call rpt_fname2 p
+endfn
+
+; one address of the record, by name, for the agent that reads stops
+fn rpt_quack_sym x:i64
+  p = call ksym_find x
+  if lt p 0
+    ret
+  end
+  lo = call ksym_lo p
+  hi = call ksym_hi p
+  if eq hi 0
+    hi = add lo 1048576
+  end
+  w0 = call ksym_word p 0
+  w1 = call ksym_word p 1
+  call aq_sym_once lo hi w0 w1
+endfn
+
+; what stopped the last run goes to Quack too (ai/agents_debug.p): the numbers of the record, and the names of the functions
+; its addresses lie in. Quack reads it through its own tools, like everything it reads
+fn rpt_quack k:buf !hw
+  h = call agx_have
+  if eq h 0
+    ret
+  end
+  kind = ld64 k KS_KIND
+  code = ld64 k KS_CODE
+  err = ld64 k KS_ERR
+  rip = ld64 k KS_RIP
+  cr2 = ld64 k KS_CR2
+  call aq_stop_set kind code err rip cr2
+  n = ld64 k KS_NBT
+  if ugt n 16
+    n = 16
+  end
+  have = call ksym_load
+  if ne have 0
+    call rpt_quack_sym rip
+  end
+  for i 0 n
+    j = add KS_BT i
+    x = ld64 k j
+    call aq_stop_caller x
+    if ne have 0
+      call rpt_quack_sym x
+    end
+  end
+endfn
+
 ; the kernel stopped before this start and left its last words on the drive: its report
 fn rpt_kernel k:buf !hw
   nm = static RPN
@@ -280,6 +353,7 @@ fn rpt_kernel k:buf !hw
     call rp_k AT_RP_AT
     x = ld64 k KS_RIP
     call rp_hex x
+    call rpt_fn AT_RP_K_FN x
     call rp_k AT_RP_ADDR
     x = ld64 k KS_CR2
     call rp_hex x
@@ -298,7 +372,23 @@ fn rpt_kernel k:buf !hw
     call rp_c 32
     call rp_hex x
   end
+  have = call ksym_load
+  if ne have 0
+    call rp_k AT_RP_K_CNAMES
+    for i 0 n
+      j = add KS_BT i
+      x = ld64 k j
+      call rp_c 32
+      p = call ksym_find x
+      if lt p 0
+        call rp_c 63
+      else
+        call rpt_fname2 p
+      end
+    end
+  end
   r = call rpt_save name 6
+  call rpt_quack k
   ; debug console: 'z', and whether the report was written
   outb 0xe9 122
   r = add r 48
@@ -355,6 +445,20 @@ fn rpt_tick !hw
       w0 = phys 0 8
       v = ld64 w0 0
     end
+  end
+  ; an agent has something to report (Quack, when it has read what stopped the last run): its text becomes a report file
+  ab = static RPA
+  an = call aq_rpt_take ab
+  if gt an 0
+    nm = static RPN
+    st64 nm 6 0x6b63617551
+    qn = slice nm 48 5
+    why = slice ab 0 an
+    x = call rpt_agent qn 5 why an
+    ; debug console: '<t' when it could not be written, '<u' when it was
+    outb 0xe9 60
+    x = add x 116
+    outb 0xe9 x
   end
   for s 0 SVC_MAX
     w = call sv_get s SV_REPORT

@@ -1,0 +1,10 @@
+; Wrench looks after services and installed apps. Installing and removing always ask first.
+agent wrench
+mandate 3
+steps 12
+memory 64
+tool svc_status
+tool svc_restart
+tool pkg_install
+tool pkg_remove
+tool sandbox

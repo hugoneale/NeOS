@@ -3,10 +3,10 @@
 
 Starts the NeOS image with a sound card and records what the card plays on the host. The card's driver, the mixer and the chime
 are a module here (svc/sound.p, kernel/mod.p): the system loads it because the machine has a card, as a process in ring 3. The
-desktop plays the NeOS chime through it when it first shows. From the Terminal `sound` plays the chime again, `services crash
-sound` ends the driver by a real fault (the watcher starts it again and it plays), `modules out sound` takes it out while
-everything else runs, and `modules in sound` loads it again, with no restart of anything. The recording must hold the four
-chimes that were asked for. A second start without a card must not start the driver at all.
+desktop hands it the log in sound and plays that through it when it first shows (shell/sound.p, svc/cues.p). From the Terminal
+`sound` plays the NeOS chime, `services crash sound` ends the driver by a real fault (the watcher starts it again and it plays),
+`modules out sound` takes it out while everything else runs, and `modules in sound` loads it again, with no restart of anything.
+The recording must hold the sounds of arriving and the three chimes that were asked for. A second start without a card must not start the driver at all.
 Run: tests/test_os_sound.py [--built] [hda|ac97]   (about 5 minutes; QEMU, numpy and Pillow needed)"""
 import os, subprocess, sys, time, wave
 import numpy as np
@@ -61,6 +61,7 @@ def chime_corr(m, rate, start):
     n = min(len(al), len(r))
     return np.corrcoef(al[:n], r[:n])[0, 1] if n > rate else 0.0
 PLAY = '\nsnd' + KIND + '\n'
+LOGIN = '\nsnd' + KIND + '.02\n'                                   # sound 2 of the bank, the log in piece (shell/pstbump.p)
 
 q = start(['-audiodev', 'wav,id=snd0,path=%s,out.frequency=44100,out.channels=2,out.format=s16' % WAV] + CARD)
 try:
@@ -74,7 +75,7 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    check(until(q, PLAY, 1, t=20), 'the desktop plays the NeOS chime through it when it first shows')
+    check(until(q, LOGIN, 1, t=20), 'the desktop plays the log in sound through it when it first shows')
     time.sleep(6)
     q.terminal()
     a = shot(q, 'snd-1')
@@ -82,7 +83,7 @@ try:
     b = shot(q, 'snd-2')
     check(abs(a - b).sum() > 20000, 'the Terminal says how the modules stand')
     cmd(q, 'sound', 1)
-    check(until(q, PLAY, 2, t=20), '`sound` plays the chime again')
+    check(until(q, PLAY, 1, t=20), '`sound` plays the NeOS chime')
     time.sleep(6)
     # a real fault in the driver: back by itself, and it plays
     k0 = q.count('K')
@@ -94,7 +95,7 @@ try:
     check(s.count('service started: sound') == 2 and 'service ended: sound' in s, 'the watcher starts it again (%.1f s)' % (time.time() - t0))
     time.sleep(4)
     cmd(q, 'sound', 1)
-    check(until(q, PLAY, 3, t=20), 'and it plays again, with no restart of anything else')
+    check(until(q, PLAY, 2, t=20), 'and it plays again, with no restart of anything else')
     time.sleep(6)
     # out and in
     cmd(q, 'modules out sound', 1)
@@ -103,7 +104,7 @@ try:
     s = serial()
     check(s.count('service started: sound') == 2, 'the watcher does not start it again')
     cmd(q, 'sound', 3)
-    check(q.count(PLAY) == 3, 'no sound while it is out: `sound` says there is no card to play on')
+    check(q.count(PLAY) == 2, 'no sound while it is out: `sound` says there is no card to play on')
     check('NEOS-PANIC' not in s and q.alive(), 'nothing else stopped: no kernel panic, the machine runs')
     c = shot(q, 'snd-3')
     cmd(q, 'modules', 3)
@@ -116,7 +117,7 @@ try:
     check(serial().count('service started: sound') == 3, 'the kernel started its process a third time')
     time.sleep(5)
     cmd(q, 'sound', 1)
-    check(until(q, PLAY, 4, t=20), 'and the chime plays through the driver that was just loaded')
+    check(until(q, PLAY, 3, t=20), 'and the chime plays through the driver that was just loaded')
     time.sleep(7)
     e = shot(q, 'snd-5')
     cmd(q, 'uptime', 2)
@@ -129,10 +130,12 @@ if os.path.exists(WAV):
     m = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(float).reshape(-1, w.getnchannels()).mean(axis=1)
     reg = [r for r in regions(m, rate) if r[1] - r[0] > 0.1]
     print('   heard:', [(round(a, 2), round(b, 2)) for a, b in reg])
-    whole = [r for r in reg if 3.0 < r[1] - r[0] < 4.4]
-    check(len(whole) == 4, 'the recording holds the four chimes that were asked for')
-    cs = [chime_corr(m, rate, a) for a, _ in whole]
-    check(len(cs) > 0 and min(cs) > 0.9, 'each matches the original (%s)' % ', '.join('%.3f' % c for c in cs))
+    # the chime is 4 s long and its tail is quiet; the pieces of arriving are other lengths and other notes, so each stretch is
+    # told by what it matches
+    cs = [chime_corr(m, rate, a) for a, _ in reg]
+    whole = [c for c in cs if c > 0.9]
+    check(len(whole) == 3, 'the recording holds the three chimes that were asked for (%s)' % ', '.join('%.3f' % c for c in cs))
+    check(len(reg) - len(whole) in (1, 2), 'and before them the sounds of arriving: log in, or start-up and log in (%d)' % (len(reg) - len(whole)))
 else:
     check(False, 'the card played into a recording')
 

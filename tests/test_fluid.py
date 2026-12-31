@@ -15,16 +15,16 @@ def check(name, ok, note=''):
     global bad; bad += not ok; print(('PASS ' if ok else 'FAIL ') + name + (' (%s)' % note if note else ''), flush=True)
 
 data = open(os.path.join(ROOT, 'assets', 'knot.bin'), 'rb').read(); at = np.frombuffer(data, '<u4', 10)
-pull = np.frombuffer(data, '<i2', 4096, at[1]).reshape(1024, 4); start = np.frombuffer(data, '<i2', 65536, at[8]).reshape(2, 2, 512, 32) / 16384
-prog = fluid.build('/tmp/neos-lava-%d' % os.getpid()); STEPS, PART = 12000, 400
+pull = np.frombuffer(data, '<i2', 4096, at[1]).reshape(1024, 4); prog = fluid.build('/tmp/neos-lava-%d' % os.getpid()); STEPS, PART = 12000, 400
 cells = lambda a: a[:, :, 1:33].astype(np.int64)
 try:
-    l = fluid.Lava(prog, pull, start[:, 0], start[:, 1]); t = time.time(); l.run(300); t = (time.time() - t) / 300 * 1000
+    first = fluid.drops(pull)        # the first start: drops as tools/fluid.py lays them (assets/knot.bin no longer carries a first moment of lava)
+    l = fluid.Lava(prog, pull, *first); t = time.time(); l.run(300); t = (time.time() - t) / 300 * 1000
     check('a step of both tubes is quick', t < 12, '%.1f ms' % t)
     p = l.picture(); th = p[..., 2].astype(int) * 256 + p[..., 1]
     check('the shown thickness is lava and clear liquid, nothing else', th.max() < 1.15 * 16384 and (th > 14000).mean() > .15 and (th < 3000).mean() > .15, 'most %.2f' % (th.max() / 16384)); l.close()
     for seed in (0, 1, 2):
-        a = start[:, 0], start[:, 1]
+        a = first
         if seed: a = fluid.drops(pull, seed, 5 + 2 * seed)
         l = fluid.Lava(prog, pull, *a); f = l.run(1); mass = cells(f['lava']).sum((1, 2)); old = [cells(f['lava']) / 65536]; least, high, low, lift = 9, 0, 0, []; ok = True; near = 9
         for _ in range(STEPS // PART):

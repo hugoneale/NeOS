@@ -4,13 +4,13 @@
 ;   reading, writing   a program's requests for such a file (prog/desk.txt: dkf_rd, dkf_wr, dkf_put, dkf_put_end, dkf_trunc) go to the
 ;                      drive, through one file held open between requests
 ;   growing            a file that passes VBIGAT, or that no longer fits in memory, is written to the drive once and kept there
-;   names              renaming, moving and removing (dkf_ren, dkf_move, dkf_rm) are done on the drive in the same step, also for a
-;                      folder with such files in it: shell/persist.p removes from the drive what the tree does not name
+;   names              the tree notes each change of such a file's name (apps/vfs.p, VLG), whoever makes it: a program, Files' jobs or
+;                      device sharing. dkf_names does the same on the drive before anything else happens there: shell/persist.p removes
+;                      from the drive what the tree does not name
 ;   copies             a copy (vfs_copy) is an empty file marked with what it is a copy of: dkf_tick fills it, a piece at a time
 ; shell/persist.p leaves these files alone when it saves (pst_one) and lists them without reading them at start-up (pst_pull).
 ; Everything here is !hw, as shell/persist.p is, and uses its path buffer PST and its 64 KiB buffer PSD: neither runs inside the other.
 static DKFA 1024
-static DKFN 64
 static DKFH 16
 ; the file held open: 0 its number in the tree + 1, 1 the kernel's number for it, 2 opened for writing, 3 ms of its last use,
 ; 4 5 where in it the bytes in DKFW belong and how many they are
@@ -85,6 +85,11 @@ fn dkf_flush !hw
   i = sub i 1
   e = add at ln
   sz = call vget i V_SIZE
+  b = call vfs_big i
+  if eq b 0
+    ; removed since
+    sz = 0
+  end
   if eq sz e
     e = add at put
     call vset i V_SIZE e
@@ -126,22 +131,124 @@ fn dkf_inhome i:i64 -> i64
   ret u
 endfn
 
-; is i a file kept on the drive, or a folder with one in it
-fn dkf_any i:i64 -> i64
-  for c 2 VMAXINO
-    b = call vfs_big c
-    if ne b 0
-      u = call vfs_is_under c i
-      if ne u 0
-        ret 1
+; the folders of the path p[0..n) are on the drive
+fn dkf_dirs p:buf n:i64 !hw
+  for k 1 n
+    b = ld8 p k
+    if eq b 47
+      x = call vfs_mkdir p k
+    end
+  end
+endfn
+
+; what is at a[0..al) on the drive goes to p[0..pl); 0 when the drive then agrees with the tree
+fn dkf_mv a:buf al:i64 p:buf pl:i64 -> i64 !hw
+  call dkf_dirs p pl
+  rc = call vfs_rename a al p pl
+  if eq rc -2
+    ; not on the drive yet (a copy that has not begun): nothing to move
+    ret 0
+  end
+  if eq rc 0
+    ret 0
+  end
+  v = static SNV
+  held = ld64 v 2
+  if ne held 0
+    call snap_drop
+  end
+  ; something old of another kind may be in the way: the tree has nothing of that name, so nobody wants it
+  s = call vfs_stat p pl
+  if eq s 0
+    ty = call vfs_stat_get 0
+    o = static PST
+    for k 0 pl
+      b = ld8 p k
+      st8 o k b
+    end
+    x = call pst_rmtree pl ty
+  end
+  call dkf_dirs p pl
+  rc = call vfs_rename a al p pl
+  ret rc
+endfn
+
+; the drive did not take the name at p: in the tree the file gets the one at a back. When that cannot be, nothing is removed from the
+; drive until the next start, which finds the file under its old name
+fn dkf_unname a:buf al:i64 p:buf pl:i64 !hw
+  sp = slice p 0 pl
+  i = call afs_resolve 1 sp
+  cut = 0
+  for k 1 al
+    b = ld8 a k
+    if eq b 47
+      cut = k
+    end
+  end
+  ds = slice a 0 cut
+  d = call afs_resolve 1 ds
+  c1 = add cut 1
+  nl = sub al c1
+  nm = slice a c1 nl
+  ok = 0
+  if ne i 0
+    if ne d 0
+      e = call vfs_find d nm
+      u = call vfs_is_under d i
+      e = or e u
+      if eq e 0
+        ok = 1
       end
     end
   end
-  ret 0
+  if eq ok 0
+    q = static PSQ
+    st64 q 10 1
+    ret
+  end
+  call vset i V_PARENT d
+  call vsetname i nm
+  call pst_drop
+  call vfs_touch i
+endfn
+
+; the changes of names that the tree noted are made on the drive, in their order; how many the drive did not take. Before anything else
+; is read, written or removed there. A file that was removed is no longer the one held open
+fn dkf_names -> i64 !hw
+  x = static VX
+  n = ld64 x 3
+  g = ld64 x 4
+  g = or g n
+  if eq g 0
+    ret 0
+  end
+  st64 x 4 0
+  call dkf_close
+  l = static VLG
+  bad = 0
+  for k 0 n
+    w = mul k 256
+    al = ld64 l w
+    w = add w 1
+    pl = ld64 l w
+    o = mul k 2048
+    o = add o 16
+    a = slice l o 1000
+    o = add o 1008
+    p = slice l o 1000
+    rc = call dkf_mv a al p pl
+    if ne rc 0
+      bad = add bad 1
+      call dkf_unname a al p pl
+    end
+  end
+  st64 x 3 0
+  ret bad
 endfn
 
 ; the kernel's number for file i, opened for reading (wr 0) or for both; below 0 when it does not open
 fn dkf_fd i:i64 wr:i64 -> i64 !hw
+  x = call dkf_names
   c = static DKFC
   have = ld64 c 0
   want = add i 1
@@ -257,6 +364,7 @@ endfn
 
 ; the whole file becomes the n bytes of s
 fn dkf_putb i:i64 s:buf n:i64 -> i64 !hw
+  x = call dkf_names
   call dkf_close
   p = static DKFA
   pn = call vfs_path i p
@@ -294,6 +402,7 @@ fn dkf_to_drive i:i64 -> i64 !hw
   if eq h 0
     ret 0
   end
+  x = call dkf_names
   rc = call pst_one i
   if ne rc 0
     ret 0
@@ -400,66 +509,38 @@ fn dkf_trunc i:i64 n:i64 !hw
   end
 endfn
 
-; what is about to be removed may be what a copy is still being made of (a move done as copy and remove): the copy takes over the
-; bytes on the drive, which are the ones it was going to get, and any other copy of the same file goes on from that one
-fn dkf_heirs i:i64 !hw
-  for j 2 VMAXINO
-    big = call vfs_big j
-    c = 0
-    if ne big 0
-      c = call vget j V_CAP
-    end
-    if ne c 0
-      src = sub c 1
-      u = call vfs_is_under src i
-      sb = call vfs_big src
-      if eq sb 0
-        u = 0
-      end
-      if ne u 0
-        par = call vfs_parent j
-        x = call pst_one par
-        a = static DKFA
-        al = call vfs_path src a
-        p = static PST
-        pl = call vfs_path j p
-        rc = call vfs_rename a al p pl
-        if eq rc 0
-          sz = call vget src V_SIZE
-          call vset j V_CAP 0
-          call dkf_changed j sz
-          j1 = add j 1
-          for k j1 VMAXINO
-            kb = call vfs_big k
-            if ne kb 0
-              kc = call vget k V_CAP
-              if eq kc c
-                call vset k V_CAP j1
-              end
-            end
-          end
-        end
-      end
-    end
-  end
-endfn
-
 fn dkf_rm pid:i64 i:i64 -> i64 !hw
-  any = call dkf_any i
+  any = call vfs_bigin i
   if eq any 0
     r = call ud_remove pid i
     ret r
   end
-  call dkf_close
-  root = call ud_root pid
-  if ne i root
-    call dkf_heirs i
-  end
-  p = static PST
-  n = call vfs_path i p
+  x = call dkf_names
+  a = static DKFA
+  n = call vfs_path i a
   k = call vfs_kind i
-  r = call ud_remove pid i
+  ; again when there was no room to note more files that copies take over (vfs_heir)
+  g = 0
+  r = 0
+  while ult g 256
+    g = add g 1
+    r = call ud_remove pid i
+    v = static VX
+    m = ld64 v 3
+    x = call dkf_names
+    if ne r 0
+      break
+    end
+    if ult m VLOGN
+      break
+    end
+  end
   if ne r 0
+    p = static PST
+    for q 0 n
+      b = ld8 a q
+      st8 p q b
+    end
     x = call pst_rmtree n k
     ; room came back
     call dkf_fail 0
@@ -467,85 +548,22 @@ fn dkf_rm pid:i64 i:i64 -> i64 !hw
   ret r
 endfn
 
-; what is on the drive at DKFA[0..al) moves to PST[0..pl); 0 when the drive now agrees with the tree
-fn dkf_mv al:i64 pl:i64 -> i64 !hw
-  a = static DKFA
-  p = static PST
-  rc = call vfs_rename a al p pl
-  if eq rc -2
-    ; not on the drive yet (a copy that has not begun): nothing to move
-    ret 0
-  end
-  if ne rc 0
-    ; something old of another kind is in the way: the tree has nothing of that name, so nobody wants it
-    s = call vfs_stat p pl
-    if eq s 0
-      ty = call vfs_stat_get 0
-      x = call pst_rmtree pl ty
-      rc = call vfs_rename a al p pl
-    end
-  end
-  ret rc
-endfn
-
 fn dkf_ren i:i64 name:buf -> i64 !hw
-  any = call dkf_any i
-  if eq any 0
-    r = call afs_rename i name
-    ret r
-  end
-  call dkf_close
-  a = static DKFA
-  al = call vfs_path i a
-  on = static DKFN
-  ol = call vfs_name i on
   r = call afs_rename i name
-  if eq r 0
+  bad = call dkf_names
+  if ne bad 0
     ret 0
   end
-  p = static PST
-  pl = call vfs_path i p
-  rc = call dkf_mv al pl
-  if ne rc 0
-    os = slice on 0 ol
-    x = call afs_rename i os
-    ret 0
-  end
-  ret 1
+  ret r
 endfn
 
 fn dkf_move i:i64 dir:i64 name:buf -> i64 !hw
-  any = call dkf_any i
-  if eq any 0
-    r = call vfs_move i dir name
-    ret r
-  end
-  ; out of /home nothing is saved, and these files are nowhere but on the drive
-  h = call dkf_inhome dir
-  if eq h 0
-    ret 0
-  end
-  call dkf_close
-  a = static DKFA
-  al = call vfs_path i a
-  on = static DKFN
-  ol = call vfs_name i on
-  od = call vfs_parent i
   r = call vfs_move i dir name
-  if eq r 0
+  bad = call dkf_names
+  if ne bad 0
     ret 0
   end
-  ; the folder it goes to may be new
-  x = call pst_one dir
-  p = static PST
-  pl = call vfs_path i p
-  rc = call dkf_mv al pl
-  if ne rc 0
-    os = slice on 0 ol
-    x = call vfs_move i od os
-    ret 0
-  end
-  ret 1
+  ret r
 endfn
 
 ; ---------------------------------------------------------------- copies, a piece at a time
@@ -572,6 +590,7 @@ endfn
 ; from shell/persist.p's tick: half a megabyte of the copy under way, and the open file is closed when nothing has asked for it for
 ; two seconds, so that what was written is on the drive
 fn dkf_tick !hw
+  x = call dkf_names
   c = static DKFC
   i = ld64 c 0
   if ne i 0
