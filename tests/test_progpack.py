@@ -8,8 +8,8 @@ import contextlib, io
 with contextlib.redirect_stdout(io.StringIO()): import gen
 PL = os.environ.get('PTYPE', '../P-Language')
 main = '''
-static UPZ 4194304
-static UPK 4194304
+static UPZ 8388608
+static UPK 8388608
 fn uw_pack_byte i:i64 -> i64
   z = static UPZ
   c = ld8 z i
@@ -50,6 +50,8 @@ fn main -> i64 !os
 endfn
 '''
 low = subprocess.run([sys.executable, PL + '/bin/p', 'op', 'shell/unlz.p'], check=True, capture_output=True, text=True).stdout
+# in the image the pack is read from where it lies in memory, which takes the right to touch the hardware; here it is a buffer
+low = low.replace(' !hw\n', '\n')
 os.makedirs('build', exist_ok=True)
 code = subprocess.run([PL + '/bootstrap/pc-x86_64'], input=(low + '\nstatic LZH 16\n' + main).encode(), check=True, capture_output=True).stdout
 open('build/unlz-test', 'wb').write(code); os.chmod('build/unlz-test', 0o755)

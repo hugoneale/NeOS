@@ -249,7 +249,8 @@ fn xf_in !hw
         ret
       end
       w = slice b 0 nb
-      g = call dkf_wr f off w nb
+      ; 0: the desktop's own writing, on the user's word in the Terminal
+      g = call dkf_wr 0 f off w nb
       if ne g nb
         v = call vfs_remove f
         call xf_done 3
