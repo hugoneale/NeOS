@@ -157,6 +157,12 @@ T_FSPERSIST|files written before the reboot are intact
 T_FSBIGPERSIST|the 100000-byte file is intact after the reboot
 T_FSHUGE|a volume over the whole drive takes a 100 MiB file
 T_FSHUGEREAD|the 100 MiB file is the same after the reboot
+T_FULLFILE|a full volume takes no more of a file, says so, and shows no free room
+T_FULLSET|a setting is still saved on a full volume
+T_FULLACC|a password is still changed on a full volume
+T_FULLPATH|a path that leaves /etc again gets none of the blocks kept back
+T_FULLKEPT|after a restart of the full volume the setting and the password are the new ones
+T_FULLFREED|deleting a file makes room, and the old setting and password go back in
 T_FSNOTREACHED|stage 3 should have stopped at the journal commit
 T_FSREPLAY|the journal was replayed and the interrupted file exists
 T_FSAFTERREPLAY|older files are intact after the replay
@@ -267,7 +273,8 @@ TSTR = {"p_docs": "/docs", "p_deep": "/docs/deep", "p_hello": "/docs/hello.txt",
         "p_missing": "/docs/nothing", "p_over": "/docs/deep/x/y", "t_hello": "hello neos storage", "t_aaa": "AAAA", "t_bbb": "BBBB",
         "k_theme": "theme", "v_dark": "dark", "v_light": "light", "k_accent": "accent", "v_cherry": "cherry",
         "u_hugo": "hugo", "u_guest": "guest", "w_good": "correct horse", "w_bad": "wrong horse", "w_vol": "neos-volume-pw",
-        "w_volbad": "not-the-pw"}
+        "w_volbad": "not-the-pw",
+        "p_fill": "/docs/fill.bin", "p_more": "/docs/more.bin", "p_cheat": "/etc/../docs/cheat.bin", "w_new": "battery staple"}
 import glob, os
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strings_*.txt'))):
     STRINGS += [l for l in open(_f).read().splitlines() if '|' in l]

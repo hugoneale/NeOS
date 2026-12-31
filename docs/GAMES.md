@@ -3,7 +3,7 @@
 What NeOS gives a game today, and what it does not. The plan beyond this page (3D, Vulkan, games made for Windows) is a document of
 its own; nothing of it is built. **Every game on this page draws with the processor.** There is no 3D interface for programs yet.
 
-A game is an app in a folder ([APPS.md](APPS.md)) with three rights: `px` a picture, `sn` sound, `gm` what follows. It runs outside
+A game is an app in a folder ([APPS.md](APPS.md)) with three rights: `px` a picture, `sn` sound, `gm` the whole screen, controllers and a call for every picture. It runs outside
 the kernel like any program ([PROGRAMS.md](PROGRAMS.md)). `pkg/lantern` is a small one, written to be read.
 
 ## The picture
@@ -17,7 +17,7 @@ pix_touch(sl, 0, 360)           hand it over
 
 `pix_draw` shows it in the window. For a slot that was given to `pix_fast`, `pix_touch` goes through system call 54: the kernel copies
 the rows from the program's memory straight into the sheet, at most 64 KiB a call. Without it each 4 KB costs a request to the
-desktop. No memory is shared, so nothing has to be taken apart when a program dies. A game has one such picture; the sheet is
+desktop. This part needs `px` alone, so a film player can use it too. No memory is shared, so nothing has to be taken apart when a program dies. A game has one such picture; the sheet is
 2048 x 1024, so one of 1280 x 720 fits, or several of 640 x 360 (which is a third of 1920 x 1080, so it fills that screen exactly).
 
 `<prefix>_frame(win)` is called once for each round of the desktop, as soon as the game has dealt with everything else. Time is

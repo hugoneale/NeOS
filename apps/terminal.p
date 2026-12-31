@@ -18,7 +18,7 @@ static TARGS 1056
 static TOUT 256
 static TNAME 64
 static TONE 8
-static TTREE 98304
+static TTREE 393216
 static ATP 32
 const TA_N 0
 const TA_REDIR 130
@@ -187,7 +187,7 @@ endfn
 ; ---------------------------------------------------------------- commands
 fn term_ls win:i64 long:i64 dir:i64
   l = static TTREE
-  s = slice l 0 16384
+  s = slice l 0 65536
   n = vfs_list(dir, s)
   o = static TOUT
   nm = static TNAME
@@ -256,7 +256,7 @@ fn term_tree win:i64 dir:i64 depth:i64
   end
   l = static TTREE
   _so = depth * VMAXINO * 8
-  _sl = 16384
+  _sl = 65536
   s = slice l _so _sl
   n = vfs_list(dir, s)
   o = static TOUT
@@ -1739,6 +1739,50 @@ fn nsh_exec win:i64
     term_say(win, k, 3)
     ret
   end
+  sn = is_cmd(AT_T_C_SNAPSHOT)
+  rs = is_cmd(AT_T_C_RESTORE)
+  if sn + rs != 0
+    ; the snapshot of the home folder is the system's (shell/persist.p): this window asks, and says what came of it
+    u = sys_get(SYS_SNAP)
+    if u >= 10
+      sys_set(SYS_SNAP, 0)
+      k = AT_SNP_FAIL
+      if u == 20
+        k = AT_SNP_TOOK
+      end
+      if u == 30
+        k = AT_SNP_BACK
+      end
+      if u == 32
+        k = AT_SNP_NONE
+      end
+      if u == 40
+        k = AT_SNP_OFF
+      end
+      term_say(win, k, 3)
+      ret
+    end
+    if sn != 0
+      if argc < 2
+        k = AT_SNP_HAVE0
+        if sys_get(SYS_SNAPAT) != 0
+          k = AT_SNP_HAVE
+        end
+        term_say(win, k, 3)
+        term_say(win, AT_SNP_HELP, 3)
+        ret
+      end
+      sys_set(SYS_SNAP, 1)
+    else
+      if argc < 2
+        sys_set(SYS_SNAP, 2)
+      else
+        sys_set(SYS_SNAP, 3)
+      end
+    end
+    term_say(win, AT_SNP_ASK, 3)
+    ret
+  end
   if is_cmd(AT_T_C_FETCH) != 0
     term_fetch(win, in)
     ret
@@ -2110,7 +2154,7 @@ fn term_complete win:i64
     ret
   end
   l = static TTREE
-  s = slice l 0 16384
+  s = slice l 0 65536
   cnt = vfs_list(as_get(win, T_CWD), s)
   nm = static TNAME
   hit = 0

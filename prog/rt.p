@@ -49,7 +49,7 @@ fn main -> i64 !os
     r = syscall 10 ev 1
     ; asking for the state takes a round of the desktop. A game has no time for that with every picture and every key: only when
     ; something else has happened, and only then its window is drawn anew
-    gs = call px 7
+    gs = call px 11
     all = 0
     while eq r 1
       k = ld64 ev 0
@@ -116,10 +116,7 @@ fn main -> i64 !os
       call app_leave win
       ret 0
     end
-    q = call px 8
-    or_ = or all q
-    if ne or_ 0
-      call px_set 8 0
+    if ne all 0
       call env_load
       w = call env 1
       h = call env 2

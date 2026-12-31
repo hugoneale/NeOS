@@ -31,13 +31,15 @@ const PNT_BY0 19
 const PNT_BX1 20
 const PNT_BY1 21
 const PNT_MSG 22
-; rows changed and not yet told (y1 <= y0: none)
+; the box that changed and is not yet told (y1 <= y0: none), with PNT_RX0 and PNT_RX1
 const PNT_RY0 23
 const PNT_RY1 24
 ; the stage's size, for the arrows
 const PNT_SW 25
 const PNT_SH 26
 const PNT_NLIST 27
+const PNT_RX0 28
+const PNT_RX1 29
 const PNT_CW 640
 const PNT_CH 480
 ; the canvas before the last step
@@ -155,28 +157,39 @@ fn pnt_width win:i64 -> i64
   ret 18
 endfn
 
-; rows y0 up to y1 have changed
-fn pnt_rows win:i64 y0:i64 y1:i64
+; the box x0 y0 up to x1 y1 has changed
+fn pnt_mark win:i64 x0:i64 y0:i64 x1:i64 y1:i64
+  x0 = imax(x0, 0)
   y0 = imax(y0, 0)
+  x1 = imin(x1, pnt_w(win))
   y1 = imin(y1, pnt_h(win))
   if y1 <= y0
     ret
   end
-  a = as_get(win, PNT_RY0)
-  b = as_get(win, PNT_RY1)
-  if b <= a
-    a = y0
-    b = y1
+  if x1 <= x0
+    ret
   end
-  as_set(win, PNT_RY0, imin(a, y0))
-  as_set(win, PNT_RY1, imax(b, y1))
+  if as_get(win, PNT_RY1) > as_get(win, PNT_RY0)
+    x0 = imin(x0, as_get(win, PNT_RX0))
+    y0 = imin(y0, as_get(win, PNT_RY0))
+    x1 = imax(x1, as_get(win, PNT_RX1))
+    y1 = imax(y1, as_get(win, PNT_RY1))
+  end
+  as_set(win, PNT_RX0, x0)
+  as_set(win, PNT_RY0, y0)
+  as_set(win, PNT_RX1, x1)
+  as_set(win, PNT_RY1, y1)
+endfn
+
+fn pnt_rows win:i64 y0:i64 y1:i64
+  pnt_mark(win, 0, y0, pnt_w(win), y1)
 endfn
 
 fn pnt_flush win:i64
   a = as_get(win, PNT_RY0)
   b = as_get(win, PNT_RY1)
   if b > a
-    pix_touch(as_get(win, PNT_SLOT), a, b)
+    pix_part(as_get(win, PNT_SLOT), (as_get(win, PNT_RX0) << 32) | a, (as_get(win, PNT_RX1) << 32) | b)
   end
   as_set(win, PNT_RY0, 0)
   as_set(win, PNT_RY1, 0)
@@ -204,7 +217,7 @@ fn pnt_box win:i64 x0:i64 y0:i64 x1:i64 y1:i64 c:i64
       im.u32[row + xx] = c
     end
   end
-  pnt_rows(win, y0, y1)
+  pnt_mark(win, x0, y0, x1, y1)
 endfn
 
 ; a round dot d pixels across with its middle at x y
@@ -241,7 +254,7 @@ fn pnt_dot win:i64 x:i64 y:i64 d:i64 c:i64
       end
     end
   end
-  pnt_rows(win, y0, y0 + d)
+  pnt_mark(win, x0, y0, x0 + d, y0 + d)
 endfn
 
 ; a line of dots from the last point to x y
@@ -324,7 +337,7 @@ fn pnt_oval win:i64 xy0:i64 xy1:i64 t:i64 c:i64
       end
     end
   end
-  pnt_rows(win, ya, yb)
+  pnt_mark(win, xa, ya, xb, yb)
 endfn
 
 ; fill what touches x y and has its colour
@@ -446,7 +459,7 @@ fn pnt_unshape win:i64
       im.u32[row + xx] = u.u32[o + xx]
     end
   end
-  pnt_rows(win, y0, y1)
+  pnt_mark(win, x0, y0, x1, y1)
 endfn
 
 ; the shape of the chosen tool from where the pull began to x y
@@ -487,7 +500,7 @@ fn pnt_shape win:i64 x:i64 y:i64
   end
 endfn
 
-; a white canvas of the full size
+; a white canvas of the full size (a new slot is white)
 fn pnt_blank win:i64
   s = as_get(win, PNT_SLOT)
   if s != 0
@@ -505,8 +518,6 @@ fn pnt_blank win:i64
     as_set(win, PNT_MSG, 3)
     ret
   end
-  pnt_box(win, 0, 0, PNT_CW - 1, PNT_CH - 1, 0xffffff)
-  pnt_flush(win)
 endfn
 
 fn pnt_init win:i64
@@ -543,6 +554,18 @@ fn pnt_open win:i64 ino:i64
   as_set(win, PNT_OX, 0)
   as_set(win, PNT_OY, 0)
   as_set(win, PNT_MSG, 0)
+  ; a small picture is shown as large as the full canvas would be
+  z = 100
+  while z < 800
+    if pix_w(s) * z * 2 > PNT_CW * 100
+      break
+    end
+    if pix_h(s) * z * 2 > PNT_CH * 100
+      break
+    end
+    z = z * 2
+  end
+  as_set(win, PNT_ZOOM, z)
 endfn
 
 fn pnt_unsaved win:i64 -> i64

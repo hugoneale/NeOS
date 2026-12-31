@@ -24,6 +24,10 @@ SIZES = '1920x1080x32,3840x2160x32,2560x1440x32,2560x1600x32,1920x1200x32,1600x9
 #   trial: wiped from the file before the trial system is loaded, so a system that hangs or is switched off gets exactly one try. NeOS
 #          makes the new slot the system only once it is up and well (kernel/upd.p). If the wipe cannot be written, there is no trial.
 #   a slot that is missing or fails its signature is passed over for the other one; with neither, the words below and off.
+#   tries: the watchdog of the start. It counts the starts of the system slot, 1 then 2, and NeOS takes the count off when its first
+#          screen is up (upd_alive in boot/upd.p). With two starts behind it that never got there, the other slot is started
+#          instead, with the word "watchdog", and the count begins again. A trial start is not counted. If the file cannot be
+#          written, nothing is counted and the start goes on as before.
 # superusers is set to nobody: no prompt, no editing, whatever key is pressed.
 SCRIPT = '''set check_signatures=enforce
 set superusers=""
@@ -31,7 +35,8 @@ export superusers
 set pager=0
 set slot=a
 set trial=
-load_env --skip-sig -f /boot/neos.env slot trial
+set tries=
+load_env --skip-sig -f /boot/neos.env slot trial tries
 function start {
   set f=/boot/neos.bin
   if [ "$1" = b ]; then set f=/boot/neos-b.bin; fi
@@ -45,7 +50,17 @@ if [ "$trial" = a -o "$trial" = b ]; then
   set trial=
   if save_env -f /boot/neos.env slot trial; then start $t trial; fi
 fi
-if [ "$slot" = b ]; then start b; start a fallback; else start a; start b fallback; fi
+set trial=
+set other=b
+if [ "$slot" = b ]; then set other=a; else set slot=a; fi
+if [ "$tries" = 2 ]; then
+  set tries=
+  if save_env -f /boot/neos.env slot trial tries; then start $other watchdog; fi
+fi
+if [ "$tries" = 1 ]; then set tries=2; else set tries=1; fi
+if save_env -f /boot/neos.env slot trial tries; then set other=$other; fi
+start $slot
+start $other fallback
 echo
 echo "NeOS did not start."
 echo

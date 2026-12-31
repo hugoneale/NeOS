@@ -64,9 +64,11 @@ check(subprocess.run([sys.executable, 'tools/genapps.py', 'check']).returncode =
 shutil.rmtree(MANY, ignore_errors=True); os.makedirs(MANY)
 real = [a['dir'] for a in genapps.load()]
 for r in real: shutil.copytree(os.path.join(ROOT, 'pkg', r), os.path.join(MANY, r))
-# numbers the apps in pkg/ do not have
-real = {a['id'] for a in genapps.load()}
-ids = [i for i in range(56, 256) if i not in real][:N]
+ids = [56 + 2 * k for k in range(N)]
+# a real app may have one of those numbers: a free one from between them is taken instead
+have = {a['id'] for a in genapps.load()}
+spare = [i for i in range(57, 255, 2) if i not in have]
+ids = [spare.pop() if i in have else i for i in ids]
 for k, i in enumerate(ids): make(MANY, 'sample%03d' % k, i, 'sm%03d' % k)
 # two of them share a source outside their folders and a table that a command makes: cell 1 is 14 when both are built in, once
 os.makedirs('build/pkgtest-lib', exist_ok=True)

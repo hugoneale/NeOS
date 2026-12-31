@@ -406,8 +406,18 @@ NT_NONE|Nothing. Questions and warnings show here.
 NT_0|An agent asks for your yes or no
 NT_1|Another device wants to pair
 NT_2|A device offers you its look
-NT_3|The drive is almost full
-NT_4|Memory is almost full
+NT_3|The drive is full
+NT_4|Changes could not be saved to the drive
+NT_5|The drive is almost full
+NT_6|Memory is almost full
+NT_7|Your files were put back from the snapshot
+NT_3F|New and changed files are not saved
+NT_3S|Settings and files are not saved
+NT_3H|Delete files to make room
+NT_3P|Shut down now and they are lost
+NT_4H|NeOS keeps trying. Check the drive
+NT_7N|There was no snapshot to put files back from
+NT_7H|Click to put this note away
 PN_CPUC|CPU: 
 PN_MEMC|Memory: 
 PN_NETC|Network: ↓ 
@@ -820,6 +830,17 @@ HB_R_OPEN| you open
 HB_R_TIMES| times)
 HB_R_GUESS|My guess for what you open next: 
 T_C_UPDATE|update
+T_C_SNAPSHOT|snapshot
+T_C_RESTORE|restore
+SNP_ASK|Working on it. Type the same again to see what came of it.
+SNP_TOOK|A snapshot of your files was taken. Files you change or delete from now on can be put back.
+SNP_FAIL|That could not be written to the drive.
+SNP_NONE|There is no snapshot to put back.
+SNP_BACK|At the next start your files go back to how they were at the snapshot. Type restore off to call that off.
+SNP_OFF|Your files stay as they are.
+SNP_HAVE|There is a snapshot. Files you changed or deleted since it was taken can be put back.
+SNP_HAVE0|There is no snapshot.
+SNP_HELP|snapshot now takes a new one. restore puts the files back at the next start.
 UPD_ASK|Looking for an update on the other drives. Type update again to see what came of it.
 UPD_R1|The new system is in place. Restart to try it. If it fails to start, this one comes back.
 UPD_R2|No drive with an update on it was found.
@@ -906,7 +927,7 @@ RP_K_LOCK|the kernel's lock was misused
 RP_K_OTHER|the kernel stopped itself
 RP_K_REASON|\nreason: 
 RP_K_CALLERS|\ncalled from:
-TERM_HELP4|battery   sleep
+TERM_HELP4|battery   sleep   snapshot [now]   restore [off]
 T_C_SLEEP|sleep
 T_C_BATTERY|battery
 SLEEP_GO|Going to sleep. A key or the power button wakes the computer.
@@ -935,4 +956,18 @@ TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
 PG_PREV|Earlier
 PG_NEXT|More
+VIEW_TURNL|Turn left
+VIEW_TURNR|Turn right
+VIEW_CROP|Crop
+VIEW_PLAY|Slideshow
+VIEW_STOP|Stop
+VIEW_SAVE|Save a copy
+VIEW_SAVED|Saved as a PNG copy beside the picture
+VIEW_NOSAVE|The drive is full: not saved
+VIEW_HOWCROP|Pull a box on the picture, then press Crop
+VIEW_EDITED| edited
+SHOT_DIR|Screenshots
+SHOT_NAME|Screenshot
+NT_SHOT|Screenshot saved in Pictures
+NT_NOSHOT|The screenshot could not be saved
 GAME_LEAVE|The Windows key takes you back to the desktop

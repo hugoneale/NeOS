@@ -7,5 +7,5 @@ prefix pnt
 rights fr,fw,px
 folder /home/neo
 tick 0
-uses apps/files.p apps/pic.p apps/viewer.p apps/picw.p
-room VD 8388608 AMEM 33554432
+uses apps/files.p apps/pic.p apps/viewer.p apps/pngz.p apps/picw.p
+room VD 4194304 AMEM 16777216 PNWO 2097152 VIMG 3932160

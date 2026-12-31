@@ -81,6 +81,51 @@ programs share the 5 MiB below the image's statics, and a slot on an installed d
 (`tools/addprogs.py`): 710 KB with the thirteen programs of today. A hundred generated apps of a few lines each took 95 KB of it together,
 because what programs share packs away; an app's own code costs about a third of its size.
 
+## Pictures in an app
+
+An app that shows pixels of its own (a canvas, a photo, a page's pictures) keeps them in the desktop's sheet of pictures. It lists
+`uses apps/files.p apps/pic.p apps/viewer.p` and the right `px`:
+
+```
+sl = pix_new(win, w, h)             a white picture of w x h for this window: its slot, 0 when the sheet is full
+im = static VIMG                    pixel x y of it is im.u32[pix_at(sl) + y * PIX_W + x], 0xRRGGBB
+pix_touch(sl, y0, y1)               rows y0 up to y1 have changed
+pix_part(sl, x0 << 32 | y0, x1 << 32 | y1)    the same for a box: far quicker for small changes
+pix_draw(sl, x, y, w << 16 | h, sx << 32 | sy, zoom)    paint it into a box, from its pixel sx sy on, at zoom percent (nearest pixel)
+pix_free(sl)                        not needed when the window closes
+rc = pic_open(ino)                  work out a picture file: PNG, JPEG, 24-bit BMP, NeOS raw; 0 when fine, size in pic_get(PC_OW), pic_get(PC_OH)
+sl = pix_keep(win)                  ... and make it a slot of its own; or pix_take(sl) to put it into a slot the app has
+n = pnw_png(pix_at(sl), w, h)       the picture as a PNG file: n bytes in PNWO (uses apps/pngz.p apps/picw.p)
+n = pnz_file(f, im, at, PIX_W | w << 32 | h << 48)    the picture at im.u32[at ..] written into file f a piece at a time (apps/pngz.p, 240 KB of memory)
+```
+
+The sheet's 8 MB are not part of the image's own memory: the desktop takes them at the first picture, or at start-up when there is a
+graphics card (`shell/picmem.p`, `tools/picmem.py`). When they cannot be had `pix_new` answers 0.
+
+A picture file is averaged down to 640 x 480. A program that reads picture files needs `room VD <bytes>` for the file and
+`room AMEM <bytes>` for JPEG (2 bytes for each pixel of the file); `room VIMG <bytes>` keeps less than the whole sheet in the program
+(8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
+in the simulator, `tests/test_os_pictures.py` in the booted system.
+
+**Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
+("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
+screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
+seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
+With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
+
+**A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
+(a program needs the right to read files, and the file must lie in what it was given). The desktop (`shell/wallpic.p`) shows the
+part of the picture with the screen's shape, from its middle, at the screen's size: larger pictures are averaged down, in several
+passes over the file so that the full 1920 x 1080 is kept, smaller ones are enlarged smoothly. It is worked out once into the
+memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
+the theme. Setting 41 keeps what the file's path adds up to, because files get new numbers at every start.
+A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
+`tests/test_shot.py` drives both in the simulator.
+
+**The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
+The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.
+Elsewhere `hit >> 12` is 0, as before.
+
 ## Writing one of the desktop's own apps
 
 The twenty apps the desktop itself names (`apps/sdk.p`) are older than the folders and are dispatched by hand. A new app does not go
@@ -103,7 +148,33 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 
 ## File system
 
-`apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). It is a tree in memory (up to 32 MB in 2,046 files and folders, `VARENA` and `VMAXINO`; when it is full the gaps deleted files left are closed), kept on the sealed drive by `shell/persist.p` and seeded with a home folder, documents, pictures and `/etc`, `/system`. An app that replaces a file's whole contents uses `afs_put`: when there is no room it answers 0 and the old contents stay. `tests/test_vfs.py` checks the tree with random steps.
+`apps/vfs.p` is the only way apps touch files: `vfs_find / make / read / write / trunc / remove / rename / copy / list / path / resolve`, inodes are small integers (root is 1). It is a tree in memory (up to 32 MB in 8,190 files and folders, `VARENA` and `VMAXINO`; larger files stay on the drive, see "Music, films and photos" below; when it is full the gaps deleted files left are closed), kept on the sealed drive by `shell/persist.p` and seeded with a home folder, documents, pictures and `/etc`, `/system`. An app that replaces a file's whole contents uses `afs_put`: when there is no room it answers 0 and the old contents stay. `tests/test_vfs.py` checks the tree with random steps.
+
+### Music, films and photos: files kept on the drive
+
+The memory tree holds 32 MB, which is plenty for documents and nothing for a film. So in the NeOS image a file of 1 MB or more
+(`VBIGAT`) under `/home` has its name, size and place in the tree like any other, and its bytes on the drive alone, under the same
+path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What an app has to know:
+
+- **Nothing changes in how it is called.** `afs_read`, `afs_write`, `afs_put`, `vfs_trunc`, `vfs_remove`, `afs_rename`, `vfs_move` and
+  `vfs_copy` work on these files as on any other: a program's request goes to the desktop, and the desktop reads or writes the drive.
+  A file that grows past 1 MB, or that no longer fits in memory, moves to the drive by itself.
+- **Read it in pieces.** A song or a film does not fit in a program's memory either: read what is needed (`afs_read(i, off, dst, n)`),
+  not the whole file. One request carries 4,032 bytes; `afs_read` asks as often as it takes.
+- **It grows at its end.** A write may start anywhere up to the file's size, not beyond it. It can be emptied (`vfs_trunc(i, 0)`) but
+  not cut to another length. `afs_put` replaces it whole (up to 128 KB, as for any file).
+- **A copy takes time.** `vfs_copy` answers at once with the new file, which then grows a piece at a time as the desktop copies it
+  on the drive. Its size says how far it is.
+- **Out of `/home` they cannot go**: nothing outside it is saved.
+- **How large:** one file up to about 1 GB (NeFS), all of them together as much as the drive has free. The simulator has no drive
+  and no such files: there a file stops at the 32 MB of memory.
+
+- **How fast:** a program's reads and writes reach the desktop 4 KB a request (the size of every request, `kernel/usrv.p`), and the
+  desktop answers a few requests each round. That is enough to play music and too slow for a film at full rate; a request that
+  carries more than one page is the next step and belongs to the kernel. Writes are gathered and reach the drive 64 KB at a time.
+
+`tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
+holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
 ## What each app does
 
@@ -114,8 +185,10 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 | **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
-| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
+| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
+| **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
+| **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint; Wallpaper makes the picture the desktop's background, and pressed again gives the theme's back | Missing: by date, search, favourites, editing in place, pictures from other folders |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
 | **Music** (`pkg/music`) | WAV, FLAC, MP3 and Ogg Vorbis from the folder it stands in, as a list; play and pause, next and previous, a jump of 5 s, the bar to seek, volume, repeat and shuffle, the level as it plays; Files opens sound files with it | Missing: tags and covers, playlists that are kept, an equaliser, AAC and Opus |
 | **Video** (`pkg/video`) | MPEG-1 films with their sound (docs/MEDIA.md), fitted to the window; play and pause, a jump of 5 s, the bar to seek, volume; sound and pictures keep together by the sound's clock, and on a machine too slow pictures are left out and their detail is lowered before the sound breaks | Missing: H.264 and the other newer kinds, subtitles, full screen without the bars |

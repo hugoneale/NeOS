@@ -8,7 +8,8 @@ static PL 65536
 static PEV 32
 ; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
 ; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from,
-; 7 the slot a game plays in (pix_fast), 8 its window's drawing list has to go out again
+; 7 and 8 what prog/viewer.p and pic_fetch keep, 10 the slot whose pixels the kernel copies (pix_fast), 11: 1 for a game, which makes a
+; picture every round of the desktop
 static PX 128
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
@@ -231,6 +232,8 @@ fn pix_new win:i64 w:i64 h:i64 -> i64
     ret 0
   end
   pix_s(sl, 7, d)
+  ; white here as it is there: nothing to send
+  pix_white(sl)
   ret sl
 endfn
 
@@ -240,6 +243,11 @@ fn pix_free sl:i64
   end
   if sl == 0
     ret
+  end
+  if sl == px(10)
+    ; the next picture may get the same number
+    px_set(10, 0)
+    px_set(11, 0)
   end
   d_pix_free(pix_g(sl, 7))
   pxa_free(sl)
@@ -260,9 +268,12 @@ fn pix_touch sl:i64 y0:i64 y1:i64
   b = static PLT
   base = pix_at(sl)
   d = pix_g(sl, 7)
-  if sl == px(7)
-    pix_rows(sl, y0, y1)
-    ret
+  if sl == px(10)
+    if pix_rows(sl, y0, y1) != 0
+      ret
+    end
+    ; the kernel does not take them (any more): the slower way
+    px_set(10, 0)
   end
   p = y0 * w
   pe = y1 * w
@@ -287,8 +298,53 @@ fn pix_touch sl:i64 y0:i64 y1:i64
   end
 endfn
 
-; a game's picture goes over by the kernel, 64 KiB at a time (kernel/game.p)
-fn pix_rows sl:i64 y0:i64 y1:i64
+fn pix_part sl:i64 xy0:i64 xy1:i64
+  if sl < 1
+    ret
+  end
+  if pix_ok(sl) == 0
+    ret
+  end
+  x0 = clamp(xy0 >> 32, 0, pix_w(sl))
+  y0 = clamp(xy0 & 0xffffffff, 0, pix_h(sl))
+  x1 = clamp(xy1 >> 32, x0, pix_w(sl))
+  y1 = clamp(xy1 & 0xffffffff, y0, pix_h(sl))
+  rw = x1 - x0
+  if rw == 0
+    ret
+  end
+  im = static VIMG
+  b = static PLT
+  base = pix_at(sl)
+  d = pix_g(sl, 7)
+  ; whole rows of the box, as many as a request holds; a box wider than that goes in rows
+  if rw > 1008
+    pix_touch(sl, y0, y1)
+    ret
+  end
+  per = 1008 / rw
+  y = y0
+  while y < y1
+    k = imin(per, y1 - y)
+    m = 0
+    for j 0 k
+      row = base + (y + j) * PIX_W + x0
+      for i 0 rw
+        b.u32[m] = im.u32[row + i]
+        m += 1
+      end
+    end
+    m4 = m * 4
+    t = slice b 0 m4
+    if d_pix_box(d, (x0 << 16) | y, rw, t) == 0
+      ret
+    end
+    y += k
+  end
+endfn
+
+; rows of the slot of pix_fast go over by the kernel, 64 KiB at a time (kernel/game.p). 1 when it took them
+fn pix_rows sl:i64 y0:i64 y1:i64 -> i64
   im = static VIMG
   w = pix_w(sl)
   base = pix_at(sl)
@@ -307,10 +363,11 @@ fn pix_rows sl:i64 y0:i64 y1:i64
     st = PIX_W * 4
     r = syscall 54 s what st
     if r < 0
-      ret
+      ret 0
     end
     y += n
   end
+  ret 1
 endfn
 
 ; apps/game.p has what these three do
@@ -321,10 +378,12 @@ fn pix_fast sl:i64 -> i64
   if sl < 1
     ret 0
   end
-  if d_pix_fast(pix_g(sl, 7)) == 0
+  r = d_pix_fast(pix_g(sl, 7))
+  if r == 0
     ret 0
   end
-  px_set(7, sl)
+  px_set(10, sl)
+  px_set(11, r >> 1)
   ret 1
 endfn
 

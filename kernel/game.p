@@ -6,10 +6,11 @@
 ;  55 game_in(ptr, bytes)
 ;        the controllers, the keys that are held and the pointer, for the window that has them and for nobody else: a program behind
 ;        another window reads zeros here, so it cannot listen to what is typed there
-; Both need the right gm. The desktop's thread says where a picture lies (gm_bind) and who is in front (gm_front).
+; 54 needs the right px (a picture), 55 the right gm (a game). The desktop's thread says where a picture lies (gm_bind) and who is in front (gm_front).
 ; This kernel copies; it shares no memory. A program that ends or a window that closes leaves nothing behind that points anywhere.
 const SYS_PIXROWS 54
 const SYS_GAMEIN 55
+const MAY_PIC 512
 const MAY_GAME 262144
 const GM_MOST 65536
 ; words of GMT, 8 for each process: 0 where the first pixel lies (0: no picture), 1 bytes from row to row there, 2 width, 3 height,
@@ -27,6 +28,20 @@ fn gm_get p:i64 k:i64 -> i64
   i = add i k
   r = ld64 t i
   ret r
+endfn
+
+; 1 when process p is a game with a picture: it is told of every round of the desktop
+fn gm_plays p:i64 -> i64
+  a = call gm_get p 0
+  m = call uv_get p UV_MAY
+  m = and m MAY_GAME
+  if eq a 0
+    ret 0
+  end
+  if eq m 0
+    ret 0
+  end
+  ret 1
 endfn
 
 fn gm_set p:i64 k:i64 v:i64
@@ -126,7 +141,11 @@ endfn
 
 fn gm_call pid:i64 nr:i64 f:buf -> i64 !hw
   m = call uv_get pid UV_MAY
-  m = and m MAY_GAME
+  need = MAY_PIC
+  if eq nr SYS_GAMEIN
+    need = MAY_GAME
+  end
+  m = and m need
   if eq m 0
     ret E_ACCES
   end

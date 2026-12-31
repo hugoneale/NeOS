@@ -176,8 +176,7 @@ fn gt_mem t:i64 -> i64 !hw
     a = addr b
   end
   if t == GT_PIC
-    b = static VIMG
-    a = addr b
+    a = pic_phys()
   end
   if t == GT_THUMB
     b = static THB

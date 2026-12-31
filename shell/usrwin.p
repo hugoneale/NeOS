@@ -421,7 +421,7 @@ fn uw_window w:i64 !hw
     t = add t 1
     call ua_set w UA_ET t
     ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that). Not a game
-    x = call gm_get pid 0
+    x = call gm_plays pid
     if eq x 0
       sm = static UWS
       st64 sm 3 1
@@ -430,7 +430,7 @@ fn uw_window w:i64 !hw
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG
   ev = call prog_tick i
-  gb = call gm_get pid 0
+  gb = call gm_plays pid
   if ne gb 0
     ev = 0
   end

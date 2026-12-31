@@ -7,8 +7,11 @@ editor.p
 terminal.p
 pic.p
 viewer.p
+pngz.p
 game.p
 picw.p
+../shell/shot.p
+../shell/wallpic.p
 taskmgr.p
 settings.p
 calc.p

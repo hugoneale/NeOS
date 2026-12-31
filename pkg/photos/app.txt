@@ -1,0 +1,11 @@
+# Photos: the pictures of the Pictures folder and its folders as small pictures, one of them large, a slideshow.
+id 85
+name Photos
+size 980 700
+icon 61 teal
+prefix pho
+rights fr,fw,px,op
+folder /home/neo
+tick 3
+uses apps/files.p apps/pic.p apps/viewer.p
+room VD 8388608 AMEM 33554432 VIMG 5242880

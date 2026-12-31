@@ -195,7 +195,8 @@ fn u_game_run may:i64 -> i64 !hw
     st64 b 0 110
     if ne may 0
       st64 b 0 103
-      call uv_set p UV_MAY MAY_GAME
+      m = or MAY_PIC MAY_GAME
+      call uv_set p UV_MAY m
       ; the picture: 6 x 4 pixels, 8 to a row, in the middle of a page that holds something else
       g = static UGPIC
       a = addr g

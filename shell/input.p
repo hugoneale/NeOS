@@ -1,7 +1,7 @@
 ; input.p: events -> window manager and session state.
 ; event kinds: 1 move(x,y)  2 button down(x,y)  3 button up(x,y)  4 key(code, mods)
 ; mods: 1 super, 2 alt, 4 ctrl, 8 shift. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
-;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 253 Super let go after Super+comma,
+;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 209 Print Screen, 253 Super let go after Super+comma,
 ;       254 Alt let go after Alt+Tab. Events 5 and 6 are the right button down and up.
 const K_SUPER 255
 
@@ -454,6 +454,16 @@ fn key_super c:i64 mods:i64 -> i64
     call tv_toggle
     ret 1
   end
+  if eq mods 9
+    if eq c 115
+      call shot_take
+      ret 1
+    end
+    if eq c 83
+      call shot_take
+      ret 1
+    end
+  end
   if eq mods 5
     ; Super+Ctrl: virtual desktops
     if eq c 100
@@ -690,6 +700,11 @@ fn shell_key c:i64 mods:i64
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
+    ret
+  end
+  ; Print Screen, or Super+Shift+S: a picture of the screen into Pictures/Screenshots (shell/shot.p)
+  if eq c 209
+    call shot_take
     ret
   end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
@@ -1172,6 +1187,17 @@ fn power_do i:i64
     call wm_close w
     ret
   end
+  ; files that are not on the drive would be gone: the first time, the bell opens and says so instead. Asked again, it is done
+  sv = call sys_get SYS_SAVE
+  sv = and sv 1
+  if ne sv 0
+    h = call sys_get SYS_SAVEHELD
+    if eq h 0
+      call sys_set SYS_SAVEHELD 1
+      call gset G_MENU 9
+      ret
+    end
+  end
   ; restart (1) and shut down (2) belong to the host, which reads G_POWER
   call gset G_POWER i
 endfn
@@ -1338,7 +1364,7 @@ fn shell_click x:i64 y:i64 key:i64
     call gset G_MENU 0
     if eq om 9
       ni = sub id UX_NOTE
-      if ult ni 5
+      if ult ni NOTE_N
         call note_open ni
         ret
       end

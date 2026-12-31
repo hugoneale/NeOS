@@ -25,8 +25,40 @@ fn nf_super_free d:i64 !hw
   call nf_wr 0 10 f
 endfn
 
+; The last blocks of the volume are kept for what the system itself must always be able to save (settings, accounts, the keys of
+; paired devices: kernel/vfs.p says which paths). Anything else is told the volume is full while they are still free, so a drive
+; filled with files can still take a changed setting, which is written as a second copy before the first is let go.
+; 8 blocks, or a 32nd of a very small volume
+fn nf_reserve -> i64
+  r = call nf_get 1
+  r = shr r 5
+  if ugt r 8
+    r = 8
+  end
+  ret r
+endfn
+
+; blocks an ordinary file can still take
+fn nf_free_user -> i64
+  f = call nf_get 10
+  r = call nf_reserve
+  f = sub f r
+  if lt f 0
+    f = 0
+  end
+  ret f
+endfn
+
 ; allocate one block: returns its number, 0 when the volume is full or the transaction is full
+; (NFS word 22 is 1 while the call that allocates is for one of the system's own files)
 fn nf_alloc -> i64 !hw
+  sy = call nf_get 22
+  if eq sy 0
+    fu = call nf_free_user
+    if eq fu 0
+      ret 0
+    end
+  end
   bm = call nf_get 2
   nb = call nf_get 1
   nw = add nb 63

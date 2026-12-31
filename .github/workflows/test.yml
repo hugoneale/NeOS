@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_pads.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
-          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && python3 tests/test_games.py --built && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
+          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && tools/build_sim.sh > /dev/null && python3 tests/test_games.py --built && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
@@ -28,7 +28,12 @@ jobs:
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
+          - {name: pictures, run: "python3 tests/test_os_pictures.py && python3 tests/test_os_wallpaper.py --built"}
           - {name: files, run: "python3 tests/test_files.py"}
+          - {name: big-files, run: "python3 tests/test_bigfiles.py"}
+          # a drive filled to the last block: settings and the account are still saved, and the bell says what is not
+          - {name: full-drive, run: "python3 tests/test_os_full.py"}
+          - {name: snapshot, run: "python3 tests/test_os_snap.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py"}
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}

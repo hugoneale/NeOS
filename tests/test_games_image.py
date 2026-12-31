@@ -37,7 +37,8 @@ def light(a):
     m = np.abs(a - np.array([255, 246, 220])).max(2) < 6
     if not full(a): m[960:] = False; m[:64] = False      # not the desktop's bars, whose icons have that colour too
     y, x = np.nonzero(m)
-    return (float(np.median(x)), float(np.median(y)), len(x)) if len(x) > 20 else None
+    # the words of a round that has ended are nearly that colour too, but wide
+    return (float(np.median(x)), float(np.median(y)), len(x)) if len(x) > 20 and np.ptp(x) < 70 and np.ptp(y) < 70 else None
 def full(a):
     """the cave reaches the corners and lies where the desktop has its bars: dark and blue, not red. A spark or a stone may cover two of them"""
     c = [a[4, 4], a[4, -5], a[-5, 4], a[-5, -5], a[1050, 960], a[24, 300]]
@@ -59,7 +60,7 @@ def rate(secs=4):
     n, t = q.count('.'), time.time(); time.sleep(secs); return (q.count('.') - n) / (time.time() - t)
 def again():
     """a round that has ended is begun anew, so that there is a light to look at"""
-    if light(shot()) is None: q.press('spc', settle=1)
+    if light(shot()) is None: q.press('spc', settle=2)
 try:
     q.wait_for('B', 1, 180); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')

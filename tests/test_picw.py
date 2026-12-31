@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""apps/picw.p (writing PNG) against Pillow, compiled for Linux with a few lines around it: what it writes must read back as the
+"""apps/pngz.p and apps/picw.p (writing PNG) against Pillow, compiled for Linux with a few lines around it: what it writes must read back as the
 same pixels, for flat drawings, photographs, noise and the smallest and widest pictures, and flat pictures must come out small.
 Run: python3 tests/test_picw.py"""
 import io, os, random, struct, subprocess, sys, tempfile
@@ -55,7 +55,15 @@ endfn
 '''
 def op(f): return subprocess.run([sys.executable, PL + '/bin/p', 'op', os.path.join(ROOT, f)], stdout=subprocess.PIPE, check=True).stdout.decode()
 tmp = tempfile.mkdtemp(); exe = os.path.join(tmp, 'picw')
-r = subprocess.run([PL + '/bootstrap/pc-x86_64'], input=(HEAD + op('apps/pic.p') + op('apps/picw.p') + MAIN).encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+# the writer's room is for a picture of 640 x 480 as it ships; here it gets room for the whole sheet
+big = op('apps/pngz.p') + op('apps/picw.p').replace('static PNWO 2097152', 'static PNWO 8388608')
+assert 'static PNWO 8388608' in big
+STUB = '''
+fn afs_write i:i64 off:i64 src:buf n:i64 -> i64
+  ret 0
+endfn
+'''
+r = subprocess.run([PL + '/bootstrap/pc-x86_64'], input=(HEAD + STUB + op('apps/pic.p') + big + MAIN).encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 if r.returncode: sys.exit('compile: ' + r.stderr.decode())
 open(exe, 'wb').write(r.stdout); os.chmod(exe, 0o755)
 fails = []
