@@ -252,10 +252,10 @@ fn apps_tick
   lm = lock_min(ss_get(S_LOCK))
   if lm > 0
     if gget(G_STAGE) == ST_DESK
-      idle = gget(G_TICK) - gget(G_LASTIN)
+      idle = tick_real() - gget(G_LASTIN)
       if idle > lm * 60 * 30
         fl_lock()
-        gset(G_LASTIN, gget(G_TICK))
+        gset(G_LASTIN, tick_real())
       end
     end
   end

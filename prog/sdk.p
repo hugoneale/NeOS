@@ -328,6 +328,11 @@ fn sys_get i:i64 -> i64
   ret env(112 + i)
 endfn
 
+; thirtieths of a second by the real clock, as the desktop counts them (shell/motion.p)
+fn tick_real -> i64
+  ret env(4)
+endfn
+
 fn gget k:i64 -> i64
   if k == G_TICK
     ret env(4)

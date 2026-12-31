@@ -634,7 +634,7 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       t3 = slice b a m
       dt(F_BODY, tx, ry + 4, t3, ink)
       if i == cl
-        if (gget(G_TICK) / 18) % 2 == 0
+        if (tick_real() / 18) % 2 == 0
           rrect(tx + nt_width(win, p, as_get(win, N_CUR)), ry + 4, 2, 20, pk(1, ink, 256))
         end
       end

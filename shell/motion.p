@@ -115,6 +115,16 @@ fn mo_real -> i64
   ret t
 endfn
 
+; thirtieths of a second by the real clock: for what shows time passing (a caret, a travelling bar, how long the system has run)
+; and for what waits a real time (the lock when nobody is there, the ticks a program asked for). G_TICK counts the desktop's
+; rounds, and a fast machine makes more of those in a second, a slow one fewer. In the simulator the two are the same number.
+fn tick_real -> i64
+  c = static MOCLK
+  t = ld64 c 1
+  t = div t 33
+  ret t
+endfn
+
 fn mo_step
   t = call mo_clock
   call mo_tick t

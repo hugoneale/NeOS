@@ -806,7 +806,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   p = ls
   maxc = (w - 32 - gutter - 16) / cw1
   lb = static ETMP
-  blink = (gget(G_TICK) / 18) % 2
+  blink = (tick_real() / 18) % 2
   for r 0 vis
     ry = ty0 + 8 + r * lh
     if p <= n

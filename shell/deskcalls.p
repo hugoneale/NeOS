@@ -79,7 +79,7 @@ fn ud_env pid:i64 b:buf -> i64
       end
     end
   end
-  b.u64[4] = gget(G_TICK)
+  b.u64[4] = tick_real()
   b.u64[5] = gget(G_HM)
   b.u64[6] = gget(G_DAY)
   b.u64[7] = gget(G_W)

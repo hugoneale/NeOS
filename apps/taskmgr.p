@@ -314,7 +314,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   end
   dnum(F_ROWT, bx, ky + 26, nw, ink)
   dk(F_BODY, bx + 230, ky, AT_TM_UP, mut)
-  secs = gget(G_TICK) * 33 / 1000
+  secs = tick_real() * 33 / 1000
   a = dnum(F_ROWT, bx + 230, ky + 26, secs, ink)
   dk(F_ROWT, bx + 230 + a + 4, ky + 26, AT_TM_SEC, mut)
   dk(F_BODY, bx + 460, ky, AT_TM_FILES, mut)
