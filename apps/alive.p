@@ -12,9 +12,12 @@
 ; 4 the accent the turn was worked out for (+ 1), 5 the turn of the hue in degrees, 6 how much of the chroma stays (256: all),
 ; 7 what the tables were made for, 8 the tables change something, 9 they darken, 10 the turn as the wallpaper needs it,
 ; 11 12 the hue of an accent of its own and which accent that was, 13 accent, light and theme at the last picture
-static LCS 128
+; 15 which of the two turns is asked for: 16 when it is the one of the background and the bars, while windows have an accent of their own
+; (`room`, apps/bywords.p), with 4, 5, 6, 10 and 14 of its own in 20, 21, 22, 26 and 30
+static LCS 256
 ; colours already turned: 256 pairs of colour + 1 and what it became
-static LCC 4096
+; and as many for the other turn
+static LCC 8192
 ; the accent for each of 33 amounts: accent + 1 and what it became
 static LCA 528
 ; the wallpaper's tables: for red, green and blue 256 words that each hold what the value adds to the new red, green and blue;
@@ -88,7 +91,7 @@ endfn
 ; 1 once each time the accent, the light or the theme is another than at the last picture: the frame fades across (shell/ui.p)
 fn lc_changed -> i64
   s = static LCS
-  k = (th_acc0() | (ss_get(S_DARK) << 24) | (ss_get(S_THEME) << 25)) + 1
+  k = (th_acc0() | (ss_get(S_DARK) << 24) | (ss_get(S_THEME) << 25)) + 1 + lk_or(LK_ROOM, 0) * 7
   was = s.u64[13]
   s.u64[13] = k
   if was == 0
@@ -101,23 +104,38 @@ fn lc_changed -> i64
 endfn
 
 ; ---------------------------------------------------------------- the accent in every colour
+; from here on the colours of the background and the bars are asked for (1), or those of windows again (0)
+fn lc_room on:i64
+  s = static LCS
+  s.u64[15] = 0
+  if on != 0
+    if lk(LK_ROOM) >= 0
+      s.u64[15] = 16
+    end
+  end
+endfn
+
 ; how far the accent in use stands from the theme's own: the turn of the hue and the share of the chroma
 fn lc_sync
   s = static LCS
+  o = s.u64[15]
   a = th_acc0()
+  if o != 0
+    a = lk(LK_ROOM)
+  end
   h = lc_home()
   k = (a | (h << 24) | (imin(ss_get(S_DARK), 1) << 48)) + 1
-  if s.u64[4] == k
+  if s.u64[o + 4] == k
     ret
   end
-  s.u64[4] = k
+  s.u64[o + 4] = k
   c = static LCC
   for i 0 512
-    c.u64[i] = 0
+    c.u64[o * 32 + i] = 0
   end
-  s.u64[5] = 0
-  s.u64[6] = 256
-  s.u64[10] = 0
+  s.u64[o + 5] = 0
+  s.u64[o + 6] = 256
+  s.u64[o + 10] = 0
   if a == h
     ret
   end
@@ -125,26 +143,27 @@ fn lc_sync
   h0 = gns(2)
   c0 = imax(gns(1), 1)
   gn_lch(a)
-  s.u64[5] = (gns(2) - h0 + 360) % 360
-  s.u64[14] = gns(2)
-  s.u64[6] = clamp(gns(1) * 256 / c0, 24, 400)
+  s.u64[o + 5] = (gns(2) - h0 + 360) % 360
+  s.u64[o + 14] = gns(2)
+  s.u64[o + 6] = clamp(gns(1) * 256 / c0, 24, 400)
   if gns(1) < 12
     ; a grey accent has no hue of its own to turn to
-    s.u64[5] = 0
+    s.u64[o + 5] = 0
   end
-  s.u64[10] = lc_find()
+  s.u64[o + 10] = lc_find(s.u64[o + 5])
 endfn
 
 ; colours already turned are kept: key is the colour (+ 1, and bit 24 for writing)
 fn lc_seen k:i64 -> i64
   t = static LCC
+  o = lcs(15) * 32
   i = hash(k & 4095, k >> 12) & 255
   for n 0 8
     j = ((i + n) & 255) * 2
-    if t.u64[j] == k
-      ret t.u64[j + 1]
+    if t.u64[o + j] == k
+      ret t.u64[o + j + 1]
     end
-    if t.u64[j] == 0
+    if t.u64[o + j] == 0
       ret 0 - 1
     end
   end
@@ -152,24 +171,26 @@ fn lc_seen k:i64 -> i64
 endfn
 fn lc_keep k:i64 v:i64
   t = static LCC
+  o = lcs(15) * 32
   i = hash(k & 4095, k >> 12) & 255
   for n 0 8
     j = ((i + n) & 255) * 2
-    if t.u64[j] == 0
-      t.u64[j] = k
-      t.u64[j + 1] = v
+    if t.u64[o + j] == 0
+      t.u64[o + j] = k
+      t.u64[o + j + 1] = v
       ret
     end
   end
-  t.u64[i * 2] = k
-  t.u64[i * 2 + 1] = v
+  t.u64[o + i * 2] = k
+  t.u64[o + i * 2 + 1] = v
 endfn
 
 fn lc_tint c:i64 -> i64
   lc_sync()
   s = static LCS
-  if s.u64[5] == 0
-    if s.u64[6] == 256
+  o = s.u64[15]
+  if s.u64[o + 5] == 0
+    if s.u64[o + 6] == 256
       ret c
     end
   end
@@ -178,17 +199,17 @@ fn lc_tint c:i64 -> i64
     ret v
   end
   gn_lch(c)
-  hue = (gns(2) + s.u64[5]) % 360
+  hue = (gns(2) + s.u64[o + 5]) % 360
   if ss_get(S_DARK) != 0
-    if s.u64[5] != 0
+    if s.u64[o + 5] != 0
       if gns(1) < 60
         ; dark glass and its lines are nearly grey and lie a little beside the theme's accent. Turned along they would lie as far
         ; beside the new one, and a blue desktop would have green glass: here they take the accent's own hue
-        hue = s.u64[14]
+        hue = s.u64[o + 14]
       end
     end
   end
-  v = gn_fit(gns(0), gns(1) * s.u64[6] / 256, hue)
+  v = gn_fit(gns(0), gns(1) * s.u64[o + 6] / 256, hue)
   lc_keep(c + 1, v)
   ret v
 endfn
@@ -197,8 +218,9 @@ endfn
 fn lc_ink c:i64 bg:i64 -> i64
   lc_sync()
   s = static LCS
-  if s.u64[5] == 0
-    if s.u64[6] == 256
+  o = s.u64[15]
+  if s.u64[o + 5] == 0
+    if s.u64[o + 6] == 256
       ret c
     end
   end
@@ -319,13 +341,12 @@ fn lc_hue_gap a:i64 b:i64 -> i64
 endfn
 
 ; the matrix turns in its own measure: the angle that brings the soda's red to the hue the accent asks for
-fn lc_find -> i64
-  s = static LCS
-  if s.u64[5] == 0
+fn lc_find turn:i64 -> i64
+  if turn == 0
     ret 0
   end
   gn_lch(0xf06e69)
-  want = (gns(2) + s.u64[5]) % 360
+  want = (gns(2) + turn) % 360
   best = 0
   gap = 1000
   for i 0 60
@@ -369,16 +390,19 @@ endfn
 
 ; the tables for the wallpaper as it is wanted now
 fn lc_tables
+  lc_room(1)
   lc_sync()
   s = static LCS
+  o = s.u64[15]
+  lc_room(0)
   w = lc_wall()
   am = lc_amt() >> 2
   d = 0
   sat = 256
   dk = 0
   if w != 0
-    d = s.u64[10]
-    sat = s.u64[6]
+    d = s.u64[o + 10]
+    sat = s.u64[o + 6]
   end
   if w == 2
     dk = ss_get(S_DARK)

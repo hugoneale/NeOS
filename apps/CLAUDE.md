@@ -12,7 +12,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Search inside files | `seek.p` (`seek_none.p` where it is left out) | `tests/test_seek.py`, whole system `tests/test_os_seek.py` |
 | SDK, dispatch, the apps' file tree | `sdk.p apps.p vfs.p prog.p tasks.p` | `tests/test_apps.py`, `tests/test_vfs.py` |
 | Panels (docked windows the bars open) | `panels.p` | `tests/test_apps.py`, `tests/test_controls.py` |
-| Looks from numbers and words | `look.p gene.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py` |
+| Looks from numbers and words | `look.p gene.p bywords.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py`, `tests/test_change.py` |
 | Engram memory, habits, contracts, chats | `engram.p habits.p contracts.p chat.p` (`docs/ENGRAM.md`) | `tests/test_engram.py`, `tests/test_contracts.py` |
 | Paired devices, panel side | `link.p` (`docs/DEVICES.md`) | `tests/test_devices.py` |
 | Program Check, and what the user allows a Windows program | `pe.p check.p perm.p` (`docs/WINAPPS.md`) | `tests/test_apps.py`, `tests/test_pe.py` |

@@ -20,7 +20,7 @@ const CM_W 252
 const CM_ROW 32
 const CM_GAP 9
 
-static CMT 512       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
+static CMT 640       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
 fn cm_n -> i64
   c = static CMT
   ret c.u64[0]
@@ -48,8 +48,9 @@ fn ctx_open id:i64 x:i64 y:i64
       ret
     end
     ctx_window(id)
-    n = b.u64[0]
   end
+  chg_entry()
+  n = b.u64[0]
   c.u64[0] = n
   h = 0
   for i 0 n
@@ -85,7 +86,7 @@ fn ctx_open id:i64 x:i64 y:i64
     ; a bar's menu stands clear of the bar
     if gget(G_START) == 0
       lo = TOPH + 4
-      hi = H - TASKBAND - h - 2
+      hi = H - taskband() - h - 2
     end
   end
   ov_set(4, clamp(x, 8, W - CM_W - 8))
@@ -96,6 +97,7 @@ endfn
 
 ; the menu of a window: its title bar, Alt+Space, a card in Task View
 fn menu_open id:i64 x:i64 y:i64
+  chg_aim(PT_WIN, id)
   ctx_new()
   ctx_window(id)
   ctx_open(id, x, y)
@@ -294,6 +296,10 @@ fn ctx_right x:i64 y:i64
     end
     ret
   end
+  ; the panel is not a part to be changed by itself
+  if chg_at(x, y) != 0
+    ret
+  end
   ov_close()
   gset(G_MENU, 0)
   ctx_new()
@@ -303,6 +309,7 @@ fn ctx_right x:i64 y:i64
     id = 0
   end
   if gget(G_START) != 0
+    chg_aim(PT_WIN, 0)
     ; in the drawer: an app, or the search line
     if ctx_control(id) == 0
       if x >= sp_x()
@@ -319,9 +326,11 @@ fn ctx_right x:i64 y:i64
   bar = 0
   if y < TOPH
     bar = 1
+    chg_aim(PT_TOP, 0)
   end
-  if y >= gget(G_H) - TASKBAND
+  if y >= gget(G_H) - taskband()
     bar = 1
+    chg_aim(PT_DOCK, 0)
   end
   if bar != 0
     if ctx_control(id) == 0
@@ -333,6 +342,7 @@ fn ctx_right x:i64 y:i64
   h = wm_hit(x, y)
   w = h >> 8
   if w == 0
+    chg_aim(PT_WALL, 0)
     ctx_desktop()
     ctx_open(0, x, y)
     ret
@@ -342,6 +352,7 @@ fn ctx_right x:i64 y:i64
     menu_open(w, x, y)
     ret
   end
+  chg_aim(PT_WIN, w)
   ; what is in the window: its app lists the entries, at once or a moment later when it is a program
   ov_set(22, w)
   ov_set(23, x)
@@ -382,7 +393,9 @@ fn ctx_bykey
   gset(G_MENU, 0)
   gset(G_START, 0)
   ctx_new()
+  chg_aim(PT_WIN, w)
   if w == 0
+    chg_aim(PT_WALL, 0)
     ctx_desktop()
     ctx_open(0, gget(G_W) / 2 - CM_W / 2, gget(G_H) / 3)
     ret
@@ -511,6 +524,7 @@ fn bar_show m:i64 w:i64
   if m == 6
     ctx_power()
   end
+  chg_aim(0 - 1, 0)
   ctx_open(w, mx.u64[m], TOPH + 4)
   ov_set(5, TOPH + 4)
   ov_set(25, m + 1)
@@ -579,6 +593,9 @@ fn ctx_do i:i64 w:i64
   end
   if i == 9
     launch_welcome()
+  end
+  if i == 16
+    chg_open()
   end
   next = (wm_screen_now() + 1) % scr_count()
   if i == 13

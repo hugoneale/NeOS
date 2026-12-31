@@ -648,7 +648,7 @@ fn fly_open id:i64 bx:i64 by:i64 keys:i64
   ov_set(0, OV_FLY)
   ov_set(1, id)
   ov_set(4, clamp(bx - fly_w() / 2, 8, gget(G_W) - fly_w() - 8))
-  ov_set(5, clamp(by, 8, gget(G_H) - fly_h() - TASKBAND))
+  ov_set(5, clamp(by, 8, gget(G_H) - fly_h() - taskband()))
   ov_set(9, keys)
   ov_set(3, 0)
   ov_set(2, 0)

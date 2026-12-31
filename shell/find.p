@@ -18,13 +18,13 @@ fn sp_w -> i64
   ret imin(1160, gget(G_W) - 2 * BARX)
 endfn
 fn sp_h -> i64
-  ret imin(856, gget(G_H) - TOPH - TASKBAND - 20)
+  ret imin(856, gget(G_H) - TOPH - taskband() - 20)
 endfn
 fn sp_x -> i64
   ret (gget(G_W) - sp_w()) / 2
 endfn
 fn sp_y -> i64
-  ret gget(G_H) - TASKBAND - sp_h() - 10
+  ret gget(G_H) - taskband() - sp_h() - 10
 endfn
 
 fn dr_low c:i64 -> i64
