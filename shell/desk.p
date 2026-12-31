@@ -410,47 +410,19 @@ fn desk_notes
   end
 endfn
 
-fn bar_bell x:i64 y:i64 col:i64
-  ic_at(x, y, 22, col)
-  ic_l(6, 16, 6, 10)
-  ic_l(6, 10, 9, 6)
-  ic_l(9, 6, 15, 6)
-  ic_l(15, 6, 18, 10)
-  ic_l(18, 10, 18, 16)
-  ic_l(4, 17, 20, 17)
-  ic_l(12, 4, 12, 5)
-  ic_l(11, 20, 13, 20)
-endfn
-fn bar_bolt x:i64 y:i64 col:i64
-  ic_at(x, y, 16, col)
-  ic_l(14, 4, 8, 13)
-  ic_l(8, 13, 16, 12)
-  ic_l(16, 12, 10, 21)
-endfn
-
-; the speaker: no arcs when silent, a stroke through it when muted
-fn bar_speaker x:i64 y:i64 col:i64
-  ic_at(x, y, 22, col)
-  ic_l(4, 9, 8, 9)
-  ic_l(8, 9, 13, 5)
-  ic_l(13, 5, 13, 19)
-  ic_l(13, 19, 8, 15)
-  ic_l(8, 15, 4, 15)
-  ic_l(4, 15, 4, 9)
+; the speaker: no arcs when silent, a cross beside it when muted
+fn bar_speaker -> i64
   if ss_get(S_MUTE) != 0
-    ic_l(16, 9, 21, 15)
-    ic_l(21, 9, 16, 15)
-    ret
+    ret 36
   end
   v = ss_get(S_VOL)
-  if v > 0
-    ic_l(16, 9, 17, 12)
-    ic_l(17, 12, 16, 15)
+  if v == 0
+    ret 37
   end
-  if v > 50
-    ic_l(19, 7, 21, 12)
-    ic_l(21, 12, 19, 17)
+  if v <= 50
+    ret 38
   end
+  ret 11
 endfn
 
 ; what the speaker opens: the volume, silence, and the way to the Audio Mixer
@@ -528,7 +500,8 @@ fn desk_topright
   r0 = W - BARX
   mx = static MX
   mx.u64[6] = r0 - 260
-  ; One row of line icons, all 22 px in the bar's ink and 38 px apart, from the right: power, the account, a hairline, then
+  ; One row of line icons in the bar's ink, all 20 px, the size at which their strokes fill whole pixels, and 38 px apart,
+  ; from the right: power, the account, a hairline, then
   ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
   ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
   dim = mix(ink, th_card(), 130)
@@ -538,7 +511,7 @@ fn desk_topright
   end
   cx = r0 - 32
   bar_spot(UX_MENUT + 6, cx, on)
-  ic(18, cx - 11, cy - 11, 22, ink)
+  ic(18, cx - 10, cy - 10, 20, ink)
   ; the account: its first letter on a violet disc
   cx = r0 - 72
   bar_spot(UX_ACCT, cx, 0)
@@ -569,7 +542,7 @@ fn desk_topright
   end
   cx = r0 - 124
   bar_spot(UX_BELL, cx, on)
-  bar_bell(cx - 11, cy - 11, ink)
+  ic(15, cx - 10, cy - 10, 20, ink)
   if note_count() != 0
     rrect(cx + 3, cy - 12, 9, 9, pk(4, th_acc(), 256))
   end
@@ -584,7 +557,7 @@ fn desk_topright
   if sys_get(SYS_SND) == 0
     col = dim
   end
-  bar_speaker(cx - 11, cy - 11, col)
+  ic(bar_speaker(), cx - 10, cy - 10, 20, col)
   ; the network: paler while nothing is connected
   cx = r0 - 200
   bar_spot(UX_NET, cx, 0)
@@ -592,28 +565,26 @@ fn desk_topright
   if clamp(gget(G_NET), 0, 3) == 0
     col = dim
   end
-  ic(10, cx - 11, cy - 12, 22, col)
+  ic(10, cx - 10, cy - 10, 20, col)
   ; quick settings: two sliders. It stood in the taskbar as four signal bars
   cx = r0 - 238
   bar_spot(UX_CTL, cx, pn_shown(A_CTL))
-  ic_at(cx - 11, cy - 11, 22, ink)
-  ic_l(4, 8, 20, 8)
-  ic_l(4, 16, 20, 16)
-  ic_dot(9, 8, 5)
-  ic_dot(15, 16, 5)
-  ; the battery, only where one is read: filled as far as it is charged, red when nearly empty, the bolt while on mains
+  ic(48, cx - 10, cy - 10, 20, ink)
+  ; the battery, only where one is read: filled as far as it is charged, red when nearly empty, a bolt before it while on mains
   bx = 0
   bst = sys_get(SYS_BATST)
   if bst & 16 != 0
     bx = 38
     cx = r0 - 276
     bar_spot(UX_BATT, cx, 0)
-    back = mix(ink, th_card(), 200)
-    rrect(cx - 13, cy - 7, 24, 14, pk(4, ink, 256))
-    rrect(cx - 11, cy - 5, 20, 10, pk(2, back, 256))
-    rrect(cx + 12, cy - 3, 2, 6, pk(1, ink, 230))
+    if bst & 10 != 0
+      ; on mains: the bolt before the battery, so that the charge can still be read
+      ic(39, cx - 19, cy - 8, 16, ink)
+      cx += 4
+    end
+    ic(77, cx - 10, cy - 10, 20, ink)
     bp = clamp(sys_get(SYS_BATT), 0, 100)
-    bw = (bp * 18 + 50) / 100
+    bw = (bp * 11 + 50) / 100
     col = ink
     if bp <= 15
       if bst & 10 == 0
@@ -621,15 +592,7 @@ fn desk_topright
       end
     end
     if bw > 0
-      rrect(cx - 10, cy - 4, bw, 8, pk(1, col, 256))
-    end
-    if bst & 10 != 0
-      ; the bolt is pale where it lies on the charge
-      col = back
-      if bw < 10
-        col = ink
-      end
-      bar_bolt(cx - 9, cy - 8, col)
+      rrect(cx - 7, cy - 3, bw, 6, pk(1, col, 256))
     end
   end
   ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
@@ -676,13 +639,7 @@ fn desk_topright
     end
   end
   ; a hexagon, one cell of the hive, in place of the robot
-  ic_at(px + 10, cy - 9, 18, hc)
-  ic_l(12, 3, 20, 8)
-  ic_l(20, 8, 20, 16)
-  ic_l(20, 16, 12, 21)
-  ic_l(12, 21, 4, 16)
-  ic_l(4, 16, 4, 8)
-  ic_l(4, 8, 12, 3)
+  ic(35, px + 9, cy - 10, 20, hc)
   r = t_body(px + 34, cy - 12, T_HIVE, hk)
   if st != 0
     sk = hk

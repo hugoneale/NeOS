@@ -237,10 +237,13 @@ blue #1F66C8, green #1F7A40, violet #7B3FC4, grey #5B6472.
 
 ## 7. Icons
 
-Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are sharp at any size and the graphics card can draw them.
+Two forms of one family. The graphics card can draw both.
 
 - **Filled**, in its own colours (`icf`): apps, places and files. Solid shapes in two tones of one colour, no outline, on a grid of 96.
-- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Stroke 1.8 on a grid of 24, round ends.
+- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Curves on a grid of 20 in
+  `tools/lineicons.py`, stroke 1.5, round ends, corners of 2, no straight pieces where a curve belongs. They are baked at each size in its
+  `SIZES` and drawn like letters. The top bar uses 20 px, where the strokes fill whole pixels. A new one is a line in `ICONS`; a new size goes into
+  `SIZES` and `ic_font`.
 - One metaphor, front on, no letters. Sizes: 18 in buttons, 22 to 24 in lists and bars, 32 and up in empty states.
 - **App tile** (`tile`, `app_tile`): a square with a corner of a quarter of its size, a soft gradient from light at the top to deeper
   at the bottom, a thin light rim, a small shadow, and the filled icon at 80 % of the size. The same tile in the dock, drawer, search,
