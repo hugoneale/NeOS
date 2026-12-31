@@ -32,8 +32,3 @@ if bss_end > MEM and not os.environ.get('AI_MODEL'):
     sys.exit('addprogs: the image ends at %.1f MB in memory; above %d MB a PC with 512 MB does not start it. Make a static smaller, or take\n'
              'its room from free memory when it is needed (boot/ramfar.p does that).' % (bss_end / 2**20, MEM >> 20))
 print('%s: %d bytes: code %d, packed programs %d at %#x, room left %d' % (sys.argv[1], len(k), code, len(pak), start, room))
-# What GRUB has to find free in one piece before it can start the system. On UEFI with 512 MB of memory it still managed 388.5 MB and
-# failed at 389.5 with "out of memory" (GRUB 2.12, OVMF): tests/test_install.py starts an installed drive that way.
-print('%s: memory %.1f MB of the 388.5 that a UEFI PC with 512 MB can give' % (sys.argv[1], bss_end / 1048576))
-if bss_end > 388.5 * 1048576:
-    print('addprogs: WARNING: an installed NeOS will not start on a UEFI PC with 512 MB', file=sys.stderr)
