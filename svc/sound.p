@@ -27,8 +27,8 @@
 ;   9                 not a request and never answered: the word 9, then frames of sound, at most 248 bytes of them. A program
 ;                     sends what `state` said fits; what does not fit is thrown away, so the service never waits for a program
 ;
-; And it records, when the card has an input (kernel/audin.p): the microphone, or the line input where there is none. One program
-; at a time; the sound is the card's rate, 16 bits.
+; And it records, when the card has an input (kernel/audin.p): the microphone, or the line input where there is none. Only for a
+; program that was given the right to listen as well (prog/PROGS: mi); any other gets -13. One program at a time; the sound is the card's rate, 16 bits.
 ;
 ;  10 listen(ch)      start: 1 or 2 channels (1: the mean of left and right). Answers 0, then the rate; -19 when the card has no
 ;                     input, -16 when another program is recording
@@ -73,6 +73,8 @@ const ST_HOLD 16
 const ST_HOLDT 17
 ; 1: little delay (set 4)
 const ST_LOW 18
+; 1: this program may record, says the kernel with the news of the link
+const ST_HEAR 19
 const SN_LOW 5632
 ; what was recorded and not fetched yet: a ring of 262144 frames of two channels, six seconds
 static SNC 1048576
@@ -655,6 +657,15 @@ fn sn_serve l:i64 -> i64 !hw
     u = call mix_get 8
     st64 a 3 u
   end
+  hear = call st_get l ST_HEAR
+  if eq hear 0
+    if uge op 10
+      if ule op 12
+        st64 a 0 -13
+        ret 32
+      end
+    end
+  end
   if ne who 1
     ; how loud the card is, and silencing everything, are the desktop's to say
     x = 0
@@ -813,6 +824,8 @@ fn main -> i64 !hw
               who = 1
             end
             call st_set l ST_WHO who
+            h = shr pid 32
+            call st_set l ST_HEAR h
           end
         end
       end
@@ -826,6 +839,7 @@ fn main -> i64 !hw
           call st_close l
           call rc_close l
           call st_set l ST_WHO 0
+          call st_set l ST_HEAR 0
           x = syscall 20 l
         end
         if lt n 8

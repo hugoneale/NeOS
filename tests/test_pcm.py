@@ -66,6 +66,7 @@ def recording(card):
               two > 1000000 and abs(l - 440) <= 2 and abs(r - 660) <= 2, tail)
         check(who + 'and on one channel the two together', one > 1000000 and (one - 1000000) // 1000 == (one - 1000000) % 1000 > 400, tail)
         check(who + 'a second program is told that another records, and the first goes on', 'ok  recording: a second program is told' in o, tail)
+        check(who + 'a program that may only play is refused the microphone', 'ok  a program that may play and was not given the microphone' in o, tail)
         check(who + 'no FAIL lines, no kernel panic', 'FAIL' not in o and 'NEOS-PANIC' not in o and 'all tests passed' in o, tail)
 
 def tone(n):

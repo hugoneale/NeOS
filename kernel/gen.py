@@ -227,6 +227,7 @@ T_P12_AFTER|sound from programs: the service is well and silent afterwards
 P12_HEARD|a program that records heard on two channels: 
 P12_HEARD1|a program that records heard on one channel: 
 T_P12_RECTWO|recording: a second program is told that another records, the first goes on
+T_P12_RECDENY|a program that may play and was not given the microphone cannot record
 M11_FOUND|usb module: controllers and devices found: 
 M11_TYPE|usb module: type a now
 M11_HOLD|usb module: hold b now

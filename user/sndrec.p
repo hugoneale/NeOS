@@ -70,6 +70,9 @@ fn main -> i64 !hw !os
   if eq r -19
     ret 19
   end
+  if eq r -13
+    ret 18
+  end
   if ne r 0
     ret 20
   end

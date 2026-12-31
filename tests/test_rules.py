@@ -133,9 +133,31 @@ named = [f for f in CODE if NETNAME in src(f)]
 ok(7, 'requests reach the network service from one file, the kernel\'s client (links: %s; names the network service: %s)' % (', '.join(asks), ', '.join(named)),
    asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/sndcli.p', 'kernel/usbcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
    and not any('nc_rpc' in src(f) for f in asks if f != 'kernel/netcli.p'))
+# Links from programs to services: one service only, sound, and only for an app whose app.txt asks for it (Hugo's decision, 31 December
+# 2026: playing with the right sn; the microphone is a right of its own, mi). The desktop's one place is held word for word; any other
+# grant, in any file, breaks the rule
 grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
-          if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]
-ok(7, 'no program is given the right to link to a service: nothing in the system grants one (%s)' % '; '.join(grants), not grants)
+          if re.search(r'\busrv_grant\b', l) and not re.search(r'\bfn usrv_grant\b|\b(1|2|3|8|MAY_ANSWER)\s*$', l) and not l.lstrip().startswith(';')]
+SOUNDGRANT = """sn = and m 32768
+if ne sn 0
+st64 rp 0 0x756f732f6e75722f
+st64 rp 1 0x646e
+rs = slice rp 0 10
+sg = call usrv_grant pid rs 10 MAY_LINK
+mi = and m 1048576
+if ne mi 0
+sg = call usrv_grant pid rs 10 MAY_HEAR
+end
+end
+"""
+uw = '\n'.join(l.strip() for l in src('shell/usrwin.p').split('\n') if l.strip() and not l.lstrip().startswith(';')) + '\n'
+ok(7, 'a program may link to one service only, sound, and only with the right sn; nothing else in the system grants a link (%s)' % '; '.join(grants),
+   grants == ['shell/usrwin.p: sg = call usrv_grant pid rs 10 MAY_LINK', 'shell/usrwin.p: sg = call usrv_grant pid rs 10 MAY_HEAR'] and uw.count(SOUNDGRANT) == 1
+   and struct.pack('<QH', 0x756f732f6e75722f, 0x646e) == b'/run/sound')
+ears = [d for d in sorted(os.listdir(os.path.join(ROOT, 'pkg'))) if os.path.exists(os.path.join(ROOT, 'pkg', d, 'app.txt'))
+        and any('mi' in re.split(r'[ ,]+', l.strip())[1:] for l in open(os.path.join(ROOT, 'pkg', d, 'app.txt')) if l.startswith('rights '))]
+ears += [l.split()[0] for l in open(os.path.join(ROOT, 'prog/PROGS')) if len(l.split()) > 2 and not l.startswith(('#', ';')) and 'mi' in l.split()[2].split(',')]
+ok(7, 'and one app may hear the microphone, Recorder (%s)' % ', '.join(ears), ears == ['recorder'])
 
 if QUICK:
     print('quick run: the QEMU checks for rules 1 and 7 were skipped')
