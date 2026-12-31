@@ -166,6 +166,11 @@ fn tb_leave
   bg_set(B_PEND, 0)
   tb_drop(s)
   st = bg(B_STATE)
+  if pj(0) != 0
+    ; what its scripts made of it cannot be put aside: it is asked for again
+    st = BS_ERROR
+    ww_stop()
+  end
   keep = 0
   if st == BS_PAGE
     keep = 1
@@ -318,6 +323,7 @@ fn tb_close p:i64
     ret
   end
   if n == 1
+    ww_forget(tb(TB_ORD) + 1)
     tb_blank()
     tb_privs()
     ret
@@ -329,6 +335,10 @@ fn tb_close p:i64
   end
   tb_drop(s)
   ti_set(s, 0, 0)
+  if p == cur
+    ww_stop()
+  end
+  ww_forget(s + 1)
   n -= 1
   for i p n
     tb_set(TB_ORD + i, tb(TB_ORD + i + 1))
@@ -364,6 +374,7 @@ fn tb_privs
     end
   end
   ck_forget()
+  ww_forget(0)
 endfn
 
 fn tb_draw w:i64

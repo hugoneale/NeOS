@@ -464,8 +464,26 @@ fn br_edit_is_url
 endfn
 
 fn br_fail code:i64
+  ww_stop()
   bg_set(B_STATE, BS_ERROR)
   bg_set(B_ERR, code)
+endfn
+
+; the cookies that belong to a request for s go with it (from: apps/webjar.p, ck_goes). Below 0 when the desktop did not take them
+fn br_line s:buf from:i64 -> i64
+  ck_jar(bg(B_PRIV))
+  m = ck_line(s, from)
+  l = static CKL
+  i = 0
+  while i < m
+    k = wmin(m - i, 4000)
+    t = slice l i k
+    if page_add(1, t) == 0
+      ret 0 - 1
+    end
+    i += k
+  end
+  ret 0
 endfn
 
 ; the desktop is asked for the address s, with what goes along: the cookies that belong to it (apps/webjar.p), and for a form
@@ -503,20 +521,10 @@ fn br_ask s:buf part:i64 -> i64
   if other != 0
     from = 1 + post
   end
-  ck_jar(bg(B_PRIV))
-  m = 0
   if other & part == 0
-    m = ck_line(s, from)
-  end
-  l = static CKL
-  i = 0
-  while i < m
-    k = wmin(m - i, 4000)
-    t = slice l i k
-    if page_add(1, t) == 0
+    if br_line(s, from) < 0
       ret 0 - 1
     end
-    i += k
   end
   if post != 0
     n = bg(B_ILEN)
@@ -608,6 +616,7 @@ endfn
 
 ; the first page, which is a part of the browser
 fn br_start
+  ww_stop()
   s = static WSTART
   d = static WSRC
   for i 0 WSTART_N
@@ -648,6 +657,9 @@ endfn
 
 ; a step through the pages seen: -1 back, 1 forward
 fn br_step d:i64
+  if ww_back(d) != 0
+    ret
+  end
   ; from a screen that is no page (an error, a file) back means the page one came from
   if d < 0
     st = bg(B_STATE)
@@ -799,6 +811,23 @@ fn br_frag n:i64 -> i64
   ret h
 endfn
 
+; the address in BRO (n bytes, its place f) in a tab of its own; 0 when there is no room for one more
+fn br_apart n:i64 f:i64 -> i64
+  un = bg(B_ULEN)
+  pr = bg(B_PRIV)
+  if tb_new() == 0
+    ret 0
+  end
+  bg_set(B_PRIV, pr)
+  ; the new tab has no page yet; the address of the one the link stands on is what br_go calls where it comes from
+  bg_set(B_ULEN, un)
+  bg_set(B_FRAG, f)
+  bg_set(B_BY, 1)
+  br_go(n, 1)
+  bg_set(B_ULEN, 0)
+  ret 1
+endfn
+
 ; a link was pressed: element a of the page
 fn br_link a:i64
   k = na_find(a, HA_HREF)
@@ -855,15 +884,7 @@ fn br_link a:i64
     end
   end
   if na_word(a, HA_TARGET) == KW__BLANK
-    pr = bg(B_PRIV)
-    if tb_new() != 0
-      bg_set(B_PRIV, pr)
-      ; the new tab has no page yet; the address of the one the link stands on is what br_go calls where it comes from
-      bg_set(B_ULEN, un)
-      bg_set(B_FRAG, f)
-      bg_set(B_BY, 1)
-      br_go(n, 1)
-      bg_set(B_ULEN, 0)
+    if br_apart(n, f) != 0
       ret
     end
   end
@@ -1255,13 +1276,9 @@ fn br_offer_draw w:i64 top:i64
   end
 endfn
 
-; every Set-Cookie line of the answer's headers, which end at b0, goes to the jar for the address that was asked for
-fn br_cookies b0:i64 date:i64
+; every Set-Cookie line of an answer's headers, from a to b0 in WSRC, goes to the jar for the address u that was asked for
+fn br_cookies a:i64 b0:i64 u:buf date:i64
   ck_jar(bg(B_PRIV))
-  q = static BRQ
-  qn = bg(B_QLEN)
-  u = slice q 0 qn
-  a = 0
   while a < b0
     e = a
     while e < b0
@@ -1307,6 +1324,7 @@ fn br_done code:i64
   end
   sz = off
   ; the engine's tables still hold the last page; from here on they do not
+  ww_stop()
   pw_free()
   wp_parse(0)
   wg_set(G_SRCN, sz)
@@ -1363,6 +1381,7 @@ fn br_done code:i64
       end
       if h == HH_DATE
         date = ck_date(v0, ve)
+        ww_date(v0, ve)
       end
       if h == HH_SET_COOKIE
         cooks = 1
@@ -1412,7 +1431,10 @@ fn br_done code:i64
     ret
   end
   if cooks != 0
-    br_cookies(b0, date)
+    cq = static BRQ
+    cn = bg(B_QLEN)
+    cu = slice cq 0 cn
+    br_cookies(0, b0, cu, date)
   end
   moved = 0
   if status >= 301
@@ -1514,6 +1536,9 @@ fn br_done code:i64
     end
   end
   if kind != 2
+    if pj_needs() != 0
+      ww_begin()
+    end
     br_sheets_find()
     br_sheet_next()
   end
@@ -1896,6 +1921,10 @@ fn br_rest
   br_sheets_find()
   i = 0
   xk = static BRXK
+  if pj(0) != 0
+    ; what scripts added came by another way
+    k = WXS_N
+  end
   while i < k
     if i >= bg(B_XN)
       break
@@ -1971,6 +2000,13 @@ fn br_sheet_next
     if i >= bg(B_XN)
       bg_set(B_XLOAD, 0)
       ret
+    end
+    ; what the page's scripts wait for goes before pictures, not before its style sheets
+    if ww_waits() == 0
+      if ww_net() != 0
+        bg_set(B_XLOAD, 2)
+        ret
+      end
     end
     xo = i * BR_XW
     xn = xl.u64[i]
@@ -2115,6 +2151,7 @@ fn br_sheet_done code:i64
   wg_set(G_XSN, k + 1)
   wg_set(G_XEND, base + n)
   bg_set(B_LW, 0)
+  pj_set(2, 1)
 endfn
 
 ; the answer for the picture of row r: decoded here, in the browser's own process, laid out at the size the page gives
@@ -2370,6 +2407,7 @@ fn br_extra_done code:i64
   else
     br_pic_done(code, k - 1)
     bg_set(B_LW, 0)
+    pj_set(2, 1)
   end
   br_sheet_next()
 endfn
@@ -2642,6 +2680,7 @@ endfn
 
 ; ---------------------------------------------------------------- the window
 fn web_init win:i64
+  ww_stack()
   wgen_init()
   bg_set(B_HPOS, 0 - 1)
   bg_set(B_HN, 0)
@@ -2671,6 +2710,23 @@ fn br_handed
 endfn
 
 fn web_tick win:i64
+  if bg(B_STATE) == BS_PAGE
+    if ww_turn() != 0
+      ret
+    end
+    if ww(4) != 0
+      ; the network works for a script
+      s = page_state()
+      if s >= 10
+        ww_done(s - 10)
+        ww_after()
+      end
+      if s == 0
+        ww_done(5)
+      end
+      ret
+    end
+  end
   if bg(B_XLOAD) != 0
     if bg(B_STATE) == BS_PAGE
       if bg(B_XLOAD) == 2
@@ -2692,6 +2748,14 @@ fn web_tick win:i64
   end
   if bg(B_STATE) != BS_LOADING
     ; pictures the last painting asked for
+    if bg(B_STATE) == BS_PAGE
+      if ww_net() != 0
+        ret
+      end
+      if ww_pics() != 0
+        ret
+      end
+    end
     k = pw_work(12)
     if bg(B_STATE) == BS_PAGE
       if bg(B_PLAIN) == 0
@@ -2967,6 +3031,15 @@ fn web_key win:i64 c:i64 mods:i64
     end
   end
   if c >= 210
+    if pj(0) != 0
+      if (bg(B_FOCUS) | bg(B_FIND)) == 0
+        if bg(B_STATE) == BS_PAGE
+          if ww_key(c, mods) != 0
+            ret
+          end
+        end
+      end
+    end
     ; the page moves also while the address bar or a field has the keys
     br_scroll_key(c, mods)
     ret
@@ -3074,6 +3147,17 @@ fn web_key win:i64 c:i64 mods:i64
   fd = wg(G_FOCUSN)
   if bg(B_FOCUS) != 0
     fd = 0
+  end
+  if pj(0) != 0
+    if (bg(B_FOCUS) | bg(B_FIND)) == 0
+      if bg(B_STATE) == BS_PAGE
+        ; a page with scripts hears of the key first, and does with its fields what is to be done
+        if ww_key(c, mods) != 0
+          ret
+        end
+        fd = 0
+      end
+    end
   end
   if fd != 0
     ; a field of the page has the keys
@@ -3251,8 +3335,12 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     bg_set(B_SY, wmax((y - top) * wg(G_DOCH) / vh - vh / 2, 0))
   end
   if h == 1
-    wg_set(G_FOCUSN, 0)
     py = y - top + bg(B_SY)
+    if pj(0) != 0
+      ww_press(x, y - top, py)
+      ret
+    end
+    wg_set(G_FOCUSN, 0)
     fd = wd_field_at(x - 1, py)
     if fd != 0
       if wv_typed(fd) != 0
@@ -3314,9 +3402,11 @@ fn web_draw win:i64 w:i64 h:i64
     end
   end
   if st != BS_ERROR
+    ww_draw()
     if bg(B_LW) != vw
       web_layout(vw, vh)
       bg_set(B_LW, vw)
+      pj_laid(vw, vh)
       if bg(B_FIND) != 0
         ; another page, or its lines are new
         br_look(0)
@@ -3395,4 +3485,5 @@ fn web_draw win:i64 w:i64 h:i64
       dkr(F_SMALL, w - 110, bar + 17, AT_BR_LOAD, th_muted())
     end
   end
+  ww_saydraw(w, h)
 endfn

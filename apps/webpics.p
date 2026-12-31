@@ -1195,7 +1195,21 @@ fn pw_urlat row:i64 -> i64
 endfn
 
 fn pw_boxkey n:i64 kind:i64 w:i64 h:i64 -> i64
-  k = pw_mix(st(n, S_BGI) * 8 + kind, st(n, S_BGS))
+  ; the text itself, not its row: a page with scripts is read again and again, and its rows get other numbers
+  row = st(n, S_BGI)
+  k = kind
+  if row > 0
+    src = wg(G_CSRC)
+    end_ = wg(G_CEND)
+    a = pw_text(row)
+    z = pw_textend(row)
+    for i a z
+      k = (k ^ cb(i)) * 0x100000001b3
+    end
+    wg_set(G_CSRC, src)
+    wg_set(G_CEND, end_)
+  end
+  k = pw_mix(k, st(n, S_BGS))
   k = pw_mix(k, (w << 32) | h)
   k = pw_mix(k, (wd_rad(n, w, h) << 32) | (st(n, S_BG) & 0xffffffff))
   k = pw_mix(k, pw_behind(n, 0))

@@ -227,7 +227,18 @@ fn wd_typed n:i64 x:i64 y:i64 wh:i64 -> i64
     end
   end
   if focus != 0
-    rrect(x + 6 + (u >> 2) + 1, y + 5, 1, h - 10, pk(0, 0x101418, 256))
+    ; the caret: at the end, or in front of the bytes an arrow key or a script left behind it
+    b = wg(G_BEHIND)
+    for i 0 b
+      if m - 1 - i >= a
+        c = v[base + m - 1 - i]
+        if secret != 0
+          c = 128
+        end
+        u -= wf_adv(f, c)
+      end
+    end
+    rrect(x + 6 + (wmax(u, 0) >> 2) + 1, y + 5, 1, h - 10, pk(0, 0x101418, 256))
   end
   ret 1
 endfn

@@ -72,7 +72,7 @@ fn uw_same i:i64 n:i64 -> i64 !hw
 endfn
 
 ; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
-; boot loader loads them with the file. Unpacked here once, at start-up, into UPK. 1 when the pack is the one this image was built with
+; boot loader loads them with the file. Unpacked here once, at start-up, into UPK (shell/unlz.p). 1 when the pack is the one this image was built with
 fn uw_unpack -> i64 !hw
   ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
   top = call kimg_data
@@ -114,43 +114,11 @@ fn uw_unpack -> i64 !hw
   end
   pk = slice km found rest
   z = slice pk 24 n
-  i = 0
-  w = 0
-  while ult i n
-    t = ld8 z i
-    i = add i 1
-    if ult t 128
-      for k 0 t
-        c = ld8 z i
-        st8 o w c
-        i = add i 1
-        w = add w 1
-      end
-      c = ld8 z i
-      st8 o w c
-      i = add i 1
-      w = add w 1
-    else
-      j = add i 1
-      b = ld8 z j
-      b = shl b 8
-      c = ld8 z i
-      b = or b c
-      j = add i 2
-      c = ld8 z j
-      c = shl c 16
-      b = or b c
-      i = add i 3
-      m = sub t 124
-      for k 0 m
-        j = sub w b
-        c = ld8 o j
-        st8 o w c
-        w = add w 1
-      end
-    end
+  r = call lz_unpack z o PROG_BYTES
+  if ne r 0
+    call lz_calls o PROG_BYTES
   end
-  ret 1
+  ret r
 endfn
 
 ; the bytes of program i into dst; returns how many
@@ -229,7 +197,7 @@ fn uw_load i:i64 -> i64 !hw
   end
   im = static UIMG
   sz = call vfs_size fd
-  if ugt sz 1048576
+  if ugt sz 2097152
     sz = 0
   end
   off = 0

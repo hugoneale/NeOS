@@ -74,6 +74,10 @@ const G_IMP 16
 const G_VW 17
 ; how large the page is shown, in percent (0: as it is, 100). Outside the words a new page clears: it stays from page to page
 const G_ZM 64
+; words from 64 on stay when a page is read. G_STRICT 1: what is read was written by the tree of a page with scripts (apps/jsdom.p), every
+; element with its end, so nothing is added or closed that is not there; G_STAGN counts its elements
+const G_STRICT 65
+const G_STAGN 66
 const G_VH 18
 ; the line being filled (apps/weblay.p)
 const G_LX4 19
@@ -591,6 +595,9 @@ fn wp_ends_p t:i64 -> i64
 endfn
 
 fn wp_imply t:i64
+  if wg(G_STRICT) != 0
+    ret
+  end
   if wp_ends_p(t) != 0
     wp_close(TG_P, 0, TG_TD, TG_TH)
   end
@@ -1095,6 +1102,9 @@ endfn
 
 ; a page has an <html> and in it a <body>, written or not: the first thing that is shown opens them. k 1: the <html> alone
 fn wp_body k:i64
+  if wg(G_STRICT) != 0
+    ret
+  end
   p = wp_top()
   t = nd(p, N_TAG)
   up = 0
@@ -1135,7 +1145,18 @@ endfn
 fn wp_endtag i:i64 -> i64
   j = i + 2
   a = j
-  while w_alnum(sb(j)) != 0
+  loop
+    c = sb(j)
+    ok = w_alnum(c)
+    if c == 45
+      ok = 1
+    end
+    if c == 58
+      ok = 1
+    end
+    if ok == 0
+      break
+    end
     j += 1
   end
   hh = wh_src(a, j - a)
@@ -1223,6 +1244,9 @@ fn wp_starttag i:i64 -> i64
   if hh == TG_BODY
     once = 4
   end
+  if wg(G_STRICT) != 0
+    once = 0
+  end
   if once != 0
     seen = wg(G_SEEN)
     if seen & once != 0
@@ -1267,6 +1291,9 @@ fn wp_starttag i:i64 -> i64
   end
   wp_imply(hh)
   nn = wn_new(NK_EL, hh)
+  if wg(G_STRICT) != 0
+    wd_note(nn)
+  end
   j = wp_attrs(nn, j)
   if wp_void(hh) != 0
     ret j
@@ -1450,6 +1477,8 @@ const WFV_MAX 100
 static WFV 2048
 const G_FVN 51
 const G_FOCUSN 52
+; how many bytes of that field stand behind the caret, on a page with scripts (apps/webwin.p)
+const G_BEHIND 67
 
 fn wv_find n:i64 -> i64
   v = static WFV

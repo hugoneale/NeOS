@@ -16,7 +16,7 @@ TAGS = """html head body div p span a b i u s em strong small big sub sup code k
 table thead tbody tfoot tr td th caption col colgroup script style title meta link base textarea input button select option optgroup form
 label svg iframe template noscript blockquote center font address article aside details summary fieldset figcaption figure footer header
 hgroup main menu nav section area embed source track wbr param noembed noframes xmp legend canvas video audio object picture g switch symbol use path rect circle
-ellipse line polyline polygon clippath stop lineargradient radialgradient""".split()
+ellipse line polyline polygon clippath foreignobject stop lineargradient radialgradient""".split()
 ATTRS = """id class style href src alt title width height align valign bgcolor color border cellpadding cellspacing colspan rowspan hidden
 type value name placeholder checked selected disabled rel media content charset start size face action method target nowrap http-equiv
 srcset download data-src data-srcset d x y rx ry cx cy r x1 y1 x2 y2 points viewbox preserveaspectratio clippathunits offset gradientunits gradienttransform
@@ -112,7 +112,7 @@ wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32""".
 def cname(s): return re.sub(r'[^A-Z0-9]', '_', s.upper())
 
 out = ['; apps/webgen.p: made by tools/genweb.py, do not edit. The names the page engine knows, as numbers, and its tables.']
-HEADERS = 'location content-type transfer-encoding content-disposition content-length set-cookie date domain path max-age expires samesite __host-'.split()
+HEADERS = 'location content-type transfer-encoding content-disposition content-length set-cookie date domain path max-age expires samesite __host- httponly'.split()
 for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS), ('HH', HEADERS)):
     for n in names: out.append('const %s_%s 0x%016x' % (pre, cname(n), h(n)))
 

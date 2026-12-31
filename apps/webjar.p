@@ -8,7 +8,7 @@
 ;    or leaves one (br_ask in apps/web.p). Only pages leave cookies, not what they are made of.
 ;  - a form or a link on another site: SameSite as the site asked for it, and Lax where it asked for nothing.
 ; CJ: CJ_N places of CJ_W bytes. Words: 0 bytes of name=value (0: free), 1 bytes of the name, 2 of the host, 3 of the path,
-; 4 flags (1 this host only, 2 SameSite=None, 4 Strict), 5 when it was last set, 6 the jar it is in: 0, or 1 for the private tabs. The host at 56, the path at 304, name=value at 512
+; 4 flags (1 this host only, 2 SameSite=None, 4 Strict, 8 no script may see it), 5 when it was last set, 6 the jar it is in: 0, or 1 for the private tabs. The host at 56, the path at 304, name=value at 512
 const CJ_N 80
 const CJ_W 4608
 const CJ_HOST 56
@@ -292,7 +292,7 @@ fn ck_month t:i64 -> i64
 endfn
 
 ; one Set-Cookie line of the answer in WSRC, its value from v0 to ve, for the address u it was asked for; now: the answer's own
-; date (ck_date), 0 when it gave none. Returns 1 when a cookie was kept or taken away
+; date (ck_date), 0 when it gave none, -1 when a script of the page sets it (document.cookie). Returns 1 when a cookie was kept or taken away
 fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   he = ck_hend(u)
   hs = 8
@@ -388,7 +388,7 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         if r == 0
           ret 0
         end
-        flags = flags & 6
+        flags = flags & 14
         if r == 1
           flags = flags | 1
         else
@@ -421,7 +421,7 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
       if aged == 0
         d = ck_date(v, y)
         if d != 0
-          if now != 0
+          if now > 0
             if d <= now
               gone = 1
             end
@@ -433,9 +433,15 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         end
       end
     end
+    if h == HH_HTTPONLY
+      flags = flags | 8
+      if now < 0
+        ret 0
+      end
+    end
     if h == HH_SAMESITE
       c = w_lower(sb(v))
-      flags = flags & 1
+      flags = flags & 9
       if c == 110
         flags = flags | 2
       end
@@ -487,6 +493,12 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         same = ck_is(i, a, hs, p0, u)
       end
       if same != 0
+        if now < 0
+          if cj(i, 4) & 8 != 0
+            ; the site keeps this one from its pages' scripts
+            ret 0
+          end
+        end
         cj_set(i, 0, 0)
         at = i
       end
@@ -649,7 +661,7 @@ fn ck_is i:i64 a:i64 hs:i64 p0:i64 u:buf -> i64
 endfn
 
 ; 1 when the cookie in place i belongs to a request for u. from: 0 the person or the site itself asks, 1 a link or a form's
-; question on another site, 2 a form on another site that sends its fields
+; question on another site, 2 a form on another site that sends its fields; 8 a script that reads document.cookie
 fn ck_goes i:i64 u:buf from:i64 -> i64
   if cj(i, 0) == 0
     ret 0
@@ -659,6 +671,11 @@ fn ck_goes i:i64 u:buf from:i64 -> i64
     ret 0
   end
   f = cj(i, 4)
+  if from == 8
+    if f & 8 != 0
+      ret 0
+    end
+  end
   if from == 1
     if f & 4 != 0
       ret 0

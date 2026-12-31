@@ -5,7 +5,7 @@
 ;   3 bytes received (headers and body), 7 the room for them, 8 what goes with the next request besides its address (https_with), 0
 ;   for nothing. It is used once: https_fetch takes it and clears it
 static HTPS 128
-static HTPQ 12288
+static HTPQ 24576
 
 fn https_info i:i64 -> i64
   h = static HTPS
@@ -15,7 +15,7 @@ endfn
 
 fn ht_put pos:i64 v:i64 -> i64
   q = static HTPQ
-  if ult pos 12280
+  if ult pos 24568
     st8 q pos v
     pos = add pos 1
   end
@@ -64,10 +64,14 @@ endfn
 
 ; what the next request carries besides its address, for the browser (boot/web.p, WPX): words 1 to 3 of it are the lengths of a
 ; line of cookies (at HX_COOK), of the page's origin (at HX_ORIG; with one the request is a POST) and of a form's fields (at
-; HX_BODY). The desktop has checked every byte (shell/deskcalls.p, ud_web_add): none of them can end a line of the request
+; HX_BODY). A script of a page may ask in more ways: word 4 is the length of the method's name (at HX_METH), and then word 5 that of
+; whole lines of its own (at HX_LINE), among them what the body is; word 6 is 1 when one of them is Accept. The desktop has checked every
+; byte (shell/deskcalls.p, ud_web_add): none of them can end a line of the request
 const HX_COOK 64
 const HX_ORIG 8128
-const HX_BODY 8448
+const HX_METH 8448
+const HX_LINE 8512
+const HX_BODY 16704
 fn https_with x:i64
   h = static HTPS
   st64 h 8 x
@@ -104,11 +108,17 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
   cn = 0
   on = 0
   bn = 0
+  mn = 0
+  ln = 0
+  own = 0
   if ne xa 0
-    xw = phys xa 32
+    xw = phys xa 64
     cn = ld64 xw 1
     on = ld64 xw 2
     bn = ld64 xw 3
+    mn = ld64 xw 4
+    ln = ld64 xw 5
+    own = ld64 xw 6
   end
   st64 h 0 1
   if eq hn 0
@@ -140,10 +150,16 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
   st64 h 0 4
   ; "GET " path " HTTP/1.1\r\nHost: " host "\r\nUser-Agent: NeOS\r\nAccept: */*\r\nConnection: close\r\n\r\n", and before the empty line what https_with gave
   p = 0
-  if eq on 0
-    p = call ht_word p 0x20544547 4
+  if ne mn 0
+    a = add xa HX_METH
+    p = call ht_puts p a mn
+    p = call ht_put p 32
   else
-    p = call ht_word p 0x2054534f50 5
+    if eq on 0
+      p = call ht_word p 0x20544547 4
+    else
+      p = call ht_word p 0x2054534f50 5
+    end
   end
   if eq pn 0
     p = call ht_put p 47
@@ -155,9 +171,14 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
   p = call ht_puts p host hn
   p = call ht_word p 0x412d726573550a0d 8
   p = call ht_word p 0x654e203a746e6567 8
-  p = call ht_word p 0x656363410a0d534f 8
-  p = call ht_word p 0xd2a2f2a203a7470 8
-  p = call ht_word p 0x7463656e6e6f430a 8
+  p = call ht_word p 0x534f 2
+  if eq own 0
+    p = call ht_word p 0x7470656363410a0d 8
+    p = call ht_word p 0x3a 1
+    p = call ht_word p 0x2a2f2a20 4
+  end
+  p = call ht_word p 0x63656e6e6f430a0d 8
+  p = call ht_word p 0x74 1
   p = call ht_word p 0x6f6c63203a6e6f69 8
   p = call ht_word p 0xa0d6573 4
   if ne cn 0
@@ -170,15 +191,37 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
     p = call ht_word p 0x203a6e696769724f 8
     a = add xa HX_ORIG
     p = call ht_puts p a on
-    p = call ht_word p 0x6e65746e6f430a0d 8
-    p = call ht_word p 0x203a657079542d74 8
-    p = call ht_word p 0x746163696c707061 8
-    p = call ht_word p 0x77772d782f6e6f69 8
-    p = call ht_word p 0x752d6d726f662d77 8
-    p = call ht_word p 0x65646f636e656c72 8
-    p = call ht_word p 0x65746e6f430a0d64 8
-    p = call ht_word p 0x74676e654c2d746e 8
-    p = call ht_word p 0x203a68 3
+    p = call ht_word p 0x0a0d 2
+  end
+  if ne ln 0
+    a = add xa HX_LINE
+    p = call ht_puts p a ln
+  end
+  ; how long the body is: for a form, and for a script's request that has one
+  body = on
+  if ne mn 0
+    body = bn
+    a = add xa HX_METH
+    mw = phys a 8
+    c = ld8 mw 0
+    if eq c 80
+      ; POST, PUT and PATCH say so too when there is nothing in it
+      body = 1
+    end
+  end
+  if ne body 0
+    if eq mn 0
+      p = call ht_word p 0x6e65746e6f43 6
+      p = call ht_word p 0x203a657079542d74 8
+      p = call ht_word p 0x746163696c707061 8
+      p = call ht_word p 0x77772d782f6e6f69 8
+      p = call ht_word p 0x752d6d726f662d77 8
+      p = call ht_word p 0x65646f636e656c72 8
+      p = call ht_word p 0x0a0d64 3
+    end
+    p = call ht_word p 0x2d746e65746e6f43 8
+    p = call ht_word p 0x6874676e654c 6
+    p = call ht_word p 0x203a 2
     p = call ht_dec p bn
     p = call ht_word p 0x0a0d 2
   end
@@ -186,7 +229,7 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
   q = static HTPQ
   qa = addr q
   sent = call tls_send qa p
-  if ne on 0
+  if ne body 0
     if ne bn 0
       a = add xa HX_BODY
       sent = call tls_send a bn

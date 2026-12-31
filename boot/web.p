@@ -116,9 +116,10 @@ endfn
 ; address's length, 3 the HTTP status, 4 bytes of answer, 5 bytes of a file to save gathered at the start of WPB
 ; (shell/deskcalls.p, ud_web_keep); the address from byte 512
 ; WPX: what goes with the next request besides its address: words 0 the program it is from, 1 bytes of cookies, 2 of the
-; page's origin (then it is a POST), 3 of a form's fields, each at its place (kernel/https.p, HX_). Only ud_web_add writes it, and
+; page's origin (then it is a POST), 3 of a form's fields or another body, 4 of a method's name, 5 of more lines, 6 that Accept is one
+; of them, each at its place (kernel/https.p, HX_). Only ud_web_add writes it, and
 ; only while nothing is being fetched; it goes with one request and is empty after it
-static WPX 73984
+static WPX 278848
 const WPB_MAX 8388608
 static WPQ 4096
 static WPB 8388608
@@ -235,6 +236,9 @@ fn webp_round !hw
   st64 wx 1 0
   st64 wx 2 0
   st64 wx 3 0
+  st64 wx 4 0
+  st64 wx 5 0
+  st64 wx 6 0
   mf = call irq_save
   outb 0xe9 80
   c = add out 48

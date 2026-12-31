@@ -304,6 +304,7 @@ endfn
 
 ; the page with the bookmarks and the history
 fn sh_page
+  ww_stop()
   pw_free()
   p = so_own(0, OW_HEAD)
   p = so_list(p, 0, 400)

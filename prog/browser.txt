@@ -18,3 +18,5 @@ BR_SAVE|Save to Downloads
 BR_SAVED|Saved in Downloads as
 BR_NOSAVE|It could not be saved: the drive may be full
 BR_CUT|Only a part of it arrived, so it cannot be saved
+BR_OK|OK
+BR_NO|Cancel
