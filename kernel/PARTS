@@ -24,6 +24,8 @@ usbms.p
 build/usbgen.p
 mbi.p
 pmm.p
+budget.p
+bud_none.p
 vm.p
 heap.p
 hwrng.p

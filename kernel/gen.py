@@ -77,6 +77,8 @@ MEMFREE|pmm: usable frames
 MEMTOP|pmm: top of usable memory, MiB 
 PAGING|paging: new tables loaded, identity map to MiB 
 T_PMM|frame allocator accounting
+GFAULT|guarded thread stopped by a fault: vec 
+T_BUD|the budget keeps a reserve for the system, holds a class to its ceiling and counts what is given back
 T_PMMLOW|page-table frames come from below 4 GiB
 T_HIGH|frames above 4 GiB reachable through the new tables
 T_VM|virtual mapping aliases its physical frame

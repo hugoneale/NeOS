@@ -74,6 +74,7 @@ jobs:
           - {name: circuits, run: "tools/build.sh && python3 tests/test_circuits.py && python3 tests/test_os_circuits.py && python3 tests/test_os_quack.py"}
           # the bridge to an online AI service: its requests and answers, clicked through in the simulator, and in the booted NeOS
           # with a stand-in service on the runner. No real service, no real key
+          - {name: model, run: "python3 tests/test_os_model.py"}
           - {name: bridge, run: "python3 tests/test_bridge.py && python3 tests/test_bridge_ui.py && python3 tests/test_os_bridge.py"}
           # HTTPS: signatures, chains and roots, then real sites (the runner has a direct way to the internet), then fetch in the booted NeOS
           - {name: https, run: "tools/build.sh && python3 tests/test_tls.py && python3 tests/test_https.py && python3 tests/test_https_live.py --must && python3 tests/test_os_fetch.py"}

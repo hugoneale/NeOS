@@ -2,14 +2,19 @@
 """The buffers named in kernel/LATE are taken from the frame allocator at start-up, not carried by the image (kernel/late.p says why).
 usage: latemem.py os-all.p [kernel/LATE]    changes the joined source of the full image in place and prints what it moved
 
+    NAME when asked        in the list: no late_take for it, and `const LATE_NAME k`, `const LATE_NAME_BYTES n` at ; LATE_CONSTS
     static NAME bytes      is taken out
     b = static NAME        becomes  _lq = static LATE / _la = ld64 _lq k / b = phys _la bytes
     ; LATE_LIST            becomes  one `call late_take k bytes` for each buffer
 and every function that now touches memory by its address, with all of its callers, carries the mark !hw."""
 import os, re, sys
 path = sys.argv[1]
-names = [l.split('#')[0].strip() for l in open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kernel', 'LATE'))]
-names = [n for n in names if n]
+rows = [l.split('#')[0].split() for l in open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kernel', 'LATE'))]
+rows = [r for r in rows if r]
+assert all(r[1:] in ([], ['when', 'asked']) for r in rows), 'kernel/LATE: a line is NAME, or NAME when asked'
+names = [r[0] for r in rows]
+# a buffer `when asked` is not taken at start-up: its owner asks for it (late_try) and gives it back (late_give)
+asked = {r[0] for r in rows if len(r) > 1}
 assert len(names) == len(set(names)), 'kernel/LATE names a buffer twice'
 lines = open(path).read().split('\n')
 src = '\n'.join(lines)
@@ -41,7 +46,10 @@ for n, (a, b) in fns.items():
 a, b = fns['late_init']
 mark = [i for i in range(a, b) if lines[i].strip() == '; LATE_LIST']
 assert len(mark) == 1, 'kernel/late.p: the line ; LATE_LIST in late_init'
-lines[mark[0]] = '\n'.join('  call late_take %d %d' % (slot[n], size[n]) for n in names)
+lines[mark[0]] = '\n'.join('  call late_take %d %d' % (slot[n], size[n]) for n in names if n not in asked)
+mark = [i for i, l in enumerate(lines) if l.strip() == '; LATE_CONSTS']
+assert len(mark) == 1, 'kernel/late.p: the line ; LATE_CONSTS'
+lines[mark[0]] = '\n'.join('const LATE_%s %d\nconst LATE_%s_BYTES %d' % (n, slot[n], n, size[n]) for n in names if n in asked)
 left = [l for l in lines if re.search(r'\bstatic (%s)\b' % '|'.join(names), l.split(';', 1)[0])]
 assert not left, 'a use of a late buffer in a form this tool does not know: %r' % left[:3]
 unused = [n for n in names if n not in out_of]
