@@ -132,7 +132,7 @@ first run: it names the step when the start fails.
 - **Limits.** Constant-time behaviour has not been audited; nothing here handles a secret except the session keys, and AES looks its
   S-box up by key-dependent bytes. The random number generator is a SHA-256 chain seeded from the processor's random source (RDRAND)
   where it has one, timing jitter, the MAC and the tick counter. Without RDRAND, under a virtual machine, that is weak entropy.
-  One connection at a time.
+  One connection at a time; it is kept for the next request to the same server for 10 seconds (`tests/test_keep.py`).
 
 ## Wi-Fi station (W1-W4): `sha1.p aes.p wifi.p`
 

@@ -243,3 +243,23 @@ fn unlz n:i64 want:i64 -> i64 !hw
   end
   ret 1
 endfn
+
+; prog/gen.py wrote where each call and jump goes counted from the start of the bytes, so that calls of one function read alike: back
+; to how far away it lies
+fn lz_calls o:buf n:i64
+  i = 0
+  n = n - 4
+  while i < n
+    c = o[i] & 0xfe
+    i = i + 1
+    if c == 0xe8
+      v = o[i] | (o[i + 1] << 8) | (o[i + 2] << 16) | (o[i + 3] << 24)
+      v = v - i
+      o[i] = v & 255
+      o[i + 1] = (v >> 8) & 255
+      o[i + 2] = (v >> 16) & 255
+      o[i + 3] = (v >> 24) & 255
+      i = i + 4
+    end
+  end
+endfn

@@ -1,0 +1,14 @@
+'use strict';
+const t=(f)=>{try{f();console.log('no throw')}catch(e){console.log(e.name)}};
+const o=Object.defineProperty({},'a',{get(){return 1},enumerable:true}); t(()=>{o.a=3});
+const n=Object.create(null); Object.defineProperty(n,'a',{get:()=>1,enumerable:true}); t(()=>{n.a=3}); Object.preventExtensions(n); t(()=>{n.a=3}); t(()=>{n.b=3}); t(()=>{ delete n.a });
+function* g(){ yield; try { n.a=3; console.log('gen no') } catch(e){console.log(e.name)} } const i=g(); i.next(); i.next();
+(function*(){ "use strict"; yield; })();
+const h=(0,eval)('(function*(n){"use strict";yield; try { n.a=3; console.log("gen no") } catch(e){console.log(e.name)}})'); const j=h(n); j.next(); j.next();
+const h2=(0,eval)('(function(n){"use strict"; try { n.a=3; console.log("no") } catch(e){console.log(e.name)}})'); h2(n);
+const h3=(0,eval)('(function(n){"use strict"; try { zzz=3; console.log("no") } catch(e){console.log(e.name)}})'); h3(n);
+const m=(f)=>{try{console.log(f())}catch(e){console.log(e.message)}};
+const F=Object.freeze([1,2]), G=Object.freeze({q:1}); m(()=>{F[0]=2}); m(()=>{F[5]=2}); m(()=>{G.q=2}); m(()=>{G.z=2}); m(()=>{delete G.q}); m(()=>{o.a=1});  m(()=>{undefinedName=1}); 
+m(()=>{ ({ get v(){return 1} }).v=2 }); m(()=>{ Object.defineProperty({}, 'x', {value:1}).x=2 });
+m(()=>Reflect.set(G,'q',3)); m(()=>Reflect.deleteProperty(G,'q')); m(()=>{ const p=Object.create(G); p.q=1 }); m(()=>{ Math.PI=3 }); m(()=>{ undefined=1 }); m(()=>{NaN=1});
+m(()=>new Function('G','G.q=5; delete G.q; return G.q')(G));

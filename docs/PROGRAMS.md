@@ -320,64 +320,70 @@ nothing else stops.
 | 200 | `page_shelf(i, i, o)` | ask for pages |
 | 201 | `page_shelve(i, i, s)` | ask for pages |
 | 202 | `page_shelved(i)` | ask for pages |
-| 203 | `stick_get(i<8, i<3)` | read a USB stick |
-| 204 | `stick_ask(i<8, i, i)` | read a USB stick |
-| 205 | `stick_state()` | read a USB stick |
-| 206 | `stick_take(i<131072, o)` | read a USB stick |
-| 207 | `stick_copy(i<8, n, s)` | read a USB stick |
-| 208 | `d_lend_read(i<7, n, i, i)` | read files |
-| 209 | `d_lend_write(i<7, n, i, i)` | change files |
-| 210 | `d_fop_pick(i<8192, s)` | change files |
-| 211 | `d_fop_batch(i<8, i<2049, n)` | change files |
-| 212 | `files_push(i<3, n, n)` | change files |
-| 213 | `files_can_undo()`, only reads | read files |
-| 214 | `d_fl_undo()` | change files |
-| 215 | `fop_note()`, only reads | read files |
-| 216 | `d_fop_zip(i<2049)` | change files |
-| 217 | `fop_picked(i<8192, o)` | read files |
-| 218 | `bridge_service()` | the online AI service |
-| 219 | `bridge_service_set(i<4)` | the online AI service |
-| 220 | `bridge_key_len(i<4)` | the online AI service |
-| 221 | `bridge_key_set(i<4, s)` | the online AI service |
-| 222 | `bridge_model(i<4, o)` | the online AI service |
-| 223 | `bridge_model_set(i<4, s)` | the online AI service |
-| 224 | `bridge_state()` | the online AI service |
-| 225 | `bridge_text_len()` | the online AI service |
-| 226 | `bridge_text(o, i, i)` | the online AI service |
-| 227 | `bridge_host(i<4, o)` | the online AI service |
-| 228 | `bridge_decide(i<2)` | the online AI service |
-| 229 | `bridge_words(o)` | the online AI service |
-| 230 | `d_pix_fast(i<64)` | show a picture |
-| 231 | `d_scr_full(i<2)` | play full screen |
-| 232 | `bkd_drive(i<8, i<5)`, only reads | backup drives |
-| 233 | `bkd_dname(i<8, o)`, only reads | backup drives |
-| 234 | `bkd_get(i<24)`, only reads | backup drives |
-| 235 | `bkd_snap(i<1000, i<5)`, only reads | backup drives |
-| 236 | `bkd_pass(s)` | backup drives |
-| 237 | `bkd_arm(i<8)` | backup drives |
-| 238 | `bkd_make(i<8, i)` | backup drives |
-| 239 | `bkd_open(i<8)` | backup drives |
-| 240 | `bkd_backup()` | backup drives |
-| 241 | `bkd_stop()` | backup drives |
-| 242 | `bkd_view(i<1000)` | backup drives |
-| 243 | `bkd_restore(i<8193, i<4)` | backup drives |
-| 244 | `bkd_auto(i<2)` | backup drives |
-| 245 | `bkd_list(i<8193, i<8192, o)` | backup drives |
-| 246 | `bkd_close()` | backup drives |
-| 247 | `leave_ask(i<2)` | open apps |
-| 248 | `d_ctx(s)` | none |
-| 249 | `d_carry(n, i)` | change files |
+| 203 | `page_random(o)` | ask for pages |
+| 204 | `page_sites(i, o)` | ask for pages |
+| 205 | `page_site(i, s)` | ask for pages |
+| 206 | `stick_get(i<8, i<3)` | read a USB stick |
+| 207 | `stick_ask(i<8, i, i)` | read a USB stick |
+| 208 | `stick_state()` | read a USB stick |
+| 209 | `stick_take(i<131072, o)` | read a USB stick |
+| 210 | `stick_copy(i<8, n, s)` | read a USB stick |
+| 211 | `d_lend_read(i<7, n, i, i)` | read files |
+| 212 | `d_lend_write(i<7, n, i, i)` | change files |
+| 213 | `d_fop_pick(i<8192, s)` | change files |
+| 214 | `d_fop_batch(i<8, i<2049, n)` | change files |
+| 215 | `files_push(i<3, n, n)` | change files |
+| 216 | `files_can_undo()`, only reads | read files |
+| 217 | `d_fl_undo()` | change files |
+| 218 | `fop_note()`, only reads | read files |
+| 219 | `d_fop_zip(i<2049)` | change files |
+| 220 | `fop_picked(i<8192, o)` | read files |
+| 221 | `bridge_service()` | the online AI service |
+| 222 | `bridge_service_set(i<4)` | the online AI service |
+| 223 | `bridge_key_len(i<4)` | the online AI service |
+| 224 | `bridge_key_set(i<4, s)` | the online AI service |
+| 225 | `bridge_model(i<4, o)` | the online AI service |
+| 226 | `bridge_model_set(i<4, s)` | the online AI service |
+| 227 | `bridge_state()` | the online AI service |
+| 228 | `bridge_text_len()` | the online AI service |
+| 229 | `bridge_text(o, i, i)` | the online AI service |
+| 230 | `bridge_host(i<4, o)` | the online AI service |
+| 231 | `bridge_decide(i<2)` | the online AI service |
+| 232 | `bridge_words(o)` | the online AI service |
+| 233 | `d_pix_fast(i<64)` | show a picture |
+| 234 | `d_scr_full(i<2)` | play full screen |
+| 235 | `bkd_drive(i<8, i<5)`, only reads | backup drives |
+| 236 | `bkd_dname(i<8, o)`, only reads | backup drives |
+| 237 | `bkd_get(i<24)`, only reads | backup drives |
+| 238 | `bkd_snap(i<1000, i<5)`, only reads | backup drives |
+| 239 | `bkd_pass(s)` | backup drives |
+| 240 | `bkd_arm(i<8)` | backup drives |
+| 241 | `bkd_make(i<8, i)` | backup drives |
+| 242 | `bkd_open(i<8)` | backup drives |
+| 243 | `bkd_backup()` | backup drives |
+| 244 | `bkd_stop()` | backup drives |
+| 245 | `bkd_view(i<1000)` | backup drives |
+| 246 | `bkd_restore(i<8193, i<4)` | backup drives |
+| 247 | `bkd_auto(i<2)` | backup drives |
+| 248 | `bkd_list(i<8193, i<8192, o)` | backup drives |
+| 249 | `bkd_close()` | backup drives |
+| 250 | `leave_ask(i<2)` | open apps |
+| 251 | `d_ctx(s)` | none |
+| 252 | `d_carry(n, i)` | change files |
 
 ## The Browser
 
-The Browser is the one program with the right `nw`, to ask for pages; besides it only `px`, to show a picture, and no folder: no files, no settings,
+The Browser is the one program with the right `nw`, to ask for pages; besides it only `px`, to show a picture, and `sn`, to be heard, and no folder: no files, no settings,
 no other windows, no agents. A page is written by strangers, so the code that reads it sits where a fault in it reaches nothing of the
 user's. The program hands the desktop one address (`page_ask`); the desktop lets through an https address of visible ASCII and nothing
 else, the network thread fetches it with the certificate checked (`webp_round` in `boot/web.p`), and the program reads the answer in
 pieces (`page_state`, `page_size`, `page_part`). One request at a time. `page_first` hands it, once, what the person typed into the
 search's web row. A file from the web is saved by the desktop, not by the program: `page_keep` says which bytes of the
 answer belong to it, `page_save` writes them into Downloads as a new file, under a name the desktop cleans, once for each key or click
-the person gave the Browser's window. What the engine shows and what it leaves out is in
+the person gave the Browser's window. For a page's scripts `page_add` also takes a method, single lines and a body of any bytes, and
+`page_random` gives random bytes; the desktop refuses the lines that are the Browser's own to write. The program is larger than
+P-Type allows one, so `tools/bigprog.py` builds it, and it asks the kernel for its scripts' memory and for more stack when it needs them
+(system call 4096, `sys_room` in `kernel/proc.p`: only zeroed pages in its own data and below its own stack). What the engine shows and what it leaves out is in
 [BROWSER.md](BROWSER.md).
 
 ## The compiler inside NeOS

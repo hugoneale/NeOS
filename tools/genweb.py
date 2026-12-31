@@ -16,11 +16,11 @@ TAGS = """html head body div p span a b i u s em strong small big sub sup code k
 table thead tbody tfoot tr td th caption col colgroup script style title meta link base textarea input button select option optgroup form
 label svg iframe template noscript blockquote center font address article aside details summary fieldset figcaption figure footer header
 hgroup main menu nav section area embed source track wbr param noembed noframes xmp legend canvas video audio object picture g switch symbol use path rect circle
-ellipse line polyline polygon clippath stop lineargradient radialgradient""".split()
+ellipse line polyline polygon clippath foreignobject stop lineargradient radialgradient progress meter""".split()
 ATTRS = """id class style href src alt title width height align valign bgcolor color border cellpadding cellspacing colspan rowspan hidden
 type value name placeholder checked selected disabled rel media content charset start size face action method target nowrap http-equiv
 srcset download data-src data-srcset d x y rx ry cx cy r x1 y1 x2 y2 points viewbox preserveaspectratio clippathunits offset gradientunits gradienttransform
-spreadmethod""".split()
+spreadmethod rows cols multiple label for min max step maxlength readonly low high optimum wrap controls autoplay muted loop poster preload""".split()
 PROPS = """color background background-color font-size font-weight font-style font-family font text-align text-decoration
 text-decoration-line white-space list-style list-style-type line-height text-transform visibility display float position width height
 max-width min-width margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left
@@ -34,7 +34,7 @@ grid-template-areas grid-template grid-area grid-column grid-row grid-column-sta
 grid-auto-flow grid-auto-rows aspect-ratio transform color-scheme min-device-width max-device-width fill stroke
 stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-rule clip-rule fill-opacity
 stroke-opacity clip-path stop-color stop-opacity background-image background-size background-position background-repeat background-clip
--webkit-background-clip""".split()
+-webkit-background-clip content box-shadow -webkit-box-shadow text-overflow object-fit counter-reset counter-set counter-increment""".split()
 WORDS = """none block inline inline-block list-item table table-row table-cell table-row-group table-header-group table-footer-group
 table-caption inline-table flex inline-flex grid inline-grid contents flow-root left right center justify start end bold bolder lighter
 normal italic oblique underline line-through pre nowrap pre-wrap pre-line disc circle square decimal hidden visible collapse absolute
@@ -47,7 +47,7 @@ span repeat minmax auto-fill auto-fit dense fit-content calc -webkit-calc min ma
 clip both middle top bottom text-top text-bottom min-content max-content supports layer nth-child nth-of-type first-of-type last-of-type
 only-child nth-last-child empty after enabled checked is where revert revert-layer hover pointer any-hover any-pointer fine prefers-color-scheme light prefers-reduced-motion no-preference orientation landscape portrait color-mix -webkit-any url linear-gradient
 -webkit-linear-gradient radial-gradient conic-gradient repeating-linear-gradient repeating-radial-gradient deg turn grad rad to at
-has closest-side farthest-side closest-corner farthest-corner cover contain no-repeat repeat-x repeat-y""".split()
+before ellipsis scale-down range number tel email date time datetime-local month week focus focus-visible focus-within has closest-side farthest-side closest-corner farthest-corner cover contain no-repeat repeat-x repeat-y""".split()
 
 # more properties, each with where its value goes (P_ in apps/webcss.p) and how it is read: 1 a length, 2 a number, 3 a word that places
 LENS = 'top TOP right RIGHT bottom BOTTOM left LEFT row-gap GAPR grid-row-gap GAPR column-gap GAPC grid-column-gap GAPC flex-basis BASIS min-height MINH max-height MAXH grid-auto-rows GAR'
@@ -112,7 +112,7 @@ wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32""".
 def cname(s): return re.sub(r'[^A-Z0-9]', '_', s.upper())
 
 out = ['; apps/webgen.p: made by tools/genweb.py, do not edit. The names the page engine knows, as numbers, and its tables.']
-HEADERS = 'location content-type transfer-encoding content-disposition content-length set-cookie date domain path max-age expires samesite __host-'.split()
+HEADERS = 'location content-type transfer-encoding content-disposition content-length content-range content-encoding set-cookie date domain path max-age expires samesite __host- httponly'.split()
 for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS), ('HH', HEADERS)):
     for n in names: out.append('const %s_%s 0x%016x' % (pre, cname(n), h(n)))
 
@@ -141,7 +141,7 @@ l = SIDES.split()
 for i in range(0, len(l), 2): more.append((l[i], P0.get(l[i + 1]) or prop(l[i + 1]), 1))
 l = BOTH.split()
 for i in range(0, len(l), 3): more.append((l[i], (P0.get(l[i + 1]) or prop(l[i + 1])) | (P0.get(l[i + 2]) or prop(l[i + 2])) << 16, 4))
-for n in 'CLEAR OVER VALIGN ASPECT TRX TRY GTC GTR GTA GCOL GLINE GAREA GFLOW BGI BGS BGP BGR FILL STROKE STROKEW BCLIP'.split(): prop(n)
+for n in 'CLEAR OVER VALIGN ASPECT TRX TRY GTC GTR GTA GCOL GLINE GAREA GFLOW BGI BGS BGP BGR FILL STROKE STROKEW BCLIP CONT SHAD DOTS OFIT BC0 BC1 BC2 BC3 CRES CINC'.split(): prop(n)
 out.append('const P_COUNT %d' % (40 + len(pnum)))
 out.append('const WPL_N %d' % (len(PLACES) // 2))
 out.append('const WPT_N %d' % len(more))
@@ -155,6 +155,10 @@ start = open(os.path.join(ROOT, 'apps/webstart.html'), 'rb').read()
 out.append('const WSTART_N %d' % len(start))
 start += b' ' * (-len(start) % 8)
 fills.append(('WSTART', 'u64', [int.from_bytes(start[i:i + 8], 'little') for i in range(0, len(start), 8)]))
+# what stands on a field the page gave no words
+words = b'SubmitResetChoose fileNo file chosen'
+words += b' ' * (-len(words) % 8)
+fills.append(('WFW', 'u64', [int.from_bytes(words[i:i + 8], 'little') for i in range(0, len(words), 8)]))
 # where words typed instead of an address are looked for: a search page that needs no scripts. One line to change
 find = b'https://html.duckduckgo.com/html/?q='
 out.append('const WFIND_N %d' % len(find))
@@ -165,6 +169,9 @@ OWN = [('HEAD', '<!doctype html><title>Bookmarks and history</title><style>body{
                 '.a{color:#5b6472}a.x{color:#8a8f98}</style><h1>Bookmarks</h1>'),
        ('A', '<p><a href="'), ('B', '">'), ('C', '</a> <span class=a>'), ('D', '</span> <a class=x href="x:'), ('COLON', ':'), ('E', '">remove</a></p>'),
        ('NONE', '<p class=a>Nothing here yet.</p>'), ('HIST', '<h2>History</h2><p><a class=x href="x:1:c">Clear the history</a></p>'), ('END', '</body></html>'),
+       ('SITES', '<h2>Sites that know you</h2>'), ('SITE', '<p><span>'),
+       ('SON', '<p class=a>These sites left something here to know you again, most of them so that you stay signed in. It is kept on the sealed drive when the Browser is closed.</p><p><a class=x href="x:2:0">Forget all of them</a> &nbsp; <a class=x href="x:3:0">Forget them each time the Browser is closed</a></p>'),
+       ('SOFF', '<p class=a>These sites left something here to know you again. It is forgotten when the Browser is closed.</p><p><a class=x href="x:2:0">Forget all of them</a> &nbsp; <a class=x href="x:3:0">Keep it, so that you stay signed in</a></p>'),
        ('MARKS', '<h2>Bookmarks</h2>'), ('AMP', '&amp;'), ('LT', '&lt;'), ('GT', '&gt;'), ('QUOT', '&quot;')]
 own, at = b'', [0]
 for i, (n, t) in enumerate(OWN):
