@@ -27,9 +27,10 @@ def used(w, v): return E(6, w, v)
 def minimised(w, v): return E(7, w, v)
 def over(v): return E(21, 0, v)
 NONE, FLY, ASSIST, ALTTAB, STICKY, TASK, MENU, PEEK, MOVE = range(9)
+PLACE = drag(800, 354, 280, 87)
 def case(name, steps):
     global fails
-    lines = shot.login() + ['R'] + steps
+    lines = shot.login() + ['R'] + PLACE + steps
     why = ''
     try:
         p = subprocess.run(['build/neos-sim'], input=data + ('\n'.join(lines) + '\n').encode(), capture_output=True, timeout=60)
@@ -41,7 +42,7 @@ def case(name, steps):
     print(('PASS ' if ok else 'FAIL ') + name + why, flush=True)
     fails += not ok
 
-# after signing in: Getting Started (window 1) stands at 120,70, 640 by 400. The work area is y 66..1008
+# after signing in Getting Started (window 1) stands in the middle; it is put at 120,70, 640 by 400. The work area is y 66..1008
 start = rect(1, 120, 70, 640, 400)
 two = key(116, SUPER) + T(10) + key(TAB, ALT) + key(ALTUP) + focus(1)          # a terminal (2), Getting Started in front again
 
