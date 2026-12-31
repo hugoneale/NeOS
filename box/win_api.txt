@@ -78,3 +78,51 @@ putchar
 __initenv @0xa18
 _fmode @0xa08
 _commode @0xa10
+# files (box/win_file.p)
+CreateFileA
+CreateFileW
+ReadFile
+CloseHandle
+GetFileType
+SetFilePointer
+SetFilePointerEx
+GetFileSize
+GetFileSizeEx
+SetEndOfFile
+FlushFileBuffers
+DeleteFileA
+DeleteFileW
+MoveFileA
+MoveFileW
+CreateDirectoryA
+CreateDirectoryW
+RemoveDirectoryA
+RemoveDirectoryW
+GetFileAttributesA
+GetFileAttributesW
+FindFirstFileA
+FindFirstFileW
+FindNextFileA
+FindNextFileW
+FindClose
+GetCurrentDirectoryA
+GetCurrentDirectoryW
+fopen
+_wfopen
+fclose
+fread
+fgets
+fgetc
+getc
+ungetc
+fputs
+fseek
+ftell
+rewind
+feof
+ferror
+clearerr
+remove
+rename
+_mkdir
+_rmdir

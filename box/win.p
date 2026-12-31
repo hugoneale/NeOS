@@ -8,6 +8,7 @@
 ; The file that includes this one brings:  static WBF <bytes>   the program file, and its length in WB word WB_FSIZE
 ;                                          fn wb_out a n        n bytes at address a (checked, inside the box) are written out
 ;                                          fn wb_idle -> i64    called often between two turns; 1 ends the program
+;                                          fn wb_file f -> i64  answers question f when it is about files (box/win_file.p), 0 when not
 const WB_BASE 0
 const WB_TOTAL 1
 const WB_IMG 2
@@ -941,8 +942,11 @@ fn wb_call -> i64 !hw !os
     ret 0
   end
   if f == WBF_WRITE_FILE
-    c.u64[14] = wb_write(a0, c.u64[12], c.u64[7], c.u64[6])
-    ret 0
+    ; the three the program starts with are 0x11 to 0x13; the others are files (box/win_file.p)
+    if a0 - 0x11 u< 3
+      c.u64[14] = wb_write(a0, c.u64[12], c.u64[7], c.u64[6])
+      ret 0
+    end
   end
   if f == WBF_LSTRLEN_A
     c.u64[14] = wb_strlen(a0)

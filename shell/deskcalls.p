@@ -40,6 +40,53 @@ fn ud_box_give pid:i64 i:i64
   t.u64[k] = g
   t.u64[k + 1] = i
   t.u64[k + 2] = 0
+  ; what the user allowed exactly this file: its own folder is then all of the user's files there is for this process, held to by the
+  ; same check as for every program with a folder (ud_ino)
+  if ud_box_file(pid) != 0
+    if bp_get(i) & BP_FILES != 0
+      d = bp_dir(i, 1)
+      if d != 0
+        ud_root_set(pid, d)
+        uv_set(pid, UV_MAY, uv_get(pid, UV_MAY) | 6)
+      end
+    end
+  end
+endfn
+
+; may process pid add this many bytes and files to its folder? A stranger's program could otherwise fill the drive, and the memory
+; the user's files are kept in: it may have 8 MiB in 200 files, less when the drive is nearly full. NeOS's own programs are not counted
+const BOX_BYTES 8388608
+const BOX_FILES 200
+fn ud_fits pid:i64 more:i64 files:i64 -> i64
+  if uv_get(pid, UV_MAY) & MAY_BOX == 0
+    ret 1
+  end
+  r = ud_root(pid)
+  if r == 0
+    ret 0
+  end
+  for i 2 VMAXINO
+    if vget(i, V_KIND) != 0
+      if vfs_is_under(i, r) != 0
+        more += vget(i, V_CAP)
+        files += 1
+      end
+    end
+  end
+  if more > BOX_BYTES
+    ret 0
+  end
+  ; and never the last twentieth of the drive, where NeOS starts to warn. What the drive says of its room is a while old, so all that is in
+  ; the folder counts as not written yet
+  if sys_get(SYS_DISK) != 0
+    if sys_get(SYS_DISKFREE) - more / 1024 < sys_get(SYS_DISK) / 20
+      ret 0
+    end
+  end
+  if files > BOX_FILES + 1
+    ret 0
+  end
+  ret 1
 endfn
 
 ; the file process pid may still read, or 0. Nothing starts out of Quarantine, whoever asks
@@ -471,7 +518,7 @@ fn ud_read i:i64 off:i64 o:buf n:i64 -> i64
   ret afs_read(i, off, o, imin(n, len(o)))
 endfn
 
-fn ud_write i:i64 off:i64 s:buf n:i64 -> i64
+fn ud_write pid:i64 i:i64 off:i64 s:buf n:i64 -> i64
   if off < 0
     ret 0
   end
@@ -481,11 +528,24 @@ fn ud_write i:i64 off:i64 s:buf n:i64 -> i64
   if n < 0
     ret 0
   end
-  ret afs_write(i, off, s, imin(n, len(s)))
+  n = imin(n, len(s))
+  if uv_get(pid, UV_MAY) & MAY_BOX != 0
+    ; not past its end: what lies there in the store are the leavings of other files
+    if off > afs_size(i)
+      ret 0
+    end
+    if ud_fits(pid, imax(off + n - vget(i, V_CAP), 0), 0) == 0
+      ret 0
+    end
+  end
+  ret afs_write(i, off, s, n)
 endfn
 
-fn ud_put i:i64 s:buf n:i64 -> i64
+fn ud_put pid:i64 i:i64 s:buf n:i64 -> i64
   if n < 0
+    ret 0
+  end
+  if ud_fits(pid, n, 0) == 0
     ret 0
   end
   ret afs_put(i, s, imin(n, len(s)))
@@ -525,6 +585,9 @@ fn ud_put_end pid:i64 i:i64 n:i64 -> i64
   if n != st.u64[1]
     ret 0
   end
+  if ud_fits(pid, n, 0) == 0
+    ret 0
+  end
   d = static UDFB
   s = slice d 0 n
   ret afs_put(i, s, n)
@@ -544,7 +607,33 @@ fn ud_remove pid:i64 i:i64 -> i64
   ret vfs_remove(i)
 endfn
 
-fn ud_make dir:i64 name:buf kind:i64 -> i64
+; nor move it or give it another name
+fn ud_rename pid:i64 i:i64 name:buf -> i64
+  if i == ud_root(pid)
+    ret 0
+  end
+  ret afs_rename(i, name)
+endfn
+
+fn ud_move pid:i64 i:i64 dir:i64 name:buf -> i64
+  if i == ud_root(pid)
+    ret 0
+  end
+  ret vfs_move(i, dir, name)
+endfn
+
+; a box has no use for this, and a copy of a folder could grow past what it may have
+fn ud_copy pid:i64 i:i64 dir:i64 name:buf -> i64
+  if uv_get(pid, UV_MAY) & MAY_BOX != 0
+    ret 0
+  end
+  ret vfs_copy(i, dir, name)
+endfn
+
+fn ud_make pid:i64 dir:i64 name:buf kind:i64 -> i64
+  if ud_fits(pid, 0, 1) == 0
+    ret 0
+  end
   if kind < 1
     ret 0
   end

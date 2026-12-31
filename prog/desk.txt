@@ -11,18 +11,18 @@ app_name        app_name          -      i<NAPPS o             -> i
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
 d_vn_part       ud_vn_part        fr     p i<2148 o         -> i
 d_vset          ud_vset           fw     n i i              -> v
-vfs_make        ud_make           fw     n s i              -> i
+vfs_make        ud_make           fw     p n s i              -> i
 d_afs_read      ud_read           fr     n i o i            -> i
-d_afs_write     ud_write          fw     n i s i            -> i
-d_afs_put       ud_put            fw     n s i              -> i
+d_afs_write     ud_write          fw     p n i s i            -> i
+d_afs_put       ud_put            fw     p n s i              -> i
 d_put_part      ud_put_part       fw     p i s              -> i
 d_put_end       ud_put_end        fw     p n i              -> i
 vfs_trunc       ud_trunc          fw     n i                -> v
 vfs_remove      ud_remove         fw     p n                -> i
-afs_rename      afs_rename        fw     n s                -> i
+afs_rename      ud_rename         fw     p n s              -> i
 vfs_touch       vfs_touch         fw     n                  -> v
-vfs_move        vfs_move          fw     n n s              -> i
-vfs_copy        vfs_copy          fw     n n s              -> i
+vfs_move        ud_move           fw     p n n s             -> i
+vfs_copy        ud_copy           fw     p n n s             -> i
 # windows and other apps
 d_wget          ud_wget           sy     i<16 i<16          -> i
 d_wm_close      ud_wm_close       sy     i<16               -> v
@@ -99,3 +99,7 @@ d_box_size      ud_box_size       bx     p                  -> i
 d_box_read      ud_box_read       bx     p i o              -> i
 # how the program in the box ended (WBW_ in box/win.p) and its exit status
 d_box_done      ud_box_done       bx     i i                -> v
+# what the user allows a Windows program (apps/perm.p): Program Check shows and sets it, and names the program's folder
+bp_get          bp_get            op     n                  -> i
+bp_set          bp_set            op     n i                -> i
+bp_dir          bp_dir            op     n i<2              -> i

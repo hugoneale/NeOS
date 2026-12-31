@@ -73,7 +73,7 @@ second and so on. Tests wait for that mark (`started` in `tests/test_programs.py
 
 The Sealed Box (`prog/box.p`) is the one program with the right `bx`: it may make memory a guest runs in and hand the processor to it (system
 calls 40 and 41, [KERNEL.md](KERNEL.md)), because the guest is a Windows program. For that it gives up what other programs have: it
-reads no folder, has no clipboard and does not learn the account's name. It gets the bytes of one file, the one Program Check was asked to
+reads no folder but the one the user gave exactly this Windows program (`apps/perm.p`; at most 8 MiB in 200 files), has no clipboard and does not learn the account's name. It gets the bytes of one file, the one Program Check was asked to
 run, once and from front to back, and never one from Quarantine. See [WINAPPS.md](WINAPPS.md).
 
 ## The Terminal
@@ -88,6 +88,7 @@ nothing else stops.
 
 | Number | Call | Right |
 |---|---|---|
+| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |
 | 1 | `d_ss_put(i<63, i)` | change settings |
@@ -174,6 +175,9 @@ nothing else stops.
 | 82 | `d_box_size()` | the box of a stranger's program |
 | 83 | `d_box_read(i, o)` | the box of a stranger's program |
 | 84 | `d_box_done(i, i)` | the box of a stranger's program |
+| 85 | `bp_get(n)` | open apps |
+| 86 | `bp_set(n, i)` | open apps |
+| 87 | `bp_dir(n, i<2)` | open apps |
 
 ## Messages between programs
 

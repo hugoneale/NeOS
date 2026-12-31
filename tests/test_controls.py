@@ -103,6 +103,9 @@ from pemake import build
 PROG = Sc().app('term').t(8).typ('echo x > setup.exe', 1).key(13, 0, 3)
 PROG.c += ['W 22 256'] + ['W 22 %d' % x for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
 STATES['program check'] = PROG.click(890, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
+TOOL = Sc().app('term').t(8).typ('echo x > tool.exe', 1).key(13, 0, 3)
+TOOL.c += ['W 22 256'] + ['W 22 %d' % x for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
+STATES['program check: allow'] = TOOL.click(890, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
 STATES['program check: none'] = app('program check')
 for i in range(9):
     STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
@@ -126,7 +129,7 @@ SECOND = {
     'studio: scoreboard': [STATES['studio']], 'studio: history': [STATES['studio'], then(STATES['studio: history'], 400, 263)],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
-SECOND['program check'] = [go(STATES['program check'], (3, 2))]                             # the second tab open
+SECOND['program check'] = [go(STATES['program check'], (3, 11))]                            # the second tab open
 for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
 SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
 P = STATES['settings 2']

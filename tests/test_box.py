@@ -3,7 +3,7 @@
 Check, started with Run, and what it wrote and how it ended comes back. A program that crashes and one that never ends leave the
 desktop as it was, Stop ends the last. The programs are those of tests/win, put into the home folder of a new NeOS by the build.
   python3 tests/test_box.py [--built]"""
-import os, re, subprocess, sys, time
+import hashlib, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
 from PIL import Image
@@ -11,11 +11,12 @@ import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OS = 'build/box-os.bin'
 if '--built' not in sys.argv:
-    env = dict(os.environ, NEOS_SEED=' '.join('tests/win/%s.exe' % n for n in ('cprog', 'wild', 'spin')))
+    full = '+Programs/fill_%s:%d:190' % (hashlib.sha256(open('tests/win/fill.exe', 'rb').read()).hexdigest()[:8], 7680 << 10)
+    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('cprog', 'wild', 'spin', 'files', 'fill')] + [full]))
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
     os.replace('build/neos-os.bin', OS)
 DISK = 'build/box-test.img'
-subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL); os.truncate(DISK, 96 << 20)     # room for more than a program may have: the volume grows to the end of an NVMe drive
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 PROGS = [l.split()[0] for l in open('prog/PROGS') if l.strip() and l[0] != '#']
 fails = []
@@ -37,6 +38,7 @@ def click(x, y, settle=1.5):
 def app(name, wait=6):
     q.key('meta_l'); time.sleep(3); q.typ(name); time.sleep(1); q.press('ret', settle=wait)
 # Program Check is the second window and the box the third: where they open is known (shell/wm.p wm_open)
+ALLOW, SWITCH = (578, 306), (811, 403)      # Program Check's third tab, and the one switch on it
 RUN, QUAR, STOP, SAMPLE, SHUT = (288, 807), (740, 807), (864, 222), (332, 328), (925, 160)
 def boxes(): return q.count('u1' + chr(97 + PROGS.index('box')))
 def ended(how, status, t=40):
@@ -48,7 +50,7 @@ def wait9(): time.sleep(1); return q.dbg()
 def wrote(im): return int((im[262:330, 200:930].sum(axis=2) < 300).sum())      # dark letters in the first lines of the box's page
 seen = 0
 
-q = Q(DISK, kernel=OS, extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'])
+q = Q(None, kernel=OS, extra=['-drive', 'file=%s,format=raw,if=none,id=d0' % DISK, '-device', 'nvme,drive=d0,serial=neos0', '-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'])
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
@@ -78,6 +80,16 @@ try:
     check(n == 4 and q.count('X') == seen and q.alive(), 'closing the window ends a running program with it')
     click(*QUAR, 4); click(*RUN, 6); shot('box-5')
     check(boxes() == 4, 'from Quarantine nothing starts')
+    app('files.exe', 8); click(*ALLOW, 3); shot('box-7'); click(*RUN)
+    check(ended(0, 5), 'files start out switched off: a program that asks for one is refused'); time.sleep(2); shot('box-8')
+    click(*SHUT, 3); click(*SWITCH, 3); shot('box-9'); click(*RUN)
+    check(ended(0, 7), 'with the switch on it reads and writes in its own folder, and gets nowhere else'); time.sleep(2); shot('box-10')
+    click(*SHUT, 3); click(*RUN)
+    check(ended(0, 7), 'a second run finds what the first one saved'); time.sleep(2); shot('box-11')
+    click(*SHUT, 3)
+    app('fill.exe', 8); click(*ALLOW, 3); click(*SWITCH, 3); t = time.time(); click(*RUN)
+    check(ended(0, 7, 90), 'a program that tries to fill the drive is stopped at 8 MB and at 200 files'); print('it took %d s' % (time.time() - t)); time.sleep(2); shot('box-12')
+    click(*SHUT, 3)
     app('sealed', 8); click(*SAMPLE)
     check(ended(0, 7), 'the sample program NeOS brings along runs'); time.sleep(2); shot('box-6')
 finally:

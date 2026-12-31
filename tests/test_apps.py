@@ -178,6 +178,13 @@ run('program check: a Windows program opens there: files, network, keys and wind
 s.click(452, 340).t(6).check(11, 3 * 128 + 1, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1)
 s.app('term').t(8).typ('cd Quarantine', 1).key(13, 0, 3).typ('echo y >> setup.exe', 1).key(13, 0, 3).check(12, 22, len(exe) + 2)
 run('program check: the second tab, then the program is moved to Quarantine, once', s)
+# what a program may have is off, is switched on for exactly this file, and is off again when the file has changed by one byte (apps/perm.p)
+con = build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])
+M, LINE = 3 * 128 + 7, 64 + len(' files tool.exe\n')
+s = program('tool.exe', con).click(612, 340).t(6).r().check(11, M, 1).click(845, 437).t(6).r().check(11, M, 2).check(12, 25, LINE)
+s.click(845, 437).t(6).r().check(11, M, 1).check(12, 25, 0).click(845, 437).t(6).r().check(11, M, 2).check(12, 25, LINE)
+s.app('term').t(8).typ('echo y >> tool.exe', 1).key(13, 0, 3).check(12, 22, len(con) + 2).app('tool.exe').t(30)
+run('program check: files are allowed for exactly one file, and not once it has changed', s.click(300, 160).t(4).click(612, 340).t(8).r().check(11, M, 1))
 run('program check: a file that only starts like a program is told apart (MS-DOS)', program('old.exe', b'MZ' + b'\x90' * 90).check(11, 3 * 128 + 3, 3))
 run('program check: a Linux program is told apart', program('tool', b'\x7fELF' + b'\0' * 90).check(11, 3 * 128 + 3, 6))
 

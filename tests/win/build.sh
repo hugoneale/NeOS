@@ -9,4 +9,4 @@ for n in hello wild lost spin fp teb mem; do
   x86_64-w64-mingw32-gcc -O1 -nostdlib -ffreestanding $f -s -e start -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c -lkernel32
 done
 # with the C library and the compiler's own start-up code
-x86_64-w64-mingw32-gcc -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o cprog.exe cprog.c
+for n in cprog files fill; do x86_64-w64-mingw32-gcc -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c; done

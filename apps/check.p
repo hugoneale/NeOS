@@ -10,6 +10,7 @@ const C_FORM 3
 const C_ASKS 4
 const C_WARN 5
 const C_MOVED 6
+const C_MAY 7         ; what the user allows it + 1, as last shown
 const CK_ROW 26
 static CKB 256
 ; the file whose answer PES holds now + 1, and its size
@@ -107,11 +108,20 @@ fn ck_runs -> i64
 endfn
 
 fn ck_click win:i64 hit:i64
-  if hit == 1
-    as_set(win, C_TAB, 0)
+  if hit >= 10
+    if hit <= 12
+      as_set(win, C_TAB, hit - 10)
+    end
   end
-  if hit == 2
-    as_set(win, C_TAB, 1)
+  if hit == 20
+    i = as_get(win, C_INO)
+    if i != 0
+      if ck_runs() != 0
+        if bp_set(i - 1, (bp_get(i - 1) & 1) ^ 1) == 0
+          as_set(win, C_MSG, AT_CK_PFAIL + 1)
+        end
+      end
+    end
   end
   if hit == 3
     i = as_get(win, C_INO)
@@ -270,6 +280,36 @@ fn ck_asks x:i64 y:i64 w:i64
   a += dk(F_SMALL, x + a, ry, AT_CK_FNS, mut)
 endfn
 
+; what the user lets it have, one switch each
+fn ck_allow win:i64 x:i64 y:i64 w:i64
+  ink = th_ink()
+  mut = th_muted()
+  ino = as_get(win, C_INO) - 1
+  a = dk(F_SMALL, x, y, AT_CK_PINTRO, mut)
+  edged(x, y + 28, w, 70, 10)
+  a = dk(F_BODY, x + 16, y + 40, AT_CK_PFILES, ink)
+  may = bp_get(ino) & 1
+  as_set(win, C_MAY, may + 1)
+  toggle(20, x + w - 62, y + 50, may)
+  if ck_runs() == 0
+    ux_off(x + w - 62, y + 50, 46, 26, T_W_WINBOX)
+  end
+  d = 0
+  if may != 0
+    d = bp_dir(ino, 0)
+  end
+  if d != 0
+    a = dk(F_SMALL, x + 16, y + 66, AT_CK_PIN, mut)
+    b = static CKB
+    n = vfs_name(d, b)
+    s = slice b 0 n
+    a = dt(F_SMALL, x + 16 + a, y + 66, s, mut)
+  else
+    a = dk(F_SMALL, x + 16, y + 66, AT_CK_POFF, mut)
+  end
+  a = dk(F_SMALL, x, y + 114, AT_CK_PNOTE, mut)
+endfn
+
 ; what is unusual about it, and what kind of installer it is
 fn ck_warns x:i64 y:i64 w:i64
   ink = th_ink()
@@ -332,11 +372,15 @@ fn ck_draw win:i64 x:i64 y:i64 w:i64 h:i64
   form = pe_get(PE_FORM)
   if form == PEF_WIN
     tab = as_get(win, C_TAB)
-    segs(1, bx, yy + 120, (2 << 32) | 160, (AT_CK_TAB0 << 8) | tab)
+    segs(10, bx, yy + 120, (3 << 32) | 160, (AT_CK_TAB0 << 8) | tab)
     if tab == 0
       ck_asks(bx, yy + 172, bw)
-    else
+    end
+    if tab == 1
       ck_warns(bx, yy + 172, bw)
+    end
+    if tab == 2
+      ck_allow(win, bx, yy + 172, bw)
     end
   else
     k = AT_CK_OTHER

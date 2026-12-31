@@ -403,6 +403,10 @@ fn wb_crt f:i64 -> i64 !hw !os
   if r != 0
     ret r
   end
+  r = wb_file(f)
+  if r != 0
+    ret r
+  end
   if f == WBF_UU_GETMAINARGS
     if wg_ok(a0, 4) == 0
       ret wb_bad(a0)

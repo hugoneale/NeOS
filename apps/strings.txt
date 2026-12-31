@@ -953,6 +953,7 @@ CK_UNPROVEN|Nothing proves this.
 CK_SIGNED|Carries a signature that NeOS has not checked yet.
 CK_TAB0|Can ask for
 CK_TAB1|Worth knowing
+CK_TAB2|You allow
 CK_ATLEAST|From its list of Windows functions. It can fetch more while it runs.
 CK_DOTNET|A .NET program: its list says little about what it does.
 CK_ANONE|Its list shows nothing it could ask for.
@@ -987,6 +988,12 @@ CK_I3|Carries an archive that was not looked into
 CK_WNONE|Nothing unusual found.
 CK_NOTSCAN|This is a reading of the file, not a virus scan. It does not show a program is harmless.
 CK_BOX|In NeOS it runs in a sealed box: it gets none of your files, no network and no clipboard.
+CK_PINTRO|What this program gets when it runs. Everything starts switched off.
+CK_PFILES|Keep files in a folder of its own
+CK_POFF|Off: it can neither read nor save a file.
+CK_PIN|Programs / 
+CK_PNOTE|It never sees your other files. If the program changes, NeOS asks again.
+CK_PFAIL|That could not be saved: your home folder is full.
 CK_OTHER|NeOS reads only Windows programs in detail so far.
 CK_NOTPROG|NeOS does not know this file as a program.
 CK_RUN|Run in a sealed box
@@ -997,6 +1004,11 @@ CK_QPATH|/home/neo/Quarantine
 CK_QNAME|Quarantine
 CK_NEEDDRIVE|This works when NeOS runs from its own drive: a stranger's file is read outside the desktop.
 # Sealed Box (prog/box.p). BX_S0.. follow BXS_, BX_W0.. WBW_, BX_L0.. WBL_ (box/win.p)
+BP_PATH|/home/neo/Programs
+BP_NAME|Programs
+BP_LIST|/home/neo/Programs/permissions.txt
+BP_LNAME|permissions.txt
+BP_WFILES|files
 BX_TITLE|Sealed Box
 BX_S0|Open a Windows program in Files, then press Run in a sealed box.
 BX_S1|Reading the program
@@ -1021,6 +1033,8 @@ BX_TRY|Or see it work: NeOS brings a small Windows program along.
 BX_SAMPLE|Run the sample program
 BX_SNAME|Sample Windows program
 BX_QUIET|It wrote nothing.
+BX_FOLDER|Sealed: no network, no clipboard, and of your files only Programs / 
+BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
 BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.

@@ -1,8 +1,8 @@
 ; prog/box.p: Sealed Box as a program of its own: the window a Windows program runs in. It hosts the program (box/win.p,
 ; box/win_crt.p), shows what it writes, and stops it when asked. One process for each start, one program for each process.
 ; What this process may do is what a program that broke out of the guest into its host could do (the two share one address space),
-; so it is given as good as nothing: its own window, and the one file it was opened for, handed over once by the desktop before the
-; program starts. No files, no names of files, no clipboard, no account, no other window.
+; so it is given as good as nothing: its own window, the one file it was opened for, handed over once by the desktop before the
+; program starts, and a folder of its own when the user has allowed that. No other files, no names of them, no clipboard, no account, no other window.
 static WBF 8388608
 ; what the program wrote: the last BXO_N bytes. BXS: 0 bytes in it, 1 state, 2 exit status, 3 asked to stop, 4 tick of the last look
 ; at the window, 5 length of the file's name, 6 something new to draw, 7 bytes written in all, 8 the sample program runs
@@ -121,6 +121,11 @@ fn wb_idle -> i64
   ret bx(3)
 endfn
 
+; the folder it may have, or 0: the desktop says so with the rest of the state (word 12), and holds this process to it
+fn wh_root -> i64
+  ret env(12)
+endfn
+
 ; the program of sz bytes in WBF runs until it ends
 fn bx_run win:i64 sz:i64
   s = static WB
@@ -128,7 +133,10 @@ fn bx_run win:i64 sz:i64
   s.u64[WB_LIMIT] = 0
   bx_set(1, BXS_RUN)
   bx_show(win)
+  wf_reset()
   bx_set(2, wb_run())
+  ; what a program had written and not yet closed is kept, however it ended
+  r = wf_flush()
   bx_set(1, BXS_DONE)
   d_box_done(wb_get(WB_WHY), bx(2))
 endfn
@@ -351,5 +359,19 @@ fn app_draw win:i64 w:i64 h:i64
   else
     bx_text(bx0, top, w - 48, ch)
   end
-  a = dk(F_SMALL, bx0, h - 36, AT_BX_SEALED, mut)
+  k = AT_BX_SEALED
+  if wf_asked(1) != 0
+    k = AT_BX_ASKED
+  end
+  r = wh_root()
+  if r != 0
+    k = AT_BX_FOLDER
+  end
+  a = dk(F_SMALL, bx0, h - 36, k, mut)
+  if r != 0
+    b = static BXB
+    n = vfs_name(r, b)
+    s = slice b 0 n
+    a = dt(F_SMALL, bx0 + a, h - 36, s, mut)
+  end
 endfn

@@ -2,7 +2,9 @@
 """Files as compact P-Type.
   genseed.py sample            fn bx_sample f:buf -> i64: the small Windows program that Sealed Box can show itself with (tests/win/hello.exe)
   genseed.py seed [file ...]   fn seed_more dir:i64: these files are in the home folder of a new NeOS (none for a release; a test names
-                               programs of tests/win in NEOS_SEED, because nothing else puts a file of its own on the sealed drive)"""
+                               programs of tests/win in NEOS_SEED, because nothing else puts a file of its own on the sealed drive)
+  genseed.py seed ... +<folder>/<folder>:<bytes>:<n>    besides, a folder with one file of so many zeros, 0, and a folder s with n empty files:
+                               a program's own folder that is nearly full (_ stands for a space)"""
 import os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def words(d, w):
@@ -13,16 +15,27 @@ if sys.argv[1] == 'sample':
     d = open(os.path.join(root, 'tests', 'win', 'hello.exe'), 'rb').read()
     o += ['fn bx_sample f:buf -> i64'] + [l[2:] for l in words(d, 'f')] + ['  ret %d' % len(d), 'endfn']
 else:
-    fs = [(os.path.basename(p).encode(), open(p, 'rb').read()) for p in sys.argv[2:]]
+    fs = [(os.path.basename(p).encode(), open(p, 'rb').read()) for p in sys.argv[2:] if p[0] != '+']
+    more = [p[1:].replace('_', ' ').split(':') for p in sys.argv[2:] if p[0] == '+']
     if fs: o.append('static SEEDB %d' % ((max(len(d) for _, d in fs) + 71) & -8))
     o.append('fn seed_more dir:i64')
     if fs: o.append('  b = static SEEDB')
     for i, (n, d) in enumerate(fs):
         # its own function for each: a function has only so many lines
         o += ['  call seed_f%d b dir' % i]
+    for i, (path, z, n) in enumerate(more): o += ['  call seed_m%d b dir' % i]
     o.append('endfn')
     for i, (n, d) in enumerate(fs):
         o += ['fn seed_f%d b:buf dir:i64' % i, '  z = len b', '  for i 0 z', '    st8 b i 0', '  end'] + [l[2:] for l in words(n, 'b')]
         o += ['  s = slice b 0 %d' % len(n), '  f = call vfs_make dir s VKIND_FILE', '  st64 b 0 0', '  st64 b 1 0'] + [l[2:] for l in words(d, 'b')]
         o += ['  s = slice b 0 %d' % len(d), '  r = call afs_write f 0 s %d' % len(d), 'endfn']
+if sys.argv[1] == 'seed':
+    for i, (path, z, n) in enumerate(more):
+        o += ['fn seed_m%d b:buf d:i64' % i]
+        for part in path.split('/') + ['0', 's']:
+            o += ['  st64 b %d 0' % j for j in range(4)] + [l[2:] for l in words(part.encode(), 'b')] + ['  s = slice b 0 %d' % len(part)]
+            if part == '0': o += ['  f = call vfs_make d s VKIND_FILE', '  g = call vgrow f %s' % z, '  o = call vget f V_OFF', '  v = static VD',
+                                  '  for i 0 %s' % z, '    q = add o i', '    st8 v q 0', '  end', '  call vset f V_SIZE %s' % z]
+            else: o.append('  d = call vfs_make d s VKIND_DIR')
+        o += ['  for i 0 %s' % n, '    c = udiv i 26', '    c = add c 97', '    st8 b 0 c', '    c = urem i 26', '    c = add c 97', '    st8 b 1 c', '    s = slice b 0 2', '    f = call vfs_make d s VKIND_FILE', '  end', 'endfn']
 print('\n'.join(o))
