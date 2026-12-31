@@ -45,6 +45,7 @@ fn main -> i64 !os
     r = syscall 10 ev 1
     call env_load
     call cw_set win
+    ticked = 0
     while eq r 1
       k = ld64 ev 0
       a = ld64 ev 1
@@ -60,8 +61,13 @@ fn main -> i64 !os
         call app_leave win
         ret 0
       end
+      ; one tick, then the window is drawn: a program that works longer in a tick than the next one takes to come would otherwise
+      ; never draw. Those that came meanwhile are passed over, ticks_since knows the time
       if eq k 5
-        call app_tick win
+        if eq ticked 0
+          call app_tick win
+        end
+        ticked = 1
       end
       if eq k 8
         m = call app_may_close win

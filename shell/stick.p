@@ -149,7 +149,7 @@ fn stick_more !hw
   q = static STKQ
   t = static STKR
   sect = 0
-  bytes = 0
+  sum = 0
   runs = 0
   while s.u64[12] > 0
     if sect >= STK_SECT
@@ -164,7 +164,7 @@ fn stick_more !hw
     t.u64[runs * 2 + 1] = n
     runs += 1
     sect += n
-    bytes += m
+    sum += m
     s.u64[14] = s.u64[14] - m
     if m == left
       s.u64[13] = (s.u64[13] + 1) % STK_RUNS
@@ -181,7 +181,7 @@ fn stick_more !hw
   end
   s.u64[2] = runs
   s.u64[3] = sect
-  s.u64[8] = bytes
+  s.u64[8] = sum
   stick_go(1)
 endfn
 
@@ -378,10 +378,13 @@ fn ud_stick_ask pid:i64 i:i64 lba:i64 n:i64 -> i64 !hw
   ret 0
 endfn
 
-; how it stands: -1 at work, otherwise how all that was asked for since the last answer ended (STKS 9)
+; how it stands: below 0 at work (-1, less the bytes of a file that are still to be written), otherwise how all that was asked for since the last answer ended (STKS 9)
 fn ud_stick_state -> i64
   s = static STKS
   if stick_busy() != 0
+    if s.u64[4] == 1
+      ret -1 - s.u64[8] - s.u64[14]
+    end
     ret -1
   end
   s.u64[11] = 0
@@ -409,24 +412,18 @@ fn ud_stick_take pid:i64 off:i64 o:buf -> i64
   ret n
 endfn
 
-; add bytes of drive i, from sector lba on, to the end of file ino (lba -1: that many zeros), behind what was asked for before. 0 it is
-; taken on, 1 not now (enough waits already, or an earlier piece failed: ask stick_state), 2 no
-fn ud_stick_copy pid:i64 i:i64 lba:i64 bytes:i64 ino:i64 -> i64 !hw
+; one run more to add to the end of file ino, behind what was asked for before: its first sector (-1 zeros) and bytes. 0 it is taken
+; on, 1 not now (enough waits already, or an earlier piece failed: ask stick_state), 2 no
+fn stick_add pid:i64 i:i64 ino:i64 lba:i64 size:i64 -> i64 !hw
   s = static STKS
-  if (uv_get(pid, UV_MAY) & 4) == 0
+  if size < 1
     ret 2
   end
-  if bytes < 1
-    ret 2
-  end
-  if bytes > 1048576
-    ret 2
-  end
-  if vfs_kind(ino) != VKIND_FILE
+  if size > STK_AHEAD
     ret 2
   end
   if lba != -1
-    if stick_may(i, lba, (bytes + 511) >> 9) == 0
+    if stick_may(i, lba, (size + 511) >> 9) == 0
       ret 2
     end
   end
@@ -448,32 +445,69 @@ fn ud_stick_copy pid:i64 i:i64 lba:i64 bytes:i64 ino:i64 -> i64 !hw
     if s.u64[12] >= STK_RUNS
       ret 1
     end
-    if s.u64[14] + bytes > STK_AHEAD
+    if s.u64[14] + size > STK_AHEAD
       ret 1
     end
   else
-    if s.u64[11] != 0
-      if s.u64[6] == pid
+    if s.u64[12] == 0
+      if s.u64[11] != 0
+        if s.u64[6] == pid
+          ret 1
+        end
+      end
+      s.u64[1] = i
+      s.u64[6] = pid
+      s.u64[7] = ino
+      s.u64[9] = 0
+      s.u64[11] = 0
+      s.u64[13] = 0
+      s.u64[14] = 0
+    else
+      if s.u64[12] >= STK_RUNS
+        ret 1
+      end
+      if s.u64[14] + size > STK_AHEAD
         ret 1
       end
     end
-    s.u64[1] = i
-    s.u64[6] = pid
-    s.u64[7] = ino
-    s.u64[9] = 0
-    s.u64[11] = 0
-    s.u64[12] = 0
-    s.u64[13] = 0
-    s.u64[14] = 0
   end
   q = static STKQ
   e = (s.u64[13] + s.u64[12]) % STK_RUNS * 2
   q.u64[e] = lba
-  q.u64[e + 1] = bytes
+  q.u64[e + 1] = size
   s.u64[12] = s.u64[12] + 1
-  s.u64[14] = s.u64[14] + bytes
-  if busy == 0
-    stick_more()
-  end
+  s.u64[14] = s.u64[14] + size
   ret 0
+endfn
+
+; runs of drive i for the end of file ino, 2 words each: the first sector (-1 zeros), bytes. How many were taken on, from the first one
+; on (0 none now: ask stick_state), or -1 when the first one cannot be
+fn ud_stick_copy pid:i64 i:i64 ino:i64 runs:buf -> i64 !hw
+  s = static STKS
+  if (uv_get(pid, UV_MAY) & 4) == 0
+    ret -1
+  end
+  if vfs_kind(ino) != VKIND_FILE
+    ret -1
+  end
+  cnt = imin(len(runs) / 16, STK_RUNS)
+  done = 0
+  for k 0 cnt
+    r = stick_add(pid, i, ino, runs.u64[k * 2], runs.u64[k * 2 + 1])
+    if r != 0
+      if done == 0
+        if r == 2
+          ret -1
+        end
+      end
+      break
+    end
+    done += 1
+  end
+  if stick_busy() == 0
+    if s.u64[12] > 0
+      stick_more()
+    end
+  end
+  ret done
 endfn

@@ -371,6 +371,12 @@ fn stick_nap !os
   r = syscall 3 1
 endfn
 
+; hundredths of a second since NeOS started
+fn stick_clock !os -> i64
+  t = syscall 6
+  ret t
+endfn
+
 ; ---------------------------------------------------------------- the program's copy of its part of the file tree
 ; apps/vfs.p looks names, sizes and folders up in VN as it does in the desktop; here VN is a copy, fetched again whenever the desktop
 ; says the files have changed. The contents stay with the desktop (VD is not here).

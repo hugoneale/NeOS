@@ -18,8 +18,6 @@ const USD_TOTAL 14
 const USD_DONE 15
 const USD_FILE 16     ; the file being written, 0 none
 const USD_WAIT 17     ; bytes of the pieces that are on their way
-const USD_PLBA 18     ; a piece that waits for its turn: where it is, and
-const USD_PLEN 19     ; how long; -1 when the file has no more
 const USD_INTO 20     ; the folder everything goes to
 const USD_DEEP 21     ; folders below the stick's top
 const USD_OWN 22      ; the user has chosen where to
@@ -39,6 +37,7 @@ static USD_N2 96
 static USD_NS 32
 static USD_LT 64
 static USD_NUM 64
+static USD_LAST 8
 
 fn usd_init win:i64
   for k 0 32
@@ -369,7 +368,7 @@ fn usd_show win:i64
 endfn
 
 ; open drive d
-fn usd_open win:i64 d:i64
+fn usd_drive win:i64 d:i64
   as_set(win, USD_DRV, d)
   as_set(win, USD_GEN, stick_get(d, 2))
   as_set(win, USD_DEEP, 0)
@@ -411,7 +410,7 @@ fn usd_find win:i64
   for i 0 8
     st = stick_get(i, 0)
     if st == 1
-      usd_open(win, i)
+      usd_drive(win, i)
       ret
     end
     if st == 2
@@ -432,7 +431,7 @@ fn usd_other win:i64
     i = (d + k) & 7
     if stick_get(i, 0) == 1
       as_set(win, USD_NOTE, 0)
-      usd_open(win, i)
+      usd_drive(win, i)
       ret
     end
   end
@@ -584,7 +583,7 @@ fn usd_over win:i64 why:i64
   as_set(win, USD_NOTE, why)
   as_set(win, USD_FILE, 0)
   as_set(win, USD_WAIT, 0)
-  as_set(win, USD_PLEN, 0)
+  usd_runs_none()
   as_set(win, USD_PHASE, 1)
   d = as_get(win, USD_DRV)
   same = 0
@@ -608,9 +607,7 @@ fn usd_undo win:i64
   end
   as_set(win, USD_FILE, 0)
   as_set(win, USD_WAIT, 0)
-  as_set(win, USD_PLEN, 0)
-  t = static USD_IO
-  t.u64[3] = 0
+  usd_runs_none()
 endfn
 
 ; KiB the home folder can still take
@@ -825,34 +822,74 @@ fn usd_step win:i64 -> i64
     usd_item_begin(win, p)
     ret 1
   end
-  n = as_get(win, USD_PLEN)
-  if n == 0
-    n = usd_f_piece(1)
-    if n < 0
-      usd_settle()
-      usd_item_bad(win)
-      ret 1
+  u = static USD_RUN
+  if t.u64[6] == t.u64[5]
+    if t.u64[7] == 0
+      ; the next pieces of the file, a megabyte or 64 of them: handed on together, because each call may cost a round of the desktop
+      a = static USD_AT
+      got = 0
+      sum = 0
+      n = 1
+      while got < 64
+        if sum > 524288
+          break
+        end
+        n = usd_f_piece(1)
+        if n <= 0
+          break
+        end
+        u.u64[got * 2] = a.u64[0]
+        u.u64[got * 2 + 1] = n
+        got += 1
+        sum += n
+      end
+      if n < 0
+        usd_settle()
+        usd_item_bad(win)
+        ret 1
+      end
+      if n == 0
+        t.u64[7] = 1
+      end
+      t.u64[5] = got
+      t.u64[6] = 0
     end
-    if n == 0
-      n = 0 - 1
-    end
-    a = static USD_AT
-    as_set(win, USD_PLBA, a.u64[0])
-    as_set(win, USD_PLEN, n)
   end
   ; pieces asked for before a part of the cluster table was read have ended by now
   if t.u64[3] == 2
-    ret usd_landed(win, usd_ended())
+    t.u64[3] = 0
+    ret usd_landed(win, t.u64[4])
   end
-  if n > 0
-    r = stick_copy(as_get(win, USD_DRV), as_get(win, USD_PLBA), n, f)
-    if r == 0
+  wt = as_get(win, USD_WAIT)
+  if wt > 0
+    r = stick_state()
+    if r >= 0
+      t.u64[3] = 0
+      ret usd_landed(win, r)
+    end
+    ; what is written by now
+    still = imax(imin(0 - 1 - r, wt), 1)
+    as_set(win, USD_DONE, as_get(win, USD_DONE) + wt - still)
+    as_set(win, USD_WAIT, still)
+  end
+  h = t.u64[6]
+  left = t.u64[5] - h
+  if left > 0
+    ho = h * 16
+    hn = left * 16
+    s = slice u ho hn
+    r = stick_copy(as_get(win, USD_DRV), f, s)
+    if r > 0
+      sum = 0
+      for k 0 r
+        sum += u.u64[(h + k) * 2 + 1]
+      end
       t.u64[3] = 1
-      as_set(win, USD_WAIT, as_get(win, USD_WAIT) + n)
-      as_set(win, USD_PLEN, 0)
+      t.u64[6] = h + r
+      as_set(win, USD_WAIT, as_get(win, USD_WAIT) + sum)
       ret 1
     end
-    if r == 2
+    if r < 0
       usd_settle()
       usd_item_bad(win)
       ret 1
@@ -864,14 +901,10 @@ fn usd_step win:i64 -> i64
     end
   end
   if as_get(win, USD_WAIT) > 0
-    r = usd_ended()
-    if r < 0
-      ret 0
-    end
-    ret usd_landed(win, r)
+    ret 0
   end
   as_set(win, USD_FILE, 0)
-  as_set(win, USD_PLEN, 0)
+  usd_runs_none()
   as_set(win, USD_OK, as_get(win, USD_OK) + 1)
   ret 1
 endfn
@@ -890,34 +923,60 @@ fn usd_cancel win:i64
   usd_over(win, 2)
 endfn
 
+; is there time left in this tick? A third of a second, or on a slow machine up to two until 24 steps are done: then the window
+; is drawn and hears its keys
+fn usd_time t0:i64 did:i64 -> i64
+  d = stick_clock() - t0
+  if d < 33
+    ret 1
+  end
+  if d < 200
+    if did < 24
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+; a program is called once for each 30th of a second that has passed, all of them in a row: the first one does the work
 fn usd_tick win:i64
+  t = static USD_LAST
+  c = stick_clock()
+  if c != 0
+    if c - t.u64[0] < 5
+      ret
+    end
+  end
+  usd_work(win)
+  t.u64[0] = stick_clock()
+endfn
+
+fn usd_work win:i64
   ph = as_get(win, USD_PHASE)
+  t0 = stick_clock()
   if ph == 2
     for k 0 8
       if as_get(win, USD_PHASE) == 2
-        r = usd_plan(win)
+        if usd_time(t0, 24) != 0
+          r = usd_plan(win)
+        end
       end
     end
     ret
   end
   if ph == 3
-    ; for a third of a second, or longer on a slow machine until three steps are done: then the window is drawn and hears its keys
-    naps = 0
     did = 0
     for k 0 500
-      if as_get(win, USD_PHASE) == 3
-        most = 30
-        if did < 3
-          most = 300
-        end
-        if naps < most
-          if usd_step(win) == 0
-            stick_nap()
-            naps += 1
-          else
-            did += 1
-          end
-        end
+      if as_get(win, USD_PHASE) != 3
+        break
+      end
+      if usd_time(t0, did) == 0
+        break
+      end
+      if usd_step(win) == 0
+        stick_nap()
+      else
+        did += 1
       end
     end
     ret

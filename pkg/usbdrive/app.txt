@@ -7,5 +7,5 @@ icon 80 slate
 prefix usd
 rights fr,fw,op,rd
 folder /home/neo
-tick 10
+tick 3
 uses apps/files.p

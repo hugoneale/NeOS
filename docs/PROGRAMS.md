@@ -171,7 +171,7 @@ nothing else stops.
 | 83 | `stick_ask(i<8, i, i)` | read a USB stick |
 | 84 | `stick_state()` | read a USB stick |
 | 85 | `stick_take(i<131072, o)` | read a USB stick |
-| 86 | `stick_copy(i<8, i, i, n)` | read a USB stick |
+| 86 | `stick_copy(i<8, n, s)` | read a USB stick |
 
 ## Messages between programs
 

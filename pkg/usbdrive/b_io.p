@@ -1,23 +1,34 @@
 ; pkg/usbdrive/b_io.p: the sectors a_fat.p asks for, from the desktop (shell/stick.p). What was read last is kept, and a reader that
 ; goes straight on is given more at once.
 ;   USD_IO: 0 the drive (0 to 7), 1 the first sector that is kept + 1, 2 how many are kept, 3 a copy to a file: 0 none, 1 under way, 2 it
-;   ended while sectors were asked for, 4 how
+;   ended while sectors were asked for, 4 how, 5 pieces of the file in USD_RUN, 6 those of them that were handed on, 7 1 when the file
+;   has no more
+;   USD_RUN: pieces of the file being copied, 2 words each: the first sector (-1 zeros), bytes
 static USD_IO 64
 static USD_W 28672
+static USD_RUN 1024
 
 fn usd_io_drive d:i64
   t = static USD_IO
   t.u64[0] = d
   t.u64[1] = 0
   t.u64[2] = 0
-  t.u64[3] = 0
+  usd_runs_none()
+endfn
+
+; no copy to a file is under way
+fn usd_runs_none
+  t = static USD_IO
+  for k 3 8
+    t.u64[k] = 0
+  end
 endfn
 
 ; wait until the desktop is done with a read or a piece of a file: how it ended, or -1 after some five seconds
 fn usd_wait -> i64
   for i 0 500
     r = stick_state()
-    if r != 0 - 1
+    if r >= 0
       ret r
     end
     stick_nap()
@@ -44,20 +55,6 @@ fn usd_settle
   end
   t.u64[4] = r
   t.u64[3] = 2
-endfn
-
-; how the copy to a file stands: -1 under way, otherwise how it ended
-fn usd_ended -> i64
-  t = static USD_IO
-  if t.u64[3] == 2
-    t.u64[3] = 0
-    ret t.u64[4]
-  end
-  r = stick_state()
-  if r >= 0
-    t.u64[3] = 0
-  end
-  ret r
 endfn
 
 ; have cnt sectors from lba on kept: 1 when they are

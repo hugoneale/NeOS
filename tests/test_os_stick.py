@@ -7,7 +7,7 @@
                  right, and no part of the film. Both sticks are as they were, byte for byte
   second start   the same drive in a USB case, so NeOS runs from a USB drive: the app does not offer that drive, and offers a stick
                  that is plugged in beside it
-Run: python3 tests/test_os_stick.py [--built]   (about 5 minutes)"""
+Run: python3 tests/test_os_stick.py [--built]   (about 8 minutes)"""
 import hashlib, os, random, struct, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests')); os.chdir(ROOT)
@@ -90,21 +90,18 @@ def until(what, limit):
         if what(): return True
         time.sleep(0.5)
     return False
-def shows(q, then, name, limit=60):
-    """a picture of the window once it no longer looks like the picture `then` (the emulator's desktop makes about one round a second)"""
+def view(a):
+    """what the window shows: a stick's list (the bar with the five folders is there), the picture that asks for a stick, or a copy"""
+    if abs(a[684, 729:732].mean() - 221) < 4: return 'list'
+    return 'none' if a[395:425, 565:590].mean() < 190 else 'copy'
+def shows(q, what, name, limit=60):
+    """a picture of the window once it shows that (the emulator's desktop makes about one round a second)"""
     t = time.time()
     while True:
-        a = shot(q, name)
-        if abs(a[200:680, 200:950] - then[200:680, 200:950]).sum() > 200000: return a, True
+        a = shot(q, name); ok = view(a) == what
+        if ok: time.sleep(3); return shot(q, name), True
         if time.time() - t > limit: return a, False
         time.sleep(1)
-def copied(q, quiet=25, limit=240):
-    """until pieces of files have been copied and none follows for a while (U3 on the debug console, shell/stick.p)"""
-    t = last = time.time(); n0 = n = q.count('U3')
-    while time.time() - last < (quiet if n > n0 else 60) and time.time() - t < limit:
-        time.sleep(0.5); c = q.count('U3')
-        if c > n: n, last = c, time.time()
-    return n - n0, last - t
 def open_app(q):
     q.terminal(); m = prog_mark('usbdrive'); n = q.dbg().count(m)
     q.typ('open usb'); q.press('ret'); t = time.time()
@@ -122,15 +119,15 @@ try:
     q.sign_in(ACC)
     check(open_app(q), 'the app starts as a program of its own')
     none = shot(q, 'stick-none')
-    plug(q, S1, 'one'); a, ok = shows(q, none, 'stick-files')
+    plug(q, S1, 'one'); a, ok = shows(q, 'list', 'stick-files')
     check(ok, 'a stick plugged in while NeOS runs shows its files')
     q.key('ctrl', 'a'); time.sleep(2); q.key('5'); time.sleep(2); q.key('ctrl', 'c')
-    until(lambda: q.count('U3') > 5, 60); shot(q, 'stick-copying')
-    n, took = copied(q); print('     9 MiB in %d pieces, the last after about %.0f s' % (n, took), flush=True)
-    shot(q, 'stick-copied')
-    a = shot(q, 'stick-copied'); pull(q, 'one'); b, ok = shows(q, a, 'stick-pulled')
-    check(ok and abs(b - none)[200:680, 200:950].sum() < 200000, 'and is gone from the window when it is pulled out')
-    plug(q, S2, 'two', '4'); a, ok = shows(q, none, 'stick-second'); check(ok, 'the next stick, FAT32, shows its files')
+    t0 = time.time(); until(lambda: q.count('U3') > 3, 90); a, ok = shows(q, 'copy', 'stick-copying', 30); b = a
+    until(lambda: abs(shot(q, 'stick-copying-2') - a)[380:560, 200:950].sum() > 2000, 60); b = np.asarray(Image.open('build/stick-copying-2.png'), dtype=np.int16)
+    check(ok and view(b) == 'copy' and abs(b - a)[380:560, 200:950].sum() > 2000, 'the window tells how far the copy is, and goes on telling')
+    a, ok = shows(q, 'list', 'stick-copied', 420); check(ok, 'the copy ends: 9 MiB after about %.0f s' % (time.time() - t0))
+    pull(q, 'one'); b, ok = shows(q, 'none', 'stick-pulled'); check(ok, 'the stick is gone from the window when it is pulled out')
+    plug(q, S2, 'two', '4'); a, ok = shows(q, 'list', 'stick-second'); check(ok, 'the next stick, FAT32, shows its files')
     n3 = q.count('U3')
     q.key('spc'); time.sleep(2); q.key('4'); time.sleep(2); q.key('ctrl', 'c'); check(until(lambda: q.count('U3') > n3 + 1, 90), 'its film is being copied')
     shot(q, 'stick-film')
@@ -155,8 +152,8 @@ try:
     q.wait_for('A', 1, 180); time.sleep(1); q.typ(PW); q.press('ret'); q.wait_for('p1', 1, 180); time.sleep(12); q.sign_in(ACC)
     check(open_app(q), 'the app starts')
     time.sleep(12); a = shot(q, 'stick-self')
-    check(abs(a - none)[200:680, 200:950].sum() < 200000, 'the drive NeOS runs from is not offered: the window asks for a stick')
-    plug(q, S1, 'one'); b, ok = shows(q, a, 'stick-beside')
+    check(view(a) == 'none', 'the drive NeOS runs from is not offered: the window asks for a stick')
+    plug(q, S1, 'one'); b, ok = shows(q, 'list', 'stick-beside')
     check(ok, 'a stick beside it is')
     s = open('build/stick-serial-2.log', errors='replace').read()
     check(q.alive() and 'NEOS-PANIC' not in s, 'and the machine runs')

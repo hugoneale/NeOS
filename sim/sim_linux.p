@@ -748,7 +748,7 @@ fn stick_take off:i64 o:buf -> i64
   ret h
 endfn
 
-fn stick_copy i:i64 lba:i64 bytes:i64 ino:i64 -> i64
+fn stick_copy1 i:i64 lba:i64 bytes:i64 ino:i64 -> i64
   v = static SIMSV
   m = static SIMSTK
   h = call stick_get i 0
@@ -777,6 +777,34 @@ fn stick_copy i:i64 lba:i64 bytes:i64 ino:i64 -> i64
   if ne r bytes
     st64 v 5 2
   end
+  ret 0
+endfn
+
+fn stick_copy i:i64 ino:i64 runs:buf -> i64
+  n = len runs
+  n = shr n 4
+  done = 0
+  for k 0 n
+    j = shl k 1
+    lba = ld64 runs j
+    j = add j 1
+    b = ld64 runs j
+    r = call stick_copy1 i lba b ino
+    if ne r 0
+      if eq r 2
+        if eq done 0
+          ret -1
+        end
+      end
+      ret done
+    end
+    done = add done 1
+  end
+  ret done
+endfn
+
+; no clock here: a tick always has time left
+fn stick_clock -> i64
   ret 0
 endfn
 
