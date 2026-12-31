@@ -10,6 +10,9 @@ fn app_size a:i64 -> i64
   if a == A_FILES
     ret (1180 << 16) | 700
   end
+  if a == A_BROWSER
+    ret (1240 << 16) | 800
+  end
   if a == A_SET
     ret (1160 << 16) | 780
   end

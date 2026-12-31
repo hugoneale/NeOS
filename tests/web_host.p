@@ -178,6 +178,16 @@ fn d_pix_free sl:i64 -> i64
   ret 1
 endfn
 
+; no film plays here, and pictures come the slow way
+fn mm k:i64 -> i64
+  ret 0
+endfn
+
+fn d_pix_fast sl:i64 -> i64
+  ret 0
+endfn
+
+const MM_SLOT 12
 fn d_pix_box sl:i64 xy:i64 rw:i64 b:buf -> i64
   s = static HPS
   p = static HPX

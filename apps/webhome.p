@@ -267,7 +267,20 @@ fn bi_want -> i64
     u = static BRU
     a2_ = bg(B_ULEN)
     us = slice u 0 a2_
+    ; with its port
     e = ck_hend(us)
+    loop
+      if e >= len(us)
+        break
+      end
+      if us[e] == 47
+        break
+      end
+      if us[e] == 63
+        break
+      end
+      e += 1
+    end
     for j 0 e
       x[j] = u[j]
     end

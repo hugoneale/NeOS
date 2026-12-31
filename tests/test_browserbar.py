@@ -77,6 +77,7 @@ if __name__ == '__main__':
     go(p, 'shop.test/'); p.key(104, 4); p.tick(2); check(400 in ids(p) and at(p, 400)[0] > 980, 'Ctrl+H: the history beside the page'); n = len(net.shelf_[1].split(b'\n')); push(p, 450)
     check(len(net.shelf_[1].split(b'\n')) == n - 1, 'a line of it can be taken away'); push(p, 306); check('News' in p.words() and 403 in ids(p), 'and the bookmarks with their folders')
     push(p, 402); k = len([i for i in ids(p) if 400 <= i < 450]); push(p, 402); check(len([i for i in ids(p) if 400 <= i < 450]) == k + 2, 'a folder shuts and opens'); p.key(27); push(p, 303); check(400 not in ids(p), 'and it goes again')
+    p.tick(250); jar = net.jar; p.close(); p, net, s = start(600, 500, shelf=dict(net.shelf_)); go(p, 'shop.test/'); p.key(104, 4); p.tick(2); check(400 in ids(p) and at(p, 400)[0] > 280, 'in a narrow window the panel lies over the page'); p.close(); p, net, s = start(shelf=dict(net.shelf_), jar=jar)
     # start page, private
     push(p, 302); w = p.words(); check('Carry on reading' in w and 501 in ids(p) and 520 in ids(p) and has(s, RED) > 500, 'home: the bookmarks as tiles with their pictures, and what was read last')
     n = len(asked); push(p, 501); p.tick(8); check(asked[n:n + 1] == ['harbour.test/a'], 'a tile opens its page'); p.key(100, 4); p.tick(2); push(p, 332); check(b'harbour' not in net.shelf_[0], 'the box behind the star takes a bookmark away')

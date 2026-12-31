@@ -112,6 +112,8 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_PUT(self):
         far.append(('PUT', dict(self.headers), self.rfile.read(int(self.headers.get('Content-Length') or 0)))); self.answer(200, 'open to you', ('Access-Control-Allow-Origin', '*'))
     def do_GET(self):
+        if self.path == '/favicon.ico':      # the site's picture, asked for once by each start of the Browser when a page is there (tests/test_browserbar.py)
+            self.send_response(404); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
         seen.append(self.path); asked.append((self.path, self.headers.get('Cookie') or '', self.headers.get('Origin')))
         if self.path == '/login':
             self.answer(200, LOGIN, ('Set-Cookie', 'sid=visitor; Path=/'), ('Set-Cookie', 'seen=1; Path=/'), ('Set-Cookie', 'kept=1; Max-Age=86400; Path=/two.html')); return
@@ -240,8 +242,9 @@ try:
     before = started(q, 'browser')
     q.typ('open browser'); q.press('ret', settle=6)
     check(started(q, 'browser') == before + 1, 'the browser runs as a program outside the kernel')
-    a = shown(q, 'browser-1-start-%d' % PART, (27, 33, 48), 40, 20000)
-    check(has(a, (27, 33, 48)) > 20000 and has(a, (255, 255, 255)) > 20000, 'it shows its own first page, laid out by the engine')
+    TILE = (109, 98, 214)      # the first place to begin with, a letter on its colour
+    a = shown(q, 'browser-1-start-%d' % PART, TILE, 40, 300)
+    check(has(a, TILE) > 300, 'it shows its own first page')
     if PART == 1:
         check(go(q, SITE + '/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')
         a = shown(q, 'browser-2-page', GREEN)

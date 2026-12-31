@@ -56,7 +56,14 @@ fn br_top -> i64
   ret TITLEH + BB_BAR
 endfn
 
-; how much of the window's width the panel takes
+; how wide the panel is, and how much of that the page has to give: in a narrow window it lies over the page
+fn bb_pw w:i64 -> i64
+  if bb(3) == 0
+    ret 0
+  end
+  ret wmin(BB_SIDE, w)
+endfn
+
 fn bb_side w:i64 -> i64
   oc_ = 0
   if bb(3) == 0
@@ -1329,7 +1336,7 @@ endfn
 
 ; ---------------------------------------------------------------- the panel at the side
 fn bb_panel w:i64 h:i64
-  sw = bb_side(w)
+  sw = bb_pw(w)
   if sw == 0
     ret
   end
@@ -1462,7 +1469,7 @@ fn bb_over -> i64
   if oc_ != 0
     ret 0
   end
-  if ((p - 1) >> 32) > bg(B_VW) + BR_SIDE
+  if ((p - 1) >> 32) >= env(1) - bb_pw(env(1))
     ret 1
   end
   ret 0

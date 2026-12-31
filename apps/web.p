@@ -3198,6 +3198,10 @@ fn web_tick win:i64
         bg_set(B_XI, bg(B_XI) + 1)
         br_sheet_next()
       end
+      if s < 10
+        ; what is made here does not wait for the network
+        k = pw_work(4)
+      end
     else
       bg_set(B_XLOAD, 0)
     end
@@ -3213,10 +3217,12 @@ fn web_tick win:i64
         ret
       end
     end
-    if bi_want() != 0
-      ret
-    end
     k = pw_work(12)
+    if k == 0
+      if bi_want() != 0
+        ret
+      end
+    end
     if bg(B_STATE) == BS_PAGE
       if bg(B_PLAIN) == 0
         k = br_backs()
