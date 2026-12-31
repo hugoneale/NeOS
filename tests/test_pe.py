@@ -3,7 +3,7 @@
 Programs written here byte by byte, one for every thing the reader reports; the real Windows programs this machine happens to have,
 against the `pefile` library; then thousands of damaged files, which must end in an answer, never in a fault or a long wait.
 Run: python3 tests/test_pe.py"""
-import glob, os, random, struct, subprocess, sys, tempfile, time
+import os, random, signal, struct, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PL = os.environ.get('PTYPE') or os.path.join(ROOT, '../P-Language')
 sys.path.insert(0, os.path.join(ROOT, 'tools')); sys.path.insert(0, os.path.join(ROOT, 'tests'))
@@ -135,21 +135,40 @@ for name, data, form in (('MS-DOS program', b'MZ' + b'\x90' * 200, 2), ('16-bit 
     s = Scan(data); check(not s.fault and s.FORM == form, 'a %s is told apart (form %d)' % (name, form))
 
 # --- real programs, against pefile
-real = sorted(set(os.environ.get('PE_FILES', '').split() + [f for pat in ('/usr/lib/python3*/site-packages/**/*.exe', '/usr/lib/python3/dist-packages/**/*.exe', '/usr/local/lib/python3*/site-packages/**/*.exe',
-              '/opt/**/distlib/*.exe', '/usr/share/**/*.exe', '/usr/lib/**/*.efi') for f in glob.glob(pat, recursive=True)]))[:60]
+# A machine can hold thousands (GitHub's do) and some keep pefile, which is Python, busy for many minutes. So: looking for them
+# and reading them have an end, small ones come first, and what was left out is said. Our own reader gets no such mercy: see `slow`.
+LOOK, READ, EACH = 20, 90, 10      # seconds: to look for programs, to read them all, and for pefile to read one
+class Late(BaseException): pass      # not an Exception: pefile catches those itself
+def late(*_): raise Late
+signal.signal(signal.SIGALRM, late)
+def programs():
+    """every program under the places that have some, until the time is up; PE_FILES names more"""
+    out = set(os.environ.get('PE_FILES', '').split()); end = time.time() + LOOK
+    for top, ends in (('/usr/lib', ('.exe', '.efi')), ('/usr/local/lib', ('.exe',)), ('/opt', ('.exe',)), ('/usr/share', ('.exe',))):
+        for d, _, fs in os.walk(top):
+            if time.time() > end: return out
+            out |= {os.path.join(d, f) for f in fs if f.endswith(ends)}
+    return out
+real = sorted((os.path.getsize(f), f) for f in programs() if os.path.isfile(f))
+real = [f for _, f in real]; real = real[::max(1, len(real) // 60)][:60]      # small to large, spread over all sizes
 try: import pefile
 except ImportError: pefile = None
 if not pefile: print('SKIP real programs: the pefile library is not installed (tools/setup.sh)')
 elif not real: print('SKIP real programs: none on this machine (name some in PE_FILES)')
 else:
-    bad = []; seen = set(); n = 0
+    bad = []; seen = set(); n = left = 0; slow = 0.0; end = time.time() + READ
     for f in real:
+        if time.time() > end: left += 1; continue
         d = open(f, 'rb').read()
         if d[:2] != b'MZ' or len(d) > 120 << 20 or hash(d) in seen: continue
         seen.add(hash(d))
+        t = time.time(); s = Scan(d); slow = max(slow, time.time() - t)
+        signal.alarm(EACH)
         try: pe = pefile.PE(data=d)
         except pefile.PEFormatError: continue
-        n += 1; s = Scan(d); imp = []
+        except Late: left += 1; continue
+        finally: signal.alarm(0)
+        n += 1; imp = []
         for e in getattr(pe, 'DIRECTORY_ENTRY_IMPORT', []) + getattr(pe, 'DIRECTORY_ENTRY_DELAY_IMPORT', []):
             imp.append((e.dll.decode('latin1'), [i.name.decode('latin1') if i.name else (i.ordinal or 0) for i in e.imports]))
         strs = {}
@@ -166,6 +185,8 @@ else:
             ok = ok and s.text(word, 1) == strs.get(key, '')[:80]
         if not ok: bad.append((f, {k: (got[k], want[k]) for k in want if got[k] != want[k]}, s.asks() ^ asks_of(imp)))
     check(not bad, '%d real Windows programs on this machine read the same as pefile reads them%s' % (n, ''.join('\n     %s %s %s' % b for b in bad[:5])))
+    print('     %d programs taken, %d left out because pefile took too long; our slowest answer took %.2f s' % (len(real), left, slow), flush=True)
+    check(slow < 10, 'no real program keeps our reader busy')
 
 # --- damaged files
 rng = random.Random(1); base = [build(64, imports=imp, delay=[('WININET.dll', ['InternetOpenUrlA'])], res={24: man, 16: version('A', 'B', 'C')}, tls=True, overlay=b'o' * 300, cert=b'c' * 64),
