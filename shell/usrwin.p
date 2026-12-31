@@ -280,13 +280,18 @@ fn uw_start w:i64 -> i64 !hw
       ri = call afs_resolve 1 rs
     end
     call ud_root_set pid ri
-    ; the right to play and record: it may link to the sound service
+    ; the right to play: it may link to the sound service
     sn = and m 32768
     if ne sn 0
       st64 rp 0 0x756f732f6e75722f
       st64 rp 1 0x646e
       rs = slice rp 0 10
       sg = call usrv_grant pid rs 10 MAY_LINK
+      ; the microphone is a right of its own (mi): without it the service refuses to record
+      mi = and m 1048576
+      if ne mi 0
+        sg = call usrv_grant pid rs 10 MAY_HEAR
+      end
     end
     call pset pid P_TERM 1
     g = call pget pid P_GEN

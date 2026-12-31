@@ -60,7 +60,8 @@ on both cards and finds every sample in the recording, bit for bit.
 ## Recording
 
 `kernel/audin.p` is the input side of both drivers, and the sound service hands what it hears to one program at a time
-(requests 10 to 12 of `svc/sound.p`): the card's rate, 16 bits, two channels or their mean on one. HDA: the first converter
+(requests 10 to 12 of `svc/sound.p`), and only to one that has the right `mi` as well as `sn` (Recorder is the only one). The kernel tells the
+service so with the news of the link; a game or a player that asks gets -13: the card's rate, 16 bits, two channels or their mean on one. HDA: the first converter
 with an input pin behind it, straight or through one selector, a microphone before a line input, on the first input stream.
 AC'97: the microphone through the PCM-in box, at 12 dB of gain. The service keeps six seconds for a program that is slow
 to fetch. `tests/test_pcm.py` feeds QEMU's microphone 440 Hz on the left and 660 Hz on the right from a file and a program in
