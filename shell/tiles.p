@@ -1280,6 +1280,11 @@ fn tile_plain g:i64 x:i64 y:i64 s:i64 col:i64
 endfn
 fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   dark = 0x3a0f1a
+  low = 0x25070f
+  if ss_get(S_DARK) != 0
+    dark = lc_tint(0x2b2826)
+    low = lc_tint(0x1d1b1a)
+  end
   id = tl_player()
   t = static TSAY
   o = id * 128
@@ -1293,7 +1298,7 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
     pos = t.u32[id * 32 + 1]
     all = t.u32[id * 32 + 2]
   end
-  tl_card(x, y, w, h, dark, 0x25070f)
+  tl_card(x, y, w, h, dark, low)
   if size == TL_S
     if on == 1
       tl_bars(x + w / 2 - 9, y + h / 2 - 12, 1, 0xffffff)
@@ -1321,7 +1326,7 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
     cw = w * 40 / 100
     tl_cover(x, y, cw, h, 60)
     rrect(x + cw - 18, y, 18, h, pk(0, dark, 256))
-    veil(x + cw - 18, y, 18, h, 0, 256 << 24 | 0x25070f)
+    veil(x + cw - 18, y, 18, h, 0, 256 << 24 | low)
     tx = x + cw - 4
     tw = w - cw - 10
   end
@@ -1959,7 +1964,7 @@ endfn
 fn tl_face cx:i64 cy:i64 r:i64
   ink = th_ink()
   if ss_get(S_DARK) != 0
-    rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0x241a1f, 256))
+    rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, lc_tint(0x211f1d), 256))
   else
     rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0xffffff, 256))
   end
@@ -2007,7 +2012,12 @@ fn tl_sec m:i64 -> i64
   ret clamp((now - t.u64[1]) / 1000, 0, 59)
 endfn
 fn tl_clk size:i64 x:i64 y:i64 w:i64 h:i64
-  tl_tinted(x, y, w, h, PU_ROSE)
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x3a3230)
+    tl_card(x, y, w, h, mix(c, 0xffffff, 14), c)
+  else
+    tl_tinted(x, y, w, h, PU_ROSE)
+  end
   r = h * 41 / 100
   if size == TL_L
     r = 118
