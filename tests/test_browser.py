@@ -7,7 +7,7 @@ certificate no root vouches for is refused and the window says so; the desktop g
 The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
 real authority signs for a server on this machine. No other image carries it.
 Run: tests/test_browser.py [part ...]   (five parts, two side by side, about 20 minutes; QEMU, openssl, numpy and Pillow needed)"""
-import gzip, http.server, json, os, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
+import gzip, http.server, json, os, re, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -79,6 +79,7 @@ def picture(rgb, size, kind):
 PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG'), '/get/file': picture(AMBER, (300, 200), 'PNG'),
         '/p/lime.webp': picture(LIME, (240, 200), 'WEBP'), '/p/back.webp': picture(AMBER, (40, 40), 'WEBP'),
         '/p/draw.svg': ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><rect width="12" height="10" fill="#%02x%02x%02x"/><circle cx="6" cy="5" r="3" fill="#%02x%02x%02x"/></svg>' % (VIOLET + GREEN)).encode()}
+PAGES['/film.html'] = '<!doctype html><body style="margin:0"><video autoplay muted loop width=640 height=360 src=colours.mp4></video>'
 import base64
 PAGES['/new.html'] = PAGES['/new.html'].replace('@GIF@', base64.b64encode(picture(TEAL, (60, 50), 'GIF')).decode())
 class H(http.server.BaseHTTPRequestHandler):
@@ -129,6 +130,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == '/closed': self.answer(200, 'a secret'); return
         if self.path == '/app.html': self.answer(200, APP, ('Set-Cookie', 'sid=s-1; Path=/; HttpOnly'), ('Set-Cookie', 'open=1; Path=/')); return
         if self.path == '/app.js': self.answer(200, APPJS); return
+        if self.path == '/colours.mp4':     # a film: the piece that is asked for
+            film = open('tests/data/av/colours.mp4', 'rb').read(); m = re.fullmatch(r'bytes=(\d+)-(\d+)', self.headers.get('Range') or 'bytes=0-9'); body = film[int(m[1]):int(m[2]) + 1]
+            self.send_response(206); self.send_header('Content-Range', 'bytes %s-%d/%d' % (m[1], int(m[1]) + len(body) - 1, len(film))); self.send_header('Content-Type', 'video/mp4')
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); return
         body = PAGES.get(self.path)
         if body is None:
             self.send_response(404); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
@@ -446,6 +451,13 @@ try:
         check(v.get('no') == 'TypeError', 'what another site answers stays closed to the page unless that site opens it')
         check(v.get('yes') == 'open to you' and [f[0] for f in far] == ['OPTIONS', 'PUT'] and far[1][2] == bytes([0, 13, 10, 255]) and far[1][1].get('x-key') == 'a b' and not far[1][1].get('Cookie'), 'a site that opens it is asked first, then gets what the script sends, byte for byte and without cookies (%s)' % ([v] + far))
         n = len(seen) + len(far); check('/app.html' in packed and '/app.js' in packed and len(conns) < n - 2, 'the page and its script came packed, and connections were used for more than one request (%d for %d)' % (len(conns), n))
+        # a film, three colours for two seconds each, over and over
+        check(go(q, SITE + '/film.html'), 'a page with a film is fetched'); came, end = [], time.time() + 240
+        while len(set(came)) < 3 and time.time() < end:
+            a = shot(q, 'browser-11e-film'); top = a.max(axis=2) > 200; low = np.sort(a, axis=2)[:, :, 1] < 40
+            for i, c in enumerate(('red', 'green', 'blue')):
+                if (top & low & (a.argmax(axis=2) == i)).sum() > 150000 and came[-1:] != [c]: came.append(c)
+        check(len(set(came)) == 3, 'it plays on the screen: %s' % ' '.join(came))
         # the rest of what this page does (its picture, going back, what it keeps) is in test_page.py, which takes seconds
     check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
     q.key('meta_l', 't'); time.sleep(3)

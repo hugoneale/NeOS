@@ -6,7 +6,8 @@ program begins 4 MiB above its code instead of 1 MiB, the code may fill that roo
 want of stack 4088 KiB below the start instead of 56 (system call 4096 makes the stack that long; before it only 64 KiB are there).
 The statics of the JavaScript engine (JROOM to JROOMZ, apps/js*.p) go behind all others, and the heading of the file names only the
 data in front of them: the kernel gives a program that much at its start. The rest is asked for with system call 4096
-(kernel/proc.p sys_room) by jx_room in prog/browser.p when the first page with scripts comes."""
+(kernel/proc.p sys_room) by jx_room in prog/browser.p when the first page with scripts comes. In the same way what the readers of
+films and sound need (MROOM to MROOMZ, media/*.p) is asked for by mm_room in apps/webav.p when the first one is to play."""
 import os, re, struct, subprocess, sys
 src, out, pl = sys.argv[1:4]
 pc = os.path.join(os.path.dirname(out), 'pcbig')
@@ -22,13 +23,15 @@ def run(cmd, data, to):
     open(to, 'wb').write(r.stdout)
 run(first, s, pc); os.chmod(pc, 0o755)
 # the statics of the engine: those of the files between the two marks
+size = lambda l: (int(l.split()[2], 0) + 15) & -16
 t = open(src).read()
 late = []
 for a, z in (('JROOM', 'JROOMZ'), ('MROOM', 'MROOMZ')):      # the engine for scripts; the readers of films and sound (apps/webav.p)
     i, j = t.index('static %s ' % a), t.index('static %s ' % z)
-    late += re.findall(r'^static \w+ .*\n', t[i:j], re.M) + ['static %s 16\n' % z]
-    t = t[:i] + re.sub(r'^static \w+ .*\n', '', t[i:j], flags=re.M) + t[j:].replace('static %s 16\n' % z, '', 1)
-size = lambda l: (int(l.split()[2], 0) + 15) & -16
+    # of the readers only what is large: their few words of state are asked about before there is anything to play
+    waits = lambda l: a == 'JROOM' or a in l or size(l) >= 65536
+    late += [l for l in re.findall(r'^static \w+ .*\n', t[i:j], re.M) if waits(l)] + ['static %s 16\n' % z]
+    t = t[:i] + re.sub(r'^static \w+ .*\n', lambda m: '' if waits(m[0]) else m[0], t[i:j], flags=re.M) + t[j:].replace('static %s 16\n' % z, '', 1)
 early = sum(size(l) for l in re.findall(r'^static .*\n', t, re.M))
 open(src, 'w').write(t + ''.join(late))
 run(os.path.abspath(pc), t + ''.join(late), out)

@@ -23,16 +23,15 @@ def serve(m, url, h, body):
     a, z = int(r[1]), min(int(r[2]), len(d) - 1); return 206, [('Content-Range', 'bytes %d-%d/%d' % (a, z, len(d)))], d[a:z + 1]
 p = Program('browser'); net = Net(p, serve); pix, slots = {}, []
 def new(w, d, room): slots.append(1); pix.clear(); return 1
-def box(w, d, room):
-    x, y = w[1] >> 16 & 65535, w[1] & 65535
-    for i in range(0, len(d) // 4, 37): pix[x + i % w[2], y + i // w[2]] = d[i * 4 + 2], d[i * 4 + 1], d[i * 4]
+def put(w, d, room):
+    for i in range(0, len(d) // 4, 37): pix[w[1] // 4 + i] = d[i * 4 + 2], d[i * 4 + 1], d[i * 4]
     return 1
 def gone(w, d, room): slots and slots.pop(); return 1
-p.calls.update(d_pix_new=new, d_pix_box=box, d_pix_free=gone)
+p.calls.update(d_pix_new=new, d_pix_put=put, d_pix_free=gone)
 def go(path, n=30): asked.clear(); p.key(ord('l'), 4); p.type('films.test' + path); p.key(13); p.tick(n)
 def colour():
-    """what most of the picture is"""
-    if not pix: return None
+    """what most of the picture is, when the window shows it"""
+    if not pix or not any(e[0] == 28 for e in p.draw()): return None
     l = [max(range(3), key=lambda i: v[i]) for v in pix.values() if max(v) > 120]; return 'red green blue'.split()[max(set(l), key=l.count)] if l else 'dark'
 WORDS = 'st 1 on kind ms vol mute loop size miss ask'.split() + [str(i) for i in range(11, 29)] + ['pos', 'seek']
 def now(k): return p.word('MMS', WORDS.index(k))
@@ -46,6 +45,7 @@ VIEW = '<!doctype html><body style="margin:0">'
 top = 120
 try:
     p.tick(12)
+    p.mouse = (80 << 32 | 300) + 1; PAGES['/under'] = VIEW + '<video src=colours.mp4></video><script>1</script>'; go('/under'); check(now('st') == 2, 'the pointer may rest where a film comes'); p.mouse = 0
     # a page without scripts
     PAGES['/film'] = VIEW + '<video controls src=colours.mp4></video><p>after'; go('/film')
     check(now('st') == 2 and now('ms') == 6000 and colour() == 'red' and now('on') == 0, 'the first picture of a film is on the page, and it waits (%s ms)' % now('ms'))

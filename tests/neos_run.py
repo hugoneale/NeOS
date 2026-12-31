@@ -8,7 +8,7 @@ the others get 0. What it shows nothing about is the kernel and the desktop them
 import ctypes, os, re, resource, signal, struct, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-PT_TRACEME, PT_SYSEMU, PT_GETREGS, PT_SETREGS, PT_SETOPTIONS = 0, 31, 12, 13, 0x4200
+PT_TRACEME, PT_SYSEMU, PT_GETREGS, PT_SETREGS, PT_SETOPTIONS, PT_STEP = 0, 31, 12, 13, 0x4200, 9
 REGS = 'r15 r14 r13 r12 rbp rbx r11 r10 r9 r8 rax rcx rdx rsi rdi orig_rax rip cs eflags rsp ss fs_base gs_base ds es fs gs'.split()
 libc = ctypes.CDLL(None, use_errno=True)
 libc.ptrace.argtypes = [ctypes.c_long, ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p]; libc.ptrace.restype = ctypes.c_long
@@ -24,11 +24,11 @@ class Program:
         d = bytearray(open(os.path.join(ROOT, 'build', 'prog', name + '.bin'), 'rb').read())
         magic, one, code, data, cb, db = struct.unpack_from('<4I2Q', d)
         assert magic == 0x5253554e
-        # the data the program has when it starts; more of it (system call 4096) is mapped too, and used only after it was asked for
+        # the data the program has when it starts; the rest of it is there only once it asked for it (system call 4096), as in NeOS
         self.prog, self.db, self.at = name, db, None
-        self.first, self.full = db + data, db + (256 << 20)
+        self.top = db + data + 4095 & -4096; self.have = set()
         head = struct.pack('<4sBBBB8xHHIQQQIHHHHHH', b'\x7fELF', 2, 1, 1, 0, 2, 62, 1, cb + 32, 64, 0, 0, 64, 56, 2, 0, 0, 0)
-        ph = struct.pack('<IIQQQQQQ', 1, 5, 4096, cb, cb, len(d), len(d), 4096) + struct.pack('<IIQQQQQQ', 1, 6, 0, db, db, 0, 256 << 20, 4096)
+        ph = struct.pack('<IIQQQQQQ', 1, 5, 4096, cb, cb, len(d), len(d), 4096) + struct.pack('<IIQQQQQQ', 1, 6, 0, db, db, 0, data, 4096)
         self.dir = tempfile.mkdtemp(); f = os.path.join(self.dir, name)
         open(f, 'wb').write((head + ph).ljust(4096, b'\0') + d); os.chmod(f, 0o755)
         self.w, self.h, self.ticks, self.t0 = w, h, 100, 0
@@ -70,10 +70,26 @@ class Program:
             elif nr == 9: self.list = self.get(a1, a2); self.draws += 1
             elif nr == 11: r = self.textw(a1, self.get(a2, a3))
             elif nr == 21: r = self.desk(a1, a2, a3)
-            elif nr == 4096: r = 0
+            elif nr == 4096: self.room(a1, a3)
             elif nr == 10:
                 if a3 == 1 or a2 == 1: self.slot = a1; return
             else: r = -38
+    def room(self, a, e):
+        """the pages from a to e that are not there yet: the program makes the system call for them itself, Linux's own (mmap)"""
+        old = list(self.regs); a = max(a & -4096, self.top); e = e + 4095 & -4096
+        here = old[REGS.index('rip')] - 2; was = self.get(here, 2); self.put(here, b'\x0f\x05')      # NeOS is asked with int 0x80, which on Linux knows no addresses this high
+        while a < e:
+            z = a
+            while z < e and z not in self.have: z += 4096
+            if z > a:
+                self.have.update(range(a, z, 4096))
+                for k, v in (('rip', here), ('rax', 9), ('orig_rax', -1), ('rdi', a), ('rsi', z - a), ('rdx', 3), ('r10', 0x32), ('r8', -1), ('r9', 0)): self.reg(k, v)
+                libc.ptrace(PT_SETREGS, self.pid, None, ctypes.addressof(self.regs))
+                for _ in range(2): libc.ptrace(PT_STEP, self.pid, None, None); os.waitpid(self.pid, 0)      # out of the call it stands in, and then its own
+                libc.ptrace(PT_GETREGS, self.pid, None, ctypes.addressof(self.regs)); assert self.reg('rax') == a, 'mmap: %#x' % self.reg('rax')
+            a = z + 4096
+        self.put(here, was)
+        for i, v in enumerate(old): self.regs[i] = v
     def why(self, sig):
         rip = self.reg('rip'); s = 'signal %d at %#x, stack %#x' % (sig, rip, self.reg('rsp'))
         f, bp = [], self.reg('rbp')

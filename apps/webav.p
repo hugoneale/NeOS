@@ -76,16 +76,17 @@ const MM_MOVED 46
 const MM_PTR 47
 ; the slot before, shown until the next drawing, + when
 const MM_HELD 48
+; the pieces of the file: MMB, two words each: which + 1, and how many bytes of it are here
+const MC_BLK 262144
+const MC_N 64
+static MMC 16777216
+static MROOMZ 16
+; what the player looks at before it has that memory stands behind it
 static MMS 1024
 static MMU 4096
 static MMH 8192
 static MMR 4096
-; the pieces of the file: MMB, two words each: which + 1, and how many bytes of it are here
-const MC_BLK 262144
-const MC_N 64
 static MMB 1024
-static MMC 16777216
-static MROOMZ 16
 
 fn mm k:i64 -> i64
   s = static MMS
@@ -1037,24 +1038,31 @@ fn mm_show
   mv_show(f, pw, ph, 1)
   src = static MVPIX
   row = static MMR
-  most = wmax(1008 / pw, 1)
-  y = 0
-  while y < ph
-    m = wmin(most, ph - y)
-    n = 0
-    for j 0 m
-      o = (y + j) * 640
-      for x 0 pw
-        row.u32[n] = src.u32[o + x]
-        n += 1
+  ; as many dots as a request holds at a time, over the ends of rows
+  all = pw * ph
+  p = 0
+  x = 0
+  o = 0
+  q = 0
+  while p < all
+    m = wmin(all - p, 1008)
+    for i 0 m
+      row.u32[i] = src.u32[o + x]
+      x += 1
+      if x >= pw
+        x = 0
+        o += 640
       end
     end
-    nb = n * 4
+    nb = m * 4
     s = slice row 0 nb
-    r = d_pix_box(sl, y, pw, s)
-    y += m
+    if d_pix_put(sl, p * 4, s) == 0
+      break
+    end
+    p += m
+    q += 1
     ; that takes a while on a slow machine: the sound must not run dry
-    if y & 63 == 0
+    if q & 31 == 0
       if mm(MM_ON) != 0
         if mm(MM_SND) != 0
           if mm(MM_OPENED) != 0
@@ -1706,6 +1714,7 @@ fn wd_media n:i64 x:i64 y:i64 wh:i64
         sy = (fh - h) / 2 * 100 / z
         fh = h
       end
+      pw_all()
       mm_put(z, x + (w - fw) / 2, y + (h - fh) / 2, (fw << 16) | fh, (sx << 32) | sy)
     else
       r = wi_find(n)
@@ -1857,7 +1866,8 @@ fn mm_put z:i64 x:i64 y:i64 wh:i64 sxy:i64
   x0 = wmax(x, lb(L_PX0))
   y0 = wmax(y, lb(L_PY0))
   x1 = wmin(x + w, lb(L_PX1))
-  y1 = wmin(y + h, lb(L_PY1))
+  y1 = wmin(wmin(y + h, lb(L_PY1)), wg(G_CLIP1))
+  y0 = wmax(y0, wg(G_CLIP0))
   if lb(L_CUT) != 0
     x0 = wmax(x0, lb(L_CX0))
     y0 = wmax(y0, lb(L_CY0))

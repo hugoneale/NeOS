@@ -3163,7 +3163,14 @@ fn br_pointed
       end
     end
   end
-  while n >= wg(G_NN0)
+  ; what the engine made itself (::before) stands for what it is in; G_NN0 is 0 while there is no page laid out
+  if wg(G_NN0) == 0
+    n = 0
+  end
+  while n > 0
+    if n < wg(G_NN0)
+      break
+    end
     n = nd(n, N_PAR)
   end
   if ws_moved(G_HOV, wg(G_HOV), n) != 0
