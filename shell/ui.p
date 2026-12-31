@@ -147,13 +147,24 @@ endfn
 
 ; setup and sign-in: shell/welcome.p
 
-; minimise and maximise are plain glyphs, close is a red disc (hit regions: wm_hit; the hover wash comes from ux.p)
-fn draw_winbtns fb:buf x:i64 y:i64 w:i64
+; minimise and maximise are plain glyphs, close is a disc, red in the window in front (on) and grey in the ones behind it
+; (hit regions: wm_hit; the hover wash comes from ux.p)
+fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   ink = call th_ink
   cx = add x w
   cx = sub cx 23
   cy = add y 22
-  call sty 0 0xb0596a 256
+  dc = 0xb0596a
+  if eq on 0
+    dc = call th_card
+    fade = 110
+    dark = call ss_get S_DARK
+    if ne dark 0
+      fade = 185
+    end
+    dc = call mix ink dc fade
+  end
+  call sty 0 dc 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
   for i 0 8
@@ -322,7 +333,7 @@ fn draw_window fb:buf id:i64
     hy = sub hy y
     if ult hx w
       if ult hy 100
-        call draw_winbtns fb x y w
+        call draw_winbtns fb x y w 1
         call pn_btns id x y w
       end
     end
@@ -334,7 +345,12 @@ fn draw_window fb:buf id:i64
     call icon gl tx tly 24 pu
     tx = add tx 30
     r = call t_btn tx ty k col
-    call draw_winbtns fb x y w
+    lead = call win_lead
+    fr = 0
+    if eq lead id
+      fr = 1
+    end
+    call draw_winbtns fb x y w fr
     call pn_btns id x y w
   end
   base = shl id 12
@@ -359,6 +375,11 @@ fn draw_window fb:buf id:i64
   hd = call apps_draw id x y w h a
   if eq hd 0
     call plain_app x y w a
+  end
+  if eq a A_CTL
+    ny = add y h
+    ny = add ny 12
+    call notes_under id x ny w
   end
   md = call wget id W_MODE
   sz = call wm_docked id
@@ -409,7 +430,8 @@ fn draw_windows fb:buf
 endfn
 
 ; ---------------------------------------------------------------- top bar (macOS-style)
-; the menu bar: the NeOS mark and five menus. Every entry is 32 px high.
+; the menu bar: the NeOS mark and five menus. What is in them: bar_open in shell/ctx.p. Here only the two lists that open in their place:
+; the messages (G_MENU 9) and the volume (10).
 static MX 64
 
 fn menu_name m:i64 -> i64
@@ -429,255 +451,6 @@ fn menu_name m:i64 -> i64
   ret k
 endfn
 
-; menu m (0 = the NeOS mark) entry i: the string that names it, or 0 past the end
-fn menu_item m:i64 i:i64 -> i64
-  k = 0
-  if eq m 0
-    if eq i 0
-      k = T_M_ABOUT
-    end
-    if eq i 1
-      k = T_APP4
-    end
-  end
-  if eq m 6
-    if eq i 0
-      k = T_M_LOCK
-    end
-    if eq i 1
-      k = T_M_RESTART
-    end
-    if eq i 2
-      k = T_M_SHUTDOWN
-    end
-    if eq i 3
-      k = T_M_SLEEP
-    end
-  end
-  if eq m 1
-    if eq i 0
-      k = T_M_OPENFILES
-    end
-    if eq i 1
-      k = T_M_NEWDOC
-    end
-    if eq i 2
-      k = T_M_NEWTERM
-    end
-    if eq i 3
-      k = T_M_CLOSE
-    end
-  end
-  if eq m 2
-    if eq i 0
-      k = T_M_SAVE
-    end
-    if eq i 1
-      k = T_M_FIND
-    end
-    if eq i 2
-      k = T_M_UNDO
-    end
-    if eq i 3
-      k = T_M_COPY
-    end
-    if eq i 4
-      k = T_M_PASTE
-    end
-  end
-  if eq m 3
-    if eq i 0
-      k = T_M_THEME
-    end
-    if eq i 1
-      k = T_M_STILL
-    end
-    if eq i 2
-      k = T_M_MOTION
-    end
-    if eq i 3
-      k = T_APP9
-    end
-  end
-  if eq m 4
-    if eq i 0
-      k = T_M_MIN
-    end
-    if eq i 1
-      k = T_M_MAX
-    end
-    if eq i 2
-      k = T_M_TILE
-    end
-    if eq i 3
-      k = T_M_NEXTSCR
-    end
-    if eq i 4
-      k = T_M_SENDSCR
-    end
-    if eq i 5
-      k = T_M_ONTOP
-    end
-    if eq i 6
-      k = T_M_DOCK
-    end
-    if eq i 7
-      k = T_M_SHAKE
-    end
-  end
-  if eq m 5
-    if eq i 0
-      k = T_APP0
-    end
-    if eq i 1
-      k = T_M_SEARCH
-    end
-  end
-  ret k
-endfn
-
-; 0 when entry i of menu m can be used now, else the string that says why not
-fn menu_why m:i64 i:i64 -> i64
-  f = call gget G_FOCUS
-  a = 99
-  if ne f 0
-    a = call wget f W_APP
-  end
-  w = 0
-  if eq m 1
-    if eq i 3
-      if eq f 0
-        w = T_W_NOWIN
-      end
-    end
-  end
-  if eq m 2
-    if lt i 2
-      if ne a 5
-        w = T_W_EDITOR
-      end
-    else
-      w = T_W_CLIP
-    end
-  end
-  if eq m 3
-    if eq i 0
-      t = call ss_get S_THEME
-      if eq t 2
-        w = T_W_MARBLE
-      end
-    end
-  end
-  if eq m 4
-    if ge i 4
-      if eq f 0
-        w = T_W_NOWIN
-      end
-    end
-    if eq i 6
-      if ne f 0
-        p = call pn_is a
-        if eq p 0
-          w = T_W_NOPANEL
-        end
-      end
-    end
-    if lt i 2
-      if eq f 0
-        w = T_W_NOWIN
-      end
-    end
-  end
-  ret w
-endfn
-
-; the picture in front of a menu entry (shell/icons.p), by the string that names it
-fn menu_icon_of k:i64 -> i64
-  g = 25
-  if eq k T_APP4
-    g = 4
-  end
-  if eq k T_M_LOCK
-    g = 21
-  end
-  if eq k T_M_RESTART
-    g = 51
-  end
-  if eq k T_M_SHUTDOWN
-    g = 18
-  end
-  if eq k T_M_SLEEP
-    g = 14
-  end
-  if eq k T_M_OPENFILES
-    g = 1
-  end
-  if eq k T_M_NEWDOC
-    g = 5
-  end
-  if eq k T_M_NEWTERM
-    g = 3
-  end
-  if eq k T_M_CLOSE
-    g = 54
-  end
-  if eq k T_M_SAVE
-    g = 55
-  end
-  if eq k T_M_FIND
-    g = 19
-  end
-  if eq k T_M_UNDO
-    g = 56
-  end
-  if eq k T_M_COPY
-    g = 57
-  end
-  if eq k T_M_PASTE
-    g = 75
-  end
-  if eq k T_M_THEME
-    g = 14
-  end
-  if eq k T_M_STILL
-    g = 28
-  end
-  if eq k T_M_MOTION
-    g = 17
-  end
-  if eq k T_APP9
-    g = 9
-  end
-  if eq k T_M_MIN
-    g = 58
-  end
-  if eq k T_M_MAX
-    g = 59
-  end
-  if eq k T_M_TILE
-    g = 22
-  end
-  if eq k T_M_NEXTSCR
-    g = 53
-  end
-  if eq k T_M_SENDSCR
-    g = 27
-  end
-  if eq k T_M_ONTOP
-    g = 40
-  end
-  if eq k T_M_DOCK
-    g = 76
-  end
-  if eq k T_APP0
-    g = 24
-  end
-  if eq k T_M_SEARCH
-    g = 19
-  end
-  ret g
-endfn
-
 fn draw_menu fb:buf
   om = call gget G_MENU
   if eq om 0
@@ -690,65 +463,6 @@ fn draw_menu fb:buf
   if eq om 10
     call desk_vol
     ret
-  end
-  m = sub om 1
-  surf = call ui_glass
-  ink = call th_ink
-  mut = call th_muted
-  mx = static MX
-  x = ld64 mx m
-  n = 0
-  for i 0 8
-    k = call menu_item m i
-    if ne k 0
-      n = add n 1
-    end
-  end
-  h = mul n 34
-  h = add h 16
-  y = add TOPH 4
-  call raise x y 260 h 12 4
-  call fx_rect x y 260 h 12
-  call fxset FX_STR 300
-  call material surf 244 18 3 12
-  call glass fb x y 260 h
-  call ux_hit UX_BLOCK x y 260 h
-  for i 0 n
-    k = call menu_item m i
-    iy = mul i 34
-    iy = add iy y
-    iy = add iy 8
-    why = call menu_why m i
-    col = ink
-    if ne why 0
-      col = mut
-    end
-    ; the entry under the pointer is lit
-    mh = call gget G_MX
-    mv = call gget G_MY
-    mh = sub mh x
-    mv = sub mv iy
-    rx = add x 6
-    if eq why 0
-      if ult mh 260
-        if ult mv 34
-          ca = call pk 8 ink 22
-          call rrect rx iy 248 34 ca
-        end
-      end
-    end
-    tx = add x 18
-    ty = add iy 8
-    g = call menu_icon_of k
-    call ic g tx ty 18 col
-    tx = add tx 30
-    r = call t_small tx ty k col
-    if eq why 0
-      id = add UX_ITEM i
-      call ux_hit id rx iy 248 34
-    else
-      call ux_off rx iy 248 34 why
-    end
   end
 endfn
 
@@ -1024,8 +738,10 @@ fn shell_draw fb:buf
       py0 = call sp_y
       bx = sub px0 60
       by = sub py0 60
-      bw = add SP_W 120
-      bh = add SP_H 140
+      bw = call sp_w
+      bh = call sp_h
+      bw = add bw 120
+      bh = add bh 140
       bx = call clamp bx 0 W
       by = call clamp by 0 H
       x1 = add bx bw
@@ -1052,8 +768,13 @@ fn shell_draw fb:buf
   end
   if eq st ST_DESK
     call draw_menu fb
+    om = call ov 0
+    if eq om OV_MENU
+      call menu_draw
+    end
   end
   call ux_draw fb
+  call cy_draw
   call apps_post fb
   call fl_over
   call cur_pick

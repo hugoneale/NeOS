@@ -51,6 +51,12 @@ case('Allow in the agent\'s own conversation does the same', press(asked, ALLOW)
 stopped = press(asked, BACK, SWITCH)
 case('the switch is written down, and with it off Allow runs nothing', stopped + [f'E 30 {STOP} 1'] + press(stopped, ALLOW)[len(stopped):] + [f'E 31 {REMOVE} 0', f'E 30 {APPROVED} 0'])
 case('switched on again, the question can be answered', press(stopped, SWITCH, ALLOW) + [f'E 30 {STOP} 2', f'E 31 {REMOVE} 1'])
+# the same question in the list behind the bell (shell/notes.p) and under Quick settings: 363 Allow, 364 Deny
+BELL, CTL, YES, NO = 320, 223, 363, 364
+case('the question is behind the bell, and looking at it runs nothing', press(asked, BELL) + ['T', 'R'] * 40 + [f'E 31 {REMOVE} 0', 'E 35 2 1'])
+case('Deny there runs nothing and ends the question', press(asked, BELL, NO) + [f'E 31 {REMOVE} 0', f'E 30 {REFUSED} 1', 'E 32 0 0', 'E 35 2 0'])
+case('Allow there runs the step once', press(asked, BELL, YES) + ['T', 'R'] * 40 + [f'E 31 {REMOVE} 1', f'E 30 {APPROVED} 1', 'E 32 0 0'])
+case('Allow under Quick settings does the same, and an agent that finishes with the Hive closed leaves a message', press(asked, CTL, YES) + ['T', 'R'] * 90 + [f'E 31 {REMOVE} 1', f'E 30 {APPROVED} 1', 'E 32 0 0', 'E 35 0 1'])
 # where the job button is when it can be pressed: pressed there once the switch is off, it is dimmed and does nothing
 x, y = where(press([], HIVE, GREMLIN), 60, 2)
 off = press([], HIVE, SWITCH, GREMLIN)

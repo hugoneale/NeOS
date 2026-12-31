@@ -199,6 +199,16 @@ fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(12 | ((k & 4095) << 32), x, y, (w << 16) | h, 0)
 endfn
 
+; an area files can be picked up from (1) or let go over (2, a whole list 6): app_drag and app_drop hear of it
+fn carry_area id:i64 x:i64 y:i64 w:i64 h:i64 what:i64
+  pl_put(24 | ((id | (what << 12)) << 32), x, y, (w << 16) | h, 0)
+endfn
+
+; what is carried: file ino and n - 1 more, picked with fop_pick
+fn carry_give win:i64 ino:i64 n:i64
+  d_carry(ino, n)
+endfn
+
 ; a control that cannot be used yet, with the desktop's own words for why
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   pl_put(13 | (why << 32), x, y, (w << 16) | h, 0)
@@ -678,4 +688,11 @@ endfn
 
 fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   ret d_fop_delete(kind, ino)
+endfn
+
+; the menu of the right button is shown by the desktop: hand over the list
+fn ctx_show win:i64
+  b = static CTB
+  s = slice b 0 392
+  d_ctx(s)
 endfn

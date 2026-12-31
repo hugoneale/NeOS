@@ -112,7 +112,7 @@ pref_get        ud_pref_get       -      i<8                => i
 toggle_pref     ud_pref_flip      st     i<8                -> v
 settings_open   settings_open     op     i<9                -> v
 pn_net          ud_pn_net         -                         => i
-# Jepa and kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
+# Jepa Kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
 rfx_get         rfx_get           -      i<6                => i
 # Personalise (apps/panels.p, pers_draw): one value of the look tried, a look by its number tried, and back. What is tried goes
 # back by itself unless the user keeps it (apps/look.p)
@@ -234,3 +234,9 @@ d_fl_undo       files_undo        fw     w                  -> v
 fop_note        fop_note          fr                        => i
 d_fop_zip       fop_zip           fw     w i<2049           -> i
 fop_picked      fop_picked        fr     i<8192 o           -> i
+# Quick settings: lock, or open the power menu, where the user still chooses (shell/desk.p)
+leave_ask       leave_ask         op     i<2                -> v
+# the menu of the right button (shell/ctx.p): the program's answer when it was asked what can be done where the user pressed
+d_ctx           ud_ctx            -      w s                -> v
+# files carried with the mouse (shell/carry.p): the program's answer when it was asked what is picked up
+d_carry         carry_give        fw     w n i              -> v

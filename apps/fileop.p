@@ -25,6 +25,7 @@ const FO_SAVEDB 15
 const FO_WHY 16     ; 1 no room or name taken, 2 the original changed or went away, 3 the drive could not be written
 const FO_TEND 17    ; real milliseconds when it ended
 const FO_PASS0 18   ; saves that had finished when the work here was done
+const FO_OLDN 19    ; the name of the one asked for (FOO), for the message afterwards
 const FO_NEWN 20
 const FO_LAND 21    ; motion clock when a file last arrived
 const FO_SHOWN 22
@@ -55,6 +56,7 @@ static FOS 65536    ; the inodes of the job, a folder before what is in it
 static FOD 65536    ; copy: the new inode of each
 static FOP 65536    ; the entry of the folder each is in
 static FON 64       ; the name the one asked for gets, when the caller gave one
+static FOO 64
 static FOT 160
 ; the files Files has picked for a job, two bytes each, and who picked them; FOM a byte for each file while a list is checked
 static FOQ 16384
@@ -357,6 +359,7 @@ fn fo_finish
   fo_say(k)
   fo_set(FO_LAND, mo_clock())
   fo_end(FOS_DONE)
+  msg_files(1)
 endfn
 
 ; what was moved returns to its folder under its old name
@@ -398,6 +401,7 @@ fn fo_fail why:i64
   end
   fo_say(k)
   fo_end(FOS_FAIL)
+  msg_files(0)
 endfn
 
 ; 1 when the job can still be stopped: not while a delete for good waits for the drive, there is nothing to take back then
@@ -745,6 +749,8 @@ fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
     nb[k] = name[k]
   end
   fo_set(FO_NEWN, n)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(src, ob))
   fo_set(FO_FROM, vget(src, V_PARENT))
   fo_set(FO_TO, dir)
   fo_set(FO_ROOTS, 1)
@@ -770,6 +776,8 @@ fn fop_move win:i64 kind:i64 ino:i64 dir:i64 name:buf -> i64
     nb[k] = name[k]
   end
   to = slice nb 0 n
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(ino, ob))
   bt = fu_new()
   fo_set(FO_BATCH, bt)
   fu_add(FU_MOVED, ino, from, bt)
@@ -798,6 +806,9 @@ fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   end
   fo_begin(win, kind)
   fo_set(FO_FROM, vget(ino, V_PARENT))
+  ; its name for the message afterwards, when it is gone
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(ino, ob))
   if kind == FOK_EMPTY
     fo_set(FO_FROM, ino)
     for c 2 VMAXINO
@@ -850,7 +861,16 @@ fn fop_zip win:i64 n:i64 -> i64
   ret 1
 endfn
 
-; the files to pack from place k on into s, two bytes each: how many there are in all, 0 when nothing was asked for. Asked for once
+; the n files window win picked were carried to another place (shell/carry.p): whoever is there may ask for them
+fn fop_offer win:i64 n:i64
+  w = static FOW
+  if w.u64[0] != win
+    ret
+  end
+  w.u64[1] = fo_sift(n)
+endfn
+
+; the files to pack or to drop from place k on into s, two bytes each: how many there are in all, 0 when nothing was asked for. Once only
 fn fop_picked k:i64 s:buf -> i64
   w = static FOW
   q = static FOQ
@@ -985,6 +1005,8 @@ fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
     end
   end
   fo_begin(win, kind)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(q.u16[0], ob))
   fo_set(FO_FROM, vget(q.u16[0], V_PARENT))
   fo_set(FO_TO, dir)
   if kind == FOK_BACK

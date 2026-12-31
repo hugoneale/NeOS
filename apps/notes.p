@@ -604,8 +604,9 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   paper = 0xfff8e6
   rule = 0xf0e2c2
   if ss_get(S_DARK) != 0
-    paper = 0x2a241b
-    rule = 0x3b3426
+    ; the same warm paper by lamplight: a little amber in the glass, not an olive sheet
+    paper = mix(th_field(), 0xb98a4a, 18)
+    rule = mix(th_field(), 0xb98a4a, 52)
   end
   rrect(px - 1, py - 1, pw + 2, ph + 2, pk(9, th_edge(), 256))
   rrect(px, py, pw, ph, pk(8, paper, 256))
@@ -645,4 +646,38 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if as_get(win, N_LEN) == 0
     dk(F_BODY, tx + 6, py + 14, AT_NOTE_HINT, mut)
   end
+endfn
+
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn nt_bar win:i64 m:i64
+  ctx_new()
+  if m == 1
+    ctx_hit(AT_CX_NEWNOTE, 28, 1, 0)
+    ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))
+  end
+  if m == 2
+    ctx_ctrl(AT_CX_COPY, 57, 99, ctx_if(as_get(win, N_LEN), T_W_NONOTE))
+    ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  end
+  ctx_show(win)
+endfn
+; the right button (apps/sdk.p, ctx_show): on a note in the list, which it opens, or on the paper
+fn nt_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    nt_bar(win, ctx_bar(hit))
+    ret
+  end
+  if hit >= 10
+    if hit < 100
+      nt_click(win, hit, 0)
+    end
+  end
+  no = ctx_if(as_get(win, N_LEN), T_W_NONOTE)
+  ctx_new()
+  ctx_ctrl(AT_CX_COPY, 57, 99, no)
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_sep()
+  ctx_hit(AT_CX_NEWNOTE, 28, 1, 0)
+  ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))
+  ctx_show(win)
 endfn

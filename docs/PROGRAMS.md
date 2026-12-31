@@ -4,7 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Eighteen windows run this way. Twelve are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Six are the system panels: Quick settings, Jepa and kernel, Personalise, System Resources & Tasks, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
+Eighteen windows run this way. Twelve are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Six are the system panels: Quick settings, Jepa Kernel, Personalise, System Monitor, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
 
 ## Writing one
 
@@ -51,8 +51,12 @@ settings, the look, the focus or the minute changed, or a file is to be opened),
 pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone), 8 the user wants to close the window: a program with
 unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
 desktop asks the program to show one part of itself, as when VEGA is asked for and the Hive is to open on the conversation with VEGA
-(`app_show`; a program without it hears nothing). A program with long work of its own does a slice of it in `app_work`, called before each
-wait, and answers 1 while there is more: then it does not wait. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+(`app_show`; a program without it hears nothing); 10 the right button (what was hit, -1 for the menu key, -2 to -4 for the File, Edit and View menus of the top bar): the program lists what can be done
+there (`app_right`) and hands the list over with `d_ctx`. It may name keys, its own controls and Paste, never a deed of the desktop, and the
+menu shows only as the answer to a right button of the user in the window in front (`ctx_take` in `shell/ctx.p`). A program without a list gets the menu of its
+window; 11 files are picked up from an area (its id) and 12 files were let go over one (its id, modifiers), see "Carrying files with the mouse"
+in [APPS.md](APPS.md). A program with long work of its own does a slice of it in `app_work`, called before each wait, and answers 1 while there is more:
+then it does not wait. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
 
 ## Large files (system call 22)
 
@@ -298,6 +302,9 @@ nothing else stops.
 | 190 | `fop_note()`, only reads | read files |
 | 191 | `d_fop_zip(i<2049)` | change files |
 | 192 | `fop_picked(i<8192, o)` | read files |
+| 193 | `leave_ask(i<2)` | open apps |
+| 194 | `d_ctx(s)` | none |
+| 195 | `d_carry(n, i)` | change files |
 
 ## The compiler inside NeOS
 
@@ -335,10 +342,10 @@ an "Open again" in its place, the desktop goes on, and the panel opened again sh
 
 | Panel | Program | Rights | What it can do, and no more |
 |---|---|---|---|
-| Quick settings | `prog/ctl.p` | `st`, `op` | set the switches and the slider it shows; open Settings at a page |
-| Jepa and kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
+| Quick settings | `prog/ctl.p` | `st`, `op`, `av` | set the switches and the sliders it shows; open Settings, the Hive and System Monitor; lock, or open the power menu; see what the agents do |
+| Jepa Kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
 | Personalise | `prog/pers.p` | `st`, `op` | set the accent and the look by its name |
-| System Resources & Tasks | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |
+| System Monitor | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |
 | Devices | `prog/dev.p` | `nx`, `op` | see and pair devices, say what a paired one may do, and write to it |
 | Hive | `prog/hive.p` | `ag`, `nx`, `op` | stop and free the agents, allow or refuse what one asks, and write in a conversation |
 

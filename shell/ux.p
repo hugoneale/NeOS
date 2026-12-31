@@ -25,7 +25,6 @@ const UX_DOCK 100
 const UX_AGENT 20
 const UX_CLOCK 26
 const UX_MENUT 30
-const UX_ITEM 40
 ; an app in the drawer: one for each number an app can have (APP_MAX), in the range above the dimmed controls
 const UX_PIN 2048
 const UX_OK 70
@@ -45,6 +44,7 @@ fn ux_clear
   s.u64[0] = 0
   h = static UXH
   h.u64[0] = 0
+  cy_clear()
 endfn
 
 ; what a button without a word is called, shown when it is pointed at: how many, then x y w h and the string (as for ux_off)

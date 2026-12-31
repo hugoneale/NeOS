@@ -426,7 +426,11 @@ endfn
 
 ; the round picture of agent i (-1: VEGA), 46 px, in a ring of its colour
 fn hive_face i:i64 x:i64 y:i64 hu:i64
-  rrect(x, y, 46, 46, pk(23, 0xffffff, 256))
+  c = 0xffffff
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x44343c)
+  end
+  rrect(x, y, 46, 46, pk(23, c, 256))
   rrect(x + 2, y + 2, 42, 42, pk(21, hue_deep(hu), 50))
   if i < 0
     icon(app_glyph(A_VEGA), x + 10, y + 10, 26, PU_VIOLET)
@@ -577,6 +581,10 @@ endfn
 
 ; the question that waits, in plain words, with Allow and Deny. Returns its height
 fn hive_question x:i64 y:i64 w:i64 -> i64
+  ret hive_ask(x, y, w, (6 << 16) | 5)
+endfn
+; the same with the ids of its two buttons, no << 16 | yes: the bell's list asks it too (shell/notes.p)
+fn hive_ask x:i64 y:i64 w:i64 ids:i64 -> i64
   ink = th_ink()
   ag = agx_pending() - 2
   rrect(x, y + 2, w, 132, pk(14, 0x8c3c46, 40))
@@ -603,9 +611,9 @@ fn hive_question x:i64 y:i64 w:i64 -> i64
   pb_at(F_SMALL, x + 72, y + 38, fit(w - 86, ink))
   dk(F_TINY, x + 72, y + 60, AT_HV_WAITS, th_muted())
   half = (w - 40) / 2
-  btn(6, x + 14, y + 84, half, AT_AG_DENY)
+  btn(ids >> 16, x + 14, y + 84, half, AT_AG_DENY)
   hot_set(1)
-  btn(5, x + 26 + half, y + 84, half, AT_AG_ALLOW)
+  btn(ids & 65535, x + 26 + half, y + 84, half, AT_AG_ALLOW)
   ret 144
 endfn
 
@@ -1406,7 +1414,7 @@ fn res_click win:i64 id:i64
   end
 endfn
 
-; ---------------------------------------------------------------- Jepa and kernel
+; ---------------------------------------------------------------- Jepa Kernel
 fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
@@ -1693,95 +1701,157 @@ fn pers_click win:i64 id:i64 x:i64
 endfn
 
 ; ---------------------------------------------------------------- Quick settings
+; From the top: the network and the agents in words, the two sliders, four switches, how the computer is doing, and the ways out.
+; CTL_H is how tall it all is with its title: docked, the panel ends there and the messages stand below it (shell/notes.p)
+const CTL_H 458
+
+; one of the two cards on top: icon on a disc in its purpose colour, name, state. The whole card opens its page
+fn ctl_card id:i64 x:i64 y:i64 w:i64 look:i64
+  hu = look >> 8
+  lifted(x, y, w, 64, 12)
+  rrect(x + 12, y + 12, 40, 40, pk(20, hue_pale(hu), 256))
+  ic(look & 255, x + 22, y + 22, 20, hue_deep(hu))
+  hit(id, x, y, w, 64)
+  cur_area(x, y, w, 64, CU_HAND)
+endfn
+
 fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   bx = x + 20
   bw = w - 40
-  yy = y + pn_lead(win) + 14
-  tw = (bw - 24) / 3
-  for i 0 6
-    on = 0
-    icon = 12
-    hu = PU_AMBER
-    if i == 0
-      on = ss_get(S_NIGHT)
-      icon = 14
-    end
-    if i == 1
-      on = ss_get(S_REDUCE)
-      icon = 17
-      hu = PU_BLUE
-    end
-    if i == 2
-      on = ss_get(S_CONTRAST)
-      icon = 26
-      hu = PU_GREEN
-    end
-    if i == 3
-      on = 1 - ss_get(S_DARK)
-    end
-    if i == 4
-      on = 1 - imin(pref_get(P_NOLAVA), 1)
-      icon = 28
-      hu = PU_ROSE
-    end
-    if i == 5
-      on = ss_get(S_CLOCK24)
-      icon = 24
-      hu = PU_VIOLET
-    end
-    px = bx + (i % 3) * (tw + 12)
-    py = yy + (i / 3) * 82
-    if on != 0
-      pn_card(px, py, tw, 72, hu)
-      rrect(px + tw - 22, py + 12, 8, 8, pk(4, hue_deep(hu), 256))
+  yy = y + pn_lead(win) + 8
+  tw = (bw - 12) / 2
+  ctl_card(30, bx, yy, tw, 10 | (PU_BLUE << 8))
+  dk(F_BODY, bx + 64, yy + 12, AT_PN_Q0, ink)
+  pb_new()
+  pb_k(AT_PN_N0 + pn_net())
+  ; it stands alone here, so it begins with a capital
+  pbb = static PNB
+  pbb[0] = pbb[0] & 0xdf
+  r = pb_at(F_TINY, bx + 64, yy + 36, fit(tw - 72, mut))
+  x2 = bx + tw + 12
+  ctl_card(31, x2, yy, tw, 43 | (PU_VIOLET << 8))
+  dk(F_BODY, x2 + 64, yy + 12, AT_PN_AGENTS, ink)
+  pb_new()
+  if agx_have() == 0
+    pb_k(AT_HV_ABSENT)
+  else
+    if agx_pending() != 0
+      pb_k(AT_AG_ASKING)
     else
-      lifted(px, py, tw, 72, 12)
-    end
-    ic(icon, px + 12, py + 12, 20, hue_deep(hu))
-    r = t_small(px + 12, py + 44, T_C0 + i, ink)
-    hit(10 + i, px, py, tw, 72)
-    if i == 3
-      if ss_get(S_THEME) == 2
-        ux_off(px, py, tw, 72, T_W_MARBLE)
+      if hive_held() == agx_count()
+        pb_k(AT_HV_STOPPED)
+      else
+        busy = hive_busy()
+        if busy != 0
+          pb_n(busy)
+          pb_k(AT_HV_S_BUSY)
+        else
+          pb_k(AT_HV_RESTING)
+        end
       end
     end
   end
-  yy += 180
-  ic(12, bx, yy + 2, 22, ink)
-  ; where the slider lies, for the click: as a program the panel does not know where on the screen its window is
-  as_set(win, 100, bx + 40)
-  as_set(win, 101, bw - 90)
-  slider(20, bx + 40, yy, bw - 90, ss_get(S_BRIGHT))
-  dnum(F_SMALL, bx + bw - 34, yy + 2, ss_get(S_BRIGHT), mut)
-  yy += 48
-  ; the ways out to the rest: one line each
+  r = pb_at(F_TINY, x2 + 64, yy + 36, fit(tw - 72, mut))
+  yy += 76
+  ; the two sliders. Where they lie, for the click: as a program the panel does not know where on the screen its window is
+  lifted(bx, yy, bw, 96, 12)
+  as_set(win, 100, bx + 50)
+  as_set(win, 101, bw - 110)
+  ic(11, bx + 14, yy + 15, 22, ink)
+  slider(21, bx + 50, yy + 13, bw - 110, ss_get(S_VOL))
+  dnum(F_SMALL, bx + bw - 42, yy + 15, ss_get(S_VOL), mut)
+  if sys_get(SYS_SND) == 0
+    ux_off(bx + 8, yy + 6, bw - 16, 36, T_W_AUDIO)
+  end
+  ic(12, bx + 14, yy + 59, 22, ink)
+  slider(20, bx + 50, yy + 57, bw - 110, ss_get(S_BRIGHT))
+  dnum(F_SMALL, bx + bw - 42, yy + 59, ss_get(S_BRIGHT), mut)
+  yy += 108
+  ; four switches
+  tw = (bw - 36) / 4
   for i 0 4
-    py = yy + i * 50
-    lifted(bx, py, bw, 42, 10)
-    icon = 10
-    hu = PU_BLUE
+    on = ss_get(S_DARK)
+    icon = 14
+    hu = PU_VIOLET
+    id = 13
     if i == 1
-      icon = 46
+      on = ss_get(S_NIGHT)
+      icon = 12
+      hu = PU_AMBER
+      id = 10
     end
     if i == 2
-      icon = 47
-      hu = PU_ROSE
+      on = ss_get(S_REDUCE)
+      icon = 17
+      hu = PU_BLUE
+      id = 11
     end
     if i == 3
-      icon = 4
+      on = ss_get(S_CONTRAST)
+      icon = 26
       hu = PU_GREEN
+      id = 12
     end
-    ic(icon, bx + 14, py + 11, 20, hue_deep(hu))
-    dk(F_SMALL, bx + 48, py + 12, AT_PN_Q0 + i, ink)
+    px = bx + i * (tw + 12)
+    if on != 0
+      pn_card(px, yy, tw, 68, hu)
+      rrect(px + tw - 18, yy + 10, 8, 8, pk(4, hue_deep(hu), 256))
+    else
+      lifted(px, yy, tw, 68, 12)
+    end
+    ic(icon, px + tw / 2 - 11, yy + 11, 22, hue_deep(hu))
+    dkc(F_TINY, px, tw, yy + 42, AT_PN_DARK + i, ink)
+    hit(id, px, yy, tw, 68)
     if i == 0
-      net = pn_net()
-      dkr(F_TINY, bx + bw - 14, py + 13, AT_PN_N0 + net, mut)
+      if ss_get(S_THEME) == 2
+        ux_off(px, yy, tw, 68, T_W_MARBLE)
+      end
     end
-    hit(30 + i, bx, py, bw, 42)
-    cur_area(bx, py, bw, 42, CU_HAND)
   end
+  yy += 80
+  ; how the computer is doing: a word, the two numbers it comes from, and the last minute of the processor. Opens System Monitor
+  lifted(bx, yy, bw, 60, 12)
+  cpu = clamp(sys_get(SYS_LOAD), 0, 100)
+  ram = sys_get(SYS_RAM)
+  rp = 0
+  if ram > 0
+    rp = sys_get(SYS_RAMUSED) * 100 / ram
+  end
+  k = AT_PN_WELL
+  hu = PU_GREEN
+  if imax(cpu, rp) >= 90
+    k = AT_PN_HARD
+    hu = PU_AMBER
+  end
+  if sys_get(SYS_OK) == 0
+    k = AT_PN_THIS
+  end
+  ic(44, bx + 14, yy + 19, 22, hue_deep(hu))
+  dk(F_BODY, bx + 50, yy + 9, k, ink)
+  pb_new()
+  if sys_get(SYS_OK) == 0
+    pb_k(AT_PN_NOMEASURE)
+  else
+    pb_k(AT_PN_PCPU)
+    pb_n(cpu)
+    pb_k(AT_PN_PMEM)
+    pb_n(rp)
+    pb_c(32)
+    pb_c(37)
+  end
+  r = pb_at(F_TINY, bx + 50, yy + 33, fit(bw - 170, mut))
+  if sys_get(SYS_OK) != 0
+    pn_line(bx + bw - 108, yy + 14, (94 << 16) | 32, 0, hue_deep(hu))
+  end
+  hit(34, bx, yy, bw, 60)
+  cur_area(bx, yy, bw, 60, CU_HAND)
+  yy += 72
+  tw = (bw - 24) / 3
+  btni(33, bx, yy, tw, 4 << 16 | AT_PN_QSET)
+  btni(35, bx + tw + 12, yy, tw, 21 << 16 | AT_PN_QLOCK)
+  btni(36, bx + 2 * (tw + 12), yy, tw, 18 << 16 | AT_PN_QPOW)
 endfn
 
 fn ctl_click win:i64 id:i64 x:i64
@@ -1800,27 +1870,30 @@ fn ctl_click win:i64 id:i64 x:i64
     ss_put(S_AUTO, 0)
     set_flip(S_DARK)
   end
-  if a == 4
-    toggle_pref(P_NOLAVA)
-  end
-  if a == 5
-    set_flip(S_CLOCK24)
-  end
   if id == 20
     v = slider_val(as_get(win, 100), as_get(win, 101), x)
     ss_put(S_BRIGHT, imax(v, 20))
+  end
+  if id == 21
+    ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end
   if id == 30
     settings_open(2)
   end
   if id == 31
-    launch(A_DEV)
-  end
-  if id == 32
-    launch(A_PERS)
+    launch(A_HIVE)
   end
   if id == 33
     launch(A_SET)
+  end
+  if id == 34
+    launch(A_RES)
+  end
+  if id == 35
+    leave_ask(0)
+  end
+  if id == 36
+    leave_ask(1)
   end
 endfn
 

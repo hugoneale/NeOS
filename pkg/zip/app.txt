@@ -4,6 +4,7 @@ id 37
 name Zip
 size 780 580
 icon 71 amber
+group system
 prefix zip
 rights fr,fw,op
 folder /home/neo

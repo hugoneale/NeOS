@@ -147,7 +147,7 @@ def sweep_path(px, py):
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
 I3D_SIZES = [20, 24, 28, 34, 40, 64]
 I3D_GLYPHS = 80
-I3D_LARGE = {2}
+I3D_LARGE = {1, 2, 8, 71}     # folders, pictures and texts as tiles in Files
 def icons3d():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d')
@@ -203,6 +203,12 @@ def main(out_bin, out_p):
         tbl = b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
         pack += tbl + bmps
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
+    import lineicons                                     # the line icons, laid out like letters: a font for each size
+    for px in lineicons.SIZES:
+        recs, bmps = lineicons.font(px)
+        align(); base = len(pack)
+        pack += b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs) + bmps
+        consts.append(('F_IC%d' % px, base))
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
               ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
               ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22))]
@@ -216,6 +222,12 @@ def main(out_bin, out_p):
         for m, mood in enumerate(['sleep', 'idle', 'working']):
             strip = Image.open(os.path.join(ROOT, 'assets/src/agents/%s-%s.png' % (key, mood))).convert('RGBA')
             images.append(('I_AG%d' % (i * 3 + m), strip))
+    # the themes on the Look page of Settings (tools/gen_lookpics.py), one behind the other in the order of the page, corners cut round
+    from PIL import ImageDraw
+    for i, key in enumerate(['lava', 'marble', 'soda']):
+        im = Image.open(os.path.join(ROOT, 'assets/src/look-%s.png' % key)).convert('RGBA')
+        m = Image.new('L', (im.width * 4, im.height * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), 40, fill=255)
+        im.putalpha(m.resize(im.size, Image.LANCZOS)); images.append(('I_LOOK%d' % i, im))
     for name, img in images:
         align(); base = len(pack); pack += premul(img)
         consts += [(name, base), (name + '_W', img.width), (name + '_H', img.height)]

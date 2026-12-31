@@ -100,7 +100,10 @@ ok(7, 'there is no bridge to cloud models in the image: nothing of that name exi
 low = users(r'\bag_approve\b', skip=('ai/agent.p',))
 ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
 high = users(r'\bagx_approve\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
-ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p'} and high)
+ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notes.p'} and high)
+note = src('shell/notes.p')
+ok(6, 'in the list behind the bell only a press on one of the two buttons answers (notes_click)',
+   note.count('agx_approve(') == 2 == note[note.index('fn notes_click'):].split('endfn')[0].count('agx_approve('))
 rx = users(r'\brx_get\b')
 ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manager (%s)' % ', '.join(rx), rx == ['apps/tasks.p', 'shell/agentui.p'])
 brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]

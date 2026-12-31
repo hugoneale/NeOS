@@ -2932,3 +2932,27 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   hit(1, bx, by, bw, bh)
   cur_area(bx, by, bw, bh, CU_TEXT)
 endfn
+
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn term_bar win:i64 m:i64
+  ctx_new()
+  if m == 2
+    ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  end
+  if m == 3
+    ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
+  end
+  ctx_show(win)
+endfn
+; the right button (apps/sdk.p, ctx_show)
+fn term_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    term_bar(win, ctx_bar(hit))
+    ret
+  end
+  ctx_new()
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_sep()
+  ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
+  ctx_show(win)
+endfn

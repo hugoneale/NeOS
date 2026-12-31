@@ -9,6 +9,12 @@ endfn
 fn app_tick win:i64
 endfn
 
+; files are picked up from its area id: it picks them and answers with carry_give; and files were let go over its area id
+fn app_drag win:i64 id:i64
+endfn
+fn app_drop win:i64 id:i64 mods:i64
+endfn
+
 ; called before each wait: a slice of long work, about 60 ms at most, and 1 when there is more of it. Then the program does not wait: it
 ; handles what has come, draws and is called again
 fn app_work win:i64 -> i64
@@ -21,6 +27,12 @@ endfn
 
 ; the desktop wants part a of the program shown (Settings: one of its pages)
 fn app_show win:i64 a:i64
+endfn
+
+; the right button on control hit (-1: the menu key). Without a list of its own the window's menu shows
+fn app_right win:i64 hit:i64
+  call ctx_new
+  call ctx_show win
 endfn
 
 ; 1 when the window may close; 0 when the program keeps it open and says why in its window
@@ -88,6 +100,15 @@ fn main -> i64 !os
       end
       if eq k 9
         call app_show win a
+      end
+      if eq k 10
+        call app_right win a
+      end
+      if eq k 11
+        call app_drag win a
+      end
+      if eq k 12
+        call app_drop win a c
       end
       if eq k 8
         m = call app_may_close win
