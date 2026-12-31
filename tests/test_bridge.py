@@ -132,5 +132,8 @@ o = run('k1 ' + KEY[1], 'k3 ' + KEY[3], 'm3 gemini-x', 's3', 'p0', 'M3', 'M1', '
 ok('the file for the sealed drive brings the choice, the keys and the model names back', (o[9], o[10]) == (1088, 1) and o.get(17) == [b'gemini-x', b'claude-opus-5-6'] and KEY[3].encode() in o[REQ] and b'gemini-x:' in o[REQ])
 o = run('k1 ' + KEY[1], 's1', 'p1', 'h')
 ok('a file that is not one leaves the bridge off', o[10] == 0 and o[ON] == 0)
+# the way to the service: an answer that arrives in the very moment a wait ends, together with the server's close, is not lost
+r = subprocess.run(['build/https-talk-test']).returncode
+ok('an answer that arrives with the close as a wait ends is read; a close without an answer ends the wait (%d)' % r, r == 0)
 print('all bridge tests passed' if not fails else '%d failed' % fails)
 sys.exit(1 if fails else 0)
