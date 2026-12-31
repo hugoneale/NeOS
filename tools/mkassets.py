@@ -17,12 +17,12 @@ OUT_W = {'300': 'Light', '400': 'Regular', '500': 'Medium', '600': 'SemiBold'}
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-%s.ttf'
 # code points above ASCII, packed into single bytes 128.. (gentexts.py uses the same table)
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
-# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark, the sign-in clock and the start-up
+# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark and the start-up
 FONTS = [  # name, file, px
     ('F_BODY', INTER % 'Regular', 16), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'Medium', 20),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
-    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', OUTFIT % '300', 150), ('F_CLOCKX', OUTFIT % '300', 250), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
+    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]
 # px added above the baseline, so Inter's letters sit in the middle of the lines the screens were laid out for
@@ -49,6 +49,7 @@ def font_blob(path, px):
         w, h = mask.size
         data = bytes(mask) if w and h else b''
         adv = int(round(g.getlength(ch) * 4))
+        if px >= 120: adv -= px * 4 // 20   # the time at that size: set tighter, by a twentieth
         recs.append((len(bmps), w, h, ox, oy - g.getmetrics()[0], adv))   # oy - asc: top of bitmap relative to the baseline
         bmps += data
     return recs, bmps, asc, desc
@@ -275,6 +276,11 @@ def main(out_bin, out_p):
     for x, y in sw:
         pack += struct.pack('<hh', int(round(x * 4)), int(round(y * 4)))
     consts += [('P_SWEEP', base), ('P_SWEEP_N', len(sw))]
+    # the words Start searches by meaning with, and those an action is made of (shell/smart.p)
+    align()
+    import gensmart
+    base = len(pack); sb = gensmart.blob(); pack += sb
+    consts += [('P_SMART', base), ('P_SMART_N', len(sb))] + gensmart.consts()
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

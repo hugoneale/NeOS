@@ -21,7 +21,7 @@ jobs:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_pads.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
           - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_pe.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && tools/build_sim.sh > /dev/null && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_apps.py && python3 tests/test_settings.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_lineicons.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_everyday.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           # what was one group ran past the hour once the desktop had 22 apps of its own: the walks through every screen are two groups
-          - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py"}
+          - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_smart.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_tiles.py"}
           - {name: controls, run: "tools/build_sim.sh > /dev/null && python3 tests/test_controls.py && python3 tests/test_contrast.py"}
           - {name: windows, run: "python3 tests/test_windows.py && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
           - {name: desktop, run: "python3 tests/test_os_agents.py && python3 tests/test_alive_os.py --built && python3 tests/test_sounds.py"}
@@ -58,7 +58,7 @@ jobs:
           - {name: devices, run: "python3 tests/test_devices.py"}
           - {name: sharing, run: "python3 tests/test_sharing.py two"}
           - {name: sharing-peer, run: "python3 tests/test_sharing.py peer full"}
-          - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py && python3 tests/test_slowdrive.py --built"}
+          - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py && python3 tests/test_os_smart.py && python3 tests/test_slowdrive.py --built"}
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_soda.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
           - {name: rules, run: "python3 tests/test_rules.py"}

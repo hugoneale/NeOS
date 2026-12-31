@@ -53,9 +53,9 @@ COPIED = F + right(*ROW) + key(27) + key(99, 4)
 DESK = right(1500, 700)
 CASES = [
     # the desktop, the bars and what is in them
-    ('desktop: Files', DESK, 7, 0, E(6, 2, 1)),
-    ('desktop: a new desktop', DESK, 7, 4, E(22, 1, 5)),
-    ('desktop: Settings', DESK, 7, 5, E(6, 2, 1)),
+    ('desktop: Files', DESK, 9, 0, E(6, 2, 1)),
+    ('desktop: a new desktop', DESK, 9, 4, E(22, 1, 5)),
+    ('desktop: Settings', DESK, 9, 7, E(6, 2, 1)),
     ('a bar where it is empty: show the desktop', F + right(620, 34), 5, 1, E(7, 2, 1)),
     ('dock: open an app that is closed', right(985, 1040), 1, 0, E(6, 2, 1)),
     ('dock: minimise an open app', F + right(985, 1040), 3, 1, E(6, 2, 1) + E(7, 2, 1)),
@@ -103,12 +103,12 @@ CASES = [
     ('a press on the title closes its menu', F + left(171), 11, None, left(171) + shows(0)),
     ('Window: tick for Always on top', F + left(348), 9, 3, ()),
     # keys
-    ('Escape closes it', DESK, 7, None, key(27) + shows(0)),
-    ('a press beside it closes it', DESK, 7, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
-    ('Down and Enter choose', DESK, 7, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
-    ('Up starts at the end', DESK, 7, None, key(202) + E(21, 2, 6)),
+    ('Escape closes it', DESK, 9, None, key(27) + shows(0)),
+    ('a press beside it closes it', DESK, 9, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
+    ('Down and Enter choose', DESK, 9, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
+    ('Up starts at the end', DESK, 9, None, key(202) + E(21, 2, 8)),
     ('the menu key', F + key(216), 7, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
-    ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(216), 7, None, ()),
+    ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(216), 9, None, ()),
 ]
 if __name__ == '__main__':
     with ThreadPoolExecutor(4) as ex:

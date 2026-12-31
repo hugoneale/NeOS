@@ -574,7 +574,6 @@ fn wm_open app:i64 -> i64
   end
   ; what is opened is noticed, when the user has asked for that (apps/habits.p)
   call hb_seen app
-  call dr_used app
   call tr_step 0 app 0
   n = 0
   for i 1 WMAXW

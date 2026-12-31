@@ -12,9 +12,9 @@ const UX_SCR 260
 const UX_KEEP 270
 const UX_PANELB 274
 const UX_DTAB 280
-; which tab of the app drawer shows
+; which group of apps All apps shows
 const G_DTAB 50
-; which page of the drawer's grid of apps shows
+; which page of All apps shows
 const G_DPAGE 54
 const BARX 19
 const UX_BACK 271
@@ -50,7 +50,21 @@ fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
 endfn
 
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
+; the bottom bar as it was last drawn, Start included, which is the same sheet grown tall: 0 x 1 y 2 w 3 h, 4 how wide it is while
+; Start is closed, 5 1 while the bar is drawn on Start's light sheet, 6 1 while the apps beside the search line are covered by it
+static DKBAR 64
+fn dkg k:i64 -> i64
+  g = static DKBAR
+  ret g.u64[k]
+endfn
+fn dkg_set k:i64 v:i64
+  g = static DKBAR
+  g.u64[k] = v
+endfn
 fn bar_ink -> i64
+  if dkg(5) != 0
+    ret th_ink()
+  end
   if th_soda() != 0
     if lk(LK_BAR) < 0
       if ss_get(S_CONTRAST) == 0
@@ -640,6 +654,9 @@ fn dock_app a:i64 k:i64 x:i64 y:i64
   t = static DCKX
   t.u64[1 + t.u64[0]] = (a << 32) | x
   t.u64[0] = t.u64[0] + 1
+  if dkg(6) != 0
+    ret
+  end
   ink = bar_ink()
   id = wm_find(a)
   front = 0
@@ -698,8 +715,37 @@ fn desk_bottom
   if n != 0
     wid += 16 + n * DCKP
   end
+  dkg_set(4, wid)
+  ; Start is this bar grown tall (find.p): both sides move out, the search line takes the room, and the sheet rises from here
+  g = mo_px(mo.st_g)
   x = (W - wid) / 2
-  desk_bar(x, y, wid, DCKH)
+  if g > 0
+    w = wid + (imax(st_wide(), wid) - wid) * g / 256
+    bw += w - wid
+    wid = w
+    x = (W - wid) / 2
+    dkg_set(5, 1)
+    ; Start's sheet is light or dark as the look is, whatever the background behind the bar is
+    ink = bar_ink()
+    st_sheet(x, y + DCKH, wid, g)
+  else
+    dkg_set(0, x)
+    dkg_set(1, y)
+    dkg_set(2, wid)
+    dkg_set(3, DCKH)
+    desk_bar(x, y, wid, DCKH)
+  end
+  ; while something is typed the search line reaches over the apps beside it
+  f = mo_px(mo.st_f)
+  sx = x + 60
+  sw = bw + (wid - 74 - bw) * f / 256
+  if f > 240
+    dkg_set(6, 1)
+  end
+  nh = 0 - 1
+  if gget(G_START) * gget(G_QLEN) != 0
+    nh = 0
+  end
   t = static DCKX
   t.u64[0] = 0
   ; every app: nine squares
@@ -710,7 +756,13 @@ fn desk_bottom
     rrect(x + 20 + i % 3 * 9, y + 18 + i / 3 * 9, 6, 6, pk(3, ink, 250))
   end
   ux_hit(UX_START, x + 10, y + 9, 44, 42)
-  dock_search(x + 60, y + 9, bw)
+  if f == 0
+    dock_search(sx, y + 9, sw)
+  end
+  ; nothing that is covered, or about to be, takes a press
+  if nh == 0
+    nh = ux_mark()
+  end
   x += 60 + bw + 14
   dock_rule(x, y)
   x += 15
@@ -729,25 +781,74 @@ fn desk_bottom
     end
   end
   ; Task View: two sheets, one behind the other
-  x += 1
-  dock_rule(x, y)
-  x += 9
-  if ov(0) == OV_TASK
-    rrect(x, y + 10, 40, 40, pk(10, ink, 56))
+  if dkg(6) == 0
+    x += 1
+    dock_rule(x, y)
+    x += 9
+    if ov(0) == OV_TASK
+      rrect(x, y + 10, 40, 40, pk(10, ink, 56))
+    end
+    ic(95, x + 10, y + 20, 20, ink)
+    ux_hit(UX_TVB, x, y + 9, 40, 42)
   end
-  ic(95, x + 10, y + 20, 20, ink)
-  ux_hit(UX_TVB, x, y + 9, 40, 42)
+  if nh >= 0
+    ux_forget(nh)
+  end
+  if f != 0
+    dock_search(sx, y + 9, sw)
+  end
+  dkg_set(5, 0)
+  dkg_set(6, 0)
 endfn
 
-; the search line in the dock: it opens the panel, where the words are typed. The key that does the same stands at its end
+; the one search line there is. Closed it opens Start; open it holds what is typed. The key that does the same, or that closes it,
+; stands at its end
 fn dock_search x:i64 y:i64 w:i64
-  rrect(x, y, w, 42, pk(21, mix(th_card(), th_ink(), 40), 256))
-  rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  open = gget(G_START)
+  if open != 0
+    rrect(x - 1, y - 1, w + 2, 44, pk(22, th_acc(), 256))
+    rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  else
+    rrect(x, y, w, 42, pk(21, mix(th_card(), th_ink(), 40), 256))
+    rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  end
   ic(19, x + 15, y + 11, 20, th_muted())
-  dk(F_BODY, x + 47, y + 9, AT_DS_HINT, th_muted())
   kw = utw(F_TINY, T_SUPER) + 16
+  if open != 0
+    kw = dkw(F_TINY, AT_DS_KESC) + 16
+  end
   rrect(x + w - kw - 12, y + 11, kw, 20, pk(6, th_ink(), 24))
-  r = utx(F_TINY, F_TINY_ASC, x + w - kw - 4, y + 13, T_SUPER, th_ink())
+  if open != 0
+    dk(F_TINY, x + w - kw - 4, y + 13, AT_DS_KESC, th_ink())
+  else
+    r = utx(F_TINY, F_TINY_ASC, x + w - kw - 4, y + 13, T_SUPER, th_ink())
+  end
+  ql = gget(G_QLEN)
+  if open * ql != 0
+    q = static QB
+    s = slice q 0 ql
+    v = dtf(F_BODY, x + 47, y + 9, s, fit(w - kw - 80, th_ink()))
+    rrect(x + 49 + v, y + 10, 2, 22, pk(0, th_acc(), 256))
+  else
+    k = AT_DS_HINT
+    if open != 0
+      if tl_edit() != 0
+        k = AT_TL_FIND
+      end
+      ; the caret, at rest for whoever wants less motion
+      if ss_get(S_REDUCE) != 0
+        rrect(x + 45, y + 10, 2, 22, pk(0, th_acc(), 256))
+      else
+        if tick_real() / 15 % 2 == 0
+          rrect(x + 45, y + 10, 2, 22, pk(0, th_acc(), 256))
+        end
+      end
+    end
+    dk(F_BODY, x + 50 - 3 * (1 - open), y + 9, k, th_muted())
+  end
+  if open != 0
+    cur_area(x, y, w, 42, CU_TEXT)
+  end
   ux_hit(UX_SEARCH, x, y, w, 42)
 endfn
 

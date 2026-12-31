@@ -68,6 +68,10 @@ app can open another with `launch(A_CLOCK)`.
 it is started from `/apps/<name>` on the drive. In the simulator its code is inside the desktop, so the same test scripts drive it. So
 write it with the SDK alone: what the SDK cannot do in a program (the list is `prog/sdk.p` and `prog/desk.txt`) the app cannot do.
 
+**Its tile.** An app that has something going on tells its live tile with `tile_say(win, st, pos, all, s)`: 1 playing or 2 paused, the
+second it is at, how many there are, and up to 100 letters, the title and after a line feed who it is by. Music does. When the window
+closes it is forgotten. What the tile looks like is drawn in `shell/tiles.p`.
+
 **Numbers.** 0 to 20 are the desktop's own apps, 21 to 31 are kept for it. From 32 on, in blocks so that work side by side does not
 collide: 32-47 system tools and accessories, 48-71 the browser and the internet, 72-95 music, video and pictures, 96-119 office and
 writing, 120-143 messages, mail and people, 144-167 games, 168-191 developer tools, 192-215 settings and maintenance, 216-255 free.

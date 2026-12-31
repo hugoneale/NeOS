@@ -648,6 +648,19 @@ fn clk_tick win:i64
     if evd_ver(evd_path(AT_CLK_PATH)) != clk_g(9)
       clk_read()
       as_set(win, CLK_SEL, 0)
+      ; the search in Start writes a timer into the file, or takes it out (shell/smart.p): this one follows
+      te = clk_g(11)
+      if te != as_get(win, CLK_TW)
+        as_set(win, CLK_TW, te)
+        if te > gget(G_TICK)
+          as_set(win, CLK_TST, 1)
+          as_set(win, CLK_TEND, te)
+        else
+          if as_get(win, CLK_TST) == 1
+            as_set(win, CLK_TST, 0)
+          end
+        end
+      end
     end
   end
   if as_get(win, CLK_TST) == 1

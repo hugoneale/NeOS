@@ -7,7 +7,8 @@
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
-;   C hhmm                    the time of day (the simulator has no clock without it)
+;   C hhmm day                the time of day (the simulator has no clock without it), and the day in days since 1970 when it is given
+;   f 0                       makes an empty Documents/Contacts.vcf and says its inode as "A value"
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
@@ -16,6 +17,7 @@
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
+;   q                         what the search in Start has found, a line each to stderr
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
@@ -372,6 +374,43 @@ fn emit_hits !os
   end
 endfn
 
+; q: what the search has found, best first, a line each to stderr: "kind which first line | second line" (DS_ in shell/find.p)
+fn emit_found !os
+  o = static HOUT
+  n = call ds_rows
+  for i 0 n
+    v = call ds_at i
+    k = and v 255
+    a = shr v 8
+    a = and a 0xffffff
+    p = call uw_utoa o 0 k
+    st8 o p 32
+    p = add p 1
+    p = call uw_utoa o p a
+    st8 o p 32
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+    if ge k 10
+      x = static IQS
+      m = call ds_line2 k a 0
+      s = slice x 0 m
+      r = syscall 1 2 s
+      st8 o 0 32
+      st8 o 1 124
+      st8 o 2 32
+      s = slice o 0 3
+      r = syscall 1 2 s
+      m = call ds_line2 k a 1
+      s = slice x 0 m
+      r = syscall 1 2 s
+    end
+    st8 o 0 10
+    s = slice o 0 1
+    r = syscall 1 2 s
+  end
+endfn
+
 ; Q: every number of the interface in effect (apps/look.txt), plus 1, one "Q value" line each, to stderr
 fn emit_look !os
   o = static HOUT
@@ -597,6 +636,9 @@ fn main -> i64 !os
     if eq op 81
       call emit_look
     end
+    if eq op 113
+      call emit_found
+    end
     if eq op 111
       ; o place: Settings, at a category or page (SC_ and SP_ in build/setmap.p)
       call settings_open a
@@ -626,6 +668,20 @@ fn main -> i64 !os
       ; C hhmm: the wall clock, as the kernel would give it
       a = add a 1
       call gset G_HM a
+      if ne bb 0
+        bb = add bb 1
+        call gset G_DAY bb
+      end
+    end
+    if eq op 102
+      ; f 0: an empty Documents/Contacts.vcf, its inode as "A value" on stderr (W fills it)
+      b0 = static ATB
+      d0 = call files_path AT_P_DOCS
+      m0 = call atext AT_IQ_VCF
+      m0 = sub m0 20
+      s0 = slice b0 20 m0
+      v0 = call vfs_make d0 s0 VKIND_FILE
+      call emit_num v0
     end
     if eq op 66
       ; B: start-up, as the host begins it when it hands the screen to the shell
@@ -747,6 +803,20 @@ fn main -> i64 !os
         v = call wm_screen_now
         if eq bb 1
           v = call scr_count
+        end
+      end
+      if eq a 36
+        ; E 36 word value: the sign-in screen (LGW in shell/welcome.p): 0 open, 2 the power menu, 3 the password is shown
+        v = call lgw bb
+      end
+      if eq a 37
+        ; E 37 tile * 8 + k value: a tile (TLTAB in shell/tiles.p): k 0 where, 1 what, 2 size, 3 column, 4 row; E 37 999: how many
+        if eq bb 999
+          v = call tln 0
+        else
+          k = and bb 7
+          v = shr bb 3
+          v = call tl v k
         end
       end
       if eq a 24

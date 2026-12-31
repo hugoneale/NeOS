@@ -1592,6 +1592,70 @@ DS_S1|Settings
 DS_S2|Files
 DS_S3|Inside your files
 DS_S4|Or ask
+DS_S5|People
+DS_S6|What you may mean
+DS_S7|Do it now
+IQ_VCF|/home/neo/Documents/Contacts.vcf
+IQ_VB|BEGIN
+IQ_VE|END
+IQ_VN|FN
+IQ_VT|TEL
+IQ_VM|EMAIL
+IQ_VO|ORG
+IQ_CFILE|Clock.txt
+IQ_CALF|Calendar.txt
+IQ_TLINE|timer|
+IQ_ALINE|alarm|
+IQ_RLINE||0|Reminders|
+IQ_ALARMW|Alarm
+IQ_TIMER|Set a timer for 
+IQ_ALARM|Set an alarm for 
+IQ_REMIND|Remind me: 
+IQ_EVENT|Add to Calendar: 
+IQ_OFF|Turn off: 
+IQ_ON|Turn on: 
+IQ_VOL|Set the volume to 
+IQ_BRIGHT|Set the brightness to 
+IQ_STOP|Stop the timer
+IQ_P0|Lock the screen
+IQ_P1|Restart
+IQ_P2|Shut down
+IQ_P3|Sleep
+IQ_P0D|Your windows stay open
+IQ_P1D|Unsaved work is asked about first
+IQ_P2D|Unsaved work is asked about first
+IQ_P3D|Your windows stay open
+IQ_HOUR|hour
+IQ_MIN|minute
+IQ_SEC|second
+IQ_TODAY|Today
+IQ_TOMORROW|Tomorrow
+IQ_NODAY|No day set
+IQ_ATW| at 
+IQ_R1|, every day
+IQ_R2|, every week
+IQ_R3|, every month
+IQ_R4|, every year
+IQ_R5|, on weekdays
+IQ_R6|, at weekends
+IQ_RINGS|Rings at 
+IQ_INSTEAD|, instead of the one that runs now
+IQ_NOWIS|It is now 
+IQ_COPY|Enter copies it
+IQ_JOBD|A job for the agents. They ask before they change anything
+IQ_T_CLOCK|It will not ring
+IQ_DONE|Done
+IQ_DTIMER|The timer runs
+IQ_DCOPY|Copied
+IQ_NOROOM|That could not be saved
+IQ_BACK|Taken back
+IQ_FULL|The Clock already has eight alarms
+IQ_UNDO|Undo
+IQ_CLOSE|Close
+IQ_DOIT|Do it
+IQ_COPYN|Copy number
+IQ_COPYM|Copy email
+IQ_NONUM|No number or email
 DS_FOUND| found on this computer
 DS_NOW|Change it right here
 DS_RUN|Open now
@@ -1620,3 +1684,78 @@ DS_KDO|do it
 DS_KTAB|Tab
 DS_KESC|Esc
 DS_KCLOSE|close
+TL_K1|Calendar
+TL_K2|Music
+TL_K3|Photos
+TL_K4|Hive
+TL_K5|Notes
+TL_K6|Clock
+TL_K7|System
+TL_K8|Storage
+TL_K9|Snapshot
+TL_K10|Battery
+TL_K11|Reminders
+TL_K12|Switches
+TL_S0|Small
+TL_S1|Medium
+TL_S2|Wide
+TL_S3|Large
+TL_TILES|Tiles
+TL_ALL|All apps
+TL_CHANGE|Change tiles
+TL_CARRY|Carry on with
+TL_BEST|Best match
+TL_FIND|Find a tile
+TL_DONEB|Done
+TL_HOW|Drag a tile to move it, or press it to change its size
+TL_ADD|Add a tile
+TL_ADD2|Press one and it finds a place
+TL_NOMORE|Every tile that fits this is there already
+TL_TODAY|today
+TL_TOMORROW|tomorrow
+TL_IN|in 
+TL_MIN| min
+TL_HOUR| h
+TL_THING| thing today
+TL_THINGS| things today
+TL_FREE|Free today
+TL_NONE|Nothing planned
+TL_NEXTAT|Next at 
+TL_SOMETHING|Something today
+TL_NAMES|Names after sign-in
+TL_SILENT|Nothing plays
+TL_SILENT2|Press to open Music
+TL_NOPICS|No pictures yet
+TL_ASLEEP|The agents are asleep
+TL_ASLEEP1|Asleep
+TL_WAITS1|One waits for you
+TL_ASKS| has a question
+TL_ANSWER|Answer
+TL_NONOTE|No notes yet
+TL_DONE|All done
+TL_WELL|Running well
+TL_BUSY|Working hard
+TL_FULLRAM|Memory is nearly full
+TL_OF| of 
+TL_GBUSE| GB
+TL_CPU|Processor, the last minute
+TL_MEM|Memory, the last minute
+TL_NOFACT|No readings
+TL_NODISK|No drive is open
+TL_GBFREE| GB free
+TL_SNAP|Snapshot kept
+TL_NOSNAP|No snapshot yet
+TL_NOSNAP2|One is taken each day
+TL_MAINS|Runs from the wall
+TL_PC| %
+TL_PCT| % charged
+TL_LEFT| left
+TL_TOFULL| until full
+TL_DESK|Change the tiles
+TL_HIDE|Hide the tiles
+TL_SHOW|Show the tiles
+LG_ANY|Press any key to sign in
+LG_KEYS|Enter to sign in, Esc to go back
+LG_SHOW|Show the password
+LG_HIDE|Hide the password
+LG_PWR|Restart or power off

@@ -299,10 +299,19 @@ endfn
 ; of radius r, the letter in font f
 fn ws_portrait cx:i64 cy:i64 r:i64 f:i64
   raise(cx - r, cy - r, 2 * r, 2 * r, r, 1)
-  rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0xffffff, 256))
-  q = r - 3
-  rrect(cx - q, cy - q, 2 * q, 2 * q, pk(q, 0xd9cffa, 256))
-  veil(cx - q, cy - q, 2 * q, 2 * q, q, 120 << 24 | 0x9a86e0)
+  col = 0x2f1f63
+  if th_dark() != 0
+    col = 0xd6caff
+    rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0x6d5fa6, 256))
+    q = r - 1
+    rrect(cx - q, cy - q, 2 * q, 2 * q, pk(q, 0x42376b, 256))
+    veil(cx - q, cy - q, 2 * q, 2 * q, q, 150 << 24 | 0x5a4c94)
+  else
+    rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0xffffff, 256))
+    q = r - 3
+    rrect(cx - q, cy - q, 2 * q, 2 * q, pk(q, 0xd9cffa, 256))
+    veil(cx - q, cy - q, 2 * q, 2 * q, q, 120 << 24 | 0x9a86e0)
+  end
   b = static WST
   nm = static NB
   b[0] = 78
@@ -316,193 +325,368 @@ fn ws_portrait cx:i64 cy:i64 r:i64 f:i64
   end
   s = slice b 0 1
   w = dtw(f, s)
+  up = 28
+  if f == F_TITLE
+    up = 27
+  end
   if f == F_H1
-    z = dt(f, cx - w / 2, cy - 23, s, 0x2f1f63)
+    up = 23
+  end
+  if f == F_SUB
+    up = 16
+  end
+  if f != F_TITLE
+    z = dt(f, cx - w / 2, cy - up, s, col)
   else
-    udyn(f, cx - w / 2, cy + 28, s, 0x2f1f63)
+    udyn(f, cx - w / 2, cy + up, s, col)
   end
 endfn
 
 ; ---------------------------------------------------------------- sign-in
-; The whole width is used: the time and the crew at the left, the lava clear in the middle, and a tall panel of dark glass at the right with
-; the account, the password and the power buttons. A narrow screen gets a smaller clock and shorter crew tiles
+; Two states. At rest: the day and the time, what goes on, and nothing to fill in. Any key or a click opens it: the wallpaper goes
+; soft, the time gets smaller, and the picture, the name and the password come in the middle, under it. A key that writes is the first
+; one of the password. Esc, or nobody there for a while, brings the time back. The battery, the network and the power button stay small
+; in the upper right corner in both.
+; LGW: 0 open, 1 when something was last pressed (tick_real), 2 the power menu is open, 3 the password is shown
+static LGW 64
+const WS_PWR 77
+const WS_EYE 78
+fn lgw k:i64 -> i64
+  g = static LGW
+  ret g.u64[k]
+endfn
+fn lgw_set k:i64 v:i64
+  g = static LGW
+  g.u64[k] = v
+endfn
+; as it is when somebody comes to it: at rest, with nothing of the last time left
+fn login_rest
+  for i 0 4
+    lgw_set(i, 0)
+  end
+  mo_set(mo.lg_a, 0)
+endfn
+fn login_close
+  wipe_pw()
+  gset(G_BAD, 0)
+  for i 0 4
+    lgw_set(i, 0)
+  end
+endfn
+; milliseconds until another password may be tried, 0 or less: now
+fn login_held -> i64
+  ret pref_get(4) - mo_clock()
+endfn
+; once a tick, and before keys and presses are acted on
+fn login_anim
+  if gget(G_STAGE) != ST_LOGIN
+    ret
+  end
+  if lgw(0) != 0
+    idle = tick_real() - lgw(1)
+    most = 900
+    if gget(G_PWLEN) != 0
+      most = 1800
+    end
+    if idle > most
+      if login_held() <= 0
+        login_close()
+      end
+    end
+  end
+  mo_follow(mo.lg_a, lgw(0) * 256, 260, 32, mo_clock())
+endfn
+; a key: 1 when it only opened or closed something, 0 when it is one for the password
+fn login_key c:i64 -> i64
+  lgw_set(1, tick_real())
+  if lgw(2) != 0
+    lgw_set(2, 0)
+    if c == 27
+      ret 1
+    end
+  end
+  if c == 27
+    login_close()
+    ret 1
+  end
+  if lgw(0) == 0
+    lgw_set(0, 1)
+    if c > 32
+      if c < 127
+        ret 0
+      end
+    end
+    ret 1
+  end
+  ret 0
+endfn
+
 fn draw_login
   W = gget(G_W)
   H = gget(G_H)
-  big = 0
-  m = 24
-  pw = 420
-  x0 = 56
-  if W >= 1500
-    big = 1
-    m = 32
-    pw = 460
-    x0 = 72
+  g = clamp(mo_px(mo.lg_a), 0, 256)
+  in = fl_left_a()
+  dy = fl_left_dx()
+  ; over a dark picture the writing is white: the picture steps back
+  if on_wall(0xffffff) == 0xffffff
+    veil(0, 0, W, H, 0, 118 << 40 | 118 << 24 | wall_back())
   end
-  if W >= 1800
-    pw = 560
-    x0 = 96
-  end
-  px = W - m - pw
-  ; shade: a little everywhere, more where the words are
-  if th_soda() == 0
-    veil(0, 0, W, H, 0, 50 << 40 | 90 << 24 | 0x14050a)
-    veil_side(0, 0, px, H, 170 << 40 | 0x14050a)
-  end
-  ; arriving and leaving: the clock side and the panel each come and go as one (shell/flow.p)
-  a = fl_left_a()
+  yb = H - 90
+  m = ux_mark()
+  ; gone by half way, so that two times never stand in each other
+  a = in * imax(256 - g * 2, 0) / 256
   if a > 0
-    lx = x0 - fl_left_dx()
-    fl_group(0, 0, px - 24, H, a)
-    login_time(lx, big)
-    login_crew(lx, px - 48 - x0, big)
+    fl_group(0, 0, W, H, a)
+    login_time(dy + g * 40 / 256, 1)
+    login_tiles(dy + g * 40 / 256, yb)
+    kw = dkw(F_SMALL, AT_LG_ANY)
+    if kw < W
+      z = dk(F_SMALL, (W - kw) / 2, H - 64, AT_LG_ANY, on_wall(0xffffff))
+    end
     fl_group_end()
+  end
+  if lgw(0) != 0
+    ux_forget(m)
+  end
+  m = ux_mark()
+  a = in * g / 256
+  if a > 0
+    fl_group(0, 0, W, H, a)
+    login_soft()
+    login_open(dy - (256 - g) * 30 / 256)
+    fl_group_end()
+  end
+  if lgw(0) == 0
+    ux_forget(m)
   end
   a = fl_pan_a()
   if a > 0
-    dx = fl_pan_dx()
-    fl_group(px - 48, 0, W - px + 48, H, a)
-    login_panel(px + dx, m, pw, H - 2 * m, big)
+    fl_group(W - 340, 0, 340, 190, a)
+    login_corner(24 - fl_pan_dx())
     fl_group_end()
   end
 endfn
 
-fn login_time x:i64 big:i64
+; the whole picture out of focus, and a little of the colour the writing does not have
+fn login_soft
+  W = gget(G_W)
   H = gget(G_H)
-  brand(x, 40, 1)
-  ws_t(F_SUB, x + 68, 47, T_NEOS, on_wall(0xffffff))
+  fb = static FB
+  a = 90
+  if on_wall(0xffffff) == 0xffffff
+    a = 60
+  end
+  if ss_get(S_CONTRAST) != 0
+    a = 200
+  end
+  material(wall_back(), a, 3, 2, 0)
+  ; larger than the screen: the rim of the glass is outside it
+  glass(fb, 0 - 8, 0 - 8, W + 16, H + 16)
+  cur_area(0, 0, W, H, CU_ARROW)
+endfn
+
+; the day and the time, in the middle. big: at rest, 0: over the password
+fn login_time dy:i64 big:i64
+  W = gget(G_W)
+  H = gget(G_H)
   f = F_CLOCK
-  asc = F_CLOCK_ASC
-  lh = 190
-  gap = 36
-  y = 124
+  base = 158
+  y = login_top() - dy
+  fd = F_ROWT
   if big != 0
-    f = F_CLOCKX
-    asc = F_CLOCKX_ASC
-    lh = 306
-    gap = 16
-    y = H * 18 / 100
-  end
-  h = gget(G_HM)
-  if h == 0
-    h = 942
-  end
-  h = (h - 1) / 100
-  k = T_WS_G2
-  if h >= 4
-    if h < 12
-      k = T_WS_G0
+    fd = F_H2
+    y = H * 78 / 1000 - dy
+    base = 172
+    if W >= 1200
+      if H >= 740
+        f = F_CLOCKX
+        base = 276
+      end
     end
   end
-  if h >= 12
-    if h < 18
-      k = T_WS_G1
-    end
-  end
-  ws_t(F_H1, x, y, k, on_wall(0xffffff))
-  n = clock_text()
-  b = static CLK
-  s = slice b 0 n
-  ; the round digits start a little inside their box
-  udyn(f, x - lh / 40 + 2, y + gap + asc + 4, s, wall_back())
-  udyn(f, x - lh / 40, y + gap + asc, s, on_wall(0xffffff))
-  y += gap + lh
+  ink = on_wall(0xffffff)
   day = gget(G_DAY)
   if day != 0
     day -= 1
     v = cal_to_ymd(day)
     kd = AT_DAY0 + cal_weekday(day)
     km = AT_MON1 + v / 100 % 100 - 1
-    dx = x + dk(F_H2, x, y, kd, on_wall(0xffffff)) + 10
-    dx = dx + dnum(F_H2, dx, y, v % 100, on_wall(0xffffff)) + 10
-    z = dk(F_H2, dx, y, km, on_wall(0xffffff))
-  end
-  ; what the computer is doing before anybody is in
-  y += 58
-  net = clamp(gget(G_NET), 0, 3)
-  k = T_WS_NET0
-  if net != 0
-    k = T_WS_NET1
-    if net == 3
-      k = T_WS_NET2
-    end
-  end
-  dx = x + login_chip(x, y, 10, k) + 12
-  if sys_get(SYS_DISK) != 0
-    z = login_chip(dx, y, 21, T_WS_LOCKED)
-  end
-endfn
-; a small pill with a picture and a few words; returns its width
-fn login_chip x:i64 y:i64 g:i64 k:i64 -> i64
-  w = utw(F_BODY, k) + 62
-  ws_glass(x, y, w, 40, 20, 200)
-  ic(g, x + 16, y + 10, 20, on_wall(0xffffff))
-  ws_t(F_BODY, x + 44, y + 9, k, on_wall(0xffffff))
-  ret w
-endfn
-
-; the five who look after the computer, side by side
-fn login_crew x:i64 w:i64 big:i64
-  H = gget(G_H)
-  th = 92
-  if big != 0
-    th = 136
-  end
-  y = H - 56 - th
-  if big == 0
-    y = H - 32 - th
-  end
-  ws_t(F_BODY, x, y - 34, T_CREW, on_wall(0xffffff))
-  tw = (w - 64) / 5
-  for i 0 5
-    tx = x + i * (tw + 16)
-    raise(tx, y, tw, th, 16, 2)
-    ws_glass(tx, y, tw, th, 16, 205)
-    ; its colour, as in the Hive
-    rrect(tx + 14, y + 1, tw - 28, 3, pk(1, pu_col((i + 1) % 6, 1), 256))
+    b = static NB2
+    n = uw_utoa(b, 0, v % 100)
+    s = slice b 0 n
+    gap = 7
     if big != 0
-      agent_sprite(i, 0, tx + 14, y + 14)
-      pw = utw(F_SMALL, T_WS_ASLEEP) + 20
-      rrect(tx + tw - pw - 14, y + 24, pw, 26, pk(13, on_wall(0xffffff), 40))
-      ws_t(F_SMALL, tx + tw - pw - 4, y + 28, T_WS_ASLEEP, on_wall(0xffffff))
-      ws_t(F_ROWT, tx + 18, y + 72, T_WS_A0 + i, on_wall(0xffffff))
-      ws_t(F_SMALL, tx + 18, y + 102, T_WS_R0 + i, on_wall(0xf0dfe2))
-    else
-      agent_sprite(i, 0, tx + tw / 2 - 24, y + 10)
-      ws_t(F_SMALL, tx + (tw - utw(F_SMALL, T_WS_A0 + i)) / 2, y + 62, T_WS_A0 + i, on_wall(0xffffff))
+      gap = 9
     end
+    w1 = dkw(fd, kd) + gap
+    w2 = dtw(fd, s) + gap
+    x = (W - w1 - w2 - dkw(fd, km)) / 2
+    z = dk(fd, x, y, kd, ink)
+    z = dt(fd, x + w1, y, s, ink)
+    z = dk(fd, x + w1 + w2, y, km, ink)
   end
+  n = clock_text()
+  c = static CLK
+  s = slice c 0 n
+  udyn(f, (W - tbuf_w(f, s)) / 2, y + base, s, ink)
+endfn
+; where the day stands once it is open: what follows under it is 640 high
+fn login_top -> i64
+  ret imax((gget(G_H) - 640) * 36 / 100, 6)
 endfn
 
-fn login_panel x:i64 y:i64 w:i64 h:i64 big:i64
-  raise(x, y, w, h, 28, 4)
-  ws_glass(x, y, w, h, 28, 214)
-  mid = x + w / 2
-  cw = 400
-  if w < 560
-    cw = w - 80
+; who, and the password
+fn login_open dy:i64
+  W = gget(G_W)
+  y = login_top() - dy
+  cx = W / 2
+  login_time(dy, 0)
+  ink = on_wall(0xffffff)
+  ws_portrait(cx, y + 290, 72, F_TITLE)
+  ws_name(F_H2, cx - ws_name_w(F_H2) / 2, y + 386, ink)
+  w = imin(420, W - 32)
+  x = cx - w / 2
+  y += 446
+  ; the field, always the one that is typed in, with its button at its end
+  raise(x, y, w, 60, 30, 2)
+  rrect(x, y, w, 60, pk(30, th_acc(), 256))
+  rrect(x + 2, y + 2, w - 4, 56, pk(28, th_card(), 256))
+  cur_area(x, y, w, 60, CU_TEXT)
+  rrect(x + w - 53, y + 7, 46, 46, pk(23, th_acc(), 256))
+  ic(53, x + w - 40, y + 20, 20, 0xffffff)
+  ux_hit(UX_OK, x + w - 53, y + 7, 46, 46)
+  ux_hint(x + w - 53, y + 7, 46, 46, T_WS_GO)
+  tw = login_typed(x + 26, y, w - 136)
+  if gget(G_PWLEN) != 0
+    eg = th_muted()
+    kh = AT_LG_SHOW
+    if lgw(3) != 0
+      eg = th_acc_text()
+      kh = AT_LG_HIDE
+    end
+    ic(106, x + w - 88, y + 20, 20, eg)
+    ux_hit(WS_EYE, x + w - 98, y + 9, 42, 42)
+    ux_hint(x + w - 98, y + 9, 42, 42, 512 + kh)
   end
-  fx = mid - cw / 2
-  ; the face, the name, the field, the button and the line under it are one block in the middle
-  cy = y + (h - 72 - 440) / 2
-  r = 66
-  ws_portrait(mid, cy + r, r, F_TITLE)
-  cy += 2 * r + 22
-  ws_name(F_H1, mid - ws_name_w(F_H1) / 2, cy, on_wall(0xffffff))
-  cy += 74
-  ws_field(fx, cy, cw, 21)
-  ws_dots(fx, cy, cw)
-  cy += 68
-  ws_btn(UX_OK, fx, cy, cw, T_WS_GO, 1)
-  login_line(fx, cy + 64, cw)
-  ; restart and power off
-  bw = (cw - 12) / 2
-  by = y + h - 44 - 28
-  rrect(fx, by - 24, cw, 1, pk(0, on_wall(0xffffff), 50))
-  ws_power(fx, by, bw, WS_RESTART, 51 << 16 | T_P1)
-  ws_power(fx + bw + 12, by, bw, WS_OFF, 18 << 16 | T_WS_POWER)
+  on = 1
+  if ss_get(S_REDUCE) == 0
+    on = 1 - tick_real() / 15 % 2
+  end
+  if on != 0
+    rrect(x + 26 + tw, y + 18, 2, 24, pk(0, th_acc(), 256))
+  end
+  login_line(cx - 200, y + 78, 400)
 endfn
-; under the button: what went wrong or how long to wait; nothing otherwise, the field says what to do
+; what is typed, w wide at most: dots, or the letters when they are asked for. -> how wide it came out
+fn login_typed x:i64 y:i64 w:i64 -> i64
+  n = gget(G_PWLEN)
+  if n == 0
+    ws_t(F_BODY, x + 10, y + 20, T_WS_PWHOLD, th_muted())
+    ret 0
+  end
+  if lgw(3) != 0
+    b = static PB
+    from = 0
+    s = slice b 0 n
+    tw = dtw(F_ROWT, s)
+    while tw > w
+      ; the end of it is what is being typed
+      from += 1
+      left = n - from
+      s = slice b from left
+      tw = dtw(F_ROWT, s)
+    end
+    z = dt(F_ROWT, x, y + 17, s, th_ink())
+    ret tw + 3
+  end
+  n = imin(n, w / 20)
+  for i 0 n
+    rrect(x + i * 20, y + 24, 12, 12, pk(6, th_ink(), 256))
+  end
+  ret n * 20 + 1
+endfn
+
+; the upper right corner: the battery, the network, and the power button with its two ways to turn the computer off
+fn login_corner y:i64
+  W = gget(G_W)
+  ink = on_wall(0xffffff)
+  x = W - 72
+  if lgw(2) != 0
+    rrect(x, y, 44, 44, pk(22, ink, 40))
+  end
+  login_ic(WS_PWR, x, y, 18, 512 + AT_LG_PWR)
+  x -= 44
+  net = clamp(gget(G_NET), 0, 3)
+  a = 256
+  if net == 0
+    a = 130
+  end
+  ic(10, x + 12, y + 12, 20, mix(wall_back(), ink, a))
+  ux_hint(x, y, 44, 44, T_WS_NET0 + imin(net, 2))
+  v = sys_get(SYS_BATT)
+  if (sys_get(SYS_BATST) & 16) * sys_get(SYS_OK) != 0
+    if v >= 0
+      b = static NB2
+      n = uw_utoa(b, 0, v)
+      s = slice b 0 n
+      x -= dtw(F_BTN, s) + dkw(F_BTN, AT_TL_PC) + 10
+      z = dt(F_BTN, x, y + 11, s, ink)
+      z = dk(F_BTN, x + z, y + 11, AT_TL_PC, ink)
+      ic(20, x - 28, y + 12, 20, ink)
+    end
+  end
+  if lgw(2) == 0
+    ret
+  end
+  x = W - 28 - 212
+  y += 52
+  desk_panel(x, y, 212, 100, 244)
+  login_row(WS_RESTART, x + 6, y + 6, 51, T_P1)
+  login_row(WS_OFF, x + 6, y + 50, 18, T_WS_POWER)
+endfn
+fn login_row id:i64 x:i64 y:i64 g:i64 k:i64
+  ic(g, x + 14, y + 12, 20, th_ink())
+  ws_t(F_BTN, x + 46, y + 13, k, th_ink())
+  ux_hit(id, x, y, 200, 44)
+endfn
+
+; what goes on, before anybody is in: how much and when, never what or with whom (shell/tiles.p). What plays can be paused from here
+fn login_tiles dy:i64 yb:i64
+  W = gget(G_W)
+  H = gget(G_H)
+  n = 2
+  if tl_player() != 0
+    n = 3
+  end
+  n = imin(n, imax((W - 36) / 312, 1))
+  w = imin((W - 48 - (n - 1) * 12) / n, 340)
+  y = H * 59 / 100 - dy
+  if y + (w - 12) / 2 + 60 > yb
+    ret
+  end
+  x = (W - n * w - (n - 1) * 12) / 2
+  tln_set(11, 1)
+  tl_tile(TK_CAL, TL_W, TL_ILOCK, x, y, w)
+  x += w + 12
+  if n == 3
+    tl_tile(TK_MUS, TL_W, TL_ILOCK + 1, x, y, w)
+    x += w + 12
+  end
+  if n > 1
+    tl_tile(TK_HIVE, TL_W, TL_ILOCK + 2, x, y, w)
+  end
+  tln_set(11, 0)
+endfn
+
+; a round button with a picture; its name shows when it is pointed at
+fn login_ic id:i64 x:i64 y:i64 g:i64 k:i64
+  ic(g, x + 12, y + 12, 20, on_wall(0xffffff))
+  ux_hit(id, x, y, 44, 44)
+  if lgw(2) == 0
+    ux_hint(x, y, 44, 44, k)
+  end
+endfn
+; under the field: what went wrong or how long to wait, else the two keys
 fn login_line x:i64 y:i64 w:i64
   mid = x + w / 2
   left = pref_get(4) - mo_clock()
@@ -510,17 +694,15 @@ fn login_line x:i64 y:i64 w:i64
     k1 = utw(F_BODY, T_WS_WAIT)
     k2 = utw(F_BODY, T_WS_SEC)
     sec = left / 1000 + 1
-    nw = 9
-    q = sec
-    while q > 9
-      nw += 10
-      q = q / 10
-    end
+    b = static NB2
+    n = uw_utoa(b, 0, sec)
+    s = slice b 0 n
+    nw = dtw(F_BODY, s)
     tx = mid - (k1 + k2 + nw + 12) / 2
     ws_warn(x, y, w)
     ws_t(F_BODY, tx, y + 9, T_WS_WAIT, 0x7d1526)
     z = dnum(F_BODY, tx + k1 + 6, y + 9, sec, 0x7d1526)
-    ws_t(F_BODY, tx + k1 + nw + 12, y + 9, T_WS_SEC, 0x7d1526)
+    ws_t(F_BODY, tx + k1 + nw + 11, y + 9, T_WS_SEC, 0x7d1526)
     ret
   end
   if gget(G_BAD) != 0
@@ -533,27 +715,35 @@ fn login_line x:i64 y:i64 w:i64
     ws_t(F_BODY, mid - utw(F_BODY, k) / 2, y + 9, k, 0x7d1526)
     ret
   end
+  z = dk(F_SMALL, mid - dkw(F_SMALL, AT_LG_KEYS) / 2, y + 2, AT_LG_KEYS, on_wall(0xffffff))
 endfn
 fn ws_warn x:i64 y:i64 w:i64
   rrect(x, y, w, 40, pk(10, 0xf9dad9, 256))
 endfn
-; gk = picture << 16 | text
-fn ws_power x:i64 y:i64 w:i64 id:i64 gk:i64
-  rrect(x, y, w, 44, pk(12, on_wall(0xffffff), 36))
-  veil(x, y, w, 44, 12, 20 << 40 | 0xffffff)
-  k = gk & 0xffff
-  tw = utw(F_BTN, k) + 30
-  tx = x + (w - tw) / 2
-  ic(gk >> 16, tx, y + 12, 20, on_wall(0xffffff))
-  ws_t(F_BTN, tx + 30, y + 12, k, on_wall(0xffffff))
-  ux_hit(id, x, y, w, 44)
-endfn
-
 ; ---------------------------------------------------------------- presses
 fn welcome_click key:i64
   id = key & 4095
   st = gget(G_STEP)
   if gget(G_STAGE) == ST_LOGIN
+    lgw_set(1, tick_real())
+    if id == WS_PWR
+      lgw_set(2, 1 - lgw(2))
+      ret
+    end
+    if lgw(2) != 0
+      lgw_set(2, 0)
+      if id == 0
+        ret
+      end
+    end
+    ; a press on nothing in particular opens it, as a key does
+    if id == 0
+      lgw_set(0, 1)
+      ret
+    end
+    if id == WS_EYE
+      lgw_set(3, 1 - lgw(3))
+    end
     if id == UX_OK
       do_enter_login()
     end
@@ -562,6 +752,15 @@ fn welcome_click key:i64
     end
     if id == WS_OFF
       power_do(2)
+    end
+    ; what plays can be paused and changed at rest; nothing else on this screen opens anything
+    a = id - UX_TL - (TL_ILOCK + 1) * 8
+    if a > 0
+      if a < 4
+        if tl_player() != 0
+          tl_press(TK_MUS, a)
+        end
+      end
     end
     ret
   end
