@@ -217,8 +217,8 @@ endfn
 
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
 ; switches its commands are: end a service by a fault of its own (for testing), take a driver out or load it, tie the
-; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
-; and no other value
+; drive to the TPM or undo that, look for an update, take a snapshot of the files or have it put back at the next start, and clear what
+; an update, a snapshot or a fetch left once it has been read. Nothing else, and no other value
 const MAY_TERM 2048
 fn ud_sys_set pid:i64 k:i64 v:i64
   if k == SYS_SNDGO
