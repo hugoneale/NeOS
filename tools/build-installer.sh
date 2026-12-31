@@ -25,7 +25,8 @@ python3 boot/gentexts.py build/texts.p
 awk '/^fn sha_(k|h) /{skip=1} !skip{print} skip&&/^endfn/{skip=0}' build/texts.p > build/texts_os.p
 python3 tools/gentext.py install/pic.txt > build/insttext.p
 echo "const NEOS_TS 25" > build/tune.p
-echo "const NEOS_MS 20" >> build/tune.p
+echo "const NEOS_SLOW 0" >> build/tune.p
+echo "const NEOS_TICK 5" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
 for f in theme glass fluid soda scene lava liquid ux icons desk draw2 flow pour welcome cursor snap switch; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
 python3 "$PL/bin/p" op gpu/draw.p -o build/gpu_draw.p

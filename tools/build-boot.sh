@@ -9,10 +9,11 @@ PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build
 python3 boot/gentexts.py build/texts.p
 python3 tools/mkassets.py build/assets.bin build/assets_gen.p
-# NEOS_TS: the start-up's time base is 2^NEOS_TS TSC cycles per tick. 25 is real time; the recorder builds a
+# NEOS_TS: 25 is real time (boot/hw.p tsc_ms); each step more halves the speed of everything on the screen. The recorder builds a
 # slow-motion copy (27, a quarter speed) so the capture gets four times the frames, then plays it back at 4x.
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
-echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
+echo "const NEOS_SLOW $((${NEOS_TS:-25} - 25))" >> build/tune.p
+echo "const NEOS_TICK $((${NEOS_TS:-25} - 20))" >> build/tune.p
 # AI: VEGA's strings, the trained Reflex model, and the language model slot. AI_MODEL=path/to/model.nem builds the
 # NeOS-AI variant: the model becomes the FIRST static (so tools/mkiso_ai.py can put it there, the drive image after it).
 python3 tools/genvega.py build/vegatexts.p

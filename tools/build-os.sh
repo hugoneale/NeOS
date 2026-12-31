@@ -26,7 +26,8 @@ python3 boot/gentexts.py build/texts.p
 awk '/^fn sha_(k|h) /{skip=1} !skip{print} skip&&/^endfn/{skip=0}' build/texts.p > build/texts_os.p
 python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
-echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
+echo "const NEOS_SLOW $((${NEOS_TS:-25} - 25))" >> build/tune.p
+echo "const NEOS_TICK $((${NEOS_TS:-25} - 20))" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
 for f in theme glass fluid soda scene lava liquid ux icons desk draw2 flow pour welcome cursor snap switch hive; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 for f in draw exec virgl svga; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
