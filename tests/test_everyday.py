@@ -56,7 +56,7 @@ def image():
             time.sleep(max(wait, 0))
             b = shot(q, 'everyday-due')
             os.remove('build/everyday-due-0.png')
-            bell = (slice(10, 60), slice(1800, 1860))
+            bell = (slice(10, 60), slice(1755, 1800))
             check(q.alive() and abs(a[bell] - b[bell]).sum() > 500, 'due: a reminder whose minute comes with Reminders closed marks the bell in the booted system')
         if '--only' in sys.argv and 'timer' in sys.argv[sys.argv.index('--only') + 1].split(','):
             # only when asked for, on its own (it takes six minutes, and the bell must be empty before it): the Clock's timer of five
@@ -66,7 +66,7 @@ def image():
             q.press('tab', settle=1); q.press('tab', settle=1); q.press('spc', settle=5)
             shot(q, 'everyday-timer-open')
             q.press('alt', 'f4', settle=4)
-            a = shot(q, 'everyday-timer-0'); bell = (slice(10, 60), slice(1800, 1860)); t0 = time.time(); rang = 0
+            a = shot(q, 'everyday-timer-0'); bell = (slice(10, 60), slice(1755, 1800)); t0 = time.time(); rang = 0
             while time.time() - t0 < 420 and rang == 0:
                 time.sleep(10)
                 b = shot(q, 'everyday-timer')
@@ -193,30 +193,31 @@ s.click(995, 227).check(11, W + 9, 0)
 sim('Reminders: it says so when something is due in this minute', s)
 
 # ---- due while the app is closed (shell/due.p): the desktop reads the two files once a minute and puts what is due in the bell ----
-# The bell is at (1828, 35); its first note at (1720, 155). Calendar or the Terminal is window 2, what the note opens is window 3.
+# The bell is at BELL; its first note at (1720, 155). Calendar or the Terminal is window 2, what the note opens is window 3.
+BELL = (1777, 34, 3)
 def later(s, hhmm): s.c += ['C %d' % hhmm] + ['T'] * 310; return s
 s = Sc().app('calen').t(10).click(837, 671, 2).typ('09:45 Tea with Ada').key(13).t(4)
-s.click(1828, 35, 3).click(1720, 155, 3).check(6, 3, 0)                       # not yet due: the bell is empty
-later(s, 945).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 1)           # due, Reminders closed: the note opens Reminders
-s.click(1828, 35, 3).click(1720, 155, 3).check(6, 4, 0)                       # and it has left the bell
+s.click(*BELL).click(1720, 155, 3).check(6, 3, 0)                       # not yet due: the bell is empty
+later(s, 945).click(*BELL).click(1720, 155, 6).check(6, 3, 1)           # due, Reminders closed: the note opens Reminders
+s.click(*BELL).click(1720, 155, 3).check(6, 4, 0)                       # and it has left the bell
 sim('Due: a reminder whose time comes while Reminders is closed stands in the bell and opens Reminders', s)
 s = Sc().app('term').t(8).typ('echo alarm|07:30|1|d|Wake up > Documents/Clock.txt', 0).key(13, 0, 3)
-later(s, 730).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 1)
+later(s, 730).click(*BELL).click(1720, 155, 6).check(6, 3, 1)
 sim('Due: an alarm of the Clock file rings while the Clock is closed, and its note opens the Clock', s)
 s = Sc().app('term').t(8)
 for c in ['echo 0|2026-12-23|09:4 > Documents/Reminders.txt', 'echo alarm|07:3 >> Documents/Clock.txt', 'echo alarm|25:99|1|d| >> Documents/Clock.txt',
           'echo 0|2026-12-23|09:45|-|0|x >> Documents/Reminders.txt', 'echo 0|2026-19-99|09:45|-|0|x|no such day >> Documents/Reminders.txt']:
     s.typ(c, 0).key(13, 0, 3)
-later(s, 945).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 0)
+later(s, 945).click(*BELL).click(1720, 155, 6).check(6, 3, 0)
 sim('Due: lines that are cut short or make no sense are passed over without a fault', s)
 
 # an alarm for once carries its day: tomorrow's does not ring today, today's does, and the Clock, opened after, has switched it off
 s = Sc().app('term').t(8).typ('echo alarm|07:30|1|o2026-12-24|Dentist > Documents/Clock.txt', 0).key(13, 0, 3)
-later(s, 730).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 0)
+later(s, 730).click(*BELL).click(1720, 155, 6).check(6, 3, 0)
 sim('Due: an alarm for once that is meant for tomorrow keeps quiet today', s)
 s = Sc().app('term').t(8).typ('echo alarm|07:30|1|o2026-12-23|Dentist > Documents/Clock.txt', 0).key(13, 0, 3)
-later(s, 730).click(1828, 35, 3).click(1720, 155, 3).check(6, 3, 1).t(40).check(12, F, len('home|London\nalarm|07:30|0|o|Dentist\n'))
-s.key(204, 2, 30).check(6, 3, 0).clock(735).click(1828, 35, 3).click(1720, 155, 3).check(6, 3, 0)
+later(s, 730).click(*BELL).click(1720, 155, 3).check(6, 3, 1).t(40).check(12, F, len('home|London\nalarm|07:30|0|o|Dentist\n'))
+s.key(204, 2, 30).check(6, 3, 0).clock(735).click(*BELL).click(1720, 155, 3).check(6, 3, 0)
 s.app('clock').t(40).check(12, F, len('home|London\nalarm|07:30|0|o|Dentist\n'))
 # opened only after its minute, without the note: the day is over, so it is switched off then too
 s2 = Sc().app('term').t(8).typ('echo alarm|07:30|1|o2026-12-23|Dentist > Documents/Clock.txt', 0).key(13, 0, 3).clock(735).app('clock').t(40)
@@ -228,18 +229,18 @@ def timer10():
     s = Sc().app('clock').t(14).click(560, 180).click(274, 431)
     for _ in range(5): s.click(554, 385, 1)
     return s.check(11, W + 16, 10).key(32).check(11, W + 17, 1)
-s = timer10().t(20).key(204, 2, 30).check(6, 2, 0).click(1828, 35, 3).click(1720, 155, 3).check(6, 2, 0)
-s.t(330).click(1828, 35, 3).click(1720, 155, 6).check(6, 2, 1).check(11, W + 17, 0)
+s = timer10().t(20).key(204, 2, 30).check(6, 2, 0).click(*BELL).click(1720, 155, 3).check(6, 2, 0)
+s.t(330).click(*BELL).click(1720, 155, 6).check(6, 2, 1).check(11, W + 17, 0)
 sim('Due: a timer runs out while the Clock is closed, stands in the bell and opens the Clock', s)
 s = Sc().app('clock').t(14).click(560, 180).click(274, 431).check(11, W + 16, 60).key(32).t(20).key(204, 2, 30).check(6, 2, 0)
 s.t(60).app('clock').t(14).check(11, W + 17, 1).check(11, W + 12, 2).key(32).check(11, W + 17, 2).t(20).key(204, 2, 30)
-s.t(1900).click(1828, 35, 3).click(1720, 155, 3).check(6, 2, 0)
+s.t(1900).click(*BELL).click(1720, 155, 3).check(6, 2, 0)
 sim('Due: the Clock, opened again, takes up its running timer; a paused timer does not ring', s)
 s = Sc().app('term').t(8).typ('echo timer|99999999|2026-12-23|09:45 > Documents/Clock.txt', 0).key(13, 0, 40)
-s.clock(945).t(40).click(1828, 35, 3).click(1720, 155, 3).check(6, 3, 0).clock(946).t(40).click(1828, 35, 3).click(1720, 155, 6).check(6, 3, 1)
+s.clock(945).t(40).click(*BELL).click(1720, 155, 3).check(6, 3, 0).clock(946).t(40).click(*BELL).click(1720, 155, 6).check(6, 3, 1)
 sim('Due: a timer rings by the clock too, when the ticks run slow', s)
 s = Sc().app('term').t(8).typ('echo timer|99999999|2026-12-23|09:30 > Documents/Clock.txt', 0).key(13, 0, 40)
-s.typ('echo timer|12|2026 >> Documents/Clock.txt', 0).key(13, 0, 40).clock(947).t(40).click(1828, 35, 3).click(1720, 155, 3).check(6, 3, 0)
+s.typ('echo timer|12|2026 >> Documents/Clock.txt', 0).key(13, 0, 40).clock(947).t(40).click(*BELL).click(1720, 155, 3).check(6, 3, 0)
 sim('Due: a timer left from long ago, or a line cut short, does not ring', s)
 
 print('everyday: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
