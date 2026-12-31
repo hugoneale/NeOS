@@ -5,7 +5,7 @@
 ; own deeds below, which only the shell may list. An entry that cannot be used stays in the list, dimmed, and says why (rule: ux.p).
 ; The menus of the top bar are the same menu, hung under a title (bar_open): File, Edit and View belong to the app in front.
 ; An overlay (shell/snap.p): 1 the window, 2 the entry under the keys, 4 5 where it stands, 22 the window whose answer is awaited, 23 24 where the button was,
-; 25 the title of the top bar it hangs under, from 1 (0: none), 26 how long the answer is awaited.
+; 25 the title of the top bar it hangs under, from 1 (0: none), 26 how long the answer is awaited, 27 it was the left button: no answer is no menu.
 
 ; the shell's deeds: kind << 32 | what
 const CK_WIN 16      ; the window's own menu, entry 0 to 7
@@ -351,6 +351,7 @@ fn ctx_right x:i64 y:i64
   ov_set(22, w)
   ov_set(23, x)
   ov_set(24, y)
+  ov_set(27, 0)
   apps_right(w, x, y)
 endfn
 ; what an app calls when its list is complete (apps/sdk.p)
@@ -394,8 +395,19 @@ fn ctx_bykey
   ov_set(22, w)
   ov_set(23, wget(w, W_X) + 60)
   ov_set(24, wget(w, W_Y) + TITLEH + 40)
+  ov_set(27, 0)
   ; no place was pointed at: what is chosen in the window counts
   apps_right(w, 0 - 1, 0 - 1)
+endfn
+
+; a press in window w: its app may answer with a menu, and nothing happens when it does not
+fn ctx_await w:i64 x:i64 y:i64
+  ov_set(22, w)
+  ov_set(23, x)
+  ov_set(24, y)
+  ov_set(25, 0)
+  ov_set(26, 0)
+  ov_set(27, 1)
 endfn
 
 ; every tick: a program that does not answer in a third of a second is not waited for, and its window's own menu shows
@@ -407,8 +419,10 @@ fn ctx_tick
   end
   ov_set(26, ov(26) + 1)
   if ov(26) > 10
-    ctx_new()
-    ctx_take(w)
+    if ov(27) == 0
+      ctx_new()
+      ctx_take(w)
+    end
     ov_set(22, 0)
   end
 endfn
@@ -432,6 +446,7 @@ fn bar_open m:i64
         ov_set(22, w)
         ov_set(25, m + 1)
         ov_set(26, 0)
+        ov_set(27, 0)
         apps_right(w, 0 - 1 - m, 0 - 1)
         ret
       end

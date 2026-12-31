@@ -267,6 +267,12 @@ const T_W_NOSEL 263
 const T_W_FIXED 264
 const T_W_NOUNDO 265
 const T_W_NOFILE 266
+const T_W_ONEFILE 267
+const T_W_NOFWD 268
+const T_W_ASTILES 269
+const T_W_ASLIST 270
+const T_W_FORWARD 271
+const T_W_BACK 272
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2022,6 +2028,45 @@ fn text k:i64 -> i64
     st64 b 2 0x207265646c6f6620
     st64 b 3 0x2e7473726966
     n = 30
+  end
+  ; 'One at a time: choose a single one.'
+  if eq k T_W_ONEFILE
+    st64 b 0 0x6120746120656e4f
+    st64 b 1 0x63203a656d697420
+    st64 b 2 0x20612065736f6f68
+    st64 b 3 0x6f20656c676e6973
+    st64 b 4 0x2e656e
+    n = 35
+  end
+  ; 'There is nothing to go forward to.'
+  if eq k T_W_NOFWD
+    st64 b 0 0x7369206572656854
+    st64 b 1 0x676e6968746f6e20
+    st64 b 2 0x66206f67206f7420
+    st64 b 3 0x742064726177726f
+    st64 b 4 0x2e6f
+    n = 34
+  end
+  ; 'As tiles'
+  if eq k T_W_ASTILES
+    st64 b 0 0x73656c6974207341
+    n = 8
+  end
+  ; 'As a list'
+  if eq k T_W_ASLIST
+    st64 b 0 0x73696c2061207341
+    st64 b 1 0x74
+    n = 9
+  end
+  ; 'Forward'
+  if eq k T_W_FORWARD
+    st64 b 0 0x64726177726f46
+    n = 7
+  end
+  ; 'Back'
+  if eq k T_W_BACK
+    st64 b 0 0x6b636142
+    n = 4
   end
   ret n
 endfn

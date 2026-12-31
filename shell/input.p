@@ -1300,6 +1300,8 @@ fn shell_click x:i64 y:i64 key:i64
   end
   call wm_raise id
   if eq reg H_BODY
+    ; what is pressed may answer with a menu, as New in Files does
+    call ctx_await id x y
     call apps_click id x y
     ret
   end

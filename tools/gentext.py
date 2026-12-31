@@ -269,6 +269,12 @@ W_NOSEL|Choose something first.
 W_FIXED|This belongs to NeOS and stays as it is.
 W_NOUNDO|There is nothing to undo.
 W_NOFILE|Choose a file or folder first.
+W_ONEFILE|One at a time: choose a single one.
+W_NOFWD|There is nothing to go forward to.
+W_ASTILES|As tiles
+W_ASLIST|As a list
+W_FORWARD|Forward
+W_BACK|Back
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

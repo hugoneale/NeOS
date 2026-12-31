@@ -98,6 +98,10 @@ FILES_PASTED|Pasted
 FILES_STOPPED|Cancelled
 FILES_CHANGED|It changed or went away: nothing was copied
 FILES_NODRIVE|The drive could not be written
+FILES_NEW|New
+FILES_WHERE|Where
+FILES_HOLDS|Holds
+FILES_ALLOF|What was chosen
 FO_V1|Copying
 FO_V2|Moving
 FO_V3|Moving to the Recycle bin
@@ -1299,6 +1303,8 @@ CX_NEWFI|New file
 CX_NEWTAB|New tab
 CX_BACK|Put back
 CX_EMPTY|Empty the Recycle bin
+CX_TILES|Show as tiles
+CX_LIST|Show as a list
 CX_BYNAME|Sort by name
 CX_BYSIZE|Sort by size
 CX_NEWNOTE|New note

@@ -8,7 +8,7 @@ fn app_size a:i64 -> i64
     ret pkg_size(a)
   end
   if a == A_FILES
-    ret (940 << 16) | 620
+    ret (1180 << 16) | 700
   end
   if a == A_SET
     ret (1160 << 16) | 700

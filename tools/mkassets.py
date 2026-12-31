@@ -147,7 +147,7 @@ def sweep_path(px, py):
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
 I3D_SIZES = [20, 24, 28, 34, 40, 64]
 I3D_GLYPHS = 80
-I3D_LARGE = {2}
+I3D_LARGE = {1, 2, 8, 71}     # folders, pictures and texts as tiles in Files
 def icons3d():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d')
