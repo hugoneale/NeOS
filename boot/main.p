@@ -2685,6 +2685,8 @@ fn neboot_main -> i64 !hw
     r1 = rdtsc
     r1 = sub r1 r0
     call sys_round r1 bz
+    ; a pass of the language model that is waiting runs now, in a thread below this one (ai/model.p)
+    call mdl_idle bz
   end
   ret 0
 endfn

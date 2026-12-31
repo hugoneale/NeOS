@@ -199,6 +199,26 @@ fn bud_take cls:i64 n:i64 -> i64
   ret BUD_OK
 endfn
 
+; class cls holds n frames that it has already (memory that came with the image): counted against its ceiling, and nothing is
+; asked of the free memory. BUD_OK or BUD_OVER
+fn bud_hold cls:i64 n:i64 -> i64
+  if uge cls BUD_N
+    ret BUD_OVER
+  end
+  k = add 8 cls
+  u = call bud_get k
+  h = add u n
+  c = call bud_ceiling cls
+  if ne c 0
+    if ugt h c
+      call bud_note cls n
+      ret BUD_OVER
+    end
+  end
+  call bud_set k h
+  ret BUD_OK
+endfn
+
 fn bud_give cls:i64 n:i64
   if uge cls BUD_N
     ret
