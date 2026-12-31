@@ -284,6 +284,7 @@ fn pj_sync
   end
   xsn = wg(G_XSN)
   xend = wg(G_XEND)
+  over = pj_obj(wg(G_HOV))
   n = jd_topage()
   wg_set(G_STRICT, 1)
   wg_set(G_STAGN, 0)
@@ -314,6 +315,8 @@ fn pj_sync
   if jw_at(f) != 0
     wg_set(G_FOCUSN, k)
   end
+  wg_set(G_HOV, pj_node(over))
+  wg_set(G_FOCS, wg(G_FOCUSN))
   pj_set(2, 1)
 endfn
 
@@ -444,6 +447,7 @@ fn jl_pbox t:i64 a:i64 n:i64 -> i64
     w = x1 - x
     h = y1 - y
   end
+  y += wd_down(k)
   r = ja_new(0)
   ja_push(r, jint(pj_unzoom(x)))
   ja_push(r, jint(pj_unzoom(y)))

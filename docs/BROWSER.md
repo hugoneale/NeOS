@@ -11,6 +11,7 @@ into other windows, because a page is written by strangers.
 | Names | `tools/genweb.py`, `apps/webgen.p` | tag, attribute, property and colour names as numbers; the 250 named characters; the default style sheet (`apps/web.css`); the start page (`apps/webstart.html`) |
 | Tree | `apps/webdom.p` | reads HTML into a tree of up to 24,000 nodes: tags that close themselves or each other, entities, UTF-8 mapped to the glyphs NeOS has, `<script>` and `<style>` bodies kept apart |
 | Styles | `apps/webcss.p`, `apps/webmore.p` | reads CSS: selectors by type, class, id and attribute, `:is()`, `:where()`, `:not()`, `:has()` with one part, `:nth-child()`; `@media`; `var()`, `calc()`, `min()`, `max()`, `clamp()`; colours in every notation; the cascade by weight and order; the old attributes (`bgcolor`, `align`, `width`, `<font>`, `<center>`) |
+| What styles add | `apps/webfx.p` | `::before` and `::after` with their texts, `attr()` and counters; `:hover`, `:focus` and `:focus-within`; shadows, a colour for each edge and the small arrows made of edges, dots where a line is cut off, `object-fit`, bars that stay in sight (`position: sticky`) |
 | Boxes | `apps/webbox.p` | blocks and the margins between them, boxes at the side (`float`), rows and columns that share their room (flex), grids, boxes moved or taken out of the page (`position`), what a box hides at its edge |
 | Lines and tables | `apps/weblay.p` | lines of text broken at words in the desktop's fonts; lists with marks and numbers; tables with cells sized by what is in them; `<pre>`; `<br>` and `<hr>` |
 | Fields | `apps/webfld.p` | what is typed into the fields of a form and where the caret is, lists to choose from, tick boxes, sliders, and how each is drawn |
@@ -159,10 +160,10 @@ and damaged ones, `tests/test_gz.py` the unpacking against 147 texts and 20,000 
 - **Pictures:** of a moving GIF or WebP the first frame is shown. No AVIF. The first 96 of a page are fetched, each at most 2 MiB as a file;
   large ones are averaged down. A picture a page names twice is fetched once. In SVG: no text, patterns, masks, filters or movement.
   Behind boxes: no gradient in a circle that is cut to an ellipse by its corners, no `filter`, no `mask`.
-- **Style sheets:** the first eight a page names with `<link rel="stylesheet">` are fetched, one after the other, 1 MiB in
-  all, and the page is laid out again as each arrives. Not `@import`, and not a sheet its server sends on to another address.
-- **Layout:** of `transform` only being moved; `position: sticky` and `fixed` stand where they are in the page and do not follow the reader; no
-  `::before` and `::after` boxes, no `:hover`, no columns of text, no animations, no web fonts. The 13 fonts of the desktop stand in for every family.
+- **Style sheets:** the first sixteen are fetched, those that others name with `@import` with them, one after the other, 1 MiB in
+  all, and the page is laid out again as each arrives. A sheet that a script adds later brings no others.
+- **Layout:** of `transform` only being moved; no columns of text, no animations (what they end with is shown at once), no web fonts. The 13 fonts
+  of the desktop stand in for every family. A shadow inside a box (`inset`) is left out.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
 - **Forms:** no files are sent, there is no calendar for dates and no picker for colours, and a slider is pressed, not dragged.
 - **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cache.

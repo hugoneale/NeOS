@@ -11,6 +11,7 @@ SITE, FAR = 'https://shop.test', 'https://far.test'
 fails = []
 def check(ok, what):
     print('PASS' if ok else 'FAIL', what); fails.append(what) if not ok else None
+asked, SHEETS = [], {}
 packed, said, far, two = [], {}, [], '<html><body style="margin:0"><h1>Another page</h1></body></html>'
 HTML = lambda s, *h: (200, [('Content-Type', 'text/html')] + list(h), s.encode())
 PAGES = {'/two.html': two}
@@ -29,6 +30,10 @@ def site(m, url, h, body):
         far.append((m, h, body))
         if m == 'OPTIONS': return 204, [('Access-Control-Allow-Origin', SITE), ('Access-Control-Allow-Methods', 'PUT'), ('Access-Control-Allow-Headers', 'x-key')], b''
         return 200, [('Access-Control-Allow-Origin', '*')] if path == '/open' else [], b'open to you'
+    asked.append(path)
+    if path.startswith('/sent/'): return 302, [('X-Location', '/no'), ('Location', path[5:])], b''
+    if path in SHEETS: return 200, [('Content-Type', 'text/css')], SHEETS[path].encode()
+    if path == '/two.png': return 200, [('Content-Type', 'image/png')], png(200, 100)
     if path == '/said': v = json.loads(body); said[v['k']] = v.get('v'); said[v['k'] + ' lines'] = h; return 200, [('Content-Type', 'application/json')], b'{}'
     if path == '/app.html': return HTML(APP, ('Set-Cookie', 'sid=s-1; Path=/; HttpOnly'), ('Set-Cookie', 'open=1; Path=/'))
     if path == '/look/app.css': return 200, [('Content-Type', 'text/css')], APPCSS.encode()
@@ -89,6 +94,34 @@ try:
         p.close(); p, net = again(bad); go('/two.html'); check('Another page' in p.words(), 'a damaged file of these does no harm')
     check(any('app.html' in u for u in packed) and any('app.css' in u for u in packed) and any('app.js' in u for u in packed) and any('lime' in u for u in packed), 'pages, styles, scripts and pictures came packed for the way (%s)' % sorted({u.rsplit('/', 1)[-1] for u in packed}))
     n = len(packed); PAGES['/tool.bin'] = 'x' * 900; go('/tool.bin'); check('tool.bin' in p.words() and '900' in p.words(), 'a file to save is asked for again, not packed')
+    # what page styles do beyond boxes and letters: the pointer, the keys, bars that stay, edges, sheets that name other sheets, pictures in a box
+    for s, t in (('fx.css', '@charset "utf-8"; /* one */ @import url("sub/b.css") screen;\n@import "paper.css" print; .k { background: #010203 }'), ('sub/b.css', "@import 'c.css'; .k { background: #aa0000; height: 20px; width: 50px } .c { width: 70px }"),
+                 ('sub/c.css', '.c { background: #040506; height: 10px; width: 10px }'), ('in.css', '.i { background: #070809; height: 10px }')): SHEETS['/' + s] = t
+    FX = """<!doctype html><link rel=stylesheet href=/sent/fx.css><style>@import url(in.css);
+      .bar { position: sticky; top: 0; background: #224466; color: #fff; padding: 6px } .tip { position: relative } .tip .t { display: none; position: absolute; left: 100px; top: 0 } .tip:hover .t { display: block }
+      a.b { display: inline-block; padding: 6px 12px; background: #28a745; color: #fff } a.b:hover { background: #00aa55 } input:focus { background: #ffeeff } .on:checked + i { background: #0b0c0d }
+      i { display: inline-block; width: 20px; height: 20px } .d { width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis } .s { width: 90px; height: 30px; box-shadow: 0 0 0 3px #110022 }
+      .e { width: 40px; height: 20px; border: 5px solid; border-color: #210000 #002200 #000023 #242400 } .v { width: 100px; height: 100px; object-fit: cover } .w { object-fit: contain }</style>
+      <p>Top<div class=bar>Bar that stays</div><div class=k></div><div class=c></div><div class=i></div><div class=tip>Point here<span class=t>The tip</span></div><a class=b href=#x>Button</a> <input value=field>
+      <input type=checkbox class=on><i></i><div class=d>A long line of text that does not fit in here</div><div class=s></div><div class=e></div><img class=v src=/sent/two.png><img class="v w" src=/two.png>%s""" + '<p>row</p>' * 60
+    def at(w): return next(((x, y) for x, y, t in p.texts() if w in t), None)
+    def over(w): x, y = at(w); p.mouse = ((x + 6) << 32 | (y + 6)) + 1; p.tick(4)
+    pix = {}
+    def box(w, d, room):
+        for i in range(len(d) // 4): pix[(w[1] >> 16 & 65535) + i % w[2], (w[1] & 65535) + i // w[2]] = int.from_bytes(d[i * 4:i * 4 + 3], 'little')
+        return 1
+    for how, js in (('', ''), (' (a page with scripts)', '<script>document.title = "x"</script>')):
+        PAGES['/fx.html'] = FX % js; asked.clear(); pix.clear(); p.calls.update(d_pix_new=lambda *a: 1, d_pix_box=box); go('/fx.html')
+        b = [p.boxes(c)[0][2:] if p.boxes(c) else None for c in (0x010203, 0x040506, 0x070809)]
+        check(b[0] == (50, 20) and b[1] == (70, 10) and b[2] and not any('paper' in u for u in asked), 'sheets that name other sheets with @import, in the right order, not those for paper%s (%s)' % (how, b))
+        check(not at('The tip') and '\x85' in p.words(), 'the end of a line that is cut off is dots%s' % how)
+        over('Point here'); t = at('The tip'); over('Button'); check(t and not at('The tip') and p.boxes(0x00aa55), ':hover, for what is in the element too%s' % how)
+        x, y = at('field'); p.press(x + 4, y + 4); p.tick(3); a = p.boxes(0xffeeff); p.mouse = 0; p.tick(2); check(a and not p.boxes(0x00aa55), ':focus, and no :hover when the pointer is gone%s' % how)
+        c = [p.boxes(c) for c in (0x210000, 0x002200, 0x000023, 0x242400)]; check([len(q) and max(q[0][2:]) for q in c] == [50, 20, 50, 20] and p.boxes(0x110022), 'edges with four colours, and a shadow%s' % how)
+        v = [pix.get(q) for q in ((50, 5), (150, 5), (150, 50), (50, 50))]; check(v[0] == v[2] == v[3] and v[1] == 0xffffff, 'a picture fills its box, or keeps all of itself in it%s (%s)' % (how, v))
+        p.press(*at('Top')); x, y = at('Bar that'); p.key(203); p.key(203); p.tick(2); q = at('Bar that'); p.key(211); p.tick(2); check(q and q[1] < y and at('Bar that') == q and not at('Top'), 'a bar stays at the top%s' % how)
+        p.key(208); p.tick(2)
+    PAGES['/fx.html'] = '<p>round<img src=/sent/sent/sent/sent/sent/sent/sent/two.png>'; asked.clear(); go('/fx.html'); check(5 < len([u for u in asked if 'sent' in u]) < 8, 'a picture that is always somewhere else is given up (%d)' % len(asked))
     # the tools for people who make pages: the console with a line to try, the page as a tree, the network
     PAGES['/dev.html'] = "<p id=a class=k>hi <b>there</b></p><script>console.log('said'); fetch('/nothing.txt'); setTimeout(() => { throw new TypeError('oops') }, 10)</script>"
     def hit(k):

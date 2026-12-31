@@ -126,6 +126,11 @@ for name in pages2:
     if not p.ok or any(w[2] > 0 and w[3] > 0 and (c not in mine or any(abs(a - b) > 1.01 for a, b in zip(w, mine[c]))) for c, w in theirs[name].items()): off.append(name)
 sel = sum(n.startswith('sel ') for n in pages2)
 check(not off, 'flex, grids, floats, positions, margins, calc(): %d pages laid out as in Chromium, and %d selectors that fit the same elements: %s' % (len(pages2) - sel, sel, off))
+v = [t[0] for t in Page('<!doctype html><style>body{counter-reset:h}h2{counter-reset:s}h2::before{counter-increment:h;content:counter(h) ". "}h3::before{counter-increment:s;content:counter(h) "." counter(s) " "}ol{counter-reset:i;list-style:none}'
+    'li{counter-increment:i}li::before{content:counters(i,".") ") "}</style><h2>A</h2><h3>a</h3><h3>b</h3><h2>B</h2><h3>c</h3><ol><li>x<ol><li>y<li>z</ol><li>w</ol>').texts]
+check(' '.join(v) == '1. A 1.1 a 1.2 b 2. B 2.1 c 1) x 1.1) y 1.2) z 2) w', 'counters, also in each other: %s' % v)
+v = [t[0] for t in Page('<!doctype html><style>q::before{content:"\\201C" attr(data-a) "-"}q::after{content:\'"\'}p::before{content:none}b::before{color:red}</style><q data-a=n7>hi</q><p>p</p><b>b</b>').texts]
+check(''.join(v).endswith('n7-hi"pb'), 'text before and after what an element holds: %s' % v)
 p = Page('<body style="margin:0"><div style="position:relative;height:50px"><a href="/under" style="position:absolute;left:0;top:0;width:100px;height:50px">u</a><a href="/over" style="position:absolute;left:0;top:0;width:60px;height:50px;z-index:2">o</a></div>')
 check([l[2] for l in p.links] == ['/over'], 'where boxes lie over each other the one on top has the click: %s' % p.links)
 p = Page('<body style="margin:0"><div style="width:50px;height:30px;overflow:hidden;background:#0a0b0c"><p style="margin:0">in</p><p style="margin:0">cut</p><div style="height:9px;width:400px;background:#0b0c0d"></div></div><div style="display:none;position:absolute">no</div>')
@@ -262,7 +267,7 @@ jars('what is no cookie, or could end a line, is not kept; a full jar drops the 
      tuple(('S', W + '/', 'c%d=1' % i) for i in range(241)) + (('G', W + '/'), ['; '.join(['c240=1'] + ['c%d=1' % i for i in range(1, 240)])]),
      tuple(('S', W + '/', 'c%d=%s' % (i, 'y' * 3000)) for i in range(4)) + (('G', W + '/'), ['; '.join('c%d=%s' % (i, 'y' * 3000) for i in range(2))]))
 # the numbered words of the window, the tabs, the engine and a fetch fit into their blocks, and the tab's own copy is as long as what goes into it
-srcs = {f: open(f).read() for f in ('apps/web.p', 'apps/webtab.p', 'apps/webdom.p', 'apps/webfld.p', 'apps/webjar.p')}
+srcs = {f: open(f).read() for f in ('apps/web.p', 'apps/webtab.p', 'apps/webdom.p', 'apps/webfld.p', 'apps/webfx.p', 'apps/webjar.p')}
 size = {m[1]: int(m[2]) for t in srcs.values() for m in re.finditer(r'(?m)^static (\w+) (\d+)', t)}
 last = lambda f, pre: max(int(m[1]) for m in re.finditer(r'(?m)^const %s_\w+ (\d+)' % pre, srcs[f]) if int(m[1]) < 1000)
 move = srcs['apps/webtab.p']; move = move[move.index('fn tb_move'):]; move = move[:move.index('endfn')]

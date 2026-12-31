@@ -14,7 +14,7 @@ const WMAXD 60000
 static WRL 576000
 static WSL 3840000
 static WDC 960000
-static WST 13824000
+static WST 15360000
 static WPV 1024
 static WPS 1024
 ; a number read by cv_num: where it ended, and whether a '%' followed
@@ -224,12 +224,12 @@ const WL_CALC 0x18000000000
 
 fn st n:i64 k:i64 -> i64
   t = static WST
-  ret t.u64[n * 72 + k]
+  ret t.u64[n * 80 + k]
 endfn
 
 fn st_set n:i64 k:i64 v:i64
   t = static WST
-  t.u64[n * 72 + k] = v
+  t.u64[n * 80 + k] = v
 endfn
 
 ; a byte of the sheet being read, 0 past its end
@@ -1272,7 +1272,7 @@ fn cd_border p:i64 a:i64 z:i64
       if s != 0
         sty = s
       else
-        c = cv_color(i, e)
+        c = cd_edge(i, e)
         if c >= 0
           col = c
         end
@@ -1298,7 +1298,11 @@ fn cd_border p:i64 a:i64 z:i64
     cd_put(p, wd)
   end
   if col >= 0
-    cd_put(P_BCOL, col)
+    if p < 0
+      cd_put(P_BCOL, col)
+    else
+      cd_put(P_BC0 + p - P_BT, col)
+    end
   end
 endfn
 
@@ -1586,15 +1590,6 @@ fn cd_words h:i64 a:i64 z:i64
         cd_put(P_FWRAP, 0)
       end
     end
-    if h == CP_BORDER_COLOR
-      if seen == 0
-        c = cv_color(i, e)
-        if c >= 0
-          cd_put(P_BCOL, c)
-          seen = 1
-        end
-      end
-    end
     if h == CP_BORDER_STYLE
       if seen == 0
         seen = 1
@@ -1862,6 +1857,9 @@ fn css_decl h:i64 a:i64 z:i64
   if cd_more(h, a, z) != 0
     ret
   end
+  if cd_fx(h, a, z) != 0
+    ret
+  end
   p = cd_lenprop(h)
   if p >= 0
     e = cv_tok(a, z)
@@ -1967,26 +1965,6 @@ fn css_decl h:i64 a:i64 z:i64
     c = cv_color(a, z)
     if c != -2
       cd_put(P_BG, c)
-    end
-    ret
-  end
-  side = 0
-  if h == CP_BORDER_TOP_COLOR
-    side = 1
-  end
-  if h == CP_BORDER_RIGHT_COLOR
-    side = 1
-  end
-  if h == CP_BORDER_BOTTOM_COLOR
-    side = 1
-  end
-  if h == CP_BORDER_LEFT_COLOR
-    side = 1
-  end
-  if side != 0
-    c = cv_color(a, z)
-    if c >= 0
-      cd_put(P_BCOL, c)
     end
     ret
   end
@@ -2617,7 +2595,10 @@ fn css_state i:i64 z:i64 p:i64 -> i64
     end
     i = b + 1
   end
-  f = 4
+  f = css_live(hh, p)
+  if f == 0
+    f = 4
+  end
   if hh == KW_AFTER
     f = 32
   end
@@ -3693,12 +3674,17 @@ fn ws_simple p:i64 n:i64 -> i64
     end
   end
   if ps & 128 != 0
-    if na_find(n, HA_CHECKED) < 0
+    if ws_ticked(n) == 0
       ret 0
     end
   end
   if ps & 256 != 0
     if na_find(n, HA_DISABLED) < 0
+      ret 0
+    end
+  end
+  if ps & (PS_HOVER | PS_FOCUS | PS_WITHIN) != 0
+    if ws_live(n, ps) == 0
       ret 0
     end
   end
@@ -4077,7 +4063,7 @@ fn ws_compute n:i64
     end
   end
   par = nd(n, N_PAR)
-  for k 0 72
+  for k 0 80
     st_set(n, k, 0)
   end
   st_set(n, S_DISP, D_INLINE)
@@ -4206,7 +4192,7 @@ fn ws_compute n:i64
     end
   end
   if ps.u64[P_BCOL] >= 0
-    st_set(n, S_BCOL, pv.u64[P_BCOL] & 0xffffff)
+    st_set(n, S_BCOL, pv.u64[P_BCOL] & 0xffffffff)
   end
   if ps.u64[P_W] >= 0
     st_set(n, S_W, ws_len(pv.u64[P_W], fs, 1))
@@ -4256,13 +4242,14 @@ fn ws_compute n:i64
   ws_misc(n, P_FWRAP, SM_WRAP)
   ws_misc(n, P_BCOLL, SM_COLLAPSE)
   ws_more(n, fs)
+  ws_fx(n)
   if wm(5) != 0
     st_set(n, S_MISC, st(n, S_MISC) | SM_CFIX)
   end
   st_set(n, S_FONT, ws_font(fs, st(n, S_FL)))
 endfn
 
-; what comes after an element's content is not made, but one thing it is used for is seen to: an ::after that clears makes the box
+; what comes after an element's content is made by ws_made; one thing it is used for is seen to here: an ::after that clears makes the box
 ; as high as its floats
 fn ws_after d0:i64 dn:i64
   d = static WDC
@@ -4287,7 +4274,7 @@ fn ws_node n:i64
   if st(par, S_DISP) == D_NONE
     if par != 1
       ; inside what is not shown nothing is shown
-      for k 0 72
+      for k 0 80
         st_set(n, k, 0)
       end
       ret
@@ -4310,8 +4297,12 @@ fn ws_node n:i64
     end
     if go != 0
       if ws_match(r, n) != 0
-        if sl(p, SP_PS) & 32 != 0
-          ws_after(t.u64[r * 6 + 3], t.u64[r * 6 + 4])
+        q = sl(p, SP_PS) & (PS_BEFORE | PS_AFTER)
+        if q != 0
+          if q & PS_AFTER != 0
+            ws_after(t.u64[r * 6 + 3], t.u64[r * 6 + 4])
+          end
+          ws_later(n, r, q)
           cont
         end
         ws_apply(t.u64[r * 6 + 3], t.u64[r * 6 + 4], t.u64[r * 6 + 2])
@@ -4332,15 +4323,31 @@ fn ws_node n:i64
   ws_compute(n)
 endfn
 
+; sheet i that came as a file, behind those it asks for itself
+fn ws_sheet i:i64
+  x = static WXR
+  xn = wg(G_XSN)
+  k = i + 1
+  while k < xn
+    if x.u64[WXS_N * 2 + k] == i + 1
+      ws_sheet(k)
+    end
+    k += 1
+  end
+  wg_set(G_CSRC, 7)
+  wg_set(G_CEND, x.u64[i * 2 + 1])
+  css_sheet(x.u64[i * 2], x.u64[i * 2 + 1], 0)
+endfn
+
 ; the page's style sheets in turn: those from files of their own, then those written in the page (a page that mixes
 ; the two usually names its files first)
 fn ws_sheets
   x = static WXR
   xn = wg(G_XSN)
   for i 0 xn
-    wg_set(G_CSRC, 7)
-    wg_set(G_CEND, x.u64[i * 2 + 1])
-    css_sheet(x.u64[i * 2], x.u64[i * 2 + 1], 0)
+    if x.u64[WXS_N * 2 + i] == 0
+      ws_sheet(i)
+    end
   end
   r = static WCSR
   k = wg(G_CSRN)
@@ -4362,6 +4369,7 @@ fn ws_all vw:i64 vh:i64
   wg_set(G_DEPTH, 0)
   wm_reset()
   wg_set(G_VARN, 0)
+  ws_clean()
   ; first the page's own names for values, wherever they are given, then the rules that use them
   wg_set(G_VARPASS, 1)
   ws_sheets()
@@ -4371,6 +4379,9 @@ fn ws_all vw:i64 vh:i64
   wg_set(G_SLN, 0)
   wm_set(6, WMAXP)
   wm_set(8, 0)
+  wg_set(G_HVN, 0)
+  wg_set(G_CHN, 0)
+  wg_set(G_CTU, 0)
   wg_set(G_CSRC, 0)
   wg_set(G_CEND, WUA_N)
   css_sheet(0, WUA_N, 1)
@@ -4396,4 +4407,5 @@ fn ws_all vw:i64 vh:i64
       ws_node(n)
     end
   end
+  ws_made()
 endfn

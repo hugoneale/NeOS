@@ -281,6 +281,29 @@ fn li_flush h:i64
   used = wg(G_LX4) >> 2
   shift = 0
   al = wg(G_LAL)
+  c = al >> 8
+  al = al & 255
+  if wg(G_STD) != 0
+    ; a line is never less high than one of its box's own text would be
+    ; (in the measures of a usual font: 0.9 of its size above the line and 0.2 below)
+    fs2 = st(c, S_FS)
+    if fs2 < 7
+      ; the smallest there is here: the page may have said 0, to leave no room for the line
+      fs2 = 0
+    end
+    lh = st(c, S_LH)
+    asc = (fs2 * 905 + 500) / 1000
+    nat = asc + (fs2 * 212 + 500) / 1000
+    if lh == 0
+      lh = nat
+    end
+    if lh < 0
+      lh = (0 - lh) * fs2 / 1000
+    end
+    k = asc + (lh - nat + 8192) / 2 - 4096
+    up = wmax(up, k)
+    dn = wmax(dn, lh - k)
+  end
   if al == 1
     shift = (wg(G_LW) - used) / 2
   end
@@ -852,7 +875,7 @@ endfn
 
 ; everything inside box n, in the width cw from (cx, cy). Returns its height
 fn lay_flow n:i64 cx:i64 cy:i64 cw:i64 -> i64
-  li_begin(cx, cy, cw, st(n, S_ALIGN))
+  li_begin(cx, cy, cw, st(n, S_ALIGN) | (n << 8))
   c = nd(n, N_FIRST)
   while c != 0
     li_node(c)

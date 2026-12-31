@@ -34,7 +34,7 @@ grid-template-areas grid-template grid-area grid-column grid-row grid-column-sta
 grid-auto-flow grid-auto-rows aspect-ratio transform color-scheme min-device-width max-device-width fill stroke
 stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-rule clip-rule fill-opacity
 stroke-opacity clip-path stop-color stop-opacity background-image background-size background-position background-repeat background-clip
--webkit-background-clip""".split()
+-webkit-background-clip content box-shadow -webkit-box-shadow text-overflow object-fit counter-reset counter-set counter-increment""".split()
 WORDS = """none block inline inline-block list-item table table-row table-cell table-row-group table-header-group table-footer-group
 table-caption inline-table flex inline-flex grid inline-grid contents flow-root left right center justify start end bold bolder lighter
 normal italic oblique underline line-through pre nowrap pre-wrap pre-line disc circle square decimal hidden visible collapse absolute
@@ -47,7 +47,7 @@ span repeat minmax auto-fill auto-fit dense fit-content calc -webkit-calc min ma
 clip both middle top bottom text-top text-bottom min-content max-content supports layer nth-child nth-of-type first-of-type last-of-type
 only-child nth-last-child empty after enabled checked is where revert revert-layer hover pointer any-hover any-pointer fine prefers-color-scheme light prefers-reduced-motion no-preference orientation landscape portrait color-mix -webkit-any url linear-gradient
 -webkit-linear-gradient radial-gradient conic-gradient repeating-linear-gradient repeating-radial-gradient deg turn grad rad to at
-range number tel email date time datetime-local month week focus focus-visible focus-within has closest-side farthest-side closest-corner farthest-corner cover contain no-repeat repeat-x repeat-y""".split()
+before ellipsis scale-down range number tel email date time datetime-local month week focus focus-visible focus-within has closest-side farthest-side closest-corner farthest-corner cover contain no-repeat repeat-x repeat-y""".split()
 
 # more properties, each with where its value goes (P_ in apps/webcss.p) and how it is read: 1 a length, 2 a number, 3 a word that places
 LENS = 'top TOP right RIGHT bottom BOTTOM left LEFT row-gap GAPR grid-row-gap GAPR column-gap GAPC grid-column-gap GAPC flex-basis BASIS min-height MINH max-height MAXH grid-auto-rows GAR'
@@ -141,7 +141,7 @@ l = SIDES.split()
 for i in range(0, len(l), 2): more.append((l[i], P0.get(l[i + 1]) or prop(l[i + 1]), 1))
 l = BOTH.split()
 for i in range(0, len(l), 3): more.append((l[i], (P0.get(l[i + 1]) or prop(l[i + 1])) | (P0.get(l[i + 2]) or prop(l[i + 2])) << 16, 4))
-for n in 'CLEAR OVER VALIGN ASPECT TRX TRY GTC GTR GTA GCOL GLINE GAREA GFLOW BGI BGS BGP BGR FILL STROKE STROKEW BCLIP'.split(): prop(n)
+for n in 'CLEAR OVER VALIGN ASPECT TRX TRY GTC GTR GTA GCOL GLINE GAREA GFLOW BGI BGS BGP BGR FILL STROKE STROKEW BCLIP CONT SHAD DOTS OFIT BC0 BC1 BC2 BC3 CRES CINC'.split(): prop(n)
 out.append('const P_COUNT %d' % (40 + len(pnum)))
 out.append('const WPL_N %d' % (len(PLACES) // 2))
 out.append('const WPT_N %d' % len(more))

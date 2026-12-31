@@ -12,7 +12,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Engram memory, habits, contracts, chats | `engram.p habits.p contracts.p chat.p` (`docs/ENGRAM.md`) | `tests/test_engram.py`, `tests/test_contracts.py` |
 | Paired devices, panel side | `link.p` (`docs/DEVICES.md`) | `tests/test_devices.py` |
 | Pictures | `pic.p viewer.p` | `tests/test_pic.py` |
-| Page engine | `webdom.p webfld.p webcss.p weblay.p webdraw.p` (`webgen.p` is generated) | `tests/test_web.py` |
+| Page engine | `webdom.p webfld.p webcss.p webfx.p weblay.p webdraw.p` (`webgen.p` is generated) | `tests/test_web.py` |
 | JavaScript of pages | `jsread.p jsmake.p jsrun.p jsbig.p jslib.p jstext.p jsre.p jsdate.p jsnum.p jsheap.p`; the page as scripts see it: `page1.js` to `page5.js jsdom.p webjs.p`; its names in `tools/js_lib.txt`, `tools/js_page.txt` | `tests/test_js.py` |
 | The Browser's window | `web.p webtab.p webshelf.p webjar.p webkeep.p webwin.p webdev.p` | `tests/test_page.py` (seconds), `tests/test_browser.py 1` to `5` (boots) |
 

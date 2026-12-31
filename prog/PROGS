@@ -31,6 +31,6 @@ pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.
 res       A_RES   sy,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 dev       A_DEV   nx,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 hive      A_HIVE  ag,nx,op     -   8   apps/settings.p apps/panels.p prog/panel.p
-browser   A_BROWSER nw,px       -   2   apps/pic.p apps/picxgen.p apps/picx.p apps/svg.p apps/webgen.p apps/webdom.p apps/webfld.p apps/webcss.p apps/webmore.p apps/weblay.p apps/webbox.p apps/webdraw.p apps/webpics.p apps/webjar.p apps/webtab.p apps/webshelf.p build/jsgen.p apps/jsnum.p apps/jsheap.p apps/jsread.p apps/jsmake.p apps/jsrun.p apps/jsbig.p apps/jslib.p apps/jstext.p apps/jsre.p apps/jsdate.p apps/jsdom.p apps/webjs.p apps/webwin.p apps/webkeep.p apps/webdev.p apps/gz.p apps/web.p
+browser   A_BROWSER nw,px       -   2   apps/pic.p apps/picxgen.p apps/picx.p apps/svg.p apps/webgen.p apps/webdom.p apps/webfld.p apps/webfx.p apps/webcss.p apps/webmore.p apps/weblay.p apps/webbox.p apps/webdraw.p apps/webpics.p apps/webjar.p apps/webtab.p apps/webshelf.p build/jsgen.p apps/jsnum.p apps/jsheap.p apps/jsread.p apps/jsmake.p apps/jsrun.p apps/jsbig.p apps/jslib.p apps/jstext.p apps/jsre.p apps/jsdate.p apps/jsdom.p apps/webjs.p apps/webwin.p apps/webkeep.p apps/webdev.p apps/gz.p apps/web.p
 agent - ab - 0 -
 pc - - - 0 -

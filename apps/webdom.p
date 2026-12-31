@@ -26,9 +26,10 @@ static WCSR 1024
 ; style sheets that came from files of their own (apps/web.p fetches them): their text, one after the other, and where
 ; each begins and ends. WG words G_XSN (how many) and G_XEND (bytes of WXS in use); a new page starts with none
 const WXS_MAX 1048576
-const WXS_N 8
+const WXS_N 16
 static WXS 1048576
-static WXR 256
+; behind the rows: for each sheet the number of the one that asks for it with @import, 0 when the page does
+static WXR 512
 const G_XSN 49
 const G_XEND 50
 ; words of a node
@@ -1349,6 +1350,9 @@ endfn
 ; "<!" or "<?" at i
 fn wp_decl i:i64 -> i64
   n = wg(G_SRCN)
+  if sb(i + 2) | 32 == 100
+    wg_set(G_STD, 1)
+  end
   if sb(i + 1) == 33
     if sb(i + 2) == 45
       if sb(i + 3) == 45
@@ -1376,6 +1380,13 @@ fn wp_parse n:i64
   for k 0 64
     g.u64[k] = 0
   end
+  wg_set(G_NN0, 0)
+  wg_set(G_STD, 0)
+  wg_set(G_HOV, 0)
+  wg_set(G_FOCS, 0)
+  wg_set(G_NN0, 0)
+  wg_set(G_HOV, 0)
+  wg_set(G_FOCS, 0)
   if n > WSRC_MAX
     n = WSRC_MAX
     wg_set(G_CUT, 1)

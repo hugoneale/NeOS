@@ -62,6 +62,8 @@ const B_OWN 35
 const B_PRIV 36
 ; 1: the words in the field for looking are taken as a whole, so the next key writes over them
 const B_FDF 37
+; which row of BRX was sent on to another address, << 8, and how often
+const B_XHOP 60
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -92,6 +94,8 @@ const BR_XN 96
 static BRX 61440
 static BRXL 768
 static BRXK 768
+; for a style sheet that another one asks for (@import): that one's row in WXR + 1
+static BRXP 768
 ; a picture's answer, headers and all, and the pixels being sent to the desktop
 const BR_VD 2097152
 
@@ -1936,9 +1940,214 @@ fn br_pic_of n:i64 cnt:i64 -> i64
   ret 1
 endfn
 
-; the style sheets the page names, the first eight
+; what the style sheet s asks for with @import at its head, put in the row of things to fetch from place `at`. par: the sheet's row in
+; WXR + 1, whose address (it stands in the place before) they are meant from; 0 for a sheet written in the page
+fn br_imports s:buf at:i64 par:i64
+  n = len(s)
+  t = static BRT
+  i = 0
+  loop
+    ; over blanks, remarks and @charset, @layer
+    while i < n
+      if w_space(s[i]) == 0
+        break
+      end
+      i += 1
+    end
+    if i + 8 >= n
+      break
+    end
+    if s[i] == 47
+      if s[i + 1] != 42
+        break
+      end
+      i += 2
+      while i + 1 < n
+        if s[i] == 42
+          if s[i + 1] == 47
+            break
+          end
+        end
+        i += 1
+      end
+      i += 2
+      cont
+    end
+    if s[i] != 64
+      break
+    end
+    e = i
+    while e < n
+      if s[e] == 59
+        break
+      end
+      if s[e] == 123
+        break
+      end
+      if s[e] == 34
+        ; a name in quotes may hold anything
+        e += 1
+        while e < n
+          if s[e] == 34
+            break
+          end
+          e += 1
+        end
+      end
+      e += 1
+    end
+    if e >= n
+      break
+    end
+    if s[e] == 123
+      break
+    end
+    if w_lower(s[i + 1]) == 105
+      ; @import "address" or url(address), then for what
+      a = i + 7
+      while a < e
+        if w_space(s[a]) == 0
+          break
+        end
+        a += 1
+      end
+      if w_lower(s[a]) == 117
+        a += 4
+      end
+      while a < e
+        c = s[a]
+        if w_space(c) == 0
+          if c != 34
+            if c != 39
+              break
+            end
+          end
+        end
+        a += 1
+      end
+      m = 0
+      while a < e
+        c = s[a]
+        a += 1
+        if c == 34
+          break
+        end
+        if c == 39
+          break
+        end
+        if c == 41
+          break
+        end
+        if m < 3000
+          t[m] = c
+          m += 1
+        end
+      end
+      ; not what is only for paper
+      only = 0
+      while a + 2 < e
+        if w_lower(s[a]) == 112
+          if w_lower(s[a + 1]) == 114
+            if w_lower(s[a + 2]) == 105
+              only = 1
+            end
+          end
+        end
+        a += 1
+      end
+      if only == 0
+        at += br_import(at, par, m)
+      end
+    end
+    i = e + 1
+  end
+endfn
+
+; the sheet whose address is the m bytes in BRT, put at place `at`. 1 when there was room and it is new
+fn br_import at:i64 par:i64 m:i64 -> i64
+  x = static BRX
+  xl = static BRXL
+  xk = static BRXK
+  xp = static BRXP
+  o = static BRO
+  if par == 0
+    u = static BRU
+    un = bg(B_ULEN)
+    b = slice u 0 un
+    m = br_resolve(b, m)
+  else
+    un = xl.u64[at - 1]
+    a = (at - 1) * BR_XW
+    ; the one before may be a sister: what asks for both stands before all of them
+    k = at - 1
+    while k > 0
+      if xp.u64[k] != par
+        break
+      end
+      k -= 1
+    end
+    un = xl.u64[k]
+    a = k * BR_XW
+    b = slice x a un
+    m = br_resolve(b, m)
+  end
+  if m < 9
+    ret 0
+  end
+  n = bg(B_XN)
+  if m > BR_XW
+    ret 0
+  end
+  if n >= BR_XN
+    ret 0
+  end
+  c = 0
+  for i 0 n
+    if xk.u64[i] == 0
+      c += 1
+      if xl.u64[i] == m
+        same = 1
+        a = i * BR_XW
+        for j 0 m
+          if x[a + j] != o[j]
+            same = 0
+          end
+        end
+        if same != 0
+          c = WXS_N
+        end
+      end
+    end
+  end
+  if c >= WXS_N
+    ret 0
+  end
+  i = n
+  while i > at
+    a = i * BR_XW
+    for j 0 BR_XW
+      x[a + j] = x[a + j - BR_XW]
+    end
+    xl.u64[i] = xl.u64[i - 1]
+    xk.u64[i] = xk.u64[i - 1]
+    xp.u64[i] = xp.u64[i - 1]
+    i -= 1
+  end
+  a = at * BR_XW
+  for j 0 m
+    x[a + j] = o[j]
+  end
+  xl.u64[at] = m
+  xk.u64[at] = 0
+  xp.u64[at] = par
+  bg_set(B_XN, n + 1)
+  ret 1
+endfn
+
+; the style sheets the page names, the first sixteen
 fn br_sheets_find
   bg_set(B_XN, 0)
+  bg_set(B_XHOP, 9999 << 8)
   bg_set(B_XI, 0)
   nn = wg(G_NN)
   cnt = 0
@@ -1947,6 +2156,24 @@ fn br_sheets_find
       cnt += br_sheet_of(n, cnt)
     end
   end
+  xp = static BRXP
+  for n 0 cnt
+    xp.u64[n] = 0
+  end
+  ; what the sheets written in the page ask for
+  bg_set(B_XN, cnt)
+  k = wg(G_CSRN)
+  r = static WCSR
+  sr = static WSRC
+  n = 0
+  while n < k
+    a = r.u64[n * 2]
+    m = r.u64[n * 2 + 1] - a
+    s = slice sr a m
+    br_imports(s, bg(B_XN), 0)
+    n += 1
+  end
+  cnt = bg(B_XN)
   for n 2 nn
     if cnt < BR_XN
       cnt += br_pic_of(n, cnt)
@@ -2075,6 +2302,89 @@ fn br_sheet_next
   end
 endfn
 
+; the picture or sheet asked for last is somewhere else, says the answer of sz bytes in s: it is asked for there next
+fn br_elsewhere s:buf sz:i64
+  i = bg(B_XI) - 1
+  if bg(B_XHOP) >> 8 != i
+    bg_set(B_XHOP, i << 8)
+  end
+  if bg(B_XHOP) & 255 >= 5
+    ret
+  end
+  x = static BRX
+  xl = static BRXL
+  t = static BRT
+  o = static BRO
+  j = 0
+  e = 0
+  loop
+    ; the next line; an empty one ends the headers
+    while j < sz
+      if s[j] == 10
+        break
+      end
+      j += 1
+    end
+    j += 1
+    if j + 10 >= sz
+      ret
+    end
+    if s[j] < 32
+      ret
+    end
+    e = j
+    while e < sz
+      if s[e] == 58
+        break
+      end
+      if s[e] == 10
+        break
+      end
+      e += 1
+    end
+    h = 0xcbf29ce484222325
+    k = j
+    while k < e
+      h = (h ^ w_lower(s[k])) * 0x100000001b3
+      k += 1
+    end
+    if h == HH_LOCATION
+      break
+    end
+  end
+  e += 1
+  m = 0
+  while e < sz
+    c = s[e]
+    if c < 32
+      break
+    end
+    if m < 3000
+      if m + c != 32
+        t[m] = c
+        m += 1
+      end
+    end
+    e += 1
+  end
+  a = i * BR_XW
+  un = xl.u64[i]
+  b = slice x a un
+  m = br_resolve(b, m)
+  if m < 9
+    ret
+  end
+  if m > BR_XW
+    ret
+  end
+  for k 0 m
+    x[a + k] = o[k]
+  end
+  xl.u64[i] = m
+  bg_set(B_XHOP, bg(B_XHOP) + 1)
+  bg_set(B_XI, i)
+endfn
+
 ; an answer of sz bytes in s, headers first: with status 200 its body is moved to the start of s, made whole if it came in
 ; chunks, and its length is returned; -1 otherwise
 fn br_answer s:buf sz:i64 -> i64
@@ -2083,6 +2393,11 @@ fn br_answer s:buf sz:i64 -> i64
   end
   st = (s[9] - 48) * 100 + (s[10] - 48) * 10 + s[11] - 48
   if st != 200
+    if st > 300
+      if st < 309
+        br_elsewhere(s, sz)
+      end
+    end
     ret 0 - 1
   end
   ; where the headers end, and whether they say the body comes in chunks
@@ -2197,8 +2512,12 @@ fn br_sheet_done code:i64
   x = static WXR
   x.u64[k * 2] = base
   x.u64[k * 2 + 1] = base + n
+  xp = static BRXP
+  x.u64[WXS_N * 2 + k] = xp.u64[i]
   wg_set(G_XSN, k + 1)
   wg_set(G_XEND, base + n)
+  s = slice xs base n
+  br_imports(s, i + 1, k + 1)
   bg_set(B_LW, 0)
   pj_set(2, 1)
 endfn
@@ -2816,8 +3135,37 @@ fn br_handed
   end
 endfn
 
+; the pointer moved over the page: a rule may care (:hover)
+fn br_pointed
+  if wg(G_HVN) == 0
+    ret
+  end
+  p = env(147)
+  n = 0
+  if p != 0
+    y = ((p - 1) & 0xffffffff) - TITLEH - BR_TOOL
+    x = (p - 1) >> 32
+    if y >= 0
+      if y < bg(B_VH)
+        if x < bg(B_VW)
+          n = wd_hit(x - 1, y + bg(B_SY))
+        end
+      end
+    end
+  end
+  while n >= wg(G_NN0)
+    n = nd(n, N_PAR)
+  end
+  if ws_moved(G_HOV, wg(G_HOV), n) != 0
+    bg_set(B_LW, 0)
+  end
+endfn
+
 fn web_tick win:i64
   sk_turn()
+  if bg(B_STATE) == BS_PAGE
+    br_pointed()
+  end
   if bg(B_STATE) == BS_PAGE
     if ww_turn() != 0
       ret
@@ -3766,6 +4114,9 @@ fn br_press_field n:i64 x:i64 y:i64
   end
   if wv_tickable(n) != 0
     wv_tick(n)
+    if wg(G_CHN) != 0
+      bg_set(B_LW, 0)
+    end
     ret
   end
   if nd(n, N_TAG) == TG_SELECT
@@ -3816,6 +4167,9 @@ fn web_draw win:i64 w:i64 h:i64
   end
   if st != BS_ERROR
     ww_draw()
+    if ws_moved(G_FOCS, wg(G_FOCS), wg(G_FOCUSN)) != 0
+      bg_set(B_LW, 0)
+    end
     if bg(B_LW) != vw
       web_layout(vw, vh)
       bg_set(B_LW, vw)

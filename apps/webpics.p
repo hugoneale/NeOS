@@ -327,6 +327,16 @@ fn pw_give r:i64 swh:i64 dw:i64 dh:i64 rad:i64 under:i64 -> i64
   sl = pw(1)
   ax = pw(2)
   ay = pw(3)
+  ; the picture may be larger than its box, or leave some of it free
+  pp = pwi
+  pq = phe
+  if wi_get(r, 8) == 0
+    pp = pw_fit(wi_get(r, 0), sw, sh, pwi, phe)
+    pq = pp & 0xffffffff
+    pp = pp >> 32
+  end
+  ox = (pp - pwi) / 2
+  oy = (pq - phe) / 2
   xs0 = 0
   while xs0 < pwi
     cw = wmin(pwi - xs0, 1000)
@@ -337,7 +347,12 @@ fn pw_give r:i64 swh:i64 dw:i64 dh:i64 rad:i64 under:i64 -> i64
       cnt = 0
       for j 0 rows
         for i 0 cw
-          c = pw_mean(xs0 + i, y + j, sw, sh, pwi, phe)
+          c = under
+          if xs0 + i + ox u< pp
+            if y + j + oy u< pq
+              c = pw_mean(xs0 + i + ox, y + j + oy, sw, sh, pp, pq)
+            end
+          end
           if seen < 255
             c = pw_mixc(c, under, seen)
           end

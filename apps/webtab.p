@@ -15,8 +15,8 @@ static TB 128
 ; many typed fields, 6 the field with the keys, 7 1 when TBA has its page
 static TBI 512
 ; the tab's own words of the window, one after the other as tb_move goes through them
-const TB_W 183296
-static TBX 1466368
+const TB_W 183552
+static TBX 1468416
 ; its name: the length, then up to 56 bytes
 static TBT 512
 ; the pages and sheets of the tabs put aside. When it is full, a tab is put aside without its page and asks for it again
