@@ -44,20 +44,20 @@ const UX_TLDONE 2775
 const UX_TLADD 2780
 const UX_TLPREV 2790
 const UX_TLNEXT 2791
-; the tiles: 5 words each: where (1 Start, 2 the desktop), what, size, column, row. TLN: 0 how many, 1 1 once they were read,
+; the tiles: 5 words each: where (1 Start, 2 the desktop), what, size, column, row. TLCN: 0 how many, 1 1 once they were read,
 ; 2 being changed: 0 nothing, 1 Start's, 2 the desktop's, 3 the chosen one + 1, 4 the one in the hand + 1, 5 6 where in it it is
 ; held, 7 the page of the tray, 8 1 when it has really moved, 9 the tick the facts were last looked at, 10 the number of the tile
 ; being drawn, 11 1 while the lock screen is drawn, 12 the width of the grip's drag, 13 the file as it was read or written
 static TLTAB 1920
-static TLN 128
+static TLCN 128
 static TLB 4096
 
 fn tln k:i64 -> i64
-  t = static TLN
+  t = static TLCN
   ret t.u64[k]
 endfn
 fn tln_set k:i64 v:i64
-  t = static TLN
+  t = static TLCN
   t.u64[k] = v
 endfn
 fn tl i:i64 k:i64 -> i64
