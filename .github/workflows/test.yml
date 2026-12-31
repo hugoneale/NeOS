@@ -38,6 +38,7 @@ jobs:
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
           - {name: pictures, run: "python3 tests/test_os_pictures.py && python3 tests/test_os_wallpaper.py --built"}
+          - {name: games, run: "python3 tests/test_games.py && python3 tests/test_games.py --image"}
           # the system panels as programs: each does what it is for, Devices pairs with a second device, each is made to fault
           - {name: panels, run: "python3 tests/test_panels.py"}
           # P-Type's own compiler inside NeOS: a small program and then the kernel, to the same bytes as here (roadmap 5.14)

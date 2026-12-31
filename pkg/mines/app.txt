@@ -1,0 +1,10 @@
+# Minesweeper: find every field without a mine. A number says how many mines touch it.
+id 149
+name Minesweeper
+size 900 640
+icon 105 rose
+prefix msw
+rights fr,fw
+folder /home/neo/Documents
+tick 15
+uses games/kit.p

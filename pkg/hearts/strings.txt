@@ -1,0 +1,24 @@
+HRT_NEW|New game
+HRT_HINT|Hint
+HRT_YOU|You
+HRT_WEST|West
+HRT_NORTH|North
+HRT_EAST|East
+HRT_PASS1|Pass three cards to West
+HRT_PASS2|Pass three cards to East
+HRT_PASS3|Pass three cards to North
+HRT_PICK|Choose three cards to pass on.
+HRT_R1|Follow the suit that was led.
+HRT_R2|The two of clubs starts the hand.
+HRT_R3|No hearts and no queen of spades in the first trick.
+HRT_R4|Hearts cannot lead before one has been played.
+HRT_TURN|Your turn.
+HRT_ROUND|This hand
+HRT_TOTAL|Total
+HRT_NEXT|Next hand
+HRT_MOON|shot the moon: 26 points to everyone else.
+HRT_WONG|won the game.
+HRT_YOUWON|You won the game.
+HRT_AGAIN|Play again
+HRT_HAND|Hand
+HRT_KEYS|Left and right choose a card, Enter plays it. H suggests one, Enter takes it.

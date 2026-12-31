@@ -1,0 +1,10 @@
+# Spider: two packs in ten columns. Build runs of one suit from king down to ace, and they leave the table.
+id 145
+name Spider
+size 880 740
+icon 101 rose
+prefix spd
+rights fr,fw
+folder /home/neo/Documents
+tick 15
+uses games/kit.p
