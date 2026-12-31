@@ -51,9 +51,9 @@ const FOK_BACK 4
 const FOK_DEL 5
 const FOK_EMPTY 6
 static FOJ 512
-static FOS 16384    ; the inodes of the job, a folder before what is in it
-static FOD 16384    ; copy: the new inode of each
-static FOP 16384    ; the entry of the folder each is in
+static FOS 65536    ; the inodes of the job, a folder before what is in it
+static FOD 65536    ; copy: the new inode of each
+static FOP 65536    ; the entry of the folder each is in
 static FON 64       ; the name the top one gets
 static FOO 64       ; the name a moved one had
 static FOT 160
@@ -321,6 +321,14 @@ fn fo_copy_step
       d.u64[i] = j
       fo_set(FO_OFF, 0)
       made -= 1
+      if vfs_big(src) != 0
+        ; its bytes are on the drive: the copy is made there, a piece each round (shell/bigfile.p), and this job watches it grow
+        vset(j, V_OFF, VBIG)
+        vset(j, V_CAP, src + 1)
+        x = static VX
+        x.u64[2] = 1
+        ret
+      end
       if kd == VKIND_FILE
         if vgrow(j, vget(src, V_SIZE)) == 0
           fo_fail(1)
@@ -329,11 +337,34 @@ fn fo_copy_step
       end
     end
     if vget(j, V_KIND) != kd
-      ; somebody removed the copy while it was being made
-      fo_fail(2)
+      ; somebody removed the copy while it was being made; one of a large file goes away when the drive has no room for it
+      if vfs_big(src) != 0
+        fo_fail(3)
+      else
+        fo_fail(2)
+      end
       ret
     end
     fin = 1
+    big = vfs_big(j)
+    if vfs_big(src) != big
+      ; the original grew and went to the drive while it was copied in memory
+      fo_fail(2)
+      ret
+    end
+    if big != 0
+      off = vget(j, V_SIZE)
+      fo_set(FO_DONEB, fo_get(FO_DONEB) + off - fo_get(FO_OFF))
+      fo_set(FO_OFF, off)
+      if vget(j, V_CAP) != 0
+        ret
+      end
+      if off != vget(src, V_SIZE)
+        fo_fail(2)
+        ret
+      end
+      kd = 0
+    end
     if kd == VKIND_FILE
       sz = vget(src, V_SIZE)
       off = fo_get(FO_OFF)
@@ -534,6 +565,15 @@ fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
   end
   if vget(src, V_KIND) == VKIND_DIR
     if vfs_is_under(dir, src) != 0
+      ret 0
+    end
+  end
+  if vfs_bigin(src) != 0
+    ; files kept on the drive stay in /home (vfs_copy)
+    if vfs_top(dir) != vfs_top(src)
+      ret 0
+    end
+    if vfs_fits(src, dir, len(name)) == 0
       ret 0
     end
   end

@@ -15,7 +15,7 @@ static PSH 256
 static HNET 16
 ; what did not get onto the drive at the last try: 0 the settings, 1 the account and preferences, 2 the paired devices, 3 files (how
 ; many), 4 SYS_SAVE + 1 as last told to the debug console, 5 ms of the last try at the files that failed, 6 the index of what is
-; shared between devices (/hive)
+; shared between devices (/hive), 7 a write to a file kept on the drive did not go in whole (shell/bigfile.p)
 static PSV 64
 
 ; the sum of it into SYS_SAVE, for the bell (shell/desk.p). Debug console, for the tests: 'W' and the value, each time it changes
@@ -23,6 +23,8 @@ fn pst_saved_fact !hw
   w = static PSV
   v = 0
   f = ld64 w 3
+  g = ld64 w 7
+  f = or f g
   if ne f 0
     v = 1
   end
@@ -698,6 +700,12 @@ fn pst_one ino:i64 -> i64 !hw
     st64 sy ino v
     ret 0
   end
+  ; a file kept on the drive is there already: reads and writes of it go to the drive (shell/bigfile.p)
+  big = call vfs_big ino
+  if ne big 0
+    st64 sy ino v
+    ret 0
+  end
   ; a file. The version on the drive stays whole until the new one is: it is written beside it, as /.saving, and renamed over it. When
   ; there is no room for both but the new one fits once the old one is gone, it is written in the old one's place. When it does not
   ; fit even then, nothing on the drive is touched
@@ -829,7 +837,20 @@ fn pst_pull ino:i64 plen:i64 !hw
         else
           f = call vfs_make ino nv 1
           if ne f 0
-            fd = call vfs_open pst cl 1
+            ; music, films and photos stay on the drive: the tree gets the name and the size (shell/bigfile.p)
+            bsz = 0
+            rc = call vfs_stat pst cl
+            if eq rc 0
+              bsz = call vfs_stat_get 1
+            end
+            fd = -1
+            if ult bsz VBIGAT
+              fd = call vfs_open pst cl 1
+            end
+            if uge bsz VBIGAT
+              call vset f V_OFF VBIG
+              call vset f V_SIZE bsz
+            else
             if ge fd 0
               off = 0
               lost = 0
@@ -841,12 +862,20 @@ fn pst_pull ino:i64 plen:i64 !hw
                 end
                 g = call afs_write f off d n
                 if ne g n
-                  lost = 1
+                  lost = 2
                   break
                 end
                 off = add off n
               end
               cc = call vfs_close fd
+              if eq lost 2
+                ; no room for it in memory: it stays on the drive, like the large ones
+                call vfs_trunc f 0
+                call vset f V_CAP 0
+                call vset f V_OFF VBIG
+                call vset f V_SIZE bsz
+                lost = 0
+              end
               if ne lost 0
                 ; not all of it is here: better no file than half of one, which the next save would write over the whole one
                 x = call vfs_remove f
@@ -855,6 +884,7 @@ fn pst_pull ino:i64 plen:i64 !hw
             else
               x = call vfs_remove f
               call pst_kept
+            end
             end
           else
             call pst_kept
@@ -877,6 +907,9 @@ endfn
 ; save the files: all of them when ms is 0, else for about ms milliseconds. Returns the number of failures, or -1 when there is more to
 ; do. New places are written before old ones are removed: a file that moved is on the drive all the time
 fn pst_sync ms:i64 -> i64 !hw
+  ; first: both may use PST, and what the tree calls by a new name must have it on the drive before anything is removed there
+  x = call dkf_names
+  call dkf_close
   pst = static PST
   q = static PSQ
   st64 pst 0 0x656d6f682f
@@ -1168,6 +1201,8 @@ fn pst_boot !hw
   tp = static PSTT
   st64 tp 0 0x676e697661732e2f
   rc = call vfs_unlink tp 8
+  ; and a copy of a large file that was not whole yet (shell/bigfile.p)
+  call dkf_scrap
   call snap_boot
   call pst_settings_load
   ; what follows wrong passwords is what the drive's header says (the installer may have set it)
@@ -1994,6 +2029,7 @@ fn pst_agents !hw
 endfn
 
 fn pst_tick !hw
+  call dkf_tick
   call sys_read
   call rpt_tick
   call dkt_tick
@@ -2231,6 +2267,7 @@ fn pst_final !hw
   end
   call pst_settings_save
   call pst_state_save
+  call dkf_final
   dirty = ld64 q 1
   if ne dirty 0
     f = call pst_sync 0

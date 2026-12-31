@@ -48,7 +48,7 @@ for f in $(cat kernel/PARTS); do
     *) KP="$KP kernel/$f" ;;
   esac
 done
-cat kernel/boot.p boot/hw.p boot/fwfb.p boot/set2.p $KP $UI build/instgen.p install/console.p install/inst.p build/instgpt.p build/instpic.p install/screen.p install/main.p > build/installer-all.p
+cat kernel/boot.p boot/hw.p boot/ramfar.p boot/fwfb.p boot/set2.p $KP $UI build/instgen.p install/console.p install/inst.p build/instgpt.p build/instpic.p install/screen.p install/main.p > build/installer-all.p
 python3 tools/shake.py build/installer-all.p build/installer-shaken.p
 "$PC" < build/installer-shaken.p > build/installer.bin
 echo "built build/installer.bin ($(wc -c < build/installer.bin) bytes)"

@@ -3,7 +3,12 @@
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
 ; address of the FIRST static, so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
-static DISK 20971520
+; 19 MiB: the 16 MiB in front of the volume and the volume's sealed start, which is all the disc brings (tools/mkdisk.py). A system on a
+; drive carries this room unused, and a PC with 512 MB has little to spare in one piece at the start, so the rest of the RAM drive, up to
+; RAM_SECTORS, is taken from free memory as it is written (ram_far, boot/ramfar.p)
+static DISK 19922944
+; 48 MiB without the marker sector: a volume of 32 MiB for the programs in /apps and what the user saves
+const RAM_SECTORS 98303
 const RD_MARK 0x4d4152534f454e
 const SW 1920
 const SH 1080
@@ -578,6 +583,10 @@ fn kbd_poll !hw -> i64
     if eq sc 0x47
       ret 208
     end
+    ; Delete: Files, the editors and the Task Manager take it as 127
+    if eq sc 0x53
+      ret 127
+    end
     ret 0
   end
   if eq sc 0x1c
@@ -649,8 +658,12 @@ fn entropy_word !hw -> i64
 endfn
 
 ; ---- ATA PIO (primary bus, master). All return 1 on success.
-fn ata_wait !hw -> i64
-  for i 0 2000000
+; Waits are measured in time, as in kernel/hw.p: a round of a loop says nothing. A drive may take many seconds to put on its plates
+; what it was given (FLUSH CACHE has 30 by the standard), and one that is only slow must not pass for a broken one.
+; up to g steps of ms_now (a third of a millisecond at 3 GHz) for the drive to be free
+fn ata_free g:i64 !hw -> i64
+  t0 = call ms_now
+  loop
     s = inb 0x1f7
     if eq s 0xff
       ret 0
@@ -659,8 +672,19 @@ fn ata_wait !hw -> i64
     if eq b 0
       ret 1
     end
+    t = call ms_now
+    t = sub t t0
+    if ugt t g
+      break
+    end
   end
   ret 0
+endfn
+
+; about 20 seconds at 3 GHz
+fn ata_wait !hw -> i64
+  r = call ata_free 65536
+  ret r
 endfn
 
 fn ram_on -> i64
@@ -673,13 +697,15 @@ fn ram_on -> i64
 endfn
 
 ; sector lba of the RAM drive, 64 quadwords at DISK + 512 + lba*512
-fn ram_get lba:i64 b:buf -> i64
+fn ram_get lba:i64 b:buf -> i64 !hw
   d = static DISK
   top = len d
   top = shr top 9
   top = sub top 1
   if uge lba top
-    ret 0
+    o = sub lba top
+    r = call ram_far o b 0
+    ret r
   end
   q = shl lba 6
   q = add q 64
@@ -691,13 +717,15 @@ fn ram_get lba:i64 b:buf -> i64
   ret 1
 endfn
 
-fn ram_put lba:i64 b:buf -> i64
+fn ram_put lba:i64 b:buf -> i64 !hw
   d = static DISK
   top = len d
   top = shr top 9
   top = sub top 1
   if uge lba top
-    ret 0
+    o = sub lba top
+    r = call ram_far o b 1
+    ret r
   end
   q = shl lba 6
   q = add q 64
@@ -738,7 +766,8 @@ fn ata_setup lba:i64 cmd:i64 !hw
 endfn
 
 fn ata_drq !hw -> i64
-  for i 0 2000000
+  t0 = call ms_now
+  loop
     s = inb 0x1f7
     d = and s 8
     if ne d 0
@@ -747,6 +776,11 @@ fn ata_drq !hw -> i64
     e = and s 1
     if ne e 0
       ret 0
+    end
+    t = call ms_now
+    t = sub t t0
+    if ugt t 65536
+      break
     end
   end
   ret 0
@@ -816,9 +850,29 @@ fn pio_write lba:i64 buf512:buf !hw -> i64
     x = ld16 buf512 i
     outw 0x1f0 x
   end
+  w = call ata_wait
+  p = static PIOD
+  st64 p 0 1
+  ret w
+endfn
+
+; what was written leaves the drive's own memory (FLUSH CACHE). Not after each sector, which would take a plate drive a turn for
+; every 512 bytes, but where the order counts: dsk_sync and blk_flush
+static PIOD 8
+fn pio_flush !hw
+  p = static PIOD
+  m = ld64 p 0
+  if eq m 0
+    ret
+  end
+  st64 p 0 0
+  w = call ata_wait
+  if eq w 0
+    ret
+  end
+  outb 0x1f6 0xe0
   outb 0x1f7 0xe7
   w = call ata_wait
-  ret w
 endfn
 
 ; ---- power
@@ -986,7 +1040,8 @@ fn dsk_init !hw
   s = inb 0x1f7
   if ne s 0xff
     outb 0x1f6 0xa0
-    w = call ata_wait
+    ; nothing may be there at all: that is not waited for as long
+    w = call ata_free 8192
     if ne w 0
       r = call pio_read 0 t
       if ne r 0

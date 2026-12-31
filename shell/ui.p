@@ -302,7 +302,7 @@ fn draw_window fb:buf id:i64
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 11
-  k = add T_APP0 a
+  k = call app_tk a
   col = ink
   if ne lead id
     col = mut
@@ -828,7 +828,7 @@ fn app_matches a:i64 ql:i64 -> i64
   if eq ql 0
     ret 1
   end
-  k = add T_APP0 a
+  k = call app_tk a
   r = call name_matches k ql
   if eq r 0
     k = call app_short a

@@ -12,3 +12,6 @@ fn usrv_textw font:i64 s:buf n:i64 -> i64
   r = mul n 10
   ret r
 endfn
+
+fn bdrv_flush
+endfn

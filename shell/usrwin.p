@@ -71,13 +71,49 @@ fn uw_same i:i64 n:i64 -> i64 !hw
   ret same
 endfn
 
-; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up
-static UPZ 1048576
-static UPK 2097152
-fn uw_unpack !hw
-  z = static UPZ
+; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
+; boot loader loads them with the file. Unpacked here once, at start-up, into UPK. 1 when the pack is the one this image was built with
+fn uw_unpack -> i64 !hw
+  ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
+  top = call kimg_data
+  top = sub top 0x100000
+  if ugt top 6291456
+    top = 6291456
+  end
+  km = phys 0x100000 top
   o = static UPK
-  n = call prog_pack
+  ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
+  ; the drive's image on the live disc (tools/mkiso_image.py). So the pages are looked through, from the last below the statics down
+  s = sub top 4096
+  found = 0
+  while ugt s 0
+    t = shr s 3
+    m = ld64 km t
+    if eq m 0x474f5250534f454e
+      t = add t 1
+      n = ld64 km t
+      t = add t 1
+      m = ld64 km t
+      if eq n PROG_PACKED
+        if eq m PROG_BYTES
+          found = s
+          break
+        end
+      end
+    end
+    s = sub s 4096
+  end
+  if eq found 0
+    ret 0
+  end
+  n = PROG_PACKED
+  rest = sub top found
+  x = add n 24
+  if ugt x rest
+    ret 0
+  end
+  pk = slice km found rest
+  z = slice pk 24 n
   i = 0
   w = 0
   while ult i n
@@ -114,6 +150,7 @@ fn uw_unpack !hw
       end
     end
   end
+  ret 1
 endfn
 
 ; the bytes of program i into dst; returns how many
@@ -131,12 +168,20 @@ endfn
 
 ; at start-up: the programs of this image go to /apps, those that differ only. Then windows may use them
 fn uw_install !hw
-  call uw_unpack
+  ok = call uw_unpack
+  if eq ok 0
+    ; a system file without its programs (built without tools/addprogs.py): the apps inside the desktop are used
+    call ua_enable 0
+    outb 0xe9 112
+    outb 0xe9 48
+    ret
+  end
   p = static UWP
   st64 p 0 0x737070612f
   rc = call vfs_mkdir p 5
   im = static UIMG
-  ok = 1
+  bi = 0
+  bc = 0
   for i 0 PROG_N
     f = call irq_save
     n = call prog_load i im
@@ -149,6 +194,8 @@ fn uw_install !hw
       fd = call vfs_open p pn fl
       if lt fd 0
         ok = 0
+        bi = i
+        bc = fd
       else
         w = 0
         while ult w n
@@ -160,6 +207,8 @@ fn uw_install !hw
           g = call vfs_write fd t m
           if le g 0
             ok = 0
+            bi = i
+            bc = g
             break
           end
           w = add w g
@@ -174,6 +223,14 @@ fn uw_install !hw
   outb 0xe9 112
   c = add ok 48
   outb 0xe9 c
+  ; when not: the last program that could not be written, and what the drive answered
+  if eq ok 0
+    call sys_dec bi
+    if lt bc 0
+      bc = sub 0 bc
+    end
+    call sys_dec bc
+  end
 endfn
 
 ; the file of program i into UIMG; returns its size, or less than 1
@@ -251,11 +308,26 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
   call ua_set w UA_ST US_RUN
-  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next
+  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next; from the 27th on
+  ; a brace and its place in the list as three digits (u1{031)
   outb 0xe9 117
   outb 0xe9 49
-  c = add i 97
-  outb 0xe9 c
+  if ult i 26
+    c = add i 97
+    outb 0xe9 c
+  else
+    outb 0xe9 123
+    c = udiv i 100
+    c = add c 48
+    outb 0xe9 c
+    c = udiv i 10
+    c = urem c 10
+    c = add c 48
+    outb 0xe9 c
+    c = urem i 10
+    c = add c 48
+    outb 0xe9 c
+  end
   ret 1
 endfn
 

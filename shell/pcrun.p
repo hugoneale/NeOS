@@ -31,7 +31,7 @@ fn pcr_is pid:i64 -> i64
 endfn
 
 ; the next piece of the source: n bytes from off into o; how many there were, 0 at the end, -1 when this is not the compiler
-fn ud_pc_read pid:i64 off:i64 o:buf n:i64 -> i64
+fn ud_pc_read pid:i64 off:i64 o:buf n:i64 -> i64 !hw
   ok = call pcr_is pid
   if eq ok 0
     ret -1
@@ -49,7 +49,7 @@ fn ud_pc_read pid:i64 off:i64 o:buf n:i64 -> i64
   if ugt n m
     n = m
   end
-  r = call afs_read src off o n
+  r = call dkf_rd src off o n
   ret r
 endfn
 
@@ -221,6 +221,11 @@ fn pcr_start !hw
   if le pid 0
     call pcr_end 254 0
     ret
+  end
+  ; the result is made in memory, also when the last one was so large that it stayed on the drive
+  big = call vfs_big out
+  if ne big 0
+    x = call dkf_empty out
   end
   call vfs_trunc out 0
   t = call ticks_now

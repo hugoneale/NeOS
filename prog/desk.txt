@@ -6,32 +6,32 @@ sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
 d_gget          ud_gget           -      i<64               => i
-app_name        app_name          -      i<21 o             => i
+app_name        app_name          -      i<NAPPS o             => i
 # the user's files, inside the folder the program was given. A program keeps a copy of the names, sizes and places of those files
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
-d_vn_part       ud_vn_part        fr     p i<2148 o         -> i
+d_vn_part       ud_vn_part        fr     p i<8292 o         -> i
 d_vset          ud_vset           fw     n i i              -> v
 vfs_make        ud_make           fw     n s i              -> i
-d_afs_read      ud_read           fr     n i o i            -> i
-d_afs_write     ud_write          fw     n i s i            -> i
-d_afs_put       ud_put            fw     n s i              -> i
+d_afs_read      dkf_rd             fr     n i o i            -> i
+d_afs_write     dkf_wr             fw     n i s i            -> i
+d_afs_put       dkf_put            fw     n s i              -> i
 d_put_part      ud_put_part       fw     p i s              -> i
-d_put_end       ud_put_end        fw     p n i              -> i
-vfs_trunc       ud_trunc          fw     n i                -> v
-vfs_remove      ud_remove         fw     p n                -> i
-afs_rename      afs_rename        fw     n s                -> i
+d_put_end       dkf_put_end        fw     p n i              -> i
+vfs_trunc       dkf_trunc          fw     n i                -> v
+vfs_remove      dkf_rm             fw     p n                -> i
+afs_rename      dkf_ren            fw     n s                -> i
 vfs_touch       vfs_touch         fw     n                  -> v
-vfs_move        vfs_move          fw     n n s              -> i
+vfs_move        dkf_move           fw     n n s              -> i
 vfs_copy        vfs_copy          fw     n n s              -> i
 # windows and other apps
 d_wget          ud_wget           sy     i<16 i<16          => i
 d_wm_close      ud_wm_close       sy     i<16               -> v
-wm_find         wm_find           op     i<21               => i
-wm_open         wm_open           op     i<21               -> i
+wm_find         wm_find           op     i<NAPPS               => i
+wm_open         wm_open           op     i<NAPPS               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
-app_open_file   app_open_file     op     i<21 n             -> v
-launch          launch            op     i<21               -> v
+app_open_file   app_open_file     op     i<NAPPS n             -> v
+launch          launch            op     i<NAPPS               -> v
 # the clipboard every text field shares
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
@@ -213,3 +213,5 @@ pcx_result      pcx_result        tm     o                  -> i
 pcx_bytes       pcx_bytes         tm                        -> i
 xf_ask          xf_ask            tm     i<3 n              -> i
 xf_result       xf_result         tm                        -> i
+# the names of the apps from a number on, as many as fit in one answer: with many apps they no longer fit in one
+d_app_part      ud_app_part       -      i<NAPPS o          -> i

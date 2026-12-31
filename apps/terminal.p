@@ -21,7 +21,7 @@ static TARGS 1056
 static TOUT 256
 static TNAME 64
 static TONE 8
-static TTREE 98304
+static TTREE 393216
 static ATP 32
 static TPCO 512
 const TA_N 0
@@ -191,7 +191,7 @@ endfn
 ; ---------------------------------------------------------------- commands
 fn term_ls win:i64 long:i64 dir:i64
   l = static TTREE
-  s = slice l 0 16384
+  s = slice l 0 65536
   n = vfs_list(dir, s)
   o = static TOUT
   nm = static TNAME
@@ -260,7 +260,7 @@ fn term_tree win:i64 dir:i64 depth:i64
   end
   l = static TTREE
   _so = depth * VMAXINO * 8
-  _sl = 16384
+  _sl = 65536
   s = slice l _so _sl
   n = vfs_list(dir, s)
   o = static TOUT
@@ -836,7 +836,8 @@ fn term_app s:buf -> i64
   nm = static TNAME
   for a 1 NAPPS
     n = app_name(a, nm)
-    if uw_find(nm, n, s, len(s)) != 0
+    ; a number no app has gives no name
+    if n * uw_find(nm, n, s, len(s)) != 0
       ret a
     end
   end
@@ -2448,7 +2449,12 @@ fn term_cp win:i64 move:i64
   end
   j = vfs_copy(src, dir, name)
   if j == 0
-    term_msg(win, AT_TERM_EXISTS, s2, 2)
+    ; nothing of that name there: no room, too deep, or a large file on its way out of /home
+    k = AT_TERM_EXISTS
+    if vfs_find(dir, name) == 0
+      k = AT_TERM_CANNOT
+    end
+    term_msg(win, k, s2, 2)
     ret
   end
   if move != 0
@@ -2549,7 +2555,7 @@ fn term_complete win:i64
     ret
   end
   l = static TTREE
-  s = slice l 0 16384
+  s = slice l 0 65536
   cnt = vfs_list(as_get(win, T_CWD), s)
   nm = static TNAME
   hit = 0

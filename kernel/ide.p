@@ -12,14 +12,19 @@ fn ide_delay ctl:i64 -> i64 !hw
   ret s
 endfn
 
-; wait for BSY to clear; returns the status, or -1 on a timeout
-fn ide_busy io:i64 -> i64 !hw
+; wait for BSY to clear, for g steps of `waited` (kernel/hw.p); returns the status, or -1 on a timeout
+fn ide_busy io:i64 g:i64 -> i64 !hw
   p = add io 7
-  for i 0 4000000
+  t0 = rdtsc
+  loop
     s = inb p
     b = and s 0x80
     if eq b 0
       ret s
+    end
+    late = call waited t0 g
+    if ne late 0
+      break
     end
   end
   ret -1
@@ -28,7 +33,8 @@ endfn
 ; wait for DRQ; 1 when data is ready, 0 on error or timeout
 fn ide_drq io:i64 -> i64 !hw
   p = add io 7
-  for i 0 4000000
+  t0 = rdtsc
+  loop
     s = inb p
     b = and s 0x80
     if eq b 0
@@ -40,6 +46,10 @@ fn ide_drq io:i64 -> i64 !hw
       if ne d 0
         ret 1
       end
+    end
+    late = call waited t0 64
+    if ne late 0
+      break
     end
   end
   ret 0
@@ -57,7 +67,7 @@ fn ide_probe io:i64 ctl:i64 sel:i64 -> i64 !hw
   if eq s 0xff
     ret 0
   end
-  s = call ide_busy io
+  s = call ide_busy io 8
   if lt s 0
     ret 0
   end
@@ -151,7 +161,7 @@ fn ide_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
   bp = call blk_bounce
   nb = shl n 9
   bw = phys bp nb
-  s = call ide_busy io
+  s = call ide_busy io 64
   if lt s 0
     ret -1
   end
@@ -226,12 +236,9 @@ fn ide_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
     end
   end
   if ne wr 0
-    f = 0xe7
-    if ne l48 0
-      f = 0xea
-    end
-    outb p7 f
-    s = call ide_busy io
+    w = static IDED
+    st64 w 0 1
+    s = call ide_busy io 64
     if lt s 0
       ret -3
     end
@@ -242,4 +249,44 @@ fn ide_rw row:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
     ret -4
   end
   ret 0
+endfn
+
+; every IDE drive writes out what it still holds in its own memory (FLUSH CACHE), when something was written since the last time
+static IDED 8
+fn ide_flush !hw
+  w = static IDED
+  m = ld64 w 0
+  if eq m 0
+    ret
+  end
+  st64 w 0 0
+  t = static BLKT
+  n = call blk_count
+  for d 0 n
+    kind = call blk_kind d
+    if eq kind 4
+      row = call blk_row d
+      c = add row 2
+      io = ld64 t c
+      c = add row 3
+      ctl = ld64 t c
+      c = add row 4
+      sl = ld64 t c
+      cmd = 0xe7
+      l48 = shr sl 8
+      if ne l48 0
+        cmd = 0xea
+      end
+      s = call ide_busy io 64
+      if ge s 0
+        p = add io 6
+        outb p sl
+        s = call ide_delay ctl
+        p = add io 7
+        outb p cmd
+        s = call ide_delay ctl
+        s = call ide_busy io 64
+      end
+    end
+  end
 endfn

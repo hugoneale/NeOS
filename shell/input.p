@@ -97,6 +97,7 @@ fn start_toggle
   end
   call gset G_QLEN 0
   call gset G_DTAB 0
+  call gset G_DPAGE 0
 endfn
 
 fn launch app:i64
@@ -334,6 +335,16 @@ fn key_start c:i64
   end
   if eq c 13
     call dr_go
+    ret
+  end
+  ; left and right turn the pages of the app grid while nothing is typed
+  if eq c 202
+    m = sub 0 1
+    call dr_turn m
+    ret
+  end
+  if eq c 203
+    call dr_turn 1
     ret
   end
   qb = static QB
@@ -1370,10 +1381,8 @@ fn shell_click x:i64 y:i64 key:i64
     end
     t = sub id UX_PIN
     if ult t NAPPS
-      if ne id 0
-        call launch t
-        ret
-      end
+      call launch t
+      ret
     end
     if eq id UX_CLOCK
       call settings_open 6
@@ -1385,7 +1394,7 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     t = sub id UX_DOCK
-    if ult t NAPPS
+    if ult t 30
       call taskbar_click t
       ret
     end

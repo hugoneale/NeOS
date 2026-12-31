@@ -204,7 +204,7 @@ fn card_win key:i64 id:i64 x:i64 y:i64 wh:i64 hot:i64
   end
   rrect(x - 5, y - 3, w + 10, h + 38, pk(10, th_card(), 250))
   app_tile(a, x, y + 2, 20)
-  r = t_small(x + 28, y + 4, T_APP0 + a, th_ink())
+  r = t_small(x + 28, y + 4, app_tk(a), th_ink())
   th_draw(id, x, y + 30, w, h)
   ux_hit(key, x - 5, y - 3, w + 10, h + 38)
   if lit != 0

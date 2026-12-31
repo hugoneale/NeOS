@@ -6,7 +6,7 @@ static MV 16384
 static BUFW 8192
 static BUFR 8192
 static RN 8
-static LS 16384
+static LS 65536
 fn gget k:i64 -> i64
   ret 0
 endfn
@@ -199,7 +199,7 @@ fn main -> i64 !os
   end
   made = 0
   for k 0 VMAXINO
-    nset((k * 1237) % 2048)
+    nset((k * 1237) % 8192)
     if vfs_make(1, s, VKIND_FILE) != 0
       made += 1
     end

@@ -298,7 +298,7 @@ ST_LOCK_D|Locks when you stop using the computer.
 ST_LOCK0|Never
 ST_LOCKM| min
 ST_APPS_H|Installed apps
-ST_APPS_D|Core apps that ship with NeOS.
+ST_APPS_D|The apps that come with NeOS.
 ST_REDUCE|Reduce motion
 ST_REDUCE_D|Windows appear instantly instead of springing.
 ST_CONTRAST|High contrast
@@ -1185,6 +1185,8 @@ TPM_S3|It is turned on when you next restart and type the drive password.
 TPM_S4|It is turned off when you next restart and type the drive password.
 TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
+PG_PREV|Earlier
+PG_NEXT|More
 # circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
 TM_CIRCUITS|Circuits
 CI_ASK|Ask
@@ -1231,3 +1233,4 @@ CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agent
 CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
+TERM_CANNOT|it cannot go there (no room, or a file over 2 MB leaving the home folder): 

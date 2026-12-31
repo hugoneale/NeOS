@@ -419,6 +419,10 @@ fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64 !hw
   ret 0
 endfn
 
+fn bdrv_flush !hw
+  call pio_flush
+endfn
+
 ; the drive NeBoot unlocked, as a block device: its number, or negative. Looked up once.
 ; The RAM disk of the ISO, and an IDE disk reached through ATA PIO, are block kind 5: ata_read and ata_write already add the start
 ; of the NeOS partition. A disk NeBoot reached through the kernel's block layer (boot/blkglue.p) is that device itself, so the
@@ -437,11 +441,8 @@ fn os_store_dev -> i64 !hw
   d = -1
   rm = call ram_on
   k = static DSK
-  ; the RAM drive: as many sectors as DISK holds after its marker sector. The volume grows into them when NeFS is first made
-  rd = static DISK
-  size = len rd
-  size = shr size 9
-  size = sub size 1
+  ; the RAM drive. The volume grows into its sectors when NeFS is first made
+  size = call ram_sectors
   if eq rm 0
     base = ld64 k 2
     ps = ld64 k 4

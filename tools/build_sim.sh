@@ -10,7 +10,7 @@ python3 boot/gentexts.py build/texts.p
 python3 "$PTYPE/bin/p" op shell/motion.p -o build/motion.p   # oP (Motion P-Type) -> core P
 for f in theme glass fluid soda scene lava liquid ux icons desk draw2 flow pour welcome cursor snap switch; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 python3 "$PTYPE/bin/p" op gpu/draw.p -o build/gpu_draw.p
-tools/build_apps.sh
+PKG_INLINE=1 tools/build_apps.sh   # with the apps in folders (pkg/) inside the desktop
 python3 tools/genvega.py build/vegatexts.p
 mkdir -p build/reflex && python3 "$PTYPE/tools/aplm/reflex_train.py" build/reflex > build/reflex/train.log
 # AI_MODEL=model.nem makes MODEL as large as the file and sim_linux reads it from the file named by NEOS_MODEL; without it VEGA reports "no model"

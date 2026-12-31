@@ -46,7 +46,7 @@ static SHRT 4096
 static SHRA 1024
 static SHRE 256
 static SHRNM 64
-static SHRM 2048
+static SHRM 8192
 ; 0 last look at the folder, 1 to be saved, 2 last save, 3 folder, 4 5 sum, 6 sum is right, 7 whose turn, 8 9 sum as printed,
 ; 10 11 result of shr_hash, 12 length of the folder's path, 13 loaded, 16 result of shr_dir, 18 count of the newest copy on the drive, 19 which
 static SHRC 256
@@ -410,7 +410,7 @@ fn shr_scan -> i64 !hw
   c = static SHRC
   q = static SHRQ
   root = c.u64[3]
-  for i 0 256
+  for i 0 1024
     m.u64[i] = 0
   end
   live = 0
@@ -443,6 +443,10 @@ fn shr_scan -> i64 !hw
           n = shr_rel(ino)
           big = 0
           if afs_size(ino) > SHR_BIG
+            big = 1
+          end
+          ; kept on the drive because memory was full: its bytes are not at hand here
+          if vfs_big(ino) != 0
             big = 1
           end
           if n == 0

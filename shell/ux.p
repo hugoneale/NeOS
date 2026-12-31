@@ -26,7 +26,8 @@ const UX_AGENT 20
 const UX_CLOCK 26
 const UX_MENUT 30
 const UX_ITEM 40
-const UX_PIN 130
+; an app in the drawer: one for each number an app can have (APP_MAX), in the range above the dimmed controls
+const UX_PIN 2048
 const UX_OK 70
 const UX_OPT 71
 const UX_BLOCK 999

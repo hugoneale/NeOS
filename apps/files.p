@@ -22,7 +22,7 @@ const F_SORT 13     ; 0 name, 1 name backwards, 2 largest first, 3 smallest firs
 const F_HIST 16
 static FQ 512       ; 32 bytes of search text per window
 static FTAB 6144    ; per window, four tabs of 12 cells: folder, history depth, selection, scroll, 8 history
-static FLIST 262144     ; per window, VMAXINO numbers of files
+static FLIST 1048576     ; per window, VMAXINO numbers of files
 static FCB 16
 static FNB 64
 static FTMP 96
@@ -162,7 +162,7 @@ endfn
 fn files_list win:i64 -> i64
   l = static FLIST
   off = win * VMAXINO * 8
-  s = slice l off 16384
+  s = slice l off 65536
   n = 0
   if as_get(win, F_QLEN) > 0
     n = files_search(win, as_get(win, F_DIR))

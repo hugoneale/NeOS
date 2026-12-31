@@ -1,6 +1,7 @@
 #!/bin/sh
-# Build the programs that run outside the kernel (prog/PROGS): sources in compact P-Type -> build/prog/<name>.bin, and build/proggen.p, which
-# carries them in the NeOS image; the shell writes them to /apps on the drive (shell/usrwin.p).
+# Build the programs that run outside the kernel (prog/PROGS, and every app in a folder of its own, pkg/<name>): sources in compact
+# P-Type -> build/prog/<name>.bin, build/proggen.p, which lists them for the NeOS image, and build/progs.pak, which carries them behind
+# it; the shell writes them to /apps on the drive (shell/usrwin.p).
 # A program is the desktop's own SDK and app source (apps/sdk.p, apps/<name>.p) on top of prog/sdk.p, which replaces what the desktop
 # does itself by drawing-list entries and calls to the desktop. Needs the generated texts of the image (tools/build-os.sh runs this).
 set -e
@@ -14,7 +15,8 @@ python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.
   $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
 # the texts a program may carry: the apps' and the names of the looks (build/looktexts.txt, for the Personalise panel)
 cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
-grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
+python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the apps in folders are called and look like
+{ grep -v '^#' prog/PROGS; python3 tools/genapps.py progs; } | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
   o=build/prog/$name
   if [ "$name" = "pc" ]; then
@@ -23,14 +25,21 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
     "$PC" < $o.p > $o.bin || { echo "build_progs: pc failed" >&2; head -c 600 $o.bin >&2; exit 1; }
     continue
   fi
+  main=prog/$name.p; txt=prog/$name.txt
+  if [ ! -f $main ]; then
+    # an app in a folder: its handlers are found by their names, and its title is its name (tools/genapps.py)
+    python3 tools/genapps.py prog $name build/prog
+    main=$o.main.p; txt=$o.txt
+  fi
   if [ "$srcs" = "-" ]; then
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
-    python3 prog/gentexts.py prog/$name.txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $srcs prog/$name.p
-    { cat "$PL/lib/uw.p" build/prog/consts.p
-      for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do python3 "$PL/bin/p" op $f; done
-      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op prog/$name.p; } > $o.code.p
+    python3 prog/gentexts.py $txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $(echo $srcs | sed 's/raw://g') $main
+    { cat "$PL/lib/uw.p" build/prog/consts.p build/appreg.p
+      # raw:path among the sources is core P-Type already (an app's generated tables): taken as it is
+      for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do case $f in raw:*) cat ${f#raw:} ;; *) python3 "$PL/bin/p" op $f ;; esac; done
+      cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op $main; } > $o.code.p
     { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
     # A program is built from whole source files and uses a part of them (the Quick settings panel is 180 lines of apps/panels.p), so
     # the first choice of texts, by what the files name, brings far too many. Put together once to see which functions stay, then
@@ -39,7 +48,7 @@ grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do
     python3 tools/mark_os.py $o.one.p $o.os.p
     python3 tools/shake.py $o.os.p $o.first.p > /dev/null
     sed -e '/^fn atext /,/^endfn/d' -e '/^const AT_/d' $o.first.p > $o.named.p
-    python3 prog/gentexts.py prog/$name.txt build/prog/strings.txt $o.texts.p $o.named.p
+    python3 prog/gentexts.py $txt build/prog/strings.txt $o.texts.p $o.named.p
     { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
   fi
   python3 tools/prog_pick.py $o.all.p $o.one.p
