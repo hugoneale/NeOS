@@ -1,0 +1,46 @@
+SLD_NEW|New
+SLD_OPEN|Open
+SLD_SAVE|Save
+SLD_SAVEAS|Save as
+SLD_UNDO|Undo
+SLD_REDO|Redo
+SLD_PLAY|Play show
+SLD_ADD|New slide
+SLD_DUP|Duplicate
+SLD_DEL|Delete
+SLD_UP|Move up
+SLD_DOWN|Move down
+SLD_L0|Title
+SLD_L1|Points
+SLD_L2|Section
+SLD_L3|Statement
+SLD_T0|Theme: Paper
+SLD_T1|Theme: Lava
+SLD_T2|Theme: Ink
+SLD_T3|Theme: Classic
+SLD_T4|Theme: Forest
+SLD_T5|Theme: Typewriter
+SLD_H_TITLE|Click to add a title
+SLD_H_SUB|Click to add a line under it
+SLD_H_BODY|Click to add text
+SLD_H_NOTES|Notes for the speaker
+SLD_SLIDE|Slide
+SLD_OF|of
+SLD_UNTITLED|Untitled
+SLD_CHANGED|changed
+SLD_CANCEL|Cancel
+SLD_DONT|Don't save
+SLD_OPENT|Open a presentation
+SLD_OPENH|Markdown files (.md) in your folders. Up and down move through the list.
+SLD_NONE|There are no presentations in your folders yet.
+SLD_SAVET|Save this presentation as
+SLD_SAVEH|It goes to Documents as Markdown with a line of dashes between slides, as Marp and Deckset read it.
+SLD_ASKT|Keep the changes to this presentation?
+SLD_ASKH|They are lost if you do not save them.
+SLD_M_SAVED|Saved.
+SLD_M_FULL|There is no room on the drive for this presentation.
+SLD_M_BIG|This file is too large for Slides.
+SLD_M_MAX|A presentation holds sixty slides at most.
+SLD_M_EXISTS|A file with this name is there already. Save again to replace it.
+SLD_M_NAME|Give the presentation a name first.
+SLD_M_NOFONT|Slides needs its typefaces in /system/fonts and found none.

@@ -215,3 +215,5 @@ xf_ask          xf_ask            tm     i<3 n              -> i
 xf_result       xf_result         tm                        -> i
 # the names of the apps from a number on, as many as fit in one answer: with many apps they no longer fit in one
 d_app_part      ud_app_part       -      i<NAPPS o          -> i
+# pictures of letters an app made itself, into its own window's sheet (apps/sheet.p); painted with the drawing-list entry UL_RUN
+d_sheet_put     sh_put            -      w i s              -> i

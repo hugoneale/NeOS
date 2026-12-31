@@ -401,6 +401,7 @@ endfn
 fn apps_closed win:i64
   fop_closed(win)
   ua_closed(win)
+  sh_free(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)

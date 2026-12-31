@@ -919,6 +919,26 @@ fn hit_at w:i64 x:i64 y:i64 -> i64
   ret h & 4095
 endfn
 
+; ---------------------------------------------------------------- letters an app draws itself (apps/sheet.p, type/tt.p)
+; pictures of letters into this window's sheet; 0 when it has none and none is free
+fn sheet_put off:i64 s:buf -> i64
+  ret sh_put(cw(), off, s)
+endfn
+
+; what the runs that follow may paint on; w = 0: the whole content of the window
+fn sheet_clip x:i64 y:i64 w:i64 h:i64
+  if w == 0
+    sh_clip(0, 0, 0, 0)
+    ret
+  end
+  sh_clip(x, y, x + w, y + h)
+endfn
+
+; paint pictures from the sheet in colour col, the pen starting at x on the line y; recs: 4 bytes each, see apps/sheet.p
+fn sheet_run x:i64 y:i64 col:i64 recs:buf
+  sh_run(cw(), x, y, col, recs)
+endfn
+
 ; ---------------------------------------------------------------- widgets
 ; a rounded rectangle; p = pk(radius, colour, opacity 0..256)
 fn rrect x:i64 y:i64 w:i64 h:i64 p:i64

@@ -953,11 +953,7 @@ endfn
 fn dr_open_file ino:i64
   gset(G_START, 0)
   gset(G_QLEN, 0)
-  if file_kind(ino) == 2
-    app_open_file(A_IMG, ino)
-  else
-    app_open_file(A_EDIT, ino)
-  end
+  app_open_file(file_app(ino), ino)
 endfn
 
 ; Enter: the first thing on the list
