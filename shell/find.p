@@ -490,11 +490,13 @@ fn dr_tile a:i64 x:i64 y:i64 cw:i64
   t = static TXT
   n = text(app_short(a))
   s = slice t 0 n
-  while dtw(F_TINY, s) > cw - 4
+  ; what is too long ends in dots
+  while dtw(F_TINY, s) > cw
     n -= 1
+    t[n - 1] = 133
     s = slice t 0 n
   end
-  dsc(F_TINY, x, y + 60, s, fit(cw, th_ink()))
+  dsc(F_TINY, x, y + 60, s, fit(cw + 2, th_ink()))
   ux_hit(UX_PIN + a, x + 2, y - 4, cw - 4, 84)
 endfn
 ; how many pages there are, and another page: d is -1 or 1 (the arrow keys while nothing is typed)

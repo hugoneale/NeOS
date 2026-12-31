@@ -1672,7 +1672,7 @@ TL_WELL|Running well
 TL_BUSY|Working hard
 TL_FULLRAM|Memory is nearly full
 TL_OF| of 
-TL_GBUSE| GB in use
+TL_GBUSE| GB
 TL_CPU|Processor, the last minute
 TL_MEM|Memory, the last minute
 TL_NOFACT|No readings

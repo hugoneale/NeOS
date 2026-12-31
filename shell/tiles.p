@@ -1123,7 +1123,7 @@ fn tl_cal size:i64 x:i64 y:i64 w:i64 h:i64
     end
     ret
   end
-  sw = w * 36 / 100
+  sw = w * 38 / 100
   rrect(x, y, sw, h, pk(16, acc, 256))
   rrect(x + sw - 20, y, 20, h, pk(0, acc, 256))
   tl_k(F_SMALL, x + 16, y + 14, wd, fit(sw - 20, 0xffffff))
@@ -1557,7 +1557,7 @@ fn tl_pho size:i64 x:i64 y:i64 w:i64 h:i64
     tl_blit(TP_Y + 60, (340 << 16) | (340 * h / w), x, y, w, h)
   end
   ; its name on a shade, so that it can be read on any picture
-  veil(x, y + h - 70, w, 70, 16, 210 << 24 | 0x14060a)
+  veil(x, y + h - 70, w, 70, 15, 210 << 24 | 0x14060a)
   t = static FTMP
   m = vfs_name(tle(49), t)
   e = m
@@ -2229,14 +2229,11 @@ fn tl_batt size:i64 x:i64 y:i64 w:i64 h:i64
     tl_ring(x + w / 2, y + h / 2, w * 3 / 10, v, p, g)
     ret
   end
-  r = imin(h * 25 / 100, 80)
-  tl_ring(x + 24 + r, y + 20 + r, r, v, p, g)
-  yy = y + 38 + 2 * r
-  if size == TL_L
-    yy += 20
-  end
+  r = imin(h * 23 / 100, 80)
+  tl_ring(x + 20 + r, y + 16 + r, r, v, p, g)
+  yy = y + h - 48
   if has == 0
-    tl_k(F_SMALL, x + 18, yy, AT_TL_MAINS, fit(w - 28, th_ink()))
+    tl_k(F_SMALL, x + 18, yy + 11, AT_TL_MAINS, fit(w - 28, th_ink()))
     ret
   end
   n = dnum(F_BTN, x + 18, yy, v, th_ink())
@@ -2526,10 +2523,10 @@ fn tl_ringbox x:i64 y:i64 w:i64 h:i64
   d = (x + w + 3) * 16
   e = (y + h + 3) * 16
   r = 17 * 16
-  ic_seg(((a + r) << 16) | b, ((d - r) << 16) | b, wc)
-  ic_seg(((a + r) << 16) | e, ((d - r) << 16) | e, wc)
-  ic_seg((a << 16) | (b + r), (a << 16) | (e - r), wc)
-  ic_seg((d << 16) | (b + r), (d << 16) | (e - r), wc)
+  rrect(x + 14, y - 4, w - 28, 2, pk(0, c, 256))
+  rrect(x + 14, y + h + 2, w - 28, 2, pk(0, c, 256))
+  rrect(x - 4, y + 14, 2, h - 28, pk(0, c, 256))
+  rrect(x + w + 2, y + 14, 2, h - 28, pk(0, c, 256))
   for q 0 4
     cx = d - r
     cy = b + r
@@ -2558,19 +2555,23 @@ endfn
 ; an empty cell while the tiles are changed: its corners
 fn tl_hole x:i64 y:i64 s:i64
   c = th_ink()
-  rrect(x, y, s, s, pk(16, c, 12))
+  rrect(x, y, s, s, pk(16, c, 9))
 endfn
 
 ; the four sizes, beside each other from x; the chosen tile's is marked. Those that do not fit anywhere are left out by tl_move
+fn tl_sizesw -> i64
+  w = 6
+  for k 0 4
+    w += dkw(F_SMALL, AT_TL_S0 + k) + 24
+  end
+  ret w
+endfn
 fn tl_sizes x:i64 y:i64 -> i64
   i = tln(3) - 1
   if i < 0
     ret 0
   end
-  w = 0
-  for k 0 4
-    w += dkw(F_SMALL, AT_TL_S0 + k) + 24
-  end
+  w = tl_sizesw() - 6
   track(x, y, w + 6, 36, 9)
   cx = x + 3
   for k 0 4
@@ -2860,13 +2861,15 @@ fn tl_desk
     if i >= 0
       if tln(8) == 0
         x = tl_at(i, 0)
-        y = tl_at(i, 1) - 46
+        y = tl_at(i, 1) - 52
         if y < TOPH + 4
           y = tl_at(i, 1) + tl_high(tl(i, 2), tl_at(i, 2)) + 12
         end
-        desk_panel(imin(x, gget(G_W) - 360), y, 340, 0 + 40, 250)
-        ux_hit(UX_BLOCK, imin(x, gget(G_W) - 360), y, 340, 40)
-        a = tl_sizes(imin(x, gget(G_W) - 360) + 2, y + 2)
+        w = tl_sizesw() + 8
+        x = imin(x, gget(G_W) - 24 - w)
+        desk_panel(x, y, w, 44, 250)
+        ux_hit(UX_BLOCK, x, y, w, 44)
+        a = tl_sizes(x + 4, y + 4)
       end
     end
   end

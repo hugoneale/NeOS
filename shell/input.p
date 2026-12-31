@@ -98,6 +98,7 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
+  call gset G_DVIEW 0
   call gset G_DTAB 0
   call gset G_DPAGE 0
   call gset G_DSEL 0
