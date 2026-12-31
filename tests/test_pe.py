@@ -135,17 +135,30 @@ for name, data, form in (('MS-DOS program', b'MZ' + b'\x90' * 200, 2), ('16-bit 
     s = Scan(data); check(not s.fault and s.FORM == form, 'a %s is told apart (form %d)' % (name, form))
 
 # --- real programs, against pefile
-real = sorted(set(os.environ.get('PE_FILES', '').split() + [f for pat in ('/usr/lib/python3*/site-packages/**/*.exe', '/usr/lib/python3/dist-packages/**/*.exe', '/usr/local/lib/python3*/site-packages/**/*.exe',
-              '/opt/**/distlib/*.exe', '/usr/share/**/*.exe', '/usr/lib/**/*.efi') for f in glob.glob(pat, recursive=True)]))[:60]
+def found(root, want, secs=15, most=200):
+    """the files under root that `want` says yes to. A build machine holds millions of files under /opt and /usr/share (GitHub's
+    does, and the search alone ran past the hour there), so the walk ends after `secs` seconds with what it has"""
+    out, end = [], time.time() + secs
+    for dp, dn, fn in os.walk(root):
+        if time.time() > end or len(out) >= most: break
+        dn.sort(); out += [os.path.join(dp, f) for f in sorted(fn) if want(dp, f)]
+    return out
+real = sorted(set(os.environ.get('PE_FILES', '').split()
+              + [f for pat in ('/usr/lib/python3*/site-packages/**/*.exe', '/usr/lib/python3/dist-packages/**/*.exe', '/usr/local/lib/python3*/site-packages/**/*.exe') for f in glob.glob(pat, recursive=True)]
+              + found('/opt', lambda dp, f: f.endswith('.exe') and os.path.basename(dp) == 'distlib') + found('/usr/share', lambda dp, f: f.endswith('.exe'))
+              + found('/usr/lib', lambda dp, f: f.endswith('.efi'))))[:60]
 try: import pefile
 except ImportError: pefile = None
 if not pefile: print('SKIP real programs: the pefile library is not installed (tools/setup.sh)')
 elif not real: print('SKIP real programs: none on this machine (name some in PE_FILES)')
 else:
-    bad = []; seen = set(); n = 0
+    bad = []; seen = set(); n = 0; began = time.time()
     for f in real:
+        # pefile takes minutes over a large program, and a build machine has many: small ones, and two minutes of them, are enough
+        if n and time.time() - began > 120: break
+        if not os.path.isfile(f) or os.path.getsize(f) > 8 << 20: continue
         d = open(f, 'rb').read()
-        if d[:2] != b'MZ' or len(d) > 120 << 20 or hash(d) in seen: continue
+        if d[:2] != b'MZ' or hash(d) in seen: continue
         seen.add(hash(d))
         try: pe = pefile.PE(data=d)
         except pefile.PEFormatError: continue
