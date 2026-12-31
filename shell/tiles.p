@@ -876,8 +876,9 @@ fn tl_card x:i64 y:i64 w:i64 h:i64 top:i64 low:i64
   if ss_get(S_CONTRAST) != 0
     rrect(x - 1, y - 1, w + 2, h + 2, pk(r + 1, th_outline(), 256))
   else
-    rrect(x - 1, y + 2, w + 2, h + 1, pk(r + 1, 0x30121a, 14))
-    rrect(x, y + 1, w, h + 1, pk(r, 0x30121a, 26))
+    ; only its lower edge is seen, so only that is drawn
+    rrect(x - 1, y + h - 37, w + 2, 40, pk(r + 1, 0x30121a, 14))
+    rrect(x, y + h - 36, w, 38, pk(r, 0x30121a, 26))
   end
   rrect(x, y, w, h, pk(r, top, 256))
   if low != top
@@ -1548,7 +1549,6 @@ fn tl_pho size:i64 x:i64 y:i64 w:i64 h:i64
     end
     ret
   end
-  tl_card(x, y, w, h, th_card(), th_card())
   if size == TL_S
     tl_blit((512 << 16) | TP_Y, (80 << 16) | 80, x, y, w, h)
     ret
