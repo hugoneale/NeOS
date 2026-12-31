@@ -99,3 +99,4 @@ else
   "$PC" < build/os-shaken.p > build/neos-os.bin
 fi
 echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"
+python3 tools/imgend.py build/neos-os.bin 384
