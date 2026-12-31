@@ -12,7 +12,8 @@ DATA = struct.unpack_from('<I', k, 35)[0] - 8 + 0x48000
 assert DATA % 0x200000 == 0x48000 and 0x648000 <= DATA <= 0x4048000, "unexpected place of the statics"
 assert magic == 0x1badb002 and load == CB and load_end - CB <= len(k) <= DATA - CB, "unexpected kernel image"
 blob = b'NEOSRAM\0'.ljust(512, b'\0') + disk
-assert len(blob) <= 20971520, "disk image larger than the DISK static"
+HW = open(__file__.rsplit('/', 2)[0] + '/boot/hw.p').read()
+assert len(blob) <= int(__import__('re').search(r'^static DISK (\d+)', HW, __import__('re').M)[1]), "disk image larger than the DISK static"
 k += b'\0' * (DATA - CB - len(k)) + blob
 struct.pack_into('<I', k, 20, DATA + len(blob))
 open(sys.argv[3], 'wb').write(k)

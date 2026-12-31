@@ -1,0 +1,12 @@
+# Fonts: the typefaces on this computer. Look at one in every style and size, try your own words, add a .ttf file, remove one you added.
+id 96
+name Fonts
+size 900 620
+icon 5 slate
+prefix fnt
+rights fr,fw
+folder /
+tick 0
+group make
+uses type/tt.p
+opens ttf

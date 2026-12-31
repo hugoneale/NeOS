@@ -36,3 +36,8 @@ endfn
 ; the Devices panel's line is not this program's
 fn dev_send win:i64
 endfn
+
+; a line of text can be pasted into
+fn app_right win:i64 hit:i64
+  ctx_field(win, hit, 1)
+endfn

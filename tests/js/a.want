@@ -1,0 +1,15 @@
+hello One 3
+micro
+later
+click b true
+click b true
+=
+<!DOCTYPE html><html><head><title>One</title></head><body><h1 id="h">Changed</h1><button id="b">Pressed 2</button>
+<script>
+console.log('hello', document.title, document.body.children.length);
+document.getElementById('h').textContent = 'Changed';
+let n=0; b.addEventListener('click', e => { n++; b.textContent = 'Pressed ' + n; console.log(e.type, e.target.id, e.clientX>0) });
+setTimeout(()=>console.log('later'), 200);
+Promise.resolve().then(()=>console.log('micro'));
+</script>
+</body></html>

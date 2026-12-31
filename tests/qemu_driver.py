@@ -1,5 +1,14 @@
 """Tiny QMP driver: boots NeBoot in QEMU, types keys, takes screendumps."""
-import json, os, socket, subprocess, threading, time
+import json, os, re, socket, subprocess, sys, threading, time
+
+def prog_mark(name):
+    """what the debug console shows when program `name` starts (shell/usrwin.p): the programs of prog/PROGS, then the apps in pkg/"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(root, 'tools'))
+    import genapps
+    names = [l.split()[0] for l in open(os.path.join(root, 'prog', 'PROGS')) if l.strip() and l[0] != '#'] + [a['dir'] for a in genapps.load()]
+    i = names.index(name)
+    return 'u1' + (chr(97 + i) if i < 26 else '{%03d' % i)
 
 class Q:
     gpu = False
@@ -62,11 +71,15 @@ class Q:
 
     def count(self, ch): return self.dbg().count(ch)
 
+    def said(self, most=1500):
+        """the end of the log for a person to read: a row of frame marks is given as its number, or it would be all there is"""
+        return re.sub(r'\.{4,}', lambda m: '<%d frames>' % len(m[0]), self.dbg())[-most:]
+
     def wait_for(self, ch, n, timeout=60):
         t = time.time()
         while self.count(ch) < n:
             # what the machine said last goes into the error: a wait that ran out is not understood without it
-            if time.time() - t > timeout: raise TimeoutError('marker %r x%d after %d s; the machine said last: %r' % (ch, n, timeout, self.dbg()[-400:]))
+            if time.time() - t > timeout: raise TimeoutError('marker %r x%d after %d s; the machine said last: %r' % (ch, n, timeout, self.said()))
             time.sleep(0.05)
 
     def press(self, *keys, settle=0.0):

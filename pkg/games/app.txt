@@ -1,0 +1,11 @@
+# Games: every game on this computer in one place, with how often each was played and won, and what the machine is doing meanwhile.
+id 151
+name Games
+size 860 680
+icon 107 rose
+prefix gml
+rights fr,op
+folder /home/neo/Documents
+tick 30
+group play
+uses games/kit.p

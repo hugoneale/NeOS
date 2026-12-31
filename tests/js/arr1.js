@@ -1,0 +1,26 @@
+const L=(...a)=>console.log(a.map(x=>typeof x=="string"?x:JSON.stringify(x)).join(" "));
+const a=[1,2,3,4,5];L(a.slice(1,3),a.slice(-2),a.splice(1,2),a,a.splice(1,0,"x","y"),a,a.concat([6],[[7]],8),a.reverse());
+L([3,1,2].sort(),[1,2,3].map((x,i)=>x*i),[1,2,3,4].filter(x=>x%2),[1,2,3].reduce((a,b)=>a+b),[1,2,3].reduceRight((a,b)=>a+"-"+b));
+L([1,2,3].indexOf(2),[1,2,3].indexOf(5),[1,2,1].lastIndexOf(1),[NaN].includes(NaN),[NaN].indexOf(NaN),[1,2,3].find(x=>x>1),[1,2,3].findIndex(x=>x>1),[1,2,3].findLast(x=>x<3),[1,2,3].findLastIndex(x=>x>9));
+L([1,[2,[3,[4]]]].flat(),[1,[2,[3,[4]]]].flat(Infinity),[1,2].flatMap(x=>[x,x*2]),[1,2,3].fill(0,1),new Array(3).fill(7),Array(3).length,Array.of(7).length);
+L([1,2,3].some(x=>x>2),[1,2,3].every(x=>x>2),[].every(x=>0),[1,2,3].join(""),[null,undefined,1].join("-"),[1,2,3].copyWithin(0,1));
+const b=[];b[5]=1;L(b.length,b,5 in b,3 in b,Object.keys(b));b.length=2;L(b.length);b.push(1,2);L(b.unshift(9,8),b,b.shift(),b.pop(),b);
+L([3,1,2].toSorted(),[1,2,3].toReversed(),[1,2,3].with(1,9),[5,1,undefined,3,,2].sort().length,[5,1,undefined,3,,2].sort());
+const big=[];for(let i=0;i<1000;i++)big.push((i*7919)%1000);big.sort((x,y)=>x-y);L(big.every((v,i)=>v===i),big[999]);
+const st=[{k:1,v:"a"},{k:0,v:"b"},{k:1,v:"c"},{k:0,v:"d"}].sort((x,y)=>x.k-y.k).map(x=>x.v).join("");L(st);
+L(["b","a","C"].sort(),["é","z","a"].sort((a,b)=>a.localeCompare(b)),[1,10,2].sort(),[true,false].sort());
+L(Object.entries({a:1,b:2}),Object.fromEntries([["x",1],["y",2]]),Object.assign({},{a:1},null,{b:2}),Object.values("ab"));
+L(Array.isArray([]),Array.isArray({}),[].concat(1,[2]).length,[..."ab"].entries().next(),String([1,[2,3]]),String({}),[]+[],[]+{});
+const o={length:2,0:"a",1:"b"};L(Array.prototype.map.call(o,x=>x+x),Array.prototype.slice.call(o),Array.prototype.join.call(o,"+"));
+L([1,2,3,4].at(-2),[,1].findIndex(x=>x===undefined),[..."mississippi"].reduce((m,c)=>(m[c]=(m[c]||0)+1,m),{}));
+let s=0;[1,,3].forEach(x=>s+=x);L(s,[1,,3].map(x=>x*2).length,1 in [1,,3].map(x=>x));
+L([0,1,2].map(String),["1","2","3"].map(Number),["1","2","3"].map(parseInt),[0,1,"",null,"a"].filter(Boolean));
+L(Object.groupBy([1,2,3],x=>x%2?"odd":"even"),[...Map.groupBy([1,2,3],x=>x%2).entries()]);
+try{[].reduce((a,b)=>a)}catch(e){L(e.message)}try{new Array(-1)}catch(e){L(e.name)}
+const m=new Map([[NaN,1],[0,2]]);L(m.get(NaN),m.get(-0),m.size,m.delete(0),m.has(0),[...m]);m.set("a",{}).set("b",2);m.forEach((v,k)=>L(k===k?k:"nan",v));
+const se=new Set([1,2,2,3]);se.add(4).delete(1);L([...se],se.has(2),se.size);for(const x of se){if(x<10)se.add(x+10)}L([...se]);
+const w=new WeakMap,k1={};w.set(k1,5);L(w.get(k1),w.has({}));m.clear();L(m.size);
+const mm=new Map;for(let i=0;i<5000;i++)mm.set("k"+i,i);for(let i=0;i<5000;i+=2)mm.delete("k"+i);L(mm.size,mm.get("k77"),mm.get("k78"));
+const ob={};for(let i=0;i<3000;i++)ob["p"+i]=i;for(let i=0;i<3000;i+=3)delete ob["p"+i];L(Object.keys(ob).length,ob.p1,ob.p3,"p4" in ob);
+L({2:1,1:1,b:1,a:1,"-1":1,"01":1});L(Object.keys({z:1,5:1,3:1}));
+L([1,2,3].toString(),[1.5,2.25],[[]],[{}],{a:[]},{a:undefined,b:()=>1,c:Symbol()},[undefined,()=>1]);

@@ -1,0 +1,23 @@
+CHS_NEW|New game
+CHS_UNDO|Undo
+CHS_HINT|Hint
+CHS_OPP|The computer plays
+CHS_O0|Black
+CHS_O1|White
+CHS_O2|Nobody
+CHS_LVL|How strong
+CHS_L0|Easy
+CHS_L1|Medium
+CHS_L2|Hard
+CHS_WHITE|White to move
+CHS_BLACK|Black to move
+CHS_CHECK|Check.
+CHS_THINK|The computer is thinking
+CHS_MATEW|Checkmate. White wins.
+CHS_MATEB|Checkmate. Black wins.
+CHS_STALE|Stalemate. A draw.
+CHS_DRAW50|Fifty moves without a capture or a pawn move. A draw.
+CHS_DRAWM|Neither side can give mate. A draw.
+CHS_PROMO|Promote to
+CHS_MOVES|Moves
+CHS_TAKEN|Taken

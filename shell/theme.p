@@ -523,6 +523,12 @@ endfn
 ; With a card the strip is graded on its way there (shell/lava.p, lv_draw_gpu); a painted background stays as it is
 fn theme_wall fb:buf ms:i64
   lc_tick()
+  ; a picture of the person's own instead, on the desktop (shell/wallpic.p)
+  if gget(G_STAGE) == ST_DESK
+    if wall_pic(fb) != 0
+      ret
+    end
+  end
   theme_wall0(fb, ms)
   if gq_on() == 0
     lc_grade(fb, gget(G_W) * gget(G_H))

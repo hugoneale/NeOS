@@ -1,8 +1,9 @@
-; apps/settings.p: Settings. Nine pages in a sidebar: System, Personalisation, Network, Privacy and security, Apps,
-; Accessibility, Time and language, Accounts, About and updates. Values live in the SETS table (apps/sdk.p), so the shell
-; and the other apps read them: brightness and night light tint the whole frame (apps_post), theme and accent restyle
-; the apps, reduce motion speeds the motion clock, the clock format changes the top bar, auto-lock locks the session,
-; and Change password re-keys the login. The wipe policy goes to the drive's header, where NeBoot reads it (default: never).
+; apps/settings.p: Settings, what its controls do. The pages and how they are drawn are in apps/setpages.p, from apps/settings.map.
+; Values live in the SETS table (apps/sdk.p), so the shell and the other apps read them: brightness and night light tint the whole
+; frame (apps_post), theme and accent restyle the apps, reduce motion speeds the motion clock, the clock format changes the top bar,
+; auto-lock locks the session, and Change password re-keys the login. The wipe policy goes to the drive's header, where NeBoot reads
+; it (default: never).
+; which page: 0 Home, 1 to 14 a category, 16 on a page, 120 on a password's own page (SC_ and SP_ in build/setmap.p, SF_ in setpages.p)
 const SS_SEC 0
 const SS_FIELD 1
 const SS_MSG 2
@@ -13,15 +14,24 @@ const SS_L3 5
 const SS_WHICH 6
 ; the recovery key: 0 nothing, 1 it is on the page (RKS), 2 asked for one, 3 asked to remove it
 const SS_RK 7
+; Apps: which page of the list shows, twenty apps on each
+const SS_APAGE 16
+const SS_APER 20
+; the online AI service (ai/bridge.p): a key or a model's name while it is typed, and how long each is
+const SS_BK 17
+const SS_BM 18
+static SBK 256
+static SBM 64
 ; the new key, from when the host made it until the owner has written it down
 static RKS 40
 static SPW 128
 static STMP 64
 
 fn set_init win:i64
-  for k 0 8
+  for k 0 19
     as_set(win, k, 0)
   end
+  set_bwipe(win)
   rk_hide(win)
 endfn
 
@@ -60,21 +70,16 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 0
     ret
   end
-  if hit < 100
-    if as_get(win, SS_RK) == 1
-      ; whatever is pressed on another place, the key does not stay behind
-      rk_hide(win)
-      if hit >= 80
-        if hit < 84
-          ret
-        end
+  if as_get(win, SS_RK) == 1
+    ; whatever is pressed on another place, the key does not stay behind
+    rk_hide(win)
+    if hit >= 80
+      if hit < 84
+        ret
       end
     end
   end
-  if hit < 20
-    as_set(win, SS_SEC, hit - 1)
-    as_set(win, SS_FIELD, 0)
-    as_set(win, SS_MSG, 0)
+  if sp_click(win, hit, y) != 0
     ret
   end
   if hit == 20
@@ -127,6 +132,16 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 38
     lc_pick((x - as_get(win, 100)) * 359 / as_get(win, 101))
   end
+  if hit == 45
+    ; tried on the whole desktop, and kept only when the user says so
+    pers_try(LK_CORNER, slider_val(as_get(win, 100) - 60, 240, x) * 24 / 100)
+  end
+  if hit == 46
+    launch(A_VEGA)
+  end
+  if hit == 47
+    launch(A_PERS)
+  end
   if hit >= 40
     if hit <= 43
       lc_put(LK_PULSE, (hit - 40) * 100 / 3)
@@ -152,14 +167,13 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 56
     set_flip(S_VEGA)
   end
-  if hit == 57
-    ss_put(S_LOCK, (ss_get(S_LOCK) + 1) % 5)
+  if hit >= 65
+    if hit <= 69
+      ss_put(S_LOCK, hit - 65)
+    end
   end
   if hit == 58
     set_erase(win)
-  end
-  if hit == 59
-    as_set(win, SS_FIELD, 1)
   end
   if hit == 60
     set_flip(S_REDUCE)
@@ -176,15 +190,20 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
       as_set(win, SS_FIELD, hit - 80)
     end
   end
+  ; the pages with a password field of their own
   if hit >= 84
     if hit <= 86
+      set_go(win, SF_SIGNPW + hit - 84)
       as_set(win, SS_WHICH, hit - 84)
-      as_set(win, SS_MSG, 0)
-      set_clear(win)
-      if hit == 86
-        as_set(win, SS_FIELD, 1)
-      end
+      as_set(win, SS_FIELD, 1)
     end
+  end
+  if hit == 88
+    set_go(win, SF_ERASE)
+    as_set(win, SS_FIELD, 1)
+  end
+  if hit == 89
+    set_go(win, SF_APPS)
   end
   if hit == 80
     set_password(win)
@@ -192,15 +211,18 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 87
     set_recovery(win, 0)
   end
-  if hit == 90
-    set_say(win, AT_ST_UPD_OK)
-  end
   if hit == 91
     launch(A_START)
   end
-  if hit >= 100
-    if hit < 100 + NAPPS
-      launch(hit - 100)
+  if hit == 92
+    as_set(win, SS_APAGE, imax(as_get(win, SS_APAGE) - 1, 0))
+  end
+  if hit == 93
+    as_set(win, SS_APAGE, as_get(win, SS_APAGE) + 1)
+  end
+  if hit >= 101
+    if hit <= 107
+      set_bclick(win, hit)
     end
   end
 endfn
@@ -227,11 +249,19 @@ fn lock_min v:i64 -> i64
 endfn
 
 fn set_key win:i64 c:i64 mods:i64
-  f = as_get(win, SS_FIELD)
-  if f == 0
+  if sp_key(win, c, mods) != 0
     ret
   end
-  if as_get(win, SS_SEC) == 3
+  f = as_get(win, SS_FIELD)
+  if f == 4
+    set_bkey(win, f, c, mods)
+    ret
+  end
+  if f == 5
+    set_bkey(win, f, c, mods)
+    ret
+  end
+  if as_get(win, SS_SEC) == SF_ERASE
     ; the password that confirms erasing the drive
     if c == 13
       set_erase(win)
@@ -241,7 +271,7 @@ fn set_key win:i64 c:i64 mods:i64
       ret
     end
   end
-  if as_get(win, SS_SEC) == 7
+  if as_get(win, SS_SEC) == SF_RKEY
     if as_get(win, SS_WHICH) == 2
       if as_get(win, SS_RK) != 0
         ret
@@ -272,6 +302,97 @@ fn set_key win:i64 c:i64 mods:i64
   s = slice b _so 40
   nl = as_get(win, SS_L1 + f - 1)
   as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
+endfn
+
+; ---------------------------------------------------------------- the online AI service (VEGA and agents, Online AI)
+; what is typed is gone
+fn set_bwipe win:i64
+  b = static SBK
+  for i 0 256
+    b[i] = 0
+  end
+  m = static SBM
+  for i 0 64
+    m[i] = 0
+  end
+  as_set(win, SS_BK, 0)
+  as_set(win, SS_BM, 0)
+endfn
+
+; 101 to 104 the service (Off, Claude, OpenAI, Google Gemini), 105 the key's field, 106 the key is removed, 107 the model's field
+fn set_bclick win:i64 hit:i64
+  as_set(win, SS_MSG, 0)
+  if hit <= 104
+    bridge_service_set(hit - 101)
+    set_bwipe(win)
+    as_set(win, SS_FIELD, 0)
+  end
+  if hit == 105
+    as_set(win, SS_FIELD, 4)
+  end
+  if hit == 106
+    b = static SBK
+    e = slice b 0 0
+    bridge_key_set(bridge_service(), e)
+    set_bwipe(win)
+  end
+  if hit == 107
+    as_set(win, SS_FIELD, 5)
+  end
+endfn
+
+; a key (field 4) or a model's name (field 5) is typed or pasted; Enter hands it to the bridge and wipes it here
+fn set_bkey win:i64 f:i64 c:i64 mods:i64
+  sv = bridge_service()
+  if c == 13
+    ok = 0
+    if f == 4
+      b = static SBK
+      n = as_get(win, SS_BK)
+      v = slice b 0 n
+      if n > 0
+        ok = bridge_key_set(sv, v)
+      end
+    else
+      m = static SBM
+      n2 = as_get(win, SS_BM)
+      v2 = slice m 0 n2
+      ok = bridge_model_set(sv, v2)
+    end
+    set_bwipe(win)
+    as_set(win, SS_FIELD, 0)
+    set_say(win, AT_ST_BR_BAD)
+    if ok != 0
+      set_say(win, AT_ST_BR_SAVED)
+    end
+    ret
+  end
+  if c == 9
+    as_set(win, SS_FIELD, 9 - f)
+    ret
+  end
+  if mods == 4
+    if c == 118
+      cb = static CLIP
+      for i 0 clip_len()
+        set_btype(win, f, cb[i])
+      end
+    end
+    ret
+  end
+  set_btype(win, f, c)
+endfn
+
+fn set_btype win:i64 f:i64 c:i64
+  if f == 4
+    b = static SBK
+    s = slice b 0 250
+    as_set(win, SS_BK, uw_edit(s, as_get(win, SS_BK), 250, c))
+  else
+    m = static SBM
+    s2 = slice m 0 60
+    as_set(win, SS_BM, uw_edit(s2, as_get(win, SS_BM), 60, c))
+  end
 endfn
 
 ; ---------------------------------------------------------------- the account and the drive
@@ -396,7 +517,7 @@ fn set_tick win:i64
     end
     ret
   end
-  if as_get(win, SS_SEC) == 7
+  if as_get(win, SS_SEC) == SF_DRIVEPW
     set_say(win, AT_ST_DP_OK + r - 1)
   end
 endfn
@@ -571,63 +692,6 @@ fn set_password win:i64
   set_say(win, AT_ST_PW_OK)
 endfn
 
-; ---------------------------------------------------------------- drawing
-; the sidebar icon of each page (icons.p)
-fn set_glyph i:i64 -> i64
-  g = 27
-  if i == 1
-    g = 28
-  end
-  if i == 2
-    g = 10
-  end
-  if i == 3
-    g = 21
-  end
-  if i == 4
-    g = 22
-  end
-  if i == 5
-    g = 26
-  end
-  if i == 6
-    g = 24
-  end
-  if i == 7
-    g = 23
-  end
-  if i == 8
-    g = 25
-  end
-  ret g
-endfn
-; the same pages as filled or coloured icons, for the list at the left
-fn set_icon i:i64 x:i64 y:i64
-  g = set_glyph(i)
-  p = PU_BLUE
-  if i == 0
-    g = 72
-  end
-  if i == 1
-    g = 47
-  end
-  if i == 4
-    p = PU_VIOLET
-  end
-  if i == 5
-    p = PU_GREEN
-  end
-  if i == 6
-    p = PU_AMBER
-  end
-  if i == 7
-    p = PU_ROSE
-  end
-  if i == 8
-    p = PU_SLATE
-  end
-  icon(g, x, y, 22, p)
-endfn
 ; a labelled line of its own (the mixer): label and description on the left, the control is drawn by the caller
 fn srow cx:i64 y:i64 k:i64 d:i64
   dk(F_BODY, cx, y, k, th_ink())
@@ -658,16 +722,6 @@ endfn
 fn sval x:i64 y:i64 w:i64 v:i64 col:i64
   dkr(F_BODY, x + w - 20, y + 21, v, col)
 endfn
-; one of several: a ring, filled when chosen
-fn sradio x:i64 y:i64 on:i64
-  if on != 0
-    rrect(x, y, 20, 20, pk(10, th_acc(), 256))
-    rrect(x + 6, y + 6, 8, 8, pk(4, 0xffffff, 256))
-  else
-    rrect(x, y, 20, 20, pk(10, th_outline(), 256))
-    rrect(x + 2, y + 2, 16, 16, pk(8, th_field(), 256))
-  end
-endfn
 ; what is typed in password field i, as dots, into STMP; returns how many
 fn sdots win:i64 i:i64 -> i64
   dots = static STMP
@@ -678,329 +732,91 @@ fn sdots win:i64 i:i64 -> i64
   ret pl
 endfn
 
-fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
-  appcard(x, y, w, h)
-  ink = th_ink()
-  sec = as_get(win, SS_SEC)
-  top = y + TITLEH + 12
-  sx = x + 24
-  ; sidebar
-  for i 0 9
-    py = top + 6 + i * 46
-    row_bg(sx - 8, py - 4, 204, 40, sel_flag(sec, i))
-    set_icon(i, sx, py + 5)
-    dk(F_BODY, sx + 36, py + 3, AT_ST_SYSTEM + i, ink)
-    hit(1 + i, sx - 8, py - 4, 204, 40)
-  end
-  rrect(x + 236, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  cx = x + 268
-  cw = w - 268 - 32
-  as_set(win, 100, cx + cw - 260)
-  as_set(win, 101, 240)
-  dk(F_H2, cx, top, AT_ST_SYSTEM + sec, ink)
-  ry = top + 52
-  if sec == 0
-    set_system(cx, ry, cw)
-  end
-  if sec == 1
-    set_look(cx, ry, cw)
-  end
-  if sec == 2
-    ; what is there, in words: a switch for a radio NeOS cannot drive would switch nothing
-    grp(cx, ry, cw, 3 * ROWH)
-    k = AT_ST_NET_OFF
-    if sys_get(SYS_LINK) != 0
-      k = AT_ST_NET_ON
-    end
-    grow(cx, ry, cw, AT_ST_CABLE, 1 << 32 | AT_ST_CABLE_D)
-    sval(cx, ry, cw, k, ink)
-    grow(cx, ry + ROWH, cw, AT_ST_WIFI, AT_ST_WIFI_D)
-    sval(cx, ry + ROWH, cw, AT_ST_NONE, th_muted())
-    grow(cx, ry + 2 * ROWH, cw, AT_ST_BT, AT_ST_BT_D)
-    sval(cx, ry + 2 * ROWH, cw, AT_ST_NONE, th_muted())
-  end
-  if sec == 3
-    set_privacy(win, cx, ry, cw)
-  end
-  if sec == 4
-    set_apps(cx, ry, cw)
-  end
-  if sec == 5
-    grp(cx, ry, cw, 2 * ROWH)
-    grow(cx, ry, cw, AT_ST_REDUCE, 1 << 32 | AT_ST_REDUCE_D)
-    toggle(60, cx + cw - 66, ry + 19, ss_get(S_REDUCE))
-    grow(cx, ry + ROWH, cw, AT_ST_CONTRAST, AT_ST_CONTRAST_D)
-    toggle(61, cx + cw - 66, ry + ROWH + 19, ss_get(S_CONTRAST))
-  end
-  if sec == 6
-    grp(cx, ry, cw, 3 * ROWH)
-    grow(cx, ry, cw, AT_ST_CLOCK24, 1 << 32 | AT_ST_CLOCK24_D)
-    toggle(72, cx + cw - 66, ry + 19, ss_get(S_CLOCK24))
-    grow(cx, ry + ROWH, cw, AT_ST_LANG, 0)
-    sval(cx, ry + ROWH, cw, AT_ST_LANG_V, th_muted())
-    grow(cx, ry + 2 * ROWH, cw, AT_ST_KEYB, 0)
-    sval(cx, ry + 2 * ROWH, cw, AT_ST_KEYB_V, th_muted())
-  end
-  if sec == 7
-    set_account(win, cx, ry, cw)
-  end
-  if sec == 8
-    set_about(win, cx, ry, cw)
-  end
-endfn
-
-fn set_system cx:i64 ry:i64 cw:i64
-  mut = th_muted()
-  rx = cx + cw - 20
-  dk(F_SMALL, cx, ry, AT_ST_DISPLAY, mut)
-  ry += 26
-  grp(cx, ry, cw, 2 * ROWH + 110)
-  grow(cx, ry, cw, AT_ST_BRIGHT, 1 << 32 | AT_ST_BRIGHT_D)
-  slider(20, rx - 240, ry + 20, 240, ss_get(S_BRIGHT))
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_NIGHT, AT_ST_NIGHT_D)
-  toggle(21, rx - 46, ry + 19, ss_get(S_NIGHT))
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_SIZE, AT_ST_SIZE_D)
-  segs(23, cx + 20, ry + 60, (4 << 32) | 146, AT_ST_RES0 << 8 | ss_get(S_RES))
-  ry += 110 + 20
-  dk(F_SMALL, cx, ry, AT_ST_SOUND, mut)
-  ry += 26
-  grp(cx, ry, cw, ROWH)
-  grow(cx, ry, cw, AT_ST_VOLUME, 1 << 32 | AT_ST_VOLUME_D)
-  slider(22, rx - 240, ry + 20, 240, ss_get(S_VOL))
-  if sys_get(SYS_SND) == 0
-    ux_off(rx - 250, ry + 16, 252, 32, T_W_AUDIO)
-  end
-endfn
-
-fn set_look cx:i64 ry:i64 cw:i64
-  rx = cx + cw - 20
-  grp(cx, ry, cw, 110 + 4 * ROWH)
-  grow(cx, ry, cw, AT_ST_SKIN, 1 << 32 | AT_ST_SKIN_D)
+; the three themes, each a card with a picture of itself; without the room for that (big 0) a card with its name. The desktop behind
+; the window shows a choice at once, so the page has no preview of its own
+fn look_cards cx:i64 y:i64 cw:i64 big:i64
   sk = ss_get(S_THEME)
   if sk >= 2
     sk -= 1
   end
-  segs(95, cx + 20, ry + 60, (3 << 32) | 146, AT_ST_SKIN0 << 8 | sk)
-  btn(98, rx - 100, ry + 60, 100, AT_ST_UNDO)
-  if theme_can_undo() == 0
-    ux_off(rx - 100, ry + 60, 100, 36, T_W_UNDO)
+  w = (cw - 32) / 3
+  h = 52
+  if big != 0
+    h = LOOK_PH + 58
   end
-  ry += 110
-  grow(cx, ry, cw, AT_ST_THEME, AT_ST_THEME_D)
-  how = ss_get(S_DARK) + 1
-  if ss_get(S_AUTO) != 0
-    how = 0
-  end
-  segs(29, rx - 318, ry + 14, (3 << 32) | 106, AT_ST_AUTO << 8 | how)
-  ; the stone is pale: dark mode would put pale text on it
-  if ss_get(S_THEME) == 2
-    ux_off(rx - 104, ry + 16, 102, 32, T_W_MARBLE)
-  end
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_ACCENT, AT_ST_ACCENT_D)
-  for i 0 6
-    sw = rx - 5 * 44 - 31 + i * 44
-    if ss_get(S_ACC) == i
-      rrect(sw - 3, ry + 15, 34, 34, pk(17, th_ink(), 90))
-      rrect(sw - 1, ry + 17, 30, 30, pk(15, th_field(), 256))
-      rrect(sw + 2, ry + 20, 24, 24, pk(12, accent_col(i), 256))
-    else
-      rrect(sw, ry + 18, 28, 28, pk(14, accent_col(i), 256))
-    end
-    hit(32 + i, sw - 3, ry + 15, 34, 34)
-  end
-  ; any colour: a strip round the whole circle of hues
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_HUE, AT_ST_HUE_D)
-  sx = rx - 240
-  rrect(sx - 2, ry + 23, 244, 18, pk(9, th_edge(), 256))
-  for i 0 60
-    r = 0
-    if i == 0
-      r = 7
-    end
-    if i == 59
-      r = 7
-    end
-    rrect(sx + i * 4, ry + 25, 4, 14, pk(0, lc_strip(i), 256))
-  end
-  h = lc_hue()
-  if h >= 0
-    kx = sx + h * 240 / 360
-    rrect(kx - 11, ry + 21, 22, 22, pk(11, th_ink(), 256))
-    rrect(kx - 9, ry + 23, 18, 18, pk(9, 0xffffff, 256))
-    rrect(kx - 6, ry + 26, 12, 12, pk(6, th_acc0(), 256))
-  end
-  hit(38, sx - 6, ry + 16, 252, 32)
-  ux_slider((cw() << 12) | 38, sx - 6, ry + 16, 252, 32)
-  ; the colours follow the sound
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_PULSE, AT_ST_PULSE_D)
-  p = (lk_or(LK_PULSE, LC_PULSE) * 3 + 50) / 100
-  segs(40, rx - 4 * 84, ry + 14, (4 << 32) | 84, AT_ST_PULSE0 << 8 | p)
-  if ss_get(S_REDUCE) != 0
-    ux_off(rx - 4 * 84, ry + 14, 4 * 84, 36, T_W_REDUCE)
-  end
-endfn
-
-fn set_privacy win:i64 cx:i64 ry:i64 cw:i64
-  ink = th_ink()
-  mut = th_muted()
-  rx = cx + cw - 20
-  dk(F_BODY, cx, ry, AT_ST_WIPE, ink)
-  k = AT_ST_WIPE_D
-  if ss_get(S_WIPE) == 2
-    k = AT_ST_ERASE_D
-    if as_get(win, SS_MSG) > 0
-      k = as_get(win, SS_MSG) - 1
-    end
-  end
-  dk(F_SMALL, cx, ry + 24, k, mut)
-  ry += 52
-  grp(cx, ry, cw, 150)
   for i 0 3
-    on = sel_flag(ss_get(S_WIPE), i)
-    if i > 0
-      sep(cx + 20, ry, cw - 40)
+    px = cx + i * (w + 16)
+    if i == sk
+      rrect(px - 2, y - 2, w + 4, h + 4, pk(14, th_acc(), 256))
+      rrect(px, y, w, h, pk(12, th_field(), 256))
+    else
+      grp(px, y, w, h)
     end
-    sradio(cx + 20, ry + 15, on)
-    dk(F_BODY, cx + 54, ry + 14, AT_ST_WIPE0 + i, ink)
-    hit(50 + i, cx + 4, ry + 3, 300, 44)
-    if on != 0
-      if i == 1
-        dkr(F_SMALL, rx - 150, ry + 16, AT_ST_WIPEN, mut)
-        ms = static STMP
-        ms[0] = 142
-        mss = slice ms 0 1
-        btns(53, rx - 138, ry + 7, 40, mss)
-        dnum(F_ROWT, rx - 82, ry + 11, ss_get(S_WIPEN), ink)
-        ms[1] = 43
-        pss = slice ms 1 1
-        btns(54, rx - 40, ry + 7, 40, pss)
-      end
-      if i == 2
-        pl = sdots(win, 0)
-        dots = static STMP
-        ds = slice dots 0 pl
-        tfield(rx - 340, ry + 7, 180, ds, sel_flag(as_get(win, SS_FIELD), 1))
-        hit(59, rx - 340, ry + 7, 180, 36)
-        btn(58, rx - 150, ry + 7, 150, AT_ST_ERASE)
-      end
+    if big != 0
+      brand(px + (w - LOOK_PW) / 2, y + 8, 3 | (i << 2))
     end
-    ry += 50
-  end
-  ry += 20
-  grp(cx, ry, cw, 3 * ROWH)
-  grow(cx, ry, cw, AT_ST_TELEM, 1 << 32 | AT_ST_TELEM_D)
-  toggle(55, rx - 46, ry + 19, ss_get(S_TELEM))
-  ux_off(rx - 52, ry + 15, 58, 34, T_W_SEND)
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_VEGA, AT_ST_VEGA_D)
-  toggle(56, rx - 46, ry + 19, ss_get(S_VEGA))
-  ux_off(rx - 52, ry + 15, 58, 34, T_W_VEGA)
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_LOCK, AT_ST_LOCK_D)
-  lm = lock_min(ss_get(S_LOCK))
-  if lm == 0
-    btn(57, rx - 110, ry + 14, 110, AT_ST_LOCK0)
-  else
-    lb = static STMP
-    ln = uw_utoa(lb, 0, lm)
-    m = atext(AT_ST_LOCKM)
-    ab = static ATB
-    for q 0 m
-      lb[ln + q] = ab[q]
+    dk(F_BODY, px + 14, y + h - 37, AT_ST_SKIN0 + i, th_ink())
+    if i == sk
+      ic(52, px + w - 34, y + h - 36, 20, th_acc0())
     end
-    lt2 = ln + m
-    ls = slice lb 0 lt2
-    btns(57, rx - 110, ry + 14, 110, ls)
+    hit(95 + i, px, y, w, h)
+    cur_area(px, y, w, h, CU_HAND)
   end
 endfn
 
-fn set_apps cx:i64 ry:i64 cw:i64
+const LOOK_PW 256
+const LOOK_PH 144
+fn set_apps win:i64 cx:i64 ry:i64 cw:i64
   dk(F_SMALL, cx, ry, AT_ST_APPS_D, th_muted())
   ry += 28
   nm = static STMP
-  ; two columns, so that every app fits
-  half = NAPPS / 2
+  ; how many there are (the numbers have gaps), and the page of them that shows: two columns of ten
+  total = 0
+  for a 1 NAPPS
+    total += app_has(a)
+  end
+  pages = imax((total + SS_APER - 1) / SS_APER, 1)
+  pg = clamp(as_get(win, SS_APAGE), 0, pages - 1)
+  as_set(win, SS_APAGE, pg)
+  half = SS_APER / 2
   colw = cw / 2
   grp(cx, ry, cw, half * 44 + 16)
   rrect(cx + colw, ry + 16, 1, half * 44 - 16, pk(0, th_line(), 256))
+  n = 0
   for a 1 NAPPS
-    ax = cx + (a - 1) / half * colw + 20
-    ay = ry + 8 + (a - 1) % half * 44
-    nn = app_name(a, nm)
-    app_tile(a, ax, ay + 7, 30)
-    ns = slice nm 0 nn
-    dtf(F_BODY, ax + 42, ay + 11, ns, fit(colw - 148, th_ink()))
-    ; Settings is open already
-    if a != A_SET
-      btn(100 + a, ax + colw - 102, ay + 4, 66, AT_ST_OPEN)
+    if app_has(a) != 0
+      if n / SS_APER == pg
+        m = n - pg * SS_APER
+        ax = cx + m / half * colw + 20
+        ay = ry + 8 + m % half * 44
+        nn = app_name(a, nm)
+        app_tile(a, ax, ay + 7, 30)
+        ns = slice nm 0 nn
+        dtf(F_BODY, ax + 42, ay + 11, ns, fit(colw - 148, th_ink()))
+        ; Settings is open already
+        if a != A_SET
+          btn(300 + a, ax + colw - 102, ay + 4, 66, AT_ST_OPEN)
+        end
+      end
+      n += 1
     end
   end
-endfn
-
-fn set_account win:i64 cx:i64 ry:i64 cw:i64
-  ink = th_ink()
-  mut = th_muted()
-  rx = cx + cw - 20
-  grp(cx, ry, cw, 84)
-  ws_portrait(cx + 48, ry + 42, 28, F_H1)
-  ws_name(F_ROWT, cx + 92, ry + 18, ink)
-  dk(F_SMALL, cx + 92, ry + 46, AT_ST_USER_V, mut)
-  ry += 104
-  grp(cx, ry, cw, 350)
-  dk(F_BODY, cx + 20, ry + 14, AT_ST_PW, ink)
-  wh = as_get(win, SS_WHICH)
-  dk(F_SMALL, cx + 20, ry + 38, AT_ST_PW_D + wh, mut)
-  segs(84, cx + 20, ry + 68, (3 << 32) | 165, AT_ST_PW_W0 << 8 | wh)
-  sep(cx + 20, ry + 118, cw - 40)
-  fy = ry + 132
-  if wh == 2
-    rk_page(win, cx + 20, fy, cw - 40)
-    ret
-  end
-  for i 0 3
-    dk(F_BODY, cx + 20, fy + 8, AT_ST_PW_OLD + i, ink)
-    pl = sdots(win, i)
-    dots = static STMP
-    ds = slice dots 0 pl
-    tfield(rx - 300, fy, 300, ds, sel_flag(as_get(win, SS_FIELD), i + 1))
-    hit(81 + i, rx - 300, fy, 300, 36)
-    fy += 48
-  end
-  if as_get(win, SS_MSG) > 0
-    dk(F_BODY, cx + 20, fy + 12, as_get(win, SS_MSG) - 1, th_acc_text())
-  end
-  hot_set(1)
-  btn(80, rx - 180, fy + 4, 180, AT_ST_PW_SAVE)
-endfn
-
-fn set_about win:i64 cx:i64 ry:i64 cw:i64
-  ink = th_ink()
-  mut = th_muted()
-  grp(cx, ry, cw, 142)
-  brand(cx + 20, ry + 16, 2)
-  dk(F_H1, cx + 188, ry + 34, AT_ST_NAME, ink)
-  dk(F_BODY, cx + 188, ry + 82, AT_ST_VER, mut)
-  ry += 162
-  grp(cx, ry, cw, 2 * ROWH + 104)
-  grow(cx, ry, cw, AT_ST_PTYPE, 1 << 32 | AT_ST_KERN)
-  grow(cx, ry + ROWH, cw, AT_ST_DRIVE, AT_ST_DRIVE_V)
-  ry += 2 * ROWH
-  sep(cx + 20, ry, cw - 40)
-  dk(F_BODY, cx + 20, ry + 14, AT_ST_HOST, ink)
-  dkr(F_BODY, cx + cw - 20, ry + 14, AT_ST_HOST_V, mut)
-  sep(cx + 20, ry + 52, cw - 40)
-  dk(F_BODY, cx + 20, ry + 66, AT_ST_CPU, ink)
-  dkr(F_BODY, cx + cw - 20, ry + 66, AT_ST_CPU_V, mut)
-  ry += 124
-  btn(90, cx, ry, 190, AT_ST_UPD)
-  btn(91, cx + 202, ry, 250, AT_ST_GS)
-  if as_get(win, SS_MSG) > 0
-    dk(F_BODY, cx, ry + 48, as_get(win, SS_MSG) - 1, th_acc_text())
+  if pages > 1
+    by = ry + half * 44 + 28
+    if pg > 0
+      btn(92, cx, by, 96, AT_PG_PREV)
+    end
+    if pg < pages - 1
+      btn(93, cx + cw - 96, by, 96, AT_PG_NEXT)
+    end
+    ; "2 / 5" between them
+    n = uw_itoa(nm, 0, pg + 1)
+    nm[n] = 32
+    nm[n + 1] = 47
+    nm[n + 2] = 32
+    n = uw_itoa(nm, n + 3, pages)
+    ns = slice nm 0 n
+    dsc(F_SMALL, cx, by + 10, ns, fit(cw, th_muted()))
   end
 endfn
 

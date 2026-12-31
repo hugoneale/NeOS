@@ -1,0 +1,9 @@
+LAN_KEYS|Arrow keys or a controller move the light. Space or A makes it dart.
+LAN_FULL|F or Y fills the screen, Esc goes back to the window.
+LAN_NOROOM|There is no room for the picture. Close a window that shows pictures and open Lantern again.
+LAN_T_NAME|LANTERN
+LAN_T_START|PRESS SPACE OR A
+LAN_T_OVER|THE LIGHT IS OUT
+LAN_T_PAUSE|PAUSED
+LAN_T_SCORE|SPARKS
+LAN_T_BEST|BEST

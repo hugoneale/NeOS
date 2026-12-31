@@ -12,7 +12,7 @@ static GQU 65536
 static GQS 256
 ; GQS cells: 0 on, 1 quads, 2 commands, 3 uploads, 4 first quad not yet in a command, 5 glyph shelf x, 6 y, 7 height, 8 image shelf x,
 ; 9 y, 10 height, 11 atlas full, 12 frame before kept, 13 water steps to run, 14 drops waiting, 15 quads left out,
-; 16 the guesses for the glass were sent, 17 which small pictures were sent (a bit each), 19 pictures seen, 20 share of the new frame,
+; 16 the guesses for the glass were sent, 17 which small pictures were sent (a bit each), 19 0 until the sheet of pictures hears that the card has started anew, 20 share of the new frame,
 ; 21 brightness red green blue (0..256, 9 bits each), 22 atlas entries, 23 a GPU is in use (0 = the processor draws), 24 its kind,
 ; 25 how far the lava's newest step is blended in (of 256)
 ; a command is 8 cells in GQC: kind and seven numbers
@@ -371,13 +371,12 @@ fn gq_blend x:i64 y:i64 w:i64 h:i64 al:i64
   gq_put(k + 5, 256 - al)
 endfn
 
-; the picture viewer's image: ox oy its corner, z zoom in percent; box as in gq_stroke. serial changes with every new picture
-fn gq_picture ox:i64 oy:i64 z:i64 box:i64 size:i64 serial:i64
-  if gq_get(19) != serial
-    gq_set(19, serial)
-    gq_up(GT_PIC, 0, 0, size, IMW * 4)
-  end
+; a piece of the sheet of pictures (apps/pic.p): pixel src (x << 16 | y) of the sheet lies at ox oy, z zoom in percent; box as in
+; gq_stroke. What changed in the sheet is sent by who draws (pix_paint in apps/viewer.p)
+fn gq_pix ox:i64 oy:i64 z:i64 box:i64 src:i64
   k = gq_quad(box >> 48, (box >> 32) & 0xffff, (box >> 16) & 0xffff, box & 0xffff, GK_PICTURE)
+  gq_put(k + 6, src >> 16)
+  gq_put(k + 7, src & 0xffff)
   gq_put(k + 8, ox)
   gq_put(k + 9, oy)
   gq_put(k + 10, z)

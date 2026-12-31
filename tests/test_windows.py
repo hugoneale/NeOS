@@ -101,11 +101,14 @@ case('Win+Ctrl+F4 closes a desktop and keeps its windows', two + key(RIGHT, SUPE
 case('Alt+Space opens the menu of the window; Minimise', key(32, ALT) + over(MENU) + key(DOWN) + key(DOWN) + key(DOWN) + key(DOWN) + over(MENU) + key(ESC) + over(NONE))
 case('the right button on a title bar opens the menu', ['X 300 88'] + T() + over(MENU) + click(1500, 700) + over(NONE))
 case('Move from the menu: arrows move, Enter keeps', key(32, ALT) + key(DOWN) + key(ENTER) + over(MOVE) + key(RIGHT) + key(DOWN) + key(ENTER) + over(NONE) + E(2, 1, 140) + E(3, 1, 90))
-# the pinned Terminal on the taskbar is at 249,1045
-case('resting on a taskbar icon shows its windows', two + hover(249, 1045) + over(PEEK) + hover(1500, 500, 2) + over(NONE))
-case('nothing to show over an app that is not open', two + hover(139, 1045) + over(NONE))
+# the pinned Terminal on the taskbar is at 1093,1045
+case('resting on a taskbar icon shows its windows', two + hover(1093, 1045) + over(PEEK) + hover(1500, 500, 2) + over(NONE))
+case('nothing to show over an app that is not open', two + hover(985, 1045) + over(NONE))
 # the Editor (window 2): type two words, then Ctrl+Left goes back one word and what is typed lands before it
 typed = key(ord('a')) + key(ord('b')) + key(32) + key(ord('c')) + key(ord('d'))
-case('in the Editor Ctrl+Left moves by word and does not snap', click(349, 1045) + T(30) + typed + key(LEFT, CTRL) + mode(2, 0))
+case('in the Editor Ctrl+Left moves by word and does not snap', click(1147, 1045) + T(30) + typed + key(LEFT, CTRL) + mode(2, 0))
+# the Terminals share the right half: with thirteen each is too low for one line of text. Such a window draws none and goes on; before,
+# the count of its lines went below 0, the loop over them never ended, and it stayed on "Opening..." with a processor busy
+case('thirteen Terminals side by side all draw', (key(ord('t'), SUPER) + T(14)) * 13 + T(40))
 print('windows: all passed' if not fails else 'windows: %d failed' % fails)
 sys.exit(fails > 0)

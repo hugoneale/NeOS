@@ -1,0 +1,29 @@
+<b> <c> true 97 128512 2 <c> ["a","b","c"] ["a","b","c"] ["a"] ["abc"]
+<HELLO> <hello äö> <STRASSE> <ας> <a> <a > < a> <12abc> <abc   > <>
+4 7 -1 true true true true true 0
+<ell> <llo> <el> <ll> <he> <>
+<x-b-a> <x-b-x> <a[bac$]c> <ab1abcc> <x1null>
+<a<1>b<2>c<3>> <Smith, John> <bbb> 2 ["2024","01","31"] ["1","2"] null ["x","y",""] ["x","1","y","2",""] ["a","b","c"]
+<2024> <05> 0 <2024-05> <05/2024>
+["a10","b22"] true false true true true true true
+true 2 true 3 false 0
+true 2
+false <aaa> <aa> ["abcd","a","bcd",""] <xyx> <def> <a.b-c@site-x.com>
+true <17> <42> <ll> true true false <äbc> true
+</a\/b/gi> <gi> <a\/b> true <[/]>
+<SyntaxError>
+<SyntaxError>
+<SyntaxError>
+<a%20b%26%C3%BC%2F%F0%9F%98%80> <http://x/a%20b?q=%C3%BC#h> <a bü> <%FC%20a> <ü >
+<URIError>
+<1234.57> <0.000001234> false <1,234,567.891> <ff> <0.1> <1.00> <1.23e+3> <0.0001> <1e+21> <-2>
+1 -1 0 false true
+<Hi> <😀> <a\n1> <abc> 1 <a+b>
+1 2 true 0 <$&>
+20000 5015 <wxyzabcdef>
+<aB!c> <camel case string> <someKebabName> <&lt;b&gt;>
+[""] [] ["a","b"] ["a","b","c"] 3 ["","es",""]
+["ab",null,"ab"] ["a",null,"a"] ["ab",null] <aab> 3 true <1-x> <>
+true true
+1 true 1 <АБВ> <αβγ> <I> <ÿ> <Ÿ>
+2 <abx> <ab> <ab> <> 10 <52> 3 1000 <baNaNa>

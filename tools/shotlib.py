@@ -2,6 +2,8 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shot
+# the number of the first file or folder made in a fresh simulator: behind everything NeOS brings (18-21 pictures, 22-36 the typefaces)
+NEW = 37
 class Sc:
     def __init__(s): s.c = []
     def t(s, n=1): s.c += ['T'] * n; return s
@@ -22,3 +24,14 @@ class Sc:
 
 def _check(s, a, b, c): s.c.append(f'E {a} {b} {c}'); return s
 Sc.check = _check
+
+def where(cmds, lo, hi=None, sim='build/neos-sim', assets='build/assets.bin'):
+    """where a control is after these commands: (x, y, w, h) of the first one numbered lo, or lo to hi (UX_ in shell/ux.p), as the
+    simulator lists them with L. None when it is not there. A test asks instead of keeping a place that the next redesign moves"""
+    import subprocess
+    data = open(assets, 'rb').read() + ('\n'.join(shot.login() + list(cmds) + ['R', 'L']) + '\n').encode()
+    for l in subprocess.run([sim], input=data, capture_output=True).stderr.decode().split('\n'):
+        r = l.split()
+        if len(l) == 25 and len(r) == 5 and all(x.lstrip('-').isdigit() for x in r) and lo <= int(r[0]) <= (hi or lo): return tuple(int(x) for x in r[1:])
+    return None
+def mid(r): return r[0] + r[2] // 2, r[1] + r[3] // 2

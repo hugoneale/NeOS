@@ -78,7 +78,7 @@ const F_CSUB 56
 const F_CMASTER 72
 const F_SUBBOOK 88
 const F_X 216
-const F_SORT 472
+const VF_SORT 472
 const F_LO 728
 const F_HI 984
 const F_SIZE 1536
@@ -741,24 +741,24 @@ fn vs_floor i:i64 -> i64
   end
   ; the points in the order of their places, and for each the nearest earlier point below and above it
   for j 0 vals
-    fl.u64[o + F_SORT + j] = j
+    fl.u64[o + VF_SORT + j] = j
   end
   for j 1 vals
     k = j
     while k > 0
-      a = fl.u64[o + F_SORT + k - 1]
-      b = fl.u64[o + F_SORT + k]
+      a = fl.u64[o + VF_SORT + k - 1]
+      b = fl.u64[o + VF_SORT + k]
       if fl.u64[o + F_X + a] <= fl.u64[o + F_X + b]
         break
       end
-      fl.u64[o + F_SORT + k - 1] = b
-      fl.u64[o + F_SORT + k] = a
+      fl.u64[o + VF_SORT + k - 1] = b
+      fl.u64[o + VF_SORT + k] = a
       k -= 1
     end
   end
   for j 1 vals
-    a = fl.u64[o + F_SORT + j - 1]
-    b = fl.u64[o + F_SORT + j]
+    a = fl.u64[o + VF_SORT + j - 1]
+    b = fl.u64[o + VF_SORT + j]
     if fl.u64[o + F_X + a] == fl.u64[o + F_X + b]
       ret 1
     end
@@ -1116,11 +1116,11 @@ fn vf_curve f:i64 c:i64 n:i64
   q = c * 256
   mult = fl.u64[o + F_MULT]
   vals = fl.u64[o + F_VALUES]
-  j = fl.u64[o + F_SORT]
+  j = fl.u64[o + VF_SORT]
   lx = 0
   ly = yy.u64[q + j] * mult
   for i 1 vals
-    j = fl.u64[o + F_SORT + i]
+    j = fl.u64[o + VF_SORT + i]
     if st.u64[q + j] != 0
       hx = fl.u64[o + F_X + j]
       hy = yy.u64[q + j] * mult
@@ -1586,7 +1586,7 @@ fn ogv_seek f:i64 -> i64
     bestg = s.u64[O_GRAN]
     p += 27
   end
-  sn_set(SN_OVER, 0)
+  sn_set(SN_OVR, 0)
   if best < 0
     ogv_rewind()
   else
@@ -1791,7 +1791,7 @@ fn ogv_open base:i64 -> i64
     total = s.u64[O_GRAN]
     p += 27
   end
-  sn_set(SN_OVER, 0)
+  sn_set(SN_OVR, 0)
   sn_set(SN_RATE, rate)
   sn_set(SN_BITS, 16)
   sn_layout(ch, 1)

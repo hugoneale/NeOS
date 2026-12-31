@@ -1,0 +1,33 @@
+TITLE|Browser
+BR_LOAD|Fetching the page
+BR_HINT|Type an address and press Enter
+BR_E1|There is no site with this name
+BR_E2|The site did not take the connection
+BR_E3|The site's certificate was refused, so nothing was fetched
+BR_E4|This site and NeOS have no way of talking that both know
+BR_E5|The site did not answer
+BR_E6|Only https addresses are fetched
+BR_E7|Another page is being fetched, or this address cannot be asked for
+BR_E8|This kind of file cannot be shown yet
+BR_E9|The site sends the reader round in circles
+BR_NEW|New tab
+BR_PRIV|Private tab
+BR_AGAIN|Try again
+BR_NOPLAY|This cannot be played here
+BR_FILE|This is a file, not a page
+BR_SAVE|Save to Downloads
+BR_SAVED|Saved in Downloads as
+BR_NOSAVE|It could not be saved: the drive may be full
+BR_CUT|Only a part of it arrived, so it cannot be saved
+BR_OK|OK
+BR_NO|Cancel
+DV_CONS|Console
+DV_TREE|Page
+DV_NET|Network
+DV_CLEAR|Clear
+DV_AGAIN|Read again
+DV_HINT|Type JavaScript and press Enter
+DV_SLOW|The scripts of this page took too long and were stopped
+DV_FULL|The scripts of this page ran out of memory and were stopped
+DV_NONE|There is no page to show
+DV_QUIET|Nothing was asked of the network yet

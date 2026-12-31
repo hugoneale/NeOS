@@ -32,6 +32,8 @@ fn imax a:i64 b:i64 -> i64
   end
   ret b
 endfn
+fn gm_drop slot:i64
+endfn
 '''
 MAIN = '''
 fn main -> i64 !os
@@ -59,7 +61,7 @@ fn main -> i64 !os
   if eq rc 0
     im = static VIMG
     for y 0 h
-      p = mul y 2560
+      p = mul y 8192
       b = mul w 4
       s = slice im p b
       r = syscall 1 1 s

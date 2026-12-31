@@ -1,1 +1,1 @@
-TITLE|System Resources & Tasks
+TITLE|System Monitor

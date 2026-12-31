@@ -224,6 +224,14 @@ fn snd_tests !hw
   call t_begin ok
   call pr_T_M10_CARD
   call knl
+  ; `sndtest pcm`: sound from programs instead of what follows (kernel/ktest12.p)
+  p = 0x6d6370
+  x = call cmd_has p 3
+  if ne x 0
+    x = call sc_master 100
+    call pcm_tests
+    ret
+  end
   x = call sc_master 100
   ok = call m10_chime
   call t_begin ok

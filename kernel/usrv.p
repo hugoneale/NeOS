@@ -12,6 +12,7 @@
 ;  15 size(h)
 ;  16 args(ptr, len)                       the words it was started with
 ;  17 to 20                                messages between programs (kernel/umsg.p)
+;  54, 55                                  a game's picture and its controllers (kernel/game.p)
 ;  21 desk(what, ptr, len)                 ask the desktop for something an app needs: a setting, one of the user's files, another app.
 ;                                          The words at ptr go there and its answer comes back in them, at most 4096 bytes. What a
 ;                                          program may ask is decided there, by the rights it was started with (shell/usrwin.p)
@@ -64,6 +65,8 @@ const EV_CLOSE 4
 const EV_TICK 5
 ; 6: about a link (kernel/umsg.p); 8: the window is asked to close, the program may refuse
 const EV_ASKCLOSE 8
+; 13: a game is to make its next picture (kernel/game.p, shell/usrwin.p). 9 to 12 are the desktop's own for a window (apps/prog.p)
+const EV_FRAME 13
 const ULIST 65536
 const UPATH 128
 static USV 8192
@@ -106,6 +109,7 @@ fn usrv_reset p:i64
     j = add o i
     st64 g j 0
   end
+  call gm_reset p
 endfn
 
 ; ---------------------------------------------------------------- copying to and from a program
@@ -138,10 +142,24 @@ fn ucopy_in pid:i64 va:i64 dst:buf n:i64 -> i64 !hw
       k = left
     end
     w = phys pa k
-    for j 0 k
-      c = ld8 w j
-      d = add i j
-      st8 dst d c
+    ; eight bytes at a time where both sides lie even
+    z = or a i
+    z = or z k
+    z = and z 7
+    if eq z 0
+      q = shr k 3
+      g = shr i 3
+      for j 0 q
+        c = ld64 w j
+        d = add g j
+        st64 dst d c
+      end
+    else
+      for j 0 k
+        c = ld8 w j
+        d = add i j
+        st8 dst d c
+      end
     end
     i = add i k
   end
@@ -186,10 +204,23 @@ fn ucopy_out pid:i64 va:i64 src:buf n:i64 -> i64 !hw
       k = left
     end
     w = phys pa k
-    for j 0 k
-      d = add i j
-      c = ld8 src d
-      st8 w j c
+    z = or a i
+    z = or z k
+    z = and z 7
+    if eq z 0
+      q = shr k 3
+      g = shr i 3
+      for j 0 q
+        d = add g j
+        c = ld64 src d
+        st64 w j c
+      end
+    else
+      for j 0 k
+        d = add i j
+        c = ld8 src d
+        st8 w j c
+      end
     end
     i = add i k
   end
@@ -530,6 +561,23 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
     end
     r = call usrv_ask pid nr a1 a3 0
     ret r
+  end
+  if uge nr 48
+    ; a guest of the hypervisor (kernel/hvcall.p)
+    if ule nr 53
+      r = call hvc_call pid nr f dat
+      ret r
+    end
+  end
+  if eq nr SYS_LEND
+    r = call lb_call pid a1 a2 a3 a4
+    ret r
+  end
+  if uge nr SYS_PIXROWS
+    if ule nr SYS_GAMEIN
+      r = call gm_call pid nr f
+      ret r
+    end
   end
   if uge nr SYS_LNEW
     r = call umsg_call pid nr f

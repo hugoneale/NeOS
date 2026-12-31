@@ -12,6 +12,7 @@ fn dsk_blk_rw wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
 endfn
 
 fn dsk_flush !hw
+  call pio_flush
 endfn
 
 fn acpi_off !hw
@@ -38,6 +39,7 @@ fn irq_restore f:i64 !hw
 endfn
 
 fn dsk_sync !hw
+  call pio_flush
 endfn
 
 fn vol_forget !hw
@@ -63,5 +65,10 @@ fn tpm_close !hw
 endfn
 
 fn tpm_shut -> i64
+  ret 0
+endfn
+
+; the RAM drive ends with DISK here (boot/ramfar.p has the rest)
+fn ram_far o:i64 b:buf wr:i64 -> i64 !hw
   ret 0
 endfn

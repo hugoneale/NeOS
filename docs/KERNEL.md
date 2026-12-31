@@ -20,6 +20,7 @@ This document describes the x86-64 kernel. The AArch64 kernel (QEMU virt) is in 
 | `kernel/mbi.p` | multiboot info: command line, memory map |
 | `kernel/pmm.p`, `vm.p`, `heap.p` | **K2** frame allocator (bitmap, 64 GiB), 4-level paging, kernel heap |
 | `kernel/sched.p` | **K3** threads, priority classes, preemptive round-robin, sleep, block/wake, policy table |
+| `kernel/fpu.p` | the floating-point and SSE registers for ring 3: closed to every thread but their owner, stored and loaded on first use ([WINAPPS.md](WINAPPS.md)) |
 | `kernel/aml.p`, `kernel/battery.p`, `kernel/acpi.p` | Battery, mains, lid, power button and sleep through the PC's ACPI byte code (`docs/POWER.md`) |
 | `kernel/cap.p`, `ipc.p` | capabilities and synchronous IPC |
 | `kernel/hv.p`, `kernel/gen_hv.py` | the hypervisor: guests beside NeOS on AMD processors (`docs/TWIN.md`) |
@@ -73,7 +74,7 @@ polling ports.
 - **Large buffers of the full image.** A static is part of the image, and the boot loader has to find room for the whole
   image in one piece before NeOS runs. On a UEFI PC with 512 MB that fails once the image ends above about 388 MiB, although
   the memory is there, because the firmware and GRUB hold pieces of it. The buffers named in `kernel/LATE` (Argon2id's memory,
-  the language model's caches, the desktop's file store, the fields of the lava look, the room behind the glass: 238 MiB
+  the language model's caches, the desktop's file store, the fields of the lava look, the room behind the glass: 174 MiB
   together) are therefore not in the image. `late_init` (`kernel/late.p`) takes each from the frame allocator right after
   paging is up, in a piece of its own, and fills it with zeros as a static is; a machine without the room stops with code 3.
   `tools/latemem.py` makes the change in the joined source of the full image, so the files that own the buffers keep their
@@ -142,6 +143,7 @@ System calls are `int 0x80` (a DPL 3 gate), Linux register order, result in rax.
 | 7 | `mmap(pages)` | zeroed pages at the next free address (at most 64); `-12` when out of room |
 | 8 to 20 | windows, events, files, messages | [PROGRAMS.md](PROGRAMS.md) |
 | 30 to 36 | a device for a driver outside the kernel | [SERVICES.md](SERVICES.md) |
+| 40, 41 | `xmap(pages)`, `enter(ctx)` | the sealed box, only with the right `UR_BOX`: memory that may be run, and a guest whose every `int 0x80` and fault returns to its host ([WINAPPS.md](WINAPPS.md), W.4) |
 
 A fault in ring 3 (page fault, #GP, ...) ends that process (exit status `-1000 - vector`, a log line) and nothing else.
 

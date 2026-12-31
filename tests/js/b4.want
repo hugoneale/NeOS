@@ -1,0 +1,52 @@
+a.js null https://t.test/a.js
+inline 1 undefined
+m
+rs interactive
+d.js interactive true
+dcl number
+rs complete
+load complete
+t0
+200 true application/json https://t.test/x.json
+3 né
+404 false
+29
+st 2
+st 3
+st 4
+xhr 200 né 4 application/json
+dyn
+dyn loaded 5
+injected true
+onerror
+1 2 two null {"a":"1","b":"two"}
+1
+k=v; q=1
+mo childList:1:null,attributes:0:id,childList:1:null
+/p2 ?q=1 #h 1
+https://t.test/p2?z null
+http://e.com/q/a/b?x=1&y=2#z e.com 2 x,1;y,2
+http://e.com/q/a/b?x=1&y=2&n=a+b%26c#z http://e.com
+1,2 "  " a=1&a=2&b=++
+<b>t</b> text/template
+iv 3
+=
+<!DOCTYPE html><html><head><title>Async</title><script src="/a.js"></script><script defer="" src="/d.js"></script><script async="" src="/as.js"></script><script type="text/template" id="tp"><b>t</b></script><script src="/dyn.js"></script></head><body><div id="app2"><p>xy</p></div>
+<script>
+const L = console.log; L('inline', window.A, typeof D);
+document.addEventListener('DOMContentLoaded', () => L('dcl', typeof D)); window.addEventListener('load', () => L('load', document.readyState)); document.onreadystatechange = () => L('rs', document.readyState);
+setTimeout(() => L('t0'), 60); queueMicrotask(() => L('m')); 
+(async () => { await new Promise(r => addEventListener('load', () => setTimeout(r, 80))); const r = await fetch('/x.json'); L(r.status, r.ok, r.headers.get('content-type'), r.url); const j = await r.json(); L(j.list.length, j.name); const n = await fetch('/none'); L(n.status, n.ok); try { await fetch('/x.json').then(r => r.text()).then(t => L(t.length)); } catch (e) { L(e) }
+  const x = new XMLHttpRequest(); x.open('GET', '/x.json'); x.responseType = 'json'; x.onload = () => { L('xhr', x.status, x.response.name, x.readyState, x.getResponseHeader('Content-Type')); next(); }; x.onreadystatechange = () => L('st', x.readyState); x.send(); })();
+function next() {
+  const s = document.createElement('script'); s.src = '/dyn.js'; s.onload = () => { L('dyn loaded', window.DY); more(); }; s.onerror = () => L('err'); document.head.append(s);
+}
+function more() { const s = document.createElement('script'); s.textContent = 'console.log("injected", document.currentScript !== null)'; document.body.append(s); const b = document.createElement('script'); b.src = '/missing.js'; b.onerror = () => { L('onerror'); store() }; document.body.append(b); }
+function store() { localStorage.setItem('a', 1); localStorage.b = 'two'; L(localStorage.getItem('a'), localStorage.length, localStorage.b, localStorage.getItem('zz'), JSON.stringify(localStorage)); localStorage.removeItem('a'); L(localStorage.length); sessionStorage.clear();
+  document.cookie = 'k=v'; document.cookie = 'q=1; path=/'; L(document.cookie);
+  const mo = new MutationObserver(l => { L('mo', l.map(r => r.type + ':' + r.addedNodes.length + ':' + r.attributeName).join()); mo.disconnect(); hist() }); mo.observe(app, { childList: true, attributes: true, subtree: true, characterData: true }); app.innerHTML = '<p>x</p>'; app.id = 'app2'; app2.firstChild.append('y'); }
+function hist() { history.pushState({ a: 1 }, '', '/p2?q=1#h'); L(location.pathname, location.search, location.hash, history.state.a); history.replaceState(null, '', '?z'); L(location.href, history.state); const u = new URL('../a/b?x=1&y=2#z', 'http://e.com:80/q/w/'); L(u.href, u.host, u.searchParams.get('y'), [...u.searchParams].join(';')); u.searchParams.append('n', 'a b&c'); L(u.href, u.origin); const q = new URLSearchParams('a=1&a=2&b=%20+'); L(q.getAll('a').join(), JSON.stringify(q.get('b')), q.toString()); 
+  L(tp.textContent, tp.type); let n = 0; const iv = setInterval(() => { if (++n == 3) { clearInterval(iv); L('iv', n); } }, 5); const c = setTimeout(() => L('no'), 5); clearTimeout(c); }
+</script>
+
+<script>console.log("injected", document.currentScript !== null)</script><script src="/missing.js"></script></body></html>

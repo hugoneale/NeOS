@@ -21,7 +21,7 @@ static TARGS 1056
 static TOUT 256
 static TNAME 64
 static TONE 8
-static TTREE 98304
+static TTREE 393216
 static ATP 32
 static TPCO 512
 const TA_N 0
@@ -191,7 +191,7 @@ endfn
 ; ---------------------------------------------------------------- commands
 fn term_ls win:i64 long:i64 dir:i64
   l = static TTREE
-  s = slice l 0 16384
+  s = slice l 0 65536
   n = vfs_list(dir, s)
   o = static TOUT
   nm = static TNAME
@@ -260,7 +260,7 @@ fn term_tree win:i64 dir:i64 depth:i64
   end
   l = static TTREE
   _so = depth * VMAXINO * 8
-  _sl = 16384
+  _sl = 65536
   s = slice l _so _sl
   n = vfs_list(dir, s)
   o = static TOUT
@@ -611,16 +611,16 @@ fn term_dv_list win:i64
     end
     tdo_say(win, p, 0)
     w = dv_shared(4)
-    if w & HV_P_SAVE != 0
+    if w & SHR_P_SAVE != 0
       term_say(win, AT_DV_SHP1, 2)
     end
-    if w & HV_P_ROOM != 0
+    if w & SHR_P_ROOM != 0
       term_say(win, AT_DV_SHP2, 2)
     end
-    if w & HV_P_BIG != 0
+    if w & SHR_P_BIG != 0
       term_say(win, AT_DV_SHP4, 3)
     end
-    if w & HV_P_MANY != 0
+    if w & SHR_P_MANY != 0
       term_say(win, AT_DV_SHP8, 3)
     end
   end
@@ -836,7 +836,8 @@ fn term_app s:buf -> i64
   nm = static TNAME
   for a 1 NAPPS
     n = app_name(a, nm)
-    if uw_find(nm, n, s, len(s)) != 0
+    ; a number no app has gives no name
+    if n * uw_find(nm, n, s, len(s)) != 0
       ret a
     end
   end
@@ -1670,7 +1671,7 @@ fn term_uptime win:i64
   for i 0 n
     o[i] = b[i]
   end
-  secs = gget(G_TICK) * 33 / 1000
+  secs = tick_real() * 33 / 1000
   t = slice o n 64
   n += uw_utoa(t, 0, secs)
   m = atext(AT_TERM_SEC)
@@ -2448,7 +2449,12 @@ fn term_cp win:i64 move:i64
   end
   j = vfs_copy(src, dir, name)
   if j == 0
-    term_msg(win, AT_TERM_EXISTS, s2, 2)
+    ; nothing of that name there: no room, too deep, or a large file on its way out of /home
+    k = AT_TERM_EXISTS
+    if vfs_find(dir, name) == 0
+      k = AT_TERM_CANNOT
+    end
+    term_msg(win, k, s2, 2)
     ret
   end
   if move != 0
@@ -2549,7 +2555,7 @@ fn term_complete win:i64
     ret
   end
   l = static TTREE
-  s = slice l 0 16384
+  s = slice l 0 65536
   cnt = vfs_list(as_get(win, T_CWD), s)
   nm = static TNAME
   hit = 0
@@ -2865,14 +2871,15 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   vis = (bh - 24) / lh
   cnt = as_get(win, T_CNT)
   scr = as_get(win, T_SCR)
-  ; last visible line index (the prompt takes the final row)
-  rows = vis - 1
+  ; last visible line index (the prompt takes the final row). A window too low for a line has none: below 0 the loop would not end
+  rows = imax(vis - 1, 0)
   ; scrolled further back than there are lines: nothing above the prompt
   last = imax(cnt - scr, 0)
   vc = imin(last, rows)
   first = last - vc
   o = static TOUT
-  ty = by + 12
+  ; in a very low window the prompt moves up, so that what is typed shows
+  ty = by + imax(imin(12, (bh - lh) / 2), 0)
   for r 0 vc
     idx = first + r
     if idx >= 0
@@ -2919,10 +2926,34 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ins = slice in _so _sl
   iw = dt(F_MONO, x + 24 + pw, py, ins, 0xf4e8ea)
-  blink = (gget(G_TICK) / 18) % 2
+  blink = (tick_real() / 18) % 2
   if blink == 0
     rrect(x + 24 + pw + iw + 1, py + 1, 9, 17, pk(1, 0xf4e8ea, 220))
   end
   hit(1, bx, by, bw, bh)
   cur_area(bx, by, bw, bh, CU_TEXT)
+endfn
+
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn term_bar win:i64 m:i64
+  ctx_new()
+  if m == 2
+    ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  end
+  if m == 3
+    ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
+  end
+  ctx_show(win)
+endfn
+; the right button (apps/sdk.p, ctx_show)
+fn term_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    term_bar(win, ctx_bar(hit))
+    ret
+  end
+  ctx_new()
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_sep()
+  ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
+  ctx_show(win)
 endfn

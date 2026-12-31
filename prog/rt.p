@@ -9,12 +9,34 @@ endfn
 fn app_tick win:i64
 endfn
 
+; files are picked up from its area id: it picks them and answers with carry_give; and files were let go over its area id
+fn app_drag win:i64 id:i64
+endfn
+fn app_drop win:i64 id:i64 mods:i64
+endfn
+
+; called before each wait: a slice of long work, about 60 ms at most, and 1 when there is more of it. Then the program does not wait: it
+; handles what has come, draws and is called again
+fn app_work win:i64 -> i64
+  ret 0
+endfn
+
+; a game (pix_fast): the desktop has begun a new round, time for the next picture
+fn app_frame win:i64
+endfn
+
 ; the desktop wants this file or folder shown
 fn app_open win:i64 ino:i64
 endfn
 
 ; the desktop wants part a of the program shown (Settings: one of its pages)
 fn app_show win:i64 a:i64
+endfn
+
+; the right button on control hit (-1: the menu key). Without a list of its own the window's menu shows
+fn app_right win:i64 hit:i64
+  call ctx_new
+  call ctx_show win
 endfn
 
 ; 1 when the window may close; 0 when the program keeps it open and says why in its window
@@ -29,6 +51,23 @@ endfn
 ; 1 while it holds work that is not saved
 fn app_unsaved win:i64 -> i64
   ret 0
+endfn
+
+; the window is painted: what is in it goes to the desktop
+fn rt_draw win:i64 !os
+  call env_load
+  w = call env 1
+  h = call env 2
+  call pl_new
+  call cw_set win
+  call dq_load
+  call app_draw win w h
+  call dq_stale
+  l = static PL
+  m = call px 0
+  m = shl m 3
+  u = slice l 0 m
+  r = syscall 9 u
 endfn
 
 fn main -> i64 !os
@@ -46,31 +85,81 @@ fn main -> i64 !os
   call app_init win
   ev = static PEV
   loop
-    r = syscall 10 ev 1
+    more = call app_work win
+    more = xor more 1
+    r = syscall 10 ev more
     ; time has passed: what the desktop said for the last picture is asked afresh (build/prog/desk.p)
     call dq_stale
-    call env_load
+    ; asking for the state takes a round of the desktop. A game (PX 15) has no time for that with every picture and every key: only
+    ; when something else has happened, and only then its window is drawn anew. Any other program asks and draws every time
+    gs = call px 15
+    all = 0
+    if eq gs 0
+      all = 1
+      call env_load
+    end
     call cw_set win
+    ticked = 0
     while eq r 1
       k = ld64 ev 0
       a = ld64 ev 1
       c = ld64 ev 2
       d = ld64 ev 3
+      oth = 1
+      if ne gs 0
+        if eq k 2
+          oth = 0
+        end
+        if eq k 13
+          oth = 0
+        end
+        ; mail from the sound service: whoever sent the request reads it
+        if eq k 6
+          oth = 0
+        end
+      end
+      if ne oth 0
+        if eq all 0
+          all = 1
+          call env_load
+        end
+      end
+      call cw_set win
+      if eq k 13
+        call app_frame win
+      end
       if eq k 2
         call app_key win a c
       end
       if eq k 3
+        h = shr d 32
+        call px_set 7 h
+        d = and d 0xffffffff
         call app_click win a c d
       end
       if eq k 4
         call app_leave win
         ret 0
       end
+      ; one tick, then the window is drawn: a program that works longer in a tick than the next one takes to come would otherwise
+      ; never draw. Those that came meanwhile are passed over, ticks_since knows the time
       if eq k 5
-        call app_tick win
+        if eq ticked 0
+          call app_tick win
+        end
+        ticked = 1
       end
       if eq k 9
         call app_show win a
+      end
+      if eq k 10
+        call app_right win a
+      end
+      if eq k 11
+        call app_drag win a
+      end
+      if eq k 12
+        call app_drop win a c
       end
       if eq k 8
         m = call app_may_close win
@@ -96,19 +185,9 @@ fn main -> i64 !os
       call app_leave win
       ret 0
     end
-    call env_load
-    w = call env 1
-    h = call env 2
-    call pl_new
-    call cw_set win
-    call dq_load
-    call app_draw win w h
-    call dq_stale
-    l = static PL
-    m = call px 0
-    m = shl m 3
-    u = slice l 0 m
-    r = syscall 9 u
+    if ne all 0
+      call rt_draw win
+    end
     d = call app_unsaved win
     o = call px 3
     if ne d o

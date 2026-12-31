@@ -1,0 +1,11 @@
+# FreeCell: every card lies open, four free places hold one card each. Nearly every deal can be solved.
+id 146
+name FreeCell
+size 780 720
+icon 102 rose
+prefix frc
+rights fr,fw
+folder /home/neo/Documents
+tick 15
+group play
+uses games/kit.p

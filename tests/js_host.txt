@@ -1,0 +1,5 @@
+obj console
+log 0 jl_log
+error 0 jl_log
+on JR_GLOBAL
+setTimeout 2 jl_timeout

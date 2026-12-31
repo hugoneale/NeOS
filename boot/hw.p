@@ -3,7 +3,12 @@
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
 ; address of the FIRST static, so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
-static DISK 20971520
+; 19 MiB: the 16 MiB in front of the volume and the volume's sealed start, which is all the disc brings (tools/mkdisk.py). A system on a
+; drive carries this room unused, and a PC with 512 MB has little to spare in one piece at the start, so the rest of the RAM drive, up to
+; RAM_SECTORS, is taken from free memory as it is written (ram_far, boot/ramfar.p)
+static DISK 19922944
+; 48 MiB without the marker sector: a volume of 32 MiB for the programs in /apps and what the user saves
+const RAM_SECTORS 98303
 const RD_MARK 0x4d4152534f454e
 const SW 1920
 const SH 1080
@@ -108,24 +113,41 @@ fn video_init !hw
   call video_mode SW SH
 endfn
 
-; milliseconds for the motion system (shell/motion.p): 2^(NEOS_TS-5) TSC cycles each, so a start-up that runs at quarter speed
-; for the recorder (NEOS_TS 27) slows every animation by the same factor
-fn ms_now !hw -> i64
+; Time for everything on the screen is real time: the processor's counter divided by how many cycles a millisecond has on this
+; machine (ms_cycles below, measured once against the timer chip). Until 0.13.1 a millisecond was taken as 2^20 cycles, which is true
+; at about 1 GHz only: on a 3 GHz machine every spring, fade and film ran three times too fast. Where the timer chip does not
+; answer, that figure is still the fallback.
+fn tsc_ms !hw -> i64
+  cy = call ms_cycles
   t = rdtsc
-  t = shr t NEOS_MS
+  if eq cy 0
+    t = shr t 20
+    ret t
+  end
+  t = udiv t cy
+  ret t
+endfn
+
+; milliseconds for the motion system (shell/motion.p). A start-up built for the recorder (NEOS_TS 27, tools/build-boot.sh) runs at
+; quarter speed, and every animation with it
+fn ms_now !hw -> i64
+  t = call tsc_ms
+  t = shr t NEOS_SLOW
+  ret t
+endfn
+
+; the ticks the start-up and NeBoot's screens count in: 32 ms each
+fn tick_now !hw -> i64
+  t = call tsc_ms
+  t = shr t NEOS_TICK
   ret t
 endfn
 
 ; cycles of the processor's counter in a real millisecond, measured once against the timer chip (channel 2, 10 ms); 0 where
-; that chip does not answer. ms_now above is quick but only near a millisecond; shell/scene.p needs the real one to judge speed
+; that chip does not answer. Three measurements, the smallest counts: whatever interrupts one (another machine's turn on the
+; processor under a hypervisor, a system management pause) only ever makes it longer.
 static MSCAL 16
-fn ms_cycles !hw -> i64
-  c = static MSCAL
-  v = ld64 c 0
-  if ne v 0
-    v = sub v 1
-    ret v
-  end
+fn ms_measure !hw -> i64
   g = inb 0x61
   g = and g 0xfc
   g = or g 1
@@ -155,6 +177,27 @@ fn ms_cycles !hw -> i64
   if ugt r 20000000
     r = 0
   end
+  ret r
+endfn
+fn ms_cycles !hw -> i64
+  c = static MSCAL
+  v = ld64 c 0
+  if ne v 0
+    v = sub v 1
+    ret v
+  end
+  r = 0
+  for i 0 3
+    m = call ms_measure
+    if ne m 0
+      if eq r 0
+        r = m
+      end
+      if ult m r
+        r = m
+      end
+    end
+  end
   v = add r 1
   st64 c 0 v
   ret r
@@ -165,8 +208,7 @@ fn scene_clock !hw
   if eq cy 0
     ret
   end
-  t = rdtsc
-  t = udiv t cy
+  t = call tsc_ms
   m = call mo_clock
   call sc_frame m t
 endfn
@@ -221,6 +263,8 @@ const M_BT 5
 const M_PB 8
 const M_MV 6
 const M_ON 7
+; turns of the wheel (up counts up) that mouse_dispatch has not passed on yet
+const M_WH 9
 
 fn kbc_wait !hw
   for i 0 100000
@@ -395,6 +439,17 @@ fn kin_pointer !hw
     if lt e 0
       break
     end
+    ; the wheel comes with either kind; the movement of a relative one came as a packet above
+    wh = shr e 48
+    wh = and wh 255
+    if ne wh 0
+      if ge wh 128
+        wh = sub wh 256
+      end
+      ow = ld64 m M_WH
+      wh = add wh ow
+      st64 m M_WH wh
+    end
     k = and e 15
     if eq k 1
       bt = shr e 4
@@ -450,6 +505,14 @@ fn kbd_poll !hw -> i64
   end
   e0 = ld64 k 1
   st64 k 1 0
+  ; which keys are down, for a game (kernel/game.p)
+  gk = and sc 127
+  if ne e0 0
+    gk = or gk 128
+  end
+  gu = shr sc 7
+  gu = xor gu 1
+  call gm_key gk gu
   if ge sc 0x80
     rel = sub sc 0x80
     if ne e0 0
@@ -541,6 +604,26 @@ fn kbd_poll !hw -> i64
     if eq sc 0x47
       ret 208
     end
+    if eq sc 0x49
+      ret 210
+    end
+    if eq sc 0x51
+      ret 211
+    end
+    if eq sc 0x4f
+      ret 214
+    end
+    ; Print Screen: the desktop keeps a picture of the screen (shell/shot.p)
+    if eq sc 0x37
+      ret 209
+    end
+    if eq sc 0x5d
+      ret 216
+    end
+    ; Delete: Files, the editors and the Task Manager take it as 127
+    if eq sc 0x53
+      ret 127
+    end
     ret 0
   end
   if eq sc 0x1c
@@ -561,6 +644,13 @@ fn kbd_poll !hw -> i64
   end
   if eq sc 0x42
     ret 204
+  end
+  if eq sc 0x44
+    ; F10 with Shift is the menu key of a keyboard that has none
+    shf = ld64 k 0
+    if ne shf 0
+      ret 216
+    end
   end
   if eq sc 0x3c
     ret 205
@@ -612,8 +702,12 @@ fn entropy_word !hw -> i64
 endfn
 
 ; ---- ATA PIO (primary bus, master). All return 1 on success.
-fn ata_wait !hw -> i64
-  for i 0 2000000
+; Waits are measured in time, as in kernel/hw.p: a round of a loop says nothing. A drive may take many seconds to put on its plates
+; what it was given (FLUSH CACHE has 30 by the standard), and one that is only slow must not pass for a broken one.
+; up to g steps of ms_now (a third of a millisecond at 3 GHz) for the drive to be free
+fn ata_free g:i64 !hw -> i64
+  t0 = call ms_now
+  loop
     s = inb 0x1f7
     if eq s 0xff
       ret 0
@@ -622,8 +716,19 @@ fn ata_wait !hw -> i64
     if eq b 0
       ret 1
     end
+    t = call ms_now
+    t = sub t t0
+    if ugt t g
+      break
+    end
   end
   ret 0
+endfn
+
+; about 20 seconds at 3 GHz
+fn ata_wait !hw -> i64
+  r = call ata_free 65536
+  ret r
 endfn
 
 fn ram_on -> i64
@@ -636,13 +741,15 @@ fn ram_on -> i64
 endfn
 
 ; sector lba of the RAM drive, 64 quadwords at DISK + 512 + lba*512
-fn ram_get lba:i64 b:buf -> i64
+fn ram_get lba:i64 b:buf -> i64 !hw
   d = static DISK
   top = len d
   top = shr top 9
   top = sub top 1
   if uge lba top
-    ret 0
+    o = sub lba top
+    r = call ram_far o b 0
+    ret r
   end
   q = shl lba 6
   q = add q 64
@@ -654,13 +761,15 @@ fn ram_get lba:i64 b:buf -> i64
   ret 1
 endfn
 
-fn ram_put lba:i64 b:buf -> i64
+fn ram_put lba:i64 b:buf -> i64 !hw
   d = static DISK
   top = len d
   top = shr top 9
   top = sub top 1
   if uge lba top
-    ret 0
+    o = sub lba top
+    r = call ram_far o b 1
+    ret r
   end
   q = shl lba 6
   q = add q 64
@@ -701,7 +810,8 @@ fn ata_setup lba:i64 cmd:i64 !hw
 endfn
 
 fn ata_drq !hw -> i64
-  for i 0 2000000
+  t0 = call ms_now
+  loop
     s = inb 0x1f7
     d = and s 8
     if ne d 0
@@ -710,6 +820,11 @@ fn ata_drq !hw -> i64
     e = and s 1
     if ne e 0
       ret 0
+    end
+    t = call ms_now
+    t = sub t t0
+    if ugt t 65536
+      break
     end
   end
   ret 0
@@ -779,9 +894,29 @@ fn pio_write lba:i64 buf512:buf !hw -> i64
     x = ld16 buf512 i
     outw 0x1f0 x
   end
+  w = call ata_wait
+  p = static PIOD
+  st64 p 0 1
+  ret w
+endfn
+
+; what was written leaves the drive's own memory (FLUSH CACHE). Not after each sector, which would take a plate drive a turn for
+; every 512 bytes, but where the order counts: dsk_sync and blk_flush
+static PIOD 8
+fn pio_flush !hw
+  p = static PIOD
+  m = ld64 p 0
+  if eq m 0
+    ret
+  end
+  st64 p 0 0
+  w = call ata_wait
+  if eq w 0
+    ret
+  end
+  outb 0x1f6 0xe0
   outb 0x1f7 0xe7
   w = call ata_wait
-  ret w
 endfn
 
 ; ---- power
@@ -949,7 +1084,8 @@ fn dsk_init !hw
   s = inb 0x1f7
   if ne s 0xff
     outb 0x1f6 0xa0
-    w = call ata_wait
+    ; nothing may be there at all: that is not waited for as long
+    w = call ata_free 8192
     if ne w 0
       r = call pio_read 0 t
       if ne r 0

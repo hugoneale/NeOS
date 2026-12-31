@@ -1,0 +1,11 @@
+# Mahjong: 144 tiles in a heap. Take away two alike that lie free, until none are left.
+id 150
+name Mahjong
+size 780 660
+icon 106 rose
+prefix mjg
+rights fr,fw
+folder /home/neo/Documents
+tick 15
+group play
+uses games/kit.p

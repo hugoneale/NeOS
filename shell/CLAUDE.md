@@ -7,13 +7,18 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 |---|---|---|
 | Windows: move, resize, focus, session state | `wm.p input.p` (`docs/WINDOWS.md`) | `tests/test_windows.py`, `tests/test_shell.sh` |
 | Snapping, Alt+Tab, Task View, virtual desktops | `snap.p switch.p` | `tests/test_windows.py` |
-| Bars, Start, app drawer | `ui.p desk.p` | `tests/test_apps.py`, `tests/test_layout.py` |
+| The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
+| The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
+| Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |
+| App drawer and search | `find.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
+| Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_ux.py`, `tests/test_keyboard.py` |
 | Rules every control follows | `ux.p` | `tests/test_ux.py`, `tests/test_controls.py` |
 | Materials, themes, icons, pointer | `theme.p glass.p icons.p draw2.p cursor.p` (`docs/LOOK.md`) | `tests/test_contrast.py`, `tests/test_frame.py` |
 | Live backgrounds | `lava.p fluid.p liquid.p scene.p` (`docs/DEPTH.md`) | `tests/test_fluid.py`, `tests/test_scene.py` |
 | Motion | `motion.p` (`docs/MOTION.md`) | `tests/test_motion.py` |
 | Saving to the drive (full image only) | `persist.p pstbump.p` | `tests/test_os.py` |
+| Backup onto a sealed USB drive (docs/BACKUP.md): the engine, its sealing, its place in the desktop, the NeOS image's side | `backup.p backupc.p backupd.p backup_os.p` | `tests/test_backup.py`, `tests/test_backup_app.py` (seconds), `tests/test_os_backup.py` |
 | Programs and agents as processes (full image only) | `usrwin.p deskcalls.p agentproc.p agentui.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py`, `tests/test_os_agents.py` |
 | Reports of what went wrong | `report.p` (`docs/REPORTS.md`) | `tests/test_reports.py` |
 

@@ -159,7 +159,7 @@ fn sc_bank -> i64 !hw
       ret n
     end
   end
-  r = call sc_rpc 6 0
+  r = call sc_rpc 13 0
   x = ld64 s 3
   n = -1
   if eq x 0
@@ -245,14 +245,14 @@ endfn
 fn sc_cue n:i64 vol:i64 -> i64 !hw
   v = shl vol 8
   v = or v n
-  r = call sc_ask 7 v -1
+  r = call sc_ask 14 v -1
   ret r
 endfn
 
 ; how loud the mix has been since this was last asked, 0 to 32767 (0 without a service); sounds playing now go to sc_cached 2
 fn sc_loud -> i64 !hw
   call sc_take
-  r = call sc_rpc 8 0
+  r = call sc_rpc 15 0
   s = static SNCS
   x = ld64 s 3
   if ne x 0

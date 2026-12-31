@@ -44,6 +44,9 @@ const SYS_GETPID 4
 const SYS_GETCPU 5
 const SYS_TICKS 6
 const SYS_MMAP 7
+; more of the program's own data: a program that names less data than its code uses (tools/bigprog.py) asks for the rest when it needs it
+const SYS_ROOM 4096
+const U_ROOM_MAX 256
 const E_FAULT -14
 const E_NOSYS -38
 const E_NOMEM -12
@@ -55,6 +58,8 @@ const U_BASE 0x8000000000
 const U_DATA_MAX 134217728
 const U_STACK_TOP 0x8040000000
 const U_STACK_PAGES 16
+; what the stack of a program can grow to when it asks (sys_room)
+const U_STACK_MOST 0x400000
 const U_MMAP_BASE 0x8020000000
 const U_MMAP_MAX 64
 static PROC 4096
@@ -75,7 +80,7 @@ fn proc_rand -> i64 !hw
   ret r
 endfn
 static POUT 8192
-static UIMG 262144
+static UIMG 4194304
 ; what the processor held when a process faulted: 32 words for each pid. 0 to 20 as in the interrupt frame, then CR2 and the time in ticks
 const UC_CR2 21
 const UC_AT 22
@@ -240,6 +245,7 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
       for i 1 PSTRIDE
         call pset pid i 0
       end
+      call box_reset pid
       gn = static PGEN
       g = ld64 gn 0
       g = add g 1
@@ -304,6 +310,7 @@ fn proc_kill pid:i64 code:i64 !hw
         call pset pid P_EXIT code
         call pset pid P_STATE PS_DONE
         call umsg_end pid
+        call lb_end pid
         call tset t T_STATE S_DEAD
       end
     end
@@ -367,6 +374,7 @@ fn proc_end pid:i64 code:i64 fa:i64 !hw
   call pset pid P_EXIT code
   call pset pid P_STATE PS_DONE
   call umsg_end pid
+  call lb_end pid
   t = call cur_tid
   call tset t T_STATE S_DEAD
   call sched_switch fa
@@ -376,6 +384,15 @@ fn uproc_fault vec:i64 fa:i64 !hw
   t = call cur_tid
   pid = call tget t T_PROC
   f = phys fa 168
+  ; a guest's fault is its host's to deal with (kernel/box.p)
+  g = call pget pid P_BOX
+  if ne g 0
+    x = cr2
+    ok = call box_back pid BOX_FAULT vec x f
+    if ne ok 0
+      ret
+    end
+  end
   call pr_UFAULT
   call kdec pid
   call putc 32
@@ -418,7 +435,7 @@ endfn
 ; top of that half, not so long that the end wraps round to the start, and not longer than any call has a use for. What lies in the
 ; range is then looked up page by page in the program's own page tables, where a page counts only when the program itself may use it.
 const U_TOP 0x800000000000
-const U_COPY_MAX 65536
+const U_COPY_MAX 131072
 fn urange va:i64 n:i64 -> i64
   if ult va U_BASE
     ret 0
@@ -503,6 +520,83 @@ fn sys_mmap pid:i64 npages:i64 -> i64 !hw
   ret r
 endfn
 
+; zeroed pages from the address in a program's own data on up to the 16 bytes at last, where its code expects its later data: below the
+; pages from mmap, never over a page that is there. U_ROOM_MAX of them at a time. How many are still missing (then it asks again), or a
+; negative error; what was mapped before memory ran out stays. With them its stack grows, from the page sp is in down to U_STACK_MOST
+fn sys_room pid:i64 first:i64 last:i64 sp:i64 -> i64 !hw
+  if ult first U_BASE
+    ret E_INVAL
+  end
+  if ult last first
+    ret E_INVAL
+  end
+  if ugt last U_MMAP_BASE
+    ret E_INVAL
+  end
+  va = and first -4096
+  n = sub last va
+  n = add n 4111
+  n = shr n 12
+  ; no more in all than a program may name in its heading
+  if ugt n 32768
+    ret E_NOMEM
+  end
+  e = shl n 12
+  e = add e va
+  if ugt e U_MMAP_BASE
+    ret E_INVAL
+  end
+  lo = 0
+  ; the program can put any number into its stack pointer: only one inside the stacks' part of its addresses counts
+  if ugt sp 0x8030000000
+    if ult sp U_STACK_TOP
+      lo = and sp -4096
+      lo = sub lo U_STACK_MOST
+    end
+  end
+  root = call pget pid P_PML4
+  have = call pget pid P_PAGES
+  done = 0
+  left = 0
+  all = n
+  if ne lo 0
+    all = shr U_STACK_MOST 12
+    all = add all n
+  end
+  for i 0 all
+    a = shl i 12
+    a = add a va
+    if uge i n
+      a = sub i n
+      a = shl a 12
+      a = add a lo
+    end
+    g = call as_user_pa root a
+    if eq g 0
+      if uge done U_ROOM_MAX
+        left = add left 1
+      else
+        ; the page tables come from the same memory
+        fr = call pmm_free_count
+        if ugt have 61440
+          fr = 0
+        end
+        if ult fr 64
+          ret E_NOMEM
+        end
+        g = call proc_page root a 0x8000000000000006 0 0
+        if eq g 0
+          ret E_NOMEM
+        end
+        done = add done 1
+        have = add have 1
+        call pset pid P_PAGES have
+      end
+    end
+  end
+  ret left
+endfn
+
 fn syscall_dispatch fa:i64 !hw
   f = phys fa 168
   cs = ld64 f F_CS
@@ -513,6 +607,15 @@ fn syscall_dispatch fa:i64 !hw
   t = call cur_tid
   pid = call tget t T_PROC
   nr = ld64 f 14
+  ; a guest in a box (kernel/box.p) makes no system calls: its `int 0x80` goes to its host
+  g = call pget pid P_BOX
+  if ne g 0
+    ok = call box_back pid BOX_CALL 0 0 f
+    if eq ok 0
+      call proc_end pid -14 fa
+    end
+    ret
+  end
   call pset pid P_NR nr
   a1 = ld64 f 8
   a2 = ld64 f 9
@@ -552,6 +655,35 @@ fn syscall_dispatch fa:i64 !hw
   end
   if eq nr SYS_MMAP
     r = call sys_mmap pid a1
+  end
+  if eq nr SYS_ROOM
+    usp = ld64 f F_RSP
+    r = call sys_room pid a1 a3 usp
+    ; not one of the calls of kernel/usrv.p
+    nr = 0
+  end
+  bx = 0
+  if eq nr SYS_XMAP
+    bx = 1
+  end
+  if eq nr SYS_ENTER
+    bx = 1
+  end
+  if ne bx 0
+    r = E_NOSYS
+    m = call box_may pid
+    if ne m 0
+      if eq nr SYS_XMAP
+        r = call box_xmap pid a1
+      else
+        r = call box_enter pid a1 f
+        if eq r 0
+          ret
+        end
+      end
+    end
+    st64 f 14 r
+    ret
   end
   if uge nr 8
     r = call usrv_call pid nr f

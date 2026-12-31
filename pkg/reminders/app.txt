@@ -1,0 +1,11 @@
+# Reminders: things to do, in lists, with a day and a time, a priority and a way to come round again.
+# Kept in Documents/Reminders.txt, one line each. It may ask for the system's sound (sy) to say that something is due.
+id 34
+name Reminders
+size 900 620
+icon 52 rose
+prefix rmd
+rights fr,fw,sy
+folder /home/neo/Documents
+tick 15
+uses everyday/evd.p

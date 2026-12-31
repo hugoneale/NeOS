@@ -15,7 +15,8 @@ assert DATA % 0x200000 == 0x48000 and 0x648000 <= DATA <= 0x4048000, "unexpected
 assert magic == 0x1badb002 and load == CB and load_end - CB <= len(k) <= DATA - CB, "unexpected kernel image"
 mpad = (msz + 4095) // 4096 * 4096
 blob = b'NEOSRAM\0'.ljust(512, b'\0') + disk
-assert len(blob) <= 20971520, "disk image larger than the DISK static"
+HW = open(__file__.rsplit('/', 2)[0] + '/boot/hw.p').read()
+assert len(blob) <= int(__import__('re').search(r'^static DISK (\d+)', HW, __import__('re').M)[1]), "disk image larger than the DISK static"
 end = DATA + mpad + len(blob)
 assert end <= bss_end, "loader was not built with AI_MODEL of this size (bss ends at %#x, image needs %#x)" % (bss_end, end)
 k += b'\0' * (DATA - CB - len(k))
