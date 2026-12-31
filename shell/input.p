@@ -347,10 +347,6 @@ fn key_start c:i64
       call ds_move 1
       ret
     end
-    if eq c 9
-      call ds_ask
-      ret
-    end
   end
   if eq c 200
     c = 202
@@ -768,6 +764,14 @@ fn shell_key c:i64 mods:i64
     s = call gget G_START
     if ne s 0
       free = 1
+      ; with something typed, Tab alone hands it to VEGA (shell/find.p)
+      ql = call gget G_QLEN
+      if ne ql 0
+        if eq mods 0
+          call ds_ask
+          ret
+        end
+      end
     end
     om = call gget G_MENU
     if ne om 0
