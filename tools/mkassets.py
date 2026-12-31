@@ -217,9 +217,9 @@ def main(out_bin, out_p):
     lines.append('const ASSET_BYTES %d' % len(pack))
     lines.append('const ASSET_SECTORS %d' % (len(pak) // 512))              # as packed on the drive
     lines.append('const ASSET_ROOM %d' % (len(pack) + 1024))
-    # behind the pack, memory that is in no file: six sheets of a megabyte for the letters that programs draw themselves (apps/sheet.p)
-    lines.append('const ASSET_SHEETS %d' % (6 << 20))
-    lines.append('static ASSETS %d' % (len(pack) + 1024 + (6 << 20)))
+    # behind the pack, memory that is in no file: four sheets of half a megabyte for the letters that programs draw themselves (apps/sheet.p)
+    lines.append('const ASSET_SHEETS %d' % (4 << 19))
+    lines.append('static ASSETS %d' % (len(pack) + 1024 + (4 << 19)))
     for i in range(4):
         lines.append('const ASSET_H%d 0x%016x' % (i, struct.unpack('<Q', hsh[i * 8:i * 8 + 8])[0]))
     br = bedrock_image()

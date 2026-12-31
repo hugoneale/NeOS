@@ -1,7 +1,7 @@
 ; apps/sheet.p: letters that a program draws itself (the desktop's side). Compact P-Type.
 ; An office app reads typeface files and turns letters into pictures inside its own program (type/tt.p); the desktop never reads a
 ; typeface. What reaches the desktop is finished: a byte for each pixel saying how much of it a letter covers. A window that
-; draws such letters gets a sheet, one megabyte of the memory behind the asset pack, and
+; draws such letters gets a sheet, half a megabyte of the memory behind the asset pack, and
 ;   sheet_put(off, bytes)        copies pictures into it (prog/desk.txt: d_sheet_put). A picture is 8 bytes (width, height, how far
 ;                                right of the pen its left edge is, how far above the line its top is: 16 bits each, the last two
 ;                                with a sign) and then width x height bytes
@@ -11,11 +11,11 @@
 ;   sheet_clip(x, y, w, h)       what the following runs may paint on (w = 0: the whole content of the window)
 ; What is checked, here and not in the program: a window reaches its own sheet and no other; a picture whose 8 bytes or whose
 ; pixels reach past what the window has written is left out whole; nothing is painted outside the window's content. A sheet goes
-; back when its window closes. With six sheets taken, sheet_put answers 0 and the app draws with the desktop's fonts instead.
+; back when its window closes. With four sheets taken, sheet_put answers 0 and the app draws with the desktop's fonts instead.
 ; On the processor the pictures are blended like the desktop's own letters; on the graphics card they go through the same atlas
 ; (GT_GLYPH), because the sheets lie in the same memory as the asset pack.
-const SHEET_N 6
-const SHEET_BYTES 1048576
+const SHEET_N 4
+const SHEET_BYTES 524288
 ; for each sheet: the window that has it + 1, how far it is written
 static SHEETT 128
 ; what may be painted on now: left, top, right, bottom on the screen; right = 0: no limit but the window

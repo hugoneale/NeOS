@@ -197,11 +197,11 @@ Colours: `0xRRGGBB`, or `0x1000000 + n` for one of the theme: 1 ink, 2 muted, 3 
 The desktop checks every entry and paints it with the ordinary SDK (`apps/prog.p`), so a theme or a faster renderer reaches programs without
 rebuilding them. A list cannot paint outside its window's content, over the title bar, or claim more than 200 clickable places.
 
-**Letters a program draws itself** (`apps/sheet.p`). A window may have a sheet: 1 MB of small pictures, one byte a pixel, which only it can
+**Letters a program draws itself** (`apps/sheet.p`). A window may have a sheet: 512 KB of small pictures, one byte a pixel, which only it can
 fill (`d_sheet_put(where, bytes)`). Entry 36 paints a run of them in one colour: words 1 and 2 are the corner of the box the run may paint
 in and word 3 its size, word 4 holds the colour, then x + 32768 and y + 32768 from that corner at bits 24 and 40; the text is one 4-byte
 record a letter, the picture's place / 8 in 17 bits and how far right of the pen in 15. A picture is 8 bytes (width, height, how far right
-of the pen, how far above the line) and then its pixels. The desktop checks every record against the sheet. There are six sheets; a window
+of the pen, how far above the line) and then its pixels. The desktop checks every record against the sheet. There are four sheets; a window
 that gets none is told so and draws with the desktop's own fonts. `type/tt.p` does all of this for an app: `tt_text(face, size, place, words, colour)`.
 
 ## Reports
