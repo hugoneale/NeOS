@@ -69,12 +69,20 @@ A small release between two larger ones, so that the next P-Type and the many ap
 * **Not changed.** NeOS needs as much memory to run as before; this is about where it lies when the boot loader looks for room.
   The seven buffers a graphics card reads by address, the drive of a start from the disc (`DISK`, which the boot loader fills)
   and the frame allocator's own map stay in the image. A program's statics on first touch are still to come.
-* **Two repairs.** A font holds 144 letters, and a byte past them read a size and a place from outside the font. Start's preview
+* **Four repairs.** A font holds 144 letters, and a byte past them read a size and a place from outside the font. Start's preview
   of a recent file draws the file's first bytes, so a file that is no plain text could stop the whole system; such a byte is now
   drawn as "?" (`glyph_ok`, `boot/gfx.p`). And a window that is closing leaves the list of what runs at once: after "Force Quit
-  All" in System Resources & Tasks the closed windows stayed listed until the list's next turn.
+  All" in System Resources & Tasks the closed windows stayed listed until the list's next turn. And the mixer takes out of the
+  card's ring what the card has played (`mix_poll`, `kernel/mixer.p`): the ring is a third of a second long, and when the sound
+  service woke late the card played the end of the last sound again. Now that is silence. And the fade between NeBoot's screens
+  is stretched on a slow machine by the time a whole round takes (`xfade_pace`, `shell/motion.p`); it was timed by the step that
+  shows a frame alone, so on an emulator the fade was over after its first frame.
 * **Tests.** `iso`, `uefi` and `install` (a 512 MB UEFI PC, 41 checks) are the ones that would fail for the memory. Tests that no
   group ran now have one: `windows`, `desktop`, `beside` and `neboot` are new, and `services` also runs the Wi-Fi test (45 groups).
+  Two of them failed on GitHub the first time they ran there, for causes older than this release: the NeBoot test pressed Esc
+  after NeOS had started and expected the menu, which only a slow machine gives (the test now reaches the menu on a fresh
+  start), and the sounds test heard the echo that the mixer no longer makes. The test of NeBoot's fade passed by counting the
+  blinking caret; it now watches from before the key press and counts only frames that lie between the two screens.
 
 ### Releases 4, 7, 8 and 12, and the new look: NeOS 0.13.0
 
