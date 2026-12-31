@@ -199,7 +199,7 @@ fn th_muted -> i64
     ret th_ink()
   end
   if ss_get(S_DARK) != 0
-    ret lc_ink(0xb5ada8, 0x171615)
+    ret lc_ink(0xbdb5b0, 0x171615)
   end
   ret lc_ink(0x664850, 0xf7f1f1)
 endfn
@@ -1281,7 +1281,7 @@ endfn
 
 ; what is chosen in the dark: a lighter layer. The accent is kept for what is to be pressed and what is on (docs/DESIGN.md, section 0)
 fn th_sel -> i64
-  ret lc_tint(0x3d3936)
+  ret lc_tint(0x383431)
 endfn
 ; how far along a slider or a drive is: the accent by day, pale in the dark
 fn th_far -> i64

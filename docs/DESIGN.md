@@ -248,7 +248,7 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 |---|---|---|---|
 | surface | #F7F1F1 | #171615 | content |
 | ink | #300F12 | #F5F1EE | text and icons |
-| muted | #664850 | #B5ADA8 | secondary text |
+| muted | #664850 | #BDB5B0 | secondary text |
 | field (`th_field`) | #FEFCFC | #2F2C2A | the fill of buttons and text fields |
 | edge (`th_edge`) | #D6C9CC | #4D4844 | the thin edge around them; the outline below in high contrast |
 | outline | #9A7F86 | #8C8580 | edges in high contrast, 3:1 or better |
