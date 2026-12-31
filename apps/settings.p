@@ -1,4 +1,4 @@
-; apps/settings.p: Settings. Nine pages in a sidebar: System, Personalise, Network, Privacy and security, Apps,
+; apps/settings.p: Settings. Nine pages in a sidebar: Screen and sound, Look, Network, Privacy and security, Apps,
 ; Accessibility, Time and language, Accounts, About and updates. Values live in the SETS table (apps/sdk.p), so the shell
 ; and the other apps read them: brightness and night light tint the whole frame (apps_post), theme and accent restyle
 ; the apps, reduce motion speeds the motion clock, the clock format changes the top bar, auto-lock locks the session,
@@ -126,6 +126,16 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   ; any colour, from the strip; and how strongly the colours follow the sound (apps/alive.p)
   if hit == 38
     lc_pick((x - as_get(win, 100)) * 359 / as_get(win, 101))
+  end
+  if hit == 45
+    ; tried on the whole desktop, and kept only when the user says so
+    pers_try(LK_CORNER, slider_val(as_get(win, 100) - 60, 240, x) * 24 / 100)
+  end
+  if hit == 46
+    launch(A_VEGA)
+  end
+  if hit == 47
+    launch(A_PERS)
   end
   if hit >= 40
     if hit <= 43
@@ -704,7 +714,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
     set_system(cx, ry, cw)
   end
   if sec == 1
-    set_look(cx, ry, cw)
+    set_look(cx, ry, cw, y + h - 16)
   end
   if sec == 2
     ; what is there, in words: a switch for a radio NeOS cannot drive would switch nothing
@@ -775,21 +785,57 @@ fn set_system cx:i64 ry:i64 cw:i64
   end
 endfn
 
-fn set_look cx:i64 ry:i64 cw:i64
-  rx = cx + cw - 20
-  grp(cx, ry, cw, 110 + 4 * ROWH)
-  grow(cx, ry, cw, AT_ST_SKIN, 1 << 32 | AT_ST_SKIN_D)
+; the three themes, each a card with a picture of itself; without the room for that (big 0) a card with its name. The desktop behind
+; the window shows a choice at once, so the page has no preview of its own
+fn look_cards cx:i64 y:i64 cw:i64 big:i64
   sk = ss_get(S_THEME)
   if sk >= 2
     sk -= 1
   end
-  segs(95, cx + 20, ry + 60, (3 << 32) | 146, AT_ST_SKIN0 << 8 | sk)
-  btn(98, rx - 100, ry + 60, 100, AT_ST_UNDO)
-  if theme_can_undo() == 0
-    ux_off(rx - 100, ry + 60, 100, 36, T_W_UNDO)
+  w = (cw - 32) / 3
+  h = 52
+  if big != 0
+    h = LOOK_PH + 58
   end
-  ry += 110
-  grow(cx, ry, cw, AT_ST_THEME, AT_ST_THEME_D)
+  for i 0 3
+    px = cx + i * (w + 16)
+    if i == sk
+      rrect(px - 2, y - 2, w + 4, h + 4, pk(14, th_acc(), 256))
+      rrect(px, y, w, h, pk(12, th_field(), 256))
+    else
+      grp(px, y, w, h)
+    end
+    if big != 0
+      brand(px + (w - LOOK_PW) / 2, y + 8, 3 | (i << 2))
+    end
+    dk(F_BODY, px + 14, y + h - 37, AT_ST_SKIN0 + i, th_ink())
+    if i == sk
+      ic(52, px + w - 34, y + h - 36, 20, th_acc0())
+    end
+    hit(95 + i, px, y, w, h)
+    cur_area(px, y, w, h, CU_HAND)
+  end
+endfn
+
+const LOOK_PW 256
+const LOOK_PH 144
+fn set_look cx:i64 top:i64 cw:i64 low:i64
+  rx = cx + cw - 20
+  btn(98, cx + cw - 100, top - 52, 100, AT_ST_UNDO)
+  if theme_can_undo() == 0
+    ux_off(cx + cw - 100, top - 52, 100, 36, T_W_UNDO)
+  end
+  ry = top
+  big = 0
+  if cw >= 3 * (LOOK_PW + 12) + 32
+    if low - top >= LOOK_PH + 58 + 16 + 4 * ROWH
+      big = 1
+    end
+  end
+  look_cards(cx, ry, cw, big)
+  ry += 68 + big * (LOOK_PH + 6)
+  grp(cx, ry, cw, 4 * ROWH)
+  grow(cx, ry, cw, AT_ST_THEME, 1 << 32)
   how = ss_get(S_DARK) + 1
   if ss_get(S_AUTO) != 0
     how = 0
@@ -800,9 +846,10 @@ fn set_look cx:i64 ry:i64 cw:i64
     ux_off(rx - 104, ry + 16, 102, 32, T_W_MARBLE)
   end
   ry += ROWH
+  ; one row for colour: six ready ones, and a strip round the whole circle of hues
   grow(cx, ry, cw, AT_ST_ACCENT, AT_ST_ACCENT_D)
   for i 0 6
-    sw = rx - 5 * 44 - 31 + i * 44
+    sw = rx - 264 - 6 * 38 + i * 38
     if ss_get(S_ACC) == i
       rrect(sw - 3, ry + 15, 34, 34, pk(17, th_ink(), 90))
       rrect(sw - 1, ry + 17, 30, 30, pk(15, th_field(), 256))
@@ -812,9 +859,6 @@ fn set_look cx:i64 ry:i64 cw:i64
     end
     hit(32 + i, sw - 3, ry + 15, 34, 34)
   end
-  ; any colour: a strip round the whole circle of hues
-  ry += ROWH
-  grow(cx, ry, cw, AT_ST_HUE, AT_ST_HUE_D)
   sx = rx - 240
   rrect(sx - 2, ry + 23, 244, 18, pk(9, th_edge(), 256))
   for i 0 60
@@ -836,6 +880,12 @@ fn set_look cx:i64 ry:i64 cw:i64
   end
   hit(38, sx - 6, ry + 16, 252, 32)
   ux_slider((cw() << 12) | 38, sx - 6, ry + 16, 252, 32)
+  ry += ROWH
+  grow(cx, ry, cw, AT_PN_CORNER, 0)
+  wd = dkw(F_SMALL, AT_ST_SQUARE)
+  dk(F_SMALL, sx - wd - 78, ry + 22, AT_ST_SQUARE, th_muted())
+  slider(45, sx - 60, ry + 20, 240, lk_or(LK_CORNER, 8) * 100 / 24)
+  dkr(F_SMALL, rx, ry + 22, AT_ST_ROUND, th_muted())
   ; the colours follow the sound
   ry += ROWH
   grow(cx, ry, cw, AT_ST_PULSE, AT_ST_PULSE_D)
@@ -843,6 +893,15 @@ fn set_look cx:i64 ry:i64 cw:i64
   segs(40, rx - 4 * 84, ry + 14, (4 << 32) | 84, AT_ST_PULSE0 << 8 | p)
   if ss_get(S_REDUCE) != 0
     ux_off(rx - 4 * 84, ry + 14, 4 * 84, 36, T_W_REDUCE)
+  end
+  ry += ROWH + 16
+  ; what is not on this page: in words, or the panel with the finer things
+  if low - ry >= 56
+    rrect(cx, ry, cw, 56, pk(12, pu_tint(PU_VIOLET), 256))
+    icon(app_glyph(A_VEGA), cx + 16, ry + 13, 30, PU_VIOLET)
+    dk(F_BODY, cx + 60, ry + 17, AT_ST_SAYIT, th_ink())
+    btn(46, cx + cw - 248, ry + 10, 116, AT_ST_ASKV)
+    btn(47, cx + cw - 122, ry + 10, 112, AT_ST_MORE)
   end
 endfn
 

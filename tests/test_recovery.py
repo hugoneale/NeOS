@@ -69,7 +69,7 @@ try:
     n = head(); master = ns.unlock(n, PW.encode())
     check(master is not None and ns.rk_unlock(n, key) == master, 'the reference opens the drive with it, and still with the password')
     check(n[:160] == h[:160] and n[256:] == h[256:], 'nothing else in the header changed')
-    click(q, 1002, 614); away = gone(q); q.shot('build/recovery-done.ppm'); check(away, 'once written down it is nowhere in memory')
+    click(q, 1142, 614); away = gone(q); q.shot('build/recovery-done.ppm'); check(away, 'once written down it is nowhere in memory')
 finally: q.close()
 
 text = '-'.join(key[i:i + 5] for i in range(0, 30, 5)); slip = ('8' if text[0] != '8' else '9') + text[1:]
@@ -89,7 +89,7 @@ finally: q.close()
 q = Q(D, kernel='build/neos-os.bin', extra=USB)
 try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(NEW); q.press('ret'); check(until(q, 'p1', t=120), 'the next start asks for the new password'); time.sleep(12)
-    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 850, 566); check(worked(q, 1) and changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
+    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 990, 566); check(worked(q, 1) and changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
     check(ns.unlock(head(), NEW.encode()) == master, 'the password still opens it')
 finally: q.close()
 

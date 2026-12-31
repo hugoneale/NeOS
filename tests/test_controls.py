@@ -122,7 +122,7 @@ SECOND = {
 for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
 SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
 P = STATES['settings 2']
-SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
+SECOND['settings 2'] += [then(P, 851, 291), then(P, 1103, 463)]                      # another theme, light mode
 # nothing to change by design: the text of the terminal, and the wipe rule that is chosen already
 NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 

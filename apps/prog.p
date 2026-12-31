@@ -528,7 +528,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           end
         end
       end
-      ; the NeOS mark on its tile, in one of its three sizes
+      ; the NeOS mark on its tile, in one of its three sizes, or the picture of a theme (3, 7, 11)
       if what == UL_BRAND
         bw = 44
         bh = 34
@@ -540,9 +540,13 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           bw = 144
           bh = 110
         end
+        if ax & 3 == 3
+          bw = I_LOOK0_W
+          bh = I_LOOK0_H
+        end
         if ex + bw <= rig
           if ey + bh <= bot
-            brand(x + ex, y + ey, imin(ax & 3, 2))
+            brand(x + ex, y + ey, ax & 15)
           end
         end
       end

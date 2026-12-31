@@ -222,6 +222,12 @@ def main(out_bin, out_p):
         for m, mood in enumerate(['sleep', 'idle', 'working']):
             strip = Image.open(os.path.join(ROOT, 'assets/src/agents/%s-%s.png' % (key, mood))).convert('RGBA')
             images.append(('I_AG%d' % (i * 3 + m), strip))
+    # the themes on the Look page of Settings (tools/gen_lookpics.py), one behind the other in the order of the page, corners cut round
+    from PIL import ImageDraw
+    for i, key in enumerate(['lava', 'marble', 'soda']):
+        im = Image.open(os.path.join(ROOT, 'assets/src/look-%s.png' % key)).convert('RGBA')
+        m = Image.new('L', (im.width * 4, im.height * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), 40, fill=255)
+        im.putalpha(m.resize(im.size, Image.LANCZOS)); images.append(('I_LOOK%d' % i, im))
     for name, img in images:
         align(); base = len(pack); pack += premul(img)
         consts += [(name, base), (name + '_W', img.width), (name + '_H', img.height)]

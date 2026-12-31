@@ -71,10 +71,10 @@ def still(q, name, t=20):
         if moved(a, b) < 12: return b
         a = b
     return a
-def opened(q, name, t=90):
+def opened(q, name, t=90, low=980):
     """pictures until the panel's program has drawn: until then its place says "Opening..." in pale writing and nothing else, and a
     loaded machine takes its time over that. Then until it stands still. Returns the picture"""
-    seen(q, name, lambda a: int((a[130:980, 1460:1890].max(axis=2) < 110).sum()) > 300, t)
+    seen(q, name, lambda a: int((a[130:low, 1460:1890].max(axis=2) < 110).sum()) > 300, t)
     return still(q, name)
 def digits(q):
     m = re.findall(r'd3(\d{6})', q.dbg()); return int(m[-1]) if m else None
@@ -100,7 +100,7 @@ try:
     q.sign_in(ACC)
     q.terminal()
     cmd(q, 'open quick', 6)
-    a = opened(q, 'panel-1')
+    a = opened(q, 'panel-1', low=520)      # below that the desktop itself draws the messages
     check(started(q, 'ctl') == 1, 'Quick settings runs as a program outside the kernel')
     words = a[140:400, 1460:1890]
     check(lum(a, LOW) > 200 and (words.max(axis=2) < 110).sum() > 600, 'it draws its switches with the words of the desktop')
@@ -137,7 +137,7 @@ try:
     check(ok, 'the Terminal still answers')
     click(q, 1600, 333, 6)                                       # Open again
     point(q, 1829, 283)                                          # where it was before, so that no switch lies under it
-    h = opened(q, 'panel-8')
+    h = opened(q, 'panel-8', low=520)
     check(started(q, 'ctl') == 2, 'Quick settings can be opened again in the same place')
     check(abs(h[140:400, 1460:1890] - e[140:400, 1460:1890]).mean() < 1, 'and its switches stand as before')
 

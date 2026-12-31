@@ -69,6 +69,11 @@ case('pressing that line opens Disk Utility', press(['Y 44 4', 'T', 'R'], BELL, 
 case('Quick settings: Lock shows the sign-in screen', press([], CTL, (2, 35)) + ['T', 'R'] * 60 + ['E 9 0 1'])
 case('Quick settings: Power opens the menu and does nothing by itself', press([], CTL, (2, 36)) + ['E 30 0 0', 'E 9 0 2'])
 case('and its Lock works from there', press([], CTL, (2, 36), 40) + ['T', 'R'] * 60 + ['E 9 0 1'])
+# the Look page of Settings: a theme by its picture, the corners tried and not kept (E 14 6: the corner tried + 1), and the ways on
+LOOK = Sc().app('sett').t(10).c + ['R']
+case('Look: a press on a picture takes that theme', press(LOOK, (2, 2), (2, 96)) + ['E 13 17 2'])
+case('Look: the corner slider tries a value, and it goes back by itself', press(LOOK, (2, 2), (2, 45)) + ['E 14 6 13'] + ['T'] * 640 + ['E 14 6 0'])
+case('Look: More opens Personalise', press(LOOK, (2, 2), (2, 47)) + ['E 6 3 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])

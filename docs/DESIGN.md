@@ -398,6 +398,7 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 - Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
 - One name per thing: Files, Recycle bin, Hive, System Monitor, Task Manager, Personalise, VEGA.
   The window, the drawer, Settings and the text around them use the same name.
+  Look is the page in Settings with what most people change; Personalise is the panel with the finer things (panels, solidity, named looks).
 - Errors say what happened and what to do next. Empty places say what goes there and offer the action.
 - Sentence case everywhere, from the start menu on. No capitals or wide letters for effect, no slogans.
 - British spelling. No full stop after a one-line label.
