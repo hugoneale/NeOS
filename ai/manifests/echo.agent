@@ -1,0 +1,8 @@
+; The harness's own test agent. It is not shown anywhere.
+agent echo
+mandate 2
+steps 6
+memory 16
+tool echo
+tool crash
+tool danger

@@ -72,53 +72,47 @@ fn uw_same i:i64 n:i64 -> i64 !hw
 endfn
 
 ; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
-; boot loader loads them with the file. The file's own heading says where it ends; the 16 bytes before that say where the pack
-; starts. Unpacked here once, at start-up, into UPK. 1 when the pack is the one this image was built with
-mmio KIMG 0x100000 5242880
+; boot loader loads them with the file. Unpacked here once, at start-up, into UPK. 1 when the pack is the one this image was built with
 fn uw_unpack -> i64 !hw
-  km = mmio KIMG
+  ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
+  top = call kimg_data
+  top = sub top 0x100000
+  if ugt top 6291456
+    top = 6291456
+  end
+  km = phys 0x100000 top
   o = static UPK
-  ; the multiboot heading: word 2 holds where the loaded file ends, in its upper half
-  e = ld64 km 2
-  e = shr e 32
-  e = sub e 0x100000
-  if ugt e 5242880
+  ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
+  ; the drive's image on the live disc (tools/mkiso_image.py). So the pages are looked through, from the last below the statics down
+  s = sub top 4096
+  found = 0
+  while ugt s 0
+    t = shr s 3
+    m = ld64 km t
+    if eq m 0x474f5250534f454e
+      t = add t 1
+      n = ld64 km t
+      t = add t 1
+      m = ld64 km t
+      if eq n PROG_PACKED
+        if eq m PROG_BYTES
+          found = s
+          break
+        end
+      end
+    end
+    s = sub s 4096
+  end
+  if eq found 0
     ret 0
   end
-  if ult e 4096
-    ret 0
-  end
-  t = sub e 16
-  t = shr t 3
-  m = ld64 km t
-  if ne m 0x54475250534f454e
-    ret 0
-  end
-  t = add t 1
-  s = ld64 km t
-  s = sub s 0x100000
-  x = add s 24
-  if uge x e
-    ret 0
-  end
-  rest = sub e s
-  pk = slice km s rest
-  m = ld64 pk 0
-  if ne m 0x474f5250534f454e
-    ret 0
-  end
-  n = ld64 pk 1
-  x = add n 40
+  n = PROG_PACKED
+  rest = sub top found
+  x = add n 24
   if ugt x rest
     ret 0
   end
-  if ne n PROG_PACKED
-    ret 0
-  end
-  m = ld64 pk 2
-  if ne m PROG_BYTES
-    ret 0
-  end
+  pk = slice km found rest
   z = slice pk 24 n
   i = 0
   w = 0
@@ -294,8 +288,8 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_VER 0
   call ua_set w UA_LEN 0
   call ua_set w UA_W 0
-  call ua_set w UA_EH 0
-  call ua_set w UA_ET 0
+  ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
+  ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
   call ua_set w UA_ASKED 0
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
@@ -505,6 +499,8 @@ endfn
 ; every round of the desktop
 fn uw_tick !hw
   call agp_pump
+  call pcr_pump
+  call xf_pump
   on = call ua_on
   if eq on 0
     ret

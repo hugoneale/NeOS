@@ -11,22 +11,24 @@ os.chdir(ROOT)
 exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 
 FLOOR = 4.5
-BARS = {'app name': (76, 18, 113, 40), 'Hive': (1503, 27, 1534, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
+BARS = {'app name': (76, 18, 113, 40), 'Hive': (1583, 23, 1618, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
         'clock': (1727, 1033, 1804, 1053)}
 SCREENS = {
-    'desktop': ([], dict(BARS, **{'window title': (165, 80, 290, 102), 'window text': (184, 193, 540, 215)})),
+    'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (680, 220, 744, 240),
                              'column head': (426, 267, 470, 285), 'file name': (426, 352, 512, 372), 'drive': (174, 667, 240, 687)}),
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'tile': (1474, 192, 1557, 210), 'tile that is on': (1474, 274, 1564, 291),
                                      'row': (1511, 488, 1575, 505), 'caption': (1752, 388, 1886, 403)}),
     'personalise': (go([], SEARCH, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
-    'hive': (go([], HIVE), {'title': (1462, 101, 1537, 123), 'agent': (1536, 334, 1598, 352), 'job': (1476, 371, 1705, 390), 'chip': (1828, 330, 1867, 347), 'state': (1488, 134, 1792, 152)}),
+    'hive': (go([], HIVE), {'title': (1462, 101, 1506, 123), 'agent': (1527, 222, 1578, 241), 'job': (1527, 244, 1673, 264), 'word': (1794, 232, 1858, 249), 'state': (1488, 134, 1792, 152), 'record': (1462, 585, 1795, 606)}),
+    'hive: agent': (go([], HIVE, (2, 42)), {'name': (1571, 147, 1648, 170), 'job': (1571, 174, 1674, 192), 'may': (1493, 250, 1570, 268), 'what': (1493, 271, 1806, 290)}),
     'drawer': (go([], SEARCH), {'title': (587, 493, 700, 513), 'subtitle': (587, 514, 742, 531), 'app': (604, 777, 657, 792), 'file': (1224, 699, 1311, 716), 'action': (1229, 964, 1266, 981)}),
 }
 # the swatches in Personalise, then Dark
-SWATCH = {'lava clean': 10, 'lava plasma': 11, 'marble gold': 12}
-THEMES = [(t, d) for t in SWATCH for d in ((0, 1) if t != 'marble gold' else (0,))]
+SWATCH = {'lava clean': 10, 'marble gold': 12, 'soda fluid': 13}
+LIGHT_ONLY = ('marble gold', 'soda fluid')
+THEMES = [(t, d) for t in SWATCH for d in ((0,) if t in LIGHT_ONLY else (0, 1))]
 
 def lum(rgb):
     c = rgb / 255.0
@@ -44,7 +46,7 @@ def measure(job):
     theme, screen = job
     pick = [f'P 17 {SWATCH[theme[0]] - 10}', f'P 0 {theme[1]}']
     state, boxes = SCREENS[screen]
-    if theme[0] == 'marble gold': boxes = {k: v for k, v in boxes.items() if k != 'tile that is on'}      # Light mode is dimmed there: it is the only one
+    if theme[0] in LIGHT_ONLY: boxes = {k: v for k, v in boxes.items() if k != 'tile that is on'}      # Light mode is dimmed there: it is the only one
     state = [l for l in cmds(state) if not l.startswith('K 49')]
     p = sim(pick + state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
     frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))

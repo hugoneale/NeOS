@@ -40,7 +40,7 @@ still_open(3, 'a grant with a scope and an expiry does not exist yet (release 14
 ok(4, 'a tool call is written to the ledger before the tool runs, and its result after', V[200] == 3 and V[201] == 8)
 ok(4, 'with no room left in the ledger the call is refused, not run unrecorded', V[202] == 5 and V[203] == 0)
 ok(4, 'a rewritten ledger entry is found, and the chain is whole at the end of the run', V[156] == 2 and V[157] == 0 and V[221] == 0)
-still_open(4, 'the ledger lives in memory and is lost at shut down; keeping it on the sealed drive is roadmap 5.3')
+still_open(4, 'an entry is written in memory before the tool runs and reaches the file on the sealed drive at the desktop\'s next tick, not before the tool runs; the file holds the last 256 entries')
 
 ok(5, 'the one switch: no tool runs while it is on (status 9, the tool was not called)', V[210] == 9 and V[211] == 0 and V[216] == 9 and V[217] == 1)
 ok(5, 'the one switch: no agent wakes while it is on', V[212] == 0)
@@ -74,6 +74,28 @@ def users(pattern, skip=()):
 sets = [l for f in CODE for l in src(f).split('\n') if re.search(r'aga_set\b.*\bAGA_MAND\b', l)]
 ok(3, 'one line in the whole system sets a mandate: the table built at start (found %d)' % len(sets), len(sets) == 1 and 'aga_set id AGA_MAND mand' in sets[0])
 
+# rules 2, 3, 4, 5 and 7, release 7: manifests, circuits, the kept ledger and the usage log
+defs = users(r'\bcall ag_def\b')
+ok(3, 'an agent gets its mandate and its tools from its manifest, read in one place at start (%s)' % ', '.join(defs), defs == ['ai/circuit.p'])
+mans = sorted(f for f in os.listdir('ai/manifests') if f.endswith('.agent'))
+levels = [int(m[1]) for f in mans for m in re.finditer(r'^mandate (\d+)', open('ai/manifests/' + f).read(), re.M)]
+ok(3, 'no manifest in the image gives a mandate above 3: installing, removing and staging ask every agent (%s)' % ', '.join(map(str, levels)), len(levels) == len(mans) == 6 and max(levels) <= 3)
+begins = users(r'\bcall ac_begin\b', skip=('ai/circuit.p',))
+ok(5, 'a circuit is started from one place, the desktop bridge (%s)' % ', '.join(begins), begins == ['shell/agentui.p'])
+starts = users(r'\bagc_(start|ask|pick|pick1)\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
+ok(5, 'and the bridge is asked to start one only from the Terminal and the Task Manager, where a person types or clicks (%s)' % ', '.join(starts),
+   starts == ['apps/taskmgr.p', 'apps/terminal.p'])
+gated = [c for c in sorted(os.listdir('ai/circuits')) if re.search(r'^(step|check|clean) \w+ (svc_restart|stage_driver|pkg_install|pkg_remove|modprobe)\b', open('ai/circuits/' + c).read(), re.M)]
+ungated = [c for c in gated if not re.search(r'^gate\n(step|check|clean) \w+ (svc_restart|stage_driver|pkg_install|pkg_remove|modprobe)\b', open('ai/circuits/' + c).read(), re.M)]
+ok(2, 'every circuit in the image that restarts a service, stages a draft, installs, removes or switches a driver has a gate right before that step (%s)' % ', '.join(gated), gated and not ungated)
+resume = users(r'\bag_led_resume\b', skip=('ai/agent.p', 'shell/agentui_stub.p'))
+ok(4, 'the kept ledger is handed back to the harness from one place, the store on the sealed drive (%s)' % ', '.join(resume), resume == ['apps/agentstore.p'])
+takers = users(r'\bau_take\b', skip=('ai/circuit.p', 'shell/agentui_stub.p'))
+ok(7, 'the usage log is taken from memory by one file, which writes it to the sealed drive and nowhere else (%s)' % ', '.join(takers),
+   takers == ['apps/agentstore.p'] and not re.search(r'\b(tcp_|udp_|tls_|https_|nc_|SYS_WEB|SYSW)', src('apps/agentstore.p')))
+bridge = users(r'\bSYS_BRIDGE\b|\bcloud_|\bbridge_')
+ok(7, 'there is no bridge to cloud models in the image: nothing of that name exists to be switched on (%s)' % ', '.join(bridge), not bridge)
+
 # rule 6: only the user's own key or click reaches an approval. The Reflex Engine and the models are read, never obeyed
 low = users(r'\bag_approve\b', skip=('ai/agent.p',))
 ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
@@ -84,15 +106,21 @@ ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manage
 brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
 ok(6, 'no model code (VEGA, the agents\' model, Bedrock) can approve, or touch the one switch', not brains)
 # the model's answer reaches the harness as one script entry and nothing else: the brain files never run a tool themselves
-direct = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if any(re.search(r'\b(ag_call|ag_exec|ag_dispatch|ag_run|aga_set|agt_set|ag_led_add)\b', l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))]
-ok(6, 'no model code runs a tool, writes the ledger or changes a mandate itself: its answer is one entry in a script the harness checks', not direct)
+direct = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if any(re.search(r'\b(ag_call|ag_exec|ag_dispatch|ag_run|aga_set|agt_set|ag_led_add|ag_def|ag_led_resume|ac_begin|ac_settle|ac_abort|ac_note_answer|ar_route|agc_start|agc_ask|agc_pick)\b', l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))]
+ok(6, 'no model code runs a tool, writes the ledger, changes a mandate, starts a circuit, moves one on or chooses one: its answer is one entry in a script the harness checks, or the words of a step', not direct)
 lmadd = users(r'\bag_script_add_lm\b', skip=('ai/agent.p',))
 ok(6, 'a model\'s choice enters in one place, marked as the model\'s (%s)' % ', '.join(lmadd), lmadd == ['ai/agent_lm.p'])
 
 # rule 8: a learned part controls nothing today
 pol = users(r'\bstatic SPOL\b')
 ok(8, 'the scheduler\'s policy table is touched by the scheduler alone: the Reflex Engine\'s proposals stay proposals (%s)' % ', '.join(pol), pol == ['kernel/sched.p'])
-still_open(8, 'the language model\'s tool choice was measured (16 of 20 right, a simple word match 18: tests/test_agent_model.py) and stays a proposal; a measurement on unseen requests, and baselines for the Reflex Engine and the habits, are still owed')
+wk = users(r'\b(tr_guess|tr_guesses|tr_pick)\b|\bstatic TRG\b')
+ok(8, 'the guess at the next step of the user\'s work is made, scored against two simple guesses and shown in one file; nothing else in NeOS reads it to open, prepare or allow anything (%s)' % ', '.join(wk), wk == ['apps/traces.p'])
+wf = users(r'\bAT_TR_FILE\b|\btr_file\b')
+ok(7, 'the log of the user\'s work is opened by one file, which has no way to the network (%s)' % ', '.join(wf), wf == ['apps/traces.p'] and not re.search(r'\b(net_|link_|web_|tls)', src('apps/traces.p')))
+steps = users(r'\btr_step\b', skip=('apps/traces.p',))
+ok(7, 'a step of work is noted from three places: an app opened, a file opened, and a save a program reports for a file it was given; no key, word or window content reaches the log (%s)' % ', '.join(steps), steps == ['apps/apps.p', 'shell/deskcalls.p', 'shell/wm.p'])
+still_open(8, 'the language model\'s tool choice was measured (16 of 20 right, a simple word match 18: tests/test_agent_model.py) and stays a proposal; a measurement on unseen requests, and baselines for the Reflex Engine are still owed. The habit and work guesses are scored against simple guesses as they are made, but only on scripted use so far: weeks of real use on a real machine are owed before either may do more than be shown')
 
 # rule 1: the code that writes a partition table and a boot loader exists in the installer image only
 def built_from(script):
@@ -284,7 +312,7 @@ for f in frames(PCAP):
 print('the desktop sent %d frames from start to a question to VEGA: %s' % (sent, ', '.join('%d %s' % (n, k) for k, n in sorted(kinds.items()))))
 ok(7, 'the network is up and the recording works (an address was asked for)', kinds.get('DHCP', 0) >= 1)
 ok(7, 'nothing left the local network: no name looked up, no connection opened' + (' (%s)' % '; '.join(away[:5]) if away else ''), not away)
-still_open(7, 'the memory, the usage log and the bridge are not in this ISO yet; their own tests join when they do (releases 1, 3 and 7)')
+still_open(7, 'the bridge to cloud models is not built: there is nothing to switch on. tests/test_os_circuits.py records the traffic while circuits run, a gate is answered and the system restarts')
 
 print('FAILED %d: %s' % (len(fails), '; '.join(fails)) if fails else 'all rule checks passed')
 sys.exit(1 if fails else 0)

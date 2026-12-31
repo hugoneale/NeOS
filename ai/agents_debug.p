@@ -6,6 +6,8 @@ static AG_KS 64
 static AG_LIN 8192
 static AG_PS 128
 static AG_SYM 1024
+static AG_STOP 256
+static AG_RPT 256
 static AG_MAN 1536
 static AG_FZB 4096
 static AG_SRC 8192
@@ -259,6 +261,195 @@ fn aq_quote txt:buf at:i64
   end
 endfn
 
+; ---------------------------------------------------------------- what stopped the last run
+; AG_STOP words: 0 there is a record, 1 kind (1 a processor exception, 2 the kernel stopped itself), 2 its number, 3 error code,
+; 4 where, 5 the address it touched, 6 how many callers, 7.. up to 16 return addresses. Filled by the host from the record a
+; stopping kernel leaves on the drive (shell/report.p); Quack reads it when this run's log holds no stop of its own.
+fn aq_stop_set kind:i64 code:i64 err:i64 rip:i64 cr2:i64
+  s = static AG_STOP
+  st64 s 0 1
+  st64 s 1 kind
+  st64 s 2 code
+  st64 s 3 err
+  st64 s 4 rip
+  st64 s 5 cr2
+  st64 s 6 0
+endfn
+
+fn aq_stop_caller x:i64
+  s = static AG_STOP
+  n = ld64 s 6
+  if ge n 16
+    ret
+  end
+  j = add 7 n
+  st64 s j x
+  n = add n 1
+  st64 s 6 n
+endfn
+
+; host: a symbol, unless one that starts at lo is there already
+fn aq_sym_once lo:i64 hi:i64 w0:i64 w1:i64
+  s = static AG_SYM
+  for i 0 32
+    j = shl i 2
+    x = ld64 s j
+    if eq x lo
+      ret
+    end
+  end
+  call aq_sym_add lo hi w0 w1
+endfn
+
+; the name of the symbol that covers addr into the report, or the address when none does
+fn aq_sym_out addr:i64
+  si = call aq_sym_find addr
+  if eq si 0
+    call ao_hex addr 16
+    ret
+  end
+  sy = static AG_SYM
+  j = sub si 1
+  j = shl j 2
+  k = add j 2
+  w0 = ld64 sy k
+  k = add j 3
+  w1 = ld64 sy k
+  call ao_name w0 w1
+endfn
+
+; one byte more of the report Quack files about a stop (AG_RPT: word 0 its length, the text from byte 8)
+fn aq_rpt_c c:i64
+  r = static AG_RPT
+  n = ld64 r 0
+  if ge n 200
+    ret
+  end
+  j = add 8 n
+  st8 r j c
+  n = add n 1
+  st64 r 0 n
+endfn
+
+; host: the report that waits, into dst (at least 200 bytes); its length, 0 when none waits. It waits no longer after this
+fn aq_rpt_take dst:buf -> i64
+  r = static AG_RPT
+  n = ld64 r 0
+  if gt n 200
+    n = 200
+  end
+  for i 0 n
+    j = add 8 i
+    c = ld8 r j
+    st8 dst i c
+  end
+  st64 r 0 0
+  ret n
+endfn
+
+; the repro tool when this run's log holds no stop: the record of the run before. Returns as aq_repro does
+fn aq_repro_stop -> i64
+  s = static AG_STOP
+  ps = static AG_PS
+  have = ld64 s 0
+  if eq have 0
+    call ao_msg M_R_NOPANIC
+    ret -1
+  end
+  kind = ld64 s 1
+  code = ld64 s 2
+  rip = ld64 s 4
+  cr2 = ld64 s 5
+  ; the bisect tool reads the place from here
+  st64 ps 0 1
+  st64 ps 1 code
+  st64 ps 3 rip
+  st64 ps 4 cr2
+  call ao_msg M_R_LASTRUN
+  call ao_nl
+  if eq kind 1
+    call ao_msg M_R_PANIC
+    call ao_hex code 2
+    call ao_c 32
+    call aq_vec_msg code
+  else
+    call ao_msg M_R_SELFSTOP
+    call ao_dec code
+  end
+  call ao_msg M_R_AT
+  call ao_hex rip 16
+  call ao_msg M_R_IN
+  si = call aq_sym_find rip
+  if eq si 0
+    call ao_msg M_R_UNKNOWN
+  else
+    call aq_sym_out rip
+  end
+  if eq kind 1
+    if eq code 14
+      call ao_msg M_R_CR2
+      call ao_hex cr2 16
+      if ult cr2 4096
+        call ao_c 32
+        call ao_msg M_R_NULL
+      end
+    end
+  end
+  call ao_nl
+  n = ld64 s 6
+  if gt n 0
+    call ao_msg M_R_CALLED
+    for i 0 n
+      j = add 7 i
+      x = ld64 s j
+      call ao_c 32
+      call aq_sym_out x
+    end
+    call ao_nl
+  end
+  call ao_msg M_R_RECIPE
+  call aq_sym_out rip
+  call ao_c 32
+  call ao_hex code 2
+  call ao_nl
+  call ao_msg M_R_DIRECTION
+  call aq_sym_out rip
+  call ao_nl
+  ; and one report in the user's files, in the format every report has (written by the host, once per record)
+  done = ld64 s 31
+  if eq done 0
+    st64 s 31 1
+    r = static AG_RPT
+    st64 r 0 0
+    ml = call ag_msg M_R_RPT
+    m = static AG_MSG
+    for i 0 ml
+      c = ld8 m i
+      call aq_rpt_c c
+    end
+    if eq si 0
+      call aq_rpt_c 63
+    else
+      sy = static AG_SYM
+      j = sub si 1
+      j = shl j 2
+      for wi 2 4
+        k = add j wi
+        w = ld64 sy k
+        for i 0 8
+          sh = shl i 3
+          c = shr w sh
+          c = and c 255
+          if ne c 0
+            call aq_rpt_c c
+          end
+        end
+      end
+    end
+  end
+  ret si
+endfn
+
 ; ---------------------------------------------------------------- QUACK tools
 fn aq_journal a:i64 -> i64
   l = static AG_LIN
@@ -361,8 +552,8 @@ fn aq_repro -> i64
   t = slice l 0 n
   ok = call aq_panic_parse t
   if eq ok 0
-    call ao_msg M_R_NOPANIC
-    ret -1
+    r = call aq_repro_stop
+    ret r
   end
   vec = ld64 ps 1
   rip = ld64 ps 3

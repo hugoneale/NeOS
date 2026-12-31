@@ -53,7 +53,9 @@ fr = run(HEAD + ['T'] * 40 + ['S'] + OPEN_APP2 + ['T'] * 40 + ['S', 'K 203 1'] +
 shown = fr[1]
 mn = fr[2:7]; rs = fr[7:]
 check('minimise: sinks away through intermediate frames', dist(mn[0], mn[-1]) > 0.05 and dist(mn[0], mn[1]) > 0)
-check('restore: comes back to exactly the frame it left', dist(rs[-1], shown) < 0.2)
+# measured where the window stands (what the window changed against the desktop before it): the soda beside it moves on meanwhile
+win = np.abs(shown - fr[0]).max(-1) > 8
+check('restore: comes back to exactly the frame it left', win.mean() > 0.02 and float(np.abs(rs[-1] - shown)[win].mean()) < 0.2)
 check('restore: through intermediate frames', dist(rs[0], rs[-1]) > 0.05)
 
 # ---- snap to a half and back: geometry moves on a spring
@@ -64,7 +66,7 @@ check('snap: several frames between the old and the new geometry', sum(1 for x i
 check('snap: settles exactly', dist(f[-1], f[-2]) == 0)
 
 # ---- stage change: setup -> login -> desktop fades
-fr = run(['S'] + HEAD + steps([1, 1, 2, 4, 8, 40]))
+fr = run(['S'] + HEAD + steps([1, 1, 2, 4, 8, 40, 40]))      # the desktop's bars and windows go on arriving after the fade (shell/flow.p)
 old, f = fr[0], fr[1:]
 d = [dist(x, f[-1]) for x in f]
 check('stage: first frame after the change is still (mostly) the old one', dist(f[0], old) < dist(f[0], f[-1]))

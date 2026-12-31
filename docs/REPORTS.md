@@ -32,8 +32,8 @@ r15=0x88 r14=0x100 r13=0x8000109a20
 |---|---|---|
 | a program | exception, at, address, last system call, stack, the registers | `uw_report` in `shell/usrwin.p`, when its window is told that it died |
 | a service | started again (times so far), and the program's lines when it died of a fault. Without a fault it says "it was ended from outside", "it stopped answering and was ended" or "it ended by itself" | `rpt_service` in `shell/report.p`; `kernel/svc.p` keeps the processor's state because the process's number is used again at once |
-| the kernel | exception, at, address, or the reason number; `called from:` with the return addresses up the stack | `rpt_kernel`, at the next start |
-| an agent | nothing more yet | `rpt_agent name why`, for the agents' own code to call |
+| the kernel | exception, at, address, or the reason number; `called from:` with the return addresses up the stack; `function:` and `called from, by name:` when the drive carries the kernel's function list | `rpt_kernel`, at the next start |
+| an agent | nothing more yet | `rpt_agent name why`. Quack files one when it has read what stopped the last run |
 
 File names are `<name>-<n>.txt` (`calc-1.txt`, `net-1.txt`, `kernel-1.txt`), the last eight for each name. A copy of each report's
 text goes to the serial line.
@@ -60,7 +60,6 @@ It is there for the test only.
 
 ## Not yet
 
-* The agents still keep their own ledger and do not call `rpt_agent` yet (their thread joins that).
-* The backtrace is addresses. Names for them need the kernel's symbols in the image (roadmap 5.3).
-* Quack reads the panic bundle from the kernel's log ring of this run, not yet the report of the last one.
+* Of the agents only Quack files a report, and only about a stop of the kernel.
+* The kernel's function list is on drives made by `tools/mkdisk.py`; the installer does not copy it yet ([CIRCUITS.md](CIRCUITS.md)).
 * A stop on the real PC has not been tried: it needs a drive the stopped kernel can still write to with interrupts off.

@@ -114,16 +114,17 @@ def panel_kinds(s, k, res, put, op):
             put(s.col.xyz, s.max(fill, s.clamp(1.375 - s.abs(d), 0.0, 1.0)))
 
 def bubble(s, res):
-    """lv_bubbles: r = centre in quarters of a pixel, radius. A bright rim, a white glint above, red light gathered below"""
+    """lv_bubble: r = centre in quarters of a pixel, radius. Gas in soda: lighter inside, darker at its rim, a white glint above, a soft light below"""
     n = (s.p - s.r.xy * 0.25) / s.r.z
     d = s.dot2(n, n)
-    ring = d * d * d * 0.55
+    ring = d * d * d * 0.47
     g = n + (0.35, 0.42)
-    glint = s.max(1.0 - s.dot2(g, g) * 14.0, 0.0) * 0.9
+    glint = s.max(1.0 - s.dot2(g, g) * 12.0, 0.0) * 0.92
     g = n - (0.30, 0.45)
-    low = s.max(1.0 - s.dot2(g, g) * 4.0, 0.0) * 0.39
-    c = s.vec(s.val(rgb(0xff9e99)) * ring, ring)
-    c = c * (1.0 - low) + s.vec(s.val(rgb(0xe6402c)) * low, low)
+    low = s.max(1.0 - s.dot2(g, g) * 5.0, 0.0) * 0.27
+    c = s.vec(s.val(rgb(0xfff4f2)) * 0.18, 0.18)
+    c = c * (1.0 - ring) + s.vec(s.val(rgb(0xc9665e)) * ring, ring)
+    c = c * (1.0 - low) + s.vec(s.val(rgb(0xffe9e6)) * low, low)
     c = c * (1.0 - glint) + s.vec(glint, glint, glint, glint)
     s.set(res, c * s.clamp((1.0 - s.sqrt(d)) * s.r.z + 0.5, 0.0, 1.0))
 
@@ -177,6 +178,7 @@ def glass():
             k = 40.0 + s.abs(facing) * s.sel(facing < 0.0, 60.0, 100.0)
             m = s.px - s.m.zw
             k = k + s.max(40000.0 - s.dot2(m, m), 0.0) * (150 / 40000.0)
+            k = k * s.sel(s.col.x + s.col.y + s.col.z < 0.6, 112 / 256.0, 1.0)     # dark glass: a thin gleam, not a white line
             s.set(c, s.mix(c, (1.0, 1.0, 1.0), s.min(k, 230.0) * (1 / 256.0)))
     s.out(0, s.vec(c * cov, cov))
     return s

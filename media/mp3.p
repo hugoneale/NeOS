@@ -1484,6 +1484,10 @@ fn mp3_find p:i64 e:i64 -> i64
   h = sn_be(p, 3)
   while p + 4 < e
     h = ((h << 8) | sn_u8(p + 3)) & 0xffffffff
+    if p + 3 >= sn_get(SN_SIZE)
+      ; the end came sooner than was thought (the sound of a film)
+      break
+    end
     if mh_valid(h) == 1
       left = e - p
       fb = mh_bytes(h, s.u64[M_FREE])
@@ -1539,7 +1543,7 @@ fn mp3_frame -> i64
   b = static MPB
   o = static SNPCM
   p = sn_get(SN_POS)
-  e = sn_get(SN_END)
+  e = imin(sn_get(SN_END), sn_get(SN_SIZE))
   if e - p <= 4
     ret 0
   end
@@ -1561,6 +1565,8 @@ fn mp3_frame -> i64
   end
   if fs == 0
     mp3_reset()
+    ; the end may have become known by looking ahead (the sound of a film)
+    e = imin(e, sn_get(SN_SIZE))
     p = mp3_find(p, e)
     fs = s.u64[M_FSIZE]
     if fs == 0
@@ -1814,6 +1820,10 @@ fn mp3_open base:i64 -> i64
   size = sn_get(SN_SIZE)
   e = size
   ; the old kind of tag: the last 128 bytes
+  if size > 0x8000000000
+    ; a sound whose end is not known yet (the sound of a film): nothing to look for there
+    size = 0
+  end
   if size > 128
     if sn_be(size - 128, 3) == 0x544147
       e = size - 128

@@ -27,7 +27,8 @@ it, formatting a fresh NeFS the first time.
 | Settings app cells | `/etc/settings`, key `ss` | kernel settings store (atomic temp file + rename); changed values only |
 | account and preferences | `/etc/shell.state` | name, password hash (the shell's), wipe policy, guide choices; temp file + rename. A reboot shows the login screen, not the first-time guide |
 
-On the ISO's RAM disk the NeFS volume is 2 MiB, so `/home` holds about 1.5 MiB (the seeded wallpapers use part of it). On an installed disk it
+On the ISO's RAM disk the NeFS volume grows to 32 MiB: its first 3 MiB lie in the image (`DISK`), the rest is taken from free memory as it is
+written (`boot/ramfar.p`). On an installed disk it
 fills the partition.
 On the ISO the drive is RAM, so everything lasts until the VM stops; attach an IDE disk (`tools/mkdisk.py`, `-drive file=disk.img,if=ide`)
 and NeBoot then uses that drive and the data survives power cycles.
@@ -63,10 +64,15 @@ so the bars show 0 (no adapter), 1 (no address), 3 (connected) or 4 (gateway ans
 
 ## Build facts worth knowing
 
-* **Size limits.** The bare-metal compiler used to stop at 1 MiB of code (`pc` error 94) and a few hundred statics. Both moved:
-  the image may now hold 5 MiB of code (loaded at 1 MiB, read-only and executable up to 6 MiB), the boot tables, stack and statics
-  start at 6 MiB (`0x600000`; the RAM disk, the first static, is at `0x648000`), and the compiler's own tables hold 8000 functions,
-  16000 constants, 2000 statics and 64000 call sites. `tools/shake.py` still drops functions nothing reaches, but only because the
+* **Memory at start.** GRUB loads the image with all its statics in one free piece. On a UEFI PC with 512 MB that piece ends somewhere
+  between 388.5 and 389.5 MB, and a larger image does not start ("out of memory"). `tools/addprogs.py` prints where the image ends
+  (314 MB) and stops the build above 388 MB. Something large that only some starts need belongs in free memory, not in a static.
+* **Size limits.** The bare-metal compiler used to stop at 1 MiB of code (`pc` error 94), then at 5 MiB, with the boot tables,
+  stack and statics from 6 MiB (`0x600000`; the RAM disk, the first static, at `0x648000`). The next P-Type allows 15 MiB of code
+  and puts them at 16 MiB (`0x1000000`, first static `0x1048000`). NeOS does not rely on either place: the kernel reads where its
+  statics begin from its own entry code (`kimg_data` in `kernel/vm.p`) and maps everything below as code, read-only and executable,
+  and `tools/mkiso_image.py` and `tools/mkiso_ai.py` read it the same way, so the image builds with both compilers. The compiler's
+  own tables hold 8000 functions, 16000 constants, 2000 statics and 64000 call sites. `tools/shake.py` still drops functions nothing reaches, but only because the
   excluded test parts leave dangling calls, not for size. Current image: about 1.2 MB.
 * Names are global in P-Type. The apps' own file system and settings calls were renamed (`afs_*`, `ss_get`, `ss_put`) so they do
   not collide with the kernel's `vfs_*` and `set_*`.

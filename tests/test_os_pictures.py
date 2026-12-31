@@ -66,8 +66,9 @@ try:
         time.sleep(6)
     check(n > 1500, 'the small pictures of the Pictures folder show (%d yellow pixels after %d s)' % (n, time.time() - t0))
     # the second picture as the desktop's background, asked for by the program, and the theme's own again
-    edge = lambda a: float(a[150:900, 0:6].mean())
-    e0 = edge(shot(q, 'pictures-w0'))
+    # how much of the gap between the Terminal's window and the taskbar has lava.nim's rose, which the theme's own background never has there
+    rose = lambda a: float((a[1000:1008, 600:1700, 0] - a[1000:1008, 600:1700, 1] > 90).mean())
+    e0 = rose(shot(q, 'pictures-w0'))
     q.press('right', settle=2); q.press('ret', settle=1)
     # until the picture is shown large the button at that place is another one
     for _ in range(15):
@@ -76,15 +77,15 @@ try:
     at(q, 1112, 212); button(q, True); button(q, False)
     e1 = e0
     for _ in range(10):
-        time.sleep(6); e1 = edge(shot(q, 'pictures-w1'))
-        if e1 > e0 + 60: break
-    check(e1 > e0 + 60, 'Photos makes a picture the desktop\'s background (the screen\'s edge went from %.0f to %.0f)' % (e0, e1))
+        time.sleep(6); e1 = rose(shot(q, 'pictures-w1'))
+        if e1 > 0.5: break
+    check(e0 < 0.05 and e1 > 0.5, 'Photos makes a picture the desktop\'s background (rose below the windows went from %.2f to %.2f)' % (e0, e1))
     at(q, 1112, 212); button(q, True); button(q, False)
     e2 = e1
     for _ in range(10):
-        time.sleep(6); e2 = edge(shot(q, 'pictures-w2'))
-        if abs(e2 - e0) < 30: break
-    check(abs(e2 - e0) < 30, 'and gives the theme\'s background back (%.0f)' % e2)
+        time.sleep(6); e2 = rose(shot(q, 'pictures-w2'))
+        if e2 < 0.05: break
+    check(e2 < 0.05, 'and gives the theme\'s background back (%.2f)' % e2)
     at(q, 1500, 800); button(q, True); button(q, False); time.sleep(2)
     cmd(q, 'kill 3', 6)
     cmd(q, 'open paint', 8)

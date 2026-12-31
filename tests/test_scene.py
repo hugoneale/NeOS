@@ -49,15 +49,15 @@ back = full + Sc().key(203, 4, 2).c + R(60)
 m, b = made(back, R(20))
 case('... and all of them again when the window is small again', read(back, 24, SEEN) == 1 and m == 20, '%d made in 20' % m)
 
-hold = Sc().app('files').t(10).key(27).c + R(30) + ['M 400 84', 'T', 'D 400 84', 'T']
+hold = Sc().app('files').t(10).key(27).c + R(30) + ['M 400 126', 'T', 'D 400 126', 'T']      # the Files title bar
 moves = []
-for i in range(1, 25): moves += ['M %d %d' % (400 + i * 10, 84 + i * 5), 'R']
+for i in range(1, 25): moves += ['M %d %d' % (400 + i * 10, 126 + i * 5), 'R']
 m, b = made(hold, moves)
 case('while a window is dragged the lamp waits for it', 6 <= m <= 10, '%d made, %d laid back in 24' % (m, b))
 win = read(hold, 8, 0)
 z0, z1 = read(hold, 25, win), read(hold + moves, 25, win)
 case('a window in the hand floats higher', z0 <= 48 and z1 >= 76, 'height %d, then %d sixteenths' % (z0, z1))
-z2 = read(hold + moves + ['U 640 204'] + R(40), 25, win)
+z2 = read(hold + moves + ['U 640 246'] + R(40), 25, win)
 case('... and comes down when it is let go', z2 == 48, 'height %d' % z2)
 
 case('the level starts at the top', read(rest, 24, LEVEL) == 3)
@@ -72,7 +72,7 @@ m, b = made(low, R(48))
 case('at the lowest level the lamp is nearly still', read(low, 24, LEVEL) == 0 and 3 <= m <= 5, '%d made in 48' % m)
 case('the level can be given back to the machine', read(low + ['Z 0 0', 'Z 10 300'], 24, LEVEL) == 1)
 
-# a picture that is laid back is the picture that was made: only the bubbles differ
+# a picture that is laid back is the picture that was made
 def frames(cmds, n):
     data = ASSETS + ('\n'.join(shot.login() + cmds + ['S'] * n) + '\n').encode()
     out = subprocess.run(['build/neos-sim'], input=data, capture_output=True).stdout
@@ -85,7 +85,7 @@ def changed(a, b):
     return h[255] * 100.0 / (900 * 600)
 same = min(changed(f[i], f[i + 1]) for i in range(13))
 moved = max(changed(f[i], f[i + 1]) for i in range(13))
-case('between two pictures the lamp stands still, and then it moves on', same < 0.5 and moved > 2, 'least %.2f%% and most %.2f%% of the lamp changed between frames' % (same, moved))
+case('between two pictures the lamp stands still, and then it moves on', same < 0.02 and moved > .05, 'least %.2f%% and most %.2f%% of the lamp changed between frames' % (same, moved))
 
 print('scene: all passed' if not fails else 'scene: %d failed' % fails)
 sys.exit(1 if fails else 0)

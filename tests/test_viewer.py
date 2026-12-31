@@ -36,7 +36,9 @@ shot(s.key(108, 0, 2).key(108, 0, 2))
 rc, f = frames(s, 'a')
 if rc == 0 and len(f) == 5:
     bg = f[0].getpixel((240, 470))
-    check(f[1].getpixel((340, 470)) == bg and f[1].getpixel((1010, 470)) == bg and f[1].getpixel((560, 470)) != bg, 'Turn right stands the picture on its side')
+    # the area behind the picture lets a little of the desktop through, so its colour differs by a level or two from place to place
+    off = lambda x: max(abs(p - q) for p, q in zip(f[1].getpixel((x, 470)), bg))
+    check(off(340) < 4 and off(1010) < 4 and off(560) > 20, 'Turn right stands the picture on its side')
     sea, sky = f[1].getpixel((550, 470)), f[1].getpixel((806, 470))
     check(sum(sea) < 250 and sea[2] > sea[1] and sky[2] > sky[0], 'what was below is on the left after a turn to the right (%s, %s)' % (sea, sky))
     check(f[2].crop(A).tobytes() == f[0].crop(A).tobytes(), 'Turn left after it gives every pixel back')

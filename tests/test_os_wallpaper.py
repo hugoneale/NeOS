@@ -57,8 +57,9 @@ try:
     q.terminal()
     # bars.nim comes first in the folder; without it the numbers after a restart are other ones
     cmd(q, 'rm Pictures/bars.nim', 3)
-    edge = lambda a: float(a[150:900, 0:6].mean())
-    e0 = edge(shot(q, 'wallpaper-0'))
+    # how much of the gap between the Terminal's window and the taskbar has lava.nim's rose, which the theme's own background never has there
+    rose = lambda a: float((a[1000:1008, 600:1700, 0] - a[1000:1008, 600:1700, 1] > 90).mean())
+    e0 = rose(shot(q, 'wallpaper-0'))
     cmd(q, 'open photos', 8)
     q.press('ret', settle=1)
     for _ in range(20):
@@ -67,9 +68,9 @@ try:
     at(q, 1112, 212); button(q, True); button(q, False)
     e1 = e0
     for _ in range(10):
-        time.sleep(6); e1 = edge(shot(q, 'wallpaper-2'))
-        if e1 > e0 + 60: break
-    check(e1 > e0 + 60, 'the picture is the background (the screen\'s edge went from %.0f to %.0f)' % (e0, e1))
+        time.sleep(6); e1 = rose(shot(q, 'wallpaper-2'))
+        if e1 > 0.5: break
+    check(e0 < 0.05 and e1 > 0.5, 'the picture is the background (rose below the windows went from %.2f to %.2f)' % (e0, e1))
     time.sleep(15)      # settings and files reach the drive
 finally:
     open('build/wallpaper-boot.log', 'w').write(q.dbg()); q.close()
@@ -80,10 +81,10 @@ try:
     q.sign_in(ACC)
     e2 = 0
     for _ in range(12):
-        time.sleep(6); a = shot(q, 'wallpaper-3'); e2 = edge(a)
-        if e2 > e0 + 60: break
-    rose = int(((a[..., 0] > 200) & (a[..., 1] < 120) & (a[..., 2] > 60) & (a[..., 2] < 140)).sum())
-    check(e2 > e0 + 60 and rose > 100000, 'after a restart it is the same picture (edge %.0f, %d rose pixels)' % (e2, rose))
+        time.sleep(6); a = shot(q, 'wallpaper-3'); e2 = rose(a)
+        if e2 > 0.5: break
+    area = int(((a[..., 0] > 200) & (a[..., 1] < 120) & (a[..., 2] > 60) & (a[..., 2] < 140)).sum())
+    check(e2 > 0.5 and area > 100000, 'after a restart it is the same picture (rose %.2f there, %d rose pixels)' % (e2, area))
     check(q.alive(), 'the desktop is up')
 finally:
     open('build/wallpaper-boot2.log', 'w').write(q.dbg()); q.close()
