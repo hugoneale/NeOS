@@ -188,6 +188,10 @@ static AMEM 25165824
 static CUR 8
 
 ; the asset pack (build/assets.bin) comes first on stdin, then the script
+; the kernel's part of a game's picture (kernel/game.p): nobody else writes into the sheet here
+fn gm_drop slot:i64
+endfn
+
 fn cursor_in_fb -> i64
   ret 1
 endfn

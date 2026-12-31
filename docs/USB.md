@@ -144,3 +144,25 @@ the middle of a film, and start NeOS from a USB drive, which is not offered. It 
   indexed at word 8 traps with `ud2` and no message). A compile-time check for constant indexes would catch it (PTYPE-NEEDS 21).
 - There is no `continue`, no infix address arithmetic (`a + 4` inside a call), and at most 6 arguments; the code works round all three.
 - A function that is only called through an indirect `call` would remove the report-kind dispatch chains (PTYPE-NEEDS 22).
+
+## Game controllers
+
+`kernel/pad.p`, part of the USB service. Up to four at once, each with a place (0 to 3) it keeps until it is pulled out.
+
+| Controller, on a cable | How it is read |
+|---|---|
+| Xbox 360, and the many pads that speak its protocol | its own protocol (interface class 255, subclass 93) |
+| Xbox One, Xbox Series | Microsoft's game input protocol (class 255, subclass 71): it is told to switch on, and the Xbox button's message is answered |
+| PlayStation DualShock 4, DualSense | HID, from the report descriptor |
+| other USB game pads and joysticks | HID, with the buttons in the order most of them use |
+
+Whatever the controller, the kernel keeps one word in one layout (Xbox names: A is the lower button), described at the top of
+`kernel/pad.p`. The service hands it over with system call 38, kinds 16 to 27; `pad_get` in `kernel/input.p` reads it. When the service
+ends, every button is let go and the controllers are found again by the next one.
+
+`python3 tests/test_pads.py` plugs made-up controllers into QEMU (`tests/usb_fake.py`, over QEMU's `usb-redir`): each kind, all buttons,
+sticks and triggers, pulling out and putting back, and behind a hub. The made-up controllers were written from Linux's `xpad` driver and from
+the devices' descriptors as remembered, so they prove that the driver does what was meant. **No real controller has been tried.**
+
+Not read: Bluetooth, the Xbox wireless dongle, wireless Xbox 360 receivers, vibration, motion sensors, touchpads as pointers, and
+pads whose buttons are in an order of their own (they work, with buttons in the wrong places).

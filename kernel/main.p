@@ -194,6 +194,7 @@ fn main -> i64 !hw
   call audio_tests
   call usb_drive_test
   call usb_input_test
+  call pad_input_test
   call forced_panic
   call k2_forced
   call k3_forced

@@ -12,6 +12,7 @@
 ;  15 size(h)
 ;  16 args(ptr, len)                       the words it was started with
 ;  17 to 20                                messages between programs (kernel/umsg.p)
+;  54, 55                                  a game's picture and its controllers (kernel/game.p)
 ;  21 desk(what, ptr, len)                 ask the desktop for something an app needs: a setting, one of the user's files, another app.
 ;                                          The words at ptr go there and its answer comes back in them, at most 4096 bytes. What a
 ;                                          program may ask is decided there, by the rights it was started with (shell/usrwin.p)
@@ -64,6 +65,8 @@ const EV_CLOSE 4
 const EV_TICK 5
 ; 6: about a link (kernel/umsg.p); 8: the window is asked to close, the program may refuse
 const EV_ASKCLOSE 8
+; 10: a game is to make its next picture (kernel/game.p, shell/usrwin.p)
+const EV_FRAME 10
 const ULIST 65536
 const UPATH 128
 static USV 8192
@@ -106,6 +109,7 @@ fn usrv_reset p:i64
     j = add o i
     st64 g j 0
   end
+  call gm_reset p
 endfn
 
 ; ---------------------------------------------------------------- copying to and from a program
@@ -568,6 +572,12 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
   if eq nr SYS_LEND
     r = call lb_call pid a1 a2 a3 a4
     ret r
+  end
+  if uge nr SYS_PIXROWS
+    if ule nr SYS_GAMEIN
+      r = call gm_call pid nr f
+      ret r
+    end
   end
   if uge nr SYS_LNEW
     r = call umsg_call pid nr f

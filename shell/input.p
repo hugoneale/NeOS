@@ -713,6 +713,11 @@ fn shell_key c:i64 mods:i64
     call shot_take
     ret
   end
+  ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
+  used = call gf_key c mods
+  if ne used 0
+    ret
+  end
   if eq st ST_DESK
     ; Alt+Tab, and Ctrl+Alt+Tab which stays open
     if eq c 9
@@ -1612,6 +1617,15 @@ fn shell_event kind:i64 a:i64 b:i64
   t = call tick_real
   call gset G_LASTIN t
   call vega_note_event
+  if ne kind 4
+    gw = call gf_win
+    if ne gw 0
+      ; nothing of the desktop can be pressed: the game asks where the pointer is (kernel/game.p)
+      call gset G_MX a
+      call gset G_MY b
+      ret
+    end
+  end
   if eq kind 1
     call shell_move a b
   end

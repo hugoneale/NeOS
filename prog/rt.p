@@ -15,6 +15,10 @@ fn app_work win:i64 -> i64
   ret 0
 endfn
 
+; a game (pix_fast): the desktop has begun a new round, time for the next picture
+fn app_frame win:i64
+endfn
+
 ; the desktop wants this file or folder shown
 fn app_open win:i64 ino:i64
 endfn
@@ -57,7 +61,14 @@ fn main -> i64 !os
     r = syscall 10 ev more
     ; time has passed: what the desktop said for the last picture is asked afresh (build/prog/desk.p)
     call dq_stale
-    call env_load
+    ; asking for the state takes a round of the desktop. A game (PX 15) has no time for that with every picture and every key: only
+    ; when something else has happened, and only then its window is drawn anew. Any other program asks and draws every time
+    gs = call px 15
+    all = 0
+    if eq gs 0
+      all = 1
+      call env_load
+    end
     call cw_set win
     ticked = 0
     while eq r 1
@@ -65,6 +76,29 @@ fn main -> i64 !os
       a = ld64 ev 1
       c = ld64 ev 2
       d = ld64 ev 3
+      oth = 1
+      if ne gs 0
+        if eq k 2
+          oth = 0
+        end
+        if eq k 10
+          oth = 0
+        end
+        ; mail from the sound service: whoever sent the request reads it
+        if eq k 6
+          oth = 0
+        end
+      end
+      if ne oth 0
+        if eq all 0
+          all = 1
+          call env_load
+        end
+      end
+      call cw_set win
+      if eq k 10
+        call app_frame win
+      end
       if eq k 2
         call app_key win a c
       end
@@ -113,19 +147,21 @@ fn main -> i64 !os
       call app_leave win
       ret 0
     end
-    call env_load
-    w = call env 1
-    h = call env 2
-    call pl_new
-    call cw_set win
-    call dq_load
-    call app_draw win w h
-    call dq_stale
-    l = static PL
-    m = call px 0
-    m = shl m 3
-    u = slice l 0 m
-    r = syscall 9 u
+    if ne all 0
+      call env_load
+      w = call env 1
+      h = call env 2
+      call pl_new
+      call cw_set win
+      call dq_load
+      call app_draw win w h
+      call dq_stale
+      l = static PL
+      m = call px 0
+      m = shl m 3
+      u = slice l 0 m
+      r = syscall 9 u
+    end
     d = call app_unsaved win
     o = call px 3
     if ne d o

@@ -32,6 +32,8 @@ fn imax a:i64 b:i64 -> i64
   end
   ret b
 endfn
+fn gm_drop slot:i64
+endfn
 '''
 MAIN = '''
 fn main -> i64 !os

@@ -89,6 +89,8 @@ fn theme_rows fb:buf done:i64
 endfn
 fn lq_calm on:i64
 endfn
+fn gm_drop slot:i64
+endfn
 '''
 MAIN = '''
 fn main -> i64 !os

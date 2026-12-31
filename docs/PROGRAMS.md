@@ -44,9 +44,10 @@ The simulator and the installer still build the apps into one program, from the 
 | 20 | `unlink(l)` | 0 |
 | 21 | `desk(op, ptr, len)` | ask the desktop, see below; 64 to 4096 bytes |
 | 22 | `lend(op \| buffer << 8, ptr, len, off)` | large pieces of files, see below |
+| 54, 55 | a game's picture; its controllers and held keys | see [GAMES.md](GAMES.md); -13 without the right `px` (54) or `gm` (55) |
 | 30 to 36 | a device for a service | see [SERVICES.md](SERVICES.md); -13 for a program that was given none |
 
-Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
+Events are: 10 a new round of the desktop (a game only), 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
 settings, the look, the focus or the minute changed, or a file is to be opened), 6 about a link (its end, what,
 pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone), 8 the user wants to close the window: a program with
 unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
@@ -342,6 +343,8 @@ nothing else stops.
 | 227 | `bridge_host(i<4, o)` | the online AI service |
 | 228 | `bridge_decide(i<2)` | the online AI service |
 | 229 | `bridge_words(o)` | the online AI service |
+| 230 | `d_pix_fast(i<64)` | show a picture |
+| 231 | `d_scr_full(i<2)` | play full screen |
 
 ## The Browser
 

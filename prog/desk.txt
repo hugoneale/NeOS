@@ -289,3 +289,6 @@ bridge_text         bridge_text         br     o i i          -> i
 bridge_host         bridge_host         br     i<4 o          -> i
 bridge_decide       bridge_decide       br     i<2            -> v
 bridge_words        bridge_words        br     o              -> i
+# the slot whose pixels the kernel copies from now on (kernel/game.p), and the whole screen for a game (apps/game.p)
+d_pix_fast      ud_pix_fast       px     p w i<64           -> i
+d_scr_full      ud_scr_full       gm     w i<2              -> i

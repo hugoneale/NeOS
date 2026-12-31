@@ -978,6 +978,16 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call th_capture
   end
+  gw = call gf_win
+  if ne gw 0
+    ; a game fills the screen: nothing else is painted, and nothing can be pressed
+    call ux_clear
+    call cur_clear
+    call gf_draw
+    call apps_post fb
+    call xfade_apply
+    ret
+  end
   call wallpaper fb t
   call ux_clear
   call cur_clear

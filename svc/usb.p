@@ -115,6 +115,11 @@ fn mouse_put b0:i64 cx:i64 cy:i64
   r = syscall 38 2 v
 endfn
 
+; a game controller's state, and its coming and going (kernel/pad.p)
+fn pad_put k:i64 v:i64
+  r = syscall 38 k v
+endfn
+
 ; the console: a line is gathered and written in one piece, so that it stays one line among the kernel's
 fn putc c:i64
   b = static ULN
