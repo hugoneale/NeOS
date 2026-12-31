@@ -1101,3 +1101,8 @@ fn ctx_show win:i64
   s = slice b 0 392
   d_ctx(s)
 endfn
+
+; what the Music tile shows: the desktop knows the window (prog/desk.txt)
+fn tile_say win:i64 st:i64 pos:i64 all:i64 s:buf
+  tile_tell(st, pos, all, s)
+endfn

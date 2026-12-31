@@ -44,20 +44,20 @@ const UX_TLDONE 2775
 const UX_TLADD 2780
 const UX_TLPREV 2790
 const UX_TLNEXT 2791
-; the tiles: 5 words each: where (1 Start, 2 the desktop), what, size, column, row. TLN: 0 how many, 1 1 once they were read,
+; the tiles: 5 words each: where (1 Start, 2 the desktop), what, size, column, row. TLNS: 0 how many, 1 1 once they were read,
 ; 2 being changed: 0 nothing, 1 Start's, 2 the desktop's, 3 the chosen one + 1, 4 the one in the hand + 1, 5 6 where in it it is
 ; held, 7 the page of the tray, 8 1 when it has really moved, 9 the tick the facts were last looked at, 10 the number of the tile
 ; being drawn, 11 1 while the lock screen is drawn, 12 the width of the grip's drag, 13 the file as it was read or written
 static TLTAB 1920
-static TLN 128
+static TLNS 128
 static TLB 4096
 
 fn tln k:i64 -> i64
-  t = static TLN
+  t = static TLNS
   ret t.u64[k]
 endfn
 fn tln_set k:i64 v:i64
-  t = static TLN
+  t = static TLNS
   t.u64[k] = v
 endfn
 fn tl i:i64 k:i64 -> i64
@@ -534,12 +534,12 @@ endfn
 ; (0 none, + 1), 0 from Calendar or 1 from Reminders, how many letters, where the line starts in its file; TLX the letters, 64 each.
 ; TLE word 40 how many, 41 how many are today's, 42 the reminders still to do, 43 44 what the two files were when they were read,
 ; 45 the minute, 46 the notes' file and 47 its stamp, 48 its length, 49 the picture shown and 50 1 when there is one, 51 the tick it
-; came, 52 how many pictures there are, 53 the one before its turn, 54 the stamp of what is in TLR, 55 when the pictures were last
+; came, 52 how many pictures there are, 53 the one before its turn, 54 the stamp of what is in TLRB, 55 when the pictures were last
 ; counted
 static TLE 512
 static TLX 512
 ; the reminders to do: 3 words each: where its line starts, 1 when it comes round again, how many letters; the letters in TLY
-static TLR 192
+static TLRB 192
 static TLY 512
 ; the newest note
 static TLO 1024
@@ -596,7 +596,7 @@ fn tl_next key:i64 kind:i64 p:i64 e:i64 at:i64
   tle_set(40, imin(n + 1, 6))
 endfn
 ; the minute of the day + 1, or 0 when the host has no clock
-fn tl_now -> i64
+fn tl_clock -> i64
   h = gget(G_HM)
   if h == 0
     ret 0
@@ -608,10 +608,10 @@ fn tl_agenda
   tle_set(40, 0)
   tle_set(41, 0)
   tle_set(42, 0)
-  r = static TLR
+  r = static TLRB
   y = static TLY
   day = cal_today()
-  now = tl_now()
+  now = tl_clock()
   if day == 0
     ret
   end
@@ -1015,7 +1015,7 @@ fn tl_when f:i64 x:i64 y:i64 i:i64 col:i64
     if t == 0
       n += dk(f, x + n, y, AT_TL_TODAY, col)
     else
-      left = t - tl_now()
+      left = t - tl_clock()
       if left > 0
         n += dtw_comma(f, x + n, y, col)
         n += dk(f, x + n, y, AT_TL_IN, col)
@@ -1912,7 +1912,7 @@ fn tl_rem size:i64 x:i64 y:i64 w:i64 h:i64
     tl_k(F_SMALL, x + 14, y + 44, AT_TL_DONE, fit(w - 24, ink))
     ret
   end
-  r = static TLR
+  r = static TLRB
   t = static TLY
   most = imin((h - 50) / 27, 7)
   upto = imin(imin(n, 8), most)
@@ -1928,7 +1928,7 @@ fn tl_rem size:i64 x:i64 y:i64 w:i64 h:i64
 endfn
 ; reminder i is done. One that comes round again moves to its next day, which its app knows how to do: then it opens
 fn tl_done i:i64
-  r = static TLR
+  r = static TLRB
   id = wm_find(TA_REM)
   if id + r.u64[i * 3 + 1] != 0
     launch(TA_REM)
@@ -1979,7 +1979,7 @@ fn tl_face cx:i64 cy:i64 r:i64
       tl_hand(cx, cy, i * 1024 / 12, r * 90 / 100, 0 - r0, w << 32 | ink)
     end
   end
-  m = tl_now()
+  m = tl_clock()
   if m == 0
     m = 582
   end
