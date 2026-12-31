@@ -725,6 +725,8 @@ fn desk_bottom
     wid = w
     x = (W - wid) / 2
     dkg_set(5, 1)
+    ; Start's sheet is light or dark as the look is, whatever the background behind the bar is
+    ink = bar_ink()
     st_sheet(x, y + DCKH, wid, g)
   else
     dkg_set(0, x)

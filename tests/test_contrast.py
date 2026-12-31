@@ -24,13 +24,14 @@ SCREENS = {
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'card': (1525, 155, 1586, 175), 'state': (1525, 177, 1650, 193), 'value': (1846, 277, 1874, 294),
                                      'switch': (1588, 367, 1656, 383), 'computer': (1511, 416, 1610, 436), 'numbers': (1511, 438, 1750, 454), 'button': (1642, 486, 1682, 506),
                                      'messages': (1462, 562, 1560, 582), 'message': (1462, 590, 1820, 608)}),
-    'personalise': (go([], SEARCH, SYSTEM, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
+    'personalise': (go([], SEARCH, 383, SYSTEM, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
     'hive': (go([], HIVE), {'title': (1462, 101, 1506, 123), 'agent': (1527, 222, 1578, 241), 'job': (1527, 244, 1673, 264), 'word': (1794, 232, 1858, 249), 'state': (1488, 134, 1792, 152), 'record': (1462, 585, 1795, 606)}),
     'hive: agent': (go([], HIVE, (2, 42)), {'name': (1571, 147, 1648, 170), 'job': (1571, 174, 1674, 192), 'may': (1493, 250, 1570, 268), 'what': (1493, 271, 1806, 290)}),
-    'drawer': (go([], SEARCH), {'hint': (448, 165, 552, 187), 'button': (1458, 166, 1504, 186), 'group chosen': (406, 231, 426, 251), 'group': (406, 273, 476, 293), 'label': (616, 224, 692, 242),
-                                'card': (682, 271, 718, 291), 'heading': (616, 330, 690, 350), 'app': (656, 422, 688, 437)}),
-    'search': (find('lava'), {'typed': (444, 165, 482, 187), 'found': (1324, 165, 1514, 185), 'label': (406, 224, 440, 242), 'chosen': (460, 262, 518, 282), 'folder': (1030, 264, 1112, 280),
-                              'other': (460, 318, 526, 338), 'line': (460, 412, 676, 430), 'name': (1164, 445, 1260, 467), 'kind': (1164, 472, 1200, 490), 'button': (1318, 518, 1362, 538), 'key': (413, 970, 431, 985), 'keys': (497, 968, 540, 986)}),
+    'drawer': (go([], SEARCH), {'hint': (618, 1031, 702, 1050), 'key': (1009, 1032, 1033, 1048), 'view chosen': (548, 579, 586, 598), 'view': (616, 579, 677, 598), 'change': (1287, 579, 1382, 598),
+                                'every app': (519, 1029, 561, 1051), 'on red': (552, 630, 638, 648), 'plan': (678, 686, 803, 705), 'song': (1008, 631, 1114, 649), 'song, small': (1008, 654, 1153, 671),
+                                'agent': (620, 811, 683, 833), 'state': (620, 836, 668, 853), 'note': (896, 850, 986, 867), 'carry on': (532, 971, 627, 988), 'file': (679, 971, 743, 988)}),
+    'search': (find('lava'), {'typed': (615, 1031, 647, 1050), 'label': (534, 913, 615, 931), 'best': (588, 946, 658, 970), 'best, folder': (588, 972, 670, 990), 'chosen': (588, 867, 652, 886), 'folder': (588, 888, 647, 904),
+                              'other': (588, 793, 706, 812), 'line': (588, 812, 805, 831), 'name': (1082, 890, 1163, 912), 'kind': (1082, 917, 1126, 935), 'button': (1134, 967, 1178, 987), 'second button': (1263, 967, 1365, 987), 'key': (1010, 876, 1044, 892)}),
 }
 # the swatches in Personalise, then Dark
 SWATCH = {'lava clean': 10, 'marble gold': 12, 'soda fluid': 13}
@@ -85,15 +86,15 @@ def setup_boxes(step, **more):
     if step < 5: b['a step to come'] = (552, 625, 596, 643)
     return b
 ROW = {'row': (884, 421, 980, 439), 'row text': (884, 444, 1150, 460)}
-LOGIN = {'clock': (96, 280, 520, 470), 'greeting': (96, 200, 330, 236), 'date': (96, 522, 450, 552), 'network': (140, 586, 230, 604), 'name': (1530, 444, 1690, 478), 'button': (1580, 596, 1636, 614),
-         'crew': (96, 858, 416, 876), 'crew name': (114, 966, 178, 986), 'crew text': (114, 992, 260, 1008), 'restart': (1492, 991, 1550, 1008), 'power off': (1686, 991, 1766, 1008)}
+LOGIN = {'clock': (750, 216, 1162, 392), 'date': (785, 106, 1135, 132), 'on red': (630, 653, 715, 671), 'plan': (759, 709, 885, 728), 'agents': (1050, 712, 1219, 730),
+         'name': (580, 1033, 664, 1051), 'button': (1134, 1033, 1186, 1051), 'hint': (736, 1031, 864, 1050)}
 OPEN, WALK = [], ['T'] * 6
 for step, press in enumerate([[], keys(13), typed('Neo') + keys(13), typed('secret12') + keys(13), keys(13), keys(13)]):
     WALK = WALK + press
     OPEN.append((f'setup {step + 1}', WALK, setup_boxes(step, **(ROW if step in (3,) else {}))))
 del OPEN[2][2]['button']      # dimmed until something is typed
 SIGN = WALK + keys(13) + ['T', 'R'] * 30
-OPEN += [('sign-in', SIGN, LOGIN), ('sign-in, wrong password', SIGN + typed('nope') + keys(13), dict(LOGIN, warning=(1486, 655, 1730, 674)))]
+OPEN += [('sign-in', SIGN, LOGIN), ('sign-in, wrong password', SIGN + typed('nope') + keys(13), dict(LOGIN, warning=(830, 963, 1090, 984)))]
 def opened(job):
     (name, steps, boxes), dark = job
     p = subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join([f'P 0 {dark}'] + steps + ['M 1800 500', 'T', 'R', 'S']) + '\n').encode(), capture_output=True)
