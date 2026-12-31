@@ -2277,6 +2277,30 @@ fn br_field_next fd:i64
 endfn
 
 fn web_key win:i64 c:i64 mods:i64
+  if c == 212
+    br_scroll(0 - (mods >> 8) * 72)
+    ret
+  end
+  if c == 213
+    br_scroll((mods >> 8) * 72)
+    ret
+  end
+  if mods == 4
+    ; Ctrl with Page Up and Page Down goes along the tabs
+    if c == 210
+      tb_show((tb(TB_CUR) + tb(TB_CNT) - 1) % tb(TB_CNT))
+      ret
+    end
+    if c == 211
+      tb_show((tb(TB_CUR) + 1) % tb(TB_CNT))
+      ret
+    end
+  end
+  if c >= 210
+    ; the page moves also while the address bar or a field has the keys
+    br_scroll_key(c, mods)
+    ret
+  end
   if mods == 4
     if c == 115
       ; save: the file that is offered, or the page that is shown, asked for once more to have it as it came
@@ -2400,7 +2424,24 @@ fn web_key win:i64 c:i64 mods:i64
     end
     ret
   end
+  br_scroll_key(c, mods)
+  if c == 8
+    br_step(0 - 1)
+  end
+endfn
+
+; the keys that move the page, and the wheel
+fn br_scroll_key c:i64 mods:i64
   page = wmax(bg(B_VH) - 60, 40)
+  if c == 210
+    br_scroll(0 - page)
+  end
+  if c == 211
+    br_scroll(page)
+  end
+  if c == 214
+    br_scroll(wg(G_DOCH))
+  end
   if c == 203
     br_scroll(60)
   end
@@ -2416,9 +2457,6 @@ fn web_key win:i64 c:i64 mods:i64
   end
   if c == 208
     bg_set(B_SY, 0)
-  end
-  if c == 8
-    br_step(0 - 1)
   end
 endfn
 

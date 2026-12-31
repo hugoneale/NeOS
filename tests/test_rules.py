@@ -162,6 +162,7 @@ sv = dk[dk.index('fn ud_web_save pid:i64 s:buf o:buf -> i64'):]; sv = sv[:sv.ind
 ok(7, 'a file from the web is written by the desktop: into Downloads, as a new file, once for each key or click given to that window',
    'pn = atext(AT_P_DOWN)' in sv and 'P_DOWN|/home/neo/Downloads' in src('apps/strings.txt') and 'if vfs_find(dir, nm) == 0' in sv
    and sv.index('if u.u64[0] != pid') < sv.index('u.u64[0] = 0') < sv.index('dir = afs_resolve(1, ps)')
+   and '      if ge a 212\n        if le a 213\n          k = 0' in src('shell/usrwin.p').split('call ud_pressed pid k')[0][-160:]
    and users(r'\bud_pressed\b') == ['shell/deskcalls.p', 'shell/usrwin.p'] and users(r'\bUDPR\b') == ['shell/deskcalls.p'])
 # what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
 handed = [l.strip() for l in src('shell/desk.p').split('\n')]

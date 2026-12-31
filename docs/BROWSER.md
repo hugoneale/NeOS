@@ -36,7 +36,8 @@ needs no scripts; it is one line in `tools/genweb.py`.
 ## Tabs
 
 Up to eight (`apps/webtab.p`). Ctrl+T opens one, Ctrl+W closes the one shown, a click or Ctrl+1 to Ctrl+8 shows one
-(Ctrl+Tab is the desktop's, for reaching every control by keyboard), and a link that asks for a window of its own (`target="_blank"`) gets a tab. What the app drawer hands over opens in a new
+Ctrl+Page Down and
+Ctrl+Page Up go along the row (Ctrl+Tab is the desktop's, for reaching every control by keyboard), and a link that asks for a window of its own (`target="_blank"`) gets a tab. What the app drawer hands over opens in a new
 tab when a page is open. The page engine holds one page, the one that is shown. A tab that is not shown is put aside with its page as it came, its style sheets,
 its history, what was typed and how far it was read, and is laid out again from that. Its pictures are asked for again, because the
 desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
@@ -83,5 +84,6 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
   and round ones can be clicked, and the form is sent with Enter or its button. Lists to choose from and large text fields are
   drawn, cannot be changed, and are not sent. No files are sent.
 - **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cache.
-- **Mouse wheel**, and a scroll bar to drag. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
+- **A scroll bar to drag.** A click on it jumps there; the wheel, Space, Page Up, Page Down, Home and End move the page. A mouse on the
+  old PS/2 socket has no wheel here; USB mice and touch pads do. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
 - A page with its headers may be 3 MiB at most; a longer one is cut there.

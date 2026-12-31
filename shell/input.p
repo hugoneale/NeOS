@@ -2,7 +2,9 @@
 ; event kinds: 1 move(x,y)  2 button down(x,y)  3 button up(x,y)  4 key(code, mods)
 ; mods: 1 super, 2 alt, 4 ctrl, 8 shift. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
 ;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 209 Print Screen, 253 Super let go after Super+comma,
-;       254 Alt let go after Alt+Tab. Events 5 and 6 are the right button down and up.
+;       254 Alt let go after Alt+Tab, 210 Page Up, 211 Page Down, 214 End. Events 5 and 6 are the right button down and up,
+;       7 the wheel (how many turns, up counts up). A window hears of the wheel as key 212 (up) or 213 (down), the turns in
+;       bits 8 and up of mods.
 const K_SUPER 255
 
 ; a quick 64-bit mix of the typed password: how accounts were stored before Argon2id
@@ -1562,6 +1564,43 @@ fn shell_up x:i64 y:i64
   call shell_click x y key
 endfn
 
+; the wheel turned n steps: it belongs to the window under the pointer, in front or not. Menus and the full-screen views have no use for it
+fn shell_wheel n:i64
+  st = call gget G_STAGE
+  if ne st ST_DESK
+    ret
+  end
+  s = call gget G_START
+  if ne s 0
+    ret
+  end
+  om = call gget G_MENU
+  if ne om 0
+    ret
+  end
+  o = call ov 0
+  if ne o 0
+    ret
+  end
+  x = call gget G_MX
+  y = call gget G_MY
+  h = call wm_hit x y
+  w = shr h 8
+  if eq w 0
+    ret
+  end
+  c = 212
+  if lt n 0
+    c = 213
+    n = sub 0 n
+  end
+  if gt n 20
+    n = 20
+  end
+  n = shl n 8
+  call apps_key w c n
+endfn
+
 fn shell_event kind:i64 a:i64 b:i64
   t = call gget G_TICK
   call gset G_LASTIN t
@@ -1577,6 +1616,9 @@ fn shell_event kind:i64 a:i64 b:i64
   end
   if eq kind 5
     call shell_right a b
+  end
+  if eq kind 7
+    call shell_wheel a
   end
   if eq kind 4
     call shell_key a b

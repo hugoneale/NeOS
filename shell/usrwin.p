@@ -415,6 +415,14 @@ fn uw_window w:i64 !hw
     ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
     sm = static UWS
     st64 sm 3 1
+    ; the wheel comes as a key and is no press: it gives a program no leave to do anything
+    if eq k 2
+      if ge a 212
+        if le a 213
+          k = 0
+        end
+      end
+    end
     call ud_pressed pid k
   end
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed

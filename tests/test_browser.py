@@ -130,12 +130,12 @@ def shot(q, name):
     im = Image.open('build/%s.ppm' % name).convert('RGB'); im.save('build/%s.png' % name); os.remove('build/%s.ppm' % name)
     return np.asarray(im, dtype=np.int16)
 def has(a, rgb): return int((abs(a - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12).sum())
-def shown(q, name, rgb, t=40):
+def shown(q, name, rgb, t=40, n=50000):
     """a screenshot once enough of the colour is on the screen, or the last one taken"""
     end = time.time() + t
     while True:
         a = shot(q, name)
-        if has(a, rgb) > 50000 or time.time() > end: return a
+        if has(a, rgb) > n or time.time() > end: return a
         time.sleep(2)
 def gone(q, name, rgb, t=40):
     """a screenshot once the colour is off the screen, or the last one taken"""
@@ -149,6 +149,10 @@ def click(q, x, y):
     q.cmd('input-send-event', events=ev); time.sleep(0.4)
     for down in (True, False): q.cmd('input-send-event', events=[{'type': 'btn', 'data': {'button': 'left', 'down': down}}])
     time.sleep(2)
+def wheel(q, up, n=3):
+    for _ in range(n):
+        for down in (True, False): q.cmd('input-send-event', events=[{'type': 'btn', 'data': {'button': 'wheel-up' if up else 'wheel-down', 'down': down}}])
+        time.sleep(0.2)
 def field(q, x, y):
     """a click on a field of a page, and then the blue edge it gets: only then does it have the keys"""
     click(q, x, y); end = time.time() + 20
@@ -190,6 +194,12 @@ try:
         q.press('spc', settle=6)
         b = shot(q, 'browser-3-scrolled')
         check(has(b, GREEN) < has(a, GREEN) // 2, 'the space bar moves down the page')
+        q.press('pgup'); a = shown(q, 'browser-3b-pageup', GREEN, n=150000); check(has(a, GREEN) > 150000, 'Page Up goes back up')
+        q.press('end'); b = gone(q, 'browser-3c-end', GREEN); check(has(b, GREEN) < 500, 'End goes to the end')
+        q.press('home'); a = shown(q, 'browser-3d-home', GREEN, n=150000); check(has(a, GREEN) > 150000, 'Home to the start')
+        q.cmd('input-send-event', events=[{'type': 'abs', 'data': {'axis': c, 'value': v * 32767 // n}} for c, v, n in (('x', 500, 1919), ('y', 400, 1079))]); time.sleep(1)
+        wheel(q, False, 5); b = gone(q, 'browser-3e-wheel', GREEN); check(has(b, GREEN) < 500, 'the mouse wheel moves the page under the pointer down')
+        wheel(q, True, 6); a = shown(q, 'browser-3f-wheel', GREEN, n=150000); check(has(a, GREEN) > 150000, 'and up again')
         check(go(q, SITE + '/go') and '/go' in seen, 'a site that sends the reader on is asked')
         a = shown(q, 'browser-4-sent-on', BLUE)
         check(has(a, BLUE) > 50000 and seen[-1] == '/two.html', 'and followed to where it points')
