@@ -156,7 +156,9 @@ fn desk_topleft
     k = app_tk(wget(f, W_APP))
     if wget(f, W_MODE) == M_MAX
       if wget(f, W_MIN) == 0
-        full = 1
+        if ts_has(f) == 0
+          full = 1
+        end
       end
     end
   end

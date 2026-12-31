@@ -361,6 +361,16 @@ fn draw_window fb:buf id:i64
     end
     call draw_winbtns fb x y w fr
     call pn_btns id x y w
+  else
+    if ne tabs 0
+      ; a window that fills the screen has its buttons in the top bar (shell/desk.p), but at the end of its tabs when it has them
+      lead = call win_lead
+      fr = 0
+      if eq lead id
+        fr = 1
+      end
+      call draw_winbtns fb x y w fr
+    end
   end
   base = shl id 12
   k = add base UX_WINBTN
