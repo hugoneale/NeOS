@@ -97,7 +97,7 @@ case('a panel that comes up by itself does not take the keyboard', ['V 6 1', 'V 
 # always on top: Getting Started (window 1) is under Files (2) after a click on Files, unless it is pinned
 over = click(230, 16) + click(260, 83) + ['T', 'R'] * 20
 case('a window under another is not hit', over + click(800, 450) + ['E 8 0 2'])
-pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 45)) + ['T', 'R'] * 4
+pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 563)) + ['T', 'R'] * 4
 case('Always on top keeps a window above the one in use', pin + over + click(800, 450) + ['E 8 0 1'])
 case('a pinned app opens from the bottom bar', press([], 101) + ['E 6 2 1'])
 case('the search bar opens the app drawer and a tile launches', press([], 2, 131) + ['E 6 2 1'])
