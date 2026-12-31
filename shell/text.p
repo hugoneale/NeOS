@@ -314,6 +314,13 @@ const T_TAB_BELOW 310
 const T_TAB_SIDE 311
 const T_TAB_TOP 312
 const T_TAB_FIND 313
+const T_MD_DESK 314
+const T_MD_GAMES 315
+const T_MD_MEDIA 316
+const T_MD_AI 317
+const T_MD_HERE 318
+const T_MD_READY 319
+const T_MD_COLD 320
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2398,6 +2405,46 @@ fn text k:i64 -> i64
     st64 b 0 0x7420686372616553
     st64 b 1 0x736261
     n = 11
+  end
+  ; 'Desktop'
+  if eq k T_MD_DESK
+    st64 b 0 0x706f746b736544
+    n = 7
+  end
+  ; 'Games'
+  if eq k T_MD_GAMES
+    st64 b 0 0x73656d6147
+    n = 5
+  end
+  ; 'Films and music'
+  if eq k T_MD_MEDIA
+    st64 b 0 0x6e6120736d6c6946
+    st64 b 1 0x636973756d2064
+    n = 15
+  end
+  ; 'AI and projects'
+  if eq k T_MD_AI
+    st64 b 0 0x7020646e61204941
+    st64 b 1 0x737463656a6f72
+    n = 15
+  end
+  ; 'You are here'
+  if eq k T_MD_HERE
+    st64 b 0 0x2065726120756f59
+    st64 b 1 0x65726568
+    n = 12
+  end
+  ; 'Kept ready'
+  if eq k T_MD_READY
+    st64 b 0 0x616572207470654b
+    st64 b 1 0x7964
+    n = 10
+  end
+  ; 'Not loaded'
+  if eq k T_MD_COLD
+    st64 b 0 0x64616f6c20746f4e
+    st64 b 1 0x6465
+    n = 10
   end
   ret n
 endfn

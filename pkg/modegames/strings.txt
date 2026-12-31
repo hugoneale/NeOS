@@ -1,0 +1,3 @@
+MDG_HELLO|Games
+MDG_HINT|This mode is not built yet. Enter counts: the number stays while the mode is kept ready.
+MDG_MORE|One more

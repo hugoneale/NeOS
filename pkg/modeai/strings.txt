@@ -1,0 +1,3 @@
+MDA_HELLO|AI and projects
+MDA_HINT|This mode is not built yet. Enter counts: the number stays while the mode is kept ready.
+MDA_MORE|One more

@@ -316,6 +316,13 @@ TAB_BELOW|Close those below
 TAB_SIDE|Tabs at the side
 TAB_TOP|Tabs on top
 TAB_FIND|Search tabs
+MD_DESK|Desktop
+MD_GAMES|Games
+MD_MEDIA|Films and music
+MD_AI|AI and projects
+MD_HERE|You are here
+MD_READY|Kept ready
+MD_COLD|Not loaded
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)
