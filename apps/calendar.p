@@ -439,3 +439,25 @@ fn cal_chevron x:i64 y:i64 right:i64 col:i64
     ic_l(8, 12, 15, 19)
   end
 endfn
+
+; the right button (apps/sdk.p, ctx_show): on a day, which it chooses, on an entry of the day, or elsewhere
+fn cal_right win:i64 hit:i64
+  if hit >= 10
+    if hit < 60
+      cal_click(win, hit)
+    end
+  end
+  ctx_new()
+  if hit >= 60
+    if hit < 68
+      ctx_hit(AT_CX_DELEV, 31, hit, 0)
+      ctx_sep()
+    end
+  end
+  ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_sep()
+  ctx_hit(AT_CX_TODAY, 24, 2, ctx_if(cal_today(), T_W_NODATE))
+  ctx_hit(AT_CX_PREVM, 0, 1, 0)
+  ctx_hit(AT_CX_NEXTM, 0, 3, 0)
+  ctx_show(win)
+endfn

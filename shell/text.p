@@ -263,6 +263,14 @@ const T_FL_OFF 259
 const T_FL_RE 260
 const T_FL_BYE 261
 const T_W_REDUCE 262
+const T_W_ALREADY 263
+const T_W_RESTFIRST 264
+const T_W_ISPANEL 265
+const T_W_NOMSG 266
+const T_W_NOCLIP 267
+const T_W_NOSEL 268
+const T_W_FIXED 269
+const T_W_NOUNDO 270
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -1974,6 +1982,67 @@ fn text k:i64 -> i64
     st64 b 4 0x7473207961747320
     st64 b 5 0x2e6c6c69
     n = 44
+  end
+  ; 'The window is like this already.'
+  if eq k T_W_ALREADY
+    st64 b 0 0x646e697720656854
+    st64 b 1 0x696c20736920776f
+    st64 b 2 0x207369687420656b
+    st64 b 3 0x2e79646165726c61
+    n = 32
+  end
+  ; 'Restore the window first.'
+  if eq k T_W_RESTFIRST
+    st64 b 0 0x2065726f74736552
+    st64 b 1 0x646e697720656874
+    st64 b 2 0x747372696620776f
+    st64 b 3 0x2e
+    n = 25
+  end
+  ; 'A panel keeps its size.'
+  if eq k T_W_ISPANEL
+    st64 b 0 0x206c656e61702041
+    st64 b 1 0x746920737065656b
+    st64 b 2 0x2e657a69732073
+    n = 23
+  end
+  ; 'There are no messages.'
+  if eq k T_W_NOMSG
+    st64 b 0 0x7261206572656854
+    st64 b 1 0x73656d206f6e2065
+    st64 b 2 0x2e7365676173
+    n = 22
+  end
+  ; 'Copy something first.'
+  if eq k T_W_NOCLIP
+    st64 b 0 0x6d6f732079706f43
+    st64 b 1 0x6620676e69687465
+    st64 b 2 0x2e74737269
+    n = 21
+  end
+  ; 'Choose something first.'
+  if eq k T_W_NOSEL
+    st64 b 0 0x732065736f6f6843
+    st64 b 1 0x676e696874656d6f
+    st64 b 2 0x2e747372696620
+    n = 23
+  end
+  ; 'This belongs to NeOS and stays as it is.'
+  if eq k T_W_FIXED
+    st64 b 0 0x6c65622073696854
+    st64 b 1 0x206f742073676e6f
+    st64 b 2 0x646e6120534f654e
+    st64 b 3 0x6120737961747320
+    st64 b 4 0x2e73692074692073
+    n = 40
+  end
+  ; 'There is nothing to undo.'
+  if eq k T_W_NOUNDO
+    st64 b 0 0x7369206572656854
+    st64 b 1 0x676e6968746f6e20
+    st64 b 2 0x6f646e75206f7420
+    st64 b 3 0x2e
+    n = 25
   end
   ret n
 endfn

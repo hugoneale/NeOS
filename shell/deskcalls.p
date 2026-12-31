@@ -783,3 +783,41 @@ fn ud_ch_text f:i64 o:buf -> i64
   n = ch_text(f, b)
   ret ud_tail(b, n, o)
 endfn
+
+; the list of the program in window w for the menu of the right button. Its entries may only be keys and controls of its own window, or a
+; paste into it: the shell's own deeds are not for programs, and words and reasons are strings of NeOS
+fn ud_ctx w:i64 s:buf
+  if len(s) < 392
+    ret
+  end
+  if w == 0
+    ret
+  end
+  n = s.u64[0]
+  if n < 0
+    ret
+  end
+  if n > CTX_MAX
+    ret
+  end
+  ctx_new()
+  for i 0 n
+    k = s.u64[1 + i * 3]
+    d = s.u64[2 + i * 3]
+    why = s.u64[3 + i * 3]
+    if (k >> 40) & 1 != 0
+      ctx_sep()
+    end
+    kind = d >> 32
+    ok = 0
+    if kind >= CT_KEY
+      if kind <= CT_PASTE
+        ok = 1
+      end
+    end
+    if ok != 0
+      ctx_put(k & 0x1ffff, (k >> 20) & 127, d & 0x30000ffff, why & 1023)
+    end
+  end
+  ctx_take(w)
+endfn

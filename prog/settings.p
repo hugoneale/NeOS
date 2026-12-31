@@ -49,3 +49,8 @@ endfn
 fn brand x:i64 y:i64 k:i64
   pl_put(16 | (k << 32), x, y, 0, 0)
 endfn
+
+; a password line can be pasted into
+fn app_right win:i64 hit:i64
+  ctx_field(win, as_get(win, SS_FIELD))
+endfn

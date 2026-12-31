@@ -116,3 +116,7 @@ fn tw_get i:i64 f:i64 -> i64
   end
   ret 0
 endfn
+
+fn app_right win:i64 hit:i64
+  term_right(win, hit)
+endfn

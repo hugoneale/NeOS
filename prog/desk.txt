@@ -215,3 +215,5 @@ xf_ask          xf_ask            tm     i<3 n              -> i
 xf_result       xf_result         tm                        -> i
 # Quick settings: lock, or open the power menu, where the user still chooses (shell/desk.p)
 leave_ask       leave_ask         op     i<2                -> v
+# the menu of the right button (shell/ctx.p): the program's answer when it was asked what can be done where the user pressed
+d_ctx           ud_ctx            -      w s                -> v

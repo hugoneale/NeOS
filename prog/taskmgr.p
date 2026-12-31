@@ -27,3 +27,7 @@ fn as_get id:i64 k:i64 -> i64
   end
   ret d_as_peek(id, k)
 endfn
+
+fn app_right win:i64 hit:i64
+  task_right(win, hit)
+endfn

@@ -191,6 +191,21 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
   ret 1
 endfn
 
+; the right button on control hit: the program answers with a list (d_ctx, shell/deskcalls.p). One that has stopped gets the window's menu
+fn ua_right win:i64 hit:i64 -> i64
+  st = ua_get(win, UA_ST)
+  if st == US_NONE
+    ret 0
+  end
+  if st == US_DEAD
+    ctx_new()
+    ctx_show(win)
+    ret 1
+  end
+  ua_event(win, 10, hit, 0, 0)
+  ret 1
+endfn
+
 ; ---------------------------------------------------------------- the drawing list
 ; fonts and colours have numbers of their own: a program on a drive must outlive the font table of the build it came with
 fn ua_font n:i64 -> i64

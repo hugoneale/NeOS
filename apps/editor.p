@@ -866,3 +866,23 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, x + 420, sy, as_get(win, E_MSG) - 1, th_acc_text())
   end
 endfn
+
+; the right button (apps/sdk.p, ctx_show)
+fn edit_right win:i64 hit:i64
+  if as_get(win, E_MODE) != 0
+    ctx_line(win)
+    ret
+  end
+  sel = ctx_if(edit_has_sel(win), T_W_NOSEL)
+  ctx_new()
+  ctx_ctrl(AT_CX_UNDO, 56, 122, 0)
+  ctx_sep()
+  ctx_ctrl(AT_CX_CUT, 78, 120, sel)
+  ctx_ctrl(AT_CX_COPY, 57, 99, sel)
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_ctrl(AT_CX_ALL, 79, 97, 0)
+  ctx_sep()
+  ctx_ctrl(AT_CX_FIND, 19, 102, 0)
+  ctx_ctrl(AT_CX_SAVE, 55, 115, 0)
+  ctx_show(win)
+endfn

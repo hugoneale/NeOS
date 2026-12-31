@@ -1,5 +1,5 @@
 ; switch.p: moving between windows, as in Windows 11. Alt+Tab, Task View and virtual desktops, the previews over the taskbar,
-; the menu of a window (Alt+Space or the right button on its title), show desktop, and moving or sizing with the keys.
+; show desktop, and moving or sizing with the keys.
 ; Small pictures of the windows are taken when one of these opens. Compact P-Type (lowered by `p op`).
 
 const UX_ALT 470
@@ -832,178 +832,6 @@ fn pv_draw
   end
 endfn
 
-; ---------------------------------------------------------------- the menu of a window
-const MI_N 8
-fn menu_open id:i64 x:i64 y:i64
-  ov_close()
-  ov_set(0, OV_MENU)
-  ov_set(1, id)
-  ov_set(4, clamp(x, 8, gget(G_W) - 260))
-  ov_set(5, clamp(y, TOPH, gget(G_H) - MI_N * 32 - TASKBAND - 20))
-  ov_set(2, 0 - 1)
-  gset(G_START, 0)
-  gset(G_MENU, 0)
-endfn
-fn menu_word i:i64 -> i64
-  if i == 0
-    ret T_WM_RESTORE
-  end
-  if i == 1
-    ret T_WM_MOVE
-  end
-  if i == 2
-    ret T_WM_SIZE
-  end
-  if i == 3
-    ret T_M_MIN
-  end
-  if i == 4
-    ret T_WM_MAXI
-  end
-  if i == 5
-    ret T_M_ONTOP
-  end
-  if i == 6
-    ret T_WM_ALL
-  end
-  ret T_M_CLOSE
-endfn
-fn menu_can id:i64 i:i64 -> i64
-  m = wget(id, W_MODE)
-  if i == 0
-    if m == M_NORMAL
-      ret 0
-    end
-  end
-  if i == 1
-    if m != M_NORMAL
-      ret 0
-    end
-  end
-  if i == 2
-    if m == M_MAX
-      ret 0
-    end
-    ret 1 - wm_docked(id)
-  end
-  if i == 4
-    if m == M_MAX
-      ret 0
-    end
-    ret 1 - wm_docked(id)
-  end
-  ret 1
-endfn
-fn menu_run i:i64
-  id = ov(1)
-  if menu_can(id, i) == 0
-    ret
-  end
-  ov_close()
-  if win_here(id) == 0
-    ret
-  end
-  if i == 0
-    wm_set_mode(id, M_NORMAL)
-    wm_raise(id)
-  end
-  if i == 1
-    kb_begin(id, OV_MOVE)
-  end
-  if i == 2
-    kb_begin(id, OV_SIZE)
-  end
-  if i == 3
-    wm_minimise(id)
-  end
-  if i == 4
-    wm_set_mode(id, M_MAX)
-  end
-  if i == 5
-    wm_set_ontop(id, wm_ontop(id) ^ 1)
-  end
-  if i == 6
-    wm_every_set(id, wm_every(id) ^ 1)
-  end
-  if i == 7
-    wm_close(id)
-  end
-endfn
-fn menu_draw
-  id = ov(1)
-  if win_here(id) == 0
-    ov_close()
-    ret
-  end
-  x = ov(4)
-  y = ov(5)
-  desk_panel(x, y, 252, MI_N * 32 + 16, 245)
-  ux_hit(UX_BLOCK, x, y, 252, MI_N * 32 + 16)
-  for i 0 MI_N
-    iy = y + 8 + i * 32
-    col = th_ink()
-    if menu_can(id, i) == 0
-      col = th_muted()
-    else
-      if i == ov(2)
-        rrect(x + 6, iy, 240, 32, pk(8, th_ink(), 30))
-      end
-      ux_hit(UX_MI + i, x + 6, iy, 240, 32)
-    end
-    r = t_body(x + 30, iy + 6, menu_word(i), col)
-    on = 0
-    if i == 5
-      on = wm_ontop(id)
-    end
-    if i == 6
-      on = wm_every(id)
-    end
-    if on != 0
-      rrect(x + 14, iy + 12, 8, 8, pk(4, th_acc(), 256))
-    end
-  end
-endfn
-fn menu_key c:i64
-  if c == 27
-    ov_close()
-    ret
-  end
-  s = ov(2)
-  id = ov(1)
-  d = 0
-  if c == 202
-    d = MI_N - 1
-  end
-  if c == 203
-    d = 1
-  end
-  if d != 0
-    if s < 0
-      s = MI_N - 1
-      if d == 1
-        s = MI_N - 1
-      end
-    end
-    loop
-      s = (s + d) % MI_N
-      if menu_can(id, s) != 0
-        break
-      end
-    end
-    ov_set(2, s)
-    ret
-  end
-  if s >= 0
-    if c == 13
-      menu_run(s)
-      ret
-    end
-    if c == 10
-      menu_run(s)
-    end
-  end
-endfn
-
 ; ---------------------------------------------------------------- moving and sizing with the arrows
 static KBS 32
 fn kb_begin id:i64 kind:i64
@@ -1079,9 +907,6 @@ fn ov_draw
   if o == OV_PEEK
     pv_draw()
   end
-  if o == OV_MENU
-    menu_draw()
-  end
   bar_draw()
 endfn
 ; a click on something of the overlay; k = the control. 1 when it was used
@@ -1097,10 +922,13 @@ fn ov_click k:i64 -> i64
   if o == OV_MENU
     a = id - UX_MI
     if a >= 0
-      if a < MI_N
+      if a < cm_n()
         menu_run(a)
         ret 1
       end
+    end
+    if id == UX_BLOCK
+      ret 1
     end
     ov_close()
     ret 0

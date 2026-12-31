@@ -115,8 +115,11 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  apps_hit(win, hit_at(win, x, y), x, y)
+endfn
+; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
+fn apps_hit win:i64 hit:i64 x:i64 y:i64
   a = wget(win, W_APP)
-  hit = hit_at(win, x, y)
   cw_set(win)
   if ua_click(win, hit, x, y) != 0
     ret
@@ -163,6 +166,73 @@ fn apps_click win:i64 x:i64 y:i64
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
+endfn
+
+; the right button at x, y in window win, or the menu key (x is -1): its app lists what can be done there. An app without a list of its
+; own gets the menu of its window
+fn apps_right win:i64 x:i64 y:i64
+  a = wget(win, W_APP)
+  hit = 0 - 1
+  if x >= 0
+    hit = hit_at(win, x, y)
+    if hit >= UX_OFF
+      hit = 0
+    end
+  end
+  cw_set(win)
+  if ua_right(win, hit) != 0
+    ret
+  end
+  if a == A_FILES
+    files_right(win, hit)
+    ret
+  end
+  if a == A_NOTE
+    nt_right(win, hit)
+    ret
+  end
+  if a == A_EDIT
+    edit_right(win, hit)
+    ret
+  end
+  if a == A_TERM
+    term_right(win, hit)
+    ret
+  end
+  if a == A_CALC
+    calc_right(win, hit)
+    ret
+  end
+  if a == A_CAL
+    cal_right(win, hit)
+    ret
+  end
+  if a == A_TASK
+    task_right(win, hit)
+    ret
+  end
+  if a == A_IMG
+    view_right(win, hit)
+    ret
+  end
+  if a == A_SET
+    ctx_field(win, as_get(win, SS_FIELD))
+    ret
+  end
+  if a == A_HIVE
+    ctx_line(win)
+    ret
+  end
+  if a == A_RES
+    ctx_line(win)
+    ret
+  end
+  if a == A_DEV
+    ctx_field(win, as_get(win, DEV_SEL))
+    ret
+  end
+  ctx_new()
+  ctx_show(win)
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64

@@ -1073,6 +1073,10 @@ fn shell_draw fb:buf
   end
   if eq st ST_DESK
     call draw_menu fb
+    om = call ov 0
+    if eq om OV_MENU
+      call menu_draw
+    end
   end
   call ux_draw fb
   call apps_post fb

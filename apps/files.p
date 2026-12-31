@@ -1365,3 +1365,77 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, mx + 160, st, as_get(win, F_MSG) - 1, th_acc_text())
   end
 endfn
+
+; the right button (apps/sdk.p, ctx_show): on a file or folder, on a place, or where nothing is
+fn files_right win:i64 hit:i64
+  ctx_new()
+  if as_get(win, F_MODE) != 0
+    ctx_line(win)
+    ret
+  end
+  if hit == 30
+    as_set(win, F_QFOC, 1)
+    ctx_line(win)
+    ret
+  end
+  as_set(win, F_QFOC, 0)
+  n = files_list(win)
+  row = 0
+  if hit < 0
+    row = 1
+  end
+  if hit >= 100
+    if hit < 300
+      as_set(win, F_SEL, as_get(win, F_TOP) + hit - 100)
+      row = 1
+    end
+  end
+  sel = as_get(win, F_SEL)
+  if sel >= n
+    row = 0
+  end
+  wr = ctx_if(files_writable(as_get(win, F_DIR)), T_W_FIXED)
+  paste = ctx_if(files_can_paste(), T_W_NOPASTE)
+  if hit >= 10
+    if hit <= 17
+      ctx_hit(AT_CX_OPEN, 1, hit, 0)
+      if hit == 16
+        ctx_sep()
+        ctx_hit(AT_CX_EMPTY, 31, 21, 0)
+      end
+      ctx_show(win)
+      ret
+    end
+  end
+  if row != 0
+    ino = files_ino(win, sel)
+    own = ctx_if(files_writable(ino), T_W_FIXED)
+    ctx_put(AT_CX_OPEN, 1, CT_KEY << 32 | 13, 0)
+    ctx_sep()
+    if files_in_bin(ino) != 0
+      ctx_hit(AT_CX_BACK, 56, 20, 0)
+      ctx_hit(AT_CX_DEL, 31, 8, 0)
+      ctx_show(win)
+      ret
+    end
+    ctx_ctrl(AT_CX_CUT, 78, 120, own)
+    ctx_ctrl(AT_CX_COPY, 57, 99, 0)
+    ctx_hit(AT_CX_PASTE, 75, 7, paste)
+    ctx_sep()
+    ctx_hit(AT_CX_REN, 28, 5, own)
+    ctx_hit(AT_CX_DEL, 31, 8, own)
+    ctx_show(win)
+    ret
+  end
+  ctx_hit(AT_CX_NEWF, 1, 3, wr)
+  ctx_hit(AT_CX_NEWFI, 5, 4, wr)
+  ctx_sep()
+  ctx_hit(AT_CX_PASTE, 75, 7, paste)
+  ctx_hit(AT_CX_UNDO, 56, 9, ctx_if(files_can_undo(), T_W_NOUNDO))
+  ctx_sep()
+  ctx_hit(AT_CX_BYNAME, 80, 40, 0)
+  ctx_hit(AT_CX_BYSIZE, 80, 41, 0)
+  ctx_sep()
+  ctx_hit(AT_CX_NEWTAB, 22, 31, 0)
+  ctx_show(win)
+endfn

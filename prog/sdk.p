@@ -505,3 +505,10 @@ endfn
 fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   ret d_fop_delete(kind, ino)
 endfn
+
+; the menu of the right button is shown by the desktop: hand over the list
+fn ctx_show win:i64
+  b = static CTB
+  s = slice b 0 392
+  d_ctx(s)
+endfn

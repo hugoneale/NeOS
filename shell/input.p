@@ -2,7 +2,7 @@
 ; event kinds: 1 move(x,y)  2 button down(x,y)  3 button up(x,y)  4 key(code, mods)
 ; mods: 1 super, 2 alt, 4 ctrl, 8 shift. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
 ;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 253 Super let go after Super+comma,
-;       254 Alt let go after Alt+Tab. Events 5 and 6 are the right button down and up.
+;       254 Alt let go after Alt+Tab. 209 the menu key or Shift+F10. Events 5 and 6 are the right button down and up.
 const K_SUPER 255
 
 ; a quick 64-bit mix of the typed password: how accounts were stored before Argon2id
@@ -704,6 +704,11 @@ fn shell_key c:i64 mods:i64
         end
       end
     end
+    ; the menu key, or Shift+F10: what the right button does, for the window in front
+    if eq c 209
+      call ctx_bykey
+      ret
+    end
     used = call ov_key c mods
     if ne used 0
       ret
@@ -1091,7 +1096,7 @@ fn double_click id:i64 -> i64
   ret 0
 endfn
 
-; the right button: the menu of the window whose title bar is under the pointer, or of a card in Task View
+; the right button: a menu for whatever is under the pointer (shell/ctx.p)
 fn shell_right x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
@@ -1099,37 +1104,7 @@ fn shell_right x:i64 y:i64
   if ne st ST_DESK
     ret
   end
-  s = call gget G_START
-  om = call gget G_MENU
-  s = or s om
-  if ne s 0
-    ret
-  end
-  o = call ov 0
-  if eq o OV_TASK
-    k = call ux_key x y
-    t = sub k UX_TV
-    if ult t 16
-      call menu_open t x y
-    end
-    ret
-  end
-  call ov_close
-  if lt y TOPH
-    ret
-  end
-  h = call wm_hit x y
-  id = shr h 8
-  reg = and h 255
-  if eq id 0
-    ret
-  end
-  call wm_raise id
-  wy = call wget id W_Y
-  dy = sub y wy
-  if lt dy TITLEH
-    call menu_open id x y
-  end
+  call ctx_right x y
 endfn
 
 fn settings_open sec:i64

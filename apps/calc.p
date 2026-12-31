@@ -473,3 +473,11 @@ fn calc_k x:i64 y:i64 w:i64 h:i64 code:i64 kind:i64
   kind_set(kind)
   key_btn(code, x, y, (w << 16) | h, s)
 endfn
+
+; the right button (apps/sdk.p, ctx_show): what was copied is typed in, digit by digit
+fn calc_right win:i64 hit:i64
+  ctx_new()
+  ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_put(AT_CX_CLEAR, 81, CT_KEY << 32 | 27, 0)
+  ctx_show(win)
+endfn

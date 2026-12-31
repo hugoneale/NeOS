@@ -501,3 +501,16 @@ fn img_seed pic:i64
   img_make(pic, AT_IMG_BARS, 2)
   img_make(pic, AT_IMG_PHOTO, 3)
 endfn
+
+; the right button (apps/sdk.p, ctx_show)
+fn view_right win:i64 hit:i64
+  no = ctx_if(as_get(win, I_INO), T_W_NOIMG)
+  ctx_new()
+  ctx_hit(AT_CX_IN, 0, 4, no)
+  ctx_hit(AT_CX_OUT, 0, 3, no)
+  ctx_hit(AT_CX_FIT, 59, 5, no)
+  ctx_sep()
+  ctx_hit(AT_CX_PREV, 0, 1, no)
+  ctx_hit(AT_CX_NEXT, 53, 2, no)
+  ctx_show(win)
+endfn

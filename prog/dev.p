@@ -29,3 +29,8 @@ endfn
 ; the Hive's conversations are not this program's
 fn chat_send win:i64
 endfn
+
+; a message to a device can be pasted into
+fn app_right win:i64 hit:i64
+  ctx_field(win, as_get(win, DEV_SEL))
+endfn

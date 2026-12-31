@@ -1132,6 +1132,75 @@ fn clip_set s:buf
   c.u64[0] = n
 endfn
 
+; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)
+; An app is asked for one with <app>_right(win, hit): hit is the control under the pointer, -1 when the menu key was pressed. It chooses what
+; is there, lists its entries and calls ctx_show(win). An empty list shows the window's own menu.
+; An entry: words (AT_CX_...), a line icon or 0, its deed, and 0 or the string (T_W_...) that says why it cannot be used now
+const CTX_MAX 16
+const CT_T 65536     ; with the words: they are the shell's (T_...)
+const CT_KEY 1       ; the deeds an app may list: a key with its modifiers << 8, a control of its own, what was copied typed in
+const CT_HIT 2
+const CT_PASTE 3
+static CTB 512       ; how many; for each: words | icon << 20 | a line before it << 40, kind << 32 | what, why not
+fn ctx_new
+  b = static CTB
+  b.u64[0] = 0
+  b.u64[63] = 0
+endfn
+fn ctx_put k:i64 g:i64 deed:i64 why:i64
+  b = static CTB
+  n = b.u64[0]
+  if n >= CTX_MAX
+    ret
+  end
+  b.u64[1 + n * 3] = k | g << 20 | b.u64[63] << 40
+  b.u64[2 + n * 3] = deed
+  b.u64[3 + n * 3] = why
+  b.u64[0] = n + 1
+  b.u64[63] = 0
+endfn
+; a thin line before the next entry
+fn ctx_sep
+  b = static CTB
+  b.u64[63] = 1
+endfn
+; Ctrl and a letter of the app's own keys (4 is Ctrl)
+fn ctx_ctrl k:i64 g:i64 c:i64 why:i64
+  ctx_put(k, g, CT_KEY << 32 | 1024 | c, why)
+endfn
+fn ctx_hit k:i64 g:i64 h:i64 why:i64
+  ctx_put(k, g, CT_HIT << 32 | h, why)
+endfn
+; why nothing can be pasted, or 0
+fn ctx_noclip -> i64
+  if clip_len() == 0
+    ret T_W_NOCLIP
+  end
+  ret 0
+endfn
+; 0 when yes is not 0, else the reason
+fn ctx_if yes:i64 why:i64 -> i64
+  if yes != 0
+    ret 0
+  end
+  ret why
+endfn
+; a line of text to type in, as in a search field
+fn ctx_line win:i64
+  ctx_new()
+  ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_show(win)
+endfn
+; the same where a line only sometimes takes the keys: on says whether it does now. If not, the list is empty and the window's menu shows
+fn ctx_field win:i64 on:i64
+  if on != 0
+    ctx_line(win)
+    ret
+  end
+  ctx_new()
+  ctx_show(win)
+endfn
+
 ; how much of the accent a selected row in the dark lets through, of 256
 fn row_a -> i64
   ret 72

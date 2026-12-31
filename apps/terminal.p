@@ -2926,3 +2926,12 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   hit(1, bx, by, bw, bh)
   cur_area(bx, by, bw, bh, CU_TEXT)
 endfn
+
+; the right button (apps/sdk.p, ctx_show)
+fn term_right win:i64 hit:i64
+  ctx_new()
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_sep()
+  ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
+  ctx_show(win)
+endfn

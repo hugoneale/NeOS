@@ -1262,3 +1262,49 @@ CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agent
 CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
+CX_OPEN|Open
+CX_GOTO|Go to its window
+CX_TASKV|Show all windows
+CX_SHOWD|Show the desktop
+CX_NEWDESK|New desktop
+CX_LOOK|Change the look
+CX_SCREEN|Screen settings
+CX_ALLSET|Settings
+CX_NETSET|Network settings
+CX_SNDSET|Sound settings
+CX_ACCSET|Account settings
+CX_TIMESET|Time settings
+CX_MUTE|Mute
+CX_UNMUTE|Turn the sound on
+CX_CLEARM|Clear messages
+CX_UNDO|Undo
+CX_CUT|Cut
+CX_COPY|Copy
+CX_PASTE|Paste
+CX_ALL|Select all
+CX_FIND|Find
+CX_SAVE|Save
+CX_REN|Rename
+CX_DEL|Delete
+CX_NEWF|New folder
+CX_NEWFI|New file
+CX_NEWTAB|New tab
+CX_BACK|Put back
+CX_EMPTY|Empty the Recycle bin
+CX_BYNAME|Sort by name
+CX_BYSIZE|Sort by size
+CX_NEWNOTE|New note
+CX_DELNOTE|Delete this note
+CX_CLEAR|Clear
+CX_CLEARS|Clear the screen
+CX_TODAY|Go to today
+CX_PREVM|Month before
+CX_NEXTM|Next month
+CX_DELEV|Delete this entry
+CX_END|End this app
+CX_PREV|Picture before
+CX_NEXT|Next picture
+CX_IN|Larger
+CX_OUT|Smaller
+CX_FIT|Fit the window
+CX_CTRL|Ctrl+

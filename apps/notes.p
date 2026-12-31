@@ -647,3 +647,20 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, tx + 6, py + 14, AT_NOTE_HINT, mut)
   end
 endfn
+
+; the right button (apps/sdk.p, ctx_show): on a note in the list, which it opens, or on the paper
+fn nt_right win:i64 hit:i64
+  if hit >= 10
+    if hit < 100
+      nt_click(win, hit, 0)
+    end
+  end
+  no = ctx_if(as_get(win, N_LEN), T_W_NONOTE)
+  ctx_new()
+  ctx_ctrl(AT_CX_COPY, 57, 99, no)
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_sep()
+  ctx_hit(AT_CX_NEWNOTE, 28, 1, 0)
+  ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))
+  ctx_show(win)
+endfn

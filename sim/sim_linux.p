@@ -495,7 +495,9 @@ fn main -> i64 !os
     end
     if eq op 88
       ; X x y: the right button goes down
-      call shell_event 5 a bb
+      if gt bb 0
+        call shell_event 5 a bb
+      end
     end
     if eq op 84
       call sim_clock
@@ -513,36 +515,38 @@ fn main -> i64 !os
       end
     end
     if eq op 88
-      ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
-      xo = static XOUT
-      xn = call afs_size a
-      st8 xo 0 88
-      st8 xo 1 32
-      xp = call uw_utoa xo 2 a
-      st8 xo xp 32
-      xp = add xp 1
-      xp = call uw_utoa xo xp xn
-      st8 xo xp 10
-      xp = add xp 1
-      xr = slice xo xp 16000
-      xg = call afs_read a 0 xr 16000
-      xp = add xp xg
-      st8 xo xp 10
-      xp = add xp 1
-      st8 xo xp 88
-      xp = add xp 1
-      st8 xo xp 32
-      xp = add xp 1
-      st8 xo xp 101
-      xp = add xp 1
-      st8 xo xp 110
-      xp = add xp 1
-      st8 xo xp 100
-      xp = add xp 1
-      st8 xo xp 10
-      xp = add xp 1
-      xs = slice xo 0 xp
-      xw = syscall 1 2 xs
+      if eq bb 0
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        xo = static XOUT
+        xn = call afs_size a
+        st8 xo 0 88
+        st8 xo 1 32
+        xp = call uw_utoa xo 2 a
+        st8 xo xp 32
+        xp = add xp 1
+        xp = call uw_utoa xo xp xn
+        st8 xo xp 10
+        xp = add xp 1
+        xr = slice xo xp 16000
+        xg = call afs_read a 0 xr 16000
+        xp = add xp xg
+        st8 xo xp 10
+        xp = add xp 1
+        st8 xo xp 88
+        xp = add xp 1
+        st8 xo xp 32
+        xp = add xp 1
+        st8 xo xp 101
+        xp = add xp 1
+        st8 xo xp 110
+        xp = add xp 1
+        st8 xo xp 100
+        xp = add xp 1
+        st8 xo xp 10
+        xp = add xp 1
+        xs = slice xo 0 xp
+        xw = syscall 1 2 xs
+      end
     end
     if eq op 82
       ; R: render a frame without writing it (apps register their click regions while they draw)

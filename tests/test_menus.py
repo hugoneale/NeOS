@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""The menu of the right button (shell/ctx.p), in the simulator: every place answers with a menu, an entry does what it says, a dimmed
+one does nothing and leaves the menu open, and the keys work it. Run: tests/test_menus.py (builds the simulator)"""
+import os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.path.insert(0, 'tools')
+import shot
+from shotlib import Sc
+if subprocess.run(['sh', 'tools/build_sim.sh'], capture_output=True).returncode:
+    sys.exit('the simulator did not build')
+DATA = open('build/assets.bin', 'rb').read()
+HEAD = shot.login() + ['P 17 3', 'R']                   # signed in, still wallpaper
+MI, OFF, MENU = 560, 1024, 6                            # UX_MI (shell/switch.p), UX_OFF (shell/ux.p), OV_MENU (shell/snap.p)
+fails = []
+
+def sim(lines):
+    p = subprocess.run(['build/neos-sim'], input=DATA + ('\n'.join(HEAD + lines) + '\n').encode(), capture_output=True, timeout=120)
+    return p.returncode, p.stderr.decode(errors='replace').split('\n')
+def app(name): return Sc().app(name).t(10).c
+def typed(name, text): return Sc().app(name).t(10).typ(text, 1).c
+def right(x, y): return ['R', f'M {x} {y}', 'T', 'R', f'X {x} {y}', 'T', 'R', 'T', 'R']
+def key(c, m=0): return ['R', f'K {c} {m}', 'T', 'R', 'T', 'R']
+def E(what, ident, value): return [f'E {what} {ident} {value}']
+def cell(win, k, v): return E(11, win * 128 + k, v)
+def shows(v): return E(21, 0, MENU if v else 0)
+
+def entries(state):
+    """the menu as it stands after state: for each entry its middle and whether it can be used, from the top"""
+    rc, out = sim(state + ['R', 'L'])
+    rows = [tuple(map(int, l.split())) for l in out if len(l) == 25 and l.replace(' ', '').isdigit()]
+    tops = [i for i, r in enumerate(rows) if r[3] == 252]                  # the menu's own ground (CM_W); its entries come after it
+    if rc or not tops: return []
+    return sorted((y + h // 2, x + w // 2, k & 4095 < OFF or k & 4095 >= 2048) for k, x, y, w, h in rows[tops[-1] + 1:] if w == 240 and h == 32)
+
+def case(name, state, count, pick=None, after=()):
+    """state ends with a menu open that has count entries; pick (from 0) is pressed, then after must hold"""
+    why = ''
+    es = entries(state)
+    if len(es) != count: why = f'{len(es)} entries, not {count}'
+    elif pick is not None or after:
+        steps = shows(1)
+        if pick is not None:
+            y, x, live = es[pick]
+            steps += [f'M {x} {y}', 'T', 'R', f'D {x} {y}', 'T', 'R', f'U {x} {y}'] + ['T', 'R'] * 12 + shows(0 if live else 1)
+        rc, out = sim(state + steps + list(after))
+        if rc: why = 'exit %d: %s' % (rc, ' '.join(repr((HEAD + state + steps + list(after))[int(l[1:]) - 1]) for l in out if l[:1] == 'F' and l[1:].strip().isdigit()))
+    return name, why
+
+F, ROW, BLANK = app('files'), (500, 410), (700, 600)         # Files is window 2; its third row, and the empty part of its list
+COPIED = F + right(*ROW) + key(27) + key(99, 4)
+DESK = right(1500, 700)
+CASES = [
+    # the desktop, the bars and what is in them
+    ('desktop: Files', DESK, 7, 0, E(6, 2, 1)),
+    ('desktop: a new desktop', DESK, 7, 4, E(22, 1, 5)),
+    ('desktop: Settings', DESK, 7, 5, E(6, 2, 1)),
+    ('a bar where it is empty: show the desktop', F + right(620, 34), 4, 1, E(7, 2, 1)),
+    ('dock: open an app that is closed', right(129, 1040), 1, 0, E(6, 2, 1)),
+    ('dock: minimise an open app', F + right(129, 1040), 3, 1, E(6, 2, 1) + E(7, 2, 1)),
+    ('dock: close an open app', F + right(129, 1040), 3, 2, E(6, 2, 0)),
+    ('volume: Mute is dimmed without a sound device', right(1739, 34), 3, 0, E(13, 27, 0)),
+    ('volume: the mixer', right(1739, 34), 3, 1, E(6, 2, 1)),
+    ('power: lock', right(1868, 34), 4, 0, E(9, 0, 1)),
+    ('clock: the calendar', right(1762, 1042), 2, 0, E(6, 2, 1)),
+    ('NeOS button: a new Terminal', right(60, 34), 8, 2, E(6, 2, 1)),
+    # windows
+    ('title bar: maximise', app('note') + right(300, 126), 8, 4, E(1, 2, 1)),
+    ('title bar: Restore is dimmed', app('note') + right(300, 126), 8, 0, E(1, 2, 0)),
+    ('title bar: close', app('note') + right(300, 126), 8, 7, E(6, 2, 0)),
+    # Files
+    ('Files, a row: the one pointed at is chosen', F + right(*ROW), 6, None, cell(2, 1, 2)),
+    ('Files, a row: Rename asks for the name', F + right(*ROW), 6, 4, cell(2, 4, 3)),
+    ('Files, empty space: New folder asks for the name', F + right(*BLANK), 7, 0, cell(2, 4, 1)),
+    ('Files, empty space: Paste is dimmed with nothing copied', F + right(*BLANK), 7, 2, ()),
+    ('Files, empty space: Paste after Copy', COPIED + right(*BLANK), 7, 2, ()),
+    ('Files, empty space: Sort by size', F + right(*BLANK), 7, 5, cell(2, 13, 2)),
+    # text
+    ('Editor: Select all', typed('edit', 'hello') + right(400, 400), 7, 4, cell(2, 13, 1) + cell(2, 1, 5)),
+    ('Editor: Undo', typed('edit', 'hello') + right(400, 400), 7, 0, cell(2, 2, 0)),
+    ('Editor: Copy what is selected, then Paste', typed('edit', 'hello') + key(97, 4) + key(99, 4) + key(201) + right(400, 400), 7, 3, cell(2, 2, 10)),
+    ('Notes', typed('note', 'hello') + right(700, 400), 4, None, ()),
+    ('Calculator: Paste types the number', typed('edit', '42') + key(97, 4) + key(99, 4) + app('calc') + right(300, 300), 2, 0, cell(3, 1, 420000)),
+    ('Calculator: Clear', typed('calc', '12') + right(300, 300), 2, 1, cell(2, 1, 0)),
+    ('Terminal', app('term') + right(500, 400), 2, None, ()),
+    ('Calendar', app('calen') + right(500, 500), 4, None, ()),
+    ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 8, None, ()),
+    ('an app without a menu of its own: its window\'s', app('mixer') + right(400, 400), 8, 7, E(6, 2, 0)),
+    # keys
+    ('Escape closes it', DESK, 7, None, key(27) + shows(0)),
+    ('a press beside it closes it', DESK, 7, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
+    ('Down and Enter choose', DESK, 7, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
+    ('Up starts at the end', DESK, 7, None, key(202) + E(21, 2, 6)),
+    ('the menu key', F + key(209), 6, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
+    ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(209), 7, None, ()),
+]
+if __name__ == '__main__':
+    with ThreadPoolExecutor(4) as ex:
+        for name, why in ex.map(lambda c: case(*c), CASES):
+            print(('FAIL ' if why else 'PASS ') + name + ('  ' + why if why else ''), flush=True)
+            fails += [name] if why else []
+    print('%d of %d passed' % (len(CASES) - len(fails), len(CASES)))
+    sys.exit(bool(fails))

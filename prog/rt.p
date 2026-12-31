@@ -17,6 +17,12 @@ endfn
 fn app_show win:i64 a:i64
 endfn
 
+; the right button on control hit (-1: the menu key). Without a list of its own the window's menu shows
+fn app_right win:i64 hit:i64
+  call ctx_new
+  call ctx_show win
+endfn
+
 ; 1 when the window may close; 0 when the program keeps it open and says why in its window
 fn app_may_close win:i64 -> i64
   ret 1
@@ -71,6 +77,9 @@ fn main -> i64 !os
       end
       if eq k 9
         call app_show win a
+      end
+      if eq k 10
+        call app_right win a
       end
       if eq k 8
         m = call app_may_close win

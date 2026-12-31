@@ -888,3 +888,15 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   a1 = dk(F_SMALL, cx, fy, AT_CI_ASKED, mut)
   dnum(F_SMALL, cx + a1 + 6, fy, agc_routed(1), ink)
 endfn
+
+; the right button (apps/sdk.p, ctx_show): on an app in the list, which it chooses
+fn task_right win:i64 hit:i64
+  ctx_new()
+  if hit >= 100
+    if hit < 200
+      as_set(win, K_SEL, hit - 100)
+      ctx_hit(AT_CX_END, 54, 3, 0)
+    end
+  end
+  ctx_show(win)
+endfn

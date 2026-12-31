@@ -265,6 +265,14 @@ FL_OFF|Shutting down
 FL_RE|Restarting
 FL_BYE|See you soon
 W_REDUCE|Reduce motion is on: the colours stay still.
+W_ALREADY|The window is like this already.
+W_RESTFIRST|Restore the window first.
+W_ISPANEL|A panel keeps its size.
+W_NOMSG|There are no messages.
+W_NOCLIP|Copy something first.
+W_NOSEL|Choose something first.
+W_FIXED|This belongs to NeOS and stays as it is.
+W_NOUNDO|There is nothing to undo.
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)
