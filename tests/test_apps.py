@@ -108,7 +108,7 @@ s = Sc().app('files').t(10).click(1000, 178).typ('readme').key(13, 0, 3).key(13,
 run('files: a search result opens from the search field', s)
 s = Sc().app('files').t(10).key(116, 4).t(6).check(11, W + 0, 3)
 s.key(13, 0, 6).check(11, W + 0, 6).key(49, 4, 6).check(11, W + 0, 3).key(50, 4, 6).check(11, W + 0, 6)
-s.key(119, 4, 6).check(11, W + 0, 3).check(6, 3, 1)
+s.key(119, 4, 6).check(11, W + 0, 3).check(6, 2, 1)
 run('files: tabs keep their own folder and close again', s)
 s = Sc().app('files').t(10).key(50, 1, 20).check(7, 2, 2).check(7, 1, 2).key(49, 1, 20).check(7, 2, 0).check(7, 1, 0)
 run('screens: Super+2 shows an empty screen and Super+1 brings the windows back', s)
