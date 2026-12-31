@@ -247,7 +247,8 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
   Settings and Task Manager. A window's title shows the filled icon without a tile (`icon`).
 - **3D pictures.** Where a glyph has one, its picture is a Blender render in the same purpose pastels (`tools/icons3d`,
   `assets/src/icons3d`, `tile3d` and `icon3d` in `apps/sdk.p`). From 30 px up it sits at nine tenths of a pale frost tile (#FFF8F7,
-  edge #E6D3D6, a small rose shadow); under 30 px, and in lists, it stands alone. A glyph without a picture keeps the flat icon.
+  edge #E6D3D6, a small rose shadow); in a title bar and on a file's row (24 px and up) it stands alone. A list of places or pages, as at the left
+  of Files and Settings, has line icons in the purpose ink instead: at 22 px the pastel pictures measured 1.9 to 2.7:1 on the sheet. A glyph without a picture keeps the flat icon.
 - **Icons that move.** Every 3D picture reacts to the pointer with two frames (the folder opens, the gear turns a notch, the
   others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
   frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.

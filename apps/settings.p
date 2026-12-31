@@ -1,4 +1,4 @@
-; apps/settings.p: Settings. Nine pages in a sidebar: System, Personalisation, Network, Privacy and security, Apps,
+; apps/settings.p: Settings. Nine pages in a sidebar: System, Personalise, Network, Privacy and security, Apps,
 ; Accessibility, Time and language, Accounts, About and updates. Values live in the SETS table (apps/sdk.p), so the shell
 ; and the other apps read them: brightness and night light tint the whole frame (apps_post), theme and accent restyle
 ; the apps, reduce motion speeds the motion clock, the clock format changes the top bar, auto-lock locks the session,
@@ -601,12 +601,13 @@ fn set_glyph i:i64 -> i64
   end
   ret g
 endfn
-; the same pages as filled or coloured icons, for the list at the left
+; the same pages for the list at the left: line icons in their purpose colours, since a 3D picture fades at this size (DESIGN.md, 7)
 fn set_icon i:i64 x:i64 y:i64
   g = set_glyph(i)
   p = PU_BLUE
   if i == 0
-    g = 72
+    g = 27
+    p = PU_SLATE
   end
   if i == 1
     g = 47
@@ -626,7 +627,7 @@ fn set_icon i:i64 x:i64 y:i64
   if i == 8
     p = PU_SLATE
   end
-  icon(g, x, y, 22, p)
+  ic(g, x, y + 1, 20, pu_ink(p))
 endfn
 ; a labelled line of its own (the mixer): label and description on the left, the control is drawn by the caller
 fn srow cx:i64 y:i64 k:i64 d:i64
