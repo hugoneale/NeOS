@@ -505,7 +505,7 @@ endfn
 ; how much of the title strip of a window that fills the screen has nothing to show and goes under the top bar. An app that keeps
 ; something of its own up there answers 0 here and stands below the bar whole
 fn win_strip id:i64 -> i64
-  ; the tabs stand in the title strip (shell/tabs.p)
+  ; its tabs stand there, with its buttons at their end (shell/tabrow.p)
   t = call ts_has id
   if ne t 0
     ret 0
