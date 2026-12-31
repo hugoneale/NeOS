@@ -555,16 +555,27 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   end
   fb = static FB
   r = s / 4
-  sty(r, 0x8c3c46, 26)
+  drop = 0x8c3c46
+  edge = 0xe6d3d6
+  face = 0xfff8f7
+  lit = 0xfffdfd
+  if ss_get(S_DARK) != 0
+    ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
+    drop = 0x000000
+    edge = lc_tint(0x5a464e)
+    face = lc_tint(0x382a31)
+    lit = lc_tint(0x44343c)
+  end
+  sty(r, drop, 26)
   flat(fb, x - 1, y + 1, s + 2, s + 2)
   flat(fb, x, y + 2, s, s)
-  sty(r, 0xe6d3d6, 256)
+  sty(r, edge, 256)
   flat(fb, x, y, s, s)
-  sty(r - 1, 0xfff8f7, 256)
+  sty(r - 1, face, 256)
   flat(fb, x + 1, y + 1, s - 2, s - 2)
-  sty(r - 1, 0xfffdfd, 256)
+  sty(r - 1, lit, 256)
   flat(fb, x + 1, y + 1, s - 2, s / 2)
-  sty(r - 1, 0xfff8f7, 256)
+  sty(r - 1, face, 256)
   flat(fb, x + 1, y + 3, s - 2, s - 4)
   if ov != 0
     px = i3d_px(i3d_k(s))
@@ -1121,10 +1132,19 @@ fn clip_set s:buf
   c.u64[0] = n
 endfn
 
-; a selected row: a quiet grey, dark enough to see without relying on colour
+; how much of the accent a selected row in the dark lets through, of 256
+fn row_a -> i64
+  ret 72
+endfn
+; a selected row: a quiet grey, dark enough to see without relying on colour. On dark glass a grey is hard to tell from the glass: there it
+; is the accent, let through
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
-    rrect(x, y, w, h, pk(8, th_ink(), 30))
+    if ss_get(S_DARK) != 0
+      rrect(x, y, w, h, pk(8, th_acc(), row_a()))
+    else
+      rrect(x, y, w, h, pk(8, th_ink(), 30))
+    end
     if ss_get(S_CONTRAST) != 0
       rrect(x, y + 6, 3, h - 12, pk(1, th_acc_text(), 256))
     end

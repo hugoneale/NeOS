@@ -604,8 +604,9 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   paper = 0xfff8e6
   rule = 0xf0e2c2
   if ss_get(S_DARK) != 0
-    paper = 0x2a241b
-    rule = 0x3b3426
+    ; the same warm paper by lamplight: a little amber in the glass, not an olive sheet
+    paper = mix(th_field(), 0xb98a4a, 18)
+    rule = mix(th_field(), 0xb98a4a, 52)
   end
   rrect(px - 1, py - 1, pw + 2, ph + 2, pk(9, th_edge(), 256))
   rrect(px, py, pw, ph, pk(8, paper, 256))

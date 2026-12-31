@@ -147,13 +147,24 @@ endfn
 
 ; setup and sign-in: shell/welcome.p
 
-; minimise and maximise are plain glyphs, close is a red disc (hit regions: wm_hit; the hover wash comes from ux.p)
-fn draw_winbtns fb:buf x:i64 y:i64 w:i64
+; minimise and maximise are plain glyphs, close is a disc, red in the window in front (on) and grey in the ones behind it
+; (hit regions: wm_hit; the hover wash comes from ux.p)
+fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   ink = call th_ink
   cx = add x w
   cx = sub cx 23
   cy = add y 22
-  call sty 0 0xb0596a 256
+  dc = 0xb0596a
+  if eq on 0
+    dc = call th_card
+    fade = 110
+    dark = call ss_get S_DARK
+    if ne dark 0
+      fade = 185
+    end
+    dc = call mix ink dc fade
+  end
+  call sty 0 dc 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
   for i 0 8
@@ -322,7 +333,7 @@ fn draw_window fb:buf id:i64
     hy = sub hy y
     if ult hx w
       if ult hy 100
-        call draw_winbtns fb x y w
+        call draw_winbtns fb x y w 1
         call pn_btns id x y w
       end
     end
@@ -334,7 +345,12 @@ fn draw_window fb:buf id:i64
     call icon gl tx tly 24 pu
     tx = add tx 30
     r = call t_btn tx ty k col
-    call draw_winbtns fb x y w
+    lead = call win_lead
+    fr = 0
+    if eq lead id
+      fr = 1
+    end
+    call draw_winbtns fb x y w fr
     call pn_btns id x y w
   end
   base = shl id 12

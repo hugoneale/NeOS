@@ -50,6 +50,9 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 - Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
 - A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
 - Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Bars, windows, menus and panels are one dark glass in the accent's hue, with pale writing and a thin gleam for an edge.
+  App tiles are a lighter pane of the same dark glass, not white: the picture shines, not the tile. What is selected is the accent let through
+  the glass (`row_a`), because a grey is lost there. Note paper is the glass with a little amber in it.
+- Only the window in front has a red close button; the ones behind it have a grey one, in light and dark.
 
 ### Objects with depth
 

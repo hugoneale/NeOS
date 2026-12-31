@@ -29,7 +29,7 @@ SCREENS = {
 }
 # the swatches in Personalise, then Dark
 SWATCH = {'lava clean': 10, 'marble gold': 12, 'soda fluid': 13}
-LIGHT_ONLY = ('marble gold', 'soda fluid')
+LIGHT_ONLY = ('marble gold',)
 THEMES = [(t, d) for t in SWATCH for d in ((0,) if t in LIGHT_ONLY else (0, 1))]
 
 def lum(rgb):
@@ -147,7 +147,7 @@ def parts(theme):
         if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((175, 1061, 193, 1067)), dtype=np.float64)))
     return theme, got, closed
 with ThreadPoolExecutor(os.cpu_count()) as pool:
-    for theme, got, closed in pool.map(parts, THEMES + [('soda fluid', 1)]):
+    for theme, got, closed in pool.map(parts, THEMES):
         low = {n: r for n, r in got.items() if r < 3}
         bad = bool(low) or closed > 0.2
         fails += bad

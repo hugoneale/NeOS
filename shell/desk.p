@@ -215,7 +215,7 @@ fn desk_topleft
   ; a full-screen window has no title bar of its own: its buttons are here
   if full == 1
     rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
-    draw_winbtns(fb, x, bary() + 5, 140)
+    draw_winbtns(fb, x, bary() + 5, 140, 1)
     ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)
     ux_hit(UX_WMAX, x + 56, bary() + 7, 42, 34)
     ux_hit(UX_WCLOSE, x + 100, bary() + 7, 40, 34)

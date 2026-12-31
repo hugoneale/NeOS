@@ -1311,7 +1311,11 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
         selflag = 1
       end
       if selflag != 0
-        rrect(lx, ry2, lw, 44, pk(0, th_ink(), 30))
+        if ss_get(S_DARK) != 0
+          rrect(lx, ry2, lw, 44, pk(0, th_acc(), row_a()))
+        else
+          rrect(lx, ry2, lw, 44, pk(0, th_ink(), 30))
+        end
       end
       kd = vfs_kind(ino)
       file_icon(mx + 6, ry2 + 10, kd - 1)
