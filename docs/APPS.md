@@ -34,7 +34,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
 | `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture; `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
-| `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. Two apps cannot take the same one (optional) |
+| `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. The desktop's own apps claim theirs in `prog/OPENS`. Two apps cannot claim the same one: the build stops and names both (optional) |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |

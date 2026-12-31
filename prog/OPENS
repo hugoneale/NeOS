@@ -1,0 +1,5 @@
+# Which of the desktop's own apps opens which files: the app (apps/sdk.p), then the ends of the names, small letters, without the dot.
+# An app in a folder says the same with `opens` in its app.txt. One ending has one app, or the build stops and names both.
+# What nobody claims opens in the Editor.
+A_IMG   png jpg jpeg bmp nim
+A_EDIT  txt md

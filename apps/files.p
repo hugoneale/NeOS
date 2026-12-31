@@ -237,7 +237,7 @@ fn file_kind ino:i64 -> i64
   ret 1
 endfn
 
-; the app that opens this file: an app in a folder that says so (`opens` in its app.txt), the Image Viewer, or the Editor
+; the app that claims files whose names end like this one (`opens` in an app's app.txt, prog/OPENS for the desktop's own), or the Editor
 fn file_app ino:i64 -> i64
   t = static FTMP
   n = vfs_name(ino, t)
@@ -271,9 +271,6 @@ fn file_app ino:i64 -> i64
     if a != 0
       ret a
     end
-  end
-  if file_kind(ino) == 2
-    ret A_IMG
   end
   ret A_EDIT
 endfn

@@ -19,11 +19,11 @@ def check(ok, what):
 
 N = 100
 MANY = os.path.join(ROOT, 'build', 'pkgtest')
-def make(d, name, i, prefix, body=None, strings=None):
+def make(d, name, i, prefix, body=None, strings=None, opens=''):
     p = os.path.join(d, name); os.makedirs(p)
     P = prefix.upper()
     open(os.path.join(p, 'app.txt'), 'w').write('id %d\nname Sample %s\nshort S %s\nsize 520 360\nicon %d %s\nprefix %s\nrights -\nfolder -\ntick 0\n'
-        % (i, name[-3:], name[-3:], 60 + i % 8, genapps.PURPOSE[i % 8], prefix))
+        % (i, name[-3:], name[-3:], 60 + i % 8, genapps.PURPOSE[i % 8], prefix) + opens)
     # cell 0: its own number when it opens, one more for each Enter
     open(os.path.join(p, name + '.p'), 'w').write(body or '''fn %(p)s_init win:i64
   as_set(win, 0, %(i)d)
@@ -57,6 +57,9 @@ refused('a prefix the desktop uses is refused', prefix='files')
 refused('a number below 32 is refused', i=7)
 refused('a function outside the app\'s prefix is refused', body='fn twob_init win:i64\nendfn\nfn twob_draw win:i64 x:i64 y:i64 w:i64 h:i64\nendfn\nfn twob_click win:i64 hit:i64 x:i64 y:i64\nendfn\nfn twob_key win:i64 c:i64 mods:i64\nendfn\nfn helper a:i64\nendfn\n')
 refused('an app without a draw handler is refused', body='fn twob_init win:i64\nendfn\nfn twob_click win:i64 hit:i64 x:i64 y:i64\nendfn\nfn twob_key win:i64 c:i64 mods:i64\nendfn\n')
+OPENER = ''.join('fn twob_%s\nendfn\n' % h for h in ('init win:i64', 'draw win:i64 x:i64 y:i64 w:i64 h:i64', 'click win:i64 hit:i64 x:i64 y:i64', 'key win:i64 c:i64 mods:i64', 'open win:i64 ino:i64'))
+refused('two apps for one kind of file are refused', opens='opens png\n', body=OPENER)
+refused('an app that opens files and has no open handler is refused', opens='opens zzz\n')
 refused('a string outside the app\'s prefix is refused', strings='HELLO|Hello\n')
 check(subprocess.run([sys.executable, 'tools/genapps.py', 'check']).returncode == 0, 'the apps in pkg/ pass the checks')
 
