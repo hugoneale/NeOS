@@ -107,6 +107,7 @@ case('search: Enter opens the app that is first', find('calc') + key(13) + ['E 6
 case('search: a switch changes where it stands, and the search stays open', find('dark') + key(13) + ['E 13 0 1', 'E 18 9 1'] + key(13) + ['E 13 0 0'])
 case('search: Down goes to the next one', find('dark') + key(DOWN) + key(13) + ['E 13 19 1', 'E 13 0 0'])
 case('search: a word from inside a file finds it, and Enter opens it', find('wallpaper'[:0] + 'welcome to') + ['E 6 2 0'] + key(13) + ['E 6 2 1', 'E 18 9 0'])
+case('search: after a file opened its words stay while the search fades, and the next search starts empty', find('welcome to') + key(13) + ['E 18 9 0', 'E 18 10 10'] + press([], 2) + ['E 18 9 1', 'E 18 10 0'])
 case('search: Tab hands the words to VEGA', find('hello') + key(9) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0', 'E 18 9 0'])
 case('search: the pointer on a row chooses it', find('dark') + ['M 700 330', 'T', 'R', 'E 18 55 1'])
 case('search: Show in Files opens the folder', press(find('lava'), 381) + ['E 6 2 1', 'E 18 9 0'])

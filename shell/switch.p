@@ -57,6 +57,12 @@ fn th_take id:i64
   mo_set(mo.win_h + id, oh)
   mo_set(mo.win_oy + id, oo)
   mo_set(mo.win_a + id, oa)
+  ; without the strip that lies under the top bar
+  if wget(id, W_MODE) == M_MAX
+    un = win_under(y)
+    y += un
+    h -= un
+  end
   tw = WPW
   th = h * WPW / w
   if th > WPH

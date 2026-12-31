@@ -151,14 +151,9 @@ fn desk_topleft
   ink = bar_ink()
   f = gget(G_FOCUS)
   k = T_NEOS
-  full = 0
+  full = wm_barwin()
   if f != 0
     k = app_tk(wget(f, W_APP))
-    if wget(f, W_MODE) == M_MAX
-      if wget(f, W_MIN) == 0
-        full = 1
-      end
-    end
   end
   W = gget(G_W)
   desk_bar(BARX, bary(), W - 2 * BARX, BARH)
@@ -206,7 +201,7 @@ fn desk_topleft
     x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
-  if full == 1
+  if full != 0
     rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
     draw_winbtns(fb, x, bary() + 5, 140, 1)
     ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)

@@ -112,7 +112,6 @@ fn launch app:i64
     call wm_restore id
   end
   call gset G_START 0
-  call gset G_QLEN 0
   call ov_close
 endfn
 
@@ -1079,10 +1078,19 @@ fn shell_down x:i64 y:i64
   if ge y ty0
     ret
   end
-  if lt y TOPH
-    ret
-  end
   h = call wm_hit x y
+  if lt y TOPH
+    ; the free part of the top bar is the title bar of a window that fills the screen
+    if ne key 0
+      ret
+    end
+    f = call wm_barwin
+    if eq f 0
+      ret
+    end
+    h = shl f 8
+    h = or h H_TITLE
+  end
   id = shr h 8
   reg = and h 255
   ; the list of messages stands on the desktop, over whatever window is there (shell/notes.p)
