@@ -235,9 +235,18 @@ fn bar_spot id:i64 cx:i64 on:i64
 endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
-; stored: a line goes when its cause is gone
-const NOTE_N 8
+; stored: a line goes when its cause is gone. Kind 8 is a reminder, an alarm or a timer that is due while its app is closed
+; (shell/due.p): its words are shown on the desktop alone, never before somebody is signed in
+const NOTE_N 9
 fn note_kind k:i64 -> i64
+  if k == 8
+    if gget(G_STAGE) == ST_DESK
+      if due_count() != 0
+        ret 1
+      end
+    end
+    ret 0
+  end
   if k == 0
     if agx_pending() != 0
       ret 1
@@ -307,6 +316,9 @@ fn note_more k:i64 -> i64
   if k == 4
     ret 1
   end
+  if k == 8
+    ret 1
+  end
   if k == 7
     ret 1
   end
@@ -317,6 +329,10 @@ fn note_h k:i64 -> i64
 endfn
 fn note_open k:i64
   gset(G_MENU, 0)
+  if k == 8
+    due_open()
+    ret
+  end
   if k == 3
     ; where the drive's room is, and what takes it
     id = wm_find(A_DISK)
@@ -345,6 +361,7 @@ fn note_open k:i64
     pn_toggle(a)
   end
 endfn
+static DUE_T 96
 fn desk_notes
   if gget(G_MENU) != 9
     ret
@@ -385,14 +402,27 @@ fn desk_notes
       end
       ch = note_h(k)
       pn_card(x + 10, yy, 340, ch, hu)
-      t = AT_NT_0 + k
-      if k == 7
-        if sys_get(SYS_SNAPBACK) < 0
-          t = AT_NT_7N
+      if k == 8
+        ; the reminder's own words, then whose it is and how many more wait
+        db = static DUE_T
+        dn = due_first(db)
+        ds = slice db 0 dn
+        dtf(F_SMALL, x + 24, yy + 15, ds, fit(300, th_ink()))
+        da = dk(F_SMALL, x + 24, yy + 33, AT_DUE_R + due_first_kind() - 1, th_muted())
+        if due_count() > 1
+          da += dk(F_SMALL, x + 24 + da, yy + 33, AT_DUE_MORE, th_muted())
+          dnum(F_SMALL, x + 24 + da, yy + 33, due_count() - 1, th_muted())
         end
-        dk(F_SMALL, x + 24, yy + 33, AT_NT_7H, th_muted())
+      else
+        t = AT_NT_0 + k
+        if k == 7
+          if sys_get(SYS_SNAPBACK) < 0
+            t = AT_NT_7N
+          end
+          dk(F_SMALL, x + 24, yy + 33, AT_NT_7H, th_muted())
+        end
+        dk(F_SMALL, x + 24, yy + 15, t, th_ink())
       end
-      dk(F_SMALL, x + 24, yy + 15, t, th_ink())
       if k == 3
         t = AT_NT_3F
         if sys_get(SYS_SAVE) & 2 != 0

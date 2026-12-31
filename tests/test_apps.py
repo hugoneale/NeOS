@@ -229,6 +229,77 @@ s.key(255, 0, 20).t(10).shot().typ('raw', 1).t(20).shot()
 run('Start: the preview of a file that is no plain text', s)
 
 # one release, one number: whatever a screen or a file says about itself has to be the version in /etc
+# ---- Calculator: scientific, programmer and converter modes (Ctrl+1 to Ctrl+4 choose the mode) ----
+# The keys beside the keypad are clicked: twenty places, four to a row, from (575, 301) in a window opened at its first place.
+def calc_in(mode, keys):
+    s = Sc().app('calc').t(10).key(49 + mode, 4, 1)
+    for k in keys:
+        if isinstance(k, int): s.click(575 + k % 4 * 81 + 34, 301 + k // 4 * 70 + 31, 1)
+        else: s.key(ord(k), 0, 1)
+    s.c += ['R', 'T']
+    return s.check(11, 2 * 128 + 6, 0)
+CE = 2 * 128 + 1
+for name, keys, want in [('sin 30 = 0.5', ['3', '0', 4], 5000), ('cos 60 = 0.5', ['6', '0', 5], 5000), ('tan 45 = 1', ['4', '5', 6], 10000),
+                         ('2nd sin 0.5 = 30', ['.', '5', 0, 4], 300000), ('2nd tan 1 = 45', ['1', 0, 6], 450000), ('ln 2 = 0.6931', ['2', 8], 6931),
+                         ('log 1000 = 3', ['1', '0', '0', '0', 9], 30000), ('e^-1 = 0.3679', ['1', 'n', 10], 3679), ('sqrt 2 = 1.4142', ['2', 13], 14142),
+                         ('2^10 = 1024', ['2', '^', '1', '0', '='], 10240000), ('2^0.5 = 1.4142', ['2', 14, '.', '5', '='], 14142),
+                         ('5! = 120', ['5', 16], 1200000), ('2*(3+4) = 14', ['2', '*', '(', '3', '+', '4', ')', '='], 140000),
+                         ('10 mod 3 = 1', ['1', '0', 19, '3', '='], 10000), ('in radians, sin pi = 0', [1, 7, 4], 0)]:
+    run('calculator, scientific: ' + name, calc_in(1, keys).check(11, CE, want))
+run('calculator, scientific: the root of a negative number is an error, not a trap', Sc().app('calc').t(10).key(50, 4, 1).typ('4n').click(575 + 81 + 34, 301 + 210 + 31, 1).check(11, 2 * 128 + 6, 3))
+for name, keys, want in [('hex ff AND 3c = 3c', [0, 'f', 'f', 12, '3', 'c', '='], 0x3c), ('255 XOR 15 = 240', ['2', '5', '5', 14, '1', '5', '='], 240),
+                         ('1 << 10 = 1024', ['1', 16, '1', '0', '='], 1024), ('NOT 0 is all 64 bits', ['0', 15], 2 ** 64 - 1),
+                         ('binary 101 + 1 = 110', [3, '1', '0', '1', '+', '1', '='], 6), ('17 mod 5 = 2', ['1', '7', '%', '5', '='], 2)]:
+    run('calculator, programmer: ' + name, calc_in(2, keys).check(11, CE, want))
+# converter: cell 26 is the answer and cell 25 how many decimals it carries; the kinds are two to a row from (575, 301), 32 apart
+s = calc_in(3, '12.5').check(11, 2 * 128 + 25, 8).check(11, 2 * 128 + 26, 4101049868)
+run('calculator, converter: 12.5 metres is 41.01049868 feet', s)
+s = Sc().app('calc').t(10).key(52, 4, 1).click(585, 301 + 32 + 15, 1).typ('100').t(1)
+s.c += ['R', 'T']
+run('calculator, converter: 100 Celsius is 212 Fahrenheit', s.check(11, 2 * 128 + 26, 2120000))
+s = Sc().app('calc').t(10).key(52, 4, 1).click(585 + 160, 301 + 96 + 15, 1).click(575 + 292, 491, 1).click(575 + 292, 491, 1).typ('1').t(1)
+s.c += ['R', 'T']
+run('calculator, converter: 1 kilobyte is 1000 bytes', s.check(11, 2 * 128 + 9, 7).check(11, 2 * 128 + 10, 2).check(11, 2 * 128 + 26, 100000000000))
+
+# ---- Text Editor: replace, go to a line, wrap, documents past the old 16 KiB (window 2: cell 1 caret, 2 length, 4 mode, 16 wrap) ----
+E2 = 2 * 128
+T = 'a cat and a cat and a Cat'
+s = Sc().app('edit').t(10).typ(T, 1).key(104, 4, 2).check(11, E2 + 4, 4).typ('cat', 1).key(9, 0, 1).typ('horse', 1)
+s.click(873, 228, 2).check(11, E2 + 2, 31).key(27, 0, 1).key(122, 4, 2).check(11, E2 + 2, 25)
+run('editor: Ctrl+H, All replaces every match whatever its capitals; Ctrl+Z takes it back in one step', s)
+s = Sc().app('edit').t(10).typ(T, 1).key(104, 4, 2).typ('cat', 1).key(9, 0, 1).typ('horse', 1).key(13, 0, 1).check(11, E2 + 2, 25).check(11, E2 + 1, 5)
+run('editor: Enter in Replace selects the first match, then replaces it and selects the next', s.key(13, 0, 1).check(11, E2 + 2, 27).check(11, E2 + 1, 17))
+s = Sc().app('edit').t(10).typ('a', 1).key(13, 0, 1).typ('b', 1).key(13, 0, 1).typ('c', 1).key(103, 4, 1).check(11, E2 + 4, 5).typ('2', 1).key(13, 0, 1)
+run('editor: Ctrl+G goes to a line', s.check(11, E2 + 1, 2).check(11, E2 + 4, 0))
+# 81 letters fit a row of the window as it opens; 300 typed fold into rows that start at 0, 81, 162 and 243
+s = Sc().app('edit').t(10).typ('ab ' * 100, 0).key(208, 0, 2).check(11, E2 + 1, 0).click(580, 179, 2).check(11, E2 + 16, 1)
+s.key(97, 4, 1).key(208, 0, 2)
+s.c += ['R', 'T']
+run('editor: Wrap folds a long line; Home goes to the start of the row, not of the line', s.check(11, E2 + 1, 243))
+s = Sc().app('edit').t(10).typ('0123456789abcdef' * 8, 0)
+for i in range(8): s.key(97, 4, 1).key(99, 4, 1).key(118, 4, 1).key(118, 4, 1)
+run('editor: a document grows past 16 KiB', s.check(11, E2 + 2, 32768))
+
+# ---- Notes: lists to tick and folders (cell 0 the open note, 1 length, 2 caret, 11 folder) ----
+s = Sc().app('notes').t(10).typ('Shopping').key(13).key(108, 4, 1).typ('Milk').key(13).typ('Eggs').t(40).check(12, 23, 26)
+s.click(459, 273, 2).check(11, W + 2, 26).t(40).check(12, 23, 26)        # a click on the box ticks it: the caret stays where it was
+s.key(13).check(11, W + 1, 31).key(13).check(11, W + 1, 27)
+run('notes: Ctrl+L starts a list to tick, Enter goes on with it, Enter on an empty box ends it', s)
+s = Sc().app('notes').t(10).click(383, 233, 2).check(11, W + 12, 1).typ('Work').key(13, 0, 3).check(11, W + 11, 1).check(11, W, 0)
+s.typ('Plan').t(40).check(11, W, 24).check(12, 24, 4).click(185, 233, 3).check(11, W + 11, 0).check(11, W, 0)
+s.click(347, 233, 3).check(11, W, 24).click(787, 179, 3).check(11, W + 11, 0).check(11, W, 24)
+run('notes: + names a folder, a note starts inside it, the arrows step between folders, Move takes the note along', s)
+s = Sc().app('notes').t(10).typ('0123456789abcdef' * 8, 0)
+for i in range(6): s.key(99, 4, 1).key(118, 4, 2)
+run('notes: a note grows past the old 4,000 characters', s.t(40).check(11, W + 1, 8192).check(12, 23, 8192))
+
+# ---- Calendar: events that come round again, and Remind me (cell 4 how it comes round, 5 remind, 16.. where the day's events start) ----
+s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).typ('Gym').click(954, 632, 2).check(11, W + 4, 2).key(13).t(4).check(12, 22, 19 + 17)
+s.r().check(11, W + 16, 0).check(11, W + 17, 19).key(203).r().check(11, W, 20817).check(11, W + 16, 19)
+run('calendar: an event set to Week is there a week later too, and is written as 2026-12-23+w', s)
+s = Sc().app('calen').t(10).click(837, 671, 2).check(11, W + 5, 1).typ('09:30 Standup').key(13).t(4).check(12, 22, 25).check(12, 23, 46)
+run('calendar: with Remind me on, the event is written into Reminders.txt as well, with its time', s)
+
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
         for v in re.findall(r'(?:NeOS|neos|neosh|Terminal|Version|MANAGER|NeBoot|NeoBoot|NeSecure) v?(\d+\.\d+)', open(f).read())}

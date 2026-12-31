@@ -1,0 +1,21 @@
+STK_PATH|/home/neo/Documents/Sticky notes.txt
+STK_DIR|/home/neo/Documents
+STK_FILE|Sticky notes.txt
+STK_C0|yellow
+STK_C1|pink
+STK_C2|blue
+STK_C3|green
+STK_C4|purple
+STK_C5|grey
+STK_NEW|New note
+STK_DEL|Delete
+STK_COPY|Copy
+STK_NONE|No sticky notes yet. Press New note, or just start typing.
+STK_HINT|Type here
+STK_FULL|This note is full
+STK_MANY|The board is full: 24 notes
+STK_NOROOM|There is no room on the drive to keep the notes
+STK_GONE|Deleted. Ctrl+Z brings it back
+STK_BACK|The note is back
+STK_COPIED|Copied
+STK_PICK|Choose a note first
