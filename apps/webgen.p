@@ -97,6 +97,21 @@ const TG_VIDEO 0xc36a8b51a75fc34c
 const TG_AUDIO 0xed4dde8cf0d45559
 const TG_OBJECT 0x8dfeaf9950df0ffa
 const TG_PICTURE 0x394c70f620b483e9
+const TG_G 0xaf63da4c8601e926
+const TG_SWITCH 0xa5a87ac5b0b379b1
+const TG_SYMBOL 0xe81b0096bc73f511
+const TG_USE 0x4c52b0193dcce634
+const TG_PATH 0x03c52d0debd70676
+const TG_RECT 0x4cec6f1fbfe27147
+const TG_CIRCLE 0x2c5c798f62d3d8c9
+const TG_ELLIPSE 0x955930aed4026351
+const TG_LINE 0xbf4ba5ad694f5907
+const TG_POLYLINE 0xcc20a07e1bbfdef5
+const TG_POLYGON 0x4e590aca873a9d69
+const TG_CLIPPATH 0x93e98745cdb9750c
+const TG_STOP 0xaf1f52191db2bcc5
+const TG_LINEARGRADIENT 0x4e4ccd6d43364370
+const TG_RADIALGRADIENT 0x3e34b45640ee5caa
 const HA_ID 0x08b72e07b55c3ac0
 const HA_CLASS 0xd11655952fcbab9f
 const HA_STYLE 0xbf7282adbc7013f6
@@ -137,6 +152,28 @@ const HA_NOWRAP 0x00af9a37a5a2821e
 const HA_HTTP_EQUIV 0x904a920d778a4a86
 const HA_SRCSET 0xb9582a549f184e5f
 const HA_DOWNLOAD 0xba6f7ff57aa291d9
+const HA_DATA_SRC 0xc237f3202aa6b60e
+const HA_DATA_SRCSET 0x9a25e5168412bd96
+const HA_D 0xaf63d94c8601e773
+const HA_X 0xaf63f54c86021707
+const HA_Y 0xaf63f44c86021554
+const HA_RX 0x08dc4c07b57b89f7
+const HA_RY 0x08dc4b07b57b8844
+const HA_CX 0x08a24607b54a077e
+const HA_CY 0x08a24707b54a0931
+const HA_R 0xaf63ef4c86020cd5
+const HA_X1 0x08f10707b58d70c2
+const HA_Y1 0x08ed8307b58a5a9f
+const HA_X2 0x08f10607b58d6f0f
+const HA_Y2 0x08ed8407b58a5c52
+const HA_POINTS 0xdd02ad83d7cf88a6
+const HA_VIEWBOX 0x55cdbbacd9df3711
+const HA_PRESERVEASPECTRATIO 0x652efc0b8a4aa024
+const HA_CLIPPATHUNITS 0x4d3ee18c35623f93
+const HA_OFFSET 0x0268b0f8129435ca
+const HA_GRADIENTUNITS 0x6f20365d07354d7c
+const HA_GRADIENTTRANSFORM 0xd35451c59c89b3db
+const HA_SPREADMETHOD 0xe44021893ba6f963
 const CP_COLOR 0x77f5c18e246c6638
 const CP_BACKGROUND 0xdd4176e7ca246edd
 const CP_BACKGROUND_COLOR 0x399986f4c4aec187
@@ -199,6 +236,78 @@ const CP_FLEX_FLOW 0xa18514c8abfea71d
 const CP_BORDER_COLLAPSE 0xcaa50b663dd1f9c1
 const CP_BORDER_SPACING 0x07d37846299a9553
 const CP_VERTICAL_ALIGN 0xa083fe1261157673
+const CP_TOP 0x56f9bc194465a83c
+const CP_RIGHT 0x76aaaa535714d805
+const CP_BOTTOM 0xe117b24625d0110a
+const CP_LEFT 0x24b070ada2041cb0
+const CP_INSET 0x1406778f516b6de6
+const CP_GAP 0xd4f05718fab6a2ef
+const CP_GRID_GAP 0x4c6cf5c62173ceb8
+const CP_ROW_GAP 0xeeb07c5c829b98de
+const CP_GRID_ROW_GAP 0x6e3a31f84e743999
+const CP_COLUMN_GAP 0xbb4aa5db3ac4f19a
+const CP_GRID_COLUMN_GAP 0xea8472f27d5fb1ab
+const CP_FLEX 0xd5e5dd79088196d2
+const CP_FLEX_GROW 0xa9de60bd4f63d6d2
+const CP_FLEX_SHRINK 0x5ba8883a0e885978
+const CP_FLEX_BASIS 0x0dd9130e74ae2795
+const CP_ORDER 0x6be60d7281a829f7
+const CP_Z_INDEX 0x748b587f761d8a1c
+const CP_OPACITY 0x43c33856c97e4ca6
+const CP_JUSTIFY_CONTENT 0x3773696f65c59ec7
+const CP_ALIGN_ITEMS 0x49b4bf2fba350643
+const CP_ALIGN_SELF 0xb36b87273d038d53
+const CP_ALIGN_CONTENT 0x108458071622600e
+const CP_JUSTIFY_ITEMS 0x81847832ee8401a2
+const CP_JUSTIFY_SELF 0xde1603858172c890
+const CP_PLACE_ITEMS 0xa4ef0324b3010995
+const CP_PLACE_CONTENT 0xef53e35ecf2026e4
+const CP_PLACE_SELF 0x10001935a01234cd
+const CP_OVERFLOW 0xe5be01d8506421ab
+const CP_OVERFLOW_X 0x94af37b5eccf593e
+const CP_OVERFLOW_Y 0x94af38b5eccf5af1
+const CP_CLEAR 0xf531f89544a910a2
+const CP_MIN_HEIGHT 0x9f428d346668e185
+const CP_MAX_HEIGHT 0xdf5d624f67e32a1f
+const CP_GRID_TEMPLATE_COLUMNS 0x32a46af7adede2a0
+const CP_GRID_TEMPLATE_ROWS 0xad012a4df4cbddbc
+const CP_GRID_TEMPLATE_AREAS 0x8745b0b142c79209
+const CP_GRID_TEMPLATE 0x642fb47c95a88cde
+const CP_GRID_AREA 0x3c82a7bd07328325
+const CP_GRID_COLUMN 0xad18c12c0fbdb226
+const CP_GRID_ROW 0xdcd3d7c5e2870df0
+const CP_GRID_COLUMN_START 0x90ba32cb8e789ee3
+const CP_GRID_COLUMN_END 0xd90c26f2737005f6
+const CP_GRID_ROW_START 0x664318f91fad50cd
+const CP_GRID_ROW_END 0x806aa1f85900dfd4
+const CP_GRID_AUTO_FLOW 0x888b2511ae1a5476
+const CP_GRID_AUTO_ROWS 0xdf1ca36ada9e184f
+const CP_ASPECT_RATIO 0x988f3f4dce5d0f3f
+const CP_TRANSFORM 0xc0dc534e3003c89b
+const CP_COLOR_SCHEME 0x648136b625fa6b1c
+const CP_MIN_DEVICE_WIDTH 0x5221baae7b8c1989
+const CP_MAX_DEVICE_WIDTH 0xf904355ba3dd760b
+const CP_FILL 0xaad01878f02a7608
+const CP_STROKE 0xa5f3e8d9198de095
+const CP_STROKE_WIDTH 0xe23b805a2fcaa1e4
+const CP_STROKE_LINECAP 0x0bc4acbdce30e9c2
+const CP_STROKE_LINEJOIN 0xbb0fccc0f33415be
+const CP_STROKE_MITERLIMIT 0x72c6e200bfe68e04
+const CP_STROKE_DASHARRAY 0x274d11060f76fef9
+const CP_STROKE_DASHOFFSET 0xb316acea9016ceff
+const CP_FILL_RULE 0xb46eb86fe6317ee1
+const CP_CLIP_RULE 0x2df50f8c59affe24
+const CP_FILL_OPACITY 0xc484fc58e9ab878c
+const CP_STROKE_OPACITY 0x92350733a954e6dd
+const CP_CLIP_PATH 0x0020009e7ae46e01
+const CP_STOP_COLOR 0x67d9f84e85c061ef
+const CP_STOP_OPACITY 0xca510ddf27ed91ad
+const CP_BACKGROUND_IMAGE 0x124a69ce7ed452ad
+const CP_BACKGROUND_SIZE 0xfe05eca683c7f0a1
+const CP_BACKGROUND_POSITION 0x5189be29e78f7193
+const CP_BACKGROUND_REPEAT 0xacff94010742d57f
+const CP_BACKGROUND_CLIP 0x7db3752e73a27f56
+const CP__WEBKIT_BACKGROUND_CLIP 0xe0d8d0f077366cae
 const KW_NONE 0x3c0d17bad169557b
 const KW_BLOCK 0x14e5faab9ce0e362
 const KW_INLINE 0x0e43c3b14f8fd3d4
@@ -329,6 +438,94 @@ const KW_TEXT 0xfa04f4ef1995407e
 const KW_SEARCH 0x220bcce27242e1e9
 const KW_POST 0x8c2fe90da8958d47
 const KW__BLANK 0xaef011534539a10c
+const KW_FLEX_START 0xba0e7b32d079fb37
+const KW_FLEX_END 0x627b7c52327169b2
+const KW_SELF_START 0xe25643c22b529b1e
+const KW_SELF_END 0xd683db674b30670b
+const KW_SPACE_BETWEEN 0x72d36ba646c21ef8
+const KW_SPACE_AROUND 0x7b9c3863bb729c11
+const KW_SPACE_EVENLY 0x23a33cc41d42dae3
+const KW_STRETCH 0xf1c436936c99720a
+const KW_BASELINE 0xf37ca99ea5888162
+const KW_SPAN 0x8b7dc019093cd0e1
+const KW_REPEAT 0x573bb1642d08280a
+const KW_MINMAX 0x2d23cabe6a0bf33f
+const KW_AUTO_FILL 0x54f4e6496a09739c
+const KW_AUTO_FIT 0x187acd1e2ebc6530
+const KW_DENSE 0x3fd80475e188c550
+const KW_FIT_CONTENT 0x0e98cd90c0b8d8d4
+const KW_CALC 0xb5168390e83bb3f4
+const KW__WEBKIT_CALC 0xa8cdb90f5d3f838c
+const KW_MIN 0x07f4431917564077
+const KW_MAX 0x080f5119176d1ff9
+const KW_CLAMP 0xd10152952fb94a7c
+const KW_TRANSLATE 0xf95fdd7da4fc2295
+const KW_TRANSLATEX 0xba08497f586f58b7
+const KW_TRANSLATEY 0xba08487f586f5704
+const KW_TRANSLATE3D 0x8a7cb46344676882
+const KW_SCROLL 0xbf00b829466b6c0c
+const KW_CLIP 0x137b2d911d7251db
+const KW_BOTH 0xcd17f69bc69bbca2
+const KW_MIDDLE 0x5bfeda8d7d497c78
+const KW_TOP 0x56f9bc194465a83c
+const KW_BOTTOM 0xe117b24625d0110a
+const KW_TEXT_TOP 0xa63fba5384030438
+const KW_TEXT_BOTTOM 0x3990c78d90b4a766
+const KW_MIN_CONTENT 0xe5a44972b693484f
+const KW_MAX_CONTENT 0x7f18e45859997509
+const KW_SUPPORTS 0xf906d2a369f97721
+const KW_LAYER 0x84e39fec29768c56
+const KW_NTH_CHILD 0xe69ce6025df99fde
+const KW_NTH_OF_TYPE 0xd769c41a6f08bf34
+const KW_FIRST_OF_TYPE 0xf0738fedafcb23e0
+const KW_LAST_OF_TYPE 0xb3026b0527c0c7f8
+const KW_ONLY_CHILD 0x435ca29b37624d6c
+const KW_NTH_LAST_CHILD 0xc58fb79634b1cfcf
+const KW_EMPTY 0x904fefb3d01cb2ae
+const KW_AFTER 0xbf82010f6f71eae9
+const KW_ENABLED 0x70d885806b56289e
+const KW_CHECKED 0xa01d5521a3fab666
+const KW_IS 0x08b74507b55c61d5
+const KW_WHERE 0x379d6b8893e8fc78
+const KW_REVERT 0xeadd6394f6b31a63
+const KW_REVERT_LAYER 0x4501836ec400f007
+const KW_HOVER 0x54f25b7b526cbbad
+const KW_POINTER 0x5b52bb07b5d9498a
+const KW_ANY_HOVER 0x4d24994f6f111cf2
+const KW_ANY_POINTER 0xae016d6f8a3f0601
+const KW_FINE 0xaad72578f030aacd
+const KW_PREFERS_COLOR_SCHEME 0x80de8c1b8d33c1aa
+const KW_LIGHT 0x1f71d5a9cecc1b0f
+const KW_PREFERS_REDUCED_MOTION 0x54d2af3738172860
+const KW_NO_PREFERENCE 0x4cfa55938020e16c
+const KW_ORIENTATION 0x9e5c1e1611f14c61
+const KW_LANDSCAPE 0x8d2bd6ff38d15f12
+const KW_PORTRAIT 0x9a768016b03b8f7a
+const KW_COLOR_MIX 0x979bc4a6ca6493bf
+const KW__WEBKIT_ANY 0x60adfb30d72289a5
+const KW_URL 0x4c4e8b193dc8be7e
+const KW_LINEAR_GRADIENT 0x7733ca03386a9c9b
+const KW__WEBKIT_LINEAR_GRADIENT 0xef1420bf0b0723b3
+const KW_RADIAL_GRADIENT 0xc506604d20e9a611
+const KW_CONIC_GRADIENT 0x8f7f39bd21f10172
+const KW_REPEATING_LINEAR_GRADIENT 0xf0186c623938afd7
+const KW_REPEATING_RADIAL_GRADIENT 0xaf90b54e1c9e7395
+const KW_DEG 0xca9a1b18f461e67f
+const KW_TURN 0x869a8aef69c67efa
+const KW_GRAD 0xfb6f8f7243f417b9
+const KW_RAD 0x89f6ce1960ff67a8
+const KW_TO 0x08c83907b56ac0a4
+const KW_AT 0x089c4e07b545a968
+const KW_HAS 0x335813192fef9543
+const KW_CLOSEST_SIDE 0x3311f380fdef9648
+const KW_FARTHEST_SIDE 0x595b7a51d8ecfdb6
+const KW_CLOSEST_CORNER 0x0b0d5db8d7626832
+const KW_FARTHEST_CORNER 0x132ed7e0b923cab8
+const KW_COVER 0xaa19a78e404dea20
+const KW_CONTAIN 0x624b31b53848929b
+const KW_NO_REPEAT 0x8aca3e615dbe8fda
+const KW_REPEAT_X 0x02181909c236f5a7
+const KW_REPEAT_Y 0x02181809c236f3f4
 const HH_LOCATION 0x8f90406e9a94abe6
 const HH_CONTENT_TYPE 0x0f4dd5cf6a7a0235
 const HH_TRANSFER_ENCODING 0x8640bd735e9d802c
@@ -342,6 +539,51 @@ const HH_MAX_AGE 0xf526c353d9fbc33f
 const HH_EXPIRES 0xb1b241f06bb1cf03
 const HH_SAMESITE 0x0ca1c3eb1f818950
 const HH___HOST_ 0xb282e5bb8e4cc020
+const P_TOP 40
+const P_RIGHT 41
+const P_BOTTOM 42
+const P_LEFT 43
+const P_GAPR 44
+const P_GAPC 45
+const P_BASIS 46
+const P_MINH 47
+const P_MAXH 48
+const P_GAR 49
+const P_GROW 50
+const P_SHRINK 51
+const P_ORDER 52
+const P_Z 53
+const P_OPAC 54
+const P_JUST 55
+const P_AI 56
+const P_AS 57
+const P_AC 58
+const P_JI 59
+const P_JS 60
+const P_CLEAR 61
+const P_OVER 62
+const P_VALIGN 63
+const P_ASPECT 64
+const P_TRX 65
+const P_TRY 66
+const P_GTC 67
+const P_GTR 68
+const P_GTA 69
+const P_GCOL 70
+const P_GLINE 71
+const P_GAREA 72
+const P_GFLOW 73
+const P_BGI 74
+const P_BGS 75
+const P_BGP 76
+const P_BGR 77
+const P_FILL 78
+const P_STROKE 79
+const P_STROKEW 80
+const P_BCLIP 81
+const P_COUNT 82
+const WPL_N 16
+const WPT_N 43
 const WSTART_N 1828
 const WFIND_N 36
 const OW_HEAD 0
@@ -1788,8 +2030,134 @@ fn wgen_8
   t.u64[294] = 0x29eb1fbaf5875388
   t.u64[295] = 0x9acd32
 endfn
-static WUA 1984
+static WPT 688
 fn wgen_9
+  t = static WPT
+  t.u64[0] = 0x56f9bc194465a83c
+  t.u64[1] = 0x128
+  t.u64[2] = 0x76aaaa535714d805
+  t.u64[3] = 0x129
+  t.u64[4] = 0xe117b24625d0110a
+  t.u64[5] = 0x12a
+  t.u64[6] = 0x24b070ada2041cb0
+  t.u64[7] = 0x12b
+  t.u64[8] = 0xeeb07c5c829b98de
+  t.u64[9] = 0x12c
+  t.u64[10] = 0x6e3a31f84e743999
+  t.u64[11] = 0x12c
+  t.u64[12] = 0xbb4aa5db3ac4f19a
+  t.u64[13] = 0x12d
+  t.u64[14] = 0xea8472f27d5fb1ab
+  t.u64[15] = 0x12d
+  t.u64[16] = 0xdd9130e74ae2795
+  t.u64[17] = 0x12e
+  t.u64[18] = 0x9f428d346668e185
+  t.u64[19] = 0x12f
+  t.u64[20] = 0xdf5d624f67e32a1f
+  t.u64[21] = 0x130
+  t.u64[22] = 0xdf1ca36ada9e184f
+  t.u64[23] = 0x131
+  t.u64[24] = 0xa9de60bd4f63d6d2
+  t.u64[25] = 0x232
+  t.u64[26] = 0x5ba8883a0e885978
+  t.u64[27] = 0x233
+  t.u64[28] = 0x6be60d7281a829f7
+  t.u64[29] = 0x234
+  t.u64[30] = 0x748b587f761d8a1c
+  t.u64[31] = 0x235
+  t.u64[32] = 0x43c33856c97e4ca6
+  t.u64[33] = 0x236
+  t.u64[34] = 0x3773696f65c59ec7
+  t.u64[35] = 0x337
+  t.u64[36] = 0x49b4bf2fba350643
+  t.u64[37] = 0x338
+  t.u64[38] = 0xb36b87273d038d53
+  t.u64[39] = 0x339
+  t.u64[40] = 0x108458071622600e
+  t.u64[41] = 0x33a
+  t.u64[42] = 0x81847832ee8401a2
+  t.u64[43] = 0x33b
+  t.u64[44] = 0xde1603858172c890
+  t.u64[45] = 0x33c
+  t.u64[46] = 0x22c889ac39fb8136
+  t.u64[47] = 0x111
+  t.u64[48] = 0xaeee4ffc0e88c9b3
+  t.u64[49] = 0x10f
+  t.u64[50] = 0xfc4d3d04e474044e
+  t.u64[51] = 0x10e
+  t.u64[52] = 0x4a3c1dfe1145113b
+  t.u64[53] = 0x110
+  t.u64[54] = 0x418f541c9eb11b0d
+  t.u64[55] = 0x115
+  t.u64[56] = 0x49360786c9e9e14
+  t.u64[57] = 0x113
+  t.u64[58] = 0x7ee13dd85a39deb3
+  t.u64[59] = 0x112
+  t.u64[60] = 0x5fc35f9b2fdd3e06
+  t.u64[61] = 0x114
+  t.u64[62] = 0xd843dac2baa8cfba
+  t.u64[63] = 0x11b
+  t.u64[64] = 0x72239e3befcd5af4
+  t.u64[65] = 0x11c
+  t.u64[66] = 0xcae437e4dad81015
+  t.u64[67] = 0x11d
+  t.u64[68] = 0xba73cda6f5dc9bbb
+  t.u64[69] = 0x11e
+  t.u64[70] = 0xa72a6e330ce2859d
+  t.u64[71] = 0x12b
+  t.u64[72] = 0x635a1808be833264
+  t.u64[73] = 0x129
+  t.u64[74] = 0x270166110818f33f
+  t.u64[75] = 0xf0411
+  t.u64[76] = 0xb8dc9dc0da22e567
+  t.u64[77] = 0x10040e
+  t.u64[78] = 0x5f8c89a5ac0653b0
+  t.u64[79] = 0x130415
+  t.u64[80] = 0x3f7c57efe18b6976
+  t.u64[81] = 0x140412
+  t.u64[82] = 0x570a8e4834e5dd00
+  t.u64[83] = 0x29042b
+  t.u64[84] = 0x9bc12b887abf47e6
+  t.u64[85] = 0x2a0428
+endfn
+static WPL 256
+fn wgen_10
+  t = static WPL
+  t.u64[0] = 0xee5d97ad45ad251f
+  t.u64[1] = 0x1
+  t.u64[2] = 0xba0e7b32d079fb37
+  t.u64[3] = 0x1
+  t.u64[4] = 0x24b070ada2041cb0
+  t.u64[5] = 0x1
+  t.u64[6] = 0xe25643c22b529b1e
+  t.u64[7] = 0x1
+  t.u64[8] = 0xc2f00318f053500a
+  t.u64[9] = 0x2
+  t.u64[10] = 0x627b7c52327169b2
+  t.u64[11] = 0x2
+  t.u64[12] = 0x76aaaa535714d805
+  t.u64[13] = 0x2
+  t.u64[14] = 0xd683db674b30670b
+  t.u64[15] = 0x2
+  t.u64[16] = 0x6f4b7ec4dcaa8ac4
+  t.u64[17] = 0x3
+  t.u64[18] = 0x72d36ba646c21ef8
+  t.u64[19] = 0x4
+  t.u64[20] = 0x7b9c3863bb729c11
+  t.u64[21] = 0x5
+  t.u64[22] = 0x23a33cc41d42dae3
+  t.u64[23] = 0x6
+  t.u64[24] = 0xf1c436936c99720a
+  t.u64[25] = 0x7
+  t.u64[26] = 0xf37ca99ea5888162
+  t.u64[27] = 0x1
+  t.u64[28] = 0x61053f0e3ebbd272
+  t.u64[29] = 0x0
+  t.u64[30] = 0x5dc77784260a7236
+  t.u64[31] = 0x0
+endfn
+static WUA 1984
+fn wgen_11
   t = static WUA
   t.u64[0] = 0x6373202c64616568
   t.u64[1] = 0x7473202c74706972
@@ -1992,7 +2360,7 @@ fn wgen_9
   t.u64[198] = 0x6c203a6e67696c61
   t.u64[199] = 0x7274207d20746665
 endfn
-fn wgen_10
+fn wgen_12
   t = static WUA
   t.u64[200] = 0x6c70736964207b20
   t.u64[201] = 0x6c626174203a7961
@@ -2044,7 +2412,7 @@ fn wgen_10
   t.u64[247] = 0x20207d20656e6f6e
 endfn
 static WSTART 1832
-fn wgen_11
+fn wgen_13
   t = static WSTART
   t.u64[0] = 0x505954434f44213c
   t.u64[1] = 0xa3e6c6d74682045
@@ -2247,7 +2615,7 @@ fn wgen_11
   t.u64[198] = 0x20646e6120796c6e
   t.u64[199] = 0x6520736b63656863
 endfn
-fn wgen_12
+fn wgen_14
   t = static WSTART
   t.u64[200] = 0x7469732079726576
   t.u64[201] = 0x7472656320732765
@@ -2280,7 +2648,7 @@ fn wgen_12
   t.u64[228] = 0x202020200a3e6c6d
 endfn
 static WFIND 40
-fn wgen_13
+fn wgen_15
   t = static WFIND
   t.u64[0] = 0x2f2f3a7370747468
   t.u64[1] = 0x6375642e6c6d7468
@@ -2289,7 +2657,7 @@ fn wgen_13
   t.u64[4] = 0x202020203d713f2f
 endfn
 static WOWN 456
-fn wgen_14
+fn wgen_16
   t = static WOWN
   t.u64[0] = 0x707974636f64213c
   t.u64[1] = 0x3c3e6c6d74682065
@@ -2350,7 +2718,7 @@ fn wgen_14
   t.u64[56] = 0x2020203b746f7571
 endfn
 static WOWX 128
-fn wgen_15
+fn wgen_17
   t = static WOWX
   t.u64[0] = 0x0
   t.u64[1] = 0xe1
@@ -2386,4 +2754,6 @@ fn wgen_init
   wgen_13()
   wgen_14()
   wgen_15()
+  wgen_16()
+  wgen_17()
 endfn

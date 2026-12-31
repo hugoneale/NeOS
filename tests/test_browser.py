@@ -53,6 +53,10 @@ PAGES = {
     '/find?in=a%26b&q=neos+web%2F1': '<html><body style="margin:0">' + block(ROSE, 'Found') + '</body></html>',
     '/find?in=a%26b&q=neos+web%2F1&go=Find': '<html><body style="margin:0">' + block(GREEN, 'Found by the button') + '</body></html>',
     '/pics.html': '<html><body style="margin:0"><p>A picture as it is, one made smaller, one that is no picture:</p><img src="/p/violet.png"> <img src="/p/photo.jpg" width="120"> <img src="/p/none.png" alt="nothing here"></body></html>',
+    # pictures of the newer kinds, in a row (flex): a WebP by its srcset, a drawing (SVG), a GIF written into the page; below them a box whose
+    # picture its style sheet names from the sheet's own address, and one in two colours that run into each other
+    '/new.html': '<html><head><link rel="stylesheet" href="/look/new.css"></head><body><div class="row"><img width="120" height="100" srcset="/p/lime.webp 1x, /p/none.png 2x"><img width="120" height="100" src="/p/draw.svg"><img width="120" height="100" src="data:image/gif;base64,@GIF@"></div><div class="row"><div class="back"></div><div class="fade"></div></div></body></html>',
+    '/look/new.css': 'body{margin:0} .row{display:flex;gap:10px;margin:10px} .back{width:200px;height:100px;background:url(../p/back.webp)} .fade{width:200px;height:100px;background:linear-gradient(90deg,#e61e78,#143cc8)}',
     '/tabs.html': '<html><head><title>A page with a long name indeed, longer than its tab</title></head><body style="margin:0"><a target="_blank" href="/two.html" style="display:block;background:#%02x%02x%02x;height:260px">in a tab of its own</a></body></html>' % AMBER,
     '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
 }
@@ -64,7 +68,11 @@ seen, posts, asked = [], [], []
 import io
 def picture(rgb, size, kind):
     b = io.BytesIO(); Image.new('RGB', size, rgb).save(b, kind, quality=95); return b.getvalue()
-PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG'), '/get/file': picture(AMBER, (300, 200), 'PNG')}
+PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG'), '/get/file': picture(AMBER, (300, 200), 'PNG'),
+        '/p/lime.webp': picture(LIME, (240, 200), 'WEBP'), '/p/back.webp': picture(AMBER, (40, 40), 'WEBP'),
+        '/p/draw.svg': ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><rect width="12" height="10" fill="#%02x%02x%02x"/><circle cx="6" cy="5" r="3" fill="#%02x%02x%02x"/></svg>' % (VIOLET + GREEN)).encode()}
+import base64
+PAGES['/new.html'] = PAGES['/new.html'].replace('@GIF@', base64.b64encode(picture(TEAL, (60, 50), 'GIF')).decode())
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -89,7 +97,7 @@ class H(http.server.BaseHTTPRequestHandler):
             self.send_response(302); self.send_header('Location', '/two.html'); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
         if self.path in PICS:
             body = PICS[self.path]
-            self.send_response(200); self.send_header('Content-Type', 'image/png' if self.path.endswith('png') else 'image/jpeg'); self.send_header('Connection', 'close')
+            self.send_response(200); self.send_header('Content-Type', {'png': 'image/png', 'svg': 'image/svg+xml', 'webp': 'image/webp'}.get(self.path.split('.')[-1], 'image/jpeg')); self.send_header('Connection', 'close')
             if self.path == '/get/file':        # a file to be saved, sent in chunks
                 self.send_header('Content-Disposition', 'attachment; filename="My  picture.png"'); self.send_header('Transfer-Encoding', 'chunked'); self.end_headers()
                 for i in range(0, len(body), 100): self.wfile.write(b'%x\r\n' % len(body[i:i + 100]) + body[i:i + 100] + b'\r\n')
@@ -249,6 +257,19 @@ try:
         check(55000 < v < 65000, 'a PNG is shown at its own size, 300 x 200 (%d pixels of its colour)' % v)
         check(8500 < l < 10500, 'a JPEG is shown at the width the page gives it, 120 x 80 (%d pixels of its colour)' % l)
         check(go(q, SITE + '/two.html') and has(shown(q, 'browser-6j-after', BLUE), VIOLET) < 500, 'on the next page the pictures are gone')
+        check(go(q, SITE + '/new.html'), 'a page with a WebP, a drawing, a GIF in the page itself, a picture behind a box and a run of colours')
+        end = time.time() + 90
+        while True:
+            a = shot(q, 'browser-6o-new'); v = [near(a, k) for k in (LIME, VIOLET, GREEN, TEAL, AMBER)]
+            if (min(v) > 2000 and v[4] > 15000) or time.time() > end: break
+            time.sleep(3)
+        check(11000 < v[0] < 12600, 'the WebP its srcset names is shown, 120 x 100 (%d pixels of its colour)' % v[0])
+        check(8500 < v[1] < 9600 and 2500 < v[2] < 3100, 'the drawing is drawn at the size the page gives it (%d and %d pixels of its colours)' % (v[1], v[2]))
+        check(11000 < v[3] < 12600, 'the GIF is shown (%d)' % v[3])
+        check('/p/back.webp' in seen and 18500 < v[4] < 20500, 'the picture behind the box is asked for from its sheet\'s address and fills the box (%d)' % v[4])
+        x0, y0, x1, y1 = box(a, AMBER); row = a[(y0 + y1) // 2, x1 + 11:x1 + 209].astype(int)
+        want = np.array(ROSE) + (np.array(BLUE) - np.array(ROSE)) * (np.arange(len(row))[:, None] + .5) / 200
+        check(len(row) == 198 and abs(row - want).max() < 12, 'and the other box runs from one colour to the other (at most %d of 255 off)' % (abs(row - want).max() if len(row) == 198 else -1))
         # a picture by its own address is shown; a file is offered and saved, twice, the second beside the first
         n = q.count('P0')
         check(go(q, SITE + '/p/violet.png') and until(q, 'P0', n + 2, 60) and has(shown(q, 'browser-6k-picture', VIOLET, 60), VIOLET) > 55000, 'a picture opened by its own address is shown')

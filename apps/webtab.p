@@ -161,7 +161,7 @@ endfn
 fn tb_leave
   s = tb(TB_ORD + tb(TB_CUR))
   tb_name()
-  br_pics_free()
+  pw_free()
   bg_set(B_XLOAD, 0)
   bg_set(B_PEND, 0)
   tb_drop(s)
@@ -325,7 +325,7 @@ fn tb_close p:i64
   s = tb(TB_ORD + p)
   cur = tb(TB_CUR)
   if p == cur
-    br_pics_free()
+    pw_free()
   end
   tb_drop(s)
   ti_set(s, 0, 0)

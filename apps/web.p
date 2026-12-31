@@ -86,15 +86,14 @@ static BRI 4096
 const BR_FMAX 65536
 static BRB 65544
 ; what the page asks for besides itself, in turn: style sheets first, then pictures. BRX: the whole address of each, BR_XW
-; bytes apart; BRXL: its length; BRXK: 0 for a style sheet, for a picture its row in WIM + 1
+; bytes apart; BRXL: its length, 0 for a picture whose bytes stand in the page itself; BRXK: 0 for a style sheet, for a picture its row in WIM + 1
 const BR_XW 640
-const BR_XN 32
-static BRX 20480
-static BRXL 256
-static BRXK 256
+const BR_XN 96
+static BRX 61440
+static BRXL 768
+static BRXK 768
 ; a picture's answer, headers and all, and the pixels being sent to the desktop
 const BR_VD 2097152
-static BRR 4096
 
 fn bg k:i64 -> i64
   b = static BR
@@ -614,7 +613,7 @@ fn br_start
   for i 0 WSTART_N
     d[i] = s[i]
   end
-  br_pics_free()
+  pw_free()
   e = WSTART_N
   if sh_n(0) > 0
     e = so_own(e, OW_MARKS)
@@ -1308,7 +1307,7 @@ fn br_done code:i64
   end
   sz = off
   ; the engine's tables still hold the last page; from here on they do not
-  br_pics_free()
+  pw_free()
   wp_parse(0)
   wg_set(G_SRCN, sz)
   if sz < 12
@@ -1598,6 +1597,161 @@ fn br_sheet_of n:i64 cnt:i64 -> i64
   ret 1
 endfn
 
+; 1 when the m bytes of the page's text at off are "data:..."
+fn br_isdata off:i64 m:i64 -> i64
+  t = static WTX
+  if m < 6
+    ret 0
+  end
+  if w_lower(t[off]) == 100
+    if w_lower(t[off + 1]) == 97
+      if w_lower(t[off + 2]) == 116
+        if t[off + 4] == 58
+          ret 1
+        end
+      end
+    end
+  end
+  ret 0
+endfn
+
+; a number for the address of m bytes in BRO
+fn wh_buf m:i64 -> i64
+  o = static BRO
+  h = 0xcbf29ce484222325
+  for i 0 m
+    h = (h ^ o[i]) * 0x100000001b3
+  end
+  ret h
+endfn
+
+; one letter of base 64, -1 for another sign
+fn br_b64 c:i64 -> i64
+  if c >= 65
+    if c <= 90
+      ret c - 65
+    end
+  end
+  if c >= 97
+    if c <= 122
+      ret c - 71
+    end
+  end
+  if c >= 48
+    if c <= 57
+      ret c + 4
+    end
+  end
+  if c == 43
+    ret 62
+  end
+  if c == 45
+    ret 62
+  end
+  if c == 47
+    ret 63
+  end
+  if c == 95
+    ret 63
+  end
+  ret -1
+endfn
+
+fn br_hex c:i64 -> i64
+  c = w_lower(c)
+  if c >= 97
+    if c <= 102
+      ret c - 87
+    end
+    ret -1
+  end
+  c -= 48
+  if c u> 9
+    ret -1
+  end
+  ret c
+endfn
+
+; the file written into an address "data:type;base64,...": the m bytes at off, in the page's text or (text 1) in BRB, into VD. Its length
+fn br_data off:i64 m:i64 text:i64 -> i64
+  s = static WTX
+  b = static BRB
+  d = static VD
+  i = 5
+  long = 0
+  while i < m
+    c = 0
+    if text == 0
+      c = s[off + i]
+    else
+      c = b[off + i]
+    end
+    i += 1
+    if c == 59
+      long = 0
+    end
+    if c == 54
+      long = 6
+    end
+    if c == 52
+      if long == 6
+        long = 64
+      end
+    end
+    if c == 44
+      break
+    end
+  end
+  n = 0
+  v = 0
+  bits = 0
+  while i < m
+    c = 0
+    if text == 0
+      c = s[off + i]
+    else
+      c = b[off + i]
+    end
+    i += 1
+    if n >= BR_VD
+      ret 0
+    end
+    if c == 37
+      if i + 1 < m
+        h = 0
+        l = 0
+        if text == 0
+          h = br_hex(s[off + i])
+          l = br_hex(s[off + i + 1])
+        else
+          h = br_hex(b[off + i])
+          l = br_hex(b[off + i + 1])
+        end
+        if (h | l) >= 0
+          c = h * 16 + l
+          i += 2
+        end
+      end
+    end
+    if long != 64
+      d[n] = c
+      n += 1
+      cont
+    end
+    k = br_b64(c)
+    if k >= 0
+      v = ((v << 6) | k) & 0xffffff
+      bits += 6
+      if bits >= 8
+        bits -= 8
+        d[n] = (v >> bits) & 255
+        n += 1
+      end
+    end
+  end
+  ret n
+endfn
+
 ; node n as a picture to fetch: an <img src>, its whole address to place cnt of BRX and a row in WIM. 1 when it did
 fn br_pic_of n:i64 cnt:i64 -> i64
   if nd(n, N_KIND) != NK_EL
@@ -1606,14 +1760,79 @@ fn br_pic_of n:i64 cnt:i64 -> i64
   if nd(n, N_TAG) != TG_IMG
     ret 0
   end
-  k = na_find(n, HA_SRC)
-  if k < 0
-    ret 0
-  end
   t = static BRT
   tx = static WTX
-  off = na_off(k)
-  m = wmin(na_len(k), 3000)
+  xl = static BRXL
+  xk = static BRXK
+  k = na_find(n, HA_SRC)
+  data = 0
+  if k >= 0
+    data = br_isdata(na_off(k), na_len(k))
+  end
+  ; pages that fetch their pictures with a script keep the address elsewhere
+  late = na_find(n, HA_DATA_SRC)
+  if late >= 0
+    if br_isdata(na_off(late), na_len(late)) == 0
+      k = late
+      data = 0
+    end
+  end
+  off = 0
+  m = 0
+  if k >= 0
+    off = na_off(k)
+    m = na_len(k)
+  end
+  if data != 0
+    ; most of these are there to be replaced: the real one may stand in the list of sizes
+    if m < 200
+      m = 0
+    end
+  end
+  if m == 0
+    s = na_find(n, HA_SRCSET)
+    if s < 0
+      s = na_find(n, HA_DATA_SRCSET)
+    end
+    if s >= 0
+      off = na_off(s)
+      z = off + na_len(s)
+      while off < z
+        if tx[off] > 32
+          break
+        end
+        off += 1
+      end
+      m = off
+      while m < z
+        if tx[m] <= 32
+          break
+        end
+        m += 1
+      end
+      m -= off
+      data = br_isdata(off, m)
+    else
+      if data != 0
+        m = na_len(k)
+      end
+    end
+  end
+  if m == 0
+    ret 0
+  end
+  if data != 0
+    r = wi_new(n)
+    if r < 0
+      ret 0
+    end
+    wi_set(r, 12, off)
+    wi_set(r, 13, m)
+    xl.u64[cnt] = 0
+    xk.u64[cnt] = r + 1
+    ret 1
+  end
+  m = wmin(m, 3000)
   for i 0 m
     t[i] = tx[off + i]
   end
@@ -1631,9 +1850,17 @@ fn br_pic_of n:i64 cnt:i64 -> i64
   if r < 0
     ret 0
   end
+  h = wh_buf(m)
+  wi_set(r, 11, h)
+  ; the same picture again: fetched once
+  for i 0 r
+    if wi_get(i, 11) == h
+      if wi_get(i, 8) == 0
+        ret 0
+      end
+    end
+  end
   x = static BRX
-  xl = static BRXL
-  xk = static BRXK
   o = static BRO
   for i 0 m
     x[cnt * BR_XW + i] = o[i]
@@ -1660,17 +1887,6 @@ fn br_sheets_find
     end
   end
   bg_set(B_XN, cnt)
-endfn
-
-; the desktop gets back the room it gave this page's pictures
-fn br_pics_free
-  k = wg(G_IMN)
-  for r 0 k
-    if wi_get(r, 1) == 2
-      d_pix_free(wi_get(r, 2))
-      wi_set(r, 1, 3)
-    end
-  end
 endfn
 
 ; ask for the next one; a sheet that cannot be asked for is left out
@@ -1739,7 +1955,7 @@ fn br_zoom d:i64
     if wg(G_IMN) > 0
       ; its pictures are made for the size they are shown at
       if bg(B_XLOAD) == 0
-        br_pics_free()
+        pw_free()
         wg_set(G_IMN, 0)
         br_rest()
       end
@@ -1758,6 +1974,15 @@ fn br_sheet_next
     end
     xo = i * BR_XW
     xn = xl.u64[i]
+    if xn == 0
+      ; its bytes are here already
+      xk = static BRXK
+      r = xk.u64[i] - 1
+      bg_set(B_XI, i + 1)
+      br_pic_bytes(r, br_data(wi_get(r, 12), wi_get(r, 13), 0))
+      bg_set(B_LW, 0)
+      cont
+    end
     s = slice x xo xn
     r = br_ask(s, 1)
     if r > 0
@@ -1869,6 +2094,21 @@ fn br_sheet_done code:i64
   if n < 0
     ret
   end
+  ; its own address behind it, as a remark: what it names is meant from there (pw_url, apps/webpics.p)
+  bx = static BRX
+  bl = static BRXL
+  i = bg(B_XI) - 1
+  un = bl.u64[i]
+  if n + un + 8 < room
+    s[n] = 47
+    s[n + 1] = 42
+    for j 0 un
+      s[n + 2 + j] = bx[i * BR_XW + j]
+    end
+    s[n + 2 + un] = 42
+    s[n + 3 + un] = 47
+    n += un + 4
+  end
   x = static WXR
   x.u64[k * 2] = base
   x.u64[k * 2 + 1] = base + n
@@ -1895,20 +2135,81 @@ fn br_pic_done code:i64 r:i64
   if n < 16
     ret
   end
-  pg = static PIXG
-  pg.u64[0] = 0
-  if pic_load(0, n) != 0
+  br_pic_bytes(r, n)
+endfn
+
+; the same for the file in VD[0, n), however it came. Every row that names the same address gets it
+fn br_pic_bytes r:i64 n:i64
+  wi_set(r, 1, 3)
+  if n < 16
     ret
   end
+  pg = static PIXG
+  pg.u64[0] = 0
+  pg.u64[7] = pw_behind(wi_get(r, 0), 1) ^ 0xffffff
+  vector = 0
+  rc = picx_load(0, n)
+  pg.u64[7] = 0
   pw = pic_get(PC_OW)
   ph = pic_get(PC_OH)
+  iw = pic_get(PC_SW)
+  ih = pic_get(PC_SH)
+  if rc != 0
+    if svg_size(0, n) != 0
+      ret
+    end
+    vector = 1
+    iw = sg(SG_W)
+    ih = sg(SG_H)
+    pw = iw
+    ph = ih
+  end
   if pw * ph == 0
     ret
   end
-  wi_set(r, 3, pw)
-  wi_set(r, 4, ph)
-  wi_set(r, 1, 1)
-  ; how large does the page want it
+  if wi_get(r, 8) == 3
+    if vector != 0
+      ; drawn at the size the box wants
+      src = wg(G_CSRC)
+      end_ = wg(G_CEND)
+      pw_size(wi_get(r, 0), iw, ih, wi_get(r, 5), wi_get(r, 6))
+      wg_set(G_CSRC, src)
+      wg_set(G_CEND, end_)
+      g = static PWR
+      pw = g.u64[6]
+      ph = g.u64[7]
+      while br_toobig(pw, ph) != 0
+        pw = pw / 2
+        ph = ph / 2
+      end
+      if svg_draw(wmax(pw, 1), wmax(ph, 1), pw_behind(wi_get(r, 0), 1)) != 0
+        ret
+      end
+    end
+    pw_backdone(r, (wmax(pw, 1) << 32) | wmax(ph, 1), iw, ih)
+    ret
+  end
+  h = wi_get(r, 11)
+  rows = wg(G_IMN)
+  for k 0 rows
+    same = 0
+    if k == r
+      same = 1
+    end
+    if h != 0
+      if wi_get(k, 8) == 0
+        if wi_get(k, 11) == h
+          same = 1
+        end
+      end
+    end
+    if same != 0
+      wi_set(k, 3, iw)
+      wi_set(k, 4, ih)
+      wi_set(k, 1, 1)
+    end
+  end
+  ; how large does the page want them
   vw = bg(B_LW)
   if vw == 0
     vw = bg(B_VW)
@@ -1918,79 +2219,144 @@ fn br_pic_done code:i64 r:i64
   end
   web_layout(vw, wmax(bg(B_VH), 20))
   bg_set(B_LW, 0)
-  node = wi_get(r, 0)
-  dw = 0
-  dh = 0
   fn0 = wg(G_FRN)
-  for k 0 fn0
-    if fr(k, FR_NODE) == node
-      if fr(k, FR_KIND) == FK_BOX
-        dw = fr(k, FR_W)
-        dh = fr(k, FR_H)
-      end
-    end
-  end
-  wi_set(r, 1, 3)
-  if dw < 1
-    ret
-  end
-  if dh < 1
-    ret
-  end
-  if dw > 2048
-    ret
-  end
-  if dh > 1024
-    ret
-  end
-  psl = d_pix_new(dw, dh)
-  if psl == 0
-    ret
-  end
-  ; each pixel of the size shown is the average of the pixels of the picture it covers
-  im = static VIMG
-  row = static BRR
-  cnt = 0
-  at = 0
-  for y 0 dh
-    y0 = y * ph / dh
-    y1 = wmax((y + 1) * ph / dh, y0 + 1)
-    for x 0 dw
-      x0 = x * pw / dw
-      x1 = wmax((x + 1) * pw / dw, x0 + 1)
-      cr = 0
-      cg = 0
-      cb2 = 0
-      m = 0
-      for yy y0 y1
-        for xx x0 x1
-          c = im.u32[yy * PIX_W + xx]
-          cr += (c >> 16) & 255
-          cg += (c >> 8) & 255
-          cb2 += c & 255
-          m += 1
+  for q 0 rows
+    if wi_get(q, 1) == 1
+      node = wi_get(q, 0)
+      dw = 0
+      dh = 0
+      for k 0 fn0
+        if fr(k, FR_NODE) == node
+          if fr(k, FR_KIND) == FK_BOX
+            dw = fr(k, FR_W)
+            dh = fr(k, FR_H)
+          end
         end
       end
-      row.u32[cnt] = ((cr / m) << 16) | ((cg / m) << 8) | (cb2 / m)
-      cnt += 1
-      if cnt == 1000
-        nb = cnt * 4
-        o = slice row 0 nb
-        d_pix_put(psl, at * 4, o)
-        at += cnt
-        cnt = 0
+      wi_set(q, 1, 3)
+      ok = 1
+      if dw < 1
+        ok = 0
+      end
+      if dh < 1
+        ok = 0
+      end
+      if dw > 4000
+        ok = 0
+      end
+      if dh > 2000
+        ok = 0
+      end
+      under = pw_behind(node, 1)
+      if ok != 0
+        if vector != 0
+          pw = dw
+          ph = dh
+          while br_toobig(pw, ph) != 0
+            pw = pw / 2
+            ph = ph / 2
+          end
+          pw = wmax(pw, 1)
+          ph = wmax(ph, 1)
+          if svg_draw(pw, ph, under) != 0
+            ok = 0
+          end
+        end
+      end
+      if ok != 0
+        k = pw_give(q, (pw << 32) | ph, dw, dh, wd_rad(node, dw, dh), under)
       end
     end
   end
-  if cnt != 0
-    nb = cnt * 4
-    o = slice row 0 nb
-    d_pix_put(psl, at * 4, o)
+endfn
+
+; what a drawing cannot be worked out at in one go
+fn br_toobig w:i64 h:i64 -> i64
+  if h > 480
+    ret 1
   end
-  wi_set(r, 2, psl)
-  wi_set(r, 5, dw)
-  wi_set(r, 6, dh)
-  wi_set(r, 1, 2)
+  if w > 2000
+    ret 1
+  end
+  ret 0
+endfn
+
+; the pictures behind boxes that came into view: asked for, now that the network is free. 1 when there are any
+fn br_backs -> i64
+  rows = wg(G_IMN)
+  x = static BRX
+  xl = static BRXL
+  xk = static BRXK
+  t = static BRT
+  b = static BRB
+  o = static BRO
+  u = static BRU
+  cnt = 0
+  for r 0 rows
+    ask = 0
+    if wi_get(r, 8) == 3
+      if wi_get(r, 1) == 0
+        if cnt < BR_XN
+          ask = 1
+        end
+      end
+    end
+    if ask != 0
+      m = pw_url(r, b)
+      wi_set(r, 1, 3)
+      data = 0
+      if m > 5
+        if b[4] == 58
+          if w_lower(b[0]) == 100
+            data = 1
+          end
+        end
+      end
+      if data != 0
+        if cnt == 0
+          ; one at a time: its bytes stay in BRB until it is read
+          pws(7, m)
+          wi_set(r, 1, 0)
+          br_pic_bytes(r, br_data(0, m, 1))
+          ret 1
+        end
+        wi_set(r, 1, 0)
+      else
+        m = wmin(m, 3000)
+        for i 0 m
+          t[i] = b[i]
+        end
+        k = 0
+        un = pw_base(r)
+        if un > 0
+          ; from the address of its style sheet
+          base = slice b 0 un
+          k = br_resolve(base, m)
+        else
+          un = bg(B_ULEN)
+          base = slice u 0 un
+          k = br_resolve(base, m)
+        end
+        if k >= 9
+          if k <= BR_XW
+            for i 0 k
+              x[cnt * BR_XW + i] = o[i]
+            end
+            xl.u64[cnt] = k
+            xk.u64[cnt] = r + 1
+            cnt += 1
+          end
+        end
+      end
+    end
+  end
+  if cnt == 0
+    ret 0
+  end
+  bg_set(B_XN, cnt)
+  bg_set(B_XI, 0)
+  br_sheet_next()
+  ret 1
 endfn
 
 ; the answer for the thing asked for besides the page; then the next one
@@ -2008,9 +2374,11 @@ fn br_extra_done code:i64
   br_sheet_next()
 endfn
 
-; a picture's pixels on the screen: psl, x << 32 | y, w << 16 | h, and the first of its rows to show
-fn pic_show psl:i64 xy:i64 wh:i64 sy:i64
-  pl_put(28 | (psl << 32), xy >> 32, xy & 0xffffffff, wh, sy)
+; a picture's pixels on the screen: slot | zoom << 8, x << 32 | y, w << 16 | h, and the slot's pixel at that corner (x << 32 | y)
+fn pic_show sz:i64 xy:i64 wh:i64 sxy:i64
+  x = sar(xy, 32)
+  y = sar(xy << 32, 32)
+  pl_put(28 | (sz << 32), x, y, wh, sxy)
 endfn
 
 ; ---------------------------------------------------------------- forms
@@ -2323,6 +2691,13 @@ fn web_tick win:i64
     ret
   end
   if bg(B_STATE) != BS_LOADING
+    ; pictures the last painting asked for
+    k = pw_work(12)
+    if bg(B_STATE) == BS_PAGE
+      if bg(B_PLAIN) == 0
+        k = br_backs()
+      end
+    end
     ; a look now and then (about twice a second) for something the app drawer hands over
     bg_set(B_POLL, bg(B_POLL) + 1)
     if bg(B_POLL) >= 8

@@ -1022,6 +1022,14 @@ fn wp_flush a:i64 b:i64
     end
   end
   save = wg(G_TXN)
+  for i a b
+    if w_space(sb(i)) == 0
+      wp_body(0)
+      p = wp_top()
+      t = nd(p, N_TAG)
+      break
+    end
+  end
   off = wp_text(a, b, col)
   m = wg(G_TXN) - off
   ; blanks alone mean nothing where only rows, items or the page's parts may stand
@@ -1085,6 +1093,44 @@ fn wp_flush a:i64 b:i64
   nd_set(nn, N_B, m)
 endfn
 
+; a page has an <html> and in it a <body>, written or not: the first thing that is shown opens them. k 1: the <html> alone
+fn wp_body k:i64
+  p = wp_top()
+  t = nd(p, N_TAG)
+  up = 0
+  if p == 1
+    up = 1
+  end
+  if t == TG_HTML
+    up = 1
+  end
+  if t == TG_HEAD
+    if k == 0
+      up = 1
+      wp_popto(wg(G_SP) - 1)
+    end
+  end
+  if up == 0
+    ret
+  end
+  if wg(G_SEEN) & 1 == 0
+    wg_set(G_SEEN, wg(G_SEEN) | 1)
+    n = wn_new(NK_EL, TG_HTML)
+    if n != 0
+      wp_push(n)
+    end
+  end
+  if k == 0
+    if wg(G_SEEN) & 4 == 0
+      wg_set(G_SEEN, wg(G_SEEN) | 4)
+      n = wn_new(NK_EL, TG_BODY)
+      if n != 0
+        wp_push(n)
+      end
+    end
+  end
+endfn
+
 ; "</name>" at i
 fn wp_endtag i:i64 -> i64
   j = i + 2
@@ -1099,6 +1145,13 @@ fn wp_endtag i:i64 -> i64
   while k >= 1
     t = nd(s.u64[k], N_TAG)
     if t == hh
+      ; what comes after the end of the body still belongs to it
+      if t == TG_BODY
+        k += 1
+      end
+      if t == TG_HTML
+        k = wg(G_SP)
+      end
       wp_popto(k)
       break
     end
@@ -1175,7 +1228,42 @@ fn wp_starttag i:i64 -> i64
     if seen & once != 0
       ret wp_attrs(0, j)
     end
-    wg_set(G_SEEN, seen | once)
+    if once == 4
+      wp_imply(hh)
+    end
+    if once != 1
+      wp_body(1)
+    end
+    wg_set(G_SEEN, wg(G_SEEN) | once)
+  else
+    head = 0
+    if hh == TG_TITLE
+      head = 1
+    end
+    if hh == TG_META
+      head = 1
+    end
+    if hh == TG_LINK
+      head = 1
+    end
+    if hh == TG_STYLE
+      head = 1
+    end
+    if hh == TG_SCRIPT
+      head = 1
+    end
+    if hh == TG_BASE
+      head = 1
+    end
+    if hh == TG_NOSCRIPT
+      if nd(wp_top(), N_TAG) == TG_HEAD
+        head = 1
+      end
+    end
+    if hh == TG_TEMPLATE
+      head = 1
+    end
+    wp_body(head)
   end
   wp_imply(hh)
   nn = wn_new(NK_EL, hh)
@@ -1184,6 +1272,17 @@ fn wp_starttag i:i64 -> i64
     ret j
   end
   if wp_raw(hh) != 0
+    e = 0
+    if hh == TG_SVG
+      if sb(j - 2) == 47
+        ret j
+      end
+      e = wp_svg_end(j, a, m)
+      if nn != 0
+        sw_new(nn, i, wmin(wp_after_gt(e), wg(G_SRCN)))
+      end
+      ret wp_after_gt(e)
+    end
     e = wp_find_close(j, a, m)
     if hh == TG_STYLE
       k = wg(G_CSRN)
@@ -1312,6 +1411,7 @@ fn wp_plain n:i64
     wg_set(G_CUT, 1)
   end
   wg_set(G_SRCN, n)
+  wp_body(0)
   e = wn_new(NK_EL, TG_PRE)
   if e == 0
     ret
@@ -1521,11 +1621,17 @@ fn wv_typed n:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- the page's pictures
-; WIM: a row of 8 words for each <img> whose picture is asked for, WIM_N at most: 0 the node, 1 how far it is (0 asked for,
-; 1 its size is known, 2 its pixels are with the desktop, 3 there is none), 2 the desktop's slot, 3 4 its own width and
-; height, 5 6 the size its pixels were handed over at. WG word G_IMN counts the rows. A new page starts with none
-const WIM_N 24
-static WIM 1536
+; WIM: a row of 16 words for each picture, WIM_N at most: 0 the node, 1 how far it is (0 asked for, 1 its size is known, 2 its pixels
+; are with the desktop, 3 there is none), 2 the desktop's slot, 3 4 its own width and height, 5 6 the size its pixels were handed over at,
+; 7 where they begin in the slot (x << 32 | y), 8 what it is (0 an <img>, 1 an <svg>, 2 colours behind a box, 3 a file behind a box),
+; 9 its number among those that are not an <img>, 10 a pixel of the slot is so many percent of one of the page, 11 the number of its
+; address. WG word G_IMN counts the rows. A new page starts with none. More on them in apps/webpics.p
+const WIM_N 160
+static WIM 20480
+; the drawings that stand in the page (<svg>), in the order of their nodes: the node, where its text begins and ends in WSRC, its number
+const WSV_N 1024
+static WSV 32768
+const G_SVN 61
 const G_IMN 53
 ; where the page is cut off on the screen, for pictures: the first line and the one after the last
 const G_CLIP0 54
@@ -1535,8 +1641,10 @@ fn wi_find n:i64 -> i64
   t = static WIM
   k = wg(G_IMN)
   for i 0 k
-    if t.u64[i * 8] == n
-      ret i
+    if t.u64[i * 16] == n
+      if t.u64[i * 16 + 8] == 0
+        ret i
+      end
     end
   end
   ret 0 - 1
@@ -1544,12 +1652,12 @@ endfn
 
 fn wi_get r:i64 k:i64 -> i64
   t = static WIM
-  ret t.u64[r * 8 + k]
+  ret t.u64[r * 16 + k]
 endfn
 
 fn wi_set r:i64 k:i64 v:i64
   t = static WIM
-  t.u64[r * 8 + k] = v
+  t.u64[r * 16 + k] = v
 endfn
 
 ; a row for the picture of node n, -1 when all are taken
@@ -1558,10 +1666,147 @@ fn wi_new n:i64 -> i64
   if r >= WIM_N
     ret 0 - 1
   end
-  for k 0 8
+  for k 0 16
     wi_set(r, k, 0)
   end
   wi_set(r, 0, n)
   wg_set(G_IMN, r + 1)
   ret r
+endfn
+
+; the row of WSV for node n, -1 when it has none
+fn sw_row n:i64 -> i64
+  t = static WSV
+  lo = 0
+  hi = wg(G_SVN)
+  while lo < hi
+    m = (lo + hi) / 2
+    if t.u64[m * 4] < n
+      lo = m + 1
+    else
+      hi = m
+    end
+  end
+  if lo < wg(G_SVN)
+    if t.u64[lo * 4] == n
+      ret lo
+    end
+  end
+  ret -1
+endfn
+
+; the end of the drawing whose inside begins at j: past its own </svg>, with drawings inside it passed over
+fn wp_svg_end j:i64 a:i64 m:i64 -> i64
+  deep = 1
+  i = j
+  loop
+    e = wp_find_close(i, a, m)
+    while i < e
+      if sb(i) == 60
+        if w_lower(sb(i + 1)) == 115
+          if w_lower(sb(i + 2)) == 118
+            if w_lower(sb(i + 3)) == 103
+              deep += 1
+            end
+          end
+        end
+      end
+      i += 1
+    end
+    deep -= 1
+    if deep <= 0
+      ret e
+    end
+    if e >= wg(G_SRCN)
+      ret e
+    end
+    i = e + 2
+  end
+  ret j
+endfn
+
+fn sw_new n:i64 a:i64 z:i64
+  k = wg(G_SVN)
+  if k >= WSV_N
+    ret
+  end
+  t = static WSV
+  h = 0xcbf29ce484222325
+  for i a z
+    h = (h ^ sb(i)) * 0x100000001b3
+  end
+  t.u64[k * 4] = n
+  t.u64[k * 4 + 1] = a
+  t.u64[k * 4 + 2] = z
+  t.u64[k * 4 + 3] = h
+  wg_set(G_SVN, k + 1)
+endfn
+
+; the size a drawing's viewBox gives it, w << 32 | h in thousandths; 0 without one
+fn sw_box n:i64 -> i64
+  k = na_find(n, HA_VIEWBOX)
+  if k < 0
+    ret 0
+  end
+  t = static WTX
+  i = na_off(k)
+  z = i + na_len(k)
+  v = 0
+  w = 0
+  for part 0 4
+    while i < z
+      c = t[i]
+      if c == 45
+        break
+      end
+      if c == 46
+        break
+      end
+      if c - 48 u<= 9
+        break
+      end
+      i += 1
+    end
+    v = 0
+    f = 1000
+    dot = 0
+    while i < z
+      c = t[i]
+      if c == 46
+        dot = 1
+      else
+        if c - 48 u> 9
+          if c != 45
+            break
+          end
+          if part > 1
+            break
+          end
+          if v != 0
+            break
+          end
+        else
+          if dot == 0
+            if v < 1000000000
+              v = v * 10 + (c - 48) * 1000
+            end
+          else
+            f = f / 10
+            v += (c - 48) * f
+          end
+        end
+      end
+      i += 1
+    end
+    if part == 2
+      w = v
+    end
+  end
+  if w == 0
+    ret 0
+  end
+  if v == 0
+    ret 0
+  end
+  ret (w << 32) | v
 endfn

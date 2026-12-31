@@ -10,10 +10,20 @@ static OUT 65536
 static OUTN 8
 static HNB 32
 
+static OUTM 8
+fn mute v:i64
+  m = static OUTM
+  m.u64[0] = v
+endfn
+
 fn flush !os
   o = static OUT
   n = static OUTN
   k = n.u64[0]
+  m = static OUTM
+  if m.u64[0] != 0
+    k = 0
+  end
   if k != 0
     s = slice o 0 k
     r = syscall 1 1 s
@@ -108,8 +118,118 @@ fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64 !os
   ret 0
 endfn
 
-; a picture: the host has none to show
-fn pic_show slot:i64 xy:i64 wh:i64 sy:i64
+; pictures. The host keeps the pixels the engine makes in slots of its own, one under the other in HPX, HPW pixels wide; a line
+;   P slot x y w h sx sy zoom       pixel sx sy of the slot lies at x y, w x h of it is shown at zoom percent
+; for each one shown, and after everything else, when the input began with an 'I' line, the slots: I slot w h and the pixels, six digits each
+const HPW 2048
+static HPX 33554432
+static HPS 2048
+static HPN 8
+static VD 2097152
+static AMEM 12582912
+static BRB 65544
+
+fn clamp v:i64 lo:i64 hi:i64 -> i64
+  if v < lo
+    ret lo
+  end
+  if v > hi
+    ret hi
+  end
+  ret v
+endfn
+
+fn imin a:i64 b:i64 -> i64
+  if a < b
+    ret a
+  end
+  ret b
+endfn
+
+fn imax a:i64 b:i64 -> i64
+  if a > b
+    ret a
+  end
+  ret b
+endfn
+
+fn d_pix_new w:i64 h:i64 -> i64
+  n = static HPN
+  s = static HPS
+  k = n.u64[0] + 1
+  at = 0
+  if k > 1
+    at = s.u64[(k - 1) * 4] + s.u64[(k - 1) * 4 + 2]
+  end
+  if k > 60
+    ret 0
+  end
+  if at + h > 4096
+    ret 0
+  end
+  s.u64[k * 4] = at
+  s.u64[k * 4 + 1] = w
+  s.u64[k * 4 + 2] = h
+  n.u64[0] = k
+  ret k
+endfn
+
+fn d_pix_free sl:i64 -> i64
+  ret 1
+endfn
+
+fn d_pix_box sl:i64 xy:i64 rw:i64 b:buf -> i64
+  s = static HPS
+  p = static HPX
+  o = (s.u64[sl * 4] + (xy & 0xffff)) * HPW + (xy >> 16)
+  m = len(b) / 4
+  for i 0 m
+    p.u32[o + i / rw * HPW + i % rw] = b.u32[i]
+  end
+  ret 1
+endfn
+
+fn pic_show sz:i64 xy:i64 wh:i64 sxy:i64 !os
+  putc(80)
+  putc(32)
+  putn(sz & 255)
+  putn(xy >> 32)
+  putn(xy & 0xffffffff)
+  putn(wh >> 16)
+  putn(wh & 0xffff)
+  putn(sxy >> 32)
+  putn(sxy & 0xffffffff)
+  putn(sz >> 8)
+  putc(10)
+endfn
+
+fn pics_out !os
+  n = static HPN
+  s = static HPS
+  p = static HPX
+  k = n.u64[0] + 1
+  for i 1 k
+    putc(73)
+    putc(32)
+    putn(i)
+    w = s.u64[i * 4 + 1]
+    h = s.u64[i * 4 + 2]
+    putn(w)
+    putn(h)
+    for y 0 h
+      for x 0 w
+        c = p.u32[(s.u64[i * 4] + y) * HPW + x]
+        for d 0 6
+          v = (c >> ((5 - d) * 4)) & 15
+          if v > 9
+            v += 39
+          end
+          putc(48 + v)
+        end
+      end
+    end
+    putc(10)
+  end
 endfn
 
 ; one line for the cookie jar, IN[a..z]: 'S from url <tab> date <tab> Set-Cookie value': an answer's cookie is read (prints K and 1 or 0);
@@ -203,6 +323,11 @@ fn main -> i64 !os
   vw = 0
   i = 0
   ql = 0
+  pics = 0
+  if inb[0] == 73
+    pics = 1
+    i = 2
+  end
   if inb[0] == 81
     i = 2
     f = static WFQ
@@ -254,6 +379,18 @@ fn main -> i64 !os
     putc(t[to + k])
   end
   putc(10)
+  if pics != 0
+    ; painting asks for the pictures; what that prints is not wanted
+    o = static OUTN
+    for k 0 4
+      flush()
+      mute(1)
+      wd_paint(0, 0, 0, wg(G_DOCH))
+      m = pw_work(200)
+      o.u64[0] = 0
+      mute(0)
+    end
+  end
   wd_paint(0, 0, 0, wg(G_DOCH))
   ; every link: where its first piece stands and where it leads
   fn0 = wg(G_FRN)
@@ -276,6 +413,9 @@ fn main -> i64 !os
         putc(10)
       end
     end
+  end
+  if pics != 0
+    pics_out()
   end
   flush()
   ret 0

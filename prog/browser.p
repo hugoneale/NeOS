@@ -21,8 +21,8 @@ fn app_draw win:i64 w:i64 h:i64
 endfn
 
 ; room for one picture at a time: the file as it came (VD), the JPEG decoder's work (AMEM: 2 bytes for each pixel of the file,
-; so four million pixels), and 480 rows of the sheet the decoder writes its result into (VIMG), from where the browser makes
+; so six million pixels; 4 bytes for each pixel of a WebP file), and 480 rows of the sheet the decoder writes its result into (VIMG), from where the browser makes
 ; it the size the page wants and hands it to the desktop
 static VD 2097152
-static AMEM 8388608
+static AMEM 12582912
 static VIMG 3932160

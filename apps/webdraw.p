@@ -39,10 +39,82 @@ fn wd_canvas -> i64
   ret c
 endfn
 
+; a filled box, cut to what the element stands in (L_CX0 .. L_CY1, on the screen) when that hides part of it
+const L_CX0 26
+const L_CY0 27
+const L_CX1 28
+const L_CY1 29
+const L_CUT 30
+fn crect x:i64 y:i64 w:i64 h:i64 p:i64
+  if lb(L_CUT) == 0
+    rrect(x, y, w, h, p)
+    ret
+  end
+  x0 = wmax(x, lb(L_CX0))
+  y0 = wmax(y, lb(L_CY0))
+  x1 = wmin(x + w, lb(L_CX1))
+  y1 = wmin(y + h, lb(L_CY1))
+  if x1 <= x0
+    ret
+  end
+  if y1 <= y0
+    ret
+  end
+  rrect(x0, y0, x1 - x0, y1 - y0, p)
+endfn
+
+; the cut for what stands in element n, with the page's corner at (ox, oy): 0 when nothing of it can be seen
+fn wd_cut n:i64 ox:i64 oy:i64 -> i64
+  cp = static WCLP
+  r = cp.u64[n]
+  lb_set(L_CUT, r)
+  if r == 0
+    ret 1
+  end
+  t = static WCLR
+  lb_set(L_CX0, ox + t.u64[r * 4])
+  lb_set(L_CY0, wmax(oy + t.u64[r * 4 + 1], wg(G_CLIP0)))
+  lb_set(L_CX1, ox + t.u64[r * 4 + 2])
+  lb_set(L_CY1, wmin(oy + t.u64[r * 4 + 3], wg(G_CLIP1)))
+  if lb(L_CX1) <= lb(L_CX0)
+    ret 0
+  end
+  if lb(L_CY1) <= lb(L_CY0)
+    ret 0
+  end
+  ret 1
+endfn
+
+; how round the corners of box n are at w x h
+fn wd_rad n:i64 w:i64 h:i64 -> i64
+  r = st(n, S_RAD)
+  if r >= WL_PCT
+    r = wl_res(r, wmin(w, h))
+  end
+  ret wmin(r, wmin(w, h) / 2)
+endfn
+
+; the colour c of element n's text or lines, over what lies under it when it is partly clear
+fn wd_ink n:i64 c:i64 -> i64
+  k = st(n, S_CLEARLY)
+  if k == 0
+    ret c
+  end
+  while n > 1
+    if st(n, S_CLEARLY) == 0
+      break
+    end
+    n = nd(n, N_PAR)
+  end
+  ret pw_mixc(c, pw_behind(n, 1), 255 - k * 255 / 1000)
+endfn
+
 ; box n with its top left corner at (x, y) on the screen
 fn wd_box n:i64 x:i64 y:i64
-  w = nd(n, N_W)
-  h = nd(n, N_H)
+  wd_boxat(n, x, y, nd(n, N_W), nd(n, N_H))
+endfn
+
+fn wd_boxat n:i64 x:i64 y:i64 w:i64 h:i64
   if w <= 0
     ret
   end
@@ -50,31 +122,34 @@ fn wd_box n:i64 x:i64 y:i64
     ret
   end
   bg = st(n, S_BG)
+  if pw_back(n, x, y, w, h) != 0
+    bg = -1
+  end
   if bg >= 0
-    rrect(x, y, w, h, pk(st(n, S_RAD), bg & 0xffffff, 256 - (bg >> 24)))
+    crect(x, y, w, h, pk(wd_rad(n, w, h), bg & 0xffffff, (256 - (bg >> 24)) * (1000 - st(n, S_CLEARLY)) / 1000))
   end
   col = st(n, S_BCOL)
   if col < 0
     col = st(n, S_COLOR)
   end
-  p = pk(0, col, 256)
+  p = pk(0, col, 256 * (1000 - st(n, S_CLEARLY)) / 1000)
   t = st(n, S_BT)
   if t > 0
-    rrect(x, y, w, wmin(t, h), p)
+    crect(x, y, w, wmin(t, h), p)
   end
   t = st(n, S_BB)
   if t > 0
     t = wmin(t, h)
-    rrect(x, y + h - t, w, t, p)
+    crect(x, y + h - t, w, t, p)
   end
   t = st(n, S_BL)
   if t > 0
-    rrect(x, y, wmin(t, w), h, p)
+    crect(x, y, wmin(t, w), h, p)
   end
   t = st(n, S_BR)
   if t > 0
     t = wmin(t, w)
-    rrect(x + w - t, y, t, h, p)
+    crect(x + w - t, y, t, h, p)
   end
 endfn
 
@@ -159,30 +234,114 @@ endfn
 
 static WFD 128
 
-; the field or button of a form at (x, y) on the page, 0 when there is none there
-fn wd_field_at x:i64 y:i64 -> i64
-  fn0 = wg(G_FRN)
-  for k 0 fn0
-    if fr(k, FR_KIND) == FK_BOX
-      fy = fr(k, FR_Y)
-      if y >= fy
-        if y < fy + fr(k, FR_H)
-          fx = fr(k, FR_X)
+; the element on top at (x, y) of the page, 0 when there is none. A box that stays put while the page moves has its place in the window
+fn wd_hit x:i64 y:i64 -> i64
+  o = static WLYO
+  cp = static WCLP
+  cr = static WCLR
+  i = lb(L_LYN) - 1
+  while i >= 0
+    k = o.u64[i]
+    i -= 1
+    yy = y
+    last = ly(k, 3)
+    if last >> 32 != 0
+      yy = y - lb(L_SY)
+    end
+    last = last & 0xffffffff
+    a = ly(k, 1) & 0xffffffff
+    e = ly(k, 1) >> 32
+    what = 0
+    while e > a
+      e -= 1
+      fy = fr(e, FR_Y)
+      if yy >= fy
+        if yy < fy + fr(e, FR_H)
+          fx = fr(e, FR_X)
           if x >= fx
-            if x < fx + fr(k, FR_W)
-              a = fr(k, FR_NODE)
-              t = nd(a, N_TAG)
-              if t == TG_INPUT
-                ret a
-              end
-              if t == TG_BUTTON
-                ret a
+            if x < fx + fr(e, FR_W)
+              kind = fr(e, FR_KIND)
+              if kind != 0
+                if kind != FK_SET
+                  n = fr(e, FR_NODE)
+                  if nd(n, N_KIND) == NK_TEXT
+                    n = nd(n, N_PAR)
+                  end
+                  if wd_seen(n, fr(e, FR_NODE), x, yy) != 0
+                    ret n
+                  end
+                end
               end
             end
           end
         end
       end
     end
+    n = last
+    low = wmax(ly(k, 0), 2)
+    while n >= low
+      f = nd(n, N_FL)
+      if f & NF_BOX != 0
+        if f >> 8 == k
+          by = nd(n, N_Y)
+          if yy >= by
+            if yy < by + nd(n, N_H)
+              bx = nd(n, N_X)
+              if x >= bx
+                if x < bx + nd(n, N_W)
+                  if wd_seen(n, n, x, yy) != 0
+                    ret n
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      n -= 1
+    end
+  end
+  ret 0
+endfn
+
+; whether the place (x, y) of element n is shown: q is the node whose cut counts
+fn wd_seen n:i64 q:i64 x:i64 y:i64 -> i64
+  if st(n, S_FL) & SF_HIDDEN != 0
+    ret 0
+  end
+  cp = static WCLP
+  cr = static WCLR
+  r = cp.u64[q]
+  if r == 0
+    ret 1
+  end
+  if x < cr.u64[r * 4]
+    ret 0
+  end
+  if y < cr.u64[r * 4 + 1]
+    ret 0
+  end
+  if x >= cr.u64[r * 4 + 2]
+    ret 0
+  end
+  if y >= cr.u64[r * 4 + 3]
+    ret 0
+  end
+  ret 1
+endfn
+
+; the field or button of a form at (x, y) on the page, 0 when there is none there
+fn wd_field_at x:i64 y:i64 -> i64
+  a = wd_hit(x, y)
+  while a > 1
+    t = nd(a, N_TAG)
+    if t == TG_INPUT
+      ret a
+    end
+    if t == TG_BUTTON
+      ret a
+    end
+    a = nd(a, N_PAR)
   end
   ret 0
 endfn
@@ -193,28 +352,31 @@ fn wd_piece k:i64 x:i64 y:i64
   w = fr(k, FR_W)
   h = fr(k, FR_H)
   tag = nd(n, N_TAG)
+  back = 0
+  if tag == TG_IMG
+    back = 1
+  end
+  if tag == TG_SVG
+    back = 1
+  end
+  if back != 0
+    if nd(n, N_FL) & NF_BOX == 0
+      wd_boxat(n, x, y, w, h)
+    end
+  end
   if tag == TG_IMG
     r = wi_find(n)
     if r >= 0
       if wi_get(r, 1) == 2
-        ; the pixels are with the desktop: the part of them that lies between the page's first and last line on the screen
-        pw = wmin(w, wi_get(r, 5))
-        ph = wmin(h, wi_get(r, 6))
-        sy = 0
-        if y < wg(G_CLIP0)
-          sy = wg(G_CLIP0) - y
-        end
-        if y + ph > wg(G_CLIP1)
-          ph = wg(G_CLIP1) - y
-        end
-        if ph > sy
-          if pw > 0
-            pic_show(wi_get(r, 2), (x << 32) | (y + sy), (pw << 16) | (ph - sy), sy)
-          end
-        end
+        pw_all()
+        pw_show(r, x, y, w, h)
         ret
       end
     end
+  end
+  if tag == TG_SVG
+    pw_drawing(n, x, y, w, h)
+    ret
   end
   off = fr(k, FR_OFF)
   m = fr(k, FR_LEN)
@@ -438,24 +600,50 @@ endfn
 fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
   wg_set(G_CLIP0, oy)
   wg_set(G_CLIP1, oy + vh)
+  lb_set(L_SY, sy)
+  lb_set(L_CUT, 0)
   rrect(ox, oy, wg(G_VW), vh, pk(0, wd_canvas(), 256))
-  nn = wg(G_NN)
+  o = static WLYO
+  ln = lb(L_LYN)
+  for i 0 ln
+    q = o.u64[i]
+    if ly(q, 3) >> 32 != 0
+      wd_layer(q, ox, oy, 0, vh)
+    else
+      wd_layer(q, ox, oy, sy, vh)
+    end
+  end
+  lb_set(L_CUT, 0)
+  wg_set(G_CLIP0, oy)
+  wg_set(G_CLIP1, oy + vh)
+endfn
+
+; layer q of the page: its boxes, then what stands in its lines
+fn wd_layer q:i64 ox:i64 oy:i64 sy:i64 vh:i64
   bot = sy + vh
-  for n 2 nn
-    if nd(n, N_FL) & NF_BOX != 0
-      y = nd(n, N_Y)
-      if y < bot
-        if y + nd(n, N_H) > sy
-          if st(n, S_FL) & SF_HIDDEN == 0
-            wd_box(n, ox + nd(n, N_X), oy + y - sy)
+  n0 = wmax(ly(q, 0), 2)
+  ne1 = (ly(q, 3) & 0xffffffff) + 1
+  for n n0 ne1
+    fl0 = nd(n, N_FL)
+    if fl0 & NF_BOX != 0
+      if fl0 >> 8 == q
+        y = nd(n, N_Y)
+        if y < bot
+          if y + nd(n, N_H) > sy
+            if st(n, S_FL) & SF_HIDDEN == 0
+              if wd_cut(n, ox, oy - sy) != 0
+                wd_box(n, ox + nd(n, N_X), oy + y - sy)
+              end
+            end
           end
         end
       end
     end
   end
   tb = static WTX
-  fn0 = wg(G_FRN)
-  for k 0 fn0
+  k = ly(q, 1) & 0xffffffff
+  fe = ly(q, 1) >> 32
+  while k < fe
     y = fr(k, FR_Y)
     h = fr(k, FR_H)
     if y < bot
@@ -466,7 +654,17 @@ fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
         if nd(n, N_KIND) == NK_TEXT
           sn = nd(n, N_PAR)
         end
+        show = 0
         if st(sn, S_FL) & SF_HIDDEN == 0
+          show = wd_cut(n, ox, oy - sy)
+        end
+        if kind == FK_SET
+          show = 0
+        end
+        if kind == 0
+          show = 0
+        end
+        if show != 0
           x = ox + fr(k, FR_X)
           yy = oy + y - sy
           if kind == FK_BOX
@@ -474,93 +672,74 @@ fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
           else
             w = fr(k, FR_W)
             f = st(sn, S_FONT)
-            col = st(sn, S_COLOR)
+            col = wd_ink(sn, st(sn, S_COLOR))
             if kind == FK_TEXT
               if nd(sn, N_FL) & NF_BOX == 0
                 bg = st(sn, S_BG)
                 if bg >= 0
-                  rrect(x - 1, yy, w + 2, h, pk(2, bg & 0xffffff, 256 - (bg >> 24)))
+                  crect(x - 1, yy, w + 2, h, pk(2, bg & 0xffffff, 256 - (bg >> 24)))
                 end
               end
             end
             off = fr(k, FR_OFF)
             m = wmin(fr(k, FR_LEN), 2000)
+            if lb(L_CUT) != 0
+              ; a line cut off at the top or the bottom is left out, one cut at the side ends there
+              mid = yy + h / 2
+              if mid < lb(L_CY0)
+                m = 0
+              end
+              if mid >= lb(L_CY1)
+                m = 0
+              end
+              if x + 1 < lb(L_CX0)
+                m = 0
+              end
+              if x + w > lb(L_CX1)
+                m = wmin(m, wd_fit(f, off, m, wmax(lb(L_CX1) - x, 0)))
+                w = wmin(w, wmax(lb(L_CX1) - x, 0))
+              end
+            end
             if kind == FK_TEXT
               if wg(G_FQC) != 0
                 wd_marks(off, m, f, x, yy)
               end
             end
-            s = slice tb off m
-            dt(f, x, yy, s, col)
+            if m > 0
+              s = slice tb off m
+              dt(f, x, yy, s, col)
+            end
             fl = st(sn, S_FL)
+            if m == 0
+              kind = 0
+            end
             if kind == FK_TEXT
               asc = wf_asc(f)
               if fl & SF_UNDER != 0
-                rrect(x, yy + asc + 1, w, 1, pk(0, col, 256))
+                crect(x, yy + asc + 1, w, 1, pk(0, col, 256))
               end
               if fl & SF_STRIKE != 0
-                rrect(x, yy + asc * 2 / 3, w, 1, pk(0, col, 256))
+                crect(x, yy + asc * 2 / 3, w, 1, pk(0, col, 256))
               end
             end
           end
         end
       end
     end
+    k += 1
   end
 endfn
 
 ; the link at (x, y) of the page: its <a> element, or 0
 fn wd_link_at x:i64 y:i64 -> i64
-  fn0 = wg(G_FRN)
-  for k 0 fn0
-    fy = fr(k, FR_Y)
-    if y >= fy
-      if y < fy + fr(k, FR_H)
-        fx = fr(k, FR_X)
-        if x >= fx
-          if x < fx + fr(k, FR_W)
-            a = fr(k, FR_NODE)
-            while a > 1
-              if nd(a, N_TAG) == TG_A
-                if na_find(a, HA_HREF) >= 0
-                  ret a
-                end
-              end
-              a = nd(a, N_PAR)
-            end
-          end
-        end
+  a = wd_hit(x, y)
+  while a > 1
+    if nd(a, N_TAG) == TG_A
+      if na_find(a, HA_HREF) >= 0
+        ret a
       end
     end
-  end
-  ; no words there: the box on top at that place, when it is a link or stands in one
-  n = wg(G_NN) - 1
-  while n > 1
-    if nd(n, N_FL) & NF_BOX != 0
-      by = nd(n, N_Y)
-      if y >= by
-        if y < by + nd(n, N_H)
-          bx = nd(n, N_X)
-          if x >= bx
-            if x < bx + nd(n, N_W)
-              if st(n, S_FL) & SF_HIDDEN == 0
-                a = n
-                while a > 1
-                  if nd(a, N_TAG) == TG_A
-                    if na_find(a, HA_HREF) >= 0
-                      ret a
-                    end
-                  end
-                  a = nd(a, N_PAR)
-                end
-                ret 0
-              end
-            end
-          end
-        end
-      end
-    end
-    n -= 1
+    a = nd(a, N_PAR)
   end
   ret 0
 endfn

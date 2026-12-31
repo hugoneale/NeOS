@@ -5,7 +5,7 @@ others, text and its named characters), styles (which rule wins, what is inherit
 lines, lists, tables, rows) and that no page, however broken, makes it fault or run on: every page of tests/web/, cut short and
 scrambled several hundred ways, and every HTML file found on this machine.
 Run: tests/test_web.py   (seconds; needs the asset pack's font sizes: tools/mkassets.py, which tools/build_webhost.sh runs)"""
-import glob, os, random, re, subprocess, sys
+import glob, json, os, random, re, subprocess, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 subprocess.run(['tools/build_webhost.sh'], check=True, stdout=subprocess.DEVNULL)
 fails = []
@@ -114,6 +114,43 @@ r = p.rect('eef0f3')
 check(r and r[2:4] == (100, 50) and p.t('pic') and p.t('words for it') and p.t('typed') and p.t('Send'), 'a picture keeps its room and says what it shows; fields and buttons show their words')
 p = Page('<h1>h</h1><h2>i</h2><h3>j</h3><small>k</small><code>l</code><hr><blockquote>m</blockquote><center>n</center>')
 check([p.t(s)[3] for s in 'hijkl'] == [5, 12, 3, 9, 4] and p.t('m')[1] == 48 and 380 < p.t('n')[1] < 400, 'headings, small print, code, a quotation set in, a centred box')
+
+# ------------------------------------------------------------------ boxes and selectors as Chromium has them
+# tests/weblay/pages.json: pages whose boxes each have a colour of their own; chromium.json: where Chromium puts each (made once with
+# tests/weblay/measure.js, so no browser is needed here). Every box has to stand within a pixel of that
+pages2, theirs = json.load(open('tests/weblay/pages.json')), json.load(open('tests/weblay/chromium.json'))
+off = []
+for name in pages2:
+    p = Page(pages2[name]); mine = {}
+    for r in p.rects: mine.setdefault(r[4], r[:4])
+    if not p.ok or any(w[2] > 0 and w[3] > 0 and (c not in mine or any(abs(a - b) > 1.01 for a, b in zip(w, mine[c]))) for c, w in theirs[name].items()): off.append(name)
+sel = sum(n.startswith('sel ') for n in pages2)
+check(not off, 'flex, grids, floats, positions, margins, calc(): %d pages laid out as in Chromium, and %d selectors that fit the same elements: %s' % (len(pages2) - sel, sel, off))
+p = Page('<body style="margin:0"><div style="position:relative;height:50px"><a href="/under" style="position:absolute;left:0;top:0;width:100px;height:50px">u</a><a href="/over" style="position:absolute;left:0;top:0;width:60px;height:50px;z-index:2">o</a></div>')
+check([l[2] for l in p.links] == ['/over'], 'where boxes lie over each other the one on top has the click: %s' % p.links)
+p = Page('<body style="margin:0"><div style="width:50px;height:30px;overflow:hidden;background:#0a0b0c"><p style="margin:0">in</p><p style="margin:0">cut</p><div style="height:9px;width:400px;background:#0b0c0d"></div></div><div style="display:none;position:absolute">no</div>')
+check(p.t('in') and not p.t('cut') and not p.rect('0b0c0d') and not p.t('no'), 'what a box hides at its edge is not drawn')
+
+# ------------------------------------------------------------------ what is worked out for a page: drawings and colours that run into each other
+def pictures(html, w=400):
+    """the pictures the engine makes for a page, as rows of (r, g, b) put where they are shown: {(x, y): colour}"""
+    r = subprocess.run(['build/web-host'], input=b'I\n%d\n' % w + html.encode(), capture_output=True, timeout=60); kept, at = {}, {}
+    lines = r.stdout.decode('latin-1').split('\n')
+    for l in lines:
+        if l.startswith('I '): n, a, b, h = l[2:].split(' ', 3); kept[int(n)] = (int(a), bytes.fromhex(h))
+    for l in lines:
+        if l.startswith('P '):
+            n, x, y, a, b, sx, sy, z = map(int, l[2:].split()[:8]); width, dots = kept[n]
+            for j in range(b):
+                for i in range(a):
+                    k = ((sy + j * 100 // (z or 100)) * width + sx + i * 100 // (z or 100)) * 3; at[x + i, y + j] = tuple(dots[k:k + 3])
+    return at if r.returncode == 0 else {}
+near = lambda a, b, most=3: a is not None and all(abs(p - q) <= most for p, q in zip(a, b))
+a = pictures('<body style="margin:0"><div style="width:200px;height:40px;background:linear-gradient(90deg,#ff0000,#0000ff)"></div><div style="width:100px;height:60px;background:linear-gradient(#000,#fff 50%,#00ff00)"></div>')
+check(all(near(a.get((x, 20)), (255 - 255 * (x + .5) / 200, 0, 255 * (x + .5) / 200)) for x in range(0, 200, 7)), 'a gradient from left to right')
+check(near(a.get((50, 54)), (123, 123, 123), 6) and near(a.get((50, 99)), (2, 255, 2), 4), 'a gradient downwards with a colour halfway')
+a = pictures('<body style="margin:0;color:#1020f0"><svg width="60" height="40" viewBox="0 0 6 4"><path fill="currentColor" d="M0 0h3v4H0z"/><circle cx="4.5" cy="2" r="1" fill="#e01010"/></svg>')
+check(near(a.get((10, 20)), (0x10, 0x20, 0xf0)) and near(a.get((45, 20)), (0xe0, 0x10, 0x10)) and near(a.get((45, 5)), (255, 255, 255)), 'a drawing in the page, in the colour of its words, over what lies behind it')
 
 # ------------------------------------------------------------------ pages from elsewhere, and pages made wrong on purpose
 pages = sorted(glob.glob('tests/web/*.html'))

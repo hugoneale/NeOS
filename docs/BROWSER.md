@@ -10,9 +10,11 @@ into other windows, because a page is written by strangers.
 |---|---|---|
 | Names | `tools/genweb.py`, `apps/webgen.p` | tag, attribute, property and colour names as numbers; the 250 named characters; the default style sheet (`apps/web.css`); the start page (`apps/webstart.html`) |
 | Tree | `apps/webdom.p` | reads HTML into a tree of up to 24,000 nodes: tags that close themselves or each other, entities, UTF-8 mapped to the glyphs NeOS has, `<script>` and `<style>` bodies kept apart |
-| Styles | `apps/webcss.p` | reads CSS: type, class, id and attribute selectors, descendants and children, `:first-child`, `:link`, `@media` by width, `var()`, colours by name, hex, `rgb()`, `rgba()`, `hsl()`; the cascade by weight and order; inherited values; the old attributes (`bgcolor`, `align`, `width`, `<font>`, `<center>`) |
-| Layout | `apps/weblay.p` | blocks with margins, borders and padding, widths in px, em, rem and percent, `max-width`, centring with `margin: auto`; lines of text broken at words in the desktop's fonts; lists with marks and numbers; tables with cells sized by what is in them; `<pre>`; `<br>` and `<hr>` |
-| Drawing | `apps/webdraw.p` | backgrounds, borders, rounded corners, see-through colours, text, underlines; finds the link under a click and the place a `#name` points to |
+| Styles | `apps/webcss.p`, `apps/webmore.p` | reads CSS: selectors by type, class, id and attribute, `:is()`, `:where()`, `:not()`, `:has()` with one part, `:nth-child()`; `@media`; `var()`, `calc()`, `min()`, `max()`, `clamp()`; colours in every notation; the cascade by weight and order; the old attributes (`bgcolor`, `align`, `width`, `<font>`, `<center>`) |
+| Boxes | `apps/webbox.p` | blocks and the margins between them, boxes at the side (`float`), rows and columns that share their room (flex), grids, boxes moved or taken out of the page (`position`), what a box hides at its edge |
+| Lines and tables | `apps/weblay.p` | lines of text broken at words in the desktop's fonts; lists with marks and numbers; tables with cells sized by what is in them; `<pre>`; `<br>` and `<hr>` |
+| Drawing | `apps/webdraw.p` | backgrounds, borders, rounded corners, see-through colours and boxes, text, underlines; finds the link under a click and the place a `#name` points to |
+| Pictures | `apps/webpics.p`, `apps/pic.p`, `apps/picx.p`, `apps/svg.p` | PNG, JPEG, GIF, WebP and SVG, colours that run into each other (gradients), pictures behind boxes; made at the size they are shown, and only when they come into view where nothing has to be fetched |
 | Window | `apps/web.p`, `prog/browser.p` | the address bar, asking and following (a site may send the reader on up to five times), chunked answers, the pages before and after, scrolling, the words shown when a page cannot be fetched |
 
 ## Keys
@@ -86,22 +88,22 @@ The kernel writes the request. It takes the cookies, the origin and the fields f
 ## What is checked
 
 `tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers
-worked out by hand, 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
-style sheet with more selectors than the engine keeps, and the rules for cookies, case by case. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
+worked out by hand, the places of the boxes of 85 pages against where Chromium puts them (within a pixel, `tests/weblay`), 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
+style sheet with more selectors than the engine keeps, and the rules for cookies, case by case. `tests/test_picx.py` holds GIF and WebP pictures against another decoder, dot for dot, `tests/test_svg.py` drawings against Chromium's, and
+both feed 400 damaged files each. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
 HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in, opens and closes tabs, is a stranger again after the Browser was closed, and is refused by
 a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_rules.py`.
 
 ## What is not there yet
 
 - **JavaScript.** Scripts are read past and never run. Pages that build themselves with scripts show little or nothing.
-- **Pictures:** PNG and JPEG, the first 24 of a page, each at most 2 MiB as a file and shown at most 640 x 480 (larger ones
-  are averaged down). They are worked out in the Browser's own process (`apps/pic.p`), made the size the page gives them and
-  handed to the desktop as finished pixels. No GIF, WebP or SVG, no pictures in the background of a box, none written into
-  the page itself (`data:`); those show their `alt` words.
+- **Pictures:** of a moving GIF or WebP the first frame is shown. No AVIF. The first 96 of a page are fetched, each at most 2 MiB as a file;
+  large ones are averaged down. A picture a page names twice is fetched once. In SVG: no text, patterns, masks, filters or movement.
+  Behind boxes: no gradient in a circle that is cut to an ellipse by its corners, no `filter`, no `mask`.
 - **Style sheets:** the first eight a page names with `<link rel="stylesheet">` are fetched, one after the other, 1 MiB in
   all, and the page is laid out again as each arrives. Not `@import`, and not a sheet its server sends on to another address.
-- **Layout:** no `float`, no flex or grid (their children stack as blocks), no `position`, no `calc()`, no `:hover`, no
-  animations, no web fonts. The 13 fonts of the desktop stand in for every family.
+- **Layout:** of `transform` only being moved; `position: sticky` and `fixed` stand where they are in the page and do not follow the reader; no
+  `::before` and `::after` boxes, no `:hover`, no columns of text, no animations, no web fonts. The 13 fonts of the desktop stand in for every family.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
 - **Forms:** a line can be typed into a field (100 signs, up to 16 fields and boxes a page), Tab goes to the next field, tick boxes
   and round ones can be clicked, and the form is sent with Enter or its button. Lists to choose from and large text fields are
