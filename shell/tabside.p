@@ -718,7 +718,12 @@ fn vt_head w:i64 x:i64 y:i64
     ux_hit(base | UX_TABF, x + 11, y + TITLEH + 4, 32, 32)
     ux_hit(base | UX_TABP, x + side - 43, y + TITLEH + 4, 32, 32)
   else
-    vt_btn(w, HT_FOLD, x + 13, y + TITLEH + 4, 76)
+    if wget(w, W_W) >= 760
+      vt_btn(w, HT_FOLD, x + 13, y + TITLEH + 4, 76)
+    else
+      ; no room to open it
+      ic(76, x + 21, y + TITLEH + 12, 16, mix(tc_row(), th_muted(), 110))
+    end
     vt_btn(w, HT_PLUS, x + 13, y + TITLEH + 40, 83)
     rrect(x + 14, y + TITLEH + 78, 30, 1, pk(0, th_ink(), 40))
     ux_hit(base | UX_TABF, x + 13, y + TITLEH + 4, 32, 32)
@@ -852,7 +857,9 @@ fn vt_press w:i64 k:i64
     td_set(TD_LAT, 0)
   end
   if k == HT_FOLD
-    r = ts_vert(w, 3 - vt(w))
+    if wget(w, W_W) >= 760
+      r = ts_vert(w, 3 - vt(w))
+    end
   end
   if k == HT_FIND
     td_set(TD_FIND, w)

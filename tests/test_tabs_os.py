@@ -90,12 +90,13 @@ try:
         def beside(name, s, want, other):
             for _ in range(15):
                 to(1600, 900); a = shot(name)
-                if like(left(a, s), want) * 2 < max(like(left(a, s), other), 200): return True
+                if like(left(a, s), want) < max(like(left(a, s), other) // 10, 200): return True
                 time.sleep(2)
             return False
         top = left(shot('tabs-%s-a' % app), 0); two = left(shot_of('tabs-%s-2' % app), 0)
         px, py = tab(0); click(px, py, 'right'); click(px + 80, py + 341)
-        check(beside('tabs-%s-side' % app, 264, top, two), '%s: beside its tabs it shows the same, moved' % app)
+        wide = 58 if app == 'browser' else 264                      # its window is a small one: the column is folded at once
+        check(beside('tabs-%s-side' % app, wide, top, two), '%s: beside its tabs it shows the same, moved' % app)
         click(X + 27, Y + 64)
         check(beside('tabs-%s-fold' % app, 58, top, two), '%s: and when they are folded' % app)
         click(X + 29, Y + 130 + 38 + 19)
