@@ -255,6 +255,7 @@ fn sheet_run x:i64 y:i64 col:i64 recs:buf
   oy = clamp(y - cy + 32768, 0, 65535)
   pl_put(36 | (n << 16), cx, cy, wh, (col & 0xffffff) | (ox << 24) | (oy << 40))
   pl_str(t)
+endfn
 
 ; ---------------------------------------------------------------- pictures (apps/pic.p, apps/viewer.p)
 ; The program keeps a sheet of its own, laid out by the same code, and paints into it; the desktop holds what is shown. A slot here
