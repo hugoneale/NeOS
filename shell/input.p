@@ -211,7 +211,9 @@ fn do_enter_login
   end
   ok = call pw_ok
   call wipe_pw
+  call lgw_set 3 0
   if eq ok 1
+    call login_rest
     call gset G_STAGE ST_DESK
     call gset G_BAD 0
     call pref_set P_FAILS 0
@@ -313,6 +315,10 @@ fn key_setup c:i64
 endfn
 
 fn key_login c:i64
+  u = call login_key c
+  if ne u 0
+    ret
+  end
   if eq c 10
     call do_enter_login
     ret
@@ -1606,6 +1612,7 @@ fn shell_tick
   call gset G_TICK t
   call mo_step
   call start_anim
+  call login_anim
   call fl_poll
   call apps_tick
   call desk_tick

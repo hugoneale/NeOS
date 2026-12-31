@@ -293,6 +293,11 @@ fn glass_gpu x:i64 y:i64 w:i64 h:i64 B:i64
   if ss_get(S_CONTRAST) != 0
     al = 250
   end
+  if w > gget(G_W)
+    ; the whole screen out of focus (the sign-in screen): no panel of the look, as it was asked for
+    tint = fxget(FX_TINT)
+    al = fxget(FX_ALPHA)
+  end
   gq_glass(tint, al, B)
 endfn
 
@@ -354,6 +359,11 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   end
   if ss_get(S_CONTRAST) != 0
     al = 250
+  end
+  if w > W
+    ; the whole screen out of focus (the sign-in screen): no panel of the look, as it was asked for
+    tint = fxget(FX_TINT)
+    al = fxget(FX_ALPHA)
   end
   b = static GLB
   ln = static GLL
