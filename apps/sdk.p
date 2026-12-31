@@ -454,10 +454,10 @@ fn app_glyph a:i64 -> i64
     ret 77
   end
   if a == A_CHECK
-    ret 75
+    ret 109
   end
   if a == A_BOX
-    ret 21
+    ret 125
   end
   if a >= A_HIVE
     ret a + 33
@@ -679,12 +679,12 @@ endfn
 
 ; the app whose tile shows glyph g, or 0
 fn glyph_app g:i64 -> i64
-  for a 1 20
+  for a 1 APP_FIRST_PKG
     if app_glyph(a) == g
       ret a
     end
   end
-  ret 0
+  ret pkg_of_glyph(g)
 endfn
 
 ; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.

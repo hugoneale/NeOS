@@ -277,13 +277,15 @@ Two forms of one family. The graphics card can draw both.
   `assets/src/icons3d`, `tile3d` and `icon3d` in `apps/sdk.p`). From 30 px up it sits at nine tenths of a pale frost tile (#FFF8F7,
   edge #E6D3D6, a small rose shadow); in a title bar and on a file's row (24 px and up) it stands alone. A list of places or pages, as at the left
   of Files and Settings, has line icons in the purpose ink instead: at 22 px the pastel pictures measured 1.9 to 2.7:1 on the sheet. A glyph without a picture keeps the flat icon.
+  No two apps share a picture: an app in a folder takes a glyph number of its own (100 to 125 so far, below 128), with a drawing in
+  `tools/icons3d/icons3.py`, a strip in `assets/src/icons3d/anim` and a line icon in `tools/lineicons.py` for the menus.
 - **Icons that move.** Every 3D picture reacts to the pointer with two frames (the folder opens, the gear turns a notch, the
   others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
   frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.
 - **Agents** are characters in the same style, rendered by `tools/icons3d/agents.py`: asleep, idle and working, four frames each.
 - In a toolbar, an icon sits before its word. An icon-only button shows its name at once.
 - Everything says what it does after two seconds at rest ([TIPS.md](TIPS.md)).
-- A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
+- A new app needs a picture of its own (above) and a purpose. A filled icon, for a glyph with no picture, uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
   and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.
 - The agent characters and the NeOS mark are illustrations. They keep their own colours.
 - **The logo** is one drawing, the flat crimson mark (`assets/src/neos-mark-flat.svg`), always on a pale rounded tile, so that it reads on dark

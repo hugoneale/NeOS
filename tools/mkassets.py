@@ -148,7 +148,7 @@ def sweep_path(px, py):
 # that has one, at each of I3D_SIZES. apps/sdk.p `tile` and `icon` pick the size from their own; under 30 px the picture stands without a tile.
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
 I3D_SIZES = [20, 24, 28, 34, 40, 64]
-I3D_GLYPHS = 80
+I3D_GLYPHS = 128
 I3D_LARGE = {1, 2, 8, 71}     # folders, pictures and texts as tiles in Files
 def icons3d():
     out = {}
@@ -166,6 +166,7 @@ def icons3d():
 # for an app, four more of the loop while it is the window in front. At each of I3D_ASIZES, which are I3D_SIZES 1 to 4.
 I3D_AFRAMES = 6
 I3D_ASIZES = [24, 28, 34, 40]
+I3D_DOCK = 34
 def icons3d_anim():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d/anim')
@@ -175,6 +176,7 @@ def icons3d_anim():
         for k in range(strip.height // n):
             fr = strip.crop((0, k * n, n, k * n + n))
             for z, px in enumerate(I3D_ASIZES):
+                if k >= 2 and px != I3D_DOCK: continue          # the loop plays in the dock only (tile_frame)
                 out[(z, g, k)] = fr.resize((px, px), Image.LANCZOS).convert('RGBA')
     return out
 

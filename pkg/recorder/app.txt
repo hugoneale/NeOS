@@ -3,7 +3,7 @@
 id 74
 name Recorder
 size 640 580
-icon 11 rose
+icon 121 rose
 prefix rec
 rights fr,fw,sn,mi
 folder /home/neo

@@ -207,6 +207,10 @@ def reg(apps, inline):
         r = ['fn %s a:i64 -> i64' % fn]
         for a in apps: r += ['  if eq a %d' % a['id'], '    ret %d' % f(a), '  end']
         return r + ['  ret %d' % dflt, 'endfn']
+    # the app in a folder whose picture is glyph a, or 0 (the first one, where two share a picture)
+    seen = {}
+    for a in apps: seen.setdefault(a['glyph'], a['id'])
+    o += ['fn pkg_of_glyph a:i64 -> i64'] + [l for g, i in sorted(seen.items()) for l in ('  if eq a %d' % g, '    ret %d' % i, '  end')] + ['  ret 0', 'endfn']
     o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0) + num('pkg_group', lambda a: 1 + GROUPS.index(a['group']), 1)
     # which app opens a file whose name ends in these letters (the first one highest); 0 when none of these does
     o += ['fn pkg_opens k:i64 -> i64']

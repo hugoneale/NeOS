@@ -3,7 +3,7 @@
 id 34
 name Reminders
 size 900 620
-icon 52 rose
+icon 120 rose
 prefix rmd
 rights fr,fw,sy
 folder /home/neo/Documents

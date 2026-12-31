@@ -2,7 +2,7 @@
 id 84
 name Paint
 size 900 680
-icon 47 rose
+icon 123 rose
 prefix pnt
 rights fr,fw,px
 folder /home/neo
