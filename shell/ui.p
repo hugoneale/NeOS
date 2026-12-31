@@ -261,11 +261,13 @@ fn draw_window fb:buf id:i64
   ; a spring may overshoot: the renderer never draws past the frame
   w = call clamp w 64 W
   h = call clamp h 64 H
-  mx = sub W w
-  my = sub H h
+  ; but a window may hang over the sides and the bottom, as far as it was dragged: what is outside is not drawn
+  mx = sub W 64
+  my = sub H TITLEH
   dk = call wm_docked id
   if eq dk 0
-    x = call clamp x 0 mx
+    lo = sub 64 w
+    x = call clamp x lo mx
   end
   y = call clamp y 0 my
   al = call win_alpha id
@@ -349,13 +351,20 @@ fn draw_window fb:buf id:i64
       end
     end
   end
+  tabs = call ts_has id
+  if ne tabs 0
+    ; its tabs stand there instead (shell/tabrow.p)
+    call ts_draw id x y w h
+  end
   if ne md M_MAX
-    tly = add y 10
-    gl = call app_glyph a
-    pu = call app_purpose a
-    call icon gl tx tly 24 pu
-    tx = add tx 30
-    r = call t_btn tx ty k col
+    if eq tabs 0
+      tly = add y 10
+      gl = call app_glyph a
+      pu = call app_purpose a
+      call icon gl tx tly 24 pu
+      tx = add tx 30
+      r = call t_btn tx ty k col
+    end
     lead = call win_lead
     fr = 0
     if eq lead id
@@ -363,6 +372,16 @@ fn draw_window fb:buf id:i64
     end
     call draw_winbtns fb x y w fr
     call pn_btns id x y w
+  else
+    if ne tabs 0
+      ; a window that fills the screen has its buttons in the top bar (shell/desk.p), but at the end of its tabs when it has them
+      lead = call win_lead
+      fr = 0
+      if eq lead id
+        fr = 1
+      end
+      call draw_winbtns fb x y w fr
+    end
   end
   ; in the top bar while that is the window's title bar
   wmd = call wget id W_MODE
@@ -391,9 +410,21 @@ fn draw_window fb:buf id:i64
     end
   end
   call gset G_SEL id
-  hd = call apps_draw id x y w h a
+  src = call ts_shown id
+  ; tabs at the side: the app has what is right of them (shell/tabside.p)
+  sd = call ts_side id
+  cx = add x sd
+  cw = sub w sd
+  if lt cw 64
+    cw = 64
+  end
+  hd = call apps_draw src cx y cw h a
+  call gset G_SEL id
   if eq hd 0
     call plain_app x y w a
+  end
+  if ne tabs 0
+    call ts_seam id x y
   end
   if eq a A_CTL
     ny = add y h

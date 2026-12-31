@@ -20,7 +20,7 @@ const CM_W 252
 const CM_ROW 32
 const CM_GAP 9
 
-static CMT 512       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
+static CMT 1024       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
 fn cm_n -> i64
   c = static CMT
   ret c.u64[0]
@@ -135,6 +135,9 @@ fn ctx_window id:i64
     g = 52
   end
   ctx_put(T_WM_ALL | CT_T, g, CK_WIN << 32 | 6, 0)
+  if ts_has(id) != 0
+    ts_sideitem(id)
+  end
   ctx_sep()
   ctx_put(T_M_CLOSE | CT_T, 54, CK_WIN << 32 | 7, 0)
 endfn
@@ -340,7 +343,17 @@ fn ctx_right x:i64 y:i64
     ret
   end
   wm_raise(w)
+  bar = 0
   if y - wget(w, W_Y) < TITLEH
+    bar = 1
+  end
+  if x - wget(w, W_X) < ts_side(w)
+    bar = 1
+  end
+  if bar != 0
+    if ts_right(w, x, y) != 0
+      ret
+    end
     menu_open(w, x, y)
     ret
   end
@@ -500,6 +513,11 @@ fn bar_show m:i64 w:i64
     ctx_put(T_M_THEME | CT_T, bar_tick(ss_get(S_DARK), 14), CK_DO << 32 | 6, no)
     ctx_deed(T_M_STILL | CT_T, bar_tick(pref_get(P_NOLAVA), 28), CK_DO, 7)
     ctx_deed(T_M_MOTION | CT_T, bar_tick(ss_get(S_REDUCE), 17), CK_DO, 8)
+    if w != 0
+      if ts_has(w) != 0
+        ts_sideitem(w)
+      end
+    end
     ctx_sep()
     ctx_deed(T_APP0 + A_TASK | CT_T, 9, CK_LAUNCH, A_TASK)
   end
@@ -686,6 +704,10 @@ fn menu_run i:i64
     ret
   end
   if k < CK_WIN
+    ret
+  end
+  if k == CK_TAB
+    ts_deed(id, a)
     ret
   end
   if k == CK_WIN

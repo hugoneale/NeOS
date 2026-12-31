@@ -15,11 +15,14 @@ Windows are handled as Windows 11 handles them. `Win` is the Super or Windows ke
 | Right-click anything | A menu of what can be done there, see below |
 | Right-click a title bar | Restore, move, size, minimise, maximise, always on top, on all desktops, close |
 | Rest on an open app in the dock | Previews of its windows and of its snap group |
+| Drag a window past the side or the bottom of the screen | It hangs over the edge; let go, its title stays within reach |
 | Dock: the two sheets at its right end | Task View |
 | Right-click an empty part of a bar | Task View, show desktop, Task Manager, System Monitor, Settings |
 | Window menu: Shake to minimise | Off to begin with, as in Windows 11. When on, shaking a title bar minimises the other windows |
 
 After a window is snapped, the other windows are offered for the empty places (Snap Assist).
+
+The tabs in a title bar are in `docs/TABS.md`.
 
 ## The menu of the right button
 
@@ -40,6 +43,7 @@ without entries needs nothing. A program that does not answer in a third of a se
 
 | Keys | Result |
 |---|---|
+| F6, Shift + F6 | Go round the controls; Ctrl + Tab does it too, but goes from tab to tab in a window with several |
 | Win + arrows, Ctrl + arrows | Snap, maximise, restore, minimise. While text is typed, Ctrl + Left and Right stay with the text |
 | Win + Shift + Up, Down | As tall as the screen, and back |
 | Win + Z, then two numbers | Choose a layout, then a zone |

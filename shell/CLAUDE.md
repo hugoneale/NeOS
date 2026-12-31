@@ -7,6 +7,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 |---|---|---|
 | Windows: move, resize, focus, session state | `wm.p input.p` (`docs/WINDOWS.md`) | `tests/test_windows.py`, `tests/test_shell.sh` |
 | Snapping, Alt+Tab, Task View, virtual desktops | `snap.p switch.p` | `tests/test_windows.py` |
+| Tabs in the title bar | `tabs.p tabrow.p tabhand.p`, at the side `tabside.p`, the app's end `apps/tabs.p` (`docs/TABS.md`) | `tests/test_tabs.py`, whole system `tests/test_tabs_os.py` |
 | The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
 | The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
 | Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |

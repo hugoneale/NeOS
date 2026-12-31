@@ -137,6 +137,9 @@ fn cy_up x:i64 y:i64 -> i64
   k = cy(5)
   cy_drop_all()
   if st == 2
+    if ts_files(x, y, cy(1), cy(3)) != 0
+      ret 1
+    end
     if o != 0
       fop_offer(cy(1), cy(3))
       apps_drop(k >> 12, k & 4095, gget(G_CMODS))

@@ -652,6 +652,10 @@ fn kbd_poll !hw -> i64
       ret 216
     end
   end
+  ; F6: the ring round the controls, also where Ctrl+Tab goes from tab to tab
+  if eq sc 0x40
+    ret 217
+  end
   if eq sc 0x3c
     ret 205
   end

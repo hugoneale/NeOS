@@ -499,6 +499,11 @@ endfn
 ; how much of the title strip of a window that fills the screen has nothing to show and goes under the top bar. An app that keeps
 ; something of its own up there answers 0 here and stands below the bar whole
 fn win_strip id:i64 -> i64
+  ; the tabs stand in the title strip (shell/tabs.p)
+  t = call ts_has id
+  if ne t 0
+    ret 0
+  end
   ret TITLEH
 endfn
 
@@ -1039,6 +1044,11 @@ fn wm_hit x:i64 y:i64 -> i64
             bz = z
             best = i
             reg = H_BODY
+            sd = call ts_side i
+            if ult dx sd
+              ; its tabs stand there: that is title bar too
+              reg = H_TITLE
+            end
             if ult dy TITLEH
               reg = H_TITLE
               r = sub ww dx
@@ -1156,6 +1166,27 @@ fn wm_tile
       end
     end
   end
+endfn
+
+; let go where hardly anything of it shows, or its title is under the taskbar: it comes back as far as it can be taken by its title again
+fn wm_within id:i64
+  m = call wget id W_MODE
+  if ne m M_NORMAL
+    ret
+  end
+  W = call gget G_W
+  H = call gget G_H
+  w = call wget id W_W
+  lo = sub 100 w
+  hi = sub W 100
+  x = call wget id W_X
+  x = call clamp x lo hi
+  call wset id W_X x
+  hi = sub H TASKBAND
+  hi = sub hi TITLEH
+  y = call wget id W_Y
+  y = call clamp y TOPH hi
+  call wset id W_Y y
 endfn
 
 ; after a change of screen size every window is brought inside the work area, keeping its snapped or full state

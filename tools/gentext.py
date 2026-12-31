@@ -278,6 +278,38 @@ W_ASTILES|As tiles
 W_ASLIST|As a list
 W_FORWARD|Forward
 W_BACK|Back
+W_ONETAB|This is the only tab.
+W_FULLTAB|A window holds 32 tabs.
+W_LASTTAB|It is the last one.
+W_NOCLOSED|No tab was closed.
+TAB_NEW|New tab beside this
+TAB_DUP|Duplicate
+TAB_OUT|Move to a new window
+TAB_PIN|Pin
+TAB_UNPIN|Unpin
+TAB_GNEW|Add to a new group
+TAB_C0|Add to the violet group
+TAB_C1|Add to the blue group
+TAB_C2|Add to the green group
+TAB_C3|Add to the amber group
+TAB_C4|Add to the rose group
+TAB_C5|Add to the grey group
+TAB_C6|Add to the teal group
+TAB_C7|Add to the yellow group
+TAB_GOUT|Remove from the group
+TAB_CLOSE|Close
+TAB_OTHERS|Close the others
+TAB_RIGHT|Close those to the right
+TAB_BACK|Reopen the closed tab
+TAB_GNAME|Name this group
+TAB_B0|New tab in the group
+TAB_B1|Ungroup
+TAB_B2|Move group to a new window
+TAB_B3|Close group
+TAB_BELOW|Close those below
+TAB_SIDE|Tabs at the side
+TAB_TOP|Tabs on top
+TAB_FIND|Search tabs
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

@@ -70,9 +70,9 @@ CASES = [
     ('title bar: Restore is dimmed', app('note') + right(300, 126), 8, 0, E(1, 2, 0)),
     ('title bar: close', app('note') + right(300, 126), 8, 7, E(6, 2, 0)),
     # Files
-    ('Files, a row: the one pointed at is chosen', F + right(*ROW), 7, None, cell(2, 1, 2)),
-    ('Files, a row: Rename asks for the name', F + right(*ROW), 7, 4, cell(2, 4, 3)),
-    ('Files, a row: Delete takes all that are selected', F + key(97, 4) + right(*ROW), 7, 5, E(6, 2, 1)),
+    ('Files, a row: the one pointed at is chosen', F + right(*ROW), 8, None, cell(2, 1, 2)),
+    ('Files, a row: Rename asks for the name', F + right(*ROW), 8, 5, cell(2, 4, 3)),
+    ('Files, a row: Delete takes all that are selected', F + key(97, 4) + right(*ROW), 8, 6, E(6, 2, 1)),
     ('Files, empty space: New folder asks for the name', F + right(*BLANK), 7, 0, cell(2, 4, 1)),
     ('Files, empty space: Paste is dimmed with nothing copied', F + right(*BLANK), 7, 2, ()),
     ('Files, empty space: Paste after Copy', COPIED + right(*BLANK), 7, 2, ()),
@@ -86,15 +86,15 @@ CASES = [
     ('Calculator: Clear', typed('calc', '12') + right(300, 300), 2, 1, cell(2, 1, 0)),
     ('Terminal', app('term') + right(500, 400), 2, None, ()),
     ('Calendar', app('calen') + right(500, 500), 4, None, ()),
-    ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 8, None, ()),
+    ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 9, None, ()),     # the window's own, with where its tabs stand
     ('an app without a menu of its own: its window\'s', app('mixer') + right(400, 400), 8, 7, E(6, 2, 0)),
     # the top bar: File, Edit and View hold what the app in front can do, then what every app has
     ('File, with Files in front: New folder', F + left(171), 11, 0, cell(2, 4, 1)),
     ('File, with Files in front: Close window', F + left(171), 11, 10, E(6, 2, 0)),
     ('Edit, with Files in front: Paste is dimmed', F + left(219), 5, 3, ()),
-    ('View, with Files in front: Sort by size', F + left(276), 8, 3, cell(2, 13, 2)),
-    ('View, with Files in front: Dark look', F + left(276), 8, 4, E(13, 0, 1)),
-    ('View, with Files in front: tiles', F + left(276), 8, 0, cell(2, 27, 1)),
+    ('View, with Files in front: Sort by size', F + left(276), 9, 3, cell(2, 13, 2)),
+    ('View, with Files in front: Dark look', F + left(276), 9, 4, E(13, 0, 1)),
+    ('View, with Files in front: tiles', F + left(276), 9, 0, cell(2, 27, 1)),
     ('New in Files answers a press with a menu', F + left(1267, 178), 3, 0, cell(2, 4, 1)),
     ('Edit, with the Editor in front: Select all', typed('edit', 'hello') + left(207), 6, 4, cell(2, 13, 1) + cell(2, 1, 5)),
     ('Edit, with an app that has nothing to edit', left(296), 3, 0, E(21, 25, 3)),
@@ -107,7 +107,7 @@ CASES = [
     ('a press beside it closes it', DESK, 9, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
     ('Down and Enter choose', DESK, 9, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
     ('Up starts at the end', DESK, 9, None, key(202) + E(21, 2, 8)),
-    ('the menu key', F + key(216), 7, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
+    ('the menu key', F + key(216), 8, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
     ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(216), 9, None, ()),
 ]
 if __name__ == '__main__':

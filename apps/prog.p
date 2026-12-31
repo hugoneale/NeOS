@@ -159,6 +159,9 @@ endfn
 fn ua_again win:i64
   ua_set(win, UA_EH, 0)
   ua_set(win, UA_ET, 0)
+  ; what was in its tabs went with it: it begins with one
+  ts_closed(win)
+  ts_open(win, wget(win, W_APP))
   ua_set(win, UA_ST, US_WANT)
 endfn
 
@@ -197,7 +200,7 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
     ret 1
   end
   ; the keys held with it travel above the row
-  ua_event(win, 3, hit, x - wget(win, W_X), (y - wget(win, W_Y)) | click_mods() << 32)
+  ua_event(win, 3, hit, x - wget(win, W_X) - ts_side(win), (y - wget(win, W_Y)) | click_mods() << 32)
   ret 1
 endfn
 

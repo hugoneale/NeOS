@@ -35,6 +35,60 @@ fn set_init win:i64
   rk_hide(win)
 endfn
 
+; its tabs (apps/tabs.p): the page, how far down, what was searched for. Nothing typed into a password field, nor the recovery key
+fn set_pack win:i64 o:buf -> i64
+  if len(o) < 256
+    ret 0 - 1
+  end
+  at = tk_put(win, 0, 20, o, 0)
+  for k SS_FIELD SS_TOP
+    o.u64[k] = 0
+  end
+  o.u64[SS_BK] = 0
+  o.u64[SS_BM] = 0
+  sec = as_get(win, SS_SEC)
+  if sec >= SF_FIRST
+    if sec != SF_APPS
+      o.u64[SS_SEC] = as_get(win, SS_FROM)
+    end
+  end
+  q = static SQB
+  for i 0 40
+    o[at + i] = q[i]
+  end
+  ret at + 40
+endfn
+fn set_unpack win:i64 s:buf
+  set_fresh(win)
+  if len(s) < 200
+    ret
+  end
+  at = tk_got(win, 0, 20, s, 0)
+  q = static SQB
+  for i 0 40
+    q[i] = s[at + i]
+  end
+endfn
+fn set_fresh win:i64
+  set_clear(win)
+  set_init(win)
+endfn
+fn set_tabname win:i64 o:buf -> i64
+  sec = as_get(win, SS_SEC)
+  if sec >= SF_FIRST
+    ret tk_text(AT_ST_FORM0 + sec - SF_FIRST, o)
+  end
+  tk_look(set_glyph(sec) << 8)
+  t = set_name(sec)
+  r = static SMR
+  n = t & 65535
+  a = t >> 16
+  for i 0 n
+    o[i] = r[a + i]
+  end
+  ret n
+endfn
+
 fn set_say win:i64 k:i64
   as_set(win, SS_MSG, k + 1)
 endfn
@@ -166,6 +220,11 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit == 56
     set_flip(S_VEGA)
+  end
+  if hit - 110 u< 8
+    ; where the tabs of one app stand: its windows follow at once (shell/tabside.p)
+    k = (hit - 110) / 2 * 2
+    ss_put(S_TABSIDE, (ss_get(S_TABSIDE) & (0xff ^ (3 << k))) | (hit & 1) << k)
   end
   if hit >= 65
     if hit <= 69

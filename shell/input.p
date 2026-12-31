@@ -687,6 +687,11 @@ fn key_desk c:i64 mods:i64
           end
         end
       end
+      ; the tabs of the window (shell/tabhand.p), then its app
+      own = call ts_key f ac mods
+      if ne own 0
+        ret
+      end
       call apps_key f ac mods
     else
       if eq mods 4
@@ -761,6 +766,17 @@ fn shell_key c:i64 mods:i64
   if ne st 0
     ret
   end
+  if eq c 27
+    st = call ts_escape
+    if ne st 0
+      ret
+    end
+  end
+  ; tabs are searched (shell/tabside.p)
+  st = call ts_fkey c mods
+  if ne st 0
+    ret
+  end
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
@@ -801,6 +817,16 @@ fn shell_key c:i64 mods:i64
       call ctx_bykey
       ret
     end
+    ; F6 (Shift+F6 back) goes round the controls as Ctrl+Tab does, also in a window with tabs, where that is for the tabs
+    if eq c 217
+      back = and mods 8
+      if ne back 0
+        call ux_prev
+      else
+        call ux_next
+      end
+      ret
+    end
     used = call ov_key c mods
     if ne used 0
       ret
@@ -810,6 +836,20 @@ fn shell_key c:i64 mods:i64
     end
   end
   if eq c 9
+    if eq st ST_DESK
+      ; Ctrl+Tab goes to the next tab, in a window that has more than one
+      f = call gget G_FOCUS
+      s = call gget G_START
+      om = call gget G_MENU
+      s = or s om
+      if ne s 0
+        f = 0
+      end
+      used = call ts_key f c mods
+      if ne used 0
+        ret
+      end
+    end
     free = 0
     if ne st ST_DESK
       free = 1
@@ -988,6 +1028,11 @@ fn shell_move x:i64 y:i64
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  ; a tab, or a window of tabs, in the hand (shell/tabhand.p)
+  k = call ts_move x y
+  if ne k 0
+    ret
+  end
   b = call gget G_BTN
   if ne b 0
     k = call tl_drag x y
@@ -1037,6 +1082,7 @@ fn shell_move x:i64 y:i64
       ox = shr w 1
       call gset G_DOX ox
       call gset G_DOY 18
+      call ts_loose d
       call pn_keep d M_NORMAL
     end
     ox = call gget G_DOX
@@ -1070,6 +1116,7 @@ fn shell_down x:i64 y:i64
   call gset G_PX x
   call gset G_PY y
   call gset G_KF 0
+  call ts_fend
   st = call gget G_STAGE
   if ne st ST_DESK
     ret
@@ -1168,6 +1215,10 @@ fn shell_down x:i64 y:i64
     call gset G_DKIND dk
   end
   if eq reg H_TITLE
+    tab = call ts_down id x y
+    if ne tab 0
+      ret
+    end
     ; twice on a title bar within 400 ms: maximise or restore
     again = call double_click id
     if ne again 0
@@ -1215,6 +1266,24 @@ fn shell_right x:i64 y:i64
     ret
   end
   call ctx_right x y
+endfn
+
+; the middle button closes a tab
+fn shell_middle x:i64 y:i64
+  call gset G_MX x
+  call gset G_MY y
+  st = call gget G_STAGE
+  s = call gget G_START
+  om = call gget G_MENU
+  o = call ov 0
+  s = or s om
+  s = or s o
+  if ne st ST_DESK
+    s = 1
+  end
+  if eq s 0
+    call ts_middle x y
+  end
 endfn
 
 fn settings_open sec:i64
@@ -1482,6 +1551,12 @@ fn shell_up x:i64 y:i64
     call gset G_BTN 0
     ret
   end
+  c = call ts_up x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   sw = call ov 16
   if ne sw 0
     ; the press was taken by the flyout
@@ -1513,6 +1588,8 @@ fn shell_up x:i64 y:i64
       p = call gget G_PREVIEW
       if ne p 0
         call drop_snap d p
+      else
+        call wm_within d
       end
     end
     if ge k H_EDGE
@@ -1589,6 +1666,14 @@ fn shell_wheel n:i64
     n = 20
   end
   n = shl n 8
+  k = shr n 8
+  if eq c 213
+    k = sub 0 k
+  end
+  k = call ts_wheel w x k
+  if ne k 0
+    ret
+  end
   call apps_key w c n
 endfn
 
@@ -1620,6 +1705,9 @@ fn shell_event kind:i64 a:i64 b:i64
   if eq kind 7
     call shell_wheel a
   end
+  if eq kind 8
+    call shell_middle a b
+  end
   if eq kind 4
     call shell_key a b
   end
@@ -1638,6 +1726,7 @@ fn shell_tick
   call ov_tick
   call wm_clients
   call wm_reap
+  call ts_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick

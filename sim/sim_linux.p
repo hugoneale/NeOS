@@ -19,6 +19,8 @@
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
 ;   q                         what the search in Start has found, a line each to stderr
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
+;   w n                       the wheel turns, up counts up
+;   i window slot             that tab gets a picture of its own and plays sound
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
@@ -177,6 +179,143 @@ fn sim_dev a:i64 v:i64
     st64 p 0 v
   end
 endfn
+
+; the tabs of every window (shell/tabs.p), on stderr: "W window x y w h shown count", then for each tab in its order "t slot group flags x w name",
+; and for each group "g number colour folded x w name"
+fn emit_tnum o:buf at:i64 v:i64 -> i64
+  if lt v 0
+    st8 o at 45
+    at = add at 1
+    v = sub 0 v
+  end
+  at = call uw_utoa o at v
+  st8 o at 32
+  at = add at 1
+  ret at
+endfn
+static SIMP 1024
+fn sim_site w:i64 s:i64
+  o = static SIMP
+  for i 0 256
+    x = and i 15
+    y = shr i 4
+    c = 0xff2f7de1
+    d = add x y
+    if lt d 15
+      c = 0xffffb020
+    end
+    if eq x 0
+      c = 0
+    end
+    st32 o i c
+  end
+  call ts_site w s o
+  v = call tt w s TT_FLAG
+  v = or v TF_SND
+  call tt_set w s TT_FLAG v
+endfn
+fn emit_tabs !os
+  o = static XOUT
+  t = static TST
+  gt_ = static TSG
+  st8 o 0 61
+  st8 o 1 32
+  st8 o 2 10
+  s = slice o 0 3
+  r = syscall 1 2 s
+  for w 1 WMAXW
+    on = call ts_has w
+    m = call wget w W_MIN
+    if ne m 0
+      on = 0
+    end
+    if ne on 0
+      st8 o 0 87
+      st8 o 1 32
+      at = call emit_tnum o 2 w
+      for k W_X W_MODE
+        v = call wget w k
+        at = call emit_tnum o at v
+      end
+      v = call tw w TW_ACT
+      at = call emit_tnum o at v
+      n = call tw w TW_CNT
+      at = call emit_tnum o at n
+      st8 o at 10
+      at = add at 1
+      s = slice o 0 at
+      r = syscall 1 2 s
+      for p 0 n
+        q = call to w p
+        st8 o 0 116
+        st8 o 1 32
+        at = call emit_tnum o 2 q
+        v = call tt w q TT_GRP
+        at = call emit_tnum o at v
+        v = call tt w q TT_FLAG
+        at = call emit_tnum o at v
+        v = call tt w q TT_X
+        v = shr v 8
+        at = call emit_tnum o at v
+        v = call tt w q TT_W
+        v = shr v 8
+        at = call emit_tnum o at v
+        v = call tt w q TT_NLEN
+        a = mul w 32
+        a = add a q
+        a = mul a 32
+        a = add a TT_NAME
+        a = shl a 3
+        for k 0 v
+          b = add a k
+          c = ld8 t b
+          st8 o at c
+          at = add at 1
+        end
+        st8 o at 10
+        at = add at 1
+        s = slice o 0 at
+        r = syscall 1 2 s
+      end
+      for g 1 TSG_E
+        u = call tgr w g 0
+        if ne u 0
+          st8 o 0 103
+          st8 o 1 32
+          at = call emit_tnum o 2 g
+          v = call tgr w g 1
+          at = call emit_tnum o at v
+          v = call tgr w g 2
+          at = call emit_tnum o at v
+          v = call tgr w g 8
+          v = shr v 8
+          at = call emit_tnum o at v
+          v = call tgr w g 9
+          v = shr v 8
+          at = call emit_tnum o at v
+          v = call tgr w g 3
+          a = mul w TSG_N
+          a = add a g
+          a = sub a 1
+          a = mul a 16
+          a = add a 4
+          a = shl a 3
+          for k 0 v
+            b = add a k
+            c = ld8 gt_ b
+            st8 o at c
+            at = add at 1
+          end
+          st8 o at 10
+          at = add at 1
+          s = slice o 0 at
+          r = syscall 1 2 s
+        end
+      end
+    end
+  end
+endfn
+
 
 fn sim_clock
   call sim_link
@@ -567,6 +706,22 @@ fn main -> i64 !os
       if gt bb 0
         call shell_event 5 a bb
       end
+    end
+    if eq op 109
+      ; m x y: the middle button
+      call shell_event 8 a bb
+    end
+    if eq op 119
+      ; w n: the wheel turns, up counts up
+      call shell_event 7 a 0
+    end
+    if eq op 105
+      ; i window slot: that tab plays sound and has a picture of its own (shell/tabside.p)
+      call sim_site a bb
+    end
+    if eq op 116
+      ; t: the tabs of every window
+      call emit_tabs
     end
     if eq op 84
       call sim_clock

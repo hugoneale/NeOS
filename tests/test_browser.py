@@ -268,7 +268,7 @@ try:
         n = q.count('P0')
         check(go(q, SITE + '/styled.html') and until(q, 'P0', n + 2, 60), 'a page that names a style sheet in a file of its own: the sheet is fetched too')
         a = shown(q, 'browser-6b-sheet', AMBER)
-        check(has(a[264:364, 190:500], (255, 255, 255)) > 600, 'its words stand at the very left edge of the page and are drawn')
+        check(has(a[230:330, 190:500], (255, 255, 255)) > 600, 'its words stand at the very left edge of the page and are drawn')
         check(has(a, AMBER) > 50000 and '/look/s.css' in seen and '/look/print.css' not in seen, 'and the page takes its look from it (a sheet for print is left alone)')
         check(go(q, SITE + '/ask.html'), 'a page with a form is fetched')
         a = shown(q, 'browser-6c-form', TEAL)
@@ -326,7 +326,7 @@ try:
         q.key('ctrl', 's'); time.sleep(5); b = shot(q, 'browser-6m-saved')
         check(abs(a - b).sum() > 3000, 'Ctrl+S saves it, and the window says so')
         check(go(q, SITE + '/get/file'), 'the same file again')
-        time.sleep(6); click(q, 190 + 319, 234 + 34 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
+        time.sleep(6); click(q, 190 + 319, 234 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
         # the search over the dock: what is typed there goes to the browser by its last row, and by that row only
         n = q.count('P0'); m = len(seen)
@@ -386,7 +386,7 @@ try:
         x0, y0, x1, y1 = box(a, AMBER); click(q, x0 + 200, y0 + 150)
         check(has(shown(q, 'browser-9m-own', BLUE), BLUE) > 50000, 'a link that asks for a tab of its own gets one')
         q.key('ctrl', 'w'); check(has(shown(q, 'browser-9n-closed', AMBER), AMBER) > 50000, 'Ctrl+W closes it, and the page it was opened from is there')
-        click(q, 190 + 60, 200); check(has(shown(q, 'browser-9o-click', GREEN), GREEN) > 50000, 'a click on a tab shows it')
+        click(q, 190 + 60, 162); check(has(shown(q, 'browser-9o-click', GREEN), GREEN) > 50000, 'a click on a tab shows it')
         # the browser is closed and opened again: the site is a stranger again, but for the cookie it gave an end in time, which was put away on the drive
         time.sleep(8); q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
         q.key('meta_l', 't'); time.sleep(3); n = started(q, 'browser'); q.typ('open browser'); q.press('ret', settle=6)
@@ -397,19 +397,19 @@ try:
         LINK, MARK = (11, 87, 208), (255, 159, 67)
         def rows(a, rgb, n=6, end=530):
             """the lines of the page that have something of this colour: (left, middle, right) of each"""
-            hit = (abs(a[268:end, 190:815] - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12); out = []; at = None
+            hit = (abs(a[234:end, 190:815] - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12); out = []; at = None
             for y in range(len(hit) + 1):
                 on = y < len(hit) and hit[y].sum() >= 1
                 if on and at is None: at = y
                 if not on and at is not None and (y == len(hit) or not hit[y:y + n].any()):
-                    part = np.nonzero(hit[at:y].any(axis=0))[0]; out.append((190 + int(part[0]), 268 + (at + y) // 2, 190 + int(part[-1]))); at = None
+                    part = np.nonzero(hit[at:y].any(axis=0))[0]; out.append((190 + int(part[0]), 234 + (at + y) // 2, 190 + int(part[-1]))); at = None
             return out
         def still(name, t=30):
             """a screenshot once two in a row are the same"""
             a = shot(q, name); end = time.time() + t
             while time.time() < end:
                 time.sleep(2); b = shot(q, name)
-                if abs(a[268:530, 190:815] - b[268:530, 190:815]).sum() < 1000: return b
+                if abs(a[234:530, 190:815] - b[234:530, 190:815]).sum() < 1000: return b
                 a = b
             return a
         check(go(q, SITE + '/') and has(shown(q, 'browser-10a-page', GREEN), GREEN) > 50000, 'a page to look in')
@@ -424,7 +424,7 @@ try:
         check(b0[3] - b0[1] + 1 == 180 and abs(b1[3] - b1[1] + 1 - 225) <= 1 and b2 == b0, 'Ctrl+= twice shows it at 125 percent, Ctrl+0 as it is (%d, %d, %d lines)' % tuple(b[3] - b[1] + 1 for b in (b0, b1, b2)))
         q.key('ctrl', 'd'); end = time.time() + 40
         while True:
-            time.sleep(2); b = shot(q, 'browser-10h-marked'); full = abs(a[222:266, 720:780] - b[222:266, 720:780]).sum() > 2000
+            time.sleep(2); b = shot(q, 'browser-10h-marked'); full = abs(a[188:232, 720:780] - b[188:232, 720:780]).sum() > 2000
             if full or time.time() > end: break
         check(full, 'Ctrl+D keeps it as a bookmark, and the ribbon fills')
         check(go(q, SITE + '/login'), 'a site leaves a cookie'); still('browser-10i-login')
