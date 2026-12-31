@@ -148,6 +148,8 @@ fn uw_install !hw
   st64 p 0 0x737070612f
   rc = call vfs_mkdir p 5
   im = static UIMG
+  bi = 0
+  bc = 0
   for i 0 PROG_N
     f = call irq_save
     n = call prog_load i im
@@ -160,6 +162,8 @@ fn uw_install !hw
       fd = call vfs_open p pn fl
       if lt fd 0
         ok = 0
+        bi = i
+        bc = fd
       else
         w = 0
         while ult w n
@@ -171,6 +175,8 @@ fn uw_install !hw
           g = call vfs_write fd t m
           if le g 0
             ok = 0
+            bi = i
+            bc = g
             break
           end
           w = add w g
@@ -185,6 +191,14 @@ fn uw_install !hw
   outb 0xe9 112
   c = add ok 48
   outb 0xe9 c
+  ; when not: the last program that could not be written, and what the drive answered
+  if eq ok 0
+    call sys_dec bi
+    if lt bc 0
+      bc = sub 0 bc
+    end
+    call sys_dec bc
+  end
 endfn
 
 ; the file of program i into UIMG; returns its size, or less than 1

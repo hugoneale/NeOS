@@ -162,8 +162,9 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 - **It grows at its end.** A write may start anywhere up to the file's size, not beyond it. It can be emptied (`vfs_trunc(i, 0)`) but
   not cut to another length. `afs_put` replaces it whole (up to 128 KB, as for any file).
 - **A copy takes time.** `vfs_copy` answers at once with the new file, which then grows a piece at a time as the desktop copies it
-  on the drive. Its size says how far it is.
-- **Out of `/home` they cannot go**: nothing outside it is saved.
+  on the drive. Its size says how far it is. Until it is whole it reads as empty and takes no writes, and a PC that goes off in between
+  has no such file at the next start.
+- **Out of `/home` they cannot go**, not as a copy either: nothing outside it is saved. `vfs_move` and `vfs_copy` answer 0.
 - **How large:** one file up to about 1 GB (NeFS), all of them together as much as the drive has free. The simulator has no drive
   and no such files: there a file stops at the 32 MB of memory.
 

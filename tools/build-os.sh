@@ -44,7 +44,7 @@ else
   echo "static MODEL 4096" > build/model_static.p
 fi
 # the model's memory of a conversation (64 MiB) is only there with a model: without one lm_init says so and nothing touches it. A PC with
-# 512 MB has to load the whole image in one piece (tools/addprogs.py)
+# 512 MB has to load the whole image in one piece (tools/imgend.py)
 LM=$PL/lib/lm.p
 if [ -z "$AI_MODEL" ]; then sed 's/^static LM_\([KV]C\) .*/static LM_\1 4096/' $PL/lib/lm.p > build/lm.p; LM=build/lm.p; fi
 AIPARTS="build/reflex/reflex_weights.p $LM $PL/lib/rx.p build/vegatexts.p"

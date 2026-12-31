@@ -914,6 +914,8 @@ fn enc_step !hw
     ok = call ata_write lba s
     done = add done 1
   end
+  ; the header says how far it is only when those sectors are on the drive
+  call dsk_sync
   st64 h 3 done
   ok = call ata_write 0 h
   call sset S_DONE done

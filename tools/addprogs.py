@@ -24,11 +24,4 @@ if room < 0:
              % (code, len(pak), -room, TOP - CB))
 struct.pack_into('<I', k, 20, CB + len(k))
 open(sys.argv[1], 'wb').write(k)
-# an installed NeOS is loaded in one piece. On a UEFI PC with 512 MB (QEMU, OVMF) an image that ended at 388.5 MB in memory started and one
-# that ended at 389.5 MB did not: GRUB said "out of memory"
-MEM = 388 << 20
-print('%s: ends at %.1f MB in memory' % (sys.argv[1], bss_end / 2**20))
-if bss_end > MEM and not os.environ.get('AI_MODEL'):
-    sys.exit('addprogs: the image ends at %.1f MB in memory; above %d MB a PC with 512 MB does not start it. Make a static smaller, or take\n'
-             'its room from free memory when it is needed (boot/ramfar.p does that).' % (bss_end / 2**20, MEM >> 20))
 print('%s: %d bytes: code %d, packed programs %d at %#x, room left %d' % (sys.argv[1], len(k), code, len(pak), start, room))

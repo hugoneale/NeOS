@@ -2449,7 +2449,12 @@ fn term_cp win:i64 move:i64
   end
   j = vfs_copy(src, dir, name)
   if j == 0
-    term_msg(win, AT_TERM_EXISTS, s2, 2)
+    ; nothing of that name there: no room, too deep, or a large file on its way out of /home
+    k = AT_TERM_EXISTS
+    if vfs_find(dir, name) == 0
+      k = AT_TERM_CANNOT
+    end
+    term_msg(win, k, s2, 2)
     ret
   end
   if move != 0
