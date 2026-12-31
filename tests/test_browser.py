@@ -398,13 +398,13 @@ try:
         check(go(q, SITE + '/two.html') and asked[-1][:2] == ('/two.html', 'kept=1'), 'but the cookie with an end in time was kept on the drive')
     if PART == 4:
         MARK = (255, 159, 67)
-        def rows(a):
-            """the lines of the panel at the window's right side: the middle of each site's picture in it"""
-            part = a[330:930, 1122:1144]; hit = (abs(part - a[925, 1130]).sum(axis=2) > 60).sum(axis=1) > 2; out = []; at = None
+        def rows(a, d=0):
+            """the lines of the panel at the window's right side, which stands d further down and right: the middle of each site's picture in it"""
+            part = a[330 + d:900 + d, 1122 + d:1144 + d]; hit = (abs(part - a[895 + d, 1130 + d]).sum(axis=2) > 60).sum(axis=1) > 2; out = []; at = None
             for y in range(len(hit) + 1):
                 on = y < len(hit) and hit[y]
                 if on and at is None: at = y
-                if not on and at is not None: out.append(330 + (at + y) // 2); at = None
+                if not on and at is not None: out.append(330 + d + (at + y) // 2); at = None
             return out
         def still(name, t=30):
             """a screenshot once two in a row are the same"""
@@ -441,10 +441,11 @@ try:
         q.key('alt', 'f4'); time.sleep(4)
         q.key('meta_l', 't'); time.sleep(3); q.typ('cat /home/neo/Browser/Bookmarks.txt'); q.press('ret', settle=3); shot(q, 'browser-10m-file')
         q.typ('open browser'); q.press('ret', settle=6)
-        q.key('ctrl', 'h'); time.sleep(3); r = rows(still('browser-10n-again'))
+        q.cmd('input-send-event', events=[{'type': 'abs', 'data': {'axis': 'x', 'value': 200}}])        # off the panel: a tooltip would lie over its lines
+        q.key('ctrl', 'h'); time.sleep(3); r = rows(still('browser-10n-again'), 34)      # two terminals are open now, so the window opens a step further
         check(len(r) == 3, 'after the browser was closed the history is there again (%d lines)' % len(r))
-        if r: click(q, 188 + 1240 - 25, r[0])
-        r = rows(still('browser-10o-removed')); check(len(r) == 2, 'a line can be removed (%d lines)' % len(r))
+        if r: click(q, 188 + 34 + 1240 - 25, r[0])
+        r = rows(still('browser-10o-removed'), 34); check(len(r) == 2, 'a line can be removed (%d lines)' % len(r))
     if PART == 5:
         def tells(k, t=60):
             """what the page's script said about k, or None when it said nothing"""
