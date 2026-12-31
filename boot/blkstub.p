@@ -65,3 +65,8 @@ endfn
 fn tpm_shut -> i64
   ret 0
 endfn
+
+; the RAM drive ends with DISK here (boot/ramfar.p has the rest)
+fn ram_far o:i64 b:buf wr:i64 -> i64 !hw
+  ret 0
+endfn
