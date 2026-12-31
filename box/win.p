@@ -46,6 +46,9 @@ const WB_DEPTH 27
 const WB_CBRAX 28
 ; the thread block of the thread that runs (box/win_thr.p); WB_TEB is the first thread's, with the process block behind it
 const WB_CTEB 29
+; where its command line and its arguments stand (box/win_crt.p, wb_args), and how many there are
+const WB_CMD 30
+const WB_ARGC 31
 const WBF_CBRET 0xfffe
 const WB_HEAPMAX 16777216
 const WB_HBLOCKS 4096
@@ -394,6 +397,16 @@ fn wb_stub i:i64 num:i64 -> i64 !hw
   ret a
 endfn
 
+; the same where the answer is a number with a point, which Windows gives back in xmm0: mov eax, num / int 0x80 / movq xmm0, rax / ret.
+; It takes the room of two
+fn wb_stubf i:i64 num:i64 -> i64 !hw
+  a = wb_stub(i, num)
+  wp32(a + 7, 0x6e0f4866)
+  wp8(a + 11, 0xc0)
+  wp8(a + 12, 0xc3)
+  ret a
+endfn
+
 ; is the library whose name stands at place r of the program ws2_32.dll or wsock32.dll? Capitals make no difference
 fn wb_iswinsock r:i64 -> i64 !hw
   a = wi(r, 8)
@@ -472,6 +485,16 @@ fn wb_imports -> i64 !hw
           dp = wb_data(num)
           if dp != 0
             st = s.u64[WB_TEB] + 4096 + dp
+          end
+        end
+        if num u< WBF_UNKNOWN
+          if wb_real(num) != 0
+            if nst + 1 u>= WB_MAXFN
+              ret WBL_LARGE
+            end
+            st = wb_stubf(nst, num)
+            nst += 1
+            u.u64[nst] = 0
           end
         end
         wp64(fa, st)
@@ -886,11 +909,11 @@ fn wb_more f:i64 -> i64 !hw !os
     ret 1
   end
   if f == WBF_GET_COMMAND_LINE_A
-    c.u64[14] = teb + 4096 + 0x800
+    c.u64[14] = s.u64[WB_CMD]
     ret 1
   end
   if f == WBF_GET_COMMAND_LINE_W
-    c.u64[14] = teb + 4096 + 0x900
+    c.u64[14] = s.u64[WB_CMD] + 512
     ret 1
   end
   m = 0
@@ -1057,12 +1080,6 @@ fn wb_go -> i64 !hw !os
   ; with the address the program stands at. The first function also gets the process block in rcx
   teb = s.u64[WB_TEB]
   wp64(teb + 4096 + 0x10, s.u64[WB_IMG])
-  ; its command line, as bytes and as 16-bit letters: program.exe
-  wp64(teb + 4096 + 0x800, 0x2e6d6172676f7270)
-  wp64(teb + 4096 + 0x808, 0x657865)
-  for i 0 12
-    wp8(teb + 4096 + 0x900 + i * 2, wg8(teb + 4096 + 0x800 + i))
-  end
   c.u64[13] = teb + 4096
   wb_crt_init()
   s.u64[WB_CALLS] = 0
@@ -1071,6 +1088,11 @@ fn wb_go -> i64 !hw !os
   if wq_init() != 0
     s.u64[WB_WHY] = WBW_LOAD
     s.u64[WB_DETAIL] = WBL_DAMAGED
+    ret WBX_FORMAT
+  end
+  if wb_args() != 0
+    s.u64[WB_WHY] = WBW_LOAD
+    s.u64[WB_DETAIL] = WBL_NOMEM
     ret WBX_FORMAT
   end
   e = wb_loop(0)

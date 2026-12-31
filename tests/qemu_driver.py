@@ -75,7 +75,7 @@ class Q:
 
     def typ(self, text, gap=0.06):
         names = {' ': ['spc'], '-': ['minus'], '.': ['dot'], '/': ['slash'], '>': ['shift', 'dot'], '_': ['shift', 'minus'],
-                 ':': ['shift', 'semicolon']}
+                 ':': ['shift', 'semicolon'], '"': ['shift', 'apostrophe'], '\\': ['backslash']}
         for ch in text:
             n = self.count('k') + 1
             self.key(*(names.get(ch) or (['shift', ch.lower()] if ch.isupper() else [ch])))

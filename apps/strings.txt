@@ -415,8 +415,11 @@ TERM_AG_STOP|the agent's process did not keep to its limits and was stopped. The
 TERM_AG_OTHER|the agent did not run its task
 TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
 T_C_PC|pc
+T_C_RUN|run
+TERM_RUN_USAGE|run <program.exe> [arguments]: starts a Windows program in a sealed box.
 T_C_IMPORT|import
 T_C_EXPORT|export
+TERM_HELP6|run <program.exe> [arguments]
 TERM_HELP5|pc <source.p> <result>   import   export <file>
 TERM_PC_USAGE|usage: pc <source.p> <result> compiles a P-Type source with P-Type's own compiler, here on this machine
 TERM_PC_GO|compiling 
@@ -1290,6 +1293,7 @@ BX_NET|Blocked: it tried to reach
 BX_NETN| and more, 
 BX_NETT| times in all
 BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
+BX_TYPE|It waits for you to type. Enter sends the line, Ctrl+Z ends the input.
 BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.

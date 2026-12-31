@@ -1848,6 +1848,7 @@ fn nsh_exec win:i64
     term_say(win, AT_TERM_HELP3, 3)
     term_say(win, AT_TERM_HELP4, 3)
     term_say(win, AT_TERM_HELP5, 3)
+    term_say(win, AT_TERM_HELP6, 3)
     ret
   end
   if is_cmd(AT_T_C_VER) != 0
@@ -2016,6 +2017,10 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_RM) != 0
     term_rm(win)
+    ret
+  end
+  if is_cmd(AT_T_C_RUN) != 0
+    term_run(win)
     ret
   end
   if is_cmd(AT_T_C_PC) != 0
@@ -2663,6 +2668,38 @@ fn term_msgn win:i64 k:i64 v:i64 attr:i64
   _so = 0
   s = slice o _so n
   term_print(win, s, attr)
+endfn
+
+; run program.exe and what follows it, as it was typed: a Windows program in a sealed box, which is a window of its own (prog/box.p)
+fn term_run win:i64
+  in = static ATIN
+  if targ_l(1) == 0
+    term_say(win, AT_TERM_RUN_USAGE, 2)
+    ret
+  end
+  so = targ_s(1)
+  sl = targ_l(1)
+  s = slice in so sl
+  f = targ_ino(win, 1)
+  if f == 0
+    term_msg(win, AT_TERM_NOFILE, s, 2)
+    ret
+  end
+  if vfs_kind(f) == VKIND_DIR
+    term_msg(win, AT_TERM_ISDIR, s, 2)
+    ret
+  end
+  at = so + sl
+  end_i = at
+  if targ_l(2) != 0
+    at = targ_s(2)
+    end_i = win * 128 + as_get(win, T_ILEN)
+  end
+  n = end_i - at
+  a = slice in at n
+  if box_start(f, a) == 0
+    term_say(win, AT_TERM_RUN_USAGE, 2)
+  end
 endfn
 
 ; pc source result: P-Type's own compiler, as a program of its own (shell/pcrun.p). It is given these two files and nothing else

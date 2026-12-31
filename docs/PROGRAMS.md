@@ -175,102 +175,104 @@ nothing else stops.
 | 85 | `d_app_names(o)` | none |
 | 86 | `d_wins(o)` | system |
 | 87 | `d_box_name(o)` | the box of a stranger's program |
-| 88 | `d_box_size()` | the box of a stranger's program |
-| 89 | `d_box_read(i, o)` | the box of a stranger's program |
-| 90 | `d_box_done(i, i)` | the box of a stranger's program |
-| 91 | `bp_get(n)` | open apps |
-| 92 | `bp_set(n, i)` | open apps |
-| 93 | `bp_dir(n, i<2)` | open apps |
-| 94 | `d_many(s, o)` | none |
-| 95 | `d_text(i<512, o)`, only reads | none |
-| 96 | `pref_get(i<8)`, only reads | none |
-| 97 | `toggle_pref(i<8)` | change settings |
-| 98 | `settings_open(i<9)` | open apps |
-| 99 | `pn_net()`, only reads | none |
-| 100 | `rfx_get(i<6)`, only reads | none |
-| 101 | `pers_try(i<64, i)` | change settings |
-| 102 | `pers_named(i<16)` | change settings |
-| 103 | `lk_undo()` | change settings |
-| 104 | `lk_can_undo()`, only reads | none |
-| 105 | `d_tasks(o)` | system |
-| 106 | `dv_ready()`, only reads | looks, devices and chats |
-| 107 | `dv_state()`, only reads | looks, devices and chats |
-| 108 | `dv_code()`, only reads | looks, devices and chats |
-| 109 | `dv_why()`, only reads | looks, devices and chats |
-| 110 | `dv_left()`, only reads | looks, devices and chats |
-| 111 | `dv_found()`, only reads | looks, devices and chats |
-| 112 | `dv_found_name(i<8, o)`, only reads | looks, devices and chats |
-| 113 | `dv_me(o)`, only reads | looks, devices and chats |
-| 114 | `dv_count()`, only reads | looks, devices and chats |
-| 115 | `dv_at(i<8)`, only reads | looks, devices and chats |
-| 116 | `dv_name(i<8, o)`, only reads | looks, devices and chats |
-| 117 | `dv_get(i<8, i<12)`, only reads | looks, devices and chats |
-| 118 | `dv_offer()`, only reads | looks, devices and chats |
-| 119 | `dev_talk(i<8, o)` | looks, devices and chats |
-| 120 | `dv_show()` | looks, devices and chats |
-| 121 | `dv_look()` | looks, devices and chats |
-| 122 | `dv_stop()` | looks, devices and chats |
-| 123 | `dv_pair(i<8)` | looks, devices and chats |
-| 124 | `dv_answer(i<2)` | looks, devices and chats |
-| 125 | `dv_take(i<2)` | looks, devices and chats |
-| 126 | `dv_forget(i<8)` | looks, devices and chats |
-| 127 | `dv_allow(i<8, i<2)` | looks, devices and chats |
-| 128 | `dv_send_look(i<8)` | looks, devices and chats |
-| 129 | `dv_send(i<8, s)` | looks, devices and chats |
-| 130 | `agx_id(i<5)`, only reads | agents or see the agents |
-| 131 | `agx_paused(i<5)`, only reads | agents or see the agents |
-| 132 | `agx_pend_tool()`, only reads | agents or see the agents |
-| 133 | `agx_led(i, i<8)`, only reads | agents or see the agents |
-| 134 | `agent_mood(i<5)`, only reads | agents or see the agents |
-| 135 | `agx_pause(i<5, i<2)` | agents |
-| 136 | `agx_pause_all(i<2)` | agents |
-| 137 | `vega_present()`, only reads | none |
-| 138 | `ch_count()`, only reads | looks, devices and chats |
-| 139 | `ch_file(i<24)`, only reads | looks, devices and chats |
-| 140 | `ch_is(i)`, only reads | looks, devices and chats |
-| 141 | `ch_who(i)`, only reads | looks, devices and chats |
-| 142 | `ch_busy()`, only reads | looks, devices and chats |
-| 143 | `ch_new(i<6)` | looks, devices and chats |
-| 144 | `ch_send(i, s)` | looks, devices and chats |
-| 145 | `ch_text(i, o)` | looks, devices and chats |
-| 146 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
-| 147 | `dv_shared(i<8)`, only reads | looks, devices and chats |
-| 148 | `dv_share(i<8, i<2)` | looks, devices and chats |
-| 149 | `dv_revoke(i<8)` | looks, devices and chats |
-| 150 | `agc_count()` | agents |
-| 151 | `agc_name(i<16, o)` | agents |
-| 152 | `agc_title(i<16, o)` | agents |
-| 153 | `agc_steps(i<16)` | agents |
-| 154 | `agc_step(i<16, i<16, i<4)` | agents |
-| 155 | `agc_step_tool(i<16, i<16, o)` | agents |
-| 156 | `agc_active()` | agents |
-| 157 | `agc_state()` | agents |
-| 158 | `agc_cursor()` | agents |
-| 159 | `agc_step_state(i<16)` | agents |
-| 160 | `agc_start(i<16)` | agents |
-| 161 | `agc_ask(s)` | agents |
-| 162 | `agc_asked()` | agents |
-| 163 | `agc_best()` | agents |
-| 164 | `agc_second()` | agents |
-| 165 | `agc_pick1(i<17)` | agents |
-| 166 | `agc_stop()` | agents |
-| 167 | `agc_report(o, i, i)` | agents |
-| 168 | `agc_report_len()` | agents |
-| 169 | `agc_jobs()` | agents |
-| 170 | `agc_routed(i<2)` | agents |
-| 171 | `agc_model_calls()` | agents |
-| 172 | `agst_forget()` | agents |
-| 173 | `agst_state()` | agents |
-| 174 | `agst_kept()` | agents |
-| 175 | `agst_usage_tail(o, i)` | agents |
-| 176 | `d_tr_saved(n)` | change files |
-| 177 | `d_pc_read(i, o, i)` | none |
-| 178 | `d_pc_write(i, s, i)` | none |
-| 179 | `pcx_ask(n, n, i<2)` | the system's commands |
-| 180 | `pcx_result(o)` | the system's commands |
-| 181 | `pcx_bytes()` | the system's commands |
-| 182 | `xf_ask(i<3, n)` | the system's commands |
-| 183 | `xf_result()` | the system's commands |
+| 88 | `d_box_args(o)` | the box of a stranger's program |
+| 89 | `box_start(n, s)` | open apps |
+| 90 | `d_box_size()` | the box of a stranger's program |
+| 91 | `d_box_read(i, o)` | the box of a stranger's program |
+| 92 | `d_box_done(i, i)` | the box of a stranger's program |
+| 93 | `bp_get(n)` | open apps |
+| 94 | `bp_set(n, i)` | open apps |
+| 95 | `bp_dir(n, i<2)` | open apps |
+| 96 | `d_many(s, o)` | none |
+| 97 | `d_text(i<512, o)`, only reads | none |
+| 98 | `pref_get(i<8)`, only reads | none |
+| 99 | `toggle_pref(i<8)` | change settings |
+| 100 | `settings_open(i<9)` | open apps |
+| 101 | `pn_net()`, only reads | none |
+| 102 | `rfx_get(i<6)`, only reads | none |
+| 103 | `pers_try(i<64, i)` | change settings |
+| 104 | `pers_named(i<16)` | change settings |
+| 105 | `lk_undo()` | change settings |
+| 106 | `lk_can_undo()`, only reads | none |
+| 107 | `d_tasks(o)` | system |
+| 108 | `dv_ready()`, only reads | looks, devices and chats |
+| 109 | `dv_state()`, only reads | looks, devices and chats |
+| 110 | `dv_code()`, only reads | looks, devices and chats |
+| 111 | `dv_why()`, only reads | looks, devices and chats |
+| 112 | `dv_left()`, only reads | looks, devices and chats |
+| 113 | `dv_found()`, only reads | looks, devices and chats |
+| 114 | `dv_found_name(i<8, o)`, only reads | looks, devices and chats |
+| 115 | `dv_me(o)`, only reads | looks, devices and chats |
+| 116 | `dv_count()`, only reads | looks, devices and chats |
+| 117 | `dv_at(i<8)`, only reads | looks, devices and chats |
+| 118 | `dv_name(i<8, o)`, only reads | looks, devices and chats |
+| 119 | `dv_get(i<8, i<12)`, only reads | looks, devices and chats |
+| 120 | `dv_offer()`, only reads | looks, devices and chats |
+| 121 | `dev_talk(i<8, o)` | looks, devices and chats |
+| 122 | `dv_show()` | looks, devices and chats |
+| 123 | `dv_look()` | looks, devices and chats |
+| 124 | `dv_stop()` | looks, devices and chats |
+| 125 | `dv_pair(i<8)` | looks, devices and chats |
+| 126 | `dv_answer(i<2)` | looks, devices and chats |
+| 127 | `dv_take(i<2)` | looks, devices and chats |
+| 128 | `dv_forget(i<8)` | looks, devices and chats |
+| 129 | `dv_allow(i<8, i<2)` | looks, devices and chats |
+| 130 | `dv_send_look(i<8)` | looks, devices and chats |
+| 131 | `dv_send(i<8, s)` | looks, devices and chats |
+| 132 | `agx_id(i<5)`, only reads | agents or see the agents |
+| 133 | `agx_paused(i<5)`, only reads | agents or see the agents |
+| 134 | `agx_pend_tool()`, only reads | agents or see the agents |
+| 135 | `agx_led(i, i<8)`, only reads | agents or see the agents |
+| 136 | `agent_mood(i<5)`, only reads | agents or see the agents |
+| 137 | `agx_pause(i<5, i<2)` | agents |
+| 138 | `agx_pause_all(i<2)` | agents |
+| 139 | `vega_present()`, only reads | none |
+| 140 | `ch_count()`, only reads | looks, devices and chats |
+| 141 | `ch_file(i<24)`, only reads | looks, devices and chats |
+| 142 | `ch_is(i)`, only reads | looks, devices and chats |
+| 143 | `ch_who(i)`, only reads | looks, devices and chats |
+| 144 | `ch_busy()`, only reads | looks, devices and chats |
+| 145 | `ch_new(i<6)` | looks, devices and chats |
+| 146 | `ch_send(i, s)` | looks, devices and chats |
+| 147 | `ch_text(i, o)` | looks, devices and chats |
+| 148 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
+| 149 | `dv_shared(i<8)`, only reads | looks, devices and chats |
+| 150 | `dv_share(i<8, i<2)` | looks, devices and chats |
+| 151 | `dv_revoke(i<8)` | looks, devices and chats |
+| 152 | `agc_count()` | agents |
+| 153 | `agc_name(i<16, o)` | agents |
+| 154 | `agc_title(i<16, o)` | agents |
+| 155 | `agc_steps(i<16)` | agents |
+| 156 | `agc_step(i<16, i<16, i<4)` | agents |
+| 157 | `agc_step_tool(i<16, i<16, o)` | agents |
+| 158 | `agc_active()` | agents |
+| 159 | `agc_state()` | agents |
+| 160 | `agc_cursor()` | agents |
+| 161 | `agc_step_state(i<16)` | agents |
+| 162 | `agc_start(i<16)` | agents |
+| 163 | `agc_ask(s)` | agents |
+| 164 | `agc_asked()` | agents |
+| 165 | `agc_best()` | agents |
+| 166 | `agc_second()` | agents |
+| 167 | `agc_pick1(i<17)` | agents |
+| 168 | `agc_stop()` | agents |
+| 169 | `agc_report(o, i, i)` | agents |
+| 170 | `agc_report_len()` | agents |
+| 171 | `agc_jobs()` | agents |
+| 172 | `agc_routed(i<2)` | agents |
+| 173 | `agc_model_calls()` | agents |
+| 174 | `agst_forget()` | agents |
+| 175 | `agst_state()` | agents |
+| 176 | `agst_kept()` | agents |
+| 177 | `agst_usage_tail(o, i)` | agents |
+| 178 | `d_tr_saved(n)` | change files |
+| 179 | `d_pc_read(i, o, i)` | none |
+| 180 | `d_pc_write(i, s, i)` | none |
+| 181 | `pcx_ask(n, n, i<2)` | the system's commands |
+| 182 | `pcx_result(o)` | the system's commands |
+| 183 | `pcx_bytes()` | the system's commands |
+| 184 | `xf_ask(i<3, n)` | the system's commands |
+| 185 | `xf_result()` | the system's commands |
 
 ## The compiler inside NeOS
 

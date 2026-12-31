@@ -10,7 +10,7 @@ for n in hello wild lost spin fp teb mem; do
 done
 # with the C library and the compiler's own start-up code. They leave printf to the C library, which is the box; text also carries the
 # compiler's own and compares the two
-for n in cprog files fill text threads; do x86_64-w64-mingw32-gcc -D__USE_MINGW_ANSI_STDIO=0 -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c; done
+for n in cprog files fill text threads typed; do x86_64-w64-mingw32-gcc -D__USE_MINGW_ANSI_STDIO=0 -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c; done
 # net asks for part of Winsock by number, as programs built with Microsoft's tools do
 printf 'LIBRARY WS2_32.dll\nEXPORTS\nconnect @4 NONAME\nsocket @23 NONAME\nhtons @9 NONAME\nWSAGetLastError @111 NONAME\n' > ord.def
 x86_64-w64-mingw32-dlltool -d ord.def -l libord.a

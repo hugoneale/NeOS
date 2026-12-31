@@ -123,6 +123,57 @@ fn ud_box_name pid:i64 o:buf -> i64
   ret vfs_name(i, o)
 endfn
 
+; a stranger's program started with arguments (the Terminal's run): they are kept for the one window that opens for it, and only that
+; window's process is told them. 0: the window, the file + 1, how many letters; the letters from byte 64
+static UBA 320
+fn box_start i:i64 s:buf -> i64
+  n = len(s)
+  if n > 240
+    ret 0
+  end
+  t = static UBA
+  t.u64[0] = 0
+  app_open_file(A_BOX, i)
+  w = gget(G_FOCUS)
+  if wget(w, W_APP) != A_BOX
+    ret 0
+  end
+  for k 0 n
+    t[64 + k] = s[k]
+  end
+  t.u64[1] = i + 1
+  t.u64[2] = n
+  t.u64[0] = w
+  ret 1
+endfn
+
+fn ud_box_args pid:i64 o:buf -> i64
+  t = static UBA
+  i = ud_box_file(pid)
+  if i == 0
+    ret 0
+  end
+  w = uw_of(pid)
+  if w == 0
+    ret 0
+  end
+  if t.u64[0] != w
+    ret 0
+  end
+  if t.u64[1] != i + 1
+    ret 0
+  end
+  t.u64[0] = 0
+  n = t.u64[2]
+  if len(o) < n
+    ret 0
+  end
+  for k 0 n
+    o[k] = t[64 + k]
+  end
+  ret n
+endfn
+
 ; a program in a box has ended: X, how (WBW_, a digit) and its exit status on the debug console, for the tests
 fn ud_box_done why:i64 st:i64 !hw
   outb 0xe9 88

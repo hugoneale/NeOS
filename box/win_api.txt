@@ -138,6 +138,26 @@ GetSystemTimeAsFileTime
 GetSystemTimePreciseAsFileTime
 time
 _time64
+# what is typed, scanf, the console (box/win_in.p). % : the answer is a number with a point
+scanf
+fscanf
+sscanf
+getchar
+gets
+atof %
+strtod %
+ReadConsoleA
+ReadConsoleW
+WriteConsoleA
+WriteConsoleW
+GetConsoleMode
+SetConsoleMode
+GetConsoleCP
+GetConsoleOutputCP
+SetConsoleCP
+SetConsoleOutputCP
+_isatty
+_fileno
 # files (box/win_file.p)
 CreateFileA
 CreateFileW

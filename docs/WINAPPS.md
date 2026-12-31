@@ -210,7 +210,7 @@ A program that is stopped keeps what it had written.
 program's own comparison inside the box. A number with a point is written from its exact decimal value and rounded once. `tests/win/text.c` checks
 each against what `msvcrt.dll` gives, and compares some 2,700 numbers and formats with the compiler's own `printf`, which is part of that program.
 
-Not there: `scanf`, reading numbers with a point (`atof`), `%a`, the calendar, and the functions of `math.h`. `%n` is not carried out, on purpose.
+Not there: `%a`, the calendar, and the functions of `math.h`. `%n` is not carried out, on purpose.
 
 ## W.5, seventh piece: threads, locks, time
 
@@ -232,6 +232,24 @@ wait too, and several threads may be inside one; they come back in the order las
 Not there: names shared between programs (a name given to an event or mutex is not looked at), priorities (accepted, without effect),
 the program's own functions at a thread's start and end (TLS callbacks, `FlsAlloc`'s), `WaitOnAddress`, `InitOnce`. A thread's stack has at most
 1 MB and no guard below it: one that runs over damages the program's own memory. A thread that ends itself inside a function the host runs closes the program.
+
+## W.5, eighth piece: typing, arguments
+
+A program that asks for input gets what the person types into its window. The line is changed in the window and goes to the program with Enter;
+Ctrl+Z on a line of its own ends the input. While a program waits, the window says so, Stop works, and its other threads go on: the thread that
+asked is put aside, and when a line comes its question is asked again from the start, so nothing is half read (`box/win_in.p`).
+
+Answered: `scanf`, `fscanf`, `sscanf` with widths, `%[...]`, `%n` and all sizes, `getchar`, `gets`, `fgets`, `fread` and their relatives on standard input,
+`ReadFile`, `ReadConsoleA/W`, `WriteConsoleA/W`, `GetConsoleMode`. Numbers with a point are rounded once from their exact value. `atof` and
+`strtod` give their answer in a floating point register, which the host never touches: the stub the program calls puts it there.
+
+`run program.exe one "two words"` in the Terminal starts a program with arguments, cut as Microsoft's start-up code cuts them, at most 240 letters.
+They are told once, to the one window that opened for them. A program started from Program Check gets none.
+
+`tests/win/typed.c` checks all this with what `tests/test_box.py` types, with 16 hard numbers and 400 random ones, each as a double and a float.
+
+Not there: single keys without Enter (`_getch`, `ReadConsoleInput`), colours and places on the screen, letters beyond the plain ones (shown as ?),
+a file as standard input.
 
 ## Rules this holds to
 

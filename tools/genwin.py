@@ -8,6 +8,8 @@ lines = [l.split() for l in open(os.path.join(root, 'box', 'win_api.txt')) if l.
 names = [l[0] for l in lines]
 # a place the program reads instead of a function it calls: how far into the process block's page it lies
 data = {l[0]: int(l[1][1:], 16) for l in lines if len(l) > 1 and l[1][0] == '@'}
+# a function whose answer is a number with a point (%): it goes back in xmm0
+reals = [i + 1 for i, l in enumerate(lines) if len(l) > 1 and l[1] == '%']
 # the number Winsock's libraries also export a function under
 ords = {l[0]: int(l[1][1:]) for l in lines if len(l) > 1 and l[1][0] == '#'}
 assert len(set(ords.values())) == len(ords)
@@ -36,6 +38,7 @@ o += ['fn wb_data f:i64 -> i64']
 for i, n in enumerate(names):
     if n in data: o += ['  if f == %d' % (i + 1), '    ret %d' % data[n], '  end']
 o += ['  ret 0', 'endfn']
+o += ['fn wb_real f:i64 -> i64'] + [x for k in reals for x in ('  if f == %d' % k, '    ret 1', '  end')] + ['  ret 0', 'endfn']
 o += ['; the function Winsock exports as number k', 'fn wb_ord k:i64 -> i64']
 for i, n in enumerate(names):
     if n in ords: o += ['  if k == %d' % ords[n], '    ret %d' % (i + 1), '  end']
