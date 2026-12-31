@@ -458,6 +458,16 @@ fn uw_window w:i64 !hw
   end
   hd = call uv_get pid UV_EVH
   tl = call uv_get pid UV_EVT
+  ; made to fault from the Terminal (ua_crash, apps/prog.p): that is done when it sleeps (uw_tick, below), so nothing more is sent
+  ; that wakes it. Since ticks go by the real clock, a slow machine owes a program one in nearly every round, and one that
+  ; takes long over each was never found asleep
+  fk = static UAK
+  fp = and pid 31
+  fx = ld64 fk fp
+  if eq fx 2
+    due = 0
+    gb = 0
+  end
   ; a game is told of every round of the desktop, as soon as it has nothing else to do: that is when it makes its next picture
   if ne gb 0
     if eq hd tl
