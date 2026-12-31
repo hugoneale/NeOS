@@ -10,11 +10,77 @@
 ;   C hhmm                    the time of day (the simulator has no clock without it)
 ;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
-;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage
+;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
+;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
+;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
+;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
+;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
+;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
+;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
+; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
+; Word 1 not 0: nothing can be written, and each save ends with a failure
+static SDRV 32
+fn sim_drive
+  sd = static SDRV
+  rate = ld64 sd 0
+  if eq rate 0
+    ret
+  end
+  q = static PSQ
+  st64 q 2 1
+  st64 q 16 0
+  dirty = ld64 q 1
+  if eq dirty 0
+    ret
+  end
+  bad = ld64 sd 1
+  sy = static PSY
+  ; what may be written adds up from tick to tick, so a file larger than one tick's share takes several
+  rate = ld64 sd 2
+  w = ld64 sd 0
+  rate = add rate w
+  more = 0
+  for i 2 VMAXINO
+    k = call vget i V_KIND
+    if ne k 0
+      v = call vget i V_VER
+      s = ld64 sy i
+      if ne v s
+        if eq bad 0
+          sz = call afs_size i
+          if eq more 0
+            if gt rate sz
+              rate = sub rate sz
+              rate = sub rate 1
+              st64 sy i v
+            else
+              more = 1
+            end
+          end
+        end
+      end
+    end
+  end
+  if eq more 0
+    rate = 0
+  end
+  st64 sd 2 rate
+  if eq more 0
+    st64 q 11 0
+    st64 q 17 bad
+    n = ld64 q 18
+    n = add n 1
+    st64 q 18 n
+    if eq bad 0
+      st64 q 1 0
+    end
+  end
+endfn
+
 ; what the network thread (boot/link.p) would answer, without a network: the panel's buttons lead somewhere in the tests too
 fn sim_link
   s = static DVS
@@ -92,6 +158,7 @@ endfn
 
 fn sim_clock
   call sim_link
+  call sim_drive
   t = call gget G_TICK
   t = add t 1
   t = mul t 33
@@ -296,6 +363,29 @@ fn emit_look !os
   end
 endfn
 
+fn emit_num v:i64 !os
+  o = static HOUT
+  st8 o 0 65
+  st8 o 1 32
+  p = call uw_utoa o 2 v
+  st8 o p 10
+  p = add p 1
+  s = slice o 0 p
+  r = syscall 1 2 s
+endfn
+fn emit_alive !os
+  v = call th_acc
+  call emit_num v
+  v = call th_ink
+  call emit_num v
+  v = call th_muted
+  call emit_num v
+  v = call th_card
+  call emit_num v
+  v = call lc_amt
+  call emit_num v
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -472,6 +562,15 @@ fn main -> i64 !os
     if eq op 81
       call emit_look
     end
+    if eq op 72
+      call lc_pick a
+    end
+    if eq op 71
+      call lc_put LK_PULSE a
+    end
+    if eq op 65
+      call emit_alive
+    end
     if eq op 80
       call ss_put a bb
     end
@@ -480,9 +579,27 @@ fn main -> i64 !os
       a = add a 1
       call gset G_HM a
     end
+    if eq op 66
+      ; B: start-up, as the host begins it when it hands the screen to the shell
+      call fl_begin FL_START
+    end
     if eq op 86
       ; V: made-up devices. Below 32 a word of DVS (apps/link.p); 100 a paired device, 101 one that is found, 102 a look on offer
       call sim_dev a bb
+    end
+    if eq op 74
+      ; J: a cell of the file job, or the made-up drive
+      if lt a 64
+        call fo_set a bb
+      end
+      if eq a 99
+        call fop_cancel
+      end
+      if ge a 100
+        sd = static SDRV
+        w = sub a 100
+        st64 sd w bb
+      end
     end
     if eq op 89
       ; Y: a made-up measurement, so the tests can see the panels with numbers in them; 99 takes one reading of the curves
@@ -535,6 +652,13 @@ fn main -> i64 !os
         t = static AST
         v = ld64 t bb
       end
+      if eq a 30
+        ; E 30 0 value: what the shell asks of the power (1 restart, 2 off); E 31 0 value: the film that plays (shell/flow.p)
+        v = call gget G_POWER
+      end
+      if eq a 31
+        v = call fl_kind
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb
@@ -581,6 +705,14 @@ fn main -> i64 !os
         ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
         v = call sc_get bb
       end
+      if eq a 26
+        ; E 26 cell value: a cell of the file job (FO_ in apps/fileop.p)
+        v = call fo_get bb
+      end
+      if eq a 27
+        ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder
+        v = call vget bb V_KIND
+      end
       if eq a 25
         ; E 25 window value: how high it floats, in sixteenths of a level
         v = add mo.win_z bb
@@ -590,6 +722,34 @@ fn main -> i64 !os
         ; E 23 window value: its snap group
         v = call grp_of bb
         v = call grp_size v
+      end
+      if eq a 30
+        ; E 30 verdict count: how many entries of the agents' ledger carry this verdict (LV_ in ai/agent.p: 5 asked, 6 approved,
+        ; 7 refused, 8 ran, 12 the one switch). Always 0 in the simulator without the agents (tools/build_sim_agents.sh has them)
+        nl = call agx_ledger
+        for q 0 nl
+          vd = call agx_led q 4
+          if eq vd bb
+            v = add v 1
+          end
+        end
+      end
+      if eq a 31
+        ; E 31 tool count: how many times this tool ran (TL_ in ai/agent.p)
+        nl = call agx_ledger
+        for q 0 nl
+          vd = call agx_led q 4
+          tl = call agx_led q 3
+          if eq vd 8
+            if eq tl bb
+              v = add v 1
+            end
+          end
+        end
+      end
+      if eq a 32
+        ; E 32 0 agent: the agent whose question waits for the user (its id in the harness), 0 for none
+        v = call agx_pending
       end
       if lt a 8
         f = a

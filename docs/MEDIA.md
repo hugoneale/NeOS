@@ -1,7 +1,8 @@
 # Sound and film files
 
 What NeOS can read of the files music and films come in. All P-Type, whole numbers only, in `media/`. Tests:
-`python3 tests/test_sound_files.py` (the decoders compiled for Linux, against files ffmpeg writes and what ffmpeg hears in them).
+`python3 tests/test_sound_files.py` and `python3 tests/test_film_files.py` (the decoders compiled for Linux, against files ffmpeg writes
+and what ffmpeg makes of them).
 
 This is the first part of the music player, the film player and the recorder: the decoders. The apps are not built yet, and nothing in
 `media/` is in the image yet.
@@ -66,4 +67,39 @@ flipped, cut short or overwritten, with and without a jump to the middle.
 
 ## Film
 
-Not started. Planned first: MPEG-1 video with layer 2 sound (`.mpg`), and Motion JPEG in AVI through `apps/pic.p`.
+| file | what |
+|---|---|
+| `media/mpg.p`, `media/mpgtab.p` | MPEG-1 video, alone or with its sound in a program stream. The tables are written by `tools/gen_mpgtab.py` |
+
+| kind | reads | how close |
+|---|---|---|
+| MPEG-1 film (`.mpg`, `.mpeg`, the `.dat` of a Video CD, MPEG-1 packed as a DVD packs it) | all three kinds of picture, whole and half dot movement, a film's own block weights, any size up to 1280 x 720, every picture rate; sound in layers 1 to 3 through `media/mp3.p` | pictures within 4 of 256 of ffmpeg's and 0.02 on average (8 after six seconds without a picture that stands alone); sound within 1 of 65536 |
+| MPEG-1 pictures alone (`.m1v`, `.mpv`) | the same, silent | the same |
+
+```
+mpg_pull off w -> n       the program brings this: up to 131072 bytes of the file from off into window w of MVIN
+snd_pull off              the program's own is   ret mpg_snd_pull(off)   so that the film's sound is heard as a sound file
+k = mpg_open size         0: not a film this reads. Then mv_get of MV_W, MV_H, MV_DW, MV_DH (the shape on square dots),
+                          MV_FPSN / MV_FPSD, MV_MS (how long), MV_SND (0: silent), and sn_get of SN_RATE, SN_CH
+r = mpg_frame             1: the next picture is ready, due at MV_T0 + (MV_NUM - 1) * 1000 * MV_FPSD / MV_FPSN ms
+n = mpg_snd_next          the next n frames of sound wait in SNPCM; the first sounds at MV_AT0 ms
+mpg_show ow oh smooth     the ready picture at ow x oh into MVPIX: rows of 640, 0xRRGGBB, as d_pic_put takes them
+t = mpg_seek ms           go there: the first picture from the last place pictures can start, about half a second before ms
+```
+
+A player shows a picture when `MV_AT0` plus the sound it has played reaches the time the picture is due; in a silent film, by the clock.
+After `mpg_seek` the picture's time is exact where the film says its times (a program stream) and the sound starts within 3 ms of where
+`MV_AT0` says; in pictures alone, which carry no times, the time is reckoned from the place in the file and can be half a second out.
+
+It is quick: 352 x 288 at about 1300 pictures a second on the machine the tests run on, compiled for Linux; not yet timed inside NeOS.
+`tests/test_film_files.py` holds 41 checks: 19 kinds of film against ffmpeg, files that must be refused, 21 places in the middle of
+three films, the picture at seven sizes, and 400 damaged films, none of which may end in a fault or an endless loop.
+
+### Limits
+
+- Not read yet: MPEG-2 video (DVD, refused cleanly), MPEG-4 and H.264 (`.mp4`, `.mkv`), Motion JPEG and everything else in AVI, WebM.
+  MPEG-1 is the one film format whose patents have all run out and that is small enough to write whole; H.264 is the one that matters
+  most after it and is many times the work.
+- Pictures larger than 1280 x 720 are refused (three pictures are kept at once, in fixed room).
+- A film's sound other than MPEG audio (AC-3 on DVDs) is not heard; the film plays silent.
+- Scaling takes the nearest dot, or blends brightness between four dots with colour from the nearest; nothing finer.

@@ -18,6 +18,17 @@ fn app_tick win:i64
   set_tick(win)
 endfn
 
+; opened at one of its pages (the tray's network line, a panel's way out)
+fn app_show win:i64 a:i64
+  if a >= 0
+    if a < 9
+      as_set(win, SS_SEC, a)
+      as_set(win, SS_FIELD, 0)
+      as_set(win, SS_MSG, 0)
+    end
+  end
+endfn
+
 fn app_draw win:i64 w:i64 h:i64
   set_draw(win, 0, 0, w, h)
 endfn

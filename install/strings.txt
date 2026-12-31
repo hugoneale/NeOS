@@ -67,3 +67,34 @@ T_KEEP2|your password and your account, type REPAIR instead.
 T_REPSTEP|Putting NeOS back on disk 
 T_REP1|NeOS is back on this disk. Your files, your password and your account are as they were.
 T_REPOK|REPAIR-OK
+T_PK0|Other partition
+T_PK1|EFI system partition
+T_PK2|Linux
+T_PK3|Linux swap
+T_PK4|Windows or data
+T_PK5|macOS
+T_PK6|NeOS
+T_PK7|BIOS boot
+T_PK8|NeOS start
+T_WH1|It already holds:
+T_WHMORE|  - and more
+T_WHQ|Where should NeOS go?
+T_WHF|Free space of 
+T_WHF2|. Everything listed above is kept.
+T_WHR|Repair the NeOS on this disk. Your files and everything listed above are kept.
+T_WHE|The whole disk. EVERYTHING ON IT IS ERASED.
+T_WHNOFREE|There is no free space of at least 64 MiB on this disk. To keep what is on it, make free
+T_WHNOFREE2|space with the system that is on it (shrink a partition there), then start the installer again.
+T_WHBAD|Its partition table is damaged or unusual, so NeOS will not install beside what is on it.
+T_WHOLD|It has the older kind of partition table (MBR). NeOS can only take all of such a disk.
+T_WHFULL|Its partition table has no two lines left, so NeOS cannot be added to it.
+T_WHP|Choice (nothing is changed yet): 
+T_BADWH|That is not one of the choices.
+T_BES1|NeOS goes into free space on this disk. What is already on it is not changed:
+T_BES2|A drive that is shared like this starts through UEFI only, and the other system stays the one that starts first.
+T_BES3|Type INSTALL (capital letters) and press Enter to go on, anything else changes nothing: 
+T_RPO1|The NeOS system on this disk is written again. Your files, password, account and the other partitions are kept:
+T_RPO2|Type REPAIR (capital letters) and press Enter to go on, anything else changes nothing: 
+T_BDONE1|NeOS is installed beside what was on this disk, and that was not changed.
+T_BDONE2|The computer still starts the other system. To start NeOS, choose it in the firmware's boot menu
+T_BDONE3|(start from a file: partition "NeOS start", EFI/BOOT/BOOTX64.EFI) or add it to the other system's menu.

@@ -14,7 +14,9 @@ MARK = r'M(?:[a-z]\d)*G([01])'                               # on the debug cons
 # the keys to press before each picture; a word is typed
 SCENES = [('desktop', []), ('terminal', [('meta_l', 't')]),
           ('system resources', [('esc',), ('meta_l',), 'system', ('ret',)]), ('personalise', [('meta_l',), 'personal', ('ret',)]),
-          ('app drawer', [('esc',), ('meta_l',), 'lava'])]     # finds lava.nim, a small picture of itself
+          ('app drawer', [('esc',), ('meta_l',), 'lava']),     # finds lava.nim, a small picture of itself
+          ('dark desktop', [('esc',), ('meta_l', 't'), 'look dark 1', ('ret',), 'look keep', ('ret',), 'look accent 0x2f6fd0', ('ret',), 'look keep', ('ret',),       # kept at once: a look on trial goes back after 20 seconds
+                            ('alt', 'f4'), ('alt', 'f4'), ('alt', 'f4')])]
 fails = 0
 def check(name, ok, note=''):
     global fails; fails += not ok; print(('PASS ' if ok else 'FAIL ') + name + (': ' + note if note else ''), flush=True)
@@ -73,4 +75,9 @@ for name, _ in SCENES:
         check('%s: both pictures agree' % name, d.mean() < 4 and (d > 40).mean() < .02, 'mean difference %.1f of 255, %.1f%% of blocks far off' % (d.mean(), (d > 40).mean() * 100))
         if name == SCENES[0][0]: continue                      # the card is still finishing the glass of the lamp
         check('%s: the card is quicker' % name, g['fps ' + name] > c['fps ' + name] * 2, '%.1f frames a second against %.1f' % (g['fps ' + name], c['fps ' + name]))
+for who, r in (('the card', g), ('the processor', c)):
+    if 'dark desktop' in r:                                       # the clock of the wallpaper stands still on a machine this slow: the change must arrive all the same
+        d = r['dark desktop']; wall = d[100:200, 200:1700].mean(); lit = np.percentile(d[250:900].mean(2), 97)
+        warm = (d[250:900, :, 2] - d[250:900, :, 0]).max()
+        check('dark desktop: %s turns the wallpaper to night with the soda alight' % who, wall < 60 and lit > 90 and warm > 60, 'wall %.0f, lit %.0f, colour %.0f' % (wall, lit, warm))
 print('gpu: all passed' if not fails else 'gpu: %d failed' % fails); sys.exit(fails > 0)

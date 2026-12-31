@@ -672,8 +672,8 @@ fn gn_say s:buf n:i64 -> i64
   if (did >> LK_CARD_OPACITY) & 1 != 0
     lkv_set(LKB_DRAFT, LK_CARD_OPACITY, gng(LK_CARD_OPACITY))
   end
-  ; marble is pale stone
-  if lkv(LKB_DRAFT, LK_THEME) == 2
+  ; marble is pale stone, and so is the soda room
+  if lkv(LKB_DRAFT, LK_THEME) >= 2
     if lkv(LKB_DRAFT, LK_TONE) < 50
       lkv_set(LKB_DRAFT, LK_TONE, 100 - lkv(LKB_DRAFT, LK_TONE))
     end

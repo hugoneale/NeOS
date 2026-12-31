@@ -16,11 +16,11 @@ from that ISO and nothing else.
 | 1. One base (NeOS 0.6.0) | The four builds that were running, joined: real PC work so far, security from boot up, the learning memory, the 3D desktop. The eight rules as [RULES.md](RULES.md) with a test for each rule testable today | Nothing | One ISO passes every test in a virtual machine, on BIOS and UEFI | done (PR 47): 17 test groups pass on BIOS and UEFI |
 | 2. First real boot | USB with hubs and hot plug (4.2), boot from a stick on Hugo's PC at the screen's own resolution (4.3) | Release 1. From Hugo: a USB stick and a photo | Desktop, keyboard, mouse and disk list work on the PC, with a photo and the log | in progress: waiting for the first start on Hugo's PC |
 | 3. Model and memory (NeOS 0.7.0) | The language model answering in the booted OS (5.1), model chooses tools (5.2), free look requests (5.8), Engram contracts and memory (E.1, E.2) | Release 1 | A recorded question and answer on the booted OS. A corrected memory changes the answer and keeps its history. Forgetting leaves nothing | done, ahead of release 2, which waits for the PC: 17 test groups pass |
-| 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | apps and agents mostly built: twelve apps run as programs, the Terminal among them since NeOS 0.12.0, and each agent's task is a process; the agent test passes. VEGA's chat and the system panels are still inside the desktop; the browser is being written as a program |
+| 4. Apps apart | Remaining apps out of the kernel (3.3), drivers, files and network as services (3.4), one trace format (3.5), agents as separate processes (5.9) | Release 1 | Kill the network service: it restarts and nothing else stops. A misbehaving agent is stopped and the desktop carries on | apps and agents built: twelve apps run as programs, the Terminal among them since NeOS 0.12.0, each agent's task is a process, and since NeOS 0.13.0 the six system panels are programs too, the Hive with VEGA's chat among them. Still inside the desktop: the old browser; the new one is being written as a program |
 | 5. Online on the PC | Ordinary HTTPS sites (4.4), wired network then Wi-Fi for the PC's chips (4.5), battery and sleep (4.8), USB mass storage so NeOS installs on and keeps files on a USB drive or a card in a USB reader | Releases 2 and 4 | A web page on the real machine. A wrong or expired certificate is refused | in progress: HTTPS built and tested in a virtual machine, with `fetch` in the Terminal (4.4). The PC's own network chips, battery, sleep and USB storage are separate parts |
 | 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Second part as NeOS 0.11.0: a damaged slot is mended, signed packages, the network's driver as a loadable module. Third part as NeOS 0.12.0: the drive can be tied to the PC's TPM (emulated TPM only so far), and the sound and USB drivers are modules. Still to come: a real TPM, and graphics, IDE and PS/2 as modules |
-| 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | |
-| 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | |
+| 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | first part as NeOS 0.13.0: manifests, circuits with gates, the Coordinator by word rules (46 of 50 fixed requests right, no wrong job), the usage log, real inputs and the ledger on the sealed drive. Still to come: the model where rules do not decide (C.4), the cloud bridge (5.7, waits for Hugo's choice of a service) and a drafted driver that runs (5.13) |
+| 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | built as NeOS 0.13.0, in the emulator: a damaged slot is mended before sign-in, a watchdog for starts that fail, one snapshot of the home folder (6.2), the installer beside another system (6.3), the compiler inside NeOS (5.14). Signed updates (6.1) came with NeOS 0.8.0. Not yet tried beside a real Windows or Fedora, nor on real hardware |
 | 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | |
 
 Releases 2, 3 and 4 each need only release 1, so they can be built in any order. They are still merged one at a time.
@@ -31,7 +31,7 @@ Releases 2, 3 and 4 each need only release 1, so they can be built in any order.
 |---|---|---|---|---|
 | 10. Engram measured | Preferences and task traces (E.3), the weekly score, rungs 0 and 1, Reflex Engine on real signals (5.4, 5.5), JEPA advising the router (C.5) | Release 7 and four weeks of real usage logs | Agreement and calibration reported beside a simple baseline, on days not trained on | Buildable. 5.5 and C.5 may be reported as not helping |
 | 11. Second machine | ARM64 desktop, Raspberry Pi 5, one image for both (stage 7) | Release 9. A Pi 5 | The same stick starts the PC and the Pi | Buildable |
-| 12. Hive | Shared settings and files that merge, revoking a device, adoption path steps 1, 2, 5, 6 and 7 (stage 8) | Release 11 | Two real machines changed offline end up the same. A revoked device reads nothing new | Buildable |
+| 12. Hive | Shared settings and files that merge, revoking a device, adoption path steps 1, 2, 5, 6 and 7 (stage 8). **Sharing, merging and revoking built ahead of release 11 as part of NeOS 0.13.0, between two virtual machines** | Release 11 | Two real machines changed offline end up the same. A revoked device reads nothing new | Buildable |
 | 13. Glasses as a screen | Glasses as display and sensor for a NeOS machine, capture off by default with a visible sign | Release 12. Glasses chosen by Hugo then | The desktop is readable through the glasses | Buildable |
 | 14. Grants | Rungs 2 and 3: grants with scope and expiry, automatic demotion, one switch for all agents, JEPA taking over a choice where it won (C.6) | Releases 6, 7 and 10 | A grant expires on time. One undo by Hugo moves the agent down a rung. Zero gates skipped | Buildable |
 | 15. P/Neuro simulator | P/Neuro front end and offline simulator (E.5) | Release 10 | A whole pipeline compiles and replays to the same result every time | Buildable |
@@ -49,6 +49,57 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### Releases 4, 7, 8 and 12, and the new look: NeOS 0.13.0
+
+Nine pieces built side by side were joined here, each after passing its own checks, and the system panels were moved out of the
+desktop on top of them.
+
+* **The new look** (PRs 67 and 80): the wallpaper is one twisted strip of glass, path traced, with soda that has a real surface and
+  moves at its true speed; no bubbles. Start-up, sign in, lock, shut down and restart are films over the live background, with
+  sound. Any accent colour tints the whole system, every look has a light and a dark room, and with "Colours follow sound" the
+  colours rise and fall with what NeOS plays (no microphone). The top bar is reworked and Getting Started opens in the middle
+  ([GPU.md](GPU.md)).
+* **The six system panels are programs of their own** (roadmap 3.3): Quick settings, Jepa and kernel, Personalise, System Resources
+  & Tasks, Devices, and the Hive with the conversations with VEGA and the agents. A panel keeps nothing: it reads what it shows
+  from the desktop and asks the desktop for every change, and the desktop takes only what is there (a device of the list, a file
+  that is one of the conversations, an entry of the record that exists, a line of at most 200 bytes). The new right `av` lets
+  Jepa and kernel see the agents and change nothing. A panel that faults leaves "Open again" in its place
+  ([PROGRAMS.md](PROGRAMS.md), `tests/test_panels.py`, 48 checks in the started system).
+* **Agent teams** (release 7, PR 85): each agent's mandate and tools come from a manifest, a job is a circuit of fixed steps with
+  gates only Allow passes, word rules pick the circuit or ask back, and every job, step and question is in a readable log on the
+  sealed drive. Wrench and Sparkplug read the kernel's own tables, and Quack names the function a forced kernel stop happened in
+  ([CIRCUITS.md](CIRCUITS.md)).
+* **Work traces** (roadmap E.3, PR 86): off until VEGA is told "notice my work". App names, file names and times, never contents
+  and nothing off the machine. A guess at the next step is scored against two simple guesses on steps it had not seen, shown and
+  never acted on ([ENGRAM.md](ENGRAM.md)).
+* **A full drive, and self-repair** (roadmap 6.2, PR 81): settings, the account and paired devices are still saved when the drive is
+  full, a file that does not fit leaves the old version whole, and the bell says what is not saved. A damaged system slot is
+  mended before sign-in, the boot loader counts starts that never reach the first screen and falls back after two, and one
+  snapshot of the home folder can be put back (`restore`, or "Put my files back" in Bedrock; [STORAGE.md](STORAGE.md)).
+* **Installing beside another system** (roadmap 6.3, PR 90): into free space that is there already. Everything outside NeOS's
+  space stays byte for byte the same, and while installing the kernel refuses any write outside it ([INSTALL.md](INSTALL.md)).
+* **The compiler inside NeOS** (roadmap 5.14, PR 87): `pc source result` in the Terminal runs P-Type's own compiler as a process
+  with no window and no right. NeOS compiles its own kernel to the same 1,754,106 bytes as the build machine. `import` and
+  `export` move files over a transfer drive. With it NeOS reads where its statics are from its own start code.
+* **Sharing between devices** (release 12, PR 89): after both say so, two paired NeOS machines have the same `Shared` folder and
+  the same look. Changes made apart are merged (both versions of a file changed on both are kept), and a lost device is revoked
+  ([DEVICES.md](DEVICES.md)). Two virtual machines on one cable so far.
+* **Twin Core, steps T1 to T5** (PR 84 at its first green head): a hypervisor for AMD processors in the kernel image the tests
+  start, in which an unchanged Linux starts, uses a drive NeOS gave it and serves a page to NeOS and to nothing else
+  ([TWIN.md](TWIN.md)). It is not in the desktop image yet.
+* **Room on the volume:** twenty programs take 1.5 MB in `/apps`, and on a 2 MiB volume the sharing test lost its index over a
+  restart because its save no longer fitted. A volume now takes the whole drive: 3.9 MiB when NeOS is started from the disc,
+  16 MiB on a test drive. An installed NeOS always had its whole partition.
+* **Where two pieces met:** the full-drive work and the sound and TPM work had taken the same six system cells (the full-drive
+  ones moved to 44 to 49); the Terminal's three new commands needed five desk calls once the Terminal was a program; two tests
+  clicked the bell where it stood before the top bar was reworked.
+* **Tests:** 41 groups run on every change. New: `panels`, `work`, `full-drive`, `snapshot`, `sharing`, `twin`, `twin-linux`,
+  `circuits`, `compiler`.
+* **Size:** the system file is 5,226,722 bytes, 12 KB under what the compiler allows. The next P-Type lifts that to 15 MiB and
+  goes in after this release; the browser, the room for many more apps, Windows programs, pictures, music, documents and the
+  newer Twin Core wait for it.
+* **Still to come:** release 2 (the first start on Hugo's PC) and with it the real-hardware half of releases 5, 6 and 8.
 
 ### Releases 4 and 6, third part: NeOS 0.12.0
 

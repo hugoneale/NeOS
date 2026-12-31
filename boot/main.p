@@ -737,7 +737,18 @@ fn unlock_done !hw
   if lt dn NSEC
     call sset S_SCR SC_ENC
   else
-    call menu_enter
+    ; GRUB had to pass over the system's own slot: Bedrock comes up by itself, once, and puts it back (boot/upd.p upd_heal)
+    rp = call brep_get 0
+    w = 0
+    if eq rp 0
+      w = call upd_heal_due
+    end
+    if ne w 0
+      call brep_set 0 1
+      call bed_enter
+    else
+      call menu_enter
+    end
   end
 endfn
 
@@ -1327,18 +1338,27 @@ fn build_static scr:i64 !hw
     call bed_static
   end
   if eq scr SC_NEOS
-    ; the plain warm white of the Lava Lamp Liquid render
+    ; the dark that start-up rises out of (shell/flow.p)
     n = mul SW SH
     for i 0 n
-      st32 fb i 0xf8f3f2
+      st32 fb i 0
     end
   end
   if eq scr SC_OFF
+    dk = call fl_dark
     act = call sget S_ACT
-    if eq act 2
-      call msg_static T_REBOOT T_BYE
+    if ne dk 0
+      ; the shell's own film of leaving has ended in the dark: nothing more to say
+      n = mul SW SH
+      for i 0 n
+        st32 fb i 0
+      end
     else
-      call msg_static T_POWEROFF T_BYE
+      if eq act 2
+        call msg_static T_REBOOT T_BYE
+      else
+        call msg_static T_POWEROFF T_BYE
+      end
     end
   end
   if eq scr SC_NODISK
@@ -1449,8 +1469,6 @@ fn draw_dyn scr:i64 ph:i64 !hw
         call shell_draw fb
       end
       call rect 0 0 1920 1080
-    else
-      call neos_frame
     end
   end
 endfn
@@ -1756,23 +1774,43 @@ fn handle_key key:i64 !hw
       ret
     end
     bs = call sget S_BSEL
-    ; Check again stands at the left, Start NeOS at the right
+    ; from the left: Put files back (2), Check again (1), Start NeOS (0)
     if eq key 202
-      bs = 1
+      if lt bs 2
+        bs = add bs 1
+      end
     end
     if eq key 203
-      bs = 0
+      if gt bs 0
+        bs = sub bs 1
+      end
     end
     if eq key 9
-      bs = xor bs 1
+      bs = add bs 1
+      if gt bs 2
+        bs = 0
+      end
     end
     call sset S_BSEL bs
     if eq key 10
       if eq bs 0
         call bed_leave
         call neos_enter
-      else
+      end
+      if eq bs 1
+        call brep_set 2 0
         call bed_enter
+      end
+      if eq bs 2
+        ; asked for, or called off again: it happens when NeOS starts (shell/persist.p snap_boot), and Start NeOS is the yes
+        w = call brep_get 2
+        w = xor w 1
+        call brep_set 2 w
+        if eq w 1
+          call sset S_BSEL 0
+          call tprint T_TR13
+        end
+        call sset S_LS 255
       end
     end
     ret
@@ -1838,7 +1876,12 @@ fn bed_enter !hw
   if eq ok 1
     call tprint T_TR1
   end
-  call tprint T_TR2
+  rp = call brep_get 0
+  if eq rp 1
+    call tprint T_TR12
+  else
+    call tprint T_TR2
+  end
   call sset S_SCR SC_BED
   call sset S_LS 255
   call sset S_FULL 1
@@ -1880,13 +1923,30 @@ fn bed_tick !hw
   end
   if eq st0 5
     if gt t 380
-      ; the repair agent tries to touch the drive: the read-only partition refuses
-      h = static HDR
-      w = call ata_write 0 h
-      if eq w 0
-        call tprint T_TR8
+      rp = call brep_get 0
+      if eq rp 1
+        ; the one repair Bedrock makes by itself: the system's own slot, written again from the slot that GRUB has just checked.
+        ; Debug console, for the tests: 'H' and what came of it
+        r = call upd_heal
+        outb 0xe9 72
+        c = add r 48
+        outb 0xe9 c
+        if eq r 1
+          call brep_set 0 2
+          call tprint T_TR10
+        else
+          call brep_set 0 3
+          call tprint T_TR11
+        end
+      else
+        ; the repair agent tries to touch the drive: the read-only partition refuses
+        h = static HDR
+        w = call ata_write 0 h
+        if eq w 0
+          call tprint T_TR8
+        end
+        call tprint T_TR6
       end
-      call tprint T_TR6
       nx = 7
     end
   end
@@ -1927,6 +1987,20 @@ fn bed_tick !hw
   if ne nx st0
     call sset S_BST nx
     call sset S_FORCE 1
+  end
+  ; after a repair nobody asked for, NeOS starts as nobody asked either: the verdict stands for a few seconds first. Once only
+  if eq nx 8
+    rp = call brep_get 0
+    go = call brep_get 1
+    if ne rp 0
+      if eq go 0
+        if gt t 760
+          call brep_set 1 1
+          call bed_leave
+          call neos_enter
+        end
+      end
+    end
   end
 endfn
 
@@ -2016,11 +2090,12 @@ fn work_step !hw
     t = rdtsc
     t = sub t t0
     t = shr t NEOS_TS
-    if gt t 760
-      ; the lava-lamp start-up dissolves into the desktop
+    if ge t 0
+      ; the shell plays the start-up itself, over its live background (shell/flow.p), out of the dark
       call shell_init
       call pst_boot
-      call xfade_start
+      call xfade_init
+      call fl_begin FL_START
       call sset S_SHELL 1
       call sset S_FORCE 1
     end
@@ -2278,7 +2353,17 @@ fn mouse_dispatch !hw
                   bs = 0
                 end
               end
+              if gt x 76
+                if lt x 352
+                  bs = 3
+                end
+              end
             end
+          end
+          if eq bs 3
+            call sset S_BSEL 2
+            call handle_key 10
+            call sset S_FORCE 1
           end
           if lt bs 2
             call sset S_BSEL bs
@@ -2331,6 +2416,8 @@ fn neboot_main -> i64 !hw
     call sset S_SCR SC_SET1
   end
   call sset S_LS 255
+  ; this system got as far as its first screen: the boot loader's count of starts that did not is taken off (boot/upd.p)
+  ua = call upd_alive
   loop
     r0 = rdtsc
     p0 = call sget S_LP
@@ -2363,6 +2450,11 @@ fn neboot_main -> i64 !hw
       end
       call sset S_ACT act
       call sset S_TMR 0
+      dk = call fl_dark
+      if ne dk 0
+        ; the film has been shown: off within a few ticks
+        call sset S_TMR 36
+      end
       call sset S_SCR SC_OFF
     end
     t = call ms_now

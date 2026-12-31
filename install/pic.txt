@@ -29,6 +29,8 @@ IP_T10|No disk found
 IP_D10|NeOS knows SATA, NVMe and IDE disks and USB drives.
 IP_T11|This disc is not complete
 IP_D11|Parts of NeOS are missing on it. Download it again.
+IP_T12|Where should NeOS go?
+IP_D12|This disk holds something already. Nothing changes until you confirm.
 IP_W0|A boot loader and a small start partition
 IP_W1|NeOS itself, with recovery (Bedrock)
 IP_W2|A drive sealed with your password
@@ -83,3 +85,25 @@ IP_DK|NeOS is on it. Repair puts the system back and keeps your files.
 IP_BREP|Repair and go on
 IP_SREP|Repair
 IP_TW|Putting NeOS back
+IP_OF|Free space
+IP_OFD|Everything already on this disk is kept.
+IP_OR|Repair NeOS
+IP_ORD|Your files and everything else on this disk are kept.
+IP_OW|The whole disk
+IP_OWD|Everything on it is erased, the other system too.
+IP_NOFREE|No free space of at least 64 MiB. Make some in the other system.
+IP_BADTAB|Its partition table is damaged or unusual: NeOS will not go beside it.
+IP_OLDTAB|An older (MBR) disk: NeOS can only take all of it.
+IP_TB|Install beside what is there?
+IP_DB|NeOS goes into the free space. What is on the disk is not changed.
+IP_TYPEB|Type INSTALL in capital letters to go on
+IP_WORDB|INSTALL
+IP_BBE|Install and go on
+IP_NBES|That was not INSTALL, so nothing was changed.
+IP_TYPER|Type REPAIR in capital letters to go on
+IP_WORDR|REPAIR
+IP_NREP|That was not REPAIR, so nothing was changed.
+IP_NWH|Choose one of the rows.
+IP_TB8|NeOS is installed beside it
+IP_DB8|The other system still starts first. Start NeOS from the boot menu.
+IP_SCONF|Confirm

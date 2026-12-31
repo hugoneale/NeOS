@@ -130,6 +130,39 @@ fn cpu_guards -> i64 !hw
   ret set
 endfn
 
+; Where this image's boot tables, stack and statics begin. The compiler's entry code says it: after the 32 bytes of the multiboot
+; header come cli and a store of the loader's word to that place + 8 (selfhost/pc.p, startbare). Anything that does not look like
+; that reads as the layout every image had before: 6 MiB
+fn kimg_data -> i64 !hw
+  w = phys 0x100020 8
+  a = ld8 w 0
+  b = ld8 w 1
+  c = ld8 w 2
+  r = 0x600000
+  if eq a 250
+    if eq b 137
+      if eq c 29
+        x = ld32 w 0
+        x = shr x 24
+        y = ld32 w 1
+        y = and y 0xffffff
+        y = shl y 8
+        x = or x y
+        x = sub x 8
+        lo = and x 0x1fffff
+        if eq lo 0
+          if uge x 0x400000
+            if ule x 0x4000000
+              r = x
+            end
+          end
+        end
+      end
+    end
+  end
+  ret r
+endfn
+
 fn vm_init !hw
   s = static VMS
   top = call vm_top
@@ -186,9 +219,11 @@ fn vm_init !hw
   end
   x = or pt 3
   call pt_set pd0 0 x
-  ; 0x200000-0x5fffff: the rest of the code area (the image may be up to 5 MiB since the compiler's layout moved the
-  ; statics to 6 MiB): read-only and executable, 2 MiB pages
-  for i 1 3
+  ; from 0x200000 up to where the statics begin: the rest of the code area, read-only and executable, 2 MiB pages. Where that is
+  ; depends on the compiler that built this image (6 MiB, or 16 MiB since it allows 15 MiB of code): kimg_data reads it
+  db = call kimg_data
+  n = shr db 21
+  for i 1 n
     base = shl i 21
     attr = 0x81
     ram = call is_ram base MIB2

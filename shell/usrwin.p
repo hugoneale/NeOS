@@ -245,8 +245,8 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_VER 0
   call ua_set w UA_LEN 0
   call ua_set w UA_W 0
-  call ua_set w UA_EH 0
-  call ua_set w UA_ET 0
+  ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
+  ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
   call ua_set w UA_ASKED 0
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
@@ -430,6 +430,8 @@ endfn
 ; every round of the desktop
 fn uw_tick !hw
   call agp_pump
+  call pcr_pump
+  call xf_pump
   on = call ua_on
   if eq on 0
     ret

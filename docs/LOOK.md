@@ -11,8 +11,48 @@ Every change goes the same way:
 4. **Keep.** It is written to `/home/neo/Interface/interface.txt` and used again after a restart. The last eight kept changes can be undone.
 
 A look's text and card colours are made for light or for dark. When someone switches to the other one by hand, the theme's own colours
-come back; an accent chosen by hand replaces the look's. Marble gold is light only: a dark look by name brings the lava with it, and
-`dark = 1` on marble is refused.
+come back; an accent chosen by hand replaces the look's. Marble gold is light only: there a dark look by name brings the lava with it and
+`dark = 1` is refused. Soda Fluid, the theme NeOS starts with, has a dark room of its own (Living colour, below).
+
+## Living colour
+
+Three things make the colours of NeOS one thing that can be changed in a moment (`apps/alive.p`, `tests/test_alive.py`).
+
+**Any accent, everywhere.** The accent is one colour, and the whole system takes its hue: the room and the soda in the glass, the
+frost of the bars, the greys of every card, line and field, and the writing. Settings, Personalisation has six ready ones and a strip
+round the whole circle of hues; a press on the strip is the token `accent`, the same one a look, VEGA or `look accent 0x1f66c8` sets.
+Each colour of the Soda palette is turned in OKLCH by as much as the accent stands from the theme's own (`lc_tint`), so it keeps its
+lightness; writing is then moved until it has 4.5 to 1 on its card again (`lc_ink`), and an accent from the strip is made dark enough
+for white writing. The wallpaper is turned as it stands in the frame, by one matrix around grey (`lc_grade`). Under the theme's own
+accent nothing is turned and every colour is exactly what it was. Purpose colours (green for done, amber for a warning) and the
+colours of app tiles do not turn: they mean something.
+
+**Light and dark.** Soda Fluid has both now: in dark mode the same room stands in the dark and the soda glows in the glass, on the
+desktop, at sign-in and in setup. It is not the pale picture darkened: the glass is path traced a second time in a dark
+room with a lamp behind the strip (`tools/soda3d`), and `lv_night` (`shell/lava.p`) picks the set. Clear glass is smoky, its edges
+gleam and the soda shows where the lamp's light comes through it. Bars, windows, menus and panels are one dark glass; the bars let a
+little more through. Nearly grey surfaces take the accent's own hue in the dark, so a blue desktop has blue glass and not green. Marble
+gold is still light only.
+
+**The colours follow the sound.** The kernel's mixer notes the loudest sample it mixes (`mix_level`, `kernel/mixer.p`), the shell
+turns that into a level of 0 to 256 once a tick (`SYS_SNDLVL`: the square root, so quiet sounds show too; 0 when muted or at volume 0),
+and `lc_tick` follows the level: up in about an eighth of a second, down in about four tenths, with a slow swell under both. While
+something sounds the wallpaper is fuller in colour (up to nine tenths more, in the dark a little brighter too) and the accent is
+fuller and a touch lighter, as far as white writing on it still reads. Writing and cards never move. There is no flash: the test
+holds every picture to at most 45 percent of the way from the last one. NeOS has no microphone input yet, so it is the sound NeOS
+plays that the colours follow, and since the mix runs about 140 ms ahead of the loudspeaker, the light comes a moment before the sound.
+
+| Setting | Token | What it does |
+|---|---|---|
+| Colours follow sound: Off, Gentle, Lively, Full | `pulse` 0, 33, 66, 100 (60 when nothing is kept) | how much of the level reaches the colours |
+| Reduce motion (Accessibility) | | the colours stay still |
+
+A change of accent, of light or of theme fades across the whole screen (the cross-fade of a change of stage), so nothing jumps.
+
+With a 3D card the processor lights the strip and colours it on its way to the card (`lv_draw_gpu`), so it follows the accent, the
+light and the sound there too. A painted background (Lava clean, a grown look) stays as it is on a card. `tools/film_alive.py` makes the films of all this from the simulator and the glass music.
+
+An app that runs as a program of its own (docs/PROGRAMS.md) does not carry these sums: it asks the desktop for each turned colour once (`d_lc_col`) and keeps the answer until the accent, the light or the theme changes. What it works out itself stands at rest; the theme's colours in its drawing list follow the sound, as they are the desktop's.
 
 ## A look from a few numbers
 
@@ -59,7 +99,7 @@ yet, so the words are typed.
 | "make it look like a forest at night" | words add up: green, then dark |
 | "neon cyberpunk", "warm paper, square and flat", "pastel pink and bubbly" | whole looks from a few words |
 | "surprise me" | every number from the clock; "something different" keeps the colours and changes the background |
-| "lava", "marble" | the theme's own background again |
+| "lava", "marble", "soda" | the theme's own background again |
 | "keep", "undo", "go back" | as for every change |
 
 A look that was not grown (the default, or one by name) is first read back into numbers from its accent and card, so "calmer" has

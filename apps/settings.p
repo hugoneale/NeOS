@@ -105,10 +105,15 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
       ss_put(S_DARK, 1)
     end
   end
-  if hit >= 95
-    if hit <= 97
-      theme_set(hit - 95)
-    end
+  ; three themes: Lava clean 0, Marble gold 2, Soda Fluid 3
+  if hit == 95
+    theme_set(0)
+  end
+  if hit == 96
+    theme_set(2)
+  end
+  if hit == 97
+    theme_set(3)
   end
   if hit == 98
     theme_undo()
@@ -116,6 +121,15 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit >= 32
     if hit <= 37
       ss_put(S_ACC, hit - 32)
+    end
+  end
+  ; any colour, from the strip; and how strongly the colours follow the sound (apps/alive.p)
+  if hit == 38
+    lc_pick((x - as_get(win, 100)) * 359 / as_get(win, 101))
+  end
+  if hit >= 40
+    if hit <= 43
+      lc_put(LK_PULSE, (hit - 40) * 100 / 3)
     end
   end
   if hit >= 50
@@ -762,9 +776,13 @@ endfn
 
 fn set_look cx:i64 ry:i64 cw:i64
   rx = cx + cw - 20
-  grp(cx, ry, cw, 110 + 2 * ROWH)
+  grp(cx, ry, cw, 110 + 4 * ROWH)
   grow(cx, ry, cw, AT_ST_SKIN, 1 << 32 | AT_ST_SKIN_D)
-  segs(95, cx + 20, ry + 60, (3 << 32) | 146, AT_ST_SKIN0 << 8 | ss_get(S_THEME))
+  sk = ss_get(S_THEME)
+  if sk >= 2
+    sk -= 1
+  end
+  segs(95, cx + 20, ry + 60, (3 << 32) | 146, AT_ST_SKIN0 << 8 | sk)
   btn(98, rx - 100, ry + 60, 100, AT_ST_UNDO)
   if theme_can_undo() == 0
     ux_off(rx - 100, ry + 60, 100, 36, T_W_UNDO)
@@ -792,6 +810,38 @@ fn set_look cx:i64 ry:i64 cw:i64
       rrect(sw, ry + 18, 28, 28, pk(14, accent_col(i), 256))
     end
     hit(32 + i, sw - 3, ry + 15, 34, 34)
+  end
+  ; any colour: a strip round the whole circle of hues
+  ry += ROWH
+  grow(cx, ry, cw, AT_ST_HUE, AT_ST_HUE_D)
+  sx = rx - 240
+  rrect(sx - 2, ry + 23, 244, 18, pk(9, th_edge(), 256))
+  for i 0 60
+    r = 0
+    if i == 0
+      r = 7
+    end
+    if i == 59
+      r = 7
+    end
+    rrect(sx + i * 4, ry + 25, 4, 14, pk(0, lc_strip(i), 256))
+  end
+  h = lc_hue()
+  if h >= 0
+    kx = sx + h * 240 / 360
+    rrect(kx - 11, ry + 21, 22, 22, pk(11, th_ink(), 256))
+    rrect(kx - 9, ry + 23, 18, 18, pk(9, 0xffffff, 256))
+    rrect(kx - 6, ry + 26, 12, 12, pk(6, th_acc0(), 256))
+  end
+  hit(38, sx - 6, ry + 16, 252, 32)
+  ux_slider((cw() << 12) | 38, sx - 6, ry + 16, 252, 32)
+  ; the colours follow the sound
+  ry += ROWH
+  grow(cx, ry, cw, AT_ST_PULSE, AT_ST_PULSE_D)
+  p = (lk_or(LK_PULSE, LC_PULSE) * 3 + 50) / 100
+  segs(40, rx - 4 * 84, ry + 14, (4 << 32) | 84, AT_ST_PULSE0 << 8 | p)
+  if ss_get(S_REDUCE) != 0
+    ux_off(rx - 4 * 84, ry + 14, 4 * 84, 36, T_W_REDUCE)
   end
 endfn
 

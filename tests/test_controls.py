@@ -77,12 +77,12 @@ class go:
 def cmds(state): return state.get() if isinstance(state, go) else state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
-SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 274, 280
+SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 106, 280      # 106: VEGA in the bottom bar; the top bar's robot is gone
 STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
     'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
-    'hive': go([], HIVE), 'vega': go([], PANELB), 'jepa and kernel': go([], SEARCH, 130 + 12), 'devices': go([], SEARCH, 130 + 13),
+    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 130 + 6), 'jepa and kernel': go([], SEARCH, 130 + 12), 'devices': go([], SEARCH, 130 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
     'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 130 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 130 + 13, (2, 20)),
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
@@ -124,7 +124,7 @@ SECOND['settings 1'].append(then(app('sett'), 639, 440))                        
 P = STATES['settings 2']
 SECOND['settings 2'] += [then(P, 492, 276), then(P, 972, 344)]                       # another theme, light mode
 # nothing to change by design: the text of the terminal, and the wipe rule that is chosen already
-NO_CHANGE = {('vega', 1), ('vega', 10), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
+NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
 
 def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]

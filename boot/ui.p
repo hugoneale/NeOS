@@ -93,18 +93,42 @@ fn draw_base
   call gset G_H SH
   call gfx_size SW SH
   fb = static FB
-  call lv_draw fb 0
-  hh = shr SH 1
-  call veil 0 0 SW hh 0 0xaa006414050a
-  call veil 0 hh SW hh 0 0x6400be14050a
+  call sets_init
+  call wall_still fb
+  so = call th_soda
+  if eq so 0
+    hh = shr SH 1
+    call veil 0 0 SW hh 0 0xaa006414050a
+    call veil 0 hh SW hh 0 0x6400be14050a
+  end
+endfn
+
+; the start-up terminal stands on a plain dark ground, whatever the theme: its tiles are dark
+fn draw_base_dark
+  call fx_init SW SH
+  call gset G_W SW
+  call gset G_H SH
+  call gfx_size SW SH
+  call rr 0 0 SW SH 0 0xff14050a
+  call veil 0 0 SW SH 0 0x0000402a0c16
+endfn
+
+; a hairline on the wallpaper or on its glass: light over the lava, ink in the pale room. a: how strong, 0..255
+fn hair a:i64 -> i64
+  c = call on_wall WHITE
+  a = shl a 24
+  c = or c a
+  ret c
 endfn
 
 ; top bar: the mark, where you are, and what is true of the computer; the hairline under it
 fn topbar kl:i64 kr:i64
   call brand 24 12 0
-  w = call tx F_BTN 84 35 kl WHITE
-  call txr F_BODY 1884 35 kr WHITE
-  call rr 0 58 1920 1 0 0x50ffffff
+  wc = call on_wall WHITE
+  w = call tx F_BTN 84 35 kl wc
+  call txr F_BODY 1884 35 kr wc
+  hc = call hair 80
+  call rr 0 58 1920 1 0 hc
 endfn
 
 ; floating pill with the keys that work, at the bottom of the screen
@@ -114,7 +138,8 @@ fn bottom_pill k:i64
   hw = shr pw 1
   x = sub 960 hw
   call ws_glass x 1006 pw 48 24 226
-  call txc F_BODY 960 1035 k WHITE
+  wc = call on_wall WHITE
+  call txc F_BODY 960 1035 k wc
 endfn
 
 ; an image centred on cx
@@ -355,9 +380,11 @@ fn menu_static sel:i64 cd:i64
   call brand x 112 2
   x = add x I_MARK86_W
   x = add x 56
-  w = call tx F_TITLE x 194 T_WORD WHITE
-  call txc F_SUB 960 288 T_TAG1 WHITE
-  call txc F_BODY 960 322 T_TAG2 0xf0dfe2
+  wc = call on_wall WHITE
+  w = call tx F_TITLE x 194 T_WORD wc
+  call txc F_SUB 960 288 T_TAG1 wc
+  wc = call on_wall 0xf0dfe2
+  call txc F_BODY 960 322 T_TAG2 wc
   call raise 550 366 820 484 24 4
   call ws_glass 550 366 820 484 24 226
   call bottom_pill T_PILL
@@ -667,23 +694,49 @@ fn pen x4:i64 y4:i64 col:i64
 endfn
 
 
+; Bedrock came up by itself because GRUB had to pass over the system's own slot. BREPS word 0: 1 it will put that slot back, 2 it
+; did, 3 it could not; word 1: 1 once NeOS was started after that without being asked
+static BREPS 32
+fn brep_get w:i64 -> i64
+  r = static BREPS
+  v = ld64 r w
+  ret v
+endfn
+fn brep_set w:i64 v:i64
+  r = static BREPS
+  st64 r w v
+endfn
+
 ; ---------------------------------------------------------------- Bedrock: the read-only recovery shell
 ; the check-up at the left on a light sheet, what they found at the right on dark glass, the keys below
 fn bed_static
-  call topbar T_BEDBAR_L T_BEDBAR_R
+  rp = call brep_get 0
+  if eq rp 0
+    call topbar T_BEDBAR_L T_BEDBAR_R
+  else
+    call topbar T_BEDBAR_L T_BEDBAR_R2
+  end
   call raise 36 88 1216 892 24 4
   call ws_glass 36 88 1216 892 24 226
   call ws_sheet 46 98 1196 872 18
-  w = call tx F_H1 80 160 T_BEDWIN INK
-  w = call tx F_BODY 80 196 T_BEDWIN2 BODYC
-  t = call pu_tint 2
-  c = call pk 15 t 256
-  call rrect 1096 128 112 30 c
-  call txc F_SMALL 1152 148 T_READONLY 0x1b6b47
+  if eq rp 0
+    w = call tx F_H1 80 160 T_BEDWIN INK
+    w = call tx F_BODY 80 196 T_BEDWIN2 BODYC
+    t = call pu_tint 2
+    c = call pk 15 t 256
+    call rrect 1096 128 112 30 c
+    call txc F_SMALL 1152 148 T_READONLY 0x1b6b47
+  else
+    ; the one time Bedrock writes: it says so, and the chip that says "Read-only" is not shown
+    w = call tx F_H1 80 160 T_BEDREP INK
+    w = call tx F_BODY 80 196 T_BEDREP2 BODYC
+  end
   call raise 1272 88 612 892 24 4
   call ws_glass 1272 88 612 892 24 236
-  w = call tx F_SUB 1300 138 T_TRACE WHITE
-  call rr 1300 162 556 1 0 0x40ffffff
+  wc = call on_wall WHITE
+  w = call tx F_SUB 1300 138 T_TRACE wc
+  hc = call hair 64
+  call rr 1300 162 556 1 0 hc
   call bottom_pill T_TASK
 endfn
 
@@ -753,6 +806,13 @@ fn resp_row i:i64 nk:i64
       k = T_W_OK
       if eq ok3 0
         k = T_W_BAD
+      end
+      rp = call brep_get 0
+      if eq rp 2
+        k = T_W_FIX
+      end
+      if eq rp 3
+        k = T_W_NOFIX
       end
     end
   end
@@ -860,18 +920,49 @@ fn bed_dyn
     col = 0x8a4b08
     g = 25
   end
+  rp = call brep_get 0
+  if eq ok 1
+    if eq rp 2
+      k = T_REPAIRED
+    end
+    if eq rp 3
+      k = T_NOTREP
+      p = 3
+      col = 0x8a4b08
+      g = 25
+    end
+  end
   t = call pu_tint p
   c = call pk 14 t 256
   call rrect 80 708 1128 92 c
   call ic g 104 738 32 col
-  w = call tx F_ROWT 160 748 T_ASKLOAD INK
+  ; asked to put the files back from the snapshot: the question says so, and Start NeOS is the yes
+  fb = call brep_get 2
+  q = T_ASKLOAD
+  if ne fb 0
+    q = T_ASKBACK
+    k = T_BACKBODY
+  end
+  w = call tx F_ROWT 160 748 q INK
   w = call tx F_BODY 160 777 k BODYC
   bs = call sget S_BSEL
   if eq bs 0
     call rr 966 884 248 64 20 0x50c8102e
-  else
+  end
+  if eq bs 1
     call rr 754 884 200 64 20 0x50c8102e
   end
+  if eq bs 2
+    call rr 78 884 272 64 20 0x50c8102e
+  end
+  call raise 84 890 260 52 14 1
+  c = call pk 14 0xffffff 256
+  call rrect 84 890 260 52 c
+  q = T_BTN_BACK
+  if ne fb 0
+    q = T_BTN_BACKOFF
+  end
+  call txc F_BTN 214 923 q INK
   call nbutton 972 890 236 T_BTN_LOAD
   call raise 760 890 188 52 14 1
   c = call pk 14 0xffffff 256
@@ -898,7 +989,8 @@ fn trace_dyn
       s = slice tl ln m
       y = mul i 30
       y = add y 200
-      w = call tbuf F_MONO 1300 y s 0xf0dfe2
+      wc = call on_wall 0xf0dfe2
+      w = call tbuf F_MONO 1300 y s wc
     end
   end
 endfn
@@ -924,6 +1016,7 @@ fn clock_dyn hm:i64
   s = slice b 0 5
   w = call tbuf_w F_MONO s
   x = sub 1890 w
-  w = call tbuf F_MONO x 1035 s WHITE
+  wc = call on_wall WHITE
+  w = call tbuf F_MONO x 1035 s wc
 endfn
 

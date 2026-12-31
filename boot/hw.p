@@ -2,7 +2,7 @@
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
-; address of the FIRST static (0x648000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
+; address of the FIRST static, so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
 static DISK 20971520
 const RD_MARK 0x4d4152534f454e
 const SW 1920
@@ -732,6 +732,32 @@ fn pio_read lba:i64 buf512:buf !hw -> i64
   ret 1
 endfn
 
+; how many sectors the drive on the old-style port has (IDENTIFY DEVICE, words 60 and 61), or 0 when it does not say
+static ATID 512
+fn pio_sectors !hw -> i64
+  w = call ata_wait
+  if eq w 0
+    ret 0
+  end
+  outb 0x1f6 0xe0
+  outb 0x1f2 0
+  outb 0x1f3 0
+  outb 0x1f4 0
+  outb 0x1f5 0
+  outb 0x1f7 0xec
+  d = call ata_drq
+  if eq d 0
+    ret 0
+  end
+  b = static ATID
+  for i 0 256
+    x = inw 0x1f0
+    st16 b i x
+  end
+  n = ld32 b 30
+  ret n
+endfn
+
 static RO 8
 ; set while Bedrock runs: every write to the drive is refused
 fn ata_ro on:i64
@@ -868,7 +894,7 @@ fn dsk_find -> i64 !hw
   if eq gpt 0
     ret 0
   end
-  ; the first header, then up to 16 partitions of 128 bytes
+  ; the first header, then all 128 partitions of 128 bytes: beside another system NeOS's own can stand anywhere in the table
   r = call dsk_raw_read 1 t
   if eq r 0
     ret 0
@@ -882,7 +908,7 @@ fn dsk_find -> i64 !hw
     ret 0
   end
   at = ld64 t 9
-  for i 0 4
+  for i 0 32
     l = add at i
     r = call dsk_raw_read l t
     if eq r 0
