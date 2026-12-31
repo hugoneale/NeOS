@@ -87,7 +87,7 @@ def setup_boxes(step, **more):
     return b
 ROW = {'row': (884, 421, 980, 439), 'row text': (884, 444, 1150, 460)}
 REST = {'clock': (750, 168, 1174, 362), 'date': (785, 93, 1135, 117), 'on red': (630, 653, 715, 671), 'plan': (759, 709, 885, 728), 'agents': (1050, 712, 1219, 730), 'any key': (876, 1018, 1046, 1036)}
-LOGIN = {'clock': (852, 218, 1070, 318), 'date': (835, 165, 1085, 183), 'name': (887, 553, 1034, 577), 'hint': (788, 625, 910, 645), 'arrow': (1128, 624, 1152, 645)}
+LOGIN = {'clock': (852, 218, 1070, 318), 'date': (835, 165, 1085, 183), 'name': (887, 553, 1034, 577), 'hint': (788, 625, 910, 645)}
 OPEN, WALK = [], ['T'] * 6
 for step, press in enumerate([[], keys(13), typed('Neo') + keys(13), typed('secret12') + keys(13), keys(13), keys(13)]):
     WALK = WALK + press

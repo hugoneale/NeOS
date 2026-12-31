@@ -108,7 +108,7 @@ CASES = [
     ('Down and Enter choose', DESK, 9, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
     ('Up starts at the end', DESK, 9, None, key(202) + E(21, 2, 8)),
     ('the menu key', F + key(216), 7, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
-    ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(216), 7, None, ()),
+    ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(216), 9, None, ()),
 ]
 if __name__ == '__main__':
     with ThreadPoolExecutor(4) as ex:

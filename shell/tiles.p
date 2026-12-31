@@ -3028,6 +3028,12 @@ fn tl_key c:i64 -> i64
     tl_remove(i)
     ret 1
   end
+  if c >= 49
+    if c <= 52
+      z = tl_size(i, c - 49)
+      ret 1
+    end
+  end
   dx = 0
   dy = 0
   if c == 200

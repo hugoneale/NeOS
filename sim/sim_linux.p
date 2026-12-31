@@ -749,6 +749,20 @@ fn main -> i64 !os
           v = call scr_count
         end
       end
+      if eq a 36
+        ; E 36 word value: the sign-in screen (LGW in shell/welcome.p): 0 open, 2 the power menu, 3 the password is shown
+        v = call lgw bb
+      end
+      if eq a 37
+        ; E 37 tile * 8 + k value: a tile (TLTAB in shell/tiles.p): k 0 where, 1 what, 2 size, 3 column, 4 row; E 37 999: how many
+        if eq bb 999
+          v = call tln 0
+        else
+          k = and bb 7
+          v = shr bb 3
+          v = call tl v k
+        end
+      end
       if eq a 24
         ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
         v = call sc_get bb

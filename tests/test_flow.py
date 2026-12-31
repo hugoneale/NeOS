@@ -52,7 +52,7 @@ check('start-up: the sign-in panel is not there yet at 3 s', dist(film[3][side],
 check('start-up: ends on the sign-in screen as it is drawn without it', dist(film[5], plain[5]) < 1.5, 'distance %.4f' % dist(film[5], plain[5]))
 
 # ---- sign in: the fade from the sign-in screen, then bars and windows arrive
-STILL = HEAD[:7] + ['K 49 0'] + HEAD[7:]                          # key 1 on the guide's look page stops the live background
+STILL = ['P 42 1'] + HEAD[:7] + ['K 49 0'] + HEAD[7:]                          # key 1 on the guide's look page stops the live background
 fr, _, _ = run(['S'] + STILL + ['S'] + at(100) + at(200) + at(300) + at(1200) + at(600))
 d = [dist(x, fr[-1]) for x in fr[1:]]
 check('sign in: arrives through frames in between', d[0] > d[1] > d[2] > d[3] > 0, ' '.join('%.2f' % x for x in d))
