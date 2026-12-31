@@ -705,14 +705,17 @@ fn inst_run !hw
       end
     end
     call pix_screen 9
+    old = 0
     if ne rp 0
       old = call too_old
-      if ne old 0
-        call pix_note T_IP_NOLD
-      end
     end
-    call is_T_FAIL1
-    call cnl
+    if ne old 0
+      ; refused before anything was written: the drive is as it was, and still starts
+      call pix_note T_IP_NOLD
+    else
+      call is_T_FAIL1
+      call cnl
+    end
     call is_T_INSFAIL
     call cnl
     call is_T_FAIL2
