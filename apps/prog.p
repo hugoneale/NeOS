@@ -318,6 +318,41 @@ endfn
 ; an entry is five words and then its text, filled up to a whole word:
 ;   0  what | text bytes << 16 | extra << 32      1  x      2  y      3  w << 16 | h, or a width
 ;   4  colour | opacity << 32 | radius << 48, or colour | alignment << 32
+; a plain box that reaches the bottom of a window's content and one of its sides (co 1 the left, 2 the right) ends in the window's round corner. For
+; each of the last 14 lines, from the bottom up: how far its end stands back, in sixteenths of a point, for a radius of 15
+fn ua_corner x:i64 y:i64 wh:i64 col:i64 co:i64
+  w = wh >> 32
+  h = wh & 0xffffffff
+  rrect(x, y, w, h - 14, pk(0, col, 256))
+  for j 0 14
+    v = 0x202a3745566b87b3
+    if j >= 8
+      v = 0x0103070b1117
+    end
+    v = (v >> ((j & 7) * 8)) & 255
+    n = (v + 15) >> 4
+    a = (n * 16 - v) * 16
+    x0 = x
+    x1 = x + w
+    yy = y + h - 1 - j
+    if co & 1 != 0
+      x0 += n
+      if a > 0
+        rrect(x0 - 1, yy, 1, 1, pk(0, col, a))
+      end
+    end
+    if co & 2 != 0
+      x1 -= n
+      if a > 0
+        rrect(x1, yy, 1, 1, pk(0, col, a))
+      end
+    end
+    if x1 > x0
+      rrect(x0, yy, x1 - x0, 1, pk(0, col, 256))
+    end
+  end
+endfn
+
 fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -478,7 +513,28 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       if what == UL_RECT
         al = imin((c >> 32) & 65535, 256)
         rd = imin((c >> 48) & 32767, imin(ew, eh) / 2)
-        rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
+        co = 0
+        if rd == 0
+          if al == 256
+            if ey + eh >= bot
+              if eh > 14
+                if ew > 11
+                  if ex <= lef
+                    co = 1
+                  end
+                  if ex + ew >= rig
+                    co = co | 2
+                  end
+                end
+              end
+            end
+          end
+        end
+        if co != 0
+          ua_corner(x + ex, y + ey, (ew << 32) | eh, ua_col(c & 0x1ffffff), co)
+        else
+          rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
+        end
       end
       if what == UL_LINE
         sep(x + ex, y + ey, ew)
