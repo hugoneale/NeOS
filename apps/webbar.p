@@ -211,7 +211,7 @@ endfn
 fn bb_txt f:i64 x:i64 y:i64 az:i64 wc:i64
   b = static BSV
   a = az >> 20
-  n = wmin((az & 0xfffff) - a, 200)
+  n = wmax(wmin((az & 0xfffff) - a, 200), 0)
   s = slice b a n
   bb_dtf(f, x, y, s, wc)
 endfn
@@ -219,7 +219,7 @@ endfn
 fn bb_txtw f:i64 az:i64 -> i64
   b = static BSV
   a = az >> 20
-  n = wmin((az & 0xfffff) - a, 200)
+  n = wmax(wmin((az & 0xfffff) - a, 200), 0)
   s = slice b a n
   ret dtw(f, s)
 endfn
@@ -230,7 +230,11 @@ fn bb_name k:i64 p:i64 -> i64
   if (r >> 20) < (r & 0xfffff)
     ret r
   end
-  ret bb_part(k, p, 0) + (8 << 20)
+  r = bb_part(k, p, 0)
+  if (r & 0xfffff) - (r >> 20) < 9
+    ret r
+  end
+  ret r + (8 << 20)
 endfn
 
 ; ---------------------------------------------------------------- the bar
@@ -487,7 +491,7 @@ fn bb_marks w:i64 y:i64
         oc_ = 1
       end
       if oc_ == 0
-        if n >= 24
+        if n >= 20
           oc_ = 1
         end
       end
@@ -523,7 +527,7 @@ fn bb_marks w:i64 y:i64
             bbs(9, x)
           end
         end
-        hit(336 + i, x, y + 1, tw + 44, 30)
+        hit(700 + i, x, y + 1, tw + 44, 30)
         x += tw + 48
       end
     end
@@ -1039,7 +1043,7 @@ fn bb_open k:i64 p:i64
   o = static BRO
   r = bb_part(k, p, 0)
   a = r >> 20
-  n = (r & 0xfffff) - a
+  n = wmin((r & 0xfffff) - a, 3000)
   for i 0 n
     o[i] = b[a + i]
   end
@@ -1535,6 +1539,13 @@ fn bb_hit h:i64 -> i64
   end
   if oc_ == 0
     if h > 499
+      if h < 700
+        oc_ = 1
+      end
+    end
+  end
+  if oc_ == 0
+    if h > 723
       oc_ = 1
     end
   end
@@ -1625,13 +1636,11 @@ fn bb_hit h:i64 -> i64
     ret 1
   end
   if h >= 310
-    if h < 334
-      if bb(0) != BP_STAR
-        r = static BBR
-        bb_shut()
-        bb_open(0, r.u64[256 + h - 310])
-        ret 1
-      end
+    if h < 330
+      r = static BBR
+      bb_shut()
+      bb_open(0, r.u64[256 + h - 310])
+      ret 1
     end
   end
   oc_ = 0
@@ -1657,13 +1666,11 @@ fn bb_hit h:i64 -> i64
     bb_shut()
     ret 1
   end
-  if h >= 336
-    if h < 360
-      if bb(0) != BP_MENU
-        bb_flip(BP_DIR)
-        bbs(8, h - 335)
-        ret 1
-      end
+  if h >= 700
+    if h < 724
+      bb_flip(BP_DIR)
+      bbs(8, h - 699)
+      ret 1
     end
   end
   if h >= 360
