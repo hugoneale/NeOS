@@ -1,0 +1,21 @@
+# apps/
+
+Apps are compact P-Type on the SDK in `sdk.p`. `apps/PARTS` is the build order; `apps.p` forwards the shell's calls to each app
+by its id. `docs/APPS.md` explains the SDK.
+
+| Job | Files | Test |
+|---|---|---|
+| One app | `calc.p calendar.p disk.p editor.p files.p mixer.p notes.p settings.p studio.p taskmgr.p terminal.p viewer.p` | `tests/test_apps.py` |
+| SDK, dispatch, the apps' file tree | `sdk.p apps.p vfs.p prog.p tasks.p` | `tests/test_apps.py`, `tests/test_vfs.py` |
+| Panels (docked windows the bars open) | `panels.p` | `tests/test_apps.py`, `tests/test_controls.py` |
+| Looks from numbers and words | `look.p gene.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py` |
+| Engram memory, habits, contracts, chats | `engram.p habits.p contracts.p chat.p` (`docs/ENGRAM.md`) | `tests/test_engram.py`, `tests/test_contracts.py` |
+| Paired devices, panel side | `link.p` (`docs/DEVICES.md`) | `tests/test_devices.py` |
+| Pictures | `pic.p viewer.p` | `tests/test_pic.py` |
+| Page engine | `webdom.p webcss.p weblay.p webdraw.p` (`webgen.p` is generated) | `tests/test_web.py` |
+
+Adding or changing an app touches, in order: its `.p` file, its words in `strings.txt` (`KEY|text`, turned into P-Type by
+`gentexts.py`), `apps/PARTS` and `apps.p` for a new one, and a line in `prog/PROGS` if it runs as a program outside the kernel.
+`strings.txt` is 30 KB and every branch edits it: search for your keys, add lines next to your app's, and read nothing else of it.
+
+`panels.p`, `webcss.p` and `terminal.p` are 40 to 50 KB each. Find the function with `git grep -n '^fn '` and read that range.
