@@ -784,6 +784,16 @@ fn shell_key c:i64 mods:i64
       call ctx_bykey
       ret
     end
+    ; F6 (Shift+F6 back) goes round the controls as Ctrl+Tab does, also in a window with tabs, where that is for the tabs
+    if eq c 217
+      back = and mods 8
+      if ne back 0
+        call ux_prev
+      else
+        call ux_next
+      end
+      ret
+    end
     used = call ov_key c mods
     if ne used 0
       ret
@@ -1510,6 +1520,8 @@ fn shell_up x:i64 y:i64
       p = call gget G_PREVIEW
       if ne p 0
         call drop_snap d p
+      else
+        call wm_within d
       end
     end
     if ge k H_EDGE

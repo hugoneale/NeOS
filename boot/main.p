@@ -2275,6 +2275,14 @@ fn mouse_dispatch !hw
           call shell_event 5 x y
         end
       end
+      ; the middle one, the wheel pressed: closes the tab it is on
+      mid = and bt 4
+      wasm = and lb 4
+      if ne mid wasm
+        if ne mid 0
+          call shell_event 8 x y
+        end
+      end
       ret
     end
   end

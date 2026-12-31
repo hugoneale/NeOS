@@ -808,18 +808,6 @@ fn ts_reopen w:i64
   tw_set(w, TW_ACT, s)
   tx_done(t, n)
 endfn
-; the desktop is locked or ended for another person: nothing of closed tabs stays
-fn ts_forget
-  c = static TSC
-  d = static TSQ
-  for i 0 TC_N
-    c.u64[i * 40] = 0
-  end
-  for k 0 1048576
-    d[k] = 0
-  end
-endfn
-
 ; ---------------------------------------------------------------- order, pins and groups
 fn ts_pins w:i64 -> i64
   n = tw(w, TW_CNT)

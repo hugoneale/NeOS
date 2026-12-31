@@ -455,6 +455,15 @@ fn ux_enter -> i64
   y = ux_field(r, 2) + ux_field(r, 4) / 2
   gset(G_MX, x)
   gset(G_MY, y)
+  ; a tab of the row on the title bar (shell/tabrow.p); below it the numbers are the app's
+  w = f >> 12
+  if w != 0
+    if y - wget(w, W_Y) u< TITLEH
+      if ts_pressed(w, f & 4095) != 0
+        ret 1
+      end
+    end
+  end
   shell_click(x, y, f)
   ret 1
 endfn

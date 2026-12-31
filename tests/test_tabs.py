@@ -79,6 +79,7 @@ case('Ctrl+T opens one at home and shows it', files(A).look().key(116, CT, 8).lo
 case('Ctrl+W closes it, the neighbour shows', files(A, B, D).key(119, CT, 6).look(), is_([A, B], fr=[B]))
 case('Ctrl+Shift+T brings it back where it was looking', files(A, B, D).key(119, CT, 6).key(119, CT, 6).key(116, CS, 6).look().key(116, CS, 6).look(), is_([A, B]), is_([A, B, D], fr=[D]))
 case('Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+1, Ctrl+9', files(A, B, D).key(9, CT, 4).look().key(9, CS, 4).look().key(49, CT, 4).look().key(57, CT, 4).look(), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]))
+case('F6 goes round the controls, Enter on a tab shows it', files(A, B, D).key(217, 0, 3).look().key(9, CT, 3).key(13, 0, 6).look().key(27, 0, 3), has('the ring stays on the keys', lambda sn: front(sn[0]) == D), has('another tab', lambda sn: all_(sn) == [[A, B, D]] and front(sn[0]) != D))
 case('Ctrl+PgUp and PgDn, with Shift the tab moves', files(A, B, D).key(210, CT, 4).look().key(210, CS, 4).look().key(211, CS, 4).key(211, CS, 4).look(), is_([A, B, D], fr=[B]), is_([B, A, D], fr=[B]), is_([A, D, B], fr=[B]))
 case('Ctrl+N opens another window', files(A).key(110, CT, 10).look(), is_([A], ['Home']))
 case('the last tab closes the window', files(A).key(119, CT, 20).look(), is_())

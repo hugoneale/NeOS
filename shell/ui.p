@@ -257,11 +257,13 @@ fn draw_window fb:buf id:i64
   ; a spring may overshoot: the renderer never draws past the frame
   w = call clamp w 64 W
   h = call clamp h 64 H
-  mx = sub W w
-  my = sub H h
+  ; but a window may hang over the sides and the bottom, as far as it was dragged: what is outside is not drawn
+  mx = sub W 64
+  my = sub H TITLEH
   dk = call wm_docked id
   if eq dk 0
-    x = call clamp x 0 mx
+    lo = sub 64 w
+    x = call clamp x lo mx
   end
   y = call clamp y 0 my
   al = call win_alpha id

@@ -1119,6 +1119,27 @@ fn wm_tile
   end
 endfn
 
+; let go where hardly anything of it shows, or its title is under the taskbar: it comes back as far as it can be taken by its title again
+fn wm_within id:i64
+  m = call wget id W_MODE
+  if ne m M_NORMAL
+    ret
+  end
+  W = call gget G_W
+  H = call gget G_H
+  w = call wget id W_W
+  lo = sub 100 w
+  hi = sub W 100
+  x = call wget id W_X
+  x = call clamp x lo hi
+  call wset id W_X x
+  hi = sub H TASKBAND
+  hi = sub hi TITLEH
+  y = call wget id W_Y
+  y = call clamp y TOPH hi
+  call wset id W_Y y
+endfn
+
 ; after a change of screen size every window is brought inside the work area, keeping its snapped or full state
 fn wm_fit
   W = call gget G_W
