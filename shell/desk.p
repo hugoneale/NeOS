@@ -52,13 +52,13 @@ endfn
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
 ; the bottom bar as it was last drawn, Start included, which is the same sheet grown tall: 0 x 1 y 2 w 3 h, 4 how wide it is while
 ; Start is closed, 5 1 while the bar is drawn on Start's light sheet, 6 1 while the apps beside the search line are covered by it
-static DKG 64
+static DKBAR 64
 fn dkg k:i64 -> i64
-  g = static DKG
+  g = static DKBAR
   ret g.u64[k]
 endfn
 fn dkg_set k:i64 v:i64
-  g = static DKG
+  g = static DKBAR
   g.u64[k] = v
 endfn
 fn bar_ink -> i64
