@@ -75,8 +75,8 @@ through the drawer, `.key`, `.click` and `.check(11, window * 128 + cell, value)
 
 **How many.** The desktop holds 256 app numbers. The drawer shows the apps in pages (dots under the grid, or the left and right arrow
 keys while nothing is typed), Settings > Apps twenty to a page. What limits the count today is the system file: its code and the packed
-programs share the 5 MiB below the image's statics, and a slot on an installed drive is 6 MB. `tools/build-os.sh` prints the room left
-(`tools/addprogs.py`): 710 KB with the thirteen programs of today. A hundred generated apps of a few lines each took 95 KB of it together,
+programs share the 5 MiB below the image's statics (with the next P-Type 6 MiB, the size of a slot on an installed drive).
+`tools/build-os.sh` prints the room left (`tools/addprogs.py`): 560 KB with the programs of today, 1.8 MB with the next P-Type. A hundred generated apps of a few lines each took 95 KB of it together,
 because what programs share packs away; an app's own code costs about a third of its size.
 
 ## Writing one of the desktop's own apps
