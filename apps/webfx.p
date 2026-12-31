@@ -8,7 +8,7 @@ const G_HOV 82
 const G_FOCS 83
 ; rows of WHV in use: the parts of selectors that ask for the pointer or the keys
 const G_HVN 84
-; entries of WPQ
+; entries of WLQ
 const G_PQN 85
 ; 1 when a rule asks whether a box is ticked
 const G_CHN 86
@@ -23,8 +23,8 @@ const PS_WITHIN 8192
 const WHV_N 1024
 static WHV 8192
 ; for each rule that says what comes before or after an element: the element | after << 32, the rule. In the order of the elements
-const WPQ_N 8192
-static WPQ 131072
+const WLQ_N 8192
+static WLQ 131072
 ; S_SHAD: 0 none, else 1 << 62 | how far right + 128 << 54 | down + 128 << 46 | blurred over << 39 | larger by + 64 << 32 | clear << 24 | colour
 ; S_BC0 to 3: the colour of each side, -1 as all of them (S_BCOL). S_OFIT: 1 cover, 2 contain
 const S_SHAD 72
@@ -640,10 +640,10 @@ endfn
 ; rule r says what comes before (or after) element n; it is seen to when every element has its style
 fn ws_later n:i64 r:i64 ps:i64
   k = wg(G_PQN)
-  if k >= WPQ_N
+  if k >= WLQ_N
     ret
   end
-  t = static WPQ
+  t = static WLQ
   if ps & PS_AFTER != 0
     n = n | (1 << 32)
   end
@@ -683,9 +683,9 @@ fn ws_clean
   wg_set(G_PQN, 0)
 endfn
 
-; what the rules in WPQ make
+; what the rules in WLQ make
 fn ws_made
-  t = static WPQ
+  t = static WLQ
   k = wg(G_PQN)
   i = 0
   wg_set(G_CTN, 0)
@@ -717,7 +717,7 @@ endfn
 
 ; what comes before and after the element of row i. The row of the next element
 fn ws_both i:i64 k:i64 -> i64
-  t = static WPQ
+  t = static WLQ
   n = t.u64[i * 2] & 0xffffffff
   e = i
   while e < k
@@ -739,7 +739,7 @@ endfn
 
 fn ws_make n:i64 after:i64 i:i64 e:i64
   k = 0
-  t = static WPQ
+  t = static WLQ
   w = static WRL
   pv = static WPV
   ps = static WPS
