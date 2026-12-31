@@ -32,13 +32,14 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `size` | width and height of its window when it opens |
 | `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
-| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `rd` a USB stick's sectors, read only ([USB.md](USB.md)); `-` for none |
+| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `rd` a USB stick's sectors, read only ([USB.md](USB.md)), `sn` play through the sound service, `mi` with `sn`: the microphone too (docs/AUDIO.md); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
 | `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. The desktop's own apps claim theirs in `prog/OPENS`. Two apps cannot claim the same one: the build stops and names both (optional) |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
+| `prog` | sources that go into its program only, after `prog/sdk.p`, where the last definition of a name wins: what a program does another way than the desktop, such as `media/playprog.p`, which reaches the sound service (optional) |
 | `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
@@ -161,7 +162,8 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 - **Read it in pieces.** A song or a film does not fit in a program's memory either: read what is needed (`afs_read(i, off, dst, n)`),
   not the whole file. One request carries 4,032 bytes; `afs_read` asks as often as it takes.
 - **It grows at its end.** A write may start anywhere up to the file's size, not beyond it. It can be emptied (`vfs_trunc(i, 0)`) but
-  not cut to another length. `afs_put` replaces it whole (up to 128 KB, as for any file).
+  not cut to another length. `afs_put` replaces it whole. (A program's `afs_put` of 1 MB or
+  more, or onto such a file with more than 128 KB, empties the file first: if the drive is full, the old contents are gone.)
 - **A copy takes time.** `vfs_copy` answers at once with the new file, which then grows a piece at a time as the desktop copies it
   on the drive. Its size says how far it is. Until it is whole it reads as empty and takes no writes, and a PC that goes off in between
   has no such file at the next start.
@@ -265,8 +267,11 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Slides** | Up to 60 slides in four layouts and six themes, points one step in, notes for the speaker, undo and redo, a show that fills the window; saved as Markdown | Missing: pictures, transitions, .pptx |
 | **PDF Reader** | Opens, zooms, searches every page, and signs: a typed name is drawn where the user clicks and saved in a copy, with the original untouched inside it | Pictures are shown as grey boxes; letters are drawn in NeOS's own typefaces; files with a password and files over 4 MB are refused |
 | **Fonts** | Every typeface in its own letters, the user's own words in it, all characters; add and remove TrueType files | Missing: OpenType outlines (.otf) |
+| **Music** (`pkg/music`) | WAV, FLAC, MP3, Ogg Vorbis and AAC (`.m4a`) from the folder it stands in, as a list; play and pause, next and previous, a jump of 5 s, the bar to seek, volume, repeat and shuffle, the level as it plays; Files opens sound files with it | Missing: tags and covers, playlists that are kept, an equaliser, Opus |
+| **Video** (`pkg/video`) | Films in MP4 files (H.264 with AAC sound: `.mp4`, `.m4v`, `.mov`) and MPEG-1 films (docs/MEDIA.md), fitted to the window; play and pause, a jump of 5 s, the bar to seek, volume; sound and pictures keep together by the sound's clock, and on a machine too slow pictures are left out and their detail is lowered before the sound breaks | Missing: H.265, AV1, `.mkv`, subtitles, full screen without the bars |
+| **Recorder** (`pkg/recorder`) | Records the microphone or line in as a WAV file into `Music`, voice (one channel) or music (two); the level while it records; its recordings as a list to play, with Delete that asks first | Up to 16 MiB a recording. Missing: cutting, other formats |
 
-[OFFICE.md](OFFICE.md) says how these five work and what they share.
+[OFFICE.md](OFFICE.md) says how Writer, Sheets, Slides, PDF Reader and Fonts work and what they share; [MEDIA.md](MEDIA.md) says what Music, Video and Recorder read.
 
 ## Settings the shell reads
 

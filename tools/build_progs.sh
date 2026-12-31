@@ -37,10 +37,13 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
     # a program without a window, in core P-Type: only the calls to the desktop and its own file (prog/agent.p)
     { echo "target user"; python3 tools/prog_consts.py 'ai/agent.p:(TL|AGR|AG)_[A-Z0-9]+'; cat build/prog/desk.p prog/$name.p; } > $o.all.p
   else
-    python3 prog/gentexts.py $txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $(echo $srcs | sed 's/raw://g') $main
+    python3 prog/gentexts.py $txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $(echo $srcs | sed -e 's/raw://g' -e 's/prog://g') $main
     { cat "$PL/lib/uw.p" build/prog/consts.p build/appreg.p
       # raw:path among the sources is core P-Type already (an app's generated tables): taken as it is
-      for f in apps/sdk.p apps/vfs.p apps/seek_none.p $srcs prog/sdk.p; do case $f in raw:*) cat ${f#raw:} ;; *) python3 "$PL/bin/p" op $f ;; esac; done
+      # prog:path is a source only the program has: it comes after prog/sdk.p, and what it defines again wins
+      late=; early=
+      for f in $srcs; do case $f in prog:*) late="$late ${f#prog:}" ;; *) early="$early $f" ;; esac; done
+      for f in apps/sdk.p apps/vfs.p apps/seek_none.p $early prog/sdk.p $late; do case $f in raw:*) cat ${f#raw:} ;; *) python3 "$PL/bin/p" op $f ;; esac; done
       cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op $main; } > $o.code.p
     { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
     # A program is built from whole source files and uses a part of them (the Quick settings panel is 180 lines of apps/panels.p), so

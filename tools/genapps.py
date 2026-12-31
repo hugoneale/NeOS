@@ -24,6 +24,8 @@ An app.txt holds one `key value` a line:
   uses    other sources it builds on, compact P-Type, by their paths: the desktop's (apps/files.p) or shared by several apps
           (media/mp3.p). In the simulator each is built in once (optional)
   raw     the same in core P-Type, taken as they are: generated tables (optional)
+  prog    sources only its program has, after prog/sdk.p, where the last definition of a name wins: what is done one way inside
+          the desktop (the simulator) and another way in a program, such as sound, which a program asks the sound service for
   gen     a command that makes files under build/ before anything is built, run from the top of the repository (optional)
   room    memory of the desktop that its program needs a share of, as `NAME bytes` pairs: `room VD 8388608 AMEM 33554432` for an
           app that reads picture files (VD holds the file, AMEM is the JPEG decoder's work memory). Inside the desktop the app
@@ -69,7 +71,7 @@ def load():
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': ''}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': ''}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -306,6 +308,6 @@ if __name__ == '__main__':
         print('\n'.join(l for a in apps for l in strings(a)))
     elif m == 'progs':
         for a in apps:
-            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']]))
+            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']] + ['prog:' + u for u in a['prog'].split()]))
     elif m == 'prog': prog(apps, sys.argv[2], sys.argv[3])
     elif m != 'check': die(__doc__)

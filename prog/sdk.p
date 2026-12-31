@@ -781,6 +781,37 @@ fn afs_put i:i64 src:buf n:i64 -> i64
     env_load()
     ret r
   end
+  if n > 131072
+    ; more than the desktop gathers (ud_put_part)
+    isbig = vfs_big(i)
+    if n >= 1048576
+      isbig = 1
+    end
+    if isbig != 0
+      ; a file on the drive (shell/bigfile.p) is only written on from its end: it is emptied first, and its old contents are gone even
+      ; when the drive turns out to be full
+      vfs_trunc(i, 0)
+      r = afs_write(i, 0, src, n)
+      if r != n
+        ret 0
+      end
+      ret 1
+    end
+    ; the last piece goes first: it makes the room for all of them, so that when there is none the old contents stay
+    put = (n - 1) / 4032 * 4032
+    m = n - put
+    t = slice src put m
+    if d_afs_write(i, put, t, m) != m
+      env_load()
+      ret 0
+    end
+    if afs_write(i, 0, src, put) != put
+      ret 0
+    end
+    vfs_trunc(i, n)
+    env_load()
+    ret 1
+  end
   put = 0
   while put < n
     m = imin(n - put, 4032)

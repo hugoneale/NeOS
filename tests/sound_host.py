@@ -96,7 +96,7 @@ fn main -> i64 !os
   if eq k 0
     ret 0
   end
-  ch = call sn_get SN_CH
+  ch = call sn_get SN_CHN
   pcm = static SNPCM
   blocks = 0
   loop
@@ -121,7 +121,7 @@ STUB = {'flac.p': ('fl', 'FLAC'), 'mp3.p': ('mp3', 'MP3'), 'vorbis.p': ('ogv', '
 def build():
     """the decoders as a program; a decoder that is not written yet answers 'not a sound file'"""
     src = HEAD
-    for f in ('snd.p', 'flac.p', 'mp3tab.p', 'mp3.p', 'vorbistab.p', 'vorbis.p'):
+    for f in ('snd.p', 'flac.p', 'mp3tab.p', 'mp3.p', 'vorbistab.p', 'vorbis.p', 'mp4.p', 'aactab.p', 'aac.p'):
         p = os.path.join(ROOT, 'media', f)
         if f.endswith('tab.p'): src += open(p).read()
         elif os.path.exists(p):
