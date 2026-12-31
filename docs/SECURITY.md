@@ -50,7 +50,7 @@ This is the boot loader's half of safe updates, and NeOS's confirmation of a goo
 into the other slot, is the next section.
 
 - The installer puts the same system in both slots, so a slot that is damaged later has the other to fall back on from the first day.
-  Each slot owns a fixed 6 MB of the partition, so an update is written over the old file in place.
+  Each slot owns a fixed 12.3 MB of the partition (6.1 MB on a drive set up before 0.15.0), so an update is written over the old file in place.
 - **Trial.** To try a new system, it is written to the slot that is not the system, and `trial=` names that slot. GRUB takes the trial off
   the list, writes that down, and only then starts it. A system that hangs, or a PC that is switched off, has used its one try: the next
   start is the old system, with nobody doing anything. If GRUB cannot write the file, there is no trial.

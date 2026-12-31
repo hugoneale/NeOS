@@ -975,6 +975,7 @@ UPD_R5|That update does not fit this drive. Nothing was changed.
 UPD_R6|The update could not be read or written to the end. The system you have is untouched.
 UPD_R7|That update was damaged on the way. Nothing was changed.
 UPD_R8|Updates need NeOS installed on a drive.
+UPD_R9|That update needs a larger start partition than this drive has. Back up, then install NeOS from a disc.
 HV_ABSENT|Not here
 HV_STOPPED|Stopped
 HV_WORKING|Working

@@ -80,14 +80,14 @@ def main():
             def f(b): b[8:16] = struct.pack('<Q', n)
             return f
         def flip(b): b[1024 + (len(b) - 1024) // 2] ^= 1
-        def long(b): b[16:24] = struct.pack('<Q', 3000 * 2048 + 1)
+        def long(b): b[16:24] = struct.pack('<Q', 3000 * 4096 + 1)
         bad = [('2', None, 'no package on the other drive'),
                ('3', variant('theirs', lambda b: None, foreign=True), "a package signed with somebody else's key"),
                ('3', variant('edited', num(now + 9), sign=False), 'a package whose heading was changed after signing'),
                ('4', variant('same', num(now)), 'a signed package with the build number the system already has'),
                ('4', variant('older', num(now - 1)), 'a signed package that is older'),
                ('7', variant('flipped', flip, sign=False), 'a package whose system file has one bit changed'),
-               ('5', variant('long', long), 'a signed package too long for the slot')]
+               ('9', variant('long', long), 'a signed package too long for the slot')]
         # the boot loader's count of starts comes and goes in the state file (tools/mkgrub.py); what counts is the words that are set
         said = lambda: dict((k, v) for k, v in sl.state(img, t).items() if v)
         before = slots(img, t); st0 = said()

@@ -518,13 +518,19 @@ endfn
 fn layout !hw
   dv = call is_get 0
   s = call is_get 1
+  ; the start partition: as large as this NeOS makes it, or as large as it is when the NeOS on the disk is put back
+  ps = P1SIZE
+  rp = call rep_get
+  if ne rp 0
+    ps = call gp_get GP_NEP1N
+  end
   md = call gp_get GP_MODE
   if ne md 0
     ; beside another system: the free space that was chosen, or the NeOS that is there. From here to the end of the work the kernel
     ; refuses every write to this disk outside that space and the two copies of the partition table (kernel/blk.p)
     a = call gp_get GP_NEP1
     n = call gp_get GP_NEP2N
-    n = add n P1SIZE
+    n = add n ps
     if eq md 1
       pk = call gp_get GP_PICK
       a = call gp_free_at pk
@@ -533,10 +539,10 @@ fn layout !hw
     e = add a n
     call blk_fence dv a e
     call is_set 2 a
-    call is_set 3 P1SIZE
-    a = add a P1SIZE
+    call is_set 3 ps
+    a = add a ps
     call is_set 4 a
-    n = sub n P1SIZE
+    n = sub n ps
     if ugt n 0xffffffff
       n = 0xffffffff
     end
@@ -545,10 +551,11 @@ fn layout !hw
   end
   call blk_fence -1 0 0
   call is_set 2 P1START
-  call is_set 3 P1SIZE
-  call is_set 4 P2START
+  call is_set 3 ps
+  p2 = add P1START ps
+  call is_set 4 p2
   ; the second GPT has the last 33 sectors
-  p2s = sub s P2START
+  p2s = sub s p2
   p2s = sub p2s 34
   if ugt p2s 0xffffffff
     p2s = 0xffffffff
@@ -698,6 +705,12 @@ fn inst_run !hw
       end
     end
     call pix_screen 9
+    if ne rp 0
+      old = call too_old
+      if ne old 0
+        call pix_note T_IP_NOLD
+      end
+    end
     call is_T_FAIL1
     call cnl
     call is_T_INSFAIL

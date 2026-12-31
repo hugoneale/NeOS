@@ -2116,6 +2116,9 @@ fn nsh_exec win:i64
     if u == 8
       k = AT_UPD_R8
     end
+    if u == 9
+      k = AT_UPD_R9
+    end
     term_say(win, k, 3)
     ret
   end

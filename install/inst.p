@@ -5,17 +5,18 @@
 ; Disk layout (sectors):
 ;   0            protective MBR with GRUB's boot code       1 .. 33   GPT
 ;   34 ..        p3 "BIOS boot": GRUB core image, rest zeroed
-;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 16 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/neos.bin, /boot/neos.bin.sig,
+;   2048 ..      p1 EFI system partition, FAT16 "NEOS BOOT", 32 MiB: /EFI/BOOT/BOOTX64.EFI, /boot/neos.bin, /boot/neos.bin.sig,
 ;                the second slot /boot/neos-b.bin and its .sig, /boot/neos.env,
 ;                /NEOS.CER (the certificate to enrol in the firmware for Secure Boot)
-;   34816 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 32784 Bedrock,
+;   67584 ..     p2 NeOS drive, up to the second GPT: relative sector 0 NeSecure header, 16 assets, 32784 Bedrock,
 ;                32912 the 4096-sector encrypted volume (what NeBoot reads, see docs/NEBOOT.md)
 ;   last 33      the second GPT
 const CORE_AT 34
 const CORE_ROOM 2014
 const P1START 2048
-const P1SIZE 32768
-const P2START 34816
+const P1SIZE 65536
+; the size of the start partition on drives set up by a NeOS before 0.15.0
+const P1OLD 32768
 const DRV_SECT 37008
 const MIN_SECT 131072
 const M_MBR 0
@@ -46,7 +47,7 @@ static PBB 4096
 static BSB 512
 static FATB 16384
 static ROOTB 16384
-static DIRB 8192
+static DIRB 16384
 static FP 64
 ; FP words: 0 signature clusters, 1 kernel clusters, 2 kernel first cluster, 3 first cluster of GRUB for UEFI, 4 of the certificate
 
@@ -221,7 +222,18 @@ fn ver_mod idx:i64 lba:i64 -> i64 !hw
 endfn
 
 ; ---------------------------------------------------------------- FAT16 boot partition
-; 16 MiB, 4 sectors per cluster, 1 reserved sector, 2 FATs of 32 sectors, 512 root entries (32 sectors), data from sector 97
+; 32 MiB, 8 sectors per cluster, 1 reserved sector, 2 FATs of 32 sectors, 512 root entries (32 sectors), data from sector 97.
+; The start partition of a NeOS from before 0.15.0 is mended as it is: 16 MiB and 4 sectors per cluster, with the same cluster numbers
+
+; the sectors in a cluster of the partition that is worked on (is_get 3 is its size), as a shift
+fn fat_sh -> i64
+  n = call is_get 3
+  if eq n P1OLD
+    ret 2
+  end
+  ret 3
+endfn
+
 fn fat_boot_sector p1:i64 volid:i64 !hw
   b = static BSB
   for i 0 64
@@ -232,11 +244,19 @@ fn fat_boot_sector p1:i64 volid:i64 !hw
   st8 b 2 0x90
   call fat_names b
   call p16 b 11 512
-  st8 b 13 4
+  sh = call fat_sh
+  x = shl 1 sh
+  st8 b 13 x
   call p16 b 14 1
   st8 b 16 2
   call p16 b 17 512
-  call p16 b 19 32768
+  ; how many sectors: 65536 is one more than the short field holds, so it stands in the long one
+  if eq sh 2
+    call p16 b 19 P1OLD
+  end
+  if ne sh 2
+    call p32 b 32 P1SIZE
+  end
   st8 b 21 0xf8
   call p16 b 22 32
   call p16 b 24 63
@@ -298,7 +318,7 @@ fn fat_chain first:i64 n:i64 !hw
   end
 endfn
 
-; Where the files lie, in clusters of 2 KiB. Fixed, so that NeOS can later write an update into the other slot without rearranging anything
+; Where the files lie, in clusters (4 KiB each; 2 KiB on a drive from before 0.15.0). Fixed, so that NeOS can later write an update into the other slot without rearranging anything
 ; (docs/SECURITY.md): each system slot owns SLOT_CL clusters whatever the size of the file in it, and each small file one cluster.
 ;   6 neos.bin.sig   7 neos-b.bin.sig   8 neos.env   9 NEOS.CER   10 .. neos.bin (slot a)   3010 .. neos-b.bin (slot b)   6010 .. BOOTX64.EFI
 ; Both slots start out holding the same system, so a slot that is damaged later has the other one to fall back on from the first day.
@@ -313,8 +333,9 @@ const SLOT_CL 3000
 
 ; first sector of cluster c
 fn fat_lba p1:i64 c:i64 -> i64
+  sh = call fat_sh
   l = sub c 2
-  l = shl l 2
+  l = shl l sh
   l = add l 97
   l = add l p1
   ret l
@@ -328,8 +349,6 @@ fn fat_build siglen:i64 kernlen:i64 efilen:i64 cerlen:i64 envlen:i64 -> i64 !hw
   for i 0 2048
     st64 f i 0
     st64 r i 0
-  end
-  for i 0 1024
     st64 d i 0
   end
   st16 f 0 0xfff8
@@ -337,10 +356,14 @@ fn fat_build siglen:i64 kernlen:i64 efilen:i64 cerlen:i64 envlen:i64 -> i64 !hw
   for c 2 10
     st16 f c 0xffff
   end
-  ec = add efilen 2047
-  ec = shr ec 11
+  sh = call fat_sh
+  cb = shl 512 sh
+  ec = add efilen cb
+  ec = sub ec 1
+  cs = add sh 9
+  ec = shr ec cs
   last = add C_EFI ec
-  room = shl SLOT_CL 11
+  room = shl SLOT_CL cs
   bad = 0
   if ugt last 8000
     bad = 1
@@ -402,27 +425,43 @@ fn fat_build siglen:i64 kernlen:i64 efilen:i64 cerlen:i64 envlen:i64 -> i64 !hw
   cs = shl envlen 16
   cs = or cs C_ENV
   call de_put d 10 NM_NEOSENV0 na cs
+  ; each of the four folders has a cluster of its own, of k entries
+  k = shl 16 sh
   ; /BOOT/GRUB: . .. (empty: GRUB's configuration is inside GRUB)
   na = or NM_DOT1 0x10000000
-  call de_put d 64 NM_DOT0 na 3
+  e = add k 0
+  call de_put d e NM_DOT0 na 3
   na = or NM_DOTDOT1 0x10000000
-  call de_put d 65 NM_DOTDOT0 na 2
+  e = add k 1
+  call de_put d e NM_DOTDOT0 na 2
   ; /EFI: . .. BOOT
   na = or NM_DOT1 0x10000000
-  call de_put d 128 NM_DOT0 na 4
+  e = shl k 1
+  e = add e 0
+  call de_put d e NM_DOT0 na 4
   na = or NM_DOTDOT1 0x10000000
-  call de_put d 129 NM_DOTDOT0 na 0
+  e = shl k 1
+  e = add e 1
+  call de_put d e NM_DOTDOT0 na 0
   na = or NM_BOOT1 0x10000000
-  call de_put d 130 NM_BOOT0 na 5
+  e = shl k 1
+  e = add e 2
+  call de_put d e NM_BOOT0 na 5
   ; /EFI/BOOT: . .. BOOTX64.EFI, which is where UEFI firmware looks on a drive it does not know
   na = or NM_DOT1 0x10000000
-  call de_put d 192 NM_DOT0 na 5
+  e = mul k 3
+  e = add e 0
+  call de_put d e NM_DOT0 na 5
   na = or NM_DOTDOT1 0x10000000
-  call de_put d 193 NM_DOTDOT0 na 4
+  e = mul k 3
+  e = add e 1
+  call de_put d e NM_DOTDOT0 na 4
   na = or NM_BOOTX641 0x20000000
   cs = shl efilen 16
   cs = or cs C_EFI
-  call de_put d 194 NM_BOOTX640 na cs
+  e = mul k 3
+  e = add e 2
+  call de_put d e NM_BOOTX640 na cs
   ret 0
 endfn
 
@@ -486,13 +525,15 @@ fn fat_write p1:i64 -> i64 !hw
     ret rc
   end
   l = add p1 97
-  rc = call d_write l 16 d
+  sh = call fat_sh
+  n = shl 4 sh
+  rc = call d_write l n d
   if ne rc 0
     ret rc
   end
   ; the small files' clusters are zeroed first: a module ends inside its last sector, not its cluster
   l = call fat_lba p1 C_SIGA
-  rc = call d_zero l 16
+  rc = call d_zero l n
   if ne rc 0
     ret rc
   end
@@ -849,7 +890,24 @@ fn step_done rc:i64 -> i64 !hw
 endfn
 
 ; ---------------------------------------------------------------- putting NeOS back on a drive that has it, files kept
-; 1 when the chosen disk is one this installer made: the two partitions where it puts them, and a NeSecure header at the start of the second
+; 1 when the slots of the NeOS on this disk are too small for the system this disc brings
+fn too_old -> i64 !hw
+  n = call is_get 3
+  if ne n P1OLD
+    ret 0
+  end
+  b = call mod_end M_KERN
+  a = call mod_start M_KERN
+  n = sub b a
+  m = shl SLOT_CL 11
+  if ugt n m
+    ret 1
+  end
+  ret 0
+endfn
+
+; 1 when the chosen disk is one this installer made: the two partitions where it puts them, and a NeSecure header at the start of the second.
+; The start partition may have the size it had before 0.15.0: how large it is goes into GP_NEP1N
 fn has_neos -> i64 !hw
   m = call gp_get GP_MODE
   if eq m 2
@@ -870,11 +928,15 @@ fn has_neos -> i64 !hw
   if ne x P1START
     ret 0
   end
-  x = ld64 v 84
-  if ne x P2START
-    ret 0
+  p2 = ld64 v 84
+  ps = sub p2 P1START
+  if ne ps P1SIZE
+    if ne ps P1OLD
+      ret 0
+    end
   end
-  rc = call blk_rw dev 0 P2START 1 v
+  call gp_set GP_NEP1N ps
+  rc = call blk_rw dev 0 p2 1 v
   if ne rc 0
     ret 0
   end
@@ -909,6 +971,15 @@ fn do_repair -> i64 !hw
   p2 = call is_get 4
   p1 = call is_get 2
   call cnl
+  ; a drive set up by a NeOS before 0.15.0 has slots of 6,144,000 bytes. A system larger than that is not put on it, and nothing is written
+  old = call too_old
+  if ne old 0
+    call is_T_E_OLD
+    call cnl
+    call is_T_E_OLD2
+    call cnl
+    ret 1
+  end
   call pix_step 2
   call is_T_S2
   bes = call gp_get GP_MODE
