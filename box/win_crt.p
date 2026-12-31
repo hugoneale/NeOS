@@ -140,7 +140,7 @@ endfn
 fn wb_crt_init !hw
   s = static WB
   d = s.u64[WB_TEB] + 4096
-  ; no environment
+  ; no environment, until wb_envinit (box/win_env.p) gives it one
   wp64(d + 0xa18, d + 0xa20)
   ; the numbers a country writes its figures with: a point, and nothing else
   for i 0 18
@@ -483,6 +483,10 @@ fn wb_crt f:i64 -> i64 !hw !os
   if r != 0
     ret r
   end
+  r = wb_env(f)
+  if r != 0
+    ret r
+  end
   r = wb_text(f)
   if r != 0
     ret r
@@ -507,7 +511,11 @@ fn wb_crt f:i64 -> i64 !hw !os
     end
     wp32(a0, s.u64[WB_ARGC])
     wp64(a1, s.u64[WB_CMD] + 1536)
-    wp64(a2, d + 0xa20)
+    z = s.u64[WB_ENV]
+    if z == 0
+      z = d + 0xa20
+    end
+    wp64(a2, z)
     c.u64[14] = 0
     ret 1
   end

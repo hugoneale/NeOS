@@ -12,7 +12,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OS = 'build/box-os.bin'
 if '--built' not in sys.argv:
     full = '+Programs/fill_%s:%d:190' % (hashlib.sha256(open('tests/win/fill.exe', 'rb').read()).hexdigest()[:8], 7680 << 10)
-    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill', 'net', 'threads', 'typed')] + [full]))
+    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill', 'net', 'threads', 'typed', 'asks')] + [full]))
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
     os.replace('build/neos-os.bin', OS)
 DISK = 'build/box-test.img'
@@ -96,6 +96,10 @@ try:
     click(*SHUT, 3)
     app('threads.exe', 8); t = time.time(); click(*RUN)
     check(ended(0, 9, 150), 'threads: locks, events, sums with a point, sorting in three threads at once, a fine clock'); print('it took %d s' % (time.time() - t)); time.sleep(2); shot('box-14')
+    click(*SHUT, 3)
+    app('asks.exe', 8); click(*RUN, 6); shot('box-18')
+    for k in ('q', 'up', 'ret'): q.press(k, settle=2)
+    check(ended(0, 8), 'mathematics, the environment, one key at a time and "press any key" are as on Windows'); time.sleep(2); shot('box-19')
     click(*SHUT, 3)
     app('terminal', 6); q.typ('run typed.exe one "two words" a\\"b c:\\d\\'); q.press('ret', settle=12); a = shot('box-15')
     check(q.count('X') == seen, 'started from the Terminal with arguments, a program that asks something waits for the person')

@@ -43,4 +43,13 @@ o += ['; the function Winsock exports as number k', 'fn wb_ord k:i64 -> i64']
 for i, n in enumerate(names):
     if n in ords: o += ['  if k == %d' % ords[n], '    ret %d' % (i + 1), '  end']
 o += ['  ret 0', 'endfn']
+# what every program finds in its environment: nothing here tells anything about the person or the machine (box/win_env.p)
+ENV = ['COMPUTERNAME=PC', 'HOMEDRIVE=C:', 'HOMEPATH=\\Program', 'NUMBER_OF_PROCESSORS=1', 'OS=Windows_NT', 'PATH=C:\\Program', 'PATHEXT=.EXE', 'PROCESSOR_ARCHITECTURE=AMD64',
+       'SystemDrive=C:', 'SystemRoot=C:\\Windows', 'TEMP=C:\\Program', 'TMP=C:\\Program', 'USERNAME=user', 'USERPROFILE=C:\\Program', 'windir=C:\\Windows']
+b = b'C:\\Program\\program.exe'.ljust(32, b'\0') + b'Press any key to continue . . . \n'.ljust(40, b'\0') + b''.join(e.encode() + b'\0' for e in ENV) + b'\0'
+b += b'\0' * (-len(b) % 8)
+o += ['; written to address a: the place of the program, "Press any key", and the environment', 'fn wb_envtext a:i64 !hw']
+o.insert(-1, 'static WBET %d' % len(b))
+o += ['  b = static WBET'] + ['  b.u64[%d] = 0x%x' % (i // 8, int.from_bytes(b[i:i + 8], 'little')) for i in range(0, len(b), 8)]
+o += ['  for i 0 %d' % (len(b) // 8), '    wp64(a + i * 8, b.u64[i])', '  end', 'endfn']
 print('\n'.join(o))

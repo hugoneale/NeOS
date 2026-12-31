@@ -75,7 +75,7 @@ fn proc_rand -> i64 !hw
   ret r
 endfn
 static POUT 8192
-static UIMG 262144
+static UIMG 524288
 ; what the processor held when a process faulted: 32 words for each pid. 0 to 20 as in the interrupt frame, then CR2 and the time in ticks
 const UC_CR2 21
 const UC_AT 22

@@ -251,6 +251,132 @@ iscntrl
 isxdigit
 isprint
 abs
+# the environment, the program itself, single keys (box/win_env.p)
+_wgetenv
+_putenv
+_wputenv
+_putenv_s
+GetEnvironmentVariableA
+GetEnvironmentVariableW
+SetEnvironmentVariableA
+SetEnvironmentVariableW
+GetEnvironmentStrings
+GetEnvironmentStringsW
+FreeEnvironmentStringsA
+FreeEnvironmentStringsW
+_environ @0xa20
+_acmdln @0xa28
+_wcmdln @0xa30
+GetModuleFileNameA
+GetModuleFileNameW
+GetStartupInfoA
+GetStartupInfoW
+LocalAlloc
+LocalFree
+GlobalAlloc
+GlobalFree
+GetVersion
+GetVersionExA
+GetVersionExW
+IsDebuggerPresent
+OutputDebugStringA
+OutputDebugStringW
+IsProcessorFeaturePresent
+_getch
+_getche
+_kbhit
+_putch
+_ungetch
+FlushConsoleInputBuffer
+system
+# mathematics (box/win_math.s): & : answered inside the box, by the code of that name there or by the one named behind the &
+sin &
+sinf &
+cos &
+cosf &
+tan &
+tanf &
+asin &
+asinf &
+acos &
+acosf &
+atan &
+atanf &
+exp &
+expf &
+log &
+logf &
+log10 &
+log10f &
+log2 &
+log2f &
+sinh &
+sinhf &
+cosh &
+coshf &
+tanh &
+tanhf &
+floor &
+floorf &
+ceil &
+ceilf &
+trunc &
+truncf &
+round &
+roundf &
+rint &
+rintf &
+cbrt &
+cbrtf &
+exp2 &
+exp2f &
+expm1 &
+expm1f &
+log1p &
+log1pf &
+sqrt &
+sqrtf &
+fabs &
+fabsf &
+ldexp &
+ldexpf &
+modf &
+modff &
+atan2 &
+atan2f &
+pow &
+powf &
+fmod &
+fmodf &
+asinh &
+acosh &
+atanh &
+frexp &
+hypot &
+_hypot &hypot
+hypotf &
+_hypotf &hypotf
+nearbyint &rint
+_scalb &ldexp
+fmin &
+fmax &
+copysign &
+_copysign &copysign
+_chgsign &chgsign
+lrint &
+llrint &
+lround &llround
+llround &
+_isnan &isnan
+_finite &finite
+_fpclass &fpclass
+_clearfp &clearfp
+_controlfp &controlfp
+_control87 &controlfp
+_fpreset &fpreset
+labs &
+llabs &
+_abs64 &llabs
 # the network (box/win_net.p), which stands last: the host counts on it. #<n> is the number ws2_32.dll and wsock32.dll also give a function by
 WSAStartup #115
 WSACleanup #116

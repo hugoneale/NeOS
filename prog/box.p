@@ -9,7 +9,7 @@ static WBF 8388608
 static BXO 32768
 const BXO_N 32768
 ; 9 letters in the line being typed, 10 letters waiting for the program, 11 the input was ended, 12 the program waits for a line,
-; 13 letters in its arguments
+; 13 letters in its arguments, 14 it asks for keys, not lines: each goes in as it is pressed (12 is 2 while it waits for one)
 static BXS 128
 ; what is typed and not sent yet, what was sent and not read yet, and the arguments the program was started with
 static BXL 256
@@ -51,6 +51,29 @@ fn app_key win:i64 c:i64 mods:i64
   q = static BXI
   n = bx(9)
   bx_set(6, 1)
+  if bx(14) != 0
+    ; one key: an arrow is two letters, as Windows has it
+    k = bx(10)
+    if k > 4000
+      ret
+    end
+    if c - 200 u< 4
+      q[k] = 224
+      q[k + 1] = (0x50484d4b >> ((c - 200) * 8)) & 255
+      bx_set(10, k + 2)
+      bx_set(12, 0)
+      ret
+    end
+    if mods & 4 != 0
+      c = c & 31
+    end
+    if c u< 128
+      q[k] = c
+      bx_set(10, k + 1)
+      bx_set(12, 0)
+    end
+    ret
+  end
   if mods & 4 != 0
     if (c | 32) == 122
       if n == 0
@@ -107,7 +130,23 @@ fn wh_inend -> i64
   ret bx(11)
 endfn
 
+fn wh_inkey w:i64
+  bx_set(14, 1)
+  if w != 0
+    if bx(12) == 0
+      bx_set(12, 2)
+      bx_set(6, 1)
+    end
+  end
+endfn
+
+fn wh_cls
+  bx_set(0, 0)
+  bx_set(6, 1)
+endfn
+
 fn wh_inask
+  bx_set(14, 0)
   if bx(12) == 0
     bx_set(12, 1)
     bx_set(6, 1)
@@ -324,6 +363,9 @@ fn bx_line x:i64 y:i64
     if st == BXS_RUN
       if bx(12) != 0
         k = AT_BX_TYPE
+      end
+      if bx(12) == 2
+        k = AT_BX_KEY
       end
     end
     a = dk(F_SMALL, x, y, k, mut)

@@ -248,8 +248,25 @@ They are told once, to the one window that opened for them. A program started fr
 
 `tests/win/typed.c` checks all this with what `tests/test_box.py` types, with 16 hard numbers and 400 random ones, each as a double and a float.
 
-Not there: single keys without Enter (`_getch`, `ReadConsoleInput`), colours and places on the screen, letters beyond the plain ones (shown as ?),
-a file as standard input.
+Not there: `ReadConsoleInput`, colours and places on the screen, letters beyond the plain ones (shown as ?), a file as standard input.
+
+## W.5, ninth piece: mathematics, the environment, single keys
+
+**Mathematics** (`box/win_math.s`): 90 names, from `sin` to `fpclass`, most of them also for short numbers. They run inside the box as the program's
+own code and ask the host nothing, so a loop with a million sines costs no questions. The work is done in the 80-bit registers and
+rounded once at the end. `tests/test_winmath.py` runs the same bytes on the build machine and holds each function against the C library there over
+2,500 to 15,000 numbers, special ones included: at most one step of the last bit apart. Turns (`sin`, `cos`, `tan`) of numbers past 2^31 are only close,
+because pi is kept to 130 bits below that and to 64 beyond. `errno` is not set by a wrong argument; the answer is no number, as on Windows.
+`tools/genmath.py` turns the file into `box/win_math.p`.
+
+**The environment** (`box/win_env.p`) is the same for every program and says nothing about the person or the machine: the name in it is `user`, the
+computer is `PC`. What a program changes is its own and gone when it ends. It says it stands at `C:\Program\program.exe`, on Windows 10.
+
+**Single keys**: once a program calls `_getch` or `_kbhit`, each key goes in as it is pressed, an arrow as two letters as on Windows; when it asks for
+a line again, lines are back. `system("pause")` waits for a key and `system("cls")` empties the window. Every other command gets the answer 1:
+there is no command prompt in the box and no second program.
+
+`tests/win/asks.c` checks all three.
 
 ## Rules this holds to
 

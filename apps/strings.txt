@@ -1294,6 +1294,7 @@ BX_NETN| and more,
 BX_NETT| times in all
 BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
 BX_TYPE|It waits for you to type. Enter sends the line, Ctrl+Z ends the input.
+BX_KEY|It waits for a key: press any one.
 BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.

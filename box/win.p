@@ -49,6 +49,8 @@ const WB_CTEB 29
 ; where its command line and its arguments stand (box/win_crt.p, wb_args), and how many there are
 const WB_CMD 30
 const WB_ARGC 31
+; the strings of its environment (box/win_env.p), 0: none
+const WB_ENV 32
 const WBF_CBRET 0xfffe
 const WB_HEAPMAX 16777216
 const WB_HBLOCKS 4096
@@ -68,9 +70,10 @@ const WBL_FIXED -4
 const WBL_NOMEM -5
 const WBL_NOBOX -6
 ; the guest's memory: its stack lowest (below it there is nothing, so a stack that runs over ends the program), then the program
-; as Windows would lay it out, then the stubs, then the thread block and the process block
+; as Windows would lay it out, then the stubs, then the mathematics (box/win_math.s), then the thread block and the process block
 const WB_STACK 262144
 const WB_STUBSZ 16384
+const WB_MATHSZ 4096
 const WB_TEBSZ 8192
 const WB_MAXFN 2040
 const WB_MAXIMG 16777216
@@ -85,7 +88,7 @@ const WBX_STOP 0xC000013A
 ; the functions answered here have the numbers 1 to WBF_COUNT (box/win_api.txt, tools/genwin.py); any other the program names gets
 ; a number from here on, by which the host can say which one it was
 const WBF_UNKNOWN 0x10000
-static WB 256
+static WB 512
 static WBC 192
 ; for each stub: where in the program the name of its function is
 static WBU 16384
@@ -486,6 +489,11 @@ fn wb_imports -> i64 !hw
           if dp != 0
             st = s.u64[WB_TEB] + 4096 + dp
           end
+          ; mathematics: the program calls the code itself, which asks nothing
+          mp = wb_mathat(num)
+          if mp >= 0
+            st = s.u64[WB_STUBS] + WB_STUBSZ + mp
+          end
         end
         if num u< WBF_UNKNOWN
           if wb_real(num) != 0
@@ -551,7 +559,7 @@ fn wb_load -> i64 !hw !os
   if r < 0
     ret r
   end
-  total = WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_TEBSZ
+  total = WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_MATHSZ + WB_TEBSZ
   pages = total >> 12
   base = syscall 40 pages
   if base == -38
@@ -564,7 +572,8 @@ fn wb_load -> i64 !hw !os
   s.u64[WB_TOTAL] = total
   s.u64[WB_IMG] = base + WB_STACK
   s.u64[WB_STUBS] = base + WB_STACK + s.u64[WB_ISIZE]
-  s.u64[WB_TEB] = base + WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ
+  s.u64[WB_TEB] = base + WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_MATHSZ
+  wb_mathput(s.u64[WB_STUBS] + WB_STUBSZ)
   s.u64[WB_HEAP] = 0
   s.u64[WB_HEAPSZ] = 0
   s.u64[WB_HN] = 0
@@ -1091,6 +1100,12 @@ fn wb_go -> i64 !hw !os
     ret WBX_FORMAT
   end
   if wb_args() != 0
+    s.u64[WB_WHY] = WBW_LOAD
+    s.u64[WB_DETAIL] = WBL_NOMEM
+    ret WBX_FORMAT
+  end
+  s.u64[WB_ENV] = 0
+  if wb_envinit() != 0
     s.u64[WB_WHY] = WBW_LOAD
     s.u64[WB_DETAIL] = WBL_NOMEM
     ret WBX_FORMAT
