@@ -428,7 +428,7 @@ endfn
 fn hive_face i:i64 x:i64 y:i64 hu:i64
   c = 0xffffff
   if ss_get(S_DARK) != 0
-    c = lc_tint(0x44343c)
+    c = lc_tint(0x3a3634)
   end
   rrect(x, y, 46, 46, pk(23, c, 256))
   rrect(x + 2, y + 2, 42, 42, pk(21, hue_deep(hu), 50))

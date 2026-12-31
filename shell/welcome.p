@@ -32,7 +32,7 @@ endfn
 fn ws_sheet x:i64 y:i64 w:i64 h:i64 r:i64
   raise(x, y, w, h, r, 1)
   if th_dark() != 0
-    rrect(x, y, w, h, pk(r, lc_tint(0x21131a), 252))
+    rrect(x, y, w, h, pk(r, lc_tint(0x1d1b1a), 252))
     veil(x, y, w, h, r, 14 << 40 | 0xffffff)
   else
     rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 252))

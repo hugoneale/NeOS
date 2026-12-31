@@ -82,7 +82,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   if ss_get(S_DARK) != 0
     if ss_get(S_THEME) == TH_SODA
       tint = ui_glass()
-      a = 172
+      a = 222
       night = 1
     end
   end

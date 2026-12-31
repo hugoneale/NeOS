@@ -14,7 +14,7 @@ fn ui_glass -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = call lc_tint 0x1d0c15
+    c = call lc_tint 0x171615
   end
   ret c
 endfn
@@ -27,7 +27,7 @@ fn ui_field -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = call lc_tint 0x3a2630
+    c = call lc_tint 0x2f2c2a
   end
   ret c
 endfn
@@ -155,6 +155,10 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   cx = sub cx 23
   cy = add y 22
   dc = 0xb0596a
+  dark = call ss_get S_DARK
+  if ne dark 0
+    dc = call lc_tint 0x5a534f
+  end
   if eq on 0
     dc = call th_card
     fade = 110

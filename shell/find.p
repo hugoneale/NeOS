@@ -486,7 +486,7 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
     if n != 0
       col = ink
       if i == g
-        rrect(x + 14, yy, 184, 38, pk(8, th_acc(), 40))
+        ds_on(x + 14, yy, 184 << 32 | 38, 8)
         col = th_acc_text()
       end
       dk(F_BODY, x + 26, yy + 8, AT_DG_0 + i, col)
@@ -575,6 +575,14 @@ fn dnumr rx:i64 y:i64 v:i64 col:i64
   dt(F_BODY, rx - dtw(F_BODY, s), y, s, col)
 endfn
 
+; what is chosen here, the group or the row, wh its width << 32 and height: the accent let through, in the dark a lighter layer
+fn ds_on x:i64 y:i64 wh:i64 r:i64
+  if ss_get(S_DARK) != 0
+    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_sel(), 256))
+  else
+    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_acc(), 40))
+  end
+endfn
 ; ---------------------------------------------------------------- the search
 ; one thing found: its kind, and << 8 which one it is, and << 32 where in the file the words stand
 const DS_APP 1
@@ -1069,7 +1077,7 @@ fn ds_row i:i64 v:i64 x:i64 y:i64 w:i64
   k = v & 255
   a = (v >> 8) & 0xffffff
   if i == gget(G_DSEL)
-    rrect(x, y, w, 54, pk(9, th_acc(), 40))
+    ds_on(x, y, w << 32 | 54, 9)
   end
   ux_hit(UX_DROW + i, x, y, w, 54)
   tx = x + 66

@@ -556,7 +556,7 @@ fn rec_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if st == 2
     tot = as_get(win, REC_TOTAL)
     if tot != 0
-      bar(bx + 12, wy + 28, bw - 24, clamp(as_get(win, REC_POS) * 100 / tot, 0, 100), th_acc())
+      bar(bx + 12, wy + 28, bw - 24, clamp(as_get(win, REC_POS) * 100 / tot, 0, 100), th_far())
     end
   end
   ; ---- the recordings

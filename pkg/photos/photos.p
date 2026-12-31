@@ -520,7 +520,7 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(15, gx + 688, top, 80, k)
     sy = top + 48
     sh = y + h - 52 - sy
-    rrect(gx, sy, gw, sh, pk(8, 0x1b1218, 235))
+    rrect(gx, sy, gw, sh, pk(8, th_deep(), 235))
     ino = pho_file(as_get(win, PHO_SEL))
     pho_show(win, ino)
     if as_get(win, PHO_ERR) != 0
@@ -597,7 +597,7 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
         sel = 1
       end
       row_bg(cx, cy, 172, 152, sel)
-      rrect(cx + 6, cy + 6, PHO_TW, PHO_TH, pk(6, 0x1b1218, 235))
+      rrect(cx + 6, cy + 6, PHO_TW, PHO_TH, pk(6, th_deep(), 235))
       if s.u64[i * 2] == f
         sl = s.u64[i * 2 + 1]
         if sl > 0

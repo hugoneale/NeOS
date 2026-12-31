@@ -1084,7 +1084,7 @@ fn zip_draw_job win:i64 x:i64 y:i64 w:i64 h:i64
   if tot > 0
     pct = dn * 100 / tot
   end
-  bar(cx, cy + 76, cw2, pct, th_acc())
+  bar(cx, cy + 76, cw2, pct, th_far())
   q = cx + zip_size(cx, cy + 94, dn, mut) + 5
   q += dk(F_SMALL, q, cy + 94, AT_ZIP_OF, mut) + 5
   q += zip_size(q, cy + 94, tot, mut)
