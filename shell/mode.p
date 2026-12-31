@@ -425,6 +425,24 @@ fn mds_over
   end
 endfn
 
+; which row's name is showing: the row and one more, 0 while none is
+fn mds_tipped -> i64
+  s = static MDSW
+  if mds_open() == 0
+    ret 0
+  end
+  if s.u64[5] < 0
+    ret 0
+  end
+  if s.u64[5] >= MDS_N
+    ret 0
+  end
+  if mo_clock() - s.u64[6] < MDS_REST
+    ret 0
+  end
+  ret s.u64[5] + 1
+endfn
+
 fn mds_tip m:i64
   fb = static FB
   st = mds_state(m)

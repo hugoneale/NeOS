@@ -23,7 +23,7 @@ jobs:
           # what was one group ran past the hour once the desktop had 22 apps of its own: the walks through every screen are two groups
           - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py"}
           - {name: controls, run: "tools/build_sim.sh > /dev/null && python3 tests/test_controls.py && python3 tests/test_contrast.py"}
-          - {name: windows, run: "python3 tests/test_windows.py && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
+          - {name: windows, run: "python3 tests/test_windows.py && python3 tests/test_modes.py && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
           - {name: desktop, run: "python3 tests/test_os_agents.py && python3 tests/test_alive_os.py --built && python3 tests/test_sounds.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}

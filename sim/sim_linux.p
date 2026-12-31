@@ -767,6 +767,32 @@ fn main -> i64 !os
           v = call note_count
         end
       end
+      if eq a 36
+        ; E 36 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
+        ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 21 to 23: the
+        ; count of that mode's empty shell
+        v = call mds_state bb
+        if eq bb 10
+          v = call mds_cur
+        end
+        if eq bb 11
+          v = call mds_open
+        end
+        if eq bb 12
+          v = call mds_loaded
+        end
+        if eq bb 13
+          v = call mds_tipped
+        end
+        if gt bb 20
+          v = 0
+          mm = sub bb 20
+          mw = call mds_win mm
+          if ne mw 0
+            v = call as_get mw 0
+          end
+        end
+      end
       if eq a 27
         ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder
         v = call vget bb V_KIND
