@@ -97,24 +97,53 @@ fn tsc_hz_cpuid -> i64 !hw
   ret r
 endfn
 
+; counts of the LAPIC timer in one of the 10 ms of the old PC timer; 0 when that one is switched off
+fn lapic_window -> i64 !hw
+  l = mmio LAPIC
+  t0 = call kst_get 0
+  t1 = add t0 1
+  ok = call pit_wait t1
+  if eq ok 0
+    ret 0
+  end
+  t1 = call kst_get 0
+  st32 l LA_INIT 0xffffffff
+  t2 = add t1 10
+  ok = call pit_wait t2
+  cur = ld32 l LA_CUR
+  st32 l LA_INIT 0
+  if eq ok 0
+    ret 0
+  end
+  used = sub 0xffffffff cur
+  r = udiv used 10
+  ret r
+endfn
+
 ; counts of the LAPIC timer in 10 ms, measured against the old PC timer; where that one is switched off, against the
 ; processor's clock at the rate the processor reports, and failing that a guess for a 3 GHz clock so that the system still starts
 fn lapic_calibrate -> i64 !hw
   l = mmio LAPIC
   c = static LAC
-  t0 = call kst_get 0
-  t1 = add t0 1
-  ok = call pit_wait t1
-  if ne ok 0
-    t1 = call kst_get 0
-    st32 l LA_INIT 0xffffffff
-    t2 = add t1 10
-    ok = call pit_wait t2
-    cur = ld32 l LA_CUR
-    st32 l LA_INIT 0
-    if ne ok 0
-      used = sub 0xffffffff cur
-      r = udiv used 10
+  ; three windows, and the middle one counts: a machine that stood still for a moment in one of them (a virtual one whose host was
+  ; busy, a real one in its firmware) would have made the clock run fast or slow until the next start
+  u0 = call lapic_window
+  if ne u0 0
+    u1 = call lapic_window
+    u2 = call lapic_window
+    if ult u1 u0
+      r = u0
+      u0 = u1
+      u1 = r
+    end
+    r = u2
+    if ult u2 u0
+      r = u0
+    end
+    if ugt u2 u1
+      r = u1
+    end
+    if ne r 0
       st64 c 1 r
       ret r
     end

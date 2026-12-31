@@ -50,7 +50,7 @@ T = [
  ('T_TR10','[wrench] system put back from the spare copy'),('T_TR11','[wrench] could not put the system back'),
  ('T_TR12','[bedrock] started from the spare system slot'),
  ('T_TASK','← →  Choose      Enter  Press      Esc  Start menu'),('T_READONLY','Read-only'),
- ('T_TERMT','NeOS Terminal'),('T_TERMR','F2  New shell      F3  Files      F4  Close      Tab  Next      Esc  Start menu'),('T_PROMPT','» '),('T_T1','NeOS Terminal 0.14.0'),
+ ('T_TERMT','NeOS Terminal'),('T_TERMR','F2  New shell      F3  Files      F4  Close      Tab  Next      Esc  Start menu'),('T_PROMPT','» '),('T_T1','NeOS Terminal 0.15.0'),
  ('T_T2','type help for commands'),('T_THELP','help  ver  drive  files  split  close  clear  lock  menu  reboot  poweroff'),
  ('T_VER','NeBoot 0.15.0 · NeSecure 0.15.0 · P-Type kernel'),('T_DRIVE1','volume 2 MiB · 4096 sectors'),
  ('T_DRIVE2','cipher ChaCha20-256 · kdf Argon2id, 64 MB x 3'),('T_DRIVE3','state encrypted · unlocked'),

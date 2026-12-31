@@ -75,6 +75,19 @@ def tone(n):
     t = np.cumsum(st) & 65535
     return np.where(t < 32768, t - 16384, 49152 - t)
 
+CODEC = 2048     # frames in the buffer of QEMU's emulated HDA codec (8192 bytes)
+def same(s, g, card):
+    """(s is g, left and right opposed; how many of the emulated codec's buffers are missing). When the machine under the emulator stands
+    still for 46 ms, that codec finds its buffer full and drops it whole (hda_audio_output_cb in QEMU's hw/audio/hda-codec.c). NeOS has handed
+    over every frame then, so up to two such holes of exactly this size are allowed; anything else that is missing or changed is not"""
+    i = lost = 0
+    while True:
+        k = min(len(s) - i, len(g) - i - lost * CODEC); part = g[i + lost * CODEC:][:k]
+        bad = np.flatnonzero((s[i:i + k, 0] != part) | (s[i:i + k, 1] != -part))
+        if not len(bad): return len(s) + lost * CODEC == len(g), lost
+        i += int(bad[0]); lost += 1
+        if card != 'hda' or lost > 2: return False, lost
+
 def stretches(a, gap=0.1):
     """[first, last] frames of each stretch of sound, pauses shorter than gap joined"""
     out = []
@@ -126,7 +139,8 @@ def main():
         s = a[st[4][0]:st[4][1]]
         check(card + ': two programs at once are heard together for three seconds', abs(d[4] - 3.0) < 0.2 and np.abs(s).max() > 20000)
         n = -(-132300 // 62) * 62; g = tone(n); s = a[st[5][0]:st[5][1] + 1]
-        check(card + ': the stream with little delay arrives bit for bit too', len(s) == n and (s[:, 0] == g).all() and (s[:, 1] == -g).all(), str(len(s) - n))
+        ok, lost = same(s, g, card)
+        check(card + ': the stream with little delay arrives bit for bit too' + (', but for %d of the emulated card\'s own buffers' % lost if lost else ''), ok, str(len(s) - n))
     for card in sys.argv[1:] or list(CARDS):
         print('== recording,', card)
         recording(card)
