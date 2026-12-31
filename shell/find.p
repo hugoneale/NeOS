@@ -38,7 +38,7 @@ fn st_wide -> i64
 endfn
 ; the most it may hold above its bar
 fn st_most -> i64
-  ret imin(700, gget(G_H) - TOPH - TASKBAND - 24)
+  ret imin(700, gget(G_H) - TOPH - taskband() - 24)
 endfn
 ; the side of one cell of the tiles' grid, ten across with 12 between them
 fn st_cell -> i64
@@ -79,9 +79,9 @@ fn start_anim
     end
     if tg < 16777216
       anim_start_show(now)
-      mo_set(mo.st_h, st_body() + DCKH)
+      mo_set(mo.st_h, st_body() + dock_h())
     end
-    mo_follow(mo.st_h, st_body() + DCKH, 420, 40, now)
+    mo_follow(mo.st_h, st_body() + dock_h(), 420, 40, now)
   else
     if tg > 0
       anim_start_hide(now)
@@ -101,7 +101,7 @@ endfn
 ; will be from the first frame; the sheet uncovers it as it grows
 fn st_sheet x:i64 yb:i64 w:i64 g:i64
   g = imin(g, 262)
-  h = DCKH + (mo_px(mo.st_h) - DCKH) * g / 256
+  h = dock_h() + (mo_px(mo.st_h) - dock_h()) * g / 256
   y = yb - h
   dkg_set(0, x)
   dkg_set(1, y)
@@ -111,7 +111,7 @@ fn st_sheet x:i64 yb:i64 w:i64 g:i64
   ux_hit(UX_BLOCK, x, y, w, h)
   fw = st_wide()
   fx = (gget(G_W) - fw) / 2
-  fh = st_body() + DCKH
+  fh = st_body() + dock_h()
   fy = imax(yb - fh, 0)
   a = mo_px(mo.st_a)
   still = 1
@@ -128,7 +128,7 @@ fn st_sheet x:i64 yb:i64 w:i64 g:i64
     snap_rect(fx, fy, fw, yb - fy)
   end
   nh = ux_mark()
-  draw_start(fx, fy, fw, yb - DCKH - fy)
+  draw_start(fx, fy, fw, yb - dock_h() - fy)
   if gget(G_START) == 0
     ; on its way out it is only a picture: it takes no presses and no focus
     ux_forget(nh)

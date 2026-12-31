@@ -114,6 +114,10 @@ fn msg_files ok:i64
     k2 = 0
     tn = 0
   end
+  if fo_get(FO_SORT) != 0
+    k2 = AT_NM_SORTED
+    tn = 0
+  end
   if fo_get(FO_ROOTS) > 1
     ; several at once: how many
     n = uw_utoa(a, 0, fo_get(FO_ROOTS))

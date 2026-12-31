@@ -831,6 +831,10 @@ fn shell_key c:i64 mods:i64
     if ne used 0
       ret
     end
+    used = call chg_key c mods
+    if ne used 0
+      ret
+    end
     if eq c 254
       ret
     end
@@ -954,7 +958,8 @@ fn snap_zone x:i64 y:i64 -> i64
   fifth = call wa_h
   fifth = udiv fifth 5
   ylo = add TOPH fifth
-  yhi = sub H TASKBAND
+  yhi = call taskband
+  yhi = sub H yhi
   yhi = sub yhi fifth
   if le x 3
     if le y ylo
@@ -1155,7 +1160,8 @@ fn shell_down x:i64 y:i64
     ret
   end
   H = call gget G_H
-  ty0 = sub H TASKBAND
+  ty0 = call taskband
+  ty0 = sub H ty0
   if ge y ty0
     ret
   end
@@ -1176,6 +1182,8 @@ fn shell_down x:i64 y:i64
   reg = and h 255
   ; the list of messages stands on the desktop, over whatever window is there (shell/notes.p)
   nl = call notes_at key
+  cp = call chg_at x y
+  nl = or nl cp
   if ne nl 0
     ret
   end
@@ -1478,7 +1486,8 @@ fn shell_click x:i64 y:i64 key:i64
   if lt y TOPH
     ret
   end
-  ty0 = sub H TASKBAND
+  ty0 = call taskband
+  ty0 = sub H ty0
   if ge y ty0
     ret
   end

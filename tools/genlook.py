@@ -29,7 +29,7 @@ def wh(w):
     h = 7
     for ch in w.encode(): h = (h * 131 + ch) & 0xffffffff
     return h
-CLS = {'trigger': 1, 'skip': 4, 'more': 2, 'less': 3, 'random': 5}
+CLS = {'trigger': 1, 'skip': 4, 'more': 2, 'less': 3, 'random': 5, 'part': 6}
 words = {}
 def add(w, cls, ops):
     h = wh(w)
@@ -42,7 +42,7 @@ for l in open('apps/lookwords.txt').read().splitlines():
         k, *ws = l[1:].split()
         for w in ws:
             w, _, v = w.partition(':')
-            add(w, CLS[k], [int(v)] if v else [])
+            add(w.replace('_', ' '), CLS[k], [int(v)] if v else [])
         continue
     w, ops = [x.strip() for x in l.split('|')]
     enc = []

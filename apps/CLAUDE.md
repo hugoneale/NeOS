@@ -9,10 +9,11 @@ by its id. `docs/APPS.md` explains the SDK.
 | Settings: its pages, places and what waits | `settings.map` (the plan), `gensettings.py`, `setpages.p`, `settings.p` ("The plan behind Settings" in `docs/APPS.md`) | `tests/test_settings.py` |
 | Files and its jobs (copy, move, bin, undo) | `files.p fileop.p`, `.zip` files in `pkg/zip` | `tests/test_fileop.py`, `tests/test_zip.py`, whole system `tests/test_os_files.py` |
 | An app's end of the tabs | `tabs.p`, room for them `tabbig.p tabsmall.p`, the Browser's own `webtab.p` (`docs/TABS.md`) | `tests/test_tabs.py` |
+| Organise: files into folders | `organise.p sorting.p` (`sorting_none.p` where it is left out) | `tests/test_organise.py`, `tests/test_sorting.py`, whole system `tests/test_os_sorting.py` |
 | Search inside files | `seek.p` (`seek_none.p` where it is left out) | `tests/test_seek.py`, whole system `tests/test_os_seek.py` |
 | SDK, dispatch, the apps' file tree | `sdk.p apps.p vfs.p prog.p tasks.p` | `tests/test_apps.py`, `tests/test_vfs.py` |
 | Panels (docked windows the bars open) | `panels.p` | `tests/test_apps.py`, `tests/test_controls.py` |
-| Looks from numbers and words | `look.p gene.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py` |
+| Looks from numbers and words | `look.p gene.p bywords.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py`, `tests/test_change.py` |
 | Engram memory, habits, contracts, chats | `engram.p habits.p contracts.p chat.p` (`docs/ENGRAM.md`) | `tests/test_engram.py`, `tests/test_contracts.py` |
 | Paired devices, panel side | `link.p` (`docs/DEVICES.md`) | `tests/test_devices.py` |
 | Program Check, and what the user allows a Windows program | `pe.p check.p perm.p` (`docs/WINAPPS.md`) | `tests/test_apps.py`, `tests/test_pe.py` |

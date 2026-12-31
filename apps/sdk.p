@@ -1201,7 +1201,7 @@ endfn
 ; is there, lists its entries and calls ctx_show(win). An empty list shows the window's own menu.
 ; The File, Edit and View menus of the top bar ask in the same way: hit is then -2, -3 or -4 (ctx_bar), and the shell adds what it has for every app.
 ; An entry: words (AT_CX_...), a line icon or 0, its deed, and 0 or the string (T_W_...) that says why it cannot be used now
-const CTX_MAX 16
+const CTX_MAX 17
 const CT_T 524288     ; with the words: they are the shell's (T_...)
 const CT_KEY 1       ; the deeds an app may list: a key with its modifiers << 8, a control of its own, what was copied typed in
 const CT_HIT 2

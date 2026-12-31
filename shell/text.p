@@ -271,43 +271,49 @@ const T_W_FIXED 267
 const T_W_NOUNDO 268
 const T_W_NOFILE 269
 const T_W_ONEFILE 270
-const T_W_NOFWD 271
-const T_W_ASTILES 272
-const T_W_ASLIST 273
-const T_W_FORWARD 274
-const T_W_BACK 275
-const T_W_ONETAB 276
-const T_W_FULLTAB 277
-const T_W_LASTTAB 278
-const T_W_NOCLOSED 279
-const T_TAB_NEW 280
-const T_TAB_DUP 281
-const T_TAB_OUT 282
-const T_TAB_PIN 283
-const T_TAB_UNPIN 284
-const T_TAB_GNEW 285
-const T_TAB_C0 286
-const T_TAB_C1 287
-const T_TAB_C2 288
-const T_TAB_C3 289
-const T_TAB_C4 290
-const T_TAB_C5 291
-const T_TAB_C6 292
-const T_TAB_C7 293
-const T_TAB_GOUT 294
-const T_TAB_CLOSE 295
-const T_TAB_OTHERS 296
-const T_TAB_RIGHT 297
-const T_TAB_BACK 298
-const T_TAB_GNAME 299
-const T_TAB_B0 300
-const T_TAB_B1 301
-const T_TAB_B2 302
-const T_TAB_B3 303
-const T_TAB_BELOW 304
-const T_TAB_SIDE 305
-const T_TAB_TOP 306
-const T_TAB_FIND 307
+const T_W_TWO 271
+const T_W_INSEARCH 272
+const T_W_NOMONTH 273
+const T_W_NOMOVE 274
+const T_W_STAYS 275
+const T_W_NOWORDS 276
+const T_W_NOFWD 277
+const T_W_ASTILES 278
+const T_W_ASLIST 279
+const T_W_FORWARD 280
+const T_W_BACK 281
+const T_W_ONETAB 282
+const T_W_FULLTAB 283
+const T_W_LASTTAB 284
+const T_W_NOCLOSED 285
+const T_TAB_NEW 286
+const T_TAB_DUP 287
+const T_TAB_OUT 288
+const T_TAB_PIN 289
+const T_TAB_UNPIN 290
+const T_TAB_GNEW 291
+const T_TAB_C0 292
+const T_TAB_C1 293
+const T_TAB_C2 294
+const T_TAB_C3 295
+const T_TAB_C4 296
+const T_TAB_C5 297
+const T_TAB_C6 298
+const T_TAB_C7 299
+const T_TAB_GOUT 300
+const T_TAB_CLOSE 301
+const T_TAB_OTHERS 302
+const T_TAB_RIGHT 303
+const T_TAB_BACK 304
+const T_TAB_GNAME 305
+const T_TAB_B0 306
+const T_TAB_B1 307
+const T_TAB_B2 308
+const T_TAB_B3 309
+const T_TAB_BELOW 310
+const T_TAB_SIDE 311
+const T_TAB_TOP 312
+const T_TAB_FIND 313
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2105,6 +2111,53 @@ fn text k:i64 -> i64
     st64 b 3 0x6f20656c676e6973
     st64 b 4 0x2e656e
     n = 35
+  end
+  ; 'Choose two files or more.'
+  if eq k T_W_TWO
+    st64 b 0 0x742065736f6f6843
+    st64 b 1 0x73656c6966206f77
+    st64 b 2 0x65726f6d20726f20
+    st64 b 3 0x2e
+    n = 25
+  end
+  ; 'End the search first.'
+  if eq k T_W_INSEARCH
+    st64 b 0 0x2065687420646e45
+    st64 b 1 0x6620686372616573
+    st64 b 2 0x2e74737269
+    n = 21
+  end
+  ; 'None of these names has a date in it.'
+  if eq k T_W_NOMONTH
+    st64 b 0 0x20666f20656e6f4e
+    st64 b 1 0x616e206573656874
+    st64 b 2 0x207361682073656d
+    st64 b 3 0x6920657461642061
+    st64 b 4 0x2e7469206e
+    n = 37
+  end
+  ; 'No file is in a folder yet.'
+  if eq k T_W_NOMOVE
+    st64 b 0 0x20656c6966206f4e
+    st64 b 1 0x2061206e69207369
+    st64 b 2 0x79207265646c6f66
+    st64 b 3 0x2e7465
+    n = 27
+  end
+  ; 'It stays here already.'
+  if eq k T_W_STAYS
+    st64 b 0 0x7379617473207449
+    st64 b 1 0x6c61206572656820
+    st64 b 2 0x2e7964616572
+    n = 22
+  end
+  ; 'Write what you want first.'
+  if eq k T_W_NOWORDS
+    st64 b 0 0x6877206574697257
+    st64 b 1 0x7720756f79207461
+    st64 b 2 0x7372696620746e61
+    st64 b 3 0x2e74
+    n = 26
   end
   ; 'There is nothing to go forward to.'
   if eq k T_W_NOFWD

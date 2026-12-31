@@ -87,7 +87,12 @@ const M_ZONE 10
 const M_TALL 11
 ; layout
 const TOPH 66
-const TASKBAND 72
+; what the dock keeps free at the foot of the screen: its icons and what stands around them (shell/desk.p)
+fn taskband -> i64
+  v = call lk_or LK_DOCK_SIZE 42
+  v = add v 30
+  ret v
+endfn
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -485,7 +490,8 @@ endfn
 fn wa_h -> i64
   h = call gget G_H
   h = sub h TOPH
-  h = sub h TASKBAND
+  tb = call taskband
+  h = sub h tb
   ret h
 endfn
 
@@ -1182,7 +1188,8 @@ fn wm_within id:i64
   x = call wget id W_X
   x = call clamp x lo hi
   call wset id W_X x
-  hi = sub H TASKBAND
+  tb = call taskband
+  hi = sub H tb
   hi = sub hi TITLEH
   y = call wget id W_Y
   y = call clamp y TOPH hi

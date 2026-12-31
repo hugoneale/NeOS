@@ -21,8 +21,8 @@ python3 tools/genseed.py seed $NEOS_SEED > build/seed.p   # more files for a new
 cat build/apptexts.p build/lookgen.p build/progtab.p build/appreg.p build/studiodata.p build/setmap.p build/seed.p > build/apps.p
 PARTS=$(sed 's#^#apps/#' apps/PARTS | grep -v '^apps/apps.p$')
 [ -z "$PKG_INLINE" ] || PARTS="$PARTS $(python3 tools/genapps.py parts)"
-# the search inside files needs Zip's unpacking: it is where that is (here, and in Files as a program)
-if [ -n "$PKG_INLINE" ]; then PARTS="$PARTS apps/seek.p"; else PARTS="$PARTS apps/seek_none.p"; fi
+# organising files, and the search inside files, are in Files alone. The search needs Zip's unpacking: it is where that is (here, and in Files as a program)
+if [ -n "$PKG_INLINE" ]; then PARTS="$PARTS apps/seek.p apps/organise.p apps/sorting.p"; else PARTS="$PARTS apps/seek_none.p apps/sorting_none.p"; fi
 # the calls into the apps in folders (build/pkgapps.p) come before apps/apps.p, which makes them
 for f in $PARTS build/pkgapps.p apps/apps.p; do
   # raw:path is core P-Type already (an app's generated tables)

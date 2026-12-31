@@ -635,8 +635,8 @@ endfn
 fn tv_draw
   W = gget(G_W)
   H = gget(G_H)
-  ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - TASKBAND)
-  veil(0, 0, W, H - TASKBAND, 0, (190 << 40) | (190 << 24) | wall_back())
+  ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - taskband())
+  veil(0, 0, W, H - taskband(), 0, (190 << 40) | (190 << 24) | wall_back())
   n = tv_count()
   if n == 0
     utc(F_ROWT, F_ROWT_ASC, W / 2, H / 3, T_TV_EMPTY, on_wall(0xffffff))
@@ -646,7 +646,7 @@ fn tv_draw
     rows = (n + cols - 1) / cols
     tw = 320
     th = 200
-    room = H - TOPH - TASKBAND - 190
+    room = H - TOPH - taskband() - 190
     if rows * (th + 56) > room
       th = imax(room / rows - 56, 60)
       tw = th * 8 / 5
@@ -667,7 +667,7 @@ fn tv_draw
   end
   dw = (c + more) * 206
   x = (W - dw) / 2
-  y = H - TASKBAND - 160
+  y = H - taskband() - 160
   step = 206
   if dw > W - 20
     step = (W - 20) / (c + more)
@@ -728,14 +728,14 @@ fn pv_w a:i64 -> i64
   ret n * 228 + 20
 endfn
 fn pv_x a:i64 -> i64
-  ret clamp(dock_tx(a) + DCKT / 2 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
+  ret clamp(dock_tx(a) + dock_tile() / 2 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
 endfn
 const PVH 208
 fn pv_hover x:i64 y:i64
   o = ov(0)
   if o == OV_PEEK
     a = ov(1)
-    top = gget(G_H) - TASKBAND - PVH - 6
+    top = gget(G_H) - taskband() - PVH - 6
     keep = 0
     if y >= top
       if x >= pv_x(a) - 10
@@ -823,7 +823,7 @@ fn pv_draw
     ret
   end
   x = pv_x(a)
-  y = gget(G_H) - TASKBAND - PVH - 2
+  y = gget(G_H) - taskband() - PVH - 2
   desk_panel(x, y, pv_w(a), PVH, 240)
   ux_hit(UX_BLOCK, x, y, pv_w(a), PVH)
   k = 0
@@ -887,7 +887,7 @@ fn kb_key c:i64
   end
   if ov(0) == OV_MOVE
     wset(id, W_X, clamp(wget(id, W_X) + dx, 0 - wget(id, W_W) + 100, gget(G_W) - 100))
-    wset(id, W_Y, clamp(wget(id, W_Y) + dy, TOPH, gget(G_H) - TASKBAND - 44))
+    wset(id, W_Y, clamp(wget(id, W_Y) + dy, TOPH, gget(G_H) - taskband() - 44))
     ret
   end
   w = clamp(wget(id, W_W) + dx, MINW, gget(G_W) - wget(id, W_X))
@@ -1019,7 +1019,7 @@ fn ov_click k:i64 -> i64
         ret 1
       end
     end
-    if gget(G_MY) >= gget(G_H) - TASKBAND
+    if gget(G_MY) >= gget(G_H) - taskband()
       ov_close()
       ret 0
     end

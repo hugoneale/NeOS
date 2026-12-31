@@ -1087,6 +1087,10 @@ fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
   ret d_fop_batch(kind, n, dir)
 endfn
 
+fn fop_sort win:i64 n:i64 ng:i64 dir:i64 -> i64
+  ret d_fop_sort(n, ng, dir)
+endfn
+
 fn fop_zip win:i64 n:i64 -> i64
   ret d_fop_zip(n)
 endfn

@@ -4,14 +4,15 @@
 ; /home/neo/Interface/interface.txt, a plain "token = value" file that is read at start-up and can be edited, sent to someone or replaced.
 ; Nothing here is code: a wrong value can make NeOS ugly for 20 seconds, never broken.
 const LK_TRIAL 600
-; draft, in effect, before the trial; then 8 steps of undo. 32 words each
-static LKV 2816
+; draft, in effect, before the trial; then 8 steps of undo. LK_W words each
+const LK_W 48
+static LKV 4224
 const LKB_DRAFT 0
-const LKB_NOW 32
-const LKB_WAS 64
-const LKB_UNDO 96
+const LKB_NOW 48
+const LKB_WAS 96
+const LKB_UNDO 144
 ; 0 values are set up, 1 tick the trial ends at, or 0, 2 steps of undo kept, 3 number of changes so far, 4 whether the clock chose light or dark
-; before the trial, 5 the accent was chosen by hand and the file still has the old one
+; before the trial, 5 the accent was chosen by hand and the file still has the old one, 6 the height kept free for the dock when it was last looked at
 static LKS 64
 static LKT 2048
 static LKN 16
@@ -82,6 +83,7 @@ fn lk_acc_off
   end
   if lkv(LKB_NOW, LK_ACCENT) >= 0
     lkv_set(LKB_NOW, LK_ACCENT, 0 - 1)
+    lkv_set(LKB_NOW, LK_ROOM, 0 - 1)
     lks_set(5, 1)
   end
 endfn
@@ -95,7 +97,7 @@ fn lk_or k:i64 d:i64 -> i64
 endfn
 
 fn lk_copy a:i64 b:i64
-  for k 0 32
+  for k 0 LK_W
     lkv_set(b, k, lkv(a, k))
   end
 endfn
@@ -105,8 +107,8 @@ fn lk_init
     ret
   end
   for i 0 11
-    for k 0 32
-      lkv_set(i * 32, k, 0 - 1)
+    for k 0 LK_W
+      lkv_set(i * LK_W, k, 0 - 1)
     end
   end
   lks_set(0, 1)
@@ -122,15 +124,29 @@ fn lk_begin
       lk_copy(LKB_NOW, LKB_DRAFT)
       gn_grow()
       lkv_set(LKB_DRAFT, LK_DARK, ss_get(S_DARK))
+      ; a bar or a background with a look of its own keeps it in both lights
+      for k LK_BAR_TOP LK_DOCK_SIZE
+        lkv_set(LKB_DRAFT, k, lkv(LKB_NOW, k))
+      end
+      if imax(lkv(LKB_NOW, LK_OWN), 0) & 1 != 0
+        for k LK_SCENE_A LK_PULSE
+          lkv_set(LKB_DRAFT, k, lkv(LKB_NOW, k))
+        end
+        lkv_set(LKB_DRAFT, LK_OWN, 1)
+      end
       lk_copy(LKB_DRAFT, LKB_NOW)
     else
       for k 0 4
+        lkv_set(LKB_NOW, k, 0 - 1)
+      end
+      for k LK_GLASS LK_SCENE_A
         lkv_set(LKB_NOW, k, 0 - 1)
       end
     end
   end
   lkv_set(LKB_NOW, LK_DARK, ss_get(S_DARK))
   lkv_set(LKB_NOW, LK_THEME, ss_get(S_THEME))
+  lkv_set(LKB_NOW, LK_TEXT_BIG, imin(ss_get(S_BIGTEXT), 1))
   lk_copy(LKB_NOW, LKB_DRAFT)
 endfn
 
@@ -144,6 +160,17 @@ fn lk_apply
   end
   ; after the theme, because marble refuses dark
   ss_put(S_DARK, lkv(LKB_NOW, LK_DARK))
+  if lkv(LKB_NOW, LK_TEXT_BIG) >= 0
+    ss_put(S_BIGTEXT, lkv(LKB_NOW, LK_TEXT_BIG))
+  end
+  ; a dock of another height leaves another room to the windows
+  tb = taskband()
+  if lks(6) != tb
+    if lks(6) + tb != 72
+      wm_fit()
+    end
+    lks_set(6, tb)
+  end
   ; a calm look moves slower and a lively one faster: 70 to 130 percent
   e = lkv(LKB_NOW, LK_ENERGY)
   if e < 0
@@ -227,7 +254,7 @@ fn lk_go -> i64
     lks_set(4, ss_get(S_AUTO))
   end
   ; one of the numbers a look is grown from has changed: its colours are worked out again
-  if gn_changed() != 0
+  if gn_changed() > gns(17)
     gn_grow()
   end
   lk_copy(LKB_DRAFT, LKB_NOW)
@@ -294,11 +321,11 @@ fn lk_keep -> i64
   n = lks(2)
   if n == 8
     for i 0 7
-      lk_copy(LKB_UNDO + i * 32 + 32, LKB_UNDO + i * 32)
+      lk_copy(LKB_UNDO + i * LK_W + LK_W, LKB_UNDO + i * LK_W)
     end
     n = 7
   end
-  lk_copy(LKB_WAS, LKB_UNDO + n * 32)
+  lk_copy(LKB_WAS, LKB_UNDO + n * LK_W)
   lks_set(2, n + 1)
   lk_save()
   ret 1
@@ -314,7 +341,7 @@ fn lk_undo -> i64
   if n == 0
     ret 0
   end
-  lk_copy(LKB_UNDO + n * 32 - 32, LKB_NOW)
+  lk_copy(LKB_UNDO + n * LK_W - LK_W, LKB_NOW)
   lks_set(2, n - 1)
   lk_apply()
   lk_save()
@@ -565,6 +592,8 @@ fn lk_start
   for k LK_HUE LK_GLASS
     lkv_set(LKB_NOW, k, lkv(LKB_DRAFT, k))
   end
+  ; bigger text is a setting with a place of its own, which may have changed since
+  lkv_set(LKB_DRAFT, LK_TEXT_BIG, imin(ss_get(S_BIGTEXT), 1))
   if lk_go() == 0
     lks_set(1, 0)
   end
@@ -576,7 +605,9 @@ fn lk_named i:i64
   lk_begin()
   ; a look by name is not a grown one
   for k LK_HUE LK_N
-    lkv_set(LKB_DRAFT, k, 0 - 1)
+    if gn_shape(k) == 0
+      lkv_set(LKB_DRAFT, k, 0 - 1)
+    end
   end
   for k 0 LK_N
     v = lk_look(i, k)

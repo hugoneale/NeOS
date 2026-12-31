@@ -2465,7 +2465,7 @@ fn td_grid k:i64 -> i64
   if k == 0
     ret clamp((gget(G_W) - 120) / 88, 4, 40)
   end
-  ret clamp((gget(G_H) - TOPH - TASKBAND - 40) / 88, 2, 40)
+  ret clamp((gget(G_H) - TOPH - taskband() - 40) / 88, 2, 40)
 endfn
 const TD_C 76
 ; where tile i is drawn: k 0 x, 1 y, 2 w
@@ -2478,7 +2478,7 @@ fn tl_at i:i64 k:i64 -> i64
       ret (gget(G_W) - st_wide()) / 2 + ts_left() + tl(i, 3) * (c + 12)
     end
     if k == 1
-      top = gget(G_H) - TASKBAND + 2 - st_body()
+      top = gget(G_H) - taskband() + 2 - st_body()
       ret top + 60 + tl(i, 4) * (c + 12)
     end
   else
@@ -3000,7 +3000,7 @@ fn tl_drop x:i64 y:i64 -> i64
   if tl(i, 0) == 1
     p = st_cell() + 12
     col = px - (gget(G_W) - st_wide()) / 2 - ts_left() + p / 2
-    row = py - (gget(G_H) - TASKBAND + 2 - st_body() + 60) + p / 2
+    row = py - (gget(G_H) - taskband() + 2 - st_body() + 60) + p / 2
     col = imax(col, 0) / p
     row = imax(row, 0) / p
   else

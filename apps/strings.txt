@@ -88,6 +88,63 @@ FILES_SURE|Delete for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
 FILES_BUSY|One moment: another file job is still running
+SO_MENU|Organise
+SO_MENUALL|Organise this folder
+SO_H1|By subject
+SO_H2|By kind
+SO_H3|By month
+SO_MOVE|Move
+SO_FILE| file
+SO_FILES| files
+SO_SAYIT|Say it
+SO_EX|Say it differently, such as: put invoices in Bills
+SO_EXS|Say it differently
+SO_LEAVE|Leave it here
+SO_STAY|Stay here
+SO_THERE|already here
+SO_AND|and 
+SO_MORE| more
+SO_FEWER|Show fewer
+SO_C1| file to move
+SO_C2| files to move
+SO_D1| new folder
+SO_D2| new folders
+SO_E1| stays
+SO_E2| stay
+SO_NOTYET|Nothing has moved yet.
+SO_SAY1|Names that share a word go together. What fits nowhere stays here.
+SO_SAY2|One folder for each kind of file.
+SO_SAY3|One folder for each month that is in a name.
+SO_NOTHING|No two of these belong together. Try by kind, or say it in your own words.
+SO_NODATE|None of these names has a date in it.
+SO_WHAT|That was not clear. Try: by kind, only pictures, leave letters, put trip in Holiday.
+SO_NONE|None of these files is meant by that.
+SO_FULL|Too many folders: 24 at a time.
+SO_PUT|Done. Say more, or press Move.
+SO_LEFT|These stay here now.
+SO_JUST|Only these go. The rest stays here.
+SO_YOURS|Moved in the preview, as you wanted.
+SO_NOFILES|There are only folders here, and they stay as they are.
+SO_STALE|These files have changed since. Nothing was moved.
+SO_K1|Pictures
+SO_K2|Documents
+SO_K3|Music
+SO_K4|Videos
+SO_K5|Zip files
+SO_QPUT|put move place send
+SO_QIN|in into to under inside
+SO_QLEAVE|leave keep except without not skip
+SO_QONLY|only just
+SO_QAND|and or
+SO_QTHE|the a an all my me every any file files folder with of called named new please here alone where they are is it everything about
+SO_QH1|subject subjects topic topics about name names word words
+SO_QH2|kind kinds type types sort
+SO_QH3|month months date dates when year
+SO_QK1|picture pictures photo photos image images pic pics screenshot screenshots
+SO_QK2|document documents text texts letter letters pdf pdfs
+SO_QK3|music sound sounds song songs audio
+SO_QK4|video videos film films movie movies
+SO_QK5|zip zips archive archives
 FILES_CUTB|Cut
 FILES_ZIP|Zip
 FILES_SELECTED| selected
@@ -114,6 +171,7 @@ FO_SAVING|Writing to the drive
 FO_SAVING_D|Taking them off the drive
 FO_OF| of 
 FO_DOT|  ·  
+FO_INTO|their own folders
 FO_NOWHERE|Gone for good
 FO_DONE|All done
 FO_HSTOP|Cancelled
@@ -495,6 +553,7 @@ NM_BIN| deleted
 NM_BACK| put back
 NM_DEL| deleted for good
 NM_EMPTY|Recycle bin emptied
+NM_SORTED| into folders
 NM_COPYF| not copied
 NM_MOVEF| not moved
 NM_BINF| not deleted
@@ -1814,3 +1873,50 @@ LG_KEYS|Enter to sign in, Esc to go back
 LG_SHOW|Show the password
 LG_HIDE|Hide the password
 LG_PWR|Restart or power off
+BW_ENTRY|Change this
+BW_N0|Change everything
+BW_N1|Change the wallpaper
+BW_N2|Change the top bar
+BW_N3|Change the dock
+BW_N4|Change windows and menus
+BW_A0|The colours, light, shapes and pace of the whole desktop.
+BW_A1|The picture behind your windows. Everything else stays as it is.
+BW_A2|The bar with the menus and the time. Everything else stays as it is.
+BW_A3|The bar with your apps and the search. Everything else stays as it is.
+BW_A4|All windows, menus and panels share one look, so they change together.
+BW_THIS|Only this
+BW_ALL|Everything
+BW_HINT|Say it in your own words, such as: a bit darker and more blue
+BW_C0|Calmer and blue
+BW_C1|Forest at night
+BW_C2|Warm paper
+BW_C3|Surprise me
+BW_C4|Calmer and green
+BW_C5|Violet
+BW_C6|Night sky
+BW_C7|Surprise me
+BW_C8|Dark blue
+BW_C9|Light
+BW_C10|Darker
+BW_C11|Green
+BW_C12|Bigger
+BW_C13|Smaller
+BW_C14|Dark blue
+BW_C15|Hide the search
+BW_C16|Warmer
+BW_C17|Rounder
+BW_C18|Dark
+BW_C19|Bigger text
+BW_LOCAL|This works on your PC with simple words. Nothing is sent.
+BW_NOWORD|I don't know those words yet. Try a colour, "darker", "calmer" or "bigger".
+BW_SAME|I know those words, but they change nothing here.
+BW_DIM|That would make text hard to read, so I left it as it was.
+BW_SOME|I left out the words I don't know.
+BW_SHARED|Light and dark are shared, so the rest follows.
+BW_KEPT|Kept. You can still undo it.
+BW_WENT|It is back as it was.
+BW_NOUNDO|There is nothing to undo.
+BW_PHOTO|Your own photo is the wallpaper. Take it away in Photos first.
+BW_KEEP|Keep it
+BW_BACKIN|This is a preview. It goes back in 
+BW_SEC| seconds.
