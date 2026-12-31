@@ -3,16 +3,17 @@
 One script per check; the first lines of each say what it proves. Run them with `tools/quiet.py` and read `build/logs/<name>.log`
 only when one fails, with `grep`, not whole.
 
-- No virtual machine, seconds: anything on the simulator or built as a Linux program. `test_apps test_windows test_ux test_controls
+- No virtual machine, seconds: anything on the simulator or built as a Linux program. `test_apps test_settings test_windows test_ux test_controls
   test_keyboard test_layout test_contrast test_frame test_motion test_scene test_fluid test_engram test_contracts test_look_words test_lineicons test_menus
-  test_vfs test_pic test_web test_aml test_argon2 test_agents test_agent_model test_sound_files test_backup test_backup_app`, and `test_shell.sh`.
+  test_vfs test_pic test_web test_js test_page test_forms test_av test_keep test_gz test_aml test_argon2 test_agents test_agent_model test_sound_files test_backup test_backup_app`, and `test_shell.sh`.
 - Everything else boots QEMU. The kernel alone, a minute or so each: `test_kernel test_storage test_net test_usb test_tls
   test_https test_audio test_services test_modules`.
 - Whole system in QEMU, slow: every `test_os_*.py`, and `test_os.py`.
 - The disc, slowest (needs `tools/build-iso.sh` and GRUB tools): `test_iso test_install test_signed test_slots test_repair
   test_update test_tpm test_realpc test_latency test_rules`.
 
-`qemu_driver.py` is the shared helper for driving QEMU. `*_main.p`, `*_host.p` and `vfs_walk.p` are the few lines of P-Type that
+`qemu_driver.py` is the shared helper for driving QEMU. `neos_run.py` runs one program of NeOS (`build/prog/<name>.bin`) on this machine, with
+the test as its desktop: use it for a window that is a program, before any test that boots. `*_main.p`, `*_host.p` and `vfs_walk.p` are the few lines of P-Type that
 wrap a source file into a Linux test program. `data/`, `vectors/`, `aml/`, `web/` and `svga/` are test data: do not read them.
 A new test also needs a line in `.github/workflows/test.yml`: a test no group runs goes stale without anyone noticing, as
 `test_windows.py` did when Getting Started moved to the middle of the screen. Only these are outside the groups, each for a reason:

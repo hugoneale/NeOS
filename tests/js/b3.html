@@ -1,0 +1,14 @@
+<!doctype html><html><head><title>Parse</title></head><body><div id=o></div>
+<script>
+const L = console.log, T = h => { const d = document.createElement('div'); d.innerHTML = h; L(d.innerHTML); };
+T('<p>a<p>b<div>c</div>d'); T('<ul><li>a<ul><li>b</ul><li>c</ul>'); T('a &amp; b &lt; &nbsp; &copy; &#65; &#x42; &notit; &bogus;'); T('<b>x<i>y</b>z</i>'); T('<img src=a alt="q&quot;q"><br/><input disabled value=\'x\'>');
+T('<table><caption>c</caption><tr><th>h<td>d</table>'); T('<select><option>1<option selected>2<optgroup label=g><option>3</select>'); T('<dl><dt>a<dd>b<dt>c</dl>'); T('<!-- c --><a href="?a=1&b=2">x</a>'); T('<svg viewBox="0 0 1 1"><path d="M0 0"/><circle r=1 /></svg>x');
+T('<script>1<2</'+'script><style>a>b{}</style>'); T('<textarea>\n<b>x</textarea>'); T('<div class="a" class="b" DATA-X=1>t</div>'); T('</p>x'); T('<p>x</div>y'); T('<h1>a<h2>b'); T('<template><td>x</td></template>'); T('<a>1<a>2'); T('<button>a<button>b'); T('<pre>\nq</pre>'); T('<foo-bar x>1</foo-bar>'); T('x<br>y</br>z'); T('<td>x</td>'); T('<iframe src=x><b></iframe>q');
+const t = document.createElement('template'); t.innerHTML = '<tr><td>1</td></tr>'; L(t.content.childNodes.length, t.content.firstChild.nodeName, t.innerHTML);
+const p = new DOMParser().parseFromString('<title>q</title><p>hi', 'text/html'); L(p.title, p.body.innerHTML, p.documentElement.outerHTML);
+o.innerHTML = '<p>1</p>'; o.innerHTML += '<p>2</p>'; L(o.innerHTML, o.textContent, o.innerText); o.replaceChildren('a', document.createElement('hr')); L(o.innerHTML); o.innerHTML = ''; L(o.childNodes.length, o.firstChild);
+for (const [q, n] of [['div > p', 1], ['p:first-child', 1], ['p:last-child:not(.x)', 1], ['[data-a]', 1], ['[data-a="1"]', 1], ['[data-a^=x]', 0], ['p + p', 0], ['p ~ span', 0], [':is(p, span)', 0], ['p:nth-child(odd)', 0], ['p:nth-of-type(2n+1)', 0], ['.x.y', 0], ['#k', 0], ['div p, div span', 0], ['p:has(b)', 0], [':scope > p', 0], ['p:empty', 0], ['*', 0], ['input:checked', 0], ['input:disabled', 0], ['a:not([href])', 0], ['P', 0], ['[lang|=en]', 0], ['[title~=two]', 0], ['[title*=wo]', 0], ['[TITLE$=ee i]', 0], ['p:nth-last-child(2)', 0], ['p:only-child', 0], ['div:where(.z) p', 0]]) {
+  o.innerHTML = '<p data-a=1>1</p><p class="x y">2 <b>b</b></p><span id=k title="one two three" lang=en-US>s</span><p data-a=x></p><input type=checkbox checked><input disabled><a>q</a><div class=z><p>only</p></div>';
+  L(q, o.querySelectorAll(q).length, [...o.querySelectorAll(q)].map(e => e.textContent).join('|')); }
+</script>
+</body></html>

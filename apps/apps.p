@@ -11,7 +11,7 @@ fn app_size a:i64 -> i64
     ret (1180 << 16) | 700
   end
   if a == A_SET
-    ret (1160 << 16) | 700
+    ret (1160 << 16) | 780
   end
   if a == A_EDIT
     ret (840 << 16) | 600

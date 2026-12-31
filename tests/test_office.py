@@ -37,13 +37,14 @@ def ink(pic, x, y, w, h):
 
 # ---------------------------------------------------------------- Fonts (window 2, cells in pkg/fontbook/fonts.p)
 W = 2 * 128
-s = Sc().app('fonts').t(30).check(6, 2, 1).check(11, W + 10, 14).shot()
+# six pictures: the drawer fades over the first four drawn after it closes
+s = Sc().app('fonts').t(30).check(6, 2, 1).check(11, W + 10, 14).shot(6)
 s.key(203, 0, 2).key(203, 0, 2).check(11, W + 0, 2).key(201, 0, 2).check(11, W + 1, 1).shot()
 s.click(600, 341).typ('Wwww').t(2).check(11, W + 6, 4).shot()
 s.click(977, 341).check(11, W + 7, 3).click(873, 341).click(873, 341).check(11, W + 7, 1)
 p = sim('Fonts opens with the 14 faces NeOS brings, arrows choose family and style, the field takes words', s)
-if len(p) == 3:
-    a, b, c = p
+if len(p) == 8:
+    a, b, c = p[5:]
     # the family's name in 40 pixel letters at the top of the right side; the sample below the field
     check(ink(a, 450, 165, 560, 50) > 1000, 'the family is written large in its own typeface (%d dark pixels)' % ink(a, 450, 165, 560, 50))
     check(ink(b, 450, 380, 570, 250) > ink(a, 450, 380, 570, 250) * 0.5 and abs(a - b)[380:630, 450:1020].sum() > 200000, 'another family in bold draws different letters')

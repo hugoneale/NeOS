@@ -1,0 +1,2 @@
+function a(x, y) { return x + y } const b = (p, q) => p * q, c = async z => { await z }, d = async function n(k) {}, o = { m(a, b) { return 1 }, get g() { return 2 }, f: function (r) { } }; class K { constructor(é, w) { this.e = é } m() { } } class E { } class X extends K { }
+for (const f of [a, b, c, d, o.f, K]) console.log(f.toString()); console.log(String(o.m), new Function('a', 'b', 'return a').toString().length > 10, /^class/.test(E), /native/.test(Math.max), /native/.test(Map), `${b}`);

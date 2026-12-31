@@ -1,0 +1,54 @@
+a,b,c <li>a</li><li>b</li><li>c</li>
+http://www.w3.org/2000/svg rect true true g true 10
+true
+ULLILILI
+llo big wo false p1
+llo big wo 1 false
+3 llo big wo
+Herld
+0 3
+<i>x</i>
+https://t.test/none.png z 3
+true object true string true true true true
+aGVsbG8= hello %C3%A9%26 2 € 36 5
+1,2 false
+1, 2 x-a,1, 2
+old old
+false visible true UTF-8 text/html html true t.test
+w SCRIPT
+x true
+[object Window] [object CSSStyleDeclaration] [object Null]
+true a\.b function
+1 .zz red
+rgb(0, 0, 0) 2
+function
+5 undefined function false true
+true
+3 1
+1970-01-01T00:00:00.000Z 12,345.678 1,234.5
+rs 1 201 true
+port 7
+idle false number
+blob abcd 4
+fr data:text/plain;base64,YWJjZA==
+https://t.test/page.html#zz
+true true true 0 true object true
+=
+<!DOCTYPE html><html><head><title>Misc</title><style>html{color:#000}</style><style>.zz{color:red}</style></head><body><ul id="u"><li>a</li><li>b</li><li>c</li></ul><svg id="sv" width="20" height="20"><rect id="rc" width="5" height="5"></rect></svg><canvas id="cv" width="10" height="10"></canvas><img id="im" src="/none.png" alt="z"><p id="p1">Herld</p>
+<script>
+const L = console.log; [...u.children].sort((a, b) => a.textContent < b.textContent ? -1 : 1).forEach(e => u.append(e)); L(u.innerText.replace(/\n/g, ','), u.innerHTML);
+L(sv.namespaceURI, rc.tagName, rc.parentNode === sv, rc instanceof SVGElement, document.createElementNS('http://www.w3.org/2000/svg', 'g').tagName, cv.getContext('2d') !== undefined, cv.width);
+const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, k = 0; while (n = tw.nextNode()) k++; L(k > 5); const it = document.createNodeIterator(u, 1); let s = ''; while (n = it.nextNode()) s += n.nodeName; L(s);
+const r = document.createRange(); r.setStart(p1.firstChild, 2); r.setEnd(p1.lastChild, 3); L(r.toString(), r.collapsed, r.commonAncestorContainer.id); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); L(sel.toString(), sel.rangeCount, sel.isCollapsed); const cf = r.cloneContents(); L(cf.childNodes.length, cf.textContent); r.deleteContents(); L(p1.innerHTML);
+r.selectNodeContents(u); L(r.startOffset, r.endOffset); const f = r.createContextualFragment('<i>x</i>'); L(f.firstChild.outerHTML);
+ L(im.src, im.alt, new Image(3, 4).width); L(performance.now() >= 0, typeof performance.timing, navigator.language.length > 1, typeof navigator.userAgent, navigator.onLine, navigator.cookieEnabled, screen.width > 0, devicePixelRatio > 0);
+L(btoa('hello'), atob('aGVsbG8='), encodeURIComponent('é&'), new TextEncoder().encode('é').length, new TextDecoder().decode(new Uint8Array([226, 130, 172])), crypto.randomUUID().length, structuredClone({ a: [1, new Date(5)] }).a[1].getTime());
+const b = new Blob(['ab', 'cd'], { type: 'text/plain' }); setTimeout(() => b.text().then(t => L('blob', t, b.size)), 9); const fr = new FileReader(); fr.onload = () => L('fr', fr.result); setTimeout(() => fr.readAsDataURL(b), 20); const fd = new FormData(); fd.append('a', '1'); fd.append('a', '2'); L(fd.getAll('a').join(), fd.has('b'));
+const h = new Headers({ 'X-A': '1' }); h.append('x-a', '2'); L(h.get('X-a'), [...h].join()); const rs = new Response('{"a":1}', { status: 201 }); rs.json().then(j => L('rs', j.a, rs.status, rs.bodyUsed)); const ch = new MessageChannel(); ch.port1.onmessage = e => L('port', e.data.q); ch.port2.postMessage({ q: 7 });
+const ev = document.createEvent('Event'); ev.initEvent('old', true, true); document.addEventListener('old', e => L('old', e.type)); document.body.dispatchEvent(ev); L(document.hidden, document.visibilityState, document.hasFocus(), document.characterSet, document.contentType, document.doctype.name, document.referrer === '', document.domain);
+document.write('<p id=wr>w</p>'); L(wr.textContent, wr.previousElementSibling.tagName); setTimeout(() => { location.hash = '#zz'; L(location.href);  L(window === self, window === top, parent === window, frames.length, window.name === '', typeof globalThis.document, this === window); }, 50);
+class A extends EventTarget { } const aa = new A(); aa.addEventListener('x', e => L('x', e.target === aa)); aa.dispatchEvent(new Event('x')); L(Object.prototype.toString.call(window), String(document.body.style), Object.prototype.toString.call(null)); L(CSS.supports('display', 'grid'), CSS.escape('a.b'), typeof requestIdleCallback); requestIdleCallback(d => L('idle', d.didTimeout, typeof d.timeRemaining()));
+const ss = document.createElement('style'); ss.textContent = '.zz{color:red}'; document.head.append(ss); L(ss.sheet.cssRules.length, ss.sheet.cssRules[0].selectorText, ss.sheet.cssRules[0].style.color); L(getComputedStyle(p1).color, document.styleSheets.length); p1.animate && L(typeof p1.animate);
+var gv = 5; let gl = 6; function gf() { } L(window.gv, window.gl, typeof window.gf, delete window.gv, 'gv' in window); (function () { L(this === undefined || this === window) })(); L([1, 2, 3].at(-1), Object.groupBy([1, 2], x => x % 2 ? 'o' : 'e').o.length); L(new Date(0).toISOString(), new Intl.NumberFormat('en-US').format(12345.678), (1234.5).toLocaleString('en-US'));
+</script><p id="wr">w</p>
+</body></html>

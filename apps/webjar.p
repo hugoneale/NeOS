@@ -1,6 +1,6 @@
 ; apps/webjar.p: the browser's cookies. A site hands one over with its answer (Set-Cookie) and gets it back with each later
-; request; that is how it knows who has signed in. They are kept in the browser's own memory and nowhere else: closing the
-; browser forgets them all, and no other program and no file ever has them.
+; request; that is how it knows who has signed in. They are kept in the browser's own memory; the ones a site gave an end in time are also
+; put away on the sealed drive by the desktop, where no other program gets them (apps/webkeep.p). Closing the browser forgets the rest.
 ; Which requests carry one is decided here and is the part that matters:
 ;  - it goes to the host that set it, or, when that host named its whole site (Domain), to every host of that site. A Domain
 ;    that is not the host's own, or is no single site (co.uk), is refused.
@@ -8,16 +8,17 @@
 ;    or leaves one (br_ask in apps/web.p). Only pages leave cookies, not what they are made of.
 ;  - a form or a link on another site: SameSite as the site asked for it, and Lax where it asked for nothing.
 ; CJ: CJ_N places of CJ_W bytes. Words: 0 bytes of name=value (0: free), 1 bytes of the name, 2 of the host, 3 of the path,
-; 4 flags (1 this host only, 2 SameSite=None, 4 Strict), 5 when it was last set, 6 the jar it is in: 0, or 1 for the private tabs. The host at 56, the path at 304, name=value at 512
-const CJ_N 80
+; 4 flags (1 this host only, 2 SameSite=None, 4 Strict, 8 no script may see it; from bit 8 on
+; when it ends, as ck_date counts, 0 when it ends with the browser), 5 when it was last set, 6 the jar it is in: 0, or 1 for the private tabs. The host at 56, the path at 304, name=value at 512
+const CJ_N 240
 const CJ_W 4608
 const CJ_HOST 56
 const CJ_PATH 304
 const CJ_TEXT 512
 const CJ_TMAX 4096
-static CJ 368640
-; words: 0 counts the cookies set, 1 the jar that is in use (ck_jar)
-static CJT 16
+static CJ 1105920
+; words: 0 counts the cookies set, 1 the jar that is in use (ck_jar), 2 the date of the last answer that gave one (ck_date)
+static CJT 24
 static CKM 96
 ; 1 January 2026 as ck_date counts: an end before it is past even when the answer gives no date
 const CK_LONGAGO 77801700000
@@ -291,8 +292,34 @@ fn ck_month t:i64 -> i64
   ret 0
 endfn
 
+; the date that is as many seconds after date d as the digits from v to y say, 400 days at most (what other browsers allow); a far one when the
+; date is not known yet. Counted in months of 31 days, as ck_date does: it may come a few days early in a year
+fn ck_after d:i64 v:i64 y:i64 -> i64
+  n = 0
+  while v < y
+    c = sb(v) - 48
+    if c u> 9
+      break
+    end
+    n = wmin(n * 10 + c, 34560000)
+    v += 1
+  end
+  if d == 0
+    ret 0xffffffffffff
+  end
+  s = d % 100000 + n
+  k = d / 100000
+  a = k % 32 + s / 86400
+  m = k / 32
+  while a > 31
+    a -= 31
+    m += 1
+  end
+  ret (m * 32 + a) * 100000 + s % 86400
+endfn
+
 ; one Set-Cookie line of the answer in WSRC, its value from v0 to ve, for the address u it was asked for; now: the answer's own
-; date (ck_date), 0 when it gave none. Returns 1 when a cookie was kept or taken away
+; date (ck_date), 0 when it gave none, -1 when a script of the page sets it (document.cookie). Returns 1 when a cookie was kept or taken away
 fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   he = ck_hend(u)
   hs = 8
@@ -350,6 +377,11 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   flags = 1
   gone = 0
   aged = 0
+  ends = 0
+  t = static CJT
+  if now > 0
+    t.u64[2] = now
+  end
   dom = 0
   while z < ve
     b = z + 1
@@ -388,7 +420,7 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         if r == 0
           ret 0
         end
-        flags = flags & 6
+        flags = flags & 14
         if r == 1
           flags = flags | 1
         else
@@ -415,13 +447,15 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         if c == 48
           gone = 1
         end
+        ends = ck_after(t.u64[2], v, y)
       end
     end
     if h == HH_EXPIRES
       if aged == 0
         d = ck_date(v, y)
         if d != 0
-          if now != 0
+          ends = d
+          if now > 0
             if d <= now
               gone = 1
             end
@@ -433,9 +467,15 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         end
       end
     end
+    if h == HH_HTTPONLY
+      flags = flags | 8
+      if now < 0
+        ret 0
+      end
+    end
     if h == HH_SAMESITE
       c = w_lower(sb(v))
-      flags = flags & 1
+      flags = flags & 9
       if c == 110
         flags = flags | 2
       end
@@ -487,12 +527,19 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         same = ck_is(i, a, hs, p0, u)
       end
       if same != 0
+        if now < 0
+          if cj(i, 4) & 8 != 0
+            ; the site keeps this one from its pages' scripts
+            ret 0
+          end
+        end
         cj_set(i, 0, 0)
         at = i
       end
     end
   end
   if gone != 0
+    t.u64[0] = t.u64[0] + 1
     ret 1
   end
   if at < 0
@@ -520,7 +567,7 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   cj_set(at, 1, nend - a)
   cj_set(at, 2, hn)
   cj_set(at, 3, pn)
-  cj_set(at, 4, flags)
+  cj_set(at, 4, flags | (ends << 8))
   cj_set(at, 5, t.u64[0])
   cj_set(at, 0, n)
   ret 1
@@ -649,7 +696,7 @@ fn ck_is i:i64 a:i64 hs:i64 p0:i64 u:buf -> i64
 endfn
 
 ; 1 when the cookie in place i belongs to a request for u. from: 0 the person or the site itself asks, 1 a link or a form's
-; question on another site, 2 a form on another site that sends its fields
+; question on another site, 2 a form on another site that sends its fields; 8 a script that reads document.cookie
 fn ck_goes i:i64 u:buf from:i64 -> i64
   if cj(i, 0) == 0
     ret 0
@@ -659,6 +706,16 @@ fn ck_goes i:i64 u:buf from:i64 -> i64
     ret 0
   end
   f = cj(i, 4)
+  if f >> 8 != 0
+    if t.u64[2] > f >> 8
+      ret 0
+    end
+  end
+  if from == 8
+    if f & 8 != 0
+      ret 0
+    end
+  end
   if from == 1
     if f & 4 != 0
       ret 0

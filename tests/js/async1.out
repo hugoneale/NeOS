@@ -1,0 +1,48 @@
+start
+a1
+o1
+end
+then 1
+micro
+a2
+TypeError tt
+err 5
+thenable
+thenable
+once 1
+ff
+8
+s
+inner 1
+o2
+p1
+wr 1
+2
+[{"status":"fulfilled","value":1},{"status":"rejected","reason":"no"}]
+AggregateError 1
+after
+tv 42
+aw 42
+8
+outer 2
+o3
+p2
+fin
+p3
+c x
+timeout
+fast
+ag 0
+{"value":0,"done":false}
+{"value":7,"done":true}
+any
+ag 1
+ag 2
+p
+q
+1,2,3
+2,4,6
+slept
+caught rej
+af
+done

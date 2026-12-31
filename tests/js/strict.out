@@ -1,0 +1,25 @@
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+ReferenceError
+Cannot assign to read only property '0' of object '[object Array]'
+Cannot add property 5, object is not extensible
+Cannot assign to read only property 'q' of object '#<Object>'
+Cannot add property z, object is not extensible
+Cannot delete property 'q' of #<Object>
+Cannot set property a of #<Object> which has only a getter
+undefinedName is not defined
+Cannot set property v of #<Object> which has only a getter
+Cannot assign to read only property 'x' of object '#<Object>'
+false
+false
+Cannot assign to read only property 'q' of object '#<Object>'
+Cannot assign to read only property 'PI' of object '#<Object>'
+Cannot assign to read only property 'undefined' of object '#<Object>'
+Cannot assign to read only property 'NaN' of object '#<Object>'
+1

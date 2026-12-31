@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The bridge to an online AI service as a person uses it (roadmap 5.7): the service, key and model in Settings (Network), and
+"""The bridge to an online AI service as a person uses it (roadmap 5.7): the service, key and model in Settings (VEGA and agents, Online AI), and
 the message that waits in the Task Manager's Circuits tab, clicked and typed in the simulator with the real agents
 (tools/build_sim_agents.sh). Nothing can be sent here: there is no network thread. Pictures: build/bridge-ui-*.png.
 Run: python3 tests/test_bridge_ui.py"""
@@ -33,14 +33,16 @@ def there(name, s, win, ident, want):
     global fails
     ok = (at(s, win, ident) is not None) == want
     print(('PASS ' if ok else 'FAIL ') + name, flush=True); fails += not ok
-SERVICE, KEY, REMOVE, MODEL = 62, 63, 64, 65
+OFF, CLAUDE, OPENAI, GEMINI, KEY, REMOVE, MODEL = range(101, 108)
+PAGE = next(int(l.split()[2]) for l in open('build/setmap.p') if l.startswith('const SP_ONLINE '))
+SS_BK = 2 * 128 + 17                      # how much of a key is typed (apps/settings.p)
 ALLOW, DENY, MORE = 14, 15, 16
 
 # ---- Settings
-net = Sc().app('sett').t(10).click(276, 270).t(6)
+net = Sc().app('sett').t(10); net.c += [f'o {PAGE}'] + ['T', 'R'] * 4
 run('Settings: the online AI service is off', Sc_of(net.c).check(34, 0, 0))
 there('and while it is off no field for a key is shown', net, 2, KEY, False)
-one = press(net, 2, SERVICE)
+one = press(net, 2, CLAUDE)
 run('a press chooses Claude, without a key', Sc_of(one.c).check(34, 0, 1).check(34, 2, 0))
 there('with no key there is nothing to remove', one, 2, REMOVE, False)
 pic('nokey', Sc_of(one.c))
@@ -48,14 +50,14 @@ key = press(one, 2, KEY).typ('test-key-1234', 1)
 run('a key that is being typed is not taken yet', Sc_of(key.c).check(34, 2, 0))
 pic('typing', Sc_of(key.c))
 key.key(13, 0, 4)
-run('Enter hands it over', Sc_of(key.c).check(34, 2, 13).check(11, 2 * 128 + 8, 0))
+run('Enter hands it over', Sc_of(key.c).check(34, 2, 13).check(11, SS_BK, 0))
 pic('on', Sc_of(key.c))
 run('Remove takes it away again', press(key, 2, REMOVE).check(34, 2, 0))
 run('a key with a space is not taken', press(one, 2, KEY).typ('two words', 1).key(13, 0, 4).check(34, 2, 0))
-run('leaving out Enter and turning to another service drops what was typed', press(press(press(one, 2, KEY).typ('half', 1), 2, SERVICE), 2, KEY).key(13, 0, 4).check(34, 0, 2).check(34, 2, 0))
+run('leaving out Enter and turning to another service drops what was typed', press(press(press(one, 2, KEY).typ('half', 1), 2, OPENAI), 2, KEY).key(13, 0, 4).check(34, 0, 2).check(34, 2, 0))
 run('a model\'s name is typed over NeOS\'s own; an empty one brings it back', press(press(one, 2, MODEL).typ('claude-haiku-5-5', 1).key(13, 0, 4).check(34, 3, 16), 2, MODEL).key(13, 0, 4).check(34, 3, 15))
-gem = press(press(one, 2, SERVICE), 2, SERVICE)
-run('OpenAI and Google Gemini follow, then Off', press(Sc_of(gem.c).check(34, 0, 3), 2, SERVICE).check(34, 0, 0))
+gem = press(one, 2, GEMINI)
+run('Google Gemini, then Off', press(Sc_of(gem.c).check(34, 0, 3), 2, OFF).check(34, 0, 0))
 
 # ---- the message that waits
 def task(s): return s.app('task').t(10).key(9).key(9).key(9).t(4)

@@ -121,6 +121,7 @@ fn wd_boxat n:i64 x:i64 y:i64 w:i64 h:i64
   if h <= 0
     ret
   end
+  wd_shadow(n, x, y, w, h)
   bg = st(n, S_BG)
   if pw_back(n, x, y, w, h) != 0
     bg = -1
@@ -128,29 +129,47 @@ fn wd_boxat n:i64 x:i64 y:i64 w:i64 h:i64
   if bg >= 0
     crect(x, y, w, h, pk(wd_rad(n, w, h), bg & 0xffffff, (256 - (bg >> 24)) * (1000 - st(n, S_CLEARLY)) / 1000))
   end
-  col = st(n, S_BCOL)
-  if col < 0
-    col = st(n, S_COLOR)
+  if wd_alike(n) != 0
+    col = wd_side(n, 0)
+    if col < 0
+      ret
+    end
+    if wd_edge(n, x, y, (w << 32) | h, bg, col) != 0
+      ret
+    end
   end
-  p = pk(0, col, 256 * (1000 - st(n, S_CLEARLY)) / 1000)
+  wd_sides(n, x, y, w, h)
+endfn
+
+; the edge of box n when it is the same on all sides and its corners are round, or when it is a field's own: 1 when it was drawn
+fn wd_edge n:i64 x:i64 y:i64 wh:i64 bg:i64 col:i64 -> i64
   t = st(n, S_BT)
-  if t > 0
-    crect(x, y, w, wmin(t, h), p)
+  if t <= 0
+    ret 0
   end
-  t = st(n, S_BB)
-  if t > 0
-    t = wmin(t, h)
-    crect(x, y + h - t, w, t, p)
+  if (t ^ st(n, S_BB)) | (t ^ st(n, S_BL)) | (t ^ st(n, S_BR)) != 0
+    ret 0
   end
-  t = st(n, S_BL)
-  if t > 0
-    crect(x, y, wmin(t, w), h, p)
+  w = wh >> 32
+  h = wh & 0xffffffff
+  r = wd_rad(n, w, h)
+  ; apps/web.css gives fields this colour: their edge is thin and a little round
+  if st(n, S_BCOL) == 0x8a8f99
+    t = 1
+    r = wmax(r, 3)
   end
-  t = st(n, S_BR)
-  if t > 0
-    t = wmin(t, w)
-    crect(x + w - t, y, t, h, p)
+  if r == 0
+    ret 0
   end
+  if bg < 0
+    if pw_plain(n) == 0
+      ret 0
+    end
+  end
+  under = pw_behind(n, 1)
+  crect(x, y, w, h, pk(r, col, 256))
+  crect(x + t, y + t, wmax(w - t * 2, 0), wmax(h - t * 2, 0), pk(wmax(r - t, 0), under, 256))
+  ret 1
 endfn
 
 ; how many of the m bytes at off fit into w pixels in font f
@@ -167,72 +186,41 @@ fn wd_fit f:i64 off:i64 m:i64 w:i64 -> i64
   ret m
 endfn
 
-; field n at (x, y), wh its width and height: when it was typed in or is being typed in, what was typed (the end of it
-; when it is longer than the field), with a caret and a blue edge while it has the keys. 1 when it drew the text
-fn wd_typed n:i64 x:i64 y:i64 wh:i64 -> i64
-  w = wh >> 16
-  h = wh & 0xffff
-  r = wv_find(n)
-  focus = 0
-  if wg(G_FOCUSN) == n
-    focus = 1
-    wd_outline(x, y, wh, 2, 0x0b57d0)
-  end
-  if r < 0
-    if focus == 0
-      ret 0
+; in the empty space around a tick box: the words it stands among, a <label> say. 0 when (x, y) is not there
+fn wd_beside k:i64 x:i64 y:i64 -> i64
+  a = ly(k, 1) & 0xffffffff
+  e = ly(k, 1) >> 32
+  while e > a
+    e -= 1
+    if fr(e, FR_KIND) != FK_BOX
+      cont
     end
-  end
-  f = F_SMALL
-  m = 0
-  if r >= 0
-    m = wv_len(r)
-  end
-  v = static WFV
-  base = r * 128 + 16
-  a = m
-  u = 0
-  w4 = (w - 16) * 4
-  secret = 0
-  if na_word(n, HA_TYPE) == KW_PASSWORD
-    secret = 1
-  end
-  while a > 0
-    c = v[base + a - 1]
-    if secret != 0
-      c = 128
+    fy = fr(e, FR_Y)
+    if y < fy - 8
+      cont
     end
-    u += wf_adv(f, c)
-    if u > w4
-      u -= wf_adv(f, c)
-      break
+    if y > fy + fr(e, FR_H) + 8
+      cont
     end
-    a -= 1
-  end
-  ty = y + (h - wf_lh(f)) / 2
-  if m > a
-    if secret != 0
-      d = static WFD
-      k = m - a
-      for i 0 k
-        d[i] = 128
+    n = fr(e, FR_NODE)
+    if wv_tickable(n) == 0
+      cont
+    end
+    p = nd(n, N_PAR)
+    if nd(p, N_FL) & NF_BOX != 0
+      cont
+    end
+    fx = fr(e, FR_X)
+    if x >= fx - wmax(wl_res(st(n, S_ML), 0), 0)
+      if x < fx + fr(e, FR_W) + wmax(wl_res(st(n, S_MR), 0), 0)
+        if wd_seen(p, n, x, y) != 0
+          ret p
+        end
       end
-      s = slice d 0 k
-      dt(f, x + 6, ty, s, 0x101418)
-    else
-      at = base + a
-      k = m - a
-      s = slice v at k
-      dt(f, x + 6, ty, s, 0x101418)
     end
   end
-  if focus != 0
-    rrect(x + 6 + (u >> 2) + 1, y + 5, 1, h - 10, pk(0, 0x101418, 256))
-  end
-  ret 1
+  ret 0
 endfn
-
-static WFD 128
 
 ; the element on top at (x, y) of the page, 0 when there is none. A box that stays put while the page moves has its place in the window
 fn wd_hit x:i64 y:i64 -> i64
@@ -245,7 +233,9 @@ fn wd_hit x:i64 y:i64 -> i64
     i -= 1
     yy = y
     last = ly(k, 3)
-    if last >> 32 != 0
+    if last >> 32 == 0
+      yy = y - wd_dy(k, lb(L_SY))
+    else
       yy = y - lb(L_SY)
     end
     last = last & 0xffffffff
@@ -267,8 +257,10 @@ fn wd_hit x:i64 y:i64 -> i64
                   if nd(n, N_KIND) == NK_TEXT
                     n = nd(n, N_PAR)
                   end
-                  if wd_seen(n, fr(e, FR_NODE), x, yy) != 0
-                    ret n
+                  if nd(n, N_FL) >> 8 == k
+                    if wd_seen(n, fr(e, FR_NODE), x, yy) != 0
+                      ret n
+                    end
                   end
                 end
               end
@@ -276,6 +268,10 @@ fn wd_hit x:i64 y:i64 -> i64
           end
         end
       end
+    end
+    n = wd_beside(k, x, yy)
+    if n != 0
+      ret n
     end
     n = last
     low = wmax(ly(k, 0), 2)
@@ -332,21 +328,10 @@ endfn
 
 ; the field or button of a form at (x, y) on the page, 0 when there is none there
 fn wd_field_at x:i64 y:i64 -> i64
-  a = wd_hit(x, y)
-  while a > 1
-    t = nd(a, N_TAG)
-    if t == TG_INPUT
-      ret a
-    end
-    if t == TG_BUTTON
-      ret a
-    end
-    a = nd(a, N_PAR)
-  end
-  ret 0
+  ret wv_aim(wd_hit(x, y))
 endfn
 
-; a picture that is not loaded, a form field or a button: piece k at (x, y)
+; a picture, a drawing or a form field: piece k at (x, y)
 fn wd_piece k:i64 x:i64 y:i64
   n = fr(k, FR_NODE)
   w = fr(k, FR_W)
@@ -378,88 +363,26 @@ fn wd_piece k:i64 x:i64 y:i64
     pw_drawing(n, x, y, w, h)
     ret
   end
-  off = fr(k, FR_OFF)
-  m = fr(k, FR_LEN)
-  f = F_SMALL
-  ink = 0x5f6368
-  tx = x + 6
-  wh = (w << 16) | h
-  field = 0
-  if tag == TG_INPUT
-    field = 1
-  end
-  if tag == TG_SELECT
-    field = 1
-  end
-  if tag == TG_TEXTAREA
-    field = 1
-  end
-  if field != 0
-    ty = na_word(n, HA_TYPE)
-    press = 0
-    if ty == KW_SUBMIT
-      press = 1
-    end
-    if ty == KW_RESET
-      press = 1
-    end
-    if ty == TG_BUTTON
-      press = 1
-    end
-    if press != 0
-      rrect(x, y, w, h, pk(5, 0xe9e9ed, 256))
-      ink = 0x101418
-      tw = wf_w4(f, off, m) >> 2
-      if tw < w
-        tx = x + (w - tw) / 2
-      end
-    else
-      rrect(x, y, w, h, pk(0, 0xffffff, 256))
-      if na_find(n, HA_VALUE) >= 0
-        ink = 0x101418
-      end
-    end
-    wd_outline(x, y, wh, 1, 0x8a8f98)
-    if wv_tickable(n) != 0
-      if wv_ticked(n) != 0
-        rrect(x + 3, y + 3, w - 6, h - 6, pk(2, 0x0b57d0, 256))
-      end
-      ret
-    end
-    if press == 0
-      if ty == KW_PASSWORD
-        if na_find(n, HA_VALUE) >= 0
-          ; one the page filled in itself is shown as dots too
-          r = wv_row(n)
-        end
-      end
-      if wv_typed(n) != 0
-        if wd_typed(n, x, y, wh) != 0
-          ret
-        end
-      end
-    end
-  else
-    rrect(x, y, w, h, pk(0, 0xeef0f3, 256))
-    wd_outline(x, y, wh, 1, 0xd3d7de)
-  end
-  if m == 0
+  if tag == TG_VIDEO
+    wd_media(n, x, y, (w << 16) | h)
     ret
   end
+  if tag == TG_AUDIO
+    wd_media(n, x, y, (w << 16) | h)
+    ret
+  end
+  if wv_field(n) != 0
+    wd_field(n, x, y, (w << 16) | h)
+    ret
+  end
+  rrect(x, y, w, h, pk(0, 0xeef0f3, 256))
+  wd_outline(x, y, (w << 16) | h, 1, 0xd3d7de)
   if h < 18
     ret
   end
-  m = wd_fit(f, off, m, w - 12)
-  if m == 0
-    ret
-  end
-  tb = static WTX
-  s = slice tb off m
-  ty2 = y + 4
-  if tag != TG_TEXTAREA
-    ty2 = y + (h - wf_lh(f)) / 2
-  end
-  dt(f, tx, ty2, s, ink)
+  wg_set(G_BOFF, fr(k, FR_OFF))
+  wg_set(G_BLEN, fr(k, FR_LEN))
+  wd_label(F_SMALL, x + 6, y + (h - wf_lh(F_SMALL)) / 2, w - 12, 0x5f6368, 0)
 endfn
 
 ; ---------------------------------------------------------------- words looked for in the page
@@ -602,6 +525,7 @@ fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
   wg_set(G_CLIP1, oy + vh)
   lb_set(L_SY, sy)
   lb_set(L_CUT, 0)
+  wg_set(G_FLB, 0)
   rrect(ox, oy, wg(G_VW), vh, pk(0, wd_canvas(), 256))
   o = static WLYO
   ln = lb(L_LYN)
@@ -610,10 +534,11 @@ fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
     if ly(q, 3) >> 32 != 0
       wd_layer(q, ox, oy, 0, vh)
     else
-      wd_layer(q, ox, oy, sy, vh)
+      wd_layer(q, ox, oy, sy - wd_dy(q, sy), vh)
     end
   end
   lb_set(L_CUT, 0)
+  wd_pop(oy, oy + vh)
   wg_set(G_CLIP0, oy)
   wg_set(G_CLIP1, oy + vh)
 endfn
@@ -661,6 +586,10 @@ fn wd_layer q:i64 ox:i64 oy:i64 sy:i64 vh:i64
         if kind == FK_SET
           show = 0
         end
+        ; a box that stays in sight is a layer of its own
+        if nd(sn, N_FL) >> 8 != q
+          show = 0
+        end
         if kind == 0
           show = 0
         end
@@ -683,6 +612,7 @@ fn wd_layer q:i64 ox:i64 oy:i64 sy:i64 vh:i64
             end
             off = fr(k, FR_OFF)
             m = wmin(fr(k, FR_LEN), 2000)
+            dts = 0
             if lb(L_CUT) != 0
               ; a line cut off at the top or the bottom is left out, one cut at the side ends there
               mid = yy + h / 2
@@ -696,7 +626,15 @@ fn wd_layer q:i64 ox:i64 oy:i64 sy:i64 vh:i64
                 m = 0
               end
               if x + w > lb(L_CX1)
-                m = wmin(m, wd_fit(f, off, m, wmax(lb(L_CX1) - x, 0)))
+                if kind == FK_TEXT
+                  if wd_dots(sn) != 0
+                    if x < lb(L_CX1)
+                      ; cut off by its box: dots stand for the rest
+                      dts = 1
+                    end
+                  end
+                end
+                m = wmin(m, wd_fit(f, off, m, wmax(lb(L_CX1) - x - dts * ((wf_adv(f, 133) + 3) >> 2), 0)))
                 w = wmin(w, wmax(lb(L_CX1) - x, 0))
               end
             end
@@ -708,6 +646,12 @@ fn wd_layer q:i64 ox:i64 oy:i64 sy:i64 vh:i64
             if m > 0
               s = slice tb off m
               dt(f, x, yy, s, col)
+            end
+            if dts != 0
+              du = static WFD
+              du[0] = 133
+              s = slice du 0 1
+              dt(f, x + ((wf_w4(f, off, m) + 3) >> 2), yy, s, col)
             end
             fl = st(sn, S_FL)
             if m == 0
@@ -775,6 +719,10 @@ fn wd_find h:i64 -> i64
   fn0 = wg(G_FRN)
   for k 0 fn0
     a = fr(k, FR_NODE)
+    if a >= wg(G_NN0)
+      ; what ::before made is in no page's list
+      a = 0
+    end
     if a >= hit
       ret fr(k, FR_Y)
     end

@@ -1,0 +1,15 @@
+const t = (n, f) => { try { console.log(n, f()); } catch (e) { console.log(n, e.name); } };
+t('sort', () => { const f = () => [2, 1].sort(f); return f(); });
+t('sort throws', () => [3, 2, 1].sort(() => { throw new TypeError('x'); }));
+t('self', () => { const f = () => f() + 1; return f(); });
+t('text', () => { const o = { toString: () => `${o}` }; return `${o}`; });
+t('getter', () => { const o = { get a() { return this.a; } }; return o.a; });
+t('proxy get', () => { const p = new Proxy({}, { get: (t, k, r) => r[k] }); return p.x; });
+t('json', () => { const a = []; a[0] = a; return JSON.stringify(a); });
+t('brackets', () => eval('['.repeat(400) + ']'.repeat(400)).length);
+t('else if', () => { const a = 0; return new Function('a', 'if (a == -1) return 0;' + Array.from({ length: 900 }, (_, i) => `else if (a == ${i}) return ${i} * 2;`).join(''))(899); });
+t('chain', () => { const o = { a() { return this; } }; return new Function('o', 'return o' + '.a()'.repeat(300))(o) === o; });
+t('sum', () => new Function('return 0' + ' + 1'.repeat(5000))());
+t('recursion', () => { const f = n => n ? 1 + f(n - 1) : 0; return f(7000); });
+t('map recursion', () => { const f = n => n ? [n].map(x => f(x - 1))[0] : 'end'; return f(700); });
+t('still', () => [3, 1, 2].sort((a, b) => a - b).join());

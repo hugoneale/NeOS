@@ -16,10 +16,11 @@ BARS = {'app name': (76, 18, 113, 40), 'Hive': (1403, 23, 1438, 45), 'search hin
 SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
+    'settings': (app('sett'), {'section': (426, 450, 541, 470), 'label': (441, 494, 540, 513), 'description': (441, 626, 610, 645), 'say it': (481, 794, 750, 813), 'button': (1052, 795, 1130, 813)}),
+    'settings: look': (STATES['settings 4'], {'theme name': (435, 381, 519, 400), 'label': (491, 443, 628, 460), 'description': (491, 464, 700, 482), 'end': (1160, 454, 1235, 470)}),
+    'settings: waits': (STATES['settings: sound'], {'what it waits for': (460, 375, 729, 391)}),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1230, 529, 1274, 549),
                              'column head': (426, 216, 470, 234), 'file name': (426, 302, 512, 322), 'kind': (1073, 407, 1120, 424), 'drive': (174, 747, 240, 767)}),
-    'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
-    'settings: look': (then(app('sett'), 276, 220), {'theme name': (436, 378, 528, 398), 'label': (441, 454, 540, 474), 'description': (441, 530, 690, 548), 'end': (892, 582, 946, 600), 'say it': (481, 722, 750, 742), 'button': (1052, 722, 1130, 742)}),
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'card': (1525, 155, 1586, 175), 'state': (1525, 177, 1650, 193), 'value': (1846, 277, 1874, 294),
                                      'switch': (1588, 367, 1656, 383), 'computer': (1511, 416, 1610, 436), 'numbers': (1511, 438, 1750, 454), 'button': (1642, 486, 1682, 506),
                                      'messages': (1462, 562, 1560, 582), 'message': (1462, 590, 1820, 608)}),
