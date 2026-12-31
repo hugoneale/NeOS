@@ -440,6 +440,19 @@ fn mix_poll -> i64 !hw
   pl = add pl d
   st64 s 5 pl
   st64 s 4 pos
+  ; what the card has played is taken out of the ring. The ring is a third of a second long, and a card that overtakes the mixer
+  ; (a poll that came late) plays what lies there: silence now, and no longer the sound of a third of a second before
+  ra = ld64 s 10
+  rw = phys ra 65536
+  o = shr last 2
+  n = shr pos 2
+  n = sub n o
+  n = and n 16383
+  for i 0 n
+    q = add o i
+    q = and q 16383
+    st32 rw q 0
+  end
   wp = ld64 s 3
   lead = sub wp pl
   if lt lead 0

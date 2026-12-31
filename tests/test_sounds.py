@@ -62,6 +62,8 @@ if len(idx):
     starts = np.r_[idx[0], idx[cut + 1]]; ends = np.r_[idx[cut], idx[-1]]
     reg = [(a, b) for a, b in zip(starts, ends) if b - a > 2205]
 check(len(reg) == len(played), 'as many stretches of sound in the recording as sounds played (%d of %d)' % (len(reg), len(played)))
+if len(reg) != len(played):                                             # what was heard: seconds long, and when it began
+    print('     heard: ' + ' '.join('%.2f@%.1f' % ((b - a) / 44100, a / 44100) for a, b in reg))
 
 def at_lag(got, ref):
     """where ref starts in got (samples), by the mono sums"""

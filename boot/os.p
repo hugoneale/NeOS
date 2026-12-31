@@ -286,6 +286,8 @@ fn os_kernel_init !hw
   call pic_mask 12 1
   call pmm_init
   call vm_init
+  ; the large buffers that are not part of the image (kernel/late.p): all RAM is mapped from here on
+  call late_init
   call fw_init
   call heap_init
   call sched_init
