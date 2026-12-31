@@ -172,7 +172,7 @@ fn ctx_app a:i64
         n += 1
         if n <= 6
           if n > 1
-            ctx_deed(T_APP0 + a | CT_T, app_glyph(a), CK_RAISE, i)
+            ctx_deed(app_tk(a) | CT_T, app_glyph(a), CK_RAISE, i)
           else
             ctx_deed(AT_CX_GOTO, app_glyph(a), CK_RAISE, i)
           end
@@ -206,7 +206,7 @@ fn ctx_control k:i64 -> i64
   end
   a = k - UX_PIN
   if a > 0
-    if a < 60
+    if a < NAPPS
       ctx_app(a)
       ret 1
     end
@@ -745,7 +745,7 @@ fn menu_draw
     if g != 0
       ic(g, x + 16, iy + 7, 18, th_ink())
     end
-    k = w & 0xffff
+    k = w & 0x7ffff
     if w & CT_T != 0
       r = t_body(x + 46, iy + 6, k, th_ink())
     else

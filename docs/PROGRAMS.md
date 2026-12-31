@@ -13,8 +13,12 @@ to hear that time has passed, and its sources. A program is built from the same 
 (`apps/<name>.p` on `apps/sdk.p`), followed by `prog/sdk.p`, which replaces what the desktop does itself (drawing, settings, files,
 other windows) by drawing-list entries and calls to the desktop, then `prog/rt.p` (the loop) and `prog/<name>.p` (`app_init`, `app_key`,
 `app_click`, `app_draw`, and if it wants them `app_tick`, `app_open`, `app_may_close`, `app_leave`, `app_unsaved`). Where two files
-define the same name the last one wins (`tools/prog_pick.py`). `tools/build_progs.sh` compiles it with `target user`; the image carries
-all programs packed and writes them to `/apps` at start-up when a file differs.
+define the same name the last one wins (`tools/prog_pick.py`). `tools/build_progs.sh` compiles it with `target user`; the system file carries
+all programs packed behind its code (`tools/addprogs.py`: code and programs share the room below the image's statics, and the build says how
+much is left) and writes them to `/apps` at start-up when a file differs.
+
+A new app is not listed in `prog/PROGS`: it has a folder in `pkg/`, and its line and its `app_init`, `app_key` and the others are made
+from that ([APPS.md](APPS.md), "Adding an app"). `prog/PROGS` holds the programs of the desktop's own apps.
 
 The strings of `apps/strings.txt` keep their numbers in every program, but a program carries only the text of the groups its sources name (a group
 is what stands before the first `_` or the number at the end), so count from one string to another only within a group.
@@ -39,6 +43,7 @@ The simulator and the installer still build the apps into one program, from the 
 | 19 | `recv(l, ptr, len, wait)` | bytes; -11 when there is none, -22 when the buffer is too short (the message stays) |
 | 20 | `unlink(l)` | 0 |
 | 21 | `desk(op, ptr, len)` | ask the desktop, see below; 64 to 4096 bytes |
+| 22 | `lend(op \| buffer << 8, ptr, len, off)` | large pieces of files, see below |
 | 30 to 36 | a device for a service | see [SERVICES.md](SERVICES.md); -13 for a program that was given none |
 
 Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
@@ -50,6 +55,25 @@ desktop asks the program to show one part of itself, as when VEGA is asked for a
 there (`app_right`) and hands the list over with `d_ctx`. It may name keys, its own controls and Paste, never a deed of the desktop, and the
 menu shows only as the answer to a right button of the user in the window in front (`ctx_take` in `shell/ctx.p`). A program without a list gets the menu of its
 window. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+
+## Large files (system call 22)
+
+A request to the desktop carries 4 KiB. Anything larger goes through a buffer of 128 KiB that the kernel lends (`kernel/lend.p`): seven
+for all programs, three at most for one. The desktop checks the file as always and has the buffer filled by a thread
+(`shell/bigread.p`); the program copies the bytes out itself, without waiting for the desktop. `afs_read` and `afs_write` do this by
+themselves for more than 4032 bytes, and take the old way when no buffer is free. A player reads ahead:
+
+```
+s = ra_ask(file, off, n)     n bytes, at most 131072: a number, or -1 when it cannot be asked for now
+r = ra_got(s)                -11 not there yet, 0 the end of the file, more: so many bytes came, -2 the file has gone, -5 a read error
+r = ra_wait(s)               the same, waiting for it
+n = ra_take(s, at, dst)      bytes of it from its byte `at` on, as many as dst takes
+ra_drop(s)                   done with it, or not wanted any more (the person jumped to another place)
+```
+
+A file that changes while it is read is not reported: `vget(file, V_VER)` tells after `env_load`. A buffer is its holder's alone, other
+programs are answered -9, and it is given back when the program ends. In QEMU without KVM 8 MiB read at about 300 KB a second and
+written at about 150 (one request at a time: about 30).
 
 ## Asking the desktop (system call 21)
 
@@ -89,8 +113,8 @@ nothing else stops.
 | 3 | `d_dirty(i)` | none |
 | 4 | `d_stay()` | none |
 | 5 | `d_gget(i<64)`, only reads | none |
-| 6 | `app_name(i<21, o)`, only reads | none |
-| 7 | `d_vn_part(i<2148, o)` | read files |
+| 6 | `app_name(i<NAPPS, o)`, only reads | none |
+| 7 | `d_vn_part(i<8292, o)` | read files |
 | 8 | `d_vset(n, i, i)` | change files |
 | 9 | `vfs_make(n, s, i)` | change files |
 | 10 | `d_afs_read(n, i, o, i)` | read files |
@@ -106,12 +130,12 @@ nothing else stops.
 | 20 | `vfs_copy(n, n, s)` | change files |
 | 21 | `d_wget(i<16, i<16)`, only reads | system |
 | 22 | `d_wm_close(i<16)` | system |
-| 23 | `wm_find(i<21)`, only reads | open apps |
-| 24 | `wm_open(i<21)` | open apps |
+| 23 | `wm_find(i<NAPPS)`, only reads | open apps |
+| 24 | `wm_open(i<NAPPS)` | open apps |
 | 25 | `wm_raise(i<16)` | open apps |
 | 26 | `wm_restore(i<16)` | open apps |
-| 27 | `app_open_file(i<21, n)` | open apps |
-| 28 | `launch(i<21)` | open apps |
+| 27 | `app_open_file(i<NAPPS, n)` | open apps |
+| 28 | `launch(i<NAPPS)` | open apps |
 | 29 | `d_clip_set(i<16384, s)` | none |
 | 30 | `d_clip_get(i<16384, o)` | none |
 | 31 | `d_as_peek(i<16, i<128)`, only reads | system |
@@ -260,8 +284,24 @@ nothing else stops.
 | 174 | `pcx_bytes()` | the system's commands |
 | 175 | `xf_ask(i<3, n)` | the system's commands |
 | 176 | `xf_result()` | the system's commands |
-| 177 | `leave_ask(i<2)` | open apps |
-| 178 | `d_ctx(s)` | none |
+| 177 | `d_app_part(i<NAPPS, o)` | none |
+| 178 | `stick_get(i<8, i<3)` | read a USB stick |
+| 179 | `stick_ask(i<8, i, i)` | read a USB stick |
+| 180 | `stick_state()` | read a USB stick |
+| 181 | `stick_take(i<131072, o)` | read a USB stick |
+| 182 | `stick_copy(i<8, n, s)` | read a USB stick |
+| 183 | `d_lend_read(i<7, n, i, i)` | read files |
+| 184 | `d_lend_write(i<7, n, i, i)` | change files |
+| 185 | `d_fop_pick(i<8192, s)` | change files |
+| 186 | `d_fop_batch(i<8, i<2049, n)` | change files |
+| 187 | `files_push(i<3, n, n)` | change files |
+| 188 | `files_can_undo()`, only reads | read files |
+| 189 | `d_fl_undo()` | change files |
+| 190 | `fop_note()`, only reads | read files |
+| 191 | `d_fop_zip(i<2049)` | change files |
+| 192 | `fop_picked(i<8192, o)` | read files |
+| 193 | `leave_ask(i<2)` | open apps |
+| 194 | `d_ctx(s)` | none |
 
 ## The compiler inside NeOS
 

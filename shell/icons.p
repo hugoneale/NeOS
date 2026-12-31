@@ -109,7 +109,7 @@ endfn
 ; 33 home 34 downloads 35 a cell of the Hive 36 muted 37 silent 38 soft 39 bolt 40 pin 41 pause 42 go on 43 robot 44 System Monitor
 ; 45 Jepa Kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow 54 close 55 save 56 undo
 ; 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop 77 the case of the battery
-; 78 cut 79 select all 80 sort 81 clear
+; 78 cut 79 select all 80 a USB stick 81 clear 82 sort 91 zip
 ; the largest size that fits into s: font << 8 | size
 fn ic_font s:i64 -> i64
   if s >= 40
@@ -678,6 +678,21 @@ fn icf_more a:i64 pale:i64 -> i64
       lx = nx
       ly = ny
     end
+    ret 1
+  end
+  if a == 80
+    ; a USB stick: the metal plug with its two holes, and the body
+    fi_pen(1, 0xa9b4bf)
+    fi_box(32, 8, 64, 36, 4)
+    fi_pen(1, 0x5d6975)
+    fi_box(39, 16, 45, 24, 1)
+    fi_box(51, 16, 57, 24, 1)
+    fi_pen(1, 0x6b7887)
+    fi_box(22, 32, 74, 90, 9)
+    fi_pen(1, 0x93a1b0)
+    fi_box(28, 38, 68, 84, 5)
+    fi_pen(4, 0x5dbf8a)
+    fi_l(42, 76, 54, 76)
     ret 1
   end
   ret 0

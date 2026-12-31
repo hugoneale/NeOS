@@ -18,6 +18,10 @@ const UX_DFILE 290
 const UX_DSET 300
 ; which tab of the app drawer shows
 const G_DTAB 50
+; which page of the drawer's grid of apps shows
+const G_DPAGE 54
+; the dots under the grid, one for each page
+const UX_DPG 2600
 const BARX 19
 static DRF 128
 static DRN 64
@@ -160,7 +164,7 @@ fn desk_topleft
   k = T_NEOS
   full = 0
   if f != 0
-    k = T_APP0 + wget(f, W_APP)
+    k = app_tk(wget(f, W_APP))
     if wget(f, W_MODE) == M_MAX
       if wget(f, W_MIN) == 0
         full = 1
@@ -520,7 +524,7 @@ fn desk_bottom
         if mxp < ix + 44
           if ov(0) != OV_PEEK
             if ov(0) != OV_MENU
-              dock_tip(ix + 19, y, T_APP0 + a)
+              dock_tip(ix + 19, y, app_tk(a))
             end
           end
         end
@@ -751,9 +755,11 @@ fn dr_go
   tab = gget(G_DTAB)
   if tab < 2
     for a 1 NAPPS
-      if app_matches(a, ql) != 0
-        launch(a)
-        ret
+      if app_has(a) != 0
+        if app_matches(a, ql) != 0
+          launch(a)
+          ret
+        end
       end
     end
   end
@@ -929,7 +935,62 @@ fn app_short a:i64 -> i64
   if a == A_JEPA
     ret T_SHJEPA
   end
+  if a >= APP_FIRST_PKG
+    ret T_PKG0 + 256 + a
+  end
   ret T_APP0 + a
+endfn
+
+; does app a stand in the grid of the drawer's tab (the first tab has four favourites above it)
+fn dr_in_grid a:i64 tab:i64 -> i64
+  if app_has(a) == 0
+    ret 0
+  end
+  if tab == 0
+    if a == A_VEGA
+      ret 0
+    end
+    if a == 2
+      ret 0
+    end
+    if a == A_TERM
+      ret 0
+    end
+    if a == A_FILES
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; how many apps one page of the grid holds: six in a row, three rows under the favourites, four without them
+fn dr_per tab:i64 -> i64
+  if tab == 0
+    ret 18
+  end
+  ret 24
+endfn
+
+; how many pages the grid has
+fn dr_pages tab:i64 -> i64
+  n = 0
+  for a 1 NAPPS
+    n += dr_in_grid(a, tab)
+  end
+  per = dr_per(tab)
+  ret imax((n + per - 1) / per, 1)
+endfn
+
+; another page of the grid: d is -1 or 1 (the arrow keys while nothing is typed)
+fn dr_turn d:i64
+  if gget(G_QLEN) != 0
+    ret
+  end
+  tab = gget(G_DTAB)
+  if tab >= 2
+    ret
+  end
+  gset(G_DPAGE, clamp(gget(G_DPAGE) + d, 0, dr_pages(tab) - 1))
 endfn
 
 fn dr_app a:i64 x:i64 y:i64
@@ -1005,39 +1066,41 @@ fn draw_start fb:buf
       gy = top + 134
     end
     r = t_btn(bx, gy, T_ALLAPPS, ink)
+    ; a page of them; more apps than that stand on further pages, one dot for each
+    per = dr_per(tab)
+    pages = dr_pages(tab)
+    pg = clamp(gget(G_DPAGE), 0, pages - 1)
     n = 0
     for a 1 NAPPS
-      show = 1
-      if tab == 0
-        ; the favourites are already above
-        if a == A_VEGA
-          show = 0
+      if dr_in_grid(a, tab) != 0
+        if n / per == pg
+          m = n - pg * per
+          dr_app(a, bx - 6 + m % 6 * 99, gy + 32 + m / 6 * 90)
         end
-        if a == 2
-          show = 0
-        end
-        if a == A_TERM
-          show = 0
-        end
-        if a == A_FILES
-          show = 0
-        end
-      end
-      if show != 0
-        dr_app(a, bx - 6 + n % 6 * 99, gy + 32 + n / 6 * 90)
         n += 1
+      end
+    end
+    if pages > 1
+      dx = bx + 291 - pages * 9
+      for i 0 pages
+        al = 70
+        if i == pg
+          al = 256
+        end
+        rrect(dx + i * 18 + 5, y + SP_H - 22, 8, 8, pk(4, ink, al))
+        ux_hit(UX_DPG + i, dx + i * 18, y + SP_H - 28, 18, 20)
       end
     end
   else
     n = 0
     if tab < 2
       for a 1 NAPPS
-        if app_matches(a, ql) != 0
+        if app_has(a) * app_matches(a, ql) != 0
           if n < 9
             iy = top + n * 48
             dr_row(UX_PIN + a, bx, iy, n)
             app_tile(a, bx + 12, iy + 6, 32)
-            r = t_body(bx + 60, iy + 12, T_APP0 + a, ink)
+            r = t_body(bx + 60, iy + 12, app_tk(a), ink)
             n += 1
           end
         end
@@ -1237,6 +1300,14 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     if a >= 0
       if a < 4
         gset(G_DTAB, a)
+        gset(G_DPAGE, 0)
+        ret 1
+      end
+    end
+    a = id - UX_DPG
+    if a >= 0
+      if a < 16
+        gset(G_DPAGE, a)
         ret 1
       end
     end

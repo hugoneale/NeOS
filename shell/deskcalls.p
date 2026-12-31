@@ -217,8 +217,8 @@ endfn
 
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
 ; switches its commands are: end a service by a fault of its own (for testing), take a driver out or load it, tie the
-; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
-; and no other value
+; drive to the TPM or undo that, look for an update, take a snapshot of the files or have it put back at the next start, and clear what
+; an update, a snapshot or a fetch left once it has been read. Nothing else, and no other value
 const MAY_TERM 2048
 fn ud_sys_set pid:i64 k:i64 v:i64
   if k == SYS_SNDGO
@@ -308,15 +308,26 @@ endfn
 ; the names of all apps in one answer: for each its length, then its letters
 static UDNM 64
 fn ud_app_names o:buf -> i64
+  ret ud_app_part(0, o)
+endfn
+
+; the same from app number a0 on, as many as the answer has room for: a program asks again from where this one stopped.
+; A number no app has is a name of no letters
+fn ud_app_part a0:i64 o:buf -> i64
   nm = static UDNM
   p = 0
-  for a 0 NAPPS
+  a = a0
+  while a < NAPPS
     n = imin(app_name(a, nm), 60)
+    if p + 1 + n > len(o)
+      ret p
+    end
     o[p] = n
     for k 0 n
       o[p + 1 + k] = nm[k]
     end
     p += 1 + n
+    a += 1
   end
   ret p
 endfn
@@ -784,6 +795,19 @@ fn ud_ch_text f:i64 o:buf -> i64
   ret ud_tail(b, n, o)
 endfn
 
+; a file job for the n files the program picked: each has to be one it may change
+fn ud_fop_batch pid:i64 win:i64 kind:i64 n:i64 dir:i64 -> i64
+  q = static FOQ
+  for i 0 n
+    if vget(q.u16[i] & 8191, V_KIND) != 0
+      if ud_ino(pid, q.u16[i] & 8191) == 0
+        ret 0
+      end
+    end
+  end
+  ret fop_batch(win, kind, n, dir)
+endfn
+
 ; the list of the program in window w for the menu of the right button. Its entries may only be keys and controls of its own window, or a
 ; paste into it: the shell's own deeds are not for programs, and words and reasons are strings of NeOS
 fn ud_ctx w:i64 s:buf
@@ -816,7 +840,7 @@ fn ud_ctx w:i64 s:buf
       end
     end
     if ok != 0
-      ctx_put(k & 0x1ffff, (k >> 20) & 127, d & 0x30000ffff, why & 1023)
+      ctx_put(k & 0xfffff, (k >> 20) & 127, d & 0x30000ffff, why & 1023)
     end
   end
   ctx_take(w)

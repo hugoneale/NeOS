@@ -6,6 +6,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Job | Files | Test |
 |---|---|---|
 | One app | `calc.p calendar.p disk.p editor.p files.p mixer.p notes.p settings.p studio.p taskmgr.p terminal.p viewer.p` | `tests/test_apps.py` |
+| Files and its jobs (copy, move, bin, undo) | `files.p fileop.p`, `.zip` files in `pkg/zip` | `tests/test_fileop.py`, `tests/test_zip.py`, whole system `tests/test_os_files.py` |
 | SDK, dispatch, the apps' file tree | `sdk.p apps.p vfs.p prog.p tasks.p` | `tests/test_apps.py`, `tests/test_vfs.py` |
 | Panels (docked windows the bars open) | `panels.p` | `tests/test_apps.py`, `tests/test_controls.py` |
 | Looks from numbers and words | `look.p gene.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py` |

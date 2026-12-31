@@ -6,32 +6,32 @@ sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
 d_gget          ud_gget           -      i<64               => i
-app_name        app_name          -      i<21 o             => i
+app_name        app_name          -      i<NAPPS o             => i
 # the user's files, inside the folder the program was given. A program keeps a copy of the names, sizes and places of those files
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
-d_vn_part       ud_vn_part        fr     p i<2148 o         -> i
+d_vn_part       ud_vn_part        fr     p i<8292 o         -> i
 d_vset          ud_vset           fw     n i i              -> v
 vfs_make        ud_make           fw     n s i              -> i
-d_afs_read      ud_read           fr     n i o i            -> i
-d_afs_write     ud_write          fw     n i s i            -> i
-d_afs_put       ud_put            fw     n s i              -> i
+d_afs_read      dkf_rd             fr     n i o i            -> i
+d_afs_write     dkf_wr             fw     n i s i            -> i
+d_afs_put       dkf_put            fw     n s i              -> i
 d_put_part      ud_put_part       fw     p i s              -> i
-d_put_end       ud_put_end        fw     p n i              -> i
-vfs_trunc       ud_trunc          fw     n i                -> v
-vfs_remove      ud_remove         fw     p n                -> i
-afs_rename      afs_rename        fw     n s                -> i
+d_put_end       dkf_put_end        fw     p n i              -> i
+vfs_trunc       dkf_trunc          fw     n i                -> v
+vfs_remove      dkf_rm             fw     p n                -> i
+afs_rename      dkf_ren            fw     n s                -> i
 vfs_touch       vfs_touch         fw     n                  -> v
-vfs_move        vfs_move          fw     n n s              -> i
+vfs_move        dkf_move           fw     n n s              -> i
 vfs_copy        vfs_copy          fw     n n s              -> i
 # windows and other apps
 d_wget          ud_wget           sy     i<16 i<16          => i
 d_wm_close      ud_wm_close       sy     i<16               -> v
-wm_find         wm_find           op     i<21               => i
-wm_open         wm_open           op     i<21               -> i
+wm_find         wm_find           op     i<NAPPS               => i
+wm_open         wm_open           op     i<NAPPS               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
-app_open_file   app_open_file     op     i<21 n             -> v
-launch          launch            op     i<21               -> v
+app_open_file   app_open_file     op     i<NAPPS n             -> v
+launch          launch            op     i<NAPPS               -> v
 # the clipboard every text field shares
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
@@ -213,6 +213,27 @@ pcx_result      pcx_result        tm     o                  -> i
 pcx_bytes       pcx_bytes         tm                        -> i
 xf_ask          xf_ask            tm     i<3 n              -> i
 xf_result       xf_result         tm                        -> i
+# the names of the apps from a number on, as many as fit in one answer: with many apps they no longer fit in one
+d_app_part      ud_app_part       -      i<NAPPS o          -> i
+# a USB stick's sectors, read only, and a run of them added to one of the user's files (shell/stick.p): for the app that knows FAT and exFAT
+stick_get       ud_stick_get      rd     i<8 i<3            -> i
+stick_ask       ud_stick_ask      rd     p i<8 i i          -> i
+stick_state     ud_stick_state    rd                        -> i
+stick_take      ud_stick_take     rd     p i<131072 o       -> i
+stick_copy      ud_stick_copy     rd     p i<8 n s          -> i
+# large pieces of a file by way of a lent buffer (kernel/lend.p, shell/bigread.p): asked for here, taken with system call 22
+d_lend_read     ud_lend_read      fr     p i<7 n i i        -> i
+d_lend_write    ud_lend_write     fw     p i<7 n i i        -> i
+# several files at once (apps/fileop.p): the picked files, two bytes each from place i on; the job for all of them; the undo list, which
+# the desktop keeps because its jobs write it; and the last word of a job for the status line of Files
+d_fop_pick      fop_pick          fw     w i<8192 s         -> i
+d_fop_batch     ud_fop_batch      fw     p w i<8 i<2049 n   -> i
+files_push      files_push        fw     i<3 n n            -> v
+files_can_undo  files_can_undo    fr                        => i
+d_fl_undo       files_undo        fw     w                  -> v
+fop_note        fop_note          fr                        => i
+d_fop_zip       fop_zip           fw     w i<2049           -> i
+fop_picked      fop_picked        fr     i<8192 o           -> i
 # Quick settings: lock, or open the power menu, where the user still chooses (shell/desk.p)
 leave_ask       leave_ask         op     i<2                -> v
 # the menu of the right button (shell/ctx.p): the program's answer when it was asked what can be done where the user pressed

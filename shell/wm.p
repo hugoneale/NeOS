@@ -45,6 +45,8 @@ const G_NET 34
 const G_HM 35
 ; G_DAY: today as days since 1 January 1970, plus one; 0 = the date is not known
 const G_DAY 51
+; the keys held down with the last click: 4 Ctrl, 8 Shift (as in shell/input.p)
+const G_CMODS 63
 ; G_NET: network status pushed in by the host (kernel net_status): 0 no adapter, 1 adapter without an address, 2 connected, 3 connected and the gateway answers
 ; stages
 const ST_SETUP 0
@@ -566,6 +568,14 @@ fn wm_open app:i64 -> i64
   id = call pn_instead app
   if ne id 0
     ret id
+  end
+  ; a number no app has opens nothing (the numbers have gaps: tools/genapps.py)
+  h = call app_has app
+  if eq app A_MOVE
+    h = 1
+  end
+  if eq h 0
+    ret 0
   end
   id = 0
   for i 1 WMAXW

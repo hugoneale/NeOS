@@ -47,7 +47,7 @@ static HVT 4096
 static HVA 1024
 static HVE 256
 static HVNM 64
-static HVM 2048
+static HVM 8192
 ; 0 last look at the folder, 1 to be saved, 2 last save, 3 folder, 4 5 sum, 6 sum is right, 7 whose turn, 8 9 sum as printed,
 ; 10 11 result of hv_hash, 12 length of the folder's path, 13 loaded, 16 result of hv_dir, 17 look in progress went wrong
 static HVC 256
@@ -411,7 +411,7 @@ fn hv_scan -> i64 !hw
   c = static HVC
   q = static HVQ
   root = c.u64[3]
-  for i 0 256
+  for i 0 1024
     m.u64[i] = 0
   end
   live = 0
@@ -444,6 +444,10 @@ fn hv_scan -> i64 !hw
           n = hv_rel(ino)
           big = 0
           if afs_size(ino) > HV_BIG
+            big = 1
+          end
+          ; kept on the drive because memory was full: its bytes are not at hand here
+          if vfs_big(ino) != 0
             big = 1
           end
           if n == 0

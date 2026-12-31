@@ -114,6 +114,16 @@ fn msg_files ok:i64
     k2 = 0
     tn = 0
   end
+  if fo_get(FO_ROOTS) > 1
+    ; several at once: how many
+    n = uw_utoa(a, 0, fo_get(FO_ROOTS))
+    a2 = static ATB
+    fl = atext(AT_NM_FILES)
+    for i 0 fl
+      a[n + i] = a2[i]
+    end
+    n += fl
+  end
   if kind == FOK_EMPTY
     n = 0
   end

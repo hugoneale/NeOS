@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
-          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_windows.py && python3 tests/test_look_words.py && python3 tests/test_lineicons.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_menus.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
+          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_windows.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_lineicons.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_menus.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
@@ -32,12 +32,13 @@ jobs:
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
-          - {name: programs, run: "python3 tests/test_programs.py"}
+          - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
           # the system panels as programs: each does what it is for, Devices pairs with a second device, each is made to fault
           - {name: panels, run: "python3 tests/test_panels.py"}
           # P-Type's own compiler inside NeOS: a small program and then the kernel, to the same bytes as here (roadmap 5.14)
           - {name: compiler, run: "python3 tests/test_pc_inside.py"}
           - {name: files, run: "python3 tests/test_files.py"}
+          - {name: big-files, run: "python3 tests/test_bigfiles.py"}
           - {name: work, run: "python3 tests/test_os_work.py"}
           # a drive filled to the last block: settings and the account are still saved, and the bell says what is not
           - {name: full-drive, run: "python3 tests/test_os_full.py"}
@@ -66,6 +67,10 @@ jobs:
           - {name: storage-repeat, run: "tools/build.sh && for r in 1 2 3; do for i in 1 2 3 4; do (python3 tests/test_storage.py huge > build/huge-$r-$i.log 2>&1; echo \"run $r-$i: $?\") & done; wait; done; cat build/huge-*.log | grep -a -B3 -A40 FAIL | head -300; ! grep -l FAIL build/huge-*.log"}
           # USB drives: pulled out and put back while written, installed on from a stick and started from, and an update taken from one
           - {name: usb-drives, run: "tools/build.sh && python3 tests/test_usbdrive.py && tools/build-iso.sh > /dev/null && python3 tests/test_install.py usb --stick && python3 tests/test_update.py --usb"}
+          # several files at once and .zip files: against zlib and zipfile, in the simulator and in the booted system
+          - {name: files, run: "python3 tests/test_zip.py && python3 tests/test_os_files.py"}
+          # the files on a USB stick: the reader against good, damaged and random images, then the app in the simulator and the booted system
+          - {name: usb-files, run: "sudo apt-get install -y -q dosfstools exfatprogs sleuthkit gdisk > /dev/null && python3 tests/test_stick.py && python3 tests/test_os_stick.py"}
           - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
           # the sound driver as a process outside the kernel and as a module: loaded, played through, ended, started again
           - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py"}

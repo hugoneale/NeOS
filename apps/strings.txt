@@ -84,10 +84,14 @@ FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
 FILES_UNDONE|Undone
 FILES_GONE|Deleted for good
-FILES_SURE|Delete this for good? It cannot be brought back.
+FILES_SURE|Delete for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
 FILES_BUSY|One moment: another file job is still running
+FILES_CUTB|Cut
+FILES_ZIP|Zip
+FILES_SELECTED| selected
+FILES_MANY|Too many: up to 2048 at a time
 FILES_CUT|Cut: paste it where it should go
 FILES_MOVED|Moved
 FILES_PASTED|Pasted
@@ -298,7 +302,7 @@ ST_LOCK_D|Locks when you stop using the computer.
 ST_LOCK0|Never
 ST_LOCKM| min
 ST_APPS_H|Installed apps
-ST_APPS_D|Core apps that ship with NeOS.
+ST_APPS_D|The apps that come with NeOS.
 ST_REDUCE|Reduce motion
 ST_REDUCE_D|Windows appear instantly instead of springing.
 ST_CONTRAST|High contrast
@@ -473,12 +477,13 @@ NM_BIN| deleted
 NM_BACK| put back
 NM_DEL| deleted for good
 NM_EMPTY|Recycle bin emptied
-NM_COPYF| was not copied
-NM_MOVEF| was not moved
-NM_BINF| was not deleted
-NM_BACKF| was not put back
-NM_DELF| was not deleted
+NM_COPYF| not copied
+NM_MOVEF| not moved
+NM_BINF| not deleted
+NM_BACKF| not put back
+NM_DELF| not deleted
 NM_EMPTYF|Recycle bin not emptied
+NM_FILES| files
 NM_TO|To 
 NM_INBIN|In the Recycle bin
 NM_WROTE| wrote to you
@@ -1216,6 +1221,8 @@ TPM_S3|It is turned on when you next restart and type the drive password.
 TPM_S4|It is turned off when you next restart and type the drive password.
 TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
+PG_PREV|Earlier
+PG_NEXT|More
 # circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
 TM_CIRCUITS|Circuits
 CI_ASK|Ask
@@ -1262,6 +1269,7 @@ CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agent
 CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
+TERM_CANNOT|it cannot go there (no room, or a file over 2 MB leaving the home folder): 
 CX_OPEN|Open
 CX_GOTO|Go to its window
 CX_TASKV|Show all windows

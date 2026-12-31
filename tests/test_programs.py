@@ -6,13 +6,12 @@ import os, subprocess, sys, time
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from qemu_driver import Q
+from qemu_driver import Q, prog_mark
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 DISK = 'build/prog-test.img'
 # each start of a program is u1 on the debug console, followed by a letter for which one: a for the first of prog/PROGS
-PROGS = [l.split()[0] for l in open('prog/PROGS') if l.strip() and l[0] != '#']
-def started(q, name): return q.count('u1' + chr(97 + PROGS.index(name)))
+def started(q, name): return q.count(prog_mark(name))
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []

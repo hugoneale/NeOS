@@ -181,7 +181,7 @@ fn view_step win:i64 d:i64
     ret
   end
   l = static FLIST
-  s = slice l 0 16384
+  s = slice l 0 65536
   n = vfs_list(vfs_parent(ino), s)
   pos = 0 - 1
   for i 0 n

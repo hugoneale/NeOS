@@ -8,7 +8,7 @@
 ; counts on uW (lib/uw.p, the uP widget logic) for hit regions, the line editor, lists and number text,
 ; and on uP (lib/up.p) for the app lifecycle. Drawing uses lib/fx.p through `sty` and `flat` from the shell.
 ; See docs/APPS.md.
-const NAPPS 21
+; NAPPS, one more than the highest app number, is made by tools/genapps.py (build/appreg.p): apps in folders of their own (pkg/) count too
 const A_START 0
 const A_FILES 1
 const A_BROWSER 2
@@ -350,6 +350,9 @@ fn pu_ink p:i64 -> i64
 endfn
 ; what each app is for
 fn app_purpose a:i64 -> i64
+  if a >= APP_FIRST_PKG
+    ret pkg_purpose(a)
+  end
   if a == A_VEGA
     ret PU_VIOLET
   end
@@ -406,6 +409,9 @@ endfn
 
 ; the glyph of an app in shell/icons.p
 fn app_glyph a:i64 -> i64
+  if a >= APP_FIRST_PKG
+    ret pkg_glyph(a)
+  end
   if a == A_START
     ret 32
   end
@@ -1138,7 +1144,7 @@ endfn
 ; The File, Edit and View menus of the top bar ask in the same way: hit is then -2, -3 or -4 (ctx_bar), and the shell adds what it has for every app.
 ; An entry: words (AT_CX_...), a line icon or 0, its deed, and 0 or the string (T_W_...) that says why it cannot be used now
 const CTX_MAX 16
-const CT_T 65536     ; with the words: they are the shell's (T_...)
+const CT_T 524288     ; with the words: they are the shell's (T_...)
 const CT_KEY 1       ; the deeds an app may list: a key with its modifiers << 8, a control of its own, what was copied typed in
 const CT_HIT 2
 const CT_PASTE 3

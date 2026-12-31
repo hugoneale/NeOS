@@ -173,6 +173,11 @@ fn ua_key win:i64 c:i64 mods:i64 -> i64
   ret 1
 endfn
 
+; the keys held down with the click an app is told about: 4 Ctrl, 8 Shift
+fn click_mods -> i64
+  ret gget(G_CMODS)
+endfn
+
 fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -187,7 +192,8 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
     end
     ret 1
   end
-  ua_event(win, 3, hit, x - wget(win, W_X), y - wget(win, W_Y))
+  ; the keys held with it travel above the row
+  ua_event(win, 3, hit, x - wget(win, W_X), (y - wget(win, W_Y)) | click_mods() << 32)
   ret 1
 endfn
 
@@ -444,7 +450,11 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         end
       end
       if what == UL_OFF
-        ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+        if ax & 1024 == 0
+          ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+        else
+          ux_hint(x + ex, y + ey, ew, eh, ax & 1023)
+        end
       end
       if what == UL_SLIDER
         ew = imin(ew, rig - ex)

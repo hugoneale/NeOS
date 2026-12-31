@@ -249,7 +249,7 @@ fn xf_in !hw
         ret
       end
       w = slice b 0 nb
-      g = call afs_write f off w nb
+      g = call dkf_wr f off w nb
       if ne g nb
         v = call vfs_remove f
         call xf_done 3
@@ -388,7 +388,7 @@ fn xf_out !hw
       st64 b i 0
     end
     w = slice b 0 n
-    g = call afs_read f off w n
+    g = call dkf_rd f off w n
     if ne g n
       call xf_done 3
       ret

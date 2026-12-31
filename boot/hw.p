@@ -3,7 +3,12 @@
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
 ; address of the FIRST static, so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
-static DISK 20971520
+; 19 MiB: the 16 MiB in front of the volume and the volume's sealed start, which is all the disc brings (tools/mkdisk.py). A system on a
+; drive carries this room unused, and a PC with 512 MB has little to spare in one piece at the start, so the rest of the RAM drive, up to
+; RAM_SECTORS, is taken from free memory as it is written (ram_far, boot/ramfar.p)
+static DISK 19922944
+; 48 MiB without the marker sector: a volume of 32 MiB for the programs in /apps and what the user saves
+const RAM_SECTORS 98303
 const RD_MARK 0x4d4152534f454e
 const SW 1920
 const SH 1080
@@ -544,6 +549,10 @@ fn kbd_poll !hw -> i64
     if eq sc 0x5d
       ret 209
     end
+    ; Delete: Files, the editors and the Task Manager take it as 127
+    if eq sc 0x53
+      ret 127
+    end
     ret 0
   end
   if eq sc 0x1c
@@ -646,13 +655,15 @@ fn ram_on -> i64
 endfn
 
 ; sector lba of the RAM drive, 64 quadwords at DISK + 512 + lba*512
-fn ram_get lba:i64 b:buf -> i64
+fn ram_get lba:i64 b:buf -> i64 !hw
   d = static DISK
   top = len d
   top = shr top 9
   top = sub top 1
   if uge lba top
-    ret 0
+    o = sub lba top
+    r = call ram_far o b 0
+    ret r
   end
   q = shl lba 6
   q = add q 64
@@ -664,13 +675,15 @@ fn ram_get lba:i64 b:buf -> i64
   ret 1
 endfn
 
-fn ram_put lba:i64 b:buf -> i64
+fn ram_put lba:i64 b:buf -> i64 !hw
   d = static DISK
   top = len d
   top = shr top 9
   top = sub top 1
   if uge lba top
-    ret 0
+    o = sub lba top
+    r = call ram_far o b 1
+    ret r
   end
   q = shl lba 6
   q = add q 64

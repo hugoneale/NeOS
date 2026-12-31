@@ -47,7 +47,7 @@ def press(steps, *path):
         steps = steps + click(*where(steps, i, w)) + ['T', 'R'] * 12
     return steps
 CTL, RES, HIVE, VEGA = 223, 222, 200, 106      # VEGA opens from its place in the bottom bar
-case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
+case('Personalise switches the theme', press([], 2, 2048 + 14, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Quick settings: the middle of the volume slider is half loud', press(['Y 21 1', 'T', 'R'], CTL, (2, 21)) + ['E 13 3 50'])
 # the messages (shell/notes.p): a copy that takes over two seconds leaves one behind the bell, a quick one none. E 35: 0 kept, 1 not
@@ -82,7 +82,7 @@ case('End in System resources closes the app', press([], RES, (2, 100), (2, 200)
 PAGE, WHO = 2 * 128 + 9, 2 * 128 + 4
 case('the Hive opens on the agents', press([], HIVE) + [f'E 11 {PAGE} 0'])
 case('an agent\'s row opens its page, and back returns to the agents', press([], HIVE, (2, 42)) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 2'] + press(press([], HIVE, (2, 42)), (2, 8))[len(press([], HIVE, (2, 42))):] + [f'E 11 {PAGE} 0'])
-case('asking for VEGA anywhere opens the Hive on VEGA\'s conversation, not a second panel', press([], 2, 130 + 6) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0', 'E 6 3 0'])
+case('asking for VEGA anywhere opens the Hive on VEGA\'s conversation, not a second panel', press([], 2, 2048 + 6) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0', 'E 6 3 0'])
 case('what is typed under the agents goes to VEGA and opens the conversation', press([], HIVE) + key(104) + key(105) + key(13) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0'])
 # panels: mode 8 right, 9 left, 0 a window
 case('a panel opens docked at the right, inside the screen', press([], HIVE) + ['E 1 2 8', 'E 2 2 1442', 'E 4 2 468'])
@@ -100,7 +100,7 @@ case('a window under another is not hit', over + click(800, 450) + ['E 8 0 2'])
 pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 45)) + ['T', 'R'] * 4
 case('Always on top keeps a window above the one in use', pin + over + click(800, 450) + ['E 8 0 1'])
 case('a pinned app opens from the bottom bar', press([], 101) + ['E 6 2 1'])
-case('the search bar opens the app drawer and a tile launches', press([], 2, 131) + ['E 6 2 1'])
+case('the search bar opens the app drawer and a tile launches', press([], 2, 2048 + 1) + ['E 6 2 1'])
 case('search finds a setting and Enter opens it', press([], 2) + key(110) + key(101) + key(116) + key(119) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
 case('search finds a file and Enter opens it', press([], 2, 282) + key(116) + key(111) + key(100) + key(13) + ['T', 'R'] * 10 + ['E 6 2 1'])
 case('search finds an app by the name under its icon', press([], 2) + [l for c in b'monitor' for l in key(c)] + key(13) + ['T', 'R'] * 10 + ['E 6 2 1', 'E 1 2 8'])

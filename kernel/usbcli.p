@@ -27,7 +27,8 @@ static UCS 256
 static UCD 512
 ; UCD words per drive (8 each): 0 known, 1 its place at the service + 1 (0: not there now), 2 sectors, 3 what its first sector
 ;   adds up to, 4 its row in the block table + 1, 5 read-only, 6 what the first sector will add up to once the write that is
-;   on its way has gone through, 7 bit 0: such a write is on its way, bit 1: nobody waits for this drive any more
+;   on its way has gone through, 7 bit 0: such a write is on its way, bit 1: nobody waits for this drive any more,
+;   bit 2: it is pulled out at the moment
 static UCQ 64
 static UCA 256
 static UCQ2 64
@@ -341,6 +342,13 @@ fn uc_refresh -> i64 !hw
         ; somebody waits for it again
         fl = call ucd_get mine 7
         fl = and fl 1
+        call ucd_set mine 7 fl
+      end
+    end
+    if eq st 2
+      if ge mine 0
+        fl = call ucd_get mine 7
+        fl = or fl 4
         call ucd_set mine 7 fl
       end
     end

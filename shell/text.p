@@ -208,66 +208,77 @@ const T_W_PAIR 204
 const T_W_AWAY 205
 const T_W_NOPANEL 206
 const T_M_ONTOP 207
-const T_M_DOCK 208
-const T_W_VEGA 209
-const T_WS_S0 210
-const T_WS_S1 211
-const T_WS_S2 212
-const T_WS_S3 213
-const T_WS_S4 214
-const T_WS_S5 215
-const T_WS_NAME2 216
-const T_WS_WIPE2 217
-const T_WS_PREF2 218
-const T_WS_CREW 219
-const T_WS_O1 220
-const T_WS_O2 221
-const T_WS_O3 222
-const T_WS_L2 223
-const T_WS_T2 224
-const T_WS_BACK 225
-const T_WS_START 226
-const T_WS_FINISH 227
-const T_WS_PWHOLD 228
-const T_WS_PWNEED 229
-const T_WS_WAIT 230
-const T_WS_SEC 231
-const T_WS_GO 232
-const T_WS_POWER 233
-const T_WS_G0 234
-const T_WS_G1 235
-const T_WS_G2 236
-const T_WS_LOCKED 237
-const T_WS_NET0 238
-const T_WS_NET1 239
-const T_WS_NET2 240
-const T_WS_ASLEEP 241
-const T_WS_R0 242
-const T_WS_R1 243
-const T_WS_R2 244
-const T_WS_R3 245
-const T_WS_R4 246
-const T_WS_A0 247
-const T_WS_A1 248
-const T_WS_A2 249
-const T_WS_A3 250
-const T_WS_A4 251
-const T_M_SLEEP 252
-const T_FL_OFF 253
-const T_FL_RE 254
-const T_FL_BYE 255
-const T_W_REDUCE 256
-const T_W_ALREADY 257
-const T_W_RESTFIRST 258
-const T_W_ISPANEL 259
-const T_W_NOMSG 260
-const T_W_NOCLIP 261
-const T_W_NOSEL 262
-const T_W_FIXED 263
-const T_W_NOUNDO 264
-const T_W_NOFILE 265
-; put text number k into TXT; returns its length
+const T_W_NOPICK 208
+const T_M_DOCK 209
+const T_W_VEGA 210
+const T_WS_S0 211
+const T_WS_S1 212
+const T_WS_S2 213
+const T_WS_S3 214
+const T_WS_S4 215
+const T_WS_S5 216
+const T_WS_NAME2 217
+const T_WS_WIPE2 218
+const T_WS_PREF2 219
+const T_WS_CREW 220
+const T_WS_O1 221
+const T_WS_O2 222
+const T_WS_O3 223
+const T_WS_L2 224
+const T_WS_T2 225
+const T_WS_BACK 226
+const T_WS_START 227
+const T_WS_FINISH 228
+const T_WS_PWHOLD 229
+const T_WS_PWNEED 230
+const T_WS_WAIT 231
+const T_WS_SEC 232
+const T_WS_GO 233
+const T_WS_POWER 234
+const T_WS_G0 235
+const T_WS_G1 236
+const T_WS_G2 237
+const T_WS_LOCKED 238
+const T_WS_NET0 239
+const T_WS_NET1 240
+const T_WS_NET2 241
+const T_WS_ASLEEP 242
+const T_WS_R0 243
+const T_WS_R1 244
+const T_WS_R2 245
+const T_WS_R3 246
+const T_WS_R4 247
+const T_WS_A0 248
+const T_WS_A1 249
+const T_WS_A2 250
+const T_WS_A3 251
+const T_WS_A4 252
+const T_M_SLEEP 253
+const T_FL_OFF 254
+const T_FL_RE 255
+const T_FL_BYE 256
+const T_W_REDUCE 257
+const T_W_ALREADY 258
+const T_W_RESTFIRST 259
+const T_W_ISPANEL 260
+const T_W_NOMSG 261
+const T_W_NOCLIP 262
+const T_W_NOSEL 263
+const T_W_FIXED 264
+const T_W_NOUNDO 265
+const T_W_NOFILE 266
+; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
+  if uge k 65536
+    a = sub k 65536
+    if uge a 256
+      a = sub a 256
+      n = call pkg_short a
+      ret n
+    end
+    n = call pkg_text a
+    ret n
+  end
   b = static TXT
   n = 0
   ; 'NeOS'
@@ -1602,6 +1613,14 @@ fn text k:i64 -> i64
     st64 b 1 0x706f74206e
     n = 13
   end
+  ; 'Choose a file or a folder first'
+  if eq k T_W_NOPICK
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x726f20656c696620
+    st64 b 2 0x65646c6f66206120
+    st64 b 3 0x74737269662072
+    n = 31
+  end
   ; 'Panel or window'
   if eq k T_M_DOCK
     st64 b 0 0x726f206c656e6150
@@ -2005,4 +2024,13 @@ fn text k:i64 -> i64
     n = 30
   end
   ret n
+endfn
+; the text number of app a's name: the desktop's own apps have theirs here, an app in a folder brings its own
+fn app_tk a:i64 -> i64
+  if uge a 32
+    r = add a 65536
+    ret r
+  end
+  r = add a T_APP0
+  ret r
 endfn

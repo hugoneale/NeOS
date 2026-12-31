@@ -6,7 +6,7 @@ job's own cells: what the window shows is those numbers, so a bar that lied woul
    E 27 inode value  0 nothing there, 1 a file, 2 a folder        E 12 inode value  the size of a file        E 6 window value  open or not
    J 14 n  bytes a slice    J 23 n  removals a slice    J 99 0  cancel    J 100 n  a drive that writes n bytes a tick    J 101 1  it cannot be written
 Run: python3 tests/test_fileop.py  (builds the simulator first)"""
-import os, subprocess, sys
+import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
@@ -105,6 +105,51 @@ run('a small delete for good is done at once', s)
 s = bin_pictures([(23, 1)]).check(26, ST, 1).check(26, DONEN, 1).check(27, 21, 0).check(27, 20, 1).t(1).check(27, 20, 0).check(27, 19, 1)
 s.j(99, 0).check(26, ST, 0).check(26, DONEN, 2).check(27, 19, 1).check(27, 18, 1).check(27, 5, 2).t(5).check(27, 19, 1)
 run('cancelled delete: it stops, what is left is untouched, and the count of what is gone is true', s)
+
+# several files at once. O n: the keys held with the clicks that follow (4 Ctrl, 8 Shift). Cell 24: how many are selected
+def _o(s, n): s.c.append(f'O {n}'); return s
+Sc.o = _o
+ROW = [326, 370, 414, 458, 502]
+DESKTOP, PICTURES, BIN, HOME = 315, 277, 429, 201
+def place(s, y): return s.click(255, y, 4)
+def pictures(): return place(Sc().app('files').t(20), PICTURES)
+s = pictures().key(97, 4, 2).check(11, W + 24, 4).key(99, 4, 2)
+place(s, DESKTOP).check(11, W + 24, 0).key(118, 4, 3).r().check(11, W + 3, 4)
+for i, n in enumerate([69128, 69128, 69174, 69128]): s.check(12, 22 + i, n)      # by name: bars, lava, photo, sunset
+s.key(122, 4, 3).r().check(11, W + 3, 0)
+place(s, PICTURES).r().check(11, W + 3, 4)
+run('Ctrl+A, copy and paste: four copies, and one Undo takes all of them back', s)
+s = pictures().click(700, ROW[1]).o(8).click(700, ROW[3]).o(0).check(11, W + 24, 3).key(120, 4, 2)
+place(s, DESKTOP).key(118, 4, 3).r().check(11, W + 3, 3).key(118, 4, 3).r().check(11, W + 3, 3)
+place(s, PICTURES).r().check(11, W + 3, 1).key(122, 4, 3).r().check(11, W + 3, 4)
+run('Shift with a click selects the rows between; cut and paste moves them, once, and one Undo brings them home', s)
+s = pictures().o(4).click(700, ROW[2]).check(11, W + 24, 2).click(700, ROW[3]).click(700, ROW[2]).check(11, W + 24, 2).o(0).key(127, 0, 4)
+s.r().check(11, W + 3, 2).check(11, W + 24, 0)
+place(s, BIN).r().check(11, W + 3, 2).key(97, 4, 2).click(432, 238, 4).r().check(11, W + 3, 0)      # Restore
+place(s, PICTURES).r().check(11, W + 3, 4)
+run('Ctrl with a click adds and removes a row; both go to the bin and both are put back', s)
+s = pictures().key(97, 4, 2).key(127, 0, 4)
+place(s, BIN).key(97, 4, 2).key(127, 0, 3).r().check(11, W + 4, 4).check(27, 19, 1).key(13, 0, 6)
+for i in range(4): s.check(27, 18 + i, 0)
+run('several files deleted for good, after one question', s)
+s = pictures().key(203, 8, 1).key(203, 8, 2).check(11, W + 24, 3).key(202, 8, 2).check(11, W + 24, 2).key(203, 0, 2).check(11, W + 24, 0)
+s.key(97, 4, 2).key(27, 0, 2).check(11, W + 24, 0).key(97, 4, 2).click(700, ROW[1]).check(11, W + 24, 0).check(11, W + 1, 1).check(6, 3, 0)
+run('Shift with the arrows selects; an arrow, Esc or a plain click ends the selection', s)
+s = files(0).key(97, 4, 2).key(99, 4, 2)
+place(s, DESKTOP).key(118, 4, 3).r().check(11, W + 3, 0).check(27, 22, 0)
+run('a selection with a folder that would go into itself: nothing at all is copied', s)
+s = files(0).key(102, 4).typ('o').t(3).key(13, 0, 2).key(97, 4, 2).key(127, 0, 4)
+place(s, BIN).r().check(11, W + 3, 4).key(122, 4, 4)
+place(s, HOME).r().check(11, W + 3, 5)
+place(s, 239).r().check(11, W + 3, 3)
+run('a folder and files inside it, both found by a search: they stay together, and Undo puts them back', s)
+s = files(4).key(99, 4, 2).key(118, 4, 3).key(118, 4, 3).key(118, 4, 3).r().check(11, W + 3, 8)
+s.key(102, 4).typ('copy 3.txt').t(3).r().check(11, W + 3, 1)
+run('copies of a copy: "README-copy.txt", "README-copy 2.txt"; the ending stays at the end', s)
+
+# Files is a program with its own numbers for its strings: a job may only leave it a word by the numbers both sides share (FN_)
+said = re.findall(r'fo_say\((AT_\w+)', open('apps/fileop.p').read())
+print(('FAIL ' if said else 'PASS ') + 'the words a job leaves for Files have numbers both sides know' + (f': {said}' if said else '')); fails += bool(said)
 
 print('file jobs: all passed' if fails == 0 else f'file jobs: {fails} failed')
 sys.exit(1 if fails else 0)

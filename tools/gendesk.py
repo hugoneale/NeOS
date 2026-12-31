@@ -21,7 +21,7 @@ question of that request through ud_call like one that comes alone, and takes no
 The words of a request: 0 to 5 the numbers, 6 room for the answer, 7 bytes sent; the bytes themselves from byte 64, either way."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'av': 8192}
+RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'av': 8192, 'rd': 131072}
 def mask(right):
     """the bits that allow a call: a|b in the table is either right"""
     return sum(RIGHTS[r] for r in right.split('|'))
@@ -389,8 +389,17 @@ endfn
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
              'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process',
-             'tm': 'the system\'s commands', 'av': 'see the agents'}
+             'tm': 'the system\'s commands', 'av': 'see the agents', 'rd': 'read a USB stick'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)`%s | %s |' % (k, n, ', '.join(sent(a)), ', only reads' if n in READS else '', ' or '.join(names[x] for x in r.split('|'))) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 
-if __name__ == '__main__': print('\n'.join({'prog': prog, 'shell': shell, 'doc': doc}[sys.argv[1]]()))
+def facts():
+    """two branches that each add a system fact (SYS_... in shell/pstbump.p) merge without a conflict and may have taken the same number"""
+    import re, os
+    seen = {}
+    for n, v in re.findall(r'^const (SYS_[A-Z0-9_]+) (\d+)[ \t]*$', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shell', 'pstbump.p')).read(), re.M):
+        if v in seen: sys.exit('shell/pstbump.p: %s and %s both have the number %s; give one of them a free one' % (seen[v], n, v))
+        if int(v) > 63: sys.exit('shell/pstbump.p: %s is %s, and there are 64 places' % (n, v))
+        seen[v] = n
+
+if __name__ == '__main__': facts(); print('\n'.join({'prog': prog, 'shell': shell, 'doc': doc}[sys.argv[1]]()))
