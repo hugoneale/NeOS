@@ -65,8 +65,9 @@ so the bars show 0 (no adapter), 1 (no address), 3 (connected) or 4 (gateway ans
 ## Build facts worth knowing
 
 * **Memory at start.** GRUB loads the image with all its statics in one free piece. On a UEFI PC with 512 MB that piece ends somewhere
-  between 388.5 and 389.5 MB, and a larger image does not start ("out of memory"). `tools/addprogs.py` prints where the image ends
-  (314 MB) and stops the build above 388 MB. Something large that only some starts need belongs in free memory, not in a static.
+  between 388.5 and 389.5 MB, and a larger image does not start ("out of memory"). `tools/imgend.py` prints where the image ends
+  (140 MB) and stops the build above 384 MB. A large buffer goes into `kernel/LATE` ([KERNEL.md](KERNEL.md)), and something that only
+  some starts need into free memory when it is needed (`boot/ramfar.p`).
 * **Size limits.** The bare-metal compiler used to stop at 1 MiB of code (`pc` error 94), then at 5 MiB, with the boot tables,
   stack and statics from 6 MiB (`0x600000`; the RAM disk, the first static, at `0x648000`). The next P-Type allows 15 MiB of code
   and puts them at 16 MiB (`0x1000000`, first static `0x1048000`). NeOS does not rely on either place: the kernel reads where its
