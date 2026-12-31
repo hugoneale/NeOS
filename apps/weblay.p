@@ -615,6 +615,37 @@ fn li_box_size n:i64 lw:i64 -> i64
       end
     end
   end
+  film = 0
+  if tag == TG_VIDEO
+    film = 1
+  end
+  if tag == TG_AUDIO
+    film = 1
+  end
+  if film != 0
+    vb = wd_media_size(n)
+    pw = ws_zoom(vb >> 32)
+    ph = ws_zoom(vb & 0xffffffff)
+    if w < 0
+      if h < 0
+        w = pw
+      else
+        w = wmax(pw * h / ph, 1)
+      end
+      if tag == TG_AUDIO
+        w = pw
+      end
+    end
+    if h < 0
+      h = ph
+      if tag == TG_VIDEO
+        h = wmax(ph * w / pw, 1)
+        if st(n, S_ASPECT) > 0
+          h = w * 1000 / st(n, S_ASPECT)
+        end
+      end
+    end
+  end
   if tag == TG_SVG
     vb = sw_box(n)
     if vb != 0

@@ -363,6 +363,14 @@ fn wd_piece k:i64 x:i64 y:i64
     pw_drawing(n, x, y, w, h)
     ret
   end
+  if tag == TG_VIDEO
+    wd_media(n, x, y, (w << 16) | h)
+    ret
+  end
+  if tag == TG_AUDIO
+    wd_media(n, x, y, (w << 16) | h)
+    ret
+  end
   if wv_field(n) != 0
     wd_field(n, x, y, (w << 16) | h)
     ret

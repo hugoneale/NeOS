@@ -60,6 +60,7 @@ pop 1 jl_ppop
 spot 3 jl_pspot
 line 2 jl_pline
 clip 0 jl_pclip
+av 4 jl_pav
 on JR_GLOBAL
 obj console
 log 0 jl_conlog:0

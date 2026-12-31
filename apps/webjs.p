@@ -285,6 +285,8 @@ fn pj_sync
   xsn = wg(G_XSN)
   xend = wg(G_XEND)
   over = pj_obj(wg(G_HOV))
+  plays = pj_obj(wg(G_MNODE))
+  mwh = wg(G_MWH)
   n = jd_topage()
   wg_set(G_STRICT, 1)
   wg_set(G_STAGN, 0)
@@ -316,6 +318,8 @@ fn pj_sync
     wg_set(G_FOCUSN, k)
   end
   wg_set(G_HOV, pj_node(over))
+  wg_set(G_MNODE, pj_node(plays))
+  wg_set(G_MWH, mwh)
   wg_set(G_FOCS, wg(G_FOCUSN))
   pj_set(2, 1)
 endfn

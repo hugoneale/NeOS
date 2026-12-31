@@ -34,6 +34,8 @@ td, th { display: table-cell; padding: 1px }
 thead, tbody, tfoot { display: table-row-group }
 mark { background: #ffeb3b }
 fieldset { border: 2px solid #c0c0c0; padding: 8px 12px; margin: 0 2px }
+video { object-fit: contain }
+audio:not([controls]) { display: none }
 img, input, button, select, textarea, progress, meter { display: inline-block }
 /* #8a8f99 is a field's own edge: drawn thin and a little round, whatever its width says (wd_edge) */
 input, textarea, select, button { font: 13.333px sans-serif; color: #101418; background: #fff; border: 2px solid #8a8f99; padding: 1px 2px; text-align: left; text-transform: none; line-height: normal; white-space: pre }

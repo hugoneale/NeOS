@@ -20,7 +20,7 @@ ellipse line polyline polygon clippath foreignobject stop lineargradient radialg
 ATTRS = """id class style href src alt title width height align valign bgcolor color border cellpadding cellspacing colspan rowspan hidden
 type value name placeholder checked selected disabled rel media content charset start size face action method target nowrap http-equiv
 srcset download data-src data-srcset d x y rx ry cx cy r x1 y1 x2 y2 points viewbox preserveaspectratio clippathunits offset gradientunits gradienttransform
-spreadmethod rows cols multiple label for min max step maxlength readonly low high optimum wrap""".split()
+spreadmethod rows cols multiple label for min max step maxlength readonly low high optimum wrap controls autoplay muted loop poster preload""".split()
 PROPS = """color background background-color font-size font-weight font-style font-family font text-align text-decoration
 text-decoration-line white-space list-style list-style-type line-height text-transform visibility display float position width height
 max-width min-width margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left
@@ -112,7 +112,7 @@ wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32""".
 def cname(s): return re.sub(r'[^A-Z0-9]', '_', s.upper())
 
 out = ['; apps/webgen.p: made by tools/genweb.py, do not edit. The names the page engine knows, as numbers, and its tables.']
-HEADERS = 'location content-type transfer-encoding content-disposition content-length content-encoding set-cookie date domain path max-age expires samesite __host- httponly'.split()
+HEADERS = 'location content-type transfer-encoding content-disposition content-length content-range content-encoding set-cookie date domain path max-age expires samesite __host- httponly'.split()
 for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS), ('HH', HEADERS)):
     for n in names: out.append('const %s_%s 0x%016x' % (pre, cname(n), h(n)))
 

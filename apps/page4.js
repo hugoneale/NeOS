@@ -213,7 +213,7 @@ $.hooks({
   // the page as it came: its nodes, and its scripts put in order
   begin() {
     $.page(document); const b = document.body; for (const l of winOn) { const c = b && $.ga(b, 'on' + l); if (c) try { setOn(W, l, new Function('event', c)); } catch (x) { report(x); } }
-    for (const f of $.find(document, 0, 'form')) formHas(f);
+    for (const f of $.find(document, 0, 'form')) formHas(f); mediaIn(document);
     for (const s of $.find(document, 0, 'script')) (isMod(s) || $.ga(s, 'src') !== null && ($.ga(s, 'defer') !== null || $.ga(s, 'async') !== null) ? late : scripts).push(s); for (const l of $.find(document, 0, 'link')) seenLinks.set(l, l.rel.toLowerCase() + ' ' + l.href);
   },
   // a turn of work. Returns in how many ms there is more to do, -1 when it only waits to be told of something
@@ -247,7 +247,9 @@ $.hooks({
   laid() { look(); for (const m of lists) { const v = m.matches; if (v !== m.was_) { m.was_ = v; fire(m, 'change', MediaQueryListEvent, { matches: v, media: m.media }); } } },
   resized() { fire(W, 'resize'); }, scrolled, back: n => walk(n), place() { const u = new URL(url); if (u.hash) toPlace(u); },
   // a press of the mouse button b on e: what the element does, it does here
+  media: mediaTold,
   press(e, x, y, b, m) {
+    acted = true;
     e = e && connected(e) ? e : document.body || document.documentElement; const i = at_(e, x, y, b, m); i.buttons = 1;
     if (pair(e, 'down', i)) { let f = e; while (f && !canFocus(f)) f = f.parentElement; if (f !== focused) { setFocus(f); $.focus(f); } aim(e, x, y); } i.buttons = 0; pair(e, 'up', i); if (!connected(e)) return; if (b) fire(e, b === 2 ? 'contextmenu' : 'auxclick', PointerEvent, i); else if (!('disabled' in e && isOff(e))) press(e, i);
   },
@@ -258,6 +260,7 @@ $.hooks({
   },
   // a key; true when the page used it up
   key(k, c, n, m) {
+    acted = true;
     if (c === k && k.length === 1) { const u = k.toUpperCase(); if (/[a-z]/i.test(k)) { c = 'Key' + u; n = u.charCodeAt(0); } else if (/\d/.test(k)) { c = 'Digit' + k; n = 48 + +k; } else if (k === ' ') { c = 'Space'; n = 32; } else { const d = ')!@#$%^&*('.indexOf(k); if (d >= 0) { c = 'Digit' + d; n = 48 + d; } else { const w = { ';': ['Semicolon', 186], ':': ['Semicolon', 186], '=': ['Equal', 187], '+': ['Equal', 187], ',': ['Comma', 188], '<': ['Comma', 188], '-': ['Minus', 189], '_': ['Minus', 189], '.': ['Period', 190], '>': ['Period', 190], '/': ['Slash', 191], '?': ['Slash', 191], '`': ['Backquote', 192], '~': ['Backquote', 192], '[': ['BracketLeft', 219], '{': ['BracketLeft', 219], '\\': ['Backslash', 220], '|': ['Backslash', 220], ']': ['BracketRight', 221], '}': ['BracketRight', 221], "'": ['Quote', 222], '"': ['Quote', 222] }[k]; if (w) [c, n] = w; } } }
     const e = document.activeElement || document.documentElement, i = { ...at_(e, 0, 0, 0, m), detail: 0, key: k, code: c, keyCode: n, which: n }; let go = fire(e, 'keydown', KeyboardEvent, i);
     if (go && (k.length === 1 || k === 'Enter') && !(m & 1)) { const ch = k === 'Enter' ? 13 : k.charCodeAt(0); go = fire(e, 'keypress', KeyboardEvent, { ...i, keyCode: ch, which: ch, charCode: ch }); } const t = document.activeElement || e, r = go ? hand(() => type(t, k, m)) : true; fire(t, 'keyup', KeyboardEvent, i); return r;

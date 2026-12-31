@@ -789,7 +789,7 @@ fn vb_open k:i64 p:i64 e:i64
   r.u64[k + 4] = imin(e, xg(X_END))
 endfn
 
-fn vb k:i64 prob:i64 -> i64
+fn vp_b k:i64 prob:i64 -> i64
   r = static VBR
   v = r.u64[k]
   n = r.u64[k + 1]
@@ -831,7 +831,7 @@ endfn
 fn vh n:i64 -> i64
   v = 0
   for i 0 n
-    v = v * 2 + vb(0, 128)
+    v = v * 2 + vp_b(0, 128)
   end
   ret v
 endfn
@@ -1008,7 +1008,7 @@ fn vp_head p:i64 n:i64 -> i64
   pp = static VPP
   for i 0 1056
     pp[i] = tb[i]
-    if vb(0, tb[1056 + i]) != 0
+    if vp_b(0, tb[1056 + i]) != 0
       pp[i] = vh(8)
     end
   end
@@ -1050,21 +1050,21 @@ endfn
 ; a value larger than one, at probabilities p
 fn vp_large k:i64 p:i64 -> i64
   t = static VPP
-  if vb(k, t[p + 3]) == 0
-    if vb(k, t[p + 4]) == 0
+  if vp_b(k, t[p + 3]) == 0
+    if vp_b(k, t[p + 4]) == 0
       ret 2
     end
-    ret 3 + vb(k, t[p + 5])
+    ret 3 + vp_b(k, t[p + 5])
   end
-  if vb(k, t[p + 6]) == 0
-    if vb(k, t[p + 7]) == 0
-      ret 5 + vb(k, 159)
+  if vp_b(k, t[p + 6]) == 0
+    if vp_b(k, t[p + 7]) == 0
+      ret 5 + vp_b(k, 159)
     end
-    v = 7 + 2 * vb(k, 165)
-    ret v + vb(k, 145)
+    v = 7 + 2 * vp_b(k, 165)
+    ret v + vp_b(k, 145)
   end
-  a = vb(k, t[p + 8])
-  c = a * 2 + vb(k, t[p + 9 + a])
+  a = vp_b(k, t[p + 8])
+  c = a * 2 + vp_b(k, t[p + 9 + a])
   ; the probabilities of the extra bits, the first in the lowest byte
   w = 0x8c94ad
   hi = 0
@@ -1087,7 +1087,7 @@ fn vp_large k:i64 p:i64 -> i64
     if i == 7
       w = hi
     end
-    v = v * 2 + vb(k, w & 255)
+    v = v * 2 + vp_b(k, w & 255)
     w = w >> 8
   end
   ret v + 3 + (8 << c)
@@ -1103,10 +1103,10 @@ fn vp_coef ty:i64 ctx:i64 n:i64 q:i64 o:i64 -> i64
   band = 0x7666666665463210
   p = ty + ((band >> (n * 4)) & 15) * 33 + ctx * 11
   while n < 16
-    if vb(k, t[p]) == 0
+    if vp_b(k, t[p]) == 0
       ret n
     end
-    while vb(k, t[p + 1]) == 0
+    while vp_b(k, t[p + 1]) == 0
       n += 1
       if n == 16
         ret 16
@@ -1114,13 +1114,13 @@ fn vp_coef ty:i64 ctx:i64 n:i64 q:i64 o:i64 -> i64
       p = ty + ((band >> (n * 4)) & 15) * 33
     end
     v = 1
-    if vb(k, t[p + 2]) == 0
+    if vp_b(k, t[p + 2]) == 0
       ctx = 1
     else
       v = vp_large(k, p)
       ctx = 2
     end
-    if vb(k, 128) != 0
+    if vp_b(k, 128) != 0
       v = 0 - v
     end
     d = q
@@ -1372,28 +1372,28 @@ endfn
 fn vp_mode t:i64 l:i64 -> i64
   tb = static PXT
   p = 2112 + t * 90 + l * 9
-  if vb(0, tb[p]) == 0
+  if vp_b(0, tb[p]) == 0
     ret 0
   end
-  if vb(0, tb[p + 1]) == 0
+  if vp_b(0, tb[p + 1]) == 0
     ret 1
   end
-  if vb(0, tb[p + 2]) == 0
+  if vp_b(0, tb[p + 2]) == 0
     ret 2
   end
-  if vb(0, tb[p + 3]) == 0
-    if vb(0, tb[p + 4]) == 0
+  if vp_b(0, tb[p + 3]) == 0
+    if vp_b(0, tb[p + 4]) == 0
       ret 3
     end
-    ret 4 + vb(0, tb[p + 5])
+    ret 4 + vp_b(0, tb[p + 5])
   end
-  if vb(0, tb[p + 6]) == 0
+  if vp_b(0, tb[p + 6]) == 0
     ret 6
   end
-  if vb(0, tb[p + 7]) == 0
+  if vp_b(0, tb[p + 7]) == 0
     ret 7
   end
-  ret 8 + vb(0, tb[p + 8])
+  ret 8 + vp_b(0, tb[p + 8])
 endfn
 
 ; one block of 16 x 16: its head, its coefficients, its pixels
@@ -1403,27 +1403,27 @@ fn vp_block mx:i64 my:i64
   tm = static VPM
   seg = 0
   if s.u64[V_MAP] != 0
-    if vb(0, s.u64[V_SP]) == 0
-      seg = vb(0, s.u64[V_SP + 1])
+    if vp_b(0, s.u64[V_SP]) == 0
+      seg = vp_b(0, s.u64[V_SP + 1])
     else
-      seg = 2 + vb(0, s.u64[V_SP + 2])
+      seg = 2 + vp_b(0, s.u64[V_SP + 2])
     end
   end
   skip = 0
   if s.u64[V_SKIP] != 0
-    skip = vb(0, s.u64[V_SKIPP])
+    skip = vp_b(0, s.u64[V_SKIPP])
   end
   ym = 0
   i4 = 1
-  if vb(0, 145) != 0
+  if vp_b(0, 145) != 0
     i4 = 0
-    if vb(0, 156) != 0
+    if vp_b(0, 156) != 0
       ym = 3
-      if vb(0, 128) != 0
+      if vp_b(0, 128) != 0
         ym = 1
       end
     else
-      if vb(0, 163) != 0
+      if vp_b(0, 163) != 0
         ym = 2
       end
     end
@@ -1443,11 +1443,11 @@ fn vp_block mx:i64 my:i64
     end
   end
   um = 0
-  if vb(0, 142) != 0
+  if vp_b(0, 142) != 0
     um = 2
-    if vb(0, 114) != 0
+    if vp_b(0, 114) != 0
       um = 3
-      if vb(0, 183) != 0
+      if vp_b(0, 183) != 0
         um = 1
       end
     end

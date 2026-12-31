@@ -13,6 +13,7 @@ BR_E9|The site sends the reader round in circles
 BR_NEW|New tab
 BR_PRIV|Private tab
 BR_AGAIN|Try again
+BR_NOPLAY|This cannot be played here
 BR_FILE|This is a file, not a page
 BR_SAVE|Save to Downloads
 BR_SAVED|Saved in Downloads as

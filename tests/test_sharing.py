@@ -64,9 +64,10 @@ def look(q, what, darker):
     """a look is on trial for 20 seconds and has to be kept within them, which a slow machine can miss: until it stays"""
     was = q.lum()
     for _ in range(3):
-        cmd(q, 'look ' + what, 0.5); cmd(q, 'look keep', 1); time.sleep(24)
-        now = q.lum()
-        if (now < was * 0.85) if darker else (now > was * 1.1): return
+        # "look keep" is typed ahead and only its Enter waits until the look shows: on a slow machine typing it takes most of the time
+        done = lambda: (q.lum() < was * 0.85) if darker else (q.lum() > was * 1.1)
+        cmd(q, 'look ' + what, 0); q.typ('look keep'); until(done, 30); q.press('ret', settle=1); time.sleep(24)
+        if done(): return
 def same(a, b): return a.sum() is not None and a.sum() == b.sum() and a.state() == 3 and b.state() == 3
 def settle(a, b, t=240):
     """both say they are in step and have the same sum, and it stays so"""

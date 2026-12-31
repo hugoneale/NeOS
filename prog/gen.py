@@ -50,7 +50,7 @@ else:
     bins = [open(os.path.join(root, 'build', 'prog', p[0] + '.bin'), 'rb').read() for p in progs]
     offs = [sum(len(b) for b in bins[:i]) for i in range(len(bins))]
     z = pack(b''.join(bins)); assert unpack(z) == b''.join(bins)
-    assert all(len(b) <= 2097152 for b in bins), 'a program file is larger than the kernel loads (UIMG, kernel/proc.p)'
+    assert all(len(b) <= 4194304 for b in bins), 'a program file is larger than the kernel loads (UIMG, kernel/proc.p)'
     # the pack: "NEOSPROG", its packed and its unpacked length, then the bytes. The image checks the three before it unpacks
     pak = b'NEOSPROG' + len(z).to_bytes(8, 'little') + sum(map(len, bins)).to_bytes(8, 'little') + z
     open(os.path.join(root, 'build', 'progs.pak'), 'wb').write(pak)

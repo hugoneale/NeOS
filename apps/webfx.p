@@ -14,6 +14,10 @@ const G_PQN 85
 const G_CHN 86
 ; 1 for a page that says what it is (<!doctype>): lines are as high as the standard says
 const G_STD 87
+; the element that plays (apps/webav.p), how large its picture is (w << 32 | h), and 1 when a page was looked through for one that starts by itself
+const G_MNODE 91
+const G_MWH 92
+const G_MLOOK 93
 ; flags of a part of a selector (SP_PS)
 const PS_AFTER 32
 const PS_BEFORE 1024
@@ -1348,4 +1352,48 @@ fn wd_down n:i64 -> i64
     n = nd(n, N_PAR)
   end
   ret 0
+endfn
+
+; ---------------------------------------------------------------- sound and films
+; how large <video> or <audio> n is by itself, w << 32 | h: as its picture, or its first picture, or as every browser has it
+fn wd_media_size n:i64 -> i64
+  if nd(n, N_TAG) == TG_AUDIO
+    ret (300 << 32) | 54
+  end
+  if n == wg(G_MNODE)
+    if wg(G_MWH) != 0
+      ret wg(G_MWH)
+    end
+  end
+  r = wi_find(n)
+  if r >= 0
+    oc_ = 0
+    if wi_get(r, 1) == 1
+      oc_ = 1
+    end
+    if oc_ == 0
+      if wi_get(r, 1) == 2
+        oc_ = 1
+      end
+    end
+    if oc_ != 0
+      if wi_get(r, 3) * wi_get(r, 4) != 0
+        ret (wi_get(r, 3) << 32) | wi_get(r, 4)
+      end
+    end
+  end
+  ; the numbers a page gives with it say its shape until its picture is known
+  w = na_num(n, HA_WIDTH)
+  h = na_num(n, HA_HEIGHT)
+  if w > 0
+    if h > 0
+      ret (w << 32) | h
+    end
+  end
+  ret (300 << 32) | 150
+endfn
+
+; the Browser has a player for it (apps/webav.p); here it is a dark box
+fn wd_media n:i64 x:i64 y:i64 wh:i64
+  rrect(x, y, wh >> 16, wh & 65535, pk(0, 0x101216, 256))
 endfn

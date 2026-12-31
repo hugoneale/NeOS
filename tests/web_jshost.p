@@ -206,6 +206,14 @@ fn jl_pclip t:i64 a:i64 n:i64 -> i64
   ret jgl(JR_EMPTY)
 endfn
 
+fn jl_pav t:i64 a:i64 n:i64 -> i64
+  r = ja_new(0)
+  for i 0 6
+    ja_push(r, JV_INT0)
+  end
+  ret r
+endfn
+
 fn jl_pcaret t:i64 a:i64 n:i64 -> i64
   ret JV_UNDEF
 endfn

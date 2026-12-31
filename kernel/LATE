@@ -28,3 +28,5 @@ GLT
 GLB
 SCN
 BASE
+# a program on its way to its own memory (kernel/proc.p)
+UIMG

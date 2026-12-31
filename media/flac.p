@@ -7,7 +7,7 @@ static FLS 512
 static FLT 512
 static FLT8 256
 ; the weights of a predictor
-static FLC 256
+static FLKS 256
 ; what the file says about itself
 const FL_MINBS 0
 const FL_MAXBS 1
@@ -16,7 +16,7 @@ const FL_CH 3
 ; reading bits: those waiting, how many, the next byte's place, the checksum so far
 const FL_BB 4
 const FL_BN 5
-const FL_P 6
+const FLK_P 6
 const FL_CRC 7
 ; the block whose heading was read: its samples, the number of its first, how its channels are stored, its bits
 const FL_BS 8
@@ -53,8 +53,8 @@ endfn
 fn fl_byte -> i64
   s = static FLS
   t = static FLT
-  p = s.u64[FL_P]
-  s.u64[FL_P] = p + 1
+  p = s.u64[FLK_P]
+  s.u64[FLK_P] = p + 1
   b = sn_u8(p)
   c = s.u64[FL_CRC]
   s.u64[FL_CRC] = ((c << 8) & 0xffff) ^ t.u16[(c >> 8) ^ b]
@@ -101,7 +101,7 @@ fn fl_unary -> i64
     if bn == 0
       s.u64[FL_BB] = fl_byte()
       s.u64[FL_BN] = 8
-      if sn_get(SN_OVER) != 0
+      if sn_get(SN_OVR) != 0
         ret q
       end
       bn = 8
@@ -163,7 +163,7 @@ fn fl_resid ch:i64 order:i64 bs:i64 -> i64
         i += 1
       end
     end
-    if sn_get(SN_OVER) != 0
+    if sn_get(SN_OVR) != 0
       ret 1
     end
   end
@@ -173,7 +173,7 @@ endfn
 ; add the prediction back: each sample is what was left plus the weighted sum of the order samples before it, shifted
 fn fl_predict ch:i64 order:i64 bs:i64 shift:i64
   w = static SNW
-  c = static FLC
+  c = static FLKS
   base = ch * 65536
   for i order bs
     a = 0
@@ -188,7 +188,7 @@ endfn
 ; one channel of a block, bps bits a sample. 0: read
 fn fl_sub ch:i64 bps:i64 bs:i64 -> i64
   w = static SNW
-  c = static FLC
+  c = static FLKS
   if fl_bits(1) != 0
     ret 1
   end
@@ -279,7 +279,7 @@ endfn
 ; the heading of a block at p. 1: it is one (its own checksum agrees), and the bits after it are next to be read
 fn fl_head p:i64 -> i64
   s = static FLS
-  s.u64[FL_P] = p
+  s.u64[FLK_P] = p
   s.u64[FL_BB] = 0
   s.u64[FL_BN] = 0
   s.u64[FL_CRC] = 0
@@ -383,7 +383,7 @@ fn fl_head p:i64 -> i64
   end
   ; the checksum of the heading
   u = static FLT8
-  e = s.u64[FL_P]
+  e = s.u64[FLK_P]
   c = 0
   q = p
   while q < e
@@ -393,7 +393,7 @@ fn fl_head p:i64 -> i64
   if fl_bits(8) != c
     ret 0
   end
-  if sn_get(SN_OVER) != 0
+  if sn_get(SN_OVR) != 0
     ret 0
   end
   if fixed == 1
@@ -414,7 +414,7 @@ fn fl_find p:i64 e:i64 -> i64
         if fl_head(p) == 1
           ret p
         end
-        sn_set(SN_OVER, 0)
+        sn_set(SN_OVR, 0)
       end
     end
     p += 1
@@ -452,7 +452,7 @@ fn fl_body -> i64
     if fl_bits(16) != c
       bad = 1
     end
-    if sn_get(SN_OVER) != 0
+    if sn_get(SN_OVR) != 0
       bad = 1
     end
   end
@@ -488,7 +488,7 @@ endfn
 fn fl_next -> i64
   s = static FLS
   e = sn_get(SN_END)
-  sn_set(SN_OVER, 0)
+  sn_set(SN_OVR, 0)
   p = fl_find(sn_get(SN_POS), e)
   if p < 0
     sn_set(SN_POS, e)
@@ -497,7 +497,7 @@ fn fl_next -> i64
   bs = s.u64[FL_BS]
   bad = fl_body()
   if bad == 0
-    sn_set(SN_POS, s.u64[FL_P])
+    sn_set(SN_POS, s.u64[FLK_P])
   else
     ; what follows a damaged block is found by looking, a little further on
     sn_set(SN_POS, p + 2)
@@ -530,7 +530,7 @@ fn fl_seek f:i64 -> i64
       break
     end
     mid = lo + (hi - lo) / 2
-    sn_set(SN_OVER, 0)
+    sn_set(SN_OVR, 0)
     p = fl_find(mid, hi)
     if p < 0
       hi = mid
@@ -544,7 +544,7 @@ fn fl_seek f:i64 -> i64
     end
   end
   for turn 0 4096
-    sn_set(SN_OVER, 0)
+    sn_set(SN_OVR, 0)
     p = fl_find(lo, hi + 65536)
     if p < 0
       break
@@ -557,9 +557,9 @@ fn fl_seek f:i64 -> i64
     if fl_body() != 0
       break
     end
-    lo = s.u64[FL_P]
+    lo = s.u64[FLK_P]
   end
-  sn_set(SN_OVER, 0)
+  sn_set(SN_OVR, 0)
   sn_set(SN_POS, lo)
   sn_set(SN_AT, at)
   ret at
