@@ -62,13 +62,32 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | App | Done | Windows 11 parity notes |
 |---|---|---|
 | **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut (Ctrl+X) and paste to move, delete, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | Missing: drag and drop, thumbnails, a Cut button, more than one file selected |
-| **Settings** | 9 pages: Screen and sound (brightness, night light, volume), Look (the three themes as pictures of themselves, light or dark, colour, corners, colours that follow sound, and the way to VEGA for a look in words), Network (is the cable connected; Wi-Fi and Bluetooth say that they are not available), Privacy and security (NeSecure wipe policy, default never wipe; telemetry off; VEGA; auto-lock), Apps, Accessibility (reduce motion, high contrast flag), Time and language (24-hour clock), Accounts (change the login password), About and updates | Real effects: brightness, night light, theme, accent, reduce motion, clock format, auto-lock, password. Saved only until their driver exists: volume, wipe policy, diagnostics |
+| **Settings** | Home and 14 places in the list at the left, 101 pages, 595 settings: everything NeOS is meant to have. What works today is live, what another app or panel does opens there, and the rest is greyed out and says what it waits for. Search from any letter; "Show what is still coming" on Home hides what waits. See below | Real effects: brightness, screen size, night light, theme, light or dark, colour, corners, sound glow, reduce motion, high contrast, clock format, auto-lock, erase rule, both passwords, recovery key |
 | **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
+
+## The plan behind Settings
+
+`apps/settings.map` is the whole app as a plan: one line per setting, in the order of the screen. `apps/gensettings.py` packs it into
+`build/setmap.p`, and `apps/setpages.p` draws every page from it, so a new page or setting needs no drawing code. The first sign of a
+line says how far it is:
+
+| Sign | Means | On the screen |
+|---|---|---|
+| none | not built yet | greyed out, with what it waits for (`@name`, listed at the top of the map) |
+| `^` | in the works | greyed out, "Coming soon" |
+| `~` | works in another app or panel | a button that opens it, or where to find it |
+| `=` | works here | live |
+| `:` | fixed on purpose | shown, cannot be changed |
+
+To bring a waiting setting to life: put `=` before it, give it a name in the fourth field, and add that name to the live controls
+(`sp_live` in `setpages.p` draws it, `set_click` in `settings.p` acts on it). The counts on Home and on every place follow by themselves;
+`python3 apps/gensettings.py apps/settings.map --count` prints them. `SC_` and `SP_` in `build/setmap.p` are the numbers of places and
+pages, for `settings_open` from anywhere in the shell. `tests/test_settings.py` opens every page and tries what works.
 
 ## Settings the shell reads
 

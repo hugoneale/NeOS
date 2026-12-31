@@ -1136,7 +1136,7 @@ fn settings_open sec:i64
   call launch 4
   id = call wm_find 4
   if ne id 0
-    call as_set id SS_SEC sec
+    call set_show id sec
     ; Settings as a program of its own keeps its page itself: tell it (prog/rt.p, app_show)
     call ua_show id sec
   end
@@ -1190,7 +1190,7 @@ fn menu_do m:i64 i:i64
   f = call gget G_FOCUS
   if eq m 0
     if eq i 0
-      call settings_open 8
+      call settings_open SP_ABOUT
     end
     if eq i 1
       call launch 4
@@ -1391,7 +1391,7 @@ fn shell_click x:i64 y:i64 key:i64
       end
     end
     if eq id UX_CLOCK
-      call settings_open 6
+      call settings_open SP_CLOCK
       ret
     end
     t = sub id UX_AGENT

@@ -59,7 +59,8 @@ const S_AUTO 19     ; System mode: light by day, dark by night
 const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
 const S_MUTE 27     ; no sound at all
 const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
-const S_KEPT 29     ; cells 0..28 are kept on the drive
+const S_SOON 29     ; Settings shows what still waits for something
+const S_KEPT 30     ; cells 0..29 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -162,6 +163,7 @@ fn sets_init
   t.u64[S_WIPEN] = 10
   t.u64[S_TELEM] = 0
   t.u64[S_VEGA] = 1
+  t.u64[S_SOON] = 1
 endfn
 
 ; ---------------------------------------------------------------- theme

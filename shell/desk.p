@@ -723,13 +723,33 @@ fn dr_files mx:i64 -> i64
   ret n
 endfn
 
+; the settings on the list: which category or page each row opens (apps/setpages.p, SS_SEC)
+static DRSET 80
+; the categories shown before anything is typed, as many as there is room for
+fn dr_set_first i:i64 -> i64
+  ret (0x5bedca341 >> (i * 4)) & 15
+endfn
 fn dr_set_has i:i64 -> i64
   if gget(G_QLEN) == 0
-    ret 1
+    ; nothing typed: nine of the categories
+    for k 0 9
+      if dr_set_first(k) == i
+        ret 1
+      end
+    end
+    ret 0
   end
-  b = static ATB
-  n = atext(AT_ST_SYSTEM + i)
-  s = slice b 0 n
+  if i == 0
+    ret 0
+  end
+  if i == 15
+    ret 0
+  end
+  t = set_name(i)
+  o = t >> 16
+  n = t & 65535
+  b = static SMR
+  s = slice b o n
   ret dr_has(s)
 endfn
 
@@ -757,7 +777,7 @@ fn dr_go
   end
   if tab != 1
     if tab != 2
-      for i 0 9
+      for i 0 16+SM_PAGES
         if dr_set_has(i) != 0
           settings_open(i)
           ret
@@ -1049,13 +1069,15 @@ fn draw_start fb:buf
       want = 1
     end
     if want != 0
-      for i 0 9
+      for i 0 16+SM_PAGES
         if dr_set_has(i) != 0
           if n < 9
             iy = top + n * 48
-            dr_row(UX_DSET + i, bx, iy, n)
+            dst = static DRSET
+            dst.u64[n] = i
+            dr_row(UX_DSET + n, bx, iy, n)
             ic(set_glyph(i), bx + 16, iy + 10, 24, hue_deep(PU_BLUE))
-            dk(F_BODY, bx + 60, iy + 12, AT_ST_SYSTEM + i, ink)
+            sm_draw(F_BODY, bx + 60, iy + 12, set_name(i), fit(380, ink))
             dkr(F_TINY, bx + 566, iy + 15, AT_DR_INSET, mut)
             n += 1
           end
@@ -1185,15 +1207,15 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     ret 1
   end
   if id == UX_NET
-    settings_open(2)
+    settings_open(SC_NETWORK)
     ret 1
   end
   if id == UX_BATT
-    settings_open(0)
+    settings_open(SP_POWER)
     ret 1
   end
   if id == UX_ACCT
-    settings_open(7)
+    settings_open(SC_ACCOUNTS)
     ret 1
   end
   if id == UX_GEAR
@@ -1250,7 +1272,8 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     if a >= 0
       if a < 9
         gset(G_START, 0)
-        settings_open(a)
+        dst = static DRSET
+        settings_open(dst.u64[a])
         ret 1
       end
     end

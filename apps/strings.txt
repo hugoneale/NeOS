@@ -226,41 +226,7 @@ TM_MPX| Mpx
 TM_KB| KB
 TM_NOTE|Paint is the pixels an app filled in its last frame. Memory is the app's own state buffers.
 TM_SEC|s
-ST_SYSTEM|Screen and sound
-ST_PERSONAL|Look
-ST_NETWORK|Network
-ST_PRIVACY|Privacy and security
-ST_APPS|Apps
-ST_ACCESS|Accessibility
-ST_TIME|Time and language
-ST_ACCOUNTS|Accounts
-ST_ABOUT|About and updates
-ST_DISPLAY|Display
-ST_BRIGHT|Brightness
-ST_BRIGHT_D|Dims the whole screen.
-ST_NIGHT|Night light
-ST_NIGHT_D|Warmer colours for the evening.
-ST_SIZE|Screen size
-ST_SIZE_D|Panels and windows rearrange to fit.
-ST_RES0|1920 x 1080
-ST_RES1|1600 x 900
-ST_RES2|1360 x 768
-ST_RES3|1280 x 720
-ST_SOUND|Sound
-ST_VOLUME|Volume
-ST_VOLUME_D|How loud everything is.
-ST_THEME|Light or dark
-ST_AUTO|By the clock
-ST_LIGHT|Light
-ST_DARK|Dark
 ST_ACCENT|Colour
-ST_ACCENT_D|The room and every button take it.
-ST_PULSE|Colours follow sound
-ST_PULSE_D|Fuller while NeOS plays something.
-ST_PULSE0|Off
-ST_PULSE1|Gentle
-ST_PULSE2|Lively
-ST_PULSE3|Full
 ST_SQUARE|Square
 ST_ROUND|Round
 ST_SAYIT|Or say it: "make it calmer and blue"
@@ -270,54 +236,14 @@ ST_SKIN0|Lava clean
 ST_SKIN1|Marble gold
 ST_SKIN2|Soda Fluid
 ST_UNDO|Undo
-ST_WALL|Wallpaper
-ST_WALL_V|Liquid
-ST_WIFI|Wi-Fi
-ST_WIFI_D|NeOS cannot use Wi-Fi radios yet. Use a network cable.
-ST_BT|Bluetooth
-ST_BT_D|NeOS has no Bluetooth yet. USB keyboards and mice work.
-ST_CABLE|Network cable
-ST_CABLE_D|NeOS connects by itself when a cable is plugged in.
 ST_NET_ON|Connected
 ST_NET_OFF|Not connected
-ST_NONE|Not available
-ST_WIPE|If the password is wrong
-ST_WIPE_D|NeSecure never erases your drive unless you choose to.
-ST_WIPE0|Never erase (default)
-ST_WIPE1|Erase after wrong attempts
-ST_WIPE2|Erase only when I choose
 ST_ERASE|Erase this drive
 ST_ERASE_D|Your sign-in password confirms it. There is no way back.
-ST_WIPEN|Attempts before erasing
-ST_TELEM|Share diagnostics
-ST_TELEM_D|Off by default. Nothing leaves this computer.
-ST_VEGA|VEGA assistant
-ST_VEGA_D|Lets VEGA see your windows to help you.
-ST_LOCK|Lock after
-ST_LOCK_D|Locks when you stop using the computer.
-ST_LOCK0|Never
-ST_LOCKM| min
-ST_APPS_H|Installed apps
 ST_APPS_D|Core apps that ship with NeOS.
-ST_REDUCE|Reduce motion
-ST_REDUCE_D|Windows appear instantly instead of springing.
-ST_CONTRAST|High contrast
-ST_CONTRAST_D|Stronger text and borders in apps.
-ST_CLOCK24|24-hour clock
-ST_CLOCK24_D|Shown in the top bar.
-ST_LANG|Language
-ST_LANG_V|English
-ST_KEYB|Keyboard
-ST_KEYB_V|US layout
-ST_USER|Account
-ST_USER_V|Administrator of this computer
-ST_PW|Passwords
 ST_PW_D|What you sign in with. The drive has its own.
 ST_DP_D|Asked for when the computer starts. Without it, nothing on the drive can be read.
 ST_RK_D|Opens the drive when you have forgotten its password.
-ST_PW_W0|Sign-in password
-ST_PW_W1|Drive password
-ST_PW_W2|Recovery key
 ST_RK_PW|Drive password
 ST_RK_MAKE|Create a recovery key
 ST_RK_NEW|Replace it
@@ -343,22 +269,7 @@ ST_PW_OK|Password changed
 ST_PW_WRONG|Current password is wrong
 ST_PW_MISMATCH|The new passwords do not match
 ST_PW_SHORT|Use at least 4 characters
-ST_PW_FIELD|Click a field, then type
-ST_GS|Run Getting Started again
-ST_UPD|Check for updates
-ST_UPD_OK|NeOS 0.13.0 is the newest release.
-ST_NAME|NeOS
-ST_VER|Version 0.13.0
-ST_PTYPE|Built with P-Type 1.1
-ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
-ST_DRIVE|Drive
-ST_DRIVE_V|NeSecure: ChaCha20-256, keys made with Argon2id
-ST_HOST|Hostname
 ST_HOST_V|neos
-ST_CPU|Architecture
-ST_CPU_V|x86-64 (AArch64 next)
-ST_ON|On
-ST_OFF|Off
 CLOCK12|9:41 AM
 CLOCK24|09:41
 TM_AGENTS|Agents
@@ -383,6 +294,44 @@ AG_BY_FALLBACK|The language model named no tool of this agent, so the fixed step
 AG_COUNTS|Proposed by the model
 AG_COUNTS2|by the fixed steps
 ST_OPEN|Open
+ST_COMING|Show what is still coming
+ST_COUNT| settings work here today. The rest are greyed out and say what they wait for.
+ST_QUICK|Quick changes
+ST_VERNAME|NeOS 0.13.0
+ST_WAITSFOR|Waits for 
+ST_PAGEWAITS|This page waits for 
+ST_WORKSIN|Works in 
+ST_TODAY| today
+ST_SOONER|Built, joins a coming release
+ST_OF| of 
+ST_WORK| work
+ST_ELSE1| works elsewhere
+ST_ELSE2| work elsewhere
+ST_JOINS|Joins soon
+ST_WAITING|Waiting
+ST_RESULTS|Results
+ST_NOTFOUND|Nothing is called that. Try another word.
+ST_ARROW| → 
+ST_SCREEN2|A second screen
+ST_AG0|Quack
+ST_AG1|Gremlin
+ST_AG2|Wrench
+ST_AG3|Town Crier
+ST_AG4|Sparkplug
+ST_AGD0|Reads crashes
+ST_AGD1|Tests
+ST_AGD2|Services
+ST_AGD3|Tells you
+ST_AGD4|Drivers
+ST_FORM0|Sign-in password
+ST_FORM1|Drive password
+ST_FORM2|Recovery key
+ST_FORM3|Erase this drive
+ST_FORM4|Apps that came with NeOS
+ST_NOTUSED|Not used
+ST_ERASE1|Erase
+ST_CHANGE|Change
+ST_SHOW|Show
 PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
 PROG_AGAIN|Open again

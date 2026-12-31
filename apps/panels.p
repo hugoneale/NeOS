@@ -1692,7 +1692,7 @@ fn pers_click win:i64 id:i64 x:i64
     r = lk_undo()
   end
   if id == 61
-    settings_open(1)
+    settings_open(SC_LOOK)
   end
 endfn
 
@@ -1874,7 +1874,7 @@ fn ctl_click win:i64 id:i64 x:i64
     ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end
   if id == 30
-    settings_open(2)
+    settings_open(SC_NETWORK)
   end
   if id == 31
     launch(A_HIVE)
@@ -2628,7 +2628,7 @@ fn dev_click win:i64 id:i64
     v = dv_show()
   end
   if id == 2
-    settings_open(2)
+    settings_open(SC_NETWORK)
   end
   if id == 3
     v = dv_look()

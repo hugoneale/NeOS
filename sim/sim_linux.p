@@ -14,6 +14,8 @@
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
 ;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
+;   O place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
+;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
@@ -561,6 +563,16 @@ fn main -> i64 !os
     end
     if eq op 81
       call emit_look
+    end
+    if eq op 79
+      ; O place: Settings, at a category or page (SC_ and SP_ in build/setmap.p)
+      call settings_open a
+    end
+    if eq op 78
+      ; N cell: a cell of the per-window app state, as "A value" on stderr
+      t = static AST
+      v = ld64 t a
+      call emit_num v
     end
     if eq op 72
       call lc_pick a

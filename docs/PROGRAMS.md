@@ -171,7 +171,7 @@ nothing else stops.
 | 88 | `d_text(i<512, o)`, only reads | none |
 | 89 | `pref_get(i<8)`, only reads | none |
 | 90 | `toggle_pref(i<8)` | change settings |
-| 91 | `settings_open(i<9)` | open apps |
+| 91 | `settings_open(i<117)` | open apps |
 | 92 | `pn_net()`, only reads | none |
 | 93 | `rfx_get(i<6)`, only reads | none |
 | 94 | `pers_try(i<64, i)` | change settings |

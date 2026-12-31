@@ -11,7 +11,7 @@ mkdir -p build/prog
 python3 tools/gendesk.py prog > build/prog/desk.p
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
 python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
-  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' 'build/setmap.p:S[CP]_\w+' prog/fonts.p > build/prog/consts.p
 # the texts a program may carry: the apps' and the names of the looks (build/looktexts.txt, for the Personalise panel)
 cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
 grep -v '^#' prog/PROGS | while read name app rights folder tick srcs; do

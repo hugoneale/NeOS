@@ -6,6 +6,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Job | Files | Test |
 |---|---|---|
 | One app | `calc.p calendar.p disk.p editor.p files.p mixer.p notes.p settings.p studio.p taskmgr.p terminal.p viewer.p` | `tests/test_apps.py` |
+| Settings: its pages, places and what waits | `settings.map` (the plan), `gensettings.py`, `setpages.p`, `settings.p` ("The plan behind Settings" in `docs/APPS.md`) | `tests/test_settings.py` |
 | SDK, dispatch, the apps' file tree | `sdk.p apps.p vfs.p prog.p tasks.p` | `tests/test_apps.py`, `tests/test_vfs.py` |
 | Panels (docked windows the bars open) | `panels.p` | `tests/test_apps.py`, `tests/test_controls.py` |
 | Looks from numbers and words | `look.p gene.p look.txt lookwords.txt` (`docs/LOOK.md`) | `tests/test_look_words.py` |

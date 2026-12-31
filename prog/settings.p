@@ -21,11 +21,7 @@ endfn
 ; opened at one of its pages (the tray's network line, a panel's way out)
 fn app_show win:i64 a:i64
   if a >= 0
-    if a < 9
-      as_set(win, SS_SEC, a)
-      as_set(win, SS_FIELD, 0)
-      as_set(win, SS_MSG, 0)
-    end
+    set_show(win, a)
   end
 endfn
 
@@ -48,4 +44,9 @@ endfn
 
 fn brand x:i64 y:i64 k:i64
   pl_put(16 | (k << 32), x, y, 0, 0)
+endfn
+
+; an agent's moving picture, 48 pixels (as in prog/panel.p)
+fn agent_sprite i:i64 mood:i64 x:i64 y:i64
+  pl_put(23 | ((clamp(i, 0, 4) | (clamp(mood, 0, 2) << 8)) << 32), x, y, 48, 0)
 endfn
