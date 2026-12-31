@@ -1703,7 +1703,7 @@ fn wd_media n:i64 x:i64 y:i64 wh:i64
       if oc_ != 0
         crect(x, y, w, h, pk(0, 0, 256))
       end
-      z = clamp(fw * 100 / wmax(mm(MM_SLW), 1), 1, 800)
+      z = clamp((fw * 100 + mm(MM_SLW) - 1) / wmax(mm(MM_SLW), 1), 1, 800)
       sx = 0
       sy = 0
       if fw > w
