@@ -256,3 +256,22 @@ page_add        ud_web_add        nw     p i s              -> i
 page_shelf      ud_web_shelf      nw     i i o              -> i
 page_shelve     ud_web_shelve     nw     p i i s            -> i
 page_shelved    ud_web_shelved    nw     p i                -> i
+# a USB stick's sectors, read only, and a run of them added to one of the user's files (shell/stick.p): for the app that knows FAT and exFAT
+stick_get       ud_stick_get      rd     i<8 i<3            -> i
+stick_ask       ud_stick_ask      rd     p i<8 i i          -> i
+stick_state     ud_stick_state    rd                        -> i
+stick_take      ud_stick_take     rd     p i<131072 o       -> i
+stick_copy      ud_stick_copy     rd     p i<8 n s          -> i
+# large pieces of a file by way of a lent buffer (kernel/lend.p, shell/bigread.p): asked for here, taken with system call 22
+d_lend_read     ud_lend_read      fr     p i<7 n i i        -> i
+d_lend_write    ud_lend_write     fw     p i<7 n i i        -> i
+# several files at once (apps/fileop.p): the picked files, two bytes each from place i on; the job for all of them; the undo list, which
+# the desktop keeps because its jobs write it; and the last word of a job for the status line of Files
+d_fop_pick      fop_pick          fw     w i<8192 s         -> i
+d_fop_batch     ud_fop_batch      fw     p w i<8 i<2049 n   -> i
+files_push      files_push        fw     i<3 n n            -> v
+files_can_undo  files_can_undo    fr                        => i
+d_fl_undo       files_undo        fw     w                  -> v
+fop_note        fop_note          fr                        => i
+d_fop_zip       fop_zip           fw     w i<2049           -> i
+fop_picked      fop_picked        fr     i<8192 o           -> i

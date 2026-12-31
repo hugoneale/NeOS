@@ -1586,3 +1586,16 @@ fn ud_web_save pid:i64 s:buf o:buf -> i64
   end
   ret n
 endfn
+
+; a file job for the n files the program picked: each has to be one it may change
+fn ud_fop_batch pid:i64 win:i64 kind:i64 n:i64 dir:i64 -> i64
+  q = static FOQ
+  for i 0 n
+    if vget(q.u16[i] & 8191, V_KIND) != 0
+      if ud_ino(pid, q.u16[i] & 8191) == 0
+        ret 0
+      end
+    end
+  end
+  ret fop_batch(win, kind, n, dir)
+endfn

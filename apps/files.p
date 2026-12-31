@@ -1,7 +1,8 @@
 ; apps/files.p: Files. Folder tree on the left, sorted listing, toolbar (back, up, new folder, new file, rename,
 ; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z). Delete moves
-; to the Recycle bin, where things can be put back or deleted for good; Undo takes back the last eight changes.
-; Search (Ctrl+F) looks through the current folder and everything under it. Up to four tabs (Ctrl+T, Ctrl+W,
+; to the Recycle bin, where things can be put back or deleted for good; Undo takes back one change after the other, and what was
+; done to several files at once in one step. Ctrl or Shift with a click, Shift with an arrow and Ctrl+A select several files.
+; Search (Ctrl+F) looks through the current folder and everything under it, names first, then what is in the files (apps/seek.p). Up to four tabs (Ctrl+T, Ctrl+W,
 ; Ctrl+1..4), each with its own folder and history. A click on the selected row opens it
 ; (folders open here, text opens in the Editor, images in the Image Viewer). Everything goes through the vfs_* interface.
 ; Copying, moving and deleting are jobs of apps/fileop.p: a small one is done at once, a long one shows its window.
@@ -23,21 +24,40 @@ const F_HIST 16
 static FQ 512       ; 32 bytes of search text per window
 static FTAB 6144    ; per window, four tabs of 12 cells: folder, history depth, selection, scroll, 8 history
 static FLIST 1048576     ; per window, VMAXINO numbers of files
-static FCB 16
 static FNB 64
 static FTMP 96
 static FSZ 32
-; undo: cell 0 count, then 8 entries of 8 cells: kind (1 moved, 2 made), inode, old folder, name length, name (4 cells)
-static FUN 520
-static FUNM 32
-const FU_MOVED 1
-const FU_MADE 2
+; several files at once: a bit for each file, per window; FPK what the next step is for, two bytes a file
+static FMK 16384
+static FMKN 1024
+static FPK 16384
+static FBN 64
+static FSU 16
+; what was copied or cut: word 0 how many, 1 cut, then two bytes a file
+static FCB 4112
+const F_MARKS 24    ; how many are selected together, 0 when only the row F_SEL is
+const F_ANCH 25     ; the row a selection with Shift begins at
+const F_NOTE 26     ; the last word of a file job this window has shown
+const PICK_MAX 2048
+; the words a file job leaves for the status line: numbers of their own, because a program's strings are numbered apart from the desktop's
+const FN_NOROOM 1
+const FN_CHANGED 2
+const FN_NODRIVE 3
+const FN_STOPPED 4
+const FN_PASTED 5
+const FN_MOVED 6
+const FN_BINNED 7
+const FN_RESTORED 8
+const FN_GONE 9
+const FN_UNDONE 10
+const FN_BUSY 11
 
 fn files_init win:i64
   for k 0 32
     as_set(win, k, 0)
   end
   as_set(win, F_DIR, files_path(AT_P_HOME))
+  as_set(win, F_NOTE, fop_note())
 endfn
 
 ; inode for an app-string path
@@ -166,11 +186,13 @@ fn files_list win:i64 -> i64
   n = 0
   if as_get(win, F_QLEN) > 0
     n = files_search(win, as_get(win, F_DIR))
+    n = seek_add(win, n)
   else
     n = vfs_list(as_get(win, F_DIR), s)
   end
   files_sort(win, n)
   as_set(win, F_N, n)
+  files_marks_keep(win, n)
   ret n
 endfn
 
@@ -300,6 +322,8 @@ fn fsize n:i64 dst:buf -> i64
 endfn
 
 fn files_unsearch win:i64
+  seek_stop(win)
+  files_unmark(win)
   as_set(win, F_QLEN, 0)
   as_set(win, F_QFOC, 0)
 endfn
@@ -320,6 +344,7 @@ endfn
 fn files_tab_load win:i64 i:i64
   t = static FTAB
   at = (win * 4 + i) * 12
+  files_unmark(win)
   as_set(win, F_TAB, i)
   as_set(win, F_DIR, t.u64[at])
   as_set(win, F_HD, t.u64[at + 1])
@@ -398,6 +423,7 @@ fn files_go win:i64 ino:i64
     end
     as_set(win, F_HIST + 7, cur)
   end
+  files_unmark(win)
   as_set(win, F_DIR, ino)
   as_set(win, F_SEL, 0)
   as_set(win, F_TOP, 0)
@@ -410,6 +436,7 @@ fn files_back win:i64
     ret
   end
   d -= 1
+  files_unmark(win)
   as_set(win, F_HD, d)
   as_set(win, F_DIR, as_get(win, F_HIST + d))
   as_set(win, F_SEL, 0)
@@ -467,6 +494,10 @@ fn files_open win:i64
     files_go(win, ino)
     ret
   end
+  if name_ext(ino, 122, 105, 112) != 0
+    app_open_file(A_ZIP, ino)
+    ret
+  end
   ; an app that claims the file's ending opens it; a program by what is in it is looked at, never run (Program Check)
   a = file_app(ino)
   if a == A_EDIT
@@ -510,65 +541,224 @@ fn files_in_bin ino:i64 -> i64
   ret vfs_is_under(ino, b)
 endfn
 
-; a name for ino that is free in dir, into FTMP: the name itself, else "name 2" ... "name 9"; returns the length or 0
-fn files_free_name ino:i64 dir:i64 -> i64
+; a name for ino that is free in dir, into FTMP; returns the length, or 0 when 999 of them are taken. It is the name itself, else
+; "name 2.txt", "name 3.txt" and so on; for a copy (how 1) "name-copy.txt", "name-copy 2.txt". What the file ends in stays
+fn files_new_name ino:i64 dir:i64 how:i64 -> i64
   nb = static FTMP
   n = vfs_name(ino, nb)
+  ret files_fit_name(dir, n, vfs_kind(ino), how)
+endfn
+
+; the same for the name of n letters that is in FTMP, of a thing of this kind
+fn files_fit_name dir:i64 n:i64 kind:i64 how:i64 -> i64
+  nb = static FTMP
   s = slice nb 0 n
   if vfs_find(dir, s) == 0
     ret n
   end
-  n = imin(n, 29)
-  nb[n] = 32
-  for k 2 10
-    nb[n + 1] = 48 + k
-    m2 = n + 2
-    s2 = slice nb 0 m2
-    if vfs_find(dir, s2) == 0
-      ret n + 2
+  o = static FBN
+  for i 0 n
+    o[i] = nb[i]
+  end
+  e = n
+  if kind == VKIND_FILE
+    j = n - 1
+    while j > 0
+      if n - j > 8
+        break
+      end
+      if o[j] == 46
+        e = j
+        break
+      end
+      j -= 1
     end
+  end
+  x = n - e
+  su = static FSU
+  sl0 = 0
+  k = 2
+  if how != 0
+    su[0] = 45
+    su[1] = 99
+    su[2] = 111
+    su[3] = 112
+    su[4] = 121
+    sl0 = 5
+    k = 1
+  end
+  while k < 1000
+    sl = sl0
+    if k > 1
+      su[sl] = 32
+      sl = uw_utoa(su, sl + 1, k)
+    end
+    b = imin(e, 31 - x - sl)
+    for i2 0 b
+      nb[i2] = o[i2]
+    end
+    for i3 0 sl
+      nb[b + i3] = su[i3]
+    end
+    for i4 0 x
+      nb[b + sl + i4] = o[e + i4]
+    end
+    m = b + sl + x
+    s2 = slice nb 0 m
+    if vfs_find(dir, s2) == 0
+      ret m
+    end
+    k += 1
   end
   ret 0
 endfn
 
-fn files_push kind:i64 ino:i64 dir:i64
-  u = static FUN
-  c = u.u64[0]
-  if c == 8
-    for k 8 64
-      u.u64[1 + k - 8] = u.u64[1 + k]
-    end
-    c = 7
-  end
-  at = 1 + c * 8
-  u.u64[at] = kind
-  u.u64[at + 1] = ino
-  u.u64[at + 2] = dir
-  nb = static FTMP
-  n = vfs_name(ino, nb)
-  u.u64[at + 3] = n
-  for k 0 n
-    u.u8[(at + 4) * 8 + k] = nb[k]
-  end
-  u.u64[0] = c + 1
+fn files_free_name ino:i64 dir:i64 -> i64
+  ret files_new_name(ino, dir, 0)
 endfn
 
-; the last entry goes again when it is about ino: its move did not happen, or was taken back
-fn files_pop ino:i64
-  u = static FUN
-  c = u.u64[0]
+; ---------------------------------------------------------------- several files at once
+fn files_marked win:i64 ino:i64 -> i64
+  m = static FMK
+  w = m.u64[(win & 15) * 128 + ino / 64]
+  ret (w >> (ino & 63)) & 1
+endfn
+
+fn files_mark win:i64 ino:i64 on:i64
+  if files_marked(win, ino) == on
+    ret
+  end
+  m = static FMK
+  at = (win & 15) * 128 + ino / 64
+  m.u64[at] = m.u64[at] ^ (1 << (ino & 63))
+  as_set(win, F_MARKS, as_get(win, F_MARKS) + on * 2 - 1)
+endfn
+
+fn files_unmark win:i64
+  if as_get(win, F_MARKS) == 0
+    ret
+  end
+  m = static FMK
+  at = (win & 15) * 128
+  for i 0 128
+    m.u64[at + i] = 0
+  end
+  as_set(win, F_MARKS, 0)
+endfn
+
+; the rows from a to b, and no others
+fn files_mark_range win:i64 a:i64 b:i64
+  files_unmark(win)
+  lo = imin(a, b)
+  hi = imax(a, b) + 1
+  n = as_get(win, F_N)
+  hi = imin(hi, n)
+  for i lo hi
+    files_mark(win, files_ino(win, i), 1)
+  end
+endfn
+
+; a file that has left the list is not selected any more
+fn files_marks_keep win:i64 n:i64
+  c = as_get(win, F_MARKS)
   if c == 0
     ret
   end
-  if u.u64[1 + (c - 1) * 8 + 1] == ino
-    u.u64[0] = c - 1
+  l = static FLIST
+  k = static FMKN
+  for z 0 128
+    k.u64[z] = 0
   end
+  m = static FMK
+  at = (win & 15) * 128
+  c = 0
+  for i 0 n
+    ino = l.u64[win * VMAXINO + i]
+    if files_marked(win, ino) != 0
+      k.u64[ino / 64] = k.u64[ino / 64] | (1 << (ino & 63))
+      c += 1
+    end
+  end
+  for y 0 128
+    m.u64[at + y] = k.u64[y]
+  end
+  as_set(win, F_MARKS, c)
 endfn
 
-; nothing can be taken back any more
-fn files_forget
-  u = static FUN
-  u.u64[0] = 0
+; what the next step is for, into FPK: the selected files in the order of the list, or the one row; returns how many
+fn files_pick win:i64 -> i64
+  cnt = files_list(win)
+  p = static FPK
+  if as_get(win, F_MARKS) == 0
+    sel = as_get(win, F_SEL)
+    if sel >= cnt
+      ret 0
+    end
+    p.u16[0] = files_ino(win, sel)
+    ret 1
+  end
+  n = 0
+  for i 0 cnt
+    ino = files_ino(win, i)
+    if files_marked(win, ino) != 0
+      if n < 8192
+        p.u16[n] = ino
+        n += 1
+      end
+    end
+  end
+  if n > PICK_MAX
+    files_say(win, AT_FILES_MANY)
+    ret 0
+  end
+  ret n
+endfn
+
+; like files_pick, for a change: 0, and the reason in the status line, when one of them may not be changed
+fn files_pick_own win:i64 -> i64
+  n = files_pick(win)
+  p = static FPK
+  b = files_bin(0)
+  for i 0 n
+    ino = p.u16[i]
+    ok = files_writable(ino)
+    if ino == b
+      ok = 0
+    end
+    if ok == 0
+      files_say(win, AT_FILES_NODEL)
+      ret 0
+    end
+  end
+  ret n
+endfn
+
+; hand the first n files of FPK to a file job
+fn files_job win:i64 kind:i64 n:i64 dir:i64 -> i64
+  if files_send(win, n) == 0
+    ret 0
+  end
+  if fop_batch(win, kind, n, dir) == 0
+    files_say(win, AT_FILES_NOROOM)
+    ret 0
+  end
+  ret 1
+endfn
+
+fn files_send win:i64 n:i64 -> i64
+  p = static FPK
+  at = 0
+  while at < n
+    m = imin(n - at, 2016)
+    a2 = at * 2
+    m2 = m * 2
+    s = slice p a2 m2
+    if fop_pick(win, at, s) != m
+      ret 0
+    end
+    at += m
+  end
+  ret 1
 endfn
 
 ; 1, and a word in the status line, while a file job runs: one at a time
@@ -580,65 +770,8 @@ fn files_wait win:i64 -> i64
   ret 0
 endfn
 
-fn files_can_undo -> i64
-  u = static FUN
-  ret u.u64[0]
-endfn
-
-fn files_undo win:i64
-  u = static FUN
-  c = u.u64[0]
-  if c == 0
-    ret
-  end
-  u.u64[0] = c - 1
-  at = 1 + (c - 1) * 8
-  kind = u.u64[at]
-  ino = u.u64[at + 1]
-  if vget(ino, V_KIND) == 0
-    ret
-  end
-  if kind == FU_MADE
-    ; something made by mistake goes to the bin, so even this can be taken back from there
-    bin = files_bin(1)
-    n = files_free_name(ino, bin)
-    nb = static FTMP
-    s = slice nb 0 n
-    if n > 0
-      vset(ino, V_FROM, vget(ino, V_PARENT))
-      vfs_move(ino, bin, s)
-      files_say(win, AT_FILES_UNDONE)
-    end
-    ret
-  end
-  old = u.u64[at + 2]
-  nl = u.u64[at + 3]
-  m = static FUNM
-  for k 0 nl
-    m[k] = u.u8[(at + 4) * 8 + k]
-  end
-  s2 = slice m 0 nl
-  if vfs_move(ino, old, s2) != 0
-    files_say(win, AT_FILES_UNDONE)
-  else
-    files_say(win, AT_FILES_NOROOM)
-  end
-endfn
-
-; put a binned item back where it came from, or in the home folder when that is gone
-fn files_restore win:i64
-  cnt = files_list(win)
-  sel = as_get(win, F_SEL)
-  if sel >= cnt
-    ret
-  end
-  ino = files_ino(win, sel)
-  if files_in_bin(ino) == 0
-    ret
-  end
-  if files_wait(win) != 0
-    ret
-  end
+; where a binned item came from, or the home folder when that is gone
+fn files_home_of ino:i64 -> i64
   to = vget(ino, V_FROM)
   if to != 0
     if vget(to, V_KIND) != VKIND_DIR
@@ -652,16 +785,22 @@ fn files_restore win:i64
   if to == 0
     to = files_path(AT_P_HOME)
   end
-  n = files_free_name(ino, to)
-  nb = static FTMP
-  s = slice nb 0 n
-  ok = 0
-  if n > 0
-    ok = fop_move(win, FOK_BACK, ino, to, s)
+  ret to
+endfn
+
+fn files_restore win:i64
+  n = files_pick(win)
+  if n == 0
+    ret
   end
-  if ok == 0
-    files_say(win, AT_FILES_NOROOM)
+  p = static FPK
+  if files_in_bin(p.u16[0]) == 0
+    ret
   end
+  if files_wait(win) != 0
+    ret
+  end
+  files_job(win, FOK_BACK, n, files_path(AT_P_HOME))
 endfn
 
 fn files_empty_bin win:i64
@@ -680,10 +819,9 @@ fn files_confirm win:i64
       ret
     end
     if mode == 4
-      cnt = files_list(win)
-      sel = as_get(win, F_SEL)
-      if sel < cnt
-        fop_delete(win, FOK_DEL, files_ino(win, sel))
+      n4 = files_pick(win)
+      if n4 > 0
+        files_job(win, FOK_DEL, n4, files_bin(0))
       end
     else
       files_empty_bin(win)
@@ -746,98 +884,106 @@ fn files_start_edit win:i64 mode:i64
 endfn
 
 fn files_delete win:i64
-  cnt = files_list(win)
-  sel = as_get(win, F_SEL)
-  if sel >= cnt
+  n = files_pick_own(win)
+  if n == 0
     ret
   end
-  ino = files_ino(win, sel)
-  if files_writable(ino) == 0
-    files_say(win, AT_FILES_NODEL)
-    ret
-  end
-  if ino == files_bin(0)
-    files_say(win, AT_FILES_NODEL)
-    ret
-  end
-  if files_in_bin(ino) != 0
+  p = static FPK
+  if files_in_bin(p.u16[0]) != 0
     as_set(win, F_MODE, 4)
     ret
   end
   if files_wait(win) != 0
     ret
   end
-  bin = files_bin(1)
-  m = files_free_name(ino, bin)
-  nb = static FTMP
-  s = slice nb 0 m
-  if m == 0
-    files_say(win, AT_FILES_NOROOM)
-    ret
+  one = 0
+  if as_get(win, F_MARKS) == 0
+    one = 1
   end
-  if fop_move(win, FOK_BIN, ino, bin, s) != 0
-    if sel > 0
-      as_set(win, F_SEL, sel - 1)
+  if files_job(win, FOK_BIN, n, files_bin(1)) != 0
+    sel = as_get(win, F_SEL)
+    if one != 0
+      if sel > 0
+        as_set(win, F_SEL, sel - 1)
+      end
     end
   end
 endfn
 
-fn files_copy win:i64
-  cnt = files_list(win)
-  sel = as_get(win, F_SEL)
-  if sel >= cnt
+; what is selected goes on Files' own clipboard; cut 1: the next paste moves it instead of copying it
+fn files_hold win:i64 n:i64 cut:i64
+  p = static FPK
+  c = static FCB
+  c.u64[0] = n
+  c.u64[1] = cut
+  for i 0 n
+    c.u16[8 + i] = p.u16[i]
+  end
+endfn
+
+; the selected files in one .zip beside them: the Zip app makes it
+fn files_zip win:i64
+  n = files_pick(win)
+  if n == 0
     ret
   end
-  c = static FCB
-  c.u64[0] = files_ino(win, sel)
-  c.u64[1] = 0
+  if files_wait(win) != 0
+    ret
+  end
+  files_send(win, n)
+  r = fop_zip(win, n)
+endfn
+
+fn files_copy win:i64
+  n = files_pick(win)
+  if n == 0
+    ret
+  end
+  files_hold(win, n, 0)
   files_say(win, AT_FILES_COPIED)
 endfn
 
-; Ctrl+X: the next paste moves it instead of copying it
 fn files_cut win:i64
-  cnt = files_list(win)
-  sel = as_get(win, F_SEL)
-  if sel >= cnt
+  n = files_pick_own(win)
+  if n == 0
     ret
   end
-  ino = files_ino(win, sel)
-  if files_writable(ino) == 0
-    files_say(win, AT_FILES_NODEL)
-    ret
-  end
-  if ino == files_bin(0)
-    files_say(win, AT_FILES_NODEL)
-    ret
-  end
-  c = static FCB
-  c.u64[0] = ino
-  c.u64[1] = 1
+  files_hold(win, n, 1)
   files_say(win, AT_FILES_CUT)
 endfn
 
 ; 1 when a file that still exists has been copied
 fn files_can_paste -> i64
   c = static FCB
-  if c.u64[0] == 0
+  n = c.u64[0]
+  for i 0 n
+    if vget(c.u16[8 + i], V_KIND) != 0
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+; is ino waiting to be moved: it is drawn paler
+fn files_is_cut ino:i64 -> i64
+  c = static FCB
+  if c.u64[1] == 0
     ret 0
   end
-  if vget(c.u64[0], V_KIND) == 0
-    ret 0
+  n = c.u64[0]
+  for i 0 n
+    if c.u16[8 + i] == ino
+      ret 1
+    end
   end
-  ret 1
+  ret 0
 endfn
 
 fn files_paste win:i64
-  c = static FCB
-  src = c.u64[0]
+  if files_can_paste() == 0
+    ret
+  end
   dir = as_get(win, F_DIR)
-  if src == 0
-    ret
-  end
-  if vget(src, V_KIND) == 0
-    ret
-  end
   if files_writable(dir) == 0
     files_say(win, AT_FILES_NODEL)
     ret
@@ -845,51 +991,123 @@ fn files_paste win:i64
   if files_wait(win) != 0
     ret
   end
-  nb = static FTMP
+  c = static FCB
+  p = static FPK
+  n = c.u64[0]
+  kind = FOK_COPY
   if c.u64[1] != 0
-    ; it was cut: it moves here. Pasting it into the folder it is in changes nothing
-    if vget(src, V_PARENT) == dir
-      ret
+    kind = FOK_MOVE
+  end
+  m = 0
+  for i 0 n
+    ino = c.u16[8 + i]
+    ok = vget(ino, V_KIND)
+    ; pasting what was cut into the folder it is in changes nothing
+    if kind == FOK_MOVE
+      if vget(ino, V_PARENT) == dir
+        ok = 0
+      end
     end
-    m = files_free_name(src, dir)
-    ms = slice nb 0 m
-    ok = 0
-    if m > 0
-      ok = fop_move(win, FOK_MOVE, src, dir, ms)
+    if ok != 0
+      p.u16[m] = ino
+      m += 1
     end
-    if ok == 0
-      files_say(win, AT_FILES_NOROOM)
-    else
+  end
+  if m == 0
+    ret
+  end
+  if files_job(win, kind, m, dir) != 0
+    files_unmark(win)
+    if kind == FOK_MOVE
       c.u64[0] = 0
       c.u64[1] = 0
     end
-    ret
   end
-  n = vfs_name(src, nb)
-  s = slice nb 0 n
-  if vfs_find(dir, s) != 0
-    if n < 25
-      nb[n] = 45
-      nb[n + 1] = 99
-      nb[n + 2] = 111
-      nb[n + 3] = 112
-      nb[n + 4] = 121
-      n += 5
-      s = slice nb 0 n
-      ; and when that copy is there too: "-copy 2" up to "-copy 9"
-      for k 2 10
-        if vfs_find(dir, s) != 0
-          nb[n] = 32
-          nb[n + 1] = 48 + k
-          m2 = n + 2
-          s = slice nb 0 m2
-        end
-      end
+endfn
+
+; the word a file job left for Files, shown once
+fn files_note win:i64
+  v = fop_note()
+  if v != as_get(win, F_NOTE)
+    as_set(win, F_NOTE, v)
+    v = v & 0xffff
+    if v == FN_NOROOM
+      files_say(win, AT_FILES_NOROOM)
+    end
+    if v == FN_CHANGED
+      files_say(win, AT_FILES_CHANGED)
+    end
+    if v == FN_NODRIVE
+      files_say(win, AT_FILES_NODRIVE)
+    end
+    if v == FN_STOPPED
+      files_say(win, AT_FILES_STOPPED)
+    end
+    if v == FN_PASTED
+      files_say(win, AT_FILES_PASTED)
+    end
+    if v == FN_MOVED
+      files_say(win, AT_FILES_MOVED)
+    end
+    if v == FN_BINNED
+      files_say(win, AT_FILES_BINNED)
+    end
+    if v == FN_RESTORED
+      files_say(win, AT_FILES_RESTORED)
+    end
+    if v == FN_GONE
+      files_say(win, AT_FILES_GONE)
+    end
+    if v == FN_UNDONE
+      files_say(win, AT_FILES_UNDONE)
+    end
+    if v == FN_BUSY
+      files_say(win, AT_FILES_BUSY)
     end
   end
-  if fop_copy(win, src, dir, s) == 0
-    files_say(win, AT_FILES_NOROOM)
+endfn
+
+; a click on row idx: with Ctrl it joins or leaves what is selected, with Shift everything from the row before to it is selected;
+; without either it is the one selected row, and a second click opens it
+fn files_click_row win:i64 idx:i64
+  n = files_list(win)
+  if idx >= n
+    ret
   end
+  sel = as_get(win, F_SEL)
+  md = click_mods()
+  if md & 8 != 0
+    if as_get(win, F_MARKS) == 0
+      as_set(win, F_ANCH, sel)
+    end
+    files_mark_range(win, as_get(win, F_ANCH), idx)
+    as_set(win, F_SEL, idx)
+    ret
+  end
+  if md & 4 != 0
+    if as_get(win, F_MARKS) == 0
+      if sel < n
+        files_mark(win, files_ino(win, sel), 1)
+      end
+      if sel == idx
+        as_set(win, F_ANCH, idx)
+        ret
+      end
+    end
+    ino = files_ino(win, idx)
+    files_mark(win, ino, 1 - files_marked(win, ino))
+    as_set(win, F_SEL, idx)
+    as_set(win, F_ANCH, idx)
+    ret
+  end
+  if as_get(win, F_MARKS) == 0
+    if idx == sel
+      files_open(win)
+      ret
+    end
+  end
+  files_unmark(win)
+  as_set(win, F_SEL, idx)
 endfn
 
 fn files_click win:i64 hit:i64 x:i64 y:i64
@@ -973,6 +1191,12 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
   if hit == 21
     as_set(win, F_MODE, 5)
   end
+  if hit == 19
+    files_zip(win)
+  end
+  if hit == 18
+    files_cut(win)
+  end
   if hit == 16
     files_go(win, files_bin(1))
   end
@@ -988,11 +1212,7 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
   if hit >= 100
     if hit < 300
       idx = as_get(win, F_TOP) + hit - 100
-      if idx == as_get(win, F_SEL)
-        files_open(win)
-      else
-        as_set(win, F_SEL, idx)
-      end
+      files_click_row(win, idx)
     end
   end
 endfn
@@ -1003,6 +1223,13 @@ fn files_key win:i64 c:i64 mods:i64
     if mode == 0
       if c == 122
         files_undo(win)
+      end
+      if c == 97
+        n9 = files_list(win)
+        if n9 > 0
+          as_set(win, F_ANCH, 0)
+          files_mark_range(win, 0, n9 - 1)
+        end
       end
       if c == 99
         files_copy(win)
@@ -1044,6 +1271,10 @@ fn files_key win:i64 c:i64 mods:i64
     ret
   end
   if c == 27
+    if as_get(win, F_MARKS) != 0
+      files_unmark(win)
+      ret
+    end
     files_unsearch(win)
     ret
   end
@@ -1056,15 +1287,28 @@ fn files_key win:i64 c:i64 mods:i64
       qb = static FQ
       off = win * 32
       qs = slice qb off 32
-      as_set(win, F_QLEN, uw_edit(qs, as_get(win, F_QLEN), 24, c))
+      qn = uw_edit(qs, as_get(win, F_QLEN), 24, c)
+      as_set(win, F_QLEN, qn)
+      seek_start(win, as_get(win, F_DIR), qs, qn)
       as_set(win, F_SEL, 0)
       as_set(win, F_TOP, 0)
       ret
     end
   end
   n = files_list(win)
-  sel = uw_list_key(as_get(win, F_SEL), n, c)
+  was = as_get(win, F_SEL)
+  sel = uw_list_key(was, n, c)
   as_set(win, F_SEL, sel)
+  if sel != was
+    if mods & 8 != 0
+      if as_get(win, F_MARKS) == 0
+        as_set(win, F_ANCH, was)
+      end
+      files_mark_range(win, as_get(win, F_ANCH), sel)
+    else
+      files_unmark(win)
+    end
+  end
   if c == 13
     files_open(win)
   end
@@ -1077,6 +1321,7 @@ fn files_key win:i64 c:i64 mods:i64
 endfn
 
 fn files_tick win:i64
+  seek_tick()
   t = as_get(win, F_MSGT)
   if t > 0
     as_set(win, F_MSGT, t - 1)
@@ -1122,7 +1367,22 @@ fn sort_mark x:i64 y:i64 up:i64 col:i64
   end
 endfn
 
+; a button of the tool bar: with its word where there is room, else its picture alone, which says its word when pointed at;
+; returns where the next one goes
+fn files_tool id:i64 x:i64 y:i64 w:i64 ki:i64 -> i64
+  if w > 40
+    btni(id, x, y, w, ki)
+  else
+    btn_box(x, y, 40, 36, 0)
+    ic(ki >> 16, x + 11, y + 9, 18, th_ink())
+    hit(id, x, y, 40, 36)
+    ux_hint(x, y, 40, 36, 512 + (ki & 65535))
+  end
+  ret x + w + 8
+endfn
+
 fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  files_note(win)
   appcard(x, y, w, h)
   ink = th_ink()
   mut = th_muted()
@@ -1309,15 +1569,29 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     btn(8, mx + 108, ry, 92, AT_FILES_DELETE)
     btn(21, mx + 208, ry, 116, AT_FILES_EMPTYBIN)
   else
-    btni(3, mx, ry, 132, 1 << 16 | AT_FILES_NEWDIR)
-    btni(4, mx + 140, ry, 116, 5 << 16 | AT_FILES_NEWFILE)
-    btni(5, mx + 264, ry, 112, 28 << 16 | AT_FILES_RENAME)
-    btni(6, mx + 384, ry, 90, 29 << 16 | AT_FILES_COPY)
-    btni(7, mx + 482, ry, 96, 30 << 16 | AT_FILES_PASTE)
-    if files_can_paste() == 0
-      ux_off(mx + 482, ry, 96, 36, T_W_NOPASTE)
+    ; words where they fit, pictures alone in a narrow window
+    r1 = 40
+    r2 = 40
+    r3 = 40
+    r4 = 40
+    if mw >= 860
+      r1 = 80
+      r2 = 90
+      r3 = 96
+      r4 = 112
     end
-    btni(8, mx + 586, ry, 102, 31 << 16 | AT_FILES_DELETE)
+    bx = files_tool(3, mx, ry, 132, 1 << 16 | AT_FILES_NEWDIR)
+    bx = files_tool(4, bx, ry, 116, 5 << 16 | AT_FILES_NEWFILE)
+    bx = files_tool(18, bx, ry, r1, 90 << 16 | AT_FILES_CUTB)
+    bx = files_tool(6, bx, ry, r2, 29 << 16 | AT_FILES_COPY)
+    px = bx
+    bx = files_tool(7, bx, ry, r3, 30 << 16 | AT_FILES_PASTE)
+    if files_can_paste() == 0
+      ux_off(px, ry, r3, 36, T_W_NOPASTE)
+    end
+    bx = files_tool(5, bx, ry, r4, 28 << 16 | AT_FILES_RENAME)
+    bx = files_tool(8, bx, ry, 102, 31 << 16 | AT_FILES_DELETE)
+    bx = files_tool(19, bx, ry, 76, 91 << 16 | AT_FILES_ZIP)
   end
   ; list
   sep(lx, ry + 47, lw)
@@ -1357,18 +1631,26 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     none = AT_FILES_EMPTY
     if as_get(win, F_QLEN) > 0
       none = AT_FILES_NOMATCH
+      if seek_busy(win) != 0
+        none = AT_FILES_LOOKING
+      end
     end
     dk(F_BODY, mx + 44, ly + 12, none, mut)
   end
   nm = static FTMP
+  marks = as_get(win, F_MARKS)
   for i 0 vis
     idx = tp + i
     if idx < cnt
       ino = files_ino(win, idx)
       ry2 = ly + i * 44
       selflag = 0
-      if idx == sel
-        selflag = 1
+      if marks == 0
+        if idx == sel
+          selflag = 1
+        end
+      else
+        selflag = files_marked(win, ino)
       end
       if selflag != 0
         rrect(lx, ry2, lw, 44, pk(0, th_ink(), 30))
@@ -1377,13 +1659,29 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       file_icon(mx + 6, ry2 + 10, kd - 1)
       nn = vfs_name(ino, nm)
       ns2 = slice nm 0 nn
-      dtf(F_BODY, mx + 44, ry2 + 11, ns2, fit(mw - 300, ink))
+      nc = ink
+      if files_is_cut(ino) != 0
+        nc = mut
+      end
+      ; found by what is in it: the line it was found in stands below its name
+      found = seek_line(win, ino)
+      ny = 11
+      if found != 0
+        ny = 3
+      end
+      dtf(F_BODY, mx + 44, ry2 + ny, ns2, fit(mw - 300, nc))
+      if found != 0
+        seek_show(found - 1, mx + 44, ry2 + 24, mw - 300)
+      end
       kk = AT_FILES_KFOLDER
       if kd == VKIND_FILE
         kk = AT_FILES_KTEXT
         fk = file_kind(ino)
         if fk == 2
           kk = AT_FILES_KIMAGE
+        end
+        if name_ext(ino, 122, 105, 112) != 0
+          kk = AT_FILES_ZIP
         end
         sb = static FSZ
         sn = fsize(afs_size(ino), sb)
@@ -1413,11 +1711,23 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if cnt == 1
     kk2 = AT_FILES_ITEM
   end
-  dk(F_SMALL, mx + tw, st, kk2, mut)
+  tw += dk(F_SMALL, mx + tw, st, kk2, mut)
+  if marks > 0
+    sn3 = uw_utoa(stb, 0, marks)
+    ss3 = slice stb 0 sn3
+    tw += dt(F_SMALL, mx + tw + 16, st, ss3, ink) + 16
+    tw += dk(F_SMALL, mx + tw, st, AT_FILES_SELECTED, ink)
+  end
   if files_can_undo() != 0
     btn(9, mx + mw - 90, st - 6, 90, AT_FILES_UNDO)
   end
   if as_get(win, F_MSGT) > 0
-    dk(F_SMALL, mx + 160, st, as_get(win, F_MSG) - 1, th_acc_text())
+    dk(F_SMALL, mx + imax(160, tw + 24), st, as_get(win, F_MSG) - 1, th_acc_text())
+  else
+    if cnt > 0
+      if seek_busy(win) != 0
+        dk(F_SMALL, mx + imax(160, tw + 24), st, AT_FILES_LOOKING, mut)
+      end
+    end
   end
 endfn

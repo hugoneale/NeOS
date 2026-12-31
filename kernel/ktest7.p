@@ -329,7 +329,7 @@ fn u_tests !hw
   if eq r E_INVAL
     r = call ucopy_out 1 U_BASE u 257
     if eq r E_INVAL
-      r = call urange U_BASE 65537
+      r = call urange U_BASE 131073
       if eq r 0
         ok = 1
       end

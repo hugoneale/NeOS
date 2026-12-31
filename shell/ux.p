@@ -43,6 +43,45 @@ fn ux_clear
   t.u64[0] = 0
   s = static UXS
   s.u64[0] = 0
+  h = static UXH
+  h.u64[0] = 0
+endfn
+
+; what a button without a word is called, shown when it is pointed at: how many, then x y w h and the string (as for ux_off)
+static UXH 1288
+fn ux_hint x:i64 y:i64 w:i64 h:i64 why:i64
+  t = static UXH
+  n = t.u64[0]
+  if n >= 32
+    ret
+  end
+  o = n * 5 + 1
+  t.u64[o] = x
+  t.u64[o + 1] = y
+  t.u64[o + 2] = w
+  t.u64[o + 3] = h
+  t.u64[o + 4] = why
+  t.u64[0] = n + 1
+endfn
+
+; the string for a control at exactly this place, plus 1, or 0
+fn ux_hinted x:i64 y:i64 w:i64 h:i64 -> i64
+  t = static UXH
+  n = t.u64[0]
+  r = 0
+  for i 0 n
+    o = i * 5 + 1
+    if t.u64[o] == x
+      if t.u64[o + 1] == y
+        if t.u64[o + 2] == w
+          if t.u64[o + 3] == h
+            r = t.u64[o + 4] + 1
+          end
+        end
+      end
+    end
+  end
+  ret r
 endfn
 
 ; the sliders of this frame: how many, then key x y w h of each
@@ -319,6 +358,10 @@ fn ux_draw fb:buf
         ; content areas (a terminal, a text page) take clicks too but are not buttons: no wash over them
         if h <= 80
           ux_wash(x, y, w, h, down)
+        end
+        tip = ux_hinted(x, y, w, h)
+        if tip != 0
+          ux_reason(fb, x + w / 2, y, tip - 1)
         end
       end
     end

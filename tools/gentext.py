@@ -218,6 +218,7 @@ W_PAIR|Needs the full NeOS and a network
 W_AWAY|This device does not answer now
 W_NOPANEL|This window cannot become a panel
 M_ONTOP|Always on top
+W_NOPICK|Choose a file or a folder first
 M_DOCK|Panel or window
 W_WINBOX|NeOS runs only 64-bit Windows programs for the Terminal so far
 W_INQUAR|It is in Quarantine already

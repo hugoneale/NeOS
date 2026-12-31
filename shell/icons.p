@@ -375,7 +375,7 @@ fn ic_glyph a:i64
   end
 endfn
 ; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow
-; 54 close 55 save 56 undo 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop 78 take care
+; 54 close 55 save 56 undo 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop 78 take care 90 cut 91 zip
 fn ic_glyph2 a:i64
   if a == 78
     ic_l(12, 4, 3, 20)
@@ -512,6 +512,20 @@ fn ic_glyph2 a:i64
     ic_box(3, 6, 21, 18)
     ic_l(3, 13, 21, 13)
     ic_dot(17, 15, 2)
+  end
+  if a == 91
+    ; a box with a zip down its middle
+    ic_box(4, 5, 20, 20)
+    ic_l(12, 5, 12, 7)
+    ic_l(12, 10, 12, 12)
+    ic_box(10, 14, 14, 17)
+  end
+  if a == 90
+    ; scissors
+    ic_ring(7, 18, 2)
+    ic_ring(17, 18, 2)
+    ic_l(8, 16, 17, 4)
+    ic_l(16, 16, 7, 4)
   end
   if a == 51
     ic_ring(12, 12, 8)
@@ -1065,6 +1079,21 @@ fn icf_more a:i64 pale:i64 -> i64
       lx = nx
       ly = ny
     end
+    ret 1
+  end
+  if a == 80
+    ; a USB stick: the metal plug with its two holes, and the body
+    fi_pen(1, 0xa9b4bf)
+    fi_box(32, 8, 64, 36, 4)
+    fi_pen(1, 0x5d6975)
+    fi_box(39, 16, 45, 24, 1)
+    fi_box(51, 16, 57, 24, 1)
+    fi_pen(1, 0x6b7887)
+    fi_box(22, 32, 74, 90, 9)
+    fi_pen(1, 0x93a1b0)
+    fi_box(28, 38, 68, 84, 5)
+    fi_pen(4, 0x5dbf8a)
+    fi_l(42, 76, 54, 76)
     ret 1
   end
   ret 0

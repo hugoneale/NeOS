@@ -32,7 +32,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `size` | width and height of its window when it opens |
 | `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
-| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture; `-` for none |
+| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `rd` a USB stick's sectors, read only ([USB.md](USB.md)); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
 | `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. The desktop's own apps claim theirs in `prog/OPENS`. Two apps cannot claim the same one: the build stops and names both (optional) |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
@@ -46,7 +46,7 @@ Its handlers are found by their names, `<prefix>_` and:
 ```
 init  win               the window has opened
 draw  win x y w h       draw; register click regions while drawing
-click win hit x y       a click landed on region `hit` (0 = background)
+click win hit x y       a click landed on region `hit` (0 = background); click_mods() says which keys were held: 4 ctrl, 8 shift
 key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
 open  win ino           show this file or folder (optional)
@@ -176,10 +176,47 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 `tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
 holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
+## Search inside files
+
+The search field of Files (Ctrl+F) lists names at once and then, from two letters on, the files that hold the words, each with the line
+they stand in. `apps/seek.p` does it: small files first, then those over 1 MiB, 256 files at most, and never what is in the Recycle bin
+unless the search began there.
+
+- **What is read:** text files (UTF-8, Windows' UTF-16, the old one-byte letters) and documents that are a `.zip` of XML: Word, Excel,
+  PowerPoint with its notes, OpenDocument, e-books. **Not read:** PDF, the older `.doc` and `.xls`, a `.zip` with other files in it, and
+  anything with a zero byte in its first 4 KiB.
+- **How it compares:** everything becomes plain letters first, so "cafe" finds "café", capitals do not matter, and a line end counts as a
+  space. A word that Word keeps in several pieces is one word.
+- **There is no index.** Every search reads the files again, so nothing about them is kept anywhere. A folder with very many files takes
+  a while; what is found shows as it comes.
+- **Where it runs:** in the process of Files, in slices of 60 ms between two events (`app_work` in `prog/rt.p`). Programs that bring
+  `apps/files.p` for its small functions get `apps/seek_none.p` instead.
+
+`python3 tests/test_seek.py` holds the reader against the same search in Python, against documents made by other programs and against
+damaged ones. `python3 tests/test_os_seek.py` does it in the booted system.
+
+## Zip files
+
+**Zip** (`pkg/zip`) shows what is in a `.zip`, unpacks all or some of it, and packs what is chosen in Files (the Zip button there). It is
+the code that makes sense of a `.zip`, and it runs in a process that can touch the home folder and nothing else (the search inside files
+borrows its unpacking, `a_unpack.p`, for documents).
+
+- **Unpacking** goes into a new folder beside the `.zip`, so nothing is ever replaced. A name is taken apart at its slashes and each part
+  is looked up from that folder on; `..` and an empty part are passed over, so no file can land outside. A file whose check sum is wrong
+  is taken away again and counted. It reads stored and deflated files and the long records of large archives; not files with a password
+  or packed another way (they are counted), and 4096 files and folders at most.
+- **Packing** (deflate, 64 KiB a block) comes out a few per cent larger than zlib's usual level. Stop, or a drive that is full, takes the
+  half-made file or folder away.
+- Names are kept to 31 plain letters; dates in a `.zip` are not kept when it is unpacked, because files in NeOS have none yet.
+
+`python3 tests/test_zip.py` holds both directions against Python's zlib and zipfile, with damaged data too, then drives the app in the
+simulator. `python3 tests/test_os_files.py` does it in the booted system, with several files moved, binned and brought back first.
+
 ## File jobs
 
 Copying, moving, sending to the Recycle bin, putting back, deleting for good and emptying the bin are jobs of `apps/fileop.p`. Files
-starts one with `fop_copy`, `fop_move` or `fop_delete`; the engine does a slice of it per shell tick (2 MiB copied or 48 things removed),
+picks the files (`fop_pick`, two bytes each) and starts one with `fop_batch`: a copy, a move, a trip to the bin or back, or a delete of
+up to 2048 files, all of them or none. `fop_copy`, `fop_move` and `fop_delete` are the same for one. The engine does a slice of it per shell tick (2 MiB copied or 48 things removed),
 so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 - **Small jobs show nothing.** The first slice runs inside the call, so a job that fits in it is over before Files draws again. A window
@@ -188,6 +225,8 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
   `shell/persist.p` has written to it (`pst_mark`, one version per inode); a move is done in memory at once, so its bar is the drive
   alone. The name is the file being worked on, a file lands in the picture when a real one is finished, and a job waiting for the drive
   asks for the save to start now instead of after the usual pause (`pst_hurry`).
+- **One Undo for one job.** The undo list is the engine's (`fu_`), because Files is a program and the desktop does the work: what was done
+  to several files at once is taken back at once. It holds 2048 files; the oldest job makes room.
 - **Cancel is safe.** A cancelled copy removes what it had made, a cancelled move goes back under its old name, a cancelled delete for
   good stops and the count says how many are gone. Closing the window does not stop the job.
 - **A failure says so.** No room, an original that went away, or a drive that could not be written end the job as failed: a copy is
@@ -204,7 +243,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 | App | Done | Windows 11 parity notes |
 |---|---|---|
-| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut (Ctrl+X) and paste to move, delete, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | Missing: drag and drop, thumbnails, a Cut button, more than one file selected |
+| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | a search through names and what is inside files (below) | Missing: drag and drop, thumbnails |
 | **Settings** | 9 pages: System (brightness, night light, volume), Personalisation (theme, accent), Network (is the cable connected; Wi-Fi and Bluetooth say that they are not available), Privacy and security (NeSecure wipe policy, default never wipe; telemetry off; VEGA; auto-lock), Apps, Accessibility (reduce motion, high contrast flag), Time and language (24-hour clock), Accounts (change the login password), About and updates | Real effects: brightness, night light, theme, accent, reduce motion, clock format, auto-lock, password. Saved only until their driver exists: volume, wipe policy, diagnostics |
 | **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Missing: tabs for several documents, syntax colours, End and Page keys (the keyboard does not pass them on yet) |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |

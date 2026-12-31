@@ -702,6 +702,7 @@ fn key_nudge kf:i64 c:i64 -> i64
 endfn
 
 fn shell_key c:i64 mods:i64
+  call gset G_CMODS 0
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0

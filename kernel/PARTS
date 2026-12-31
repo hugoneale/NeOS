@@ -32,6 +32,7 @@ proc.p
 usrv.p
 box.p
 umsg.p
+lend.p
 udev.p
 build/svcgen.p
 svc.p

@@ -40,7 +40,7 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
     python3 prog/gentexts.py $txt build/prog/strings.txt $o.texts.p apps/sdk.p apps/vfs.p prog/sdk.p prog/rt.p $(echo $srcs | sed 's/raw://g') $main
     { cat "$PL/lib/uw.p" build/prog/consts.p build/appreg.p
       # raw:path among the sources is core P-Type already (an app's generated tables): taken as it is
-      for f in apps/sdk.p apps/vfs.p $srcs prog/sdk.p; do case $f in raw:*) cat ${f#raw:} ;; *) python3 "$PL/bin/p" op $f ;; esac; done
+      for f in apps/sdk.p apps/vfs.p apps/seek_none.p $srcs prog/sdk.p; do case $f in raw:*) cat ${f#raw:} ;; *) python3 "$PL/bin/p" op $f ;; esac; done
       cat build/prog/desk.p prog/rt.p; python3 "$PL/bin/p" op $main; } > $o.code.p
     { echo "target user"; cat $o.texts.p $o.code.p; } > $o.all.p
     # A program is built from whole source files and uses a part of them (the Quick settings panel is 180 lines of apps/panels.p), so
