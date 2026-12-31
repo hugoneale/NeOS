@@ -1415,6 +1415,73 @@ fn wv_key n:i64 c:i64
   end
 endfn
 
+; 1 for a tick box or one of a row of round ones
+fn wv_tickable n:i64 -> i64
+  if nd(n, N_TAG) != TG_INPUT
+    ret 0
+  end
+  ty = na_word(n, HA_TYPE)
+  if ty == KW_CHECKBOX
+    ret 1
+  end
+  if ty == KW_RADIO
+    ret 1
+  end
+  ret 0
+endfn
+
+; 1 when it is ticked: as the person left it, or as the page came. Its row's length is the tick
+fn wv_ticked n:i64 -> i64
+  r = wv_find(n)
+  if r >= 0
+    ret wv_len(r)
+  end
+  if na_find(n, HA_CHECKED) >= 0
+    ret 1
+  end
+  ret 0
+endfn
+
+fn wv_tick_set n:i64 t:i64
+  r = wv_row(n)
+  if r >= 0
+    v = static WFV
+    v.u64[r * 16 + 1] = t
+  end
+endfn
+
+; a click on it: a tick box turns over; a round one is ticked and the others of its name on the page are not
+fn wv_tick n:i64
+  if na_word(n, HA_TYPE) == KW_CHECKBOX
+    wv_tick_set(n, 1 - wv_ticked(n))
+    ret
+  end
+  a = na_find(n, HA_NAME)
+  if a >= 0
+    h = wh_tx(na_off(a), na_len(a), 0)
+    nn = wg(G_NN)
+    for q 2 nn
+      if nd(q, N_KIND) == NK_EL
+        if wv_tickable(q) != 0
+          b = na_find(q, HA_NAME)
+          same = 0
+          if b >= 0
+            if wh_tx(na_off(b), na_len(b), 0) == h
+              if na_word(q, HA_TYPE) == KW_RADIO
+                same = wv_ticked(q)
+              end
+            end
+          end
+          if same != 0
+            wv_tick_set(q, 0)
+          end
+        end
+      end
+    end
+  end
+  wv_tick_set(n, 1)
+endfn
+
 ; 1 for a field one types a line into
 fn wv_typed n:i64 -> i64
   if nd(n, N_KIND) != NK_EL

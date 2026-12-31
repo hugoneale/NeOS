@@ -2,6 +2,7 @@
 ; end, then the page. Standard output: what the engine draws for the whole page, one call a line, as the browser would draw it
 ; with the page's top at the window's top:
 ;   D width height nodes pieces cut title      R x y w h colour radius opacity(of 256)      T font x y colour text
+;   Instead of a page: a first line 'K' and then lines for the cookie jar (jar_line below); the answers are lines too.
 ; and with a 'L x y' line as input's first line instead of the width (after a width line): the address of the link there.
 static IN 3145728
 static OUT 65536
@@ -110,6 +111,49 @@ endfn
 fn pic_show slot:i64 xy:i64 wh:i64 sy:i64
 endfn
 
+; one line for the cookie jar, IN[a..z]: 'S from url <tab> date <tab> Set-Cookie value': an answer's cookie is read (prints K and 1 or 0);
+; 'G from url': the line of cookies a request for url carries (prints K and the line). from: as ck_goes says
+fn jar_line a:i64 z:i64 !os
+  inb = static IN
+  src = static WSRC
+  k = inb[a]
+  from = inb[a + 2] - 48
+  u0 = a + 4
+  t1 = u0
+  while t1 < z
+    if inb[t1] == 9
+      break
+    end
+    t1 += 1
+  end
+  un = t1 - u0
+  u = slice inb u0 un
+  putc(75)
+  putc(32)
+  if k == 71
+    n = ck_line(u, from)
+    l = static CKL
+    for i 0 n
+      putc(l[i])
+    end
+  else
+    m = z - t1
+    for i 0 m
+      src[i] = inb[t1 + i]
+    end
+    wg_set(G_SRCN, m)
+    d = 1
+    while d < m
+      if src[d] == 9
+        break
+      end
+      d += 1
+    end
+    putn(ck_set(d + 1, m, u, ck_date(1, d)))
+  end
+  putc(10)
+endfn
+
 fn main -> i64 !os
   inb = static IN
   src = static WSRC
@@ -125,6 +169,24 @@ fn main -> i64 !os
       break
     end
     n += r
+  end
+  if inb[0] == 75
+    i = 2
+    while i < n
+      e = i
+      while e < n
+        if inb[e] == 10
+          break
+        end
+        e += 1
+      end
+      if e > i
+        jar_line(i, e)
+      end
+      i = e + 1
+    end
+    flush()
+    ret 0
   end
   vw = 0
   i = 0

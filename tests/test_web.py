@@ -159,5 +159,56 @@ q = Page(b'<table>' + b'<tr><td>a<table><tr><td>b' * 3000)
 check(q.ok, 'three thousand tables one inside another')
 q = Page(b'<style>' + b'a b c d e f g h > i ~ j + k.l#m[n=o]:first-child, ' * 4000 + b'p{color:red}</style><p>x')
 check(q.ok and q.t('x') is not None, 'a style sheet with more selectors than the engine keeps')
+
+# the cookie jar (apps/webjar.p): what a site may set, and which requests carry it
+D = 'Thu, 31 Dec 2026 10:00:00 GMT'
+def jar(*steps):
+    """each step: ('S', url, cookie[, date]) or ('G', url[, from]); returns the answers to the G steps, sorted names=values, and to S steps 1 or 0"""
+    t = 'K\n'
+    for s in steps:
+        t += 'S 0 %s\t%s\t%s\n' % (s[1], s[3] if len(s) > 3 else D, s[2]) if s[0] == 'S' else 'G %d %s\n' % (s[2] if len(s) > 2 else 0, s[1])
+    out = subprocess.run(['build/web-host'], input=t.encode(), capture_output=True, timeout=60).stdout.decode().split('\n')[:-1]
+    if len(out) != len(steps): return ['died after %d of %d' % (len(out), len(steps))]
+    return [o[2:].strip() for o, s in zip(out, steps) if s[0] == 'G']
+W, S = 'https://www.shop.com', 'https://shop.com'
+def jars(what, *cases):
+    bad = [(c[:-1], jar(*c[:-1]), c[-1]) for c in cases if jar(*c[:-1]) != c[-1]]
+    check(not bad, what + ('' if not bad else ': %s' % bad[:3]))
+jars('cookies: one goes back to the host that set it, two go in one line, a new value takes the old one\'s place',
+     (('S', W + '/', 'a=1'), ('G', W + '/x'), ['a=1']),
+     (('S', W + '/', 'a=1; Secure; HttpOnly'), ('S', W + '/', ' b = "2 3" '), ('G', W + '/'), ['a=1; b = "2 3"']),
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=2'), ('G', W + '/'), ['a=2']),
+     (('S', W + ':444/', 'a=1'), ('G', 'https://WWW.Shop.com?q'), ['a=1']))
+jars('and to no other host, unless the host named its own site',
+     (('S', W + '/', 'a=1'), ('G', S + '/'), ('G', 'https://a.www.shop.com/'), ('G', 'https://wwwxshop.com/'), ['', '', '']),
+     (('S', W + '/', 'a=1; Domain=shop.com'), ('G', S + '/'), ('G', 'https://pay.shop.com/'), ('G', 'https://evilshop.com/'), ('G', 'https://shop.com.evil.com/'), ['a=1', 'a=1', '', '']),
+     (('S', W + '/', 'a=1; domain=.SHOP.com'), ('G', S + '/'), ['a=1']))
+jars('a host cannot name another\'s site, nor an ending many sites share',
+     (('S', W + '/', 'a=1; Domain=bank.com'), ('G', 'https://bank.com/'), ('G', W + '/'), ['', '']),
+     (('S', W + '/', 'a=1; Domain=com'), ('G', 'https://bank.com/'), ('G', W + '/'), ['', '']),
+     (('S', 'https://www.shop.co.uk/', 'a=1; Domain=co.uk'), ('G', 'https://bank.co.uk/'), ('G', 'https://www.shop.co.uk/'), ['', '']),
+     (('S', 'https://www.shop.co.uk/', 'a=1; Domain=shop.co.uk'), ('G', 'https://pay.shop.co.uk/'), ['a=1']),
+     (('S', 'https://hop.com/', 'a=1; Domain=shop.com'), ('G', S + '/'), ['']),
+     (('S', 'https://10.0.2.2/', 'a=1; Domain=2.2'), ('G', 'https://9.0.2.2/'), ('G', 'https://10.0.2.2/'), ['', '']),
+     (('S', 'https://10.0.2.2/', 'a=1; Domain=10.0.2.2'), ('G', 'https://1.10.0.2.2/'), ('G', 'https://10.0.2.2/'), ['', 'a=1']),
+     (('S', W + '/', '__Host-a=1; Domain=shop.com; Path=/'), ('G', W + '/'), ['']),
+     (('S', W + '/', '__Host-a=1; Path=/'), ('G', W + '/'), ['__Host-a=1']))
+jars('its path holds, whole names only; without one it is the folder of the page',
+     (('S', W + '/', 'a=1; Path=/acc'), ('G', W + '/acc'), ('G', W + '/acc/in?x'), ('G', W + '/account'), ('G', W + '/'), ['a=1', 'a=1', '', '']),
+     (('S', W + '/in/login', 'a=1'), ('G', W + '/in/x'), ('G', W + '/other'), ['a=1', '']),
+     (('S', W + '/in/login', 'a=1; Path=/'), ('G', W + '/other'), ['a=1']))
+jars('a cookie whose time is over is taken away: by its age, or by a date against the answer\'s own',
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=; Max-Age=0'), ('G', W + '/'), ['']),
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=x; Expires=Thu, 01 Jan 1970 00:00:00 GMT'), ('G', W + '/'), ['']),
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=x; expires=Thu, 31-Dec-2026 09:59:59 GMT'), ('G', W + '/'), ['']),
+     (('S', W + '/', 'a=1; expires=Thu, 31-Dec-26 10:00:01 GMT'), ('G', W + '/'), ['a=1']),
+     (('S', W + '/', 'a=1; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=60'), ('G', W + '/'), ['a=1']),
+     (('S', W + '/', 'a=1; expires=Fri, 01 Jan 2100 00:00:00 GMT', ''), ('S', W + '/', 'b=1; expires=Fri, 03 Jan 2020 00:00:00 GMT', ''), ('G', W + '/'), ['a=1']))
+jars('from another site: SameSite as the site asked, and a form sent from elsewhere carries none that did not ask for it',
+     tuple(('S', W + '/', c) for c in ('d=1', 'l=1; SameSite=Lax', 's=1; SameSite=Strict', 'n=1; samesite=None; Secure')) + (('G', W + '/', 0), ('G', W + '/', 1), ('G', W + '/', 2), ['d=1; l=1; s=1; n=1', 'd=1; l=1; n=1', 'n=1']))
+jars('what is no cookie, or could end a line, is not kept; a full jar drops the oldest; a line too long leaves some out',
+     (('S', W + '/', '=1'), ('S', W + '/', 'x'), ('S', W + '/', ''), ('S', W + '/', 'a=1\r2'), ('S', W + '/', 'a=\x012'), ('S', W + '/', 'b=' + 'x' * 5000), ('G', W + '/'), ['']),
+     tuple(('S', W + '/', 'c%d=1' % i) for i in range(81)) + (('G', W + '/'), ['; '.join(['c80=1'] + ['c%d=1' % i for i in range(1, 80)])]),
+     tuple(('S', W + '/', 'c%d=%s' % (i, 'y' * 3000)) for i in range(4)) + (('G', W + '/'), ['; '.join('c%d=%s' % (i, 'y' * 3000) for i in range(2))]))
 print('%d failed' % len(fails) if fails else 'all passed')
 sys.exit(1 if fails else 0)

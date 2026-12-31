@@ -116,3 +116,6 @@ page_first      ud_web_first      nw     p o                -> i
 # little that lets a program do)
 page_keep       ud_web_keep       nw     p i i              -> i
 page_save       ud_web_save       nw     p s o              -> i
+# what goes with the next request besides its address: 0 nothing (first, always), 1 cookies, 2 the origin of a form's page (then it
+# is a POST), 3 the form's fields
+page_add        ud_web_add        nw     p i s              -> i

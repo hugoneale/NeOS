@@ -39,6 +39,15 @@ const B_KEPT 24
 const B_WANT 25
 ; 1 from when the address bar is given the keys until the first one: what is typed then takes the place of the address
 const B_FRESH 26
+; what the next br_go is for: 1 a link or a form's question on the page shown, 2 a form of it that sends its fields in the body;
+; 0 the person's own address. Then, for the request on its way: 1 when it is such a POST, how many bytes its fields are, and the
+; length of the address it comes from (BRI), 0 for none
+const B_BY 27
+const B_POST 28
+const B_PLEN 29
+const B_ILEN 30
+; how many bytes br_enc may fill
+const B_LIM 31
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -58,6 +67,10 @@ static BRQ 4096
 static BRT 4096
 static BRO 4096
 static BRH 131072
+static BRI 4096
+; a form's fields as they are sent
+const BR_FMAX 65536
+static BRB 65544
 ; what the page asks for besides itself, in turn: style sheets first, then pictures. BRX: the whole address of each, BR_XW
 ; bytes apart; BRXL: its length; BRXK: 0 for a style sheet, for a picture its row in WIM + 1
 const BR_XW 640
@@ -442,6 +455,77 @@ fn br_fail code:i64
   bg_set(B_ERR, code)
 endfn
 
+; the desktop is asked for the address s, with what goes along: the cookies that belong to it (apps/webjar.p), and for a form
+; its fields and the page's origin. part: 1 for a style sheet or a picture of the page shown, which carries cookies only when it
+; is of the page's own site. Returns 0 when the network is busy
+fn br_ask s:buf part:i64 -> i64
+  one = slice s 0 1
+  if page_add(0, one) == 0
+    ret 0
+  end
+  from = 0
+  other = 0
+  b = static BRI
+  if part != 0
+    u = static BRU
+    n = bg(B_ULEN)
+    f = slice u 0 n
+    if ck_same(f, s) == 0
+      other = 1
+    end
+  else
+    n = bg(B_ILEN)
+    if n > 8
+      g = slice b 0 n
+      if ck_same(g, s) == 0
+        other = 1
+      end
+    end
+  end
+  post = 0
+  if part == 0
+    post = bg(B_POST)
+  end
+  if other != 0
+    from = 1 + post
+  end
+  m = 0
+  if other & part == 0
+    m = ck_line(s, from)
+  end
+  l = static CKL
+  i = 0
+  while i < m
+    k = wmin(m - i, 4000)
+    t = slice l i k
+    if page_add(1, t) == 0
+      ret 0
+    end
+    i += k
+  end
+  if post != 0
+    n = bg(B_ILEN)
+    g = slice b 0 n
+    k = wmin(ck_org(g), 300)
+    o = slice b 0 k
+    if page_add(2, o) == 0
+      ret 0
+    end
+    fb = static BRB
+    m = bg(B_PLEN)
+    i = 0
+    while i < m
+      k = wmin(m - i, 4000)
+      p = slice fb i k
+      if page_add(3, p) == 0
+        ret 0
+      end
+      i += k
+    end
+  end
+  ret page_ask(s)
+endfn
+
 ; ask for the address in BRQ
 fn br_send
   q = static BRQ
@@ -456,7 +540,7 @@ fn br_send
   bg_set(B_XLOAD, 0)
   bg_set(B_XN, 0)
   bg_set(B_PEND, 0)
-  if page_ask(s) == 0
+  if br_ask(s, 0) == 0
     ; one thing at a time: if a style sheet of the page before is still on its way, this waits for it to end
     w = page_state()
     if w != 1
@@ -481,6 +565,19 @@ fn br_go n:i64 hist:i64
     q[i] = o[i]
   end
   bg_set(B_QLEN, n)
+  by = bg(B_BY)
+  bg_set(B_BY, 0)
+  bg_set(B_POST, by >> 1)
+  m = 0
+  if by != 0
+    m = bg(B_ULEN)
+    u = static BRU
+    f = static BRI
+    for i 0 m
+      f[i] = u[i]
+    end
+  end
+  bg_set(B_ILEN, m)
   bg_set(B_REDIR, 0)
   bg_set(B_WANT, 0)
   nh = 0
@@ -731,6 +828,7 @@ fn br_link a:i64
     end
   end
   bg_set(B_FRAG, f)
+  bg_set(B_BY, 1)
   br_go(n, 1)
 endfn
 
@@ -1117,6 +1215,35 @@ fn br_offer_draw w:i64 top:i64
   end
 endfn
 
+; every Set-Cookie line of the answer's headers, which end at b0, goes to the jar for the address that was asked for
+fn br_cookies b0:i64 date:i64
+  q = static BRQ
+  qn = bg(B_QLEN)
+  u = slice q 0 qn
+  a = 0
+  while a < b0
+    e = a
+    while e < b0
+      if sb(e) == 10
+        break
+      end
+      e += 1
+    end
+    if e - a > 11
+      if sb(a + 10) == 58
+        if wh_src(a, 10) == HH_SET_COOKIE
+          z = e
+          if sb(e - 1) == 13
+            z = e - 1
+          end
+          ck_set(a + 11, z, u, date)
+        end
+      end
+    end
+    a = e + 1
+  end
+endfn
+
 fn br_done code:i64
   if code != 0
     if code > 6
@@ -1154,6 +1281,8 @@ fn br_done code:i64
   chunked = 0
   disp0 = 0
   dispn = 0
+  date = 0
+  cooks = 0
   bg_set(B_KLEN, 0 - 1)
   ls = 0
   first = 1
@@ -1190,6 +1319,12 @@ fn br_done code:i64
           break
         end
         v0 += 1
+      end
+      if h == HH_DATE
+        date = ck_date(v0, ve)
+      end
+      if h == HH_SET_COOKIE
+        cooks = 1
       end
       if h == HH_LOCATION
         loc0 = v0
@@ -1235,6 +1370,9 @@ fn br_done code:i64
     br_fail(5)
     ret
   end
+  if cooks != 0
+    br_cookies(b0, date)
+  end
   moved = 0
   if status >= 301
     if status <= 308
@@ -1268,6 +1406,10 @@ fn br_done code:i64
       end
       bg_set(B_QLEN, n)
       bg_set(B_REDIR, bg(B_REDIR) + 1)
+      ; a form that was sent is not sent again to where its answer points, unless the site says so with 307 or 308
+      if status < 307
+        bg_set(B_POST, 0)
+      end
       br_send()
       ret
     end
@@ -1493,7 +1635,7 @@ fn br_sheet_next
     xo = i * BR_XW
     xn = xl.u64[i]
     s = slice x xo xn
-    if page_ask(s) != 0
+    if br_ask(s, 1) != 0
       bg_set(B_XLOAD, 1)
       ret
     end
@@ -1742,11 +1884,11 @@ fn pic_show psl:i64 xy:i64 wh:i64 sy:i64
 endfn
 
 ; ---------------------------------------------------------------- forms
-; one byte of a field's name or value onto BRO at k, written as an address carries it (letters, digits and - _ . ~ as
-; they are, a blank as +, the rest as % and two hex digits). Returns the new end; nothing is added past 2900
+; one byte of a field's name or value onto BRB at k, written as an address carries it (letters, digits and - _ . ~ as
+; they are, a blank as +, the rest as % and two hex digits). Returns the new end; nothing is added past B_LIM
 fn br_enc k:i64 c:i64 -> i64
-  o = static BRO
-  if k > 2900
+  o = static BRB
+  if k > bg(B_LIM)
     ret k
   end
   plain = 0
@@ -1802,7 +1944,7 @@ fn br_enc k:i64 c:i64 -> i64
   ret k + 3
 endfn
 
-; field n of the form onto the address in BRO at k, as name=value after ? or &; first: nothing was added yet.
+; field n of the form onto BRB at k, as name=value after B_SEP (0 for none), which is & from then on.
 ; by: the button that was pressed (other buttons say nothing). Returns the new end
 fn br_pair n:i64 k:i64 by:i64 -> i64
   tag = nd(n, N_TAG)
@@ -1825,15 +1967,8 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
     if ty == KW_FILE
       take = 0
     end
-    if ty == KW_CHECKBOX
-      if na_find(n, HA_CHECKED) < 0
-        take = 0
-      end
-    end
-    if ty == KW_RADIO
-      if na_find(n, HA_CHECKED) < 0
-        take = 0
-      end
+    if wv_tickable(n) != 0
+      take = wv_ticked(n)
     end
   end
   if n == by
@@ -1849,14 +1984,16 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
   if na_len(kn) == 0
     ret k
   end
-  o = static BRO
+  o = static BRB
   tx = static WTX
-  if k > 2900
+  if k > bg(B_LIM)
     ret k
   end
-  o[k] = bg(B_SEP)
+  if bg(B_SEP) != 0
+    o[k] = bg(B_SEP)
+    k += 1
+  end
   bg_set(B_SEP, 38)
-  k += 1
   a = na_off(kn)
   m = na_len(kn)
   for i 0 m
@@ -1865,6 +2002,9 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
   o[k] = 61
   k += 1
   r = wv_find(n)
+  if wv_tickable(n) != 0
+    r = 0 - 1
+  end
   if r >= 0
     v = static WFV
     m = wv_len(r)
@@ -1908,8 +2048,8 @@ fn br_inside n:i64 form:i64 -> i64
   ret 0
 endfn
 
-; send the form that field fd stands in, as a question in the address (GET). by: the button pressed, 0 for Enter.
-; A form that wants to send its fields in the body (POST) is not sent: the browser only ever asks for pages
+; send the form that field fd stands in: as a question in the address (GET), or its fields in the body when the form says so
+; (POST), as a sign-in does. by: the button pressed, 0 for Enter
 fn br_submit fd:i64 by:i64
   form = nd(fd, N_PAR)
   while form > 1
@@ -1921,8 +2061,9 @@ fn br_submit fd:i64 by:i64
   if form <= 1
     ret
   end
+  post = 0
   if na_word(form, HA_METHOD) == KW_POST
-    ret
+    post = 1
   end
   t = static BRT
   tx = static WTX
@@ -1951,25 +2092,54 @@ fn br_submit fd:i64 by:i64
   while e < n
     c = o[e]
     if c == 63
-      break
+      if post == 0
+        break
+      end
     end
     if c == 35
       break
     end
     e += 1
   end
-  bg_set(B_SEP, 63)
+  sep = 63
+  lim = 2900 - e
+  if post != 0
+    sep = 0
+    lim = BR_FMAX - 8
+  end
+  if lim < 1
+    ret
+  end
+  bg_set(B_LIM, lim)
+  bg_set(B_SEP, sep)
+  k = 0
   nn = wg(G_NN)
   for q 2 nn
     if nd(q, N_KIND) == NK_EL
       if br_inside(q, form) != 0
-        e = br_pair(q, e, by)
+        k = br_pair(q, k, by)
       end
     end
   end
   wg_set(G_FOCUSN, 0)
   bg_set(B_FRAG, 0)
-  br_go(e, 1)
+  if post != 0
+    if k > lim
+      ; more than one request may carry: half a form is not sent
+      br_fail(5)
+      ret
+    end
+    bg_set(B_PLEN, k)
+    bg_set(B_BY, 2)
+    br_go(e, 1)
+    ret
+  end
+  a = static BRB
+  for i 0 k
+    o[e + i] = a[i]
+  end
+  bg_set(B_BY, 1)
+  br_go(e + k, 1)
 endfn
 
 ; ---------------------------------------------------------------- the window
@@ -2033,7 +2203,7 @@ fn web_tick win:i64
     q = static BRQ
     qn = bg(B_QLEN)
     a = slice q 0 qn
-    if page_ask(a) == 0
+    if br_ask(a, 0) == 0
       br_fail(7)
       ret
     end
@@ -2056,6 +2226,22 @@ fn br_scroll d:i64
     y = 0
   end
   bg_set(B_SY, y)
+endfn
+
+; Tab: the keys go to the next field one types into, after the last one to the first
+fn br_field_next fd:i64
+  nn = wg(G_NN)
+  n = fd
+  for i 2 nn
+    n += 1
+    if n >= nn
+      n = 2
+    end
+    if wv_typed(n) != 0
+      wg_set(G_FOCUSN, n)
+      ret
+    end
+  end
 endfn
 
 fn web_key win:i64 c:i64 mods:i64
@@ -2107,6 +2293,10 @@ fn web_key win:i64 c:i64 mods:i64
     ; a field of the page has the keys
     if c == 27
       wg_set(G_FOCUSN, 0)
+      ret
+    end
+    if c == 9
+      br_field_next(fd)
       ret
     end
     if c == 13
@@ -2231,6 +2421,10 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     if fd != 0
       if wv_typed(fd) != 0
         wg_set(G_FOCUSN, fd)
+        ret
+      end
+      if wv_tickable(fd) != 0
+        wv_tick(fd)
         ret
       end
       press = 0

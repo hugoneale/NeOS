@@ -6,8 +6,8 @@ certificate no root vouches for is refused and the window says so; the desktop g
 
 The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
 real authority signs for a server on this machine. No other image carries it.
-Run: tests/test_browser.py [part ...]   (two parts side by side, about 7 minutes; QEMU, openssl, numpy and Pillow needed)"""
-import http.server, os, ssl, subprocess, sys, tempfile, threading, time
+Run: tests/test_browser.py [part ...]   (three parts, two side by side, about 15 minutes; QEMU, openssl, numpy and Pillow needed)"""
+import http.server, os, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +15,7 @@ from qemu_driver import Q
 USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The parts are apart: each boots its own machine and has servers of its own, so they run side by side (two processors each)
-PARTS = 2
+PARTS = 3
 if len(sys.argv) < 3:
     tmp = tempfile.mkdtemp()
     def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
@@ -55,7 +55,11 @@ PAGES = {
     '/pics.html': '<html><body style="margin:0"><p>A picture as it is, one made smaller, one that is no picture:</p><img src="/p/violet.png"> <img src="/p/photo.jpg" width="120"> <img src="/p/none.png" alt="nothing here"></body></html>',
     '/three': '<html><body style="margin:0">' + block(ROSE, 'In chunks') + '</body></html>',
 }
-seen = []
+# a sign-in as sites have it: a hidden word of the site's own (a long one), a name, a secret, a tick box, sent in the body
+SECRET, PAD = 'pass word:1', 'x/' * 9000
+LOGIN = ('<html><body style="margin:0"><div style="background:#%02x%02x%02x;height:160px;padding:30px"><form method="post" action="/session?from=1"><input type="hidden" name="token" value="' % TEAL + PAD + '">'
+         '<input name="user" size="20"> <input type="password" name="pw" size="20"> <input type="checkbox" name="keep"> <input type="submit" value="Sign in"></form></div></body></html>')
+seen, posts, asked = [], [], []
 import io
 def picture(rgb, size, kind):
     b = io.BytesIO(); Image.new('RGB', size, rgb).save(b, kind, quality=95); return b.getvalue()
@@ -63,8 +67,23 @@ PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': pic
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
+    def answer(self, status, body, *heads):
+        body = body.encode(); self.send_response(status)
+        for k, v in heads: self.send_header(k, v)
+        self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(body))); self.send_header('Connection', 'close'); self.end_headers(); self.wfile.write(body); self.close_connection = True
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get('Content-Length') or 0)).decode()
+        seen.append(self.path); posts.append((self.path, dict(self.headers), body))
+        right = dict(urllib.parse.parse_qsl(body)).get('pw') == SECRET and 'sid=visitor' in (self.headers.get('Cookie') or '')
+        if right: self.answer(303, '', ('Location', '/home'), ('Set-Cookie', 'sid=hugo-1; Path=/; HttpOnly; Secure; SameSite=Lax'), ('Set-Cookie', 'seen=; Max-Age=0; Path=/'))
+        else: self.answer(200, '<html><body style="margin:0">' + block(AMBER, 'Wrong') + '</body></html>')
     def do_GET(self):
-        seen.append(self.path)
+        seen.append(self.path); asked.append((self.path, self.headers.get('Cookie') or '', self.headers.get('Origin')))
+        if self.path == '/login':
+            self.answer(200, LOGIN, ('Set-Cookie', 'sid=visitor; Path=/'), ('Set-Cookie', 'seen=1; Path=/')); return
+        if self.path == '/home':
+            inside = 'sid=hugo-1' in (self.headers.get('Cookie') or '')
+            self.answer(200, '<html><body style="margin:0">' + (block(GREEN, 'Signed in') + '<img src="/p/violet.png">' if inside else block(ROSE, 'Not signed in')) + '</body></html>'); return
         if self.path == '/go':
             self.send_response(302); self.send_header('Location', '/two.html'); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
         if self.path in PICS:
@@ -230,6 +249,37 @@ try:
         time.sleep(10); a = shot(q, 'browser-7-refused')
         check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')
         check(go(q, 'http://' + SITE + '/') and has(shown(q, 'browser-7b', GREEN), GREEN) > 50000, 'an http address is asked for as https')
+    if PART == 3:
+        def form(name):
+            a = shown(q, name, TEAL)
+            return box(a, TEAL) if has(a, TEAL) > 20000 else None
+        check(go(q, SITE + '/home') and has(shown(q, 'browser-9a-out', ROSE), ROSE) > 50000, 'a page for those who signed in says one has not')
+        check(go(q, SITE + '/login'), 'the sign-in page is fetched')
+        at = form('browser-9b-login'); check(at is not None, 'and shown')
+        x0, y0, x1, y1 = at or (190, 200, 900, 400)
+        click(q, x0 + 60, y0 + 44); q.typ('hugo'); q.press('tab'); q.typ(SECRET); time.sleep(1); b = shot(q, 'browser-9c-typed')
+        # the tick box stands 14 pixels high right of the two fields
+        ys, xs = np.nonzero(abs(b[y0 + 25:y0 + 65, x0 + 430:x1] - 255).sum(axis=2) < 12)
+        left = int(xs.min()) if len(xs) else 0
+        click(q, x0 + 430 + left + 7, y0 + 25 + int(np.median(ys)) if len(ys) else y0 + 44); c = shot(q, 'browser-9d-ticked')
+        check(100 < (abs(c[y0 + 20:y0 + 70, x0 + 400:x1] - np.array((11, 87, 208))).sum(axis=2) < 12).sum() < 400 or (abs(b - c).sum() > 3000), 'a click ticks the box')
+        click(q, x0 + 60 + 190, y0 + 44); n = q.count('P0'); q.press('ret')
+        ok = until(q, 'P0', n + 2, 90)
+        path, heads, body = posts[-1] if posts else ('', {}, '')
+        check(ok and path == '/session?from=1' and heads.get('Content-Type') == 'application/x-www-form-urlencoded', 'Enter sends the form in the body, to the address the form gives')
+        want = urllib.parse.urlencode([('token', PAD), ('user', 'hugo'), ('pw', SECRET), ('keep', 'on')])
+        check(body == want, 'every field of it, whole and written as such a body is (%d bytes; %s)' % (len(body), body[-60:]))
+        check(heads.get('Origin') == 'https://' + SITE and heads.get('Cookie') == 'sid=visitor; seen=1', 'with the origin of its page and the cookies the site gave before (%s, %s)' % (heads.get('Origin'), heads.get('Cookie')))
+        check(len(posts) == 1 and asked[-2 if asked[-1][0] != '/home' else -1][:3] == ('/home', 'sid=hugo-1', None) or ('/home', 'sid=hugo-1', None) in asked, 'the page it leads to is asked for once, without the form, with the new cookie; one taken back is gone')
+        check(has(shown(q, 'browser-9e-in', GREEN), GREEN) > 50000, 'and one is signed in')
+        until(q, 'P0', n + 3, 60)
+        check(('/p/violet.png', 'sid=hugo-1', None) in asked, 'a picture of the same site is asked for with the cookie')
+        check(go(q, SITE + '/home') and has(shown(q, 'browser-9f-again', GREEN), GREEN) > 50000, 'the next visit is still signed in')
+        # the browser is closed and opened again: the site is a stranger again
+        q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
+        q.key('meta_l', 't'); time.sleep(3); n = started(q, 'browser'); q.typ('open browser'); q.press('ret', settle=6)
+        check(started(q, 'browser') == n + 1, 'the browser is closed and opened again')
+        check(go(q, SITE + '/home') and asked[-1][:2] == ('/home', '') and has(shown(q, 'browser-9h-out', ROSE), ROSE) > 50000, 'nothing is left of the sign-in')
     check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
     q.key('meta_l', 't'); time.sleep(3)
     c = shot(q, 'browser-8a-%d' % PART); q.typ('uptime'); q.press('ret', settle=2); d = shot(q, 'browser-8b-%d' % PART)

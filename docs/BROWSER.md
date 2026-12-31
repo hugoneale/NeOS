@@ -33,12 +33,29 @@ The drawer's Web tab, and a click on the last row of its All tab, hand what was 
 looked for. Enter on the All tab stays on the machine, because what was typed there may be a question for VEGA. Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
 needs no scripts; it is one line in `tools/genweb.py`.
 
+## Signing in, and cookies
+
+A form that says so is sent in the body of the request (POST), with the address of its site as the origin, at most 64 KiB; more
+than that is not sent at all. A site that sends the reader on after it is asked without the form, unless it answers 307 or 308.
+Going back to such a page, or fetching it again, asks for its address without the form.
+
+Cookies are how a site knows who signed in (`apps/webjar.p`). They are kept in the Browser's own memory and in no file: closing the
+Browser forgets them, so one signs in again after that. A cookie goes back only to the host that set it, or to the hosts of one site
+when the host named its site. A page's pictures and style sheets carry them only when they come from the page's own site, and only
+pages can leave them, so a third party's picture cannot follow anyone from site to site. A form or a link on another site carries
+what the site allowed with `SameSite`; a site that said nothing gets `Lax`. Which endings are shared by many sites (co.uk) is
+guessed from their length, not looked up: under an ending such as github.io, one person's site can set a cookie another's receives.
+Up to 80 cookies of 4 KiB are kept, and the one set longest ago gives way.
+
+The kernel writes the request. It takes the cookies, the origin and the fields from the Browser only as visible ASCII
+(`ud_web_add` in `shell/deskcalls.p`), so no page can add a line of its own to a request.
+
 ## What is checked
 
 `tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers
 worked out by hand, 286 real HTML files and 360 broken ones without a fault, a page too large, 3000 tables one inside the other, and a
-style sheet with more selectors than the engine keeps. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
-HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, and is refused by
+style sheet with more selectors than the engine keeps, and the rules for cookies, case by case. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
+HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in and is a stranger again after the Browser was closed, and is refused by
 a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_rules.py`.
 
 ## What is not there yet
@@ -53,9 +70,9 @@ a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_
 - **Layout:** no `float`, no flex or grid (their children stack as blocks), no `position`, no `calc()`, no `:hover`, no
   animations, no web fonts. The 13 fonts of the desktop stand in for every family.
 - **Writing systems:** Latin letters, with accents taken off, and 16 signs. Other scripts show as a small square.
-- **Forms:** a line can be typed into a field (100 signs, up to 16 fields a page) and the form sent with Enter or its button,
-  as a question in the address (GET). A form that sends its fields in the body (POST) is not sent, so no sign-ins. Tick
-  boxes, lists to choose from and large text fields are drawn and cannot be changed.
-- **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cookies, no cache, no sign-ins, no tabs.
+- **Forms:** a line can be typed into a field (100 signs, up to 16 fields and boxes a page), Tab goes to the next field, tick boxes
+  and round ones can be clicked, and the form is sent with Enter or its button. Lists to choose from and large text fields are
+  drawn, cannot be changed, and are not sent. No files are sent.
+- **Old servers:** TLS 1.2 only with an RSA certificate and a modern cipher ([NETWORK.md](NETWORK.md)); nothing older. No cache.
 - **Mouse wheel**, and a scroll bar to drag. Alt+Left and Alt+Right are in the code but the desktop does not pass them on yet.
 - A page with its headers may be 3 MiB at most; a longer one is cut there.

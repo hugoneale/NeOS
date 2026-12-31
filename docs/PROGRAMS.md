@@ -180,6 +180,7 @@ nothing else stops.
 | 92 | `page_first(o)` | ask for pages |
 | 93 | `page_keep(i, i)` | ask for pages |
 | 94 | `page_save(s, o)` | ask for pages |
+| 95 | `page_add(i, s)` | ask for pages |
 
 ## The Browser
 

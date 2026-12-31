@@ -698,6 +698,68 @@ fn ud_acct_name o:buf -> i64
 endfn
 
 ; ---------------------------------------------------------------- pages for the browser (right nw)
+; What goes with the program's next request besides its address, in parts of what a call can carry: k 0 nothing (it starts
+; afresh, and until it has asked no other window's request gets in between), 1 more of the line of cookies, 2 the origin of the
+; page a form stands on, which makes the request a POST, 3 more of that form's fields. Every byte is visible ASCII (in a line
+; of cookies also a space), so nothing in it can start a line of its own in the request
+fn ud_web_add pid:i64 k:i64 s:buf -> i64
+  q = static WPQ
+  u = q.u64[0]
+  if u == 1
+    ret 0
+  end
+  if u == 2
+    ret 0
+  end
+  x = static WPX
+  if k == 0
+    x.u64[0] = pid
+    x.u64[1] = 0
+    x.u64[2] = 0
+    x.u64[3] = 0
+    ret 1
+  end
+  if x.u64[0] != pid
+    ret 0
+  end
+  at = HX_COOK
+  mx = 8000
+  low = 32
+  if k == 2
+    at = HX_ORIG
+    mx = 300
+    low = 33
+  end
+  if k == 3
+    at = HX_BODY
+    mx = 65536
+    low = 33
+  end
+  if k > 3
+    ret 0
+  end
+  if k < 0
+    ret 0
+  end
+  n = len(s)
+  h = x.u64[k]
+  if h + n > mx
+    ret 0
+  end
+  for i 0 n
+    c = s[i]
+    if c < low
+      ret 0
+    end
+    if c > 126
+      ret 0
+    end
+    x[at + h + i] = c
+  end
+  x.u64[k] = h + n
+  ret 1
+endfn
+
 ; A program with the right asks for one address at a time; the network thread fetches it (boot/web.p, webp_round) and the
 ; program reads the answer in parts. Only an https address is taken, and only its owner hears of a page or reads it.
 fn ud_web_ask pid:i64 s:buf -> i64
@@ -718,6 +780,11 @@ fn ud_web_ask pid:i64 s:buf -> i64
   end
   ; "https://"
   if s.u64[0] != 0x2f2f3a7370747468
+    ret 0
+  end
+  ; ud_web_add comes first, so that what goes with the request is this program's and meant for this address
+  x = static WPX
+  if x.u64[0] != pid
     ret 0
   end
   for i 0 n

@@ -258,7 +258,19 @@ fn wd_piece k:i64 x:i64 y:i64
       end
     end
     wd_outline(x, y, wh, 1, 0x8a8f98)
+    if wv_tickable(n) != 0
+      if wv_ticked(n) != 0
+        rrect(x + 3, y + 3, w - 6, h - 6, pk(2, 0x0b57d0, 256))
+      end
+      ret
+    end
     if press == 0
+      if ty == KW_PASSWORD
+        if na_find(n, HA_VALUE) >= 0
+          ; one the page filled in itself is shown as dots too
+          r = wv_row(n)
+        end
+      end
       if wv_typed(n) != 0
         if wd_typed(n, x, y, wh) != 0
           ret
