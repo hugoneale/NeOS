@@ -2871,14 +2871,15 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   vis = (bh - 24) / lh
   cnt = as_get(win, T_CNT)
   scr = as_get(win, T_SCR)
-  ; last visible line index (the prompt takes the final row)
-  rows = vis - 1
+  ; last visible line index (the prompt takes the final row). A window too low for a line has none: below 0 the loop would not end
+  rows = imax(vis - 1, 0)
   ; scrolled further back than there are lines: nothing above the prompt
   last = imax(cnt - scr, 0)
   vc = imin(last, rows)
   first = last - vc
   o = static TOUT
-  ty = by + 12
+  ; in a very low window the prompt moves up, so that what is typed shows
+  ty = by + imax(imin(12, (bh - lh) / 2), 0)
   for r 0 vc
     idx = first + r
     if idx >= 0
