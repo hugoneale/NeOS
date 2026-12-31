@@ -133,13 +133,32 @@ try:
             q.terminal(); q.typ('open recorder'); q.press('ret', settle=12)
             check(q.count(prog_mark('recorder')) == 1 and q.alive(), 'Recorder starts as a program of its own')
             q.press('spc', settle=5); shot('media-image-recorder'); q.press('spc', settle=6)
-            a = size(); q.press('ret', settle=9); b = size()
-            s = heard(a, b); k4, k6 = tones(s, 440), tones(s, 660)
-            lo = np.abs(np.fft.rfft(s[:len(s) // 2 * 2])) if len(s) else np.zeros(1)
-            check(len(s) > 44100 and np.abs(s).max() > 1500, 'it records and plays the recording back: sound is heard (%d frames, loudest %d)' % (len(s), np.abs(s).max() if len(s) else 0))
-            f = np.fft.rfftfreq(len(s[:len(s) // 2 * 2]), 1 / 44100) if len(s) else np.zeros(1)
-            def part(hz): return lo[(f > hz - 15) & (f < hz + 15)].sum() / max(lo[f > 100].sum(), 1)
-            check(part(440) > 0.25 and part(660) > 0.25, 'what is heard is what the microphone was given: 440 Hz and 660 Hz together (%.2f and %.2f of the sound)' % (part(440), part(660)))
+            # saving fetches what still waits in the sound service, which takes the emulator a while; then the playing has to begin
+            time.sleep(35); a = size(); t0 = time.time(); q.press('ret', settle=9)
+            def loud():
+                s = heard(a, size()); i = np.nonzero(np.abs(s) > 300)[0]
+                return s[i[0]:i[-1]] if len(i) else s[:0]
+            # the emulator cannot keep up with playing: the sound stops for a moment, for up to some seconds, and goes on where it was
+            while time.time() - t0 < 90:
+                n = len(loud()); time.sleep(8)
+                if n > 44100 and len(loud()) == n: break
+            s = loud(); np.save('build/media-image-record.npy', s)
+            # the pauses (a thousandth of a second or more of silence) are taken out; what is left must be the two tones of the microphone
+            # and nothing else, and one unbroken pair of them: a piece lost or played twice on the way would move the tones against the clock
+            still = np.diff(np.r_[0, (np.abs(s) < 3).astype(int), 0]); at = np.nonzero(still == 1)[0]; to = np.nonzero(still == -1)[0]
+            keep = np.ones(len(s), bool); pauses = [(x, y) for x, y in zip(at, to) if y - x > 44]
+            for x, y in pauses: keep[x:y] = False
+            rest = s[keep]; good = every = 0; turns = []
+            for k in range(0, len(rest) - 882, 882):
+                w = rest[k:k + 882]; t2 = (k + np.arange(882)) / 44100; M = np.stack([f(2 * np.pi * h * t2) for h in (440, 660) for f in (np.sin, np.cos)], 1)
+                c = np.linalg.lstsq(M, w, rcond=None)[0]; every += 1
+                if (w - M @ c).std() < 0.1 * max(w.std(), 1) and min(np.hypot(*c[:2]), np.hypot(*c[2:])) > 300:
+                    good += 1; turns.append((np.arctan2(c[1], c[0]), np.arctan2(c[3], c[2])))
+            check(len(rest) > 4.5 * 44100, 'it records and plays the recording back: %.1f s of sound of the 5 or more it recorded (and %d pauses, %.1f s, of the emulator)' % (
+                len(rest) / 44100, len(pauses), (len(s) - len(rest)) / 44100))
+            check(every > 0 and good > 0.9 * every, 'what is heard is what the microphone was given: 440 Hz and 660 Hz together, clean in %d of %d fiftieths of a second' % (good, every))
+            t3 = np.array(turns or [(0, 9)]); off = np.degrees(np.abs(np.angle(np.exp(1j * (t3 - t3[0]))))).max()
+            check(off < 45, 'nothing is missing or doubled in between: the tones stay within %.0f degrees of where they began' % off)
             # ---- Music
             q.terminal(); q.typ('open music'); q.press('ret', settle=12)
             check(q.count(prog_mark('music')) == 1 and q.alive(), 'Music starts as a program of its own')
@@ -174,6 +193,8 @@ try:
                     time.sleep(2)
                 np.fromfile(OUT, dtype='<i2')[a * 2:b * 2].tofile('build/media-image-%d.raw' % hz)
                 check(k >= 20, '%s: its sound is heard: %d Hz for %.1f s of its 7, in the %.1f that passed' % (kind, hz, k / 4, (b - a) / 44100))
+                time.sleep(12); p3 = shot('media-image-video3-%d' % hz)
+                check(min(bars(p3)) > 20000, '%s: its last picture stays on the screen, whole (%s)' % (kind, bars(p3)))
             check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'the system is still up')
         finally:
             open('build/media-image-boot.log', 'w').write(q.dbg()); q.close()

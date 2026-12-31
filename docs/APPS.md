@@ -116,7 +116,8 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 - **Read it in pieces.** A song or a film does not fit in a program's memory either: read what is needed (`afs_read(i, off, dst, n)`),
   not the whole file. One request carries 4,032 bytes; `afs_read` asks as often as it takes.
 - **It grows at its end.** A write may start anywhere up to the file's size, not beyond it. It can be emptied (`vfs_trunc(i, 0)`) but
-  not cut to another length. `afs_put` replaces it whole (up to 128 KB, as for any file).
+  not cut to another length. `afs_put` replaces it whole. (A program's `afs_put` of 1 MB or
+  more, or onto such a file with more than 128 KB, empties the file first: if the drive is full, the old contents are gone.)
 - **A copy takes time.** `vfs_copy` answers at once with the new file, which then grows a piece at a time as the desktop copies it
   on the drive. Its size says how far it is.
 - **Out of `/home` they cannot go**: nothing outside it is saved.

@@ -204,8 +204,17 @@ fn rec_save win:i64
   if as_get(win, REC_ST) != 1
     ret
   end
-  md_rec_close()
   as_set(win, REC_ST, 0)
+  ; what was heard before the stop and still waits in the sound service belongs to the recording: up to six seconds on a machine that
+  ; gives this program few turns
+  for turn 0 26
+    was = as_get(win, REC_N)
+    rec_take(win)
+    if as_get(win, REC_N) - was < 5000
+      break
+    end
+  end
+  md_rec_close()
   n = as_get(win, REC_N)
   if n == 0
     ret
@@ -256,7 +265,8 @@ fn rec_take win:i64
   carry = as_get(win, REC_CARRY)
   peak = 0
   full = 0
-  for turn 0 12
+  ; at most a second and more at once, for a machine that gives this program few turns
+  for turn 0 60
     got = md_rec_take(inb, 868 / ch)
     if got <= 0
       break
