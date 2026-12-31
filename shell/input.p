@@ -98,6 +98,7 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
+  call gset G_DVIEW 0
   call gset G_DTAB 0
   call gset G_DPAGE 0
   call gset G_DSEL 0
@@ -209,7 +210,9 @@ fn do_enter_login
   end
   ok = call pw_ok
   call wipe_pw
+  call lgw_set 3 0
   if eq ok 1
+    call login_rest
     call gset G_STAGE ST_DESK
     call gset G_BAD 0
     call pref_set P_FAILS 0
@@ -311,6 +314,10 @@ fn key_setup c:i64
 endfn
 
 fn key_login c:i64
+  u = call login_key c
+  if ne u 0
+    ret
+  end
   if eq c 10
     call do_enter_login
     ret
@@ -327,11 +334,21 @@ fn key_login c:i64
 endfn
 
 fn key_start c:i64
-  if eq c 27
-    call gset G_START 0
+  r = call tl_key c
+  if ne r 0
     ret
   end
   ql = call gget G_QLEN
+  if eq c 27
+    ; first what is typed goes, then Start
+    if ne ql 0
+      call gset G_QLEN 0
+      call gset G_DSTALE 1
+      ret
+    end
+    call gset G_START 0
+    ret
+  end
   if eq c 10
     call dr_go
     ret
@@ -340,15 +357,16 @@ fn key_start c:i64
     call dr_go
     ret
   end
-  ; up and down go through what was found; while nothing is typed they turn the pages of the apps, and so do left and right
+  ; the best match stands right above the line that is typed in, the others above it: up goes on to the next. While nothing is typed
+  ; they turn the pages of the apps, and so do left and right
   if ne ql 0
     if eq c 202
-      m = sub 0 1
-      call ds_move m
+      call ds_move 1
       ret
     end
     if eq c 203
-      call ds_move 1
+      m = sub 0 1
+      call ds_move m
       ret
     end
   end
@@ -961,6 +979,10 @@ fn shell_move x:i64 y:i64
   call lq_wake wx wy
   b = call gget G_BTN
   if ne b 0
+    k = call tl_drag x y
+    if ne k 0
+      ret
+    end
     k = call ux_slide x
     if ne k 0
       ret
@@ -1043,6 +1065,7 @@ fn shell_down x:i64 y:i64
   end
   s = call gget G_START
   if ne s 0
+    r = call tl_down key x y
     ret
   end
   om = call gget G_MENU
@@ -1272,6 +1295,10 @@ fn shell_click x:i64 y:i64 key:i64
     if eq mine 1
       ret
     end
+    mine = call tl_click own x y
+    if eq mine 1
+      ret
+    end
   end
   if eq om 10
     own = id
@@ -1340,7 +1367,11 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     if eq id UX_SEARCH
-      call start_toggle
+      ; the line stays where it is when Start opens: a press on it then is a press into it
+      s = call gget G_START
+      if eq s 0
+        call start_toggle
+      end
       ret
     end
   end
@@ -1356,6 +1387,11 @@ fn shell_click x:i64 y:i64 key:i64
       if ult dy sh
         ret
       end
+    end
+    ; while the desktop's tiles are changed, a press beside them changes nothing
+    e = call tl_edit
+    if eq e 2
+      ret
     end
     call gset G_START 0
   end
@@ -1421,6 +1457,13 @@ fn drop_snap d:i64 p:i64
 endfn
 
 fn shell_up x:i64 y:i64
+  ; a tile that was held (shell/tiles.p)
+  c = call tl_drop x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   ; files that were carried (shell/carry.p)
   c = call cy_up x y
   if ne c 0
@@ -1576,6 +1619,8 @@ fn shell_tick
   t = add t 1
   call gset G_TICK t
   call mo_step
+  call start_anim
+  call login_anim
   call fl_poll
   call apps_tick
   call desk_tick

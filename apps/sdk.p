@@ -62,7 +62,8 @@ const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
 const S_MUTE 27     ; no sound at all
 const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
 const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for the theme's own (shell/wallpic.p)
-const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 42 and 43 are free for pictures
+const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
+const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
 const S_KEPT 45     ; cells 0..44 are kept on the drive
 const S_INIT 63
@@ -135,6 +136,9 @@ endfn
 fn wall_back -> i64
   if th_soda() != 0
     ret lc_tint(0xfffaf9)
+  end
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0x0b0a0a)
   end
   ret lc_tint(0x14050a)
 endfn

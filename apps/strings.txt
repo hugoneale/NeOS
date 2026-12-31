@@ -1619,3 +1619,78 @@ DS_KDO|do it
 DS_KTAB|Tab
 DS_KESC|Esc
 DS_KCLOSE|close
+TL_K1|Calendar
+TL_K2|Music
+TL_K3|Photos
+TL_K4|Hive
+TL_K5|Notes
+TL_K6|Clock
+TL_K7|System
+TL_K8|Storage
+TL_K9|Snapshot
+TL_K10|Battery
+TL_K11|Reminders
+TL_K12|Switches
+TL_S0|Small
+TL_S1|Medium
+TL_S2|Wide
+TL_S3|Large
+TL_TILES|Tiles
+TL_ALL|All apps
+TL_CHANGE|Change tiles
+TL_CARRY|Carry on with
+TL_BEST|Best match
+TL_FIND|Find a tile
+TL_DONEB|Done
+TL_HOW|Drag a tile to move it, or press it to change its size
+TL_ADD|Add a tile
+TL_ADD2|Press one and it finds a place
+TL_NOMORE|Every tile that fits this is there already
+TL_TODAY|today
+TL_TOMORROW|tomorrow
+TL_IN|in 
+TL_MIN| min
+TL_HOUR| h
+TL_THING| thing today
+TL_THINGS| things today
+TL_FREE|Free today
+TL_NONE|Nothing planned
+TL_NEXTAT|Next at 
+TL_SOMETHING|Something today
+TL_NAMES|Names after sign-in
+TL_SILENT|Nothing plays
+TL_SILENT2|Press to open Music
+TL_NOPICS|No pictures yet
+TL_ASLEEP|The agents are asleep
+TL_ASLEEP1|Asleep
+TL_WAITS1|One waits for you
+TL_ASKS| has a question
+TL_ANSWER|Answer
+TL_NONOTE|No notes yet
+TL_DONE|All done
+TL_WELL|Running well
+TL_BUSY|Working hard
+TL_FULLRAM|Memory is nearly full
+TL_OF| of 
+TL_GBUSE| GB
+TL_CPU|Processor, the last minute
+TL_MEM|Memory, the last minute
+TL_NOFACT|No readings
+TL_NODISK|No drive is open
+TL_GBFREE| GB free
+TL_SNAP|Snapshot kept
+TL_NOSNAP|No snapshot yet
+TL_NOSNAP2|One is taken each day
+TL_MAINS|Runs from the wall
+TL_PC| %
+TL_PCT| % charged
+TL_LEFT| left
+TL_TOFULL| until full
+TL_DESK|Change the tiles
+TL_HIDE|Hide the tiles
+TL_SHOW|Show the tiles
+LG_ANY|Press any key to sign in
+LG_KEYS|Enter to sign in, Esc to go back
+LG_SHOW|Show the password
+LG_HIDE|Hide the password
+LG_PWR|Restart or power off

@@ -1,30 +1,154 @@
-; find.p: the panel over the dock. While nothing is typed it holds every app, by what they are for or from A to Z; what is typed turns
-; it into the search: apps, settings (a switch can be changed right there), files by their names and by what is in them, and
-; VEGA for the rest. Compact P-Type (lowered by `p op`).
+; find.p: Start. It is the bottom bar grown tall (desk_bottom in shell/desk.p): both sides move out, the search line that is always
+; there stays where it was, and the sheet rises from it as high as what it holds. While nothing is typed it shows the tiles
+; (shell/tiles.p) or all apps; what is typed turns it into the search, whose best answer stands right above the line and the others
+; above that: apps, settings (a switch can be changed right there), files by their names and by what is in them, and VEGA for the
+; rest. Compact P-Type (lowered by `p op`).
 const G_DSEL 55
-const G_DAZ 56
+; what Start shows while nothing is typed: 0 the tiles, 1 all apps. It opens as it was left
+const G_DVIEW 56
 ; 1: what is listed has to be worked out again
 const G_DSTALE 57
 const UX_DROW 365
 const UX_DGO 380
-const UX_DAZ 382
+const UX_DVIEW 382
 const UX_DPG 384
+const UX_DEDIT 2280
+const UX_DRECENT 2281
 static DRF 128
 static DRFN 8
 static DRN 64
 static DRT 128
 
+; Start as it is on the screen now, its bar included
 fn sp_w -> i64
-  ret imin(1160, gget(G_W) - 2 * BARX)
+  ret dkg(2)
 endfn
 fn sp_h -> i64
-  ret imin(856, gget(G_H) - TOPH - TASKBAND - 20)
+  ret dkg(3)
 endfn
 fn sp_x -> i64
-  ret (gget(G_W) - sp_w()) / 2
+  ret dkg(0)
 endfn
 fn sp_y -> i64
-  ret gget(G_H) - TASKBAND - sp_h() - 10
+  ret dkg(1)
+endfn
+; how wide it is when it is open: never narrower than the bar it grows from
+fn st_wide -> i64
+  ret imin(imax(904, dkg(4)), gget(G_W) - 2 * BARX)
+endfn
+; the most it may hold above its bar
+fn st_most -> i64
+  ret imin(700, gget(G_H) - TOPH - TASKBAND - 24)
+endfn
+; the side of one cell of the tiles' grid, ten across with 12 between them
+fn st_cell -> i64
+  ret imin((st_wide() - 156) / 10, 80)
+endfn
+; all apps: how many go side by side, and how many rows of them there are
+fn dr_cols -> i64
+  ret (st_wide() - 48) / 85
+endfn
+fn dr_rows -> i64
+  n = dr_count(gget(G_DTAB))
+  c = dr_cols()
+  ret clamp((n + c - 1) / c, 1, imax((st_most() - 92) / 88, 1))
+endfn
+; how high what it shows now is, above its bar
+fn st_body -> i64
+  if tl_edit() == 2
+    ret 262
+  end
+  if tl_edit() == 0
+    if gget(G_QLEN) != 0
+      ret imin(imax(ds_high(), 384), st_most())
+    end
+    if gget(G_DVIEW) != 0
+      ret 92 + dr_rows() * 88
+    end
+  end
+  ret imin(60 + tl_rows() * (st_cell() + 12) + 52, st_most())
+endfn
+
+; Start opens and closes, and the search line reaches out while something is typed. Once a frame, before the bars are drawn
+fn start_anim
+  now = mo_clock()
+  tg = mo_target(mo.st_g)
+  if gget(G_START) != 0
+    if gget(G_DSTALE) != 0
+      ds_build()
+    end
+    if tg < 16777216
+      anim_start_show(now)
+      mo_set(mo.st_h, st_body() + DCKH)
+    end
+    mo_follow(mo.st_h, st_body() + DCKH, 420, 40, now)
+  else
+    if tg > 0
+      anim_start_hide(now)
+    end
+    if tl_edit() != 0
+      tl_edit_set(0)
+    end
+  end
+  f = 0
+  if gget(G_START) * gget(G_QLEN) != 0
+    f = 256
+  end
+  mo_follow(mo.st_f, f, 420, 40, now)
+endfn
+
+; the sheet of Start behind the bar whose lower edge is yb, x and w as they are now, g of 256 grown. What is in it stands where it
+; will be from the first frame; the sheet uncovers it as it grows
+fn st_sheet x:i64 yb:i64 w:i64 g:i64
+  g = imin(g, 262)
+  h = DCKH + (mo_px(mo.st_h) - DCKH) * g / 256
+  y = yb - h
+  dkg_set(0, x)
+  dkg_set(1, y)
+  dkg_set(2, w)
+  dkg_set(3, h)
+  desk_panel(x, y, w, h, 170 + imin(g, 256) * 74 / 256)
+  ux_hit(UX_BLOCK, x, y, w, h)
+  fw = st_wide()
+  fx = (gget(G_W) - fw) / 2
+  fh = st_body() + DCKH
+  fy = imax(yb - fh, 0)
+  a = mo_px(mo.st_a)
+  still = 1
+  if a < 255
+    still = 0
+  end
+  if iabs(h - fh) > 1
+    still = 0
+  end
+  if iabs(w - fw) > 1
+    still = 0
+  end
+  if still == 0
+    snap_rect(fx, fy, fw, yb - fy)
+  end
+  nh = ux_mark()
+  draw_start(fx, fy, fw, yb - DCKH - fy)
+  if gget(G_START) == 0
+    ; on its way out it is only a picture: it takes no presses and no focus
+    ux_forget(nh)
+  end
+  if still == 0
+    a += a >> 7
+    top = imax(y + 2, fy)
+    if top > fy
+      blend_rect(fx, fy, fw, top - fy, 0)
+    end
+    if x > fx
+      blend_rect(fx, top, x + 2 - fx, yb - top, 0)
+      blend_rect(x + w - 2, top, fx + fw - x - w + 2, yb - top, 0)
+    end
+    x0 = imax(x + 2, fx)
+    x1 = imin(x + w - 2, fx + fw)
+    if a < 256
+      blend_rect(x0, top, x1 - x0, yb - top, a)
+    end
+  end
 endfn
 
 fn dr_low c:i64 -> i64
@@ -132,8 +256,9 @@ endfn
 
 ; the small picture of the file that is chosen, 116 x 104, kept until another file takes the place.
 ; THK: 3 words each: file, its time, 1 when there is a picture in THB
-; the small pictures of files, and of windows (shell/switch.p): one sheet 1080 x 1024
-static THB 4423680
+; the small pictures of files, and of windows (shell/switch.p), and below row 1024 the picture of the Photos tile (shell/tiles.p): one
+; sheet 1080 x 1376. gpu/exec.p gt_h and gpu/shaders.py have the same number
+static THB 5944320
 static THK 96
 static THR 24576
 fn thumb_make i:i64 ino:i64 -> i64
@@ -282,77 +407,6 @@ fn dr_count g:i64 -> i64
   ret n
 endfn
 
-; the four apps used last since the start, the latest first, twelve bits each. It is not kept: what somebody opens is written
-; down only when they have asked for that (apps/habits.p)
-static DRU 8
-fn dr_used a:i64
-  if app_has(a) == 0
-    ret
-  end
-  u = static DRU
-  v = u.u64[0]
-  r = a
-  n = 1
-  for i 0 4
-    b = (v >> (i * 12)) & 4095
-    if b != 0
-      if b != a
-        if n < 4
-          r = r | (b << (n * 12))
-          n += 1
-        end
-      end
-    end
-  end
-  u.u64[0] = r
-endfn
-; the app of card i: one used last, or one of the usual four
-fn dr_card i:i64 -> i64
-  u = static DRU
-  v = u.u64[0]
-  b = (v >> (i * 12)) & 4095
-  if b != 0
-    ret b
-  end
-  n = i
-  while n > 0
-    if (v >> ((n - 1) * 12)) & 4095 != 0
-      break
-    end
-    n -= 1
-  end
-  ; the usual ones that are not among the used ones, in their order
-  want = i - n
-  for j 0 5
-    c = A_FILES
-    if j == 1
-      c = A_BROWSER
-    end
-    if j == 2
-      c = A_VEGA
-    end
-    if j == 3
-      c = A_NOTE
-    end
-    if j == 4
-      c = A_CALC
-    end
-    have = 0
-    for q 0 n
-      if (v >> (q * 12)) & 4095 == c
-        have = 1
-      end
-    end
-    if have == 0
-      if want == 0
-        ret c
-      end
-      want -= 1
-    end
-  end
-  ret A_CAL
-endfn
-
 ; the apps from A to Z: DRZ, worked out when the panel opens
 static DRZ 2048
 static DRZN 8
@@ -403,169 +457,194 @@ fn dr_sort
   zn.u64[0] = n
 endfn
 
-; the pages: rows of tiles under headings go down the panel; a row that no longer fits begins the next page.
-; DRPG: 0 the page on screen 1 the page being filled 2 y 3 the column 4 the first y 5 the last y 6 x 7 columns 8 how wide one is
-static DRPG 128
-fn dr_room h:i64
-  s = static DRPG
-  if s.u64[2] + h > s.u64[5]
-    s.u64[1] = s.u64[1] + 1
-    s.u64[2] = s.u64[4]
+; ---------------------------------------------------------------- the head of the sheet: tiles or all apps
+fn st_tab i:i64 x:i64 y:i64 k:i64 on:i64 -> i64
+  w = dkw(F_BTN, k) + 32
+  if on != 0
+    pill(x + 3, y + 3, w - 6, 30, 7)
   end
+  dkc(F_BTN, x, w, y + 8, k, th_ink())
+  ux_hit(UX_DVIEW + i, x, y, w, 36)
+  ret w
 endfn
-fn dr_endrow
-  s = static DRPG
-  if s.u64[3] != 0
-    s.u64[3] = 0
-    s.u64[2] = s.u64[2] + 94
-  end
+fn st_head x:i64 y:i64 w:i64
+  v = gget(G_DVIEW)
+  w0 = dkw(F_BTN, AT_TL_TILES) + dkw(F_BTN, AT_TL_ALL) + 64
+  track(x + 24, y + 14, w0, 36, 9)
+  a = st_tab(0, x + 24, y + 14, AT_TL_TILES, 1 - v)
+  a = st_tab(1, x + 24 + a, y + 14, AT_TL_ALL, v)
 endfn
-fn dr_shows -> i64
-  s = static DRPG
-  if s.u64[0] == s.u64[1]
-    ret 1
-  end
-  ret 0
+; a quiet button with a picture: words alone until it is pointed at. Its right edge at rx; returns its width
+fn st_quiet id:i64 rx:i64 y:i64 g:i64 k:i64 -> i64
+  w = dkw(F_BTN, k) + 50
+  ic(g, rx - w + 14, y + 9, 18, th_muted())
+  dk(F_BTN, rx - w + 38, y + 8, k, th_ink())
+  ux_hit(id, rx - w, y, w, 36)
+  ret w
 endfn
-fn dr_title k:i64
-  s = static DRPG
-  dr_endrow()
-  dr_room(124)
-  if dr_shows() != 0
-    dk(F_BTN, s.u64[6], s.u64[2], k, th_ink())
+
+; ---------------------------------------------------------------- all apps
+; app a in its cell: the picture, and its name cut to what fits
+fn dr_tile a:i64 x:i64 y:i64 cw:i64
+  app_tile(a, x + (cw - 52) / 2, y + 2, 52)
+  t = static TXT
+  n = text(app_short(a))
+  s = slice t 0 n
+  ; what is too long ends in dots
+  while dtw(F_TINY, s) > cw
+    n -= 1
+    t[n - 1] = 133
+    s = slice t 0 n
   end
-  s.u64[2] = s.u64[2] + 32
+  dsc(F_TINY, x, y + 60, s, fit(cw + 2, th_ink()))
+  ux_hit(UX_PIN + a, x + 2, y - 4, cw - 4, 84)
 endfn
-fn dr_tile a:i64
-  s = static DRPG
-  if s.u64[3] == 0
-    dr_room(92)
-  end
-  cw = s.u64[8]
-  if dr_shows() != 0
-    x = s.u64[6] + s.u64[3] * cw
-    y = s.u64[2]
-    app_tile(a, x + (cw - 48) / 2, y + 4, 48)
-    utc(F_TINY, F_TINY_ASC, x + cw / 2, y + 60, app_short(a), th_ink())
-    ux_hit(UX_PIN + a, x + 2, y - 2, cw - 4, 84)
-  end
-  s.u64[3] = s.u64[3] + 1
-  if s.u64[3] >= s.u64[7]
-    dr_endrow()
-  end
+; how many pages there are, and another page: d is -1 or 1 (the arrow keys while nothing is typed)
+fn dr_pages -> i64
+  per = dr_cols() * dr_rows()
+  ret (dr_count(gget(G_DTAB)) + per - 1) / per
 endfn
-; another page: d is -1 or 1 (the arrow keys while nothing is typed)
 fn dr_turn d:i64
-  s = static DRPG
-  gset(G_DPAGE, clamp(gget(G_DPAGE) + d, 0, s.u64[1]))
-endfn
-fn dr_cards x:i64 y:i64 w:i64
-  u = static DRU
-  if u.u64[0] == 0
-    r = utx(F_SMALL, F_SMALL_ASC, x, y, T_PINNED, th_muted())
-  else
-    dk(F_SMALL, x, y, AT_DS_USED, th_muted())
+  if gget(G_DVIEW) == 0
+    ret
   end
-  cw = (w - 36) / 4
-  for i 0 4
-    a = dr_card(i)
-    cx = x + i * (cw + 12)
-    edged(cx, y + 26, cw, 62, 10)
-    app_tile(a, cx + 12, y + 36, 42)
-    r = utx(F_BTN, F_BTN_ASC, cx + 66, y + 47, app_short(a), th_ink())
-    ux_hit(UX_PIN + a, cx, y + 26, cw, 62)
-  end
+  gset(G_DPAGE, clamp(gget(G_DPAGE) + d, 0, imax(dr_pages() - 1, 0)))
 endfn
 fn dr_all x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   g = gget(G_DTAB)
-  ; the groups at the left
-  yy = y + 14
-  for i 0 6
-    n = dr_count(i)
-    if n != 0
+  ; what they are for, at the right of the head
+  rx = x + w - 24
+  i = 5
+  while i >= 0
+    if dr_count(i) != 0
+      cw = dkw(F_SMALL, AT_DG_0 + i) + 24
+      rx -= cw
       col = ink
       if i == g
-        ds_on(x + 14, yy, 184 << 32 | 38, 8)
+        ds_on(rx, y + 16, cw << 32 | 32, 16)
         col = th_acc_text()
       end
-      dk(F_BODY, x + 26, yy + 8, AT_DG_0 + i, col)
-      dnumr(x + 186, yy + 8, n, col)
-      ux_hit(UX_DTAB + i, x + 14, yy, 184, 38)
-      yy += 42
+      dk(F_SMALL, rx + 12, y + 22, AT_DG_0 + i, col)
+      ux_hit(UX_DTAB + i, rx, y + 16, cw, 32)
+      rx -= 4
     end
+    i -= 1
   end
-  rrect(x + 211, y, 1, h, pk(0, th_line(), 256))
-  rx = x + 236
-  rw = w - 236 - 24
-  s = static DRPG
-  s.u64[0] = gget(G_DPAGE)
-  s.u64[1] = 0
-  s.u64[3] = 0
-  s.u64[4] = y + 16
-  s.u64[2] = y + 16
-  s.u64[5] = y + h - 32
-  s.u64[6] = rx
-  s.u64[7] = rw / 108
-  s.u64[8] = rw / s.u64[7]
-  az = gget(G_DAZ)
-  if g == 0
-    if az == 0
-      if gget(G_DPAGE) == 0
-        dr_cards(rx, y + 16, rw)
+  ; the apps from A to Z
+  z = static DRZ
+  zn = static DRZN
+  cols = dr_cols()
+  cw = (w - 48) / cols
+  per = cols * dr_rows()
+  at = 0
+  from = gget(G_DPAGE) * per
+  for i 0 zn.u64[0]
+    a = z.u64[i]
+    ok = 1
+    if g != 0
+      if app_group(a) != g
+        ok = 0
       end
-      s.u64[2] = y + 122
     end
-  end
-  if az != 0
-    z = static DRZ
-    zn = static DRZN
-    dr_title(AT_DS_AZ)
-    for i 0 zn.u64[0]
-      a = z.u64[i]
-      if g == 0
-        dr_tile(a)
-      else
-        if app_group(a) == g
-          dr_tile(a)
+    if ok != 0
+      p = at - from
+      if p >= 0
+        if p < per
+          dr_tile(a, x + 24 + p % cols * cw, y + 68 + p / cols * 88, cw)
         end
       end
-    end
-  else
-    for q 1 6
-      show = 0
-      if g == 0
-        show = dr_count(q)
-      end
-      if g == q
-        show = 1
-      end
-      if show != 0
-        dr_title(AT_DG_0 + q)
-        for a 1 NAPPS
-          if app_has(a) != 0
-            if app_group(a) == q
-              dr_tile(a)
-            end
-          end
-        end
-      end
+      at += 1
     end
   end
-  ; the last row may have ended a page exactly
-  pages = s.u64[1] + 1
+  pages = imin(dr_pages(), 16)
   if pages > 1
     ; a dot is small, what takes the press around it is 32 x 32, as every control is at least
-    dx = rx + rw / 2 - pages * 16
-    dots = imin(pages, 16)
-    for i 0 dots
+    dx = x + w / 2 - pages * 16
+    for i 0 pages
       al = 70
       if i == gget(G_DPAGE)
         al = 256
       end
-      rrect(dx + i * 32 + 12, y + h - 20, 8, 8, pk(4, ink, al))
-      ux_hit(UX_DPG + i, dx + i * 32, y + h - 32, 32, 32)
+      rrect(dx + i * 32 + 12, y + h - 18, 8, 8, pk(4, ink, al))
+      ux_hit(UX_DPG + i, dx + i * 32, y + h - 30, 32, 32)
     end
+  end
+endfn
+
+; the files used last, to carry on with: the person's own, not what NeOS writes down for itself. DSR: how many, then which
+static DSR 40
+fn dr_recent
+  r = static DSR
+  bin = files_path(AT_P_BIN)
+  n = 0
+  for i 2 VMAXINO
+    ok = 0
+    if vfs_kind(i) == VKIND_FILE
+      for k 0 4
+        d = files_path(AT_P_DOCS + k)
+        if d != 0
+          if vfs_is_under(i, d) != 0
+            ok = 1
+          end
+        end
+      end
+      if ok * bin != 0
+        if vfs_is_under(i, bin) != 0
+          ok = 0
+        end
+      end
+    end
+    if ok != 0
+      p = n
+      while p > 0
+        if vfs_time(r.u64[p]) >= vfs_time(i)
+          break
+        end
+        if p < 4
+          r.u64[p + 1] = r.u64[p]
+        end
+        p -= 1
+      end
+      if p < 4
+        r.u64[p + 1] = i
+        n = imin(n + 1, 4)
+      end
+    end
+  end
+  r.u64[0] = n
+endfn
+fn dr_carry x:i64 y:i64 w:i64
+  r = static DSR
+  n = r.u64[0]
+  if n == 0
+    ret
+  end
+  rx = x + w - 24
+  cx = x + 24 + dk(F_SMALL, x + 24, y + 13, AT_TL_CARRY, th_muted()) + 12
+  t = static FTMP
+  for i 0 n
+    ino = r.u64[i + 1]
+    m = vfs_name(ino, t)
+    ; without its ending
+    e = m
+    for j 1 m
+      if t[j] == 46
+        e = j
+      end
+    end
+    s = slice t 0 e
+    cw = imin(dtw(F_SMALL, s), 170) + 50
+    if cx + cw > rx
+      break
+    end
+    edged(cx, y + 5, cw, 36, 18)
+    files_pic(ino, cx + 12, y + 12, 22)
+    m = vfs_name(ino, t)
+    s = slice t 0 e
+    dtf(F_SMALL, cx + 40, y + 13, s, fit(cw - 50, th_ink()))
+    ux_hit(UX_DRECENT + i, cx, y + 5, cw, 36)
+    cx += cw + 8
   end
 endfn
 fn dnumr rx:i64 y:i64 v:i64 col:i64
@@ -810,7 +889,7 @@ endfn
 
 ; how many rows the list has room for beside the five headings
 fn ds_room -> i64
-  ret clamp((sp_h() - 64 - 44 - 5 * 26 - 12) / 56, 4, DS_MOST)
+  ret clamp((st_most() - 84 - 6 * 24) / 48, 4, DS_MOST)
 endfn
 ; what is typed has changed: look everything up again
 fn ds_build
@@ -823,6 +902,7 @@ fn ds_build
   l = static DSL
   if ql == 0
     dr_sort()
+    dr_recent()
     ret
   end
   for a 1 NAPPS
@@ -978,6 +1058,10 @@ fn ds_also
 endfn
 ; Enter
 fn dr_go
+  if tl_edit() != 0
+    tl_tray_add(0)
+    ret
+  end
   if gget(G_QLEN) == 0
     ret
   end
@@ -1055,85 +1139,162 @@ fn ds_line ino:i64 at:i64 x:i64 y:i64 w:i64
     dtf(F_SMALL, cx, y, s, fit(imax(x + w - cx, 8), mut))
   end
 endfn
-; the folder a file is in, right-aligned at rx
-fn ds_folder ino:i64 rx:i64 y:i64 -> i64
+; the folder a file is in, at x
+fn ds_folder ino:i64 x:i64 y:i64 -> i64
   n = crumb_name(vfs_parent(ino))
   if n < 0
     w = dkw(F_SMALL, 0 - 1 - n)
-    dk(F_SMALL, rx - w, y, 0 - 1 - n, th_muted())
+    dk(F_SMALL, x, y, 0 - 1 - n, th_muted())
     ret w
   end
   t = static FTMP
   s = slice t 0 n
   w = dtw(F_SMALL, s)
-  dt(F_SMALL, rx - w, y, s, th_muted())
+  dt(F_SMALL, x, y, s, th_muted())
   ret w
 endfn
 
-; row i of the list
+; the name s with the letters that were typed marked under it
+fn ds_name f:i64 x:i64 y:i64 s:buf wc:i64
+  q = static QB
+  ql = gget(G_QLEN)
+  n = len(s)
+  at = 0
+  while at + ql <= n
+    good = 1
+    for k 0 ql
+      if dr_low(s[at + k]) != dr_low(q[k])
+        good = 0
+        break
+      end
+    end
+    if good != 0
+      a = slice s 0 at
+      m = slice s at ql
+      px = dtw(f, a)
+      mw = dtw(f, m)
+      if px + mw < wc >> 24
+        rrect(x + px, y + fasc(f) + 3, mw, 2, pk(1, th_acc(), 200))
+      end
+      break
+    end
+    at += 1
+  end
+  dtf(f, x, y, s, wc)
+endfn
+fn ds_namek f:i64 x:i64 y:i64 k:i64 wc:i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  ds_name(f, x, y, s, wc)
+endfn
+
+; row i of the list. The first is the best match: taller, its name larger
 fn ds_row i:i64 v:i64 x:i64 y:i64 w:i64
   ink = th_ink()
   mut = th_muted()
   k = v & 255
   a = (v >> 8) & 0xffffff
-  if i == gget(G_DSEL)
-    ds_on(x, y, w << 32 | 54, 9)
+  h = 46
+  f = F_BTN
+  y2 = y + 25
+  y1 = y + 4
+  ym = y + 13
+  s0 = 32
+  if i == 0
+    h = 64
+    f = F_ROWT
+    y1 = y + 7
+    y2 = y + 36
+    ym = y + 18
+    s0 = 44
   end
-  ux_hit(UX_DROW + i, x, y, w, 54)
+  if i == gget(G_DSEL)
+    ds_on(x, y, w << 32 | h, 10)
+    kw = dkw(F_TINY, AT_DS_KENTER) + 14
+    if k != DS_SW
+      rrect(x + w - kw - 12, y + h / 2 - 10, kw, 20, pk(6, th_ink(), 24))
+      dk(F_TINY, x + w - kw - 5, y + h / 2 - 8, AT_DS_KENTER, ink)
+      w -= kw + 12
+    end
+  end
   tx = x + 66
+  ix = x + 34 - s0 / 2
+  iy = y + (h - s0) / 2
+  room = w - 66 - 14
   if k == DS_APP
-    app_tile(a, x + 12, y + 7, 40)
-    r = utx(F_BTN, F_BTN_ASC, tx, y + 16, app_tk(a), ink)
+    app_tile(a, ix, iy, s0)
+    t = static TXT
+    n = text(app_tk(a))
+    s = slice t 0 n
+    sub = 0
     if wm_find(a) != 0
-      dkr(F_SMALL, x + w - 14, y + 18, AT_DS_RUN, mut)
+      sub = AT_DS_RUN
+    else
+      if i == 0
+        sub = AT_DG_0 + app_group(a)
+      end
+    end
+    if sub == 0
+      ds_name(f, tx, ym, s, fit(room, ink))
+    else
+      ds_name(f, tx, y1, s, fit(room, ink))
+      dk(F_SMALL, tx, y2, sub, mut)
     end
     ret
   end
   if k == DS_SW
-    ic(dsw_get(a, 4), x + 21, y + 16, 22, pu_ink(PU_BLUE))
-    dk(F_BTN, tx, y + 6, dsw_get(a, 0), ink)
-    dk(F_SMALL, tx, y + 28, AT_DS_NOW, mut)
-    ds_switch(x + w - 62, y + 14, ss_get(dsw_get(a, 2)))
+    ic(dsw_get(a, 4), x + 23, y + h / 2 - 11, 22, pu_ink(PU_BLUE))
+    ds_namek(f, tx, ym, dsw_get(a, 0), fit(room - 60, ink))
+    ds_switch(x + w - 60, y + h / 2 - 13, ss_get(dsw_get(a, 2)))
     ret
   end
   if k == DS_SET
-    ic(set_glyph(a), x + 21, y + 16, 22, pu_ink(PU_SLATE))
-    sm_draw(F_BTN, tx, y + 16, set_name(a), fit(w - 80, ink))
+    ic(set_glyph(a), x + 23, y + h / 2 - 11, 22, pu_ink(PU_SLATE))
+    sm_draw(f, tx, ym, set_name(a), fit(room, ink))
     ret
   end
+  ask = 0
+  ap = 0
+  sub = 0
   if k == DS_ASK
-    app_tile(A_VEGA, x + 12, y + 7, 40)
-    n = dk(F_BTN, tx, y + 6, AT_DS_ASK, ink)
-    q = static QB
-    ql = gget(G_QLEN)
-    s = slice q 0 ql
-    dtf(F_BTN, tx + n, y + 6, s, fit(w - n - 150, ink))
-    dk(F_SMALL, tx, y + 28, AT_DS_ASKD, mut)
-    n = ds_chip(x + w - 50, y + 17, AT_DS_KTAB, 0)
-    ret
+    ask = AT_DS_ASK
+    ap = A_VEGA
+    sub = AT_DS_ASKD
   end
   if k == DS_WEB
-    app_tile(A_BROWSER, x + 12, y + 7, 40)
-    n = dk(F_BTN, tx, y + 6, AT_DS_WEB, ink)
+    ask = AT_DS_WEB
+    ap = A_BROWSER
+    sub = AT_DS_WEBD
+  end
+  if ask != 0
+    app_tile(ap, ix, iy, s0)
+    n = dk(f, tx, y1, ask, ink)
     q = static QB
     ql = gget(G_QLEN)
     s = slice q 0 ql
-    dtf(F_BTN, tx + n, y + 6, s, fit(w - n - 90, ink))
-    dk(F_SMALL, tx, y + 28, AT_DS_WEBD, mut)
+    dtf(f, tx + n, y1, s, fit(imax(room - n, 8), ink))
+    dk(F_SMALL, tx, y2, sub, mut)
     ret
   end
-  files_pic(a, x + 14, y + 9, 36)
-  fw = ds_folder(a, x + w - 14, y + 18)
+  files_pic(a, ix, iy, s0)
   t = static FTMP
   n = vfs_name(a, t)
   s = slice t 0 n
-  room = w - 66 - fw - 34
+  ds_name(f, tx, y1, s, fit(room, ink))
   if k == DS_NAME
-    dtf(F_BTN, tx, y + 16, s, fit(room, ink))
+    z = ds_folder(a, tx, y2)
     ret
   end
-  dtf(F_BTN, tx, y + 6, s, fit(room, ink))
-  ds_line(a, v >> 32, tx, y + 28, room)
+  ds_line(a, v >> 32, tx, y2, room)
+endfn
+; a press anywhere on it
+fn ds_rowhit i:i64 x:i64 y:i64 w:i64
+  h = 46
+  if i == 0
+    h = 64
+  end
+  ux_hit(UX_DROW + i, x, y, w, h)
 endfn
 fn ds_group v:i64 -> i64
   k = v & 255
@@ -1156,7 +1317,7 @@ fn ds_btn id:i64 x:i64 y:i64 w:i64 k:i64 hot:i64
   dkc(F_BTN, x, w, y + 9, k, col)
   ux_hit(id, x, y, w, 40)
 endfn
-; what the chosen row is, large, and what can be done with it
+; what the chosen row is, large, and what can be done with it: an app that has a tile shows it live (shell/tiles.p)
 fn ds_pane x:i64 y:i64 w:i64
   ink = th_ink()
   mut = th_muted()
@@ -1173,18 +1334,18 @@ fn ds_pane x:i64 y:i64 w:i64
   b1 = AT_CX_OPEN
   b2 = 0
   sub = 0
-  yy = y + 214
+  yy = y + 246
   if file != 0
     b2 = AT_DS_SHOWF
     done = 0
     if file_kind(a) == 2
       if thumb_make(0, a) != 0
-        edged(x, y, w, 196, 10)
-        done = thumb_draw(0, x + (w - 116) / 2, y + 46)
+        edged(x, y, w, 230, 12)
+        done = thumb_draw(0, x + (w - 116) / 2, y + 63)
       end
     end
     if done == 0
-      file_view(a, x, y, w, 196)
+      file_view(a, x, y, w, 230)
     end
     t = static FTMP
     n = vfs_name(a, t)
@@ -1196,52 +1357,65 @@ fn ds_pane x:i64 y:i64 w:i64
     s = slice z 0 m
     dt(F_SMALL, x + n + 14, yy + 30, s, mut)
   else
-    edged(x, y, w, 196, 10)
+    tk = 0
     if k == DS_APP
-      app_tile(a, x + w / 2 - 40, y + 58, 80)
-      r = utx(F_ROWT, F_ROWT_ASC, x, yy, app_tk(a), ink)
+      tk = tl_of(a)
       if wm_find(a) != 0
-        sub = AT_DS_RUN
         b1 = AT_CX_GOTO
-      else
-        sub = AT_DG_0 + app_group(a)
       end
     end
-    if k == DS_ASK
-      app_tile(A_VEGA, x + w / 2 - 40, y + 58, 80)
-      r = utx(F_ROWT, F_ROWT_ASC, x, yy, app_tk(A_VEGA), ink)
-      sub = AT_DS_ASKD
-      b1 = AT_DS_ASKB
-    end
-    if k == DS_WEB
-      app_tile(A_BROWSER, x + w / 2 - 40, y + 58, 80)
-      r = utx(F_ROWT, F_ROWT_ASC, x, yy, app_tk(A_BROWSER), ink)
-      sub = AT_DS_WEBD
-      b1 = AT_DS_WEBB
-    end
-    if k == DS_SET
-      app_tile(A_SET, x + w / 2 - 40, y + 58, 80)
-      sm_draw(F_ROWT, x, yy, set_name(a), fit(w, ink))
-      sub = AT_DS_PAGE
-    end
-    if k == DS_SW
-      ic(dsw_get(a, 4), x + w / 2 - 24, y + 48, 48, pu_ink(PU_BLUE))
-      on = ss_get(dsw_get(a, 2))
-      ds_switch(x + w / 2 - 23, y + 126, on)
-      dk(F_ROWT, x, yy, dsw_get(a, 0), ink)
-      sub = dsw_get(a, 1)
-      b1 = AT_DS_ON + on
-      b2 = AT_DS_OPENS
-    end
-    if sub != 0
-      dk(F_SMALL, x, yy + 30, sub, mut)
+    if tk != 0
+      tl_tile(tk, TL_L, TL_IPANE, x, y, w)
+    else
+      edged(x, y, w, w, 16)
+      mid = x + w / 2
+      if k == DS_APP
+        app_tile(a, mid - 40, y + 84, 80)
+        utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(a), ink)
+        sub = AT_DG_0 + app_group(a)
+        if wm_find(a) != 0
+          sub = AT_DS_RUN
+        end
+      end
+      if k == DS_ASK
+        app_tile(A_VEGA, mid - 40, y + 84, 80)
+        utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(A_VEGA), ink)
+        sub = AT_DS_ASKD
+        b1 = AT_DS_ASKB
+      end
+      if k == DS_WEB
+        app_tile(A_BROWSER, mid - 40, y + 84, 80)
+        utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(A_BROWSER), ink)
+        sub = AT_DS_WEBD
+        b1 = AT_DS_WEBB
+      end
+      if k == DS_SET
+        app_tile(A_SET, mid - 40, y + 84, 80)
+        n = sm_w(F_ROWT, set_name(a))
+        sm_draw(F_ROWT, mid - n / 2, y + 196, set_name(a), fit(w, ink))
+        sub = AT_DS_PAGE
+      end
+      if k == DS_SW
+        ic(dsw_get(a, 4), mid - 24, y + 70, 48, pu_ink(PU_BLUE))
+        on = ss_get(dsw_get(a, 2))
+        ds_switch(mid - 23, y + 146, on)
+        dkc(F_ROWT, x, w, y + 196, dsw_get(a, 0), ink)
+        sub = dsw_get(a, 1)
+        b1 = AT_DS_ON + on
+        b2 = AT_DS_OPENS
+      end
+      if sub != 0
+        dkc(F_SMALL, x, w, y + 226, sub, mut)
+      end
     end
   end
-  yy += 66
-  ds_btn(UX_DGO, x, yy, w, b1, 1)
+  yy = y + w + 12
+  bw = w
   if b2 != 0
-    ds_btn(UX_DGO + 1, x, yy + 50, w, b2, 0)
+    bw = (w - 10) / 2
+    ds_btn(UX_DGO + 1, x + bw + 10, yy, bw, b2, 0)
   end
+  ds_btn(UX_DGO, x, yy, bw, b1, 1)
 endfn
 
 ; the row under the pointer is chosen when the pointer moves, so that the keys keep theirs while it rests
@@ -1262,104 +1436,109 @@ fn ds_point x:i64 y:i64 w:i64 i:i64
     ret
   end
   if my >= y
-    if my < y + 54
+    h = 46
+    if i == 0
+      h = 64
+    end
+    if my < y + h
       gset(G_DSEL, i)
     end
   end
 endfn
-fn ds_list x:i64 y:i64 w:i64 h:i64
-  mut = th_muted()
-  lw = w - 400
+; how high the list is. From the bottom up: the best match, then each kind with its heading above it
+fn ds_high -> i64
   n = ds_rows()
-  yy = y + 12
+  h = 12 + 64 + 24 + 14
+  was = 0 - 1
+  for i 1 n
+    g = ds_group(ds_at(i))
+    if g != was
+      h += 26
+      was = g
+    end
+    h += 48
+  end
+  ret h
+endfn
+; k 0 looks where the pointer is, 1 draws
+fn ds_walk x:i64 yb:i64 w:i64 k:i64
+  mut = th_muted()
+  n = ds_rows()
+  y = yb - 12
   was = 0 - 1
   for i 0 n
     v = ds_at(i)
-    g = ds_group(v)
-    if g != was
-      yy += 26
-      was = g
+    if i == 0
+      y -= 64
+    else
+      y -= 48
     end
-    ds_point(x + 14, yy, lw - 28, i)
-    yy += 56
-  end
-  yy = y + 12
-  was = 0 - 1
-  for i 0 n
-    v = ds_at(i)
-    g = ds_group(v)
-    if g != was
-      dk(F_SMALL, x + 26, yy + 3, AT_DS_S0 + g, mut)
-      yy += 26
-      was = g
+    if k == 0
+      ds_point(x, y, w, i)
+    else
+      ds_row(i, v, x, y, w)
+      ds_rowhit(i, x, y, w)
     end
-    ds_row(i, v, x + 14, yy, lw - 28)
-    yy += 56
+    ; its heading, when the next one up is of another kind
+    last = 1
+    if i > 0
+      if i + 1 < n
+        if ds_group(ds_at(i + 1)) == ds_group(v)
+          last = 0
+        end
+      end
+    end
+    if last != 0
+      if i == 0
+        y -= 26
+        if k != 0
+          dk(F_SMALL, x + 12, y + 3, AT_TL_BEST, mut)
+        end
+      else
+        y -= 26
+        if k != 0
+          dk(F_SMALL, x + 12, y + 3, AT_DS_S0 + ds_group(v), mut)
+        end
+      end
+    end
   end
-  rrect(x + lw, y, 1, h - 44, pk(0, th_line(), 256))
-  ds_pane(x + lw + 24, y + 20, 400 - 48)
-  ; the keys
-  fy = y + h - 44
-  rrect(x + 1, fy, w - 2, 1, pk(0, th_line(), 256))
-  c = ds_chip(x + 26, fy + 12, AT_DS_KUP, 0)
-  c = ds_chip(c, fy + 12, AT_DS_KDOWN, AT_DS_KMOVE)
-  c = ds_chip(c, fy + 12, AT_DS_KENTER, AT_DS_KDO)
-  c = ds_chip(c, fy + 12, AT_DS_KTAB, AT_ST_ASKV)
-  c = ds_chip(c, fy + 12, AT_DS_KESC, AT_DS_KCLOSE)
+endfn
+fn ds_list x:i64 y:i64 w:i64 h:i64
+  pw = 306
+  lw = w - pw - 24 - 14 - 20
+  ds_walk(x + 14, y + h, lw, 0)
+  ds_walk(x + 14, y + h, lw, 1)
+  ds_pane(x + w - 24 - pw, y + h - 14 - 40 - 12 - pw, pw)
 endfn
 
-fn draw_start fb:buf
-  ink = th_ink()
-  mut = th_muted()
-  x = sp_x()
-  y = sp_y() + mo_px(mo.st_oy)
-  w = sp_w()
-  h = sp_h()
-  desk_panel(x, y, w, h, 244)
-  ux_hit(UX_BLOCK, x, y, w, h)
-  if gget(G_DSTALE) != 0
-    ds_build()
+; what is in Start above its bar, x y w h
+fn draw_start x:i64 y:i64 w:i64 h:i64
+  rrect(x + 1, y + h, w - 2, 1, pk(0, th_line(), 256))
+  if tl_edit() == 2
+    tl_tray(x, y, w)
+    ret
   end
-  ; the line that is typed in
-  ic(19, x + 26, y + 21, 22, ink)
-  ql = gget(G_QLEN)
-  if ql == 0
-    rrect(x + 63, y + 19, 2, 26, pk(0, th_acc(), 256))
-    dk(F_ROWT, x + 68, y + 18, AT_DS_HINT, mut)
-    ; by what they are for, or from A to Z: the button names the other way
-    k = AT_DS_AZ
-    g = 82
-    if gget(G_DAZ) != 0
-      k = AT_DS_GROUPS
-      g = 22
+  if tl_edit() == 0
+    if gget(G_QLEN) != 0
+      ds_list(x, y, w, h)
+      m = static DSM
+      m.u32[0] = gget(G_MX)
+      m.u32[1] = gget(G_MY)
+      ret
     end
-    bw = dkw(F_BTN, k) + 50
-    bx = x + w - 24 - bw
-    btn_box(bx, y + 14, bw, 36, 0)
-    ic(g, bx + 14, y + 23, 18, ink)
-    dk(F_BTN, bx + 38, y + 21, k, ink)
-    ux_hit(UX_DAZ, bx, y + 14, bw, 36)
-  else
-    q = static QB
-    s = slice q 0 ql
-    v = dtf(F_ROWT, x + 64, y + 18, s, fit(w - 380, ink))
-    rrect(x + 67 + v, y + 19, 2, 26, pk(0, th_acc(), 256))
-    c = static DSN
-    n = c.u64[0] + c.u64[1] + c.u64[2] + c.u64[3]
-    tw = dkw(F_BODY, AT_DS_FOUND)
-    dk(F_BODY, x + w - 26 - tw, y + 21, AT_DS_FOUND, mut)
-    dnumr(x + w - 26 - tw, y + 21, n, mut)
   end
-  cur_area(x + 20, y + 10, w - 240, 44, CU_TEXT)
-  rrect(x + 1, y + 63, w - 2, 1, pk(0, th_line(), 256))
-  if ql == 0
-    dr_all(x, y + 64, w, h - 64)
-  else
-    ds_list(x, y + 64, w, h - 64)
+  if tl_edit() == 1
+    tl_start(x, y, w, h)
+    ret
   end
-  m = static DSM
-  m.u32[0] = gget(G_MX)
-  m.u32[1] = gget(G_MY)
+  st_head(x, y, w)
+  if gget(G_DVIEW) != 0
+    dr_all(x, y, w, h)
+    ret
+  end
+  a = st_quiet(UX_DEDIT, x + w - 18, y + 14, 5, AT_TL_CHANGE)
+  tl_start(x, y, w, h)
+  dr_carry(x, y + h - 54, w)
 endfn
 
 ; a press on control id of the panel; 1 when it was one
@@ -1379,10 +1558,25 @@ fn dr_click id:i64 -> i64
       ret 1
     end
   end
-  if id == UX_DAZ
-    gset(G_DAZ, 1 - gget(G_DAZ))
-    gset(G_DPAGE, 0)
+  a = id - UX_DVIEW
+  if a >= 0
+    if a < 2
+      gset(G_DVIEW, a)
+      gset(G_DPAGE, 0)
+      ret 1
+    end
+  end
+  if id == UX_DEDIT
+    tl_edit_set(1)
     ret 1
+  end
+  a = id - UX_DRECENT
+  if a >= 0
+    if a < 4
+      r = static DSR
+      dr_open_file(r.u64[a + 1])
+      ret 1
+    end
   end
   a = id - UX_DROW
   if a >= 0
