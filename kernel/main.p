@@ -187,6 +187,7 @@ fn main -> i64 !hw
   call usbmod_tests
   call hv_tests
   call hv_linux_test
+  call hv_file_test
   call crypto_tests
   call wifi_tests
   call audio_tests

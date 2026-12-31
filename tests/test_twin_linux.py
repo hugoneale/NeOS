@@ -95,11 +95,36 @@ check('NeOS pings the guest and is answered', "twin: the guest answered NeOS's p
 check('a line NeOS sends to a second Linux program arrives', 'NeOS-TWIN: said to port 8081: goodbye from NeOS' in lx)
 m = re.search(r'network card, frames to NeOS / to the guest / thrown away / lost: (\d+) (\d+) (\d+) (\d+)', lx)
 check('frames went both ways and none was lost', bool(m) and int(m.group(1)) > 10 and int(m.group(2)) > 10 and m.group(4) == '0')
+check('a line NeOS types on the guest\'s serial port is read by the Linux shell and carried out', 'NeOS-TWIN: a line was typed: echo typed-' in lx and re.search(r'\nTYPED-42', lx) is not None)
 m = re.search(r'twin: Linux ended, why / detail / last address: (\d+) (\w+)', lx)
 check('Linux asks for a restart and NeOS ends the guest there', bool(m) and m.group(1) == '2' and int(m.group(2), 16) == 0xfe)
 check('Linux did not stop with an error of its own', 'Kernel panic' not in lx and 'BUG:' not in lx)
 check("NeOS's own tests pass in the same run", 'all tests passed' in out and p.returncode == 1, out[-1500:])
 m = re.search(r'serial port: (\d+) (\d+) (\d+)', lx)
 if m: print('the guest handed the processor back %s times in %s ticks of 10 ms and wrote %s bytes' % m.groups())
+
+# the same Linux from files on NeOS's own sealed drive, started by a program in ring 3 (user/twin.p); then NeOS starts again
+nd = os.path.join(DIR, 'neos.img')
+if os.path.exists(nd): os.remove(nd)
+with open(nd, 'wb') as f: f.truncate(256 << 20)
+def neos(append, *more):
+    c = ['qemu-system-x86_64', '-kernel', BIN, '-append', append, '-m', '1G', '-display', 'none', '-serial', 'stdio', '-cpu', 'max', '-no-reboot',
+         '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-drive', 'file=%s,if=virtio,format=raw' % nd, *more]
+    try: r = subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1500)
+    except subprocess.TimeoutExpired as e: return -1, (e.stdout or b'').decode(errors='replace') + '\n<<timeout>>'
+    return r.returncode, r.stdout.decode(errors='replace')
+rc, o = neos('twinfile', '-initrd', '%s,%s,%s' % (k, rd, img))
+j = o.find('twin: Linux from files'); fl = o[j:] if j >= 0 else o[-3000:]
+check("the Linux image, its RAM disk and its drive are put on NeOS's drive as files", "ok  the Linux image, its RAM disk" in fl, fl[-3000:])
+check('a program with the right starts Linux from them and sees it end', 'ok  a program starts Linux from them' in fl, fl[-3000:])
+check('Linux reads its 3 MB file unchanged through the file on the sealed drive', 'big file: ' + hashlib.md5(big).hexdigest() in fl, fl[-3000:])
+check('the line the program types is carried out by the Linux shell', re.search(r'\nby-42-hand', fl) is not None, fl[-3000:])
+check('it gets no network card', 'NeOS-TWIN: no network card' in fl, fl[-3000:])
+check('when the program is ended, its guest ends too', 'ok  when the program that started a guest is ended' in fl, fl[-3000:])
+check('nothing of NeOS failed in that run', rc == 1 and 'all tests passed' in o, o[-1500:])
+rc, o = neos('twinkept')
+check('after a restart of NeOS what Linux wrote is still in the file', rc == 1 and "ok  after a restart of NeOS, the guest's drive still holds" in o, o[-1500:])
+raw = open(nd, 'rb').read()
+check('and on the PC\'s own drive it cannot be read: the file is sealed like every other', b'TWIN-WROTE-42' not in raw and HELLO.encode() not in raw)
 print('%d failed' % len(fails) if fails else 'all passed')
 sys.exit(1 if fails else 0)

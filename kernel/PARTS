@@ -111,9 +111,13 @@ audtest.p
 build/hvgen.p
 hv.p
 hvdev.p
+hvsrc.p
 hvpci.p
 hvnet.p
+hvnic.p
 hvlinux.p
+hvcall.p
+ktesthvl.p
 ktesthv.p
 build/aml.p
 build/battery.p

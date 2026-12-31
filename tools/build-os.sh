@@ -13,6 +13,7 @@ python3 kernel/gen_roots.py > build/rootsgen.p 2>/dev/null
 python3 kernel/gen_tlstest.py > build/tlsvec.p
 python3 tools/mkchime.py > build/chimegen.p
 python3 kernel/gen_smp.py > build/smpgen.p
+python3 kernel/gen_hv.py > build/hvgen.p          # the hypervisor's world-switch stub (docs/TWIN.md)
 mkdir -p build/user
 for f in user/*.p; do n=$(basename $f .p); "$PC" < $f > build/user/$n.bin; done
 python3 kernel/gen_user.py > build/usergen.p
@@ -58,9 +59,9 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
-    # the hypervisor (docs/TWIN.md) is not in this image yet: nothing here starts a guest. kernel/hv_none.p answers its two vectors
-    hv.p) KP="$KP kernel/hv_none.p kernel/hvn_none.p" ;;
-    build/hvgen.p|hvdev.p|hvpci.p|hvnet.p|hvlinux.p) ;;
+    # the hypervisor (docs/TWIN.md) is in this image: a program with the right `tw` starts a guest through kernel/hvcall.p.
+    # The adapter layer is not in this image, so its hooks into a guest's network card are the stand-in
+    hvnic.p) KP="$KP kernel/hvn_none.p" ;;
     # the network is a service (svc/net.p): its driver and stack are not in this image, only the client (netcli.p)
     # so are the disk controllers (svc/disk.p); the kernel keeps the block table, IDE, and the client (blkcli.p). The three
     # drivers stay in the image for a kernel that has stopped and has one sector to write (blk_emergency), and run only then
