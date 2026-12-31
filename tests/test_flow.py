@@ -74,7 +74,7 @@ for name, pick, ms, ask in (('shut down', OFF, 4500, 2), ('restart', RESTART, 35
     check(name + ': ends black, with no pointer', fr[1].max() == 0 and fr[2].max() == 0)
 
 # ---- power off from the sign-in screen
-fr, rc, err = run(LOGIN + ['T'] * 40 + ['S'] + click(1708, 996) + at(300) + ['T'] * 135 + ['E 30 0 2', 'S'])
+fr, rc, err = run(LOGIN + ['T'] * 40 + ['S'] + click(1870, 46) + ['T'] * 6 + click(1780, 154) + at(300) + ['T'] * 135 + ['E 30 0 2', 'S'])
 check('sign-in screen: Power off plays the same film', rc == 0 and fr[2].max() == 0 and 0 < dist(fr[1], fr[0]), err.strip()[-120:])
 
 print(f'flow: {ok} checks passed' if not fails else f'FAILED: {fails}')
