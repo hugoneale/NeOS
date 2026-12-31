@@ -1,7 +1,7 @@
 # The Browser
 
 The Browser shows pages from the web in a NeOS window. It is written in P-Type like the rest of NeOS, and it is a program outside
-the kernel with two rights: to ask the desktop for a page and to show a picture ([PROGRAMS.md](PROGRAMS.md)). It has no files, no settings and no reach
+the kernel with three rights: to ask the desktop for a page, to show a picture and to be heard ([PROGRAMS.md](PROGRAMS.md)). It has no files, no settings and no reach
 into other windows, because a page is written by strangers.
 
 ## The parts
@@ -137,7 +137,8 @@ What a page's scripts can do to others is held in more than one place:
 ## Sound and films
 
 `<video>` and `<audio>` play in the page (`apps/webav.p`), with the decoders of `media/` ([MEDIA.md](MEDIA.md)): MP4 films (H.264 with
-AAC), MP3, Ogg Vorbis, WAV, FLAC and M4A.
+AAC), MP3, Ogg Vorbis, WAV, FLAC and M4A. What is heard goes to the sound service like that of Music and Video (right `sn`); without a
+sound card the film runs by the clock.
 
 - **A film comes in pieces.** The player asks for 256 KB at a time (`Range`), where it is or where the reader goes to, and keeps the last
   64 pieces. A film of any length needs no more memory than a short one, and one whose table of contents lies at its end is not fetched
@@ -174,8 +175,8 @@ and damaged ones, `tests/test_gz.py` the unpacking against 147 texts and 20,000 
 
 ## What is not there yet
 
-- **Sound and films:** the program has no way to the sound card yet, so films run by the clock and are silent. No WebM (VP9, AV1, Opus), no HLS or
-  `MediaSource`, which the large film sites use; no subtitles, no full screen, no other speed than 1.
+- **Sound and films:** no WebM (VP9, AV1, Opus), no HLS or `MediaSource`, which the large film sites use; no subtitles, no full screen,
+  no other speed than 1, one at a time.
 - **JavaScript:** no workers, no `WebSocket`, no canvas. `eval` sees the page's names, not those of the
   function it stands in. A tab that is not shown starts its page's scripts anew when it is shown again.
 - **Pictures:** of a moving GIF or WebP the first frame is shown. No AVIF. The first 96 of a page are fetched, each at most 2 MiB as a file;

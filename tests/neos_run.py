@@ -71,6 +71,7 @@ class Program:
             elif nr == 11: r = self.textw(a1, self.get(a2, a3))
             elif nr == 21: r = self.desk(a1, a2, a3)
             elif nr == 4096: self.room(a1, a3)
+            elif nr == 54 and 'pix_rows' in self.calls: r = self.calls['pix_rows'](a1, a2, a3, self.reg('r10'))      # a picture's rows, taken by the kernel (kernel/game.p)
             elif nr == 10:
                 if a3 == 1 or a2 == 1: self.slot = a1; return
             else: r = -38

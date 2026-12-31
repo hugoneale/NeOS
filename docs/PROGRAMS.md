@@ -373,7 +373,7 @@ nothing else stops.
 
 ## The Browser
 
-The Browser is the one program with the right `nw`, to ask for pages; besides it only `px`, to show a picture, and no folder: no files, no settings,
+The Browser is the one program with the right `nw`, to ask for pages; besides it only `px`, to show a picture, and `sn`, to be heard, and no folder: no files, no settings,
 no other windows, no agents. A page is written by strangers, so the code that reads it sits where a fault in it reaches nothing of the
 user's. The program hands the desktop one address (`page_ask`); the desktop lets through an https address of visible ASCII and nothing
 else, the network thread fetches it with the certificate checked (`webp_round` in `boot/web.p`), and the program reads the answer in

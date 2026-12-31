@@ -76,6 +76,8 @@ const MM_MOVED 46
 const MM_PTR 47
 ; the slot before, shown until the next drawing, + when
 const MM_HELD 48
+; the kernel takes the pictures straight from MVPIX (system call 54, kernel/game.p)
+const MM_DIRECT 49
 ; the pieces of the file: MMB, two words each: which + 1, and how many bytes of it are here
 const MC_BLK 262144
 const MC_N 64
@@ -629,7 +631,15 @@ fn mm_quiet
   mm_set(MM_OPENED, 0)
 endfn
 
+fn mm_unheld
+  if mm(MM_HELD) != 0
+    r = d_pix_free(mm(MM_HELD))
+  end
+  mm_set(MM_HELD, 0)
+endfn
+
 fn mm_unslot
+  mm_unheld()
   if mm(MM_SLOT) != 0
     r = d_pix_free(mm(MM_SLOT))
   end
@@ -976,66 +986,8 @@ fn mm_feed
   mm_set(MM_OFF, off)
 endfn
 
-; the picture the decoder holds goes to the desktop, at the film's size or that of its place on the page, whichever is smaller
-fn mm_show
-  dw = wmax(mv_get(MV_DW), 1)
-  dh = wmax(mv_get(MV_DH), 1)
-  pw = dw
-  ph = dh
-  if mm(MM_AW) != 0
-    if mm(MM_AW) < pw
-      pw = wmax(mm(MM_AW), 16)
-      ph = pw * dh / dw
-    end
-  end
-  if pw > 640
-    pw = 640
-    ph = pw * dh / dw
-  end
-  if ph > 480
-    ph = 480
-    pw = ph * dw / dh
-  end
-  pw = clamp(pw >> mm(MM_DET), 16, 640)
-  ph = clamp(ph >> mm(MM_DET), 12, 480)
-  sl = mm(MM_SLOT)
-  oc_ = 0
-  if sl == 0
-    oc_ = 1
-  end
-  if oc_ == 0
-    if mm(MM_SLW) != pw
-      oc_ = 1
-    end
-  end
-  if oc_ == 0
-    if mm(MM_SLH) != ph
-      oc_ = 1
-    end
-  end
-  if oc_ != 0
-    mm_unslot()
-    sl = d_pix_new(pw, ph)
-    if sl <= 0
-      ret
-    end
-    mm_set(MM_SLOT, sl)
-    mm_set(MM_SLW, pw)
-    mm_set(MM_SLH, ph)
-  end
-  if h2_g(HK_SHOWN) == 0
-    ret
-  end
-  f = static H2F
-  sp = h2_g(HK_SEL)
-  a = (h2_g(HK_SHOWN) - 1) * h2_g(HK_FSZ)
-  t = h2_sg(sp, SP_CT)
-  l = h2_sg(sp, SP_CL)
-  lw = h2_g(HK_LW)
-  mv_set(MV_FBY, a + t * lw + l)
-  mv_set(MV_FBC, a + h2_g(HK_YSZ) + (t >> 1) * (lw >> 1) + (l >> 1))
-  mv_set(MV_HAVE, 1)
-  mv_show(f, pw, ph, 1)
+; the picture in MVPIX goes to slot sl in requests: the way when the kernel does not take it
+fn mm_put_all sl:i64 pw:i64 ph:i64
   src = static MVPIX
   row = static MMR
   ; as many dots as a request holds at a time, over the ends of rows
@@ -1073,6 +1025,111 @@ fn mm_show
       end
     end
   end
+endfn
+
+; the picture the decoder holds goes to the desktop, at the film's size or that of its place on the page, whichever is smaller
+fn mm_show
+  dw = wmax(mv_get(MV_DW), 1)
+  dh = wmax(mv_get(MV_DH), 1)
+  pw = dw
+  ph = dh
+  if mm(MM_AW) != 0
+    if mm(MM_AW) < pw
+      pw = wmax(mm(MM_AW), 16)
+      ph = pw * dh / dw
+    end
+  end
+  if pw > 640
+    pw = 640
+    ph = pw * dh / dw
+  end
+  if ph > 480
+    ph = 480
+    pw = ph * dw / dh
+  end
+  if mm(MM_DET) != 0
+    ; never so small that it could not be seen as what it is
+    pw = wmax(pw >> mm(MM_DET), wmin(pw, 160))
+    ph = pw * dh / dw
+  end
+  ; the desktop draws a picture at eight times its size at most
+  if pw * 8 < mm(MM_AW)
+    pw = wmin(mm(MM_AW) / 8 + 1, 640)
+    ph = pw * dh / dw
+  end
+  pw = clamp(pw, 16, 640)
+  ph = clamp(ph, 12, 480)
+  mm_unheld()
+  sl = mm(MM_SLOT)
+  oc_ = 0
+  if sl == 0
+    oc_ = 1
+  end
+  if oc_ == 0
+    if mm(MM_SLW) != pw
+      oc_ = 1
+    end
+  end
+  if oc_ == 0
+    if mm(MM_SLH) != ph
+      oc_ = 1
+    end
+  end
+  if oc_ != 0
+    ; the one before stays until the page is drawn with the new one; without room for both it goes first
+    mm_set(MM_HELD, sl)
+    mm_set(MM_SLOT, 0)
+    mm_set(MM_PIC, 0)
+    sl = d_pix_new(pw, ph)
+    if sl <= 0
+      mm_unheld()
+      sl = d_pix_new(pw, ph)
+    end
+    if sl <= 0
+      ret
+    end
+    mm_set(MM_SLOT, sl)
+    mm_set(MM_SLW, pw)
+    mm_set(MM_SLH, ph)
+    mm_set(MM_DIRECT, d_pix_fast(sl))
+  end
+  if h2_g(HK_SHOWN) == 0
+    ret
+  end
+  f = static H2F
+  sp = h2_g(HK_SEL)
+  a = (h2_g(HK_SHOWN) - 1) * h2_g(HK_FSZ)
+  t = h2_sg(sp, SP_CT)
+  l = h2_sg(sp, SP_CL)
+  lw = h2_g(HK_LW)
+  mv_set(MV_FBY, a + t * lw + l)
+  mv_set(MV_FBC, a + h2_g(HK_YSZ) + (t >> 1) * (lw >> 1) + (l >> 1))
+  mv_set(MV_HAVE, 1)
+  mv_show(f, pw, ph, 1)
+  src = static MVPIX
+  y = 0
+  if mm(MM_DIRECT) > 0
+    most = wmax(16384 / pw, 1)
+    while y < ph
+      m = wmin(most, ph - y)
+      last = 0
+      if y + m == ph
+        last = 1
+      end
+      nb = ((m - 1) * 640 + pw) * 4
+      o = y * 2560
+      s = slice src o nb
+      what = y | (m << 16) | (last << 32)
+      r = syscall 54 s what 2560
+      if r < 0
+        break
+      end
+      y += m
+    end
+  end
+  if y < ph
+    mm_put_all(sl, pw, ph)
+  end
   mm_set(MM_PIC, 1)
 endfn
 
@@ -1080,6 +1137,7 @@ endfn
 fn mm_pictures clk:i64
   one = wmax(1000 * 1000 / wmax(mv_get(MV_FPSN), 1), 1)
   left = 0
+  t0 = syscall 6
   for turn 0 30
     if mm(MM_READY) == 0
       if mm(MM_VEOF) != 0
@@ -1141,14 +1199,18 @@ fn mm_pictures clk:i64
     end
   end
   ; a machine that cannot keep up: pictures nothing leans on are left out, then the others are made smaller
+  ; When it is the desktop that takes its time, the decoder is quick, and smaller pictures would gain nothing
+  t1 = syscall 6
   if left >= 3
-    h2_set(HK_FAST, 1 + (mm(MM_DET) >> 1))
-    mm_set(MM_GOOD, 0)
-    mm_set(MM_BAD, mm(MM_BAD) + 1)
-    if mm(MM_BAD) >= 2
-      mm_set(MM_BAD, 0)
-      if mm(MM_DET) < 2
-        mm_set(MM_DET, mm(MM_DET) + 1)
+    if t1 - t0 >= 5
+      h2_set(HK_FAST, 1 + (mm(MM_DET) >> 1))
+      mm_set(MM_GOOD, 0)
+      mm_set(MM_BAD, mm(MM_BAD) + 1)
+      if mm(MM_BAD) >= 2
+        mm_set(MM_BAD, 0)
+        if mm(MM_DET) < 2
+          mm_set(MM_DET, mm(MM_DET) + 1)
+        end
       end
     end
   end

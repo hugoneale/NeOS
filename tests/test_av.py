@@ -68,6 +68,15 @@ try:
     PAGES['/long'] = VIEW + '<video controls src=long.mp4></video>'; go('/long', 60); r = [int(b.split('=')[1].split('-')[0]) for a, b in asked if b]
     check(now('st') == 2 and colour() == 'red' and len(r) < 6 and max(r) > 5 << 20, 'a long film is fetched in pieces, no more than it takes to begin (%s)' % r)
     how['ranges'] = False; go('/long', 60); check(now('st') == 2 and colour() == 'red' and len([a for a in asked if 'long.mp4' in a[0]]) == 1, 'from a server that knows no pieces it comes whole'); how['ranges'] = True
+    # where the kernel takes the pictures itself, it gets whole ones
+    whole = []
+    def rows(at, n, what, step):
+        d = p.get(at, n); y, m, w = what & 65535, what >> 16 & 65535, 160
+        if step != 2560 or n != (m - 1) * step + w * 4 or m * w * 4 > 65536: return -22
+        for i in range(0, m * w, 37): o = i // w * step + i % w * 4; pix[y * w + i] = d[o + 2], d[o + 1], d[o]
+        if what >> 32: whole.append(y + m)
+        return 0
+    p.calls.update(d_pix_fast=lambda w, d, room: 1, pix_rows=rows); go('/film'); p.press(80, 160); p.tick(2); n = len(whole); check(colour() == 'red' and n and until(lambda: colour() == 'blue') and set(whole) == {90} and len(whole) > n + 25, 'where the kernel takes the pictures itself it gets whole ones (%d, %d)' % (n, len(whole))); del p.calls['d_pix_fast'], p.calls['pix_rows']
     # sounds
     for e in ('mp3', 'ogg', 'wav', 'flac'):
         PAGES['/' + e] = VIEW + '<audio controls src=tone.%s></audio>' % e; go('/' + e); p.press(20, 157); p.tick(6); a = now('kind'), now('on'); b = until(lambda: now('st') == 3)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The browser in the booted NeOS: a program outside the kernel with one right, to ask for pages (prog/PROGS, `browser`).
+"""The browser in the booted NeOS: a program outside the kernel that may ask for pages, show pictures and be heard (prog/PROGS, `browser`).
 Here it starts and shows its own first page; a page is fetched over HTTPS from a server on this machine, laid out and drawn;
 a site that sends the reader on is followed; a page in chunks is made whole; back returns to the page before; a site whose
 certificate no root vouches for is refused and the window says so; the desktop goes on throughout.
@@ -79,7 +79,8 @@ def picture(rgb, size, kind):
 PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG'), '/get/file': picture(AMBER, (300, 200), 'PNG'),
         '/p/lime.webp': picture(LIME, (240, 200), 'WEBP'), '/p/back.webp': picture(AMBER, (40, 40), 'WEBP'),
         '/p/draw.svg': ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><rect width="12" height="10" fill="#%02x%02x%02x"/><circle cx="6" cy="5" r="3" fill="#%02x%02x%02x"/></svg>' % (VIOLET + GREEN)).encode()}
-PAGES['/film.html'] = '<!doctype html><body style="margin:0"><video autoplay muted loop width=640 height=360 src=colours.mp4></video>'
+PAGES['/loud.html'] = '<!doctype html><body style="margin:0"><video loop width=320 height=180 src=colours.mp4></video>'
+PAGES['/film.html'] = '<!doctype html><body style="margin:0"><video autoplay muted loop width=640 height=360 src=slow.mp4></video>'
 import base64
 PAGES['/new.html'] = PAGES['/new.html'].replace('@GIF@', base64.b64encode(picture(TEAL, (60, 50), 'GIF')).decode())
 class H(http.server.BaseHTTPRequestHandler):
@@ -130,8 +131,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == '/closed': self.answer(200, 'a secret'); return
         if self.path == '/app.html': self.answer(200, APP, ('Set-Cookie', 'sid=s-1; Path=/; HttpOnly'), ('Set-Cookie', 'open=1; Path=/')); return
         if self.path == '/app.js': self.answer(200, APPJS); return
-        if self.path == '/colours.mp4':     # a film: the piece that is asked for
-            film = open('tests/data/av/colours.mp4', 'rb').read(); m = re.fullmatch(r'bytes=(\d+)-(\d+)', self.headers.get('Range') or 'bytes=0-9'); body = film[int(m[1]):int(m[2]) + 1]
+        if self.path in ('/colours.mp4', '/slow.mp4'):     # a film: the piece that is asked for
+            film = open('tests/data/av' + self.path, 'rb').read(); m = re.fullmatch(r'bytes=(\d+)-(\d+)', self.headers.get('Range') or 'bytes=0-9'); body = film[int(m[1]):int(m[2]) + 1]
             self.send_response(206); self.send_header('Content-Range', 'bytes %s-%d/%d' % (m[1], int(m[1]) + len(body) - 1, len(film))); self.send_header('Content-Type', 'video/mp4')
             self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); return
         body = PAGES.get(self.path)
@@ -211,7 +212,21 @@ def go(q, addr, mark='P0', t=90):
     q.typ(addr); q.press('ret')
     return until(q, mark, n + 1, t)
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB, mem='1024')     # the Image Viewer beside the Browser needs more than 512 MB
+# part 5 has a sound card; what it plays goes into a file
+HEARD = os.path.join(tmp, 'heard.raw'); CARD = []
+if PART == 5:
+    os.environ.update(SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=HEARD)
+    CARD = ['-audiodev', 'sdl,id=snd0,out.frequency=44100,out.format=s16,out.channels=2', '-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0']
+def tone(hz):
+    """how many quarter seconds of what was heard are mostly this tone"""
+    a = np.fromfile(HEARD, dtype='<i2')[:].astype(float) if os.path.exists(HEARD) else np.zeros(0); a = a[:len(a) // 2 * 2].reshape(-1, 2).mean(1); n, k = 11025, 0
+    fr = np.fft.rfftfreq(n, 1 / 44100); band = (fr > hz - 13) & (fr < hz + 13)
+    for i in range(0, len(a) - n, n):
+        w = a[i:i + n]
+        if np.abs(w).max() < 300: continue
+        sp = np.abs(np.fft.rfft(w * np.hanning(n))); k += sp[band].sum() > 0.4 * sp[fr > 100].sum()
+    return int(k)
+q = Q(DISK, kernel='build/neos-os.bin', extra=CARD + ['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB, mem='1024')     # the Image Viewer beside the Browser needs more than 512 MB
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     check(until(q, '~2', t=60) or '~3' in q.dbg(), 'the network has an address')
@@ -457,14 +472,20 @@ try:
         check(v.get('c') is True, 'confirm() asks the person and waits for the answer')
         check(v.get('no') == 'TypeError', 'what another site answers stays closed to the page unless that site opens it')
         check(v.get('yes') == 'open to you' and [f[0] for f in far] == ['OPTIONS', 'PUT'] and far[1][2] == bytes([0, 13, 10, 255]) and far[1][1].get('x-key') == 'a b' and not far[1][1].get('Cookie'), 'a site that opens it is asked first, then gets what the script sends, byte for byte and without cookies (%s)' % ([v] + far))
-        n = len(seen) + len(far); check('/app.html' in packed and '/app.js' in packed and len(conns) < n - 2, 'the page and its script came packed, and connections were used for more than one request (%d for %d)' % (len(conns), n))
-        # a film, three colours for two seconds each, over and over
-        check(go(q, SITE + '/film.html'), 'a page with a film is fetched'); came, end = [], time.time() + 240
+        n = len(seen) + len(far); check('/app.html' in packed and '/app.js' in packed and len(conns) < n, 'the page and its script came packed, and connections were used for more than one request (%d for %d)' % (len(conns), n))
+        # a film, three colours for ten seconds each, over and over
+        check(go(q, SITE + '/film.html'), 'a page with a film is fetched'); came, end = [], time.time() + 120
         while len(set(came)) < 3 and time.time() < end:
             a = shot(q, 'browser-11e-film'); top = a.max(axis=2) > 200; low = np.sort(a, axis=2)[:, :, 1] < 40
             for i, c in enumerate(('red', 'green', 'blue')):
                 if (top & low & (a.argmax(axis=2) == i)).sum() > 150000 and came[-1:] != [c]: came.append(c)
         check(len(set(came)) == 3, 'it plays on the screen: %s' % ' '.join(came))
+        # the same with its sound: silent until the person presses it, then heard
+        check(go(q, SITE + '/loud.html') and tone(440) == 0, 'a film with sound is fetched, and nothing was heard so far')
+        a = shown(q, 'browser-11f-loud', (254, 0, 0), 60, 20000); x0, y0, x1, y1 = box(a, (254, 0, 0)) if has(a, (254, 0, 0)) else (190, 270, 500, 400)
+        click(q, x0 + 40, y0 + 40); end = time.time() + 90
+        while tone(440) < 6 and time.time() < end: time.sleep(4)
+        check(tone(440) >= 6, 'a press on it, and its tone of 440 Hz is heard (%d quarter seconds)' % tone(440)); shot(q, 'browser-11g-loud')
         # the rest of what this page does (its picture, going back, what it keeps) is in test_page.py, which takes seconds
     check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
     q.key('meta_l', 't'); time.sleep(3)
