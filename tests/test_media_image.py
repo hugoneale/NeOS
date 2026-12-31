@@ -109,8 +109,10 @@ try:
         PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
         # 1 GB: the system takes some 390 MB for itself, and a program gets all its memory when it starts (Video 57 MB, Music 27, Recorder 23).
         # In 512 MB each of them runs, but not all three beside the windows this test leaves open
+        # in.buffer-count: with its usual four pieces of 1024 frames QEMU drops what the microphone says whenever the emulator is held up for
+        # a tenth of a second, and that is no fault of NeOS
         q = Q(DISK, kernel='build/neos-os.bin', mem='1024', extra=['-smp', '2', '-cpu', 'max', '-audiodev',
-              'sdl,id=snd0,in.frequency=44100,in.format=s16,in.channels=2,out.frequency=44100,out.format=s16,out.channels=2',
+              'sdl,id=snd0,in.frequency=44100,in.buffer-count=64,in.format=s16,in.channels=2,out.frequency=44100,out.format=s16,out.channels=2',
               '-device', 'intel-hda', '-device', 'hda-duplex,audiodev=snd0'])
         def size(): return os.path.getsize(OUT) // 4 if os.path.exists(OUT) else 0
         def heard(a, b): return np.fromfile(OUT, dtype='<i2')[a * 2:b * 2].reshape(-1, 2).mean(1)
@@ -139,10 +141,12 @@ try:
                 s = heard(a, size()); i = np.nonzero(np.abs(s) > 300)[0]
                 return s[i[0]:i[-1]] if len(i) else s[:0]
             # the emulator cannot keep up with playing: the sound stops for a moment, for up to some seconds, and goes on where it was
-            while time.time() - t0 < 90:
-                n = len(loud()); time.sleep(8)
-                if n > 44100 and len(loud()) == n: break
-            s = loud(); np.save('build/media-image-record.npy', s)
+            def played():
+                while time.time() - t0 < 90:
+                    n = len(loud()); time.sleep(8)
+                    if n > 44100 and len(loud()) == n: break
+                return loud()
+            s = played(); np.save('build/media-image-record.npy', s)
             # the pauses (a thousandth of a second or more of silence) are taken out; what is left must be the two tones of the microphone
             # and nothing else, and one unbroken pair of them: a piece lost or played twice on the way would move the tones against the clock
             still = np.diff(np.r_[0, (np.abs(s) < 3).astype(int), 0]); at = np.nonzero(still == 1)[0]; to = np.nonzero(still == -1)[0]
@@ -159,6 +163,10 @@ try:
             check(every > 0 and good > 0.9 * every, 'what is heard is what the microphone was given: 440 Hz and 660 Hz together, clean in %d of %d fiftieths of a second' % (good, every))
             t3 = np.array(turns or [(0, 9)]); off = np.degrees(np.abs(np.angle(np.exp(1j * (t3 - t3[0]))))).max()
             check(off < 45, 'nothing is missing or doubled in between: the tones stay within %.0f degrees of where they began' % off)
+            # the same recording again: however late the sound begins and however often it stops, it is heard to its end
+            a = size(); t0 = time.time(); q.press('ret', settle=9); s2 = played()
+            still = np.diff(np.r_[0, (np.abs(s2) < 3).astype(int), 0]); whole = len(s2) - sum(y - x for x, y in zip(np.nonzero(still == 1)[0], np.nonzero(still == -1)[0]) if y - x > 44)
+            check(abs(whole - len(rest)) < 441, 'played a second time it is as long as before: %.2f s and %.2f s' % (len(rest) / 44100, whole / 44100))
             # ---- Music
             q.terminal(); q.typ('open music'); q.press('ret', settle=12)
             check(q.count(prog_mark('music')) == 1 and q.alive(), 'Music starts as a program of its own')

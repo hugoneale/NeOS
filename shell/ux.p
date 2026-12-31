@@ -409,9 +409,12 @@ fn ux_next
   for i 0 n
     j = (from + i) % n
     k = t.u64[j * 5 + 1]
+    ; a control drawn twice (an app on a card and in the grid of All apps) is one stop, where the ring is drawn: its last place
     if ux_live(k) != 0
-      gset(G_KF, k)
-      ret
+      if ux_row(k) == j + 1
+        gset(G_KF, k)
+        ret
+      end
     end
   end
 endfn
@@ -432,8 +435,10 @@ fn ux_prev
     j = (from + n - 2 - i + n) % n
     k = t.u64[j * 5 + 1]
     if ux_live(k) != 0
-      gset(G_KF, k)
-      ret
+      if ux_row(k) == j + 1
+        gset(G_KF, k)
+        ret
+      end
     end
   end
 endfn

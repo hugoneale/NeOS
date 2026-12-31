@@ -887,15 +887,15 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     ret 1
   end
   if id == UX_NET
-    settings_open(2)
+    settings_open(SC_NETWORK)
     ret 1
   end
   if id == UX_BATT
-    settings_open(0)
+    settings_open(SP_POWER)
     ret 1
   end
   if id == UX_ACCT
-    settings_open(7)
+    settings_open(SC_ACCOUNTS)
     ret 1
   end
   a = id - UX_SCR

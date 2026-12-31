@@ -145,10 +145,10 @@ try:
     click(q, 1560, 172, 8)
     # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line.
     # Settings is a program too, and its window says "Opening..." until it has drawn
-    def strips(a): return [float(a[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]
-    ok, s = seen(q, 'panel-9', lambda a: int(np.argmin(strips(a))) == 2 and sorted(strips(a))[1] - min(strips(a)) > 5, 60)
+    def strips(a): return [float(a[309 + 42 * i:313 + 42 * i, 381:467].mean()) for i in range(15)]
+    ok, s = seen(q, 'panel-9', lambda a: int(np.argmin(strips(a))) == 3 and sorted(strips(a))[1] - min(strips(a)) > 5, 60)
     check(started(q, 'settings') == 1 and q.alive(), 'the Network card opens Settings')
-    check(ok, 'at its Network page, the third of nine (%s)' % ' '.join('%.0f' % r for r in strips(s)))
+    check(ok, 'at its Network page, the fourth of fifteen (%s)' % ' '.join('%.0f' % r for r in strips(s)))
 
     # ---- Jepa Kernel: it only shows, and may see the agents' ledger without the right to act on them
     q.terminal()

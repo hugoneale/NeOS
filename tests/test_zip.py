@@ -119,6 +119,9 @@ s.c += ['X %d' % i for i in range(NEW, NEW + 26)]
 code, err = sim(s); F = files_of(err); got = [F[i] for i in sorted(F) if i > NEW]
 want = [b'first ' * 40, b'second', bytes(range(200)), b'out', b'abs', b'back', b'long', b'accent', b'under a file']
 check(code == 0 and all(w in got for w in want), 'a .zip made elsewhere is unpacked, folders and stored files too: %d of %d' % (sum(w in got for w in want), len(want)))
+# from the search over the dock the same file goes to Zip too, not to the Editor: with the Terminal closed its window is the second
+code, err = sim(put(made()).key(204, 2, 10).key(255, 0, 14).typ('t.zip', 1).key(13, 0, 40).check(6, 2, 1).check(11, W + 0, 1))
+check(code == 0, 'opened from the search, a .zip goes to Zip as it does from Files' + ('' if code == 0 else ' ' + err[-60:].decode(errors='replace')))
 s = look(put(made())).key(13, 0, 60).check(11, Z + 0, 1).check(11, Z + 4, 1).check(11, Z + 5, 10).check(11, Z + 6, 1).check(11, Z + 7, 0)
 s.key(27, 0, 2)
 code, err = sim(s); check(code == 0, 'ten files unpacked, and the one in a form NeOS does not know is counted' + ('' if code == 0 else ' ' + err[-60:].decode(errors='replace')))

@@ -6,6 +6,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Job | Files | Test |
 |---|---|---|
 | One app | `calc.p calendar.p disk.p editor.p files.p mixer.p notes.p settings.p studio.p taskmgr.p terminal.p viewer.p` | `tests/test_apps.py` |
+| Settings: its pages, places and what waits | `settings.map` (the plan), `gensettings.py`, `setpages.p`, `settings.p` ("The plan behind Settings" in `docs/APPS.md`) | `tests/test_settings.py` |
 | Files and its jobs (copy, move, bin, undo) | `files.p fileop.p`, `.zip` files in `pkg/zip` | `tests/test_fileop.py`, `tests/test_zip.py`, whole system `tests/test_os_files.py` |
 | Search inside files | `seek.p` (`seek_none.p` where it is left out) | `tests/test_seek.py`, whole system `tests/test_os_seek.py` |
 | SDK, dispatch, the apps' file tree | `sdk.p apps.p vfs.p prog.p tasks.p` | `tests/test_apps.py`, `tests/test_vfs.py` |
@@ -15,7 +16,10 @@ by its id. `docs/APPS.md` explains the SDK.
 | Paired devices, panel side | `link.p` (`docs/DEVICES.md`) | `tests/test_devices.py` |
 | Program Check, and what the user allows a Windows program | `pe.p check.p perm.p` (`docs/WINAPPS.md`) | `tests/test_apps.py`, `tests/test_pe.py` |
 | Pictures | `pic.p viewer.p` | `tests/test_pic.py` |
-| Page engine | `webdom.p webcss.p weblay.p webdraw.p` (`webgen.p` is generated) | `tests/test_web.py` |
+| Page engine | `webdom.p webfld.p webcss.p webfx.p weblay.p webdraw.p` (`webgen.p` is generated) | `tests/test_web.py` |
+| JavaScript of pages | `jsread.p jsmake.p jsrun.p jsbig.p jslib.p jstext.p jsre.p jsdate.p jsnum.p jsheap.p`; the page as scripts see it: `page1.js` to `page5.js jsdom.p webjs.p`; its names in `tools/js_lib.txt`, `tools/js_page.txt` | `tests/test_js.py` |
+| Sound and films in pages | `webav.p webroom.p` with `media/` | `tests/test_av.py` (seconds) |
+| The Browser's window | `web.p webtab.p webshelf.p webjar.p webkeep.p webwin.p webdev.p` | `tests/test_page.py` (seconds), `tests/test_browser.py 1` to `5` (boots) |
 
 Adding or changing an app touches, in order: its `.p` file, its words in `strings.txt` (`KEY|text`, turned into P-Type by
 `gentexts.py`), `apps/PARTS` and `apps.p` for a new one, and a line in `prog/PROGS` if it runs as a program outside the kernel.

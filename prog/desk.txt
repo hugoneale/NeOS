@@ -120,7 +120,7 @@ d_many          ud_many           -      p s o              -> i
 d_text          ud_text           -      i<512 o            => i
 pref_get        ud_pref_get       -      i<8                => i
 toggle_pref     ud_pref_flip      st     i<8                -> v
-settings_open   settings_open     op     i<9                -> v
+settings_open   settings_open     op     i<117               -> v
 pn_net          ud_pn_net         -                         => i
 # Jepa Kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
 rfx_get         rfx_get           -      i<6                => i
@@ -249,13 +249,19 @@ page_first      ud_web_first      nw     p o                -> i
 page_keep       ud_web_keep       nw     p i i              -> i
 page_save       ud_web_save       nw     p s o              -> i
 # what goes with the next request besides its address: 0 nothing (first, always), 1 cookies, 2 the origin of a form's page (then it
-# is a POST), 3 the form's fields
+# is a POST), 3 the form's fields; for a page's script 4 the method, 5 one line "name: value", 6 what it sends
 page_add        ud_web_add        nw     p i s              -> i
 # the browser's bookmarks (0) and history (1): two text files the desktop keeps for it. Read a part; hand over a new one in parts
 # (from -1: it starts afresh); keep what was handed over
 page_shelf      ud_web_shelf      nw     i i o              -> i
 page_shelve     ud_web_shelve     nw     p i i s            -> i
 page_shelved    ud_web_shelved    nw     p i                -> i
+# random bytes for a page's scripts
+page_random     ud_web_random     nw     p o                -> i
+# what sites left in the Browser (cookies with an end, localStorage), one file of the system's: page_sites reads it, page_site gathers a new
+# one piece by piece (from -1: it starts afresh; -2: keep what was handed over)
+page_sites      ud_web_sites      nw     i o                -> i
+page_site       ud_web_site       nw     p i s              -> i
 # a USB stick's sectors, read only, and a run of them added to one of the user's files (shell/stick.p): for the app that knows FAT and exFAT
 stick_get       ud_stick_get      rd     i<8 i<3            -> i
 stick_ask       ud_stick_ask      rd     p i<8 i i          -> i

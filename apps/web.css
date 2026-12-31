@@ -34,8 +34,20 @@ td, th { display: table-cell; padding: 1px }
 thead, tbody, tfoot { display: table-row-group }
 mark { background: #ffeb3b }
 fieldset { border: 2px solid #c0c0c0; padding: 8px 12px; margin: 0 2px }
-img, input, button, select, textarea { display: inline-block }
-button { background: #e9e9ed; color: #000 }
+video { object-fit: contain }
+audio:not([controls]) { display: none }
+img, input, button, select, textarea, progress, meter { display: inline-block }
+/* #8a8f99 is a field's own edge: drawn thin and a little round, whatever its width says (wd_edge) */
+input, textarea, select, button { font: 13.333px sans-serif; color: #101418; background: #fff; border: 2px solid #8a8f99; padding: 1px 2px; text-align: left; text-transform: none; line-height: normal; white-space: pre }
+textarea { border-width: 1px; padding: 2px; font-family: monospace; white-space: pre-wrap }
+select { border-width: 1px; padding: 1px 0; box-sizing: border-box }
+button, [type=submit], [type=reset], [type=button] { background: #e9e9ed; padding: 1px 6px; text-align: center; box-sizing: border-box; border-radius: 3px }
+button { white-space: normal }
+[type=checkbox], [type=radio] { border: 0; padding: 0; margin: 3px 3px 3px 4px; box-sizing: border-box }
+[type=radio] { margin: 3px 3px 0 5px }
+[type=range], [type=file] { border: 0; padding: 0; margin: 2px; background: none }
+[type=color] { box-sizing: border-box; background: #e9e9ed }
+[type=search] { box-sizing: border-box }
 nobr { white-space: nowrap }
 /* last, so that it holds for every kind of element above */
 [hidden] { display: none }

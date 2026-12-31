@@ -195,9 +195,9 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s eleven calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
-   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] == 'page_shelf') for r in pagecalls)
-   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
+ok(7, 'the browser\'s fourteen calls need the right nw, one program has it (%s), and besides it only the rights to show a picture and to be heard, not the microphone\'s, and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_random', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_site', 'page_sites', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] in ('page_shelf', 'page_sites')) for r in pagecalls)
+   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px,sn', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
 ask = ask[:ask.index('endfn')]
@@ -214,13 +214,33 @@ wr, wp = wr[:wr.index('endfn')], wp[:wp.index('endfn')]
 hf = [l.strip() for l in src('kernel/https.p').split('\n')]; hf = hf[hf.index('fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw'):]
 ok(7, 'cookies and a form go with the browser\'s request only: one function writes them, no byte of them can end a line, they are used once, and the Terminal\'s fetch carries none',
    users(r'\bWPX\b') == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bhttps_with\b') == ['boot/web.p', 'kernel/https.p']
-   and not any('https_with' in l or 'WPX' in l for l in wr) and sum('https_with' in l for l in wp) == 1 and all('st64 wx %d 0' % i in wp for i in range(4))
+   and not any('https_with' in l or 'WPX' in l for l in wr) and sum('https_with' in l for l in wp) == 1 and all('st64 wx %d 0' % i in wp for i in range(7))
    and hf.index('xa = ld64 h 8') + 1 == hf.index('st64 h 8 0') and sum(bool(re.search(r'\bWPX\b', l)) and not l.startswith(';') for l in dk) == 2
-   and 'if c < low' in add and 'if c > 126' in add and {l for l in add if l.startswith('low = ')} == {'low = 32', 'low = 33'} and add.index('if u == 2') < add.index('x = static WPX'))
-# cookies are in the browser's memory only: the jar's file asks the desktop for nothing at all, and one function of the window sends them
+   and 'if c < low' in add and 'if c > high' in add and [l for l in add if l.startswith('high = ')] == ['high = 126', 'high = 255'] and add[add.index('if k == 6'):].count('high = 255') == 1 and {l for l in add if l.startswith('low = ')} == {'low = 32', 'low = 33', 'low = 65', 'low = 0'} and add.index('if u == 2') < add.index('x = static WPX'))
+# a page's script may choose more of its request: a method, lines of its own and a body of any bytes, whose length the kernel writes in front of
+# it. What the lines may not be, the desktop itself refuses, whatever the browser's program lets through: a name is small letters, digits and
+# dashes, never one of those that say where a request goes, how long it is, whose it is or from where it comes
+def fnv(n):
+    v = 0xcbf29ce484222325
+    for c in n.encode(): v = ((v ^ c) * 0x100000001b3) & (1 << 64) - 1
+    return v
+CLOSED = ['host', 'connection', 'cookie', 'origin', 'referer', 'user-agent', 'content-length', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'expect', 'keep-alive', 'via']
+wl = src('shell/deskcalls.p'); part = lambda f: wl[wl.index('fn %s ' % f):].split('endfn')[0]
+ok(7, 'a script cannot write the lines of a request that are the browser\'s own (%d names, and all that begin with sec- or proxy-), nor use the methods that open a tunnel or echo' % len(CLOSED),
+   sorted(int(x, 16) for x in re.findall(r'ret (0x\w+)', part('ud_web_closed'))) == sorted(map(fnv, CLOSED)) and re.search(r'^const WLN_N %d$' % len(CLOSED), wl, re.M)
+   and 'h == ud_web_closed(i)' in part('ud_web_line') and 'p4 == 0x%x' % int.from_bytes(b'sec-', 'little') in part('ud_web_line') and 'p4 == 0x%x' % int.from_bytes(b'prox', 'little') in part('ud_web_line')
+   and 'if ud_web_method(s) == 0' in add and 'r = ud_web_line(s)' in add)
+# what sites left there (cookies with an end, what they store) is put away in one file of the system's, whose path the desktop alone writes, and
+# which nothing else names: not under /home, so no folder, no program and no agent gets to it; and nothing of a private tab is in it
+sk, ps, jarw = src('apps/webkeep.p'), part('ud_web_site'), ['0x%x' % int.from_bytes(b, 'little') for b in (b'/etc/bro', b'wser.jar')]
+ok(7, 'what sites left in the browser is put away in one file of the system\'s that nothing but the desktop\'s three functions names, and private tabs leave nothing in it',
+   users(jarw[0]) == ['shell/deskcalls.p'] and users(jarw[1]) == ['shell/deskcalls.p'] and users(r'\bUJB\b') == ['shell/deskcalls.p'] and users(r'\bpage_sites?\b') == ['apps/webkeep.p']
+   and 'if w.u64[0] != pid' in ps and 'vfs_open' not in ps and part('ud_web_sites').count('vfs_open(p, 16, 1)') == 1 and 'cj(i, 6) == 0' in sk.split('fn sk_make')[1].split('endfn')[0].replace('if cj(i, 6) == 0', 'cj(i, 6) == 0'))
+# the jar's file asks the desktop for nothing at all, and one function of the window sends them
 desk_calls = '|'.join(r[0] for r in rows('prog/desk.txt'))
-ok(7, 'cookies stay in the browser\'s memory: the jar calls nothing of the desktop\'s, and what it gives out goes to one place',
-   not re.search(r'\b(%s)\(' % desk_calls, src('apps/webjar.p')) and users(r'\bck_line\b') == ['apps/web.p', 'apps/webjar.p', 'tests/web_host.p'][:2] and len(re.findall(r'\bck_line\(', src('apps/web.p'))) == 1)
+ok(7, 'cookies go to no one else: the jar calls nothing of the desktop\'s, and what it gives out goes to the request that is theirs, and to the site\'s own scripts without those it keeps from them',
+   not re.search(r'\b(%s)\(' % desk_calls, src('apps/webjar.p')) and users(r'\bck_line\b') == ['apps/web.p', 'apps/webjar.p', 'apps/webwin.p'] and all(len(re.findall(r'\bck_line\(', src(f))) == 1 for f in ('apps/web.p', 'apps/webwin.p'))
+   and 'ck_line(s, 8)' in src('apps/webwin.p') and 'cj(i, 4) & 8 != 0' in src('apps/webjar.p'))
 # a file from the web: the desktop writes it, into Downloads only, under a name it cleans, never over another, once for each press
 sv = dk[dk.index('fn ud_web_save pid:i64 s:buf o:buf -> i64'):]; sv = sv[:sv.index('endfn')]
 ok(7, 'a file from the web is written by the desktop: into Downloads, as a new file, once for each key or click given to that window',
@@ -250,6 +270,11 @@ ok(7, 'the search reaches the web by its own row only, which is the last and nev
    and dsb.index('l.u64[r] = DS_ASK') < dsb.index('l.u64[r] = DS_WEB') and dsb[dsb.index('l.u64[r] = DS_WEB') - 1] == 'if web != 0'
    and sum('call gset G_DSEL 0' in l for l in src('shell/input.p').split('\n')) == 2)
 browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
+# a function that a later file defines again is not in the program (tools/prog_pick.py): the player of media/play.p reads a file through
+# md_pull, and the browser's own md_pull gives it the pieces that came from the network
+fns = re.findall(r'^fn (\w+).*?^endfn', browser_src, re.M | re.S); left = {f: fns.count(f) for f in fns}
+def last(m): left[m[1]] -= 1; return m[0] if left[m[1]] == 0 else ''
+browser_src = re.sub(r'^fn (\w+).*?^endfn', last, browser_src, flags=re.M | re.S)
 ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
    not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|acct_\w+)\(', browser_src))
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))

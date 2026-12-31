@@ -1,0 +1,7 @@
+function a(x, y) { return x + y }
+(p, q) => p * q
+async z => { await z }
+async function n(k) {}
+function (r) { }
+class K { constructor(é, w) { this.e = é } m() { } }
+m(a, b) { return 1 } true true true true (p, q) => p * q

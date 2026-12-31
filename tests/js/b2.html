@@ -1,0 +1,21 @@
+<!doctype html><html><head><title>Events</title></head><body>
+<div id="out"><button id="btn"><span id="in">Go</span></button></div>
+<form id="f" action="/x"><input id="t" name="t" value="ab"><input type="checkbox" id="c" name="c" checked><select id="s" name="s"><option value="1">One<option value="2" selected>Two</select><textarea id="a" name="a">text</textarea><button id="sub">Send</button></form>
+<a id="l" href="/other#x">Link</a>
+<script>
+const L = console.log, w = n => e => L(n, e.type, e.eventPhase, e.target.id, e.currentTarget.id || e.currentTarget.nodeName);
+out.addEventListener('click', w('cap'), true); out.addEventListener('click', w('bub')); btn.addEventListener('click', w('btn')); document.addEventListener('click', w('doc'), { once: true });
+btn.onclick = function (e) { L('on', this === btn, e.isTrusted, e.button, e.detail); };
+t.addEventListener('input', e => L('input', t.value, e.inputType, e.data)); t.addEventListener('change', e => L('change', t.value)); t.addEventListener('focus', () => L('focus')); t.addEventListener('blur', () => L('blur'));
+t.addEventListener('keydown', e => { L('down', e.key, e.code, e.keyCode); if (e.key === 'z') e.preventDefault() }); t.addEventListener('keyup', e => L('up', e.key));
+c.addEventListener('change', e => L('tick', c.checked)); c.addEventListener('click', e => L('cclick', c.checked));
+f.addEventListener('submit', e => { e.preventDefault(); L('submit', e.submitter && e.submitter.id, new URLSearchParams(new FormData(f)).toString(), JSON.stringify([...new FormData(f)])) });
+l.addEventListener('click', e => { e.preventDefault(); L('link', l.href, l.pathname, l.hash, e.defaultPrevented) });
+s.addEventListener('change', () => L('sel', s.value)); L(s.value, s.selectedIndex, s.options.length, s.selectedOptions[0].text, f.elements.length, f.t === t, t.form === f, t.type, a.value);
+const ev = new CustomEvent('hey', { detail: { a: 1 }, bubbles: true, cancelable: true }); document.addEventListener('hey', e => { L('hey', e.detail.a, e.target.id); e.preventDefault() }); L(btn.dispatchEvent(ev), ev.defaultPrevented);
+const h = () => L('never'); btn.addEventListener('q', h); btn.removeEventListener('q', h); btn.dispatchEvent(new Event('q'));
+const ac = new AbortController(); btn.addEventListener('r', () => L('r'), { signal: ac.signal }); btn.dispatchEvent(new Event('r')); ac.abort(); btn.dispatchEvent(new Event('r'));
+btn.addEventListener('s1', e => { L(1); e.stopImmediatePropagation() }); btn.addEventListener('s1', () => L(2)); btn.dispatchEvent(new Event('s1'));
+s.value = '1'; L(s.selectedIndex, s.options[0].selected); t.value = 'set'; L(t.getAttribute('value'), t.defaultValue); a.value = 'new'; L(a.textContent, a.value);
+btn.click(); L(document.activeElement.nodeName); window.onerror = (m, u, l) => { L('onerror', m); return true }; setTimeout(() => { nope() }, 40); addEventListener('unhandledrejection', e => { L('unh', e.reason); e.preventDefault() }); Promise.reject('no');
+</script></body></html>
