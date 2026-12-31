@@ -11,18 +11,18 @@ app_name        app_name          -      i<NAPPS o             => i
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
 d_vn_part       ud_vn_part        fr     p i<8292 o         -> i
 d_vset          ud_vset           fw     n i i              -> v
-vfs_make        ud_make           fw     n s i              -> i
+vfs_make        ud_make           fw     p n s i           -> i
 d_afs_read      dkf_rd             fr     n i o i            -> i
-d_afs_write     dkf_wr             fw     n i s i            -> i
-d_afs_put       dkf_put            fw     n s i              -> i
+d_afs_write     dkf_wr            fw     p n i s i         -> i
+d_afs_put       dkf_put           fw     p n s i           -> i
 d_put_part      ud_put_part       fw     p i s              -> i
 d_put_end       dkf_put_end        fw     p n i              -> i
 vfs_trunc       dkf_trunc          fw     n i                -> v
 vfs_remove      dkf_rm             fw     p n                -> i
-afs_rename      dkf_ren            fw     n s                -> i
+afs_rename      dkf_ren           fw     p n s             -> i
 vfs_touch       vfs_touch         fw     n                  -> v
-vfs_move        dkf_move           fw     n n s              -> i
-vfs_copy        vfs_copy          fw     n n s              -> i
+vfs_move        dkf_move          fw     p n n s           -> i
+vfs_copy        ud_copy           fw     p n n s           -> i
 # windows and other apps
 d_wget          ud_wget           sy     i<16 i<16          => i
 d_wm_close      ud_wm_close       sy     i<16               -> v
@@ -103,6 +103,16 @@ d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
 # every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
 d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
+# the one file a sealed box was opened for: its name, its size, and its bytes from start to end, once
+d_box_name      ud_box_name       bx     p o                -> i
+d_box_size      ud_box_size       bx     p                  -> i
+d_box_read      ud_box_read       bx     p i o              -> i
+# how the program in the box ended (WBW_ in box/win.p) and its exit status
+d_box_done      ud_box_done       bx     i i                -> v
+# what the user allows a Windows program (apps/perm.p): Program Check shows and sets it, and names the program's folder
+bp_get          bp_get            op     n                  -> i
+bp_set          bp_set            op     n i                -> i
+bp_dir          bp_dir            op     n i<2              -> i
 # what a program asked while it drew its last picture, asked again in one request before the next: only the calls marked => (they
 # read and change nothing), each checked like a question that comes alone (tools/gendesk.py, ud_many)
 d_many          ud_many           -      p s o              -> i

@@ -6,6 +6,7 @@ fileop.p
 gene.p
 alive.p
 files.p
+perm.p
 editor.p
 terminal.p
 pic.p
@@ -22,6 +23,10 @@ calendar.p
 mixer.p
 disk.p
 studio.p
+pe_tab.p
+pe.p
+check.p
+box.p
 prog.p
 tasks.p
 engram.p

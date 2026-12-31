@@ -72,7 +72,21 @@ fn uw_same i:i64 n:i64 -> i64 !hw
 endfn
 
 ; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
-; boot loader loads them with the file. Unpacked here once, at start-up, into UPK. 1 when the pack is the one this image was built with
+; boot loader loads them with the file. Unpacked here once, at start-up, into UPK (shell/unlz.p, which takes the pack a byte at a
+; time from where it lies). 1 when the pack is the one this image was built with and came out whole
+; where the pack's bytes lie: 0 the address of the first, 1 how many there are
+static UPW 16
+fn uw_pack_byte i:i64 -> i64 !hw
+  w = static UPW
+  a = ld64 w 0
+  n = ld64 w 1
+  if uge i n
+    ret 0
+  end
+  z = phys a n
+  c = ld8 z i
+  ret c
+endfn
 fn uw_unpack -> i64 !hw
   ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
   top = call kimg_data
@@ -81,7 +95,6 @@ fn uw_unpack -> i64 !hw
     top = 6291456
   end
   km = phys 0x100000 top
-  o = static UPK
   ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
   ; the drive's image on the live disc (tools/mkiso_image.py). So the pages are looked through, from the last below the statics down
   s = sub top 4096
@@ -112,45 +125,13 @@ fn uw_unpack -> i64 !hw
   if ugt x rest
     ret 0
   end
-  pk = slice km found rest
-  z = slice pk 24 n
-  i = 0
-  w = 0
-  while ult i n
-    t = ld8 z i
-    i = add i 1
-    if ult t 128
-      for k 0 t
-        c = ld8 z i
-        st8 o w c
-        i = add i 1
-        w = add w 1
-      end
-      c = ld8 z i
-      st8 o w c
-      i = add i 1
-      w = add w 1
-    else
-      j = add i 1
-      b = ld8 z j
-      b = shl b 8
-      c = ld8 z i
-      b = or b c
-      j = add i 2
-      c = ld8 z j
-      c = shl c 16
-      b = or b c
-      i = add i 3
-      m = sub t 124
-      for k 0 m
-        j = sub w b
-        c = ld8 o j
-        st8 o w c
-        w = add w 1
-      end
-    end
-  end
-  ret 1
+  w = static UPW
+  a = add found 0x100018
+  st64 w 0 a
+  st64 w 1 n
+  r = call unlz n PROG_BYTES
+  st64 w 1 0
+  ret r
 endfn
 
 ; the bytes of program i into dst; returns how many

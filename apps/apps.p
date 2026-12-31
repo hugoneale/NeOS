@@ -46,6 +46,12 @@ fn app_size a:i64 -> i64
   if a == A_STUDIO
     ret (1060 << 16) | 660
   end
+  if a == A_CHECK
+    ret (720 << 16) | 760
+  end
+  if a == A_BOX
+    ret (760 << 16) | 520
+  end
   if pn_is(a) != 0
     ret (500 << 16) | 760
   end
@@ -111,6 +117,14 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     st_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_CHECK
+    ck_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_BOX
+    bx_draw(win, x, y, w, h)
+    ret 1
+  end
   if pn_is(a) != 0
     pn_draw(win, x, y, w, h, a)
     ret 1
@@ -164,6 +178,9 @@ fn apps_click win:i64 x:i64 y:i64
   end
   if a == A_STUDIO
     st_click(win, hit)
+  end
+  if a == A_CHECK
+    ck_click(win, hit)
   end
   if pn_is(a) != 0
     pn_click(win, hit, x)
@@ -353,6 +370,12 @@ fn apps_open win:i64 a:i64
   if a == A_CAL
     cal_init(win)
   end
+  if a == A_CHECK
+    ck_init(win)
+  end
+  if a == A_BOX
+    bx_init(win)
+  end
   if a == A_HIVE
     chat_init(win)
   end
@@ -425,6 +448,10 @@ endfn
 ; open document ino in app a (a new window, or the one already open)
 fn app_open_file a:i64 ino:i64
   id = wm_find(a)
+  ; each start of a stranger's program gets a process of its own: never one that has already held another
+  if a == A_BOX
+    id = 0
+  end
   if id == 0
     ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
     tr_hush(1)
@@ -455,6 +482,9 @@ fn apps_load win:i64 a:i64 ino:i64
   end
   if a == A_FILES
     files_go(win, ino)
+  end
+  if a == A_CHECK
+    ck_load(win, ino)
   end
   r = pkg_open(win, ino, a)
 endfn

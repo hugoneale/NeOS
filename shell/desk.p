@@ -997,7 +997,14 @@ endfn
 fn dr_open_file ino:i64
   gset(G_START, 0)
   gset(G_QLEN, 0)
-  app_open_file(file_app(ino), ino)
+  ; an app that claims the file's ending opens it; a program by what is in it is looked at, never run (Program Check)
+  a = file_app(ino)
+  if a == A_EDIT
+    if file_is_prog(ino) != 0
+      a = A_CHECK
+    end
+  end
+  app_open_file(a, ino)
 endfn
 
 ; Enter: the first thing on the list

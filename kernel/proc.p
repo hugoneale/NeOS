@@ -240,6 +240,7 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
       for i 1 PSTRIDE
         call pset pid i 0
       end
+      call box_reset pid
       gn = static PGEN
       g = ld64 gn 0
       g = add g 1
@@ -376,6 +377,15 @@ fn uproc_fault vec:i64 fa:i64 !hw
   t = call cur_tid
   pid = call tget t T_PROC
   f = phys fa 168
+  ; a guest's fault is its host's to deal with (kernel/box.p)
+  g = call pget pid P_BOX
+  if ne g 0
+    x = cr2
+    ok = call box_back pid BOX_FAULT vec x f
+    if ne ok 0
+      ret
+    end
+  end
   call pr_UFAULT
   call kdec pid
   call putc 32
@@ -513,6 +523,15 @@ fn syscall_dispatch fa:i64 !hw
   t = call cur_tid
   pid = call tget t T_PROC
   nr = ld64 f 14
+  ; a guest in a box (kernel/box.p) makes no system calls: its `int 0x80` goes to its host
+  g = call pget pid P_BOX
+  if ne g 0
+    ok = call box_back pid BOX_CALL 0 0 f
+    if eq ok 0
+      call proc_end pid -14 fa
+    end
+    ret
+  end
   call pset pid P_NR nr
   a1 = ld64 f 8
   a2 = ld64 f 9
@@ -552,6 +571,29 @@ fn syscall_dispatch fa:i64 !hw
   end
   if eq nr SYS_MMAP
     r = call sys_mmap pid a1
+  end
+  bx = 0
+  if eq nr SYS_XMAP
+    bx = 1
+  end
+  if eq nr SYS_ENTER
+    bx = 1
+  end
+  if ne bx 0
+    r = E_NOSYS
+    m = call box_may pid
+    if ne m 0
+      if eq nr SYS_XMAP
+        r = call box_xmap pid a1
+      else
+        r = call box_enter pid a1 f
+        if eq r 0
+          ret
+        end
+      end
+    end
+    st64 f 14 r
+    ret
   end
   if uge nr 8
     r = call usrv_call pid nr f

@@ -429,6 +429,33 @@ fn files_say win:i64 k:i64
   as_set(win, F_MSGT, 90)
 endfn
 
+; a program for some system, by how the file begins (Windows and MS-DOS, Linux, macOS, a Windows installer package): it is
+; handed to Program Check (apps/check.p), never to the Editor
+fn file_is_prog ino:i64 -> i64
+  t = static FTMP
+  s = slice t 0 8
+  if afs_read(ino, 0, s, 8) < 4
+    ret 0
+  end
+  a = t[0] | (t[1] << 8) | (t[2] << 16) | (t[3] << 24)
+  if (a & 0xffff) == 0x5a4d
+    ret 1
+  end
+  if a == 0x464c457f
+    ret 1
+  end
+  if a == 0xfeedface
+    ret 1
+  end
+  if a == 0xfeedfacf
+    ret 1
+  end
+  if a == 0xe011cfd0
+    ret 1
+  end
+  ret 0
+endfn
+
 fn files_open win:i64
   n = files_list(win)
   sel = as_get(win, F_SEL)
@@ -440,7 +467,14 @@ fn files_open win:i64
     files_go(win, ino)
     ret
   end
-  app_open_file(file_app(ino), ino)
+  ; an app that claims the file's ending opens it; a program by what is in it is looked at, never run (Program Check)
+  a = file_app(ino)
+  if a == A_EDIT
+    if file_is_prog(ino) != 0
+      a = A_CHECK
+    end
+  end
+  app_open_file(a, ino)
 endfn
 
 ; may this inode be changed? the system folder is read-only

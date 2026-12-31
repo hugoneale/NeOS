@@ -25,7 +25,9 @@ APP17|Calendar
 APP18|Audio Mixer
 APP19|Disk Utility
 APP20|P-Type Studio
-APP21|File progress
+APP21|Program Check
+APP22|Sealed Box
+APP23|File progress
 FILE|File
 EDIT|Edit
 VIEW|View
@@ -217,6 +219,11 @@ W_AWAY|This device does not answer now
 W_NOPANEL|This window cannot become a panel
 M_ONTOP|Always on top
 M_DOCK|Panel or window
+W_WINBOX|NeOS runs only 64-bit Windows programs for the Terminal so far
+W_INQUAR|It is in Quarantine already
+W_NOPROG|Open a program from Files first
+W_QRUN|It is in Quarantine. Move it out in Files first
+W_BOXDONE|It is not running
 W_VEGA|VEGA cannot be turned off yet
 WS_S0|Welcome
 WS_S1|Your name

@@ -4,7 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Eighteen windows run this way. Twelve are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Six are the system panels: Quick settings, Jepa and kernel, Personalise, System Resources & Tasks, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
+Nineteen windows run this way. Thirteen are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings, the Terminal and Program Check ([WINAPPS.md](WINAPPS.md)). Six are the system panels: Quick settings, Jepa and kernel, Personalise, System Resources & Tasks, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
 
 ## Writing one
 
@@ -71,6 +71,13 @@ the same round, so what was typed shows at once. A window keeps at most 128 even
 
 When a program starts, the desktop writes `u1` and a letter on the debug console: `a` for the first line of `prog/PROGS`, `b` for the
 second and so on. Tests wait for that mark (`started` in `tests/test_programs.py`, `Q.terminal` in `tests/qemu_driver.py`).
+
+## The Sealed Box
+
+The Sealed Box (`prog/box.p`) is the one program with the right `bx`: it may make memory a guest runs in and hand the processor to it (system
+calls 40 and 41, [KERNEL.md](KERNEL.md)), because the guest is a Windows program. For that it gives up what other programs have: it
+reads no folder but the one the user gave exactly this Windows program (`apps/perm.p`; at most 8 MiB in 200 files), has no clipboard and does not learn the account's name. It gets the bytes of one file, the one Program Check was asked to
+run, once and from front to back, and never one from Quarantine. See [WINAPPS.md](WINAPPS.md).
 
 ## The Terminal
 
@@ -171,104 +178,111 @@ nothing else stops.
 | 84 | `d_term_sys(i<3, n, s, o)` | looks, devices and chats |
 | 85 | `d_app_names(o)` | none |
 | 86 | `d_wins(o)` | system |
-| 87 | `d_many(s, o)` | none |
-| 88 | `d_text(i<512, o)`, only reads | none |
-| 89 | `pref_get(i<8)`, only reads | none |
-| 90 | `toggle_pref(i<8)` | change settings |
-| 91 | `settings_open(i<9)` | open apps |
-| 92 | `pn_net()`, only reads | none |
-| 93 | `rfx_get(i<6)`, only reads | none |
-| 94 | `pers_try(i<64, i)` | change settings |
-| 95 | `pers_named(i<16)` | change settings |
-| 96 | `lk_undo()` | change settings |
-| 97 | `lk_can_undo()`, only reads | none |
-| 98 | `d_tasks(o)` | system |
-| 99 | `dv_ready()`, only reads | looks, devices and chats |
-| 100 | `dv_state()`, only reads | looks, devices and chats |
-| 101 | `dv_code()`, only reads | looks, devices and chats |
-| 102 | `dv_why()`, only reads | looks, devices and chats |
-| 103 | `dv_left()`, only reads | looks, devices and chats |
-| 104 | `dv_found()`, only reads | looks, devices and chats |
-| 105 | `dv_found_name(i<8, o)`, only reads | looks, devices and chats |
-| 106 | `dv_me(o)`, only reads | looks, devices and chats |
-| 107 | `dv_count()`, only reads | looks, devices and chats |
-| 108 | `dv_at(i<8)`, only reads | looks, devices and chats |
-| 109 | `dv_name(i<8, o)`, only reads | looks, devices and chats |
-| 110 | `dv_get(i<8, i<12)`, only reads | looks, devices and chats |
-| 111 | `dv_offer()`, only reads | looks, devices and chats |
-| 112 | `dev_talk(i<8, o)` | looks, devices and chats |
-| 113 | `dv_show()` | looks, devices and chats |
-| 114 | `dv_look()` | looks, devices and chats |
-| 115 | `dv_stop()` | looks, devices and chats |
-| 116 | `dv_pair(i<8)` | looks, devices and chats |
-| 117 | `dv_answer(i<2)` | looks, devices and chats |
-| 118 | `dv_take(i<2)` | looks, devices and chats |
-| 119 | `dv_forget(i<8)` | looks, devices and chats |
-| 120 | `dv_allow(i<8, i<2)` | looks, devices and chats |
-| 121 | `dv_send_look(i<8)` | looks, devices and chats |
-| 122 | `dv_send(i<8, s)` | looks, devices and chats |
-| 123 | `agx_id(i<5)`, only reads | agents or see the agents |
-| 124 | `agx_paused(i<5)`, only reads | agents or see the agents |
-| 125 | `agx_pend_tool()`, only reads | agents or see the agents |
-| 126 | `agx_led(i, i<8)`, only reads | agents or see the agents |
-| 127 | `agent_mood(i<5)`, only reads | agents or see the agents |
-| 128 | `agx_pause(i<5, i<2)` | agents |
-| 129 | `agx_pause_all(i<2)` | agents |
-| 130 | `vega_present()`, only reads | none |
-| 131 | `ch_count()`, only reads | looks, devices and chats |
-| 132 | `ch_file(i<24)`, only reads | looks, devices and chats |
-| 133 | `ch_is(i)`, only reads | looks, devices and chats |
-| 134 | `ch_who(i)`, only reads | looks, devices and chats |
-| 135 | `ch_busy()`, only reads | looks, devices and chats |
-| 136 | `ch_new(i<6)` | looks, devices and chats |
-| 137 | `ch_send(i, s)` | looks, devices and chats |
-| 138 | `ch_text(i, o)` | looks, devices and chats |
-| 139 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
-| 140 | `dv_shared(i<8)`, only reads | looks, devices and chats |
-| 141 | `dv_share(i<8, i<2)` | looks, devices and chats |
-| 142 | `dv_revoke(i<8)` | looks, devices and chats |
-| 143 | `agc_count()` | agents |
-| 144 | `agc_name(i<16, o)` | agents |
-| 145 | `agc_title(i<16, o)` | agents |
-| 146 | `agc_steps(i<16)` | agents |
-| 147 | `agc_step(i<16, i<16, i<4)` | agents |
-| 148 | `agc_step_tool(i<16, i<16, o)` | agents |
-| 149 | `agc_active()` | agents |
-| 150 | `agc_state()` | agents |
-| 151 | `agc_cursor()` | agents |
-| 152 | `agc_step_state(i<16)` | agents |
-| 153 | `agc_start(i<16)` | agents |
-| 154 | `agc_ask(s)` | agents |
-| 155 | `agc_asked()` | agents |
-| 156 | `agc_best()` | agents |
-| 157 | `agc_second()` | agents |
-| 158 | `agc_pick1(i<17)` | agents |
-| 159 | `agc_stop()` | agents |
-| 160 | `agc_report(o, i, i)` | agents |
-| 161 | `agc_report_len()` | agents |
-| 162 | `agc_jobs()` | agents |
-| 163 | `agc_routed(i<2)` | agents |
-| 164 | `agc_model_calls()` | agents |
-| 165 | `agst_forget()` | agents |
-| 166 | `agst_state()` | agents |
-| 167 | `agst_kept()` | agents |
-| 168 | `agst_usage_tail(o, i)` | agents |
-| 169 | `d_tr_saved(n)` | change files |
-| 170 | `d_pc_read(i, o, i)` | none |
-| 171 | `d_pc_write(i, s, i)` | none |
-| 172 | `pcx_ask(n, n, i<2)` | the system's commands |
-| 173 | `pcx_result(o)` | the system's commands |
-| 174 | `pcx_bytes()` | the system's commands |
-| 175 | `xf_ask(i<3, n)` | the system's commands |
-| 176 | `xf_result()` | the system's commands |
-| 177 | `d_app_part(i<NAPPS, o)` | none |
-| 178 | `d_sheet_put(i, s)` | none |
-| 179 | `d_pix_new(i<2049, i<1025)` | show a picture |
-| 180 | `d_pix_put(i<64, i, s)` | show a picture |
-| 181 | `d_pix_free(i<64)` | show a picture |
-| 182 | `d_pix_box(i<64, i, i<2049, s)` | show a picture |
-| 183 | `wall_set(n)` | read files |
-| 184 | `wall_off()` | read files |
+| 87 | `d_box_name(o)` | the box of a stranger's program |
+| 88 | `d_box_size()` | the box of a stranger's program |
+| 89 | `d_box_read(i, o)` | the box of a stranger's program |
+| 90 | `d_box_done(i, i)` | the box of a stranger's program |
+| 91 | `bp_get(n)` | open apps |
+| 92 | `bp_set(n, i)` | open apps |
+| 93 | `bp_dir(n, i<2)` | open apps |
+| 94 | `d_many(s, o)` | none |
+| 95 | `d_text(i<512, o)`, only reads | none |
+| 96 | `pref_get(i<8)`, only reads | none |
+| 97 | `toggle_pref(i<8)` | change settings |
+| 98 | `settings_open(i<9)` | open apps |
+| 99 | `pn_net()`, only reads | none |
+| 100 | `rfx_get(i<6)`, only reads | none |
+| 101 | `pers_try(i<64, i)` | change settings |
+| 102 | `pers_named(i<16)` | change settings |
+| 103 | `lk_undo()` | change settings |
+| 104 | `lk_can_undo()`, only reads | none |
+| 105 | `d_tasks(o)` | system |
+| 106 | `dv_ready()`, only reads | looks, devices and chats |
+| 107 | `dv_state()`, only reads | looks, devices and chats |
+| 108 | `dv_code()`, only reads | looks, devices and chats |
+| 109 | `dv_why()`, only reads | looks, devices and chats |
+| 110 | `dv_left()`, only reads | looks, devices and chats |
+| 111 | `dv_found()`, only reads | looks, devices and chats |
+| 112 | `dv_found_name(i<8, o)`, only reads | looks, devices and chats |
+| 113 | `dv_me(o)`, only reads | looks, devices and chats |
+| 114 | `dv_count()`, only reads | looks, devices and chats |
+| 115 | `dv_at(i<8)`, only reads | looks, devices and chats |
+| 116 | `dv_name(i<8, o)`, only reads | looks, devices and chats |
+| 117 | `dv_get(i<8, i<12)`, only reads | looks, devices and chats |
+| 118 | `dv_offer()`, only reads | looks, devices and chats |
+| 119 | `dev_talk(i<8, o)` | looks, devices and chats |
+| 120 | `dv_show()` | looks, devices and chats |
+| 121 | `dv_look()` | looks, devices and chats |
+| 122 | `dv_stop()` | looks, devices and chats |
+| 123 | `dv_pair(i<8)` | looks, devices and chats |
+| 124 | `dv_answer(i<2)` | looks, devices and chats |
+| 125 | `dv_take(i<2)` | looks, devices and chats |
+| 126 | `dv_forget(i<8)` | looks, devices and chats |
+| 127 | `dv_allow(i<8, i<2)` | looks, devices and chats |
+| 128 | `dv_send_look(i<8)` | looks, devices and chats |
+| 129 | `dv_send(i<8, s)` | looks, devices and chats |
+| 130 | `agx_id(i<5)`, only reads | agents or see the agents |
+| 131 | `agx_paused(i<5)`, only reads | agents or see the agents |
+| 132 | `agx_pend_tool()`, only reads | agents or see the agents |
+| 133 | `agx_led(i, i<8)`, only reads | agents or see the agents |
+| 134 | `agent_mood(i<5)`, only reads | agents or see the agents |
+| 135 | `agx_pause(i<5, i<2)` | agents |
+| 136 | `agx_pause_all(i<2)` | agents |
+| 137 | `vega_present()`, only reads | none |
+| 138 | `ch_count()`, only reads | looks, devices and chats |
+| 139 | `ch_file(i<24)`, only reads | looks, devices and chats |
+| 140 | `ch_is(i)`, only reads | looks, devices and chats |
+| 141 | `ch_who(i)`, only reads | looks, devices and chats |
+| 142 | `ch_busy()`, only reads | looks, devices and chats |
+| 143 | `ch_new(i<6)` | looks, devices and chats |
+| 144 | `ch_send(i, s)` | looks, devices and chats |
+| 145 | `ch_text(i, o)` | looks, devices and chats |
+| 146 | `dv_share_state(i<8)`, only reads | looks, devices and chats |
+| 147 | `dv_shared(i<8)`, only reads | looks, devices and chats |
+| 148 | `dv_share(i<8, i<2)` | looks, devices and chats |
+| 149 | `dv_revoke(i<8)` | looks, devices and chats |
+| 150 | `agc_count()` | agents |
+| 151 | `agc_name(i<16, o)` | agents |
+| 152 | `agc_title(i<16, o)` | agents |
+| 153 | `agc_steps(i<16)` | agents |
+| 154 | `agc_step(i<16, i<16, i<4)` | agents |
+| 155 | `agc_step_tool(i<16, i<16, o)` | agents |
+| 156 | `agc_active()` | agents |
+| 157 | `agc_state()` | agents |
+| 158 | `agc_cursor()` | agents |
+| 159 | `agc_step_state(i<16)` | agents |
+| 160 | `agc_start(i<16)` | agents |
+| 161 | `agc_ask(s)` | agents |
+| 162 | `agc_asked()` | agents |
+| 163 | `agc_best()` | agents |
+| 164 | `agc_second()` | agents |
+| 165 | `agc_pick1(i<17)` | agents |
+| 166 | `agc_stop()` | agents |
+| 167 | `agc_report(o, i, i)` | agents |
+| 168 | `agc_report_len()` | agents |
+| 169 | `agc_jobs()` | agents |
+| 170 | `agc_routed(i<2)` | agents |
+| 171 | `agc_model_calls()` | agents |
+| 172 | `agst_forget()` | agents |
+| 173 | `agst_state()` | agents |
+| 174 | `agst_kept()` | agents |
+| 175 | `agst_usage_tail(o, i)` | agents |
+| 176 | `d_tr_saved(n)` | change files |
+| 177 | `d_pc_read(i, o, i)` | none |
+| 178 | `d_pc_write(i, s, i)` | none |
+| 179 | `pcx_ask(n, n, i<2)` | the system's commands |
+| 180 | `pcx_result(o)` | the system's commands |
+| 181 | `pcx_bytes()` | the system's commands |
+| 182 | `xf_ask(i<3, n)` | the system's commands |
+| 183 | `xf_result()` | the system's commands |
+| 184 | `d_app_part(i<NAPPS, o)` | none |
+| 185 | `d_sheet_put(i, s)` | none |
+| 186 | `d_pix_new(i<2049, i<1025)` | show a picture |
+| 187 | `d_pix_put(i<64, i, s)` | show a picture |
+| 188 | `d_pix_free(i<64)` | show a picture |
+| 189 | `d_pix_box(i<64, i, i<2049, s)` | show a picture |
+| 190 | `wall_set(n)` | read files |
+| 191 | `wall_off()` | read files |
 
 ## The compiler inside NeOS
 

@@ -1177,6 +1177,120 @@ PN_BATPCT| percent
 PN_BATDIS|, minutes left: 
 PN_BATCHG|, minutes until full: 
 PN_BATAC|, on mains
+# Program Check (apps/check.p). CK_F0.. follow PE_FORM, CK_M0.. PE_MACH, CK_A0.. the kinds of apps/pe_api.txt, CK_W0.. the bits of PE_WARN, CK_I0.. PE_INST
+CK_TITLE|Program Check
+CK_NONE|Open a program in Files to see what it is before anything runs.
+CK_F0|Not a program
+CK_F1|Windows program
+CK_F2|MS-DOS program
+CK_F3|Program for 16-bit Windows
+CK_F4|Windows installer package
+CK_F5|Linux program
+CK_F6|macOS program
+CK_F7|Archive
+CK_F8|Script
+CK_F1L|Windows library
+CK_F1D|Windows driver
+CK_F1N|Windows .NET program
+CK_M0|, for another processor
+CK_M1|, for 32-bit PCs
+CK_M2|, for 64-bit PCs
+CK_M3|, for ARM64
+CK_M4|, for 32-bit ARM
+CK_S2|, with windows
+CK_S3|, for the Terminal
+CK_FROM|Says it is from 
+CK_NOFROM|Does not say who made it.
+CK_UNPROVEN|Nothing proves this.
+CK_SIGNED|Carries a signature that NeOS has not checked yet.
+CK_TAB0|Can ask for
+CK_TAB1|Worth knowing
+CK_TAB2|You allow
+CK_ATLEAST|From its list of Windows functions. It can fetch more while it runs.
+CK_DOTNET|A .NET program: its list says little about what it does.
+CK_ANONE|Its list shows nothing it could ask for.
+CK_A0|Read and change files
+CK_A1|Use the network
+CK_A2|Change Windows settings
+CK_A3|Start other programs
+CK_A4|Reach into other programs
+CK_A5|Watch or send key presses
+CK_A6|Change the system: services, drivers
+CK_A7|Use encryption
+CK_A8|Fetch more code while running
+CK_A9|Show windows
+CK_A10|Play sound
+CK_A11|Read the clipboard
+CK_A12|Games graphics and controllers
+CK_A13|Camera or microphone
+CK_LIBS| libraries, 
+CK_FNS| functions
+CK_W0|Its code can be rewritten while it runs
+CK_W1|It starts outside its own code
+CK_W2|Packed or encrypted: what it does cannot be read
+CK_W3|Almost no list: it fetches what it uses itself
+CK_W4|Built without Windows' usual protections
+CK_W5|Runs code before its start
+CK_W6|Asks to run as administrator
+CK_W7|Its headers do not fit the file
+CK_I0|
+CK_I1|NSIS installer: carries files not looked into
+CK_I2|Inno Setup installer: carries files not looked into
+CK_I3|Carries an archive that was not looked into
+CK_WNONE|Nothing unusual found.
+CK_NOTSCAN|This is a reading of the file, not a virus scan. It does not show a program is harmless.
+CK_BOX|In NeOS it runs in a sealed box: no network, no clipboard, and only the files you allow.
+CK_PINTRO|What this program gets when it runs. Everything starts switched off.
+CK_PFILES|Keep files in a folder of its own
+CK_POFF|Off: it can neither read nor save a file.
+CK_PIN|Programs / 
+CK_PNOTE|It never sees your other files. If the program changes, NeOS asks again.
+CK_PFAIL|That could not be saved: your home folder is full.
+CK_OTHER|NeOS reads only Windows programs in detail so far.
+CK_NOTPROG|NeOS does not know this file as a program.
+CK_RUN|Run in a sealed box
+CK_QUAR|Move to Quarantine
+CK_MOVED|Moved to Quarantine in your home folder.
+CK_NOMOVE|Could not move it: Quarantine has a file of that name.
+CK_QPATH|/home/neo/Quarantine
+CK_QNAME|Quarantine
+CK_NEEDDRIVE|This works when NeOS runs from its own drive: a stranger's file is read outside the desktop.
+# Sealed Box (prog/box.p). BX_S0.. follow BXS_, BX_W0.. WBW_, BX_L0.. WBL_ (box/win.p)
+BP_PATH|/home/neo/Programs
+BP_NAME|Programs
+BP_LIST|/home/neo/Programs/permissions.txt
+BP_LNAME|permissions.txt
+BP_WFILES|files
+BX_TITLE|Sealed Box
+BX_S0|Open a Windows program in Files, then press Run in a sealed box.
+BX_S1|Reading the program
+BX_S2|Running
+BX_S3|Ended
+BX_S4|This program is larger than the 8 MB a box can hold so far.
+BX_S5|The file could not be read.
+BX_W0|Ended by itself with status 
+BX_W1|Closed: it used memory that is not its own, at 
+BX_W2|Closed: it asked for a part of Windows NeOS does not have yet: 
+BX_W3|Not started
+BX_W4|Closed: its time was up.
+BX_W5|Stopped by you.
+BX_L0|Not started: this is not a 64-bit Windows program.
+BX_L1|Not started: the file is damaged.
+BX_L2|Not started: the program is too large for the box.
+BX_L3|Not started: it runs only at one fixed place in memory.
+BX_L4|Not started: there is not enough memory.
+BX_L5|Not started: this window may not keep a box.
+BX_STOP|Stop
+BX_TRY|Or see it work: NeOS brings a small Windows program along.
+BX_SAMPLE|Run the sample program
+BX_SNAME|Sample Windows program
+BX_QUIET|It wrote nothing.
+BX_FOLDER|Sealed: no network, no clipboard, and of your files only Programs / 
+BX_NET|Blocked: it tried to reach 
+BX_NETN| and more, 
+BX_NETT| times in all
+BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
+BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.
 TPM_S1|Not in use. Type tpm on to tie this drive to this PC and its unchanged start.

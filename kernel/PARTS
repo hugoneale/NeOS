@@ -27,8 +27,10 @@ vm.p
 heap.p
 hwrng.p
 sched.p
+fpu.p
 proc.p
 usrv.p
+box.p
 umsg.p
 udev.p
 build/svcgen.p
@@ -40,6 +42,7 @@ ktest3.p
 ktest4.p
 ktest6.p
 ktest7.p
+ktestbox.p
 vblk.p
 ahci.p
 nvme.p
