@@ -54,12 +54,14 @@ print('measured: load %d %%, memory %d of %d MiB, drive %d of %d KiB free (volum
 check(0 < load <= 100 and 0 < ramused < ram and cpus == 1, 'the desktop gets measured load, memory and CPU count')
 check(size * 0.9 < disk < size and 0 < free < disk, 'the desktop gets the size and free space of the drive')
 
-def red_bands(img):
-    """number of separate text lines drawn in the terminal's red (prompt and error lines)"""
-    r = img[100:700, 20:1500]                                  # below the title bar, whose close button is red too
-    m = (r[:, :, 0] > 190) & (r[:, :, 1] < 150) & (r[:, :, 2] < 170) & (r[:, :, 0] - r[:, :, 1] > 60)
-    rows = m.sum(axis=1) >= 4
-    return int(((rows[1:]) & (~rows[:-1])).sum() + rows[0])
+def error_bars(img):
+    """how many lines of the Terminal are marked as errors: each has a rose bar, 3 pixels wide and at least 14 high, before it"""
+    r = img[100:1000, 20:1900]                                 # below the title bar, whose close button is red too
+    m = (abs(r - np.array([0xd9, 0x70, 0x7a])).max(axis=2) < 24)
+    cols = np.lib.stride_tricks.sliding_window_view(m, 14, axis=0).all(axis=2)
+    run = cols[:, 1:-1] & cols[:, :-2] & cols[:, 2:]
+    hits = run.any(axis=1)
+    return int((hits[1:] & ~hits[:-1]).sum() + hits[0])
 
 # the sound card was found, and the NeOS chime was heard when the desktop showed (the recording QEMU made of the first boot)
 check('snd1' in open('build/os-boot1.log').read(), 'the desktop starts the sound card')
@@ -76,9 +78,11 @@ try:
     q.typ('cat /home/neo/hi.txt'); q.press('ret', settle=1); time.sleep(15)
     after = shot(q, 'os_cat')
     Image.fromarray(after.astype(np.uint8)).save('build/os-cat.png')
-    # two red lines are the prompts (before and after the command); a missing file would add a red error line between them
-    print('red lines on screen:', red_bands(after))
-    check(red_bands(after) == 2, 'boot 2: the account and the saved file came back (cat prints no error)')
+    print('error lines on screen:', error_bars(after))
+    check(error_bars(after) == 0, 'boot 2: the account and the saved file came back (cat prints no error)')
+    # and that an error would have been seen
+    q.typ('cat /home/neo/none.txt'); q.press('ret', settle=1); time.sleep(5)
+    check(error_bars(shot(q, 'os_cat_none')) == 1, 'boot 2: cat marks a file that is not there as an error')
 finally:
     open('build/os-boot2.log', 'w').write(q.dbg())
     q.close()

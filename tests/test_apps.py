@@ -49,6 +49,22 @@ for c in ['echo hi > t.txt', 'calc (12.5+7.5)*3/4', 'nosuchcommand', 'history', 
 s.check(12, NEW, 2).check(11, 2 * 128 + 4, 8)      # 2-byte file; 8 commands in the history
 run('terminal: files, calc, errors, history', s)
 
+# cell 2 of a terminal: how many lines it holds, cell 3: how many lines it is scrolled back
+s = Sc().app('term').t(8)
+for c in ['clear', 'help pwd']: s.typ(c, 1).key(13, 0, 2)
+s.check(11, 2 * 128 + 2, 2)
+for c in ['clear', 'ls nosuch']: s.typ(c, 1).key(13, 0, 2)
+s.check(11, 2 * 128 + 2, 2)
+s.typ('help all', 1).key(13, 0, 2).key(212, 2 << 8, 3).check(11, 2 * 128 + 3, 6).key(213, 1 << 8, 3).check(11, 2 * 128 + 3, 3)
+for _ in range(9): s.key(212, 20 << 8, 3)
+s.key(213, 20 << 8, 3).key(213, 20 << 8, 3).check(11, 2 * 128 + 3, 0)
+run('terminal: help for one command, the wheel goes back through what was said and stops at both ends', s)
+s = Sc().app('term').t(8)
+for c in ['mkdir a-folder-with-a-very-long-name', 'cd a-folder-with-a-very-long-name', 'tree /', 'ls /', 'ls -l /', 'echo ' + 'x' * 115]:
+    s.typ(c, 1).key(13, 0, 2)
+s.typ('y' * 130, 1).check(11, 2 * 128 + 1, 120).t(5)
+run('terminal: a long folder, a whole tree, and lines longer than the window', s)
+
 n = len(string('C_WELCOME'))
 s = Sc().app('term').t(8)
 for c in ['cd Documents', 'edit welcome.txt']:
