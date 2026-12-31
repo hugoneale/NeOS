@@ -1988,7 +1988,6 @@ endfn
 fn h2_frame -> i64
   s = static H2S
   n = m4_get(0, M4K_N)
-  s.u64[HK_SHOWN] = 0
   for turn 0 0x7fffffff
     i = s.u64[HK_NEXT]
     all = 0
@@ -2007,6 +2006,7 @@ fn h2_frame -> i64
       ret 1
     end
     if i >= n
+      ; the end: the last picture stays the one that is shown, and can be asked for again in another size
       ret 0
     end
     s.u64[HK_NEXT] = i + 1

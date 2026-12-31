@@ -166,6 +166,11 @@ fn film_show ow:i64 oh:i64 smooth:i64
     ret
   end
   if h2_g(HK_SHOWN) == 0
+    ; no picture at all, after a jump that found none: black, not what was left from before
+    pix = static MVPIX
+    for i 0 307200
+      pix.u32[i] = 0
+    end
     ret
   end
   f = static H2F

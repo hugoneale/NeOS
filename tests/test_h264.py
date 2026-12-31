@@ -126,6 +126,8 @@ def rest(exe):
     q = decode(exe, d, mode=4, ow=176, oh=144, most=20)
     v = np.frombuffer(ffmpeg(['-i', f.name, '-an', '-vf', 'scale=176:144:flags=area,format=rgb24', '-frames:v', '20', '-f', 'rawvideo', '-']), 'u1').reshape(-1, 144, 176, 3).astype(int)
     e = np.mean([abs(a - b).mean() for a, b in zip(q.rgb, v)]); check('the colours on the screen', e < 6, e)
+    g = mp4(seconds=0.4, sound=False); q = decode(exe, g, mode=4 | 32, ow=176, oh=144); a = q.rgb[-2][:, :].reshape(72, 2, 88, 2, 3).mean((1, 3)); b = q.rgb[-1][:72, :88]
+    check('after the end the last picture is still there, and in another size', abs(a - b).mean() < 12, abs(a - b).mean())
     d = mp4(size='350x282', vf='setsar=4/3'); q = decode(exe, d, mode=0); check('dots that are not square', (q.w, q.h, q.dh) == (350, 282, 282) and abs(q.dw - 467) <= 1, (q.dw, q.dh))
     for name, a in (('two fields', ['-flags', '+ilme+ildct', '-x264-params', 'interlaced=1']), ('4:2:2', ['-pix_fmt', 'yuv422p']), ('4:4:4', ['-pix_fmt', 'yuv444p']), ('MPEG-4 part 2', ['-c:v', 'mpeg4'])):
         try: d = mp4(args=a)

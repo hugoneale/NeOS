@@ -5,7 +5,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sound_host import ROOT, PL, HEAD, ffmpeg
 # the file stands in VD after 40 bytes: where to go first in ms (-1: nowhere), how many pictures at most (0: all), what to write
-# (1: the pictures as they are stored, 2: the sound, 4: the pictures as mpg_show makes them, 8: smooth; 256, 512: film_fast 1, 2), and the size for film_show
+# (1: the pictures as they are stored, 2: the sound, 4: the pictures as mpg_show makes them, 8: smooth; 32: the last one again after the end, at half the size; 256, 512: film_fast 1, 2), and the size for film_show
 MAIN = '''
 fn mpg_pull off:i64 w:i64 -> i64
   d = static VD
@@ -137,6 +137,13 @@ fn main -> i64 !os
     if count == most
       break
     end
+  end
+  ; the last picture once more after the end, at half the size
+  if (mode & 32) != 0
+    put8(3)
+    film_show(d.u64[3] / 2, d.u64[4] / 2, 1)
+    s = slice pix 0 1228800
+    r = syscall 1 1 s
   end
   put8(4)
   put8(count)

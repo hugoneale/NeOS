@@ -50,7 +50,7 @@ const VID_DET 45      ; how often the picture's size is halved before it goes to
 const VID_BAD 46      ; turns in a row in which pictures were left out, and turns in a row without
 const VID_GOOD 47
 const VID_OLD 48      ; the place the film had before its size changed: given back once a drawing has gone out since (VID_OLDD), so that none names it any more
-const VID_OLDD 49
+const VID_OLDD 49     ; drawings since then
 static VID_LIST 2048
 static VID_ALL 16384
 static VID_B 256
@@ -571,7 +571,8 @@ fn vid_tick win:i64
   st = as_get(win, VID_ST)
   old = as_get(win, VID_OLD)
   if old != 0
-    if as_get(win, VID_OLDD) != 0
+    ; the desktop may still be showing the drawing before the last one
+    if as_get(win, VID_OLDD) >= 3
       pix_free(old)
       as_set(win, VID_OLD, 0)
     end
@@ -777,7 +778,7 @@ fn vid_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ah = h - TITLEH - 92
   rrect(ax, ay, aw, ah, pk(0, 0x000000, 256))
   vid_fit(win, aw, ah)
-  as_set(win, VID_OLDD, 1)
+  as_set(win, VID_OLDD, as_get(win, VID_OLDD) + 1)
   if as_get(win, VID_PIC) != 0
     ; the slot as it is, which after the window changed its size is the old one for a moment
     pw = as_get(win, VID_SLW)
