@@ -374,7 +374,7 @@ fn ic_glyph a:i64
     ic_glyph2(a)
   end
 endfn
-; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow
+; 40 pin 41 pause 42 go on 43 Hive 44 System Monitor 45 Jepa Kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow
 ; 54 close 55 save 56 undo 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop
 fn ic_glyph2 a:i64
   if a == 54

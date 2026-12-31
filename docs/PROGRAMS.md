@@ -4,7 +4,7 @@ A program is a file on the sealed drive (`/apps/<name>`). It runs in ring 3 in i
 desktop, and may do only what it was given. When it dies, its window says so and offers to open it again, a report goes to `/home/neo/Reports`, and
 nothing else stops.
 
-Eighteen windows run this way. Twelve are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Six are the system panels: Quick settings, Jepa and kernel, Personalise, System Resources & Tasks, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
+Eighteen windows run this way. Twelve are apps: Calculator, Audio Mixer, Disk Utility, P-Type Studio, Calendar, Notes, Text Editor, Files, Task Manager, Image Viewer, Settings and the Terminal. Six are the system panels: Quick settings, Jepa Kernel, Personalise, System Monitor, Devices, and the Hive with the conversations with VEGA and the agents (below). Each agent's task runs in a process too ([AGENTS.md](AGENTS.md)), and so does P-Type's compiler (below). Still inside the desktop: the old browser, whose successor is being written as a program from its first line, and the desktop's own windows, such as the one of a long file job.
 
 ## Writing one
 
@@ -295,9 +295,9 @@ an "Open again" in its place, the desktop goes on, and the panel opened again sh
 | Panel | Program | Rights | What it can do, and no more |
 |---|---|---|---|
 | Quick settings | `prog/ctl.p` | `st`, `op` | set the switches and the slider it shows; open Settings at a page |
-| Jepa and kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
+| Jepa Kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
 | Personalise | `prog/pers.p` | `st`, `op` | set the accent and the look by its name |
-| System Resources & Tasks | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |
+| System Monitor | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |
 | Devices | `prog/dev.p` | `nx`, `op` | see and pair devices, say what a paired one may do, and write to it |
 | Hive | `prog/hive.p` | `ag`, `nx`, `op` | stop and free the agents, allow or refuse what one asks, and write in a conversation |
 

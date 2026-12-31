@@ -336,18 +336,17 @@ fn text k:i64 -> i64
     st64 b 0 0x65766948
     n = 4
   end
-  ; 'System Resources & Tasks'
+  ; 'System Monitor'
   if eq k T_APP11
-    st64 b 0 0x52206d6574737953
-    st64 b 1 0x73656372756f7365
-    st64 b 2 0x736b736154202620
-    n = 24
+    st64 b 0 0x4d206d6574737953
+    st64 b 1 0x726f74696e6f
+    n = 14
   end
-  ; 'Jepa and kernel'
+  ; 'Jepa Kernel'
   if eq k T_APP12
-    st64 b 0 0x646e61206170654a
-    st64 b 1 0x6c656e72656b20
-    n = 15
+    st64 b 0 0x72654b206170654a
+    st64 b 1 0x6c656e
+    n = 11
   end
   ; 'Devices'
   if eq k T_APP13
@@ -611,15 +610,15 @@ fn text k:i64 -> i64
     st64 b 2 0x726f
     n = 18
   end
-  ; 'Start or Spotlight: press Super or Ctrl+Space'
+  ; 'Find apps and files: press Super or Ctrl+Space'
   if eq k T_GS1
-    st64 b 0 0x726f207472617453
-    st64 b 1 0x67696c746f705320
-    st64 b 2 0x73657270203a7468
-    st64 b 3 0x2072657075532073
-    st64 b 4 0x2b6c72744320726f
-    st64 b 5 0x6563617053
-    n = 45
+    st64 b 0 0x70706120646e6946
+    st64 b 1 0x696620646e612073
+    st64 b 2 0x657270203a73656c
+    st64 b 3 0x7265707553207373
+    st64 b 4 0x6c72744320726f20
+    st64 b 5 0x65636170532b
+    n = 46
   end
   ; 'Drag a title bar to the screen edge to snap'
   if eq k T_GS2
@@ -650,14 +649,13 @@ fn text k:i64 -> i64
     st64 b 5 0x7468
     n = 42
   end
-  ; 'Ask VEGA anything from the taskbar'
+  ; 'Ask VEGA anything from the dock'
   if eq k T_GS5
     st64 b 0 0x41474556206b7341
     st64 b 1 0x6e696874796e6120
     st64 b 2 0x74206d6f72662067
-    st64 b 3 0x626b736174206568
-    st64 b 4 0x7261
-    n = 34
+    st64 b 3 0x6b636f64206568
+    n = 31
   end
   ; 'Documents'
   if eq k T_FILES1
@@ -1322,11 +1320,11 @@ fn text k:i64 -> i64
     st64 b 0 0x66664f
     n = 3
   end
-  ; 'System resources'
+  ; 'System Monitor'
   if eq k T_RESOURCES
-    st64 b 0 0x72206d6574737953
-    st64 b 1 0x73656372756f7365
-    n = 16
+    st64 b 0 0x4d206d6574737953
+    st64 b 1 0x726f74696e6f
+    n = 14
   end
   ; 'Screen work'
   if eq k T_SCREEN

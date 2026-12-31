@@ -106,7 +106,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | Settings | pinned tile and gear in the dock | both open Settings |
 | Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
-| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Resources & Tasks |
+| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Monitor |
 | The full process list | Task Manager, also from that panel | |
 | Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
 | Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
@@ -267,7 +267,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | amber | Files (orange folder) |
 | yellow | Editor (lines and a pencil), Notes (a ruled sheet with an orange top) |
 | blue | Browser (globe), Devices |
-| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
+| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa Kernel (chip) |
 | teal | Calculator |
 | violet | VEGA (spark), Audio Mixer (sliders) |
 | rose | Images, Calendar, Hive, Personalise, Getting Started (rocket) |
@@ -379,7 +379,8 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 ## 11. Words
 
 - Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
-- One name per thing: Files, Recycle bin, Hive, System resources, Task Manager, VEGA.
+- One name per thing: Files, Recycle bin, Hive, System Monitor, Task Manager, Personalise, VEGA.
+  The window, the drawer, Settings and the text around them use the same name.
 - Errors say what happened and what to do next. Empty places say what goes there and offer the action.
 - Sentence case everywhere, from the start menu on. No capitals or wide letters for effect, no slogans.
 - British spelling. No full stop after a one-line label.
@@ -441,7 +442,7 @@ Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
 | Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
-| Hive (agents and VEGA in one panel, section 13a), System Resources & Tasks, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
+| Hive (agents and VEGA in one panel, section 13a), System Monitor, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |

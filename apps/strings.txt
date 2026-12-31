@@ -227,7 +227,7 @@ TM_KB| KB
 TM_NOTE|Paint is the pixels an app filled in its last frame. Memory is the app's own state buffers.
 TM_SEC|s
 ST_SYSTEM|System
-ST_PERSONAL|Personalisation
+ST_PERSONAL|Personalise
 ST_NETWORK|Network
 ST_PRIVACY|Privacy and security
 ST_APPS|Apps

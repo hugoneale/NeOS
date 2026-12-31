@@ -1,4 +1,4 @@
-; prog/res.p: System Resources & Tasks (apps/panels.p, res_draw) as a program of its own: the processor, memory, network and
+; prog/res.p: System Monitor (apps/panels.p, res_draw) as a program of its own: the processor, memory, network and
 ; drive with their curves, and everything that runs, which it can end. It may look at other windows and close them (right sy)
 ; and open the Task Manager.
 ; What runs comes from the desktop in one answer a picture (d_tasks): the table of apps/tasks.p and the names after it
