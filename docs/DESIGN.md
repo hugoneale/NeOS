@@ -146,7 +146,7 @@ A panel is a tool docked to a side of the screen. The same view can be a window;
 | JEPA and kernel | green | What is the predictor doing, what does the kernel schedule? |
 | Devices | blue | Which computers run NeOS with this one, and what do they share? |
 | Settings | slate | Change how the computer works |
-| Personalisation and design kit | rose | Change how it looks, with a live preview |
+| Personalise and design kit | rose | Change how it looks, with a live preview |
 
 ## 4. Spacing, shape and depth
 

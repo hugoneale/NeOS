@@ -19,7 +19,7 @@ come back; an accent chosen by hand replaces the look's. Marble gold is light on
 Three things make the colours of NeOS one thing that can be changed in a moment (`apps/alive.p`, `tests/test_alive.py`).
 
 **Any accent, everywhere.** The accent is one colour, and the whole system takes its hue: the room and the soda in the glass, the
-frost of the bars, the greys of every card, line and field, and the writing. Settings, Personalisation has six ready ones and a strip
+frost of the bars, the greys of every card, line and field, and the writing. Settings, Personalise has six ready ones and a strip
 round the whole circle of hues; a press on the strip is the token `accent`, the same one a look, VEGA or `look accent 0x1f66c8` sets.
 Each colour of the Soda palette is turned in OKLCH by as much as the accent stands from the theme's own (`lc_tint`), so it keeps its
 lightness; writing is then moved until it has 4.5 to 1 on its card again (`lc_ink`), and an accent from the strip is made dark enough
