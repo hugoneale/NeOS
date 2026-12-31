@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """A language model that NeOS can afford, slow down, do without and survive (ai/model.p, kernel/budget.p, docs/MEMORY.md).
 The whole system in QEMU with a small random model inside (P-Type's mkmodel.py --tiny: the same file format and code path as the
-real one, 67 KB, and what it answers means nothing). Four starts, each from a fresh drive in memory:
+real one, 67 KB, and what it answers means nothing). Five starts, each from a fresh drive in memory:
   1  the model is checked, fits and is loaded; VEGA's answer comes from a thread of its own while the desktop keeps drawing
   2  a pass reads past the model's end (mdltest1): the thread ends, the model is unloaded, NeOS and the desktop carry on
   3  AI's share of the memory is too small for the model (mdltest2): it is not loaded and its memory goes back
   4  memory is asked back in the middle of an answer (mdltest3): the answer is cut and the caches go back; the next question
      wakes the model and is answered; asked back twice more, the weights go too
-Run: tests/test_os_model.py [1 2 3 4]   (about 12 minutes; QEMU, numpy and Pillow needed)"""
+  5  no switch: programs are opened until the memory of a 512 MB PC runs out, with a question under way
+Run: tests/test_os_model.py [1 2 3 4 5]   (about 15 minutes; QEMU, numpy and Pillow needed)"""
 import os, re, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 PL = os.environ.get('PTYPE', '../P-Language')
 NEM, IMG = 'build/tiny.nem', 'build/neos-os-model.bin'
-want = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4]
+want = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5]
 if '--built' not in sys.argv:
     # the tiny model reads 64 tokens at once and has a token for every byte: VEGA's own line is longer than that. 512, as the real one
     sys.path.insert(0, PL + '/tools/aplm'); import mkmodel
@@ -112,9 +113,24 @@ def room(q):
     f0 = frames(q); ask(q, 'and now'); time.sleep(6)
     check(len(lines(q, 'vlm')) == 1 and frames(q) > f0, 'VEGA says the model was set aside, and the desktop draws on')
 
+def full(q):
+    check(wait_line(q, 'mdl rdy', 1, 5) is not None, 'the model is loaded on a PC with 512 MB')
+    vega(q); ask(q); time.sleep(4)
+    for name in ('browser', 'image viewer', 'studio', 'terminal', 'files', 'notes', 'browser', 'settings', 'browser'):
+        n = q.count('u1')
+        q.key('ctrl', 'spc'); time.sleep(3); q.typ(name); time.sleep(3); q.press('ret', settle=1); time.sleep(12)
+        got = [t for t in ('rst', 'cut', 'asd') if lines(q, 'mdl ' + t)]
+        print('     %-13s %s; the model so far: %s' % (name, 'started' if q.count('u1') > n else 'no new program', ' '.join(got) or 'kept'), flush=True)
+        if not q.alive() or 'PANIC' in q.dbg(): break
+    q.shot('/tmp/os-model-full.ppm')
+    check(bool(lines(q, 'mdl rst')), 'the programs needed the room, and the model gave its caches back')
+    f0 = frames(q); time.sleep(3); q.key('ctrl', 'spc'); time.sleep(4)
+    check(q.alive() and frames(q) > f0, 'the desktop still draws and answers the keyboard')
+
 run(1, '', fits)
 run(2, 'mdltest1', fault)
 run(3, 'mdltest2', nofit)
 run(4, 'mdltest3', room)
+run(5, '', full)
 print('all model tests passed' if not fails else '%d failed' % len(fails))
 sys.exit(1 if fails else 0)
