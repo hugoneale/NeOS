@@ -271,6 +271,22 @@ fn ud_sys_set pid:i64 k:i64 v:i64
       end
     end
   end
+  ; the snapshot of the home folder (shell/persist.p): take one now (1), have it put back at the next start (2), call that off
+  ; (3); and 0 once the answer has been read
+  if k == SYS_SNAP
+    if v >= 1
+      if v <= 3
+        if cur < 10
+          sys_set(k, v)
+        end
+      end
+    end
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
   if k == SYS_WEB
     if v == 0
       if cur >= 10

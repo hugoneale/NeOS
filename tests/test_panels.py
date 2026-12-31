@@ -67,6 +67,11 @@ def still(q, name, t=20):
         if abs(b[80:1000, 1444:1910] - a[80:1000, 1444:1910]).max() < 12: return b
         a = b
     return a
+def opened(q, name, t=90):
+    """pictures until the panel's program has drawn: until then its place says "Opening..." in pale writing and nothing else, and a
+    loaded machine takes its time over that. Then until it stands still. Returns the picture"""
+    seen(q, name, lambda a: int((a[130:980, 1460:1890].max(axis=2) < 110).sum()) > 300, t)
+    return still(q, name)
 def digits(q):
     m = re.findall(r'd3(\d{6})', q.dbg()); return int(m[-1]) if m else None
 def free_port():
@@ -91,8 +96,8 @@ try:
     q.sign_in(ACC)
     q.terminal()
     cmd(q, 'open quick', 6)
+    a = opened(q, 'panel-1')
     check(started(q, 'ctl') == 1, 'Quick settings runs as a program outside the kernel')
-    a = shot(q, 'panel-1')
     words = a[150:310, 1460:1890]
     check(lum(a, LOW) > 200 and (words.max(axis=2) < 110).sum() > 600, 'it draws its switches with the words of the desktop')
 
@@ -120,28 +125,30 @@ try:
     x0 = q.count('x1')
     cmd(q, 'crash quick', 4)
     check(until(q, 'x1', x0 + 1, t=20) and q.alive(), 'Quick settings made to fault ends alone: a report is written and the desktop carries on')
-    f = shot(q, 'panel-6')
-    check(abs(f[150:560, 1460:1890] - e[150:560, 1460:1890]).mean() > 8, 'its place says that it stopped')
+    # the mark comes when the program has ended; the picture of it comes a frame or two later
+    ok, f = seen(q, 'panel-6', lambda a: abs(a[150:560, 1460:1890] - e[150:560, 1460:1890]).mean() > 8)
+    check(ok, 'its place says that it stopped')
     cmd(q, 'help', 3)
-    g = shot(q, 'panel-7')
-    check(abs(g[120:980, 980:1430] - f[120:980, 980:1430]).sum() > 20000, 'the Terminal still answers')
+    ok, g = seen(q, 'panel-7', lambda a: abs(a[120:980, 980:1430] - f[120:980, 980:1430]).sum() > 20000)
+    check(ok, 'the Terminal still answers')
     click(q, 1600, 565, 6)                                       # Open again
-    h = shot(q, 'panel-8')
+    h = opened(q, 'panel-8')
     check(started(q, 'ctl') == 2, 'Quick settings can be opened again in the same place')
     check(abs(h[150:310, 1460:1890] - e[150:310, 1460:1890]).mean() < 1, 'and its switches stand as before')
 
     # ---- a way out: the Network line opens Settings, a program too, at its Network page
     click(q, 1676, 396, 8)
-    s = shot(q, 'panel-9')
+    # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line.
+    # Settings is a program too, and its window says "Opening..." until it has drawn
+    def strips(a): return [float(a[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]
+    ok, s = seen(q, 'panel-9', lambda a: int(np.argmin(strips(a))) == 2 and sorted(strips(a))[1] - min(strips(a)) > 5, 60)
     check(started(q, 'settings') == 1 and q.alive(), 'the Network line opens Settings')
-    # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line
-    rows = [float(s[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]
-    check(int(np.argmin(rows)) == 2 and sorted(rows)[1] - min(rows) > 5, 'at its Network page, the third of nine (%s)' % ' '.join('%.0f' % r for r in rows))
+    check(ok, 'at its Network page, the third of nine (%s)' % ' '.join('%.0f' % r for r in strips(s)))
 
     # ---- Jepa and kernel: it only shows, and may see the agents' ledger without the right to act on them
     q.terminal()
     cmd(q, 'open jepa', 7)
-    j = shot(q, 'panel-jepa')
+    j = opened(q, 'panel-jepa')
     check(started(q, 'jepa') == 1, 'Jepa and kernel runs as a program outside the kernel')
     check((j[150:740, 1460:1890].max(axis=2) < 110).sum() > 4000, 'it shows what the Reflex Engine sees and the numbers of the kernel')
     check(fault(q, 'jepa', 'jepa'), 'made to fault it ends alone and opens again')
@@ -149,7 +156,7 @@ try:
     # ---- Personalise: an accent, a look by its name and back
     q.terminal()
     cmd(q, 'open personalise', 7)
-    p0 = shot(q, 'panel-pers-1')
+    p0 = opened(q, 'panel-pers-1')
     check(started(q, 'pers') == 1, 'Personalise runs as a program outside the kernel')
     bar = lambda a: a[388:392, 1620:1670].reshape(-1, 3).mean(axis=0)        # the filled part of its first slider: the accent
     click(q, 1727, 342, 1)                                        # the blue accent
@@ -169,7 +176,7 @@ try:
     # ---- System Resources & Tasks: the curves, the list of what runs, its search, and ending everything
     q.terminal()
     cmd(q, 'open resources', 8)
-    r0 = shot(q, 'panel-res-1')
+    r0 = opened(q, 'panel-res-1')
     check(started(q, 'res') == 1, 'System Resources & Tasks runs as a program outside the kernel')
     box = r0[235:275, 1782:1890].astype(int)                      # the processor's curve, in green
     green = ((box[..., 1] > box[..., 0] + 15) & (box[..., 1] > box[..., 2] + 5)).sum()
@@ -191,6 +198,7 @@ try:
     # ---- Devices: paired with a second device by the six digits, text both ways, what that device may do here, and a fault
     q.terminal()
     cmd(q, 'open devices', 8)
+    opened(q, 'panel-dev-1')
     check(started(q, 'dev') == 1, 'Devices runs as a program outside the kernel')
     tone = lambda a: float((a[150:190, 1700:1880, 0] - a[150:190, 1700:1880, 2]).mean())   # blue: this device; amber: the digits; grey: one device
     named = lambda a: int((a[310:356, 1510:1640].max(axis=2) < 110).sum())                # the line of the first paired device

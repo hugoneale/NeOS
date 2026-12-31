@@ -18,6 +18,13 @@ static XFN 64
 ; ---------------------------------------------------------------- what an app calls
 ; what 1: bring every file of the transfer drive into folder ino; 2: put file ino on it. 0 it will be done, 1 one is at work
 fn xf_ask what:i64 ino:i64 -> i64
+  ; 1 import, 2 export; anything else is not asked for at all
+  if lt what 1
+    ret 1
+  end
+  if gt what 2
+    ret 1
+  end
   x = static XF
   s = ld64 x 0
   if eq s 1
