@@ -35,6 +35,24 @@ static UCQ2 64
 static UCA2 256
 static UCN 16
 
+; what each drive says it is, 4 words each: 0 the service has been asked, 1 to 3 the 24 bytes of its maker and product. A
+; stranger's bytes: whoever shows them picks the letters out
+static UCNM 256
+fn ucd_name i:i64 k:i64 -> i64
+  t = static UCNM
+  if uge i UC_MAX
+    ret 0
+  end
+  if uge k 3
+    ret 0
+  end
+  j = shl i 2
+  j = add j 1
+  j = add j k
+  r = ld64 t j
+  ret r
+endfn
+
 fn ucs_get k:i64 -> i64
   s = static UCS
   r = ld64 s k
@@ -234,6 +252,12 @@ fn uc_match j:i64 sec:i64 sum:i64 ro:i64 -> i64 !hw
   for k 0 UC_W
     call ucd_set r k 0
   end
+  nt = static UCNM
+  for k 0 4
+    x = shl r 2
+    x = add x k
+    st64 nt x 0
+  end
   x = add j 1
   call ucd_set r 1 x
   call ucd_set r 2 sec
@@ -350,6 +374,41 @@ fn uc_refresh -> i64 !hw
         fl = call ucd_get mine 7
         fl = or fl 4
         call ucd_set mine 7 fl
+      end
+    end
+  end
+  ; what the drives that are new here say they are
+  nt = static UCNM
+  for i 0 UC_MAX
+    kn = call ucd_get i 0
+    at = call ucd_get i 1
+    b = shl i 2
+    have = ld64 nt b
+    if eq kn 0
+      at = 0
+    end
+    if ne have 0
+      at = 0
+    end
+    if ne at 0
+      at = sub at 1
+      r = call uc_ask 0 6 at 0 0
+      if lt r 0
+        call uc_give 0
+        ret 0
+      end
+      if ge r 40
+        x = ld64 a 1
+        if eq x 0
+          for k 0 3
+            j = add k 2
+            x = ld64 a j
+            j = add b 1
+            j = add j k
+            st64 nt j x
+          end
+          st64 nt b 1
+        end
       end
     end
   end

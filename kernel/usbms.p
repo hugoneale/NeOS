@@ -24,6 +24,89 @@ static UMS 128
 ;   5 the installer's rule: no drive that cannot be written, and not the disc this was started from, 6 drives passed over by it,
 ;   7 reads and writes tried again, 8 drives that came back
 
+; what a drive says it is: 24 bytes of its answer to INQUIRY, the maker (8) and the product (16), as the device wrote them.
+; UMI holds the last eight answers, 4 words each: the unit and logical unit + 1, then the bytes. UMN has them for each drive
+static UMI 256
+static UMIT 8
+static UMN 256
+
+; the answer to INQUIRY in the unit's frame is kept for when the logical unit becomes a drive
+fn ums_inq_keep u:i64 lun:i64 dp:i64 !hw
+  t = static UMI
+  key = shl u 8
+  key = or key lun
+  key = add key 1
+  at = -1
+  for i 0 8
+    j = shl i 2
+    x = ld64 t j
+    if eq x key
+      at = i
+    end
+  end
+  if lt at 0
+    tn = static UMIT
+    at = ld64 tn 0
+    x = add at 1
+    x = and x 7
+    st64 tn 0 x
+  end
+  j = shl at 2
+  st64 t j key
+  va = call dma_va dp
+  w = phys va 36
+  for k 0 24
+    o = add k 8
+    c = ld8 w o
+    b = shl j 3
+    b = add b 8
+    b = add b k
+    st8 t b c
+  end
+endfn
+
+; drive i is logical unit lun of unit u: its name is the answer kept for that one, or nothing
+fn umd_name_set i:i64 u:i64 lun:i64
+  t = static UMI
+  nm = static UMN
+  key = shl u 8
+  key = or key lun
+  key = add key 1
+  b = shl i 2
+  for k 0 3
+    j = add b k
+    st64 nm j 0
+  end
+  for s 0 8
+    j = shl s 2
+    x = ld64 t j
+    if eq x key
+      for k 0 3
+        a = add j 1
+        a = add a k
+        v = ld64 t a
+        a = add b k
+        st64 nm a v
+      end
+    end
+  end
+endfn
+
+; word k (0 to 2) of the name of drive i
+fn umd_name i:i64 k:i64 -> i64
+  nm = static UMN
+  if uge i UD_MAX
+    ret 0
+  end
+  if uge k 3
+    ret 0
+  end
+  j = shl i 2
+  j = add j k
+  r = ld64 nm j
+  ret r
+endfn
+
 fn umd_get i:i64 k:i64 -> i64
   s = static UMD
   j = mul i UD_W
@@ -491,6 +574,9 @@ fn ums_lun_up u:i64 lun:i64 tries:i64 -> i64 !hw
   end
   sum = call ums_sum dp
   i = call umd_add u lun sec sum
+  if ge i 0
+    call umd_name_set i u lun
+  end
   if lt i 0
     ret 2
   end
@@ -548,6 +634,7 @@ fn usbms_init u:i64 !hw
     if eq r 0
       ty = call m8 dp
       ty = and ty 31
+      call ums_inq_keep u lun dp
     else
       if eq r 5
         sn = call ms_sense u lun
