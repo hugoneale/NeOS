@@ -39,6 +39,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
+| `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
 
@@ -78,6 +79,51 @@ keys while nothing is typed), Settings > Apps twenty to a page. What limits the 
 programs share the 5 MiB below the image's statics (with the next P-Type 6 MiB, the size of a slot on an installed drive).
 `tools/build-os.sh` prints the room left (`tools/addprogs.py`): 560 KB with the programs of today, 1.8 MB with the next P-Type. A hundred generated apps of a few lines each took 95 KB of it together,
 because what programs share packs away; an app's own code costs about a third of its size.
+
+## Pictures in an app
+
+An app that shows pixels of its own (a canvas, a photo, a page's pictures) keeps them in the desktop's sheet of pictures. It lists
+`uses apps/files.p apps/pic.p apps/viewer.p` and the right `px`:
+
+```
+sl = pix_new(win, w, h)             a white picture of w x h for this window: its slot, 0 when the sheet is full
+im = static VIMG                    pixel x y of it is im.u32[pix_at(sl) + y * PIX_W + x], 0xRRGGBB
+pix_touch(sl, y0, y1)               rows y0 up to y1 have changed
+pix_part(sl, x0 << 32 | y0, x1 << 32 | y1)    the same for a box: far quicker for small changes
+pix_draw(sl, x, y, w << 16 | h, sx << 32 | sy, zoom)    paint it into a box, from its pixel sx sy on, at zoom percent (nearest pixel)
+pix_free(sl)                        not needed when the window closes
+rc = pic_open(ino)                  work out a picture file: PNG, JPEG, 24-bit BMP, NeOS raw; 0 when fine, size in pic_get(PC_OW), pic_get(PC_OH)
+sl = pix_keep(win)                  ... and make it a slot of its own; or pix_take(sl) to put it into a slot the app has
+n = pnw_png(pix_at(sl), w, h)       the picture as a PNG file: n bytes in PNWO (uses apps/pngz.p apps/picw.p)
+n = pnz_file(f, im, at, PIX_W | w << 32 | h << 48)    the picture at im.u32[at ..] written into file f a piece at a time (apps/pngz.p, 240 KB of memory)
+```
+
+The sheet's 8 MB are not part of the image's own memory: the desktop takes them at the first picture, or at start-up when there is a
+graphics card (`shell/picmem.p`, `tools/picmem.py`). When they cannot be had `pix_new` answers 0.
+
+A picture file is averaged down to 640 x 480. A program that reads picture files needs `room VD <bytes>` for the file and
+`room AMEM <bytes>` for JPEG (2 bytes for each pixel of the file); `room VIMG <bytes>` keeps less than the whole sheet in the program
+(8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
+in the simulator, `tests/test_os_pictures.py` in the booted system.
+
+**Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
+("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
+screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
+seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
+With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
+
+**A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
+(a program needs the right to read files, and the file must lie in what it was given). The desktop (`shell/wallpic.p`) shows the
+part of the picture with the screen's shape, from its middle, at the screen's size: larger pictures are averaged down, in several
+passes over the file so that the full 1920 x 1080 is kept, smaller ones are enlarged smoothly. It is worked out once into the
+memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
+the theme. Setting 41 keeps what the file's path adds up to, because files get new numbers at every start.
+A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
+`tests/test_shot.py` drives both in the simulator.
+
+**The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
+The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.
+Elsewhere `hit >> 12` is 0, as before.
 
 ## Writing one of the desktop's own apps
 
@@ -163,8 +209,10 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Missing: tabs for several documents, syntax colours, End and Page keys (the keyboard does not pass them on yet) |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Four modes (Ctrl+1 to Ctrl+4). Standard: fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history. Scientific: sin, cos, tan and their inverses in degrees or radians, ln, log, e^x, 10^x, powers, roots, factorial, remainder, brackets four deep. Programmer: whole 64-bit numbers in hex, decimal, octal and binary; and, or, xor, not, shifts. Converter: 70 units of length, mass, temperature, area, volume, speed, time, data, energy and pressure | Missing: graphs, currency (it needs rates from the network), more than 4 decimals outside the converter. No floating point is used: the series run in whole numbers scaled by 10^9 |
-| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder | Missing: rotate, slideshow, full resolution when zoomed |
+| **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
+| **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
+| **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint; Wallpaper makes the picture the desktop's background, and pressed again gives the theme's back | Missing: by date, search, favourites, editing in place, pictures from other folders |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
 | **Notes** | Notes of up to 32,000 characters kept as text files in Documents/Notes; lists to tick (`[ ] ` and `[x] ` lines, Ctrl+L, a click on the box); folders (the folders inside Notes: step through, name a new one, move a note) | Missing: pictures, tables, search across notes |
 | **Calendar** | A month at a time, events on a day, events that come round every day, week, month or year (`2026-12-23+w what`), what is coming up in the next eight weeks, Remind me (the event goes into Reminders too) | Missing: invitations, online calendars, a week and a day view. The reminder sounds whether Reminders is open or not |

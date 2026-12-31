@@ -50,6 +50,8 @@ const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
 const UL_RUN 36
+const UL_PIX 28
+const UL_DRAG 29
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -351,6 +353,15 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     ; where a run of letters starts: its pen and its line, which may lie outside the box it is cut to
     rox = ex + ((c >> 24) & 65535) - 32768
     roy = ey + ((c >> 40) & 65535) - 32768
+    if what == UL_DRAG
+      box = 1
+    end
+    if what == UL_PIX
+      box = 1
+    end
+    ; the corner of a box before it is cut
+    bx0 = ex
+    by0 = ey
     ; where the whole picture would lie, before the entry is cut to the window
     pox = ex - ((c >> 48) & 65535)
     poy = ey - ((c >> 32) & 65535)
@@ -448,6 +459,32 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         ew = imin(ew, rig - ex)
         eh = imin(eh, bot - ey)
         ux_slider((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
+      ; a piece of one of its own pictures: ax is slot | zoom << 8, c the slot's pixel at the corner of the box before the cut
+      if what == UL_PIX
+        ps = ax & 255
+        if ps != 0
+          if ps < PIX_N
+            if pix_g(ps, 0) == win + 1
+              ew = imin(ew, rig - ex)
+              eh = imin(eh, bot - ey)
+              if ew > 0
+                if eh > 0
+                  pix_paint(ax & 0x3ffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
+                end
+              end
+            end
+          end
+        end
+      end
+      if what == UL_DRAG
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        if ew > 0
+          if eh > 0
+            ux_drag_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+          end
+        end
       end
       if what == UL_KEY
         ew = imin(ew, rig - ex)

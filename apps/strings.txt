@@ -1352,6 +1352,20 @@ DUE_A|Alarm. Press to open the Clock
 DUE_TM|Timer. Press to open the Clock
 DUE_MORE|, and more waiting: 
 DUE_TDONE|The timer has run out
+VIEW_TURNL|Turn left
+VIEW_TURNR|Turn right
+VIEW_CROP|Crop
+VIEW_PLAY|Slideshow
+VIEW_STOP|Stop
+VIEW_SAVE|Save a copy
+VIEW_SAVED|Saved as a PNG copy beside the picture
+VIEW_NOSAVE|The drive is full: not saved
+VIEW_HOWCROP|Pull a box on the picture, then press Crop
+VIEW_EDITED| edited
+SHOT_DIR|Screenshots
+SHOT_NAME|Screenshot
+NT_SHOT|Screenshot saved in Pictures
+NT_NOSHOT|The screenshot could not be saved
 # circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
 TM_CIRCUITS|Circuits
 CI_ASK|Ask

@@ -59,7 +59,9 @@ const S_AUTO 19     ; System mode: light by day, dark by night
 const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
 const S_MUTE 27     ; no sound at all
 const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
-const S_KEPT 29     ; cells 0..28 are kept on the drive
+const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for the theme's own (shell/wallpic.p)
+const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 42 and 43 are free for pictures
+const S_KEPT 44     ; cells 0..43 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -1121,6 +1123,13 @@ fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
   ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
+endfn
+
+; a place the held pointer is followed in, across and down (a canvas). The app's click handler is told id with the phase above it:
+; hit & 4095 is id, hit >> 12 is 1 when the button went down, 2 for each move while it is held, 3 when it came up
+fn drag_area id:i64 x:i64 y:i64 w:i64 h:i64
+  hit(id, x, y, w, h)
+  ux_drag_area((cw() << 12) | id, x, y, w, h)
 endfn
 
 fn slider_val x0:i64 w:i64 x:i64 -> i64
