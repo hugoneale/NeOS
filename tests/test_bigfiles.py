@@ -2,8 +2,8 @@
 """More in the home folder than the memory it is held in (32 MiB): music, films and photos stay on the drive (shell/bigfile.p).
 An app made for this test writes a file of 6 MiB into /home/neo/Music, a piece at a time, and reads it back. The drive, read with
 the independent reference, has every byte. After a restart the file is listed with its size without being read into memory and
-reads back the same; six copies made in the Terminal bring the folder to 42 MiB; then it is moved, its folder renamed and a copy
-removed: the drive follows each step.
+reads back the same; six copies made in the Terminal bring the folder to 42 MiB; then it is moved, its folder renamed, a copy
+removed, and in the Files window one copied and one sent to the Recycle bin: the drive follows each step.
 (A program's reads and writes go to the desktop 4 KiB a request, which in QEMU without KVM is about 30 KiB a second: hence 6 MiB
 from the app, and the rest by copying, which the desktop does on the drive.)
 Run: python3 tests/test_bigfiles.py [MiB]"""
@@ -204,6 +204,8 @@ def settled(q, quiet=25, limit=900):
     open('build/big-now.log', 'w').write(q.dbg()); print('     .. waited %d s, %d saves so far' % (time.time() - t, n), flush=True)
     return last - t
 def line(q, text, settle=0.7): q.typ(text); q.press('ret', settle=settle)
+def find(q, name):
+    q.press('ctrl', 'f', settle=1); q.typ(name); q.press('ret', settle=1)
 def app(q):
     """the test's app, from the Terminal; then the keys go to it"""
     n = q.count('u1'); line(q, 'open bigtest'); t0 = time.time()
@@ -263,9 +265,15 @@ try:
         q.wait_for('A', 1, 90); time.sleep(1); q.typ(PW); q.press('ret'); q.wait_for('L', 1, 240); q.wait_for('p1', 1, 120); time.sleep(12)
         q.sign_in(ACC); q.terminal()
         line(q, 'mv Films Cinema'); line(q, 'rm Music/copy0.bin'); settled(q, limit=120)
+        # the Files window: its copies and moves are jobs of apps/fileop.p, not the Terminal's commands
+        line(q, 'open files', settle=3)
+        find(q, 'copy1.bin'); q.press('ctrl', 'c', settle=1); q.press('esc', settle=1); q.press('ctrl', 'v', settle=1); settled(q, limit=300)
+        find(q, 'copy2.bin'); q.press('delete', settle=1); settled(q, limit=120); q.shot('build/big-files.ppm')
     finally: open('build/big-boot3.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); three = d.tree(); free3 = d.free()
     check(three.get('/home/neo/Cinema/film.bin') == digest and not any(p.startswith('/home/neo/Films/') for p in three), 'its folder renamed, it is under the new name')
+    check(three.get('/home/neo/copy1.bin') == digest == three.get('/home/neo/Music/copy1.bin'), 'copied in the Files window, both have every byte')
+    check('/home/neo/Music/copy2.bin' not in three and any(p.startswith('/home/') and h == digest and 'copy2' in p for p, h in three.items()), 'deleted in the Files window, it is whole in the Recycle bin (%s)' % [p for p in three if 'copy2' in p])
     check('/home/neo/Music/copy0.bin' not in three and '/home/neo/Music/copy1.bin' in three and (free3 - free2 >= TOTAL // 4096 or any(p.startswith('/.snap/') and h == digest for p, h in three.items())), 'a copy removed is gone; its room is free again (%d blocks more) or the snapshot holds it until the room is needed' % (free3 - free2))
 finally:
     # leave the system as tools/build-os.sh makes it, for the tests that follow

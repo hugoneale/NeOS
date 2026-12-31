@@ -443,7 +443,9 @@ endfn
 ; name of app a into dst (from the shell's string table)
 fn app_name a:i64 dst:buf -> i64
   if app_has(a) == 0
-    ret 0
+    if a != A_MOVE
+      ret 0
+    end
   end
   b = static TXT
   n = text(app_tk(a))
