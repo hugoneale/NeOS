@@ -8,6 +8,8 @@ One line, three speeds, all on this computer. `shell/find.p` keeps the list and 
 | By what it is for | "make the letters bigger" finds Text and size | A table made ahead of time from word vectors (`apps/smart.tab`). No model runs |
 | Something to do | "i want a timer for 5 minutes" | Fixed rules in `shell/smart.p`: which words stand in the line, and what times, days and numbers it names |
 
+The whole name of a file with its ending ("setup.exe") puts that file first, before every app the words only touch.
+
 It reads the line again at every key, which takes about 0.13 ms in the Linux build. **Nothing happens until Enter or a click.**
 
 ## What it does

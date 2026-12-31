@@ -3,8 +3,8 @@
 Rest the pointer on anything for two seconds and NeOS says what it does. That holds for the bars, the desktop, every window, every
 app, sign-in, setup and the installer. Nothing has to be switched on.
 
-- It comes after two seconds at rest and goes when the pointer leaves, a button or a key is pressed, or the wheel turns. After a press it
-  stays away until the pointer has been somewhere else. On a large area (a page, a canvas) it also goes after six seconds.
+- It comes after two seconds at rest and goes when the pointer leaves, a button or a key is pressed, or the wheel turns. After a press or a key
+  it stays away until the pointer has moved, also when something else has come up under it. On a large area (a page, a canvas) it also goes after six seconds.
 - The keyboard counts too: a control reached with Tab says what it does after the same two seconds.
 - A dimmed control says what it does and then why it cannot be used.
 - The bare desktop and the empty ground of a window say nothing.

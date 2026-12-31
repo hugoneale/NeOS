@@ -210,7 +210,7 @@ A program that is stopped keeps what it had written.
 program's own comparison inside the box. A number with a point is written from its exact decimal value and rounded once. `tests/win/text.c` checks
 each against what `msvcrt.dll` gives, and compares some 2,700 numbers and formats with the compiler's own `printf`, which is part of that program.
 
-Not there: `%a`, the calendar, and the functions of `math.h`. `%n` is not carried out, on purpose.
+Not there: `%a` and the calendar (the functions of `math.h` came with the ninth piece). `%n` is not carried out, on purpose.
 
 ## W.5, seventh piece: threads, locks, time
 
