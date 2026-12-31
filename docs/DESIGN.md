@@ -110,7 +110,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | The full process list | Task Manager, also from that panel | |
 | Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
 | Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
-| Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+| Volume | the speaker in the top bar, Quick settings, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
 
 ## 3. Panels
 

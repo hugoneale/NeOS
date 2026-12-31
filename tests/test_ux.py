@@ -48,6 +48,7 @@ def press(steps, *path):
 CTL, RES, HIVE, VEGA = 223, 222, 200, 106      # VEGA opens from its place in the bottom bar
 case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
+case('Quick settings: the middle of the volume slider is half loud', press(['Y 21 1', 'T', 'R'], CTL, (2, 21)) + ['E 13 3 50'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])

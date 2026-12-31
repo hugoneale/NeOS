@@ -137,7 +137,7 @@ try:
     check(abs(h[150:310, 1460:1890] - e[150:310, 1460:1890]).mean() < 1, 'and its switches stand as before')
 
     # ---- a way out: the Network line opens Settings, a program too, at its Network page
-    click(q, 1676, 396, 8)
+    click(q, 1676, 440, 8)
     # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line.
     # Settings is a program too, and its window says "Opening..." until it has drawn
     def strips(a): return [float(a[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]

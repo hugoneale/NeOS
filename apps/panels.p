@@ -1406,7 +1406,7 @@ fn res_click win:i64 id:i64
   end
 endfn
 
-; ---------------------------------------------------------------- Jepa and kernel
+; ---------------------------------------------------------------- Jepa Kernel
 fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
@@ -1755,6 +1755,13 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   as_set(win, 101, bw - 90)
   slider(20, bx + 40, yy, bw - 90, ss_get(S_BRIGHT))
   dnum(F_SMALL, bx + bw - 34, yy + 2, ss_get(S_BRIGHT), mut)
+  yy += 44
+  ic(11, bx, yy + 2, 22, ink)
+  slider(21, bx + 40, yy, bw - 90, ss_get(S_VOL))
+  dnum(F_SMALL, bx + bw - 34, yy + 2, ss_get(S_VOL), mut)
+  if sys_get(SYS_SND) == 0
+    ux_off(bx, yy - 6, bw, 36, T_W_AUDIO)
+  end
   yy += 48
   ; the ways out to the rest: one line each
   for i 0 4
@@ -1809,6 +1816,9 @@ fn ctl_click win:i64 id:i64 x:i64
   if id == 20
     v = slider_val(as_get(win, 100), as_get(win, 101), x)
     ss_put(S_BRIGHT, imax(v, 20))
+  end
+  if id == 21
+    ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end
   if id == 30
     settings_open(2)
