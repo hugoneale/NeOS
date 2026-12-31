@@ -91,4 +91,13 @@ def doc():
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)` | %s |' % (k, n, ', '.join(sent(a)), names[r]) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 
-if __name__ == '__main__': print('\n'.join({'prog': prog, 'shell': shell, 'doc': doc}[sys.argv[1]]()))
+def facts():
+    """two branches that each add a system fact (SYS_... in shell/pstbump.p) merge without a conflict and may have taken the same number"""
+    import re, os
+    seen = {}
+    for n, v in re.findall(r'^const (SYS_[A-Z0-9_]+) (\d+)[ \t]*$', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shell', 'pstbump.p')).read(), re.M):
+        if v in seen: sys.exit('shell/pstbump.p: %s and %s both have the number %s; give one of them a free one' % (seen[v], n, v))
+        if int(v) > 63: sys.exit('shell/pstbump.p: %s is %s, and there are 64 places' % (n, v))
+        seen[v] = n
+
+if __name__ == '__main__': facts(); print('\n'.join({'prog': prog, 'shell': shell, 'doc': doc}[sys.argv[1]]()))
