@@ -1542,6 +1542,10 @@ fn ud_web_size pid:i64 -> i64
     ret 0
   end
   if q.u64[0] < 10
+    ; still on its way: how much has come so far
+    if q.u64[0] == 2
+      ret https_info(3)
+    end
     ret 0
   end
   ret q.u64[4]

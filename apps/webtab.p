@@ -127,13 +127,12 @@ fn tb_tell
   if tb(TB_CUR) < 0
     ret
   end
+  bi_tab(tb(TB_CUR))
   t = static TBN
   n = 0
   st = bg(B_STATE)
   if bg(B_OWN) != 0
-    if st == BS_START
-      st = BS_PAGE
-    end
+    st = BS_START
   end
   u = static BRU
   un = bg(B_ULEN)
@@ -161,10 +160,20 @@ fn tb_tell
   end
   if n == 0
     b = static ATB
-    n = atext(AT_BR_NEW + bg(B_PRIV))
+    k = AT_BR_NEW + bg(B_PRIV)
+    if bg(B_OWN) != 0
+      k = AT_BR_SETT
+    end
+    n = atext(k)
     for i 0 n
       t[i] = b[i]
     end
+  end
+  bt = static BBT
+  bo = tb(TB_CUR) * 72
+  bt.u64[bo >> 3] = n
+  for i 0 n
+    bt[bo + 8 + i] = t[i]
   end
   t[n] = 0
   n += 1

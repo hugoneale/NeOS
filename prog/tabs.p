@@ -30,3 +30,14 @@ endfn
 fn tk_took win:i64 t:i64
   d_ts_took(t)
 endfn
+
+; where the tabs stand: m 0 on top, 1 at the side, 2 at the side and folded, -1 only asks
+fn tk_vert win:i64 m:i64 -> i64
+  ret 0
+endfn
+
+fn tk_window win:i64
+endfn
+
+fn tk_site win:i64 s:i64 b:buf
+endfn
