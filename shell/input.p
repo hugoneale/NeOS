@@ -1114,9 +1114,9 @@ endfn
 
 ; a press shows at once (the control sinks, the liquid ripples); nothing acts until the button comes up on it
 fn shell_down x:i64 y:i64
-  call tip_away
   call gset G_MX x
   call gset G_MY y
+  call tip_away
   wx = call wall_x x
   wy = call wall_y y
   call lq_drop wx wy 900

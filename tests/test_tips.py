@@ -71,6 +71,7 @@ if __name__ == '__main__':
     say(not up(here(20) + [f'M {x + 6} {y}'] + ['T', 'R'] * 20), 'a pointer that moves is not at rest')
     say(not up(here(33) + ['M 960 500'] + ['T', 'R'] * 8), 'gone when the pointer goes elsewhere')
     say(not up(here(33) + [f'D {x} {y}', 'T', 'R', f'U {x} {y}'] + ['T', 'R'] * 45), 'gone after a press, and not back until the pointer has been away')
+    say(not up(['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T', 'R'] * 45), 'nor when it was pressed as soon as the pointer came')
     say(not up(['P 10 1'] + here(20)), 'Reduce motion does not make it come sooner')
     say(not up(['R', 'M 960 300'] + ['T', 'R'] * 45), 'nothing on the bare desktop')
     print('tips: all passed' if not fails else 'tips: %d failed' % fails)

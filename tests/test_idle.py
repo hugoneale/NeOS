@@ -63,8 +63,10 @@ def width(f):
     return int(on[-1] - on[0])
 w = [width(f) for f in got['dock', 0]]; v = [width(f) for f in got['dock', 1]]
 check(w[-1] - w[0] in range(66, 75), 'the dock is %d px wider with one more app' % (w[-1] - w[0]))
-check(sum(1 for x in w[1:] if w[0] + 2 < x < w[-1] - 2) >= 2, 'it grows to that: %s' % w[:9])
-check(sum(1 for x in v[1:] if v[0] + 2 < x < v[-1] - 2) == 0, 'under Reduce motion it is that wide at once')
+# Start was open, and with it the dock is as wide as its sheet: from there it draws in to its new width
+m = w.index(max(w))
+check(sum(1 for x in w[m:] if w[-1] + 2 < x < w[m] - 2) >= 2 and all(b <= a + 2 for a, b in zip(w[m:], w[m + 1:])), 'it draws in to that: %s' % w[:9])
+check(sum(1 for x in v[1:] if abs(x - v[-1]) > 2) <= 1, 'under Reduce motion it is that wide at once: %s' % v[:4])
 
 def top(f): return int(np.argmax(np.abs(f.sum(2)[:, 0] - 750) < 1))
 h = [top(f) for f in got['hop', 0]]; k = [top(f) for f in got['hop', 1]]

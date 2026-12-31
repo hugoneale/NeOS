@@ -48,7 +48,7 @@ def menu(x, y, back):                                      # the desktop's own m
     return [f'X {x} {y}'] + W + key(202) * back + key(13) + W
 def edit():
     """the way into changing the desktop's tiles: the entry whose press opens the tray"""
-    for back in range(1, 5):
+    for back in range(1, 9):
         s = CLOSED + menu(300, 760, back)
         if sim(s + ['E 37 999 17']).returncode == 0 and DONE in hits(s): return s
     raise SystemExit('FAIL the desktop has no "Change the tiles"')

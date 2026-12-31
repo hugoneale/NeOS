@@ -920,13 +920,51 @@ fn ds_order j:i64 -> i64
   end
   ; two words and more that stand in a file just as they are typed say more than what they mean
   o = 0x326140
+  n = static DSN
   if iq(0) > 1
-    n = static DSN
     if n.u64[3] != 0
       o = 0x632140
     end
   end
+  ; the whole name of a file, with its ending: that file, before everything the words only touch
+  if n.u64[7] != 0
+    o = 0x361402
+  end
   ret (o >> (j * 4)) & 15
+endfn
+; the first of the files found whose whole name was typed, ending and all, is moved to the front of them; 1 when there is one
+fn ds_exact -> i64
+  ql = gget(G_QLEN)
+  n = static DSN
+  c = static DSC
+  nb = static DRN
+  dot = 0
+  q = static QB
+  for i 1 ql
+    if q[i] == 46
+      dot = 1
+    end
+  end
+  if dot == 0
+    ret 0
+  end
+  mx = n.u64[2]
+  for i 0 mx
+    v = c.u64[16 + i]
+    m = vfs_name(v >> 8, nb)
+    if m == ql
+      t = slice nb 0 m
+      if dr_has(t) != 0
+        while i > 0
+          c.u64[16 + i] = c.u64[15 + i]
+          i -= 1
+        end
+        c.u64[16] = v
+        ret 1
+      end
+    end
+  end
+  ret 0
 endfn
 ; what is typed has changed: look everything up again
 fn ds_build
@@ -982,6 +1020,7 @@ fn ds_build
     ds_more(2, DS_NAME | (f.u64[i] << 8))
   end
   cn = static DRFN
+  n.u64[7] = ds_exact()
   n.u64[2] = cn.u64[0]
   ds_inside()
   ; by meaning: what the names did not find already

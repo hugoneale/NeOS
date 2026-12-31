@@ -53,7 +53,7 @@ def presses(state, places):
             res.append(any(len(u) != len(v) or int(np.abs(u.astype(np.int16) - v).max()) > 2 for u, v in zip(a, b)))
     return res
 
-def app(name): return Sc().app(name).t(10).c
+def app(name): return Sc().app(name).t(10).c + ['T', 'R'] * 10      # the dock has drawn in to its width
 def then(before, x, y): return before + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 10      # a panel has slid all the way in
 
 def at(state, ident, win=0):

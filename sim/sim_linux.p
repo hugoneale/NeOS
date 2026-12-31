@@ -1021,8 +1021,8 @@ fn main -> i64 !os
         ; E 26 cell value: a cell of the file job (FO_ in apps/fileop.p)
         v = call fo_get bb
       end
-      if eq a 36
-        ; E 36 cell value: the panel of "Change this" (CHGS in shell/change.p)
+      if eq a 38
+        ; E 38 cell value: the panel of "Change this" (CHGS in shell/change.p)
         v = call chg bb
       end
       if eq a 35

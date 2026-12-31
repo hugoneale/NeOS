@@ -109,6 +109,8 @@ UX_X-UX_X+119|Close|Closes this window. For a desktop: its windows move to the o
 UX_OK|Signs you in with the password you typed.
 WS_RESTART|Restarts this PC.
 WS_OFF|Turns this PC off.
+WS_PWR|Sleep, restart, or turn this PC off.
+WS_EYE|Shows or hides the password you typed.
 == setup
 UX_OK|Goes on to the next step.
 WS_BACK|Goes back one step. What you typed stays.

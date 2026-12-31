@@ -30,7 +30,8 @@ LINE = mid(NOTE)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen
 s = Clear().app('calc').t(10).move(1500, 900).shot().key(209, 0, 4)
-s.click(*BELL).t(4).move(1500, 900).shot().click(*LINE).t(40).check(8, 0, 3).check(11, cell(1, 3), 640).check(11, cell(2, 3), 360).move(1500, 900).shot()
+s.click(*BELL).t(4).move(1500, 900); s.c += ['T', 'R'] * 12      # the panel has come in
+s.shot().click(*LINE).t(40).check(8, 0, 3).check(11, cell(1, 3), 640).check(11, cell(2, 3), 360).move(1500, 900).shot()
 # the second one, with Super+Shift+S, gets a name of its own: the Viewer's Next finds it
 s.key(115, 9, 4).key(201, 0, 30).check(11, cell(1, 3), 640).check(11, cell(4, 3), 0).move(1500, 900).shot()
 rc, f = frames(s, 'a')

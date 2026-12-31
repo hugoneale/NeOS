@@ -24,7 +24,8 @@ const TA_TITLE 3999
 const TA_EDGE 3998
 ; 0 what the pointer is on (key + 1), 1 since when it stands still, 2 3 where, 4 waiting 0, showing 1, put away 2, 5 letters in TIPB,
 ; 6 since when it shows, 7 to 10 the thing's place, 11 letters of what its app says (this picture), 12 the keyboard leads, 13 it is large,
-; 14 the words have been looked up, 15 lines, 16 the widest, 17 the name's letters (0: no name), 18 what was looked up
+; 14 the words have been looked up, 15 lines, 16 the widest, 17 the name's letters (0: no name), 18 what was looked up,
+; 19 where something was pressed, until the pointer moves
 static TIPS 160
 static TIPB 512
 ; what an app says itself about the thing under the pointer
@@ -518,8 +519,10 @@ endfn
 
 ; ---------------------------------------------------------------- when
 ; put it away until the pointer has been somewhere else
+; where it was pressed is kept (19): what comes under a pointer that has not moved since stays quiet too, like the desktop after signing in
 fn tip_away
   tp_set(4, 2)
+  tp_set(19, 1 << 40 | (gget(G_MX) & 0xffff) << 16 | (gget(G_MY) & 0xffff))
 endfn
 ; the pointer moved: where the keyboard was no longer counts
 fn tip_moved x:i64 y:i64
@@ -532,7 +535,7 @@ fn tip_moved x:i64 y:i64
 endfn
 fn tip_keyed
   tp_set(12, 1)
-  tp_set(4, 2)
+  tip_away()
 endfn
 ; 1 while it shows: the short names at once under the pointer (ux.p, desk.p) leave the place to it
 fn tip_on -> i64
@@ -576,10 +579,11 @@ fn tip_draw
   y = gget(G_MY)
   ; while a button is down nothing is at rest, and what is pressed stays quiet afterwards (tip_away)
   if gget(G_DRAG) + gget(G_BTN) != 0
-    tp_set(4, 2)
+    tip_away()
     ret
   end
   k = 0
+  kb = 0
   f = gget(G_KF)
   if tp(12) != 0
     r = 0
@@ -589,6 +593,7 @@ fn tip_draw
     if r != 0
       tip_place(ux_field(r, 1), ux_field(r, 2), ux_field(r, 3), ux_field(r, 4))
       k = f + 1
+      kb = 1
       x = tp(7)
       y = tp(8)
     end
@@ -596,10 +601,21 @@ fn tip_draw
   if k == 0
     k = tip_at(x, y)
   end
+  p = tp(19)
+  if p != 0
+    if iabs(gget(G_MX) - (p >> 16 & 0xffff)) + iabs(gget(G_MY) - (p & 0xffff)) > 3
+      p = 0
+      tp_set(19, 0)
+    end
+  end
   if k != tp(0)
     ; another thing: it all begins again
     tp_set(0, k)
-    tp_set(4, 0)
+    tp_set(4, imin(p, 2))
+    if kb != 0
+      ; the keyboard went there: that is somewhere else
+      tp_set(4, 0)
+    end
     tp_set(5, 0)
     tp_set(1, now)
     tp_set(2, x)

@@ -9,7 +9,7 @@ from PIL import Image
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, 'tools')
 import shot
-from shotlib import Sc
+from shotlib import Sc, mid, where
 if subprocess.run(['sh', 'tools/build_sim.sh'], capture_output=True).returncode:
     sys.exit('the simulator did not build')
 DATA = open('build/assets.bin', 'rb').read()
@@ -32,7 +32,7 @@ def right(x, y): return [f'M {x} {y}', 'T', 'R', f'X {x} {y}', 'T', 'R', 'T', 'R
 def left(x, y): return [f'M {x} {y}', 'T', 'R', f'D {x} {y}', 'T', 'R', f'U {x} {y}', 'T', 'R', 'T', 'R']
 def key(c, m=0): return [f'K {c} {m}', 'T']
 def typ(t): return sum((key(ord(c)) for c in t), [])
-def E(cell, v): return [f'E 36 {cell} {v}']
+def E(cell, v): return [f'E 38 {cell} {v}']
 SHOWN, PART, ALL, LEN, HAS, SAYS, TRIAL = 0, 1, 2, 3, 4, 5, 7
 def opened(part): return FILES + right(*PARTS[part]) + key(202) + key(13) + ['T', 'R']      # the last entry of the menu
 def say(t): return typ(t) + key(13) + ['T', 'R']
@@ -65,7 +65,12 @@ def job(name, lines, then=None, pic=False): jobs.append((name, lines, then, pic)
 # ---------------------------------------------------------------- where it is
 for p, n in ((WALL, 'the wallpaper'), (TOP, 'the top bar'), (DOCK, 'the dock'), (WIN, 'a window')):
     job(f'right-click {n}: the panel is about {n}', opened(p) + E(SHOWN, 1) + E(PART, p) + E(HAS, 1) + says(None))
-job('an app in Start: windows and menus', FILES + ['K 0 1', 'T'] + left(660, 1040) + ['T', 'R'] * 6 + right(800, 500) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1) + E(PART, WIN))
+# an app in Start: the Start button (UX_START), All apps (UX_DVIEW + 1), and the first app there (UX_PIN + its number)
+APP = FILES
+for lo, hi in ((1, 1), (383, 383), (2049, 2300)):
+    at = where(APP, lo, hi) or sys.exit('FAIL Start has no control %d' % lo)
+    if lo < 2048: APP = APP + left(*mid(at)) + ['T', 'R'] * 12
+job('an app in Start: windows and menus', APP + right(*mid(at)) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1) + E(PART, WIN))
 job('the menu key', FILES + key(216) + ['T', 'R'] + key(202) + key(13) + E(SHOWN, 1) + E(PART, WIN))
 job('File, Edit and View of the top bar are not about a place', FILES + left(171, 34) + key(202) + key(13) + E(SHOWN, 0))
 # ---------------------------------------------------------------- the ready wishes: each is known, and changes only its part
