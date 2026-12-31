@@ -48,7 +48,7 @@ def case(name, state, count, pick=None, after=()):
         if rc: why = 'exit %d: %s' % (rc, ' '.join(repr((HEAD + state + steps + list(after))[int(l[1:]) - 1]) for l in out if l[:1] == 'F' and l[1:].strip().isdigit()))
     return name, why
 
-F, ROW, BLANK = app('files'), (500, 410), (700, 600)         # Files is window 2; its third row, and the empty part of its list
+F, ROW, BLANK = app('files'), (500, 352), (700, 600)         # Files is window 2; its third row, and the empty part of its list
 COPIED = F + right(*ROW) + key(27) + key(99, 4)
 DESK = right(1500, 700)
 CASES = [
@@ -92,8 +92,10 @@ CASES = [
     ('File, with Files in front: New folder', F + left(171), 11, 0, cell(2, 4, 1)),
     ('File, with Files in front: Close window', F + left(171), 11, 10, E(6, 2, 0)),
     ('Edit, with Files in front: Paste is dimmed', F + left(219), 5, 3, ()),
-    ('View, with Files in front: Sort by size', F + left(276), 6, 1, cell(2, 13, 2)),
-    ('View, with Files in front: Dark look', F + left(276), 6, 2, E(13, 0, 1)),
+    ('View, with Files in front: Sort by size', F + left(276), 8, 3, cell(2, 13, 2)),
+    ('View, with Files in front: Dark look', F + left(276), 8, 4, E(13, 0, 1)),
+    ('View, with Files in front: tiles', F + left(276), 8, 0, cell(2, 27, 1)),
+    ('New in Files answers a press with a menu', F + left(1267, 178), 3, 0, cell(2, 4, 1)),
     ('Edit, with the Editor in front: Select all', typed('edit', 'hello') + left(207), 6, 4, cell(2, 13, 1) + cell(2, 1, 5)),
     ('Edit, with an app that has nothing to edit', left(296), 3, 0, E(21, 25, 3)),
     ('the pointer over the next title opens that menu', F + left(171), 11, None, E(21, 25, 2) + ['M 219 34', 'T', 'R', 'T', 'R'] + shows(1) + E(21, 25, 3)),

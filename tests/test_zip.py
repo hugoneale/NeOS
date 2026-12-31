@@ -92,7 +92,7 @@ W = 2 * 128            # Files is window 2, Zip window 3
 Z = 3 * 128
 ORDER = ['welcome.txt', 'todo.txt', 'lava.txt']
 # Documents, all of it: Ctrl+A and the Zip button. The .zip is inode 22
-s = Sc().app('files').t(20).click(255, 239, 4).key(97, 4, 2).click(978, 238).t(60).check(6, 3, 1).check(11, Z + 0, 1).check(11, Z + 4, 4).check(27, 22, 1)
+s = Sc().app('files').t(20).click(255, 239, 4).key(97, 4, 2).click(1107, 444 + 88).t(60).check(6, 3, 1).check(11, Z + 0, 1).check(11, Z + 4, 4).check(27, 22, 1)
 s.c += ['X %d' % i for i in range(8, 23)]
 code, err = sim(s); F = files_of(err)
 check(code == 0, 'Files, everything in Documents, Zip: the app packs it and shows what is in it' + ('' if code == 0 else ' ' + err[-80:].decode(errors='replace')))

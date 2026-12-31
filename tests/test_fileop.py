@@ -109,7 +109,7 @@ run('cancelled delete: it stops, what is left is untouched, and the count of wha
 # several files at once. O n: the keys held with the clicks that follow (4 Ctrl, 8 Shift). Cell 24: how many are selected
 def _o(s, n): s.c.append(f'O {n}'); return s
 Sc.o = _o
-ROW = [326, 370, 414, 458, 502]
+ROW = [268, 312, 356, 400, 444]
 DESKTOP, PICTURES, BIN, HOME = 315, 277, 429, 201
 def place(s, y): return s.click(255, y, 4)
 def pictures(): return place(Sc().app('files').t(20), PICTURES)
@@ -125,7 +125,7 @@ place(s, PICTURES).r().check(11, W + 3, 1).key(122, 4, 3).r().check(11, W + 3, 4
 run('Shift with a click selects the rows between; cut and paste moves them, once, and one Undo brings them home', s)
 s = pictures().o(4).click(700, ROW[2]).check(11, W + 24, 2).click(700, ROW[3]).click(700, ROW[2]).check(11, W + 24, 2).o(0).key(127, 0, 4)
 s.r().check(11, W + 3, 2).check(11, W + 24, 0)
-place(s, BIN).r().check(11, W + 3, 2).key(97, 4, 2).click(432, 238, 4).r().check(11, W + 3, 0)      # Restore
+place(s, BIN).r().check(11, W + 3, 2).key(97, 4, 2).click(1193, 444, 4).r().check(11, W + 3, 0)      # Restore
 place(s, PICTURES).r().check(11, W + 3, 4)
 run('Ctrl with a click adds and removes a row; both go to the bin and both are put back', s)
 s = pictures().key(97, 4, 2).key(127, 0, 4)

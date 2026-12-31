@@ -109,7 +109,7 @@ SECOND = {
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
     'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
-    'files': [then(app('files'), 256, 231), then(app('files'), 700, 360)],                                      # another folder open
+    'files': [then(app('files'), 256, 231), then(app('files'), 700, 312)],                                      # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
     'notes': [Sc().app('notes').t(10).typ('First').key(110, 4).typ('Second').t(4).c],
