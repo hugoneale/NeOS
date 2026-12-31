@@ -1536,3 +1536,25 @@ CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
 TERM_CANNOT|it cannot go there (no room, or a file over 2 MB leaving the home folder): 
+BRS_FILE|bridge.bin
+ST_BR|Online AI service
+ST_BR_OFF_D|Off. Nothing an agent writes leaves this computer.
+ST_BR_NOKEY_D|Off until you add your own key for this service.
+ST_BR_ON_D|On. Every message is shown to you first.
+ST_BR0|Off
+ST_BR1|Claude
+ST_BR2|OpenAI
+ST_BR3|Google Gemini
+ST_BR_KEY|Your key
+ST_BR_KEY_NO|None yet. Paste it and press Enter.
+ST_BR_KEY_YES|Kept on the sealed drive.
+ST_BR_REMOVE|Remove
+ST_BR_MODEL|Model
+ST_BR_MODEL_D|Type another and press Enter.
+ST_BR_SAVED|Saved on the sealed drive.
+ST_BR_BAD|Not taken: spaces, or too long.
+CI_BR_ASK|An agent asks to send this message to
+CI_BR_MORE|More
+CI_BR_WORDS|In plain words, from the online service:
+CI_BR_PAGE|There is more of it: Space shows the next page. D denies it.
+CI_BR_KEYS|This is all of it. Ctrl and Enter allows it, D denies it.

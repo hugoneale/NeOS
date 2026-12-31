@@ -2,8 +2,10 @@
 ; checks the certificate chain up to a root NeOS carries), sends one GET and keeps what comes back.
 ; HTPS words: 0 how far it got (0 not tried, 1 no address for the name, 2 no connection, 3 TLS refused, 4 no answer, 5 answered),
 ;   1 the TLS failure code when 3 (4 = the certificate, 5 = the server's signature; kernel/tls.p), 2 the HTTP status (200 ...),
-;   3 bytes received (headers and body), 7 the room for them, 8 what goes with the next request besides its address (https_with), 0
-;   for nothing. It is used once: https_fetch takes it and clears it
+;   3 bytes received (headers and body)   6 how many waits of three seconds without a byte end the answer (0: five)
+;   7 how many bytes of an answer may be kept   8 what goes with the next request besides its address (https_with), 0 for
+;   nothing. It is used once: https_fetch takes it and clears it
+; https_send is the same way out for a request its caller wrote in full (a POST with a body): boot/bridge.p alone uses it.
 static HTPS 128
 static HTPQ 12288
 
@@ -97,27 +99,14 @@ fn ht_dec pos:i64 v:i64 -> i64
   ret pos
 endfn
 
-fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
+; the connection, checked: 1 when TLS is up with a server whose certificate holds for the name
+fn https_open host:i64 hn:i64 port:i64 -> i64 !hw
   h = static HTPS
-  xa = ld64 h 8
-  st64 h 8 0
-  cn = 0
-  on = 0
-  bn = 0
-  if ne xa 0
-    xw = phys xa 32
-    cn = ld64 xw 1
-    on = ld64 xw 2
-    bn = ld64 xw 3
-  end
   st64 h 0 1
   if eq hn 0
     ret 0
   end
   if ugt hn 253
-    ret 0
-  end
-  if ugt pn 3000
     ret 0
   end
   ip = call tl_resolve host hn
@@ -138,6 +127,124 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
     ret 0
   end
   st64 h 0 4
+  ret 1
+endfn
+
+; p bytes at qa go out, and after them bn bytes at ba when there are any (a form's fields); what comes back is kept in dst.
+; The HTTP status, 0 without one
+fn https_talk qa:i64 p:i64 ba:i64 bn:i64 dst:i64 -> i64 !hw
+  h = static HTPS
+  sent = call tls_send qa p
+  if ne bn 0
+    sent = call tls_send ba bn
+  end
+  got = 0
+  mx = ld64 h 7
+  lim = ld64 h 6
+  if eq lim 0
+    lim = 5
+  end
+  idle = 0
+  loop
+    if uge got mx
+      break
+    end
+    d = add dst got
+    left = sub mx got
+    n = call tls_recv d left 300
+    if lt n 0
+      break
+    end
+    if eq n 0
+      idle = add idle 1
+      if uge idle lim
+        break
+      end
+      ; the server has closed its side and nothing is left to read: the answer is whole (or as whole as it will get). Both have to
+      ; be asked: the last look before the wait ended may have brought the answer and the close together
+      s = call tg6 0
+      sst = call tl_state s
+      av = call tl_avail s
+      if eq av 0
+        if eq sst 5
+          break
+        end
+      end
+    else
+      ; what has begun goes on without long waits
+      idle = 0
+      lim = 5
+      got = add got n
+    end
+  end
+  call tls_close
+  st64 h 3 got
+  ; "HTTP/1.x NNN"
+  if ult got 12
+    ret 0
+  end
+  w = phys dst 12
+  v = ld32 w 0
+  if ne v 0x50545448
+    ret 0
+  end
+  c = 0
+  for i 9 12
+    x = ld8 w i
+    x = sub x 48
+    if ugt x 9
+      ret 0
+    end
+    c = mul c 10
+    c = add c x
+  end
+  st64 h 2 c
+  st64 h 0 5
+  ret c
+endfn
+
+; a request written in full by the caller (rn bytes at req) to https://host:port; the answer as https_get leaves it.
+; waits: how many times three seconds may pass without a byte (an answer that is worked out takes its time)
+fn https_send host:i64 hn:i64 port:i64 req:i64 rn:i64 dst:i64 -> i64 !hw
+  h = static HTPS
+  for i 0 6
+    st64 h i 0
+  end
+  ok = call https_open host hn port
+  if eq ok 0
+    ret 0
+  end
+  r = call https_talk req rn 0 0 dst
+  ret r
+endfn
+
+; how long https_send waits for an answer: n times three seconds without a byte (0: as a page, five)
+fn https_waits n:i64
+  h = static HTPS
+  st64 h 6 n
+endfn
+
+fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
+  h = static HTPS
+  xa = ld64 h 8
+  st64 h 8 0
+  cn = 0
+  on = 0
+  bn = 0
+  if ne xa 0
+    xw = phys xa 32
+    cn = ld64 xw 1
+    on = ld64 xw 2
+    bn = ld64 xw 3
+  end
+  if ugt pn 3000
+    st64 h 0 1
+    ret 0
+  end
+  ok = call https_open host hn port
+  if eq ok 0
+    ret 0
+  end
   ; "GET " path " HTTP/1.1\r\nHost: " host "\r\nUser-Agent: NeOS\r\nAccept: */*\r\nConnection: close\r\n\r\n", and before the empty line what https_with gave
   p = 0
   if eq on 0
@@ -185,58 +292,13 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
   p = call ht_word p 0x0a0d 2
   q = static HTPQ
   qa = addr q
-  sent = call tls_send qa p
+  ; a form's fields go out after the lines, and only with a POST
+  ba = 0
   if ne on 0
-    if ne bn 0
-      a = add xa HX_BODY
-      sent = call tls_send a bn
-    end
+    ba = add xa HX_BODY
+  else
+    bn = 0
   end
-  got = 0
-  mx = ld64 h 7
-  idle = 0
-  loop
-    if uge got mx
-      break
-    end
-    d = add dst got
-    left = sub mx got
-    n = call tls_recv d left 300
-    if lt n 0
-      break
-    end
-    if eq n 0
-      idle = add idle 1
-      if ugt idle 4
-        break
-      end
-    else
-      idle = 0
-      got = add got n
-    end
-  end
-  call tls_close
-  st64 h 3 got
-  ; "HTTP/1.x NNN"
-  if ult got 12
-    ret 0
-  end
-  w = phys dst 12
-  v = ld32 w 0
-  if ne v 0x50545448
-    ret 0
-  end
-  c = 0
-  for i 9 12
-    x = ld8 w i
-    x = sub x 48
-    if ugt x 9
-      ret 0
-    end
-    c = mul c 10
-    c = add c x
-  end
-  st64 h 2 c
-  st64 h 0 5
-  ret c
+  r = call https_talk qa p ba bn dst
+  ret r
 endfn

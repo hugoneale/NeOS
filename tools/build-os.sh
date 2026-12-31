@@ -6,6 +6,10 @@ cd "$(dirname "$0")/.."
 PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build
+OUT=build/neos-os.bin
+MAP=build/neos-os.map
+# an image for the bridge's own test (tools/genbridgetest.py) trusts a certificate made for that test: it never takes the real one's name
+if [ -n "$BRIDGE_TEST" ]; then OUT=build/neos-os-bridgetest.bin; MAP=build/neos-os-bridgetest.map; fi
 python3 kernel/gen.py > build/kgen.p
 python3 kernel/gen_usb.py > build/usbgen.p
 python3 kernel/gen_tls.py > build/tlsgen.p
@@ -62,6 +66,9 @@ python3 "$PL/bin/p" op shell/bigread.p -o build/bigread.p
 # the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
 python3 tools/genagents.py build/agenttexts.p
 python3 tools/gencircuits.py build/agentdata.p
+# the bridge to an online AI service goes to the real services only; tests/test_os_bridge.py builds an image of its own that
+# goes to a stand-in on this machine instead (BRIDGE_TEST names its certificate), and no other build has that in it
+python3 tools/genbridgetest.py build/bridgetest.p
 # kernel parts without the boot self-tests; boot/hw.p must come right after kernel/boot.p (its DISK is the first static)
 KP=""
 for f in $(cat kernel/PARTS); do
@@ -92,7 +99,7 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p kernel/late.p"
-PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done
@@ -102,14 +109,14 @@ python3 tools/picmem.py build/os-all.p   # the sheet of pictures is not part of 
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
 # the kernel's functions by address, for naming the place a stop happened at (shell/ksym.p, docs/AGENTS.md). A P-Type that
 # does not know `map` yet builds the same image without the list, and a stop is then reported by address alone
-rm -f build/neos-os.map build/ksyms.bin
-if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> build/neos-os.map > build/neos-os.bin 2>/dev/null; then
-  python3 tools/mkksyms.py build/neos-os.map build/ksyms.bin
+rm -f "$MAP" build/ksyms.bin
+if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> "$MAP" > "$OUT" 2>/dev/null; then
+  python3 tools/mkksyms.py "$MAP" build/ksyms.bin
 else
-  rm -f build/neos-os.map
-  "$PC" < build/os-shaken.p > build/neos-os.bin
+  rm -f "$MAP"
+  "$PC" < build/os-shaken.p > "$OUT"
 fi
 # the packed programs go behind the code, into the room the image leaves below its statics (tools/addprogs.py)
-python3 tools/addprogs.py build/neos-os.bin build/progs.pak
-echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"
-python3 tools/imgend.py build/neos-os.bin 384
+python3 tools/addprogs.py "$OUT" build/progs.pak
+echo "built $OUT ($(wc -c < "$OUT") bytes)"
+python3 tools/imgend.py "$OUT" 384

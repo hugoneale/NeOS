@@ -330,6 +330,18 @@ nothing else stops.
 | 215 | `fop_note()`, only reads | read files |
 | 216 | `d_fop_zip(i<2049)` | change files |
 | 217 | `fop_picked(i<8192, o)` | read files |
+| 218 | `bridge_service()` | the online AI service |
+| 219 | `bridge_service_set(i<4)` | the online AI service |
+| 220 | `bridge_key_len(i<4)` | the online AI service |
+| 221 | `bridge_key_set(i<4, s)` | the online AI service |
+| 222 | `bridge_model(i<4, o)` | the online AI service |
+| 223 | `bridge_model_set(i<4, s)` | the online AI service |
+| 224 | `bridge_state()` | the online AI service |
+| 225 | `bridge_text_len()` | the online AI service |
+| 226 | `bridge_text(o, i, i)` | the online AI service |
+| 227 | `bridge_host(i<4, o)` | the online AI service |
+| 228 | `bridge_decide(i<2)` | the online AI service |
+| 229 | `bridge_words(o)` | the online AI service |
 
 ## The Browser
 

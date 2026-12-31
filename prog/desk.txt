@@ -275,3 +275,17 @@ d_fl_undo       files_undo        fw     w                  -> v
 fop_note        fop_note          fr                        => i
 d_fop_zip       fop_zip           fw     w i<2049           -> i
 fop_picked      fop_picked        fr     i<8192 o           -> i
+# the bridge to an online AI service (ai/bridge.p): Settings chooses the service, hands over the user's key and the model's name;
+# the Task Manager reads the message that waits and gives the user's Allow or Deny. The key is never handed back
+bridge_service      bridge_service      br                    -> i
+bridge_service_set  bridge_service_set  br     i<4            -> v
+bridge_key_len      bridge_key_len      br     i<4            -> i
+bridge_key_set      bridge_key_set      br     i<4 s          -> i
+bridge_model        bridge_model        br     i<4 o          -> i
+bridge_model_set    bridge_model_set    br     i<4 s          -> i
+bridge_state        bridge_state        br                    -> i
+bridge_text_len     bridge_text_len     br                    -> i
+bridge_text         bridge_text         br     o i i          -> i
+bridge_host         bridge_host         br     i<4 o          -> i
+bridge_decide       bridge_decide       br     i<2            -> v
+bridge_words        bridge_words        br     o              -> i

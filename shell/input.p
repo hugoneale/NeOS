@@ -1646,6 +1646,7 @@ fn shell_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick
+  call brst_tick
   call agx_tick
   call dev_watch
   call due_tick
