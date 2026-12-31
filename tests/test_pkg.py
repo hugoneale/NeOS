@@ -95,19 +95,19 @@ def sim(name, sc):
 if '--image' not in sys.argv:
     try:
         subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
-        total = 20 + len(real) + N                       # apps 1 to 20 are the desktop's own
+        total = 22 + len(real) + N                       # apps 1 to 22 are the desktop's own
         # the drawer at 1920 x 1080 (shell/find.p): headings and rows of eight go down from y 206, on the first page from 328 under the
-        # cards, and a row that would end below 974 begins the next page. Which apps begin each page follows from that
-        first = lambda g: [a for a in range(1, 21) if (1 if a in (1, 2, 7, 16, 17) else 2 if a == 5 else 3 if a in (3, 8, 20) else 5) == g]
+        # cards, and a row that would end below 966 begins the next page. Which apps begin each page follows from that
+        first = lambda g: [a for a in range(1, 23) if (1 if a in (1, 2, 7, 16, 17) else 2 if a == 5 else 3 if a in (3, 8, 20) else 5) == g]
         own = [(a['id'], genapps.GROUPS.index(a['group']) + 1) for a in genapps.load()] + [(i, 1) for i in ids]
         begins, y = [None], 142 + 64 + 122
         for g in range(1, 6):
             row = first(g) + sorted(i for i, k in own if k == g)
             if not row: continue
-            if y + 124 > 974: begins.append(None); y = 222
+            if y + 124 > 966: begins.append(None); y = 222
             y += 32
             for k in range(0, len(row), 8):
-                if y + 92 > 974: begins.append(row[k]); y = 222
+                if y + 92 > 966: begins.append(row[k]); y = 222
                 y += 94
         pages = len(begins)
         check(pages >= 3, '%d apps make %d pages in the drawer' % (total, pages))
@@ -125,7 +125,7 @@ if '--image' not in sys.argv:
         sim('a click on the first tile of the second page opens that app', s)
         # a dot under the grid goes straight to its page
         s = Sc().key(255, 0, 14)
-        s.click(616 + 450 - pages * 9 + 2 * 18 + 9, 998 - 12, 3).check(18, 54, 2)
+        s.click(616 + 450 - pages * 16 + 2 * 32 + 16, 998 - 16, 3).check(18, 54, 2)
         sim('a dot under the grid goes to its page', s)
         # Settings > Apps: page 0 at first, More turns it
         installed = next(l.split()[2] for l in open('build/setmap.p') if l.startswith('const SP_INSTALLED '))

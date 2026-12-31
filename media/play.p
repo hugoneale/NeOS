@@ -23,7 +23,6 @@ const MD_ACC 12
 const MD_HALF 13     ; a rate above 48000 is halved this often
 const MD_VOL 14      ; 0 to 256, + 1; 0: not set, full
 const MD_OPEN 15
-const MD_BASE 16     ; what the service had taken when the stream was emptied
 const MD_DTAKEN 17   ; the service's last answer
 const MD_DHEARD 18
 const MD_DROOM 19
@@ -159,12 +158,6 @@ fn md_out_mark
   md_set(MD_ROOM, 0)
   md_set(MD_ACC, 0)
   md_set(MD_T0, md_now())
-  md_set(MD_BASE, 0)
-  if md_get(MD_DEV) != 0
-    if md_dev_state() == 0
-      md_set(MD_BASE, md_get(MD_DTAKEN))
-    end
-  end
   md_lv_clear()
 endfn
 
@@ -216,7 +209,9 @@ fn md_out_poll
   sent = md_get(MD_SENT)
   if md_get(MD_DEV) != 0
     if md_dev_state() == 0
-      hd = clamp(md_get(MD_DHEARD) - md_get(MD_BASE), 0, sent)
+      ; what the service has taken and not yet let out is still to come. (Its own count of what was heard also counts the silence
+      ; of a stream that ran dry or began late: going by that alone, the end of a recording was cut off by as much)
+      hd = clamp(sent - (md_get(MD_DTAKEN) - md_get(MD_DHEARD)), md_get(MD_HEARD), sent)
       md_set(MD_HEARD, hd)
       ; up to a second ahead, so that a slow turn of the app does not leave the card without sound
       md_set(MD_ROOM, clamp(rate - (sent - hd), 0, md_get(MD_DROOM)))
