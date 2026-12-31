@@ -1,7 +1,8 @@
 ; N1: Realtek RTL8139 fast ethernet, I/O-port BAR0, one 8 KiB receive ring (with the wrap area) and four transmit
 ; slots used round-robin.
 static RTLS 128
-; RTLS words: 0 io base, 1 read offset in the ring, 2 next tx slot, 3 receive ring, 4 send slots, 5 where the adapter finds the send slots
+; RTLS words: 0 io base, 1 read offset in the ring, 2 next tx slot, 3 receive ring, 4 send slots, 5 where the adapter finds the send slots,
+;             6 bytes of the ring that were read and the chip has not been told about yet
 ; The ring and the slots come from dma_alloc; the adapter is told dma_pa of them (see kernel/virtio.p).
 
 fn rtl_init bdf:i64 -> i64 !hw
@@ -110,10 +111,34 @@ endfn
 fn rtl_recv -> i64 !hw
   s = static RTLS
   io = ld64 s 0
-  p = add io 0x37
-  c = inb p
-  c = and c 1
-  if ne c 0
+  ; Empty: the chip's "buffer empty" bit, as long as the chip has been told about every frame that was read. The bit compares
+  ; with the place the chip was last told, so while frames are held back (nic_giveback) it is the chip's own write place that
+  ; says it: empty is when that is where this driver has read to
+  held = ld64 s 6
+  e = 0
+  if eq held 0
+    p = add io 0x37
+    c = inb p
+    e = and c 1
+  else
+    p = add io 0x3a
+    c = inw p
+    c = and c 8191
+    rdp = ld64 s 1
+    if eq c rdp
+      e = 1
+    end
+  end
+  if ne e 0
+    o = call nic_owed
+    if ne o 0
+      rdp = ld64 s 1
+      cp = sub rdp 16
+      cp = and cp 0xffff
+      q = add io 0x38
+      outw q cp
+      st64 s 6 0
+    end
     ret 0
   end
   rdp = ld64 s 1
@@ -151,9 +176,23 @@ fn rtl_recv -> i64 !hw
   nr = and nr -4
   nr = and nr 8191
   st64 s 1 nr
-  cp = sub nr 16
-  cp = and cp 0xffff
-  q = add io 0x38
-  outw q cp
+  ; the chip is told how far its ring was read now or with the next frames (nic_giveback). Its ring is 8 KiB: what is held
+  ; back never passes 3 KiB, however many frames that is
+  held = ld64 s 6
+  held = add held fl
+  held = add held 8
+  g = call nic_giveback
+  if ugt held 3072
+    g = 1
+    x = call nic_owed
+  end
+  if ne g 0
+    cp = sub nr 16
+    cp = and cp 0xffff
+    q = add io 0x38
+    outw q cp
+    held = 0
+  end
+  st64 s 6 held
   ret r
 endfn
