@@ -44,6 +44,7 @@ fn ux_clear
   s.u64[0] = 0
   h = static UXH
   h.u64[0] = 0
+  cy_clear()
 endfn
 
 ; what a button without a word is called, shown when it is pointed at: how many, then x y w h and the string (as for ux_off)

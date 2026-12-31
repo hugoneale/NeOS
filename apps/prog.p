@@ -49,6 +49,7 @@ const UL_GRAD 20
 const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
+const UL_CARRY 24
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -209,6 +210,22 @@ fn ua_right win:i64 hit:i64 -> i64
     ret 1
   end
   ua_event(win, 10, hit, 0, 0)
+  ret 1
+endfn
+
+; what is carried away from control id, and files let go over it (shell/carry.p)
+fn ua_drag win:i64 id:i64 -> i64
+  if ua_get(win, UA_ST) == US_NONE
+    ret 0
+  end
+  ua_event(win, 11, id, 0, 0)
+  ret 1
+endfn
+fn ua_drop win:i64 id:i64 mods:i64 -> i64
+  if ua_get(win, UA_ST) == US_NONE
+    ret 0
+  end
+  ua_event(win, 12, id, mods, 0)
   ret 1
 endfn
 
@@ -455,6 +472,11 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         else
           ux_hint(x + ex, y + ey, ew, eh, ax & 1023)
         end
+      end
+      if what == UL_CARRY
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        cy_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh, (ax >> 12) & 7)
       end
       if what == UL_SLIDER
         ew = imin(ew, rig - ex)

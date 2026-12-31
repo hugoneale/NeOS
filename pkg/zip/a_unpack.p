@@ -38,6 +38,30 @@ fn zip_z_set k:i64 v:i64
   z.u64[k] = v
 endfn
 
+; n bytes of b from o on as a number, the lowest first
+fn zip_num b:buf o:i64 n:i64 -> i64
+  v = 0
+  for i 0 n
+    v = v | (b[o + i] << (i * 8))
+  end
+  ret v
+endfn
+
+; where the list of its contents ends: the record that says so, in ZIP_OB (r bytes of the end of the file), or -1
+fn zip_end r:i64 -> i64
+  b = static ZIP_OB
+  i = r - 22
+  while i >= 0
+    if b[i] == 80
+      if zip_num(b, i, 4) == 0x06054b50
+        ret i
+      end
+    end
+    i -= 1
+  end
+  ret 0 - 1
+endfn
+
 fn zip_crc_init
   t = static ZIP_CT
   if t.u32[1] != 0
@@ -67,7 +91,8 @@ fn zip_crc c:i64 b:buf o:i64 n:i64 -> i64
   ret c ^ 0xffffffff
 endfn
 
-; the packed bytes of a file begin at `at` of the archive and are n; max bytes are to come out, into file `to`
+; the packed bytes of a file begin at `at` of the archive and are n; max bytes are to come out, into file `to`. With 0 for `to` they are
+; written nowhere: after each step they stand in ZIP_OB from 32768 up to ZIP_Z_OP, and zip_slide makes room again (apps/seek.p)
 fn zip_in_open f:i64 at:i64 n:i64 max:i64 to:i64
   for k 0 17
     zip_z_set(k, 0)
@@ -336,7 +361,7 @@ fn zip_head_own -> i64
   ret zip_table(ZIP_LIT, 0, nl)
 endfn
 
-; what has come out goes to its file; the last 32 KiB stay, the packed bytes refer to them
+; what has come out goes to its file
 fn zip_flush
   b = static ZIP_OB
   op = zip_z(ZIP_Z_OP)
@@ -350,6 +375,16 @@ fn zip_flush
   if afs_write(zip_z(ZIP_Z_TO), off, s, n) != n
     zip_z_set(ZIP_Z_FULL, 1)
     zip_z_set(ZIP_Z_MODE, 5)
+  end
+  zip_slide()
+endfn
+
+; room for the next piece; the last 32 KiB stay, the packed bytes refer to them
+fn zip_slide
+  b = static ZIP_OB
+  n = zip_z(ZIP_Z_OP) - 32768
+  if n <= 0
+    ret
   end
   for i 0 32768
     b[i] = b[n + i]
@@ -548,7 +583,9 @@ fn zip_in_step -> i64
     end
   end
   if z.u64[ZIP_Z_MODE] != 5
-    zip_flush()
+    if z.u64[ZIP_Z_TO] != 0
+      zip_flush()
+    end
   end
   ret z.u64[ZIP_Z_MODE]
 endfn

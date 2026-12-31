@@ -176,6 +176,25 @@ endfn
 
 ; the right button at x, y in window win, the menu key (x is -1) or a menu of the top bar (-2 File, -3 Edit, -4 View): its app lists what can be done there. An app without a list of its
 ; own gets the menu of its window
+fn apps_drag win:i64 id:i64
+  cw_set(win)
+  if ua_drag(win, id) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drag(win, id)
+  end
+endfn
+fn apps_drop win:i64 id:i64 mods:i64
+  cw_set(win)
+  if ua_drop(win, id, mods) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drop(win, id, mods)
+  end
+endfn
+
 fn apps_right win:i64 x:i64 y:i64
   a = wget(win, W_APP)
   hit = x

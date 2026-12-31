@@ -714,6 +714,10 @@ endfn
 
 fn shell_key c:i64 mods:i64
   call gset G_CMODS 0
+  st = call cy_key c
+  if ne st 0
+    ret
+  end
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
@@ -934,6 +938,10 @@ fn shell_move x:i64 y:i64
   b = call gget G_BTN
   if ne b 0
     k = call ux_slide x
+    if ne k 0
+      ret
+    end
+    k = call cy_move x y
     if ne k 0
       ret
     end
@@ -1380,6 +1388,13 @@ fn drop_snap d:i64 p:i64
 endfn
 
 fn shell_up x:i64 y:i64
+  ; files that were carried (shell/carry.p)
+  c = call cy_up x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   sw = call ov 16
   if ne sw 0
     ; the press was taken by the flyout

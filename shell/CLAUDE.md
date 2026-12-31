@@ -9,6 +9,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Snapping, Alt+Tab, Task View, virtual desktops | `snap.p switch.p` | `tests/test_windows.py` |
 | The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
 | The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
+| Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |
 | App drawer and search | `find.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
 | Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_ux.py`, `tests/test_keyboard.py` |

@@ -54,7 +54,9 @@ desktop asks the program to show one part of itself, as when VEGA is asked for a
 (`app_show`; a program without it hears nothing); 10 the right button (what was hit, -1 for the menu key, -2 to -4 for the File, Edit and View menus of the top bar): the program lists what can be done
 there (`app_right`) and hands the list over with `d_ctx`. It may name keys, its own controls and Paste, never a deed of the desktop, and the
 menu shows only as the answer to a right button of the user in the window in front (`ctx_take` in `shell/ctx.p`). A program without a list gets the menu of its
-window. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+window; 11 files are picked up from an area (its id) and 12 files were let go over one (its id, modifiers), see "Carrying files with the mouse"
+in [APPS.md](APPS.md). A program with long work of its own does a slice of it in `app_work`, called before each wait, and answers 1 while there is more:
+then it does not wait. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
 
 ## Large files (system call 22)
 
@@ -302,6 +304,7 @@ nothing else stops.
 | 192 | `fop_picked(i<8192, o)` | read files |
 | 193 | `leave_ask(i<2)` | open apps |
 | 194 | `d_ctx(s)` | none |
+| 195 | `d_carry(n, i)` | change files |
 
 ## The compiler inside NeOS
 

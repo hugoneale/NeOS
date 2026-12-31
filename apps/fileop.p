@@ -861,7 +861,16 @@ fn fop_zip win:i64 n:i64 -> i64
   ret 1
 endfn
 
-; the files to pack from place k on into s, two bytes each: how many there are in all, 0 when nothing was asked for. Asked for once
+; the n files window win picked were carried to another place (shell/carry.p): whoever is there may ask for them
+fn fop_offer win:i64 n:i64
+  w = static FOW
+  if w.u64[0] != win
+    ret
+  end
+  w.u64[1] = fo_sift(n)
+endfn
+
+; the files to pack or to drop from place k on into s, two bytes each: how many there are in all, 0 when nothing was asked for. Once only
 fn fop_picked k:i64 s:buf -> i64
   w = static FOW
   q = static FOQ

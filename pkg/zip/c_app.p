@@ -51,31 +51,7 @@ fn zip_i_set i:i64 k:i64 v:i64
   t.u64[i * 12 + k] = v
 endfn
 
-; n bytes of b from o on as a number, the lowest first
-fn zip_num b:buf o:i64 n:i64 -> i64
-  v = 0
-  for i 0 n
-    v = v | (b[o + i] << (i * 8))
-  end
-  ret v
-endfn
-
 ; ---------------------------------------------------------------- opening an archive
-; where the list of its contents ends: the record that says so, in ZIP_OB (r bytes of the end of the file), or -1
-fn zip_end r:i64 -> i64
-  b = static ZIP_OB
-  i = r - 22
-  while i >= 0
-    if b[i] == 80
-      if zip_num(b, i, 4) == 0x06054b50
-        ret i
-      end
-    end
-    i -= 1
-  end
-  ret 0 - 1
-endfn
-
 ; read the list of archive f; 0 when it is none
 fn zip_list win:i64 f:i64 -> i64
   b = static ZIP_OB

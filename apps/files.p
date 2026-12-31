@@ -2,7 +2,7 @@
 ; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z). Delete moves
 ; to the Recycle bin, where things can be put back or deleted for good; Undo takes back one change after the other, and what was
 ; done to several files at once in one step. Ctrl or Shift with a click, Shift with an arrow and Ctrl+A select several files.
-; Search (Ctrl+F) looks through the current folder and everything under it. Up to four tabs (Ctrl+T, Ctrl+W,
+; Search (Ctrl+F) looks through the current folder and everything under it, names first, then what is in the files (apps/seek.p). Up to four tabs (Ctrl+T, Ctrl+W,
 ; Ctrl+1..4), each with its own folder and history. A click on the selected row opens it
 ; (folders open here, text opens in the Editor, images in the Image Viewer). Everything goes through the vfs_* interface.
 ; Copying, moving and deleting are jobs of apps/fileop.p: a small one is done at once, a long one shows its window.
@@ -191,6 +191,7 @@ fn files_list win:i64 -> i64
   n = 0
   if as_get(win, F_QLEN) > 0
     n = files_search(win, as_get(win, F_DIR))
+    n = seek_add(win, n)
   else
     n = vfs_list(as_get(win, F_DIR), s)
   end
@@ -288,6 +289,7 @@ fn fsize n:i64 dst:buf -> i64
 endfn
 
 fn files_unsearch win:i64
+  seek_stop(win)
   files_unmark(win)
   as_set(win, F_QLEN, 0)
   as_set(win, F_QFOC, 0)
@@ -1023,6 +1025,138 @@ endfn
 
 ; a click on row idx: with Ctrl it joins or leaves what is selected, with Shift everything from the row before to it is selected;
 ; without either it is the one selected row, and a second click opens it
+; files are picked up from row id: the chosen ones when it is one of them, else that one alone
+fn files_drag win:i64 id:i64
+  if as_get(win, F_MODE) != 0
+    ret
+  end
+  n = files_list(win)
+  idx = as_get(win, F_TOP) + id - 100
+  if idx >= n
+    ret
+  end
+  ino = files_ino(win, idx)
+  if files_marked(win, ino) == 0
+    files_unmark(win)
+  end
+  if as_get(win, F_MARKS) == 0
+    as_set(win, F_SEL, idx)
+  end
+  n = files_pick_own(win)
+  if n == 0
+    ret
+  end
+  if files_send(win, n) != 0
+    carry_give(win, ino, n)
+  end
+endfn
+
+; the folder of area id: a place, a tab, a step of the path, a folder in the list, or the list itself
+fn files_drop_dir win:i64 id:i64 -> i64
+  if id == 16
+    ret files_bin(1)
+  end
+  if id >= 32
+    if id < 36
+      if id - 32 == as_get(win, F_TAB)
+        ret as_get(win, F_DIR)
+      end
+      t = static FTAB
+      ret t.u64[(win * 4 + id - 32) * 12]
+    end
+  end
+  if id >= 100
+    idx = as_get(win, F_TOP) + id - 100
+    if idx >= files_list(win)
+      ret 0
+    end
+    ret files_ino(win, idx)
+  end
+  if id >= 50
+    if id < 58
+      ret as_get(win, F_CRMB + id - 50)
+    end
+    ret as_get(win, F_DIR)
+  end
+  ret files_path(AT_P_HOME + clamp(id - 10, 0, 4))
+endfn
+
+; files were let go over area id: they move there; with Ctrl they are copied; over the bin they are deleted
+fn files_drop win:i64 id:i64 mods:i64
+  dir = files_drop_dir(win, id)
+  p = static FPK
+  n = 0
+  loop
+    a = n * 2
+    s = slice p a 4032
+    all = fop_picked(n, s)
+    if all <= 0
+      break
+    end
+    n = imin(all, n + 2016)
+    if n >= all
+      break
+    end
+    if n + 2016 > 8192
+      break
+    end
+  end
+  if n == 0
+    ret
+  end
+  if as_get(win, F_MODE) != 0
+    ret
+  end
+  if vfs_kind(dir) != VKIND_DIR
+    ret
+  end
+  kind = FOK_MOVE
+  if files_in_bin(dir) != 0
+    kind = FOK_BIN
+    dir = files_bin(1)
+  else
+    if mods & 4 != 0
+      kind = FOK_COPY
+    end
+    if files_writable(dir) == 0
+      files_say(win, AT_FILES_NODEL)
+      ret
+    end
+  end
+  m = 0
+  for i 0 n
+    ino = p.u16[i]
+    ; onto one of them, or into what is inside one of them: nothing to do
+    if vfs_is_under(dir, ino) != 0
+      ret
+    end
+    ok = 1
+    if kind == FOK_BIN
+      if files_in_bin(ino) != 0
+        ok = 0
+      end
+    end
+    if kind == FOK_MOVE
+      if vget(ino, V_PARENT) == dir
+        ok = 0
+      end
+    end
+    if ok != 0
+      p.u16[m] = ino
+      m += 1
+    end
+  end
+  if m == 0
+    ret
+  end
+  if files_wait(win) != 0
+    ret
+  end
+  if files_job(win, kind, m, dir) != 0
+    files_unmark(win)
+  end
+endfn
+
 fn files_click_row win:i64 idx:i64
   n = files_list(win)
   if idx >= n
@@ -1271,7 +1405,9 @@ fn files_key win:i64 c:i64 mods:i64
       qb = static FQ
       off = win * 32
       qs = slice qb off 32
-      as_set(win, F_QLEN, uw_edit(qs, as_get(win, F_QLEN), 24, c))
+      qn = uw_edit(qs, as_get(win, F_QLEN), 24, c)
+      as_set(win, F_QLEN, qn)
+      seek_start(win, as_get(win, F_DIR), qs, qn)
       as_set(win, F_SEL, 0)
       as_set(win, F_TOP, 0)
       ret
@@ -1327,6 +1463,7 @@ fn files_key win:i64 c:i64 mods:i64
 endfn
 
 fn files_tick win:i64
+  seek_tick()
   t = as_get(win, F_MSGT)
   if t > 0
     as_set(win, F_MSGT, t - 1)
@@ -1462,6 +1599,7 @@ fn files_path_bar win:i64 y:i64 fw:i64
     end
     tw = crumb_draw(ino, px, y + 7, fit(imax(x + w - 10 - px, 20), col))
     hit(50 + i, px - 4, y + 2, tw + 8, 32)
+    carry_area(50 + i, px - 4, y + 2, tw + 8, 32, 2)
     px += tw + 4
   end
   for j m 8
@@ -1787,6 +1925,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     place_icon(i, sx + 3, py + 2)
     dk(F_BODY, sx + 38, py + 1, k, ink)
     hit(10 + i, sx - 6, py - 4, 190, 34)
+    if i < 5
+      carry_area(10 + i, sx - 6, py - 4, 190, 34, 2)
+    end
   end
   bin = files_bin(0)
   bsel = 0
@@ -1800,6 +1941,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   place_icon(6, sx + 3, by + 2)
   dk(F_BODY, sx + 38, by + 1, AT_FILES_BIN, ink)
   hit(16, sx - 6, by - 4, 190, 34)
+  carry_area(16, sx - 6, by - 4, 190, 34, 2)
   ; devices
   uy = y + h - 58
   dy = by + 46
@@ -1872,6 +2014,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       ts = slice tn 0 nl2
       dtf(F_SMALL, tx + 10, top + 4, ts, fit(tw2 - 54, ink))
       hit(32 + i, tx, top - 4, tw2 - 38, 34)
+      carry_area(32 + i, tx, top - 4, tw2 - 38, 34, 2)
       cx = static FSZ
       cx[0] = 120
       cs = slice cx 0 1
@@ -2046,8 +2189,14 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     none = AT_FILES_EMPTY
     if as_get(win, F_QLEN) > 0
       none = AT_FILES_NOMATCH
+      if seek_busy(win) != 0
+        none = AT_FILES_LOOKING
+      end
     end
     dk(F_BODY, mx + 44, ly + 12, none, mut)
+  end
+  if as_get(win, F_QLEN) == 0
+    carry_area(60, lx, ly, lw, y + h - 48 - ly, 6)
   end
   nm = static FTMP
   marks = as_get(win, F_MARKS)
@@ -2057,6 +2206,11 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if idx < cnt
       ino = files_ino(win, idx)
       ry2 = ly + i / cols * rh
+      takes = 1
+      if vfs_kind(ino) == VKIND_DIR
+        takes = 3
+      end
+      carry_area(100 + i, lx + i % cols * cw2, ry2, cw2, rh, takes)
       selflag = 0
       if marks == 0
         if idx == sel
@@ -2083,7 +2237,16 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
         if files_is_cut(ino) != 0
           nc = mut
         end
-        dtf(F_BODY, mx + 44, ry2 + 11, ns2, fit(mw - 300, nc))
+        ; found by what is in it: the line it was found in stands below its name
+        found = seek_line(win, ino)
+        ny = 11
+        if found != 0
+          ny = 3
+        end
+        dtf(F_BODY, mx + 44, ry2 + ny, ns2, fit(mw - 300, nc))
+        if found != 0
+          seek_show(found - 1, mx + 44, ry2 + 24, mw - 300)
+        end
         kk = AT_FILES_KFOLDER
         if kd == VKIND_FILE
           kk = AT_FILES_KTEXT
@@ -2142,6 +2305,12 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if as_get(win, F_MSGT) > 0
     dk(F_SMALL, mx + imax(160, tw + 24), st, as_get(win, F_MSG) - 1, th_acc_text())
+  else
+    if cnt > 0
+      if seek_busy(win) != 0
+        dk(F_SMALL, mx + imax(160, tw + 24), st, AT_FILES_LOOKING, mut)
+      end
+    end
   end
 endfn
 

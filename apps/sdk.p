@@ -1103,6 +1103,11 @@ fn toggle id:i64 x:i64 y:i64 on:i64
   hit(id, x, y - 3, 46, 32)
 endfn
 
+; an area files can be picked up from (1) or let go over (2, a whole list 6), see shell/carry.p
+fn carry_area id:i64 x:i64 y:i64 w:i64 h:i64 what:i64
+  cy_area((cw() << 12) | id, x, y, w, h, what)
+endfn
+
 ; slider 0..100: the whole track is one region; the click position sets the value
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))

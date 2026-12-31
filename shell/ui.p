@@ -774,6 +774,7 @@ fn shell_draw fb:buf
     end
   end
   call ux_draw fb
+  call cy_draw
   call apps_post fb
   call fl_over
   call cur_pick
