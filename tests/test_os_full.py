@@ -80,9 +80,11 @@ try:
     made = fill(q, 'c')
     check(last_w(q) == 5, '%d pictures are copied and do not all fit: the desktop knows files are not on the drive, and that it is full (%d)' % (made, last_w(q)))
     time.sleep(3)
-    click(q, 1828, 35)
+    t0 = time.time(); click(q, 1828, 35)
     b = shot(q, 'full-2-bell')
-    check(rose(a) < 3000 and rose(b) > 10000, 'the bell\'s panel shows a card for it (%d pixels of the card\'s colour, %d before)' % (rose(b), rose(a)))
+    while rose(b) <= 10000 and time.time() - t0 < 30:          # one click; a busy machine draws the panel late
+        time.sleep(1); b = shot(q, 'full-2-bell')
+    check(rose(a) < 3000 and rose(b) > 10000, 'the bell\'s panel shows a card for it, %d s after the click (%d pixels of the card\'s colour, %d before)' % (time.time() - t0, rose(b), rose(a)))
     q.press('esc', settle=1)
     # dark mode, from the View menu: a setting changed while the drive is full
     check(light(a) > 0.8, 'the desktop is in light mode (%.2f)' % light(a))
