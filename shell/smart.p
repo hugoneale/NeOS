@@ -2443,12 +2443,12 @@ fn iq_timer_runs -> i64
   if g.u64[7] != 0
     ret 0
   end
-  if gget(G_TICK) >= g.u64[5]
+  if tick_real() >= g.u64[5]
     ret 0
   end
   ret 1
 endfn
-; for the Clock's tile: the tick the running timer ends at (30 a second), 0 when none runs
+; for the Clock's tile: the tick_real the running timer ends at (30 a second), 0 when none runs
 fn iq_timer_end -> i64
   if iq_timer_runs() == 0
     ret 0
@@ -2597,7 +2597,8 @@ fn iq_do
   iq_set(19, 0)
   if k == IA_TIMER
     iq_k(AT_IQ_TLINE)
-    iq_v(gget(G_TICK) + a * 30)
+    ; the Clock, a program of its own, counts by the real clock and not by the desktop's rounds
+    iq_v(tick_real() + a * 30)
     iq_c(124)
     m = iq_today() * 1440 + iq_now() + (a + 59) / 60
     iq_stamp(m / 1440)

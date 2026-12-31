@@ -465,7 +465,8 @@ fn due_tick
   if g.u64[5] != 0
     if g.u64[7] == 0
       done = 0
-      if t >= g.u64[5]
+      ; the real clock, as the Clock itself counts: the desktop's rounds are fewer on a slow machine and more on a fast one
+      if tick_real() >= g.u64[5]
         done = 1
       end
       if today * 1440 + now > g.u64[6]
