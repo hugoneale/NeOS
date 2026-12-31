@@ -7,6 +7,7 @@
 ;   T SECONDS       what time it is                    b           a backup
 ;   l               the backups                        v I         look at backup I         t    its files
 ;   r PATH MODE     put back (PATH - for everything)   h           the home folder
+;   q               how often the drive was written to so far
 ;   x N             the drive is pulled out at the Nth write from now, half of that write done (0: it is back)
 ;   i K PATH SIZE SEED    when the home folder is asked for the Kth time from now, that file is written first
 ; Each command answers with a line that starts with its letter.
@@ -523,7 +524,7 @@ fn main -> i64 !os !hw
     if c == 111
       n = tok(t)
       pw = slice t 0 n
-      putn(bk_open_pw(pw, n))
+      putn(bk_open(pw, n))
     end
     if c == 99
       bk_shut()
@@ -544,10 +545,10 @@ fn main -> i64 !os !hw
         if b > 9
           b -= 39
         end
-        hk[q] = a * 16 + b
+        k[q] = a * 16 + b
       end
       key = slice hk 0 32
-      putn(bk_open_key(key))
+      putn(bk_open(key, 0))
     end
     if c == 109
       n = tok(t)
@@ -662,6 +663,9 @@ fn main -> i64 !os !hw
       putc(10)
       h_home(w.u64[12])
       putc(46)
+    end
+    if c == 113
+      putn(bk_s(BK_WRITES))
     end
     if c == 120
       w.u64[4] = num()

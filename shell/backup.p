@@ -92,6 +92,8 @@ const BK_EX 59
 const BK_EXK 60
 const BK_EXVER 61
 const BK_EXSIZE 62
+; blocks the newest backup stands on + 1 (0 not counted yet)
+const BK_KEEP 66
 static BKS 1024
 ; BKK: 0 the drive's key (32), 32 the key of this run, 64 the 16 bytes that name this run, 80 blocks sealed in it, 96 the drive's
 ;      name (16), 128 the 16 bytes of the run whose key is at 144 (the last one that was read), 176 the password's key
@@ -824,42 +826,36 @@ fn bk_map_build -> i64 !hw
 endfn
 
 ; ---------------------------------------------------------------- opening a drive
-; the header into BKH: 0, or what went wrong
-fn bk_hdr_read -> i64 !hw
+; copy b (0 or 1) of the header into BKH: 0, or what went wrong
+fn bk_hdr_read b:i64 -> i64 !hw
   h = static BKH
   io = static BKIO
-  bad = 0
   sect = bkh_size()
   bk_set(BK_SECT, sect)
   ; until the header says how much of the drive is used, enough to read it
-  bk_set(BK_BLOCKS, bk_min(sect / 8, BK_MAPMAX))
-  for b 0 2
-    r = bk_io(0, b, 1)
-    if r != 0
-      bad = 1
-    else
-      if io.u64[0] == 0x50554b42534f454e
-        if io.u64[1] == 1
-          for i 0 512
-            h.u64[i] = io.u64[i]
-          end
-          t = h.u64[2]
-          if t > bk_s(BK_BLOCKS)
-            ret BKE_BAD
-          end
-          if t < BK_DATA0 + 64
-            ret BKE_BAD
-          end
-          bk_set(BK_BLOCKS, t)
-          ret 0
-        end
-      end
-    end
-  end
-  if bad != 0
+  lim = bk_min(sect / 8, BK_MAPMAX)
+  bk_set(BK_BLOCKS, lim)
+  if bk_io(0, b, 1) != 0
     ret BKE_IO
   end
-  ret BKE_NOT
+  if io.u64[0] != 0x50554b42534f454e
+    ret BKE_NOT
+  end
+  if io.u64[1] != 1
+    ret BKE_NOT
+  end
+  t = io.u64[2]
+  if t > lim
+    ret BKE_BAD
+  end
+  if t < BK_DATA0 + 64
+    ret BKE_BAD
+  end
+  for i 0 512
+    h.u64[i] = io.u64[i]
+  end
+  bk_set(BK_BLOCKS, t)
+  ret 0
 endfn
 
 ; the drive's key out of the header with the password's key (BKK 176): 0, or BKE_PASS
@@ -928,36 +924,75 @@ fn bk_mount -> i64 !hw
   ret 0
 endfn
 
-; open the drive with its password (n bytes of pw): 0, or what went wrong
-fn bk_open_pw pw:buf n:i64 -> i64 !hw
+; Open the drive: with its password (n bytes of pw) when n is not 0, otherwise with its key, which this computer kept and which
+; is in BKK already. The header is there twice, and the second is tried when the first does not lead in. 0, or what went wrong;
+; a drive that is not the one the key belongs to reads as damaged
+fn bk_open pw:buf n:i64 -> i64 !hw
   h = static BKH
   k = static BKK
+  kk = static BKNM
+  c2 = static BKC2
   bk_set(BK_OPEN, 0)
-  r = bk_hdr_read()
-  if r != 0
-    ret r
+  for i 0 4
+    kk.u64[i] = k.u64[i]
   end
-  bkh_kdf(pw, n, h.u64[3])
-  r = bk_unwrap()
-  if r != 0
-    ret r
+  worst = BKE_NOT
+  tried = 0
+  for b 0 2
+    r = bk_hdr_read(b)
+    if r == 0
+      ; the same header a second time would give the same answer, after the same long sum
+      same = b * tried
+      tried = 1
+      for i 0 16
+        if h.u64[i] != c2.u64[i]
+          same = 0
+        end
+        c2.u64[i] = h.u64[i]
+      end
+      if same != 0
+        r = worst
+      end
+    end
+    if r == 0
+      if n != 0
+        bkh_kdf(pw, n, h.u64[3])
+        r = bk_unwrap()
+      else
+        for i 0 4
+          k.u64[i] = kk.u64[i]
+        end
+      end
+      if r == 0
+        r = bk_mount()
+      end
+      if r == 0
+        for i 0 4
+          kk.u64[i] = 0
+        end
+        ret 0
+      end
+    end
+    ; of two reasons the one that says more: a wrong password before a damaged list, that before an unreadable drive
+    if r == BKE_PASS
+      worst = r
+    end
+    if r == BKE_BAD
+      if worst != BKE_PASS
+        worst = r
+      end
+    end
+    if r == BKE_IO
+      if worst == BKE_NOT
+        worst = r
+      end
+    end
   end
-  ret bk_mount()
-endfn
-
-; open the drive with its key, which this computer kept (32 bytes of key): 0, or what went wrong. A drive that is not the one the
-; key belongs to reads as damaged
-fn bk_open_key key:buf -> i64 !hw
-  k = static BKK
-  bk_set(BK_OPEN, 0)
-  r = bk_hdr_read()
-  if r != 0
-    ret r
+  for i 0 4
+    kk.u64[i] = 0
+    k.u64[i] = 0
   end
-  for i 0 32
-    k[i] = key[i]
-  end
-  ret bk_mount()
+  ret worst
 endfn
 
 ; forget the drive and its key
@@ -1399,6 +1434,32 @@ fn bk_prune -> i64 !hw
   ret 0
 endfn
 
+; Would nb blocks be free with every backup but the newest given up? When not, giving up older ones helps nobody. The blocks the
+; newest one stands on are counted once, each block once however many files share it
+fn bk_canfit nb:i64 -> i64
+  p = static BKM1
+  c = static BKC
+  s = static BKS
+  n = c.u64[2]
+  if n < 2
+    ret 0
+  end
+  if s.u64[BK_KEEP] == 0
+    fr = s.u64[BK_FREE]
+    bk_man_mark(p, 0)
+    bk_rec_mark(n - 1, 0)
+    keep = s.u64[BK_FREE] - fr
+    bk_man_mark(p, 1)
+    bk_rec_mark(n - 1, 1)
+    s.u64[BK_KEEP] = keep + 1
+  end
+  room = s.u64[BK_BLOCKS] - BK_DATA0 - (s.u64[BK_KEEP] - 1) - s.u64[BK_NEW] / 4096
+  if room < nb
+    ret 0
+  end
+  ret 1
+endfn
+
 ; nb free blocks for a file of the list being made, as extents behind the ones it has: how many extents, or -1 and BK_WHY says why
 fn bk_room nb:i64 -> i64 !hw
   m = static BKM0
@@ -1412,7 +1473,10 @@ fn bk_room nb:i64 -> i64 !hw
       bk_set(BK_WHY, BKE_MANY)
       ret 0 - 1
     end
-    e = bk_prune()
+    e = BKE_FULL
+    if bk_canfit(nb) != 0
+      e = bk_prune()
+    end
     if e != 0
       bk_set(BK_WHY, e)
       ret 0 - 1
@@ -1773,7 +1837,10 @@ fn bk_commit -> i64 !hw
   while xn < 0
     xn = bk_alloc(nb, s, BK_T1, 4)
     if xn < 0
-      r = bk_prune()
+      r = BKE_FULL
+      if bk_canfit(nb) != 0
+        r = bk_prune()
+      end
       if r != 0
         ret r
       end
@@ -1845,6 +1912,7 @@ fn bk_backup -> i64 !hw
   bk_set(BK_PRUNED, 0)
   bk_set(BK_NEW, 0)
   bk_set(BK_SKIPPED, 0)
+  bk_set(BK_KEEP, 0)
   bk_session()
   bk_tree()
   r = bk_files()
@@ -1919,7 +1987,6 @@ fn bk_rdir e:i64 mode:i64 !hw
   if i != 0
     if bkh_node(i, V_KIND) != VKIND_DIR
       i = 0
-      bk_set(BK_RFAIL, bk_s(BK_RFAIL) + 1)
     end
   else
     if mode == 0
