@@ -464,11 +464,19 @@ fn hv_guest_new pages:i64 -> i64 !hw
     end
   end
   if ge g 0
-    fc = call pmm_free_count
+    ; a guest's memory is a full-screen mode's: counted, and never out of the system's reserve (kernel/budget.p)
     need = add pages 64
     vm = 0
-    if ugt fc need
+    fc = call bud_take BUD_MODE need
+    if ne fc BUD_OK
+      x = call bud_reclaim need
+      fc = call bud_take BUD_MODE need
+    end
+    if eq fc BUD_OK
       vm = call hv_pages 3
+      if eq vm 0
+        call bud_give BUD_MODE need
+      end
     end
     if eq vm 0
       g = -1
@@ -520,6 +528,9 @@ fn hv_guest_free g:i64 !hw
     vm = add vm 4096
     call pmm_free vm
     call hvn_reset g
+    pg = call hvg_get g HG_PAGES
+    pg = add pg 64
+    call bud_give BUD_MODE pg
     call hvg_set g HG_USED 0
   end
   call irq_restore f

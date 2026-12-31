@@ -74,6 +74,8 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
+    # what gives memory back when it runs short is the language model here (ai/model.p)
+    bud_none.p) ;;
     # the hypervisor (docs/TWIN.md) is in this image: a program with the right `tw` starts a guest through kernel/hvcall.p.
     # The adapter layer is not in this image, so its hooks into a guest's network card are the stand-in
     hvnic.p) KP="$KP kernel/hvn_none.p" ;;

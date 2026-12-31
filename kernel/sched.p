@@ -37,6 +37,9 @@ const T_CPUMASK 42
 const T_LASTCPU 43
 ; the GS base a ring 3 thread runs with (0 for all but the guest of a box, kernel/box.p)
 const T_GSB 44
+; 1 for a kernel thread that only computes on memory of its own (a language model's pass, ai/model.p): a fault in it ends the
+; thread, not NeOS (thread_guard_fault), and it may be ended from outside (thread_end)
+const T_GUARD 45
 const S_FREE 0
 const S_READY 1
 const S_RUN 2
@@ -59,6 +62,8 @@ static TCB 24576
 static SCH 128
 static SPOL 128
 static CPUD 1024
+; the last fault of a guarded thread: 0 how many there were, 1 vector, 2 rip, 3 cr2, 4 the thread
+static GFAULT 64
 ; SCH words: 1 ticks, 2 switches, 3-6 last pick per class, 8 live threads, 9 started
 ; SPOL: class * 4: 0 quantum in ticks.   CPUD: 16 words per CPU: 0 current thread, 1 zombie + 1, 2 loaded cr3, 3 idle thread, 4 switches
 
@@ -364,16 +369,24 @@ endfn
 fn sched_find cls:i64 c:i64 cur:i64 -> i64 !hw
   k = add cls 3
   last = call sch_get k
+  ; the CPU's own idle thread is not part of the round: it runs when nothing else can (sched_pick). Before, work in the idle
+  ; class shared the processor half and half with a thread that only halts
+  idle = -1
+  if eq cls 3
+    idle = call cpu_get c CF_IDLE
+  end
   r = -1
   for i 1 65
     t = add last i
     t = urem t MAXT
     if lt r 0
-      ok = call t_ok t c cur
-      if ne ok 0
-        p = call tget t T_PRIO
-        if eq p cls
-          r = t
+      if ne t idle
+        ok = call t_ok t c cur
+        if ne ok 0
+          p = call tget t T_PRIO
+          if eq p cls
+            r = t
+          end
         end
       end
     end
@@ -388,6 +401,84 @@ fn sched_pick c:i64 cur:i64 -> i64 !hw
       r = call sched_find cl c cur
     end
   end
+  if lt r 0
+    idle = call cpu_get c CF_IDLE
+    ok = call t_ok idle c cur
+    if ne ok 0
+      r = idle
+    end
+  end
+  ret r
+endfn
+
+; a fault in ring 0 while a guarded thread ran its own code (the kernel lock was not its own): the thread ends, the fault is
+; kept for whoever started it, and the processor goes on with another thread. 1 when that was done, 0 when the fault is the kernel's
+fn thread_guard_fault vec:i64 fa:i64 -> i64 !hw
+  t = call cur_tid
+  g = call tget t T_GUARD
+  if eq g 0
+    ret 0
+  end
+  d = call klock_depth
+  if ne d 1
+    ret 0
+  end
+  f = phys fa 168
+  rip = ld64 f 16
+  x = cr2
+  gf = static GFAULT
+  n = ld64 gf 0
+  n = add n 1
+  st64 gf 0 n
+  st64 gf 1 vec
+  st64 gf 2 rip
+  st64 gf 3 x
+  st64 gf 4 t
+  call pr_GFAULT
+  call khex vec 2
+  call putc 32
+  call pr_RIP
+  call khex rip 16
+  call knl
+  call tset t T_STATE S_DEAD
+  call sched_switch fa
+  ret 1
+endfn
+
+fn guard_faults -> i64
+  gf = static GFAULT
+  n = ld64 gf 0
+  ret n
+endfn
+
+fn guard_fault_word i:i64 -> i64
+  gf = static GFAULT
+  n = ld64 gf i
+  ret n
+endfn
+
+; end a guarded thread from outside. 1 when it is gone now; 0 when a processor is still inside it (it ends at that one's next tick)
+fn thread_end t:i64 -> i64 !hw
+  f = call irq_save
+  r = 1
+  g = call tget t T_GUARD
+  st = call tget t T_STATE
+  if eq g 0
+    r = 0
+  end
+  if eq st S_FREE
+    g = 0
+  end
+  if ne g 0
+    call tset t T_STATE S_DEAD
+    b = call t_busy t
+    if ne b 0
+      r = 0
+    else
+      call sched_reap
+    end
+  end
+  call irq_restore f
   ret r
 endfn
 

@@ -117,6 +117,15 @@ endfn
 
 ; a zeroed frame mapped into root at va; copies page pg of the image at address src (0: none). 1 when it worked
 fn proc_page root:i64 va:i64 flags:i64 src:i64 pg:i64 -> i64 !hw
+  ; not out of the system's reserve (kernel/budget.p). What can do without its memory gives it up before a program is refused
+  ok = call bud_may BUD_PROG 1
+  if eq ok 0
+    x = call bud_reclaim 256
+    ok = call bud_may BUD_PROG 1
+    if eq ok 0
+      ret 0
+    end
+  end
   pa = call pmm_alloc
   if eq pa 0
     ret 0

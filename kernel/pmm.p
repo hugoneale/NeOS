@@ -155,6 +155,8 @@ fn pmm_init !hw
     fe = shr fe 12
     call pmm_reserve f fe
   end
+  ; who may have how much of it (kernel/budget.p)
+  call bud_init
 endfn
 
 ; first free frame at or above frame fmin, below frame fmax; returns the physical address or 0

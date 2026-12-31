@@ -67,6 +67,87 @@ fn k2_tests !hw
   call t_begin ok
   call pr_T_PMM
   call knl
+  ; the budget (kernel/budget.p): a reserve only the system may cut into, a ceiling for a class, and what is taken comes back
+  ok = 1
+  rs = call bud_reserve
+  if ult rs 4096
+    ok = 0
+  end
+  fr = call pmm_free_count
+  ; more than is free without the reserve: refused, for a program and for AI, and not for the system
+  big = sub fr rs
+  big = add big 1
+  r = call bud_fits BUD_PROG big
+  if ne r BUD_LOW
+    ok = 0
+  end
+  r = call bud_may BUD_PROG big
+  if ne r 0
+    ok = 0
+  end
+  r = call bud_asked
+  if ne r big
+    ok = 0
+  end
+  call bud_asked_clear
+  r = call bud_fits BUD_SYS big
+  if ne r BUD_OK
+    ok = 0
+  end
+  r = call bud_fits BUD_PROG 16
+  if ne r BUD_OK
+    ok = 0
+  end
+  ; a class with a ceiling of 100 frames: 60 fit, 60 more do not, and after giving 60 back they do
+  was = call bud_ceiling BUD_AI
+  call bud_limit BUD_AI 100
+  r = call bud_take BUD_AI 60
+  if ne r BUD_OK
+    ok = 0
+  end
+  r = call bud_take BUD_AI 60
+  if ne r BUD_OVER
+    ok = 0
+  end
+  r = call bud_room BUD_AI
+  if ne r 40
+    ok = 0
+  end
+  call bud_give BUD_AI 60
+  r = call bud_take BUD_AI 60
+  if ne r BUD_OK
+    ok = 0
+  end
+  call bud_give BUD_AI 60
+  r = call bud_used BUD_AI
+  if ne r 0
+    ok = 0
+  end
+  call bud_limit BUD_AI was
+  ; a card's memory is a pool of its own: none until a driver names it
+  r = call bud_fits BUD_CARD 1
+  if ne r BUD_OVER
+    ok = 0
+  end
+  call bud_card_set 1024
+  r = call bud_take BUD_CARD 1000
+  if ne r BUD_OK
+    ok = 0
+  end
+  r = call bud_fits BUD_CARD 100
+  if ne r BUD_OVER
+    ok = 0
+  end
+  call bud_give BUD_CARD 1000
+  call bud_card_set 0
+  ; calm with this much free
+  r = call bud_level
+  if ne r 0
+    ok = 0
+  end
+  call t_begin ok
+  call pr_T_BUD
+  call knl
   ; low frames
   pa = call pmm_alloc_low
   ok = 0

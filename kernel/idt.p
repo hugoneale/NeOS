@@ -223,6 +223,11 @@ fn exc_handle vec:i64 fa:i64 !hw
     call uproc_fault vec fa
     ret
   end
+  ; a thread that only computes on memory of its own ends alone (kernel/sched.p)
+  g = call thread_guard_fault vec fa
+  if ne g 0
+    ret
+  end
   call scl_on 600
   call panic_dump vec fa
   ; what stopped it and where, kept for the next start (kernel/trace.p)
