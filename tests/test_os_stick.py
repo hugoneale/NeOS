@@ -8,13 +8,14 @@
   second start   the same drive in a USB case, so NeOS runs from a USB drive: the app does not offer that drive, and offers a stick
                  that is plugged in beside it
 Run: python3 tests/test_os_stick.py [--built]   (about 8 minutes)"""
-import hashlib, os, random, struct, subprocess, sys, time
+import hashlib, os, random, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests')); os.chdir(ROOT)
 import numpy as np
 from PIL import Image
 from qemu_driver import Q, prog_mark
-import exfat_make, nesecure_ref as ns
+import exfat_make
+from nefs_ref import Drive
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 PW, ACC, D = 'NeOS-Quantum-2026', 'hugopass123', 'build/stick-test.img'
 S1, S2 = 'build/stick-1.img', 'build/stick-2.img'
@@ -23,36 +24,6 @@ fails = []
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
     if not ok: fails.append(what)
-
-class Drive:
-    """NeFS as kernel/nefs.p lays it out, read from the image (as in tests/test_bigfiles.py)"""
-    def __init__(s, path):
-        s.f = open(path, 'rb'); s.key = ns.unlock(s.rd(0, 512), PW.encode()); s.sup = struct.unpack('<12Q', s.block(0)[:96]); s.seen = {}
-    def rd(s, at, n): s.f.seek(at); return s.f.read(n)
-    def block(s, b):
-        e, p = ns.v2_places(b); t = ns.v2_open(s.key, b, s.rd(e, 128), s.rd(p, 4096))
-        assert t is not None, 'block %d does not open' % b
-        return t
-    def inode(s, i):
-        k = i // 32
-        if k not in s.seen: s.seen[k] = s.block(s.sup[4] + k)
-        return struct.unpack('<16Q', s.seen[k][i % 32 * 128:][:128])
-    def data(s, i):
-        n = s.inode(i); size = n[1]; ptr = list(n[3:13]); cnt = (size + 4095) // 4096
-        if cnt > 10: ptr += struct.unpack('<512Q', s.block(n[13]))
-        if cnt > 522:
-            for q in struct.unpack('<512Q', s.block(n[14])):
-                if q and len(ptr) < cnt: ptr += struct.unpack('<512Q', s.block(q))
-        return b''.join(s.block(b) if b else bytes(4096) for b in ptr[:cnt])[:size]
-    def tree(s, i=1, at=''):
-        out, d = {}, s.data(i)
-        for o in range(0, len(d), 64):
-            ino, t = struct.unpack('<2Q', d[o:o + 16])
-            if not ino: continue
-            p = at + '/' + d[o + 16:o + 16 + (t >> 8 & 255)].decode()
-            if t & 255 == 2: out.update(s.tree(ino, p))
-            elif p.startswith('/home/neo/'): out[p] = s.data(ino)
-        return out
 
 # ---------------------------------------------------------------- the sticks
 R = random.Random(5)
@@ -139,7 +110,7 @@ try:
     check(q.alive() and 'NEOS-PANIC' not in s and 'user process fault' not in s, 'a stick pulled out in the middle of a copy stops nothing else')
 finally:
     open('build/stick-boot1.log', 'w').write(q.dbg()); q.close()
-t = Drive(D).tree()
+t = Drive(D, PW).tree()
 bad = [p for p, v in FILES.items() if t.get('/home/neo/Downloads/' + p) != bytes_of(v)]
 check(not bad, 'the sealed drive has all %d files of the stick, every byte right' % len(FILES) + (': not %s' % bad[:4] if bad else ''))
 check(any(p.endswith('alive.txt') for p in t), 'the desktop took a command while the stick was missing')

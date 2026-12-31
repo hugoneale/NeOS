@@ -224,3 +224,11 @@ stick_copy      ud_stick_copy     rd     p i<8 n s          -> i
 # large pieces of a file by way of a lent buffer (kernel/lend.p, shell/bigread.p): asked for here, taken with system call 22
 d_lend_read     ud_lend_read      fr     p i<7 n i i        -> i
 d_lend_write    ud_lend_write     fw     p i<7 n i i        -> i
+# several files at once (apps/fileop.p): the picked files, two bytes each from place i on; the job for all of them; the undo list, which
+# the desktop keeps because its jobs write it; and the last word of a job for the status line of Files
+d_fop_pick      fop_pick          fw     w i<8192 s         -> i
+d_fop_batch     ud_fop_batch      fw     p w i<8 i<2049 n   -> i
+files_push      files_push        fw     i<3 n n            -> v
+files_can_undo  files_can_undo    fr                        => i
+d_fl_undo       files_undo        fw     w                  -> v
+fop_note        fop_note          fr                        => i

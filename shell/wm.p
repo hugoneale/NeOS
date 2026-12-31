@@ -45,6 +45,8 @@ const G_NET 34
 const G_HM 35
 ; G_DAY: today as days since 1 January 1970, plus one; 0 = the date is not known
 const G_DAY 51
+; the keys held down with the last click: 4 Ctrl, 8 Shift (as in shell/input.p)
+const G_CMODS 63
 ; G_NET: network status pushed in by the host (kernel net_status): 0 no adapter, 1 adapter without an address, 2 connected, 3 connected and the gateway answers
 ; stages
 const ST_SETUP 0

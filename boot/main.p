@@ -2249,6 +2249,8 @@ fn mouse_dispatch !hw
         call shell_event 1 x y
       end
       if ne down was
+        md = call kbd_mods
+        call gset G_CMODS md
         if ne down 0
           call shell_event 2 x y
         else

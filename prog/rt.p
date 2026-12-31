@@ -61,6 +61,9 @@ fn main -> i64 !os
         call app_key win a c
       end
       if eq k 3
+        h = shr d 32
+        call px_set 7 h
+        d = and d 0xffffffff
         call app_click win a c d
       end
       if eq k 4

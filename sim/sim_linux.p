@@ -15,6 +15,7 @@
 ;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
+;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
@@ -499,6 +500,9 @@ fn main -> i64 !os
     end
     if eq op 85
       call shell_event 3 a bb
+    end
+    if eq op 79
+      call gset G_CMODS a
     end
     if eq op 75
       call shell_event 4 a bb

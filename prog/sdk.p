@@ -7,7 +7,8 @@ const PL_WORDS 8192
 static PL 65536
 static PEV 32
 ; PX: 0 words in the list, 1 the program is to end, 2 a file to open + 1, 3 unsaved as last told, 4 the count of file changes its
-; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from
+; copy of the tree was made at, + 1, 5 the tick ticks_since was last asked at, 6 the count of clipboard changes its copy is from,
+; 7 the keys held with the last click
 static PX 128
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
@@ -201,6 +202,11 @@ endfn
 ; a control that cannot be used yet, with the desktop's own words for why
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   pl_put(13 | (why << 32), x, y, (w << 16) | h, 0)
+endfn
+
+; a button that is only a picture: its word, shown when it is pointed at (why as for ux_off)
+fn ux_hint x:i64 y:i64 w:i64 h:i64 why:i64
+  pl_put(13 | ((why | 1024) << 32), x, y, (w << 16) | h, 0)
 endfn
 
 ; the desktop's pictures: a line icon, a filled icon, a tile
@@ -638,6 +644,14 @@ fn vset i:i64 k:i64 v:i64
 endfn
 
 ; file jobs: the desktop does them (apps/fileop.p there) and shows their window
+fn click_mods -> i64
+  ret px(7)
+endfn
+
+fn files_undo win:i64
+  d_fl_undo()
+endfn
+
 fn fop_busy -> i64
   ret d_fop_busy()
 endfn
@@ -648,6 +662,14 @@ endfn
 
 fn fop_move win:i64 kind:i64 ino:i64 dir:i64 name:buf -> i64
   ret d_fop_move(kind, ino, dir, name)
+endfn
+
+fn fop_pick win:i64 k:i64 s:buf -> i64
+  ret d_fop_pick(k, s)
+endfn
+
+fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
+  ret d_fop_batch(kind, n, dir)
 endfn
 
 fn fop_delete win:i64 kind:i64 ino:i64 -> i64
