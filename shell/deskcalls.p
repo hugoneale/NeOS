@@ -770,6 +770,7 @@ fn ud_wm_close id:i64
   end
   if wget(id, W_USED) != 0
     wm_close(id)
+    tk_stale()
   end
 endfn
 

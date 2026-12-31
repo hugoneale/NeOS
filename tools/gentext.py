@@ -72,7 +72,7 @@ FILES2|Pictures
 FILES3|Downloads
 FILES4|Desktop
 TERM1|neos$ uname -a
-TERM2|NeOS 0.13.0 x86_64 P-Type
+TERM2|NeOS 0.13.1 x86_64 P-Type
 SET1|Display
 SET2|Network
 SET3|NeSecure
@@ -91,7 +91,7 @@ VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
 X|X
 MINUS|-
-SHUT|NeOS 0.13.0 lava lamp liquid
+SHUT|NeOS 0.13.1 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
 NOWEB|No browser engine yet

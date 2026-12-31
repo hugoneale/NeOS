@@ -64,11 +64,15 @@ try:
 except TimeoutError:
     auto = False
 check('menu auto-boots NeOS after the countdown', auto)
-q.press('esc'); q.wait_for('E', 2, 30)
+# NeOS has the screen and the keyboard from its first picture on (boot/main.p hands over at once), so no key leads back to the
+# menu: this machine is switched off as it stands, and a third start goes to the menu and leaves by Exit
+q.close()
+q = Q(DISK)
+q.wait_for('A', 1, 60); q.typ(PW.decode()); q.press('ret'); q.wait_for('E', 1, 60)
 q.press('down'); q.press('down'); q.press('down'); q.press('ret'); q.wait_for('I', 1, 30)   # Exit
 q.p.wait(timeout=30)
 d2 = open(DISK, 'rb').read()
-check('second boot left the encrypted drive unchanged', d2 == d)
+check('the second and the third boot left the encrypted drive unchanged', d2 == d)
 
 # boot 3: a drive sealed before Argon2id (20000 SHA-256 rounds in the header) still opens.  boot 4: a header that asks for an absurd
 # amount of memory or work is refused like a wrong password instead of hanging or crashing the machine

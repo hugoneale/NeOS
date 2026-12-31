@@ -245,6 +245,14 @@ for a in ['files', 'sett', 'edit', 'term', 'calc', 'imag', 'task']: s.app(a).t(6
 s.shot(2)
 run('smoke: all apps open and render', s)
 
+# a file that is no plain text: its bytes past the letters of a font once made Start read outside the font (a crash on some starts)
+s = Sc().app('term').t(8)
+for c in ['cd Pictures', 'mv photo.bmp raw.txt']: s.typ(c, 1).key(13, 0, 3)
+s.check(27, 22, 1)
+for b in (144, 200, 255): s.check(33, b, 1)
+s.key(255, 0, 20).t(10).shot().typ('raw', 1).t(20).shot()
+run('Start: the preview of a file that is no plain text', s)
+
 # one release, one number: whatever a screen or a file says about itself has to be the version in /etc
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)
 said = {(f, v) for f in ('apps/strings.txt', 'tools/gentext.py', 'boot/gentexts.py', 'kernel/gen.py', 'kernel/a64/gen.py')
