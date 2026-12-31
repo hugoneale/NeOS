@@ -34,6 +34,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
 | `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture; `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
+| `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. The desktop's own apps claim theirs in `prog/OPENS`. Two apps cannot claim the same one: the build stops and names both (optional) |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
@@ -172,6 +173,13 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Reminders** (`pkg/reminders`) | Lists of your own, a day, a time, a priority and a way to come round again for each; Today, Scheduled, All and Done; a banner and the system's sound when one is due | With its window closed the desktop says so instead: the chime, and a note in the bell that opens Reminders (`shell/due.p`) |
 | **Contacts** (`pkg/contacts`) | Up to 150 people with phone, email, organisation, address, birthday and a note; search, favourites; kept as vCard 3.0 in Documents/Contacts.vcf | Parts of an imported card that the app does not show are not kept when it writes the file again |
 | **Dictionary** (`pkg/dictionary`) | 1,500 common English words with their meanings from WordNet 3.0, found as you type; words of your own in Documents/My words.txt | A full dictionary needs a data file on the drive that programs can read: data inside a program costs about three times its size |
+| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: pictures, tables, headers, spelling, printing |
+| **Sheets** | 26 columns by 400 rows, formulas with 24 functions, number, money and percent formats, fill, sort, column widths, undo and redo, bar, line and pie charts; saved as CSV | Missing: formats in the file, several sheets, .xlsx |
+| **Slides** | Up to 60 slides in four layouts and six themes, points one step in, notes for the speaker, undo and redo, a show that fills the window; saved as Markdown | Missing: pictures, transitions, .pptx |
+| **PDF Reader** | Opens, zooms, searches every page, and signs: a typed name is drawn where the user clicks and saved in a copy, with the original untouched inside it | Pictures are shown as grey boxes; letters are drawn in NeOS's own typefaces; files with a password and files over 4 MB are refused |
+| **Fonts** | Every typeface in its own letters, the user's own words in it, all characters; add and remove TrueType files | Missing: OpenType outlines (.otf) |
+
+[OFFICE.md](OFFICE.md) says how these five work and what they share.
 
 ## Settings the shell reads
 

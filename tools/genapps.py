@@ -38,6 +38,7 @@ RIGHTS = set(gendesk.RIGHTS) - {'ab', 'tm'}
 # handler, its arguments as the desktop calls it, whether it answers
 HANDLERS = {'init': 'win', 'draw': 'win x y w h', 'click': 'win hit x y', 'key': 'win c mods', 'tick': 'win', 'open': 'win ino',
             'may_close': 'win', 'leave': 'win', 'unsaved': 'win'}
+END = re.compile(r'[a-z0-9]{1,7}')    # of a file's name, without the dot
 NEEDED = ('init', 'draw', 'click', 'key')
 
 def die(m): sys.exit('genapps: ' + m)
@@ -47,13 +48,25 @@ def builtin():
     s = open(os.path.join(ROOT, 'apps', 'sdk.p')).read()
     return {k: int(v) for k, v in re.findall(r'^const (A_\w+) (\d+)', s, re.M)}
 
+def desk_opens(base):
+    """what the desktop's own apps open (prog/OPENS): [(ending, app)]"""
+    out = []
+    for l in open(os.path.join(ROOT, 'prog', 'OPENS'), encoding='utf-8'):
+        w = l.split('#')[0].split()
+        if not w: continue
+        if w[0] not in base: die('prog/OPENS: the desktop has no app %s' % w[0])
+        for e in w[1:]:
+            if not END.fullmatch(e): die('prog/OPENS: `%s` is not the end of a file name: small letters and digits, at most 7' % e)
+            out.append((e, w[0]))
+    return out
+
 def load():
     apps, PKG = [], pkgdir()
     if not os.path.isdir(PKG): return apps
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'gen': '', 'rights': '-', 'folder': '-', 'tick': '0'}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'gen': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': ''}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -76,6 +89,8 @@ def load():
         for r in a['rights'].split(','):
             if r not in RIGHTS: die('%s: no right `%s` (an app in a folder may have: %s)' % (f, r, ' '.join(sorted(RIGHTS))))
         int(a['tick'])
+        for e in a['opens'].split():
+            if not END.fullmatch(e): die('%s: opens holds the ends of file names, small letters and digits: %s' % (f, e))
         a['src'] = sorted(x for x in os.listdir(a['path']) if x.endswith('.p'))
         if not a['src']: die('pkg/%s holds no .p file' % d)
         a['const'] = 'A_' + d.upper()
@@ -113,7 +128,10 @@ def taken():
 def check(apps):
     base = builtin()
     used = taken()
-    ids, pre, cn = {v: k for k, v in base.items()}, {}, dict(base)
+    ids, pre, cn, ext = {v: k for k, v in base.items()}, {}, dict(base), {}
+    for e, n in desk_opens(base):
+        if e in ext: die('prog/OPENS: files called .%s are claimed by both %s and %s' % (e, ext[e], n))
+        ext[e] = n
     for a in apps:
         w = 'pkg/%s' % a['dir']
         if a['id'] in ids: die('%s: id %d is taken by %s' % (w, a['id'], ids[a['id']]))
@@ -124,6 +142,10 @@ def check(apps):
         if a['const'] in cn: die('%s: the desktop has an app called %s already' % (w, a['const']))
         cn[a['const']] = a['id']
         have, names = handlers(a)
+        for e in a['opens'].split():
+            if e in ext: die('files called .%s are claimed by both %s and %s' % (e, ext[e], w))
+            if 'open' not in have: die('%s: opens files and has no function %s_open' % (w, a['prefix']))
+            ext[e] = w
         for h in NEEDED:
             if h not in have: die('%s: no function %s_%s' % (w, a['prefix'], h))
         # one name space for the whole desktop when the apps are built into it: every app keeps to its prefix
@@ -173,6 +195,11 @@ def reg(apps, inline):
         for a in apps: r += ['  if eq a %d' % a['id'], '    ret %d' % f(a), '  end']
         return r + ['  ret %d' % dflt, 'endfn']
     o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0)
+    # which app opens a file whose name ends in these letters (the first one highest); 0 when none of these does
+    o += ['fn pkg_opens k:i64 -> i64']
+    for e, i in [(e, base[n]) for e, n in desk_opens(base)] + [(e, a['id']) for a in apps for e in a['opens'].split()]:
+        o += ['  if eq k 0x%x' % int.from_bytes(e.encode(), 'big'), '    ret %d' % i, '  end']
+    o += ['  ret 0', 'endfn']
     # the name into TXT, like text() does; short: the one for under an icon
     for fn, key in (('pkg_text', 'name'), ('pkg_short', 'short')):
         o += ['fn %s a:i64 -> i64' % fn, '  b = static TXT', '  n = 0']

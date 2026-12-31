@@ -223,6 +223,36 @@ fn ic_l u:i64 v:i64 p:i64 q:i64
   pl_put(15, u, v, (p << 16) | q, 0)
 endfn
 
+; letters the app draws itself (type/tt.p): pictures into the window's sheet, and runs of them in the drawing list
+fn sheet_put off:i64 s:buf -> i64
+  ret d_sheet_put(off, s)
+endfn
+
+; PX 8 to 11: what the runs that follow may paint on (11 = 0: the whole window)
+fn sheet_clip x:i64 y:i64 w:i64 h:i64
+  px_set(8, x)
+  px_set(9, y)
+  px_set(10, w)
+  px_set(11, h)
+endfn
+
+fn sheet_run x:i64 y:i64 col:i64 recs:buf
+  n = imin(len(recs), 8160)
+  t = slice recs 0 n
+  cx = 0
+  cy = 0
+  wh = (65535 << 16) | 65535
+  if px(10) != 0
+    cx = px(8)
+    cy = px(9)
+    wh = (imin(px(10), 65535) << 16) | imin(px(11), 65535)
+  end
+  ox = clamp(x - cx + 32768, 0, 65535)
+  oy = clamp(y - cy + 32768, 0, 65535)
+  pl_put(36 | (n << 16), cx, cy, wh, (col & 0xffffff) | (ox << 24) | (oy << 40))
+  pl_str(t)
+endfn
+
 fn ic_ring u:i64 v:i64 r:i64
   pl_put(22, u, v, r, 0)
 endfn

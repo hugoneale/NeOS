@@ -2,6 +2,8 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shot
+# the number of the first file or folder made in a fresh simulator: behind everything NeOS brings (18-21 pictures, 22-36 the typefaces)
+NEW = 37
 class Sc:
     def __init__(s): s.c = []
     def t(s, n=1): s.c += ['T'] * n; return s

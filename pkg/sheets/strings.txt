@@ -1,0 +1,53 @@
+SPS_NEW|New
+SPS_OPEN|Open
+SPS_SAVE|Save
+SPS_SAVEAS|Save as
+SPS_UNDO|Undo
+SPS_REDO|Redo
+SPS_SORTA|Sort A to Z
+SPS_SORTZ|Sort Z to A
+SPS_CHART|Chart
+SPS_F0|General
+SPS_F1|1,234.00
+SPS_F2|$ Money
+SPS_F3|Percent
+SPS_F4|1,234
+SPS_BB|B
+SPS_AL|Left
+SPS_AL2|Centre
+SPS_AL3|Right
+SPS_NARROW|Narrower
+SPS_WIDE|Wider
+SPS_FILLD|Fill down
+SPS_FILLR|Fill right
+SPS_UNTITLED|Untitled
+SPS_CHANGED|changed
+SPS_SUM|Sum
+SPS_AVG|Average
+SPS_COUNT|Count
+SPS_E_DIV|#DIV/0!
+SPS_E_NAME|#NAME?
+SPS_E_REF|#REF!
+SPS_E_CYCLE|#CYCLE!
+SPS_E_NUM|#NUM!
+SPS_E_SYNTAX|#ERROR!
+SPS_CANCEL|Cancel
+SPS_DONT|Don't save
+SPS_OPENT|Open a table
+SPS_OPENH|Comma separated files (.csv, .tsv) in your folders. Up and down move through the list.
+SPS_NONE|There are no tables in your folders yet.
+SPS_SAVET|Save this table as
+SPS_SAVEH|It goes to Documents as comma separated values, which Excel and Numbers open too.
+SPS_ASKT|Keep the changes to this table?
+SPS_ASKH|They are lost if you do not save them.
+SPS_CH_BARS|Bars
+SPS_CH_LINES|Lines
+SPS_CH_PIE|Parts
+SPS_CH_CLOSE|Close
+SPS_CH_NONE|Choose cells that hold numbers, then press Chart.
+SPS_M_SAVED|Saved.
+SPS_M_FULL|There is no room for this.
+SPS_M_BIG|This file is too large for Sheets.
+SPS_M_EXISTS|A file with this name is there already. Save again to replace it.
+SPS_M_NAME|Give the table a name first.
+SPS_M_NOFONT|Sheets needs its typefaces in /system/fonts and found none.

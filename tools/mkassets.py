@@ -5,6 +5,7 @@ in here before using a byte of it, so a tampered pack is refused (the 'signed su
   tools/mkassets.py build/assets.bin build/assets_gen.p"""
 import hashlib, io, math, re, struct, sys, os
 import numpy as np
+import glob
 from PIL import Image, ImageDraw, ImageFont
 import cairosvg
 
@@ -225,6 +226,15 @@ def main(out_bin, out_p):
                ('L_PX', lpx), ('L_PY', lpy)]
     align(); base = len(pack); pack += open(os.path.join(ROOT, 'assets/knot.bin'), 'rb').read()      # the glass of the lava background (tools/bake_knot.py)
     consts += [('A_KNOT', base)]
+    # the typefaces for documents (assets/fonts/doc, tools/mkfonts.py) and Outfit, as the files they are: the desktop puts them into
+    # /system/fonts when it starts (apps/sheet.p). A list first: for each 4 bytes where, 4 bytes how long, 24 bytes of name
+    faces = sorted(glob.glob(os.path.join(ROOT, 'assets/fonts/doc/*.ttf'))) + [OUTFIT % '400', OUTFIT % '600']
+    align(); base = len(pack); pack += bytes(32 * len(faces))
+    for i, f in enumerate(faces):
+        data = open(f, 'rb').read(); name = os.path.basename(f).encode()
+        assert len(name) <= 24
+        align(); struct.pack_into('<II24s', pack, base + i * 32, len(pack), len(data), name); pack += data
+    consts += [('P_FACES', base), ('P_FACES_N', len(faces))]
     pics = icons3d(); at = {}
     for key, im in sorted(pics.items()):
         align(); at[key] = len(pack); pack += premul(im)
@@ -264,7 +274,9 @@ def main(out_bin, out_p):
     lines.append('const ASSET_BYTES %d' % len(pack))
     lines.append('const ASSET_SECTORS %d' % (len(pak) // 512))              # as packed on the drive
     lines.append('const ASSET_ROOM %d' % (len(pack) + 1024))
-    lines.append('static ASSETS %d' % (len(pack) + 1024))
+    # behind the pack, memory that is in no file: four sheets of half a megabyte for the letters that programs draw themselves (apps/sheet.p)
+    lines.append('const ASSET_SHEETS %d' % (4 << 19))
+    lines.append('static ASSETS %d' % (len(pack) + 1024 + (4 << 19)))
     for i in range(4):
         lines.append('const ASSET_H%d 0x%016x' % (i, struct.unpack('<Q', hsh[i * 8:i * 8 + 8])[0]))
     br = bedrock_image()
