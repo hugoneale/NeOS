@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
-          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
+          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && tools/build_sim.sh > /dev/null && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           - {name: windows, run: "python3 tests/test_windows.py && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
           - {name: desktop, run: "python3 tests/test_os_agents.py && python3 tests/test_alive_os.py --built && python3 tests/test_sounds.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
@@ -37,6 +37,7 @@ jobs:
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
+          - {name: pictures, run: "python3 tests/test_os_pictures.py && python3 tests/test_os_wallpaper.py --built"}
           # the system panels as programs: each does what it is for, Devices pairs with a second device, each is made to fault
           - {name: panels, run: "python3 tests/test_panels.py"}
           # P-Type's own compiler inside NeOS: a small program and then the kernel, to the same bytes as here (roadmap 5.14)

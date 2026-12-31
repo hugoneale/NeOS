@@ -103,6 +103,7 @@ fn kin_tables !hw
   st8 x 112 82
   st8 x 113 83
   st8 x 114 80
+  st8 x 124 55
   st8 x 116 77
   st8 x 117 72
   st8 x 122 81
