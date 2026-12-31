@@ -278,3 +278,7 @@ endfn
 fn xf_result -> i64
   ret -2
 endfn
+; the sealed box a Windows program runs in is in the NeOS image only too
+fn box_start i:i64 s:buf -> i64
+  ret 0
+endfn

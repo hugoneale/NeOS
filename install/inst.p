@@ -226,7 +226,7 @@ endfn
 ; The start partition of a NeOS from before 0.15.0 is mended as it is: 16 MiB and 4 sectors per cluster, with the same cluster numbers
 
 ; the sectors in a cluster of the partition that is worked on (is_get 3 is its size), as a shift
-fn fat_sh -> i64
+fn fat_sh -> i64 !hw
   n = call is_get 3
   if eq n P1OLD
     ret 2
@@ -332,7 +332,7 @@ const C_EFI 6010
 const SLOT_CL 3000
 
 ; first sector of cluster c
-fn fat_lba p1:i64 c:i64 -> i64
+fn fat_lba p1:i64 c:i64 -> i64 !hw
   sh = call fat_sh
   l = sub c 2
   l = shl l sh

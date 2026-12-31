@@ -140,9 +140,8 @@ endfn
 fn wb_crt_init !hw
   s = static WB
   d = s.u64[WB_TEB] + 4096
-  ; no environment; one argument, the program's name
+  ; no environment, until wb_envinit (box/win_env.p) gives it one
   wp64(d + 0xa18, d + 0xa20)
-  wp64(d + 0xa30, d + 0x800)
   ; the numbers a country writes its figures with: a point, and nothing else
   for i 0 18
     wp64(d + 0xc00 + i * 8, d + 0xd08)
@@ -151,6 +150,97 @@ fn wb_crt_init !hw
   wp64(d + 0xc50, 0x7f7f7f7f7f7f7f7f)
   wp8(d + 0xd00, 46)
   wp64(d + 0xd10, 0x726f727265)
+endfn
+
+; its command line: program.exe and what the person gave it (wh_argn letters), as bytes at WB_CMD and as 16-bit letters 512 further,
+; and cut into arguments as Microsoft's start-up code does it (the letters at 1024, the list of addresses at 1536). 1 when there is no room
+const WB_ARGMAX 240
+fn wb_args -> i64 !hw !os
+  s = static WB
+  b = wb_alloc(2560, 16)
+  if b == 0
+    ret 1
+  end
+  wb_zero(b, 2560)
+  s.u64[WB_CMD] = b
+  wp64(b, 0x2e6d6172676f7270)
+  wp64(b + 8, 0x657865)
+  n = 11
+  m = wh_argn()
+  if m > WB_ARGMAX
+    m = WB_ARGMAX
+  end
+  if m > 0
+    wp8(b + n, 32)
+    n += 1
+    for i 0 m
+      wp8(b + n, wh_arg(i))
+      n += 1
+    end
+  end
+  for i 0 n
+    wp8(b + 512 + i * 2, wg8(b + i))
+  end
+  ; blanks part them, but not between two \". Backslashes count only before a \": two are one, and one makes the \" a letter
+  o = b + 1024
+  k = 0
+  i = 0
+  loop
+    while i < n
+      x = wg8(b + i)
+      if x != 32
+        if x != 9 break
+      end
+      i += 1
+    end
+    if i >= n break
+    wp64(b + 1536 + k * 8, o)
+    k += 1
+    in = 0
+    while i < n
+      x = wg8(b + i)
+      if in == 0
+        if x == 32 break
+        if x == 9 break
+      end
+      z = 0
+      while x == 92
+        z += 1
+        i += 1
+        x = 0
+        if i < n
+          x = wg8(b + i)
+        end
+      end
+      lit = 1
+      if x == 34
+        lit = z & 1
+        z = z / 2
+      end
+      for j 0 z
+        wp8(o, 92)
+        o += 1
+      end
+      if x == 34
+        i += 1
+        if lit != 0
+          wp8(o, 34)
+          o += 1
+        else
+          in = 1 - in
+        end
+      else
+        if z == 0
+          wp8(o, x)
+          o += 1
+          i += 1
+        end
+      end
+    end
+    o += 1
+  end
+  s.u64[WB_ARGC] = k
+  ret 0
 endfn
 
 ; text between bytes and 16-bit letters, for the letters both have (others become ?). n is 0xffffffff for "up to the zero"
@@ -393,7 +483,15 @@ fn wb_crt f:i64 -> i64 !hw !os
   if r != 0
     ret r
   end
+  r = wb_env(f)
+  if r != 0
+    ret r
+  end
   r = wb_text(f)
+  if r != 0
+    ret r
+  end
+  r = wb_in(f)
   if r != 0
     ret r
   end
@@ -411,9 +509,13 @@ fn wb_crt f:i64 -> i64 !hw !os
     if wg_ok(a2, 8) == 0
       ret wb_bad(a2)
     end
-    wp32(a0, 1)
-    wp64(a1, d + 0xa30)
-    wp64(a2, d + 0xa20)
+    wp32(a0, s.u64[WB_ARGC])
+    wp64(a1, s.u64[WB_CMD] + 1536)
+    z = s.u64[WB_ENV]
+    if z == 0
+      z = d + 0xa20
+    end
+    wp64(a2, z)
     c.u64[14] = 0
     ret 1
   end

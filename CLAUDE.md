@@ -27,7 +27,7 @@ Do not read the README's status table, `docs/ROADMAP.md` or `docs/RELEASES.md` t
 | `gpu/` | Drawing on a graphics card: `draw.p` (the list), `exec.p` (passes), `virgl.p` and `svga.p` (drivers), shaders in Python | `docs/GPU.md` | |
 | `tips/` | What every control says after two seconds, as text. **A new control needs a line** | `docs/TIPS.md` | |
 | `media/` | Sound file decoders: FLAC, MP3, Vorbis behind `snd.p` | `docs/MEDIA.md` | |
-| `box/` | The Windows side of the sealed box: loader and calls (`win.p`), C library (`win_crt.p`, `win_text.p`), threads and time (`win_thr.p`), files (`win_file.p`), the network it is refused (`win_net.p`). Its window is `prog/box.p`, the kernel's part `kernel/box.p`, its test `tests/test_box.py` | `docs/WINAPPS.md` | |
+| `box/` | The Windows side of the sealed box: loader and calls (`win.p`), C library (`win_crt.p`, `win_text.p`), threads and time (`win_thr.p`), files (`win_file.p`), typing and `scanf` (`win_in.p`), the environment and single keys (`win_env.p`), mathematics that runs inside the box (`win_math.s`, made into `win_math.p` by `tools/genmath.py`), the network it is refused (`win_net.p`). Its window is `prog/box.p`, the kernel's part `kernel/box.p`, its test `tests/test_box.py` | `docs/WINAPPS.md` | |
 | `install/` | The disk installer | `docs/INSTALL.md` | |
 | `svc/` | Services: drivers, network and files as ring 3 programs. `svc/SVCS` lists each one's sources | `docs/SERVICES.md`, `docs/MODULES.md` | |
 | `prog/` | Apps as programs outside the kernel. `prog/PROGS` lists each one's rights and sources | `docs/PROGRAMS.md` | |

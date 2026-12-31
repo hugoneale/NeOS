@@ -46,6 +46,11 @@ const WB_DEPTH 27
 const WB_CBRAX 28
 ; the thread block of the thread that runs (box/win_thr.p); WB_TEB is the first thread's, with the process block behind it
 const WB_CTEB 29
+; where its command line and its arguments stand (box/win_crt.p, wb_args), and how many there are
+const WB_CMD 30
+const WB_ARGC 31
+; the strings of its environment (box/win_env.p), 0: none
+const WB_ENV 32
 const WBF_CBRET 0xfffe
 const WB_HEAPMAX 16777216
 const WB_HBLOCKS 4096
@@ -65,9 +70,10 @@ const WBL_FIXED -4
 const WBL_NOMEM -5
 const WBL_NOBOX -6
 ; the guest's memory: its stack lowest (below it there is nothing, so a stack that runs over ends the program), then the program
-; as Windows would lay it out, then the stubs, then the thread block and the process block
+; as Windows would lay it out, then the stubs, then the mathematics (box/win_math.s), then the thread block and the process block
 const WB_STACK 262144
 const WB_STUBSZ 16384
+const WB_MATHSZ 4096
 const WB_TEBSZ 8192
 const WB_MAXFN 2040
 const WB_MAXIMG 16777216
@@ -82,7 +88,7 @@ const WBX_STOP 0xC000013A
 ; the functions answered here have the numbers 1 to WBF_COUNT (box/win_api.txt, tools/genwin.py); any other the program names gets
 ; a number from here on, by which the host can say which one it was
 const WBF_UNKNOWN 0x10000
-static WB 256
+static WB 512
 static WBC 192
 ; for each stub: where in the program the name of its function is
 static WBU 16384
@@ -394,6 +400,16 @@ fn wb_stub i:i64 num:i64 -> i64 !hw
   ret a
 endfn
 
+; the same where the answer is a number with a point, which Windows gives back in xmm0: mov eax, num / int 0x80 / movq xmm0, rax / ret.
+; It takes the room of two
+fn wb_stubf i:i64 num:i64 -> i64 !hw
+  a = wb_stub(i, num)
+  wp32(a + 7, 0x6e0f4866)
+  wp8(a + 11, 0xc0)
+  wp8(a + 12, 0xc3)
+  ret a
+endfn
+
 ; is the library whose name stands at place r of the program ws2_32.dll or wsock32.dll? Capitals make no difference
 fn wb_iswinsock r:i64 -> i64 !hw
   a = wi(r, 8)
@@ -473,6 +489,21 @@ fn wb_imports -> i64 !hw
           if dp != 0
             st = s.u64[WB_TEB] + 4096 + dp
           end
+          ; mathematics: the program calls the code itself, which asks nothing
+          mp = wb_mathat(num)
+          if mp >= 0
+            st = s.u64[WB_STUBS] + WB_STUBSZ + mp
+          end
+        end
+        if num u< WBF_UNKNOWN
+          if wb_real(num) != 0
+            if nst + 1 u>= WB_MAXFN
+              ret WBL_LARGE
+            end
+            st = wb_stubf(nst, num)
+            nst += 1
+            u.u64[nst] = 0
+          end
         end
         wp64(fa, st)
         nst += 1
@@ -528,7 +559,7 @@ fn wb_load -> i64 !hw !os
   if r < 0
     ret r
   end
-  total = WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_TEBSZ
+  total = WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_MATHSZ + WB_TEBSZ
   pages = total >> 12
   base = syscall 40 pages
   if base == -38
@@ -541,7 +572,8 @@ fn wb_load -> i64 !hw !os
   s.u64[WB_TOTAL] = total
   s.u64[WB_IMG] = base + WB_STACK
   s.u64[WB_STUBS] = base + WB_STACK + s.u64[WB_ISIZE]
-  s.u64[WB_TEB] = base + WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ
+  s.u64[WB_TEB] = base + WB_STACK + s.u64[WB_ISIZE] + WB_STUBSZ + WB_MATHSZ
+  wb_mathput(s.u64[WB_STUBS] + WB_STUBSZ)
   s.u64[WB_HEAP] = 0
   s.u64[WB_HEAPSZ] = 0
   s.u64[WB_HN] = 0
@@ -886,11 +918,11 @@ fn wb_more f:i64 -> i64 !hw !os
     ret 1
   end
   if f == WBF_GET_COMMAND_LINE_A
-    c.u64[14] = teb + 4096 + 0x800
+    c.u64[14] = s.u64[WB_CMD]
     ret 1
   end
   if f == WBF_GET_COMMAND_LINE_W
-    c.u64[14] = teb + 4096 + 0x900
+    c.u64[14] = s.u64[WB_CMD] + 512
     ret 1
   end
   m = 0
@@ -1057,12 +1089,6 @@ fn wb_go -> i64 !hw !os
   ; with the address the program stands at. The first function also gets the process block in rcx
   teb = s.u64[WB_TEB]
   wp64(teb + 4096 + 0x10, s.u64[WB_IMG])
-  ; its command line, as bytes and as 16-bit letters: program.exe
-  wp64(teb + 4096 + 0x800, 0x2e6d6172676f7270)
-  wp64(teb + 4096 + 0x808, 0x657865)
-  for i 0 12
-    wp8(teb + 4096 + 0x900 + i * 2, wg8(teb + 4096 + 0x800 + i))
-  end
   c.u64[13] = teb + 4096
   wb_crt_init()
   s.u64[WB_CALLS] = 0
@@ -1071,6 +1097,17 @@ fn wb_go -> i64 !hw !os
   if wq_init() != 0
     s.u64[WB_WHY] = WBW_LOAD
     s.u64[WB_DETAIL] = WBL_DAMAGED
+    ret WBX_FORMAT
+  end
+  if wb_args() != 0
+    s.u64[WB_WHY] = WBW_LOAD
+    s.u64[WB_DETAIL] = WBL_NOMEM
+    ret WBX_FORMAT
+  end
+  s.u64[WB_ENV] = 0
+  if wb_envinit() != 0
+    s.u64[WB_WHY] = WBW_LOAD
+    s.u64[WB_DETAIL] = WBL_NOMEM
     ret WBX_FORMAT
   end
   e = wb_loop(0)

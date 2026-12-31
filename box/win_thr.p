@@ -31,6 +31,7 @@ const WK_SRWS 4
 const WK_COND 5
 const WK_LOCK 6
 const WK_DEPTH 7
+const WK_IN 8
 static WQT 32768
 ; what a handle names, eight words each: 0 the kind, 1 signalled (a semaphore: how many), 2 stays signalled (a semaphore: the most;
 ; a thread: what it left with), 3 the owner + 1 (a mutex; a thread: itself + 1), 4 how often it is held, 5 how many handles,
@@ -283,6 +284,9 @@ fn wq_poll t:i64 -> i64 !hw !os
     l.u64[a * 2] = t + 1
     l.u64[a * 2 + 1] = 1
     ret 1
+  end
+  if k == WK_IN
+    ret wy_ready(a)
   end
   if k == WK_DEPTH
     s = static WB
