@@ -1,14 +1,21 @@
 ; apps/calendar.p: Calendar. A month at a time, with today marked and what is planned on the chosen day at the right.
 ; The plans are lines of Documents/Calendar.txt, "2026-12-23 what", so they can be read and changed in the Editor too.
 ; Arrows move the chosen day, typing writes a new event, Enter adds it.
+; An event can come round again: "2026-12-23+w what" is every week from that day on (+d every day, +m every month on that
+; day of the month, +y every year). Taking one of those away takes all its days away. Under the chosen day stands what is
+; coming up in the eight weeks after it. With Remind me on, the event is also written into Documents/Reminders.txt, in the
+; list Calendar, where the Reminders app says when it is due (a time is read from words that start like "09:30 ").
 const L_DAY 0       ; the chosen day, in days since 1970
 const L_LEN 1       ; bytes typed in the field
 const L_TOP 2
 const L_MSG 3
+const L_REP 4       ; how the next event comes round: 0 once, 1 every day, 2 week, 3 month, 4 year
+const L_REM 5       ; 1 = the next event goes into Reminders too
 const L_ROW 16      ; where the events in the list start in the file, eight of them
 const CAL_CAP 8000
 static CLB 8192
-static CLN 8
+static CLN 16
+static CLE 12288    ; the events: where each line starts, its day, how it comes round
 static CLF 1024     ; 64 bytes of field for each window
 static CLT 128
 
@@ -86,6 +93,126 @@ fn cal_read
       c.u64[0] = afs_read(ino, 0, s, n)
     end
   end
+  cal_index()
+endfn
+
+; every line that starts with a date, into CLE
+fn cal_index
+  b = static CLB
+  x = static CLE
+  c = static CLN
+  n = cal_n()
+  p = 0
+  k = 0
+  while p + 11 <= n
+    if k >= 512
+      break
+    end
+    v = 0
+    good = 1
+    for j 0 10
+      ch = b[p + j]
+      dash = 0
+      if j == 4
+        dash = 1
+      end
+      if j == 7
+        dash = 1
+      end
+      if dash != 0
+        if ch != 45
+          good = 0
+        end
+      else
+        if ch < 48
+          good = 0
+        end
+        if ch > 57
+          good = 0
+        end
+        v = v * 10 + ch - 48
+      end
+    end
+    if good != 0
+      r = 0
+      if b[p + 10] == 43
+        ch = b[p + 11]
+        if ch == 100
+          r = 1
+        end
+        if ch == 119
+          r = 2
+        end
+        if ch == 109
+          r = 3
+        end
+        if ch == 121
+          r = 4
+        end
+      end
+      x.u64[k * 3] = p
+      x.u64[k * 3 + 1] = cal_from_ymd(v)
+      x.u64[k * 3 + 2] = r
+      k += 1
+    end
+    p = cal_eol(p) + 1
+  end
+  c.u64[1] = k
+endfn
+
+; the first event from number i on that falls on day d, or -1
+fn cal_nexti i:i64 d:i64 -> i64
+  x = static CLE
+  c = static CLN
+  cnt = c.u64[1]
+  vd = cal_to_ymd(d)
+  for k i cnt
+    d0 = x.u64[k * 3 + 1]
+    if d == d0
+      ret k
+    end
+    r = x.u64[k * 3 + 2]
+    if r != 0
+      if d > d0
+        if r == 1
+          ret k
+        end
+        if r == 2
+          if (d - d0) % 7 == 0
+            ret k
+          end
+        end
+        v0 = cal_to_ymd(d0)
+        if r == 3
+          if vd % 100 == v0 % 100
+            ret k
+          end
+        end
+        if r == 4
+          if vd % 10000 == v0 % 10000
+            ret k
+          end
+        end
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+; where the line of event k starts, where its words start, and how it comes round
+fn cal_at k:i64 -> i64
+  x = static CLE
+  ret x.u64[k * 3]
+endfn
+fn cal_text k:i64 -> i64
+  x = static CLE
+  if x.u64[k * 3 + 2] != 0
+    ret x.u64[k * 3] + 13
+  end
+  ret x.u64[k * 3] + 11
+endfn
+fn cal_rep k:i64 -> i64
+  x = static CLE
+  ret x.u64[k * 3 + 2]
 endfn
 fn cal_write
   ino = files_path(AT_P_CAL)
@@ -126,26 +253,6 @@ fn cal_stamp b:buf p:i64 days:i64
     k -= 1
   end
 endfn
-; the first line at or after place p that belongs to the day stamped in CLT, or -1
-fn cal_next p:i64 -> i64
-  b = static CLB
-  t = static CLT
-  n = cal_n()
-  while p + 11 <= n
-    good = 1
-    for k 0 10
-      if b[p + k] != t[k]
-        good = 0
-        break
-      end
-    end
-    if good != 0
-      ret p
-    end
-    p = cal_eol(p) + 1
-  end
-  ret 0 - 1
-endfn
 fn cal_eol p:i64 -> i64
   b = static CLB
   n = cal_n()
@@ -168,7 +275,7 @@ fn cal_add win:i64
   c = static CLN
   f = static CLF
   n = cal_n()
-  if n + m + 13 > CAL_CAP
+  if n + m + 15 > CAL_CAP
     as_set(win, L_MSG, AT_CAL_FULL)
     ret
   end
@@ -179,15 +286,112 @@ fn cal_add win:i64
     end
   end
   cal_stamp(b, n, as_get(win, L_DAY))
-  b[n + 10] = 32
-  for k 0 m
-    b[n + 11 + k] = f[win * 64 + k]
+  n += 10
+  r = as_get(win, L_REP)
+  if r != 0
+    b[n] = 43
+    b[n + 1] = cal_repch(r)
+    n += 2
   end
-  b[n + 11 + m] = 10
-  c.u64[0] = n + 12 + m
+  b[n] = 32
+  for k 0 m
+    b[n + 1 + k] = f[win * 64 + k]
+  end
+  b[n + 1 + m] = 10
+  c.u64[0] = n + 2 + m
   cal_write()
-  as_set(win, L_LEN, 0)
   as_set(win, L_MSG, 0)
+  if as_get(win, L_REM) != 0
+    cal_remind(win)
+  end
+  as_set(win, L_LEN, 0)
+endfn
+
+fn cal_repch r:i64 -> i64
+  ret (0x796d7764 >> ((r - 1) * 8)) & 255
+endfn
+
+; the event in the field, as a line at the end of Documents/Reminders.txt: 0|day|time|again|0|Calendar|what
+fn cal_remind win:i64
+  f = static CLF
+  t = static CLT
+  a = static ATB
+  m = as_get(win, L_LEN)
+  at = win * 64
+  ino = files_path(AT_CAL_RPATH)
+  if ino == 0
+    docs = files_path(AT_P_DOCS)
+    k = atext(AT_CAL_RFILE)
+    s = slice a 0 k
+    ino = vfs_make(docs, s, VKIND_FILE)
+  end
+  if ino == 0
+    ret
+  end
+  n = 0
+  sz = afs_size(ino)
+  if sz > 0
+    one = slice t 0 1
+    k = afs_read(ino, sz - 1, one, 1)
+    if t[0] != 10
+      n = 1
+    end
+  end
+  t[0] = 10
+  t[n] = 48
+  t[n + 1] = 124
+  cal_stamp(t, n + 2, as_get(win, L_DAY))
+  n += 12
+  t[n] = 124
+  n += 1
+  ; a time, when the words start with one
+  if m >= 5
+    if f[at + 2] == 58
+      good = 1
+      for k 0 5
+        if k != 2
+          if f[at + k] < 48
+            good = 0
+          end
+          if f[at + k] > 57
+            good = 0
+          end
+        end
+      end
+      if good != 0
+        for k 0 5
+          t[n + k] = f[at + k]
+        end
+        n += 5
+      end
+    end
+  end
+  t[n] = 124
+  r = as_get(win, L_REP)
+  t[n + 1] = 45
+  if r != 0
+    t[n + 1] = cal_repch(r)
+  end
+  t[n + 2] = 124
+  t[n + 3] = 48
+  t[n + 4] = 124
+  n += 5
+  k = atext(AT_CAL_RLIST)
+  for i 0 k
+    t[n + i] = a[i]
+  end
+  n += k
+  t[n] = 124
+  n += 1
+  for i 0 m
+    t[n + i] = f[at + i]
+  end
+  n += m
+  t[n] = 10
+  n += 1
+  s2 = slice t 0 n
+  k = afs_write(ino, sz, s2, n)
+  as_set(win, L_MSG, AT_CAL_REMSET)
 endfn
 
 fn cal_remove p:i64
@@ -235,6 +439,14 @@ fn cal_click win:i64 hit:i64
   end
   if hit == 4
     cal_add(win)
+  end
+  if hit == 5
+    as_set(win, L_REM, 1 - as_get(win, L_REM))
+  end
+  if hit >= 70
+    if hit < 75
+      as_set(win, L_REP, hit - 70)
+    end
   end
   if hit >= 10
     if hit < 60
@@ -292,7 +504,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   today = cal_today()
   ymd = cal_to_ymd(day)
   mon = ymd / 100 % 100
-  side = 290
+  side = 320
   gx = x + 24
   gw = w - side - 48
   top = y + TITLEH + 14
@@ -348,15 +560,14 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ns = slice g1 0 n
     dsc(F_BODY, cx + 7, cy + 9, ns, fit(28, dcol))
     ; what is planned, one line, and how much more
-    cal_stamp(g1, 0, d)
-    p = cal_next(0)
+    k = cal_nexti(0, d)
     cnt = 0
-    while p >= 0
-      e = cal_eol(p)
+    while k >= 0
+      e = cal_eol(cal_at(k))
       if cnt == 0
         if ch >= 62
           b = static CLB
-          q = p + 11
+          q = cal_text(k)
           m = imax(e - q, 0)
           es = slice b q m
           rrect(cx + 7, cy + ch - 28, cwid - 14, 20, pk(6, pu_tint(PU_ROSE), 256))
@@ -368,7 +579,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
         end
       end
       cnt += 1
-      p = cal_next(e + 1)
+      k = cal_nexti(k + 1, d)
     end
     hit(10 + i, cx, cy, cwid, ch)
   end
@@ -381,36 +592,72 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   a = dnum(F_ROWT, px, top + 22, ymd % 100, ink)
   dk(F_ROWT, px + a + 8, top + 22, AT_MON1 + mon - 1, ink)
   sep(px, top + 60, pw)
-  cal_stamp(g1, 0, day)
-  p = cal_next(0)
+  k = cal_nexti(0, day)
   ry = top + 72
-  low = y + h - 116
+  low = y + h - 194
   r = 0
-  while p >= 0
-    e = cal_eol(p)
+  b2 = static CLB
+  while k >= 0
+    e = cal_eol(cal_at(k))
     if r < 8
       if ry + 40 <= low
-        b2 = static CLB
-        q2 = p + 11
+        q2 = cal_text(k)
         m2 = imax(e - q2, 0)
         rs = slice b2 q2 m2
         rrect(px, ry, pw, 40, pk(8, pu_tint(PU_ROSE), 256))
         rrect(px + 8, ry + 10, 3, 20, pk(1, pu_bar(PU_ROSE), 256))
-        dtf(F_BODY, px + 20, ry + 10, rs, fit(pw - 62, ink))
+        rp = cal_rep(k)
+        if rp != 0
+          dtf(F_BODY, px + 20, ry + 2, rs, fit(pw - 62, ink))
+          dk(F_TINY, px + 20, ry + 24, AT_CAL_E1 + rp - 1, pu_ink(PU_ROSE))
+        else
+          dtf(F_BODY, px + 20, ry + 10, rs, fit(pw - 62, ink))
+        end
         ic(31, px + pw - 29, ry + 11, 18, pu_ink(PU_ROSE))
         hit(60 + r, px + pw - 38, ry + 2, 36, 36)
-        as_set(win, L_ROW + r, p)
+        as_set(win, L_ROW + r, cal_at(k))
         ry += 48
         r += 1
       end
     end
-    p = cal_next(e + 1)
+    k = cal_nexti(k + 1, day)
   end
   if r == 0
     dk(F_BODY, px, ry + 6, AT_CAL_NONE, mut)
+    ry += 40
+  end
+  ; what is coming up in the eight weeks after the chosen day
+  if ry + 58 <= low
+    shown = 0
+    for dd 1 57
+      d2 = day + dd
+      k = cal_nexti(0, d2)
+      while k >= 0
+        if ry + 58 <= low
+          if shown == 0
+            dk(F_SMALL, px, ry + 8, AT_CAL_SOON, mut)
+            ry += 30
+          end
+          shown += 1
+          ; "23 Jan": the day, and the first three letters of its month
+          v2 = cal_to_ymd(d2)
+          a = dnum(F_SMALL, px, ry + 3, v2 % 100, mut)
+          mb = static ATB
+          mn = imin(atext(AT_MON1 + v2 / 100 % 100 - 1), 3)
+          ms = slice mb 0 mn
+          dt(F_SMALL, px + a + 5, ry + 3, ms, mut)
+          q2 = cal_text(k)
+          m2 = imax(cal_eol(cal_at(k)) - q2, 0)
+          rs = slice b2 q2 m2
+          dtf(F_SMALL, px + 64, ry + 3, rs, fit(pw - 64, ink))
+          ry += 24
+        end
+        k = cal_nexti(k + 1, d2)
+      end
+    end
   end
   ; a new one
-  fy = y + h - 98
+  fy = y + h - 176
   sep(px, fy - 12, pw)
   fb = static CLF
   at = win * 64
@@ -420,9 +667,13 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if fl == 0
     dk(F_SMALL, px + 20, fy + 9, AT_CAL_NEW, mut)
   end
-  btn(4, px, fy + 44, pw, AT_CAL_ADD)
+  segs(70, px, fy + 44, 5 << 32 | (pw / 5), AT_CAL_R0 << 8 | as_get(win, L_REP))
+  toggle(5, px, fy + 90, as_get(win, L_REM))
+  dk(F_BODY, px + 58, fy + 91, AT_CAL_REMIND, ink)
+  hit(5, px, fy + 86, pw, 34)
+  btn(4, px, fy + 124, pw, AT_CAL_ADD)
   if fl == 0
-    ux_off(px, fy + 44, pw, 36, T_W_NOEVENT)
+    ux_off(px, fy + 124, pw, 36, T_W_NOEVENT)
   end
   if as_get(win, L_MSG) != 0
     dk(F_SMALL, px, fy - 36, as_get(win, L_MSG), th_acc_text())

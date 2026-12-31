@@ -1,0 +1,26 @@
+DCT_PATH|/home/neo/Documents/My words.txt
+DCT_DIR|/home/neo/Documents
+DCT_FILE|My words.txt
+DCT_SEARCH|Type a word
+DCT_PN|noun
+DCT_PV|verb
+DCT_PA|adjective
+DCT_PR|adverb
+DCT_NONE|No word starts like that
+DCT_NONE2|You can add it as a word of your own.
+DCT_ADD|Add a word
+DCT_KEEP|Keep
+DCT_CANCEL|Cancel
+DCT_REMOVE|Remove
+DCT_WORD|The word
+DCT_MEANS|What it means
+DCT_OWN|One of your own words
+DCT_FULL|There is no room for more words of your own
+DCT_NOROOM|There is no room on the drive to keep the word
+DCT_NEEDS|Write the word and what it means
+DCT_ADDED|Added to your words
+DCT_GONE|Removed from your words
+DCT_COPY|Copy
+DCT_COPIED|Copied
+DCT_CREDIT|Meanings from WordNet 3.0, Copyright 2006 by Princeton University.
+DCT_KEYS|Up and Down go through the words. Esc clears.
