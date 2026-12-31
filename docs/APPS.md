@@ -196,6 +196,25 @@ let go: `carry_area(id, x, y, w, h, what)`, what 1 for picking up, 2 for taking,
 The desktop moves nothing itself, and an app hears of files only when the user lets them go over it.
 `python3 tests/test_carry.py` checks where the files are afterwards, and `tests/test_os_files.py` does it once in the booted system.
 
+## Organise
+
+Several files chosen in Files, or a whole folder, are put into folders: from the right button, the File menu or the pane. First Files shows
+the folders as they would be. Nothing moves before **Move**, and one Undo brings every file back and takes the new folders away again.
+
+- `apps/organise.p` decides which files belong together: by subject (names that share a word, pictures without one together), by kind, or by the month
+  that a name says (NeOS keeps no date of a file yet). It opens no file and asks no language model, so the same names always give the same folders.
+  What it is not sure about stays. A folder is never moved.
+- `apps/sorting.p` is the preview. A file can be carried to another folder of it, or chosen and put there with a press on the folder. The
+  field takes a few plain sentences: `by kind`, `only pictures`, `leave letters`, `put trip in Holiday`. The words it knows are the lines `SO_Q...`
+  of `apps/strings.txt`; what it cannot make out it says, and changes nothing.
+- `fop_sort` in `apps/fileop.p` moves the files, in the desktop. It looks at every file again, makes the folders, and does all of it or nothing.
+  Its undo entry `FU_NEST` is a folder made for the files of the same change: Undo removes it when it is empty and leaves it when
+  something else has been put into it.
+
+Both files are only in Files (and in the simulator); every other program that brings `files.p` gets `apps/sorting_none.p`. Up to 2,048 files and 24 folders at a time.
+`python3 tests/test_organise.py` checks who belongs together, `python3 tests/test_sorting.py` every way through the preview by where the files
+are afterwards (`--many` with 1,000 files), and `tests/test_os_sorting.py` does it in the booted system and reads the drive.
+
 ## Search inside files
 
 The search field of Files (Ctrl+F) lists names at once and then, from two letters on, the files that hold the words, each with the line

@@ -1464,7 +1464,11 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   fo_name_under(fo_get(FO_FROM), ax, cy + 50)
   if kind < FOK_DEL
-    fo_name_under(fo_get(FO_TO), bx, cy + 50)
+    if fo_get(FO_SORT) != 0
+      dkc(F_SMALL, bx - 75, 150, cy + 50, AT_FO_INTO, mut)
+    else
+      fo_name_under(fo_get(FO_TO), bx, cy + 50)
+    end
   else
     dkc(F_SMALL, bx - 75, 150, cy + 50, AT_FO_NOWHERE, mut)
   end
