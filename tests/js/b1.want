@@ -1,0 +1,54 @@
+a b 2 true 3 3
+b c d
+3 bold 2
+UL x
+<li data-n="4" data-foo-bar="z">four &amp; &lt;five&gt;</li> 4 true n,fooBar
+210 s2 s1
+false true
+I root true
+4 true true
+20 p,p,b
+color: blue; margin-top: 4px; background-color: red; color: blue; margin-top: 4px; background-color: red; 3 4px
+rgb(255, 0, 0) 4px block
+Tree en loading CSS1Compat 9 #document
+bc 9
+abc
+.x{color:red}.hide{display:none} https://t.test/page.html /page.html https://t.test/page.html
+false null true true
+<div id="root" class="b c d" style="color: blue; margin-top: 4px; background-color: red;">
+<table><tbody><tr><td>1</td><td>2</td></tr><tr><td>3</td></tr></tbody></table>
+2 2
+[object HTMLDivElement] [object HTMLDocument] [object NodeList] true HTMLDivElement
+HierarchyRequestError
+SyntaxError
+ready interactive
+load complete
+=
+<!DOCTYPE html><html lang="en"><head><title>Tree</title><style>.x{color:red}.hide{display:none}</style></head>
+<body><div id="root" class="b c d" style="color: blue; margin-top: 4px; background-color: red;"><em id="q">em</em><i>new</i><br><span id="s2">t2</span><p>One</p><p class="x">Two <b>bold</b></p><ul><li>1</li><li>2</li><li>3</li><li data-n="4" data-foo-bar="z">four &amp; &lt;five&gt;</li></ul>abc</div>
+<script>
+const r = document.getElementById('root'), L = console.log;
+L(r.className, r.classList.length, r.classList.contains('b'), r.children.length, r.childNodes.length);
+r.classList.add('c'); r.classList.remove('a'); r.classList.toggle('d'); L(r.className);
+L(document.querySelectorAll('li').length, document.querySelector('p.x > b').textContent, r.querySelector('ul li:nth-child(2)').innerHTML);
+L(r.lastElementChild.tagName, r.firstElementChild.nextElementSibling.className);
+const li = document.createElement('li'); li.textContent = 'four & <five>'; li.setAttribute('data-n', '4'); li.dataset.fooBar = 'z'; r.querySelector('ul').append(li);
+L(li.outerHTML, li.dataset.n, 'fooBar' in li.dataset, Object.keys(li.dataset).join());
+const fr = document.createDocumentFragment(); for (let i = 0; i < 3; i++) { const s = document.createElement('span'); s.id = 's' + i; s.append('t', String(i)); fr.append(s) } r.prepend(fr);
+L(r.innerHTML.length, document.getElementById('s1').nextSibling.id, s2.previousSibling.id);
+s1.remove(); L(!!document.getElementById('s1'), s0.isConnected);
+s0.insertAdjacentHTML('afterend', '<i>new</i><br>'); s0.outerHTML = '<em id=q>em</em>'; L(q.nextSibling.nodeName, q.closest('div').id, q.matches('div > em'));
+const c = r.querySelector('ul').cloneNode(true); L(c.children.length, c.isEqualNode && c.isEqualNode(r.querySelector('ul')), c.contains(c.firstChild));
+L(document.body.compareDocumentPosition(r), [...document.querySelectorAll('p, b')].map(e => e.localName).join());
+r.style.color = 'blue'; r.style.setProperty('margin-top', '4px'); r.style.backgroundColor = 'red'; L(r.getAttribute('style'), r.style.cssText, r.style.length, r.style.marginTop);
+L(getComputedStyle(document.querySelector('.x')).color, getComputedStyle(r).marginTop, getComputedStyle(r).display);
+L(document.title, document.documentElement.lang, document.readyState, document.compatMode, document.nodeType, document.nodeName);
+const t = document.createTextNode('abc'); r.append(t); t.splitText(1); L(r.lastChild.data, r.childNodes.length); r.normalize(); L(r.lastChild.data);
+L(document.head.querySelector('style').textContent, location.href, location.pathname, document.URL);
+L(r.hasAttribute('nope'), r.getAttribute('nope'), r.toggleAttribute('hidden'), r.hidden); r.hidden = false; L(r.outerHTML.slice(0, 90));
+const tb = document.createElement('table'); tb.innerHTML = '<tr><td>1<td>2<tr><td>3'; L(tb.outerHTML); L(tb.rows.length, tb.rows[0].cells.length);
+L(String(r), Object.prototype.toString.call(document), String(document.querySelectorAll('p')), r instanceof HTMLElement, r.constructor.name);
+try { r.appendChild(document.documentElement) } catch (e) { L(e.name) } try { document.querySelector('a[') } catch (e) { L(e.name) }
+document.addEventListener('DOMContentLoaded', () => L('ready', document.readyState)); addEventListener('load', () => L('load', document.readyState));
+</script>
+</body></html>

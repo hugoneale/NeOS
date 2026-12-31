@@ -15,6 +15,9 @@ into other windows, because a page is written by strangers.
 | Lines and tables | `apps/weblay.p` | lines of text broken at words in the desktop's fonts; lists with marks and numbers; tables with cells sized by what is in them; `<pre>`; `<br>` and `<hr>` |
 | Drawing | `apps/webdraw.p` | backgrounds, borders, rounded corners, see-through colours and boxes, text, underlines; finds the link under a click and the place a `#name` points to |
 | Pictures | `apps/webpics.p`, `apps/pic.p`, `apps/picx.p`, `apps/svg.p` | PNG, JPEG, GIF, WebP and SVG, colours that run into each other (gradients), pictures behind boxes; made at the size they are shown, and only when they come into view where nothing has to be fetched |
+| JavaScript | `apps/js*.p`, `tools/js_lib.txt` | the engine: reads scripts (`jsread.p`), turns them into code of its own (`jsmake.p`) and runs that (`jsrun.p`); numbers, memory, texts, patterns, dates and the objects every script expects |
+| The page for scripts | `apps/page1.js` to `page5.js`, `apps/jsdom.p`, `apps/webjs.p`, `tools/js_page.txt` | the tree, events, styles, forms, `fetch` and the rest as scripts see them; mostly JavaScript that the engine itself runs, over a few functions in P-Type |
+| Between scripts and window | `apps/webwin.p` | when scripts get their turn, what they ask of the network, where they go, what a site keeps, the questions of `alert()` and its like, and the clicks and keys that go to them |
 | Window | `apps/web.p`, `prog/browser.p` | the address bar, asking and following (a site may send the reader on up to five times), chunked answers, the pages before and after, scrolling, the words shown when a page cannot be fetched |
 
 ## Keys
@@ -85,6 +88,31 @@ Up to 80 cookies of 4 KiB are kept, and the one set longest ago gives way.
 The kernel writes the request. It takes the cookies, the origin and the fields from the Browser only as visible ASCII
 (`ud_web_add` in `shell/deskcalls.p`), so no page can add a line of its own to a request.
 
+## Pages with scripts
+
+A page's scripts run in an engine written for NeOS. It knows the language as it was in 2023 (classes, generators, `async`, optional
+chaining, private fields, labelled patterns with looks behind, proxies, typed arrays), and pages find what they mostly use: the tree and
+its events, `innerHTML`, custom elements and shadow roots, `MutationObserver`, `ResizeObserver` and `IntersectionObserver`, `fetch` and
+`XMLHttpRequest`, `FormData`, `URL`, timers, `requestAnimationFrame`, `history`, `localStorage`, `getComputedStyle`, `matchMedia`,
+`crypto.getRandomValues`, `structuredClone`, `TextDecoder`, `Blob`. The large libraries React 18 and 19, Vue 3, AngularJS, jQuery and D3 run on
+it unchanged, and what they build is the same as in Chromium.
+
+A script holds up nothing but its page: it gets its turns between the keys and clicks of the window, and one that will not end is
+stopped after a while; the page stays as it is and its scripts are over. The memory of the scripts, 48 MiB, is only taken when the first
+page with scripts opens. Scripts nested or calling themselves too deeply get the error other browsers give them.
+
+What a page's scripts can do to others is held in more than one place:
+
+- They reach nothing of NeOS. The engine is inside the Browser, which has no files and no rights but those two (above).
+- They read what other sites answer only when that site says so. A request that is more than a page could always send is asked for first
+  (`OPTIONS`), and what does not allow it never leaves (`apps/page3.js`).
+- The lines of a request that say where it goes, how long it is, whose cookies it carries and which page it comes from are written by the
+  Browser and the kernel. The desktop refuses a script's line by any of those names, whatever the Browser lets through
+  (`ud_web_line` in `shell/deskcalls.p`), and the kernel writes the length of the body.
+- Cookies a site marks `HttpOnly` are not shown to scripts and cannot be written over by them.
+- What a site keeps (`localStorage`) is one site's, 1 MiB each, 4 MiB in all, in the Browser's memory until it is closed.
+- `alert`, `confirm` and `prompt` stand in the page's own part of the window and name the site that asks.
+
 ## What is checked
 
 `tests/test_web.py` runs the engine on its own, on the host: the tree, the styles and the layout of fixed pages against numbers
@@ -92,11 +120,15 @@ worked out by hand, the places of the boxes of 85 pages against where Chromium p
 style sheet with more selectors than the engine keeps, and the rules for cookies, case by case. `tests/test_picx.py` holds GIF and WebP pictures against another decoder, dot for dot, `tests/test_svg.py` drawings against Chromium's, and
 both feed 400 damaged files each. `tests/test_browser.py` boots NeOS, opens the Browser, fetches pages over
 HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in, opens and closes tabs, is a stranger again after the Browser was closed, and is refused by
-a server nobody vouches for. Rule 7's checks for the Browser are in `tests/test_rules.py`.
+a server nobody vouches for. `tests/test_js.py` runs scripts and pages with scripts and compares what they write and leave behind
+with what Node and Chromium made of the same ones. `tests/test_page.py` runs the Browser's program itself, with the test in the place of the
+desktop and the network (`tests/neos_run.py`): clicks, keys, questions, other sites, and pages and scripts far too deep, in a few seconds. Rule 7's checks for the Browser are in `tests/test_rules.py`.
 
 ## What is not there yet
 
-- **JavaScript.** Scripts are read past and never run. Pages that build themselves with scripts show little or nothing.
+- **JavaScript:** no modules (`import`), no `BigInt`, no workers, no `WebSocket`, no canvas. `eval` sees the page's names, not those of the
+  function it stands in. There is no window for errors yet. Each request makes its own connection. What a site keeps is gone when the
+  Browser is closed, and a tab that is not shown starts its page's scripts anew when it is shown again.
 - **Pictures:** of a moving GIF or WebP the first frame is shown. No AVIF. The first 96 of a page are fetched, each at most 2 MiB as a file;
   large ones are averaged down. A picture a page names twice is fetched once. In SVG: no text, patterns, masks, filters or movement.
   Behind boxes: no gradient in a circle that is cut to an ellipse by its corners, no `filter`, no `mask`.

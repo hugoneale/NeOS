@@ -6,7 +6,7 @@ import json, os, subprocess, sys, time
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, 'tests')
 from neos_run import Program, Net, Died
 from web_app import *
-if '--built' not in sys.argv: subprocess.run(['sh', 'tools/build_progs.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+if '--built' not in sys.argv: subprocess.run(['tools/build_progs.sh' if os.path.exists('build/looktexts.txt') else 'tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 SITE, FAR = 'https://shop.test', 'https://far.test'
 fails = []
 def check(ok, what):

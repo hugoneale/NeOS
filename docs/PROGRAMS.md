@@ -279,6 +279,7 @@ nothing else stops.
 | 192 | `page_shelf(i, i, o)` | ask for pages |
 | 193 | `page_shelve(i, i, s)` | ask for pages |
 | 194 | `page_shelved(i)` | ask for pages |
+| 195 | `page_random(o)` | ask for pages |
 
 ## The Browser
 
@@ -289,7 +290,10 @@ else, the network thread fetches it with the certificate checked (`webp_round` i
 pieces (`page_state`, `page_size`, `page_part`). One request at a time. `page_first` hands it, once, what the person typed into the
 app drawer's web row. A file from the web is saved by the desktop, not by the program: `page_keep` says which bytes of the
 answer belong to it, `page_save` writes them into Downloads as a new file, under a name the desktop cleans, once for each key or click
-the person gave the Browser's window. What the engine shows and what it leaves out is in
+the person gave the Browser's window. For a page's scripts `page_add` also takes a method, single lines and a body of any bytes, and
+`page_random` gives random bytes; the desktop refuses the lines that are the Browser's own to write. The program is larger than
+P-Type allows one, so `tools/bigprog.py` builds it, and it asks the kernel for its scripts' memory and for more stack when it needs them
+(system call 4096, `sys_room` in `kernel/proc.p`: only zeroed pages in its own data and below its own stack). What the engine shows and what it leaves out is in
 [BROWSER.md](BROWSER.md).
 
 ## The compiler inside NeOS
