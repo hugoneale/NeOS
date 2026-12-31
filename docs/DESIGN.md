@@ -97,9 +97,13 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 - Windows, panels and the app drawer are light frosted glass with dark text.
 - The dock is as wide as what is in it: every app, the search line, five pinned apps, the open apps that are not pinned (in the order they were opened, after a hairline) and Task View. Panels at a side of the screen are not listed.
 - An open app has a short bar under its tile, in the bar's ink; the one in front stands on a light field and has a long bar in the accent (in the bar's ink where the bar is dark).
-- The app drawer and the search are one panel over the dock (`shell/find.p`), up to 1160 x 856. While nothing is typed: groups with their counts at the left, four cards (used last since the start, or the usual four), then
-  every app under its group, or from A to Z. What does not fit goes on further pages. As soon as something is typed: what was found at the left, by kind (apps, settings, files by name, files by what is in them, asking VEGA and, last, the web), a few of each
-  first; the chosen one large at the right with what can be done with it; the keys along the foot. A switch is changed in the list, without opening Settings.
+- **Start is the bottom bar grown tall** (`shell/find.p`, `shell/desk.p`): one sheet, 904 wide, with the search line where it always is, at the bottom. There is no second one. It opens on the live tiles; "All apps" shows every
+  app under its group or from A to Z, on pages. As soon as something is typed the line reaches out over the apps beside it and the sheet shows what was found, the best match right above the line and the others above that: Up goes on to
+  the next. The chosen one stands large at the right with what can be done with it. A switch is changed in the list, without opening Settings.
+- **Live tiles** (`shell/tiles.p`) stand in Start, on the desktop, beside a search result and, three of them, on the sign-in screen. Each is a piece of an app that says what is true now and is used where it stands: tick a line, pause the
+  music. Four sizes on one grid: 1 x 1, 2 x 2, 4 x 2 and 4 x 4 cells with 12 between them. "Change tiles" makes them movable: drag, the corner or the keys 1 to 4 for the size, the arrow keys, Delete. Where they are is kept as text the user
+  can read, `Interface/tiles.txt`. What a tile says comes from the system or the user's own files, never from anywhere else; one with nothing to say does not move. An app tells its tile with `tile_say` (docs/APPS.md).
+  Settings has a switch for having none on the desktop.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
   Mail and the App Store join when they have something behind them.
 
@@ -197,8 +201,8 @@ Going up a level is how something says that it is in use. When the drawer opens,
 
 ## 5. Type
 
-Inter for the interface: a neutral face made for screens, matching the mock-ups. Outfit stays in the NeOS wordmark, the sign-in
-clock and the start-up. JetBrains Mono for the terminal and code.
+Inter for the interface: a neutral face made for screens, matching the mock-ups. Outfit stays in the NeOS wordmark
+and the start-up. The sign-in clock is Inter Light, set a twentieth tighter. JetBrains Mono for the terminal and code.
 
 | style | size | weight | used for |
 |---|---|---|---|
@@ -356,17 +360,14 @@ same pieces (`shell/welcome.p`). Back to front: the lava; the shade; a card of d
 that is read or typed. **No text stands on the lava itself**, only on the shade, on dark glass or on a sheet. A screen asks one question, has one
 filled button at the lower right, and Back at the lower left. A mistake is told next to the field, on a tinted band, and never only by colour.
 
-**Sign-in uses the whole width.** Left: the greeting, a clock of 250 px, the date, and pills for the network and the encrypted drive, on a shade
-that is strong at the left edge and gone where the panel begins; below them the five of the crew, a tile each. The middle stays clear, so the glass
-is seen. Right: one panel of dark glass at level 4 from top to bottom, with the face, the name, the field, "Sign in" and, only when there is
-something to say, the warning under it; Restart and Power off at its foot. White text here stands on dark glass, not on a sheet: the field is the
-one light thing, so it is found at once.
+**Sign-in has two states** (tests/test_tiles.py). At rest: the day, a clock of 260 px and up to three live tiles, in the middle, and "Press any key to sign in" at
+the foot. Any key or a click opens it: the wallpaper goes out of focus, the clock gets smaller (132 px), and under it come the picture, the name and the
+field, 420 x 60, always the one that is typed in, with an eye that shows what is typed and the arrow that signs in. The key that opened it is the first of the
+password. What went wrong stands right under the field. Esc, 30 seconds with nothing typed, or a minute with something, bring the rest back and forget
+what was typed. There is no bar: the battery, the network and the power button, which opens Restart and Power off, are small in the upper right corner in both
+states. White text needs a wallpaper that steps back: where the writing is white the picture is darkened by nearly half.
 
-| screen width | panel | margin at the left | clock | crew tiles |
-|---|---|---|---|---|
-| 1800 and more | 560 | 96 | 250 px | picture, name, what they do |
-| 1500 to 1799 | 460 | 72 | 250 px | picture, name, what they do |
-| less | 420 | 56 | 150 px | picture, name |
+The tiles here say how much and when, never what or with whom; what plays can be paused.
 
 **Bedrock and the start-up Terminal** belong to the family. A dark bar at the top carries the logo, the name of the screen and two facts; a
 pill at the foot tells the keys that work now. Bedrock: one light sheet with a row per agent (character, name, what it found, a sign), a band
