@@ -1095,14 +1095,14 @@ fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   ret d_fop_delete(kind, ino)
 endfn
 
+; what the app's tile shows (shell/tiles.p). The desktop knows whose window it is
+fn tile_say win:i64 st:i64 pos:i64 all:i64 s:buf
+  tile_tell(st, pos, all, s)
+endfn
+
 ; the menu of the right button is shown by the desktop: hand over the list
 fn ctx_show win:i64
   b = static CTB
   s = slice b 0 392
   d_ctx(s)
-endfn
-
-; what the Music tile shows: the desktop knows the window (prog/desk.txt)
-fn tile_say win:i64 st:i64 pos:i64 all:i64 s:buf
-  tile_tell(st, pos, all, s)
 endfn

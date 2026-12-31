@@ -52,13 +52,13 @@ endfn
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
 ; the bottom bar as it was last drawn, Start included, which is the same sheet grown tall: 0 x 1 y 2 w 3 h, 4 how wide it is while
 ; Start is closed, 5 1 while the bar is drawn on Start's light sheet, 6 1 while the apps beside the search line are covered by it
-static DKTG 64
+static DKBAR 64
 fn dkg k:i64 -> i64
-  g = static DKTG
+  g = static DKBAR
   ret g.u64[k]
 endfn
 fn dkg_set k:i64 v:i64
-  g = static DKTG
+  g = static DKBAR
   g.u64[k] = v
 endfn
 fn bar_ink -> i64
@@ -725,6 +725,8 @@ fn desk_bottom
     wid = w
     x = (W - wid) / 2
     dkg_set(5, 1)
+    ; Start's sheet is light or dark as the look is, whatever the background behind the bar is
+    ink = bar_ink()
     st_sheet(x, y + DCKH, wid, g)
   else
     dkg_set(0, x)

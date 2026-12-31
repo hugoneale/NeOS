@@ -20,6 +20,7 @@ slot scr_a              ; screen change: 0 shows the old frame, 256 the new one
 slot st_a               ; what is in Start: its opacity
 slot st_g               ; how far the bottom bar has grown into Start, 0..256 (shell/desk.p)
 slot st_h               ; how high Start is, its bar included: it follows what is in it
+slot lg_a               ; the sign-in screen: 0 at rest, 256 open for the password (shell/welcome.p)
 slot st_f               ; how far the search line reaches over the apps beside it, 0..256
 
 spring pop stiffness 320 damping 26      ; a little overshoot: windows settle instead of stopping

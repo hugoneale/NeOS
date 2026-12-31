@@ -1753,3 +1753,8 @@ TL_TOFULL| until full
 TL_DESK|Change the tiles
 TL_HIDE|Hide the tiles
 TL_SHOW|Show the tiles
+LG_ANY|Press any key to sign in
+LG_KEYS|Enter to sign in, Esc to go back
+LG_SHOW|Show the password
+LG_HIDE|Hide the password
+LG_PWR|Restart or power off

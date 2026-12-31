@@ -44,20 +44,20 @@ const UX_TLDONE 2775
 const UX_TLADD 2780
 const UX_TLPREV 2790
 const UX_TLNEXT 2791
-; the tiles: 5 words each: where (1 Start, 2 the desktop), what, size, column, row. TLNS: 0 how many, 1 1 once they were read,
+; the tiles: 5 words each: where (1 Start, 2 the desktop), what, size, column, row. TLCN: 0 how many, 1 1 once they were read,
 ; 2 being changed: 0 nothing, 1 Start's, 2 the desktop's, 3 the chosen one + 1, 4 the one in the hand + 1, 5 6 where in it it is
 ; held, 7 the page of the tray, 8 1 when it has really moved, 9 the tick the facts were last looked at, 10 the number of the tile
 ; being drawn, 11 1 while the lock screen is drawn, 12 the width of the grip's drag, 13 the file as it was read or written
 static TLTAB 1920
-static TLNS 128
+static TLCN 128
 static TLB 4096
 
 fn tln k:i64 -> i64
-  t = static TLNS
+  t = static TLCN
   ret t.u64[k]
 endfn
 fn tln_set k:i64 v:i64
-  t = static TLNS
+  t = static TLCN
   t.u64[k] = v
 endfn
 fn tl i:i64 k:i64 -> i64
@@ -1280,6 +1280,11 @@ fn tile_plain g:i64 x:i64 y:i64 s:i64 col:i64
 endfn
 fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   dark = 0x3a0f1a
+  low = 0x25070f
+  if ss_get(S_DARK) != 0
+    dark = lc_tint(0x2b2826)
+    low = lc_tint(0x1d1b1a)
+  end
   id = tl_player()
   t = static TSAY
   o = id * 128
@@ -1293,7 +1298,7 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
     pos = t.u32[id * 32 + 1]
     all = t.u32[id * 32 + 2]
   end
-  tl_card(x, y, w, h, dark, 0x25070f)
+  tl_card(x, y, w, h, dark, low)
   if size == TL_S
     if on == 1
       tl_bars(x + w / 2 - 9, y + h / 2 - 12, 1, 0xffffff)
@@ -1321,7 +1326,7 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
     cw = w * 40 / 100
     tl_cover(x, y, cw, h, 60)
     rrect(x + cw - 18, y, 18, h, pk(0, dark, 256))
-    veil(x + cw - 18, y, 18, h, 0, 256 << 24 | 0x25070f)
+    veil(x + cw - 18, y, 18, h, 0, 256 << 24 | low)
     tx = x + cw - 4
     tw = w - cw - 10
   end
@@ -1959,7 +1964,7 @@ endfn
 fn tl_face cx:i64 cy:i64 r:i64
   ink = th_ink()
   if ss_get(S_DARK) != 0
-    rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0x241a1f, 256))
+    rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, lc_tint(0x211f1d), 256))
   else
     rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0xffffff, 256))
   end
@@ -2007,7 +2012,12 @@ fn tl_sec m:i64 -> i64
   ret clamp((now - t.u64[1]) / 1000, 0, 59)
 endfn
 fn tl_clk size:i64 x:i64 y:i64 w:i64 h:i64
-  tl_tinted(x, y, w, h, PU_ROSE)
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x3a3230)
+    tl_card(x, y, w, h, mix(c, 0xffffff, 14), c)
+  else
+    tl_tinted(x, y, w, h, PU_ROSE)
+  end
   r = h * 41 / 100
   if size == TL_L
     r = 118
@@ -3027,6 +3037,12 @@ fn tl_key c:i64 -> i64
   if c == 127
     tl_remove(i)
     ret 1
+  end
+  if c >= 49
+    if c <= 52
+      z = tl_size(i, c - 49)
+      ret 1
+    end
   end
   dx = 0
   dy = 0

@@ -10,10 +10,11 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
 | The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
 | Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |
-| App drawer and search | `find.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
+| Start: all apps and search | `find.p`, its sheet in `desk.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
 | What the search understands: people, meaning, things to do (docs/SEARCH.md) | `smart.p`, words in `apps/smart.txt` | `tests/test_smart.py`, `tests/test_rules.py` |
 | Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
-| Setup and sign-in | `welcome.p` | `tests/test_ux.py`, `tests/test_keyboard.py` |
+| Live tiles, in Start, on the desktop and at sign-in | `tiles.p` | `tests/test_tiles.py` |
+| Setup and sign-in | `welcome.p` | `tests/test_tiles.py`, `tests/test_flow.py`, `tests/test_contrast.py` |
 | Rules every control follows | `ux.p` | `tests/test_ux.py`, `tests/test_controls.py` |
 | Materials, themes, icons, pointer | `theme.p glass.p icons.p draw2.p cursor.p` (`docs/LOOK.md`) | `tests/test_contrast.py`, `tests/test_frame.py` |
 | Live backgrounds | `lava.p fluid.p liquid.p scene.p` (`docs/DEPTH.md`) | `tests/test_fluid.py`, `tests/test_scene.py` |

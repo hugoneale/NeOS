@@ -13,7 +13,9 @@ core P (`p op shell/motion.p -o build/motion.p`) before the self-hosted compiler
 | window restores | fades back in and rises on the same spring |
 | snap, maximise, tile, restore size | the drawn rectangle chases the real one on a spring (260 / 32, no wobble) and keeps its velocity if you change your mind half way |
 | window dragged by the pointer | follows exactly, no lag |
-| Start / Spotlight | rises 24 px and fades in, sinks away on close |
+| Start | the bottom bar grows into it on a spring (420 / 38) and goes back in 170 ms; what is in it stands still and is uncovered |
+| the search line, when something is typed | reaches out over the apps beside it on a spring (420 / 40) |
+| sign-in, from rest to the password | on a spring (260 / 32): the clock and the tiles rise 40 px and are gone by half way, the picture and the field rise 30 px into place while the wallpaper goes out of focus |
 
 ## Arriving and leaving
 
