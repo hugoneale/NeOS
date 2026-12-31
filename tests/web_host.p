@@ -302,6 +302,10 @@ fn main -> i64 !os
     end
     n += r
   end
+  if inb[0] == 74
+    hj_main(n)
+    ret 0
+  end
   if inb[0] == 75
     i = 2
     while i < n

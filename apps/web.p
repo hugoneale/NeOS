@@ -62,6 +62,8 @@ const B_OWN 35
 const B_PRIV 36
 ; 1: the words in the field for looking are taken as a whole, so the next key writes over them
 const B_FDF 37
+; which row of BRX was sent on to another address, << 8, and how often
+const B_XHOP 60
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -92,6 +94,8 @@ const BR_XN 96
 static BRX 61440
 static BRXL 768
 static BRXK 768
+; for a style sheet that another one asks for (@import): that one's row in WXR + 1
+static BRXP 768
 ; a picture's answer, headers and all, and the pixels being sent to the desktop
 const BR_VD 2097152
 
@@ -464,8 +468,26 @@ fn br_edit_is_url
 endfn
 
 fn br_fail code:i64
+  ww_stop()
   bg_set(B_STATE, BS_ERROR)
   bg_set(B_ERR, code)
+endfn
+
+; the cookies that belong to a request for s go with it (from: apps/webjar.p, ck_goes). Below 0 when the desktop did not take them
+fn br_line s:buf from:i64 -> i64
+  ck_jar(bg(B_PRIV))
+  m = ck_line(s, from)
+  l = static CKL
+  i = 0
+  while i < m
+    k = wmin(m - i, 4000)
+    t = slice l i k
+    if page_add(1, t) == 0
+      ret 0 - 1
+    end
+    i += k
+  end
+  ret 0
 endfn
 
 ; the desktop is asked for the address s, with what goes along: the cookies that belong to it (apps/webjar.p), and for a form
@@ -476,6 +498,15 @@ fn br_ask s:buf part:i64 -> i64
   one = slice s 0 1
   if page_add(0, one) == 0
     ret 0
+  end
+  plain = 0
+  if part == 0
+    plain = bg(B_WANT)
+  end
+  if plain == 0
+    if ww_packed() == 0
+      ret 0 - 1
+    end
   end
   from = 0
   other = 0
@@ -503,20 +534,10 @@ fn br_ask s:buf part:i64 -> i64
   if other != 0
     from = 1 + post
   end
-  ck_jar(bg(B_PRIV))
-  m = 0
   if other & part == 0
-    m = ck_line(s, from)
-  end
-  l = static CKL
-  i = 0
-  while i < m
-    k = wmin(m - i, 4000)
-    t = slice l i k
-    if page_add(1, t) == 0
+    if br_line(s, from) < 0
       ret 0 - 1
     end
-    i += k
   end
   if post != 0
     n = bg(B_ILEN)
@@ -541,6 +562,13 @@ fn br_ask s:buf part:i64 -> i64
   if page_ask(s) == 0
     ret 0 - 1
   end
+  k = 0x544547
+  if part == 0
+    if bg(B_POST) != 0
+      k = 0x54534f50
+    end
+  end
+  wk_ask(s, k)
   ret 1
 endfn
 
@@ -549,6 +577,7 @@ fn br_send
   q = static BRQ
   n = bg(B_QLEN)
   s = slice q 0 n
+  wk_new()
   ; the address bar shows where we are going
   e = static BRE
   for i 0 n
@@ -608,11 +637,13 @@ endfn
 
 ; the first page, which is a part of the browser
 fn br_start
+  ww_stop()
   s = static WSTART
   d = static WSRC
   for i 0 WSTART_N
     d[i] = s[i]
   end
+  mm_leave()
   pw_free()
   e = WSTART_N
   if sh_n(0) > 0
@@ -648,6 +679,9 @@ endfn
 
 ; a step through the pages seen: -1 back, 1 forward
 fn br_step d:i64
+  if ww_back(d) != 0
+    ret
+  end
   ; from a screen that is no page (an error, a file) back means the page one came from
   if d < 0
     st = bg(B_STATE)
@@ -799,6 +833,23 @@ fn br_frag n:i64 -> i64
   ret h
 endfn
 
+; the address in BRO (n bytes, its place f) in a tab of its own; 0 when there is no room for one more
+fn br_apart n:i64 f:i64 -> i64
+  un = bg(B_ULEN)
+  pr = bg(B_PRIV)
+  if tb_new() == 0
+    ret 0
+  end
+  bg_set(B_PRIV, pr)
+  ; the new tab has no page yet; the address of the one the link stands on is what br_go calls where it comes from
+  bg_set(B_ULEN, un)
+  bg_set(B_FRAG, f)
+  bg_set(B_BY, 1)
+  br_go(n, 1)
+  bg_set(B_ULEN, 0)
+  ret 1
+endfn
+
 ; a link was pressed: element a of the page
 fn br_link a:i64
   k = na_find(a, HA_HREF)
@@ -855,15 +906,7 @@ fn br_link a:i64
     end
   end
   if na_word(a, HA_TARGET) == KW__BLANK
-    pr = bg(B_PRIV)
-    if tb_new() != 0
-      bg_set(B_PRIV, pr)
-      ; the new tab has no page yet; the address of the one the link stands on is what br_go calls where it comes from
-      bg_set(B_ULEN, un)
-      bg_set(B_FRAG, f)
-      bg_set(B_BY, 1)
-      br_go(n, 1)
-      bg_set(B_ULEN, 0)
+    if br_apart(n, f) != 0
       ret
     end
   end
@@ -1255,13 +1298,9 @@ fn br_offer_draw w:i64 top:i64
   end
 endfn
 
-; every Set-Cookie line of the answer's headers, which end at b0, goes to the jar for the address that was asked for
-fn br_cookies b0:i64 date:i64
+; every Set-Cookie line of an answer's headers, from a to b0 in WSRC, goes to the jar for the address u that was asked for
+fn br_cookies a:i64 b0:i64 u:buf date:i64
   ck_jar(bg(B_PRIV))
-  q = static BRQ
-  qn = bg(B_QLEN)
-  u = slice q 0 qn
-  a = 0
   while a < b0
     e = a
     while e < b0
@@ -1307,6 +1346,8 @@ fn br_done code:i64
   end
   sz = off
   ; the engine's tables still hold the last page; from here on they do not
+  ww_stop()
+  mm_leave()
   pw_free()
   wp_parse(0)
   wg_set(G_SRCN, sz)
@@ -1320,6 +1361,7 @@ fn br_done code:i64
   locn = 0
   kind = 1
   chunked = 0
+  packed = 0
   disp0 = 0
   dispn = 0
   date = 0
@@ -1363,6 +1405,7 @@ fn br_done code:i64
       end
       if h == HH_DATE
         date = ck_date(v0, ve)
+        ww_date(v0, ve)
       end
       if h == HH_SET_COOKIE
         cooks = 1
@@ -1377,6 +1420,11 @@ fn br_done code:i64
       end
       if h == HH_CONTENT_LENGTH
         bg_set(B_KLEN, br_dec(v0, ve))
+      end
+      if h == HH_CONTENT_ENCODING
+        if w_lower(sb(v0)) == 103
+          packed = 1
+        end
       end
       if h == HH_TRANSFER_ENCODING
         if br_has(v0, ve - v0, 0x6b6e756863, 5) != 0
@@ -1411,8 +1459,15 @@ fn br_done code:i64
     br_fail(5)
     ret
   end
+  if date > 0
+    ct = static CJT
+    ct.u64[2] = date
+  end
   if cooks != 0
-    br_cookies(b0, date)
+    cq = static BRQ
+    cn = bg(B_QLEN)
+    cu = slice cq 0 cn
+    br_cookies(0, b0, cu, date)
   end
   moved = 0
   if status >= 301
@@ -1470,6 +1525,12 @@ fn br_done code:i64
       br_fail(8)
       ret
     end
+    if packed & (1 - bg(B_POST)) != 0
+      ; a file to save is asked for once more, as it is: the desktop writes what comes from the site, byte for byte
+      bg_set(B_WANT, 1)
+      br_send()
+      ret
+    end
     br_offer((b0 << 32) | chunked, disp0, dispn, kind)
     ret
   end
@@ -1480,6 +1541,14 @@ fn br_done code:i64
   if chunked != 0
     cs = slice src 0 n
     n = br_dechunk(cs)
+  end
+  if packed != 0
+    cs = slice src 0 WSRC_MAX
+    n = gz_plain(cs, n)
+    if n < 0
+      br_fail(5)
+      ret
+    end
   end
   if kind == 3
     ; a picture by itself: a page with nothing but it, which asks for it again as any page does
@@ -1514,6 +1583,9 @@ fn br_done code:i64
     end
   end
   if kind != 2
+    if (pj_needs() | wk(0)) != 0
+      ww_begin()
+    end
     br_sheets_find()
     br_sheet_next()
   end
@@ -1757,14 +1829,20 @@ fn br_pic_of n:i64 cnt:i64 -> i64
   if nd(n, N_KIND) != NK_EL
     ret 0
   end
-  if nd(n, N_TAG) != TG_IMG
-    ret 0
+  h = HA_SRC
+  if nd(n, N_TAG) == TG_VIDEO
+    ; what stands there until the film plays
+    h = HA_POSTER
+  else
+    if nd(n, N_TAG) != TG_IMG
+      ret 0
+    end
   end
   t = static BRT
   tx = static WTX
   xl = static BRXL
   xk = static BRXK
-  k = na_find(n, HA_SRC)
+  k = na_find(n, h)
   data = 0
   if k >= 0
     data = br_isdata(na_off(k), na_len(k))
@@ -1870,9 +1948,214 @@ fn br_pic_of n:i64 cnt:i64 -> i64
   ret 1
 endfn
 
-; the style sheets the page names, the first eight
+; what the style sheet s asks for with @import at its head, put in the row of things to fetch from place `at`. par: the sheet's row in
+; WXR + 1, whose address (it stands in the place before) they are meant from; 0 for a sheet written in the page
+fn br_imports s:buf at:i64 par:i64
+  n = len(s)
+  t = static BRT
+  i = 0
+  loop
+    ; over blanks, remarks and @charset, @layer
+    while i < n
+      if w_space(s[i]) == 0
+        break
+      end
+      i += 1
+    end
+    if i + 8 >= n
+      break
+    end
+    if s[i] == 47
+      if s[i + 1] != 42
+        break
+      end
+      i += 2
+      while i + 1 < n
+        if s[i] == 42
+          if s[i + 1] == 47
+            break
+          end
+        end
+        i += 1
+      end
+      i += 2
+      cont
+    end
+    if s[i] != 64
+      break
+    end
+    e = i
+    while e < n
+      if s[e] == 59
+        break
+      end
+      if s[e] == 123
+        break
+      end
+      if s[e] == 34
+        ; a name in quotes may hold anything
+        e += 1
+        while e < n
+          if s[e] == 34
+            break
+          end
+          e += 1
+        end
+      end
+      e += 1
+    end
+    if e >= n
+      break
+    end
+    if s[e] == 123
+      break
+    end
+    if w_lower(s[i + 1]) == 105
+      ; @import "address" or url(address), then for what
+      a = i + 7
+      while a < e
+        if w_space(s[a]) == 0
+          break
+        end
+        a += 1
+      end
+      if w_lower(s[a]) == 117
+        a += 4
+      end
+      while a < e
+        c = s[a]
+        if w_space(c) == 0
+          if c != 34
+            if c != 39
+              break
+            end
+          end
+        end
+        a += 1
+      end
+      m = 0
+      while a < e
+        c = s[a]
+        a += 1
+        if c == 34
+          break
+        end
+        if c == 39
+          break
+        end
+        if c == 41
+          break
+        end
+        if m < 3000
+          t[m] = c
+          m += 1
+        end
+      end
+      ; not what is only for paper
+      only = 0
+      while a + 2 < e
+        if w_lower(s[a]) == 112
+          if w_lower(s[a + 1]) == 114
+            if w_lower(s[a + 2]) == 105
+              only = 1
+            end
+          end
+        end
+        a += 1
+      end
+      if only == 0
+        at += br_import(at, par, m)
+      end
+    end
+    i = e + 1
+  end
+endfn
+
+; the sheet whose address is the m bytes in BRT, put at place `at`. 1 when there was room and it is new
+fn br_import at:i64 par:i64 m:i64 -> i64
+  x = static BRX
+  xl = static BRXL
+  xk = static BRXK
+  xp = static BRXP
+  o = static BRO
+  if par == 0
+    u = static BRU
+    un = bg(B_ULEN)
+    b = slice u 0 un
+    m = br_resolve(b, m)
+  else
+    un = xl.u64[at - 1]
+    a = (at - 1) * BR_XW
+    ; the one before may be a sister: what asks for both stands before all of them
+    k = at - 1
+    while k > 0
+      if xp.u64[k] != par
+        break
+      end
+      k -= 1
+    end
+    un = xl.u64[k]
+    a = k * BR_XW
+    b = slice x a un
+    m = br_resolve(b, m)
+  end
+  if m < 9
+    ret 0
+  end
+  n = bg(B_XN)
+  if m > BR_XW
+    ret 0
+  end
+  if n >= BR_XN
+    ret 0
+  end
+  c = 0
+  for i 0 n
+    if xk.u64[i] == 0
+      c += 1
+      if xl.u64[i] == m
+        same = 1
+        a = i * BR_XW
+        for j 0 m
+          if x[a + j] != o[j]
+            same = 0
+          end
+        end
+        if same != 0
+          c = WXS_N
+        end
+      end
+    end
+  end
+  if c >= WXS_N
+    ret 0
+  end
+  i = n
+  while i > at
+    a = i * BR_XW
+    for j 0 BR_XW
+      x[a + j] = x[a + j - BR_XW]
+    end
+    xl.u64[i] = xl.u64[i - 1]
+    xk.u64[i] = xk.u64[i - 1]
+    xp.u64[i] = xp.u64[i - 1]
+    i -= 1
+  end
+  a = at * BR_XW
+  for j 0 m
+    x[a + j] = o[j]
+  end
+  xl.u64[at] = m
+  xk.u64[at] = 0
+  xp.u64[at] = par
+  bg_set(B_XN, n + 1)
+  ret 1
+endfn
+
+; the style sheets the page names, the first sixteen
 fn br_sheets_find
   bg_set(B_XN, 0)
+  bg_set(B_XHOP, 9999 << 8)
   bg_set(B_XI, 0)
   nn = wg(G_NN)
   cnt = 0
@@ -1881,6 +2164,24 @@ fn br_sheets_find
       cnt += br_sheet_of(n, cnt)
     end
   end
+  xp = static BRXP
+  for n 0 cnt
+    xp.u64[n] = 0
+  end
+  ; what the sheets written in the page ask for
+  bg_set(B_XN, cnt)
+  k = wg(G_CSRN)
+  r = static WCSR
+  sr = static WSRC
+  n = 0
+  while n < k
+    a = r.u64[n * 2]
+    m = r.u64[n * 2 + 1] - a
+    s = slice sr a m
+    br_imports(s, bg(B_XN), 0)
+    n += 1
+  end
+  cnt = bg(B_XN)
   for n 2 nn
     if cnt < BR_XN
       cnt += br_pic_of(n, cnt)
@@ -1896,6 +2197,10 @@ fn br_rest
   br_sheets_find()
   i = 0
   xk = static BRXK
+  if pj(0) != 0
+    ; what scripts added came by another way
+    k = WXS_N
+  end
   while i < k
     if i >= bg(B_XN)
       break
@@ -1972,6 +2277,13 @@ fn br_sheet_next
       bg_set(B_XLOAD, 0)
       ret
     end
+    ; what the page's scripts wait for goes before pictures, not before its style sheets
+    if ww_waits() == 0
+      if ww_net() != 0
+        bg_set(B_XLOAD, 2)
+        ret
+      end
+    end
     xo = i * BR_XW
     xn = xl.u64[i]
     if xn == 0
@@ -1998,6 +2310,89 @@ fn br_sheet_next
   end
 endfn
 
+; the picture or sheet asked for last is somewhere else, says the answer of sz bytes in s: it is asked for there next
+fn br_elsewhere s:buf sz:i64
+  i = bg(B_XI) - 1
+  if bg(B_XHOP) >> 8 != i
+    bg_set(B_XHOP, i << 8)
+  end
+  if bg(B_XHOP) & 255 >= 5
+    ret
+  end
+  x = static BRX
+  xl = static BRXL
+  t = static BRT
+  o = static BRO
+  j = 0
+  e = 0
+  loop
+    ; the next line; an empty one ends the headers
+    while j < sz
+      if s[j] == 10
+        break
+      end
+      j += 1
+    end
+    j += 1
+    if j + 10 >= sz
+      ret
+    end
+    if s[j] < 32
+      ret
+    end
+    e = j
+    while e < sz
+      if s[e] == 58
+        break
+      end
+      if s[e] == 10
+        break
+      end
+      e += 1
+    end
+    h = 0xcbf29ce484222325
+    k = j
+    while k < e
+      h = (h ^ w_lower(s[k])) * 0x100000001b3
+      k += 1
+    end
+    if h == HH_LOCATION
+      break
+    end
+  end
+  e += 1
+  m = 0
+  while e < sz
+    c = s[e]
+    if c < 32
+      break
+    end
+    if m < 3000
+      if m + c != 32
+        t[m] = c
+        m += 1
+      end
+    end
+    e += 1
+  end
+  a = i * BR_XW
+  un = xl.u64[i]
+  b = slice x a un
+  m = br_resolve(b, m)
+  if m < 9
+    ret
+  end
+  if m > BR_XW
+    ret
+  end
+  for k 0 m
+    x[a + k] = o[k]
+  end
+  xl.u64[i] = m
+  bg_set(B_XHOP, bg(B_XHOP) + 1)
+  bg_set(B_XI, i)
+endfn
+
 ; an answer of sz bytes in s, headers first: with status 200 its body is moved to the start of s, made whole if it came in
 ; chunks, and its length is returned; -1 otherwise
 fn br_answer s:buf sz:i64 -> i64
@@ -2006,6 +2401,11 @@ fn br_answer s:buf sz:i64 -> i64
   end
   st = (s[9] - 48) * 100 + (s[10] - 48) * 10 + s[11] - 48
   if st != 200
+    if st > 300
+      if st < 309
+        br_elsewhere(s, sz)
+      end
+    end
     ret 0 - 1
   end
   ; where the headers end, and whether they say the body comes in chunks
@@ -2053,6 +2453,14 @@ fn br_answer s:buf sz:i64 -> i64
   if chunked != 0
     cs = slice s 0 n
     n = br_dechunk(cs)
+  end
+  if n > 18
+    ; packed for the way: nothing that is asked for here begins like that by itself
+    if s[0] == 31
+      if s[1] == 139
+        n = gz_plain(s, n)
+      end
+    end
   end
   ret n
 endfn
@@ -2112,9 +2520,14 @@ fn br_sheet_done code:i64
   x = static WXR
   x.u64[k * 2] = base
   x.u64[k * 2 + 1] = base + n
+  xp = static BRXP
+  x.u64[WXS_N * 2 + k] = xp.u64[i]
   wg_set(G_XSN, k + 1)
   wg_set(G_XEND, base + n)
+  s = slice xs base n
+  br_imports(s, i + 1, k + 1)
   bg_set(B_LW, 0)
+  pj_set(2, 1)
 endfn
 
 ; the answer for the picture of row r: decoded here, in the browser's own process, laid out at the size the page gives
@@ -2370,6 +2783,7 @@ fn br_extra_done code:i64
   else
     br_pic_done(code, k - 1)
     bg_set(B_LW, 0)
+    pj_set(2, 1)
   end
   br_sheet_next()
 endfn
@@ -2446,24 +2860,26 @@ endfn
 ; by: the button that was pressed (other buttons say nothing). Returns the new end
 fn br_pair n:i64 k:i64 by:i64 -> i64
   tag = nd(n, N_TAG)
-  ty = na_word(n, HA_TYPE)
+  if wv_off(n) != 0
+    ret k
+  end
   take = 0
-  if tag == TG_INPUT
+  if wv_typed(n) != 0
     take = 1
-    if ty == KW_SUBMIT
-      take = 0
+  end
+  if tag == TG_SELECT
+    take = 1
+  end
+  if tag == TG_INPUT
+    ty = na_word(n, HA_TYPE)
+    if ty == KW_HIDDEN
+      take = 1
     end
-    if ty == KW_IMAGE
-      take = 0
+    if ty == KW_RANGE
+      take = 1
     end
-    if ty == KW_RESET
-      take = 0
-    end
-    if ty == TG_BUTTON
-      take = 0
-    end
-    if ty == KW_FILE
-      take = 0
+    if ty == HA_COLOR
+      take = 1
     end
     if wv_tickable(n) != 0
       take = wv_ticked(n)
@@ -2482,6 +2898,42 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
   if na_len(kn) == 0
     ret k
   end
+  if tag == TG_SELECT
+    ; each row that is chosen
+    many = 0
+    if na_find(n, HA_MULTIPLE) >= 0
+      many = 1
+    end
+    c = wv_chosen(n)
+    i = 0
+    q = wv_next(n, n)
+    while q != 0
+      if nd(q, N_TAG) == TG_OPTION
+        on = 0
+        if i == c
+          on = 1
+        end
+        if many != 0
+          on = wv_on(q, HA_SELECTED)
+        end
+        if na_find(q, HA_DISABLED) >= 0
+          on = 0
+        end
+        if on != 0
+          k = br_pair1(q, k, kn)
+        end
+        i += 1
+      end
+      q = wv_next(n, q)
+    end
+    ret k
+  end
+  ret br_pair1(n, k, kn)
+endfn
+
+; name kn = what field or row n holds
+fn br_pair1 n:i64 k:i64 kn:i64 -> i64
+  ty = na_word(n, HA_TYPE)
   o = static BRB
   tx = static WTX
   if k > bg(B_LIM)
@@ -2503,11 +2955,30 @@ fn br_pair n:i64 k:i64 by:i64 -> i64
   if wv_tickable(n) != 0
     r = 0 - 1
   end
+  if nd(n, N_TAG) == TG_TEXTAREA
+    r = wv_row(n)
+  end
+  if nd(n, N_TAG) == TG_OPTION
+    r = 0 - 1
+    if na_find(n, HA_VALUE) < 0
+      wv_words(n)
+      a = wg(G_BOFF)
+      m = wg(G_BLEN)
+      for i 0 m
+        k = br_enc(k, tx[a + i])
+      end
+      ret k
+    end
+  end
   if r >= 0
     v = static WFV
     m = wv_len(r)
+    a = wv_get(r, 2)
     for i 0 m
-      k = br_enc(k, v[r * 128 + 16 + i])
+      if v[a + i] == 10
+        k = br_enc(k, 13)
+      end
+      k = br_enc(k, v[a + i])
     end
     ret k
   end
@@ -2619,7 +3090,7 @@ fn br_submit fd:i64 by:i64
       end
     end
   end
-  wg_set(G_FOCUSN, 0)
+  wv_focus(0)
   bg_set(B_FRAG, 0)
   if post != 0
     if k > lim
@@ -2642,11 +3113,13 @@ endfn
 
 ; ---------------------------------------------------------------- the window
 fn web_init win:i64
+  ww_stack()
   wgen_init()
   bg_set(B_HPOS, 0 - 1)
   bg_set(B_HN, 0)
   tb_init()
   sh_load()
+  sk_load()
   br_start()
 endfn
 
@@ -2670,7 +3143,75 @@ fn br_handed
   end
 endfn
 
+; the pointer moved over the page: a rule may care (:hover), and a film shows its controls under it
+fn br_pointed
+  if wg(G_HVN) == 0
+    if mm(MM_ST) == 0
+      ret
+    end
+  end
+  p = env(147)
+  n = 0
+  if p != 0
+    y = ((p - 1) & 0xffffffff) - TITLEH - BR_TOOL
+    x = (p - 1) >> 32
+    if y >= 0
+      if y < bg(B_VH)
+        if x < bg(B_VW)
+          n = wd_hit(x - 1, y + bg(B_SY))
+        end
+      end
+    end
+  end
+  ; what the engine made itself (::before) stands for what it is in; G_NN0 is 0 while there is no page laid out
+  if wg(G_NN0) == 0
+    n = 0
+  end
+  while n > 0
+    if n < wg(G_NN0)
+      break
+    end
+    n = nd(n, N_PAR)
+  end
+  if ws_moved(G_HOV, wg(G_HOV), n) != 0
+    bg_set(B_LW, 0)
+  end
+endfn
+
 fn web_tick win:i64
+  sk_turn()
+  if bg(B_STATE) == BS_PAGE
+    mm_auto()
+  end
+  if mm_tick() != 0
+    ; the network works for a film: the scripts go on, everything else that is to be fetched waits
+    if bg(B_STATE) == BS_PAGE
+      br_pointed()
+      n = ww_turn()
+    end
+    ret
+  end
+  if bg(B_STATE) == BS_PAGE
+    br_pointed()
+  end
+  if bg(B_STATE) == BS_PAGE
+    if ww_turn() != 0
+      ret
+    end
+    if ww(4) != 0
+      ; the network works for a script
+      s = page_state()
+      if s >= 10
+        wk_got(s - 10)
+        ww_done(s - 10)
+        ww_after()
+      end
+      if s == 0
+        ww_done(5)
+      end
+      ret
+    end
+  end
   if bg(B_XLOAD) != 0
     if bg(B_STATE) == BS_PAGE
       if bg(B_XLOAD) == 2
@@ -2679,6 +3220,7 @@ fn web_tick win:i64
       end
       s = page_state()
       if s >= 10
+        wk_got(s - 10)
         br_extra_done(s - 10)
       end
       if s == 0
@@ -2692,6 +3234,14 @@ fn web_tick win:i64
   end
   if bg(B_STATE) != BS_LOADING
     ; pictures the last painting asked for
+    if bg(B_STATE) == BS_PAGE
+      if ww_net() != 0
+        ret
+      end
+      if ww_pics() != 0
+        ret
+      end
+    end
     k = pw_work(12)
     if bg(B_STATE) == BS_PAGE
       if bg(B_PLAIN) == 0
@@ -2724,6 +3274,7 @@ fn web_tick win:i64
   end
   s = page_state()
   if s >= 10
+    wk_got(s - 10)
     br_done(s - 10)
   end
   if s == 0
@@ -2733,6 +3284,15 @@ fn web_tick win:i64
 endfn
 
 fn br_scroll d:i64
+  if wg(G_POP) != 0
+    ; the open list moves, not the page under it
+    s = 3
+    if d < 0
+      s = 0 - 3
+    end
+    wg_set(G_POPT, wmax(wg(G_POPT) + s, 0))
+    ret
+  end
   y = bg(B_SY) + d
   if y < 0
     y = 0
@@ -2827,7 +3387,7 @@ fn br_look_open
   bg_set(B_FIND, 1)
   bg_set(B_FDF, 1)
   bg_set(B_FOCUS, 0)
-  wg_set(G_FOCUSN, 0)
+  wv_focus(0)
   br_look(1)
 endfn
 
@@ -2930,7 +3490,174 @@ fn br_look_draw vw:i64 top:i64
   end
 endfn
 
-; Tab: the keys go to the next field one types into, after the last one to the first
+; field n has the keys from now on (0: none has), with the caret at its end
+fn wv_focus n:i64
+  wg_set(G_FOCUSN, n)
+  wg_set(G_POP, 0)
+  wg_set(G_BEHIND, 0)
+  wg_set(G_SELB, 0)
+endfn
+
+; row k of list n was chosen by the person: the scripts of the page hear of it
+fn br_choose n:i64 k:i64
+  wg_set(G_POP, 0)
+  if k < 0
+    ret
+  end
+  if pj(0) != 0
+    ww_chosen(n, k)
+    ret
+  end
+  wv_pick(n, k)
+endfn
+
+; a press while a list is open, or on one: 1 when that was all it did
+fn br_pop_press x:i64 y:i64 -> i64
+  if wg(G_POP) == 0
+    ret 0
+  end
+  k = wv_pop_at(x, y)
+  if k == 0 - 2
+    ret 1
+  end
+  br_choose(wg(G_FOCUSN), k)
+  ret 1
+endfn
+
+; which row of list n, which shows its rows, is y pixels down from its top: its number among the options, -1 for none
+fn br_row_at n:i64 y:i64 -> i64
+  r = (y - st(n, S_BT) - wl_res(st(n, S_PT), 0)) / wmax(wl_lh(n), 1)
+  i = 0
+  q = wv_next(n, n)
+  while q != 0
+    opt = 0
+    if nd(q, N_TAG) == TG_OPTION
+      opt = 1
+    end
+    if r == 0
+      if opt == 0
+        ret 0 - 1
+      end
+      if na_find(q, HA_DISABLED) >= 0
+        ret 0 - 1
+      end
+      ret i
+    end
+    r -= 1
+    i += opt
+    q = wv_next(n, q)
+  end
+  ret 0 - 1
+endfn
+
+; a key in field n of a page without scripts that one does not type into, or that wv_edit has no use for: 1 when it was used up
+fn br_field_key n:i64 c:i64 -> i64
+  tag = nd(n, N_TAG)
+  go = 0
+  if c == 13
+    go = 1
+  end
+  if c == 10
+    go = 1
+  end
+  press = 0
+  if c == 32
+    press = 1
+  end
+  if go != 0
+    press = 1
+  end
+  if tag == TG_SELECT
+    k = wv_chosen(n)
+    if press != 0
+      if wv_rows(n) == 0
+        wv_open(n)
+      end
+      ret 1
+    end
+    i = k
+    if c == 202
+      i = wv_step(n, k, 0 - 1)
+    end
+    if c == 203
+      i = wv_step(n, k, 1)
+    end
+    if c > 32
+      if c < 127
+        i = wv_letter(n, k, c)
+      end
+    end
+    if i == k
+      ret 0
+    end
+    if na_find(n, HA_MULTIPLE) < 0
+      wv_pick(n, i)
+    end
+    ret 1
+  end
+  if wv_tickable(n) != 0
+    if c == 32
+      wv_tick(n)
+      ret 1
+    end
+  end
+  if na_word(n, HA_TYPE) == KW_RANGE
+    d = 0
+    if c == 200
+      d = 0 - 1
+    end
+    if c == 202
+      d = 1
+    end
+    if c == 201
+      d = 1
+    end
+    if c == 203
+      d = 0 - 1
+    end
+    if d != 0
+      wv_value_set(n, wv_value(n, (wv_milli(n, HA_MIN, 0) + wv_milli(n, HA_MAX, 100000)) / 2) + d * wv_milli(n, HA_STEP, 1000))
+      ret 1
+    end
+  end
+  pressed = 0
+  if tag == TG_BUTTON
+    pressed = 1
+  end
+  if tag == TG_INPUT
+    pressed = wv_press(n)
+  end
+  if pressed != 0
+    if press != 0
+      br_button(n)
+      ret 1
+    end
+    ret 0
+  end
+  if go != 0
+    br_submit(n, 0)
+    ret 1
+  end
+  ret 0
+endfn
+
+; button n of a page without scripts is pressed
+fn br_button n:i64
+  ty = na_word(n, HA_TYPE)
+  if ty == TG_BUTTON
+    ret
+  end
+  if ty == KW_RESET
+    ; the fields are as the page came
+    f = wg(G_FOCUSN)
+    wv_none()
+    wv_focus(f)
+    ret
+  end
+  br_submit(n, n)
+endfn
+
+; Tab: the keys go to the next field, after the last one to the first; what stands in it is selected
 fn br_field_next fd:i64
   nn = wg(G_NN)
   n = fd
@@ -2939,14 +3666,23 @@ fn br_field_next fd:i64
     if n >= nn
       n = 2
     end
-    if wv_typed(n) != 0
-      wg_set(G_FOCUSN, n)
+    if wv_stop(n) != 0
+      wv_focus(n)
+      if wv_typed(n) != 0
+        r = wv_row(n)
+        if r >= 0
+          wg_set(G_SELB, wv_len(r))
+        end
+      end
       ret
     end
   end
 endfn
 
 fn web_key win:i64 c:i64 mods:i64
+  if wk_key(c, mods) != 0
+    ret
+  end
   if c == 212
     br_scroll(0 - (mods >> 8) * 72)
     ret
@@ -2966,7 +3702,35 @@ fn web_key win:i64 c:i64 mods:i64
       ret
     end
   end
+  past = 0
   if c >= 210
+    past = 1
+    if wg(G_FOCUSN) != 0
+      if (bg(B_FOCUS) | bg(B_FIND)) == 0
+        ; an open list and the text of a field have their own ends
+        if wg(G_POP) != 0
+          past = 0
+        end
+        if c == 214
+          if pj(0) == 0
+            if wv_typed(wg(G_FOCUSN)) != 0
+              past = 0
+            end
+          end
+        end
+      end
+    end
+  end
+  if past != 0
+    if pj(0) != 0
+      if (bg(B_FOCUS) | bg(B_FIND)) == 0
+        if bg(B_STATE) == BS_PAGE
+          if ww_key(c, mods) != 0
+            ret
+          end
+        end
+      end
+    end
     ; the page moves also while the address bar or a field has the keys
     br_scroll_key(c, mods)
     ret
@@ -3028,12 +3792,12 @@ fn web_key win:i64 c:i64 mods:i64
       ; all of the field that has the keys: the next key writes over it
       if bg(B_FOCUS) != 0
         bg_set(B_FRESH, 1)
-      else
-        if bg(B_FIND) != 0
-          bg_set(B_FDF, 1)
-        end
+        ret
       end
-      ret
+      if bg(B_FIND) != 0
+        bg_set(B_FDF, 1)
+        ret
+      end
     end
     if c == 104
       br_shelf()
@@ -3075,37 +3839,57 @@ fn web_key win:i64 c:i64 mods:i64
   if bg(B_FOCUS) != 0
     fd = 0
   end
+  if wg(G_POP) != 0
+    if fd != 0
+      k = wv_pop_key(c)
+      if k >= 0
+        br_choose(fd, k)
+      end
+      ret
+    end
+  end
+  if pj(0) != 0
+    if (bg(B_FOCUS) | bg(B_FIND)) == 0
+      if bg(B_STATE) == BS_PAGE
+        ; a page with scripts hears of the key first, and does with its fields what is to be done
+        if ww_key(c, mods) != 0
+          ret
+        end
+        fd = 0
+      end
+    end
+  end
+  if c == 9
+    if fd == 0
+      if (bg(B_FOCUS) | bg(B_FIND)) == 0
+        if bg(B_STATE) == BS_PAGE
+          br_field_next(1)
+        end
+        ret
+      end
+    end
+  end
   if fd != 0
     ; a field of the page has the keys
     if c == 27
-      wg_set(G_FOCUSN, 0)
+      wv_focus(0)
       ret
     end
     if c == 9
       br_field_next(fd)
       ret
     end
-    if c == 13
-      br_submit(fd, 0)
-      ret
-    end
-    if c == 10
-      br_submit(fd, 0)
-      ret
-    end
-    ok = 0
-    if c == 8
-      ok = 1
-    end
-    if c >= 32
-      if c <= 126
-        ok = 1
+    if wv_typed(fd) != 0
+      if wv_edit(fd, c, mods) != 0
+        ret
       end
     end
-    if ok != 0
-      wv_key(fd, c)
+    if br_field_key(fd, c) != 0
+      ret
     end
-    ret
+    if wv_typed(fd) != 0
+      ret
+    end
   end
   if bg(B_FOCUS) != 0
     if c == 13
@@ -3181,6 +3965,9 @@ fn br_scroll_key c:i64 mods:i64
 endfn
 
 fn web_click win:i64 h:i64 x:i64 y:i64
+  if wk_hit(h) != 0
+    ret
+  end
   top = TITLEH + BR_TOOL
   if h == 4
     if bg(B_FOCUS) == 0
@@ -3209,7 +3996,7 @@ fn web_click win:i64 h:i64 x:i64 y:i64
       br_shelf()
     end
     if h == 31
-      wg_set(G_FOCUSN, 0)
+      wv_focus(0)
     end
     if h == 32
       br_look_go(0 - 1)
@@ -3251,53 +4038,148 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     bg_set(B_SY, wmax((y - top) * wg(G_DOCH) / vh - vh / 2, 0))
   end
   if h == 1
-    wg_set(G_FOCUSN, 0)
     py = y - top + bg(B_SY)
+    if br_pop_press(x, y) != 0
+      ret
+    end
+    if pj(0) != 0
+      ww_press(x, y - top, py)
+      ret
+    end
+    wv_focus(0)
     fd = wd_field_at(x - 1, py)
     if fd != 0
-      if wv_typed(fd) != 0
-        wg_set(G_FOCUSN, fd)
+      if wv_off(fd) != 0
         ret
       end
-      if wv_tickable(fd) != 0
-        wv_tick(fd)
-        ret
-      end
-      press = 0
-      if nd(fd, N_TAG) == TG_BUTTON
-        press = 1
-        ty = na_word(fd, HA_TYPE)
-        if ty == KW_RESET
-          press = 0
-        end
-        if ty == TG_BUTTON
-          press = 0
-        end
-      else
-        ty = na_word(fd, HA_TYPE)
-        if ty == KW_SUBMIT
-          press = 1
-        end
-        if ty == KW_IMAGE
-          press = 1
-        end
-      end
-      if press != 0
-        br_submit(fd, fd)
-      end
+      wv_focus(fd)
+      br_press_field(fd, x, y)
       ret
     end
     a = wd_link_at(x - 1, py)
     if a != 0
       br_link(a)
+    else
+      a = mm_press(wd_hit(x - 1, py), x - 1, py)
     end
+  end
+endfn
+
+; where on the page field n is drawn: the number of its piece, -1 when it is not
+fn br_piece n:i64 -> i64
+  fn0 = wg(G_FRN)
+  for k 0 fn0
+    if fr(k, FR_NODE) == n
+      if fr(k, FR_KIND) == FK_BOX
+        ret k
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+
+; how far down the page its top is; one that stays put while the page moves counts from the top of what is seen
+fn br_field_y n:i64 -> i64
+  k = br_piece(n)
+  if k < 0
+    ret 0
+  end
+  y = fr(k, FR_Y)
+  q = n
+  while q > 1
+    if st(q, S_POS) == 3
+      ret y + bg(B_SY)
+    end
+    q = nd(q, N_PAR)
+  end
+  ret y
+endfn
+
+; the place in the text of field n under (x, y) of the window
+fn br_spot n:i64 x:i64 y:i64 -> i64
+  k = br_piece(n)
+  if k < 0
+    ret 0
+  end
+  if wg(G_FLB) != n
+    ; it has not been drawn with the keys: it begins at its start
+    fw = fr(k, FR_W)
+    iy = br_field_y(n) - bg(B_SY) + TITLEH + BR_TOOL + st(n, S_BT) + wl_res(st(n, S_PT), fw)
+    ix = fr(k, FR_X) + 1 + st(n, S_BL) + wl_res(st(n, S_PL), fw)
+    w = fw - wv_edge(n, fw, 0)
+    if st(n, S_ALIGN) != 0
+      r = wv_row(n)
+      if r >= 0
+        d = wmax(w * 4 - wv_wide(wv_get(r, 2), 0, wv_len(r), st(n, S_FONT)), 0) / 4
+        if st(n, S_ALIGN) == 1
+          d = d / 2
+        end
+        if nd(n, N_TAG) != TG_TEXTAREA
+          ix += d
+        end
+      end
+    end
+    wg_set(G_FLA, wv_at(ix, iy))
+    wg_set(G_FLW, wmax(w * 4 - 48, 40))
+    wg_set(G_FTOP, 0)
+  end
+  ret wv_under(n, x, y)
+endfn
+
+; a press at (x, y) of the window on field n, which has the keys now
+fn br_press_field n:i64 x:i64 y:i64
+  if wv_typed(n) != 0
+    r = wv_row(n)
+    if r >= 0
+      wv_to(r, br_spot(n, x, y), 0)
+    end
+    ret
+  end
+  fx = 0
+  fw = 1
+  k = br_piece(n)
+  if k >= 0
+    fx = fr(k, FR_X)
+    fw = fr(k, FR_W)
+  end
+  if wv_tickable(n) != 0
+    wv_tick(n)
+    if wg(G_CHN) != 0
+      bg_set(B_LW, 0)
+    end
+    ret
+  end
+  if nd(n, N_TAG) == TG_SELECT
+    if wv_rows(n) == 0
+      wv_open(n)
+      ret
+    end
+    k = br_row_at(n, y - TITLEH - BR_TOOL + bg(B_SY) - br_field_y(n))
+    if k >= 0
+      wv_pick(n, k)
+    end
+    ret
+  end
+  if na_word(n, HA_TYPE) == KW_RANGE
+    lo = wv_milli(n, HA_MIN, 0)
+    hi = wv_milli(n, HA_MAX, 100000)
+    at = wmax(wmin(x - 1 - fx - 8, fw - 16), 0)
+    wv_value_set(n, lo + (hi - lo) * at / wmax(fw - 16, 1))
+    ret
+  end
+  if nd(n, N_TAG) == TG_BUTTON
+    br_button(n)
+    ret
+  end
+  if wv_press(n) != 0
+    br_button(n)
   end
 endfn
 
 fn web_draw win:i64 w:i64 h:i64
   top = TITLEH + BR_TOOL
   vw = wmax(w - BR_SIDE, 120)
-  vh = wmax(h - top, 20)
+  vh = wmax(h - top - wk_h(h), 20)
   bg_set(B_VH, vh)
   bg_set(B_VW, vw)
   st = bg(B_STATE)
@@ -3314,9 +4196,14 @@ fn web_draw win:i64 w:i64 h:i64
     end
   end
   if st != BS_ERROR
+    ww_draw()
+    if ws_moved(G_FOCS, wg(G_FOCS), wg(G_FOCUSN)) != 0
+      bg_set(B_LW, 0)
+    end
     if bg(B_LW) != vw
       web_layout(vw, vh)
       bg_set(B_LW, vw)
+      pj_laid(vw, vh)
       if bg(B_FIND) != 0
         ; another page, or its lines are new
         br_look(0)
@@ -3353,6 +4240,7 @@ fn web_draw win:i64 w:i64 h:i64
       br_look_draw(vw, top)
     end
   end
+  wk_draw(w, h)
   ; the bar over the page
   bar = TITLEH + BR_TABS
   tb_draw(w)
@@ -3395,4 +4283,5 @@ fn web_draw win:i64 w:i64 h:i64
       dkr(F_SMALL, w - 110, bar + 17, AT_BR_LOAD, th_muted())
     end
   end
+  ww_saydraw(w, h)
 endfn

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""The browser in the booted NeOS: a program outside the kernel with one right, to ask for pages (prog/PROGS, `browser`).
+"""The browser in the booted NeOS: a program outside the kernel that may ask for pages, show pictures and be heard (prog/PROGS, `browser`).
 Here it starts and shows its own first page; a page is fetched over HTTPS from a server on this machine, laid out and drawn;
 a site that sends the reader on is followed; a page in chunks is made whole; back returns to the page before; a site whose
 certificate no root vouches for is refused and the window says so; the desktop goes on throughout.
 
 The image for this test is built with one more root, the test's own authority (NEOS_TEST_ROOT, kernel/gen_roots.py), since no
 real authority signs for a server on this machine. No other image carries it.
-Run: tests/test_browser.py [part ...]   (four parts, two side by side, about 16 minutes; QEMU, openssl, numpy and Pillow needed)"""
-import http.server, os, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
+Run: tests/test_browser.py [part ...]   (five parts, two side by side, about 20 minutes; QEMU, openssl, numpy and Pillow needed)"""
+import gzip, http.server, json, os, re, ssl, subprocess, sys, tempfile, threading, time, urllib.parse
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +15,7 @@ from qemu_driver import Q
 USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The parts are apart: each boots its own machine and has servers of its own, so they run side by side (two processors each)
-PARTS = 4
+PARTS = 5
 if len(sys.argv) < 3 or not os.path.isdir(sys.argv[2]):      # (part, folder) is how it starts its own parts
     tmp = tempfile.mkdtemp()
     def ssl_run(*a): subprocess.run(['openssl'] + list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=tmp)
@@ -64,13 +64,23 @@ PAGES = {
 SECRET, PAD = 'pass word:1', 'x/' * 9000
 LOGIN = ('<html><body style="margin:0"><div style="background:#%02x%02x%02x;height:160px;padding:30px"><form method="post" action="/session?from=1"><input type="hidden" name="token" value="' % TEAL + PAD + '">'
          '<input name="user" size="20"> <input type="password" name="pw" size="20"> <input type="checkbox" name="keep"> <input type="submit" value="Sign in"></form></div></body></html>')
-seen, posts, asked = [], [], []
+seen, posts, asked, conns, packed = [], [], [], [], []
+# a page with scripts, as sites have them: what its script finds out it tells the server (said), as JSON. The other site is the same machine on
+# another port, whose certificate is good
+FAR = '10.0.2.2:%d' % (PORT + 2)
+sys.path.insert(0, 'tests')
+from web_app import APP, APPCSS, APPJS
+APPJS = APPJS.replace('@FAR@', FAR)
+PAGES.update({'/app.html': APP, '/look/app.css': APPCSS, '/app.js': APPJS})
+said, far = [], []
 import io
 def picture(rgb, size, kind):
     b = io.BytesIO(); Image.new('RGB', size, rgb).save(b, kind, quality=95); return b.getvalue()
 PICS = {'/p/violet.png': picture(VIOLET, (300, 200), 'PNG'), '/p/photo.jpg': picture(LIME, (480, 320), 'JPEG'), '/get/file': picture(AMBER, (300, 200), 'PNG'),
         '/p/lime.webp': picture(LIME, (240, 200), 'WEBP'), '/p/back.webp': picture(AMBER, (40, 40), 'WEBP'),
         '/p/draw.svg': ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><rect width="12" height="10" fill="#%02x%02x%02x"/><circle cx="6" cy="5" r="3" fill="#%02x%02x%02x"/></svg>' % (VIOLET + GREEN)).encode()}
+PAGES['/loud.html'] = '<!doctype html><body style="margin:0"><video loop width=320 height=180 src=colours.mp4></video>'
+PAGES['/film.html'] = '<!doctype html><body style="margin:0"><video autoplay muted loop width=640 height=360 src=slow.mp4></video>'
 import base64
 PAGES['/new.html'] = PAGES['/new.html'].replace('@GIF@', base64.b64encode(picture(TEAL, (60, 50), 'GIF')).decode())
 class H(http.server.BaseHTTPRequestHandler):
@@ -79,17 +89,32 @@ class H(http.server.BaseHTTPRequestHandler):
     def answer(self, status, body, *heads):
         body = body.encode(); self.send_response(status)
         for k, v in heads: self.send_header(k, v)
-        self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(body))); self.send_header('Connection', 'close'); self.end_headers(); self.wfile.write(body); self.close_connection = True
+        self.send_header('Content-Type', 'text/html')
+        if PART == 5:
+            # this one keeps the connection, sends what is long in pieces, and packs it for the way when the browser can unpack that
+            if len(body) > 200 and 'gzip' in (self.headers.get('Accept-Encoding') or ''): body = gzip.compress(body); self.send_header('Content-Encoding', 'gzip'); packed.append(self.path)
+            if len(body) > 200: self.send_header('Transfer-Encoding', 'chunked'); body = b''.join(b'%x\r\n' % len(body[i:i + 700]) + body[i:i + 700] + b'\r\n' for i in range(0, len(body), 700)) + b'0\r\n\r\n'
+            else: self.send_header('Content-Length', str(len(body)))
+            self.end_headers(); self.wfile.write(body); return
+        self.send_header('Content-Length', str(len(body))); self.send_header('Connection', 'close'); self.end_headers(); self.wfile.write(body); self.close_connection = True
+    def setup(self): conns.append(1); super().setup()
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0)).decode()
         seen.append(self.path); posts.append((self.path, dict(self.headers), body))
+        if self.path == '/said':
+            m = json.loads(body); said.append((m['k'], m.get('v'))); self.answer(200, '{}'); return
         right = dict(urllib.parse.parse_qsl(body)).get('pw') == SECRET and 'sid=visitor' in (self.headers.get('Cookie') or '')
         if right: self.answer(303, '', ('Location', '/home'), ('Set-Cookie', 'sid=hugo-1; Path=/; HttpOnly; Secure; SameSite=Lax'), ('Set-Cookie', 'seen=; Max-Age=0; Path=/'))
         else: self.answer(200, '<html><body style="margin:0">' + block(AMBER, 'Wrong') + '</body></html>')
+    # what a page's script asks of another site: the browser asks that site first whether it may
+    def do_OPTIONS(self):
+        far.append(('OPTIONS', dict(self.headers), b'')); self.answer(204, '', ('Access-Control-Allow-Origin', 'https://' + SITE), ('Access-Control-Allow-Methods', 'PUT'), ('Access-Control-Allow-Headers', 'x-key'))
+    def do_PUT(self):
+        far.append(('PUT', dict(self.headers), self.rfile.read(int(self.headers.get('Content-Length') or 0)))); self.answer(200, 'open to you', ('Access-Control-Allow-Origin', '*'))
     def do_GET(self):
         seen.append(self.path); asked.append((self.path, self.headers.get('Cookie') or '', self.headers.get('Origin')))
         if self.path == '/login':
-            self.answer(200, LOGIN, ('Set-Cookie', 'sid=visitor; Path=/'), ('Set-Cookie', 'seen=1; Path=/')); return
+            self.answer(200, LOGIN, ('Set-Cookie', 'sid=visitor; Path=/'), ('Set-Cookie', 'seen=1; Path=/'), ('Set-Cookie', 'kept=1; Max-Age=86400; Path=/two.html')); return
         if self.path == '/home':
             inside = 'sid=hugo-1' in (self.headers.get('Cookie') or '')
             self.answer(200, '<html><body style="margin:0">' + (block(GREEN, 'Signed in') + '<img src="/p/violet.png">' if inside else block(ROSE, 'Not signed in')) + '</body></html>'); return
@@ -103,6 +128,13 @@ class H(http.server.BaseHTTPRequestHandler):
                 for i in range(0, len(body), 100): self.wfile.write(b'%x\r\n' % len(body[i:i + 100]) + body[i:i + 100] + b'\r\n')
                 self.wfile.write(b'0\r\n\r\n'); self.close_connection = True; return
             self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); self.close_connection = True; return
+        if self.path == '/closed': self.answer(200, 'a secret'); return
+        if self.path == '/app.html': self.answer(200, APP, ('Set-Cookie', 'sid=s-1; Path=/; HttpOnly'), ('Set-Cookie', 'open=1; Path=/')); return
+        if self.path == '/app.js': self.answer(200, APPJS); return
+        if self.path in ('/colours.mp4', '/slow.mp4'):     # a film: the piece that is asked for
+            film = open('tests/data/av' + self.path, 'rb').read(); m = re.fullmatch(r'bytes=(\d+)-(\d+)', self.headers.get('Range') or 'bytes=0-9'); body = film[int(m[1]):int(m[2]) + 1]
+            self.send_response(206); self.send_header('Content-Range', 'bytes %s-%d/%d' % (m[1], int(m[1]) + len(body) - 1, len(film))); self.send_header('Content-Type', 'video/mp4')
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); return
         body = PAGES.get(self.path)
         if body is None:
             self.send_response(404); self.send_header('Content-Length', '0'); self.send_header('Connection', 'close'); self.end_headers(); return
@@ -122,6 +154,7 @@ def serve(port, cert, key):
     threading.Thread(target=s.serve_forever, daemon=True).start()
 serve(PORT, tmp + '/c.pem', tmp + '/k.pem')
 serve(PORT + 1, tmp + '/bad.pem', tmp + '/bad.key')
+if PART == 5: serve(PORT + 2, tmp + '/c.pem', tmp + '/k.pem')
 
 DISK = 'build/browser-test-%d.img' % PART
 subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
@@ -179,7 +212,21 @@ def go(q, addr, mark='P0', t=90):
     q.typ(addr); q.press('ret')
     return until(q, mark, n + 1, t)
 
-q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB, mem='1024')     # the Image Viewer beside the Browser needs more than 512 MB
+# part 5 has a sound card; what it plays goes into a file
+HEARD = os.path.join(tmp, 'heard.raw'); CARD = []
+if PART == 5:
+    os.environ.update(SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=HEARD)
+    CARD = ['-audiodev', 'sdl,id=snd0,out.frequency=44100,out.format=s16,out.channels=2', '-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0']
+def tone(hz):
+    """how many quarter seconds of what was heard are mostly this tone"""
+    a = np.fromfile(HEARD, dtype='<i2')[:].astype(float) if os.path.exists(HEARD) else np.zeros(0); a = a[:len(a) // 2 * 2].reshape(-1, 2).mean(1); n, k = 11025, 0
+    fr = np.fft.rfftfreq(n, 1 / 44100); band = (fr > hz - 13) & (fr < hz + 13)
+    for i in range(0, len(a) - n, n):
+        w = a[i:i + n]
+        if np.abs(w).max() < 300: continue
+        sp = np.abs(np.fft.rfft(w * np.hanning(n))); k += sp[band].sum() > 0.4 * sp[fr > 100].sum()
+    return int(k)
+q = Q(DISK, kernel='build/neos-os.bin', extra=CARD + ['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0'] + USB, mem='1024')     # the Image Viewer beside the Browser needs more than 512 MB
 try:
     q.wait_for('B', 1, 90); time.sleep(1)
     check(until(q, '~2', t=60) or '~3' in q.dbg(), 'the network has an address')
@@ -193,7 +240,7 @@ try:
     before = started(q, 'browser')
     q.typ('open browser'); q.press('ret', settle=6)
     check(started(q, 'browser') == before + 1, 'the browser runs as a program outside the kernel')
-    a = shot(q, 'browser-1-start-%d' % PART)
+    a = shown(q, 'browser-1-start-%d' % PART, (27, 33, 48), 40, 20000)
     check(has(a, (27, 33, 48)) > 20000 and has(a, (255, 255, 255)) > 20000, 'it shows its own first page, laid out by the engine')
     if PART == 1:
         check(go(q, SITE + '/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')
@@ -303,11 +350,16 @@ try:
         at = form('browser-9b-login'); check(at is not None, 'and shown')
         x0, y0, x1, y1 = at or (190, 200, 900, 400)
         field(q, x0 + 60, y0 + 44); q.typ('hugo'); q.press('tab'); q.typ(SECRET); time.sleep(1); b = shot(q, 'browser-9c-typed')
-        # the tick box stands 14 pixels high right of the two fields
-        ys, xs = np.nonzero(abs(b[y0 + 25:y0 + 65, x0 + 430:x1] - 255).sum(axis=2) < 12)
-        left = int(xs.min()) if len(xs) else 0
-        click(q, x0 + 430 + left + 7, y0 + 25 + int(np.median(ys)) if len(ys) else y0 + 44); c = shot(q, 'browser-9d-ticked')
-        check(100 < (abs(c[y0 + 20:y0 + 70, x0 + 400:x1] - np.array((11, 87, 208))).sum(axis=2) < 12).sum() < 400 or (abs(b - c).sum() > 3000), 'a click ticks the box')
+        # the tick box is the narrow white one right of the two fields
+        band = (abs(b[y0 + 25:y0 + 65, x0:x1] - 255).sum(axis=2) < 12).sum(axis=0) >= 8; runs, i = [], 0
+        while i < len(band):
+            j = i
+            while j < len(band) and band[j]: j += 1
+            if j - i: runs.append((i, j))
+            i = j + 1
+        bx = next((x0 + (l + r) // 2 for l, r in runs if 8 <= r - l <= 16 and l > 300), x0 + 361)
+        click(q, bx, y0 + 41); c = shot(q, 'browser-9d-ticked')
+        check(40 < (abs(c[y0 + 20:y0 + 70, bx - 12:bx + 12] - np.array((11, 87, 208))).sum(axis=2) < 40).sum() < 400, 'a click ticks the box')
         click(q, x0 + 60 + 190, y0 + 44); n = q.count('P0'); q.press('ret')
         ok = until(q, 'P0', n + 2, 90)
         path, heads, body = posts[-1] if posts else ('', {}, '')
@@ -335,11 +387,12 @@ try:
         check(has(shown(q, 'browser-9m-own', BLUE), BLUE) > 50000, 'a link that asks for a tab of its own gets one')
         q.key('ctrl', 'w'); check(has(shown(q, 'browser-9n-closed', AMBER), AMBER) > 50000, 'Ctrl+W closes it, and the page it was opened from is there')
         click(q, 190 + 60, 200); check(has(shown(q, 'browser-9o-click', GREEN), GREEN) > 50000, 'a click on a tab shows it')
-        # the browser is closed and opened again: the site is a stranger again
-        q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
+        # the browser is closed and opened again: the site is a stranger again, but for the cookie it gave an end in time, which was put away on the drive
+        time.sleep(8); q.key('alt', 'f4'); time.sleep(4); shot(q, 'browser-9g-closed')
         q.key('meta_l', 't'); time.sleep(3); n = started(q, 'browser'); q.typ('open browser'); q.press('ret', settle=6)
         check(started(q, 'browser') == n + 1, 'the browser is closed and opened again')
         check(go(q, SITE + '/home') and asked[-1][:2] == ('/home', '') and has(shown(q, 'browser-9h-out', ROSE), ROSE) > 50000, 'nothing is left of the sign-in')
+        check(go(q, SITE + '/two.html') and asked[-1][:2] == ('/two.html', 'kept=1'), 'but the cookie with an end in time was kept on the drive')
     if PART == 4:
         LINK, MARK = (11, 87, 208), (255, 159, 67)
         def rows(a, rgb, n=6, end=530):
@@ -389,6 +442,51 @@ try:
         check(len(r) == 4, 'after the browser was closed both lists are there again (%d lines)' % len(r))
         if g: click(q, g[0][2] - 12, g[0][1])
         time.sleep(2); r = rows(still('browser-10o-removed'), LINK, end=562); check(len(r) == 3, 'a line can be removed (%d lines)' % len(r))
+    if PART == 5:
+        def tells(k, t=60):
+            """what the page's script said about k, or None when it said nothing"""
+            end = time.time() + t
+            while time.time() < end:
+                for n, v in said:
+                    if n == k: return v
+                time.sleep(0.5)
+        check(go(q, SITE + '/app.html'), 'a page with scripts is fetched')
+        v = tells('start') or {}
+        check(v.get('early') == '120px' and v.get('w', 0) > 500 and v.get('at') == '/app.html', 'its scripts run, after its style sheet: they read what the page looks like (%s)' % v)
+        check(v.get('cookie') == 'open=1' and v.get('was') is None, 'they see the site\'s cookies but the one it keeps from them')
+        check(v.get('day') == time.strftime('%Y-%m-%d', time.gmtime()) and v.get('same') is False and len(set(v.get('rnd') or [])) > 3, 'they know the day, and chance is chance')
+        h = next(({k.lower(): x for k, x in h.items()} for p, h, b in posts if p == '/said'), {})
+        check(h.get('content-type') == 'application/json' and h.get('x-app') == 'neos' and h.get('origin') == 'https://' + SITE and 'sid=s-1' in (h.get('cookie') or ''), 'what a script sends has its own lines, where it comes from, and the site\'s cookies')
+        check(tells('time') == 3, 'a timer comes round')
+        a = shown(q, 'browser-11-app', AMBER); x0, y0, x1, y1 = box(a, AMBER)
+        click(q, x0 + 200, y0 + 100); v = tells('click') or {}
+        check(v.get('on') == 'on' and abs(v.get('x', 0) - 200) < 4 and abs(v.get('y', 0) - 100) < 4, 'a click reaches the script, with its place (%s)' % v)
+        a = shown(q, 'browser-11b-pressed', VIOLET); check(has(a, VIOLET) > 50000 and has(a, AMBER) < 500, 'and what the script changes is on the screen')
+        x0, y0, x1, y1 = box(a, TEAL); field(q, x0 + 60, y0 + 34); q.typ('neos web'); time.sleep(2); shot(q, 'browser-11c-typed'); q.press('ret')
+        # the question stands in the middle of the window, over the violet box; what the script asked of the network goes on when it is answered
+        end = time.time() + 30
+        while has(shot(q, 'browser-11d-question'), VIOLET) > 1000 and time.time() < end: time.sleep(1)
+        q.press('ret'); v = tells('submit', 120) or {}
+        check(v.get('v') == 'neos web' and v.get('out') == 'NEOS WEB', 'each key in a field reaches the script, and Enter sends the form to it (%s)' % v)
+        v = tells('asked', 240) or {}
+        check(v.get('c') is True, 'confirm() asks the person and waits for the answer')
+        check(v.get('no') == 'TypeError', 'what another site answers stays closed to the page unless that site opens it')
+        check(v.get('yes') == 'open to you' and [f[0] for f in far] == ['OPTIONS', 'PUT'] and far[1][2] == bytes([0, 13, 10, 255]) and far[1][1].get('x-key') == 'a b' and not far[1][1].get('Cookie'), 'a site that opens it is asked first, then gets what the script sends, byte for byte and without cookies (%s)' % ([v] + far))
+        n = len(seen) + len(far); check('/app.html' in packed and '/app.js' in packed and len(conns) < n, 'the page and its script came packed, and connections were used for more than one request (%d for %d)' % (len(conns), n))
+        # a film, three colours for ten seconds each, over and over
+        check(go(q, SITE + '/film.html'), 'a page with a film is fetched'); came, end = [], time.time() + 120
+        while len(set(came)) < 3 and time.time() < end:
+            a = shot(q, 'browser-11e-film'); top = a.max(axis=2) > 200; low = np.sort(a, axis=2)[:, :, 1] < 40
+            for i, c in enumerate(('red', 'green', 'blue')):
+                if (top & low & (a.argmax(axis=2) == i)).sum() > 150000 and came[-1:] != [c]: came.append(c)
+        check(len(set(came)) == 3, 'it plays on the screen: %s' % ' '.join(came))
+        # the same with its sound: silent until the person presses it, then heard
+        check(go(q, SITE + '/loud.html') and tone(440) == 0, 'a film with sound is fetched, and nothing was heard so far')
+        a = shown(q, 'browser-11f-loud', (254, 0, 0), 60, 20000); x0, y0, x1, y1 = box(a, (254, 0, 0)) if has(a, (254, 0, 0)) else (190, 270, 500, 400)
+        click(q, x0 + 40, y0 + 40); end = time.time() + 90
+        while tone(440) < 6 and time.time() < end: time.sleep(4)
+        check(tone(440) >= 6, 'a press on it, and its tone of 440 Hz is heard (%d quarter seconds)' % tone(440)); shot(q, 'browser-11g-loud')
+        # the rest of what this page does (its picture, going back, what it keeps) is in test_page.py, which takes seconds
     check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'no kernel panic, the machine runs')
     q.key('meta_l', 't'); time.sleep(3)
     c = shot(q, 'browser-8a-%d' % PART); q.typ('uptime'); q.press('ret', settle=2); d = shot(q, 'browser-8b-%d' % PART)

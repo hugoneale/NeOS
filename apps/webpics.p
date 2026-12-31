@@ -170,6 +170,25 @@ fn pw_behind n:i64 own:i64 -> i64
   ret wd_canvas()
 endfn
 
+; 1 when what lies behind element n is one colour: no picture and no run of colours before the first box that has one
+fn pw_plain n:i64 -> i64
+  while n > 1
+    if nd(n, N_KIND) == NK_EL
+      if st(n, S_BGI) != 0
+        ret 0
+      end
+      b = st(n, S_BG)
+      if b >= 0
+        if b >> 24 < 128
+          ret 1
+        end
+      end
+    end
+    n = nd(n, N_PAR)
+  end
+  ret 1
+endfn
+
 ; how much of the pixel (x, y) of a box of w x h with round corners is inside, 0 to 255
 fn pw_round x:i64 y:i64 w:i64 h:i64 rad:i64 -> i64
   dx = 0
@@ -308,6 +327,16 @@ fn pw_give r:i64 swh:i64 dw:i64 dh:i64 rad:i64 under:i64 -> i64
   sl = pw(1)
   ax = pw(2)
   ay = pw(3)
+  ; the picture may be larger than its box, or leave some of it free
+  pp = pwi
+  pq = phe
+  if wi_get(r, 8) == 0
+    pp = pw_fit(wi_get(r, 0), sw, sh, pwi, phe)
+    pq = pp & 0xffffffff
+    pp = pp >> 32
+  end
+  ox = (pp - pwi) / 2
+  oy = (pq - phe) / 2
   xs0 = 0
   while xs0 < pwi
     cw = wmin(pwi - xs0, 1000)
@@ -318,7 +347,12 @@ fn pw_give r:i64 swh:i64 dw:i64 dh:i64 rad:i64 under:i64 -> i64
       cnt = 0
       for j 0 rows
         for i 0 cw
-          c = pw_mean(xs0 + i, y + j, sw, sh, pwi, phe)
+          c = under
+          if xs0 + i + ox u< pp
+            if y + j + oy u< pq
+              c = pw_mean(xs0 + i + ox, y + j + oy, sw, sh, pp, pq)
+            end
+          end
           if seen < 255
             c = pw_mixc(c, under, seen)
           end
@@ -1195,7 +1229,21 @@ fn pw_urlat row:i64 -> i64
 endfn
 
 fn pw_boxkey n:i64 kind:i64 w:i64 h:i64 -> i64
-  k = pw_mix(st(n, S_BGI) * 8 + kind, st(n, S_BGS))
+  ; the text itself, not its row: a page with scripts is read again and again, and its rows get other numbers
+  row = st(n, S_BGI)
+  k = kind
+  if row > 0
+    src = wg(G_CSRC)
+    end_ = wg(G_CEND)
+    a = pw_text(row)
+    z = pw_textend(row)
+    for i a z
+      k = (k ^ cb(i)) * 0x100000001b3
+    end
+    wg_set(G_CSRC, src)
+    wg_set(G_CEND, end_)
+  end
+  k = pw_mix(k, st(n, S_BGS))
   k = pw_mix(k, (w << 32) | h)
   k = pw_mix(k, (wd_rad(n, w, h) << 32) | (st(n, S_BG) & 0xffffffff))
   k = pw_mix(k, pw_behind(n, 0))

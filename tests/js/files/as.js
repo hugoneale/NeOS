@@ -1,0 +1,1 @@
+window.AS=1

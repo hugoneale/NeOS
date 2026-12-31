@@ -57,6 +57,23 @@ fn app_unsaved win:i64 -> i64
   ret 0
 endfn
 
+; the window is painted: what is in it goes to the desktop
+fn rt_draw win:i64 !os
+  call env_load
+  w = call env 1
+  h = call env 2
+  call pl_new
+  call cw_set win
+  call dq_load
+  call app_draw win w h
+  call dq_stale
+  l = static PL
+  m = call px 0
+  m = shl m 3
+  u = slice l 0 m
+  r = syscall 9 u
+endfn
+
 fn main -> i64 !os
   call env_load
   b = static ATB
@@ -176,19 +193,7 @@ fn main -> i64 !os
       ret 0
     end
     if ne all 0
-      call env_load
-      w = call env 1
-      h = call env 2
-      call pl_new
-      call cw_set win
-      call dq_load
-      call app_draw win w h
-      call dq_stale
-      l = static PL
-      m = call px 0
-      m = shl m 3
-      u = slice l 0 m
-      r = syscall 9 u
+      call rt_draw win
     end
     d = call app_unsaved win
     o = call px 3

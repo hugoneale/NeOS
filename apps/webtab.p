@@ -15,8 +15,8 @@ static TB 128
 ; many typed fields, 6 the field with the keys, 7 1 when TBA has its page
 static TBI 512
 ; the tab's own words of the window, one after the other as tb_move goes through them
-const TB_W 150528
-static TBX 1204224
+const TB_W 183552
+static TBX 1468416
 ; its name: the length, then up to 56 bytes
 static TBT 512
 ; the pages and sheets of the tabs put aside. When it is full, a tab is put aside without its page and asks for it again
@@ -82,6 +82,8 @@ fn tb_move s:i64 back:i64
   o = tb_part(c, o, back)
   d = static WFV
   o = tb_part(d, o, back)
+  r = static WFX
+  o = tb_part(r, o, back)
   e = static BRU
   o = tb_part(e, o, back)
   f = static BRE
@@ -166,6 +168,11 @@ fn tb_leave
   bg_set(B_PEND, 0)
   tb_drop(s)
   st = bg(B_STATE)
+  if pj(0) != 0
+    ; what its scripts made of it cannot be put aside: it is asked for again
+    st = BS_ERROR
+    ww_stop()
+  end
   keep = 0
   if st == BS_PAGE
     keep = 1
@@ -194,7 +201,7 @@ fn tb_leave
     ti_set(s, 2, n)
     ti_set(s, 3, m)
     ti_set(s, 4, wg(G_XSN))
-    ti_set(s, 5, wg(G_FVN))
+    ti_set(s, 5, wg(G_FVN) | (wg(G_FVT) << 32))
     ti_set(s, 6, wg(G_FOCUSN))
     ti_set(s, 7, 1)
     tb_set(TB_USED, k + m)
@@ -230,8 +237,9 @@ fn tb_enter p:i64
     end
     wg_set(G_XSN, ti(s, 4))
     wg_set(G_XEND, m)
-    wg_set(G_FVN, ti(s, 5))
-    wg_set(G_FOCUSN, ti(s, 6))
+    wg_set(G_FVN, ti(s, 5) & 0xffffffff)
+    wg_set(G_FVT, ti(s, 5) >> 32)
+    wv_focus(ti(s, 6))
     tb_drop(s)
     if st == BS_PAGE
       if bg(B_PLAIN) == 0
@@ -318,17 +326,25 @@ fn tb_close p:i64
     ret
   end
   if n == 1
+    ww_forget(tb(TB_ORD) + 1)
     tb_blank()
     tb_privs()
     ret
   end
   s = tb(TB_ORD + p)
+  if mm(MM_TAB) == s
+    mm_stop()
+  end
   cur = tb(TB_CUR)
   if p == cur
     pw_free()
   end
   tb_drop(s)
   ti_set(s, 0, 0)
+  if p == cur
+    ww_stop()
+  end
+  ww_forget(s + 1)
   n -= 1
   for i p n
     tb_set(TB_ORD + i, tb(TB_ORD + i + 1))
@@ -364,6 +380,7 @@ fn tb_privs
     end
   end
   ck_forget()
+  ww_forget(0)
 endfn
 
 fn tb_draw w:i64
