@@ -1,0 +1,11 @@
+MSW_NEW|New game
+MSW_L0|Small
+MSW_L1|Medium
+MSW_L2|Large
+MSW_FLAG|Flag
+MSW_MINES|Mines left
+MSW_WON|You found them all
+MSW_LOST|That was a mine
+MSW_BEST|Best time
+MSW_HELP|A press opens a field. With Flag on, or with F, it marks a mine. A press on a number opens around it once its mines are marked.
+MSW_KEYS|Arrows move, Space opens, F marks, N starts again.

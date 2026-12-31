@@ -41,7 +41,7 @@ const H_SH 6
 const H_PTR 7
 const H_END 8
 const H_LIM 9
-const M_H 10
+const M3_H 10
 const M_NCH 11
 ; frames still to drop at the start, those to drop at the start of the file, 1 when the length is known exactly
 const M_SKIP 12
@@ -243,7 +243,7 @@ endfn
 fn m3_side -> i64
   s = static MPS
   gi = static MPGI
-  h = s.u64[M_H]
+  h = s.u64[M3_H]
   mono = mh_mono(h)
   mpeg1 = mh_mpeg1(h)
   sr = ((h >> 10) & 3) + (((h >> 19) & 1) + ((h >> 20) & 1)) * 3
@@ -362,7 +362,7 @@ fn m3_scf g:i64 ch:i64
   pt = static MPPART
   sz = static MPSZ
   o = g * 24
-  h = s.u64[M_H]
+  h = s.u64[M3_H]
   nl = gi.u64[o + GI_NL]
   ns = gi.u64[o + GI_NS]
   po = 0
@@ -717,7 +717,7 @@ fn m3_istereo g:i64
   pan = static MPPAN
   qu = static MPQU
   o = g * 24
-  h = s.u64[M_H]
+  h = s.u64[M3_H]
   sfo = gi.u64[o + GI_SFB]
   nl = gi.u64[o + GI_NL]
   nsfb = nl + gi.u64[o + GI_NS]
@@ -1017,7 +1017,7 @@ fn m3_granule g:i64 nch:i64
   s = static MPS
   gi = static MPGI
   gr = static MPGR
-  h = s.u64[M_H]
+  h = s.u64[M3_H]
   n = nch * 576
   for i 0 n
     gr.u64[i] = 0
@@ -1273,7 +1273,7 @@ fn l12_info
   sc = static MPSCC
   scf = static MPSCF
   bact = static MPBACT
-  h = s.u64[M_H]
+  h = s.u64[M3_H]
   mode = (h >> 6) & 3
   stb = 32
   if mode == 3
@@ -1580,7 +1580,7 @@ fn mp3_frame -> i64
     h = sn_be(p, 4)
   end
   s.u64[M_HDR] = h
-  s.u64[M_H] = h
+  s.u64[M3_H] = h
   sn_set(SN_POS, p + fs)
   nch = 2 - mh_mono(h)
   spf = mh_samples(h)
@@ -1694,7 +1694,7 @@ fn mp3_next -> i64
     if n == 0
       ret 0
     end
-    nch = sn_get(SN_CH)
+    nch = sn_get(SN_CHN)
     skip = s.u64[M_SKIP]
     if skip > 0
       d = imin(skip, n)
@@ -1752,7 +1752,7 @@ fn mp3_seek f:i64 -> i64
     end
   end
   mp3_reset()
-  sn_set(SN_OVER, 0)
+  sn_set(SN_OVR, 0)
   ; which frame this is: frames of one bitrate are as far apart as each other, so the place says it; with a changing bitrate it is a guess
   if k2 > 0
     p = mp3_find(p, e)
@@ -1921,6 +1921,6 @@ fn mp3_open base:i64 -> i64
   s.u64[M_SKIP] = s.u64[M_SKIP0]
   sn_set(SN_DATA, data)
   sn_set(SN_POS, data)
-  sn_set(SN_OVER, 0)
+  sn_set(SN_OVR, 0)
   ret SK_MP3
 endfn

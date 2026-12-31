@@ -51,8 +51,8 @@ survives a restart, and is unreadable without the drive password.
 * **Every line has its source and its date.** Today the only source is `told`: the user said it, in those words. Nothing is inferred there, and
   nothing is written that the user did not ask for. `noticed` is what NeOS worked out from use: it carries how sure it is and the count it
   was worked out from, and is written only by "remember what you learned" (see Work, below).
-* **Nothing leaves the machine.** No code path sends the file or its lines anywhere. The cloud bridge of roadmap 5.7 does not exist yet;
-  when it does, memories must not go over it unless that is turned on separately.
+* **Nothing leaves the machine.** No code path sends the file or its lines anywhere. The bridge to an online AI
+  service (roadmap 5.7, [CIRCUITS.md](CIRCUITS.md)) carries a circuit step's report and cannot read a memory; a test holds that.
 * **Limits.** 160 bytes a memory, about 7,600 bytes in all (some 60 to 150 memories). A full file refuses more and says so; it never drops
   an old memory to make room.
 

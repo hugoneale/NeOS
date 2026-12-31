@@ -53,7 +53,7 @@ SEE = ['T', 'R']
 def tour(some):
     script = S0[:]
     for i in some:
-        script += [f'O {16 + i}'] + SEE + [f'N {C}', 'L', f'N {C + 11}'] + key(203, 60) + SEE + [f'N {C + 8}', 'L', f'N {C}'] + key(202, 60) + SEE + [f'N {C + 8}']
+        script += [f'o {16 + i}'] + SEE + [f'N {C}', 'L', f'N {C + 11}'] + key(203, 60) + SEE + [f'N {C + 8}', 'L', f'N {C}'] + key(202, 60) + SEE + [f'N {C + 8}']
     r = told(script)
     return {i: r[k * 7:k * 7 + 7] for k, i in enumerate(some)} if r else {}
 n = os.cpu_count(); jobs = list(range(len(pages)))
@@ -73,7 +73,7 @@ for i, v in seen.items():
 check('a page where everything waits has nothing to press, and the others have', not bad, bad)
 small = [(pages[i][1]['name'], h[0] & 4095, h[3:]) for i, v in seen.items() for h in own(v[1] + v[4]) if h[0] & 4095 < 1024 and (h[3] < 32 or h[4] < 32)]
 check('nothing to press is smaller than 32 x 32', not small, small)
-r = told(S0 + [x for i in range(len(cats)) for x in ['O 16'] + SEE + ['L']])
+r = told(S0 + [x for i in range(len(cats)) for x in ['o 16'] + SEE + ['L']])
 nav = {h[0] & 4095: h for h in r[0] if h[0] >> 12 == 2}
 def press(h): x, y = h[1] + h[3] // 2, h[2] + h[4] // 2; return [f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + SEE
 r = told(S0 + SEE + [x for i in range(len(cats)) for x in press(nav[1 + i]) + [f'N {C}']])
@@ -84,7 +84,7 @@ LIVE = [('display', 21, 15, 1), ('display', 20, 2, 50), ('display', 26, 18, 3), 
         ('contrast', 61, 13, 1), ('motion', 60, 10, 1), ('signin', 67, 12, 2), ('wrongpw', 51, 7, 1)]
 def spot(place, ident, more=[]):
     """presses that open a place and press a control there"""
-    s = S0 + [f'O {place}'] + SEE + more
+    s = S0 + [f'o {place}'] + SEE + more
     for k in range(3):
         at_ = [h for h in told(s + SEE + ['L'])[-1] if h[0] == 2 << 12 | ident]
         if at_: return s + SEE + press(at_[-1])
@@ -112,7 +112,7 @@ check('letters search at once', ok(cell(s, 9, 3)))
 check('Enter opens the first result, at the setting', ok(cell(cell(s + SEE + key(13) + SEE, 0, D), 9, 0)))
 check('Esc ends the search', ok(cell(cell(s + key(27), 9, 0), 0, 0)))
 check('the name before the arrow goes back up', ok(cell(spot(D, 17), 0, IDS['SC_SYSTEM'])))
-check('Backspace goes back up', ok(cell(S0 + [f'O {D}'] + SEE + key(8), 0, IDS['SC_SYSTEM'])))
+check('Backspace goes back up', ok(cell(S0 + [f'o {D}'] + SEE + key(8), 0, IDS['SC_SYSTEM'])))
 off = spot(0, 99)
 check('the switch on Home is kept with the settings', ok(off + ['E 13 29 0']))
 left = {h[0] & 4095 for h in told(off + SEE + ['L'])[-1] if h[0] >> 12 == 2 and h[0] & 4095 < 16}

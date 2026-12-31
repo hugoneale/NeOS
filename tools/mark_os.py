@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give every function that reaches a `syscall` the !os mark (core P-Type). App sources are shared with the shell, where the same calls
+"""Give every function that reaches a `syscall` the !os mark, and every one that reaches a function marked !hw that mark too (core P-Type). App sources are shared with the shell, where the same calls
 are plain functions, so the mark cannot stand in the source.   usage: mark_os.py in.p out.p"""
 import re, sys
 L = open(sys.argv[1]).read().split('\n')
@@ -17,4 +17,12 @@ while True:
     os |= n
 for f in os:
     if '!os' not in L[head[f]]: L[head[f]] += ' !os'
+hw = {f for f in body if '!hw' in L[head[f]]}
+while True:
+    n = {f for f in body if f not in hw and calls[f] & hw}
+    if not n: break
+    hw |= n
+for f in hw:
+    h = L[head[f]]
+    if '!hw' not in h: L[head[f]] = h.replace(' !os', ' !hw !os') if '!os' in h else h + ' !hw'
 open(sys.argv[2], 'w').write('\n'.join(L))

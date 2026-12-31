@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import NEW, Sc
 
 ASSETS = open('build/assets.bin', 'rb').read()
 HEAD = open('tests/script_wm.txt').read().splitlines()[:13]      # setup, login, desktop
@@ -77,16 +77,19 @@ class go:
 def cmds(state): return state.get() if isinstance(state, go) else state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
-SEARCH, CLOCK, MENU, HIVE, RES, CTL, PANELB, TAB = 2, 26, 30, 200, 222, 223, 106, 280      # 106: VEGA in the bottom bar; the top bar's robot is gone
+SEARCH, CLOCK, MENU, HIVE, CTL, PANELB, TAB = 2, 26, 30, 200, 223, 106, 280      # 106: VEGA in the dock
+def find(t): return go([], SEARCH).get() + [l for c in t for l in ('K %d 0' % ord(c), 'T', 'R')] + ['T', 'R'] * 4
+SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 STATES = {
     'desktop': [],
-    'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
-    'quick settings': go([], CTL), 'system resources': go([], RES), 'resources: processor': go([], RES, (2, 11)),
-    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 130 + 6), 'jepa and kernel': go([], SEARCH, 130 + 12), 'devices': go([], SEARCH, 130 + 13),
+    'app drawer': go([], SEARCH), 'drawer: system': go([], SEARCH, TAB + 5), 'drawer: a to z': go([], SEARCH, 382),
+    'search: dark': find('dark'), 'search: lava': find('lava'), 'search: c': find('c'),
+    'quick settings': go([], CTL), 'system resources': go([], SEARCH, SYSTEM, 2048 + 11), 'resources: processor': go([], SEARCH, SYSTEM, 2048 + 11, (2, 11)),
+    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, SYSTEM, 2048 + 6), 'jepa and kernel': go([], SEARCH, SYSTEM, 2048 + 12), 'devices': go([], SEARCH, SYSTEM, 2048 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
-    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 130 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 130 + 13, (2, 20)),
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, SYSTEM, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, SYSTEM, 2048 + 13, (2, 20)),
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
-    'personalise': go([], SEARCH, 130 + 14),
+    'personalise': go([], SEARCH, SYSTEM, 2048 + 14),
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
@@ -97,11 +100,21 @@ STATES = {
     'studio': app('studio'), 'studio: changes': then(app('studio'), 340, 182), 'studio: functions': then(app('studio'), 447, 182),
     'studio: scoreboard': then(app('studio'), 556, 182), 'studio: history': then(app('studio'), 663, 182),
 }
+# Program Check with a Windows program written here (tests/pemake.py), put into a file byte by byte and opened from the drawer
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+from pemake import build
+PROG = Sc().app('term').t(8).typ('echo x > setup.exe', 1).key(13, 0, 3)
+PROG.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
+STATES['program check'] = PROG.click(890, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
+TOOL = Sc().app('term').t(8).typ('echo x > tool.exe', 1).key(13, 0, 3)
+TOOL.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
+STATES['program check: allow'] = TOOL.click(890, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
+STATES['program check: none'] = app('program check')
 # Settings: every category, and the pages where something works (their numbers: build/setmap.p). A setting that waits is no control
-def setting(place, *more): return app('sett') + [f'O {place}'] + list(more) + ['T', 'R'] * 3
+def setting(place, *more): return app('sett') + [f'o {place}'] + list(more) + ['T', 'R'] * 3
 SET = {l.split()[1]: int(l.split()[2]) for l in open('build/setmap.p') if l[:7] in ('const S', )}
 SETPAGES = ('DISPLAY', 'SOUND', 'NOTICES', 'POWER', 'STORAGE', 'ABOUT', 'COLOURS', 'LOCKSCREEN', 'MOTION', 'ASSISTANT', 'CREW', 'INSTALLED', 'YOU', 'SIGNIN',
-            'DRIVEKEY', 'CLOCK', 'VISION', 'CALM', 'WRONGPW', 'TRACES', 'UPDATE')
+            'DRIVEKEY', 'ONLINE', 'CLOCK', 'VISION', 'CALM', 'WRONGPW', 'TRACES', 'UPDATE')
 for i in range(SET['SM_CATS']): STATES[f'settings {i}'] = setting(i)
 for w in SETPAGES: STATES['settings: ' + w.lower()] = setting(SET['SP_' + w])
 # the pages behind a button: from which page, and the button
@@ -117,8 +130,8 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 SECOND = {
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
-    'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
-    'files': [then(app('files'), 256, 231), then(app('files'), 700, 360)],                                      # another folder open
+    'drawer: system': [STATES['app drawer']], 'drawer: a to z': [STATES['drawer: system']], 'app drawer': [STATES['drawer: system']],
+    'files': [then(app('files'), 256, 231), then(app('files'), 700, 312)],                                      # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],
     'notes': [Sc().app('notes').t(10).typ('First').key(110, 4).typ('Second').t(4).c],
@@ -128,6 +141,7 @@ SECOND = {
     'studio: scoreboard': [STATES['studio']], 'studio: history': [STATES['studio'], then(STATES['studio: history'], 400, 263)],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
+SECOND['program check'] = [go(STATES['program check'], (3, 11))]                            # the second tab open
 for w in STATES:
     if w[:8] == 'settings': SECOND[w] = [STATES['settings 0' if w != 'settings 0' else 'settings 13']]
 def other(w, *cells): SECOND['settings: ' + w].append(setting(SET['SP_' + w.upper()], *cells))
@@ -137,7 +151,7 @@ other('colours', 'P 0 0', 'P 19 1')
 other('wrongpw', 'P 7 2')
 other('display', 'P 18 2')
 # nothing to change by design: the text of the terminal
-NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31), ('terminal', 1)}
+NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31), ('terminal', 1)} | {('settings: online', i) for i in range(101, 105)}      # the plain simulator has no online AI service: tests/test_bridge_ui.py
 
 def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]

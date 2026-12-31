@@ -1,0 +1,11 @@
+# Clock: the time here and in other cities, alarms, a timer, and a stopwatch with lap times.
+# Alarms and cities are kept in Documents/Clock.txt. It asks for the system's sound (sy) to ring. The first app in a folder of its own.
+id 32
+name Clock
+size 660 600
+icon 24 blue
+prefix clk
+rights fr,fw,sy
+folder /home/neo/Documents
+tick 3
+uses everyday/evd.p

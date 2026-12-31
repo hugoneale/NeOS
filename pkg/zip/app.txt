@@ -1,0 +1,12 @@
+# Zip: what is in a .zip, unpacking all or some of it, and packing the files chosen in Files. A .zip comes from strangers, so the code
+# that makes sense of it runs in a process of its own that can touch the home folder and nothing else.
+id 37
+name Zip
+size 780 580
+icon 71 amber
+group system
+prefix zip
+rights fr,fw,op
+folder /home/neo
+tick 3
+uses apps/files.p

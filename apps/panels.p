@@ -426,7 +426,11 @@ endfn
 
 ; the round picture of agent i (-1: VEGA), 46 px, in a ring of its colour
 fn hive_face i:i64 x:i64 y:i64 hu:i64
-  rrect(x, y, 46, 46, pk(23, 0xffffff, 256))
+  c = 0xffffff
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x44343c)
+  end
+  rrect(x, y, 46, 46, pk(23, c, 256))
   rrect(x + 2, y + 2, 42, 42, pk(21, hue_deep(hu), 50))
   if i < 0
     icon(app_glyph(A_VEGA), x + 10, y + 10, 26, PU_VIOLET)
@@ -487,7 +491,7 @@ fn hive_row i:i64 x:i64 y:i64 w:i64 h:i64
   ; nobody knows how long the work takes, so the bar travels while there is some
   if st == AT_HV_WORKING
     bw = w - 24
-    t = gget(G_TICK) * 5 % (bw - 90)
+    t = tick_real() * 5 % (bw - 90)
     rrect(x + 12 + t, y + h - 5, 90, 3, pk(1, pu_bar(PU_VIOLET), 256))
   end
   if st == AT_HV_STOPPED
@@ -2191,7 +2195,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
       ; three dots while the model writes
       for i 0 3
         al = 60
-        if gget(G_TICK) / 8 % 3 == i
+        if tick_real() / 8 % 3 == i
           al = 200
         end
         rrect(bx + 6 + i * 14, low - 18, 8, 8, pk(4, ink, al))

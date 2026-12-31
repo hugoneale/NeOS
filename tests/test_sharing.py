@@ -6,7 +6,9 @@ two:  two NeOS on one cable. Nothing moves while only one of them shares. Then f
       Then one revokes the other, and the revoked one gets nothing that is new.
 peer: one NeOS and a second implementation in Python (devices_peer.py). What it is told by a device it shares with is checked: a
       path that leads out of the folder, contents that are not what was promised. A device revoked by one it shares with is forgotten.
-Run: tests/test_sharing.py [--built] [two|peer]   (about 15 minutes; QEMU, Pillow and cryptography needed)
+full: a small drive filled to the last block after sharing began. A deletion from the other device is still taken over and noted on
+      the drive, and after switching off without warning the deleted file has not come back.
+Run: tests/test_sharing.py [--built] [two|peer|full]   (about 20 minutes; QEMU, Pillow and cryptography needed)
      --reuse keeps the two paired drives in build/ and starts from them the next time, for working on the later steps"""
 import os, re, shutil, socket, struct, subprocess, sys, threading, time
 from PIL import Image
@@ -33,9 +35,9 @@ def free_port():
 
 class Vm(Q):
     """each with its own monitor socket and debug log, so that two run in one test"""
-    def __init__(self, name, extra, new=True):
+    def __init__(self, name, extra, new=True, size=()):
         self.disk = 'build/hive-%s-test.img' % name; self.name = name
-        if new: subprocess.run([sys.executable, 'tools/mkdisk.py', self.disk], check=True, stdout=subprocess.DEVNULL)
+        if new: subprocess.run([sys.executable, 'tools/mkdisk.py', self.disk, *size], check=True, stdout=subprocess.DEVNULL)
         pid = os.getpid; os.getpid = lambda: pid() * 10 + ord(name[-1]) % 10
         try: super().__init__(self.disk, kernel='build/neos-os.bin', extra=extra)
         finally: os.getpid = pid
@@ -64,15 +66,17 @@ def look(q, what, darker):
     """a look is on trial for 20 seconds and has to be kept within them, which a slow machine can miss: until it stays"""
     was = q.lum()
     for _ in range(3):
-        cmd(q, 'look ' + what, 0.5); cmd(q, 'look keep', 1); time.sleep(24)
-        now = q.lum()
-        if (now < was * 0.85) if darker else (now > was * 1.1): return
+        # "look keep" is typed ahead and only its Enter waits until the look shows: on a slow machine typing it takes most of the time
+        done = lambda: (q.lum() < was * 0.85) if darker else (q.lum() > was * 1.1)
+        cmd(q, 'look ' + what, 0); q.typ('look keep'); until(done, 30); q.press('ret', settle=1); time.sleep(24)
+        if done(): return
 def same(a, b): return a.sum() is not None and a.sum() == b.sum() and a.state() == 3 and b.state() == 3
 def settle(a, b, t=240):
-    """both say they are in step and have the same sum, and it stays so"""
+    """both say they are in step and have the same sum, and the sums stay the same. On a slow machine one may take the other for away
+    for a few seconds just then: it has to say again that they are in step"""
     ok = until(lambda: same(a, b), t)
     time.sleep(6)
-    return ok and same(a, b)
+    return ok and a.sum() == b.sum() and until(lambda: same(a, b), 60)
 
 def two():
     port = free_port()
@@ -156,7 +160,7 @@ def two():
 # ---- the second implementation: what goes over the wire, written again in Python
 M = 2**64 - 1
 def cid(data):
-    """what is in a file as two numbers (hv_hash in shell/hive.p)"""
+    """what is in a file as two numbers (shr_hash in shell/hive.p)"""
     a, b = 0xcbf29ce484222325, 0x9e3779b97f4a7c15
     for x in data:
         a = ((a ^ x) * 0x100000001b3) & M; b = ((b ^ x) * 0xff51afd7ed558ccd) & M; b ^= b >> 31
@@ -164,9 +168,10 @@ def cid(data):
     return a or 1, b
 STATUS = (1, struct.pack('<6Q', 12, 4096, 1000, 60, 0, 0))
 def head(sm=(1, 2)): return (4, struct.pack('<4Q', 1, sm[0], sm[1], 0) + bytes(768))
-def entry(path, data, t=20270101000000, dev=77, gone=False, size=None, ident=None):
+def entry(path, data, t=20270101000000, dev=77, gone=False, size=None, ident=None, was=0):
+    """was: the first number of the version this one came from"""
     i = ident or cid(data)
-    return (4, struct.pack('<14Q', 3, 2 | 1 if gone else 1, t, dev, len(data) if size is None else size, i[0], i[1], 0, 0, 0, 0, 0, 0, len(path)) + path)
+    return (4, struct.pack('<14Q', 3, 2 | 1 if gone else 1, t, dev, len(data) if size is None else size, i[0], i[1], was, 0, 0, 0, 0, 0, len(path)) + path)
 def data(ident, off, total, chunk): return (4, struct.pack('<6Q', 6, ident[0], ident[1], off, total, len(chunk)) + chunk)
 def revoked(key, n=1): return (4, struct.pack('<Q', 2) + key + struct.pack('<Q', n) + bytes(40 * 15))
 def records(out):
@@ -241,11 +246,70 @@ def peer():
         check(not dead(mine), 'the one that said so is still paired')
         cmd(q, 'devices revoke 1', 4)
         check(dead(mine), 'revoked here, it gets no answer either')
+        # ---- a device that hangs up the moment it has said yes: its yes and the end of the connection reach NeOS together, and NeOS,
+        # which said yes first, must still take the yes (boot/link.p ln_compare asked "any bytes?" and then "still connected?")
+        quick = 0
+        for i in range(8):
+            p = Peer(port, b'quick%d' % i)
+            while p.pub[0] != 0: p.key = X25519PrivateKey.generate(); p.pub = raw(p.key.public_key())
+            d1, d3, d5, d6 = (q.count(m) for m in ('d1', 'd3', 'd5', 'd6'))
+            cmd(q, 'devices show', 1); q.mark('d1', d1 + 1, 30); s, d = p.ask(); q.mark('d3', d3 + 1, 30)
+            cmd(q, 'devices yes', 0.3); p.their_yes(s); p.yes(s); s.close()
+            until(lambda: q.count('d5') > d5 or q.count('d6') > d6, 30)
+            if q.count('d5') > d5: quick += 1; cmd(q, 'devices forget 1', 1)
+            time.sleep(1.5)
+        check(quick == 8, 'a device that hangs up the moment it has said yes is paired all the same: %d of 8 times' % quick)
         check(q.alive(), 'NeOS runs on')
     finally:
         open('build/hive-peer.log', 'w').write(q.dbg()); q.close()
 
-which = [w for w in sys.argv[1:] if w in ('peer', 'two')] or ['two', 'peer']
+def pair(q, port, names):
+    """Python devices paired with q. They take keys that start with a zero byte: the device with the smaller key makes the
+    connections, and NeOS cannot reach this side through QEMU's user network, so it would take a Python device for gone"""
+    from devices_peer import Peer, X25519PrivateKey, raw
+    ps = [Peer(port, n) for n in names]
+    for i, p in enumerate(ps):
+        while p.pub[0] != 0: p.key = X25519PrivateKey.generate(); p.pub = raw(p.key.public_key())
+        cmd(q, 'devices show'); q.mark('d1', i + 1); s, d = p.ask(); q.mark('d3', i + 1)
+        cmd(q, 'devices yes'); p.their_yes(s); p.yes(s); q.mark('d5', i + 1); s.close(); time.sleep(1)
+    return ps
+
+def full():
+    """a drive that fills up after sharing began: what is shared is still noted on it, and a deleted file does not come back"""
+    port = free_port()
+    net = ['-device', 'virtio-net-pci,netdev=n0,id=nic0', '-netdev', 'user,id=n0,hostfwd=tcp:127.0.0.1:%d-:5870' % port]
+    q = Vm('f', net, size=['room=800'])
+    last_w = lambda: (re.findall(r'W(\d)', q.dbg()) or ['0'])[-1]
+    try:
+        q.first(); time.sleep(2); mine, = pair(q, port, [b'mine'])
+        cmd(q, 'devices share 1'); time.sleep(2)
+        one, two = b'stays\n', b'goes\n'; files = {cid(one): one, cid(two): two}
+        def say(ents, rounds=8):
+            for _ in range(rounds):
+                rs = records(mine.talk([STATUS, head(), *ents])); time.sleep(1.5)
+                for t, m in rs:
+                    if t == 5:
+                        i0, i1, off = struct.unpack('<3Q', m[8:32]); body = files[(i0, i1)]
+                        mine.talk([STATUS, data((i0, i1), off, len(body), body[off:off + 1000])]); time.sleep(1.5)
+        say([entry(b'stays.txt', one), entry(b'goes.txt', two)])
+        check((q.sum() or '').endswith(':2:0'), 'two files are shared: %s' % q.sum())
+        # copies of a picture until one no longer fits ('W5': files are not saved and the drive is full)
+        for i in range(60):
+            cmd(q, 'cp Pictures/photo.bmp fill%d' % i, 1)
+            if i % 3 == 2 and until(lambda: last_w() == '5', 12): break
+        check(until(lambda: last_w() == '5', 120), 'the drive is full')
+        n = q.count('{v1}')
+        say([entry(b'goes.txt', b'', t=20270102000000, gone=True, ident=(12345, 0), was=cid(two)[0]), entry(b'stays.txt', one)], rounds=4)
+        check((q.sum() or '').endswith(':1:1'), 'a deletion is taken over on the full drive: %s' % q.sum())
+        check(q.mark('{v1}', n + 1, 30) and q.dbg().rfind('{v0}') < q.dbg().rfind('{v1}'), 'and the list of what is shared is still written to the drive')
+        was = q.sum(); cmd(q, 'devices', 3); shot(q, 'hive-full'); time.sleep(8); q.close()      # switched off without warning
+        q = Vm('f', net, new=False); q.again()
+        check(until(lambda: q.sum() == was, 60), 'after a restart the deleted file has not come back: %s, before %s' % (q.sum(), was))
+        cmd(q, 'ls Shared'); shot(q, 'hive-full-again')
+    finally:
+        open('build/hive-full.log', 'w').write(q.dbg()); q.close()
+
+which = [w for w in sys.argv[1:] if w in ('peer', 'two', 'full')] or ['two', 'peer', 'full']
 for w in which: globals()[w]()
 print('%d failed' % len(fails) if fails else 'all hive tests passed')
 sys.exit(1 if fails else 0)

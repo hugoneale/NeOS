@@ -9,4 +9,6 @@
 - `mk*.py`: images and packages (`mkiso_image.py`, `mkdisk.py`, `mkgrub.py`, `mkpkg.py`, `mkupdate.py`, `mkassets.py`).
 - `shot.py`, `shotlib.py`, `make_app_shots.py`, `webshot.py`, `ppm2png.py`: screenshots from the simulator.
 - `run.sh`, `run_a64.sh`: boot in QEMU by hand. `setup.sh`: what a fresh Debian or Ubuntu needs.
+- `latemem.py`, `imgend.py`: parts of `build-os.sh`. The first takes the buffers named in `kernel/LATE` out of the image (they are
+  taken at start-up, `kernel/late.p`); the second prints where the image ends in memory and stops the build above 384 MiB.
 - `pcerr.sh LINE`: shows the kernel source around a line number the compiler reported for the joined kernel build.

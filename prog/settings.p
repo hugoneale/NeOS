@@ -50,3 +50,8 @@ endfn
 fn agent_sprite i:i64 mood:i64 x:i64 y:i64
   pl_put(23 | ((clamp(i, 0, 4) | (clamp(mood, 0, 2) << 8)) << 32), x, y, 48, 0)
 endfn
+
+; a password line can be pasted into
+fn app_right win:i64 hit:i64
+  ctx_field(win, hit, as_get(win, SS_FIELD))
+endfn

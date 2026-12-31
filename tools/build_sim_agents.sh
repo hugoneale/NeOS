@@ -11,6 +11,7 @@ PC=${PC:-$PTYPE/bootstrap/pc-x86_64}
 tools/build_sim.sh > /dev/null
 python3 tools/genagents.py build/agenttexts.p
 python3 tools/gencircuits.py build/agentdata.p
+BRIDGE_TEST= python3 tools/genbridgetest.py build/bridgetest.p
 # boot/crypto.p brings its own HDR and AMEM
 sed 's/\bHDR\b/SHDR/g; /^static AMEM /d' sim/sim_linux.p > build/sim_linux_a.p
 python3 - <<'PY'
@@ -24,6 +25,6 @@ k = '; the compiler as a program and the transfer drive'
 assert k in t, 'shell/agentui_stub.p: the stand-ins for the compiler and the transfer drive moved'
 open('build/sim_agent_stubs.p', 'w').write('fn putc c:i64\nendfn\nfn kdec v:i64\nendfn\nfn klog_total -> i64\n  ret 0\nendfn\nfn klog_byte i:i64 -> i64\n  ret 0\nendfn\n' + t[t.index(k):])
 PY
-cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/sim_agent_stubs.p build/agenttexts.p boot/argon2.p boot/crypto.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p ai/agent_lm.p build/agentui_ask.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/notes.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p build/sim_linux_a.p | "$PC" > build/neos-sim-agents
+cat build/model_static.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/sim_agent_stubs.p build/agenttexts.p boot/argon2.p boot/crypto.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p build/agentui_ask.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/find.p build/notes.p build/ctx.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p build/backup_sim.p build/sim_linux_a.p | "$PC" > build/neos-sim-agents
 chmod +x build/neos-sim-agents
 echo "built build/neos-sim-agents ($(wc -c < build/neos-sim-agents) bytes)"

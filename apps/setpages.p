@@ -684,9 +684,9 @@ fn why_glyph why:i64 -> i64
     ret 52
   end
   if why >= 128
-    ret 94
+    ret 110
   end
-  ret 124
+  ret 140
 endfn
 fn why_col why:i64 -> i64
   if why == 0
@@ -735,7 +735,7 @@ fn ctl_off n:i64 rx:i64 cy:i64
     w = imax(w + 52, 140)
     off_box(rx - w, cy - 18, w)
     sm_draw(F_BODY, rx - w + 14, cy - 10, t, fit(w - 40, c))
-    ic(87, rx - 28, cy - 8, 16, c)
+    ic(103, rx - 28, cy - 8, 16, c)
   end
   if k == SK_BTN
     w = imax(w + 32, 88)
@@ -746,7 +746,7 @@ fn ctl_off n:i64 rx:i64 cy:i64
     sm_draw(F_BODY, rx - sm_w(F_BODY, t), cy - 10, t, fit(300, c))
   end
   if k == SK_GO
-    ic(113, rx - 16, cy - 8, 16, c)
+    ic(129, rx - 16, cy - 8, 16, c)
     sm_draw(F_BODY, rx - 26 - sm_w(F_BODY, t), cy - 10, t, fit(300, c))
   end
   if k == SK_SEG
@@ -913,10 +913,69 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
   if b == SB_APPS
     btn(89, rx - 100, y, 100, AT_ST_SHOW)
   end
+  if b == SB_AISERV
+    segs_t(101, sx, y, sw, t | bridge_service())
+  end
+  if b == SB_AIKEY
+    sp_aikey(win, rx, y)
+  end
+  if b == SB_AIMODEL
+    sp_aimodel(win, rx, y)
+  end
   if b == 0
     v = sm_t(n, 2)
     sm_draw(F_BODY, rx - sm_w(F_BODY, v), cy - 10, v, fit(400, th_muted()))
   end
+endfn
+; the key of the online AI service: a field to type or paste it in. One that is there shows as dots, and not how long it is
+fn sp_aikey win:i64 rx:i64 y:i64
+  sv = bridge_service()
+  if sv == 0
+    dkr(F_BODY, rx, y + 8, AT_ST_BR_FIRST, off_ink())
+    ret
+  end
+  has = bridge_key_len(sv)
+  dots = static STMP
+  pl = imin(as_get(win, SS_BK), 22)
+  fw = 300
+  if has != 0
+    if as_get(win, SS_FIELD) != 4
+      pl = 12
+    end
+    fw = 200
+  end
+  for q 0 pl
+    dots[q] = 137
+  end
+  ds = slice dots 0 pl
+  tfield(rx - 300, y, fw, ds, sel_flag(as_get(win, SS_FIELD), 4))
+  hit(105, rx - 300, y, fw, 36)
+  if as_get(win, SS_MSG) > 0
+    dkr(F_SMALL, rx - 316, y + 9, as_get(win, SS_MSG) - 1, th_acc_text())
+  end
+  if has != 0
+    btn(106, rx - 90, y, 90, AT_ST_BR_REMOVE)
+  end
+endfn
+fn sp_aimodel win:i64 rx:i64 y:i64
+  sv = bridge_service()
+  if sv == 0
+    dkr(F_BODY, rx, y + 8, AT_ST_BR_FIRST, off_ink())
+    ret
+  end
+  if as_get(win, SS_FIELD) == 5
+    m = static SBM
+    n = as_get(win, SS_BM)
+    ms = slice m 0 n
+    tfield(rx - 300, y, 300, ms, 1)
+  else
+    nm = static STMP
+    ns = slice nm 0 64
+    n2 = bridge_model(sv, ns)
+    ms2 = slice nm 0 n2
+    tfield(rx - 300, y, 300, ms2, 0)
+  end
+  hit(107, rx - 300, y, 300, 36)
 endfn
 ; number v in the middle of wc
 fn dsn f:i64 x:i64 y:i64 v:i64 wc:i64
@@ -1101,7 +1160,7 @@ fn dr_item n:i64 x:i64 y:i64 idw:i64 on:i64
     end
     sj_draw(F_SMALL, x + 70, y + 32, k, fit(w - 250, th_muted()))
   end
-  ic(113, x + w - 36, y + 22, 16, th_muted())
+  ic(129, x + w - 36, y + 22, 16, th_muted())
   hit(idw & 65535, x + 4, y + 3, w - 8, 54)
 endfn
 
@@ -1212,7 +1271,7 @@ fn dr_line win:i64 i:i64 x:i64 y:i64 w:i64
     dr_page(n, x, y, w)
   end
   if k == SLK_FOUND
-    dr_item(n, x, y, (w << 16) | (400 + i), 1)
+    dr_item(n, x, y, (w << 16) | (700 + i), 1)
   end
   if k == SLK_HERO
     dr_hero(n, x, y, w)
@@ -1228,7 +1287,7 @@ fn dr_line win:i64 i:i64 x:i64 y:i64 w:i64
   end
   if k == SLK_WAITS
     rrect(x, y, w, 44, pk(12, pu_tint(PU_SLATE), 256))
-    ic(124, x + 16, y + 13, 18, pu_ink(PU_SLATE))
+    ic(140, x + 16, y + 13, 18, pu_ink(PU_SLATE))
     m = sj_k(0, AT_ST_PAGEWAITS)
     wt = static SMW
     m = sj_t(m, sm_t(wt.u64[sm(n, 1) - 1], 0))
@@ -1260,7 +1319,7 @@ endfn
 ; a page of its own: a password, the recovery key, erasing the drive, the apps
 fn dr_form win:i64 f:i64 x:i64 y:i64 w:i64
   if f == SF_APPS
-    set_apps(x, y, w)
+    set_apps(win, x, y, w)
     ret
   end
   ink = th_ink()
@@ -1321,7 +1380,7 @@ fn sl_last avail:i64 -> i64
 endfn
 
 ; what stands above the page: its name, after the name of what it belongs to
-fn dr_title win:i64 cx:i64 y:i64 cw:i64
+fn dr_ptitle win:i64 cx:i64 y:i64 cw:i64
   sec = as_get(win, SS_SEC)
   ink = th_ink()
   if as_get(win, SS_QN) != 0
@@ -1350,7 +1409,7 @@ fn dr_title win:i64 cx:i64 y:i64 cw:i64
   uw = sm_w(F_H2, up)
   sm_draw(F_H2, cx, y, up, fit(cw / 2, th_muted()))
   hit(17, cx - 4, y - 2, uw + 8, 40)
-  ic(113, cx + uw + 10, y + 9, 20, th_muted())
+  ic(129, cx + uw + 10, y + 9, 20, th_muted())
   if sec >= SF_FIRST
     dk(F_H2, cx + uw + 40, y, AT_ST_FORM0 + sec - SF_FIRST, ink)
   else
@@ -1401,7 +1460,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ; where a press on a slider counts from
   as_set(win, 100, cx + cw - 260)
   as_set(win, 101, 240)
-  dr_title(win, cx, top, cw)
+  dr_ptitle(win, cx, top, cw)
   ry = top + 52
   low = y + h - 12
   sl_build(win, cw, low - ry)
@@ -1573,11 +1632,11 @@ fn sp_click win:i64 id:i64 y:i64 -> i64
       ret 1
     end
   end
-  if id >= 400
-    if id >= 400 + SL_MAX
+  if id >= 700
+    if id >= 700 + SL_MAX
       ret 0
     end
-    i = id - 400
+    i = id - 700
     if i < sl_n()
       n = sl_node(i)
       if sl_k(i) == SLK_FOUND
@@ -1619,6 +1678,31 @@ fn sp_open win:i64 low:i64
   end
 endfn
 
+; how many lines a key moves the page: the arrows, the wheel (212 up, 213 down, its turns in the modifiers), Page Up and Page Down, End
+fn set_rolls c:i64 mods:i64 -> i64
+  if c == 202
+    ret 0 - 1
+  end
+  if c == 203
+    ret 1
+  end
+  if c == 212
+    ret 0 - (mods >> 8)
+  end
+  if c == 213
+    ret mods >> 8
+  end
+  if c == 210
+    ret 0 - 6
+  end
+  if c == 211
+    ret 6
+  end
+  if c == 214
+    ret SL_MAX
+  end
+  ret 0
+endfn
 ; keys that belong to the frame: the arrows move the page, letters search; 1 when it took this one
 fn sp_key win:i64 c:i64 mods:i64 -> i64
   f = as_get(win, SS_FIELD)
@@ -1627,12 +1711,9 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
       ret 0
     end
   end
-  if c == 202
-    as_set(win, SS_TOP, imax(as_get(win, SS_TOP) - 1, 0))
-    ret 1
-  end
-  if c == 203
-    as_set(win, SS_TOP, imin(as_get(win, SS_TOP) + 1, as_get(win, SS_LAST)))
+  d = set_rolls(c, mods)
+  if d != 0
+    as_set(win, SS_TOP, clamp(as_get(win, SS_TOP) + d, 0, as_get(win, SS_LAST)))
     ret 1
   end
   if c == 27
@@ -1644,7 +1725,7 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
   end
   if c == 13
     if as_get(win, SS_QN) != 0
-      sp_click(win, 400, 0)
+      sp_click(win, 700, 0)
     end
     ret 1
   end

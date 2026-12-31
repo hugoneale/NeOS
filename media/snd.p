@@ -5,11 +5,11 @@
 ;   WAV    8, 16, 24 and 32 bits, floating point of 32 and 64 bits, A-law and mu-law, one to eight channels  (this file)
 ;   FLAC   media/flac.p        MP3   media/mp3.p        Ogg Vorbis   media/vorbis.p
 ; The program brings   snd_pull off -> n   which puts up to SN_WIN bytes of the file from off into SNIN and says how many.
-;   k = snd_open size      0 not a sound file this reads, else SK_WAV, SK_FLAC, SK_MP3, SK_OGG. Then sn_get of SN_RATE, SN_CH (1 or 2, what
+;   k = snd_open size      0 not a sound file this reads, else SK_WAV, SK_FLAC, SK_MP3, SK_OGG. Then sn_get of SN_RATE, SN_CHN (1 or 2, what
 ;                          comes out), SN_SRCCH (what the file holds), SN_BITS, SN_TOTAL (frames, 0 when the file does not say),
 ;                          SN_ART and SN_ARTN (where a cover picture lies in the file, for apps/pic.p), and SNTAG: title, artist and album
 ;                          as UTF-8, 128 bytes each, ended by a zero
-;   n = snd_next           the next n frames wait in SNPCM (16 bits, signed, left and right in turn when SN_CH is 2); 0 at the end
+;   n = snd_next           the next n frames wait in SNPCM (16 bits, signed, left and right in turn when SN_CHN is 2); 0 at the end
 ;   at = snd_seek frame    the next frames come from here; the answer is where it really is (the start of a block at or before the wish)
 ; More than two channels are folded to two: front left and right as they are, the centre and the surrounds at 0.7, the deep bass left out.
 const SN_WIN 131072
@@ -17,6 +17,7 @@ const SK_WAV 1
 const SK_FLAC 2
 const SK_MP3 3
 const SK_OGG 4
+const SK_M4A 5
 static SNIN 131072
 static SNPCM 262144
 ; the block being worked out: up to eight channels of 65536 samples, a word each
@@ -28,7 +29,7 @@ const SN_WOFF 1
 const SN_WLEN 2
 const SN_KIND 3
 const SN_RATE 4
-const SN_CH 5
+const SN_CHN 5
 const SN_SRCCH 6
 const SN_BITS 7
 const SN_TOTAL 8
@@ -36,7 +37,7 @@ const SN_TOTAL 8
 const SN_POS 9
 const SN_AT 10
 ; a read went past the end of the file
-const SN_OVER 11
+const SN_OVR 11
 ; the sound itself lies in [SN_DATA, SN_END)
 const SN_DATA 12
 const SN_END 13
@@ -68,7 +69,7 @@ fn sn_u8 p:i64 -> i64
   o = p - s.u64[SN_WOFF]
   if o u>= s.u64[SN_WLEN]
     if p u>= s.u64[SN_SIZE]
-      s.u64[SN_OVER] = 1
+      s.u64[SN_OVR] = 1
       ret 0
     end
     n = snd_pull(p)
@@ -79,7 +80,7 @@ fn sn_u8 p:i64 -> i64
     s.u64[SN_WLEN] = n
     if n <= 0
       s.u64[SN_WLEN] = 0
-      s.u64[SN_OVER] = 1
+      s.u64[SN_OVR] = 1
       ret 0
     end
     o = 0
@@ -469,9 +470,9 @@ endfn
 fn sn_layout ch:i64 order:i64
   s = static SNS
   s.u64[SN_SRCCH] = ch
-  s.u64[SN_CH] = 2
+  s.u64[SN_CHN] = 2
   if ch == 1
-    s.u64[SN_CH] = 1
+    s.u64[SN_CHN] = 1
   end
   r = sn_roles(ch, order)
   for c 0 8
@@ -799,7 +800,7 @@ fn wav_seek f:i64 -> i64
 endfn
 
 ; ---- every kind ----
-fn snd_open size:i64 -> i64
+fn snd_begin size:i64
   s = static SNS
   for i 0 64
     s.u64[i] = 0
@@ -809,6 +810,23 @@ fn snd_open size:i64 -> i64
     t.u64[i] = 0
   end
   s.u64[SN_SIZE] = size
+endfn
+
+; snd_open for WAV alone, to be read on with wav_next: a program that needs no other kind does without the others and their tables
+fn snd_open_wav size:i64 -> i64
+  s = static SNS
+  snd_begin(size)
+  k = 0
+  if sn_be(0, 4) == 0x52494646
+    k = wav_open(0)
+  end
+  s.u64[SN_KIND] = k
+  ret k
+endfn
+
+fn snd_open size:i64 -> i64
+  s = static SNS
+  snd_begin(size)
   base = 0
   ; an ID3 tag may stand in front of any kind of file
   if sn_be(0, 3) == 0x494433
@@ -828,10 +846,39 @@ fn snd_open size:i64 -> i64
   if a == 0x4f676753
     k = ogv_open(base)
   end
+  ; an MP4 file says so in its second word
+  b = sn_be(base + 4, 4)
+  m4 = 0
+  if b == 0x66747970
+    m4 = 1
+  end
+  if b == 0x6d6f6f76
+    m4 = 1
+  end
+  if b == 0x6d646174
+    m4 = 1
+  end
+  if b == 0x77696465
+    m4 = 1
+  end
+  if b == 0x66726565
+    m4 = 1
+  end
+  if m4 != 0
+    if base == 0
+      if mp4_open(size) != 0
+        if m4a_open() != 0
+          k = SK_M4A
+        end
+      end
+    end
+  end
   if k == 0
     if a != 0x52494646
       if a != 0x4f676753
-        k = mp3_open(base)
+        if m4 == 0
+          k = mp3_open(base)
+        end
       end
     end
   end
@@ -854,6 +901,9 @@ fn snd_next -> i64
   end
   if k == SK_OGG
     n = ogv_next()
+  end
+  if k == SK_M4A
+    n = m4a_next()
   end
   ret n
 endfn
@@ -881,6 +931,9 @@ fn snd_seek f:i64 -> i64
   end
   if k == SK_OGG
     r = ogv_seek(f)
+  end
+  if k == SK_M4A
+    r = m4a_seek(f)
   end
   ret r
 endfn

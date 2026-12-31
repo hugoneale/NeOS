@@ -1,10 +1,14 @@
 ; apps/apps.p: the app dispatcher. The shell calls these entry points; each forwards to the app by id.
-; (P-Type has no function pointers yet, PTYPE-NEEDS 22, so dispatch is an if-chain: adding an app = one line per entry point.)
+; (P-Type has no function pointers yet, PTYPE-NEEDS 22, so dispatch is an if-chain.) The apps named here are the desktop's own; every
+; other app has a folder in pkg/ and is reached through the pkg_ calls, which tools/genapps.py makes: adding one changes nothing here.
 
 ; default window size of an app, packed w << 16 | h
 fn app_size a:i64 -> i64
+  if a >= APP_FIRST_PKG
+    ret pkg_size(a)
+  end
   if a == A_FILES
-    ret (940 << 16) | 620
+    ret (1180 << 16) | 700
   end
   if a == A_SET
     ret (1160 << 16) | 780
@@ -19,7 +23,7 @@ fn app_size a:i64 -> i64
     ret (760 << 16) | 640
   end
   if a == A_IMG
-    ret (860 << 16) | 620
+    ret (980 << 16) | 620
   end
   if a == A_TASK
     ret (900 << 16) | 600
@@ -41,6 +45,12 @@ fn app_size a:i64 -> i64
   end
   if a == A_STUDIO
     ret (1060 << 16) | 660
+  end
+  if a == A_CHECK
+    ret (720 << 16) | 760
+  end
+  if a == A_BOX
+    ret (760 << 16) | 520
   end
   if pn_is(a) != 0
     ret (500 << 16) | 760
@@ -107,16 +117,28 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     st_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_CHECK
+    ck_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_BOX
+    bx_draw(win, x, y, w, h)
+    ret 1
+  end
   if pn_is(a) != 0
     pn_draw(win, x, y, w, h, a)
     ret 1
   end
-  ret 0
+  ; an app in a folder of its own (pkg/, tools/genapps.py), in a build that has those inside the desktop
+  ret pkg_draw(win, x, y, w, h, a)
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  apps_hit(win, hit_at(win, x, y), x, y)
+endfn
+; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
+fn apps_hit win:i64 hit:i64 x:i64 y:i64
   a = wget(win, W_APP)
-  hit = hit_at(win, x, y)
   cw_set(win)
   if ua_click(win, hit, x, y) != 0
     ret
@@ -160,9 +182,112 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_STUDIO
     st_click(win, hit)
   end
+  if a == A_CHECK
+    ck_click(win, hit)
+  end
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
+  r = pkg_click(win, hit, x, y, a)
+endfn
+
+; the held pointer in a drag area of window win (drag_area in apps/sdk.p): hit is the region with the phase above it. Only programs
+; and the apps in folders have such areas
+fn apps_drag win:i64 hit:i64 x:i64 y:i64
+  cw_set(win)
+  if ua_click(win, hit, x, y) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_IMG
+    view_click(win, hit, x, y)
+    ret
+  end
+  r = pkg_click(win, hit, x, y, wget(win, W_APP))
+endfn
+
+; files are picked up in an area of window win (shell/carry.p): its app says which (the held pointer of a drag area is apps_drag)
+fn apps_carry win:i64 id:i64
+  cw_set(win)
+  if ua_drag(win, id) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drag(win, id)
+  end
+endfn
+fn apps_drop win:i64 id:i64 mods:i64
+  cw_set(win)
+  if ua_drop(win, id, mods) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drop(win, id, mods)
+  end
+endfn
+
+fn apps_right win:i64 x:i64 y:i64
+  a = wget(win, W_APP)
+  hit = x
+  if x >= 0
+    hit = hit_at(win, x, y)
+    if hit >= UX_OFF
+      hit = 0
+    end
+  end
+  cw_set(win)
+  if ua_right(win, hit) != 0
+    ret
+  end
+  if a == A_FILES
+    files_right(win, hit)
+    ret
+  end
+  if a == A_NOTE
+    nt_right(win, hit)
+    ret
+  end
+  if a == A_EDIT
+    edit_right(win, hit)
+    ret
+  end
+  if a == A_TERM
+    term_right(win, hit)
+    ret
+  end
+  if a == A_CALC
+    calc_right(win, hit)
+    ret
+  end
+  if a == A_CAL
+    cal_right(win, hit)
+    ret
+  end
+  if a == A_TASK
+    task_right(win, hit)
+    ret
+  end
+  if a == A_IMG
+    view_right(win, hit)
+    ret
+  end
+  if a == A_SET
+    ctx_field(win, hit, as_get(win, SS_FIELD))
+    ret
+  end
+  if a == A_HIVE
+    ctx_field(win, hit, 1)
+    ret
+  end
+  if a == A_RES
+    ctx_field(win, hit, 1)
+    ret
+  end
+  if a == A_DEV
+    ctx_field(win, hit, as_get(win, DEV_SEL))
+    ret
+  end
+  ctx_new()
+  ctx_show(win)
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64
@@ -215,6 +340,7 @@ fn apps_key win:i64 c:i64 mods:i64
       chat_key(win, c)
     end
   end
+  r = pkg_key(win, c, mods, a)
 endfn
 
 fn apps_tick
@@ -246,16 +372,24 @@ fn apps_tick
       if a == A_NOTE
         nt_tick(win)
       end
+      if a == A_IMG
+        view_tick(win)
+      end
+      if a >= APP_FIRST_PKG
+        r = pkg_tick(win, a)
+        ; a game makes a picture every round of the desktop
+        r = pkg_frame(win, a)
+      end
     end
   end
   ; auto-lock: Settings > Privacy and security
   lm = lock_min(ss_get(S_LOCK))
   if lm > 0
     if gget(G_STAGE) == ST_DESK
-      idle = gget(G_TICK) - gget(G_LASTIN)
+      idle = tick_real() - gget(G_LASTIN)
       if idle > lm * 60 * 30
         fl_lock()
-        gset(G_LASTIN, gget(G_TICK))
+        gset(G_LASTIN, tick_real())
       end
     end
   end
@@ -326,9 +460,16 @@ fn apps_open win:i64 a:i64
   if a == A_CAL
     cal_init(win)
   end
+  if a == A_CHECK
+    ck_init(win)
+  end
+  if a == A_BOX
+    bx_init(win)
+  end
   if a == A_HIVE
     chat_init(win)
   end
+  r = pkg_init(win, a)
 endfn
 
 ; 0 keeps the window open: the Editor holds unsaved work and is now asking about it
@@ -354,6 +495,12 @@ fn apps_may_close win:i64 -> i64
       ret 0
     end
   end
+  if a >= APP_FIRST_PKG
+    if pkg_may_close(win, a) == 0
+      ret 0
+    end
+    r = pkg_leave(win, a)
+  end
   ret 1
 endfn
 
@@ -371,6 +518,9 @@ fn apps_unsaved -> i64
             ret win
           end
         end
+        if pkg_unsaved(win, wget(win, W_APP)) != 0
+          ret win
+        end
       end
     end
   end
@@ -381,11 +531,17 @@ endfn
 fn apps_closed win:i64
   fop_closed(win)
   ua_closed(win)
+  sh_free(win)
+  pix_gone(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)
 fn app_open_file a:i64 ino:i64
   id = wm_find(a)
+  ; each start of a stranger's program gets a process of its own: never one that has already held another
+  if a == A_BOX
+    id = 0
+  end
   if id == 0
     ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
     tr_hush(1)
@@ -417,12 +573,21 @@ fn apps_load win:i64 a:i64 ino:i64
   if a == A_FILES
     files_go(win, ino)
   end
+  if a == A_CHECK
+    ck_load(win, ino)
+  end
+  r = pkg_open(win, ino, a)
 endfn
 
 ; name of app a into dst (from the shell's string table)
 fn app_name a:i64 dst:buf -> i64
+  if app_has(a) == 0
+    if a != A_MOVE
+      ret 0
+    end
+  end
   b = static TXT
-  n = text(T_APP0 + a)
+  n = text(app_tk(a))
   for i 0 n
     dst[i] = b[i]
   end

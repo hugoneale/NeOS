@@ -38,9 +38,13 @@ if /bin/busybox ifconfig eth0 10.0.2.16 netmask 255.255.255.0 up 2>/dev/null; th
   /bin/busybox mkdir /www
   /bin/busybox echo "served by Linux, $((6*7))" > /www/hello.txt
   /bin/busybox httpd -p 8080 -h /www && /bin/busybox echo "NeOS-TWIN: web server started"
-  /bin/busybox echo "NeOS-TWIN: said to port 8081: $(/bin/busybox nc -l -p 8081)"
+  /bin/busybox echo "NeOS-TWIN: said to port 8081: $(/bin/busybox nc -l -p 8081 < /dev/null)"
 else
   /bin/busybox echo "NeOS-TWIN: no network card"
+fi
+if read -t 5 line; then
+  /bin/busybox echo "NeOS-TWIN: a line was typed: $line"
+  eval "$line"
 fi
 /bin/busybox reboot -f
 """

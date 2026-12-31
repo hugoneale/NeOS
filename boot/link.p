@@ -573,8 +573,11 @@ fn ln_compare s:i64 side:i64 peer:i64 !hw
       end
     end
     if eq theirs 0
-      av = call nc_tcp_avail s
+      ; the state first, then the bytes. The other side closes the moment it has said yes, and the network service may take in its
+      ; answer and its close between the two questions: asked the other way round, that was "no bytes" and then "closed", and this
+      ; side gave up a pairing the other side had already stored
       cs = call nc_tcp_state s
+      av = call nc_tcp_avail s
       if ne av 0
         i = call lkm M_IN
         x = call ln_rx s i 1 3
@@ -878,7 +881,7 @@ fn ln_say_all s:i64 r:i64 !hw -> i64
   v = n
   st64 c 9 v
   ; whether more shared records wait here than fit in one batch: the calling side then comes back sooner
-  hq = static HVQ
+  hq = static SHRQ
   j = add r 16
   v = ld64 hq j
   st64 c 10 v
@@ -918,7 +921,7 @@ fn ln_say_all s:i64 r:i64 !hw -> i64
       end
     end
   end
-  x = call ln_hv_out s r
+  x = call ln_shr_out s r
   if eq x 0
     ret 0
   end
@@ -927,9 +930,9 @@ fn ln_say_all s:i64 r:i64 !hw -> i64
   ret x
 endfn
 
-; the batch of shared records for row r (apps/link.p, HVO), one frame of kind 4 each. Only to a device this one shares with
-fn ln_hv_out s:i64 r:i64 !hw -> i64
-  h = static HVO
+; the batch of shared records for row r (apps/link.p, SHRO), one frame of kind 4 each. Only to a device this one shares with
+fn ln_shr_out s:i64 r:i64 !hw -> i64
+  h = static SHRO
   st = ld64 h 0
   hr = ld64 h 1
   sh = call lkpg r 10
@@ -976,13 +979,13 @@ fn ln_hv_out s:i64 r:i64 !hw -> i64
   ret 1
 endfn
 
-; a shared record came from row r: into HVI when the desktop has taken the last batch, else it is dropped and comes again
-fn ln_hv_in r:i64 n:i64 !hw
+; a shared record came from row r: into SHRI when the desktop has taken the last batch, else it is dropped and comes again
+fn ln_shr_in r:i64 n:i64 !hw
   sh = call lkpg r 10
   if eq sh 0
     ret
   end
-  h = static HVI
+  h = static SHRI
   st = ld64 h 0
   if eq st 0
     st64 h 1 r
@@ -1025,8 +1028,8 @@ fn ln_hv_in r:i64 n:i64 !hw
 endfn
 
 ; the connection is over: what came is the desktop's now
-fn ln_hv_done
-  h = static HVI
+fn ln_shr_done
+  h = static SHRI
   st = ld64 h 0
   if eq st 3
     st64 h 0 1
@@ -1048,7 +1051,7 @@ fn ln_sent r:i64 ok:i64
       end
     end
   end
-  h = static HVO
+  h = static SHRO
   u = ld64 h 0
   to = ld64 h 1
   if eq u 2
@@ -1084,14 +1087,14 @@ fn ln_hear s:i64 r:i64 -> i64 !hw
         end
       end
       if uge n 56
-        hq = static HVQ
+        hq = static SHRQ
         v = ld64 c 10
         j = add r 24
         st64 hq j v
       end
     end
     if eq k 4
-      call ln_hv_in r n
+      call ln_shr_in r n
     end
     if eq k 2
       call ln_in r k n
@@ -1181,7 +1184,7 @@ fn ln_talk r:i64 !hw
     if ne ok 0
       ok = call ln_hear s r
     end
-    call ln_hv_done
+    call ln_shr_done
     call ln_sent r ok
     call nc_tcp_close s
     call ln_wipe
@@ -1232,7 +1235,7 @@ fn ln_serve s:i64 !hw
   if ne ok 0
     ok = call ln_hear s row
   end
-  call ln_hv_done
+  call ln_shr_done
   if ne ok 0
     call ln_alive row
     ip = call nc_tcp_peer s
@@ -1281,7 +1284,7 @@ fn ln_request !hw
         st64 o w 0
       end
     end
-    h = static HVO
+    h = static SHRO
     x = ld64 h 1
     u = ld64 h 0
     if eq x a
@@ -1501,7 +1504,7 @@ fn ln_waiting r:i64 -> i64
       end
     end
   end
-  h = static HVO
+  h = static SHRO
   u = ld64 h 0
   to = ld64 h 1
   if eq u 1
@@ -1510,7 +1513,7 @@ fn ln_waiting r:i64 -> i64
     end
   end
   ; the other side said it has more: go and get it, once
-  hq = static HVQ
+  hq = static SHRQ
   j = add r 24
   u = ld64 hq j
   if ne u 0

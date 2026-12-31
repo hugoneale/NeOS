@@ -158,5 +158,7 @@ fn lapic_start hz:i64 !hw
 endfn
 
 fn lapic_tick fa:i64 !hw
+  ; a guest in a box whose time is up goes back to its host first (kernel/box.p)
+  call box_tick fa
   call sched_tick fa
 endfn

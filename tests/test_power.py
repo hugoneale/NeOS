@@ -56,8 +56,10 @@ def nvme():
     ops = re.findall(r'pci_nvme_(write|flush_ns)', open(log).read())
     check('write' in ops and ops[-1] == 'flush_ns', 'the last thing the drive hears is to write out its memory (%d writes, %d flushes)' % (ops.count('write'), ops.count('flush_ns')))
     d = open(disk, 'rb').read(); key = ns.unlock(d[:512], PW.encode()); found = 0
-    for b in range(ns.parse_header(d[:512])['nsec'] // 8 // 33 * 32):   # of every 33 blocks on the drive, 32 hold data
-        e, p = ns.v2_places(b); t = ns.v2_open(key, b, d[e:e + 128], d[p:p + 4096])
+    for b in range(ns.parse_header(d[:512])['nsec'] // 8):
+        e, p = ns.v2_places(b)
+        if p + 4096 > len(d): break                    # the sectors hold the blocks' tags as well: fewer blocks than sectors / 8
+        t = ns.v2_open(key, b, d[e:e + 128], d[p:p + 4096])
         found += t is not None and t.startswith(TEXT.encode())
     check(found >= 1, 'the file written just before is on the drive')
     q = Q(None, kernel='build/neos-os.bin', extra=ex)

@@ -14,15 +14,24 @@ const SS_L3 5
 const SS_WHICH 6
 ; the recovery key: 0 nothing, 1 it is on the page (RKS), 2 asked for one, 3 asked to remove it
 const SS_RK 7
+; Apps: which page of the list shows, twenty apps on each
+const SS_APAGE 16
+const SS_APER 20
+; the online AI service (ai/bridge.p): a key or a model's name while it is typed, and how long each is
+const SS_BK 17
+const SS_BM 18
+static SBK 256
+static SBM 64
 ; the new key, from when the host made it until the owner has written it down
 static RKS 40
 static SPW 128
 static STMP 64
 
 fn set_init win:i64
-  for k 0 16
+  for k 0 19
     as_set(win, k, 0)
   end
+  set_bwipe(win)
   rk_hide(win)
 endfn
 
@@ -205,9 +214,15 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 91
     launch(A_START)
   end
-  if hit >= 100
-    if hit < 100 + NAPPS
-      launch(hit - 100)
+  if hit == 92
+    as_set(win, SS_APAGE, imax(as_get(win, SS_APAGE) - 1, 0))
+  end
+  if hit == 93
+    as_set(win, SS_APAGE, as_get(win, SS_APAGE) + 1)
+  end
+  if hit >= 101
+    if hit <= 107
+      set_bclick(win, hit)
     end
   end
 endfn
@@ -238,6 +253,14 @@ fn set_key win:i64 c:i64 mods:i64
     ret
   end
   f = as_get(win, SS_FIELD)
+  if f == 4
+    set_bkey(win, f, c, mods)
+    ret
+  end
+  if f == 5
+    set_bkey(win, f, c, mods)
+    ret
+  end
   if as_get(win, SS_SEC) == SF_ERASE
     ; the password that confirms erasing the drive
     if c == 13
@@ -279,6 +302,97 @@ fn set_key win:i64 c:i64 mods:i64
   s = slice b _so 40
   nl = as_get(win, SS_L1 + f - 1)
   as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
+endfn
+
+; ---------------------------------------------------------------- the online AI service (VEGA and agents, Online AI)
+; what is typed is gone
+fn set_bwipe win:i64
+  b = static SBK
+  for i 0 256
+    b[i] = 0
+  end
+  m = static SBM
+  for i 0 64
+    m[i] = 0
+  end
+  as_set(win, SS_BK, 0)
+  as_set(win, SS_BM, 0)
+endfn
+
+; 101 to 104 the service (Off, Claude, OpenAI, Google Gemini), 105 the key's field, 106 the key is removed, 107 the model's field
+fn set_bclick win:i64 hit:i64
+  as_set(win, SS_MSG, 0)
+  if hit <= 104
+    bridge_service_set(hit - 101)
+    set_bwipe(win)
+    as_set(win, SS_FIELD, 0)
+  end
+  if hit == 105
+    as_set(win, SS_FIELD, 4)
+  end
+  if hit == 106
+    b = static SBK
+    e = slice b 0 0
+    bridge_key_set(bridge_service(), e)
+    set_bwipe(win)
+  end
+  if hit == 107
+    as_set(win, SS_FIELD, 5)
+  end
+endfn
+
+; a key (field 4) or a model's name (field 5) is typed or pasted; Enter hands it to the bridge and wipes it here
+fn set_bkey win:i64 f:i64 c:i64 mods:i64
+  sv = bridge_service()
+  if c == 13
+    ok = 0
+    if f == 4
+      b = static SBK
+      n = as_get(win, SS_BK)
+      v = slice b 0 n
+      if n > 0
+        ok = bridge_key_set(sv, v)
+      end
+    else
+      m = static SBM
+      n2 = as_get(win, SS_BM)
+      v2 = slice m 0 n2
+      ok = bridge_model_set(sv, v2)
+    end
+    set_bwipe(win)
+    as_set(win, SS_FIELD, 0)
+    set_say(win, AT_ST_BR_BAD)
+    if ok != 0
+      set_say(win, AT_ST_BR_SAVED)
+    end
+    ret
+  end
+  if c == 9
+    as_set(win, SS_FIELD, 9 - f)
+    ret
+  end
+  if mods == 4
+    if c == 118
+      cb = static CLIP
+      for i 0 clip_len()
+        set_btype(win, f, cb[i])
+      end
+    end
+    ret
+  end
+  set_btype(win, f, c)
+endfn
+
+fn set_btype win:i64 f:i64 c:i64
+  if f == 4
+    b = static SBK
+    s = slice b 0 250
+    as_set(win, SS_BK, uw_edit(s, as_get(win, SS_BK), 250, c))
+  else
+    m = static SBM
+    s2 = slice m 0 60
+    as_set(win, SS_BM, uw_edit(s2, as_get(win, SS_BM), 60, c))
+  end
 endfn
 
 ; ---------------------------------------------------------------- the account and the drive
@@ -652,26 +766,57 @@ endfn
 
 const LOOK_PW 256
 const LOOK_PH 144
-fn set_apps cx:i64 ry:i64 cw:i64
+fn set_apps win:i64 cx:i64 ry:i64 cw:i64
   dk(F_SMALL, cx, ry, AT_ST_APPS_D, th_muted())
   ry += 28
   nm = static STMP
-  ; two columns, so that every app fits
-  half = NAPPS / 2
+  ; how many there are (the numbers have gaps), and the page of them that shows: two columns of ten
+  total = 0
+  for a 1 NAPPS
+    total += app_has(a)
+  end
+  pages = imax((total + SS_APER - 1) / SS_APER, 1)
+  pg = clamp(as_get(win, SS_APAGE), 0, pages - 1)
+  as_set(win, SS_APAGE, pg)
+  half = SS_APER / 2
   colw = cw / 2
   grp(cx, ry, cw, half * 44 + 16)
   rrect(cx + colw, ry + 16, 1, half * 44 - 16, pk(0, th_line(), 256))
+  n = 0
   for a 1 NAPPS
-    ax = cx + (a - 1) / half * colw + 20
-    ay = ry + 8 + (a - 1) % half * 44
-    nn = app_name(a, nm)
-    app_tile(a, ax, ay + 7, 30)
-    ns = slice nm 0 nn
-    dtf(F_BODY, ax + 42, ay + 11, ns, fit(colw - 148, th_ink()))
-    ; Settings is open already
-    if a != A_SET
-      btn(100 + a, ax + colw - 102, ay + 4, 66, AT_ST_OPEN)
+    if app_has(a) != 0
+      if n / SS_APER == pg
+        m = n - pg * SS_APER
+        ax = cx + m / half * colw + 20
+        ay = ry + 8 + m % half * 44
+        nn = app_name(a, nm)
+        app_tile(a, ax, ay + 7, 30)
+        ns = slice nm 0 nn
+        dtf(F_BODY, ax + 42, ay + 11, ns, fit(colw - 148, th_ink()))
+        ; Settings is open already
+        if a != A_SET
+          btn(300 + a, ax + colw - 102, ay + 4, 66, AT_ST_OPEN)
+        end
+      end
+      n += 1
     end
+  end
+  if pages > 1
+    by = ry + half * 44 + 28
+    if pg > 0
+      btn(92, cx, by, 96, AT_PG_PREV)
+    end
+    if pg < pages - 1
+      btn(93, cx + cw - 96, by, 96, AT_PG_NEXT)
+    end
+    ; "2 / 5" between them
+    n = uw_itoa(nm, 0, pg + 1)
+    nm[n] = 32
+    nm[n + 1] = 47
+    nm[n + 2] = 32
+    n = uw_itoa(nm, n + 3, pages)
+    ns = slice nm 0 n
+    dsc(F_SMALL, cx, by + 10, ns, fit(cw, th_muted()))
   end
 endfn
 

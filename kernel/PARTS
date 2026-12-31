@@ -18,6 +18,7 @@ pci.p
 input.p
 xhci.p
 hid.p
+pad.p
 usb.p
 usbms.p
 build/usbgen.p
@@ -27,9 +28,13 @@ vm.p
 heap.p
 hwrng.p
 sched.p
+fpu.p
 proc.p
 usrv.p
+box.p
 umsg.p
+lend.p
+game.p
 udev.p
 build/svcgen.p
 svc.p
@@ -40,6 +45,7 @@ ktest3.p
 ktest4.p
 ktest6.p
 ktest7.p
+ktestbox.p
 vblk.p
 ahci.p
 nvme.p
@@ -99,6 +105,7 @@ mod.p
 ktest9.p
 sndcli.p
 ktest10.p
+ktest12.p
 usbcli.p
 ktest11.p
 auwait.p
@@ -111,9 +118,13 @@ audtest.p
 build/hvgen.p
 hv.p
 hvdev.p
+hvsrc.p
 hvpci.p
 hvnet.p
+hvnic.p
 hvlinux.p
+hvcall.p
+ktesthvl.p
 ktesthv.p
 build/aml.p
 build/battery.p

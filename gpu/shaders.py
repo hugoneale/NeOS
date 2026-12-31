@@ -47,7 +47,7 @@ def rgb(c): return ((c >> 16) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0
 FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE, HALO, GRAD, SPARK, THUMB = range(1, 15)
 
 def quad():
-    """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 picture viewer, 5 small pictures"""
+    """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 the sheet of pictures, 5 small pictures"""
     s = fs(6)
     k, res = s.a.x, s.var((0.0, 0.0, 0.0, 0.0))
     op = s.a.y * (1 / 256.0)
@@ -84,8 +84,8 @@ def quad():
                 with s.Else():
                     with s.If(k < STONE + .5): stone(s, res)
                     with s.Else():
-                        with s.If(k < PICTURE + .5):                            # picture viewer: r = image origin, zoom %, a b = image size
-                            uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z)
+                        with s.If(k < PICTURE + .5):                            # a piece of the sheet of pictures: r = where its first pixel lies, zoom %; a z, a w = that pixel in the sheet
+                            uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z) + s.a.zw
                             s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
                         with s.Else():
                             with s.If(k < BUBBLE + .5): bubble(s, res)

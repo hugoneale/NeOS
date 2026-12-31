@@ -25,7 +25,7 @@
 @cam|webcam support
 @input|pointer and key settings in the input driver
 @touch|touch and pen support
-@pads|controller support, which is being built
+@pads|controller settings (they work in games)
 @power|power saving on a real PC
 @store|installing apps
 @net|more settings in the network service
@@ -46,6 +46,7 @@
 @model|the language model on a real PC
 @rights|rights you grant an agent for a set time
 @circ|circuits you can edit
+@online|the next online AI step
 @eng|the next Engram steps
 @neuro|P/Neuro and a supported headset
 @voice|speech in and out
@@ -58,15 +59,15 @@
 @svc|connected film services
 @upd|updates over the internet
 @snap|more than one snapshot
-@back|backup
+@back|backups by themselves
 @look|the next Look step
 @desk|the new dock and desktop
-@fonts|adding fonts
+@fonts|a choice of fonts for the desktop
 @scan|checks before an app runs
 @id|fingerprint, face and PIN sign-in
 @pass|the password keeper
 @mail|mail and online accounts
-@browse|the browser, which is being built
+@browse|more settings in the browser
 @loc|location
 @perm|a permissions screen for each app
 @dev|developer mode
@@ -114,7 +115,7 @@ Surround sound for headphones||dd:Off|@snd
 Microphone|What NeOS listens through.|dd:None found
 Input level||sl:70
 Remove background noise|Keeps your voice and drops the rest.|sw:1
-Try the microphone|Record a few seconds and hear them.|btn:Try
+~Try the microphone|Record a few seconds and hear them.|btn:Try|Recorder
 ### Volume of each part
 ~NeOS sounds|Clicks, notices and the start-up chime.|sl:80|the Audio Mixer
 ~Mute everything||sw:0|the Audio Mixer
@@ -302,7 +303,7 @@ Keep me in the middle||sw:0
 A light on screen while it is used|This cannot be turned off.|sw:1
 ## usb|usb|USB and drives|Sticks, disks and what happens when you plug in
 ### When something is plugged in
-^Open USB drives in Files|Copy files from a stick into your home folder.|sw:1
+~Open a USB stick|Copy its files into your home folder. Nothing on it is changed.|go:|USB drive
 Ask before using a new keyboard|Stops a stick that pretends to be one.|sw:1|@scan
 Do this with a drive||dd:Ask me|@disks
 Do this with a camera or phone||dd:Ask me|@phone
@@ -399,7 +400,7 @@ Save this look||btn:Save|@look
 ## background|pic|Background|Live glass, a picture or a colour
 ### Background
 ~Live glass|A slow liquid in clear glass.|val:On|the theme
-^A picture of mine|Choose one in Photos.|btn:Choose
+~A picture of mine|Open one in Photos and press Wallpaper.|btn:Choose|Photos
 Change the picture||dd:Every day|@look
 How fast the liquid moves||sl:35:Still:Lively|@look
 Stop it on battery||sw:1|@power
@@ -448,8 +449,8 @@ Icons that move||sw:1|@look
 Start-up animation||sw:1|@look
 ## fonts|text|Fonts|See, add and remove typefaces|@fonts
 ### Fonts
-Fonts on this computer||go:
-Add a font||btn:Add
+~Fonts on this computer|See each one in its own letters.|go:|Fonts
+~Add a font|A .ttf file.|btn:Add|Fonts
 Font of the interface||dd:Inter
 Font of the Terminal||dd:JetBrains Mono
 ## sounds|music|Sounds|The start-up chime and small sounds
@@ -516,11 +517,12 @@ Keep the longest answers under||dd:2 minutes|@model
 Pictures made by AI||sw:0|@model
 ## online|cloud|Online AI|Ask a larger model, one message at a time
 ### Online AI
-^Service|Claude, OpenAI or Google Gemini, with your own key.|dd:Off
-^Key|Kept on the sealed drive.|btn:Add
-^Show me each message before it goes|This cannot be turned off.|sw:1
-Spend at most each month||dd:Not set|@model
-Never send these||go:Memories, passwords|@model
+=Service|With your own key.|seg:Off*,Claude,OpenAI,Gemini|aiserv
+=Key|Kept on the sealed drive.|val:|aikey
+=Model|Type another and press Enter.|val:|aimodel
+:Show me each message before it goes|This cannot be turned off.|val:Always
+Spend at most each month||dd:Not set|@online
+Never send these||go:Memories, passwords|@online
 ## engram|brain|Memory (Engram)|What NeOS remembers about you
 ### Memory
 ~Use my memories in answers||sw:1|VEGA's chat
@@ -608,7 +610,6 @@ Use its connection when there is no Wi-Fi||sw:0
 ## installed|apps|Installed apps|Look after each app
 ### Apps
 =Apps that came with NeOS||go:|apps
-^More apps|Up to 256, each in a folder of its own.|go:
 Remove an app||go:|@store
 Move an app to another drive||go:|@store
 Clear what an app has saved||go:|@store
@@ -643,9 +644,9 @@ Save downloads in||dd:Downloads
 Sites that may use camera and microphone||go:None
 ## windowsapps|windows|Windows programs|Run .exe files in a sealed box
 ### Windows programs
-^Program Check|Reads a program before it runs.|sw:1
-^Keep new programs apart until I say yes|Quarantine.|sw:1
-Folders they may see||go:Their own only|@twin
+~Program Check|Reads a program before it runs.|go:|Program Check
+Keep new programs apart until I say yes|Quarantine.|sw:1|@twin
+~Folders they may see|Only one of their own, and only if you allow it.|go:|Program Check
 Let them use the network||sw:0|@twin
 My copy of Windows|For programs that need all of it.|btn:Set up|@twin
 Restart into Windows||btn:Restart|@twin
@@ -708,6 +709,7 @@ Delete it||btn:Delete
 Start in NeoGames|For a PC under the television.|sw:0
 Open it with the controller's middle button||sw:1
 Sounds and music in the menus||sw:1
+~Games on this computer|Every game in one place.|go:|Games
 Folders with games||go:None
 ## speed|bolt|Speed|Give games what they need|@games
 ### While a game runs
@@ -792,7 +794,7 @@ Set the time by itself|From the internet.|sw:1|@clock
 Set the date and time||btn:Change|@clock
 Time zone||dd:From the PC's clock|@clock
 Show seconds||sw:0|@clock
-More clocks|For other places.|btn:Add|@clock
+~More clocks|For other places.|btn:Add|Clock
 ## language|globe|Language|What NeOS speaks
 ### Language
 =Language of NeOS||val:English
@@ -949,10 +951,10 @@ Go back to the version before||btn:Go back
 What is new||go:
 ## backup|copy|Backup|Copies of your files|@back
 ### Backup
-Back up to||dd:Not chosen
+~Back up my files|To a USB drive that is only for this.|btn:Start|Backup
 How often||dd:Every day
-Lock the copy with my password||sw:1
-Bring back a file||go:
+~Lock the copy with a password|Always.|sw:1|Backup
+~Bring back a file|Or everything, from any day it kept.|go:|Backup
 Move in from an old computer||btn:Start
 ## snapshots|snaps|Snapshots|Go back to how things were
 ### Snapshots

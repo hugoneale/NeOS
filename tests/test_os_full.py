@@ -80,13 +80,15 @@ try:
     made = fill(q, 'c')
     check(last_w(q) == 5, '%d pictures are copied and do not all fit: the desktop knows files are not on the drive, and that it is full (%d)' % (made, last_w(q)))
     time.sleep(3)
-    click(q, 1777, 35)
+    t0 = time.time(); click(q, 1597, 35)
     b = shot(q, 'full-2-bell')
-    check(rose(a) < 3000 and rose(b) > 10000, 'the bell\'s panel shows a card for it (%d pixels of the card\'s colour, %d before)' % (rose(b), rose(a)))
+    while rose(b) <= 10000 and time.time() - t0 < 30:          # one click; a busy machine draws the panel late
+        time.sleep(1); b = shot(q, 'full-2-bell')
+    check(rose(a) < 3000 and rose(b) > 10000, 'the bell\'s panel shows a card for it, %d s after the click (%d pixels of the card\'s colour, %d before)' % (time.time() - t0, rose(b), rose(a)))
     q.press('esc', settle=1)
     # dark mode, from the View menu: a setting changed while the drive is full
     check(light(a) > 0.8, 'the desktop is in light mode (%.2f)' % light(a))
-    click(q, 309, 36); click(q, 340, 82)
+    click(q, 309, 36); click(q, 340, 135)
     time.sleep(8)                                              # the settings are looked at every two seconds
     c = shot(q, 'full-3-dark')
     check(light(c) < 0.2, 'dark mode is switched on (%.2f)' % light(c))
@@ -100,7 +102,7 @@ try:
     for i in range(made): cmd(q, 'rm c%d' % i, 1)
     check(wait_w(q, {0}, 180), 'the copies are deleted: everything is on the drive again (%d)' % last_w(q))
     time.sleep(3)
-    click(q, 1777, 35)
+    click(q, 1597, 35)
     e = shot(q, 'full-5-clear')
     check(rose(e) < 3000, 'and the bell\'s card is gone (%d)' % rose(e))
     q.press('esc', settle=1); click(q, 960, 500)

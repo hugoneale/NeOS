@@ -22,7 +22,7 @@ C_README|NeOS 0.13 core apps: Files, Settings, Text Editor, Terminal, Calculator
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.13.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.13.1\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -84,16 +84,26 @@ FILES_BINNED|Moved to the Recycle bin
 FILES_RESTORED|Put back
 FILES_UNDONE|Undone
 FILES_GONE|Deleted for good
-FILES_SURE|Delete this for good? It cannot be brought back.
+FILES_SURE|Delete for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
 FILES_BUSY|One moment: another file job is still running
+FILES_CUTB|Cut
+FILES_ZIP|Zip
+FILES_SELECTED| selected
+FILES_LOOKING|Looking inside files
+SEEK_PLAIN|AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
+FILES_MANY|Too many: up to 2048 at a time
 FILES_CUT|Cut: paste it where it should go
 FILES_MOVED|Moved
 FILES_PASTED|Pasted
 FILES_STOPPED|Cancelled
 FILES_CHANGED|It changed or went away: nothing was copied
 FILES_NODRIVE|The drive could not be written
+FILES_NEW|New
+FILES_WHERE|Where
+FILES_HOLDS|Holds
+FILES_ALLOF|What was chosen
 FO_V1|Copying
 FO_V2|Moving
 FO_V3|Moving to the Recycle bin
@@ -149,10 +159,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.13.0 neosh 0.13 built with P-Type 1.1
+TERM_VER|NeOS 0.13.1 neosh 0.13 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.13.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.13.1 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -240,7 +250,6 @@ ST_NET_ON|Connected
 ST_NET_OFF|Not connected
 ST_ERASE|Erase this drive
 ST_ERASE_D|Your sign-in password confirms it. There is no way back.
-ST_APPS_D|Core apps that ship with NeOS.
 ST_PW_D|What you sign in with. The drive has its own.
 ST_DP_D|Asked for when the computer starts. Without it, nothing on the drive can be read.
 ST_RK_D|Opens the drive when you have forgotten its password.
@@ -297,7 +306,7 @@ ST_OPEN|Open
 ST_COMING|Show what is still coming
 ST_COUNT| settings work here today. The rest are greyed out and say what they wait for.
 ST_QUICK|Quick changes
-ST_VERNAME|NeOS 0.13.0
+ST_VERNAME|NeOS 0.13.1
 ST_WAITSFOR|Waits for 
 ST_PAGEWAITS|This page waits for 
 ST_WORKSIN|Works in 
@@ -323,6 +332,15 @@ ST_AGD1|Tests
 ST_AGD2|Services
 ST_AGD3|Tells you
 ST_AGD4|Drivers
+ST_APPS_D|The apps that come with NeOS.
+ST_NIGHT|Night light
+ST_NIGHT_D|Warmer colours for the evening.
+ST_REDUCE|Reduce motion
+ST_REDUCE_D|Windows appear instantly instead of springing.
+ST_CONTRAST|High contrast
+ST_CONTRAST_D|Stronger text and borders in apps.
+ST_CLOCK24|24-hour clock
+ST_CLOCK24_D|Shown in the top bar.
 ST_FORM0|Sign-in password
 ST_FORM1|Drive password
 ST_FORM2|Recovery key
@@ -422,12 +440,13 @@ NM_BIN| deleted
 NM_BACK| put back
 NM_DEL| deleted for good
 NM_EMPTY|Recycle bin emptied
-NM_COPYF| was not copied
-NM_MOVEF| was not moved
-NM_BINF| was not deleted
-NM_BACKF| was not put back
-NM_DELF| was not deleted
+NM_COPYF| not copied
+NM_MOVEF| not moved
+NM_BINF| not deleted
+NM_BACKF| not put back
+NM_DELF| not deleted
 NM_EMPTYF|Recycle bin not emptied
+NM_FILES| files
 NM_TO|To 
 NM_INBIN|In the Recycle bin
 NM_WROTE| wrote to you
@@ -654,19 +673,7 @@ CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
 CH_TOOL|The language model proposed the tool
 CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
-DR_SUB|Search results & apps
-DR_SUB2|Search results. Enter opens the first.
-DR_T0|All
-DR_T1|Apps
-DR_T2|Files
-DR_T3|Settings
-DR_T4|Web
-DR_INSET|in Settings
-DR_NOAPP|No app has that name.
 DR_NONE|Nothing has that name.
-DR_QUICK|Quick Actions
-DR_RECENT|File Previews & Recent
-DR_NOFILE|No files.
 PN_CHOF| of 
 PN_CHNEW|New conversation
 PN_CHL|<
@@ -718,7 +725,7 @@ DV_C_FORGET|forget
 DV_C_NAME|name
 DV_C_SHARE|share
 DV_C_REVOKE|revoke
-HV_DIR|/home/neo/Shared
+SHR_DIR|/home/neo/Shared
 DV_SH1|, sharing: waits for it
 DV_SH2|, sharing: exchanging
 DV_SH3|, sharing: in step
@@ -732,6 +739,9 @@ DV_SHP8|Only 256 files can be shared.
 DV_REVOKED|Revoked. This device has forgotten it, and the devices it shares with will when they next hear from this one.
 P_NOTES|/home/neo/Documents/Notes
 P_CAL|/home/neo/Documents/Calendar.txt
+F_BROWSER|Browser
+F_BMARKS|Bookmarks.txt
+F_BHIST|History.txt
 F_NOTES|Notes
 F_CAL|Calendar.txt
 F_NOTE|Note 
@@ -1122,7 +1132,7 @@ SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by its
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 
 RP_HEAD_A|NeOS report, format 1\nagent: 
-RP_K_NAME|NeOS 0.13.0
+RP_K_NAME|NeOS 0.13.1
 RP_S_SELF|it ended by itself
 RP_S_KILLED|it was ended from outside
 RP_S_HUNG|it stopped answering and was ended
@@ -1157,6 +1167,120 @@ PN_BATPCT| percent
 PN_BATDIS|, minutes left: 
 PN_BATCHG|, minutes until full: 
 PN_BATAC|, on mains
+# Program Check (apps/check.p). CK_F0.. follow PE_FORM, CK_M0.. PE_MACH, CK_A0.. the kinds of apps/pe_api.txt, CK_W0.. the bits of PE_WARN, CK_I0.. PE_INST
+CK_TITLE|Program Check
+CK_NONE|Open a program in Files to see what it is before anything runs.
+CK_F0|Not a program
+CK_F1|Windows program
+CK_F2|MS-DOS program
+CK_F3|Program for 16-bit Windows
+CK_F4|Windows installer package
+CK_F5|Linux program
+CK_F6|macOS program
+CK_F7|Archive
+CK_F8|Script
+CK_F1L|Windows library
+CK_F1D|Windows driver
+CK_F1N|Windows .NET program
+CK_M0|, for another processor
+CK_M1|, for 32-bit PCs
+CK_M2|, for 64-bit PCs
+CK_M3|, for ARM64
+CK_M4|, for 32-bit ARM
+CK_S2|, with windows
+CK_S3|, for the Terminal
+CK_FROM|Says it is from 
+CK_NOFROM|Does not say who made it.
+CK_UNPROVEN|Nothing proves this.
+CK_SIGNED|Carries a signature that NeOS has not checked yet.
+CK_TAB0|Can ask for
+CK_TAB1|Worth knowing
+CK_TAB2|You allow
+CK_ATLEAST|From its list of Windows functions. It can fetch more while it runs.
+CK_DOTNET|A .NET program: its list says little about what it does.
+CK_ANONE|Its list shows nothing it could ask for.
+CK_A0|Read and change files
+CK_A1|Use the network
+CK_A2|Change Windows settings
+CK_A3|Start other programs
+CK_A4|Reach into other programs
+CK_A5|Watch or send key presses
+CK_A6|Change the system: services, drivers
+CK_A7|Use encryption
+CK_A8|Fetch more code while running
+CK_A9|Show windows
+CK_A10|Play sound
+CK_A11|Read the clipboard
+CK_A12|Games graphics and controllers
+CK_A13|Camera or microphone
+CK_LIBS| libraries, 
+CK_FNS| functions
+CK_W0|Its code can be rewritten while it runs
+CK_W1|It starts outside its own code
+CK_W2|Packed or encrypted: what it does cannot be read
+CK_W3|Almost no list: it fetches what it uses itself
+CK_W4|Built without Windows' usual protections
+CK_W5|Runs code before its start
+CK_W6|Asks to run as administrator
+CK_W7|Its headers do not fit the file
+CK_I0|
+CK_I1|NSIS installer: carries files not looked into
+CK_I2|Inno Setup installer: carries files not looked into
+CK_I3|Carries an archive that was not looked into
+CK_WNONE|Nothing unusual found.
+CK_NOTSCAN|This is a reading of the file, not a virus scan. It does not show a program is harmless.
+CK_BOX|In NeOS it runs in a sealed box: no network, no clipboard, and only the files you allow.
+CK_PINTRO|What this program gets when it runs. Everything starts switched off.
+CK_PFILES|Keep files in a folder of its own
+CK_POFF|Off: it can neither read nor save a file.
+CK_PIN|Programs / 
+CK_PNOTE|It never sees your other files. If the program changes, NeOS asks again.
+CK_PFAIL|That could not be saved: your home folder is full.
+CK_OTHER|NeOS reads only Windows programs in detail so far.
+CK_NOTPROG|NeOS does not know this file as a program.
+CK_RUN|Run in a sealed box
+CK_QUAR|Move to Quarantine
+CK_MOVED|Moved to Quarantine in your home folder.
+CK_NOMOVE|Could not move it: Quarantine has a file of that name.
+CK_QPATH|/home/neo/Quarantine
+CK_QNAME|Quarantine
+CK_NEEDDRIVE|This works when NeOS runs from its own drive: a stranger's file is read outside the desktop.
+# Sealed Box (prog/box.p). BX_S0.. follow BXS_, BX_W0.. WBW_, BX_L0.. WBL_ (box/win.p)
+BP_PATH|/home/neo/Programs
+BP_NAME|Programs
+BP_LIST|/home/neo/Programs/permissions.txt
+BP_LNAME|permissions.txt
+BP_WFILES|files
+BX_TITLE|Sealed Box
+BX_S0|Open a Windows program in Files, then press Run in a sealed box.
+BX_S1|Reading the program
+BX_S2|Running
+BX_S3|Ended
+BX_S4|This program is larger than the 8 MB a box can hold so far.
+BX_S5|The file could not be read.
+BX_W0|Ended by itself with status 
+BX_W1|Closed: it used memory that is not its own, at 
+BX_W2|Closed: it asked for a part of Windows NeOS does not have yet: 
+BX_W3|Not started
+BX_W4|Closed: its time was up.
+BX_W5|Stopped by you.
+BX_L0|Not started: this is not a 64-bit Windows program.
+BX_L1|Not started: the file is damaged.
+BX_L2|Not started: the program is too large for the box.
+BX_L3|Not started: it runs only at one fixed place in memory.
+BX_L4|Not started: there is not enough memory.
+BX_L5|Not started: this window may not keep a box.
+BX_STOP|Stop
+BX_TRY|Or see it work: NeOS brings a small Windows program along.
+BX_SAMPLE|Run the sample program
+BX_SNAME|Sample Windows program
+BX_QUIET|It wrote nothing.
+BX_FOLDER|Sealed: no network, no clipboard, and of your files only Programs / 
+BX_NET|Blocked: it tried to reach 
+BX_NETN| and more, 
+BX_NETT| times in all
+BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
+BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.
 TPM_S1|Not in use. Type tpm on to tie this drive to this PC and its unchanged start.
@@ -1165,6 +1289,187 @@ TPM_S3|It is turned on when you next restart and type the drive password.
 TPM_S4|It is turned off when you next restart and type the drive password.
 TPM_S5|The TPM did not take it. The drive opens with your password as before.
 TPM_RK|Make a recovery key first: Settings, Accounts. It opens the drive if this PC is ever changed.
+PG_PREV|Earlier
+PG_NEXT|More
+CALC_NAN|Not defined
+CALC_M0|Standard
+CALC_M1|Scientific
+CALC_M2|Programmer
+CALC_M3|Converter
+CALC_S0|2nd
+CALC_S1|Deg
+CALC_S2|(
+CALC_S3|)
+CALC_S4|sin
+CALC_S5|cos
+CALC_S6|tan
+CALC_S7|pi
+CALC_S8|ln
+CALC_S9|log
+CALC_S10|e^x
+CALC_S11|e
+CALC_S12|x^2
+CALC_S13|sqrt
+CALC_S14|x^y
+CALC_S15|1/x
+CALC_S16|n!
+CALC_S17||x|
+CALC_S18|10^x
+CALC_S19|mod
+CALC_S20|asin
+CALC_S21|acos
+CALC_S22|atan
+CALC_S23|Rad
+CALC_P0|Hex
+CALC_P1|Dec
+CALC_P2|Oct
+CALC_P3|Bin
+CALC_P4|A
+CALC_P5|B
+CALC_P6|C
+CALC_P7|D
+CALC_P8|E
+CALC_P9|F
+CALC_P10|(
+CALC_P11|)
+CALC_P12|AND
+CALC_P13|OR
+CALC_P14|XOR
+CALC_P15|NOT
+CALC_P16|<<
+CALC_P17|>>
+CALC_P18|Mod
+CALC_C0|Length
+CALC_C1|Mass
+CALC_C2|Temperature
+CALC_C3|Area
+CALC_C4|Volume
+CALC_C5|Speed
+CALC_C6|Time
+CALC_C7|Data
+CALC_C8|Energy
+CALC_C9|Pressure
+CALC_U0|Millimetres
+CALC_U1|Centimetres
+CALC_U2|Metres
+CALC_U3|Kilometres
+CALC_U4|Inches
+CALC_U5|Feet
+CALC_U6|Yards
+CALC_U7|Miles
+CALC_U8|Nautical miles
+CALC_U9|Milligrams
+CALC_U10|Grams
+CALC_U11|Kilograms
+CALC_U12|Tonnes
+CALC_U13|Ounces
+CALC_U14|Pounds
+CALC_U15|Stone
+CALC_U16|Celsius
+CALC_U17|Fahrenheit
+CALC_U18|Kelvin
+CALC_U19|Square centimetres
+CALC_U20|Square metres
+CALC_U21|Hectares
+CALC_U22|Square kilometres
+CALC_U23|Square inches
+CALC_U24|Square feet
+CALC_U25|Acres
+CALC_U26|Square miles
+CALC_U27|Millilitres
+CALC_U28|Litres
+CALC_U29|Cubic metres
+CALC_U30|Teaspoons (US)
+CALC_U31|Tablespoons (US)
+CALC_U32|Cups (US)
+CALC_U33|Pints (US)
+CALC_U34|Pints (UK)
+CALC_U35|Gallons (US)
+CALC_U36|Gallons (UK)
+CALC_U37|Metres a second
+CALC_U38|Kilometres an hour
+CALC_U39|Miles an hour
+CALC_U40|Knots
+CALC_U41|Feet a second
+CALC_U42|Milliseconds
+CALC_U43|Seconds
+CALC_U44|Minutes
+CALC_U45|Hours
+CALC_U46|Days
+CALC_U47|Weeks
+CALC_U48|Years
+CALC_U49|Bits
+CALC_U50|Bytes
+CALC_U51|Kilobytes
+CALC_U52|Megabytes
+CALC_U53|Gigabytes
+CALC_U54|Terabytes
+CALC_U55|Kibibytes
+CALC_U56|Mebibytes
+CALC_U57|Gibibytes
+CALC_U58|Joules
+CALC_U59|Kilojoules
+CALC_U60|Calories
+CALC_U61|Kilocalories
+CALC_U62|Watt hours
+CALC_U63|Kilowatt hours
+CALC_U64|Pascals
+CALC_U65|Kilopascals
+CALC_U66|Bar
+CALC_U67|Pounds a square inch
+CALC_U68|Atmospheres
+CALC_U69|Millimetres of mercury
+CALC_FROM|From: 
+CALC_TO|To: 
+CALC_SWAP|Swap the two units
+EDIT_REPL|Replace
+EDIT_WRAP|Wrap
+EDIT_WITH|With
+EDIT_ALL|All
+EDIT_GOTO|Go to line
+EDIT_REPLD|Replaced
+NOTE_LIST|Checklist
+NOTE_MOVE|Move
+NOTE_ROOT|Notes
+NOTE_MOVED|Moved to the next folder
+NOTE_NOFOLD|Make a folder first, with the + under New note
+NOTE_FNAME|Name the folder, then Enter
+CAL_R0|Once
+CAL_R1|Day
+CAL_R2|Week
+CAL_R3|Month
+CAL_R4|Year
+CAL_E1|every day
+CAL_E2|every week
+CAL_E3|every month
+CAL_E4|every year
+CAL_REMIND|Remind me
+CAL_SOON|Coming up
+CAL_RLIST|Calendar
+CAL_RPATH|/home/neo/Documents/Reminders.txt
+CAL_RFILE|Reminders.txt
+CAL_REMSET|It is in Reminders too.
+DUE_RPATH|/home/neo/Documents/Reminders.txt
+DUE_CPATH|/home/neo/Documents/Clock.txt
+DUE_R|Reminder. Press to open Reminders
+DUE_A|Alarm. Press to open the Clock
+DUE_TM|Timer. Press to open the Clock
+DUE_MORE|, and more waiting: 
+DUE_TDONE|The timer has run out
+VIEW_TURNL|Turn left
+VIEW_TURNR|Turn right
+VIEW_CROP|Crop
+VIEW_PLAY|Slideshow
+VIEW_STOP|Stop
+VIEW_SAVE|Save a copy
+VIEW_SAVED|Saved as a PNG copy beside the picture
+VIEW_NOSAVE|The drive is full: not saved
+VIEW_HOWCROP|Pull a box on the picture, then press Crop
+VIEW_EDITED| edited
+SHOT_DIR|Screenshots
+SHOT_NAME|Screenshot
+NT_SHOT|Screenshot saved in Pictures
+NT_NOSHOT|The screenshot could not be saved
 # circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
 TM_CIRCUITS|Circuits
 CI_ASK|Ask
@@ -1211,3 +1516,106 @@ CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agent
 CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
+TERM_CANNOT|it cannot go there (no room, or a file over 2 MB leaving the home folder): 
+BRS_FILE|bridge.bin
+ST_BR_REMOVE|Remove
+ST_BR_FIRST|Choose a service first
+ST_BR_SAVED|Saved on the sealed drive.
+ST_BR_BAD|Not taken: spaces, or too long.
+CI_BR_ASK|An agent asks to send this message to
+CI_BR_MORE|More
+CI_BR_WORDS|In plain words, from the online service:
+CI_BR_PAGE|There is more of it: Space shows the next page. D denies it.
+CI_BR_KEYS|This is all of it. Ctrl and Enter allows it, D denies it.
+GAME_LEAVE|The Windows key takes you back to the desktop
+CX_OPEN|Open
+CX_GOTO|Go to its window
+CX_TASKV|Show all windows
+CX_SHOWD|Show the desktop
+CX_NEWDESK|New desktop
+CX_LOOK|Change the look
+CX_SCREEN|Screen settings
+CX_ALLSET|Settings
+CX_NETSET|Network settings
+CX_SNDSET|Sound settings
+CX_ACCSET|Account settings
+CX_TIMESET|Time settings
+CX_MUTE|Mute
+CX_UNMUTE|Turn the sound on
+CX_CLEARM|Clear messages
+CX_UNDO|Undo
+CX_CUT|Cut
+CX_COPY|Copy
+CX_PASTE|Paste
+CX_ALL|Select all
+CX_FIND|Find
+CX_SAVE|Save
+CX_REN|Rename
+CX_DEL|Delete
+CX_NEWF|New folder
+CX_NEWFI|New file
+CX_NEWTAB|New tab
+CX_BACK|Put back
+CX_EMPTY|Empty the Recycle bin
+CX_TILES|Show as tiles
+CX_LIST|Show as a list
+CX_BYNAME|Sort by name
+CX_BYSIZE|Sort by size
+CX_NEWNOTE|New note
+CX_DELNOTE|Delete this note
+CX_CLEAR|Clear
+CX_CLEARS|Clear the screen
+CX_TODAY|Go to today
+CX_PREVM|Month before
+CX_NEXTM|Next month
+CX_DELEV|Delete this entry
+CX_END|End this app
+CX_PREV|Picture before
+CX_NEXT|Next picture
+CX_IN|Larger
+CX_OUT|Smaller
+CX_FIT|Fit the window
+CX_CTRL|Ctrl+
+DS_HINT|Find or ask
+DS_AZ|A to Z
+DS_GROUPS|Groups
+DS_USED|Used last
+DG_0|All
+DG_1|Everyday
+DG_2|Work
+DG_3|Make
+DG_4|Play
+DG_5|System
+DS_S0|Apps
+DS_S1|Settings
+DS_S2|Files
+DS_S3|Inside your files
+DS_S4|Or ask
+DS_FOUND| found on this computer
+DS_NOW|Change it right here
+DS_RUN|Open now
+DS_PAGE|A page of Settings
+DS_ASK|Ask VEGA: 
+DS_ASKB|Ask
+DS_ASKD|The answer comes in the Hive
+DS_WEB|Search the web: 
+DS_WEBB|Search the web
+DS_WEBD|These words leave this computer, for the Browser
+DS_SHOWF|Show in Files
+DS_OPENS|Open in Settings
+DS_ON|Turn on
+DS_OFF|Turn off
+DS_DARK|Dark mode
+DS_DARK_D|Dark windows, bars and wallpaper.
+DS_AUTO|Dark by the clock
+DS_AUTO_D|Light by day, dark by night.
+DS_MUTE|Mute
+DS_MUTE_D|No sound at all.
+DS_KUP|Up
+DS_KDOWN|Down
+DS_KMOVE|move
+DS_KENTER|Enter
+DS_KDO|do it
+DS_KTAB|Tab
+DS_KESC|Esc
+DS_KCLOSE|close

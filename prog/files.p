@@ -18,6 +18,11 @@ fn app_tick win:i64
   end
 endfn
 
+; between two events: the search inside files goes on
+fn app_work win:i64 -> i64
+  ret seek_work()
+endfn
+
 ; another app asks for a folder to be shown
 fn app_open win:i64 ino:i64
   if vfs_kind(ino) == VKIND_DIR
@@ -27,4 +32,16 @@ endfn
 
 fn app_draw win:i64 w:i64 h:i64
   files_draw(win, 0, 0, w, h)
+endfn
+
+fn app_right win:i64 hit:i64
+  files_right(win, hit)
+endfn
+
+fn app_drag win:i64 id:i64
+  files_drag(win, id)
+endfn
+
+fn app_drop win:i64 id:i64 mods:i64
+  files_drop(win, id, mods)
 endfn

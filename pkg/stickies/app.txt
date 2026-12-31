@@ -1,0 +1,11 @@
+# Sticky Notes: a board of small coloured notes, kept in Documents/Sticky notes.txt as you type.
+id 33
+name Sticky Notes
+short Stickies
+size 836 620
+icon 62 yellow
+prefix stk
+rights fr,fw
+folder /home/neo/Documents
+tick 3
+uses everyday/evd.p

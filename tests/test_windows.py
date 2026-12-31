@@ -27,9 +27,9 @@ def used(w, v): return E(6, w, v)
 def minimised(w, v): return E(7, w, v)
 def over(v): return E(21, 0, v)
 NONE, FLY, ASSIST, ALTTAB, STICKY, TASK, MENU, PEEK, MOVE = range(9)
-def case(name, steps):
+def case(name, steps, place=True):
     global fails
-    lines = shot.login() + ['R'] + steps
+    lines = shot.login() + ['R'] + (PLACE if place else []) + steps
     why = ''
     try:
         p = subprocess.run(['build/neos-sim'], input=data + ('\n'.join(lines) + '\n').encode(), capture_output=True, timeout=60)
@@ -41,8 +41,11 @@ def case(name, steps):
     print(('PASS ' if ok else 'FAIL ') + name + why, flush=True)
     fails += not ok
 
-# after signing in: Getting Started (window 1) stands at 120,70, 640 by 400. The work area is y 66..1008
+# after signing in Getting Started (window 1), 640 by 400, greets from the middle of the work area (y 66..1008): at 640,337. Every
+# case below first takes it by its title bar to 120,70, so the cases say where things are and not where Getting Started opens
+PLACE = drag(820, 355, 300, 88)
 start = rect(1, 120, 70, 640, 400)
+case('Getting Started opens in the middle of the work area', rect(1, 640, 337, 640, 400), place=False)
 two = key(116, SUPER) + T(10) + key(TAB, ALT) + key(ALTUP) + focus(1)          # a terminal (2), Getting Started in front again
 
 case('the left edge resizes and the right side stays', start + drag(120, 300, 20, 300) + rect(1, 20, 70, 740, 400))
@@ -98,11 +101,11 @@ case('Win+Ctrl+F4 closes a desktop and keeps its windows', two + key(RIGHT, SUPE
 case('Alt+Space opens the menu of the window; Minimise', key(32, ALT) + over(MENU) + key(DOWN) + key(DOWN) + key(DOWN) + key(DOWN) + over(MENU) + key(ESC) + over(NONE))
 case('the right button on a title bar opens the menu', ['X 300 88'] + T() + over(MENU) + click(1500, 700) + over(NONE))
 case('Move from the menu: arrows move, Enter keeps', key(32, ALT) + key(DOWN) + key(ENTER) + over(MOVE) + key(RIGHT) + key(DOWN) + key(ENTER) + over(NONE) + E(2, 1, 140) + E(3, 1, 90))
-# the pinned Terminal on the taskbar is at 249,1045
-case('resting on a taskbar icon shows its windows', two + hover(249, 1045) + over(PEEK) + hover(1500, 500, 2) + over(NONE))
-case('nothing to show over an app that is not open', two + hover(139, 1045) + over(NONE))
+# the pinned Terminal on the taskbar is at 1093,1045
+case('resting on a taskbar icon shows its windows', two + hover(1093, 1045) + over(PEEK) + hover(1500, 500, 2) + over(NONE))
+case('nothing to show over an app that is not open', two + hover(985, 1045) + over(NONE))
 # the Editor (window 2): type two words, then Ctrl+Left goes back one word and what is typed lands before it
 typed = key(ord('a')) + key(ord('b')) + key(32) + key(ord('c')) + key(ord('d'))
-case('in the Editor Ctrl+Left moves by word and does not snap', click(349, 1045) + T(30) + typed + key(LEFT, CTRL) + mode(2, 0))
+case('in the Editor Ctrl+Left moves by word and does not snap', click(1147, 1045) + T(30) + typed + key(LEFT, CTRL) + mode(2, 0))
 print('windows: all passed' if not fails else 'windows: %d failed' % fails)
 sys.exit(fails > 0)

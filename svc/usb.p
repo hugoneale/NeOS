@@ -115,6 +115,11 @@ fn mouse_put b0:i64 cx:i64 cy:i64
   r = syscall 38 2 v
 endfn
 
+; a game controller's state, and its coming and going (kernel/pad.p)
+fn pad_put k:i64 v:i64
+  r = syscall 38 k v
+endfn
+
 ; the console: a line is gathered and written in one piece, so that it stays one line among the kernel's
 fn putc c:i64
   b = static ULN
@@ -262,6 +267,16 @@ fn ub_serve quick:i64 -> i64 !hw
     r = call ublk_stat a1
     st64 a 1 r
     ret 16
+  end
+  if eq op 6
+    ; what drive a1 says it is: its maker and product, 24 bytes as the device wrote them
+    st64 a 1 0
+    for k 0 3
+      x = call umd_name a1 k
+      j = add k 2
+      st64 a j x
+    end
+    ret 40
   end
   if ne quick 0
     ; one read or write at a time: the kernel does not ask for a second, and would be told to ask again

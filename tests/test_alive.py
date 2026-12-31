@@ -97,7 +97,7 @@ check(60 < a[2][4] < 256, 'Lively, as NeOS starts: the sound has part of the hol
 
 # ---- Settings: the strip and Dark, by the pointer
 from shotlib import Sc
-s = Sc(); s.app('settings'); s.t(10); s.key(27, 0, 6); s.c += ['O 45'] + ['T', 'R'] * 3; s.click(1156, 340, 20); s.c += ['A']; s.click(1202, 282, 6); s.c += ['T', 'R'] * 24 + ['A', 'S']   # the change fades across over a few pictures
+s = Sc(); s.app('settings'); s.t(10); s.key(27, 0, 6); s.c += ['o 45'] + ['T', 'R'] * 3; s.click(1156, 340, 20); s.c += ['A']; s.click(1202, 282, 6); s.c += ['T', 'R'] * 24 + ['A', 'S']   # the change fades across over a few pictures
 fr, a = run(s.c)
 check(gap(hue(a[0][0]), 200) < 25 and a[0][0] != HOME, 'Settings: a press on the strip gives that colour (%06x)' % a[0][0])
 check(lum(a[1][3]) < 0.02 and np.median(fr[0][240:980, 1250:1900]) / 255 < 0.25, 'Settings: Dark on Soda Fluid gives dark cards in a dark room')

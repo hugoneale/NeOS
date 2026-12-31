@@ -7,15 +7,16 @@ import re, sys
 from collections import Counter
 
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'            # the letters above 127, as in apps/gentexts.py
-ICONS = dict(acc=26, apps=22, bat=20, bell=15, bin=31, bolt=80, brain=81, bt=13, cam=82, check=83, chip=45, clip=30, clock=24, cloud=84,
-    code=85, con=86, copy=29, desk=27, dock=88, down=55, drive=50, ear=89, eye=90, film=91, flag=32, flow=92, folder=1, game=93,
-    globe=2, grid=95, hand=96, hex=35, history=97, home=33, info=25, kbd=98, key=99, laptop=100, link=102, lock=21, mail=103,
-    mic=104, mouse=105, music=106, pad=107, palette=47, panel=76, pen=28, phone=108, pic=8, pin=109, plane=16, play=110, plug=111,
-    print=112, pulse=44, restart=51, robot=43, search=19, share=114, shield=115, snap=116, snaps=117, spark=6, store=118, sun=12,
-    sync=119, terminal=3, text=120, usb=122, user=23, users=123, vol=11, wave=125, wifi=10, windows=126, wrench=127)
+ICONS = dict(acc=26, apps=22, bat=20, bell=15, bin=31, bolt=96, brain=97, bt=13, cam=98, check=99, chip=45, clip=30, clock=24, cloud=100,
+    code=101, con=102, copy=29, desk=27, dock=104, down=55, drive=50, ear=105, eye=106, film=107, flag=32, flow=108, folder=1, game=109,
+    globe=2, grid=111, hand=112, hex=35, history=113, home=33, info=25, kbd=114, key=115, laptop=116, link=118, lock=21, mail=119,
+    mic=120, mouse=121, music=122, pad=123, palette=47, panel=76, pen=28, phone=124, pic=8, pin=125, plane=16, play=126, plug=127,
+    print=128, pulse=44, restart=51, robot=43, search=19, share=130, shield=131, snap=132, snaps=133, spark=6, store=134, sun=12,
+    sync=135, terminal=3, text=136, usb=138, user=23, users=139, vol=11, wave=141, wifi=10, windows=142, wrench=143)
 COLOURS = dict(violet=0, blue=1, green=2, amber=3, rose=4, slate=5)
 # where a setting works today, and the app that opens there (0: nothing to open)
-PLACES = {'Devices': 'A_DEV', 'Jepa and kernel': 'A_JEPA', 'Personalise': 'A_PERS', 'VEGA': 'A_VEGA', "VEGA's chat": 'A_VEGA',
+PLACES = {'USB drive': 'A_USBDRIVE', 'Photos': 'A_PHOTOS', 'Program Check': 'A_CHECK', 'Backup': 'A_BACKUP', 'Fonts': 'A_FONTBOOK',
+    'Recorder': 'A_RECORDER', 'Clock': 'A_CLOCK', 'Games': 'A_GAMES', 'Devices': 'A_DEV', 'Jepa and kernel': 'A_JEPA', 'Personalise': 'A_PERS', 'VEGA': 'A_VEGA', "VEGA's chat": 'A_VEGA',
     'the Audio Mixer': 'A_MIX', 'the Disk Utility': 'A_DISK', 'the Hive': 'A_HIVE', 'the System Monitor': 'A_RES',
     'the Task Manager': 'A_TASK', 'the Terminal': 'A_TERM', 'the NeOS-AI disc': 0, 'the boot menu': 0, 'the installer': 0,
     'the search field': 0, 'the start-up check': 0, 'the theme': 0, 'the top bar': 0, 'the updater': 0}

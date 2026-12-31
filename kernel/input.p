@@ -77,10 +77,79 @@ fn mouse_put b0:i64 cx:i64 cy:i64 !hw
   call irq_restore f
 endfn
 
+; ---------------------------------------------------------------- game controllers
+; PADK words, 4 for each of the four places a controller can have: 0 what it is (0: nobody there; vendor | product << 16 |
+; kind << 32, kernel/pad.p), 1 its state (the layout is at the top of kernel/pad.p), 2 how often the state has changed,
+; 3 the tick of the last change. Word 16 counts the comings and goings of controllers
+static PADK 160
+
+; kinds 16 to 19: the state of the controller at place kind - 16. Kinds 24 to 27: one came (v says what it is) or went (0)
+fn pad_put kind:i64 v:i64 !hw
+  p = static PADK
+  i = and kind 3
+  o = shl i 2
+  if ult kind 24
+    x = ld64 p o
+    if eq x 0
+      ret
+    end
+    o1 = add o 1
+    st64 p o1 v
+    o2 = add o 2
+    n = ld64 p o2
+    n = add n 1
+    st64 p o2 n
+    o3 = add o 3
+    t = call ticks_now
+    st64 p o3 t
+    ret
+  end
+  st64 p o v
+  o1 = add o 1
+  st64 p o1 0
+  o2 = add o 2
+  n = ld64 p o2
+  n = add n 1
+  st64 p o2 n
+  n = ld64 p 16
+  n = add n 1
+  st64 p 16 n
+endfn
+
+; what is known of the controller at place i: k 0 what it is (0: nobody there), 1 its state, 2 how often it has changed,
+; 3 when it last did. i = -1: how often controllers have come and gone
+fn pad_get i:i64 k:i64 -> i64
+  p = static PADK
+  if lt i 0
+    r = ld64 p 16
+    ret r
+  end
+  if uge i 4
+    ret 0
+  end
+  if uge k 4
+    ret 0
+  end
+  o = shl i 2
+  o = add o k
+  r = ld64 p o
+  ret r
+endfn
+
 ; an event from the USB service: kind 0 a byte for the keyboard ring, 1 a pointer event, 2 a mouse packet (three bytes in one
-; word). Called with the kernel's lock held (a system call)
+; word), 16 to 27 a game controller (pad_put). Called with the kernel's lock held (a system call)
 fn input_from kind:i64 v:i64 -> i64 !hw
   kh = static KHELD
+  if uge kind 16
+    if ult kind 28
+      x = and kind 4
+      if eq x 0
+        call pad_put kind v
+        ret 0
+      end
+    end
+    ret -22
+  end
   if eq kind 0
     v = and v 255
     call kbd_put v
@@ -134,9 +203,17 @@ fn input_from kind:i64 v:i64 -> i64 !hw
 endfn
 
 ; the service that sent keys and pointer events has ended: every key it held is let go, and so are the buttons. The devices are
-; found again by the next one, and a key still held then is simply pressed again by whoever holds it
+; found again by the next one, and a key still held then is simply pressed again by whoever holds it. Its game controllers
+; are gone with it, every button let go
 fn input_release !hw
   kh = static KHELD
+  for i 0 4
+    x = call pad_get i 0
+    if ne x 0
+      k = add 24 i
+      call pad_put k 0
+    end
+  end
   for w 0 8
     x = ld64 kh w
     if ne x 0

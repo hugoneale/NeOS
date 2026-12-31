@@ -1,0 +1,91 @@
+CLK_NOW|The time
+CLK_WATCH|Stopwatch
+CLK_START|Start
+CLK_STOP|Stop
+CLK_LAP|Lap
+CLK_RESET|Reset
+CLK_LAPS|Laps
+CLK_KEYS|Space starts and stops. L notes a lap, R sets it back.
+CLK_PATH|/home/neo/Documents/Clock.txt
+CLK_DIR|/home/neo/Documents
+CLK_FILE|Clock.txt
+CLK_T0|World clock
+CLK_T1|Alarms
+CLK_T2|Timer
+CLK_T3|Stopwatch
+CLK_KHOME|home
+CLK_KCITY|city
+CLK_KALARM|alarm
+CLK_KTIMER|timer
+CLK_HOME|You are in
+CLK_ADDCITY|Add a city
+CLK_PICKHOME|Which city keeps your time?
+CLK_PICKCITY|Which city do you want to see?
+CLK_CANCEL|Cancel
+CLK_NOCITY|No other cities yet. Add one to see its time beside yours.
+CLK_SAME|The same time
+CLK_AHEAD|h ahead
+CLK_BEHIND|h behind
+CLK_TOMORROW|tomorrow
+CLK_YESTERDAY|yesterday
+CLK_CFULL|Six cities fit here
+CLK_NEWALARM|New alarm
+CLK_NOALARM|No alarms yet
+CLK_R0|Once
+CLK_R1|Every day
+CLK_R2|Weekdays
+CLK_R3|Weekends
+CLK_LABEL|What it is for
+CLK_DEL|Delete
+CLK_AFULL|Eight alarms fit here
+CLK_OPEN|Alarms and the timer ring with the Clock closed too.
+CLK_ALARM|Alarm
+CLK_TIMEUP|The timer has run out
+CLK_SNOOZE|In 5 minutes
+CLK_PAUSE|Pause
+CLK_GOON|Go on
+CLK_MIN|min
+CLK_HOUR|Hour
+CLK_MINUTE|Minute
+CLK_NOROOM|There is no room on the drive to keep this
+CLK_TKEYS|Space starts and pauses. R sets it back.
+CLK_C0|Honolulu
+CLK_C1|Los Angeles
+CLK_C2|Denver
+CLK_C3|Mexico City
+CLK_C4|Chicago
+CLK_C5|New York
+CLK_C6|Toronto
+CLK_C7|Sao Paulo
+CLK_C8|Buenos Aires
+CLK_C9|Reykjavik
+CLK_C10|London
+CLK_C11|Paris
+CLK_C12|Berlin
+CLK_C13|Rome
+CLK_C14|Lagos
+CLK_C15|Johannesburg
+CLK_C16|Athens
+CLK_C17|Istanbul
+CLK_C18|Moscow
+CLK_C19|Nairobi
+CLK_C20|Dubai
+CLK_C21|Karachi
+CLK_C22|Delhi
+CLK_C23|Bangkok
+CLK_C24|Singapore
+CLK_C25|Hong Kong
+CLK_C26|Beijing
+CLK_C27|Perth
+CLK_C28|Tokyo
+CLK_C29|Seoul
+CLK_C30|Sydney
+CLK_C31|Auckland
+CLK_TB0|- 1 min
+CLK_TB1|+ 1 min
+CLK_TB2|- 10 s
+CLK_TB3|+ 10 s
+CLK_TB4|1 min
+CLK_TB5|5 min
+CLK_TB6|10 min
+CLK_TB7|30 min

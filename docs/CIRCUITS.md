@@ -120,11 +120,45 @@ and the one file that writes it has no way to the network.
   its first entry to the head of the kept file. A file that does not check is set aside as `ledger-set-aside.bin` and a new one
   started; `circuit log` says so.
 
+## The bridge to an online AI service (roadmap 5.7)
+
+A `say` step needs a language model. When NeOS has none of its own, and only then, the bridge can put the step's words to a
+service on the internet. It is off as NeOS comes. Settings, VEGA and agents, Online AI: choose **Claude, OpenAI or Google
+Gemini**, paste your own key for it, press Enter. The service, the keys and the model names are kept in
+`/home/neo/Agents/bridge.bin` on the sealed drive. Off, or Remove at the key, ends it. The services charge for use, to the key's owner.
+
+**Nothing goes without a yes to that one message.** The step's message is a fixed sentence and the report of the step before,
+plain text of at most about 1,450 signs. It waits, the bell shows that something waits, and the Task Manager's Circuits tab
+shows every sign of it with the name of the machine it would go to. A message longer than the window has pages, and Allow is there
+only under the last. Allow is a click or Ctrl and Enter; a plain key cannot allow it. What is shown is what is sent, byte for byte.
+After Deny, or when sending fails, the job goes on without the words and its report says why. There is no "always allow".
+
+What leaves is one HTTPS request with that text, the model's name and the key in its header; its certificate is checked up to a
+root NeOS carries, and a server that fails the check never sees the key. The answer joins the report marked as a model's words
+and can do nothing. Asked, allowed and refused are ledger entries (`send_online`), and the usage log gets the service's name,
+bytes, status, tokens and time, never the text or the key. Engram's memories, the log of your work and the usage log have no way
+into it (`tests/test_rules.py`).
+
+| Part | Where |
+|---|---|
+| message, question, the three services' requests and answers, key | `ai/bridge.p` |
+| the one place that sends, in the network thread | `boot/bridge.p`, `https_send` in `kernel/https.p` |
+| kept on the sealed drive | `apps/bridgestore.p` |
+| Settings and the question | `apps/settings.p`, `apps/taskmgr.p`; right `br` in `prog/PROGS`, which no package can be given |
+
+A further service is a host name, a path, the header its key goes in and the text around the message (`B_` lines in
+`tools/genagents.py`, `bridge_body` and `bridge_head`). Tests: `tests/test_bridge.py` (requests, answers, damaged answers),
+`tests/test_bridge_ui.py` (clicked through in the simulator), `tests/test_os_bridge.py` (booted system and a stand-in service:
+one request answered, Deny, a forged certificate, a restart, every frame on the wire recorded).
+
 ## Honest limits
 
-* **The bridge to cloud models (5.7) is not built.** There is nothing to switch on, a test names that, and the traffic of a
-  whole session of circuits is recorded and holds only requests for a local address. Building it needs a service and a place for
-  its key chosen by Hugo, and a way to send a request body, which the page fetch does not have.
+* **The bridge (5.7) has spoken to a stand-in only.** No real service was reached and no real key was used: the requests and the
+  answers have the shapes of the three services' documentation as of December 2026. The model names NeOS brings along age; Settings takes another.
+* The bridge carries the words of a `say` step, which today is one step of one circuit (`repair`). Choosing a tool, routing a
+  request and VEGA's own window do not use it. The answer is asked for whole, not word by word, and is cut at 1000 signs.
+* The key is on the sealed drive, encrypted like every file there, and in memory while NeOS runs. The kernel and the desktop can
+  read it; no program outside them can ask for it back.
 * **A drafted driver does not run (5.13).** The `driver` circuit drafts, fuzzes, gates, asks and stages, but a draft is P-Type
   source and NeOS cannot compile it until the compiler runs inside NeOS (5.14). In the booted system nobody describes a device to
   Sparkplug yet, so the circuit stops at its first check, which the test shows.
@@ -135,6 +169,7 @@ and the one file that writes it has no way to the network.
 * With the network service left down the desktop answers slowly (several seconds a key). That was there before and is not
   repaired here; the repair circuit brings the service back.
 * The usage log and the ledger are read in the Terminal. Settings has no page for them yet.
-* The kernel image is 4,684,660 bytes of the 5,238,784 its layout allows.
+* With the bridge NeOS needs the P-Type that allows 15 MB of code (P-Type PR 17): the image is 4,971,314 bytes there. The
+  P-Type before that stops with error 94, too much code.
 * No language model was available for these tests: every `say` step was passed over. The path that hands a report to the model
   and takes its words is built and has run in the harness with a fixed text only.

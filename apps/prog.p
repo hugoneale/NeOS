@@ -49,6 +49,10 @@ const UL_GRAD 20
 const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
+const UL_RUN 36
+const UL_PIX 28
+const UL_DRAG 29
+const UL_CARRY 24
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -173,6 +177,11 @@ fn ua_key win:i64 c:i64 mods:i64 -> i64
   ret 1
 endfn
 
+; the keys held down with the click an app is told about: 4 Ctrl, 8 Shift
+fn click_mods -> i64
+  ret gget(G_CMODS)
+endfn
+
 fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -187,7 +196,39 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
     end
     ret 1
   end
-  ua_event(win, 3, hit, x - wget(win, W_X), y - wget(win, W_Y))
+  ; the keys held with it travel above the row
+  ua_event(win, 3, hit, x - wget(win, W_X), (y - wget(win, W_Y)) | click_mods() << 32)
+  ret 1
+endfn
+
+; the right button on control hit: the program answers with a list (d_ctx, shell/deskcalls.p). One that has stopped gets the window's menu
+fn ua_right win:i64 hit:i64 -> i64
+  st = ua_get(win, UA_ST)
+  if st == US_NONE
+    ret 0
+  end
+  if st == US_DEAD
+    ctx_new()
+    ctx_show(win)
+    ret 1
+  end
+  ua_event(win, 10, hit, 0, 0)
+  ret 1
+endfn
+
+; what is carried away from control id, and files let go over it (shell/carry.p)
+fn ua_drag win:i64 id:i64 -> i64
+  if ua_get(win, UA_ST) == US_NONE
+    ret 0
+  end
+  ua_event(win, 11, id, 0, 0)
+  ret 1
+endfn
+fn ua_drop win:i64 id:i64 mods:i64 -> i64
+  if ua_get(win, UA_ST) == US_NONE
+    ret 0
+  end
+  ua_event(win, 12, id, mods, 0)
   ret 1
 endfn
 
@@ -344,6 +385,21 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_PIC
       box = 1
     end
+    if what == UL_RUN
+      box = 1
+    end
+    ; where a run of letters starts: its pen and its line, which may lie outside the box it is cut to
+    rox = ex + ((c >> 24) & 65535) - 32768
+    roy = ey + ((c >> 40) & 65535) - 32768
+    if what == UL_DRAG
+      box = 1
+    end
+    if what == UL_PIX
+      box = 1
+    end
+    ; the corner of a box before it is cut
+    bx0 = ex
+    by0 = ey
     ; where the whole picture would lie, before the entry is cut to the window
     pox = ex - ((c >> 48) & 65535)
     poy = ey - ((c >> 32) & 65535)
@@ -429,12 +485,53 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         end
       end
       if what == UL_OFF
-        ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+        if ax & 1024 == 0
+          ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+        else
+          ux_hint(x + ex, y + ey, ew, eh, ax & 1023)
+        end
+      end
+      ; letters from the window's own sheet (apps/sheet.p checks every one), cut to the box
+      if what == UL_RUN
+        sh_clip(x + ex, y + ey, x + ex + ew, y + ey + eh)
+        sh_run(win, x + rox, y + roy, c & 0xffffff, s)
+        sh_clip(0, 0, 0, 0)
+      end
+      if what == UL_CARRY
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        cy_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh, (ax >> 12) & 7)
       end
       if what == UL_SLIDER
         ew = imin(ew, rig - ex)
         eh = imin(eh, bot - ey)
         ux_slider((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
+      ; a piece of one of its own pictures: ax is slot | zoom << 8, c the slot's pixel at the corner of the box before the cut
+      if what == UL_PIX
+        ps = ax & 255
+        if ps != 0
+          if ps < PIX_N
+            if pix_g(ps, 0) == win + 1
+              ew = imin(ew, rig - ex)
+              eh = imin(eh, bot - ey)
+              if ew > 0
+                if eh > 0
+                  pix_paint(ax & 0x3ffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
+                end
+              end
+            end
+          end
+        end
+      end
+      if what == UL_DRAG
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        if ew > 0
+          if eh > 0
+            ux_drag_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+          end
+        end
       end
       if what == UL_KEY
         ew = imin(ew, rig - ex)

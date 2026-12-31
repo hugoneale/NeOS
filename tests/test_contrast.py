@@ -11,26 +11,30 @@ os.chdir(ROOT)
 exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 
 FLOOR = 4.5
-BARS = {'app name': (76, 18, 113, 40), 'Hive': (1583, 23, 1618, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
-        'clock': (1727, 1033, 1804, 1053)}
+BARS = {'app name': (76, 18, 113, 40), 'Hive': (1403, 23, 1438, 45), 'search hint': (731, 1031, 785, 1051), 'day': (1718, 24, 1810, 44),
+        'clock': (1822, 24, 1882, 44)}
+SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
-    'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (680, 220, 744, 240),
-                             'column head': (426, 267, 470, 285), 'file name': (426, 352, 512, 372), 'drive': (174, 667, 240, 687)}),
     'settings': (app('sett'), {'section': (426, 450, 541, 470), 'label': (441, 494, 540, 513), 'description': (441, 626, 610, 645), 'say it': (481, 794, 750, 813), 'button': (1052, 795, 1130, 813)}),
     'settings: look': (STATES['settings 4'], {'theme name': (435, 381, 519, 400), 'label': (491, 443, 628, 460), 'description': (491, 464, 700, 482), 'end': (1160, 454, 1235, 470)}),
     'settings: waits': (STATES['settings: sound'], {'what it waits for': (460, 375, 729, 391)}),
+    'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1230, 529, 1274, 549),
+                             'column head': (426, 216, 470, 234), 'file name': (426, 302, 512, 322), 'kind': (1073, 407, 1120, 424), 'drive': (174, 747, 240, 767)}),
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'card': (1525, 155, 1586, 175), 'state': (1525, 177, 1650, 193), 'value': (1846, 277, 1874, 294),
                                      'switch': (1588, 367, 1656, 383), 'computer': (1511, 416, 1610, 436), 'numbers': (1511, 438, 1750, 454), 'button': (1642, 486, 1682, 506),
                                      'messages': (1462, 562, 1560, 582), 'message': (1462, 590, 1820, 608)}),
-    'personalise': (go([], SEARCH, 130 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
+    'personalise': (go([], SEARCH, SYSTEM, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
     'hive': (go([], HIVE), {'title': (1462, 101, 1506, 123), 'agent': (1527, 222, 1578, 241), 'job': (1527, 244, 1673, 264), 'word': (1794, 232, 1858, 249), 'state': (1488, 134, 1792, 152), 'record': (1462, 585, 1795, 606)}),
     'hive: agent': (go([], HIVE, (2, 42)), {'name': (1571, 147, 1648, 170), 'job': (1571, 174, 1674, 192), 'may': (1493, 250, 1570, 268), 'what': (1493, 271, 1806, 290)}),
-    'drawer': (go([], SEARCH), {'title': (587, 493, 700, 513), 'subtitle': (587, 514, 742, 531), 'app': (604, 777, 657, 792), 'file': (1224, 699, 1311, 716), 'action': (1229, 964, 1266, 981)}),
+    'drawer': (go([], SEARCH), {'hint': (448, 165, 552, 187), 'button': (1458, 166, 1504, 186), 'group chosen': (406, 231, 426, 251), 'group': (406, 273, 476, 293), 'label': (616, 224, 692, 242),
+                                'card': (682, 271, 718, 291), 'heading': (616, 330, 690, 350), 'app': (656, 422, 688, 437)}),
+    'search': (find('lava'), {'typed': (444, 165, 482, 187), 'found': (1324, 165, 1514, 185), 'label': (406, 224, 440, 242), 'chosen': (460, 262, 518, 282), 'folder': (1030, 264, 1112, 280),
+                              'other': (460, 318, 526, 338), 'line': (460, 412, 676, 430), 'name': (1164, 445, 1260, 467), 'kind': (1164, 472, 1200, 490), 'button': (1318, 518, 1362, 538), 'key': (413, 970, 431, 985), 'keys': (497, 968, 540, 986)}),
 }
 # the swatches in Personalise, then Dark
 SWATCH = {'lava clean': 10, 'marble gold': 12, 'soda fluid': 13}
-LIGHT_ONLY = ('marble gold', 'soda fluid')
+LIGHT_ONLY = ('marble gold',)
 THEMES = [(t, d) for t in SWATCH for d in ((0,) if t in LIGHT_ONLY else (0, 1))]
 
 def lum(rgb):
@@ -134,7 +138,7 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
               ''.join(', %s %.1f' % x for x in low.items())))
 # what is not writing but has to be seen: 3:1 (docs/DESIGN.md, section 12). The marks of the open apps in the dock and the line
 # icons of the places in Files, in every theme and in Soda Fluid's dark mode too; a closed app has no mark
-PARTS = {'mark of an open app': (120, 1061, 138, 1067), 'mark of the app in front': (224, 1061, 254, 1067),
+PARTS = {'mark of an open app': (974, 1059, 996, 1068), 'mark of the app in front': (1078, 1059, 1108, 1068),
          'home': (176, 190, 202, 213), 'documents': (176, 228, 202, 251), 'pictures': (176, 266, 202, 289), 'desktop': (176, 304, 202, 327),
          'downloads': (176, 342, 202, 365), 'system': (176, 380, 202, 403), 'recycle bin': (176, 418, 202, 441), 'drive': (176, 504, 202, 527)}
 def parts(theme):
@@ -145,10 +149,10 @@ def parts(theme):
         for n in names:
             l = lum(np.asarray(frame.crop(PARTS[n]), dtype=np.float64)).ravel(); bg = np.median(l)
             got[n] = max((max(v, bg) + 0.05) / (min(v, bg) + 0.05) for v in np.percentile(l, (3, 97)))
-        if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((175, 1061, 193, 1067)), dtype=np.float64)))
+        if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((1028, 1059, 1050, 1068)), dtype=np.float64)))
     return theme, got, closed
 with ThreadPoolExecutor(os.cpu_count()) as pool:
-    for theme, got, closed in pool.map(parts, THEMES + [('soda fluid', 1)]):
+    for theme, got, closed in pool.map(parts, THEMES):
         low = {n: r for n, r in got.items() if r < 3}
         bad = bool(low) or closed > 0.2
         fails += bad

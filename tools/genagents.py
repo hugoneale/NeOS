@@ -110,6 +110,23 @@ MSG = [
  ("C_ENDFN", "endfn"), ("C_R", "_r_"), ("C_W", "_w_"), ("C_RTAIL", " -> i64 !hw"), ("C_WTAIL", " v:i64 !hw"),
  ("C_BODY1", "  s = static "), ("C_BODY2", "_s\n  base = ld64 s 1\n  w = phys base 4096"), ("C_LD", "  v = ld"), ("C_ST", "  st"), ("C_RETV", "  ret v"),
  ("C_RO", "; read only"), ("C_WO", "; write only"),
+ # ---- the bridge to an online AI service (ai/bridge.p). The three services, in the order Settings lists them: where each is,
+ # the model NeOS names when the user typed none, and the header its key goes in. Then the pieces of the request and of the answer
+ ("B_H1", "api.anthropic.com"), ("B_H2", "api.openai.com"), ("B_H3", "generativelanguage.googleapis.com"),
+ ("B_M1", "claude-opus-5-6"), ("B_M2", "gpt-6.3-astra"), ("B_M3", "gemini-3.8-flash"),
+ ("B_K1", "\r\nanthropic-version: 2026-10-21\r\nx-api-key: "), ("B_K2", "\r\nAuthorization: Bearer "), ("B_K3", "\r\nx-goog-api-key: "),
+ ("B_POST", "POST "), ("B_P1", "/v1/messages"), ("B_P2", "/v1/responses"), ("B_P3A", "/v1beta/models/"), ("B_P3B", ":generateContent"),
+ ("B_HTTP", " HTTP/1.1\r\nHost: "), ("B_CT", "\r\nUser-Agent: NeOS\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "), ("B_END", "\r\n\r\n"),
+ ("B_JA", "{\"model\":\""), ("B_J1B", "\",\"max_tokens\":4096,\"messages\":[{\"role\":\"user\",\"content\":\""), ("B_J1C", "\"}]}"),
+ ("B_J2B", "\",\"store\":false,\"input\":\""), ("B_J2C", "\"}"),
+ ("B_J3A", "{\"contents\":[{\"parts\":[{\"text\":\""), ("B_J3C", "\"}]}]}"),
+ ("B_CHUNK", "chunked"), ("B_KTEXT", "text"), ("B_KMSG", "message"),
+ ("B_TI1", "input_tokens"), ("B_TO1", "output_tokens"), ("B_TI3", "promptTokenCount"), ("B_TO3", "candidatesTokenCount"),
+ ("T_SEND", "send_online"),
+ ("BW_1", "no address was found for its name"), ("BW_2", "no connection"), ("BW_3", "its certificate was refused"), ("BW_4", "no answer came"),
+ ("BW_5", "it answered with status "), ("BW_6", "its answer held no words"), ("BW_7", "the message does not fit"),
+ ("CR_SENT", "sent, with your yes, to "), ("CR_NOSEND", "not sent to the online service: you said no"), ("CR_BFAIL", "the online service gave no words: "),
+ ("U_ONLINE", " online "), ("U_SENT", " sent "), ("U_GOT", " got "), ("U_STATUS", " status "),
 ]
 
 names = {}

@@ -396,7 +396,10 @@ fn blk_drv_rw kind:i64 row:i64 dw:i64 lba:i64 n:i64 -> i64 !hw
   ret rc
 endfn
 
-fn blk_drv_flush
+; the disk service's drives are asked through rblk_flush
+fn blk_drv_flush !hw
+  call ide_flush
+  call bdrv_flush
 endfn
 
 ; start the disk service and take its drives into the block table, then the IDE drives. Called once, when NeBoot looks for the

@@ -1,0 +1,29 @@
+ZIP_HOME|/home/neo
+ZIP_EXT|.zip
+ZIP_E0|Open a .zip file
+ZIP_E1|Choose one in Files, or select files there and press Zip to pack them.
+ZIP_E2|This file cannot be opened
+ZIP_E3|It is not a .zip, or a part of it is missing.
+ZIP_ALL|Unpack all
+ZIP_SOME|Unpack chosen
+ZIP_FILES|Show in Files
+ZIP_CANCEL|Stop
+ZIP_COUNT| files,
+ZIP_COUNT1| file,
+ZIP_PACKEDTO|down to
+ZIP_UNPACKING|Unpacking
+ZIP_PACKING|Packing
+ZIP_OF|of
+ZIP_N1|Unpacked:
+ZIP_N2|Stopped. What was begun has been taken away.
+ZIP_N3|There is no room for that in your home folder.
+ZIP_N4|Packed:
+ZIP_N5|These files are outside your home folder, or gone.
+ZIP_N6|That is more than one .zip can hold here: 4096 files and folders.
+ZIP_N7|A file changed or could not be read. Nothing was packed.
+ZIP_DONE| files.
+ZIP_DONE1| file.
+ZIP_BADM| damaged or in a form NeOS cannot read.
+ZIP_LOCKM| locked with a password.
+ZIP_HINT|Click the files you want, or unpack all. They go into a new folder beside the .zip.
+ZIP_MORE|It holds more than NeOS can list: the rest is not shown.

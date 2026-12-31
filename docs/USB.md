@@ -95,17 +95,49 @@ USB stick.
 - **Firmware**: `xhci_handoff` takes the controller from the firmware (xHCI legacy support) and switches its interrupts off;
   `xhci_intel_route` moves the sockets of Intel's 7 and 8 series chipsets to xHCI.
 
+## The files on a stick
+
+The app **USB drive** (`pkg/usbdrive`) shows what is on a stick and copies what you choose into Documents, Pictures, Music, Videos or
+Downloads. It reads FAT12, FAT16, FAT32 and exFAT, on the whole drive, in an old-style partition or in a GUID partition.
+
+What is on a stick was written by a stranger, so the work is split:
+
+* **The app reads the format** (`pkg/usbdrive/a_fat.p`), in ring 3 and with no right beyond its own: read and change files in the home
+  folder, open another app, and `rd`, a stick's sectors. A stick made to break a reader breaks that one window.
+* **The desktop hands out sectors** (`shell/stick.p`) and never looks at what they say, apart from five bytes that tell a start-up disc
+  from an ordinary stick. It gives sectors only of a USB drive that is plugged in, is not the one NeOS runs from and is not a
+  start-up disc, only whole sectors inside the drive's size, and only to the program with `rd`. No call writes to a stick.
+* **A copy goes from the stick to the file directly.** The app says "these sectors, to the end of that file", half a megabyte at a time;
+  a thread reads them, so the desktop waits for no stick, also not for one that is pulled out.
+
+No file in the home folder is replaced: when a name is taken the new file is called `name 2.ext`, and a file with the same name and size
+counts as copied before. A file that could not be read to its end is taken away again and counted in the window. Nothing on a stick is
+started, and `.exe` files are copied like any other.
+
+`python3 tests/test_stick.py` holds the reader against images made by other people's tools (mkfs.fat, mtools, mkfs.exfat), against
+damaged ones and against several hundred with bytes changed at random, then copies whole sticks with the app in the simulator.
+`python3 tests/test_os_stick.py` does it in the booted system: plug in, copy, compare every byte on the sealed drive, pull a stick out in
+the middle of a film, and start NeOS from a USB drive, which is not offered. It needs `dosfstools exfatprogs sleuthkit gdisk`.
+
+## A drive for backups
+
+Backup ([BACKUP.md](BACKUP.md)) is the one part of NeOS that writes to a USB drive: only to a drive the user agreed to erase for it, after a
+question that names the drive by its maker and size, and never to the drive NeOS runs from or to a start-up disc. For that question a drive's
+maker and product, as it answers them to INQUIRY, are kept by `kernel/usbms.p` and handed on by the USB service (request 6, `ucd_name`).
+
 ## Not done yet (honest list)
 
 - Interrupts: the controllers are polled (every tick). MSI/MSI-X and a real IRQ path come with the IOAPIC work.
 - EHCI, OHCI and UHCI controllers (PCs from before about 2012) have no driver.
-- Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause/PrintScreen) are not decoded.
+- Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause) are not decoded. Print Screen is: it takes a screenshot.
   LED output reports (caps lock light) are not sent.
 - USB drives: no drive of 2 TiB or more beyond its first 2 TiB (READ CAPACITY 16 and READ 16 are not sent), no blocks other than
   512 bytes, no UAS (such a device is used through its Bulk-Only setting), eight drives at most, and no TRIM. When the same PC
   holds NeOS on its own disk and on a USB drive, the disk wins. A stopped kernel leaves no record on a USB drive
-  ([REPORTS.md](REPORTS.md)). A stick's files cannot be opened in the Files app: NeFS on the sealed volume is the only file
-  system NeOS reads.
+  ([REPORTS.md](REPORTS.md)).
+- A stick's files (below) are copied into the home folder; they cannot be opened where they are, and nothing can be written to a
+  stick. NTFS and Mac formats are not read. A name is kept to 31 plain letters, a file of 1 GiB or more is left out, a folder shows
+  its first 4096 entries, and one copy takes 4096 files and folders. A PC knows eight different drives from one start to the next.
 - An SD card slot that is built into a laptop is usually not a USB reader (it is its own PCI device, SDHCI, or a Realtek or
   similar chip) and has no driver. A card in a USB reader works.
 - At most 63 units, four controllers, 15 ports a hub. USB 3 hubs follow the same code but QEMU has none to test with.
@@ -118,3 +150,25 @@ USB stick.
   indexed at word 8 traps with `ud2` and no message). A compile-time check for constant indexes would catch it (PTYPE-NEEDS 21).
 - There is no `continue`, no infix address arithmetic (`a + 4` inside a call), and at most 6 arguments; the code works round all three.
 - A function that is only called through an indirect `call` would remove the report-kind dispatch chains (PTYPE-NEEDS 22).
+
+## Game controllers
+
+`kernel/pad.p`, part of the USB service. Up to four at once, each with a place (0 to 3) it keeps until it is pulled out.
+
+| Controller, on a cable | How it is read |
+|---|---|
+| Xbox 360, and the many pads that speak its protocol | its own protocol (interface class 255, subclass 93) |
+| Xbox One, Xbox Series | Microsoft's game input protocol (class 255, subclass 71): it is told to switch on, and the Xbox button's message is answered |
+| PlayStation DualShock 4, DualSense | HID, from the report descriptor |
+| other USB game pads and joysticks | HID, with the buttons in the order most of them use |
+
+Whatever the controller, the kernel keeps one word in one layout (Xbox names: A is the lower button), described at the top of
+`kernel/pad.p`. The service hands it over with system call 38, kinds 16 to 27; `pad_get` in `kernel/input.p` reads it. When the service
+ends, every button is let go and the controllers are found again by the next one.
+
+`python3 tests/test_pads.py` plugs made-up controllers into QEMU (`tests/usb_fake.py`, over QEMU's `usb-redir`): each kind, all buttons,
+sticks and triggers, pulling out and putting back, and behind a hub. The made-up controllers were written from Linux's `xpad` driver and from
+the devices' descriptors as remembered, so they prove that the driver does what was meant. **No real controller has been tried.**
+
+Not read: Bluetooth, the Xbox wireless dongle, wireless Xbox 360 receivers, vibration, motion sensors, touchpads as pointers, and
+pads whose buttons are in an order of their own (they work, with buttons in the wrong places).

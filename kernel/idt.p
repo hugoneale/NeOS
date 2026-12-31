@@ -203,6 +203,11 @@ fn exc_handle vec:i64 fa:i64 !hw
     call kst_inc 1
     ret
   end
+  ; the floating-point registers were used while closed (kernel/fpu.p)
+  if eq vec 7
+    call fpu_nm fa
+    ret
+  end
   f = phys fa 168
   cs = ld64 f F_CS
   cs = and cs 3
@@ -243,6 +248,10 @@ fn vec_dispatch2 vec:i64 fa:i64 !hw
   end
   if ult vec 32
     call exc_handle vec fa
+    ret
+  end
+  if eq vec FPU_VEC
+    call fpu_ret fa
     ret
   end
   if ult vec 48

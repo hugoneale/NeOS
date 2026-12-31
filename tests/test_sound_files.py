@@ -189,13 +189,54 @@ ffmpeg(['-f', 'lavfi', '-i', 'testsrc=s=64x48:r=10:d=2.5', '-i', src, '-c:v', 'l
 ra = np.frombuffer(ffmpeg(['-i', ogv, '-vn', '-f', 's16le', '-'], None), '<i2').astype(int).reshape(-1, 2)
 check(s is not None and s.kind == 4 and len(s.pcm) > 80000 and abs(s.pcm - ra[:len(s.pcm)]).max() <= 1, 'the sound of an Ogg film: the pages of its pictures are passed over')
 
+# ---- AAC in MP4 ----
+def m4a(a, rate, *args): return enc(a, rate, ['-c:a', 'aac', *args], 'm4a')
+def near(s, r, tol, n=None):
+    """as ffmpeg hears it; ffmpeg gives whole blocks, this the length the file says"""
+    return s is not None and s.kind == 5 and (n is None or len(s.pcm) == n) and len(s.pcm) <= len(r) and len(s.pcm) > 0 and abs(s.pcm - r[:len(s.pcm)]).max() <= tol
+for br in ('32k', '128k', '256k'):
+    d = m4a(st, 44100, '-b:a', br, '-aac_pns', '0'); s = decode(exe, d)
+    check(near(s, ref(d, 2), 1, len(st)) and (s.rate, s.ch, s.total) == (44100, 2, len(st)), 'AAC at %s: as ffmpeg hears it, and as long as before packing' % br)
+d = m4a(mono, 44100, '-b:a', '64k', '-aac_pns', '0'); check(near(decode(exe, d), ref(d, 1), 1, len(mono)), 'AAC mono')
+for rate in (8000, 11025, 16000, 22050, 32000, 48000, 96000):
+    a = music(1.5, rate); d = m4a(a, rate, '-b:a', '%dk' % max(rate // 500, 24), '-aac_pns', '0'); s = decode(exe, d)
+    check(near(s, ref(d, 2), 1) and s.rate == rate, 'AAC at %g kHz' % (rate / 1000))
+d = m4a(click, 44100, '-b:a', '96k', '-aac_pns', '0'); check(near(decode(exe, d), ref(d, 2), 1, len(click)), 'AAC with clicks (eight short blocks between long ones)')
+d = m4a(st, 44100, '-b:a', '48k', '-aac_pns', '0', '-aac_is', '1', '-aac_ms', '1', '-aac_tns', '1'); check(near(decode(exe, d), ref(d, 2), 1), 'AAC with shared bands, sum and difference, and noise shaped in time')
+d = m4a(st, 44100, '-b:a', '128k', '-aac_pns', '0', '-movflags', '+faststart'); check(near(decode(exe, d), ref(d, 2), 1, len(st)), 'AAC in a file whose tables come first')
+# noise bands are made of chance numbers: each decoder has its own, so only how loud each part of the spectrum is can be compared
+d = m4a(st, 44100, '-b:a', '40k', '-aac_pns', '1'); s = decode(exe, d); r = ref(d, 2); ok = s is not None and len(s.pcm) == len(st)
+if ok:
+    k = len(s.pcm) // 4096 * 4096
+    A = (np.abs(np.fft.rfft(s.pcm[:k, 0].reshape(-1, 4096) * np.hanning(4096))) ** 2).mean(0); B = (np.abs(np.fft.rfft(r[:k, 0].reshape(-1, 4096) * np.hanning(4096))) ** 2).mean(0)
+    db = [10 * np.log10((A[i:i + 128].sum() + 1) / (B[i:i + 128].sum() + 1)) for i in range(0, 1536, 128)]; ok = max(abs(x) for x in db) < 1.5
+check(ok, 'AAC with bands of noise: as loud as ffmpeg makes them in every part of the spectrum (%s dB apart at most)' % (('%.2f' % max(abs(x) for x in db)) if s is not None and len(s.pcm) == len(st) else '?'))
+d = enc(six, 48000, ['-c:a', 'aac', '-b:a', '384k', '-aac_pns', '0'], 'm4a'); s = decode(exe, d)
+p6 = os.path.join(tmp, 'six.m4a'); open(p6, 'wb').write(d)
+r6 = np.frombuffer(ffmpeg(['-i', p6, '-f', 's16le', '-'], None), '<i2').astype(int).reshape(-1, 6)
+f6 = np.stack([np.clip((r6[:, 0] * 256 + (r6[:, 2] + r6[:, 4]) * 181) >> 8, -32768, 32767), np.clip((r6[:, 1] * 256 + (r6[:, 2] + r6[:, 5]) * 181) >> 8, -32768, 32767)], -1)
+check(s is not None and s.kind == 5 and s.srcch == 6 and len(s.pcm) == len(six) and abs(s.pcm - f6[:len(s.pcm)]).max() <= 3, 'AAC of six channels folded to two')
+d = enc(st[:30000], 44100, ['-c:a', 'aac', '-aac_pns', '0', '-metadata', 'title=Blue in Green', '-metadata', 'artist=Björk', '-metadata', 'album=夜の歌'], 'm4a'); s = decode(exe, d)
+check(near(s, ref(d, 2), 1, 30000) and (s.title, s.artist, s.album) == ('Blue in Green', 'Björk', '夜の歌'), 'AAC names')
+d = m4a(long, 44100, '-b:a', '96k', '-aac_pns', '0'); whole = decode(exe, d).pcm; ok = len(whole) == len(long)
+for f in (0, 1, 5000, 44100, 300000, 600000, len(long) - 3000, len(long)):
+    s = decode(exe, d, f, 4)
+    ok &= s is not None and s.at <= f and f - s.at < 1024 and (len(s.pcm) > 0 or f == len(long)) and abs(whole[s.at:s.at + len(s.pcm)] - s.pcm).max(initial=0) <= 1 and s.at + len(s.pcm) <= len(whole)
+check(ok, 'AAC from eight places in a file: the block that holds the frame, and the same sound as playing through')
+src = os.path.join(tmp, 'in.wav'); open(src, 'wb').write(wav(st, 44100)); mp4 = os.path.join(tmp, 'film.mp4')
+ffmpeg(['-f', 'lavfi', '-i', 'testsrc=s=64x48:r=10:d=2.5', '-i', src, '-c:v', 'libx264', '-c:a', 'aac', '-aac_pns', '0', '-shortest', mp4]); d = open(mp4, 'rb').read(); s = decode(exe, d)
+ra = np.frombuffer(ffmpeg(['-i', mp4, '-vn', '-f', 's16le', '-'], None), '<i2').astype(int).reshape(-1, 2)
+check(s is not None and s.kind == 5 and len(s.pcm) > 80000 and abs(s.pcm - ra[:len(s.pcm)]).max() <= 1, 'the sound of an MP4 film')
+d = enc(st, 44100, ['-c:a', 'alac'], 'm4a'); check(decode(exe, d).kind == 0, 'an MP4 file with sound of a kind this does not read is refused')
+
 # ---- what is not sound, and damage ----
 check(decode(exe, b'hello there, this is not a sound file at all. ' * 400).kind == 0, 'a text file is refused')
 check(decode(exe, bytes(100000)).kind == 0, 'a file of zeros is refused')
 check(decode(exe, b'').kind == 0 and decode(exe, b'RIFF').kind == 0 and decode(exe, b'fLaC\0\0').kind == 0, 'files of a few bytes are refused')
 random.seed(7); short = music(0.4, 44100); faults = []; kinds = {}
-seeds = [wav(short, 44100), flac(short, 44100), flac(short, 44100, '-compression_level', '12'), mp3(short, 44100, '-b:a', '96k'), mp3(short, 22050, '-q:a', '5'), enc(short, 44100, ['-c:a', 'mp2'], 'mp2'), ogg(short, 44100, '-q:a', '4'), ogg(short, 22050, '-q:a', '1')]
-for i in range(800):
+seeds = [wav(short, 44100), flac(short, 44100), flac(short, 44100, '-compression_level', '12'), mp3(short, 44100, '-b:a', '96k'), mp3(short, 22050, '-q:a', '5'), enc(short, 44100, ['-c:a', 'mp2'], 'mp2'), ogg(short, 44100, '-q:a', '4'), ogg(short, 22050, '-q:a', '1'),
+         m4a(short, 44100, '-b:a', '96k'), m4a(short, 22050, '-b:a', '32k', '-movflags', '+faststart')]
+for i in range(1000):
     d = bytearray(seeds[i % len(seeds)]); how = i % 3
     if how == 0:
         for _ in range(random.randint(1, 6)): d[random.randrange(len(d))] = random.randrange(256)
@@ -207,5 +248,5 @@ for i in range(800):
     except subprocess.TimeoutExpired: rc = 'endless'
     kinds[rc] = kinds.get(rc, 0) + 1
     if rc in ('fault', 'endless'): faults.append((i, rc))
-check(not faults, '800 damaged files: %s' % kinds + (' %s' % faults[:8] if faults else ''))
+check(not faults, '1000 damaged files: %s' % kinds + (' %s' % faults[:8] if faults else ''))
 sys.exit(1 if fails else 0)

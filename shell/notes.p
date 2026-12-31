@@ -114,6 +114,16 @@ fn msg_files ok:i64
     k2 = 0
     tn = 0
   end
+  if fo_get(FO_ROOTS) > 1
+    ; several at once: how many
+    n = uw_utoa(a, 0, fo_get(FO_ROOTS))
+    a2 = static ATB
+    fl = atext(AT_NM_FILES)
+    for i 0 fl
+      a[n + i] = a2[i]
+    end
+    n += fl
+  end
   if kind == FOK_EMPTY
     n = 0
   end
@@ -186,11 +196,24 @@ fn notes_tick
 endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. Nothing of this is stored: a line
-; goes when its cause is gone
-const NOTE_N 8
+; goes when its cause is gone. Kind 8 is a reminder, an alarm or a timer that is due while its app is closed (shell/due.p): its
+; words are shown on the desktop alone, never before somebody is signed in. Kind 9 is a screenshot that was just saved, or could
+; not be (shell/shot.p)
+const NOTE_N 10
 fn note_kind k:i64 -> i64
+  if k == 8
+    if gget(G_STAGE) == ST_DESK
+      if due_count() != 0
+        ret 1
+      end
+    end
+    ret 0
+  end
   if k == 0
     if agx_pending() != 0
+      ret 1
+    end
+    if bridge_state() == 1
       ret 1
     end
   end
@@ -241,6 +264,12 @@ fn note_kind k:i64 -> i64
       end
     end
   end
+  ; a screenshot was just saved, or could not be (shell/shot.p)
+  if k == 9
+    if shot_note() != 0
+      ret 1
+    end
+  end
   ret 0
 endfn
 fn note_count -> i64
@@ -258,6 +287,9 @@ fn note_more k:i64 -> i64
   if k == 4
     ret 1
   end
+  if k == 8
+    ret 1
+  end
   if k == 7
     ret 1
   end
@@ -272,6 +304,14 @@ fn note_h k:i64 -> i64
 endfn
 fn note_open k:i64
   gset(G_MENU, 0)
+  if k == 8
+    due_open()
+    ret
+  end
+  if k == 9
+    shot_show()
+    ret
+  end
   if k == 3
     ; where the drive's room is, and what takes it
     id = wm_find(A_DISK)
@@ -285,6 +325,18 @@ fn note_open k:i64
   if k == 7
     sys_set(SYS_SNAPBACK, 0)
     ret
+  end
+  if k == 0
+    if agx_pending() == 0
+      ; a message for the online AI service waits for Allow: it is read in the Task Manager, which turns to it by itself
+      id = wm_find(A_TASK)
+      if id == 0
+        id = wm_open(A_TASK)
+      else
+        wm_restore(id)
+      end
+      ret
+    end
   end
   a = A_RES
   if k == 0
@@ -300,6 +352,7 @@ fn note_open k:i64
     pn_toggle(a)
   end
 endfn
+static DUE_T 96
 
 ; ---------------------------------------------------------------- the list
 const NOTE_ROW 56
@@ -346,14 +399,30 @@ fn note_draw k:i64 x:i64 y:i64 w:i64
   end
   ch = note_h(k)
   pn_card(x, y, w, ch, hu)
-  t = AT_NT_0 + k
-  if k == 7
-    if sys_get(SYS_SNAPBACK) < 0
-      t = AT_NT_7N
+  if k == 8
+    ; the reminder's own words, then whose it is and how many more wait
+    db = static DUE_T
+    dn = due_first(db)
+    ds = slice db 0 dn
+    dtf(F_SMALL, x + 14, y + 15, ds, fit(w - 40, th_ink()))
+    da = dk(F_SMALL, x + 14, y + 33, AT_DUE_R + due_first_kind() - 1, th_muted())
+    if due_count() > 1
+      da += dk(F_SMALL, x + 14 + da, y + 33, AT_DUE_MORE, th_muted())
+      dnum(F_SMALL, x + 14 + da, y + 33, due_count() - 1, th_muted())
     end
-    dk(F_SMALL, x + 14, y + 33, AT_NT_7H, th_muted())
+  else
+    t = AT_NT_0 + k
+    if k == 7
+      if sys_get(SYS_SNAPBACK) < 0
+        t = AT_NT_7N
+      end
+      dk(F_SMALL, x + 14, y + 33, AT_NT_7H, th_muted())
+    end
+    if k == 9
+      t = shot_text()
+    end
+    dk(F_SMALL, x + 14, y + 15, t, th_ink())
   end
-  dk(F_SMALL, x + 14, y + 15, t, th_ink())
   if k == 3
     t = AT_NT_3F
     if sys_get(SYS_SAVE) & 2 != 0

@@ -14,14 +14,17 @@
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
 ;   H hue                     the accent of that hue, as the strip in Settings sets it (apps/alive.p)
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
-;   O place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
+;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
-;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
+;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
+;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
+;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
 const SW 1920
+static SBRN 64
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
 ; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
 ; Word 1 not 0: nothing can be written, and each save ends with a failure
@@ -131,6 +134,21 @@ fn sim_name p:buf c:i64
 endfn
 fn sim_dev a:i64 v:i64
   s = static DVS
+  if ge a 111
+    if le a 114
+      ; the backup drive (sim/backup_sim.p)
+      call sim_backup a v
+      ret
+    end
+  end
+  if eq a 110
+    p = static SIMSV
+    st64 p 1 v
+    g = ld64 p 2
+    g = add g 1
+    st64 p 2 g
+    ret
+  end
   if lt a 32
     st64 s a v
     ret
@@ -169,7 +187,8 @@ endfn
 const SH 1080
 static FB 8294400
 static PPM 6220900
-static IN 262144
+; the script: up to 16 MiB, so that a test can put a song or a short film into the file system byte by byte
+static IN 16777216
 static OUTB 8
 static XOUT 16512
 static HDR 32
@@ -178,6 +197,10 @@ static AMEM 25165824
 static CUR 8
 
 ; the asset pack (build/assets.bin) comes first on stdin, then the script
+; the kernel's part of a game's picture (kernel/game.p): nobody else writes into the sheet here
+fn gm_drop slot:i64
+endfn
+
 fn cursor_in_fb -> i64
   ret 1
 endfn
@@ -211,7 +234,7 @@ fn rd_all -> i64 !os
       break
     end
     n = add n r
-    if gt n 257000
+    if gt n 16770000
       break
     end
   end
@@ -393,6 +416,8 @@ fn main -> i64 !os
   in = static IN
   call rd_assets
   call rd_ai
+  call rd_stick
+  call rd_backup
   n = call rd_all
   call shell_init
   ; Wednesday 23 December 2026: the simulator has no clock, and the same day each time keeps its pictures the same
@@ -492,16 +517,22 @@ fn main -> i64 !os
     if eq op 85
       call shell_event 3 a bb
     end
+    if eq op 79
+      call gset G_CMODS a
+    end
     if eq op 75
       call shell_event 4 a bb
     end
     if eq op 88
       ; X x y: the right button goes down
-      call shell_event 5 a bb
+      if gt bb 0
+        call shell_event 5 a bb
+      end
     end
     if eq op 84
       call sim_clock
       call shell_tick
+      call bkd_tick
     end
     if eq op 87
       if ge bb 256
@@ -515,36 +546,38 @@ fn main -> i64 !os
       end
     end
     if eq op 88
-      ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
-      xo = static XOUT
-      xn = call afs_size a
-      st8 xo 0 88
-      st8 xo 1 32
-      xp = call uw_utoa xo 2 a
-      st8 xo xp 32
-      xp = add xp 1
-      xp = call uw_utoa xo xp xn
-      st8 xo xp 10
-      xp = add xp 1
-      xr = slice xo xp 16000
-      xg = call afs_read a 0 xr 16000
-      xp = add xp xg
-      st8 xo xp 10
-      xp = add xp 1
-      st8 xo xp 88
-      xp = add xp 1
-      st8 xo xp 32
-      xp = add xp 1
-      st8 xo xp 101
-      xp = add xp 1
-      st8 xo xp 110
-      xp = add xp 1
-      st8 xo xp 100
-      xp = add xp 1
-      st8 xo xp 10
-      xp = add xp 1
-      xs = slice xo 0 xp
-      xw = syscall 1 2 xs
+      if eq bb 0
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        xo = static XOUT
+        xn = call afs_size a
+        st8 xo 0 88
+        st8 xo 1 32
+        xp = call uw_utoa xo 2 a
+        st8 xo xp 32
+        xp = add xp 1
+        xp = call uw_utoa xo xp xn
+        st8 xo xp 10
+        xp = add xp 1
+        xr = slice xo xp 16000
+        xg = call afs_read a 0 xr 16000
+        xp = add xp xg
+        st8 xo xp 10
+        xp = add xp 1
+        st8 xo xp 88
+        xp = add xp 1
+        st8 xo xp 32
+        xp = add xp 1
+        st8 xo xp 101
+        xp = add xp 1
+        st8 xo xp 110
+        xp = add xp 1
+        st8 xo xp 100
+        xp = add xp 1
+        st8 xo xp 10
+        xp = add xp 1
+        xs = slice xo 0 xp
+        xw = syscall 1 2 xs
+      end
     end
     if eq op 82
       ; R: render a frame without writing it (apps register their click regions while they draw)
@@ -564,8 +597,8 @@ fn main -> i64 !os
     if eq op 81
       call emit_look
     end
-    if eq op 79
-      ; O place: Settings, at a category or page (SC_ and SP_ in build/setmap.p)
+    if eq op 111
+      ; o place: Settings, at a category or page (SC_ and SP_ in build/setmap.p)
       call settings_open a
     end
     if eq op 78
@@ -573,6 +606,9 @@ fn main -> i64 !os
       t = static AST
       v = ld64 t a
       call emit_num v
+    end
+    if eq op 73
+      call emit_tree
     end
     if eq op 72
       call lc_pick a
@@ -773,6 +809,34 @@ fn main -> i64 !os
         ; E 32 0 agent: the agent whose question waits for the user (its id in the harness), 0 for none
         v = call agx_pending
       end
+      if eq a 33
+        ; E 33 byte 1: this byte, past the letters of a font, is as wide as "?"
+        v = call glyph_adv F_TINY bb
+        q33 = call glyph_adv F_TINY 63
+        if eq v q33
+          v = 1
+        end
+      end
+      if eq a 34
+        ; E 34 what value: the bridge to an online AI service (ai/bridge.p): 0 the service chosen, 1 its state (1 a message
+        ; waits for Allow, 2 allowed), 2 how long the chosen service's key is, 3 how long its model's name is. Sending is not
+        ; in the simulator: an allowed message stays allowed
+        if eq bb 0
+          v = call bridge_service
+        end
+        if eq bb 1
+          v = call bridge_state
+        end
+        if eq bb 2
+          vd = call bridge_service
+          v = call bridge_key_len vd
+        end
+        if eq bb 3
+          vd = call bridge_service
+          nb = static SBRN
+          v = call bridge_model vd nb
+        end
+      end
       if lt a 8
         f = a
         if eq f 1
@@ -803,10 +867,315 @@ fn main -> i64 !os
       end
     end
   end
+  call wr_backup
   ret bad
 endfn
 
 ; accounts are not kept here, so the quick password value is enough
 fn pw_slow h:i64 -> i64
   ret h
+endfn
+
+; ---------------------------------------------------------------- a USB stick (shell/stick.p in the NeOS image): the file
+; /tmp/neos-sim.stick, up to 23 MiB, is drive 0 when it exists. `V 110 1` pulls it out, `V 110 0` puts it in again
+static SIMSTK 25165824
+static SIMSV 64
+static SIMSP 32
+fn rd_stick !os
+  p = static SIMSP
+  v = static SIMSV
+  m = static SIMSTK
+  st64 p 0 0x6f656e2f706d742f
+  st64 p 1 0x74732e6d69732d73
+  st64 p 2 0x6b6369
+  ; the length of the slice is what the system call takes as its flags: 0, only to read
+  s = slice p 0 0
+  fd = syscall 2 s 0
+  if lt fd 0
+    ret
+  end
+  n = 0
+  loop
+    r0 = sub 25165824 n
+    if eq r0 0
+      break
+    end
+    if gt r0 1048576
+      r0 = 1048576
+    end
+    s2 = slice m n r0
+    r = syscall 0 fd s2
+    if le r 0
+      break
+    end
+    n = add n r
+  end
+  st64 v 0 n
+  st64 v 2 1
+endfn
+
+fn stick_get i:i64 k:i64 -> i64
+  v = static SIMSV
+  n = ld64 v 0
+  out = ld64 v 1
+  if ne i 0
+    ret 0
+  end
+  if ne out 0
+    ret 0
+  end
+  if eq n 0
+    ret 0
+  end
+  if eq k 0
+    ret 1
+  end
+  if eq k 1
+    r = shr n 9
+    ret r
+  end
+  r = ld64 v 2
+  ret r
+endfn
+
+fn stick_ask i:i64 lba:i64 n:i64 -> i64
+  v = static SIMSV
+  h = call stick_get i 1
+  e = add lba n
+  if ugt e h
+    ret 2
+  end
+  st64 v 3 lba
+  st64 v 4 n
+  ret 0
+endfn
+
+fn stick_state -> i64
+  v = static SIMSV
+  r = ld64 v 5
+  st64 v 5 0
+  st64 v 6 0
+  ret r
+endfn
+
+fn stick_take off:i64 o:buf -> i64
+  v = static SIMSV
+  m = static SIMSTK
+  lba = ld64 v 3
+  at = shl lba 9
+  at = add at off
+  n = len o
+  h = ld64 v 4
+  h = shl h 9
+  h = sub h off
+  if ugt n h
+    n = h
+  end
+  for k 0 n
+    j = add at k
+    c = ld8 m j
+    st8 o k c
+  end
+  ; as the desktop does: it says what it had, up to 4032, which can be more than there was room for
+  if ugt h 4032
+    h = 4032
+  end
+  ret h
+endfn
+
+fn stick_copy1 i:i64 lba:i64 bytes:i64 ino:i64 -> i64
+  v = static SIMSV
+  m = static SIMSTK
+  h = call stick_get i 0
+  if eq h 0
+    ret 2
+  end
+  ; as the desktop: no more than a megabyte before stick_state is asked, and nothing behind a piece that failed
+  w = ld64 v 6
+  w = add w bytes
+  if ugt w 1048576
+    ret 1
+  end
+  r = ld64 v 5
+  if ne r 0
+    ret 1
+  end
+  st64 v 6 w
+  at = shl lba 9
+  if lt lba 0
+    ; zeros: the end of the image is never written, so its last megabyte serves
+    at = 24117248
+  end
+  s = slice m at bytes
+  off = call afs_size ino
+  r = call afs_write ino off s bytes
+  if ne r bytes
+    st64 v 5 2
+  end
+  ret 0
+endfn
+
+fn stick_copy i:i64 ino:i64 runs:buf -> i64
+  n = len runs
+  n = shr n 4
+  done = 0
+  for k 0 n
+    j = shl k 1
+    lba = ld64 runs j
+    j = add j 1
+    b = ld64 runs j
+    r = call stick_copy1 i lba b ino
+    if ne r 0
+      if eq r 2
+        if eq done 0
+          ret -1
+        end
+      end
+      ret done
+    end
+    done = add done 1
+  end
+  ret done
+endfn
+
+; pieces of a file asked for ahead (kernel/lend.p, prog/sdk.p): here the file is in memory, and a piece is there at once
+static SIMRA 256
+fn ra_ask i:i64 off:i64 n:i64 -> i64
+  t = static SIMRA
+  if ugt n 131072
+    n = 131072
+  end
+  for s 0 3
+    k = shl s 2
+    u = ld64 t k
+    if eq u 0
+      i1 = add i 1
+      st64 t k i1
+      k = add k 1
+      st64 t k off
+      sz = call afs_size i
+      left = sub sz off
+      if lt left 0
+        left = 0
+      end
+      if gt n left
+        n = left
+      end
+      k = add k 1
+      st64 t k n
+      ret s
+    end
+  end
+  ret -1
+endfn
+
+fn ra_got s:i64 -> i64
+  t = static SIMRA
+  k = shl s 2
+  k = add k 2
+  n = ld64 t k
+  ret n
+endfn
+
+fn ra_wait s:i64 -> i64
+  n = call ra_got s
+  ret n
+endfn
+
+fn ra_take s:i64 off:i64 dst:buf -> i64
+  t = static SIMRA
+  k = shl s 2
+  i = ld64 t k
+  i = sub i 1
+  k = add k 1
+  at = ld64 t k
+  at = add at off
+  k = add k 1
+  n = ld64 t k
+  n = sub n off
+  if le n 0
+    ret 0
+  end
+  c = len dst
+  if gt n c
+    n = c
+  end
+  r = call afs_read i at dst n
+  ret r
+endfn
+
+fn ra_drop s:i64
+  t = static SIMRA
+  k = shl s 2
+  st64 t k 0
+endfn
+
+; no clock here: a tick always has time left
+fn stick_clock -> i64
+  ret 0
+endfn
+
+fn stick_nap
+endfn
+
+; I: every folder and file under /home/neo to stderr, a line each: "D path" or "F path size sum", the bytes added up as
+; tests/test_stick.py does (FNV-1a, 16 hex digits)
+static SIMTP 1024
+static SIMTB 4096
+fn emit_tree !os
+  p = static SIMTP
+  b = static SIMTB
+  for i 2 VMAXINO
+    k = call vget i V_KIND
+    u = 0
+    if ne k 0
+      u = call vfs_is_under i 3
+    end
+    if ne u 0
+      q = slice p 2 900
+      n = call vfs_path i q
+      n = add n 2
+      st8 p 0 68
+      st8 p 1 32
+      if eq k VKIND_FILE
+        st8 p 0 70
+        h = 0xcbf29ce484222325
+        size = call afs_size i
+        off = 0
+        while ult off size
+          r = call afs_read i off b 4096
+          if le r 0
+            break
+          end
+          for j 0 r
+            c = ld8 b j
+            h = xor h c
+            h = mul h 0x100000001b3
+          end
+          off = add off r
+        end
+        st8 p n 32
+        n = add n 1
+        n = call uw_utoa p n size
+        st8 p n 32
+        n = add n 1
+        for j 0 16
+          sh = sub 15 j
+          sh = mul sh 4
+          d = shr h sh
+          d = and d 15
+          c = add d 48
+          if ugt d 9
+            c = add d 87
+          end
+          st8 p n c
+          n = add n 1
+        end
+      end
+      st8 p n 10
+      n = add n 1
+      w = slice p 0 n
+      r = syscall 1 2 w
+    end
+  end
 endfn
