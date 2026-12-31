@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
-          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py"}
+          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
@@ -28,19 +28,31 @@ jobs:
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
+          # the system panels as programs: each does what it is for, Devices pairs with a second device, each is made to fault
+          - {name: panels, run: "python3 tests/test_panels.py"}
+          # P-Type's own compiler inside NeOS: a small program and then the kernel, to the same bytes as here (roadmap 5.14)
+          - {name: compiler, run: "python3 tests/test_pc_inside.py"}
           - {name: files, run: "python3 tests/test_files.py"}
           - {name: big-files, run: "python3 tests/test_bigfiles.py"}
+          - {name: work, run: "python3 tests/test_os_work.py"}
           # a drive filled to the last block: settings and the account are still saved, and the bell says what is not
           - {name: full-drive, run: "python3 tests/test_os_full.py"}
           - {name: snapshot, run: "python3 tests/test_os_snap.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
+          - {name: sharing, run: "python3 tests/test_sharing.py"}
           - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py"}
-          - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
+          - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_soda.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
           - {name: rules, run: "python3 tests/test_rules.py"}
           - {name: services, run: "tools/build.sh && python3 tests/test_net.py && python3 tests/test_services.py && python3 tests/test_os_services.py"}
+          - {name: twin, run: "tools/build.sh && python3 tests/test_hv.py"}
+          # an unchanged Ubuntu kernel as a guest of NeOS; the kernel and busybox come from apt and are not kept in the repository
+          - {name: twin-linux, run: "tools/build.sh && python3 tests/test_twin_linux.py --must"}
           - {name: modules, run: "tools/build.sh && python3 tests/test_modules.py && python3 tests/test_os_modules.py"}
           - {name: reports, run: "python3 tests/test_reports.py"}
+          # release 7: manifests, circuits, the router's 50 requests and the usage log in the harness; then circuits in the booted
+          # NeOS with a gate, a restart and everything the machine sent recorded; then Quack naming what stopped the kernel
+          - {name: circuits, run: "tools/build.sh && python3 tests/test_circuits.py && python3 tests/test_os_circuits.py && python3 tests/test_os_quack.py"}
           # HTTPS: signatures, chains and roots, then real sites (the runner has a direct way to the internet), then fetch in the booted NeOS
           - {name: https, run: "tools/build.sh && python3 tests/test_tls.py && python3 tests/test_https.py && python3 tests/test_https_live.py --must && python3 tests/test_os_fetch.py"}
           # the firmware's power language against the reference interpreter and 26 real laptops' tables; battery, lid, sleep in QEMU
@@ -59,7 +71,7 @@ jobs:
           - {name: office, run: "python3 tests/test_type.py && python3 tests/test_pdf.py && python3 tests/test_office.py"}
           # what has no place in an image yet and runs on the build machine alone: the browser's page engine (HTML, CSS, layout, drawing)
           # and the decoders for sound files, which are held against ffmpeg
-          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_web.py && python3 tests/test_sound_files.py"}
+          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_web.py && python3 tests/test_sound_files.py && python3 tests/test_film_files.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

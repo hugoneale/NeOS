@@ -63,6 +63,13 @@ endfn
 
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
 fn bar_ink -> i64
+  if th_soda() != 0
+    if lk(LK_BAR) < 0
+      if ss_get(S_CONTRAST) == 0
+        ret th_ink()
+      end
+    end
+  end
   if ss_get(S_THEME) == TH_MARBLE
     if gget(G_STAGE) == ST_DESK
       ret th_ink()
@@ -72,10 +79,24 @@ fn bar_ink -> i64
 endfn
 fn desk_bar x:i64 y:i64 w:i64 h:i64
   fb = static FB
-  tint = 0xa8868f
+  tint = lc_tint(0xa8868f)
   a = 150
   if ss_get(S_THEME) == TH_CLEAN
-    tint = 0x6a4a52
+    tint = lc_tint(0x6a4a52)
+  end
+  ; Soda Fluid: pale frost, about two thirds solid, with dark writing
+  if th_soda() != 0
+    tint = lc_tint(0xfff6f5)
+    a = 176
+  end
+  ; Soda Fluid at night: the bars are the same dark glass as the windows and menus, a little clearer so the soda glows through
+  night = 0
+  if ss_get(S_DARK) != 0
+    if ss_get(S_THEME) == TH_SODA
+      tint = ui_glass()
+      a = 172
+      night = 1
+    end
   end
   ; a grown look tints the bars with its own hue, dark enough for their white writing on any background
   if lk(LK_BAR) >= 0
@@ -83,15 +104,21 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     a = 215
   end
   if ss_get(S_CONTRAST) != 0
-    tint = 0x3a1a24
+    tint = lc_tint(0x3a1a24)
   end
   raise(x, y, w, h, 14, 3)
   material(tint, a, 3, 2, 14)
   fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
   ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
+  if night != 0
+    if lk(LK_BAR) < 0
+      veil(x, y, w, h, 14, 20 << 40 | 0xffffff)
+      ret
+    end
+  end
   if bar_ink() == 0xffffff
-    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | 0x2a0c16)
+    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | lc_tint(0x2a0c16))
   else
     veil(x, y, w, h, 14, 60 << 40 | 0xffffff)
   end
@@ -124,7 +151,11 @@ fn desk_tick
 endfn
 
 ; ---------------------------------------------------------------- the top bar: the app and its menus; the Hive and the system's state
-const BARY 10
+const BARY0 10
+; the top bar's place: a film may hold it a little above (shell/flow.p)
+fn bary -> i64
+  ret BARY0 - fl_bar_dy()
+endfn
 const BARH 48
 fn desk_topleft
   fb = static FB
@@ -141,12 +172,12 @@ fn desk_topleft
     end
   end
   W = gget(G_W)
-  desk_bar(BARX, BARY, W - 2 * BARX, BARH)
+  desk_bar(BARX, bary(), W - 2 * BARX, BARH)
   mx = static MX
-  brand(BARX + 18, BARY + 7, 0)
-  ux_hit(UX_MENUT, BARX, BARY, 72, BARH)
+  brand(BARX + 18, bary() + 7, 0)
+  ux_hit(UX_MENUT, BARX, bary(), 72, BARH)
   mx.u64[0] = BARX
-  r = t_btn(BARX + 80, BARY + 14, k, ink)
+  r = t_btn(BARX + 80, bary() + 12, k, ink)
   x = BARX + 80 + utw(F_BTN, k) + 11
   open = gget(G_MENU)
   for m 1 6
@@ -154,10 +185,10 @@ fn desk_topleft
     mw = utw(F_BODY, nm) + 24
     mx.u64[m] = x
     if open == m + 1
-      rrect(x, BARY + 7, mw, 34, pk(8, ink, 50))
+      rrect(x, bary() + 7, mw, 34, pk(8, ink, 50))
     end
-    r = t_body(x + 12, BARY + 14, nm, ink)
-    ux_hit(UX_MENUT + m, x, BARY + 4, mw, 40)
+    r = t_body(x + 12, bary() + 12, nm, ink)
+    ux_hit(UX_MENUT + m, x, bary() + 4, mw, 40)
     x += mw
   end
   ; the virtual screens show once a second one is in use: Window > Next screen, or Super+Ctrl with an arrow
@@ -172,35 +203,35 @@ fn desk_topleft
     for n 0 count
       bx = x + n * 34
       if n == now
-        rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 235))
-        v = dnum(F_SMALL, bx + 12, BARY + 15, n + 1, 0x4a2a34)
+        rrect(bx + 3, bary() + 10, 26, 28, pk(8, ink, 235))
+        v = dnum(F_SMALL, bx + 12, bary() + 15, n + 1, 0x4a2a34)
       else
-        rrect(bx + 3, BARY + 10, 26, 28, pk(8, ink, 40))
-        v = dnum(F_SMALL, bx + 12, BARY + 15, n + 1, ink)
+        rrect(bx + 3, bary() + 10, 26, 28, pk(8, ink, 40))
+        v = dnum(F_SMALL, bx + 12, bary() + 15, n + 1, ink)
         if wm_screen_used(n) != 0
-          rrect(bx + 12, BARY + 41, 8, 3, pk(1, ink, 235))
+          rrect(bx + 12, bary() + 41, 8, 3, pk(1, ink, 235))
         end
-        ux_hit(UX_SCR + n, bx, BARY + 8, 32, 34)
+        ux_hit(UX_SCR + n, bx, bary() + 8, 32, 34)
       end
     end
     x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
   if full == 1
-    rrect(x, BARY + 6, 150, 36, pk(10, th_card(), 200))
-    draw_winbtns(fb, x, BARY + 5, 140)
-    ux_hit(UX_WMIN, x + 10, BARY + 7, 42, 34)
-    ux_hit(UX_WMAX, x + 56, BARY + 7, 42, 34)
-    ux_hit(UX_WCLOSE, x + 100, BARY + 7, 40, 34)
+    rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
+    draw_winbtns(fb, x, bary() + 5, 140)
+    ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)
+    ux_hit(UX_WMAX, x + 56, bary() + 7, 42, 34)
+    ux_hit(UX_WCLOSE, x + 100, bary() + 7, 40, 34)
   end
 endfn
 
 ; one round place of the right-hand row, 40 px wide, lit while what it opens is open
 fn bar_spot id:i64 cx:i64 on:i64
   if on != 0
-    rrect(cx - 18, BARY + 6, 36, 36, pk(10, bar_ink(), 56))
+    rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), 56))
   end
-  ux_hit(id, cx - 20, BARY + 4, 40, 40)
+  ux_hit(id, cx - 20, bary() + 4, 40, 40)
 endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
@@ -384,7 +415,7 @@ fn desk_notes
 endfn
 
 fn bar_bell x:i64 y:i64 col:i64
-  ic_at(x, y, 24, col)
+  ic_at(x, y, 22, col)
   ic_l(6, 16, 6, 10)
   ic_l(6, 10, 9, 6)
   ic_l(9, 6, 15, 6)
@@ -403,7 +434,7 @@ endfn
 
 ; the speaker: no arcs when silent, a stroke through it when muted
 fn bar_speaker x:i64 y:i64 col:i64
-  ic_at(x, y, 26, col)
+  ic_at(x, y, 22, col)
   ic_l(4, 9, 8, 9)
   ic_l(8, 9, 13, 5)
   ic_l(13, 5, 13, 19)
@@ -496,93 +527,26 @@ fn desk_topright
   ink = bar_ink()
   fb = static FB
   W = gget(G_W)
-  cy = BARY + BARH / 2
+  cy = bary() + BARH / 2
   om = gget(G_MENU)
   r0 = W - BARX
   mx = static MX
   mx.u64[6] = r0 - 260
+  ; One row of line icons, all 22 px in the bar's ink and 38 px apart, from the right: power, the account, a hairline, then
+  ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
+  ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
+  dim = mix(ink, th_card(), 130)
   on = 0
   if om == 7
     on = 1
   end
-  bar_spot(UX_MENUT + 6, r0 - 32, on)
-  ic(18, r0 - 44, cy - 12, 24, ink)
-  ; messages
-  on = 0
-  if om == 9
-    on = 1
-  end
-  cx = r0 - 73
-  bar_spot(UX_BELL, cx, on)
-  bar_bell(cx - 12, cy - 12, ink)
-  if note_count() != 0
-    rrect(cx + 3, cy - 12, 9, 9, pk(4, 0xff5a6a, 256))
-  end
-  ; the volume
-  on = 0
-  if om == 10
-    on = 1
-  end
-  cx = r0 - 113
-  bar_spot(UX_VOL, cx, on)
-  col = ink
-  if sys_get(SYS_SND) == 0
-    col = mix(0x80606a, ink, 130)
-  end
-  bar_speaker(cx - 13, cy - 13, col)
-  ; the network: arcs as far as the connection goes
-  cx = r0 - 153
-  bar_spot(UX_NET, cx, 0)
-  net = clamp(gget(G_NET), 0, 3)
-  col = ink
-  if net == 0
-    col = mix(0x80606a, ink, 130)
-  end
-  ic(10, cx - 13, cy - 14, 26, col)
-  ; the supply. With a battery: filled as far as it is charged, red when nearly empty, the bolt while on mains.
-  ; Without one (a desktop PC, or nothing read): the mains sign alone, never a made-up charge
-  cx = r0 - 197
-  bar_spot(UX_BATT, cx, 0)
-  rrect(cx - 14, cy - 8, 26, 16, pk(5, ink, 230))
-  rrect(cx - 12, cy - 6, 22, 12, pk(3, 0x7a5a64, 256))
-  rrect(cx + 13, cy - 3, 2, 6, pk(1, ink, 230))
-  bst = sys_get(SYS_BATST)
-  if bst & 16 != 0
-    bp = clamp(sys_get(SYS_BATT), 0, 100)
-    bw = (bp * 20 + 50) / 100
-    col = ink
-    if bp <= 15
-      if bst & 10 == 0
-        col = 0xe0566a
-      end
-    end
-    if bw > 0
-      rrect(cx - 11, cy - 5, bw, 10, pk(2, col, 256))
-    end
-    if bst & 10 != 0
-      ; on mains: the bolt, dark where it lies on the charge
-      bar_bolt(cx - 9, cy - 8, 0x7a5a64)
-      if bw < 10
-        bar_bolt(cx - 9, cy - 8, ink)
-      end
-    end
-  else
-    bar_bolt(cx - 9, cy - 8, ink)
-  end
-  ; VEGA: the filled robot
-  cx = r0 - 241
-  bar_spot(UX_PANELB, cx, pn_shown(A_VEGA))
-  rrect(cx - 1, cy - 13, 3, 6, pk(1, ink, 256))
-  rrect(cx - 10, cy - 8, 21, 18, pk(6, ink, 256))
-  rrect(cx - 13, cy - 2, 27, 7, pk(3, ink, 256))
-  rrect(cx - 6, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
-  rrect(cx + 3, cy - 3, 4, 5, pk(2, 0x6a4650, 256))
-  rrect(cx - 4, cy + 5, 9, 2, pk(1, 0x6a4650, 256))
-  ; the account: its first letter
-  cx = r0 - 285
+  cx = r0 - 32
+  bar_spot(UX_MENUT + 6, cx, on)
+  ic(18, cx - 11, cy - 11, 22, ink)
+  ; the account: its first letter on a violet disc
+  cx = r0 - 72
   bar_spot(UX_ACCT, cx, 0)
-  rrect(cx - 17, cy - 17, 34, 34, pk(17, 0xc9bdf6, 256))
-  rrect(cx - 15, cy - 15, 30, 30, pk(15, 0xf1ecff, 256))
+  rrect(cx - 14, cy - 14, 28, 28, pk(14, pu_tint(PU_VIOLET), 256))
   un = static NB
   if gget(G_NAMELEN) == 0
     ; nobody gave a name: N, as on the sign-in screen
@@ -598,36 +562,141 @@ fn desk_topright
       end
     end
     s = slice un 0 1
-    lw = dtw(F_BTN, s)
-    dt(F_BTN, cx - lw / 2, cy - 10, s, 0x3a2a6a)
+    lw = dtw(F_SMALL, s)
+    dt(F_SMALL, cx - lw / 2, cy - 10, s, pu_ink(PU_VIOLET))
   end
-  ; the Hive
-  st = T_HIVE_OFF
-  if agx_have() != 0
-    st = T_HIVE_ON
-    if agx_pending() != 0
-      st = T_HIVE_ASK1
+  rrect(r0 - 98, cy - 11, 1, 22, pk(0, ink, 50))
+  ; messages
+  on = 0
+  if om == 9
+    on = 1
+  end
+  cx = r0 - 124
+  bar_spot(UX_BELL, cx, on)
+  bar_bell(cx - 11, cy - 11, ink)
+  if note_count() != 0
+    rrect(cx + 3, cy - 12, 9, 9, pk(4, th_acc(), 256))
+  end
+  ; the volume
+  on = 0
+  if om == 10
+    on = 1
+  end
+  cx = r0 - 162
+  bar_spot(UX_VOL, cx, on)
+  col = ink
+  if sys_get(SYS_SND) == 0
+    col = dim
+  end
+  bar_speaker(cx - 11, cy - 11, col)
+  ; the network: paler while nothing is connected
+  cx = r0 - 200
+  bar_spot(UX_NET, cx, 0)
+  col = ink
+  if clamp(gget(G_NET), 0, 3) == 0
+    col = dim
+  end
+  ic(10, cx - 11, cy - 12, 22, col)
+  ; quick settings: two sliders. It stood in the taskbar as four signal bars
+  cx = r0 - 238
+  bar_spot(UX_CTL, cx, pn_shown(A_CTL))
+  ic_at(cx - 11, cy - 11, 22, ink)
+  ic_l(4, 8, 20, 8)
+  ic_l(4, 16, 20, 16)
+  ic_dot(9, 8, 5)
+  ic_dot(15, 16, 5)
+  ; the battery, only where one is read: filled as far as it is charged, red when nearly empty, the bolt while on mains
+  bx = 0
+  bst = sys_get(SYS_BATST)
+  if bst & 16 != 0
+    bx = 38
+    cx = r0 - 276
+    bar_spot(UX_BATT, cx, 0)
+    back = mix(ink, th_card(), 200)
+    rrect(cx - 13, cy - 7, 24, 14, pk(4, ink, 256))
+    rrect(cx - 11, cy - 5, 20, 10, pk(2, back, 256))
+    rrect(cx + 12, cy - 3, 2, 6, pk(1, ink, 230))
+    bp = clamp(sys_get(SYS_BATT), 0, 100)
+    bw = (bp * 18 + 50) / 100
+    col = ink
+    if bp <= 15
+      if bst & 10 == 0
+        col = 0xe0566a
+      end
+    end
+    if bw > 0
+      rrect(cx - 10, cy - 4, bw, 8, pk(1, col, 256))
+    end
+    if bst & 10 != 0
+      ; the bolt is pale where it lies on the charge
+      col = back
+      if bw < 10
+        col = ink
+      end
+      bar_bolt(cx - 9, cy - 8, col)
     end
   end
-  pw = utw(F_BODY, T_HIVE) + utw(F_BODY, st) + 56
-  px = r0 - 321 - pw
+  ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
+  ; and filled with the accent only when an agent waits for an answer
+  hw = hive_word()
+  st = 0
+  if hw == 1
+    st = T_HIVE_ON
+  end
+  if hw == 2
+    st = T_HIVE_ASK1
+  end
+  if hw == 3
+    st = T_HIVE_OFF
+  end
+  pw = utw(F_BODY, T_HIVE) + 50
+  if st != 0
+    pw += utw(F_BODY, st) + 8
+  end
+  px = r0 - 268 - bx - pw
   al = 128
   if pn_shown(A_HIVE) != 0
-    al = 190
+    al = 220
   end
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
-  rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
   hk = 0x2a1016
-  hc = 0x8a5a66
-  if agx_have() != 0
-    hc = 0x2f8f5f
-    if agx_pending() != 0
-      hc = 0xb02040
+  hc = 0x7b5bd6
+  if hw == 2
+    rrect(px, cy - 15, pw, 30, pk(15, th_acc(), 256))
+    hk = 0xffffff
+    hc = 0xffffff
+  else
+    if ss_get(S_DARK) != 0
+      ; on dark glass the pill is a lighter pane of the same glass, with pale writing
+      al = al / 5
+      hk = th_ink()
+      hc = th_muted()
+    end
+    rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
+    rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
+    if hw == 3
+      if ss_get(S_DARK) == 0
+        hc = 0x8a5a66
+      end
     end
   end
-  ic(43, px + 10, cy - 9, 18, hc)
-  r = t_body(px + 34, cy - 10, T_HIVE, hk)
-  r = t_body(px + 39 + utw(F_BODY, T_HIVE), cy - 10, st, hk)
+  ; a hexagon, one cell of the hive, in place of the robot
+  ic_at(px + 10, cy - 9, 18, hc)
+  ic_l(12, 3, 20, 8)
+  ic_l(20, 8, 20, 16)
+  ic_l(20, 16, 12, 21)
+  ic_l(12, 21, 4, 16)
+  ic_l(4, 16, 4, 8)
+  ic_l(4, 8, 12, 3)
+  r = t_body(px + 34, cy - 12, T_HIVE, hk)
+  if st != 0
+    sk = hk
+    if hw != 2
+      if ss_get(S_DARK) == 0
+        sk = 0x664850
+      end
+    end
+    r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
+  end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
 
@@ -643,7 +712,7 @@ fn desk_bottom
   mut = th_muted()
   W = gget(G_W)
   H = gget(G_H)
-  y = H - TASKBAND + 3
+  y = H - TASKBAND + 3 + fl_bar_dy()
   mx0 = dock_mx()
   desk_bar(mx0, y, W - 2 * mx0, 58)
   mxp = gget(G_MX)
@@ -712,11 +781,11 @@ fn desk_bottom
       ; a small screen: the short form
       k = T_M_SEARCH
     end
-    r = t_body(sx + 46, y + 19, k, mut)
+    r = t_body(sx + 46, y + 17, k, mut)
   else
     q = static QB
     s = slice q 0 ql
-    v = dtf(F_BODY, sx + 46, y + 19, s, fit(bw - 70, th_ink()))
+    v = dtf(F_BODY, sx + 46, y + 17, s, fit(bw - 70, th_ink()))
     rrect(sx + 48 + v, y + 18, 2, 22, pk(0, th_ink(), 256))
   end
   ux_hit(UX_SEARCH, sx, y + 9, bw, 40)
@@ -727,7 +796,7 @@ fn desk_bottom
   sl = slice b 0 cn
   cwid = tbuf_w(F_ROWT, sl)
   rx = W - mx0 - 42
-  udyn(F_ROWT, rx - cwid, y + 17 + F_ROWT_ASC, sl, ink)
+  udyn(F_ROWT, rx - cwid, y + 14 + F_ROWT_ASC, sl, ink)
   ux_hit(UX_CLOCK, rx - cwid - 8, y + 9, cwid + 18, 40)
   ; load and memory at a glance: the line is the processor, the wash under it the memory
   lx = rx - 90 - 122
@@ -760,25 +829,6 @@ fn desk_bottom
   end
   ic(app_glyph(A_SET), gx - 13, y + 16, 26, ink)
   ux_hit(UX_GEAR, gx - 20, y + 9, 40, 40)
-  ; how well the network is reached; opens the quick settings
-  sx = gx - 56
-  if pn_shown(A_CTL) != 0
-    rrect(sx - 6, y + 11, 38, 36, pk(10, ink, 56))
-  end
-  ns = gget(G_NET)
-  lit = ns + 1
-  if ns == 0
-    lit = 0
-  end
-  for i 0 4
-    al = 90
-    if i < lit
-      al = 256
-    end
-    bh = i * 4 + 6
-    rrect(sx + i * 7, y + 38 - bh, 5, bh, pk(1, ink, al))
-  end
-  ux_hit(UX_CTL, sx - 7, y + 9, 40, 40)
 endfn
 
 ; the processor's last minute as a white line; flat while nothing measures

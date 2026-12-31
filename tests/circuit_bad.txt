@@ -1,0 +1,84 @@
+; Manifests and circuits that must be refused, for tests/test_circuits.py. Nothing here is part of NeOS.
+agent echo
+mandate 2
+steps 6
+memory 16
+tool echo
+
+; a mandate no manifest may give
+agent quack
+mandate 4
+steps 12
+memory 96
+tool journal_read
+
+; a tool that does not exist
+agent gremlin
+mandate 3
+steps 12
+memory 96
+tool test_run
+tool format_disk
+
+agent wrench
+mandate 3
+steps 12
+memory 64
+tool svc_status
+
+; a second manifest for the same agent, asking for more
+agent wrench
+mandate 3
+steps 12
+memory 64
+tool svc_status
+tool svc_restart
+tool pkg_remove
+
+; a line the reader does not know
+agent towncrier
+mandate 2
+steps 8
+memory 32
+tool notify
+network yes
+
+; whole, but it does not list stage_driver
+agent sparkplug
+mandate 3
+steps 12
+memory 128
+tool diagnose
+tool draft_driver
+
+; names a tool its agent's manifest does not list
+circuit sneak
+title Stage without the right
+step sparkplug draft_driver
+step sparkplug stage_driver
+
+; a gate with nothing behind it
+circuit dangling
+title A gate at the end
+step wrench svc_status -1
+gate
+
+; a misspelt tool
+circuit typo
+title A tool that is not one
+step wrench svc_stauts -1
+
+; an agent whose manifest was refused has no tools
+circuit orphan
+title An agent with nothing
+step quack journal_read 4
+
+; a line the reader does not know
+circuit strange
+title An unknown line
+step wrench svc_status -1
+repeat 5
+
+circuit good
+title The one that is whole
+step wrench svc_status -1

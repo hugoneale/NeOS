@@ -1,0 +1,17 @@
+; Repair after a crash. Quack finds out what failed, Wrench looks at the services and restarts the failed one after a yes,
+; Gremlin tests that the system is sound again, Town Crier reports.
+circuit repair
+title Repair after a crash
+; the words the router knows this job by (a longer word that starts with one of four letters or more counts too)
+words crash crashed crashes crashing panic froze frozen freeze fell died repair restarted fault faulted
+limit 12
+step quack journal_read 12
+step quack repro
+say quack
+step quack bisect
+step wrench svc_status -1
+gate
+step wrench svc_restart failed-service
+clean gremlin test_run 0
+step towncrier summarise
+step towncrier notify note-repair 1

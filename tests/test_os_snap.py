@@ -87,7 +87,7 @@ try:
     f, n = back(q.dbg())
     check(n == 2 and f.get('/home/neo/note') == 5 and f.get('/home/neo/keep', 0) > 60000, 'start 2: the note as first written and the deleted picture go back to their places before the files are read (%s, %s)' % (f, n))
     q.sign_in(ACC, 300)
-    click(q, 1828, 35)
+    click(q, 1777, 35)
     a = shot(q, 'snap-2-bell')
     check(blue(a) > 10000, "the bell's panel says that files were put back (%d pixels of the card's colour)" % blue(a))
     click(q, 1700, 150)

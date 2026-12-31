@@ -77,6 +77,12 @@ endfn
 fn agx_think_ticks -> i64
   ret 0
 endfn
+fn agx_pend_tool -> i64
+  ret 0
+endfn
+fn agx_led k:i64 f:i64 -> i64
+  ret 0
+endfn
 fn agx_fault m:i64
 endfn
 fn agx_proc_last -> i64
@@ -84,4 +90,144 @@ fn agx_proc_last -> i64
 endfn
 fn agx_last -> i64
   ret 9
+endfn
+fn agc_count -> i64
+  ret 0
+endfn
+fn agc_busy -> i64
+  ret 0
+endfn
+fn agc_name c:i64 dst:buf -> i64
+  ret 0
+endfn
+fn agc_title c:i64 dst:buf -> i64
+  ret 0
+endfn
+fn agc_steps c:i64 -> i64
+  ret 0
+endfn
+fn agc_step c:i64 i:i64 what:i64 -> i64
+  ret 0
+endfn
+fn agc_step_tool c:i64 i:i64 dst:buf -> i64
+  ret 0
+endfn
+fn agc_active -> i64
+  ret 0
+endfn
+fn agc_state -> i64
+  ret 0
+endfn
+fn agc_cursor -> i64
+  ret 0
+endfn
+fn agc_why -> i64
+  ret 0
+endfn
+fn agc_step_state i:i64 -> i64
+  ret 0
+endfn
+fn agc_start c:i64 -> i64
+  ret 1
+endfn
+fn agc_ask text:buf -> i64
+  ret -1
+endfn
+fn agc_asked -> i64
+  ret 0
+endfn
+fn agc_best -> i64
+  ret -1
+endfn
+fn agc_second -> i64
+  ret -1
+endfn
+fn agc_pick c:i64 -> i64
+  ret 1
+endfn
+fn agc_stop
+endfn
+fn agc_report dst:buf max:i64 off:i64 -> i64
+  ret 0
+endfn
+fn agc_report_len -> i64
+  ret 0
+endfn
+fn agc_jobs -> i64
+  ret 0
+endfn
+fn agc_routed which:i64 -> i64
+  ret 0
+endfn
+fn agc_model_calls -> i64
+  ret 0
+endfn
+fn agc_model_ms -> i64
+  ret 0
+endfn
+fn agc_pick1 c1:i64 -> i64
+  ret 1
+endfn
+fn aw_svc_feed i:i64 w0:i64 state:i64 restarts:i64
+endfn
+fn aw_svc_want i:i64 -> i64
+  ret 0
+endfn
+fn aq_sym_once lo:i64 hi:i64 w0:i64 w1:i64
+endfn
+fn aq_stop_set kind:i64 code:i64 err:i64 rip:i64 cr2:i64
+endfn
+fn aq_stop_caller x:i64
+endfn
+fn aq_rpt_take dst:buf -> i64
+  ret 0
+endfn
+fn akd_feed i:i64 w0:i64 state:i64 again:i64 rip:i64
+endfn
+fn akd_want i:i64 -> i64
+  ret 0
+endfn
+fn au_len -> i64
+  ret 0
+endfn
+fn au_take dst:buf -> i64
+  ret 0
+endfn
+fn au_clear
+endfn
+fn ag_led_count -> i64
+  ret 0
+endfn
+fn ag_led_raw k:i64 dst:buf
+endfn
+fn ag_led_headcpy dst:buf
+endfn
+fn ag_led_chain e:buf n:i64 hd:buf -> i64
+  ret 0
+endfn
+fn ag_led_resume hd:buf seq:i64 -> i64
+  ret 0
+endfn
+fn agc_mark c:i64
+endfn
+fn ac_clock ms:i64 wall:i64
+endfn
+fn agc_marks -> i64
+  ret 0
+endfn
+; the compiler as a program and the transfer drive (shell/pcrun.p, shell/xfer.p) are in the NeOS image only
+fn pcx_ask src:i64 out:i64 fresh:i64 -> i64
+  ret 2
+endfn
+fn pcx_result o:buf -> i64
+  ret -2
+endfn
+fn pcx_bytes -> i64
+  ret 0
+endfn
+fn xf_ask kind:i64 ino:i64 -> i64
+  ret 2
+endfn
+fn xf_result -> i64
+  ret -2
 endfn

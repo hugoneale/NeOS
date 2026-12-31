@@ -1,9 +1,10 @@
 ; apps/files.p: Files. Folder tree on the left, sorted listing, toolbar (back, up, new folder, new file, rename,
-; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete, Ctrl+C, Ctrl+V, Ctrl+Z). Delete moves
+; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z). Delete moves
 ; to the Recycle bin, where things can be put back or deleted for good; Undo takes back the last eight changes.
 ; Search (Ctrl+F) looks through the current folder and everything under it. Up to four tabs (Ctrl+T, Ctrl+W,
 ; Ctrl+1..4), each with its own folder and history. A click on the selected row opens it
 ; (folders open here, text opens in the Editor, images in the Image Viewer). Everything goes through the vfs_* interface.
+; Copying, moving and deleting are jobs of apps/fileop.p: a small one is done at once, a long one shows its window.
 const F_DIR 0
 const F_SEL 1
 const F_TOP 2
@@ -518,6 +519,33 @@ fn files_push kind:i64 ino:i64 dir:i64
   u.u64[0] = c + 1
 endfn
 
+; the last entry goes again when it is about ino: its move did not happen, or was taken back
+fn files_pop ino:i64
+  u = static FUN
+  c = u.u64[0]
+  if c == 0
+    ret
+  end
+  if u.u64[1 + (c - 1) * 8 + 1] == ino
+    u.u64[0] = c - 1
+  end
+endfn
+
+; nothing can be taken back any more
+fn files_forget
+  u = static FUN
+  u.u64[0] = 0
+endfn
+
+; 1, and a word in the status line, while a file job runs: one at a time
+fn files_wait win:i64 -> i64
+  if fop_busy() != 0
+    files_say(win, AT_FILES_BUSY)
+    ret 1
+  end
+  ret 0
+endfn
+
 fn files_can_undo -> i64
   u = static FUN
   ret u.u64[0]
@@ -574,6 +602,9 @@ fn files_restore win:i64
   if files_in_bin(ino) == 0
     ret
   end
+  if files_wait(win) != 0
+    ret
+  end
   to = vget(ino, V_FROM)
   if to != 0
     if vget(to, V_KIND) != VKIND_DIR
@@ -590,11 +621,11 @@ fn files_restore win:i64
   n = files_free_name(ino, to)
   nb = static FTMP
   s = slice nb 0 n
+  ok = 0
   if n > 0
-    files_push(FU_MOVED, ino, vget(ino, V_PARENT))
-    vfs_move(ino, to, s)
-    files_say(win, AT_FILES_RESTORED)
-  else
+    ok = fop_move(win, FOK_BACK, ino, to, s)
+  end
+  if ok == 0
     files_say(win, AT_FILES_NOROOM)
   end
 endfn
@@ -604,27 +635,21 @@ fn files_empty_bin win:i64
   if b == 0
     ret
   end
-  for i 2 VMAXINO
-    if vget(i, V_KIND) != 0
-      if vget(i, V_PARENT) == b
-        vfs_remove(i)
-      end
-    end
-  end
-  u = static FUN
-  u.u64[0] = 0
-  files_say(win, AT_FILES_GONE)
+  fop_delete(win, FOK_EMPTY, b)
 endfn
 
 fn files_confirm win:i64
   mode = as_get(win, F_MODE)
   if mode >= 4
+    if files_wait(win) != 0
+      as_set(win, F_MODE, 0)
+      ret
+    end
     if mode == 4
       cnt = files_list(win)
       sel = as_get(win, F_SEL)
       if sel < cnt
-        vfs_remove(files_ino(win, sel))
-        files_say(win, AT_FILES_GONE)
+        fop_delete(win, FOK_DEL, files_ino(win, sel))
       end
     else
       files_empty_bin(win)
@@ -705,6 +730,9 @@ fn files_delete win:i64
     as_set(win, F_MODE, 4)
     ret
   end
+  if files_wait(win) != 0
+    ret
+  end
   bin = files_bin(1)
   m = files_free_name(ino, bin)
   nb = static FTMP
@@ -713,11 +741,7 @@ fn files_delete win:i64
     files_say(win, AT_FILES_NOROOM)
     ret
   end
-  from = vget(ino, V_PARENT)
-  files_push(FU_MOVED, ino, from)
-  vset(ino, V_FROM, from)
-  if vfs_move(ino, bin, s) != 0
-    files_say(win, AT_FILES_BINNED)
+  if fop_move(win, FOK_BIN, ino, bin, s) != 0
     if sel > 0
       as_set(win, F_SEL, sel - 1)
     end
@@ -732,7 +756,30 @@ fn files_copy win:i64
   end
   c = static FCB
   c.u64[0] = files_ino(win, sel)
+  c.u64[1] = 0
   files_say(win, AT_FILES_COPIED)
+endfn
+
+; Ctrl+X: the next paste moves it instead of copying it
+fn files_cut win:i64
+  cnt = files_list(win)
+  sel = as_get(win, F_SEL)
+  if sel >= cnt
+    ret
+  end
+  ino = files_ino(win, sel)
+  if files_writable(ino) == 0
+    files_say(win, AT_FILES_NODEL)
+    ret
+  end
+  if ino == files_bin(0)
+    files_say(win, AT_FILES_NODEL)
+    ret
+  end
+  c = static FCB
+  c.u64[0] = ino
+  c.u64[1] = 1
+  files_say(win, AT_FILES_CUT)
 endfn
 
 ; 1 when a file that still exists has been copied
@@ -761,7 +808,29 @@ fn files_paste win:i64
     files_say(win, AT_FILES_NODEL)
     ret
   end
+  if files_wait(win) != 0
+    ret
+  end
   nb = static FTMP
+  if c.u64[1] != 0
+    ; it was cut: it moves here. Pasting it into the folder it is in changes nothing
+    if vget(src, V_PARENT) == dir
+      ret
+    end
+    m = files_free_name(src, dir)
+    ms = slice nb 0 m
+    ok = 0
+    if m > 0
+      ok = fop_move(win, FOK_MOVE, src, dir, ms)
+    end
+    if ok == 0
+      files_say(win, AT_FILES_NOROOM)
+    else
+      c.u64[0] = 0
+      c.u64[1] = 0
+    end
+    ret
+  end
   n = vfs_name(src, nb)
   s = slice nb 0 n
   if vfs_find(dir, s) != 0
@@ -773,12 +842,18 @@ fn files_paste win:i64
       nb[n + 4] = 121
       n += 5
       s = slice nb 0 n
+      ; and when that copy is there too: "-copy 2" up to "-copy 9"
+      for k 2 10
+        if vfs_find(dir, s) != 0
+          nb[n] = 32
+          nb[n + 1] = 48 + k
+          m2 = n + 2
+          s = slice nb 0 m2
+        end
+      end
     end
   end
-  j = vfs_copy(src, dir, s)
-  if j != 0
-    files_push(FU_MADE, j, dir)
-  else
+  if fop_copy(win, src, dir, s) == 0
     files_say(win, AT_FILES_NOROOM)
   end
 endfn
@@ -897,6 +972,9 @@ fn files_key win:i64 c:i64 mods:i64
       end
       if c == 99
         files_copy(win)
+      end
+      if c == 120
+        files_cut(win)
       end
       if c == 118
         files_paste(win)

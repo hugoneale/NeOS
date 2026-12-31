@@ -22,8 +22,13 @@ const V_FROM 12
 ; of the file it is copied from + 1. Only the NeOS image has such files (shell/bigfile.p reads and writes them); music, films and
 ; photos are larger than the memory set aside for the home folder
 const VBIG 4611686018427387904
-; from this size on a file is kept on the drive
-const VBIGAT 1048576
+; from this size on a file is kept on the drive: more than 2 MiB, the most that devices share with each other (HV_BIG, shell/hive.p)
+const VBIGAT 2097153
+; what happened to the names of such files and is still to be done on the drive: for each of up to VLOGN steps the lengths of two paths,
+; then the path it had (from byte 16) and the path it has (from byte 1024). shell/bigfile.p does them, in order, before anything else
+; there. VX cells: 2 a copy waits to be made, 3 steps noted, 4 a name changed or went away
+const VLOGN 32
+static VLG 65536
 static VN 851968
 static VD 33554432
 static VX 1024
@@ -52,6 +57,85 @@ fn vfs_big i:i64 -> i64
     ret 1
   end
   ret 0
+endfn
+
+; is i a file kept on the drive, or a folder with one in it
+fn vfs_bigin i:i64 -> i64
+  for c 2 VMAXINO
+    if vfs_big(c) != 0
+      if vfs_is_under(c, i) != 0
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+
+; the entry of the root that i is in, or is
+fn vfs_top i:i64 -> i64
+  c = i
+  while c > 1
+    p = vget(c, V_PARENT)
+    if p <= 1
+      break
+    end
+    c = p
+  end
+  ret c
+endfn
+
+; a step for the drive, first half: where i is now. 0 when there is no room for another step, and then the name must stay
+fn vfs_log_from i:i64 -> i64
+  x = static VX
+  l = static VLG
+  k = x.u64[3]
+  if k >= VLOGN
+    ret 0
+  end
+  o = k * 2048 + 16
+  p = slice l o 1000
+  l.u64[k * 256] = vfs_path(i, p)
+  ret 1
+endfn
+
+; and the second: where i is after the change
+fn vfs_log_to i:i64
+  x = static VX
+  l = static VLG
+  k = x.u64[3]
+  o = k * 2048 + 1024
+  p = slice l o 1000
+  l.u64[k * 256 + 1] = vfs_path(i, p)
+  x.u64[3] = k + 1
+endfn
+
+; file i is about to be removed and copies of it may still be under way (a move done as copy and remove). The first of them takes over
+; its bytes on the drive, which are the ones it was going to get; the others go on from that one
+fn vfs_heir i:i64
+  own = vget(i, V_CAP)
+  h = 0
+  for j 2 VMAXINO
+    if vfs_big(j) != 0
+      if vget(j, V_CAP) == i + 1
+        if own != 0
+          ; i is itself a copy that is not complete: go on from what it is a copy of
+          vset(j, V_CAP, own)
+        else
+          if h == 0
+            if vfs_log_from(i) != 0
+              vfs_log_to(j)
+              vset(j, V_SIZE, vget(i, V_SIZE))
+              vset(j, V_CAP, 0)
+              vset(j, V_VER, pst_bump())
+              h = j
+            end
+          else
+            vset(j, V_CAP, h + 1)
+          end
+        end
+      end
+    end
+  end
 endfn
 
 fn afs_size i:i64 -> i64
@@ -335,11 +419,24 @@ fn vfs_remove i:i64 -> i64
     for c 2 VMAXINO
       if vget(c, V_KIND) != 0
         if vget(c, V_PARENT) == i
-          vfs_remove(c)
+          if vfs_remove(c) == 0
+            ret 0
+          end
         end
       end
     end
   end
+  x = static VX
+  if vfs_big(i) != 0
+    if x.u64[2] != 0
+      if x.u64[3] >= VLOGN
+        ; a copy may be about to take over its bytes, and there is no room to note that
+        ret 0
+      end
+      vfs_heir(i)
+    end
+  end
+  x.u64[4] = 1
   vset(i, V_KIND, 0)
   pst_drop()
   pst_bump()
@@ -355,7 +452,16 @@ fn afs_rename i:i64 name:buf -> i64
   if len(name) == 0
     ret 0
   end
+  big = vfs_bigin(i)
+  if big != 0
+    if vfs_log_from(i) == 0
+      ret 0
+    end
+  end
   vsetname(i, name)
+  if big != 0
+    vfs_log_to(i)
+  end
   pst_drop()
   vfs_touch(i)
   ret 1
@@ -389,8 +495,21 @@ fn vfs_move i:i64 dir:i64 name:buf -> i64
       ret 0
     end
   end
+  big = vfs_bigin(i)
+  if big != 0
+    ; such files are nowhere but on the drive, which holds /home alone: they do not leave it
+    if vfs_top(dir) != vfs_top(i)
+      ret 0
+    end
+    if vfs_log_from(i) == 0
+      ret 0
+    end
+  end
   vset(i, V_PARENT, dir)
   vsetname(i, name)
+  if big != 0
+    vfs_log_to(i)
+  end
   pst_drop()
   vfs_touch(i)
   ret 1

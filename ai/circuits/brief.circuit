@@ -1,0 +1,7 @@
+; What happened today, from the ledger, the services and the drivers.
+circuit brief
+title Today in brief
+; the words the router knows this job by (a longer word that starts with one of four letters or more counts too)
+words today daily brief summarise summary
+limit 2
+step towncrier summarise

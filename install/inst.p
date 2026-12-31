@@ -27,10 +27,12 @@ const M_BED 5
 const M_EFI 6
 const M_CER 7
 const M_ENV 8
-static IS 128
+static IS 256
 static GPTE 16384
 ; IS words: 0 device, 1 sectors, 2 p1 start, 3 p1 size, 4 p2 start, 5 p2 size, 6 policy (0 never wipe, 1 after N, 2 owner-armed),
 ; 7 wipe count N, 8 password length, 9 error flag, 10 and 15 the disk's GUID, 11 to 14 what gpt_entry takes
+; Where NeOS goes is in install/gpt.p (GP_MODE): the whole disk as laid out above, or beside what is there. Beside, the two partitions
+; lie in a free space the owner chose, there is no BIOS boot partition, and sector 0 is not written: such a drive starts through UEFI.
 static PWB 64
 static PWC 64
 static LN 128
@@ -663,6 +665,11 @@ endfn
 
 ; partition i: its first and last sector and its type (two words) are at IS words 11 to 14
 fn gpt_entry i:i64 !hw
+  call gpt_entry_n i i
+endfn
+
+; the same for line i of the table, with name nm (0 "NeOS start", 1 "NeOS", 2 "BIOS boot")
+fn gpt_entry_n i:i64 nm:i64 !hw
   g = static GPTE
   o = shl i 4
   v = call is_get 13
@@ -684,7 +691,7 @@ fn gpt_entry i:i64 !hw
   st64 g q v
   q = shl i 7
   q = add q 56
-  call gpt_name g q i
+  call gpt_name g q nm
 endfn
 
 ; the header for the table that lies at sector me, its other copy at sector alt and its entries at sector ent, in MB
@@ -844,6 +851,10 @@ endfn
 ; ---------------------------------------------------------------- putting NeOS back on a drive that has it, files kept
 ; 1 when the chosen disk is one this installer made: the two partitions where it puts them, and a NeSecure header at the start of the second
 fn has_neos -> i64 !hw
+  m = call gp_get GP_MODE
+  if eq m 2
+    ret 1
+  end
   dev = call is_get 0
   v = static VB
   rc = call blk_rw dev 0 1 2 v
@@ -900,9 +911,13 @@ fn do_repair -> i64 !hw
   call cnl
   call pix_step 2
   call is_T_S2
-  rc = call wr_mod M_CORE CORE_AT
-  if eq rc 0
-    rc = call mbr_code
+  bes = call gp_get GP_MODE
+  rc = 0
+  if eq bes 0
+    rc = call wr_mod M_CORE CORE_AT
+    if eq rc 0
+      rc = call mbr_code
+    end
   end
   r = call step_done rc
   if ne r 0
@@ -960,7 +975,9 @@ fn do_repair -> i64 !hw
   call is_T_S7
   rc = call fat_verify p1
   if eq rc 0
-    rc = call ver_mod M_CORE CORE_AT
+    if eq bes 0
+      rc = call ver_mod M_CORE CORE_AT
+    end
   end
   if eq rc 0
     l = add p2 16
@@ -984,10 +1001,15 @@ fn do_install -> i64 !hw
   call cnl
   call pix_step 1
   call is_T_S1
-  rc = call d_zero 1 2047
-  if eq rc 0
-    z = sub sectors 64
-    rc = call d_zero z 64
+  ; beside another system only NeOS's own space is cleared: the start of the disk and its end belong to the table that is kept
+  bes = call gp_get GP_MODE
+  rc = 0
+  if eq bes 0
+    rc = call d_zero 1 2047
+    if eq rc 0
+      z = sub sectors 64
+      rc = call d_zero z 64
+    end
   end
   if eq rc 0
     rc = call d_zero p2 DRV_SECT
@@ -998,7 +1020,10 @@ fn do_install -> i64 !hw
   end
   call pix_step 2
   call is_T_S2
-  rc = call wr_mod M_CORE CORE_AT
+  rc = 0
+  if eq bes 0
+    rc = call wr_mod M_CORE CORE_AT
+  end
   r = call step_done rc
   if ne r 0
     ret 1
@@ -1062,7 +1087,9 @@ fn do_install -> i64 !hw
   call is_T_S7
   rc = call fat_verify p1
   if eq rc 0
-    rc = call ver_mod M_CORE CORE_AT
+    if eq bes 0
+      rc = call ver_mod M_CORE CORE_AT
+    end
   end
   if eq rc 0
     l = add p2 16
@@ -1081,7 +1108,12 @@ fn do_install -> i64 !hw
   end
   call pix_step 8
   call is_T_S8
-  rc = call gpt_write
+  if eq bes 0
+    rc = call gpt_write
+  else
+    n = call is_get 5
+    rc = call gp_apply sectors p1 n
+  end
   r = call step_done rc
   if ne r 0
     ret 1

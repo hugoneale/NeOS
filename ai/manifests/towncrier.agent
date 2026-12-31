@@ -1,0 +1,7 @@
+; Town Crier tells the user: notifications and the daily brief. It reads and reports only.
+agent towncrier
+mandate 2
+steps 8
+memory 32
+tool notify
+tool summarise

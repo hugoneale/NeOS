@@ -2,7 +2,7 @@
 ; Display: QEMU/Bochs VBE (PCI 1234:1111) linear framebuffer. Keyboard: PS/2 controller polled on ports 0x60/0x64.
 ; Drive: ATA PIO on the primary bus. Entropy: rdtsc jitter and the CMOS clock. Power: kernel/power.p.
 ; RAM disk (ISO boot): tools/build-iso.sh appends a marker sector and the whole drive image to the kernel file, at the
-; address of the FIRST static (0x648000), so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
+; address of the FIRST static, so GRUB loads it into DISK. If the marker is there, the drive is RAM: no IDE needed.
 ; 48 MiB: the 16 MiB in front of the volume, and a volume of 32 MiB for the programs in /apps and what the user saves
 static DISK 50331648
 const RD_MARK 0x4d4152534f454e
@@ -895,7 +895,7 @@ fn dsk_find -> i64 !hw
   if eq gpt 0
     ret 0
   end
-  ; the first header, then up to 16 partitions of 128 bytes
+  ; the first header, then all 128 partitions of 128 bytes: beside another system NeOS's own can stand anywhere in the table
   r = call dsk_raw_read 1 t
   if eq r 0
     ret 0
@@ -909,7 +909,7 @@ fn dsk_find -> i64 !hw
     ret 0
   end
   at = ld64 t 9
-  for i 0 4
+  for i 0 32
     l = add at i
     r = call dsk_raw_read l t
     if eq r 0

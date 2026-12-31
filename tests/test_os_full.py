@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A full drive in the booted NeOS: settings and the account are still saved, and the person is told what is not.
 
-The demo drive's volume is 2 MiB, of which the system's programs take a part.
+The test's volume holds the system's programs and 800 KiB more (tools/mkdisk.py, room=800), so it is quickly full.
 Start 1: first-time guide, sign in. A picture is copied in the Terminal until a copy no longer fits on the drive. Then:
   the bell says so (its red dot, and a card "The drive is full" in its panel);
   dark mode is switched on from the View menu, which the settings store must still write (a second copy, then a rename);
@@ -19,7 +19,7 @@ from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 if '--built' not in sys.argv: subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL)
 DISK = 'build/full-test.img'
-subprocess.run([sys.executable, 'tools/mkdisk.py', DISK, '2'], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([sys.executable, 'tools/mkdisk.py', DISK, 'room=800'], check=True, stdout=subprocess.DEVNULL)
 USB = ['-device', 'qemu-xhci', '-device', 'usb-tablet']
 PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
 fails = []
@@ -80,9 +80,11 @@ try:
     made = fill(q, 'c')
     check(last_w(q) == 5, '%d pictures are copied and do not all fit: the desktop knows files are not on the drive, and that it is full (%d)' % (made, last_w(q)))
     time.sleep(3)
-    click(q, 1828, 35)
+    t0 = time.time(); click(q, 1777, 35)
     b = shot(q, 'full-2-bell')
-    check(rose(a) < 3000 and rose(b) > 10000, 'the bell\'s panel shows a card for it (%d pixels of the card\'s colour, %d before)' % (rose(b), rose(a)))
+    while rose(b) <= 10000 and time.time() - t0 < 30:          # one click; a busy machine draws the panel late
+        time.sleep(1); b = shot(q, 'full-2-bell')
+    check(rose(a) < 3000 and rose(b) > 10000, 'the bell\'s panel shows a card for it, %d s after the click (%d pixels of the card\'s colour, %d before)' % (time.time() - t0, rose(b), rose(a)))
     q.press('esc', settle=1)
     # dark mode, from the View menu: a setting changed while the drive is full
     check(light(a) > 0.8, 'the desktop is in light mode (%.2f)' % light(a))
@@ -100,7 +102,7 @@ try:
     for i in range(made): cmd(q, 'rm c%d' % i, 1)
     check(wait_w(q, {0}, 180), 'the copies are deleted: everything is on the drive again (%d)' % last_w(q))
     time.sleep(3)
-    click(q, 1828, 35)
+    click(q, 1777, 35)
     e = shot(q, 'full-5-clear')
     check(rose(e) < 3000, 'and the bell\'s card is gone (%d)' % rose(e))
     q.press('esc', settle=1); click(q, 960, 500)
