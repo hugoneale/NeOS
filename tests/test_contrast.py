@@ -19,7 +19,7 @@ SCREENS = {
                              'column head': (426, 267, 470, 285), 'file name': (426, 352, 512, 372), 'drive': (174, 667, 240, 687)}),
     'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'tile': (1474, 192, 1557, 210), 'tile that is on': (1474, 274, 1564, 291),
-                                     'row': (1511, 488, 1575, 505), 'caption': (1752, 388, 1886, 403)}),
+                                     'row': (1511, 532, 1575, 549), 'caption': (1752, 432, 1886, 447)}),
     'personalise': (go([], SEARCH, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
     'hive': (go([], HIVE), {'title': (1462, 101, 1506, 123), 'agent': (1527, 222, 1578, 241), 'job': (1527, 244, 1673, 264), 'word': (1794, 232, 1858, 249), 'state': (1488, 134, 1792, 152), 'record': (1462, 585, 1795, 606)}),
     'hive: agent': (go([], HIVE, (2, 42)), {'name': (1571, 147, 1648, 170), 'job': (1571, 174, 1674, 192), 'may': (1493, 250, 1570, 268), 'what': (1493, 271, 1806, 290)}),
@@ -129,5 +129,27 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
         if isinstance(theme, tuple): theme = theme[0] + (' dark' if theme[1] else ' light')
         print('%s %s, %s: lowest %.1f:1%s' % ('FAIL' if low else 'PASS', theme, screen, min(got.values()),
               ''.join(', %s %.1f' % x for x in low.items())))
+# what is not writing but has to be seen: 3:1 (docs/DESIGN.md, section 12). The marks of the open apps in the dock and the line
+# icons of the places in Files, in every theme and in Soda Fluid's dark mode too; a closed app has no mark
+PARTS = {'mark of an open app': (120, 1061, 138, 1067), 'mark of the app in front': (224, 1061, 254, 1067),
+         'home': (176, 190, 202, 213), 'documents': (176, 228, 202, 251), 'pictures': (176, 266, 202, 289), 'desktop': (176, 304, 202, 327),
+         'downloads': (176, 342, 202, 365), 'system': (176, 380, 202, 403), 'recycle bin': (176, 418, 202, 441), 'drive': (176, 504, 202, 527)}
+def parts(theme):
+    got = {}
+    for state, names in ((Sc().app('files').app('term').t(10).c, list(PARTS)[:2]), (app('files'), list(PARTS)[2:])):
+        p = sim([f'P 17 {SWATCH[theme[0]] - 10}', f'P 0 {theme[1]}'] + state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
+        frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
+        for n in names:
+            l = lum(np.asarray(frame.crop(PARTS[n]), dtype=np.float64)).ravel(); bg = np.median(l)
+            got[n] = max((max(v, bg) + 0.05) / (min(v, bg) + 0.05) for v in np.percentile(l, (3, 97)))
+        if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((175, 1061, 193, 1067)), dtype=np.float64)))
+    return theme, got, closed
+with ThreadPoolExecutor(os.cpu_count()) as pool:
+    for theme, got, closed in pool.map(parts, THEMES + [('soda fluid', 1)]):
+        low = {n: r for n, r in got.items() if r < 3}
+        bad = bool(low) or closed > 0.2
+        fails += bad
+        print('%s %s, open apps and places: lowest %.1f:1%s' % ('FAIL' if bad else 'PASS', theme[0] + (' dark' if theme[1] else ' light'), min(got.values()),
+              ''.join(', %s %.1f' % x for x in low.items()) + (', a mark under a closed app' if closed > 0.2 else '')))
 print('contrast: all passed' if not fails else f'contrast: {fails} screens failed')
 sys.exit(1 if fails else 0)

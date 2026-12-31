@@ -15,8 +15,8 @@ APP7|Calculator
 APP8|Images
 APP9|Task Manager
 APP10|Hive
-APP11|System Resources & Tasks
-APP12|Jepa and kernel
+APP11|System Monitor
+APP12|Jepa Kernel
 APP13|Devices
 APP14|Personalise
 APP15|Quick settings
@@ -62,11 +62,11 @@ SEARCH|Search apps, files and the web
 PINNED|Favourites
 RESULTS|Results
 WEBQ|Search the web for
-GS1|Start or Spotlight: press Super or Ctrl+Space
+GS1|Find apps and files: press Super or Ctrl+Space
 GS2|Drag a title bar to the screen edge to snap
 GS3|Super+Arrows snap and maximise windows
 GS4|Minimise, maximise and close are top right
-GS5|Ask VEGA anything from the taskbar
+GS5|Ask VEGA anything from the dock
 FILES1|Documents
 FILES2|Pictures
 FILES3|Downloads
@@ -173,7 +173,7 @@ KEEP|Keep
 P0|Lock
 P1|Restart
 P2|Off
-RESOURCES|System resources
+RESOURCES|System Monitor
 SCREEN|Screen work
 CPULOAD|Processor load
 RAMUSE|Memory in use, MB

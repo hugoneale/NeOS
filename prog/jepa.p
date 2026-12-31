@@ -1,4 +1,4 @@
-; prog/jepa.p: Jepa and kernel (apps/panels.p, jepa_draw) as a program of its own: what the Reflex Engine sees and proposes, and
+; prog/jepa.p: Jepa Kernel (apps/panels.p, jepa_draw) as a program of its own: what the Reflex Engine sees and proposes, and
 ; the kernel's numbers. It only shows: it may see the agents' ledger (right av) and change nothing.
 fn app_init win:i64
 endfn

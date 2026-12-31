@@ -1328,23 +1328,30 @@ fn files_tick win:i64
   end
 endfn
 
-; the icon of a place: home, documents, pictures, desktop, downloads, system, recycle bin, drive
+; the line icon of a place, in its purpose colour (a 3D picture fades at this size: DESIGN.md, 7): home, documents, pictures, desktop, downloads, system, recycle bin, drive
 fn place_icon i:i64 x:i64 y:i64
   g = 33
+  p = PU_SLATE
+  if i == 0
+    p = PU_ROSE
+  end
   if i == 1
-    g = 70
+    g = 5
+    p = PU_AMBER
   end
   if i == 2
     g = 8
+    p = PU_ROSE
   end
   if i == 3
     g = 27
   end
   if i == 4
     g = 34
+    p = PU_BLUE
   end
   if i == 5
-    g = 72
+    g = 4
   end
   if i == 6
     g = 31
@@ -1352,7 +1359,7 @@ fn place_icon i:i64 x:i64 y:i64
   if i == 7
     g = 50
   end
-  icon(g, x, y, 22, PU_SLATE)
+  ic(g, x, y + 1, 20, pu_ink(p))
 endfn
 
 ; the little arrow beside the column the list is sorted by, pointing up for the smallest first

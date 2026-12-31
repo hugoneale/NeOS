@@ -92,6 +92,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 - The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
+- An open app has a short bar under its tile in the dock, in the bar's ink; the one in front has a long bar.
 - The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
   Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
@@ -105,11 +106,11 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | Settings | pinned tile and gear in the dock | both open Settings |
 | Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
-| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Resources & Tasks |
+| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Monitor |
 | The full process list | Task Manager, also from that panel | |
 | Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
 | Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
-| Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+| Volume | the speaker in the top bar, Quick settings, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
 
 ## 3. Panels
 
@@ -145,7 +146,7 @@ A panel is a tool docked to a side of the screen. The same view can be a window;
 | JEPA and kernel | green | What is the predictor doing, what does the kernel schedule? |
 | Devices | blue | Which computers run NeOS with this one, and what do they share? |
 | Settings | slate | Change how the computer works |
-| Personalisation and design kit | rose | Change how it looks, with a live preview |
+| Personalise and design kit | rose | Change how it looks, with a live preview |
 
 ## 4. Spacing, shape and depth
 
@@ -236,17 +237,21 @@ blue #1F66C8, green #1F7A40, violet #7B3FC4, grey #5B6472.
 
 ## 7. Icons
 
-Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are sharp at any size and the graphics card can draw them.
+Two forms of one family. The graphics card can draw both.
 
 - **Filled**, in its own colours (`icf`): apps, places and files. Solid shapes in two tones of one colour, no outline, on a grid of 96.
-- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Stroke 1.8 on a grid of 24, round ends.
+- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Curves on a grid of 20 in
+  `tools/lineicons.py`, stroke 1.5, round ends, corners of 2, no straight pieces where a curve belongs. They are baked at each size in its
+  `SIZES` and drawn like letters. The top bar uses 20 px, where the strokes fill whole pixels. A new one is a line in `ICONS`; a new size goes into
+  `SIZES` and `ic_font`.
 - One metaphor, front on, no letters. Sizes: 18 in buttons, 22 to 24 in lists and bars, 32 and up in empty states.
 - **App tile** (`tile`, `app_tile`): a square with a corner of a quarter of its size, a soft gradient from light at the top to deeper
   at the bottom, a thin light rim, a small shadow, and the filled icon at 80 % of the size. The same tile in the dock, drawer, search,
   Settings and Task Manager. A window's title shows the filled icon without a tile (`icon`).
 - **3D pictures.** Where a glyph has one, its picture is a Blender render in the same purpose pastels (`tools/icons3d`,
   `assets/src/icons3d`, `tile3d` and `icon3d` in `apps/sdk.p`). From 30 px up it sits at nine tenths of a pale frost tile (#FFF8F7,
-  edge #E6D3D6, a small rose shadow); under 30 px, and in lists, it stands alone. A glyph without a picture keeps the flat icon.
+  edge #E6D3D6, a small rose shadow); in a title bar and on a file's row (24 px and up) it stands alone. A list of places or pages, as at the left
+  of Files and Settings, has line icons in the purpose ink instead: at 22 px the pastel pictures measured 1.9 to 2.7:1 on the sheet. A glyph without a picture keeps the flat icon.
 - **Icons that move.** Every 3D picture reacts to the pointer with two frames (the folder opens, the gear turns a notch, the
   others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
   frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.
@@ -265,7 +270,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | amber | Files (orange folder) |
 | yellow | Editor (lines and a pencil), Notes (a ruled sheet with an orange top) |
 | blue | Browser (globe), Devices |
-| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
+| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa Kernel (chip) |
 | teal | Calculator |
 | violet | VEGA (spark), Audio Mixer (sliders) |
 | rose | Images, Calendar, Hive, Personalise, Getting Started (rocket) |
@@ -377,7 +382,8 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 ## 11. Words
 
 - Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
-- One name per thing: Files, Recycle bin, Hive, System resources, Task Manager, VEGA.
+- One name per thing: Files, Recycle bin, Hive, System Monitor, Task Manager, Personalise, VEGA.
+  The window, the drawer, Settings and the text around them use the same name.
 - Errors say what happened and what to do next. Empty places say what goes there and offer the action.
 - Sentence case everywhere, from the start menu on. No capitals or wide letters for effect, no slogans.
 - British spelling. No full stop after a one-line label.
@@ -439,7 +445,7 @@ Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
 | Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
-| Hive (agents and VEGA in one panel, section 13a), System Resources & Tasks, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
+| Hive (agents and VEGA in one panel, section 13a), System Monitor, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |

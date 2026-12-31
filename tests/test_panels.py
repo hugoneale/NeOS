@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The system panels as programs outside the kernel, in the NeOS image (docs/PROGRAMS.md). Quick settings is opened and runs as a
 program of its own (prog/ctl.p): its switches and its slider change the settings of the whole desktop, a line of it opens Settings at
-the page it names, and when it is made to fault its place says so, the desktop goes on, and it opens again. Then Jepa and kernel
-(prog/jepa.p), Personalise (prog/pers.p), System Resources & Tasks (prog/res.p), Devices (prog/dev.p) and the Hive with its
+the page it names, and when it is made to fault its place says so, the desktop goes on, and it opens again. Then Jepa Kernel
+(prog/jepa.p), Personalise (prog/pers.p), System Monitor (prog/res.p), Devices (prog/dev.p) and the Hive with its
 conversations (prog/hive.p): each starts as a program, does what it is for, and is made to fault and opened again. Devices is paired
 with a second device, which is the other implementation of the protocol in tests/devices_peer.py, by clicks in the panel alone. In
 the Hive the one switch stops the agents, a line goes to VEGA, and an agent does its job from its page.
@@ -137,7 +137,7 @@ try:
     check(abs(h[150:310, 1460:1890] - e[150:310, 1460:1890]).mean() < 1, 'and its switches stand as before')
 
     # ---- a way out: the Network line opens Settings, a program too, at its Network page
-    click(q, 1676, 396, 8)
+    click(q, 1676, 440, 8)
     # the page shown is the one with the grey pill behind its name in the list at the left: a strip above the words of each line.
     # Settings is a program too, and its window says "Opening..." until it has drawn
     def strips(a): return [float(a[265 + 46 * i:270 + 46 * i, 300:460].mean()) for i in range(9)]
@@ -145,11 +145,11 @@ try:
     check(started(q, 'settings') == 1 and q.alive(), 'the Network line opens Settings')
     check(ok, 'at its Network page, the third of nine (%s)' % ' '.join('%.0f' % r for r in strips(s)))
 
-    # ---- Jepa and kernel: it only shows, and may see the agents' ledger without the right to act on them
+    # ---- Jepa Kernel: it only shows, and may see the agents' ledger without the right to act on them
     q.terminal()
     cmd(q, 'open jepa', 7)
     j = opened(q, 'panel-jepa')
-    check(started(q, 'jepa') == 1, 'Jepa and kernel runs as a program outside the kernel')
+    check(started(q, 'jepa') == 1, 'Jepa Kernel runs as a program outside the kernel')
     check((j[150:740, 1460:1890].max(axis=2) < 110).sum() > 4000, 'it shows what the Reflex Engine sees and the numbers of the kernel')
     check(fault(q, 'jepa', 'jepa'), 'made to fault it ends alone and opens again')
 
@@ -173,11 +173,11 @@ try:
     check(ok, 'and Undo in the panel takes it back (%.0f)' % lum(p3, BAR))
     check(fault(q, 'personalise', 'pers'), 'made to fault it ends alone and opens again')
 
-    # ---- System Resources & Tasks: the curves, the list of what runs, its search, and ending everything
+    # ---- System Monitor: the curves, the list of what runs, its search, and ending everything
     q.terminal()
-    cmd(q, 'open resources', 8)
+    cmd(q, 'open monitor', 8)
     r0 = opened(q, 'panel-res-1')
-    check(started(q, 'res') == 1, 'System Resources & Tasks runs as a program outside the kernel')
+    check(started(q, 'res') == 1, 'System Monitor runs as a program outside the kernel')
     box = r0[235:275, 1782:1890].astype(int)                      # the processor's curve, in green
     green = ((box[..., 1] > box[..., 0] + 15) & (box[..., 1] > box[..., 2] + 5)).sum()
     check(green > 200, 'the curve of the last minute is drawn for it by the desktop (%d green points)' % green)
@@ -193,7 +193,7 @@ try:
     click(q, 1740, 966, 1)                                        # and yes
     ok, r3 = seen(q, 'panel-res-4', lambda a: abs(left(a) - left(r2)).mean() > 25 and rows(a) < n0 * 2 // 3)
     check(ok and q.alive(), 'asked twice, it closes every other window and the desktop carries on')
-    check(fault(q, 'resources', 'res'), 'made to fault it ends alone and opens again')
+    check(fault(q, 'monitor', 'res'), 'made to fault it ends alone and opens again')
 
     # ---- Devices: paired with a second device by the six digits, text both ways, what that device may do here, and a fault
     q.terminal()

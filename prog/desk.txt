@@ -122,7 +122,7 @@ pref_get        ud_pref_get       -      i<8                => i
 toggle_pref     ud_pref_flip      st     i<8                -> v
 settings_open   settings_open     op     i<9                -> v
 pn_net          ud_pn_net         -                         => i
-# Jepa and kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
+# Jepa Kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
 rfx_get         rfx_get           -      i<6                => i
 # Personalise (apps/panels.p, pers_draw): one value of the look tried, a look by its number tried, and back. What is tried goes
 # back by itself unless the user keeps it (apps/look.p)
