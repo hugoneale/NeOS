@@ -58,9 +58,10 @@ def fill(q, name):
     wait_w(q, {5}, 120)
     return i + 1
 def rose(img):
-    """pixels of the bell's panel in the red of an urgent card, pale in light mode and deep in dark mode"""
+    """pixels of the bell's panel in the red of an urgent card, pale in light mode and deep in dark mode. Red and no more green
+    than blue: the amber of "the drive is nearly full", which is true of this drive for much of the test, has more green"""
     r = img[122:204, 1554:1888]
-    return int((r[:, :, 0] - r[:, :, 1] > 18).sum())
+    return int(((r[:, :, 0] - r[:, :, 1] > 18) & (np.abs(r[:, :, 1] - r[:, :, 2]) < 14)).sum())
 def light(img):
     """share of bright pixels in the Terminal's title bar: nearly all in light mode, nearly none in dark mode"""
     return float((img[88:108, 300:1700].min(axis=2) > 200).mean())

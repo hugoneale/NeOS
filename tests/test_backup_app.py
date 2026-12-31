@@ -10,7 +10,7 @@ is on the drive afterwards is read by the independent reader (tests/backup_ref.p
   pulled out     the drive pulled out in the middle of a backup costs that backup and no older one; plugged in again it is
                  backed up by itself, once this computer has made a backup onto it by hand or set it up
 Run: python3 tests/test_backup_app.py"""
-import os, subprocess, sys
+import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools')); sys.path.insert(0, os.path.join(ROOT, 'tests')); os.chdir(ROOT)
 from shotlib import Sc
@@ -48,7 +48,7 @@ def setup(s):
 # the simulator's first files, found by what they say: their numbers change when the image gets more files
 ok, first = run(Sc().t(4), range(2, 80))
 def numbered(start): return [i for i, v in first.items() if v.startswith(start)][0]
-WELCOME, TODO, LAVA, README = numbered(b'Welcome to NeOS'), numbered(b'- Set a drive password'), numbered(b'Slow red light'), numbered(b'NeOS 0.13 core apps')
+WELCOME, TODO, LAVA, README = numbered(b'Welcome to NeOS'), numbered(b'- Set a drive password'), numbered(b'Slow red light'), numbered(re.search(r'^C_README\|(NeOS [0-9.]+ core apps)', open('apps/strings.txt').read(), re.M)[1].encode())
 
 # ---------------------------------------------------------------- the question
 fresh()

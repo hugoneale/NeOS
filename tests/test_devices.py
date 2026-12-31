@@ -112,8 +112,10 @@ def two():
         cmd(b, 'devices yes'); check(until(a, 'd5', t=90) and until(b, 'd5'), 'paired after both')
         until(a, 't1', t=90); until(b, 't1', t=90); cmd(a, 'devices send 1 hello neighbour'); cmd(b, 'devices send 1 hello yourself'); time.sleep(8)
         both(lambda q: (cmd(q, 'ls Devices'), cmd(q, 'devices')))
-        px = lambda n: Image.open('build/dev-%s.png' % n).getpixel((1100, 1040))     # the search field has the colour of the look
-        near = lambda p, q: max(abs(i - j) for i, j in zip(p, q)) < 8                # it is glass: the lava behind moves it a little
+        # the top bar has the tint of the look, and nothing is written in its middle while a window is not maximised: (248, 237, 237)
+        # as NeOS comes, (237, 240, 249) in the look the agent makes. The dock no longer serves: its middle holds the apps' pictures
+        px = lambda n: Image.open('build/dev-%s.png' % n).getpixel((1000, 20))
+        near = lambda p, q: max(abs(i - j) for i, j in zip(p, q)) < 8                # it is glass: what lies behind moves it a little
         # A look that is tried goes back by itself after 20 seconds, and on a slow machine a typed line takes about as long. So nothing
         # is typed while a trial runs: "look keep" is typed ahead and only its Enter waits until the agent's look shows, and on the
         # other device the trial is watched instead of asking for it again

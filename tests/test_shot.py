@@ -7,7 +7,7 @@ import os, sys, tempfile
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools')); os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import Sc, where, mid
 from PIL import Image
 fails = []
 def check(ok, what):
@@ -20,7 +20,10 @@ def frames(s, name):
     out, i = [], 0
     while os.path.exists(os.path.join(tmp, '%s%d.png' % (name, i))): out.append(Image.open(os.path.join(tmp, '%s%d.png' % (name, i))).convert('RGB')); i += 1
     return rc, out
-BELL, LINE = (1777, 34), (1720, 145)
+# the bell in the top bar (UX_BELL 320) and its first line (UX_NOTE 310 and on), asked of the simulator: where they are is the desktop's to say
+BELL = mid(where([], 320))
+NOTE = where(Sc().app('calc').t(10).key(209, 0, 4).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
+LINE = mid(NOTE)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen
 s = Sc().app('calc').t(10).move(1500, 900).shot().key(209, 0, 4)
@@ -30,7 +33,7 @@ s.key(115, 9, 4).key(201, 0, 30).check(11, cell(1, 3), 640).check(11, cell(4, 3)
 rc, f = frames(s, 'a')
 check(rc == 0 and len(f) == 4, 'Print Screen saves a picture, the bell opens it, and a second one is kept beside it (exit %d)' % rc)
 if len(f) == 4:
-    panel = np.asarray(f[1].crop((1560, 115, 1890, 175)), dtype=np.int16)
+    panel = np.asarray(f[1].crop((NOTE[0], NOTE[1], NOTE[0] + NOTE[2], NOTE[1] + NOTE[3])), dtype=np.int16)
     check((panel.sum(axis=2) < 200).sum() > 150, 'the bell says that the screenshot was saved')
     # the Viewer shows 640 x 360 at 120 %: there the screen as it was, made smaller
     got = np.asarray(f[2].crop((295, 257, 1063, 689)), dtype=np.int16)
