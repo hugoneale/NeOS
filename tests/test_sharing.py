@@ -159,7 +159,7 @@ def two():
 # ---- the second implementation: what goes over the wire, written again in Python
 M = 2**64 - 1
 def cid(data):
-    """what is in a file as two numbers (hv_hash in shell/hive.p)"""
+    """what is in a file as two numbers (shr_hash in shell/hive.p)"""
     a, b = 0xcbf29ce484222325, 0x9e3779b97f4a7c15
     for x in data:
         a = ((a ^ x) * 0x100000001b3) & M; b = ((b ^ x) * 0xff51afd7ed558ccd) & M; b ^= b >> 31

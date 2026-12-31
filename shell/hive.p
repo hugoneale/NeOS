@@ -1,9 +1,9 @@
 ; shell/hive.p: files and settings shared between paired devices, and revoking a device (docs/DEVICES.md). Compact P-Type.
-; Runs in the desktop's tick (hv_tick, from lkf_tick in shell/persist.p). The network thread only carries batches of records
-; (HVO out, HVI in, apps/link.p), inside the connection two paired devices already have. Nothing moves until both users have turned
+; Runs in the desktop's tick (shr_tick, from lkf_tick in shell/persist.p). The network thread only carries batches of records
+; (SHRO out, SHRI in, apps/link.p), inside the connection two paired devices already have. Nothing moves until both users have turned
 ; sharing on for the other device.
 ;
-; What is shared: the folder /home/neo/Shared with everything in it, and the settings named in HV_SETS.
+; What is shared: the folder /home/neo/Shared with everything in it, and the settings named in SHR_SETS.
 ;
 ; Every shared file has an entry: its path, what is in it (a 128-bit number worked out from the contents), when it last changed and
 ; on which device (the stamp), and the up to six versions it came from. Two devices compare entries. For one path:
@@ -18,51 +18,51 @@
 ;
 ; A device does not do what another says: paths are checked to stay inside Shared, sizes and values are checked, and contents are only
 ; put in place once all of them have arrived and give the number the entry promised.
-const HV_MAX 256
-const HV_WANTS 64
-const HV_BIG 2097152
-const HV_F_USED 1
-const HV_F_GONE 2
-const HV_F_MINE 4
-const HV_F_OUT 8
+const SHR_MAX 256
+const SHR_WANTS 64
+const SHR_BIG 2097152
+const SHR_F_USED 1
+const SHR_F_GONE 2
+const SHR_F_MINE 4
+const SHR_F_OUT 8
 ; dark, accent, notifications, usage figures, less motion, VEGA, lock after, contrast, big text, night light, 24 hours, theme, by the clock
-const HV_SETS 0xbfe43
-const HV_MAGIC 0x3156484e
+const SHR_SETS 0xbfe43
+const SHR_MAGIC 0x3156484e
 ; the entries, 256 bytes each. Words: 0 flags, 1 2 stamp (time, device), 3 size, 4 5 contents, 6 to 11 came from, 12 inode here,
-; 13 its version when last looked at, 14 length of the path, 15 (in HVN) the row + 1 it is wanted from; path from byte 128
-static HVX 65536
+; 13 its version when last looked at, 14 length of the path, 15 (in SHRN) the row + 1 it is wanted from; path from byte 128
+static SHRX 65536
 ; kept with them in /hive. Words: 0 magic, 1 the latest stamp seen, 2 this device, 3 other versions kept; 8 + 3k setting k: value,
 ; stamp; 128 + 5e a revoked device: its key (4 words) and a count, odd when it is revoked, even when it was paired again since
-static HVS 4096
-static HVN 16384
+static SHRS 4096
+static SHRN 16384
 ; per paired row, 32 words: 0 whose row it is (the first 8 bytes of its key), 1 its sum is known, 2 3 its sum, 4 5 the sum last
 ; sent to it, 6 when, 7 where in the list + 1, 8 9 10 11 both sums when the list was last begun, 12 when, 13 it wants contents,
 ; 14 15 which, 16 from where, 17 state as last printed + 1
-static HVP 2048
+static SHRP 2048
 ; the file being fetched. Words: 0 on, 1 row, 2 bytes here, 3 inode they go to, 4 when something last came, 5 ask now, 6 since
 ; when; its entry from byte 256
-static HVF 512
-static HVT 4096
-static HVA 1024
-static HVE 256
-static HVNM 64
-static HVM 2048
+static SHRF 512
+static SHRT 4096
+static SHRA 1024
+static SHRE 256
+static SHRNM 64
+static SHRM 2048
 ; 0 last look at the folder, 1 to be saved, 2 last save, 3 folder, 4 5 sum, 6 sum is right, 7 whose turn, 8 9 sum as printed,
-; 10 11 result of hv_hash, 12 length of the folder's path, 13 loaded, 16 result of hv_dir, 18 count of the newest copy on the drive, 19 which
-static HVC 256
-static HVWK 70000
+; 10 11 result of shr_hash, 12 length of the folder's path, 13 loaded, 16 result of shr_dir, 18 count of the newest copy on the drive, 19 which
+static SHRC 256
+static SHRWK 70000
 
-fn hv_dirty
-  c = static HVC
-  q = static HVQ
+fn shr_dirty
+  c = static SHRC
+  q = static SHRQ
   c.u64[1] = 1
   c.u64[6] = 0
   q.u64[5] = q.u64[5] + 1
   dv_bump()
 endfn
 
-fn hv_now -> i64 !hw
-  s = static HVS
+fn shr_now -> i64 !hw
+  s = static SHRS
   t = rtc_now()
   if t <= s.u64[1]
     t = s.u64[1] + 1
@@ -71,8 +71,8 @@ fn hv_now -> i64 !hw
   ret t
 endfn
 
-fn hv_seen t
-  s = static HVS
+fn shr_seen t
+  s = static SHRS
   if t > s.u64[1]
     if t < 0x7fffffffffff
       s.u64[1] = t
@@ -81,7 +81,7 @@ fn hv_seen t
 endfn
 
 ; 1 when stamp a is later than stamp b
-fn hv_newer at ad bt bd -> i64
+fn shr_newer at ad bt bd -> i64
   if at > bt
     ret 1
   end
@@ -93,10 +93,10 @@ fn hv_newer at ad bt bd -> i64
   ret 0
 endfn
 
-; the contents of file ino as two numbers, into HVC 10 and 11
-fn hv_hash ino
-  t = static HVT
-  c = static HVC
+; the contents of file ino as two numbers, into SHRC 10 and 11
+fn shr_hash ino
+  t = static SHRT
+  c = static SHRC
   a = 0xcbf29ce484222325
   b = 0x9e3779b97f4a7c15
   sz = afs_size(ino)
@@ -124,7 +124,7 @@ fn hv_hash ino
   c.u64[11] = b
 endfn
 
-fn hv_has e:buf id -> i64
+fn shr_has e:buf id -> i64
   if id == 0
     ret 0
   end
@@ -138,10 +138,10 @@ endfn
 
 ; entry l is here, entry r came. 0 keep what is here, 1 take what came, 2 take it and keep what is here beside it, 3 keep what
 ; is here though it is the other device's turn to keep its own beside it, 4 the same contents: take the stamp that came
-fn hv_judge l:buf r:buf -> i64
+fn shr_judge l:buf r:buf -> i64
   lid = l.u64[4]
   rid = r.u64[4]
-  later = hv_newer(r.u64[1], r.u64[2], l.u64[1], l.u64[2])
+  later = shr_newer(r.u64[1], r.u64[2], l.u64[1], l.u64[2])
   if lid == rid
     if l.u64[5] == r.u64[5]
       if later != 0
@@ -150,14 +150,14 @@ fn hv_judge l:buf r:buf -> i64
       ret 0
     end
   end
-  if hv_has(r, lid) != 0
+  if shr_has(r, lid) != 0
     ret 1
   end
-  if hv_has(l, rid) != 0
+  if shr_has(l, rid) != 0
     ret 0
   end
-  lg = l.u64[0] & HV_F_GONE
-  rg = r.u64[0] & HV_F_GONE
+  lg = l.u64[0] & SHR_F_GONE
+  rg = r.u64[0] & SHR_F_GONE
   if lg != rg
     if rg != 0
       ret 3
@@ -171,9 +171,9 @@ fn hv_judge l:buf r:buf -> i64
 endfn
 
 ; the entry with path p, or -1
-fn hv_find p:buf n -> i64
-  x = static HVX
-  for i 0 HV_MAX
+fn shr_find p:buf n -> i64
+  x = static SHRX
+  for i 0 SHR_MAX
     b = i * 32
     if x.u64[b] != 0
       if x.u64[b + 14] == n
@@ -194,20 +194,20 @@ fn hv_find p:buf n -> i64
   ret -1
 endfn
 
-fn hv_free -> i64
-  x = static HVX
-  for i 0 HV_MAX
+fn shr_free -> i64
+  x = static SHRX
+  for i 0 SHR_MAX
     if x.u64[i * 32] == 0
       ret i
     end
   end
-  q = static HVQ
-  q.u64[4] = q.u64[4] | HV_P_MANY
+  q = static SHRQ
+  q.u64[4] = q.u64[4] | SHR_P_MANY
   ret -1
 endfn
 
 ; a path from another device: inside the folder, in names this system can hold
-fn hv_okpath p:buf n -> i64
+fn shr_okpath p:buf n -> i64
   if n == 0
     ret 0
   end
@@ -260,10 +260,10 @@ fn hv_okpath p:buf n -> i64
 endfn
 
 ; the folder Shared, made when make is set; 0 when it is not there
-fn hv_root make -> i64
+fn shr_root make -> i64
   b = static ATB
-  c = static HVC
-  n = atext(AT_HV_DIR)
+  c = static SHRC
+  n = atext(AT_SHR_DIR)
   s = slice b 0 n
   h = afs_resolve(1, s)
   if h == 0
@@ -287,9 +287,9 @@ fn hv_root make -> i64
   ret h
 endfn
 
-; the folder that path p ends in, made on the way when make is set, or 0. HVC 16 gets where the last name starts
-fn hv_dir p:buf n make -> i64
-  c = static HVC
+; the folder that path p ends in, made on the way when make is set, or 0. SHRC 16 gets where the last name starts
+fn shr_dir p:buf n make -> i64
+  c = static SHRC
   d = c.u64[3]
   if d == 0
     ret 0
@@ -321,9 +321,9 @@ fn hv_dir p:buf n make -> i64
 endfn
 
 ; the file at path p, or 0
-fn hv_node p:buf n -> i64
-  c = static HVC
-  d = hv_dir(p, n, 0)
+fn shr_node p:buf n -> i64
+  c = static SHRC
+  d = shr_dir(p, n, 0)
   if d == 0
     ret 0
   end
@@ -339,10 +339,10 @@ fn hv_node p:buf n -> i64
   ret f
 endfn
 
-; the path of file ino below the folder into HVA; its length, or 0 when it is too long to share
-fn hv_rel ino -> i64
-  a = static HVA
-  c = static HVC
+; the path of file ino below the folder into SHRA; its length, or 0 when it is too long to share
+fn shr_rel ino -> i64
+  a = static SHRA
+  c = static SHRC
   ; 31 letters a name: nothing deeper than 20 folders is looked at
   d = 0
   k = ino
@@ -370,12 +370,12 @@ endfn
 
 ; ---------------------------------------------------------------- what changed here
 ; the entry's contents are replaced by what the file holds now: a new stamp, and where it came from
-fn hv_changed i id0 id1 sz gone !hw
-  x = static HVX
-  s = static HVS
+fn shr_changed i id0 id1 sz gone !hw
+  x = static SHRX
+  s = static SHRS
   b = i * 32
   f = x.u64[b]
-  if f & HV_F_OUT != 0
+  if f & SHR_F_OUT != 0
     k = 11
     while k > 6
       x.u64[b + k] = x.u64[b + k - 1]
@@ -383,40 +383,40 @@ fn hv_changed i id0 id1 sz gone !hw
     end
     x.u64[b + 6] = x.u64[b + 4]
   end
-  t = hv_now()
+  t = shr_now()
   x.u64[b + 1] = t
   x.u64[b + 2] = s.u64[2]
   x.u64[b + 3] = sz
   x.u64[b + 4] = id0
   x.u64[b + 5] = id1
-  f = HV_F_USED | HV_F_MINE
+  f = SHR_F_USED | SHR_F_MINE
   if gone != 0
-    f = HV_F_USED | HV_F_GONE
+    f = SHR_F_USED | SHR_F_GONE
     x.u64[b + 4] = ((t * 0x100000001b3) ^ s.u64[2]) | 1
     x.u64[b + 5] = 0
     x.u64[b + 3] = 0
     x.u64[b + 12] = 0
   end
   x.u64[b] = f
-  hv_dirty()
+  shr_dirty()
 endfn
 
 ; look at the folder: files that are new, changed or gone get their entries. One changed file a call: working out what is in a
 ; file takes time, and the desktop draws in between. 1 when everything has been looked at
-fn hv_scan -> i64 !hw
-  x = static HVX
-  m = static HVM
-  a = static HVA
-  c = static HVC
-  q = static HVQ
+fn shr_scan -> i64 !hw
+  x = static SHRX
+  m = static SHRM
+  a = static SHRA
+  c = static SHRC
+  q = static SHRQ
   root = c.u64[3]
   for i 0 256
     m.u64[i] = 0
   end
   live = 0
-  for i 0 HV_MAX
+  for i 0 SHR_MAX
     b = i * 32
-    if x.u64[b] & 3 == HV_F_USED
+    if x.u64[b] & 3 == SHR_F_USED
       live += 1
       ino = x.u64[b + 12]
       if ino != 0
@@ -440,9 +440,9 @@ fn hv_scan -> i64 !hw
     if vfs_kind(ino) == VKIND_FILE
       if m[ino] == 0
         if vfs_is_under(ino, root) != 0
-          n = hv_rel(ino)
+          n = shr_rel(ino)
           big = 0
-          if afs_size(ino) > HV_BIG
+          if afs_size(ino) > SHR_BIG
             big = 1
           end
           if n == 0
@@ -453,9 +453,9 @@ fn hv_scan -> i64 !hw
             ; one that was shared while it was smaller keeps its entry: it is not taken for deleted
             if n != 0
               p = slice a 0 n
-              i = hv_find(p, n)
+              i = shr_find(p, n)
               if i >= 0
-                if x.u64[i * 32] & 3 == HV_F_USED
+                if x.u64[i * 32] & 3 == SHR_F_USED
                   x.u64[i * 32 + 12] = ino
                   x.u64[i * 32 + 13] = 0 - 1
                 end
@@ -463,9 +463,9 @@ fn hv_scan -> i64 !hw
             end
           else
             p = slice a 0 n
-            i = hv_find(p, n)
+            i = shr_find(p, n)
             if i < 0
-              i = hv_free()
+              i = shr_free()
               if i < 0
                 ret 1
               end
@@ -479,9 +479,9 @@ fn hv_scan -> i64 !hw
               end
             end
             b = i * 32
-            hv_hash(ino)
+            shr_hash(ino)
             same = 0
-            if x.u64[b] & 3 == HV_F_USED
+            if x.u64[b] & 3 == SHR_F_USED
               if x.u64[b + 4] == c.u64[10]
                 if x.u64[b + 5] == c.u64[11]
                   same = 1
@@ -489,7 +489,7 @@ fn hv_scan -> i64 !hw
               end
             end
             if same == 0
-              hv_changed(i, c.u64[10], c.u64[11], afs_size(ino), 0)
+              shr_changed(i, c.u64[10], c.u64[11], afs_size(ino), 0)
             end
             x.u64[b + 12] = ino
             x.u64[b + 13] = vget(ino, V_VER)
@@ -499,37 +499,37 @@ fn hv_scan -> i64 !hw
       end
     end
   end
-  for i 0 HV_MAX
+  for i 0 SHR_MAX
     b = i * 32
-    if x.u64[b] & 3 == HV_F_USED
+    if x.u64[b] & 3 == SHR_F_USED
       if x.u64[b + 12] == 0
-        hv_changed(i, 0, 0, 0, 1)
+        shr_changed(i, 0, 0, 0, 1)
       end
     end
   end
   if skipped != 0
-    q.u64[4] = q.u64[4] | HV_P_BIG
+    q.u64[4] = q.u64[4] | SHR_P_BIG
   else
-    q.u64[4] = q.u64[4] & (0 - 1 - HV_P_BIG)
+    q.u64[4] = q.u64[4] & (0 - 1 - SHR_P_BIG)
   end
   ret 1
 endfn
 
 ; settings changed here get a stamp
-fn hv_sets !hw
-  s = static HVS
+fn shr_sets !hw
+  s = static SHRS
   ; a look on trial is not a choice yet: it is shared when it is kept, and not at all when it goes back
   if lk_trial() != 0
     ret
   end
   for k 0 32
-    if (HV_SETS >> k) & 1 != 0
+    if (SHR_SETS >> k) & 1 != 0
       v = ss_get(k)
       if s.u64[8 + 3 * k] != v
         s.u64[8 + 3 * k] = v
-        s.u64[9 + 3 * k] = hv_now()
+        s.u64[9 + 3 * k] = shr_now()
         s.u64[10 + 3 * k] = s.u64[2]
-        hv_dirty()
+        shr_dirty()
       end
     end
   end
@@ -537,16 +537,16 @@ endfn
 
 ; ---------------------------------------------------------------- the sum of it all
 ; two devices with the same sum have the same shared files, settings and revoked devices
-fn hv_sum
-  x = static HVX
-  s = static HVS
-  c = static HVC
+fn shr_sum
+  x = static SHRX
+  s = static SHRS
+  c = static SHRC
   if c.u64[6] != 0
     ret
   end
   a = 0
   d = 0
-  for i 0 HV_MAX
+  for i 0 SHR_MAX
     b = i * 32
     if x.u64[b] != 0
       h = 0xcbf29ce484222325
@@ -555,7 +555,7 @@ fn hv_sum
       for k 0 n
         h = (h ^ x[o + k]) * 0x100000001b3
       end
-      h = (h ^ (x.u64[b] & HV_F_GONE)) * 0x100000001b3
+      h = (h ^ (x.u64[b] & SHR_F_GONE)) * 0x100000001b3
       for k 1 6
         h = (h ^ x.u64[b + k]) * 0x100000001b3
         h = h ^ (h >> 29)
@@ -592,10 +592,10 @@ fn hv_sum
 endfn
 
 ; debug console, for the tests: "{h", the sum in sixteen letters, ":", files and deleted entries, "}" each time it changes
-fn hv_say !hw
-  x = static HVX
-  c = static HVC
-  hv_sum()
+fn shr_say !hw
+  x = static SHRX
+  c = static SHRC
+  shr_sum()
   if c.u64[8] == c.u64[4]
     if c.u64[9] == c.u64[5]
       ret
@@ -616,10 +616,10 @@ fn hv_say !hw
   outb 0xe9 58
   live = 0
   gone = 0
-  for i 0 HV_MAX
+  for i 0 SHR_MAX
     f = x.u64[i * 32]
     if f != 0
-      if f & HV_F_GONE != 0
+      if f & SHR_F_GONE != 0
         gone += 1
       else
         live += 1
@@ -638,20 +638,20 @@ endfn
 ; Two copies, written in turn, each over itself. The one being written may be cut short by a power cut or a full drive; the other
 ; is then still whole, and the sum in each says which is. Writing over a file takes no new blocks, so a drive that has filled up
 ; since still takes every change, and when the list grows it may use the room NeFS keeps back for what is in /etc (kernel/vfs.p).
-; Words: 0 magic, 1 a count that goes up with every save, 2 bytes in all, 3 sum of what follows; then the first 208 words of HVS,
+; Words: 0 magic, 1 a count that goes up with every save, 2 bytes in all, 3 sum of what follows; then the first 208 words of SHRS,
 ; the number of entries, and for each its words 0 to 14 and its path, filled up to whole words
-const HV_MAGIC2 0x3256484e
+const SHR_MAGIC2 0x3256484e
 
-; the path of copy k into HVA; its length
-fn hv_path k -> i64
-  p = static HVA
+; the path of copy k into SHRA; its length
+fn shr_path k -> i64
+  p = static SHRA
   p.u64[0] = 0x7669682f6374652f
   p.u64[1] = 0x612e65 + (k << 16)
   ret 11
 endfn
 
-fn hv_fsum n -> i64
-  w = static HVWK
+fn shr_fsum n -> i64
+  w = static SHRWK
   h = 0xcbf29ce484222325
   i = 4
   while i < n / 8
@@ -662,11 +662,11 @@ fn hv_fsum n -> i64
   ret h
 endfn
 
-; copy k into HVWK: its count when it is whole, else 0
-fn hv_read k !hw -> i64
-  w = static HVWK
-  p = static HVA
-  n = hv_path(k)
+; copy k into SHRWK: its count when it is whole, else 0
+fn shr_read k !hw -> i64
+  w = static SHRWK
+  p = static SHRA
+  n = shr_path(k)
   w.u64[0] = 0
   fd = vfs_open(p, n, 1)
   if fd < 0
@@ -677,7 +677,7 @@ fn hv_read k !hw -> i64
   if g < 1704
     ret 0
   end
-  if w.u64[0] != HV_MAGIC2
+  if w.u64[0] != SHR_MAGIC2
     ret 0
   end
   n = w.u64[2]
@@ -690,7 +690,7 @@ fn hv_read k !hw -> i64
   if n & 7 != 0
     ret 0
   end
-  if hv_fsum(n) != w.u64[3]
+  if shr_fsum(n) != w.u64[3]
     ret 0
   end
   if w.u64[1] == 0
@@ -699,25 +699,25 @@ fn hv_read k !hw -> i64
   ret w.u64[1]
 endfn
 
-fn hv_load !hw
-  w = static HVWK
-  x = static HVX
-  s = static HVS
-  p = static HVA
-  c = static HVC
+fn shr_load !hw
+  w = static SHRWK
+  x = static SHRX
+  s = static SHRS
+  p = static SHRA
+  c = static SHRC
   ; the form of the first version, which nobody outside the tests had: its room is given back
   p.u64[0] = 0x657669682f
   cc = vfs_unlink(p, 5)
   p.u64[0] = 0x6d742e657669682f
   p.u64[1] = 0x70
   cc = vfs_unlink(p, 9)
-  a = hv_read(0)
-  b = hv_read(1)
+  a = shr_read(0)
+  b = shr_read(1)
   best = 0
   if b > a
     best = 1
   end
-  c.u64[18] = hv_read(best)
+  c.u64[18] = shr_read(best)
   c.u64[19] = best
   if c.u64[18] != 0
     for i 0 208
@@ -740,7 +740,7 @@ fn hv_load !hw
       if pos + 15 + m > lim
         break
       end
-      if j < HV_MAX
+      if j < SHR_MAX
         for k 0 32
           x.u64[j * 32 + k] = 0
         end
@@ -756,11 +756,11 @@ fn hv_load !hw
       pos += 15 + m
     end
   end
-  if s.u64[0] != HV_MAGIC
+  if s.u64[0] != SHR_MAGIC
     for i 0 512
       s.u64[i] = 0
     end
-    s.u64[0] = HV_MAGIC
+    s.u64[0] = SHR_MAGIC
     for k 0 32
       s.u64[8 + 3 * k] = ss_get(k)
     end
@@ -768,18 +768,18 @@ fn hv_load !hw
 endfn
 
 ; 1 when it is on the drive: written over the older of the two copies
-fn hv_save -> i64 !hw
-  w = static HVWK
-  x = static HVX
-  s = static HVS
-  p = static HVA
-  c = static HVC
+fn shr_save -> i64 !hw
+  w = static SHRWK
+  x = static SHRX
+  s = static SHRS
+  p = static SHRA
+  c = static SHRC
   for i 0 208
     w.u64[4 + i] = s.u64[i]
   end
   cnt = 0
   pos = 213
-  for i 0 HV_MAX
+  for i 0 SHR_MAX
     if x.u64[i * 32] != 0
       n = x.u64[i * 32 + 14]
       m = (n + 7) / 8
@@ -800,12 +800,12 @@ fn hv_save -> i64 !hw
   end
   w.u64[212] = cnt
   tot = pos * 8
-  w.u64[0] = HV_MAGIC2
+  w.u64[0] = SHR_MAGIC2
   w.u64[1] = c.u64[18] + 1
   w.u64[2] = tot
-  w.u64[3] = hv_fsum(tot)
+  w.u64[3] = shr_fsum(tot)
   k = 1 - c.u64[19]
-  n = hv_path(k)
+  n = shr_path(k)
   fd = vfs_open(p, n, 6)
   if fd < 0
     ret 0
@@ -823,9 +823,9 @@ endfn
 
 ; ---------------------------------------------------------------- taking over what another device has
 ; file node goes to the Recycle bin, where it can be put back
-fn hv_bin node !hw
+fn shr_bin node !hw
   b = static ATB
-  nm = static HVNM
+  nm = static SHRNM
   ; the bin is a second place on the drive until the first is cleared. With no room for that the file would stay where it was
   ; and be taken for new at the next start: then it is removed for good, which needs no room
   if vfs_free_blocks() * 4096 < afs_size(node) + 16384
@@ -861,12 +861,12 @@ fn hv_bin node !hw
 endfn
 
 ; the file of entry i stays, under another name: "name (other xxxx).ext", the letters from what is in it. It gets an entry of its own
-fn hv_beside i !hw
-  x = static HVX
-  nm = static HVNM
-  a = static HVA
-  s = static HVS
-  q = static HVQ
+fn shr_beside i !hw
+  x = static SHRX
+  nm = static SHRNM
+  a = static SHRA
+  s = static SHRS
+  q = static SHRQ
   b = i * 32
   node = x.u64[b + 12]
   if node == 0
@@ -923,11 +923,11 @@ fn hv_beside i !hw
     ret
   end
   x.u64[b + 12] = 0
-  n = hv_rel(node)
+  n = shr_rel(node)
   if n == 0
     ret
   end
-  j = hv_free()
+  j = shr_free()
   if j < 0
     ret
   end
@@ -939,8 +939,8 @@ fn hv_beside i !hw
   for k 0 n
     x[j * 256 + 128 + k] = a[k]
   end
-  x.u64[e] = HV_F_USED | HV_F_MINE
-  x.u64[e + 1] = hv_now()
+  x.u64[e] = SHR_F_USED | SHR_F_MINE
+  x.u64[e + 1] = shr_now()
   x.u64[e + 2] = s.u64[2]
   x.u64[e + 3] = x.u64[b + 3]
   x.u64[e + 4] = x.u64[b + 4]
@@ -953,19 +953,19 @@ endfn
 
 ; entry r, which came from another device, takes the place of what is here. Its contents are in file tmp (0: it has none, or
 ; they are here already). 1 when that is done
-fn hv_adopt r:buf tmp !hw -> i64
-  x = static HVX
-  t = static HVT
-  q = static HVQ
-  c = static HVC
+fn shr_adopt r:buf tmp !hw -> i64
+  x = static SHRX
+  t = static SHRT
+  q = static SHRQ
+  c = static SHRC
   n = r.u64[14]
   p = slice r 128 n
-  i = hv_find(p, n)
+  i = shr_find(p, n)
   j = 1
   if i >= 0
     off = i * 256
     l = slice x off 256
-    j = hv_judge(l, r)
+    j = shr_judge(l, r)
     if j == 0
       ret 1
     end
@@ -973,7 +973,7 @@ fn hv_adopt r:buf tmp !hw -> i64
       ret 1
     end
     ; a file here that has changed since it was last looked at is looked at first
-    node = hv_node(p, n)
+    node = shr_node(p, n)
     if node != 0
       if x.u64[i * 32 + 12] != node
         ret 0
@@ -983,18 +983,18 @@ fn hv_adopt r:buf tmp !hw -> i64
       end
     end
     if j == 2
-      if l.u64[0] & 6 == HV_F_MINE
-        hv_beside(i)
-        if hv_node(p, n) != 0
+      if l.u64[0] & 6 == SHR_F_MINE
+        shr_beside(i)
+        if shr_node(p, n) != 0
           ret 0
         end
       end
     end
   else
-    if hv_node(p, n) != 0
+    if shr_node(p, n) != 0
       ret 0
     end
-    i = hv_free()
+    i = shr_free()
     if i < 0
       ret 0
     end
@@ -1003,18 +1003,18 @@ fn hv_adopt r:buf tmp !hw -> i64
     end
   end
   b = i * 32
-  node = hv_node(p, n)
-  gone = r.u64[0] & HV_F_GONE
+  node = shr_node(p, n)
+  gone = r.u64[0] & SHR_F_GONE
   if gone != 0
     if node != 0
-      hv_bin(node)
+      shr_bin(node)
     end
     node = 0
   else
     if j != 4
       sz = r.u64[3]
       if node == 0
-        d = hv_dir(p, n, 1)
+        d = shr_dir(p, n, 1)
         if d != 0
           a = c.u64[16]
           m = n - a
@@ -1023,11 +1023,11 @@ fn hv_adopt r:buf tmp !hw -> i64
         end
       end
       if node == 0
-        q.u64[4] = q.u64[4] | HV_P_ROOM
+        q.u64[4] = q.u64[4] | SHR_P_ROOM
         ret 0
       end
       if vgrow(node, sz) == 0
-        q.u64[4] = q.u64[4] | HV_P_ROOM
+        q.u64[4] = q.u64[4] | SHR_P_ROOM
         if x.u64[b] == 0
           y = vfs_remove(node)
         end
@@ -1053,9 +1053,9 @@ fn hv_adopt r:buf tmp !hw -> i64
   for k 0 12
     x.u64[b + k] = r.u64[k]
   end
-  f = HV_F_USED | HV_F_OUT
+  f = SHR_F_USED | SHR_F_OUT
   if gone != 0
-    f = f | HV_F_GONE
+    f = f | SHR_F_GONE
   end
   x.u64[b] = f
   x.u64[b + 12] = node
@@ -1067,40 +1067,40 @@ fn hv_adopt r:buf tmp !hw -> i64
   for k 0 n
     x[i * 256 + 128 + k] = p[k]
   end
-  hv_seen(r.u64[1])
-  q.u64[4] = q.u64[4] & (0 - 1 - HV_P_ROOM)
-  hv_dirty()
+  shr_seen(r.u64[1])
+  q.u64[4] = q.u64[4] & (0 - 1 - SHR_P_ROOM)
+  shr_dirty()
   ret 1
 endfn
 
 ; an entry came from row: nothing, taken at once, or its contents are asked for
-fn hv_take row r:buf !hw
-  x = static HVX
-  w = static HVN
-  q = static HVQ
+fn shr_take row r:buf !hw
+  x = static SHRX
+  w = static SHRN
+  q = static SHRQ
   n = r.u64[14]
   if n > 127
     ret
   end
   p = slice r 128 n
-  if hv_okpath(p, n) == 0
+  if shr_okpath(p, n) == 0
     ret
   end
-  gone = r.u64[0] & HV_F_GONE
+  gone = r.u64[0] & SHR_F_GONE
   sz = r.u64[3]
-  if sz u> HV_BIG
-    q.u64[4] = q.u64[4] | HV_P_BIG
+  if sz u> SHR_BIG
+    q.u64[4] = q.u64[4] | SHR_P_BIG
     ret
   end
   if r.u64[4] == 0
     ret
   end
-  i = hv_find(p, n)
+  i = shr_find(p, n)
   need = 1
   if i >= 0
     off = i * 256
     l = slice x off 256
-    j = hv_judge(l, r)
+    j = shr_judge(l, r)
     if j == 0
       ret
     end
@@ -1118,12 +1118,12 @@ fn hv_take row r:buf !hw
     need = 0
   end
   if need == 0
-    y = hv_adopt(r, 0)
+    y = shr_adopt(r, 0)
     ret
   end
   ; its contents have to come first: remember it
   spot = -1
-  for k 0 HV_WANTS
+  for k 0 SHR_WANTS
     b = k * 32
     if w.u64[b] == 0
       if spot < 0
@@ -1152,16 +1152,16 @@ fn hv_take row r:buf !hw
   for k 0 32
     w.u64[b + k] = r.u64[k]
   end
-  w.u64[b] = r.u64[0] | HV_F_USED
+  w.u64[b] = r.u64[0] | SHR_F_USED
   w.u64[b + 15] = row + 1
 endfn
 
 ; settings from another device: the later stamp wins, and only values this system knows are taken
-fn hv_sets_in r:buf !hw
-  s = static HVS
+fn shr_sets_in r:buf !hw
+  s = static SHRS
   looks = 0
   for k 0 32
-    if (HV_SETS >> k) & 1 != 0
+    if (SHR_SETS >> k) & 1 != 0
       v = r.u64[4 + 3 * k]
       t = r.u64[5 + 3 * k]
       d = r.u64[6 + 3 * k]
@@ -1177,8 +1177,8 @@ fn hv_sets_in r:buf !hw
       end
       if t > 0
         if v u< lim
-          if hv_newer(t, d, s.u64[9 + 3 * k], s.u64[10 + 3 * k]) != 0
-            hv_seen(t)
+          if shr_newer(t, d, s.u64[9 + 3 * k], s.u64[10 + 3 * k]) != 0
+            shr_seen(t)
             s.u64[8 + 3 * k] = v
             s.u64[9 + 3 * k] = t
             s.u64[10 + 3 * k] = d
@@ -1191,7 +1191,7 @@ fn hv_sets_in r:buf !hw
                 looks = 1
               end
             end
-            hv_dirty()
+            shr_dirty()
           end
         end
       end
@@ -1210,8 +1210,8 @@ endfn
 
 ; ---------------------------------------------------------------- revoked devices
 ; where the key at byte o of k stands in the list, or -1
-fn hv_rev_at k:buf o -> i64
-  s = static HVS
+fn shr_rev_at k:buf o -> i64
+  s = static SHRS
   for e 0 16
     b = 128 + 5 * e
     if s.u64[b + 4] != 0
@@ -1230,12 +1230,12 @@ fn hv_rev_at k:buf o -> i64
 endfn
 
 ; the key at byte o of k has count n: taken over when that is more than is known here
-fn hv_rev_put k:buf o n
-  s = static HVS
+fn shr_rev_put k:buf o n
+  s = static SHRS
   if n == 0
     ret
   end
-  e = hv_rev_at(k, o)
+  e = shr_rev_at(k, o)
   if e < 0
     for j 0 16
       if e < 0
@@ -1257,40 +1257,40 @@ fn hv_rev_put k:buf o n
   b = 128 + 5 * e
   if n > s.u64[b + 4]
     s.u64[b + 4] = n
-    hv_dirty()
+    shr_dirty()
   end
 endfn
 
 ; the user revokes row r here
-fn hv_revoke r
+fn shr_revoke r
   p = static LKPE
-  s = static HVS
+  s = static SHRS
   o = r * 256 + 128
-  e = hv_rev_at(p, o)
+  e = shr_rev_at(p, o)
   n = 1
   if e >= 0
     n = s.u64[132 + 5 * e] | 1
   end
-  hv_rev_put(p, o, n)
+  shr_rev_put(p, o, n)
 endfn
 
 ; a paired device that is revoked is forgotten, one a call. A device the user has just paired again by comparing the digits is his
 ; choice: its count becomes even, which the other devices take over
-fn hv_enforce !hw
+fn shr_enforce !hw
   p = static LKPE
-  s = static HVS
+  s = static SHRS
   d = static DVS
   just = d.u64[11]
   d.u64[11] = 0
   for r 0 8
     if p.u64[r * 32] != 0
-      e = hv_rev_at(p, r * 256 + 128)
+      e = shr_rev_at(p, r * 256 + 128)
       if e >= 0
         n = s.u64[132 + 5 * e]
         if n & 1 != 0
           if just == r + 1
             s.u64[132 + 5 * e] = n + 1
-            hv_dirty()
+            shr_dirty()
           else
             if d.u64[0] == 0
               x = dv_forget(r)
@@ -1310,9 +1310,9 @@ fn hv_enforce !hw
 endfn
 
 ; ---------------------------------------------------------------- records
-; room for a record of n bytes in HVO: where it starts, or -1
-fn hv_rec n -> i64
-  o = static HVO
+; room for a record of n bytes in SHRO: where it starts, or -1
+fn shr_rec n -> i64
+  o = static SHRO
   tot = o.u64[2]
   m = (n + 7) & (0 - 8)
   if tot + m + 72 > 65600
@@ -1324,12 +1324,12 @@ fn hv_rec n -> i64
 endfn
 
 ; what is in the batch that came from row
-fn hv_in row !hw
-  h = static HVI
-  e = static HVE
-  f = static HVF
-  pp = static HVP
-  c = static HVC
+fn shr_in row !hw
+  h = static SHRI
+  e = static SHRE
+  f = static SHRF
+  pp = static SHRP
+  c = static SHRC
   tot = h.u64[2]
   if tot > 65536
     ret
@@ -1352,7 +1352,7 @@ fn hv_in row !hw
       if n >= 800
         o = w * 8
         r = slice h o 800
-        hv_sets_in(r)
+        shr_sets_in(r)
         pp.u64[pb + 1] = 1
         pp.u64[pb + 2] = h.u64[w + 1]
         pp.u64[pb + 3] = h.u64[w + 2]
@@ -1361,7 +1361,7 @@ fn hv_in row !hw
     if k == 2
       if n >= 648
         for j 0 16
-          hv_rev_put(h, w * 8 + 8 + j * 40, h.u64[w + 5 + j * 5])
+          shr_rev_put(h, w * 8 + 8 + j * 40, h.u64[w + 5 + j * 5])
         end
       end
     end
@@ -1380,7 +1380,7 @@ fn hv_in row !hw
             for j 0 pl
               e[128 + j] = h[w * 8 + 112 + j]
             end
-            hv_take(row, e)
+            shr_take(row, e)
           end
         end
       end
@@ -1397,7 +1397,7 @@ fn hv_in row !hw
       if n >= 48
         g = h.u64[w + 5]
         if n >= 48 + g
-          if hv_data(row, w, g) != 0
+          if shr_data(row, w, g) != 0
             moved = 1
           end
         end
@@ -1412,11 +1412,11 @@ fn hv_in row !hw
   end
 endfn
 
-; contents came: record at word w of HVI, g bytes of them. 1 when they were the ones waited for
-fn hv_data row w g !hw -> i64
-  h = static HVI
-  f = static HVF
-  c = static HVC
+; contents came: record at word w of SHRI, g bytes of them. 1 when they were the ones waited for
+fn shr_data row w g !hw -> i64
+  h = static SHRI
+  f = static SHRF
+  c = static SHRC
   if f.u64[0] == 0
     ret 0
   end
@@ -1442,29 +1442,29 @@ fn hv_data row w g !hw -> i64
     o = w * 8 + 48
     s = slice h o g
     if afs_write(tmp, off, s, g) != g
-      hv_drop()
+      shr_drop()
       ret 0
     end
   end
   f.u64[2] = off + g
   f.u64[4] = ms_now()
   if off + g == sz
-    hv_hash(tmp)
+    shr_hash(tmp)
     if c.u64[10] == f.u64[36]
       if c.u64[11] == f.u64[37]
         r = slice f 256 256
-        y = hv_adopt(r, tmp)
+        y = shr_adopt(r, tmp)
       end
     end
-    hv_drop()
+    shr_drop()
     ret 0
   end
   ret 1
 endfn
 
 ; the fetch is over, done or not: the file the bytes went to is removed
-fn hv_drop
-  f = static HVF
+fn shr_drop
+  f = static SHRF
   if f.u64[3] != 0
     if vfs_kind(f.u64[3]) == VKIND_FILE
       x = vfs_remove(f.u64[3])
@@ -1475,11 +1475,11 @@ fn hv_drop
 endfn
 
 ; the next wanted entry of a device that is there becomes the fetch
-fn hv_next !hw
-  w = static HVN
-  f = static HVF
-  nm = static HVNM
-  x = static HVX
+fn shr_next !hw
+  w = static SHRN
+  f = static SHRF
+  nm = static SHRNM
+  x = static SHRX
   now = ms_now()
   if f.u64[0] != 0
     r = f.u64[1]
@@ -1494,7 +1494,7 @@ fn hv_next !hw
       ok = 0
     end
     if ok == 0
-      hv_drop()
+      shr_drop()
     else
       if now - f.u64[4] > 8000
         if now - f.u64[6] > 8000
@@ -1505,7 +1505,7 @@ fn hv_next !hw
     end
     ret
   end
-  for k 0 HV_WANTS
+  for k 0 SHR_WANTS
     b = k * 32
     if w.u64[b] != 0
       r = w.u64[b + 15] - 1
@@ -1525,12 +1525,12 @@ fn hv_next !hw
         e = slice w o 256
         n = e.u64[14]
         p = slice e 128 n
-        i = hv_find(p, n)
+        i = shr_find(p, n)
         j = 1
         if i >= 0
           o = i * 256
           l = slice x o 256
-          j = hv_judge(l, e)
+          j = shr_judge(l, e)
         end
         w.u64[b] = 0
         if j == 1
@@ -1569,16 +1569,16 @@ fn hv_next !hw
 endfn
 
 ; a batch for row r, when there is something to say. 1 when one is ready
-fn hv_out r !hw -> i64
-  o = static HVO
-  x = static HVX
-  s = static HVS
-  pp = static HVP
-  c = static HVC
-  f = static HVF
-  t = static HVT
-  q = static HVQ
-  hv_sum()
+fn shr_out r !hw -> i64
+  o = static SHRO
+  x = static SHRX
+  s = static SHRS
+  pp = static SHRP
+  c = static SHRC
+  f = static SHRF
+  t = static SHRT
+  q = static SHRQ
+  shr_sum()
   pb = r * 32
   now = ms_now()
   o.u64[2] = 0
@@ -1594,7 +1594,7 @@ fn hv_out r !hw -> i64
     say = 1
   end
   if say != 0
-    w = hv_rec(800)
+    w = shr_rec(800)
     o.u64[w] = 1
     o.u64[w + 1] = c.u64[4]
     o.u64[w + 2] = c.u64[5]
@@ -1609,7 +1609,7 @@ fn hv_out r !hw -> i64
       end
     end
     if any != 0
-      w = hv_rec(648)
+      w = shr_rec(648)
       o.u64[w] = 2
       for k 0 80
         o.u64[w + 1 + k] = s.u64[128 + k]
@@ -1659,14 +1659,14 @@ fn hv_out r !hw -> i64
   end
   if pp.u64[pb + 7] != 0
     i = pp.u64[pb + 7] - 1
-    while i < HV_MAX
+    while i < SHR_MAX
       b = i * 32
       if x.u64[b] != 0
         if o.u64[2] > 40000
           break
         end
         n = x.u64[b + 14]
-        w = hv_rec(112 + n)
+        w = shr_rec(112 + n)
         o.u64[w] = 3
         for k 0 12
           o.u64[w + 1 + k] = x.u64[b + k]
@@ -1675,15 +1675,15 @@ fn hv_out r !hw -> i64
         for k 0 n
           o[w * 8 + 112 + k] = x[i * 256 + 128 + k]
         end
-        if x.u64[b] & HV_F_OUT == 0
-          x.u64[b] = x.u64[b] | HV_F_OUT
+        if x.u64[b] & SHR_F_OUT == 0
+          x.u64[b] = x.u64[b] | SHR_F_OUT
           c.u64[1] = 1
         end
       end
       i += 1
     end
     pp.u64[pb + 7] = i + 1
-    if i >= HV_MAX
+    if i >= SHR_MAX
       pp.u64[pb + 7] = 0
     end
   end
@@ -1691,7 +1691,7 @@ fn hv_out r !hw -> i64
   if f.u64[0] != 0
     if f.u64[1] == r
       if f.u64[5] != 0
-        w = hv_rec(32)
+        w = shr_rec(32)
         o.u64[w] = 5
         o.u64[w + 1] = f.u64[36]
         o.u64[w + 2] = f.u64[37]
@@ -1705,9 +1705,9 @@ fn hv_out r !hw -> i64
   if pp.u64[pb + 13] != 0
     pp.u64[pb + 13] = 0
     ino = 0
-    for i 0 HV_MAX
+    for i 0 SHR_MAX
       b = i * 32
-      if x.u64[b] & 3 == HV_F_USED
+      if x.u64[b] & 3 == SHR_F_USED
         if x.u64[b + 4] == pp.u64[pb + 14]
           if x.u64[b + 5] == pp.u64[pb + 15]
             ino = x.u64[b + 12]
@@ -1731,7 +1731,7 @@ fn hv_out r !hw -> i64
         if off < sz
           g = afs_read(ino, off, t, 1000)
         end
-        w = hv_rec(48 + g)
+        w = shr_rec(48 + g)
         o.u64[w] = 6
         o.u64[w + 1] = pp.u64[pb + 14]
         o.u64[w + 2] = pp.u64[pb + 15]
@@ -1767,25 +1767,25 @@ fn hv_out r !hw -> i64
 endfn
 
 ; how far each device is, for the panel, and on the debug console for the tests: "{s", the row, the state, "}"
-fn hv_states !hw
-  pp = static HVP
-  c = static HVC
-  q = static HVQ
-  w = static HVN
-  f = static HVF
-  hv_sum()
+fn shr_states !hw
+  pp = static SHRP
+  c = static SHRC
+  q = static SHRQ
+  w = static SHRN
+  f = static SHRF
+  shr_sum()
   for r 0 8
     pb = r * 32
-    st = HV_ST_OFF
+    st = SHR_ST_OFF
     if dv_get(r, 0) != 0
       if dv_get(r, DV_SHARED) != 0
-        st = HV_ST_WAIT
+        st = SHR_ST_WAIT
         if dv_get(r, DV_ONLINE) != 0
           if pp.u64[pb + 1] != 0
-            st = HV_ST_WORK
+            st = SHR_ST_WORK
             if pp.u64[pb + 2] == c.u64[4]
               if pp.u64[pb + 3] == c.u64[5]
-                st = HV_ST_SAME
+                st = SHR_ST_SAME
               end
             end
           end
@@ -1811,7 +1811,7 @@ fn hv_states !hw
     end
   end
   n = 0
-  for k 0 HV_WANTS
+  for k 0 SHR_WANTS
     if w.u64[k * 32] != 0
       n += 1
     end
@@ -1823,10 +1823,10 @@ fn hv_states !hw
 endfn
 
 ; a row that now holds another device, or none: what was known about the old one goes
-fn hv_rows
-  pp = static HVP
+fn shr_rows
+  pp = static SHRP
   p = static LKPE
-  f = static HVF
+  f = static SHRF
   for r 0 8
     k = 0
     if p.u64[r * 32] != 0
@@ -1839,7 +1839,7 @@ fn hv_rows
       pp.u64[r * 32] = k
       if f.u64[0] != 0
         if f.u64[1] == r
-          hv_drop()
+          shr_drop()
         end
       end
     end
@@ -1847,40 +1847,40 @@ fn hv_rows
 endfn
 
 ; once, when the drive is open and the files are in place (pst_boot)
-fn hv_start !hw
-  c = static HVC
-  q = static HVQ
-  s = static HVS
-  hv_load()
+fn shr_start !hw
+  c = static SHRC
+  q = static SHRQ
+  s = static SHRS
+  shr_load()
   q.u64[3] = s.u64[3]
   c.u64[13] = 1
 endfn
 
 ; every tick of the desktop
-fn hv_tick !hw
-  c = static HVC
-  q = static HVQ
-  h = static HVI
-  o = static HVO
+fn shr_tick !hw
+  c = static SHRC
+  q = static SHRQ
+  h = static SHRI
+  o = static SHRO
   p = static LKPE
   if c.u64[13] == 0
     ret
   end
   ; this device's own key is made by the network side at its first round
   d = static LKID
-  s = static HVS
+  s = static SHRS
   if d.u64[12] == 0
     ret
   end
   s.u64[2] = d.u64[4]
   if q.u64[0] != 0
     r = q.u64[0] - 1
-    hv_revoke(r)
+    shr_revoke(r)
     x = dv_forget(r)
     q.u64[0] = 0
   end
-  hv_enforce()
-  hv_rows()
+  shr_enforce()
+  shr_rows()
   on = 0
   for r 0 8
     if p.u64[r * 32] != 0
@@ -1895,8 +1895,8 @@ fn hv_tick !hw
       r = h.u64[1]
       if r u< 8
         if dv_get(r, DV_SHARED) != 0
-          if hv_root(1) != 0
-            hv_in(r)
+          if shr_root(1) != 0
+            shr_in(r)
           end
         end
       end
@@ -1904,23 +1904,23 @@ fn hv_tick !hw
     end
     if now - c.u64[0] > 500
       c.u64[0] = now
-      if hv_root(1) != 0
-        hv_sets()
+      if shr_root(1) != 0
+        shr_sets()
         for k 0 4
-          if hv_scan() != 0
+          if shr_scan() != 0
             break
           end
         end
       end
     end
-    hv_next()
+    shr_next()
     if o.u64[0] == 0
       for k 0 8
         r = (c.u64[7] + 1 + k) % 8
         if dv_get(r, 0) != 0
           if dv_get(r, DV_SHARED) != 0
             if dv_get(r, DV_ONLINE) != 0
-              if hv_out(r) != 0
+              if shr_out(r) != 0
                 c.u64[7] = r
                 break
               end
@@ -1930,22 +1930,22 @@ fn hv_tick !hw
       end
     end
   end
-  hv_states()
-  hv_say()
+  shr_states()
+  shr_say()
   ; onto the drive two seconds after the last change. Debug console: "{v" and whether it is there, "}"
   if c.u64[1] != 0
     if now - c.u64[2] > 2000
       c.u64[2] = now
       c.u64[1] = 0
-      g = hv_save()
+      g = shr_save()
       ; the bell says what did not reach the drive (PSV, shell/persist.p)
       sv = static PSV
       if g == 0
         c.u64[1] = 1
-        q.u64[4] = q.u64[4] | HV_P_SAVE
+        q.u64[4] = q.u64[4] | SHR_P_SAVE
         sv.u64[6] = 1
       else
-        q.u64[4] = q.u64[4] & (0 - 1 - HV_P_SAVE)
+        q.u64[4] = q.u64[4] & (0 - 1 - SHR_P_SAVE)
         sv.u64[6] = 0
       end
       outb 0xe9 123

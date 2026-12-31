@@ -101,8 +101,8 @@ All in `apps/link.p`. `dv_ready()` is 0 in the simulator and before the drive is
 | `dv_send(r, s)`, `dv_file(r, make)` | send text; the conversation's file, written like a chat |
 | `dv_send_look(r)`, `dv_offer()`, `dv_take(yes)` | offer the look; the row + 1 whose look waits here; try or refuse it |
 | `dv_allow(r, on)`, `dv_forget(r)` | let it ask the agents here; forget it |
-| `dv_share(r, on)`, `dv_get(r, DV_SHARED)`, `dv_share_state(r)` | share with it; `HV_ST_WAIT`, `HV_ST_WORK`, `HV_ST_SAME` |
-| `dv_shared(k)` | 1 files shared, 2 still to come, 3 other versions kept, 4 what is in the way (`HV_P_` bits) |
+| `dv_share(r, on)`, `dv_get(r, DV_SHARED)`, `dv_share_state(r)` | share with it; `SHR_ST_WAIT`, `SHR_ST_WORK`, `SHR_ST_SAME` |
+| `dv_shared(k)` | 1 files shared, 2 still to come, 3 other versions kept, 4 what is in the way (`SHR_P_` bits) |
 | `dv_revoke(r)` | revoke it, here and on the devices this one shares with |
 
 ## What goes over the wire for sharing
@@ -118,7 +118,7 @@ one record each, sent only to a device this one shares with. A record starts wit
 | 5 | "send me these contents from this byte on" | answered with type 6 |
 | 6 | up to 1000 bytes of contents | written beside the folder until all are there |
 
-The contents' number is 128 bits worked out from the bytes (`hv_hash`). It is not a cryptographic hash: it tells versions apart
+The contents' number is 128 bits worked out from the bytes (`shr_hash`). It is not a cryptographic hash: it tells versions apart
 and finds a damaged transfer between a person's own devices, and it is the connection's encryption, not this number, that keeps
 others out.
 

@@ -611,16 +611,16 @@ fn term_dv_list win:i64
     end
     tdo_say(win, p, 0)
     w = dv_shared(4)
-    if w & HV_P_SAVE != 0
+    if w & SHR_P_SAVE != 0
       term_say(win, AT_DV_SHP1, 2)
     end
-    if w & HV_P_ROOM != 0
+    if w & SHR_P_ROOM != 0
       term_say(win, AT_DV_SHP2, 2)
     end
-    if w & HV_P_BIG != 0
+    if w & SHR_P_BIG != 0
       term_say(win, AT_DV_SHP4, 3)
     end
-    if w & HV_P_MANY != 0
+    if w & SHR_P_MANY != 0
       term_say(win, AT_DV_SHP8, 3)
     end
   end
