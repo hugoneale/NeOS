@@ -26,9 +26,10 @@ static WCSR 1024
 ; style sheets that came from files of their own (apps/web.p fetches them): their text, one after the other, and where
 ; each begins and ends. WG words G_XSN (how many) and G_XEND (bytes of WXS in use); a new page starts with none
 const WXS_MAX 1048576
-const WXS_N 8
+const WXS_N 16
 static WXS 1048576
-static WXR 256
+; behind the rows: for each sheet the number of the one that asks for it with @import, 0 when the page does
+static WXR 512
 const G_XSN 49
 const G_XEND 50
 ; words of a node
@@ -74,6 +75,10 @@ const G_IMP 16
 const G_VW 17
 ; how large the page is shown, in percent (0: as it is, 100). Outside the words a new page clears: it stays from page to page
 const G_ZM 64
+; words from 64 on stay when a page is read. G_STRICT 1: what is read was written by the tree of a page with scripts (apps/jsdom.p), every
+; element with its end, so nothing is added or closed that is not there; G_STAGN counts its elements
+const G_STRICT 65
+const G_STAGN 66
 const G_VH 18
 ; the line being filled (apps/weblay.p)
 const G_LX4 19
@@ -591,6 +596,9 @@ fn wp_ends_p t:i64 -> i64
 endfn
 
 fn wp_imply t:i64
+  if wg(G_STRICT) != 0
+    ret
+  end
   if wp_ends_p(t) != 0
     wp_close(TG_P, 0, TG_TD, TG_TH)
   end
@@ -628,6 +636,10 @@ fn wp_imply t:i64
   end
   if t == TG_OPTION
     wp_close(TG_OPTION, 0, TG_SELECT, 0)
+  end
+  if t == TG_OPTGROUP
+    wp_close(TG_OPTION, 0, TG_SELECT, 0)
+    wp_close(TG_OPTGROUP, 0, TG_SELECT, 0)
   end
   if t == TG_A
     wp_close(TG_A, 0, TG_TD, TG_TH)
@@ -716,12 +728,6 @@ fn wp_raw t:i64 -> i64
     r = 1
   end
   if t == TG_CANVAS
-    r = 1
-  end
-  if t == TG_VIDEO
-    r = 1
-  end
-  if t == TG_AUDIO
     r = 1
   end
   if t == TG_OBJECT
@@ -1095,6 +1101,9 @@ endfn
 
 ; a page has an <html> and in it a <body>, written or not: the first thing that is shown opens them. k 1: the <html> alone
 fn wp_body k:i64
+  if wg(G_STRICT) != 0
+    ret
+  end
   p = wp_top()
   t = nd(p, N_TAG)
   up = 0
@@ -1135,7 +1144,18 @@ endfn
 fn wp_endtag i:i64 -> i64
   j = i + 2
   a = j
-  while w_alnum(sb(j)) != 0
+  loop
+    c = sb(j)
+    ok = w_alnum(c)
+    if c == 45
+      ok = 1
+    end
+    if c == 58
+      ok = 1
+    end
+    if ok == 0
+      break
+    end
     j += 1
   end
   hh = wh_src(a, j - a)
@@ -1223,6 +1243,9 @@ fn wp_starttag i:i64 -> i64
   if hh == TG_BODY
     once = 4
   end
+  if wg(G_STRICT) != 0
+    once = 0
+  end
   if once != 0
     seen = wg(G_SEEN)
     if seen & once != 0
@@ -1267,6 +1290,9 @@ fn wp_starttag i:i64 -> i64
   end
   wp_imply(hh)
   nn = wn_new(NK_EL, hh)
+  if wg(G_STRICT) != 0
+    wd_note(nn)
+  end
   j = wp_attrs(nn, j)
   if wp_void(hh) != 0
     ret j
@@ -1318,6 +1344,9 @@ endfn
 ; "<!" or "<?" at i
 fn wp_decl i:i64 -> i64
   n = wg(G_SRCN)
+  if sb(i + 2) | 32 == 100
+    wg_set(G_STD, 1)
+  end
   if sb(i + 1) == 33
     if sb(i + 2) == 45
       if sb(i + 3) == 45
@@ -1345,6 +1374,16 @@ fn wp_parse n:i64
   for k 0 64
     g.u64[k] = 0
   end
+  wg_set(G_NN0, 0)
+  wg_set(G_STD, 0)
+  wg_set(G_MNODE, 0)
+  wg_set(G_MWH, 0)
+  wg_set(G_MLOOK, 0)
+  wg_set(G_HOV, 0)
+  wg_set(G_FOCS, 0)
+  wg_set(G_NN0, 0)
+  wg_set(G_HOV, 0)
+  wg_set(G_FOCS, 0)
   if n > WSRC_MAX
     n = WSRC_MAX
     wg_set(G_CUT, 1)
@@ -1439,185 +1478,6 @@ fn wp_plain n:i64
   end
   nd_set(t, N_A, off)
   nd_set(t, N_B, wg(G_TXN) - off)
-endfn
-
-; ---------------------------------------------------------------- what was typed into the page's fields
-; WFV: rows of 128 bytes for the fields that were typed in, 16 at most: word 0 the field's node, word 1 how many bytes,
-; the text from byte 16 (WFV_MAX at most). WG word G_FVN counts the rows, G_FOCUSN is the field being typed in (0 none).
-; A new page starts with none
-const WFV_N 16
-const WFV_MAX 100
-static WFV 2048
-const G_FVN 51
-const G_FOCUSN 52
-
-fn wv_find n:i64 -> i64
-  v = static WFV
-  k = wg(G_FVN)
-  for i 0 k
-    if v.u64[i * 16] == n
-      ret i
-    end
-  end
-  ret 0 - 1
-endfn
-
-fn wv_len r:i64 -> i64
-  v = static WFV
-  ret v.u64[r * 16 + 1]
-endfn
-
-; the row for field n, made from the value the page gave it when there is none yet; -1 when all rows are taken
-fn wv_row n:i64 -> i64
-  r = wv_find(n)
-  if r >= 0
-    ret r
-  end
-  r = wg(G_FVN)
-  if r >= WFV_N
-    ret 0 - 1
-  end
-  v = static WFV
-  t = static WTX
-  m = 0
-  k = na_find(n, HA_VALUE)
-  if k >= 0
-    off = na_off(k)
-    m = na_len(k)
-    if m > WFV_MAX
-      m = WFV_MAX
-    end
-    for i 0 m
-      v[r * 128 + 16 + i] = t[off + i]
-    end
-  end
-  v.u64[r * 16] = n
-  v.u64[r * 16 + 1] = m
-  wg_set(G_FVN, r + 1)
-  ret r
-endfn
-
-; a key into field n: 8 takes the last byte away, anything else is added
-fn wv_key n:i64 c:i64
-  r = wv_row(n)
-  if r < 0
-    ret
-  end
-  v = static WFV
-  m = v.u64[r * 16 + 1]
-  if c == 8
-    if m > 0
-      v.u64[r * 16 + 1] = m - 1
-    end
-    ret
-  end
-  if m < WFV_MAX
-    v[r * 128 + 16 + m] = c
-    v.u64[r * 16 + 1] = m + 1
-  end
-endfn
-
-; 1 for a tick box or one of a row of round ones
-fn wv_tickable n:i64 -> i64
-  if nd(n, N_TAG) != TG_INPUT
-    ret 0
-  end
-  ty = na_word(n, HA_TYPE)
-  if ty == KW_CHECKBOX
-    ret 1
-  end
-  if ty == KW_RADIO
-    ret 1
-  end
-  ret 0
-endfn
-
-; 1 when it is ticked: as the person left it, or as the page came. Its row's length is the tick
-fn wv_ticked n:i64 -> i64
-  r = wv_find(n)
-  if r >= 0
-    ret wv_len(r)
-  end
-  if na_find(n, HA_CHECKED) >= 0
-    ret 1
-  end
-  ret 0
-endfn
-
-fn wv_tick_set n:i64 t:i64
-  r = wv_row(n)
-  if r >= 0
-    v = static WFV
-    v.u64[r * 16 + 1] = t
-  end
-endfn
-
-; a click on it: a tick box turns over; a round one is ticked and the others of its name on the page are not
-fn wv_tick n:i64
-  if na_word(n, HA_TYPE) == KW_CHECKBOX
-    wv_tick_set(n, 1 - wv_ticked(n))
-    ret
-  end
-  a = na_find(n, HA_NAME)
-  if a >= 0
-    h = wh_tx(na_off(a), na_len(a), 0)
-    nn = wg(G_NN)
-    for q 2 nn
-      if nd(q, N_KIND) == NK_EL
-        if wv_tickable(q) != 0
-          b = na_find(q, HA_NAME)
-          same = 0
-          if b >= 0
-            if wh_tx(na_off(b), na_len(b), 0) == h
-              if na_word(q, HA_TYPE) == KW_RADIO
-                same = wv_ticked(q)
-              end
-            end
-          end
-          if same != 0
-            wv_tick_set(q, 0)
-          end
-        end
-      end
-    end
-  end
-  wv_tick_set(n, 1)
-endfn
-
-; 1 for a field one types a line into
-fn wv_typed n:i64 -> i64
-  if nd(n, N_KIND) != NK_EL
-    ret 0
-  end
-  if nd(n, N_TAG) != TG_INPUT
-    ret 0
-  end
-  ty = na_word(n, HA_TYPE)
-  if ty == KW_HIDDEN
-    ret 0
-  end
-  if ty == KW_CHECKBOX
-    ret 0
-  end
-  if ty == KW_RADIO
-    ret 0
-  end
-  if ty == KW_SUBMIT
-    ret 0
-  end
-  if ty == KW_RESET
-    ret 0
-  end
-  if ty == TG_BUTTON
-    ret 0
-  end
-  if ty == KW_IMAGE
-    ret 0
-  end
-  if ty == KW_FILE
-    ret 0
-  end
-  ret 1
 endfn
 
 ; ---------------------------------------------------------------- the page's pictures

@@ -64,7 +64,8 @@ const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
 const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for the theme's own (shell/wallpic.p)
 const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
 const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
-const S_KEPT 44     ; cells 0..43 are kept on the drive
+const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
+const S_KEPT 45     ; cells 0..44 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -167,6 +168,7 @@ fn sets_init
   t.u64[S_WIPEN] = 10
   t.u64[S_TELEM] = 0
   t.u64[S_VEGA] = 1
+  t.u64[S_SOON] = 1
 endfn
 
 ; ---------------------------------------------------------------- theme

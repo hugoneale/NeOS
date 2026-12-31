@@ -238,6 +238,11 @@ endfn
 fn dr_open_file ino:i64
   gset(G_START, 0)
   gset(G_QLEN, 0)
+  ; a .zip goes to Zip, as from Files (files_open)
+  if name_ext(ino, 122, 105, 112) != 0
+    app_open_file(A_ZIP, ino)
+    ret
+  end
   ; an app that claims the file's ending opens it; a program by what is in it is looked at, never run (Program Check)
   a = file_app(ino)
   if a == A_EDIT
@@ -685,7 +690,7 @@ fn dsw_get i:i64 f:i64 -> i64
   k = AT_DS_DARK
   d = AT_DS_DARK_D
   c = S_DARK
-  p = 1
+  p = SP_COLOURS
   g = 14
   if i == 1
     k = AT_DS_AUTO
@@ -697,35 +702,35 @@ fn dsw_get i:i64 f:i64 -> i64
     k = AT_ST_NIGHT
     d = AT_ST_NIGHT_D
     c = S_NIGHT
-    p = 0
+    p = SP_DISPLAY
     g = 12
   end
   if i == 3
     k = AT_ST_REDUCE
     d = AT_ST_REDUCE_D
     c = S_REDUCE
-    p = 5
+    p = SP_CALM
     g = 26
   end
   if i == 4
     k = AT_ST_CONTRAST
     d = AT_ST_CONTRAST_D
     c = S_CONTRAST
-    p = 5
+    p = SP_VISION
     g = 26
   end
   if i == 5
     k = AT_ST_CLOCK24
     d = AT_ST_CLOCK24_D
     c = S_CLOCK24
-    p = 6
+    p = SP_CLOCK
     g = 24
   end
   if i == 6
     k = AT_DS_MUTE
     d = AT_DS_MUTE_D
     c = S_MUTE
-    p = 0
+    p = SP_SOUND
     g = 36
   end
   if f == 0
@@ -760,6 +765,18 @@ fn ds_key_has k:i64 -> i64
   b = static ATB
   n = atext(k)
   s = slice b 0 n
+  ret dr_has(s)
+endfn
+; is what was typed in the name of this place or page of Settings
+fn ds_page_has i:i64 -> i64
+  if i == 15
+    ret 0
+  end
+  t = set_name(i)
+  o = t >> 16
+  n = t & 65535
+  b = static SMR
+  s = slice b o n
   ret dr_has(s)
 endfn
 ; one more of kind k
@@ -891,8 +908,9 @@ fn ds_build
       ds_more(1, DS_SW | (i << 8))
     end
   end
-  for i 0 9
-    if ds_key_has(AT_ST_SYSTEM + i) != 0
+  ; the places and pages of Settings (15 is no page, 0 is its Home)
+  for i 1 16+SM_PAGES
+    if ds_page_has(i) != 0
       ds_more(1, DS_SET | (i << 8))
     end
   end
@@ -1224,8 +1242,8 @@ fn ds_row i:i64 v:i64 x:i64 y:i64 w:i64
     ret
   end
   if k == DS_SET
-    set_icon(a, x + 23, y + h / 2 - 11)
-    ds_namek(f, tx, ym, AT_ST_SYSTEM + a, fit(room, ink))
+    ic(set_glyph(a), x + 23, y + h / 2 - 11, 22, pu_ink(PU_SLATE))
+    sm_draw(f, tx, ym, set_name(a), fit(room, ink))
     ret
   end
   ask = 0
@@ -1344,7 +1362,7 @@ fn ds_pane x:i64 y:i64 w:i64
       edged(x, y, w, w, 16)
       mid = x + w / 2
       if k == DS_APP
-        app_tile(a, mid - 48, y + 76, 96)
+        app_tile(a, mid - 40, y + 84, 80)
         utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(a), ink)
         sub = AT_DG_0 + app_group(a)
         if wm_find(a) != 0
@@ -1352,20 +1370,21 @@ fn ds_pane x:i64 y:i64 w:i64
         end
       end
       if k == DS_ASK
-        app_tile(A_VEGA, mid - 48, y + 76, 96)
+        app_tile(A_VEGA, mid - 40, y + 84, 80)
         utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(A_VEGA), ink)
         sub = AT_DS_ASKD
         b1 = AT_DS_ASKB
       end
       if k == DS_WEB
-        app_tile(A_BROWSER, mid - 48, y + 76, 96)
+        app_tile(A_BROWSER, mid - 40, y + 84, 80)
         utc(F_ROWT, F_ROWT_ASC, mid, y + 196, app_tk(A_BROWSER), ink)
         sub = AT_DS_WEBD
         b1 = AT_DS_WEBB
       end
       if k == DS_SET
-        app_tile(A_SET, mid - 48, y + 76, 96)
-        dkc(F_ROWT, x, w, y + 196, AT_ST_SYSTEM + a, ink)
+        app_tile(A_SET, mid - 40, y + 84, 80)
+        n = sm_w(F_ROWT, set_name(a))
+        sm_draw(F_ROWT, mid - n / 2, y + 196, set_name(a), fit(w, ink))
         sub = AT_DS_PAGE
       end
       if k == DS_SW

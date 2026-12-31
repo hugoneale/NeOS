@@ -217,7 +217,7 @@ endfn
 ; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
 ; user's files;
 ; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard,
-; 145 its window stands at a side of the screen (a panel)
+; 145 its window stands at a side of the screen (a panel), 146 its app, 147 where the pointer is in it (x << 32 | y, + 1; 0 elsewhere)
 const ENV_BYTES 1280
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
@@ -235,6 +235,10 @@ fn ud_env pid:i64 b:buf -> i64
     b.u64[10] = wget(w, W_Y)
     b.u64[145] = wm_docked(w)
     b.u64[146] = wget(w, W_APP)
+    ; where the pointer is in its window, + 1, while nothing lies over it
+    if wm_hit(gget(G_MX), gget(G_MY)) >> 8 == w
+      b.u64[147] = ((gget(G_MX) - wget(w, W_X)) << 32) + gget(G_MY) - wget(w, W_Y) + 1
+    end
     f = ua_get(w, UA_FILE)
     if f != 0
       ua_set(w, UA_FILE, 0)
@@ -1189,8 +1193,9 @@ endfn
 ; ---------------------------------------------------------------- pages for the browser (right nw)
 ; What goes with the program's next request besides its address, in parts of what a call can carry: k 0 nothing (it starts
 ; afresh, and until it has asked no other window's request gets in between), 1 more of the line of cookies, 2 the origin of the
-; page a form stands on, which makes the request a POST, 3 more of that form's fields. Every byte is visible ASCII (in a line
-; of cookies also a space), so nothing in it can start a line of its own in the request
+; page a form stands on, which makes the request a POST, 3 more of that form's fields, 4 the method a script of the page wants, 5 one
+; line "name: value" of the script's, 6 more of what it sends. Every byte of 1 to 5 is visible ASCII (in a line of cookies and of a
+; script also a space), so nothing in it can start a line of its own in the request; 6 is behind the lines, and its length is one of them
 fn ud_web_add pid:i64 k:i64 s:buf -> i64
   q = static WPQ
   u = q.u64[0]
@@ -1203,9 +1208,9 @@ fn ud_web_add pid:i64 k:i64 s:buf -> i64
   x = static WPX
   if k == 0
     x.u64[0] = pid
-    x.u64[1] = 0
-    x.u64[2] = 0
-    x.u64[3] = 0
+    for i 1 7
+      x.u64[i] = 0
+    end
     ret 1
   end
   if x.u64[0] != pid
@@ -1214,6 +1219,8 @@ fn ud_web_add pid:i64 k:i64 s:buf -> i64
   at = HX_COOK
   mx = 8000
   low = 32
+  high = 126
+  w = k
   if k == 2
     at = HX_ORIG
     mx = 300
@@ -1224,14 +1231,40 @@ fn ud_web_add pid:i64 k:i64 s:buf -> i64
     mx = 65536
     low = 33
   end
-  if k > 3
+  if k == 4
+    if ud_web_method(s) == 0
+      ret 0
+    end
+    at = HX_METH
+    mx = 16
+    low = 65
+  end
+  if k == 5
+    r = ud_web_line(s)
+    if r == 0
+      ret 0
+    end
+    if r == 2
+      x.u64[6] = 1
+    end
+    at = HX_LINE
+    mx = 8190
+  end
+  if k == 6
+    at = HX_BODY
+    mx = 262144
+    low = 0
+    high = 255
+    w = 3
+  end
+  if k > 6
     ret 0
   end
   if k < 0
     ret 0
   end
   n = len(s)
-  h = x.u64[k]
+  h = x.u64[w]
   if h + n > mx
     ret 0
   end
@@ -1240,13 +1273,168 @@ fn ud_web_add pid:i64 k:i64 s:buf -> i64
     if c < low
       ret 0
     end
-    if c > 126
+    if c > high
       ret 0
     end
     x[at + h + i] = c
   end
-  x.u64[k] = h + n
+  h += n
+  if k == 5
+    x[at + h] = 13
+    x[at + h + 1] = 10
+    h += 2
+  end
+  x.u64[w] = h
   ret 1
+endfn
+
+; 1 for a method a page's script may use: capital letters, and none that reaches past the site (CONNECT) or shows it its own request (TRACE)
+fn ud_web_method s:buf -> i64
+  n = len(s)
+  if n < 3
+    ret 0
+  end
+  if n > 16
+    ret 0
+  end
+  for i 0 n
+    if s[i] < 65
+      ret 0
+    end
+    if s[i] > 90
+      ret 0
+    end
+  end
+  if s[0] == 84
+    ret 0
+  end
+  if s[0] == 67
+    if s[1] == 79
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; a line "name: value" of a script: 0 when it is none or says what only the browser and the network may say, 2 for Accept, else 1.
+; The name is in small letters. Closed to scripts: host, connection, cookie, origin, referer, user-agent, content-length, te, trailer,
+; transfer-encoding, upgrade, expect, keep-alive, via, and all that begins with proxy- or sec-
+fn ud_web_line s:buf -> i64
+  n = len(s)
+  k = 0
+  h = 0xcbf29ce484222325
+  p4 = 0
+  while k < n
+    c = s[k]
+    if c == 58
+      break
+    end
+    ok = 0
+    if c >= 97
+      if c <= 122
+        ok = 1
+      end
+    end
+    if c >= 48
+      if c <= 57
+        ok = 1
+      end
+    end
+    if c == 45
+      ok = 1
+    end
+    if c == 95
+      ok = 1
+    end
+    if ok == 0
+      ret 0
+    end
+    h = (h ^ c) * 0x100000001b3
+    if k < 4
+      p4 = p4 | (c << (k * 8))
+    end
+    k += 1
+  end
+  if k == 0
+    ret 0
+  end
+  if k + 2 > n
+    ret 0
+  end
+  if s[k + 1] != 32
+    ret 0
+  end
+  if p4 == 0x2d636573
+    ret 0
+  end
+  if p4 == 0x786f7270
+    ret 0
+  end
+  for i 0 WLN_N
+    if h == ud_web_closed(i)
+      ret 0
+    end
+  end
+  if h == WLN_ACCEPT
+    ret 2
+  end
+  ret 1
+endfn
+
+const WLN_N 14
+const WLN_ACCEPT 0x7e5f7abe09509b09
+; the numbers of the closed names, in the order above
+fn ud_web_closed i:i64 -> i64
+  if i == 0
+    ret 0x4077f8cc7eaf4d6f
+  end
+  if i == 1
+    ret 0xc7f597ea639b1b59
+  end
+  if i == 2
+    ret 0x46726d6ad9e9607f
+  end
+  if i == 3
+    ret 0xb9eae4fe785a14cf
+  end
+  if i == 4
+    ret 0x27533bf66e695e66
+  end
+  if i == 5
+    ret 0x32b391bbfc9f96ae
+  end
+  if i == 6
+    ret 0x2d69a1e6ee916e7d
+  end
+  if i == 7
+    ret 0x8c83307b56ab672
+  end
+  if i == 8
+    ret 0xdac5827ce61e8e00
+  end
+  if i == 9
+    ret 0x8640bd735e9d802c
+  end
+  if i == 10
+    ret 0x7f7d77d7c2a03db7
+  end
+  if i == 11
+    ret 0x208ad7977190aad8
+  end
+  if i == 12
+    ret 0x9b912fcf8da69be0
+  end
+  if i == 13
+    ret 0x68e8f7194eba5d73
+  end
+  ret 0
+endfn
+; random bytes for a page's scripts (crypto.getRandomValues, Math.random). Returns how many
+fn ud_web_random pid:i64 o:buf -> i64 !hw
+  n = imin(len(o), 1024)
+  a = addr o
+  rng_bytes(a, n)
+  ret n
 endfn
 
 ; A program with the right asks for one address at a time; the network thread fetches it (boot/web.p, webp_round) and the
@@ -1525,6 +1713,128 @@ fn ud_web_shelved pid:i64 k:i64 -> i64
   end
   b = static UBS
   ret afs_put(f, b, w.u64[2])
+endfn
+
+; ---------------------------------------------------------------- what sites left in the browser
+; Cookies that have an end in time, and what sites store: /etc/browser.jar on the sealed drive, next to the shell's own state. No folder
+; shows it, and only a program with the right to ask for pages (the browser) gets it. The desktop looks at none of it.
+; UJB: the file as it is read or gathered; UJN words: 0 the program that gathers, 1 bytes so far, 2 bytes that were read
+const UJB_MAX 983040
+static UJB 983040
+static UJN 24
+static UJP 64
+
+; the file's path, or with k 1 that of the copy it is written to first; 16 bytes
+fn ud_jar_name k:i64
+  p = static UJP
+  p.u64[0] = 0x6f72622f6374652f
+  p.u64[1] = 0x72616a2e72657377
+  if k != 0
+    p.u64[1] = 0x706d742e72657377
+  end
+endfn
+
+fn ud_web_sites off:i64 o:buf -> i64 !hw
+  w = static UJN
+  b = static UJB
+  q = static PSQ
+  if q.u64[2] == 0
+    ret 0
+  end
+  if off == 0
+    w.u64[0] = 0
+    w.u64[2] = 0
+    p = static UJP
+    ud_jar_name(0)
+    fd = vfs_open(p, 16, 1)
+    if fd < 0
+      ret 0
+    end
+    n = vfs_read(fd, b, UJB_MAX)
+    vfs_close(fd)
+    if n < 0
+      n = 0
+    end
+    w.u64[2] = n
+  end
+  if w.u64[0] != 0
+    ret 0
+  end
+  if off u>= w.u64[2]
+    ret 0
+  end
+  n = imin(len(o), w.u64[2] - off)
+  for i 0 n
+    o[i] = b[off + i]
+  end
+  ret n
+endfn
+
+fn ud_web_site pid:i64 off:i64 s:buf -> i64 !hw
+  w = static UJN
+  b = static UJB
+  q = static PSQ
+  if q.u64[2] == 0
+    ret 0
+  end
+  if off == 0 - 1
+    w.u64[0] = pid
+    w.u64[1] = 0
+    ret 1
+  end
+  if w.u64[0] != pid
+    ret 0
+  end
+  if off == 0 - 2
+    w.u64[0] = 0
+    w.u64[2] = 0
+    ret ud_jar_write(w.u64[1])
+  end
+  n = len(s)
+  if off != w.u64[1]
+    ret 0
+  end
+  if off + n > UJB_MAX
+    ret 0
+  end
+  for i 0 n
+    b[off + i] = s[i]
+  end
+  w.u64[1] = off + n
+  ret 1
+endfn
+
+; n bytes of UJB to the drive: into a copy first, which takes the file's place when all of it is there
+fn ud_jar_write n:i64 -> i64 !hw
+  p = static UJP
+  b = static UJB
+  ud_jar_name(1)
+  fd = vfs_open(p, 16, 14)
+  if fd < 0
+    ret 0
+  end
+  a = 0
+  while a < n
+    m = imin(65536, n - a)
+    s = slice b a m
+    if vfs_write(fd, s, m) != m
+      break
+    end
+    a += m
+  end
+  vfs_close(fd)
+  if a < n
+    vfs_unlink(p, 16)
+    ret 0
+  end
+  t = static UJP
+  t2 = slice t 32 16
+  t2.u64[0] = 0x6f72622f6374652f
+  t2.u64[1] = 0x72616a2e72657377
+  if vfs_rename(p, 16, t2, 16) != 0
+    ret 0
+  end
+  ret 1
 endfn
 
 ; the name a file is saved under, into UDN: letters, digits and . - _ stay, anything else becomes _, no dot in front, 26

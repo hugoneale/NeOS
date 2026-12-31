@@ -1,0 +1,47 @@
+ctor true
+attr title null T
+conn <i>kid</i>
+attr x null 1
+attr title T U
+T true true
+disc
+conn <i>kid</i>
+Uncaught NotSupportedError: Failed to execute 'attachShadow' on 'Element': Shadow root cannot be created on a host which already hosts a shadow tree.
+ctor false
+<my-card></my-card> true
+TypeError
+224 74 15 224 220 74 70 2 70
+100 100 0 0 300 40 true
+200px 50px 10px 2px rgb(18, 52, 86) 7px 10px content-box static visible 400 1
+rgb(255, 0, 0) #ff0000 none flex 300px 1
+800 600 600 0 true true false false
+true 784
+416
+false
+defd
+ro fx 300
+io far false
+io v true
+true
+scroll
+io far true
+io v false
+true
+ro fx 100
+=
+<!DOCTYPE html><html><head><title>Elements</title><style>.w{width:200px;height:50px;padding:10px;border:2px solid #123456;margin:7px} #fx{display:flex;width:300px} #fx div{flex:1;height:20px} body{margin:8px} :root{--main:#ff0000; --gap: 12px} .v{color:var(--main)} .hid{display:none} .ab{position:absolute;top:300px;left:40px;width:60px;height:30px}</style></head><body>
+<div class="" id="w" style="width: 50%;">box</div><div id="fx" style="width: 100px;"><div id="f1"></div><div id="f2"></div><div id="f3"></div></div><p class="v" id="v">v</p><div class="hid" id="hid" style="display: block;">h</div><div class="ab" id="ab"></div><div style="height:2000px"></div><div id="far">far</div>
+<script>
+const L = console.log;
+class MyCard extends HTMLElement { static get observedAttributes() { return ['title', 'x'] } constructor() { super(); L('ctor', this.isConnected) } connectedCallback() { L('conn', this.innerHTML); this.attachShadow({ mode: 'open' }).innerHTML = '<style>b{color:red}</style><b>' + this.title + '</b><slot></slot>'; } disconnectedCallback() { L('disc') } attributeChangedCallback(n, a, b) { L('attr', n, a, b) } }
+customElements.define('my-card', MyCard); const c = document.querySelector('my-card'); c.setAttribute('x', '1'); c.title = 'U'; L(c.shadowRoot.querySelector('b').textContent, c instanceof MyCard, c.shadowRoot.host === c); c.remove(); document.body.append(c); const d = new MyCard(); L(d.outerHTML, customElements.get('my-card') === MyCard); customElements.whenDefined('my-card').then(() => L('defd'));
+class Fancy extends HTMLButtonElement { } try { new Fancy() } catch (e) { L(e.name) }
+const r = w.getBoundingClientRect(); L(r.width, r.height, r.x, w.offsetWidth, w.clientWidth, w.offsetHeight, w.clientHeight, w.clientLeft, w.scrollHeight);
+L(f1.offsetWidth, f2.offsetLeft - f1.offsetLeft, hid.offsetWidth, hid.getClientRects().length, ab.offsetTop, ab.offsetLeft, ab.offsetParent === document.body);
+const cs = getComputedStyle(w); L(cs.width, cs.height, cs.paddingLeft, cs.borderTopWidth, cs.borderTopColor, cs.marginBottom, cs.getPropertyValue('padding-top'), cs.boxSizing, cs.position, cs.visibility, cs.fontWeight, cs.opacity);
+L(getComputedStyle(v).color, getComputedStyle(document.documentElement).getPropertyValue('--main').trim(), getComputedStyle(hid).display, getComputedStyle(fx).display, getComputedStyle(ab).top, getComputedStyle(f1).flexGrow);
+L(innerWidth, innerHeight, document.documentElement.clientHeight, scrollY, document.documentElement.scrollHeight > 2000, matchMedia('(min-width: 600px)').matches, matchMedia('(max-width: 600px)').matches, matchMedia('(prefers-color-scheme: dark)').matches);
+hid.style.display = 'block'; L(hid.offsetHeight > 0, hid.offsetWidth); w.style.width = '50%'; L(w.offsetWidth); w.classList.remove('w'); L(w.offsetWidth === document.body.clientWidth);
+const io = new IntersectionObserver(es => es.forEach(e => L('io', e.target.id, e.isIntersecting))); io.observe(far); io.observe(v); new ResizeObserver(es => L('ro', es[0].target.id, Math.round(es[0].contentRect.width))).observe(fx);
+setTimeout(() => { scrollTo(0, 1e5); L(scrollY > 1000); addEventListener('scroll', () => L('scroll'), { once: true }) }, 90); setTimeout(() => { far.scrollIntoView(); fx.style.width = '100px'; L(document.elementFromPoint(10, 10) !== null) }, 150);
+</script><my-card title="U" x="1"><i>kid</i></my-card></body></html>

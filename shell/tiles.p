@@ -1131,7 +1131,7 @@ fn tl_cal size:i64 x:i64 y:i64 w:i64 h:i64
   m = uw_utoa(b, 0, cal_to_ymd(day) % 100)
   s = slice b 0 m
   dt(F_WORD, x + 14, y + 36, s, 0xffffff)
-  tl_today(x + 16, y + h - 34, sw - 20, 0xffffff)
+  tl_today(x + 16, y + h - 34, sw - 18, 0xffffff)
   rx = x + sw + 16
   rw = w - sw - 28
   if tln(11) != 0
@@ -1313,8 +1313,8 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   if size == TL_W
     cw = w * 40 / 100
     tl_cover(x, y, cw, h, 60)
-    rrect(x + cw - 18, y, 18, h, pk(0, mix(dark, 0x25070f, 128), 256))
-    veil(x + cw - 18, y, 18, h, 0, 0 << 40 | 90 << 24 | 0x25070f)
+    rrect(x + cw - 18, y, 18, h, pk(0, dark, 256))
+    veil(x + cw - 18, y, 18, h, 0, 256 << 24 | 0x25070f)
     tx = x + cw - 4
     tw = w - cw - 10
   end
@@ -1337,7 +1337,9 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   by1 = y + h - 56
   if size == TL_M
     tl_play(x + w - 56, by1, on, 1)
-    tl_bars(x + 16, by1 + 11, imin(on & 1, 1), 0xffffff)
+    if id != 0
+      tl_bars(x + 16, by1 + 11, on & 1, 0xffffff)
+    end
     ret
   end
   ; how far it is
@@ -1352,7 +1354,9 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   tl_skip(mid, by1 + 9, 0 - 1, 2)
   tl_play(mid + 40, by1, on, 1)
   tl_skip(mid + 98, by1 + 9, 1, 3)
-  tl_bars(x + w - 36, by1 + 10, on & 1, 0xffffff)
+  if id != 0
+    tl_bars(x + w - 36, by1 + 10, on & 1, 0xffffff)
+  end
 endfn
 
 ; ---------------------------------------------------------------- pictures
@@ -1531,7 +1535,7 @@ fn tl_pho size:i64 x:i64 y:i64 w:i64 h:i64
   tl_photo()
   if tle(50) == 0
     tl_tinted(x, y, w, h, PU_ROSE)
-    s = imin(h * 45 / 100, 96)
+    s = 80
     app_tile(TA_PHO, x + (w - s) / 2, y + (h - s) / 2 - 12 * imin(size, 1), s)
     if size != TL_S
       tl_k(F_SMALL, x + 14, y + h - 32, AT_TL_NOPICS, fit(w - 24, th_ink()))
@@ -2322,7 +2326,7 @@ fn tl_tile what:i64 size:i64 i:i64 x:i64 y:i64 w:i64
     tl_paper(x, y, w, h)
     s = 44
     if size != TL_S
-      s = imin(h * 45 / 100, 96)
+      s = 80
     end
     d = 0
     if size != TL_S
@@ -2425,7 +2429,7 @@ fn tl_press what:i64 p:i64
   end
   a = tl_app(what)
   if what == TK_BATT
-    settings_open(0)
+    settings_open(SP_POWER)
     gset(G_START, 0)
     ret
   end

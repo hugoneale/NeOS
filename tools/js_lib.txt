@@ -1,0 +1,581 @@
+# The built-in objects of JavaScript (apps/jslib.p and the others), read by tools/genjs.py.
+# ctor Name prototype-root parent-root length function ; obj Name ; proto | static | on root ; then one line each:
+#   name length function[:number]     get name function[:number]     num name value     same name other
+# A name that begins with @ is one of the symbols (Symbol.iterator is @iterator).
+ctor Object JR_OBJECT - 1 jl_Object
+proto
+hasOwnProperty 1 jl_hasown:0
+isPrototypeOf 1 jl_isproto
+propertyIsEnumerable 1 jl_hasown:1
+toString 0 jl_objstr
+toLocaleString 0 jl_objlstr
+valueOf 0 jl_objval
+get __proto__ jl_getproto:1
+set __proto__ jl_setproto:1
+static
+keys 1 jl_keys:0
+values 1 jl_keys:1
+entries 1 jl_keys:2
+getOwnPropertyNames 1 jl_keys:3
+getOwnPropertySymbols 1 jl_keys:4
+assign 2 jl_assign
+create 2 jl_create
+getPrototypeOf 1 jl_getproto:0
+setPrototypeOf 2 jl_setproto:0
+defineProperty 3 jl_defprop:0
+defineProperties 2 jl_defprops
+getOwnPropertyDescriptor 2 jl_getdesc
+getOwnPropertyDescriptors 1 jl_getdescs
+freeze 1 jl_freeze:3
+seal 1 jl_freeze:2
+preventExtensions 1 jl_freeze:1
+isFrozen 1 jl_isfrozen:3
+isSealed 1 jl_isfrozen:2
+isExtensible 1 jl_isfrozen:1
+is 2 jl_is
+fromEntries 1 jl_fromentries
+hasOwn 2 jl_hasown:2
+groupBy 2 jl_groupby
+ctor Function JR_FUNCTION JR_OBJECT 1 jl_Function
+proto
+call 1 jl_fcall
+apply 2 jl_fapply
+bind 1 jl_fbind
+toString 0 jl_fstr
+@hasInstance 1 jl_fhas
+ctor Array JR_ARRAY JR_OBJECT 1 jl_Array
+proto
+at 1 jl_at
+concat 1 jl_concat
+copyWithin 2 jl_copywithin
+entries 0 jl_iter:2
+every 1 jl_each:4
+fill 1 jl_fill
+filter 1 jl_each:2
+find 1 jl_each:5
+findIndex 1 jl_each:6
+findLast 1 jl_each:7
+findLastIndex 1 jl_each:8
+flat 0 jl_flat
+flatMap 1 jl_flatmap
+forEach 1 jl_each:0
+includes 1 jl_index:2
+indexOf 1 jl_index:0
+join 1 jl_join
+keys 0 jl_iter:1
+lastIndexOf 1 jl_index:1
+map 1 jl_each:1
+pop 0 jl_pop
+push 1 jl_push
+reduce 1 jl_reduce:0
+reduceRight 1 jl_reduce:1
+reverse 0 jl_reverse:0
+shift 0 jl_shift
+slice 2 jl_slice
+some 1 jl_each:3
+sort 1 jl_sort:0
+splice 2 jl_splice
+toLocaleString 0 jl_join
+toReversed 0 jl_reverse:1
+toSorted 1 jl_sort:1
+toString 0 jl_arrstr
+unshift 1 jl_unshift
+values 0 jl_iter:0
+with 2 jl_with
+same @iterator values
+static
+from 1 jl_from
+isArray 1 jl_isarray
+of 0 jl_of
+get @species jl_self
+ctor String JR_STRING JR_OBJECT 1 jl_String
+proto
+at 1 jl_strat:0
+charAt 1 jl_strat:1
+charCodeAt 1 jl_strat:2
+codePointAt 1 jl_strat:3
+concat 1 jl_strcat
+endsWith 1 jl_strfind:4
+includes 1 jl_strfind:2
+indexOf 1 jl_strfind:0
+lastIndexOf 1 jl_strfind:1
+localeCompare 1 jl_strcmp
+match 1 jl_strmatch:0
+matchAll 1 jl_strmatch:1
+normalize 0 jl_strval
+padEnd 2 jl_strpad:1
+padStart 2 jl_strpad:0
+repeat 1 jl_strrep
+replace 2 jl_replace:0
+replaceAll 2 jl_replace:1
+search 1 jl_strmatch:2
+slice 2 jl_strsub:0
+split 2 jl_split
+startsWith 1 jl_strfind:3
+substr 2 jl_strsub:2
+substring 2 jl_strsub:1
+toLocaleLowerCase 0 jl_strcase:0
+toLocaleUpperCase 0 jl_strcase:1
+toLowerCase 0 jl_strcase:0
+toString 0 jl_strval
+toUpperCase 0 jl_strcase:1
+trim 0 jl_strtrim:3
+trimEnd 0 jl_strtrim:2
+trimLeft 0 jl_strtrim:1
+trimRight 0 jl_strtrim:2
+trimStart 0 jl_strtrim:1
+valueOf 0 jl_strval
+@iterator 0 jl_iter:3
+static
+fromCharCode 1 jl_fromcc:0
+fromCodePoint 1 jl_fromcc:1
+raw 1 jl_strraw
+ctor Number JR_NUMBER JR_OBJECT 1 jl_Number
+proto
+toString 1 jl_numstr
+toLocaleString 0 jl_numloc
+toFixed 1 jl_numfix:2
+toExponential 1 jl_numfix:3
+toPrecision 1 jl_numfix:1
+valueOf 0 jl_numval
+static
+isFinite 1 jl_numis:0
+isInteger 1 jl_numis:1
+isNaN 1 jl_numis:2
+isSafeInteger 1 jl_numis:3
+parseFloat 1 jl_parseFloat
+parseInt 2 jl_parseInt
+num MAX_SAFE_INTEGER 9007199254740991
+num MIN_SAFE_INTEGER -9007199254740991
+num MAX_VALUE 1.7976931348623157e308
+num MIN_VALUE 5e-324
+num EPSILON 2.220446049250313e-16
+num POSITIVE_INFINITY inf
+num NEGATIVE_INFINITY -inf
+num NaN nan
+ctor BigInt JR_BIGINT JR_OBJECT 1 jl_BigInt
+proto
+toString 0 jl_bigstr
+toLocaleString 0 jl_bigstr
+valueOf 0 jl_bigval
+str @toStringTag BigInt
+static
+asIntN 2 jl_bigcut:1
+asUintN 2 jl_bigcut:0
+ctor Boolean JR_BOOLEAN JR_OBJECT 1 jl_Boolean
+proto
+toString 0 jl_boolstr
+valueOf 0 jl_boolval
+ctor Symbol JR_SYMBOL JR_OBJECT 0 jl_Symbol
+proto
+toString 0 jl_symstr
+valueOf 0 jl_symval
+get description jl_symdesc
+@toPrimitive 1 jl_symval
+static
+for 1 jl_symfor
+keyFor 1 jl_symkey
+sym iterator
+sym asyncIterator
+sym hasInstance
+sym toStringTag
+sym toPrimitive
+sym species
+sym isConcatSpreadable
+sym unscopables
+sym match
+sym matchAll
+sym replace
+sym search
+sym split
+sym dispose
+sym asyncDispose
+ctor Error JR_ERROR JR_OBJECT 1 jl_Error:26
+proto
+toString 0 jl_errstr
+str name Error
+str message -
+static
+captureStackTrace 1 jl_nothing
+ctor TypeError JR_TYPEERR JR_ERROR 1 jl_Error:27
+proto
+str name TypeError
+ctor RangeError JR_RANGEERR JR_ERROR 1 jl_Error:28
+proto
+str name RangeError
+ctor ReferenceError JR_REFERR JR_ERROR 1 jl_Error:29
+proto
+str name ReferenceError
+ctor SyntaxError JR_SYNERR JR_ERROR 1 jl_Error:30
+proto
+str name SyntaxError
+ctor URIError JR_URIERR JR_ERROR 1 jl_Error:56
+proto
+str name URIError
+ctor EvalError JR_EVALERR JR_ERROR 1 jl_Error:57
+proto
+str name EvalError
+ctor AggregateError JR_AGGERR JR_ERROR 2 jl_Error:58
+proto
+str name AggregateError
+ctor Date JR_DATE JR_OBJECT 7 jl_Date
+proto
+getTime 0 jl_dget:0
+valueOf 0 jl_dget:0
+getFullYear 0 jl_dget:1
+getUTCFullYear 0 jl_dget:1
+getMonth 0 jl_dget:2
+getUTCMonth 0 jl_dget:2
+getDate 0 jl_dget:3
+getUTCDate 0 jl_dget:3
+getHours 0 jl_dget:4
+getUTCHours 0 jl_dget:4
+getMinutes 0 jl_dget:5
+getUTCMinutes 0 jl_dget:5
+getSeconds 0 jl_dget:6
+getUTCSeconds 0 jl_dget:6
+getMilliseconds 0 jl_dget:7
+getUTCMilliseconds 0 jl_dget:7
+getDay 0 jl_dget:8
+getUTCDay 0 jl_dget:8
+getTimezoneOffset 0 jl_dget:9
+getYear 0 jl_dget:10
+setTime 1 jl_dset:0
+setFullYear 3 jl_dset:1
+setUTCFullYear 3 jl_dset:1
+setMonth 2 jl_dset:2
+setUTCMonth 2 jl_dset:2
+setDate 1 jl_dset:3
+setUTCDate 1 jl_dset:3
+setHours 4 jl_dset:4
+setUTCHours 4 jl_dset:4
+setMinutes 3 jl_dset:5
+setUTCMinutes 3 jl_dset:5
+setSeconds 2 jl_dset:6
+setUTCSeconds 2 jl_dset:6
+setMilliseconds 1 jl_dset:7
+setUTCMilliseconds 1 jl_dset:7
+toISOString 0 jl_dstr:0
+toJSON 1 jl_dstr:1
+toString 0 jl_dstr:2
+toDateString 0 jl_dstr:3
+toTimeString 0 jl_dstr:4
+toUTCString 0 jl_dstr:5
+toGMTString 0 jl_dstr:5
+toLocaleString 0 jl_dstr:6
+toLocaleDateString 0 jl_dstr:7
+toLocaleTimeString 0 jl_dstr:8
+static
+now 0 jl_dnow
+parse 1 jl_dparse
+UTC 7 jl_dutc
+ctor RegExp JR_REGEXP JR_OBJECT 2 jl_RegExp
+proto
+exec 1 jl_rexec
+test 1 jl_rtest
+toString 0 jl_rstr
+compile 2 jl_RegExp
+get source jl_rget:0
+get flags jl_rget:1
+get global jl_rget:2
+get ignoreCase jl_rget:3
+get multiline jl_rget:4
+get dotAll jl_rget:5
+get unicode jl_rget:6
+get sticky jl_rget:7
+get hasIndices jl_rget:8
+ctor Map JR_MAP JR_OBJECT 0 jl_Map:12
+proto
+get 1 jl_mget
+set 2 jl_mset
+has 1 jl_mhas
+delete 1 jl_mdel
+clear 0 jl_mclear
+forEach 1 jl_meach
+keys 0 jl_iter:5
+values 0 jl_iter:6
+entries 0 jl_iter:7
+get size jl_msize
+same @iterator entries
+str @toStringTag Map
+static
+groupBy 2 jl_mgroup
+ctor Set JR_SET JR_OBJECT 0 jl_Map:13
+proto
+add 1 jl_sadd
+has 1 jl_mhas
+delete 1 jl_mdel
+clear 0 jl_mclear
+forEach 1 jl_meach
+values 0 jl_iter:5
+entries 0 jl_iter:8
+get size jl_msize
+same keys values
+same @iterator values
+str @toStringTag Set
+ctor WeakMap JR_WEAKMAP JR_OBJECT 0 jl_Map:14
+proto
+get 1 jl_mget
+set 2 jl_mset
+has 1 jl_mhas
+delete 1 jl_mdel
+str @toStringTag WeakMap
+ctor WeakSet JR_WEAKSET JR_OBJECT 0 jl_Map:15
+proto
+add 1 jl_sadd
+has 1 jl_mhas
+delete 1 jl_mdel
+str @toStringTag WeakSet
+ctor WeakRef JR_WEAKREF JR_OBJECT 1 jl_WeakRef
+proto
+deref 0 jl_deref
+ctor FinalizationRegistry - JR_OBJECT 1 jl_plainctor
+proto
+register 2 jl_nothing
+unregister 1 jl_nothing
+ctor Promise JR_PROMISE JR_OBJECT 1 jl_Promise
+proto
+then 2 jl_then
+catch 1 jl_catch
+finally 1 jl_finally
+str @toStringTag Promise
+static
+resolve 1 jl_presolve
+reject 1 jl_preject
+all 1 jl_pall:0
+allSettled 1 jl_pall:1
+any 1 jl_pall:2
+race 1 jl_pall:3
+withResolvers 0 jl_pwith
+get @species jl_self
+ctor Proxy - - 2 jl_Proxy
+ctor ArrayBuffer JR_BUFFER JR_OBJECT 1 jl_ArrayBuffer
+proto
+slice 2 jl_bslice
+get byteLength jl_blen
+static
+isView 1 jl_isview
+on JR_ITERPROTO
+@iterator 0 jl_self
+str @toStringTag Iterator
+on JR_ARRITER
+next 0 jl_iternext
+on JR_GENPROTO
+next 1 jl_gen:0
+return 1 jl_gen:2
+throw 1 jl_gen:1
+str @toStringTag Generator
+on JR_AGENPROTO
+next 1 jl_agen:0
+return 1 jl_agen:2
+throw 1 jl_agen:1
+@asyncIterator 0 jl_self
+str @toStringTag AsyncGenerator
+on JR_ASYNCFN
+str @toStringTag AsyncFunction
+obj Math
+abs 1 jl_math:0
+floor 1 jl_math:1
+ceil 1 jl_math:2
+trunc 1 jl_math:3
+round 1 jl_math:4
+sign 1 jl_math:5
+sqrt 1 jl_math:6
+cbrt 1 jl_math:7
+exp 1 jl_math:8
+expm1 1 jl_math:9
+log 1 jl_math:10
+log1p 1 jl_math:11
+log2 1 jl_math:12
+log10 1 jl_math:13
+sin 1 jl_math:14
+cos 1 jl_math:15
+tan 1 jl_math:16
+asin 1 jl_math:17
+acos 1 jl_math:18
+atan 1 jl_math:19
+sinh 1 jl_math:20
+cosh 1 jl_math:21
+tanh 1 jl_math:22
+fround 1 jl_math:23
+clz32 1 jl_math:24
+asinh 1 jl_math:25
+acosh 1 jl_math:26
+atanh 1 jl_math:27
+atan2 2 jl_math2:0
+pow 2 jl_math2:1
+imul 2 jl_math2:2
+max 2 jl_minmax:1
+min 2 jl_minmax:0
+hypot 2 jl_hypot
+random 0 jl_random
+num PI 3.141592653589793
+num E 2.718281828459045
+num LN2 0.6931471805599453
+num LN10 2.302585092994046
+num LOG2E 1.4426950408889634
+num LOG10E 0.4342944819032518
+num SQRT2 1.4142135623730951
+num SQRT1_2 0.7071067811865476
+str @toStringTag Math
+obj JSON
+parse 2 jl_jparse
+stringify 3 jl_jtext
+str @toStringTag JSON
+obj Reflect
+apply 3 jl_rapply
+construct 2 jl_rconstruct
+defineProperty 3 jl_defprop:1
+deleteProperty 2 jl_rdelete
+get 2 jl_rget2
+getOwnPropertyDescriptor 2 jl_getdesc
+getPrototypeOf 1 jl_getproto:0
+has 2 jl_rhas
+isExtensible 1 jl_isfrozen:1
+ownKeys 1 jl_keys:5
+preventExtensions 1 jl_freeze:5
+set 3 jl_rset
+setPrototypeOf 2 jl_setproto:2
+on JR_GLOBAL
+parseFloat 1 jl_parseFloat
+parseInt 2 jl_parseInt
+isNaN 1 jl_gis:1
+isFinite 1 jl_gis:0
+encodeURIComponent 1 jl_encode:1
+encodeURI 1 jl_encode:0
+decodeURIComponent 1 jl_decode:1
+decodeURI 1 jl_decode:0
+escape 1 jl_encode:2
+unescape 1 jl_decode:2
+eval 1 jl_eval
+queueMicrotask 1 jl_microtask
+structuredClone 1 jl_clone
+num NaN nan
+num Infinity inf
+on JR_TYPED
+at 1 jl_at
+entries 0 jl_iter:2
+every 1 jl_each:4
+fill 1 jl_fill
+filter 1 jl_yeach:2
+find 1 jl_each:5
+findIndex 1 jl_each:6
+forEach 1 jl_each:0
+includes 1 jl_index:2
+indexOf 1 jl_index:0
+join 1 jl_join
+keys 0 jl_iter:1
+lastIndexOf 1 jl_index:1
+map 1 jl_yeach:1
+reduce 1 jl_reduce:0
+reduceRight 1 jl_reduce:1
+reverse 0 jl_reverse:0
+set 1 jl_yset
+slice 2 jl_yslice
+some 1 jl_each:3
+sort 1 jl_ysort
+subarray 2 jl_ysub
+toString 0 jl_arrstr
+values 0 jl_iter:0
+same @iterator values
+get length jl_yget:0
+get byteLength jl_yget:1
+get byteOffset jl_yget:2
+get buffer jl_yget:3
+get @toStringTag jl_yget:4
+ctor Int8Array - JR_TYPED 3 jl_Typed:0
+num BYTES_PER_ELEMENT 1
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 1
+ctor Uint8Array - JR_TYPED 3 jl_Typed:1
+num BYTES_PER_ELEMENT 1
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 1
+ctor Uint8ClampedArray - JR_TYPED 3 jl_Typed:2
+num BYTES_PER_ELEMENT 1
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 1
+ctor Int16Array - JR_TYPED 3 jl_Typed:3
+num BYTES_PER_ELEMENT 2
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 2
+ctor Uint16Array - JR_TYPED 3 jl_Typed:4
+num BYTES_PER_ELEMENT 2
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 2
+ctor Int32Array - JR_TYPED 3 jl_Typed:5
+num BYTES_PER_ELEMENT 4
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 4
+ctor Uint32Array - JR_TYPED 3 jl_Typed:6
+num BYTES_PER_ELEMENT 4
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 4
+ctor Float32Array - JR_TYPED 3 jl_Typed:7
+num BYTES_PER_ELEMENT 4
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 4
+ctor Float64Array - JR_TYPED 3 jl_Typed:8
+num BYTES_PER_ELEMENT 8
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 8
+ctor BigInt64Array - JR_TYPED 3 jl_Typed:9
+num BYTES_PER_ELEMENT 8
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 8
+ctor BigUint64Array - JR_TYPED 3 jl_Typed:10
+num BYTES_PER_ELEMENT 8
+static
+from 1 jl_yfrom
+of 0 jl_yof
+num BYTES_PER_ELEMENT 8
+ctor DataView - JR_OBJECT 1 jl_DataView
+getInt8 1 jl_vget:0
+getUint8 1 jl_vget:1
+getInt16 1 jl_vget:3
+getUint16 1 jl_vget:4
+getInt32 1 jl_vget:5
+getUint32 1 jl_vget:6
+getFloat32 1 jl_vget:7
+getFloat64 1 jl_vget:8
+getBigInt64 1 jl_vget:9
+getBigUint64 1 jl_vget:10
+setBigInt64 2 jl_vset:9
+setBigUint64 2 jl_vset:10
+setInt8 2 jl_vset:0
+setUint8 2 jl_vset:1
+setInt16 2 jl_vset:3
+setUint16 2 jl_vset:4
+setInt32 2 jl_vset:5
+setUint32 2 jl_vset:6
+setFloat32 2 jl_vset:7
+setFloat64 2 jl_vset:8
+get byteLength jl_yget:1
+get byteOffset jl_yget:2
+get buffer jl_yget:3
+ctor TextEncoder - JR_OBJECT 0 jl_plainctor
+encode 0 jl_tencode
+str encoding utf-8
+ctor TextDecoder - JR_OBJECT 0 jl_plainctor
+decode 0 jl_tdecode
+str encoding utf-8

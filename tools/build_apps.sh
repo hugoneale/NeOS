@@ -13,11 +13,12 @@ python3 tools/genapps.py reg ${PKG_INLINE:+inline}
 [ -z "$PKG_INLINE" ] || python3 tools/genapps.py strings >> build/appstrings.txt
 python3 apps/gentexts.py build/appstrings.txt build/apptexts.p
 python3 tools/genstudio.py build/studiodata.p   # what P-Type Studio shows (apps/studio.txt)
+python3 apps/gensettings.py apps/settings.map build/setmap.p   # every page and setting of Settings (apps/setpages.p)
 python3 prog/gen.py tab > build/progtab.p   # which app each program outside the kernel fills (apps/prog.p)
 # the hash the permissions go by (apps/perm.p): the two functions of boot/crypto.p, for the simulators, which have no other use for that file
 sed -n '/^fn sha256 /,/^endfn/p; /^fn sha_h /,/^endfn/p' boot/crypto.p > build/sha_sim.p
 python3 tools/genseed.py seed $NEOS_SEED > build/seed.p   # more files for a new home folder: only a test names any
-cat build/apptexts.p build/lookgen.p build/progtab.p build/appreg.p build/studiodata.p build/seed.p > build/apps.p
+cat build/apptexts.p build/lookgen.p build/progtab.p build/appreg.p build/studiodata.p build/setmap.p build/seed.p > build/apps.p
 PARTS=$(sed 's#^#apps/#' apps/PARTS | grep -v '^apps/apps.p$')
 [ -z "$PKG_INLINE" ] || PARTS="$PARTS $(python3 tools/genapps.py parts)"
 # the search inside files needs Zip's unpacking: it is where that is (here, and in Files as a program)

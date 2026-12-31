@@ -1,0 +1,27 @@
+got a
+cleanup
+[{"value":1,"done":false},{"value":2,"done":false},{"value":3,"done":false},{"value":4,"done":true},{"done":true}]
+got undefined
+cleanup
+{"value":9,"done":true}
+{"done":true}
+t
+1,2,5
+5
+v 6
+0,1,1,2,3,5,8,13,21,34
+1,2,3,4 4
+ret
+ret
+1
+[object Generator] function true
+a 1
+b 2
+a,b 1,2
+caught X fin true
+fin {"value":5,"done":true}
+0,1,4 a,b,c 1,2
+0,1,1,2,3
+[[0,1],[1,2],[2,3]]
+1,2,3
+2,false

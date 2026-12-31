@@ -62,6 +62,11 @@ and the compiler inside NeOS (5.14).
   Photos; Music, Video and Recorder; Solitaire, Spider, FreeCell, Hearts, Mahjong, Minesweeper, Chess and Games; Zip, USB drive
   and Backup; and Lantern, the game the groundwork for games is tested with. The Browser, Program Check and the box for Windows
   programs are programs of the image. Files opens a file in the app that claims its ending ([APPS.md](APPS.md)).
+* **Settings.** The whole plan: Home and 14 places, 101 pages. What works today is live, what another app or panel does opens
+  there, and what waits for a later release is greyed out and says so.
+* **The Browser.** Pages with scripts: a JavaScript engine of NeOS's own, the page as scripts see it, `fetch`, what a site
+  keeps, and the questions a page may ask. Today's page styles, real form fields, staying signed in, developer tools, and
+  sound and films in pages ([BROWSER.md](BROWSER.md)). A program file may now be 4 MiB.
 * **The desktop.** Menus on the right button and the menu key, a Look page in Settings, the new Files, the dock with pinned and
   running apps, All apps in groups, one search for apps, settings, files and what is inside them, and files carried with the
   mouse ([DESIGN.md](DESIGN.md)). The search's last row hands what was typed to the Browser; Enter never takes it by itself.
@@ -81,10 +86,15 @@ and the compiler inside NeOS (5.14).
 * **Repairs found while joining.** The mixer kept its "a poll is running" mark when more was queued than a low-delay stream
   wanted, and then never polled again: no sound from a game, Music, Video or Recorder. The page dots of All apps were smaller
   than a control may be, which showed only with every app in the image. Backup's engine was missing from two simulator builds.
-* **Size.** Built with P-Type's smaller code (P-Type pull request 17) the system is 5,413,728 bytes of the 6,291,456 a slot
-  holds, and the image ends at 194.1 MiB in memory, far below the 384 MiB the build allows.
-* **Not in it.** ARM64 (release 11) is carried onto this release next. The Settings app with every page of the plan and films
-  and sound in web pages are built on top of this release by their own threads and come in the one after.
+  A panel made to fault on purpose was never found asleep on a slow machine once ticks went by the real clock, so the fault
+  never came; a program marked for it is now sent nothing more that wakes it. Ctrl+Tab skipped an app that shows only on a
+  card of All apps. A .zip opened from the search came up in the Editor. Recorder stopped playing a recording early by as
+  much as it had started late.
+* **Size.** Built with P-Type's smaller code (P-Type pull request 17, on P-Type's main) the system is 5,942,856 bytes of the
+  6,291,456 a slot holds: 348,600 are left, and the next releases need a larger slot or a system that brings less along. The
+  image ends at 196.2 MiB in memory, far below the 384 MiB the build allows.
+* **Not in it.** ARM64 (release 11) is ready on top of this release and comes in the one after, with the 3D icons for the
+  newer apps, shared tabs, the new Start, and typing into Windows programs.
 
 ### Memory at start-up: NeOS 0.13.1
 

@@ -14,9 +14,11 @@ python3 tools/genseed.py sample > build/boxsample.p
 python3 tools/genwin.py > build/wintab.p      # the Windows functions the sealed box answers (box/win_api.txt)
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
 python3 tools/prog_consts.py shell/wm.p shell/pstbump.p shell/cursor.p shell/ux.p build/lookgen.p shell/text.p \
-  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' prog/fonts.p > build/prog/consts.p
+  $(sed 's#^#apps/#' apps/PARTS) 'build/assets_gen.p:F_\w+_(ASC|LH)' 'build/setmap.p:S[CP]_\w+' prog/fonts.p > build/prog/consts.p
 # the texts a program may carry: the apps' and the names of the looks (build/looktexts.txt, for the Personalise panel)
 cat apps/strings.txt build/looktexts.txt > build/prog/strings.txt
+# the browser's JavaScript: its names, its built-in objects and what pages call, from tools/js_lib.txt and apps/page1.js to page5.js
+python3 tools/genjs.py > build/jsgen.p
 python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the apps in folders are called and look like
 { grep -v '^#' prog/PROGS; python3 tools/genapps.py progs; } | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
@@ -60,6 +62,8 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
   # the calls that ask the kernel something carry !os, and so does everything above them: the build marks them (tools/mark_os.py)
   python3 tools/mark_os.py $o.one.p $o.os.p
   python3 tools/shake.py $o.os.p $o.p > /dev/null
+  # with the JavaScript engine in it: more code than P-Type gives a program, and memory that is only taken when a page has scripts
+  if grep -q '^static JROOM ' $o.p; then python3 tools/bigprog.py $o.p $o.bin "$PL"; continue; fi
   if ! "$PC" < $o.p > $o.bin 2> $o.err; then
     # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)
     sed -e 's/^static AMEM 67111936$/static AMEM 6291456/' -e 's/^static VD 16777216$/static VD 3145728/' $o.p > $o.small.p

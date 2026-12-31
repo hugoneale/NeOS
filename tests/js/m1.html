@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><script type="importmap">{"imports":{"lib":"/mlib.js","deep/":"/m/"}}</script></head><body><p id="p">x</p>
+<script nomodule>console.log('nomodule ran')</script>
+<script type="module">
+import def, { count, inc as more, 'a b' as ab } from 'lib';
+import * as all from '/mlib.js';
+import { x as deepx } from 'deep/one.js';
+import {} from './mlib.js'; import './mlib.js';
+console.log('main', def, count, ab, typeof more, this === undefined, deepx);
+more(); more(); console.log('live', count, all.count, Object.keys(all).join(), all[Symbol.toStringTag], all === (await import('lib')));
+try { count = 3; console.log(1); } catch (e) { console.log("no", e.name); }
+try { count++; console.log(3); } catch (e) { console.log("no", e.name); } try { [count] = [1]; console.log(2); } catch (e) { console.log("no", e.name); } try { all.count = 3; console.log(4); } catch (e) { console.log("no", e.name); }
+console.log(import.meta.url, import.meta.resolve('deep/z.js'));
+document.getElementById('p').textContent = 'module';
+const o = { count, more }; console.log(o.count, `${count}`, [count].map(v => v + count)[0]);
+window.shared = 1; const secret = 5; function hoisted() { return secret; } console.log(hoisted(), typeof window.hoisted);
+export { secret as default };
+</script>
+<script type="module">console.log('second', typeof secret); import { a } from '/mcyc1.js'; console.log(a());</script>
+<script type="module">import { nothere } from '/mlib.js'; console.log('never');</script>
+<script type="module">import x from 'bare-one';</script>
+<script type="module">import("./mbad.js").catch(e => setTimeout(() => console.log("bad", e.name), 60));</script>
+<script type="module" src="/mtla.js"></script>
+<script type="module">import { v } from '/mtla.js'; console.log('after tla', v); const j = await import('/x.json', { with: { type: 'json' } }).catch(e => e.name); console.log(typeof j);
+class C { static #p = 1; get() { return C.#p; } } console.log(new C().get()); for await (const q of [1, Promise.resolve(2)]) console.log('q', q);
+const { default: F, named } = await import('/mdef.js'); console.log(F.name, F(), named, new (await import('/mcls.js')).default().hi());
+import('/none.js').catch(e => console.log(e.name)); import('/mthrow.js').catch(e => { console.log(e.message); import('/mthrow.js').catch(f => console.log(f === e)); });
+</script>
+<script>console.log('classic first', typeof deepx, document.readyState); import('/m/one.js').then(m => console.log('dyn', m.x, m.default.name)); addEventListener('load', () => console.log('load')); document.addEventListener('DOMContentLoaded', () => console.log('dcl'));</script>
+</body></html>

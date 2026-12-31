@@ -8,7 +8,7 @@ import os, subprocess, sys, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import NEW, Sc
 import shot
 
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
@@ -43,7 +43,7 @@ def use(steps, clock='C 930'):
         elif m[0] == 'close': s.key(204, 2, 6)
         elif m[0] == 'clock': s.c.append('C %d' % m[1])
         elif m[0] == 'raw': s.c += list(m[1])
-    s.c += ['X %d' % i for i in range(22, 34)]
+    s.c += ['X %d' % i for i in range(NEW, NEW + 12)]
     data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + s.c) + '\n').encode()
     p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
     f = files(p.stderr.decode(errors='replace'))
@@ -151,13 +151,13 @@ check('clock: without one the task line has the day and no time', work == HEAD +
 # a full file: the oldest task goes, nothing else. The file is filled by hand (the simulator's W writes bytes at its end)
 old = ['task 2026-01-%02d 0900\n' % (d + 1) + ''.join('file 5 Editor | chapter-%02d-%02d.txt\n' % (d, i) for i in range(11)) for d in range(19)]
 fill = ''.join(old)
-a, work, mem, hab, rc = use(['notice my work', ('raw', ['W 25 %d' % c for c in fill.encode()]), ('app', 'calc'), 'my work'])
+a, work, mem, hab, rc = use(['notice my work', ('raw', ['W %d %d' % (NEW + 3, c) for c in fill.encode()]), ('app', 'calc'), 'my work'])
 check('full: a full file drops its oldest task and keeps every later line, the new step included',
       work is not None and len(work) <= 7600 and old[0] not in work and work.endswith(''.join(old[1:]) + 'task %s 0930\n%s\n' % (DAY, APPS['calc'])) and work.startswith(HEAD + 'guesses 0 '), (len(fill), work and (len(work), work[len(HEAD):len(HEAD) + 80], work[-80:])))
 
 # by hand: a line deleted in the Editor is forgotten, a note that is not a step is kept and not counted
 note = 'my own note\n'
-a, work, mem, hab, rc = use(['notice my work', ('app', 'calc'), ('raw', ['W 25 %d' % c for c in note.encode()]), ('app', 'files'), 'my work'])
+a, work, mem, hab, rc = use(['notice my work', ('app', 'calc'), ('raw', ['W %d %d' % (NEW + 3, c) for c in note.encode()]), ('app', 'files'), 'my work'])
 check('by hand: a line that is not a step stays in the file and is not counted as one',
       work == HEAD + 'guesses 1 right 0 habit 0 mostused 0\ntask %s 0930\n%s\n%s%s\n' % (DAY, APPS['calc'], note, APPS['files']) and a[1].startswith(string('TR_R_KEPT1') + '2'), (a[1], work))
 

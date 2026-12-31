@@ -1,0 +1,971 @@
+; apps/settings.map: every page and setting of Settings, also the ones that wait for something. apps/gensettings.py packs it into
+; build/setmap.p; apps/setpages.p draws it. This is the plan at the same time: a feature that arrives turns its own lines on here.
+;
+;   @key|words            a reason to wait, shown as "Waits for <words>"
+;   # id|icon|colour|Name|what is in it                a category, in the list at the left
+;   ## id|icon|Name|what is on it|@key                 a page; a reason here holds for all its settings that name none
+;   ### Name|@key                                      a group of settings on a page
+;   !hero !themes !screens !agents                     a picture or a card at the top of a category or a page
+;   mark Name|what it does|control|last                a setting. The mark says how it stands:
+;       (none)  waits; last = @key
+;       =       works here; last = the name of its control in apps/setpages.p (SB_<NAME>), or nothing for a plain value
+;       :       is here and fixed (it cannot be changed yet, and says so); last as for =
+;       ~       works somewhere else in NeOS; last = where, one of PLACES in apps/gensettings.py
+;       ^       is built and comes with a coming release
+;       -       waits, and stands under the setting before it; last = @key
+;   controls: sw:0/1  sl:value[:low:high]  dd:choice  seg:One,Two*,Three  btn:Word  val:text  go:text  swatch
+
+@gpu|drivers for real graphics cards
+@screens|support for more than one screen
+@snd|choosing between sound devices
+@mic|sound input on a real PC
+@wifi|a driver for a real Wi-Fi chip
+@bt|Bluetooth support
+@print|printing and scanning
+@cam|webcam support
+@input|pointer and key settings in the input driver
+@touch|touch and pen support
+@pads|controller settings (they work in games)
+@power|power saving on a real PC
+@store|installing apps
+@net|more settings in the network service
+@fw|the firewall
+@users|more than one user
+@langs|languages and keyboard layouts
+@clock|setting the clock
+@reader|the screen reader and its voice
+@access|the accessibility tools
+@big|larger text in every app
+@notif|notices from apps
+@focus|focus times
+@stor|storage care
+@disks|reading and repairing other drives
+@win|window settings
+@clip|clipboard history
+@remote|remote control
+@model|the language model on a real PC
+@rights|rights you grant an agent for a set time
+@circ|circuits you can edit
+@online|the next online AI step
+@eng|the next Engram steps
+@neuro|P/Neuro and a supported headset
+@voice|speech in and out
+@any|Edit Anywhere
+@hive|the next Hive steps
+@phone|phones in the hive
+@twin|Linux and Windows programs in NeOS
+@games|the full-screen NeoGames
+@media|full-screen films and music
+@svc|connected film services
+@upd|updates over the internet
+@snap|more than one snapshot
+@back|backups by themselves
+@look|the next Look step
+@desk|the new dock and desktop
+@fonts|a choice of fonts for the desktop
+@scan|checks before an app runs
+@id|fingerprint, face and PIN sign-in
+@pass|the password keeper
+@mail|mail and online accounts
+@browse|more settings in the browser
+@loc|location
+@perm|a permissions screen for each app
+@dev|developer mode
+@reflex|a Reflex Engine that beats the simple method
+@fix|troubleshooters
+@chain|a decision on the Compute Chain
+
+# home|home|rose|Home|
+
+# system|desk|slate|System|Screen, sound, power and storage
+## display|desk|Display|Brightness, night light, size, more screens
+!screens
+### Brightness and colour
+=Brightness|Dims the whole screen.|sl:100|bright
+=Night light|Warmer colours for the evening.|sw:0|night
+-Schedule|Turn on at sunset, or at hours you choose.|dd:Sunset to sunrise|@loc
+-Strength|How warm the screen gets.|sl:40|@look
+Change brightness with the room|Uses the light sensor.|sw:0|@power
+HDR|Brighter highlights in films and games.|sw:0|@gpu
+Colour profile|Matches colours to your screen.|dd:Standard|@gpu
+### Size and layout
+=Screen size|Panels and windows rearrange to fit.|seg:1920 x 1080*,1600 x 900,1360 x 768,1280 x 720|res
+Scale|Makes everything larger or smaller.|dd:100%|@gpu
+Direction|Turns the picture for an upright screen.|dd:Landscape|@gpu
+Refresh rate|How often the picture is drawn.|dd:60 Hz|@gpu
+Variable refresh rate|Smoother games on screens that support it.|sw:0|@gpu
+### More than one screen|@screens
+Arrange screens|Drag them to where they stand on your desk.|btn:Arrange
+Second screen|Show more, or the same picture on both.|seg:Extend*,Mirror,Only this,Only that
+Show the dock on every screen||sw:1
+Remember window places|Puts windows back when a screen returns.|sw:1
+Connect a wireless screen|A television or projector nearby.|btn:Find
+### Graphics
+Graphics card|The card that draws the desktop.|go:|@gpu
+Choose a card for each app|Save power, or go faster.|go:|@gpu
+## sound|vol|Sound|Volume, speakers, microphone, each app
+### Output
+=Volume|How loud everything is.|sl:60|vol
+Play sound through|Speakers, headphones or a screen.|dd:Main speakers|@snd
+Left and right balance||sl:50|@snd
+Sound quality|More detail uses more power.|dd:48,000 Hz, 16 bit|@snd
+Make voices clearer|Lifts speech above music and noise.|sw:0|@snd
+Surround sound for headphones||dd:Off|@snd
+### Input|@mic
+Microphone|What NeOS listens through.|dd:None found
+Input level||sl:70
+Remove background noise|Keeps your voice and drops the rest.|sw:1
+~Try the microphone|Record a few seconds and hear them.|btn:Try|Recorder
+### Volume of each part
+~NeOS sounds|Clicks, notices and the start-up chime.|sl:80|the Audio Mixer
+~Mute everything||sw:0|the Audio Mixer
+Each app on its own|One slider for every app that plays.|go:|@snd
+## notices|bell|Notifications|Who may interrupt you, and how
+### All notices
+~Do not disturb|Holds notices back while it is on.|sw:0|the Terminal
+Show notices on the lock screen||sw:0|@notif
+Play a sound||sw:1|@notif
+How long a notice stays||dd:5 seconds|@notif
+Keep earlier notices for||dd:7 days|@notif
+### Who may send them|@notif
+Agents that need an answer|Always shown. An agent cannot go on without you.|sw:1
+Calendar and Reminders||sw:1
+Messages and Mail||sw:1
+Every other app|Choose for each one.|go:
+### Always allowed|@notif
+People who get through|Even while Do not disturb is on.|go:None chosen
+Alarms and timers||sw:1
+## focus|clock|Focus|Quiet time for one job|@focus
+### A focus time
+Length||dd:30 minutes
+Hold notices back||sw:1
+Hide marks on the dock||sw:1
+Show the timer on the desktop||sw:1
+Play quiet music||dd:Nothing
+Let agents carry on|They work, and ask you afterwards.|sw:1
+### Start by itself
+At set hours||dd:Never
+When I play full screen||sw:1
+When I show my screen to others||sw:1
+## power|bat|Power and battery|Sleep, battery and the power button
+### Now
+~Battery|Shown only on a PC that has one.|val:Not measured here|the top bar
+Battery use by app|What used it, hour by hour.|go:|@power
+### Screen and sleep|@power
+Turn the screen off after||dd:10 minutes
+Sleep after||dd:30 minutes
+Save everything and power off after|Sleep that uses no battery.|dd:3 hours
+Closing the lid||dd:Sleep
+The power button||dd:Ask me
+### Saving power|@power
+Power mode|Quiet and cool, or as fast as it goes.|seg:Quiet,Balanced*,Fast
+Battery saver|Turns on when the battery is low.|dd:At 20%
+Stop charging at 80%|Makes the battery last more years.|sw:0
+Slow the glass on battery|The background uses the graphics card.|sw:1
+## storage|drive|Storage|What fills the drive, and making room
+### This drive
+~What fills the drive|Apps, files, models and snapshots.|go:|the Disk Utility
+~Check every file can be read||btn:Check|the Disk Utility
+### Making room|@stor
+Clean up by itself|Removes temporary files when space is short.|sw:0
+Empty the Recycle bin after||dd:30 days
+Remove old downloads after||dd:Never
+Find large and unused files||btn:Find
+### Where new things go|@stor
+Pictures, music and films||dd:This drive
+Apps and games||dd:This drive
+Language models|They are large. A second drive helps.|dd:This drive
+### Other drives|@disks
+Drives and partitions|Format, split or repair a drive.|go:
+Network folders|A folder on another computer or a home server.|btn:Add
+## windows|snap|Windows and desktops|Snapping, switching and virtual desktops
+### Snapping|@win
+Snap windows to the sides|Works today. It cannot be turned off yet.|sw:1
+Suggest what goes beside it||sw:1
+Show layouts on the maximise button||sw:1
+Keep a gap between windows||sl:20
+### Switching|@win
+Alt and Tab shows||dd:Open windows
+Shake a window to hide the others||sw:1
+Peek at the desktop from the corner||sw:1
+### Virtual desktops|@win
+The dock shows windows from||dd:This desktop
+A picture for each desktop||sw:0
+Bring back my windows after a restart||sw:0
+## clipboard|clip|Clipboard|Copy, paste and what was copied before|@clip
+### Clipboard
+Keep a history|Paste something you copied earlier.|sw:0
+Forget it after||dd:When I sign out
+Never keep passwords||sw:1
+Share with my other devices|Copy here, paste there.|sw:0
+Clear it now||btn:Clear
+## remote|share|Remote control|See and use this computer from another|@remote
+### This computer
+Allow remote control|Only from devices in your hive.|sw:0
+Ask me each time||sw:1
+Show a clear sign while it is on|This cannot be turned off.|sw:1
+### Help someone
+Get help from a person|They see your screen after you say yes.|btn:Get help
+Help a person||btn:Give help
+## advanced|code|For developers|P-Type, Terminal, test builds and the core
+### Building
+~P-Type compiler|Builds programs inside NeOS.|go:P-Type 1.1|the Terminal
+Developer mode|Run programs you built yourself, unsigned.|sw:0|@dev
+Show file name endings||sw:0|@dev
+Terminal look||go:|@dev
+### The system's parts
+~Services|Network, disk, files, USB and sound run apart. Restart one here.|go:|the Terminal
+~Drivers and modules|Load one or take one out while NeOS runs.|go:|the Terminal
+Core trace|A record of what the core did, for finding faults.|sw:0|@dev
+Test builds of NeOS|Newer and less tried.|sw:0|@upd
+## about|info|About|Name, version and what is inside
+### This computer
+Computer name|How your other devices see it.|val:neos|@net
+=Version||val:|version
+=Kernel||val:P-Type, microkernel
+=Built with||val:P-Type 1.1
+=Drive||val:NeSecure, ChaCha20-256
+=Architecture||val:x86-64
+~Processor and memory|Measured, never guessed.|val:See System Monitor|the System Monitor
+### Help
+=Getting Started|Walk through the first minutes again.|btn:Open|start
+~Problem reports|Kept on this computer and never sent.|go:|the Terminal
+Licences|The fonts and pictures NeOS uses.|go:|@dev
+
+# devices|bt|blue|Devices|Bluetooth, printers, mouse, keyboard, camera
+## bluetooth|bt|Bluetooth|Headphones, keyboards, mice and more|@bt
+### Bluetooth
+Bluetooth|Your devices connect when it is on.|sw:0
+Add a device||btn:Add
+Let others see this computer||dd:While this page is open
+Show battery of each device||sw:1
+### Sound
+Better call quality|Uses more of the headset's battery.|sw:1
+Pause when I take headphones off||sw:1
+## printers|print|Printers and scanners|Add, choose and manage them|@print
+### Printers
+Add a printer or scanner|By cable or on your network.|btn:Find
+Default printer||dd:The last one used
+Print on both sides||sw:1
+Paper||dd:A4
+What is printing now||go:
+Print to a PDF file|Always there, no printer needed.|sw:1
+## mouse|mouse|Mouse|Speed, buttons and scrolling|@input
+### Pointer
+Pointer speed||sl:50
+Speed up with fast movements||sw:1
+Main button||seg:Left*,Right
+Double-click speed||sl:55
+### Scrolling
+Scroll speed||sl:45
+Direction||seg:Usual*,Natural
+Scroll the window under the pointer||sw:1
+### More buttons
+Middle button||dd:Paste
+Side buttons||dd:Back and forward
+## touchpad|pad|Touchpad|Taps, gestures and feel|@touch
+### Touchpad
+Touchpad||sw:1
+Turn off when a mouse is connected||sw:0
+Sensitivity||dd:Medium
+Tap to click||sw:1
+### Gestures
+Two fingers||dd:Scroll and zoom
+Three fingers||dd:Switch windows
+Four fingers||dd:Switch desktops
+## keyboard|kbd|Keyboard and shortcuts|Repeat, the Super key and your own shortcuts
+### Typing|@input
+Wait before a key repeats||sl:40
+How fast it repeats||sl:60
+Keyboard light||dd:On while typing
+### Special keys|@input
+The Super key opens||dd:Search
+Caps Lock||dd:Caps Lock
+The assistant key||dd:VEGA
+### Shortcuts|@input
+All shortcuts|See and change every one.|go:
+Add my own|Open an app or start a circuit.|btn:Add
+## pen|pen|Touch and pen|Fingers, pen and handwriting|@touch
+### Touch
+Touch screen||sw:1
+Swipe in from the sides|Opens the panels.|sw:1
+### Pen
+The pen's button||dd:SpotPrompt
+Ignore my hand while I write||sw:1
+Turn handwriting into text||sw:1
+Pressure||sl:50
+## cameras|cam|Cameras|Webcams and how they look|@cam
+### Cameras
+Camera||dd:None found
+Brightness and contrast||go:
+Blur what is behind me||sw:0
+Keep me in the middle||sw:0
+A light on screen while it is used|This cannot be turned off.|sw:1
+## usb|usb|USB and drives|Sticks, disks and what happens when you plug in
+### When something is plugged in
+~Open a USB stick|Copy its files into your home folder. Nothing on it is changed.|go:|USB drive
+Ask before using a new keyboard|Stops a stick that pretends to be one.|sw:1|@scan
+Do this with a drive||dd:Ask me|@disks
+Do this with a camera or phone||dd:Ask me|@phone
+### Safety|@disks
+Safe to pull out at any time|Slower, and nothing is lost.|sw:1
+Read drives from Windows and Mac||sw:1
+## pads|game|Game controllers|Buttons, sticks and rumble|@pads
+### Controllers
+Controllers found||val:None
+Try the buttons||btn:Try
+Change what buttons do||go:
+Rumble||sl:70
+Centre of the sticks||sl:15
+Use a controller on the desktop||sw:0
+## lights|sun|Lights|Keyboards, fans and strips in NeOS colours|@look
+### Lights
+Match the colour of NeOS||sw:1
+Brightness||sl:60
+Effect||dd:Still
+Flash when an agent needs me||sw:0
+
+# network|wifi|blue|Network|Wi-Fi, cable, VPN, sharing a connection
+!hero|10-wifi|Network cable|||link
+## wifi|wifi|Wi-Fi|Join and remember wireless networks|@wifi
+### Wi-Fi
+Wi-Fi||sw:0
+Networks near you||go:
+Networks I have joined|Forget one, or share its password.|go:
+Join a hidden network||btn:Join
+### For each network
+Connect by itself||sw:1
+This network is||seg:Public*,Home
+Hide this computer's address|Uses a different one on each network.|sw:1
+Go easy on data||sw:0
+## cable|plug|Network cable|Wired connection and its address
+### Cable
+=Connection|NeOS connects by itself when a cable is plugged in.|val:Connected|link
+Address||dd:Automatic|@net
+Name servers (DNS)||dd:Automatic|@net
+Keep name look-ups private||sw:1|@net
+Go easy on data||sw:0|@net
+## vpn|key|VPN|A private tunnel to another network|@net
+### VPN
+Add a VPN||btn:Add
+Connect by itself on public Wi-Fi||sw:0
+Block the network if the VPN drops||sw:0
+Apps that go around it||go:None
+## hotspot|share|Share this connection|Let other devices use it|@wifi
+### Hotspot
+Share my connection||sw:0
+Name and password||go:
+Turn off when nobody uses it||sw:1
+## airplane|plane|Airplane mode|All radios off at once|@wifi
+### Radios
+Airplane mode||sw:0
+Wi-Fi||sw:0
+Bluetooth||sw:0
+## firewall|shield|Firewall|Which programs may use the network|@fw
+### Firewall
+Firewall|Nothing reaches in until you allow it.|sw:1
+Apps that may use the network||go:
+Tell me when an app asks||sw:1
+Block everything coming in||sw:0
+## data|pulse|Data use|How much each app sends and receives
+### This month
+~Sending and receiving now||val:See System Monitor|the System Monitor
+Used by each app||go:|@net
+Limit for the month||dd:None|@net
+## proxy|globe|Proxy and details|For work networks and faults|@net
+### Proxy
+Use a proxy||dd:Never
+Exceptions||go:None
+### Details
+Everything about each adapter||go:
+Start the network again|Restarts the network service, nothing else.|btn:Restart
+
+# look|palette|rose|Look|Themes, colours, dock, lock screen, fonts
+!themes
+## colours|palette|Colours and glass|Light or dark, colour, corners
+### Colour
+=Light or dark||seg:By the clock,Light*,Dark|mode
+=Colour|The room and every button take it.|swatch|colour
+=Colours follow sound|Fuller while NeOS plays something.|seg:Off,Gentle,Lively*,Full|pulse
+Switch at sunset|In place of set hours.|sw:0|@loc
+### Shape and glass
+=Corners||sl:50:Square:Round|corner
+~Solid cards|Easier to read, less glass.|sw:0|Personalise
+How clear the glass is||sl:60:Solid:Clear|@look
+Spacing||seg:Close,Usual*,Roomy|@look
+### In your own words
+~Say how it should look|"Make it calmer and blue". On trial for 20 seconds.|btn:Ask VEGA|VEGA
+~Ready-made looks||go:|Personalise
+Save this look||btn:Save|@look
+## background|pic|Background|Live glass, a picture or a colour
+### Background
+~Live glass|A slow liquid in clear glass.|val:On|the theme
+~A picture of mine|Open one in Photos and press Wallpaper.|btn:Choose|Photos
+Change the picture||dd:Every day|@look
+How fast the liquid moves||sl:35:Still:Lively|@look
+Stop it on battery||sw:1|@power
+Screen saver after||dd:Never|@look
+## dock|dock|Dock and top bar|What is on them and how they behave|@desk
+### Dock
+Hide until I need it||sw:0
+Size||sl:50
+Where it stands||seg:Bottom*,Left,Right
+Group windows of an app||sw:1
+Marks for waiting messages||sw:1
+### Top bar
+Show the date||sw:1
+Show battery percentage||sw:0
+Icons at the right|Choose which and in which order.|go:
+## drawer|grid|App drawer and search|What search looks through
+### App drawer|@desk
+Show most used apps||sw:1
+Show recent files||sw:1
+Show new apps first||sw:0
+### Search
+~Apps, files and settings|Works today.|sw:1|the search field
+Words inside files||sw:0|@stor
+The web|Opens results in the browser.|sw:0|@browse
+Folders left out||go:None|@stor
+## panels|panel|Panels and widgets|Side panels and small live tiles
+### Panels
+~Panels open on the||seg:Left,Right*|Personalise
+~Panel width||sl:30|Personalise
+### Widgets|@desk
+Widgets on the desktop||sw:0
+Choose widgets|Weather, calendar, agents, music.|go:
+## lockscreen|lock|Lock screen|What it shows before you sign in|@look
+### Lock screen
+Background||dd:Same as the desktop
+Show the weather||sw:0
+Show the next event||sw:0
+Show music that is playing||sw:1
+Show the crew||sw:1
+Clock style||dd:Large
+## motion|wave|Motion|How things move
+### Motion
+=Reduce motion|Windows appear instantly instead of springing.|sw:0|reduce
+Speed||sl:50:Calm:Quick|@look
+Icons that move||sw:1|@look
+Start-up animation||sw:1|@look
+## fonts|text|Fonts|See, add and remove typefaces|@fonts
+### Fonts
+~Fonts on this computer|See each one in its own letters.|go:|Fonts
+~Add a font|A .ttf file.|btn:Add|Fonts
+Font of the interface||dd:Inter
+Font of the Terminal||dd:JetBrains Mono
+## sounds|music|Sounds|The start-up chime and small sounds
+### Sounds
+~NeOS sounds||sl:80|the Audio Mixer
+Sound set||dd:NeOS|@look
+Start-up chime||sw:1|@look
+Clicks while typing||sw:0|@look
+
+# vega|spark|violet|VEGA and agents|The assistant, its crew, memory and models
+!agents
+## assistant|spark|VEGA|What the assistant may see and do
+### VEGA
+:VEGA may see my windows|So that it can help with what is open.|sw:1|vega
+Name it answers to||dd:VEGA|@voice
+How it talks||dd:Short and plain|@model
+Suggest things by itself||sw:0|@model
+~Chats|Kept as files on this computer.|go:|the Hive
+Delete all chats||btn:Delete|@eng
+### Voice|@voice
+Talk to VEGA||sw:0
+Wake it by its name|Listens on this computer only.|sw:0
+Voice||dd:Calm
+Read answers aloud||sw:0
+## crew|robot|Agents|Each agent, its job and its switch
+### All agents
+~Agents|One switch stops all of them at once.|sw:1|the Hive
+~Ask before changing anything|This cannot be turned off.|sw:1|the Hive
+At most this many at once||dd:3|@circ
+Work while I am away||sw:0|@rights
+### The crew
+~Quack|Reads crash reports and says what broke.|sw:1|the Hive
+~Gremlin|Tests every change before you see it.|sw:1|the Hive
+~Wrench|Looks after services and installs.|sw:1|the Hive
+~Town Crier|Tells you what happened.|sw:1|the Hive
+~Sparkplug|Drafts and checks drivers.|sw:1|the Hive
+More agents|Specialists join when each has a real job.|go:|@circ
+## rights|key|What agents may do|Rights, limits and your approval
+### Always
+~Read and report|Without asking.|val:Allowed|the Hive
+~Change files, apps or settings||val:Asks first|the Hive
+~Touch passwords, consent or recovery||val:Never|the Hive
+### Granted by you|@rights
+Grant one kind of action|To one agent, for a set time.|btn:Grant
+Rights in force now||go:None
+Longest time for a right||dd:1 day
+Take a right back after one undo||sw:1
+## circuits|flow|Circuits|Fixed paths for each kind of job
+### Circuits
+~See the circuits|Which agents, which tools, where it stops for you.|go:|the Task Manager
+~What was done|Every request, step and answer.|go:|the Terminal
+~Delete this record||btn:Delete|the Terminal
+Make my own||btn:New|@circ
+Run one on a schedule||dd:Never|@circ
+Show the swarm full screen||sw:1|@circ
+## models|chip|Models on this computer|Language models and where they run
+### Models
+~Model in use|From the NeOS-AI disc.|val:None here|the NeOS-AI disc
+Get another model||btn:Browse|@model
+Run it on||dd:Processor|@gpu
+Most memory it may use||sl:50|@model
+Let it go when idle||dd:After 10 minutes|@model
+Keep the longest answers under||dd:2 minutes|@model
+Pictures made by AI||sw:0|@model
+## online|cloud|Online AI|Ask a larger model, one message at a time
+### Online AI
+=Service|With your own key.|seg:Off*,Claude,OpenAI,Gemini|aiserv
+=Key|Kept on the sealed drive.|val:|aikey
+=Model|Type another and press Enter.|val:|aimodel
+:Show me each message before it goes|This cannot be turned off.|val:Always
+Spend at most each month||dd:Not set|@online
+Never send these||go:Memories, passwords|@online
+## engram|brain|Memory (Engram)|What NeOS remembers about you
+### Memory
+~Use my memories in answers||sw:1|VEGA's chat
+~See, correct and forget|Every memory with where it came from.|go:|VEGA's chat
+~Notice my habits|Which app follows which.|sw:0|VEGA's chat
+~Notice my work|Apps and files in order, as tasks.|sw:0|VEGA's chat
+Learn from documents I choose||go:None|@eng
+Forget everything||btn:Forget|@eng
+Take my memory to another device||btn:Export|@eng
+## anywhere|pen|Edit Anywhere|Change any app by pointing at it|@any
+### Edit Anywhere
+Edit Anywhere|Point at a part of an app and say what should change.|sw:0
+SpotPrompt key||dd:Super and E
+Show what is under the hood||sw:0
+Try changes on a copy first|This cannot be turned off.|sw:1
+My changes|See each one and undo it.|go:None
+## reflex|pulse|Reflex Engine|A small model that forecasts what comes next
+### Reflex Engine
+~What it forecasts now||go:|Jepa and kernel
+Let it act|Off until it is better than the simple method.|sw:0|@reflex
+What it may touch||dd:Nothing|@reflex
+## neuro|wave|Brain signals (P/Neuro)|For a supported headset, later|@neuro
+### Headset
+Headset||dd:None found
+Practise with made-up signals||btn:Start
+### Safety
+Use it for||dd:Nothing
+Never count as my approval|This cannot be turned off.|sw:1
+Stop when the headset slips||sw:1
+Keep raw signals||sw:0
+
+# hive|hex|violet|Hive|Your other NeOS devices, working as one
+!hero|46-devices|This computer|See, pair and remove devices|Open|devices
+## paired|laptop|My devices|Pair, see and remove devices
+### Pairing
+~Pair a device|Both screens show the same six digits.|btn:Pair|Devices
+~Paired devices||go:None|Devices
+Let this computer be found|Only for two minutes at a time.|sw:0|@hive
+### Lost or given away
+~Revoke a device|All your other devices forget it too.|go:|Devices
+Find a lost device||go:|@loc
+Lock it from here||btn:Lock|@hive
+## shared|folder|Shared files|One folder on every device
+### Shared folder
+~Share files and settings||sw:0|Devices
+~When both sides changed a file|Nothing you wrote is thrown away.|val:Keeps both|Devices
+Share more folders||btn:Add|@hive
+Files larger than 2 MB||sw:0|@hive
+Pause on battery or slow networks||sw:1|@hive
+## sync|sync|Shared settings|Which choices follow you
+### Follow me to every device
+~Look, contrast and motion||sw:1|Devices
+~Notices, lock time and 24-hour clock||sw:1|Devices
+Passwords and passkeys||sw:0|@pass
+Memories||sw:0|@eng
+Apps I installed||sw:0|@store
+Open windows|Carry on where you left off.|sw:0|@hive
+### Stays here
+~Brightness, sound and screen size||val:Never shared|Devices
+## send|share|Send to a device|Files, text and links between them
+### Sending
+~Send a line of text||sw:1|Devices
+Receive files||dd:From my devices|@hive
+Save them in||dd:Downloads|@hive
+Show them to VEGA||sw:0|@hive
+## roles|chip|Work together|Which device does the heavy work
+### Agents
+~Other devices may ask the agents here||sw:0|Devices
+### Shared power|@hive
+This computer's role||dd:Chosen by itself
+Lend my processor and graphics card||sw:0
+Only while plugged in||sw:1
+Use the strongest device for answers||sw:1
+### Compute Chain|@chain
+Compute Chain|Not decided yet.|sw:0
+## phone|phone|Phone|Calls, photos and messages from your phone|@phone
+### Phone
+Connect a phone||btn:Connect
+Show its notices||sw:1
+Photos and files||sw:1
+Calls and messages||sw:0
+Use its connection when there is no Wi-Fi||sw:0
+
+# apps|apps|slate|Apps|Installed apps, defaults, start-up, other systems
+## installed|apps|Installed apps|Look after each app
+### Apps
+=Apps that came with NeOS||go:|apps
+Remove an app||go:|@store
+Move an app to another drive||go:|@store
+Clear what an app has saved||go:|@store
+## store|store|Getting apps|Where apps may come from|@store
+### Getting apps
+Allow apps from||dd:Signed by NeOS
+Install from a file||btn:Choose
+Update apps by themselves||sw:1
+Only when the network is free of charge||sw:1
+## defaults|check|Default apps|Which app opens what|@store
+### Kinds of file
+Web pages||dd:Browser
+Mail||dd:Mail
+Pictures||dd:Photos
+Music||dd:Music
+Films||dd:Video
+PDF||dd:PDF Reader
+Text||dd:Editor
+Every other kind||go:
+## startup|bolt|Start-up apps|What opens when you sign in|@win
+### At sign-in
+Open again what was open||sw:0
+Apps that start by themselves||go:None
+Tell me when an app adds itself||sw:1
+## browser|globe|Browser|Start page, privacy and downloads|@browse
+### Browser
+Start page||dd:NeOS start page
+Search with||dd:Not chosen
+Block trackers||sw:1
+Delete history when I close it||sw:0
+Save downloads in||dd:Downloads
+Sites that may use camera and microphone||go:None
+## windowsapps|windows|Windows programs|Run .exe files in a sealed box
+### Windows programs
+~Program Check|Reads a program before it runs.|go:|Program Check
+Keep new programs apart until I say yes|Quarantine.|sw:1|@twin
+~Folders they may see|Only one of their own, and only if you allow it.|go:|Program Check
+Let them use the network||sw:0|@twin
+My copy of Windows|For programs that need all of it.|btn:Set up|@twin
+Restart into Windows||btn:Restart|@twin
+## linux|terminal|Linux programs|A sealed Linux beside NeOS|@twin
+### Linux
+Linux||sw:0
+Memory it may use||sl:25
+Its drive||dd:8 GB
+Let it use the network||sw:0
+Open Linux windows on the desktop||sw:1
+
+# media|film|rose|Films and music|Libraries, connected services, subtitles
+!hero|64-music|Films and music|No folders chosen yet|Choose folders
+## library|folder|My library|Folders, posters and details|@media
+### Folders
+Films and shows||go:Videos
+Music||go:Music
+Look for new files||dd:When they change
+### Posters and details
+Get details from the internet|Titles, casts and ratings.|sw:0
+Get them from||dd:Not chosen
+Language of details||dd:English
+Fix a wrong match||go:
+## services|link|Connected services|Streaming, ratings and tracking|@svc
+### Services
+Streaming services I pay for|So that search shows where a film plays.|go:None
+Ratings||go:None
+Keep track of what I watch||go:None
+Sign in with a code||btn:Connect
+### Plugins
+Plugins|Room for more services later.|go:None
+## watching|play|Watching|Quality, subtitles and what plays next|@media
+### Playing
+Opens in||seg:Window*,Full screen
+Play the next episode||sw:1
+Skip intros||sw:0
+Remember where I stopped||sw:1
+### Subtitles
+Subtitles||dd:Off
+Language||dd:English
+Size and look||go:
+## listening|music|Listening|Gaps, loudness and the quiet screen|@media
+### Music
+Play without gaps||sw:1
+Same loudness for every song||sw:1
+Equaliser||dd:Flat
+Quiet screen after||dd:1 minute
+Show lyrics||sw:1
+## history|history|Watch history|What you watched, kept here|@media
+### History
+Keep a history||sw:1
+Bring in an old history||btn:Choose
+Use it for suggestions||sw:1
+Delete it||btn:Delete
+
+# games|game|green|Games|NeoGames, speed, captures and saves
+!hero|60-store|NeoGames|Full-screen home for your games|Open
+## neogames|game|NeoGames|The full-screen home|@games
+### NeoGames
+Start in NeoGames|For a PC under the television.|sw:0
+Open it with the controller's middle button||sw:1
+Sounds and music in the menus||sw:1
+~Games on this computer|Every game in one place.|go:|Games
+Folders with games||go:None
+## speed|bolt|Speed|Give games what they need|@games
+### While a game runs
+Game mode|Other work waits.|sw:1
+Agents pause||sw:1
+Hold notices back||sw:1
+Most pictures each second||dd:As many as the screen
+### Upscaling
+Draw smaller, show sharper||dd:Off
+## captures|cam|Captures|Pictures and clips of games|@games
+### Captures
+Record the last 30 seconds||sw:0
+Quality||dd:1080p, 60 a second
+Record my voice||sw:0
+Save in||dd:Videos
+## overlay|panel|Quick menu|What shows over a game|@games
+### Quick menu
+Show pictures each second||sw:0
+Show temperature||sw:0
+Music controls||sw:1
+Ask VEGA for a hint||sw:0
+## windowsgames|windows|Windows games|DirectX, Vulkan and exceptions|@games
+### Windows games
+Run Windows games||sw:0
+Card used||dd:Automatic
+Settings for one game||go:None
+## saves|cloud|Saves|Keep your progress safe|@hive
+### Saves
+Share saves with my devices||sw:1
+Keep earlier saves||dd:The last 5
+
+# accounts|user|rose|Accounts|You, signing in, family, passwords
+!hero|23-user||Administrator of this computer|Change picture|user
+## you|user|You|Name, picture and birthday|@users
+### You
+Name||val:neo
+Picture||btn:Choose
+Things VEGA should call you||dd:Your name
+## signin|lock|Signing in|Password, PIN, fingerprint, face
+### Password
+=Sign-in password|What you sign in with.|btn:Change|signpw
+Ask for it after sleep||dd:Always|@power
+### Faster ways|@id
+PIN||btn:Set up
+Fingerprint||btn:Set up
+Face||btn:Set up
+Security key||btn:Set up
+Lock when my phone is away||sw:0
+### Automatic locking
+=Lock after|Locks when you stop using the computer.|seg:Never*,1 min,5 min,15 min,30 min|lock
+## drivekey|drive|Drive password and recovery|What opens the sealed drive
+### Drive
+=Drive password|Asked for when the computer starts.|btn:Change|drivepw
+=Recovery key|Opens the drive when you have forgotten its password.|btn:Create|rkey
+~Tie the drive to this computer|Uses its security chip (TPM).|sw:0|the Terminal
+## people|users|Other people|Family, guests and work|@users
+### People
+Add a person||btn:Add
+Guest|Everything a guest does is gone afterwards.|sw:0
+### Children
+Time each day||dd:No limit
+Apps and sites||go:
+Ask me before installing||sw:1
+## passwords|key|Passwords and passkeys|The password keeper|@pass
+### Password keeper
+Save and fill in passwords||sw:0
+Use passkeys||sw:1
+Bring in passwords||btn:Choose
+Warn about leaked passwords|Asks without sending your password.|sw:1
+## online2|mail|Mail and online accounts|Mail, calendars and contacts|@mail
+### Accounts
+Add an account||btn:Add
+Show its calendar||sw:1
+Show its contacts||sw:1
+Work or school||btn:Connect
+
+# time|clock|amber|Time and language|Clock, region, language and typing
+## clock|clock|Date and time|Clock, time zone and calendar
+### Clock
+=24-hour clock|Shown in the top bar.|sw:1|clock24
+Set the time by itself|From the internet.|sw:1|@clock
+Set the date and time||btn:Change|@clock
+Time zone||dd:From the PC's clock|@clock
+Show seconds||sw:0|@clock
+~More clocks|For other places.|btn:Add|Clock
+## language|globe|Language|What NeOS speaks
+### Language
+=Language of NeOS||val:English
+Add a language||btn:Add|@langs
+Language of each app||go:|@langs
+Translate web pages||sw:0|@browse
+## region|flag|Region|Dates, numbers and money|@langs
+### Region
+Country||dd:United Kingdom
+First day of the week||dd:Monday
+Date||dd:31 December 2026
+Numbers||dd:1,234.56
+Measures||seg:Metric*,Imperial
+Money||dd:British pound
+## typing|kbd|Typing|Layouts, spelling and suggestions
+### Keyboard layout
+=Layout||val:US
+Add a layout||btn:Add|@langs
+Switch layouts with||dd:Super and Space|@langs
+### Help while typing|@langs
+Check spelling||sw:1
+Suggest words||sw:0
+Emoji and symbols||dd:Super and full stop
+Keyboard on the screen||sw:0
+## speech|mic|Speech|Speaking and listening|@voice
+### Speech
+Type by speaking||sw:0
+Language||dd:English
+Understand it on this computer|Nothing is sent.|sw:1
+
+# access|acc|green|Accessibility|Seeing, hearing, moving and focus
+## textsize|text|Text and size|Larger letters and pointer
+### Text
+Text size||sl:20:Small:Large|@big
+Bold text||sw:0|@big
+### Pointer and cursor|@input
+Pointer size||sl:20
+Pointer colour||seg:Black*,White,Accent
+Thicker text cursor||sw:0
+Show where the pointer is|Press Ctrl.|sw:0
+## vision|con|Contrast and colour|Make things easier to tell apart
+### Contrast
+=High contrast|Stronger text and borders in apps.|sw:0|contrast
+Less see-through glass||sw:0|@access
+Colour filters|For red, green or blue weakness, or greys.|dd:Off|@access
+Turn all colours around||sw:0|@access
+## magnifier|search|Magnifier|Make a part of the screen larger|@access
+### Magnifier
+Magnifier||sw:0
+How large||dd:200%
+Shows||seg:Whole screen*,Lens,Strip
+Follow||dd:The pointer and typing
+## reader|eye|Screen reader|Reads the screen aloud|@reader
+### Screen reader
+Screen reader||sw:0
+Voice||dd:Calm
+Speed||sl:50
+How much it says||dd:Usual
+Braille display||btn:Connect
+Start it before sign-in||sw:0
+## hearing|ear|Hearing|Captions, mono sound and flashes|@access
+### Hearing
+Captions for any sound||sw:0
+Look of captions||go:
+Same sound in both ears||sw:0
+Flash the screen for notices||sw:0
+Hearing aids||btn:Pair
+## moving|hand|Keyboard and mouse help|For hands that need more time|@access
+### Keyboard
+One key at a time|Hold Shift, Ctrl or Super by pressing once.|sw:0
+Ignore short presses||sw:0
+Sound for Caps Lock||sw:0
+### Mouse
+Move the pointer with the number keys||sw:0
+Click by waiting||sw:0
+### Without hands
+Control by voice||sw:0
+Control with the eyes||sw:0
+Use a switch||sw:0
+## calm|wave|Calm and focus|Less movement and fewer distractions
+### Calm
+=Reduce motion|Windows appear instantly instead of springing.|sw:0|reduce
+Simple desktop|Only the things you chose.|sw:0|@access
+Line guide for reading||sw:0|@access
+Warn before flashing films||sw:1|@media
+
+# privacy|lock|amber|Privacy and security|Protection, app rights and what leaves
+!hero|21-lock|The drive is sealed|Nothing leaves this computer unless you say so|
+## protection|shield|Protection|Checked start, harmful programs, the drive
+### Built in
+~Checked start|A changed system file is refused.|val:On when installed|the start-up check
+~Signed updates only||val:Always|the updater
+~Two copies of the system|A bad update undoes itself.|val:On when installed|the updater
+### Programs from outside|@scan
+Check a program before it runs||sw:1
+Look for harmful programs||dd:Every week
+Files held back||go:None
+## wrongpw|bin|Wrong passwords and erasing|What happens to the drive
+### Wrong passwords
+=If the password is wrong|NeSecure never erases your drive unless you choose to.|seg:Never erase*,After wrong tries,Only when I choose|wipe
+=Attempts before erasing||val:Not used|wipen
+=Erase this drive|Your sign-in password confirms it. There is no way back.|btn:Erase|erase
+## rights2|apps|What apps may use|Camera, microphone, files and more
+### Senses|@perm
+Location||go:No app
+Camera||go:No app
+Microphone||go:No app
+Screen pictures||go:No app
+### Your things|@perm
+Documents, pictures and downloads||go:
+Contacts and calendar||go:
+Network||go:
+Notices||go:
+Running in the background||go:
+### By app
+~Rights each app was built with|Fixed today.|go:|the Terminal
+Used in the last week||go:|@perm
+## leaves|cloud|What leaves this computer|Diagnostics and online requests
+### Diagnostics
+:Share diagnostics|Off by default. Nothing leaves this computer.|sw:0|telem
+~Problem reports|Kept here and never sent.|go:|the Terminal
+### Online
+Everything that was sent|A list, with where it went.|go:|@fw
+Location of this computer||sw:0|@loc
+## traces|history|What NeOS keeps|Recent files, chats, memories, records
+### On this computer
+Recent files and searches||sw:1|@stor
+~Memories||go:|VEGA's chat
+~Record of the agents|Shows if anyone changed it.|go:|the Hive
+Delete all of it||btn:Delete|@eng
+## finddevice|pin|Find this computer|When it is lost or stolen|@loc
+### Find
+Find this computer||sw:0
+Say where it is to||dd:My hive only
+A message on the lock screen||go:None
+
+# updates|restart|green|Updates and recovery|New versions, backup, repair
+!hero|52-check||Updates come from a drive for now|Check for updates|version
+## update|down|NeOS updates|Check, install and choose when
+### Updates
+~Install an update from a drive||btn:Choose|the Terminal
+Check over the internet||btn:Check|@upd
+Install by themselves||dd:Ask me first|@upd
+Do not restart between||dd:8:00 and 23:00|@upd
+Pause updates||dd:Not paused|@upd
+Get updates from my other devices||sw:1|@upd
+### Kind of update|@upd
+Which versions||seg:Finished*,Early,Test
+Drivers and models too||sw:1
+## log|history|Update history|What changed and going back|@upd
+### History
+Versions installed||go:
+Go back to the version before||btn:Go back
+What is new||go:
+## backup|copy|Backup|Copies of your files|@back
+### Backup
+~Back up my files|To a USB drive that is only for this.|btn:Start|Backup
+How often||dd:Every day
+~Lock the copy with a password|Always.|sw:1|Backup
+~Bring back a file|Or everything, from any day it kept.|go:|Backup
+Move in from an old computer||btn:Start
+## snapshots|snaps|Snapshots|Go back to how things were
+### Snapshots
+~Take a snapshot now|Of your home folder. There is room for one.|btn:Take|the Terminal
+~Put it back||btn:Put back|the Terminal
+Take one before each update||sw:1|@snap
+Keep||dd:The last 5|@snap
+Settings as well||sw:1|@snap
+## repair|wrench|Repair|When something is wrong
+### Repair
+~Restart into Bedrock|The small system that repairs NeOS.|btn:Restart|the boot menu
+~Repair from the disc, keep my files||go:|the installer
+Start again with nothing on it|Erases files, apps and settings.|btn:Reset|@back
+Find and fix a problem|Sound, network, screen or updates.|go:|@fix

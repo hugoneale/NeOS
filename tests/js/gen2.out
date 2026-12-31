@@ -1,0 +1,7 @@
+["x","y",["z"],3] ["string","object","number"] ["x",["y",["z"]],3] [["y",["z"]],3] 1 "x-y,z-3" 2 "xy,z3" true ["x","x",["y",["z"]],["y",["z"]],3,3] 3 true "x" 2 true [3,"x",["y",["z"]]] [3,["y",["z"]],"x"] [9,["y",["z"]],3] {"value":0,"done":false} {"value":[0,"x"],"done":false}
+["x","y",["z"],3] ["string","object","number"] ["x",["y",["z"]],3] [["y",["z"]],3] 1 "x-y,z-3" 2 "xy,z3" true ["x","x",["y",["z"]],["y",["z"]],3,3] 3 true "x" 2 true [3,"x",["y",["z"]]] [3,["y",["z"]],"x"] [9,["y",["z"]],3] {"value":0,"done":false} {"value":[0,"x"],"done":false}
+["a","b","c"] ["string","string","string"] ["a","b","c"] ["b","c"] 1 "a-b-c" -1 "abc" false ["a","a","b","b","c","c"] "c" false "a" -1 true ["a","b","c"] ["c","b","a"] [9,"b","c"] {"value":0,"done":false} {"value":[0,"a"],"done":false}
+{"0":7,"1":5,"2":4,"length":3}
+{"0":1,"1":2,"2":5,"length":3}
+{"0":"r","1":5,"2":"r","3":5,"length":4}
+1 [0,1] [{"0":"x","1":["y",["z"]],"2":3},1,"n"]

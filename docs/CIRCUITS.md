@@ -123,7 +123,7 @@ and the one file that writes it has no way to the network.
 ## The bridge to an online AI service (roadmap 5.7)
 
 A `say` step needs a language model. When NeOS has none of its own, and only then, the bridge can put the step's words to a
-service on the internet. It is off as NeOS comes. Settings, Network, Online AI service: choose **Claude, OpenAI or Google
+service on the internet. It is off as NeOS comes. Settings, VEGA and agents, Online AI: choose **Claude, OpenAI or Google
 Gemini**, paste your own key for it, press Enter. The service, the keys and the model names are kept in
 `/home/neo/Agents/bridge.bin` on the sealed drive. Off, or Remove at the key, ends it. The services charge for use, to the key's owner.
 
