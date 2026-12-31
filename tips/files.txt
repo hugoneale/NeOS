@@ -1,0 +1,50 @@
+app A_FILES
+about|Your files and folders: open, sort, move, copy and find them, and bring back what you deleted.
+1|Back|Goes to the folder you were in before.
+42|Forward|Goes to the folder you came back from.
+2|Goes up to the folder that holds this one.
+3|Makes a new, empty folder here.
+4|Makes a new, empty text file here.
+5|Gives the chosen file or folder another name.
+6|Copies what is chosen. Go to another folder and press Paste. (Ctrl+C)
+18|Takes what is chosen along: Paste in another folder moves it there. (Ctrl+X)
+7|Puts what you copied or cut into this folder. (Ctrl+V)
+8|Moves what is chosen to the Recycle bin. Inside the bin it deletes for good.
+9|Takes back the last thing you did to your files.
+10|Your own folder. Everything you save is in it.
+11|Your documents. Notes and texts go here by themselves.
+12|Your pictures, and the pictures you take of the screen.
+13-14|Opens this folder. You can also drop files on it to move them here.
+15|The files NeOS itself is made of. You can look, but not change them.
+16|What you deleted. It stays here until you empty the bin, so you can put it back.
+17|Shows the drive from the very top.
+19|Packs what is chosen into one small .zip file.
+20|Puts the chosen file back where it was before you deleted it.
+21|Deletes everything in the bin for good. It asks first.
+30|Search|Finds files in this folder by name, and by what is written in them. (Ctrl+F)
+32-35|Shows this tab. Drop files on it to move them to its folder.
+36-39|Closes this tab. The files in it stay where they are.
+40|Name|Sorts by name. Press again to turn the order round.
+41|Size|Sorts by size. Press again to turn the order round.
+43|List|Shows one file on each line, with its size and kind.
+44|Tiles|Shows large pictures of the files.
+45|Makes a new folder, a new file or a new tab.
+46|Opens the chosen file in the app that belongs to it.
+50-57|Goes to this folder on the way to where you are.
+100-299|Press once to choose, twice to open. Hold Ctrl or Shift to choose several, or drag it somewhere else.
+~1|Free space|How much of your drive is used, and how much is still free.
+== 1 a name is being typed
+300|Makes the folder with this name. (Enter)
+301|Stops without making anything. (Esc)
+== 2
+300|Makes the file with this name. (Enter)
+301|Stops without making anything. (Esc)
+== 3
+300|Gives it the new name. (Enter)
+301|Keeps the old name. (Esc)
+== 4 deleting is asked about
+300|Deletes it for good. This cannot be taken back.
+301|Keeps the file. (Esc)
+== 5
+300|Deletes everything in the bin for good. This cannot be taken back.
+301|Keeps what is in the bin. (Esc)

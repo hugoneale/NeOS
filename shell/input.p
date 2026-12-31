@@ -728,6 +728,7 @@ fn key_nudge kf:i64 c:i64 -> i64
 endfn
 
 fn shell_key c:i64 mods:i64
+  call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c
   if ne st 0
@@ -955,6 +956,7 @@ fn snap_preview d:i64 x:i64 y:i64 -> i64
 endfn
 
 fn shell_move x:i64 y:i64
+  call tip_moved x y
   call gset G_MX x
   call gset G_MY y
   wx = call wall_x x
@@ -1027,6 +1029,7 @@ endfn
 
 ; a press shows at once (the control sinks, the liquid ripples); nothing acts until the button comes up on it
 fn shell_down x:i64 y:i64
+  call tip_away
   call gset G_MX x
   call gset G_MY y
   wx = call wall_x x
@@ -1495,6 +1498,7 @@ endfn
 
 ; the wheel turned n steps: it belongs to the window under the pointer, in front or not. Menus and the full-screen views have no use for it
 fn shell_wheel n:i64
+  call tip_away
   st = call gget G_STAGE
   if ne st ST_DESK
     ret

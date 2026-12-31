@@ -306,6 +306,9 @@ ST_OPEN|Open
 ST_COMING|Show what is still coming
 ST_COUNT| settings work here today. The rest are greyed out and say what they wait for.
 ST_QUICK|Quick changes
+ST_TIPFIX|This one is fixed.
+ST_TIPSOON|It is built and comes with a coming release.
+ST_TIPWAIT|Not here yet: it waits for 
 ST_VERNAME|NeOS 0.14.0
 ST_WAITSFOR|Waits for 
 ST_PAGEWAITS|This page waits for 

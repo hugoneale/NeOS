@@ -53,6 +53,10 @@ const UL_RUN 36
 const UL_PIX 28
 const UL_DRAG 29
 const UL_CARRY 24
+; what a thing does (shell/tip.p): the screen the program shows (ax), its own words for control ax, a thing to read
+const UL_TIPPG 48
+const UL_TIP 49
+const UL_TIPA 50
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -394,6 +398,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_DRAG
       box = 1
     end
+    if what == UL_TIPA
+      box = 1
+    end
     if what == UL_PIX
       box = 1
     end
@@ -475,6 +482,15 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_HIT
         hit(imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_TIPA
+        tip_area(imin(ax & 511, 400), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_TIPPG
+        tip_page(ax & 63)
+      end
+      if what == UL_TIP
+        tips(ax & 4095, s)
       end
       if what == UL_CUR
         cur_area(x + ex, y + ey, ew, eh, imin(ax & 255, CU_WAIT))

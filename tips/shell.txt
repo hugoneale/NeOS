@@ -1,0 +1,83 @@
+; What the shell's own controls do (shell/desk.p, find.p, notes.p, ctx.p, snap.p, switch.p, welcome.p). tools/gentips.py says how this
+; is written; the entries of menus are in tips/menus.txt.
+app shell
+; ---- the top bar
+UX_MENUT|NeOS|About this PC, and Settings.
+UX_MENUT+1|New windows and files, and closing what is open in the app in front.
+UX_MENUT+2|Undo, cut, copy and paste for the app in front.
+UX_MENUT+3|Changes how the app in front shows what it holds.
+UX_MENUT+4|Arranges windows: smaller, larger, side by side, or on another desktop.
+UX_MENUT+5|The short guide for new users, and the search.
+UX_MENUT+6|Power|Lock, sleep, restart or shut down. Unsaved work is asked about first.
+UX_SCR-UX_SCR+7|Desktop|Goes to this desktop and the windows open on it.
+UX_HIVE|Hive|Your agents: what each one is doing, and any question that waits for your answer.
+UX_BATT|Battery|How full it is. Press to open the power settings.
+UX_CTL|Quick settings|Sound, brightness, dark mode and the other switches you use most.
+UX_NET|Network|Shows if this PC is connected. Press to open the network settings.
+UX_VOL|Sound|Changes the volume or mutes everything.
+UX_BELL|Messages|What needs an answer from you, and what has finished. The number says how many wait.
+UX_ACCT|Your account|Opens your name, picture and sign-in settings.
+UX_CLOCK|Date and time|Opens the Calendar.
+UX_WMIN|Minimise|Puts the window away. Its app keeps running and stays in the dock.
+UX_WMAX|Full size|Makes the window fill the screen, or brings it back to its old size.
+UX_WCLOSE|Close|Closes the window. You are asked first if something in it is not saved.
+; ---- the volume list under the speaker
+UX_VSL|How loud this PC is. Drag it, or use the arrow keys.
+UX_VMUTE|Silences every sound without changing the volume.
+UX_VMIX|Opens the Audio Mixer, where each kind of sound has its own volume.
+; ---- the dock
+UX_START|All apps|Shows every app on this PC. The Super key does the same.
+UX_SEARCH|Search|Finds apps, settings and files, also by what is written in them.
+UX_TVB|Task View|Shows all open windows and your desktops side by side. (Super+Tab)
+UX_KEEP|Keeps the new look. Without this it goes back by itself.
+UX_BACK|Goes back to the look you had before.
+; ---- every window
+UX_WINBTN|Close|Closes the window. You are asked first if something in it is not saved.
+UX_WINBTN+1|Full size|Makes the window fill the screen, or brings it back. Rest here to choose a place for it.
+UX_WINBTN+2|Minimise|Puts the window away. Its app keeps running and stays in the dock.
+UX_WINBTN+3|Always on top|Keeps this panel in front of every other window.
+TA_EDGE|Drag to change the size of the window.
+; ---- a program that has stopped (4000 and its button)
+4001|Starts the app again in this window.
+4002|Closes the window of the app that stopped.
+; ---- All apps and the search
+UX_DTAB|Shows every app.
+UX_DTAB+1-UX_DTAB+5|Shows only the apps of this group.
+UX_DAZ|Changes the order: by group, or from A to Z.
+UX_DPG-UX_DPG+15|Another page|Shows this page of apps. The arrow keys turn pages too.
+UX_DROW-UX_DROW+14|Opens this result. A switch is changed here at once, without opening Settings.
+UX_DGO|Does this with the result that is chosen. The Enter key does the same.
+UX_DGO+1|Another thing you can do with the result that is chosen.
+; ---- messages
+UX_NOTE|An agent waits for your answer. Opens the place where you give it.
+UX_NOTE+1|Another PC wants to pair with this one. Opens the six digits to compare.
+UX_NOTE+2|Another PC sent you a look. Opens it so you can take it or leave it.
+UX_NOTE+3-UX_NOTE+4|Something was not saved. Opens the place that says why, and what to do.
+UX_NOTE+5|Your drive is nearly full. Opens the place where you can make room.
+UX_NOTE+6|Memory is nearly full. Opens the list of what is using it.
+UX_NOTE+7|Your files were put back from a snapshot. Press to put this message away.
+UX_NOTE+8|Something you asked to be reminded of is due. Opens it.
+UX_NOTE+9|The picture of your screen. Press to open it.
+UX_MYES|Allows the agent to do this one thing, now.
+UX_MNO|Tells the agent no. It goes on without doing this.
+UX_MCLR|Removes all finished messages from this list. What waits for you stays.
+UX_MSG-UX_MSG+11|Opens the app this message came from.
+; ---- arranging windows
+UX_SA-UX_SA+15|Puts this window in the free place beside the other one.
+UX_ALT-UX_ALT+29|Brings this window to the front.
+UX_TV-UX_TV+15|Goes to this window. Drag it onto a desktop to move it there.
+UX_DK-UX_DK+7|Desktop|Goes to this desktop. Drop a window here to move it.
+UX_DK+9|Makes a new, empty desktop.
+UX_PV-UX_PV+15|Brings this window to the front.
+UX_PV+40|Brings all the windows of this group back together.
+UX_X-UX_X+119|Close|Closes this window. For a desktop: its windows move to the one before it.
+; ---- signing in, and setting NeOS up for the first time
+== login
+UX_OK|Signs you in with the password you typed.
+WS_RESTART|Restarts this PC.
+WS_OFF|Turns this PC off.
+== setup
+UX_OK|Goes on to the next step.
+WS_BACK|Goes back one step. What you typed stays.
+UX_OPT-UX_OPT+2|Chooses this. You can change it later in Settings.
+== desk

@@ -673,7 +673,9 @@ fn dock_app a:i64 k:i64 x:i64 y:i64
   end
   if ov(0) != OV_PEEK
     if ov(0) != OV_MENU
-      dock_tip(x + DCKT / 2, y, app_tk(a))
+      if tip_on() == 0
+        dock_tip(x + DCKT / 2, y, app_tk(a))
+      end
     end
   end
 endfn
