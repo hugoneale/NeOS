@@ -59,6 +59,12 @@ case('double click on the top edge: as tall as the screen, and back', click(400,
 case('the lower edge dragged to the taskbar makes it as tall as the screen', drag(400, 468, 400, 1030) + mode(1, 11))
 case('Super+Shift+Up and Down: as tall as the screen', key(UP, SUPER | SHIFT) + mode(1, 11) + key(DOWN, SUPER | SHIFT) + mode(1, 0))
 
+# full screen: the title is in the top bar, so the 44 lines of the window's own title lie under that bar and its content begins right below
+case('filling the screen leaves no empty strip under the top bar', key(UP, SUPER) + mode(1, 1) + rect(1, 0, 22, 1920, 986) + key(DOWN, SUPER) + mode(1, 0) + start)
+case('twice on the free part of the top bar gives a full window its size back', key(UP, SUPER) + mode(1, 1) + ['T'] * 20 + click(1100, 34) + click(1100, 34) + mode(1, 0) + start)
+case('a full window is pulled down by the free part of the top bar', key(UP, SUPER) + mode(1, 1) + ['T'] * 20 + drag(1100, 34, 1100, 400) + mode(1, 0) + rect(1, 780, 382, 640, 400))
+case('one press there changes nothing, nor two when no window is full', key(UP, SUPER) + ['T'] * 20 + click(1100, 34) + mode(1, 1) + key(DOWN, SUPER) + ['T'] * 20 + click(1100, 34) + click(1100, 34) + mode(1, 0) + start)
+
 case('drag to the left edge: half', drag(300, 88, 1, 500) + mode(1, 2) + rect(1, 0, 66, 960, 942))
 case('drag to a corner: a quarter', drag(300, 88, 1919, 900) + mode(1, 7) + rect(1, 960, 537, 960, 471))
 case('drag to the top: maximise', drag(300, 88, 100, 10) + mode(1, 1))

@@ -1271,7 +1271,7 @@ fn clk_timer win:i64 x:i64 y:i64 w:i64 h:i64
   dsc(F_TITLE, x, y, s, fit(w, ink))
   full = imax(as_get(win, CLK_TSET) * 30, 1)
   if st != 0
-    bar(x + 40, y + 118, w - 80, clamp((full - left) * 100 / full, 0, 100), th_acc())
+    bar(x + 40, y + 118, w - 80, clamp((full - left) * 100 / full, 0, 100), th_far())
   end
   bx = x + (w - 550) / 2
   for i 0 8

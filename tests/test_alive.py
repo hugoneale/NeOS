@@ -33,8 +33,8 @@ def ratio(a, b):
     return max(x, y) / min(x, y)
 def hue(c): return colorsys.rgb_to_hsv((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)[0] * 360
 def gap(a, b): return min((a - b) % 360, (b - a) % 360)
-# the wallpaper where no window, bar or panel stands
-def wall(f): return f[120:960, 1320:1900].reshape(-1, 3).astype(float)
+# the wallpaper where no window, bar, panel or tile stands
+def wall(f): return f[620:960, 1320:1900].reshape(-1, 3).astype(float)
 def soda_hue(f):
     """the hue of the most colourful tenth of the wallpaper: the soda"""
     w = wall(f); s = w.max(1) - w.min(1); top = w[s >= np.percentile(s, 90)].mean(0)

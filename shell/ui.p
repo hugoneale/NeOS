@@ -14,7 +14,7 @@ fn ui_glass -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = call lc_tint 0x1d0c15
+    c = call lc_tint 0x171615
   end
   ret c
 endfn
@@ -27,7 +27,7 @@ fn ui_field -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = call lc_tint 0x3a2630
+    c = call lc_tint 0x2f2c2a
   end
   ret c
 endfn
@@ -155,6 +155,10 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   cx = sub cx 23
   cy = add y 22
   dc = 0xb0596a
+  dark = call ss_get S_DARK
+  if ne dark 0
+    dc = call lc_tint 0x5a534f
+  end
   if eq on 0
     dc = call th_card
     fade = 110
@@ -291,7 +295,14 @@ fn draw_window fb:buf id:i64
   end
   ; how high it floats: at rest, in use, in the hand (shell/scene.p)
   lv = call sc_lift id
-  call raise_at x y w h 14 lv
+  ; the sheet of a window that fills the screen begins under the top bar (win_under in shell/wm.p)
+  un = 0
+  if eq dk 0
+    un = call win_under y
+  end
+  sy = add y un
+  sh = sub h un
+  call raise_at x sy w sh 14 lv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 230
   lead = call win_lead
@@ -305,11 +316,11 @@ fn draw_window fb:buf id:i64
   end
   call fxset FX_STR 300
   call material surf ma 16 3 14
-  call glass fb x y w h
-  call sheet_depth x y w h ma
+  call glass fb x sy w sh
+  call sheet_depth x sy w sh ma
   base = shl id 12
   k = add base UX_BLOCK
-  call ux_hit k x y w h
+  call ux_hit k x sy w sh
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 11
@@ -353,23 +364,31 @@ fn draw_window fb:buf id:i64
     call draw_winbtns fb x y w fr
     call pn_btns id x y w
   end
-  base = shl id 12
-  k = add base UX_WINBTN
-  bx0 = add x w
-  bx0 = sub bx0 44
-  by0 = add y 2
-  call ux_hit k bx0 by0 42 40
-  k = add k 1
-  bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 40
-  k = add k 1
-  bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 40
-  pp = call pn_is a
-  if ne pp 0
+  ; in the top bar while that is the window's title bar
+  wmd = call wget id W_MODE
+  un = call win_strip id
+  if eq un 0
+    wmd = M_NORMAL
+  end
+  if ne wmd M_MAX
+    base = shl id 12
+    k = add base UX_WINBTN
+    bx0 = add x w
+    bx0 = sub bx0 44
+    by0 = add y 2
+    call ux_hit k bx0 by0 42 40
     k = add k 1
     bx0 = sub bx0 46
     call ux_hit k bx0 by0 44 40
+    k = add k 1
+    bx0 = sub bx0 46
+    call ux_hit k bx0 by0 44 40
+    pp = call pn_is a
+    if ne pp 0
+      k = add k 1
+      bx0 = sub bx0 46
+      call ux_hit k bx0 by0 44 40
+    end
   end
   call gset G_SEL id
   hd = call apps_draw id x y w h a

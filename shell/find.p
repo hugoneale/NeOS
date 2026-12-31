@@ -238,9 +238,9 @@ fn dr_files mx:i64 -> i64
 endfn
 
 
+; what was typed stays until the drawer is opened again (start_toggle), so that it fades as it stood and not as All apps
 fn dr_open_file ino:i64
   gset(G_START, 0)
-  gset(G_QLEN, 0)
   ; a .zip goes to Zip, as from Files (files_open)
   if name_ext(ino, 122, 105, 112) != 0
     app_open_file(A_ZIP, ino)
@@ -525,7 +525,7 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
       rx -= cw
       col = ink
       if i == g
-        rrect(rx, y + 16, cw, 32, pk(16, th_acc(), 40))
+        ds_on(rx, y + 16, cw << 32 | 32, 16)
         col = th_acc_text()
       end
       dk(F_SMALL, rx + 12, y + 22, AT_DG_0 + i, col)
@@ -657,6 +657,14 @@ fn dnumr rx:i64 y:i64 v:i64 col:i64
   dt(F_BODY, rx - dtw(F_BODY, s), y, s, col)
 endfn
 
+; what is chosen here, the group or the row, wh its width << 32 and height: the accent let through, in the dark a lighter layer
+fn ds_on x:i64 y:i64 wh:i64 r:i64
+  if ss_get(S_DARK) != 0
+    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_sel(), 256))
+  else
+    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_acc(), 40))
+  end
+endfn
 ; ---------------------------------------------------------------- the search
 ; one thing found: its kind, and << 8 which one it is, and << 32 where in the file the words stand
 const DS_APP 1
@@ -686,7 +694,6 @@ fn dr_web
   end
   d.u64[0] = n
   gset(G_START, 0)
-  gset(G_QLEN, 0)
   launch(A_BROWSER)
 endfn
 ; candidates of the four kinds, eight each, and how many of each there are in all
@@ -1247,7 +1254,6 @@ fn ds_also
   end
   if k == DS_IN
     gset(G_START, 0)
-    gset(G_QLEN, 0)
     app_open_file(A_FILES, vfs_parent(a))
   end
   if k == DS_WHO
@@ -1417,7 +1423,7 @@ fn ds_row i:i64 v:i64 x:i64 y:i64 w:i64
     s0 = 44
   end
   if i == gget(G_DSEL)
-    rrect(x, y, w, h, pk(10, th_acc(), 40))
+    ds_on(x, y, w << 32 | h, 10)
     kw = dkw(F_TINY, AT_DS_KENTER) + 14
     if k != DS_SW
       rrect(x + w - kw - 12, y + h / 2 - 10, kw, 20, pk(6, th_ink(), 24))

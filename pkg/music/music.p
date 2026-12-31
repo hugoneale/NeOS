@@ -525,7 +525,7 @@ fn mus_level x:i64 y:i64 w:i64 k:i64
   end
   fw = w * r / 181
   if fw > 2
-    rrect(x, y, imin(fw, w), 5, pk(2, th_acc(), 256))
+    rrect(x, y, imin(fw, w), 5, pk(2, th_far(), 256))
   end
 endfn
 

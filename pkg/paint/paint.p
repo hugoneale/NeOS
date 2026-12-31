@@ -949,7 +949,7 @@ fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   sh = y + h - 84 - sy
   as_set(win, PNT_SW, sw)
   as_set(win, PNT_SH, sh)
-  rrect(sx, sy, sw, sh, pk(8, 0x1b1218, 235))
+  rrect(sx, sy, sw, sh, pk(8, th_deep(), 235))
   msg = as_get(win, PNT_MSG)
   s = as_get(win, PNT_SLOT)
   if as_get(win, PNT_MODE) != 0

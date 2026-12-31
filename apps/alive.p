@@ -368,6 +368,9 @@ fn lc_wall -> i64
 endfn
 
 ; the tables for the wallpaper as it is wanted now
+; how much of its colour and of its light the wallpaper keeps in the dark, of 256
+const LC_SMOKE 44
+const LC_DIM 204
 fn lc_tables
   lc_sync()
   s = static LCS
@@ -389,7 +392,7 @@ fn lc_tables
   end
   s.u64[7] = k
   on = 1
-  if am == 0
+  if am + dk == 0
     if d == 0
       if sat == 256
         on = 0
@@ -403,8 +406,9 @@ fn lc_tables
   ; with sound the colour is fuller, up to nine tenths as much again, and a dark room glows a little
   gain = 256
   if dk != 0
-    sat = sat + sat * am * 40 / 6400
-    gain = 256 + am * 26 / 64
+    ; the dark room is Charcoal: smoked glass with a trace of the accent, which comes up when something sounds
+    sat = sat * (LC_SMOKE + am * 40 / 64) / 256
+    gain = LC_DIM + am * 20 / 64
   else
     sat = sat + sat * am * 90 / 6400
   end

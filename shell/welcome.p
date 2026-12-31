@@ -21,7 +21,11 @@ fn ws_glass x:i64 y:i64 w:i64 h:i64 r:i64 a:i64
   if th_soda() != 0
     material(lc_tint(0xfff6f5), a * 3 / 4, 3, 2, r)
   else
-    material(lc_tint(0x2b0d17), a, 3, 2, r)
+    c = 0x2b0d17
+    if ss_get(S_DARK) != 0
+      c = 0x1d1b1a
+    end
+    material(lc_tint(c), a, 3, 2, r)
   end
   fx_rect(x, y, w, h, r)
   glass(fb, x, y, w, h)
@@ -32,7 +36,7 @@ endfn
 fn ws_sheet x:i64 y:i64 w:i64 h:i64 r:i64
   raise(x, y, w, h, r, 1)
   if th_dark() != 0
-    rrect(x, y, w, h, pk(r, lc_tint(0x21131a), 252))
+    rrect(x, y, w, h, pk(r, lc_tint(0x1d1b1a), 252))
     veil(x, y, w, h, r, 14 << 40 | 0xffffff)
   else
     rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 252))
@@ -140,8 +144,14 @@ fn ws_steps x:i64 y:i64 st:i64
       ws_t(F_BTN, x + 62, ry + 11, T_WS_S0 + i, on_wall(0xffffff))
     else
       if i < st
-        rrect(x + 24, ry + 9, 24, 24, pk(12, lc_tint(0xf0c3c9), 256))
-        ic(52, x + 28, ry + 13, 16, lc_tint(0x5a0f1c))
+        c = lc_tint(0xf0c3c9)
+        d = lc_tint(0x5a0f1c)
+        if ss_get(S_DARK) != 0
+          c = th_far()
+          d = th_card()
+        end
+        rrect(x + 24, ry + 9, 24, 24, pk(12, c, 256))
+        ic(52, x + 28, ry + 13, 16, d)
       else
         rrect(x + 24, ry + 9, 24, 24, pk(12, on_wall(0xffffff), 44))
         z = dnum(F_SMALL, x + 32, ry + 11, i + 1, on_wall(0xffffff))
@@ -160,7 +170,7 @@ fn draw_setup
   ink = th_ink()
   mut = th_muted()
   if th_soda() == 0
-    veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | 0x14050a)
+    veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | wall_back())
   end
   x = ws_x()
   y = (H - WS_H) / 2

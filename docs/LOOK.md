@@ -24,7 +24,7 @@ round the whole circle of hues; a press on the strip is the token `accent`, the 
 Each colour of the Soda palette is turned in OKLCH by as much as the accent stands from the theme's own (`lc_tint`), so it keeps its
 lightness; writing is then moved until it has 4.5 to 1 on its card again (`lc_ink`), and an accent from the strip is made dark enough
 for white writing. The wallpaper is turned as it stands in the frame, by one matrix around grey (`lc_grade`). Under the theme's own
-accent nothing is turned and every colour is exactly what it was. Purpose colours (green for done, amber for a warning) and the
+accent nothing is turned and every colour is exactly what it was; in the dark the same matrix takes most of the colour out of the wallpaper. Purpose colours (green for done, amber for a warning) and the
 colours of app tiles do not turn: they mean something.
 
 **Light and dark.** Soda Fluid has both now: in dark mode the same room stands in the dark and the soda glows in the glass, on the

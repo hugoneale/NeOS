@@ -137,6 +137,9 @@ fn wall_back -> i64
   if th_soda() != 0
     ret lc_tint(0xfffaf9)
   end
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0x0b0a0a)
+  end
   ret lc_tint(0x14050a)
 endfn
 ; writing and glyphs that stand on the wallpaper's shade or on smoky glass: white over the lava, ink in the pale room
@@ -182,7 +185,7 @@ fn th_ink -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret lc_ink(0xf6eaec, 0x1b1218)
+    ret lc_ink(0xf5f1ee, 0x171615)
   end
   ret lc_ink(0x300f12, 0xf7f1f1)
 endfn
@@ -196,7 +199,7 @@ fn th_muted -> i64
     ret th_ink()
   end
   if ss_get(S_DARK) != 0
-    ret lc_ink(0xb9a2a8, 0x1b1218)
+    ret lc_ink(0xbdb5b0, 0x171615)
   end
   ret lc_ink(0x664850, 0xf7f1f1)
 endfn
@@ -207,7 +210,7 @@ fn th_line -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x4a3a40)
+    ret lc_tint(0x3d3936)
   end
   ret lc_tint(0xebd5da)
 endfn
@@ -219,7 +222,7 @@ fn th_card -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x1b1218)
+    ret lc_tint(0x171615)
   end
   ret lc_tint(0xf7f1f1)
 endfn
@@ -290,7 +293,7 @@ endfn
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x8a727a)
+    ret lc_tint(0x8c8580)
   end
   ret lc_tint(0x9a7f86)
 endfn
@@ -317,7 +320,7 @@ fn pu_col p:i64 k:i64 -> i64
     pu_row(3, 0xfae6cc, 0xe79e5b, 0x8a4b08)
     pu_dark(3, 0x4a3218, 0xffcb94)
     pu_row(4, 0xf9dad9, 0xd9707a, 0xa3283a)
-    pu_dark(4, 0x4d2229, 0xffb3b8)
+    pu_dark(4, 0x432a2c, 0xffb3b8)
     pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
     pu_dark(5, 0x323a44, 0xc3ceda)
     pu_row(6, 0xd3ede7, 0x5aa79a, 0x1f5f57)
@@ -587,9 +590,9 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   if ss_get(S_DARK) != 0
     ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
     drop = 0x000000
-    edge = lc_tint(0x5a464e)
-    face = lc_tint(0x382a31)
-    lit = lc_tint(0x44343c)
+    edge = lc_tint(0x4d4844)
+    face = lc_tint(0x2f2c2a)
+    lit = lc_tint(0x3a3634)
   end
   sty(r, drop, 26)
   flat(fb, x - 1, y + 1, s + 2, s + 2)
@@ -991,12 +994,15 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0xa39b96)
+  end
   ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x2c2027)
+    ret lc_tint(0x2f2c2a)
   end
   ret lc_tint(0xfefcfc)
 endfn
@@ -1005,7 +1011,7 @@ fn th_edge -> i64
     ret th_outline()
   end
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x5a464e)
+    ret lc_tint(0x4d4844)
   end
   ret lc_tint(0xd6c9cc)
 endfn
@@ -1029,7 +1035,7 @@ endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
   if ss_get(S_DARK) != 0
-    rrect(x, y, w, h, pk(r, lc_tint(0x6a555e), 256))
+    rrect(x, y, w, h, pk(r, lc_tint(0x57514d), 256))
   else
     rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
   end
@@ -1151,8 +1157,8 @@ endfn
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
   fw = w * v / 100
-  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 256))
+  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_far(), 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_far(), 256))
   rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
   ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
@@ -1273,16 +1279,29 @@ fn ctx_bar hit:i64 -> i64
   ret 0 - 1 - hit
 endfn
 
-; how much of the accent a selected row in the dark lets through, of 256
-fn row_a -> i64
-  ret 72
+; what is chosen in the dark: a lighter layer. The accent is kept for what is to be pressed and what is on (docs/DESIGN.md, section 0)
+fn th_sel -> i64
+  ret lc_tint(0x383431)
 endfn
-; a selected row: a quiet grey, dark enough to see without relying on colour. On dark glass a grey is hard to tell from the glass: there it
-; is the accent, let through
+; how far along a slider or a drive is: the accent by day, pale in the dark
+fn th_far -> i64
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0xd9d2cd)
+  end
+  ret th_acc()
+endfn
+; the sheet under a picture or the Terminal's lines: dark by day and by night
+fn th_deep -> i64
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0x100f0e)
+  end
+  ret 0x1b1218
+endfn
+; a selected row: a quiet grey, dark enough to see without relying on colour
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
     if ss_get(S_DARK) != 0
-      rrect(x, y, w, h, pk(8, th_acc(), row_a()))
+      rrect(x, y, w, h, pk(8, th_sel(), 256))
     else
       rrect(x, y, w, h, pk(8, th_ink(), 30))
     end

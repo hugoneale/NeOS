@@ -1048,7 +1048,7 @@ fn usd_draw_copy win:i64 x:i64 y:i64 w:i64 h:i64
   if tot > 0
     pct = dn * 100 / tot
   end
-  bar(cx, cy + 76, cw2, pct, th_acc())
+  bar(cx, cy + 76, cw2, pct, th_far())
   b = static USD_NUM
   n = fsize(dn, b)
   s = slice b 0 n

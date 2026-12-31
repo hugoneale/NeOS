@@ -49,10 +49,11 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 - Purpose colours (section 6) keep their tints and inks. On pink frost a card sits on a sheet, never straight on the frost.
 - Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
 - A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
-- Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Bars, windows, menus and panels are one dark glass in the accent's hue, with pale writing and a thin gleam for an edge.
-  App tiles are a lighter pane of the same dark glass, not white: the picture shines, not the tile. What is selected is the accent let through
-  the glass (`row_a`), because a grey is lost there. Note paper is the glass with a little amber in it.
-- Only the window in front has a red close button; the ones behind it have a grey one, in light and dark.
+- Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Its name is Charcoal: near-black with a little warmth. Bars, windows, menus and panels are one dark glass, cards on it are clearly lighter, writing is pale and a thin gleam is the edge. The wallpaper is smoked glass (`LC_SMOKE` and `LC_DIM` in `apps/alive.p`): a sixth of its colour stays, and more comes up while something plays.
+  App tiles are a lighter pane of the same dark glass, not white: the picture shines, not the tile. **The accent is kept for what matters**: the button that
+  finishes a task, a switch that is on, today, what is being typed or walked to. What is selected is a lighter layer (`th_sel`), sliders and used
+  space are pale (`th_far`), focus edges and the close button are grey. Note paper is the glass with a little amber in it.
+- Only the window in front has a red close button; the ones behind it have a grey one. In the dark all are grey, the one in front a little lighter.
 
 ### Objects with depth
 
@@ -232,7 +233,7 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 | blue | network, web, other devices | #D9EAF8 | #5B9BDD | #1D5C9E | #1F3850 | #A9D2FA |
 | green | code, running, healthy | #DAF1E3 | #4FB286 | #1B6B47 | #1D3F30 | #9EE0BD |
 | amber | files, storage, documents | #FAE6CC | #E79E5B | #8A4B08 | #4A3218 | #FFCB94 |
-| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #4D2229 | #FFB3B8 |
+| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #432A2C | #FFB3B8 |
 | slate | the system itself | #D9DFE6 | #7A8796 | #43505F | #323A44 | #C3CEDA |
 | teal | sums and measures | #D3EDE7 | #5AA79A | #1F5F57 | #1D3D39 | #9FDCD1 |
 | yellow | writing | #FCEBC8 | #E0A94A | #7A5208 | #463613 | #F7D48B |
@@ -245,15 +246,15 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 
 | role | light | dark | use |
 |---|---|---|---|
-| surface | #F7F1F1 | #1B1218 | content |
-| ink | #300F12 | #F6EAEC | text and icons |
-| muted | #664850 | #B9A2A8 | secondary text |
-| field (`th_field`) | #FEFCFC | #2C2027 | the fill of buttons and text fields |
-| edge (`th_edge`) | #D6C9CC | #5A464E | the thin edge around them; the outline below in high contrast |
-| outline | #9A7F86 | #8A727A | edges in high contrast, 3:1 or better |
-| line | #EBD5DA | #4A3A40 | separators, decoration only |
+| surface | #F7F1F1 | #171615 | content |
+| ink | #300F12 | #F5F1EE | text and icons |
+| muted | #664850 | #BDB5B0 | secondary text |
+| field (`th_field`) | #FEFCFC | #2F2C2A | the fill of buttons and text fields |
+| edge (`th_edge`) | #D6C9CC | #4D4844 | the thin edge around them; the outline below in high contrast |
+| outline | #9A7F86 | #8C8580 | edges in high contrast, 3:1 or better |
+| line | #EBD5DA | #3D3936 | separators, decoration only |
 | accent | from the theme | from the theme | the one button that finishes a task, today in the calendar |
-| soft accent (`th_soft`) | accent mixed with grey | the same | focus edges, switches, sliders, used space: a muted rose in the red theme |
+| soft accent (`th_soft`) | accent mixed with grey | #A39B96 | focus edges, used space: a muted rose in the red theme by day |
 | on bar | #FFFFFF | #FFFFFF | text and icons on the top bar and dock |
 
 Every accent holds white text at 4.5:1 or better: red #C8102E, lava clean #B4471F, marble gold #8A6212, orange #A85A00,

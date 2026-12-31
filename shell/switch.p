@@ -57,6 +57,12 @@ fn th_take id:i64
   mo_set(mo.win_h + id, oh)
   mo_set(mo.win_oy + id, oo)
   mo_set(mo.win_a + id, oa)
+  ; without the strip that lies under the top bar
+  if wget(id, W_MODE) == M_MAX
+    un = win_under(y)
+    y += un
+    h -= un
+  end
   tw = WPW
   th = h * WPW / w
   if th > WPH
@@ -183,7 +189,11 @@ fn over x:i64 y:i64 w:i64 h:i64 -> i64
 endfn
 ; a small round close button in the top right corner of a card
 fn card_x key:i64 x:i64 y:i64
-  rrect(x, y, 24, 24, pk(12, 0xb0596a, 256))
+  c = 0xb0596a
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x5a534f)
+  end
+  rrect(x, y, 24, 24, pk(12, c, 256))
   for i 0 9
     rrect(x + 8 + i, y + 8 + i, 2, 2, pk(0, 0xffffff, 256))
     rrect(x + 8 + i, y + 16 - i, 2, 2, pk(0, 0xffffff, 256))

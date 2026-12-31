@@ -96,7 +96,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   if ss_get(S_DARK) != 0
     if ss_get(S_THEME) == TH_SODA
       tint = ui_glass()
-      a = 172
+      a = 222
       night = 1
     end
   end
@@ -107,6 +107,9 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   end
   if ss_get(S_CONTRAST) != 0
     tint = lc_tint(0x3a1a24)
+    if night != 0
+      tint = th_card()
+    end
   end
   raise(x, y, w, h, 14, 3)
   material(tint, a, 3, 2, 14)
@@ -165,14 +168,9 @@ fn desk_topleft
   ink = bar_ink()
   f = gget(G_FOCUS)
   k = T_NEOS
-  full = 0
+  full = wm_barwin()
   if f != 0
     k = app_tk(wget(f, W_APP))
-    if wget(f, W_MODE) == M_MAX
-      if wget(f, W_MIN) == 0
-        full = 1
-      end
-    end
   end
   W = gget(G_W)
   desk_bar(BARX, bary(), W - 2 * BARX, BARH)
@@ -220,7 +218,7 @@ fn desk_topleft
     x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
-  if full == 1
+  if full != 0
     rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
     draw_winbtns(fb, x, bary() + 5, 140, 1)
     ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)
@@ -806,7 +804,11 @@ endfn
 fn dock_search x:i64 y:i64 w:i64
   open = gget(G_START)
   if open != 0
-    rrect(x - 1, y - 1, w + 2, 44, pk(22, th_acc(), 256))
+    c = th_acc()
+    if ss_get(S_DARK) != 0
+      c = th_soft()
+    end
+    rrect(x - 1, y - 1, w + 2, 44, pk(22, c, 256))
     rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
   else
     rrect(x, y, w, 42, pk(21, mix(th_card(), th_ink(), 40), 256))
@@ -856,7 +858,11 @@ endfn
 fn dock_tip cx:i64 y:i64 k:i64
   lw = utw(F_SMALL, k) + 24
   lx = imax(cx - lw / 2, 4)
-  rrect(lx, y - 36, lw, 28, pk(8, 0x240a10, 225))
+  c = 0x240a10
+  if ss_get(S_DARK) != 0
+    c = th_field()
+  end
+  rrect(lx, y - 36, lw, 28, pk(8, c, 235))
   utc(F_SMALL, F_SMALL_ASC, lx + lw / 2, y - 30, k, 0xffffff)
 endfn
 
