@@ -519,6 +519,10 @@ fn mds_key c:i64 mods:i64 -> i64
     if c == 9
       s.u64[2] = (s.u64[2] + 1) % MDS_N
     end
+    ; Enter is 10 from a keyboard and 13 from the simulator's script
+    if c == 10
+      c = 13
+    end
     if c == 13
       mds_go(s.u64[2])
     end

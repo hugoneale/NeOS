@@ -22,6 +22,10 @@ fn mdm_click win:i64 hit:i64 x:i64 y:i64
 endfn
 
 fn mdm_key win:i64 c:i64 mods:i64
+  ; Enter is 10 from a keyboard and 13 from the simulator's script
+  if c == 10
+    c = 13
+  end
   if c == 13
     as_set(win, MDM_COUNT, as_get(win, MDM_COUNT) + 1)
   end

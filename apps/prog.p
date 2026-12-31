@@ -341,6 +341,11 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   lef = 1
   rig = w - 1
   bot = h - 1
+  ; the shell of a mode has no title bar: all of the screen is its own (shell/mode.p)
+  top = TITLEH
+  if mds_of(wget(win, W_APP)) != 0
+    top = 0
+  end
   ; the shell's table of clickable places is shared: one window takes 200 at most
   hits = 0
   while i + 5 <= n
@@ -422,9 +427,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           ew -= lef - ex
           ex = lef
         end
-        if ey < TITLEH
-          eh -= TITLEH - ey
-          ey = TITLEH
+        if ey < top
+          eh -= top - ey
+          ey = top
         end
         ew = imin(ew, rig - ex)
         eh = imin(eh, bot - ey)
@@ -438,7 +443,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         if ex < lef
           ok = 0
         end
-        if ey < TITLEH
+        if ey < top
           ok = 0
         end
         if ex >= rig
