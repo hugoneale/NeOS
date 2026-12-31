@@ -15,7 +15,7 @@ python3 boot/gentexts.py $D/texts.p
 sed -n '/^fn hchacha/,/^endfn/p' kernel/vol.p > $D/hchacha.p
 echo 'static V2X 64' >> $D/hchacha.p
 sed -n '/^; -* seed content/q;p' apps/vfs.p > $D/vfs.p
-cat $D/vfs.p shell/backup.p tests/backup_host.p > $D/compact.p
+cat $D/vfs.p shell/backupc.p shell/backup.p tests/backup_host.p > $D/compact.p
 python3 "$PL/bin/p" op $D/compact.p -o $D/core.p
 cat $D/shak.p $D/sha.p kernel/aead.p $D/hchacha.p boot/argon2.p $D/shab.p $D/kdf.p $D/core.p > $D/all.p
 python3 tools/mark_os.py $D/all.p $D/os.p

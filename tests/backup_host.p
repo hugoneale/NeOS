@@ -417,7 +417,7 @@ fn h_home dir:i64 !os !hw
           while at < size
             m = imin(size - at, 65536)
             x = afs_read(i, at, b, m)
-            bk_sha_add(ba, m)
+            bk_sha_add(b, 0, m)
             at += m
           end
           bk_sha_end(0)

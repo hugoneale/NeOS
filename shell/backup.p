@@ -94,6 +94,7 @@ const BK_EXVER 61
 const BK_EXSIZE 62
 ; blocks the newest backup stands on + 1 (0 not counted yet)
 const BK_KEEP 66
+const BK_KIND 67
 static BKS 1024
 ; BKK: 0 the drive's key (32), 32 the key of this run, 64 the 16 bytes that name this run, 80 blocks sealed in it, 96 the drive's
 ;      name (16), 128 the 16 bytes of the run whose key is at 144 (the last one that was read), 176 the password's key
@@ -125,8 +126,7 @@ static BKV 851968
 static BKX 524288
 ; the version each file of the home folder had when the newest backup on this drive took it (0 not known)
 static BKL 65536
-static BKD 64
-static BKA 32
+static BKA 64
 static BKN 16
 static BKSH 160
 static BKDG 64
@@ -149,19 +149,13 @@ endfn
 
 ; ---------------------------------------------------------------- sealing
 ; the key of the run named by 16 bytes at word w of BKK, to byte o of BKK
-fn bk_subkey w:i64 o:i64 !hw
+fn bk_subkey w:i64 o:i64
   k = static BKK
-  kd = slice k 0 32
-  wo = w * 8
-  id = slice k wo 16
-  out = slice k o 32
-  f = irq_save()
-  hchacha(out, kd, id)
-  irq_restore(f)
+  bkc_hchacha(k, 0, w * 8, o)
 endfn
 
 ; what this run seals is under a key of its own
-fn bk_session !hw
+fn bk_session
   k = static BKK
   id = slice k 64 16
   bkh_rand(id)
@@ -169,63 +163,52 @@ fn bk_session !hw
   k.u64[10] = 0
 endfn
 
-; the description of one block for the sealing: its key at byte ko of BKK, its count, its number and kind, from where, to where
-fn bk_desc ko:i64 ctr:i64 blk:i64 kind:i64 inp:i64 out:i64 !hw
+; what a block is sealed with besides its key: its count, and what is vouched for: the drive's name, the block's number and
+; kind (BK_KIND)
+fn bk_desc ctr:i64 blk:i64
   k = static BKK
   a = static BKA
   nn = static BKN
-  d = static BKD
   nn.u32[0] = 0
   nn.u32[1] = ctr & 0xffffffff
   nn.u32[2] = ctr >> 32
   a.u64[0] = k.u64[12]
   a.u64[1] = k.u64[13]
   a.u64[2] = blk
-  a.u64[3] = kind
-  ka = addr k
-  d.u64[0] = ka + ko
-  na = addr nn
-  d.u64[1] = na
-  aa = addr a
-  d.u64[2] = aa
-  d.u64[3] = 32
-  d.u64[4] = inp
-  d.u64[5] = BK_PAY
-  d.u64[6] = out
+  a.u64[3] = bk_s(BK_KIND)
 endfn
 
-; n clear bytes at src become block blk, in place j of BKIO
-fn bk_seal src:i64 n:i64 blk:i64 kind:i64 j:i64 !hw
+; n clear bytes of src, from byte so on, become block blk, in place j of BKIO
+fn bk_seal src:buf so:i64 n:i64 blk:i64 j:i64
   io = static BKIO
   p = static BKP
   k = static BKK
-  d = static BKD
-  inp = src
-  if n != BK_PAY
-    pa = addr p
-    mem_zero(pa, BK_PAY)
-    mem_copy(pa, src, n)
-    inp = pa
-  end
   w = j * 512
   ctr = k.u64[10]
   k.u64[10] = ctr + 1
   io.u64[w] = k.u64[8]
   io.u64[w + 1] = k.u64[9]
   io.u64[w + 2] = ctr
-  ia = addr io
-  bk_desc(32, ctr, blk, kind, inp, ia + j * 4096 + 24)
-  da = addr d
-  f = irq_save()
-  aead_seal(da)
-  irq_restore(f)
+  bk_desc(ctr, blk)
+  if n != BK_PAY
+    for i 0 507
+      p.u64[i] = 0
+    end
+    for i 0 n
+      p[i] = src[so + i]
+    end
+    bkc_at(0, j * 4096 + 24, BK_PAY)
+    bkc_seal(32, 32, p, io)
+  else
+    bkc_at(so, j * 4096 + 24, BK_PAY)
+    bkc_seal(32, 32, src, io)
+  end
 endfn
 
-; block blk, in place j of BKIO, opened to dst (4056 bytes): 1, or 0 when it is not what was sealed there
-fn bk_unseal j:i64 blk:i64 kind:i64 dst:i64 -> i64 !hw
+; block blk, in place j of BKIO, opened to byte do of dst (4056 bytes): 1, or 0 when it is not what was sealed there
+fn bk_unseal j:i64 blk:i64 dst:buf do:i64 -> i64
   io = static BKIO
   k = static BKK
-  d = static BKD
   w = j * 512
   same = 0
   if io.u64[w] == k.u64[16]
@@ -239,49 +222,30 @@ fn bk_unseal j:i64 blk:i64 kind:i64 dst:i64 -> i64 !hw
     bk_subkey(16, 144)
     k.u64[26] = 1
   end
-  ia = addr io
-  bk_desc(144, io.u64[w + 2], blk, kind, ia + j * 4096 + 24, dst)
-  da = addr d
-  f = irq_save()
-  r = aead_open(da)
-  irq_restore(f)
-  ret r
+  bk_desc(io.u64[w + 2], blk)
+  bkc_at(j * 4096 + 24, do, BK_PAY)
+  ret bkc_open(144, 32, io, dst)
 endfn
 
-; SHA-256 in pieces, so that no piece keeps the processor to itself for long
-fn bk_sha_begin !hw
+; SHA-256 in pieces
+fn bk_sha_begin
   c = static BKSH
-  ca = addr c
-  f = irq_save()
-  sha_init(ca)
-  irq_restore(f)
+  bkc_sha_init(c)
 endfn
-fn bk_sha_add a:i64 n:i64 !hw
+fn bk_sha_add src:buf so:i64 n:i64
   c = static BKSH
-  ca = addr c
-  at = 0
-  while at < n
-    m = bk_min(n - at, 4096)
-    f = irq_save()
-    sha_update(ca, a + at, m)
-    irq_restore(f)
-    at += m
-  end
+  bkc_sha_add(c, src, so, n)
 endfn
 ; the sum to byte o of BKDG
-fn bk_sha_end o:i64 !hw
+fn bk_sha_end o:i64
   c = static BKSH
   g = static BKDG
-  ca = addr c
-  ga = addr g
-  f = irq_save()
-  sha_final(ca, ga + o)
-  irq_restore(f)
+  bkc_sha_end(c, g, o)
 endfn
 
 ; ---------------------------------------------------------------- blocks
 ; n blocks from blk on between BKIO and the drive: 0, or below 0
-fn bk_io wr:i64 blk:i64 n:i64 -> i64 !hw
+fn bk_io wr:i64 blk:i64 n:i64 -> i64
   io = static BKIO
   if n < 1
     ret 0 - 22
@@ -356,8 +320,8 @@ endfn
 
 ; bytes clear bytes of src, from byte off, sealed into the blocks the list stands at. Every call but the last for a list brings
 ; whole blocks. 0, or below 0
-fn bk_put src:buf off:i64 blen:i64 kind:i64 -> i64 !hw
-  sa = addr src
+fn bk_put src:buf off:i64 blen:i64 kind:i64 -> i64
+  bk_set(BK_KIND, kind)
   done = 0
   while done < blen
     need = (blen - done + BK_PAY - 1) / BK_PAY
@@ -368,7 +332,7 @@ fn bk_put src:buf off:i64 blen:i64 kind:i64 -> i64 !hw
     end
     for j 0 n
       m = bk_min(BK_PAY, blen - done)
-      bk_seal(sa + off + done, m, b + j, kind, j)
+      bk_seal(src, off + done, m, b + j, j)
       done += m
     end
     r = bk_io(1, b, n)
@@ -380,10 +344,9 @@ fn bk_put src:buf off:i64 blen:i64 kind:i64 -> i64 !hw
 endfn
 
 ; the other way: 0, below 0 when the drive could not be read, -74 when a block is not what was sealed there
-fn bk_get dst:buf off:i64 blen:i64 kind:i64 -> i64 !hw
+fn bk_get dst:buf off:i64 blen:i64 kind:i64 -> i64
   p = static BKP
-  da = addr dst
-  pa = addr p
+  bk_set(BK_KIND, kind)
   done = 0
   while done < blen
     need = (blen - done + BK_PAY - 1) / BK_PAY
@@ -400,10 +363,14 @@ fn bk_get dst:buf off:i64 blen:i64 kind:i64 -> i64 !hw
       m = bk_min(BK_PAY, blen - done)
       ok = 0
       if m == BK_PAY
-        ok = bk_unseal(j, b + j, kind, da + off + done)
+        ok = bk_unseal(j, b + j, dst, off + done)
       else
-        ok = bk_unseal(j, b + j, kind, pa)
-        mem_copy(da + off + done, pa, m)
+        ok = bk_unseal(j, b + j, p, 0)
+        if ok != 0
+          for q 0 m
+            dst[off + done + q] = p[q]
+          end
+        end
       end
       if ok == 0
         ret 0 - 74
@@ -550,15 +517,14 @@ fn bk_rec i:i64 k:i64 -> i64
 endfn
 
 ; SHA-256 of the records of the list c, to byte o of BKDG
-fn bk_head_sum c:buf o:i64 !hw
-  ca = addr c
+fn bk_head_sum c:buf o:i64
   bk_sha_begin()
-  bk_sha_add(ca + 128, c.u64[4] - 128)
+  bk_sha_add(c, 128, c.u64[4] - 128)
   bk_sha_end(o)
 endfn
 
 ; copy a (0 or 1) of the list into c: 1 it is whole, 0 it is not, below 0 the drive could not be read
-fn bk_head_read a:i64 c:buf -> i64 !hw
+fn bk_head_read a:i64 c:buf -> i64
   s = static BKS
   g = static BKDG
   s.u64[BK_T0] = BK_HEADA + a * BK_HEADN
@@ -601,7 +567,7 @@ fn bk_head_read a:i64 c:buf -> i64 !hw
 endfn
 
 ; the newer whole copy into BKC: 0, or what went wrong
-fn bk_head_load -> i64 !hw
+fn bk_head_load -> i64
   c = static BKC
   c2 = static BKC2
   best = 0 - 1
@@ -631,7 +597,7 @@ fn bk_head_load -> i64 !hw
 endfn
 
 ; BKC goes over the older copy and is read back: 0, or what went wrong. This is the write that makes a backup exist
-fn bk_head_write -> i64 !hw
+fn bk_head_write -> i64
   c = static BKC
   c2 = static BKC2
   s = static BKS
@@ -745,7 +711,7 @@ fn bk_man_ok m:buf blen:i64 -> i64
 endfn
 
 ; the list of files of backup i into m: 0, or what went wrong
-fn bk_man_read i:i64 m:buf -> i64 !hw
+fn bk_man_read i:i64 m:buf -> i64
   c = static BKC
   if i u>= c.u64[2]
     ret BKE_WHICH
@@ -801,7 +767,7 @@ fn bk_rec_mark i:i64 v:i64
 endfn
 
 ; which blocks are in use, from the lists of all backups: 0, or what went wrong. Uses BKM2
-fn bk_map_build -> i64 !hw
+fn bk_map_build -> i64
   mp = static BKMAP
   m = static BKM2
   s = static BKS
@@ -827,7 +793,7 @@ endfn
 
 ; ---------------------------------------------------------------- opening a drive
 ; copy b (0 or 1) of the header into BKH: 0, or what went wrong
-fn bk_hdr_read b:i64 -> i64 !hw
+fn bk_hdr_read b:i64 -> i64
   h = static BKH
   io = static BKIO
   sect = bkh_size()
@@ -858,24 +824,63 @@ fn bk_hdr_read b:i64 -> i64 !hw
   ret 0
 endfn
 
-; the drive's key out of the header with the password's key (BKK 176): 0, or BKE_PASS
-fn bk_unwrap -> i64 !hw
+; The key of a password, to BKK 176, from the salt at byte 32 of the header and the cost in its word 3. A cost with a high half is
+; Argon2id (passes above, KiB below), which the system has (boot/argon2.p) and Backup asks it for. A cost without is that many
+; rounds of SHA-256, as NeSecure made keys before it had Argon2id: the simulator and quick tests make their drives so
+static BKKM 64
+fn bk_kdf pw:buf n:i64 cost:i64
+  if (cost >> 32) != 0
+    bkh_kdf(pw, n, cost)
+    ret
+  end
   h = static BKH
   k = static BKK
-  d = static BKD
-  ha = addr h
-  ka = addr k
-  d.u64[0] = ka + 176
-  d.u64[1] = ha + 64
-  d.u64[2] = ha
-  d.u64[3] = 64
-  d.u64[4] = ha + 80
-  d.u64[5] = 32
-  d.u64[6] = ka
-  da = addr d
-  f = irq_save()
-  r = aead_open(da)
-  irq_restore(f)
+  m = static BKKM
+  c = static BKSH
+  rounds = bk_min(cost, 1000000)
+  bkc_sha_init(c)
+  bkc_sha_add(c, h, 32, 16)
+  bkc_sha_add(c, pw, 0, n)
+  m[0] = 1
+  bkc_sha_add(c, m, 0, 1)
+  bkc_sha_end(c, m, 0)
+  for r 0 rounds
+    bkc_sha_init(c)
+    bkc_sha_add(c, m, 0, 32)
+    bkc_sha_add(c, h, 32, 16)
+    bkc_sha_end(c, m, 0)
+  end
+  m[32] = 0x4b
+  m[33] = 0x45
+  m[34] = 0x4b
+  bkc_sha_init(c)
+  bkc_sha_add(c, m, 0, 35)
+  bkc_sha_end(c, k, 176)
+  for i 0 8
+    m.u64[i] = 0
+  end
+endfn
+
+; what the drive's key is sealed with besides the password's key: the 12 bytes at byte 64 of the header, and the 64 bytes before
+; them are vouched for
+fn bk_wrapdesc
+  h = static BKH
+  a = static BKA
+  nn = static BKN
+  for i 0 8
+    a.u64[i] = h.u64[i]
+  end
+  nn.u64[0] = h.u64[8]
+  nn.u32[2] = h.u32[18]
+endfn
+
+; the drive's key out of the header with the password's key (BKK 176): 0, or BKE_PASS
+fn bk_unwrap -> i64
+  h = static BKH
+  k = static BKK
+  bk_wrapdesc()
+  bkc_at(80, 0, 32)
+  r = bkc_open(176, 64, h, k)
   for i 22 26
     k.u64[i] = 0
   end
@@ -889,7 +894,7 @@ fn bk_unwrap -> i64 !hw
 endfn
 
 ; with the header in BKH and the drive's key in BKK: the lists, and which blocks are free. 0, or what went wrong
-fn bk_mount -> i64 !hw
+fn bk_mount -> i64
   h = static BKH
   k = static BKK
   m = static BKM1
@@ -927,7 +932,7 @@ endfn
 ; Open the drive: with its password (n bytes of pw) when n is not 0, otherwise with its key, which this computer kept and which
 ; is in BKK already. The header is there twice, and the second is tried when the first does not lead in. 0, or what went wrong;
 ; a drive that is not the one the key belongs to reads as damaged
-fn bk_open pw:buf n:i64 -> i64 !hw
+fn bk_open pw:buf n:i64 -> i64
   h = static BKH
   k = static BKK
   kk = static BKNM
@@ -956,7 +961,7 @@ fn bk_open pw:buf n:i64 -> i64 !hw
     end
     if r == 0
       if n != 0
-        bkh_kdf(pw, n, h.u64[3])
+        bk_kdf(pw, n, h.u64[3])
         r = bk_unwrap()
       else
         for i 0 4
@@ -995,6 +1000,12 @@ fn bk_open pw:buf n:i64 -> i64 !hw
   ret worst
 endfn
 
+; word k (0 or 1) of the name of the drive that is open: the 16 random bytes it was given when it was made
+fn bk_name k:i64 -> i64
+  kk = static BKK
+  ret kk.u64[12 + k]
+endfn
+
 ; forget the drive and its key
 fn bk_shut
   k = static BKK
@@ -1010,12 +1021,11 @@ endfn
 ; Everything on the drive is given up. The caller has asked, with the drive's maker and size in the question: nothing here asks.
 ; The first 16 MiB and the last MiB are written over with zeros, so that no other system finds a file system there; what lay in
 ; between is no longer reachable by name but stays on the drive until backups write over it. 0, or what went wrong
-fn bk_format pw:buf n:i64 -> i64 !hw
+fn bk_format pw:buf n:i64 -> i64
   h = static BKH
   k = static BKK
   io = static BKIO
   c = static BKC
-  d = static BKD
   bk_shut()
   sect = bkh_size()
   bk_set(BK_SECT, sect)
@@ -1058,20 +1068,10 @@ fn bk_format pw:buf n:i64 -> i64 !hw
   bkh_rand(r12)
   kd = slice k 0 32
   bkh_rand(kd)
-  bkh_kdf(pw, n, h.u64[3])
-  ha = addr h
-  ka = addr k
-  d.u64[0] = ka + 176
-  d.u64[1] = ha + 64
-  d.u64[2] = ha
-  d.u64[3] = 64
-  d.u64[4] = ka
-  d.u64[5] = 32
-  d.u64[6] = ha + 80
-  da = addr d
-  f = irq_save()
-  aead_seal(da)
-  irq_restore(f)
+  bk_kdf(pw, n, h.u64[3])
+  bk_wrapdesc()
+  bkc_at(0, 80, 32)
+  bkc_seal(176, 64, k, h)
   for i 22 26
     k.u64[i] = 0
   end
@@ -1190,7 +1190,7 @@ fn bk_match e:i64 -> i64
 endfn
 
 ; the home folder into the list being made: folders and files, their names and sizes, nothing of what is in the files yet
-fn bk_tree !hw
+fn bk_tree
   v = static BKV
   m = static BKM0
   x = static BKX
@@ -1230,7 +1230,7 @@ fn bk_tree !hw
 endfn
 
 ; inside the window: is file i of the home folder still a file, in the folder and under the name the copy of the tree has?
-fn bk_there i:i64 -> i64 !hw
+fn bk_there i:i64 -> i64
   v = static BKV
   b = i * VSTRIDE
   if bkh_node(i, V_KIND) != VKIND_FILE
@@ -1339,7 +1339,7 @@ endfn
 
 ; inside the window: file e has not changed since the newest backup took it, so it gets what that one has. 1 so it is, 0 it has
 ; to be read, below 0 an error
-fn bk_known e:i64 -> i64 !hw
+fn bk_known e:i64 -> i64
   p = static BKM1
   x = static BKX
   l = static BKL
@@ -1386,7 +1386,7 @@ endfn
 
 ; ---------------------------------------------------------------- room
 ; the oldest backup is given up: 0, or what went wrong. Never the only one. Uses BKM2
-fn bk_prune -> i64 !hw
+fn bk_prune -> i64
   c = static BKC
   m2 = static BKM2
   m = static BKM0
@@ -1461,7 +1461,7 @@ fn bk_canfit nb:i64 -> i64
 endfn
 
 ; nb free blocks for a file of the list being made, as extents behind the ones it has: how many extents, or -1 and BK_WHY says why
-fn bk_room nb:i64 -> i64 !hw
+fn bk_room nb:i64 -> i64
   m = static BKM0
   loop
     next = m.u64[2]
@@ -1487,7 +1487,7 @@ endfn
 
 ; ---------------------------------------------------------------- the files' bytes
 ; file e, whose bytes are all in BKF: 0, or what went wrong
-fn bk_small e:i64 -> i64 !hw
+fn bk_small e:i64 -> i64
   m = static BKM0
   x = static BKX
   f = static BKF
@@ -1497,9 +1497,8 @@ fn bk_small e:i64 -> i64 !hw
   off = x.u64[b + 2]
   size = x.u64[b + 5]
   m.u64[eb + 1] = size
-  fa = addr f
   bk_sha_begin()
-  bk_sha_add(fa + off, size)
+  bk_sha_add(f, off, size)
   bk_sha_end(0)
   for q 0 4
     m.u64[eb + 4 + q] = g.u64[q]
@@ -1533,7 +1532,7 @@ endfn
 
 ; as many files from entry e0 on as BKF holds, read in one go while the desktop stands still, so each is whole. The entry it
 ; stopped at: one that is too large for BKF (it stands at 3), one that waits for the next round, or the end
-fn bk_grab e0:i64 -> i64 !hw
+fn bk_grab e0:i64 -> i64
   m = static BKM0
   x = static BKX
   f = static BKF
@@ -1590,7 +1589,7 @@ endfn
 
 ; a piece of large file e, from byte off on, into BKF while the desktop stands still: how many bytes, -1 the file is being changed,
 ; -2 it is gone. With first, its version and size are noted, and every later piece has to be of that version
-fn bk_piece e:i64 off:i64 first:i64 -> i64 !hw
+fn bk_piece e:i64 off:i64 first:i64 -> i64
   x = static BKX
   f = static BKF
   s = static BKS
@@ -1624,11 +1623,10 @@ endfn
 
 ; large file e read through once more and sealed into the xn extents from extent x0 on, which hold it: 0, -1 it changed, -2 it is
 ; gone, above 0 what went wrong
-fn bk_pour e:i64 x0:i64 xn:i64 -> i64 !hw
+fn bk_pour e:i64 x0:i64 xn:i64 -> i64
   m = static BKM0
   f = static BKF
   g = static BKDG
-  fa = addr f
   size = bk_s(BK_SSIZE)
   eb = 8 + e * 16
   bk_list(2, bk_xbase(m) + x0 * 2, xn)
@@ -1645,7 +1643,7 @@ fn bk_pour e:i64 x0:i64 xn:i64 -> i64 !hw
     if bk_put(f, 0, n, 3) != 0
       ret BKE_IO
     end
-    bk_sha_add(fa, n)
+    bk_sha_add(f, 0, n)
     off += n
     bk_set(BK_DONE, bk_s(BK_DONE) + n / 2)
   end
@@ -1659,12 +1657,11 @@ fn bk_pour e:i64 x0:i64 xn:i64 -> i64 !hw
 endfn
 
 ; one try at large file e: 0 it is in the backup, -1 it changed meanwhile, -2 it is gone, above 0 what went wrong
-fn bk_stream_try e:i64 -> i64 !hw
+fn bk_stream_try e:i64 -> i64
   m = static BKM0
   x = static BKX
   f = static BKF
   g = static BKDG
-  fa = addr f
   eb = 8 + e * 16
   bkh_enter()
   k = bk_known(e)
@@ -1690,7 +1687,7 @@ fn bk_stream_try e:i64 -> i64 !hw
     end
     first = 0
     size = bk_s(BK_SSIZE)
-    bk_sha_add(fa, n)
+    bk_sha_add(f, 0, n)
     off += n
     bk_set(BK_DONE, bk_s(BK_DONE) + n / 2)
   end
@@ -1734,7 +1731,7 @@ endfn
 
 ; large file e. One that is written to while it is read is tried three times; then the backup keeps the version the newest backup
 ; has, or leaves the file out when it has none. 0, or what went wrong
-fn bk_stream e:i64 -> i64 !hw
+fn bk_stream e:i64 -> i64
   m = static BKM0
   p = static BKM1
   x = static BKX
@@ -1767,7 +1764,7 @@ fn bk_stream e:i64 -> i64 !hw
 endfn
 
 ; every file of the list being made: 0, or what went wrong
-fn bk_files -> i64 !hw
+fn bk_files -> i64
   m = static BKM0
   x = static BKX
   n = m.u64[1]
@@ -1816,7 +1813,7 @@ fn bk_files -> i64 !hw
 endfn
 
 ; the list being made goes to the drive and into the list of backups: 0, or what went wrong
-fn bk_commit -> i64 !hw
+fn bk_commit -> i64
   m = static BKM0
   c = static BKC
   s = static BKS
@@ -1902,7 +1899,7 @@ fn bk_commit -> i64 !hw
 endfn
 
 ; a backup of the home folder as it is now: 0, or what went wrong. Whatever goes wrong, what the drive held before is as it was
-fn bk_backup -> i64 !hw
+fn bk_backup -> i64
   m = static BKM0
   if bk_s(BK_OPEN) == 0
     ret BKE_SHUT
@@ -1942,7 +1939,7 @@ endfn
 
 ; ---------------------------------------------------------------- looking at a backup, and putting files back
 ; the list of files of backup i is the one being looked at: 0, or what went wrong
-fn bk_view i:i64 -> i64 !hw
+fn bk_view i:i64 -> i64
   m = static BKM2
   bk_set(BK_VIEW, 0)
   if bk_s(BK_OPEN) == 0
@@ -1967,7 +1964,7 @@ fn bk_rdest e:i64 -> i64
 endfn
 
 ; folder e of the backup being looked at: found in the home folder, or made (not when only counting)
-fn bk_rdir e:i64 mode:i64 !hw
+fn bk_rdir e:i64 mode:i64
   m = static BKM2
   x = static BKX
   dp = bk_rdest(e)
@@ -2003,11 +2000,10 @@ fn bk_rdir e:i64 mode:i64 !hw
 endfn
 
 ; does file ex of the home folder, of version ver, hold the bytes of entry e of the backup being looked at? Their sizes are the same
-fn bk_rsame ex:i64 ver:i64 e:i64 -> i64 !hw
+fn bk_rsame ex:i64 ver:i64 e:i64 -> i64
   m = static BKM2
   f = static BKF
   g = static BKDG
-  fa = addr f
   size = bk_ew(m, e, 1)
   bk_sha_begin()
   off = 0
@@ -2025,7 +2021,7 @@ fn bk_rsame ex:i64 ver:i64 e:i64 -> i64 !hw
     if got != n
       ret 0
     end
-    bk_sha_add(fa, n)
+    bk_sha_add(f, 0, n)
     off += n
   end
   bk_sha_end(0)
@@ -2038,7 +2034,7 @@ fn bk_rsame ex:i64 ver:i64 e:i64 -> i64 !hw
 endfn
 
 ; file t of the home folder is taken away again
-fn bk_rdrop t:i64 !hw
+fn bk_rdrop t:i64
   bkh_enter()
   bkh_remove(t)
   bkh_leave()
@@ -2046,12 +2042,11 @@ endfn
 
 ; the bytes of entry e of the backup being looked at into a new file in folder dp, under a passing name: its number, 0 when it
 ; could not be done (the file is damaged on the drive, or the home folder has no room), below 0 the drive could not be read
-fn bk_rwrite e:i64 dp:i64 -> i64 !hw
+fn bk_rwrite e:i64 dp:i64 -> i64
   m = static BKM2
   f = static BKF
   g = static BKDG
   nb = static BKNM
-  fa = addr f
   nb.u64[0] = 0x747261702d6b622e
   tn = slice nb 0 8
   bkh_enter()
@@ -2085,7 +2080,7 @@ fn bk_rwrite e:i64 dp:i64 -> i64 !hw
       bk_rdrop(t)
       ret 0 - 2
     end
-    bk_sha_add(fa, n)
+    bk_sha_add(f, 0, n)
     w = slice f 0 n
     bkh_enter()
     got = bkh_write(t, off, w, n)
@@ -2108,7 +2103,7 @@ fn bk_rwrite e:i64 dp:i64 -> i64 !hw
 endfn
 
 ; inside the window: file t gets the name of entry e with a number in it, the first of (2) to (9) that is free in folder dp: 1, or 0
-fn bk_ralt t:i64 e:i64 dp:i64 -> i64 !hw
+fn bk_ralt t:i64 e:i64 dp:i64 -> i64
   m = static BKM2
   nb = static BKNM
   nl = (bk_ew(m, e, 0) >> 8) & 255
@@ -2147,7 +2142,7 @@ fn bk_ralt t:i64 e:i64 dp:i64 -> i64 !hw
 endfn
 
 ; file e of the backup being looked at, as the mode says: 0, or what went wrong with the drive. What becomes of the file is counted
-fn bk_rfile e:i64 mode:i64 -> i64 !hw
+fn bk_rfile e:i64 mode:i64 -> i64
   m = static BKM2
   s = static BKS
   dp = bk_rdest(e)
@@ -2242,7 +2237,7 @@ endfn
 ; counts what would happen; 1 puts back what is missing and leaves alone every file that is there and differs; 2 puts such a file
 ; beside the one that is there, with a number in its name; 3 puts it in its place. A file that is there and the same is never
 ; written. 0, or what went wrong; the counts are in BKS
-fn bk_restore sel:i64 mode:i64 -> i64 !hw
+fn bk_restore sel:i64 mode:i64 -> i64
   m = static BKM2
   x = static BKX
   if bk_s(BK_OPEN) == 0
