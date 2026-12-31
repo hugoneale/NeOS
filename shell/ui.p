@@ -702,6 +702,15 @@ fn shell_draw fb:buf
     call xfade_apply
     ret
   end
+  ; a mode covers the desktop: its shell and the switcher are all there is, and the desktop paints nothing (shell/mode.p)
+  mdm = call mds_cur
+  if ne mdm 0
+    call ux_clear
+    call cur_clear
+    mdm = call mds_draw
+    call shell_tail fb
+    ret
+  end
   call wallpaper fb t
   call ux_clear
   call cur_clear
@@ -783,6 +792,15 @@ fn shell_draw fb:buf
       call menu_draw
     end
   end
+  if eq st ST_DESK
+    ; the switcher between the modes: the logo in the corner, and its list (shell/mode.p)
+    call mds_over
+  end
+  call shell_tail fb
+endfn
+
+; what ends every frame: the controls' marks, the pointer, the fade
+fn shell_tail fb:buf
   call ux_draw fb
   call cy_draw
   call apps_post fb

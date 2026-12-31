@@ -1,0 +1,3 @@
+MDM_HELLO|Films and music
+MDM_HINT|This mode is not built yet. Enter counts: the number stays while the mode is kept ready.
+MDM_MORE|One more

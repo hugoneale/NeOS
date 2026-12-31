@@ -748,6 +748,11 @@ fn shell_key c:i64 mods:i64
   if ne used 0
     ret
   end
+  ; the switcher between the modes, and the shell of the mode in front (shell/mode.p)
+  used = call mds_key c mods
+  if ne used 0
+    ret
+  end
   if eq st ST_DESK
     ; Alt+Tab, and Ctrl+Alt+Tab which stays open
     if eq c 9
@@ -1042,6 +1047,11 @@ fn shell_down x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
+  s = call mds_busy
+  if ne s 0
+    ret
+  end
   s = call gget G_START
   if ne s 0
     ret
@@ -1172,6 +1182,10 @@ fn shell_right x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  s = call mds_busy
+  if ne s 0
+    ret
+  end
   call ctx_right x y
 endfn
 
@@ -1240,6 +1254,11 @@ fn shell_click x:i64 y:i64 key:i64
   W = call gget G_W
   if ne st ST_DESK
     call welcome_click key
+    ret
+  end
+  ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)
+  used = call mds_click x y
+  if ne used 0
     ret
   end
   id = and key 4095
@@ -1515,6 +1534,11 @@ fn shell_wheel n:i64
   y = call gget G_MY
   h = call wm_hit x y
   w = shr h 8
+  ; in a mode the wheel is its shell's (shell/mode.p)
+  s = call mds_cur
+  if ne s 0
+    w = call mds_win s
+  end
   if eq w 0
     ret
   end

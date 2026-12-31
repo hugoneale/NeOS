@@ -227,6 +227,12 @@ fn win_visible id:i64 -> i64
   if gt a 0
     r = 1
   end
+  ; the shell of a mode is no window of the desktop: mds_draw draws it (shell/mode.p)
+  ap = call wget id W_APP
+  md = call mds_of ap
+  if ne md 0
+    r = 0
+  end
   ret r
 endfn
 

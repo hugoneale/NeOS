@@ -1,0 +1,11 @@
+# The shell of the mode "AI and projects" (shell/mode.p, docs/MODES.md). For now it is empty: it says which mode it is and counts, so that
+# one can see what is kept while it is kept ready and what is gone after it was unloaded.
+id 242
+name AI and projects
+size 1280 720
+icon 6 violet
+prefix mda
+rights -
+folder -
+tick 0
+group work

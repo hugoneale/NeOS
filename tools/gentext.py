@@ -278,6 +278,13 @@ W_ASTILES|As tiles
 W_ASLIST|As a list
 W_FORWARD|Forward
 W_BACK|Back
+MD_DESK|Desktop
+MD_GAMES|Games
+MD_MEDIA|Films and music
+MD_AI|AI and projects
+MD_HERE|You are here
+MD_READY|Kept ready
+MD_COLD|Not loaded
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

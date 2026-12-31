@@ -555,7 +555,11 @@ fn uw_tick !hw
   for w 1 WMAXW
     u = call wget w W_USED
     if ne u 0
-      call uw_window w
+      ; the shell of a mode that is kept ready hears of nothing until it is in front again (shell/mode.p)
+      u = call mds_still w
+      if eq u 0
+        call uw_window w
+      end
     end
   end
   ; what the programs ask. One that draws asks many things in a row: while requests keep coming they are answered at once, for at

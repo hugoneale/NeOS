@@ -354,6 +354,10 @@ fn apps_tick
         ; a program fills this window and hears of time by itself (shell/usrwin.p): the app inside the desktop keeps out of it
         a = 0 - 1
       end
+      if mds_still(win) != 0
+        ; the shell of a mode that is kept ready hears of nothing (shell/mode.p)
+        a = 0 - 1
+      end
       if a == A_FILES
         files_tick(win)
       end
