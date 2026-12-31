@@ -2581,19 +2581,16 @@ fn neboot_main -> i64 !hw
       call cur_mixed 256
       if ne xon 0
         if eq xon 2
-          ; first frame of a fade: start its clock, show it, and see how long a frame takes here
+          ; first frame of a fade: start its clock and show it
           call xfade_arm
-          ta = call ms_now
           call xfade_present
-          tb = call ms_now
-          dt = sub tb ta
-          if gt dt 30
-            dt = mul dt 6
-            dt = call clamp dt 340 1200
-            call xfade_retime dt
-          end
-          call sset S_XON 1
+          call sset S_XON 3
         else
+          if eq xon 3
+            ; second frame: how long a round takes here is known now, and a slow machine gets a longer fade (shell/motion.p)
+            call xfade_pace
+            call sset S_XON 1
+          end
           busy = call xfade_busy
           if eq busy 1
             call xfade_present

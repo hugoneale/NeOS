@@ -242,6 +242,19 @@ def peer():
         check(not dead(mine), 'the one that said so is still paired')
         cmd(q, 'devices revoke 1', 4)
         check(dead(mine), 'revoked here, it gets no answer either')
+        # ---- a device that hangs up the moment it has said yes: its yes and the end of the connection reach NeOS together, and NeOS,
+        # which said yes first, must still take the yes (boot/link.p ln_compare asked "any bytes?" and then "still connected?")
+        quick = 0
+        for i in range(8):
+            p = Peer(port, b'quick%d' % i)
+            while p.pub[0] != 0: p.key = X25519PrivateKey.generate(); p.pub = raw(p.key.public_key())
+            d1, d3, d5, d6 = (q.count(m) for m in ('d1', 'd3', 'd5', 'd6'))
+            cmd(q, 'devices show', 1); q.mark('d1', d1 + 1, 30); s, d = p.ask(); q.mark('d3', d3 + 1, 30)
+            cmd(q, 'devices yes', 0.3); p.their_yes(s); p.yes(s); s.close()
+            until(lambda: q.count('d5') > d5 or q.count('d6') > d6, 30)
+            if q.count('d5') > d5: quick += 1; cmd(q, 'devices forget 1', 1)
+            time.sleep(1.5)
+        check(quick == 8, 'a device that hangs up the moment it has said yes is paired all the same: %d of 8 times' % quick)
         check(q.alive(), 'NeOS runs on')
     finally:
         open('build/hive-peer.log', 'w').write(q.dbg()); q.close()
