@@ -13,6 +13,7 @@ exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 FLOOR = 4.5
 BARS = {'app name': (76, 18, 113, 40), 'Hive': (1403, 23, 1438, 45), 'search hint': (731, 1031, 785, 1051), 'day': (1718, 24, 1810, 44),
         'clock': (1822, 24, 1882, 44)}
+SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1230, 529, 1274, 549),
@@ -22,7 +23,7 @@ SCREENS = {
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'card': (1525, 155, 1586, 175), 'state': (1525, 177, 1650, 193), 'value': (1846, 277, 1874, 294),
                                      'switch': (1588, 367, 1656, 383), 'computer': (1511, 416, 1610, 436), 'numbers': (1511, 438, 1750, 454), 'button': (1642, 486, 1682, 506),
                                      'messages': (1462, 562, 1560, 582), 'message': (1462, 590, 1820, 608)}),
-    'personalise': (go([], SEARCH, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
+    'personalise': (go([], SEARCH, SYSTEM, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
     'hive': (go([], HIVE), {'title': (1462, 101, 1506, 123), 'agent': (1527, 222, 1578, 241), 'job': (1527, 244, 1673, 264), 'word': (1794, 232, 1858, 249), 'state': (1488, 134, 1792, 152), 'record': (1462, 585, 1795, 606)}),
     'hive: agent': (go([], HIVE, (2, 42)), {'name': (1571, 147, 1648, 170), 'job': (1571, 174, 1674, 192), 'may': (1493, 250, 1570, 268), 'what': (1493, 271, 1806, 290)}),
     'drawer': (go([], SEARCH), {'hint': (448, 165, 552, 187), 'button': (1458, 166, 1504, 186), 'group chosen': (406, 231, 426, 251), 'group': (406, 273, 476, 293), 'label': (616, 224, 692, 242),

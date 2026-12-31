@@ -73,7 +73,7 @@ with ThreadPoolExecutor(4) as ex: good = sum(ex.map(hurt, range(n)))
 check(good == n, 'damaged data: %d of %d end by themselves, and none writes more than it said' % (good, n))
 
 # ---------------------------------------------------------------- the app
-from shotlib import Sc
+from shotlib import NEW, Sc
 import shot
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
 def sim(s):
@@ -91,13 +91,13 @@ def files_of(err):
 W = 2 * 128            # Files is window 2, Zip window 3
 Z = 3 * 128
 ORDER = ['welcome.txt', 'todo.txt', 'lava.txt']
-# Documents, all of it: Ctrl+A and the Zip button. The .zip is inode 22
-s = Sc().app('files').t(20).click(255, 239, 4).key(97, 4, 2).click(1107, 444 + 88).t(60).check(6, 3, 1).check(11, Z + 0, 1).check(11, Z + 4, 4).check(27, 22, 1)
-s.c += ['X %d' % i for i in range(8, 23)]
+# Documents, all of it: Ctrl+A and the Zip button. The .zip is the first new file, NEW
+s = Sc().app('files').t(20).click(255, 239, 4).key(97, 4, 2).click(1107, 444 + 88).t(60).check(6, 3, 1).check(11, Z + 0, 1).check(11, Z + 4, 4).check(27, NEW, 1)
+s.c += ['X %d' % i for i in list(range(8, 22)) + [NEW]]
 code, err = sim(s); F = files_of(err)
 check(code == 0, 'Files, everything in Documents, Zip: the app packs it and shows what is in it' + ('' if code == 0 else ' ' + err[-80:].decode(errors='replace')))
 try:
-    z = zipfile.ZipFile(io.BytesIO(F[22])); names = z.namelist()
+    z = zipfile.ZipFile(io.BytesIO(F[NEW])); names = z.namelist()
     check(z.testzip() is None and sorted(names) == sorted(ORDER) and all(z.read(n) in F.values() for n in names), 'and Python opens it: %s' % ' '.join(names))
 except Exception as e: check(False, 'and Python opens it: %r' % e)
 
@@ -110,13 +110,13 @@ def made():
     z.writestr('lzma.txt', b'lzma' * 30, zipfile.ZIP_LZMA); z.writestr('photos/a.txt/x', b'under a file'); z.close()
     return b.getvalue()
 def put(data, name='t.zip'):
-    s = Sc().app('term').t(8).typ('echo x > ' + name, 1).key(13, 0, 3); s.c += ['W 22 256'] + ['W 22 %d' % x for x in data]; return s
+    s = Sc().app('term').t(8).typ('echo x > ' + name, 1).key(13, 0, 3); s.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in data]; return s
 def look(s):
     """close the Terminal and open the file in Files, which stands last in the home folder"""
     return s.key(204, 2, 10).app('files').t(20).key(102, 4).typ('.zip').t(3).key(13, 0, 2).key(13, 0, 30)
 s = look(put(made())).key(13, 0, 60)
-s.c += ['X %d' % i for i in range(22, 48)]
-code, err = sim(s); F = files_of(err); got = [F[i] for i in sorted(F) if i > 22]
+s.c += ['X %d' % i for i in range(NEW, NEW + 26)]
+code, err = sim(s); F = files_of(err); got = [F[i] for i in sorted(F) if i > NEW]
 want = [b'first ' * 40, b'second', bytes(range(200)), b'out', b'abs', b'back', b'long', b'accent', b'under a file']
 check(code == 0 and all(w in got for w in want), 'a .zip made elsewhere is unpacked, folders and stored files too: %d of %d' % (sum(w in got for w in want), len(want)))
 s = look(put(made())).key(13, 0, 60).check(11, Z + 0, 1).check(11, Z + 4, 1).check(11, Z + 5, 10).check(11, Z + 6, 1).check(11, Z + 7, 0)

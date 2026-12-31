@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import NEW, Sc
 
 ASSETS = open('build/assets.bin', 'rb').read()
 HEAD = open('tests/script_wm.txt').read().splitlines()[:13]      # setup, login, desktop
@@ -79,16 +79,17 @@ def cmds(state): return state.get() if isinstance(state, go) else state
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
 SEARCH, CLOCK, MENU, HIVE, CTL, PANELB, TAB = 2, 26, 30, 200, 223, 106, 280      # 106: VEGA in the dock
 def find(t): return go([], SEARCH).get() + [l for c in t for l in ('K %d 0' % ord(c), 'T', 'R')] + ['T', 'R'] * 4
+SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: system': go([], SEARCH, TAB + 5), 'drawer: a to z': go([], SEARCH, 382),
     'search: dark': find('dark'), 'search: lava': find('lava'), 'search: c': find('c'),
-    'quick settings': go([], CTL), 'system resources': go([], SEARCH, 2048 + 11), 'resources: processor': go([], SEARCH, 2048 + 11, (2, 11)),
-    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 2048 + 6), 'jepa and kernel': go([], SEARCH, 2048 + 12), 'devices': go([], SEARCH, 2048 + 13),
+    'quick settings': go([], CTL), 'system resources': go([], SEARCH, SYSTEM, 2048 + 11), 'resources: processor': go([], SEARCH, SYSTEM, 2048 + 11, (2, 11)),
+    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, SYSTEM, 2048 + 6), 'jepa and kernel': go([], SEARCH, SYSTEM, 2048 + 12), 'devices': go([], SEARCH, SYSTEM, 2048 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
-    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 2048 + 13, (2, 20)),
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, SYSTEM, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, SYSTEM, 2048 + 13, (2, 20)),
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
-    'personalise': go([], SEARCH, 2048 + 14),
+    'personalise': go([], SEARCH, SYSTEM, 2048 + 14),
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
@@ -103,10 +104,10 @@ STATES = {
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build
 PROG = Sc().app('term').t(8).typ('echo x > setup.exe', 1).key(13, 0, 3)
-PROG.c += ['W 22 256'] + ['W 22 %d' % x for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
+PROG.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
 STATES['program check'] = PROG.click(890, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
 TOOL = Sc().app('term').t(8).typ('echo x > tool.exe', 1).key(13, 0, 3)
-TOOL.c += ['W 22 256'] + ['W 22 %d' % x for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
+TOOL.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
 STATES['program check: allow'] = TOOL.click(890, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
 STATES['program check: none'] = app('program check')
 for i in range(9):

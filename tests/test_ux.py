@@ -47,7 +47,8 @@ def press(steps, *path):
         steps = steps + click(*where(steps, i, w)) + ['T', 'R'] * 12
     return steps
 CTL, HIVE, VEGA = 223, 200, 106      # VEGA opens from its place in the bottom bar
-case('Personalise switches the theme', press([], 2, 2048 + 14, (2, 12)) + ['E 13 17 2'])
+SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
+case('Personalise switches the theme', press([], 2, SYSTEM, 2048 + 14, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Quick settings: the middle of the volume slider is half loud', press(['Y 21 1', 'T', 'R'], CTL, (2, 21)) + ['E 13 3 50'])
 # the messages (shell/notes.p): a copy that takes over two seconds leaves one behind the bell, a quick one none. E 35: 0 kept, 1 not
@@ -77,12 +78,12 @@ case('Look: More opens Personalise', press(LOOK, (2, 2), (2, 47)) + ['E 6 3 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])
-case('End in System resources closes the app', press([], 2, 2048 + 11, (2, 100), (2, 200)) + ['T'] * 20 + ['E 6 1 0'])
+case('End in System resources closes the app', press([], 2, SYSTEM, 2048 + 11, (2, 100), (2, 200)) + ['T'] * 20 + ['E 6 1 0'])
 # the Hive is one panel (apps/panels.p): cell 9 of its window is the page (0 the agents, 1 a conversation), cell 4 with whom (0 VEGA)
 PAGE, WHO = 2 * 128 + 9, 2 * 128 + 4
 case('the Hive opens on the agents', press([], HIVE) + [f'E 11 {PAGE} 0'])
 case('an agent\'s row opens its page, and back returns to the agents', press([], HIVE, (2, 42)) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 2'] + press(press([], HIVE, (2, 42)), (2, 8))[len(press([], HIVE, (2, 42))):] + [f'E 11 {PAGE} 0'])
-case('asking for VEGA anywhere opens the Hive on VEGA\'s conversation, not a second panel', press([], 2, 2048 + 6) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0', 'E 6 3 0'])
+case('asking for VEGA anywhere opens the Hive on VEGA\'s conversation, not a second panel', press([], 2, SYSTEM, 2048 + 6) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0', 'E 6 3 0'])
 case('what is typed under the agents goes to VEGA and opens the conversation', press([], HIVE) + key(104) + key(105) + key(13) + [f'E 11 {PAGE} 1', f'E 11 {WHO} 0'])
 # panels: mode 8 right, 9 left, 0 a window
 case('a panel opens docked at the right, inside the screen', press([], HIVE) + ['E 1 2 8', 'E 2 2 1442', 'E 4 2 468'])
@@ -90,7 +91,7 @@ case('its square button makes it a window and docks it again', press([], HIVE, (
 def drag(x0, y0, x1, y1): return [f'M {x0} {y0}', f'D {x0} {y0}', 'T'] + [f'M {x0 + (x1 - x0) * i // 8} {y0 + (y1 - y0) * i // 8}' for i in range(1, 9)] + ['T', f'U {x1} {y1}'] + ['T', 'R'] * 12
 case('dragging its title pulls a panel out into a window', press([], HIVE) + drag(1600, 84, 900, 300) + ['E 1 2 0'])
 case('dropped at the left edge it docks there', press([], HIVE) + drag(1600, 84, 1, 400) + ['E 1 2 9', 'E 2 2 10'])
-case('a second panel on the same side puts the first away', press([], HIVE, 2, 2048 + 11) + ['E 7 2 1', 'E 7 3 0', 'E 1 3 8'])
+case('a second panel on the same side puts the first away', press([], HIVE, 2, SYSTEM, 2048 + 11) + ['E 7 2 1', 'E 7 3 0', 'E 1 3 8'])
 case('Super and the arrows move a panel: left, window, away', press([], HIVE) + key(200, 1) + ['E 1 2 9'] + key(202, 1) + ['E 1 2 0'] + key(203, 1) + ['E 7 2 1'])
 case('closed as a window, a panel opens as a window again', press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20 + press(press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20, HIVE)[len(press([], HIVE, (2, 3002), (2, 3001))) + 40:] + ['E 1 2 0'])
 case('a panel that comes up by itself does not take the keyboard', ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16 + ['E 6 2 1', 'E 8 0 1'])

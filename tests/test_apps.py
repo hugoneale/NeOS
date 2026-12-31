@@ -168,7 +168,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build, version
 def program(name, data):
     s = Sc().app('term').t(8).typ('echo x > ' + name, 1).key(13, 0, 3)
-    s.c += ['W 22 256'] + ['W 22 %d' % x for x in data]
+    s.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in data]
     return s.app(name).t(30).r()      # the file is read when the window is first drawn
 exe = build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA']), ('USER32.dll', ['SetWindowsHookExW'])],
             res={24: b'<assembly><requestedExecutionLevel level="requireAdministrator"/></assembly>', 16: version('Example Software Ltd', 'Free Game Installer', 'x')}, code_flags=0xe0000020)
@@ -176,14 +176,14 @@ s = program('setup.exe', exe).check(6, 3, 1).check(11, 3 * 128 + 3, 2).check(11,
 run('program check: a Windows program opens there: files, network, keys and windows; rewritable code, asks for administrator', s)
 # the buttons are at the bottom of the window (apps/check.p): Run is greyed out, Move to Quarantine moves the file
 s.click(452, 340).t(6).check(11, 3 * 128 + 1, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1)
-s.app('term').t(8).typ('cd Quarantine', 1).key(13, 0, 3).typ('echo y >> setup.exe', 1).key(13, 0, 3).check(12, 22, len(exe) + 2)
+s.app('term').t(8).typ('cd Quarantine', 1).key(13, 0, 3).typ('echo y >> setup.exe', 1).key(13, 0, 3).check(12, NEW, len(exe) + 2)
 run('program check: the second tab, then the program is moved to Quarantine, once', s)
 # what a program may have is off, is switched on for exactly this file, and is off again when the file has changed by one byte (apps/perm.p)
 con = build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])
 M, LINE = 3 * 128 + 7, 64 + len(' files tool.exe\n')
-s = program('tool.exe', con).click(612, 340).t(6).r().check(11, M, 1).click(845, 437).t(6).r().check(11, M, 2).check(12, 25, LINE)
-s.click(845, 437).t(6).r().check(11, M, 1).check(12, 25, 0).click(845, 437).t(6).r().check(11, M, 2).check(12, 25, LINE)
-s.app('term').t(8).typ('echo y >> tool.exe', 1).key(13, 0, 3).check(12, 22, len(con) + 2).app('tool.exe').t(30)
+s = program('tool.exe', con).click(612, 340).t(6).r().check(11, M, 1).click(845, 437).t(6).r().check(11, M, 2).check(12, NEW + 3, LINE)
+s.click(845, 437).t(6).r().check(11, M, 1).check(12, NEW + 3, 0).click(845, 437).t(6).r().check(11, M, 2).check(12, NEW + 3, LINE)
+s.app('term').t(8).typ('echo y >> tool.exe', 1).key(13, 0, 3).check(12, NEW, len(con) + 2).app('tool.exe').t(30)
 run('program check: files are allowed for exactly one file, and not once it has changed', s.click(300, 160).t(4).click(612, 340).t(8).r().check(11, M, 1))
 run('program check: a file that only starts like a program is told apart (MS-DOS)', program('old.exe', b'MZ' + b'\x90' * 90).check(11, 3 * 128 + 3, 3))
 run('program check: a Linux program is told apart', program('tool', b'\x7fELF' + b'\0' * 90).check(11, 3 * 128 + 3, 6))
@@ -248,7 +248,7 @@ run('smoke: all apps open and render', s)
 # a file that is no plain text: its bytes past the letters of a font once made Start read outside the font (a crash on some starts)
 s = Sc().app('term').t(8)
 for c in ['cd Pictures', 'mv photo.bmp raw.txt']: s.typ(c, 1).key(13, 0, 3)
-s.check(27, 22, 1)
+s.check(27, NEW, 1)
 for b in (144, 200, 255): s.check(33, b, 1)
 s.key(255, 0, 20).t(10).shot().typ('raw', 1).t(20).shot()
 run('Start: the preview of a file that is no plain text', s)
@@ -306,23 +306,23 @@ for i in range(8): s.key(97, 4, 1).key(99, 4, 1).key(118, 4, 1).key(118, 4, 1)
 run('editor: a document grows past 16 KiB', s.check(11, E2 + 2, 32768))
 
 # ---- Notes: lists to tick and folders (cell 0 the open note, 1 length, 2 caret, 11 folder) ----
-s = Sc().app('notes').t(10).typ('Shopping').key(13).key(108, 4, 1).typ('Milk').key(13).typ('Eggs').t(40).check(12, 23, 26)
-s.click(459, 273, 2).check(11, W + 2, 26).t(40).check(12, 23, 26)        # a click on the box ticks it: the caret stays where it was
+s = Sc().app('notes').t(10).typ('Shopping').key(13).key(108, 4, 1).typ('Milk').key(13).typ('Eggs').t(40).check(12, NEW + 1, 26)
+s.click(459, 273, 2).check(11, W + 2, 26).t(40).check(12, NEW + 1, 26)        # a click on the box ticks it: the caret stays where it was
 s.key(13).check(11, W + 1, 31).key(13).check(11, W + 1, 27)
 run('notes: Ctrl+L starts a list to tick, Enter goes on with it, Enter on an empty box ends it', s)
 s = Sc().app('notes').t(10).click(383, 233, 2).check(11, W + 12, 1).typ('Work').key(13, 0, 3).check(11, W + 11, 1).check(11, W, 0)
-s.typ('Plan').t(40).check(11, W, 24).check(12, 24, 4).click(185, 233, 3).check(11, W + 11, 0).check(11, W, 0)
+s.typ('Plan').t(40).check(11, W, 24).check(12, NEW + 2, 4).click(185, 233, 3).check(11, W + 11, 0).check(11, W, 0)
 s.click(347, 233, 3).check(11, W, 24).click(787, 179, 3).check(11, W + 11, 0).check(11, W, 24)
 run('notes: + names a folder, a note starts inside it, the arrows step between folders, Move takes the note along', s)
 s = Sc().app('notes').t(10).typ('0123456789abcdef' * 8, 0)
 for i in range(6): s.key(99, 4, 1).key(118, 4, 2)
-run('notes: a note grows past the old 4,000 characters', s.t(40).check(11, W + 1, 8192).check(12, 23, 8192))
+run('notes: a note grows past the old 4,000 characters', s.t(40).check(11, W + 1, 8192).check(12, NEW + 1, 8192))
 
 # ---- Calendar: events that come round again, and Remind me (cell 4 how it comes round, 5 remind, 16.. where the day's events start) ----
-s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).typ('Gym').click(954, 632, 2).check(11, W + 4, 2).key(13).t(4).check(12, 22, 19 + 17)
+s = Sc().app('calen').t(10).typ('Dentist').key(13).t(4).typ('Gym').click(954, 632, 2).check(11, W + 4, 2).key(13).t(4).check(12, NEW, 19 + 17)
 s.r().check(11, W + 16, 0).check(11, W + 17, 19).key(203).r().check(11, W, 20817).check(11, W + 16, 19)
 run('calendar: an event set to Week is there a week later too, and is written as 2026-12-23+w', s)
-s = Sc().app('calen').t(10).click(837, 671, 2).check(11, W + 5, 1).typ('09:30 Standup').key(13).t(4).check(12, 22, 25).check(12, 23, 46)
+s = Sc().app('calen').t(10).click(837, 671, 2).check(11, W + 5, 1).typ('09:30 Standup').key(13).t(4).check(12, NEW, 25).check(12, NEW + 1, 46)
 run('calendar: with Remind me on, the event is written into Reminders.txt as well, with its time', s)
 
 want = re.search(r'VERSION=(\d+\.\d+)', string('C_OSREL')).group(1)

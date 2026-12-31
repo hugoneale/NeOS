@@ -499,7 +499,7 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
   s.u64[3] = 0
   s.u64[4] = y + 16
   s.u64[2] = y + 16
-  s.u64[5] = y + h - 24
+  s.u64[5] = y + h - 32
   s.u64[6] = rx
   s.u64[7] = rw / 108
   s.u64[8] = rw / s.u64[7]
@@ -550,15 +550,16 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
   ; the last row may have ended a page exactly
   pages = s.u64[1] + 1
   if pages > 1
-    dx = rx + rw / 2 - pages * 9
+    ; a dot is small, what takes the press around it is 32 x 32, as every control is at least
+    dx = rx + rw / 2 - pages * 16
     dots = imin(pages, 16)
     for i 0 dots
       al = 70
       if i == gget(G_DPAGE)
         al = 256
       end
-      rrect(dx + i * 18 + 5, y + h - 16, 8, 8, pk(4, ink, al))
-      ux_hit(UX_DPG + i, dx + i * 18, y + h - 22, 18, 20)
+      rrect(dx + i * 32 + 12, y + h - 20, 8, 8, pk(4, ink, al))
+      ux_hit(UX_DPG + i, dx + i * 32, y + h - 32, 32, 32)
     end
   end
 endfn
