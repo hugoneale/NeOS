@@ -285,6 +285,7 @@ TERM_FREE|drive:
 TERM_PSHDR| Number  Window
 TERM_KILLED|closed window 
 TERM_OPENED|opened 
+TERM_FULL|too many windows are open. Close one, then try again: 
 TERM_NOAPP|unknown app: 
 TERM_DONE|done
 TERM_BADEXPR|bad expression
@@ -571,6 +572,8 @@ NM_INHIVE|Read it in the Hive
 NM_DONE| has finished
 NM_PAIR|Two devices are paired
 NM_PAIRS|Choose in Devices what they share
+NM_FULL| did not open
+NM_FULLH|Too many windows are open. Close one, then try again.
 NT_0|An agent asks for your yes or no
 NT_1|Another device wants to pair
 NT_2|A device offers you its look

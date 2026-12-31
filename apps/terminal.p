@@ -929,7 +929,10 @@ fn term_open win:i64
     term_msg(win, AT_TERM_NOAPP, s, 2)
     ret
   end
-  launch(found)
+  if launch(found) == 0
+    term_msg(win, AT_TERM_FULL, s, 2)
+    ret
+  end
   term_msg(win, AT_TERM_OPENED, s, 3)
 endfn
 

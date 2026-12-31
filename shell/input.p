@@ -105,7 +105,8 @@ fn start_toggle
   call gset G_DSTALE 1
 endfn
 
-fn launch app:i64
+; the window it is in, or 0: no more windows fit, and the user has been told
+fn launch app:i64 -> i64
   id = call wm_find app
   if eq id 0
     id = call wm_open app
@@ -114,6 +115,7 @@ fn launch app:i64
   end
   call gset G_START 0
   call ov_close
+  ret id
 endfn
 
 ; taskbar item i: 0 = Start, 1..6 = apps

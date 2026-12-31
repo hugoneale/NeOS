@@ -24,6 +24,9 @@ After a window is snapped, the other windows are offered for the empty places (S
 
 The tabs in a title bar are in `docs/TABS.md`.
 
+The desktop holds 15 windows (`WMAXW`, `shell/wm.p`), panels such as Quick settings among them. What is asked for past that does not open; a
+notice above the dock says so for six seconds and stays behind the bell (`full_say`, `shell/notes.p`), and `open` in the Terminal says it too.
+
 ## The menu of the right button
 
 One menu serves everything (`shell/ctx.p`): the desktop, the dock and its apps, the top bar and each of its buttons, the app drawer, title bars,

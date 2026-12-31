@@ -783,6 +783,7 @@ fn shell_draw fb:buf
     end
     call desk_trial
     ; Start is the bottom bar grown tall: it is drawn with the bars (shell/desk.p)
+    call full_draw
     call fl_bars
     call ov_draw
   end

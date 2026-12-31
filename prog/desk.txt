@@ -31,7 +31,7 @@ wm_open         wm_open           op     i<NAPPS               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
 app_open_file   app_open_file     op     i<NAPPS n             -> v
-launch          launch            op     i<NAPPS               -> v
+launch          launch            op     i<NAPPS               -> i
 # the clipboard every text field shares
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i

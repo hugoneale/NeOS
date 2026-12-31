@@ -615,6 +615,8 @@ fn wm_open app:i64 -> i64
     end
   end
   if eq id 0
+    ; every place is taken: the user is told, whatever it was that opened it (shell/notes.p)
+    call full_say app
     ret 0
   end
   ; what is opened is noticed, when the user has asked for that (apps/habits.p)
