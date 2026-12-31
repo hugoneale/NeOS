@@ -15,6 +15,7 @@ An app.txt holds one `key value` a line:
   id      its number, 32 to 255, never changed once released (settings and habits remember apps by number)
   name    what stands in its title bar and in the app drawer
   short   under its icon, when the name is long (optional)
+  group   its heading in the app drawer: everyday, work, make, play or system (optional, everyday)
   size    width and height of its window when it opens
   icon    the number of a drawing in shell/icons.p, then what it is for: violet blue green amber rose slate teal yellow
   prefix  what its functions, constants, statics and strings all start with: <prefix>_draw, <PREFIX>_STATE, AT_<PREFIX>_HELLO
@@ -36,6 +37,8 @@ def pkgdir():
     """pkg/, or the folder NEOS_PKG names (tests/test_pkg.py builds with a hundred generated apps)"""
     return os.environ.get('NEOS_PKG', os.path.join(ROOT, 'pkg'))
 FIRST, MAX = 32, 256
+# which heading of the app drawer it stands under
+GROUPS = ['everyday', 'work', 'make', 'play', 'system']
 PURPOSE = ['violet', 'blue', 'green', 'amber', 'rose', 'slate', 'teal', 'yellow']
 # the rights are the desktop's (tools/gendesk.py), without the two that belong to an agent's process and to the Terminal
 import gendesk
@@ -71,7 +74,7 @@ def load():
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': ''}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': '', 'group': 'everyday'}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -90,6 +93,7 @@ def load():
         a['w'], a['h'] = w, h
         g, _, p = a['icon'].partition(' ')
         if p.strip() not in PURPOSE: die('%s: icon is a number and one of %s' % (f, ' '.join(PURPOSE)))
+        if a['group'] not in GROUPS: die('%s: group is one of %s' % (f, ' '.join(GROUPS)))
         a['glyph'], a['purpose'] = int(g), PURPOSE.index(p.strip())
         for r in a['rights'].split(','):
             if r not in RIGHTS: die('%s: no right `%s` (an app in a folder may have: %s)' % (f, r, ' '.join(sorted(RIGHTS))))
@@ -203,7 +207,7 @@ def reg(apps, inline):
         r = ['fn %s a:i64 -> i64' % fn]
         for a in apps: r += ['  if eq a %d' % a['id'], '    ret %d' % f(a), '  end']
         return r + ['  ret %d' % dflt, 'endfn']
-    o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0)
+    o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0) + num('pkg_group', lambda a: 1 + GROUPS.index(a['group']), 1)
     # which app opens a file whose name ends in these letters (the first one highest); 0 when none of these does
     o += ['fn pkg_opens k:i64 -> i64']
     for e, i in [(e, base[n]) for e, n in desk_opens(base)] + [(e, a['id']) for a in apps for e in a['opens'].split()]:

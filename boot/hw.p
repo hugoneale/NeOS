@@ -617,6 +617,9 @@ fn kbd_poll !hw -> i64
     if eq sc 0x37
       ret 209
     end
+    if eq sc 0x5d
+      ret 216
+    end
     ; Delete: Files, the editors and the Task Manager take it as 127
     if eq sc 0x53
       ret 127
@@ -641,6 +644,13 @@ fn kbd_poll !hw -> i64
   end
   if eq sc 0x42
     ret 204
+  end
+  if eq sc 0x44
+    ; F10 with Shift is the menu key of a keyboard that has none
+    shf = ld64 k 0
+    if ne shf 0
+      ret 216
+    end
   end
   if eq sc 0x3c
     ret 205

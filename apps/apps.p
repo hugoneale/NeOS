@@ -8,10 +8,10 @@ fn app_size a:i64 -> i64
     ret pkg_size(a)
   end
   if a == A_FILES
-    ret (940 << 16) | 620
+    ret (1180 << 16) | 700
   end
   if a == A_SET
-    ret (1020 << 16) | 660
+    ret (1160 << 16) | 700
   end
   if a == A_EDIT
     ret (840 << 16) | 600
@@ -134,8 +134,11 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  apps_hit(win, hit_at(win, x, y), x, y)
+endfn
+; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
+fn apps_hit win:i64 hit:i64 x:i64 y:i64
   a = wget(win, W_APP)
-  hit = hit_at(win, x, y)
   cw_set(win)
   if ua_click(win, hit, x, y) != 0
     ret
@@ -200,6 +203,91 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
     ret
   end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))
+endfn
+
+; files are picked up in an area of window win (shell/carry.p): its app says which (the held pointer of a drag area is apps_drag)
+fn apps_carry win:i64 id:i64
+  cw_set(win)
+  if ua_drag(win, id) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drag(win, id)
+  end
+endfn
+fn apps_drop win:i64 id:i64 mods:i64
+  cw_set(win)
+  if ua_drop(win, id, mods) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drop(win, id, mods)
+  end
+endfn
+
+fn apps_right win:i64 x:i64 y:i64
+  a = wget(win, W_APP)
+  hit = x
+  if x >= 0
+    hit = hit_at(win, x, y)
+    if hit >= UX_OFF
+      hit = 0
+    end
+  end
+  cw_set(win)
+  if ua_right(win, hit) != 0
+    ret
+  end
+  if a == A_FILES
+    files_right(win, hit)
+    ret
+  end
+  if a == A_NOTE
+    nt_right(win, hit)
+    ret
+  end
+  if a == A_EDIT
+    edit_right(win, hit)
+    ret
+  end
+  if a == A_TERM
+    term_right(win, hit)
+    ret
+  end
+  if a == A_CALC
+    calc_right(win, hit)
+    ret
+  end
+  if a == A_CAL
+    cal_right(win, hit)
+    ret
+  end
+  if a == A_TASK
+    task_right(win, hit)
+    ret
+  end
+  if a == A_IMG
+    view_right(win, hit)
+    ret
+  end
+  if a == A_SET
+    ctx_field(win, hit, as_get(win, SS_FIELD))
+    ret
+  end
+  if a == A_HIVE
+    ctx_field(win, hit, 1)
+    ret
+  end
+  if a == A_RES
+    ctx_field(win, hit, 1)
+    ret
+  end
+  if a == A_DEV
+    ctx_field(win, hit, as_get(win, DEV_SEL))
+    ret
+  end
+  ctx_new()
+  ctx_show(win)
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64
@@ -511,7 +599,11 @@ endfn
 static TBC 16
 ; the wall clock as text in TBC; returns its length
 fn clock_str -> i64
-  v = gget(G_HM)
+  ret hm_str(gget(G_HM))
+endfn
+; the same for a time v kept from G_HM
+fn hm_str at:i64 -> i64
+  v = at
   if v == 0
     v = 942
   end

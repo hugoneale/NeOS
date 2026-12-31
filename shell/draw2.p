@@ -286,6 +286,10 @@ endfn
 ; the NeOS mark, flat crimson on a pale tile, so it is the same red on every wallpaper. k: 0 for a bar (44 x 34), 1 beside a
 ; heading (54 x 42), 2 large (144 x 110). The mark itself is assets/src/neos-mark-flat.svg and is never recoloured
 fn brand x:i64 y:i64 k:i64
+  if k & 3 == 3
+    look_pic(x, y, k >> 2)
+    ret
+  end
   o = I_MARK22
   w = I_MARK22_W
   h = I_MARK22_H
@@ -315,4 +319,16 @@ fn brand x:i64 y:i64 k:i64
     veil(x, y, tw, th, r, 26 << 24 | 0xc98a96)
   end
   img(o, x + px, y + py, w, h, 256)
+endfn
+
+; the picture of a theme on the Look page of Settings: 0 Lava clean, 1 Marble gold, 2 Soda Fluid
+fn look_pic x:i64 y:i64 i:i64
+  p = I_LOOK0
+  if i == 1
+    p = I_LOOK1
+  end
+  if i >= 2
+    p = I_LOOK2
+  end
+  img(p, x, y, I_LOOK0_W, I_LOOK0_H, 256)
 endfn

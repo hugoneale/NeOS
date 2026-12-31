@@ -512,6 +512,7 @@ fn dv_tick
           f = dv_file(r, 1)
           if f != 0
             ch_add(f, 60, s)
+            msg_device(r)
           end
           g = dv_agent(s)
           if g != 0

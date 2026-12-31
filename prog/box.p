@@ -371,7 +371,7 @@ fn app_draw win:i64 w:i64 h:i64
   if tries != 0
     ; where it wanted to go, above the line that says what it has
     ch -= 24
-    ic(78, bx0, h - 61, 18, pu_ink(PU_AMBER))
+    ic(60, bx0, h - 61, 18, pu_ink(PU_AMBER))
     a = 26 + dk(F_SMALL, bx0 + 26, h - 60, AT_BX_NET, ink)
     wa = static WNA
     n = wn_get(1)

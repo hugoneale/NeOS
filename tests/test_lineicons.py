@@ -26,7 +26,8 @@ for s in L.SIZES:
         m = L.mask(body, s)
         # a stroke may touch the edge of its square but not be cut off by it
         if max(m[0].max(), m[-1].max(), m[:, 0].max(), m[:, -1].max()) > 200: cut.append((g, s))
-        if s >= 20 and g not in (58,) and len(set(m[(m > 0) & (m < 250)].tolist())) < 4: hard.append((g, s))
+        # 58 and 83, the line and the plus, are straight strokes that fill whole pixels: only their round ends are soft
+        if s >= 20 and g not in (58, 83) and len(set(m[(m > 0) & (m < 250)].tolist())) < 4: hard.append((g, s))
 check(f'none is cut off at its edge {cut or ""}', not cut)
 check(f'curves and corners have soft edges {hard or ""}', not hard)
 print('line icons: all passed' if not fails else f'line icons: {fails} failed')

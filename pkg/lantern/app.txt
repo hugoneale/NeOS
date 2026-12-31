@@ -8,4 +8,5 @@ prefix lan
 rights px,sn,gm
 folder -
 tick 1
+group play
 uses apps/pic.p apps/viewer.p

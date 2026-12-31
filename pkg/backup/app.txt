@@ -9,3 +9,4 @@ prefix bku
 rights bk
 folder -
 tick 3
+group system

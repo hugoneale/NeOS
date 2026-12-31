@@ -65,8 +65,8 @@ const EV_CLOSE 4
 const EV_TICK 5
 ; 6: about a link (kernel/umsg.p); 8: the window is asked to close, the program may refuse
 const EV_ASKCLOSE 8
-; 10: a game is to make its next picture (kernel/game.p, shell/usrwin.p)
-const EV_FRAME 10
+; 13: a game is to make its next picture (kernel/game.p, shell/usrwin.p). 9 to 12 are the desktop's own for a window (apps/prog.p)
+const EV_FRAME 13
 const ULIST 65536
 const UPATH 128
 static USV 8192

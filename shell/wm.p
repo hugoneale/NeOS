@@ -88,7 +88,6 @@ const M_TALL 11
 ; layout
 const TOPH 66
 const TASKBAND 72
-const SP_W 914
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -117,22 +116,6 @@ fn res_h i:i64 -> i64
   ret 1080
 endfn
 
-; the search bar takes what the pinned apps and the system tray leave, up to the width of the app drawer
-fn sb_w -> i64
-  w = call gget G_W
-  w = sub w 1040
-  w = call clamp w 230 440
-  ret w
-endfn
-
-fn sb_x -> i64
-  w = call gget G_W
-  s = call sb_w
-  w = sub w s
-  w = shr w 1
-  ret w
-endfn
-const SP_H 532
 
 ; preferences chosen in the first-time guide and in Settings
 static PREF 64
@@ -591,6 +574,7 @@ fn wm_open app:i64 -> i64
   end
   ; what is opened is noticed, when the user has asked for that (apps/habits.p)
   call hb_seen app
+  call dr_used app
   call tr_step 0 app 0
   n = 0
   for i 1 WMAXW
@@ -837,6 +821,10 @@ fn wm_set_mode id:i64 mode:i64
     y = add ay DOCKM
     h = sub ah DOCKM
     h = sub h DOCKM
+    if eq app A_CTL
+      ; only as tall as what is in it: the messages stand below (shell/notes.p)
+      h = call imin h CTL_H
+    end
     x = call dock_x id w 0
     call dock_alone id
   end

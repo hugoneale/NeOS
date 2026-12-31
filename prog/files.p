@@ -33,3 +33,15 @@ endfn
 fn app_draw win:i64 w:i64 h:i64
   files_draw(win, 0, 0, w, h)
 endfn
+
+fn app_right win:i64 hit:i64
+  files_right(win, hit)
+endfn
+
+fn app_drag win:i64 id:i64
+  files_drag(win, id)
+endfn
+
+fn app_drop win:i64 id:i64 mods:i64
+  files_drop(win, id, mods)
+endfn

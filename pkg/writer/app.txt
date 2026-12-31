@@ -8,5 +8,6 @@ prefix wri
 rights fr,fw
 folder /
 tick 0
+group work
 uses type/tt.p
 opens rtf

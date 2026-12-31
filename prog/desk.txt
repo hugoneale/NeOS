@@ -309,3 +309,9 @@ bkd_restore     bkd_restore       bk     i<8193 i<4         -> i
 bkd_auto        bkd_auto          bk     i<2                -> v
 bkd_list        bkd_list          bk     i<8193 i<8192 o    -> i
 bkd_close       bkd_close         bk                        -> v
+# Quick settings: lock, or open the power menu, where the user still chooses (shell/desk.p)
+leave_ask       leave_ask         op     i<2                -> v
+# the menu of the right button (shell/ctx.p): the program's answer when it was asked what can be done where the user pressed
+d_ctx           ud_ctx            -      w s                -> v
+# files carried with the mouse (shell/carry.p): the program's answer when it was asked what is picked up
+d_carry         carry_give        fw     w n i              -> v

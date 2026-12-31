@@ -7,4 +7,5 @@ prefix chs
 rights fr,fw
 folder /home/neo/Documents
 tick 3
+group play
 uses games/kit.p

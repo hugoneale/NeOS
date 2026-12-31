@@ -4,6 +4,7 @@ id 38
 name USB drive
 size 780 580
 icon 80 slate
+group system
 prefix usd
 rights fr,fw,op,rd
 folder /home/neo

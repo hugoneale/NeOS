@@ -281,12 +281,14 @@ try:
         check(go(q, SITE + '/get/file'), 'the same file again')
         time.sleep(6); click(q, 190 + 319, 234 + 34 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
-        # the app drawer: what is typed there goes to the browser, by the web row
+        # the search over the dock: what is typed there goes to the browser by its last row, and by that row only
         n = q.count('P0'); m = len(seen)
         q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1); q.press('ret'); time.sleep(12)
-        check(len(seen) == m and q.count('P0') == n, 'Enter in the app drawer sends nothing to the web')
-        click(q, 1423, 510); q.press('ret')          # the drawer's Web tab
-        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'on its Web tab Enter opens the address in the browser')
+        check(len(seen) == m and q.count('P0') == n, 'Enter in the search sends nothing to the web')
+        q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1)
+        for _ in range(16): q.press('down')              # to the last row, the web's: the list has 16 rows at most
+        q.press('ret')
+        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'its row for the web opens the address in the browser')
         check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
         check(go(q, BAD + '/', 'P3'), 'a site whose certificate no root vouches for is refused')
         time.sleep(10); a = shot(q, 'browser-7-refused')

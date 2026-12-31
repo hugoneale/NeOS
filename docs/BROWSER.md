@@ -29,10 +29,11 @@ it in Downloads. Ctrl+S on a page saves the page. A picture opened by its own ad
 desktop writes the file, only into Downloads, never over one that is there (the second is called `name-2`), and once for each key or
 click given to the Browser's window. A file may be 8 MiB; one that arrived only in part is not saved.
 
-## From the app drawer
+## From the search
 
-The drawer's Web tab, and a click on the last row of its All tab, hand what was typed to the Browser: an address is opened, words are
-looked for. Enter on the All tab stays on the machine, because what was typed there may be a question for VEGA. Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
+The last row of the search over the dock, "Search the web", hands what was typed to the Browser: an address is opened, words are
+looked for. It is never the row Enter takes by itself: the row that is chosen when typing begins is the first thing found on the machine, or VEGA, because
+what was typed may be a question for her or a file's name, and it leaves the machine only when the person chooses the web row (with the arrows and Enter, or a click). Words typed into the Browser's own address bar are looked for the same way. The search page is DuckDuckGo's plain one, which
 needs no scripts; it is one line in `tools/genweb.py`.
 
 ## Tabs

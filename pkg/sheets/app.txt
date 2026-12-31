@@ -7,5 +7,6 @@ prefix sps
 rights fr,fw
 folder /
 tick 0
+group work
 uses type/tt.p
 opens csv

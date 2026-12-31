@@ -100,6 +100,10 @@ FILES_PASTED|Pasted
 FILES_STOPPED|Cancelled
 FILES_CHANGED|It changed or went away: nothing was copied
 FILES_NODRIVE|The drive could not be written
+FILES_NEW|New
+FILES_WHERE|Where
+FILES_HOLDS|Holds
+FILES_ALLOF|What was chosen
 FO_V1|Copying
 FO_V2|Moving
 FO_V3|Moving to the Recycle bin
@@ -232,8 +236,8 @@ TM_MPX| Mpx
 TM_KB| KB
 TM_NOTE|Paint is the pixels an app filled in its last frame. Memory is the app's own state buffers.
 TM_SEC|s
-ST_SYSTEM|System
-ST_PERSONAL|Personalise
+ST_SYSTEM|Screen and sound
+ST_PERSONAL|Look
 ST_NETWORK|Network
 ST_PRIVACY|Privacy and security
 ST_APPS|Apps
@@ -255,23 +259,23 @@ ST_RES3|1280 x 720
 ST_SOUND|Sound
 ST_VOLUME|Volume
 ST_VOLUME_D|How loud everything is.
-ST_THEME|Mode
-ST_THEME_D|System is light by day, dark by night.
-ST_AUTO|System
+ST_THEME|Light or dark
+ST_AUTO|By the clock
 ST_LIGHT|Light
 ST_DARK|Dark
-ST_ACCENT|Accent colour
-ST_ACCENT_D|Buttons, selections and highlights.
-ST_HUE|Any colour
-ST_HUE_D|The room, the soda and every card take it.
+ST_ACCENT|Colour
+ST_ACCENT_D|The room and every button take it.
 ST_PULSE|Colours follow sound
 ST_PULSE_D|Fuller while NeOS plays something.
 ST_PULSE0|Off
 ST_PULSE1|Gentle
 ST_PULSE2|Lively
 ST_PULSE3|Full
-ST_SKIN|Theme
-ST_SKIN_D|The material of the whole desktop.
+ST_SQUARE|Square
+ST_ROUND|Round
+ST_SAYIT|Or say it: "make it calmer and blue"
+ST_ASKV|Ask VEGA
+ST_MORE|More...
 ST_SKIN0|Lava clean
 ST_SKIN1|Marble gold
 ST_SKIN2|Soda Fluid
@@ -468,8 +472,31 @@ PN_GB| GB
 PN_MS| ms
 PN_PAGES| pages
 PN_PAGE1| page
-NT_TITLE|Needs you now
-NT_NONE|Nothing. Questions and warnings show here.
+NT_TITLE|Needs you
+NT_NONE|Questions, warnings and finished work show here.
+NM_NONE|Nothing new
+NM_EARLY|Earlier
+NM_CLEAR|Clear
+NM_COPY| copied
+NM_MOVE| moved
+NM_BIN| deleted
+NM_BACK| put back
+NM_DEL| deleted for good
+NM_EMPTY|Recycle bin emptied
+NM_COPYF| not copied
+NM_MOVEF| not moved
+NM_BINF| not deleted
+NM_BACKF| not put back
+NM_DELF| not deleted
+NM_EMPTYF|Recycle bin not emptied
+NM_FILES| files
+NM_TO|To 
+NM_INBIN|In the Recycle bin
+NM_WROTE| wrote to you
+NM_INHIVE|Read it in the Hive
+NM_DONE| has finished
+NM_PAIR|Two devices are paired
+NM_PAIRS|Choose in Devices what they share
 NT_0|An agent asks for your yes or no
 NT_1|Another device wants to pair
 NT_2|A device offers you its look
@@ -658,9 +685,18 @@ PN_LOOKS|Ready-made looks
 PN_UNDO|Undo
 PN_ALLSET|All settings
 PN_Q0|Network
-PN_Q1|Devices
-PN_Q2|Personalise
-PN_Q3|All settings
+PN_AGENTS|Agents
+PN_DARK|Dark
+PN_DARK1|Night light
+PN_DARK2|Less motion
+PN_DARK3|Contrast
+PN_WELL|Running well
+PN_HARD|Working hard
+PN_PCPU|Processor 
+PN_PMEM| %, memory 
+PN_QSET|All settings
+PN_QLOCK|Lock
+PN_QPOW|Power
 PN_VNONE|No language model here, short commands work
 PN_VSAY0|Make it look like paper
 PN_VSAY1|Make it look like midnight
@@ -680,19 +716,7 @@ CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
 CH_TOOL|The language model proposed the tool
 CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
-DR_SUB|Search results & apps
-DR_SUB2|Search results. Enter opens the first.
-DR_T0|All
-DR_T1|Apps
-DR_T2|Files
-DR_T3|Settings
-DR_T4|Web
-DR_INSET|in Settings
-DR_NOAPP|No app has that name.
 DR_NONE|Nothing has that name.
-DR_QUICK|Quick Actions
-DR_RECENT|File Previews & Recent
-DR_NOFILE|No files.
 PN_CHOF| of 
 PN_CHNEW|New conversation
 PN_CHL|<
@@ -1559,3 +1583,94 @@ CI_BR_WORDS|In plain words, from the online service:
 CI_BR_PAGE|There is more of it: Space shows the next page. D denies it.
 CI_BR_KEYS|This is all of it. Ctrl and Enter allows it, D denies it.
 GAME_LEAVE|The Windows key takes you back to the desktop
+CX_OPEN|Open
+CX_GOTO|Go to its window
+CX_TASKV|Show all windows
+CX_SHOWD|Show the desktop
+CX_NEWDESK|New desktop
+CX_LOOK|Change the look
+CX_SCREEN|Screen settings
+CX_ALLSET|Settings
+CX_NETSET|Network settings
+CX_SNDSET|Sound settings
+CX_ACCSET|Account settings
+CX_TIMESET|Time settings
+CX_MUTE|Mute
+CX_UNMUTE|Turn the sound on
+CX_CLEARM|Clear messages
+CX_UNDO|Undo
+CX_CUT|Cut
+CX_COPY|Copy
+CX_PASTE|Paste
+CX_ALL|Select all
+CX_FIND|Find
+CX_SAVE|Save
+CX_REN|Rename
+CX_DEL|Delete
+CX_NEWF|New folder
+CX_NEWFI|New file
+CX_NEWTAB|New tab
+CX_BACK|Put back
+CX_EMPTY|Empty the Recycle bin
+CX_TILES|Show as tiles
+CX_LIST|Show as a list
+CX_BYNAME|Sort by name
+CX_BYSIZE|Sort by size
+CX_NEWNOTE|New note
+CX_DELNOTE|Delete this note
+CX_CLEAR|Clear
+CX_CLEARS|Clear the screen
+CX_TODAY|Go to today
+CX_PREVM|Month before
+CX_NEXTM|Next month
+CX_DELEV|Delete this entry
+CX_END|End this app
+CX_PREV|Picture before
+CX_NEXT|Next picture
+CX_IN|Larger
+CX_OUT|Smaller
+CX_FIT|Fit the window
+CX_CTRL|Ctrl+
+DS_HINT|Find or ask
+DS_AZ|A to Z
+DS_GROUPS|Groups
+DS_USED|Used last
+DG_0|All
+DG_1|Everyday
+DG_2|Work
+DG_3|Make
+DG_4|Play
+DG_5|System
+DS_S0|Apps
+DS_S1|Settings
+DS_S2|Files
+DS_S3|Inside your files
+DS_S4|Or ask
+DS_FOUND| found on this computer
+DS_NOW|Change it right here
+DS_RUN|Open now
+DS_PAGE|A page of Settings
+DS_ASK|Ask VEGA: 
+DS_ASKB|Ask
+DS_ASKD|The answer comes in the Hive
+DS_WEB|Search the web: 
+DS_WEBB|Search the web
+DS_WEBD|These words leave this computer, for the Browser
+DS_SHOWF|Show in Files
+DS_OPENS|Open in Settings
+DS_ON|Turn on
+DS_OFF|Turn off
+DS_DARK|Dark mode
+DS_DARK_D|Dark windows, bars and wallpaper.
+DS_AUTO|Dark by the clock
+DS_AUTO_D|Light by day, dark by night.
+DS_MUTE|Mute
+DS_MUTE_D|No sound at all.
+DS_KUP|Up
+DS_KDOWN|Down
+DS_KMOVE|move
+DS_KENTER|Enter
+DS_KDO|do it
+DS_KTAB|Tab
+DS_KESC|Esc
+DS_KCLOSE|close

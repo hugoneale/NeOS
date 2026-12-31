@@ -7,5 +7,6 @@ prefix fnt
 rights fr,fw
 folder /
 tick 0
+group make
 uses type/tt.p
 opens ttf

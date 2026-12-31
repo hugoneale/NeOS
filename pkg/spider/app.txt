@@ -7,4 +7,5 @@ prefix spd
 rights fr,fw
 folder /home/neo/Documents
 tick 15
+group play
 uses games/kit.p

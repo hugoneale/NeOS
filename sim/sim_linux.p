@@ -523,7 +523,9 @@ fn main -> i64 !os
     end
     if eq op 88
       ; X x y: the right button goes down
-      call shell_event 5 a bb
+      if gt bb 0
+        call shell_event 5 a bb
+      end
     end
     if eq op 84
       call sim_clock
@@ -542,36 +544,38 @@ fn main -> i64 !os
       end
     end
     if eq op 88
-      ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
-      xo = static XOUT
-      xn = call afs_size a
-      st8 xo 0 88
-      st8 xo 1 32
-      xp = call uw_utoa xo 2 a
-      st8 xo xp 32
-      xp = add xp 1
-      xp = call uw_utoa xo xp xn
-      st8 xo xp 10
-      xp = add xp 1
-      xr = slice xo xp 16000
-      xg = call afs_read a 0 xr 16000
-      xp = add xp xg
-      st8 xo xp 10
-      xp = add xp 1
-      st8 xo xp 88
-      xp = add xp 1
-      st8 xo xp 32
-      xp = add xp 1
-      st8 xo xp 101
-      xp = add xp 1
-      st8 xo xp 110
-      xp = add xp 1
-      st8 xo xp 100
-      xp = add xp 1
-      st8 xo xp 10
-      xp = add xp 1
-      xs = slice xo 0 xp
-      xw = syscall 1 2 xs
+      if eq bb 0
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        xo = static XOUT
+        xn = call afs_size a
+        st8 xo 0 88
+        st8 xo 1 32
+        xp = call uw_utoa xo 2 a
+        st8 xo xp 32
+        xp = add xp 1
+        xp = call uw_utoa xo xp xn
+        st8 xo xp 10
+        xp = add xp 1
+        xr = slice xo xp 16000
+        xg = call afs_read a 0 xr 16000
+        xp = add xp xg
+        st8 xo xp 10
+        xp = add xp 1
+        st8 xo xp 88
+        xp = add xp 1
+        st8 xo xp 32
+        xp = add xp 1
+        st8 xo xp 101
+        xp = add xp 1
+        st8 xo xp 110
+        xp = add xp 1
+        st8 xo xp 100
+        xp = add xp 1
+        st8 xo xp 10
+        xp = add xp 1
+        xs = slice xo 0 xp
+        xw = syscall 1 2 xs
+      end
     end
     if eq op 82
       ; R: render a frame without writing it (apps register their click regions while they draw)
@@ -740,6 +744,16 @@ fn main -> i64 !os
       if eq a 26
         ; E 26 cell value: a cell of the file job (FO_ in apps/fileop.p)
         v = call fo_get bb
+      end
+      if eq a 35
+        ; E 35 0 value: how many messages are kept behind the bell, E 35 1: not seen yet, E 35 2: how many things need an answer now
+        v = call msg_count
+        if eq bb 1
+          v = call msg_new
+        end
+        if eq bb 2
+          v = call note_count
+        end
       end
       if eq a 27
         ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder

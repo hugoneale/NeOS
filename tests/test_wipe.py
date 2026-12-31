@@ -73,9 +73,9 @@ try:
     q.wait_for('A', 1, 60); time.sleep(1); wrong_old = (q.typ(PW), q.press('ret'), until(q, 'A', 2))[2]
     q.typ(NEW); q.press('ret'); check(wrong_old and until(q, 'p1', t=120), 'the next start asks for the new one'); time.sleep(12)
     q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4)
-    click(q, 276, 312); click(q, 560, 390); click(q, 872, 390); q.typ(ACC); q.shot('build/wipe-erase.ppm')
+    click(q, 276, 312); click(q, 560, 390); click(q, 1012, 390); q.typ(ACC); q.shot('build/wipe-erase.ppm')
     check(pol(S)[1] == 2 and 'Z' not in q.dbg(), 'choosing to erase by hand erases nothing yet')
-    click(q, 1046, 390, 0); check(until(q, 'Z', t=20), 'Erase this drive destroys the key'); time.sleep(1)
+    click(q, 1186, 390, 0); check(until(q, 'Z', t=20), 'Erase this drive destroys the key'); time.sleep(1)
 finally: q.close()
 check(head(S) == bytes(512), 'nothing is left of the header then')
 

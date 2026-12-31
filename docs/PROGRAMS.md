@@ -52,8 +52,12 @@ settings, the look, the focus or the minute changed, or a file is to be opened),
 pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone), 8 the user wants to close the window: a program with
 unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
 desktop asks the program to show one part of itself, as when VEGA is asked for and the Hive is to open on the conversation with VEGA
-(`app_show`; a program without it hears nothing). A program with long work of its own does a slice of it in `app_work`, called before each
-wait, and answers 1 while there is more: then it does not wait. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+(`app_show`; a program without it hears nothing); 10 the right button (what was hit, -1 for the menu key, -2 to -4 for the File, Edit and View menus of the top bar): the program lists what can be done
+there (`app_right`) and hands the list over with `d_ctx`. It may name keys, its own controls and Paste, never a deed of the desktop, and the
+menu shows only as the answer to a right button of the user in the window in front (`ctx_take` in `shell/ctx.p`). A program without a list gets the menu of its
+window; 11 files are picked up from an area (its id) and 12 files were let go over one (its id, modifiers), see "Carrying files with the mouse"
+in [APPS.md](APPS.md). A program with long work of its own does a slice of it in `app_work`, called before each wait, and answers 1 while there is more:
+then it does not wait. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
 
 ## Large files (system call 22)
 
@@ -360,6 +364,9 @@ nothing else stops.
 | 244 | `bkd_auto(i<2)` | backup drives |
 | 245 | `bkd_list(i<8193, i<8192, o)` | backup drives |
 | 246 | `bkd_close()` | backup drives |
+| 247 | `leave_ask(i<2)` | open apps |
+| 248 | `d_ctx(s)` | none |
+| 249 | `d_carry(n, i)` | change files |
 
 ## The Browser
 
@@ -368,7 +375,7 @@ no other windows, no agents. A page is written by strangers, so the code that re
 user's. The program hands the desktop one address (`page_ask`); the desktop lets through an https address of visible ASCII and nothing
 else, the network thread fetches it with the certificate checked (`webp_round` in `boot/web.p`), and the program reads the answer in
 pieces (`page_state`, `page_size`, `page_part`). One request at a time. `page_first` hands it, once, what the person typed into the
-app drawer's web row. A file from the web is saved by the desktop, not by the program: `page_keep` says which bytes of the
+search's web row. A file from the web is saved by the desktop, not by the program: `page_keep` says which bytes of the
 answer belong to it, `page_save` writes them into Downloads as a new file, under a name the desktop cleans, once for each key or click
 the person gave the Browser's window. What the engine shows and what it leaves out is in
 [BROWSER.md](BROWSER.md).
@@ -409,7 +416,7 @@ an "Open again" in its place, the desktop goes on, and the panel opened again sh
 
 | Panel | Program | Rights | What it can do, and no more |
 |---|---|---|---|
-| Quick settings | `prog/ctl.p` | `st`, `op` | set the switches and the slider it shows; open Settings at a page |
+| Quick settings | `prog/ctl.p` | `st`, `op`, `av` | set the switches and the sliders it shows; open Settings, the Hive and System Monitor; lock, or open the power menu; see what the agents do |
 | Jepa Kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
 | Personalise | `prog/pers.p` | `st`, `op` | set the accent and the look by its name |
 | System Monitor | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |

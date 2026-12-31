@@ -133,7 +133,10 @@ ok(7, 'an image built as usual goes to the services\' own names and trusts no ce
 low = users(r'\bag_approve\b', skip=('ai/agent.p',))
 ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
 high = users(r'\bagx_approve\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
-ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p'} and high)
+ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notes.p'} and high)
+note = src('shell/notes.p')
+ok(6, 'in the list behind the bell only a press on one of the two buttons answers (notes_click)',
+   note.count('agx_approve(') == 2 == note[note.index('fn notes_click'):].split('endfn')[0].count('agx_approve('))
 rx = users(r'\brx_get\b')
 ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manager (%s)' % ', '.join(rx), rx == ['apps/tasks.p', 'shell/agentui.p'])
 brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p', 'ai/bridge.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
@@ -233,15 +236,19 @@ ok(7, 'the browser\'s bookmarks and history are two files of fixed names the des
    'F_BROWSER|Browser\nF_BMARKS|Bookmarks.txt\nF_BHIST|History.txt\n' in names and 'pn = atext(AT_P_HOME)' in sf and 'n = atext(AT_F_BMARKS + k)' in sf
    and all('if k u> 1' in f for f in (sg, sp)) and 'if w.u64[1] != k' in sd and sum('ud_shelf_file(' in l and not l.startswith('fn') for l in dk) == 2
    and 'if c > 126' in sp and 'if c != 9' in sp and 'if c != 10' in sp and 'afs_put' not in ' '.join(sp))
-# what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
-handed = [l.strip() for l in src('shell/desk.p').split('\n')]
+# what the search hands to the browser is what the person typed into it: one function writes it, when that row is chosen
+handed = [l.strip() for l in src('shell/find.p').split('\n')]
 dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]
-ok(7, 'the app drawer hands the browser only what was typed into it, from one place (dr_web), and it is read once',
-   users(r'\bDRWEB\b') == ['shell/desk.py'.replace('.py', '.p'), 'shell/deskcalls.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
+ok(7, 'the search hands the browser only what was typed into it, from one place (dr_web), and it is read once',
+   users(r'\bDRWEB\b') == ['shell/deskcalls.p', 'shell/find.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
    and 'q = static QB' in dw and 'd[8 + i] = q[i]' in dw and sum('DRWEB' in l and not l.startswith(';') for l in dk) == 1 and 'd.u64[0] = 0' in dk)
-dg = handed[handed.index('fn dr_go'):]; dg = dg[:dg.index('endfn')]
-ok(7, 'Enter in the app drawer reaches the web on the Web tab only: words that match nothing on the machine stay on it',
-   sum('dr_web(' in l for l in dg) == 1 and dg.index('if tab == 4') < dg.index('dr_web()') < dg.index('ret') and sum('dr_web(' in l for l in handed) == 2)
+dsb = handed[handed.index('fn ds_build'):]; dsb = dsb[:dsb.index('endfn')]
+dsd = handed[handed.index('fn ds_do i:i64'):]; dsd = dsd[:dsd.index('endfn')]
+ok(7, 'the search reaches the web by its own row only, which is the last and never the one Enter takes unasked: words that match nothing stay on the machine',
+   sum('dr_web(' in l for l in handed) == 1 and dsd[dsd.index('dr_web()') - 1] == 'if k == DS_WEB'
+   and sum(bool(re.search(r'=.*\bDS_WEB\b', l)) and not l.startswith(('if ', ';')) for l in handed) == 1
+   and dsb.index('l.u64[r] = DS_ASK') < dsb.index('l.u64[r] = DS_WEB') and dsb[dsb.index('l.u64[r] = DS_WEB') - 1] == 'if web != 0'
+   and sum('call gset G_DSEL 0' in l for l in src('shell/input.p').split('\n')) == 2)
 browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
 ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
    not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|acct_\w+)\(', browser_src))

@@ -29,7 +29,7 @@ settings  A_SET   st,op,ac,br  -   15  apps/settings.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/terminal.p
 check     A_CHECK fr,fw,op     /home 0  apps/files.p apps/pe_tab.p apps/pe.p apps/check.p
 box       A_BOX   bx           -     0  build/wintab.p build/boxsample.p box/win.p box/win_crt.p box/win_thr.p box/win_text.p box/win_file.p box/win_net.p
-ctl       A_CTL   st,op        -   30  apps/settings.p apps/panels.p prog/panel.p
+ctl       A_CTL   st,op,av     -   15  apps/settings.p apps/panels.p prog/panel.p
 jepa      A_JEPA  av           -   30  apps/settings.p apps/panels.p prog/panel.p
 pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 res       A_RES   sy,op        -   15  apps/settings.p apps/panels.p prog/panel.p

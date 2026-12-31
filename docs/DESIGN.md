@@ -50,6 +50,9 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 - Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
 - A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
 - Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Bars, windows, menus and panels are one dark glass in the accent's hue, with pale writing and a thin gleam for an edge.
+  App tiles are a lighter pane of the same dark glass, not white: the picture shines, not the tile. What is selected is the accent let through
+  the glass (`row_a`), because a grey is lost there. Note paper is the glass with a little amber in it.
+- Only the window in front has a red close button; the ones behind it have a grey one, in light and dark.
 
 ### Objects with depth
 
@@ -76,7 +79,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr |  top bar, 48
+| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr  day time |  top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -85,16 +88,18 @@ quiet and easy to read, with soft pastels that say what a thing is for.
       |         |                   |                          |                     |
       +-----------------------------+                          | [Action] [Action]   |
                                                                +---------------------+
-        +----------------------------------------------------------------------+
-        | [f][w][t][s][e][v] | :::      ( Search apps, files and the web )   sig gear load 9:52 |  dock, 58
-        +----------------------------------------------------------------------+
+                 +------------------------------------------------------------+
+                 | :::  ( Search   Super )  | [f][w][t][e][v] | [n][c] | tv |  dock, 60, in the middle
+                 +------------------------------------------------------------+
 ```
 
-- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
+- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account, power, and at the end the day and the time. The clock's room does not change with the time; the day is left out below 1500 px. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
-- An open app has a short bar under its tile in the dock, in the bar's ink; the one in front has a long bar.
-- The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
-  Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
+- The dock is as wide as what is in it: every app, the search line, five pinned apps, the open apps that are not pinned (in the order they were opened, after a hairline) and Task View. Panels at a side of the screen are not listed.
+- An open app has a short bar under its tile, in the bar's ink; the one in front stands on a light field and has a long bar in the accent (in the bar's ink where the bar is dark).
+- The app drawer and the search are one panel over the dock (`shell/find.p`), up to 1160 x 856. While nothing is typed: groups with their counts at the left, four cards (used last since the start, or the usual four), then
+  every app under its group, or from A to Z. What does not fit goes on further pages. As soon as something is typed: what was found at the left, by kind (apps, settings, files by name, files by what is in them, asking VEGA and, last, the web), a few of each
+  first; the chosen one large at the right with what can be done with it; the keys along the foot. A switch is changed in the list, without opening Settings.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
   Mail and the App Store join when they have something behind them.
 
@@ -102,15 +107,30 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 | control | places | what it does |
 |---|---|---|
-| Network | Wi-Fi in the top bar, beside the Quick settings sliders | the same state; the Wi-Fi mark opens Settings on its Network page, the sliders open Quick settings |
-| Settings | pinned tile and gear in the dock | both open Settings |
-| Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
+| Network | Wi-Fi in the top bar, the first card of Quick settings | the same state; both open Settings on its Network page |
+| Settings | the menu of the NeOS mark; the drawer; Quick settings | all open Settings |
+| The clock | the right end of the top bar | opens Calendar; its right-click menu leads to the time settings |
+| Lock, restart, power off | power button in the top bar; the menu of the NeOS mark; Lock and Power in Quick settings | the same actions; Power in Quick settings only opens the menu of the top bar |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
-| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Monitor |
+| Load, memory, tasks | System Monitor in the drawer; the computer's line in Quick settings; the dock's right-click menu | all open System Monitor |
+| Messages | the bell in the top bar; under Quick settings while that stands at a side | one list (below) |
 | The full process list | Task Manager, also from that panel | |
-| Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
+| Agents | Hive button in the top bar; Hive in the drawer; the Agents card of Quick settings | all open the Hive panel |
 | Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
 | Volume | the speaker in the top bar, Quick settings, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+
+### Quick settings and messages
+
+Quick settings is only as tall as what is in it: network and agents in words, volume and brightness, four switches (Dark, Night light,
+Less motion, Contrast), how the computer is doing, and the ways out. The list of messages stands under it, or alone when the bell is
+pressed; beside a panel that is already there, never over it (`shell/notes.p`).
+
+- **Needs you** is what waits for an answer now. It is worked out, not stored: a line goes when its cause is gone. An agent's question
+  has its two answers in the list, so nobody has to look for them. The bell carries the number of these, in the accent.
+- **Earlier** is what finished while the user was busy elsewhere: a file job that took over two seconds or failed, an agent that is done
+  while the Hive is closed, a device that wrote or was paired. At most twelve, in memory only. A plain dot on the bell until they were seen.
+- A message names the thing and what became of it, then where it is; pressing it opens the app it came from. No message for what the
+  user just watched happen, and none that asks for attention without a reason.
 
 ## 3. Panels
 
@@ -384,6 +404,7 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 - Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
 - One name per thing: Files, Recycle bin, Hive, System Monitor, Task Manager, Personalise, VEGA.
   The window, the drawer, Settings and the text around them use the same name.
+  Look is the page in Settings with what most people change; Personalise is the panel with the finer things (panels, solidity, named looks).
 - Errors say what happened and what to do next. Empty places say what goes there and offer the action.
 - Sentence case everywhere, from the start menu on. No capitals or wide letters for effect, no slogans.
 - British spelling. No full stop after a one-line label.
@@ -444,7 +465,7 @@ Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about
 |---|---|
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
-| Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
+| Floating smoky bars, the drawer and the search in one panel, one sheet of frost per window, the lava lamp | built |
 | Hive (agents and VEGA in one panel, section 13a), System Monitor, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |

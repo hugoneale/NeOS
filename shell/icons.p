@@ -109,6 +109,7 @@ endfn
 ; 33 home 34 downloads 35 a cell of the Hive 36 muted 37 silent 38 soft 39 bolt 40 pin 41 pause 42 go on 43 robot 44 System Monitor
 ; 45 Jepa Kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow 54 close 55 save 56 undo
 ; 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop 77 the case of the battery
+; 78 cut 79 select all 80 a USB stick 81 clear 82 sort 83 plus 84 list 85 back 86 forward 91 zip
 ; the largest size that fits into s: font << 8 | size
 fn ic_font s:i64 -> i64
   if s >= 40
