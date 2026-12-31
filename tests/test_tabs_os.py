@@ -112,16 +112,15 @@ try:
             time.sleep(2); a = shot('tabs-editor-7'); q.press('esc', settle=2); check(settled('tabs-editor-8', first, second), 'editor: one with unsaved text is not closed without a question')
             break
         to(1600, 900); check(settled('tabs-%s-7' % app, second, first), '%s: the middle button closes a tab, and the other one shows' % app)
+        if app == 'files':                                         # and so it is left, for the look after the restart
+            px, py = tab(0); click(px, py, 'right'); click(px + 80, py + 341); to(1600, 900); time.sleep(12); was = shot('tabs-restart-1')
         q.key('ctrl', 'w'); time.sleep(5)
     # the choice is the app's, and it is there after a restart
     if not only or 'files' in only:
-        if not only: q.key('alt', 'f4'); time.sleep(3); q.press('esc', settle=2)
-        n = q.count(prog_mark('files')); click(985, 1037); q.wait_for(prog_mark('files'), n + 1, 60); time.sleep(8)
-        px, py = tab(0); click(px, py, 'right'); click(px + 80, py + 341); to(1600, 900); time.sleep(12); was = shot('tabs-restart-1')
         q.close()
         q = start('A'); q.wait_for('p1', 1, 150); time.sleep(12); q.sign_in(ACC); n = q.count(prog_mark('files')); click(985, 1037); q.wait_for(prog_mark('files'), n + 1, 60); time.sleep(8); to(1600, 900)
-        now = shot('tabs-restart-2'); part = lambda a, d=0: a[Y + d + 46:Y + d + 180, X + d + 4:X + d + 260]     # the second one opens beside Getting Started: 34 further
-        check(like(part(was), part(now, 34)) < 200 and abs(int(now[Y + 334, X + 134]) - int(now[Y + 334, X + 334])) > 8, 'files: its tabs are at the side after a restart')
+        now = shot('tabs-restart-2'); part = lambda a, d=0: a[Y + d + 48:Y + d + 84, X + d + 4:X + d + 260]     # the head of the column; the second one opens beside Getting Started: 34 further
+        check(like(part(was), part(now, 34)) < 60 and abs(int(now[Y + 334, X + 134]) - int(now[Y + 334, X + 334])) > 8, 'files: its tabs are at the side after a restart')
 finally:
     q.close()
 print('%d failed' % len(fails) if fails else 'tabs work in the booted NeOS')
