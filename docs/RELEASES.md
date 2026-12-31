@@ -69,14 +69,19 @@ A small release between two larger ones, so that the next P-Type and the many ap
 * **Not changed.** NeOS needs as much memory to run as before; this is about where it lies when the boot loader looks for room.
   The seven buffers a graphics card reads by address, the drive of a start from the disc (`DISK`, which the boot loader fills)
   and the frame allocator's own map stay in the image. A program's statics on first touch are still to come.
-* **Four repairs.** A font holds 144 letters, and a byte past them read a size and a place from outside the font. Start's preview
+* **Five repairs.** A font holds 144 letters, and a byte past them read a size and a place from outside the font. Start's preview
   of a recent file draws the file's first bytes, so a file that is no plain text could stop the whole system; such a byte is now
   drawn as "?" (`glyph_ok`, `boot/gfx.p`). And a window that is closing leaves the list of what runs at once: after "Force Quit
   All" in System Resources & Tasks the closed windows stayed listed until the list's next turn. And the mixer takes out of the
   card's ring what the card has played (`mix_poll`, `kernel/mixer.p`): the ring is a third of a second long, and when the sound
   service woke late the card played the end of the last sound again. Now that is silence. And the fade between NeBoot's screens
   is stretched on a slow machine by the time a whole round takes (`xfade_pace`, `shell/motion.p`); it was timed by the step that
-  shows a frame alone, so on an emulator the fade was over after its first frame.
+  shows a frame alone, so on an emulator the fade was over after its first frame. And pairing: the device that says yes second
+  closes the connection the moment it has sent its yes, and the one that said yes first asked "are there bytes?" and then "is it
+  still connected?" (`ln_compare`, `boot/link.p`). When the yes and the close came in between the two questions it gave up, and
+  one device had stored the pairing and the other had not. It now asks the other way round; the reader of web pages
+  (`kernel/tls.p`) had the same order and could lose the last piece of a page, and asks once more before it calls it the end.
+  `tests/test_sharing.py` pairs eight times with a device that hangs up at once: 5 of the first 8 failed before.
 * **Tests.** `iso`, `uefi` and `install` (a 512 MB UEFI PC, 41 checks) are the ones that would fail for the memory. Tests that no
   group ran now have one: `windows`, `desktop`, `beside` and `neboot` are new, and `services` also runs the Wi-Fi test (45 groups).
   Two of them failed on GitHub the first time they ran there, for causes older than this release: the NeBoot test pressed Esc
