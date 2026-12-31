@@ -1732,6 +1732,11 @@ fn shell_tick
   t = call gget G_TICK
   t = add t 1
   call gset G_TICK t
+  ; Reduce motion holds however it was set: here, by a helper, on another computer, or before the last restart
+  k = call ss_get S_REDUCE
+  k = mul k 11
+  k = add k 1
+  call mo_speed_set k
   call mo_step
   call start_anim
   call login_anim
