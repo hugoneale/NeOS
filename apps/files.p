@@ -1415,7 +1415,7 @@ fn files_path_bar win:i64 y:i64 fw:i64
     cur = 1
   end
   ; from the folder that is open upwards
-  c = static FCR
+  c = static FCRB
   n = 0
   a = cur
   while n < 8
@@ -1468,7 +1468,7 @@ fn files_path_bar win:i64 y:i64 fw:i64
     as_set(win, F_CRMB + j, cur)
   end
 endfn
-static FCR 64
+static FCRB 64
 fn crumb_name ino:i64 -> i64
   t = static FTMP
   if ino == files_path(AT_P_HOME)
