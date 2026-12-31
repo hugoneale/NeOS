@@ -12,7 +12,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OS = 'build/box-os.bin'
 if '--built' not in sys.argv:
     full = '+Programs/fill_%s:%d:190' % (hashlib.sha256(open('tests/win/fill.exe', 'rb').read()).hexdigest()[:8], 7680 << 10)
-    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('cprog', 'wild', 'spin', 'files', 'fill')] + [full]))
+    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill')] + [full]))
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
     os.replace('build/neos-os.bin', OS)
 DISK = 'build/box-test.img'
@@ -60,9 +60,9 @@ try:
     q.typ(ACC); q.press('ret', settle=1)
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC)
-    app('cprog.exe', 8); check(boxes() == 0, 'opening a Windows program looks at it and runs nothing')
+    app('text.exe', 8); check(boxes() == 0, 'opening a Windows program looks at it and runs nothing')
     click(*RUN)
-    check(ended(0, 7), 'Run starts it in a box; it ends by itself with status 7')
+    check(ended(0, 7, 90), 'Run starts it in a box: printf, numbers and strings are as in the C library of Windows, and as in the compiler\'s own printf')
     time.sleep(2); a = shot('box-1'); print('letters: %d' % wrote(a))
     check(wrote(a) > 200, 'and what it wrote with printf stands in the window')
     click(*SHUT, 3)

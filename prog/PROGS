@@ -22,5 +22,5 @@ studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac     -   15  apps/settings.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/terminal.p
 check     A_CHECK fr,fw,op     /home 0  apps/files.p apps/pe_tab.p apps/pe.p apps/check.p
-box       A_BOX   bx           -     0  build/wintab.p build/boxsample.p box/win.p box/win_crt.p box/win_file.p
+box       A_BOX   bx           -     0  build/wintab.p build/boxsample.p box/win.p box/win_crt.p box/win_text.p box/win_file.p
 agent - ab - 0 -

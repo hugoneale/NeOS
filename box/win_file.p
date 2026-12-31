@@ -1651,3 +1651,12 @@ fn wb_file f:i64 -> i64 !hw
   end
   ret wf_crt(f)
 endfn
+
+; for the printf family (box/win_text.p): the open file behind a stream, and one letter for it
+fn wh_stream f:i64 -> i64
+  ret wf_stream(f)
+endfn
+
+fn wh_putc k:i64 v:i64 -> i64 !hw
+  ret wf_putc(k, v & 255)
+endfn

@@ -200,6 +200,14 @@ documents, and tries nine paths out of the folder; `tests/win/fill.c` tries to f
 Not as on Windows: names have at most 31 letters, files carry no dates, fifteen can be open, and a file that is open cannot be watched or locked.
 A program that is stopped keeps what it had written.
 
+## W.5, sixth piece: printing, numbers, text
+
+`box/win_text.p` answers the `printf` family, `atoi` and `strtol` with their relatives, the string and letter functions, and `qsort`, which runs the
+program's own comparison inside the box. A number with a point is written from its exact decimal value and rounded once. `tests/win/text.c` checks
+each against what `msvcrt.dll` gives, and compares some 2,700 numbers and formats with the compiler's own `printf`, which is part of that program.
+
+Not there: `scanf`, reading numbers with a point (`atof`), `%a`, the calendar, and the functions of `math.h`. `%n` is not carried out, on purpose.
+
 ## Rules this holds to
 
 * Rule 2: a Windows program is not a change to the system. It never gets a system slot, a driver or a right outside its box.

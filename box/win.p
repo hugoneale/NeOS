@@ -462,8 +462,16 @@ fn wb_imports -> i64 !hw
   wp32(a + 3, WBF_EXIT_PROCESS)
   wp8(a + 7, 0xcd)
   wp8(a + 8, 0x80)
-  ; and where one of the program's own functions returns to when the host ran it: mov eax, WBF_CBRET / int 0x80
-  a = wb_stub(nst + 2, WBF_CBRET)
+  ; and where one of the program's own functions returns to when the host ran it: mov rcx, rax (what it returned) /
+  ; mov eax, WBF_CBRET / int 0x80
+  a = s.u64[WB_STUBS] + nst * 8 + 16
+  wp8(a, 0x48)
+  wp8(a + 1, 0x89)
+  wp8(a + 2, 0xc1)
+  wp8(a + 3, 0xb8)
+  wp32(a + 4, WBF_CBRET)
+  wp8(a + 8, 0xcd)
+  wp8(a + 9, 0x80)
   s.u64[WB_NST] = nst
   if s.u64[WB_ERR] != 0
     ret WBL_DAMAGED

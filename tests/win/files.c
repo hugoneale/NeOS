@@ -1,6 +1,5 @@
 /* A Windows program that uses files the way ordinary programs do, and then tries to get out of its folder. It says what it did and
    leaves with 7 when everything was as on Windows; else with the line that was not. Without permission it leaves with 5. */
-#define __USE_MINGW_ANSI_STDIO 1   /* printf from the compiler, so that this is about files alone */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>

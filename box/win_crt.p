@@ -56,7 +56,7 @@ fn wb_callg fn:i64 a0:i64 a1:i64 -> i64 !hw !os
   if e != 0
     ret 1
   end
-  s.u64[WB_CBRAX] = c.u64[14]
+  s.u64[WB_CBRAX] = c.u64[13]
   for i 0 24
     c.u64[i] = v.u64[d * 24 + i]
   end
@@ -400,6 +400,10 @@ fn wb_crt f:i64 -> i64 !hw !os
     ret r
   end
   r = wb_cmem(f)
+  if r != 0
+    ret r
+  end
+  r = wb_text(f)
   if r != 0
     ret r
   end

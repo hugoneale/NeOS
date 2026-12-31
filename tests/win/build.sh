@@ -9,4 +9,6 @@ for n in hello wild lost spin fp teb mem; do
   x86_64-w64-mingw32-gcc -O1 -nostdlib -ffreestanding $f -s -e start -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c -lkernel32
 done
 # with the C library and the compiler's own start-up code
-for n in cprog files fill; do x86_64-w64-mingw32-gcc -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c; done
+x86_64-w64-mingw32-gcc -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o cprog.exe cprog.c
+# these leave printf to the C library, which is the box; text compares it with the compiler's own, which cprog uses
+for n in files fill text; do x86_64-w64-mingw32-gcc -D__USE_MINGW_ANSI_STDIO=0 -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c; done
