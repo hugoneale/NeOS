@@ -163,8 +163,9 @@ fn desk_topleft
   W = gget(G_W)
   desk_bar(BARX, bary(), W - 2 * BARX, BARH)
   mx = static MX
-  ; the mark in the corner is the switcher between the modes (shell/mode.p draws it); the name beside it opens the menu
-  ux_hit(UX_MENUT, BARX + 60, bary(), utw(F_BTN, k) + 32, BARH)
+  ; the mark in the corner is the switcher between the modes (shell/mode.p draws it and takes its press first). The name beside
+  ; it opens the system menu, and so does the right button on either
+  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 92, BARH)
   mx.u64[0] = BARX
   r = t_btn(BARX + 80, bary() + 12, k, ink)
   x = BARX + 80 + utw(F_BTN, k) + 11

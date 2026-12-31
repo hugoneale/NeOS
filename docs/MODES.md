@@ -27,7 +27,7 @@ From the keys: Super+Space opens the list, and in a mode the Super key alone doe
 1 to 4 go straight to a mode, Esc closes. Super+1 to 4 and Super+Tab were taken already (the screens and Task View).
 
 On the desktop the corner used to hold the NeOS mark, which opened the system menu. That menu now opens from the name of the
-app beside it.
+app beside it, and from the right button on the corner as before.
 
 ## Loading and unloading
 
