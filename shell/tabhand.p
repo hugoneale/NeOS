@@ -288,6 +288,7 @@ fn ts_down w:i64 x:i64 y:i64 -> i64
     ret 0
   end
   td_set(TD_CARD, 0)
+  td_set(TD_CSEEN, 0)
   td_set(TD_W, w)
   td_set(TD_HIT, k)
   td_set(TD_X, x)

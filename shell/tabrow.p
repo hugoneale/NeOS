@@ -509,16 +509,34 @@ endfn
 ; the curves with which the tab in front stands on the page
 fn tl_feet x:i64 y:i64 v:i64 c:i64
   b = y + TITLEH - TS_TOP
-  r = tc_row()
-  rrect(x - 8, b - 8, 8, 8, pk(0, c, 256))
-  rrect(x - 16, b - 16, 16, 16, pk(8, r, 256))
-  rrect(x + v, b - 8, 8, 8, pk(0, c, 256))
-  rrect(x + v, b - 16, 16, 16, pk(8, r, 256))
+  ; a quarter of a circle of radius 8, from the lowest line up: how wide, 1/256 px
+  for i 0 6
+    m = 1331
+    if i == 1
+      m = 845
+    end
+    if i == 2
+      m = 563
+    end
+    if i == 3
+      m = 358
+    end
+    if i == 4
+      m = 205
+    end
+    if i == 5
+      m = 102
+    end
+    n = m >> 8
+    rrect(x - n, b - 1 - i, n, 1, pk(0, c, 256))
+    rrect(x - n - 1, b - 1 - i, 1, 1, pk(0, c, m & 255))
+    rrect(x + v, b - 1 - i, n, 1, pk(0, c, 256))
+    rrect(x + v + n, b - 1 - i, 1, 1, pk(0, c, m & 255))
+  end
 endfn
 ; something is being fetched: eight points going round
 fn tl_spin x:i64 y:i64 c:i64
   t = mo_real() / 90
-  bytes_ = 0
   for i 0 8
     dx = tl_ring(i)
     dy = tl_ring(i + 6)
@@ -840,7 +858,7 @@ fn ts_seam w:i64 x:i64 y:i64
   if tt(w, a, TT_FLAG) & TF_PRIV != 0
     c = tc_priv(1)
   end
-  rrect(x + tt(w, a, TT_X) / 256, y + TITLEH, v, 1, pk(0, c, 256))
+  rrect(x + tt(w, a, TT_X) / 256 - 5, y + TITLEH, v + 10, 1, pk(0, c, 256))
 endfn
 
 ; ---------------------------------------------------------------- the card under a tab

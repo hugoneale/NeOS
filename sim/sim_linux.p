@@ -193,6 +193,11 @@ fn emit_tabs !os
   o = static XOUT
   t = static TST
   gt_ = static TSG
+  st8 o 0 61
+  st8 o 1 32
+  st8 o 2 10
+  s = slice o 0 3
+  r = syscall 1 2 s
   for w 1 WMAXW
     on = call ts_has w
     m = call wget w W_MIN

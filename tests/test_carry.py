@@ -47,7 +47,7 @@ case('a folder does not go into itself', home().key(97, 4, 3).carry(ROW[4], ROW[
 case('Escape lets go of it', docs().carry(ROW[0], DESK, let=False).key(27, 0, 2).carry(DESK, DESK, stops=1))
 case('a press that hardly moves is a click', docs().carry(ROW[1], (603, 313), stops=1))
 case('in its own folder with Ctrl it is doubled', docs().carry(ROW[0], (600, 600), mods=4), [], [D + 'lava-copy.txt'])
-case('onto another tab', docs().key(116, 4, 4).click(*PICS).t(4).carry((600, 309), (450, 174)), ['Pictures/bars.nim'], [D + 'bars.nim'])
+case('onto another tab', docs().key(116, 4, 4).click(*PICS).t(4).carry((600, 267), (260, 128)), ['Pictures/bars.nim'], [D + 'bars.nim'])
 case('as tiles', docs().click(1159, 179).t(3).carry((430, 270), DESK), [D + 'lava.txt'], ['Desktop/lava.txt'])
 if __name__ == '__main__':
     base = tree(home()); fails = 0
