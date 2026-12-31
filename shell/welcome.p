@@ -18,7 +18,11 @@ endfn
 ; dark glass with light from above and a bright edge at the top
 fn ws_glass x:i64 y:i64 w:i64 h:i64 r:i64 a:i64
   fb = static FB
-  material(0x2b0d17, a, 3, 2, r)
+  if th_soda() != 0
+    material(lc_tint(0xfff6f5), a * 3 / 4, 3, 2, r)
+  else
+    material(lc_tint(0x2b0d17), a, 3, 2, r)
+  end
   fx_rect(x, y, w, h, r)
   glass(fb, x, y, w, h)
   veil(x, y, w, h, r, 26 << 40 | 0xffffff)
@@ -28,11 +32,11 @@ endfn
 fn ws_sheet x:i64 y:i64 w:i64 h:i64 r:i64
   raise(x, y, w, h, r, 1)
   if th_dark() != 0
-    rrect(x, y, w, h, pk(r, 0x21131a, 252))
+    rrect(x, y, w, h, pk(r, lc_tint(0x21131a), 252))
     veil(x, y, w, h, r, 14 << 40 | 0xffffff)
   else
-    rrect(x, y, w, h, pk(r, 0xfffdfd, 252))
-    veil(x, y, w, h, r, 26 << 24 | 0xc98a96)
+    rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 252))
+    veil(x, y, w, h, r, 26 << 24 | lc_tint(0xc98a96))
   end
 endfn
 
@@ -126,26 +130,26 @@ endfn
 fn ws_steps x:i64 y:i64 st:i64
   fb = static FB
   brand(x + 24, y + 26, 1)
-  ws_t(F_SUB, x + 92, y + 33, T_NEOS, 0xffffff)
+  ws_t(F_SUB, x + 92, y + 33, T_NEOS, on_wall(0xffffff))
   for i 0 6
     ry = y + 104 + i * 50
     if i == st
-      rrect(x + 14, ry, WS_SIDE - 28, 42, pk(10, 0xffffff, 40))
+      rrect(x + 14, ry, WS_SIDE - 28, 42, pk(10, on_wall(0xffffff), 40))
       rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 256))
-      z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0x7a1022)
-      ws_t(F_BTN, x + 62, ry + 11, T_WS_S0 + i, 0xffffff)
+      z = dnum(F_SMALL, x + 32, ry + 11, i + 1, lc_tint(0x7a1022))
+      ws_t(F_BTN, x + 62, ry + 11, T_WS_S0 + i, on_wall(0xffffff))
     else
       if i < st
-        rrect(x + 24, ry + 9, 24, 24, pk(12, 0xf0c3c9, 256))
-        ic(52, x + 28, ry + 13, 16, 0x5a0f1c)
+        rrect(x + 24, ry + 9, 24, 24, pk(12, lc_tint(0xf0c3c9), 256))
+        ic(52, x + 28, ry + 13, 16, lc_tint(0x5a0f1c))
       else
-        rrect(x + 24, ry + 9, 24, 24, pk(12, 0xffffff, 44))
-        z = dnum(F_SMALL, x + 32, ry + 11, i + 1, 0xffffff)
+        rrect(x + 24, ry + 9, 24, 24, pk(12, on_wall(0xffffff), 44))
+        z = dnum(F_SMALL, x + 32, ry + 11, i + 1, on_wall(0xffffff))
       end
-      ws_t(F_BODY, x + 62, ry + 11, T_WS_S0 + i, 0xf0dfe2)
+      ws_t(F_BODY, x + 62, ry + 11, T_WS_S0 + i, on_wall(0xf0dfe2))
     end
   end
-  ws_t(F_TINY, x + 24, y + WS_H - 40, T_STEPN, 0xf0dfe2)
+  ws_t(F_TINY, x + 24, y + WS_H - 40, T_STEPN, on_wall(0xf0dfe2))
 endfn
 
 fn draw_setup
@@ -155,7 +159,9 @@ fn draw_setup
   st = gget(G_STEP)
   ink = th_ink()
   mut = th_muted()
-  veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | 0x14050a)
+  if th_soda() == 0
+    veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | 0x14050a)
+  end
   x = ws_x()
   y = (H - WS_H) / 2
   raise(x, y, WS_W, WS_H, 24, 4)
@@ -339,17 +345,32 @@ fn draw_login
   end
   px = W - m - pw
   ; shade: a little everywhere, more where the words are
-  veil(0, 0, W, H, 0, 50 << 40 | 90 << 24 | 0x14050a)
-  veil_side(0, 0, px, H, 170 << 40 | 0x14050a)
-  login_time(x0, big)
-  login_crew(x0, px - 48 - x0, big)
-  login_panel(px, m, pw, H - 2 * m, big)
+  if th_soda() == 0
+    veil(0, 0, W, H, 0, 50 << 40 | 90 << 24 | 0x14050a)
+    veil_side(0, 0, px, H, 170 << 40 | 0x14050a)
+  end
+  ; arriving and leaving: the clock side and the panel each come and go as one (shell/flow.p)
+  a = fl_left_a()
+  if a > 0
+    lx = x0 - fl_left_dx()
+    fl_group(0, 0, px - 24, H, a)
+    login_time(lx, big)
+    login_crew(lx, px - 48 - x0, big)
+    fl_group_end()
+  end
+  a = fl_pan_a()
+  if a > 0
+    dx = fl_pan_dx()
+    fl_group(px - 48, 0, W - px + 48, H, a)
+    login_panel(px + dx, m, pw, H - 2 * m, big)
+    fl_group_end()
+  end
 endfn
 
 fn login_time x:i64 big:i64
   H = gget(G_H)
   brand(x, 40, 1)
-  ws_t(F_SUB, x + 68, 47, T_NEOS, 0xffffff)
+  ws_t(F_SUB, x + 68, 47, T_NEOS, on_wall(0xffffff))
   f = F_CLOCK
   asc = F_CLOCK_ASC
   lh = 190
@@ -378,13 +399,13 @@ fn login_time x:i64 big:i64
       k = T_WS_G1
     end
   end
-  ws_t(F_H1, x, y, k, 0xffffff)
+  ws_t(F_H1, x, y, k, on_wall(0xffffff))
   n = clock_text()
   b = static CLK
   s = slice b 0 n
   ; the round digits start a little inside their box
-  udyn(f, x - lh / 40 + 2, y + gap + asc + 4, s, 0x14050a)
-  udyn(f, x - lh / 40, y + gap + asc, s, 0xffffff)
+  udyn(f, x - lh / 40 + 2, y + gap + asc + 4, s, wall_back())
+  udyn(f, x - lh / 40, y + gap + asc, s, on_wall(0xffffff))
   y += gap + lh
   day = gget(G_DAY)
   if day != 0
@@ -392,9 +413,9 @@ fn login_time x:i64 big:i64
     v = cal_to_ymd(day)
     kd = AT_DAY0 + cal_weekday(day)
     km = AT_MON1 + v / 100 % 100 - 1
-    dx = x + dk(F_H2, x, y, kd, 0xffffff) + 10
-    dx = dx + dnum(F_H2, dx, y, v % 100, 0xffffff) + 10
-    z = dk(F_H2, dx, y, km, 0xffffff)
+    dx = x + dk(F_H2, x, y, kd, on_wall(0xffffff)) + 10
+    dx = dx + dnum(F_H2, dx, y, v % 100, on_wall(0xffffff)) + 10
+    z = dk(F_H2, dx, y, km, on_wall(0xffffff))
   end
   ; what the computer is doing before anybody is in
   y += 58
@@ -415,8 +436,8 @@ endfn
 fn login_chip x:i64 y:i64 g:i64 k:i64 -> i64
   w = utw(F_BODY, k) + 62
   ws_glass(x, y, w, 40, 20, 200)
-  ic(g, x + 16, y + 10, 20, 0xffffff)
-  ws_t(F_BODY, x + 44, y + 9, k, 0xffffff)
+  ic(g, x + 16, y + 10, 20, on_wall(0xffffff))
+  ws_t(F_BODY, x + 44, y + 9, k, on_wall(0xffffff))
   ret w
 endfn
 
@@ -431,7 +452,7 @@ fn login_crew x:i64 w:i64 big:i64
   if big == 0
     y = H - 32 - th
   end
-  ws_t(F_BODY, x, y - 34, T_CREW, 0xffffff)
+  ws_t(F_BODY, x, y - 34, T_CREW, on_wall(0xffffff))
   tw = (w - 64) / 5
   for i 0 5
     tx = x + i * (tw + 16)
@@ -442,13 +463,13 @@ fn login_crew x:i64 w:i64 big:i64
     if big != 0
       agent_sprite(i, 0, tx + 14, y + 14)
       pw = utw(F_SMALL, T_WS_ASLEEP) + 20
-      rrect(tx + tw - pw - 14, y + 24, pw, 26, pk(13, 0xffffff, 40))
-      ws_t(F_SMALL, tx + tw - pw - 4, y + 28, T_WS_ASLEEP, 0xffffff)
-      ws_t(F_ROWT, tx + 18, y + 72, T_WS_A0 + i, 0xffffff)
-      ws_t(F_SMALL, tx + 18, y + 102, T_WS_R0 + i, 0xf0dfe2)
+      rrect(tx + tw - pw - 14, y + 24, pw, 26, pk(13, on_wall(0xffffff), 40))
+      ws_t(F_SMALL, tx + tw - pw - 4, y + 28, T_WS_ASLEEP, on_wall(0xffffff))
+      ws_t(F_ROWT, tx + 18, y + 72, T_WS_A0 + i, on_wall(0xffffff))
+      ws_t(F_SMALL, tx + 18, y + 102, T_WS_R0 + i, on_wall(0xf0dfe2))
     else
       agent_sprite(i, 0, tx + tw / 2 - 24, y + 10)
-      ws_t(F_SMALL, tx + (tw - utw(F_SMALL, T_WS_A0 + i)) / 2, y + 62, T_WS_A0 + i, 0xffffff)
+      ws_t(F_SMALL, tx + (tw - utw(F_SMALL, T_WS_A0 + i)) / 2, y + 62, T_WS_A0 + i, on_wall(0xffffff))
     end
   end
 endfn
@@ -467,7 +488,7 @@ fn login_panel x:i64 y:i64 w:i64 h:i64 big:i64
   r = 66
   ws_portrait(mid, cy + r, r, F_TITLE)
   cy += 2 * r + 22
-  ws_name(F_H1, mid - ws_name_w(F_H1) / 2, cy, 0xffffff)
+  ws_name(F_H1, mid - ws_name_w(F_H1) / 2, cy, on_wall(0xffffff))
   cy += 74
   ws_field(fx, cy, cw, 21)
   ws_dots(fx, cy, cw)
@@ -477,7 +498,7 @@ fn login_panel x:i64 y:i64 w:i64 h:i64 big:i64
   ; restart and power off
   bw = (cw - 12) / 2
   by = y + h - 44 - 28
-  rrect(fx, by - 24, cw, 1, pk(0, 0xffffff, 50))
+  rrect(fx, by - 24, cw, 1, pk(0, on_wall(0xffffff), 50))
   ws_power(fx, by, bw, WS_RESTART, 51 << 16 | T_P1)
   ws_power(fx + bw + 12, by, bw, WS_OFF, 18 << 16 | T_WS_POWER)
 endfn
@@ -518,13 +539,13 @@ fn ws_warn x:i64 y:i64 w:i64
 endfn
 ; gk = picture << 16 | text
 fn ws_power x:i64 y:i64 w:i64 id:i64 gk:i64
-  rrect(x, y, w, 44, pk(12, 0xffffff, 36))
+  rrect(x, y, w, 44, pk(12, on_wall(0xffffff), 36))
   veil(x, y, w, 44, 12, 20 << 40 | 0xffffff)
   k = gk & 0xffff
   tw = utw(F_BTN, k) + 30
   tx = x + (w - tw) / 2
-  ic(gk >> 16, tx, y + 12, 20, 0xffffff)
-  ws_t(F_BTN, tx + 30, y + 12, k, 0xffffff)
+  ic(gk >> 16, tx, y + 12, 20, on_wall(0xffffff))
+  ws_t(F_BTN, tx + 30, y + 12, k, on_wall(0xffffff))
   ux_hit(id, x, y, w, 44)
 endfn
 

@@ -266,7 +266,7 @@ try:
     finally: open('build/big-boot3.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); three = d.tree(); free3 = d.free()
     check(three.get('/home/neo/Cinema/film.bin') == digest and not any(p.startswith('/home/neo/Films/') for p in three), 'its folder renamed, it is under the new name')
-    check('/home/neo/Music/copy0.bin' not in three and '/home/neo/Music/copy1.bin' in three and free3 - free2 >= TOTAL // 4096, 'a copy removed, its room on the drive is free again (%d blocks more)' % (free3 - free2))
+    check('/home/neo/Music/copy0.bin' not in three and '/home/neo/Music/copy1.bin' in three and (free3 - free2 >= TOTAL // 4096 or any(p.startswith('/.snap/') and h == digest for p, h in three.items())), 'a copy removed is gone; its room is free again (%d blocks more) or the snapshot holds it until the room is needed' % (free3 - free2))
 finally:
     # leave the system as tools/build-os.sh makes it, for the tests that follow
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

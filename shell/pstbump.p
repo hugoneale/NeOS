@@ -3,8 +3,11 @@
 ; PSQ words: 0 version counter, 1 dirty, 2 ready (NeFS mounted), 3 tick of the last change, 4 state hash, 6 settings length, 7 version seen, 8 ms of the last change, 9 ms of the last state check,
 ; 10 something on the drive is not in the tree, 11 a name went away (deleted, moved): look for it on the drive, 12 ms when the first
 ; change came that is not saved yet, 13 ms of the last round, 14 the length of a slice of
-; saving in ms, 15 the slice ended before the save
-static PSQ 128
+; saving in ms, 15 the slice ended before the save, 16 a file job waits for its files: save now, 17 files the last whole save
+; could not write, 18 whole saves finished
+static PSQ 192
+; the version of each inode that is on the drive (shell/persist.p writes it; nothing does in the simulator)
+static PSY 65536
 fn pst_bump -> i64
   q = static PSQ
   s = ld64 q 0
@@ -14,6 +17,39 @@ fn pst_bump -> i64
   t = call gget G_TICK
   st64 q 3 t
   ret s
+endfn
+
+; for a file job (apps/fileop.p): is a drive mounted, which version of an inode is on it, how many whole saves have finished,
+; how many files the last one could not write, and is a removed name still to be taken off the drive
+fn pst_ready -> i64
+  q = static PSQ
+  r = ld64 q 2
+  ret r
+endfn
+fn pst_mark ino:i64 -> i64
+  sy = static PSY
+  v = ld64 sy ino
+  ret v
+endfn
+fn pst_passes -> i64
+  q = static PSQ
+  r = ld64 q 18
+  ret r
+endfn
+fn pst_fails -> i64
+  q = static PSQ
+  r = ld64 q 17
+  ret r
+endfn
+fn pst_drops -> i64
+  q = static PSQ
+  r = ld64 q 11
+  ret r
+endfn
+; a job is waiting for the drive: do not wait for a pause first
+fn pst_hurry
+  q = static PSQ
+  st64 q 16 1
 endfn
 
 ; a name went away
@@ -61,6 +97,26 @@ const SYS_TNET 20
 const SYS_SND 21
 const SYS_SNDN 22
 const SYS_SNDGO 23
+; a sound of NeOS: set this to its number and it plays within a tick (shell/sound.p; the last one set wins).
+; The five pieces are stereo and each belongs to one moment; one that is still sounding is not started twice.
+const SYS_SNDCUE 40
+; how loud what NeOS plays is at this moment, 0..256: the colours follow it (apps/alive.p)
+const SYS_SNDLVL 41
+const SND_STARTUP 1
+const SND_LOGIN 2
+const SND_LOGOUT 3
+const SND_SHUTDOWN 4
+const SND_REBOOT 5
+const SND_NOTIFY 6
+const SND_DONE 7
+const SND_QUESTION 8
+const SND_WARNING 9
+const SND_ERROR 10
+const SND_CONNECT 11
+const SND_DISCONNECT 12
+const SND_TICK 13
+const SND_MESSAGE 14
+const SND_AGENT 15
 ; 1 when the drive has a recovery key
 const SYS_RKEY 24
 ; seconds by the computer's own clock since the first reading: right even when the machine is too slow to count its ticks
@@ -101,6 +157,8 @@ static SYSW 4096
 ; and minutes until empty or full, -1 when not known
 const SYS_BATST 34
 const SYS_BATMIN 35
+; 64 cells: 0..31 measurements, 32.. requests
+; (38 to 43 are the TPM's, the sound service's and the services' cells)
 ; what could not be written to the drive (shell/persist.p): bit 0 files of yours, bit 1 settings, the account or the paired devices,
 ; bit 2 and the drive is full. 0 when everything is saved. SYS_SAVEHELD is 1 once shutting down was held back to say so
 const SYS_SAVE 44

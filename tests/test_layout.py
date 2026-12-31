@@ -29,7 +29,7 @@ for k, (w, h, bx) in enumerate(SIZES):
 # a smaller screen shows the middle of the 1920 x 1080 wallpaper, not a torn or shifted one (P 18: the screen size, P 17: the wallpaper)
 def wall(size, theme):
     w, h = ((1920, 1080, 0), *SIZES)[size][:2]
-    c = [f'P 17 {theme}'] + shot.login() + [f'P 18 {size}'] + ['T', 'R'] * 20 + ['S']
+    c = [f'P 17 {theme}'] + shot.login() + ['M 1257 355', 'T', 'D 1257 355', 'T', 'U 1257 355'] + ['T'] * 30 + [f'P 18 {size}'] + ['T', 'R'] * 20 + ['S']      # Getting Started, in the middle, is closed first
     out = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(c) + '\n').encode(), capture_output=True).stdout
     px, x, y = out[-w * h * 3:], 1100 - (1920 - w) // 2, 500 - (1080 - h) // 2
     return b''.join(px[(r * w + x) * 3:(r * w + x + 100) * 3] for r in range(y, y + 100))

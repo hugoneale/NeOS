@@ -5,6 +5,9 @@
 const TH_CLEAN 0
 const TH_PLASMA 1
 const TH_MARBLE 2
+const TH_SODA 3
+; 1 once the live soda (shell/soda.p, drawn by lv_draw as the lava is) is in the build: until then Soda Fluid shows its painted room
+const SODA_LIVE 1
 static THW 8294400
 static THS 64
 ; THS cells: 0 which theme THW holds (+1), 1 undo ready, 2 previous theme, 3 previous dark, 4 previous accent,
@@ -318,6 +321,31 @@ fn th_paint_grown y0:i64 y1:i64
   end
 endfn
 
+; the pale room of Soda Fluid: a wall and a floor that meet in a soft curve, lit from the upper left. The glass and the soda are
+; drawn over it (shell/scene.p); without them it is a calm picture of its own
+fn th_paint_soda y0:i64 y1:i64
+  w = static THW
+  for y y0 y1
+    row = y * 1920
+    wall = mix(0xf7e2e0, 0xf2d1cf, clamp(y * 256 / 640, 0, 256))
+    flr = mix(0xecc9ca, 0xdeb0b2, clamp((y - 640) * 256 / 440, 0, 256))
+    base = mix(wall, flr, clamp((y - 590) * 256 / 110, 0, 256))
+    for x 0 1920
+      c = base
+      ; the light: wide and soft, brightest up and to the left
+      dx = x - 520
+      dy = y - 250
+      d = isqrt(dx * dx + dy * dy * 2)
+      c = mix(c, 0xfcf2f0, clamp((900 - d) * 200 / 900, 0, 200))
+      ; the far right falls a little into shade
+      c = mix(c, 0xd9a4a8, clamp((x - 1300) * 34 / 620, 0, 34))
+      ; a whisper of grain so the pale never bands
+      h = hash(x, y) & 3
+      w.u32[row + x] = mix(c, 0xffffff, h * 2)
+    end
+  end
+endfn
+
 ; ---------------------------------------------------------------- what a theme is
 ; 0 dark ink setting, 1 accent index (th_acc), 2 least alpha of glass, 3 text colour, 4 surface colour behind text
 fn th_data t:i64 k:i64 -> i64
@@ -335,6 +363,21 @@ fn th_data t:i64 k:i64 -> i64
       ret 0xf6eeea
     end
     ret 0x151013
+  end
+  if t == TH_SODA
+    if k == 0
+      ret 0
+    end
+    if k == 1
+      ret 9
+    end
+    if k == 2
+      ret 200
+    end
+    if k == 3
+      ret 0x300f12
+    end
+    ret 0xfff7f6
   end
   if t == TH_MARBLE
     if k == 0
@@ -378,7 +421,7 @@ fn theme_ok t:i64 -> i64
   if t < 0
     ret 0
   end
-  if t > 2
+  if t > 3
     ret 0
   end
   a = th_lum(th_data(t, 3)) + 13
@@ -476,28 +519,41 @@ fn theme_gpu ms:i64 done:i64
   end
 endfn
 
+; the wallpaper in the frame, in the accent's colour, in the light of the mode, and fuller while NeOS sounds (apps/alive.p).
+; With a card the strip is graded on its way there (shell/lava.p, lv_draw_gpu); a painted background stays as it is
 fn theme_wall fb:buf ms:i64
+  lc_tick()
+  theme_wall0(fb, ms)
+  if gq_on() == 0
+    lc_grade(fb, gget(G_W) * gget(G_H))
+  end
+endfn
+fn wall_still fb:buf
+  wall_still0(fb)
+  if gq_on() == 0
+    lc_grade(fb, gget(G_W) * gget(G_H))
+  end
+endfn
+
+fn theme_wall0 fb:buf ms:i64
   calm = 1
-  if ss_get(S_THEME) == TH_PLASMA
+  t = ss_get(S_THEME)
+  ; setup and sign-in stand in the soda room with dark writing, so every other background waits for the desktop
+  if gget(G_STAGE) != ST_DESK
+    t = TH_SODA
+  end
+  if t == TH_PLASMA
+    t = TH_SODA
+  end
+  if t == TH_SODA
     calm = 0
   end
   lq_calm(calm)
-  t = ss_get(S_THEME)
-  ; the sign-in and setup screens use white text, so marble waits for the desktop
-  if t == TH_MARBLE
-    if gget(G_STAGE) != ST_DESK
-      t = TH_CLEAN
-    end
-  end
-  ; a grown look brings its own background; a pale one waits for the desktop too
+  ; a grown look brings its own background, on the desktop
   key = t + 1
   if lk_or(LK_SCENE, 0) == 1
     if gget(G_STAGE) == ST_DESK
       t = TH_GROWN
-    else
-      if ss_get(S_DARK) != 0
-        t = TH_GROWN
-      end
     end
     if t == TH_GROWN
       key = th_grown_key()
@@ -505,7 +561,20 @@ fn theme_wall fb:buf ms:i64
       lq_calm(calm)
     end
   end
+  ; the ripple under the pointer is made for dark lava: on the pale room it would be a smudge. The soda brings its own motion
+  if t == TH_SODA
+    if SODA_LIVE != 0
+      t = TH_PLASMA
+    else
+      ms = 0
+    end
+  end
   gpu = gq_on()
+  night = 0
+  if key == TH_SODA + 1
+    night = imin(ss_get(S_DARK), 1)
+  end
+  lv_night(night)
   if t == TH_PLASMA
     if gpu != 0
       lv_draw_gpu(ms, 0)
@@ -524,13 +593,19 @@ fn theme_wall fb:buf ms:i64
   done = s.u64[5]
   if done < H
     next = imin(done + 108, H)
-    if t == TH_CLEAN
-      th_paint_clean(done, next)
+    if t == TH_SODA
+      ; the room is quick to paint, so it comes whole: no lava shows through while it arrives
+      next = H
+      th_paint_soda(done, next)
     else
-      if t == TH_GROWN
-        th_paint_grown(done, next)
+      if t == TH_CLEAN
+        th_paint_clean(done, next)
       else
-        th_paint_marble(done, next)
+        if t == TH_GROWN
+          th_paint_grown(done, next)
+        else
+          th_paint_marble(done, next)
+        end
       end
     end
     s.u64[5] = next
@@ -559,6 +634,24 @@ fn theme_wall fb:buf ms:i64
     end
   end
   theme_rows(fb, done)
+endfn
+
+; the wallpaper standing still, whole, for the screens that draw it once: start-up, the installer, the boot menu
+fn wall_still0 fb:buf
+  if th_soda() * (1 - SODA_LIVE) == 0
+    lv_draw(fb, 0)
+    ret
+  end
+  s = static THS
+  if s.u64[0] != TH_SODA + 1
+    s.u64[0] = TH_SODA + 1
+    s.u64[5] = 0
+  end
+  if s.u64[5] < 1080
+    th_paint_soda(0, 1080)
+    s.u64[5] = 1080
+  end
+  theme_rows(fb, 1080)
 endfn
 
 ; ---------------------------------------------------------------- the stone skin

@@ -33,6 +33,24 @@ static LKID 128
 ; the look another device offers: word 0 device + 1, 1 length; text from byte 16
 static LKLOOK 1048
 static DVB 1100
+; shared files and settings (shell/hive.p does the work, boot/link.p carries it). A batch of records for one device goes out in HVO and
+; comes in in HVI. Words: 0 whose it is (HVO: 0 the desktop fills it, 1 ready to go, 2 going; HVI: 0 the network may fill it, 3 it is
+; filling it, 1 ready for the desktop), 1 the device's row, 2 bytes of records. The records start at byte 64, each 2 bytes of length and
+; then that many bytes
+static HVO 65600
+static HVI 65600
+; HVQ words: 0 row + 1 to revoke, 1 files that are shared, 2 files still to come, 3 other versions kept so far, 4 what stands in the
+; way (HV_P_ bits), 5 changes so far; 8 + r how far device r is (HV_ST_); 16 + r this device has more for r; 24 + r device r said it has more
+static HVQ 512
+const DV_SHARED 10
+const HV_ST_OFF 0
+const HV_ST_WAIT 1
+const HV_ST_WORK 2
+const HV_ST_SAME 3
+const HV_P_SAVE 1
+const HV_P_ROOM 2
+const HV_P_BIG 4
+const HV_P_MANY 8
 
 ; 1 when the network side runs (the full image, with the drive open)
 fn dv_ready -> i64
@@ -258,6 +276,54 @@ fn dv_allow r:i64 on:i64 -> i64
   s.u64[7] = 1
   dv_bump()
   ret 1
+endfn
+
+; share the folder Shared and the settings with device r, or stop. Both devices have to say so before anything moves
+fn dv_share r:i64 on:i64 -> i64
+  if dv_get(r, 0) == 0
+    ret 0
+  end
+  p = static LKPE
+  v = 0
+  if on != 0
+    v = 1
+  end
+  p.u64[r * 32 + DV_SHARED] = v
+  s = static DVS
+  s.u64[7] = 1
+  dv_bump()
+  ret 1
+endfn
+
+; device r is lost or no longer mine: it is forgotten here, and every device this one shares with forgets it too when it next hears of it
+fn dv_revoke r:i64 -> i64
+  if dv_get(r, 0) == 0
+    ret 0
+  end
+  q = static HVQ
+  if q.u64[0] != 0
+    ret 0
+  end
+  q.u64[0] = r + 1
+  dv_bump()
+  ret 1
+endfn
+
+; how sharing with device r stands (HV_ST_), and the figures of HVQ
+fn dv_share_state r:i64 -> i64
+  if r >= 8
+    ret 0
+  end
+  if r < 0
+    ret 0
+  end
+  q = static HVQ
+  ret q.u64[8 + r]
+endfn
+
+fn dv_shared k:i64 -> i64
+  q = static HVQ
+  ret q.u64[k]
 endfn
 
 ; put a message of kind k for device r in the queue; 0 when it is full

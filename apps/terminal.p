@@ -7,6 +7,9 @@ const T_CNT 2
 const T_SCR 3
 const T_HN 4
 const T_HSEL 5
+; 1 while this Terminal waits for the compiler (shell/pcrun.p), and for the transfer drive (shell/xfer.p)
+const T_PC 6
+const T_XF 7
 const TCOLS 100
 const TROWS 120
 const TERM_STRIDE 104
@@ -20,6 +23,7 @@ static TNAME 64
 static TONE 8
 static TTREE 393216
 static ATP 32
+static TPCO 512
 const TA_N 0
 const TA_REDIR 130
 
@@ -573,6 +577,9 @@ fn term_dv_list win:i64
     if dv_get(r, DV_ALLOWED) != 0
       p = tdo_key(p, AT_DV_MAYASK)
     end
+    if dv_get(r, DV_SHARED) != 0
+      p = tdo_key(p, AT_DV_SH1 + clamp(dv_share_state(r), 1, 3) - 1)
+    end
     tdo_say(win, p, 0)
     if dv_offer() == r + 1
       n = dv_name(r, nm)
@@ -582,6 +589,39 @@ fn term_dv_list win:i64
       o[n] = 32
       p = tdo_key(n + 1, AT_DV_OFFER)
       tdo_say(win, p, 3)
+    end
+  end
+  ; what is shared, when it is with anyone
+  any = 0
+  for i 0 dv_count()
+    if dv_get(dv_at(i), DV_SHARED) != 0
+      any = 1
+    end
+  end
+  if any != 0
+    p = tdo_key(0, AT_DV_SHN)
+    p = uw_utoa(o, p, dv_shared(1))
+    if dv_shared(2) != 0
+      p = tdo_key(p, AT_DV_SHW)
+      p = uw_utoa(o, p, dv_shared(2))
+    end
+    if dv_shared(3) != 0
+      p = tdo_key(p, AT_DV_SHK)
+      p = uw_utoa(o, p, dv_shared(3))
+    end
+    tdo_say(win, p, 0)
+    w = dv_shared(4)
+    if w & HV_P_SAVE != 0
+      term_say(win, AT_DV_SHP1, 2)
+    end
+    if w & HV_P_ROOM != 0
+      term_say(win, AT_DV_SHP2, 2)
+    end
+    if w & HV_P_BIG != 0
+      term_say(win, AT_DV_SHP4, 3)
+    end
+    if w & HV_P_MANY != 0
+      term_say(win, AT_DV_SHP8, 3)
     end
   end
 endfn
@@ -603,7 +643,7 @@ fn term_devices win:i64
   al = targ_l(1)
   c = slice in a al
   op = 0 - 1
-  for k 0 11
+  for k 0 13
     n = atext(AT_DV_C_SHOW + k)
     if uw_eq(b, n, c, al) != 0
       op = k
@@ -673,6 +713,20 @@ fn term_devices win:i64
       m = as_get(win, T_ILEN) - (a - win * 128)
       s = slice in a m
       ok = dv_rename(s)
+    end
+  end
+  if op == 11
+    on = 1
+    if dv_get(r, DV_SHARED) != 0
+      on = 0
+    end
+    ok = dv_share(r, on)
+  end
+  if op == 12
+    ok = dv_revoke(r)
+    if ok != 0
+      term_say(win, AT_DV_REVOKED, 0)
+      ret
     end
   end
   if ok == 0
@@ -777,6 +831,19 @@ fn term_look win:i64
   term_say(win, AT_LK_TRY, 3)
 endfn
 
+; the first app whose name holds the word s, or -1
+fn term_app s:buf -> i64
+  nm = static TNAME
+  for a 1 NAPPS
+    n = app_name(a, nm)
+    ; a number no app has gives no name
+    if n * uw_find(nm, n, s, len(s)) != 0
+      ret a
+    end
+  end
+  ret 0 - 1
+endfn
+
 fn term_open win:i64
   in = static ATIN
   if targ_l(1) == 0
@@ -785,22 +852,7 @@ fn term_open win:i64
   _so = targ_s(1)
   _sl = targ_l(1)
   s = slice in _so _sl
-  nm = static TNAME
-  b = static ATB
-  found = 0 - 1
-  for a 1 NAPPS
-    n = app_name(a, nm)
-    ok = 0
-    ; a number no app has gives no name
-    if n * uw_find(nm, n, s, len(s)) != 0
-      ok = 1
-    end
-    if ok != 0
-      if found < 0
-        found = a
-      end
-    end
-  end
+  found = term_app(s)
   if found < 0
     term_msg(win, AT_TERM_NOAPP, s, 2)
     ret
@@ -1004,6 +1056,11 @@ fn term_services win:i64 in:buf
         term_say(win, AT_SVC_UCRASH, 3)
         ret
       end
+    end
+    if in[targ_s(1)] == 102
+      sys_set(SYS_SVCKILL, 6)
+      term_say(win, AT_SVC_FAIL, 3)
+      ret
     end
     sys_set(SYS_SVCKILL, 1)
     term_say(win, AT_SVC_CRASH, 3)
@@ -1251,6 +1308,316 @@ fn tw_get i:i64 f:i64 -> i64
   ret wget(i, f)
 endfn
 
+; the name of circuit c and its title into TOUT from p on: "repair   Repair after a crash"; the place after it
+fn term_circ_line c:i64 p:i64 -> i64
+  o = static TOUT
+  nm = static TNAME
+  n = agc_name(c, nm)
+  for q 0 n
+    o[p + q] = nm[q]
+  end
+  p += n
+  while p < 12
+    o[p] = 32
+    p += 1
+  end
+  o[p] = 32
+  p += 1
+  n = agc_title(c, nm)
+  for q 0 n
+    o[p + q] = nm[q]
+  end
+  ret p + n
+endfn
+
+; the state of the job that runs or ran last, as one line: "repair: Waiting for your answer, step 6 of 9"
+fn term_circ_status win:i64
+  act = agc_active()
+  if act == 0
+    term_say(win, AT_CI_T_NONE, 2)
+    ret
+  end
+  c = act - 1
+  o = static TOUT
+  nm = static TNAME
+  b = static ATB
+  p = agc_name(c, nm)
+  for q 0 p
+    o[q] = nm[q]
+  end
+  o[p] = 58
+  o[p + 1] = 32
+  p += 2
+  st = agc_state()
+  k = AT_CI_ST_RUN
+  if st == 2
+    k = AT_CI_ST_USER
+  end
+  if st == 3
+    k = AT_CI_ST_MODEL
+  end
+  if st == 4
+    k = AT_CI_ST_DONE
+  end
+  if st == 5
+    k = AT_CI_ST_STOP
+  end
+  n = atext(k)
+  for q 0 n
+    o[p + q] = b[q]
+  end
+  p += n
+  o[p] = 44
+  o[p + 1] = 32
+  p += 2
+  n = atext(AT_CI_T_STEP)
+  for q 0 n
+    o[p + q] = b[q]
+  end
+  p += n
+  o[p] = 32
+  p += 1
+  cur = agc_cursor() + 1
+  ns = agc_steps(c)
+  if cur > ns
+    cur = ns
+  end
+  p = uw_utoa(o, p, cur)
+  o[p] = 32
+  p += 1
+  n = atext(AT_CI_T_OF)
+  for q 0 n
+    o[p + q] = b[q]
+  end
+  p += n
+  o[p] = 32
+  p += 1
+  p = uw_utoa(o, p, ns)
+  s = slice o 0 p
+  term_print(win, s, 3)
+  ; the report so far, its last lines
+  rb = static TCREP
+  rl = agc_report_len()
+  off = 0
+  if rl > 1500
+    off = rl - 1500
+  end
+  n = agc_report(rb, 1500, off)
+  ls = 0
+  if off > 0
+    ; from the first whole line
+    while ls < n
+      if rb[ls] == 10
+        break
+      end
+      ls += 1
+    end
+    ls += 1
+  end
+  j = ls
+  while j < n
+    if rb[j] == 10
+      ln = j - ls
+      if ln > 200
+        ln = 200
+      end
+      if ln > 0
+        s = slice rb ls ln
+        term_print(win, s, 0)
+      end
+      ls = j + 1
+    end
+    j += 1
+  end
+endfn
+static TCREP 1536
+
+; `circuit log`: how the ledger on the drive stands, and the last lines of the usage log
+fn term_circ_log win:i64
+  o = static TOUT
+  b = static ATB
+  st = agst_state()
+  if st == 2
+    term_say(win, AT_CI_T_ASIDE, 2)
+  end
+  if st == 3
+    term_say(win, AT_CI_T_NOTKEPT, 2)
+  else
+    n = atext(AT_CI_T_KEPT)
+    for q 0 n
+      o[q] = b[q]
+    end
+    o[n] = 32
+    p = uw_utoa(o, n + 1, agst_kept())
+    s = slice o 0 p
+    term_print(win, s, 3)
+  end
+  rb = static TCREP
+  n = agst_usage_tail(rb, 1500)
+  if n == 0
+    term_say(win, AT_CI_T_NOLOG, 0)
+    ret
+  end
+  ls = 0
+  if n == 1500
+    while ls < n
+      if rb[ls] == 10
+        break
+      end
+      ls += 1
+    end
+    ls += 1
+  end
+  j = ls
+  while j < n
+    if rb[j] == 10
+      ln = j - ls
+      if ln > 200
+        ln = 200
+      end
+      if ln > 0
+        s = slice rb ls ln
+        term_print(win, s, 0)
+      end
+      ls = j + 1
+    end
+    j += 1
+  end
+endfn
+
+; `circuit`: the jobs the agents do as fixed, visible paths (ai/circuits). With no word the list; with a name that job is
+; started by hand; `status` and `stop`. `circuit crash <name>` makes the first step's process fail, for testing
+fn term_circuit win:i64 in:buf
+  t = static TARGS
+  argc = t.u64[TA_N]
+  nc = agc_count()
+  o = static TOUT
+  if argc < 2
+    for c 0 nc
+      if agc_steps(c) != 0
+        p = term_circ_line(c, 0)
+        s = slice o 0 p
+        term_print(win, s, 0)
+      end
+    end
+    if nc == 0
+      term_say(win, AT_AG_NOBUILD, 2)
+    end
+    ret
+  end
+  k = 1
+  a = targ_s(1)
+  l = targ_l(1)
+  if l == 6
+    if in[a] == 115
+      if in[a + 3] == 116
+        term_circ_status(win)
+        ret
+      end
+    end
+  end
+  if l == 3
+    if in[a] == 108
+      term_circ_log(win)
+      ret
+    end
+  end
+  if l == 6
+    if in[a] == 102
+      agst_forget()
+      term_say(win, AT_CI_T_FORGOT, 3)
+      ret
+    end
+  end
+  if l == 4
+    if in[a] == 115
+      if in[a + 3] == 112
+        agc_stop()
+        term_say(win, AT_CI_T_STOPPED, 3)
+        ret
+      end
+    end
+  end
+  if l == 5
+    if in[a] == 99
+      if in[a + 4] == 104
+        if argc > 2
+          agx_fault(2)
+          k = 2
+          a = targ_s(2)
+          l = targ_l(2)
+        end
+      end
+    end
+  end
+  nm = static TNAME
+  for c 0 nc
+    n = agc_name(c, nm)
+    if n == l
+      same = 1
+      for q 0 n
+        if nm[q] != in[a + q]
+          same = 0
+        end
+      end
+      if same != 0
+        r = agc_start(c)
+        if r == 0
+          term_say(win, AT_CI_T_STARTED, 3)
+        else
+          term_say(win, AT_CI_NOSTART, 2)
+        end
+        ret
+      end
+    end
+  end
+  term_say(win, AT_CI_T_UNKNOWN, 2)
+endfn
+
+; `ask <words>`: the Coordinator's router places the request by its rules, or says that it is not sure and starts nothing
+fn term_ask win:i64 in:buf
+  t = static TARGS
+  argc = t.u64[TA_N]
+  if argc < 2
+    term_say(win, AT_CI_T_USAGE, 2)
+    ret
+  end
+  a = targ_s(1)
+  e = targ_s(argc - 1) + targ_l(argc - 1)
+  _so = a
+  _sl = e - a
+  s = slice in _so _sl
+  r = agc_ask(s)
+  o = static TOUT
+  if r > 0
+    p = term_circ_line(r - 1, 0)
+    s2 = slice o 0 p
+    term_msg(win, AT_CI_T_SENT, s2, 3)
+    ret
+  end
+  if r < 0
+    term_say(win, AT_CI_NOSTART, 2)
+    ret
+  end
+  b = agc_best()
+  if b < 0
+    term_say(win, AT_CI_T_UNSURE0, 2)
+    ret
+  end
+  term_say(win, AT_CI_T_UNSURE, 2)
+  p = term_circ_line(b, 0)
+  s2 = slice o 0 p
+  term_print(win, s2, 0)
+  b = agc_second()
+  if b >= 0
+    p = term_circ_line(b, 0)
+    s2 = slice o 0 p
+    term_print(win, s2, 0)
+  end
+  ; the Terminal asks no questions: the request is closed here, and `circuit <name>` starts the job that was meant
+  agc_pick1(0)
+endfn
+
 fn term_ps win:i64
   term_say(win, AT_TERM_PSHDR, 3)
   tw_load()
@@ -1481,6 +1848,7 @@ fn nsh_exec win:i64
     term_say(win, AT_TERM_HELP2B, 3)
     term_say(win, AT_TERM_HELP3, 3)
     term_say(win, AT_TERM_HELP4, 3)
+    term_say(win, AT_TERM_HELP5, 3)
     ret
   end
   if is_cmd(AT_T_C_VER) != 0
@@ -1651,6 +2019,18 @@ fn nsh_exec win:i64
     term_rm(win)
     ret
   end
+  if is_cmd(AT_T_C_PC) != 0
+    term_pc(win)
+    ret
+  end
+  if is_cmd(AT_T_C_IMPORT) != 0
+    term_xfer(win, 1)
+    ret
+  end
+  if is_cmd(AT_T_C_EXPORT) != 0
+    term_xfer(win, 2)
+    ret
+  end
   if is_cmd(AT_T_C_CP) != 0
     term_cp(win, 0)
     ret
@@ -1803,6 +2183,14 @@ fn nsh_exec win:i64
     term_sound(win)
     ret
   end
+  if is_cmd(AT_T_C_CIRCUIT) != 0
+    term_circuit(win, in)
+    ret
+  end
+  if is_cmd(AT_T_C_ASK) != 0
+    term_ask(win, in)
+    ret
+  end
   if is_cmd(AT_T_C_CRASH) != 0
     ; for testing: the program in that window dies of a real fault
     if argc < 2
@@ -1813,9 +2201,17 @@ fn nsh_exec win:i64
     _sl = targ_l(1)
     s = slice in _so _sl
     id = uw_atoi(s, len(s))
-    ; crash this: the Terminal's own window, which is a program too
+    ; crash this: the Terminal's own window, which is a program too. Any other word is the name of an app: its window
     if s.u8[0] == 116
       id = win
+    else
+      if s.u8[0] > 57
+        id = 0
+        a = term_app(s)
+        if a > 0
+          id = wm_find(a)
+        end
+      end
     end
     if ua_crash(id) != 0
       term_say(win, AT_TERM_DONE, 3)
@@ -2255,7 +2651,208 @@ endfn
 fn term_click win:i64 hit:i64 x:i64 y:i64
 endfn
 
+; a text of the Terminal and a number after it
+fn term_msgn win:i64 k:i64 v:i64 attr:i64
+  o = static TOUT
+  b = static ATB
+  n = atext(k)
+  for i 0 n
+    o[i] = b[i]
+  end
+  t = slice o n 64
+  n += uw_utoa(t, 0, v)
+  _so = 0
+  s = slice o _so n
+  term_print(win, s, attr)
+endfn
+
+; pc source result: P-Type's own compiler, as a program of its own (shell/pcrun.p). It is given these two files and nothing else
+fn term_pc win:i64
+  in = static ATIN
+  if targ_l(2) == 0
+    term_say(win, AT_TERM_PC_USAGE, 2)
+    ret
+  end
+  _so = targ_s(1)
+  _sl = targ_l(1)
+  s1 = slice in _so _sl
+  so = targ_s(2)
+  sl = targ_l(2)
+  s2 = slice in so sl
+  src = targ_ino(win, 1)
+  if src == 0
+    term_msg(win, AT_TERM_NOFILE, s1, 2)
+    ret
+  end
+  if vfs_kind(src) == VKIND_DIR
+    term_msg(win, AT_TERM_ISDIR, s1, 2)
+    ret
+  end
+  out = targ_ino(win, 2)
+  fresh = 0
+  if out != 0
+    if vfs_kind(out) == VKIND_DIR
+      term_msg(win, AT_TERM_ISDIR, s2, 2)
+      ret
+    end
+    if out == src
+      term_say(win, AT_TERM_PC_SAME, 2)
+      ret
+    end
+    if files_writable(out) == 0
+      term_msg(win, AT_TERM_RO, s2, 2)
+      ret
+    end
+  else
+    ; a new file: in the folder that stands before the last '/', or here
+    cut = 0 - 1
+    for i 0 sl
+      if in[so + i] == 47
+        cut = i
+      end
+    end
+    dir = as_get(win, T_CWD)
+    if cut == 0
+      dir = 1
+    end
+    if cut > 0
+      d = slice in so cut
+      dir = afs_resolve(dir, d)
+    end
+    nl = sl - cut - 1
+    if dir != 0
+      if vfs_kind(dir) != VKIND_DIR
+        dir = 0
+      end
+    end
+    if nl < 1
+      dir = 0
+    end
+    if nl > 40
+      dir = 0
+    end
+    if dir == 0
+      term_msg(win, AT_TERM_NOFILE, s2, 2)
+      ret
+    end
+    if files_writable(dir) == 0
+      term_msg(win, AT_TERM_RO, s2, 2)
+      ret
+    end
+    no = so + cut + 1
+    name = slice in no nl
+    out = vfs_make(dir, name, VKIND_FILE)
+    if out == 0
+      term_msg(win, AT_TERM_RO, s2, 2)
+      ret
+    end
+    fresh = 1
+  end
+  if pcx_ask(src, out, fresh) != 0
+    if fresh != 0
+      vfs_remove(out)
+    end
+    term_say(win, AT_TERM_PC_BUSY, 2)
+    ret
+  end
+  as_set(win, T_PC, 1)
+  term_msg(win, AT_TERM_PC_GO, s1, 3)
+endfn
+
+; import, export file: the transfer drive (shell/xfer.p)
+fn term_xfer win:i64 what:i64
+  ino = as_get(win, T_CWD)
+  in = static ATIN
+  if what == 2
+    if targ_l(1) == 0
+      term_say(win, AT_TERM_XF_USAGE, 2)
+      ret
+    end
+    _so = targ_s(1)
+    _sl = targ_l(1)
+    s1 = slice in _so _sl
+    ino = targ_ino(win, 1)
+    if ino == 0
+      term_msg(win, AT_TERM_NOFILE, s1, 2)
+      ret
+    end
+    if vfs_kind(ino) == VKIND_DIR
+      term_msg(win, AT_TERM_ISDIR, s1, 2)
+      ret
+    end
+  else
+    if files_writable(ino) == 0
+      term_say(win, AT_TERM_RO, 2)
+      ret
+    end
+  end
+  if xf_ask(what, ino) != 0
+    term_say(win, AT_TERM_XF_BUSY, 2)
+    ret
+  end
+  as_set(win, T_XF, what)
+  term_say(win, AT_TERM_XF_GO, 3)
+endfn
+
+; what the compiler and the transfer drive have to say once they are done
 fn term_tick win:i64
+  if as_get(win, T_PC) != 0
+    o = static TPCO
+    ob = slice o 0 500
+    r = pcx_result(ob)
+    if r != 0 - 1
+      as_set(win, T_PC, 0)
+      if r >= 0
+        n = r >> 8
+        code = r & 255
+        ; without the end of its last line
+        while n > 0
+          if o[n - 1] != 10
+            break
+          end
+          n -= 1
+        end
+        if n > 0
+          _so = 0
+          s = slice o _so n
+          term_print(win, s, 2)
+        end
+        if code == 0
+          term_msgn(win, AT_TERM_PC_OK, pcx_bytes(), 3)
+        end
+        if code == 254
+          term_say(win, AT_TERM_PC_NONE, 2)
+        end
+        if code == 255
+          term_say(win, AT_TERM_PC_FAIL, 2)
+        end
+      end
+    end
+  end
+  what = as_get(win, T_XF)
+  if what != 0
+    r = xf_result()
+    if r != 0 - 1
+      as_set(win, T_XF, 0)
+      if r >= 0
+        code = r & 255
+        done = (r >> 8) & 65535
+        skip = r >> 24
+        if code == 0
+          if what == 1
+            term_msgn(win, AT_TERM_XF_IN, done, 3)
+          else
+            term_say(win, AT_TERM_XF_OUT, 3)
+          end
+        else
+          term_say(win, AT_TERM_XF_E1 + code - 1, 2)
+        end
+        if skip > 0
+          term_msgn(win, AT_TERM_XF_SKIP, skip, 2)
+        end
+      end
+    end
+  end
 endfn
 
 fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64

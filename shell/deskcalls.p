@@ -51,7 +51,8 @@ endfn
 ; words: 0 its window, 1 2 the window's size, 3 has the keys, 4 ticks, 5 clock, 6 day, 7 8 the screen, 9 10 the window's place,
 ; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
 ; user's files;
-; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard
+; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard,
+; 145 its window stands at a side of the screen (a panel)
 const ENV_BYTES 1280
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
@@ -67,6 +68,8 @@ fn ud_env pid:i64 b:buf -> i64
     end
     b.u64[9] = wget(w, W_X)
     b.u64[10] = wget(w, W_Y)
+    b.u64[145] = wm_docked(w)
+    b.u64[146] = wget(w, W_APP)
     f = ua_get(w, UA_FILE)
     if f != 0
       ua_set(w, UA_FILE, 0)
@@ -184,6 +187,34 @@ fn ud_ss_put k:i64 v:i64
   ss_put(k, v)
 endfn
 
+; living colour for a program (apps/alive.p): it has not the sums, so it asks for each colour once and keeps the answer (prog/sdk.p)
+fn ud_lc_col kind:i64 c:i64 bg:i64 -> i64
+  if kind == 0
+    ret lc_tint(c & 0xffffff)
+  end
+  if kind == 1
+    ret lc_ink(c & 0xffffff, bg & 0xffffff)
+  end
+  if kind == 2
+    ret lc_hue()
+  end
+  ret lc_strip(clamp(c, 0, 59))
+endfn
+
+; of the look a program may set two values: the accent of its own (64: by its hue) and how far the colours follow the sound
+fn ud_lc_put k:i64 v:i64
+  if k == 64
+    lc_pick(v)
+    ret
+  end
+  if k != LK_ACCENT
+    if k != LK_PULSE
+      ret
+    end
+  end
+  lc_put(k, v)
+endfn
+
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
 ; switches its commands are: end a service by a fault of its own (for testing), take a driver out or load it, tie the
 ; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
@@ -200,8 +231,9 @@ fn ud_sys_set pid:i64 k:i64 v:i64
   cur = sys_get(k)
   ; a service made to stop, for testing: the network's, the disk's, the files', the sound's, USB's
   if k == SYS_SVCKILL
+    ; 1 to 5 end a service by a fault of its own; 6 ends the network service and leaves it down (`services fail`, for the tests)
     if v >= 1
-      if v <= 5
+      if v <= 6
         sys_set(k, v)
       end
     end
@@ -231,6 +263,22 @@ fn ud_sys_set pid:i64 k:i64 v:i64
     if v == 1
       if cur < 10
         sys_set(k, 1)
+      end
+    end
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
+  ; the snapshot of the home folder (shell/persist.p): take one now (1), have it put back at the next start (2), call that off
+  ; (3); and 0 once the answer has been read
+  if k == SYS_SNAP
+    if v >= 1
+      if v <= 3
+        if cur < 10
+          sys_set(k, v)
+        end
       end
     end
     if v == 0
@@ -519,6 +567,13 @@ fn ud_dirty w:i64 v:i64
   end
 endfn
 
+; the program in window w saved file i: a step of the user's work, when they asked for that to be noticed (apps/traces.p)
+fn ud_tr_saved w:i64 i:i64
+  if w != 0
+    tr_step(2, wget(w, W_APP), i)
+  end
+endfn
+
 fn ud_stay w:i64
   if w != 0
     ua_set(w, UA_ASKED, 0)
@@ -582,4 +637,160 @@ fn ud_acct_name o:buf -> i64
     o[i] = b[i]
   end
   ret n
+endfn
+
+; ---------------------------------------------------------------- the panels as programs (prog/panel.p)
+; one of the desktop's own texts (shell/text.p): a panel says what the desktop says, in the same words. A number that is no text
+; gives none
+fn ud_text k:i64 o:buf -> i64
+  n = imin(text(k), 256)
+  t = static TXT
+  for i 0 n
+    o[i] = t[i]
+  end
+  ret n
+endfn
+
+; the two choices of the first-time guide: the moving background and the tips. The count of wrong passwords kept beside them is
+; not a program's to read or to change
+fn ud_pref_ok k:i64 -> i64
+  if k == P_NOLAVA
+    ret 1
+  end
+  if k == P_NOTIPS
+    ret 1
+  end
+  ret 0
+endfn
+
+fn ud_pref_get k:i64 -> i64
+  if ud_pref_ok(k) == 0
+    ret 0
+  end
+  ret pref_get(k)
+endfn
+
+fn ud_pref_flip k:i64
+  if ud_pref_ok(k) != 0
+    toggle_pref(k)
+  end
+endfn
+
+; the network in a word: 0 no adapter, 1 not connected, 2 connected (to a paired computer counts), 3 online (apps/panels.p)
+fn ud_pn_net -> i64
+  ret pn_net()
+endfn
+
+; everything that runs, for a panel that is a program: the table of apps/tasks.p (8 words, then 8 a row) and after it the names,
+; 32 bytes each; the last word of a row says how long its name is. One answer, so that rows and names are of the same moment
+static UDTN 256
+fn ud_tasks o:buf -> i64
+  n = imin(tk_count(), TK_MAX)
+  t = static TKT
+  m = 8 + n * 8
+  for i 0 m
+    o.u64[i] = t.u64[i]
+  end
+  o.u64[0] = n
+  nm = static UDTN
+  base = (8 + n * 8) * 8
+  for i 0 n
+    l = clamp(tk_name(i, nm), 0, 32)
+    o.u64[8 + i * 8 + 7] = l
+    for j 0 l
+      o[base + i * 32 + j] = nm[j]
+    end
+  end
+  ret base + n * 32
+endfn
+
+; ---------------------------------------------------------------- the Devices panel's program (prog/dev.p)
+; a figure of paired device r: only words 0 to 11, the figures (prog/desk.txt holds the bound). The name and the two keys lie in
+; the same record after them and are not a program's to read
+fn ud_dv_get r:i64 f:i64 -> i64
+  ret dv_get(r, f)
+endfn
+
+; what was said with device r: the end of it, from a message's first line, as much as one answer holds
+; the end of the n bytes of a conversation in b, from a message's first line, as much as one answer holds
+fn ud_tail b:buf n:i64 o:buf -> i64
+  room = imin(len(o), 4000)
+  a = 0
+  if n > room
+    a = n - room
+    while a < n
+      if b[a - 1] == 10
+        if b[a] != 32
+          break
+        end
+      end
+      a += 1
+    end
+  end
+  m = n - a
+  for i 0 m
+    o[i] = b[a + i]
+  end
+  ret m
+endfn
+
+fn ud_dev_talk r:i64 o:buf -> i64
+  b = static CHTX
+  n = dev_talk(r, b)
+  ret ud_tail(b, n, o)
+endfn
+
+fn ud_dv_send r:i64 s:buf -> i64
+  if len(s) > 200
+    ret 0
+  end
+  ret dv_send(r, s)
+endfn
+
+; ---------------------------------------------------------------- the Hive panel's program (prog/hive.p)
+; an entry of the agents' record: only one that is there
+fn ud_agx_led k:i64 f:i64 -> i64
+  if k < 0
+    ret 0
+  end
+  if k >= agx_ledger()
+    ret 0
+  end
+  ret agx_led(k, f)
+endfn
+
+; a conversation is named by the number of its file, and only a number that is one of the conversations is taken
+fn ud_ch_who f:i64 -> i64
+  if ch_is(f) == 0
+    ret 0
+  end
+  ret ch_who(f)
+endfn
+
+; 3, as when another answer is still coming: nothing was sent
+fn ud_ch_send f:i64 s:buf -> i64
+  if ch_is(f) == 0
+    ret 3
+  end
+  if len(s) > 200
+    ret 3
+  end
+  ret ch_send(f, s)
+endfn
+
+; with VEGA (0) or with one of the agents there are
+fn ud_ch_new w:i64 -> i64
+  if w > agx_count()
+    ret 0
+  end
+  ret ch_new(w)
+endfn
+
+fn ud_ch_text f:i64 o:buf -> i64
+  if ch_is(f) == 0
+    ret 0
+  end
+  b = static CHTX
+  n = ch_text(f, b)
+  ret ud_tail(b, n, o)
 endfn
