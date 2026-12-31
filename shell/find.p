@@ -114,6 +114,11 @@ endfn
 fn dr_open_file ino:i64
   gset(G_START, 0)
   gset(G_QLEN, 0)
+  ; a .zip goes to Zip, as from Files (files_open)
+  if name_ext(ino, 122, 105, 112) != 0
+    app_open_file(A_ZIP, ino)
+    ret
+  end
   ; an app that claims the file's ending opens it; a program by what is in it is looked at, never run (Program Check)
   a = file_app(ino)
   if a == A_EDIT

@@ -1,0 +1,79 @@
+false true true true 9 true 2 a,C a
+true 1 la 5 2 true true 11 go true true
+focusin dlg null
+true true
+focusout dlg null
+false
+4 nv
+3
+inv a
+bad false
+focusin ta null
+1 3 ta
+lZZl2
+focusout ta null
+BODY
+false 1
+4 number
+true true false
+closed ok
+focusin a null
+input a h insertText
+input a hi insertText
+change a hi
+focusout a e
+focusin e a
+focusout e r2
+focusin r2 e
+input r2 2 undefined
+change r2 2
+focusout r2 r1
+focusin r1 r2
+input r1 1 undefined
+change r1 1
+focusout r1 null
+focusin a null
+focusout a cb
+focusin cb a
+cb true
+focusout cb sum
+focusin sum cb
+toggle true
+focusout sum an
+focusin an sum
+focusout an null
+hash #t
+focusin go null
+inv e
+focusout go e
+focusin e go
+focusout e go
+focusin go e
+submit go r,1|go,1
+focusout go re
+focusin re go
+reset
+ 9 true
+focusout re a
+focusin a re
+input a q insertText
+change a q
+inv e
+inv n
+focusout a e
+focusin e a
+=
+<!DOCTYPE html><html><head><title>Forms</title></head><body>
+<form id="f"><input id="a" required=""><input id="e" type="email" value="x"><input id="n" type="number" min="1" max="5" value="9"><input type="radio" name="r" value="1" id="r1"><input type="radio" name="r" value="2" id="r2" checked=""><textarea id="ta">l1
+l2</textarea><input id="ro" readonly="" value="ro"><input id="di" disabled="" value="di"><select id="mu" multiple=""><option>b</option><option selected="" value="C">c</option><option value="nv">New</option></select><button id="go" name="go" value="1">Go</button><input type="reset" id="re"></form><label for="a" id="la">A</label><label id="lb"><input type="checkbox" id="cb">B</label><details id="det" open=""><summary id="sum">S</summary>x</details><dialog id="dlg"><p>d</p></dialog><div id="ed" contenteditable="">ed</div><a href="#t" id="an">x</a><div id="t">t</div>
+<script>
+const L = console.log, on = (e, t, f) => e.addEventListener(t, f);
+L(f.checkValidity(), a.validity.valueMissing, e.validity.typeMismatch, n.validity.rangeOverflow, n.valueAsNumber, a.matches(':invalid'), f.elements.r.value, [...mu.selectedOptions].map(o => o.value).join(), mu.value);
+on(f, 'invalid', x => L('invalid', x.target.id), true); f.addEventListener('invalid', x => L('inv', x.target.id), true); on(f, 'submit', x => { x.preventDefault(); L('submit', x.submitter.id, [...new FormData(f, x.submitter)].join('|')) }); on(f, 'reset', () => L('reset')); on(f, 'change', x => L('change', x.target.id, x.target.value)); on(f, 'input', x => L('input', x.target.id, x.target.value, x.inputType));
+for (const t of ['focusin', 'focusout']) on(document, t, x => L(t, x.target.id, x.relatedTarget && x.relatedTarget.id)); on(cb, 'click', x => L('cb', cb.checked)); on(det, 'toggle', () => L('toggle', det.open)); on(window, 'hashchange', x => L('hash', location.hash)); on(document, 'selectionchange', () => 0);
+L(la.control === a, cb.labels.length, a.labels[0].id, ta.value.length, ta.rows, ro.readOnly, di.disabled, f.length, f.elements.namedItem('go').id, document.forms[0] === f, document.forms.f === f);
+dlg.showModal(); L(dlg.open, dlg.hasAttribute('open')); on(dlg, 'close', () => L('closed', dlg.returnValue)); dlg.close('ok'); L(dlg.open);
+const o = new Option('New', 'nv'); mu.add(o); L(mu.options.length, mu.lastElementChild.value); mu.remove(0); L(mu.length); a.setCustomValidity('bad'); L(a.validationMessage, a.checkValidity()); a.setCustomValidity('');
+ta.focus(); ta.setSelectionRange(1, 3); L(ta.selectionStart, ta.selectionEnd, document.activeElement.id); ta.setRangeText('ZZ'); L(ta.value); ta.blur(); L(document.activeElement.tagName); r1.checked = true; L(r2.checked, f.r.value); n.stepUp(); n.value = '3'; n.stepUp(); L(n.value, n.type); L(ed.isContentEditable, ed.contentEditable, a.isContentEditable);
+</script>
+</body></html>

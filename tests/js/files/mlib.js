@@ -1,0 +1,1 @@
+console.log('lib runs'); export let count = 1; export function inc() { count++; } export default 'dflt'; const s = 's p'; export { s as 'a b', count as again }; export * from './m/one.js'; export * as ns from './m/one.js';

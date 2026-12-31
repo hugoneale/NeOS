@@ -1,0 +1,17 @@
+C #a
+T hi
+N Tab 9
+C #r2
+C #r1
+C #la
+C #cb
+C #sum
+C #an
+C #go
+X e.value="a@b.co";n.value=2;
+C #go
+C #re
+X console.log(a.value,n.value,r2.checked)
+C #a
+T q
+N Enter 13

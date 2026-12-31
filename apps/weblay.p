@@ -281,6 +281,29 @@ fn li_flush h:i64
   used = wg(G_LX4) >> 2
   shift = 0
   al = wg(G_LAL)
+  c = al >> 8
+  al = al & 255
+  if wg(G_STD) != 0
+    ; a line is never less high than one of its box's own text would be
+    ; (in the measures of a usual font: 0.9 of its size above the line and 0.2 below)
+    fs2 = st(c, S_FS)
+    if fs2 < 7
+      ; the smallest there is here: the page may have said 0, to leave no room for the line
+      fs2 = 0
+    end
+    lh = st(c, S_LH)
+    asc = (fs2 * 905 + 500) / 1000
+    nat = asc + (fs2 * 212 + 500) / 1000
+    if lh == 0
+      lh = nat
+    end
+    if lh < 0
+      lh = (0 - lh) * fs2 / 1000
+    end
+    k = asc + (lh - nat + 8192) / 2 - 4096
+    up = wmax(up, k)
+    dn = wmax(dn, lh - k)
+  end
   if al == 1
     shift = (wg(G_LW) - used) / 2
   end
@@ -524,74 +547,34 @@ fn li_box_size n:i64 lw:i64 -> i64
   h = bx_h(st(n, S_H), lb(L_CBH), 0)
   wg_set(G_BOFF, 0)
   wg_set(G_BLEN, 0)
-  f = st(n, S_FONT)
-  if tag == TG_INPUT
-    ty = na_word(n, HA_TYPE)
-    k = na_find(n, HA_VALUE)
-    if k < 0
-      k = na_find(n, HA_PLACEHOLDER)
-    end
-    if k >= 0
-      wg_set(G_BOFF, na_off(k))
-      wg_set(G_BLEN, na_len(k))
-    end
-    small = 0
-    if ty == KW_CHECKBOX
-      small = 1
-    end
-    if ty == KW_RADIO
-      small = 1
-    end
-    if small != 0
-      wg_set(G_BLEN, 0)
-      wg_set(G_BH, 14)
-      ret 14
-    end
-    press = 0
-    if ty == KW_SUBMIT
-      press = 1
-    end
-    if ty == KW_RESET
-      press = 1
-    end
-    if ty == TG_BUTTON
-      press = 1
-    end
-    if press != 0
-      if w < 0
-        w = (wf_w4(f, wg(G_BOFF), wg(G_BLEN)) >> 2) + 24
-        if wg(G_BLEN) == 0
-          w = 64
-        end
-      end
-    end
+  ; what a length says and what a field is as it comes: with or without the edge around it
+  ew = 0
+  eh = 0
+  if wv_field(n) != 0
+    ew = wv_edge(n, lw, 0)
+    eh = wv_edge(n, lw, 1)
+    v = wv_size(n)
     if w < 0
-      w = 180
-      sz = na_num(n, HA_SIZE)
-      if sz > 0
-        w = wmin(sz, 80) * 9 + 12
+      w = (v >> 32) + ew
+    else
+      if st(n, S_MISC) & SM_BBOX == 0
+        w += ew
+      else
+        w = wmax(w, ew)
       end
     end
     if h < 0
-      h = 28
+      h = (v & 0xffffffff) + eh
+    else
+      if st(n, S_MISC) & SM_BBOX == 0
+        h += eh
+      else
+        h = wmax(h, eh)
+      end
     end
-  end
-  if tag == TG_SELECT
-    if w < 0
-      w = 140
-    end
-    if h < 0
-      h = 28
-    end
-  end
-  if tag == TG_TEXTAREA
-    wg_set(G_BOFF, nd(n, N_X))
-    wg_set(G_BLEN, nd(n, N_Y))
-    if w < 0
-      w = 300
-    end
-    if h < 0
-      h = 80
+    if st(n, S_MISC) & SM_BBOX != 0
+      ew = 0
+      eh = 0
     end
   end
   if tag == TG_IMG
@@ -628,6 +611,37 @@ fn li_box_size n:i64 lw:i64 -> i64
           if h < 0
             h = wmax(ph * w / pw, 1)
           end
+        end
+      end
+    end
+  end
+  film = 0
+  if tag == TG_VIDEO
+    film = 1
+  end
+  if tag == TG_AUDIO
+    film = 1
+  end
+  if film != 0
+    vb = wd_media_size(n)
+    pw = ws_zoom(vb >> 32)
+    ph = ws_zoom(vb & 0xffffffff)
+    if w < 0
+      if h < 0
+        w = pw
+      else
+        w = wmax(pw * h / ph, 1)
+      end
+      if tag == TG_AUDIO
+        w = pw
+      end
+    end
+    if h < 0
+      h = ph
+      if tag == TG_VIDEO
+        h = wmax(ph * w / pw, 1)
+        if st(n, S_ASPECT) > 0
+          h = w * 1000 / st(n, S_ASPECT)
         end
       end
     end
@@ -678,7 +692,7 @@ fn li_box_size n:i64 lw:i64 -> i64
   end
   v = st(n, S_MAXW)
   if v != WL_AUTO
-    v = wl_res(v, lw)
+    v = wl_res(v, lw) + ew
     if w > v
       if tag == TG_IMG
         h = h * v / w
@@ -686,8 +700,15 @@ fn li_box_size n:i64 lw:i64 -> i64
       w = v
     end
   end
+  v = st(n, S_MINW)
+  if v != 0
+    if v != WL_AUTO
+      w = wmax(w, wl_res(v, lw) + ew)
+    end
+  end
   v = bx_h(st(n, S_MAXH), lb(L_CBH), 0)
   if v >= 0
+    v += eh
     if h > v
       if tag == TG_IMG
         w = w * v / h
@@ -695,9 +716,15 @@ fn li_box_size n:i64 lw:i64 -> i64
       h = v
     end
   end
+  v = bx_h(st(n, S_MINH), lb(L_CBH), 0)
+  if v > 0
+    h = wmax(h, v + eh)
+  end
   if w > lw
     if lw > 0
-      h = h * lw / w
+      if wv_field(n) == 0
+        h = h * lw / w
+      end
       w = lw
     end
   end
@@ -743,7 +770,19 @@ fn li_box n:i64
   end
   wg_set(G_LSP, 0)
   k = wg(G_FRN)
-  li_across(n, h + mt + mb, h + mt, mb + 4)
+  dn = 0
+  if wv_field(n) != 0
+    ; the words of a field stand on the line of the words beside it; a tick box ends on it
+    if wv_tickable(n) == 0
+      f = st(n, S_FONT)
+      eh = st(n, S_BB) + wl_res(st(n, S_PB), bw)
+      dn = eh + wf_lh(f) - wf_asc(f)
+      if nd(n, N_TAG) == TG_INPUT
+        dn = eh + (h - wv_edge(n, bw, 1) - wf_lh(f)) / 2 + wf_lh(f) - wf_asc(f)
+      end
+    end
+  end
+  li_across(n, h + mt + mb, h + mt - dn, mb + dn)
   wg_set(G_MASC, wg(G_MUP) - mt)
   wg_set(G_MFH, h)
   li_add(FK_BOX, n, wg(G_BOFF), wg(G_BLEN), w * 4)
@@ -756,6 +795,12 @@ endfn
 ; 1 for an element that is one piece on a line
 fn li_replaced tag:i64 -> i64
   r = 0
+  if tag == TG_PROGRESS
+    r = 1
+  end
+  if tag == TG_METER
+    r = 1
+  end
   if tag == TG_IMG
     r = 1
   end
@@ -861,7 +906,7 @@ endfn
 
 ; everything inside box n, in the width cw from (cx, cy). Returns its height
 fn lay_flow n:i64 cx:i64 cy:i64 cw:i64 -> i64
-  li_begin(cx, cy, cw, st(n, S_ALIGN))
+  li_begin(cx, cy, cw, st(n, S_ALIGN) | (n << 8))
   c = nd(n, N_FIRST)
   while c != 0
     li_node(c)
@@ -1012,11 +1057,25 @@ fn ms_el n:i64 -> i64
   extra = st(n, S_BL) + st(n, S_BR) + wl_res(st(n, S_PL), 0) + wl_res(st(n, S_PR), 0)
   extra += wmax(wl_res(st(n, S_ML), 0), 0) + wmax(wl_res(st(n, S_MR), 0), 0)
   if li_replaced(tag) != 0
+    ; a share of a width that is not known yet: as wide as it is by itself, and it can be made narrow
+    sw = st(n, S_W)
+    pct = 0
+    if sw >= WL_PCT
+      if sw != WL_AUTO
+        pct = 1
+        st_set(n, S_W, WL_AUTO)
+      end
+    end
     w = li_box_size(n, 100000)
+    st_set(n, S_W, sw)
     if w == 0
       w = wf_w4(st(n, S_FONT), wg(G_BOFF), wg(G_BLEN)) >> 2
     end
+    w += wmax(wl_res(st(n, S_ML), 0), 0) + wmax(wl_res(st(n, S_MR), 0), 0)
     wg_set(G_MMIN, w)
+    if pct != 0
+      wg_set(G_MMIN, 0)
+    end
     ret w
   end
   row = 0

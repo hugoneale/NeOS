@@ -13,6 +13,26 @@ sys.path.insert(0, os.path.join(ROOT, 'tools')); os.chdir(ROOT)
 from shotlib import Sc
 import shot
 fails = []
+def ask(cmds):
+    data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + cmds) + '\n').encode()
+    return subprocess.run(['build/neos-sim'], input=data, capture_output=True).stderr.decode().split('\n')
+def first_file():
+    """the number of the first new file of a fresh system: it grows with the files NeOS brings along. A note of 13 bytes is made and looked for"""
+    make, tries = ['R'] + Sc().app('sticky').t(10).typ('Hi').t(30).c, range(16, 128)
+    n = len(shot.login() + make)
+    failed = {int(l[1:]) for l in ask(make + ['E 12 %d 13' % k for k in tries]) if l[:1] == 'F' and l[1:].isdigit()}
+    found = [k for i, k in enumerate(tries) if n + 1 + i not in failed]
+    if len(found) != 1: sys.exit('FAIL Sticky Notes keeps no note of 13 bytes, or more than one file has that size: %s' % found)
+    return found[0]
+def bell():
+    """the middle of the bell in the top bar (UX_BELL, shell/desk.p), wherever the bar has it"""
+    for l in ask(['R', 'L']):
+        r = l.split()
+        if len(l) == 25 and len(r) == 5 and int(r[0]) == 320: return int(r[1]) + int(r[3]) // 2, int(r[2]) + int(r[4]) // 2
+    sys.exit('FAIL there is no bell in the top bar')
+def around_bell():
+    if not os.path.exists('build/neos-sim'): subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
+    x = bell()[0]; return slice(10, 60), slice(x - 22, x + 23)
 def image():
     import time
     import numpy as np
@@ -56,8 +76,8 @@ def image():
             time.sleep(max(wait, 0))
             b = shot(q, 'everyday-due')
             os.remove('build/everyday-due-0.png')
-            bell = (slice(10, 60), slice(1755, 1800))
-            check(q.alive() and abs(a[bell] - b[bell]).sum() > 500, 'due: a reminder whose minute comes with Reminders closed marks the bell in the booted system')
+            mark = around_bell()
+            check(q.alive() and abs(a[mark] - b[mark]).sum() > 500, 'due: a reminder whose minute comes with Reminders closed marks the bell in the booted system')
         if '--only' in sys.argv and 'timer' in sys.argv[sys.argv.index('--only') + 1].split(','):
             # only when asked for, on its own (it takes six minutes, and the bell must be empty before it): the Clock's timer of five
             # minutes is started with the keys, the Clock is closed, and the bell gets its mark when the timer runs out
@@ -66,11 +86,11 @@ def image():
             q.press('tab', settle=1); q.press('tab', settle=1); q.press('spc', settle=5)
             shot(q, 'everyday-timer-open')
             q.press('alt', 'f4', settle=4)
-            a = shot(q, 'everyday-timer-0'); bell = (slice(10, 60), slice(1755, 1800)); t0 = time.time(); rang = 0
+            a = shot(q, 'everyday-timer-0'); mark = around_bell(); t0 = time.time(); rang = 0
             while time.time() - t0 < 420 and rang == 0:
                 time.sleep(10)
                 b = shot(q, 'everyday-timer')
-                if abs(a[bell] - b[bell]).sum() > 500: rang = time.time() - t0
+                if abs(a[mark] - b[mark]).sum() > 500: rang = time.time() - t0
             check(q.alive() and rang > 200, 'timer: started in the Clock, it marks the bell with the Clock closed (after %d s)' % rang)
         # what is typed into each once it is open: the picture must change, and the desktop must still be there
         for name, opened, keys in [('stickies', 'sticky', 'Milk'), ('reminders', 'reminders', 'Call home'), ('contacts', 'contacts', 'Ada'),
@@ -89,9 +109,17 @@ def image():
         open('build/everyday-boot.log', 'w').write(q.dbg()); q.close()
     print('everyday, in the image: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
     sys.exit(1 if fails else 0)
+if '--image' in sys.argv and '--only' not in sys.argv:
+    # in two starts: each app is opened from a Terminal of its own, and the desktop holds 15 windows (WMAXW, shell/wm.p)
+    rest = sys.argv[1:]
+    for part in ('due,stickies,reminders,contacts,dictionary', 'clock,calc,editor,notes,calendar'):
+        if subprocess.call([sys.executable, os.path.abspath(__file__)] + rest + ['--only', part]): fails.append(part)
+        if '--built' not in rest: rest.append('--built')
+    sys.exit(1 if fails else 0)
 if '--image' in sys.argv: image()
 W = 2 * 128      # the app's window is the second one
-F = 22           # the file it makes: the first new file of a fresh system
+F = first_file()           # the file an app makes
+BELL = (*bell(), 3)        # where to click, and the wait after it
 def sim(name, sc):
     data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + sc.c) + '\n').encode()
     p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
@@ -194,7 +222,6 @@ sim('Reminders: it says so when something is due in this minute', s)
 
 # ---- due while the app is closed (shell/due.p): the desktop reads the two files once a minute and puts what is due in the bell ----
 # The bell is at BELL; its first note at (1720, 155). Calendar or the Terminal is window 2, what the note opens is window 3.
-BELL = (1777, 34, 3)
 def later(s, hhmm): s.c += ['C %d' % hhmm] + ['T'] * 310; return s
 s = Sc().app('calen').t(10).click(837, 671, 2).typ('09:45 Tea with Ada').key(13).t(4)
 s.click(*BELL).click(1720, 155, 3).check(6, 3, 0)                       # not yet due: the bell is empty

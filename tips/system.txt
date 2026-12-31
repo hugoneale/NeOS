@@ -78,6 +78,15 @@ about|Opens websites. Nothing you do here is sent to anyone but the site itself.
 34|Close|Stops searching in the page.
 35|Bookmark|Keeps this page in your bookmarks, or takes it out again.
 36|More|Shows bookmarks, history and everything else the browser can do.
+40|Answers yes to the question of this website, or closes its message.
+41|Answers no to the question of this website.
+42|This website asks something. Answer it first, then the page goes on.
+50|What the page did, for people who make websites. Type here to try a line of JavaScript.
+51|Messages and mistakes of this page, and a line to try something.
+52|Everything this page fetched, and how large it was.
+53|The parts this page is built from.
+54|Empties the list, or loads the page again to fill it.
+55|Close|Closes these tools.
 
 app A_MOVE
 about|Shows how far copying, moving or deleting is.
