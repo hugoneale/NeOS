@@ -84,6 +84,47 @@ fn vfs_top i:i64 -> i64
   ret c
 endfn
 
+; letters in the path of i, and how deep it lies: length << 8 | depth
+fn vfs_far i:i64 -> i64
+  n = 0
+  d = 0
+  c = i
+  while c > 1
+    n += 1 + (vget(c, V_NLEN) & 255)
+    d += 1
+    c = vget(c, V_PARENT)
+  end
+  ret (n << 8) | d
+endfn
+
+; may i be in dir under a name of nl letters: a name has at most 31, nothing in i comes to lie deeper than vfs_make allows, and the path
+; of a file kept on the drive stays one that the drive opens (255)
+fn vfs_fits i:i64 dir:i64 nl:i64 -> i64
+  if nl > 31
+    ret 0
+  end
+  a = vfs_far(i)
+  b = vfs_far(dir)
+  dn = (b >> 8) + 1 + nl - (a >> 8)
+  dd = (b & 255) + 1 - (a & 255)
+  for c 2 VMAXINO
+    if vget(c, V_KIND) != 0
+      if vfs_is_under(c, i) != 0
+        f = vfs_far(c)
+        if (f & 255) + dd > 23
+          ret 0
+        end
+        if vfs_big(c) != 0
+          if (f >> 8) + dn > 255
+            ret 0
+          end
+        end
+      end
+    end
+  end
+  ret 1
+endfn
+
 ; a step for the drive, first half: where i is now. 0 when there is no room for another step, and then the name must stay
 fn vfs_log_from i:i64 -> i64
   x = static VX
@@ -452,6 +493,9 @@ fn afs_rename i:i64 name:buf -> i64
   if len(name) == 0
     ret 0
   end
+  if vfs_fits(i, p, len(name)) == 0
+    ret 0
+  end
   big = vfs_bigin(i)
   if big != 0
     if vfs_log_from(i) == 0
@@ -495,6 +539,9 @@ fn vfs_move i:i64 dir:i64 name:buf -> i64
       ret 0
     end
   end
+  if vfs_fits(i, dir, len(name)) == 0
+    ret 0
+  end
   big = vfs_bigin(i)
   if big != 0
     ; such files are nowhere but on the drive, which holds /home alone: they do not leave it
@@ -530,6 +577,15 @@ endfn
 fn vfs_copy i:i64 dir:i64 name:buf -> i64
   if vfs_is_under(dir, i) != 0
     if vget(i, V_KIND) == VKIND_DIR
+      ret 0
+    end
+  end
+  if vfs_bigin(i) != 0
+    ; the same for a copy: nothing outside /home is saved, and there is nowhere else for these bytes
+    if vfs_top(dir) != vfs_top(i)
+      ret 0
+    end
+    if vfs_fits(i, dir, len(name)) == 0
       ret 0
     end
   end

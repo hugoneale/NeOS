@@ -378,11 +378,19 @@ try:
         line(q, 'open files', settle=3)
         find(q, 'copy1.bin'); q.press('ctrl', 'c', settle=1); q.press('esc', settle=1); q.press('ctrl', 'v', settle=1); settled(q, limit=300)
         find(q, 'copy2.bin'); q.press('delete', settle=1); settled(q, limit=120); q.shot('build/big-files.ppm')
+        # out of /home it cannot go; a copy that is written over is what was written; and the power goes while another is under way
+        q.terminal(); line(q, 'mv Music/copy3.bin /etc'); line(q, 'mv Music/copy4.bin /apps')
+        line(q, 'cp Music/copy5.bin short.bin'); line(q, 'echo short > short.bin'); settled(q, limit=120)
+        line(q, 'cp Music/copy5.bin half.bin', settle=1.5)
     finally: open('build/big-boot3.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); three = d.tree(); free3 = d.free()
     check(three.get('/home/neo/Cinema/film.bin') == digest and not any(p.startswith('/home/neo/Films/') for p in three), 'its folder renamed, it is under the new name')
     check(three.get('/home/neo/copy1.bin') == digest == three.get('/home/neo/Music/copy1.bin'), 'copied in the Files window, both have every byte')
     check('/home/neo/Music/copy2.bin' not in three and any(p.startswith('/home/') and h == digest and 'copy2' in p for p, h in three.items()), 'deleted in the Files window, it is whole in the Recycle bin (%s)' % [p for p in three if 'copy2' in p])
+    check(all(three.get('/home/neo/Music/copy%d.bin' % c) == digest for c in (3, 4)) and any(p.startswith('/apps/') for p in three) and '/etc/copy3.bin' not in three, 'moving one out of the home folder is refused, and it stays where it was')
+    print('     short.bin: %s' % (three.get('/home/neo/short.bin') or 'none')[:12])
+    check(three.get('/home/neo/short.bin') in (digest, hashlib.sha256(b'short').hexdigest(), hashlib.sha256(b'short\n').hexdigest()), 'a copy written over at once is the one or the other, whole')
+    check(three.get('/home/neo/half.bin') in (None, digest), 'the power went during a copy: there is no half file under its name')
     check('/home/neo/Music/copy0.bin' not in three and '/home/neo/Music/copy1.bin' in three and (free3 - free2 >= TOTAL // 4096 or any(p.startswith('/.snap/') and h == digest for p, h in three.items())), 'a copy removed is gone; its room is free again (%d blocks more) or the snapshot holds it until the room is needed' % (free3 - free2))
 finally:
     # leave the system as tools/build-os.sh makes it, for the tests that follow

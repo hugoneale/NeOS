@@ -7,7 +7,8 @@
 ;   names              the tree notes each change of such a file's name (apps/vfs.p, VLG), whoever makes it: a program, Files' jobs or
 ;                      device sharing. dkf_names does the same on the drive before anything else happens there: shell/persist.p removes
 ;                      from the drive what the tree does not name
-;   copies             a copy (vfs_copy) is an empty file marked with what it is a copy of: dkf_tick fills it, a piece at a time
+;   copies             a copy (vfs_copy) is an empty file marked with what it is a copy of: dkf_tick makes it, a piece at a time, under
+;                      another name, and it can be read and written when it is whole
 ; shell/persist.p leaves these files alone when it saves (pst_one) and lists them without reading them at start-up (pst_pull).
 ; Everything here is !hw, as shell/persist.p is, and uses its path buffer PST and its 64 KiB buffer PSD: neither runs inside the other.
 static DKFA 1024
@@ -154,10 +155,22 @@ fn dkf_mv a:buf al:i64 p:buf pl:i64 -> i64 !hw
   end
   v = static SNV
   held = ld64 v 2
-  if ne held 0
-    call snap_drop
+  if eq rc -28
+    ; the drive is full: the snapshot gives way
+    if ne held 0
+      call snap_drop
+    end
+    call dkf_dirs p pl
+    rc = call vfs_rename a al p pl
+    ret rc
   end
-  ; something old of another kind may be in the way: the tree has nothing of that name, so nobody wants it
+  ; something old of another kind may be in the way: the tree has nothing of that name, so nobody wants it, unless the tree did not
+  ; have room for all that is on the drive
+  q = static PSQ
+  kept = ld64 q 10
+  if ne kept 0
+    ret rc
+  end
   s = call vfs_stat p pl
   if eq s 0
     ty = call vfs_stat_get 0
@@ -299,6 +312,11 @@ fn dkf_read i:i64 off:i64 o:buf n:i64 -> i64 !hw
   if uge off sz
     ret 0
   end
+  ; a copy has no bytes to read before it is whole
+  cp = call vget i V_CAP
+  if ne cp 0
+    ret 0
+  end
   fd = call dkf_fd i 0
   if lt fd 0
     ret 0
@@ -318,16 +336,20 @@ fn dkf_write i:i64 off:i64 s:buf n:i64 -> i64 !hw
     n = cap
   end
   sz = call vget i V_SIZE
-  ; no holes: a file grows at its end
+  ; no holes: a file grows at its end. And a copy that is still being made is not written to
   if ugt off sz
+    ret 0
+  end
+  cp = call vget i V_CAP
+  if ne cp 0
     ret 0
   end
   fd = call dkf_fd i 1
   if lt fd 0
     ret 0
   end
-  if ugt n 4096
-    n = 4096
+  if ugt n 65536
+    n = 65536
   end
   ; it joins the bytes that wait when it follows them and there is room
   c = static DKFC
@@ -368,10 +390,13 @@ fn dkf_putb i:i64 s:buf n:i64 -> i64 !hw
   call dkf_close
   p = static DKFA
   pn = call vfs_path i p
+  call dkf_dirs p pn
   fd = call vfs_open p pn 14
   if lt fd 0
     ret 0
   end
+  ; it is no copy of anything any more
+  call vset i V_CAP 0
   put = 0
   if ne n 0
     put = call dkf_out fd s n
@@ -495,6 +520,18 @@ fn dkf_put_end pid:i64 i:i64 n:i64 -> i64 !hw
   ret r
 endfn
 
+; file i becomes empty, on the drive too, and starts again as a file in memory; 1 when it did
+fn dkf_empty i:i64 -> i64 !hw
+  d = static DKFH
+  s = slice d 0 0
+  r = call dkf_putb i s 0
+  if ne r 0
+    call vset i V_OFF 0
+    call vset i V_CAP 0
+  end
+  ret r
+endfn
+
 ; a file on the drive can be emptied; it is not cut to another length
 fn dkf_trunc i:i64 n:i64 !hw
   b = call vfs_big i
@@ -503,9 +540,7 @@ fn dkf_trunc i:i64 n:i64 !hw
     ret
   end
   if eq n 0
-    d = static DKFH
-    s = slice d 0 0
-    x = call dkf_putb i s 0
+    x = call dkf_empty i
   end
 endfn
 
@@ -534,6 +569,10 @@ fn dkf_rm pid:i64 i:i64 -> i64 !hw
     if ult m VLOGN
       break
     end
+  end
+  ; a folder is left to shell/persist.p: small files that were moved out of it are written to their new place first
+  if ne k VKIND_FILE
+    ret r
   end
   if ne r 0
     p = static PST
@@ -567,24 +606,69 @@ fn dkf_move i:i64 dir:i64 name:buf -> i64 !hw
 endfn
 
 ; ---------------------------------------------------------------- copies, a piece at a time
-; the copy that waits, or 0
+; A copy is written as /.copies and gets its name when it is whole: a PC that goes off in between has no half file under a good name.
+; VX cell 6: the copy that is being written there
+static DKFT 16
+
+fn dkf_tmp
+  t = static DKFT
+  st64 t 0 0x736569706f632e2f
+endfn
+
+; what is left of a copy nobody waits for goes away
+fn dkf_scrap !hw
+  call dkf_tmp
+  t = static DKFT
+  x = call vfs_unlink t 8
+  v = static VX
+  st64 v 6 0
+endfn
+
+; the copy that is next, or 0: the one under way first, and none whose source is itself still being made
 fn dkf_waiting -> i64
   x = static VX
   w = ld64 x 2
   if eq w 0
     ret 0
   end
+  first = 0
+  some = 0
+  cur = ld64 x 6
   for j 2 VMAXINO
     b = call vfs_big j
+    c = 0
     if ne b 0
       c = call vget j V_CAP
-      if ne c 0
-        ret j
+    end
+    if ne c 0
+      some = 1
+      s = sub c 1
+      sb = call vfs_big s
+      sc = 0
+      if ne sb 0
+        sc = call vget s V_CAP
+      end
+      if eq sc 0
+        if eq j cur
+          ret j
+        end
+        if eq first 0
+          first = j
+        end
       end
     end
   end
-  st64 x 2 0
-  ret 0
+  if eq some 0
+    st64 x 2 0
+  end
+  ret first
+endfn
+
+; copy j cannot be made
+fn dkf_nocopy j:i64 !hw
+  x = call vfs_remove j
+  call dkf_scrap
+  call dkf_fail 1
 endfn
 
 ; from shell/persist.p's tick: half a megabyte of the copy under way, and the open file is closed when nothing has asked for it for
@@ -602,8 +686,13 @@ fn dkf_tick !hw
       x = call vfs_sync
     end
   end
+  v = static VX
   j = call dkf_waiting
+  cur = ld64 v 6
   if eq j 0
+    if ne cur 0
+      call dkf_scrap
+    end
     ret
   end
   r = call dkf_ready
@@ -615,37 +704,38 @@ fn dkf_tick !hw
   if eq r 0
     h = 0
   end
-  if eq h 0
-    ; a copy to a place that is not saved cannot be made
-    x = call vfs_remove j
-    ret
-  end
   if eq ok 0
-    ; what it was a copy of is gone: it stays as far as it got
-    call vset j V_CAP 0
+    ; what it was a copy of is gone, or is no such file any more
+    h = 0
+  end
+  if eq h 0
+    call dkf_nocopy j
     ret
   end
   call dkf_close
   off = call vget j V_SIZE
+  if ne cur j
+    ; it begins
+    off = 0
+    st64 v 6 j
+  end
   fl = 6
   if eq off 0
-    x = call pst_one par
     fl = 14
   end
   a = static DKFA
   al = call vfs_path src a
-  p = static PST
-  pl = call vfs_path j p
   fs = call vfs_open a al 1
   if lt fs 0
-    call vset j V_CAP 0
+    call dkf_nocopy j
     ret
   end
-  fd = call vfs_open p pl fl
+  call dkf_tmp
+  tp = static DKFT
+  fd = call vfs_open tp 8 fl
   if lt fd 0
     x = call vfs_close fs
-    x = call vfs_remove j
-    call dkf_fail 1
+    call dkf_nocopy j
     ret
   end
   x = call vfs_seek fs off
@@ -657,7 +747,11 @@ fn dkf_tick !hw
   while ult k 8
     k = add k 1
     n = call vfs_read fs buf 65536
-    if le n 0
+    if lt n 0
+      bad = 1
+      break
+    end
+    if eq n 0
       done = 1
       break
     end
@@ -672,14 +766,38 @@ fn dkf_tick !hw
   x = call vfs_close fs
   x = call vfs_close fd
   if ne bad 0
-    pl = call vfs_path j p
-    x = call vfs_remove j
-    x = call vfs_unlink p pl
-    call dkf_fail 1
+    call dkf_nocopy j
     ret
   end
   call dkf_changed j off
-  if ne done 0
-    call vset j V_CAP 0
+  if eq done 0
+    ret
+  end
+  ; whole: it gets its name
+  p = static DKFA
+  pl = call vfs_path j p
+  rc = call dkf_mv tp 8 p pl
+  if ne rc 0
+    call dkf_nocopy j
+    ret
+  end
+  st64 v 6 0
+  call vset j V_CAP 0
+endfn
+
+; before the machine goes off: copies under way are finished, for ten seconds at most. What is not whole then is not there at the next start
+fn dkf_final !hw
+  t0 = call ms_now
+  loop
+    call dkf_tick
+    j = call dkf_waiting
+    if eq j 0
+      break
+    end
+    now = call ms_now
+    d = sub now t0
+    if ugt d 10000
+      break
+    end
   end
 endfn
