@@ -519,7 +519,9 @@ fn desk_bottom
       if mxp >= ix - 6
         if mxp < ix + 44
           if ov(0) != OV_PEEK
-            dock_tip(ix + 19, y, T_APP0 + a)
+            if ov(0) != OV_MENU
+              dock_tip(ix + 19, y, T_APP0 + a)
+            end
           end
         end
       end
