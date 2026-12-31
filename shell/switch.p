@@ -906,6 +906,10 @@ fn ov_draw
   if o == OV_PEEK
     pv_draw()
   end
+  if o == OV_GROUP
+    ts_bdraw()
+  end
+  ts_card()
   bar_draw()
 endfn
 ; a click on something of the overlay; k = the control. 1 when it was used
@@ -959,6 +963,9 @@ fn ov_click k:i64 -> i64
     end
     sa_done()
     ret 1
+  end
+  if o == OV_GROUP
+    ret ts_bclick(id)
   end
   if o == OV_ALT
     a = id - UX_ALT
@@ -1116,6 +1123,12 @@ fn ov_key c:i64 mods:i64 -> i64
     end
     menu_key(c)
     ret 1
+  end
+  if o == OV_GROUP
+    if c > 253
+      ret 0
+    end
+    ret ts_bkey(c, mods)
   end
   if o == OV_MOVE
     kb_key(c)

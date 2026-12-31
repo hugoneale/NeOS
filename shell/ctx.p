@@ -20,7 +20,7 @@ const CM_W 252
 const CM_ROW 32
 const CM_GAP 9
 
-static CMT 512       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
+static CMT 1024       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
 fn cm_n -> i64
   c = static CMT
   ret c.u64[0]
@@ -339,6 +339,9 @@ fn ctx_right x:i64 y:i64
   end
   wm_raise(w)
   if y - wget(w, W_Y) < TITLEH
+    if ts_right(w, x, y) != 0
+      ret
+    end
     menu_open(w, x, y)
     ret
   end
@@ -678,6 +681,10 @@ fn menu_run i:i64
     ret
   end
   if k < CK_WIN
+    ret
+  end
+  if k == CK_TAB
+    ts_deed(id, a)
     ret
   end
   if k == CK_WIN

@@ -294,7 +294,11 @@ fn uw_start w:i64 -> i64 !hw
   d = static UWD
   st64 d pid 0
   call ua_set w UA_VER 0
-  call ua_set w UA_LEN 0
+  ; a window made of a tab shows what the tab showed until its program has it (shell/tabhand.p)
+  wt = call ts_waits w
+  if eq wt 0
+    call ua_set w UA_LEN 0
+  end
   call ua_set w UA_W 0
   ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
   ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
@@ -491,6 +495,10 @@ fn uw_list w:i64 !hw
     ret
   end
   pid = call ua_get w UA_PID
+  wt = call ts_waits w
+  if ne wt 0
+    ret
+  end
   v = call uv_get pid UV_LVER
   s = call ua_get w UA_VER
   if ne v s

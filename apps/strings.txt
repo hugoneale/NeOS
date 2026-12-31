@@ -1555,6 +1555,7 @@ CX_DEL|Delete
 CX_NEWF|New folder
 CX_NEWFI|New file
 CX_NEWTAB|New tab
+CX_OPENTAB|Open in a new tab
 CX_BACK|Put back
 CX_EMPTY|Empty the Recycle bin
 CX_TILES|Show as tiles

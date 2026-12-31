@@ -338,13 +338,20 @@ fn draw_window fb:buf id:i64
       end
     end
   end
+  tabs = call ts_has id
+  if ne tabs 0
+    ; its tabs stand there instead (shell/tabrow.p)
+    call ts_draw id x y w
+  end
   if ne md M_MAX
-    tly = add y 10
-    gl = call app_glyph a
-    pu = call app_purpose a
-    call icon gl tx tly 24 pu
-    tx = add tx 30
-    r = call t_btn tx ty k col
+    if eq tabs 0
+      tly = add y 10
+      gl = call app_glyph a
+      pu = call app_purpose a
+      call icon gl tx tly 24 pu
+      tx = add tx 30
+      r = call t_btn tx ty k col
+    end
     lead = call win_lead
     fr = 0
     if eq lead id
@@ -372,9 +379,14 @@ fn draw_window fb:buf id:i64
     call ux_hit k bx0 by0 44 40
   end
   call gset G_SEL id
-  hd = call apps_draw id x y w h a
+  src = call ts_shown id
+  hd = call apps_draw src x y w h a
+  call gset G_SEL id
   if eq hd 0
     call plain_app x y w a
+  end
+  if ne tabs 0
+    call ts_seam id x y
   end
   if eq a A_CTL
     ny = add y h

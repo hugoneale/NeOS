@@ -159,6 +159,9 @@ endfn
 fn ua_again win:i64
   ua_set(win, UA_EH, 0)
   ua_set(win, UA_ET, 0)
+  ; what was in its tabs went with it: it begins with one
+  ts_closed(win)
+  ts_open(win, wget(win, W_APP))
   ua_set(win, UA_ST, US_WANT)
 endfn
 

@@ -35,6 +35,60 @@ fn set_init win:i64
   rk_hide(win)
 endfn
 
+; its tabs (apps/tabs.p): the page, how far down, what was searched for. Nothing typed into a password field, nor the recovery key
+fn set_pack win:i64 o:buf -> i64
+  if len(o) < 256
+    ret 0 - 1
+  end
+  at = tk_put(win, 0, 20, o, 0)
+  for k SS_FIELD SS_TOP
+    o.u64[k] = 0
+  end
+  o.u64[SS_BK] = 0
+  o.u64[SS_BM] = 0
+  sec = as_get(win, SS_SEC)
+  if sec >= SF_FIRST
+    if sec != SF_APPS
+      o.u64[SS_SEC] = as_get(win, SS_FROM)
+    end
+  end
+  q = static SQB
+  for i 0 40
+    o[at + i] = q[i]
+  end
+  ret at + 40
+endfn
+fn set_unpack win:i64 s:buf
+  set_fresh(win)
+  if len(s) < 200
+    ret
+  end
+  at = tk_got(win, 0, 20, s, 0)
+  q = static SQB
+  for i 0 40
+    q[i] = s[at + i]
+  end
+endfn
+fn set_fresh win:i64
+  set_clear(win)
+  set_init(win)
+endfn
+fn set_tabname win:i64 o:buf -> i64
+  sec = as_get(win, SS_SEC)
+  if sec >= SF_FIRST
+    ret tk_text(AT_ST_FORM0 + sec - SF_FIRST, o)
+  end
+  tk_look(set_glyph(sec) << 8)
+  t = set_name(sec)
+  r = static SMR
+  n = t & 65535
+  a = t >> 16
+  for i 0 n
+    o[i] = r[a + i]
+  end
+  ret n
+endfn
+
 fn set_say win:i64 k:i64
   as_set(win, SS_MSG, k + 1)
 endfn

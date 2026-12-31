@@ -213,7 +213,7 @@ fn edit_puts win:i64 s:buf m:i64
   as_set(win, E_DIRTY, 1)
 endfn
 
-; ask about unsaved work; then: 0 close the window, 1 start a new document, 2+ open that file
+; ask about unsaved work; then: 0 close the window, 1 start a new document, 2+ open that file, -2 close the tab
 fn edit_ask win:i64 next:i64
   as_set(win, E_MODE, 3)
   as_set(win, E_NEXT, next)
@@ -224,7 +224,14 @@ fn edit_carry_on win:i64
   as_set(win, E_DIRTY, 0)
   as_set(win, E_MODE, 0)
   if nx == 0
-    wm_close(win)
+    ; the other tabs of the window may have unsaved work too: one after the other
+    if edit_leave(win) != 0
+      wm_close(win)
+    end
+    ret
+  end
+  if nx == 0 - 2
+    tabs_close(win)
     ret
   end
   if nx == 1
@@ -263,8 +270,171 @@ fn edit_save win:i64
   d_tr_saved(ino)
 endfn
 
-; load file ino (called from apps_load); asks first when the current document has unsaved changes
+; may the window close? A tab with unsaved work comes forward and asks
+fn edit_leave win:i64 -> i64
+  if tk_cur(win) >= 0
+    if as_get(win, E_DIRTY) != 0
+      edit_ask(win, 0)
+      ret 0
+    end
+  end
+  s = tabs_unsaved(win)
+  if s < 0
+    ret 1
+  end
+  tabs_go(win, s)
+  edit_ask(win, 0)
+  ret 0
+endfn
+; nothing in it yet
+fn edit_blank win:i64 -> i64
+  if as_get(win, E_INO) + as_get(win, E_LEN) + as_get(win, E_DIRTY) == 0
+    ret 1
+  end
+  ret 0
+endfn
+; ---------------------------------------------------------------- its tabs (apps/tabs.p): the cells, the search fields, the text, the undo steps
+fn edit_pack win:i64 o:buf -> i64
+  n = as_get(win, E_LEN)
+  if len(o) < n + 1024
+    ret 0 - 1
+  end
+  at = tk_put(win, 0, 24, o, 0)
+  q = static EQ
+  for i 0 40
+    o[at + i] = q[i]
+  end
+  q = static EN
+  at += 40
+  for i 0 40
+    o[at + i] = q[i]
+  end
+  q = static ER
+  at += 40
+  for i 0 40
+    o[at + i] = q[i]
+  end
+  at += 40
+  e = static EBUF
+  for i 0 n
+    o[at + i] = e[i]
+  end
+  at += (n + 7) / 8 * 8
+  tk_short(at)
+  uc = static EUC
+  c = uc.u64[0]
+  used = uc.u64[1]
+  if len(o) < at + used + 900
+    ret at
+  end
+  o.u64[at / 8] = c
+  o.u64[at / 8 + 1] = used
+  m = static EUM
+  for i 0 100
+    o.u64[at / 8 + 2 + i] = m.u64[i]
+  end
+  at += 816
+  u = static EU
+  for i 0 used
+    o[at + i] = u[i]
+  end
+  ret at + used
+endfn
+fn edit_unpack win:i64 s:buf
+  edit_init(win)
+  if len(s) < 312
+    ret
+  end
+  at = tk_got(win, 0, 24, s, 0)
+  q = static EQ
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  q = static EN
+  at += 40
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  q = static ER
+  at += 40
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  at += 40
+  n = clamp(as_get(win, E_LEN), 0, imin(ECAP, len(s) - at))
+  as_set(win, E_LEN, n)
+  as_set(win, E_CUR, clamp(as_get(win, E_CUR), 0, n))
+  e = static EBUF
+  for i 0 n
+    e[i] = s[at + i]
+  end
+  at += (n + 7) / 8 * 8
+  if len(s) < at + 816
+    ret
+  end
+  c = s.u64[at / 8]
+  used = s.u64[at / 8 + 1]
+  if used > len(s) - at - 816
+    ret
+  end
+  uc = static EUC
+  uc.u64[0] = c
+  uc.u64[1] = used
+  m = static EUM
+  for i 0 100
+    m.u64[i] = s.u64[at / 8 + 2 + i]
+  end
+  at += 816
+  u = static EU
+  for i 0 used
+    u[i] = s[at + i]
+  end
+endfn
+; an empty tab: only the way lines are folded stays
+fn edit_fresh win:i64
+  w = as_get(win, E_WRAP)
+  edit_init(win)
+  as_set(win, E_WRAP, w)
+endfn
+fn edit_tabname win:i64 o:buf -> i64
+  ino = as_get(win, E_INO)
+  f = 0
+  if as_get(win, E_DIRTY) != 0
+    f = 2
+  end
+  tk_look(f)
+  if ino == 0
+    ret tk_text(AT_EDIT_UNTITLED, o)
+  end
+  n = vfs_name(ino, o)
+  o[n] = 0
+  r = tk_path(ino, o, n + 1)
+  ret r
+endfn
+fn edit_tabask win:i64 -> i64
+  if as_get(win, E_DIRTY) == 0
+    ret 1
+  end
+  edit_ask(win, 0 - 2)
+  ret 0
+endfn
+
+; open file ino (called from apps_load): in the tab that has it already, in one with nothing in it, or in a new one
 fn edit_load win:i64 ino:i64
+  if as_get(win, E_INO) != ino
+    s = tabs_find(win, ino)
+    if s >= 0
+      tabs_go(win, s)
+      ret
+    end
+    if afs_size(ino) > ECAP
+      edit_say(win, AT_EDIT_TOOBIG)
+      ret
+    end
+    if edit_blank(win) == 0
+      r = tabs_new(win)
+    end
+  end
   if as_get(win, E_DIRTY) != 0
     if as_get(win, E_INO) != ino
       edit_ask(win, ino)
@@ -295,6 +465,11 @@ fn edit_load win:i64 ino:i64
 endfn
 
 fn edit_new win:i64
+  if edit_blank(win) == 0
+    if tabs_new(win) != 0
+      ret
+    end
+  end
   if as_get(win, E_DIRTY) != 0
     edit_ask(win, 1)
     ret
@@ -851,7 +1026,7 @@ fn edit_saveas win:i64
   as_set(win, E_INO, f)
   as_set(win, E_MODE, 0)
   edit_save(win)
-  if as_get(win, E_NEXT) >= 0
+  if as_get(win, E_NEXT) != 0 - 1
     edit_carry_on(win)
   end
 endfn

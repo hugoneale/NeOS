@@ -33,6 +33,10 @@ endfn
 fn app_show win:i64 a:i64
 endfn
 
+; its window has tabs and something is to be done with the one in slot s (apps/tabs.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+endfn
+
 ; the right button on control hit (-1: the menu key). Without a list of its own the window's menu shows
 fn app_right win:i64 hit:i64
   call ctx_new
@@ -143,6 +147,9 @@ fn main -> i64 !os
       end
       if eq k 12
         call app_drop win a c
+      end
+      if eq k 14
+        call app_tab win a c d
       end
       if eq k 8
         m = call app_may_close win

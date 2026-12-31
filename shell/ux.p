@@ -356,7 +356,15 @@ fn ux_draw fb:buf
           end
         end
         ; content areas (a terminal, a text page) take clicks too but are not buttons: no wash over them
-        if h <= 80
+        ; and the tabs of a window light up by themselves (shell/tabrow.p)
+        own = 0
+        if id - UX_TAB u< 100
+          own = 1
+        end
+        if h > 80
+          own = 1
+        end
+        if own == 0
           ux_wash(x, y, w, h, down)
         end
         tip = ux_hinted(x, y, w, h)
