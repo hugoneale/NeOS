@@ -1247,3 +1247,4 @@ CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agent
 CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
 CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
+TERM_CANNOT|it cannot go there (no room, or a file over 2 MB leaving the home folder): 
