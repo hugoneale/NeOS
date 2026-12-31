@@ -91,6 +91,8 @@ FILES_BUSY|One moment: another file job is still running
 FILES_CUTB|Cut
 FILES_ZIP|Zip
 FILES_SELECTED| selected
+FILES_LOOKING|Looking inside files
+SEEK_PLAIN|AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
 FILES_MANY|Too many: up to 2048 at a time
 FILES_CUT|Cut: paste it where it should go
 FILES_MOVED|Moved

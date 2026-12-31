@@ -9,6 +9,12 @@ endfn
 fn app_tick win:i64
 endfn
 
+; called before each wait: a slice of long work, about 60 ms at most, and 1 when there is more of it. Then the program does not wait: it
+; handles what has come, draws and is called again
+fn app_work win:i64 -> i64
+  ret 0
+endfn
+
 ; the desktop wants this file or folder shown
 fn app_open win:i64 ino:i64
 endfn
@@ -46,7 +52,9 @@ fn main -> i64 !os
   call app_init win
   ev = static PEV
   loop
-    r = syscall 10 ev 1
+    more = call app_work win
+    more = xor more 1
+    r = syscall 10 ev more
     ; time has passed: what the desktop said for the last picture is asked afresh (build/prog/desk.p)
     call dq_stale
     call env_load

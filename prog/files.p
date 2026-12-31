@@ -18,6 +18,11 @@ fn app_tick win:i64
   end
 endfn
 
+; between two events: the search inside files goes on
+fn app_work win:i64 -> i64
+  ret seek_work()
+endfn
+
 ; another app asks for a folder to be shown
 fn app_open win:i64 ino:i64
   if vfs_kind(ino) == VKIND_DIR

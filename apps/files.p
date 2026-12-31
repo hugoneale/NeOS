@@ -2,7 +2,7 @@
 ; copy, paste, delete), keyboard (arrows, Enter opens, Backspace goes up, Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z). Delete moves
 ; to the Recycle bin, where things can be put back or deleted for good; Undo takes back one change after the other, and what was
 ; done to several files at once in one step. Ctrl or Shift with a click, Shift with an arrow and Ctrl+A select several files.
-; Search (Ctrl+F) looks through the current folder and everything under it. Up to four tabs (Ctrl+T, Ctrl+W,
+; Search (Ctrl+F) looks through the current folder and everything under it, names first, then what is in the files (apps/seek.p). Up to four tabs (Ctrl+T, Ctrl+W,
 ; Ctrl+1..4), each with its own folder and history. A click on the selected row opens it
 ; (folders open here, text opens in the Editor, images in the Image Viewer). Everything goes through the vfs_* interface.
 ; Copying, moving and deleting are jobs of apps/fileop.p: a small one is done at once, a long one shows its window.
@@ -186,6 +186,7 @@ fn files_list win:i64 -> i64
   n = 0
   if as_get(win, F_QLEN) > 0
     n = files_search(win, as_get(win, F_DIR))
+    n = seek_add(win, n)
   else
     n = vfs_list(as_get(win, F_DIR), s)
   end
@@ -283,6 +284,7 @@ fn fsize n:i64 dst:buf -> i64
 endfn
 
 fn files_unsearch win:i64
+  seek_stop(win)
   files_unmark(win)
   as_set(win, F_QLEN, 0)
   as_set(win, F_QFOC, 0)
@@ -1218,7 +1220,9 @@ fn files_key win:i64 c:i64 mods:i64
       qb = static FQ
       off = win * 32
       qs = slice qb off 32
-      as_set(win, F_QLEN, uw_edit(qs, as_get(win, F_QLEN), 24, c))
+      qn = uw_edit(qs, as_get(win, F_QLEN), 24, c)
+      as_set(win, F_QLEN, qn)
+      seek_start(win, as_get(win, F_DIR), qs, qn)
       as_set(win, F_SEL, 0)
       as_set(win, F_TOP, 0)
       ret
@@ -1250,6 +1254,7 @@ fn files_key win:i64 c:i64 mods:i64
 endfn
 
 fn files_tick win:i64
+  seek_tick()
   t = as_get(win, F_MSGT)
   if t > 0
     as_set(win, F_MSGT, t - 1)
@@ -1559,6 +1564,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     none = AT_FILES_EMPTY
     if as_get(win, F_QLEN) > 0
       none = AT_FILES_NOMATCH
+      if seek_busy(win) != 0
+        none = AT_FILES_LOOKING
+      end
     end
     dk(F_BODY, mx + 44, ly + 12, none, mut)
   end
@@ -1588,7 +1596,16 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       if files_is_cut(ino) != 0
         nc = mut
       end
-      dtf(F_BODY, mx + 44, ry2 + 11, ns2, fit(mw - 300, nc))
+      ; found by what is in it: the line it was found in stands below its name
+      found = seek_line(win, ino)
+      ny = 11
+      if found != 0
+        ny = 3
+      end
+      dtf(F_BODY, mx + 44, ry2 + ny, ns2, fit(mw - 300, nc))
+      if found != 0
+        seek_show(found - 1, mx + 44, ry2 + 24, mw - 300)
+      end
       kk = AT_FILES_KFOLDER
       if kd == VKIND_FILE
         kk = AT_FILES_KTEXT
@@ -1639,5 +1656,11 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if as_get(win, F_MSGT) > 0
     dk(F_SMALL, mx + imax(160, tw + 24), st, as_get(win, F_MSG) - 1, th_acc_text())
+  else
+    if cnt > 0
+      if seek_busy(win) != 0
+        dk(F_SMALL, mx + imax(160, tw + 24), st, AT_FILES_LOOKING, mut)
+      end
+    end
   end
 endfn

@@ -51,7 +51,8 @@ settings, the look, the focus or the minute changed, or a file is to be opened),
 pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has gone), 8 the user wants to close the window: a program with
 unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
 desktop asks the program to show one part of itself, as when VEGA is asked for and the Hive is to open on the conversation with VEGA
-(`app_show`; a program without it hears nothing). A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+(`app_show`; a program without it hears nothing). A program with long work of its own does a slice of it in `app_work`, called before each
+wait, and answers 1 while there is more: then it does not wait. A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
 
 ## Large files (system call 22)
 

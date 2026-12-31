@@ -129,10 +129,30 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 `tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
 holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
+## Search inside files
+
+The search field of Files (Ctrl+F) lists names at once and then, from two letters on, the files that hold the words, each with the line
+they stand in. `apps/seek.p` does it: small files first, then those over 1 MiB, 256 files at most, and never what is in the Recycle bin
+unless the search began there.
+
+- **What is read:** text files (UTF-8, Windows' UTF-16, the old one-byte letters) and documents that are a `.zip` of XML: Word, Excel,
+  PowerPoint with its notes, OpenDocument, e-books. **Not read:** PDF, the older `.doc` and `.xls`, a `.zip` with other files in it, and
+  anything with a zero byte in its first 4 KiB.
+- **How it compares:** everything becomes plain letters first, so "cafe" finds "café", capitals do not matter, and a line end counts as a
+  space. A word that Word keeps in several pieces is one word.
+- **There is no index.** Every search reads the files again, so nothing about them is kept anywhere. A folder with very many files takes
+  a while; what is found shows as it comes.
+- **Where it runs:** in the process of Files, in slices of 60 ms between two events (`app_work` in `prog/rt.p`). Programs that bring
+  `apps/files.p` for its small functions get `apps/seek_none.p` instead.
+
+`python3 tests/test_seek.py` holds the reader against the same search in Python, against documents made by other programs and against
+damaged ones. `python3 tests/test_os_seek.py` does it in the booted system.
+
 ## Zip files
 
 **Zip** (`pkg/zip`) shows what is in a `.zip`, unpacks all or some of it, and packs what is chosen in Files (the Zip button there). It is
-the only code that makes sense of a `.zip`, and it runs in a process that can touch the home folder and nothing else.
+the code that makes sense of a `.zip`, and it runs in a process that can touch the home folder and nothing else (the search inside files
+borrows its unpacking, `a_unpack.p`, for documents).
 
 - **Unpacking** goes into a new folder beside the `.zip`, so nothing is ever replaced. A name is taken apart at its slashes and each part
   is looked up from that folder on; `..` and an empty part are passed over, so no file can land outside. A file whose check sum is wrong
@@ -176,7 +196,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 | App | Done | Windows 11 parity notes |
 |---|---|---|
-| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | Missing: drag and drop, thumbnails, a search inside files |
+| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | a search through names and what is inside files (below) | Missing: drag and drop, thumbnails |
 | **Settings** | 9 pages: System (brightness, night light, volume), Personalisation (theme, accent), Network (is the cable connected; Wi-Fi and Bluetooth say that they are not available), Privacy and security (NeSecure wipe policy, default never wipe; telemetry off; VEGA; auto-lock), Apps, Accessibility (reduce motion, high contrast flag), Time and language (24-hour clock), Accounts (change the login password), About and updates | Real effects: brightness, night light, theme, accent, reduce motion, clock format, auto-lock, password. Saved only until their driver exists: volume, wipe policy, diagnostics |
 | **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
