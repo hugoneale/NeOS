@@ -135,7 +135,7 @@ fn vt_gap w:i64 n:i64 -> i64
   ret ((4 - (n & 3)) & 3) * (TV_PIN * 64) + 6 * 256
 endfn
 ; where the first tab begins
-fn tl_start w:i64 -> i64
+fn tbr_start w:i64 -> i64
   m = vt(w)
   if m == 0
     ret TS_LEFT * 256
@@ -143,10 +143,10 @@ fn tl_start w:i64 -> i64
   ret vt_top(m) * 256 - tw(w, TW_SCRX)
 endfn
 ; the name of a group and what follows it, px
-fn tl_chipg w:i64 g:i64 -> i64
+fn tbr_chipg w:i64 g:i64 -> i64
   m = vt(w)
   if m == 0
-    ret tl_chipw(w, g) + 6
+    ret tbr_chipw(w, g) + 6
   end
   if m == 1
     ret 38
@@ -154,14 +154,14 @@ fn tl_chipg w:i64 g:i64 -> i64
   ret 30
 endfn
 ; the pointer along the row, px from the window's corner
-fn tl_along w:i64 dx:i64 dy:i64 -> i64
+fn tbr_along w:i64 dx:i64 dy:i64 -> i64
   m = vt(w)
   if m == 0
     ret dx
   end
   if m == 1
     n = ts_pins(w)
-    y0 = tl_start(w) / 256
+    y0 = tbr_start(w) / 256
     if n != 0
       if dy >= y0
         if dy < y0 + (n + 3) / 4 * TV_PIN
@@ -174,8 +174,8 @@ fn tl_along w:i64 dx:i64 dy:i64 -> i64
   ret dy
 endfn
 ; the pointer that holds tabs, along the row of w
-fn tl_point w:i64 -> i64
-  ret tl_along(w, td(TD_X) - wget(w, W_X), td(TD_Y) - wget(w, W_Y))
+fn tbr_point w:i64 -> i64
+  ret tbr_along(w, td(TD_X) - wget(w, W_X), td(TD_Y) - wget(w, W_Y))
 endfn
 ; the list is rolled so far that the tab in front is seen, and no further than it is long
 fn vt_roll w:i64 dt:i64
@@ -184,9 +184,9 @@ fn vt_roll w:i64 dt:i64
     ret
   end
   top = vt_top(m) * 256
-  room = tl_room(w) * 256
+  room = tbr_room(w) * 256
   scr = tw(w, TW_SCR) * 256
-  off = tl_start(w)
+  off = tbr_start(w)
   all = tw(w, TW_PLUST) - off
   a = tw(w, TW_ACT)
   if a >= 0
@@ -201,7 +201,7 @@ fn vt_roll w:i64 dt:i64
       end
     end
   end
-  if tl_hand(w) != 0
+  if tbr_hand(w) != 0
     ; held at an end of the list: it rolls on
     y = td(TD_Y) - wget(w, W_Y)
     if y < vt_top(m) + 14
@@ -214,7 +214,7 @@ fn vt_roll w:i64 dt:i64
   scr = clamp(scr, 0, imax(all - room, 0))
   tw_set(w, TW_SCR, scr / 256)
   old = tw(w, TW_SCRX)
-  new_ = tl_ease(old, scr / 256 * 256, dt)
+  new_ = tbr_ease(old, scr / 256 * 256, dt)
   if new_ == old
     ret
   end
@@ -254,7 +254,7 @@ fn vt_box w:i64 s:i64
     ret
   end
   if tt(w, s, TT_FLAG) & TF_PIN != 0
-    y0 = tl_start(w)
+    y0 = tbr_start(w)
     r = imax(p - y0, 0) / (TV_PIN * 256)
     c = (p - y0 - r * TV_PIN * 256) * (TV_W - 20) / (TV_PIN * 256)
     b.u64[0] = 10 + c
@@ -315,12 +315,12 @@ fn vt_at w:i64 dx:i64 dy:i64 -> i64
   if dx >= side - 6
     ret 0
   end
-  a = tl_along(w, dx, dy) * 256 + 128
+  a = tbr_along(w, dx, dy) * 256 + 128
   n = tw(w, TW_CNT)
   for p 0 n
     s = to(w, p)
     if a - tt(w, s, TT_X) u< tt(w, s, TT_W)
-      if tl_closes(w, s) != 0
+      if tbr_closes(w, s) != 0
         if dx >= side - 40
           ret HT_X + s
         end
@@ -452,13 +452,13 @@ endfn
 ; the picture of a tab, or that it is being fetched
 fn vt_pic w:i64 s:i64 x:i64 y:i64 ink:i64
   if tt(w, s, TT_FLAG) & TF_LOAD != 0
-    tl_spin(x + 9, y + 9, ink)
+    tbr_spin(x + 9, y + 9, ink)
     ret
   end
-  tl_pic(w, s, x, y)
+  tbr_pic(w, s, x, y)
 endfn
 ; a name in a room of m px; its end fades when it goes on. at: where it is in TST, n bytes
-fn tl_name w:i64 s:i64 x:i64 y:i64 m:i64 look:i64
+fn tbr_name w:i64 s:i64 x:i64 y:i64 m:i64 look:i64
   ink = look & 0xffffff
   bg = look >> 24
   n = tt(w, s, TT_NLEN)
@@ -593,7 +593,7 @@ fn vt_tab w:i64 s:i64 x:i64 y:i64 up:i64
       end
     end
   end
-  tl_name(w, s, x + 38, cy - 11, room, ink | bg << 24)
+  tbr_name(w, s, x + 38, cy - 11, room, ink | bg << 24)
   if close != 0
     if hot == HT_X + s
       rrect(e, cy - 11, 22, 22, pk(7, ink, 34))
@@ -622,7 +622,7 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
   end_ = wget(w, W_H) - TV_FOOT
   k = ts_gcount(w, g)
   l = to(w, ts_gfirst(w, g) + k - 1)
-  z = a + tl_chipg(w, g) - 6
+  z = a + tbr_chipg(w, g) - 6
   if tgr(w, g, 2) == 0
     z = imax(z, (tt(w, l, TT_X) + tt(w, l, TT_W)) / 256 - 2)
   end
@@ -760,14 +760,14 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   rrect(x + 1, fy, side - 1, TV_FOOT - 18, pk(0, c, 256))
   rrect(x + 1, fy + 4, side - 1, TV_FOOT - 5, pk(13, c, 256))
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))
-  if tw(w, TW_PLUST) - tl_start(w) > tl_room(w) * 256
+  if tw(w, TW_PLUST) - tbr_start(w) > tbr_room(w) * 256
     rrect(x + 12, fy, side - 24, 1, pk(0, th_ink(), 34))
   end
   base = w << 12
   if act >= 0
     if tt(w, act, TT_USED) != 0
       vt_pic(w, act, x + 18, y + 13, th_ink())
-      tl_name(w, act, x + 46, y + 11, ww - 46 - TS_ENDS - 20, th_ink() | c << 24)
+      tbr_name(w, act, x + 46, y + 11, ww - 46 - TS_ENDS - 20, th_ink() | c << 24)
     end
   end
   vt_head(w, x, y)
@@ -831,7 +831,7 @@ fn vt_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))
   n = tw(w, TW_CNT)
   act = tw(w, TW_ACT)
-  hand = tl_hand(w)
+  hand = tbr_hand(w)
   for g 1 TSG_E
     if tgr(w, g, 0) != 0
       if ts_gfirst(w, g) >= 0
@@ -858,7 +858,7 @@ fn vt_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   if m == 2
     np = ts_pins(w)
     if np != 0
-      ly = tl_start(w) / 256 + np * TV_ROW + 4
+      ly = tbr_start(w) / 256 + np * TV_ROW + 4
       if ly > vt_top(m)
         rrect(x + 14, y + ly, 30, 1, pk(0, th_ink(), 40))
       end
@@ -1111,7 +1111,7 @@ fn ts_site w:i64 s:i64 b:buf
   tt_set(w, s, TT_ICON, old | (at + 1) << 32)
 endfn
 ; the picture of slot s at x, y, 18 px: the site's own, or the app's
-fn tl_pic w:i64 s:i64 x:i64 y:i64
+fn tbr_pic w:i64 s:i64 x:i64 y:i64
   i = tt(w, s, TT_ICON)
   k = i >> 32
   if k == 0

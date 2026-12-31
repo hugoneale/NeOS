@@ -251,7 +251,7 @@ fn ts_frac w:i64 x:i64
       end
     end
   end
-  b = tl_block(w) * 256
+  b = tbr_block(w) * 256
   f = 128
   ; the block starts at its first tab; what lies between tabs that do not stand together does not count
   if hi - lo <= b + 512
@@ -265,7 +265,7 @@ fn ts_frac w:i64 x:i64
         if q == s
           break
         end
-        a += tl_wide(w, q)
+        a += tbr_wide(w, q)
       end
     end
     f = clamp((a + x * 256 - tt(w, s, TT_TX)) * 256 / imax(b, 256), 0, 256)
@@ -365,11 +365,11 @@ fn ts_pick
     s = k - HT_TAB
     r = ts_mark(w, s)
     if r > 1
-      td_set(TD_WHOLE, tl_whole(w, s))
+      td_set(TD_WHOLE, tbr_whole(w, s))
     end
   end
-  tl_place(w)
-  ts_frac(w, tl_point(w))
+  tbr_place(w)
+  ts_frac(w, tbr_point(w))
   ; how it was, for Escape
   b = static TSB
   for p 0 32
@@ -377,7 +377,7 @@ fn ts_pick
     b.u64[p] = s
     b.u64[32 + s] = tt(w, s, TT_GRP)
   end
-  td_set(TD_PLC, ts_place(w, tl_first(w)))
+  td_set(TD_PLC, ts_place(w, tbr_first(w)))
   td_set(TD_K, 4)
   if ts_all(w) != 0
     ; every tab of the window: the window itself is moved, by its title bar
@@ -404,12 +404,12 @@ fn ts_held w:i64 -> i64
 endfn
 ; window d with what is in the hand hangs at the pointer again
 fn ts_hang d:i64
-  tl_place(d)
-  b = tl_block(d)
+  tbr_place(d)
+  b = tbr_block(d)
   side = ts_side(d)
   if side != 0
     gset(G_DOX, side / 2)
-    gset(G_DOY, tl_start(d) / 256 + b * td(TD_FRAC) / 256)
+    gset(G_DOY, tbr_start(d) / 256 + b * td(TD_FRAC) / 256)
     ret
   end
   gset(G_DOX, TS_LEFT + b * td(TD_FRAC) / 256)
@@ -482,13 +482,13 @@ fn ts_move x:i64 y:i64 -> i64
       out = 1
     end
     if out == 0
-      tl_seek(w)
+      tbr_seek(w)
       ret 1
     end
     d = ts_tear(w, x - 60, imax(y - 24, TOPH))
     if d == 0
       ; fifteen windows are open already
-      tl_seek(w)
+      tbr_seek(w)
       ret 1
     end
     ts_unsel(w)
@@ -512,7 +512,7 @@ fn ts_move x:i64 y:i64 -> i64
     if g == 0
       ret 0
     end
-    tl_seek(g)
+    tbr_seek(g)
     ret 1
   end
   if g != 0
@@ -541,13 +541,13 @@ fn ts_move x:i64 y:i64 -> i64
       end
     end
   end
-  tl_place(o)
+  tbr_place(o)
   ts_hand(w, o, tw(o, TW_CNT))
   td_set(TD_TGT, o)
   ts_hide(w, 1)
   gset(G_PREVIEW, 0)
   wm_raise(o)
-  tl_seek(o)
+  tbr_seek(o)
   ret 1
 endfn
 ; row g no longer shows the tabs that were held over it: its own is in front again

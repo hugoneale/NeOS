@@ -56,7 +56,27 @@ UX_TGB+16-UX_TGB+31|Shows this tab.
 ; ---- All apps and the search
 UX_DTAB|Shows every app.
 UX_DTAB+1-UX_DTAB+5|Shows only the apps of this group.
-UX_DAZ|Changes the order: by group, or from A to Z.
+UX_DVIEW|Shows your tiles: the clock, music, photos and what else you put here.
+UX_DVIEW+1|Shows every app you have.
+UX_DEDIT|Lets you move the tiles, give them another size, take some away and add others.
+UX_DRECENT-UX_DRECENT+7|Opens the file you used a short while ago.
+UX_TL-UX_TL+399|A tile shows what its app has to say now. Press it to open the app; the right button changes the tile.
+UX_TLX-UX_TLX+47|Takes this tile away. You can add it again.
+UX_TLSZ-UX_TLSZ+3|Gives the tile this size.
+UX_TLGRIP|Another size|Drag this corner to make the tile larger or smaller.
+UX_TLDONE|Leaves the tiles as they are now.
+UX_TLADD-UX_TLADD+9|Adds this tile where there is room.
+UX_TLPREV|Shows the tiles before these.
+UX_TLNEXT|Shows more tiles you can add.
+; ---- changing something by saying it (shell/change.p)
+UX_CHG|Say what should be different, in your own words, and press Enter.
+UX_CHGX|Closes this. What you changed stays.
+UX_CHGT|Changes only what you pointed at.
+UX_CHGT+1|Changes everything of this kind.
+UX_CHGK|Keeps the change.
+UX_CHGU|Takes the last change back.
+UX_CHGC-UX_CHGC+5|A ready wish. Press it to see it at once.
+UX_FULL|Puts this message away.
 UX_DPG-UX_DPG+15|Another page|Shows this page of apps. The arrow keys turn pages too.
 UX_DROW-UX_DROW+14|Opens this result. A switch is changed here at once, without opening Settings.
 UX_DGO|Does this with the result that is chosen. The Enter key does the same.

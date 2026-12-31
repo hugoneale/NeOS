@@ -265,7 +265,7 @@ TERM_H47|help [command]  How a command is used
 TERM_H48|history  The last 16 commands
 TERM_H49|clear  Empty the screen. Ctrl+L does the same
 TERM_H50|crash <number>  Make a window's program fail, for testing
-TERM_H47|run <program.exe> [arguments]  Run a Windows program in its own box
+TERM_H60|run <program.exe> [arguments]  Run a Windows program in its own box
 TERM_HEND|
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 

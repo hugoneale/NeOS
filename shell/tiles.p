@@ -2456,8 +2456,8 @@ fn tl_press what:i64 p:i64
 endfn
 
 ; ---------------------------------------------------------------- the grids
-; Start's: the left edge of column 0 and the upper edge of row 0 are x + ts_left and y + 60
-fn ts_left -> i64
+; Start's: the left edge of column 0 and the upper edge of row 0 are x + tl_left and y + 60
+fn tl_left -> i64
   ret (st_wide() - TL_COLS * st_cell() - (TL_COLS - 1) * 12) / 2
 endfn
 ; the desktop's: k 0 how many columns, 1 how many rows. Below 1100 wide there is room for four at most
@@ -2475,7 +2475,7 @@ fn tl_at i:i64 k:i64 -> i64
   if tl(i, 0) == 1
     c = st_cell()
     if k == 0
-      ret (gget(G_W) - st_wide()) / 2 + ts_left() + tl(i, 3) * (c + 12)
+      ret (gget(G_W) - st_wide()) / 2 + tl_left() + tl(i, 3) * (c + 12)
     end
     if k == 1
       top = gget(G_H) - taskband() + 2 - st_body()
@@ -2613,7 +2613,7 @@ fn tl_start x:i64 y:i64 w:i64 h:i64
   if e == 1
     c = st_cell()
     for i 0 40
-      tl_hole(x + ts_left() + i % 10 * (c + 12), y + 60 + i / 10 * (c + 12), c)
+      tl_hole(x + tl_left() + i % 10 * (c + 12), y + 60 + i / 10 * (c + 12), c)
     end
     a = tl_sizes(x + 24, y + 14)
     if a == 0
@@ -2999,7 +2999,7 @@ fn tl_drop x:i64 y:i64 -> i64
   row = 0
   if tl(i, 0) == 1
     p = st_cell() + 12
-    col = px - (gget(G_W) - st_wide()) / 2 - ts_left() + p / 2
+    col = px - (gget(G_W) - st_wide()) / 2 - tl_left() + p / 2
     row = py - (gget(G_H) - taskband() + 2 - st_body() + 60) + p / 2
     col = imax(col, 0) / p
     row = imax(row, 0) / p

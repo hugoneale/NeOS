@@ -19,7 +19,7 @@ const UX_TGB 740
 static TGM 128
 
 ; ---------------------------------------------------------------- where everything stands
-fn tl_chipw w:i64 g:i64 -> i64
+fn tbr_chipw w:i64 g:i64 -> i64
   n = tgr(w, g, 3)
   if n == 0
     ret 22
@@ -30,7 +30,7 @@ fn tl_chipw w:i64 g:i64 -> i64
   ret tbuf_w(F_SMALL, s) + 18
 endfn
 ; the room for tabs, from TS_LEFT on
-fn tl_room w:i64 -> i64
+fn tbr_room w:i64 -> i64
   m = vt(w)
   if m != 0
     ret imax(wget(w, W_H) - vt_top(m) - TV_FOOT, 60)
@@ -39,9 +39,9 @@ fn tl_room w:i64 -> i64
   ret imax(ww - TS_ENDS - TS_LIST - 40 - TS_LEFT - 24, 60)
 endfn
 ; where each tab, group's name and the plus belong, into TT_TX and TT_TW
-fn tl_place w:i64
+fn tbr_place w:i64
   n = tw(w, TW_CNT)
-  room = tl_room(w)
+  room = tbr_room(w)
   k = 0
   last = 0
   for p 0 n
@@ -49,7 +49,7 @@ fn tl_place w:i64
     g = tt(w, s, TT_GRP)
     if g != 0
       if g != last
-        room -= tl_chipg(w, g)
+        room -= tbr_chipg(w, g)
       end
     end
     last = g
@@ -70,7 +70,7 @@ fn tl_place w:i64
     wid = TV_ROW * 256
   end
   tw_set(w, TW_WID, wid)
-  x = tl_start(w)
+  x = tbr_start(w)
   pins = ts_pins(w)
   last = 0
   for p 0 n
@@ -78,7 +78,7 @@ fn tl_place w:i64
     g = tt(w, s, TT_GRP)
     if g != 0
       if g != last
-        c = tl_chipg(w, g)
+        c = tbr_chipg(w, g)
         if ts_found(w, g) == 0
           c = 0
         end
@@ -88,7 +88,7 @@ fn tl_place w:i64
       end
     end
     last = g
-    v = tl_wide(w, s)
+    v = tbr_wide(w, s)
     tt_set(w, s, TT_TX, x)
     tt_set(w, s, TT_TW, v)
     x += v
@@ -118,7 +118,7 @@ fn ts_found w:i64 g:i64 -> i64
   ret 0
 endfn
 ; how wide the tab in slot s is where it belongs
-fn tl_wide w:i64 s:i64 -> i64
+fn tbr_wide w:i64 s:i64 -> i64
   if tt(w, s, TT_FLAG) & TF_PIN != 0
     m = vt(w)
     if m == 1
@@ -135,7 +135,7 @@ fn tl_wide w:i64 s:i64 -> i64
   ret tw(w, TW_WID)
 endfn
 ; one step of c towards t, dt milliseconds after the last
-fn tl_ease c:i64 t:i64 dt:i64 -> i64
+fn tbr_ease c:i64 t:i64 dt:i64 -> i64
   d = t - c
   if d < 200
     if d > 0 - 200
@@ -145,7 +145,7 @@ fn tl_ease c:i64 t:i64 dt:i64 -> i64
   ret c + d * dt / (dt + 60)
 endfn
 ; is this the window whose row has tabs in the hand?
-fn tl_hand w:i64 -> i64
+fn tbr_hand w:i64 -> i64
   if td(TD_K) == 4
     if td(TD_W) == w
       ret 1
@@ -159,21 +159,21 @@ fn tl_hand w:i64 -> i64
   ret 0
 endfn
 ; every picture: each a step nearer to its place
-fn tl_step w:i64
-  tl_place(w)
+fn tbr_step w:i64
+  tbr_place(w)
   now = mo_clock()
   dt = clamp(now - tw(w, TW_LAID), 0, 200)
   if tw(w, TW_LAID) == 0
     dt = 1000000
   end
-  room = tl_room(w) + (vt(w) << 20)
+  room = tbr_room(w) + (vt(w) << 20)
   if tw(w, 13) != room
     ; the window has another width: the tabs keep to it
     dt = 1000000
   end
   tw_set(w, 13, room)
   vt_roll(w, dt)
-  tl_place(w)
+  tbr_place(w)
   tw_set(w, TW_LAID, imax(now, 1))
   n = tw(w, TW_CNT)
   for p 0 n
@@ -182,8 +182,8 @@ fn tl_step w:i64
     if x == 0
       x = tt(w, s, TT_TX)
     end
-    tt_set(w, s, TT_X, tl_ease(x, tt(w, s, TT_TX), dt))
-    tt_set(w, s, TT_W, tl_ease(tt(w, s, TT_W), tt(w, s, TT_TW), dt))
+    tt_set(w, s, TT_X, tbr_ease(x, tt(w, s, TT_TX), dt))
+    tt_set(w, s, TT_W, tbr_ease(tt(w, s, TT_W), tt(w, s, TT_TW), dt))
   end
   for g 1 TSG_E
     if tgr(w, g, 0) != 0
@@ -191,40 +191,40 @@ fn tl_step w:i64
       if x == 0
         x = tgr(w, g, 10)
       end
-      tg_set(w, g, 8, tl_ease(x, tgr(w, g, 10), dt))
-      tg_set(w, g, 9, tl_ease(tgr(w, g, 9), tgr(w, g, 11), dt))
+      tg_set(w, g, 8, tbr_ease(x, tgr(w, g, 10), dt))
+      tg_set(w, g, 9, tbr_ease(tgr(w, g, 9), tgr(w, g, 11), dt))
     end
   end
   x = tw(w, TW_PLUS)
   if x == 0
     x = tw(w, TW_PLUST)
   end
-  tw_set(w, TW_PLUS, tl_ease(x, tw(w, TW_PLUST), dt))
-  if tl_hand(w) != 0
-    tl_held(w)
+  tw_set(w, TW_PLUS, tbr_ease(x, tw(w, TW_PLUST), dt))
+  if tbr_hand(w) != 0
+    tbr_held(w)
   end
 endfn
 ; how wide the tabs in the hand are together, px
-fn tl_block w:i64 -> i64
+fn tbr_block w:i64 -> i64
   n = tw(w, TW_CNT)
   r = 0
   for p 0 n
     s = to(w, p)
     if tt(w, s, TT_SEL) & 2 != 0
-      r += tl_wide(w, s)
+      r += tbr_wide(w, s)
     end
   end
   if td(TD_WHOLE) != 0
     for g 1 TSG_E
-      if tl_mine(w, g) != 0
-        r += tl_chipg(w, g) * 256
+      if tbr_mine(w, g) != 0
+        r += tbr_chipg(w, g) * 256
       end
     end
   end
   ret r / 256
 endfn
 ; does group g lie in the hand?
-fn tl_mine w:i64 g:i64 -> i64
+fn tbr_mine w:i64 g:i64 -> i64
   if tgr(w, g, 0) == 0
     ret 0
   end
@@ -238,19 +238,19 @@ fn tl_mine w:i64 g:i64 -> i64
   ret (tt(w, to(w, f), TT_SEL) >> 1) & 1
 endfn
 ; the left end of the tabs in the hand, px from the window's edge
-fn tl_handx w:i64 -> i64
-  b = tl_block(w)
-  x = tl_point(w) - b * td(TD_FRAC) / 256
-  lo = tl_start(w) / 256
+fn tbr_handx w:i64 -> i64
+  b = tbr_block(w)
+  x = tbr_point(w) - b * td(TD_FRAC) / 256
+  lo = tbr_start(w) / 256
   if vt(w) != 0
     ret clamp(x, lo, imax(tw(w, TW_PLUST) / 256 + b, lo))
   end
-  ret clamp(x, lo, imax(lo + tl_room(w) - b, lo))
+  ret clamp(x, lo, imax(lo + tbr_room(w) - b, lo))
 endfn
 ; the tabs in the hand are where the pointer is
-fn tl_held w:i64
+fn tbr_held w:i64
   n = tw(w, TW_CNT)
-  x = tl_handx(w) * 256
+  x = tbr_handx(w) * 256
   last = 0
   for p 0 n
     s = to(w, p)
@@ -260,7 +260,7 @@ fn tl_held w:i64
         if g != 0
           if g != last
             tg_set(w, g, 8, x)
-            x += tl_chipg(w, g) * 256
+            x += tbr_chipg(w, g) * 256
           end
         end
       end
@@ -273,7 +273,7 @@ endfn
 
 ; one place the tabs in the hand could go: before the k-th of the others at p (1/256 px), inside group g or not. The nearest is kept in TGM:
 ; 0 how far, 1 k, 2 g, 3 p, 4 the group that ends there
-fn tl_try k:i64 g:i64 p:i64 left:i64 at:i64
+fn tbr_try k:i64 g:i64 p:i64 left:i64 at:i64
   t = static TGM
   d = p - at
   if d < 0
@@ -288,14 +288,14 @@ fn tl_try k:i64 g:i64 p:i64 left:i64 at:i64
   end
 endfn
 ; the tabs in the hand take the place in the row of w that is nearest to where they are held
-fn tl_seek w:i64
+fn tbr_seek w:i64
   t = static TGM
   t.u64[0] = 1 << 40
   t.u64[1] = 0
   t.u64[2] = 0
   t.u64[3] = 0
   t.u64[4] = 0
-  at = tl_handx(w) * 256
+  at = tbr_handx(w) * 256
   n = tw(w, TW_CNT)
   whole = td(TD_WHOLE)
   pins = 0
@@ -309,7 +309,7 @@ fn tl_seek w:i64
       mypin = mypin | f
     end
   end
-  x = tl_start(w)
+  x = tbr_start(w)
   k = 0
   last = 0
   for p 0 n
@@ -328,23 +328,23 @@ fn tl_seek w:i64
       end
       if ok != 0
         if g == 0
-          tl_try(k, 0, x, last, at)
+          tbr_try(k, 0, x, last, at)
         end
       end
       if g != 0
         if g != last
           if ok != 0
-            tl_try(k, 0, x, last, at)
+            tbr_try(k, 0, x, last, at)
           end
-          x += tl_chipg(w, g) * 256
+          x += tbr_chipg(w, g) * 256
         end
         if ok != 0
           if whole + mypin + tgr(w, g, 2) == 0
-            tl_try(k, g, x, 0, at)
+            tbr_try(k, g, x, 0, at)
           end
         end
       end
-      x += tl_wide(w, s)
+      x += tbr_wide(w, s)
       last = g
       k += 1
       if k == pins
@@ -358,7 +358,7 @@ fn tl_seek w:i64
     end
   end
   if last >= 0
-    tl_try(k, 0, x, last, at)
+    tbr_try(k, 0, x, last, at)
   end
   ; behind the last tab of a group: in it or not? It stays as it is until it is moved a quarter of a tab the other way
   g = t.u64[2]
@@ -368,7 +368,7 @@ fn tl_seek w:i64
       if tgr(w, left, 2) == 0
         q = tw(w, TW_WID) / 4
         in = 0
-        first = tl_first(w)
+        first = tbr_first(w)
         if tt(w, first, TT_GRP) == left
           if at - t.u64[3] <= q
             in = 1
@@ -395,7 +395,7 @@ fn tl_seek w:i64
   ts_block(w, t.u64[1])
 endfn
 ; the first tab in the hand: its slot
-fn tl_first w:i64 -> i64
+fn tbr_first w:i64 -> i64
   n = tw(w, TW_CNT)
   for p 0 n
     s = to(w, p)
@@ -406,7 +406,7 @@ fn tl_first w:i64 -> i64
   ret 0
 endfn
 ; do the marked tabs of w make up whole groups (and nothing of a group stays behind)?
-fn tl_whole w:i64 s:i64 -> i64
+fn tbr_whole w:i64 s:i64 -> i64
   g = tt(w, s, TT_GRP)
   if g == 0
     ret 0
@@ -430,7 +430,7 @@ endfn
 
 ; ---------------------------------------------------------------- what is where
 ; is the close button of a tab shown? It is, unless the tab is pinned or too narrow for more than its picture; the tab in front has it longest
-fn tl_closes w:i64 s:i64 -> i64
+fn tbr_closes w:i64 s:i64 -> i64
   if tt(w, s, TT_FLAG) & TF_PIN != 0
     ret 0
   end
@@ -467,7 +467,7 @@ fn ts_at w:i64 dx:i64 dy:i64 -> i64
     x = tt(w, s, TT_X) / 256
     v = tt(w, s, TT_W) / 256
     if dx - x u< v
-      if tl_closes(w, s) != 0
+      if tbr_closes(w, s) != 0
         if dx >= x + v - 28
           if dx < x + v - 4
             ret HT_X + s
@@ -538,7 +538,7 @@ fn ts_over d:i64 x:i64 y:i64 n:i64 -> i64
     if y - wget(best, W_Y) + 8 u>= TITLEH + 8
       ret 0
     end
-    if x - wget(best, W_X) > TS_LEFT + tl_room(best) + 40
+    if x - wget(best, W_X) > TS_LEFT + tbr_room(best) + 40
       ret 0
     end
   end
@@ -564,13 +564,13 @@ fn tc_row -> i64
   ret mix(th_card(), lc_tint(0xc4a4ac), 74)
 endfn
 ; a shape that is round above and square below, y from the top of a tab down to the end of the row
-fn tl_shape x:i64 y:i64 v:i64 c:i64
+fn tbr_shape x:i64 y:i64 v:i64 c:i64
   h = TITLEH - TS_TOP
   rrect(x, y, v, 24, pk(10, c, 256))
   rrect(x, y + 12, v, h - 12, pk(0, c, 256))
 endfn
 ; the curves with which the tab in front stands on the page
-fn tl_feet x:i64 y:i64 v:i64 c:i64
+fn tbr_feet x:i64 y:i64 v:i64 c:i64
   b = y + TITLEH - TS_TOP
   ; a quarter of a circle of radius 8, from the lowest line up: how wide, 1/256 px
   for i 0 6
@@ -598,16 +598,16 @@ fn tl_feet x:i64 y:i64 v:i64 c:i64
   end
 endfn
 ; something is being fetched: eight points going round
-fn tl_spin x:i64 y:i64 c:i64
+fn tbr_spin x:i64 y:i64 c:i64
   t = mo_real() / 90
   for i 0 8
-    dx = tl_ring(i)
-    dy = tl_ring(i + 6)
+    dx = tbr_ring(i)
+    dy = tbr_ring(i + 6)
     a = 40 + ((i - t) & 7) * 28
     rrect(x + dx - 1, y + dy - 1, 3, 3, pk(1, c, a))
   end
 endfn
-fn tl_ring i:i64 -> i64
+fn tbr_ring i:i64 -> i64
   i = i & 7
   if i == 0
     ret 7
@@ -630,7 +630,7 @@ fn tl_ring i:i64 -> i64
   ret 0
 endfn
 ; what stands on the tab of slot s, whose left edge is x and whose top is y; bg the colour under it
-fn tl_words w:i64 s:i64 x:i64 y:i64 bg:i64
+fn tbr_words w:i64 s:i64 x:i64 y:i64 bg:i64
   v = tt(w, s, TT_W) / 256
   f = tt(w, s, TT_FLAG)
   on = 0
@@ -645,7 +645,7 @@ fn tl_words w:i64 s:i64 x:i64 y:i64 bg:i64
     ink = 0xffffff
   end
   cy = y + (TITLEH - TS_TOP) / 2
-  close = tl_closes(w, s)
+  close = tbr_closes(w, s)
   ix = x + 12
   if f & TF_PIN != 0
     ix = x + (v - 18) / 2
@@ -664,9 +664,9 @@ fn tl_words w:i64 s:i64 x:i64 y:i64 bg:i64
   end
   if pic != 0
     if f & TF_LOAD != 0
-      tl_spin(ix + 9, cy, ink)
+      tbr_spin(ix + 9, cy, ink)
     else
-      tl_pic(w, s, ix, cy - 9)
+      tbr_pic(w, s, ix, cy - 9)
     end
     ix += 26
   end
@@ -686,7 +686,7 @@ fn tl_words w:i64 s:i64 x:i64 y:i64 bg:i64
       ic(11, ix + room + 4, cy - 7, 14, ink)
     end
   end
-  tl_name(w, s, ix, cy - 11, room, ink | bg << 24)
+  tbr_name(w, s, ix, cy - 11, room, ink | bg << 24)
   if close == 0
     ret
   end
@@ -717,7 +717,7 @@ fn tc_priv on:i64 -> i64
   end
   ret 0x3a3150
 endfn
-fn tl_front w:i64 s:i64 x:i64 y:i64 up:i64
+fn tbr_front w:i64 s:i64 x:i64 y:i64 up:i64
   c = tc_card()
   if tt(w, s, TT_FLAG) & TF_PRIV != 0
     c = tc_priv(1)
@@ -729,17 +729,17 @@ fn tl_front w:i64 s:i64 x:i64 y:i64 up:i64
     ; in the hand it is lifted a little
     rrect(tx - 1, y + 2, v + 2, TITLEH - TS_TOP - 2, pk(10, 0x30121a, 34))
   else
-    tl_feet(tx, y, v, c)
+    tbr_feet(tx, y, v, c)
   end
   if g != 0
-    tl_shape(tx - 2, y - 2, v + 4, pu_bar(tgr(w, g, 1)))
+    tbr_shape(tx - 2, y - 2, v + 4, pu_bar(tgr(w, g, 1)))
     rrect(tx - 2, y + TITLEH - TS_TOP - 3, v + 4, 3, pk(0, pu_bar(tgr(w, g, 1)), 256))
   end
-  tl_shape(tx, y, v, c)
-  tl_words(w, s, tx, y, c)
+  tbr_shape(tx, y, v, c)
+  tbr_words(w, s, tx, y, c)
 endfn
 ; a tab that is not in front
-fn tl_back w:i64 s:i64 x:i64 y:i64 up:i64
+fn tbr_back w:i64 s:i64 x:i64 y:i64 up:i64
   v = tt(w, s, TT_W) / 256
   if v < 3
     ret
@@ -768,11 +768,11 @@ fn tl_back w:i64 s:i64 x:i64 y:i64 up:i64
     bg = mix(bg, tc_card(), 70 + lit * 60)
     rrect(tx + 2, y + 2, v - 4, TITLEH - TS_TOP - 6, pk(8, bg, 256))
   end
-  tl_words(w, s, tx, y, bg)
+  tbr_words(w, s, tx, y, bg)
 endfn
 ; under the page's first line: the row's ground, then every tab. x y where the window is drawn, ww how wide
 fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
-  tl_step(w)
+  tbr_step(w)
   if vt(w) != 0
     vt_draw(w, x, y, ww, h)
     ret
@@ -783,7 +783,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   y0 = y + TS_TOP
   n = tw(w, TW_CNT)
   act = tw(w, TW_ACT)
-  hand = tl_hand(w)
+  hand = tbr_hand(w)
   base = w << 12
   last = 0 - 1
   hot = tw(w, TW_HOT)
@@ -792,7 +792,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     up = hand * (tt(w, s, TT_SEL) >> 1)
     if s != act
       if up == 0
-        tl_back(w, s, x, y0, 0)
+        tbr_back(w, s, x, y0, 0)
         ; a thin line between two that are both at rest
         if last >= 0
           if last != act
@@ -815,7 +815,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   for g 1 TSG_E
     if tgr(w, g, 0) != 0
       if ts_gfirst(w, g) >= 0
-        tl_chip(w, g, x, y0)
+        tbr_chip(w, g, x, y0)
       end
     end
   end
@@ -823,7 +823,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     up = hand * (tt(w, act, TT_SEL) >> 1)
     if up == 0
       if tt(w, act, TT_W) > 768
-        tl_front(w, act, x, y0, 0)
+        tbr_front(w, act, x, y0, 0)
       end
     end
   end
@@ -832,13 +832,13 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
       s = to(w, p)
       if tt(w, s, TT_SEL) & 2 != 0
         if s != act
-          tl_back(w, s, x, y0, 1)
+          tbr_back(w, s, x, y0, 1)
         end
       end
     end
     if act >= 0
       if tt(w, act, TT_SEL) & 2 != 0
-        tl_front(w, act, x, y0, 1)
+        tbr_front(w, act, x, y0, 1)
       end
     end
   end
@@ -867,7 +867,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   ux_hit(base | UX_TABF + 3, lx + 1, y0 + 4, 28, 28)
 endfn
 ; a group's name, and the line of its colour under its tabs
-fn tl_chip w:i64 g:i64 x:i64 y:i64
+fn tbr_chip w:i64 g:i64 x:i64 y:i64
   col = tgr(w, g, 1)
   cx = x + tgr(w, g, 8) / 256
   cw_ = tgr(w, g, 9) / 256
@@ -910,7 +910,7 @@ fn ts_seam w:i64 x:i64 y:i64
   if v < 3
     ret
   end
-  if tl_hand(w) * (tt(w, a, TT_SEL) >> 1) != 0
+  if tbr_hand(w) * (tt(w, a, TT_SEL) >> 1) != 0
     ret
   end
   c = tc_card()
@@ -1008,7 +1008,7 @@ fn ts_card
   if o == 0
     o = p * 256
   end
-  o = tl_ease(o, p * 256, 33)
+  o = tbr_ease(o, p * 256, 33)
   td_set(TD_CX, o)
   if side != 0
     y = o / 256
