@@ -363,6 +363,11 @@ fn sps_chart x:i64 y:i64 w:i64 h:i64
   sps_card(x, y, w, h)
   kind = sps_g(SPS_CHART)
   track(x + 12, y + 10, 264, 36, 9)
+  if kind > 0
+    if kind < 4
+      seg_pill(x + 12, y + 10, x + 12 + (kind - 1) * 88, 88)
+    end
+  end
   for i 0 3
     on = 0
     if kind == i + 1

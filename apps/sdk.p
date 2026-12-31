@@ -626,11 +626,15 @@ fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   low = tile_col(p, 1)
   r = s / 4
   if ss_get(S_REDUCE) == 0
-    h = tile_hover(x, y, s)
+    lf = static TLIFT
+    h = imax(tile_hover(x, y, s), lf.u64[0])
     up = 0
     if s >= 30
       up = h * 3 / 256
     end
+    up += lf.u64[1]
+    lf.u64[0] = 0
+    lf.u64[1] = 0
     if tile3d_o(g, x, y - up, s, tile_frame(g, glyph_app(g), h, i3d_k(s))) != 0
       ret
     end
@@ -686,6 +690,8 @@ endfn
 ; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.
 ; One small table for every tile on the screen, by where the tile is.
 static THOV 4096
+; for the next tile only: how far it is to look as if the pointer were on it (0 to 256), and how many pixels it is lifted
+static TLIFT 16
 fn tile_hover x:i64 y:i64 s:i64 -> i64
   t = static THOV
   key = ((x & 0x7fff) << 15) | (y & 0x7fff)
@@ -981,6 +987,14 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pc = cw() * 128 + 127
   a = static AST
   a.u64[pc] = a.u64[pc] + w * h
+  ; a part of a control that is on its way (glide in shell/live.p)
+  gl = static GLP
+  if gl.u64[0] != 0
+    x = glide_x(x)
+    w = glide_w(w)
+    p = (p & 0xffffff0000ffffff) | (glide_a((p >> 24) & 0xffff) << 24)
+    glide_next()
+  end
   sty(p >> 40, p & 0xffffff, (p >> 24) & 0xffff)
   flat(fb, x, y, w, h)
 endfn
@@ -1055,18 +1069,28 @@ fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
 endfn
 
 ; one choice on a track that is already drawn: ks = string << 1 | chosen
+; the raised pill of the chosen one is drawn before the first of them, so that it slides along under the words (seg_pill)
 fn seg id:i64 x:i64 y:i64 w:i64 ks:i64
-  if ks & 1 != 0
-    pill(x + 3, y + 3, w - 6, 30, 7)
-  end
   dkc(F_BTN, x, w, y + 8, ks >> 1, th_ink())
   hit(id, x, y, w, 36)
+endfn
+; the pill of the choice at x, w wide, on the track that begins at tx
+fn seg_pill tx:i64 y:i64 x:i64 w:i64
+  n = 2
+  if ss_get(S_CONTRAST) != 0
+    n = 3
+  end
+  glide(tx, y, x - tx, n)
+  pill(x + 3, y + 3, w - 6, 30, 7)
 endfn
 ; n choices side by side with ids and strings that follow each other: nw = n << 32 | width of one, kc = string << 8 | chosen
 fn segs id:i64 x:i64 y:i64 nw:i64 kc:i64
   n = nw >> 32
   w = nw & 0xffffffff
   track(x, y, w * n, 36, 9)
+  if kc & 255 < n
+    seg_pill(x, y, x + (kc & 255) * w, w)
+  end
   for i 0 n
     on = 0
     if i == kc & 255
@@ -1139,13 +1163,17 @@ fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
 endfn
 
 fn toggle id:i64 x:i64 y:i64 on:i64
+  ; the knob slides across while the colour comes in under it
+  v = 0
   if on != 0
-    rrect(x, y, 46, 26, pk(13, th_acc(), 256))
-    rrect(x + 22, y + 3, 20, 20, pk(10, 0xffffff, 256))
-  else
-    rrect(x, y, 46, 26, pk(13, th_muted(), 120))
-    rrect(x + 4, y + 3, 20, 20, pk(10, 0xffffff, 256))
+    v = 256
   end
+  glide(x + 1, y, 256 - v, 257)
+  rrect(x, y, 46, 26, pk(13, th_muted(), 120))
+  glide(x, y, v, 257)
+  rrect(x, y, 46, 26, pk(13, th_acc(), 256))
+  glide(x, y, v * 18 / 256, 1)
+  rrect(x + 4 + v * 18 / 256, y + 3, 20, 20, pk(10, 0xffffff, 256))
   hit(id, x, y - 3, 46, 32)
 endfn
 

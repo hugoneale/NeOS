@@ -400,7 +400,12 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 - Something visible answers a press within 100 ms (`tests/test_latency.py`). Transitions take 150 to 340 ms.
 - Panels, windows and the drawer move on springs, keep their speed when you change your mind, and follow the hand exactly while dragged.
 - The lava is slow, takes only the time left over, and drops its own frame rate before anything in front of it stutters.
-- "Reduce motion" removes travel and stops the lava. Nothing blinks or loops to get attention.
+- What a control shows goes to its new value; it does not jump. Light under the pointer, knobs, pills, marks, tips and menus take
+  100 to 260 ms, the first step in the same frame as the press ([MOTION.md](MOTION.md), "What answers the hand").
+- Something that arrives by itself moves once and then hangs still: the bell swings, a count grows. Only what is really going on may
+  go on moving: the Hive's pill breathes while an agent works.
+- After 20 seconds without a touch a slow wave runs along the dock, then every 50. Any touch puts it off again.
+- "Reduce motion" removes travel and stops the lava, and everything above with it. Nothing blinks or loops to get attention.
 
 ## 11. Words
 

@@ -248,11 +248,14 @@ fn pn_tabs id0:i64 x:i64 y:i64 nw:i64 k0:i64 sel:i64
   w = nw & 0xffffffff
   rrect(x, y, w, 34, pk(8, th_ink(), 22))
   tw = w / n
-  for i 0 n
-    if i == sel
-      rrect(x + i * tw + 2, y + 2, tw - 4, 30, pk(7, th_ink(), 40))
-      rrect(x + i * tw + 3, y + 3, tw - 6, 28, pk(6, th_card(), 250))
+  if sel >= 0
+    if sel < n
+      glide(x, y, sel * tw, 2)
+      rrect(x + sel * tw + 2, y + 2, tw - 4, 30, pk(7, th_ink(), 40))
+      rrect(x + sel * tw + 3, y + 3, tw - 6, 28, pk(6, th_card(), 250))
     end
+  end
+  for i 0 n
     dkc(F_SMALL, x + i * tw, tw, y + 8, k0 + i, th_ink())
     hit(id0 + i, x + i * tw, y, tw, 34)
   end

@@ -780,18 +780,19 @@ fn segs_t id:i64 x:i64 y:i64 w:i64 tv:i64
   n = sm_choices(t)
   w = w / n
   track(x, y, w * n, 36, 9)
+  on = tv & 255
+  if on < n
+    if id == 0
+      rrect(x + on * w + 3, y + 3, w - 6, 30, pk(7, th_field(), 200))
+    else
+      seg_pill(x, y, x + on * w, w)
+    end
+  end
   for i 0 n
     c = sm_choice(t, i)
     col = th_ink()
     if id == 0
       col = off_ink()
-    end
-    if i == tv & 255
-      if id == 0
-        rrect(x + i * w + 3, y + 3, w - 6, 30, pk(7, th_field(), 200))
-      else
-        pill(x + i * w + 3, y + 3, w - 6, 30, 7)
-      end
     end
     sm_draw(F_BTN, x + i * w + imax((w - sm_w(F_BTN, c)) / 2, 4), y + 8, c, fit(w - 6, col))
     if id != 0

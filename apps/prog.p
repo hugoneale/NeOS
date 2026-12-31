@@ -50,6 +50,7 @@ const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
 const UL_RUN 36
+const UL_GLIDE 37
 const UL_PIX 28
 const UL_DRAG 29
 const UL_CARRY 24
@@ -467,7 +468,16 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if hits > 200
       ok = 0
     end
+    if ok == 0
+      ; a box of a travelling part that is not in sight
+      if what == UL_RECT
+        glide_next()
+      end
+    end
     if ok != 0
+      if what == UL_GLIDE
+        glide(x + ex, y + ey, imin(c & 65535, 4096), imin(ax & 255, 3) | (ax & 256))
+      end
       if what == UL_RECT
         al = imin((c >> 32) & 65535, 256)
         rd = imin((c >> 48) & 32767, imin(ew, eh) / 2)
@@ -692,5 +702,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     end
   end
   ua_set(win, UA_ICAT, 0)
+  gl = static GLP
+  gl.u64[0] = 0
   ret 1
 endfn

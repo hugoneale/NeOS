@@ -194,6 +194,18 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   tab = as_get(win, K_TAB)
   bx = x + 24
   track(bx, top, 546, 36, 9)
+  if tab == 0
+    seg_pill(bx, top, bx, 138)
+  end
+  if tab == 1
+    seg_pill(bx, top, bx + 138, 150)
+  end
+  if tab == 2
+    seg_pill(bx, top, bx + 288, 128)
+  end
+  if tab == 3
+    seg_pill(bx, top, bx + 416, 130)
+  end
   seg(1, bx, top, 138, AT_TM_PROC << 1 | sel_flag(tab, 0))
   seg(2, bx + 138, top, 150, AT_TM_PERF << 1 | sel_flag(tab, 1))
   seg(4, bx + 288, top, 128, AT_TM_AGENTS << 1 | sel_flag(tab, 2))

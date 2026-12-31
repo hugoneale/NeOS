@@ -273,27 +273,31 @@ fn ux_ring x:i64 y:i64 w:i64 h:i64 col:i64
   end
 endfn
 
-; a soft light (or shade) over a control
-fn ux_wash x:i64 y:i64 w:i64 h:i64 down:i64
+; a soft light over a control and a shade while it is held: vp = light << 16 | shade, each 0 to 256 (shell/live.p)
+fn ux_wash x:i64 y:i64 w:i64 h:i64 vp:i64
   fb = static FB
   r = h / 2
   if r > 14
     r = 14
   end
   d = th_dark()
+  down = vp & 0xffff
   if down != 0
-    sty(r, 0x000000, 62)
+    sty(r, 0x000000, 62 * down / 256)
     flat(fb, x, y, w, h)
+  end
+  v = (vp >> 16) * (256 - down) / 256
+  if v == 0
     ret
   end
   if d != 0
-    sty(r, 0xffffff, 30)
+    sty(r, 0xffffff, 30 * v / 256)
   else
-    sty(r, 0x300f12, 18)
+    sty(r, 0x300f12, 18 * v / 256)
   end
   flat(fb, x, y, w, h)
   ; the light catches the top half
-  sty(r, 0xffffff, 16)
+  sty(r, 0xffffff, 16 * v / 256)
   flat(fb, x, y, w, h / 2)
 endfn
 
@@ -307,11 +311,16 @@ fn ux_tip fb:buf cx:i64 by:i64 s:buf
   if y < 4
     y = by + 44
   end
+  ; it comes in; going on to the next control it is simply there
+  a = ani_from(AK_ONE | 3, 0, 256, 140)
+  ani_fade(lx - 2, y - 2, lw + 4, 38, a)
+  y += (256 - a) * 5 / 256
   sty(12, lc_tint(0x12060c), 242)
   flat(fb, lx, y, lw, 28)
   sty(12, 0xffffff, 26)
   flat(fb, lx, y, lw, 1)
   w = tbuf(F_SMALL, lx + 12, y + 5 + F_SMALL_ASC, s, 0xffffff)
+  ani_fade_end()
 endfn
 
 ; why a dimmed control is dimmed: ids below 512 are shell strings, the rest app strings
@@ -338,6 +347,21 @@ fn ux_draw fb:buf
   if drag != 0
     k = 0
   end
+  down = 0
+  if gget(G_BTN) != 0
+    if gget(G_PRESS) == k
+      down = 1
+    end
+  end
+  lit = 0
+  if ux_live(k) != 0
+    lit = k
+  end
+  ; the tabs of a window light up by themselves (shell/tabrow.p)
+  if k - UX_TAB u< 100
+    lit = 0
+  end
+  wash_draw(lit, down)
   if k != 0
     r = ux_row(k)
     if r != 0
@@ -349,24 +373,6 @@ fn ux_draw fb:buf
       if ux_live(k) == 0
         ux_reason(fb, x + w / 2, y, id - UX_OFF)
       else
-        down = 0
-        if gget(G_BTN) != 0
-          if gget(G_PRESS) == k
-            down = 1
-          end
-        end
-        ; content areas (a terminal, a text page) take clicks too but are not buttons: no wash over them
-        ; and the tabs of a window light up by themselves (shell/tabrow.p)
-        own = 0
-        if id - UX_TAB u< 100
-          own = 1
-        end
-        if h > 80
-          own = 1
-        end
-        if own == 0
-          ux_wash(x, y, w, h, down)
-        end
         tip = ux_hinted(x, y, w, h)
         if tip != 0
           ux_reason(fb, x + w / 2, y, tip - 1)
@@ -382,6 +388,11 @@ fn ux_draw fb:buf
       y = ux_field(r, 2)
       w = ux_field(r, 3)
       h = ux_field(r, 4)
+      ; the ring glides from control to control
+      x = ani(AK_ONE | 4, x, 150)
+      y = ani(AK_ONE | 5, y, 150)
+      w = ani(AK_ONE | 6, w, 150)
+      h = ani(AK_ONE | 7, h, 150)
       ux_ring(x, y, w, h, th_acc())
     end
   end
