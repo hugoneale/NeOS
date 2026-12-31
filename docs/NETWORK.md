@@ -103,13 +103,24 @@ first run: it names the step when the start fails.
   One root uses P-521, which NeOS does not read, so 116 can end a chain. `x509_add_root` takes one more at run time (a network's own
   authority, and the tests), `x509_add_spki` trusts one key by the SHA-256 of its SubjectPublicKeyInfo, `tls_set_pin` pins an
   Ed25519 key.
+- **TLS 1.2 for servers that have no 1.3** (RFC 5246). NeOS offers 1.3 first and takes 1.2 only when the server has nothing newer;
+  a server that has 1.3 and answers 1.2 leaves a mark in its random, and NeOS then refuses (a downgrade by someone in between).
+  Only two suites: `ECDHE-RSA-CHACHA20-POLY1305` and `ECDHE-RSA-AES128-GCM-SHA256`, the key exchange on X25519, so every session
+  has forward secrecy. The certificate's RSA key signs the exchange (PSS or PKCS #1 with SHA-256, 384 or 512). The extended
+  master secret (RFC 7627) is used where the server has it. No CBC, no RSA key exchange, no compression, no renegotiation, no
+  resumption. A server that asks for a certificate of ours is told there is none. `tests/test_https.py` holds twelve sessions with
+  such servers: five that must work and seven that must be refused.
 - **API**: `tls_connect sock host hostlen`, `tls_send`, `tls_recv`, `tls_close`; `https_get host hn port path pn dst` fetches one page
   and returns the HTTP status, `https_info` says how far it got when there is none. TLS reaches the network through nine calls
   (`kernel/tlsio.p`: the stack in the same image; `boot/tlsio.p`: the network service).
 - **In NeOS: `fetch` in the Terminal.** `fetch www.wikipedia.org` (or `fetch https://name:port/page`) asks; the network thread fetches
   the page through the network service and checks the certificate; `fetch` again shows what came of it: the status and the start of
   the page's text (tags, scripts and styles taken out, a body sent in chunks made whole). Only https: a plain http address is
-  refused. This is the first way a person can reach the web from NeOS; the browser comes later.
+  refused. This was the first way a person could reach the web from NeOS.
+- **In NeOS: the Browser.** A program outside the kernel with one right, to ask for pages ([BROWSER.md](BROWSER.md)). It asks the
+  desktop for an https address; the same network thread fetches it (`webp_round`, up to 8 MiB with headers) and the program reads
+  the answer, follows a site that sends it on, makes chunks whole, lays the page out and draws it. `tests/test_browser.py` runs it
+  in the booted system against servers of its own: one whose certificate a test authority signed, and one nobody vouches for.
 - **Tests.** `tests/test_tls.py`: the hashes, ChaCha20-Poly1305, X25519 and Ed25519 against Python and OpenSSL, sessions with a pinned
   key and Ed25519 chains. `tests/test_https.py` feeds the kernel 489 signature cases (NIST's published ECDSA and RSA cases, right and
   wrong; RSA-PSS, AES-GCM and malformed keys and signatures made with Python's cryptography), the own signature of each of the 113
@@ -138,7 +149,8 @@ first run: it names the step when the start fails.
 
 ## Not done yet (honest list)
 
-- **TLS beyond ordinary sites.** No TLS 1.2, so a server without TLS 1.3 cannot be reached. No AES-256 suite, no key exchange on
+- **TLS beyond ordinary sites.** TLS 1.2 only in its sound part (below), so a 1.2 server with an ECDSA certificate, or with only
+  CBC ciphers or the RSA key exchange, cannot be reached. No AES-256 suite, no key exchange on
   P-256 (a server that insists on either refuses the connection before any certificate is seen). No revocation check (CRL, OCSP),
   no name constraints (a certificate that marks them critical is refused whole), no path length limits, no certificate
   transparency, no IP addresses or international names in certificates, no session resumption, no client certificates. HTTP is

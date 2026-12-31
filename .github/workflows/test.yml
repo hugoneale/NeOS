@@ -73,9 +73,11 @@ jobs:
           - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py"}
           # the USB driver the same way, and NeOS run from a USB stick while the driver is ended under it
           - {name: usb-service, run: "tools/build.sh && python3 tests/test_usbmod.py && python3 tests/test_os_usb.py"}
-          # what has no place in an image yet and runs on the build machine alone: the browser's page engine (HTML, CSS, layout, drawing)
-          # and the decoders for sound files, which are held against ffmpeg
-          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_web.py && python3 tests/test_sound_files.py && python3 tests/test_film_files.py"}
+          # the browser in the booted system: pages, style sheets, pictures, forms and downloads from servers on this machine
+          - {name: browser, run: "python3 tests/test_browser.py"}
+          # what has no place in an image yet and runs on the build machine alone: the browser's page engine (HTML, CSS, layout, drawing),
+          # its pictures (GIF, WebP, SVG) and the decoders for sound files, which are held against ffmpeg
+          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_web.py && python3 tests/test_picx.py && python3 tests/test_svg.py && python3 tests/test_sound_files.py && python3 tests/test_film_files.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

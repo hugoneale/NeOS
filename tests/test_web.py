@@ -5,7 +5,7 @@ others, text and its named characters), styles (which rule wins, what is inherit
 lines, lists, tables, rows) and that no page, however broken, makes it fault or run on: every page of tests/web/, cut short and
 scrambled several hundred ways, and every HTML file found on this machine.
 Run: tests/test_web.py   (seconds; needs the asset pack's font sizes: tools/mkassets.py, which tools/build_webhost.sh runs)"""
-import glob, os, random, re, subprocess, sys
+import glob, json, os, random, re, subprocess, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 subprocess.run(['tools/build_webhost.sh'], check=True, stdout=subprocess.DEVNULL)
 fails = []
@@ -14,9 +14,9 @@ def check(ok, what):
     if not ok: fails.append(what)
 
 class Page:
-    def __init__(self, html, width=800):
+    def __init__(self, html, width=800, find=''):
         if isinstance(html, str): html = html.encode()
-        r = subprocess.run(['build/web-host'], input=b'%d\n' % width + html, capture_output=True, timeout=60)
+        r = subprocess.run(['build/web-host'], input=(b'Q ' + find.encode() + b'\n' if find else b'') + b'%d\n' % width + html, capture_output=True, timeout=60)
         self.rc = r.returncode
         self.lines = r.stdout.decode('latin-1').split('\n')
         d = (self.lines[0] + ' ' * 6).split(' ', 6)
@@ -115,6 +115,43 @@ check(r and r[2:4] == (100, 50) and p.t('pic') and p.t('words for it') and p.t('
 p = Page('<h1>h</h1><h2>i</h2><h3>j</h3><small>k</small><code>l</code><hr><blockquote>m</blockquote><center>n</center>')
 check([p.t(s)[3] for s in 'hijkl'] == [5, 12, 3, 9, 4] and p.t('m')[1] == 48 and 380 < p.t('n')[1] < 400, 'headings, small print, code, a quotation set in, a centred box')
 
+# ------------------------------------------------------------------ boxes and selectors as Chromium has them
+# tests/weblay/pages.json: pages whose boxes each have a colour of their own; chromium.json: where Chromium puts each (made once with
+# tests/weblay/measure.js, so no browser is needed here). Every box has to stand within a pixel of that
+pages2, theirs = json.load(open('tests/weblay/pages.json')), json.load(open('tests/weblay/chromium.json'))
+off = []
+for name in pages2:
+    p = Page(pages2[name]); mine = {}
+    for r in p.rects: mine.setdefault(r[4], r[:4])
+    if not p.ok or any(w[2] > 0 and w[3] > 0 and (c not in mine or any(abs(a - b) > 1.01 for a, b in zip(w, mine[c]))) for c, w in theirs[name].items()): off.append(name)
+sel = sum(n.startswith('sel ') for n in pages2)
+check(not off, 'flex, grids, floats, positions, margins, calc(): %d pages laid out as in Chromium, and %d selectors that fit the same elements: %s' % (len(pages2) - sel, sel, off))
+p = Page('<body style="margin:0"><div style="position:relative;height:50px"><a href="/under" style="position:absolute;left:0;top:0;width:100px;height:50px">u</a><a href="/over" style="position:absolute;left:0;top:0;width:60px;height:50px;z-index:2">o</a></div>')
+check([l[2] for l in p.links] == ['/over'], 'where boxes lie over each other the one on top has the click: %s' % p.links)
+p = Page('<body style="margin:0"><div style="width:50px;height:30px;overflow:hidden;background:#0a0b0c"><p style="margin:0">in</p><p style="margin:0">cut</p><div style="height:9px;width:400px;background:#0b0c0d"></div></div><div style="display:none;position:absolute">no</div>')
+check(p.t('in') and not p.t('cut') and not p.rect('0b0c0d') and not p.t('no'), 'what a box hides at its edge is not drawn')
+
+# ------------------------------------------------------------------ what is worked out for a page: drawings and colours that run into each other
+def pictures(html, w=400):
+    """the pictures the engine makes for a page, as rows of (r, g, b) put where they are shown: {(x, y): colour}"""
+    r = subprocess.run(['build/web-host'], input=b'I\n%d\n' % w + html.encode(), capture_output=True, timeout=60); kept, at = {}, {}
+    lines = r.stdout.decode('latin-1').split('\n')
+    for l in lines:
+        if l.startswith('I '): n, a, b, h = l[2:].split(' ', 3); kept[int(n)] = (int(a), bytes.fromhex(h))
+    for l in lines:
+        if l.startswith('P '):
+            n, x, y, a, b, sx, sy, z = map(int, l[2:].split()[:8]); width, dots = kept[n]
+            for j in range(b):
+                for i in range(a):
+                    k = ((sy + j * 100 // (z or 100)) * width + sx + i * 100 // (z or 100)) * 3; at[x + i, y + j] = tuple(dots[k:k + 3])
+    return at if r.returncode == 0 else {}
+near = lambda a, b, most=3: a is not None and all(abs(p - q) <= most for p, q in zip(a, b))
+a = pictures('<body style="margin:0"><div style="width:200px;height:40px;background:linear-gradient(90deg,#ff0000,#0000ff)"></div><div style="width:100px;height:60px;background:linear-gradient(#000,#fff 50%,#00ff00)"></div>')
+check(all(near(a.get((x, 20)), (255 - 255 * (x + .5) / 200, 0, 255 * (x + .5) / 200)) for x in range(0, 200, 7)), 'a gradient from left to right')
+check(near(a.get((50, 54)), (123, 123, 123), 6) and near(a.get((50, 99)), (2, 255, 2), 4), 'a gradient downwards with a colour halfway')
+a = pictures('<body style="margin:0;color:#1020f0"><svg width="60" height="40" viewBox="0 0 6 4"><path fill="currentColor" d="M0 0h3v4H0z"/><circle cx="4.5" cy="2" r="1" fill="#e01010"/></svg>')
+check(near(a.get((10, 20)), (0x10, 0x20, 0xf0)) and near(a.get((45, 20)), (0xe0, 0x10, 0x10)) and near(a.get((45, 5)), (255, 255, 255)), 'a drawing in the page, in the colour of its words, over what lies behind it')
+
 # ------------------------------------------------------------------ pages from elsewhere, and pages made wrong on purpose
 pages = sorted(glob.glob('tests/web/*.html'))
 local = []
@@ -159,5 +196,79 @@ q = Page(b'<table>' + b'<tr><td>a<table><tr><td>b' * 3000)
 check(q.ok, 'three thousand tables one inside another')
 q = Page(b'<style>' + b'a b c d e f g h > i ~ j + k.l#m[n=o]:first-child, ' * 4000 + b'p{color:red}</style><p>x')
 check(q.ok and q.t('x') is not None, 'a style sheet with more selectors than the engine keeps')
+
+# words looked for in the page
+mk = lambda p: [r for r in p.rects if r[4] in ('ffe28a', 'ff9f43')]
+p = Page('<body style="margin:0"><p>One fish, two FISH.</p><p>red <b>fi</b>sh, fishfish</p><script>fish</script>', find='fish')
+check(len(mk(p)) == 4 and [r[4] for r in mk(p)].count('ff9f43') == 1 and mk(p)[0][0] > 20 and len({r[1] for r in mk(p)}) == 2, 'words looked for are marked wherever they stand, capitals or not, the one the reader is at in its own colour: %s' % mk(p))
+p = Page('<p>' + 'long word ' * 40 + '</p>', width=300, find='word long')
+check(len(mk(p)) > 39 and not Page('<p>nothing</p>', find='fish').rects[1:], 'also from one line into the next; nothing is marked when there is nothing')
+# larger and smaller: the width given as percent * 100000 + width
+Z = '<style>body{margin:0}.a{width:100px;height:4em;background:#010101;border-top:1px solid #020202}@media (max-width:500px){i{color:#ff0000}}</style><div class=a>x</div><h1>big</h1><p>text <i>narrow</i></p>'
+p, q, r = Page(Z), Page(Z, 20000800), Page(Z, 5000800)
+check(p.rect('010101')[2:4] == (100, 65) and q.rect('010101')[2:4] == (200, 129 + 1) and r.rect('010101')[2:4] == (50, 33), 'at 200 and 50 percent a box is twice and half as large, a thin line stays a line: %s' % [x.rect('010101')[2:4] for x in (p, q, r)])
+check(p.t('narrow')[4] != 'ff0000' and q.t('narrow')[4] == 'ff0000' and q.t('text')[3] != p.t('text')[3], 'at 200 percent a window of 800 is a narrow one to the page, and the words are larger')
+# the cookie jar (apps/webjar.p): what a site may set, and which requests carry it
+D = 'Thu, 31 Dec 2026 10:00:00 GMT'
+def jar(*steps):
+    """each step: ('S', url, cookie[, date]) or ('G', url[, from]); returns the answers to the G steps, sorted names=values, and to S steps 1 or 0"""
+    t = 'K\n'
+    for s in steps:
+        if s[0] == 'J': t += 'J %d\n' % s[1]; continue
+        t += 'S 0 %s\t%s\t%s\n' % (s[1], s[3] if len(s) > 3 else D, s[2]) if s[0] == 'S' else 'G %d %s\n' % (s[2] if len(s) > 2 else 0, s[1])
+    out = subprocess.run(['build/web-host'], input=t.encode(), capture_output=True, timeout=60).stdout.decode().split('\n')[:-1]
+    if len(out) != len(steps): return ['died after %d of %d' % (len(out), len(steps))]
+    return [o[2:].strip() for o, s in zip(out, steps) if s[0] == 'G']
+W, S = 'https://www.shop.com', 'https://shop.com'
+def jars(what, *cases):
+    bad = [(c[:-1], jar(*c[:-1]), c[-1]) for c in cases if jar(*c[:-1]) != c[-1]]
+    check(not bad, what + ('' if not bad else ': %s' % bad[:3]))
+jars('cookies: one goes back to the host that set it, two go in one line, a new value takes the old one\'s place',
+     (('S', W + '/', 'a=1'), ('G', W + '/x'), ['a=1']),
+     (('S', W + '/', 'a=1; Secure; HttpOnly'), ('S', W + '/', ' b = "2 3" '), ('G', W + '/'), ['a=1; b = "2 3"']),
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=2'), ('G', W + '/'), ['a=2']),
+     (('S', W + ':444/', 'a=1'), ('G', 'https://WWW.Shop.com?q'), ['a=1']))
+jars('and to no other host, unless the host named its own site',
+     (('S', W + '/', 'a=1'), ('G', S + '/'), ('G', 'https://a.www.shop.com/'), ('G', 'https://wwwxshop.com/'), ['', '', '']),
+     (('S', W + '/', 'a=1; Domain=shop.com'), ('G', S + '/'), ('G', 'https://pay.shop.com/'), ('G', 'https://evilshop.com/'), ('G', 'https://shop.com.evil.com/'), ['a=1', 'a=1', '', '']),
+     (('S', W + '/', 'a=1; domain=.SHOP.com'), ('G', S + '/'), ['a=1']))
+jars('a host cannot name another\'s site, nor an ending many sites share',
+     (('S', W + '/', 'a=1; Domain=bank.com'), ('G', 'https://bank.com/'), ('G', W + '/'), ['', '']),
+     (('S', W + '/', 'a=1; Domain=com'), ('G', 'https://bank.com/'), ('G', W + '/'), ['', '']),
+     (('S', 'https://www.shop.co.uk/', 'a=1; Domain=co.uk'), ('G', 'https://bank.co.uk/'), ('G', 'https://www.shop.co.uk/'), ['', '']),
+     (('S', 'https://www.shop.co.uk/', 'a=1; Domain=shop.co.uk'), ('G', 'https://pay.shop.co.uk/'), ['a=1']),
+     (('S', 'https://hop.com/', 'a=1; Domain=shop.com'), ('G', S + '/'), ['']),
+     (('S', 'https://10.0.2.2/', 'a=1; Domain=2.2'), ('G', 'https://9.0.2.2/'), ('G', 'https://10.0.2.2/'), ['', '']),
+     (('S', 'https://10.0.2.2/', 'a=1; Domain=10.0.2.2'), ('G', 'https://1.10.0.2.2/'), ('G', 'https://10.0.2.2/'), ['', 'a=1']),
+     (('S', W + '/', '__Host-a=1; Domain=shop.com; Path=/'), ('G', W + '/'), ['']),
+     (('S', W + '/', '__Host-a=1; Path=/'), ('G', W + '/'), ['__Host-a=1']))
+jars('its path holds, whole names only; without one it is the folder of the page',
+     (('S', W + '/', 'a=1; Path=/acc'), ('G', W + '/acc'), ('G', W + '/acc/in?x'), ('G', W + '/account'), ('G', W + '/'), ['a=1', 'a=1', '', '']),
+     (('S', W + '/in/login', 'a=1'), ('G', W + '/in/x'), ('G', W + '/other'), ['a=1', '']),
+     (('S', W + '/in/login', 'a=1; Path=/'), ('G', W + '/other'), ['a=1']))
+jars('a cookie whose time is over is taken away: by its age, or by a date against the answer\'s own',
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=; Max-Age=0'), ('G', W + '/'), ['']),
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=x; Expires=Thu, 01 Jan 1970 00:00:00 GMT'), ('G', W + '/'), ['']),
+     (('S', W + '/', 'a=1'), ('S', W + '/', 'a=x; expires=Thu, 31-Dec-2026 09:59:59 GMT'), ('G', W + '/'), ['']),
+     (('S', W + '/', 'a=1; expires=Thu, 31-Dec-26 10:00:01 GMT'), ('G', W + '/'), ['a=1']),
+     (('S', W + '/', 'a=1; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=60'), ('G', W + '/'), ['a=1']),
+     (('S', W + '/', 'a=1; expires=Fri, 01 Jan 2100 00:00:00 GMT', ''), ('S', W + '/', 'b=1; expires=Fri, 03 Jan 2020 00:00:00 GMT', ''), ('G', W + '/'), ['a=1']))
+jars('from another site: SameSite as the site asked, and a form sent from elsewhere carries none that did not ask for it',
+     tuple(('S', W + '/', c) for c in ('d=1', 'l=1; SameSite=Lax', 's=1; SameSite=Strict', 'n=1; samesite=None; Secure')) + (('G', W + '/', 0), ('G', W + '/', 1), ('G', W + '/', 2), ['d=1; l=1; s=1; n=1', 'd=1; l=1; n=1', 'n=1']))
+jars('the private tabs have a jar of their own, and emptying it leaves the other',
+     (('S', W + '/', 'a=1'), ('J', 1), ('G', W + '/'), ('S', W + '/', 'a=2'), ('G', W + '/'), ('J', 0), ('G', W + '/'), ('J', 1), ('J', 2), ('G', W + '/'), ('J', 0), ('G', W + '/'), ['', 'a=2', 'a=1', '', 'a=1']))
+jars('what is no cookie, or could end a line, is not kept; a full jar drops the oldest; a line too long leaves some out',
+     (('S', W + '/', '=1'), ('S', W + '/', 'x'), ('S', W + '/', ''), ('S', W + '/', 'a=1\r2'), ('S', W + '/', 'a=\x012'), ('S', W + '/', 'b=' + 'x' * 5000), ('G', W + '/'), ['']),
+     tuple(('S', W + '/', 'c%d=1' % i) for i in range(81)) + (('G', W + '/'), ['; '.join(['c80=1'] + ['c%d=1' % i for i in range(1, 80)])]),
+     tuple(('S', W + '/', 'c%d=%s' % (i, 'y' * 3000)) for i in range(4)) + (('G', W + '/'), ['; '.join('c%d=%s' % (i, 'y' * 3000) for i in range(2))]))
+# the numbered words of the window, the tabs, the engine and a fetch fit into their blocks, and the tab's own copy is as long as what goes into it
+srcs = {f: open(f).read() for f in ('apps/web.p', 'apps/webtab.p', 'apps/webdom.p', 'apps/webjar.p')}
+size = {m[1]: int(m[2]) for t in srcs.values() for m in re.finditer(r'(?m)^static (\w+) (\d+)', t)}
+last = lambda f, pre: max(int(m[1]) for m in re.finditer(r'(?m)^const %s_\w+ (\d+)' % pre, srcs[f]) if int(m[1]) < 1000)
+move = srcs['apps/webtab.p']; move = move[move.index('fn tb_move'):]; move = move[:move.index('endfn')]
+parts = sum(size[n] for n in re.findall(r'static (\w+)', move))
+num = lambda n: int(re.search(r'(?m)^const %s (\d+)' % n, srcs['apps/webtab.p'])[1])
+check(last('apps/web.p', 'B') * 8 < size['BR'] and last('apps/webdom.p', 'G') * 8 < size['WG'] and parts == num('TB_W') and size['TBX'] == parts * num('TB_N'),
+      'the numbered words fit their blocks, and a tab\'s copy is exactly as long as what goes into it (%d bytes)' % parts)
 print('%d failed' % len(fails) if fails else 'all passed')
 sys.exit(1 if fails else 0)

@@ -19,7 +19,8 @@ static VIMG 8388608
 ; a slot is 8 words: 0 who holds it + 1 (0: free), 1 2 where it lies in the sheet, 3 4 its size, 5 how often it has changed,
 ; 6 which of those changes the card has, 7 for a program outside the kernel: the desktop's number for it
 static PIXT 4096
-; 0: the pixel of the sheet pic_end writes its picture from; 1 to 6: a picture worked out in lots of rows (pic_window)
+; 0: the pixel of the sheet pic_end writes its picture from; 1 to 6: a picture worked out in lots of rows (pic_window); 7: the colour
+; see-through pictures lie on, turned round (0 is white)
 static PIXG 64
 
 ; 1 when the sheet has its memory. Asked before anything is written into it; in the simulator and in a program it always has. The
@@ -968,15 +969,17 @@ fn png_paeth a:i64 b:i64 c:i64 -> i64
   ret c
 endfn
 
-; colour c with opacity a over white
+; colour c with opacity a over white, or over the colour PIXG[7] ^ 0xffffff
 fn png_over c:i64 a:i64 -> i64
   if a == 255
     ret c
   end
-  w = (255 - a) * 255
-  r = (((c >> 16) & 255) * a + w + 127) / 255
-  g = (((c >> 8) & 255) * a + w + 127) / 255
-  b = ((c & 255) * a + w + 127) / 255
+  g0 = static PIXG
+  bg = g0.u64[7] ^ 0xffffff
+  w = 255 - a
+  r = (((c >> 16) & 255) * a + ((bg >> 16) & 255) * w + 127) / 255
+  g = (((c >> 8) & 255) * a + ((bg >> 8) & 255) * w + 127) / 255
+  b = ((c & 255) * a + (bg & 255) * w + 127) / 255
   ret (r << 16) | (g << 8) | b
 endfn
 

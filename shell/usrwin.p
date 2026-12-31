@@ -229,7 +229,7 @@ fn uw_load i:i64 -> i64 !hw
   end
   im = static UIMG
   sz = call vfs_size fd
-  if ugt sz 262144
+  if ugt sz 1048576
     sz = 0
   end
   off = 0
@@ -409,6 +409,15 @@ fn uw_window w:i64 !hw
     ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
     sm = static UWS
     st64 sm 3 1
+    ; the wheel comes as a key and is no press: it gives a program no leave to do anything
+    if eq k 2
+      if ge a 212
+        if le a 213
+          k = 0
+        end
+      end
+    end
+    call ud_pressed pid k
   end
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG

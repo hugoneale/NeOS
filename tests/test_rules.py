@@ -135,7 +135,7 @@ NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/
 net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
 ok(7, 'outside the network service and the kernel two files open connections: the link between paired devices and the page fetch; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p', 'boot/tlsio.p'])
 # the page fetch (release 5, HTTPS): one caller, in the network thread, and one place that asks for it: the Terminal's `fetch`,
-# which a person types. What leaves the machine is the address typed and nothing else (boot/web.p sends one GET with no body)
+# which a person types. What leaves the machine is the address typed and nothing else (web_round gives https_get nothing more)
 getters = users(r'\bhttps_get\b|\btl_(connect|resolve|send)\b', skip=('kernel/https.p', 'kernel/tls.p', 'kernel/tlsio.p', 'kernel/tlstest.p', 'boot/tlsio.p'))
 ok(7, 'a page is fetched from one place only (%s)' % ', '.join(getters), getters == ['boot/web.p'])
 askers = users(r'\bSYS_WEB\b|\bSYSW\b')
@@ -153,6 +153,65 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
    sorted(r[1] for r in webcalls) == ['web_ask', 'web_code', 'web_text'] and all(r[2] == 'tm' for r in webcalls) and may_tm == ['terminal']
    and dk.index('fn ud_sys_set pid:i64 k:i64 v:i64') < gate < cell and dk[gate + 1:gate + 3] == ['ret', 'end']
    and dk[cell + 1:cell + 8] == ['if v == 0', 'if cur >= 10', 'sys_set(k, 0)', 'end', 'end', 'end', 'endfn'])
+# the browser (apps/web.p) is the second thing that asks for pages, and it asks for more than a person types: where a page sends the
+# reader on, and the links pressed. So it is a program with that right and the right to show a picture, and no other: no files, no settings, no other windows, no
+# agents. What a page can make it send is an https address, one line of visible ASCII, and nothing of the user's, because the program
+# can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's calls and the fetch touch
+pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
+may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
+ok(7, 'the browser\'s eleven calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] == 'page_shelf') for r in pagecalls)
+   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
+pagecell = users(r'\bWPQ\b|\bWPB\b')
+ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
+ask = ask[:ask.index('endfn')]
+ok(7, 'its request is written in one place, which takes an https address of visible ASCII and nothing else, and fetched in one (%s)' % ', '.join(pagecell),
+   pagecell == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bwebp_round\b') == ['boot/os.p', 'boot/web.p']
+   and 'if s.u64[0] != 0x2f2f3a7370747468' in ask and 'if c < 33' in ask and 'if c > 126' in ask
+   and sum('q = static WPQ' in l for l in dk) == 7 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 3)
+# what goes with the browser's request besides its address (cookies a site gave it, a form the person sends): written by one function, each
+# byte visible ASCII so that it cannot start a line of its own; used by the browser's fetch alone, once, and empty after it
+add = dk[dk.index('fn ud_web_add pid:i64 k:i64 s:buf -> i64'):]; add = add[:add.index('endfn')]
+bw = [l.strip() for l in src('boot/web.p').split('\n')]
+wr, wp = bw[bw.index('fn web_round !hw'):], bw[bw.index('fn webp_round !hw'):]
+wr, wp = wr[:wr.index('endfn')], wp[:wp.index('endfn')]
+hf = [l.strip() for l in src('kernel/https.p').split('\n')]; hf = hf[hf.index('fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw'):]
+ok(7, 'cookies and a form go with the browser\'s request only: one function writes them, no byte of them can end a line, they are used once, and the Terminal\'s fetch carries none',
+   users(r'\bWPX\b') == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bhttps_with\b') == ['boot/web.p', 'kernel/https.p']
+   and not any('https_with' in l or 'WPX' in l for l in wr) and sum('https_with' in l for l in wp) == 1 and all('st64 wx %d 0' % i in wp for i in range(4))
+   and hf.index('xa = ld64 h 8') + 1 == hf.index('st64 h 8 0') and sum(bool(re.search(r'\bWPX\b', l)) and not l.startswith(';') for l in dk) == 2
+   and 'if c < low' in add and 'if c > 126' in add and {l for l in add if l.startswith('low = ')} == {'low = 32', 'low = 33'} and add.index('if u == 2') < add.index('x = static WPX'))
+# cookies are in the browser's memory only: the jar's file asks the desktop for nothing at all, and one function of the window sends them
+desk_calls = '|'.join(r[0] for r in rows('prog/desk.txt'))
+ok(7, 'cookies stay in the browser\'s memory: the jar calls nothing of the desktop\'s, and what it gives out goes to one place',
+   not re.search(r'\b(%s)\(' % desk_calls, src('apps/webjar.p')) and users(r'\bck_line\b') == ['apps/web.p', 'apps/webjar.p', 'tests/web_host.p'][:2] and len(re.findall(r'\bck_line\(', src('apps/web.p'))) == 1)
+# a file from the web: the desktop writes it, into Downloads only, under a name it cleans, never over another, once for each press
+sv = dk[dk.index('fn ud_web_save pid:i64 s:buf o:buf -> i64'):]; sv = sv[:sv.index('endfn')]
+ok(7, 'a file from the web is written by the desktop: into Downloads, as a new file, once for each key or click given to that window',
+   'pn = atext(AT_P_DOWN)' in sv and 'P_DOWN|/home/neo/Downloads' in src('apps/strings.txt') and 'if vfs_find(dir, nm) == 0' in sv
+   and sv.index('if u.u64[0] != pid') < sv.index('u.u64[0] = 0') < sv.index('dir = afs_resolve(1, ps)')
+   and '      if ge a 212\n        if le a 213\n          k = 0' in src('shell/usrwin.p').split('call ud_pressed pid k')[0][-160:]
+   and users(r'\bud_pressed\b') == ['shell/deskcalls.p', 'shell/usrwin.p'] and users(r'\bUDPR\b') == ['shell/deskcalls.p'])
+# bookmarks and history: two text files on the user's drive. The browser says which of the two, never a name or a folder
+fnb = lambda head: dk[dk.index(head):][:dk[dk.index(head):].index('endfn')]
+sf, sg, sp, sd = fnb('fn ud_shelf_file k:i64 mk:i64 -> i64'), fnb('fn ud_web_shelf k:i64 off:i64 o:buf -> i64'), fnb('fn ud_web_shelve pid:i64 k:i64 off:i64 s:buf -> i64'), fnb('fn ud_web_shelved pid:i64 k:i64 -> i64')
+names = src('apps/strings.txt')
+ok(7, 'the browser\'s bookmarks and history are two files of fixed names the desktop keeps for it: it names no file, and writes plain text only',
+   'F_BROWSER|Browser\nF_BMARKS|Bookmarks.txt\nF_BHIST|History.txt\n' in names and 'pn = atext(AT_P_HOME)' in sf and 'n = atext(AT_F_BMARKS + k)' in sf
+   and all('if k u> 1' in f for f in (sg, sp)) and 'if w.u64[1] != k' in sd and sum('ud_shelf_file(' in l and not l.startswith('fn') for l in dk) == 2
+   and 'if c > 126' in sp and 'if c != 9' in sp and 'if c != 10' in sp and 'afs_put' not in ' '.join(sp))
+# what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
+handed = [l.strip() for l in src('shell/desk.p').split('\n')]
+dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]
+ok(7, 'the app drawer hands the browser only what was typed into it, from one place (dr_web), and it is read once',
+   users(r'\bDRWEB\b') == ['shell/desk.py'.replace('.py', '.p'), 'shell/deskcalls.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
+   and 'q = static QB' in dw and 'd[8 + i] = q[i]' in dw and sum('DRWEB' in l and not l.startswith(';') for l in dk) == 1 and 'd.u64[0] = 0' in dk)
+dg = handed[handed.index('fn dr_go'):]; dg = dg[:dg.index('endfn')]
+ok(7, 'Enter in the app drawer reaches the web on the Web tab only: words that match nothing on the machine stay on it',
+   sum('dr_web(' in l for l in dg) == 1 and dg.index('if tab == 4') < dg.index('dr_web()') < dg.index('ret') and sum('dr_web(' in l for l in handed) == 2)
+browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
+ok(7, 'the browser\'s sources ask the desktop for pages and for nothing else that needs a right',
+   not re.search(r'\b(afs_read|afs_write|afs_put|vfs_\w+|d_vn_part|sys_set|ss_put|wm_open|launch|agx_\w+|d_wget|acct_\w+)\(', browser_src))
 asks = users(r'\bnc_rpc\b|\bkl_link\b', skip=('kernel/umsg.p',))
 # the kernel links to five services: the network from netcli.p, the disk service from blkcli.p, the files service from vfscli.p and
 # volsrv.p, sound from sndcli.p, USB from usbcli.p. Only netcli.p names /run/net

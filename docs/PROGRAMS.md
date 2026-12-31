@@ -77,7 +77,7 @@ second and so on. Tests wait for that mark (`started` in `tests/test_programs.py
 The Terminal is the one program with the right `tm`, the system's commands: lock, sleep, restart and shut down, `fetch`, looking for an
 update, ending a service or taking a driver out (for testing), tying the drive to the TPM, and making a program or an agent's process
 fail. For each of them the desktop lets one value through and nothing else (`ud_sys_set` in `shell/deskcalls.p`); rule 7's test holds
-that only this program can ask for a page (`tests/test_rules.py`). `look`, `devices` and `chat` are the desktop's own: the program
+that only this program can ask for `fetch` (`tests/test_rules.py`). `look`, `devices` and `chat` are the desktop's own: the program
 sends the line that was typed and the folder it was typed in, the desktop runs it and hands back the lines to print (`d_term_sys`).
 `crash this` makes the Terminal's own program fail, which is how its test shows that the window offers to open it again and that
 nothing else stops.
@@ -268,6 +268,29 @@ nothing else stops.
 | 181 | `d_pix_box(i<64, i, i<2049, s)` | show a picture |
 | 182 | `wall_set(n)` | read files |
 | 183 | `wall_off()` | read files |
+| 184 | `page_ask(s)` | ask for pages |
+| 185 | `page_state()` | ask for pages |
+| 186 | `page_size()` | ask for pages |
+| 187 | `page_part(i, o)` | ask for pages |
+| 188 | `page_first(o)` | ask for pages |
+| 189 | `page_keep(i, i)` | ask for pages |
+| 190 | `page_save(s, o)` | ask for pages |
+| 191 | `page_add(i, s)` | ask for pages |
+| 192 | `page_shelf(i, i, o)` | ask for pages |
+| 193 | `page_shelve(i, i, s)` | ask for pages |
+| 194 | `page_shelved(i)` | ask for pages |
+
+## The Browser
+
+The Browser is the one program with the right `nw`, to ask for pages; besides it only `px`, to show a picture, and no folder: no files, no settings,
+no other windows, no agents. A page is written by strangers, so the code that reads it sits where a fault in it reaches nothing of the
+user's. The program hands the desktop one address (`page_ask`); the desktop lets through an https address of visible ASCII and nothing
+else, the network thread fetches it with the certificate checked (`webp_round` in `boot/web.p`), and the program reads the answer in
+pieces (`page_state`, `page_size`, `page_part`). One request at a time. `page_first` hands it, once, what the person typed into the
+app drawer's web row. A file from the web is saved by the desktop, not by the program: `page_keep` says which bytes of the
+answer belong to it, `page_save` writes them into Downloads as a new file, under a name the desktop cleans, once for each key or click
+the person gave the Browser's window. What the engine shows and what it leaves out is in
+[BROWSER.md](BROWSER.md).
 
 ## The compiler inside NeOS
 

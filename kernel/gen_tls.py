@@ -84,6 +84,17 @@ for k, v in LABELS.items():
     o.append("  end")
 o.append("endfn")
 
+# TLS 1.2 (RFC 5246, RFC 7627): the labels of its PRF. Writes label id at dst and returns its length
+LABELS12 = {1: "extended master secret", 2: "master secret", 3: "key expansion", 4: "client finished", 5: "server finished"}
+o.append("fn tls12_label id:i64 dst:i64 -> i64 !hw")
+o.append("  w = phys dst 32")
+for k, v in LABELS12.items():
+    o.append("  if eq id %d" % k)
+    for i, ch in enumerate(v): o.append("    st8 w %d %d" % (i, ord(ch)))
+    o.append("    ret %d" % len(v))
+    o.append("  end")
+o.append("  ret 0\nendfn")
+
 # AES S-box, inverse S-box and round constants
 def _gmul(a, b):
     r = 0

@@ -2229,6 +2229,18 @@ fn mouse_dispatch !hw
   mv = ld64 m M_MV
   bt = ld64 m M_BT
   lb = ld64 m M_PB
+  wh = ld64 m M_WH
+  if ne wh 0
+    st64 m M_WH 0
+    scr = call sget S_SCR
+    if eq scr SC_NEOS
+      sh = call sget S_SHELL
+      if eq sh 1
+        call sset S_FORCE 1
+        call shell_event 7 wh 0
+      end
+    end
+  end
   if eq mv 0
     if eq bt lb
       ret
