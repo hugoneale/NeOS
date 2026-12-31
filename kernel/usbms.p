@@ -25,14 +25,14 @@ static UMS 128
 ;   7 reads and writes tried again, 8 drives that came back
 
 ; what a drive says it is: 24 bytes of its answer to INQUIRY, the maker (8) and the product (16), as the device wrote them.
-; UMI holds the last eight answers, 4 words each: the unit and logical unit + 1, then the bytes. UMN has them for each drive
-static UMI 256
-static UMIT 8
-static UMN 256
+; UMINQ holds the last eight answers, 4 words each: the unit and logical unit + 1, then the bytes. UMDNM has them for each drive
+static UMINQ 256
+static UMINQT 8
+static UMDNM 256
 
 ; the answer to INQUIRY in the unit's frame is kept for when the logical unit becomes a drive
 fn ums_inq_keep u:i64 lun:i64 dp:i64 !hw
-  t = static UMI
+  t = static UMINQ
   key = shl u 8
   key = or key lun
   key = add key 1
@@ -45,7 +45,7 @@ fn ums_inq_keep u:i64 lun:i64 dp:i64 !hw
     end
   end
   if lt at 0
-    tn = static UMIT
+    tn = static UMINQT
     at = ld64 tn 0
     x = add at 1
     x = and x 7
@@ -67,8 +67,8 @@ endfn
 
 ; drive i is logical unit lun of unit u: its name is the answer kept for that one, or nothing
 fn umd_name_set i:i64 u:i64 lun:i64
-  t = static UMI
-  nm = static UMN
+  t = static UMINQ
+  nm = static UMDNM
   key = shl u 8
   key = or key lun
   key = add key 1
@@ -94,7 +94,7 @@ endfn
 
 ; word k (0 to 2) of the name of drive i
 fn umd_name i:i64 k:i64 -> i64
-  nm = static UMN
+  nm = static UMDNM
   if uge i UD_MAX
     ret 0
   end
