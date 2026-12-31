@@ -60,11 +60,13 @@ refused('an app without a draw handler is refused', body='fn twob_init win:i64\n
 refused('a string outside the app\'s prefix is refused', strings='HELLO|Hello\n')
 check(subprocess.run([sys.executable, 'tools/genapps.py', 'check']).returncode == 0, 'the apps in pkg/ pass the checks')
 
-# the real apps in pkg/, and N generated ones on every second number from 56 on (so the numbers have gaps)
+# the real apps in pkg/, and N generated ones on every second number from 56 on that no real app has (so the numbers have gaps)
 shutil.rmtree(MANY, ignore_errors=True); os.makedirs(MANY)
 real = [a['dir'] for a in genapps.load()]
 for r in real: shutil.copytree(os.path.join(ROOT, 'pkg', r), os.path.join(MANY, r))
-ids = [56 + 2 * k for k in range(N)]
+taken = {a['id'] for a in genapps.load()}
+free = [i for i in range(56, genapps.MAX) if i not in taken]
+ids = sorted((free[::2] + free[1::2])[:N])
 for k, i in enumerate(ids): make(MANY, 'sample%03d' % k, i, 'sm%03d' % k)
 # two of them share a source outside their folders and a table that a command makes: cell 1 is 14 when both are built in, once
 os.makedirs('build/pkgtest-lib', exist_ok=True)

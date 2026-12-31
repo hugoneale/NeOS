@@ -1,0 +1,15 @@
+SPD_NEW|New game
+SPD_UNDO|Undo
+SPD_HINT|Hint
+SPD_S1|One suit
+SPD_S2|Two suits
+SPD_S4|Four suits
+SPD_SCORE|Score
+SPD_MOVES|Moves
+SPD_WON|You won
+SPD_WON2|All eight runs are complete.
+SPD_AGAIN|Play again
+SPD_NOHINT|No move left. Undo, or start a new game.
+SPD_DEALHINT|Deal a new row from the stock.
+SPD_EMPTY|Fill every empty column before you deal.
+SPD_NEXT|The next game uses this many suits.

@@ -638,9 +638,13 @@ fn fi_spark u:i64 v:i64 r:i64 col:i64
 endfn
 ; 1 to 9 as in ic; 18 21 27 31 32 33 34 44 45 46 47 48 50 51 as in ic;
 ; 60 store 61 media 62 notes 63 calendar 64 music 65 weather 66 disk 67 mixer 68 mail 70 document 71 text file 72 laptop 73 Hive 74 the lines of the Notes tile
+; 100 Solitaire 101 Spider 102 FreeCell 103 Hearts 104 Chess 105 Minesweeper 106 Mahjong 107 Games (icf_games)
 ; draws g in its own colours and returns 1, or returns 0 when it only exists as a line icon. pale = the colour behind it
 fn icf a:i64 x:i64 y:i64 s:i64 pale:i64 -> i64
   ic_at(x, y, s, 0)
+  if a >= 100
+    ret icf_games(a, pale)
+  end
   if a >= 60
     ret icf_more(a, pale)
   end
@@ -1061,4 +1065,110 @@ fn fi_page edge:i64 sheet:i64 fold:i64
   end
   fi_pen(3, fold)
   fi_tri((57 << 8) | 11, (74 << 8) | 28, (57 << 8) | 28)
+endfn
+
+; ---------------------------------------------------------------- the games (pkg/solitaire ... pkg/games), 100 to 107
+; a playing card with its edge: corners u0 v0 to u1 v1
+fn fi_card u0:i64 v0:i64 u1:i64 v1:i64
+  fi_pen(1, 0xb9848c)
+  fi_box(u0, v0, u1, v1, 7)
+  fi_pen(1, 0xfffdfd)
+  fi_box(u0 + 3, v0 + 3, u1 - 3, v1 - 3, 5)
+endfn
+; a heart r units wide around u v
+fn fi_heart u:i64 v:i64 r:i64 col:i64
+  fi_pen(r * 5 / 9, col)
+  fi_dot(u - r / 4, v - r / 5)
+  fi_dot(u + r / 4, v - r / 5)
+  fi_pen(r / 6, col)
+  fi_tri(((u - r * 4 / 9) << 8) | v, ((u + r * 4 / 9) << 8) | v, (u << 8) | (v + r / 2))
+endfn
+; a spade, the same size
+fn fi_spade u:i64 v:i64 r:i64 col:i64
+  fi_pen(r * 5 / 9, col)
+  fi_dot(u - r / 4, v + r / 8)
+  fi_dot(u + r / 4, v + r / 8)
+  fi_pen(r / 6, col)
+  fi_tri(((u - r * 4 / 9) << 8) | (v + r / 12), ((u + r * 4 / 9) << 8) | (v + r / 12), (u << 8) | (v - r / 2))
+  fi_pen(r / 5, col)
+  fi_l(u, v + r / 6, u, v + r / 2)
+endfn
+fn icf_games a:i64 pale:i64 -> i64
+  if a == 100
+    fi_card(14, 12, 58, 72)
+    fi_card(36, 26, 82, 88)
+    fi_heart(59, 56, 30, 0xc8283c)
+    ret 1
+  end
+  if a == 101
+    fi_card(20, 8, 76, 60)
+    fi_card(20, 20, 76, 72)
+    fi_card(20, 32, 76, 88)
+    fi_spade(48, 60, 30, 0x3a2a30)
+    ret 1
+  end
+  if a == 102
+    fi_pen(1, 0xc79aa0)
+    fi_box(10, 12, 42, 56, 6)
+    fi_pen(1, pale)
+    fi_box(14, 16, 38, 52, 4)
+    fi_card(34, 26, 84, 88)
+    fi_pen(4, 0xc8283c)
+    fi_tri((59 << 8) | 42, (72 << 8) | 57, (46 << 8) | 57)
+    fi_tri((59 << 8) | 72, (72 << 8) | 57, (46 << 8) | 57)
+    ret 1
+  end
+  if a == 103
+    fi_heart(48, 44, 76, 0xc8283c)
+    ret 1
+  end
+  if a == 104
+    fi_pen(1, 0x5d4a52)
+    fi_box(24, 12, 36, 28, 2)
+    fi_box(42, 12, 54, 28, 2)
+    fi_box(60, 12, 72, 28, 2)
+    fi_box(24, 22, 72, 38, 3)
+    fi_box(32, 34, 64, 72, 2)
+    fi_pen(1, 0x3f3138)
+    fi_box(20, 70, 76, 86, 6)
+    ret 1
+  end
+  if a == 105
+    fi_pen(7, 0x4a3a42)
+    fi_l(48, 10, 48, 88)
+    fi_l(9, 49, 87, 49)
+    fi_l(21, 22, 75, 76)
+    fi_l(75, 22, 21, 76)
+    fi_pen(52, 0x4a3a42)
+    fi_dot(48, 49)
+    fi_pen(12, 0xe9d8dc)
+    fi_dot(38, 39)
+    ret 1
+  end
+  if a == 106
+    fi_pen(1, 0xb9966a)
+    fi_box(26, 14, 80, 90, 8)
+    fi_pen(1, 0xa88a64)
+    fi_box(18, 8, 72, 82, 8)
+    fi_pen(1, 0xfff8ea)
+    fi_box(21, 11, 69, 79, 6)
+    fi_pen(18, 0xc8283c)
+    fi_dot(45, 32)
+    fi_pen(7, 0x2f8a58)
+    fi_l(34, 54, 56, 54)
+    fi_l(34, 66, 56, 66)
+    ret 1
+  end
+  if a == 107
+    fi_pen(1, 0xcd5760)
+    fi_box(8, 28, 88, 72, 22)
+    fi_pen(7, pale)
+    fi_l(22, 50, 42, 50)
+    fi_l(32, 40, 32, 60)
+    fi_pen(10, pale)
+    fi_dot(62, 56)
+    fi_dot(74, 44)
+    ret 1
+  end
+  ret 0
 endfn

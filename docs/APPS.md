@@ -92,7 +92,7 @@ here. An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p 
 
 plus `<app>_init win` on open, one line per entry point in `apps/apps.p` (P-Type has no function pointers yet, see PTYPE-NEEDS 22), an id in `apps/sdk.p`, a name in `tools/gentext.py`, and strings in `apps/strings.txt`.
 
-State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in the app's own `static` buffers. Settings are shared (`set_get S_...`).
+State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in the app's own `static` buffers. Cells 126 and 127 are not an app's to use: the simulator counts painting there. Settings are shared (`set_get S_...`).
 
 **Widgets** (all in `apps/sdk.p`, all themed light or dark with the accent colour): `appcard`, `btn` / `btns`, `key_btn`, `toggle`, `slider`, `tfield`, `bar`, `sep`, `row_bg`, `file_icon`, text helpers `dk` (app string), `dt` (buffer), `dtf` (cut to width), `dsc`/`dkc` (centred), `dsr`/`dkr` (right aligned), `dnum`. Each widget registers its click region with `hit id x y w h`; the shell gives your `_click` the region id, so a click and a key press are the same event for most apps.
 

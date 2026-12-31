@@ -1,0 +1,10 @@
+# Hearts: four players, thirteen tricks. Every heart costs a point and the queen of spades thirteen; the lowest score wins.
+id 147
+name Hearts
+size 860 720
+icon 103 rose
+prefix hrt
+rights fr,fw
+folder /home/neo/Documents
+tick 3
+uses games/kit.p
