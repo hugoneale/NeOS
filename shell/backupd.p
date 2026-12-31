@@ -20,12 +20,14 @@
 ;      2 and 3 what it is given, 5 the drive the engine has open + 1, 6 how often that one had come, 7 the job that ended last,
 ;      8 how it ended (shell/backup.p, BKE_), 9 jobs ended, 10 back up when the drive is plugged in, 11 the drive the question was
 ;      shown for + 1, 12 how often it had come, 13 the tick of that, 14 the password's length, 15 the drive the engine reads and
-;      writes now, 16 the keys have been read from the system's drive, 17 the stamp of the newest backup on the open drive
+;      writes now, 16 the keys have been read from the system's drive, 17 the stamp of the newest backup on the open drive,
+;      18 the keys are to be written when no job runs
 ; BKDT: for each drive 8 words: 0 how often it had come when it was looked at, 1 what it is (0 not looked at yet, 1 no backup
 ;      drive, 2 a backup drive this computer has the key of, 3 one it has no key of, 4 it could not be read), 2 and 3 its name
 ;      (16 random bytes from its header), 4 the backup at plugging in has been started for this coming
 ; BKKS: 64 bytes that say what it is (word 0 "NEBKKEYS", word 1 back up at plugging in, off when 2), then 15 drives of 64 bytes
-;      each: the name (16), the key (32), the stamp of the newest backup, 1 when the place is taken
+;      each: the name (16), the key (32), the stamp of the newest backup, then 0 the place is free, 1 the key is kept, 3 and the
+;      drive is backed up by itself when it is plugged in
 const BKJ_ST 0
 const BKJ_KIND 1
 const BKJ_A 2
@@ -42,6 +44,7 @@ const BKJ_PWN 14
 const BKJ_IO 15
 const BKJ_KEYS 16
 const BKJ_STAMP 17
+const BKJ_DIRTY 18
 const BKD_PWMIN 8
 static BKJ 256
 static BKPW 64
@@ -63,7 +66,7 @@ fn bkd_key_of i:i64 -> i64
   t = static BKDT
   ks = static BKKS
   for s 1 16
-    if ks.u64[s * 8 + 7] == 1
+    if ks.u64[s * 8 + 7] != 0
       if ks.u64[s * 8] == t.u64[i * 8 + 2]
         if ks.u64[s * 8 + 1] == t.u64[i * 8 + 3]
           ret s
@@ -83,7 +86,7 @@ fn bkd_key_keep i:i64 -> i64
   if s < 0
     for q 1 16
       if s < 0
-        if ks.u64[q * 8 + 7] != 1
+        if ks.u64[q * 8 + 7] == 0
           s = q
         end
       end
@@ -97,9 +100,26 @@ fn bkd_key_keep i:i64 -> i64
   for q 0 4
     ks.u64[s * 8 + 2 + q] = k.u64[q]
   end
-  ks.u64[s * 8 + 7] = 1
+  if ks.u64[s * 8 + 7] == 0
+    ks.u64[s * 8 + 7] = 1
+  end
   ks.u64[0] = 0x5359454b4b42454e
   ret s
+endfn
+
+; the day and the time the user sees on the bar, with the seconds the caller has: one decimal number, 20261231091105
+fn bkd_now sec:i64 -> i64
+  d = 20260101
+  g = gget(G_DAY)
+  if g > 0
+    d = cal_to_ymd(g - 1)
+  end
+  hm = 941
+  g = gget(G_HM)
+  if g > 0
+    hm = g - 1
+  end
+  ret d * 1000000 + hm * 100 + sec % 60
 endfn
 
 ; ---------------------------------------------------------------- the job
@@ -131,6 +151,16 @@ fn bkd_pw_wipe
     p.u64[q] = 0
   end
   bkj_set(BKJ_PWN, 0)
+endfn
+
+; from now on the drive of row i is backed up by itself when it is plugged in: this computer set it up, or the user has made a
+; backup of this computer onto it. A drive that was only opened here, to get files back, is not
+fn bkd_own i:i64
+  ks = static BKKS
+  s = bkd_key_of(i)
+  if s > 0
+    ks.u64[s * 8 + 7] = 3
+  end
 endfn
 
 ; the stamp of the newest backup on the open drive, into BKJ and into the keys
@@ -230,6 +260,7 @@ fn bkd_do_open i:i64 -> i64
     ; a computer that opened it with the password keeps the key from then on
     s = bkd_key_keep(i)
     t.u64[i * 8 + 1] = 2
+    t.u64[i * 8 + 4] = 1
   end
   bkd_stamp(i)
   if n != 0
@@ -255,7 +286,13 @@ fn bkd_run
     n = j.u64[BKJ_PWN]
     pw = slice p 0 n
     bk_set(BK_COST, bkp_cost())
-    r = bk_format(pw, n)
+    ; only the coming of the drive the user was asked about is erased
+    r = BKE_IO
+    if j.u64[BKJ_GEN] == j.u64[BKJ_B]
+      if j.u64[BKJ_GEN] != 0
+        r = bk_format(pw, n)
+      end
+    end
     bkd_pw_wipe()
     if r == 0
       t.u64[a * 8 + 2] = bk_name(0)
@@ -264,6 +301,7 @@ fn bkd_run
       t.u64[a * 8 + 4] = 1
       j.u64[BKJ_DRV] = a + 1
       s = bkd_key_keep(a)
+      bkd_own(a)
       bkd_stamp(a)
       bkp_keys_save()
     else
@@ -285,6 +323,7 @@ fn bkd_run
   if kind == 4
     r = bk_backup()
     if r == 0
+      bkd_own(j.u64[BKJ_DRV] - 1)
       bkd_stamp(j.u64[BKJ_DRV] - 1)
       bkp_keys_save()
     end
@@ -346,6 +385,10 @@ fn bkd_tick
   if j.u64[BKJ_ST] != 0
     ret
   end
+  if j.u64[BKJ_DIRTY] != 0
+    j.u64[BKJ_DIRTY] = 0
+    bkp_keys_save()
+  end
   for i 0 8
     if j.u64[BKJ_ST] == 0
       if t.u64[i * 8] != 0
@@ -356,8 +399,13 @@ fn bkd_tick
         if kind == 2
           if t.u64[i * 8 + 4] == 0
             t.u64[i * 8 + 4] = 1
-            if ks.u64[1] != 2
-              bkd_start(7, i, 0)
+            ks2 = bkd_key_of(i)
+            if ks2 > 0
+              if ks.u64[ks2 * 8 + 7] == 3
+                if ks.u64[1] != 2
+                  bkd_start(7, i, 0)
+                end
+              end
             end
           end
         end
@@ -602,7 +650,7 @@ fn bkd_make i:i64 gen:i64 -> i64
     bkd_pw_wipe()
     ret 3
   end
-  if bkd_start(2, i, 0) == 0
+  if bkd_start(2, i, gen) == 0
     bkd_pw_wipe()
     ret 1
   end
@@ -671,7 +719,7 @@ fn bkd_auto on:i64
   ks = static BKKS
   ks.u64[0] = 0x5359454b4b42454e
   ks.u64[1] = 2 - on
-  bkp_keys_save()
+  bkj_set(BKJ_DIRTY, 1)
 endfn
 
 ; word k of backup i of the open drive: 0 its number, 1 when (year, month, day, hour, minute, second as one decimal number),

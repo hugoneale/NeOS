@@ -250,6 +250,7 @@ fn bku_ended win:i64
   if last == 6
     if pend == 1
       if bkd_get(18) > 0
+        as_set(win, BKU_FLD, 1)
         as_set(win, BKU_SCR, 4)
       else
         bku_put(win, 1)
@@ -500,7 +501,15 @@ fn bku_draw_ask win:i64 x:i64 y:i64 w:i64 h:i64
   bku_dname_c(win, F_BODY, x, w, cy + 116)
   dkc(F_SMALL, x, w, cy + 160, AT_BKU_ASK1, mut)
   dkc(F_SMALL, x, w, cy + 184, AT_BKU_ASK2, mut)
+  ; the keyboard starts on Cancel: Tab goes to the other button, Enter presses the one that is marked
+  f = as_get(win, BKU_FLD)
+  if f != 2
+    hot_set(1)
+  end
   btn(2, x + w / 2 - 170, cy + 232, 120, AT_BKU_CANCEL)
+  if f == 2
+    hot_set(1)
+  end
   btn(6, x + w / 2 - 38, cy + 232, 208, AT_BKU_ERASE)
 endfn
 
@@ -691,9 +700,18 @@ fn bku_draw_q win:i64 x:i64 y:i64 w:i64 h:i64
   q += dnum(F_SMALL, q, cy + 116, bkd_get(18), mut)
   dkc(F_SMALL, x, w, cy + 140, AT_BKU_Q2, mut)
   bx = x + w / 2 - 200
-  hot_set(1)
+  f = as_get(win, BKU_FLD)
+  if f <= 1
+    hot_set(1)
+  end
   btn(11, bx, cy + 188, 124, AT_BKU_QBOTH)
+  if f == 2
+    hot_set(1)
+  end
   btn(12, bx + 136, cy + 188, 134, AT_BKU_QREPL)
+  if f == 3
+    hot_set(1)
+  end
   btn(13, bx + 282, cy + 188, 118, AT_BKU_QLEAVE)
 endfn
 
@@ -832,6 +850,7 @@ fn bku_next win:i64
     ret
   end
   as_set(win, BKU_AGEN, g)
+  as_set(win, BKU_FLD, 1)
   as_set(win, BKU_SCR, 2)
 endfn
 
@@ -1106,11 +1125,32 @@ fn bku_key win:i64 c:i64 mods:i64
       ret
     end
     if scr == 2
-      ; the Enter key erases nothing: only the button under the question does
+      ; Enter presses the button that is marked, and that is Cancel until Tab was pressed
+      f = as_get(win, BKU_FLD)
+      if c == 9
+        as_set(win, BKU_FLD, 3 - f)
+      end
+      stop = 0
       if c == 27
+        stop = 1
+      end
+      if c == 13
+        if f == 2
+          bku_erase(win)
+        else
+          stop = 1
+        end
+      end
+      if stop != 0
         bku_wipe(win)
         as_set(win, BKU_SCR, 0)
       end
+      ret
+    end
+    if c == 13
+      bku_wipe(win)
+      as_set(win, BKU_MSG, 0)
+      as_set(win, BKU_SCR, 1)
     end
     ret
   end
@@ -1125,18 +1165,67 @@ fn bku_key win:i64 c:i64 mods:i64
   if kind != 3
     ret
   end
+  if c == 13
+    if bkd_drive(drv - 1, 3) == 0
+      as_set(win, BKU_MSG, 0)
+      bku_asked(win, bkd_open(drv - 1))
+      ret
+    end
+  end
   if scr == 0
     n = bkd_get(10)
     if c == 13
       bku_look(win)
       ret
     end
+    if mods == 4
+      ; Ctrl+B: back up now
+      if c == 98
+        bku_asked(win, bkd_backup())
+      end
+      ret
+    end
     as_set(win, BKU_SEL, uw_list_key(as_get(win, BKU_SEL), n, c))
+    ret
+  end
+  if scr == 4
+    f = as_get(win, BKU_FLD)
+    if c == 9
+      as_set(win, BKU_FLD, f % 3 + 1)
+    end
+    if c == 13
+      mode = 2
+      if f == 2
+        mode = 3
+      end
+      if f == 3
+        mode = 1
+      end
+      bku_put(win, mode)
+    end
+    if c == 27
+      as_set(win, BKU_SCR, 3)
+    end
     ret
   end
   if scr == 3
     if c == 13
       bku_into(win)
+      ret
+    end
+    if mods == 4
+      ; Ctrl+P: put back what is chosen. Ctrl+A: everything
+      if c == 112
+        sel = as_get(win, BKU_SEL)
+        if sel < bku_count(win)
+          as_set(win, BKU_PSEL, bku_row(win, sel, 0) + 1)
+          bku_put(win, 0)
+        end
+      end
+      if c == 97
+        as_set(win, BKU_PSEL, 0)
+        bku_put(win, 0)
+      end
       ret
     end
     back = 0

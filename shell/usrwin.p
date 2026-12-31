@@ -489,6 +489,7 @@ endfn
 fn uw_tick !hw
   call agp_pump
   call stick_tick
+  call bkd_tick
   call pcr_pump
   call xf_pump
   on = call ua_on

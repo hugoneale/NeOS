@@ -220,22 +220,12 @@ fn bkh_rand b:buf
   end
   v.u64[5] = s
 endfn
-; the simulator's day and clock, and a second more each time it is asked
+; a second more each time it is asked
 fn bkh_now -> i64
   v = static SBV
-  d = 20261223
-  g = gget(G_DAY)
-  if g > 0
-    d = cal_to_ymd(g - 1)
-  end
-  hm = 941
-  g = gget(G_HM)
-  if g > 0
-    hm = g - 1
-  end
   k = v.u64[6]
   v.u64[6] = k + 1
-  ret d * 1000000 + hm * 100 + k % 60
+  ret bkd_now(k)
 endfn
 fn bkh_kdf pw:buf n:i64 cost:i64
   k = static BKK
