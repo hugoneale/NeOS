@@ -1201,6 +1201,8 @@ fn pst_boot !hw
   tp = static PSTT
   st64 tp 0 0x676e697661732e2f
   rc = call vfs_unlink tp 8
+  ; and a copy of a large file that was not whole yet (shell/bigfile.p)
+  call dkf_scrap
   call snap_boot
   call pst_settings_load
   ; what follows wrong passwords is what the drive's header says (the installer may have set it)
@@ -2265,6 +2267,7 @@ fn pst_final !hw
   end
   call pst_settings_save
   call pst_state_save
+  call dkf_final
   dirty = ld64 q 1
   if ne dirty 0
     f = call pst_sync 0
