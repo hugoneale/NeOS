@@ -7,6 +7,7 @@ AArch64 kernel (`tools/build_a64.sh`, `docs/ARM64.md`).
 |---|---|---|
 | Start-up, interrupts, CPUs | `boot.p main.p mbi.p idt.p pic.p apic.p tss.p smp.p panic.p trace.p scrlog.p` | `tests/test_kernel.py` |
 | Memory | `pmm.p vm.p heap.p hwmem.p` | `tests/test_kernel.py` |
+| Who may have how much memory (`docs/MEMORY.md`) | `budget.p`, `bud_none.p` (the kernel alone; the full image has `ai/model.p`) | `tests/test_kernel.py`, `tests/test_os_model.py` |
 | Large buffers of the full image, taken at start-up | `late.p`, the list `LATE`, `tools/latemem.py` | `tests/test_iso.py`, `tests/test_install.py nvme --uefi` |
 | Threads, capabilities, IPC | `sched.p cap.p ipc.p` | `tests/test_kernel.py` |
 | Processes, system calls, windows for programs | `proc.p usrv.p umsg.p lend.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py` |
@@ -29,7 +30,9 @@ Things to know before changing anything:
   has to work in both places, so run the kernel test and the matching `tests/test_os_*.py`.
 - `gen*.py` write tables and test vectors into `build/`. `strings_*.txt` are the kernel's words.
 - `aml.p`, `battery.p` and `acpi.p` are compact P-Type.
-- A `static` of 1 MiB or more that starts as zeros does not stay in the full image: put its name in `kernel/LATE`. The build
+- Anything that holds megabytes asks the budget first (`bud_take`, `docs/MEMORY.md`). `pmm_alloc` alone is for the kernel's own needs.
+- A thread marked `T_GUARD` (`sched.p`) ends alone on a fault. Only for a thread that computes on memory of its own and takes no lock.
+- A `static` of 1 MiB or more that starts as zeros does not stay in the full image: put its name in `kernel/LATE` (`NAME when asked` for one its owner takes and returns itself). The build
   (`tools/imgend.py`) stops when the image ends above 384 MiB in memory, because a UEFI PC with 512 MB would not start it.
   Not in that list: a buffer the boot loader fills (`DISK`), one the frame allocator needs (`PMB`), and, until that path has a
   test, one a graphics card reads by address (`gpu/exec.p`).

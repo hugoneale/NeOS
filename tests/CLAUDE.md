@@ -8,7 +8,8 @@ only when one fails, with `grep`, not whole.
   test_vfs test_pic test_web test_js test_page test_forms test_av test_keep test_gz test_aml test_argon2 test_agents test_agent_model test_sound_files test_backup test_backup_app`, and `test_shell.sh`.
 - Everything else boots QEMU. The kernel alone, a minute or so each: `test_kernel test_storage test_net test_usb test_tls
   test_https test_audio test_services test_modules`.
-- Whole system in QEMU, slow: every `test_os_*.py`, and `test_os.py`.
+- Whole system in QEMU, slow: every `test_os_*.py`, and `test_os.py`. `test_os_model.py` builds an image with a small model of its own
+  (`build/neos-os-model.bin`) and puts `build/neos-os.bin` back as it was.
 - The disc, slowest (needs `tools/build-iso.sh` and GRUB tools): `test_iso test_install test_signed test_slots test_repair
   test_update test_tpm test_realpc test_latency test_rules`.
 
