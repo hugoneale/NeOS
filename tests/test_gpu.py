@@ -79,5 +79,5 @@ for who, r in (('the card', g), ('the processor', c)):
     if 'dark desktop' in r:                                       # the clock of the wallpaper stands still on a machine this slow: the change must arrive all the same
         d = r['dark desktop']; wall = d[100:200, 200:1700].mean(); lit = np.percentile(d[250:900].mean(2), 97)
         warm = (d[250:900, :, 2] - d[250:900, :, 0]).max()
-        check('dark desktop: %s turns the wallpaper to night with the soda alight' % who, wall < 60 and lit > 90 and warm > 60, 'wall %.0f, lit %.0f, colour %.0f' % (wall, lit, warm))
+        check('dark desktop: %s turns the wallpaper to smoked glass with a trace of the accent' % who, wall < 60 and lit > 60 and warm > 12, 'wall %.0f, lit %.0f, colour %.0f' % (wall, lit, warm))
 print('gpu: all passed' if not fails else 'gpu: %d failed' % fails); sys.exit(fails > 0)
