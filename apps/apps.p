@@ -23,7 +23,7 @@ fn app_size a:i64 -> i64
     ret (760 << 16) | 640
   end
   if a == A_IMG
-    ret (860 << 16) | 620
+    ret (980 << 16) | 620
   end
   if a == A_TASK
     ret (900 << 16) | 600
@@ -169,6 +169,10 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
   if ua_click(win, hit, x, y) != 0
     ret
   end
+  if wget(win, W_APP) == A_IMG
+    view_click(win, hit, x, y)
+    ret
+  end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))
 endfn
 
@@ -246,6 +250,9 @@ fn apps_tick
       end
       if a == A_NOTE
         nt_tick(win)
+      end
+      if a == A_IMG
+        view_tick(win)
       end
       if a >= APP_FIRST_PKG
         r = pkg_tick(win, a)

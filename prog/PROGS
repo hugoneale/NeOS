@@ -18,7 +18,7 @@ notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p 
 editor    A_EDIT  fr,fw        /   10  apps/files.p apps/editor.p
 files     A_FILES fr,fw,op     /   10  apps/files.p
 taskmgr   A_TASK  fr,sy,ag     /   6   apps/settings.p apps/taskmgr.p
-viewer    A_IMG   fr,fw,px     /   0   apps/files.p apps/pic.p apps/viewer.p
+viewer    A_IMG   fr,fw,px     /   15  apps/files.p apps/pic.p apps/viewer.p apps/pngz.p
 studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac     -   15  apps/settings.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/terminal.p

@@ -99,7 +99,7 @@ USB stick.
 
 - Interrupts: the controllers are polled (every tick). MSI/MSI-X and a real IRQ path come with the IOAPIC work.
 - EHCI, OHCI and UHCI controllers (PCs from before about 2012) have no driver.
-- Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause/PrintScreen) are not decoded.
+- Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause) are not decoded. Print Screen is: it takes a screenshot.
   LED output reports (caps lock light) are not sent.
 - USB drives: no drive of 2 TiB or more beyond its first 2 TiB (READ CAPACITY 16 and READ 16 are not sent), no blocks other than
   512 bytes, no UAS (such a device is used through its Bulk-Only setting), eight drives at most, and no TRIM. When the same PC

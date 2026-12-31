@@ -555,6 +555,9 @@ fn ud_pic_put off:i64 s:buf -> i64
   if xb + n > 2560
     ret 0
   end
+  if pix_room() == 0
+    ret 0
+  end
   im = static VIMG
   o = y * PIX_W * 4 + xb
   for i 0 n

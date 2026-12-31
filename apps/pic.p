@@ -19,8 +19,14 @@ static VIMG 8388608
 ; a slot is 8 words: 0 who holds it + 1 (0: free), 1 2 where it lies in the sheet, 3 4 its size, 5 how often it has changed,
 ; 6 which of those changes the card has, 7 for a program outside the kernel: the desktop's number for it
 static PIXT 4096
-; 0: the pixel of the sheet pic_end writes its picture from, 1: what pix_load does not let go of
+; 0: the pixel of the sheet pic_end writes its picture from; 1 to 6: a picture worked out in lots of rows (pic_window)
 static PIXG 64
+
+; 1 when the sheet has its memory. Asked before anything is written into it; in the simulator and in a program it always has. The
+; image takes the memory here, at the first picture (shell/picmem.p, put in place of this one by tools/picmem.py)
+fn pix_room -> i64
+  ret 1
+endfn
 
 fn pix_g sl:i64 k:i64 -> i64
   t = static PIXT
@@ -120,6 +126,9 @@ fn pxa_alloc who:i64 w:i64 h:i64 -> i64
     ret 0
   end
   if h > PIX_H
+    ret 0
+  end
+  if pix_room() == 0
     ret 0
   end
   t = static PIXT
@@ -303,6 +312,68 @@ fn pic_be n:i64 -> i64
   ret v
 endfn
 
+; A picture for a place of W x H (PIXG 1 and 2) at more than IMW x IMH: the part of it with that shape, from its middle, made no
+; larger than W x H, is worked out some rows at a time. PIXG 3 names the first row wanted; the rows that fit the sums' room follow
+; it, and every pixel outside them is passed over (65535 in PMX or PMY). Answers in PIXG: 4 5 the size of the whole, 6 the rows here.
+; The desktop's background is made this way (shell/wallpic.p), with one pass over the file for each lot of rows
+fn pic_window w:i64 h:i64 -> i64
+  pg = static PIXG
+  W = pg.u64[1]
+  H = pg.u64[2]
+  a = pg.u64[3]
+  cw = w
+  ch = h
+  if w * H > h * W
+    cw = imax(h * W / H, 1)
+  else
+    ch = imax(w * H / W, 1)
+  end
+  cx = (w - cw) / 2
+  cy = (h - ch) / 2
+  iw = imin(cw, W)
+  ih = imin(ch, H)
+  if a >= ih
+    ret 1
+  end
+  rows = imin(imax(IMW * IMH / iw, 1), ih - a)
+  mx = static PMX
+  for i 0 w
+    v = 65535
+    if i >= cx
+      if i < cx + cw
+        v = (i - cx) * iw / cw
+      end
+    end
+    mx.u16[i] = v
+  end
+  my = static PMY
+  for i 0 h
+    v = 65535
+    if i >= cy
+      if i < cy + ch
+        r = (i - cy) * ih / ch
+        if r >= a
+          if r < a + rows
+            v = r - a
+          end
+        end
+      end
+    end
+    my.u16[i] = v
+  end
+  pic_set(PC_OW, iw)
+  pic_set(PC_OH, rows)
+  pg.u64[4] = iw
+  pg.u64[5] = ih
+  pg.u64[6] = rows
+  q = static PACC
+  n = iw * rows * 2
+  for i 0 n
+    q.u64[i] = 0
+  end
+  ret 0
+endfn
+
 ; the size is known: work out the shown size and clear the sums. 0 when fine
 fn pic_begin w:i64 h:i64 -> i64
   if w * h == 0
@@ -323,6 +394,10 @@ fn pic_begin w:i64 h:i64 -> i64
   end
   pic_set(PC_SW, w)
   pic_set(PC_SH, h)
+  pg = static PIXG
+  if pg.u64[1] != 0
+    ret pic_window(w, h)
+  end
   ow = w
   oh = h
   big = 0
@@ -397,12 +472,19 @@ fn pic_put x:i64 y:i64 c:i64
   mx = static PMX
   my = static PMY
   q = static PACC
+  ; a pixel outside the part that is wanted (pic_window)
+  if my.u16[y] + mx.u16[x] >= 65535
+    ret
+  end
   i = (my.u16[y] * s.u64[PC_OW] + mx.u16[x]) * 2
   q.u64[i] = q.u64[i] + (((c >> 16) & 255) | (((c >> 8) & 255) << 32))
   q.u64[i + 1] = q.u64[i + 1] + ((c & 255) | 0x100000000)
 endfn
 
 fn pic_end
+  if pix_room() == 0
+    ret
+  end
   q = static PACC
   im = static VIMG
   pg = static PIXG

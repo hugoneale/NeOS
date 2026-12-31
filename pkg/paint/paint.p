@@ -554,6 +554,18 @@ fn pnt_open win:i64 ino:i64
   as_set(win, PNT_OX, 0)
   as_set(win, PNT_OY, 0)
   as_set(win, PNT_MSG, 0)
+  ; a small picture is shown as large as the full canvas would be
+  z = 100
+  while z < 800
+    if pix_w(s) * z * 2 > PNT_CW * 100
+      break
+    end
+    if pix_h(s) * z * 2 > PNT_CH * 100
+      break
+    end
+    z = z * 2
+  end
+  as_set(win, PNT_ZOOM, z)
 endfn
 
 fn pnt_unsaved win:i64 -> i64
