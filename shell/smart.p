@@ -1115,6 +1115,10 @@ fn iq_a_level -> i64
     d = 1
   end
   if iq_has(IC_LOUD, 2) != 0
+    if d == 1
+      ; "louder or quieter" says what a thing does
+      ret 0
+    end
     k = IA_VOL
     d = 2
   end

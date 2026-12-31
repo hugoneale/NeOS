@@ -647,6 +647,17 @@ fn key_desk c:i64 mods:i64
     ret
   end
   if ne s 0
+    ; Ctrl+Z: what a line just did is taken back (shell/smart.p)
+    if eq c 122
+      z = and mods 4
+      if ne z 0
+        z = call iq_done
+        if ne z 0
+          call ds_also
+          ret
+        end
+      end
+    end
     call key_start c
   else
     if ne f 0

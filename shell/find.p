@@ -1001,6 +1001,10 @@ fn ds_build
       ask = 2
     end
   end
+  ; "who is anna": the card is here
+  if n.u64[4] != 0
+    ask = 0
+  end
   late = 0
   if act == IA_JOB
     if iq_job_first() == 0
