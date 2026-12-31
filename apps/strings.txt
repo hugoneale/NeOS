@@ -752,6 +752,9 @@ DV_SHP8|Only 256 files can be shared.
 DV_REVOKED|Revoked. This device has forgotten it, and the devices it shares with will when they next hear from this one.
 P_NOTES|/home/neo/Documents/Notes
 P_CAL|/home/neo/Documents/Calendar.txt
+F_BROWSER|Browser
+F_BMARKS|Bookmarks.txt
+F_BHIST|History.txt
 F_NOTES|Notes
 F_CAL|Calendar.txt
 F_NOTE|Note 

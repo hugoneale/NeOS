@@ -21,7 +21,7 @@ question of that request through ud_call like one that comes alone, and takes no
 The words of a request: 0 to 5 the numbers, 6 room for the answer, 7 bytes sent; the bytes themselves from byte 64, either way."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'av': 8192, 'bx': 16384,
+RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'nw': 4096, 'av': 8192, 'bx': 16384,
           'tw': 65536}
 def mask(right):
     """the bits that allow a call: a|b in the table is either right"""
@@ -394,7 +394,7 @@ endfn
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
              'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process',
-             'tm': 'the system\'s commands', 'av': 'see the agents', 'bx': 'the box of a stranger\'s program'}
+             'tm': 'the system\'s commands', 'nw': 'ask for pages', 'av': 'see the agents', 'bx': 'the box of a stranger\'s program'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)`%s | %s |' % (k, n, ', '.join(sent(a)), ', only reads' if n in READS else '', ' or '.join(names[x] for x in r.split('|'))) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 

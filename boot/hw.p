@@ -263,6 +263,8 @@ const M_BT 5
 const M_PB 8
 const M_MV 6
 const M_ON 7
+; turns of the wheel (up counts up) that mouse_dispatch has not passed on yet
+const M_WH 9
 
 fn kbc_wait !hw
   for i 0 100000
@@ -437,6 +439,17 @@ fn kin_pointer !hw
     if lt e 0
       break
     end
+    ; the wheel comes with either kind; the movement of a relative one came as a packet above
+    wh = shr e 48
+    wh = and wh 255
+    if ne wh 0
+      if ge wh 128
+        wh = sub wh 256
+      end
+      ow = ld64 m M_WH
+      wh = add wh ow
+      st64 m M_WH wh
+    end
     k = and e 15
     if eq k 1
       bt = shr e 4
@@ -582,6 +595,15 @@ fn kbd_poll !hw -> i64
     end
     if eq sc 0x47
       ret 208
+    end
+    if eq sc 0x49
+      ret 210
+    end
+    if eq sc 0x51
+      ret 211
+    end
+    if eq sc 0x4f
+      ret 214
     end
     ; Print Screen: the desktop keeps a picture of the screen (shell/shot.p)
     if eq sc 0x37

@@ -556,6 +556,7 @@ fn net_thread arg:i64 !hw
     end
     ; paired devices; without any it only looks at a few words
     call web_round
+    call webp_round
     r = call ln_round
     w = 50
     if ne r 0

@@ -4,8 +4,9 @@
 # rights   what it may ask of the desktop, with commas, or - for none: fr read the user's files, fw change them, st change settings,
 #          sy system (other windows, sounds, power), op open other apps, ag agents, ac account and drive, nx looks, devices and chats,
 #          px show a picture, ab it is an agent's process, bx it keeps a stranger's program as its guest (kernel/box.p), tm the system's commands (the Terminal: power, services, modules,
-#          update, fetch, and making a program fail for testing)
+#          update, fetch, and making a program fail for testing),
 #          av see what the agents do (names, states, the ledger) and change nothing of it
+#          nw ask the network thread for pages over HTTPS (the browser)
 # folder   the part of the user's files the file rights hold for (- none)
 # tick     told that time has passed every so many 30ths of a second (0 never; it still hears when settings or the look change)
 # A line with - for app and sources is a program without a window, in core P-Type: prog/<name>.p alone (the agents' process).
@@ -32,5 +33,6 @@ pers      A_PERS  st,op        -   15  apps/settings.p apps/panels.p prog/panel.
 res       A_RES   sy,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 dev       A_DEV   nx,op        -   15  apps/settings.p apps/panels.p prog/panel.p
 hive      A_HIVE  ag,nx,op     -   8   apps/settings.p apps/panels.p prog/panel.p
+browser   A_BROWSER nw,px       -   2   apps/pic.p apps/picxgen.p apps/picx.p apps/svg.p apps/webgen.p apps/webdom.p apps/webcss.p apps/webmore.p apps/weblay.p apps/webbox.p apps/webdraw.p apps/webpics.p apps/webjar.p apps/webtab.p apps/webshelf.p apps/web.p
 agent - ab - 0 -
 pc - - - 0 -

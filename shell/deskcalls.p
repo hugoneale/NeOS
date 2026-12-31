@@ -1120,3 +1120,469 @@ fn ud_ch_text f:i64 o:buf -> i64
   n = ch_text(f, b)
   ret ud_tail(b, n, o)
 endfn
+
+; ---------------------------------------------------------------- pages for the browser (right nw)
+; What goes with the program's next request besides its address, in parts of what a call can carry: k 0 nothing (it starts
+; afresh, and until it has asked no other window's request gets in between), 1 more of the line of cookies, 2 the origin of the
+; page a form stands on, which makes the request a POST, 3 more of that form's fields. Every byte is visible ASCII (in a line
+; of cookies also a space), so nothing in it can start a line of its own in the request
+fn ud_web_add pid:i64 k:i64 s:buf -> i64
+  q = static WPQ
+  u = q.u64[0]
+  if u == 1
+    ret 0
+  end
+  if u == 2
+    ret 0
+  end
+  x = static WPX
+  if k == 0
+    x.u64[0] = pid
+    x.u64[1] = 0
+    x.u64[2] = 0
+    x.u64[3] = 0
+    ret 1
+  end
+  if x.u64[0] != pid
+    ret 0
+  end
+  at = HX_COOK
+  mx = 8000
+  low = 32
+  if k == 2
+    at = HX_ORIG
+    mx = 300
+    low = 33
+  end
+  if k == 3
+    at = HX_BODY
+    mx = 65536
+    low = 33
+  end
+  if k > 3
+    ret 0
+  end
+  if k < 0
+    ret 0
+  end
+  n = len(s)
+  h = x.u64[k]
+  if h + n > mx
+    ret 0
+  end
+  for i 0 n
+    c = s[i]
+    if c < low
+      ret 0
+    end
+    if c > 126
+      ret 0
+    end
+    x[at + h + i] = c
+  end
+  x.u64[k] = h + n
+  ret 1
+endfn
+
+; A program with the right asks for one address at a time; the network thread fetches it (boot/web.p, webp_round) and the
+; program reads the answer in parts. Only an https address is taken, and only its owner hears of a page or reads it.
+fn ud_web_ask pid:i64 s:buf -> i64
+  q = static WPQ
+  u = q.u64[0]
+  if u == 1
+    ret 0
+  end
+  if u == 2
+    ret 0
+  end
+  n = len(s)
+  if n < 9
+    ret 0
+  end
+  if n > 3000
+    ret 0
+  end
+  ; "https://"
+  if s.u64[0] != 0x2f2f3a7370747468
+    ret 0
+  end
+  ; ud_web_add comes first, so that what goes with the request is this program's and meant for this address
+  x = static WPX
+  if x.u64[0] != pid
+    ret 0
+  end
+  for i 0 n
+    c = s[i]
+    ; an address is one line of visible ASCII: nothing in it can start a second line of the request
+    if c < 33
+      ret 0
+    end
+    if c > 126
+      ret 0
+    end
+    q[512 + i] = c
+  end
+  q.u64[1] = pid
+  q.u64[2] = n
+  q.u64[3] = 0
+  q.u64[4] = 0
+  q.u64[5] = 0
+  q.u64[0] = 1
+  ret 1
+endfn
+
+fn ud_web_state pid:i64 -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  ret q.u64[0]
+endfn
+
+fn ud_web_size pid:i64 -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] < 10
+    ret 0
+  end
+  ret q.u64[4]
+endfn
+
+fn ud_web_part pid:i64 off:i64 o:buf -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] < 10
+    ret 0
+  end
+  size = q.u64[4]
+  if size > WPB_MAX
+    size = WPB_MAX
+  end
+  if off < 0
+    ret 0
+  end
+  if off >= size
+    ret 0
+  end
+  n = len(o)
+  if n > size - off
+    n = size - off
+  end
+  b = static WPB
+  for i 0 n
+    o[i] = b[off + i]
+  end
+  ret n
+endfn
+
+; what the drawer's web row was given, once: the browser asks for it when it starts and while it stands idle. It is what
+; the person typed there and nothing else (shell/desk.p, dr_web)
+fn ud_web_first pid:i64 o:buf -> i64
+  d = static DRWEB
+  n = d.u64[0]
+  if n == 0
+    ret 0
+  end
+  if n > len(o)
+    n = len(o)
+  end
+  for i 0 n
+    o[i] = d[8 + i]
+  end
+  d.u64[0] = 0
+  ret n
+endfn
+
+; ---------------------------------------------------------------- a file from the web into Downloads
+; The browser has no folder. What it asks for is that the answer it was just given is kept: the desktop writes it, into
+; Downloads and nowhere else, under a name of its own making, never over a file that is there, and once for each key or
+; click the person gave that window: a page that took the program over could not fill the drive by itself.
+; UDPR: the program whose window the last key or click went to, 0 once that press has been used
+static UDPR 8
+
+; a key (2) or a click (3) went to program pid
+fn ud_pressed pid:i64 k:i64
+  if k == 2
+    u = static UDPR
+    u.u64[0] = pid
+  end
+  if k == 3
+    v = static UDPR
+    v.u64[0] = pid
+  end
+endfn
+
+; n bytes of the answer from off on belong to the file: they join what was gathered before them (a body sent in chunks has
+; other bytes in between). Only ever towards the front, so nothing outside the answer is touched
+fn ud_web_keep pid:i64 off:i64 n:i64 -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] != 10
+    ret 0
+  end
+  size = imin(q.u64[4], WPB_MAX)
+  to = q.u64[5]
+  if off < to
+    ret 0
+  end
+  if off > size
+    ret 0
+  end
+  if n < 0
+    ret 0
+  end
+  if n > size - off
+    ret 0
+  end
+  b = static WPB
+  for i 0 n
+    b[to + i] = b[off + i]
+  end
+  q.u64[5] = to + n
+  ret 1
+endfn
+
+; ---------------------------------------------------------------- the browser's bookmarks and history
+; Two text files in the folder Browser of the home folder, 32 KiB at most each. The browser says which of the two and nothing
+; else: no name, no folder. What it hands over is text, visible ASCII with tabs and line ends.
+; UBS: the new text as it is gathered; UBSN words: 0 the program, 1 which file, 2 bytes so far
+const UBS_MAX 32768
+static UBS 32768
+static UBSN 24
+
+; the file k, made when it is not there and mk is 1; 0 when there is none
+fn ud_shelf_file k:i64 mk:i64 -> i64
+  pn = atext(AT_P_HOME)
+  b = static ATB
+  s = slice b 0 pn
+  h = afs_resolve(1, s)
+  if h == 0
+    ret 0
+  end
+  n = atext(AT_F_BROWSER)
+  s = slice b 0 n
+  d = vfs_find(h, s)
+  if d == 0
+    if mk == 0
+      ret 0
+    end
+    d = vfs_make(h, s, VKIND_DIR)
+    if d == 0
+      ret 0
+    end
+  end
+  n = atext(AT_F_BMARKS + k)
+  s = slice b 0 n
+  f = vfs_find(d, s)
+  if f == 0
+    if mk != 0
+      f = vfs_make(d, s, VKIND_FILE)
+    end
+  end
+  ret f
+endfn
+
+fn ud_web_shelf k:i64 off:i64 o:buf -> i64
+  if k u> 1
+    ret 0
+  end
+  if off u>= UBS_MAX
+    ret 0
+  end
+  f = ud_shelf_file(k, 0)
+  if f == 0
+    ret 0
+  end
+  ret afs_read(f, off, o, len(o))
+endfn
+
+fn ud_web_shelve pid:i64 k:i64 off:i64 s:buf -> i64
+  if k u> 1
+    ret 0
+  end
+  w = static UBSN
+  if off < 0
+    w.u64[0] = pid
+    w.u64[1] = k
+    w.u64[2] = 0
+    ret 1
+  end
+  if w.u64[0] != pid
+    ret 0
+  end
+  if w.u64[1] != k
+    ret 0
+  end
+  if w.u64[2] != off
+    ret 0
+  end
+  n = len(s)
+  if off + n > UBS_MAX
+    ret 0
+  end
+  b = static UBS
+  for i 0 n
+    c = s[i]
+    if c > 126
+      ret 0
+    end
+    if c < 32
+      if c != 9
+        if c != 10
+          ret 0
+        end
+      end
+    end
+    b[off + i] = c
+  end
+  w.u64[2] = off + n
+  ret 1
+endfn
+
+fn ud_web_shelved pid:i64 k:i64 -> i64
+  w = static UBSN
+  if w.u64[0] != pid
+    ret 0
+  end
+  if w.u64[1] != k
+    ret 0
+  end
+  w.u64[0] = 0
+  f = ud_shelf_file(k, 1)
+  if f == 0
+    ret 0
+  end
+  b = static UBS
+  ret afs_put(f, b, w.u64[2])
+endfn
+
+; the name a file is saved under, into UDN: letters, digits and . - _ stay, anything else becomes _, no dot in front, 26
+; bytes at most with the ending kept, and before the ending -2, -3 ... for the k-th try. Returns its length
+static UDN 64
+fn ud_down_name s:buf k:i64 -> i64
+  d = static UDN
+  n = imin(len(s), 200)
+  dot = n
+  for i 1 n
+    if s[i] == 46
+      dot = i
+    end
+  end
+  if n - dot > 8
+    dot = n
+  end
+  m = imin(dot, 26 - (n - dot))
+  w = 0
+  for i 0 m
+    d[w] = ud_down_c(s[i])
+    w += 1
+  end
+  if w == 0
+    d[0] = 95
+    w = 1
+  end
+  if d[0] == 46
+    d[0] = 95
+  end
+  if k > 1
+    d[w] = 45
+    w += 1
+    if k > 9
+      d[w] = 48 + k / 10
+      w += 1
+    end
+    d[w] = 48 + k % 10
+    w += 1
+  end
+  for i dot n
+    d[w] = ud_down_c(s[i])
+    w += 1
+  end
+  ret w
+endfn
+
+fn ud_down_c c:i64 -> i64
+  r = 95
+  if c >= 48
+    if c <= 57
+      r = c
+    end
+  end
+  if c >= 65
+    if c <= 90
+      r = c
+    end
+  end
+  if c >= 97
+    if c <= 122
+      r = c
+    end
+  end
+  if c == 45
+    r = c
+  end
+  if c == 46
+    r = c
+  end
+  ret r
+endfn
+
+; what was gathered becomes a file in Downloads, named after s. Its name goes to o; returns the name's length, 0 when it was
+; not saved
+fn ud_web_save pid:i64 s:buf o:buf -> i64
+  q = static WPQ
+  if q.u64[1] != pid
+    ret 0
+  end
+  if q.u64[0] != 10
+    ret 0
+  end
+  u = static UDPR
+  if u.u64[0] != pid
+    ret 0
+  end
+  u.u64[0] = 0
+  pn = atext(AT_P_DOWN)
+  pb = static ATB
+  ps = slice pb 0 pn
+  dir = afs_resolve(1, ps)
+  if dir == 0
+    ret 0
+  end
+  d = static UDN
+  k = 1
+  id = 0
+  n = 0
+  while k < 100
+    n = ud_down_name(s, k)
+    nm = slice d 0 n
+    if vfs_find(dir, nm) == 0
+      id = vfs_make(dir, nm, 1)
+      break
+    end
+    k += 1
+  end
+  if id == 0
+    ret 0
+  end
+  m = q.u64[5]
+  b = static WPB
+  if afs_put(id, b, m) == 0
+    ; no room on the drive: no empty file is left behind
+    x = vfs_remove(id)
+    ret 0
+  end
+  if n > len(o)
+    n = len(o)
+  end
+  for i 0 n
+    o[i] = d[i]
+  end
+  ret n
+endfn
