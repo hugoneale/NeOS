@@ -49,7 +49,8 @@ check('close: frames in between (not an instant removal)', 0.05 < dist(f[0], f[-
 check('close: the window is really gone at the end', dist(f[-1], opened) > 0.5)
 
 # ---- minimise and restore through the taskbar
-fr = run(HEAD + ['T'] * 40 + ['S'] + OPEN_APP2 + ['T'] * 40 + ['S', 'K 203 1'] + steps([1, 1, 2, 3, 40]) + OPEN_APP2 + steps([1, 1, 2, 3, 40]))
+# (pictures are made while it opens, as on a real desktop: what fades in counts from the first picture it is in)
+fr = run(HEAD + ['T'] * 40 + ['S'] + OPEN_APP2 + ['T', 'R'] * 20 + ['S', 'K 203 1'] + steps([1, 1, 2, 3, 40]) + OPEN_APP2 + steps([1, 1, 2, 3, 40]))
 shown = fr[1]
 mn = fr[2:7]; rs = fr[7:]
 check('minimise: sinks away through intermediate frames', dist(mn[0], mn[-1]) > 0.05 and dist(mn[0], mn[1]) > 0)

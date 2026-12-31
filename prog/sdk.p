@@ -165,6 +165,12 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pl_put(2, x, y, (imin(w, 65535) << 16) | imin(h, 65535), (p & 0xffffff) | (((p >> 24) & 0xffff) << 32) | ((p >> 40) << 48))
 endfn
 
+; the next boxes are a part of a control that travels to its value: the desktop moves them (shell/live.p). The entry
+; stands at the place that names the part; that place is always inside the window where the control is
+fn glide x:i64 y:i64 v:i64 how:i64
+  pl_put(37 | ((how & 0x1ff) << 32), x, y, 0, v & 0xffff)
+endfn
+
 ; a rounded box from one colour at the left to another at the right: ra = radius << 16 | opacity, cc = right << 24 | left
 fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
   if w <= 0

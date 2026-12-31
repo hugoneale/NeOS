@@ -290,8 +290,8 @@ fn draw_window fb:buf id:i64
     call snap_rect bx by bw bh
   end
   ; how high it floats: at rest, in use, in the hand (shell/scene.p)
-  lv = call sc_lift id
-  call raise_at x y w h 14 lv
+  mv = call sc_lift id
+  call raise_at x y w h 14 mv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 230
   lead = call win_lead
@@ -777,11 +777,7 @@ fn shell_draw fb:buf
     end
   end
   if eq st ST_DESK
-    call draw_menu fb
-    om = call ov 0
-    if eq om OV_MENU
-      call menu_draw
-    end
+    call ani_menus fb
   end
   call ux_draw fb
   call cy_draw

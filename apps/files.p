@@ -2130,7 +2130,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     vx = nx - 84
     track(vx, top, 76, 36, 9)
     view = as_get(win, F_VIEW)
-    pill(vx + 3 + (1 - view) * 38, top + 3, 32, 30, 7)
+    seg_pill(vx, top, vx + (1 - view) * 38, 38)
     ic(22, vx + 10, top + 9, 18, ink)
     ic(84, vx + 48, top + 9, 18, ink)
     hit(44, vx, top, 38, 36)

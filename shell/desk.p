@@ -162,6 +162,7 @@ fn desk_topleft
   end
   W = gget(G_W)
   desk_bar(BARX, bary(), W - 2 * BARX, BARH)
+  bar_light(0, BARX, bary(), W - 2 * BARX, BARH)
   mx = static MX
   brand(BARX + 18, bary() + 7, 0)
   ux_hit(UX_MENUT, BARX, bary(), 72, BARH)
@@ -217,8 +218,13 @@ endfn
 
 ; one round place of the right-hand row, 40 px wide, lit while what it opens is open
 fn bar_spot id:i64 cx:i64 on:i64
+  a = 0
   if on != 0
-    rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), 56))
+    a = 56
+  end
+  a = ani(AK_ONE | (4096 + id), a, 160)
+  if a != 0
+    rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), a))
   end
   ux_hit(id, cx - 20, bary() + 4, 40, 40)
 endfn
@@ -329,7 +335,7 @@ fn desk_clock
   t = static TBC
   s = slice t 0 n
   x = rx - dtw(F_BTN, s)
-  dt(F_BTN, x, y, s, ink)
+  clock_roll(rx, y, s, ink)
   if bar_dated() != 0
     ; "Wed 30 Dec": the day of the week, the day, the first three letters of the month
     day = gget(G_DAY) - 1
@@ -416,18 +422,22 @@ fn desk_topright
   end
   cx = r0 - 124
   bar_spot(UX_BELL, cx, on)
-  ic(15, cx - 10, cy - 10, 20, ink)
-  ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
   nn = note_count()
+  if bell_swing(cx - 10, cy - 10, nn + msg_new(), ink) == 0
+    ic(15, cx - 10, cy - 10, 20, ink)
+  end
+  ; the count grows for a moment when it changes
+  up = ani_arc(ani_since(AK_ONE | 16, nn * 100 + msg_new()), 320) * 3 / 256
+  ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
   if nn != 0
-    rrect(cx + 1, cy - 15, 17, 17, pk(8, th_acc(), 256))
+    rrect(cx + 1 - up, cy - 15 - up, 17 + 2 * up, 17 + 2 * up, pk(8 + up, th_acc(), 256))
     dn = static DRN
     dn[0] = 48 + imin(nn, 9)
     s = slice dn 0 1
     dt(F_TINY, cx + 10 - dtw(F_TINY, s) / 2, cy - 15, s, 0xffffff)
   else
     if msg_new() != 0
-      rrect(cx + 4, cy - 12, 8, 8, pk(4, ink, 256))
+      rrect(cx + 4 - up, cy - 12 - up, 8 + 2 * up, 8 + 2 * up, pk(4 + up, ink, 256))
     end
   end
   ; the volume
@@ -496,6 +506,9 @@ fn desk_topright
   if st != 0
     pw += utw(F_BODY, st) + 8
   end
+  ; it widens for the word and then the word comes in
+  pw = ani(AK_ONE | 17, pw, 260)
+  wa = clamp((ani_since(AK_ONE | 18, st) - 110) * 256 / 170, 0, 256)
   px = r0 - 268 - bx - pw
   al = 128
   if pn_shown(A_HIVE) != 0
@@ -521,6 +534,12 @@ fn desk_topright
         hc = 0x8a5a66
       end
     end
+    if hw == 1
+      ; while an agent works the pill breathes, once in three seconds
+      if ss_get(S_REDUCE) == 0
+        rrect(px, cy - 15, pw, 30, pk(15, 0x7b5bd6, 22 + 20 * fx_sin(mo_clock() % 3000 * 1024 / 3000) / 4096))
+      end
+    end
   end
   ; a hexagon, one cell of the hive, in place of the robot
   ic(35, px + 9, cy - 10, 20, hc)
@@ -532,7 +551,9 @@ fn desk_topright
         sk = 0x664850
       end
     end
+    ani_fade(px, cy - 15, pw, 30, wa)
     r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
+    ani_fade_end()
   end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
@@ -648,16 +669,32 @@ fn dock_app a:i64 k:i64 x:i64 y:i64
       front = 1
     end
   end
-  if front != 0
-    rrect(x - 4, y + 3, DCKT + 8, 46, pk(11, ink, 26))
+  al = front * 26
+  if ux_over(x - 6, y + 3, DCKP, 54) != 0
+    al = imax(al, 16)
   end
+  al = ani(AK_DOCKF | a, al, 200)
+  if al != 0
+    rrect(x - 4, y + 3, DCKT + 8, 46, pk(11, ink, al))
+  end
+  lf = static TLIFT
+  hop = dock_hop(a, imin(id, 1))
+  if k < UX_DRUN
+    lf.u64[1] = hop
+  end
+  lf.u64[0] = dock_wave(t.u64[0] - 1)
   app_tile(a, x, y + 5, DCKT)
-  if front != 0
-    ; the one in front: long and in the accent
-    rrect(x + 10, y + 51, 22, 4, pk(2, dock_mark(), 256))
-  else
-    if id != 0
-      rrect(x + 17, y + 51, 8, 4, pk(2, ink, 180))
+  ; the mark grows out of the dot when the app comes to the front. The one in front: long and in the accent
+  mw = 0
+  if id != 0
+    mw = 8 + front * 14
+  end
+  mw = ani(AK_DOCKM | a, mw, 220) / 2 * 2
+  if mw != 0
+    if front != 0
+      rrect(x + 21 - mw / 2, y + 51, mw, 4, pk(2, dock_mark(), 256))
+    else
+      rrect(x + 21 - mw / 2, y + 51, mw, 4, pk(2, ink, 180))
     end
   end
   ux_hit(k, x - 6, y + 3, DCKP, 54)
@@ -695,19 +732,35 @@ fn desk_bottom
   ; all that is always there, then the running apps with a line before them
   wid = bw + 162 + PINS * DCKP - 12
   n = dock_sync((W - 2 * BARX - wid - 16) / DCKP)
+  ; the dock makes room for an app that opens and closes up behind one that has gone
+  run = 0
   if n != 0
-    wid += 16 + n * DCKP
+    run = 16 + n * DCKP
+  end
+  run = ani(AK_ONE | 19, run, 260)
+  wid += run
+  ; the apps that are open when the dock first shows are simply there
+  first = 0
+  if ani_since(AK_ONE | 20, 1) == ANI_LONG
+    first = 256
   end
   x = (W - wid) / 2
   desk_bar(x, y, wid, DCKH)
+  bar_light(1, x, y, wid, DCKH)
   t = static DCKX
   t.u64[0] = 0
   ; every app: nine squares
   if gget(G_START) != 0
     rrect(x + 10, y + 8, 44, 44, pk(11, ink, 40))
   end
+  ; they spread a little under the pointer
+  sp = 0
+  if ux_over(x + 10, y + 9, 44, 42) != 0
+    sp = 2
+  end
+  sp = ani(AK_ONE | 21, sp * 16, 200) / 16
   for i 0 9
-    rrect(x + 20 + i % 3 * 9, y + 18 + i / 3 * 9, 6, 6, pk(3, ink, 250))
+    rrect(x + 29 + (i % 3 - 1) * (9 + sp), y + 27 + (i / 3 - 1) * (9 + sp), 6, 6, pk(3, ink, 250))
   end
   ux_hit(UX_START, x + 10, y + 9, 44, 42)
   dock_search(x + 60, y + 9, bw)
@@ -719,15 +772,21 @@ fn desk_bottom
     x += DCKP
   end
   if n != 0
-    x += 1
-    dock_rule(x, y)
-    x += 15
+    dock_rule(x + 1, y)
     d = static DRUN
     for i 0 n
-      dock_app(d.u64[1 + i], UX_DRUN + i, x, y)
-      x += DCKP
+      a = d.u64[1 + i]
+      ; its place among the others, and how far it has come up if it is new
+      tx = x + 16 + ani(AK_DOCKX | a, i * DCKP, 260)
+      v = ani_from(AK_DOCKN | a, first, 256, 300)
+      lf = static TLIFT
+      lf.u64[1] = 0 - (256 - v) * 14 / 256
+      ani_fade(tx - 6, y + 1, DCKP, DCKH - 2, v)
+      dock_app(a, UX_DRUN + i, tx, y)
+      ani_fade_end()
     end
   end
+  x += run
   ; Task View: two sheets, one behind the other
   x += 1
   dock_rule(x, y)
@@ -753,10 +812,17 @@ endfn
 
 ; the name of a pinned app, above it
 fn dock_tip cx:i64 y:i64 k:i64
-  lw = utw(F_SMALL, k) + 24
+  tw = utw(F_SMALL, k)
+  a = ani_from(AK_ONE | 22, 0, 256, 150)
+  ; from tile to tile it glides
+  lw = imax(ani(AK_ONE | 23, tw + 24, 170), tw + 10)
+  cx = ani(AK_ONE | 24, cx, 170)
   lx = imax(cx - lw / 2, 4)
+  ani_fade(lx - 2, y - 38, lw + 4, 38, a)
+  y += (256 - a) * 6 / 256
   rrect(lx, y - 36, lw, 28, pk(8, 0x240a10, 225))
   utc(F_SMALL, F_SMALL_ASC, lx + lw / 2, y - 30, k, 0xffffff)
+  ani_fade_end()
 endfn
 
 ; a look on trial: keep it, or it goes back by itself (apps/look.p)
