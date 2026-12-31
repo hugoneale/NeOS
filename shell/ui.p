@@ -343,7 +343,7 @@ fn draw_window fb:buf id:i64
   tabs = call ts_has id
   if ne tabs 0
     ; its tabs stand there instead (shell/tabrow.p)
-    call ts_draw id x y w
+    call ts_draw id x y w h
   end
   if ne md M_MAX
     if eq tabs 0
@@ -392,7 +392,14 @@ fn draw_window fb:buf id:i64
   end
   call gset G_SEL id
   src = call ts_shown id
-  hd = call apps_draw src x y w h a
+  ; tabs at the side: the app has what is right of them (shell/tabside.p)
+  sd = call ts_side id
+  cx = add x sd
+  cw = sub w sd
+  if lt cw 64
+    cw = 64
+  end
+  hd = call apps_draw src cx y cw h a
   call gset G_SEL id
   if eq hd 0
     call plain_app x y w a

@@ -306,6 +306,10 @@ TAB_B0|New tab in the group
 TAB_B1|Ungroup
 TAB_B2|Move group to a new window
 TAB_B3|Close group
+TAB_BELOW|Close those below
+TAB_SIDE|Tabs at the side
+TAB_TOP|Tabs on top
+TAB_FIND|Search tabs
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

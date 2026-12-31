@@ -195,6 +195,7 @@ fn ts_tear w:i64 x:i64 y:i64 -> i64
   if d == 0
     ret 0
   end
+  tw_set(d, TW_VERT, tw(w, TW_VERT))
   ww = wget(w, W_W)
   wh = wget(w, W_H)
   if wget(w, W_MODE) != M_NORMAL
@@ -292,6 +293,7 @@ fn ts_down w:i64 x:i64 y:i64 -> i64
   td_set(TD_W, w)
   td_set(TD_HIT, k)
   td_set(TD_X, x)
+  td_set(TD_Y, y)
   td_set(TD_TGT, 0)
   td_set(TD_ORG, 0)
   td_set(TD_K, 1)
@@ -367,7 +369,7 @@ fn ts_pick
     end
   end
   tl_place(w)
-  ts_frac(w, td(TD_X) - wget(w, W_X))
+  ts_frac(w, tl_point(w))
   ; how it was, for Escape
   b = static TSB
   for p 0 32
@@ -404,6 +406,12 @@ endfn
 fn ts_hang d:i64
   tl_place(d)
   b = tl_block(d)
+  side = ts_side(d)
+  if side != 0
+    gset(G_DOX, side / 2)
+    gset(G_DOY, tl_start(d) / 256 + b * td(TD_FRAC) / 256)
+    ret
+  end
   gset(G_DOX, TS_LEFT + b * td(TD_FRAC) / 256)
   gset(G_DOY, 24)
 endfn
@@ -450,20 +458,27 @@ fn ts_move x:i64 y:i64 -> i64
     k = td(TD_K)
   end
   td_set(TD_X, x)
+  td_set(TD_Y, y)
   if k == 4
     out = 0
+    low = TITLEH + 14
+    wide = wget(w, W_W) + 40
+    if vt(w) != 0
+      low = wget(w, W_H) + 40
+      wide = ts_side(w) + 60
+    end
     dy = y - wget(w, W_Y)
     if dy < 0 - 16
       out = 1
     end
-    if dy > TITLEH + 14
+    if dy > low
       out = 1
     end
     dx = x - wget(w, W_X)
     if dx < 0 - 40
       out = 1
     end
-    if dx > wget(w, W_W) + 40
+    if dx > wide
       out = 1
     end
     if out == 0
@@ -659,6 +674,10 @@ fn ts_escape -> i64
 endfn
 ; what a click (or Enter on the ring) on a part of the row does
 fn ts_press w:i64 k:i64
+  if k > HT_PLUS
+    vt_press(w, k)
+    ret
+  end
   if k == HT_PLUS
     r = ts_add(w, tw(w, TW_CNT), 0)
     ret
@@ -686,6 +705,10 @@ fn ts_pressed w:i64 id:i64 -> i64
   end
   if id == UX_TABP
     ts_press(w, HT_PLUS)
+    ret 1
+  end
+  if id - UX_TABF u< 4
+    vt_press(w, HT_FOLD + id - UX_TABF)
     ret 1
   end
   if id > UX_TABG
@@ -943,6 +966,15 @@ const CK_TAB 23      ; a deed of the shell (shell/ctx.p): slot << 8 | which
 fn ts_item k:i64 g:i64 s:i64 i:i64 why:i64
   ctx_put(k | CT_T, g, CK_TAB << 32 | s << 8 | i, why)
 endfn
+; where the tabs stand, the last entry of both menus
+fn ts_sideitem w:i64
+  ctx_sep()
+  if tw(w, TW_VERT) == 0
+    ts_item(T_TAB_SIDE, 76, tw(w, TW_ACT), 10, 0)
+  else
+    ts_item(T_TAB_TOP, 142, tw(w, TW_ACT), 10, 0)
+  end
+endfn
 fn ts_right w:i64 x:i64 y:i64 -> i64
   k = ts_at(w, x - wget(w, W_X), y - wget(w, W_Y))
   if ts_has(w) == 0
@@ -951,7 +983,7 @@ fn ts_right w:i64 x:i64 y:i64 -> i64
   if k == 0
     ret 0
   end
-  if k == HT_PLUS
+  if k >= HT_PLUS
     ret 0
   end
   if k >= HT_G
@@ -1007,12 +1039,17 @@ fn ts_right w:i64 x:i64 y:i64 -> i64
   if p >= n - 1
     r = T_W_LASTTAB
   end
-  ts_item(T_TAB_RIGHT, 0, s, 8, r)
+  k = T_TAB_RIGHT
+  if vt(w) != 0
+    k = T_TAB_BELOW
+  end
+  ts_item(k, 0, s, 8, r)
   r = 0
   if ts_last(wget(w, W_APP)) < 0
     r = T_W_NOCLOSED
   end
   ts_item(T_TAB_BACK, 56, s, 9, r)
+  ts_sideitem(w)
   ctx_open(w, x, y)
   ret 1
 endfn
@@ -1092,6 +1129,13 @@ fn ts_deed w:i64 a:i64
   end
   if i == 9
     ts_reopen(w)
+  end
+  if i == 10
+    m = 1
+    if tw(w, TW_VERT) != 0
+      m = 0
+    end
+    r = ts_vert(w, m)
   end
 endfn
 ; close the tabs that are marked (2) or the ones that are not (0); pinned ones stay unless they were chosen
@@ -1177,8 +1221,17 @@ fn ts_bdraw
     ts_bclose()
     ret
   end
+  if g == VT_ALL
+    vt_list(w)
+    ret
+  end
   x = clamp(wget(w, W_X) + tgr(w, g, 8) / 256 - 8, 8, gget(G_W) - TBX_W - 8)
   y = clamp(wget(w, W_Y) + TITLEH + 6, TOPH, gget(G_H) - TBX_H - 8)
+  side = ts_side(w)
+  if side != 0
+    x = clamp(wget(w, W_X) + side + 8, 8, gget(G_W) - TBX_W - 8)
+    y = clamp(wget(w, W_Y) + tgr(w, g, 8) / 256, TOPH, gget(G_H) - TBX_H - 8)
+  end
   raise(x, y, TBX_W, TBX_H, 14, 4)
   edged(x, y, TBX_W, TBX_H, 14)
   ux_hit(UX_BLOCK, x, y, TBX_W, TBX_H)
@@ -1220,6 +1273,9 @@ fn ts_bclick id:i64 -> i64
   v = td(TD_BGRP)
   w = v >> 8
   g = v & 255
+  if g == VT_ALL
+    ret vt_lclick(w, id)
+  end
   i = id - UX_TGB
   if id == UX_BLOCK
     ret 1
@@ -1281,6 +1337,9 @@ fn ts_bkey c:i64 mods:i64 -> i64
   v = td(TD_BGRP)
   w = v >> 8
   g = v & 255
+  if g == VT_ALL
+    ret vt_lkey(w, c, mods)
+  end
   if mods & 7 != 0
     ts_bclose()
     ret 0

@@ -20,8 +20,31 @@ moves when a program hangs. Checked by `tests/test_tabs.py` (the simulator) and 
 | Drag files over a tab | The tab shows, and the files can be dropped in it |
 | Right button on a tab | New, duplicate, move to a new window, pin, group, close, close the others or those to the right, reopen |
 | Double-click the empty part of the row | Maximise or restore, as on any title bar |
+| The arrow before the window's buttons | Every tab in a list. Typing searches names, folders and addresses; Enter or a click shows one |
 
 A window holds 32 tabs. They grow narrower as there are more. A pinned tab is only its picture and stands at the left.
+A window that fills the screen has its three buttons at the end of the row. A text without a file is called by its first words.
+
+A site can have its own picture on its tab. A small loudspeaker marks a tab that plays sound, a point one that is not saved, a ring one
+that is loading.
+
+## At the side
+
+*Tabs at the side* in the menu of a tab, or of the title bar, puts them below each other at the left of that window. *Tabs on top* brings
+them back. New windows of the app open as it was left last. All that is said above holds there too: a tab is pulled out of the column and
+into another one, whether the other window has its tabs at the side or on top.
+
+| Part | What it does |
+|---|---|
+| The first button | Folds the column to the pictures (58 pixels instead of 264) and opens it |
+| *Search tabs* | Leaves the tabs whose name, folder or address has what is typed. Enter shows the first, Escape ends it |
+| The plus | A new tab |
+| Pinned tabs | Four to a row, above the others |
+| A group | Its name with the number of its tabs, and a line in its colour beside them |
+| *Reopen the closed tab* | As Ctrl+Shift+T |
+
+A list that is too long rolls with the wheel, and by itself to the tab in front. A window narrower than 760 pixels folds the column; one
+narrower than 440 shows the row on top.
 
 ## Groups
 
@@ -58,9 +81,13 @@ Text that is not saved is never lost by moving a tab. Closing one with such text
 ## Underneath
 
 The desktop owns the row (`shell/tabs.p` the records, `tabrow.p` how it is laid out and drawn, `tabhand.p` what the pointer and the keys
-do). What is in a tab belongs to its app, which knows it by a number from 0 to 31. The desktop sends six wishes: show, close, new, pack
+do, `tabside.p` the column at the side, the list of all tabs and the sites' pictures). What is in a tab belongs to its app, which knows it by a number from 0 to 31. The desktop sends six wishes: show, close, new, pack
 and let go, take, pack and keep. The app answers with the names of its tabs and with bytes. `prog/desk.txt` has the calls a program
 makes (`ts_...`), and event 14 brings it the wishes (`docs/PROGRAMS.md`).
+
+With tabs at the side the app gets a window that is narrower and begins further right: the desktop takes the column's width off what it
+tells the app and adds it to where it draws and to where a click fell. No app has a line for it. An app may ask how the tabs stand and
+change it (`tk_vert`), and give a tab a picture of its own (`tk_site`, 32 by 32 pixels with how solid each is).
 
 An app is written as if it had one document. `apps/tabs.p` keeps the others for it. It needs six short functions: pack what it has into
 bytes, unpack them, start afresh, say whether something is unsaved, say its name, ask before closing. The Browser has its own end

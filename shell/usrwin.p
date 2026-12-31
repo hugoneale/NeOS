@@ -381,6 +381,8 @@ fn uw_window w:i64 !hw
   end
   ; the size it is to draw for
   ww = call wget w W_W
+  sd = call ts_side w
+  ww = sub ww sd
   wh = call wget w W_H
   ow = call ua_get w UA_W
   oh = call ua_get w UA_H

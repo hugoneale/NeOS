@@ -699,6 +699,9 @@ endfn
 fn tk_took win:i64 t:i64
   ts_took(win, t)
 endfn
+fn tk_vert win:i64 m:i64 -> i64
+  ret ts_vert(win, m)
+endfn
 ; the Editor in here has room for one text: before another window of it is used, the text of the first is put away
 fn tabs_own win:i64 a:i64
   if a != A_EDIT

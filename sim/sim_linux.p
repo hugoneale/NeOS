@@ -17,6 +17,8 @@
 ;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
+;   w n                       the wheel turns, up counts up
+;   i window slot             that tab gets a picture of its own and plays sound
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
@@ -188,6 +190,27 @@ fn emit_tnum o:buf at:i64 v:i64 -> i64
   st8 o at 32
   at = add at 1
   ret at
+endfn
+static SIMP 1024
+fn sim_site w:i64 s:i64
+  o = static SIMP
+  for i 0 256
+    x = and i 15
+    y = shr i 4
+    c = 0xff2f7de1
+    d = add x y
+    if lt d 15
+      c = 0xffffb020
+    end
+    if eq x 0
+      c = 0
+    end
+    st32 o i c
+  end
+  call ts_site w s o
+  v = call tt w s TT_FLAG
+  v = or v TF_SND
+  call tt_set w s TT_FLAG v
 endfn
 fn emit_tabs !os
   o = static XOUT
@@ -648,6 +671,14 @@ fn main -> i64 !os
     if eq op 109
       ; m x y: the middle button
       call shell_event 8 a bb
+    end
+    if eq op 119
+      ; w n: the wheel turns, up counts up
+      call shell_event 7 a 0
+    end
+    if eq op 105
+      ; i window slot: that tab plays sound and has a picture of its own (shell/tabside.p)
+      call sim_site a bb
     end
     if eq op 116
       ; t: the tabs of every window

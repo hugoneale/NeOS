@@ -744,6 +744,11 @@ fn shell_key c:i64 mods:i64
       ret
     end
   end
+  ; tabs are searched (shell/tabside.p)
+  st = call ts_fkey c mods
+  if ne st 0
+    ret
+  end
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
@@ -1079,6 +1084,7 @@ fn shell_down x:i64 y:i64
   call gset G_PX x
   call gset G_PY y
   call gset G_KF 0
+  call ts_fend
   st = call gget G_STAGE
   if ne st ST_DESK
     ret
@@ -1598,6 +1604,14 @@ fn shell_wheel n:i64
     n = 20
   end
   n = shl n 8
+  k = shr n 8
+  if eq c 213
+    k = sub 0 k
+  end
+  k = call ts_wheel w x k
+  if ne k 0
+    ret
+  end
   call apps_key w c n
 endfn
 

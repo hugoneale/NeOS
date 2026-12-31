@@ -31,8 +31,12 @@ fn tl_chipw w:i64 g:i64 -> i64
 endfn
 ; the room for tabs, from TS_LEFT on
 fn tl_room w:i64 -> i64
+  m = vt(w)
+  if m != 0
+    ret imax(wget(w, W_H) - vt_top(m) - TV_FOOT, 60)
+  end
   ww = wget(w, W_W)
-  ret imax(ww - TS_ENDS - 40 - TS_LEFT - 24, 60)
+  ret imax(ww - TS_ENDS - TS_LIST - 40 - TS_LEFT - 24, 60)
 endfn
 ; where each tab, group's name and the plus belong, into TT_TX and TT_TW
 fn tl_place w:i64
@@ -45,14 +49,14 @@ fn tl_place w:i64
     g = tt(w, s, TT_GRP)
     if g != 0
       if g != last
-        room -= tl_chipw(w, g) + 6
+        room -= tl_chipg(w, g)
       end
     end
     last = g
     if tt(w, s, TT_FLAG) & TF_PIN != 0
       room -= TS_PINW
     else
-      if ts_folded(w, s) == 0
+      if ts_hid(w, s) == 0
         k += 1
       end
     end
@@ -62,18 +66,25 @@ fn tl_place w:i64
   if f != 0
     wid = imin(wid, f)
   end
+  if vt(w) != 0
+    wid = TV_ROW * 256
+  end
   tw_set(w, TW_WID, wid)
-  x = TS_LEFT * 256
+  x = tl_start(w)
+  pins = ts_pins(w)
   last = 0
   for p 0 n
     s = to(w, p)
     g = tt(w, s, TT_GRP)
     if g != 0
       if g != last
-        c = tl_chipw(w, g)
+        c = tl_chipg(w, g)
+        if ts_found(w, g) == 0
+          c = 0
+        end
         tg_set(w, g, 10, x)
-        tg_set(w, g, 11, c * 256)
-        x += (c + 6) * 256
+        tg_set(w, g, 11, imax(c * 256 - 1536, 0))
+        x += c * 256
       end
     end
     last = g
@@ -81,15 +92,44 @@ fn tl_place w:i64
     tt_set(w, s, TT_TX, x)
     tt_set(w, s, TT_TW, v)
     x += v
+    if p + 1 == pins
+      x += vt_gap(w, pins)
+    end
   end
   tw_set(w, TW_PLUST, x)
+endfn
+; is a tab of group g to be seen while tabs are searched?
+fn ts_found w:i64 g:i64 -> i64
+  if td(TD_FIND) != w
+    ret 1
+  end
+  n = tw(w, TW_CNT)
+  for p 0 n
+    s = to(w, p)
+    if tt(w, s, TT_GRP) == g
+      if ts_hid(w, s) == 0
+        ret 1
+      end
+    end
+  end
+  if td(TD_FLEN) == 0
+    ret 1
+  end
+  ret 0
 endfn
 ; how wide the tab in slot s is where it belongs
 fn tl_wide w:i64 s:i64 -> i64
   if tt(w, s, TT_FLAG) & TF_PIN != 0
+    m = vt(w)
+    if m == 1
+      ret TV_PIN * 64
+    end
+    if m == 2
+      ret TV_ROW * 256
+    end
     ret TS_PINW * 256
   end
-  if ts_folded(w, s) != 0
+  if ts_hid(w, s) != 0
     ret 0
   end
   ret tw(w, TW_WID)
@@ -126,11 +166,14 @@ fn tl_step w:i64
   if tw(w, TW_LAID) == 0
     dt = 1000000
   end
-  if tw(w, 13) != tl_room(w)
+  room = tl_room(w) + (vt(w) << 20)
+  if tw(w, 13) != room
     ; the window has another width: the tabs keep to it
     dt = 1000000
   end
-  tw_set(w, 13, tl_room(w))
+  tw_set(w, 13, room)
+  vt_roll(w, dt)
+  tl_place(w)
   tw_set(w, TW_LAID, imax(now, 1))
   n = tw(w, TW_CNT)
   for p 0 n
@@ -174,7 +217,7 @@ fn tl_block w:i64 -> i64
   if td(TD_WHOLE) != 0
     for g 1 TSG_E
       if tl_mine(w, g) != 0
-        r += (tl_chipw(w, g) + 6) * 256
+        r += tl_chipg(w, g) * 256
       end
     end
   end
@@ -197,8 +240,12 @@ endfn
 ; the left end of the tabs in the hand, px from the window's edge
 fn tl_handx w:i64 -> i64
   b = tl_block(w)
-  x = td(TD_X) - wget(w, W_X) - b * td(TD_FRAC) / 256
-  ret clamp(x, TS_LEFT, imax(TS_LEFT + tl_room(w) - b, TS_LEFT))
+  x = tl_point(w) - b * td(TD_FRAC) / 256
+  lo = tl_start(w) / 256
+  if vt(w) != 0
+    ret clamp(x, lo, imax(tw(w, TW_PLUST) / 256 + b, lo))
+  end
+  ret clamp(x, lo, imax(lo + tl_room(w) - b, lo))
 endfn
 ; the tabs in the hand are where the pointer is
 fn tl_held w:i64
@@ -213,7 +260,7 @@ fn tl_held w:i64
         if g != 0
           if g != last
             tg_set(w, g, 8, x)
-            x += (tl_chipw(w, g) + 6) * 256
+            x += tl_chipg(w, g) * 256
           end
         end
       end
@@ -262,7 +309,7 @@ fn tl_seek w:i64
       mypin = mypin | f
     end
   end
-  x = TS_LEFT * 256
+  x = tl_start(w)
   k = 0
   last = 0
   for p 0 n
@@ -289,7 +336,7 @@ fn tl_seek w:i64
           if ok != 0
             tl_try(k, 0, x, last, at)
           end
-          x += (tl_chipw(w, g) + 6) * 256
+          x += tl_chipg(w, g) * 256
         end
         if ok != 0
           if whole + mypin + tgr(w, g, 2) == 0
@@ -300,6 +347,9 @@ fn tl_seek w:i64
       x += tl_wide(w, s)
       last = g
       k += 1
+      if k == pins
+        x += vt_gap(w, pins)
+      end
     end
   end
   if mypin != 0
@@ -384,6 +434,10 @@ fn tl_closes w:i64 s:i64 -> i64
   if tt(w, s, TT_FLAG) & TF_PIN != 0
     ret 0
   end
+  m = vt(w)
+  if m != 0
+    ret m & 1
+  end
   px = tt(w, s, TT_W) / 256
   if s == tw(w, TW_ACT)
     if px >= 44
@@ -398,6 +452,9 @@ fn tl_closes w:i64 s:i64 -> i64
 endfn
 ; what the row of w has at dx, dy from the window's corner, 0 nothing
 fn ts_at w:i64 dx:i64 dy:i64 -> i64
+  if ts_side(w) != 0
+    ret vt_at(w, dx, dy)
+  end
   if dy u>= TITLEH
     ret 0
   end
@@ -431,6 +488,9 @@ fn ts_at w:i64 dx:i64 dy:i64 -> i64
   end
   if dx - tw(w, TW_PLUS) / 256 - 4 u< 30
     ret HT_PLUS
+  end
+  if dx - wget(w, W_W) + TS_ENDS + TS_LIST u< 30
+    ret HT_LIST
   end
   ret 0
 endfn
@@ -469,11 +529,18 @@ fn ts_over d:i64 x:i64 y:i64 n:i64 -> i64
   if wget(best, W_APP) != wget(d, W_APP)
     ret 0
   end
-  if y - wget(best, W_Y) + 8 u>= TITLEH + 8
-    ret 0
-  end
-  if x - wget(best, W_X) > TS_LEFT + tl_room(best) + 40
-    ret 0
+  side = ts_side(best)
+  if side != 0
+    if x - wget(best, W_X) > side + 16
+      ret 0
+    end
+  else
+    if y - wget(best, W_Y) + 8 u>= TITLEH + 8
+      ret 0
+    end
+    if x - wget(best, W_X) > TS_LEFT + tl_room(best) + 40
+      ret 0
+    end
   end
   if best != td(TD_TGT)
     if tw(best, TW_CNT) + n > TSN
@@ -599,8 +666,7 @@ fn tl_words w:i64 s:i64 x:i64 y:i64 bg:i64
     if f & TF_LOAD != 0
       tl_spin(ix + 9, cy, ink)
     else
-      i = tt(w, s, TT_ICON)
-      icon(i & 0xffff, ix, cy - 9, 18, i >> 16)
+      tl_pic(w, s, ix, cy - 9)
     end
     ix += 26
   end
@@ -614,30 +680,13 @@ fn tl_words w:i64 s:i64 x:i64 y:i64 bg:i64
   if close != 0
     room = x + v - 30 - ix
   end
-  if room > 12
-    t = static TST
-    n = tt(w, s, TT_NLEN)
-    a = ((w * TSN + s) * 32 + TT_NAME) * 8
-    b = static TXT
-    if n == 0
-      ; not named yet: the app's name
-      n = text(app_tk(wget(w, W_APP)))
-      for i 0 n
-        b[i] = b[i]
-      end
-      q = slice b 0 n
-      r = dtf(F_SMALL, ix, cy - 11, q, fit(room, ink))
-    else
-      q = slice t a n
-      r = dtf(F_SMALL, ix, cy - 11, q, fit(room, ink))
-      if tbuf_w(F_SMALL, q) > room
-        ; it goes on: the end fades
-        for i 0 5
-          rrect(ix + room - 20 + i * 4, cy - 10, 4, 20, pk(0, bg, 60 + i * 45))
-        end
-      end
+  if f & TF_SND != 0
+    if room > 40
+      room -= 20
+      ic(11, ix + room + 4, cy - 7, 14, ink)
     end
   end
+  tl_name(w, s, ix, cy - 11, room, ink | bg << 24)
   if close == 0
     ret
   end
@@ -722,8 +771,12 @@ fn tl_back w:i64 s:i64 x:i64 y:i64 up:i64
   tl_words(w, s, tx, y, bg)
 endfn
 ; under the page's first line: the row's ground, then every tab. x y where the window is drawn, ww how wide
-fn ts_draw w:i64 x:i64 y:i64 ww:i64
+fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   tl_step(w)
+  if vt(w) != 0
+    vt_draw(w, x, y, ww, h)
+    ret
+  end
   c = tc_row()
   rrect(x + 1, y + 1, ww - 2, 32, pk(13, c, 256))
   rrect(x + 1, y + 20, ww - 2, TITLEH - 20, pk(0, c, 256))
@@ -796,6 +849,12 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64
     end
     ic(83, px + 6, y0 + 10, 16, th_ink())
   end
+  ; the list of all of them, for a row that is full
+  lx = x + ww - TS_ENDS - TS_LIST
+  if hot == HT_LIST
+    rrect(lx + 1, y0 + 4, 28, 28, pk(14, th_ink(), 30))
+  end
+  ic(103, lx + 8, y0 + 11, 14, th_ink())
   ; every tab can be reached with the keys, as any control can (shell/ux.p)
   for p 0 n
     s = to(w, p)
@@ -805,6 +864,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64
     end
   end
   ux_hit(base | UX_TABP, px, y0 + 4, 28, 28)
+  ux_hit(base | UX_TABF + 3, lx + 1, y0 + 4, 28, 28)
 endfn
 ; a group's name, and the line of its colour under its tabs
 fn tl_chip w:i64 g:i64 x:i64 y:i64
@@ -836,6 +896,9 @@ fn tl_chip w:i64 g:i64 x:i64 y:i64
 endfn
 ; over the page: the tab in front has no line under it
 fn ts_seam w:i64 x:i64 y:i64
+  if vt(w) != 0
+    ret
+  end
   a = tw(w, TW_ACT)
   if a < 0
     ret
@@ -926,16 +989,32 @@ fn ts_card
   if n == 0
     ret
   end
+  ; it glides from tab to tab, along the row or down the column
+  side = ts_side(w)
   x = wget(w, W_X) + tt(w, s, TT_X) / 256
   x = clamp(x, 8, gget(G_W) - 308)
+  y = wget(w, W_Y) + TITLEH + 6
+  if side != 0
+    vt_box(w, s)
+    b = static TVM
+    x = clamp(wget(w, W_X) + side + 8, 8, gget(G_W) - 308)
+    y = clamp(wget(w, W_Y) + b.u64[1], TOPH, gget(G_H) - 110)
+  end
+  p = x
+  if side != 0
+    p = y
+  end
   o = td(TD_CX)
   if o == 0
-    o = x * 256
+    o = p * 256
   end
-  o = tl_ease(o, x * 256, 33)
+  o = tl_ease(o, p * 256, 33)
   td_set(TD_CX, o)
-  x = o / 256
-  y = wget(w, W_Y) + TITLEH + 6
+  if side != 0
+    y = o / 256
+  else
+    x = o / 256
+  end
   h = 44
   if m != 0
     h = 68
