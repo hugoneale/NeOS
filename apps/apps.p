@@ -168,11 +168,11 @@ fn apps_hit win:i64 hit:i64 x:i64 y:i64
   end
 endfn
 
-; the right button at x, y in window win, or the menu key (x is -1): its app lists what can be done there. An app without a list of its
+; the right button at x, y in window win, the menu key (x is -1) or a menu of the top bar (-2 File, -3 Edit, -4 View): its app lists what can be done there. An app without a list of its
 ; own gets the menu of its window
 fn apps_right win:i64 x:i64 y:i64
   a = wget(win, W_APP)
-  hit = 0 - 1
+  hit = x
   if x >= 0
     hit = hit_at(win, x, y)
     if hit >= UX_OFF
@@ -216,19 +216,19 @@ fn apps_right win:i64 x:i64 y:i64
     ret
   end
   if a == A_SET
-    ctx_field(win, as_get(win, SS_FIELD))
+    ctx_field(win, hit, as_get(win, SS_FIELD))
     ret
   end
   if a == A_HIVE
-    ctx_line(win)
+    ctx_field(win, hit, 1)
     ret
   end
   if a == A_RES
-    ctx_line(win)
+    ctx_field(win, hit, 1)
     ret
   end
   if a == A_DEV
-    ctx_field(win, as_get(win, DEV_SEL))
+    ctx_field(win, hit, as_get(win, DEV_SEL))
     ret
   end
   ctx_new()

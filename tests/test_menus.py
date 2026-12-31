@@ -20,6 +20,7 @@ def sim(lines):
 def app(name): return Sc().app(name).t(10).c
 def typed(name, text): return Sc().app(name).t(10).typ(text, 1).c
 def right(x, y): return ['R', f'M {x} {y}', 'T', 'R', f'X {x} {y}', 'T', 'R', 'T', 'R']
+def left(x, y=34): return ['R', f'M {x} {y}', 'T', 'R', f'D {x} {y}', 'T', 'R', f'U {x} {y}', 'T', 'R', 'T', 'R']
 def key(c, m=0): return ['R', f'K {c} {m}', 'T', 'R', 'T', 'R']
 def E(what, ident, value): return [f'E {what} {ident} {value}']
 def cell(win, k, v): return E(11, win * 128 + k, v)
@@ -86,6 +87,18 @@ CASES = [
     ('Calendar', app('calen') + right(500, 500), 4, None, ()),
     ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 8, None, ()),
     ('an app without a menu of its own: its window\'s', app('mixer') + right(400, 400), 8, 7, E(6, 2, 0)),
+    # the top bar: File, Edit and View hold what the app in front can do, then what every app has
+    ('File, with Files in front: New folder', F + left(171), 10, 0, cell(2, 4, 1)),
+    ('File, with Files in front: Close window', F + left(171), 10, 9, E(6, 2, 0)),
+    ('Edit, with Files in front: Paste is dimmed', F + left(219), 4, 3, ()),
+    ('View, with Files in front: Sort by size', F + left(276), 6, 1, cell(2, 13, 2)),
+    ('View, with Files in front: Dark look', F + left(276), 6, 2, E(13, 0, 1)),
+    ('Edit, with the Editor in front: Select all', typed('edit', 'hello') + left(207), 6, 4, cell(2, 13, 1) + cell(2, 1, 5)),
+    ('Edit, with an app that has nothing to edit', left(296), 3, 0, E(21, 25, 3)),
+    ('the pointer over the next title opens that menu', F + left(171), 10, None, E(21, 25, 2) + ['M 219 34', 'T', 'R', 'T', 'R'] + shows(1) + E(21, 25, 3)),
+    ('Right goes to the next title, Left back', F + left(171), 10, None, key(201) + E(21, 25, 3) + key(200) + key(200) + E(21, 25, 1)),
+    ('a press on the title closes its menu', F + left(171), 10, None, left(171) + shows(0)),
+    ('Window: tick for Always on top', F + left(348), 9, 3, ()),
     # keys
     ('Escape closes it', DESK, 7, None, key(27) + shows(0)),
     ('a press beside it closes it', DESK, 7, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),

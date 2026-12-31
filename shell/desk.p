@@ -175,7 +175,7 @@ fn desk_topleft
   mx.u64[0] = BARX
   r = t_btn(BARX + 80, bary() + 12, k, ink)
   x = BARX + 80 + utw(F_BTN, k) + 11
-  open = gget(G_MENU)
+  open = ov(25)
   for m 1 6
     nm = menu_name(m)
     mw = utw(F_BODY, nm) + 24
@@ -326,7 +326,7 @@ fn desk_topright
   ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
   dim = mix(ink, th_card(), 130)
   on = 0
-  if om == 7
+  if ov(25) == 7
     on = 1
   end
   cx = r0 - 32
@@ -1206,7 +1206,7 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   if a >= 0
     if a < 3
       gset(G_START, 0)
-      menu_do(6, a)
+      power_do(a)
       ret 1
     end
   end
@@ -1288,6 +1288,5 @@ fn leave_ask k:i64
     power_do(0)
     ret
   end
-  gset(G_START, 0)
-  gset(G_MENU, 7)
+  bar_open(6)
 endfn

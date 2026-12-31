@@ -52,5 +52,5 @@ endfn
 
 ; a password line can be pasted into
 fn app_right win:i64 hit:i64
-  ctx_field(win, as_get(win, SS_FIELD))
+  ctx_field(win, hit, as_get(win, SS_FIELD))
 endfn

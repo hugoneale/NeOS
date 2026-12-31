@@ -930,8 +930,18 @@ fn ov_click k:i64 -> i64
     if id == UX_BLOCK
       ret 1
     end
+    ; beside it: the menu closes and nothing else happens, but another title of the menu bar opens its menu
+    m = ov(25)
     ov_close()
-    ret 0
+    t = id - UX_MENUT
+    if t >= 0
+      if t < 7
+        if t + 1 != m
+          ret 0
+        end
+      end
+    end
+    ret 1
   end
   c = id - UX_X
   if c >= 0
@@ -1162,4 +1172,5 @@ endfn
 fn ov_tick
   fly_tick()
   pv_tick()
+  ctx_tick()
 endfn

@@ -39,5 +39,5 @@ endfn
 
 ; a line of text can be pasted into
 fn app_right win:i64 hit:i64
-  ctx_line(win)
+  ctx_field(win, hit, 1)
 endfn

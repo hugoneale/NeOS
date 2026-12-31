@@ -30,7 +30,11 @@ used now is pale and says why.
 An app adds its own entries in `<app>_right(win, hit)`, called from `apps_right` (`apps/apps.p`): `ctx_new`, then `ctx_ctrl` for something a Ctrl
 key does, `ctx_hit` for something one of its controls does, `ctx_sep` between groups, and `ctx_show`. So an entry is always a second way to
 something the app already does, never a feature of its own. `ctx_line` is the menu of a line of text. An app that lists nothing gets the menu of
-its window. Checked by `tests/test_menus.py`.
+its window.
+
+The menus of the top bar are the same menu, hung under a title. File, Edit and View ask the app in front (`<app>_bar(win, 1 to 3)`) and show its
+entries first, then what the desktop has for every app. With one open, resting on another title or pressing Left and Right goes to that one. An app
+without entries needs nothing. A program that does not answer in a third of a second is not waited for. Checked by `tests/test_menus.py`.
 
 ## Keys
 

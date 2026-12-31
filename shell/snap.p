@@ -39,6 +39,9 @@ fn ov_close
   ov_set(0, OV_NONE)
   ov_set(7, 0)
   ov_set(8, 0)
+  ; no menu is open or awaited (shell/ctx.p)
+  ov_set(22, 0)
+  ov_set(25, 0)
 endfn
 
 ; ---------------------------------------------------------------- zones

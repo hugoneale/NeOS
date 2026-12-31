@@ -18,7 +18,7 @@ endfn
 
 ; the line it is searched with can be pasted into
 fn app_right win:i64 hit:i64
-  ctx_line(win)
+  ctx_field(win, hit, 1)
 endfn
 
 fn app_draw win:i64 w:i64 h:i64

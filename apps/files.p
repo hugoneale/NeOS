@@ -1366,8 +1366,66 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
 endfn
 
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn files_bar win:i64 m:i64
+  if as_get(win, F_MODE) != 0
+    ; a name is being typed
+    if m == 2
+      ctx_line(win)
+      ret
+    end
+    ctx_new()
+    ctx_show(win)
+    ret
+  end
+  if m == 2
+    if as_get(win, F_QFOC) != 0
+      ctx_line(win)
+      ret
+    end
+  end
+  n = files_list(win)
+  sel = as_get(win, F_SEL)
+  no = ctx_if(files_writable(as_get(win, F_DIR)), T_W_FIXED)
+  own = T_W_NOFILE
+  one = T_W_NOFILE
+  if sel < n
+    one = 0
+    ino = files_ino(win, sel)
+    own = ctx_if(files_writable(ino), T_W_FIXED)
+    if files_in_bin(ino) != 0
+      own = T_W_FIXED
+    end
+  end
+  ctx_new()
+  if m == 1
+    ctx_hit(AT_CX_NEWF, 1, 3, no)
+    ctx_hit(AT_CX_NEWFI, 5, 4, no)
+    ctx_hit(AT_CX_NEWTAB, 22, 31, 0)
+    ctx_sep()
+    ctx_put(AT_CX_OPEN, 1, CT_KEY << 32 | 13, one)
+    ctx_hit(AT_CX_REN, 28, 5, own)
+    ctx_hit(AT_CX_DEL, 31, 8, own)
+  end
+  if m == 2
+    ctx_hit(AT_CX_UNDO, 56, 9, ctx_if(files_can_undo(), T_W_NOUNDO))
+    ctx_sep()
+    ctx_ctrl(AT_CX_CUT, 78, 120, own)
+    ctx_ctrl(AT_CX_COPY, 57, 99, one)
+    ctx_hit(AT_CX_PASTE, 75, 7, ctx_if(files_can_paste(), T_W_NOPASTE))
+  end
+  if m == 3
+    ctx_hit(AT_CX_BYNAME, 80, 40, 0)
+    ctx_hit(AT_CX_BYSIZE, 80, 41, 0)
+  end
+  ctx_show(win)
+endfn
 ; the right button (apps/sdk.p, ctx_show): on a file or folder, on a place, or where nothing is
 fn files_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    files_bar(win, ctx_bar(hit))
+    ret
+  end
   ctx_new()
   if as_get(win, F_MODE) != 0
     ctx_line(win)

@@ -68,7 +68,7 @@ case('a full drive needs an answer', press(['Y 44 4', 'T', 'R'], BELL) + ['E 35 
 case('pressing that line opens Disk Utility', press(['Y 44 4', 'T', 'R'], BELL, NOTE + 3) + ['E 6 2 1'])
 case('Quick settings: Lock shows the sign-in screen', press([], CTL, (2, 35)) + ['T', 'R'] * 60 + ['E 9 0 1'])
 case('Quick settings: Power opens the menu and does nothing by itself', press([], CTL, (2, 36)) + ['E 30 0 0', 'E 9 0 2'])
-case('and its Lock works from there', press([], CTL, (2, 36), 40) + ['T', 'R'] * 60 + ['E 9 0 1'])
+case('and its Lock works from there', press([], CTL, (2, 36), 560) + ['T', 'R'] * 60 + ['E 9 0 1'])
 # the Look page of Settings: a theme by its picture, the corners tried and not kept (E 14 6: the corner tried + 1), and the ways on
 LOOK = Sc().app('sett').t(10).c + ['R']
 case('Look: a press on a picture takes that theme', press(LOOK, (2, 2), (2, 96)) + ['E 13 17 2'])

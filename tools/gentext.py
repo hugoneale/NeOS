@@ -101,19 +101,14 @@ M_OPENFILES|Open Files
 M_NEWDOC|Open the Editor
 M_NEWTERM|Open the Terminal
 M_CLOSE|Close window
-M_SAVE|Save          Ctrl+S
-M_FIND|Find          Ctrl+F
-M_UNDO|Undo
-M_COPY|Copy
-M_PASTE|Paste
-M_THEME|Switch dark or light
-M_STILL|Still or moving wallpaper
-M_MOTION|Reduce motion on or off
+M_THEME|Dark look
+M_STILL|Still wallpaper
+M_MOTION|Less movement
 M_MIN|Minimise
 M_MAX|Maximise or restore
 M_TILE|Tile terminals
-M_NEXTSCR|Next screen     Super+1..4
-M_SENDSCR|Move to next screen
+M_NEXTSCR|Next desktop
+M_SENDSCR|Move to the next desktop
 M_SEARCH|Search apps
 M_SHAKE|Shake to minimise
 SW_GROUP|Snap group
@@ -126,8 +121,7 @@ WM_SIZE|Size
 WM_MAXI|Maximise
 WM_ALL|On all desktops
 W_NOWIN|Open a window first
-W_EDITOR|Works in the Editor
-W_CLIP|There is no clipboard or undo yet
+W_CLIP|This app has nothing to edit
 W_AUDIO|NeOS found no sound card it can play through
 HIVE|Hive
 HIVE_OFF|stopped
@@ -273,6 +267,7 @@ W_NOCLIP|Copy something first.
 W_NOSEL|Choose something first.
 W_FIXED|This belongs to NeOS and stays as it is.
 W_NOUNDO|There is nothing to undo.
+W_NOFILE|Choose a file or folder first.
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

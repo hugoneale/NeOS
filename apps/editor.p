@@ -867,8 +867,40 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
 endfn
 
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn edit_bar win:i64 m:i64
+  ctx_new()
+  if as_get(win, E_MODE) != 0
+    if m == 2
+      ctx_line(win)
+      ret
+    end
+    ctx_show(win)
+    ret
+  end
+  if m == 1
+    ctx_hit(AT_CX_NEWFI, 5, 1, 0)
+    ctx_ctrl(AT_CX_SAVE, 55, 115, 0)
+  end
+  if m == 2
+    sel = ctx_if(edit_has_sel(win), T_W_NOSEL)
+    ctx_ctrl(AT_CX_UNDO, 56, 122, 0)
+    ctx_sep()
+    ctx_ctrl(AT_CX_CUT, 78, 120, sel)
+    ctx_ctrl(AT_CX_COPY, 57, 99, sel)
+    ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+    ctx_ctrl(AT_CX_ALL, 79, 97, 0)
+    ctx_sep()
+    ctx_ctrl(AT_CX_FIND, 19, 102, 0)
+  end
+  ctx_show(win)
+endfn
 ; the right button (apps/sdk.p, ctx_show)
 fn edit_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    edit_bar(win, ctx_bar(hit))
+    ret
+  end
   if as_get(win, E_MODE) != 0
     ctx_line(win)
     ret

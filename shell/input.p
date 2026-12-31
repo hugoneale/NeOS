@@ -895,15 +895,7 @@ fn shell_move x:i64 y:i64
       ret
     end
   end
-  om = call gget G_MENU
-  if ne om 0
-    k = call ux_key x y
-    t = sub k UX_MENUT
-    if ult t 7
-      t = add t 1
-      call gset G_MENU t
-    end
-  end
+  call bar_hover x y
   call fly_hover x y
   call pv_hover x y
   d = call gget G_DRAG
@@ -1157,113 +1149,6 @@ fn power_do i:i64
   call fl_power i
 endfn
 
-fn menu_do m:i64 i:i64
-  why = call menu_why m i
-  if ne why 0
-    ret
-  end
-  f = call gget G_FOCUS
-  if eq m 0
-    if eq i 0
-      call settings_open 8
-    end
-    if eq i 1
-      call launch 4
-    end
-  end
-  if eq m 6
-    call power_do i
-  end
-  if eq m 1
-    if eq i 0
-      call launch 1
-    end
-    if eq i 1
-      call launch 5
-    end
-    if eq i 2
-      call launch 3
-    end
-    if eq i 3
-      call wm_close f
-    end
-  end
-  if eq m 2
-    if eq i 0
-      call apps_key f 115 4
-    end
-    if eq i 1
-      call apps_key f 102 4
-    end
-  end
-  if eq m 3
-    if eq i 0
-      v = call ss_get S_DARK
-      v = sub 1 v
-      call ss_put S_DARK v
-    end
-    if eq i 1
-      call toggle_pref P_NOLAVA
-    end
-    if eq i 2
-      call set_flip S_REDUCE
-      v = call ss_get S_REDUCE
-      v = mul v 11
-      v = add v 1
-      call mo_speed_set v
-    end
-    if eq i 3
-      call launch 9
-    end
-  end
-  if eq m 4
-    if eq i 0
-      call wm_minimise f
-    end
-    if eq i 1
-      call wm_toggle_max f
-    end
-    if eq i 2
-      call wm_tile
-    end
-    if eq i 5
-      t = call wm_ontop f
-      t = xor t 1
-      call wm_set_ontop f t
-      ret
-    end
-    if eq i 6
-      call wm_toggle_dock f
-      ret
-    end
-    if eq i 7
-      t = call ov 11
-      t = xor t 1
-      call ov_set 11 t
-      ret
-    end
-    if ge i 3
-      n = call wm_screen_now
-      n = add n 1
-      c = call scr_count
-      n = urem n c
-      if eq i 3
-        call wm_screen n
-      else
-        call wm_send f n
-      end
-    end
-  end
-  if eq m 5
-    if eq i 0
-      call launch_welcome
-    end
-    if eq i 1
-      call start_toggle
-    end
-  end
-endfn
-
 fn launch_welcome
   id = call wm_find 0
   if eq id 0
@@ -1334,18 +1219,9 @@ fn shell_click x:i64 y:i64 key:i64
         end
       end
     end
-    ni = sub id UX_ITEM
-    if ult ni 8
-      m = sub om 1
-      call menu_do m ni
-      ret
-    end
     t = sub id UX_MENUT
     if ult t 7
-      t = add t 1
-      if ne t om
-        call gset G_MENU t
-      end
+      call bar_open t
     end
     ret
   end
@@ -1353,9 +1229,7 @@ fn shell_click x:i64 y:i64 key:i64
   if eq kw 0
     t = sub id UX_MENUT
     if ult t 7
-      t = add t 1
-      call gset G_MENU t
-      call gset G_START 0
+      call bar_open t
       ret
     end
     t = sub id UX_PIN

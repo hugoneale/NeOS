@@ -474,8 +474,21 @@ fn calc_k x:i64 y:i64 w:i64 h:i64 code:i64 kind:i64
   key_btn(code, x, y, (w << 16) | h, s)
 endfn
 
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn calc_bar win:i64 m:i64
+  ctx_new()
+  if m == 2
+    ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+    ctx_put(AT_CX_CLEAR, 81, CT_KEY << 32 | 27, 0)
+  end
+  ctx_show(win)
+endfn
 ; the right button (apps/sdk.p, ctx_show): what was copied is typed in, digit by digit
 fn calc_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    calc_bar(win, ctx_bar(hit))
+    ret
+  end
   ctx_new()
   ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
   ctx_put(AT_CX_CLEAR, 81, CT_KEY << 32 | 27, 0)

@@ -25,7 +25,6 @@ const UX_DOCK 100
 const UX_AGENT 20
 const UX_CLOCK 26
 const UX_MENUT 30
-const UX_ITEM 40
 const UX_PIN 130
 const UX_OK 70
 const UX_OPT 71

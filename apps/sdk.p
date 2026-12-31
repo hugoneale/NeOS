@@ -1135,6 +1135,7 @@ endfn
 ; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)
 ; An app is asked for one with <app>_right(win, hit): hit is the control under the pointer, -1 when the menu key was pressed. It chooses what
 ; is there, lists its entries and calls ctx_show(win). An empty list shows the window's own menu.
+; The File, Edit and View menus of the top bar ask in the same way: hit is then -2, -3 or -4 (ctx_bar), and the shell adds what it has for every app.
 ; An entry: words (AT_CX_...), a line icon or 0, its deed, and 0 or the string (T_W_...) that says why it cannot be used now
 const CTX_MAX 16
 const CT_T 65536     ; with the words: they are the shell's (T_...)
@@ -1191,14 +1192,28 @@ fn ctx_line win:i64
   ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
   ctx_show(win)
 endfn
-; the same where a line only sometimes takes the keys: on says whether it does now. If not, the list is empty and the window's menu shows
-fn ctx_field win:i64 on:i64
+; the same for an app whose only entry is Paste: on says whether a line takes the keys now. Otherwise the list is empty
+fn ctx_field win:i64 hit:i64 on:i64
+  m = ctx_bar(hit)
   if on != 0
-    ctx_line(win)
-    ret
+    if m == 0
+      ctx_line(win)
+      ret
+    end
+    if m == 2
+      ctx_line(win)
+      ret
+    end
   end
   ctx_new()
   ctx_show(win)
+endfn
+; which menu of the top bar is asked for: 1 File, 2 Edit, 3 View; 0 when it is the right button
+fn ctx_bar hit:i64 -> i64
+  if hit > 0 - 2
+    ret 0
+  end
+  ret 0 - 1 - hit
 endfn
 
 ; how much of the accent a selected row in the dark lets through, of 256

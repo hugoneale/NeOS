@@ -3,7 +3,9 @@
 ; Whoever is asked for a menu lists its entries with ctx_* of apps/sdk.p and hands them over (ctx_show). An entry says what happens when it
 ; is chosen: a key or a control of the window's own app, so that an app needs no second way to do a thing, or one of the shell's
 ; own deeds below, which only the shell may list. An entry that cannot be used stays in the list, dimmed, and says why (rule: ux.p).
-; An overlay (shell/snap.p): 1 the window, 2 the entry under the keys, 4 5 where it stands, 22 the window whose answer is awaited, 23 24 where the button was.
+; The menus of the top bar are the same menu, hung under a title (bar_open): File, Edit and View belong to the app in front.
+; An overlay (shell/snap.p): 1 the window, 2 the entry under the keys, 4 5 where it stands, 22 the window whose answer is awaited, 23 24 where the button was,
+; 25 the title of the top bar it hangs under, from 1 (0: none), 26 how long the answer is awaited.
 
 ; the shell's deeds: kind << 32 | what
 const CK_WIN 16      ; the window's own menu, entry 0 to 7
@@ -154,7 +156,7 @@ fn ctx_desktop
   ctx_deed(AT_CX_SCREEN, 27, CK_SET, 0)
 endfn
 ; a bar where it is empty
-fn ctx_bar
+fn ctx_onbar
   ctx_deed(AT_CX_TASKV, 46, CK_DO, 1)
   ctx_deed(AT_CX_SHOWD, 27, CK_DO, 0)
   ctx_sep()
@@ -328,7 +330,7 @@ fn ctx_right x:i64 y:i64
   end
   if bar != 0
     if ctx_control(id) == 0
-      ctx_bar()
+      ctx_onbar()
     end
     ctx_open(0, x, y)
     ret
@@ -363,6 +365,11 @@ fn ctx_take w:i64
   if ov(22) != w
     ret
   end
+  m = ov(25)
+  if m != 0
+    bar_show(m - 1, w)
+    ret
+  end
   ov_set(22, 0)
   if ov(0) != OV_NONE
     ret
@@ -391,8 +398,145 @@ fn ctx_bykey
   apps_right(w, 0 - 1, 0 - 1)
 endfn
 
+; every tick: a program that does not answer in a third of a second is not waited for, and its window's own menu shows
+fn ctx_tick
+  w = ov(22)
+  if w == 0
+    ov_set(26, 0)
+    ret
+  end
+  ov_set(26, ov(26) + 1)
+  if ov(26) > 10
+    ctx_new()
+    ctx_take(w)
+    ov_set(22, 0)
+  end
+endfn
+
+; ---------------------------------------------------------------- the menus of the top bar
+; title m: 0 the NeOS mark, 1 File, 2 Edit, 3 View, 4 Window, 5 Help, 6 the power button
+fn bar_open m:i64
+  ov_close()
+  gset(G_MENU, 0)
+  gset(G_START, 0)
+  ctx_new()
+  w = gget(G_FOCUS)
+  if w != 0
+    if win_here(w) == 0
+      w = 0
+    end
+  end
+  if m >= 1
+    if m <= 3
+      if w != 0
+        ov_set(22, w)
+        ov_set(25, m + 1)
+        ov_set(26, 0)
+        apps_right(w, 0 - 1 - m, 0 - 1)
+        ret
+      end
+    end
+  end
+  bar_show(m, w)
+endfn
+; the pointer over another title while a menu hangs in the bar: that one opens
+fn bar_hover x:i64 y:i64
+  m = ov(25)
+  if m == 0
+    ret
+  end
+  t = ux_key(x, y) - UX_MENUT
+  if t >= 0
+    if t < 7
+      if t + 1 != m
+        bar_open(t)
+      end
+    end
+  end
+endfn
+; the app has listed its entries of menu m (or has none): the shell's follow, and it shows under its title
+fn bar_show m:i64 w:i64
+  b = static CTB
+  mx = static MX
+  ; an app cannot push the shell's entries out
+  b.u64[0] = imin(b.u64[0], 9)
+  mine = b.u64[0]
+  ctx_sep()
+  if m == 0
+    ctx_deed(T_M_ABOUT | CT_T, 25, CK_SET, 8)
+    ctx_deed(T_APP0 + A_SET | CT_T, 4, CK_LAUNCH, A_SET)
+  end
+  if m == 1
+    ctx_deed(T_M_OPENFILES | CT_T, 1, CK_LAUNCH, A_FILES)
+    ctx_deed(T_M_NEWDOC | CT_T, 5, CK_LAUNCH, A_EDIT)
+    ctx_deed(T_M_NEWTERM | CT_T, 3, CK_LAUNCH, A_TERM)
+    ctx_sep()
+    ctx_put(T_M_CLOSE | CT_T, 54, CK_WIN << 32 | 7, ctx_if(w, T_W_NOWIN))
+  end
+  if m == 2
+    if mine == 0
+      ctx_put(AT_CX_UNDO, 56, 0, T_W_CLIP)
+      ctx_put(AT_CX_COPY, 57, 0, T_W_CLIP)
+      ctx_put(AT_CX_PASTE, 75, 0, T_W_CLIP)
+    end
+  end
+  if m == 3
+    no = 0
+    if ss_get(S_THEME) == 2
+      no = T_W_MARBLE
+    end
+    ctx_put(T_M_THEME | CT_T, bar_tick(ss_get(S_DARK), 14), CK_DO << 32 | 6, no)
+    ctx_deed(T_M_STILL | CT_T, bar_tick(pref_get(P_NOLAVA), 28), CK_DO, 7)
+    ctx_deed(T_M_MOTION | CT_T, bar_tick(ss_get(S_REDUCE), 17), CK_DO, 8)
+    ctx_sep()
+    ctx_deed(T_APP0 + A_TASK | CT_T, 9, CK_LAUNCH, A_TASK)
+  end
+  if m == 4
+    bar_window(w)
+  end
+  if m == 5
+    ctx_deed(T_APP0 | CT_T, 24, CK_DO, 9)
+    ctx_deed(T_M_SEARCH | CT_T, 19, CK_DO, 5)
+  end
+  if m == 6
+    ctx_power()
+  end
+  ctx_open(w, mx.u64[m], TOPH + 4)
+  ov_set(5, TOPH + 4)
+  ov_set(25, m + 1)
+endfn
+; a tick in front of what is on
+fn bar_tick on:i64 g:i64 -> i64
+  if on != 0
+    ret 52
+  end
+  ret g
+endfn
+fn bar_window w:i64
+  no = ctx_if(w, T_W_NOWIN)
+  top = 0
+  all = 0
+  pn = no
+  if w != 0
+    top = wm_ontop(w)
+    all = wm_every(w)
+    pn = ctx_if(pn_is(wget(w, W_APP)), T_W_NOPANEL)
+  end
+  ctx_put(T_M_MIN | CT_T, 58, CK_WIN << 32 | 3, no)
+  ctx_put(T_M_MAX | CT_T, 59, CK_DO << 32 | 10, no)
+  ctx_put(T_M_DOCK | CT_T, 76, CK_DO << 32 | 11, pn)
+  ctx_sep()
+  ctx_put(T_M_ONTOP | CT_T, bar_tick(top, 40), CK_WIN << 32 | 5, no)
+  ctx_put(T_WM_ALL | CT_T, bar_tick(all, 0), CK_WIN << 32 | 6, no)
+  ctx_put(T_M_SENDSCR | CT_T, 27, CK_DO << 32 | 12, no)
+  ctx_sep()
+  ctx_deed(T_M_NEXTSCR | CT_T, 53, CK_DO, 13)
+  ctx_deed(T_M_TILE | CT_T, 22, CK_DO, 14)
+  ctx_deed(T_M_SHAKE | CT_T, bar_tick(ov(11), 0), CK_DO, 15)
+endfn
+
 ; ---------------------------------------------------------------- what an entry does
-fn ctx_do i:i64
+fn ctx_do i:i64 w:i64
   if i == 0
     show_desktop()
   end
@@ -412,6 +556,41 @@ fn ctx_do i:i64
     if gget(G_START) == 0
       start_toggle()
     end
+  end
+  if i == 6
+    ss_put(S_DARK, 1 - ss_get(S_DARK))
+  end
+  if i == 7
+    toggle_pref(P_NOLAVA)
+  end
+  if i == 8
+    set_flip(S_REDUCE)
+    mo_speed_set(1 + ss_get(S_REDUCE) * 11)
+  end
+  if i == 9
+    launch_welcome()
+  end
+  next = (wm_screen_now() + 1) % scr_count()
+  if i == 13
+    wm_screen(next)
+  end
+  if i == 14
+    wm_tile()
+  end
+  if i == 15
+    ov_set(11, ov(11) ^ 1)
+  end
+  if w == 0
+    ret
+  end
+  if i == 10
+    wm_toggle_max(w)
+  end
+  if i == 11
+    wm_toggle_dock(w)
+  end
+  if i == 12
+    wm_send(w, next)
   end
 endfn
 fn ctx_winrun id:i64 i:i64
@@ -521,7 +700,7 @@ fn menu_run i:i64
     power_do(a)
   end
   if k == CK_DO
-    ctx_do(a)
+    ctx_do(a, id)
   end
   if k == CK_RAISE
     if wget(a, W_USED) != 0
@@ -599,6 +778,20 @@ fn menu_key c:i64
   end
   n = cm_n()
   s = ov(2)
+  m = ov(25) - 1
+  if m >= 0
+    if m < 6
+      ; from title to title
+      if c == 200
+        bar_open((m + 5) % 6)
+        ret
+      end
+      if c == 201
+        bar_open((m + 1) % 6)
+        ret
+      end
+    end
+  end
   d = 0
   if c == 202
     d = n - 1

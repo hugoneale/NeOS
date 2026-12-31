@@ -502,8 +502,21 @@ fn img_seed pic:i64
   img_make(pic, AT_IMG_PHOTO, 3)
 endfn
 
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn view_bar win:i64 m:i64
+  if m == 3
+    view_right(win, 0)
+    ret
+  end
+  ctx_new()
+  ctx_show(win)
+endfn
 ; the right button (apps/sdk.p, ctx_show)
 fn view_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    view_bar(win, ctx_bar(hit))
+    ret
+  end
   no = ctx_if(as_get(win, I_INO), T_W_NOIMG)
   ctx_new()
   ctx_hit(AT_CX_IN, 0, 4, no)

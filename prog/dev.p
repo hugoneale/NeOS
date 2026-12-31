@@ -32,5 +32,5 @@ endfn
 
 ; a message to a device can be pasted into
 fn app_right win:i64 hit:i64
-  ctx_field(win, as_get(win, DEV_SEL))
+  ctx_field(win, hit, as_get(win, DEV_SEL))
 endfn

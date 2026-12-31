@@ -86,7 +86,7 @@ try:
     q.press('esc', settle=1)
     # dark mode, from the View menu: a setting changed while the drive is full
     check(light(a) > 0.8, 'the desktop is in light mode (%.2f)' % light(a))
-    click(q, 309, 36); click(q, 340, 82)
+    click(q, 309, 36); click(q, 340, 135)
     time.sleep(8)                                              # the settings are looked at every two seconds
     c = shot(q, 'full-3-dark')
     check(light(c) < 0.2, 'dark mode is switched on (%.2f)' % light(c))

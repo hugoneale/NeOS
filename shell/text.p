@@ -99,178 +99,173 @@ const T_M_OPENFILES 95
 const T_M_NEWDOC 96
 const T_M_NEWTERM 97
 const T_M_CLOSE 98
-const T_M_SAVE 99
-const T_M_FIND 100
-const T_M_UNDO 101
-const T_M_COPY 102
-const T_M_PASTE 103
-const T_M_THEME 104
-const T_M_STILL 105
-const T_M_MOTION 106
-const T_M_MIN 107
-const T_M_MAX 108
-const T_M_TILE 109
-const T_M_NEXTSCR 110
-const T_M_SENDSCR 111
-const T_M_SEARCH 112
-const T_M_SHAKE 113
-const T_SW_GROUP 114
-const T_TV_DESK 115
-const T_TV_NEW 116
-const T_TV_EMPTY 117
-const T_WM_RESTORE 118
-const T_WM_MOVE 119
-const T_WM_SIZE 120
-const T_WM_MAXI 121
-const T_WM_ALL 122
-const T_W_NOWIN 123
-const T_W_EDITOR 124
-const T_W_CLIP 125
-const T_W_AUDIO 126
-const T_HIVE 127
-const T_HIVE_OFF 128
-const T_HIVE_ON 129
-const T_HIVE_ASK 130
-const T_HIVE_SUB 131
-const T_HIVE_NONE 132
-const T_HIVE_ABSENT 133
-const T_HIVE_LEDGER 134
-const T_HIVE_OK 135
-const T_HIVE_BROKEN 136
-const T_HIVE_VEGA 137
-const T_AG0 138
-const T_AG1 139
-const T_AG2 140
-const T_AG3 141
-const T_AG4 142
-const T_AGD0 143
-const T_AGD1 144
-const T_AGD2 145
-const T_AGD3 146
-const T_AGD4 147
-const T_RUN 148
-const T_ALLOW 149
-const T_DENY 150
-const T_CONTROLS 151
-const T_C0 152
-const T_C1 153
-const T_C2 154
-const T_C3 155
-const T_C4 156
-const T_C5 157
-const T_RADIOS 158
-const T_THEME 159
-const T_SK0 160
-const T_SK1 161
-const T_SK2 162
-const T_SK3 163
-const T_UNDO 164
-const T_KEEP 165
-const T_P0 166
-const T_P1 167
-const T_P2 168
-const T_RESOURCES 169
-const T_SCREEN 170
-const T_CPULOAD 171
-const T_RAMUSE 172
-const T_DISKFREE 173
-const T_APPMEM 174
-const T_DRIVE 175
-const T_UPTIME 176
-const T_KB 177
-const T_SECS 178
-const T_OPEN 179
-const T_END 180
-const T_NOTHING 181
-const T_LOAD 182
-const T_MEM 183
-const T_W_MARBLE 184
-const T_W_DRIVE 185
-const T_W_UNDO 186
-const T_W_NOBACK 187
-const T_W_NOPASTE 188
-const T_W_NOTASK 189
-const T_W_NOIMG 190
-const T_LOGIN_LAST 191
-const T_W_SEND 192
-const T_DRAWER 193
-const T_SHRES 194
-const T_SHJEPA 195
-const T_ALLAPPS 196
-const T_HIVE_ASK1 197
-const T_W_WEB 198
-const T_W_CHFIRST 199
-const T_W_CHLAST 200
-const T_W_CHNEW 201
-const T_W_EMPTY 202
-const T_W_NONOTE 203
-const T_W_NODATE 204
-const T_W_MUTED 205
-const T_W_BINEMPTY 206
-const T_W_NOEVENT 207
-const T_W_PAUSED 208
-const T_W_BUSY 209
-const T_W_PAIR 210
-const T_W_AWAY 211
-const T_W_NOPANEL 212
-const T_M_ONTOP 213
-const T_M_DOCK 214
-const T_W_VEGA 215
-const T_WS_S0 216
-const T_WS_S1 217
-const T_WS_S2 218
-const T_WS_S3 219
-const T_WS_S4 220
-const T_WS_S5 221
-const T_WS_NAME2 222
-const T_WS_WIPE2 223
-const T_WS_PREF2 224
-const T_WS_CREW 225
-const T_WS_O1 226
-const T_WS_O2 227
-const T_WS_O3 228
-const T_WS_L2 229
-const T_WS_T2 230
-const T_WS_BACK 231
-const T_WS_START 232
-const T_WS_FINISH 233
-const T_WS_PWHOLD 234
-const T_WS_PWNEED 235
-const T_WS_WAIT 236
-const T_WS_SEC 237
-const T_WS_GO 238
-const T_WS_POWER 239
-const T_WS_G0 240
-const T_WS_G1 241
-const T_WS_G2 242
-const T_WS_LOCKED 243
-const T_WS_NET0 244
-const T_WS_NET1 245
-const T_WS_NET2 246
-const T_WS_ASLEEP 247
-const T_WS_R0 248
-const T_WS_R1 249
-const T_WS_R2 250
-const T_WS_R3 251
-const T_WS_R4 252
-const T_WS_A0 253
-const T_WS_A1 254
-const T_WS_A2 255
-const T_WS_A3 256
-const T_WS_A4 257
-const T_M_SLEEP 258
-const T_FL_OFF 259
-const T_FL_RE 260
-const T_FL_BYE 261
-const T_W_REDUCE 262
-const T_W_ALREADY 263
-const T_W_RESTFIRST 264
-const T_W_ISPANEL 265
-const T_W_NOMSG 266
-const T_W_NOCLIP 267
-const T_W_NOSEL 268
-const T_W_FIXED 269
-const T_W_NOUNDO 270
+const T_M_THEME 99
+const T_M_STILL 100
+const T_M_MOTION 101
+const T_M_MIN 102
+const T_M_MAX 103
+const T_M_TILE 104
+const T_M_NEXTSCR 105
+const T_M_SENDSCR 106
+const T_M_SEARCH 107
+const T_M_SHAKE 108
+const T_SW_GROUP 109
+const T_TV_DESK 110
+const T_TV_NEW 111
+const T_TV_EMPTY 112
+const T_WM_RESTORE 113
+const T_WM_MOVE 114
+const T_WM_SIZE 115
+const T_WM_MAXI 116
+const T_WM_ALL 117
+const T_W_NOWIN 118
+const T_W_CLIP 119
+const T_W_AUDIO 120
+const T_HIVE 121
+const T_HIVE_OFF 122
+const T_HIVE_ON 123
+const T_HIVE_ASK 124
+const T_HIVE_SUB 125
+const T_HIVE_NONE 126
+const T_HIVE_ABSENT 127
+const T_HIVE_LEDGER 128
+const T_HIVE_OK 129
+const T_HIVE_BROKEN 130
+const T_HIVE_VEGA 131
+const T_AG0 132
+const T_AG1 133
+const T_AG2 134
+const T_AG3 135
+const T_AG4 136
+const T_AGD0 137
+const T_AGD1 138
+const T_AGD2 139
+const T_AGD3 140
+const T_AGD4 141
+const T_RUN 142
+const T_ALLOW 143
+const T_DENY 144
+const T_CONTROLS 145
+const T_C0 146
+const T_C1 147
+const T_C2 148
+const T_C3 149
+const T_C4 150
+const T_C5 151
+const T_RADIOS 152
+const T_THEME 153
+const T_SK0 154
+const T_SK1 155
+const T_SK2 156
+const T_SK3 157
+const T_UNDO 158
+const T_KEEP 159
+const T_P0 160
+const T_P1 161
+const T_P2 162
+const T_RESOURCES 163
+const T_SCREEN 164
+const T_CPULOAD 165
+const T_RAMUSE 166
+const T_DISKFREE 167
+const T_APPMEM 168
+const T_DRIVE 169
+const T_UPTIME 170
+const T_KB 171
+const T_SECS 172
+const T_OPEN 173
+const T_END 174
+const T_NOTHING 175
+const T_LOAD 176
+const T_MEM 177
+const T_W_MARBLE 178
+const T_W_DRIVE 179
+const T_W_UNDO 180
+const T_W_NOBACK 181
+const T_W_NOPASTE 182
+const T_W_NOTASK 183
+const T_W_NOIMG 184
+const T_LOGIN_LAST 185
+const T_W_SEND 186
+const T_DRAWER 187
+const T_SHRES 188
+const T_SHJEPA 189
+const T_ALLAPPS 190
+const T_HIVE_ASK1 191
+const T_W_WEB 192
+const T_W_CHFIRST 193
+const T_W_CHLAST 194
+const T_W_CHNEW 195
+const T_W_EMPTY 196
+const T_W_NONOTE 197
+const T_W_NODATE 198
+const T_W_MUTED 199
+const T_W_BINEMPTY 200
+const T_W_NOEVENT 201
+const T_W_PAUSED 202
+const T_W_BUSY 203
+const T_W_PAIR 204
+const T_W_AWAY 205
+const T_W_NOPANEL 206
+const T_M_ONTOP 207
+const T_M_DOCK 208
+const T_W_VEGA 209
+const T_WS_S0 210
+const T_WS_S1 211
+const T_WS_S2 212
+const T_WS_S3 213
+const T_WS_S4 214
+const T_WS_S5 215
+const T_WS_NAME2 216
+const T_WS_WIPE2 217
+const T_WS_PREF2 218
+const T_WS_CREW 219
+const T_WS_O1 220
+const T_WS_O2 221
+const T_WS_O3 222
+const T_WS_L2 223
+const T_WS_T2 224
+const T_WS_BACK 225
+const T_WS_START 226
+const T_WS_FINISH 227
+const T_WS_PWHOLD 228
+const T_WS_PWNEED 229
+const T_WS_WAIT 230
+const T_WS_SEC 231
+const T_WS_GO 232
+const T_WS_POWER 233
+const T_WS_G0 234
+const T_WS_G1 235
+const T_WS_G2 236
+const T_WS_LOCKED 237
+const T_WS_NET0 238
+const T_WS_NET1 239
+const T_WS_NET2 240
+const T_WS_ASLEEP 241
+const T_WS_R0 242
+const T_WS_R1 243
+const T_WS_R2 244
+const T_WS_R3 245
+const T_WS_R4 246
+const T_WS_A0 247
+const T_WS_A1 248
+const T_WS_A2 249
+const T_WS_A3 250
+const T_WS_A4 251
+const T_M_SLEEP 252
+const T_FL_OFF 253
+const T_FL_RE 254
+const T_FL_BYE 255
+const T_W_REDUCE 256
+const T_W_ALREADY 257
+const T_W_RESTFIRST 258
+const T_W_ISPANEL 259
+const T_W_NOMSG 260
+const T_W_NOCLIP 261
+const T_W_NOSEL 262
+const T_W_FIXED 263
+const T_W_NOUNDO 264
+const T_W_NOFILE 265
 ; put text number k into TXT; returns its length
 fn text k:i64 -> i64
   b = static TXT
@@ -901,56 +896,23 @@ fn text k:i64 -> i64
     st64 b 1 0x776f646e
     n = 12
   end
-  ; 'Save          Ctrl+S'
-  if eq k T_M_SAVE
-    st64 b 0 0x2020202065766153
-    st64 b 1 0x7443202020202020
-    st64 b 2 0x532b6c72
-    n = 20
-  end
-  ; 'Find          Ctrl+F'
-  if eq k T_M_FIND
-    st64 b 0 0x20202020646e6946
-    st64 b 1 0x7443202020202020
-    st64 b 2 0x462b6c72
-    n = 20
-  end
-  ; 'Undo'
-  if eq k T_M_UNDO
-    st64 b 0 0x6f646e55
-    n = 4
-  end
-  ; 'Copy'
-  if eq k T_M_COPY
-    st64 b 0 0x79706f43
-    n = 4
-  end
-  ; 'Paste'
-  if eq k T_M_PASTE
-    st64 b 0 0x6574736150
-    n = 5
-  end
-  ; 'Switch dark or light'
+  ; 'Dark look'
   if eq k T_M_THEME
-    st64 b 0 0x6420686374697753
-    st64 b 1 0x6c20726f206b7261
-    st64 b 2 0x74686769
-    n = 20
+    st64 b 0 0x6f6f6c206b726144
+    st64 b 1 0x6b
+    n = 9
   end
-  ; 'Still or moving wallpaper'
+  ; 'Still wallpaper'
   if eq k T_M_STILL
-    st64 b 0 0x726f206c6c697453
-    st64 b 1 0x20676e69766f6d20
-    st64 b 2 0x657061706c6c6177
-    st64 b 3 0x72
-    n = 25
+    st64 b 0 0x6177206c6c697453
+    st64 b 1 0x72657061706c6c
+    n = 15
   end
-  ; 'Reduce motion on or off'
+  ; 'Less movement'
   if eq k T_M_MOTION
-    st64 b 0 0x6d20656375646552
-    st64 b 1 0x6e6f206e6f69746f
-    st64 b 2 0x66666f20726f20
-    n = 23
+    st64 b 0 0x766f6d207373654c
+    st64 b 1 0x746e656d65
+    n = 13
   end
   ; 'Minimise'
   if eq k T_M_MIN
@@ -970,20 +932,18 @@ fn text k:i64 -> i64
     st64 b 1 0x736c616e696d
     n = 14
   end
-  ; 'Next screen     Super+1..4'
+  ; 'Next desktop'
   if eq k T_M_NEXTSCR
-    st64 b 0 0x726373207478654e
-    st64 b 1 0x20202020206e6565
-    st64 b 2 0x2e312b7265707553
-    st64 b 3 0x342e
-    n = 26
+    st64 b 0 0x736564207478654e
+    st64 b 1 0x706f746b
+    n = 12
   end
-  ; 'Move to next screen'
+  ; 'Move to the next desktop'
   if eq k T_M_SENDSCR
     st64 b 0 0x206f742065766f4d
-    st64 b 1 0x726373207478656e
-    st64 b 2 0x6e6565
-    n = 19
+    st64 b 1 0x7478656e20656874
+    st64 b 2 0x706f746b73656420
+    n = 24
   end
   ; 'Search apps'
   if eq k T_M_SEARCH
@@ -1054,21 +1014,13 @@ fn text k:i64 -> i64
     st64 b 2 0x747372
     n = 19
   end
-  ; 'Works in the Editor'
-  if eq k T_W_EDITOR
-    st64 b 0 0x6e6920736b726f57
-    st64 b 1 0x6964452065687420
-    st64 b 2 0x726f74
-    n = 19
-  end
-  ; 'There is no clipboard or undo yet'
+  ; 'This app has nothing to edit'
   if eq k T_W_CLIP
-    st64 b 0 0x7369206572656854
-    st64 b 1 0x70696c63206f6e20
-    st64 b 2 0x726f206472616f62
-    st64 b 3 0x6579206f646e7520
-    st64 b 4 0x74
-    n = 33
+    st64 b 0 0x7070612073696854
+    st64 b 1 0x746f6e2073616820
+    st64 b 2 0x206f7420676e6968
+    st64 b 3 0x74696465
+    n = 28
   end
   ; 'NeOS found no sound card it can play through'
   if eq k T_W_AUDIO
@@ -2043,6 +1995,14 @@ fn text k:i64 -> i64
     st64 b 2 0x6f646e75206f7420
     st64 b 3 0x2e
     n = 25
+  end
+  ; 'Choose a file or folder first.'
+  if eq k T_W_NOFILE
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x726f20656c696620
+    st64 b 2 0x207265646c6f6620
+    st64 b 3 0x2e7473726966
+    n = 30
   end
   ret n
 endfn
