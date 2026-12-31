@@ -46,7 +46,8 @@ fn ux_clear
 endfn
 
 ; the sliders of this frame: how many, then key x y w h of each
-static UXS 648
+; word 81: the drag area a held button has begun on (ux_drag_area)
+static UXS 656
 fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
   s = static UXS
   n = s.u64[0]
@@ -60,6 +61,10 @@ fn ux_slider k:i64 x:i64 y:i64 w:i64 h:i64
   s.u64[o + 3] = w
   s.u64[o + 4] = h
   s.u64[0] = n + 1
+endfn
+; a place that follows the held pointer both ways (a canvas): the app gets clicks whose region number carries the phase in bits 12 and 13
+fn ux_drag_area k:i64 x:i64 y:i64 w:i64 h:i64
+  ux_slider(k, x, y, w, h | (1 << 32))
 endfn
 ; the button is down: when it went down on a slider, set that to where the pointer is and say 1
 fn ux_slide px:i64 -> i64
@@ -82,7 +87,29 @@ fn ux_slide px:i64 -> i64
       if win == 0
         ret vol_click(k & 4095, x)
       end
-      apps_click(win, x, s.u64[o + 2] + s.u64[o + 4] / 2)
+      hh = s.u64[o + 4]
+      if hh >> 32 != 0
+        ; a drag area: the app hears where the pointer is, across and down, and whether this is the begin (1), a move (2) or the end (3)
+        y = clamp(gget(G_MY), s.u64[o + 2], s.u64[o + 2] + (hh & 0xffffffff) - 1)
+        if s.u64[81] != k
+          s.u64[81] = k
+          ; it begins where the button went down, not where the pointer has got to since
+          bx = clamp(gget(G_PX), s.u64[o + 1], s.u64[o + 1] + s.u64[o + 3] - 1)
+          by = clamp(gget(G_PY), s.u64[o + 2], s.u64[o + 2] + (hh & 0xffffffff) - 1)
+          apps_drag(win, (1 << 12) | (k & 4095), bx, by)
+          if gget(G_BTN) != 0
+            ret 1
+          end
+        end
+        if gget(G_BTN) != 0
+          apps_drag(win, (2 << 12) | (k & 4095), x, y)
+        else
+          s.u64[81] = 0
+          apps_drag(win, (3 << 12) | (k & 4095), x, y)
+        end
+        ret 1
+      end
+      apps_click(win, x, s.u64[o + 2] + hh / 2)
       ret 1
     end
   end

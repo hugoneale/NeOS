@@ -546,6 +546,10 @@ fn kbd_poll !hw -> i64
     if eq sc 0x47
       ret 208
     end
+    ; Print Screen: the desktop keeps a picture of the screen (shell/shot.p)
+    if eq sc 0x37
+      ret 209
+    end
     ; Delete: Files, the editors and the Task Manager take it as 127
     if eq sc 0x53
       ret 127

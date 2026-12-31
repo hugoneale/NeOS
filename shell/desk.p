@@ -236,7 +236,8 @@ endfn
 
 ; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
 ; stored: a line goes when its cause is gone
-const NOTE_N 8
+; 8, something is due, comes with the everyday apps
+const NOTE_N 10
 fn note_kind k:i64 -> i64
   if k == 0
     if agx_pending() != 0
@@ -290,6 +291,12 @@ fn note_kind k:i64 -> i64
       end
     end
   end
+  ; a screenshot was just saved, or could not be (shell/shot.p)
+  if k == 9
+    if shot_note() != 0
+      ret 1
+    end
+  end
   ret 0
 endfn
 fn note_count -> i64
@@ -317,6 +324,10 @@ fn note_h k:i64 -> i64
 endfn
 fn note_open k:i64
   gset(G_MENU, 0)
+  if k == 9
+    shot_show()
+    ret
+  end
   if k == 3
     ; where the drive's room is, and what takes it
     id = wm_find(A_DISK)
@@ -391,6 +402,9 @@ fn desk_notes
           t = AT_NT_7N
         end
         dk(F_SMALL, x + 24, yy + 33, AT_NT_7H, th_muted())
+      end
+      if k == 9
+        t = shot_text()
       end
       dk(F_SMALL, x + 24, yy + 15, t, th_ink())
       if k == 3
