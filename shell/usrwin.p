@@ -354,10 +354,11 @@ fn uw_window w:i64 !hw
   i = call ua_get w UA_PROG
   ev = call prog_tick i
   now = call gget G_TICK
+  rt = call tick_real
   last = call ua_get w UA_TICKED
   due = 0
   if ne ev 0
-    x = sub now last
+    x = sub rt last
     if uge x ev
       due = 1
     end
@@ -376,7 +377,7 @@ fn uw_window w:i64 !hw
     tl = call uv_get pid UV_EVT
     if eq hd tl
       ok = call usrv_event pid EV_TICK 0 0 0
-      call ua_set w UA_TICKED now
+      call ua_set w UA_TICKED rt
     end
   end
   ; asked whether it may close and no answer for two seconds: it closes

@@ -115,6 +115,16 @@ fn mo_real -> i64
   ret t
 endfn
 
+; thirtieths of a second by the real clock: for what shows time passing (a caret, a travelling bar, how long the system has run)
+; and for what waits a real time (the lock when nobody is there, the ticks a program asked for). G_TICK counts the desktop's
+; rounds, and a fast machine makes more of those in a second, a slow one fewer. In the simulator the two are the same number.
+fn tick_real -> i64
+  c = static MOCLK
+  t = ld64 c 1
+  t = div t 33
+  ret t
+endfn
+
 fn mo_step
   t = call mo_clock
   call mo_tick t
@@ -303,9 +313,27 @@ fn xfade_start
 endfn
 
 ; start the fade clock now (boot: only once the first blended frame is ready, so slow drawing cannot eat the fade)
+static XFT 8
 fn xfade_arm
   now = call mo_clock
+  c = static XFT
+  st64 c 0 now
   play screen_cross now
+endfn
+
+; the second frame of that fade: one whole round of this machine has passed since it was armed. Where a round takes long, the
+; fade is stretched to six of them and begins again from here, so that a slow machine still shows several frames of it. (Timing
+; only the step that shows a frame, as before, left out the drawing: on an emulator the fade was over after its first frame.)
+fn xfade_pace
+  c = static XFT
+  t0 = ld64 c 0
+  now = call mo_clock
+  dt = sub now t0
+  if gt dt 30
+    dt = mul dt 6
+    dt = call clamp dt 340 1200
+    call xfade_retime dt
+  end
 endfn
 
 ; stretch the running fade to dur ms, from the start (a machine that needs 400 ms per frame still shows several frames of it)

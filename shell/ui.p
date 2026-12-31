@@ -760,7 +760,7 @@ const TBW 480
 ; agent character i (0 Quack, 1 Gremlin, 2 Wrench, 3 Town Crier, 4 Sparkplug): 48 px, 4 animation frames per mood
 ; mood 0 asleep, 1 idle, 2 working
 fn agent_sprite i:i64 mood:i64 x:i64 y:i64
-  t = call gget G_TICK
+  t = call tick_real
   f = udiv t 5
   ; the characters do not move in step
   k = mul i 3

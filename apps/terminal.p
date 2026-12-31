@@ -1670,7 +1670,7 @@ fn term_uptime win:i64
   for i 0 n
     o[i] = b[i]
   end
-  secs = gget(G_TICK) * 33 / 1000
+  secs = tick_real() * 33 / 1000
   t = slice o n 64
   n += uw_utoa(t, 0, secs)
   m = atext(AT_TERM_SEC)
@@ -2919,7 +2919,7 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ins = slice in _so _sl
   iw = dt(F_MONO, x + 24 + pw, py, ins, 0xf4e8ea)
-  blink = (gget(G_TICK) / 18) % 2
+  blink = (tick_real() / 18) % 2
   if blink == 0
     rrect(x + 24 + pw + iw + 1, py + 1, 9, 17, pk(1, 0xf4e8ea, 220))
   end

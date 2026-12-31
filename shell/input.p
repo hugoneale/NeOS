@@ -68,6 +68,9 @@ endfn
 
 fn shell_init
   call mo_init
+  ; nobody has touched anything yet: the time without a touch (the lock, apps/apps.p) is counted from here
+  t = call tick_real
+  call gset G_LASTIN t
   call xfade_init
   call gset G_LSTAGE 99
   call gset G_W SW
@@ -1542,7 +1545,7 @@ fn shell_up x:i64 y:i64
 endfn
 
 fn shell_event kind:i64 a:i64 b:i64
-  t = call gget G_TICK
+  t = call tick_real
   call gset G_LASTIN t
   call vega_note_event
   if eq kind 1
