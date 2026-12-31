@@ -28,7 +28,7 @@ python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_MS $((${NEOS_TS:-25} - 5))" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid scene lava liquid ux icons desk draw2 welcome cursor snap switch; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene lava liquid ux icons desk draw2 flow pour welcome cursor snap switch hive; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 for f in draw exec virgl svga; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
 python3 gpu/gen.py build/gpu_shaders.p
 # AI (VEGA, Reflex) and the core apps, as in tools/build-boot.sh
@@ -36,7 +36,7 @@ python3 tools/genvega.py build/vegatexts.p
 mkdir -p build/reflex; python3 "$PL/tools/aplm/reflex_train.py" build/reflex > build/reflex/train.log
 MODEL_POST=build/model_static.p; HW=boot/hw.p
 if [ -n "$AI_MODEL" ]; then
-  # NeOS-AI: MODEL becomes the first static (0x648000) and the drive image follows it (tools/mkiso_ai.py)
+  # NeOS-AI: MODEL becomes the first static and the drive image follows it (tools/mkiso_ai.py)
   SZ=$(( ($(wc -c < "$AI_MODEL") + 4095) / 4096 * 4096 ))
   sed "s/^static DISK /static MODEL $SZ\nstatic DISK /" boot/hw.p > build/hw_ai.p; HW=build/hw_ai.p
   : > build/model_static.p
@@ -52,11 +52,15 @@ python3 "$PL/bin/p" op shell/deskcalls.p -o build/deskcalls.p
 python3 "$PL/bin/p" op shell/picmem.p -o build/picmem.p
 # the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
 python3 tools/genagents.py build/agenttexts.p
+python3 tools/gencircuits.py build/agentdata.p
 # kernel parts without the boot self-tests; boot/hw.p must come right after kernel/boot.p (its DISK is the first static)
 KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
+    # the hypervisor (docs/TWIN.md) is not in this image yet: nothing here starts a guest. kernel/hv_none.p answers its two vectors
+    hv.p) KP="$KP kernel/hv_none.p kernel/hvn_none.p" ;;
+    build/hvgen.p|hvdev.p|hvpci.p|hvnet.p|hvlinux.p) ;;
     # the network is a service (svc/net.p): its driver and stack are not in this image, only the client (netcli.p)
     # so are the disk controllers (svc/disk.p); the kernel keeps the block table, IDE, and the client (blkcli.p). The three
     # drivers stay in the image for a kernel that has stopped and has one sector to write (blk_emergency), and run only then
@@ -79,13 +83,21 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p"
-PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/picmem.p shell/usrwin.p shell/report.p shell/disktest.p shell/agentproc.p build/deskcalls.p build/deskgen.p shell/persist.p shell/bigfile.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/hive.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done
 python3 tools/picmem.py build/os-all.p   # the sheet of pictures is not part of the image's own memory
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
-"$PC" < build/os-shaken.p > build/neos-os.bin
+# the kernel's functions by address, for naming the place a stop happened at (shell/ksym.p, docs/AGENTS.md). A P-Type that
+# does not know `map` yet builds the same image without the list, and a stop is then reported by address alone
+rm -f build/neos-os.map build/ksyms.bin
+if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> build/neos-os.map > build/neos-os.bin 2>/dev/null; then
+  python3 tools/mkksyms.py build/neos-os.map build/ksyms.bin
+else
+  rm -f build/neos-os.map
+  "$PC" < build/os-shaken.p > build/neos-os.bin
+fi
 # the packed programs go behind the code, into the room the image leaves below its statics (tools/addprogs.py)
 python3 tools/addprogs.py build/neos-os.bin build/progs.pak
 echo "built build/neos-os.bin ($(wc -c < build/neos-os.bin) bytes)"

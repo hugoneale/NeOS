@@ -13,7 +13,7 @@ nine numbers say where they start:
   4 the way through the lava's room of the first tube, 960 x 540: place along (16 bits), across, deep (0..255 for -1..1)
   5 the rest of it: change along (127 is none, 1/508 a step), across and deep at the far end, length (7 bits, 1/300 a step), top bit: ribbon
   6 7 the same for the second tube. All four reach two pixels past the glass
-  8 the first moment of the lava, from shell/fluid.p itself after three minutes: lava and warmth of the knot, then of the ribbon; 512 x 32 x i16, 16384 is 1
+  8 which way is up in the cut of each tube, as soda lies in it: 512 places of the knot, then of the ribbon; 2 x i16 (across, deep), 4096 is 1
 Parts 2 to 7 are packed. Four u32 say where in the part the rows, the numbers and the glass start, and 0. Rows: u16 empty pixels, u16 pixels that
 follow ... until the row is full. Numbers, half a byte at a time, for the values of each pixel in turn: how far the value is from the middle
 of the pixels to the left and above (above alone or left alone where the other is empty, 0 without both), as 0 -1 1 -2 2 ...; 0..10 as they are,
@@ -58,8 +58,8 @@ def glsl(s):
     return '\n'.join(L + ['}'])
 
 def turn(x, y, z): return np.stack([x * math.cos(logo.TILT) - y * math.sin(logo.TILT), x * math.sin(logo.TILT) + y * math.cos(logo.TILT), z], 1)
-def knot(t): return turn(.80 * np.cos(t), .45 * np.sin(2 * t), .20 * np.sin(t)) + (.02, -.01, 0)
-def ribbon(t): return np.stack([t, -.05 + .15 * np.sin(t * 2.5 + 2.7) - .03 * t, -.30 + .04 * np.cos(t * 3)], 1)
+def knot(t): return turn(.80 * np.cos(t), .45 * np.sin(2 * t), .20 * np.sin(t)) + (.02, 30, 0)
+def ribbon(t): return np.stack([t + .26 * np.sin(3 * t), .34 * np.sin(2.1 * t + .6) + .09 * np.sin(4.3 * t + 1), .20 * np.cos(2.6 * t)], 1)
 
 def guesses():
     """for every cell of the space the angle of the nearest point of the knot"""
@@ -68,6 +68,24 @@ def guesses():
     p = np.stack([x, y, z], -1).reshape(-1, 1, 3)
     n = np.concatenate([((q - c[None]) ** 2).sum(-1).argmin(1) for q in np.array_split(p, 32)]).reshape(GZ, GY, GX)
     return np.concatenate(list(n), 1).astype(np.uint8)                          # the layers side by side
+
+def ups():
+    """which way is up in the cut of the tube, in its own two directions (the first is across, the second deep), as soda lies in it"""
+    out = []
+    for ob in (0, 1):
+        n = 8192
+        t = np.arange(n) / n * 2 * np.pi if ob == 0 else np.linspace(-2.1, 2.1, n, endpoint=False)
+        c = (knot, ribbon)[ob](t); d = np.gradient(c, axis=0) if ob else np.roll(c, -1, 0) - np.roll(c, 1, 0)
+        l = np.linalg.norm(d, axis=1); s = np.cumsum(l) / l.sum(); D = d / l[:, None]
+        up = np.array([0, 0, 1.]) - D * D[:, 2:]; up /= np.linalg.norm(up, axis=1)[:, None]
+        tw = (2 * t + .6 if ob == 0 else t * 2.7 + .5)[:, None]
+        A = np.cross(D, up) * np.cos(tw) + up * np.sin(tw); B = np.cross(D, A)
+        w = np.sin(t - .5 + np.pi / 2) if ob == 0 else np.sin(t * 5.0)
+        r = (w * .02 + .175, np.full(n, .140)) if ob == 0 else (w * .02 + .25, np.full(n, .105))
+        v = np.stack([A[:, 1] * r[0], B[:, 1] * r[1]], 1); v /= np.maximum(np.linalg.norm(v, axis=1), 1e-6)[:, None]
+        at = lambda a: np.interp((np.arange(CELLS) + .5) / CELLS, s, a)
+        e = np.stack([at(v[:, 0]), at(v[:, 1])], 1); out.append(e / np.maximum(np.linalg.norm(e, axis=1), 1e-6)[:, None])
+    return np.concatenate(out)
 
 def pull():
     """gravity in the tube's own directions, and where the lamp heats (+) and the air cools (-)"""
@@ -141,15 +159,38 @@ class Stage:
         for x in (.5, 1.):
             b.run('trace', outs, [g], {2: (x, x, 1)}); ways.append([b.read(t).copy() for t in outs[2:]])
         return [acc[0], acc[1]] + ways[0], [a[::2, ::2] for a in ways[1]]
+def traced(night=False):
+    """the still glass as Blender's path tracer shows it (tools/soda3d/glass.py), in the light of the room NeOS draws: with air in
+    it, full of clear soda, and the light that comes to the eye without passing through soda. None if they are not there"""
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'soda3d', 'glass_night' if night else 'glass')
+    if not os.path.exists(os.path.join(d, 'E.png')): return None
+    B, E, Fc, Fk = (np.asarray(Image.open(os.path.join(d, n + '.png')).convert('RGB'), np.float32) for n in ('B', 'E', 'Fc', 'Fk'))
+    y, x = np.mgrid[0:1080, 0:1920].astype(np.int64)
+    ey = ((y * 2 - 1079) * 3809 // 1080 + 82) * 973 // 1024; ex = ((x * 2 - 1919) * 3809 // 1080 - 205) * 635 // 1024
+    v = np.exp2(-(((ex * ex + ey * ey) // 4096 * 9454) >> 12) / 4096.)                                    # as lv_still of shell/lava.p
+    room = np.stack([62016 + 2611 * v, 53530 + 8486 * v, 52877 + 8486 * v], -1) / 256
+    if night: room = np.stack([3584 + 5632 * v, 2560 + 3840 * v, 3072 + 4608 * v], -1) / 256
+    k = room / np.maximum(B, 1)
+    return [np.clip(a * k, 0, 255) / 255 for a in (E, Fc, Fk)]
 def roll(c): return c / (1 + np.maximum(c.max(-1, keepdims=True) - .7, 0) * .75)
 def main():
     look = sys.argv[1] if len(sys.argv) > 1 else None
     full = Stage(1920, 1080); t, half = full.trace(SS)
     q = lambda a: np.clip(np.floor(roll(a[..., :3]) * 255 + .5), 0, 255).astype(np.uint32)
     word = lambda a: a[..., 2] | a[..., 1] << 8 | a[..., 0] << 16
-    tint = np.exp2((t[2][..., 3:] + t[4][..., 3:]) * (-.072, -1.298, -1.154))      # as lamp does
+    tint = np.exp2((t[2][..., 3:] + t[4][..., 3:]) * logo.CLEAR)      # as lamp does
     glass = t[0][..., 3] > 0
-    parts = [guesses().tobytes(), pull().tobytes(), pack(glass, word(q(t[0])), FIELDS[2], np.round(t[0][..., 3] * 7)), pack(glass, word(q(t[1][..., :3] * tint)), FIELDS[3])]
+    # bright light rolls off for the sum of both, as lamp does it: NeOS adds the two, and in a pale room each alone would stay too bright
+    both = t[0][..., :3] + t[1][..., :3] * tint; k = 1 / (1 + np.maximum(both.max(-1, keepdims=True) - .7, 0) * .75)
+    q2 = lambda a: np.clip(np.floor(a * 255 + .5), 0, 255).astype(np.uint32)
+    front, thru, dry = t[0][..., :3] * k, t[1][..., :3] * tint * k, None
+    tr = traced()
+    if tr is not None:
+        # the pictures come from the path tracer; the ways below still say where each look passes through the soda's room
+        dry, front = tr[0], tr[2]; thru = np.maximum(tr[1] - tr[2], 0)
+    # NeOS knows a pixel of the glass by light that comes through it: where none does (black, or lost in white), the least there is
+    some = lambda a: np.where(word(q2(a)) == 0, 1, word(q2(a))).astype(np.uint32)
+    parts = [guesses().tobytes(), pull().tobytes(), pack(glass, word(q2(front)), FIELDS[2], np.round(t[0][..., 3] * 7)), pack(glass, some(thru), FIELDS[3])]
     byte = lambda a: np.clip(np.round(a * 127.5 + 127.5), 0, 255).astype(np.uint32)
     outside = ~(half[0][..., 3] > .003)
     for k in (0, 2):
@@ -162,17 +203,27 @@ def main():
         parts += [pack(on, (np.round(e[..., 0] * 65536).astype(np.int64) & 65535).astype(np.uint32) | byte(e[..., 1]) << 16 | byte(e[..., 2]) << 24, FIELDS[4 + k]),
                   pack(on, np.clip(np.round(x[..., 0] * 508 + 127), 0, 255).astype(np.uint32) | byte(e[..., 1] + x[..., 1]) << 8 | byte(e[..., 2] + x[..., 2]) << 16 | n << 24 | (x[..., 3] > .5).astype(np.uint32) << 31, FIELDS[5 + k])]
         print('pixels with lava', on.sum())
-    with tempfile.TemporaryDirectory() as d:
-        g = pull(); l = fluid.Lava(fluid.build(os.path.join(d, 'lava')), g, *fluid.drops(g)); a = l.run(3600); cells = l.picture(); l.close()
-        parts.append(fluid.pack(a['lava'][:, :, 1:33] / 65536, a['warmth'][:, :, 1:33] / 65536))
+    up = ups(); parts.append(np.round(up * 4096).astype('<i2').tobytes())
+    # part 9: the glass with air in it, shown where no soda lies behind the glass
+    parts.append(pack(glass, word(q2(dry if dry is not None else front + thru)), FIELDS[2]))
+    # parts 10 11 12: the same three pictures in the room at night (a dark wall, cool lamps, and one lamp behind the strip that
+    # the eye sees only through the glass): front, through, and with air in it
+    tn = traced(True)
+    if tn is not None:
+        parts += [pack(glass, word(q2(tn[2])), FIELDS[2], np.round(t[0][..., 3] * 7)), pack(glass, some(np.maximum(tn[1] - tn[2], 0)), FIELDS[3]), pack(glass, word(q2(tn[0])), FIELDS[2])]
+    else:
+        parts += [parts[2], parts[3], parts[9]]
     parts = [p + b'\0' * (-len(p) % 8) for p in parts]
-    data = struct.pack('<10I', *np.cumsum([40] + [len(p) for p in parts])[:9], 0) + b''.join(parts)
+    data = struct.pack('<16I', *np.cumsum([64] + [len(p) for p in parts])[:13], 0, 0, 0) + b''.join(parts)
     dst = look or os.path.join(ROOT, 'assets')
     open(os.path.join(dst, 'knot.bin'), 'wb').write(data); print('knot.bin', len(data), [len(p) for p in parts])
     if look:
         im = lambda a, n: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(look, n))
         im(roll(t[0][..., :3]), 'front.png'); im(roll(t[1][..., :3]), 'through.png')
-        a = full.tex(cells[..., [2, 1, 0, 3]], 'f1'); fl = full.gl.texture((2048, 256), 4, dtype='f4'); fl.filter = moderngl.LINEAR, moderngl.LINEAR; fl.repeat_x = fl.repeat_y = False
+        u = (np.arange(512) + .5) / 512; h = np.stack([.55 + .22 * np.sin(u * 6 * np.pi + 1) + .05 * np.sin(u * 46 * np.pi), .5 + .2 * np.sin(u * 10 * np.pi)])       # a surface to look at
+        lv = np.round(np.clip(h, 0, 1) * 255).astype(int); g8 = np.round(up.reshape(2, 512, 2) * 127 + 128).astype(int)
+        cells = np.repeat(np.stack([lv, g8[..., 1], g8[..., 0], lv * 0 + 255], -1), 32, 0).reshape(2, 32, 512, 4).reshape(64, 512, 4).astype(np.uint8)
+        a = full.tex(cells, 'f1'); fl = full.gl.texture((2048, 256), 4, dtype='f4'); fl.filter = moderngl.LINEAR, moderngl.LINEAR; fl.repeat_x = fl.repeat_y = False
         full.run('flow', [fl], [a, a], {2: (1,)})
         o = full.gl.texture((1920, 1080), 4, dtype='f4'); full.run('lamp', [o], [full.tex(x) for x in t] + [fl], {1: (0, 0, 1 / 1920, 1 / 1080)}); im(full.read(o)[..., :3], 'lamp.png')
 if __name__ == '__main__': main()

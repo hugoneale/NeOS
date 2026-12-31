@@ -1,0 +1,10 @@
+; Test the system: the self tests, then the fuzzer on the crash reader and on the source checker.
+circuit check
+title Test the system
+; the words the router knows this job by (a longer word that starts with one of four letters or more counts too)
+words test tests tested testing healthy health check checks self fuzz parsers break
+limit 6
+clean gremlin test_run 0
+clean gremlin fuzz 1 400
+clean gremlin fuzz 2 400
+step towncrier summarise

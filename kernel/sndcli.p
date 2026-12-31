@@ -3,7 +3,8 @@
 ; its new start) each of them says so at once or within half a second, and nothing waits longer: sound must never hold the
 ; desktop up. sc_epoch goes up each time a new link is made, so whoever set the volume knows to set it again.
 static SNCS 64
-; SNCS words: 0 the link's end + 1, 1 epoch, 2 taken, 3 the last call got no answer
+; SNCS words: 0 the link's end + 1, 1 epoch, 2 taken, 3 the last call got no answer, 4 where the service keeps the sounds it is
+; handed, 5 how many bytes that is, 6 the epoch those two were learnt in
 static SNCQ 64
 static SNCA 64
 static SNCN 16
@@ -140,5 +141,128 @@ endfn
 
 fn sc_quiet -> i64 !hw
   r = call sc_ask 5 0 -1
+  ret r
+endfn
+
+; ---------------------------------------------------------------- the sounds the desktop hands over (shell/sound.p, svc/cues.p)
+; how many bytes of sounds the service takes, or -1 without a service. Asked once for each new link
+fn sc_bank -> i64 !hw
+  s = static SNCS
+  call sc_take
+  e = ld64 s 0
+  ep = ld64 s 1
+  le = ld64 s 6
+  if ne e 0
+    if eq le ep
+      n = ld64 s 5
+      call sc_give
+      ret n
+    end
+  end
+  r = call sc_rpc 6 0
+  x = ld64 s 3
+  n = -1
+  if eq x 0
+    a = static SNCA
+    n = ld64 a 1
+    st64 s 4 r
+    st64 s 5 n
+    ep = ld64 s 1
+    st64 s 6 ep
+  end
+  call sc_give
+  ret n
+endfn
+
+; copy the n bytes of src to byte off of the service's sounds; 0 when done. Sixteen KiB at a time: the link is looked at with
+; interrupts off, so the service's memory cannot go away in the middle, and that must not last
+fn sc_copy src:buf off:i64 n:i64 -> i64 !hw
+  s = static SNCS
+  cap = len src
+  if ugt n cap
+    ret -1
+  end
+  call sc_take
+  i = 0
+  r = 0
+  while ult i n
+    k = sub n i
+    if ugt k 16384
+      k = 16384
+    end
+    w = slice src i k
+    f = call irq_save
+    e = ld64 s 0
+    ep = ld64 s 1
+    le = ld64 s 6
+    va = ld64 s 4
+    room = ld64 s 5
+    r = -1
+    if ne e 0
+      if eq le ep
+        x = add off i
+        x = add x k
+        if ule x room
+          e = sub e 1
+          pid = call kl_peer e
+          if gt pid 0
+            va = add va off
+            va = add va i
+            r = call ucopy_out pid va w k
+          end
+        end
+      end
+    end
+    call irq_restore f
+    if ne r 0
+      i = n
+    else
+      i = add i k
+    end
+  end
+  if ne r 0
+    ; gone, or not the service these numbers came from: let go of the link, and the next call looks for the service again
+    e = ld64 s 0
+    if ne e 0
+      e = sub e 1
+      call kl_unlink e
+      st64 s 0 0
+    end
+    st64 s 3 1
+  end
+  call sc_give
+  ret r
+endfn
+
+; 1 when the last call got no answer: the service is gone, or was a moment ago
+fn sc_gone -> i64
+  s = static SNCS
+  r = ld64 s 3
+  ret r
+endfn
+
+; play sound n of the bank at volume 0 to 256: the voice it plays on, or -1
+fn sc_cue n:i64 vol:i64 -> i64 !hw
+  v = shl vol 8
+  v = or v n
+  r = call sc_ask 7 v -1
+  ret r
+endfn
+
+; how loud the mix has been since this was last asked, 0 to 32767 (0 without a service); sounds playing now go to sc_cached 2
+fn sc_loud -> i64 !hw
+  call sc_take
+  r = call sc_rpc 8 0
+  s = static SNCS
+  x = ld64 s 3
+  if ne x 0
+    r = 0
+  else
+    a = static SNCA
+    c = static SNCC
+    v = ld64 a 1
+    st64 c 2 v
+  end
+  call sc_give
   ret r
 endfn

@@ -63,10 +63,12 @@ so the bars show 0 (no adapter), 1 (no address), 3 (connected) or 4 (gateway ans
 
 ## Build facts worth knowing
 
-* **Size limits.** The bare-metal compiler used to stop at 1 MiB of code (`pc` error 94) and a few hundred statics. Both moved:
-  the image may now hold 5 MiB of code (loaded at 1 MiB, read-only and executable up to 6 MiB), the boot tables, stack and statics
-  start at 6 MiB (`0x600000`; the RAM disk, the first static, is at `0x648000`), and the compiler's own tables hold 8000 functions,
-  16000 constants, 2000 statics and 64000 call sites. `tools/shake.py` still drops functions nothing reaches, but only because the
+* **Size limits.** The bare-metal compiler used to stop at 1 MiB of code (`pc` error 94), then at 5 MiB, with the boot tables,
+  stack and statics from 6 MiB (`0x600000`; the RAM disk, the first static, at `0x648000`). The next P-Type allows 15 MiB of code
+  and puts them at 16 MiB (`0x1000000`, first static `0x1048000`). NeOS does not rely on either place: the kernel reads where its
+  statics begin from its own entry code (`kimg_data` in `kernel/vm.p`) and maps everything below as code, read-only and executable,
+  and `tools/mkiso_image.py` and `tools/mkiso_ai.py` read it the same way, so the image builds with both compilers. The compiler's
+  own tables hold 8000 functions, 16000 constants, 2000 statics and 64000 call sites. `tools/shake.py` still drops functions nothing reaches, but only because the
   excluded test parts leave dangling calls, not for size. Current image: about 1.2 MB.
 * Names are global in P-Type. The apps' own file system and settings calls were renamed (`afs_*`, `ss_get`, `ss_put`) so they do
   not collide with the kernel's `vfs_*` and `set_*`.

@@ -5,8 +5,8 @@ d_ss_put        ud_ss_put         st     i<63 i             -> v
 sys_set         ud_sys_set        sy     p i<64 i           -> v
 d_dirty         ud_dirty          -      w i                -> v
 d_stay          ud_stay           -      w                  -> v
-d_gget          ud_gget           -      i<64               -> i
-app_name        app_name          -      i<NAPPS o             -> i
+d_gget          ud_gget           -      i<64               => i
+app_name        app_name          -      i<NAPPS o             => i
 # the user's files, inside the folder the program was given. A program keeps a copy of the names, sizes and places of those files
 # (d_vn_part) and looks things up there with the desktop's own code (apps/vfs.p); contents and every change go through the desktop
 d_vn_part       ud_vn_part        fr     p i<8292 o         -> i
@@ -24,9 +24,9 @@ vfs_touch       vfs_touch         fw     n                  -> v
 vfs_move        dkf_move           fw     n n s              -> i
 vfs_copy        vfs_copy          fw     n n s              -> i
 # windows and other apps
-d_wget          ud_wget           sy     i<16 i<16          -> i
+d_wget          ud_wget           sy     i<16 i<16          => i
 d_wm_close      ud_wm_close       sy     i<16               -> v
-wm_find         wm_find           op     i<NAPPS               -> i
+wm_find         wm_find           op     i<NAPPS               => i
 wm_open         wm_open           op     i<NAPPS               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
@@ -36,33 +36,33 @@ launch          launch            op     i<NAPPS               -> v
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
 # the Task Manager: what other windows keep in their cells, and the agents (shell/agentui.p)
-d_as_peek       ud_as_peek        sy     i<16 i<128         -> i
-agx_have        agx_have          ag                        -> i
+d_as_peek       ud_as_peek        sy     i<16 i<128         => i
+agx_have        agx_have          ag|av                     => i
 agx_ask_default agx_ask_default   ag     i<5                -> i
-agx_thinking    agx_thinking      ag                        -> i
-agx_how         agx_how           ag                        -> i
-agx_chosen      agx_chosen        ag     o                  -> i
-agx_chosen_arg  agx_chosen_arg    ag                        -> i
-agx_by_model    agx_by_model      ag                        -> i
-agx_by_script   agx_by_script     ag                        -> i
-agx_count       agx_count         ag                        -> i
-agx_name        agx_name          ag     i<5 o              -> i
-agx_state       agx_state         ag     i<5                -> i
-agx_mandate     agx_mandate       ag     i<5                -> i
-agx_done        agx_done          ag     i<5                -> i
-agx_pending     agx_pending       ag                        -> i
+agx_thinking    agx_thinking      ag|av                     => i
+agx_how         agx_how           ag|av                     => i
+agx_chosen      agx_chosen        ag|av  o                  => i
+agx_chosen_arg  agx_chosen_arg    ag|av                     => i
+agx_by_model    agx_by_model      ag|av                     => i
+agx_by_script   agx_by_script     ag|av                     => i
+agx_count       agx_count         ag|av                     => i
+agx_name        agx_name          ag|av  i<5 o              => i
+agx_state       agx_state         ag|av  i<5                => i
+agx_mandate     agx_mandate       ag|av  i<5                => i
+agx_done        agx_done          ag|av  i<5                => i
+agx_pending     agx_pending       ag|av                     => i
 agx_approve     agx_approve       ag     i<2                -> i
-agx_report      ud_agx_report     ag     o i                -> i
-agx_ledger      agx_ledger        ag                        -> i
-agx_verify      agx_verify        ag                        -> i
+agx_report      ud_agx_report     ag|av  o i                -> i
+agx_ledger      agx_ledger        ag|av                     => i
+agx_verify      agx_verify        ag|av                     => i
 # the Image Viewer: the picture it has worked out goes into the desktop's one picture store, from where its window is painted
 d_pic_put       ud_pic_put        px     i<1228800 s        -> i
 # Settings: the look, the account and the drive (apps/settings.p names these; the desktop's own copies are in it)
 theme_set       theme_set         st     i<8                -> i
 theme_undo      theme_undo        st                        -> v
-theme_can_undo  theme_can_undo    -                         -> i
+theme_can_undo  theme_can_undo    -                         => i
 mo_speed_set    ud_mo_speed       st     i<13               -> v
-d_acct_name     ud_acct_name      -      o                  -> i
+d_acct_name     ud_acct_name      -      o                  => i
 acct_change     acct_change       ac     s i<41 i<41        -> i
 acct_erase      acct_erase        ac     s                  -> i
 drive_pw_change drive_pw_change   ac     s i<41 i<41        -> v
@@ -76,10 +76,20 @@ ag_me           ud_ag_me          ab     p                  -> i
 ag_step         ud_ag_step        ab     p i<3              -> i
 ag_tool         ud_ag_tool        ab     p i i i            -> i
 ag_end          ud_ag_end         ab     p i                -> i
+# living colour (apps/alive.p): a colour turned to the accent in use (kind 0), a writing colour for a ground (1), the hue of the
+# accent (2) and a step of the strip to choose from (3); Settings sets the accent, its hue (64) or how far the colours follow the sound
+d_lc_col        ud_lc_col         -      i<4 i i            => i
+d_lc_put        ud_lc_put         st     i<65 i             -> v
+# file jobs (apps/fileop.p): the desktop does the copying, moving and removing and shows the window with its progress; while one
+# job runs another is refused
+d_fop_busy      fop_busy          fr                        => i
+d_fop_copy      fop_copy          fw     w n n s            -> i
+d_fop_move      fop_move          fw     w i<8 n n s        -> i
+d_fop_delete    fop_delete        fw     w i<8 n            -> i
 # the Terminal (apps/terminal.p): the system's numbers past the first 32; lock, restart, shut down and sleep; a fetch; a program or an
 # agent's process made to fail, for testing; and look, devices and chat, which the desktop runs itself: it is sent the line that was
 # typed and the folder it was typed in, and hands back the lines to print
-d_sysx          ud_sysx           -      i<64               -> i
+d_sysx          ud_sysx           -      i<64               => i
 power_do        power_do          tm     i<4                -> v
 web_ask         web_ask           tm     s                  -> i
 web_code        web_code          tm                        -> i
@@ -87,12 +97,122 @@ web_text        web_text          tm     o                  -> i
 ua_crash        ua_crash          tm     i<16               -> i
 agx_fault       agx_fault         tm     i<5                -> v
 agx_run         agx_run           ag     i<5                -> i
-agx_last        agx_last          ag                        -> i
-agx_proc_last   agx_proc_last     ag                        -> i
+agx_last        agx_last          ag|av                     => i
+agx_proc_last   agx_proc_last     ag|av                     => i
 d_term_sys      ud_term_sys       nx     i<3 n s o          -> i
 # every app's name, and the open windows, each in one answer: asked for one by one they cost the Terminal a request each
 d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
+# what a program asked while it drew its last picture, asked again in one request before the next: only the calls marked => (they
+# read and change nothing), each checked like a question that comes alone (tools/gendesk.py, ud_many)
+d_many          ud_many           -      p s o              -> i
+# the panels (prog/panel.p): the desktop's own words, the two choices of the first-time guide, a page of Settings, the network
+d_text          ud_text           -      i<512 o            => i
+pref_get        ud_pref_get       -      i<8                => i
+toggle_pref     ud_pref_flip      st     i<8                -> v
+settings_open   settings_open     op     i<9                -> v
+pn_net          ud_pn_net         -                         => i
+# Jepa and kernel (apps/panels.p, jepa_draw): what the Reflex Engine sees and proposes
+rfx_get         rfx_get           -      i<6                => i
+# Personalise (apps/panels.p, pers_draw): one value of the look tried, a look by its number tried, and back. What is tried goes
+# back by itself unless the user keeps it (apps/look.p)
+pers_try        pers_try          st     i<64 i             -> v
+pers_named      pers_named        st     i<16               -> i
+lk_undo         lk_undo           st                        -> i
+lk_can_undo     lk_can_undo       -                         => i
+# Resources and tasks (apps/panels.p, res_draw): everything that runs in one answer, the table of apps/tasks.p with the names after it
+d_tasks         ud_tasks          sy     o                  -> i
+# other devices that run NeOS, for the Devices panel's program (apps/link.p; right nx)
+dv_ready        dv_ready          nx                        => i
+dv_state        dv_state          nx                        => i
+dv_code         dv_code           nx                        => i
+dv_why          dv_why            nx                        => i
+dv_left         dv_left           nx                        => i
+dv_found        dv_found          nx                        => i
+dv_found_name   dv_found_name     nx     i<8 o              => i
+dv_me           dv_me             nx     o                  => i
+dv_count        dv_count          nx                        => i
+dv_at           dv_at             nx     i<8                => i
+dv_name         dv_name           nx     i<8 o              => i
+dv_get          ud_dv_get         nx     i<8 i<12           => i
+dv_offer        dv_offer          nx                        => i
+dev_talk        ud_dev_talk       nx     i<8 o              -> i
+dv_show         dv_show           nx                        -> i
+dv_look         dv_look           nx                        -> i
+dv_stop         dv_stop           nx                        -> i
+dv_pair         dv_pair           nx     i<8                -> i
+dv_answer       dv_answer         nx     i<2                -> i
+dv_take         dv_take           nx     i<2                -> i
+dv_forget       dv_forget         nx     i<8                -> i
+dv_allow        dv_allow          nx     i<8 i<2            -> i
+dv_send_look    dv_send_look      nx     i<8                -> i
+dv_send         ud_dv_send        nx     i<8 s              -> i
+# the Hive panel's program (prog/hive.p). The agents: which is paused, the tool a waiting question is about, the record, an agent's
+# mood for its picture (seen with av too), and the switch for one agent or for all (ag). The conversations with VEGA and the agents
+# (nx): one is named by the number of its file, which the desktop checks against the conversations there are
+agx_id          agx_id            ag|av  i<5                => i
+agx_paused      agx_paused        ag|av  i<5                => i
+agx_pend_tool   agx_pend_tool     ag|av                     => i
+agx_led         ud_agx_led        ag|av  i i<8              => i
+agent_mood      agent_mood        ag|av  i<5                => i
+agx_pause       agx_pause         ag     i<5 i<2            -> v
+agx_pause_all   agx_pause_all     ag     i<2                -> v
+vega_present    vega_present      -                         => i
+ch_count        ch_count          nx                        => i
+ch_file         ch_file           nx     i<24               => i
+ch_is           ch_is             nx     i                  => i
+ch_who          ud_ch_who         nx     i                  => i
+ch_busy         ch_busy           nx                        => i
+ch_new          ud_ch_new         nx     i<6                -> i
+ch_send         ud_ch_send        nx     i s                -> i
+ch_text         ud_ch_text        nx     i o                -> i
+# sharing with a paired device (shell/hive.p): the folder Shared and the settings, how far the two are, and a lost device revoked
+dv_share_state  dv_share_state    nx     i<8                => i
+dv_shared       dv_shared         nx     i<8                => i
+dv_share        dv_share          nx     i<8 i<2            -> i
+dv_revoke       dv_revoke         nx     i<8                -> i
+# circuits and the Coordinator's router (shell/agentui.p, ai/circuit.p): the Task Manager's Circuits tab
+agc_count       agc_count         ag                        -> i
+agc_name        agc_name          ag     i<16 o             -> i
+agc_title       agc_title         ag     i<16 o             -> i
+agc_steps       agc_steps         ag     i<16               -> i
+agc_step        agc_step          ag     i<16 i<16 i<4      -> i
+agc_step_tool   agc_step_tool     ag     i<16 i<16 o        -> i
+agc_active      agc_active        ag                        -> i
+agc_state       agc_state         ag                        -> i
+agc_cursor      agc_cursor        ag                        -> i
+agc_step_state  agc_step_state    ag     i<16               -> i
+agc_start       agc_start         ag     i<16               -> i
+agc_ask         agc_ask           ag     s                  -> i
+agc_asked       agc_asked         ag                        -> i
+agc_best        agc_best          ag                        -> i
+agc_second      agc_second        ag                        -> i
+agc_pick1       agc_pick1         ag     i<17               -> i
+agc_stop        agc_stop          ag                        -> v
+agc_report      agc_report        ag     o i i              -> i
+agc_report_len  agc_report_len    ag                        -> i
+agc_jobs        agc_jobs          ag                        -> i
+agc_routed      agc_routed        ag     i<2                -> i
+agc_model_calls agc_model_calls   ag                        -> i
+# the agents' files on the sealed drive (apps/agentstore.p): how the kept ledger stands, the usage log's last lines, and deleting it
+agst_forget     agst_forget       ag                        -> v
+agst_state      agst_state        ag                        -> i
+agst_kept       agst_kept         ag                        -> i
+agst_usage_tail agst_usage_tail   ag     o i                -> i
+# a file the program saved is a step of the user's work, kept only when they asked for that (apps/traces.p): the file must lie in
+# what the program was given, and the app is the one whose window asks
+d_tr_saved      ud_tr_saved       fw     w n                -> v
+# the P-Type compiler as a program (prog pc, shell/pcrun.p): the next piece of the one source it was started for, and a piece of its one
+# result. It names no file: the desktop knows which two they are
+d_pc_read       ud_pc_read        -      p i o i            -> i
+d_pc_write      ud_pc_write       -      p i s i            -> i
+# the Terminal's pc, import and export: the compiler started for two of the user's files (shell/pcrun.p), and the transfer drive, which
+# brings its files into a folder or takes one file (shell/xfer.p). The files are checked like any the Terminal names
+pcx_ask         pcx_ask           tm     n n i<2            -> i
+pcx_result      pcx_result        tm     o                  -> i
+pcx_bytes       pcx_bytes         tm                        -> i
+xf_ask          xf_ask            tm     i<3 n              -> i
+xf_result       xf_result         tm                        -> i
 # the names of the apps from a number on, as many as fit in one answer: with many apps they no longer fit in one
 d_app_part      ud_app_part       -      i<NAPPS o          -> i
 # pictures of any program (apps/pic.p): a slot of the desktop's sheet, the bytes for it (in the slot's own rows), and giving it back.

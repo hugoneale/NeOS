@@ -20,7 +20,7 @@ def frames(s, name):
     out, i = [], 0
     while os.path.exists(os.path.join(tmp, '%s%d.png' % (name, i))): out.append(Image.open(os.path.join(tmp, '%s%d.png' % (name, i))).convert('RGB')); i += 1
     return rc, out
-BELL, LINE = (1827, 34), (1720, 145)
+BELL, LINE = (1777, 34), (1720, 145)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen
 s = Sc().app('calc').t(10).move(1500, 900).shot().key(209, 0, 4)
@@ -46,8 +46,9 @@ check(rc == 0 and len(f) == 3, 'Photos sets a picture as the background and take
 if len(f) == 3:
     edge = lambda im: np.asarray(im.crop((1500, 200, 1900, 800)), dtype=np.int16)
     a, b, c = edge(f[0]), edge(f[1]), edge(f[2])
-    # lava.nim is pale with a rose shape; the theme is dark red
-    check(b.mean() > a.mean() + 60, 'the picture fills the desktop behind the windows (brightness %.0f, before %.0f)' % (b.mean(), a.mean()))
-    check(abs(c.mean() - a.mean()) < 25, 'taking it away brings the theme\'s background back (brightness %.0f)' % c.mean())
+    # lava.nim is a full rose shape on near white, colours the theme's own background does not have in such an area
+    rose = lambda p: ((p[..., 0] > 200) & (p[..., 1] < 100) & (p[..., 2] < 130)).mean()
+    check(rose(b) > 0.3 and rose(a) < 0.05, 'the picture fills the desktop behind the windows (rose %.2f, before %.2f)' % (rose(b), rose(a)))
+    check(rose(c) < 0.05 and abs(c.mean() - a.mean()) < 25, 'taking it away brings the theme\'s background back (rose %.2f, brightness %.0f, before %.0f)' % (rose(c), c.mean(), a.mean()))
 print('shot: ' + ('all passed' if not fails else '%d failed' % len(fails)))
 sys.exit(1 if fails else 0)

@@ -161,6 +161,94 @@ fn scr_disk -> i64 !hw
   ret 1
 endfn
 
+; Where NeOS goes on a disk that holds something already. 0: chosen (GP_MODE, GP_PICK), 1: back. Nothing is written here.
+; A disk with nothing on it, or with only NeOS, is not asked about: NeOS takes all of it, as it always did.
+fn scr_where -> i64 !hw
+  loop
+    dv = call is_get 0
+    s = call is_get 1
+    c = call gp_scan dv s
+    call gp_set GP_MODE 0
+    call pix_opts
+    a = call gp_ask
+    if eq a 0
+      ret 0
+    end
+    call cscreen
+    call pix_screen 12
+    call disk_line dv
+    call cnl
+    if eq c 1
+      call gp_show_parts
+      call cnl
+    end
+    call gp_show_why
+    call is_T_WHQ
+    call cnl
+    call gp_show_opts
+    call cnl
+    call is_T_WHP
+    ln = static LN
+    r = call cline ln 4 0
+    if lt r 0
+      ret 1
+    end
+    if eq r 0
+      cont
+    end
+    v = 0
+    if eq r 1
+      v = ld8 ln 0
+      v = sub v 48
+    end
+    n = call gp_get GP_NOPT
+    ok = 1
+    if lt v 1
+      ok = 0
+    end
+    if gt v n
+      ok = 0
+    end
+    if eq ok 0
+      call is_T_BADWH
+      call cnl
+      call pix_note T_IP_NWH
+      call oops
+      cont
+    end
+    v = sub v 1
+    o = call gp_opt v
+    k = shr o 48
+    if eq k 1
+      o = and o 1
+      call gp_set GP_PICK o
+      call gp_set GP_MODE 1
+    end
+    if eq k 2
+      call gp_set GP_MODE 2
+    end
+    ret 0
+  end
+  ret 1
+endfn
+
+; 1 when the n letters typed are the word w (its letters in one number, first letter lowest)
+fn typed n:i64 len:i64 w:i64 -> i64 !hw
+  if ne n len
+    ret 0
+  end
+  ln = static LN
+  x = ld64 ln 0
+  sh = shl len 3
+  m = shl 1 sh
+  m = sub m 1
+  x = and x m
+  if eq x w
+    ret 1
+  end
+  ret 0
+endfn
+
 static REP 8
 ; 1 while what was asked for is putting NeOS back with the files kept, not a new installation
 fn rep_get -> i64
@@ -174,7 +262,64 @@ fn confirm_ask -> i64 !hw
   call pix_screen 2
   rp = static REP
   st64 rp 0 0
-  keep = call has_neos
+  md = call gp_get GP_MODE
+  call ip_set IP_MODE md
+  ln = static LN
+  if eq md 1
+    ; beside what is there: the word is INSTALL
+    call ip_set IP_KEEP 0
+    call is_T_BES1
+    call cnl
+    call cnl
+    dv = call is_get 0
+    call disk_line dv
+    call cputs_sp
+    call is_T_WHF
+    pk = call gp_get GP_PICK
+    fs = call gp_free_n pk
+    call size_print fs
+    call cnl
+    call cnl
+    call is_T_BES2
+    call cnl
+    call is_T_BES3
+    r = call cline ln 16 0
+    if lt r 0
+      ret 1
+    end
+    ok = call typed r 7 0x4c4c4154534e49
+    if ne ok 0
+      ret 0
+    end
+    ret 2
+  end
+  if eq md 2
+    ; the NeOS that stands beside something else is put back: the word is REPAIR
+    call ip_set IP_KEEP 1
+    call is_T_RPO1
+    call cnl
+    call cnl
+    dv = call is_get 0
+    call disk_line dv
+    call cnl
+    call is_T_RPO2
+    r = call cline ln 16 0
+    if lt r 0
+      ret 1
+    end
+    ok = call typed r 6 0x524941504552
+    if ne ok 0
+      st64 rp 0 1
+      call ip_set IP_KEEP 2
+      ret 0
+    end
+    ret 2
+  end
+  keep = 0
+  ask = call gp_ask
+  if eq ask 0
+    keep = call has_neos
+  end
   call ip_set IP_KEEP keep
   call is_T_WARN1
   call cnl
@@ -189,7 +334,6 @@ fn confirm_ask -> i64 !hw
     call cnl
   end
   call is_T_WARN2
-  ln = static LN
   r = call cline ln 16 0
   if lt r 0
     ret 1
@@ -242,7 +386,15 @@ fn scr_confirm -> i64 !hw
     if ne r 2
       ret r
     end
-    call pix_note T_IP_NERASE
+    md = call gp_get GP_MODE
+    nt = T_IP_NERASE
+    if eq md 1
+      nt = T_IP_NBES
+    end
+    if eq md 2
+      nt = T_IP_NREP
+    end
+    call pix_note nt
     call oops
   end
   ret 1
@@ -366,6 +518,32 @@ endfn
 fn layout !hw
   dv = call is_get 0
   s = call is_get 1
+  md = call gp_get GP_MODE
+  if ne md 0
+    ; beside another system: the free space that was chosen, or the NeOS that is there. From here to the end of the work the kernel
+    ; refuses every write to this disk outside that space and the two copies of the partition table (kernel/blk.p)
+    a = call gp_get GP_NEP1
+    n = call gp_get GP_NEP2N
+    n = add n P1SIZE
+    if eq md 1
+      pk = call gp_get GP_PICK
+      a = call gp_free_at pk
+      n = call gp_free_n pk
+    end
+    e = add a n
+    call blk_fence dv a e
+    call is_set 2 a
+    call is_set 3 P1SIZE
+    a = add a P1SIZE
+    call is_set 4 a
+    n = sub n P1SIZE
+    if ugt n 0xffffffff
+      n = 0xffffffff
+    end
+    call is_set 5 n
+    ret
+  end
+  call blk_fence -1 0 0
   call is_set 2 P1START
   call is_set 3 P1SIZE
   call is_set 4 P2START
@@ -400,7 +578,8 @@ endfn
 ; the questions one after the other; Escape goes one back. Returns when all are answered
 fn questions !hw
   q = 0
-  while lt q 5
+  back = 0
+  while lt q 6
     r = 0
     if eq q 0
       call scr_welcome
@@ -409,25 +588,37 @@ fn questions !hw
       r = call scr_disk
     end
     if eq q 2
+      r = call scr_where
+      if ne back 0
+        ; coming back from the next question to a disk that is not asked about: one more back
+        a = call gp_ask
+        if eq a 0
+          r = 1
+        end
+      end
+    end
+    if eq q 3
       r = call scr_confirm
     end
     rp = call rep_get
     if ne rp 0
       ; the drive keeps its password and its choice: nothing more to ask
-      if ge q 3
+      if ge q 4
         ret
       end
     end
-    if eq q 3
+    if eq q 4
       r = call scr_password
     end
-    if eq q 4
+    if eq q 5
       r = call scr_policy
     end
     if eq r 0
       q = add q 1
+      back = 0
     else
       q = sub q 1
+      back = 1
     end
   end
 endfn
@@ -481,7 +672,16 @@ fn inst_run !hw
         call is_T_REPOK
         call cnl
       else
-        call is_T_DONE1
+        md = call gp_get GP_MODE
+        if eq md 1
+          call is_T_BDONE1
+          call cnl
+          call is_T_BDONE2
+          call cnl
+          call is_T_BDONE3
+        else
+          call is_T_DONE1
+        end
         call cnl
         call is_T_DONE2
         call cnl

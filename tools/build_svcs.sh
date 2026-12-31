@@ -8,6 +8,8 @@ PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build/svc
 # what the USB service says on the console when a device comes or goes: the kernel's own words (kernel/strings_usb.txt)
 python3 svc/gen_text.py USBX USBKBD USBMOUSE USBTAB USBPAD USBMS USBHUB USBGONE USBFAIL > build/usbtext.p
+# the room the sound service keeps for the sounds the desktop hands it (svc/cues.p)
+python3 tools/mksndsize.py > build/sndsize.p
 grep -v '^#' svc/SVCS | while read name class srcs; do
   o=build/svc/$name
   {

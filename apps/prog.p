@@ -45,6 +45,10 @@ const UL_BRAND 16
 const UL_PIC 17
 const UL_FICON 18
 const UL_FACE 19
+const UL_GRAD 20
+const UL_CURVE 21
+const UL_ICRING 22
+const UL_AGENT 23
 const UL_PIX 28
 const UL_DRAG 29
 const UA_AGAIN 1
@@ -58,6 +62,8 @@ static UAL 1048576
 static UAK 256
 ; 1 when programs can run here (the drive is open and they are installed)
 static UAON 8
+; the readings of a curve while it is drawn
+static UAH 480
 
 fn ua_get win:i64 k:i64 -> i64
   t = static UAT
@@ -139,6 +145,21 @@ fn ua_event win:i64 kind:i64 a:i64 b:i64 c:i64
   ua_set(win, UA_EH, h + 1)
 endfn
 
+; show part a of what the program has (Settings: one of its pages). Told as an event, so a program that is only just starting
+; hears it too
+fn ua_show win:i64 a:i64
+  if ua_get(win, UA_ST) != US_NONE
+    ua_event(win, 9, a, 0, 0)
+  end
+endfn
+
+; a program that stopped is to run again in its window: what was meant for the one that stopped is not for the new one
+fn ua_again win:i64
+  ua_set(win, UA_EH, 0)
+  ua_set(win, UA_ET, 0)
+  ua_set(win, UA_ST, US_WANT)
+endfn
+
 fn ua_key win:i64 c:i64 mods:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -146,7 +167,7 @@ fn ua_key win:i64 c:i64 mods:i64 -> i64
   end
   if st == US_DEAD
     if c == 13
-      ua_set(win, UA_ST, US_WANT)
+      ua_again(win)
     end
     ret 1
   end
@@ -161,7 +182,7 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
   end
   if st == US_DEAD
     if hit == UA_AGAIN
-      ua_set(win, UA_ST, US_WANT)
+      ua_again(win)
     end
     if hit == UA_CLOSE
       wm_close(win)
@@ -256,7 +277,10 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   if st == US_NONE
     ret 0
   end
-  appcard(x, y, w, h)
+  ; a panel at the side of the screen stands on the side's own glass
+  if wm_docked(win) == 0
+    appcard(x, y, w, h)
+  end
   if st == US_DEAD
     dkc(F_ROWT, x, w, y + h / 2 - 70, AT_PROG_DEAD, th_ink())
     dkc(F_BODY, x, w, y + h / 2 - 36, AT_PROG_DEAD2, th_muted())
@@ -496,9 +520,50 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
             ic(ax & 255, x + ex, y + ey, sq, (c >> 24) & 0xffffff)
           end
         end
+        ; an agent's moving picture (shell/ui.p), which the desktop has: which agent, and in which of its three moods
+        if what == UL_AGENT
+          if sq == AG_SIZE
+            agent_sprite(imin(ax & 15, 4), imin((ax >> 8) & 3, 2), x + ex, y + ey)
+          end
+        end
       end
       if what == UL_ICAT
         ua_set(win, UA_ICAT, fits)
+      end
+      ; a rounded box that runs from one colour at the left to another at the right (shell/draw2.p): whole or not at all
+      if what == UL_GRAD
+        if ew > 0
+          if eh > 0
+            if ex + ew <= rig
+              if ey + eh <= bot
+                rd = imin((ax >> 16) & 255, imin(ew, eh) / 2)
+                grad(x + ex, y + ey, ew, eh, (rd << 16) | imin(ax & 511, 256), c & 0xffffffffffff)
+              end
+            end
+          end
+        end
+      end
+      ; one of the curves of the system's last minute (shell/pstbump.p): the desktop has the readings, the program says where,
+      ; in which colour and to what height (0: as high as the highest reading)
+      if what == UL_CURVE
+        if ew > 1
+          if eh > 4
+            if ex + ew <= rig
+              if ey + eh <= bot
+                k = imin(ax & 7, 5)
+                top = (c >> 32) & 65535
+                hv = static UAH
+                for j 0 60
+                  hv.u64[j] = sys_hist(k, j)
+                  if (c >> 32) & 65535 == 0
+                    top = imax(top, hv.u64[j])
+                  end
+                end
+                spark(x + ex, y + ey, (ew << 40) | (eh << 24) | ua_col(c & 0x1ffffff), hv, (60 << 40) | imax(top, 1))
+              end
+            end
+          end
+        end
       end
       ; the NeOS mark on its tile, in one of its three sizes
       if what == UL_BRAND
@@ -550,6 +615,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_ICL
       if ua_get(win, UA_ICAT) != 0
         ic_l(clamp(ex, 0, 24), clamp(ey, 0, 24), clamp((d >> 16) & 255, 0, 24), clamp(d & 255, 0, 24))
+      end
+    end
+    ; a ring of such an icon: its middle and how far out it reaches
+    if what == UL_ICRING
+      if ua_get(win, UA_ICAT) != 0
+        ic_ring(clamp(ex, 0, 24), clamp(ey, 0, 24), clamp(d & 255, 0, 12))
       end
     end
   end
