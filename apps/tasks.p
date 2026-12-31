@@ -53,7 +53,12 @@ fn tk_make
   all = task_total_paint() + gget(G_W) * gget(G_H)
   sp = static SYSP
   for w 1 WMAXW
-    if wget(w, W_USED) != 0
+    ; a window that is closing is no longer listed, though it is still in the table while it fades
+    live = wget(w, W_USED)
+    if wm_dying(w) != 0
+      live = 0
+    end
+    if live != 0
       a = wget(w, W_APP)
       cpu = 0
       if all > 0
@@ -138,9 +143,14 @@ fn tk_end i:i64 -> i64
   end
   w = tk_get(i, TK_WIN)
   wm_close(w)
+  tk_stale()
+  ret 1
+endfn
+
+; a window has just been closed: the list is made anew the next time it is asked for, and not at its next turn
+fn tk_stale
   t = static TKT
   t.u64[1] = 0
-  ret 1
 endfn
 
 ; what the Reflex Engine (the JEPA-style model) sees and proposes: 0 workload (0 interactive, 1 batch, 2 idle), 1 anomaly level,

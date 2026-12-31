@@ -16,6 +16,7 @@
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
 ;   E what id value           check: 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
+;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -750,6 +751,14 @@ fn main -> i64 !os
       if eq a 32
         ; E 32 0 agent: the agent whose question waits for the user (its id in the harness), 0 for none
         v = call agx_pending
+      end
+      if eq a 33
+        ; E 33 byte 1: this byte, past the letters of a font, is as wide as "?"
+        v = call glyph_adv F_TINY bb
+        q33 = call glyph_adv F_TINY 63
+        if eq v q33
+          v = 1
+        end
       end
       if lt a 8
         f = a

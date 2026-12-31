@@ -69,7 +69,12 @@ A small release between two larger ones, so that the next P-Type and the many ap
 * **Not changed.** NeOS needs as much memory to run as before; this is about where it lies when the boot loader looks for room.
   The seven buffers a graphics card reads by address, the drive of a start from the disc (`DISK`, which the boot loader fills)
   and the frame allocator's own map stay in the image. A program's statics on first touch are still to come.
-* **Tests.** No new group. `iso`, `uefi` and `install` (a 512 MB UEFI PC, 41 checks) are the ones that would fail.
+* **Two repairs.** A font holds 144 letters, and a byte past them read a size and a place from outside the font. Start's preview
+  of a recent file draws the file's first bytes, so a file that is no plain text could stop the whole system; such a byte is now
+  drawn as "?" (`glyph_ok`, `boot/gfx.p`). And a window that is closing leaves the list of what runs at once: after "Force Quit
+  All" in System Resources & Tasks the closed windows stayed listed until the list's next turn.
+* **Tests.** `iso`, `uefi` and `install` (a 512 MB UEFI PC, 41 checks) are the ones that would fail for the memory. Tests that no
+  group ran now have one: `windows`, `desktop`, `beside` and `neboot` are new, and `services` also runs the Wi-Fi test (45 groups).
 
 ### Releases 4, 7, 8 and 12, and the new look: NeOS 0.13.0
 
