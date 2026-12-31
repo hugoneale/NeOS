@@ -112,15 +112,27 @@ def two():
         cmd(b, 'devices yes'); check(until(a, 'd5', t=90) and until(b, 'd5'), 'paired after both')
         until(a, 't1', t=90); until(b, 't1', t=90); cmd(a, 'devices send 1 hello neighbour'); cmd(b, 'devices send 1 hello yourself'); time.sleep(8)
         both(lambda q: (cmd(q, 'ls Devices'), cmd(q, 'devices')))
-        cmd(a, 'chat quack make it look like windows xp', 3); cmd(a, 'look keep'); cmd(a, 'devices look 1'); time.sleep(8)
         px = lambda n: Image.open('build/dev-%s.png' % n).getpixel((1100, 1040))     # the search field has the colour of the look
         near = lambda p, q: max(abs(i - j) for i, j in zip(p, q)) < 8                # it is glass: the lava behind moves it a little
+        # A look that is tried goes back by itself after 20 seconds, and on a slow machine a typed line takes about as long. So nothing
+        # is typed while a trial runs: "look keep" is typed ahead and only its Enter waits until the agent's look shows, and on the
+        # other device the trial is watched instead of asking for it again
+        shot(a, 'dev-before'); cmd(a, 'chat quack make it look like windows xp', 0); a.type('look keep')
+        for i in range(30):
+            shot(a, 'dev-two')
+            if not near(px('two'), px('before')): break
+            time.sleep(1)
+        a.press('ret', settle=2); cmd(a, 'devices look 1'); time.sleep(8)
         cmd(b, 'devices'); shot(b, 'dev-offer'); shot(a, 'dev-two')
+        took = False
         for i in range(6):                                     # the offer takes a while on a slow machine
-            cmd(b, 'devices take', 3); shot(b, 'dev-taken')
-            if near(px('taken'), px('two')): break
-            time.sleep(5)
-        check(near(px('taken'), px('two')) and not near(px('offer'), px('two')), 'an agent changed the look when asked, and the other device tries it: %s, %s, %s' % (px('offer'), px('two'), px('taken')))
+            cmd(b, 'devices take', 0)
+            for j in range(12):
+                shot(b, 'dev-taken'); took = near(px('taken'), px('two'))
+                if took: break
+                time.sleep(1)
+            if took: break
+        check(took and not near(px('offer'), px('two')), 'an agent changed the look when asked, and the other device tries it: %s, %s, %s' % (px('offer'), px('two'), px('taken')))
         time.sleep(3); both(lambda q: q.close()); open('build/dev-a.log', 'w').write(a.dbg()); open('build/dev-b.log', 'w').write(b.dbg())
         a = Vm('a', net(1, 'listen'), new=False); time.sleep(1); b = Vm('b', net(2, 'connect'), new=False)
         both(lambda q: q.again()); until(a, 't1', t=90); until(b, 't1', t=90)

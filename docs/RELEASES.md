@@ -50,6 +50,27 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
+### Memory at start-up: NeOS 0.13.1
+
+A small release between two larger ones, so that the next P-Type and the many apps that follow do not stop a small PC from starting.
+
+* **What was wrong.** A static is part of the image, and the boot loader has to find room for the whole image in one piece before
+  NeOS runs. The image of 0.13.0 ends at 378.8 MiB in memory. An installed NeOS on a UEFI PC with 512 MB starts only while that
+  is below about 388.5 MiB (measured with OVMF and GRUB): the memory is there, but the firmware and GRUB hold pieces of it. The
+  next P-Type places the statics 10 MiB higher, and the room for many more apps adds 40 MiB.
+* **What changed.** The 18 largest buffers (238 MiB: Argon2id's memory, the language model's two caches, the desktop's file store,
+  the fields of the lava look, the room behind the glass, the picture NeBoot's screens keep) are named in `kernel/LATE` and are no
+  longer in the image. `late_init` (`kernel/late.p`) takes each from the frame allocator right after paging is up and fills it with
+  zeros, as a static is. `tools/latemem.py` makes the change in the joined source of the full image; the files that own the
+  buffers are as they were, and the simulator, NeBoot alone, the installer and the programs are built as before. The image now
+  ends at 140.5 MiB ([KERNEL.md](KERNEL.md), K2).
+* **Kept from coming back.** `tools/build-os.sh` ends with `tools/imgend.py`: the build stops when an image ends above 384 MiB,
+  and says where a large buffer belongs.
+* **Not changed.** NeOS needs as much memory to run as before; this is about where it lies when the boot loader looks for room.
+  The seven buffers a graphics card reads by address, the drive of a start from the disc (`DISK`, which the boot loader fills)
+  and the frame allocator's own map stay in the image. A program's statics on first touch are still to come.
+* **Tests.** No new group. `iso`, `uefi` and `install` (a 512 MB UEFI PC, 41 checks) are the ones that would fail.
+
 ### Releases 4, 7, 8 and 12, and the new look: NeOS 0.13.0
 
 Nine pieces built side by side were joined here, each after passing its own checks, and the system panels were moved out of the
