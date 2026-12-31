@@ -38,6 +38,9 @@ fn main -> i64 !os
   r = call rd z 0 n
   ok = call unlz n want
   o = static UPK
+  if ne ok 0
+    call lz_calls o want
+  end
   k = 0
   while ult k want
     m = sub want k
