@@ -211,9 +211,10 @@ sand | hue=80 vivid-35 tone=90 tint+40
 snow | hue=235 vivid-40 tone=97 tint+10
 ice | hue=220 vivid-25 tone=94 tint+20 card_opacity-40
 fire | hue=38 harmony=25 vivid+25 tone=8 energy+25
-lava | scene=0 theme=1 hue=30 vivid+15
+lava | scene=0 theme=0 hue=30 vivid+15
 plasma | hue=300 harmony=50 vivid+25 tone=6 energy+20
 marble | scene=0 theme=2 tone=92
+soda | scene=0 theme=3 tone=92
 stone | vivid-40 tint=10
 space | hue=275 harmony=70 tone=3 vivid-5 energy-15
 galaxy | hue=290 harmony=280 tone=4 vivid+15 energy+5
@@ -242,3 +243,6 @@ different | seed+101
 new | seed+211
 another | seed+317
 again | seed+53
+# how strongly the colours follow the sound (apps/alive.p)
+alive | pulse=100 energy+10
+pulsing | pulse+30

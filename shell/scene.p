@@ -20,7 +20,7 @@
 ;                                                                           19 clock units in a real ms, 1/16
 ;                                                                           20 clock at the last frame, 21 keep the picture
 static SCENE 8192
-; the wallpaper as it was last worked out, before the bubbles
+; the wallpaper as it was last worked out
 static SCENEW 8294400
 ; the painting in cells 32 pixels wide and 4 high: 60 across, a word a row
 const SN_CW 32
@@ -392,6 +392,11 @@ endfn
 fn sc_mark
   s = static SCENE
   s.u64[10] = ((gget(G_W) << 16) | gget(G_H)) + 1
+endfn
+; the next picture is due whatever the clock says
+fn sc_fresh
+  s = static SCENE
+  s.u64[10] = 0
 endfn
 fn sc_back fb:buf
   d = static SCENEW

@@ -108,6 +108,13 @@ fn mo_clock -> i64
   ret t
 endfn
 
+; the host's clock itself, in milliseconds: for what has to wait a real time whatever "Reduce motion" says
+fn mo_real -> i64
+  c = static MOCLK
+  t = ld64 c 1
+  ret t
+endfn
+
 fn mo_step
   t = call mo_clock
   call mo_tick t

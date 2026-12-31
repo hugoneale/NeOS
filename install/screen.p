@@ -114,7 +114,7 @@ fn pix_init va:i64 -> i64 !hw
   ; the lava stands still here, so it is drawn once
   fb = static FB
   call gl_frame 0
-  call lv_draw fb 0
+  call wall_still fb
   bg = static BASE
   n = mul fw fh
   n = shr n 1
@@ -309,6 +309,43 @@ fn pix_disks !hw
     k = or k s
     call ip_disk i k
   end
+endfn
+
+; the choices of where NeOS goes on a disk that holds something (install/gpt.p), and why a free space is not among them
+fn pix_opts !hw
+  n = call gp_get GP_NOPT
+  call ip_set IP_NOPT n
+  for i 0 n
+    o = call gp_opt i
+    k = shr o 48
+    v = 0
+    if eq k 1
+      o = and o 1
+      v = call gp_free_n o
+    end
+    k = shl k 48
+    v = or v k
+    call ip_opt i v
+  end
+  w = 0
+  c = call gp_get GP_CODE
+  if eq c 2
+    w = add T_IP_OLDTAB 1
+  end
+  if eq c 3
+    w = add T_IP_BADTAB 1
+  end
+  if eq c 1
+    f = call gp_get GP_NFREE
+    if eq f 0
+      w = add T_IP_NOFREE 1
+    end
+    sb = call gp_get GP_SLOTB
+    if lt sb 0
+      w = add T_IP_BADTAB 1
+    end
+  end
+  call ip_set IP_WHY w
 endfn
 
 ; ---------------------------------------------------------------- the work

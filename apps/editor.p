@@ -259,6 +259,8 @@ fn edit_save win:i64
     ret
   end
   as_set(win, E_DIRTY, 0)
+  ; a save is a step of the user's work, when they have asked for that to be noticed (apps/traces.p)
+  d_tr_saved(ino)
 endfn
 
 ; load file ino (called from apps_load); asks first when the current document has unsaved changes

@@ -612,6 +612,9 @@ fn ln_compare s:i64 side:i64 peer:i64 !hw
         ip = call nc_tcp_peer s
         call lkps r 1 ip
         call lkws 8 r
+        ; for the desktop: which row the user has just said yes to (shell/hive.p)
+        r1 = add r 1
+        call lnss 11 r1
         call ln_state DV_PAIRED 0
       end
       break
@@ -874,7 +877,12 @@ fn ln_say_all s:i64 r:i64 !hw -> i64
   end
   v = n
   st64 c 9 v
-  x = call ln_frame s 48
+  ; whether more shared records wait here than fit in one batch: the calling side then comes back sooner
+  hq = static HVQ
+  j = add r 16
+  v = ld64 hq j
+  st64 c 10 v
+  x = call ln_frame s 56
   if eq x 0
     ret 0
   end
@@ -910,9 +918,119 @@ fn ln_say_all s:i64 r:i64 !hw -> i64
       end
     end
   end
+  x = call ln_hv_out s r
+  if eq x 0
+    ret 0
+  end
   st64 c 4 9
   x = call ln_frame s 8
   ret x
+endfn
+
+; the batch of shared records for row r (apps/link.p, HVO), one frame of kind 4 each. Only to a device this one shares with
+fn ln_hv_out s:i64 r:i64 !hw -> i64
+  h = static HVO
+  st = ld64 h 0
+  hr = ld64 h 1
+  sh = call lkpg r 10
+  if ne st 1
+    ret 1
+  end
+  if ne hr r
+    ret 1
+  end
+  if eq sh 0
+    ret 1
+  end
+  st64 h 0 2
+  c = static LKC
+  ca = addr c
+  ha = addr h
+  tot = ld64 h 2
+  if ugt tot 65536
+    ret 1
+  end
+  pos = 0
+  while ult pos tot
+    w = add pos 64
+    w = shr w 3
+    n = ld64 h w
+    if ugt n 1080
+      break
+    end
+    src = add ha pos
+    src = add src 72
+    t = add ca 40
+    call mem_copy t src n
+    st64 c 4 4
+    m = add n 8
+    x = call ln_frame s m
+    if eq x 0
+      ret 0
+    end
+    n = add n 7
+    n = and n -8
+    pos = add pos n
+    pos = add pos 8
+  end
+  ret 1
+endfn
+
+; a shared record came from row r: into HVI when the desktop has taken the last batch, else it is dropped and comes again
+fn ln_hv_in r:i64 n:i64 !hw
+  sh = call lkpg r 10
+  if eq sh 0
+    ret
+  end
+  h = static HVI
+  st = ld64 h 0
+  if eq st 0
+    st64 h 1 r
+    st64 h 2 0
+    st64 h 0 3
+    st = 3
+  end
+  if ne st 3
+    ret
+  end
+  hr = ld64 h 1
+  if ne hr r
+    ret
+  end
+  n = sub n 8
+  if ugt n 1080
+    ret
+  end
+  tot = ld64 h 2
+  m = add n 7
+  m = and m -8
+  need = add tot m
+  need = add need 72
+  if ugt need 65600
+    ret
+  end
+  w = add tot 64
+  w = shr w 3
+  st64 h w n
+  c = static LKC
+  ca = addr c
+  src = add ca 40
+  dst = addr h
+  dst = add dst tot
+  dst = add dst 72
+  call mem_copy dst src n
+  tot = add tot m
+  tot = add tot 8
+  st64 h 2 tot
+endfn
+
+; the connection is over: what came is the desktop's now
+fn ln_hv_done
+  h = static HVI
+  st = ld64 h 0
+  if eq st 3
+    st64 h 0 1
+  end
 endfn
 
 ; the messages for row r that went out are done (ok 1) or wait for the next time
@@ -928,6 +1046,15 @@ fn ln_sent r:i64 ok:i64
         v = xor ok 1
         st64 o w v
       end
+    end
+  end
+  h = static HVO
+  u = ld64 h 0
+  to = ld64 h 1
+  if eq u 2
+    if eq to r
+      v = xor ok 1
+      st64 h 0 v
     end
   end
 endfn
@@ -956,6 +1083,15 @@ fn ln_hear s:i64 r:i64 -> i64 !hw
           call lkps r j v
         end
       end
+      if uge n 56
+        hq = static HVQ
+        v = ld64 c 10
+        j = add r 24
+        st64 hq j v
+      end
+    end
+    if eq k 4
+      call ln_hv_in r n
     end
     if eq k 2
       call ln_in r k n
@@ -1045,6 +1181,7 @@ fn ln_talk r:i64 !hw
     if ne ok 0
       ok = call ln_hear s r
     end
+    call ln_hv_done
     call ln_sent r ok
     call nc_tcp_close s
     call ln_wipe
@@ -1095,6 +1232,7 @@ fn ln_serve s:i64 !hw
   if ne ok 0
     ok = call ln_hear s row
   end
+  call ln_hv_done
   if ne ok 0
     call ln_alive row
     ip = call nc_tcp_peer s
@@ -1141,6 +1279,14 @@ fn ln_request !hw
       x = ld64 o j
       if eq x a
         st64 o w 0
+      end
+    end
+    h = static HVO
+    x = ld64 h 1
+    u = ld64 h 0
+    if eq x a
+      if eq u 1
+        st64 h 0 0
       end
     end
     call lnss 7 1
@@ -1354,6 +1500,22 @@ fn ln_waiting r:i64 -> i64
         v = 1
       end
     end
+  end
+  h = static HVO
+  u = ld64 h 0
+  to = ld64 h 1
+  if eq u 1
+    if eq to r
+      v = 1
+    end
+  end
+  ; the other side said it has more: go and get it, once
+  hq = static HVQ
+  j = add r 24
+  u = ld64 hq j
+  if ne u 0
+    st64 hq j 0
+    v = 1
   end
   ret v
 endfn

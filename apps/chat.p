@@ -93,6 +93,24 @@ fn ch_who f:i64 -> i64
   ret 0
 endfn
 
+; 1 when f is one of the conversations
+fn ch_is f:i64 -> i64
+  if f == 0
+    ret 0
+  end
+  for i 0 ch_count()
+    if ch_file(i) == f
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
+; what was said in conversation f, into b: how many bytes (the Hive's own program gets the end of it from the desktop)
+fn ch_text f:i64 b:buf -> i64
+  ret afs_read(f, 0, b, 8192)
+endfn
+
 ; a new conversation with who; its file, or 0 when there is no room
 fn ch_new w:i64 -> i64
   d = ch_dir(1)
@@ -207,6 +225,9 @@ fn ch_send f:i64 s:buf -> i64
   ch_add(f, 62, s)
   if w == 0
     ; what it is told to remember, to correct and to forget (apps/engram.p)
+    if tr_say(f, s) != 0
+      ret 0
+    end
     if hb_say(f, s) != 0
       ret 0
     end

@@ -18,11 +18,11 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.12 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.13 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.12.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.13.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -87,6 +87,37 @@ FILES_GONE|Deleted for good
 FILES_SURE|Delete this for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
+FILES_BUSY|One moment: another file job is still running
+FILES_CUT|Cut: paste it where it should go
+FILES_MOVED|Moved
+FILES_PASTED|Pasted
+FILES_STOPPED|Cancelled
+FILES_CHANGED|It changed or went away: nothing was copied
+FILES_NODRIVE|The drive could not be written
+FO_V1|Copying
+FO_V2|Moving
+FO_V3|Moving to the Recycle bin
+FO_V4|Putting back
+FO_V5|Deleting for good
+FO_V6|Emptying the bin
+FO_SAVING|Writing to the drive
+FO_SAVING_D|Taking them off the drive
+FO_OF| of 
+FO_DOT|  ·  
+FO_NOWHERE|Gone for good
+FO_DONE|All done
+FO_HSTOP|Cancelled
+FO_HFAIL|This did not finish
+FO_CLOSE|Close
+FO_STOP_COPY|Nothing was copied. Your files are as they were.
+FO_STOP_MOVE|It is back where it was.
+FO_STOP_DEL|What was already deleted is gone for good. The rest is untouched.
+FO_NOT_BACK|It stays in its new place: its old name is taken there now.
+FO_FAIL_ROOM|There is no room. Nothing was copied.
+FO_FAIL_GONE|The original changed or went away. Nothing was copied.
+FO_FAIL_DRIVE_C|The drive could not be written. Nothing was copied.
+FO_FAIL_DRIVE_M|The drive could not be written. It is back where it was.
+FO_FAIL_DRIVE_D|Deleted here, but not yet on the drive. NeOS keeps trying.
 EDIT_NEW|New
 EDIT_SAVE|Save
 EDIT_SAVEAS|Save as
@@ -106,7 +137,7 @@ EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
 TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.12 (neosh). Type help for commands. Left/Right scroll.
+TERM_WELCOME|NeOS Terminal 0.13 (neosh). Type help for commands. Left/Right scroll.
 TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  tpm  restart  poweroff
 TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
 TERM_HELP2B|rm [-r] x  cp a b  mv a b
@@ -118,10 +149,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.12.0 neosh 0.12 built with P-Type 1.1
+TERM_VER|NeOS 0.13.0 neosh 0.13 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.12.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.13.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -225,11 +256,19 @@ ST_LIGHT|Light
 ST_DARK|Dark
 ST_ACCENT|Accent colour
 ST_ACCENT_D|Buttons, selections and highlights.
+ST_HUE|Any colour
+ST_HUE_D|The room, the soda and every card take it.
+ST_PULSE|Colours follow sound
+ST_PULSE_D|Fuller while NeOS plays something.
+ST_PULSE0|Off
+ST_PULSE1|Gentle
+ST_PULSE2|Lively
+ST_PULSE3|Full
 ST_SKIN|Theme
 ST_SKIN_D|The material of the whole desktop.
 ST_SKIN0|Lava clean
-ST_SKIN1|Lava plasma
-ST_SKIN2|Marble gold
+ST_SKIN1|Marble gold
+ST_SKIN2|Soda Fluid
 ST_UNDO|Undo
 ST_WALL|Wallpaper
 ST_WALL_V|Liquid
@@ -307,9 +346,9 @@ ST_PW_SHORT|Use at least 4 characters
 ST_PW_FIELD|Click a field, then type
 ST_GS|Run Getting Started again
 ST_UPD|Check for updates
-ST_UPD_OK|NeOS 0.12.0 is the newest release.
+ST_UPD_OK|NeOS 0.13.0 is the newest release.
 ST_NAME|NeOS
-ST_VER|Version 0.12.0
+ST_VER|Version 0.13.0
 ST_PTYPE|Built with P-Type 1.1
 ST_KERN|Kernel: P-Type, microkernel (K0 to K3)
 ST_DRIVE|Drive
@@ -375,6 +414,28 @@ TERM_AG_FAULT|the agent's process failed and was ended. The desktop carries on
 TERM_AG_STOP|the agent's process did not keep to its limits and was stopped. The desktop carries on
 TERM_AG_OTHER|the agent did not run its task
 TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
+T_C_PC|pc
+T_C_IMPORT|import
+T_C_EXPORT|export
+TERM_HELP5|pc <source.p> <result>   import   export <file>
+TERM_PC_USAGE|usage: pc <source.p> <result> compiles a P-Type source with P-Type's own compiler, here on this machine
+TERM_PC_GO|compiling 
+TERM_PC_OK|compiled. Bytes: 
+TERM_PC_FAIL|the compiler failed and was ended. The desktop carries on
+TERM_PC_NONE|the compiler is not on this drive
+TERM_PC_BUSY|the compiler is at work on something else
+TERM_PC_SAME|the result cannot be the source itself
+TERM_XF_USAGE|usage: import brings the files of a transfer drive into this folder. export <file> puts a file on it
+TERM_XF_GO|working with the transfer drive
+TERM_XF_BUSY|the transfer drive is in use
+TERM_XF_IN|files brought in: 
+TERM_XF_SKIP|files left where they are (a file of that name is here already, or the name is not a plain one): 
+TERM_XF_OUT|the file is on the transfer drive
+TERM_XF_E1|there is no transfer drive (tools/xfer.py makes one)
+TERM_XF_E2|the transfer drive could not be read or written
+TERM_XF_E3|there is no room for it
+TERM_XF_E4|the transfer drive holds seven files already
+TERM_XF_E5|the transfer drive has a file of that name already
 TK_DESK|NeOS desktop
 TK_NET|Network
 TK_USB|USB devices
@@ -566,6 +627,14 @@ PN_DVGIVE|Offer my look
 PN_DVGIVEN|Offered
 PN_DVFORGET|Forget
 PN_DVSURE|Forget it: sure?
+PN_DVSHARE|Share files and settings
+PN_DVSH1|Waits for the other device
+PN_DVSH2|Exchanging
+PN_DVSH3|In step
+PN_DVSHF| files in Shared
+PN_DVSHBAD|Something is in the way: type devices in the Terminal
+PN_DVREVOKE|Revoke: it is lost or no longer mine
+PN_DVRSURE|Revoke it on all my devices: sure?
 PN_DVHELLO|Send a line of text to this device.
 PN_DVTRY|Write to this device
 PN_NETSET|Network settings
@@ -598,8 +667,8 @@ PN_KEEP|Keep
 T_C_CHAT|chat
 CH_DIR|/home/neo/Chats
 CH_NOMODEL|No language model is in this build of NeOS. I can change the look (say "make it calmer and blue", "darker" or "surprise me") and keep what you tell me (say "remember that ...").
-CH_PAUSED|I am paused. Let me go on in the Hive panel first.
-CH_ASKS|I need your yes or no first. The question is in the Hive panel.
+CH_PAUSED|I am switched off. Switch me on at the top of this page first.
+CH_ASKS|I need your yes or no first.
 CH_NOTHING|Done. There was nothing to report.
 CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
@@ -631,7 +700,7 @@ T_C_RESTART|restart
 T_C_OFF|poweroff
 DV_DIR|/home/neo/Devices
 DV_NOTALLOWED|My user has not allowed other devices to ask the agents here.
-DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices name <name>
+DV_USAGE|devices   devices show   devices find   devices pair <n>   devices yes   devices no   devices send <n> <text>   devices look <n>   devices take   devices allow <n>   devices forget <n>   devices share <n>   devices revoke <n>   devices name <name>
 DV_OFF|Other devices cannot be reached: this needs the full NeOS and a network.
 DV_S0|Not looking and not visible.
 DV_S1|Visible to other devices for two minutes. On the other one: devices find
@@ -667,6 +736,20 @@ DV_C_TAKE|take
 DV_C_ALLOW|allow
 DV_C_FORGET|forget
 DV_C_NAME|name
+DV_C_SHARE|share
+DV_C_REVOKE|revoke
+HV_DIR|/home/neo/Shared
+DV_SH1|, sharing: waits for it
+DV_SH2|, sharing: exchanging
+DV_SH3|, sharing: in step
+DV_SHN|Shared files: 
+DV_SHW|, still to come: 
+DV_SHK|, other versions kept: 
+DV_SHP1|The list of shared files could not be saved to the drive.
+DV_SHP2|There is no room here for a shared file.
+DV_SHP4|Files over 2 MiB, or more than 127 letters deep, are not shared.
+DV_SHP8|Only 256 files can be shared.
+DV_REVOKED|Revoked. This device has forgotten it, and the devices it shares with will when they next hear from this one.
 P_NOTES|/home/neo/Documents/Notes
 P_CAL|/home/neo/Documents/Calendar.txt
 F_NOTES|Notes
@@ -829,6 +912,58 @@ HB_R_AFTER|After
 HB_R_OPEN| you open
 HB_R_TIMES| times)
 HB_R_GUESS|My guess for what you open next: 
+TR_FILE|work.txt
+TR_HEAD|# What NeOS has noticed of your work: the apps and files you opened and saved, in order, with the time. Names and times, never what is in a file. Delete a line and it is forgotten.\n
+TR_OFFLINE|!off | Nothing is being noticed. Say "notice my work" to VEGA, or delete this line.\n
+TR_L_G|guesses 
+TR_L_R| right 
+TR_L_H| habit 
+TR_L_M| mostused 
+TR_L_OPEN|open
+TR_L_FILE|file
+TR_L_SAVE|save
+TR_L_TASK|task
+TR_W_OPEN|open 
+TR_W_SAVE|save 
+TR_W_IN| in 
+TR_C_ON|notice my work
+TR_C_ON2|learn how i work
+TR_C_OFF|stop noticing my work
+TR_C_WIPE|forget my work
+TR_C_SHOW|my work
+TR_C_SHOW2|what was i working on
+TR_C_LEARN|what have you learned
+TR_C_LEARN2|what have you learned about me
+TR_C_KEEP|remember what you learned
+TR_R_ON|I am noticing your work now: the apps and files you open and save, in order, with the time. Names and times, never what is in a file, kept in Engram/work.txt on this drive. Say "my work" to see it, "stop noticing my work" or "forget my work".
+TR_R_OFF|I have stopped noticing your work. What I had stays in Engram/work.txt until you say "forget my work".
+TR_R_NOFILE|I am not noticing your work. Say "notice my work" and I will keep the apps and files you open and save, in order, with the time: names and times, never what is in a file.
+TR_R_WIPED|Done. What I had noticed of your work is gone.
+TR_R_PAUSED|I am not noticing your work at the moment (say "notice my work" to go on). This is what I had:
+TR_R_KEPT1|Steps kept: 
+TR_R_KEPT2|. Tasks: 
+TR_R_KEPT3|.
+TR_R_SC1|I guessed your next step right 
+TR_R_SC2| times out of 
+TR_R_SC3|. Guessing from the last step alone would have been right 
+TR_R_SC4|, and always guessing your most common step 
+TR_R_FEW|That is too few guesses to say whether mine are any better.
+TR_R_BETTER|That is better than both simple guesses. A guess is still only shown: nothing is opened or prepared from it.
+TR_R_WORSE|That is not better than the simple guesses, so my guessing counts as not working.
+TR_R_GUESS|My guess for your next step: 
+TR_R_LEARN|This is what your work shows so far. None of it is a memory unless you say "remember what you learned":
+TR_R_NOLEARN|Your work does not show anything sure yet. I look for what holds in more than half of at least 5 tasks or file openings.
+TR_R_SURE|, sure to 
+TR_R_SURE2| in 1000)
+TR_R_KEEP|Kept as noticed, not told, with how sure I am. Say "memory" to see them and "forget" with a number to drop one. Memory 
+TR_R_FULL|My memory file is full, so I kept nothing. Say "forget" with a number to make room.
+TR_P_LEAD|Noticed, not told: 
+TR_P_1|your usual first step is to 
+TR_P_2|the file you open most is 
+TR_P_3|you mostly start work in the 
+TR_P_OF| of 
+TR_P_N1| tasks)
+TR_P_N2| openings)
 T_C_UPDATE|update
 T_C_SNAPSHOT|snapshot
 T_C_RESTORE|restore
@@ -850,6 +985,102 @@ UPD_R5|That update does not fit this drive. Nothing was changed.
 UPD_R6|The update could not be read or written to the end. The system you have is untouched.
 UPD_R7|That update was damaged on the way. Nothing was changed.
 UPD_R8|Updates need NeOS installed on a drive.
+HV_ABSENT|Not here
+HV_STOPPED|Stopped
+HV_WORKING|Working
+HV_RESTING|Resting
+HV_S_OFF|All agents are stopped
+HV_S_ASK|An agent is waiting for you
+HV_S_BUSY| working
+HV_S_REST|5 agents, all resting
+HV_OFF1|Everything is stopped
+HV_OFF2|Nothing runs until you switch the agents back on.
+HV_ON|Agents on
+HV_ONOFF|Agents off
+HV_AGENTS|Your agents
+HV_DID|What they did
+HV_ALL|See everything >
+HV_ALLT|Everything the agents did
+HV_NONE|Nothing yet. What an agent does is listed here.
+HV_REC_OK| entries. Nobody has changed this record.
+HV_REC_BAD| entries. This record was changed at entry 
+HV_YOU|You
+HV_L_STOP|Stopped all agents
+HV_L_GO|Let the agents work again
+HV_L_FAIL|Tried and failed to 
+HV_L_NO|Said no: 
+HV_L_NO2|may not 
+HV_L_DENY|Was not allowed to 
+HV_WANTS|wants to
+HV_WAITS|Nothing happens until you answer.
+HV_VJOB|Answers, and changes how NeOS looks
+HV_ASK|Ask VEGA anything
+HV_ASKA|Say what you need
+HV_MAY|What this agent may do
+HV_MAY0|On its own
+HV_MAY1|Asks you first
+HV_MAY2|Never
+HV_NEVER|Uses the network, or installs NeOS anywhere
+HV_OWN0|Reads the system log and crash reports
+HV_OWN1|Runs the self tests and checks driver drafts
+HV_OWN2|Looks at services, restarts one, suggests app limits
+HV_OWN3|Writes summaries and shows notices
+HV_OWN4|Examines drivers, drafts one, switches one on or off
+HV_ASKF0|Anything a language model picked for it
+HV_ASKF1|Anything a language model picked for it
+HV_ASKF2|To install or remove an app
+HV_ASKF3|Anything a language model picked for it
+HV_ASKF4|To try a drafted driver, or one that crashed before
+HV_DO0|Look at the last crash
+HV_DO1|Run the self tests
+HV_DO2|Check the services
+HV_DO3|Write today's summary
+HV_DO4|Check the drivers
+HV_Q0|Look at the last crash and tell me what went wrong.
+HV_Q1|Run all the self tests.
+HV_Q2|Show me the system services.
+HV_Q3|Give me today's brief.
+HV_Q4|Explain what is wrong with driver 1.
+HV_W1|run a test tool
+HV_W2|run a test tool
+HV_W3|run a test tool
+HV_W4|read the system log
+HV_W5|study the last crash
+HV_W6|compare this system with the last good one
+HV_W7|run the self tests
+HV_W8|stress a part of NeOS with odd input
+HV_W9|check a driver draft
+HV_W10|look at the services
+HV_W11|restart a service
+HV_W12|install an app
+HV_W13|remove an app
+HV_W14|suggest limits for an app
+HV_W15|show a notice
+HV_W16|write a summary
+HV_W17|examine a driver
+HV_W18|draft a driver
+HV_W19|set a drafted driver ready for a trial
+HV_W20|switch a driver on or off
+HV_D1|Ran a test tool
+HV_D2|Ran a test tool
+HV_D3|Ran a test tool
+HV_D4|Read the system log
+HV_D5|Studied the last crash
+HV_D6|Compared this system with the last good one
+HV_D7|Ran the self tests
+HV_D8|Stressed a part of NeOS with odd input
+HV_D9|Checked a driver draft
+HV_D10|Looked at the services
+HV_D11|Restarted a service
+HV_D12|Installed an app
+HV_D13|Removed an app
+HV_D14|Suggested limits for an app
+HV_D15|Showed a notice
+HV_D16|Wrote a summary
+HV_D17|Examined a driver
+HV_D18|Drafted a driver
+HV_D19|Set a drafted driver ready for a trial
+HV_D20|Switched a driver on or off, or looked at it
 T_C_FETCH|fetch
 WEB_USAGE|fetch https://name/page, then fetch again to see what came of it
 WEB_ASK|Fetching. Type fetch again to see what came of it.
@@ -911,7 +1142,7 @@ SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by its
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 
 RP_HEAD_A|NeOS report, format 1\nagent: 
-RP_K_NAME|NeOS 0.12.0
+RP_K_NAME|NeOS 0.13.0
 RP_S_SELF|it ended by itself
 RP_S_KILLED|it was ended from outside
 RP_S_HUNG|it stopped answering and was ended
@@ -1121,3 +1352,49 @@ DUE_A|Alarm. Press to open the Clock
 DUE_TM|Timer. Press to open the Clock
 DUE_MORE|, and more waiting: 
 DUE_TDONE|The timer has run out
+# circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
+TM_CIRCUITS|Circuits
+CI_ASK|Ask
+CI_HINT|Say what you need, or pick a job below.
+CI_RUN|Run
+CI_STOP|Stop
+CI_ASKS|asks you first
+CI_WORDS|puts it in plain words
+CI_NOTSURE|Not sure which job you mean.
+CI_NONE|None of these
+CI_GATE|asks before it runs
+CI_ST_RUN|Running
+CI_ST_USER|Waiting for your answer
+CI_ST_MODEL|Waiting for the language model
+CI_ST_DONE|Finished
+CI_ST_STOP|Stopped
+CI_JOBS|Jobs
+CI_MODEL|model calls
+CI_PLACED|placed by rule
+CI_ASKED|asked back
+CI_IDLE|Nothing has run yet. The steps of the job you pick are shown here before it starts.
+CI_NOSTART|That job cannot start now: another one is running, a question is open, or the agents are paused.
+T_C_CIRCUIT|circuit
+T_C_ASK|ask
+CI_T_USAGE|usage: circuit lists the jobs. circuit <name> starts one. circuit status. circuit stop. circuit log shows the usage log, circuit forget deletes it. ask <words> lets the Coordinator choose.
+CI_T_STARTED|started. `circuit status` says how it stands; a step that asks waits in Task Manager, Circuits
+CI_T_UNKNOWN|no job has that name. `circuit` lists them
+CI_T_STOPPED|asked the job to stop
+CI_T_SENT|the Coordinator chose:
+CI_T_UNSURE|the Coordinator is not sure which job you mean, so nothing was started. Nearest:
+CI_T_UNSURE0|the Coordinator knows no job for that, so nothing was started. `circuit` lists the jobs
+CI_T_NONE|no job has run yet
+CI_T_STEP|step
+CI_T_OF|of
+SVC_FAIL|Ending the network service and leaving it down, as after five ends in a minute.
+RP_K_FN|\nfunction: 
+RP_K_CNAMES|\ncalled from, by name:
+AGS_DIR|/home/neo/Agents
+AGS_LEDGER|ledger.bin
+AGS_USAGE|usage.txt
+AGS_ASIDE|ledger-set-aside.bin
+CI_T_KEPT|ledger entries kept on the sealed drive:
+CI_T_ASIDE|the ledger file on the drive did not check. It was set aside as Agents/ledger-set-aside.bin and a new one was started
+CI_T_NOTKEPT|the ledger is not being kept on the drive in this run
+CI_T_FORGOT|the usage log was deleted, on the drive and in memory
+CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt

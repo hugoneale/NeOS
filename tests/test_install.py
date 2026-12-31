@@ -119,14 +119,14 @@ def run_installer(kind, img, pw=PW, policy='1', iso=False, uefi=False):
         s.close()
 
 def check_screen(hmp, name, uefi):
-    """the installer's picture on the firmware's screen: a light sheet on the dark card, with a cherry button or bar"""
+    """the installer's picture on the firmware's screen: a light sheet in the pale pink room of Soda Fluid, with a cherry button or bar"""
     from PIL import Image
     path = '/tmp/neos-inst.ppm'; kind = 'uefi' if uefi else 'bios'
     hmp('screendump ' + path); time.sleep(1)
     im = Image.open(path).convert('RGB'); im.save('build/install-%s-%s.png' % (kind, name)); all_ = im.width * im.height
-    px = im.getcolors(1 << 24); light = sum(c for c, p in px if min(p) > 235) / all_; dark = sum(c for c, p in px if max(p) < 90) / all_
+    px = im.getcolors(1 << 24); light = sum(c for c, p in px if min(p) > 235) / all_; room = sum(c for c, (r, g, b) in px if r > 205 and 8 < r - b < 70 and g < 240) / all_
     red = sum(c for c, (r, g, b) in px if r > 150 and g < 60 and b < 80)
-    check(light > 0.12 and dark > 0.3 and red > 300, 'the installer shows its %s screen (%s, %d x %d)' % (name, kind, *im.size))
+    check(light > 0.12 and room > 0.3 and red > 300, 'the installer shows its %s screen (%s, %d x %d)' % (name, kind, *im.size))
 
 def sh(*a): return subprocess.run(a, capture_output=True, text=True)
 

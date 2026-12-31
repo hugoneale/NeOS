@@ -11,7 +11,6 @@ static PSD 65536
 static PNM 64
 static PSB 1024
 static PSX 256
-static PSY 65536
 static PSH 256
 static HNET 16
 ; what did not get onto the drive at the last try: 0 the settings, 1 the account and preferences, 2 the paired devices, 3 files (how
@@ -908,12 +907,14 @@ endfn
 ; save the files: all of them when ms is 0, else for about ms milliseconds. Returns the number of failures, or -1 when there is more to
 ; do. New places are written before old ones are removed: a file that moved is on the drive all the time
 fn pst_sync ms:i64 -> i64 !hw
+  ; first: both may use PST, and what the tree calls by a new name must have it on the drive before anything is removed there
+  x = call dkf_names
+  call dkf_close
   pst = static PST
   q = static PSQ
   st64 pst 0 0x656d6f682f
   st64 q 14 ms
   st64 q 15 0
-  call dkf_close
   rc = call vfs_mkdir pst 5
   sp = slice pst 0 5
   h = call afs_resolve 1 sp
@@ -949,6 +950,11 @@ fn pst_sync ms:i64 -> i64 !hw
   end
   c = add c 48
   outb 0xe9 c
+  ; for a file job that waits for its files (apps/fileop.p): one more whole save, and what it could not write
+  st64 q 17 fails
+  n = ld64 q 18
+  n = add n 1
+  st64 q 18 n
   ret fails
 endfn
 
@@ -1240,6 +1246,7 @@ fn pst_boot !hw
   call lk_start
   call uw_install
   call lkf_load
+  call hv_start
 endfn
 
 ; ---------------------------------------------------------------- paired devices (apps/link.p, boot/link.p)
@@ -1299,6 +1306,7 @@ endfn
 ; keys and paired devices changed: write them again
 fn lkf_tick !hw
   call dv_tick
+  call hv_tick
   s = static DVS
   c = ld64 s 7
   if eq c 0
@@ -1713,32 +1721,56 @@ fn sys_read !hw
   end
 endfn
 
-; Sound: the card's driver, the mixer and the chime are a service outside the kernel (svc/sound.p), loaded as a module when the
-; machine has a card. The desktop asks it: how it stands about once a second, the volume when that changes or the service is new,
-; and the NeOS chime when the desktop first shows and when an app asks for a sound (SYS_SNDGO). No call waits longer than half a
-; second, and without a service each says no at once.
-; SNDT words: 0 the desktop has shown, 1 last volume + 1, 2 the service's epoch the volume was set in, 3 tick of the last look,
-; 4 the first chime was asked for
+; Sound: the card's driver, the mixer and the unpacking of NeOS's sounds are a service outside the kernel (svc/sound.p), loaded
+; as a module when the machine has a card. The desktop asks it: how it stands about once a second, the volume when that changes
+; or the service is new, and a sound when one is asked for. A sound is asked for with SYS_SNDCUE (shell/pstbump.p) and played by
+; shell/sound.p; when nothing has asked for one by the time the desktop first shows, the log in piece plays there. An app that
+; sets SYS_SNDGO hears the NeOS chime, which the service brought along. While anything plays the desktop also asks how loud it
+; is, for the colours (apps/alive.p). No call waits longer than half a second, and without a service each says no at once.
+; With `sndtest` on the command line every sound is then played in turn, for tests/test_sounds.py.
+; SNDT words: 0 woken: the desktop has shown or a sound was asked for, 1 last volume + 1, 2 the service's epoch the volume was set
+; in, 3 tick of the last look, 4 the next sound of the test (0 none), 5 tick when all went quiet, 6 tick since which a sound waits
+; for a card
 static SNDT 64
 fn snd_tick !hw
   w = static SNDT
   st = call gget G_STAGE
+  cue = call sys_get SYS_SNDCUE
   a = ld64 w 0
   if eq a 0
-    if ne st ST_DESK
+    go = 0
+    if eq st ST_DESK
+      go = 1
+    end
+    if ne cue 0
+      go = 1
+    end
+    if eq go 0
       ret
     end
     st64 w 0 1
+    if eq cue 0
+      cue = SND_LOGIN
+      call sys_set SYS_SNDCUE cue
+    end
+    p = 0x74736574646e73
+    x = call cmd_has p 7
+    if ne x 0
+      st64 w 4 1
+    end
   end
   k = call sys_get SYS_SND
   g = call sys_get SYS_SNDGO
   now = call ticks_now
   last = ld64 w 3
   d = sub now last
-  ; how often to look: seldom while there is no card, often while something plays
+  ; how often to look: seldom while there is no card, often while something plays or waits to be played
   every = 100
   if eq k 0
     every = 200
+    if ne cue 0
+      every = 20
+    end
   end
   n = call sys_get SYS_SNDN
   if ne n 0
@@ -1753,18 +1785,33 @@ fn snd_tick !hw
     end
   end
   if uge d every
-    now = add now 1
-    st64 w 3 now
+    x = add now 1
+    st64 w 3 x
     k = call sc_status
     call sys_set SYS_SND k
     n = call sc_cached 2
     call sys_set SYS_SNDN n
   end
   if eq k 0
-    ; nothing to play it: a sound that was asked for is not kept for later
+    ; nothing to play it: a test sound that was asked for is not kept for later. A sound of the system waits three seconds, for
+    ; the start-up piece is asked for while the card's driver is still being loaded
     call sys_set SYS_SNDGO 0
+    call sys_set SYS_SNDLVL 0
+    if ne cue 0
+      t = ld64 w 6
+      if eq t 0
+        t = or now 1
+        st64 w 6 t
+      end
+      t = sub now t
+      if ugt t 300
+        call sys_set SYS_SNDCUE 0
+        st64 w 6 0
+      end
+    end
     ret
   end
+  st64 w 6 0
   v = call ss_get S_VOL
   m = call ss_get S_MUTE
   if ne m 0
@@ -1790,11 +1837,6 @@ fn snd_tick !hw
       st64 w 2 ep
     end
   end
-  f = ld64 w 4
-  if eq f 0
-    st64 w 4 1
-    g = 1
-  end
   if ne g 0
     call sys_set SYS_SNDGO 0
     v = call ss_get S_SYSVOL
@@ -1802,20 +1844,188 @@ fn snd_tick !hw
     v = udiv v 100
     if ne v 0
       x = call sc_chime v
-      call sys_set SYS_SNDN 1
+      n = 1
     end
-    ; for the tests: what plays
+    ; for the tests: the chime plays
     outb 0xe9 10
     outb 0xe9 115
     outb 0xe9 110
     outb 0xe9 100
-    k = add k 48
-    outb 0xe9 k
+    x = add k 48
+    outb 0xe9 x
     outb 0xe9 10
   end
+  ; the test: one sound after another, each a second after the last has ended
+  t = ld64 w 4
+  if ne t 0
+    if eq st ST_DESK
+      if eq cue 0
+        if ne n 0
+          st64 w 5 now
+        end
+        q = ld64 w 5
+        if eq q 0
+          ; the desktop has just shown: its own sound comes first
+          q = now
+          st64 w 5 now
+        end
+        q = sub now q
+        if ge q 100
+          cue = t
+          t = add t 1
+          if gt t SND_N
+            t = 0
+          end
+          st64 w 4 t
+          st64 w 5 now
+        end
+      end
+    end
+  end
+  if ne cue 0
+    call sys_set SYS_SNDCUE 0
+    v = call ss_get S_SYSVOL
+    v = mul v 256
+    v = udiv v 100
+    if ne v 0
+      x = call snd_play cue v
+      n = 1
+    end
+    ; for the tests: the card and what plays, as snd<card>.<two digits>
+    outb 0xe9 10
+    outb 0xe9 115
+    outb 0xe9 110
+    outb 0xe9 100
+    x = add k 48
+    outb 0xe9 x
+    outb 0xe9 46
+    x = udiv cue 10
+    x = add x 48
+    outb 0xe9 x
+    x = urem cue 10
+    x = add x 48
+    outb 0xe9 x
+    outb 0xe9 10
+  end
+  ; how loud it is now, for the colours (apps/alive.p): the square root, so that quiet sounds show too; nothing when the volume
+  ; is 0. Asked only while something plays, and the answer also says whether anything still does
+  x = 0
+  if ne n 0
+    x = call sc_loud
+    n2 = call sc_cached 2
+    g2 = call sc_gone
+    if ne g2 0
+      n2 = 0
+    end
+    ; a sound that was only just asked for may not be counted yet
+    if eq n 1
+      if ne cue 0
+        n2 = 1
+      end
+      if ne g 0
+        n2 = 1
+      end
+    end
+    n = n2
+    x = shl x 1
+    x = call isqrt x
+    if gt x 256
+      x = 256
+    end
+    v = call ss_get S_VOL
+    m = call ss_get S_MUTE
+    if eq v 0
+      x = 0
+    end
+    if ne m 0
+      x = 0
+    end
+  end
+  call sys_set SYS_SNDN n
+  call sys_set SYS_SNDLVL x
 endfn
 
 static PSG 8
+; what the agents work on is the system's own: every service the kernel has, with its state and how often it was started
+; again, goes to the table Wrench reads; a restart Wrench asked for (through the harness, after its gate) is done here
+static PSA 16
+fn pst_agents !hw
+  h = call agx_have
+  if eq h 0
+    ret
+  end
+  ; the clock, for the usage log and the limits on time: milliseconds since start, and the date and time (read from the
+  ; clock chip once, then counted on)
+  pa = static PSA
+  now = call ticks_now
+  w0 = ld64 pa 0
+  if eq w0 0
+    w0 = call rtc_now
+    st64 pa 0 w0
+    st64 pa 1 now
+  end
+  t0 = ld64 pa 1
+  d = sub now t0
+  d = udiv d 100
+  w0 = add w0 d
+  ms = mul now 10
+  call ac_clock ms w0
+  for s 0 SVC_MAX
+    st = call sv_get s SV_STATE
+    if ne st SS_NONE
+      v = 0
+      if eq st SS_RUN
+        v = 1
+      end
+      if eq st SS_FAILED
+        v = 2
+      end
+      nm = call sv_get s SV_NAME
+      r = call sv_get s SV_RESTARTS
+      call aw_svc_feed s nm v r
+      w = call aw_svc_want s
+      if ne w 0
+        ok = call svc_revive s
+        outb 0xe9 60
+        ok = add ok 114
+        outb 0xe9 ok
+      end
+    end
+  end
+  ; and every driver module, for Sparkplug: loaded, out, or left down by the watcher; taking one out or loading it is the
+  ; kernel's work, asked for through the harness
+  for m 0 MOD_MAX
+    ms = call md_get m MD_STATE
+    if ne ms MS_NONE
+      v = 0
+      again = 0
+      rip = 0
+      if eq ms MS_LOADED
+        v = 1
+        sv = call md_get m MD_SVC
+        ss = call sv_get sv SV_STATE
+        if eq ss SS_FAILED
+          v = 2
+        end
+        again = call sv_get sv SV_RESTARTS
+        rip = call sv_get sv SV_FAULT
+      end
+      nm = call md_get m MD_NAME
+      call akd_feed m nm v again rip
+      w = call akd_want m
+      if eq w 1
+        r = call mod_unload m
+      end
+      if eq w 2
+        x = call mod_wanted m
+        if ne x 0
+          r = call mod_load m
+        end
+      end
+    end
+  end
+endfn
+
 fn pst_tick !hw
   call dkf_tick
   call sys_read
@@ -1827,6 +2037,17 @@ fn pst_tick !hw
   call vega_clock rt
   call agx_reflex
   call agx_lmlog
+  mk = call agc_marks
+  sh = 56
+  while ge sh 0
+    c = shr mk sh
+    c = and c 255
+    if ne c 0
+      outb 0xe9 60
+      outb 0xe9 c
+    end
+    sh = sub sh 8
+  end
   ; debug console, for the tests: 'g' and the stage, each time it changes: 0 first-time guide, 1 sign in, 2 desktop
   w = static PSG
   t = call gget G_STAGE
@@ -1856,6 +2077,16 @@ fn pst_tick !hw
   end
   ; someone asked for the network service (1) or the disk service (2) to be crashed ('K' on the debug console when it is done)
   u = call sys_get SYS_SVCKILL
+  if eq u 6
+    ; the network service, and left down, as after five ends in a minute (`services fail`)
+    sv = call svc_find 0x74656e
+    if ge sv 0
+      call svc_fail sv
+    end
+    outb 0xe9 75
+    call sys_set SYS_SVCKILL 0
+    u = 0
+  end
   if uge u 4
     sv = call svc_find 0x646e756f73
     if eq u 5
@@ -1894,6 +2125,7 @@ fn pst_tick !hw
     outb 0xe9 75
     call sys_set SYS_SVCKILL 0
   end
+  call pst_agents
   ; someone asked for a driver to be taken out (1) or loaded (2) while the system runs ('M' and what came of it)
   u = call sys_get SYS_MODCMD
   x = and u 15
@@ -1982,6 +2214,12 @@ fn pst_tick !hw
     first = ld64 q 12
     d = sub now first
     if ugt d 10000
+      go = 1
+    end
+    ; a file job shows its window until its files are written: it does not wait for a pause
+    hu = ld64 q 16
+    if ne hu 0
+      st64 q 16 0
       go = 1
     end
     ; files that did not fit are tried again when something changes, or every ten seconds: each try writes them anew

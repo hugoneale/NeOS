@@ -193,6 +193,50 @@ fn svc_kill s:i64 how:i64 !hw
   end
 endfn
 
+; end a service and leave it down, as the watcher does after five ends within a minute (the Terminal's `services fail`, for
+; the tests of what repairs it)
+fn svc_fail s:i64 !hw
+  st = call sv_get s SV_STATE
+  if ne st SS_RUN
+    ret
+  end
+  f = call irq_save
+  pid = call sv_get s SV_PID
+  call sv_set s SV_STATE SS_FAILED
+  call irq_restore f
+  call proc_kill pid -9
+  call pr_SVC_GIVEUP
+  call sv_print s
+  call knl
+endfn
+
+; start a service again that was left down: asked for by a person or, after a person's yes, by the agent that looks after
+; services. One that runs is ended, and the watcher starts it again. 1 when something was done
+fn svc_revive s:i64 -> i64 !hw
+  st = call sv_get s SV_STATE
+  if eq st SS_RUN
+    call svc_kill s 0
+    ret 1
+  end
+  if eq st SS_NONE
+    ret 0
+  end
+  pid = call sv_get s SV_PID
+  call proc_wait pid 50
+  now = call ticks_now
+  call sv_set s SV_BURST 0
+  call sv_set s SV_BURST0 now
+  r = call sv_get s SV_RESTARTS
+  r = add r 1
+  call sv_set s SV_RESTARTS r
+  p = call svc_start s
+  if lt p 0
+    call sv_set s SV_STATE SS_FAILED
+    ret 0
+  end
+  ret 1
+endfn
+
 ; one look at every service; returns how many were started again
 fn svc_check -> i64 !hw
   n = 0

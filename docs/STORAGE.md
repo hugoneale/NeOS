@@ -146,7 +146,9 @@ Limits, as built: one snapshot, of files, not of settings or the account. A file
 if it was changed since, its first version is what comes back. The versions the files had just before putting back are not kept. A
 file is not kept when the drive had no room to write the new version beside the old one. Between moving the old version away and
 putting the new one in its place lie two steps: a power cut exactly there leaves the old version in the snapshot and the file missing
-until it is put back.
+until it is put back. Files kept on the drive (more than 2 MB: music, films, photos; `shell/bigfile.p`) are changed in place, so a
+snapshot does not hold what they were before a change, and one that was moved or renamed stays where it is. A deleted one is held like
+any other file, until its room is needed.
 
 Test: `tests/test_os_snap.py` in the booted desktop: a note written over and a picture deleted after a snapshot are back at the next
 start, byte count and all, a file made later stays, and a start that was not asked puts nothing back.

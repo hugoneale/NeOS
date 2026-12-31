@@ -10,6 +10,7 @@ qemu-system-x86_64 -machine q35 -m 1024 -cdrom build/neos.iso -boot d -drive fil
 tests/test_install.py all                 # installs onto virtio, AHCI, NVMe and IDE disks and boots each result on BIOS and UEFI
 tests/test_install.py nvme --uefi         # installs from the disc on UEFI firmware
 tests/test_install.py usb --stick         # started from a USB stick, installs onto a second USB drive and starts NeOS from it
+tests/test_beside.py                      # installs beside another system and proves that system was not touched
 ```
 
 ## What you do
@@ -18,7 +19,9 @@ tests/test_install.py usb --stick         # started from a USB stick, installs o
    turned on afterwards with NeOS's own certificate: [SECURITY.md](SECURITY.md)).
 2. Pick a disk. The installer lists SATA (AHCI), NVMe, IDE and virtio disks and USB drives (sticks, disks in a USB case, cards in a
    USB reader) of at least 64 MiB. The disc or stick you started from is not listed, and neither is a card that cannot be written.
-3. Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
+3. On a disk that already holds another system the installer first asks where NeOS should go: see
+   [Beside another system](#beside-another-system) below. A disk that is empty, or holds only NeOS, is not asked about.
+   Type `ERASE` to confirm. Anything else changes nothing. Nothing has been written up to this point.
    On a disk that already holds NeOS you can type `REPAIR` instead: the system is written again and your files, password and account are
    kept ([SECURITY.md](SECURITY.md)). The next two questions are then not asked.
 4. Choose the NeSecure password (8 to 63 characters, typed twice).
@@ -35,7 +38,77 @@ smaller than 960 x 584) the installer shows 80 x 25 characters instead. `tools/b
 
 Keys: PS/2 and USB keyboards, and the serial port (115200 8N1), where it prints every screen as text: that is how `tests/test_install.py` drives it.
 
+## Beside another system
+
+When the disk you pick already holds partitions that are not NeOS's, the installer lists them and asks where NeOS should go:
+
+```
+  1) virtio 320 MiB
+
+It already holds:
+  - EFI system partition 32 MiB
+  - Linux 48 MiB
+  - Linux 32 MiB
+
+Where should NeOS go?
+  1) Free space of 202 MiB. Everything listed above is kept.
+  2) The whole disk. EVERYTHING ON IT IS ERASED.
+
+Choice (nothing is changed yet):
+```
+
+**Free space** is the choice that keeps the other system. The installer then asks for the word `INSTALL` (not `ERASE`), the
+password and the wrong-password choice as usual. NeOS takes the whole of that free space: its 16 MiB start partition at the front
+and the NeOS drive in the rest.
+
+Before you start: NeOS does not shrink another system's partition. Make the free space with that system's own tool first
+(on Fedora: GNOME Disks or `parted`; on Windows: Disk Management, "Shrink Volume"), at least 64 MiB of it, and leave it
+unallocated. Have a backup of anything you cannot lose, as before any change to a disk's partitions.
+
+What the installer does and does not do to such a disk (`install/gpt.p`):
+
+- It relies on the partition table only when the disk has a GPT whose two copies are both whole (signatures, checksums, places) and
+  say the same, and no partition runs outside the disk or into another. Otherwise it says so and offers only the whole disk. The same
+  for a disk with the older MBR table, and for a disk with no free space of 64 MiB (counted in whole MiB).
+- Everything NeOS needs is first written into the free space and read back. Only then are two empty lines of the partition table filled:
+  the copy at the end of the disk first, the first copy last, so at every moment one whole table is on the disk.
+- Every other line of the table, the disk's own identifier and the table's limits keep their bytes. Sector 0 is not written, and
+  neither is any sector outside the chosen free space and the two copies of the table.
+- That last point does not rest on the installer's care alone. Before the first write the installer puts a fence on the disk in the
+  kernel's block layer (`blk_fence`, `kernel/blk.p`): from then on a write to any other sector of that disk is refused there, whichever
+  part of the installer or of the volume code asks. The partition table is opened for writing only for the one step that adds the two
+  lines. `tests/test_beside.py` builds an installer with a fault that makes it clear the start of the disk as if it owned it: the
+  kernel refuses the first sector, the installation stops, and the disk is unchanged.
+- Nothing is written to the other system's EFI partition and no entry is added to the firmware's boot list.
+
+**Starting NeOS afterwards.** Because nothing of the other system is changed, the PC still starts that system. A drive shared like
+this starts NeOS through UEFI only (there is no BIOS boot code in sector 0: that sector belongs to the other system). Two ways:
+
+- The firmware's boot menu (on HP laptops Esc then F9, on many PCs F12): "Boot from EFI file", the partition named *NeOS start*,
+  then `EFI/BOOT/BOOTX64.EFI`.
+- An entry in the other system's own boot menu. On Fedora, add this to `/etc/grub.d/40_custom` and run
+  `sudo grub2-mkconfig -o /boot/grub2/grub.cfg`:
+
+  ```
+  menuentry "NeOS" {
+    insmod part_gpt
+    insmod fat
+    search --no-floppy --file --set=root /NEOS.CER
+    chainloader /EFI/BOOT/BOOTX64.EFI
+  }
+  ```
+
+  This is the way `tests/test_beside.py` starts NeOS. With Secure Boot on, Fedora's loader will only hand over to NeOS's once NeOS's
+  certificate is enrolled ([SECURITY.md](SECURITY.md)); with Secure Boot off it works as it stands.
+
+**Putting NeOS back.** On a disk that holds NeOS beside another system the same question offers "Repair the NeOS on this disk": type
+`REPAIR`, and the NeOS system is written again with your files, the partition table and the other system left alone.
+
+**Removing NeOS** is done from the other system: delete the two partitions *NeOS start* and *NeOS* there.
+
 ## What ends up on the disk
+
+When NeOS has the whole disk:
 
 | sectors | what |
 |---|---|
@@ -69,7 +142,10 @@ key press while you type. On a processor without RDRAND only the timing is left,
 
 Before it says it is done the installer reads back and compares: the GRUB core, the kernel image and its signature, GRUB for UEFI, the certificate, the asset pack, Bedrock,
 the partition tables, then unlocks the new volume with the password you typed and decrypts three blocks against their expected content.
-`tests/test_install.py` repeats this from outside with the independent Python NeSecure reference (`tests/nesecure_ref.py`), reads the FAT16
+`tests/test_beside.py` installs beside a stand-in for another system on a disk whose unused sectors were filled with random bytes, and
+compares afterwards: sector 0, the other partitions and every sector outside NeOS's space byte for byte, the table line by line (also
+with `sgdisk --verify` and `e2fsck`); then it starts the other system, starts NeOS from that system's menu, lets NeOS put its file system
+on its partition, compares again, and does the same around a repair. `tests/test_install.py` repeats the installer's checks from outside with the independent Python NeSecure reference (`tests/nesecure_ref.py`), reads the FAT16
 with mtools, and then boots the installed disk in QEMU: GRUB, NeBoot, a refused wrong password, the right password reaching the menu.
 
 ## What is not done
@@ -77,7 +153,12 @@ with mtools, and then boots the installed disk in QEMU: GRUB, NeBoot, a refused 
 - Secure Boot works only after the owner has enrolled NeOS's certificate in the firmware by hand; the installer does not do it, and the disc itself
   starts only with Secure Boot off.
 - On UEFI firmware whose picture is smaller than 800 x 600 the installer stays dark (the serial port still works).
-- Whole-disk install only: no dual boot, no resize, no choosing partition sizes. The installer seals NeBoot's 4096-sector volume; NeOS extends it to the
+- Beside another system NeOS goes into free space that is already there: it does not shrink a partition, does not offer to replace one
+  chosen partition, and takes all of the free space it is given. It adds no entry to the firmware's boot list, so NeOS is started from the
+  firmware's boot menu or the other system's menu (above). On a PC that starts through BIOS such a drive does not start NeOS.
+- Installing beside another system is tested with a stand-in for that system (a GRUB loader, an ext4 partition with files) in QEMU, not
+  with a real Fedora or Windows installation.
+- The installer seals NeBoot's 4096-sector volume; NeOS extends it to the
   end of the partition at its first start.
 - Disks only if the kernel has a driver: IDE up to 2^48 sectors, virtio/AHCI/NVMe as in [STORAGE.md](STORAGE.md), USB drives as in
   [USB.md](USB.md). An SD card works in a USB reader; the card slot built into a laptop is usually not one and has no driver yet.
