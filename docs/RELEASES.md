@@ -21,7 +21,7 @@ from that ISO and nothing else.
 | 6. Trusted boot, safe change | Signed boot chain (4.6), optional TPM (4.7), two system slots with trial boot (5.10), signed packages (5.11), loadable modules (5.12) | Release 4 | A changed kernel byte is refused at start. A broken image returns to the old one by itself with files intact | first half done as NeOS 0.8.0, ahead of release 4 (20 test groups pass): signed start, two slots with trial start, signed update, repair from the disc. Second part as NeOS 0.11.0: a damaged slot is mended, signed packages, the network's driver as a loadable module. Third part as NeOS 0.12.0: the drive can be tied to the PC's TPM (emulated TPM only so far), and the sound and USB drivers are modules. Still to come: a real TPM, and graphics, IDE and PS/2 as modules |
 | 7. Circuits and Coordinator | Real inputs and a saved ledger (5.3), agent manifests (5.6), circuits, usage log, rule-based router, model only where needed (C.1 to C.4), an agent-drafted driver through the whole path (5.13), cloud bridge built and off (5.7) | Releases 3, 4 and 6 | 50 fixed requests with the share routed correctly reported. No gate can be skipped. A tool outside a manifest is refused. Nothing leaves the machine with the bridge off | first part as NeOS 0.13.0: manifests, circuits with gates, the Coordinator by word rules (46 of 50 fixed requests right, no wrong job), the usage log, real inputs and the ledger on the sealed drive. Still to come: the model where rules do not decide (C.4), the cloud bridge (5.7, waits for Hugo's choice of a service) and a drafted driver that runs (5.13) |
 | 8. Self-repair | Signed updates (6.1), snapshots, watchdog and recovery (6.2), installer beside another system (6.3), the compiler inside NeOS (5.14) | Release 6 | Damage the system slot: NeOS recovers by itself and the files are the same | built as NeOS 0.13.0, in the emulator: a damaged slot is mended before sign-in, a watchdog for starts that fail, one snapshot of the home folder (6.2), the installer beside another system (6.3), the compiler inside NeOS (5.14). Signed updates (6.1) came with NeOS 0.8.0. Not yet tried beside a real Windows or Fedora, nor on real hardware |
-| 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | |
+| 9. NeOS 1.0 | Windows 11 parity list (6.4), fixes from daily use, an outside review of the encryption and boot chain requested | Releases 1 to 8 | A week of daily use on Hugo's PC with no lost data (6.5) | first part built as NeOS 0.14.0, ahead of releases 2 and 5: 27 apps, sound for programs and the new desktop |
 
 Releases 2, 3 and 4 each need only release 1, so they can be built in any order. They are still merged one at a time.
 
@@ -49,6 +49,42 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### The apps, sound and the new desktop: NeOS 0.14.0
+
+The release that joins what many builds made side by side since 0.13.0: the apps a PC is expected to bring, sound for programs,
+and the desktop as Hugo chose it from the redesign pictures ("all seven, step by step"). It is the first part of the Windows 11
+parity list (6.4) of release 9, and it closes two steps that were still open: the bridge to online models (5.7, built and off)
+and the compiler inside NeOS (5.14).
+
+* **Apps.** 27 apps come as programs in folders of their own (`pkg/`), outside the kernel and with only the rights their
+  `app.txt` names: Clock, Sticky Notes, Reminders, Contacts, Dictionary; Writer, Sheets, Slides, PDF Reader, Fonts; Paint and
+  Photos; Music, Video and Recorder; Solitaire, Spider, FreeCell, Hearts, Mahjong, Minesweeper, Chess and Games; Zip, USB drive
+  and Backup; and Lantern, the game the groundwork for games is tested with. The Browser, Program Check and the box for Windows
+  programs are programs of the image. Files opens a file in the app that claims its ending ([APPS.md](APPS.md)).
+* **The desktop.** Menus on the right button and the menu key, a Look page in Settings, the new Files, the dock with pinned and
+  running apps, All apps in groups, one search for apps, settings, files and what is inside them, and files carried with the
+  mouse ([DESIGN.md](DESIGN.md)). The search's last row hands what was typed to the Browser; Enter never takes it by itself.
+  Print Screen saves a picture, a picture can be the wallpaper, and what shows time passing goes by the real clock.
+* **Sound and pictures for programs.** A program with the right `sn` plays through the sound service, and Recorder alone may
+  hear the microphone (`mi`). Music plays MP3, MP2, WAV, FLAC, Ogg Vorbis and M4A; Video plays MPEG-1 and MP4
+  ([MEDIA.md](MEDIA.md)). A game gets a fast picture, the whole screen, controllers, held keys and sound with little delay
+  ([GAMES.md](GAMES.md)).
+* **Also joined.** The bridge to Claude, OpenAI or Google Gemini with the user's own key, off until it is turned on, every
+  message shown first; `pc` as a process inside NeOS; Linux beside NeOS from files on the sealed drive (Twin Core); search
+  inside files; Backup to a second drive.
+* **What the join settled.** Many builds had taken the same numbers. One registry now holds them: the rights (next free bit
+  4194304), app numbers, drawing kinds, system calls 40 to 55, events (10 the right button, 11 and 12 carrying, 13 a game's
+  frame), key 216 for the menu key (209 is Print Screen), sound requests (6 to 12 for programs, 13 to 15 the desktop's), the
+  cells of a program's own state, and line icon 60 for "take care" (78 is cut). A new file in a fresh simulator is `NEW`
+  (`tools/shotlib.py`) in every test, because the typefaces hold the numbers behind the pictures.
+* **Repairs found while joining.** The mixer kept its "a poll is running" mark when more was queued than a low-delay stream
+  wanted, and then never polled again: no sound from a game, Music, Video or Recorder. The page dots of All apps were smaller
+  than a control may be, which showed only with every app in the image. Backup's engine was missing from two simulator builds.
+* **Size.** Built with P-Type's smaller code (P-Type pull request 17) the system is 5,413,728 bytes of the 6,291,456 a slot
+  holds, and the image ends at 194.1 MiB in memory, far below the 384 MiB the build allows.
+* **Not in it.** ARM64 (release 11) is carried onto this release next. The Settings app with every page of the plan and films
+  and sound in web pages are built on top of this release by their own threads and come in the one after.
 
 ### Memory at start-up: NeOS 0.13.1
 
