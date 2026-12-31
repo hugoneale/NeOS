@@ -52,8 +52,8 @@ def in_memory(q):
     found = {k.decode().replace('-', '') for k in re.findall(rb'(?:[%s]{5}-){5}[%s]{5}' % (a, a), m) + re.findall(rb'[%s]{30}' % a, m)}
     return {k for k in found if ns.rk_check(k[:25]) == k[25:]}
 def page(q):
-    """Settings, Accounts, Recovery key"""
-    q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4); click(q, 276, 496); click(q, 854, 402)
+    """Settings, Accounts, Drive password and recovery key, Recovery key"""
+    q.sign_in(ACC); q.key('meta_l'); time.sleep(3); q.typ('sett'); q.press('ret', settle=4); click(q, 272, 647); click(q, 760, 462); click(q, 1212, 352)
 
 subprocess.run([sys.executable, 'tools/mkdisk.py', D], check=True, stdout=subprocess.DEVNULL)
 q = Q(D, kernel='build/neos-os.bin', extra=USB)
@@ -69,7 +69,7 @@ try:
     n = head(); master = ns.unlock(n, PW.encode())
     check(master is not None and ns.rk_unlock(n, key) == master, 'the reference opens the drive with it, and still with the password')
     check(n[:160] == h[:160] and n[256:] == h[256:], 'nothing else in the header changed')
-    click(q, 1142, 614); away = gone(q); q.shot('build/recovery-done.ppm'); check(away, 'once written down it is nowhere in memory')
+    click(q, 1142, 430); away = gone(q); q.shot('build/recovery-done.ppm'); check(away, 'once written down it is nowhere in memory')
 finally: q.close()
 
 text = '-'.join(key[i:i + 5] for i in range(0, 30, 5)); slip = ('8' if text[0] != '8' else '9') + text[1:]
@@ -89,7 +89,7 @@ finally: q.close()
 q = Q(D, kernel='build/neos-os.bin', extra=USB)
 try:
     q.wait_for('A', 1, 60); time.sleep(1); q.typ(NEW); q.press('ret'); check(until(q, 'p1', t=120), 'the next start asks for the new password'); time.sleep(12)
-    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 990, 566); check(worked(q, 1) and changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
+    page(q); q.typ(NEW); q.shot('build/recovery-has.ppm'); h = head(); click(q, 990, 382); check(worked(q, 1) and changed(h) and head()[160:256] == bytes(96), 'removed in Settings, nothing of it is left on the drive'); q.shot('build/recovery-gone.ppm')
     check(ns.unlock(head(), NEW.encode()) == master, 'the password still opens it')
 finally: q.close()
 

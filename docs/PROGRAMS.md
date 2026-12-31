@@ -215,7 +215,7 @@ nothing else stops.
 | 95 | `d_text(i<512, o)`, only reads | none |
 | 96 | `pref_get(i<8)`, only reads | none |
 | 97 | `toggle_pref(i<8)` | change settings |
-| 98 | `settings_open(i<9)` | open apps |
+| 98 | `settings_open(i<117)` | open apps |
 | 99 | `pn_net()`, only reads | none |
 | 100 | `rfx_get(i<6)`, only reads | none |
 | 101 | `pers_try(i<64, i)` | change settings |

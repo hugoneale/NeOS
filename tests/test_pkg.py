@@ -128,10 +128,12 @@ if '--image' not in sys.argv:
         s.click(616 + 450 - pages * 16 + 2 * 32 + 16, 998 - 16, 3).check(18, 54, 2)
         sim('a dot under the grid goes to its page', s)
         # Settings > Apps: page 0 at first, More turns it
-        s = Sc().app('settings').t(10).key(27, 0, 4).click(232, 365, 6).check(11, 2 * 128 + 8, 0)
-        s.click(1234, 728, 4).click(1234, 728, 4).check(11, 2 * 128 + 8, 2)
+        installed = next(l.split()[2] for l in open('build/setmap.p') if l.startswith('const SP_INSTALLED '))
+        s = Sc().app('settings').t(10).key(27, 0, 4); s.c += ['o ' + installed] + ['T', 'R'] * 3
+        s.click(1212, 282, 6).check(11, 2 * 128 + 16, 0)
+        s.click(1234, 728, 4).click(1234, 728, 4).check(11, 2 * 128 + 16, 2)
         for _ in range(8): s.click(1234, 728, 2)
-        s.check(11, 2 * 128 + 8, (total + 19) // 20 - 1).click(470, 728, 4).check(11, 2 * 128 + 8, (total + 19) // 20 - 2)
+        s.check(11, 2 * 128 + 16, (total + 19) // 20 - 1).click(470, 728, 4).check(11, 2 * 128 + 16, (total + 19) // 20 - 2)
         sim('Settings lists the apps twenty to a page: More and Earlier turn it, and it stops at the last', s)
         s = Sc().app('calc').t(10)
         for ch in '12*3.5+7=': s.key(ord(ch), 0, 1)

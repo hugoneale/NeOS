@@ -110,8 +110,17 @@ TOOL = Sc().app('term').t(8).typ('echo x > tool.exe', 1).key(13, 0, 3)
 TOOL.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
 STATES['program check: allow'] = TOOL.click(890, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
 STATES['program check: none'] = app('program check')
-for i in range(9):
-    STATES[f'settings {i + 1}'] = then(app('sett'), 276, 174 + i * 46) if i else app('sett')
+# Settings: every category, and the pages where something works (their numbers: build/setmap.p). A setting that waits is no control
+def setting(place, *more): return app('sett') + [f'o {place}'] + list(more) + ['T', 'R'] * 3
+SET = {l.split()[1]: int(l.split()[2]) for l in open('build/setmap.p') if l[:7] in ('const S', )}
+SETPAGES = ('DISPLAY', 'SOUND', 'NOTICES', 'POWER', 'STORAGE', 'ABOUT', 'COLOURS', 'LOCKSCREEN', 'MOTION', 'ASSISTANT', 'CREW', 'INSTALLED', 'YOU', 'SIGNIN',
+            'DRIVEKEY', 'ONLINE', 'CLOCK', 'VISION', 'CALM', 'WRONGPW', 'TRACES', 'UPDATE')
+for i in range(SET['SM_CATS']): STATES[f'settings {i}'] = setting(i)
+for w in SETPAGES: STATES['settings: ' + w.lower()] = setting(SET['SP_' + w])
+# the pages behind a button: from which page, and the button
+for w, page, b in (('password', 'SIGNIN', 84), ('drive password', 'DRIVEKEY', 85), ('recovery key', 'DRIVEKEY', 86), ('erase', 'WRONGPW', 88), ('app list', 'INSTALLED', 89)):
+    STATES['settings: ' + w] = go(setting(SET['SP_' + page]), (2, b))
+STATES['settings: search'] = Sc().app('sett').t(10).typ('dark').t(6).c
 
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
@@ -133,12 +142,16 @@ SECOND = {
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
 SECOND['program check'] = [go(STATES['program check'], (3, 11))]                            # the second tab open
-for i in range(1, 10): SECOND[f'settings {i}'] = [STATES['settings 9' if i < 9 else 'settings 1']]
-SECOND['settings 1'].append(then(app('sett'), 639, 440))                            # another screen size
-P = STATES['settings 2']
-SECOND['settings 2'] += [then(P, 851, 291), then(P, 1103, 463)]                      # another theme, light mode
-# nothing to change by design: the text of the terminal, and the wipe rule that is chosen already
-NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31), ('terminal', 1), ('settings 4', 50)}
+for w in STATES:
+    if w[:8] == 'settings': SECOND[w] = [STATES['settings 0' if w != 'settings 0' else 'settings 13']]
+def other(w, *cells): SECOND['settings: ' + w].append(setting(SET['SP_' + w.upper()], *cells))
+SECOND['settings 4'] += [setting(4, 'P 17 2')]                                                          # another theme
+other('colours', 'P 0 1', 'P 1 3', 'P 19 0')
+other('colours', 'P 0 0', 'P 19 1')
+other('wrongpw', 'P 7 2')
+other('display', 'P 18 2')
+# nothing to change by design: the text of the terminal
+NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31), ('terminal', 1)} | {('settings: online', i) for i in range(101, 105)}      # the plain simulator has no online AI service: tests/test_bridge_ui.py
 
 def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
@@ -152,6 +165,8 @@ def walk(name):
         ident = k & 4095
         if ident == 999 or ident >= 1024:
             continue                                  # panel backgrounds, and dimmed controls that say why
+        if name[:8] == 'settings' and name != 'settings 0' and k >> 12 == 2 and ident < 17:
+            continue                                  # the list at the left is pressed once, from the categories
         n += 1
         text_row = (name, ident >= 100) == ('notes', True) or name in ('editor', 'studio: functions') and ident >= 200     # a line of the text field, not a button
         if name == 'terminal' and ident == 1:
@@ -174,14 +189,14 @@ def walk(name):
             if ok is None: bad.append((row[0] >> 12, row[0] & 4095, *row[1:], 'crash'))
             if ok is not False: dead.remove(row)
     bad += [(row[0] >> 12, row[0] & 4095, *row[1:], 'nothing changed') for row in dead]
-    return name, n, bad, small
+    return name, n if rows else -1, bad, small
 
 BASE = set(hits([]))
 names = sys.argv[1:] or list(STATES)
 fails = 0
 with ThreadPoolExecutor(os.cpu_count()) as pool:
     for name, n, bad, small in pool.map(walk, names):
-        ok = not bad and not small
+        ok = n >= 0 and not bad and not small             # -1: not even the bars, so nothing was drawn
         fails += not ok
         print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n), flush=True)
         for b in bad: print('     dead: window %d id %d at %d,%d %dx%d (%s)' % b)

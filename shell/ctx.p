@@ -152,8 +152,8 @@ fn ctx_desktop
   ctx_deed(AT_CX_TASKV, 95, CK_DO, 1)
   ctx_deed(AT_CX_NEWDESK, 22, CK_DO, 2)
   ctx_sep()
-  ctx_deed(AT_CX_LOOK, 47, CK_SET, 1)
-  ctx_deed(AT_CX_SCREEN, 27, CK_SET, 0)
+  ctx_deed(AT_CX_LOOK, 47, CK_SET, SC_LOOK)
+  ctx_deed(AT_CX_SCREEN, 27, CK_SET, SP_DISPLAY)
 endfn
 ; a bar where it is empty
 fn ctx_onbar
@@ -212,7 +212,7 @@ fn ctx_control k:i64 -> i64
   end
   if k == UX_NET
     ctx_deed(AT_CX_OPEN, 48, CK_LAUNCH, A_CTL)
-    ctx_deed(AT_CX_NETSET, 10, CK_SET, 2)
+    ctx_deed(AT_CX_NETSET, 10, CK_SET, SC_NETWORK)
     ret 1
   end
   if k == UX_CTL
@@ -233,7 +233,7 @@ fn ctx_control k:i64 -> i64
     end
     ctx_put(w, g, CK_DO << 32 | 3, no)
     ctx_deed(T_APP0 + A_MIX | CT_T, 11, CK_LAUNCH, A_MIX)
-    ctx_deed(AT_CX_SNDSET, 4, CK_SET, 0)
+    ctx_deed(AT_CX_SNDSET, 4, CK_SET, SP_SOUND)
     ret 1
   end
   if k == UX_BELL
@@ -250,13 +250,13 @@ fn ctx_control k:i64 -> i64
     ret 1
   end
   if k == UX_ACCT
-    ctx_deed(AT_CX_ACCSET, 23, CK_SET, 7)
+    ctx_deed(AT_CX_ACCSET, 23, CK_SET, SC_ACCOUNTS)
     ctx_deed(T_M_LOCK | CT_T, 21, CK_POWER, 0)
     ret 1
   end
   if k == UX_CLOCK
     ctx_deed(T_APP0 + A_CAL | CT_T, 24, CK_LAUNCH, A_CAL)
-    ctx_deed(AT_CX_TIMESET, 4, CK_SET, 6)
+    ctx_deed(AT_CX_TIMESET, 4, CK_SET, SP_CLOCK)
     ret 1
   end
   if k == UX_MENUT + 6
@@ -473,7 +473,7 @@ fn bar_show m:i64 w:i64
   mine = b.u64[0]
   ctx_sep()
   if m == 0
-    ctx_deed(T_M_ABOUT | CT_T, 25, CK_SET, 8)
+    ctx_deed(T_M_ABOUT | CT_T, 25, CK_SET, SP_ABOUT)
     ctx_deed(T_APP0 + A_SET | CT_T, 4, CK_LAUNCH, A_SET)
   end
   if m == 1

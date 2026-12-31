@@ -8,7 +8,7 @@ os.chdir(ROOT)
 import shot
 from shotlib import Sc
 
-SIZES = [(1600, 900, 639), (1360, 768, 787), (1280, 720, 935)]   # width, height, x of the button in Settings
+SIZES = [(1600, 900, 969), (1360, 768, 1086), (1280, 720, 1203)]   # width, height, x of the button in Settings, System, Display
 fails = 0
 def check(name, cond):
     global fails
@@ -16,7 +16,9 @@ def check(name, cond):
     fails += not cond
 
 for k, (w, h, bx) in enumerate(SIZES):
-    s = Sc().app('sett').t(10).click(bx, 440).t(30)
+    s = Sc().app('sett').t(10); s.c += ['o 16'] + ['T', 'R'] * 3
+    for _ in range(8): s.key(203, 0, 1)                # down to Screen size
+    s.c += ['R']; s.click(bx, 244).t(30)
     s.check(13, 18, k + 1)
     s.key(204, 2, 20).click((w - 670) // 2 + 360, h - 32).t(20).check(6, 2, 1)     # close Settings, open Files from the bottom bar
     s.c += ['T', 'R', 'S']
