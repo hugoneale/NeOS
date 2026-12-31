@@ -25,6 +25,10 @@ at most 16 through one physically contiguous bounce buffer below 4 GiB, so every
 | `ahci.p` | AHCI SATA (class 01:06) | ABAR MMIO, command list, received FIS, one command slot, READ/WRITE DMA EXT, IDENTIFY for the size; two ports |
 | `nvme.p` | NVMe (class 01:08) | admin queue and one I/O queue pair of 16 entries, namespace 1, 512-byte LBAs, PRP1/PRP2 |
 
+Every driver waits in time, not in rounds of a loop: up to about 20 seconds for a command, since a drive that spins up again or
+has much to put away is slow and not broken (`tests/test_slowdrive.py`). No driver confirms each write. `blk_flush` does it for all
+drives, the old-style IDE ones too, where the order counts: around the journal, and before the header says how far encryption is.
+
 All three poll for completion with interrupts off for the duration of one transfer. Interrupt-driven completion, MSI-X,
 multiple queues, 4 KiB-sector NVMe formats and hot plug of these three are not done.
 

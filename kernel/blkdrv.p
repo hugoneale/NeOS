@@ -24,7 +24,7 @@ fn blk_drv_rw kind:i64 row:i64 dw:i64 lba:i64 n:i64 -> i64 !hw
   ret rc
 endfn
 
-; virtio drives do not hold anything back unless asked to, and the IDE driver does this after every write
+; virtio drives do not hold anything back unless asked to
 fn blk_drv_flush !hw
   n = call blk_count
   for d 0 n
@@ -37,6 +37,8 @@ fn blk_drv_flush !hw
       r = call nvme_flush
     end
   end
+  call ide_flush
+  call bdrv_flush
 endfn
 
 fn blk_drv_probe !hw

@@ -417,6 +417,10 @@ fn bdrv_rw wr:i64 lba:i64 n:i64 -> i64 !hw
   ret 0
 endfn
 
+fn bdrv_flush !hw
+  call pio_flush
+endfn
+
 ; the drive NeBoot unlocked, as a block device: its number, or negative. Looked up once.
 ; The RAM disk of the ISO, and an IDE disk reached through ATA PIO, are block kind 5: ata_read and ata_write already add the start
 ; of the NeOS partition. A disk NeBoot reached through the kernel's block layer (boot/blkglue.p) is that device itself, so the

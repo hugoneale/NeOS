@@ -621,8 +621,12 @@ fn entropy_word !hw -> i64
 endfn
 
 ; ---- ATA PIO (primary bus, master). All return 1 on success.
-fn ata_wait !hw -> i64
-  for i 0 2000000
+; Waits are measured in time, as in kernel/hw.p: a round of a loop says nothing. A drive may take many seconds to put on its plates
+; what it was given (FLUSH CACHE has 30 by the standard), and one that is only slow must not pass for a broken one.
+; up to g steps of ms_now (a third of a millisecond at 3 GHz) for the drive to be free
+fn ata_free g:i64 !hw -> i64
+  t0 = call ms_now
+  loop
     s = inb 0x1f7
     if eq s 0xff
       ret 0
@@ -631,8 +635,19 @@ fn ata_wait !hw -> i64
     if eq b 0
       ret 1
     end
+    t = call ms_now
+    t = sub t t0
+    if ugt t g
+      break
+    end
   end
   ret 0
+endfn
+
+; about 20 seconds at 3 GHz
+fn ata_wait !hw -> i64
+  r = call ata_free 65536
+  ret r
 endfn
 
 fn ram_on -> i64
@@ -714,7 +729,8 @@ fn ata_setup lba:i64 cmd:i64 !hw
 endfn
 
 fn ata_drq !hw -> i64
-  for i 0 2000000
+  t0 = call ms_now
+  loop
     s = inb 0x1f7
     d = and s 8
     if ne d 0
@@ -723,6 +739,11 @@ fn ata_drq !hw -> i64
     e = and s 1
     if ne e 0
       ret 0
+    end
+    t = call ms_now
+    t = sub t t0
+    if ugt t 65536
+      break
     end
   end
   ret 0
@@ -792,9 +813,29 @@ fn pio_write lba:i64 buf512:buf !hw -> i64
     x = ld16 buf512 i
     outw 0x1f0 x
   end
+  w = call ata_wait
+  p = static PIOD
+  st64 p 0 1
+  ret w
+endfn
+
+; what was written leaves the drive's own memory (FLUSH CACHE). Not after each sector, which would take a plate drive a turn for
+; every 512 bytes, but where the order counts: dsk_sync and blk_flush
+static PIOD 8
+fn pio_flush !hw
+  p = static PIOD
+  m = ld64 p 0
+  if eq m 0
+    ret
+  end
+  st64 p 0 0
+  w = call ata_wait
+  if eq w 0
+    ret
+  end
+  outb 0x1f6 0xe0
   outb 0x1f7 0xe7
   w = call ata_wait
-  ret w
 endfn
 
 ; ---- power
@@ -962,7 +1003,8 @@ fn dsk_init !hw
   s = inb 0x1f7
   if ne s 0xff
     outb 0x1f6 0xa0
-    w = call ata_wait
+    ; nothing may be there at all: that is not waited for as long
+    w = call ata_free 8192
     if ne w 0
       r = call pio_read 0 t
       if ne r 0
