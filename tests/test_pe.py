@@ -149,8 +149,12 @@ def programs():
             if time.time() > end: return out
             out |= {os.path.join(d, f) for f in fs if f.endswith(ends)}
     return out
-real = sorted((os.path.getsize(f), f) for f in programs() if os.path.isfile(f))
-real = [f for _, f in real]; real = real[::max(1, len(real) // 60)][:60]      # small to large, spread over all sizes
+def first(f):
+    try: return open(f, 'rb').read(4096)
+    except OSError: return b''
+# one of each: tools bring the same few along many times over, and not everything named .exe is a program
+real = {(os.path.getsize(f), h): f for f in programs() for h in [first(f)] if h[:2] == b'MZ' and len(h) >= 64}
+real = [f for _, f in sorted((k[0], f) for k, f in real.items())]; real = real[::max(1, len(real) // 60)][:60]      # small to large, spread over all sizes
 try: import pefile
 except ImportError: pefile = None
 if not pefile: print('SKIP real programs: the pefile library is not installed (tools/setup.sh)')
