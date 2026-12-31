@@ -103,7 +103,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 - **Live tiles** (`shell/tiles.p`) stand in Start, on the desktop, beside a search result and, three of them, on the sign-in screen. Each is a piece of an app that says what is true now and is used where it stands: tick a line, pause the
   music. Four sizes on one grid: 1 x 1, 2 x 2, 4 x 2 and 4 x 4 cells with 12 between them. "Change tiles" makes them movable: drag, the corner or the keys 1 to 4 for the size, the arrow keys, Delete. Where they are is kept as text the user
   can read, `Interface/tiles.txt`. What a tile says comes from the system or the user's own files, never from anywhere else; one with nothing to say does not move. An app tells its tile with `tile_say` (docs/APPS.md).
-  Settings has a switch for having none on the desktop.
+  The menu of the desktop hides them all and brings them back.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
   Mail and the App Store join when they have something behind them.
 
