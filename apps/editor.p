@@ -404,6 +404,38 @@ fn edit_tabname win:i64 o:buf -> i64
   end
   tk_look(f)
   if ino == 0
+    ; a text that has no file is called by its first words
+    e = static EBUF
+    m = as_get(win, E_LEN)
+    i = 0
+    while i < m
+      if e[i] > 32
+        break
+      end
+      i += 1
+    end
+    n = 0
+    while i < m
+      c = e[i]
+      if c < 32
+        break
+      end
+      if n >= 40
+        break
+      end
+      o[n] = c
+      n += 1
+      i += 1
+    end
+    while n > 0
+      if o[n - 1] > 32
+        break
+      end
+      n -= 1
+    end
+    if n > 0
+      ret n
+    end
     ret tk_text(AT_EDIT_UNTITLED, o)
   end
   n = vfs_name(ino, o)
