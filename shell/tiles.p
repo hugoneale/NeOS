@@ -1135,9 +1135,10 @@ fn tl_cal size:i64 x:i64 y:i64 w:i64 h:i64
   rx = x + sw + 16
   rw = w - sw - 28
   if tln(11) != 0
+    y += h / 2 - 72
     ; before anybody is in, only that there is something and when
     if n == 0
-      tl_k(F_BTN, rx, y + 30, AT_TL_NONE, fit(rw, ink))
+      tl_k(F_BTN, rx, y + 62, AT_TL_NONE, fit(rw, ink))
       ret
     end
     t = tle(0) % 2048
@@ -1651,10 +1652,11 @@ fn tl_hive size:i64 x:i64 y:i64 w:i64 h:i64
     tl_count(x, ty, w, busy, word)
     ret
   end
-  agent_sprite(a, agent_mood(a), x + 20, y + 20)
   tx = x + 84
   tw = w - 96
   if tln(11) != 0
+    y += h / 2 - 44
+    agent_sprite(a, agent_mood(a), x + 20, y + 20)
     ; how many, and no word of what about
     if busy + word == 0
       tl_k(F_BTN, tx, y + 34, st, fit(tw, ink))
@@ -1667,6 +1669,7 @@ fn tl_hive size:i64 x:i64 y:i64 w:i64 h:i64
     end
     ret
   end
+  agent_sprite(a, agent_mood(a), x + 20, y + 20)
   ws_t(F_ROWT, tx, y + 20, T_WS_A0 + a, ink)
   k = hive_state(a)
   if agx_have() == 0
@@ -2317,7 +2320,9 @@ fn tl_tile what:i64 size:i64 i:i64 x:i64 y:i64 w:i64
   tl_look()
   h = tl_high(size, w)
   tln_set(10, i)
-  tl_hit(0, x, y, w, h)
+  if tln(11) == 0
+    tl_hit(0, x, y, w, h)
+  end
   if what >= TK_APP
     a = what - TK_APP
     tl_paper(x, y, w, h)

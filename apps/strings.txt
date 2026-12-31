@@ -1682,6 +1682,7 @@ TL_SNAP|Snapshot kept
 TL_NOSNAP|No snapshot yet
 TL_NOSNAP2|One is taken each day
 TL_MAINS|Runs from the wall
+TL_PC| %
 TL_PCT| % charged
 TL_LEFT| left
 TL_TOFULL| until full

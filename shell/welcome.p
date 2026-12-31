@@ -316,10 +316,17 @@ fn ws_portrait cx:i64 cy:i64 r:i64 f:i64
   end
   s = slice b 0 1
   w = dtw(f, s)
+  up = 28
   if f == F_H1
-    z = dt(f, cx - w / 2, cy - 23, s, 0x2f1f63)
+    up = 23
+  end
+  if f == F_SUB
+    up = 16
+  end
+  if f != F_TITLE
+    z = dt(f, cx - w / 2, cy - up, s, 0x2f1f63)
   else
-    udyn(f, cx - w / 2, cy + 28, s, 0x2f1f63)
+    udyn(f, cx - w / 2, cy + up, s, 0x2f1f63)
   end
 endfn
 
@@ -329,180 +336,161 @@ endfn
 fn draw_login
   W = gget(G_W)
   H = gget(G_H)
-  big = 0
-  m = 24
-  pw = 420
-  x0 = 56
-  if W >= 1500
-    big = 1
-    m = 32
-    pw = 460
-    x0 = 72
-  end
-  if W >= 1800
-    pw = 560
-    x0 = 96
-  end
-  px = W - m - pw
-  ; shade: a little everywhere, more where the words are
+  ; shade: a little everywhere, more at the top where the time is
   if th_soda() == 0
-    veil(0, 0, W, H, 0, 50 << 40 | 90 << 24 | 0x14050a)
-    veil_side(0, 0, px, H, 170 << 40 | 0x14050a)
+    veil(0, 0, W, H, 0, 60 << 40 | 90 << 24 | 0x14050a)
+    veil(0, 0, W, H / 2, 0, 80 << 40 | 0x14050a)
   end
-  ; arriving and leaving: the clock side and the panel each come and go as one (shell/flow.p)
+  yb = H - TASKBAND + 2
+  ; arriving and leaving: the time with its tiles and the bar each come and go as one (shell/flow.p)
   a = fl_left_a()
   if a > 0
-    lx = x0 - fl_left_dx()
-    fl_group(0, 0, px - 24, H, a)
-    login_time(lx, big)
-    login_crew(lx, px - 48 - x0, big)
+    fl_group(0, 0, W, yb - 70, a)
+    login_time(fl_left_dx())
+    login_tiles(fl_left_dx(), yb)
     fl_group_end()
   end
   a = fl_pan_a()
   if a > 0
-    dx = fl_pan_dx()
-    fl_group(px - 48, 0, W - px + 48, H, a)
-    login_panel(px + dx, m, pw, H - 2 * m, big)
+    fl_group(0, yb - 70, W, H - yb + 70, a)
+    login_bar(yb + fl_pan_dx())
     fl_group_end()
   end
 endfn
 
-fn login_time x:i64 big:i64
+; the day and the time, in the middle
+fn login_time dy:i64
+  W = gget(G_W)
   H = gget(G_H)
-  brand(x, 40, 1)
-  ws_t(F_SUB, x + 68, 47, T_NEOS, on_wall(0xffffff))
   f = F_CLOCK
   asc = F_CLOCK_ASC
-  lh = 190
-  gap = 36
-  y = 124
-  if big != 0
-    f = F_CLOCKX
-    asc = F_CLOCKX_ASC
-    lh = 306
-    gap = 16
-    y = H * 18 / 100
-  end
-  h = gget(G_HM)
-  if h == 0
-    h = 942
-  end
-  h = (h - 1) / 100
-  k = T_WS_G2
-  if h >= 4
-    if h < 12
-      k = T_WS_G0
+  y = H * 7 / 100 - dy
+  if W >= 1500
+    if H >= 900
+      f = F_CLOCKX
+      asc = F_CLOCKX_ASC
+      y = H * 9 / 100 - dy
     end
   end
-  if h >= 12
-    if h < 18
-      k = T_WS_G1
-    end
-  end
-  ws_t(F_H1, x, y, k, on_wall(0xffffff))
-  n = clock_text()
-  b = static CLK
-  s = slice b 0 n
-  ; the round digits start a little inside their box
-  udyn(f, x - lh / 40 + 2, y + gap + asc + 4, s, wall_back())
-  udyn(f, x - lh / 40, y + gap + asc, s, on_wall(0xffffff))
-  y += gap + lh
   day = gget(G_DAY)
   if day != 0
     day -= 1
     v = cal_to_ymd(day)
     kd = AT_DAY0 + cal_weekday(day)
     km = AT_MON1 + v / 100 % 100 - 1
-    dx = x + dk(F_H2, x, y, kd, on_wall(0xffffff)) + 10
-    dx = dx + dnum(F_H2, dx, y, v % 100, on_wall(0xffffff)) + 10
-    z = dk(F_H2, dx, y, km, on_wall(0xffffff))
+    b = static NB2
+    n = uw_utoa(b, 0, v % 100)
+    s = slice b 0 n
+    w1 = dkw(F_H2, kd) + 10
+    w2 = dtw(F_H2, s) + 10
+    x = (W - w1 - w2 - dkw(F_H2, km)) / 2
+    z = dk(F_H2, x, y, kd, on_wall(0xffffff))
+    z = dt(F_H2, x + w1, y, s, on_wall(0xffffff))
+    z = dk(F_H2, x + w1 + w2, y, km, on_wall(0xffffff))
   end
-  ; what the computer is doing before anybody is in
-  y += 58
-  net = clamp(gget(G_NET), 0, 3)
-  k = T_WS_NET0
-  if net != 0
-    k = T_WS_NET1
-    if net == 3
-      k = T_WS_NET2
-    end
-  end
-  dx = x + login_chip(x, y, 10, k) + 12
-  if sys_get(SYS_DISK) != 0
-    z = login_chip(dx, y, 21, T_WS_LOCKED)
-  end
-endfn
-; a small pill with a picture and a few words; returns its width
-fn login_chip x:i64 y:i64 g:i64 k:i64 -> i64
-  w = utw(F_BODY, k) + 62
-  ws_glass(x, y, w, 40, 20, 200)
-  ic(g, x + 16, y + 10, 20, on_wall(0xffffff))
-  ws_t(F_BODY, x + 44, y + 9, k, on_wall(0xffffff))
-  ret w
+  n = clock_text()
+  c = static CLK
+  s = slice c 0 n
+  ; the round digits start a little inside their box
+  x = (W - tbuf_w(f, s)) / 2
+  udyn(f, x + 2, y + 44 + asc + 4, s, wall_back())
+  udyn(f, x, y + 44 + asc, s, on_wall(0xffffff))
 endfn
 
-; the five who look after the computer, side by side
-fn login_crew x:i64 w:i64 big:i64
+; what goes on, before anybody is in: how much and when, never what or with whom (shell/tiles.p). What plays can be paused from here
+fn login_tiles dy:i64 yb:i64
+  W = gget(G_W)
   H = gget(G_H)
-  th = 92
-  if big != 0
-    th = 136
+  n = 2
+  if tl_player() != 0
+    n = 3
   end
-  y = H - 56 - th
-  if big == 0
-    y = H - 32 - th
+  n = imin(n, imax((W - 36) / 312, 1))
+  w = imin((W - 48 - (n - 1) * 12) / n, 340)
+  y = H * 59 / 100 - dy
+  if y + (w - 12) / 2 + 60 > yb
+    ret
   end
-  ws_t(F_BODY, x, y - 34, T_CREW, on_wall(0xffffff))
-  tw = (w - 64) / 5
-  for i 0 5
-    tx = x + i * (tw + 16)
-    raise(tx, y, tw, th, 16, 2)
-    ws_glass(tx, y, tw, th, 16, 205)
-    ; its colour, as in the Hive
-    rrect(tx + 14, y + 1, tw - 28, 3, pk(1, pu_col((i + 1) % 6, 1), 256))
-    if big != 0
-      agent_sprite(i, 0, tx + 14, y + 14)
-      pw = utw(F_SMALL, T_WS_ASLEEP) + 20
-      rrect(tx + tw - pw - 14, y + 24, pw, 26, pk(13, on_wall(0xffffff), 40))
-      ws_t(F_SMALL, tx + tw - pw - 4, y + 28, T_WS_ASLEEP, on_wall(0xffffff))
-      ws_t(F_ROWT, tx + 18, y + 72, T_WS_A0 + i, on_wall(0xffffff))
-      ws_t(F_SMALL, tx + 18, y + 102, T_WS_R0 + i, on_wall(0xf0dfe2))
-    else
-      agent_sprite(i, 0, tx + tw / 2 - 24, y + 10)
-      ws_t(F_SMALL, tx + (tw - utw(F_SMALL, T_WS_A0 + i)) / 2, y + 62, T_WS_A0 + i, on_wall(0xffffff))
-    end
+  x = (W - n * w - (n - 1) * 12) / 2
+  tln_set(11, 1)
+  tl_tile(TK_CAL, TL_W, TL_ILOCK, x, y, w)
+  x += w + 12
+  if n == 3
+    tl_tile(TK_MUS, TL_W, TL_ILOCK + 1, x, y, w)
+    x += w + 12
   end
+  if n > 1
+    tl_tile(TK_HIVE, TL_W, TL_ILOCK + 2, x, y, w)
+  end
+  tln_set(11, 0)
 endfn
 
-fn login_panel x:i64 y:i64 w:i64 h:i64 big:i64
-  raise(x, y, w, h, 28, 4)
-  ws_glass(x, y, w, h, 28, 214)
-  mid = x + w / 2
-  cw = 400
-  if w < 560
-    cw = w - 80
+; the bar at the bottom, where the desktop's is: who, the password, the battery, and the two ways to turn the computer off
+fn login_bar y:i64
+  W = gget(G_W)
+  w = imin(904, W - 48)
+  x = (W - w) / 2
+  desk_panel(x, y, w, 60, 236)
+  ink = th_ink()
+  ws_portrait(x + 36, y + 30, 23, F_SUB)
+  tx = x + 72
+  if w >= 700
+    ws_name(F_BTN, tx, y + 20, ink)
+    tx += imin(ws_name_w(F_BTN), 200) + 16
   end
-  fx = mid - cw / 2
-  ; the face, the name, the field, the button and the line under it are one block in the middle
-  cy = y + (h - 72 - 440) / 2
-  r = 66
-  ws_portrait(mid, cy + r, r, F_TITLE)
-  cy += 2 * r + 22
-  ws_name(F_H1, mid - ws_name_w(F_H1) / 2, cy, on_wall(0xffffff))
-  cy += 74
-  ws_field(fx, cy, cw, 21)
-  ws_dots(fx, cy, cw)
-  cy += 68
-  ws_btn(UX_OK, fx, cy, cw, T_WS_GO, 1)
-  login_line(fx, cy + 64, cw)
-  ; restart and power off
-  bw = (cw - 12) / 2
-  by = y + h - 44 - 28
-  rrect(fx, by - 24, cw, 1, pk(0, on_wall(0xffffff), 50))
-  ws_power(fx, by, bw, WS_RESTART, 51 << 16 | T_P1)
-  ws_power(fx + bw + 12, by, bw, WS_OFF, 18 << 16 | T_WS_POWER)
+  rx = x + w - 54
+  login_ic(WS_OFF, rx, y + 8, 18, T_WS_POWER)
+  rx -= 48
+  login_ic(WS_RESTART, rx, y + 8, 51, T_P1)
+  rx -= 12
+  rrect(rx, y + 15, 1, 30, pk(0, th_line(), 256))
+  v = sys_get(SYS_BATT)
+  if (sys_get(SYS_BATST) & 16) * sys_get(SYS_OK) != 0
+    if v >= 0
+      b = static NB2
+      n = uw_utoa(b, 0, v)
+      s = slice b 0 n
+      bw = dtw(F_SMALL, s) + dkw(F_SMALL, AT_TL_PC)
+      rx -= bw + 14
+      z = dt(F_SMALL, rx, y + 21, s, th_muted())
+      z = dk(F_SMALL, rx + z, y + 21, AT_TL_PC, th_muted())
+      rx -= 28
+      ic(20, rx, y + 20, 20, th_muted())
+    end
+  end
+  fw = rx - 14 - tx
+  ; the field, always the one that is typed in, with its button at its end
+  rrect(tx - 1, y + 8, fw + 2, 44, pk(22, th_acc(), 256))
+  rrect(tx + 1, y + 10, fw - 2, 40, pk(20, th_card(), 256))
+  ic(21, tx + 15, y + 20, 20, th_muted())
+  cur_area(tx, y + 9, fw, 42, CU_TEXT)
+  bw = utw(F_BTN, T_WS_GO) + 32
+  rrect(tx + fw - bw - 4, y + 13, bw, 34, pk(17, th_acc(), 256))
+  ws_t(F_BTN, tx + fw - bw + 12, y + 20, T_WS_GO, 0xffffff)
+  ux_hit(UX_OK, tx + fw - bw - 4, y + 13, bw, 34)
+  n = imin(gget(G_PWLEN), (fw - bw - 80) / 18)
+  for i 0 n
+    rrect(tx + 48 + i * 18, y + 25, 10, 10, pk(5, ink, 256))
+  end
+  on = 1
+  if ss_get(S_REDUCE) == 0
+    on = 1 - tick_real() / 15 % 2
+  end
+  if on != 0
+    rrect(tx + 47 + n * 18, y + 19, 2, 22, pk(0, th_acc(), 256))
+  end
+  if n == 0
+    ws_t(F_BODY, tx + 54, y + 18, T_WS_PWHOLD, th_muted())
+  end
+  login_line(x + w / 2 - 200, y - 54, 400)
 endfn
-; under the button: what went wrong or how long to wait; nothing otherwise, the field says what to do
+; a round button with a picture; its name shows when it is pointed at
+fn login_ic id:i64 x:i64 y:i64 g:i64 k:i64
+  ic(g, x + 12, y + 12, 20, th_ink())
+  ux_hit(id, x, y, 44, 44)
+  ux_hint(x, y, 44, 44, k)
+endfn
+; above the bar: what went wrong or how long to wait; nothing otherwise, the field says what to do
 fn login_line x:i64 y:i64 w:i64
   mid = x + w / 2
   left = pref_get(4) - mo_clock()
@@ -537,18 +525,6 @@ endfn
 fn ws_warn x:i64 y:i64 w:i64
   rrect(x, y, w, 40, pk(10, 0xf9dad9, 256))
 endfn
-; gk = picture << 16 | text
-fn ws_power x:i64 y:i64 w:i64 id:i64 gk:i64
-  rrect(x, y, w, 44, pk(12, on_wall(0xffffff), 36))
-  veil(x, y, w, 44, 12, 20 << 40 | 0xffffff)
-  k = gk & 0xffff
-  tw = utw(F_BTN, k) + 30
-  tx = x + (w - tw) / 2
-  ic(gk >> 16, tx, y + 12, 20, on_wall(0xffffff))
-  ws_t(F_BTN, tx + 30, y + 12, k, on_wall(0xffffff))
-  ux_hit(id, x, y, w, 44)
-endfn
-
 ; ---------------------------------------------------------------- presses
 fn welcome_click key:i64
   id = key & 4095
@@ -562,6 +538,15 @@ fn welcome_click key:i64
     end
     if id == WS_OFF
       power_do(2)
+    end
+    ; what plays can be paused and changed; nothing else on this screen opens anything
+    a = id - UX_TL - (TL_ILOCK + 1) * 8
+    if a > 0
+      if a < 4
+        if tl_player() != 0
+          tl_press(TK_MUS, a)
+        end
+      end
     end
     ret
   end
