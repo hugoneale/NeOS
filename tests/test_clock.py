@@ -24,7 +24,12 @@ try:
         while time.time() - t0 < SECONDS:
             q.shot(PIC); shots.append((time.time() - t0, np.asarray(Image.open(PIC).convert('RGB'), dtype=np.int16)[::2, ::2]))
         took = shots[-1][0] - shots[0][0]
-        turns = sum(1 for (_, a), (_, b) in zip(shots, shots[1:]) if np.abs(a - b).max() > 24)
+        # a photograph taken while the screen is being drawn shows a part of the change, and the next one the rest: changes less than
+        # 100 ms after the last turn belong to it
+        when = [t for (_, a), (t, b) in zip(shots, shots[1:]) if np.abs(a - b).max() > 24]
+        turns = 0; last = -1
+        for t in when:
+            if t - last > 0.1: turns += 1; last = t
         every = took * 1000 / turns if turns else 0
         print('%d photographs in %.1f s, the caret turned %d times: every %d ms (256 by the clock)' % (len(shots), took, turns, every))
         # a photograph takes a while, so a turn can be missed but never invented: between 256 ms and half as often again is the
