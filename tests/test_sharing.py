@@ -6,7 +6,7 @@ two:  two NeOS on one cable. Nothing moves while only one of them shares. Then f
       Then one revokes the other, and the revoked one gets nothing that is new.
 peer: one NeOS and a second implementation in Python (devices_peer.py). What it is told by a device it shares with is checked: a
       path that leads out of the folder, contents that are not what was promised. A device revoked by one it shares with is forgotten.
-full: a 2 MiB drive filled to the last block after sharing began. A deletion from the other device is still taken over and noted on
+full: a small drive filled to the last block after sharing began. A deletion from the other device is still taken over and noted on
       the drive, and after switching off without warning the deleted file has not come back.
 Run: tests/test_sharing.py [--built] [two|peer|full]   (about 20 minutes; QEMU, Pillow and cryptography needed)
      --reuse keeps the two paired drives in build/ and starts from them the next time, for working on the later steps"""
@@ -264,7 +264,7 @@ def full():
     """a drive that fills up after sharing began: what is shared is still noted on it, and a deleted file does not come back"""
     port = free_port()
     net = ['-device', 'virtio-net-pci,netdev=n0,id=nic0', '-netdev', 'user,id=n0,hostfwd=tcp:127.0.0.1:%d-:5870' % port]
-    q = Vm('f', net, size=['2'])
+    q = Vm('f', net, size=['room=800'])
     last_w = lambda: (re.findall(r'W(\d)', q.dbg()) or ['0'])[-1]
     try:
         q.first(); time.sleep(2); mine, = pair(q, port, [b'mine'])
