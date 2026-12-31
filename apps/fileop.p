@@ -346,7 +346,12 @@ fn fo_copy_step
       ret
     end
     fin = 1
-    big = vfs_big(src)
+    big = vfs_big(j)
+    if vfs_big(src) != big
+      ; the original grew and went to the drive while it was copied in memory
+      fo_fail(2)
+      ret
+    end
     if big != 0
       off = vget(j, V_SIZE)
       fo_set(FO_DONEB, fo_get(FO_DONEB) + off - fo_get(FO_OFF))
@@ -560,6 +565,15 @@ fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
   end
   if vget(src, V_KIND) == VKIND_DIR
     if vfs_is_under(dir, src) != 0
+      ret 0
+    end
+  end
+  if vfs_bigin(src) != 0
+    ; files kept on the drive stay in /home (vfs_copy)
+    if vfs_top(dir) != vfs_top(src)
+      ret 0
+    end
+    if vfs_fits(src, dir, len(name)) == 0
       ret 0
     end
   end
