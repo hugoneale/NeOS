@@ -827,6 +827,10 @@ fn wm_set_mode id:i64 mode:i64
     y = add ay DOCKM
     h = sub ah DOCKM
     h = sub h DOCKM
+    if eq app A_CTL
+      ; only as tall as what is in it: the messages stand below (shell/notes.p)
+      h = call imin h CTL_H
+    end
     x = call dock_x id w 0
     call dock_alone id
   end

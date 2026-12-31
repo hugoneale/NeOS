@@ -647,6 +647,9 @@ fn key_nudge kf:i64 c:i64 -> i64
       if eq id 20
         set = S_BRIGHT
       end
+      if eq id 21
+        set = S_VOL
+      end
     end
     if eq a A_PERS
       r = call pers_nudge id d
@@ -1009,6 +1012,11 @@ fn shell_down x:i64 y:i64
   h = call wm_hit x y
   id = shr h 8
   reg = and h 255
+  ; the list of messages stands on the desktop, over whatever window is there (shell/notes.p)
+  nl = call notes_at key
+  if ne nl 0
+    ret
+  end
   if eq id 0
     ret
   end
@@ -1335,10 +1343,20 @@ fn shell_click x:i64 y:i64 key:i64
   if ne om 0
     call gset G_MENU 0
     if eq om 9
-      ni = sub id UX_NOTE
-      if ult ni NOTE_N
-        call note_open ni
-        ret
+      own = shr key 12
+      if eq own 0
+        used = call notes_click id
+        if ne used 0
+          ; it stays open for what is answered or cleared in it
+          own = sub id UX_MCLR
+          if ult own 3
+            call gset G_MENU 9
+          end
+          if eq id UX_BLOCK
+            call gset G_MENU 9
+          end
+          ret
+        end
       end
     end
     ni = sub id UX_ITEM

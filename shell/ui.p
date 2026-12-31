@@ -360,6 +360,11 @@ fn draw_window fb:buf id:i64
   if eq hd 0
     call plain_app x y w a
   end
+  if eq a A_CTL
+    ny = add y h
+    ny = add ny 12
+    call notes_under id x ny w
+  end
   md = call wget id W_MODE
   sz = call wm_docked id
   if ne md M_MAX

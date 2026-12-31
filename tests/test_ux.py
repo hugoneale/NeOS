@@ -5,6 +5,7 @@ import os, subprocess, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, 'tools')
 import shot
+from shotlib import Sc
 if subprocess.run(['sh', 'tools/build_sim.sh'], capture_output=True).returncode:
     sys.exit('the simulator did not build')
 data = open('build/assets.bin', 'rb').read()
@@ -49,6 +50,25 @@ CTL, RES, HIVE, VEGA = 223, 222, 200, 106      # VEGA opens from its place in th
 case('Personalise switches the theme', press([], 2, 144, (2, 12)) + ['E 13 17 2'])
 case('Quick settings: a tile switches', press([], CTL, (2, 10)) + ['E 13 15 1'])
 case('Quick settings: the middle of the volume slider is half loud', press(['Y 21 1', 'T', 'R'], CTL, (2, 21)) + ['E 13 3 50'])
+# the messages (shell/notes.p): a copy that takes over two seconds leaves one behind the bell, a quick one none. E 35: 0 kept, 1 not
+# seen, 2 needing an answer. E 9: the stage, 1 the sign-in screen
+BELL, CLEAR, NOTE = 320, 362, 310
+def copied(slice_):
+    s = Sc(); s.c.append(f'J 14 {slice_}'); s.app('files').t(10)
+    for i in range(3): s.key(203, 0, 2)                      # Pictures
+    return s.key(99, 4, 2).key(118, 4, 0).t(130).c + ['R']
+case('a quick copy leaves no message', copied(2000000) + ['E 35 0 0'])
+slow = copied(3000)
+case('a long copy leaves one message, not seen yet', slow + ['E 35 0 1', 'E 35 1 1', 'E 35 2 0'])
+case('the bell shows it, and then it is seen', press(slow, BELL) + ['E 35 0 1', 'E 35 1 0'])
+case('Clear empties the list', press(slow, BELL, CLEAR) + ['E 35 0 0'])
+case('Quick settings shows the messages under its switches too', press(slow, CTL) + ['E 35 1 0'])
+case('Clear works there, and the panel stays', press(slow, CTL, CLEAR) + ['E 35 0 0', 'E 7 4 0'])
+case('a full drive needs an answer', press(['Y 44 4', 'T', 'R'], BELL) + ['E 35 2 1', 'E 6 2 0'])
+case('pressing that line opens Disk Utility', press(['Y 44 4', 'T', 'R'], BELL, NOTE + 3) + ['E 6 2 1'])
+case('Quick settings: Lock shows the sign-in screen', press([], CTL, (2, 35)) + ['T', 'R'] * 60 + ['E 9 0 1'])
+case('Quick settings: Power opens the menu and does nothing by itself', press([], CTL, (2, 36)) + ['E 30 0 0', 'E 9 0 2'])
+case('and its Lock works from there', press([], CTL, (2, 36), 40) + ['T', 'R'] * 60 + ['E 9 0 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])

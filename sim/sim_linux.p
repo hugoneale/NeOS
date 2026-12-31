@@ -709,6 +709,16 @@ fn main -> i64 !os
         ; E 26 cell value: a cell of the file job (FO_ in apps/fileop.p)
         v = call fo_get bb
       end
+      if eq a 35
+        ; E 35 0 value: how many messages are kept behind the bell, E 35 1: not seen yet, E 35 2: how many things need an answer now
+        v = call msg_count
+        if eq bb 1
+          v = call msg_new
+        end
+        if eq bb 2
+          v = call note_count
+        end
+      end
       if eq a 27
         ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder
         v = call vget bb V_KIND

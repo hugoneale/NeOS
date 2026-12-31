@@ -462,8 +462,30 @@ PN_GB| GB
 PN_MS| ms
 PN_PAGES| pages
 PN_PAGE1| page
-NT_TITLE|Needs you now
-NT_NONE|Nothing. Questions and warnings show here.
+NT_TITLE|Needs you
+NT_NONE|Questions, warnings and finished work show here.
+NM_NONE|Nothing new
+NM_EARLY|Earlier
+NM_CLEAR|Clear
+NM_COPY| copied
+NM_MOVE| moved
+NM_BIN| deleted
+NM_BACK| put back
+NM_DEL| deleted for good
+NM_EMPTY|Recycle bin emptied
+NM_COPYF| was not copied
+NM_MOVEF| was not moved
+NM_BINF| was not deleted
+NM_BACKF| was not put back
+NM_DELF| was not deleted
+NM_EMPTYF|Recycle bin not emptied
+NM_TO|To 
+NM_INBIN|In the Recycle bin
+NM_WROTE| wrote to you
+NM_INHIVE|Read it in the Hive
+NM_DONE| has finished
+NM_PAIR|Two devices are paired
+NM_PAIRS|Choose in Devices what they share
 NT_0|An agent asks for your yes or no
 NT_1|Another device wants to pair
 NT_2|A device offers you its look
@@ -652,9 +674,18 @@ PN_LOOKS|Ready-made looks
 PN_UNDO|Undo
 PN_ALLSET|All settings
 PN_Q0|Network
-PN_Q1|Devices
-PN_Q2|Personalise
-PN_Q3|All settings
+PN_AGENTS|Agents
+PN_DARK|Dark
+PN_DARK1|Night light
+PN_DARK2|Less motion
+PN_DARK3|Contrast
+PN_WELL|Running well
+PN_HARD|Working hard
+PN_PCPU|Processor 
+PN_PMEM| %, memory 
+PN_QSET|All settings
+PN_QLOCK|Lock
+PN_QPOW|Power
 PN_VNONE|No language model here, short commands work
 PN_VSAY0|Make it look like paper
 PN_VSAY1|Make it look like midnight

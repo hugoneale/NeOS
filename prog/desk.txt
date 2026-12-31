@@ -213,3 +213,5 @@ pcx_result      pcx_result        tm     o                  -> i
 pcx_bytes       pcx_bytes         tm                        -> i
 xf_ask          xf_ask            tm     i<3 n              -> i
 xf_result       xf_result         tm                        -> i
+# Quick settings: lock, or open the power menu, where the user still chooses (shell/desk.p)
+leave_ask       leave_ask         op     i<2                -> v

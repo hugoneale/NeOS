@@ -294,7 +294,7 @@ an "Open again" in its place, the desktop goes on, and the panel opened again sh
 
 | Panel | Program | Rights | What it can do, and no more |
 |---|---|---|---|
-| Quick settings | `prog/ctl.p` | `st`, `op` | set the switches and the slider it shows; open Settings at a page |
+| Quick settings | `prog/ctl.p` | `st`, `op`, `av` | set the switches and the sliders it shows; open Settings, the Hive and System Monitor; lock, or open the power menu; see what the agents do |
 | Jepa Kernel | `prog/jepa.p` | `av` | read what the agents are and did. It can change nothing |
 | Personalise | `prog/pers.p` | `st`, `op` | set the accent and the look by its name |
 | System Monitor | `prog/res.p` | `sy`, `op` | read the system's numbers and the list of what runs, and end a task |

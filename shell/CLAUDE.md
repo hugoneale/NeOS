@@ -8,6 +8,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Windows: move, resize, focus, session state | `wm.p input.p` (`docs/WINDOWS.md`) | `tests/test_windows.py`, `tests/test_shell.sh` |
 | Snapping, Alt+Tab, Task View, virtual desktops | `snap.p switch.p` | `tests/test_windows.py` |
 | Bars, Start, app drawer | `ui.p desk.p` | `tests/test_apps.py`, `tests/test_layout.py` |
+| Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_ux.py`, `tests/test_keyboard.py` |
 | Rules every control follows | `ux.p` | `tests/test_ux.py`, `tests/test_controls.py` |
 | Materials, themes, icons, pointer | `theme.p glass.p icons.p draw2.p cursor.p` (`docs/LOOK.md`) | `tests/test_contrast.py`, `tests/test_frame.py` |

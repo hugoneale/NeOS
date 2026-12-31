@@ -192,6 +192,7 @@ fn fo_finish
   fo_say(k)
   fo_set(FO_LAND, mo_clock())
   fo_end(FOS_DONE)
+  msg_files(1)
 endfn
 
 ; a moved thing returns to its folder under its old name
@@ -239,6 +240,7 @@ fn fo_fail why:i64
   end
   fo_say(k)
   fo_end(FOS_FAIL)
+  msg_files(0)
 endfn
 
 ; 1 when the job can still be stopped: not while a delete for good waits for the drive, there is nothing to take back then
@@ -544,6 +546,8 @@ fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
     nb[k] = name[k]
   end
   fo_set(FO_NEWN, n)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(src, ob))
   fo_set(FO_FROM, vget(src, V_PARENT))
   fo_set(FO_TO, dir)
   fo_add(src, 0)
@@ -596,6 +600,9 @@ fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   end
   fo_begin(win, kind)
   fo_set(FO_FROM, vget(ino, V_PARENT))
+  ; its name for the message afterwards, when it is gone
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(ino, ob))
   if kind == FOK_EMPTY
     fo_set(FO_FROM, ino)
     for c 2 VMAXINO

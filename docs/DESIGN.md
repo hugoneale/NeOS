@@ -102,15 +102,29 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 | control | places | what it does |
 |---|---|---|
-| Network | Wi-Fi in the top bar, beside the Quick settings sliders | the same state; the Wi-Fi mark opens Settings on its Network page, the sliders open Quick settings |
+| Network | Wi-Fi in the top bar, the first card of Quick settings | the same state; both open Settings on its Network page |
 | Settings | pinned tile and gear in the dock | both open Settings |
-| Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
+| Lock, restart, power off | power button in the top bar; Quick Actions in the drawer; Lock and Power in Quick settings | the same actions; Power in Quick settings only opens the menu of the top bar |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
-| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Monitor |
+| Load, memory, tasks | load graph in the dock; System Monitor in the drawer; the computer's line in Quick settings | all open System Monitor |
+| Messages | the bell in the top bar; under Quick settings while that stands at a side | one list (below) |
 | The full process list | Task Manager, also from that panel | |
-| Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
+| Agents | Hive button in the top bar; Hive in the drawer; the Agents card of Quick settings | all open the Hive panel |
 | Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
 | Volume | the speaker in the top bar, Quick settings, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+
+### Quick settings and messages
+
+Quick settings is only as tall as what is in it: network and agents in words, volume and brightness, four switches (Dark, Night light,
+Less motion, Contrast), how the computer is doing, and the ways out. The list of messages stands under it, or alone when the bell is
+pressed; beside a panel that is already there, never over it (`shell/notes.p`).
+
+- **Needs you** is what waits for an answer now. It is worked out, not stored: a line goes when its cause is gone. An agent's question
+  has its two answers in the list, so nobody has to look for them. The bell carries the number of these, in the accent.
+- **Earlier** is what finished while the user was busy elsewhere: a file job that took over two seconds or failed, an agent that is done
+  while the Hive is closed, a device that wrote or was paired. At most twelve, in memory only. A plain dot on the bell until they were seen.
+- A message names the thing and what became of it, then where it is; pressing it opens the app it came from. No message for what the
+  user just watched happen, and none that asks for attention without a reason.
 
 ## 3. Panels
 

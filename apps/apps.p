@@ -434,7 +434,11 @@ endfn
 static TBC 16
 ; the wall clock as text in TBC; returns its length
 fn clock_str -> i64
-  v = gget(G_HM)
+  ret hm_str(gget(G_HM))
+endfn
+; the same for a time v kept from G_HM
+fn hm_str at:i64 -> i64
+  v = at
   if v == 0
     v = 942
   end

@@ -24,7 +24,6 @@ static DRN 64
 static DRT 128
 const UX_BACK 271
 static DKS 32
-const UX_NOTE 310
 const UX_BELL 320
 const UX_NET 321
 const UX_BATT 322
@@ -144,6 +143,7 @@ fn desk_tick
   if gget(G_TICK) % 6 == 0
     mode_follow()
   end
+  notes_tick()
 endfn
 
 ; ---------------------------------------------------------------- the top bar: the app and its menus; the Hive and the system's state
@@ -228,186 +228,6 @@ fn bar_spot id:i64 cx:i64 on:i64
     rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), 56))
   end
   ux_hit(id, cx - 20, bary() + 4, 40, 40)
-endfn
-
-; what needs the person now, in the order in which it is urgent: 0 when there is no i-th thing. The bell shows these, nothing is
-; stored: a line goes when its cause is gone
-const NOTE_N 8
-fn note_kind k:i64 -> i64
-  if k == 0
-    if agx_pending() != 0
-      ret 1
-    end
-  end
-  if k == 1
-    if dv_state() == DV_COMPARE
-      ret 1
-    end
-  end
-  if k == 2
-    if dv_offer() != 0
-      ret 1
-    end
-  end
-  ; something did not get onto the drive (SYS_SAVE, shell/persist.p): because it is full (3), or for another reason (4)
-  sv = sys_get(SYS_SAVE)
-  if k == 3
-    if sv & 4 != 0
-      ret 1
-    end
-  end
-  if k == 4
-    if sv != 0
-      if sv & 4 == 0
-        ret 1
-      end
-    end
-  end
-  ; a start that was asked to put the files back from the snapshot says what came of it, until the note is clicked
-  if k == 7
-    if sys_get(SYS_SNAPBACK) != 0
-      ret 1
-    end
-  end
-  if sys_get(SYS_OK) != 0
-    if k == 5
-      ; said already, and more to the point, by "The drive is full"
-      if sv & 4 == 0
-        if sys_get(SYS_DISK) > 0
-          if sys_get(SYS_DISKFREE) * 20 < sys_get(SYS_DISK)
-            ret 1
-          end
-        end
-      end
-    end
-    if k == 6
-      if sys_get(SYS_RAMUSED) * 10 > sys_get(SYS_RAM) * 9
-        ret 1
-      end
-    end
-  end
-  ret 0
-endfn
-fn note_count -> i64
-  n = 0
-  for k 0 NOTE_N
-    n += note_kind(k)
-  end
-  ret n
-endfn
-; the lines under a note's first: what it means for the person and what to do. 0 when the first line says it all
-fn note_more k:i64 -> i64
-  if k == 3
-    ret 2
-  end
-  if k == 4
-    ret 1
-  end
-  if k == 7
-    ret 1
-  end
-  ret 0
-endfn
-fn note_h k:i64 -> i64
-  ret 48 + note_more(k) * 18
-endfn
-fn note_open k:i64
-  gset(G_MENU, 0)
-  if k == 3
-    ; where the drive's room is, and what takes it
-    id = wm_find(A_DISK)
-    if id == 0
-      id = wm_open(A_DISK)
-    else
-      wm_restore(id)
-    end
-    ret
-  end
-  if k == 7
-    sys_set(SYS_SNAPBACK, 0)
-    ret
-  end
-  a = A_RES
-  if k == 0
-    a = A_HIVE
-  end
-  if k == 1
-    a = A_DEV
-  end
-  if k == 2
-    a = A_DEV
-  end
-  if pn_shown(a) == 0
-    pn_toggle(a)
-  end
-endfn
-fn desk_notes
-  if gget(G_MENU) != 9
-    ret
-  end
-  n = note_count()
-  h = 56
-  for k 0 NOTE_N
-    if note_kind(k) != 0
-      h += note_h(k) + 8
-    end
-  end
-  if n == 0
-    h += 56
-  end
-  x = gget(G_W) - BARX - 360
-  y = TOPH + 6
-  desk_panel(x, y, 360, h, 240)
-  ux_hit(UX_BLOCK, x, y, 360, h)
-  dk(F_BTN, x + 18, y + 16, AT_NT_TITLE, th_ink())
-  yy = y + 48
-  if n == 0
-    dk(F_SMALL, x + 18, yy + 8, AT_NT_NONE, th_muted())
-  end
-  for k 0 NOTE_N
-    if note_kind(k) != 0
-      hu = PU_ROSE
-      if k > 0
-        hu = PU_BLUE
-      end
-      if k > 2
-        hu = PU_ROSE
-      end
-      if k > 4
-        hu = PU_AMBER
-      end
-      if k == 7
-        hu = PU_BLUE
-      end
-      ch = note_h(k)
-      pn_card(x + 10, yy, 340, ch, hu)
-      t = AT_NT_0 + k
-      if k == 7
-        if sys_get(SYS_SNAPBACK) < 0
-          t = AT_NT_7N
-        end
-        dk(F_SMALL, x + 24, yy + 33, AT_NT_7H, th_muted())
-      end
-      dk(F_SMALL, x + 24, yy + 15, t, th_ink())
-      if k == 3
-        t = AT_NT_3F
-        if sys_get(SYS_SAVE) & 2 != 0
-          t = AT_NT_3S
-        end
-        dk(F_SMALL, x + 24, yy + 33, t, th_muted())
-        t = AT_NT_3H
-        if sys_get(SYS_SAVEHELD) != 0
-          t = AT_NT_3P
-        end
-        dk(F_SMALL, x + 24, yy + 51, t, th_muted())
-      end
-      if k == 4
-        dk(F_SMALL, x + 24, yy + 33, AT_NT_4H, th_muted())
-      end
-      ux_hit(UX_NOTE + k, x + 10, yy, 340, ch)
-      yy += ch + 8
-    end
-  end
 endfn
 
 ; the speaker: no arcs when silent, a cross beside it when muted
@@ -543,8 +363,18 @@ fn desk_topright
   cx = r0 - 124
   bar_spot(UX_BELL, cx, on)
   ic(15, cx - 10, cy - 10, 20, ink)
-  if note_count() != 0
-    rrect(cx + 3, cy - 12, 9, 9, pk(4, th_acc(), 256))
+  ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
+  nn = note_count()
+  if nn != 0
+    rrect(cx + 1, cy - 15, 17, 17, pk(8, th_acc(), 256))
+    dn = static DRN
+    dn[0] = 48 + imin(nn, 9)
+    s = slice dn 0 1
+    dt(F_TINY, cx + 10 - dtw(F_TINY, s) / 2, cy - 15, s, 0xffffff)
+  else
+    if msg_new() != 0
+      rrect(cx + 4, cy - 12, 8, 8, pk(4, ink, 256))
+    end
   end
   ; the volume
   on = 0
@@ -1339,7 +1169,14 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
   end
   if id == UX_BELL
     gset(G_START, 0)
+    ; the list already stands under Quick settings: then the bell leaves the list alone and puts the switches away
+    if notes_below() != 0
+      pn_toggle(A_CTL)
+    end
     gset(G_MENU, 9)
+    ret 1
+  end
+  if notes_click(id) != 0
     ret 1
   end
   if id == UX_VOL
@@ -1440,4 +1277,15 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     ret 1
   end
   ret 0
+endfn
+
+; the two ways out in Quick settings: 0 locks, 1 opens the power menu, where the user still chooses (prog/desk.txt)
+fn leave_ask k:i64
+  if k == 0
+    gset(G_MENU, 0)
+    power_do(0)
+    ret
+  end
+  gset(G_START, 0)
+  gset(G_MENU, 7)
 endfn
