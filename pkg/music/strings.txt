@@ -1,0 +1,17 @@
+MUS_PATH|/home/neo/Music
+MUS_HOME|/home/neo
+MUS_NONE|Nothing is playing
+MUS_PICK|Choose a song from the list below.
+MUS_EMPTY|No music in this folder yet
+MUS_EMPTY2|Put WAV, FLAC, MP3 or Ogg Vorbis files into a folder called Music in your files, or open one from Files.
+MUS_BAD|This file cannot be played: it is damaged, or of a kind Music does not read yet.
+MUS_SILENT|No sound device was found: the song runs, but nothing is heard.
+MUS_SONGS|Songs in
+MUS_K1|WAV
+MUS_K2|FLAC
+MUS_K3|MP3
+MUS_K4|Ogg Vorbis
+MUS_STEREO|stereo
+MUS_MONO|one channel
+MUS_HZ|Hz
+MUS_KEYS|Space plays and pauses. Left and right jump five seconds, N and P change the song.

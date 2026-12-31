@@ -283,7 +283,8 @@ fn xl_lock !hw
       break
     end
     call irq_restore f
-    call sched_yield
+    ; asleep, not only giving way: whoever holds the lock may be of a lower class, and would not run while this thread is ready
+    call sched_sleep 1
   end
 endfn
 

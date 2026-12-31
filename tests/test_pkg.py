@@ -19,11 +19,11 @@ def check(ok, what):
 
 N = 100
 MANY = os.path.join(ROOT, 'build', 'pkgtest')
-def make(d, name, i, prefix, body=None, strings=None):
+def make(d, name, i, prefix, body=None, strings=None, opens=''):
     p = os.path.join(d, name); os.makedirs(p)
     P = prefix.upper()
     open(os.path.join(p, 'app.txt'), 'w').write('id %d\nname Sample %s\nshort S %s\nsize 520 360\nicon %d %s\nprefix %s\nrights -\nfolder -\ntick 0\n'
-        % (i, name[-3:], name[-3:], 60 + i % 8, genapps.PURPOSE[i % 8], prefix))
+        % (i, name[-3:], name[-3:], 60 + i % 8, genapps.PURPOSE[i % 8], prefix) + opens)
     # cell 0: its own number when it opens, one more for each Enter
     open(os.path.join(p, name + '.p'), 'w').write(body or '''fn %(p)s_init win:i64
   as_set(win, 0, %(i)d)
@@ -57,18 +57,21 @@ refused('a prefix the desktop uses is refused', prefix='files')
 refused('a number below 32 is refused', i=7)
 refused('a function outside the app\'s prefix is refused', body='fn twob_init win:i64\nendfn\nfn twob_draw win:i64 x:i64 y:i64 w:i64 h:i64\nendfn\nfn twob_click win:i64 hit:i64 x:i64 y:i64\nendfn\nfn twob_key win:i64 c:i64 mods:i64\nendfn\nfn helper a:i64\nendfn\n')
 refused('an app without a draw handler is refused', body='fn twob_init win:i64\nendfn\nfn twob_click win:i64 hit:i64 x:i64 y:i64\nendfn\nfn twob_key win:i64 c:i64 mods:i64\nendfn\n')
+OPENER = ''.join('fn twob_%s\nendfn\n' % h for h in ('init win:i64', 'draw win:i64 x:i64 y:i64 w:i64 h:i64', 'click win:i64 hit:i64 x:i64 y:i64', 'key win:i64 c:i64 mods:i64', 'open win:i64 ino:i64'))
+refused('two apps for one kind of file are refused', opens='opens png\n', body=OPENER)
+refused('an app that opens files and has no open handler is refused', opens='opens zzz\n')
 refused('a string outside the app\'s prefix is refused', strings='HELLO|Hello\n')
 check(subprocess.run([sys.executable, 'tools/genapps.py', 'check']).returncode == 0, 'the apps in pkg/ pass the checks')
 
-# the real apps in pkg/, and N generated ones on every second number from 56 on (so the numbers have gaps)
+# the real apps in pkg/, and N generated ones on numbers from 40 on (with gaps)
 shutil.rmtree(MANY, ignore_errors=True); os.makedirs(MANY)
 real = [a['dir'] for a in genapps.load()]
 for r in real: shutil.copytree(os.path.join(ROOT, 'pkg', r), os.path.join(MANY, r))
-ids = [56 + 2 * k for k in range(N)]
-# a real app may have one of those numbers: a free one from between them is taken instead
-have = {a['id'] for a in genapps.load()}
-spare = [i for i in range(57, 255, 2) if i not in have]
-ids = [spare.pop() if i in have else i for i in ids]
+# numbers the real apps do not have, with a gap after every seventh
+taken = {a['id'] for a in genapps.load()}
+free = [i for i in range(40, 256) if i not in taken]
+ids = [i for k, i in enumerate(free) if k % 8 != 7][:N]
+assert len(ids) == N, 'not enough free app numbers for %d generated apps' % N
 for k, i in enumerate(ids): make(MANY, 'sample%03d' % k, i, 'sm%03d' % k)
 # two of them share a source outside their folders and a table that a command makes: cell 1 is 14 when both are built in, once
 os.makedirs('build/pkgtest-lib', exist_ok=True)
@@ -93,32 +96,41 @@ if '--image' not in sys.argv:
     try:
         subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
         total = 20 + len(real) + N                       # apps 1 to 20 are the desktop's own
-        pages = (total - 4 + 17) // 18                   # the first tab keeps four favourites above the grid
-        check(pages >= 6, '%d apps make %d pages in the drawer' % (total, pages))
+        # the drawer at 1920 x 1080 (shell/find.p): headings and rows of eight go down from y 206, on the first page from 328 under the
+        # cards, and a row that would end below 974 begins the next page. Which apps begin each page follows from that
+        first = lambda g: [a for a in range(1, 21) if (1 if a in (1, 2, 7, 16, 17) else 2 if a == 5 else 3 if a in (3, 8, 20) else 5) == g]
+        own = [(a['id'], genapps.GROUPS.index(a['group']) + 1) for a in genapps.load()] + [(i, 1) for i in ids]
+        begins, y = [None], 142 + 64 + 122
+        for g in range(1, 6):
+            row = first(g) + sorted(i for i, k in own if k == g)
+            if not row: continue
+            if y + 124 > 974: begins.append(None); y = 222
+            y += 32
+            for k in range(0, len(row), 8):
+                if y + 92 > 974: begins.append(row[k]); y = 222
+                y += 94
+        pages = len(begins)
+        check(pages >= 3, '%d apps make %d pages in the drawer' % (total, pages))
         s = Sc().app('sample %03d' % LAST).t(6).check(6, 2, 1).check(11, 2 * 128, LASTID)
         s.key(13, 0, 2).key(13, 0, 2).check(11, 2 * 128, LASTID + 2)
         sim('the last of %d generated apps opens by its name and takes keys' % N, s)
         s = Sc().app('sample 001').t(6).check(11, 2 * 128, ids[1]).check(11, 2 * 128 + 1, 14)
         sim('an app uses a source shared with another app and a table a command makes', s)
         # G_DPAGE is word 54: right turns the page, and it stops at the last one; left goes back
-        s = Sc().key(255, 0, 14).check(18, 54, 0).key(203, 0, 2).key(203, 0, 2).check(18, 54, 2)
-        for _ in range(pages + 3): s.key(203, 0, 1)
-        s.check(18, 54, pages - 1).key(202, 0, 2).check(18, 54, pages - 2)
+        s = Sc().key(255, 0, 14).check(18, 54, 0).key(201, 0, 2).key(203, 0, 2).check(18, 54, 2)
+        for _ in range(pages + 3): s.key(201, 0, 1)
+        s.check(18, 54, pages - 1).key(200, 0, 2).check(18, 54, pages - 2)
         sim('the drawer turns its pages with the arrow keys and stops at the last', s)
-        # the grid: six in a row from x 630, 99 apart; rows from y 750, 90 apart (tab All, under the favourites). The first tile of page 2
-        # is the 37th app of the grid; which app that is follows from the numbers
-        grid = [a for a in range(1, 21) if a not in (1, 2, 3, 6)] + sorted([a['id'] for a in genapps.load()] + ids)
-        s = Sc().key(255, 0, 14).key(203, 0, 2).key(203, 0, 2).click(630, 750, 20).check(6, 2, 1).check(11, 2 * 128, grid[36])
-        sim('a click on the first tile of the third page opens that app', s)
+        s = Sc().key(255, 0, 14).key(201, 0, 2).click(672, 250, 20).check(6, 2, 1).check(11, 2 * 128, begins[1])
+        sim('a click on the first tile of the second page opens that app', s)
         # a dot under the grid goes straight to its page
         s = Sc().key(255, 0, 14)
-        x0 = 563 + 24 + 291 - pages * 9
-        s.click(x0 + 4 * 18 + 9, 1080 - 64 - 4 - 18, 3).check(18, 54, 4)
+        s.click(616 + 450 - pages * 9 + 2 * 18 + 9, 998 - 12, 3).check(18, 54, 2)
         sim('a dot under the grid goes to its page', s)
         # Settings > Apps: page 0 at first, More turns it
         s = Sc().app('settings').t(10).key(27, 0, 4).click(232, 365, 6).check(11, 2 * 128 + 8, 0)
-        s.click(1093, 728, 4).click(1093, 728, 4).check(11, 2 * 128 + 8, 2)
-        for _ in range(8): s.click(1093, 728, 2)
+        s.click(1234, 728, 4).click(1234, 728, 4).check(11, 2 * 128 + 8, 2)
+        for _ in range(8): s.click(1234, 728, 2)
         s.check(11, 2 * 128 + 8, (total + 19) // 20 - 1).click(470, 728, 4).check(11, 2 * 128 + 8, (total + 19) // 20 - 2)
         sim('Settings lists the apps twenty to a page: More and Earlier turn it, and it stops at the last', s)
         s = Sc().app('calc').t(10)

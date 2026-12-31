@@ -84,13 +84,13 @@ end in **NeOS 1.0**. Stages 7 to 10 are its phases G to L.
 | 2.2 Kernel | memory, scheduler, capabilities, IPC, several CPUs, ring 3 | drivers, files, network and shell outside the kernel; one trace format; kernel under 15,000 lines | 3 |
 | 2.6 Boot and security | password, sealed drive, boot menu, Bedrock and Terminal | UEFI, signed boot chain, ML-KEM and ML-DSA, optional TPM, recovery key, the wipe choice carried out | 4 |
 | 2.3 Reflex (JEPA) | small model that only proposes | real signals, the Policy Gate, power, prefetch and anomaly reflexes | 5 |
-| 2.4 VEGA and 21 specialists | VEGA's window, 5 scripted agents | real model, manifests, the other 16, bridge to cloud models, the "look like Windows XP" request | 5 |
+| 2.4 VEGA and 21 specialists | VEGA's window, 5 scripted agents | real model, manifests, the other 16, the "look like Windows XP" request | 5 |
 | 2.10 Design system | tokens in code | `tokens.json` as the only source, live theme change with undo | 2 and 5 |
 | 2.11 Self-repair | panic report, Quack reads it | saved crash reports, snapshots, watchdog, trial boot, Bedrock's own agents | 5 and 6 |
 | 2.5 Many CPUs | ARM64 kernel in QEMU | ARM64 desktop, Raspberry Pi 5, one image for both | 7 |
 | 2.9 Hive OS | pairing, shared settings and files, revoking a lost device ([DEVICES.md](DEVICES.md)) | a device of another kind in the hive (stage 7), reaching beyond the local network | 8 |
 | 2.7 Twin kernels | a hypervisor for AMD processors that holds its guests in, with a small virtual PC; an unchanged Ubuntu Linux kernel starts in it, uses a drive NeOS gave it, and runs a web server that NeOS reaches, in QEMU ([TWIN.md](TWIN.md)) | the guest's drive kept on the sealed drive, the switch that lets a guest out to the network, Linux programs in NeOS windows, then Windows; Intel processors; a run on a real processor | 9 |
-| 2.8 Install pipeline | hash check only | quarantine, scan, report, permissions, blocked call-home | 9 |
+| 2.8 Install pipeline | hash check; a reader that takes a Windows program apart without running it; Program Check with its report and Quarantine; Run in a sealed box: small 64-bit Windows programs for the Terminal, in a window with a Stop button, with files in a folder of their own when the user switches that on ([WINAPPS.md](WINAPPS.md), `tests/test_pe.py`, `kernel/ktestbox.p`, `tests/test_box.py`) | network permission, blocked call-home, more of Windows | 9 |
 | 4.2 Compute Chain | nothing | its open questions first | 10 |
 
 Two points where this plan follows Hugo's later decisions and not the document: the language is P-Type, not Rust, and a drive is never wiped by default.
@@ -105,6 +105,7 @@ Hugo's five pictures of 23 December are the target. `docs/DESIGN.md` holds the r
 | Hive (agents, VEGA and their conversations in one panel), System Resources and Tasks, Jepa and kernel, Devices, Personalise, Quick settings | `apps/panels.p` | every control pressed in `tests/test_controls.py` |
 | Menu bar, bottom bar and app drawer with file previews | `shell/desk.p` | the same test, and `tests/test_contrast.py` for the text |
 | A slow lava lamp in clear glass, on the processor and on a graphics card: real refraction, and lava that is a worked-out liquid | `shell/fluid.p`, `shell/lava.p`, `gpu/logo.py`, `tools/bake_knot.py` | `tests/test_fluid.py`, `tests/test_gpu.py` |
+| A right-click menu on everything: desktop, dock, top bar, windows, text and every app | `shell/ctx.p` | `tests/test_menus.py` |
 | Files as pictured, Notes, Calendar, Audio Mixer, Disk Utility | `apps/` | `tests/test_apps.py` |
 | Agents change the look from inside Hive, on trial, with undo | `apps/look.p`, `docs/LOOK.md` | `tests/test_apps.py` |
 
@@ -148,7 +149,7 @@ Display and boot come before Wi-Fi: without them a real PC shows nothing.
 | 5.4 | Reflex Engine reads the scheduler and memory manager in place of its shell estimates | a CPU-heavy program is read as batch | M |
 | 5.5 | Reflex Engine's proposals applied, inside fixed limits, with an off switch | measured gain in response time over the fixed policy, or it stays off | M |
 | 5.6 | Agent manifests, and the other specialists added when each has a real job **Manifests done for the six agents there are ([CIRCUITS.md](CIRCUITS.md)); no specialist was added.** | an agent cannot call a tool its manifest does not list | L |
-| 5.7 | Bridge to cloud models, off until Hugo turns it on **Not built: needs a service and a key from Hugo. The second half of the check holds and is tested.** | one request answered over it; nothing leaves the machine while it is off | M |
+| 5.7 | Bridge to cloud models, off until Hugo turns it on **Built: Claude, OpenAI or Google Gemini with the user's own key, every message shown and allowed first. Checked against a stand-in service; a first request to a real one needs Hugo's key.** | one request answered over it; nothing leaves the machine while it is off | M |
 | 5.8 | **Works for looks known by name and for free requests in about 200 known words ("make it calmer and blue"), without a model: the look is grown from eight numbers ([LOOK.md](LOOK.md)). Words outside the list need 5.1.** "Make it look like Windows XP": VEGA edits a theme settings file (built with the interface work), checks contrast, previews, applies, undoes | the whole request in the OS, with undo; no code is changed | L |
 | 5.9 | Agents run as ring 3 processes (after 3.2) **Done for the task: each agent's task is a process that can only ask the harness for a tool; one that fails, runs on or keeps asking is stopped (`tests/test_programs.py`, [AGENTS.md](AGENTS.md)). The tools and the language model still run on the desktop's side.** | an agent that misbehaves is stopped and the desktop carries on | L |
 

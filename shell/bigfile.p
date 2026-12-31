@@ -454,18 +454,23 @@ fn dkf_rd i:i64 off:i64 o:buf n:i64 -> i64 !hw
   ret r
 endfn
 
-fn dkf_wr i:i64 off:i64 s:buf n:i64 -> i64 !hw
+fn dkf_wr pid:i64 i:i64 off:i64 s:buf n:i64 -> i64 !hw
   if lt off 0
     ret 0
   end
   if le n 0
     ret 0
   end
+  ; a sealed box stays within what it may have, on the drive as in memory (shell/deskcalls.p)
+  ok = call ud_may_write pid i off n
+  if eq ok 0
+    ret 0
+  end
   b = call vfs_big i
   if eq b 0
     e = add off n
     if ult e VBIGAT
-      r = call ud_write i off s n
+      r = call ud_write pid i off s n
       if ne r 0
         ret r
       end
@@ -473,7 +478,7 @@ fn dkf_wr i:i64 off:i64 s:buf n:i64 -> i64 !hw
     t = call dkf_to_drive i
     if eq t 0
       ; no drive to keep it on, or not a place that is saved: in memory, as far as there is room
-      r = call ud_write i off s n
+      r = call ud_write pid i off s n
       ret r
     end
   end
@@ -481,13 +486,17 @@ fn dkf_wr i:i64 off:i64 s:buf n:i64 -> i64 !hw
   ret r
 endfn
 
-fn dkf_put i:i64 s:buf n:i64 -> i64 !hw
+fn dkf_put pid:i64 i:i64 s:buf n:i64 -> i64 !hw
   b = call vfs_big i
   if eq b 0
-    r = call ud_put i s n
+    r = call ud_put pid i s n
     ret r
   end
   if lt n 0
+    ret 0
+  end
+  ok = call ud_fits pid n 0
+  if eq ok 0
     ret 0
   end
   cap = len s
@@ -512,6 +521,10 @@ fn dkf_put_end pid:i64 i:i64 n:i64 -> i64 !hw
   st64 st 0 0
   have = ld64 st 1
   if ne n have
+    ret 0
+  end
+  ok = call ud_fits pid n 0
+  if eq ok 0
     ret 0
   end
   d = static UDFB
@@ -587,8 +600,8 @@ fn dkf_rm pid:i64 i:i64 -> i64 !hw
   ret r
 endfn
 
-fn dkf_ren i:i64 name:buf -> i64 !hw
-  r = call afs_rename i name
+fn dkf_ren pid:i64 i:i64 name:buf -> i64 !hw
+  r = call ud_rename pid i name
   bad = call dkf_names
   if ne bad 0
     ret 0
@@ -596,8 +609,8 @@ fn dkf_ren i:i64 name:buf -> i64 !hw
   ret r
 endfn
 
-fn dkf_move i:i64 dir:i64 name:buf -> i64 !hw
-  r = call vfs_move i dir name
+fn dkf_move pid:i64 i:i64 dir:i64 name:buf -> i64 !hw
+  r = call ud_move pid i dir name
   bad = call dkf_names
   if ne bad 0
     ret 0

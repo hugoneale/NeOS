@@ -21,7 +21,8 @@ question of that request through ud_call like one that comes alone, and takes no
 The words of a request: 0 to 5 the numbers, 6 room for the answer, 7 bytes sent; the bytes themselves from byte 64, either way."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'nw': 4096, 'av': 8192}
+RIGHTS = {'-': 0, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'tm': 2048, 'nw': 4096, 'av': 8192, 'bx': 16384,
+          'sn': 32768, 'tw': 65536, 'rd': 131072, 'gm': 262144, 'br': 524288, 'mi': 1048576, 'bk': 2097152}
 def mask(right):
     """the bits that allow a call: a|b in the table is either right"""
     return sum(RIGHTS[r] for r in right.split('|'))
@@ -32,6 +33,8 @@ for l in open(os.path.join(root, 'prog', 'desk.txt')):
     l = l.split('#')[0].split()
     if not l: continue
     assert l[-2] in ('->', '=>') and all(r in RIGHTS for r in l[2].split('|')) and l[-1] in 'iv', l
+    # what takes an app's number takes every app there is: a plain number here would shut out the next app that is added
+    assert l[0] not in ('app_name', 'wm_find', 'wm_open', 'app_open_file', 'launch') or 'i<NAPPS' in l, l
     ops.append((l[0], l[1], l[2], l[3:-2], l[-1]))
     if l[-2] == '=>':
         assert l[-1] == 'i' and 's' not in l[3:-2] and l[3:-2].count('o') <= 1 and len([a for a in l[3:-2] if a not in 'pwo']) <= 3, l
@@ -286,6 +289,8 @@ def shell():
     for k, (name, fn, right, args, ret) in enumerate(ops, 1):
         o.append('  if eq op %d' % k)
         if mask(right): o += ['    m = and may %d' % mask(right), '    if eq m 0', '      ret 0', '    end']
+        # what every program may ask, but not the one that shares its memory with a stranger's (prog/box.p)
+        if name in ('d_clip_set', 'd_clip_get', 'd_acct_name'): o += ['    m = and may %d' % RIGHTS['bx'], '    if ne m 0', '      ret 0', '    end']
         call, ni = [], 0
         for a in args:
             if a == 's': call.append('s')
@@ -389,7 +394,8 @@ endfn
 def doc():
     names = {'-': 'none', 'fr': 'read files', 'fw': 'change files', 'st': 'change settings', 'sy': 'system', 'op': 'open apps',
              'ag': 'agents', 'ac': 'account and drive', 'nx': 'looks, devices and chats', 'px': 'show a picture', 'ab': 'an agent\'s process',
-             'tm': 'the system\'s commands', 'nw': 'ask for pages', 'av': 'see the agents'}
+             'tm': 'the system\'s commands', 'nw': 'ask for pages', 'av': 'see the agents', 'bx': 'the box of a stranger\'s program', 'rd': 'read a USB stick',
+             'br': 'the online AI service', 'gm': 'play full screen', 'bk': 'backup drives'}
     o = ['| Number | Call | Right |', '|---|---|---|', '| 0 | the state a program draws from: its window, the settings, the colours of the look, the clock | none |']
     return o + ['| %d | `%s(%s)`%s | %s |' % (k, n, ', '.join(sent(a)), ', only reads' if n in READS else '', ' or '.join(names[x] for x in r.split('|'))) for k, (n, f, r, a, t) in enumerate(ops, 1)]
 

@@ -38,5 +38,12 @@ fn main -> i64 !hw !os
   if ne r -13
     ret 6
   end
+  ; a guest of the hypervisor (kernel/hvcall.p): to start one, to read its console, to type to it, to ask about it, to end it
+  for nr 48 53
+    r = syscall nr 128 64
+    if ne r -13
+      ret 7
+    end
+  end
   ret 0
 endfn

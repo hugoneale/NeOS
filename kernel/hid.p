@@ -4,6 +4,7 @@
 ;   mice       -> PS/2 style 3-byte packets in the mouse ring (mouse_read) and events in the pointer ring (ptr_read)
 ;   tablets    -> absolute events (0..32767 on both axes) in the pointer ring
 ;   touchpads  -> relative motion, tap-to-click and two-finger scroll in the pointer ring (and mouse ring)
+;   game controllers (joystick, game pad) are read here and decoded in kernel/pad.p
 ; Pointer event word (ptr_read): bits 0-3 kind (0 relative, 1 absolute), 4-11 buttons, 16-31 x, 32-47 y (relative:
 ; signed 16 bit deltas, y positive = down; absolute: 0..32767), 48-55 wheel (signed, positive = up).
 static HIDMAP 512
@@ -13,7 +14,7 @@ static HF 98304
 static HPA 512
 ; HPA parser state: 0 page, 1 lmin, 2 lmax, 3 size, 4 count, 5 rid, 6 usage count, 7 umin, 8 umax, 9 finger, 10 depth,
 ;   11 finger depth (0 = none), 12 field count, 13 slot, 14 saw rid, 16-31 bit offset per report id,
-;   32-47 pending usages
+;   32-47 pending usages, 48 what the device says it is (page << 16 | usage of its first application collection)
 
 fn sext v:i64 nb:i64 -> i64
   sh = mul nb 8
@@ -70,6 +71,22 @@ fn hid_page_ok pg:i64 -> i64
   ret r
 endfn
 
+; 1 when the descriptor being read began as a joystick, a game pad or a multi-axis controller
+fn hid_is_pad -> i64
+  a = call hpa_get 48
+  r = 0
+  if eq a 0x10004
+    r = 1
+  end
+  if eq a 0x10005
+    r = 1
+  end
+  if eq a 0x10008
+    r = 1
+  end
+  ret r
+endfn
+
 ; record one variable field
 fn hid_field slot:i64 usage:i64 off:i64 flags:i64 -> i64
   n = call hpa_get 12
@@ -115,6 +132,30 @@ fn hid_input slot:i64 flags:i64 !hw
   k = and flags 1
   v = and flags 2
   nu = call hpa_get 6
+  ; a game controller's buttons, one bit each, are kept as one field of `cnt` bits (kernel/pad.p reads them in one go): a
+  ; controller has more buttons than the table has room for fields
+  pd = call hid_is_pad
+  if ne pd 0
+    pg = call hpa_get 0
+    um = call hpa_get 8
+    if eq pg 9
+      if eq sz 1
+        if ne um 0
+          if eq k 0
+            if ule cnt 32
+              u0 = call hpa_get 7
+              n0 = call hpa_get 12
+              x = call hid_field slot u0 off flags
+              if ne x 0
+                call hf_set slot n0 2 cnt
+              end
+              k = 1
+            end
+          end
+        end
+      end
+    end
+  end
   if eq k 0
     if ne v 0
       for j 0 cnt
@@ -228,6 +269,16 @@ fn hid_parse slot:i64 pa:i64 len:i64 !hw
         ui = add 31 nu
         u = call hpa_get ui
         pg = call hpa_get 0
+        ; the first collection of all names the device
+        d0 = call hpa_get 10
+        ap = call hpa_get 48
+        if eq d0 0
+          if eq ap 0
+            ap = shl pg 16
+            ap = or ap u
+            call hpa_set 48 ap
+          end
+        end
         if eq u 0x22
           if eq pg 0xd
             f = call hpa_get 9
@@ -276,9 +327,16 @@ fn hid_parse slot:i64 pa:i64 len:i64 !hw
   call xd_set slot 26 n
 endfn
 
-; classification from the parsed fields: 2 mouse, 3 tablet, 4 touchpad, 0 unknown
+; classification from the parsed fields: 2 mouse, 3 tablet, 4 touchpad, 10 game controller, 0 unknown
 fn hid_classify slot:i64 -> i64
   n = call xd_get slot 26
+  pd = call hid_is_pad
+  if ne pd 0
+    if ne n 0
+      ret 10
+    end
+    ret 0
+  end
   hasx = 0
   hasy = 0
   rel = 0

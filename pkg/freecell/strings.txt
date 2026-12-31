@@ -1,0 +1,11 @@
+FRC_NEW|New game
+FRC_UNDO|Undo
+FRC_HINT|Hint
+FRC_AGAINDEAL|Same deal
+FRC_MOVES|Moves
+FRC_WON|You won
+FRC_WON2|Every card is home.
+FRC_AGAIN|Play again
+FRC_NOHINT|No move left. Undo, or start a new game.
+FRC_ROOM|Not enough free places to move that many cards.
+FRC_KEYS|Arrows move, Enter picks up and puts down, U undoes, H suggests, N deals.

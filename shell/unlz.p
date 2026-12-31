@@ -1,180 +1,177 @@
-; Compact P-Type (lowered by `p op` in the build). LZMA as Python's lzma module writes it (raw, no heading), for the pack of programs
-; that lies behind the system's code (prog/gen.py packs, shell/usrwin.p unpacks).
-; The coder: LZS 0 range, 1 code, 2 the next byte of the input; LZQ the chances, 11 bits each
-static LZS 32
-static LZQ 65536
-; where in LZQ each table begins, in entries
-const LZ_REP 192
-const LZ_REPG0 204
-const LZ_REPG1 216
-const LZ_REPG2 228
-const LZ_REP0L 240
-const LZ_SLOT 432
-const LZ_SPEC 688
-const LZ_ALIGN 804
-const LZ_LEN 820
-const LZ_RLEN 1334
-const LZ_LIT 1848
-; how the pack was made: 3 bits of the byte before choose the table for a byte, no bits of the place
-const LZ_LC 3
-const LZ_PM 0
+; shell/unlz.p: the programs NeOS brings along, unpacked. prog/gen.py packs them with LZMA (raw, lc 3, lp 0, pb 0): half the size of
+; the plain copies it wrote before, and every byte there costs more than two in the code of the image. Compact P-Type.
+; in: the pack where it lies behind the code, a byte at a time (uw_pack_byte, shell/usrwin.p), n bytes. Out: UPK, as large as the
+; programs are (build/proggen.p). Whatever stands in the pack, nothing outside the two is read or written.
+; 0 the range, 1 the code, 2 the next byte of the pack, 3 how many there are
+static LZS 64
+; how likely the next bit is 0, of 2048: 0 a match (by state), 12 a repeat, 24 36 48 which one, 60 a single byte of it, 72 distances,
+; 328 their middle bits, 456 their lowest, 472 and 760 lengths, 1048 the bytes themselves
+static LZP 16384
+const LZ_PROBS 7192
 
-; one bit with the chance at i
-fn lz_bit z:buf i:i64 -> i64
-  v = 0
+fn lz_byte -> i64 !hw
   s = static LZS
-  q = static LZQ
+  i = s.u64[2]
+  s.u64[2] = i + 1
+  if i u>= s.u64[3]
+    ret 0
+  end
+  ret uw_pack_byte(i)
+endfn
+
+fn lz_bit i:i64 -> i64 !hw
+  s = static LZS
+  p = static LZP
   r = s.u64[0]
   c = s.u64[1]
-  p = q.u16[i]
-  b = (r >> 11) * p
-  if c < b
-    q.u16[i] = p + ((2048 - p) >> 5)
+  v = p.u16[i]
+  b = (r >> 11) * v
+  bit = 0
+  if c u< b
     r = b
-    v = 0
+    p.u16[i] = v + ((2048 - v) >> 5)
   else
-    q.u16[i] = p - (p >> 5)
     r = r - b
     c = c - b
-    v = 1
+    p.u16[i] = v - (v >> 5)
+    bit = 1
   end
-  if r < 0x1000000
-    k = s.u64[2]
+  if r u< 16777216
     r = r << 8
-    c = (c << 8) | z[k]
-    s.u64[2] = k + 1
+    c = (c << 8) | lz_byte()
   end
   s.u64[0] = r
   s.u64[1] = c
-  ret v
+  ret bit
 endfn
 
-; n bits, each with the chance that the ones before it lead to; the highest first
-fn lz_tree z:buf t:i64 n:i64 -> i64
+; n bits, the highest first, each by those before it
+fn lz_tree o:i64 n:i64 -> i64 !hw
   m = 1
   for i 0 n
-    m = m * 2 + lz_bit(z, t + m)
+    m = m * 2 + lz_bit(o + m)
   end
   ret m - (1 << n)
 endfn
 
-; the lowest first
-fn lz_rtree z:buf t:i64 n:i64 -> i64
+; the same, the lowest first
+fn lz_low o:i64 n:i64 -> i64 !hw
   m = 1
-  v = 0
+  r = 0
   for i 0 n
-    b = lz_bit(z, t + m)
+    b = lz_bit(o + m)
     m = m * 2 + b
-    v = v | (b << i)
+    r = r | (b << i)
   end
-  ret v
+  ret r
 endfn
 
 ; n bits that are as likely 0 as 1
-fn lz_direct z:buf n:i64 -> i64
+fn lz_even n:i64 -> i64 !hw
   s = static LZS
-  r = s.u64[0]
-  c = s.u64[1]
-  k = s.u64[2]
   v = 0
   for i 0 n
-    r = r >> 1
+    r = s.u64[0] >> 1
+    c = s.u64[1]
     v = v * 2
-    if c >= r
+    if c u>= r
       c = c - r
-      v = v + 1
+      v += 1
     end
-    if r < 0x1000000
+    if r u< 16777216
       r = r << 8
-      c = (c << 8) | z[k]
-      k = k + 1
+      c = (c << 8) | lz_byte()
     end
+    s.u64[0] = r
+    s.u64[1] = c
   end
-  s.u64[0] = r
-  s.u64[1] = c
-  s.u64[2] = k
   ret v
 endfn
 
-fn lz_len z:buf t:i64 ps:i64 -> i64
-  if lz_bit(z, t) == 0
-    ret 2 + lz_tree(z, t + 2 + ps * 8, 3)
+fn lz_len o:i64 -> i64 !hw
+  if lz_bit(o) == 0
+    ret 2 + lz_tree(o + 8, 3)
   end
-  if lz_bit(z, t + 1) == 0
-    ret 10 + lz_tree(z, t + 130 + ps * 8, 3)
+  if lz_bit(o + 1) == 0
+    ret 10 + lz_tree(o + 16, 3)
   end
-  ret 18 + lz_tree(z, t + 258, 8)
+  ret 18 + lz_tree(o + 32, 8)
 endfn
 
-; one byte; before: the byte in front of it, m: the byte the last distance points at (256: the last thing was a byte too)
-fn lz_byte z:buf before:i64 m:i64 -> i64
-  t = LZ_LIT + (before >> (8 - LZ_LC)) * 768
-  y = 1
-  if m < 256
-    loop
-      if y >= 256
-        ret y & 255
-      end
-      m = m * 2
-      a = m & 256
-      b = lz_bit(z, t + 256 + a + y)
-      y = y * 2 + b
-      if a != b * 256
-        break
-      end
-    end
+; how far back a match of `len` bytes lies
+fn lz_dist len:i64 -> i64 !hw
+  k = len - 2
+  if k > 3
+    k = 3
   end
-  while y < 256
-    y = y * 2 + lz_bit(z, t + y)
+  d = lz_tree(72 + k * 64, 6)
+  if d < 4
+    ret d + 1
   end
-  ret y & 255
+  n = (d >> 1) - 1
+  a = (2 | (d & 1)) << n
+  if d < 14
+    ret a + lz_low(328 + a - d, n) + 1
+  end
+  a = a + (lz_even(n - 4) << 4)
+  ret a + lz_low(456, 4) + 1
 endfn
 
-; the packed bytes z become n bytes in o; 1 when all of them were there
-fn lz_unpack z:buf o:buf n:i64 -> i64
-  i = 0
-  d = 0
+; n packed bytes to `want` plain ones: 1, or 0 when they are damaged
+fn unlz n:i64 want:i64 -> i64 !hw
   s = static LZS
-  q = static LZQ
-  top = len z
-  if top < 32
+  p = static LZP
+  o = static UPK
+  if want u> len(o)
     ret 0
   end
-  top = top - 24
-  k = (LZ_LIT + (768 << LZ_LC)) / 4
-  for i 0 k
-    q.u64[i] = 0x0400040004000400
-  end
-  c = 0
-  for i 1 5
-    c = (c << 8) | z[i]
+  for i 0 LZ_PROBS
+    p.u16[i] = 1024
   end
   s.u64[0] = 0xffffffff
-  s.u64[1] = c
-  s.u64[2] = 5
-  st = 0
-  r0 = 0
-  r1 = 0
-  r2 = 0
-  r3 = 0
+  s.u64[1] = 0
+  s.u64[2] = 1
+  s.u64[3] = n
+  for i 0 4
+    s.u64[1] = (s.u64[1] << 8) | lz_byte()
+  end
   w = 0
-  while w < n
-    ; damaged bytes end here, not outside the pack
-    if s.u64[2] > top
+  st = 0
+  d0 = 1
+  d1 = 1
+  d2 = 1
+  d3 = 1
+  d = 1
+  while w u< want
+    if s.u64[2] u> n + 8
       ret 0
     end
-    ps = w & LZ_PM
-    if lz_bit(z, st * 16 + ps) == 0
-      b = 0
+    if lz_bit(st) == 0
+      prev = 0
       if w != 0
-        b = o[w - 1]
+        prev = o[w - 1]
       end
-      m = 256
+      q = 1048 + (prev >> 5) * 768
+      m = 1
       if st >= 7
-        m = o[w - r0 - 1]
+        ; after a match the byte the match would have gone on with tells much about this one
+        if d0 u> w
+          ret 0
+        end
+        g = o[w - d0]
+        while m < 256
+          g = g << 1
+          h = g & 256
+          b = lz_bit(q + 256 + h + m)
+          m = m * 2 + b
+          if (h >> 8) != b break
+        end
       end
-      o[w] = lz_byte(z, b, m)
-      w = w + 1
+      while m < 256
+        m = m * 2 + lz_bit(q + m)
+      end
+      o[w] = m & 255
+      w += 1
       if st < 4
         st = 0
       else
@@ -185,80 +182,63 @@ fn lz_unpack z:buf o:buf n:i64 -> i64
         end
       end
     else
-      l = 0
-      if lz_bit(z, LZ_REP + st) == 0
-        r3 = r2
-        r2 = r1
-        r1 = r0
-        l = lz_len(z, LZ_LEN, ps)
-        k = l - 2
-        if k > 3
-          k = 3
-        end
-        r0 = lz_tree(z, LZ_SLOT + k * 64, 6)
-        if r0 > 3
-          d = r0
-          k = (d >> 1) - 1
-          r0 = (2 | (d & 1)) << k
-          if d < 14
-            r0 = r0 + lz_rtree(z, LZ_SPEC + r0 - d, k)
-          else
-            v = lz_direct(z, k - 4)
-            r0 = r0 + (v << 4)
-            r0 = r0 + lz_rtree(z, LZ_ALIGN, 4)
-          end
-        end
+      len = 0
+      if lz_bit(12 + st) == 0
+        d3 = d2
+        d2 = d1
+        d1 = d0
+        len = lz_len(472)
+        d0 = lz_dist(len)
         if st < 7
           st = 7
         else
           st = 10
         end
       else
-        if lz_bit(z, LZ_REPG0 + st) == 0
-          if lz_bit(z, LZ_REP0L + st * 16 + ps) == 0
-            l = 1
+        if lz_bit(24 + st) == 0
+          if lz_bit(60 + st) == 0
+            len = 1
           end
         else
-          if lz_bit(z, LZ_REPG1 + st) == 0
-            d = r1
+          if lz_bit(36 + st) == 0
+            d = d1
           else
-            if lz_bit(z, LZ_REPG2 + st) == 0
-              d = r2
+            if lz_bit(48 + st) == 0
+              d = d2
             else
-              d = r3
-              r3 = r2
+              d = d3
+              d3 = d2
             end
-            r2 = r1
+            d2 = d1
           end
-          r1 = r0
-          r0 = d
+          d1 = d0
+          d0 = d
         end
-        if l == 1
-          if st < 7
-            st = 9
-          else
-            st = 11
-          end
-        else
-          l = lz_len(z, LZ_RLEN, ps)
+        if len == 0
+          len = lz_len(760)
           if st < 7
             st = 8
           else
             st = 11
           end
+        else
+          if st < 7
+            st = 9
+          else
+            st = 11
+          end
         end
       end
-      if r0 >= w
+      if d0 u> w
         ret 0
       end
-      if l > n - w
+      if len u> want - w
         ret 0
       end
-      k = w - r0 - 1
-      for i 0 l
-        o[w + i] = o[k + i]
+      for i 0 len
+        o[w] = o[w - d0]
+        w += 1
       end
-      w = w + l
     end
   end
   ret 1

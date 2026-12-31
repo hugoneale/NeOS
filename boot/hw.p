@@ -113,24 +113,41 @@ fn video_init !hw
   call video_mode SW SH
 endfn
 
-; milliseconds for the motion system (shell/motion.p): 2^(NEOS_TS-5) TSC cycles each, so a start-up that runs at quarter speed
-; for the recorder (NEOS_TS 27) slows every animation by the same factor
-fn ms_now !hw -> i64
+; Time for everything on the screen is real time: the processor's counter divided by how many cycles a millisecond has on this
+; machine (ms_cycles below, measured once against the timer chip). Until 0.13.1 a millisecond was taken as 2^20 cycles, which is true
+; at about 1 GHz only: on a 3 GHz machine every spring, fade and film ran three times too fast. Where the timer chip does not
+; answer, that figure is still the fallback.
+fn tsc_ms !hw -> i64
+  cy = call ms_cycles
   t = rdtsc
-  t = shr t NEOS_MS
+  if eq cy 0
+    t = shr t 20
+    ret t
+  end
+  t = udiv t cy
+  ret t
+endfn
+
+; milliseconds for the motion system (shell/motion.p). A start-up built for the recorder (NEOS_TS 27, tools/build-boot.sh) runs at
+; quarter speed, and every animation with it
+fn ms_now !hw -> i64
+  t = call tsc_ms
+  t = shr t NEOS_SLOW
+  ret t
+endfn
+
+; the ticks the start-up and NeBoot's screens count in: 32 ms each
+fn tick_now !hw -> i64
+  t = call tsc_ms
+  t = shr t NEOS_TICK
   ret t
 endfn
 
 ; cycles of the processor's counter in a real millisecond, measured once against the timer chip (channel 2, 10 ms); 0 where
-; that chip does not answer. ms_now above is quick but only near a millisecond; shell/scene.p needs the real one to judge speed
+; that chip does not answer. Three measurements, the smallest counts: whatever interrupts one (another machine's turn on the
+; processor under a hypervisor, a system management pause) only ever makes it longer.
 static MSCAL 16
-fn ms_cycles !hw -> i64
-  c = static MSCAL
-  v = ld64 c 0
-  if ne v 0
-    v = sub v 1
-    ret v
-  end
+fn ms_measure !hw -> i64
   g = inb 0x61
   g = and g 0xfc
   g = or g 1
@@ -160,6 +177,27 @@ fn ms_cycles !hw -> i64
   if ugt r 20000000
     r = 0
   end
+  ret r
+endfn
+fn ms_cycles !hw -> i64
+  c = static MSCAL
+  v = ld64 c 0
+  if ne v 0
+    v = sub v 1
+    ret v
+  end
+  r = 0
+  for i 0 3
+    m = call ms_measure
+    if ne m 0
+      if eq r 0
+        r = m
+      end
+      if ult m r
+        r = m
+      end
+    end
+  end
   v = add r 1
   st64 c 0 v
   ret r
@@ -170,8 +208,7 @@ fn scene_clock !hw
   if eq cy 0
     ret
   end
-  t = rdtsc
-  t = udiv t cy
+  t = call tsc_ms
   m = call mo_clock
   call sc_frame m t
 endfn
@@ -468,6 +505,14 @@ fn kbd_poll !hw -> i64
   end
   e0 = ld64 k 1
   st64 k 1 0
+  ; which keys are down, for a game (kernel/game.p)
+  gk = and sc 127
+  if ne e0 0
+    gk = or gk 128
+  end
+  gu = shr sc 7
+  gu = xor gu 1
+  call gm_key gk gu
   if ge sc 0x80
     rel = sub sc 0x80
     if ne e0 0
@@ -572,6 +617,9 @@ fn kbd_poll !hw -> i64
     if eq sc 0x37
       ret 209
     end
+    if eq sc 0x5d
+      ret 216
+    end
     ; Delete: Files, the editors and the Task Manager take it as 127
     if eq sc 0x53
       ret 127
@@ -596,6 +644,13 @@ fn kbd_poll !hw -> i64
   end
   if eq sc 0x42
     ret 204
+  end
+  if eq sc 0x44
+    ; F10 with Shift is the menu key of a keyboard that has none
+    shf = ld64 k 0
+    if ne shf 0
+      ret 216
+    end
   end
   if eq sc 0x3c
     ret 205

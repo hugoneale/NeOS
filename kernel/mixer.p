@@ -11,7 +11,8 @@ static MXV 1024
 static MXS 128
 ; MXS words: 0 running, 1 kind, 2 device rate, 3 bytes written, 4 last hardware position, 5 bytes played,
 ; 6 master volume, 7 muted, 8 underruns, 9 byte count at which the last voice sample ends, 10 ring address,
-; 11 polls that rendered, 12 a poll is running, 13 the loudest sample mixed since mix_level last asked
+; 11 polls that rendered, 12 a poll is running, 13 the loudest sample mixed since mix_level last asked,
+; 14 how many bytes to keep queued instead of MX_TARGET (0: MX_TARGET; svc/sound.p sets it for games)
 ; voice words (8 each): 0 active, 1 source address, 2 frames, 3 channels, 4 position (16.16), 5 step (16.16),
 ; 6 volume, 7 loop
 const MX_TARGET 24576
@@ -464,7 +465,16 @@ fn mix_poll -> i64 !hw
     st64 s 3 wp
     lead = 0
   end
-  want = sub MX_TARGET lead
+  tg = ld64 s 14
+  if eq tg 0
+    tg = MX_TARGET
+  end
+  want = sub tg lead
+  ; more is queued than wanted: the wish has just become smaller
+  if le want 0
+    st64 s 12 0
+    ret 0
+  end
   fr = shr want 2
   if ult fr 64
     st64 s 12 0

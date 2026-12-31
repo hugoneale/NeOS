@@ -93,17 +93,53 @@ ok(4, 'the kept ledger is handed back to the harness from one place, the store o
 takers = users(r'\bau_take\b', skip=('ai/circuit.p', 'shell/agentui_stub.p'))
 ok(7, 'the usage log is taken from memory by one file, which writes it to the sealed drive and nowhere else (%s)' % ', '.join(takers),
    takers == ['apps/agentstore.p'] and not re.search(r'\b(tcp_|udp_|tls_|https_|nc_|SYS_WEB|SYSW)', src('apps/agentstore.p')))
-bridge = users(r'\bSYS_BRIDGE\b|\bcloud_|\bbridge_')
-ok(7, 'there is no bridge to cloud models in the image: nothing of that name exists to be switched on (%s)' % ', '.join(bridge), not bridge)
+# rules 5 and 7, the bridge to an online AI service (roadmap 5.7; ai/bridge.p). What it does is tested in tests/test_bridge.py and
+# tests/test_os_bridge.py; here: who can touch which end of it
+STUB = 'shell/agentui_stub.p'
+yes = users(r'\bbridge_decide\b', skip=('ai/bridge.p', STUB))
+tm = src('apps/taskmgr.p')
+ok(5, 'a message for the online service is allowed in one place, the window that shows it, and there only once its last page is shown (%s)' % ', '.join(yes),
+   yes == ['apps/taskmgr.p'] and tm.count('bridge_decide(1)') == 1
+   and re.search(r'if as_get\(win, K_BEND\) >= bridge_text_len\(\)\n      bridge_decide\(1\)', tm) is not None)
+offer = users(r'\bbridge_offer\b', skip=('ai/bridge.p',))
+ui = src('shell/agentui.p')
+ok(7, 'words are offered to it from one place, and they are the report of the step before in a circuit (%s)' % ', '.join(offer),
+   offer == ['shell/agentui.p'] and ui.count('call bridge_offer') == 1 and re.search(r'n = call agx_report t 1024\n(?:(?!endfn)[\s\S])*?call bridge_offer id t', ui) is not None)
+says = {m[1] for f in os.listdir('ai/circuits') for m in re.finditer(r'^say (\w+)', src('ai/circuits/' + f), re.M)}
+inner = src('ai/bridge.p') + src('boot/bridge.p')
+ok(7, 'no memory, no log of the user\'s work, no usage log and no file goes near it: neither of its two files reads one, and the agents whose reports can be offered (%s) have no tool that does' % ', '.join(sorted(says)),
+   not re.search(r'\b(eg_|engram|tr_|hb_|afs_|vfs_|au_take|au_log|brain|SYSW|clip)', re.sub(r';.*', '', inner), re.I)
+   and all(not re.search(r'engram|memory_read|traces|file', re.sub(r'(?m)^\s*;.*$', '', src('ai/manifests/%s.agent' % a))) for a in says))
+sender = users(r'\bhttps_send\b', skip=('kernel/https.p',))
+ok(7, 'the only code that sends a body to a web address is the bridge\'s own, in the network thread (%s), and it does nothing before the user\'s Allow' % ', '.join(sender),
+   sender == ['boot/bridge.p'] and src('boot/bridge.p').index('if ne st 2\n    ret') < src('boot/bridge.p').index('call https_send') and users(r'\bcall bridge_round\b') == ['boot/os.p'])
+cells = users(r'\bstatic BRG\b')
+ok(7, 'that Allow is written down in one line, in the bridge, and the bridge\'s state is out of everybody else\'s reach (%s)' % ', '.join(cells),
+   cells == ['ai/bridge.p', 'boot/bridge.p'] and len(re.findall(r'(?m)^\s*call bs 1 2$', src('ai/bridge.p'))) == 1 and 'st64 g 1 2' not in inner and users(r'\bcall bs \d') == ['ai/bridge.p'])
+keys = users(r'\bbridge_key_set\b|\bbridge_service_set\b', skip=('ai/bridge.p', STUB))
+ok(7, 'the service and its key are set in Settings only (%s)' % ', '.join(keys), keys == ['apps/settings.p'])
+kept = users(r'\bbridge_(un)?pack\b', skip=('ai/bridge.p', STUB))
+ok(7, 'the key is handed out for one purpose besides sending, to be kept on the sealed drive (%s)' % ', '.join(kept),
+   kept == ['apps/bridgestore.p'] and users(r'\bstatic BRK\b') == ['ai/bridge.p'])
+may_br = [l.split()[0] for l in src('prog/PROGS').split('\n') if l.strip() and not l.startswith('#') and 'br' in l.split()[2].split(',')]
+brcalls = [l.split() for l in src('prog/desk.txt').split('\n') if l.startswith('bridge_')]
+ok(7, 'two programs may ask the desktop about it (%s), every such call needs that right, and no package can be given it' % ', '.join(may_br),
+   may_br == ['taskmgr', 'settings'] and len(brcalls) == 12 and all(r[2] == 'br' for r in brcalls) and "'br'" not in src('tools/mkpkg.py'))
+subprocess.run([sys.executable, 'tools/genbridgetest.py', '/tmp/rules-bridge.p'], check=True, env={k: v for k, v in os.environ.items() if k != 'BRIDGE_TEST'})
+plain = src('/tmp/rules-bridge.p').split('\n')
+ok(7, 'an image built as usual goes to the services\' own names and trusts no certificate of a test', [l for l in plain if l and not l.startswith(';')] == ['fn bridge_test_to', 'endfn', 'fn bridge_test_root !hw', 'endfn'] and users(r'\bx509_add_root\b', skip=('kernel/x509.p', 'kernel/tlstest.p')) == [])
 
 # rule 6: only the user's own key or click reaches an approval. The Reflex Engine and the models are read, never obeyed
 low = users(r'\bag_approve\b', skip=('ai/agent.p',))
 ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
 high = users(r'\bagx_approve\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
-ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p'} and high)
+ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notes.p'} and high)
+note = src('shell/notes.p')
+ok(6, 'in the list behind the bell only a press on one of the two buttons answers (notes_click)',
+   note.count('agx_approve(') == 2 == note[note.index('fn notes_click'):].split('endfn')[0].count('agx_approve('))
 rx = users(r'\brx_get\b')
 ok(6, 'the Reflex Engine is read in two places, the log line and the Task Manager (%s)' % ', '.join(rx), rx == ['apps/tasks.p', 'shell/agentui.p'])
-brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
+brains = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p', 'ai/bridge.p') if re.search(r'\bagx?_approve\b|\bag_stop_all\b|\bagx_pause', src(f))]
 ok(6, 'no model code (VEGA, the agents\' model, Bedrock) can approve, or touch the one switch', not brains)
 # the model's answer reaches the harness as one script entry and nothing else: the brain files never run a tool themselves
 direct = [f for f in ('ai/vega.p', 'ai/agent_lm.p', 'ai/bed.p') if any(re.search(r'\b(ag_call|ag_exec|ag_dispatch|ag_run|aga_set|agt_set|ag_led_add|ag_def|ag_led_resume|ac_begin|ac_settle|ac_abort|ac_note_answer|ar_route|agc_start|agc_ask|agc_pick)\b', l) and not l.lstrip().startswith(';') for l in src(f).split('\n'))]
@@ -159,9 +195,9 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s fourteen calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
+ok(7, 'the browser\'s fourteen calls need the right nw, one program has it (%s), and besides it only the rights to show a picture and to be heard, not the microphone\'s, and no folder' % ', '.join(r[0] for r in may_nw),
    sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_random', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_site', 'page_sites', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] in ('page_shelf', 'page_sites')) for r in pagecalls)
-   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
+   and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px,sn', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
 ask = ask[:ask.index('endfn')]
@@ -220,15 +256,19 @@ ok(7, 'the browser\'s bookmarks and history are two files of fixed names the des
    'F_BROWSER|Browser\nF_BMARKS|Bookmarks.txt\nF_BHIST|History.txt\n' in names and 'pn = atext(AT_P_HOME)' in sf and 'n = atext(AT_F_BMARKS + k)' in sf
    and all('if k u> 1' in f for f in (sg, sp)) and 'if w.u64[1] != k' in sd and sum('ud_shelf_file(' in l and not l.startswith('fn') for l in dk) == 2
    and 'if c > 126' in sp and 'if c != 9' in sp and 'if c != 10' in sp and 'afs_put' not in ' '.join(sp))
-# what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
-handed = [l.strip() for l in src('shell/desk.p').split('\n')]
+# what the search hands to the browser is what the person typed into it: one function writes it, when that row is chosen
+handed = [l.strip() for l in src('shell/find.p').split('\n')]
 dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]
-ok(7, 'the app drawer hands the browser only what was typed into it, from one place (dr_web), and it is read once',
-   users(r'\bDRWEB\b') == ['shell/desk.py'.replace('.py', '.p'), 'shell/deskcalls.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
+ok(7, 'the search hands the browser only what was typed into it, from one place (dr_web), and it is read once',
+   users(r'\bDRWEB\b') == ['shell/deskcalls.p', 'shell/find.p'] and sum('DRWEB' in l and not l.startswith(';') for l in handed) == 2
    and 'q = static QB' in dw and 'd[8 + i] = q[i]' in dw and sum('DRWEB' in l and not l.startswith(';') for l in dk) == 1 and 'd.u64[0] = 0' in dk)
-dg = handed[handed.index('fn dr_go'):]; dg = dg[:dg.index('endfn')]
-ok(7, 'Enter in the app drawer reaches the web on the Web tab only: words that match nothing on the machine stay on it',
-   sum('dr_web(' in l for l in dg) == 1 and dg.index('if tab == 4') < dg.index('dr_web()') < dg.index('ret') and sum('dr_web(' in l for l in handed) == 2)
+dsb = handed[handed.index('fn ds_build'):]; dsb = dsb[:dsb.index('endfn')]
+dsd = handed[handed.index('fn ds_do i:i64'):]; dsd = dsd[:dsd.index('endfn')]
+ok(7, 'the search reaches the web by its own row only, which is the last and never the one Enter takes unasked: words that match nothing stay on the machine',
+   sum('dr_web(' in l for l in handed) == 1 and dsd[dsd.index('dr_web()') - 1] == 'if k == DS_WEB'
+   and sum(bool(re.search(r'=.*\bDS_WEB\b', l)) and not l.startswith(('if ', ';')) for l in handed) == 1
+   and dsb.index('l.u64[r] = DS_ASK') < dsb.index('l.u64[r] = DS_WEB') and dsb[dsb.index('l.u64[r] = DS_WEB') - 1] == 'if web != 0'
+   and sum('call gset G_DSEL 0' in l for l in src('shell/input.p').split('\n')) == 2)
 browser_src = ' '.join(src(f) for f in rows('prog/PROGS')[[r[0] for r in rows('prog/PROGS')].index('browser')][5:] if os.path.exists(f)) + src('prog/browser.p')
 # a function that a later file defines again is not in the program (tools/prog_pick.py): the player of media/play.p reads a file through
 # md_pull, and the browser's own md_pull gives it the pieces that came from the network
@@ -245,9 +285,31 @@ named = [f for f in CODE if NETNAME in src(f)]
 ok(7, 'requests reach the network service from one file, the kernel\'s client (links: %s; names the network service: %s)' % (', '.join(asks), ', '.join(named)),
    asks == ['kernel/blkcli.p', 'kernel/netcli.p', 'kernel/sndcli.p', 'kernel/usbcli.p', 'kernel/vfscli.p', 'kernel/volsrv.p'] and named == ['kernel/netcli.p']
    and not any('nc_rpc' in src(f) for f in asks if f != 'kernel/netcli.p'))
+# Links from programs to services: one service only, sound, and only for an app whose app.txt asks for it (Hugo's decision, 31 December
+# 2026: playing with the right sn; the microphone is a right of its own, mi). The desktop's one place is held word for word; any other
+# grant, in any file, breaks the rule
 grants = [f + ': ' + l.strip() for f in CODE if not re.match(r'kernel/ktest', f) for l in src(f).split('\n')
-          if re.search(r'call usrv_grant\b.*\b(MAY_LINK|4|12)\s*$', l) and not l.lstrip().startswith(';')]
-ok(7, 'no program is given the right to link to a service: nothing in the system grants one (%s)' % '; '.join(grants), not grants)
+          if re.search(r'\busrv_grant\b', l) and not re.search(r'\bfn usrv_grant\b|\b(1|2|3|8|MAY_ANSWER)\s*$', l) and not l.lstrip().startswith(';')]
+SOUNDGRANT = """sn = and m 32768
+if ne sn 0
+st64 rp 0 0x756f732f6e75722f
+st64 rp 1 0x646e
+rs = slice rp 0 10
+sg = call usrv_grant pid rs 10 MAY_LINK
+mi = and m 1048576
+if ne mi 0
+sg = call usrv_grant pid rs 10 MAY_HEAR
+end
+end
+"""
+uw = '\n'.join(l.strip() for l in src('shell/usrwin.p').split('\n') if l.strip() and not l.lstrip().startswith(';')) + '\n'
+ok(7, 'a program may link to one service only, sound, and only with the right sn; nothing else in the system grants a link (%s)' % '; '.join(grants),
+   grants == ['shell/usrwin.p: sg = call usrv_grant pid rs 10 MAY_LINK', 'shell/usrwin.p: sg = call usrv_grant pid rs 10 MAY_HEAR'] and uw.count(SOUNDGRANT) == 1
+   and struct.pack('<QH', 0x756f732f6e75722f, 0x646e) == b'/run/sound')
+ears = [d for d in sorted(os.listdir(os.path.join(ROOT, 'pkg'))) if os.path.exists(os.path.join(ROOT, 'pkg', d, 'app.txt'))
+        and any('mi' in re.split(r'[ ,]+', l.strip())[1:] for l in open(os.path.join(ROOT, 'pkg', d, 'app.txt')) if l.startswith('rights '))]
+ears += [l.split()[0] for l in open(os.path.join(ROOT, 'prog/PROGS')) if len(l.split()) > 2 and not l.startswith(('#', ';')) and 'mi' in l.split()[2].split(',')]
+ok(7, 'and one app may hear the microphone, Recorder (%s)' % ', '.join(ears), ears == ['recorder'])
 
 if QUICK:
     print('quick run: the QEMU checks for rules 1 and 7 were skipped')
@@ -337,7 +399,7 @@ for f in frames(PCAP):
 print('the desktop sent %d frames from start to a question to VEGA: %s' % (sent, ', '.join('%d %s' % (n, k) for k, n in sorted(kinds.items()))))
 ok(7, 'the network is up and the recording works (an address was asked for)', kinds.get('DHCP', 0) >= 1)
 ok(7, 'nothing left the local network: no name looked up, no connection opened' + (' (%s)' % '; '.join(away[:5]) if away else ''), not away)
-still_open(7, 'the bridge to cloud models is not built: there is nothing to switch on. tests/test_os_circuits.py records the traffic while circuits run, a gate is answered and the system restarts')
+still_open(7, 'the bridge to an online AI service has only ever spoken to a stand-in (tests/test_os_bridge.py), never to a real service with a real key. tests/test_os_circuits.py records the traffic with it off')
 
 print('FAILED %d: %s' % (len(fails), '; '.join(fails)) if fails else 'all rule checks passed')
 sys.exit(1 if fails else 0)

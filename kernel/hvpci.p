@@ -2,7 +2,7 @@
 ; The guest sees a PCI bus with a host bridge and, only when NeOS gave this guest a drive, one virtio block device of the
 ; old port-driven kind (virtio 0.9 "legacy", which every Linux and the virtio drivers for Windows carry). All of it is ports,
 ; which already come to NeOS one by one: the two PCI configuration ports 0xcf8 and 0xcfc, and 64 ports of the device.
-; The drive is a run of the PC's memory that the caller of hv_disk_give names. A guest reads and writes only inside it:
+; The drive is a source (kernel/hvsrc.p): a run of the PC's memory or a file, named by the caller of hv_disk_give or hv_disk_src. A guest reads and writes only inside it:
 ; every request is checked against its length, and every address the guest names is looked up in the guest's own memory.
 static HVP 2048
 ; HVP: 64 words per guest
@@ -25,6 +25,7 @@ const HP_NBAD 15
 const HP_LINE 16
 const HP_TSEC 20
 const HP_TWROTE 21
+const HP_OWN 22
 const HP_QN 128
 const HP_IRQ 11
 
@@ -44,6 +45,14 @@ fn hvp_set g:i64 f:i64 x:i64
 endfn
 
 fn hvp_reset g:i64
+  old = call hvp_get g HP_BASE
+  own = call hvp_get g HP_OWN
+  if ne old 0
+    if ne own 0
+      old = sub old 1
+      call hv_src_free old
+    end
+  end
   for i 0 64
     call hvp_set g i 0
   end
@@ -54,10 +63,33 @@ endfn
 ; The gate: a guest has no drive until this is called for it. base: where the drive's bytes are in the PC's memory,
 ; bytes: how many (whole sectors of 512 are used), ro: 1 for a drive the guest may only read
 fn hv_disk_give g:i64 base:i64 bytes:i64 ro:i64
+  old = call hvp_get g HP_BASE
+  if ne old 0
+    ; the same guest's drive again (read-only switched): the old source goes, if NeOS made it here
+    own = call hvp_get g HP_OWN
+    if ne own 0
+      old = sub old 1
+      call hv_src_free old
+    end
+  end
+  src = call hv_src_mem base bytes
+  call hv_disk_src g src ro
+  call hvp_set g HP_OWN 1
+endfn
+
+; the same gate for a drive that is a source (kernel/hvsrc.p), a file for one: what the guest writes is kept there.
+; The source stays the caller's to free after the guest has ended
+fn hv_disk_src g:i64 src:i64 ro:i64
+  if lt src 0
+    ret
+  end
+  bytes = call hv_src_len src
   s = shr bytes 9
-  call hvp_set g HP_BASE base
+  k = add src 1
+  call hvp_set g HP_BASE k
   call hvp_set g HP_SECT s
   call hvp_set g HP_RO ro
+  call hvp_set g HP_OWN 0
 endfn
 
 ; sectors read, sectors written, requests refused
@@ -186,11 +218,11 @@ fn hvb_piece g:i64 typ:i64 da:i64 dl:i64 wr:i64 -> i64 !hw
     ret 1
   end
   ha = shl sec 9
-  base = call hvp_get g HP_BASE
-  ha = add ha base
+  src = call hvp_get g HP_BASE
+  src = sub src 1
   ok = 0
   if eq typ 0
-    ok = call hvp_copy g da ha dl 1
+    ok = call hv_src_guest g src ha da dl 1
     x = call hvp_get g HP_TWROTE
     x = add x dl
     call hvp_set g HP_TWROTE x
@@ -198,7 +230,7 @@ fn hvb_piece g:i64 typ:i64 da:i64 dl:i64 wr:i64 -> i64 !hw
     x = add x cnt
     call hvp_set g HP_NRD x
   else
-    ok = call hvp_copy g da ha dl 0
+    ok = call hv_src_guest g src ha da dl 0
     x = call hvp_get g HP_NWR
     x = add x cnt
     call hvp_set g HP_NWR x

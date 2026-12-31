@@ -31,13 +31,16 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `short` | under its icon when the name is long (optional, at most 14 letters) |
 | `size` | width and height of its window when it opens |
 | `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
+| `group` | the heading it stands under in the app drawer: `everyday`, `work`, `make`, `play` or `system` (optional, everyday) |
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
-| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture; `-` for none |
+| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `rd` a USB stick's sectors, read only ([USB.md](USB.md)), `bk` backup drives ([BACKUP.md](BACKUP.md)), `sn` play through the sound service, `mi` with `sn`: the microphone too (docs/AUDIO.md), `gm` fill the screen and read controllers (docs/GAMES.md); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
+| `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. The desktop's own apps claim theirs in `prog/OPENS`. Two apps cannot claim the same one: the build stops and names both (optional) |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
+| `prog` | sources that go into its program only, after `prog/sdk.p`, where the last definition of a name wins: what a program does another way than the desktop, such as `media/playprog.p`, which reaches the sound service (optional) |
 | `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
@@ -45,9 +48,10 @@ Its handlers are found by their names, `<prefix>_` and:
 ```
 init  win               the window has opened
 draw  win x y w h       draw; register click regions while drawing
-click win hit x y       a click landed on region `hit` (0 = background)
+click win hit x y       a click landed on region `hit` (0 = background); click_mods() says which keys were held: 4 ctrl, 8 shift
 key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
+frame win               a game: time for the next picture (docs/GAMES.md; optional)
 open  win ino           show this file or folder (optional)
 unsaved win -> i64      1 while it holds work that is not saved (optional)
 may_close win -> i64    0 keeps the window open: say why in the window (optional)
@@ -138,7 +142,7 @@ here. An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p 
 
 plus `<app>_init win` on open, one line per entry point in `apps/apps.p` (P-Type has no function pointers yet, see PTYPE-NEEDS 22), an id in `apps/sdk.p`, a name in `tools/gentext.py`, and strings in `apps/strings.txt`.
 
-State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in the app's own `static` buffers. Settings are shared (`set_get S_...`).
+State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in the app's own `static` buffers. Cells 126 and 127 are not an app's to use: the simulator counts painting there. Settings are shared (`set_get S_...`).
 
 **Widgets** (all in `apps/sdk.p`, all themed light or dark with the accent colour): `appcard`, `btn` / `btns`, `key_btn`, `toggle`, `slider`, `tfield`, `bar`, `sep`, `row_bg`, `file_icon`, text helpers `dk` (app string), `dt` (buffer), `dtf` (cut to width), `dsc`/`dkc` (centred), `dsr`/`dkr` (right aligned), `dnum`. Each widget registers its click region with `hit id x y w h`; the shell gives your `_click` the region id, so a click and a key press are the same event for most apps.
 
@@ -160,7 +164,8 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 - **Read it in pieces.** A song or a film does not fit in a program's memory either: read what is needed (`afs_read(i, off, dst, n)`),
   not the whole file. One request carries 4,032 bytes; `afs_read` asks as often as it takes.
 - **It grows at its end.** A write may start anywhere up to the file's size, not beyond it. It can be emptied (`vfs_trunc(i, 0)`) but
-  not cut to another length. `afs_put` replaces it whole (up to 128 KB, as for any file).
+  not cut to another length. `afs_put` replaces it whole. (A program's `afs_put` of 1 MB or
+  more, or onto such a file with more than 128 KB, empties the file first: if the drive is full, the old contents are gone.)
 - **A copy takes time.** `vfs_copy` answers at once with the new file, which then grows a piece at a time as the desktop copies it
   on the drive. Its size says how far it is. Until it is whole it reads as empty and takes no writes, and a PC that goes off in between
   has no such file at the next start.
@@ -175,10 +180,63 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 `tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
 holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
+## Carrying files with the mouse
+
+In Files a file, a folder or everything chosen can be taken with the mouse to a place at the left, a folder in the list, a step of the
+path, another tab or the bin. It moves there; with Ctrl held as the button comes up it is copied; one Undo takes it back; Escape lets go.
+
+`shell/carry.p` does the part of the desktop for every app. An app says in each picture where files can be picked up and where they can be
+let go: `carry_area(id, x, y, w, h, what)`, what 1 for picking up, 2 for taking, 3 for both, 6 for a whole list. Then:
+
+| Handler of the program | When | What it does |
+|---|---|---|
+| `app_drag(win, id)` | the pointer moved with the button down on such an area | picks the files (`fop_pick`) and answers `carry_give(win, file, how many)`; no answer, nothing is carried |
+| `app_drop(win, id, mods)` | the button came up over an area that takes files | asks for them with `fop_picked` and does with them what it may; mods 4 Ctrl, 8 Shift |
+
+The desktop moves nothing itself, and an app hears of files only when the user lets them go over it.
+`python3 tests/test_carry.py` checks where the files are afterwards, and `tests/test_os_files.py` does it once in the booted system.
+
+## Search inside files
+
+The search field of Files (Ctrl+F) lists names at once and then, from two letters on, the files that hold the words, each with the line
+they stand in. `apps/seek.p` does it: small files first, then those over 1 MiB, 256 files at most, and never what is in the Recycle bin
+unless the search began there.
+
+- **What is read:** text files (UTF-8, Windows' UTF-16, the old one-byte letters) and documents that are a `.zip` of XML: Word, Excel,
+  PowerPoint with its notes, OpenDocument, e-books. **Not read:** PDF, the older `.doc` and `.xls`, a `.zip` with other files in it, and
+  anything with a zero byte in its first 4 KiB.
+- **How it compares:** everything becomes plain letters first, so "cafe" finds "café", capitals do not matter, and a line end counts as a
+  space. A word that Word keeps in several pieces is one word.
+- **There is no index.** Every search reads the files again, so nothing about them is kept anywhere. A folder with very many files takes
+  a while; what is found shows as it comes.
+- **Where it runs:** in the process of Files, in slices of 60 ms between two events (`app_work` in `prog/rt.p`). Programs that bring
+  `apps/files.p` for its small functions get `apps/seek_none.p` instead.
+
+`python3 tests/test_seek.py` holds the reader against the same search in Python, against documents made by other programs and against
+damaged ones. `python3 tests/test_os_seek.py` does it in the booted system.
+
+## Zip files
+
+**Zip** (`pkg/zip`) shows what is in a `.zip`, unpacks all or some of it, and packs what is chosen in Files (the Zip button there). It is
+the code that makes sense of a `.zip`, and it runs in a process that can touch the home folder and nothing else (the search inside files
+borrows its unpacking, `a_unpack.p`, for documents).
+
+- **Unpacking** goes into a new folder beside the `.zip`, so nothing is ever replaced. A name is taken apart at its slashes and each part
+  is looked up from that folder on; `..` and an empty part are passed over, so no file can land outside. A file whose check sum is wrong
+  is taken away again and counted. It reads stored and deflated files and the long records of large archives; not files with a password
+  or packed another way (they are counted), and 4096 files and folders at most.
+- **Packing** (deflate, 64 KiB a block) comes out a few per cent larger than zlib's usual level. Stop, or a drive that is full, takes the
+  half-made file or folder away.
+- Names are kept to 31 plain letters; dates in a `.zip` are not kept when it is unpacked, because files in NeOS have none yet.
+
+`python3 tests/test_zip.py` holds both directions against Python's zlib and zipfile, with damaged data too, then drives the app in the
+simulator. `python3 tests/test_os_files.py` does it in the booted system, with several files moved, binned and brought back first.
+
 ## File jobs
 
 Copying, moving, sending to the Recycle bin, putting back, deleting for good and emptying the bin are jobs of `apps/fileop.p`. Files
-starts one with `fop_copy`, `fop_move` or `fop_delete`; the engine does a slice of it per shell tick (2 MiB copied or 48 things removed),
+picks the files (`fop_pick`, two bytes each) and starts one with `fop_batch`: a copy, a move, a trip to the bin or back, or a delete of
+up to 2048 files, all of them or none. `fop_copy`, `fop_move` and `fop_delete` are the same for one. The engine does a slice of it per shell tick (2 MiB copied or 48 things removed),
 so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 - **Small jobs show nothing.** The first slice runs inside the call, so a job that fits in it is over before Files draws again. A window
@@ -187,6 +245,8 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
   `shell/persist.p` has written to it (`pst_mark`, one version per inode); a move is done in memory at once, so its bar is the drive
   alone. The name is the file being worked on, a file lands in the picture when a real one is finished, and a job waiting for the drive
   asks for the save to start now instead of after the usual pause (`pst_hurry`).
+- **One Undo for one job.** The undo list is the engine's (`fu_`), because Files is a program and the desktop does the work: what was done
+  to several files at once is taken back at once. It holds 2048 files; the oldest job makes room.
 - **Cancel is safe.** A cancelled copy removes what it had made, a cancelled move goes back under its old name, a cancelled delete for
   good stops and the count says how many are gone. Closing the window does not stop the job.
 - **A failure says so.** No room, an original that went away, or a drive that could not be written end the job as failed: a copy is
@@ -203,16 +263,33 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 | App | Done | Windows 11 parity notes |
 |---|---|---|
-| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut (Ctrl+X) and paste to move, delete, keyboard, open in Editor or Images, drive usage; long copies, moves and deletes show their progress in a window (below) | Missing: drag and drop, thumbnails, a Cut button, more than one file selected |
-| **Settings** | 9 pages: System (brightness, night light, volume), Personalisation (theme, accent), Network (is the cable connected; Wi-Fi and Bluetooth say that they are not available), Privacy and security (NeSecure wipe policy, default never wipe; telemetry off; VEGA; auto-lock), Apps, Accessibility (reduce motion, high contrast flag), Time and language (24-hour clock), Accounts (change the login password), About and updates | Real effects: brightness, night light, theme, accent, reduce motion, clock format, auto-lock, password. Saved only until their driver exists: volume, wipe policy, diagnostics |
-| **Text Editor** | 16 KiB document, line numbers, mouse and arrow caret, Ctrl+S, Ctrl+F find, New, Save as | Missing: selection, clipboard, undo, tabs, wrap, big files |
+| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; a search through names and what is inside files; carrying files with the mouse; long copies, moves and deletes show their progress in a window (all below) | Missing: thumbnails of pictures, a second window |
+| **Settings** | 9 pages: Screen and sound (brightness, night light, volume), Look (the three themes as pictures of themselves, light or dark, colour, corners, colours that follow sound, and the way to VEGA for a look in words), Network (is the cable connected; Wi-Fi and Bluetooth say that they are not available), Privacy and security (NeSecure wipe policy, default never wipe; telemetry off; VEGA; auto-lock), Apps, Accessibility (reduce motion, high contrast flag), Time and language (24-hour clock), Accounts (change the login password), About and updates | Real effects: brightness, night light, theme, accent, reduce motion, clock format, auto-lock, password. Saved only until their driver exists: volume, wipe policy, diagnostics |
+| **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Missing: tabs for several documents, syntax colours, End and Page keys (the keyboard does not pass them on yet) |
 | **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
-| **Calculator** | Fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history | Missing: scientific and programmer modes |
+| **Calculator** | Four modes (Ctrl+1 to Ctrl+4). Standard: fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history. Scientific: sin, cos, tan and their inverses in degrees or radians, ln, log, e^x, 10^x, powers, roots, factorial, remainder, brackets four deep. Programmer: whole 64-bit numbers in hex, decimal, octal and binary; and, or, xor, not, shifts. Converter: 70 units of length, mass, temperature, area, volume, speed, time, data, energy and pressure | Missing: graphs, currency (it needs rates from the network), more than 4 decimals outside the converter. No floating point is used: the series run in whole numbers scaled by 10^9 |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
 | **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
 | **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint; Wallpaper makes the picture the desktop's background, and pressed again gives the theme's back | Missing: by date, search, favourites, editing in place, pictures from other folders |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
+| **Notes** | Notes of up to 32,000 characters kept as text files in Documents/Notes; lists to tick (`[ ] ` and `[x] ` lines, Ctrl+L, a click on the box); folders (the folders inside Notes: step through, name a new one, move a note) | Missing: pictures, tables, search across notes |
+| **Calendar** | A month at a time, events on a day, events that come round every day, week, month or year (`2026-12-23+w what`), what is coming up in the next eight weeks, Remind me (the event goes into Reminders too) | Missing: invitations, online calendars, a week and a day view. The reminder sounds whether Reminders is open or not |
+| **Clock** (`pkg/clock`) | World clock (32 cities with their summer time rules, a home city), alarms (once, daily, weekdays, weekends), a timer, a stopwatch with laps | Alarms and the timer ring with the Clock closed too: the Clock keeps the day of a once-only alarm and the end of a running timer in its file, and the desktop reads that file and puts what is due in the bell (`shell/due.p`). An alarm put off with "In 5 minutes" comes back only if the Clock stays open; a timer does not outlive a restart |
+| **Sticky Notes** (`pkg/stickies`) | A board of up to 24 notes in six colours, kept in Documents/Sticky notes.txt | The notes live in the app's window, not on the desktop itself |
+| **Reminders** (`pkg/reminders`) | Lists of your own, a day, a time, a priority and a way to come round again for each; Today, Scheduled, All and Done; a banner and the system's sound when one is due | With its window closed the desktop says so instead: the chime, and a note in the bell that opens Reminders (`shell/due.p`) |
+| **Contacts** (`pkg/contacts`) | Up to 150 people with phone, email, organisation, address, birthday and a note; search, favourites; kept as vCard 3.0 in Documents/Contacts.vcf | Parts of an imported card that the app does not show are not kept when it writes the file again |
+| **Dictionary** (`pkg/dictionary`) | 1,500 common English words with their meanings from WordNet 3.0, found as you type; words of your own in Documents/My words.txt | A full dictionary needs a data file on the drive that programs can read: data inside a program costs about three times its size |
+| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: pictures, tables, headers, spelling, printing |
+| **Sheets** | 26 columns by 400 rows, formulas with 24 functions, number, money and percent formats, fill, sort, column widths, undo and redo, bar, line and pie charts; saved as CSV | Missing: formats in the file, several sheets, .xlsx |
+| **Slides** | Up to 60 slides in four layouts and six themes, points one step in, notes for the speaker, undo and redo, a show that fills the window; saved as Markdown | Missing: pictures, transitions, .pptx |
+| **PDF Reader** | Opens, zooms, searches every page, and signs: a typed name is drawn where the user clicks and saved in a copy, with the original untouched inside it | Pictures are shown as grey boxes; letters are drawn in NeOS's own typefaces; files with a password and files over 4 MB are refused |
+| **Fonts** | Every typeface in its own letters, the user's own words in it, all characters; add and remove TrueType files | Missing: OpenType outlines (.otf) |
+| **Music** (`pkg/music`) | WAV, FLAC, MP3, Ogg Vorbis and AAC (`.m4a`) from the folder it stands in, as a list; play and pause, next and previous, a jump of 5 s, the bar to seek, volume, repeat and shuffle, the level as it plays; Files opens sound files with it | Missing: tags and covers, playlists that are kept, an equaliser, Opus |
+| **Video** (`pkg/video`) | Films in MP4 files (H.264 with AAC sound: `.mp4`, `.m4v`, `.mov`) and MPEG-1 films (docs/MEDIA.md), fitted to the window; play and pause, a jump of 5 s, the bar to seek, volume; sound and pictures keep together by the sound's clock, and on a machine too slow pictures are left out and their detail is lowered before the sound breaks | Missing: H.265, AV1, `.mkv`, subtitles, full screen without the bars |
+| **Recorder** (`pkg/recorder`) | Records the microphone or line in as a WAV file into `Music`, voice (one channel) or music (two); the level while it records; its recordings as a list to play, with Delete that asks first | Up to 16 MiB a recording. Missing: cutting, other formats |
+
+[OFFICE.md](OFFICE.md) says how Writer, Sheets, Slides, PDF Reader and Fonts work and what they share; [MEDIA.md](MEDIA.md) says what Music, Video and Recorder read.
 
 ## Settings the shell reads
 

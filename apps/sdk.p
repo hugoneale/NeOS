@@ -31,8 +31,10 @@ const A_CAL 17
 const A_MIX 18
 const A_DISK 19
 const A_STUDIO 20
+const A_CHECK 21
+const A_BOX 22
 ; the window of a long file job (apps/fileop.p). It is not an app to start: the lists of apps end at NAPPS
-const A_MOVE 21
+const A_MOVE 23
 ; per-window state: 128 cells each, 16 windows
 static AST 16384
 ; persistent settings (Settings app, read by the shell): 64 cells
@@ -391,6 +393,12 @@ fn app_purpose a:i64 -> i64
   if a == A_STUDIO
     ret PU_GREEN
   end
+  if a == A_CHECK
+    ret PU_TEAL
+  end
+  if a == A_BOX
+    ret PU_AMBER
+  end
   if a == A_SET
     ret PU_SLATE
   end
@@ -437,6 +445,12 @@ fn app_glyph a:i64 -> i64
   end
   if a == A_STUDIO
     ret 77
+  end
+  if a == A_CHECK
+    ret 75
+  end
+  if a == A_BOX
+    ret 21
   end
   if a >= A_HIVE
     ret a + 33
@@ -563,16 +577,27 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   end
   fb = static FB
   r = s / 4
-  sty(r, 0x8c3c46, 26)
+  drop = 0x8c3c46
+  edge = 0xe6d3d6
+  face = 0xfff8f7
+  lit = 0xfffdfd
+  if ss_get(S_DARK) != 0
+    ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
+    drop = 0x000000
+    edge = lc_tint(0x5a464e)
+    face = lc_tint(0x382a31)
+    lit = lc_tint(0x44343c)
+  end
+  sty(r, drop, 26)
   flat(fb, x - 1, y + 1, s + 2, s + 2)
   flat(fb, x, y + 2, s, s)
-  sty(r, 0xe6d3d6, 256)
+  sty(r, edge, 256)
   flat(fb, x, y, s, s)
-  sty(r - 1, 0xfff8f7, 256)
+  sty(r - 1, face, 256)
   flat(fb, x + 1, y + 1, s - 2, s - 2)
-  sty(r - 1, 0xfffdfd, 256)
+  sty(r - 1, lit, 256)
   flat(fb, x + 1, y + 1, s - 2, s / 2)
-  sty(r - 1, 0xfff8f7, 256)
+  sty(r - 1, face, 256)
   flat(fb, x + 1, y + 3, s - 2, s - 4)
   if ov != 0
     px = i3d_px(i3d_k(s))
@@ -921,6 +946,26 @@ fn hit_at w:i64 x:i64 y:i64 -> i64
   ret h & 4095
 endfn
 
+; ---------------------------------------------------------------- letters an app draws itself (apps/sheet.p, type/tt.p)
+; pictures of letters into this window's sheet; 0 when it has none and none is free
+fn sheet_put off:i64 s:buf -> i64
+  ret sh_put(cw(), off, s)
+endfn
+
+; what the runs that follow may paint on; w = 0: the whole content of the window
+fn sheet_clip x:i64 y:i64 w:i64 h:i64
+  if w == 0
+    sh_clip(0, 0, 0, 0)
+    ret
+  end
+  sh_clip(x, y, x + w, y + h)
+endfn
+
+; paint pictures from the sheet in colour col, the pen starting at x on the line y; recs: 4 bytes each, see apps/sheet.p
+fn sheet_run x:i64 y:i64 col:i64 recs:buf
+  sh_run(cw(), x, y, col, recs)
+endfn
+
 ; ---------------------------------------------------------------- widgets
 ; a rounded rectangle; p = pk(radius, colour, opacity 0..256)
 fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
@@ -1094,6 +1139,11 @@ fn toggle id:i64 x:i64 y:i64 on:i64
   hit(id, x, y - 3, 46, 32)
 endfn
 
+; an area files can be picked up from (1) or let go over (2, a whole list 6), see shell/carry.p
+fn carry_area id:i64 x:i64 y:i64 w:i64 h:i64 what:i64
+  cy_area((cw() << 12) | id, x, y, w, h, what)
+endfn
+
 ; slider 0..100: the whole track is one region; the click position sets the value
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
@@ -1136,10 +1186,103 @@ fn clip_set s:buf
   c.u64[0] = n
 endfn
 
-; a selected row: a quiet grey, dark enough to see without relying on colour
+; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)
+; An app is asked for one with <app>_right(win, hit): hit is the control under the pointer, -1 when the menu key was pressed. It chooses what
+; is there, lists its entries and calls ctx_show(win). An empty list shows the window's own menu.
+; The File, Edit and View menus of the top bar ask in the same way: hit is then -2, -3 or -4 (ctx_bar), and the shell adds what it has for every app.
+; An entry: words (AT_CX_...), a line icon or 0, its deed, and 0 or the string (T_W_...) that says why it cannot be used now
+const CTX_MAX 16
+const CT_T 524288     ; with the words: they are the shell's (T_...)
+const CT_KEY 1       ; the deeds an app may list: a key with its modifiers << 8, a control of its own, what was copied typed in
+const CT_HIT 2
+const CT_PASTE 3
+static CTB 512       ; how many; for each: words | icon << 20 | a line before it << 40, kind << 32 | what, why not
+fn ctx_new
+  b = static CTB
+  b.u64[0] = 0
+  b.u64[63] = 0
+endfn
+fn ctx_put k:i64 g:i64 deed:i64 why:i64
+  b = static CTB
+  n = b.u64[0]
+  if n >= CTX_MAX
+    ret
+  end
+  b.u64[1 + n * 3] = k | g << 20 | b.u64[63] << 40
+  b.u64[2 + n * 3] = deed
+  b.u64[3 + n * 3] = why
+  b.u64[0] = n + 1
+  b.u64[63] = 0
+endfn
+; a thin line before the next entry
+fn ctx_sep
+  b = static CTB
+  b.u64[63] = 1
+endfn
+; Ctrl and a letter of the app's own keys (4 is Ctrl)
+fn ctx_ctrl k:i64 g:i64 c:i64 why:i64
+  ctx_put(k, g, CT_KEY << 32 | 1024 | c, why)
+endfn
+fn ctx_hit k:i64 g:i64 h:i64 why:i64
+  ctx_put(k, g, CT_HIT << 32 | h, why)
+endfn
+; why nothing can be pasted, or 0
+fn ctx_noclip -> i64
+  if clip_len() == 0
+    ret T_W_NOCLIP
+  end
+  ret 0
+endfn
+; 0 when yes is not 0, else the reason
+fn ctx_if yes:i64 why:i64 -> i64
+  if yes != 0
+    ret 0
+  end
+  ret why
+endfn
+; a line of text to type in, as in a search field
+fn ctx_line win:i64
+  ctx_new()
+  ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_show(win)
+endfn
+; the same for an app whose only entry is Paste: on says whether a line takes the keys now. Otherwise the list is empty
+fn ctx_field win:i64 hit:i64 on:i64
+  m = ctx_bar(hit)
+  if on != 0
+    if m == 0
+      ctx_line(win)
+      ret
+    end
+    if m == 2
+      ctx_line(win)
+      ret
+    end
+  end
+  ctx_new()
+  ctx_show(win)
+endfn
+; which menu of the top bar is asked for: 1 File, 2 Edit, 3 View; 0 when it is the right button
+fn ctx_bar hit:i64 -> i64
+  if hit > 0 - 2
+    ret 0
+  end
+  ret 0 - 1 - hit
+endfn
+
+; how much of the accent a selected row in the dark lets through, of 256
+fn row_a -> i64
+  ret 72
+endfn
+; a selected row: a quiet grey, dark enough to see without relying on colour. On dark glass a grey is hard to tell from the glass: there it
+; is the accent, let through
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
-    rrect(x, y, w, h, pk(8, th_ink(), 30))
+    if ss_get(S_DARK) != 0
+      rrect(x, y, w, h, pk(8, th_acc(), row_a()))
+    else
+      rrect(x, y, w, h, pk(8, th_ink(), 30))
+    end
     if ss_get(S_CONTRAST) != 0
       rrect(x, y + 6, 3, h - 12, pk(1, th_acc_text(), 256))
     end

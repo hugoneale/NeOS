@@ -831,4 +831,6 @@ fn vfs_init
   vseed_file(sysd, AT_F_KERN, AT_C_KERN)
   vseed_file(sysd, AT_F_BEDROCK, AT_C_BEDROCK)
   img_seed(pic)
+  faces_seed(sysd)
+  seed_more(neo)
 endfn

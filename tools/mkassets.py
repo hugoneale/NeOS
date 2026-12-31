@@ -5,6 +5,7 @@ in here before using a byte of it, so a tampered pack is refused (the 'signed su
   tools/mkassets.py build/assets.bin build/assets_gen.p"""
 import hashlib, io, math, re, struct, sys, os
 import numpy as np
+import glob
 from PIL import Image, ImageDraw, ImageFont
 import cairosvg
 
@@ -147,7 +148,7 @@ def sweep_path(px, py):
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
 I3D_SIZES = [20, 24, 28, 34, 40, 64]
 I3D_GLYPHS = 80
-I3D_LARGE = {2}
+I3D_LARGE = {1, 2, 8, 71}     # folders, pictures and texts as tiles in Files
 def icons3d():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d')
@@ -203,6 +204,12 @@ def main(out_bin, out_p):
         tbl = b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
         pack += tbl + bmps
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
+    import lineicons                                     # the line icons, laid out like letters: a font for each size
+    for px in lineicons.SIZES:
+        recs, bmps = lineicons.font(px)
+        align(); base = len(pack)
+        pack += b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs) + bmps
+        consts.append(('F_IC%d' % px, base))
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
               ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
               ('I_MARKW22', flat_mark(22, '#FFFFFF')), ('I_MARK22', flat_mark(22))]
@@ -216,6 +223,12 @@ def main(out_bin, out_p):
         for m, mood in enumerate(['sleep', 'idle', 'working']):
             strip = Image.open(os.path.join(ROOT, 'assets/src/agents/%s-%s.png' % (key, mood))).convert('RGBA')
             images.append(('I_AG%d' % (i * 3 + m), strip))
+    # the themes on the Look page of Settings (tools/gen_lookpics.py), one behind the other in the order of the page, corners cut round
+    from PIL import ImageDraw
+    for i, key in enumerate(['lava', 'marble', 'soda']):
+        im = Image.open(os.path.join(ROOT, 'assets/src/look-%s.png' % key)).convert('RGBA')
+        m = Image.new('L', (im.width * 4, im.height * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), 40, fill=255)
+        im.putalpha(m.resize(im.size, Image.LANCZOS)); images.append(('I_LOOK%d' % i, im))
     for name, img in images:
         align(); base = len(pack); pack += premul(img)
         consts += [(name, base), (name + '_W', img.width), (name + '_H', img.height)]
@@ -225,6 +238,15 @@ def main(out_bin, out_p):
                ('L_PX', lpx), ('L_PY', lpy)]
     align(); base = len(pack); pack += open(os.path.join(ROOT, 'assets/knot.bin'), 'rb').read()      # the glass of the lava background (tools/bake_knot.py)
     consts += [('A_KNOT', base)]
+    # the typefaces for documents (assets/fonts/doc, tools/mkfonts.py) and Outfit, as the files they are: the desktop puts them into
+    # /system/fonts when it starts (apps/sheet.p). A list first: for each 4 bytes where, 4 bytes how long, 24 bytes of name
+    faces = sorted(glob.glob(os.path.join(ROOT, 'assets/fonts/doc/*.ttf'))) + [OUTFIT % '400', OUTFIT % '600']
+    align(); base = len(pack); pack += bytes(32 * len(faces))
+    for i, f in enumerate(faces):
+        data = open(f, 'rb').read(); name = os.path.basename(f).encode()
+        assert len(name) <= 24
+        align(); struct.pack_into('<II24s', pack, base + i * 32, len(pack), len(data), name); pack += data
+    consts += [('P_FACES', base), ('P_FACES_N', len(faces))]
     pics = icons3d(); at = {}
     for key, im in sorted(pics.items()):
         align(); at[key] = len(pack); pack += premul(im)
@@ -264,7 +286,9 @@ def main(out_bin, out_p):
     lines.append('const ASSET_BYTES %d' % len(pack))
     lines.append('const ASSET_SECTORS %d' % (len(pak) // 512))              # as packed on the drive
     lines.append('const ASSET_ROOM %d' % (len(pack) + 1024))
-    lines.append('static ASSETS %d' % (len(pack) + 1024))
+    # behind the pack, memory that is in no file: four sheets of half a megabyte for the letters that programs draw themselves (apps/sheet.p)
+    lines.append('const ASSET_SHEETS %d' % (4 << 19))
+    lines.append('static ASSETS %d' % (len(pack) + 1024 + (4 << 19)))
     for i in range(4):
         lines.append('const ASSET_H%d 0x%016x' % (i, struct.unpack('<Q', hsh[i * 8:i * 8 + 8])[0]))
     br = bedrock_image()

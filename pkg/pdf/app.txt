@@ -1,0 +1,13 @@
+# PDF Reader: open, read, search and sign PDF files.
+id 100
+name PDF Reader
+short PDF Reader
+size 1040 780
+icon 70 rose
+prefix pdf
+rights fr,fw
+folder /
+tick 0
+group work
+uses type/tt.p
+opens pdf

@@ -18,13 +18,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
-          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && tools/build_sim.sh > /dev/null && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_look_words.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
+          - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_pads.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
+          - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_pe.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && tools/build_sim.sh > /dev/null && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_apps.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_lineicons.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_ux.py && python3 tests/test_layout.py && python3 tests/test_controls.py && python3 tests/test_keyboard.py && python3 tests/test_contrast.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           - {name: windows, run: "python3 tests/test_windows.py && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
           - {name: desktop, run: "python3 tests/test_os_agents.py && python3 tests/test_alive_os.py --built && python3 tests/test_sounds.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
-          - {name: neboot, run: "python3 tests/test_neboot.py && python3 tests/test_boot_motion.py"}
+          - {name: neboot, run: "python3 tests/test_neboot.py && python3 tests/test_boot_motion.py && python3 tests/test_clock.py"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
           - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
           - {name: signed, run: "tools/build-iso.sh > /dev/null && python3 tests/test_signed.py"}
@@ -36,12 +36,16 @@ jobs:
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
-          - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_pkg.py --image"}
+          - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_progpack.py && python3 tests/test_pkg.py --image"}
           - {name: pictures, run: "python3 tests/test_os_pictures.py && python3 tests/test_os_wallpaper.py --built"}
+          - {name: games, run: "python3 tests/test_games.py && python3 tests/test_games.py --image"}
+          - {name: box, run: "python3 tests/test_box.py"}
           # the system panels as programs: each does what it is for, Devices pairs with a second device, each is made to fault
           - {name: panels, run: "python3 tests/test_panels.py"}
           # P-Type's own compiler inside NeOS: a small program and then the kernel, to the same bytes as here (roadmap 5.14)
           - {name: compiler, run: "python3 tests/test_pc_inside.py"}
+          # the base for games (docs/GAMES.md): Lantern in the simulator, then a controller, the fast picture and full screen in the booted system
+          - {name: game-base, run: "tools/build_sim.sh && python3 tests/test_lantern.py --built && tools/build-os.sh > /dev/null && python3 tests/test_games_image.py --built"}
           - {name: files, run: "python3 tests/test_files.py"}
           - {name: big-files, run: "python3 tests/test_bigfiles.py"}
           - {name: work, run: "python3 tests/test_os_work.py"}
@@ -49,7 +53,8 @@ jobs:
           - {name: full-drive, run: "python3 tests/test_os_full.py"}
           - {name: snapshot, run: "python3 tests/test_os_snap.py"}
           - {name: devices, run: "python3 tests/test_devices.py"}
-          - {name: sharing, run: "python3 tests/test_sharing.py"}
+          - {name: sharing, run: "python3 tests/test_sharing.py two"}
+          - {name: sharing-peer, run: "python3 tests/test_sharing.py peer full"}
           - {name: restart, run: "python3 tests/test_os.py && python3 tests/test_os_look.py && python3 tests/test_slowdrive.py --built"}
           - {name: graphics, run: "tools/build-os.sh && python3 tests/test_fluid.py && python3 tests/test_scene.py && python3 tests/test_soda.py && python3 tests/test_gpu.py && python3 tests/test_flicker.py"}
           - {name: speed, run: "python3 tests/test_latency.py"}
@@ -63,6 +68,9 @@ jobs:
           # release 7: manifests, circuits, the router's 50 requests and the usage log in the harness; then circuits in the booted
           # NeOS with a gate, a restart and everything the machine sent recorded; then Quack naming what stopped the kernel
           - {name: circuits, run: "tools/build.sh && python3 tests/test_circuits.py && python3 tests/test_os_circuits.py && python3 tests/test_os_quack.py"}
+          # the bridge to an online AI service: its requests and answers, clicked through in the simulator, and in the booted NeOS
+          # with a stand-in service on the runner. No real service, no real key
+          - {name: bridge, run: "python3 tests/test_bridge.py && python3 tests/test_bridge_ui.py && python3 tests/test_os_bridge.py"}
           # HTTPS: signatures, chains and roots, then real sites (the runner has a direct way to the internet), then fetch in the booted NeOS
           - {name: https, run: "tools/build.sh && python3 tests/test_tls.py && python3 tests/test_https.py && python3 tests/test_https_live.py --must && python3 tests/test_os_fetch.py"}
           # the firmware's power language against the reference interpreter and 26 real laptops' tables; battery, lid, sleep in QEMU
@@ -72,18 +80,29 @@ jobs:
           - {name: storage-repeat, run: "tools/build.sh && for r in 1 2 3; do for i in 1 2 3 4; do (python3 tests/test_storage.py huge > build/huge-$r-$i.log 2>&1; echo \"run $r-$i: $?\") & done; wait; done; cat build/huge-*.log | grep -a -B3 -A40 FAIL | head -300; ! grep -l FAIL build/huge-*.log"}
           # USB drives: pulled out and put back while written, installed on from a stick and started from, and an update taken from one
           - {name: usb-drives, run: "tools/build.sh && python3 tests/test_usbdrive.py && tools/build-iso.sh > /dev/null && python3 tests/test_install.py usb --stick && python3 tests/test_update.py --usb"}
+          # several files at once and .zip files: against zlib and zipfile, in the simulator and in the booted system
+          - {name: files, run: "python3 tests/test_zip.py && python3 tests/test_carry.py && python3 tests/test_os_files.py"}
+          # the search inside files: against Python and against documents other programs made, then in the booted system
+          - {name: seek, run: "sudo apt-get install -y -q exfatprogs > /dev/null && { pip install -q python-docx openpyxl python-pptx || pip install -q --break-system-packages python-docx openpyxl python-pptx; } && python3 tests/test_seek.py && python3 tests/test_os_seek.py"}
+          # the files on a USB stick: the reader against good, damaged and random images, then the app in the simulator and the booted system
+          - {name: usb-files, run: "sudo apt-get install -y -q dosfstools exfatprogs sleuthkit gdisk > /dev/null && python3 tests/test_stick.py && python3 tests/test_os_stick.py"}
+          # Backup: the engine on disk images against an independent reader, the app in the simulator, then two PCs and a USB drive in the booted system
+          - {name: backup, run: "python3 tests/test_backup.py && python3 tests/test_backup_app.py && python3 tests/test_os_backup.py"}
           - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
           # the sound driver as a process outside the kernel and as a module: loaded, played through, ended, started again
           - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py"}
           # the USB driver the same way, and NeOS run from a USB stick while the driver is ended under it
           - {name: usb-service, run: "tools/build.sh && python3 tests/test_usbmod.py && python3 tests/test_os_usb.py"}
+          # the office apps: their typefaces, the PDF reader against files from other programs, and all five in the simulator
+          - {name: office, run: "python3 tests/test_type.py && python3 tests/test_pdf.py && python3 tests/test_office.py"}
           # the browser in the booted system: pages, style sheets, pictures, forms and downloads from servers on this machine
           - {name: browser, run: "python3 tests/test_browser.py 1 2 3 4"}
           # pages with scripts: the browser's program with the test as its desktop, then the same in the booted system
           - {name: browser-scripts, run: "python3 tests/test_browser.py 5 && python3 tests/test_page.py --built && python3 tests/test_forms.py --built && python3 tests/test_av.py --built"}
           # what has no place in an image yet and runs on the build machine alone: the browser's page engine (HTML, CSS, layout, drawing, JavaScript),
           # its pictures (GIF, WebP, SVG) and the decoders for sound files, which are held against ffmpeg
-          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_web.py && python3 tests/test_js.py && python3 tests/test_keep.py && python3 tests/test_gz.py && python3 tests/test_picx.py && python3 tests/test_svg.py && python3 tests/test_sound_files.py && python3 tests/test_film_files.py"}
+          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_web.py && python3 tests/test_js.py && python3 tests/test_keep.py && python3 tests/test_gz.py && python3 tests/test_picx.py && python3 tests/test_svg.py && python3 tests/test_sound_files.py && python3 tests/test_film_files.py && python3 tests/test_h264.py"}
+          - {name: media, run: "sudo apt-get install -y -q ffmpeg > /dev/null && tools/build.sh && python3 tests/test_pcm.py && tools/build_sim.sh && python3 tests/test_media_apps.py && python3 tests/test_media_image.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

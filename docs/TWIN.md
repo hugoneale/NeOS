@@ -63,7 +63,7 @@ command line, where the RAM disk is) and starts it in 64-bit mode by Linux's 64-
 |---|---|
 | `hv_linux_new kern klen rd rdlen pages -> g` | a guest with that much memory, holding that kernel image and RAM disk, ready for `hv_run`; -1 with `hv_linux_whynot` |
 | what Linux sees | a 64-bit processor without the wide vector registers, the memory NeOS gave it, two interrupt controllers, the timer chip, one serial port, a PCI bus with a drive and a network card on it when NeOS gave them. No ACPI |
-| its console | the guest's serial port, kept by NeOS (`hv_serial_count`, `hv_serial_byte`) and echoed to NeOS's own log when asked |
+| its console | the guest's serial port, kept by NeOS (`hv_serial_count`, `hv_serial_byte`) and echoed to NeOS's own log when asked. `hv_serial_type g ch` types a byte to the guest; the test types a line that the Linux shell reads and carries out |
 | its end | a restart asked through the keyboard controller's port, the way a PC does it, ends the guest with reason 2 |
 
 To try it: `qemu-system-x86_64 -kernel build/neos.bin -initrd "vmlinuz,initrd.cpio" -append twinlinux -cpu max -m 1G -serial stdio`.
@@ -81,9 +81,7 @@ short list of special registers a kernel sets at start-up (`hv_msr_quiet`), whil
 where the processor does not keep an unpaged guest apart (below), it takes every write to CR0 itself and carries it out for the
 guest unless it would switch paging off (`hv_x_cr0`).
 
-**The hypervisor is in the kernel image the tests boot, not in the desktop image or the installer.** Nothing on the desktop can
-start a guest yet (T6), so those two images carry `kernel/hv_none.p` in its place, which only counts a stray use of the two
-interrupt gates. It joins them with T6.
+**The hypervisor is in the desktop image** (about 74 KB of it), reached only through the system calls below. The installer carries `kernel/hv_none.p` in its place.
 
 ### A drive for the guest (T5, first half)
 
@@ -104,8 +102,9 @@ interrupt; past the end and read-only refused and the drive unchanged; no drive 
 `tests/test_twin_linux.py`: it finds the drive, opens the ext4 file system on it, reads a line and 3 MB of random bytes whose
 checksum matches, writes a file and closes the file system cleanly; NeOS then finds Linux's line on the drive.
 
-**The drive is memory so far**, handed over by the boot loader in the test. A file on the sealed drive as the guest's disk, so
-that what the guest writes is kept, is the next piece; the install pipeline's question to Hugo goes in front of `hv_disk_give`.
+**In the tests the drive is memory**, handed over by the boot loader. `hv_disk_src` takes a file on the sealed drive instead, so
+that what the guest writes is kept; the calls below use it. The install pipeline's
+question to Hugo goes in front of both.
 
 ### A network card for the guest, to NeOS only (T5, second part)
 
@@ -136,22 +135,47 @@ The link needs NeOS's own network to be up, because NeOS's stack knows one adapt
 is the one built into the test kernel: on the desktop the stack is a service outside the kernel and the hypervisor is not in
 that image yet.
 
+### What a program may ask (T6, the kernel's half)
+
+`kernel/hvcall.p`: system calls 48 to 52 for a program started with the new right `tw`, "may run a guest" (bit 65536 in
+`prog/PROGS`, `tools/mkpkg.py`, `kernel/pkg.p`). No program has that right yet, so nothing on the desktop can start a guest.
+
+| Call | |
+|---|---|
+| 48 `twin_open(megabytes)` | start Linux from `/home/neo/Linux/vmlinuz`, with `initrd` as its RAM disk and `disk.img` as its drive when those files are there. What Linux writes to the drive is kept in that file |
+| 49 `twin_read(ptr, len)` | what the guest wrote on its console since the last call |
+| 50 `twin_write(ptr, len)` | type to the guest |
+| 51 `twin_stat(what)` | starting, running, ended and how, or why it could not start |
+| 52 `twin_close()` | end the guest |
+
+One guest of a program at a time, 64 MiB to 1 GiB. It runs in a kernel thread and ends when the program that asked for it is
+gone. It gets no network card. For that, the loader and the drive read from **sources** (`kernel/hvsrc.p`): a run of memory, as
+in the tests, or an open file.
+
+Checks, in `tests/test_twin_linux.py`: the three files are put on NeOS's sealed drive; a program in ring 3 (`user/twin.p`) starts
+Linux from them, is refused a wrong size, a second guest and an address that is not its own, reads the console, types a line the
+shell carries out, and sees the guest end; a program that is ended takes its guest with it; after a restart of NeOS the line Linux
+wrote is still in `disk.img`, and it cannot be read on the PC's drive from outside. A program without the right is refused all
+five calls (`user/deny.p`). **Not checked:** the same calls in the desktop image, where the file system is a service of its own.
+The window (T6) brings that test.
+
 ## What is not built
 
 Honest list, in the order it will be built. A step is done when its check passes.
 
 | # | Step | Check |
 |---|---|---|
-| T5 | The rest of it: the guest's drive kept in a file on the sealed drive; the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
+| T5 | The rest of it: the switch that lets one guest out to the network, off unless Hugo turns it on; an address handed to the guest by NeOS | the roadmap's check: a Linux server program runs, and is reached from NeOS |
 | T6 | Linux programs in NeOS windows, files shared through one folder, the guest started and ended with the program | a Linux program opens from the app drawer and saves a file NeOS can read |
 | T7 | Intel VT-x, the same guests | the same tests on an emulated Intel processor, which needs a build machine with KVM |
 | T8 | Windows as a guest, with the user's own copy: UEFI for the guest, the devices Windows insists on, a virtual TPM | Windows installs and starts in a window. Restarting into Windows remains for games that refuse a hypervisor |
+| T9 | A real device handed to a guest whole, for games in a Linux guest (asked for by the games work): several virtual CPUs with a virtual interrupt controller, guests of 8 GB and more, AMD-Vi so the device's own memory access stays inside the guest, PCI passthrough of the graphics card with its sound function and of a USB controller, firmware in the guest | a Linux guest shows a picture through the real graphics card. This cannot be tested in an emulator, only on Hugo's PC, and RTX 50 cards are reported not to come back from a reset under passthrough: unproven until tried |
 
 Also open in what is built:
 
 - **Never run on a real processor.** Everything here ran under QEMU's emulation only. The first real run belongs with the first boot of Hugo's PC ([REAL-PC.md](REAL-PC.md)): `SVM` must be on in the firmware, and the start-up log says so if it is not.
 - **One switch of worlds costs two interrupts.** Linux starts with it, but a busy guest will feel it. A direct stub, or a `vmrun` form in P-Type ([PTYPE-NEEDS.md](PTYPE-NEEDS.md)), fixes that.
-- **Linux's console is NeOS's log, not a window, and nobody can type to it.** The window, the keyboard and a shell to type in come with T6.
+- **Linux's console is NeOS's log, not a window.** NeOS can type to it (`hv_serial_type`), but only a test does so far. The window and the keyboard come with T6.
 - **One processor per guest.** Linux is started with the local interrupt controller off (`nolapic`); a guest with several processors needs a virtual one.
 - Linux measures the processor's clock against the guest's timer chip; its fast method fails under emulation and it falls back to the slower one. To be looked at on a real processor.
 - **The device models will be programs, not kernel code.** The kernel keeps the world switch, the guest's memory and the decision what a guest may touch. The drive and network card of T5 are to run in ring 3 like NeOS's own drivers ([SERVICES.md](SERVICES.md)), so a fault in one ends that guest and nothing else. The interrupt controllers, the timer and the serial port of T3 are in the kernel: they are asked thousands of times a second, are small, and touch nothing but the guest's record. The serial port has no input yet, and the clock chip gives no time.

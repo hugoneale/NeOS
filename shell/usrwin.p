@@ -72,7 +72,21 @@ fn uw_same i:i64 n:i64 -> i64 !hw
 endfn
 
 ; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
-; boot loader loads them with the file. Unpacked here once, at start-up, into UPK (shell/unlz.p). 1 when the pack is the one this image was built with
+; boot loader loads them with the file. Unpacked here once, at start-up, into UPK (shell/unlz.p, which takes the pack a byte at a
+; time from where it lies). 1 when the pack is the one this image was built with and came out whole
+; where the pack's bytes lie: 0 the address of the first, 1 how many there are
+static UPW 16
+fn uw_pack_byte i:i64 -> i64 !hw
+  w = static UPW
+  a = ld64 w 0
+  n = ld64 w 1
+  if uge i n
+    ret 0
+  end
+  z = phys a n
+  c = ld8 z i
+  ret c
+endfn
 fn uw_unpack -> i64 !hw
   ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
   top = call kimg_data
@@ -81,7 +95,6 @@ fn uw_unpack -> i64 !hw
     top = 6291456
   end
   km = phys 0x100000 top
-  o = static UPK
   ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
   ; the drive's image on the live disc (tools/mkiso_image.py). So the pages are looked through, from the last below the statics down
   s = sub top 4096
@@ -112,10 +125,14 @@ fn uw_unpack -> i64 !hw
   if ugt x rest
     ret 0
   end
-  pk = slice km found rest
-  z = slice pk 24 n
-  r = call lz_unpack z o PROG_BYTES
+  w = static UPW
+  a = add found 0x100018
+  st64 w 0 a
+  st64 w 1 n
+  r = call unlz n PROG_BYTES
+  st64 w 1 0
   if ne r 0
+    o = static UPK
     call lz_calls o PROG_BYTES
   end
   ret r
@@ -256,6 +273,19 @@ fn uw_start w:i64 -> i64 !hw
       ri = call afs_resolve 1 rs
     end
     call ud_root_set pid ri
+    ; the right to play: it may link to the sound service
+    sn = and m 32768
+    if ne sn 0
+      st64 rp 0 0x756f732f6e75722f
+      st64 rp 1 0x646e
+      rs = slice rp 0 10
+      sg = call usrv_grant pid rs 10 MAY_LINK
+      ; the microphone is a right of its own (mi): without it the service refuses to record
+      mi = and m 1048576
+      if ne mi 0
+        sg = call usrv_grant pid rs 10 MAY_HEAR
+      end
+    end
     call pset pid P_TERM 1
     g = call pget pid P_GEN
     call ua_set w UA_PID pid
@@ -388,9 +418,12 @@ fn uw_window w:i64 !hw
     end
     t = add t 1
     call ua_set w UA_ET t
-    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
-    sm = static UWS
-    st64 sm 3 1
+    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that). Not a game
+    x = call gm_plays pid
+    if eq x 0
+      sm = static UWS
+      st64 sm 3 1
+    end
     ; the wheel comes as a key and is no press: it gives a program no leave to do anything
     if eq k 2
       if ge a 212
@@ -404,11 +437,16 @@ fn uw_window w:i64 !hw
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG
   ev = call prog_tick i
+  gb = call gm_plays pid
+  if ne gb 0
+    ev = 0
+  end
   now = call gget G_TICK
+  rt = call tick_real
   last = call ua_get w UA_TICKED
   due = 0
   if ne ev 0
-    x = sub now last
+    x = sub rt last
     if uge x ev
       due = 1
     end
@@ -422,12 +460,18 @@ fn uw_window w:i64 !hw
   if ne x 0
     due = 1
   end
+  hd = call uv_get pid UV_EVH
+  tl = call uv_get pid UV_EVT
+  ; a game is told of every round of the desktop, as soon as it has nothing else to do: that is when it makes its next picture
+  if ne gb 0
+    if eq hd tl
+      ok = call usrv_event pid EV_FRAME now 0 0
+    end
+  end
   if ne due 0
-    hd = call uv_get pid UV_EVH
-    tl = call uv_get pid UV_EVT
     if eq hd tl
       ok = call usrv_event pid EV_TICK 0 0 0
-      call ua_set w UA_TICKED now
+      call ua_set w UA_TICKED rt
     end
   end
   ; asked whether it may close and no answer for two seconds: it closes
@@ -481,12 +525,15 @@ endfn
 ; every round of the desktop
 fn uw_tick !hw
   call agp_pump
+  call stick_tick
+  call bkd_tick
   call pcr_pump
   call xf_pump
   on = call ua_on
   if eq on 0
     ret
   end
+  call ud_games
   ; has anything changed that programs draw from: the settings, the look, who has the keys, the minute
   sm = static UWS
   h = call gget G_FOCUS

@@ -1,0 +1,84 @@
+WRI_R_HEAD|{\rtf1\ansi\ansicpg1252\deff0\uc1{\fonttbl
+WRI_R_F|{\f
+WRI_R_NIL|\fnil 
+WRI_R_SWISS|\fswiss 
+WRI_R_ROMAN|\froman 
+WRI_R_MODERN|\fmodern 
+WRI_R_ARIAL|Arial
+WRI_R_TIMES|Times New Roman
+WRI_R_COURIER|Courier New
+WRI_R_COLS|}{\colortbl;
+WRI_R_RED|\red
+WRI_R_GREEN|\green
+WRI_R_BLUE|\blue
+WRI_R_A4|\paperw11906\paperh16838
+WRI_R_LETTER|\paperw12240\paperh15840
+WRI_R_MARG|\margl1440\margr1440\margt1440\margb1440
+WRI_R_PARD|\pard
+WRI_R_QL|\ql
+WRI_R_QC|\qc
+WRI_R_QR|\qr
+WRI_R_QJ|\qj
+WRI_R_SL115|\sl276\slmult1
+WRI_R_SL15|\sl360\slmult1
+WRI_R_SL2|\sl480\slmult1
+WRI_R_FI|\fi-360
+WRI_R_LI|\li
+WRI_R_BUL|{\pntext\'95\tab}{\*\pn\pnlvlblt\pnindent360{\pntxtb\'95}}
+WRI_R_NUM1|{\pntext 
+WRI_R_NUM2|.\tab}{\*\pn\pnlvlbody\pndec\pnstart1\pnindent360{\pntxta.}}
+WRI_R_FNUM|\f
+WRI_R_FS|\fs
+WRI_R_CF|\cf
+WRI_R_B|\b
+WRI_R_I|\i
+WRI_R_UL|\ul
+WRI_R_STRIKE|\strike
+WRI_R_TAB|\tab 
+WRI_R_PAR|\par
+WRI_NEW|New
+WRI_OPEN|Open
+WRI_SAVE|Save
+WRI_SAVEAS|Save as
+WRI_UNDO|Undo
+WRI_REDO|Redo
+WRI_FIND|Find
+WRI_A4|A4
+WRI_LETTER|Letter
+WRI_BB|B
+WRI_II|I
+WRI_UU|U
+WRI_SS|S
+WRI_MINUS|-
+WRI_PLUS|+
+WRI_OUT|< Indent
+WRI_IN|Indent >
+WRI_SP0|1.0
+WRI_SP1|1.15
+WRI_SP2|1.5
+WRI_SP3|2.0
+WRI_CANCEL|Cancel
+WRI_DONT|Don't save
+WRI_OPENT|Open a document
+WRI_OPENH|Rich Text and plain text in your folders. Up and down move through the list.
+WRI_NONE|There are no documents in your folders yet.
+WRI_SAVET|Save this document as
+WRI_SAVEH|It goes to Documents as Rich Text, which Word, Pages and WordPad open too.
+WRI_ASKT|Keep the changes to this document?
+WRI_ASKH|They are lost if you do not save them.
+WRI_FINDT|Find
+WRI_FINDH|Enter finds the next one, Esc closes.
+WRI_PAGE|Page
+WRI_OF|of
+WRI_WORDS_|words
+WRI_UNTITLED|Untitled
+WRI_CHANGED|changed
+WRI_M_SAVED|Saved.
+WRI_M_FULL|There is no room on the drive for this document.
+WRI_M_BIG|This file is too large for Writer.
+WRI_M_LONG|Only the first part fits: Writer holds about thirty pages.
+WRI_M_EXISTS|A file with this name is there already. Save again to replace it.
+WRI_M_NAME|Give the document a name first.
+WRI_M_NOTF|That is not in the document.
+WRI_M_TXT|Plain text opened. Saving makes a Rich Text copy and leaves the text file as it is.
+WRI_M_NOFONT|Writer needs its typefaces in /system/fonts and found none.

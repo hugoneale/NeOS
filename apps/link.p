@@ -33,24 +33,24 @@ static LKID 128
 ; the look another device offers: word 0 device + 1, 1 length; text from byte 16
 static LKLOOK 1048
 static DVB 1100
-; shared files and settings (shell/hive.p does the work, boot/link.p carries it). A batch of records for one device goes out in HVO and
-; comes in in HVI. Words: 0 whose it is (HVO: 0 the desktop fills it, 1 ready to go, 2 going; HVI: 0 the network may fill it, 3 it is
+; shared files and settings (shell/hive.p does the work, boot/link.p carries it). A batch of records for one device goes out in SHRO and
+; comes in in SHRI. Words: 0 whose it is (SHRO: 0 the desktop fills it, 1 ready to go, 2 going; SHRI: 0 the network may fill it, 3 it is
 ; filling it, 1 ready for the desktop), 1 the device's row, 2 bytes of records. The records start at byte 64, each 2 bytes of length and
 ; then that many bytes
-static HVO 65600
-static HVI 65600
-; HVQ words: 0 row + 1 to revoke, 1 files that are shared, 2 files still to come, 3 other versions kept so far, 4 what stands in the
-; way (HV_P_ bits), 5 changes so far; 8 + r how far device r is (HV_ST_); 16 + r this device has more for r; 24 + r device r said it has more
-static HVQ 512
+static SHRO 65600
+static SHRI 65600
+; SHRQ words: 0 row + 1 to revoke, 1 files that are shared, 2 files still to come, 3 other versions kept so far, 4 what stands in the
+; way (SHR_P_ bits), 5 changes so far; 8 + r how far device r is (SHR_ST_); 16 + r this device has more for r; 24 + r device r said it has more
+static SHRQ 512
 const DV_SHARED 10
-const HV_ST_OFF 0
-const HV_ST_WAIT 1
-const HV_ST_WORK 2
-const HV_ST_SAME 3
-const HV_P_SAVE 1
-const HV_P_ROOM 2
-const HV_P_BIG 4
-const HV_P_MANY 8
+const SHR_ST_OFF 0
+const SHR_ST_WAIT 1
+const SHR_ST_WORK 2
+const SHR_ST_SAME 3
+const SHR_P_SAVE 1
+const SHR_P_ROOM 2
+const SHR_P_BIG 4
+const SHR_P_MANY 8
 
 ; 1 when the network side runs (the full image, with the drive open)
 fn dv_ready -> i64
@@ -300,7 +300,7 @@ fn dv_revoke r:i64 -> i64
   if dv_get(r, 0) == 0
     ret 0
   end
-  q = static HVQ
+  q = static SHRQ
   if q.u64[0] != 0
     ret 0
   end
@@ -309,7 +309,7 @@ fn dv_revoke r:i64 -> i64
   ret 1
 endfn
 
-; how sharing with device r stands (HV_ST_), and the figures of HVQ
+; how sharing with device r stands (SHR_ST_), and the figures of SHRQ
 fn dv_share_state r:i64 -> i64
   if r >= 8
     ret 0
@@ -317,12 +317,12 @@ fn dv_share_state r:i64 -> i64
   if r < 0
     ret 0
   end
-  q = static HVQ
+  q = static SHRQ
   ret q.u64[8 + r]
 endfn
 
 fn dv_shared k:i64 -> i64
-  q = static HVQ
+  q = static SHRQ
   ret q.u64[k]
 endfn
 
@@ -512,6 +512,7 @@ fn dv_tick
           f = dv_file(r, 1)
           if f != 0
             ch_add(f, 60, s)
+            msg_device(r)
           end
           g = dv_agent(s)
           if g != 0

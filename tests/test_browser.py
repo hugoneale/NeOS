@@ -225,7 +225,7 @@ try:
     before = started(q, 'browser')
     q.typ('open browser'); q.press('ret', settle=6)
     check(started(q, 'browser') == before + 1, 'the browser runs as a program outside the kernel')
-    a = shot(q, 'browser-1-start-%d' % PART)
+    a = shown(q, 'browser-1-start-%d' % PART, (27, 33, 48), 40, 20000)
     check(has(a, (27, 33, 48)) > 20000 and has(a, (255, 255, 255)) > 20000, 'it shows its own first page, laid out by the engine')
     if PART == 1:
         check(go(q, SITE + '/'), 'a page is fetched over HTTPS, its certificate checked up to the test\'s authority')
@@ -313,12 +313,14 @@ try:
         check(go(q, SITE + '/get/file'), 'the same file again')
         time.sleep(6); click(q, 190 + 319, 234 + 34 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
-        # the app drawer: what is typed there goes to the browser, by the web row
+        # the search over the dock: what is typed there goes to the browser by its last row, and by that row only
         n = q.count('P0'); m = len(seen)
         q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1); q.press('ret'); time.sleep(12)
-        check(len(seen) == m and q.count('P0') == n, 'Enter in the app drawer sends nothing to the web')
-        click(q, 1423, 510); q.press('ret')          # the drawer's Web tab
-        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'on its Web tab Enter opens the address in the browser')
+        check(len(seen) == m and q.count('P0') == n, 'Enter in the search sends nothing to the web')
+        q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1)
+        for _ in range(16): q.press('down')              # to the last row, the web's: the list has 16 rows at most
+        q.press('ret')
+        check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'its row for the web opens the address in the browser')
         check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
         check(go(q, BAD + '/', 'P3'), 'a site whose certificate no root vouches for is refused')
         time.sleep(10); a = shot(q, 'browser-7-refused')
@@ -333,11 +335,16 @@ try:
         at = form('browser-9b-login'); check(at is not None, 'and shown')
         x0, y0, x1, y1 = at or (190, 200, 900, 400)
         field(q, x0 + 60, y0 + 44); q.typ('hugo'); q.press('tab'); q.typ(SECRET); time.sleep(1); b = shot(q, 'browser-9c-typed')
-        # the tick box stands 14 pixels high right of the two fields
-        ys, xs = np.nonzero(abs(b[y0 + 25:y0 + 65, x0 + 430:x1] - 255).sum(axis=2) < 12)
-        left = int(xs.min()) if len(xs) else 0
-        click(q, x0 + 430 + left + 7, y0 + 25 + int(np.median(ys)) if len(ys) else y0 + 44); c = shot(q, 'browser-9d-ticked')
-        check(100 < (abs(c[y0 + 20:y0 + 70, x0 + 400:x1] - np.array((11, 87, 208))).sum(axis=2) < 12).sum() < 400 or (abs(b - c).sum() > 3000), 'a click ticks the box')
+        # the tick box is the narrow white one right of the two fields
+        band = (abs(b[y0 + 25:y0 + 65, x0:x1] - 255).sum(axis=2) < 12).sum(axis=0) >= 8; runs, i = [], 0
+        while i < len(band):
+            j = i
+            while j < len(band) and band[j]: j += 1
+            if j - i: runs.append((i, j))
+            i = j + 1
+        bx = next((x0 + (l + r) // 2 for l, r in runs if 8 <= r - l <= 16 and l > 300), x0 + 361)
+        click(q, bx, y0 + 41); c = shot(q, 'browser-9d-ticked')
+        check(40 < (abs(c[y0 + 20:y0 + 70, bx - 12:bx + 12] - np.array((11, 87, 208))).sum(axis=2) < 40).sum() < 400, 'a click ticks the box')
         click(q, x0 + 60 + 190, y0 + 44); n = q.count('P0'); q.press('ret')
         ok = until(q, 'P0', n + 2, 90)
         path, heads, body = posts[-1] if posts else ('', {}, '')

@@ -15,6 +15,7 @@ An app.txt holds one `key value` a line:
   id      its number, 32 to 255, never changed once released (settings and habits remember apps by number)
   name    what stands in its title bar and in the app drawer
   short   under its icon, when the name is long (optional)
+  group   its heading in the app drawer: everyday, work, make, play or system (optional, everyday)
   size    width and height of its window when it opens
   icon    the number of a drawing in shell/icons.p, then what it is for: violet blue green amber rose slate teal yellow
   prefix  what its functions, constants, statics and strings all start with: <prefix>_draw, <PREFIX>_STATE, AT_<PREFIX>_HELLO
@@ -24,6 +25,8 @@ An app.txt holds one `key value` a line:
   uses    other sources it builds on, compact P-Type, by their paths: the desktop's (apps/files.p) or shared by several apps
           (media/mp3.p). In the simulator each is built in once (optional)
   raw     the same in core P-Type, taken as they are: generated tables (optional)
+  prog    sources only its program has, after prog/sdk.p, where the last definition of a name wins: what is done one way inside
+          the desktop (the simulator) and another way in a program, such as sound, which a program asks the sound service for
   gen     a command that makes files under build/ before anything is built, run from the top of the repository (optional)
   room    memory of the desktop that its program needs a share of, as `NAME bytes` pairs: `room VD 8388608 AMEM 33554432` for an
           app that reads picture files (VD holds the file, AMEM is the JPEG decoder's work memory). Inside the desktop the app
@@ -34,13 +37,16 @@ def pkgdir():
     """pkg/, or the folder NEOS_PKG names (tests/test_pkg.py builds with a hundred generated apps)"""
     return os.environ.get('NEOS_PKG', os.path.join(ROOT, 'pkg'))
 FIRST, MAX = 32, 256
+# which heading of the app drawer it stands under
+GROUPS = ['everyday', 'work', 'make', 'play', 'system']
 PURPOSE = ['violet', 'blue', 'green', 'amber', 'rose', 'slate', 'teal', 'yellow']
 # the rights are the desktop's (tools/gendesk.py), without the two that belong to an agent's process and to the Terminal
 import gendesk
 RIGHTS = set(gendesk.RIGHTS) - {'ab', 'tm'}
 # handler, its arguments as the desktop calls it, whether it answers
 HANDLERS = {'init': 'win', 'draw': 'win x y w h', 'click': 'win hit x y', 'key': 'win c mods', 'tick': 'win', 'open': 'win ino',
-            'may_close': 'win', 'leave': 'win', 'unsaved': 'win'}
+            'may_close': 'win', 'leave': 'win', 'unsaved': 'win', 'frame': 'win'}
+END = re.compile(r'[a-z0-9]{1,7}')    # of a file's name, without the dot
 NEEDED = ('init', 'draw', 'click', 'key')
 
 def die(m): sys.exit('genapps: ' + m)
@@ -50,13 +56,25 @@ def builtin():
     s = open(os.path.join(ROOT, 'apps', 'sdk.p')).read()
     return {k: int(v) for k, v in re.findall(r'^const (A_\w+) (\d+)', s, re.M)}
 
+def desk_opens(base):
+    """what the desktop's own apps open (prog/OPENS): [(ending, app)]"""
+    out = []
+    for l in open(os.path.join(ROOT, 'prog', 'OPENS'), encoding='utf-8'):
+        w = l.split('#')[0].split()
+        if not w: continue
+        if w[0] not in base: die('prog/OPENS: the desktop has no app %s' % w[0])
+        for e in w[1:]:
+            if not END.fullmatch(e): die('prog/OPENS: `%s` is not the end of a file name: small letters and digits, at most 7' % e)
+            out.append((e, w[0]))
+    return out
+
 def load():
     apps, PKG = [], pkgdir()
     if not os.path.isdir(PKG): return apps
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0'}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': '', 'group': 'everyday'}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -75,10 +93,13 @@ def load():
         a['w'], a['h'] = w, h
         g, _, p = a['icon'].partition(' ')
         if p.strip() not in PURPOSE: die('%s: icon is a number and one of %s' % (f, ' '.join(PURPOSE)))
+        if a['group'] not in GROUPS: die('%s: group is one of %s' % (f, ' '.join(GROUPS)))
         a['glyph'], a['purpose'] = int(g), PURPOSE.index(p.strip())
         for r in a['rights'].split(','):
             if r not in RIGHTS: die('%s: no right `%s` (an app in a folder may have: %s)' % (f, r, ' '.join(sorted(RIGHTS))))
         int(a['tick'])
+        for e in a['opens'].split():
+            if not END.fullmatch(e): die('%s: opens holds the ends of file names, small letters and digits: %s' % (f, e))
         r = a['room'].split()
         if len(r) % 2 or not all(re.fullmatch(r'[A-Z][A-Z0-9]{1,7}', n) and b.isdigit() and 8 <= int(b) <= 1 << 27 for n, b in zip(r[::2], r[1::2])):
             die('%s: room is pairs of a name and a count of bytes, 8 to 134217728' % f)
@@ -120,7 +141,10 @@ def taken():
 def check(apps):
     base = builtin()
     used = taken()
-    ids, pre, cn = {v: k for k, v in base.items()}, {}, dict(base)
+    ids, pre, cn, ext = {v: k for k, v in base.items()}, {}, dict(base), {}
+    for e, n in desk_opens(base):
+        if e in ext: die('prog/OPENS: files called .%s are claimed by both %s and %s' % (e, ext[e], n))
+        ext[e] = n
     for a in apps:
         w = 'pkg/%s' % a['dir']
         if a['id'] in ids: die('%s: id %d is taken by %s' % (w, a['id'], ids[a['id']]))
@@ -131,6 +155,10 @@ def check(apps):
         if a['const'] in cn: die('%s: the desktop has an app called %s already' % (w, a['const']))
         cn[a['const']] = a['id']
         have, names = handlers(a)
+        for e in a['opens'].split():
+            if e in ext: die('files called .%s are claimed by both %s and %s' % (e, ext[e], w))
+            if 'open' not in have: die('%s: opens files and has no function %s_open' % (w, a['prefix']))
+            ext[e] = w
         for h in NEEDED:
             if h not in have: die('%s: no function %s_%s' % (w, a['prefix'], h))
         # one name space for the whole desktop when the apps are built into it: every app keeps to its prefix
@@ -179,7 +207,12 @@ def reg(apps, inline):
         r = ['fn %s a:i64 -> i64' % fn]
         for a in apps: r += ['  if eq a %d' % a['id'], '    ret %d' % f(a), '  end']
         return r + ['  ret %d' % dflt, 'endfn']
-    o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0)
+    o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0) + num('pkg_group', lambda a: 1 + GROUPS.index(a['group']), 1)
+    # which app opens a file whose name ends in these letters (the first one highest); 0 when none of these does
+    o += ['fn pkg_opens k:i64 -> i64']
+    for e, i in [(e, base[n]) for e, n in desk_opens(base)] + [(e, a['id']) for a in apps for e in a['opens'].split()]:
+        o += ['  if eq k 0x%x' % int.from_bytes(e.encode(), 'big'), '    ret %d' % i, '  end']
+    o += ['  ret 0', 'endfn']
     # the name into TXT, like text() does; short: the one for under an icon
     for fn, key in (('pkg_text', 'name'), ('pkg_short', 'short')):
         o += ['fn %s a:i64 -> i64' % fn, '  b = static TXT', '  n = 0']
@@ -192,7 +225,7 @@ def reg(apps, inline):
     c = ['; generated by tools/genapps.py from pkg/*/app.txt. Do not edit.']
     sig = {'draw': 'win:i64 x:i64 y:i64 w:i64 h:i64 a:i64', 'click': 'win:i64 hit:i64 x:i64 y:i64 a:i64', 'key': 'win:i64 c:i64 mods:i64 a:i64',
            'tick': 'win:i64 a:i64', 'init': 'win:i64 a:i64', 'open': 'win:i64 ino:i64 a:i64', 'leave': 'win:i64 a:i64',
-           'may_close': 'win:i64 a:i64', 'unsaved': 'win:i64 a:i64'}
+           'may_close': 'win:i64 a:i64', 'unsaved': 'win:i64 a:i64', 'frame': 'win:i64 a:i64'}
     for h, args in sig.items():
         ans = h in ('may_close', 'unsaved')
         c += ['fn pkg_%s %s -> i64' % (h, args)]
@@ -216,6 +249,7 @@ def prog(apps, name, out):
          'fn app_click win:i64 hit:i64 x:i64 y:i64', '  %s_click(win, hit, x, y)' % p, 'endfn',
          'fn app_draw win:i64 w:i64 h:i64', '  %s_draw(win, 0, 0, w, h)' % p, 'endfn']
     if 'tick' in have: o += ['fn app_tick win:i64', '  n = ticks_since()', '  for i 0 n', '    %s_tick(win)' % p, '  end', 'endfn']
+    if 'frame' in have: o += ['fn app_frame win:i64', '  %s_frame(win)' % p, 'endfn']
     if 'open' in have: o += ['fn app_open win:i64 ino:i64', '  %s_open(win, ino)' % p, 'endfn']
     if 'leave' in have: o += ['fn app_leave win:i64', '  %s_leave(win)' % p, 'endfn']
     if 'may_close' in have: o += ['fn app_may_close win:i64 -> i64', '  ret %s_may_close(win)' % p, 'endfn']
@@ -279,6 +313,6 @@ if __name__ == '__main__':
         print('\n'.join(l for a in apps for l in strings(a)))
     elif m == 'progs':
         for a in apps:
-            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']]))
+            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']] + ['prog:' + u for u in a['prog'].split()]))
     elif m == 'prog': prog(apps, sys.argv[2], sys.argv[3])
     elif m != 'check': die(__doc__)

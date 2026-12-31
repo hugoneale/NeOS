@@ -8,10 +8,10 @@ fn app_size a:i64 -> i64
     ret pkg_size(a)
   end
   if a == A_FILES
-    ret (940 << 16) | 620
+    ret (1180 << 16) | 700
   end
   if a == A_SET
-    ret (1020 << 16) | 660
+    ret (1160 << 16) | 700
   end
   if a == A_EDIT
     ret (840 << 16) | 600
@@ -45,6 +45,12 @@ fn app_size a:i64 -> i64
   end
   if a == A_STUDIO
     ret (1060 << 16) | 660
+  end
+  if a == A_CHECK
+    ret (720 << 16) | 760
+  end
+  if a == A_BOX
+    ret (760 << 16) | 520
   end
   if pn_is(a) != 0
     ret (500 << 16) | 760
@@ -111,6 +117,14 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
     st_draw(win, x, y, w, h)
     ret 1
   end
+  if a == A_CHECK
+    ck_draw(win, x, y, w, h)
+    ret 1
+  end
+  if a == A_BOX
+    bx_draw(win, x, y, w, h)
+    ret 1
+  end
   if pn_is(a) != 0
     pn_draw(win, x, y, w, h, a)
     ret 1
@@ -120,8 +134,11 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  apps_hit(win, hit_at(win, x, y), x, y)
+endfn
+; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
+fn apps_hit win:i64 hit:i64 x:i64 y:i64
   a = wget(win, W_APP)
-  hit = hit_at(win, x, y)
   cw_set(win)
   if ua_click(win, hit, x, y) != 0
     ret
@@ -165,6 +182,9 @@ fn apps_click win:i64 x:i64 y:i64
   if a == A_STUDIO
     st_click(win, hit)
   end
+  if a == A_CHECK
+    ck_click(win, hit)
+  end
   if pn_is(a) != 0
     pn_click(win, hit, x)
   end
@@ -183,6 +203,91 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
     ret
   end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))
+endfn
+
+; files are picked up in an area of window win (shell/carry.p): its app says which (the held pointer of a drag area is apps_drag)
+fn apps_carry win:i64 id:i64
+  cw_set(win)
+  if ua_drag(win, id) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drag(win, id)
+  end
+endfn
+fn apps_drop win:i64 id:i64 mods:i64
+  cw_set(win)
+  if ua_drop(win, id, mods) != 0
+    ret
+  end
+  if wget(win, W_APP) == A_FILES
+    files_drop(win, id, mods)
+  end
+endfn
+
+fn apps_right win:i64 x:i64 y:i64
+  a = wget(win, W_APP)
+  hit = x
+  if x >= 0
+    hit = hit_at(win, x, y)
+    if hit >= UX_OFF
+      hit = 0
+    end
+  end
+  cw_set(win)
+  if ua_right(win, hit) != 0
+    ret
+  end
+  if a == A_FILES
+    files_right(win, hit)
+    ret
+  end
+  if a == A_NOTE
+    nt_right(win, hit)
+    ret
+  end
+  if a == A_EDIT
+    edit_right(win, hit)
+    ret
+  end
+  if a == A_TERM
+    term_right(win, hit)
+    ret
+  end
+  if a == A_CALC
+    calc_right(win, hit)
+    ret
+  end
+  if a == A_CAL
+    cal_right(win, hit)
+    ret
+  end
+  if a == A_TASK
+    task_right(win, hit)
+    ret
+  end
+  if a == A_IMG
+    view_right(win, hit)
+    ret
+  end
+  if a == A_SET
+    ctx_field(win, hit, as_get(win, SS_FIELD))
+    ret
+  end
+  if a == A_HIVE
+    ctx_field(win, hit, 1)
+    ret
+  end
+  if a == A_RES
+    ctx_field(win, hit, 1)
+    ret
+  end
+  if a == A_DEV
+    ctx_field(win, hit, as_get(win, DEV_SEL))
+    ret
+  end
+  ctx_new()
+  ctx_show(win)
 endfn
 
 fn apps_key win:i64 c:i64 mods:i64
@@ -272,6 +377,8 @@ fn apps_tick
       end
       if a >= APP_FIRST_PKG
         r = pkg_tick(win, a)
+        ; a game makes a picture every round of the desktop
+        r = pkg_frame(win, a)
       end
     end
   end
@@ -279,10 +386,10 @@ fn apps_tick
   lm = lock_min(ss_get(S_LOCK))
   if lm > 0
     if gget(G_STAGE) == ST_DESK
-      idle = gget(G_TICK) - gget(G_LASTIN)
+      idle = tick_real() - gget(G_LASTIN)
       if idle > lm * 60 * 30
         fl_lock()
-        gset(G_LASTIN, gget(G_TICK))
+        gset(G_LASTIN, tick_real())
       end
     end
   end
@@ -353,6 +460,12 @@ fn apps_open win:i64 a:i64
   if a == A_CAL
     cal_init(win)
   end
+  if a == A_CHECK
+    ck_init(win)
+  end
+  if a == A_BOX
+    bx_init(win)
+  end
   if a == A_HIVE
     chat_init(win)
   end
@@ -418,12 +531,17 @@ endfn
 fn apps_closed win:i64
   fop_closed(win)
   ua_closed(win)
+  sh_free(win)
   pix_gone(win)
 endfn
 
 ; open document ino in app a (a new window, or the one already open)
 fn app_open_file a:i64 ino:i64
   id = wm_find(a)
+  ; each start of a stranger's program gets a process of its own: never one that has already held another
+  if a == A_BOX
+    id = 0
+  end
   if id == 0
     ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
     tr_hush(1)
@@ -455,6 +573,9 @@ fn apps_load win:i64 a:i64 ino:i64
   if a == A_FILES
     files_go(win, ino)
   end
+  if a == A_CHECK
+    ck_load(win, ino)
+  end
   r = pkg_open(win, ino, a)
 endfn
 
@@ -478,7 +599,11 @@ endfn
 static TBC 16
 ; the wall clock as text in TBC; returns its length
 fn clock_str -> i64
-  v = gget(G_HM)
+  ret hm_str(gget(G_HM))
+endfn
+; the same for a time v kept from G_HM
+fn hm_str at:i64 -> i64
+  v = at
   if v == 0
     v = 942
   end

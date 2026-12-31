@@ -10,10 +10,10 @@ static AMEM 33554432
 ; the pixels go to the desktop when a new picture was loaded: row by row, only what the picture covers
 fn pic_send win:i64
   vs = static VSER
-  if px(7) == vs.u64[0]
+  if px(12) == vs.u64[0]
     ret
   end
-  px_set(7, vs.u64[0])
+  px_set(12, vs.u64[0])
   im = static VIMG
   w = imin(as_get(win, I_W), IMW)
   h = imin(as_get(win, I_H), IMH)
@@ -49,4 +49,8 @@ endfn
 fn app_draw win:i64 w:i64 h:i64
   pic_send(win)
   view_draw(win, 0, 0, w, h)
+endfn
+
+fn app_right win:i64 hit:i64
+  view_right(win, hit)
 endfn

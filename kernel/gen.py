@@ -64,6 +64,7 @@ T_UWIN|a ring 3 program opens a window, draws, and gets its events in order
 T_UASK|its text, arguments and open files go through the shell's answers
 T_UMSG|two programs talk over a link: a full mailbox waits, wrong lengths and addresses are refused, nothing is lost
 T_UMSGNO|no link without permission or to a name nobody answers to, and a program that dies wakes the one waiting for it
+T_UGAME|a game hands its picture over and hears its controller only in front; wrong rows, addresses and rights are refused
 T_UDENY|files it was not given, a read-only page as a target and a second window right are refused
 T_UKILL|a program that never ends is ended from outside, one that waits as well
 T_UIMG|a program file with addresses in the kernel is not started
@@ -216,6 +217,18 @@ T_M10_CRASH|sound module: a fault in the middle of a chime is mended, and it pla
 T_M10_OUT|sound module: taken out while running, card given back, not restarted
 T_M10_IN|sound module: loaded again without a restart, the chime plays
 T_M10_LEAK|sound module: nothing is left behind after three times out
+P12_CODE|a program that plays sound ended with 
+T_P12_EXACT|sound from a program: three seconds at the card's rate, never dry
+T_P12_MONO|sound from a program: one channel at half the card's rate
+T_P12_PAUSE|sound from a program: paused, then on at half the volume
+T_P12_TWO|sound from two programs at once
+T_P12_DENY|sound from a program that was not given the right is refused
+T_P12_LOW|sound from a program with little delay: never more than 62 ms ahead, never dry
+T_P12_AFTER|sound from programs: the service is well and silent afterwards
+P12_HEARD|a program that records heard on two channels: 
+P12_HEARD1|a program that records heard on one channel: 
+T_P12_RECTWO|recording: a second program is told that another records, the first goes on
+T_P12_RECDENY|a program that may play and was not given the microphone cannot record
 M11_FOUND|usb module: controllers and devices found: 
 M11_TYPE|usb module: type a now
 M11_HOLD|usb module: hold b now

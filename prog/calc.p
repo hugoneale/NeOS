@@ -14,3 +14,7 @@ endfn
 fn app_draw win:i64 w:i64 h:i64
   calc_draw(win, 0, 0, w, h)
 endfn
+
+fn app_right win:i64 hit:i64
+  calc_right(win, hit)
+endfn

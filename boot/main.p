@@ -1564,9 +1564,8 @@ endfn
 ;   250-300 the NeOS / OPERATING SYSTEM lockup fades in
 fn neos_frame !hw
   t0 = call sget S_T0
-  t = rdtsc
+  t = call tick_now
   t = sub t t0
-  t = shr t NEOS_TS
   call prev_box_restore
   call box_clear
   if ge t 84
@@ -1857,7 +1856,7 @@ fn neos_enter !hw
   call sset S_SHELL 0
   call sset S_TMR 0
   call sset S_PI 0
-  t = rdtsc
+  t = call tick_now
   call sset S_T0 t
   call box_clear
   call sset S_SCR SC_NEOS
@@ -2006,10 +2005,9 @@ fn bed_tick !hw
   end
 endfn
 
-; 1 when a new ~33 ms tick has begun
+; 1 when a new 32 ms tick has begun
 fn pulse !hw -> i64
-  t = rdtsc
-  t = shr t NEOS_TS
+  t = call tick_now
   l = call sget S_LP
   if eq t l
     ret 0
@@ -2089,9 +2087,8 @@ fn work_step !hw
     end
     ; the start-up has played: hand over to the NeOS shell
     t0 = call sget S_T0
-    t = rdtsc
+    t = call tick_now
     t = sub t t0
-    t = shr t NEOS_TS
     if ge t 0
       ; the shell plays the start-up itself, over its live background (shell/flow.p), out of the dark
       call shell_init
@@ -2263,6 +2260,8 @@ fn mouse_dispatch !hw
         call shell_event 1 x y
       end
       if ne down was
+        md = call kbd_mods
+        call gset G_CMODS md
         if ne down 0
           call shell_event 2 x y
         else
@@ -2503,8 +2502,9 @@ fn neboot_main -> i64 !hw
     if gt sh 0
       f = 1
     end
-    tk = rdtsc
-    tk = shr tk 28
+    ; four times a second
+    tk = call tsc_ms
+    tk = shr tk 8
     ltk = call sget S_LTK
     if ne tk ltk
       call sset S_LTK tk
@@ -2656,6 +2656,10 @@ fn neboot_main -> i64 !hw
       sh = call sget S_SHELL
       if ne scr SC_NEOS
         sh = 1
+      end
+      gw = call gf_win
+      if ne gw 0
+        sh = 0
       end
       if eq sh 0
         ; the start-up animation has the screen to itself
