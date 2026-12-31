@@ -92,6 +92,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 - The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
+- An open app has a short bar under its tile in the dock, in the bar's ink; the one in front has a long bar.
 - The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
   Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,

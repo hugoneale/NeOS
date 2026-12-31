@@ -718,15 +718,15 @@ fn desk_bottom
     a = i + 1
     ix = mx0 + 13 + i * 55
     id = wm_find(a)
-    if id != 0
-      ; running: a light frame, stronger round the one in front
-      al = 50
-      if id == f
-        al = 120
-      end
-      rrect(ix - 4, y + 6, 46, 46, pk(12, 0xffffff, al))
-    end
     app_tile(a, ix, y + 10, 38)
+    if id != 0
+      ; open: a short bar under the tile in the bar's ink; the one in front has a long one
+      if id == f
+        rrect(ix + 8, y + 51, 22, 4, pk(2, ink, 256))
+      else
+        rrect(ix + 15, y + 51, 8, 4, pk(2, ink, 170))
+      end
+    end
     ux_hit(UX_DOCK + a, ix - 6, y + 4, 50, 50)
     if myp >= y
       if mxp >= ix - 6
