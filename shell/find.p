@@ -911,7 +911,15 @@ fn ds_order j:i64 -> i64
       j = 1 - j
     end
   end
-  ret (0x326140 >> (j * 4)) & 15
+  ; two words and more that stand in a file just as they are typed say more than what they mean
+  o = 0x326140
+  if iq(0) > 1
+    n = static DSN
+    if n.u64[3] != 0
+      o = 0x632140
+    end
+  end
+  ret (o >> (j * 4)) & 15
 endfn
 ; what is typed has changed: look everything up again
 fn ds_build
