@@ -292,3 +292,20 @@ bridge_words        bridge_words        br     o              -> i
 # the slot whose pixels the kernel copies from now on (kernel/game.p), and the whole screen for a game (apps/game.p)
 d_pix_fast      ud_pix_fast       px     p w i<64           -> i
 d_scr_full      ud_scr_full       gm     w i<2              -> i
+# Backup (shell/backupd.p): what the USB drives are, the one job at a time, and the files of a backup. The app never gets a sector or a key.
+# bkd_make erases a drive, and only after bkd_arm for the same drive, while the question with its maker and size is on the screen
+bkd_drive       bkd_drive         bk     i<8 i<5            => i
+bkd_dname       bkd_dname         bk     i<8 o              => i
+bkd_get         bkd_get           bk     i<24               => i
+bkd_snap        bkd_snap          bk     i<1000 i<5         => i
+bkd_pass        bkd_pass          bk     s                  -> i
+bkd_arm         bkd_arm           bk     i<8                -> i
+bkd_make        bkd_make          bk     i<8 i              -> i
+bkd_open        bkd_open          bk     i<8                -> i
+bkd_backup      bkd_backup        bk                        -> i
+bkd_stop        bkd_stop          bk                        -> v
+bkd_view        bkd_view          bk     i<1000             -> i
+bkd_restore     bkd_restore       bk     i<8193 i<4         -> i
+bkd_auto        bkd_auto          bk     i<2                -> v
+bkd_list        bkd_list          bk     i<8193 i<8192 o    -> i
+bkd_close       bkd_close         bk                        -> v

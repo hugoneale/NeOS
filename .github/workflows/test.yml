@@ -86,6 +86,8 @@ jobs:
           - {name: seek, run: "sudo apt-get install -y -q exfatprogs > /dev/null && { pip install -q python-docx openpyxl python-pptx || pip install -q --break-system-packages python-docx openpyxl python-pptx; } && python3 tests/test_seek.py && python3 tests/test_os_seek.py"}
           # the files on a USB stick: the reader against good, damaged and random images, then the app in the simulator and the booted system
           - {name: usb-files, run: "sudo apt-get install -y -q dosfstools exfatprogs sleuthkit gdisk > /dev/null && python3 tests/test_stick.py && python3 tests/test_os_stick.py"}
+          # Backup: the engine on disk images against an independent reader, the app in the simulator, then two PCs and a USB drive in the booted system
+          - {name: backup, run: "python3 tests/test_backup.py && python3 tests/test_backup_app.py && python3 tests/test_os_backup.py"}
           - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
           # the sound driver as a process outside the kernel and as a module: loaded, played through, ended, started again
           - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py"}

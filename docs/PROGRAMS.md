@@ -345,6 +345,21 @@ nothing else stops.
 | 229 | `bridge_words(o)` | the online AI service |
 | 230 | `d_pix_fast(i<64)` | show a picture |
 | 231 | `d_scr_full(i<2)` | play full screen |
+| 232 | `bkd_drive(i<8, i<5)`, only reads | backup drives |
+| 233 | `bkd_dname(i<8, o)`, only reads | backup drives |
+| 234 | `bkd_get(i<24)`, only reads | backup drives |
+| 235 | `bkd_snap(i<1000, i<5)`, only reads | backup drives |
+| 236 | `bkd_pass(s)` | backup drives |
+| 237 | `bkd_arm(i<8)` | backup drives |
+| 238 | `bkd_make(i<8, i)` | backup drives |
+| 239 | `bkd_open(i<8)` | backup drives |
+| 240 | `bkd_backup()` | backup drives |
+| 241 | `bkd_stop()` | backup drives |
+| 242 | `bkd_view(i<1000)` | backup drives |
+| 243 | `bkd_restore(i<8193, i<4)` | backup drives |
+| 244 | `bkd_auto(i<2)` | backup drives |
+| 245 | `bkd_list(i<8193, i<8192, o)` | backup drives |
+| 246 | `bkd_close()` | backup drives |
 
 ## The Browser
 

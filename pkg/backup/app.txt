@@ -1,0 +1,11 @@
+# Backup: a USB drive that is only for backups, sealed with a password. It keeps how the home folder was at each backup, and puts
+# back a file, a folder or everything. The app is the windows and the questions; the drive, its key and every sector stay in the
+# desktop (shell/backupd.p, the right bk), which erases a drive only after the question with its maker and size was shown here.
+id 39
+name Backup
+size 780 580
+icon 66 teal
+prefix bku
+rights bk
+folder -
+tick 3

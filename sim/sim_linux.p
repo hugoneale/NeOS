@@ -132,6 +132,13 @@ fn sim_name p:buf c:i64
 endfn
 fn sim_dev a:i64 v:i64
   s = static DVS
+  if ge a 111
+    if le a 114
+      ; the backup drive (sim/backup_sim.p)
+      call sim_backup a v
+      ret
+    end
+  end
   if eq a 110
     p = static SIMSV
     st64 p 1 v
@@ -408,6 +415,7 @@ fn main -> i64 !os
   call rd_assets
   call rd_ai
   call rd_stick
+  call rd_backup
   n = call rd_all
   call shell_init
   ; Wednesday 23 December 2026: the simulator has no clock, and the same day each time keeps its pictures the same
@@ -520,6 +528,7 @@ fn main -> i64 !os
     if eq op 84
       call sim_clock
       call shell_tick
+      call bkd_tick
     end
     if eq op 87
       if ge bb 256
@@ -832,6 +841,7 @@ fn main -> i64 !os
       end
     end
   end
+  call wr_backup
   ret bad
 endfn
 

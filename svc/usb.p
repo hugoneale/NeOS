@@ -268,6 +268,16 @@ fn ub_serve quick:i64 -> i64 !hw
     st64 a 1 r
     ret 16
   end
+  if eq op 6
+    ; what drive a1 says it is: its maker and product, 24 bytes as the device wrote them
+    st64 a 1 0
+    for k 0 3
+      x = call umd_name a1 k
+      j = add k 2
+      st64 a j x
+    end
+    ret 40
+  end
   if ne quick 0
     ; one read or write at a time: the kernel does not ask for a second, and would be told to ask again
     st64 a 1 -11
