@@ -3832,6 +3832,12 @@ fn ws_hints n:i64 tag:i64
     ws_hint(P_ALIGN, 0)
   end
   sized = 0
+  if tag == TG_VIDEO
+    sized = 1
+  end
+  if tag == TG_CANVAS
+    sized = 1
+  end
   if tag == TG_IMG
     sized = 1
   end

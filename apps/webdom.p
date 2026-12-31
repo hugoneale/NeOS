@@ -730,12 +730,6 @@ fn wp_raw t:i64 -> i64
   if t == TG_CANVAS
     r = 1
   end
-  if t == TG_VIDEO
-    r = 1
-  end
-  if t == TG_AUDIO
-    r = 1
-  end
   if t == TG_OBJECT
     r = 1
   end
@@ -1382,6 +1376,9 @@ fn wp_parse n:i64
   end
   wg_set(G_NN0, 0)
   wg_set(G_STD, 0)
+  wg_set(G_MNODE, 0)
+  wg_set(G_MWH, 0)
+  wg_set(G_MLOOK, 0)
   wg_set(G_HOV, 0)
   wg_set(G_FOCS, 0)
   wg_set(G_NN0, 0)

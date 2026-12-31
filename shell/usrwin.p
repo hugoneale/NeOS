@@ -197,7 +197,7 @@ fn uw_load i:i64 -> i64 !hw
   end
   im = static UIMG
   sz = call vfs_size fd
-  if ugt sz 2097152
+  if ugt sz 4194304
     sz = 0
   end
   off = 0

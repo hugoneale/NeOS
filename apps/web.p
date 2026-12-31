@@ -643,6 +643,7 @@ fn br_start
   for i 0 WSTART_N
     d[i] = s[i]
   end
+  mm_leave()
   pw_free()
   e = WSTART_N
   if sh_n(0) > 0
@@ -1346,6 +1347,7 @@ fn br_done code:i64
   sz = off
   ; the engine's tables still hold the last page; from here on they do not
   ww_stop()
+  mm_leave()
   pw_free()
   wp_parse(0)
   wg_set(G_SRCN, sz)
@@ -1827,14 +1829,20 @@ fn br_pic_of n:i64 cnt:i64 -> i64
   if nd(n, N_KIND) != NK_EL
     ret 0
   end
-  if nd(n, N_TAG) != TG_IMG
-    ret 0
+  h = HA_SRC
+  if nd(n, N_TAG) == TG_VIDEO
+    ; what stands there until the film plays
+    h = HA_POSTER
+  else
+    if nd(n, N_TAG) != TG_IMG
+      ret 0
+    end
   end
   t = static BRT
   tx = static WTX
   xl = static BRXL
   xk = static BRXK
-  k = na_find(n, HA_SRC)
+  k = na_find(n, h)
   data = 0
   if k >= 0
     data = br_isdata(na_off(k), na_len(k))
@@ -3135,10 +3143,12 @@ fn br_handed
   end
 endfn
 
-; the pointer moved over the page: a rule may care (:hover)
+; the pointer moved over the page: a rule may care (:hover), and a film shows its controls under it
 fn br_pointed
   if wg(G_HVN) == 0
-    ret
+    if mm(MM_ST) == 0
+      ret
+    end
   end
   p = env(147)
   n = 0
@@ -3163,6 +3173,17 @@ endfn
 
 fn web_tick win:i64
   sk_turn()
+  if bg(B_STATE) == BS_PAGE
+    mm_auto()
+  end
+  if mm_tick() != 0
+    ; the network works for a film: the scripts go on, everything else that is to be fetched waits
+    if bg(B_STATE) == BS_PAGE
+      br_pointed()
+      n = ww_turn()
+    end
+    ret
+  end
   if bg(B_STATE) == BS_PAGE
     br_pointed()
   end
@@ -4031,6 +4052,8 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     a = wd_link_at(x - 1, py)
     if a != 0
       br_link(a)
+    else
+      a = mm_press(wd_hit(x - 1, py), x - 1, py)
     end
   end
 endfn

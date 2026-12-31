@@ -8,12 +8,16 @@ const G_HOV 82
 const G_FOCS 83
 ; rows of WHV in use: the parts of selectors that ask for the pointer or the keys
 const G_HVN 84
-; entries of WPQ
+; entries of WLQ
 const G_PQN 85
 ; 1 when a rule asks whether a box is ticked
 const G_CHN 86
 ; 1 for a page that says what it is (<!doctype>): lines are as high as the standard says
 const G_STD 87
+; the element that plays (apps/webav.p), how large its picture is (w << 32 | h), and 1 when a page was looked through for one that starts by itself
+const G_MNODE 91
+const G_MWH 92
+const G_MLOOK 93
 ; flags of a part of a selector (SP_PS)
 const PS_AFTER 32
 const PS_BEFORE 1024
@@ -23,8 +27,8 @@ const PS_WITHIN 8192
 const WHV_N 1024
 static WHV 8192
 ; for each rule that says what comes before or after an element: the element | after << 32, the rule. In the order of the elements
-const WPQ_N 8192
-static WPQ 131072
+const WLQ_N 8192
+static WLQ 131072
 ; S_SHAD: 0 none, else 1 << 62 | how far right + 128 << 54 | down + 128 << 46 | blurred over << 39 | larger by + 64 << 32 | clear << 24 | colour
 ; S_BC0 to 3: the colour of each side, -1 as all of them (S_BCOL). S_OFIT: 1 cover, 2 contain
 const S_SHAD 72
@@ -640,10 +644,10 @@ endfn
 ; rule r says what comes before (or after) element n; it is seen to when every element has its style
 fn ws_later n:i64 r:i64 ps:i64
   k = wg(G_PQN)
-  if k >= WPQ_N
+  if k >= WLQ_N
     ret
   end
-  t = static WPQ
+  t = static WLQ
   if ps & PS_AFTER != 0
     n = n | (1 << 32)
   end
@@ -683,9 +687,9 @@ fn ws_clean
   wg_set(G_PQN, 0)
 endfn
 
-; what the rules in WPQ make
+; what the rules in WLQ make
 fn ws_made
-  t = static WPQ
+  t = static WLQ
   k = wg(G_PQN)
   i = 0
   wg_set(G_CTN, 0)
@@ -717,7 +721,7 @@ endfn
 
 ; what comes before and after the element of row i. The row of the next element
 fn ws_both i:i64 k:i64 -> i64
-  t = static WPQ
+  t = static WLQ
   n = t.u64[i * 2] & 0xffffffff
   e = i
   while e < k
@@ -739,7 +743,7 @@ endfn
 
 fn ws_make n:i64 after:i64 i:i64 e:i64
   k = 0
-  t = static WPQ
+  t = static WLQ
   w = static WRL
   pv = static WPV
   ps = static WPS
@@ -1348,4 +1352,48 @@ fn wd_down n:i64 -> i64
     n = nd(n, N_PAR)
   end
   ret 0
+endfn
+
+; ---------------------------------------------------------------- sound and films
+; how large <video> or <audio> n is by itself, w << 32 | h: as its picture, or its first picture, or as every browser has it
+fn wd_media_size n:i64 -> i64
+  if nd(n, N_TAG) == TG_AUDIO
+    ret (300 << 32) | 54
+  end
+  if n == wg(G_MNODE)
+    if wg(G_MWH) != 0
+      ret wg(G_MWH)
+    end
+  end
+  r = wi_find(n)
+  if r >= 0
+    oc_ = 0
+    if wi_get(r, 1) == 1
+      oc_ = 1
+    end
+    if oc_ == 0
+      if wi_get(r, 1) == 2
+        oc_ = 1
+      end
+    end
+    if oc_ != 0
+      if wi_get(r, 3) * wi_get(r, 4) != 0
+        ret (wi_get(r, 3) << 32) | wi_get(r, 4)
+      end
+    end
+  end
+  ; the numbers a page gives with it say its shape until its picture is known
+  w = na_num(n, HA_WIDTH)
+  h = na_num(n, HA_HEIGHT)
+  if w > 0
+    if h > 0
+      ret (w << 32) | h
+    end
+  end
+  ret (300 << 32) | 150
+endfn
+
+; the Browser has a player for it (apps/webav.p); here it is a dark box
+fn wd_media n:i64 x:i64 y:i64 wh:i64
+  rrect(x, y, wh >> 16, wh & 65535, pk(0, 0x101216, 256))
 endfn

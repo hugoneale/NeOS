@@ -332,6 +332,9 @@ fn tb_close p:i64
     ret
   end
   s = tb(TB_ORD + p)
+  if mm(MM_TAB) == s
+    mm_stop()
+  end
   cur = tb(TB_CUR)
   if p == cur
     pw_free()

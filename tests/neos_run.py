@@ -26,9 +26,9 @@ class Program:
         assert magic == 0x5253554e
         # the data the program has when it starts; more of it (system call 4096) is mapped too, and used only after it was asked for
         self.prog, self.db, self.at = name, db, None
-        self.first, self.full = db + data, db + (128 << 20)
+        self.first, self.full = db + data, db + (256 << 20)
         head = struct.pack('<4sBBBB8xHHIQQQIHHHHHH', b'\x7fELF', 2, 1, 1, 0, 2, 62, 1, cb + 32, 64, 0, 0, 64, 56, 2, 0, 0, 0)
-        ph = struct.pack('<IIQQQQQQ', 1, 5, 4096, cb, cb, len(d), len(d), 4096) + struct.pack('<IIQQQQQQ', 1, 6, 0, db, db, 0, 128 << 20, 4096)
+        ph = struct.pack('<IIQQQQQQ', 1, 5, 4096, cb, cb, len(d), len(d), 4096) + struct.pack('<IIQQQQQQ', 1, 6, 0, db, db, 0, 256 << 20, 4096)
         self.dir = tempfile.mkdtemp(); f = os.path.join(self.dir, name)
         open(f, 'wb').write((head + ph).ljust(4096, b'\0') + d); os.chmod(f, 0o755)
         self.w, self.h, self.ticks, self.t0 = w, h, 100, 0

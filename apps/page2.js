@@ -12,7 +12,7 @@ const setInner = (e, v) => {
   empty(at); $.parse(at, str(v)); if (old) note({ type: 'childList', removedNodes: old, addedNodes: [...at.childNodes] }, at);
   // scripts that come this way do not run
   for (const s of $.find(at, 0, 'script')) ran.add(s);
-  if (connected(at)) { for (const l of $.find(at, 0, 'link')) sheetIn(l); if (customs.size) for (const c of at.children) begun(c); }
+  if (connected(at)) { mediaIn(at); for (const l of $.find(at, 0, 'link')) sheetIn(l); if (customs.size) for (const c of at.children) begun(c); }
 };
 // HTML as nodes, read as if it stood in ctx
 const parseIn = (ctx, html) => { const t = $.node(ELEMENT, ctx && ctx.localName ? ctx.localName : 'body'), f = $.node(FRAG); $.parse(t, str(html)); while (t.firstChild) $.ins(f, t.firstChild); return f; };
@@ -220,11 +220,54 @@ const HTMLLinkElement = el('link', 'HTMLLinkElement', { href: 'u', rel: 's', typ
 const seenLinks = new WeakMap(), sheetIn = e => { const u = e.href, r = e.rel.toLowerCase(), k = r + ' ' + u; if (!u || seenLinks.get(e) === k) return; seenLinks.set(e, k); if (/\bstylesheet\b/.test(r)) $.sheet(e, u); else if (/preload|prefetch/.test(r)) queue(() => fire(e, 'load')); };
 el('template', 'HTMLTemplateElement', null, class HTMLTemplateElement extends HTMLElement { get content() { let c = $.get(this, MORE); if (!c) { c = $.node(FRAG); $.set(this, MORE, c); } return c; } });
 el('iframe', 'HTMLIFrameElement', { src: 'u', name: 's', width: 's', height: 's', allow: 's', sandbox: 's', loading: 's', srcdoc: 's' }, class HTMLIFrameElement extends HTMLElement { get contentWindow() { return null; } get contentDocument() { return null; } });
+// sound and films: one element at a time has the readers (apps/webav.p), `live`; what the others were doing is kept here
+const media = new WeakMap(); let live = null, acted = false;
+const KINDS = /^(?:audio\/(?:mpeg|mp3|mp4|m4a|x-m4a|ogg|wav|wave|x-wav|flac|x-flac)|video\/(?:mp4|x-m4v|quicktime))$/i, CODES = /^\s*(?:avc[13]\b|mp4a\.(?:40|6[9b])|mp3|vorbis|flac|1$)/i;
+const canPlay = t => { t = String(t); if (!KINDS.test(t.split(';')[0].trim())) return ''; const c = /codecs\s*=\s*"?([^"]*)/i.exec(t); return !c ? 'maybe' : c[1].split(',').every(x => CODES.test(x)) ? 'probably' : ''; };
+const med = e => { let m = media.get(e); if (!m) { m = { url: '', t: 0, dur: NaN, paused: true, ended: false, seeking: false, vol: 1, muted: $.ga(e, 'muted') !== null, ready: 0, w: 0, h: 0, error: null, wait: [], rate: 1 }; media.set(e, m); } return m; };
+const pickSource = e => { const s = e.src; if (s) return s; for (const c of e.children) if (c.localName === 'source' && c.src && (!c.type || canPlay(c.type))) return c.src; return ''; };
+const now9 = () => $.av(live, 9), where = e => { const m = med(e); if (e === live) { const v = now9(); if (v[0] > 1) m.t = v[1] / 1000; } return m.t; };
+const settle = (m, x) => { const l = m.wait; m.wait = []; for (const [ok, no] of l) x ? no(x) : ok(); };
+const later = (e, ...l) => queue(() => { for (const k of l) fire(e, k); });
+const halt = e => { const m = med(e); if (m.paused) return; where(e); m.paused = true; if (e === live) $.av(e, 2); later(e, 'timeupdate', 'pause'); settle(m, err('AbortError', 'The play() request was interrupted by a call to pause().')); };
+// e gets the readers: the one that had them stops
+const take = e => {
+  const m = med(e); if (live === e && m.on === m.url) return; if (live && live !== e) { halt(live); med(live).on = ''; } live = e; m.on = m.url; m.error = null; $.av(e, 0, m.url); $.av(e, 4, Math.round(m.vol * 100)); $.av(e, 5, m.muted ? 1 : 0); $.av(e, 6, e.loop ? 1 : 0); if (m.t) $.av(e, 3, Math.round(m.t * 1000));
+};
+const noSource = e => { const m = med(e); m.error = { code: 4, message: 'MEDIA_ELEMENT_ERROR: Format error', MEDIA_ERR_SRC_NOT_SUPPORTED: 4 }; settle(m, err('NotSupportedError', 'Failed to load because no supported source was found.')); later(e, 'error'); };
+// what e plays has changed, or it came into the page
+const loadMedia = (e, again) => {
+  const m = med(e), u = pickSource(e); if (u === m.url && !again) return; const had = m.url; if (live === e) { $.av(e, 7); live = null; } if (had) { settle(m, err('AbortError', 'The play() request was interrupted by a new load request.')); later(e, 'emptied'); }
+  Object.assign(m, { url: u, on: '', t: 0, dur: NaN, ended: false, ready: 0, w: 0, h: 0, error: null, seeking: false }); if (!u) { if (e.src || e.children.length) noSource(e); return; }
+  later(e, 'loadstart'); if (/^(?:blob|data):/i.test(u)) return noSource(e);
+  if (e.autoplay && m.paused && (m.muted || acted)) { m.paused = false; later(e, 'play'); } else if (m.paused && e.preload === 'none' || live && !med(live).paused) return; take(e); if (!m.paused) $.av(e, 1);
+};
+const mediaIn = n => { for (const e of n.firstChild ? [n, ...$.find(n, 0, 'video'), ...$.find(n, 0, 'audio')] : [n]) if (e instanceof HTMLMediaElement) loadMedia(e); else if (e.localName === 'source' && e.parentNode instanceof HTMLMediaElement) loadMedia(e.parentNode); };
 class HTMLMediaElement extends HTMLElement {
-  get paused() { return true; } get ended() { return false; } get duration() { return NaN; } get currentTime() { return 0; } set currentTime(v) { } get readyState() { return 0; } get networkState() { return 3; } get buffered() { return { length: 0 }; } get error() { return null; } get volume() { return 1; } set volume(v) { } get playbackRate() { return 1; } set playbackRate(v) { } get textTracks() { return []; }
-  play() { return Promise.reject(err('NotSupportedError', 'The element has no supported sources.')); } pause() { } load() { } canPlayType() { return ''; } addTextTrack() { return {}; }
+  get paused() { return med(this).paused; } get ended() { return med(this).ended; } get duration() { return med(this).dur; } get currentTime() { return where(this); } get seeking() { return med(this).seeking; }
+  set currentTime(v) { v = Math.max(0, +v); if (!isFinite(v)) throw new TypeError('The provided double value is non-finite.'); const m = med(this); m.t = v; m.ended = false; m.seeking = true; if (this === live) $.av(this, 3, Math.round(v * 1000)); else m.seeking = false; later(this, 'seeking'); }
+  get readyState() { return med(this).ready; } get networkState() { const m = med(this); return m.error ? 3 : !m.url ? 0 : m.ready > 3 ? 1 : 2; } get currentSrc() { return med(this).url; } get error() { return med(this).error; } get defaultMuted() { return $.ga(this, 'muted') !== null; } set defaultMuted(v) { this.toggleAttribute('muted', !!v); }
+  get buffered() { const d = med(this).dur; return { length: d > 0 ? 1 : 0, start: () => 0, end: () => d }; } get seekable() { return this.buffered; } get played() { return this.buffered; } get textTracks() { return []; } get srcObject() { return null; } set srcObject(v) { }
+  get volume() { return med(this).vol; } set volume(v) { v = +v; if (!(v >= 0 && v <= 1)) throw err('IndexSizeError', `The volume provided (${v}) is outside the range [0, 1].`); med(this).vol = v; if (this === live) $.av(this, 4, Math.round(v * 100)); later(this, 'volumechange'); }
+  get muted() { return med(this).muted; } set muted(v) { v = !!v; const m = med(this); if (m.muted === v) return; m.muted = v; if (this === live) $.av(this, 5, v ? 1 : 0); later(this, 'volumechange'); }
+  get playbackRate() { return med(this).rate; } set playbackRate(v) { med(this).rate = +v; } get defaultPlaybackRate() { return 1; } set defaultPlaybackRate(v) { }
+  play() {
+    const m = med(this); if (!m.url) loadMedia(this); if (!m.url || m.error) return Promise.reject(err('NotSupportedError', 'The element has no supported sources.'));
+    if (!acted && !m.muted) return Promise.reject(err('NotAllowedError', "play() failed because the user didn't interact with the document first."));
+    const p = new Promise((ok, no) => m.wait.push([ok, no])); p.catch(() => { }); if (!m.paused) { if (m.ready > 2 && !m.seeking) settle(m); return p; } if (m.ended) { m.t = 0; m.ended = false; } m.paused = false; later(this, 'play'); take(this); $.av(this, 1); return p;
+  }
+  pause() { halt(this); } load() { med(this).paused = true; loadMedia(this, true); } fastSeek(v) { this.currentTime = v; } canPlayType(t) { return canPlay(t); } addTextTrack() { return { mode: 'disabled', addCue() { } }; } captureStream() { throw err('NotSupportedError', 'Not supported'); }
+  set_(k) { if (k === 'src') loadMedia(this, true); else if (k === 'loop' && this === live) $.av(this, 6, this.loop ? 1 : 0); }
 }
-el('', 'HTMLMediaElement', { src: 'u', autoplay: 'b', loop: 'b', controls: 'b', muted: 'b', preload: 's' }, HTMLMediaElement); el('video', 'HTMLVideoElement', { poster: 'u', width: 'n', height: 'n', playsInline: 'b' }, class HTMLVideoElement extends HTMLMediaElement { get videoWidth() { return 0; } get videoHeight() { return 0; } }); el('audio', 'HTMLAudioElement', null, class HTMLAudioElement extends HTMLMediaElement { });
+const mediaTold = k => {
+  const e = live; if (!e) return; const m = med(e), v = now9(); if (k === 8) { live = null; m.paused = true; m.on = ''; return noSource(e); } if (v[0] > 1) { m.dur = v[2] ? v[2] / 1000 : m.dur > 0 ? m.dur : Infinity; m.w = v[3]; m.h = v[4]; m.t = v[1] / 1000; }
+  const say = (...l) => { for (const x of l) fire(e, x); };
+  if (k === 1) { m.ready = 1; say('durationchange', ...(m.w ? ['resize'] : []), 'loadedmetadata'); } else if (k === 2) { if (m.ready < 4) { m.ready = 4; say('loadeddata', 'canplay', 'canplaythrough'); } } else if (k === 3) { m.ready = 4; settle(m); say('playing'); } else if (k === 4) { m.ready = 2; say('waiting'); } else if (k === 5) say('timeupdate');
+  else if (k === 6) { if (m.seeking) { m.seeking = false; say('timeupdate', 'seeked'); } } else if (k === 7) { m.ended = true; m.paused = true; say('timeupdate', 'pause', 'ended'); }
+};
+// a press on the controls the browser draws itself
+const mediaPress = (e, x, y) => { if (!(e instanceof HTMLMediaElement) || !e.controls) return; const v = $.av(e, 8, Math.round(x), Math.round(y + $.view()[3])); if ((v & 15) === 1) e.paused ? e.play() : e.pause(); else if ((v & 15) === 2) e.muted = !e.muted; else if ((v & 15) === 3) e.currentTime = Math.floor(v / 16) / 1000; };
+el('', 'HTMLMediaElement', { src: 'u', autoplay: 'b', loop: 'b', controls: 'b', preload: 's', crossOrigin: 's' }, HTMLMediaElement); el('video', 'HTMLVideoElement', { poster: 'u', width: 'n', height: 'n', playsInline: 'b' }, class HTMLVideoElement extends HTMLMediaElement { get videoWidth() { return med(this).w; } get videoHeight() { return med(this).h; } }); el('audio', 'HTMLAudioElement', null, class HTMLAudioElement extends HTMLMediaElement { });
 el('canvas', 'HTMLCanvasElement', { width: 'n width 300', height: 'n height 150' }, class HTMLCanvasElement extends HTMLElement { getContext() { return null; } toDataURL() { return 'data:,'; } toBlob(f) { queue(() => f(null)); } });
 const numOf = (C, k, d) => Object.defineProperty(C.prototype, k, { get() { const v = parseFloat($.ga(this, k)); return isNaN(v) ? d : v; }, set(v) { this.setAttribute(k, v); }, configurable: true });
 const HTMLProgressElement = el('progress', 'HTMLProgressElement'), HTMLMeterElement = el('meter', 'HTMLMeterElement'); for (const C of [HTMLProgressElement, HTMLMeterElement]) { numOf(C, 'value', 0); numOf(C, 'max', 1); numOf(C, 'min', 0); }
@@ -339,6 +382,7 @@ function press(e, init, soft) {
   const box = e instanceof HTMLInputElement && boxed.test(e.type), was = box && e.checked, other = box && e.type === 'radio' ? group(e).find(r => r.checked) : null;
   if (box) e.checked = e.type === 'radio' || !was;
   if (!(soft ? e.dispatchEvent(new PointerEvent('click', init)) : fire(e, 'click', PointerEvent, init))) { if (box) { e.checked = was; if (other) other.checked = true; } return; }
+  if (!soft) mediaPress(e, init.clientX, init.clientY);
   if (box && was !== e.checked) { fire(e, 'input', Event, { bubbles: true }); fire(e, 'change', Event, { bubbles: true }); }
   const on = e.closest('a[href],area[href],button,input,label,summary'), t = on && on.localName; if (!on) return;
   if (t === 'a' || t === 'area') follow(on);

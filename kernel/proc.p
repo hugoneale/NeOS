@@ -80,7 +80,7 @@ fn proc_rand -> i64 !hw
   ret r
 endfn
 static POUT 8192
-static UIMG 2097152
+static UIMG 4194304
 ; what the processor held when a process faulted: 32 words for each pid. 0 to 20 as in the interrupt frame, then CR2 and the time in ticks
 const UC_CR2 21
 const UC_AT 22
@@ -566,7 +566,7 @@ fn sys_room pid:i64 first:i64 last:i64 sp:i64 -> i64 !hw
       else
         ; the page tables come from the same memory
         fr = call pmm_free_count
-        if ugt have 40960
+        if ugt have 61440
           fr = 0
         end
         if ult fr 64

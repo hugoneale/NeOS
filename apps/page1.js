@@ -260,6 +260,7 @@ function entered(n, was) {
   if (n.nodeType !== ELEMENT) return;
   const l = n.firstChild ? [n, ...$.find(n, 0, 'script'), ...$.find(n, 0, 'link')] : [n];
   for (const s of l) if (s instanceof HTMLScriptElement) runLater(s); else if (s instanceof HTMLLinkElement) sheetIn(s);
+  mediaIn(n);
   if (customs.size && !was) begun(n);
 }
 const calling = (e, k, ...a) => { if (made.has(e) && typeof e[k] === 'function') try { e[k](...a); } catch (x) { report(x); } };

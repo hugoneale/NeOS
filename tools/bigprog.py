@@ -23,9 +23,11 @@ def run(cmd, data, to):
 run(first, s, pc); os.chmod(pc, 0o755)
 # the statics of the engine: those of the files between the two marks
 t = open(src).read()
-i, j = t.index('static JROOM '), t.index('static JROOMZ ')
-late = re.findall(r'^static \w+ .*\n', t[i:j], re.M) + ['static JROOMZ 16\n']
-t = t[:i] + re.sub(r'^static \w+ .*\n', '', t[i:j], flags=re.M) + t[j:].replace('static JROOMZ 16\n', '', 1)
+late = []
+for a, z in (('JROOM', 'JROOMZ'), ('MROOM', 'MROOMZ')):      # the engine for scripts; the readers of films and sound (apps/webav.p)
+    i, j = t.index('static %s ' % a), t.index('static %s ' % z)
+    late += re.findall(r'^static \w+ .*\n', t[i:j], re.M) + ['static %s 16\n' % z]
+    t = t[:i] + re.sub(r'^static \w+ .*\n', '', t[i:j], flags=re.M) + t[j:].replace('static %s 16\n' % z, '', 1)
 size = lambda l: (int(l.split()[2], 0) + 15) & -16
 early = sum(size(l) for l in re.findall(r'^static .*\n', t, re.M))
 open(src, 'w').write(t + ''.join(late))

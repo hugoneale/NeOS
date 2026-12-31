@@ -5,7 +5,7 @@ usage: tools/genjs.py > build/jsgen.p     (tools/build_progs.sh; tests/test_js.p
 import os, re, struct, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.environ.get('JSSRC', 'apps'); EXT = os.environ.get('JSEXT', '.p'); LIB = os.environ.get('JSLIB', 'tools/js_lib.txt')
-FILES = [f for f in ('jsread', 'jsmake', 'jsrun', 'jsbig', 'jslib', 'jstext', 'jsre', 'jsdate', 'jsdom', 'webjs') + tuple(os.environ.get('JSMORE', 'webwin webdev').split()) if os.path.exists('%s/%s%s' % (SRC, f, EXT))]
+FILES = [f for f in ('jsread', 'jsmake', 'jsrun', 'jsbig', 'jslib', 'jstext', 'jsre', 'jsdate', 'jsdom', 'webjs') + tuple(os.environ.get('JSMORE', 'webwin webdev webav').split()) if os.path.exists('%s/%s%s' % (SRC, f, EXT))]
 src = '\n'.join(open('%s/%s%s' % (SRC, f, EXT)).read() for f in FILES)
 KW = '''break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof new
 return super switch this throw try typeof var void while with null true false enum'''.split()

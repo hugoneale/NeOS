@@ -133,6 +133,24 @@ What a page's scripts can do to others is held in more than one place:
 - What a site keeps (`localStorage`) is one site's, 1 MiB each, 4 MiB in all; the newest 960 KiB of it, cookies included, stay when the Browser is closed.
 - `alert`, `confirm` and `prompt` stand in the page's own part of the window and name the site that asks.
 
+## Sound and films
+
+`<video>` and `<audio>` play in the page (`apps/webav.p`), with the decoders of `media/` ([MEDIA.md](MEDIA.md)): MP4 films (H.264 with
+AAC), MP3, Ogg Vorbis, WAV, FLAC and M4A.
+
+- **A film comes in pieces.** The player asks for 256 KB at a time (`Range`), where it is or where the reader goes to, and keeps the last
+  64 pieces. A film of any length needs no more memory than a short one, and one whose table of contents lies at its end is not fetched
+  whole to begin. From a server that knows no ranges the file comes in one answer, as far as an answer may be long.
+- **Controls** (`controls`): play and pause, a line to press, the time and a loudspeaker. Over a film they go when the pointer rests.
+  A press on the film plays and stops it.
+- **Nothing makes a noise by itself.** `autoplay`, and `play()` from a script, work for what is `muted`, and for the rest once the person has
+  pressed a key or a button on the page; before that the script gets `NotAllowedError`.
+- **Scripts** have `HTMLMediaElement`: `play()` with its promise, `pause()`, `currentTime`, `duration`, `volume`, `muted`, `loop`,
+  `canPlayType()`, `readyState`, `error`, the events from `loadstart` to `ended`, and `new Audio()`.
+- **One at a time.** What begins to play stops what played before. Leaving the page or closing its tab ends it.
+- **The files are strangers' data.** They are read in the Browser's program in ring 3 and nowhere else; damaged ones end with
+  "This cannot be played here".
+
 ## Tools for people who make pages
 
 Ctrl+Shift+I (or J) opens them at the bottom of the window, Esc closes them (`apps/webdev.p`). *Console* shows what the scripts said and what
@@ -155,6 +173,8 @@ and damaged ones, `tests/test_gz.py` the unpacking against 147 texts and 20,000 
 
 ## What is not there yet
 
+- **Sound and films:** the program has no way to the sound card yet, so films run by the clock and are silent. No WebM (VP9, AV1, Opus), no HLS or
+  `MediaSource`, which the large film sites use; no subtitles, no full screen, no other speed than 1.
 - **JavaScript:** no workers, no `WebSocket`, no canvas. `eval` sees the page's names, not those of the
   function it stands in. A tab that is not shown starts its page's scripts anew when it is shown again.
 - **Pictures:** of a moving GIF or WebP the first frame is shown. No AVIF. The first 96 of a page are fetched, each at most 2 MiB as a file;
