@@ -104,3 +104,6 @@ d_pix_box       ud_pix_box        px     w i<64 i i<2049 s  -> i
 # a picture file as the desktop's background, and the theme's own back (shell/wallpic.p)
 wall_set        wall_set          fr     n                  -> i
 wall_off        wall_off          fr                        -> i
+# the slot whose pixels the kernel copies from now on (kernel/game.p), and the whole screen for a game (apps/game.p)
+d_pix_fast      ud_pix_fast       px     p w i<64           -> i
+d_scr_full      ud_scr_full       gm     w i<2              -> i

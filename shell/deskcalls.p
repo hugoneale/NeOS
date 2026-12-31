@@ -186,8 +186,8 @@ endfn
 
 ; the numbers a program may set: the one that plays the test sound. The Terminal's program (right tm in prog/PROGS) may also set the
 ; switches its commands are: end a service by a fault of its own (for testing), take a driver out or load it, tie the
-; drive to the TPM or undo that, look for an update, and clear what an update or a fetch left once it has been read. Nothing else,
-; and no other value
+; drive to the TPM or undo that, look for an update, take a snapshot of the files or have it put back at the next start, and clear what
+; an update, a snapshot or a fetch left once it has been read. Nothing else, and no other value
 const MAY_TERM 2048
 fn ud_sys_set pid:i64 k:i64 v:i64
   if k == SYS_SNDGO
@@ -231,6 +231,22 @@ fn ud_sys_set pid:i64 k:i64 v:i64
     if v == 1
       if cur < 10
         sys_set(k, 1)
+      end
+    end
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
+  ; the snapshot of the home folder (shell/persist.p): take one now (1), have it put back at the next start (2), call that off
+  ; (3); and 0 once the answer has been read
+  if k == SYS_SNAP
+    if v >= 1
+      if v <= 3
+        if cur < 10
+          sys_set(k, v)
+        end
       end
     end
     if v == 0
@@ -669,6 +685,71 @@ fn ud_pix_free win:i64 sl:i64 -> i64
   end
   pix_free(sl)
   ret 1
+endfn
+
+; the slot whose pixels change all the time: the kernel copies its pixels from now on (system call 54, kernel/game.p)
+fn ud_pix_fast pid:i64 win:i64 sl:i64 -> i64 !hw
+  if ud_pix_mine(win, sl) == 0
+    ret 0
+  end
+  if gf_pic(win, sl) == 0
+    ret 0
+  end
+  im = static VIMG
+  a = addr im
+  gm_bind(pid, a + pix_at(sl) * 4, PIX_W * 4, (pix_w(sl) << 16) | pix_h(sl), sl)
+  ; 2: and it is a game, which will be told of every round
+  ret 1 + gm_plays(pid)
+endfn
+
+fn ud_scr_full win:i64 on:i64 -> i64
+  ret gf_ask(win, on)
+endfn
+
+; every round of the desktop (shell/usrwin.p): what games have finished is shown, and the one in front gets the controllers. The
+; middle button of any of them brings the desktop back
+fn ud_games !hw
+  fw = gf_win()
+  if fw != 0
+    for i 0 4
+      if pad_get(i, 0) != 0
+        if pad_get(i, 1) & 0x4000 != 0
+          gf_off()
+          fw = 0
+        end
+      end
+    end
+  end
+  w = gget(G_FOCUS)
+  p = 0
+  how = 0
+  x = 0
+  y = 0
+  if gf_front(w) != 0
+    if gf_slot(w) != 0
+      p = ua_get(w, UA_PID)
+      how = 1
+      s = static GFS
+      if fw == w
+        how = 3
+        z = imax(s.u64[4], 1)
+        x = (gget(G_MX) - s.u64[2]) * 100 / z
+        y = (gget(G_MY) - s.u64[3]) * 100 / z
+      end
+    end
+  end
+  m = static MST
+  bt = 0
+  if how == 3
+    bt = m.u64[M_BT]
+  end
+  gm_front(p, how, x, y, bt)
+  for q 1 MAXPROC
+    sl = gm_news(q)
+    if sl != 0
+      pix_touch(sl, 0, pix_h(sl))
+    end
+  end
 endfn
 
 ; ---------------------------------------------------------------- Settings

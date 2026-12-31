@@ -1,0 +1,25 @@
+REC_HOME|/home/neo
+REC_MUSIC|Music
+REC_NAME|Recording
+REC_READY|Ready to record
+REC_GOING|Recording
+REC_PLAYING|Playing
+REC_NOIN|No microphone or line input was found.
+REC_BUSY|Another app is recording.
+REC_NOROOM|There is no room left in your files for this recording.
+REC_BAD|This recording cannot be played.
+REC_FULL|The recording has reached its longest and was saved.
+REC_VOICE|Voice
+REC_MUSICQ|Music
+REC_VOICE2|One channel: small files, right for speech
+REC_MUSIC2|Two channels at the card's full rate
+REC_LIST|Recordings in
+REC_NONE|No recordings yet. Press the red button, or Space, to start.
+REC_PLAY|Play
+REC_STOP|Stop
+REC_DEL|Delete
+REC_SURE|Delete it?
+REC_YES|Delete
+REC_NO|Keep
+REC_KB|KB
+REC_KEYS|Space starts and stops a recording. Enter plays the one that is chosen.

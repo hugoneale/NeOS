@@ -32,12 +32,13 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `size` | width and height of its window when it opens |
 | `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
-| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture; `-` for none |
+| `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `sn` play through the sound service, `mi` with `sn`: the microphone too (docs/AUDIO.md), `gm` fill the screen and read controllers (docs/GAMES.md); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
 | `raw` | the same in core P-Type, taken as they are: generated tables, usually under `build/` (optional) |
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
+| `prog` | sources that go into its program only, after `prog/sdk.p`, where the last definition of a name wins: what a program does another way than the desktop, such as `media/playprog.p`, which reaches the sound service (optional) |
 | `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
@@ -48,6 +49,7 @@ draw  win x y w h       draw; register click regions while drawing
 click win hit x y       a click landed on region `hit` (0 = background)
 key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
+frame win               a game: time for the next picture (docs/GAMES.md; optional)
 open  win ino           show this file or folder (optional)
 unsaved win -> i64      1 while it holds work that is not saved (optional)
 may_close win -> i64    0 keeps the window open: say why in the window (optional)
@@ -188,6 +190,9 @@ holds 42 MB, then moves, renames and removes, checking the drive with the indepe
 | **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
 | **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint; Wallpaper makes the picture the desktop's background, and pressed again gives the theme's back | Missing: by date, search, favourites, editing in place, pictures from other folders |
 | **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
+| **Music** (`pkg/music`) | WAV, FLAC, MP3 and Ogg Vorbis from the folder it stands in, as a list; play and pause, next and previous, a jump of 5 s, the bar to seek, volume, repeat and shuffle, the level as it plays; Files opens sound files with it | Missing: tags and covers, playlists that are kept, an equaliser, AAC and Opus |
+| **Video** (`pkg/video`) | MPEG-1 films with their sound (docs/MEDIA.md), fitted to the window; play and pause, a jump of 5 s, the bar to seek, volume; sound and pictures keep together by the sound's clock, and on a machine too slow pictures are left out and their detail is lowered before the sound breaks | Missing: H.264 and the other newer kinds, subtitles, full screen without the bars |
+| **Recorder** (`pkg/recorder`) | Records the microphone or line in as a WAV file into `Music`, voice (one channel) or music (two); the level while it records; its recordings as a list to play, with Delete that asks first | Up to 16 MiB a recording. Missing: cutting, other formats |
 
 ## Settings the shell reads
 

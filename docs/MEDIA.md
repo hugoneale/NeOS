@@ -1,7 +1,8 @@
 # Sound and film files
 
 What NeOS can read of the files music and films come in. All P-Type, whole numbers only, in `media/`. Tests:
-`python3 tests/test_sound_files.py` (the decoders compiled for Linux, against files ffmpeg writes and what ffmpeg hears in them).
+`python3 tests/test_sound_files.py` and `python3 tests/test_film_files.py` (the decoders compiled for Linux, against files ffmpeg writes
+and what ffmpeg makes of them).
 
 This is the first part of the music player, the film player and the recorder: the decoders. The apps are not built yet, and nothing in
 `media/` is in the image yet.
@@ -33,7 +34,7 @@ A file is never held whole. The program brings one function, `snd_pull off -> n`
 
 ```
 k = snd_open(size)        ; 0: not a sound file this reads. Else SK_WAV, SK_FLAC, SK_MP3, SK_OGG
-sn_get(SN_RATE)           ; frames a second          sn_get(SN_CH)     1 or 2: what comes out
+sn_get(SN_RATE)           ; frames a second          sn_get(SN_CHN)     1 or 2: what comes out
 sn_get(SN_TOTAL)          ; frames in all, 0 unknown sn_get(SN_SRCCH)  channels in the file
 SNTAG                     ; title, artist, album: 128 bytes each, ended by a zero
 sn_get(SN_ART), sn_get(SN_ARTN)   ; the cover picture's place and size in the file, 0 when there is none
@@ -66,4 +67,68 @@ flipped, cut short or overwritten, with and without a jump to the middle.
 
 ## Film
 
-Not started. Planned first: MPEG-1 video with layer 2 sound (`.mpg`), and Motion JPEG in AVI through `apps/pic.p`.
+| file | what |
+|---|---|
+| `media/mpg.p`, `media/mpgtab.p` | MPEG-1 video, alone or with its sound in a program stream. The tables are written by `tools/gen_mpgtab.py` |
+
+| kind | reads | how close |
+|---|---|---|
+| MPEG-1 film (`.mpg`, `.mpeg`, the `.dat` of a Video CD, MPEG-1 packed as a DVD packs it) | all three kinds of picture, whole and half dot movement, a film's own block weights, any size up to 1280 x 720, every picture rate; sound in layers 1 to 3 through `media/mp3.p` | pictures within 4 of 256 of ffmpeg's and 0.02 on average (8 after six seconds without a picture that stands alone); sound within 1 of 65536 |
+| MPEG-1 pictures alone (`.m1v`, `.mpv`) | the same, silent | the same |
+
+```
+mpg_pull off w -> n       the program brings this: up to 131072 bytes of the file from off into window w of MVIN
+snd_pull off              the program's own is   ret mpg_snd_pull(off)   so that the film's sound is heard as a sound file
+k = mpg_open size         0: not a film this reads. Then mv_get of MV_W, MV_H, MV_DW, MV_DH (the shape on square dots),
+                          MV_FPSN / MV_FPSD, MV_MS (how long), MV_SND (0: silent), and sn_get of SN_RATE, SN_CHN
+r = mpg_frame             1: the next picture is ready, due at MV_T0 + (MV_NUM - 1) * 1000 * MV_FPSD / MV_FPSN ms
+n = mpg_snd_next          the next n frames of sound wait in SNPCM; the first sounds at MV_AT0 ms
+mpg_show ow oh smooth     the ready picture at ow x oh into MVPIX: rows of 640, 0xRRGGBB, as d_pic_put takes them
+t = mpg_seek ms           go there: the first picture from the last place pictures can start, about half a second before ms
+```
+
+A player shows a picture when `MV_AT0` plus the sound it has played reaches the time the picture is due; in a silent film, by the clock.
+After `mpg_seek` the picture's time is exact where the film says its times (a program stream) and the sound starts within 3 ms of where
+`MV_AT0` says; in pictures alone, which carry no times, the time is reckoned from the place in the file and can be half a second out.
+
+It is quick: 352 x 288 at about 1300 pictures a second on the machine the tests run on, compiled for Linux; not yet timed inside NeOS.
+`tests/test_film_files.py` holds 41 checks: 19 kinds of film against ffmpeg, files that must be refused, 21 places in the middle of
+three films, the picture at seven sizes, and 400 damaged films, none of which may end in a fault or an endless loop.
+
+### Limits
+
+- Not read yet: MPEG-2 video (DVD, refused cleanly), MPEG-4 and H.264 (`.mp4`, `.mkv`), Motion JPEG and everything else in AVI, WebM.
+  MPEG-1 is the one film format whose patents have all run out and that is small enough to write whole; H.264 is the one that matters
+  most after it and is many times the work.
+- Pictures larger than 1280 x 720 are refused (three pictures are kept at once, in fixed room).
+- A film's sound other than MPEG audio (AC-3 on DVDs) is not heard; the film plays silent.
+- Scaling takes the nearest dot, or blends brightness between four dots with colour from the nearest; nothing finer.
+
+## The three apps
+
+Music (`pkg/music`, app 72), Video (`pkg/video`, 73) and Recorder (`pkg/recorder`, 74) are app folders (docs/APPS.md). What they
+share is `media/play.p`:
+
+| | |
+|---|---|
+| `md_src(win, ino, film)`, `md_mine(win)` | the decoders hold one file at a time; the window that chose it owns it, and another window's app sees that it no longer does |
+| `md_out_open(rate, ch)` | a stream of sound: 1 when it is heard through the sound service, 0 when there is none and the clock stands in, so that a film still runs |
+| `md_out_poll`, `md_out_room`, `md_out_write(pcm, f0, n)` | once a turn: how much fits (up to a second ahead), and write that much |
+| `md_out_heard`, `md_out_idle` | how many frames have been heard: the clock that a song's place and a film's pictures go by |
+| `md_out_pause`, `md_out_vol(0..100)`, `md_out_flush`, `md_out_close` | |
+| `md_rec_open(ch)`, `md_rec_take(dst, most)`, `md_rec_close` | the input; in the simulator a tone of 440 Hz stands in for the microphone |
+
+Inside the desktop (the simulator) there is no sound service and the clock is the stream. A program gets `media/playprog.p` on top
+(`prog` in app.txt), which reaches the service over `/run/sound`; that needs the right `sn`.
+
+Video hands each picture to the desktop's sheet of pictures (`pix_new`, `pix_touch`, `pix_draw` in `apps/viewer.p`, right `px`) at
+the film's own size, at most 640 x 480, and the desktop paints it larger. A picture is many requests of a program to the desktop,
+so it goes over a few rows at a time and the sound is fed in between; when pictures are left out turn after turn they go over at
+half and then a quarter of the size. Opening reads 128 KiB of the film through the desktop, which is the wait before the first picture.
+
+`python3 tests/test_media_apps.py` runs the three in the simulator (39 checks: lists, playing, seeking, the picture on the screen
+against ffmpeg's, recording and deleting). `python3 tests/test_media_image.py` boots the image under QEMU with a sound card whose
+output goes to a file and whose microphone is fed from one, and checks that Recorder returns what the microphone was given, Music
+plays its MP3 and Video shows the film and plays all its sound. It needs ffmpeg and QEMU's SDL audio; an emulator without hardware
+help is about fifty times slower than a real machine, so there the film shows about a picture a second. Films cannot yet be brought
+into a booted system from outside: the test writes its files with small apps made for it.

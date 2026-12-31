@@ -205,6 +205,49 @@ fn name_tail t:buf n:i64 -> i64
   ret (t[n - 3] << 16) | (t[n - 2] << 8) | t[n - 1]
 endfn
 
+; the app for a sound file (72) or a film (73) by the end of its name, 0 for anything else
+fn files_media ino:i64 -> i64
+  if name_ext(ino, 109, 112, 51) != 0
+    ret 72
+  end
+  if name_ext(ino, 119, 97, 118) != 0
+    ret 72
+  end
+  if name_ext(ino, 111, 103, 103) != 0
+    ret 72
+  end
+  if name_ext(ino, 111, 103, 97) != 0
+    ret 72
+  end
+  if name_ext(ino, 109, 112, 50) != 0
+    ret 72
+  end
+  if name_ext(ino, 109, 112, 103) != 0
+    ret 73
+  end
+  if name_ext(ino, 109, 49, 118) != 0
+    ret 73
+  end
+  if name_ext(ino, 109, 112, 118) != 0
+    ret 73
+  end
+  t = static FTMP
+  n = vfs_name(ino, t)
+  if n > 5
+    if t[n - 5] == 46
+      e = ((t[n - 4] | 32) << 24) | ((t[n - 3] | 32) << 16) | ((t[n - 2] | 32) << 8) | (t[n - 1] | 32)
+      ; .flac .mpeg
+      if e == 0x666c6163
+        ret 72
+      end
+      if e == 0x6d706567
+        ret 73
+      end
+    end
+  end
+  ret 0
+endfn
+
 ; 0 other, 1 text, 2 image
 fn file_kind ino:i64 -> i64
   if vfs_kind(ino) == VKIND_DIR
@@ -404,9 +447,17 @@ fn files_open win:i64
   k = file_kind(ino)
   if k == 2
     app_open_file(A_IMG, ino)
-  else
-    app_open_file(A_EDIT, ino)
+    ret
   end
+  ; a song opens in Music and a film in Video, when those apps are there (pkg/music is app 72, pkg/video 73)
+  m = files_media(ino)
+  if m != 0
+    if app_has(m) != 0
+      app_open_file(m, ino)
+      ret
+    end
+  end
+  app_open_file(A_EDIT, ino)
 endfn
 
 ; may this inode be changed? the system folder is read-only

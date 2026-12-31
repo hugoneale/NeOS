@@ -537,6 +537,10 @@ fn gx_cursor !hw
   if m.u64[M_ON] == 0
     ret
   end
+  ; a game that fills the screen draws its own pointer when it wants one
+  if gf_win() != 0
+    ret
+  end
   a = gq_get(1)
   ht = cur_hot()
   gq_image(cur_pic(), m.u64[M_X] - (ht >> 16), m.u64[M_Y] - (ht & 65535), (I_CUR_W << 16) | I_CUR_W, 256)

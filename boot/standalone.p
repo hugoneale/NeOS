@@ -58,3 +58,9 @@ endfn
 fn upd_alive -> i64 !hw
   ret 0
 endfn
+
+; no programs outside the kernel here, so no games of their own (kernel/game.p)
+fn gm_key sc:i64 down:i64
+endfn
+fn gm_drop slot:i64
+endfn

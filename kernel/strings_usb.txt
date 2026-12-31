@@ -6,6 +6,7 @@ USBKBD|usb keyboard attached
 USBMOUSE|usb mouse attached
 USBTAB|usb tablet attached
 USBPAD|usb touchpad attached
+USBGAME|usb game controller attached
 USBMS|usb mass storage attached, sectors 
 USBHUB|usb hub attached, ports 
 USBGONE|usb device removed
@@ -25,6 +26,7 @@ T_NOHID|(no usb devices attached)
 USBPOLL|usb poller thread started
 USBSEC0|usb ms sector 0: 
 USBTEST|usb input test ready
+PADTEST|game controller test ready
 USBPTR|P
 USBFAIL|xhci: attach failed, step 
 T_USBHUB|usb hub: devices behind it enumerate

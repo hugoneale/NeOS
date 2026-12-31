@@ -970,3 +970,4 @@ SHOT_DIR|Screenshots
 SHOT_NAME|Screenshot
 NT_SHOT|Screenshot saved in Pictures
 NT_NOSHOT|The screenshot could not be saved
+GAME_LEAVE|The Windows key takes you back to the desktop

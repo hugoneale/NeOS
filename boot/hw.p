@@ -451,6 +451,14 @@ fn kbd_poll !hw -> i64
   end
   e0 = ld64 k 1
   st64 k 1 0
+  ; which keys are down, for a game (kernel/game.p)
+  gk = and sc 127
+  if ne e0 0
+    gk = or gk 128
+  end
+  gu = shr sc 7
+  gu = xor gu 1
+  call gm_key gk gu
   if ge sc 0x80
     rel = sub sc 0x80
     if ne e0 0

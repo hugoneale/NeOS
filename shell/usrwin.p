@@ -280,6 +280,19 @@ fn uw_start w:i64 -> i64 !hw
       ri = call afs_resolve 1 rs
     end
     call ud_root_set pid ri
+    ; the right to play: it may link to the sound service
+    sn = and m 32768
+    if ne sn 0
+      st64 rp 0 0x756f732f6e75722f
+      st64 rp 1 0x646e
+      rs = slice rp 0 10
+      sg = call usrv_grant pid rs 10 MAY_LINK
+      ; the microphone is a right of its own (mi): without it the service refuses to record
+      mi = and m 1048576
+      if ne mi 0
+        sg = call usrv_grant pid rs 10 MAY_HEAR
+      end
+    end
     call pset pid P_TERM 1
     g = call pget pid P_GEN
     call ua_set w UA_PID pid
@@ -412,13 +425,20 @@ fn uw_window w:i64 !hw
     end
     t = add t 1
     call ua_set w UA_ET t
-    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
-    sm = static UWS
-    st64 sm 3 1
+    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that). Not a game
+    x = call gm_plays pid
+    if eq x 0
+      sm = static UWS
+      st64 sm 3 1
+    end
   end
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG
   ev = call prog_tick i
+  gb = call gm_plays pid
+  if ne gb 0
+    ev = 0
+  end
   now = call gget G_TICK
   last = call ua_get w UA_TICKED
   due = 0
@@ -437,9 +457,15 @@ fn uw_window w:i64 !hw
   if ne x 0
     due = 1
   end
+  hd = call uv_get pid UV_EVH
+  tl = call uv_get pid UV_EVT
+  ; a game is told of every round of the desktop, as soon as it has nothing else to do: that is when it makes its next picture
+  if ne gb 0
+    if eq hd tl
+      ok = call usrv_event pid EV_FRAME now 0 0
+    end
+  end
   if ne due 0
-    hd = call uv_get pid UV_EVH
-    tl = call uv_get pid UV_EVT
     if eq hd tl
       ok = call usrv_event pid EV_TICK 0 0 0
       call ua_set w UA_TICKED now
@@ -500,6 +526,7 @@ fn uw_tick !hw
   if eq on 0
     ret
   end
+  call ud_games
   ; has anything changed that programs draw from: the settings, the look, who has the keys, the minute
   sm = static UWS
   h = call gget G_FOCUS

@@ -96,7 +96,7 @@ fn main -> i64 !os
   if eq k 0
     ret 0
   end
-  ch = call sn_get SN_CH
+  ch = call sn_get SN_CHN
   pcm = static SNPCM
   blocks = 0
   loop

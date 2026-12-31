@@ -63,7 +63,7 @@ for want in ['every application processor reports in', 'one worker per cpu meets
              'a ring 3 process runs and exits', 'write() copies text out of the process', 'a kernel address passed to write() is refused', 'thirteen ways to pass memory that is not', "a length past the kernel's own buffer is refused", 'three starts of one program do not all get', 'a package signed by NeOS is taken', "a package signed with somebody else's key is refused", 'a packaged program gets the rights its signed heading names',
              'ring 3 reading kernel memory is a page fault', 'ring 3 running cli is a protection fault', 'ring 3 reading cr3 is a protection fault',
              'ring 3 writing its own code page', 'two processes use the same addresses', 'mmap gives zeroed', 'sleep from ring 3',
-             'four processes run at once', 'process memory is all returned']:
+             'a game hands its picture over', 'four processes run at once', 'process memory is all returned']:
     check(want, 'ok  ' + want in out, out[-1200:])
 check('user faults were logged and the kernel went on', out.count('user process fault: pid') == 4)
 out, rc = run(mem='512M', cpus=2)

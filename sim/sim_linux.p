@@ -100,7 +100,8 @@ endfn
 const SH 1080
 static FB 8294400
 static PPM 6220900
-static IN 262144
+; the script: up to 16 MiB, so that a test can put a song or a short film into the file system byte by byte
+static IN 16777216
 static OUTB 8
 static XOUT 16512
 static HDR 32
@@ -109,6 +110,10 @@ static AMEM 25165824
 static CUR 8
 
 ; the asset pack (build/assets.bin) comes first on stdin, then the script
+; the kernel's part of a game's picture (kernel/game.p): nobody else writes into the sheet here
+fn gm_drop slot:i64
+endfn
+
 fn cursor_in_fb -> i64
   ret 1
 endfn
@@ -142,7 +147,7 @@ fn rd_all -> i64 !os
       break
     end
     n = add n r
-    if gt n 257000
+    if gt n 16770000
       break
     end
   end
