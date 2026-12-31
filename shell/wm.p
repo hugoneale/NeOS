@@ -569,6 +569,9 @@ fn wm_open app:i64 -> i64
   end
   ; a number no app has opens nothing (the numbers have gaps: tools/genapps.py)
   h = call app_has app
+  if eq app A_MOVE
+    h = 1
+  end
   if eq h 0
     ret 0
   end

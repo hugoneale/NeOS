@@ -164,7 +164,8 @@ def reg(apps, inline):
          '; no app has this number or a higher one, whatever is added: tables and click ranges are this wide', 'const APP_MAX %d' % MAX,
          'const APP_FIRST_PKG %d' % FIRST, '; a text number from here on is the name of an app in a folder (shell/text.p)', 'const T_PKG0 65536']
     o += ['const %s %d' % (a['const'], a['id']) for a in apps]
-    o += ['; 1 when app a exists', 'fn app_has a:i64 -> i64', '  if ult a %d' % (max(base.values()) + 1), '    ret 1', '  end']
+    o += ['; 1 when app a exists. The window of a file job (A_MOVE) has an app number and is nothing to start: it is in no list of apps',
+          'fn app_has a:i64 -> i64', '  if eq a %d' % base['A_MOVE'], '    ret 0', '  end', '  if ult a %d' % (max(base.values()) + 1), '    ret 1', '  end']
     for a in apps: o += ['  if eq a %d' % a['id'], '    ret 1', '  end']
     o += ['  ret 0', 'endfn']
     def num(fn, f, dflt):
