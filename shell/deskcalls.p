@@ -1975,6 +1975,20 @@ fn ud_fop_batch pid:i64 win:i64 kind:i64 n:i64 dir:i64 -> i64
   ret fop_batch(win, kind, n, dir)
 endfn
 
+; the same for a job that sorts them into folders
+fn ud_fop_sort pid:i64 win:i64 n:i64 ng:i64 dir:i64 -> i64
+  q = static FOQ
+  if ud_ino(pid, dir) == 0
+    ret 0
+  end
+  for i 0 n
+    if ud_ino(pid, q.u16[i] & 8191) == 0
+      ret 0
+    end
+  end
+  ret fop_sort(win, n, ng, dir)
+endfn
+
 ; the list of the program in window w for the menu of the right button. Its entries may only be keys and controls of its own window, or a
 ; paste into it: the shell's own deeds are not for programs, and words and reasons are strings of NeOS
 fn ud_ctx w:i64 s:buf

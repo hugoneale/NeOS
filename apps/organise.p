@@ -26,6 +26,7 @@ const OR_K_DIR 6
 const OR_G_WORD 1        ; or_gname has the word
 const OR_G_KIND 2        ; or_gval is an OR_K_
 const OR_G_MONTH 3       ; or_gval is year * 12 + month (0 to 11)
+const OR_G_NAME 4        ; the user named it: or_gname has the name
 static ORN 524288        ; the names, OR_NAME each
 static ORE 65536         ; for each entry four words: length of its name, kind, month, group + 1
 static ORW 524288        ; the words, four each: hash, entry, where it begins | its length << 16, the word it is one with (its first)
@@ -34,6 +35,7 @@ static ORH 262144        ; hash table: a word + 1
 static ORG 1024          ; the groups, four words each: what, value, entries, the word
 static ORS 65536         ; names of the place, 64 bytes each
 static ORQ 16384         ; for each of them: length | (it is a folder) << 16, its entry in the caller's words
+static ORU 1536          ; the names the user gave, 64 bytes for each group
 static ORB 64            ; 0 entries, 1 words, 2 groups, 3 names of the place, 4 entries that did not fit
 
 fn orb k:i64 -> i64
@@ -933,6 +935,219 @@ fn or_move e:i64 g:i64
     or_put(e, g)
   end
 endfn
+; a new group with the name s, n bytes, 60 at most; -1 when there are too many
+fn or_named s:buf n:i64 -> i64
+  g = or_group_new(OR_G_NAME, n)
+  if g < 0
+    ret -1
+  end
+  u = static ORU
+  for i 0 n
+    u[g * 64 + i] = s[i]
+  end
+  ret g
+endfn
+; no groups: everything stays
+fn or_clear
+  x = static ORE
+  n = orb(0)
+  orb_set(2, 0)
+  for e 0 n
+    x.u64[e * 4 + 3] = 0
+  end
+endfn
+fn or_count -> i64
+  ret orb(0)
+endfn
+fn or_groups -> i64
+  ret orb(2)
+endfn
+fn or_ekind e:i64 -> i64
+  x = static ORE
+  ret x.u64[e * 4 + 1]
+endfn
+fn or_emonth e:i64 -> i64
+  x = static ORE
+  ret x.u64[e * 4 + 2]
+endfn
+; the name of entry e into d; its length
+fn or_ename e:i64 d:buf -> i64
+  x = static ORE
+  s = static ORN
+  n = x.u64[e * 4]
+  for i 0 n
+    d[i] = s[e * OR_NAME + i]
+  end
+  ret n
+endfn
+; does the name of entry e have the n bytes of s in it, where a word begins? Capitals do not matter
+fn or_has e:i64 s:buf n:i64 -> i64
+  x = static ORE
+  t = static ORN
+  m = x.u64[e * 4]
+  o = e * OR_NAME
+  u = slice t o OR_NAME
+  i = 0
+  while i + n <= m
+    ok = 1
+    if i > 0
+      if or_class(u[i - 1]) == or_class(u[i])
+        ok = 0
+        ; tripPlan: a capital after a small letter begins a word
+        if u[i] >= 65
+          if u[i] <= 90
+            if u[i - 1] >= 97
+              ok = 1
+            end
+          end
+        end
+      end
+    end
+    if ok != 0
+      for k 0 n
+        if or_small(u, i + k) != or_small(s, k)
+          ok = 0
+          break
+        end
+      end
+    end
+    if ok != 0
+      ret 1
+    end
+    i += 1
+  end
+  ret 0
+endfn
+
+; n digits of s from at as a number
+fn or_digits s:buf at:i64 n:i64 -> i64
+  v = 0
+  for i 0 n
+    v = v * 10 + s[at + i] - 48
+  end
+  ret v
+endfn
+fn or_ym y:i64 m:i64 -> i64
+  if y < 1970
+    ret 0
+  end
+  if y > 2099
+    ret 0
+  end
+  if m < 1
+    ret 0
+  end
+  if m > 12
+    ret 0
+  end
+  ret y * 12 + m - 1
+endfn
+; the month a name says (NeOS keeps no date of a file): 20260314 as cameras write it, 2026-03 and 2026-03-14 with - _ . or a space,
+; 14.03.2026. year * 12 + month (0 to 11), or 0
+fn or_month s:buf n:i64 -> i64
+  a = 0
+  while a < n
+    z = a
+    while z < n
+      if s[z] < 48
+        break
+      end
+      if s[z] > 57
+        break
+      end
+      z += 1
+    end
+    l = z - a
+    r = 0
+    if l == 8
+      l = 14
+    end
+    if l == 14
+      d = or_digits(s, a + 6, 2)
+      if d >= 1
+        if d <= 31
+          r = or_ym(or_digits(s, a, 4), or_digits(s, a + 4, 2))
+        end
+      end
+    end
+    if l == 4
+      r = or_after(s, n, z)
+      if r > 0
+        r = or_ym(or_digits(s, a, 4), r)
+      else
+        ; 14.03.2026
+        if a >= 6
+          if s[a - 1] == 46
+            if s[a - 4] == 46
+              if or_two(s, n, a - 6) > 0
+                r = or_ym(or_digits(s, a, 4), or_two(s, n, a - 3))
+              end
+            end
+          end
+        end
+      end
+    end
+    if r > 0
+      ret r
+    end
+    a = z + 1
+  end
+  ret 0
+endfn
+; the two digits at s[at], -1 when they are not there or are more or less than two
+fn or_two s:buf n:i64 at:i64 -> i64
+  if at + 2 > n
+    ret -1
+  end
+  for i 0 2
+    if s[at + i] - 48 u>= 10
+      ret -1
+    end
+  end
+  if at + 2 < n
+    if s[at + 2] - 48 u< 10
+      ret -1
+    end
+  end
+  if at > 0
+    if s[at - 1] - 48 u< 10
+      ret -1
+    end
+  end
+  ret or_digits(s, at, 2)
+endfn
+; a month after a year that ends at z: a mark, then two digits. 0: none
+fn or_after s:buf n:i64 z:i64 -> i64
+  if z >= n
+    ret 0
+  end
+  c = s[z]
+  ok = 0
+  if c == 45
+    ok = 1
+  end
+  if c == 95
+    ok = 1
+  end
+  if c == 46
+    ok = 1
+  end
+  if c == 32
+    ok = 1
+  end
+  if ok == 0
+    ret 0
+  end
+  m = or_two(s, n, z + 1)
+  if m < 1
+    ret 0
+  end
+  if m > 12
+    ret 0
+  end
+  ret m
+endfn
+
 fn or_gkind g:i64 -> i64
   t = static ORG
   ret t.u64[g * 4]
@@ -947,6 +1162,14 @@ fn or_gcount g:i64 -> i64
 endfn
 ; the name of a group that stands for a word: the word as its first file writes it, with a capital. Its length; d has 64 bytes
 fn or_gname g:i64 d:buf -> i64
+  if or_gkind(g) == OR_G_NAME
+    u = static ORU
+    n = or_gval(g)
+    for i 0 n
+      d[i] = u[g * 64 + i]
+    end
+    ret n
+  end
   if or_gkind(g) != OR_G_WORD
     ret 0
   end

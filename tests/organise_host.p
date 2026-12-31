@@ -45,7 +45,7 @@ fn main -> i64 !os
     if k >= 2
       or_seen(u, n, k - 2, at)
     else
-      e = or_add(u, n, k, m)
+      e = or_add(u, n, k, m | or_month(u, n))
     end
     at += n
   end

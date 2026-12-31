@@ -1094,6 +1094,10 @@ endfn
 ; without either it is the one selected row, and a second click opens it
 ; files are picked up from row id: the chosen ones when it is one of them, else that one alone
 fn files_drag win:i64 id:i64
+  if as_get(win, F_MODE) == 6
+    so_drag(win, id)
+    ret
+  end
   if as_get(win, F_MODE) != 0
     ret
   end
@@ -1150,6 +1154,10 @@ endfn
 
 ; files were let go over area id: they move there; with Ctrl they are copied; over the bin they are deleted
 fn files_drop win:i64 id:i64 mods:i64
+  if as_get(win, F_MODE) == 6
+    so_drop(win, id)
+    ret
+  end
   dir = files_drop_dir(win, id)
   p = static FPK
   n = 0
@@ -1270,6 +1278,15 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
     ret
   end
   mode = as_get(win, F_MODE)
+  if mode == 6
+    if hit >= 18
+      so_click(win, hit)
+      ret
+    end
+    ; another place: the preview is over
+    as_set(win, F_MODE, 0)
+    mode = 0
+  end
   if mode != 0
     if hit == 300
       files_confirm(win)
@@ -1352,6 +1369,12 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
   if hit == 18
     files_cut(win)
   end
+  if hit == 47
+    so_open(win, 0)
+  end
+  if hit == 48
+    so_open(win, 1)
+  end
   if hit == 42
     files_forward(win)
   end
@@ -1404,6 +1427,10 @@ endfn
 
 fn files_key win:i64 c:i64 mods:i64
   mode = as_get(win, F_MODE)
+  if mode == 6
+    so_key(win, c, mods)
+    ret
+  end
   if mods == 4
     if mode == 0
       if c == 122
@@ -1954,6 +1981,24 @@ fn files_pane win:i64 x:i64 y:i64 h:i64 sc:i64
   py += 44
   files_tool2(19, px, py, hw, 91 << 16 | AT_FILES_ZIP, 0)
   files_tool2(8, px + hw + 8, py, hw, 31 << 16 | AT_FILES_DELETE, own)
+  if marks > 1
+    if py + 90 < y + h
+      files_tool2(47, px, py + 44, w, 82 << 16 | AT_SO_MENU, files_why_sort(win, 2))
+    end
+  end
+endfn
+; why n files (or folders) cannot be organised now, or 0
+fn files_why_sort win:i64 n:i64 -> i64
+  if as_get(win, F_QLEN) > 0
+    ret T_W_INSEARCH
+  end
+  if files_writable(as_get(win, F_DIR)) == 0
+    ret T_W_FIXED
+  end
+  if n < 2
+    ret T_W_TWO
+  end
+  ret 0
 endfn
 fn files_tool2 id:i64 x:i64 y:i64 w:i64 ki:i64 no:i64
   btni(id, x, y, w, ki)
@@ -2055,6 +2100,10 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rrect(sx, uy + 27, imax(184 * pct / 100, 6), 6, pk(3, th_soft(), 256))
   ; the line between the places and the folder
   rrect(x + 212, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  if as_get(win, F_MODE) == 6
+    so_draw(win, x, y, w, h)
+    ret
+  end
   ; toolbar
   mx = x + 228
   mw = w - 228 - 24
@@ -2422,6 +2471,7 @@ fn files_bar win:i64 m:i64
     ctx_hit(AT_CX_REN, 28, 5, own)
     ctx_hit(AT_CX_DEL, 31, 8, own)
     ctx_hit(AT_FILES_ZIP, 91, 19, one)
+    ctx_hit(AT_SO_MENUALL, 82, 48, files_why_sort(win, n))
   end
   if m == 2
     ctx_hit(AT_CX_UNDO, 56, 9, ctx_if(files_can_undo(), T_W_NOUNDO))
@@ -2448,6 +2498,10 @@ fn files_right win:i64 hit:i64
     ret
   end
   ctx_new()
+  if as_get(win, F_MODE) == 6
+    so_right(win, hit)
+    ret
+  end
   if as_get(win, F_MODE) != 0
     ctx_line(win)
     ret
@@ -2511,6 +2565,7 @@ fn files_right win:i64 hit:i64
     ctx_hit(AT_CX_REN, 28, 5, own)
     ctx_hit(AT_CX_DEL, 31, 8, own)
     ctx_hit(AT_FILES_ZIP, 91, 19, 0)
+    ctx_hit(AT_SO_MENU, 82, 47, files_why_sort(win, as_get(win, F_MARKS)))
     ctx_show(win)
     ret
   end
@@ -2522,6 +2577,7 @@ fn files_right win:i64 hit:i64
   ctx_sep()
   ctx_hit(AT_CX_BYNAME, 82, 40, 0)
   ctx_hit(AT_CX_BYSIZE, 82, 41, 0)
+  ctx_hit(AT_SO_MENUALL, 82, 48, files_why_sort(win, n))
   ctx_sep()
   ctx_hit(AT_CX_NEWTAB, 22, 31, 0)
   ctx_show(win)

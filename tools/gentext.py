@@ -273,6 +273,12 @@ W_FIXED|This belongs to NeOS and stays as it is.
 W_NOUNDO|There is nothing to undo.
 W_NOFILE|Choose a file or folder first.
 W_ONEFILE|One at a time: choose a single one.
+W_TWO|Choose two files or more.
+W_INSEARCH|End the search first.
+W_NOMONTH|None of these names has a date in it.
+W_NOMOVE|No file is in a folder yet.
+W_STAYS|It stays here already.
+W_NOWORDS|Write what you want first.
 W_NOFWD|There is nothing to go forward to.
 W_ASTILES|As tiles
 W_ASLIST|As a list

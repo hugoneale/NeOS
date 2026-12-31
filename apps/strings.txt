@@ -88,6 +88,63 @@ FILES_SURE|Delete for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
 FILES_BUSY|One moment: another file job is still running
+SO_MENU|Organise
+SO_MENUALL|Organise this folder
+SO_H1|By subject
+SO_H2|By kind
+SO_H3|By month
+SO_MOVE|Move
+SO_FILE| file
+SO_FILES| files
+SO_SAYIT|Say it
+SO_EX|Say it differently, such as: put invoices in Bills
+SO_EXS|Say it differently
+SO_LEAVE|Leave it here
+SO_STAY|Stay here
+SO_THERE|already here
+SO_AND|and 
+SO_MORE| more
+SO_FEWER|Show fewer
+SO_C1| file to move
+SO_C2| files to move
+SO_D1| new folder
+SO_D2| new folders
+SO_E1| stays
+SO_E2| stay
+SO_NOTYET|Nothing has moved yet.
+SO_SAY1|Names that share a word go together. What fits nowhere stays here.
+SO_SAY2|One folder for each kind of file.
+SO_SAY3|One folder for each month that is in a name.
+SO_NOTHING|No two of these belong together. Try by kind, or say it in your own words.
+SO_NODATE|None of these names has a date in it.
+SO_WHAT|That was not clear. Try: by kind, only pictures, leave letters, put trip in Holiday.
+SO_NONE|None of these files is meant by that.
+SO_FULL|Too many folders: 24 at a time.
+SO_PUT|Done. Say more, or press Move.
+SO_LEFT|These stay here now.
+SO_JUST|Only these go. The rest stays here.
+SO_YOURS|Moved in the preview, as you wanted.
+SO_NOFILES|There are only folders here, and they stay as they are.
+SO_STALE|These files have changed since. Nothing was moved.
+SO_K1|Pictures
+SO_K2|Documents
+SO_K3|Music
+SO_K4|Videos
+SO_K5|Zip files
+SO_QPUT|put move place send
+SO_QIN|in into to under inside
+SO_QLEAVE|leave keep except without not skip
+SO_QONLY|only just
+SO_QAND|and or
+SO_QTHE|the a an all my me every any file files folder with of called named new please here alone where they are is it everything about
+SO_QH1|subject subjects topic topics about name names word words
+SO_QH2|kind kinds type types sort
+SO_QH3|month months date dates when year
+SO_QK1|picture pictures photo photos image images pic pics screenshot screenshots
+SO_QK2|document documents text texts letter letters pdf pdfs
+SO_QK3|music sound sounds song songs audio
+SO_QK4|video videos film films movie movies
+SO_QK5|zip zips archive archives
 FILES_CUTB|Cut
 FILES_ZIP|Zip
 FILES_SELECTED| selected
@@ -440,6 +497,7 @@ NM_BIN| deleted
 NM_BACK| put back
 NM_DEL| deleted for good
 NM_EMPTY|Recycle bin emptied
+NM_SORTED| into folders
 NM_COPYF| not copied
 NM_MOVEF| not moved
 NM_BINF| not deleted

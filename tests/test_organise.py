@@ -47,6 +47,12 @@ check(r == {'Trip': [F[1], F[6], F[12]], 'Garden': [F[2], F[8], F[13]], 'Invoice
 r = folders(KIND, F); check({k: len(v) for k, v in r.items()} == {PIC: 5, DOC: 9, SND: 1, ZIP: 1}, 'the example by kind')
 r = folders(MONTH, [('a.txt', 100), ('b.txt', 101), ('c.bin', 100), ('d', 0)]); check(r == {100: ['a.txt', 'c.bin'], 101: ['b.txt'], '-': ['d']}, 'by month; a file without a date stays')
 
+mon = lambda n: next(iter(folders(MONTH, [n])))
+ym = lambda y, m: y * 12 + m - 1
+for n, w in {'IMG_20260314.jpg': ym(2026, 3), 'VID_20261231_235959.mp4': ym(2026, 12), '20260314120000.txt': ym(2026, 3), 'Report 2026-04.txt': ym(2026, 4), '2025_11_02 x': ym(2025, 11),
+             'bill 14.03.2026.pdf': ym(2026, 3), '2026.07.pdf': ym(2026, 7), 'IMG_2041.jpg': '-', '20261314.jpg': '-', '20260332.jpg': '-', '2026-13.txt': '-', '2026-123.txt': '-', 'Trip 2026.txt': '-',
+             '491512345678.txt': '-', '18660101.txt': '-', '1.2026': '-', '2026-': '-', '2026-0': '-', '.03.2026': '-', '99.03.2026x': ym(2026, 3), '': '-'}.items(): check(mon(n) == w, 'the month in %r' % n)
+
 check(set(folders(ABOUT, ['invoice may.pdf', 'Invoices June.pdf', 'INVOICE_july.pdf'])) == {'Invoice'}, 'one and many, capitals and dashes are one word')
 check(folders(ABOUT, ['Glass one.txt', 'glas two.txt']) == {'-': ['Glass one.txt', 'glas two.txt']}, 'glass is not glas')
 check(set(folders(ABOUT, ['GardenPlan.txt', 'myGardenShed.txt'])) == {'Garden'}, 'words written together with capitals')
