@@ -1196,6 +1196,34 @@ endfn
 ; page a form stands on, which makes the request a POST, 3 more of that form's fields, 4 the method a script of the page wants, 5 one
 ; line "name: value" of the script's, 6 more of what it sends. Every byte of 1 to 5 is visible ASCII (in a line of cookies and of a
 ; script also a space), so nothing in it can start a line of its own in the request; 6 is behind the lines, and its length is one of them
+; two windows of the Browser are two programs, and there is one way out. 1 while another one still has to fetch its answer, or is just now
+; putting its request together: then this one asks again in a moment. A third of a second is enough for the first, a tenth for the second
+static WQH 16
+fn ud_web_held pid:i64 -> i64
+  q = static WPQ
+  x = static WPX
+  h = static WQH
+  now = tick_real()
+  if x.u64[0] != pid
+    if h.u64[1] != 0
+      if now - h.u64[1] < 3
+        ret 1
+      end
+    end
+  end
+  if q.u64[0] >= 10
+    if q.u64[1] != pid
+      if h.u64[0] == 0
+        h.u64[0] = now | 1
+      end
+      if now - h.u64[0] < 10
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+
 fn ud_web_add pid:i64 k:i64 s:buf -> i64
   q = static WPQ
   u = q.u64[0]
@@ -1207,6 +1235,11 @@ fn ud_web_add pid:i64 k:i64 s:buf -> i64
   end
   x = static WPX
   if k == 0
+    if ud_web_held(pid) != 0
+      ret 0
+    end
+    h = static WQH
+    h.u64[1] = tick_real() | 1
     x.u64[0] = pid
     for i 1 7
       x.u64[i] = 0
@@ -1475,6 +1508,9 @@ fn ud_web_ask pid:i64 s:buf -> i64
     end
     q[512 + i] = c
   end
+  h = static WQH
+  h.u64[0] = 0
+  h.u64[1] = 0
   q.u64[1] = pid
   q.u64[2] = n
   q.u64[3] = 0

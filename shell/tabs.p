@@ -83,7 +83,7 @@ static TXU 8
 static TXW 320       ; since when each has been on its way
 ; the tabs closed last: 8 of 40 words: 0 app + 1 (0 free), 1 bytes, 2 when, 8.. the record as in TST; their bytes 128 KiB each
 static TSC 2560
-static TCB 1048576
+static TSQ 1048576
 const TC_N 8
 const TC_MAX 131072
 
@@ -749,7 +749,7 @@ fn ts_keep t:i64 n:i64
     c.u64[o + 8 + k] = r.u64[a + k]
   end
   b = static TXB
-  d = static TCB
+  d = static TSQ
   a = txf(t, 4)
   o = best * TC_MAX
   for k 0 n
@@ -791,7 +791,7 @@ fn ts_reopen w:i64
     ret
   end
   b = static TXB
-  d = static TCB
+  d = static TSQ
   a = txf(t, 4)
   o = i * TC_MAX
   for k 0 n
@@ -811,7 +811,7 @@ endfn
 ; the desktop is locked or ended for another person: nothing of closed tabs stays
 fn ts_forget
   c = static TSC
-  d = static TCB
+  d = static TSQ
   for i 0 TC_N
     c.u64[i * 40] = 0
   end

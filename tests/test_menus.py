@@ -70,9 +70,9 @@ CASES = [
     ('title bar: Restore is dimmed', app('note') + right(300, 126), 8, 0, E(1, 2, 0)),
     ('title bar: close', app('note') + right(300, 126), 8, 7, E(6, 2, 0)),
     # Files
-    ('Files, a row: the one pointed at is chosen', F + right(*ROW), 7, None, cell(2, 1, 2)),
-    ('Files, a row: Rename asks for the name', F + right(*ROW), 7, 4, cell(2, 4, 3)),
-    ('Files, a row: Delete takes all that are selected', F + key(97, 4) + right(*ROW), 7, 5, E(6, 2, 1)),
+    ('Files, a row: the one pointed at is chosen', F + right(*ROW), 8, None, cell(2, 1, 2)),
+    ('Files, a row: Rename asks for the name', F + right(*ROW), 8, 5, cell(2, 4, 3)),
+    ('Files, a row: Delete takes all that are selected', F + key(97, 4) + right(*ROW), 8, 6, E(6, 2, 1)),
     ('Files, empty space: New folder asks for the name', F + right(*BLANK), 7, 0, cell(2, 4, 1)),
     ('Files, empty space: Paste is dimmed with nothing copied', F + right(*BLANK), 7, 2, ()),
     ('Files, empty space: Paste after Copy', COPIED + right(*BLANK), 7, 2, ()),
@@ -107,7 +107,7 @@ CASES = [
     ('a press beside it closes it', DESK, 7, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
     ('Down and Enter choose', DESK, 7, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
     ('Up starts at the end', DESK, 7, None, key(202) + E(21, 2, 6)),
-    ('the menu key', F + key(216), 7, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
+    ('the menu key', F + key(216), 8, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
     ('the menu key with no window', right(700, 336) + key(202) + key(13) + key(216), 7, None, ()),
 ]
 if __name__ == '__main__':

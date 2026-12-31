@@ -5,8 +5,7 @@
 ; What comes back is the site's whole answer. Here its headers are read: where it sends the reader on to, what kind of file
 ; it is, whether the body came in chunks. Then the engine gets the body.
 ; the row of tabs, and it with the bar under it that has the address
-const BR_TABS 34
-const BR_TOOL 86
+const BR_TOOL 52
 const BR_SIDE 12
 ; words of BR
 const B_SY 0
@@ -3691,17 +3690,6 @@ fn web_key win:i64 c:i64 mods:i64
     br_scroll((mods >> 8) * 72)
     ret
   end
-  if mods == 4
-    ; Ctrl with Page Up and Page Down goes along the tabs
-    if c == 210
-      tb_show((tb(TB_CUR) + tb(TB_CNT) - 1) % tb(TB_CNT))
-      ret
-    end
-    if c == 211
-      tb_show((tb(TB_CUR) + 1) % tb(TB_CNT))
-      ret
-    end
-  end
   past = 0
   if c >= 210
     past = 1
@@ -3757,20 +3745,6 @@ fn web_key win:i64 c:i64 mods:i64
         br_again(1)
       end
       ret
-    end
-    if c == 116
-      tb_new()
-      ret
-    end
-    if c == 119
-      tb_close(tb(TB_CUR))
-      ret
-    end
-    if c >= 49
-      if c <= 56
-        tb_show(c - 49)
-        ret
-      end
     end
     if c == 61
       br_zoom(1)
@@ -3978,17 +3952,6 @@ fn web_click win:i64 h:i64 x:i64 y:i64
   end
   bg_set(B_FOCUS, 0)
   if h >= 10
-    if h < 18
-      tb_show(h - 10)
-    end
-    if h >= 20
-      if h < 28
-        tb_close(h - 20)
-      end
-    end
-    if h == 30
-      tb_new()
-    end
     if h == 35
       sh_star()
     end
@@ -4242,9 +4205,9 @@ fn web_draw win:i64 w:i64 h:i64
   end
   wk_draw(w, h)
   ; the bar over the page
-  bar = TITLEH + BR_TABS
-  tb_draw(w)
-  rrect(0, bar, w, BR_TOOL - BR_TABS, pk(0, th_card(), 256))
+  bar = TITLEH
+  tb_tell()
+  rrect(0, bar, w, BR_TOOL, pk(0, th_card(), 256))
   rrect(0, top - 1, w, 1, pk(0, th_line(), 256))
   t = static BRT
   t[0] = 143

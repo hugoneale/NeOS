@@ -26,3 +26,8 @@ endfn
 static VD 2097152
 static AMEM 12582912
 static VIMG 3932160
+
+; its tabs (apps/webtab.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  tb_ev(op, s, t)
+endfn
