@@ -433,7 +433,8 @@ fn draw_login
   end
   yb = H - 90
   m = ux_mark()
-  a = in * (256 - g) / 256
+  ; gone by half way, so that two times never stand in each other
+  a = in * imax(256 - g * 2, 0) / 256
   if a > 0
     fl_group(0, 0, W, H, a)
     login_time(dy + g * 40 / 256, 1)
@@ -629,8 +630,8 @@ fn login_corner y:i64
       n = uw_utoa(b, 0, v)
       s = slice b 0 n
       x -= dtw(F_BTN, s) + dkw(F_BTN, AT_TL_PC) + 10
-      z = dt(F_BTN, x, y + 13, s, ink)
-      z = dk(F_BTN, x + z, y + 13, AT_TL_PC, ink)
+      z = dt(F_BTN, x, y + 11, s, ink)
+      z = dk(F_BTN, x + z, y + 11, AT_TL_PC, ink)
       ic(20, x - 28, y + 12, 20, ink)
     end
   end
