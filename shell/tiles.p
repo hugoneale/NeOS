@@ -891,7 +891,12 @@ fn tl_card x:i64 y:i64 w:i64 h:i64 top:i64 low:i64
   end
 endfn
 fn tl_paper x:i64 y:i64 w:i64 h:i64
-  tl_card(x, y, w, h, th_card(), th_card())
+  c = th_card()
+  ; in the dark a sheet is lighter than what it lies on
+  if ss_get(S_DARK) != 0
+    c = mix(c, 0xffffff, 20)
+  end
+  tl_card(x, y, w, h, c, c)
 endfn
 fn tl_tinted x:i64 y:i64 w:i64 h:i64 p:i64
   c = pu_tint(p)
