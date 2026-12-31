@@ -309,6 +309,7 @@ Two forms of one family. The graphics card can draw both.
 | card | radius M, purpose tint or surface, 20 inside: icon or face, name, one line of state, progress |
 | progress | 6 px, purpose bar colour, with the number beside it. No number known: no percentage shown |
 | graph | thin line in the bar colour with a soft fill, last 60 samples, the current value in words beside it |
+| command line | the Terminal stands on the window's own sheet and follows light and dark, never a dark box in a pale window. A command is a grey bar, radius S: folder picture, folder (`~` for home), a sign, the command in green ink, what it is given in ink. The sign is an arrow, or a rose cross when it ended with an error. What it said stands below without a bar; an error has a rose bar 3 px wide before it. The line being typed is the same bar as a field with an accent edge |
 | list row | 34 to 44 high; selected = a quiet grey, plus a 3 px marker in high contrast |
 | column head | small, muted; a press sorts, an arrow shows how |
 | settings group | a caption, then one white card with a row per setting (`grp`, `grow`): name and one line of explanation at the left, its one control at the right, thin lines between rows. What belongs to a choice stands in the row of that choice |
