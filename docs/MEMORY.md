@@ -8,6 +8,14 @@ stops (stop 3). The budget (`kernel/budget.p`) is the one place that says no bef
 This page is for whoever writes something that holds a lot of memory or a lot of processor time: a model, a full-screen mode,
 a guest, a search index, memory regions in a language.
 
+## Where a model lives
+
+**A model is a file on the NeOS drive, never a part of the system slot.** A slot holds 12,288,000 bytes since 0.15.0, about 5.7 MB of it
+free, and it is there twice. It is for the system alone. Every model, however small, is a file on the
+sealed drive: it is read when it is wanted, takes its memory from the budget below, and is removed like any other file.
+Reading one while NeOS runs is not built yet (see "What is not done"): until then a disc made for trying a model carries its weights
+in its own image, and no release does.
+
 ## What went wrong before
 
 | What | Before | Now |
@@ -111,7 +119,7 @@ the log has one line for each change (`mdl rdy`, `rst`, `wak`, `asd`, `nof`, `ba
 
 - **A model cannot be loaded again without a restart.** The weights travel inside the image, so once freed they are gone until
   the boot loader reads them again. Loading a model from a file on the drive is the step that makes "unload" something that
-  costs nothing; it needs room for files of a gigabyte (the larger system slot of the release after 0.14).
+  costs nothing; it needs files of a gigabyte on that drive.
 - **A real program running the machine out of memory is tested only in the kernel's own tests.** `tests/test_os_model.py` sets
   the reclaim off with a switch, at the place where `proc_page` would.
 - **The real model was not run here.** The tests use P-Type's 81 KB random model: same file format, same code, no meaning.

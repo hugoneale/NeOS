@@ -1035,8 +1035,8 @@ fn main -> i64 !os
           v = call note_count
         end
       end
-      if eq a 36
-        ; E 36 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
+      if eq a 39
+        ; E 39 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
         ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 21 to 23: the
         ; count of that mode's empty shell
         v = call mds_state bb
