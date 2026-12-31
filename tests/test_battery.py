@@ -96,9 +96,10 @@ def tray(q, name):
     time.sleep(2.5); q.shot(path)
     im = Image.open(path).convert('RGB')
     im.save(path[:-3] + 'png')
-    # the battery's body is 22 x 12 at 197 pixels left of the bar's right edge; found by its outline rather than by numbers
+    # the battery stands left of the quick settings, 474 pixels from the bar's right edge (shell/desk.p), with a bolt before it on
+    # mains; the part of the bar from the Hive's pill to the bell holds it, and neither the clock nor the account's disc
     w, h = im.size
-    box = im.crop((w - 420, 0, w, 64))
+    box = im.crop((w - 560, 0, w - 300, 64))
     box.save('build/battery-%s-bar.png' % name)
     return im, box
 
@@ -121,7 +122,8 @@ def os_():
             a = np.asarray(box).astype(int)
             red = ((a[..., 0] > 190) & (a[..., 1] < 130) & (a[..., 2] < 150)).sum()
             return int(red)
-        check(fill(shots['12'][1]) > 15 and fill(shots['73'][1]) == 0 and fill(shots['40'][1]) == 0, 'the tray battery is red at 12 %% and at no other time (%d, %d, %d red pixels)' % (fill(shots['12'][1]), fill(shots['73'][1]), fill(shots['40'][1])))
+        # the fill is 11 pixels long when full and 6 high: at 12 % it is one red column
+        check(fill(shots['12'][1]) >= 4 and fill(shots['73'][1]) == 0 and fill(shots['40'][1]) == 0, 'the tray battery is red at 12 %% and at no other time (%d, %d, %d red pixels)' % (fill(shots['12'][1]), fill(shots['73'][1]), fill(shots['40'][1])))
         import numpy as np
         d = lambda a, b: int((np.abs(np.asarray(shots[a][1]).astype(int) - np.asarray(shots[b][1]).astype(int)).sum(2) > 60).sum())
         check(d('73', '40') > 20 and d('73', 'none') > 20 and d('40', 'none') > 10, 'and looks different at 73 %%, charging at 40 %% and without a battery (%d, %d, %d pixels differ)' % (d('73', '40'), d('73', 'none'), d('40', 'none')))

@@ -127,6 +127,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: ${{ matrix.run }}
+        env:
+          PYTHONUNBUFFERED: "1"   # a test's lines show as they are written, so a test that hangs can be told from the one before it
       - uses: actions/upload-artifact@v4
         if: always() && matrix.name == 'iso'
         with:
