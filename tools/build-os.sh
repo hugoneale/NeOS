@@ -53,6 +53,8 @@ PTYPE=$PL tools/build_progs.sh
 # what the programs ask of the desktop (system call 21): the checks from prog/desk.txt, and the desktop's own part
 python3 tools/gendesk.py shell > build/deskgen.p
 python3 "$PL/bin/p" op shell/deskcalls.p -o build/deskcalls.p
+python3 "$PL/bin/p" op shell/stick.p -o build/stick.p
+python3 "$PL/bin/p" op shell/bigread.p -o build/bigread.p
 # the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
 python3 tools/genagents.py build/agenttexts.p
 python3 tools/gencircuits.py build/agentdata.p
@@ -86,7 +88,7 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p"
-PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/hive.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p boot/link.p boot/tlsio.p boot/web.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 : > build/os-all.p
 for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-all.p; echo >> build/os-all.p; done

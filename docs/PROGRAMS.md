@@ -43,6 +43,7 @@ The simulator and the installer still build the apps into one program, from the 
 | 19 | `recv(l, ptr, len, wait)` | bytes; -11 when there is none, -22 when the buffer is too short (the message stays) |
 | 20 | `unlink(l)` | 0 |
 | 21 | `desk(op, ptr, len)` | ask the desktop, see below; 64 to 4096 bytes |
+| 22 | `lend(op \| buffer << 8, ptr, len, off)` | large pieces of files, see below |
 | 30 to 36 | a device for a service | see [SERVICES.md](SERVICES.md); -13 for a program that was given none |
 
 Events are: 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
@@ -51,6 +52,25 @@ pid of who made it; what: 1 a new link, 2 there is mail, 4 the other side has go
 unsaved work may answer `d_stay` and say why in its window; one that says nothing is closed after a moment; 9 show (a number): the
 desktop asks the program to show one part of itself, as when VEGA is asked for and the Hive is to open on the conversation with VEGA
 (`app_show`; a program without it hears nothing). A program told to close has one second to end by itself. Files are given by path when it starts, at most four; a path that ends in `/` gives everything below it.
+
+## Large files (system call 22)
+
+A request to the desktop carries 4 KiB. Anything larger goes through a buffer of 128 KiB that the kernel lends (`kernel/lend.p`): seven
+for all programs, three at most for one. The desktop checks the file as always and has the buffer filled by a thread
+(`shell/bigread.p`); the program copies the bytes out itself, without waiting for the desktop. `afs_read` and `afs_write` do this by
+themselves for more than 4032 bytes, and take the old way when no buffer is free. A player reads ahead:
+
+```
+s = ra_ask(file, off, n)     n bytes, at most 131072: a number, or -1 when it cannot be asked for now
+r = ra_got(s)                -11 not there yet, 0 the end of the file, more: so many bytes came, -2 the file has gone, -5 a read error
+r = ra_wait(s)               the same, waiting for it
+n = ra_take(s, at, dst)      bytes of it from its byte `at` on, as many as dst takes
+ra_drop(s)                   done with it, or not wanted any more (the person jumped to another place)
+```
+
+A file that changes while it is read is not reported: `vget(file, V_VER)` tells after `env_load`. A buffer is its holder's alone, other
+programs are answered -9, and it is given back when the program ends. In QEMU without KVM 8 MiB read at about 300 KB a second and
+written at about 150 (one request at a time: about 30).
 
 ## Asking the desktop (system call 21)
 
@@ -262,6 +282,13 @@ nothing else stops.
 | 175 | `xf_ask(i<3, n)` | the system's commands |
 | 176 | `xf_result()` | the system's commands |
 | 177 | `d_app_part(i<NAPPS, o)` | none |
+| 178 | `stick_get(i<8, i<3)` | read a USB stick |
+| 179 | `stick_ask(i<8, i, i)` | read a USB stick |
+| 180 | `stick_state()` | read a USB stick |
+| 181 | `stick_take(i<131072, o)` | read a USB stick |
+| 182 | `stick_copy(i<8, n, s)` | read a USB stick |
+| 183 | `d_lend_read(i<7, n, i, i)` | read files |
+| 184 | `d_lend_write(i<7, n, i, i)` | change files |
 
 ## The compiler inside NeOS
 

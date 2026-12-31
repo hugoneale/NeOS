@@ -8,7 +8,7 @@ AArch64 kernel (`tools/build_a64.sh`, `docs/ARM64.md`).
 | Start-up, interrupts, CPUs | `boot.p main.p mbi.p idt.p pic.p apic.p tss.p smp.p panic.p trace.p scrlog.p` | `tests/test_kernel.py` |
 | Memory | `pmm.p vm.p heap.p hwmem.p` | `tests/test_kernel.py` |
 | Threads, capabilities, IPC | `sched.p cap.p ipc.p` | `tests/test_kernel.py` |
-| Processes, system calls, windows for programs | `proc.p usrv.p umsg.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py` |
+| Processes, system calls, windows for programs | `proc.p usrv.p umsg.p lend.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py` |
 | Services and modules | `svc.p mod.p udev.p pkg.p` (`docs/SERVICES.md`, `docs/MODULES.md`) | `tests/test_services.py`, `tests/test_modules.py` |
 | Disks | `blk.p blkdrv.p vblk.p ahci.p nvme.p ide.p` | `tests/test_storage.py` |
 | Sealed volume, file system | `vol.p volsrv.p nefs_blk.p nefs.p vfs.p settings.p` (`docs/STORAGE.md`) | `tests/test_storage.py` |
