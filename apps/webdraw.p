@@ -300,6 +300,140 @@ fn wd_piece k:i64 x:i64 y:i64
   dt(f, tx, ty2, s, ink)
 endfn
 
+; ---------------------------------------------------------------- words looked for in the page
+; WFQ: the words, in small letters, G_FQN bytes (0: nothing is looked for). WFM: where each place that has them starts in WTX, in
+; order, G_FQC of them, WFM_N at most; G_FQK is the one the reader is at. Words are found inside one piece of text of the page, also
+; when it goes on in the next line, but not from one into another (half of them bold, say)
+const G_FQN 56
+const G_FQC 57
+const G_FQK 58
+static WFQ 128
+const WFM_N 1000
+static WFM 8000
+
+fn wd_search
+  wg_set(G_FQC, 0)
+  q = wg(G_FQN)
+  if q == 0
+    ret
+  end
+  f = static WFQ
+  t = static WTX
+  m = static WFM
+  c = 0
+  fn0 = wg(G_FRN)
+  k = 0
+  while k < fn0
+    if fr(k, FR_KIND) != FK_TEXT
+      k += 1
+      cont
+    end
+    n = fr(k, FR_NODE)
+    a = fr(k, FR_OFF)
+    e = a
+    while k < fn0
+      if fr(k, FR_NODE) != n
+        break
+      end
+      if fr(k, FR_KIND) != FK_TEXT
+        break
+      end
+      if fr(k, FR_OFF) < e
+        break
+      end
+      e = fr(k, FR_OFF) + fr(k, FR_LEN)
+      k += 1
+    end
+    while a + q <= e
+      i = 0
+      while i < q
+        if w_lower(t[a + i]) != f[i]
+          break
+        end
+        i += 1
+      end
+      if i == q
+        if c < WFM_N
+          m.u64[c] = a
+          c += 1
+        end
+        a += q
+      else
+        a += 1
+      end
+    end
+  end
+  wg_set(G_FQC, c)
+  if wg(G_FQK) >= c
+    wg_set(G_FQK, 0)
+  end
+endfn
+
+; the line place k is on
+fn wd_match_y k:i64 -> i64
+  m = static WFM
+  at = m.u64[k]
+  fn0 = wg(G_FRN)
+  for i 0 fn0
+    if fr(i, FR_KIND) == FK_TEXT
+      o = fr(i, FR_OFF)
+      if at >= o
+        if at < o + fr(i, FR_LEN)
+          ret fr(i, FR_Y)
+        end
+      end
+    end
+  end
+  ret 0
+endfn
+
+; the first place at line y or under it becomes the reader's
+fn wd_match_from y:i64
+  c = wg(G_FQC)
+  wg_set(G_FQK, 0)
+  for k 0 c
+    if wd_match_y(k) >= y
+      wg_set(G_FQK, k)
+      break
+    end
+  end
+endfn
+
+; a mark behind what was found in the n bytes at off, drawn at (x, y) in font f
+fn wd_marks off:i64 n:i64 f:i64 x:i64 y:i64
+  m = static WFM
+  q = wg(G_FQN)
+  c = wg(G_FQC)
+  lo = 0
+  hi = c
+  while lo < hi
+    mid = (lo + hi) / 2
+    if m.u64[mid] + q <= off
+      lo = mid + 1
+    else
+      hi = mid
+    end
+  end
+  while lo < c
+    a = m.u64[lo]
+    if a >= off + n
+      break
+    end
+    e = wmin(a + q, off + n)
+    if a < off
+      a = off
+    end
+    col = 0xffe28a
+    if lo == wg(G_FQK)
+      col = 0xff9f43
+    end
+    x0 = wf_w4(f, off, a - off) >> 2
+    x1 = wf_w4(f, off, e - off) >> 2
+    rrect(x + x0, y, x1 - x0, wf_lh(f), pk(2, col, 256))
+    lo += 1
+  end
+endfn
+
 ; the page from its line sy down, vh lines of it, with the page's left edge at ox and line sy at oy on the screen
 fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
   wg_set(G_CLIP0, oy)
@@ -351,6 +485,11 @@ fn wd_paint ox:i64 oy:i64 sy:i64 vh:i64
             end
             off = fr(k, FR_OFF)
             m = wmin(fr(k, FR_LEN), 2000)
+            if kind == FK_TEXT
+              if wg(G_FQC) != 0
+                wd_marks(off, m, f, x, yy)
+              end
+            end
             s = slice tb off m
             dt(f, x, yy, s, col)
             fl = st(sn, S_FL)

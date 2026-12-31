@@ -14,9 +14,9 @@ def check(ok, what):
     if not ok: fails.append(what)
 
 class Page:
-    def __init__(self, html, width=800):
+    def __init__(self, html, width=800, find=''):
         if isinstance(html, str): html = html.encode()
-        r = subprocess.run(['build/web-host'], input=b'%d\n' % width + html, capture_output=True, timeout=60)
+        r = subprocess.run(['build/web-host'], input=(b'Q ' + find.encode() + b'\n' if find else b'') + b'%d\n' % width + html, capture_output=True, timeout=60)
         self.rc = r.returncode
         self.lines = r.stdout.decode('latin-1').split('\n')
         d = (self.lines[0] + ' ' * 6).split(' ', 6)
@@ -160,12 +160,24 @@ check(q.ok, 'three thousand tables one inside another')
 q = Page(b'<style>' + b'a b c d e f g h > i ~ j + k.l#m[n=o]:first-child, ' * 4000 + b'p{color:red}</style><p>x')
 check(q.ok and q.t('x') is not None, 'a style sheet with more selectors than the engine keeps')
 
+# words looked for in the page
+mk = lambda p: [r for r in p.rects if r[4] in ('ffe28a', 'ff9f43')]
+p = Page('<body style="margin:0"><p>One fish, two FISH.</p><p>red <b>fi</b>sh, fishfish</p><script>fish</script>', find='fish')
+check(len(mk(p)) == 4 and [r[4] for r in mk(p)].count('ff9f43') == 1 and mk(p)[0][0] > 20 and len({r[1] for r in mk(p)}) == 2, 'words looked for are marked wherever they stand, capitals or not, the one the reader is at in its own colour: %s' % mk(p))
+p = Page('<p>' + 'long word ' * 40 + '</p>', width=300, find='word long')
+check(len(mk(p)) > 39 and not Page('<p>nothing</p>', find='fish').rects[1:], 'also from one line into the next; nothing is marked when there is nothing')
+# larger and smaller: the width given as percent * 100000 + width
+Z = '<style>body{margin:0}.a{width:100px;height:4em;background:#010101;border-top:1px solid #020202}@media (max-width:500px){i{color:#ff0000}}</style><div class=a>x</div><h1>big</h1><p>text <i>narrow</i></p>'
+p, q, r = Page(Z), Page(Z, 20000800), Page(Z, 5000800)
+check(p.rect('010101')[2:4] == (100, 65) and q.rect('010101')[2:4] == (200, 129 + 1) and r.rect('010101')[2:4] == (50, 33), 'at 200 and 50 percent a box is twice and half as large, a thin line stays a line: %s' % [x.rect('010101')[2:4] for x in (p, q, r)])
+check(p.t('narrow')[4] != 'ff0000' and q.t('narrow')[4] == 'ff0000' and q.t('text')[3] != p.t('text')[3], 'at 200 percent a window of 800 is a narrow one to the page, and the words are larger')
 # the cookie jar (apps/webjar.p): what a site may set, and which requests carry it
 D = 'Thu, 31 Dec 2026 10:00:00 GMT'
 def jar(*steps):
     """each step: ('S', url, cookie[, date]) or ('G', url[, from]); returns the answers to the G steps, sorted names=values, and to S steps 1 or 0"""
     t = 'K\n'
     for s in steps:
+        if s[0] == 'J': t += 'J %d\n' % s[1]; continue
         t += 'S 0 %s\t%s\t%s\n' % (s[1], s[3] if len(s) > 3 else D, s[2]) if s[0] == 'S' else 'G %d %s\n' % (s[2] if len(s) > 2 else 0, s[1])
     out = subprocess.run(['build/web-host'], input=t.encode(), capture_output=True, timeout=60).stdout.decode().split('\n')[:-1]
     if len(out) != len(steps): return ['died after %d of %d' % (len(out), len(steps))]
@@ -206,6 +218,8 @@ jars('a cookie whose time is over is taken away: by its age, or by a date agains
      (('S', W + '/', 'a=1; expires=Fri, 01 Jan 2100 00:00:00 GMT', ''), ('S', W + '/', 'b=1; expires=Fri, 03 Jan 2020 00:00:00 GMT', ''), ('G', W + '/'), ['a=1']))
 jars('from another site: SameSite as the site asked, and a form sent from elsewhere carries none that did not ask for it',
      tuple(('S', W + '/', c) for c in ('d=1', 'l=1; SameSite=Lax', 's=1; SameSite=Strict', 'n=1; samesite=None; Secure')) + (('G', W + '/', 0), ('G', W + '/', 1), ('G', W + '/', 2), ['d=1; l=1; s=1; n=1', 'd=1; l=1; n=1', 'n=1']))
+jars('the private tabs have a jar of their own, and emptying it leaves the other',
+     (('S', W + '/', 'a=1'), ('J', 1), ('G', W + '/'), ('S', W + '/', 'a=2'), ('G', W + '/'), ('J', 0), ('G', W + '/'), ('J', 1), ('J', 2), ('G', W + '/'), ('J', 0), ('G', W + '/'), ['', 'a=2', 'a=1', '', 'a=1']))
 jars('what is no cookie, or could end a line, is not kept; a full jar drops the oldest; a line too long leaves some out',
      (('S', W + '/', '=1'), ('S', W + '/', 'x'), ('S', W + '/', ''), ('S', W + '/', 'a=1\r2'), ('S', W + '/', 'a=\x012'), ('S', W + '/', 'b=' + 'x' * 5000), ('G', W + '/'), ['']),
      tuple(('S', W + '/', 'c%d=1' % i) for i in range(81)) + (('G', W + '/'), ['; '.join(['c80=1'] + ['c%d=1' % i for i in range(1, 80)])]),

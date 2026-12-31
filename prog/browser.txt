@@ -11,6 +11,7 @@ BR_E7|Another page is being fetched, or this address cannot be asked for
 BR_E8|This kind of file cannot be shown yet
 BR_E9|The site sends the reader round in circles
 BR_NEW|New tab
+BR_PRIV|Private tab
 BR_AGAIN|Try again
 BR_FILE|This is a file, not a page
 BR_SAVE|Save to Downloads

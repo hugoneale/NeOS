@@ -2193,13 +2193,13 @@ fn css_media i:i64 lb:i64 -> i64
           end
           if f == CP_MIN_WIDTH
             known = 1
-            if wg(G_VW) < px
+            if wg(G_VW) < ws_zoom(px)
               cur = 0
             end
           end
           if f == CP_MAX_WIDTH
             known = 1
-            if wg(G_VW) > px
+            if wg(G_VW) > ws_zoom(px)
               cur = 0
             end
           end
@@ -2666,17 +2666,36 @@ fn ws_hints n:i64 tag:i64
 endfn
 
 ; a declaration's length as pixels for an element whose letters are fs high; pct 1 keeps a percentage for the layout
+; v pixels of the page as pixels of the screen
+fn ws_zoom v:i64 -> i64
+  z = wg(G_ZM)
+  if z == 0
+    ret v
+  end
+  r = v * z / 100
+  if r == 0
+    ; a thin line stays a line
+    if v > 0
+      ret 1
+    end
+    if v < 0
+      ret 0 - 1
+    end
+  end
+  ret r
+endfn
+
 fn ws_len v:i64 fs:i64 pct:i64 -> i64
   u = v & 15
   m = sar(v - u, 4)
   if u == LU_PX
-    ret m / 1000
+    ret ws_zoom(m / 1000)
   end
   if u == LU_EM
     ret m * fs / 1000
   end
   if u == LU_REM
-    ret m * 16 / 1000
+    ret m * ws_zoom(16) / 1000
   end
   if u == LU_AUTO
     ret WL_AUTO
@@ -3016,7 +3035,7 @@ fn ws_all vw:i64 vh:i64
   st_set(1, S_DISP, D_BLOCK)
   st_set(1, S_COLOR, 0x101418)
   st_set(1, S_BG, -1)
-  st_set(1, S_FS, 16)
+  st_set(1, S_FS, ws_zoom(16))
   st_set(1, S_BCOL, -1)
   st_set(1, S_W, WL_AUTO)
   st_set(1, S_H, WL_AUTO)

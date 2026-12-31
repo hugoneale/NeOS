@@ -72,6 +72,8 @@ const G_DCN 14
 const G_SLN 15
 const G_IMP 16
 const G_VW 17
+; how large the page is shown, in percent (0: as it is, 100). Outside the words a new page clears: it stays from page to page
+const G_ZM 64
 const G_VH 18
 ; the line being filled (apps/weblay.p)
 const G_LX4 19

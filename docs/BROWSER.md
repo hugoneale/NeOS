@@ -43,6 +43,29 @@ its history, what was typed and how far it was read, and is laid out again from 
 desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
 tab is shown; a form that was sent is not, and the tab says that the site did not answer.
 
+## Looking for words
+
+Ctrl+F opens a field over the page; opened again, or after Ctrl+A, what is typed takes the place of the words in it. What is typed there is marked wherever it stands, capitals or not, and the page moves to the first
+place from where one was reading; Enter goes on, Shift+Enter back, Esc closes it. Words that change their look halfway (one of them
+bold) are not found as one.
+
+## Larger and smaller
+
+Ctrl+= (or Ctrl++) and Ctrl+- show pages larger and smaller, 50 to 250 percent, Ctrl+0 as they are; it stays from page to page until the
+Browser is closed. Boxes and pictures follow in steps, words take the nearest of the desktop's fonts, so they do not grow at every step.
+
+## Bookmarks, history and private tabs
+
+Ctrl+D or the ribbon beside the address keeps the page as a bookmark, or takes the bookmark away. Ctrl+H or the button with three dots
+shows bookmarks and history on a page of the Browser's own, where each line can be removed and the history cleared. The first page
+lists the bookmarks too. Both are plain text in the folder Browser of the home folder (`Bookmarks.txt`, `History.txt`), 32 KiB each; the
+oldest lines give way. The Browser cannot name a file: the desktop writes those two for it (`apps/webshelf.p`, `ud_web_shelve`). Two
+Browser windows each have the list as it was when they opened, and the one that writes last wins.
+
+Ctrl+Shift+N opens a private tab, which is dark. What is opened there does not go into the history, and its cookies are apart from the
+others' and are forgotten when the last private tab is closed. A bookmark made there is kept, as is a file saved there. The sites
+themselves, and the network, see the same as from any other tab.
+
 ## Signing in, and cookies
 
 A form that says so is sent in the body of the request (POST), with the address of its site as the origin, at most 64 KiB; more

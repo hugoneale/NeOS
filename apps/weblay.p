@@ -575,8 +575,8 @@ fn li_box_size n:i64 lw:i64 -> i64
       if wi_get(r, 1) == 2
         known = 1
       end
-      pw = wi_get(r, 3)
-      ph = wi_get(r, 4)
+      pw = ws_zoom(wi_get(r, 3))
+      ph = ws_zoom(wi_get(r, 4))
       if pw * ph == 0
         known = 0
       end

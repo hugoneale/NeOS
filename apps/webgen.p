@@ -344,6 +344,21 @@ const HH_SAMESITE 0x0ca1c3eb1f818950
 const HH___HOST_ 0xb282e5bb8e4cc020
 const WSTART_N 1828
 const WFIND_N 36
+const OW_HEAD 0
+const OW_A 1
+const OW_B 2
+const OW_C 3
+const OW_D 4
+const OW_COLON 5
+const OW_E 6
+const OW_NONE 7
+const OW_HIST 8
+const OW_END 9
+const OW_MARKS 10
+const OW_AMP 11
+const OW_LT 12
+const OW_GT 13
+const OW_QUOT 14
 const WENT_N 252
 const WCMS_N 81
 const WCOL_N 148
@@ -2273,6 +2288,87 @@ fn wgen_13
   t.u64[3] = 0x6c6d74682f6d6f63
   t.u64[4] = 0x202020203d713f2f
 endfn
+static WOWN 456
+fn wgen_14
+  t = static WOWN
+  t.u64[0] = 0x707974636f64213c
+  t.u64[1] = 0x3c3e6c6d74682065
+  t.u64[2] = 0x6f423e656c746974
+  t.u64[3] = 0x20736b72616d6b6f
+  t.u64[4] = 0x7473696820646e61
+  t.u64[5] = 0x7469742f3c79726f
+  t.u64[6] = 0x6c7974733c3e656c
+  t.u64[7] = 0x6d7b79646f623e65
+  t.u64[8] = 0x34323a6e69677261
+  t.u64[9] = 0x7d78703832207870
+  t.u64[10] = 0x2d746e6f667b3168
+  t.u64[11] = 0x7036323a657a6973
+  t.u64[12] = 0x6e696772616d3b78
+  t.u64[13] = 0x787036203020303a
+  t.u64[14] = 0x746e6f667b32687d
+  t.u64[15] = 0x30323a657a69732d
+  t.u64[16] = 0x696772616d3b7870
+  t.u64[17] = 0x3020787036323a6e
+  t.u64[18] = 0x6d7b707d78703620
+  t.u64[19] = 0x70383a6e69677261
+  t.u64[20] = 0x637b612e7d302078
+  t.u64[21] = 0x6235233a726f6c6f
+  t.u64[22] = 0x782e617d32373436
+  t.u64[23] = 0x233a726f6c6f637b
+  t.u64[24] = 0x3c7d383966386138
+  t.u64[25] = 0x3c3e656c7974732f
+  t.u64[26] = 0x6d6b6f6f423e3168
+  t.u64[27] = 0x31682f3c736b7261
+  t.u64[28] = 0x6820613c3e703c3e
+  t.u64[29] = 0x3c3e22223d666572
+  t.u64[30] = 0x6170733c203e612f
+  t.u64[31] = 0x3d7373616c63206e
+  t.u64[32] = 0x6e6170732f3c3e61
+  t.u64[33] = 0x616c6320613c203e
+  t.u64[34] = 0x65726820783d7373
+  t.u64[35] = 0x3e223a3a78223d66
+  t.u64[36] = 0x2f3c65766f6d6572
+  t.u64[37] = 0x703c3e702f3c3e61
+  t.u64[38] = 0x613d7373616c6320
+  t.u64[39] = 0x676e6968746f4e3e
+  t.u64[40] = 0x6579206572656820
+  t.u64[41] = 0x683c3e702f3c2e74
+  t.u64[42] = 0x726f747369483e32
+  t.u64[43] = 0x703c3e32682f3c79
+  t.u64[44] = 0x73616c6320613c3e
+  t.u64[45] = 0x6665726820783d73
+  t.u64[46] = 0x22633a313a78223d
+  t.u64[47] = 0x74207261656c433e
+  t.u64[48] = 0x6f74736968206568
+  t.u64[49] = 0x2f3c3e612f3c7972
+  t.u64[50] = 0x79646f622f3c3e70
+  t.u64[51] = 0x3e6c6d74682f3c3e
+  t.u64[52] = 0x6b6f6f423e32683c
+  t.u64[53] = 0x682f3c736b72616d
+  t.u64[54] = 0x263b706d61263e32
+  t.u64[55] = 0x263b7467263b746c
+  t.u64[56] = 0x2020203b746f7571
+endfn
+static WOWX 128
+fn wgen_15
+  t = static WOWX
+  t.u64[0] = 0x0
+  t.u64[1] = 0xe1
+  t.u64[2] = 0xed
+  t.u64[3] = 0xef
+  t.u64[4] = 0x102
+  t.u64[5] = 0x11d
+  t.u64[6] = 0x11e
+  t.u64[7] = 0x12e
+  t.u64[8] = 0x14e
+  t.u64[9] = 0x192
+  t.u64[10] = 0x1a0
+  t.u64[11] = 0x1b2
+  t.u64[12] = 0x1b7
+  t.u64[13] = 0x1bb
+  t.u64[14] = 0x1bf
+  t.u64[15] = 0x1c5
+endfn
 fn wgen_init
   wgen_0()
   wgen_1()
@@ -2288,4 +2384,6 @@ fn wgen_init
   wgen_11()
   wgen_12()
   wgen_13()
+  wgen_14()
+  wgen_15()
 endfn

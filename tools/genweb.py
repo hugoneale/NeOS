@@ -117,6 +117,18 @@ find = b'https://html.duckduckgo.com/html/?q='
 out.append('const WFIND_N %d' % len(find))
 find += b' ' * (-len(find) % 8)
 fills.append(('WFIND', 'u64', [int.from_bytes(find[i:i + 8], 'little') for i in range(0, len(find), 8)]))
+# the pieces of the page with the bookmarks and the history (apps/webshelf.p puts the lines between them)
+OWN = [('HEAD', '<!doctype html><title>Bookmarks and history</title><style>body{margin:24px 28px}h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:26px 0 6px}p{margin:8px 0}'
+                '.a{color:#5b6472}a.x{color:#8a8f98}</style><h1>Bookmarks</h1>'),
+       ('A', '<p><a href="'), ('B', '">'), ('C', '</a> <span class=a>'), ('D', '</span> <a class=x href="x:'), ('COLON', ':'), ('E', '">remove</a></p>'),
+       ('NONE', '<p class=a>Nothing here yet.</p>'), ('HIST', '<h2>History</h2><p><a class=x href="x:1:c">Clear the history</a></p>'), ('END', '</body></html>'),
+       ('MARKS', '<h2>Bookmarks</h2>'), ('AMP', '&amp;'), ('LT', '&lt;'), ('GT', '&gt;'), ('QUOT', '&quot;')]
+own, at = b'', [0]
+for i, (n, t) in enumerate(OWN):
+    out.append('const OW_%s %d' % (n, i)); own += t.encode(); at.append(len(own))
+own += b' ' * (-len(own) % 8)
+fills.append(('WOWN', 'u64', [int.from_bytes(own[i:i + 8], 'little') for i in range(0, len(own), 8)]))
+fills.append(('WOWX', 'u64', at))
 out.append('const WENT_N %d' % len(ents))
 out.append('const WCMS_N %d' % len(sparse))
 out.append('const WCOL_N %d' % len(cols))

@@ -8,15 +8,16 @@
 ;    or leaves one (br_ask in apps/web.p). Only pages leave cookies, not what they are made of.
 ;  - a form or a link on another site: SameSite as the site asked for it, and Lax where it asked for nothing.
 ; CJ: CJ_N places of CJ_W bytes. Words: 0 bytes of name=value (0: free), 1 bytes of the name, 2 of the host, 3 of the path,
-; 4 flags (1 this host only, 2 SameSite=None, 4 Strict), 5 when it was last set. The host at 48, the path at 304, name=value at 512
+; 4 flags (1 this host only, 2 SameSite=None, 4 Strict), 5 when it was last set, 6 the jar it is in: 0, or 1 for the private tabs. The host at 56, the path at 304, name=value at 512
 const CJ_N 80
 const CJ_W 4608
-const CJ_HOST 48
+const CJ_HOST 56
 const CJ_PATH 304
 const CJ_TEXT 512
 const CJ_TMAX 4096
 static CJ 368640
-static CJT 8
+; words: 0 counts the cookies set, 1 the jar that is in use (ck_jar)
+static CJT 16
 static CKM 96
 ; 1 January 2026 as ck_date counts: an end before it is past even when the answer gives no date
 const CK_LONGAGO 77801700000
@@ -32,6 +33,21 @@ endfn
 fn cj_set k:i64 w:i64 v:i64
   c = static CJ
   c.u64[k * 576 + w] = v
+endfn
+
+; the jar that is set and read from here on
+fn ck_jar j:i64
+  t = static CJT
+  t.u64[1] = j
+endfn
+
+; the private jar is emptied
+fn ck_forget
+  for i 0 CJ_N
+    if cj(i, 6) != 0
+      cj_set(i, 0, 0)
+    end
+  end
 endfn
 
 ; where the host ends in the address u ("https://host:port/path")
@@ -280,7 +296,7 @@ endfn
 fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   he = ck_hend(u)
   hs = 8
-  if he - hs > 250
+  if he - hs > 248
     ret 0
   end
   ; name=value, up to the first ';'
@@ -440,6 +456,8 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   hn = he - hs
   ; its place: the one of the same name, host and path, else a free one, else the one set longest ago
   c = static CJ
+  t = static CJT
+  jar = t.u64[1]
   at = 0 - 1
   old = 0
   for i 0 CJ_N
@@ -460,6 +478,9 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
         same = 0
       end
       if cj(i, 3) != pn
+        same = 0
+      end
+      if cj(i, 6) != jar
         same = 0
       end
       if same != 0
@@ -494,8 +515,8 @@ fn ck_set v0:i64 ve:i64 u:buf now:i64 -> i64
   for i 0 n
     c[o + CJ_TEXT + i] = sb(a + i)
   end
-  t = static CJT
   t.u64[0] = t.u64[0] + 1
+  cj_set(at, 6, jar)
   cj_set(at, 1, nend - a)
   cj_set(at, 2, hn)
   cj_set(at, 3, pn)
@@ -631,6 +652,10 @@ endfn
 ; question on another site, 2 a form on another site that sends its fields
 fn ck_goes i:i64 u:buf from:i64 -> i64
   if cj(i, 0) == 0
+    ret 0
+  end
+  t = static CJT
+  if cj(i, 6) != t.u64[1]
     ret 0
   end
   f = cj(i, 4)

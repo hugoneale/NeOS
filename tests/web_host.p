@@ -2,6 +2,7 @@
 ; end, then the page. Standard output: what the engine draws for the whole page, one call a line, as the browser would draw it
 ; with the page's top at the window's top:
 ;   D width height nodes pieces cut title      R x y w h colour radius opacity(of 256)      T font x y colour text
+;   A first line 'Q words' before the width line looks for those words in the page: 'M places x y' and the marks are drawn.
 ;   Instead of a page: a first line 'K' and then lines for the cookie jar (jar_line below); the answers are lines too.
 ; and with a 'L x y' line as input's first line instead of the width (after a width line): the address of the link there.
 static IN 3145728
@@ -118,6 +119,17 @@ fn jar_line a:i64 z:i64 !os
   src = static WSRC
   k = inb[a]
   from = inb[a + 2] - 48
+  if k == 74
+    ; 'J 1': the private jar from here on, 'J 0' the other; 'J 2' empties the private one
+    if from == 2
+      ck_forget()
+    else
+      ck_jar(from)
+    end
+    putc(75)
+    putc(10)
+    ret
+  end
   u0 = a + 4
   t1 = u0
   while t1 < z
@@ -190,6 +202,17 @@ fn main -> i64 !os
   end
   vw = 0
   i = 0
+  ql = 0
+  if inb[0] == 81
+    i = 2
+    f = static WFQ
+    while inb[i] != 10
+      f[ql] = w_lower(inb[i])
+      ql += 1
+      i += 1
+    end
+    i += 1
+  end
   while i < n
     c = inb[i]
     i += 1
@@ -209,7 +232,14 @@ fn main -> i64 !os
   hadv_init()
   wgen_init()
   wp_parse(m)
+  if vw > 99999
+    ; 'width' as zoom * 100000 + width
+    wg_set(G_ZM, vw / 100000)
+    vw = vw % 100000
+  end
   web_layout(vw, 600)
+  wg_set(G_FQN, ql)
+  wd_search()
   putc(68)
   putc(32)
   putn(wg(G_DOCW))

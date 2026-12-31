@@ -131,8 +131,8 @@ ok(7, 'the Terminal\'s program asks through the desktop, which lets one program 
 # can reach nothing of the user's. Its request has a cell of its own (WPQ, WPB) that only the desktop's calls and the fetch touch
 pagecalls = [r for r in rows('prog/desk.txt') if r[1].startswith('ud_web_')]
 may_nw = [r for r in rows('prog/PROGS') if 'nw' in r[2].split(',')]
-ok(7, 'the browser\'s eight calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
-   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_save', 'page_size', 'page_state'] and all(r[2] == 'nw' and r[3] == 'p' for r in pagecalls)
+ok(7, 'the browser\'s eleven calls need the right nw, one program has it (%s), and besides it only the right to show a picture, and no folder' % ', '.join(r[0] for r in may_nw),
+   sorted(r[0] for r in pagecalls) == ['page_add', 'page_ask', 'page_first', 'page_keep', 'page_part', 'page_save', 'page_shelf', 'page_shelve', 'page_shelved', 'page_size', 'page_state'] and all(r[2] == 'nw' and (r[3] == 'p' or r[0] == 'page_shelf') for r in pagecalls)
    and [r[:4] for r in may_nw] == [['browser', 'A_BROWSER', 'nw,px', '-']])
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
@@ -164,6 +164,14 @@ ok(7, 'a file from the web is written by the desktop: into Downloads, as a new f
    and sv.index('if u.u64[0] != pid') < sv.index('u.u64[0] = 0') < sv.index('dir = afs_resolve(1, ps)')
    and '      if ge a 212\n        if le a 213\n          k = 0' in src('shell/usrwin.p').split('call ud_pressed pid k')[0][-160:]
    and users(r'\bud_pressed\b') == ['shell/deskcalls.p', 'shell/usrwin.p'] and users(r'\bUDPR\b') == ['shell/deskcalls.p'])
+# bookmarks and history: two text files on the user's drive. The browser says which of the two, never a name or a folder
+fnb = lambda head: dk[dk.index(head):][:dk[dk.index(head):].index('endfn')]
+sf, sg, sp, sd = fnb('fn ud_shelf_file k:i64 mk:i64 -> i64'), fnb('fn ud_web_shelf k:i64 off:i64 o:buf -> i64'), fnb('fn ud_web_shelve pid:i64 k:i64 off:i64 s:buf -> i64'), fnb('fn ud_web_shelved pid:i64 k:i64 -> i64')
+names = src('apps/strings.txt')
+ok(7, 'the browser\'s bookmarks and history are two files of fixed names the desktop keeps for it: it names no file, and writes plain text only',
+   'F_BROWSER|Browser\nF_BMARKS|Bookmarks.txt\nF_BHIST|History.txt\n' in names and 'pn = atext(AT_P_HOME)' in sf and 'n = atext(AT_F_BMARKS + k)' in sf
+   and all('if k u> 1' in f for f in (sg, sp)) and 'if w.u64[1] != k' in sd and sum('ud_shelf_file(' in l and not l.startswith('fn') for l in dk) == 2
+   and 'if c > 126' in sp and 'if c != 9' in sp and 'if c != 10' in sp and 'afs_put' not in ' '.join(sp))
 # what the app drawer hands to the browser is what the person typed into it: one function writes it, on that row's click or Enter
 handed = [l.strip() for l in src('shell/desk.p').split('\n')]
 dw = handed[handed.index('fn dr_web'):]; dw = dw[:dw.index('endfn')]

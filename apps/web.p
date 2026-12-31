@@ -52,6 +52,16 @@ const B_ILEN 30
 const B_LIM 31
 ; 1 when the page is plain text
 const B_PLAIN 32
+; looking for words in the page (Ctrl+F): 1 while its field is open, how many bytes were typed there (BRS)
+const B_FIND 33
+const B_FDN 34
+static BRS 128
+; 1 on the page with the bookmarks and the history; 1 in a private tab: nothing of it goes into the history, and its cookies
+; are apart from the others' and gone with the last such tab
+const B_OWN 35
+const B_PRIV 36
+; 1: the words in the field for looking are taken as a whole, so the next key writes over them
+const B_FDF 37
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -494,6 +504,7 @@ fn br_ask s:buf part:i64 -> i64
   if other != 0
     from = 1 + post
   end
+  ck_jar(bg(B_PRIV))
   m = 0
   if other & part == 0
     m = ck_line(s, from)
@@ -557,6 +568,7 @@ fn br_send
     ; one thing at a time: when something else is still on its way, this waits for it to end
     bg_set(B_PEND, 1)
   end
+  bg_set(B_OWN, 0)
   bg_set(B_STATE, BS_LOADING)
 endfn
 
@@ -603,7 +615,13 @@ fn br_start
     d[i] = s[i]
   end
   br_pics_free()
-  wp_parse(WSTART_N)
+  e = WSTART_N
+  if sh_n(0) > 0
+    e = so_own(e, OW_MARKS)
+    e = so_list(e, 0, 40)
+  end
+  wp_parse(e)
+  bg_set(B_OWN, 0)
   bg_set(B_STATE, BS_START)
   bg_set(B_PLAIN, 0)
   bg_set(B_ULEN, 0)
@@ -795,6 +813,9 @@ fn br_link a:i64
   for i 0 m
     t[i] = tx[off + i]
   end
+  if sh_link(m) != 0
+    ret
+  end
   u = static BRU
   un = bg(B_ULEN)
   b = slice u 0 un
@@ -835,7 +856,9 @@ fn br_link a:i64
     end
   end
   if na_word(a, HA_TARGET) == KW__BLANK
+    pr = bg(B_PRIV)
     if tb_new() != 0
+      bg_set(B_PRIV, pr)
       ; the new tab has no page yet; the address of the one the link stands on is what br_go calls where it comes from
       bg_set(B_ULEN, un)
       bg_set(B_FRAG, f)
@@ -1235,6 +1258,7 @@ endfn
 
 ; every Set-Cookie line of the answer's headers, which end at b0, goes to the jar for the address that was asked for
 fn br_cookies b0:i64 date:i64
+  ck_jar(bg(B_PRIV))
   q = static BRQ
   qn = bg(B_QLEN)
   u = slice q 0 qn
@@ -1483,6 +1507,13 @@ fn br_done code:i64
   if bg(B_NOHIST) == 0
     br_hist_put()
   end
+  if bg(B_PRIV) == 0
+    if status == 200
+      if bg(B_POST) == 0
+        sh_add(1)
+      end
+    end
+  end
   if kind != 2
     br_sheets_find()
     br_sheet_next()
@@ -1643,6 +1674,79 @@ fn br_pics_free
 endfn
 
 ; ask for the next one; a sheet that cannot be asked for is left out
+; the sheets that have come are here; the rest of them and all pictures are asked for (again)
+fn br_rest
+  k = bg(B_XI)
+  br_sheets_find()
+  i = 0
+  xk = static BRXK
+  while i < k
+    if i >= bg(B_XN)
+      break
+    end
+    if xk.u64[i] != 0
+      break
+    end
+    i += 1
+  end
+  bg_set(B_XI, i)
+  br_sheet_next()
+endfn
+
+; the page larger (1), smaller (-1) or as it is (0), in the steps other browsers have
+fn br_zoom d:i64
+  z = wg(G_ZM)
+  if z == 0
+    z = 100
+  end
+  t = static BRT
+  t.u64[0] = 50
+  t.u64[1] = 67
+  t.u64[2] = 80
+  t.u64[3] = 100
+  t.u64[4] = 110
+  t.u64[5] = 125
+  t.u64[6] = 150
+  t.u64[7] = 175
+  t.u64[8] = 200
+  t.u64[9] = 250
+  k = 0
+  while k < 9
+    if t.u64[k] >= z
+      break
+    end
+    k += 1
+  end
+  k += d
+  if d == 0
+    k = 3
+  end
+  if k < 0
+    ret
+  end
+  if k > 9
+    ret
+  end
+  n = t.u64[k]
+  if n == z
+    ret
+  end
+  wg_set(G_ZM, n)
+  bg_set(B_LW, 0)
+  ; about the same words stay in view
+  bg_set(B_SY, bg(B_SY) * n / z)
+  if bg(B_STATE) == BS_PAGE
+    if wg(G_IMN) > 0
+      ; its pictures are made for the size they are shown at
+      if bg(B_XLOAD) == 0
+        br_pics_free()
+        wg_set(G_IMN, 0)
+        br_rest()
+      end
+    end
+  end
+endfn
+
 fn br_sheet_next
   x = static BRX
   xl = static BRXL
@@ -2174,6 +2278,7 @@ fn web_init win:i64
   bg_set(B_HPOS, 0 - 1)
   bg_set(B_HN, 0)
   tb_init()
+  sh_load()
   br_start()
 endfn
 
@@ -2260,6 +2365,196 @@ fn br_scroll d:i64
   bg_set(B_SY, y)
 endfn
 
+; what is typed into the field for looking is looked for; jump 1: from where the page stands
+fn br_look jump:i64
+  s = static BRS
+  f = static WFQ
+  n = bg(B_FDN)
+  for i 0 n
+    f[i] = w_lower(s[i])
+  end
+  wg_set(G_FQN, n)
+  wd_search()
+  if jump != 0
+    if wg(G_FQC) > 0
+      wd_match_from(bg(B_SY))
+      br_look_go(0)
+    end
+  end
+endfn
+
+; d places on (-1: back), round at the end, and the page moves so that it can be seen
+fn br_look_go d:i64
+  c = wg(G_FQC)
+  if c == 0
+    ret
+  end
+  k = (wg(G_FQK) + d + c) % c
+  wg_set(G_FQK, k)
+  y = wd_match_y(k)
+  vh = bg(B_VH)
+  if y > bg(B_SY) + 56
+    if y + 40 < bg(B_SY) + vh
+      ret
+    end
+  end
+  bg_set(B_SY, wmax(y - vh / 3, 0))
+endfn
+
+; the bookmarks and the history, in this tab when it is empty, else in a new one
+fn br_shelf
+  if bg(B_STATE) != BS_START
+    if tb_new() == 0
+      ret
+    end
+  end
+  sh_page()
+  bg_set(B_FOCUS, 0)
+endfn
+
+; the mark for a bookmark at (x, y): full when the page has one
+fn br_ribbon x:i64 y:i64
+  full = 0
+  n = bg(B_ULEN)
+  if bg(B_STATE) == BS_PAGE
+    if n > 0
+      a = static BRU
+      u = slice a 0 n
+      if sh_find(0, u) >= 0
+        full = 1
+      end
+    end
+  end
+  col = th_muted()
+  if full != 0
+    col = th_acc()
+  end
+  rrect(x, y, 14, 18, pk(2, col, 256))
+  if full == 0
+    rrect(x + 2, y + 2, 10, 16, pk(0, th_card(), 256))
+  end
+  for i 0 5
+    rrect(x + 7 - 5 + i, y + 18 - i, 10 - i * 2, 1, pk(0, th_card(), 256))
+    if full == 0
+      rrect(x + 7 - 5 + i - 1, y + 17 - i, 2, 1, pk(0, col, 256))
+      rrect(x + 7 + 5 - i - 1, y + 17 - i, 2, 1, pk(0, col, 256))
+    end
+  end
+endfn
+
+fn br_look_open
+  st = bg(B_STATE)
+  if st != BS_PAGE
+    if st != BS_START
+      ret
+    end
+  end
+  bg_set(B_FIND, 1)
+  bg_set(B_FDF, 1)
+  bg_set(B_FOCUS, 0)
+  wg_set(G_FOCUSN, 0)
+  br_look(1)
+endfn
+
+fn br_look_close
+  bg_set(B_FIND, 0)
+  wg_set(G_FQN, 0)
+  wg_set(G_FQC, 0)
+endfn
+
+fn br_look_key c:i64 mods:i64
+  if c == 27
+    br_look_close()
+    ret
+  end
+  if c == 10
+    c = 13
+  end
+  if c == 13
+    d = 1
+    if mods & 8 != 0
+      d = 0 - 1
+    end
+    br_look_go(d)
+    ret
+  end
+  ok = 0
+  if c == 8
+    ok = 1
+  end
+  if c >= 32
+    if c <= 126
+      ok = 1
+    end
+  end
+  if ok != 0
+    s = static BRS
+    if bg(B_FDF) != 0
+      bg_set(B_FDN, 0)
+    end
+    bg_set(B_FDF, 0)
+    bg_set(B_FDN, uw_edit(s, bg(B_FDN), 100, c))
+    br_look(1)
+  end
+endfn
+
+; v in digits into BRT at p; returns where they end
+fn br_dig p:i64 v:i64 -> i64
+  t = static BRT
+  d = 1
+  while v / d >= 10
+    d = d * 10
+  end
+  while d > 0
+    t[p] = 48 + v / d % 10
+    p += 1
+    d = d / 10
+  end
+  ret p
+endfn
+
+; the field for looking, over the top right of the page: the words, which place of how many, back, on, and away
+fn br_look_draw vw:i64 top:i64
+  w = wmin(360, vw - 8)
+  x = vw - w - 4
+  y = top + 4
+  rrect(x, y, w, 48, pk(8, th_card(), 256))
+  edged(x, y, w, 48, 8)
+  s = static BRS
+  n = bg(B_FDN)
+  q = slice s 0 n
+  own = 1
+  if bg(B_FOCUS) != 0
+    own = 0
+  end
+  if wg(G_FOCUSN) != 0
+    own = 0
+  end
+  fw = wmax(w - 194, 40)
+  tfield(x + 6, y + 6, fw, q, own)
+  hit(31, x, y, w, 48)
+  t = static BRT
+  c = wg(G_FQC)
+  k = 0
+  if c > 0
+    k = wg(G_FQK) + 1
+  end
+  p = br_dig(0, k)
+  t[p] = 47
+  p = br_dig(p + 1, c)
+  r = slice t 0 p
+  dt(F_SMALL, x + fw + 14, y + 15, r, th_muted())
+  t[60] = 130
+  t[61] = 131
+  t[62] = 140
+  bx = x + w - 112
+  for i 0 3
+    at = 60 + i
+    b = slice t at 1
+    btns(32 + i, bx + i * 36, y + 6, 32, b)
+  end
+endfn
+
 ; Tab: the keys go to the next field one types into, after the last one to the first
 fn br_field_next fd:i64
   nn = wg(G_NN)
@@ -2301,6 +2596,17 @@ fn web_key win:i64 c:i64 mods:i64
     br_scroll_key(c, mods)
     ret
   end
+  if mods == 12
+    if c == 43
+      br_zoom(1)
+    end
+    if c | 32 == 110
+      if tb_new() != 0
+        bg_set(B_PRIV, 1)
+      end
+    end
+    ret
+  end
   if mods == 4
     if c == 115
       ; save: the file that is offered, or the page that is shown, asked for once more to have it as it came
@@ -2326,6 +2632,41 @@ fn web_key win:i64 c:i64 mods:i64
         tb_show(c - 49)
         ret
       end
+    end
+    if c == 61
+      br_zoom(1)
+      ret
+    end
+    if c == 45
+      br_zoom(0 - 1)
+      ret
+    end
+    if c == 48
+      br_zoom(0)
+      ret
+    end
+    if c == 100
+      sh_star()
+      ret
+    end
+    if c == 97
+      ; all of the field that has the keys: the next key writes over it
+      if bg(B_FOCUS) != 0
+        bg_set(B_FRESH, 1)
+      else
+        if bg(B_FIND) != 0
+          bg_set(B_FDF, 1)
+        end
+      end
+      ret
+    end
+    if c == 104
+      br_shelf()
+      ret
+    end
+    if c == 102
+      br_look_open()
+      ret
     end
     if c == 108
       bg_set(B_FOCUS, 1)
@@ -2424,6 +2765,10 @@ fn web_key win:i64 c:i64 mods:i64
     end
     ret
   end
+  if bg(B_FIND) != 0
+    br_look_key(c, mods)
+    ret
+  end
   br_scroll_key(c, mods)
   if c == 8
     br_step(0 - 1)
@@ -2481,6 +2826,24 @@ fn web_click win:i64 h:i64 x:i64 y:i64
     end
     if h == 30
       tb_new()
+    end
+    if h == 35
+      sh_star()
+    end
+    if h == 36
+      br_shelf()
+    end
+    if h == 31
+      wg_set(G_FOCUSN, 0)
+    end
+    if h == 32
+      br_look_go(0 - 1)
+    end
+    if h == 33
+      br_look_go(1)
+    end
+    if h == 34
+      br_look_close()
     end
     ret
   end
@@ -2579,6 +2942,10 @@ fn web_draw win:i64 w:i64 h:i64
     if bg(B_LW) != vw
       web_layout(vw, vh)
       bg_set(B_LW, vw)
+      if bg(B_FIND) != 0
+        ; another page, or its lines are new
+        br_look(0)
+      end
       f = bg(B_FRAG)
       if f != 0
         y = wd_find(f)
@@ -2607,6 +2974,9 @@ fn web_draw win:i64 w:i64 h:i64
       hit(6, vw, top, w - vw, vh)
     end
     hit(1, 0, top, vw, vh)
+    if bg(B_FIND) != 0
+      br_look_draw(vw, top)
+    end
   end
   ; the bar over the page
   bar = TITLEH + BR_TABS
@@ -2622,7 +2992,13 @@ fn web_draw win:i64 w:i64 h:i64
   btns(3, 58, bar + 8, 40, s2)
   e = static BRE
   en = bg(B_ELEN)
-  fw = wmax(w - 122, 60)
+  fw = wmax(w - 210, 60)
+  edged(w - 92, bar + 8, 36, 36, 8)
+  br_ribbon(w - 81, bar + 17)
+  hit(35, w - 92, bar + 8, 36, 36)
+  t[2] = 133
+  s3 = slice t 2 1
+  btns(36, w - 48, bar + 8, 36, s3)
   if en == 0
     if bg(B_FOCUS) == 0
       edged(110, bar + 8, fw, 36, 8)
@@ -2637,6 +3013,11 @@ fn web_draw win:i64 w:i64 h:i64
   hit(4, 110, bar + 8, fw, 36)
   if st == BS_LOADING
     rrect(0, top - 3, w, 3, pk(0, th_acc(), 256))
-    dkr(F_SMALL, w - 24, bar + 17, AT_BR_LOAD, th_muted())
+    lw = dkw(F_SMALL, AT_BR_LOAD)
+    if fw > lw + 160
+      ; at the end of the address field, over an address that is long enough to reach there
+      rrect(w - 114 - lw, bar + 12, lw + 8, 28, pk(4, th_card(), 256))
+      dkr(F_SMALL, w - 110, bar + 17, AT_BR_LOAD, th_muted())
+    end
   end
 endfn

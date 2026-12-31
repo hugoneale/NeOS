@@ -119,3 +119,8 @@ page_save       ud_web_save       nw     p s o              -> i
 # what goes with the next request besides its address: 0 nothing (first, always), 1 cookies, 2 the origin of a form's page (then it
 # is a POST), 3 the form's fields
 page_add        ud_web_add        nw     p i s              -> i
+# the browser's bookmarks (0) and history (1): two text files the desktop keeps for it. Read a part; hand over a new one in parts
+# (from -1: it starts afresh); keep what was handed over
+page_shelf      ud_web_shelf      nw     i i o              -> i
+page_shelve     ud_web_shelve     nw     p i i s            -> i
+page_shelved    ud_web_shelved    nw     p i                -> i

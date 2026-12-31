@@ -124,6 +124,11 @@ fn tb_name
   o = s * 64 + 8
   n = 0
   st = bg(B_STATE)
+  if bg(B_OWN) != 0
+    if st == BS_START
+      st = BS_PAGE
+    end
+  end
   if st == BS_PAGE
     n = wmin(wg(G_TITLEN), 56)
     x = static WTX
@@ -230,22 +235,7 @@ fn tb_enter p:i64
     tb_drop(s)
     if st == BS_PAGE
       if bg(B_PLAIN) == 0
-        ; the sheets that had come are here; the rest of them and the pictures are asked for
-        k = bg(B_XI)
-        br_sheets_find()
-        i = 0
-        xk = static BRXK
-        while i < k
-          if i >= bg(B_XN)
-            break
-          end
-          if xk.u64[i] != 0
-            break
-          end
-          i += 1
-        end
-        bg_set(B_XI, i)
-        br_sheet_next()
+        br_rest()
       end
     end
     ret
@@ -329,6 +319,7 @@ fn tb_close p:i64
   end
   if n == 1
     tb_blank()
+    tb_privs()
     ret
   end
   s = tb(TB_ORD + p)
@@ -345,11 +336,34 @@ fn tb_close p:i64
   tb_set(TB_CNT, n)
   if p == cur
     tb_enter(wmin(p, n - 1))
+    tb_privs()
     ret
   end
   if p < cur
     tb_set(TB_CUR, cur - 1)
   end
+  tb_privs()
+endfn
+
+; 1 when the tab at place p is a private one
+fn tb_priv p:i64 -> i64
+  if p == tb(TB_CUR)
+    ret bg(B_PRIV)
+  end
+  x = static TBX
+  o = tb(TB_ORD + p) * TB_W / 8
+  ret x.u64[o + B_PRIV]
+endfn
+
+; with the last private tab its cookies go
+fn tb_privs
+  n = tb(TB_CNT)
+  for p 0 n
+    if tb_priv(p) != 0
+      ret
+    end
+  end
+  ck_forget()
 endfn
 
 fn tb_draw w:i64
@@ -371,11 +385,20 @@ fn tb_draw w:i64
       rrect(x, y, tw - 2, BR_TABS - 4, pk(6, th_card(), 256))
       ink = th_ink()
     end
+    if tb_priv(i) != 0
+      ; a private tab is dark
+      bgc = 0x3a3150
+      if i == cur
+        bgc = 0x5a4a86
+      end
+      rrect(x, y, tw - 2, BR_TABS - 4, pk(6, bgc, 256))
+      ink = 0xffffff
+    end
     s = tb(TB_ORD + i)
     m = t.u64[s * 8]
     room = wmax(tw - 40, 1)
     if m == 0
-      dk(F_SMALL, x + 10, y + 6, AT_BR_NEW, ink)
+      dk(F_SMALL, x + 10, y + 6, AT_BR_NEW + tb_priv(i), ink)
     else
       at = s * 64 + 8
       q = slice t at m

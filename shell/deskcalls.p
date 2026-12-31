@@ -239,6 +239,22 @@ fn ud_sys_set pid:i64 k:i64 v:i64
       end
     end
   end
+  ; the snapshot of the home folder (shell/persist.p): take one now (1), have it put back at the next start (2), call that off
+  ; (3); and 0 once the answer has been read
+  if k == SYS_SNAP
+    if v >= 1
+      if v <= 3
+        if cur < 10
+          sys_set(k, v)
+        end
+      end
+    end
+    if v == 0
+      if cur >= 10
+        sys_set(k, 0)
+      end
+    end
+  end
   if k == SYS_WEB
     if v == 0
       if cur >= 10
@@ -922,6 +938,120 @@ fn ud_web_keep pid:i64 off:i64 n:i64 -> i64
   end
   q.u64[5] = to + n
   ret 1
+endfn
+
+; ---------------------------------------------------------------- the browser's bookmarks and history
+; Two text files in the folder Browser of the home folder, 32 KiB at most each. The browser says which of the two and nothing
+; else: no name, no folder. What it hands over is text, visible ASCII with tabs and line ends.
+; UBS: the new text as it is gathered; UBSN words: 0 the program, 1 which file, 2 bytes so far
+const UBS_MAX 32768
+static UBS 32768
+static UBSN 24
+
+; the file k, made when it is not there and mk is 1; 0 when there is none
+fn ud_shelf_file k:i64 mk:i64 -> i64
+  pn = atext(AT_P_HOME)
+  b = static ATB
+  s = slice b 0 pn
+  h = afs_resolve(1, s)
+  if h == 0
+    ret 0
+  end
+  n = atext(AT_F_BROWSER)
+  s = slice b 0 n
+  d = vfs_find(h, s)
+  if d == 0
+    if mk == 0
+      ret 0
+    end
+    d = vfs_make(h, s, VKIND_DIR)
+    if d == 0
+      ret 0
+    end
+  end
+  n = atext(AT_F_BMARKS + k)
+  s = slice b 0 n
+  f = vfs_find(d, s)
+  if f == 0
+    if mk != 0
+      f = vfs_make(d, s, VKIND_FILE)
+    end
+  end
+  ret f
+endfn
+
+fn ud_web_shelf k:i64 off:i64 o:buf -> i64
+  if k u> 1
+    ret 0
+  end
+  if off u>= UBS_MAX
+    ret 0
+  end
+  f = ud_shelf_file(k, 0)
+  if f == 0
+    ret 0
+  end
+  ret afs_read(f, off, o, len(o))
+endfn
+
+fn ud_web_shelve pid:i64 k:i64 off:i64 s:buf -> i64
+  if k u> 1
+    ret 0
+  end
+  w = static UBSN
+  if off < 0
+    w.u64[0] = pid
+    w.u64[1] = k
+    w.u64[2] = 0
+    ret 1
+  end
+  if w.u64[0] != pid
+    ret 0
+  end
+  if w.u64[1] != k
+    ret 0
+  end
+  if w.u64[2] != off
+    ret 0
+  end
+  n = len(s)
+  if off + n > UBS_MAX
+    ret 0
+  end
+  b = static UBS
+  for i 0 n
+    c = s[i]
+    if c > 126
+      ret 0
+    end
+    if c < 32
+      if c != 9
+        if c != 10
+          ret 0
+        end
+      end
+    end
+    b[off + i] = c
+  end
+  w.u64[2] = off + n
+  ret 1
+endfn
+
+fn ud_web_shelved pid:i64 k:i64 -> i64
+  w = static UBSN
+  if w.u64[0] != pid
+    ret 0
+  end
+  if w.u64[1] != k
+    ret 0
+  end
+  w.u64[0] = 0
+  f = ud_shelf_file(k, 1)
+  if f == 0
+    ret 0
+  end
+  b = static UBS
+  ret afs_put(f, b, w.u64[2])
 endfn
 
 ; the name a file is saved under, into UDN: letters, digits and . - _ stay, anything else becomes _, no dot in front, 26
