@@ -963,6 +963,78 @@ fn stick_copy i:i64 ino:i64 runs:buf -> i64
   ret done
 endfn
 
+; pieces of a file asked for ahead (kernel/lend.p, prog/sdk.p): here the file is in memory, and a piece is there at once
+static SIMRA 256
+fn ra_ask i:i64 off:i64 n:i64 -> i64
+  t = static SIMRA
+  if ugt n 131072
+    n = 131072
+  end
+  for s 0 3
+    k = shl s 2
+    u = ld64 t k
+    if eq u 0
+      i1 = add i 1
+      st64 t k i1
+      k = add k 1
+      st64 t k off
+      sz = call afs_size i
+      left = sub sz off
+      if lt left 0
+        left = 0
+      end
+      if gt n left
+        n = left
+      end
+      k = add k 1
+      st64 t k n
+      ret s
+    end
+  end
+  ret -1
+endfn
+
+fn ra_got s:i64 -> i64
+  t = static SIMRA
+  k = shl s 2
+  k = add k 2
+  n = ld64 t k
+  ret n
+endfn
+
+fn ra_wait s:i64 -> i64
+  n = call ra_got s
+  ret n
+endfn
+
+fn ra_take s:i64 off:i64 dst:buf -> i64
+  t = static SIMRA
+  k = shl s 2
+  i = ld64 t k
+  i = sub i 1
+  k = add k 1
+  at = ld64 t k
+  at = add at off
+  k = add k 1
+  n = ld64 t k
+  n = sub n off
+  if le n 0
+    ret 0
+  end
+  c = len dst
+  if gt n c
+    n = c
+  end
+  r = call afs_read i at dst n
+  ret r
+endfn
+
+fn ra_drop s:i64
+  t = static SIMRA
+  k = shl s 2
+  st64 t k 0
+endfn
+
 ; no clock here: a tick always has time left
 fn stick_clock -> i64
   ret 0

@@ -11,6 +11,7 @@ static PEV 32
 static PX 128
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
+static RAZ 8
 const ENV_BYTES 1280
 static PLT 4096
 ; the contents of files are with the desktop: this only keeps apps/vfs.p from bringing its 32 MiB along
@@ -400,8 +401,140 @@ fn clamp x:i64 lo:i64 hi:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- the user's files: more than one request holds goes in parts
+; ---- large pieces of a file by way of a lent buffer (kernel/lend.p), 128 KiB each, three at most for a program
+fn lend op:i64 p:buf n:i64 off:i64 !os -> i64
+  a = slice p 0 n
+  r = syscall 22 op a off
+  ret r
+endfn
+
+fn ra_op op:i64 s:i64 -> i64
+  z = static RAZ
+  ret lend(op | (s << 8), z, 0, 0)
+endfn
+
+; read n bytes (at most 131072) of file i from byte off on, while the program goes on: a number for ra_got, ra_take and ra_drop, or -1 when
+; it cannot be asked for now (three are under way, or others have the buffers)
+fn ra_ask i:i64 off:i64 n:i64 -> i64
+  s = ra_op(0, 0)
+  if s < 0
+    ret -1
+  end
+  if d_lend_read(s, i, off, n) == 0
+    r = ra_op(5, s)
+    ret -1
+  end
+  ret s
+endfn
+
+; how many bytes came (0 at the end of the file), -11 not there yet, -2 the file has gone, -5 the drive could not be read
+fn ra_got s:i64 -> i64
+  ret ra_op(1, s)
+endfn
+
+; the same, waiting for it
+fn ra_wait s:i64 -> i64
+  ret ra_op(2, s)
+endfn
+
+; bytes of it, from its byte off on, as many as dst takes: how many
+fn ra_take s:i64 off:i64 dst:buf -> i64
+  ret lend(3 | (s << 8), dst, len(dst), off)
+endfn
+
+; done with it, or not wanted any more: then a read under way is forgotten
+fn ra_drop s:i64
+  r = ra_op(5, s)
+endfn
+
+; a large read: two pieces asked for ahead, so that the drive works while the bytes are taken. How many bytes, or -1 when no buffer is free
+fn afs_rbig i:i64 off:i64 dst:buf n:i64 -> i64
+  a = ra_ask(i, off, imin(n, 131072))
+  if a < 0
+    ret -1
+  end
+  asked = imin(n, 131072)
+  got = 0
+  loop
+    b = 0 - 1
+    m = imin(n - asked, 131072)
+    if m > 0
+      b = ra_ask(i, off + asked, m)
+    end
+    want = imin(n - got, 131072)
+    r = ra_wait(a)
+    if r > 0
+      t = slice dst got r
+      r = ra_take(a, 0, t)
+    end
+    ra_drop(a)
+    if r > 0
+      got += r
+    end
+    short = 0
+    if r < want
+      short = 1
+    end
+    if short != 0
+      if b >= 0
+        ra_drop(b)
+      end
+      break
+    end
+    if m <= 0
+      break
+    end
+    if b < 0
+      ; the buffer that was just given back
+      b = ra_ask(i, off + asked, m)
+      if b < 0
+        break
+      end
+    end
+    asked += m
+    a = b
+  end
+  ret got
+endfn
+
+fn afs_wbig i:i64 off:i64 src:buf n:i64 -> i64
+  s = ra_op(0, 0)
+  if s < 0
+    ret -1
+  end
+  put = 0
+  while put < n
+    m = imin(n - put, 131072)
+    t = slice src put m
+    if lend(4 | (s << 8), t, m, 0) != m
+      break
+    end
+    r = d_lend_write(s, i, off + put, m)
+    if r > 0
+      put += r
+    end
+    if r != m
+      break
+    end
+  end
+  ra_drop(s)
+  ret put
+endfn
+
 fn afs_read i:i64 off:i64 dst:buf n:i64 -> i64
   got = 0
+  if n > 4032
+    ; all of it, or as far as it went: the rest, if there is any, the old way
+    while n - got > 4032
+      rest = n - got
+      t = slice dst got rest
+      r = afs_rbig(i, off + got, t, rest)
+      if r <= 0
+        break
+      end
+      got += r
+    end
+  end
   while got < n
     m = imin(n - got, 4032)
     t = slice dst got m
@@ -419,6 +552,9 @@ endfn
 
 fn afs_write i:i64 off:i64 src:buf n:i64 -> i64
   put = 0
+  if n > 4032
+    put = imax(afs_wbig(i, off, src, n), 0)
+  end
   while put < n
     m = imin(n - put, 4032)
     t = slice src put m

@@ -138,10 +138,24 @@ fn ucopy_in pid:i64 va:i64 dst:buf n:i64 -> i64 !hw
       k = left
     end
     w = phys pa k
-    for j 0 k
-      c = ld8 w j
-      d = add i j
-      st8 dst d c
+    ; eight bytes at a time where both sides lie even
+    z = or a i
+    z = or z k
+    z = and z 7
+    if eq z 0
+      q = shr k 3
+      g = shr i 3
+      for j 0 q
+        c = ld64 w j
+        d = add g j
+        st64 dst d c
+      end
+    else
+      for j 0 k
+        c = ld8 w j
+        d = add i j
+        st8 dst d c
+      end
     end
     i = add i k
   end
@@ -186,10 +200,23 @@ fn ucopy_out pid:i64 va:i64 src:buf n:i64 -> i64 !hw
       k = left
     end
     w = phys pa k
-    for j 0 k
-      d = add i j
-      c = ld8 src d
-      st8 w j c
+    z = or a i
+    z = or z k
+    z = and z 7
+    if eq z 0
+      q = shr k 3
+      g = shr i 3
+      for j 0 q
+        d = add g j
+        c = ld64 src d
+        st64 w j c
+      end
+    else
+      for j 0 k
+        d = add i j
+        c = ld8 src d
+        st8 w j c
+      end
     end
     i = add i k
   end
@@ -529,6 +556,10 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
       ret e
     end
     r = call usrv_ask pid nr a1 a3 0
+    ret r
+  end
+  if eq nr SYS_LEND
+    r = call lb_call pid a1 a2 a3 a4
     ret r
   end
   if uge nr SYS_LNEW

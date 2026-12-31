@@ -4,8 +4,7 @@ An app made for this test writes a file of 6 MiB into /home/neo/Music, a piece a
 the independent reference, has every byte. After a restart the file is listed with its size without being read into memory and
 reads back the same; six copies made in the Terminal bring the folder to 42 MiB; then it is moved, its folder renamed, a copy
 removed, and in the Files window one copied and one sent to the Recycle bin: the drive follows each step.
-(A program's reads and writes go to the desktop 4 KiB a request, which in QEMU without KVM is about 30 KiB a second: hence 6 MiB
-from the app, and the rest by copying, which the desktop does on the drive.)
+The app also reads ahead: three pieces asked for at once, and dropped (kernel/lend.p, shell/bigread.p).
 Run: python3 tests/test_bigfiles.py [MiB]"""
 import hashlib, os, shutil, struct, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +55,8 @@ fn bgt_file which:i64 make:i64 -> i64
 %(wrote)s  end
   if which == 2
 %(read)s  end
+  if which == 3
+%(ahead)s  end
   s = slice p 0 n
   i = vfs_find(dir, s)
   if i == 0
@@ -74,6 +75,109 @@ fn bgt_note which:i64 c:i64
     r = afs_put(i, s, 1)
   end
 endfn
+; are the n bytes in BGT_B those of the file from byte off on?
+fn bgt_same off:i64 n:i64 -> i64
+  b = static BGT_B
+  for k 0 n
+    j = off + k
+    w = (j / 8) * %(mul)d + %(add)d
+    if b[k] != ((w >> ((j & 7) * 8)) & 255)
+      ret 0
+    end
+  end
+  ret 1
+endfn
+; reading ahead (kernel/lend.p): 0 when all is as it should be, otherwise which step is not
+fn bgt_ahead i:i64 -> i64
+  b = static BGT_B
+  one = ra_ask(i, 12345, 131072)
+  two = ra_ask(i, BGT_TOTAL - 1000, 131072)
+  thr = ra_ask(i, BGT_TOTAL + 5, 100)
+  if ra_ask(i, 0, 100) != 0 - 1
+    ret 1
+  end
+  if ra_wait(one) != 131072
+    ret 2
+  end
+  ; from an odd place in the buffer to an odd place in memory, over the edge of a page
+  t = slice b 0 60001
+  if ra_take(one, 7777, t) != 60001
+    ret 3
+  end
+  if bgt_same(12345 + 7777, 60001) == 0
+    ret 4
+  end
+  if ra_wait(two) != 1000
+    ret 5
+  end
+  if ra_take(two, 0, t) != 1000
+    ret 6
+  end
+  if bgt_same(BGT_TOTAL - 1000, 1000) == 0
+    ret 7
+  end
+  if ra_take(two, 1000, t) != 0
+    ret 8
+  end
+  if ra_wait(thr) != 0
+    ret 9
+  end
+  ; buffers it does not hold, or that there are not
+  for s 0 9
+    if s != one
+      if s != two
+        if s != thr
+          if ra_got(s) != 0 - 9
+            ret 10
+          end
+          if ra_take(s, 0, t) != 0 - 9
+            ret 11
+          end
+        end
+      end
+    end
+  end
+  ra_drop(one)
+  ra_drop(two)
+  ra_drop(thr)
+  ; jumps in a film: asked for and dropped at once, over and over, and then one that is wanted
+  for k 0 40
+    s = ra_ask(i, k * 131072, 131072)
+    if s >= 0
+      ra_drop(s)
+    end
+  end
+  s = 0 - 1
+  for k 0 500
+    if s < 0
+      s = ra_ask(i, 262144, 65536)
+      if s < 0
+        bgt_nap()
+      end
+    end
+  end
+  if s < 0
+    ret 12
+  end
+  if ra_wait(s) != 65536
+    ret 13
+  end
+  t = slice b 0 65536
+  if ra_take(s, 0, t) != 65536
+    ret 14
+  end
+  if bgt_same(262144, 65536) == 0
+    ret 15
+  end
+  ra_drop(s)
+  if ra_got(s) != 0 - 9
+    ret 16
+  end
+  ret 0
+endfn
+fn bgt_nap !os
+  r = syscall 3 1
+endfn
 fn bgt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   nw = dnum(F_H1, x + 32, y + 60, as_get(win, 0), th_ink())
   nw = dnum(F_H1, x + 32, y + 120, as_get(win, 1) >> 20, th_ink())
@@ -89,6 +193,9 @@ fn bgt_key win:i64 c:i64 mods:i64
       as_set(win, 1, 0)
       as_set(win, 0, 1)
     end
+  end
+  if c == 120
+    bgt_note(3, 65 + bgt_ahead(bgt_file(0, 0)))
   end
   if c == 114
     i = bgt_file(0, 0)
@@ -218,7 +325,7 @@ open(os.path.join(PKG, 'bigtest', 'app.txt'), 'w').write('id 250\nname Bigtest\n
 open(os.path.join(PKG, 'bigtest', 'strings.txt'), 'w').write('BGT_HELLO|Big files\n')
 ind = lambda t, n: ''.join(' ' * n + l + '\n' for l in t.splitlines())
 open(os.path.join(PKG, 'bigtest', 'bigtest.p'), 'w').write(APP % {'total': TOTAL, 'mul': MUL, 'add': ADD, 'dir': fill('/home/neo/Music'),
-    'film': ind(fill('film.bin'), 2), 'wrote': ind(fill('wrote'), 2), 'read': ind(fill('read'), 2)})
+    'film': ind(fill('film.bin'), 2), 'wrote': ind(fill('wrote'), 2), 'read': ind(fill('read'), 2), 'ahead': ind(fill('ahead'), 2)})
 env = dict(os.environ, NEOS_PKG=PKG)
 try:
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
@@ -236,12 +343,14 @@ try:
         took = settled(q); print('     %d MiB written in about %d s' % (MB, took), flush=True)
         q.shot('build/big-1.ppm')
         q.press('r'); took = settled(q, limit=600); print('     read back in about %d s' % took, flush=True)
-        q.shot('build/big-2.ppm')
+        q.shot('build/big-2.ppm'); q.press('x'); settled(q, limit=120)
     finally: open('build/big-boot1.log', 'w').write(q.dbg()); q.close()
     d = Drive(D); one = d.tree(); free1 = d.free()
     check(one.get('/home/neo/Music/wrote') == hashlib.sha256(b'3').hexdigest(), 'the app wrote a file of %d MiB' % MB)
     check(one.get('/home/neo/Music/film.bin') == digest, 'every byte of it is on the drive')
     check(one.get('/home/neo/Music/read') == hashlib.sha256(b'4').hexdigest(), 'the app read it back the same')
+    code = [c for c in range(65, 90) if one.get('/home/neo/Music/ahead') == hashlib.sha256(bytes([c])).hexdigest()]
+    check(code == [65], 'three pieces asked for ahead: any place, the end of the file, dropped and asked again, none of another holder' + ('' if code == [65] else ' (step %s)' % [c - 65 for c in code]))
     q = Q(None, kernel='build/neos-os.bin', extra=NVME)
     try:
         q.wait_for('A', 1, 90); time.sleep(1); q.typ(PW); q.press('ret'); t0 = time.time(); q.wait_for('L', 1, 240)

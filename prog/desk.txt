@@ -221,3 +221,6 @@ stick_ask       ud_stick_ask      rd     p i<8 i i          -> i
 stick_state     ud_stick_state    rd                        -> i
 stick_take      ud_stick_take     rd     p i<131072 o       -> i
 stick_copy      ud_stick_copy     rd     p i<8 n s          -> i
+# large pieces of a file by way of a lent buffer (kernel/lend.p, shell/bigread.p): asked for here, taken with system call 22
+d_lend_read     ud_lend_read      fr     p i<7 n i i        -> i
+d_lend_write    ud_lend_write     fw     p i<7 n i i        -> i

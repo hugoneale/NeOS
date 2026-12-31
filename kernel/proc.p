@@ -304,6 +304,7 @@ fn proc_kill pid:i64 code:i64 !hw
         call pset pid P_EXIT code
         call pset pid P_STATE PS_DONE
         call umsg_end pid
+        call lb_end pid
         call tset t T_STATE S_DEAD
       end
     end
@@ -367,6 +368,7 @@ fn proc_end pid:i64 code:i64 fa:i64 !hw
   call pset pid P_EXIT code
   call pset pid P_STATE PS_DONE
   call umsg_end pid
+  call lb_end pid
   t = call cur_tid
   call tset t T_STATE S_DEAD
   call sched_switch fa
