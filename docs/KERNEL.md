@@ -70,6 +70,16 @@ polling ports.
 - **Heap.** `kmalloc n -> address`, `kfree`. Lives at virtual `0x40_0000_0000`, backed page by page from the frame
   allocator. Size classes 32-2048 bytes (16-byte header with class and magic), whole pages above that. Memory is
   reached with `w = phys address len`, so every access through a heap pointer is still bounds-checked.
+- **Large buffers of the full image.** A static is part of the image, and the boot loader has to find room for the whole
+  image in one piece before NeOS runs. On a UEFI PC with 512 MB that fails once the image ends above about 388 MiB, although
+  the memory is there, because the firmware and GRUB hold pieces of it. The buffers named in `kernel/LATE` (Argon2id's memory,
+  the language model's caches, the desktop's file store, the fields of the lava look, the room behind the glass: 238 MiB
+  together) are therefore not in the image. `late_init` (`kernel/late.p`) takes each from the frame allocator right after
+  paging is up, in a piece of its own, and fills it with zeros as a static is; a machine without the room stops with code 3.
+  `tools/latemem.py` makes the change in the joined source of the full image, so the files that own the buffers keep their
+  `static` lines, and the simulator, NeBoot alone, the installer and the programs are built as before. A buffer the boot
+  loader fills (`DISK`) or the frame allocator needs (`PMB`) cannot be in the list; one that a card reads by its address
+  can, since all RAM is mapped one to one, but each is moved only with a test of that card path.
 
 ## K3: scheduler, capabilities, IPC
 
