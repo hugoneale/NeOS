@@ -146,12 +146,68 @@ EDIT_NAMEQ|Save as (in Documents)
 EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
-TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.14 (neosh). Type help for commands. Left/Right scroll.
-TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  tpm  restart  poweroff
-TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
-TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   sound   fetch <https address>
+TERM_WELCOME|NeOS Terminal
+TERM_HINT|Type help to see what it can do. Tab completes a name, Up brings back a command
+TERM_EMPTY|this folder is empty
+TERM_ALL|all
+TERM_HG1|Files  ls  cd  pwd  tree  cat  echo  mkdir  touch  rm  cp  mv  import  export
+TERM_HG2|Apps  open  edit  view  ps  kill  calc  pc
+TERM_HG3|Assistants  ask  chat  agent  circuit  look
+TERM_HG4|This PC  battery  sound  devices  fetch  services  modules  free  uptime  tpm
+TERM_HG5|NeOS  update  snapshot  restore  lock  sleep  restart  poweroff  about  ver  uname  hostname  whoami
+TERM_HG6|Terminal  help  history  clear  crash
+TERM_HGN|help and a command says how it is used, help all lists every one
+TERM_H1|ls [-l] [folder]  What is in a folder. With -l one to a line, with sizes
+TERM_H2|cd [folder]  Go to a folder. Alone it goes home
+TERM_H3|pwd  The folder you are in
+TERM_H4|tree [folder]  A folder with all that is in it
+TERM_H5|cat <file>  Show a file's text
+TERM_H6|echo <text> [> file]  Say a text, or write it to a file. >> adds to the file
+TERM_H7|mkdir <folder>  Make a folder
+TERM_H8|touch <file>  Make an empty file
+TERM_H9|rm [-r] <file>  Delete a file. With -r a folder and all that is in it
+TERM_H10|cp <from> <to>  Copy a file
+TERM_H11|mv <from> <to>  Move or rename a file
+TERM_H12|import  Bring in the files of a transfer drive
+TERM_H13|export <file>  Put a file on the transfer drive
+TERM_H14|open <app>  Open an app
+TERM_H15|edit <file>  Open a file in the Text Editor
+TERM_H16|view <image>  Open a picture in Images
+TERM_H17|ps  The open windows and their numbers
+TERM_H18|kill <number>  Close a window
+TERM_H19|calc 12*3.5  Work out a sum
+TERM_H20|pc <source.p> <result>  Compile a P-Type program
+TERM_H21|ask <words>  Let the Coordinator choose who does it
+TERM_H22|chat <who> <words>  Talk to VEGA or to an agent
+TERM_H23|agent <1 to 5>  Run that agent's task. agent last says how it ended
+TERM_H24|circuit [name]  The jobs for agents, or start one. Also status, stop, log, forget
+TERM_H25|look [words]  How NeOS looks, or change it
+TERM_H26|battery  How full it is
+TERM_H27|sound  Play the NeOS chime
+TERM_H28|devices  Paired devices. devices help lists what else it can do
+TERM_H29|fetch <https address>  Get a page. Alone it says what came of it
+TERM_H30|services  The services that run beside the kernel
+TERM_H31|modules  The parts NeOS can load and take out
+TERM_H32|free  How much of the drive is used
+TERM_H33|uptime  How long NeOS has been running
+TERM_H34|tpm [on]  Tie the drive to this PC
+TERM_H35|update  Look for a new NeOS on the other drives
+TERM_H36|snapshot [now]  The copy of your files kept on the drive, or take a new one
+TERM_H37|restore [off]  Put the files of the snapshot back at the next start
+TERM_H38|lock  Lock the screen
+TERM_H39|sleep  Put the PC to sleep
+TERM_H40|restart  Restart the PC
+TERM_H41|poweroff  Shut the PC down
+TERM_H42|about  What NeOS is
+TERM_H43|ver  The version of NeOS
+TERM_H44|uname  The system in one line
+TERM_H45|hostname  The name of this PC
+TERM_H46|whoami  Your account's name
+TERM_H47|help [command]  How a command is used
+TERM_H48|history  The last 16 commands
+TERM_H49|clear  Empty the screen. Ctrl+L does the same
+TERM_H50|crash <number>  Make a window's program fail, for testing
+TERM_HEND|
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -168,7 +224,7 @@ TERM_HOSTNAME|neos
 TERM_UP|up 
 TERM_SEC| seconds
 TERM_FREE|drive: 
-TERM_PSHDR|WIN  APP
+TERM_PSHDR| Number  Window
 TERM_KILLED|closed window 
 TERM_OPENED|opened 
 TERM_NOAPP|unknown app: 
@@ -384,7 +440,6 @@ TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
 T_C_PC|pc
 T_C_IMPORT|import
 T_C_EXPORT|export
-TERM_HELP5|pc <source.p> <result>   import   export <file>
 TERM_PC_USAGE|usage: pc <source.p> <result> compiles a P-Type source with P-Type's own compiler, here on this machine
 TERM_PC_GO|compiling 
 TERM_PC_OK|compiled. Bytes: 
@@ -1149,7 +1204,6 @@ RP_K_LOCK|the kernel's lock was misused
 RP_K_OTHER|the kernel stopped itself
 RP_K_REASON|\nreason: 
 RP_K_CALLERS|\ncalled from:
-TERM_HELP4|battery   sleep   snapshot [now]   restore [off]
 T_C_SLEEP|sleep
 T_C_BATTERY|battery
 SLEEP_GO|Going to sleep. A key or the power button wakes the computer.
