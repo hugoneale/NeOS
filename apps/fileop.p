@@ -1347,6 +1347,7 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + w - 78
   cy = top + 104
   mid = x + w / 2
+  tip_area(1, x, top, w, h - TITLEH - 60)
   fo_set(FO_AX, ax)
   fo_set(FO_BX, bx)
   fo_set(FO_CY, cy)

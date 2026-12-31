@@ -297,6 +297,7 @@ def new(name, i, p=None):
     open(os.path.join(d, 'app.txt'), 'w').write('id %d\nname %s\nsize 640 420\nicon 70 slate\nprefix %s\nrights -\nfolder -\ntick 0\n' % (int(i), v['N'], p))
     open(os.path.join(d, name + '.p'), 'w').write(SAMPLE % v)
     open(os.path.join(d, 'strings.txt'), 'w').write('%(P)s_HELLO|%(N)s\n%(P)s_HINT|Press the button, or Enter.\n%(P)s_MORE|One more\n' % v)
+    open(os.path.join(d, 'tips.txt'), 'w').write('about|Says what %(N)s is for, on its tile and its title bar.\n1|Says what this button does.\n' % v)
     check(load())
     print('pkg/%s made. Build and look: tools/build_sim.sh, python3 tests/test_pkg.py' % name)
 

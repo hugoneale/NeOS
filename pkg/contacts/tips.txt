@@ -1,0 +1,10 @@
+about|The people you know, with phone, mail, address and birthday.
+1|Makes an empty card for one more person.
+2|Shows everyone.
+3|Shows only your favourites.
+4|Finds a person by any word on their card.
+5|Puts this person among your favourites, or takes them out.
+6|Copies the whole card, so you can paste it anywhere.
+7|Removes this card. It asks first.
+20-39|Press here, then type.
+100-199|Shows the card of this person.

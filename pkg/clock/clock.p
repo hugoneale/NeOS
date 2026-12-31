@@ -1327,6 +1327,7 @@ fn clk_watch win:i64 x:i64 y:i64 w:i64 h:i64
 endfn
 
 fn clk_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  tip_page(as_get(win, CLK_TAB) + 1)
   appcard(x, y, w, h)
   l = static CLK_L
   top = y + TITLEH + 12

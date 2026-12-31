@@ -281,7 +281,8 @@ Two forms of one family. The graphics card can draw both.
   others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
   frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.
 - **Agents** are characters in the same style, rendered by `tools/icons3d/agents.py`: asleep, idle and working, four frames each.
-- In a toolbar, an icon sits before its word. An icon-only button has a tooltip.
+- In a toolbar, an icon sits before its word. An icon-only button shows its name at once.
+- Everything says what it does after two seconds at rest ([TIPS.md](TIPS.md)).
 - A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
   and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.
 - The agent characters and the NeOS mark are illustrations. They keep their own colours.

@@ -1,0 +1,12 @@
+about|Every typeface on this PC, to look at, try, add or remove.
+1|Adds a typeface from a .ttf file in your folders.
+2|Removes this typeface. Only ones you added can go.
+3|Goes back to the list.
+4|Type your own words to see them in this typeface.
+5|Shows the letters smaller.
+6|Shows the letters larger.
+7|Removes the typeface from this PC.
+8|Leaves the typeface where it is.
+10-13|Shows the letters in this style.
+100-199|Shows this typeface.
+200-299|Adds this typeface, so every app can use it.

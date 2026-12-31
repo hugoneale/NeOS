@@ -4,7 +4,7 @@
 ; and one case in sp_live. apps/settings.p has what the settings do; this file has what they look like and where they stand.
 ;
 ; ---------------------------------------------------------------- the map
-; A node is 8 bytes and three texts, each ending in 0. Byte 0 says what it is; the others are in apps/gensettings.py, `node`.
+; A node is 8 bytes and four texts, each ending in 0. Byte 0 says what it is; the others are in apps/gensettings.py, `node`.
 const SN_CAT 1
 const SN_PAGE 2
 const SN_GROUP 3
@@ -151,7 +151,7 @@ fn sm_index
       nv += 1
     end
     o += 8
-    for k 0 3
+    for k 0 4
       while r[o] != 0
         o += 1
       end
@@ -169,7 +169,7 @@ fn sm n:i64 k:i64 -> i64
   x = static SMI
   ret r[x.u64[n] + k]
 endfn
-; text k of node n (0 its name, 1 what it is, 2 the words of its control): where it starts << 16 | its length
+; text k of node n (0 its name, 1 what it is, 2 the words of its control, 3 what it is when its row does not say it): where it starts << 16 | its length
 fn sm_t n:i64 k:i64 -> i64
   r = static SMR
   x = static SMI
@@ -1038,6 +1038,52 @@ fn sp_colour rx:i64 ry:i64
 endfn
 
 ; ---------------------------------------------------------------- the lines, drawn
+; what setting n does and what it waits for, for whoever rests on its row (shell/tip.p)
+fn sr_tip n:i64 x:i64 y:i64 wh:i64
+  b = static STB
+  m = sj_t(0, sm_t(n, 0))
+  d = sm_t(n, 1)
+  if d & 65535 == 0
+    d = sm_t(n, 3)
+  end
+  b[m] = 10
+  m += 1
+  if d & 65535 != 0
+    m = sj_t(m, d)
+    b[m] = 32
+    m += 1
+  end
+  s = sm(n, 1)
+  if s == SR_FIXED
+    m = sj_k(m, AT_ST_TIPFIX)
+  end
+  if s == SR_SOON
+    m = sj_k(m, AT_ST_TIPSOON)
+  end
+  if s == 0
+    w = static SMW
+    m = sj_k(m, AT_ST_TIPWAIT)
+    m = sj_t(m, sm_t(w.u64[sm(n, 3) - 1], 0))
+    b[m] = 46
+    m += 1
+  end
+  if s == SR_ELSE
+    v = static SMV
+    m = sj_k(m, AT_ST_WORKSIN)
+    m = sj_t(m, sm_t(v.u64[sm(n, 3) - 128], 0))
+    m = sj_k(m, AT_ST_TODAY)
+    b[m] = 46
+    m += 1
+  end
+  if b[m - 1] == 32
+    m -= 1
+  end
+  t = slice b 0 m
+  k = n % 400
+  tip_area(k, x, y, wh >> 16, wh & 65535)
+  tips(TIP_AREA + k, t)
+endfn
+
 ; a setting: node n at (x, y), w wide and h high
 fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
   w = wh >> 16
@@ -1073,6 +1119,7 @@ fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
       rx -= 42
     end
   end
+  sr_tip(n, x, y, wh)
   room = w - 60 - ctl_w(n)
   if below != 0
     room = w - 40

@@ -1,0 +1,7 @@
+about|Shows what is in a .zip file and unpacks it.
+2|Unpacks what you chose, or everything, into a folder beside the .zip.
+3|Stops here. What was half finished is removed again.
+4|Opens the folder where the files were put.
+6|Goes one screen up.
+7|Goes one screen down.
+100-199|Ticks this file, so that only what you chose is unpacked.

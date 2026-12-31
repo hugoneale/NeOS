@@ -409,6 +409,10 @@ fn draw_window fb:buf id:i64
       call ux_hit k bx0 by0 44 40
     end
   end
+  ; the title says what the app is for (shell/tip.p)
+  call cw_set id
+  tw = sub w 150
+  call tip_area 415 x y tw TITLEH
   call gset G_SEL id
   src = call ts_shown id
   ; tabs at the side: the app has what is right of them (shell/tabside.p)

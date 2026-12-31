@@ -38,6 +38,7 @@ const UX_MAX 511
 static UXT 20480
 
 fn ux_clear
+  tip_clear()
   t = static UXT
   t.u64[0] = 0
   s = static UXS
@@ -371,11 +372,16 @@ fn ux_draw fb:buf
       h = ux_field(r, 4)
       id = k & 4095
       if ux_live(k) == 0
-        ux_reason(fb, x + w / 2, y, id - UX_OFF)
+        if tip_on() == 0
+          ux_reason(fb, x + w / 2, y, id - UX_OFF)
+        end
       else
-        tip = ux_hinted(x, y, w, h)
-        if tip != 0
-          ux_reason(fb, x + w / 2, y, tip - 1)
+        ; its name at once, what it does after a while (tip.p)
+        nm = ux_hinted(x, y, w, h)
+        if nm != 0
+          if tip_on() == 0
+            ux_reason(fb, x + w / 2, y, nm - 1)
+          end
         end
       end
     end
@@ -396,6 +402,7 @@ fn ux_draw fb:buf
       ux_ring(x, y, w, h, th_acc())
     end
   end
+  tip_draw()
 endfn
 
 ; move the focus ring to the next control on screen

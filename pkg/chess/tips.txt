@@ -1,0 +1,13 @@
+about|Chess against the computer, or for two people at one board.
+1|Puts all pieces back and starts again.
+2|Takes back the last move.
+3|Shows a good move for you.
+10|The computer plays black, you play white.
+11|The computer plays white, you play black.
+12|Two people take turns at this board.
+14-16|How far ahead the computer thinks.
+40|Knight|Your pawn becomes a knight.
+41|Bishop|Your pawn becomes a bishop.
+42|Rook|Your pawn becomes a rook.
+43|Queen|Your pawn becomes a queen, the strongest piece.
+100-163|Press a piece of yours, then the square it goes to.

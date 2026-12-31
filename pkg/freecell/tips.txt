@@ -1,0 +1,9 @@
+about|A card game where every card lies open and nearly every deal can be won.
+1|Deals new cards.
+2|Takes back the last move.
+3|Shows a move you can make.
+4|Starts the same cards again from the beginning.
+10-13|A free place. It holds one card for a while.
+14-17|Build each suit here, from the ace up to the king. All four finished wins the game.
+18-25|An empty column. Any card may go here.
+30-189|Drag this card onto one of the other colour that is one higher.

@@ -1,0 +1,40 @@
+about|Writes letters and reports with typefaces, colours, lists and pages.
+1|The page. Press where you want to write, or drag to choose text.
+2|Goes one screen up.
+3|Goes one screen down.
+10|Starts an empty document.
+11|Opens a document from your folders. (Ctrl+O)
+12|Saves this document. (Ctrl+S)
+13|Saves this document under another name.
+14|Takes back the last change. (Ctrl+Z)
+15|Brings back what you just took back. (Ctrl+Y)
+16|Smaller|Shows the page smaller. The letters on paper stay the same.
+17|Larger|Shows the page larger. The letters on paper stay the same.
+18|The size of the paper: A4 or US Letter. Press to change.
+19|Finds words in this document. (Ctrl+F)
+20|The typeface of the chosen text. Press to see them all.
+21|Smaller letters|Makes the chosen text smaller.
+22|Larger letters|Makes the chosen text larger.
+23|Bold|Makes the chosen text thick. (Ctrl+B)
+24|Italic|Makes the chosen text lean. (Ctrl+I)
+25|Underline|Draws a line under the chosen text. (Ctrl+U)
+26|Strike through|Draws a line through the chosen text.
+27|Colour|The colour of the chosen text.
+30|Left|Lines the text up at the left.
+31|Centre|Puts each line in the middle of the page.
+32|Right|Lines the text up at the right.
+33|Both sides|Lines the text up at both edges, as in a book.
+34|List with dots|Puts a dot in front of each paragraph.
+35|List with numbers|Numbers the paragraphs.
+36|Line spacing|The room between the lines. Press for the next choice.
+37|Moves the paragraph towards the edge.
+38|Moves the paragraph further in.
+60,63,66|Goes back. Nothing is changed.
+61|The name of the file.
+62|Saves the document under this name.
+64|Goes on without saving. Your changes are lost.
+65|Saves your changes, then goes on.
+99|Choose something here first, or press Esc to close it.
+100-149|Gives the chosen text this typeface.
+150-189|Gives the chosen text this colour.
+200-299|Opens this document.

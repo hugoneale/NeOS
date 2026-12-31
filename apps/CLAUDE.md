@@ -25,6 +25,7 @@ by its id. `docs/APPS.md` explains the SDK.
 
 Adding or changing an app touches, in order: its `.p` file, its words in `strings.txt` (`KEY|text`, turned into P-Type by
 `gentexts.py`), `apps/PARTS` and `apps.p` for a new one, and a line in `prog/PROGS` if it runs as a program outside the kernel.
+Every control also needs its tooltip: a line in `tips/` or `pkg/<name>/tips.txt` (`docs/TIPS.md`, checked by `tests/test_tips.py`).
 `strings.txt` is 30 KB and every branch edits it: search for your keys, add lines next to your app's, and read nothing else of it.
 
 `panels.p`, `webcss.p` and `terminal.p` are 40 to 50 KB each. Find the function with `git grep -n '^fn '` and read that range.

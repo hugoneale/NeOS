@@ -699,8 +699,8 @@ fn stk_draw win:i64 x:i64 y:i64 w:i64 h:i64
   btni(3, x + 384, top, 90, 29 << 16 | AT_STK_COPY)
   btni(2, x + 482, top, 102, 31 << 16 | AT_STK_DEL)
   if sel < 0
-    ux_off(x + 164, top, 208, 36, 512 + AT_STK_PICK)
-    ux_off(x + 384, top, 200, 36, 512 + AT_STK_PICK)
+    ux_off(x + 164, top, 208, 36, T_W_NONOTE)
+    ux_off(x + 384, top, 200, 36, T_W_NONOTE)
   end
   if as_get(win, STK_MSGT) > 0
     dkr(F_SMALL, x + w - 20, top + 9, as_get(win, STK_MSG), mut)
