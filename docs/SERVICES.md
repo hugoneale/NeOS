@@ -34,7 +34,8 @@ from a USB stick while the service is ended under it); for sound `tests/test_sou
 | `kernel/usbcli.p` | the kernel's table of USB drives and its requests to the service; finds each drive again after a restart |
 | `kernel/input.p` | the keyboard and pointer rings, which the USB service fills through system call 38 |
 | `svc/sound.p` | the sound service: the drivers and mixer of [AUDIO.md](AUDIO.md), polled there |
-| `kernel/sndcli.p` | sound as the desktop sees it: volume, mute, the chime, each a request that waits half a second at most |
+| `svc/cues.p` | NeOS's fifteen sounds in the sound service: the bank the desktop hands over, unpacked and played by number |
+| `kernel/sndcli.p` | sound as the desktop sees it: volume, mute, the chime, a sound by number, how loud it is; each a request that waits half a second at most |
 | `kernel/blkdrv.p` | the same drivers called directly, where they still run in one program with the block layer: the kernel of the tests and the installer |
 | `svc/SVCS`, `tools/build_svcs.sh`, `svc/gen.py` | which services there are, how each is built, and how it gets into the image (`build/svcgen.p`) |
 
@@ -184,7 +185,14 @@ USB drive, as before. The installer and the kernel of the tests keep USB inside.
 
 `svc/sound.p` owns PCI class 4 and runs the mixer's poll itself. The desktop asks through `kernel/sndcli.p`: status, master
 volume, mute, play the chime, be quiet. No request waits longer than half a second, so a dead sound service costs a silent
-chime and nothing else. Volume and mute are told to a new service again. The Terminal has `sound`, `services crash sound`
+chime and nothing else. Volume and mute are told to a new service again.
+
+NeOS's own sounds (the five pieces and ten small sounds of `tools/mkmusic.py`, 593 KiB) are more than a service's image may
+hold (256 KiB), so the service does not bring them: the desktop has them in its asset pack and copies the part it needs into
+the service's memory the first time a sound is played, as the kernel copies sectors into the disk service's buffer, and again
+for a service that is new (`shell/sound.p`, requests 6 and 7). The service checks each record before it plays from it
+(`snd_ok` in `svc/cues.p`). Request 8 says how loud the mix is, which the desktop asks only while something plays: the
+colours follow it ([LOOK.md](LOOK.md)). The Terminal has `sound`, `services crash sound`
 and `modules out sound` / `modules in sound`.
 
 ## What this does and does not give

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pre-renders the agent characters (assets/src/agents: agents.json + mascot.js + mascot.css) into PNG strips that
+// The flat agent characters of before; the strips NeOS packs now come from tools/icons3d/agents.py. Pre-renders the flat characters (assets/src/agents: agents.json + mascot.js + mascot.css) into PNG strips that
 // tools/mkassets.py packs. Each strip is FRAMES frames stacked vertically. Needs Playwright; run by hand after
 // changing the artwork, and commit the PNGs: the image build itself needs no browser.
 //   node tools/mkagentframes.js

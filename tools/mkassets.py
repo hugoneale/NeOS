@@ -142,6 +142,40 @@ def sweep_path(px, py):
     uu = s * dd[-1]
     return np.stack([np.interp(uu, dd, pts[:, 0]), np.interp(uu, dd, pts[:, 1])], 1)
 
+# the 3D pictures of the tiles (tools/icons3d renders them in Blender): one square picture for each glyph of shell/icons.p
+# that has one, at each of I3D_SIZES. apps/sdk.p `tile` and `icon` pick the size from their own; under 30 px the picture stands without a tile.
+# A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
+I3D_SIZES = [20, 24, 28, 34, 40, 64]
+I3D_GLYPHS = 80
+I3D_LARGE = {2}
+def icons3d():
+    out = {}
+    src = os.path.join(ROOT, 'assets/src/icons3d')
+    for f in sorted(os.listdir(src)):
+        if not f.endswith('.png'): continue
+        g = int(f.split('-')[0])
+        big = Image.open(os.path.join(src, f)).convert('RGBa')
+        for k, px in enumerate(I3D_SIZES):
+            if px == 64 and g not in I3D_LARGE: continue
+            out[(k, g)] = big.resize((px, px), Image.LANCZOS).convert('RGBA')
+    return out
+
+# the moving frames (assets/src/icons3d/anim, strips of frames one under the other): two as the pointer comes over a picture and,
+# for an app, four more of the loop while it is the window in front. At each of I3D_ASIZES, which are I3D_SIZES 1 to 4.
+I3D_AFRAMES = 6
+I3D_ASIZES = [24, 28, 34, 40]
+def icons3d_anim():
+    out = {}
+    src = os.path.join(ROOT, 'assets/src/icons3d/anim')
+    for f in sorted(os.listdir(src)):
+        g = int(f.split('-')[0])
+        strip = Image.open(os.path.join(src, f)).convert('RGBa'); n = strip.width
+        for k in range(strip.height // n):
+            fr = strip.crop((0, k * n, n, k * n + n))
+            for z, px in enumerate(I3D_ASIZES):
+                out[(z, g, k)] = fr.resize((px, px), Image.LANCZOS).convert('RGBA')
+    return out
+
 def squeeze(pack):
     """the pack as the drive holds it: runs of one repeated 32-bit word taken together. u32 times, u32 word, u32 plain words that follow, the words ...
     A run is at least four words, so unpacking in place (packed data at the end of the buffer) never overtakes what is still to be read"""
@@ -177,7 +211,7 @@ def main(out_bin, out_p):
                ('I_WM', lockup_text('NeOS', '500', 118, -2)), ('I_OPS', lockup_text('OPERATING SYSTEM', '400', 25, 9))]
     import cursors                                       # the mouse pointers, one under the other
     images.append(('I_CUR', cursors.strip()))
-    # agent characters (tools/mkagentframes.js): strips of AG_FRAMES square frames, frame f starts f*AG_SIZE rows down
+    # agent characters (tools/icons3d/agents.py): strips of AG_FRAMES square frames, frame f starts f*AG_SIZE rows down
     for i, key in enumerate(['quack', 'gremlin', 'wrench', 'herald', 'kestrel']):
         for m, mood in enumerate(['sleep', 'idle', 'working']):
             strip = Image.open(os.path.join(ROOT, 'assets/src/agents/%s-%s.png' % (key, mood))).convert('RGBA')
@@ -191,6 +225,29 @@ def main(out_bin, out_p):
                ('L_PX', lpx), ('L_PY', lpy)]
     align(); base = len(pack); pack += open(os.path.join(ROOT, 'assets/knot.bin'), 'rb').read()      # the glass of the lava background (tools/bake_knot.py)
     consts += [('A_KNOT', base)]
+    pics = icons3d(); at = {}
+    for key, im in sorted(pics.items()):
+        align(); at[key] = len(pack); pack += premul(im)
+    align(); base = len(pack)
+    for k in range(len(I3D_SIZES)):
+        for g in range(I3D_GLYPHS):
+            pack += struct.pack('<I', at.get((k, g), 0))
+    consts += [('I3D_TAB', base), ('I3D_GLYPHS', I3D_GLYPHS)]
+    apics = icons3d_anim(); aat = {}
+    for key, im in sorted(apics.items()):
+        align(); aat[key] = len(pack); pack += premul(im)
+    align(); base = len(pack)
+    for z in range(len(I3D_ASIZES)):
+        for g in range(I3D_GLYPHS):
+            for k in range(I3D_AFRAMES):
+                pack += struct.pack('<I', aat.get((z, g, k), 0))
+    consts += [('I3D_ATAB', base), ('I3D_AFRAMES', I3D_AFRAMES)]
+    snd = open(os.path.join(ROOT, 'assets/audio/neos-sounds.bin'), 'rb').read()                     # the glass music and the small sounds (tools/mkmusic.py)
+    align(); base = len(pack); pack += snd
+    snd_n = struct.unpack_from('<I', snd, 8)[0]
+    snd_at = struct.unpack_from('<4I', snd, 384 + 16 * (snd_n - 1))
+    snd_pcm = (snd_at[3] + snd_at[1] * snd_at[2]) * 2
+    consts += [('A_SND', base), ('SND_N', snd_n), ('SND_BYTES', len(snd))]
     sw = sweep_path(lpx, lpy)
     align(); base = len(pack)
     for x, y in sw:

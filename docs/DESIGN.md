@@ -7,6 +7,56 @@ The target is Hugo's Milestone 2 pictures (app drawer, Hive panel, System resour
 files under `neos-design/`. **When this page and a picture disagree, the picture wins** and this page is corrected. Section 15 says
 what is not built yet.
 
+## 0. The Soda Fluid theme
+
+Soda Fluid is the theme NeOS starts with (`TH_SODA` in `shell/theme.p`). Its colours, pale bars, frost and dark writing are built on every
+screen from start-up to the desktop, over the live glass and soda (`shell/soda.p`, docs/GPU.md); section 15 says what exists. Where this
+section and a later one disagree about colour, bars, glass or the background, this section describes Soda Fluid and the later one Lava clean
+and Marble gold, which can still be chosen in Personalise. Lava plasma is gone: its lamp now holds the soda. Setup, sign-in, the installer
+and start-up stand in the soda room whatever the theme.
+Layout, spacing, type sizes, components, words and accessibility rules below do not change.
+
+**What it should feel like.** A pale, quiet room with one piece of thick clear glass in it, part filled with pink soda that moves slowly.
+Everything in front is light pink frost with dark ink. Nothing is dark except the words.
+
+### The background
+
+| part | rule |
+|---|---|
+| shape | the NeOS infinity knot as a tube of thick clear glass, standing still |
+| glass | clear, no tint, index 1.5, wall about a quarter to a third of the tube radius; light bends at every surface (Snell), reflects by Fresnel, and total inner reflection is kept |
+| soda | translucent coral, about #F08078 where deep and paler where thin; index 1.33; it fills the tube to a level a little over half the knot's height, with a free surface |
+| room | wall #F7E0DE with a lighter pool behind the knot, floor a shade deeper with faint rings, a soft shadow and a pink light patch under the glass |
+| light | soft white from the upper left and above; darker cards out of view at both sides, so the glass has edges |
+| effort | the glass is traced once and kept; each frame only the soda is added up. Under a solid window nothing is drawn (section 10) |
+
+### Frost and colour
+
+| role | value | use |
+|---|---|---|
+| room | #F4DEDE | what shows where nothing is drawn |
+| bar frost | white-pink, 60 to 74 % opaque, blur 30 | the top bar and the dock: **light, with ink text**, no longer dark |
+| window frost | #FFF7F6 at 58 % by the title, #FFFAFA at 80 % and more where people read | windows, panels, the drawer |
+| sheet | #FFFDFD at 62 to 92 % | content areas, fields, buttons |
+| ink | #300F12 | text and line icons, on every frost |
+| muted | #664850 | secondary text |
+| edge | #E6D3D6 | the thin edge of fields and buttons |
+| rim | #FFFFFF, 1 px outside and 1.5 px along the top inside | every floating surface: this is what makes it read as glass |
+| shadow | rgb(140,60,70) at 14 to 36 % | all shadows are warm rose, never black |
+| accent | #C43D4E (white on it is 4.9:1) | the one filled button, the close disc, focus |
+| logo | #C8102E, bare | the flat crimson mark stands bare on bars and sheets, since both are light now |
+
+- Purpose colours (section 6) keep their tints and inks. On pink frost a card sits on a sheet, never straight on the frost.
+- Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
+- A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
+- Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Bars, windows, menus and panels are one dark glass in the accent's hue, with pale writing and a thin gleam for an edge.
+
+### Objects with depth
+
+Soft 3D objects (app icons, illustrations in empty states and in setup) are lit like the room: light from the upper left, a warm rose shadow,
+pastel bodies, one white highlight. They come from the pastel 3D icon pack, not from this page. A 3D object never carries text, and it sits on
+frost or a sheet with a rim, so it reads as resting on glass.
+
 ## 1. What NeOS should feel like
 
 Frosted, warm-white glass floating over a slow lava lamp. The lava carries the personality. Everything in front of it is light,
@@ -26,7 +76,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help            (Hive ready) VEGA  me  bat wifi vol bell pwr |  top bar, 48
+| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr |  top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -40,7 +90,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
         +----------------------------------------------------------------------+
 ```
 
-- The top bar and the dock are single floating bars with rounded ends: dark tinted glass with white text and icons.
+- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
 - The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
   Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
@@ -51,14 +101,14 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 | control | places | what it does |
 |---|---|---|
-| Network | Wi-Fi in the top bar; signal bars in the dock | the same state; the top bar opens Settings on its Network page, the dock opens Quick settings |
+| Network | Wi-Fi in the top bar, beside the Quick settings sliders | the same state; the Wi-Fi mark opens Settings on its Network page, the sliders open Quick settings |
 | Settings | pinned tile and gear in the dock | both open Settings |
 | Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
 | Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Resources & Tasks |
 | The full process list | Task Manager, also from that panel | |
-| Agents | Hive pill in the top bar; Hive Core in the drawer | both open Hive Core |
-| Talking to VEGA | pinned tile; favourites | both open the conversation |
+| Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
+| Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
 | Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
 
 ## 3. Panels
@@ -194,6 +244,13 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 - **App tile** (`tile`, `app_tile`): a square with a corner of a quarter of its size, a soft gradient from light at the top to deeper
   at the bottom, a thin light rim, a small shadow, and the filled icon at 80 % of the size. The same tile in the dock, drawer, search,
   Settings and Task Manager. A window's title shows the filled icon without a tile (`icon`).
+- **3D pictures.** Where a glyph has one, its picture is a Blender render in the same purpose pastels (`tools/icons3d`,
+  `assets/src/icons3d`, `tile3d` and `icon3d` in `apps/sdk.p`). From 30 px up it sits at nine tenths of a pale frost tile (#FFF8F7,
+  edge #E6D3D6, a small rose shadow); under 30 px, and in lists, it stands alone. A glyph without a picture keeps the flat icon.
+- **Icons that move.** Every 3D picture reacts to the pointer with two frames (the folder opens, the gear turns a notch, the
+  others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
+  frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.
+- **Agents** are characters in the same style, rendered by `tools/icons3d/agents.py`: asleep, idle and working, four frames each.
 - In a toolbar, an icon sits before its word. An icon-only button has a tooltip.
 - A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
   and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.
@@ -211,7 +268,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
 | teal | Calculator |
 | violet | VEGA (spark), Audio Mixer (sliders) |
-| rose | Images, Calendar, Hive Core, Personalise, Getting Started (rocket) |
+| rose | Images, Calendar, Hive, Personalise, Getting Started (rocket) |
 | slate | Settings (gear), Quick settings, Disk Utility |
 
 ## 8. Components
@@ -345,6 +402,25 @@ Agents may restyle and replace parts of the interface, within these limits.
 5. **Never through this door:** sign-in, permission prompts, the Hive's own approval card and the recovery screens. An agent cannot
    restyle the thing that asks for consent.
 
+## 13a. The Hive: one place for agents and VEGA
+
+Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about them lives anywhere else on the desktop
+(the Task Manager keeps a technical Agents tab until the agents run outside the kernel, and it is not where people are sent).
+
+| part | rule |
+|---|---|
+| top bar | one button with the word Hive. It adds a word only when there is something to say: `working`, `needs you`, `stopped`. It is filled with the accent only for `needs you`. There is no separate VEGA or robot button |
+| the switch | top right of the panel, with its state in words beside it (Agents on, Agents off). It is the one switch of docs/RULES.md, rule 5. Off shows a card that says nothing runs |
+| a question | comes above everything else as a card with the agent's picture: "Wrench wants to remove an app.", then Deny and Allow. The same card shows in that agent's conversation. Never a tool's code name |
+| agents | one row each: picture, name, job, and one word at the right (Resting, Working, Waiting for you, Stopped). A row opens that agent's page |
+| what they did | the newest entries of the ledger as sentences ("Gremlin  Ran the self tests."). "See everything" lists them all and says in words whether the record was changed |
+| an agent's page | back, picture, name and job, its own switch, its job as one button, what it may do in three lines (on its own, asks you first, never), and its conversation |
+| VEGA | the line at the bottom of the first page. What is typed there opens VEGA's conversation. The dock's VEGA tile opens the same conversation in the same panel |
+
+- Words a person would say. Not level, mandate, ledger, chain, tool names or "Local".
+- A word is shown only when it differs between rows or over time. A label that is the same everywhere is left out.
+- Working is said only while an agent works something out. Awake with nothing to do is Resting.
+
 ## 14. Before you merge a screen
 
 - [ ] Spacing, radius, type and colour come from this page; purpose colour matches section 6
@@ -363,11 +439,13 @@ Agents may restyle and replace parts of the interface, within these limits.
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
 | Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
-| Hive Core, System Resources & Tasks, Chat, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
+| Hive (agents and VEGA in one panel, section 13a), System Resources & Tasks, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |
 | Battery level, temperature, fan | to build: needs drivers, and shows no number until then |
+| Soda Fluid theme (section 0): pale room, pale frost, light bars, dark writing | built, on every screen; the start-up terminal stays dark |
+| The soda glass in the background of Soda Fluid | built (`shell/soda.p`); `SODA_LIVE 0` in `shell/theme.p` shows a painted room in its place |
 | Media Player, Music, Weather, Mail, App Store, web search | to build |
 
 ## 16. Where these rules come from

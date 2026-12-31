@@ -239,7 +239,7 @@ fn sheet_depth x:i64 y:i64 w:i64 h:i64 a:i64
   if th_dark() != 0
     veil(x, y, w, h, 14, 16 << 40 | 0xffffff)
   else
-    veil(x, y, w, h, 14, 14 << 24 | 0xb0707c)
+    veil(x, y, w, h, 14, 14 << 24 | lc_tint(0xb0707c))
   end
 endfn
 
@@ -308,8 +308,11 @@ fn brand x:i64 y:i64 k:i64
   end
   tw = w + 2 * px
   th = h + 2 * py
-  raise(x, y, tw, th, r, 1)
-  rrect(x, y, tw, th, pk(r, 0xfffafa, 256))
-  veil(x, y, tw, th, r, 26 << 24 | 0xc98a96)
+  ; Soda Fluid shows the mark bare, with no tile behind it (docs/DESIGN.md, section 0)
+  if th_soda() == 0
+    raise(x, y, tw, th, r, 1)
+    rrect(x, y, tw, th, pk(r, 0xfffafa, 256))
+    veil(x, y, tw, th, r, 26 << 24 | 0xc98a96)
+  end
   img(o, x + px, y + py, w, h, 256)
 endfn

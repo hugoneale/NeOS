@@ -11,9 +11,14 @@
 ;   3 mute(m)         1 silent, 0 not
 ;   4 chime(vol)      play the NeOS chime at volume 0 to 256; the voice it plays on, or -1 when all eight are busy
 ;   5 quiet()         stop every sound
+;   6 bank()          where the desktop is to copy NeOS's sounds (svc/cues.p): the address here, how many bytes, how many sounds
+;   7 cue(n + vol * 256)  play sound n (1 to 15) of that bank at volume 0 to 256; its voice, or -1: no such sound in the bank as
+;                     it is now, or all eight voices busy
+;   8 level()         how loud the mix has been since this was last asked, 0 to 32767, and how many sounds play now. The colours
+;                     of the desktop follow it (apps/alive.p)
 ;
-; What it plays today is what it brought along. Sound from a program needs a way to hand samples over; the mixer here is ready
-; for it and no request does it yet.
+; The chime it brought along; the fifteen sounds are handed to it. Sound from a program needs a way to hand samples over as they
+; are made; the mixer here is ready for it and no request does it yet.
 static SNQ 256
 static SNA 256
 
@@ -65,6 +70,28 @@ fn sn_serve -> i64 !hw
       call mix_stop i
     end
     st64 a 0 0
+  end
+  if eq op 6
+    b = static SNB
+    x = addr b
+    st64 a 0 x
+    st64 a 1 SNB_BYTES
+    st64 a 2 SND_N
+  end
+  if eq op 7
+    n = and a1 255
+    v = shr a1 8
+    if ugt v 256
+      v = 256
+    end
+    v = call snd_play n v
+    st64 a 0 v
+  end
+  if eq op 8
+    v = call mix_level
+    st64 a 0 v
+    n = call mix_nbusy
+    st64 a 1 n
   end
   ret 32
 endfn

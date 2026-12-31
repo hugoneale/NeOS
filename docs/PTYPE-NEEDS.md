@@ -78,3 +78,10 @@ Found while building K0. Each item becomes a change in P-Language, with tests th
 37. User programs cannot form a pointer except through `phys`, which needs `!hw` (the tests use it to attack the kernel on
     purpose). A user-mode `phys` would be wrong; a user heap buf from `mmap` should have a language form (`x = mmap_buf n`).
 38. No per-CPU statics: per-CPU data is an array indexed by `cpu_id`.
+
+## Found while building the hypervisor (Twin Core T1)
+
+39. No forms for the AMD-V instructions (`vmrun`, `vmload`, `vmsave`, `clgi`, `stgi`) nor, later, Intel's (`vmxon`, `vmlaunch`, `vmresume`,
+    `vmread`, `vmwrite`). NeOS keeps them in a 45-byte stub and reaches it by rewriting a saved interrupt frame (`kernel/hv.p`), which
+    costs two interrupts for every switch between NeOS and a guest. A `vmrun` form that saves and loads the general registers around
+    the instruction would remove the stub and both interrupts.

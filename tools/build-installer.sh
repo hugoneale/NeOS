@@ -27,23 +27,27 @@ python3 tools/gentext.py install/pic.txt > build/insttext.p
 echo "const NEOS_TS 25" > build/tune.p
 echo "const NEOS_MS 20" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid scene lava liquid ux icons desk draw2 welcome cursor snap switch; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene lava liquid ux icons desk draw2 flow pour welcome cursor snap switch; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
 python3 "$PL/bin/p" op gpu/draw.p -o build/gpu_draw.p
 python3 "$PL/bin/p" op install/pic.p -o build/instpic.p
+python3 "$PL/bin/p" op install/gpt.p -o build/instgpt.p
 [ -f build/vegatexts.p ] || python3 tools/genvega.py build/vegatexts.p
 PTYPE=$PL tools/build_apps.sh
-UI="$PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p build/vegatexts.p build/texts_os.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p boot/gfx.p boot/cursor.p boot/ui.p boot/main.p gpu/none.p"
+UI="$PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p build/vegatexts.p build/texts_os.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p boot/gfx.p boot/cursor.p boot/ui.p boot/main.p gpu/none.p"
 # every kernel part except the boot self-tests and the main of the self-test kernel; tools/shake.py then drops what the installer
 # cannot reach (the network stack, TLS, Wi-Fi, audio, and most of the shell)
 KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|main.p|ktest*.p|nettest.p|wifitest.p|tlstest.p|audtest.p|build/tlsvec.p) ;;
+    # the hypervisor (docs/TWIN.md) is not in this image yet: nothing here starts a guest. kernel/hv_none.p answers its two vectors
+    hv.p) KP="$KP kernel/hv_none.p kernel/hvn_none.p" ;;
+    build/hvgen.p|hvdev.p|hvpci.p|hvnet.p|hvlinux.p) ;;
     build/*|boot/*) KP="$KP $f" ;;
     *) KP="$KP kernel/$f" ;;
   esac
 done
-cat kernel/boot.p boot/hw.p boot/fwfb.p boot/set2.p $KP $UI build/instgen.p install/console.p install/inst.p build/instpic.p install/screen.p install/main.p > build/installer-all.p
+cat kernel/boot.p boot/hw.p boot/fwfb.p boot/set2.p $KP $UI build/instgen.p install/console.p install/inst.p build/instgpt.p build/instpic.p install/screen.p install/main.p > build/installer-all.p
 python3 tools/shake.py build/installer-all.p build/installer-shaken.p
 "$PC" < build/installer-shaken.p > build/installer.bin
 echo "built build/installer.bin ($(wc -c < build/installer.bin) bytes)"

@@ -93,18 +93,42 @@ fn draw_base
   call gset G_H SH
   call gfx_size SW SH
   fb = static FB
-  call lv_draw fb 0
-  hh = shr SH 1
-  call veil 0 0 SW hh 0 0xaa006414050a
-  call veil 0 hh SW hh 0 0x6400be14050a
+  call sets_init
+  call wall_still fb
+  so = call th_soda
+  if eq so 0
+    hh = shr SH 1
+    call veil 0 0 SW hh 0 0xaa006414050a
+    call veil 0 hh SW hh 0 0x6400be14050a
+  end
+endfn
+
+; the start-up terminal stands on a plain dark ground, whatever the theme: its tiles are dark
+fn draw_base_dark
+  call fx_init SW SH
+  call gset G_W SW
+  call gset G_H SH
+  call gfx_size SW SH
+  call rr 0 0 SW SH 0 0xff14050a
+  call veil 0 0 SW SH 0 0x0000402a0c16
+endfn
+
+; a hairline on the wallpaper or on its glass: light over the lava, ink in the pale room. a: how strong, 0..255
+fn hair a:i64 -> i64
+  c = call on_wall WHITE
+  a = shl a 24
+  c = or c a
+  ret c
 endfn
 
 ; top bar: the mark, where you are, and what is true of the computer; the hairline under it
 fn topbar kl:i64 kr:i64
   call brand 24 12 0
-  w = call tx F_BTN 84 35 kl WHITE
-  call txr F_BODY 1884 35 kr WHITE
-  call rr 0 58 1920 1 0 0x50ffffff
+  wc = call on_wall WHITE
+  w = call tx F_BTN 84 35 kl wc
+  call txr F_BODY 1884 35 kr wc
+  hc = call hair 80
+  call rr 0 58 1920 1 0 hc
 endfn
 
 ; floating pill with the keys that work, at the bottom of the screen
@@ -114,7 +138,8 @@ fn bottom_pill k:i64
   hw = shr pw 1
   x = sub 960 hw
   call ws_glass x 1006 pw 48 24 226
-  call txc F_BODY 960 1035 k WHITE
+  wc = call on_wall WHITE
+  call txc F_BODY 960 1035 k wc
 endfn
 
 ; an image centred on cx
@@ -355,9 +380,11 @@ fn menu_static sel:i64 cd:i64
   call brand x 112 2
   x = add x I_MARK86_W
   x = add x 56
-  w = call tx F_TITLE x 194 T_WORD WHITE
-  call txc F_SUB 960 288 T_TAG1 WHITE
-  call txc F_BODY 960 322 T_TAG2 0xf0dfe2
+  wc = call on_wall WHITE
+  w = call tx F_TITLE x 194 T_WORD wc
+  call txc F_SUB 960 288 T_TAG1 wc
+  wc = call on_wall 0xf0dfe2
+  call txc F_BODY 960 322 T_TAG2 wc
   call raise 550 366 820 484 24 4
   call ws_glass 550 366 820 484 24 226
   call bottom_pill T_PILL
@@ -706,8 +733,10 @@ fn bed_static
   end
   call raise 1272 88 612 892 24 4
   call ws_glass 1272 88 612 892 24 236
-  w = call tx F_SUB 1300 138 T_TRACE WHITE
-  call rr 1300 162 556 1 0 0x40ffffff
+  wc = call on_wall WHITE
+  w = call tx F_SUB 1300 138 T_TRACE wc
+  hc = call hair 64
+  call rr 1300 162 556 1 0 hc
   call bottom_pill T_TASK
 endfn
 
@@ -960,7 +989,8 @@ fn trace_dyn
       s = slice tl ln m
       y = mul i 30
       y = add y 200
-      w = call tbuf F_MONO 1300 y s 0xf0dfe2
+      wc = call on_wall 0xf0dfe2
+      w = call tbuf F_MONO 1300 y s wc
     end
   end
 endfn
@@ -986,6 +1016,7 @@ fn clock_dyn hm:i64
   s = slice b 0 5
   w = call tbuf_w F_MONO s
   x = sub 1890 w
-  w = call tbuf F_MONO x 1035 s WHITE
+  wc = call on_wall WHITE
+  w = call tbuf F_MONO x 1035 s wc
 endfn
 

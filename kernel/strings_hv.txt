@@ -1,0 +1,58 @@
+HV_YES|twin: AMD-V with nested paging, a guest can run beside NeOS
+HV_NO|twin: this processor cannot run a guest: 
+HV_NO1|it has no AMD-V
+HV_NO2|AMD-V is switched off in the firmware
+HV_NO3|it has no nested paging
+HV_NO4|no memory for it
+HV_NO5|the memory manager is not up
+HV_SAYS|twin: the guest wrote: 
+HV_EXITS|twin: times the guest handed the processor back: 
+T_HVNONE|without AMD-V the kernel says so and starts no guest
+T_HVRUN|a guest runs in its own processor mode and halts
+T_HVCON|the guest's console text reaches NeOS
+T_HVREG|registers go into the guest and come back
+T_HVCPUID|the guest sees NeOS as its hypervisor
+T_HVSUM|the guest's arithmetic is right
+T_HVESC|a guest that reaches outside its memory is stopped at that address
+T_HVSPIN|a guest that never stops is stopped when its time is up
+T_HVTICK|NeOS kept its interrupts while that guest held them off
+T_HVMSR|a guest that reads a register of the host gets a fault, not the value
+T_HVNEST|a guest cannot start a guest of its own
+T_HVCALL|a guest hands NeOS a result
+T_HVTWO|two guests with the same addresses do not see each other's memory
+T_HVFREE|guest memory is all returned
+T_HVCPU2|a guest runs on another processor
+T_HVFULL|a fifth guest is refused
+HV_NP1|twin: a guest without paging of its own is kept apart by this processor
+HV_NP2|twin: this processor does not keep a guest without paging of its own apart (QEMU's emulation): such guests are refused
+T_HVREAL|a guest without paging of its own cannot reach outside its memory either
+T_HVLONG|a 64-bit guest runs with all 64 bits of its registers and memory
+T_HVOWN|a guest reads and writes its own special registers
+T_HVHOST|and the host's are as they were
+T_HVFX|two guests taking turns each keep their own vector registers
+T_HVTICKS|a guest sets its timer, sleeps and is woken by five of its own interrupts
+T_HVTIME|and they came at the guest timer's pace
+T_HVWIN|an interrupt that comes while the guest has them off arrives the moment it lets them in
+T_HVSER|a guest sets up its serial port and its text arrives
+HVL_HEAD|twin: starting Linux as a guest
+HVL_NOHV|twin: no guest can run on this processor
+HVL_NOMOD|twin: no Linux image and RAM disk were given
+HVL_REFUSED|twin: the Linux image was refused, reason 
+HVL_END|twin: Linux ended, why / detail / last address: 
+HVL_STATS|twin: times it handed the processor back / ticks / bytes on its serial port: 
+T_HVDISK1|a guest's drive: a read and a write through its request queue reach the right sectors, and its interrupt is asked for
+T_HVDISK2|a request past the end of the drive and a write to a read-only drive are refused, and the drive is unchanged
+T_HVDISK3|a guest that was given no drive finds none on its PCI bus
+HVL_DISK|twin: the guest's drive, sectors read / written / requests refused: 
+HVL_MARK|twin: the drive holds the line Linux wrote
+HVL_NOMARK|twin: the drive does not hold the line Linux wrote
+HVL_NONET|twin: NeOS has no network of its own up, so the guest gets no network card
+HVL_NET|twin: the guest has a network card; NeOS will look for it at 
+HVL_NOCONN|twin: the Linux server was not reached
+HVL_ANS|twin: the Linux server answered: 
+HVL_PING|twin: the guest answered NeOS's ping
+HVL_NOPING|twin: the guest did not answer NeOS's ping
+HVL_NETSTAT|twin: the guest's network card, frames to NeOS / to the guest / thrown away / lost: 
+T_HVNET1|a guest's network card: a frame it sends to everyone reaches NeOS, one for another address is thrown away
+T_HVNET2|a frame NeOS sends to the guest's address lands in the guest's memory and does not go to the adapter
+T_HVNET3|a guest that was given no network card finds none, and its rings' memory is back when it ends

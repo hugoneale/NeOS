@@ -1,0 +1,8 @@
+; Gremlin tests: the self tests, the fuzzer, and the gate every draft has to pass before it can be staged.
+agent gremlin
+mandate 3
+steps 12
+memory 96
+tool test_run
+tool fuzz
+tool gate

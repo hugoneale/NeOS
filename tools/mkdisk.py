@@ -2,6 +2,8 @@
 """Make the demo NeOS drive.
   sector 0          NeSecure header (empty: NeSecure fills it on first boot)
   16 ..             asset pack (fonts, marks, morph path), plain and checked against the SHA-256 compiled into NeBoot
+  32256 .. 32511      the kernel's function names (build/ksyms.bin, when the build made one): plain, not secret, used for
+                      naming where a stop happened and for nothing else
   32784 .. 32911      Bedrock partition (read-only, hash checked)
   32912 ..           the NeOS volume: 4096 sectors, encrypted in place on first boot, and then room that has never held anything;
                      NeOS lets the volume grow into it when it first makes its file system (kernel/vol.p, vol_grow)
@@ -19,6 +21,10 @@ assert ASSET_LBA * 512 + len(assets) <= BR_LBA * 512 and BR_LBA * 512 + len(br) 
 img = bytearray(VOL_LBA * 512)
 img[ASSET_LBA * 512:ASSET_LBA * 512 + len(assets)] = assets
 img[BR_LBA * 512:BR_LBA * 512 + len(br)] = br
+if os.path.exists(d + '/ksyms.bin'):
+    ks = open(d + '/ksyms.bin', 'rb').read()
+    assert len(ks) <= 256 * 512
+    img[32256 * 512:32256 * 512 + len(ks)] = ks
 size = sys.argv[2] if len(sys.argv) > 2 else '16'
 if size.startswith('room='):
     # each program file takes whole blocks of 4 KiB, and one more for what the file system keeps about it

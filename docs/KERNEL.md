@@ -22,6 +22,7 @@ This document describes the x86-64 kernel. The AArch64 kernel (QEMU virt) is in 
 | `kernel/sched.p` | **K3** threads, priority classes, preemptive round-robin, sleep, block/wake, policy table |
 | `kernel/aml.p`, `kernel/battery.p`, `kernel/acpi.p` | Battery, mains, lid, power button and sleep through the PC's ACPI byte code (`docs/POWER.md`) |
 | `kernel/cap.p`, `ipc.p` | capabilities and synchronous IPC |
+| `kernel/hv.p`, `kernel/gen_hv.py` | the hypervisor: guests beside NeOS on AMD processors (`docs/TWIN.md`) |
 | `kernel/ktest2.p`, `ktest3.p`, `main.p` | boot tests and the entry point |
 
 ## K1: interrupts
