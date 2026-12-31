@@ -519,6 +519,13 @@ fn vid_pictures win:i64 clk:i64
     if late != 0
       as_set(win, VID_DROP, as_get(win, VID_DROP) + 1)
       left += 1
+      ; the sound must not run dry while pictures are caught up with
+      if left & 1 == 0
+        if as_get(win, VID_SND) != 0
+          md_out_poll()
+          vid_feed(win)
+        end
+      end
     else
       as_set(win, VID_FORCE, 0)
       vid_show(win)

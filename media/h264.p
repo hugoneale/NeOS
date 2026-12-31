@@ -26,7 +26,7 @@ static H2KEY 320
 static H2WT 3072
 static H2IW 8448
 static H2MM 1056
-static H2F 33554560
+static H2F 21934336
 ; for each block of 16 x 16: 16 bytes (HB_), and the slice it belongs to + 1 (0: not worked out yet)
 static H2MB 130560
 static H2MS 16384
@@ -906,7 +906,7 @@ fn h2_start sp:i64 -> i64
   end
   dpb = h2_sg(sp, SP_DPB)
   fsz = w * h * 384
-  n = imin(33554432 / fsz, 34)
+  n = imin(21934080 / fsz, 34)
   if n < h2_sg(sp, SP_REFS) + 2
     ret 0
   end

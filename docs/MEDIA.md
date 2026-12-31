@@ -78,7 +78,7 @@ flipped, cut short or overwritten, with and without a jump to the middle.
 
 | kind | reads | how close |
 |---|---|---|
-| H.264 in an MP4 file (`.mp4`, `.m4v`, `.mov`) | Baseline, Main and High with 8 bits and 4:2:0, whole pictures: both codes, all blocks and vectors, pictures from both sides, weights, up to 16 kept pictures, 8 x 8 blocks, a film's own quantiser weights, slices, up to 1920 x 1088; sound in AAC | **the same as ffmpeg's in every dot**; sound as above |
+| H.264 in an MP4 file (`.mp4`, `.m4v`, `.mov`) | Baseline, Main and High with 8 bits and 4:2:0, whole pictures: both codes, all blocks and vectors, pictures from both sides, weights, up to 16 kept pictures (5 at 1920 x 1080, 13 at 1280 x 720), 8 x 8 blocks, a film's own quantiser weights, slices, up to 1920 x 1088; sound in AAC | **the same as ffmpeg's in every dot**; sound as above |
 | MPEG-1 film (`.mpg`, `.mpeg`, the `.dat` of a Video CD, MPEG-1 packed as a DVD packs it) | all three kinds of picture, whole and half dot movement, a film's own block weights, any size up to 1280 x 720, every picture rate; sound in layers 1 to 3 through `media/mp3.p` | pictures within 4 of 256 of ffmpeg's and 0.02 on average (8 after six seconds without a picture that stands alone); sound within 1 of 65536 |
 | MPEG-1 pictures alone (`.m1v`, `.mpv`) | the same, silent | the same |
 
@@ -156,6 +156,12 @@ Video hands each picture to the desktop's sheet of pictures (`pix_new`, `pix_tou
 the film's own size, at most 640 x 480, and the desktop paints it larger. A picture is many requests of a program to the desktop,
 so it goes over a few rows at a time and the sound is fed in between; when pictures are left out turn after turn they go over at
 half and then a quarter of the size, and `film_fast` spares the work on H.264 pictures nothing leans on. Opening reads 128 KiB of the film through the desktop, which is the wait before the first picture.
+
+A program gets all its memory when it starts, used or not: Video 57 MB (most of it the pictures H.264 keeps), Music 27, Recorder 23. The
+system itself takes about 390 MB, so a machine with 512 MB runs any one of them but not all three beside many other windows; the one that
+does not fit says that it stopped because of an error. Giving out memory only as it is touched would end that and belongs to the kernel.
+A film of 1 MB or more is kept on the drive, and a program reads it 4 KB a request (docs/APPS.md, "Music, films and photos"): until a
+request carries more, such a film is read too slowly to play at its full rate.
 
 `python3 tests/test_media_apps.py` runs the three in the simulator (47 checks: lists, playing, seeking, the picture on the screen
 against ffmpeg's, recording and deleting). `python3 tests/test_media_image.py` boots the image under QEMU with a sound card whose

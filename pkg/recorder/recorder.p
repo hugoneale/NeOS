@@ -333,7 +333,7 @@ fn rec_play win:i64 i:i64
   md_src(win, ino, 0)
   as_set(win, REC_ERR, 0)
   as_set(win, REC_ASK, 0)
-  if snd_open(md_size()) == 0
+  if snd_open_wav(md_size()) == 0
     as_set(win, REC_ST, 0)
     as_set(win, REC_INO, 0)
     as_set(win, REC_ERR, 4)
@@ -365,7 +365,7 @@ fn rec_feed win:i64
       if as_get(win, REC_EOF) != 0
         break
       end
-      have = snd_next()
+      have = wav_next()
       off = 0
       if have <= 0
         have = 0

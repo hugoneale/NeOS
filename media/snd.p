@@ -800,7 +800,7 @@ fn wav_seek f:i64 -> i64
 endfn
 
 ; ---- every kind ----
-fn snd_open size:i64 -> i64
+fn snd_begin size:i64
   s = static SNS
   for i 0 64
     s.u64[i] = 0
@@ -810,6 +810,23 @@ fn snd_open size:i64 -> i64
     t.u64[i] = 0
   end
   s.u64[SN_SIZE] = size
+endfn
+
+; snd_open for WAV alone, to be read on with wav_next: a program that needs no other kind does without the others and their tables
+fn snd_open_wav size:i64 -> i64
+  s = static SNS
+  snd_begin(size)
+  k = 0
+  if sn_be(0, 4) == 0x52494646
+    k = wav_open(0)
+  end
+  s.u64[SN_KIND] = k
+  ret k
+endfn
+
+fn snd_open size:i64 -> i64
+  s = static SNS
+  snd_begin(size)
   base = 0
   ; an ID3 tag may stand in front of any kind of file
   if sn_be(0, 3) == 0x494433

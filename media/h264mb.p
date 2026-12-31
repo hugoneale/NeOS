@@ -18,8 +18,8 @@ static H2RP 262144
 static H2RC 262144
 static H2MD 524288
 ; for the picture kept: the vectors and pictures of its small blocks, for the blocks of later pictures without vectors of their own
-static H2CM 5600000
-static H2CP 1400000
+static H2CM 3655680
+static H2CP 913920
 static H2PV 128
 static H2SB 64
 

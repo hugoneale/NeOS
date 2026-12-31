@@ -61,11 +61,7 @@ fn film_open size:i64 -> i64
   mv_set(MV_DIRECT, 1)
   fk_set(FK_KIND, FK_MP4)
   ; what snd_open does (media/snd.p), for this one kind of sound: a film's program need not carry the others
-  sns = static SNS
-  for i 0 64
-    sns.u64[i] = 0
-  end
-  sn_set(SN_SIZE, size)
+  snd_begin(size)
   snd = 0
   if mp4_open(size) != 0
     if m4a_open() != 0

@@ -107,7 +107,9 @@ try:
         DISK = 'build/media-test.img'
         subprocess.run([sys.executable, 'tools/mkdisk.py', DISK], check=True, stdout=subprocess.DEVNULL)
         PW, ACC = 'NeOS-Quantum-2026', 'hugopass123'
-        q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-audiodev',
+        # 1 GB: the system takes some 390 MB for itself, and a program gets all its memory when it starts (Video 57 MB, Music 27, Recorder 23).
+        # In 512 MB each of them runs, but not all three beside the windows this test leaves open
+        q = Q(DISK, kernel='build/neos-os.bin', mem='1024', extra=['-smp', '2', '-cpu', 'max', '-audiodev',
               'sdl,id=snd0,in.frequency=44100,in.format=s16,in.channels=2,out.frequency=44100,out.format=s16,out.channels=2',
               '-device', 'intel-hda', '-device', 'hda-duplex,audiodev=snd0'])
         def size(): return os.path.getsize(OUT) // 4 if os.path.exists(OUT) else 0
@@ -152,21 +154,25 @@ try:
             # there is slowest at: the film is given the time it takes to open, and a picture a second is what it shows. The sound
             # must come through whole all the same, and the pictures must be the film's and move
             def bars(p): return [int(((np.abs(p - np.array(c)).max(2)) < 48).sum()) for c in ((255, 0, 255), (0, 255, 255), (255, 255, 0), (0, 255, 0), (0, 0, 255))]
-            # the film written last stands first in the list
-            for kind, hz, keys in (('MPEG-1 film', 1500, []), ('MP4 film', 2000, ['esc', 'down'])):
+            # the list goes by name: film.mp4, film.mpg
+            for kind, hz, keys in (('MP4 film', 2000, []), ('MPEG-1 film', 1500, ['esc', 'down'])):
                 for c in keys: q.press(c, settle=3)
-                a = size(); t0 = time.time(); q.press('ret', settle=2); p1 = shot('media-image-video')
+                a = size(); t0 = time.time(); q.press('ret', settle=2); p1 = shot('media-image-video-%d' % hz)
                 while min(bars(p1)) <= 3000 and time.time() - t0 < 60:
-                    time.sleep(2); p1 = shot('media-image-video')
+                    time.sleep(2); p1 = shot('media-image-video-%d' % hz)
                 t1 = time.time() - t0
                 check(min(bars(p1)) > 3000, '%s: its colour bars are on the screen after %.0f s (%s dots of magenta, cyan, yellow, green, blue)' % (kind, t1, bars(p1)))
                 moved = 0
                 while time.time() - t0 < t1 + 30:
-                    time.sleep(2); p2 = shot('media-image-video2'); moved = int((np.abs(p1 - p2).max(2) > 60).sum())
+                    time.sleep(2); p2 = shot('media-image-video2-%d' % hz); moved = int((np.abs(p1 - p2).max(2) > 60).sum())
                     if moved > 200: break
                 check(moved > 200, '%s: a little later the picture is another one (%d dots differ)' % (kind, moved))
-                while size() - a < 44100 * 14 and time.time() - t0 < 60: time.sleep(1)
-                b = size(); k = tones(heard(a, b), hz)
+                # opening takes the emulator longer than the film lasts: listen until most of it was heard
+                while True:
+                    b = size(); k = tones(heard(a, b), hz)
+                    if k >= 24 or time.time() - t0 > t1 + 45: break
+                    time.sleep(2)
+                np.fromfile(OUT, dtype='<i2')[a * 2:b * 2].tofile('build/media-image-%d.raw' % hz)
                 check(k >= 20, '%s: its sound is heard: %d Hz for %.1f s of its 7, in the %.1f that passed' % (kind, hz, k / 4, (b - a) / 44100))
             check(q.alive() and 'NEOS-PANIC' not in q.dbg(), 'the system is still up')
         finally:

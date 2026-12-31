@@ -12,7 +12,7 @@
 ;   m4_key(t, i)             the last sample at or before i that stands alone
 ; Every number a file gives is checked against the file and the tables before it is used.
 static M4S 2048
-static M4T 16777216
+static M4T 8388608
 const M4_SIZE 0
 const M4_USED 1      ; bytes of M4T taken
 const M4_MTS 2       ; the film's clock, ticks in a second
@@ -134,7 +134,7 @@ fn m4_keep p:i64 n:i64 -> i64
   if n < 0
     ret 0 - 1
   end
-  if n > 16777216 - 8 - u
+  if n > 8388608 - 8 - u
     s.u64[M4_BAD] = 1
     ret 0 - 1
   end
