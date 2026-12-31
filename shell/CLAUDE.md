@@ -15,6 +15,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_ux.py`, `tests/test_keyboard.py` |
 | Rules every control follows | `ux.p` | `tests/test_ux.py`, `tests/test_controls.py` |
+| Tooltips after two seconds: every control has words in `tips/` | `tip.p` (`docs/TIPS.md`) | `tests/test_tips.py` |
 | Materials, themes, icons, pointer | `theme.p glass.p icons.p draw2.p cursor.p` (`docs/LOOK.md`) | `tests/test_contrast.py`, `tests/test_frame.py` |
 | Live backgrounds | `lava.p fluid.p liquid.p scene.p` (`docs/DEPTH.md`) | `tests/test_fluid.py`, `tests/test_scene.py` |
 | Motion | `motion.p` (`docs/MOTION.md`) | `tests/test_motion.py` |

@@ -21,6 +21,8 @@ const IP_MODE 11
 const IP_NOPT 12
 const IP_WHY 13
 const IP_ROWS 4
+; a row of the lists has a number of its own: UX_OPT + 3 is Back
+const IP_ROW 80
 static IPS 128
 ; what is typed (never a password, only its length)
 static IPB 64
@@ -102,9 +104,12 @@ fn ip_press k:i64 -> i64
   if k == WS_BACK
     ret 27
   end
-  i = k - UX_OPT
+  i = k - IP_ROW
+  if i < 0
+    i = k - UX_OPT
+  end
   if i >= 0
-    if i < 3 + IP_ROWS
+    if i < IP_ROWS
       ret 256 + i
     end
   end
@@ -241,6 +246,7 @@ fn ip_draw
   ink = th_ink()
   mut = th_muted()
   ux_clear()
+  tip_screen(10 + scr)
   cur_clear()
   if th_soda() == 0
     veil(0, 0, W, H, 0, 110 << 40 | 150 << 24 | 0x14050a)
@@ -365,7 +371,7 @@ fn ip_draw
       z = ip_name(i, cx + 60, ry + 9, ink)
       if ip_fits(i) != 0
         ws_t(F_SMALL, cx + 60, ry + 31, T_IP_FITS, mut)
-        ux_hit(UX_OPT + i, cx, ry, cw, 58)
+        ux_hit(IP_ROW + i, cx, ry, cw, 58)
       else
         ws_t(F_SMALL, cx + 60, ry + 31, T_IP_SMALL, mut)
         ip_dim(cx, ry, cw, 58)
@@ -509,7 +515,7 @@ fn ip_where cx:i64 cy:i64 cw:i64 -> i64
       end
     end
     ws_t(F_SMALL, cx + 60, ry + 31, T_IP_OFD + (k - 1) * 2, mut)
-    ux_hit(UX_OPT + i, cx, ry, cw, 58)
+    ux_hit(IP_ROW + i, cx, ry, cw, 58)
   end
   w = ip_get(IP_WHY)
   if w != 0

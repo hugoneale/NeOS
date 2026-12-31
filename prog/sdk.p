@@ -225,6 +225,30 @@ fn ux_hint x:i64 y:i64 w:i64 h:i64 why:i64
   pl_put(13 | ((why | 1024) << 32), x, y, (w << 16) | h, 0)
 endfn
 
+; what a thing does (shell/tip.p), as apps/sdk.p has it for an app inside the desktop
+const TIP_AREA 3584
+fn tip_page p:i64
+  pl_put(48 | (p << 32), 1, TITLEH, 0, 0)
+endfn
+
+fn tips id:i64 s:buf
+  n = imin(len(s), 500)
+  t = slice s 0 n
+  pl_put(49 | (n << 16) | (id << 32), 1, TITLEH, 0, 0)
+  pl_str(t)
+endfn
+
+fn tip id:i64 k:i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  tips(id, s)
+endfn
+
+fn tip_area n:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(50 | (n << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
+endfn
+
 ; the desktop's pictures: a line icon, a filled icon, a tile
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   pl_put(8 | (a << 32), x, y, s, col & 0xffffff)

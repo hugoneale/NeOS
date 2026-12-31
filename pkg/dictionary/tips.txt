@@ -1,0 +1,12 @@
+about|Looks up what an English word means, and keeps words of your own.
+1|Type a word. The list follows as you type.
+2|Adds a word of your own with its meaning.
+3|Keeps this word in your own list.
+4|Goes back without keeping it.
+5|Removes this word of yours.
+6|Copies the word and its meaning.
+7|The word you want to add.
+8|What the word means.
+10|A word for a person, a place or a thing.
+11-13|What kind of word it is.
+100-199|Shows what this word means.

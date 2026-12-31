@@ -1938,6 +1938,7 @@ fn files_tool2 id:i64 x:i64 y:i64 w:i64 ki:i64 no:i64
 endfn
 
 fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  tip_page(as_get(win, F_MODE))
   files_note(win)
   appcard(x, y, w, h)
   ink = th_ink()
@@ -2027,6 +2028,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_MBFREE, mut)
   end
   rrect(sx, uy + 27, 184, 6, pk(3, th_ink(), 34))
+  tip_area(1, sx, uy, 184, 36)
   rrect(sx, uy + 27, imax(184 * pct / 100, 6), 6, pk(3, th_soft(), 256))
   ; the line between the places and the folder
   rrect(x + 212, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))

@@ -384,6 +384,7 @@ fn app_draw win:i64 w:i64 h:i64
     end
   end
   edged(bx0, top, w - 48, ch, 10)
+  tip_area(1, bx0, top, w - 48, ch)
   if bx(7) == 0
     if st == BXS_DONE
       a = dk(F_BODY, bx0 + 16, top + 14, AT_BX_QUIET, mut)

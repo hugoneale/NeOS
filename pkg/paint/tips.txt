@@ -1,0 +1,20 @@
+about|Draw with the pointer, or draw on a picture you have.
+1|Starts with an empty canvas.
+2|Opens a picture from your Pictures folder, or goes back to the canvas.
+3|Saves your painting in Pictures. (Ctrl+S)
+4|Takes back the last thing you drew. (Ctrl+Z)
+5|Smaller|Shows the canvas smaller.
+6|Larger|Shows the canvas larger, for fine work.
+10|Draws a thin, hard line.
+11|Draws a wide, soft line.
+12|Rubs out what you drew.
+13|Draws a straight line. Press at one end and let go at the other.
+14|Draws a box from corner to corner.
+15|Draws an oval.
+16|Fills a closed shape with the colour.
+17|Takes the colour from a place in the picture.
+20-23|How thick the line is.
+24|Fills boxes and ovals instead of drawing only their edge.
+30|The canvas. Press and drag to draw.
+40-79|Draws with this colour.
+100-199|Opens this picture.
