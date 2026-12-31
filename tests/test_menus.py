@@ -86,7 +86,7 @@ CASES = [
     ('Calculator: Clear', typed('calc', '12') + right(300, 300), 2, 1, cell(2, 1, 0)),
     ('Terminal', app('term') + right(500, 400), 2, None, ()),
     ('Calendar', app('calen') + right(500, 500), 4, None, ()),
-    ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 8, None, ()),
+    ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 9, None, ()),     # the window's own, with where its tabs stand
     ('an app without a menu of its own: its window\'s', app('mixer') + right(400, 400), 8, 7, E(6, 2, 0)),
     # the top bar: File, Edit and View hold what the app in front can do, then what every app has
     ('File, with Files in front: New folder', F + left(171), 11, 0, cell(2, 4, 1)),
