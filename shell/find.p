@@ -396,31 +396,31 @@ fn dr_sort
 endfn
 
 ; the pages: rows of tiles under headings go down the panel; a row that no longer fits begins the next page.
-; DRS: 0 the page on screen 1 the page being filled 2 y 3 the column 4 the first y 5 the last y 6 x 7 columns 8 how wide one is
-static DRS 128
+; DRPG: 0 the page on screen 1 the page being filled 2 y 3 the column 4 the first y 5 the last y 6 x 7 columns 8 how wide one is
+static DRPG 128
 fn dr_room h:i64
-  s = static DRS
+  s = static DRPG
   if s.u64[2] + h > s.u64[5]
     s.u64[1] = s.u64[1] + 1
     s.u64[2] = s.u64[4]
   end
 endfn
 fn dr_endrow
-  s = static DRS
+  s = static DRPG
   if s.u64[3] != 0
     s.u64[3] = 0
     s.u64[2] = s.u64[2] + 94
   end
 endfn
 fn dr_shows -> i64
-  s = static DRS
+  s = static DRPG
   if s.u64[0] == s.u64[1]
     ret 1
   end
   ret 0
 endfn
 fn dr_title k:i64
-  s = static DRS
+  s = static DRPG
   dr_endrow()
   dr_room(124)
   if dr_shows() != 0
@@ -429,7 +429,7 @@ fn dr_title k:i64
   s.u64[2] = s.u64[2] + 32
 endfn
 fn dr_tile a:i64
-  s = static DRS
+  s = static DRPG
   if s.u64[3] == 0
     dr_room(92)
   end
@@ -448,7 +448,7 @@ fn dr_tile a:i64
 endfn
 ; another page: d is -1 or 1 (the arrow keys while nothing is typed)
 fn dr_turn d:i64
-  s = static DRS
+  s = static DRPG
   gset(G_DPAGE, clamp(gget(G_DPAGE) + d, 0, s.u64[1]))
 endfn
 fn dr_cards x:i64 y:i64 w:i64
@@ -490,7 +490,7 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
   rrect(x + 211, y, 1, h, pk(0, th_line(), 256))
   rx = x + 236
   rw = w - 236 - 24
-  s = static DRS
+  s = static DRPG
   s.u64[0] = gget(G_DPAGE)
   s.u64[1] = 0
   s.u64[3] = 0

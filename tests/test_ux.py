@@ -116,7 +116,7 @@ case('search finds a file and Enter opens it', press([], 2, 282) + key(116) + ke
 case('search finds an app by the name under its icon', press([], 2) + [l for c in b'monitor' for l in key(c)] + key(13) + ['T', 'R'] * 10 + ['E 6 2 1', 'E 1 2 8'])
 # the pointer says what it is over (E 16: 0 arrow, 1 text, 3 and 4 an edge to pull), and the edges resize
 case('the pointer is an arrow over the wallpaper', ['M 1000 900'] + T() + ['E 16 0 0'])
-case('the pointer is a text mark over the search bar', ['M 880 1050'] + T() + ['E 16 0 1'])
+case('the pointer is a text mark over the line of the search', press([], 2) + ['M 700 175'] + T() + ['E 16 0 1'])
 case('the pointer turns at the right edge of a window', ['M 1278 500'] + T() + ['E 16 0 3'])
 case('the right edge makes a window wider', drag(1278, 500, 1378, 500) + ['E 4 1 740', 'E 5 1 400'])
 case('the lower edge makes a window taller', drag(900, 735, 900, 795) + ['E 4 1 640', 'E 5 1 460'])
