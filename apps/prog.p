@@ -343,6 +343,9 @@ fn ua_corner x:i64 y:i64 wh:i64 col:i64 co:i64
     end
     if co & 2 != 0
       x1 -= n
+      if x1 < x
+        a = 0
+      end
       if a > 0
         rrect(x1, yy, 1, 1, pk(0, col, a))
       end
@@ -518,13 +521,14 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           if al == 256
             if ey + eh >= bot
               if eh > 14
-                if ew > 11
-                  if ex <= lef
+                ; with tabs down the side the left corner is theirs
+                if ex <= lef
+                  if ts_side(win) == 0
                     co = 1
                   end
-                  if ex + ew >= rig
-                    co = co | 2
-                  end
+                end
+                if ex + ew >= rig
+                  co = co | 2
                 end
               end
             end

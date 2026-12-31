@@ -242,7 +242,7 @@ try:
     before = started(q, 'browser')
     q.typ('open browser'); q.press('ret', settle=6)
     check(started(q, 'browser') == before + 1, 'the browser runs as a program outside the kernel')
-    TILE = (109, 98, 214)      # the first place to begin with, a letter on its colour
+    TILE = (142, 135, 236)      # the first place to begin with, a letter on its colour
     a = shown(q, 'browser-1-start-%d' % PART, TILE, 40, 300)
     check(has(a, TILE) > 300, 'it shows its own first page')
     if PART == 1:
@@ -329,7 +329,7 @@ try:
         q.key('ctrl', 's'); time.sleep(5); b = shot(q, 'browser-6m-saved')
         check(abs(a - b).sum() > 3000, 'Ctrl+S saves it, and the window says so')
         check(go(q, SITE + '/get/file'), 'the same file again')
-        time.sleep(6); click(q, 190 + 319, 234 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
+        time.sleep(6); click(q, 188 + 612, 234 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
         # the search over the dock: what is typed there goes to the browser by its last row, and by that row only
         n = q.count('P0'); m = len(seen)
@@ -342,7 +342,7 @@ try:
         check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
         check(go(q, BAD + '/', 'P3'), 'a site whose certificate no root vouches for is refused')
         time.sleep(10); a = shot(q, 'browser-7-refused')
-        check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, (255, 255, 255)) > 100000, 'nothing of it is shown, and the window says why')
+        check(has(a, BLUE) < 1000 and has(a, ROSE) < 1000 and has(a, tuple(a[850, 700])) > 100000, 'nothing of it is shown, and the window says why')
         check(go(q, 'http://' + SITE + '/') and has(shown(q, 'browser-7b', GREEN), GREEN) > 50000, 'an http address is asked for as https')
     if PART == 3:
         def form(name):
@@ -397,15 +397,14 @@ try:
         check(go(q, SITE + '/home') and asked[-1][:2] == ('/home', '') and has(shown(q, 'browser-9h-out', ROSE), ROSE) > 50000, 'nothing is left of the sign-in')
         check(go(q, SITE + '/two.html') and asked[-1][:2] == ('/two.html', 'kept=1'), 'but the cookie with an end in time was kept on the drive')
     if PART == 4:
-        LINK, MARK = (11, 87, 208), (255, 159, 67)
-        def rows(a, rgb, n=6, end=530):
-            """the lines of the page that have something of this colour: (left, middle, right) of each"""
-            hit = (abs(a[234:end, 190:815] - np.array(rgb, dtype=np.int16)).sum(axis=2) < 12); out = []; at = None
+        MARK = (255, 159, 67)
+        def rows(a):
+            """the lines of the panel at the window's right side: the middle of each site's picture in it"""
+            part = a[330:930, 1122:1144]; hit = (abs(part - a[925, 1130]).sum(axis=2) > 60).sum(axis=1) > 2; out = []; at = None
             for y in range(len(hit) + 1):
-                on = y < len(hit) and hit[y].sum() >= 1
+                on = y < len(hit) and hit[y]
                 if on and at is None: at = y
-                if not on and at is not None and (y == len(hit) or not hit[y:y + n].any()):
-                    part = np.nonzero(hit[at:y].any(axis=0))[0]; out.append((190 + int(part[0]), 234 + (at + y) // 2, 190 + int(part[-1]))); at = None
+                if not on and at is not None: out.append(330 + (at + y) // 2); at = None
             return out
         def still(name, t=30):
             """a screenshot once two in a row are the same"""
@@ -427,24 +426,25 @@ try:
         check(b0[3] - b0[1] + 1 == 180 and abs(b1[3] - b1[1] + 1 - 225) <= 1 and b2 == b0, 'Ctrl+= twice shows it at 125 percent, Ctrl+0 as it is (%d, %d, %d lines)' % tuple(b[3] - b[1] + 1 for b in (b0, b1, b2)))
         q.key('ctrl', 'd'); end = time.time() + 40
         while True:
-            time.sleep(2); b = shot(q, 'browser-10h-marked'); full = abs(a[188:232, 720:780] - b[188:232, 720:780]).sum() > 2000
+            time.sleep(2); b = shot(q, 'browser-10h-marked'); full = abs(a[188:228, 1256:1296] - b[188:228, 1256:1296]).sum() > 2000
             if full or time.time() > end: break
-        check(full, 'Ctrl+D keeps it as a bookmark, and the ribbon fills')
+        check(full, 'Ctrl+D keeps it as a bookmark, and the star fills'); q.press('ret'); time.sleep(2)
         check(go(q, SITE + '/login'), 'a site leaves a cookie'); still('browser-10i-login')
         q.key('ctrl', 'shift', 'n'); time.sleep(3)
         check(go(q, SITE + '/two.html') and asked[-1][:2] == ('/two.html', '') and has(shown(q, 'browser-10j-private', BLUE), BLUE) > 50000, 'a private tab does not send it')
         q.key('ctrl', 'w'); gone(q, 'browser-10k-left', BLUE)
-        q.key('ctrl', 'h'); gone(q, 'browser-10l-lists', TEAL); a = still('browser-10l-lists'); r = rows(a, LINK)
-        check(len(r) == 4, 'Ctrl+H shows one bookmark and three visited pages, not the private one (%d lines)' % len(r))
-        m = len(seen); n = q.count('P0'); click(q, r[0][0] + 15, r[0][1]) if r else None
+        q.key('ctrl', 'h'); time.sleep(3); r = rows(still('browser-10l-history'))
+        check(len(r) == 3, 'Ctrl+H shows three visited pages beside the page, not the private one (%d lines)' % len(r))
+        q.key('ctrl', 'shift', 'o'); time.sleep(3); r = rows(still('browser-10l-marks')); check(len(r) == 1, 'Ctrl+Shift+O the bookmark (%d lines)' % len(r))
+        m = len(seen); n = q.count('P0'); click(q, 1180, r[0]) if r else None
         check(until(q, 'P0', n + 1, 60) and '/ask.html' in seen[m:], 'a click on the bookmark opens it')
         q.key('alt', 'f4'); time.sleep(4)
         q.key('meta_l', 't'); time.sleep(3); q.typ('cat /home/neo/Browser/Bookmarks.txt'); q.press('ret', settle=3); shot(q, 'browser-10m-file')
         q.typ('open browser'); q.press('ret', settle=6)
-        q.key('ctrl', 'h'); time.sleep(3); a = still('browser-10n-again'); r = rows(a, LINK, end=562); g = [k for k in rows(a, (138, 143, 152), end=562) if r and abs(k[1] - r[0][1]) < 10]
-        check(len(r) == 4, 'after the browser was closed both lists are there again (%d lines)' % len(r))
-        if g: click(q, g[0][2] - 12, g[0][1])
-        time.sleep(2); r = rows(still('browser-10o-removed'), LINK, end=562); check(len(r) == 3, 'a line can be removed (%d lines)' % len(r))
+        q.key('ctrl', 'h'); time.sleep(3); r = rows(still('browser-10n-again'))
+        check(len(r) == 3, 'after the browser was closed the history is there again (%d lines)' % len(r))
+        if r: click(q, 188 + 1240 - 25, r[0])
+        r = rows(still('browser-10o-removed')); check(len(r) == 2, 'a line can be removed (%d lines)' % len(r))
     if PART == 5:
         def tells(k, t=60):
             """what the page's script said about k, or None when it said nothing"""

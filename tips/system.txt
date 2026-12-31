@@ -62,7 +62,6 @@ about|Shows how P-Type, the language of NeOS, is built and how fast it is. It on
 
 app A_BROWSER
 about|Opens websites. Nothing you do here is sent to anyone but the site itself.
-1|The page. Press a link to follow it.
 2|Back|Goes to the page before this one.
 3|Forward|Goes to the page you came back from.
 4|Address|Type a web address, or words to look for, and press Enter.

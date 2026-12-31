@@ -27,8 +27,8 @@ p = Program('browser', w=900, h=800); net = Net(p, serve); p.tick(3)
 def go(u): p.key(ord('l'), 4); p.type('a.test' + u); p.key(13); p.tick(30)
 def at(word, dx=3, dy=3):
     """a press on a word of the page"""
-    x, y = [(x, y) for x, y, s in p.texts() if s.startswith(word) and y > 130][0]; p.click(1, x + dx, y + dy); p.tick(2)
-def lines(): return [s for x, y, s in p.texts() if x == 12 and y > 315]
+    x, y = [(x, y) for x, y, s in p.texts() if s.startswith(word) and y > 96][0]; p.click(1, x + dx, y + dy); p.tick(2)
+def lines(): return [s for x, y, s in p.texts() if x == 12 and y > 281]
 WANT = [('q', 'cats &dogs'), ('n', 'AXcats &dogsda'), ('p', 'secret!'), ('k', '7'), ('c', 'Five'), ('m', 'Green'), ('m', 'Blue'), ('r', '10'), ('col', '#ff8800'),
         ('t', 'First line\n>secZ\nond line that is much longer than the <field is wide, so it goes on in another'), ('x', 'on'), ('y', '2')]
 def fill():

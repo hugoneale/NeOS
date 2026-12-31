@@ -8,7 +8,7 @@
 ; bookmark's box with the keys (1 its name, 2 its folder), 11 bytes in the first, 12 in the second, 13 how many folders were found, 14 downloads
 ; noted, 15 how high the panel's rows are, 16 the letters of the word looked for in the panel, 17 1 while the keys go there, 18 folders shut in the panel (bits)
 ; 19 how high the Browser's own page is, 20 the place of the site's picture that is on its way, 21 the desktop's slot for those pictures, plus 1, 22 the
-; colour they were made for, plus 1 (webhome.p)
+; colour they were made for, plus 1 (webhome.p), 23 the tab that was said to be heard, plus 1 (webtab.p)
 static BB 256
 const BP_MENU 1
 const BP_DOWN 2
@@ -1813,6 +1813,12 @@ fn bb_key c:i64 mods:i64 -> i64
   if mods == 4
     if (c | 32) == 106
       bb_flip(BP_DOWN)
+      ret 1
+    end
+  end
+  if mods == 4
+    if (c | 32) == 110
+      tk_window(0)
       ret 1
     end
   end

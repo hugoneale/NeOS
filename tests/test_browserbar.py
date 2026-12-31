@@ -73,6 +73,7 @@ if __name__ == '__main__':
     p.press(400, 500); p.tick(1); check(340 not in ids(p) and 'Hello from shop.test' in p.words(), 'a press beside it shuts it')
     push(p, 36); push(p, 346); check(310 not in ids(p), 'the row of bookmarks can be put away'); push(p, 346); check(310 in ids(p), 'and be had again'); p.key(27)
     go(p, 'shop.test/file.bin'); push(p, 8); p.tick(4); p.key(106, 4); p.tick(1); w = p.words(); check(w.count('file.bin') >= 2 and 'in Downloads' in w, 'Ctrl+J shows what was saved'); p.key(27)
+    more = []; p.calls['d_win_more'] = lambda w, d, r: more.append(1) or 0; p.key(110, 4); check(more == [1], 'Ctrl+N asks for another window')
     # the panel
     go(p, 'shop.test/'); p.key(104, 4); p.tick(2); check(400 in ids(p) and at(p, 400)[0] > 980, 'Ctrl+H: the history beside the page'); n = len(net.shelf_[1].split(b'\n')); push(p, 450)
     check(len(net.shelf_[1].split(b'\n')) == n - 1, 'a line of it can be taken away'); push(p, 306); check('News' in p.words() and 403 in ids(p), 'and the bookmarks with their folders')

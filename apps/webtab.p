@@ -123,6 +123,30 @@ endfn
 
 ; the desktop hears the name of the tab that is shown when it changed: the page's title, else its address without https://; then the address
 static TBN 256
+; the tab whose sound can be heard now, -1 for none
+fn tb_loud -> i64
+  if mm(MM_ON) == 0
+    ret 0 - 1
+  end
+  if mm(MM_ST) != 2
+    ret 0 - 1
+  end
+  if mm(MM_HASSND) == 0
+    ret 0 - 1
+  end
+  if mm(MM_MUTE) != 0
+    ret 0 - 1
+  end
+  for s 0 TB_N
+    if ti(s, 0) != 0
+      if tb(TB_ORD + s) == mm(MM_TAB)
+        ret s
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+
 fn tb_tell
   if tb(TB_CUR) < 0
     ret
@@ -188,6 +212,34 @@ fn tb_tell
   f = bg(B_PRIV) * 8
   if st == BS_LOADING
     f = f | 4
+  end
+  loud = tb_loud()
+  if loud == tb(TB_CUR)
+    f = f | 16
+  end
+  if bb(23) != 0
+    ; what played in another tab is over
+    was = bb(23) - 1
+    if was != tb(TB_CUR)
+      if was != loud
+        bbs(23, 0)
+        bo = was * 72
+        hn = bt.u64[bo >> 3]
+        w = static BRT
+        for i 0 hn
+          w[i] = bt[bo + 8 + i]
+        end
+        w[hn] = 0
+        hn += 1
+        o = slice w 0 hn
+        if ti(was, 0) != 0
+          tk_say(0, was, 0, o)
+        end
+      end
+    end
+  end
+  if loud >= 0
+    bbs(23, loud + 1)
   end
   h = 0xcbf29ce484222325 ^ (f | tb(TB_CUR) << 8)
   for i 0 n

@@ -40,9 +40,9 @@ def until(f, n=120):
         if f(): return i + 1
         p.tick()
     return 0
-def text(): return p.words().split('films.test/')[-1]
+def text(): return p.words().split('films.test /')[-1]
 VIEW = '<!doctype html><body style="margin:0">'
-top = 120
+top = 96
 try:
     p.tick(12)
     p.mouse = (80 << 32 | 300) + 1; PAGES['/under'] = VIEW + '<video src=colours.mp4></video><script>1</script>'; go('/under'); check(now('st') == 2, 'the pointer may rest where a film comes'); p.mouse = 0
@@ -76,16 +76,16 @@ try:
         for i in range(0, m * w, 37): o = i // w * step + i % w * 4; pix[y * w + i] = d[o + 2], d[o + 1], d[o]
         if what >> 32: whole.append(y + m)
         return 0
-    p.calls.update(d_pix_fast=lambda w, d, room: 1, pix_rows=rows); go('/film'); p.press(80, 160); p.tick(2); n = len(whole); check(colour() == 'red' and n and until(lambda: colour() == 'blue') and set(whole) == {90} and len(whole) > n + 25, 'where the kernel takes the pictures itself it gets whole ones (%d, %d)' % (n, len(whole))); del p.calls['d_pix_fast'], p.calls['pix_rows']
+    p.calls.update(d_pix_fast=lambda w, d, room: 1, pix_rows=rows); go('/film'); p.press(80, 126); p.tick(2); n = len(whole); check(colour() == 'red' and n and until(lambda: colour() == 'blue') and set(whole) == {90} and len(whole) > n + 25, 'where the kernel takes the pictures itself it gets whole ones (%d, %d)' % (n, len(whole))); del p.calls['d_pix_fast'], p.calls['pix_rows']
     # sounds
     for e in ('mp3', 'ogg', 'wav', 'flac'):
-        PAGES['/' + e] = VIEW + '<audio controls src=tone.%s></audio>' % e; go('/' + e); p.press(20, 157); p.tick(6); a = now('kind'), now('on'); b = until(lambda: now('st') == 3)
+        PAGES['/' + e] = VIEW + '<audio controls src=tone.%s></audio>' % e; go('/' + e); p.press(20, 123); p.tick(6); a = now('kind'), now('on'); b = until(lambda: now('st') == 3)
         check(a == (2, 1) and b and abs(now('ms') - 3000) < 60, 'a sound plays to its end: %s (%d ms)' % (e, now('ms')))
-    PAGES['/pick'] = VIEW + '<audio controls><source src=x.webm type="audio/webm; codecs=opus"><source src=moved.mp3 type=audio/mpeg></audio>'; go('/pick'); p.press(20, 157); p.tick(8)
+    PAGES['/pick'] = VIEW + '<audio controls><source src=x.webm type="audio/webm; codecs=opus"><source src=moved.mp3 type=audio/mpeg></audio>'; go('/pick'); p.press(20, 123); p.tick(8)
     check(now('on') == 1 and [a for a, b in asked[1:]] == ['/moved.mp3', '/tone.mp3'], 'of several the first that is known is taken, and followed to where it is')
     PAGES['/off'] = VIEW + '<audio src=tone.mp3></audio>x'; go('/off'); check(p.texts()[-1][1] < 180, 'a sound without controls takes no place')
     for n in ('bad.mp4', 'noise.mp3', 'missing.mp4'):
-        PAGES['/b'] = VIEW + '<video controls src=%s></video>' % n; go('/b'); p.press(80, 180); p.tick(20); check(now('st') == 4 and 'cannot be played' in p.words(), 'a file that is no film says so: ' + n)
+        PAGES['/b'] = VIEW + '<video controls src=%s></video>' % n; go('/b'); p.press(80, 146); p.tick(20); check(now('st') == 4 and 'cannot be played' in p.words(), 'a file that is no film says so: ' + n)
     PAGES['/auto'] = VIEW + '<video autoplay muted loop src=colours.mp4></video>'; go('/auto', 20); check(now('on') == 1 and now('mute') == 1, 'a silent film may play by itself')
     check(until(lambda: colour() == 'blue') and until(lambda: colour() == 'red', 60), 'round and round')
     PAGES['/auto'] = VIEW + '<video autoplay src=colours.mp4></video>'; go('/auto', 20); check(now('on') == 0, 'one with sound may not')
@@ -100,7 +100,7 @@ try:
         if (e.key === 'a') { const a = window.a = new Audio('tone.mp3'); a.onended = () => say('a-ended' + a.currentTime + v.paused); a.play().then(() => say('a-plays')); }
         if (e.key === 'x') { v.src = 'bad.mp4'; v.play().catch(e => say(e.name + v.error.code)); } };</script>''' % LOG
     go('/js'); t = p.words(); check('probably,maybe,no,true' in t and 'NotAllowedError' in t and 'loadedmetadata 160x90/6/1 canplay' in t, 'scripts learn what can be played and how large it is; none starts a sound before the person does something')
-    p.press(80, 180); p.tick(8); t = p.words(); check('play playing' in t and now('on') == 1, 'a press on the controls reaches the scripts as play and playing')
+    p.press(80, 146); p.tick(8); t = p.words(); check('play playing' in t and now('on') == 1, 'a press on the controls reaches the scripts as play and playing')
     p.key(ord('s')); p.tick(3); check('seeking seeked' in p.words() and colour() == 'blue', 'a script goes to a place'); p.key(ord('v')); p.tick(2); check(now('vol') == 51 and 'volumechange' in p.words(), 'and sets how loud it is')
     check(until(lambda: 'pause ended' in p.words()), 'the end is told'); p.key(ord('c')); p.tick(2); check('6.0truetrue' in p.words(), 'and it rests there')
     p.key(ord('p')); p.tick(10); check('play playing plays' in p.words() or 'play plays playing' in p.words(), 'the promise of play() is kept (%s)' % p.words()[-60:])
