@@ -32,11 +32,7 @@ endfn
 ; the room for tabs, from TS_LEFT on
 fn tl_room w:i64 -> i64
   ww = wget(w, W_W)
-  e = TS_ENDS
-  if wget(w, W_MODE) == M_MAX
-    e = 12
-  end
-  ret imax(ww - e - 40 - TS_LEFT - 24, 60)
+  ret imax(ww - TS_ENDS - 40 - TS_LEFT - 24, 60)
 endfn
 ; where each tab, group's name and the plus belong, into TT_TX and TT_TW
 fn tl_place w:i64
