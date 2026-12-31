@@ -15,8 +15,8 @@ def check(ok, what):
     if not ok: fails.append(what)
 
 def run(lines):
-    """the script after sign-in: the pictures it asked for and the numbers of every A"""
-    p = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + ['T', 'R'] + lines) + '\n').encode(), capture_output=True)
+    """the script after sign-in, with no tiles over the wallpaper: the pictures it asked for and the numbers of every A"""
+    p = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(['P 42 1'] + shot.login() + ['T', 'R'] + lines) + '\n').encode(), capture_output=True)
     out, i, frames = p.stdout, 0, []
     while i < len(out):
         parts = out[i:i + 20].split(b'\n', 3); w, h = map(int, parts[1].split()); hl = len(parts[0]) + len(parts[1]) + len(parts[2]) + 3
