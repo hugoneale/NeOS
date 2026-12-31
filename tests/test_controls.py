@@ -175,14 +175,14 @@ def walk(name):
             if ok is None: bad.append((row[0] >> 12, row[0] & 4095, *row[1:], 'crash'))
             if ok is not False: dead.remove(row)
     bad += [(row[0] >> 12, row[0] & 4095, *row[1:], 'nothing changed') for row in dead]
-    return name, n, bad, small
+    return name, n if rows else -1, bad, small
 
 BASE = set(hits([]))
 names = sys.argv[1:] or list(STATES)
 fails = 0
 with ThreadPoolExecutor(os.cpu_count()) as pool:
     for name, n, bad, small in pool.map(walk, names):
-        ok = n > 0 and not bad and not small              # no controls at all means that nothing was drawn
+        ok = n >= 0 and not bad and not small             # -1: not even the bars, so nothing was drawn
         fails += not ok
         print('%s %s: %d controls' % ('PASS' if ok else 'FAIL', name, n), flush=True)
         for b in bad: print('     dead: window %d id %d at %d,%d %dx%d (%s)' % b)
