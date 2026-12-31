@@ -20,6 +20,7 @@ what the builds need; `python3 tools/genapps.py new <name> <number> [prefix]` st
 pkg/clock/app.txt       what it is (below)
 pkg/clock/clock.p       its code, compact P-Type; several .p files are taken in the order of their names
 pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
+pkg/clock/tips.txt      what each control does, shown after two seconds: 118|Starts the timer.  (TIPS.md)
 ```
 
 `app.txt`, one `key value` a line:

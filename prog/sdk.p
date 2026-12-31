@@ -226,6 +226,7 @@ fn ux_hint x:i64 y:i64 w:i64 h:i64 why:i64
 endfn
 
 ; what a thing does (shell/tip.p), as apps/sdk.p has it for an app inside the desktop
+const TIP_AREA 3584
 fn tip_page p:i64
   pl_put(48 | (p << 32), 1, TITLEH, 0, 0)
 endfn

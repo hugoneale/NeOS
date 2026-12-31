@@ -57,6 +57,11 @@ if __name__ == '__main__':
         n, b = bare([], HEAD[:i])
         if b: say(False, 'setting up and signing in, after %d steps: %s' % (i, b))
     say(True, 'setting up and signing in')
+    # the installer: its screens with four disks, the pointer resting on the last one, and on Continue
+    subprocess.run(['tools/build-instsim.sh'], check=True, stdout=subprocess.DEVNULL)
+    disks = 'G 1920 1080\n' + ''.join('D %d %d 900000000\n' % (i, i + 1) for i in range(4)) + 'M 1 3 0\nO 0 1 900000\nO 1 2 900000\nO 2 3 900000\n'
+    err = subprocess.run(['build/inst-sim'], input=ASSETS + (disks + 'P 1010 634\nS 1 0 0 0 0 4\nP 1290 750\n' + ''.join('S %d 0 0 0 1 4\n' % i for i in range(13))).encode(), capture_output=True).stderr.decode().split('\n')
+    say('TIP' in err and not any(l.startswith('J') for l in err), 'the installer: every control on its 13 screens' + ''.join(' ' + l for l in err if l.startswith('J')))
     # the two seconds: T and R are a thirtieth of a second each
     x, y = at([], CTL)
     here = lambda n: ['R', f'M {x} {y}'] + ['T', 'R'] * n

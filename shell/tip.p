@@ -25,7 +25,7 @@ const TA_EDGE 3998
 ; 0 what the pointer is on (key + 1), 1 since when it stands still, 2 3 where, 4 waiting 0, showing 1, put away 2, 5 letters in TIPB,
 ; 6 since when it shows, 7 to 10 the thing's place, 11 letters of what its app says (this picture), 12 the keyboard leads, 13 it is large,
 ; 14 the words have been looked up, 15 lines, 16 the widest, 17 the name's letters (0: no name), 18 what was looked up
-static TPS 160
+static TIPS 160
 static TIPB 512
 ; what an app says itself about the thing under the pointer
 static TIPD 512
@@ -38,11 +38,11 @@ static TIPA 6152
 const TIPA_MAX 128
 
 fn tp k:i64 -> i64
-  s = static TPS
+  s = static TIPS
   ret s.u64[k]
 endfn
 fn tp_set k:i64 v:i64
-  s = static TPS
+  s = static TIPS
   s.u64[k] = v
 endfn
 
@@ -244,7 +244,7 @@ fn tip_place x:i64 y:i64 w:i64 h:i64
   tp_set(10, h)
 endfn
 
-; the key of the thing at x, y, + 1, or 0; its place goes to TPS
+; the key of the thing at x, y, + 1, or 0; its place goes to TIPS
 fn tip_at x:i64 y:i64 -> i64
   k = ux_key(x, y)
   if k != 0
@@ -380,7 +380,12 @@ fn tip_text k:i64 -> i64
       end
     end
   end
-  ret tip_find(0, gget(G_STAGE) + 1, id)
+  g = static TIPG
+  pg = g.u64[0]
+  if pg == 0
+    pg = gget(G_STAGE) + 1
+  end
+  ret tip_find(0, pg, id)
 endfn
 
 ; for tests/test_tips.py: does control k say what it does? What only covers others (the ground of a panel) counts as said
@@ -537,6 +542,31 @@ fn tip_on -> i64
     end
   end
   ret 0
+endfn
+
+; the installer (install/screen.p) draws only when something changed: the time now, and whether a tip wants to be drawn
+fn tip_due now:i64 -> i64
+  c = static MOCLK
+  c.u64[1] = now
+  if tp(0) == 0
+    ret 0
+  end
+  if tp(4) == 0
+    if now - tp(1) >= TIP_WAIT
+      ret 1
+    end
+  end
+  if tp(4) == 1
+    if now - tp(6) < TIP_FADE * 2
+      ret 1
+    end
+  end
+  ret 0
+endfn
+; the screen of the installer that is shown: its words are under `== 10` and on in tips/install.txt
+fn tip_screen p:i64
+  g = static TIPG
+  g.u64[0] = p
 endfn
 
 ; after everything else is drawn
