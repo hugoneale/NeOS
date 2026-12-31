@@ -95,6 +95,8 @@ fn start_toggle
   call gset G_QLEN 0
   call gset G_DTAB 0
   call gset G_DPAGE 0
+  call gset G_DSEL 0
+  call gset G_DSTALE 1
 endfn
 
 fn launch app:i64
@@ -334,7 +336,28 @@ fn key_start c:i64
     call dr_go
     ret
   end
-  ; left and right turn the pages of the app grid while nothing is typed
+  ; up and down go through what was found; while nothing is typed they turn the pages of the apps, and so do left and right
+  if ne ql 0
+    if eq c 202
+      m = sub 0 1
+      call ds_move m
+      ret
+    end
+    if eq c 203
+      call ds_move 1
+      ret
+    end
+    if eq c 9
+      call ds_ask
+      ret
+    end
+  end
+  if eq c 200
+    c = 202
+  end
+  if eq c 201
+    c = 203
+  end
   if eq c 202
     m = sub 0 1
     call dr_turn m
@@ -346,6 +369,10 @@ fn key_start c:i64
   end
   qb = static QB
   n = call edit_buf qb ql c 40
+  if ne n ql
+    call gset G_DSEL 0
+    call gset G_DSTALE 1
+  end
   call gset G_QLEN n
 endfn
 
@@ -1258,8 +1285,8 @@ fn shell_click x:i64 y:i64 key:i64
       call launch 9
       ret
     end
-    t = sub id UX_DOCK
-    if ult t 30
+    t = call dock_of id
+    if ne t 0
       call taskbar_click t
       ret
     end
@@ -1278,8 +1305,10 @@ fn shell_click x:i64 y:i64 key:i64
     sy = call sp_y
     dx = sub x sx
     dy = sub y sy
-    if ult dx SP_W
-      if ult dy SP_H
+    sw = call sp_w
+    sh = call sp_h
+    if ult dx sw
+      if ult dy sh
         ret
       end
     end

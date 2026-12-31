@@ -1597,6 +1597,60 @@ fn pane_word x:i64 y:i64 k:i64
   dk(F_SMALL, x, y, k, th_muted())
 endfn
 
+; how a file looks, in a frame: the first lines of a text, else its picture
+fn file_view ino:i64 x:i64 y:i64 w:i64 h:i64
+  n = 0
+  if vfs_kind(ino) != VKIND_DIR
+    if files_kind_word(ino) == AT_FILES_KTEXT
+      n = files_peek(ino)
+    end
+  end
+  edged(x, y, w, h, 8)
+  if n <= 0
+    files_pic(ino, x + w / 2 - 32, y + h / 2 - 32, 64)
+    ret
+  end
+  b = static FPV
+  ly = y + 9
+  at = 0
+  lines = (h - 14) / 21
+  for l 0 lines
+    if at < n
+      e = at
+      while e < n
+        if b[e] == 10
+          break
+        end
+        e += 1
+      end
+      ln = e - at
+      s = slice b at ln
+      ; a long line goes on below, broken after a word
+      while ln > 0
+        s = slice b at ln
+        if tbuf_w(F_SMALL, s) <= w - 24
+          break
+        end
+        ln -= 1
+        while ln > 1
+          if b[at + ln] == 32
+            break
+          end
+          ln -= 1
+        end
+      end
+      dt(F_SMALL, x + 12, ly, s, th_muted())
+      ly += 21
+      at += ln
+      if at < n
+        if b[at] <= 32
+          at += 1
+        end
+      end
+    end
+  end
+endfn
+
 ; the pane: what is chosen, and what can be done with it. sc = how many are marked << 32 | the row under the keys, -1 for none
 fn files_pane win:i64 x:i64 y:i64 h:i64 sc:i64
   ink = th_ink()
@@ -1622,56 +1676,10 @@ fn files_pane win:i64 x:i64 y:i64 h:i64 sc:i64
   end
   px = x + 20
   py = y + 18
-  ; how it looks: the first lines of a text, else its picture
-  n = 0
   if marks < 2
-    if dir == 0
-      if files_kind_word(ino) == AT_FILES_KTEXT
-        n = files_peek(ino)
-      end
-    end
-  end
-  edged(px, py, w, 140, 8)
-  if n > 0
-    b = static FPV
-    ly = py + 9
-    at = 0
-    for l 0 6
-      if at < n
-        e = at
-        while e < n
-          if b[e] == 10
-            break
-          end
-          e += 1
-        end
-        ln = e - at
-        s = slice b at ln
-        ; a long line goes on below, broken after a word
-        while ln > 0
-          s = slice b at ln
-          if tbuf_w(F_SMALL, s) <= w - 24
-            break
-          end
-          ln -= 1
-          while ln > 1
-            if b[at + ln] == 32
-              break
-            end
-            ln -= 1
-          end
-        end
-        dt(F_SMALL, px + 12, ly, s, mut)
-        ly += 21
-        at += ln
-        if at < n
-          if b[at] <= 32
-            at += 1
-          end
-        end
-      end
-    end
+    file_view(ino, px, py, w, 140)
   else
+    edged(px, py, w, 140, 8)
     files_pic(ino, px + w / 2 - 32, py + 38, 64)
   end
   py += 154

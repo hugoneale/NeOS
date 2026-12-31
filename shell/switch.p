@@ -735,9 +735,9 @@ fn pv_hover x:i64 y:i64
       end
     end
     k = ux_key(x, y)
-    b = k - UX_DOCK
+    b = dock_of(k)
     if b >= 1
-      if b < 30
+      if b > 0
         if b != a
           keep = 0
           if pv_count(b) != 0
@@ -757,7 +757,7 @@ fn pv_hover x:i64 y:i64
     ret
   end
   k = ux_key(x, y)
-  b = k - UX_DOCK
+  b = dock_of(k)
   t = 0
   ; after a click on an icon its previews wait until the pointer has been away
   if b != ov(17)
@@ -767,7 +767,7 @@ fn pv_hover x:i64 y:i64
     b = 0
   end
   if b >= 1
-    if b < 30
+    if b > 0
       if gget(G_START) + gget(G_MENU) + gget(G_DRAG) == 0
         if pv_count(b) != 0
           t = 0 - b

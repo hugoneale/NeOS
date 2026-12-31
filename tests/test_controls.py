@@ -78,9 +78,11 @@ def cmds(state): return state.get() if isinstance(state, go) else state
 
 # numbers of the shell's controls (shell/ux.p, shell/desk.p)
 SEARCH, CLOCK, MENU, HIVE, CTL, PANELB, TAB = 2, 26, 30, 200, 223, 106, 280      # 106: VEGA in the dock
+def find(t): return go([], SEARCH).get() + [l for c in t for l in ('K %d 0' % ord(c), 'T', 'R')] + ['T', 'R'] * 4
 STATES = {
     'desktop': [],
-    'app drawer': go([], SEARCH), 'drawer: files': go([], SEARCH, TAB + 2), 'drawer: settings': go([], SEARCH, TAB + 3),
+    'app drawer': go([], SEARCH), 'drawer: system': go([], SEARCH, TAB + 5), 'drawer: a to z': go([], SEARCH, 382),
+    'search: dark': find('dark'), 'search: lava': find('lava'), 'search: c': find('c'),
     'quick settings': go([], CTL), 'system resources': go([], SEARCH, 2048 + 11), 'resources: processor': go([], SEARCH, 2048 + 11, (2, 11)),
     'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 2048 + 6), 'jepa and kernel': go([], SEARCH, 2048 + 12), 'devices': go([], SEARCH, 2048 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
@@ -108,7 +110,7 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 SECOND = {
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
-    'drawer: files': [STATES['app drawer']], 'drawer: settings': [STATES['app drawer']], 'app drawer': [STATES['drawer: files']],
+    'drawer: system': [STATES['app drawer']], 'drawer: a to z': [STATES['drawer: system']], 'app drawer': [STATES['drawer: system']],
     'files': [then(app('files'), 256, 231), then(app('files'), 700, 312)],                                      # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
     'calculator': [then(app('calc'), 223, 401), Sc().app('calc').t(10).typ('7+2').t(4).c],

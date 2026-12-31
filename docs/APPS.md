@@ -31,6 +31,7 @@ pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
 | `short` | under its icon when the name is long (optional, at most 14 letters) |
 | `size` | width and height of its window when it opens |
 | `icon` | the number of a drawing in `shell/icons.p`, then what the app is for: `violet blue green amber rose slate teal yellow` (docs/DESIGN.md, section 7) |
+| `group` | the heading it stands under in the app drawer: `everyday`, `work`, `make`, `play` or `system` (optional, everyday) |
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
 | `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `rd` a USB stick's sectors, read only ([USB.md](USB.md)); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |

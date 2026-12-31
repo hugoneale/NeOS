@@ -56,7 +56,6 @@ DONE2|Sign in with the password you just chose.
 CONT|Continue
 LOGIN_T|Welcome back
 LOGIN_BAD|Wrong password, try again
-SEARCH|Search apps, files and the web
 SUPER|Super
 PINNED|Favourites
 RESULTS|Results
@@ -188,10 +187,8 @@ W_NOTASK|Choose an app in the list first.
 W_NOIMG|Open a picture from Files first.
 LOGIN_LAST|One more wrong password erases this drive
 W_SEND|NeOS sends nothing off this computer
-DRAWER|App Drawer
 SHRES|System Monitor
 SHJEPA|Jepa Kernel
-ALLAPPS|All Apps
 HIVE_ASK1|needs you
 W_WEB|The web waits for the browser, which is not built yet
 W_CHFIRST|This is the first conversation

@@ -89,27 +89,36 @@ if '--image' not in sys.argv:
     try:
         subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
         total = 20 + len(real) + N                       # apps 1 to 20 are the desktop's own
-        pages = (total - 4 + 17) // 18                   # the first tab keeps four favourites above the grid
-        check(pages >= 6, '%d apps make %d pages in the drawer' % (total, pages))
+        # the drawer at 1920 x 1080 (shell/find.p): headings and rows of eight go down from y 206, on the first page from 328 under the
+        # cards, and a row that would end below 974 begins the next page. Which apps begin each page follows from that
+        first = lambda g: [a for a in range(1, 21) if (1 if a in (1, 2, 7, 16, 17) else 2 if a == 5 else 3 if a in (3, 8, 20) else 5) == g]
+        own = [(a['id'], genapps.GROUPS.index(a['group']) + 1) for a in genapps.load()] + [(i, 1) for i in ids]
+        begins, y = [None], 142 + 64 + 122
+        for g in range(1, 6):
+            row = first(g) + sorted(i for i, k in own if k == g)
+            if not row: continue
+            if y + 124 > 974: begins.append(None); y = 222
+            y += 32
+            for k in range(0, len(row), 8):
+                if y + 92 > 974: begins.append(row[k]); y = 222
+                y += 94
+        pages = len(begins)
+        check(pages >= 3, '%d apps make %d pages in the drawer' % (total, pages))
         s = Sc().app('sample %03d' % LAST).t(6).check(6, 2, 1).check(11, 2 * 128, LASTID)
         s.key(13, 0, 2).key(13, 0, 2).check(11, 2 * 128, LASTID + 2)
         sim('the last of %d generated apps opens by its name and takes keys' % N, s)
         s = Sc().app('sample 001').t(6).check(11, 2 * 128, ids[1]).check(11, 2 * 128 + 1, 14)
         sim('an app uses a source shared with another app and a table a command makes', s)
         # G_DPAGE is word 54: right turns the page, and it stops at the last one; left goes back
-        s = Sc().key(255, 0, 14).check(18, 54, 0).key(203, 0, 2).key(203, 0, 2).check(18, 54, 2)
-        for _ in range(pages + 3): s.key(203, 0, 1)
-        s.check(18, 54, pages - 1).key(202, 0, 2).check(18, 54, pages - 2)
+        s = Sc().key(255, 0, 14).check(18, 54, 0).key(201, 0, 2).key(203, 0, 2).check(18, 54, 2)
+        for _ in range(pages + 3): s.key(201, 0, 1)
+        s.check(18, 54, pages - 1).key(200, 0, 2).check(18, 54, pages - 2)
         sim('the drawer turns its pages with the arrow keys and stops at the last', s)
-        # the grid: six in a row from x 630, 99 apart; rows from y 750, 90 apart (tab All, under the favourites). The first tile of page 2
-        # is the 37th app of the grid; which app that is follows from the numbers
-        grid = [a for a in range(1, 21) if a not in (1, 2, 3, 6)] + sorted([a['id'] for a in genapps.load()] + ids)
-        s = Sc().key(255, 0, 14).key(203, 0, 2).key(203, 0, 2).click(630, 750, 20).check(6, 2, 1).check(11, 2 * 128, grid[36])
-        sim('a click on the first tile of the third page opens that app', s)
+        s = Sc().key(255, 0, 14).key(201, 0, 2).click(672, 250, 20).check(6, 2, 1).check(11, 2 * 128, begins[1])
+        sim('a click on the first tile of the second page opens that app', s)
         # a dot under the grid goes straight to its page
         s = Sc().key(255, 0, 14)
-        x0 = 563 + 24 + 291 - pages * 9
-        s.click(x0 + 4 * 18 + 9, 1080 - 64 - 4 - 18, 3).check(18, 54, 4)
+        s.click(616 + 450 - pages * 9 + 2 * 18 + 9, 998 - 12, 3).check(18, 54, 2)
         sim('a dot under the grid goes to its page', s)
         # Settings > Apps: page 0 at first, More turns it
         s = Sc().app('settings').t(10).key(27, 0, 4).click(232, 365, 6).check(11, 2 * 128 + 8, 0)

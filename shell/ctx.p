@@ -198,12 +198,10 @@ fn ctx_power
 endfn
 ; control k of the bars and the drawer; 0 when it has no menu of its own
 fn ctx_control k:i64 -> i64
-  a = k - UX_DOCK
+  a = dock_of(k)
   if a > 0
-    if a < 30
-      ctx_app(a)
-      ret 1
-    end
+    ctx_app(a)
+    ret 1
   end
   a = k - UX_PIN
   if a > 0
@@ -308,7 +306,7 @@ fn ctx_right x:i64 y:i64
     ; in the drawer: an app, or the search line
     if ctx_control(id) == 0
       if x >= sp_x()
-        if x < sp_x() + SP_W
+        if x < sp_x() + sp_w()
           if y >= sp_y()
             ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
           end

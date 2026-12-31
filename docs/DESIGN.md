@@ -97,8 +97,9 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 - Windows, panels and the app drawer are light frosted glass with dark text.
 - The dock is as wide as what is in it: every app, the search line, five pinned apps, the open apps that are not pinned (in the order they were opened, after a hairline) and Task View. Panels at a side of the screen are not listed.
 - An open app has a short bar under its tile, in the bar's ink; the one in front stands on a light field and has a long bar in the accent (in the bar's ink where the bar is dark).
-- The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
-  Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
+- The app drawer and the search are one panel over the dock (`shell/find.p`), up to 1160 x 856. While nothing is typed: groups with their counts at the left, four cards (used last since the start, or the usual four), then
+  every app under its group, or from A to Z. What does not fit goes on further pages. As soon as something is typed: what was found at the left, by kind (apps, settings, files by name, files by what is in them, asking VEGA), a few of each
+  first; the chosen one large at the right with what can be done with it; the keys along the foot. A switch is changed in the list, without opening Settings.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
   Mail and the App Store join when they have something behind them.
 
@@ -109,7 +110,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 | Network | Wi-Fi in the top bar, the first card of Quick settings | the same state; both open Settings on its Network page |
 | Settings | the menu of the NeOS mark; the drawer; Quick settings | all open Settings |
 | The clock | the right end of the top bar | opens Calendar; its right-click menu leads to the time settings |
-| Lock, restart, power off | power button in the top bar; Quick Actions in the drawer; Lock and Power in Quick settings | the same actions; Power in Quick settings only opens the menu of the top bar |
+| Lock, restart, power off | power button in the top bar; the menu of the NeOS mark; Lock and Power in Quick settings | the same actions; Power in Quick settings only opens the menu of the top bar |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
 | Load, memory, tasks | System Monitor in the drawer; the computer's line in Quick settings; the dock's right-click menu | all open System Monitor |
 | Messages | the bell in the top bar; under Quick settings while that stands at a side | one list (below) |
@@ -464,7 +465,7 @@ Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about
 |---|---|
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
-| Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
+| Floating smoky bars, the drawer and the search in one panel, one sheet of frost per window, the lava lamp | built |
 | Hive (agents and VEGA in one panel, section 13a), System Monitor, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |

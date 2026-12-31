@@ -738,8 +738,10 @@ fn shell_draw fb:buf
       py0 = call sp_y
       bx = sub px0 60
       by = sub py0 60
-      bw = add SP_W 120
-      bh = add SP_H 140
+      bw = call sp_w
+      bh = call sp_h
+      bw = add bw 120
+      bh = add bh 140
       bx = call clamp bx 0 W
       by = call clamp by 0 H
       x1 = add bx bw

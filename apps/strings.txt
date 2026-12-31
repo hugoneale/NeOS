@@ -714,19 +714,7 @@ CH_USAGE|chat <vega or an agent> <what to say>
 CH_LATER|Still answering. The reply goes into the Chats folder.
 CH_TOOL|The language model proposed the tool
 CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
-DR_SUB|Search results & apps
-DR_SUB2|Search results. Enter opens the first.
-DR_T0|All
-DR_T1|Apps
-DR_T2|Files
-DR_T3|Settings
-DR_T4|Web
-DR_INSET|in Settings
-DR_NOAPP|No app has that name.
 DR_NONE|Nothing has that name.
-DR_QUICK|Quick Actions
-DR_RECENT|File Previews & Recent
-DR_NOFILE|No files.
 PN_CHOF| of 
 PN_CHNEW|New conversation
 PN_CHL|<
@@ -1322,3 +1310,43 @@ CX_IN|Larger
 CX_OUT|Smaller
 CX_FIT|Fit the window
 CX_CTRL|Ctrl+
+DS_HINT|Find or ask
+DS_AZ|A to Z
+DS_GROUPS|Groups
+DS_USED|Used last
+DG_0|All
+DG_1|Everyday
+DG_2|Work
+DG_3|Make
+DG_4|Play
+DG_5|System
+DS_S0|Apps
+DS_S1|Settings
+DS_S2|Files
+DS_S3|Inside your files
+DS_S4|Or ask
+DS_FOUND| found on this computer
+DS_NOW|Change it right here
+DS_RUN|Open now
+DS_PAGE|A page of Settings
+DS_ASK|Ask VEGA: 
+DS_ASKB|Ask
+DS_ASKD|The answer comes in the Hive
+DS_SHOWF|Show in Files
+DS_OPENS|Open in Settings
+DS_ON|Turn on
+DS_OFF|Turn off
+DS_DARK|Dark mode
+DS_DARK_D|Dark windows, bars and wallpaper.
+DS_AUTO|Dark by the clock
+DS_AUTO_D|Light by day, dark by night.
+DS_MUTE|Mute
+DS_MUTE_D|No sound at all.
+DS_KUP|Up
+DS_KDOWN|Down
+DS_KMOVE|move
+DS_KENTER|Enter
+DS_KDO|do it
+DS_KTAB|Tab
+DS_KESC|Esc
+DS_KCLOSE|close
