@@ -12,3 +12,8 @@ done
 x86_64-w64-mingw32-gcc -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o cprog.exe cprog.c
 # these leave printf to the C library, which is the box; text compares it with the compiler's own, which cprog uses
 for n in files fill text; do x86_64-w64-mingw32-gcc -D__USE_MINGW_ANSI_STDIO=0 -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o $n.exe $n.c; done
+# net asks for part of Winsock by number, as programs built with Microsoft's tools do
+printf 'LIBRARY WS2_32.dll\nEXPORTS\nconnect @4 NONAME\nsocket @23 NONAME\nhtons @9 NONAME\nWSAGetLastError @111 NONAME\n' > ord.def
+x86_64-w64-mingw32-dlltool -d ord.def -l libord.a
+x86_64-w64-mingw32-gcc -D__USE_MINGW_ANSI_STDIO=0 -O1 -s -Wl,--dynamicbase,--no-insert-timestamp -o net.exe net.c libord.a -lws2_32 -lwininet -lwinhttp -lurlmon
+rm ord.def libord.a

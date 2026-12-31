@@ -987,7 +987,7 @@ CK_I2|Inno Setup installer: carries files not looked into
 CK_I3|Carries an archive that was not looked into
 CK_WNONE|Nothing unusual found.
 CK_NOTSCAN|This is a reading of the file, not a virus scan. It does not show a program is harmless.
-CK_BOX|In NeOS it runs in a sealed box: it gets none of your files, no network and no clipboard.
+CK_BOX|In NeOS it runs in a sealed box: no network, no clipboard, and only the files you allow.
 CK_PINTRO|What this program gets when it runs. Everything starts switched off.
 CK_PFILES|Keep files in a folder of its own
 CK_POFF|Off: it can neither read nor save a file.
@@ -1034,6 +1034,9 @@ BX_SAMPLE|Run the sample program
 BX_SNAME|Sample Windows program
 BX_QUIET|It wrote nothing.
 BX_FOLDER|Sealed: no network, no clipboard, and of your files only Programs / 
+BX_NET|Blocked: it tried to reach 
+BX_NETN| and more, 
+BX_NETT| times in all
 BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
 BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm

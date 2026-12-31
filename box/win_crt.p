@@ -403,6 +403,10 @@ fn wb_crt f:i64 -> i64 !hw !os
   if r != 0
     ret r
   end
+  r = wb_net(f)
+  if r != 0
+    ret r
+  end
   r = wb_text(f)
   if r != 0
     ret r

@@ -12,7 +12,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OS = 'build/box-os.bin'
 if '--built' not in sys.argv:
     full = '+Programs/fill_%s:%d:190' % (hashlib.sha256(open('tests/win/fill.exe', 'rb').read()).hexdigest()[:8], 7680 << 10)
-    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill')] + [full]))
+    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill', 'net')] + [full]))
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
     os.replace('build/neos-os.bin', OS)
 DISK = 'build/box-test.img'
@@ -89,6 +89,10 @@ try:
     click(*SHUT, 3)
     app('fill.exe', 8); click(*ALLOW, 3); click(*SWITCH, 3); t = time.time(); click(*RUN)
     check(ended(0, 7, 90), 'a program that tries to fill the drive is stopped at 8 MB and at 200 files'); print('it took %d s' % (time.time() - t)); time.sleep(2); shot('box-12')
+    click(*SHUT, 3)
+    app('net.exe', 8); click(*RUN)
+    check(ended(0, 7), 'a program that calls home by name, number and four libraries is refused each time, and goes on'); time.sleep(2); a = shot('box-13')
+    check(int((a[590:606, 240:760].sum(axis=2) < 300).sum()) > 100, 'and the window shows the address it wanted')      # dark letters where otherwise nothing is
     click(*SHUT, 3)
     app('sealed', 8); click(*SAMPLE)
     check(ended(0, 7), 'the sample program NeOS brings along runs'); time.sleep(2); shot('box-6')

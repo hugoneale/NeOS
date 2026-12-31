@@ -171,3 +171,47 @@ iscntrl
 isxdigit
 isprint
 abs
+# the network (box/win_net.p), which stands last: the host counts on it. #<n> is the number ws2_32.dll and wsock32.dll also give a function by
+WSAStartup #115
+WSACleanup #116
+WSAGetLastError #111
+WSASetLastError #112
+socket #23
+connect #4
+bind #2
+listen #13
+send #19
+sendto #20
+recv #16
+recvfrom #17
+closesocket #3
+shutdown #22
+setsockopt #21
+ioctlsocket #10
+gethostname #57
+gethostbyname #52
+htons #9
+ntohs #15
+htonl #8
+ntohl #14
+inet_addr #11
+WSASocketA
+WSASocketW
+WSAConnect
+getaddrinfo
+freeaddrinfo
+GetAddrInfoW
+FreeAddrInfoW
+InternetOpenA
+InternetOpenW
+InternetConnectA
+InternetConnectW
+InternetOpenUrlA
+InternetOpenUrlW
+InternetCloseHandle
+InternetGetConnectedState
+WinHttpOpen
+WinHttpConnect
+WinHttpCloseHandle
+URLDownloadToFileA
+URLDownloadToFileW

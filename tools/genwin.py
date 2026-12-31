@@ -7,7 +7,10 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 lines = [l.split() for l in open(os.path.join(root, 'box', 'win_api.txt')) if l.strip() and l[0] != '#']
 names = [l[0] for l in lines]
 # a place the program reads instead of a function it calls: how far into the process block's page it lies
-data = {l[0]: int(l[1][1:], 16) for l in lines if len(l) > 1}
+data = {l[0]: int(l[1][1:], 16) for l in lines if len(l) > 1 and l[1][0] == '@'}
+# the number Winsock's libraries also export a function under
+ords = {l[0]: int(l[1][1:]) for l in lines if len(l) > 1 and l[1][0] == '#'}
+assert len(set(ords.values())) == len(ords)
 def fnv(s):
     h = 0xcbf29ce484222325
     for c in s.encode(): h = ((h ^ c) * 0x100000001b3) & (2**64 - 1)
@@ -32,5 +35,9 @@ o += ['  ret 0', 'endfn']
 o += ['fn wb_data f:i64 -> i64']
 for i, n in enumerate(names):
     if n in data: o += ['  if f == %d' % (i + 1), '    ret %d' % data[n], '  end']
+o += ['  ret 0', 'endfn']
+o += ['; the function Winsock exports as number k', 'fn wb_ord k:i64 -> i64']
+for i, n in enumerate(names):
+    if n in ords: o += ['  if k == %d' % ords[n], '    ret %d' % (i + 1), '  end']
 o += ['  ret 0', 'endfn']
 print('\n'.join(o))

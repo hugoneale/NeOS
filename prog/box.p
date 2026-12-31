@@ -134,6 +134,7 @@ fn bx_run win:i64 sz:i64
   bx_set(1, BXS_RUN)
   bx_show(win)
   wf_reset()
+  wn_reset()
   bx_set(2, wb_run())
   ; what a program had written and not yet closed is kept, however it ended
   r = wf_flush()
@@ -351,6 +352,22 @@ fn app_draw win:i64 w:i64 h:i64
   end
   top = yy + 64
   ch = h - top - 52
+  tries = wn_get(0)
+  if tries != 0
+    ; where it wanted to go, above the line that says what it has
+    ch -= 24
+    ic(78, bx0, h - 61, 18, pu_ink(PU_AMBER))
+    a = 26 + dk(F_SMALL, bx0 + 26, h - 60, AT_BX_NET, ink)
+    wa = static WNA
+    n = wn_get(1)
+    s = slice wa 0 n
+    a += dt(F_SMALL, bx0 + a, h - 60, s, ink)
+    if tries > 1
+      a += dk(F_SMALL, bx0 + a, h - 60, AT_BX_NETN, mut)
+      a += dnum(F_SMALL, bx0 + a, h - 60, tries, mut)
+      a = dk(F_SMALL, bx0 + a, h - 60, AT_BX_NETT, mut)
+    end
+  end
   edged(bx0, top, w - 48, ch, 10)
   if bx(7) == 0
     if st == BXS_DONE

@@ -334,7 +334,7 @@ fn ck_warns x:i64 y:i64 w:i64
     ry = y + 8
     for c 0 8
       if ((warn >> c) & 1) != 0
-        ic(47, x + 14, ry + 3, 18, pu_ink(PU_AMBER))
+        ic(78, x + 14, ry + 3, 18, pu_ink(PU_AMBER))
         a = dk(F_BODY, x + 42, ry + 2, AT_CK_W0 + c, ink)
         ry += CK_ROW
       end

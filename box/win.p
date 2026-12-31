@@ -392,6 +392,22 @@ fn wb_stub i:i64 num:i64 -> i64 !hw
   ret a
 endfn
 
+; is the library whose name stands at place r of the program ws2_32.dll or wsock32.dll? Capitals make no difference
+fn wb_iswinsock r:i64 -> i64 !hw
+  a = wi(r, 8)
+  if a == 0
+    ret 0
+  end
+  v = wg64(a) | 0x2020202020202020
+  if v == 0x642e32337f327377
+    ret 1
+  end
+  if v == 0x2e32336b636f7377
+    ret 1
+  end
+  ret 0
+endfn
+
 ; every function the program names gets a stub, known or not: a program may name far more than it ever calls
 fn wb_imports -> i64 !hw
   s = static WB
@@ -438,6 +454,14 @@ fn wb_imports -> i64 !hw
           f = wb_known(na)
           if f != 0
             num = f
+          end
+        else
+          ; by number only: Winsock is imported so by many programs, and its numbers never change
+          if wb_iswinsock(wg32(d + 12)) != 0
+            f = wb_ord(t & 0xffff)
+            if f != 0
+              num = f
+            end
           end
         end
         st = wb_stub(nst, num)
