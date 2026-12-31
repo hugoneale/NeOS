@@ -39,12 +39,23 @@ fn gfx_h -> i64
   ret v
 endfn
 
+; a font holds GLYPH_N letters (tools/mkassets.py). A byte past them, from a file that is no plain text, is drawn as "?":
+; its place in the table would hold another table's bytes, and a size and place read from there can be anywhere in memory
+const GLYPH_N 144
+fn glyph_ok code:i64 -> i64
+  if uge code GLYPH_N
+    ret 63
+  end
+  ret code
+endfn
+
 fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
   gw = call gfx_w
   gh = call gfx_h
   fb = static FB
   a = static ASSETS
-  r = mul code 16
+  r = call glyph_ok code
+  r = mul r 16
   r = add r fnt
   q = shr r 2
   off = ld32 a q
@@ -100,7 +111,8 @@ endfn
 
 fn glyph_adv fnt:i64 code:i64 -> i64
   a = static ASSETS
-  r = mul code 16
+  r = call glyph_ok code
+  r = mul r 16
   r = add r fnt
   q = shr r 1
   q = add q 6

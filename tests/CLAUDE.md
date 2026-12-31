@@ -14,4 +14,7 @@ only when one fails, with `grep`, not whole.
 
 `qemu_driver.py` is the shared helper for driving QEMU. `*_main.p`, `*_host.p` and `vfs_walk.p` are the few lines of P-Type that
 wrap a source file into a Linux test program. `data/`, `vectors/`, `aml/`, `web/` and `svga/` are test data: do not read them.
-A new test also needs a line in `.github/workflows/test.yml`.
+A new test also needs a line in `.github/workflows/test.yml`: a test no group runs goes stale without anyone noticing, as
+`test_windows.py` did when Getting Started moved to the middle of the screen. Only these are outside the groups, each for a reason:
+`test_iso_model.py` and `test_agent_model.py` with `AI_MODEL` set (they need the language model's file, which is not in the
+repository), `test_kernel_a64.py` (the AArch64 kernel, `docs/ARM64.md`), and `test_boot.sh` (a wrapper of `test_kernel.py`).

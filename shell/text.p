@@ -687,10 +687,10 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.13.0 x86_64 P-Type'
+  ; 'NeOS 0.13.1 x86_64 P-Type'
   if eq k T_TERM2
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x5f36387820302e33
+    st64 b 1 0x5f36387820312e33
     st64 b 2 0x7079542d50203436
     st64 b 3 0x65
     n = 25
@@ -811,10 +811,10 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.13.0 lava lamp liquid'
+  ; 'NeOS 0.13.1 lava lamp liquid'
   if eq k T_SHUT
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x6176616c20302e33
+    st64 b 1 0x6176616c20312e33
     st64 b 2 0x696c20706d616c20
     st64 b 3 0x64697571
     n = 28
