@@ -1094,9 +1094,15 @@ fn tls_recv dst:i64 mx:i64 ticks:i64 -> i64 !hw
       sst = call tl_state s
       if ne sst 2
         if ne sst 5
-          ret -1
+          ; the last bytes and the close can come in between the two questions: only when there are still none is it the end
+          av = call tl_avail s
+          if eq av 0
+            ret -1
+          end
         end
       end
+    end
+    if eq av 0
       now = call tl_now
       dt = sub now t0
       if ugt dt ticks

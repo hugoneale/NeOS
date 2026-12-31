@@ -573,8 +573,11 @@ fn ln_compare s:i64 side:i64 peer:i64 !hw
       end
     end
     if eq theirs 0
-      av = call nc_tcp_avail s
+      ; the state first, then the bytes. The other side closes the moment it has said yes, and the network service may take in its
+      ; answer and its close between the two questions: asked the other way round, that was "no bytes" and then "closed", and this
+      ; side gave up a pairing the other side had already stored
       cs = call nc_tcp_state s
+      av = call nc_tcp_avail s
       if ne av 0
         i = call lkm M_IN
         x = call ln_rx s i 1 3
