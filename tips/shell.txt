@@ -37,6 +37,19 @@ UX_WINBTN+1|Full size|Makes the window fill the screen, or brings it back. Rest 
 UX_WINBTN+2|Minimise|Puts the window away. Its app keeps running and stays in the dock.
 UX_WINBTN+3|Always on top|Keeps this panel in front of every other window.
 TA_EDGE|Drag to change the size of the window.
+UX_TAB-UX_TAB+31|Shows this tab. Drag it to move it, or out of the row for a window of its own. The right button has more.
+UX_TABG-UX_TABG+7|Folds this group of tabs away, or opens it. Drag it to move them all; the right button has more.
+UX_TABP|New tab|Opens another tab in this window. (Ctrl+T)
+UX_TABF|Folds the list of tabs to their pictures, or opens it.
+UX_TABF+1|Search tabs|Leaves only the tabs with the letters you type.
+UX_TABF+2|Brings back the tab you closed last. (Ctrl+Shift+T)
+UX_TABF+3|All tabs|Lists every tab of this window, with a search.
+UX_TGB-UX_TGB+7|Gives the group this colour.
+UX_TGB+8|Opens an empty tab in this group.
+UX_TGB+9|Takes the tabs out of the group. They stay open.
+UX_TGB+10|Gives the group a window of its own.
+UX_TGB+11|Closes every tab of the group.
+UX_TGB+16-UX_TGB+31|Shows this tab.
 ; ---- a program that has stopped (4000 and its button)
 4001|Starts the app again in this window.
 4002|Closes the window of the app that stopped.

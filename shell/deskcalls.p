@@ -1259,6 +1259,13 @@ fn ud_ts_took w:i64 t:i64
   ts_took(w, t)
 endfn
 
+; another window of the program in window w, when the person is at that one: nothing in the background opens windows
+fn ud_win_more w:i64
+  if gget(G_FOCUS) == w
+    k = wm_open(wget(w, W_APP))
+  end
+endfn
+
 ; two windows of the Browser are two programs, and there is one way out. 1 while another one still has to fetch its answer, or is just now
 ; putting its request together: then this one asks again in a moment. A third of a second is enough for the first, a tenth for the second
 static WQH 16
@@ -1597,6 +1604,10 @@ fn ud_web_size pid:i64 -> i64
     ret 0
   end
   if q.u64[0] < 10
+    ; still on its way: how much has come so far
+    if q.u64[0] == 2
+      ret https_info(3)
+    end
     ret 0
   end
   ret q.u64[4]

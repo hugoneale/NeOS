@@ -341,3 +341,4 @@ d_ts_take       ts_take           -      w i<40 i o         -> i
 d_ts_took       ud_ts_took         -      w i<40             -> v
 d_ts_vert       ts_vert            -      w i                -> i
 d_ts_site       ts_site            -      w i<32 s           -> v
+d_win_more      ud_win_more        nw     w                  -> v

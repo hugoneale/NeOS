@@ -370,6 +370,19 @@ nothing else stops.
 | 250 | `leave_ask(i<2)` | open apps |
 | 251 | `d_ctx(s)` | none |
 | 252 | `d_carry(n, i)` | change files |
+| 253 | `d_ts_say(i<32, i, s)` | none |
+| 254 | `d_ts_on(i<32)` | none |
+| 255 | `d_ts_new()` | none |
+| 256 | `d_ts_gone(i<32)` | none |
+| 257 | `d_ts_room(i<40, i)` | none |
+| 258 | `d_ts_give(i<40, i, s)` | none |
+| 259 | `d_ts_given(i<40, i)` | none |
+| 260 | `d_ts_size(i<40)` | none |
+| 261 | `d_ts_take(i<40, i, o)` | none |
+| 262 | `d_ts_took(i<40)` | none |
+| 263 | `d_ts_vert(i)` | none |
+| 264 | `d_ts_site(i<32, s)` | none |
+| 265 | `d_win_more()` | ask for pages |
 
 ## The Browser
 

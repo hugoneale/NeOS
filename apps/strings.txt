@@ -209,7 +209,7 @@ TERM_HINT|Type help to see what it can do. Tab completes a name, Up brings back 
 TERM_EMPTY|this folder is empty
 TERM_ALL|all
 TERM_HG1|Files  ls  cd  pwd  tree  cat  echo  mkdir  touch  rm  cp  mv  import  export
-TERM_HG2|Apps  open  edit  view  ps  kill  calc  pc
+TERM_HG2|Apps  open  edit  view  run  ps  kill  calc  pc
 TERM_HG3|Assistants  ask  chat  agent  circuit  look
 TERM_HG4|This PC  battery  sound  devices  fetch  services  modules  free  uptime  tpm
 TERM_HG5|NeOS  update  snapshot  restore  lock  sleep  restart  poweroff  about  ver  uname  hostname  whoami
@@ -265,6 +265,7 @@ TERM_H47|help [command]  How a command is used
 TERM_H48|history  The last 16 commands
 TERM_H49|clear  Empty the screen. Ctrl+L does the same
 TERM_H50|crash <number>  Make a window's program fail, for testing
+TERM_H47|run <program.exe> [arguments]  Run a Windows program in its own box
 TERM_HEND|
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 

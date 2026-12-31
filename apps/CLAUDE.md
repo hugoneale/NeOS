@@ -21,7 +21,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Page engine | `webdom.p webfld.p webcss.p webfx.p weblay.p webdraw.p` (`webgen.p` is generated) | `tests/test_web.py` |
 | JavaScript of pages | `jsread.p jsmake.p jsrun.p jsbig.p jslib.p jstext.p jsre.p jsdate.p jsnum.p jsheap.p`; the page as scripts see it: `page1.js` to `page5.js jsdom.p webjs.p`; its names in `tools/js_lib.txt`, `tools/js_page.txt` | `tests/test_js.py` |
 | Sound and films in pages | `webav.p webroom.p` with `media/` | `tests/test_av.py` (seconds) |
-| The Browser's window | `web.p webtab.p webshelf.p webjar.p webkeep.p webwin.p webdev.p` | `tests/test_page.py` (seconds), `tests/test_browser.py 1` to `5` (boots) |
+| The Browser's window | `web.p webbar.p webhome.p webtab.p webshelf.p webjar.p webkeep.p webwin.p webdev.p` | `tests/test_browserbar.py`, `tests/test_page.py` (seconds), `tests/test_browser.py 1` to `5` (boots) |
 
 Adding or changing an app touches, in order: its `.p` file, its words in `strings.txt` (`KEY|text`, turned into P-Type by
 `gentexts.py`), `apps/PARTS` and `apps.p` for a new one, and a line in `prog/PROGS` if it runs as a program outside the kernel.

@@ -11,6 +11,8 @@ static PWA 64
 ; 0 how many slots, 1 the slot, 2 3 the place in it that pw_place found, 4 zoom of the picture being made, 5 1 when the made ones were thrown away
 static PWG 64
 static PWR 4096
+; the rows of a large picture on their way to the kernel, which takes them straight from here (system call 54, kernel/game.p)
+static PWX 65536
 
 fn pw k:i64 -> i64
   g = static PWG
@@ -337,7 +339,56 @@ fn pw_give r:i64 swh:i64 dw:i64 dh:i64 rad:i64 under:i64 -> i64
   end
   ox = (pp - pwi) / 2
   oy = (pq - phe) / 2
+  ; a large one in requests of a thousand points would take hundreds of them, a few in each round of the desktop. A film has that way to itself
+  fast = 0
+  if pwi * phe > 6000
+    if mm(MM_SLOT) == 0
+      fast = d_pix_fast(sl)
+    end
+  end
+  if fast > 0
+    big = static PWX
+    most = 16384 / pwi
+    y = 0
+    while y < phe
+      rows = wmin(phe - y, most)
+      for j 0 rows
+        for i 0 pwi
+          c = under
+          if i + ox u< pp
+            if y + j + oy u< pq
+              c = pw_mean(i + ox, y + j + oy, sw, sh, pp, pq)
+            end
+          end
+          if seen < 255
+            c = pw_mixc(c, under, seen)
+          end
+          if rad > 0
+            c = pw_mixc(c, under, pw_round(i, y + j, pwi, phe, rad))
+          end
+          big.u32[j * pwi + i] = c
+        end
+      end
+      last = 0
+      if y + rows == phe
+        last = 1
+      end
+      stride = pwi * 4
+      nb = rows * stride
+      o = slice big 0 nb
+      what = y | (rows << 16) | (last << 32)
+      k = syscall 54 o what stride
+      if k < 0
+        fast = 0
+        break
+      end
+      y += rows
+    end
+  end
   xs0 = 0
+  if fast > 0
+    xs0 = pwi
+  end
   while xs0 < pwi
     cw = wmin(pwi - xs0, 1000)
     most = 1000 / cw

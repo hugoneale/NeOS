@@ -62,12 +62,11 @@ about|Shows how P-Type, the language of NeOS, is built and how fast it is. It on
 
 app A_BROWSER
 about|Opens websites. Nothing you do here is sent to anyone but the site itself.
-1|The page. Press a link to follow it.
 2|Back|Goes to the page before this one.
 3|Forward|Goes to the page you came back from.
 4|Address|Type a web address, or words to look for, and press Enter.
 6|Scroll bar|Drag it, or press above or below it, to move through the page.
-7|Loads the page again.
+7|Tries to load the page again.
 8|Saves this file in your Downloads folder.
 10-19|Shows this tab.
 20-29|Close|Closes this tab.
@@ -76,8 +75,8 @@ about|Opens websites. Nothing you do here is sent to anyone but the site itself.
 32|Before|Goes to the place before this one.
 33|Next|Goes to the next place.
 34|Close|Stops searching in the page.
-35|Bookmark|Keeps this page in your bookmarks, or takes it out again.
-36|More|Shows bookmarks, history and everything else the browser can do.
+35|Bookmark|Keeps this page in your bookmarks. Press it again to change its name or folder, or to take it out.
+36|Menu|New tabs and windows, history, downloads, zoom, saving, settings and everything else the browser can do.
 40|Answers yes to the question of this website, or closes its message.
 41|Answers no to the question of this website.
 42|This website asks something. Answer it first, then the page goes on.
@@ -87,6 +86,46 @@ about|Opens websites. Nothing you do here is sent to anyone but the site itself.
 53|The parts this page is built from.
 54|Empties the list, or loads the page again to fill it.
 55|Close|Closes these tools.
+301|Reload|Loads the page again, or stops it while it is loading.
+302|Home|Shows your start page. Back returns to where you were.
+303|Side panel|Shows or hides your bookmarks and history beside the page.
+304|Downloads|Shows what you saved and what is being fetched now.
+306|Shows your bookmarks here. Press one to open it.
+307|Shows the pages you opened, the newest first.
+309|More bookmarks|Shows the bookmarks that had no room in the row.
+310-329|Opens this bookmark.
+330|The name this bookmark has in your lists.
+331|Type a folder's name to put the bookmark in it. A new name makes a new folder.
+332|Takes this page out of your bookmarks.
+333|Keeps the name and the folder as they are now.
+340|Opens an empty tab.
+341|Opens another window of the browser.
+342|Opens a tab that remembers nothing: no history, and sites forget you when it closes.
+343|Shows the pages you opened, beside the page.
+344|Shows what you saved and what is being fetched now.
+345|Shows your bookmarks beside the page.
+346|Shows or hides the row of bookmarks under the address.
+347|Smaller|Makes the page smaller.
+348|Larger|Makes the page larger.
+349|Looks for a word in this page.
+350|Saves this page in your Downloads folder.
+351|Puts the tabs in a list at the left side of the window, or back on top.
+352|Shows what the page does inside, for people who make websites.
+353|How the browser looks, and what it remembers.
+360-379|Opens this one. The arrow keys and Enter do the same.
+400-449|Opens this page, or opens and shuts this folder.
+450-499|Remove|Takes this line out of the list. It cannot be brought back.
+500|Type a web address, or words to look for, and press Enter.
+501-510|Opens this page.
+511|Shows everything you opened, beside the page.
+520-525|Goes back to this page.
+540|Shows or hides the row of bookmarks under the address.
+541|Puts the tabs in a list at the left side of the window, or back on top.
+542|When it is on, sites still know you after you close the browser. When it is off, they forget you each time.
+543|Empties the list of pages you opened. It cannot be brought back.
+544|Signs you out everywhere and removes everything sites have stored. It cannot be brought back.
+600-663|Forget|Signs you out of this site and removes what it has stored.
+700-723|Opens this folder of bookmarks.
 
 app A_MOVE
 about|Shows how far copying, moving or deleting is.

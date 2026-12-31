@@ -4,8 +4,7 @@
 ; thread fetches it and checks the site's certificate, boot/web.p). The page engine is apps/webdom.p, webcss.p, weblay.p, webdraw.p.
 ; What comes back is the site's whole answer. Here its headers are read: where it sends the reader on to, what kind of file
 ; it is, whether the body came in chunks. Then the engine gets the body.
-; the row of tabs, and it with the bar under it that has the address
-const BR_TOOL 52
+; how wide the strip with the scroll bar is. What stands over the page is apps/webbar.p's
 const BR_SIDE 12
 ; words of BR
 const B_SY 0
@@ -63,6 +62,8 @@ const B_PRIV 36
 const B_FDF 37
 ; which row of BRX was sent on to another address, << 8, and how often
 const B_XHOP 60
+; 1 after a letter was taken away in the address bar: nothing is added to what stands there
+const B_AUTO 61
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -634,32 +635,6 @@ fn br_go n:i64 hist:i64
   br_send()
 endfn
 
-; the first page, which is a part of the browser
-fn br_start
-  ww_stop()
-  s = static WSTART
-  d = static WSRC
-  for i 0 WSTART_N
-    d[i] = s[i]
-  end
-  mm_leave()
-  pw_free()
-  e = WSTART_N
-  if sh_n(0) > 0
-    e = so_own(e, OW_MARKS)
-    e = so_list(e, 0, 40)
-  end
-  wp_parse(e)
-  bg_set(B_OWN, 0)
-  bg_set(B_STATE, BS_START)
-  bg_set(B_PLAIN, 0)
-  bg_set(B_ULEN, 0)
-  bg_set(B_ELEN, 0)
-  bg_set(B_SY, 0)
-  bg_set(B_LW, 0)
-  bg_set(B_FRAG, 0)
-endfn
-
 ; the page last shown, asked for again; keep 1: to be saved, not shown
 fn br_again keep:i64
   n = bg(B_ULEN)
@@ -755,16 +730,7 @@ fn br_typed
     words = 1
   end
   if words != 0
-    o = static BRO
-    f = static WFIND
-    for j 0 WFIND_N
-      o[j] = f[j]
-    end
-    k = WFIND_N
-    for j a n
-      k = br_enc(k, e[j])
-    end
-    br_go(k, 1)
+    br_words()
     ret
   end
   ; "name.org/page" means "https://name.org/page"
@@ -861,9 +827,6 @@ fn br_link a:i64
   m = wmin(na_len(k), 3000)
   for i 0 m
     t[i] = tx[off + i]
-  end
-  if sh_link(m) != 0
-    ret
   end
   u = static BRU
   un = bg(B_ULEN)
@@ -1224,6 +1187,7 @@ fn br_save
   n = page_save(s, o)
   if n < 1
     bg_set(B_KEPT, 2)
+    bb_noted(2)
     ret
   end
   for i 0 n
@@ -1231,12 +1195,16 @@ fn br_save
   end
   bg_set(B_FLEN, n)
   bg_set(B_KEPT, 1)
+  bb_noted(1)
 endfn
 
 ; how large the file is, in words, into BRT from byte 64; returns the length
 fn br_size_words -> i64
+  ret br_size_of(bg(B_KLEN))
+endfn
+
+fn br_size_of v:i64 -> i64
   t = static BRT
-  v = bg(B_KLEN)
   unit = 0
   if v >= 10240
     v = v / 1024
@@ -1280,18 +1248,18 @@ fn br_offer_draw w:i64 top:i64
   if k == 3
     head = AT_BR_CUT
   end
-  dkc(F_ROWT, 0, w, top + 60, head, 0x101418)
+  dkc(F_ROWT, 0, w, top + 60, head, th_ink())
   f = static BRF
   n = wmin(bg(B_FLEN), 60)
   s = slice f 0 n
-  dsc(F_BODY, 0, top + 100, s, (w << 24) | 0x0b57d0)
+  dsc(F_BODY, 0, top + 100, s, (w << 24) | th_acc_text())
   if k == 3
     ret
   end
   m = br_size_words()
   t = static BRT
   s2 = slice t 64 m
-  dsc(F_SMALL, 0, top + 128, s2, (w << 24) | 0x5f6368)
+  dsc(F_SMALL, 0, top + 128, s2, (w << 24) | th_muted())
   if k != 1
     btn(8, w / 2 - 100, top + 164, 200, AT_BR_SAVE)
   end
@@ -2780,9 +2748,13 @@ fn br_extra_done code:i64
   if k == 0
     br_sheet_done(code)
   else
-    br_pic_done(code, k - 1)
-    bg_set(B_LW, 0)
-    pj_set(2, 1)
+    if k == BF_ASK
+      bi_done(code)
+    else
+      br_pic_done(code, k - 1)
+      bg_set(B_LW, 0)
+      pj_set(2, 1)
+    end
   end
   br_sheet_next()
 endfn
@@ -3152,7 +3124,7 @@ fn br_pointed
   p = env(147)
   n = 0
   if p != 0
-    y = ((p - 1) & 0xffffffff) - TITLEH - BR_TOOL
+    y = ((p - 1) & 0xffffffff) - br_top()
     x = (p - 1) >> 32
     if y >= 0
       if y < bg(B_VH)
@@ -3226,6 +3198,10 @@ fn web_tick win:i64
         bg_set(B_XI, bg(B_XI) + 1)
         br_sheet_next()
       end
+      if s < 10
+        ; what is made here does not wait for the network
+        k = pw_work(4)
+      end
     else
       bg_set(B_XLOAD, 0)
     end
@@ -3242,6 +3218,11 @@ fn web_tick win:i64
       end
     end
     k = pw_work(12)
+    if k == 0
+      if bi_want() != 0
+        ret
+      end
+    end
     if bg(B_STATE) == BS_PAGE
       if bg(B_PLAIN) == 0
         k = br_backs()
@@ -3335,47 +3316,6 @@ fn br_look_go d:i64
   bg_set(B_SY, wmax(y - vh / 3, 0))
 endfn
 
-; the bookmarks and the history, in this tab when it is empty, else in a new one
-fn br_shelf
-  if bg(B_STATE) != BS_START
-    if tb_new() == 0
-      ret
-    end
-  end
-  sh_page()
-  bg_set(B_FOCUS, 0)
-endfn
-
-; the mark for a bookmark at (x, y): full when the page has one
-fn br_ribbon x:i64 y:i64
-  full = 0
-  n = bg(B_ULEN)
-  if bg(B_STATE) == BS_PAGE
-    if n > 0
-      a = static BRU
-      u = slice a 0 n
-      if sh_find(0, u) >= 0
-        full = 1
-      end
-    end
-  end
-  col = th_muted()
-  if full != 0
-    col = th_acc()
-  end
-  rrect(x, y, 14, 18, pk(2, col, 256))
-  if full == 0
-    rrect(x + 2, y + 2, 10, 16, pk(0, th_card(), 256))
-  end
-  for i 0 5
-    rrect(x + 7 - 5 + i, y + 18 - i, 10 - i * 2, 1, pk(0, th_card(), 256))
-    if full == 0
-      rrect(x + 7 - 5 + i - 1, y + 17 - i, 2, 1, pk(0, col, 256))
-      rrect(x + 7 + 5 - i - 1, y + 17 - i, 2, 1, pk(0, col, 256))
-    end
-  end
-endfn
-
 fn br_look_open
   st = bg(B_STATE)
   if st != BS_PAGE
@@ -3452,8 +3392,7 @@ fn br_look_draw vw:i64 top:i64
   w = wmin(360, vw - 8)
   x = vw - w - 4
   y = top + 4
-  rrect(x, y, w, 48, pk(8, th_card(), 256))
-  edged(x, y, w, 48, 8)
+  bb_box(x, y, w, 48)
   s = static BRS
   n = bg(B_FDN)
   q = slice s 0 n
@@ -3478,15 +3417,11 @@ fn br_look_draw vw:i64 top:i64
   p = br_dig(p + 1, c)
   r = slice t 0 p
   dt(F_SMALL, x + fw + 14, y + 15, r, th_muted())
-  t[60] = 130
-  t[61] = 131
-  t[62] = 140
-  bx = x + w - 112
-  for i 0 3
-    at = 60 + i
-    b = slice t at 1
-    btns(32 + i, bx + i * 36, y + 6, 32, b)
-  end
+  ; the place before, the next one, and away with it
+  bx = x + w - 116
+  bb_ic(32, bx, y + 6, 137, 1)
+  bb_ic(33, bx + 37, y + 6, 34, 1)
+  bb_ic(34, bx + 74, y + 6, 54, 1)
 endfn
 
 ; field n has the keys from now on (0: none has), with the caret at its end
@@ -3679,6 +3614,9 @@ fn br_field_next fd:i64
 endfn
 
 fn web_key win:i64 c:i64 mods:i64
+  if bb_key(c, mods) != 0
+    ret
+  end
   if wk_key(c, mods) != 0
     ret
   end
@@ -3759,7 +3697,7 @@ fn web_key win:i64 c:i64 mods:i64
       ret
     end
     if c == 100
-      sh_star()
+      bb_star()
       ret
     end
     if c == 97
@@ -3774,7 +3712,7 @@ fn web_key win:i64 c:i64 mods:i64
       end
     end
     if c == 104
-      br_shelf()
+      bb_flipside(2)
       ret
     end
     if c == 102
@@ -3867,11 +3805,12 @@ fn web_key win:i64 c:i64 mods:i64
   end
   if bg(B_FOCUS) != 0
     if c == 13
-      br_typed()
-      ret
+      c = 10
     end
     if c == 10
-      br_typed()
+      if bb_enter() == 0
+        br_typed()
+      end
       ret
     end
     if c == 27
@@ -3895,6 +3834,12 @@ fn web_key win:i64 c:i64 mods:i64
       end
       bg_set(B_FRESH, 0)
       bg_set(B_ELEN, uw_edit(e, bg(B_ELEN), 2000, c))
+      low = 0
+      if c == 8
+        low = 1
+      end
+      bg_set(B_AUTO, low)
+      bb_offer()
     end
     ret
   end
@@ -3939,10 +3884,13 @@ fn br_scroll_key c:i64 mods:i64
 endfn
 
 fn web_click win:i64 h:i64 x:i64 y:i64
+  if bb_hit(h) != 0
+    ret
+  end
   if wk_hit(h) != 0
     ret
   end
-  top = TITLEH + BR_TOOL
+  top = br_top()
   if h == 4
     if bg(B_FOCUS) == 0
       bg_set(B_FRESH, 1)
@@ -3952,12 +3900,6 @@ fn web_click win:i64 h:i64 x:i64 y:i64
   end
   bg_set(B_FOCUS, 0)
   if h >= 10
-    if h == 35
-      sh_star()
-    end
-    if h == 36
-      br_shelf()
-    end
     if h == 31
       wv_focus(0)
     end
@@ -4067,7 +4009,7 @@ fn br_spot n:i64 x:i64 y:i64 -> i64
   if wg(G_FLB) != n
     ; it has not been drawn with the keys: it begins at its start
     fw = fr(k, FR_W)
-    iy = br_field_y(n) - bg(B_SY) + TITLEH + BR_TOOL + st(n, S_BT) + wl_res(st(n, S_PT), fw)
+    iy = br_field_y(n) - bg(B_SY) + br_top() + st(n, S_BT) + wl_res(st(n, S_PT), fw)
     ix = fr(k, FR_X) + 1 + st(n, S_BL) + wl_res(st(n, S_PL), fw)
     w = fw - wv_edge(n, fw, 0)
     if st(n, S_ALIGN) != 0
@@ -4117,7 +4059,7 @@ fn br_press_field n:i64 x:i64 y:i64
       wv_open(n)
       ret
     end
-    k = br_row_at(n, y - TITLEH - BR_TOOL + bg(B_SY) - br_field_y(n))
+    k = br_row_at(n, y - br_top() + bg(B_SY) - br_field_y(n))
     if k >= 0
       wv_pick(n, k)
     end
@@ -4140,22 +4082,39 @@ fn br_press_field n:i64 x:i64 y:i64
 endfn
 
 fn web_draw win:i64 w:i64 h:i64
-  top = TITLEH + BR_TOOL
+  top = br_top()
+  full = w
+  w = w - bb_side(w)
   vw = wmax(w - BR_SIDE, 120)
   vh = wmax(h - top - wk_h(h), 20)
   bg_set(B_VH, vh)
   bg_set(B_VW, vw)
   st = bg(B_STATE)
   if st == BS_OFFER
-    rrect(0, top, w, vh, pk(0, 0xffffff, 256))
+    rrect(0, top, w, vh, pk(0, mix(th_card(), th_field(), 128), 256))
     br_offer_draw(w, top)
     st = BS_ERROR
   end
   if bg(B_STATE) == BS_ERROR
-    rrect(0, top, w, vh, pk(0, 0xffffff, 256))
-    dkc(F_ROWT, 0, w, top + 70, AT_BR_E1 + bg(B_ERR) - 1, 0x101418)
+    rrect(0, top, w, vh, pk(0, mix(th_card(), th_field(), 128), 256))
+    dkc(F_ROWT, 0, w, top + 70, AT_BR_E1 + bg(B_ERR) - 1, th_ink())
     if bg(B_QLEN) != 0
       btn(7, w / 2 - 70, top + 120, 140, AT_BR_AGAIN)
+    end
+  end
+  if st == BS_START
+    dh = bh_draw(vw, top, vh)
+    bbs(19, dh)
+    st = BS_ERROR
+    m = wmax(dh - vh, 0)
+    if bg(B_SY) > m
+      bg_set(B_SY, m)
+    end
+    rrect(vw, top, w - vw, vh, pk(0, mix(th_card(), th_field(), 128), 256))
+    if m > 0
+      th = wmax(vh * vh / dh, 28)
+      rrect(vw + 3, top + bg(B_SY) * (vh - th) / m, w - vw - 6, th, pk(3, th_muted(), 160))
+      hit(6, vw, top, w - vw, vh)
     end
   end
   if st != BS_ERROR
@@ -4204,47 +4163,7 @@ fn web_draw win:i64 w:i64 h:i64
     end
   end
   wk_draw(w, h)
-  ; the bar over the page
-  bar = TITLEH
   tb_tell()
-  rrect(0, bar, w, BR_TOOL, pk(0, th_card(), 256))
-  rrect(0, top - 1, w, 1, pk(0, th_line(), 256))
-  t = static BRT
-  t[0] = 143
-  t[1] = 138
-  s = slice t 0 1
-  btns(2, 12, bar + 8, 40, s)
-  s2 = slice t 1 1
-  btns(3, 58, bar + 8, 40, s2)
-  e = static BRE
-  en = bg(B_ELEN)
-  fw = wmax(w - 210, 60)
-  edged(w - 92, bar + 8, 36, 36, 8)
-  br_ribbon(w - 81, bar + 17)
-  hit(35, w - 92, bar + 8, 36, 36)
-  t[2] = 133
-  s3 = slice t 2 1
-  btns(36, w - 48, bar + 8, 36, s3)
-  if en == 0
-    if bg(B_FOCUS) == 0
-      edged(110, bar + 8, fw, 36, 8)
-      dk(F_BODY, 122, bar + 16, AT_BR_HINT, th_muted())
-      en = 0 - 1
-    end
-  end
-  if en >= 0
-    es = slice e 0 en
-    tfield(110, bar + 8, fw, es, bg(B_FOCUS))
-  end
-  hit(4, 110, bar + 8, fw, 36)
-  if st == BS_LOADING
-    rrect(0, top - 3, w, 3, pk(0, th_acc(), 256))
-    lw = dkw(F_SMALL, AT_BR_LOAD)
-    if fw > lw + 160
-      ; at the end of the address field, over an address that is long enough to reach there
-      rrect(w - 114 - lw, bar + 12, lw + 8, 28, pk(4, th_card(), 256))
-      dkr(F_SMALL, w - 110, bar + 17, AT_BR_LOAD, th_muted())
-    end
-  end
-  ww_saydraw(w, h)
+  bb_draw(full, h)
+  ww_saydraw(full, h)
 endfn
