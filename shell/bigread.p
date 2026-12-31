@@ -144,7 +144,7 @@ fn ud_lend_write pid:i64 s:i64 i:i64 off:i64 n:i64 -> i64 !hw
     m = imin(n - done, 65536)
     bo = s * LB_SIZE + done
     d = slice b bo m
-    r = dkf_wr(i, off + done, d, m)
+    r = dkf_wr(pid, i, off + done, d, m)
     if r <= 0
       break
     end

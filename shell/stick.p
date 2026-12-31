@@ -18,9 +18,9 @@
 ;   STKR: the runs the thread reads one behind the other into STKB, 2 words each: the first sector (-1 zeros), sectors
 ;   STKD: for each drive 4 words: 0 it was there in the last round, 1 how often it came (a stick that was away may have been changed),
 ;         2 its kind (0 not known yet, 1 an ordinary one, 2 a start-up disc)
-const STK_SECT 256
-const STK_RUNS 64
-const STK_AHEAD 1048576
+const STICK_SECT 256
+const STICK_RUNS 64
+const STICK_AHEAD 1048576
 static STKS 128
 static STKQ 1024
 static STKR 1024
@@ -77,7 +77,7 @@ fn stick_read !hw -> i64
     lba = t.u64[k * 2]
     n = t.u64[k * 2 + 1]
     m = n * 512
-    if at + n > STK_SECT
+    if at + n > STICK_SECT
       ret -22
     end
     o = at * 512
@@ -152,13 +152,13 @@ fn stick_more !hw
   sum = 0
   runs = 0
   while s.u64[12] > 0
-    if sect >= STK_SECT
+    if sect >= STICK_SECT
       break
     end
     h = s.u64[13] * 2
     lba = q.u64[h]
     left = q.u64[h + 1]
-    n = imin((left + 511) >> 9, STK_SECT - sect)
+    n = imin((left + 511) >> 9, STICK_SECT - sect)
     m = imin(n * 512, left)
     t.u64[runs * 2] = lba
     t.u64[runs * 2 + 1] = n
@@ -167,7 +167,7 @@ fn stick_more !hw
     sum += m
     s.u64[14] = s.u64[14] - m
     if m == left
-      s.u64[13] = (s.u64[13] + 1) % STK_RUNS
+      s.u64[13] = (s.u64[13] + 1) % STICK_RUNS
       s.u64[12] = s.u64[12] - 1
     else
       q.u64[h + 1] = left - m
@@ -214,7 +214,8 @@ fn stick_save !hw
   while put < n
     m = imin(n - put, 4096)
     w = slice b put m
-    if dkf_wr(f, afs_size(f), w, m) != m
+    ; 0: the desktop's own writing, for the USB drive app, which is one of NeOS's own
+    if dkf_wr(0, f, afs_size(f), w, m) != m
       stick_end(2)
       ret
     end
@@ -365,7 +366,7 @@ fn ud_stick_ask pid:i64 i:i64 lba:i64 n:i64 -> i64 !hw
   if stick_busy() != 0
     ret 1
   end
-  if n > STK_SECT
+  if n > STICK_SECT
     ret 2
   end
   if stick_may(i, lba, n) == 0
@@ -419,7 +420,7 @@ fn stick_add pid:i64 i:i64 ino:i64 lba:i64 size:i64 -> i64 !hw
   if size < 1
     ret 2
   end
-  if size > STK_AHEAD
+  if size > STICK_AHEAD
     ret 2
   end
   if lba != -1
@@ -442,10 +443,10 @@ fn stick_add pid:i64 i:i64 ino:i64 lba:i64 size:i64 -> i64 !hw
     if s.u64[1] != i
       ret 1
     end
-    if s.u64[12] >= STK_RUNS
+    if s.u64[12] >= STICK_RUNS
       ret 1
     end
-    if s.u64[14] + size > STK_AHEAD
+    if s.u64[14] + size > STICK_AHEAD
       ret 1
     end
   else
@@ -463,16 +464,16 @@ fn stick_add pid:i64 i:i64 ino:i64 lba:i64 size:i64 -> i64 !hw
       s.u64[13] = 0
       s.u64[14] = 0
     else
-      if s.u64[12] >= STK_RUNS
+      if s.u64[12] >= STICK_RUNS
         ret 1
       end
-      if s.u64[14] + size > STK_AHEAD
+      if s.u64[14] + size > STICK_AHEAD
         ret 1
       end
     end
   end
   q = static STKQ
-  e = (s.u64[13] + s.u64[12]) % STK_RUNS * 2
+  e = (s.u64[13] + s.u64[12]) % STICK_RUNS * 2
   q.u64[e] = lba
   q.u64[e + 1] = size
   s.u64[12] = s.u64[12] + 1
@@ -490,7 +491,7 @@ fn ud_stick_copy pid:i64 i:i64 ino:i64 runs:buf -> i64 !hw
   if vfs_kind(ino) != VKIND_FILE
     ret -1
   end
-  cnt = imin(len(runs) / 16, STK_RUNS)
+  cnt = imin(len(runs) / 16, STICK_RUNS)
   done = 0
   for k 0 cnt
     r = stick_add(pid, i, ino, runs.u64[k * 2], runs.u64[k * 2 + 1])
