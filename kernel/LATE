@@ -1,0 +1,30 @@
+# The large buffers of the full image that are taken from the frame allocator at start-up instead of being part of the image
+# (kernel/late.p, tools/latemem.py). One name on a line; the size stays where the buffer is declared.
+#
+# A buffer belongs here when it is 1 MiB or more, starts out as zeros, and is first used after the frame allocator is up (everything
+# the desktop, the apps and NeBoot's screens use is). It does not belong here when the boot loader fills it (DISK, the drive of a
+# start from the disc) or when the frame allocator itself needs it (PMB).
+#
+# the key from a password: Argon2id's memory (boot/crypto.p)
+AMEM
+# the language model's two caches (P-Type's lib/lm.p)
+LM_KC
+LM_VC
+# the files the desktop holds in memory (apps/vfs.p)
+VD
+# the lava look's fields (shell/lava.p); LVD stays, a card reads it
+LVM
+LVS
+LVN
+LVK
+LVR
+LVL
+LVI
+# the room behind the soda and the glass (shell/scene.p, shell/glass.p), the picture NeBoot's screens keep (boot/ui.p, boot/hw.p)
+SCENEW
+GLS
+GLCB
+GLT
+GLB
+SCN
+BASE

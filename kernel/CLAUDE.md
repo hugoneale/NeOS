@@ -7,10 +7,11 @@ AArch64 kernel (`tools/build_a64.sh`, `docs/ARM64.md`).
 |---|---|---|
 | Start-up, interrupts, CPUs | `boot.p main.p mbi.p idt.p pic.p apic.p tss.p smp.p panic.p trace.p scrlog.p` | `tests/test_kernel.py` |
 | Memory | `pmm.p vm.p heap.p hwmem.p` | `tests/test_kernel.py` |
+| Large buffers of the full image, taken at start-up | `late.p`, the list `LATE`, `tools/latemem.py` | `tests/test_iso.py`, `tests/test_install.py nvme --uefi` |
 | Threads, capabilities, IPC | `sched.p cap.p ipc.p` | `tests/test_kernel.py` |
 | Processes, system calls, windows for programs | `proc.p usrv.p umsg.p` (`docs/PROGRAMS.md`) | `tests/test_programs.py` |
 | Services and modules | `svc.p mod.p udev.p pkg.p` (`docs/SERVICES.md`, `docs/MODULES.md`) | `tests/test_services.py`, `tests/test_modules.py` |
-| Disks | `blk.p blkdrv.p vblk.p ahci.p nvme.p ide.p` | `tests/test_storage.py` |
+| Disks | `blk.p blkdrv.p vblk.p ahci.p nvme.p ide.p` | `tests/test_storage.py`, `tests/test_slowdrive.py` |
 | Sealed volume, file system | `vol.p volsrv.p nefs_blk.p nefs.p vfs.p settings.p` (`docs/STORAGE.md`) | `tests/test_storage.py` |
 | Network | `nic.p virtio.p e1000.p rtl8139.p rtl8125.p net.p dhcp.p tcp.p ip6.p wifi.p` (`docs/NETWORK.md`) | `tests/test_net.py`, `tests/test_wifi.py` |
 | Crypto, TLS, HTTPS | `sha.p sha1.p aes.p gcm.p aead.p curve25519.p ed25519.p bn.p pk.p x509.p tls.p https.p rng.p hwrng.p` | `tests/test_tls.py`, `tests/test_https.py` |
@@ -28,3 +29,7 @@ Things to know before changing anything:
   has to work in both places, so run the kernel test and the matching `tests/test_os_*.py`.
 - `gen*.py` write tables and test vectors into `build/`. `strings_*.txt` are the kernel's words.
 - `aml.p`, `battery.p` and `acpi.p` are compact P-Type.
+- A `static` of 1 MiB or more that starts as zeros does not stay in the full image: put its name in `kernel/LATE`. The build
+  (`tools/imgend.py`) stops when the image ends above 384 MiB in memory, because a UEFI PC with 512 MB would not start it.
+  Not in that list: a buffer the boot loader fills (`DISK`), one the frame allocator needs (`PMB`), and, until that path has a
+  test, one a graphics card reads by address (`gpu/exec.p`).
