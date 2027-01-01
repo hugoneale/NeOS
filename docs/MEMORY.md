@@ -73,7 +73,7 @@ left is less than twice the reserve, so the caches go back after every answer an
 ### For the threads that share this
 
 - **Smart search in Start** (a small model that is always ready): it is `BUD_AI` like any model. Keep its weights small enough
-  that `bud_hold` passes on a 512 MB PC (AI's ceiling there is 384 MB, and the image's own 210 MiB counts against the machine,
+  that `bud_hold` passes on a 512 MB PC (AI's ceiling there is 384 MB, and the image's own 186 MiB counts against the machine,
   not against the ceiling), take its working memory with `bud_take`, and give that back at level 1. It should not use
   `MODEL`'s slot: that one is VEGA's and is set aside when memory is tight.
 - **The mode switcher**: a full-screen mode is `BUD_MODE`. Set its ceiling with `bud_limit BUD_MODE n` when a mode starts and
