@@ -155,6 +155,7 @@ WS_BACK|Goes back one step. What you typed stays.
 UX_OPT-UX_OPT+2|Chooses this. You can change it later in Settings.
 == desk
 ; ---- the bar of Edit layout (shell/latui.p)
+UX_LTON|Edit layout|Move, resize, space or hide what is on the screen. Press again when you have finished.
 UX_LT|Undo|Takes back the last change you made to the layout.
 UX_LT+1|Put back|Puts everything here back the way NeOS lays it out.
 UX_LT+2|Narrower|Makes the chosen element one step narrower.

@@ -50,7 +50,7 @@ motion the new layout is simply there.
 
 ## Edit layout
 
-Right-click the desktop, the top bar, the dock, a title bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
+Press the pencil beside the mark at the top left, or right-click the desktop, the top bar, the dock, a title bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
 drag the right edge to resize; the bar below has Undo, Put back, Narrower, Wider, Less room, More room, Hide and Done. The arrow keys and
 Escape work too. An edit is a record beside the screen (surface, key, what, how much), laid over the list before it is solved. So it is solved
 like everything else, and Put back is always exact. `EF_LOCK` marks what no edit may touch: whatever asks for consent, and the bar itself.
