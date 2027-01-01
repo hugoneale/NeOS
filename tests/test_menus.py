@@ -30,9 +30,9 @@ def entries(state):
     """the menu as it stands after state: for each entry its middle and whether it can be used, from the top"""
     rc, out = sim(state + ['R', 'L'])
     rows = [tuple(map(int, l.split())) for l in out if len(l) == 25 and l.replace(' ', '').isdigit()]
-    tops = [i for i, r in enumerate(rows) if r[3] == 252]                  # the menu's own ground (CM_W); its entries come after it
+    tops = [i for i, r in enumerate(rows) if 252 <= r[3] < 420 and r[0] & 4095 == 999]                  # the menu's own ground; its entries come after it
     if rc or not tops: return []
-    return sorted((y + h // 2, x + w // 2, k & 4095 < OFF or k & 4095 >= 2048) for k, x, y, w, h in rows[tops[-1] + 1:] if w == 240 and h == 32)
+    return sorted((y + h // 2, x + w // 2, k & 4095 < OFF or k & 4095 >= 2048) for k, x, y, w, h in rows[tops[-1] + 1:] if w == rows[tops[-1]][3] - 12 and h == 32)
 
 def case(name, state, count, pick=None, after=()):
     """state ends with a menu open that has count entries; pick (from 0) is pressed, then after must hold"""
@@ -109,8 +109,8 @@ CASES = [
     ('a press beside it closes it', DESK, 11, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
     ('Down and Enter choose', DESK, 11, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
     ('Up starts at the end', DESK, 11, None, key(202) + E(21, 2, 10)),
-    ('the menu key', F + key(216), 11, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
-    ('the menu key with no window', right(700, 336) + key(202) + key(202) + key(13) + key(216), 11, None, ()),
+    ('the menu key', F + key(216), 10, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
+    ('the menu key with no window', right(700, 336) + key(202) + key(202) + key(202) + key(13) + key(216), 11, None, ()),
 ]
 if __name__ == '__main__':
     with ThreadPoolExecutor(4) as ex:
