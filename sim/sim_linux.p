@@ -25,6 +25,7 @@
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
+;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -852,6 +853,11 @@ fn main -> i64 !os
     if eq op 71
       call lc_put LK_PULSE a
     end
+    ; p state n: what the controllers hold, as kernel/pad.p lays it out, and how many there are
+    if eq op 112
+      v = call mgh_cross a
+      call mds_pads v bb
+    end
     if eq op 65
       call emit_alive
     end
@@ -1055,7 +1061,8 @@ fn main -> i64 !os
       end
       if eq a 39
         ; E 39 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
-        ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 21 to 23: the
+        ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
+        ; of the game inside Games, 15: is its menu open, 21 to 23: the
         ; count of that mode's empty shell
         v = call mds_state bb
         if eq bb 10
@@ -1069,6 +1076,15 @@ fn main -> i64 !os
         end
         if eq bb 13
           v = call mds_tipped
+        end
+        if eq bb 14
+          v = call mgh_on
+          if ne v 0
+            v = call wget v W_APP
+          end
+        end
+        if eq bb 15
+          v = call mgh_open
         end
         if gt bb 20
           v = 0

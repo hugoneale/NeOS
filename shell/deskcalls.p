@@ -1019,6 +1019,16 @@ endfn
 ; every round of the desktop (shell/usrwin.p): what games have finished is shown, and the one in front gets the controllers. The
 ; middle button of any of them brings the desktop back
 fn ud_games !hw
+  ; the controllers move about in a mode as the arrow keys do (shell/modegame.p)
+  st = 0
+  np = 0
+  for i 0 4
+    if pad_get(i, 0) != 0
+      np += 1
+      st = st | mgh_cross(pad_get(i, 1))
+    end
+  end
+  mds_pads(st, np)
   fw = gf_win()
   if fw != 0
     for i 0 4

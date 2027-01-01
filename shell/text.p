@@ -321,6 +321,16 @@ const T_MD_AI 317
 const T_MD_HERE 318
 const T_MD_READY 319
 const T_MD_COLD 320
+const T_MG_LIB 321
+const T_MG_MENU 322
+const T_MG_NOW 323
+const T_MG_BACK 324
+const T_MG_LIBN 325
+const T_MG_LEAVE 326
+const T_MG_LEAVEN 327
+const T_MG_END 328
+const T_MG_VOL 329
+const T_MG_HOW 330
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2445,6 +2455,70 @@ fn text k:i64 -> i64
     st64 b 0 0x64616f6c20746f4e
     st64 b 1 0x6465
     n = 10
+  end
+  ; 'NeoGames'
+  if eq k T_MG_LIB
+    st64 b 0 0x73656d61476f654e
+    n = 8
+  end
+  ; 'Menu'
+  if eq k T_MG_MENU
+    st64 b 0 0x756e654d
+    n = 4
+  end
+  ; 'Now playing'
+  if eq k T_MG_NOW
+    st64 b 0 0x79616c7020776f4e
+    st64 b 1 0x676e69
+    n = 11
+  end
+  ; 'Back to the game'
+  if eq k T_MG_BACK
+    st64 b 0 0x206f74206b636142
+    st64 b 1 0x656d616720656874
+    n = 16
+  end
+  ; 'The game stays open'
+  if eq k T_MG_LIBN
+    st64 b 0 0x656d616720656854
+    st64 b 1 0x6f20737961747320
+    st64 b 2 0x6e6570
+    n = 19
+  end
+  ; 'Play on the desktop'
+  if eq k T_MG_LEAVE
+    st64 b 0 0x206e6f2079616c50
+    st64 b 1 0x6b73656420656874
+    st64 b 2 0x706f74
+    n = 19
+  end
+  ; 'The game goes there with you'
+  if eq k T_MG_LEAVEN
+    st64 b 0 0x656d616720656854
+    st64 b 1 0x68742073656f6720
+    st64 b 2 0x6874697720657265
+    st64 b 3 0x756f7920
+    n = 28
+  end
+  ; 'Close the game'
+  if eq k T_MG_END
+    st64 b 0 0x68742065736f6c43
+    st64 b 1 0x656d61672065
+    n = 14
+  end
+  ; 'Sound'
+  if eq k T_MG_VOL
+    st64 b 0 0x646e756f53
+    n = 5
+  end
+  ; 'Arrows and Enter choose, Esc goes back'
+  if eq k T_MG_HOW
+    st64 b 0 0x612073776f727241
+    st64 b 1 0x7265746e4520646e
+    st64 b 2 0x2c65736f6f686320
+    st64 b 3 0x656f672063734520
+    st64 b 4 0x6b6361622073
+    n = 38
   end
   ret n
 endfn

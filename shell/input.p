@@ -1697,6 +1697,10 @@ fn shell_wheel n:i64
   s = call mds_cur
   if ne s 0
     w = call mds_win s
+    g = call mgh_on
+    if ne g 0
+      w = g
+    end
   end
   if eq w 0
     ret

@@ -673,26 +673,26 @@ fn spd_key win:i64 c:i64 mods:i64
         i = spd_n(win, 0) - 1
         c = 0
       end
-      if c == 202
+      if c == 200
         if p > 0
           p -= 1
         end
         i = spd_n(win, p) - 1
       end
-      if c == 203
+      if c == 201
         if p < 9
           p += 1
         end
         i = spd_n(win, p) - 1
       end
-      if c == 200
+      if c == 202
         if i > 0
           if spd_get(win, p, i - 1) & 64 != 0
             i -= 1
           end
         end
       end
-      if c == 201
+      if c == 203
         if i < spd_n(win, p) - 1
           i += 1
         end

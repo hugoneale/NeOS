@@ -255,6 +255,11 @@ fn tip_area n:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(50 | (n << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
 endfn
 
+; the picture of a game that comes with NeOS, drawn by the desktop (shell/gameart.p): wh = width << 16 | height
+fn art g:i64 x:i64 y:i64 wh:i64 how:i64
+  pl_put(25 | (g << 32), x, y, wh, how)
+endfn
+
 ; the desktop's pictures: a line icon, a filled icon, a tile
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   pl_put(8 | (a << 32), x, y, s, col & 0xffffff)

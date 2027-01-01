@@ -46,6 +46,7 @@ const UL_PIC 17
 const UL_FICON 18
 const UL_FACE 19
 const UL_GRAD 20
+const UL_ART 25
 const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
@@ -692,6 +693,18 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
               if ey + eh <= bot
                 rd = imin((ax >> 16) & 255, imin(ew, eh) / 2)
                 grad(x + ex, y + ey, ew, eh, (rd << 16) | imin(ax & 511, 256), c & 0xffffffffffff)
+              end
+            end
+          end
+        end
+      end
+      ; the picture of a game that comes with NeOS (shell/gameart.p)
+      if what == UL_ART
+        if ew > 0
+          if eh > 0
+            if ex + ew <= rig
+              if ey + eh <= bot
+                art(ax & 31, x + ex, y + ey, (ew << 16) | eh, c & 0xffff)
               end
             end
           end

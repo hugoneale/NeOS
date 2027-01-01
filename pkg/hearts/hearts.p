@@ -855,11 +855,11 @@ endfn
 fn hrt_key win:i64 c:i64 mods:i64
   cur = as_get(win, HRT_CUR)
   n = hrt_hn(win, 0)
-  if c == 202
+  if c == 200
     as_set(win, HRT_CUR, clamp(cur - 1, 1, imax(n, 1)))
     ret
   end
-  if c == 203
+  if c == 201
     as_set(win, HRT_CUR, clamp(cur + 1, 1, imax(n, 1)))
     ret
   end

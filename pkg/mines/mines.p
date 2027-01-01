@@ -467,22 +467,22 @@ fn msw_key win:i64 c:i64 mods:i64
         cur = (h / 2) * w + w / 2
         c = 0
       end
-      if c == 200
+      if c == 202
         if cur >= w
           cur -= w
         end
       end
-      if c == 201
+      if c == 203
         if cur + w < w * h
           cur += w
         end
       end
-      if c == 202
+      if c == 200
         if cur % w > 0
           cur -= 1
         end
       end
-      if c == 203
+      if c == 201
         if cur % w < w - 1
           cur += 1
         end

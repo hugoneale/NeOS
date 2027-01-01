@@ -323,6 +323,16 @@ MD_AI|AI and projects
 MD_HERE|You are here
 MD_READY|Kept ready
 MD_COLD|Not loaded
+MG_LIB|NeoGames
+MG_MENU|Menu
+MG_NOW|Now playing
+MG_BACK|Back to the game
+MG_LIBN|The game stays open
+MG_LEAVE|Play on the desktop
+MG_LEAVEN|The game goes there with you
+MG_END|Close the game
+MG_VOL|Sound
+MG_HOW|Arrows and Enter choose, Esc goes back
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

@@ -695,19 +695,19 @@ fn frc_walk win:i64 c:i64
     i = frc_n(win, 8) - 1
     c = 0
   end
-  if c == 202
+  if c == 200
     if p & 7 != 0
       p -= 1
     end
     i = frc_n(win, p) - 1
   end
-  if c == 203
+  if c == 201
     if p & 7 != 7
       p += 1
     end
     i = frc_n(win, p) - 1
   end
-  if c == 200
+  if c == 202
     if p >= 8
       if i > 0
         i -= 1
@@ -717,7 +717,7 @@ fn frc_walk win:i64 c:i64
       end
     end
   end
-  if c == 201
+  if c == 203
     if p < 8
       p += 8
       i = frc_n(win, p) - 1

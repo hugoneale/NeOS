@@ -680,19 +680,19 @@ fn mjg_step win:i64 d:i64
 endfn
 
 fn mjg_key win:i64 c:i64 mods:i64
-  if c == 203
-    mjg_step(win, 1)
-    ret
-  end
   if c == 201
     mjg_step(win, 1)
     ret
   end
-  if c == 202
-    mjg_step(win, 0 - 1)
+  if c == 203
+    mjg_step(win, 1)
     ret
   end
   if c == 200
+    mjg_step(win, 0 - 1)
+    ret
+  end
+  if c == 202
     mjg_step(win, 0 - 1)
     ret
   end

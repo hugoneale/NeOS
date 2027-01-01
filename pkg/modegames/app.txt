@@ -1,11 +1,12 @@
-# The shell of the mode "Games" (shell/mode.p, docs/MODES.md). For now it is empty: it says which mode it is and counts, so that
-# one can see what is kept while it is kept ready and what is gone after it was unloaded.
+# NeoGames, the shell of the mode "Games" (shell/mode.p, docs/MODES.md): the games that come with NeOS, what you played and won, and a
+# page for each. A game it starts is held by the keeper and plays in its place (shell/modegame.p).
 id 240
-name Games
+name NeoGames
 size 1280 720
 icon 107 rose
 prefix mdg
-rights -
-folder -
-tick 0
+rights fr,fw,op
+folder /home/neo/Documents
+tick 15
 group play
+uses games/kit.p

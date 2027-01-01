@@ -15,7 +15,7 @@
 ;
 ; MDSW: 0 the mode in front, 1 the list is open, 2 the row the keys are on, 3 the window that had the keys on the desktop,
 ;      4 a counter of uses, 5 the row the pointer rests on (-1 none), 6 since when (ms), 7 a shell is being opened by us,
-;      8 + m the window of mode m, 12 + m when mode m was last used
+;      8 + m the window of mode m, 12 + m when mode m was last used, 16 on the game inside Games (shell/modegame.p)
 static MDSW 256
 const MDS_N 4
 const MDS_KEEP 2
@@ -130,6 +130,10 @@ endfn
 
 ; 1 for a window that is a shell and not in front: nothing is drawn of it and it hears of nothing
 fn mds_still w:i64 -> i64
+  ; a game held in the mode Games stands still while it is not in front (shell/modegame.p)
+  if mgh_still(w) != 0
+    ret 1
+  end
   m = mds_of(wget(w, W_APP))
   if m == 0
     ret 0
@@ -137,6 +141,12 @@ fn mds_still w:i64 -> i64
   s = static MDSW
   if s.u64[8 + m] != w
     ret 0
+  end
+  if m == 1
+    ; its game covers it
+    if mgh_on() != 0
+      ret 1
+    end
   end
   if s.u64[0] == m
     ret 0
@@ -231,6 +241,14 @@ fn mds_go m:i64
   if cur == 0
     s.u64[3] = gget(G_FOCUS)
   end
+  if cur == 1
+    ; the game in front waits where it is
+    w = mgh_win()
+    if w != 0
+      mgh_rest(w)
+    end
+    s.u64[17] = 0
+  end
   if m != 0
     w = mds_win(m)
     if w == 0
@@ -269,6 +287,12 @@ fn mds_go m:i64
     end
     s.u64[0] = m
     gset(G_FOCUS, w)
+    if m == 1
+      w = mgh_win()
+      if w != 0
+        mgh_front(w)
+      end
+    end
   else
     s.u64[0] = 0
     f = s.u64[3]
@@ -303,8 +327,13 @@ endfn
 ; the lock, or signing out: the desktop is what one comes back to. The shells stay as they are
 fn mds_home
   s = static MDSW
+  w = mgh_on()
+  if w != 0
+    mgh_rest(w)
+  end
   s.u64[0] = 0
   s.u64[1] = 0
+  s.u64[17] = 0
 endfn
 
 ; ---------------------------------------------------------------- drawing
@@ -486,6 +515,14 @@ fn mds_draw -> i64
   W = gget(G_W)
   H = gget(G_H)
   mds_fit(w)
+  if m == 1
+    g = mgh_win()
+    if g != 0
+      mgh_draw(g)
+      mds_over()
+      ret 1
+    end
+  end
   sty(0, 0x14090d, 256)
   flat(fb, 0, 0, W, H)
   r = apps_draw(w, 0, 0, W, H, wget(w, W_APP))
@@ -551,6 +588,13 @@ fn mds_key c:i64 mods:i64 -> i64
   if cur == 0
     ret 0
   end
+  if cur == 1
+    g = mgh_win()
+    if g != 0
+      mgh_key(g, c, mods)
+      ret 1
+    end
+  end
   ; in a mode there is no Start and there are no windows to go through: the Super key is the switcher's
   if c == K_SUPER
     mds_list(1)
@@ -592,6 +636,13 @@ fn mds_click x:i64 y:i64 -> i64
   end
   if cur == 0
     ret 0
+  end
+  if cur == 1
+    g = mgh_win()
+    if g != 0
+      mgh_click(g, x, y)
+      ret 1
+    end
   end
   apps_click(mds_win(cur), x, y)
   ret 1

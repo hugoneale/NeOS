@@ -781,6 +781,8 @@ fn wm_minimise id:i64
 endfn
 
 fn wm_restore id:i64
+  ; a game held in the mode Games comes to the desktop (shell/modegame.p)
+  call mgh_let id
   s = call wm_screen_of id
   call wm_screen s
   call wset id W_MIN 0

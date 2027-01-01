@@ -1433,22 +1433,22 @@ fn chs_key win:i64 c:i64 mods:i64
         cur = 52
         c = 0
       end
-      if c == 200
+      if c == 202
         if cur >= 8
           cur -= 8
         end
       end
-      if c == 201
+      if c == 203
         if cur < 56
           cur += 8
         end
       end
-      if c == 202
+      if c == 200
         if cur & 7 > 0
           cur -= 1
         end
       end
-      if c == 203
+      if c == 201
         if cur & 7 < 7
           cur += 1
         end

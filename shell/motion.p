@@ -237,6 +237,10 @@ fn win_visible id:i64 -> i64
   if ne md 0
     r = 0
   end
+  md = call mgh_held id
+  if ne md 0
+    r = 0
+  end
   ret r
 endfn
 

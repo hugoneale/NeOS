@@ -762,7 +762,7 @@ fn sol_walk win:i64 c:i64
     i = sol_n(win, 6) - 1
     c = 0
   end
-  if c == 202
+  if c == 200
     if p != 0
       if p != 6
         p -= 1
@@ -770,7 +770,7 @@ fn sol_walk win:i64 c:i64
     end
     i = sol_n(win, p) - 1
   end
-  if c == 203
+  if c == 201
     if p != 5
       if p != 12
         p += 1
@@ -778,7 +778,7 @@ fn sol_walk win:i64 c:i64
     end
     i = sol_n(win, p) - 1
   end
-  if c == 200
+  if c == 202
     if p >= 6
       if i > sol_first_up(win, p)
         i -= 1
@@ -795,7 +795,7 @@ fn sol_walk win:i64 c:i64
       end
     end
   end
-  if c == 201
+  if c == 203
     if p < 6
       if p >= 2
         p += 1
