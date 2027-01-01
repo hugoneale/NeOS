@@ -392,6 +392,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   top = TITLEH
   if mds_of(wget(win, W_APP)) != 0
     top = 0
+    lef = 0
+    rig = w
+    bot = h
   end
   ; the shell's table of clickable places is shared: one window takes 200 at most
   hits = 0

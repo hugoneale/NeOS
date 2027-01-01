@@ -25,6 +25,11 @@ static MDG_L 64
 ; the controls of this frame: how many, then id x y w h, for the arrow keys
 static MDG_F 2568
 
+; lib/fx.p has one too, but only the desktop is built with it
+fn mdg_abs v:i64 -> i64
+  ret imax(v, 0 - v)
+endfn
+
 fn mdg_app g:i64 -> i64
   if g == GM_SPIDER
     ret A_SPIDER

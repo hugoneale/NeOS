@@ -230,7 +230,7 @@ fn mdg_gap a:i64 o:i64 c:i64 -> i64
       ret 0 - 1
     end
   end
-  ret imax(d, 0) * 4 + e * 8 + iabs(ay * 2 + ah - by * 2 - bh) / 4
+  ret imax(d, 0) * 4 + e * 8 + mdg_abs(ay * 2 + ah - by * 2 - bh) / 4
 endfn
 
 fn mdg_key win:i64 c:i64 mods:i64

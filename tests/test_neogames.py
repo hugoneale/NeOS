@@ -8,14 +8,14 @@
   search          letters leave the games that have them
   kept            light or dark is still there after the shell was unloaded
   scores          a round of Minesweeper that was lost is counted
-Run: tests/test_neogames.py (builds the simulator)"""
+Run: tests/test_neogames.py [--built] [words of a check ...]   (builds the simulator unless --built)"""
 import os, subprocess, sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, 'tools')
 import shot
-if subprocess.run(['sh', 'tools/build_sim.sh'], capture_output=True).returncode: sys.exit('the simulator did not build')
+if '--built' not in sys.argv and subprocess.run(['sh', 'tools/build_sim.sh'], capture_output=True).returncode: sys.exit('the simulator did not build')
 DATA = open('build/assets.bin', 'rb').read()
 LEFT, RIGHT, UP, DOWN, ENTER, ESC, TAB, SUPER = 200, 201, 202, 203, 13, 27, 9, 255
 SOL, SPI, FREE, HEA, CHE, MIN, MAH, LAN = 144, 145, 146, 147, 148, 149, 150, 160
@@ -132,7 +132,7 @@ def score(out, p): d = same(p[0][:, 600:1800], p[1][:, 600:1800]); return d > 60
 case('a round that was lost is counted in Scores', GO + key(TAB) * 2 + ['M 5 1075', 'R', 'S'] + key(TAB) * 2 + MINES[len(GO):] + row + T(20) + BACK
      + key(ESC) + key(TAB) * 0 + click(443, 34) + page(2) + ['M 5 1075'] + T(3) + ['S'], score)
 
-only = sys.argv[1:]
+only = [a for a in sys.argv[1:] if a != '--built']
 jobs = [j for j in jobs if not only or any(o in j[0] for o in only)]
 def do(j):
     out, pics, bad = run(j[1])
