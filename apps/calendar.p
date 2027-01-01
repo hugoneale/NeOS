@@ -559,7 +559,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     dcol = ink
     if here == 0
-      dcol = mix(mut, th_card(), 90)
+      dcol = mix(mut, th_card(), 40)
     end
     nx = cx + 10
     if d == today

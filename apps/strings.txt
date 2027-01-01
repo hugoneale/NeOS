@@ -1939,3 +1939,15 @@ BW_PHOTO|Your own photo is the wallpaper. Take it away in Photos first.
 BW_KEEP|Keep it
 BW_BACKIN|This is a preview. It goes back in 
 BW_SEC| seconds.
+LT_ENTRY|Edit layout
+LT_HOW|Drag to move. Drag the edge to resize.
+LT_B0|Undo
+LT_B1|Put back
+LT_B2|Narrower
+LT_B3|Wider
+LT_B4|Less room
+LT_B5|More room
+LT_B6|Hide
+LT_B7|Done
+LT_NONE|Nothing was changed yet
+LT_PICK|Press an element first

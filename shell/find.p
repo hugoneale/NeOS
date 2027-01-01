@@ -660,7 +660,7 @@ endfn
 ; what is chosen here, the group or the row, wh its width << 32 and height: the accent let through, in the dark a lighter layer
 fn ds_on x:i64 y:i64 wh:i64 r:i64
   if ss_get(S_DARK) != 0
-    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_sel(), 256))
+    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_sel(), 200))
   else
     rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_acc(), 40))
   end

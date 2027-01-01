@@ -17,6 +17,7 @@
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
+;   u                         every line of words of the last picture (TEXTLOG=1)
 ;   q                         what the search in Start has found, a line each to stderr
 ;   j                         every control that has no tooltip to stderr, as "J number", and "TIP" when one is on the screen
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
@@ -518,6 +519,32 @@ fn emit_bare !os
   end
 endfn
 
+; u: every line of words of the last picture, for the contrast map (tests/test_ground.py): "w x y width font colour", y the line they stand on.
+; Only the simulator built with TEXTLOG=1 writes them down (sim/textlog.p)
+static TLG 131072
+fn emit_words !os
+  t = static TLG
+  o = static HOUT
+  n = ld64 t 1
+  for i 0 n
+    b = mul i 5
+    b = add b 2
+    st8 o 0 119
+    p = 1
+    for f 0 5
+      j = add b f
+      v = ld64 t j
+      st8 o p 32
+      p = add p 1
+      p = call uw_utoa o p v
+    end
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn emit_hits !os
   t = static UXT
   cnt = ld64 t 0
@@ -824,6 +851,9 @@ fn main -> i64 !os
     end
     if eq op 76
       call emit_hits
+    end
+    if eq op 117
+      call emit_words
     end
     if eq op 106
       call emit_bare

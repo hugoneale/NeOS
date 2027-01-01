@@ -945,6 +945,10 @@ fn rsz_move x:i64 y:i64
       if (f & E_B) != 0
         wh = ny - wy
       end
+      if (f & (E_T | E_B)) == 0
+        ; what is in it may need more height at this width
+        wh = imax(wh, lt_tall(i))
+      end
       wset(i, W_X, wx)
       wset(i, W_Y, wy)
       wm_configure(i, ww, wh)

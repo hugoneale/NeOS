@@ -76,6 +76,18 @@ fn chg_entry
     ret
   end
   ctx_sep()
+  ; what Lattice lays out can also be changed by hand (shell/latui.p)
+  p = chg(8) - 1
+  if p == PT_TOP
+    ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
+  end
+  if p == PT_WIN
+    if chg(9) != 0
+      if wget(chg(9), W_APP) == A_START
+        ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
+      end
+    end
+  end
   ctx_deed(AT_BW_ENTRY, 28, CK_DO, 16)
 endfn
 fn chg_open

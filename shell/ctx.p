@@ -627,6 +627,9 @@ fn ctx_do i:i64 w:i64
   if i == 20
     tl_edit_set(2)
   end
+  if i == 22
+    lt_edit(1)
+  end
   if i == 21
     set_flip(S_NOTILES)
   end

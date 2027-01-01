@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Edit layout in the simulator (shell/latui.p, docs/LATTICE.md): a right click opens it, icons of the top bar and parts of a window are
+dragged to another place while the rest makes room, buttons and Undo, Put back, what was changed is kept as text, and that text is read
+again when something else has written it, whatever stands in it.
+Run: python3 tests/test_edit_layout.py   (build the simulator first: tools/build_sim.sh)"""
+import os, re, subprocess, sys
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, 'tools')
+import shot
+data = open('build/assets.bin', 'rb').read(); fails = 0
+CTL, NET, VOL, BELL, POWER, LT = 320, 321, 340, 301, 36, 880
+src = ''.join(open(f'shell/{f}.p').read() for f in ('desk', 'ux', 'latui'))
+def const(n): return int(re.search(rf'const {n} (\d+)', src)[1])
+CTL, NET, VOL, BELL, LT = (const(n) for n in ('UX_CTL', 'UX_NET', 'UX_VOL', 'UX_BELL', 'UX_LT'))
+def F(n): return ['T', 'R'] * n
+def key(c): return [f'K {c} 0'] + F(2)
+def drag(x0, y0, x1, y1): return [f'M {x0} {y0}'] + F(1) + [f'D {x0} {y0}'] + F(1) + [q for i in range(1, 11) for q in (f'M {x0 + (x1 - x0) * i // 10} {y0 + (y1 - y0) * i // 10}', 'T', 'R')] + F(16) + [f'U {x1} {y1}'] + F(25)
+def click(x, y): return [f'M {x} {y}'] + F(1) + [f'D {x} {y}'] + F(1) + [f'U {x} {y}'] + F(25)
+def sim(steps): return subprocess.run(['build/neos-sim'], input=data + ('\n'.join(shot.login() + steps) + '\n').encode(), capture_output=True)
+def say(name, ok, why=''):
+    global fails; print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  ' + str(why)), flush=True); fails += not ok
+def hits(steps):
+    r = {}
+    for l in sim(steps + ['R', 'L']).stderr.decode(errors='replace').split('\n'):
+        if len(l) == 25 and l.replace(' ', '').isdigit():
+            k, *b = map(int, l.split()); r[k] = b
+    return r
+def mid(b): return b[0] + b[2] // 2, b[1] + b[3] // 2
+def order(h): return [k for _, k in sorted((h[k][0], k) for k in (CTL, NET, VOL, BELL) if k in h)]
+def menu(x, y): return ['R', f'M {x} {y}'] + F(1) + [f'X {x} {y}'] + F(2)
+EDIT = menu(900, 650) + key(202) + key(202) + key(13) + F(20)
+start = F(6); h = hits(start); first = order(h); say('the top bar as it ships', len(first) == 4, first)
+e = hits(start + EDIT); say('a right click and Edit layout: its bar is there', all(LT + i in e for i in range(8)), sorted(e)[-20:])
+if fails: sys.exit(1)
+a, b = mid(h[CTL]), mid(h[BELL]); moved = start + EDIT + drag(*a, b[0] + 10, b[1]); m = hits(moved)
+say('an icon dragged past the others stands last, and they close the gap', order(m) == [k for k in first if k != CTL] + [CTL], order(m))
+say('nothing in the bar lies on something else', all(m[p][0] + m[p][2] <= m[q][0] for p, q in zip(order(m), order(m)[1:])), m)
+u = hits(moved + click(*mid(m[LT]))); say('Undo puts it back where it was', order(u) == first and u[CTL] == h[CTL], order(u))
+hid = moved + click(*mid(m[LT + 6])); g = hits(hid); say('Hide takes it off the bar', CTL not in g, order(g))
+r = hits(hid + click(*mid(m[LT + 1]))); say('Put back brings everything back', order(r) == first and r[CTL] == h[CTL], order(r))
+done = moved + click(*mid(m[LT + 7])); d = hits(done); say('Done closes the bar and keeps the change', LT not in d and order(d) == order(m), order(d))
+def one_step(still):
+    """how far the icon is from its new place three ticks after Undo"""
+    q = hits(([f'P 10 1'] if still else []) + moved + [f'M {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(1) + [f'D {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(1) + [f'U {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(2)); return abs(q[CTL][0] - h[CTL][0])
+say('it travels there, and under Reduce motion it is simply there', one_step(0) > 4 and one_step(1) == 0, (one_step(0), one_step(1)))
+# ---- kept as text, read again
+out = sim(done + F(8) + [f'X {i}' for i in range(2, 200)]).stderr; f = re.search(rb'\nX (\d+) (\d+)\n((?:\d+ \d+ \d+ \d+\n)+)', b'\n' + out)
+say('the change is kept as text (layout.txt)', bool(f), out[-200:])
+if f:
+    no, text = int(f[1]), f[3].decode()
+    def write(t): return [f'W {no} 256'] + [f'W {no} {c}' for c in t.encode()] + F(50)
+    w = hits(done + write('')); say('emptied by another hand, the bar is as it ships', order(w) == first, order(w))
+    w = hits(done + write('') + write(text)); say('written again, the change is back', order(w) == order(m), order(w))
+    bad = '200 13 1 99999999\n200 14 2 7\n99999999999 1 1 1\n-5 x y\n200 15 9 4097\n1 2 3\n' + '200 12 1 4099 7 7\n' + 'x' * 300 + '\n200 14 2 4136\n200 15 4 4352\n'
+    w = hits(done + write(bad)); o = order(w); say('nonsense in it does no harm: every icon is there, none on another', len(o) == 4 and all(w[p][0] + w[p][2] <= w[q][0] for p, q in zip(o, o[1:])), w)
+print('all passed' if not fails else f'{fails} failed'); sys.exit(fails > 0)

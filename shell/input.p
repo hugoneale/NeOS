@@ -836,6 +836,10 @@ fn shell_key c:i64 mods:i64
     if ne used 0
       ret
     end
+    used = call lt_key c mods
+    if ne used 0
+      ret
+    end
     used = call chg_key c mods
     if ne used 0
       ret
@@ -1039,6 +1043,10 @@ fn shell_move x:i64 y:i64
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  k = call lt_move x y
+  if ne k 0
+    ret
+  end
   ; a tab, or a window of tabs, in the hand (shell/tabhand.p)
   k = call ts_move x y
   if ne k 0
@@ -1135,6 +1143,11 @@ fn shell_down x:i64 y:i64
   end
   ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
   s = call mds_busy
+  if ne s 0
+    ret
+  end
+  ; while the layout is edited a press takes hold of an element (shell/latui.p)
+  s = call lt_down x y
   if ne s 0
     ret
   end
@@ -1567,6 +1580,12 @@ fn drop_snap d:i64 p:i64
 endfn
 
 fn shell_up x:i64 y:i64
+  c = call lt_up x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   ; a tile that was held (shell/tiles.p)
   c = call tl_drop x y
   if ne c 0

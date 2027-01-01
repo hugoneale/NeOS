@@ -502,14 +502,14 @@ endfn
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
   d = th_dark()
   if d != 0
-    sty(8, th_card(), 150)
+    sty(8, th_card(), 140)
   else
     ; the colour of what lies under it: a panel is a shade darker than a window
     c = th_card()
     if pn_is(wget(gget(G_SEL), W_APP)) != 0
       c = lc_tint(0xd9d1d4)
     end
-    sty(8, c, 170)
+    sty(8, c, 90)
   end
   fb = static FB
   flat(fb, x, y, w, h)

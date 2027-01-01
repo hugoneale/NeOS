@@ -35,7 +35,7 @@ jobs = {
     'switch': (['Y 21 1'] + W(4) + click(*VOL) + W(20) + S(1) + click(*MUTE) + ['M 1450 220'] + S(14), KNOB),
     'dock': (['M 900 600'] + S(1) + app('calculator') + S(14) + W(20) + S(1), DOCK),
     'hop': (click(*FILES) + S(22), (975, 1000, 976, 1035)),
-    'bell': (COPY + W(60) + S(110), (1587, 24, 1598, 45)),
+    'bell': (COPY + W(60) + S(110), (1599, 24, 1610, 45)),
     'wave': (W(450) + S(150), (960, 1010, 1260, 1066)),
 }
 with cf.ThreadPoolExecutor(4) as e:
