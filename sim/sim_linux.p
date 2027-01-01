@@ -25,6 +25,7 @@
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
+;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -852,6 +853,11 @@ fn main -> i64 !os
     if eq op 71
       call lc_put LK_PULSE a
     end
+    ; p state n: what the controllers hold, as kernel/pad.p lays it out, and how many there are
+    if eq op 112
+      v = call mgh_cross a
+      call mds_pads v bb
+    end
     if eq op 65
       call emit_alive
     end
@@ -957,6 +963,24 @@ fn main -> i64 !os
       if eq a 31
         v = call fl_kind
       end
+      ; E 40 0 value: how much is on the clipboard; E 41 i value: its byte i (apps/line.p, tests/test_line.py)
+      if eq a 40
+        v = call clip_len
+      end
+      if eq a 41
+        t = static CLIP
+        v = ld8 t bb
+      end
+      ; E 42 0 value: how many texts the clipboard history has; E 43 i and E 44 i: how long entry i is, and whether it is pinned
+      if eq a 42
+        v = call cls 0
+      end
+      if eq a 43
+        v = call cl_len bb
+      end
+      if eq a 44
+        v = call cl_pinned bb
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb
@@ -1035,6 +1059,45 @@ fn main -> i64 !os
           v = call note_count
         end
       end
+      if eq a 39
+        ; E 39 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
+        ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
+        ; of the game inside Games, 15: is its menu open, 21 to 23: the
+        ; count of that mode's empty shell
+        v = 0
+        if lt bb 4
+          v = call mds_state bb
+        end
+        if eq bb 10
+          v = call mds_cur
+        end
+        if eq bb 11
+          v = call mds_open
+        end
+        if eq bb 12
+          v = call mds_loaded
+        end
+        if eq bb 13
+          v = call mds_tipped
+        end
+        if eq bb 14
+          v = call mgh_on
+          if ne v 0
+            v = call wget v W_APP
+          end
+        end
+        if eq bb 15
+          v = call mgh_open
+        end
+        if gt bb 20
+          v = 0
+          mm = sub bb 20
+          mw = call mds_win mm
+          if ne mw 0
+            v = call as_get mw 0
+          end
+        end
+      end
       if eq a 27
         ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder
         v = call vget bb V_KIND
@@ -1079,8 +1142,12 @@ fn main -> i64 !os
       end
       if eq a 33
         ; E 33 byte 1: this byte, past the letters of a font, is as wide as "?"
-        v = call glyph_adv F_TINY bb
-        q33 = call glyph_adv F_TINY 63
+        t = static CLPB
+        st8 t 0 bb
+        s1 = slice t 0 1
+        v = call tbuf_w F_TINY s1
+        st8 t 0 63
+        q33 = call tbuf_w F_TINY s1
         if eq v q33
           v = 1
         end

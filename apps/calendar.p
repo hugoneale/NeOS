@@ -463,6 +463,15 @@ endfn
 
 fn cal_key win:i64 c:i64 mods:i64
   d = as_get(win, L_DAY)
+  ; while something is typed, left and right go through it
+  if as_get(win, L_LEN) != 0
+    if c >= 200
+      if c <= 201
+        cal_type(win, c)
+        ret
+      end
+    end
+  end
   if c == 200
     cal_go(win, d - 1)
     ret
@@ -487,12 +496,15 @@ fn cal_key win:i64 c:i64 mods:i64
     as_set(win, L_LEN, 0)
     ret
   end
-  if mods & 6 == 0
-    b = static CLF
-    at = win * 64
-    s = slice b at 64
-    as_set(win, L_LEN, uw_edit(s, as_get(win, L_LEN), 60, c))
+  if mods & 2 == 0
+    cal_type(win, c)
   end
+endfn
+fn cal_type win:i64 c:i64
+  b = static CLF
+  at = win * 64
+  s = slice b at 64
+  as_set(win, L_LEN, ln_edit(s, as_get(win, L_LEN), 60, c))
 endfn
 
 fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64

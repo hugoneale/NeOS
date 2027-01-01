@@ -767,8 +767,15 @@ fn tt_gid f:i64 c:i64 -> i64
   ret (g + dl) & 0xffff
 endfn
 
-; the glyph of a byte (Windows-1252)
+; the glyph of a byte (Windows-1252), or of a letter from 256 on by its number
 fn tt_glyph_of f:i64 b:i64 -> i64
+  if b >= 256
+    g = tt_gid(f, b)
+    if g >= tt_f(f, TT_F_NGL)
+      g = 0
+    end
+    ret g
+  end
   t = static TTG
   k = f * 256 + (b & 255)
   g = t.u16[k]
@@ -803,6 +810,81 @@ fn tt_fat size:i64 -> i64
   ret 1 + size / 26
 endfn
 
+; Text is a byte a letter (Windows-1252), or UTF-8 when the use (fu) has TT_U8 set. The letter at byte i of s: its byte in Windows-1252,
+; its number for one of the letters with marks from 256 to 383 that the face has, or TT_OTHER for one that is drawn with the desktop's own
+; letters and emoji | how many bytes it takes << 32
+const TT_U8 0x1000000
+const TT_OTHER 512
+fn tt_next fu:i64 s:buf i:i64 -> i64
+  one = 1 << 32
+  c = s[i]
+  if fu & TT_U8 == 0
+    ret c | one
+  end
+  if c < 0xc2
+    ret c | one
+  end
+  m = 1
+  u = c & 31
+  if c >= 0xe0
+    m = 2
+    u = c & 15
+  end
+  if c >= 0xf0
+    m = 3
+    u = c & 7
+  end
+  if i + m >= len(s)
+    ret 63 | one
+  end
+  for j 0 m
+    d = s[i + 1 + j]
+    if d & 0xc0 != 0x80
+      ret 63 | one
+    end
+    u = (u << 6) | (d & 63)
+  end
+  r = TT_OTHER
+  if u - 256 u< 128
+    if tt_glyph_of(fu & 255, u) != 0
+      r = u
+    end
+  end
+  if u - 160 u< 96
+    r = u
+  else
+    for j 0 32
+      if TT_CP(j) == u
+        r = 128 + j
+      end
+    end
+  end
+  ret r | ((m + 1) << 32)
+endfn
+; the desktop's font that is nearest to this face in this size
+fn tt_near fu:i64 size:i64 -> i64
+  f = F_SMALL
+  if size >= 16
+    f = F_BODY
+  end
+  if size >= 19
+    f = F_ROWT
+  end
+  if size >= 25
+    f = F_H2
+  end
+  if size >= 33
+    f = F_H1
+  end
+  if tt_f(fu & 255, TT_F_STYLE) & TT_MONO != 0
+    f = F_MONO
+    if size >= 17
+      f = F_MONO2
+    end
+  end
+  ret f
+endfn
+
 ; how far byte b moves the pen in 64ths of a pixel. use = face | made-up style << 8
 fn tt_adv fu:i64 size:i64 b:i64 -> i64
   f = fu & 255
@@ -819,11 +901,22 @@ fn tt_width64 fu:i64 size:i64 s:buf -> i64
   n = len(s)
   up = tt_f(f, TT_F_UPEM)
   w = 0
-  for i 0 n
-    w += tt_gadv(f, tt_glyph_of(f, s[i])) * size * 64 / up
-  end
+  fat = 0
   if (fu >> 8) & TT_BOLD != 0
-    w += tt_fat(size) * 64 * n
+    fat = tt_fat(size) * 64
+  end
+  i = 0
+  while i < n
+    b = tt_next(fu, s, i)
+    k = b >> 32
+    b = b & 0xffffffff
+    if b != TT_OTHER
+      w += tt_gadv(f, tt_glyph_of(f, b)) * size * 64 / up + fat
+    else
+      t = slice s i k
+      w += dtw(tt_near(fu, size), t) * 64
+    end
+    i += k
   end
   ret w
 endfn
@@ -1483,7 +1576,7 @@ endfn
 fn tt_glyph fu:i64 size:i64 b:i64 -> i64
   c = static TTC
   o = static TTO
-  key = (1 << 62) | ((b & 255) << 40) | ((size & 0xffff) << 16) | (fu & 0xffff)
+  key = (1 << 62) | ((b & 511) << 40) | ((size & 0xffff) << 16) | (fu & 0xffff)
   i = ((key * 0x9e3779b97f4a7c15) >> 52) & 4095
   loop
     e = c.u64[i * 2]
@@ -1499,7 +1592,7 @@ fn tt_glyph fu:i64 size:i64 b:i64 -> i64
     ret 0 - 1
   end
   f = fu & 255
-  n = tt_picture(f, tt_glyph_of(f, b), size, fu >> 8)
+  n = tt_picture(f, tt_glyph_of(f, b), size, (fu >> 8) & 255)
   at = 0 - 1
   if o.u16[0] != 0
     at = tt_store(n)
@@ -1529,17 +1622,27 @@ fn tt_draw fu:i64 size:i64 xy:i64 s:buf col:i64 -> i64
   end
   pen = 0
   k = 0
-  for i 0 n
-    b = s[i]
-    at = tt_glyph(fu, size, b)
+  i = 0
+  while i < n
+    b = tt_next(fu, s, i)
+    m = b >> 32
+    b = b & 0xffffffff
     px = (pen + 32) >> 6
-    if at >= 0
-      if px < 32768
-        r.u32[k] = (at >> 3) | (px << 17)
-        k += 1
+    if b != TT_OTHER
+      at = tt_glyph(fu, size, b)
+      if at >= 0
+        if px < 32768
+          r.u32[k] = (at >> 3) | (px << 17)
+          k += 1
+        end
       end
+      pen += tt_gadv(f, tt_glyph_of(f, b)) * size * 64 / up + fat
+    else
+      t = slice s i m
+      e = tt_near(fu, size)
+      pen += dt(e, (xy >> 16) + px, (xy & 0xffff) - fasc(e), t, col) * 64
     end
-    pen += tt_gadv(f, tt_glyph_of(f, b)) * size * 64 / up + fat
+    i += m
   end
   if k != 0
     tt_flush()
@@ -1555,11 +1658,15 @@ fn tt_cut fu:i64 size:i64 s:buf maxw:i64 -> i64
   n = len(s)
   w = 0
   lim = maxw * 64
-  for i 0 n
-    w += tt_adv(fu, size, s[i])
+  i = 0
+  while i < n
+    k = tt_next(fu, s, i) >> 32
+    t = slice s i k
+    w += tt_width64(fu, size, t)
     if w > lim
       ret i
     end
+    i += k
   end
   ret n
 endfn
@@ -1569,25 +1676,7 @@ fn tt_text fu:i64 size:i64 xy:i64 s:buf col:i64 -> i64
   if tt_x(TT_X_NOSHEET) == 0
     ret tt_draw(fu, size, xy, s, col)
   end
-  f = F_SMALL
-  if size >= 16
-    f = F_BODY
-  end
-  if size >= 19
-    f = F_ROWT
-  end
-  if size >= 25
-    f = F_H2
-  end
-  if size >= 33
-    f = F_H1
-  end
-  if tt_f(fu & 255, TT_F_STYLE) & TT_MONO != 0
-    f = F_MONO
-    if size >= 17
-      f = F_MONO2
-    end
-  end
+  f = tt_near(fu, size)
   n = len(s)
   maxw = tt_width(fu, size, s) + 4
   while n > 0
@@ -1595,7 +1684,7 @@ fn tt_text fu:i64 size:i64 xy:i64 s:buf col:i64 -> i64
     if dtw(f, t) <= maxw
       break
     end
-    n -= 1
+    n = u8_back(s, n)
   end
   t = slice s 0 n
   dt(f, xy >> 16, (xy & 0xffff) - fasc(f), t, col)

@@ -1241,17 +1241,18 @@ fn ts_bdraw
   rrect(x + 14, y + 14, TBX_W - 28, 36, pk(8, pu_bar(col), 256))
   rrect(x + 16, y + 16, TBX_W - 32, 32, pk(6, th_field(), 256))
   n = tgr(w, g, 3)
-  e = x + 26
   if n != 0
     b = static TSG
     a = ((w * TSG_N + g - 1) * 16 + 4) * 8
     s = slice b a n
-    e += dtf(F_BODY, x + 26, y + 20, s, fit(TBX_W - 56, th_ink()))
+    field_text(x + 26, y + 12, TBX_W - 56, s, 1)
   else
     r = t_body(x + 26, y + 20, T_TAB_GNAME, th_muted())
   end
-  if (mo_real() / 500) & 1 == 0
-    rrect(e + 1, y + 22, 2, 20, pk(1, th_acc(), 256))
+  if n == 0
+    if (mo_real() / 500) & 1 == 0
+      rrect(x + 27, y + 22, 2, 20, pk(1, th_acc(), 256))
+    end
   end
   for i 0 8
     cx = x + 18 + i * 30
@@ -1360,19 +1361,7 @@ fn ts_bkey c:i64 mods:i64 -> i64
   n = tgr(w, g, 3)
   b = static TSG
   a = ((w * TSG_N + g - 1) * 16 + 4) * 8
-  if c == 8
-    if n > 0
-      tg_set(w, g, 3, n - 1)
-    end
-    ret 1
-  end
-  if c >= 32
-    if c < 127
-      if n < 24
-        b[a + n] = c
-        tg_set(w, g, 3, n + 1)
-      end
-    end
-  end
+  s = slice b a 24
+  tg_set(w, g, 3, ln_edit(s, n, 24, c))
   ret 1
 endfn

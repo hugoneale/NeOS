@@ -565,10 +565,10 @@ fn sol_dy win:i64 p:i64 -> i64
   dn = sol_first_up(win, p)
   up = n - dn
   if up < 2
-    ret 26
+    ret gm_z(26)
   end
-  room = l.u64[4] - l.u64[3] - GM_CH - dn * 8
-  ret clamp(room / (up - 1), 12, 26)
+  room = l.u64[4] - l.u64[3] - gm_ch() - dn * gm_z(8)
+  ret clamp(room / (up - 1), gm_z(12), gm_z(26))
 endfn
 
 fn sol_column win:i64 p:i64
@@ -578,7 +578,7 @@ fn sol_column win:i64 p:i64
   n = sol_n(win, p)
   if n == 0
     gm_slot(x, y, sol_marks(win, p, 0))
-    hit(10 + p, x, y, GM_CW, GM_CH)
+    hit(10 + p, x, y, gm_cw(), gm_ch())
     ret
   end
   at = sol_at(win, p)
@@ -586,17 +586,17 @@ fn sol_column win:i64 p:i64
   for i 0 n
     c = as_get(win, at + i)
     m = sol_marks(win, p, i)
-    hh = GM_CH
+    hh = gm_ch()
     if i < n - 1
       m = m | 2
       hh = dy
     end
     if c & 64 == 0
       gm_back(x, y, m)
-      y += 8
+      y += gm_z(8)
     else
       gm_card(c, x, y, m)
-      hit(30 + (p - 6) * 20 + i, x, y, GM_CW, hh)
+      hit(30 + (p - 6) * 20 + i, x, y, gm_cw(), hh)
       y += dy
     end
   end
@@ -611,10 +611,10 @@ fn sol_toprow win:i64
   else
     gm_slot(x, y, sol_marks(win, 0, 0))
     if sol_n(win, 1) > 0
-      ic(51, x + GM_CW / 2 - 12, y + GM_CH / 2 - 12, 24, th_muted())
+      ic(51, x + gm_cw() / 2 - 12, y + gm_ch() / 2 - 12, 24, th_muted())
     end
   end
-  hit(10, x, y, GM_CW, GM_CH)
+  hit(10, x, y, gm_cw(), gm_ch())
   n = sol_n(win, 1)
   x = sol_px(1)
   if n > 0
@@ -625,9 +625,9 @@ fn sol_toprow win:i64
       if j == k - 1
         m = sol_marks(win, 1, i)
       end
-      gm_card(sol_get(win, 1, i), x + j * 18, y, m)
+      gm_card(sol_get(win, 1, i), x + j * gm_z(18), y, m)
     end
-    hit(11, x + (k - 1) * 18, y, GM_CW, GM_CH)
+    hit(11, x + (k - 1) * gm_z(18), y, gm_cw(), gm_ch())
   else
     if as_get(win, SOL_CURP) == 2
       gm_slot(x, y, 16)
@@ -641,7 +641,7 @@ fn sol_toprow win:i64
     else
       gm_card(sol_get(win, f, n - 1), x, y, sol_marks(win, f, n - 1))
     end
-    hit(10 + f, x, y, GM_CW, GM_CH)
+    hit(10 + f, x, y, gm_cw(), gm_ch())
   end
 endfn
 
@@ -684,11 +684,12 @@ fn sol_draw win:i64 x:i64 y:i64 w:i64 h:i64
   fh = y + h - 12 - fy
   gm_felt(fx, fy, fw, fh)
   l = static SOL_L
-  g = imax((fw - 7 * GM_CW) / 8, 4)
-  l.u64[0] = fx + g
-  l.u64[1] = GM_CW + g
+  gm_fit(fw, fh, 700, 600)
+  g = gm_gap(fw, 7, 4)
+  l.u64[0] = fx + gm_left(fw, 7, g)
+  l.u64[1] = gm_cw() + g
   l.u64[2] = fy + 16
-  l.u64[3] = fy + 16 + GM_CH + 20
+  l.u64[3] = fy + 16 + gm_ch() + 20
   l.u64[4] = fy + fh - 36
   sol_toprow(win)
   for p 6 13
@@ -762,7 +763,7 @@ fn sol_walk win:i64 c:i64
     i = sol_n(win, 6) - 1
     c = 0
   end
-  if c == 202
+  if c == 200
     if p != 0
       if p != 6
         p -= 1
@@ -770,7 +771,7 @@ fn sol_walk win:i64 c:i64
     end
     i = sol_n(win, p) - 1
   end
-  if c == 203
+  if c == 201
     if p != 5
       if p != 12
         p += 1
@@ -778,7 +779,7 @@ fn sol_walk win:i64 c:i64
     end
     i = sol_n(win, p) - 1
   end
-  if c == 200
+  if c == 202
     if p >= 6
       if i > sol_first_up(win, p)
         i -= 1
@@ -795,7 +796,7 @@ fn sol_walk win:i64 c:i64
       end
     end
   end
-  if c == 201
+  if c == 203
     if p < 6
       if p >= 2
         p += 1
@@ -875,4 +876,5 @@ fn sol_key win:i64 c:i64 mods:i64
 endfn
 
 fn sol_tick win:i64
+  gm_beat(win, SOL_T0)
 endfn

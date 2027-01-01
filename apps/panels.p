@@ -1349,20 +1349,12 @@ endfn
 fn res_key win:i64 c:i64
   t = static CHI
   n = as_get(win, CH_ILEN)
-  if c == 8
-    as_set(win, CH_ILEN, imax(n - 1, 0))
-  end
   if c == 27
-    as_set(win, CH_ILEN, 0)
+    n = 0
   end
-  if c >= 32
-    if c < 127
-      if n < 24
-        t[win * 256 + n] = c
-        as_set(win, CH_ILEN, n + 1)
-      end
-    end
-  end
+  o = win * 256
+  s = slice t o 256
+  as_set(win, CH_ILEN, ln_edit(s, n, 24, c))
   as_set(win, PN_SEL, 0)
   as_set(win, PN_TOP, 0)
 endfn
@@ -1943,7 +1935,7 @@ fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
       if c == 32
         sp = n
       end
-      m = n + 1
+      m = u8_on(b, e, a + n) - a
       s = slice b a m
       if dtw(F_BODY, s) > w
         if sp > 0
@@ -1951,11 +1943,11 @@ fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
         end
         break
       end
-      n += 1
+      n = m
     end
     if n == 0
       if b[a] != 10
-        n = 1
+        n = u8_on(b, e, a) - a
       end
     end
     if y >= 0
@@ -2160,6 +2152,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   if mine > 0
+    tip_page(2)
     pb_new()
     if at > 0
       pb_n(at)
@@ -2257,20 +2250,8 @@ fn chat_key win:i64 c:i64
   t = static CHI
   o = win * 256
   n = as_get(win, CH_ILEN)
-  if c == 8
-    if n > 0
-      as_set(win, CH_ILEN, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c < 127
-      if n < 200
-        t[o + n] = c
-        as_set(win, CH_ILEN, n + 1)
-      end
-    end
-  end
+  s = slice t o 256
+  as_set(win, CH_ILEN, ln_edit(s, n, 200, c))
 endfn
 
 ; the conversation d places from the one that is open, with the same partner

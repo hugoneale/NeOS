@@ -137,18 +137,21 @@ try:
             if b1[1] > b1[0]: break
         check(b0[0] > b0[1] and b1[1] > b1[0], 'R in the Image Viewer turns the picture (the stroke was %s, is %s)' % (b0, b1))
         q.key('ctrl', 's'); time.sleep(25)
-        shot(q, 'pictures-6')
+        before = shot(q, 'pictures-6')
         check(q.count(prog_mark('viewer')) == 1 and 'stopped' not in q.dbg()[-400:], 'Save a copy leaves the Viewer running')
         # Print Screen: the desktop keeps the screen as a PNG, and the Viewer's Next finds nothing new in Pictures itself
         q.key('print')
         time.sleep(60)
         at(q, 1500, 700); button(q, True); button(q, False); time.sleep(2)
         cmd(q, 'view Pictures/Screenshots/Screenshot.png', 10)
-        dark = 255.0
+        # what the Viewer shows is the screen as it was, made smaller: 1920 x 1080 fits into its frame as 768 x 432. It is read row by row over
+        # the picture before, so it is looked at until it is all there
+        small = np.asarray(Image.fromarray(before.astype(np.uint8)).resize((768, 432), Image.BOX), dtype=np.int16); off = 255.0
         for _ in range(20):
-            time.sleep(6); e = shot(q, 'pictures-7'); dark = float(e[250:695, 220:1140].mean())
-            if dark < 150: break
-        check(dark < 150, 'Print Screen saved the screen as a PNG and the Viewer shows it (brightness of the picture %.0f)' % dark)
+            time.sleep(6); e = shot(q, 'pictures-7')
+            off = min(float(abs(e[256 + b:688 + b, 294 + a:1062 + a] - small).mean()) for a in range(-3, 4) for b in range(-3, 4))
+            if off < 12: break
+        check(off < 12, 'Print Screen saved the screen as a PNG and the Viewer shows it (%.1f of 255 away from the screen made smaller)' % off)
     check(q.alive(), 'the desktop is still up')
 finally:
     open('build/pictures-boot.log', 'w').write(q.dbg()); q.close()

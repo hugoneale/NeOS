@@ -1417,6 +1417,29 @@ fn files_key win:i64 c:i64 mods:i64
     so_key(win, c, mods)
     ret
   end
+  if as_get(win, F_QFOC) != 0
+    if mode == 0
+      if ln_takes(c) != 0
+        qb = static FQ
+        off = win * 32
+        qs = slice qb off 32
+        was = as_get(win, F_QLEN)
+        qn = ln_edit(qs, was, 24, c)
+        if either(c, 200, 201) == 0
+          if ln(0) & 4 == 0
+            was = 0 - 1
+          end
+        end
+        if qn != was
+          as_set(win, F_QLEN, qn)
+          seek_start(win, as_get(win, F_DIR), qs, qn)
+          as_set(win, F_SEL, 0)
+          as_set(win, F_TOP, 0)
+        end
+        ret
+      end
+    end
+  end
   if mods == 4
     if mode == 0
       if c == 122
@@ -1441,8 +1464,8 @@ fn files_key win:i64 c:i64 mods:i64
       if c == 102
         as_set(win, F_QFOC, 1)
       end
+      ret
     end
-    ret
   end
   if mode != 0
     if c == 13
@@ -1454,7 +1477,7 @@ fn files_key win:i64 c:i64 mods:i64
       ret
     end
     nb = static FNB
-    as_set(win, F_NLEN, uw_edit(nb, as_get(win, F_NLEN), 31, c))
+    as_set(win, F_NLEN, ln_edit(nb, as_get(win, F_NLEN), 31, c))
     ret
   end
   if c == 27
@@ -1468,17 +1491,6 @@ fn files_key win:i64 c:i64 mods:i64
   if as_get(win, F_QFOC) != 0
     if c == 13
       as_set(win, F_QFOC, 0)
-      ret
-    end
-    if c < 200
-      qb = static FQ
-      off = win * 32
-      qs = slice qb off 32
-      qn = uw_edit(qs, as_get(win, F_QLEN), 24, c)
-      as_set(win, F_QLEN, qn)
-      seek_start(win, as_get(win, F_DIR), qs, qn)
-      as_set(win, F_SEL, 0)
-      as_set(win, F_TOP, 0)
       ret
     end
   end
@@ -1845,6 +1857,10 @@ fn file_view ino:i64 x:i64 y:i64 w:i64 h:i64
           end
           ln -= 1
         end
+      end
+      if at + ln < n
+        ln = imax(u8_back(b, at + ln + 1) - at, 1)
+        s = slice b at ln
       end
       dt(F_SMALL, x + 12, ly, s, th_muted())
       ly += 21

@@ -294,23 +294,7 @@ endfn
 ; ---------------------------------------------------------------- the keys
 ; a key for a one-line field of at most max letters: text in b, its length in cell k
 fn sps_field b:buf k:i64 c:i64 max:i64
-  n = sps_g(k)
-  if c == 8
-    if n > 0
-      sps_s(k, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c <= 126
-      if c != 47
-        if n < max
-          b[n] = c
-          sps_s(k, n + 1)
-        end
-      end
-    end
-  end
+  sps_s(k, ln_without(b, ln_edit(b, sps_g(k), max, c), 47))
 endfn
 
 ; do nx (see sps_after), asking first when there is work to lose
@@ -663,6 +647,14 @@ fn sps_draw_cell cell:i64 x:i64 y:i64 cw:i64
   end
   if tx < x + 3
     tx = x + 3
+  end
+  ; an emoji is not cut by the edge of the cell, so a text with one ends before it
+  for i 0 n
+    if b[i] >= 0xc2
+      n = tt_cut(fu, 14, s, cw - 6)
+      s = slice b 0 n
+      break
+    end
   end
   sheet_clip(x + 1, y, cw - 2, SPS_ROWH)
   tt_text(fu, 14, (tx << 16) | (y + 18), s, col)
@@ -1377,17 +1369,17 @@ fn sps_key2 c:i64 mods:i64
   end
   mode = sps_g(SPS_MODE)
   if mode != 0
-    if mods & 4 == 0
-      sps_key_over(mode, c)
-    end
+    sps_key_over(mode, c)
     ret
   end
   sps_s(SPS_CLICKC, 0)
   sps_s(SPS_MSG, 0)
   if mods & 4 != 0
-    sps_commit()
-    sps_key_ctrl(c)
-    ret
+    if sps_g(SPS_EDIT) * ln_takes(c) == 0
+      sps_commit()
+      sps_key_ctrl(c)
+      ret
+    end
   end
   if sps_g(SPS_EDIT) != 0
     n = sps_g(SPS_EN)
@@ -1395,20 +1387,16 @@ fn sps_key2 c:i64 mods:i64
       sps_s(SPS_EDIT, 0)
       ret
     end
-    if c == 8
-      if n > 0
-        sps_s(SPS_EN, n - 1)
+    ; left and right go on to the next cell, as in every table, unless Shift or Ctrl says that they are meant for the text
+    own = ln_takes(c)
+    if either(c, 200, 201) != 0
+      if mods & 12 == 0
+        own = 0
       end
-      ret
     end
-    if c >= 32
-      if c < 127
-        if n < 250
-          e[n] = c
-          sps_s(SPS_EN, n + 1)
-        end
-        ret
-      end
+    if own != 0
+      sps_s(SPS_EN, ln_edit(e, n, 250, c))
+      ret
     end
     was = sps_g(SPS_EDIT)
     sps_commit()
@@ -1461,6 +1449,10 @@ fn sps_key2 c:i64 mods:i64
       sps_s(SPS_EN, 1)
     end
   end
+  if c >= LN_CHAR
+    sps_begin(0)
+    sps_s(SPS_EN, ln_edit(e, 0, 250, c))
+  end
 endfn
 
 ; ---------------------------------------------------------------- the window's life
@@ -1480,8 +1472,8 @@ fn sps_init win:i64
   end
   s = slice b 0 0
   fam = tt_fam_like(s)
-  sps_s(SPS_FU, tt_pick(fam, 0))
-  sps_s(SPS_FUB, tt_pick(fam, 1))
+  sps_s(SPS_FU, tt_pick(fam, 0) | TT_U8)
+  sps_s(SPS_FUB, tt_pick(fam, 1) | TT_U8)
   sps_empty()
   sps_s(SPS_GW, 1100)
   sps_s(SPS_GH, 550)

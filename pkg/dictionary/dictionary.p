@@ -402,16 +402,19 @@ fn dct_key win:i64 c:i64 mods:i64
     as_set(win, DCT_SEL, clamp(as_get(win, DCT_SEL) + 1, 0, imax(n - 1, 0)))
     ret
   end
-  if mods & 4 != 0
-    if c == 99
-      dct_copy(win)
-      ret
-    end
-  end
   q = static DCT_Q
   at = win * 40
   s = slice q at 40
   n = as_get(win, DCT_QN)
+  if mods & 4 != 0
+    if c == 99
+      ln_join(s, n, as_get(win, DCT_QC))
+      if ln(1) == ln(2)
+        dct_copy(win)
+        ret
+      end
+    end
+  end
   if c == 27
     as_set(win, DCT_QN, 0)
     as_set(win, DCT_QC, 0)

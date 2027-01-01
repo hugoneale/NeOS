@@ -61,5 +61,12 @@ case('Allow under Quick settings does the same, and an agent that finishes with 
 x, y = where(press([], HIVE, GREMLIN), 60, 2)
 off = press([], HIVE, SWITCH, GREMLIN)
 case('with the switch off an agent\'s job button does nothing', off + [f'M {x} {y}', f'D {x} {y}', 'R', f'U {x} {y}'] + ['T', 'R'] * 12 + [f'E 31 {TESTRUN} 0', f'E 30 {STOP} 1'])
+# and in the shell "AI and projects" (pkg/modeai), with a project open: 28 Allow, 29 Deny, 3 the one switch
+def key(c, m=0): return [f'K {c} {m}'] + ['T'] * 3 + ['R']
+def project(steps): return steps + key(32, 1) + key(52) + ['T'] * 25 + ['R'] + sum((key(ord(c)) for c in 'Holiday'), []) + key(13) + ['T', 'R'] * 4
+case('the question is in the projects shell too, and waiting runs nothing', project(asked) + ['T', 'R'] * 40 + [f'E 31 {REMOVE} 0', f'E 32 0 {AG_WRENCH}'])
+case('Deny there runs nothing and ends the question', press(project(asked), (3, 29)) + [f'E 31 {REMOVE} 0', f'E 30 {REFUSED} 1', 'E 32 0 0'])
+case('Allow there runs the step once', press(project(asked), (3, 28)) + ['T', 'R'] * 40 + [f'E 31 {REMOVE} 1', f'E 30 {APPROVED} 1', 'E 32 0 0'])
+case('its switch stops every agent', press(project(asked), (3, 3)) + [f'E 30 {STOP} 1'])
 print('hive: all passed' if not fails else f'hive: {fails} failed')
 sys.exit(1 if fails else 0)

@@ -306,19 +306,9 @@ fn chg_key c:i64 mods:i64 -> i64
     ret 1
   end
   if mods & 4 != 0
-    if c | 32 == 118
-      t = static CLIP
-      m = clip_len()
-      for i 0 m
-        if t[i] < 32
-          break
-        end
-        n = edit_buf(b, n, t[i], CHG_MAX)
-      end
-      chg_set(3, n)
-      ret 1
+    if ln_takes(c) == 0
+      ret 0
     end
-    ret 0
   end
   go = 0
   if c == 10
@@ -338,11 +328,11 @@ fn chg_key c:i64 mods:i64 -> i64
     end
     ret 1
   end
-  if c > 126
+  if ln_takes(c) == 0
     ret 0
   end
   gset(G_KF, 0)
-  chg_set(3, edit_buf(b, n, c, CHG_MAX))
+  chg_set(3, ln_edit(b, n, CHG_MAX, c))
   ret 1
 endfn
 

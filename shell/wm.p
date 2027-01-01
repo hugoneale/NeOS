@@ -597,6 +597,13 @@ fn wm_open app:i64 -> i64
   if ne id 0
     ret id
   end
+  ; the shell of a mode is not a window among the others: opening it goes to its mode (shell/mode.p)
+  id = call mds_may_open app
+  if eq id 0
+    id = call mds_of app
+    call mds_go id
+    ret 0
+  end
   ; a number no app has opens nothing (the numbers have gaps: tools/genapps.py)
   h = call app_has app
   if eq app A_MOVE
@@ -774,6 +781,8 @@ fn wm_minimise id:i64
 endfn
 
 fn wm_restore id:i64
+  ; a game held in the mode Games comes to the desktop (shell/modegame.p)
+  call mgh_let id
   s = call wm_screen_of id
   call wm_screen s
   call wset id W_MIN 0

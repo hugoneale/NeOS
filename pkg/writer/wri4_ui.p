@@ -292,16 +292,51 @@ fn wri_copy
     c.u32[4096 + i] = a.u32[lo + i]
   end
   wri_s(WRI_CLIPN, n)
-  s = slice c 0 n
+  ; the clipboard is UTF-8 like the rest of NeOS, this document is a byte a letter
+  u = static WRI_U8
+  m = 0
+  for i 0 n
+    v = c[i]
+    if v - 128 u< 32
+      v = TT_CP(v - 128)
+    end
+    o = slice u m 4
+    m += u8_put(o, v)
+  end
+  m = u8_fit(u, m, 16384)
+  s = slice u 0 m
   clip_set(s)
+endfn
+static WRI_U8 49160
+; the clipboard in this document's letters, into WRI_U8: how many
+fn wri_clip -> i64
+  k = static CLIP
+  u = static WRI_U8
+  n = clip_len()
+  s = slice k 0 n
+  m = 0
+  i = 0
+  while i < n
+    r = tt_next(TT_U8, s, i)
+    i += r >> 32
+    b = r & 0xffffffff
+    if b >= 256
+      ; this document has no such letter
+      wri_s(WRI_MSG, AT_WRI_M_LETTER)
+      b = 63
+    end
+    u[m] = b
+    m += 1
+  end
+  ret m
 endfn
 
 ; paste: with its looks when the clipboard still holds what was copied here, else as plain text in the look of now
 fn wri_paste
   c = static WRI_CL
-  k = static CLIP
+  k = static WRI_U8
   a = static WRI_A
-  n = clip_len()
+  n = wri_clip()
   if n == 0
     ret
   end
@@ -1085,23 +1120,7 @@ endfn
 ; ---------------------------------------------------------------- the keys
 ; a key for a one-line field of at most max letters: text in b, its length in cell k
 fn wri_field b:buf k:i64 c:i64 max:i64
-  n = wri_g(k)
-  if c == 8
-    if n > 0
-      wri_s(k, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c <= 126
-      if c != 47
-        if n < max
-          b[n] = c
-          wri_s(k, n + 1)
-        end
-      end
-    end
-  end
+  wri_s(k, ln_without(b, ln_edit(b, wri_g(k), max, c), 47))
 endfn
 
 fn wri_key_ctrl c:i64
@@ -1261,8 +1280,8 @@ fn wri_key2 c:i64 mods:i64
     end
     if c == 115
       wri_key_ctrl(c)
+      ret
     end
-    ret
   end
   if mode != 0
     wri_key_over(mode, c)
@@ -1299,6 +1318,18 @@ fn wri_key2 c:i64 mods:i64
     end
     wri_go(cur + 1, mods)
   end
+  if c == 214
+    ; End: the end of the line, before the break or the space it ends with
+    wri_layout()
+    ln = wri_line_of(cur)
+    e = wri_l(ln, WRI_L_END)
+    if e > wri_l(ln, WRI_L_START)
+      if e < wri_g(WRI_LEN)
+        e -= 1
+      end
+    end
+    wri_go(e, mods)
+  end
   if c == 208
     wri_layout()
     wri_go(wri_l(wri_line_of(cur), WRI_L_START), mods)
@@ -1326,9 +1357,16 @@ fn wri_key2 c:i64 mods:i64
       wri_type(s)
     end
   end
-  if c >= 160
-    if c < 200
-      ; no letters live here: the arrows do
+  if c >= LN_CHAR
+    u = slice b 0 8
+    u[u8_put(u, c & 0x1fffff)] = 0
+    r = tt_next(TT_U8, u, 0) & 0xffffffff
+    if r >= 256
+      wri_s(WRI_MSG, AT_WRI_M_LETTER)
+    else
+      b[0] = r
+      s = slice b 0 1
+      wri_type(s)
     end
   end
   wri_show()

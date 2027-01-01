@@ -457,14 +457,14 @@ fn mjg_face k:i64 x:i64 y:i64
     if k < 34
       ; the three blocks: red, green, and a frame
       if k == 31
-        rrect(x + 11, y + 14, 22, 28, pk(4, 0xc0182c, 256))
+        rrect(x + gm_z(11), y + gm_z(14), gm_z(22), gm_z(28), pk(gm_z(4), 0xc0182c, 256))
       end
       if k == 32
-        rrect(x + 11, y + 14, 22, 28, pk(4, 0x1f7a40, 256))
+        rrect(x + gm_z(11), y + gm_z(14), gm_z(22), gm_z(28), pk(gm_z(4), 0x1f7a40, 256))
       end
       if k == 33
-        rrect(x + 11, y + 14, 22, 28, pk(4, 0x1d5c9e, 256))
-        rrect(x + 14, y + 17, 16, 22, pk(2, 0xfffaf0, 256))
+        rrect(x + gm_z(11), y + gm_z(14), gm_z(22), gm_z(28), pk(gm_z(4), 0x1d5c9e, 256))
+        rrect(x + gm_z(14), y + gm_z(17), gm_z(16), gm_z(22), pk(gm_z(2), 0xfffaf0, 256))
       end
       ret
     end
@@ -487,30 +487,30 @@ fn mjg_face k:i64 x:i64 y:i64
   end
   t[0] = c
   s = slice t 0 1
-  dsc(F_ROWT, x, y + 20, s, fit(44, col))
+  dsc(gm_font(F_ROWT, F_H2, F_H1), x, y + gm_z(20), s, fit(gm_z(44), col))
   ; the sign of the family in the corner: a ring, a stick, a bar, a cross for flowers, a square for seasons
   if k < 9
-    rrect(x + 5, y + 5, 10, 10, pk(5, col, 256))
-    rrect(x + 8, y + 8, 4, 4, pk(2, 0xfffaf0, 256))
+    rrect(x + gm_z(5), y + gm_z(5), gm_z(10), gm_z(10), pk(gm_z(5), col, 256))
+    rrect(x + gm_z(8), y + gm_z(8), gm_z(4), gm_z(4), pk(gm_z(2), 0xfffaf0, 256))
     ret
   end
   if k < 18
-    rrect(x + 7, y + 4, 4, 13, pk(2, col, 256))
+    rrect(x + gm_z(7), y + gm_z(4), gm_z(4), gm_z(13), pk(gm_z(2), col, 256))
     ret
   end
   if k < 27
-    rrect(x + 5, y + 7, 13, 4, pk(2, col, 256))
+    rrect(x + gm_z(5), y + gm_z(7), gm_z(13), gm_z(4), pk(gm_z(2), col, 256))
     ret
   end
   if k < 34
     ret
   end
   if k < 38
-    rrect(x + 9, y + 4, 3, 11, p0)
-    rrect(x + 5, y + 8, 11, 3, p0)
+    rrect(x + gm_z(9), y + gm_z(4), gm_z(3), gm_z(11), p0)
+    rrect(x + gm_z(5), y + gm_z(8), gm_z(11), gm_z(3), p0)
     ret
   end
-  rrect(x + 5, y + 5, 10, 10, pk(2, col, 256))
+  rrect(x + gm_z(5), y + gm_z(5), gm_z(10), gm_z(10), pk(gm_z(2), col, 256))
 endfn
 
 fn mjg_tile win:i64 i:i64
@@ -523,15 +523,15 @@ fn mjg_tile win:i64 i:i64
     ret
   end
   z = mjg_pz(i)
-  x = l.u64[2] + mjg_px(i) * MJG_HX - z * 4
-  y = l.u64[3] + mjg_py(i) * MJG_HY - z * 5
-  w = MJG_HX * 2
-  h = MJG_HY * 2
+  x = l.u64[2] + mjg_px(i) * gm_z(MJG_HX) - z * gm_z(4)
+  y = l.u64[3] + mjg_py(i) * gm_z(MJG_HY) - z * gm_z(5)
+  w = gm_z(MJG_HX) * 2
+  h = gm_z(MJG_HY) * 2
   ; a tile that lies on others throws a shadow; its thickness shows at the right and below
   if z > 0
-    rrect(x + 2, y + 4, w + 8, h + 9, pk(8, 0x000000, 46))
+    rrect(x + 2, y + gm_z(4), w + gm_z(4) + 4, h + gm_z(5) + 4, pk(gm_z(8), 0x000000, 46))
   end
-  rrect(x + 4, y + 5, w, h, pk(5, 0x8c7a5e, 256))
+  rrect(x + gm_z(4), y + gm_z(5), w, h, pk(gm_z(5), 0x8c7a5e, 256))
   edge = 0xb9a888
   face = 0xfffaf0
   if th_dark() != 0
@@ -555,11 +555,11 @@ fn mjg_tile win:i64 i:i64
     edge = pu_bar(PU_AMBER)
     face = mix(face, pu_bar(PU_AMBER), 70)
   end
-  rrect(x, y, w, h, pk(5, edge, 256))
+  rrect(x, y, w, h, pk(gm_z(5), edge, 256))
   if mark != 0
     rrect(x + 3, y + 3, w - 6, h - 6, pk(3, face, 256))
   else
-    rrect(x + 1, y + 1, w - 2, h - 2, pk(4, face, 256))
+    rrect(x + 1, y + 1, w - 2, h - 2, pk(gm_z(5) - 1, face, 256))
   end
   if as_get(win, MJG_CUR) == i + 1
     rrect(x + 4, y + h - 8, w - 8, 3, pk(1, th_ink(), 256))
@@ -605,8 +605,9 @@ fn mjg_draw win:i64 x:i64 y:i64 w:i64 h:i64
   fh = y + h - 12 - fy
   gm_felt(fx, fy, fw, fh)
   l = static MJG_L
-  l.u64[2] = fx + (fw - 30 * MJG_HX) / 2 + 8
-  l.u64[3] = fy + (fh - 16 * MJG_HY - 24) / 2 + 10
+  gm_fit(fw, fh, 700, 510)
+  l.u64[2] = fx + (fw - 30 * gm_z(MJG_HX)) / 2 + 8
+  l.u64[3] = fy + (fh - 16 * gm_z(MJG_HY) - gm_z(24)) / 2 + gm_z(10)
   for i 0 144
     mjg_tile(win, i)
   end
@@ -680,19 +681,19 @@ fn mjg_step win:i64 d:i64
 endfn
 
 fn mjg_key win:i64 c:i64 mods:i64
-  if c == 203
-    mjg_step(win, 1)
-    ret
-  end
   if c == 201
     mjg_step(win, 1)
     ret
   end
-  if c == 202
-    mjg_step(win, 0 - 1)
+  if c == 203
+    mjg_step(win, 1)
     ret
   end
   if c == 200
+    mjg_step(win, 0 - 1)
+    ret
+  end
+  if c == 202
     mjg_step(win, 0 - 1)
     ret
   end
@@ -743,4 +744,5 @@ fn mjg_key win:i64 c:i64 mods:i64
 endfn
 
 fn mjg_tick win:i64
+  gm_beat(win, MJG_T0)
 endfn

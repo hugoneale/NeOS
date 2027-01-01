@@ -55,6 +55,14 @@ def settled(name, want, other, x=X, y=Y, t=40):
         if time.time() > end: return False
         time.sleep(2)
 
+def still(name, t=90):
+    """a picture of the window once it has stood the same for three looks: on a slow machine a program draws its first picture long after it
+    started, and the pictures that follow are all held against this one"""
+    end = time.time() + t; a = shot(name); same = 0
+    while same < 3 and time.time() < end:
+        time.sleep(2.5); b = shot(name); same = same + 1 if like(inside(a), inside(b)) < 40 else 0; a = b
+    return a
+
 APPS = {      # how to open it; what makes the second tab show something else
     'files': (lambda: click(985, 1037), lambda: click(X + 110, Y + 135)),
     'settings': (lambda: (q.press('meta_l', settle=2), q.typ('settings'), time.sleep(2), q.press('ret')), lambda: click(X + 110, Y + 200)),
@@ -76,9 +84,9 @@ try:
         n = q.count(prog_mark(app))
         launch(); q.wait_for(prog_mark(app), n + 1, 60); time.sleep(8)
         if app == 'editor': q.typ('the first'); time.sleep(2)
-        to(1600, 900); whole = shot('tabs-%s-1' % app); first = inside(whole)
+        to(1600, 900); whole = still('tabs-%s-1' % app); first = inside(whole)
         q.key('ctrl', 't'); time.sleep(4); change(); time.sleep(3)
-        to(1600, 900); second = inside(shot('tabs-%s-2' % app))
+        to(1600, 900); second = inside(still('tabs-%s-2' % app))
         check(like(first, second) > 300, '%s: a second tab shows something of its own' % app)
         # out of the row, down and to the right: the pointer holds the tab at the same place of the new window
         px, py = tab(1); nx, ny = X + 420, Y + 190

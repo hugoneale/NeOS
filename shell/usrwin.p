@@ -126,6 +126,10 @@ fn uw_unpack -> i64 !hw
   if ugt x rest
     ret 0
   end
+  x = call late_try LATE_UPK LATE_UPK_BYTES
+  if eq x 0
+    ret 0
+  end
   w = static UPW
   a = add found 0x100018
   st64 w 0 a
@@ -157,6 +161,7 @@ fn uw_install !hw
   ok = call uw_unpack
   if eq ok 0
     ; a system file without its programs (built without tools/addprogs.py): the apps inside the desktop are used
+    call late_give LATE_UPK LATE_UPK_BYTES
     call ua_enable 0
     outb 0xe9 112
     outb 0xe9 48
@@ -203,6 +208,8 @@ fn uw_install !hw
       end
     end
   end
+  ; what they were unpacked into is not needed again until the next start
+  call late_give LATE_UPK LATE_UPK_BYTES
   s = call vfs_sync
   call ua_enable ok
   ; debug console: 'p' and whether the programs are in place
@@ -580,7 +587,11 @@ fn uw_tick !hw
   for w 1 WMAXW
     u = call wget w W_USED
     if ne u 0
-      call uw_window w
+      ; the shell of a mode that is kept ready hears of nothing until it is in front again (shell/mode.p)
+      u = call mds_hush w
+      if eq u 0
+        call uw_window w
+      end
     end
   end
   ; what the programs ask. One that draws asks many things in a row: while requests keep coming they are answered at once, for at

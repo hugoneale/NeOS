@@ -1,0 +1,51 @@
+about|Your projects as plants, what there is to do next, the helpers, and VEGA to ask.
+1|All your projects, and a place to start a new one.
+2|The project you had open last.
+3|Helpers|Lets the helpers work, or pauses all of them at once.
+4|Goes back to the desktop. This place stays ready, as you left it.
+5|Makes a project from your words: a folder in Projects, with a first note and a plan you can change. (Enter)
+6|Plans it as an app. Chosen by itself when your words say so.
+7|Plans it as a picture. Chosen by itself when your words say so.
+8|Plans it as a document. Chosen by itself when your words say so.
+9|Plans it as something to repair. Chosen by itself when your words say so.
+10|What to make|Say what you would like to make, in your own words.
+11|Shows a folder you already have as a project. Nothing in it is moved or changed.
+12|Goes to the folder this one lies in. (Backspace)
+13|Shows this folder as a project. It stays where it is. (Enter)
+14|Closes this list without choosing. (Esc)
+20|Shows the project as a plant: folders are branches, notes, tasks and files are leaves.
+21|Shows the project as a board with a column for each folder.
+22|How far it has grown|Drag it back to see the plant with only its older leaves.
+23|Ask VEGA|Write a question for VEGA, or something that has to be done.
+24|Asks VEGA what you wrote. The answer shows above. (Enter)
+25|Writes it down as a task of this project, or of the branch you are in.
+26|Keeps this answer as a note in the project.
+27|Puts the answer away. The conversation stays in the Hive.
+28|Lets this helper do what it asks for, this once.
+29|Tells this helper no. It goes on without it.
+30|Shows notes, tasks and files together.
+31|Shows only the notes.
+32|Shows only the tasks.
+33|Shows only the files.
+35|Makes a folder in this project. It grows as a new branch.
+36|Name of the branch|The name of the new folder.
+37|Makes the folder. (Enter)
+38|Opens this folder in Files, on the desktop.
+39|Takes this project off the list. The folder and everything in it stay.
+40|Back to the whole project. (Esc)
+41|Starts a note in this branch and opens it on the desktop.
+42|This note|Opens this note on the desktop, to change it.
+43|A task|Write something that has to be done here.
+44|Adds the task. (Enter)
+45|Opens it on the desktop.
+46|Ticks this task off, or takes the tick away again. It changes the line in the note.
+47|This leaf|What the leaf you chose is, and where it belongs.
+48|Puts this away. (Esc)
+49|The answer|What VEGA answered.
+60-68|This branch|Shows what is in this branch: its notes, tasks and files.
+100-123|This project|Opens this project.
+140-170|This folder|Shows the folders in this one.
+200-239|This note|Shows this note above.
+400-589|A leaf|A note, a task or a file. Press it to see which.
+600-789|Done|Ticks this task off, or takes the tick away again.
+800-989|This file|Opens this on the desktop.

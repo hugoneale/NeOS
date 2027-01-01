@@ -314,6 +314,23 @@ const T_TAB_BELOW 310
 const T_TAB_SIDE 311
 const T_TAB_TOP 312
 const T_TAB_FIND 313
+const T_MD_DESK 314
+const T_MD_GAMES 315
+const T_MD_MEDIA 316
+const T_MD_AI 317
+const T_MD_HERE 318
+const T_MD_READY 319
+const T_MD_COLD 320
+const T_MG_LIB 321
+const T_MG_MENU 322
+const T_MG_NOW 323
+const T_MG_BACK 324
+const T_MG_LIBN 325
+const T_MG_LEAVE 326
+const T_MG_LEAVEN 327
+const T_MG_END 328
+const T_MG_VOL 329
+const T_MG_HOW 330
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -557,10 +574,10 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.15'
+  ; 'neosh 0.16'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x3531
+    st64 b 1 0x3631
     n = 10
   end
   ; 'Offline'
@@ -755,10 +772,10 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.15.0 x86_64 P-Type'
+  ; 'NeOS 0.16.0 x86_64 P-Type'
   if eq k T_TERM2
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x5f36387820302e35
+    st64 b 1 0x5f36387820302e36
     st64 b 2 0x7079542d50203436
     st64 b 3 0x65
     n = 25
@@ -879,10 +896,10 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.15.0 lava lamp liquid'
+  ; 'NeOS 0.16.0 lava lamp liquid'
   if eq k T_SHUT
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x6176616c20302e35
+    st64 b 1 0x6176616c20302e36
     st64 b 2 0x696c20706d616c20
     st64 b 3 0x64697571
     n = 28
@@ -2398,6 +2415,110 @@ fn text k:i64 -> i64
     st64 b 0 0x7420686372616553
     st64 b 1 0x736261
     n = 11
+  end
+  ; 'Desktop'
+  if eq k T_MD_DESK
+    st64 b 0 0x706f746b736544
+    n = 7
+  end
+  ; 'Games'
+  if eq k T_MD_GAMES
+    st64 b 0 0x73656d6147
+    n = 5
+  end
+  ; 'Films and music'
+  if eq k T_MD_MEDIA
+    st64 b 0 0x6e6120736d6c6946
+    st64 b 1 0x636973756d2064
+    n = 15
+  end
+  ; 'AI and projects'
+  if eq k T_MD_AI
+    st64 b 0 0x7020646e61204941
+    st64 b 1 0x737463656a6f72
+    n = 15
+  end
+  ; 'You are here'
+  if eq k T_MD_HERE
+    st64 b 0 0x2065726120756f59
+    st64 b 1 0x65726568
+    n = 12
+  end
+  ; 'Kept ready'
+  if eq k T_MD_READY
+    st64 b 0 0x616572207470654b
+    st64 b 1 0x7964
+    n = 10
+  end
+  ; 'Not loaded'
+  if eq k T_MD_COLD
+    st64 b 0 0x64616f6c20746f4e
+    st64 b 1 0x6465
+    n = 10
+  end
+  ; 'NeoGames'
+  if eq k T_MG_LIB
+    st64 b 0 0x73656d61476f654e
+    n = 8
+  end
+  ; 'Menu'
+  if eq k T_MG_MENU
+    st64 b 0 0x756e654d
+    n = 4
+  end
+  ; 'Now playing'
+  if eq k T_MG_NOW
+    st64 b 0 0x79616c7020776f4e
+    st64 b 1 0x676e69
+    n = 11
+  end
+  ; 'Back to the game'
+  if eq k T_MG_BACK
+    st64 b 0 0x206f74206b636142
+    st64 b 1 0x656d616720656874
+    n = 16
+  end
+  ; 'The game stays open'
+  if eq k T_MG_LIBN
+    st64 b 0 0x656d616720656854
+    st64 b 1 0x6f20737961747320
+    st64 b 2 0x6e6570
+    n = 19
+  end
+  ; 'Play on the desktop'
+  if eq k T_MG_LEAVE
+    st64 b 0 0x206e6f2079616c50
+    st64 b 1 0x6b73656420656874
+    st64 b 2 0x706f74
+    n = 19
+  end
+  ; 'The game goes there with you'
+  if eq k T_MG_LEAVEN
+    st64 b 0 0x656d616720656854
+    st64 b 1 0x68742073656f6720
+    st64 b 2 0x6874697720657265
+    st64 b 3 0x756f7920
+    n = 28
+  end
+  ; 'Close the game'
+  if eq k T_MG_END
+    st64 b 0 0x68742065736f6c43
+    st64 b 1 0x656d61672065
+    n = 14
+  end
+  ; 'Sound'
+  if eq k T_MG_VOL
+    st64 b 0 0x646e756f53
+    n = 5
+  end
+  ; 'Arrows and Enter choose, Esc goes back'
+  if eq k T_MG_HOW
+    st64 b 0 0x612073776f727241
+    st64 b 1 0x7265746e4520646e
+    st64 b 2 0x2c65736f6f686320
+    st64 b 3 0x656f672063734520
+    st64 b 4 0x6b6361622073
+    n = 38
   end
   ret n
 endfn

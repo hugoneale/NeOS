@@ -1,0 +1,10 @@
+MDM_HELLO|Films and music
+MDM_HEAD|Watch, listen, look
+MDM_HINT|These three open on the desktop. A place of their own on the whole screen comes in a later NeOS.
+MDM_A1|Music
+MDM_A2|Video
+MDM_A3|Photos
+MDM_B1|The songs and sounds on this PC
+MDM_B2|The films on this PC
+MDM_B3|Your pictures, one by one
+MDM_KEYS|The arrows choose, Enter opens. Super shows the modes.

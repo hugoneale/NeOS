@@ -263,7 +263,7 @@ fn eg_clean s:buf -> i64
       if c < 32
         c = 32
       end
-      if c > 126
+      if c == 127
         c = 63
       end
       r[1200 + m] = c

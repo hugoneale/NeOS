@@ -1,0 +1,11 @@
+# The mode "Films and music" (shell/mode.p, docs/MODES.md). Its own shell is not built yet: one page that opens Music, Video and Photos on
+# the desktop.
+id 241
+name Films and music
+size 1280 720
+icon 61 blue
+prefix mdm
+rights op
+folder -
+tick 0
+group play

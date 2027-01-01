@@ -145,25 +145,6 @@ fn taskbar_click i:i64
   end
 endfn
 
-; ---------------------------------------------------------------- text entry into a static buffer
-; appends printable c, handles backspace; returns the new length
-fn edit_buf b:buf n:i64 c:i64 mx:i64 -> i64
-  if eq c 8
-    if gt n 0
-      n = sub n 1
-    end
-    ret n
-  end
-  if ge c 32
-    if le c 126
-      if lt n mx
-        st8 b n c
-        n = add n 1
-      end
-    end
-  end
-  ret n
-endfn
 
 fn do_enter_setup
   st = call gget G_STEP
@@ -304,13 +285,13 @@ fn key_setup c:i64
   if eq st 1
     nb = static NB
     n = call gget G_NAMELEN
-    n = call edit_buf nb n c 32
+    n = call ln_edit nb n 32 c
     call gset G_NAMELEN n
   end
   if eq st 2
     pb = static PB
     n = call gget G_PWLEN
-    n = call edit_buf pb n c 64
+    n = call ln_secret pb n 64 c
     call gset G_PWLEN n
   end
 endfn
@@ -330,7 +311,7 @@ fn key_login c:i64
   end
   pb = static PB
   n = call gget G_PWLEN
-  n = call edit_buf pb n c 64
+  n = call ln_secret pb n 64 c
   call gset G_PWLEN n
   call gset G_BAD 0
 endfn
@@ -372,11 +353,13 @@ fn key_start c:i64
       ret
     end
   end
-  if eq c 200
-    c = 202
-  end
-  if eq c 201
-    c = 203
+  if eq ql 0
+    if eq c 200
+      c = 202
+    end
+    if eq c 201
+      c = 203
+    end
   end
   if eq c 202
     m = sub 0 1
@@ -388,7 +371,7 @@ fn key_start c:i64
     ret
   end
   qb = static QB
-  n = call edit_buf qb ql c 100
+  n = call ln_edit qb ql 100 c
   if ne n ql
     call gset G_DSEL 0
     call gset G_DSTALE 1
@@ -573,6 +556,14 @@ fn key_super c:i64 mods:i64 -> i64
       call key_arrow f d
       ret 1
     end
+  end
+  if eq c 118
+    call cl_toggle
+    ret 1
+  end
+  if eq c 46
+    call em_toggle
+    ret 1
   end
   if eq c 116
     ; a panel that is open would lie over the new window and take what is typed for it
@@ -768,6 +759,7 @@ fn key_nudge kf:i64 c:i64 -> i64
 endfn
 
 fn shell_key c:i64 mods:i64
+  call ln_mods mods
   call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c
@@ -797,6 +789,11 @@ fn shell_key c:i64 mods:i64
   end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
   used = call gf_key c mods
+  if ne used 0
+    ret
+  end
+  ; the switcher between the modes, and the shell of the mode in front (shell/mode.p)
+  used = call mds_key c mods
   if ne used 0
     ret
   end
@@ -1136,6 +1133,11 @@ fn shell_down x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
+  s = call mds_busy
+  if ne s 0
+    ret
+  end
   s = call gget G_START
   if ne s 0
     r = call tl_down key x y
@@ -1283,6 +1285,10 @@ fn shell_right x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  s = call mds_busy
+  if ne s 0
+    ret
+  end
   call ctx_right x y
 endfn
 
@@ -1369,6 +1375,11 @@ fn shell_click x:i64 y:i64 key:i64
   W = call gget G_W
   if ne st ST_DESK
     call welcome_click key
+    ret
+  end
+  ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)
+  used = call mds_click x y
+  if ne used 0
     ret
   end
   id = and key 4095
@@ -1667,6 +1678,14 @@ fn shell_wheel n:i64
     ret
   end
   o = call ov 0
+  if eq o OV_CLIPS
+    call cl_wheel n
+    ret
+  end
+  if eq o OV_EMOJI
+    call em_wheel n
+    ret
+  end
   if ne o 0
     ret
   end
@@ -1674,6 +1693,15 @@ fn shell_wheel n:i64
   y = call gget G_MY
   h = call wm_hit x y
   w = shr h 8
+  ; in a mode the wheel is its shell's (shell/mode.p)
+  s = call mds_cur
+  if ne s 0
+    w = call mds_win s
+    g = call mgh_on
+    if ne g 0
+      w = g
+    end
+  end
   if eq w 0
     ret
   end

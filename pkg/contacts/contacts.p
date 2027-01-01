@@ -116,7 +116,7 @@ fn ctc_take i:i64 k:i64 p:i64 e:i64
       end
       if n < cap
         if c >= 32
-          if c <= 126
+          if c != 127
             d[at + n] = c
             n += 1
           end

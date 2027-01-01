@@ -1,0 +1,12 @@
+# NeoGames, the shell of the mode "Games" (shell/mode.p, docs/MODES.md): the games that come with NeOS, what you played and won, and a
+# page for each. A game it starts is held by the keeper and plays in its place (shell/modegame.p).
+id 240
+name NeoGames
+size 1280 720
+icon 107 rose
+prefix mdg
+rights fr,fw,op
+folder /home/neo/Documents
+tick 15
+group play
+uses games/kit.p

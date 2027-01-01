@@ -245,8 +245,9 @@ fn desk_topleft
   desk_bar(BARX, bary(), W - 2 * BARX, BARH)
   bar_light(0, BARX, bary(), W - 2 * BARX, BARH)
   mx = static MX
-  brand(BARX + 18, bary() + 7, 0)
-  ux_hit(UX_MENUT, BARX, bary(), 72, BARH)
+  ; the mark in the corner is the switcher between the modes (shell/mode.p draws it and takes its press first). The name beside
+  ; it opens the system menu, and so does the right button on either
+  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 92, BARH)
   mx.u64[0] = BARX
   r = t_btn(BARX + 80, bary() + 12, k, ink)
   x = BARX + 80 + utw(F_BTN, k) + 11
@@ -678,7 +679,7 @@ fn dock_runs a:i64 -> i64
   for i 1 WMAXW
     if wget(i, W_USED) != 0
       if wget(i, W_APP) == a
-        if wm_docked(i) == 0
+        if wm_docked(i) + mds_of(a) == 0
           ret 1
         end
       end
@@ -988,8 +989,7 @@ fn dock_search x:i64 y:i64 w:i64
   if open * ql != 0
     q = static QB
     s = slice q 0 ql
-    v = dtf(F_BODY, x + 47, y + 9, s, fit(w - kw - 80, th_ink()))
-    rrect(x + 49 + v, y + 10, 2, 22, pk(0, th_acc(), 256))
+    ln_draw(F_BODY, x + 47, y + 9, s, fit(w - kw - 80, th_ink()))   ; apps/line.p
   else
     k = AT_DS_HINT
     if open != 0

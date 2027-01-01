@@ -720,50 +720,15 @@ fn edit_repl_all win:i64
   end
 endfn
 
-; where a caret at cur goes by one word: c 200 to the start of the word before, 201 to the start of the next one
-fn word_step b:buf n:i64 cur:i64 c:i64 -> i64
-  if c == 201
-    while cur < n
-      if word_gap(b[cur]) != 0
-        break
-      end
-      cur += 1
-    end
-    while cur < n
-      if word_gap(b[cur]) == 0
-        break
-      end
-      cur += 1
-    end
-    ret cur
-  end
-  while cur > 0
-    if word_gap(b[cur - 1]) == 0
-      break
-    end
-    cur -= 1
-  end
-  while cur > 0
-    if word_gap(b[cur - 1]) != 0
-      break
-    end
-    cur -= 1
-  end
-  ret cur
-endfn
-fn word_gap ch:i64 -> i64
-  if ch == 32
-    ret 1
-  end
-  if ch == 10
-    ret 1
-  end
-  ret 0
-endfn
 
 fn edit_key win:i64 c:i64 mods:i64
   mode = as_get(win, E_MODE)
-  if mods == 4
+  ; a key for the line that is typed in (find, replace, a name, a line's number) is that line's
+  own = 0
+  if either(mode, 1, 2) + either(mode, 4, 5) != 0
+    own = ln_takes(c)
+  end
+  if mods & 4 * (1 - own) == 4
     if c == 115
       if mode != 3
         as_set(win, E_NEXT, 0 - 1)
@@ -839,7 +804,7 @@ fn edit_key win:i64 c:i64 mods:i64
       ret
     end
     q = static EQ
-    as_set(win, E_QLEN, uw_edit(q, as_get(win, E_QLEN), 38, c))
+    as_set(win, E_QLEN, ln_edit(q, as_get(win, E_QLEN), 38, c))
     ret
   end
   if mode == 4
@@ -857,10 +822,10 @@ fn edit_key win:i64 c:i64 mods:i64
     end
     if as_get(win, E_FOC) == 0
       q = static EQ
-      as_set(win, E_QLEN, uw_edit(q, as_get(win, E_QLEN), 38, c))
+      as_set(win, E_QLEN, ln_edit(q, as_get(win, E_QLEN), 38, c))
     else
       q = static ER
-      as_set(win, E_RLEN, uw_edit(q, as_get(win, E_RLEN), 38, c))
+      as_set(win, E_RLEN, ln_edit(q, as_get(win, E_RLEN), 38, c))
     end
     ret
   end
@@ -885,15 +850,14 @@ fn edit_key win:i64 c:i64 mods:i64
       as_set(win, E_MODE, 0)
       ret
     end
-    if c >= 58
-      ret
-    end
-    if c >= 32
-      if c < 48
-        ret
+    gl = ln_edit(g, gl, 7, c)
+    ; only digits stay
+    for ch 32 256
+      if ch - 48 u>= 10
+        gl = ln_without(g, gl, ch)
       end
     end
-    as_set(win, E_GLEN, uw_edit(g, gl, 7, c))
+    as_set(win, E_GLEN, gl)
     ret
   end
   if mode == 2
@@ -906,7 +870,7 @@ fn edit_key win:i64 c:i64 mods:i64
       ret
     end
     nb = static EN
-    as_set(win, E_NLEN, uw_edit(nb, as_get(win, E_NLEN), 31, c))
+    as_set(win, E_NLEN, ln_edit(nb, as_get(win, E_NLEN), 31, c))
     ret
   end
   cur = as_get(win, E_CUR)
@@ -915,7 +879,10 @@ fn edit_key win:i64 c:i64 mods:i64
   if c == 208
     c = 199
   end
-  if c >= 199
+  if c == 214
+    c = 198
+  end
+  if c >= 198
     if c <= 203
       if mods == 8
         if as_get(win, E_SEL) == 0
@@ -927,7 +894,7 @@ fn edit_key win:i64 c:i64 mods:i64
     end
   end
   if c >= 32
-    if c <= 126
+    if (c - 127) * (LN_CHAR - 1 - c) < 0
       ; a word typed in one go is one undo step
       if edit_has_sel(win) != 0
         edit_mark(win, 0)
@@ -935,7 +902,12 @@ fn edit_key win:i64 c:i64 mods:i64
       else
         edit_mark(win, 1)
       end
-      edit_insert(win, c)
+      if c >= LN_CHAR
+        t = static ETMP
+        edit_puts(win, t, u8_put(t, c & 0x1fffff))
+      else
+        edit_insert(win, c)
+      end
       g = as_get(win, E_CUR) + 1
       if c == 32
         g = 0
@@ -967,8 +939,11 @@ fn edit_key win:i64 c:i64 mods:i64
     else
       if cur > 0
         edit_mark(win, 0)
-        edit_delete(win, cur - 1)
-        as_set(win, E_CUR, cur - 1)
+        k = u8_back(e, cur)
+        for i k cur
+          edit_delete(win, k)
+        end
+        as_set(win, E_CUR, k)
       end
     end
     as_set(win, E_GRP, 0)
@@ -981,11 +956,20 @@ fn edit_key win:i64 c:i64 mods:i64
     else
       if cur < n
         edit_mark(win, 0)
-        edit_delete(win, cur)
+        k = u8_on(e, n, cur)
+        for i cur k
+          edit_delete(win, cur)
+        end
       end
     end
     as_set(win, E_GRP, 0)
     ret
+  end
+  if c == 198
+    ; End: the end of the row
+    as_set(win, E_CUR, edit_rowend(win, edit_rowstart(win, cur)))
+    as_set(win, E_PCOL, 0 - 1)
+    as_set(win, E_GRP, 0)
   end
   if c == 199
     ; Home: the start of the row
@@ -995,13 +979,13 @@ fn edit_key win:i64 c:i64 mods:i64
   end
   if c == 200
     if cur > 0
-      as_set(win, E_CUR, cur - 1)
+      as_set(win, E_CUR, u8_back(e, cur))
     end
     as_set(win, E_PCOL, 0 - 1)
   end
   if c == 201
     if cur < n
-      as_set(win, E_CUR, cur + 1)
+      as_set(win, E_CUR, u8_on(e, n, cur))
     end
     as_set(win, E_PCOL, 0 - 1)
   end
@@ -1020,9 +1004,10 @@ fn edit_vert win:i64 d:i64
     ret
   end
   ls = edit_ls(cur)
+  e = static EBUF
   col = as_get(win, E_PCOL)
   if col < 0
-    col = cur - ls
+    col = mono_w(e, ls, cur)
     as_set(win, E_PCOL, col)
   end
   if d < 0
@@ -1030,8 +1015,7 @@ fn edit_vert win:i64 d:i64
       ret
     end
     ps = edit_ls(ls - 1)
-    pl = ls - 1 - ps
-    as_set(win, E_CUR, ps + imin(col, pl))
+    as_set(win, E_CUR, mono_at(e, ps, ls - 1, col))
   else
     lnend = edit_le(win, cur)
     if lnend >= as_get(win, E_LEN)
@@ -1145,7 +1129,8 @@ fn edit_click win:i64 hit:i64 x:i64 y:i64
       col = 0
     end
     col += as_get(win, E_HOFF)
-    as_set(win, E_CUR, ls + imin(col, re - ls))
+    e = static EBUF
+    as_set(win, E_CUR, mono_at(e, ls, re, col))
   end
 endfn
 
@@ -1274,7 +1259,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
     as_set(win, E_TOP, tp)
     p = edit_line_start(win, tp)
     ; a long line slides sideways to keep the caret in sight
-    col = cur - edit_ls(cur)
+    col = mono_w(e, edit_ls(cur), cur)
     hoff = imin(as_get(win, E_HOFF), col)
     if col > hoff + maxc - 1
       hoff = col - maxc + 1
@@ -1307,11 +1292,14 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
       if first != 0
         lnn = uw_utoa(lb, 0, ln + 1)
-        lns = slice lb 0 lnn
-        dsr(F_MONO, x + 16 + gutter - 14, ry, lns, mut)
+        ln_note = slice lb 0 lnn
+        dsr(F_MONO, x + 16 + gutter - 14, ry, ln_note, mut)
       end
-      a0 = imin(p + hoff, re)
-      shown = imin(re - a0, maxc)
+      a0 = p
+      if hoff > 0
+        a0 = mono_at(e, p, re, hoff)
+      end
+      shown = mono_at(e, a0, re, maxc) - a0
       ts = slice e a0 shown
       nl = 0
       if re < n
@@ -1322,8 +1310,8 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       sa = imax(edit_sel0(win), p)
       sb2 = imin(edit_sel1(win), re + nl)
       if sb2 > sa
-        c0 = imin(imax(sa - p - hoff, 0), maxc)
-        c1 = imin(imax(sb2 - p - hoff, 0), maxc + 1)
+        c0 = imin(imax(mono_w(e, p, sa) - hoff, 0), maxc)
+        c1 = imin(imax(mono_w(e, p, sb2) - hoff, 0), maxc + 1)
         if c1 > c0
           rrect(textx + c0 * cw1, ry - 1, (c1 - c0) * cw1, lh, pk(3, th_soft(), 90))
         end
@@ -1332,7 +1320,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       if p == crow
         if mode == 0
           if blink == 0
-            col = cur - p - hoff
+            col = mono_w(e, p, cur) - hoff
             if col >= 0
               if col <= maxc
                 rrect(textx + col * cw1, ry, 2, lh - 4, pk(1, th_acc(), 256))
@@ -1357,7 +1345,14 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ; status bar
   sy = y + h - 40
-  col2 = cur - edit_ls(cur)
+  n2 = 0
+  col2 = mono_w(e, edit_ls(cur), cur)
+  for i 0 n
+    ; letters, not bytes
+    if u8_in(e[i]) != 0
+      n2 += 1
+    end
+  end
   dk(F_SMALL, x + 28, sy, AT_EDIT_LN, mut)
   wl = dkw(F_SMALL, AT_EDIT_LN)
   sb = static ETMP
@@ -1365,7 +1360,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   wc = dkw(F_SMALL, AT_EDIT_COL)
   dk(F_SMALL, x + 28 + wl + a1, sy, AT_EDIT_COL, mut)
   a2 = dnum(F_SMALL, x + 28 + wl + a1 + wc, sy, col2 + 1, mut)
-  a3 = dnum(F_SMALL, x + 220, sy, n, mut)
+  a3 = dnum(F_SMALL, x + 220, sy, n - n2, mut)
   dk(F_SMALL, x + 220 + a3, sy, AT_EDIT_CHARS, mut)
   k2 = AT_EDIT_SAVED
   if as_get(win, E_DIRTY) != 0
@@ -1392,14 +1387,18 @@ fn edit_rowend win:i64 p:i64 -> i64
     ret lnend
   end
   e = static EBUF
-  k = p + mc
+  top = mono_at(e, p, lnend, mc)
+  if top == lnend
+    ret lnend
+  end
+  k = top
   while k > p + 1
     if e[k - 1] == 32
       ret k
     end
     k -= 1
   end
-  ret p + mc
+  ret top
 endfn
 
 ; where the row after the one that starts at p starts (past the end of the text when there is none)
@@ -1461,9 +1460,10 @@ fn edit_vwrap win:i64 d:i64
   cur = as_get(win, E_CUR)
   n = as_get(win, E_LEN)
   rs = edit_rowstart(win, cur)
+  e = static EBUF
   col = as_get(win, E_PCOL)
   if col < 0
-    col = cur - rs
+    col = mono_w(e, rs, cur)
     as_set(win, E_PCOL, col)
   end
   ns = 0
@@ -1480,14 +1480,12 @@ fn edit_vwrap win:i64 d:i64
   end
   nend = edit_rowend(win, ns)
   ; a row that folds keeps its last place for the row below
-  room = nend - ns
   if nend < n
-    e = static EBUF
     if e[nend] != 10
-      room -= 1
+      nend = imax(u8_back(e, nend), ns)
     end
   end
-  as_set(win, E_CUR, ns + imin(col, imax(room, 0)))
+  as_set(win, E_CUR, mono_at(e, ns, nend, col))
 endfn
 
 ; its part of the File (1), Edit (2) and View (3) menus of the top bar

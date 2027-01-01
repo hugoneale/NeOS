@@ -1248,6 +1248,7 @@ fn pst_boot !hw
   call lk_start
   call uw_install
   call lkf_load
+  call clips_load
   call shr_start
 endfn
 
@@ -1308,6 +1309,7 @@ endfn
 ; keys and paired devices changed: write them again
 fn lkf_tick !hw
   call dv_tick
+  call clips_save
   call shr_tick
   s = static DVS
   c = ld64 s 7

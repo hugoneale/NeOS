@@ -284,7 +284,8 @@ fn wk_key c:i64 mods:i64 -> i64
   end
   if oc_ == 0
     if (mods & 6) != 0
-      oc_ = 1
+      ; select all, copy, cut and paste are the line's
+      oc_ = 1 - ln_takes(c) * ((mods >> 2) & 1)
     end
   end
   if oc_ != 0
@@ -326,20 +327,9 @@ fn wk_key c:i64 mods:i64 -> i64
     wk_before(0 - 1)
     ret 1
   end
-  oc_ = 0
-  if c == 8
-    oc_ = 1
-  end
-  if oc_ == 0
-    if c >= 32
-      if c <= 126
-        oc_ = 1
-      end
-    end
-  end
-  if oc_ != 0
+  if ln_takes(c) != 0
     i = static WVI
-    wks(2, uw_edit(i, wk(2), DV_IMAX, c))
+    wks(2, ln_edit(i, wk(2), DV_IMAX, c))
   end
   ret 1
 endfn

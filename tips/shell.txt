@@ -31,6 +31,14 @@ UX_SEARCH|Search|Finds apps, settings and files, also by what is written in them
 UX_TVB|Task View|Shows all open windows and your desktops side by side. (Super+Tab)
 UX_KEEP|Keeps the new look. Without this it goes back by itself.
 UX_BACK|Goes back to the look you had before.
+; ---- a game inside the mode Games (shell/modegame.p)
+UX_MGB|NeoGames|Goes back to your games. This game stays open as it is.
+UX_MGB+1|Menu|Back to the game, sound, play on the desktop, and close.
+UX_MGR|Closes this menu. The game goes on where it was.
+UX_MGR+1|Goes back to your games. This game stays open as it is.
+UX_MGR+2|Goes to the desktop and takes this game with it, as a window.
+UX_MGR+3|Ends this game. What is not finished is lost.
+UX_MGR+4|How loud this PC is. Press on the line, or use the left and right arrow keys.
 ; ---- every window
 UX_WINBTN|Close|Closes the window. You are asked first if something in it is not saved.
 UX_WINBTN+1|Full size|Makes the window fill the screen, or brings it back. Rest here to choose a place for it.
@@ -104,6 +112,26 @@ UX_DK+9|Makes a new, empty desktop.
 UX_PV-UX_PV+15|Brings this window to the front.
 UX_PV+40|Brings all the windows of this group back together.
 UX_X-UX_X+119|Close|Closes this window. For a desktop: its windows move to the one before it.
+; ---- the clipboard history (Super+V, shell/clips.p)
+UX_CL-UX_CL+5|Puts this text where you are typing.
+UX_CLP-UX_CLP+5|Pin|Keeps this text, also after a restart. Press again to let it go.
+UX_CLD-UX_CLD+5|Delete|Takes this text out of the history.
+UX_CLALL|Takes everything out of the history except what you pinned.
+UX_CLE|Emoji|Opens the emoji keyboard. (Super and full stop)
+; ---- the emoji keyboard (Super and full stop, shell/emoji.p)
+UX_EM-UX_EM+53|Types this where you are typing.
+UX_EMG|Used lately|The ones you used last.
+UX_EMG+1|Smileys
+UX_EMG+2|People
+UX_EMG+3|Animals and nature
+UX_EMG+4|Food and drink
+UX_EMG+5|Travel and places
+UX_EMG+6|Activities
+UX_EMG+7|Objects
+UX_EMG+8|Symbols
+UX_EMG+9|Letters and signs|Pound, euro, letters with accents and other signs.
+UX_EMQ|Finds emoji and letters by their name. Just type.
+UX_EMC|Clipboard history|Opens what you copied lately. (Super+V)
 ; ---- signing in, and setting NeOS up for the first time
 == login
 UX_OK|Signs you in with the password you typed.

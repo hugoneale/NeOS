@@ -28,6 +28,10 @@ GLT
 GLB
 SCN
 BASE
+# the programs of this image, unpacked: only while they are put on the drive at the start (shell/usrwin.p)
+UPK when asked
+# Backup's map of a backup drive, a bit for each block (shell/backup.p): from the first backup drive that is opened
+BKMAP when asked
 # a program on its way to its own memory (kernel/proc.p)
 UIMG
 # tabs on their way to another window and those closed last (shell/tabs.p), and what the apps keep of tabs that do not show (apps/tabbig.p)
