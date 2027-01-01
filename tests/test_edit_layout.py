@@ -52,4 +52,15 @@ if f:
     w = hits(done + write('') + write(text)); say('written again, the change is back', order(w) == order(m), order(w))
     bad = '200 13 1 99999999\n200 14 2 7\n99999999999 1 1 1\n-5 x y\n200 15 9 4097\n1 2 3\n' + '200 12 1 4099 7 7\n' + 'x' * 300 + '\n200 14 2 4136\n200 15 4 4352\n'
     w = hits(done + write(bad)); o = order(w); say('nonsense in it does no harm: every icon is there, none on another', len(o) == 4 and all(w[p][0] + w[p][2] <= w[q][0] for p, q in zip(o, o[1:])), w)
+# ---- the left side of the top bar, and the dock
+FILES, WEB, TERM, TASK, FIND = 101, 102, 103, 253, 2
+a, b = mid(h[32]), mid(h[34]); w = hits(start + EDIT + drag(*a, b[0] + 20, b[1]))
+say('a menu of the top bar dragged past two others', w[33][0] < w[34][0] < w[32][0] and w[33][0] == h[32][0], [w[k] for k in range(31, 36)])
+ids = (FILES, WEB, TERM, 105, 106)
+a, b = mid(h[WEB]), mid(h[105]); w = hits(start + EDIT + drag(*a, b[0] + 15, b[1]))
+say('an app of the dock dragged past two others', sorted(ids, key=lambda k: w[k][0]) == [FILES, TERM, 105, WEB, 106], [w[k] for k in ids])
+off = start + EDIT + click(*mid(h[WEB])) + click(*mid(e[LT + 6])); w = hits(off)
+say('an app taken off the dock: the dock is that much narrower', WEB not in w and h[TASK][0] - w[TASK][0] == h[1][0] * -1 + w[1][0] == 27, (h[1], w.get(1), h[TASK], w.get(TASK)))
+w = hits(off + click(*mid(m[LT + 7])) + ['K 255 0'] + F(14) + [q for c in b'browser' for q in (f'K {c} 0', 'T', 'R')] + ['K 13 0'] + F(40))
+say('it shows in the dock again while it runs', 800 in w, sorted(k for k in w if 99 < k < 110 or 799 < k < 805))
 print('all passed' if not fails else f'{fails} failed'); sys.exit(fails > 0)
