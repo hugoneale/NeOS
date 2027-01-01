@@ -248,6 +248,51 @@ fn bary -> i64
   ret BARY0 - fl_bar_dy()
 endfn
 const BARH 48
+; the left side of the top bar on Lattice: the app's name (locked: the way into the system menu), its five menus, the virtual screens and
+; the buttons of a window that fills the screen. Helps goes first where it is narrow
+const TBL_SCR 20
+const TBL_WIN 21
+fn bar_left k:i64 many:i64 full:i64
+  el_begin(0, 32)
+  r = el_open(EK_ROW, 50)
+  el_pad(r, 0, 0, 0)
+  w = utw(F_BTN, k) + 19
+  i = el_box(1, w, w, 40)
+  el_flag(i, EF_LOCK)
+  for m 1 6
+    w = utw(F_BODY, menu_name(m)) + 24
+    i = el_box(m + 1, w, w, 40)
+    el(i, EC_RANK, 6 - m)
+  end
+  if many != 0
+    w = scr_count() * 34 + 14
+    i = el_box(TBL_SCR, w, w, 40)
+  end
+  if full != 0
+    i = el_box(TBL_WIN, 150, 150, 40)
+    el_flag(i, EF_LOCK)
+  end
+  el_close()
+  lt_quick()
+  x = BARX + 72
+  lt_solve(LS_LEFT, x, bary() + 4, gget(G_W) / 2 - x, 40)
+endfn
+; the element with key k of what was solved last, -1 when it is not to be seen
+fn lt_key_at k:i64 -> i64
+  n = el_count()
+  for i 0 n
+    if el_get(i, EC_KEY) == k
+      if el_get(i, EC_OFF) == 0
+        if (el_get(i, EC_FLAGS) & EF_GONE) == 0
+          if lt_a(i) >= 128
+            ret i
+          end
+        end
+      end
+    end
+  end
+  ret 0 - 1
+endfn
 fn desk_topleft
   fb = static FB
   bar_is(PT_TOP)
@@ -264,31 +309,39 @@ fn desk_topleft
   mx = static MX
   ; the mark in the corner is the switcher between the modes (shell/mode.p draws it and takes its press first). The name beside
   ; it opens the system menu, and so does the right button on either
-  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 92, BARH)
-  mx.u64[0] = BARX
-  r = t_btn(BARX + 80, bary() + 12, k, ink)
-  x = BARX + 80 + utw(F_BTN, k) + 11
-  open = ov(25)
-  for m 1 6
-    nm = menu_name(m)
-    mw = utw(F_BODY, nm) + 24
-    mx.u64[m] = x
-    if open == m + 1
-      rrect(x, bary() + 7, mw, 34, pk(8, ink, 50))
-    end
-    r = t_body(x + 12, bary() + 12, nm, ink)
-    ux_hit(UX_MENUT + m, x, bary() + 4, mw, 40)
-    x += mw
-  end
-  ; the virtual screens show once a second one is in use: Window > Next screen, or Super+Ctrl with an arrow
   now = wm_screen_now()
   many = now
   count = scr_count()
   for n 1 count
     many += wm_screen_used(n)
   end
-  if many != 0
-    x += 10
+  bar_left(k, many, full)
+  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 91, BARH)
+  mx.u64[0] = BARX
+  i = lt_key_at(1)
+  if i >= 0
+    r = t_btn(el_get(i, EC_X) + 8, bary() + 12, k, ink)
+  end
+  open = ov(25)
+  for m 1 6
+    i = lt_key_at(m + 1)
+    if i < 0
+      mx.u64[m] = BARX
+    else
+      x = el_get(i, EC_X)
+      mw = el_get(i, EC_W)
+      mx.u64[m] = x
+      if open == m + 1
+        rrect(x, bary() + 7, mw, 34, pk(8, ink, 50))
+      end
+      r = t_body(x + 12, bary() + 12, menu_name(m), ink)
+      ux_hit(UX_MENUT + m, x, bary() + 4, mw, 40)
+    end
+  end
+  ; the virtual screens show once a second one is in use: Window > Next screen, or Super+Ctrl with an arrow
+  i = lt_key_at(TBL_SCR)
+  if i >= 0
+    x = el_get(i, EC_X) + 10
     for n 0 count
       bx = x + n * 34
       if n == now
@@ -303,16 +356,18 @@ fn desk_topleft
         ux_hit(UX_SCR + n, bx, bary() + 8, 32, 34)
       end
     end
-    x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
-  if full != 0
+  i = lt_key_at(TBL_WIN)
+  if i >= 0
+    x = el_get(i, EC_X)
     rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
     draw_winbtns(fb, x, bary() + 5, 140, 1)
     ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)
     ux_hit(UX_WMAX, x + 56, bary() + 7, 42, 34)
     ux_hit(UX_WCLOSE, x + 100, bary() + 7, 40, 34)
   end
+  lt_over(LS_LEFT, 0)
 endfn
 
 ; one round place of the right-hand row, 40 px wide, lit while what it opens is open
@@ -807,7 +862,10 @@ endfn
 fn dock_runs a:i64 -> i64
   for i 0 PINS
     if dock_pin(i) == a
-      ret 0
+      ; taken off the dock by hand (Edit layout), it shows while it runs, like any other
+      if le_get(LS_DOCK, DK_PIN + a, LP_HIDE) == 0
+        ret 0
+      end
     end
   end
   for i 1 WMAXW
@@ -958,6 +1016,52 @@ fn dock_mark -> i64
   end
   ret th_acc()
 endfn
+; the dock on Lattice: Start, the search line, the pinned apps, the apps that run (one unit, which animates by itself) and Task View. bw: how
+; wide the search line is, below 0 when there is none; run: the room of the running apps
+const DK_START 1
+const DK_FIND 2
+const DK_RULE 3
+const DK_RUN 4
+const DK_TASK 5
+const DK_PIN 100
+fn dock_wide -> i64
+  s = static DKE
+  ret s.u64[1]
+endfn
+fn dock_lay x:i64 y:i64 bw:i64 run:i64
+  dh = dock_h()
+  el_begin(0, 32)
+  r = el_open(EK_ROW, 51)
+  el_pad(r, 0, 0, 0)
+  i = el_box(DK_START, 50, 50, dh)
+  el_flag(i, EF_LOCK)
+  lack = imin(bw, 0)
+  if bw > 0
+    i = el_box(DK_FIND, 120, bw, dh)
+  end
+  i = el_box(DK_RULE, 23 + lack, 23 + lack, dh)
+  for k 0 PINS
+    i = el_box(DK_PIN + dock_pin(k), dock_pitch(), dock_pitch(), dh)
+  end
+  if run > 0
+    i = el_box(DK_RUN, run, run, dh)
+  end
+  i = el_box(DK_TASK, 56, 56, dh)
+  el_close()
+  all = 129 + bw + PINS * dock_pitch() + run
+  lt_solve(LS_DOCK, x + 10, y, dock_wide() - 21, dh)
+  ; what was made wider or taken away by hand makes the whole dock wider or narrower, from the next picture on
+  n = el_count()
+  sum = 0
+  for i 1 n
+    if (el_get(i, EC_FLAGS) & EF_GONE) == 0
+      sum += el_get(i, EC_IW)
+    end
+  end
+  s = static DKE
+  s.u64[0] = sum - all
+endfn
+static DKE 16            ; how much wider the dock is by what was changed by hand; its width now
 fn desk_bottom
   bar_is(PT_DOCK)
   ink = bar_ink()
@@ -971,7 +1075,8 @@ fn desk_bottom
     bw = 0 - 10
   end
   ; all that is always there, then the running apps with a line before them
-  wid = bw + 162 + PINS * dp - 12
+  s = static DKE
+  wid = bw + 162 + PINS * dp - 12 + ani(AK_ONE | 27, s.u64[0], 260)
   n = dock_sync((W - 2 * BARX - wid - 16) / dp)
   ; the dock makes room for an app that opens and closes up behind one that has gone
   run = 0
@@ -1008,8 +1113,26 @@ fn desk_bottom
   end
   ; while something is typed the search line reaches over the apps beside it
   f = mo_px(mo.st_f)
+  s.u64[1] = wid
+  dock_lay(x, y, bw, run)
+  e = lt_key_at(DK_FIND)
   sx = x + 60
-  sw = bw + (wid - 74 - bw) * f / 256
+  sw = bw
+  if e >= 0
+    sx = el_get(e, EC_X)
+    sw = el_get(e, EC_W)
+  else
+    bw = 0 - 10
+  end
+  ; Start is beside it only while nobody has put it elsewhere
+  e = lt_key_at(DK_START)
+  stx = el_get(e, EC_X) - 10
+  sl = x + 60
+  if stx != x
+    sl = x + 14
+  end
+  sw += (x + wid - 14 - sl - sw) * f / 256
+  sx += (sl - sx) * f / 256
   if f > 240
     dkg_set(6, 1)
   end
@@ -1017,29 +1140,29 @@ fn desk_bottom
   if gget(G_START) * gget(G_QLEN) != 0
     nh = 0
   end
-  s = static DKS
-  s.u64[4] = x
-  s.u64[5] = y
-  s.u64[6] = wid
-  s.u64[7] = dh
+  q = static DKS
+  q.u64[4] = x
+  q.u64[5] = y
+  q.u64[6] = wid
+  q.u64[7] = dh
   ; the middle of what has a size of its own
   m = y + dh / 2 - 30
   t = static DCKX
   t.u64[0] = 0
   ; every app: nine squares
   if gget(G_START) != 0
-    rrect(x + 10, m + 8, 44, 44, pk(11, ink, 40))
+    rrect(stx + 10, m + 8, 44, 44, pk(11, ink, 40))
   end
   ; they spread a little under the pointer
   sp = 0
-  if ux_over(x + 10, m + 9, 44, 42) != 0
+  if ux_over(stx + 10, m + 9, 44, 42) != 0
     sp = 2
   end
   sp = ani(AK_ONE | 21, sp * 16, 200) / 16
   for i 0 9
-    rrect(x + 29 + (i % 3 - 1) * (9 + sp), m + 27 + (i / 3 - 1) * (9 + sp), 6, 6, pk(3, ink, 250))
+    rrect(stx + 29 + (i % 3 - 1) * (9 + sp), m + 27 + (i / 3 - 1) * (9 + sp), 6, 6, pk(3, ink, 250))
   end
-  ux_hit(UX_START, x + 10, m + 9, 44, 42)
+  ux_hit(UX_START, stx + 10, m + 9, 44, 42)
   if f == 0
     if bw > 0
       dock_search(sx, m + 9, sw)
@@ -1049,14 +1172,19 @@ fn desk_bottom
   if nh == 0
     nh = ux_mark()
   end
-  x += 60 + bw + 14
-  dock_rule(x, y)
-  x += 15
-  for i 0 PINS
-    dock_app(dock_pin(i), UX_DOCK + dock_pin(i), x, y)
-    x += dp
+  e = lt_key_at(DK_RULE)
+  if e >= 0
+    dock_rule(el_get(e, EC_X) + 14 + imin(bw, 0), y)
   end
-  if n != 0
+  for i 0 PINS
+    e = lt_key_at(DK_PIN + dock_pin(i))
+    if e >= 0
+      dock_app(dock_pin(i), UX_DOCK + dock_pin(i), el_get(e, EC_X) + 6, y)
+    end
+  end
+  e = lt_key_at(DK_RUN)
+  if e * n > 0
+    x = el_get(e, EC_X) + 6
     dock_rule(x + 1, y)
     d = static DRUN
     for i 0 n
@@ -1071,10 +1199,10 @@ fn desk_bottom
       ani_fade_end()
     end
   end
-  x += run
   ; Task View: two sheets, one behind the other
-  if dkg(6) == 0
-    x += 1
+  e = lt_key_at(DK_TASK)
+  if (e + 1) * (1 - dkg(6)) > 0
+    x = el_get(e, EC_X) + 7
     dock_rule(x, y)
     x += 9
     if ov(0) == OV_TASK
@@ -1083,6 +1211,7 @@ fn desk_bottom
     ic(95, x + 10, m + 20, 20, ink)
     ux_hit(UX_TVB, x, m + 9, 40, 42)
   end
+  lt_over(LS_DOCK, 0)
   if nh >= 0
     ux_forget(nh)
   end

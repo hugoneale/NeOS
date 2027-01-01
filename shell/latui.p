@@ -7,6 +7,8 @@
 const EC_COL 23
 const LS_BAR 200         ; the surfaces: 1000 + the app for a window, or one of these
 const LS_TOOL 201
+const LS_LEFT 202         ; the left side of the top bar
+const LS_DOCK 203
 const LS_WIN 1000
 ; cells: 0 editing, 1 the surface and 2 the key chosen, 3 what the pointer is over (its row in LTR, + 1), 4 the hand holds 1 an element, 2 its
 ; right edge, 5 6 where it was taken, 7 what it was then, 8 the picture LTR is of, 9 rows in LTR, 10 the press was taken, 11 it has moved,
@@ -123,9 +125,18 @@ fn lt_say i:i64
   end
   r = lt_break(el_get(i, EC_TAG), w, el_get(i, EC_X), el_get(i, EC_Y) + (el_get(i, EC_H) - h) / 2, col)
 endfn
+; the next one solved goes to its new places at once, unless somebody is editing: for words that change by themselves, which would
+; otherwise stand on their neighbours until those have made room
+static LTQ 8
+fn lt_quick
+  q = static LTQ
+  q.u64[0] = 1
+endfn
 fn lt_solve s:i64 x:i64 y:i64 w:i64 h:i64
   lt_kept()
-  lmo_calm(imin(ss_get(S_REDUCE), 1))
+  q = static LTQ
+  lmo_calm(imin(ss_get(S_REDUCE) + q.u64[0] * (1 - lte(0)), 1))
+  q.u64[0] = 0
   le_apply(s)
   lmo_solve(s, x, y, w, h)
 endfn
@@ -243,7 +254,7 @@ fn lt_kept
     else
       if z - 1 != lte(15)
         lt_load()
-        for k 0 2
+        for k 0 4
           lmo_kick(LS_BAR + k)
         end
       end
