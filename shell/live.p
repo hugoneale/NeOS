@@ -359,6 +359,12 @@ fn ani_menus fb:buf
     menu_draw()
     ani_fade_end()
   end
+  if ov(0) == OV_CLIPS
+    a = ani_from(AK_ONE | 25, 90, 256, 130)
+    ani_fade(cl_x() - 40, cl_y() - 40, CL_W + 80, cl_h() + 90, a)
+    cl_draw()
+    ani_fade_end()
+  end
 endfn
 
 ; 1 while the pointer is in the box

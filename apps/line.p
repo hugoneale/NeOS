@@ -26,13 +26,13 @@ fn ln k:i64 -> i64
   t = static LN
   ret t.u64[k]
 endfn
-fn lns k:i64 v:i64
+fn ln_set k:i64 v:i64
   t = static LN
   t.u64[k] = v
 endfn
 ; the modifiers of the key that is handed on next: 1 Super, 2 Alt, 4 Ctrl, 8 Shift
 fn ln_mods m:i64
-  lns(0, m)
+  ln_set(0, m)
 endfn
 
 fn ln_sum s:buf n:i64 -> i64
@@ -70,10 +70,10 @@ fn ln_has b:buf n:i64 cur:i64 -> i64
 endfn
 ; the text is b[0..n): the caret stands at cur, what is selected goes from there to an
 fn ln_at b:buf n:i64 cur:i64 an:i64
-  lns(1, cur)
-  lns(2, an)
-  lns(3, n)
-  lns(4, ln_sum(b, n))
+  ln_set(1, cur)
+  ln_set(2, an)
+  ln_set(3, n)
+  ln_set(4, ln_sum(b, n))
 endfn
 fn ln_lo -> i64
   ret imin(ln(1), ln(2))
@@ -153,6 +153,46 @@ fn u8_put o:buf u:i64 -> i64
   o[2] = 0x80 | ((u >> 6) & 63)
   o[3] = 0x80 | (u & 63)
   ret 4
+endfn
+; In a window whose letters are all of one width (F_MONO: the Editor, the Terminal) an emoji takes two places and everything else one.
+; How many places bytes i to e of b take, and where the byte is that `w` places after i reach
+fn mono_one b:buf i:i64 k:i64 -> i64
+  if k == 1
+    ret 1
+  end
+  t = static MONOB
+  for j 0 k
+    t[j] = b[i + j]
+  end
+  s = slice t 0 k
+  ret (dtw(F_MONO, s) + 4) / 9
+endfn
+static MONOB 8
+fn mono_w b:buf i:i64 e:i64 -> i64
+  w = 0
+  while i < e
+    k = 1
+    if b[i] >= 0xc2
+      k = u8_on(b, e, i) - i
+    end
+    w += mono_one(b, i, imin(k, 8))
+    i += k
+  end
+  ret w
+endfn
+fn mono_at b:buf i:i64 e:i64 w:i64 -> i64
+  while i < e
+    k = 1
+    if b[i] >= 0xc2
+      k = u8_on(b, e, i) - i
+    end
+    w -= mono_one(b, i, imin(k, 8))
+    if w < 0
+      break
+    end
+    i += k
+  end
+  ret i
 endfn
 ; the signs NeOS's own texts pack into one byte from 128 on (apps/gentexts.py, EXTRA), as letters anybody can read; c as it is otherwise.
 ; How many bytes
@@ -328,10 +368,10 @@ fn ln_clip -> i64
 endfn
 ; the same for a text of several lines: what is pasted keeps its lines
 fn ln_area b:buf n:i64 cap:i64 c:i64 -> i64
-  lns(5, 0)
-  lns(12, 1)
+  ln_set(5, 0)
+  ln_set(12, 1)
   n = ln_key(b, n, cap, c)
-  lns(12, 0)
+  ln_set(12, 0)
   if ln(0) & 4 != 0
     n = ln_without(b, n, 13)
   end
@@ -359,12 +399,12 @@ fn ln_all b:buf n:i64
   ln_at(b, n, n, 0)
 endfn
 fn ln_edit b:buf n:i64 cap:i64 c:i64 -> i64
-  lns(5, 0)
+  ln_set(5, 0)
   ret ln_key(b, n, cap, c)
 endfn
 ; the same for a password or a key: it can be pasted, never copied or cut, so it does not get into the clipboard or its history
 fn ln_secret b:buf n:i64 cap:i64 c:i64 -> i64
-  lns(5, 1)
+  ln_set(5, 1)
   ret ln_key(b, n, cap, c)
 endfn
 fn ln_key b:buf n:i64 cap:i64 c:i64 -> i64
@@ -588,7 +628,7 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
     if cur != ln(1)
       same = 0
     end
-    lns(13, 0)
+    ln_set(13, 0)
   end
   an = cur
   if same != 0
@@ -636,15 +676,15 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
   t = slice s from m
   r = dtf(f, x, y, t, wc)
   rrect(cx + 2, y, 2, 20, pk(1, th_ink(), 256))
-  lns(6, x)
-  lns(7, y)
-  lns(8, f)
-  lns(9, from)
-  lns(10, w)
+  ln_set(6, x)
+  ln_set(7, y)
+  ln_set(8, f)
+  ln_set(9, from)
+  ln_set(10, w)
   m = u8_fit(t, m, 2048)
-  lns(11, m)
-  lns(14, n)
-  lns(15, ln_sum(s, n))
+  ln_set(11, m)
+  ln_set(14, n)
+  ln_set(15, ln_sum(s, n))
   o = static LNT
   for i 0 m
     o[i] = t[i]
@@ -701,14 +741,14 @@ fn ln_press x:i64 y:i64
   end
   if ln(5) == 0
     if ln(4) != ln(15)
-      lns(2, ln(9) + i)
+      ln_set(2, ln(9) + i)
     end
-    lns(3, ln(14))
-    lns(4, ln(15))
+    ln_set(3, ln(14))
+    ln_set(4, ln(15))
   end
   i = imin(ln(9) + i, ln(3))
-  lns(1, i)
+  ln_set(1, i)
   if ln(0) & 8 == 0
-    lns(2, i)
+    ln_set(2, i)
   end
 endfn

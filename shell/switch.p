@@ -977,6 +977,9 @@ fn ov_click k:i64 -> i64
   if o == OV_GROUP
     ret ts_bclick(id)
   end
+  if o == OV_CLIPS
+    ret cl_click(id)
+  end
   if o == OV_ALT
     a = id - UX_ALT
     if a >= 0
@@ -1140,6 +1143,12 @@ fn ov_key c:i64 mods:i64 -> i64
     end
     ret ts_bkey(c, mods)
   end
+  if o == OV_CLIPS
+    if c > 253
+      ret 0
+    end
+    ret cl_key(c, mods)
+  end
   if o == OV_MOVE
     kb_key(c)
     ret 1
@@ -1207,6 +1216,7 @@ fn ov_key c:i64 mods:i64 -> i64
   ret 1
 endfn
 fn ov_tick
+  cl_tick()
   fly_tick()
   pv_tick()
   ctx_tick()

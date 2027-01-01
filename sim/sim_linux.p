@@ -965,6 +965,16 @@ fn main -> i64 !os
         t = static CLIP
         v = ld8 t bb
       end
+      ; E 42 0 value: how many texts the clipboard history has; E 43 i and E 44 i: how long entry i is, and whether it is pinned
+      if eq a 42
+        v = call cls 0
+      end
+      if eq a 43
+        v = call cl_len bb
+      end
+      if eq a 44
+        v = call cl_pinned bb
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb
