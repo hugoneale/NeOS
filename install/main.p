@@ -106,7 +106,7 @@ fn scr_disk -> i64 !hw
     end
     call cnl
     call is_T_PICK
-    ln = static LN
+    ln = static INLN
     r = call cline ln 8 0
     if lt r 0
       ret 1
@@ -188,7 +188,7 @@ fn scr_where -> i64 !hw
     call gp_show_opts
     call cnl
     call is_T_WHP
-    ln = static LN
+    ln = static INLN
     r = call cline ln 4 0
     if lt r 0
       ret 1
@@ -237,7 +237,7 @@ fn typed n:i64 len:i64 w:i64 -> i64 !hw
   if ne n len
     ret 0
   end
-  ln = static LN
+  ln = static INLN
   x = ld64 ln 0
   sh = shl len 3
   m = shl 1 sh
@@ -264,7 +264,7 @@ fn confirm_ask -> i64 !hw
   st64 rp 0 0
   md = call gp_get GP_MODE
   call ip_set IP_MODE md
-  ln = static LN
+  ln = static INLN
   if eq md 1
     ; beside what is there: the word is INSTALL
     call ip_set IP_KEEP 0
@@ -471,7 +471,7 @@ fn scr_policy -> i64 !hw
   call cnl
   call cnl
   call is_T_POLP
-  ln = static LN
+  ln = static INLN
   r = call cline ln 4 0
   if lt r 0
     ret 1

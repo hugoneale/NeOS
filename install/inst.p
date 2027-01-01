@@ -36,7 +36,7 @@ static GPTE 16384
 ; lie in a free space the owner chose, there is no BIOS boot partition, and sector 0 is not written: such a drive starts through UEFI.
 static PWB 64
 static PWC 64
-static LN 128
+static INLN 128
 static ZB 8192
 static SB 512
 static VB 8192
