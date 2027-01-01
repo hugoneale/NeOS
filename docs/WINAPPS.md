@@ -268,6 +268,30 @@ there is no command prompt in the box and no second program.
 
 `tests/win/asks.c` checks all three.
 
+## Planned: the network switch (nothing of it is built)
+
+Written down after reading 0.15.0. The names are what the code has today; the rest is a proposal.
+
+1. **The switch.** A second permission beside files in `apps/perm.p`: bit 2, a word of its own in `permissions.txt`. `bp_get` and `bp_set` know one word a
+   line today, so both have to read and write several, and lines already on a drive must stay good. Program Check gets a second row on its third tab.
+   Off at first, kept under the SHA-256 of the file, so a changed file is off again.
+2. **Who connects.** Not the box. Its process keeps the one right `bx`. It asks the desktop, which looks the permission up for the file the process was
+   opened for (`ud_box_give`), and the network thread (`net_thread`, `boot/os.p`) makes the connection with `nc_resolve`, `nc_tcp_connect`,
+   `nc_tcp_send` and `nc_tcp_recv` (`kernel/netcli.p`), as it does for the browser's pages. That thread serves one page at a time, so sockets need short
+   turns that never wait, or one slow program holds up the browser.
+3. **What is allowed.** Outgoing TCP and names. No listening and no UDP at first. Addresses of the PC itself and of the home network refused (10/8, 172.16/12,
+   192.168/16, 169.254/16, 127/8), checked on the number after the name is resolved, so that a name cannot lead there. At most 8 connections a program,
+   closed when its process ends.
+4. **The list.** For each program: name or address, port, bytes sent and received, when. Counted by the desktop, which the program cannot reach, shown
+   in the box's window while it runs and kept beside `permissions.txt`.
+5. **The box's side** (`box/win_net.p`): `connect`, `send`, `recv`, `select`, `getaddrinfo`, `closesocket`, with waiting done as for typing
+   (`wq_wait`, the question is asked again). WinINet and WinHTTP over HTTPS could go through the browser's way (`webp_round`), which checks certificates.
+6. **Tests.** `tests/win/net.c` as it is must still be refused with the switch off; a second program that reaches a server of the test's with it on, is
+   refused a home address, and is found in the list with the right numbers.
+
+Still to read: how `net_thread` shares its turns, and what a raw connection means for rule 7 when the program encrypts: then the list can say where and how
+much, not what.
+
 ## Rules this holds to
 
 * Rule 2: a Windows program is not a change to the system. It never gets a system slot, a driver or a right outside its box.
