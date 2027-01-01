@@ -425,7 +425,9 @@ fn draw_window fb:buf id:i64
   hd = call apps_draw src cx y cw h a
   call gset G_SEL id
   if eq hd 0
-    call plain_app x y w a
+    wh = shl h 16
+    wh = or wh w
+    call plain_app x y wh a id
   end
   if ne tabs 0
     call ts_seam id x y

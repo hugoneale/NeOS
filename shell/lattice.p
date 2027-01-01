@@ -9,8 +9,8 @@
 ;   i = el_open(kind, key)                 a container; its elements follow; el_close() ends it
 ;   i = el_box(key, least, likes, h)       something of its own size
 ;   i = el_text(key, width, line, least)   words: as tall as the lines they need (el_lines says how many)
-;   el(i, E_GAP, 2)                        anything else of an element
-;   el_solve(x, y, w, h)                   then E_X, E_Y, E_W, E_H are its place, and E_OFF is 1 when there is no room for it
+;   el(i, EC_GAP, 2)                        anything else of an element
+;   el_solve(x, y, w, h)                   then EC_X, EC_Y, EC_W, EC_H are its place, and EC_OFF is 1 when there is no room for it
 const EL_N 256
 const EL_C 40
 static ELT 81920         ; EL_N elements of EL_C cells
@@ -22,46 +22,46 @@ const EK_GRID 2
 const EK_BOX 3
 const EK_TEXT 4
 ; what an element says of itself
-const E_KIND 0
-const E_KEY 1
-const E_UP 2             ; its container, -1 for the first
-const E_KID 3            ; the first of its elements, -1
-const E_NEXT 4           ; the next one in the same container, -1
-const E_PX 5             ; steps of the scale: room at the sides, above and below, between
-const E_PY 6
-const E_GAP 7
-const E_MW 8             ; least width, the width it likes, the width with short words (0: has none)
-const E_IW 9
-const E_SW 10
-const E_MH 11
-const E_IH 12
-const E_GROW 13          ; its share of the room left over, and downwards
-const E_GROWY 14
-const E_MAXW 15
-const E_RANK 16          ; 0 always there; 7 goes first when there is no room, 1 last
-const E_FLAGS 17
-const E_LINE 18          ; how tall a line of its words is
-const E_COLS 19          ; at most so many beside each other in a grid
-const E_LAST 20          ; its form the time before, so that it does not flicker
-const E_TAG 21           ; for who draws it
-const E_ROW 22           ; its row in shell/latmove.p
+const EC_KIND 0
+const EC_KEY 1
+const EC_UP 2             ; its container, -1 for the first
+const EC_KID 3            ; the first of its elements, -1
+const EC_NEXT 4           ; the next one in the same container, -1
+const EC_PX 5             ; steps of the scale: room at the sides, above and below, between
+const EC_PY 6
+const EC_GAP 7
+const EC_MW 8             ; least width, the width it likes, the width with short words (0: has none)
+const EC_IW 9
+const EC_SW 10
+const EC_MH 11
+const EC_IH 12
+const EC_GROW 13          ; its share of the room left over, and downwards
+const EC_GROWY 14
+const EC_MAXW 15
+const EC_RANK 16          ; 0 always there; 7 goes first when there is no room, 1 last
+const EC_FLAGS 17
+const EC_LINE 18          ; how tall a line of its words is
+const EC_COLS 19          ; at most so many beside each other in a grid
+const EC_LAST 20          ; its form the time before, so that it does not flicker
+const EC_TAG 21           ; for who draws it
+const EC_ROW 22           ; its row in shell/latmove.p
 ; what Lattice finds
-const E_X 24
-const E_Y 25
-const E_W 26
-const E_H 27
-const E_FORM 28          ; of a row: 0 as meant, 1 closer, 2 short words too, 3 to 9 without rank 7 to 1, 10 standing up. Of a grid: columns * 2 + closer
-const E_OFF 29
-const E_OVER 30          ; so much taller than its place: it scrolls
-const E_LW 31            ; likes, needs as meant, can live with
-const E_NW 32
-const E_SM 33
-const E_LH 34
-const E_NH 35
-const E_END 36           ; the last of its elements so far
-const E_A 37             ; from shell/latmove.p: how solid, and the size it is going to
-const E_TW 38
-const E_TH 39
+const EC_X 24
+const EC_Y 25
+const EC_W 26
+const EC_H 27
+const EC_FORM 28          ; of a row: 0 as meant, 1 closer, 2 short words too, 3 to 9 without rank 7 to 1, 10 standing up. Of a grid: columns * 2 + closer
+const EC_OFF 29
+const EC_OVER 30          ; so much taller than its place: it scrolls
+const EC_LW 31            ; likes, needs as meant, can live with
+const EC_NW 32
+const EC_SM 33
+const EC_LH 34
+const EC_NH 35
+const EC_END 36           ; the last of its elements so far
+const EC_A 37             ; from shell/latmove.p: how solid, and the size it is going to
+const EC_TW 38
+const EC_TH 39
 ; flags
 const EF_EVEN 1          ; all equally wide
 const EF_STACK 2         ; stands up when there is no room
@@ -72,6 +72,7 @@ const EF_LOCK 32         ; cannot be edited (shell/latedit.p)
 const EF_END 64          ; at the far side
 const EF_BETWEEN 128     ; the room left over goes between
 const EF_GONE 256        ; the user took it away (shell/latedit.p)
+const EF_UNIT 512        ; its elements belong together: taken hold of, it moves as one
 const EL_BIG 1048576
 const EL_SLACK 8         ; how much more than needed there has to be before a form comes back
 
@@ -133,29 +134,29 @@ fn el_new kind:i64 key:i64 -> i64
       t.u64[o + k] = 0
     end
     up = g.u64[1] - 1
-    t.u64[o + E_UP] = up
-    t.u64[o + E_KID] = 0 - 1
-    t.u64[o + E_NEXT] = 0 - 1
-    t.u64[o + E_MAXW] = EL_BIG
-    t.u64[o + E_COLS] = 8
+    t.u64[o + EC_UP] = up
+    t.u64[o + EC_KID] = 0 - 1
+    t.u64[o + EC_NEXT] = 0 - 1
+    t.u64[o + EC_MAXW] = EL_BIG
+    t.u64[o + EC_COLS] = 8
     if up >= 0
-      if el_get(up, E_KID) < 0
-        el(up, E_KID, i)
+      if el_get(up, EC_KID) < 0
+        el(up, EC_KID, i)
       else
-        el(el_get(up, E_END), E_NEXT, i)
+        el(el_get(up, EC_END), EC_NEXT, i)
       end
-      el(up, E_END, i)
+      el(up, EC_END, i)
     end
     g.u64[0] = i + 1
   end
-  t.u64[o + E_KIND] = kind
-  t.u64[o + E_KEY] = key
+  t.u64[o + EC_KIND] = kind
+  t.u64[o + EC_KEY] = key
   ret i
 endfn
 fn el_open kind:i64 key:i64 -> i64
   i = el_new(kind, key)
   g = static ELG
-  if el_get(i, E_UP) != i
+  if el_get(i, EC_UP) != i
     g.u64[1] = i + 1
   end
   ret i
@@ -163,35 +164,35 @@ endfn
 fn el_close
   g = static ELG
   if g.u64[1] > 0
-    g.u64[1] = el_get(g.u64[1] - 1, E_UP) + 1
+    g.u64[1] = el_get(g.u64[1] - 1, EC_UP) + 1
   end
 endfn
 fn el_box key:i64 least:i64 likes:i64 h:i64 -> i64
   i = el_new(EK_BOX, key)
-  el(i, E_MW, least)
-  el(i, E_IW, likes)
-  el(i, E_MH, h)
-  el(i, E_IH, h)
+  el(i, EC_MW, least)
+  el(i, EC_IW, likes)
+  el(i, EC_MH, h)
+  el(i, EC_IH, h)
   ret i
 endfn
 fn el_text key:i64 wide:i64 line:i64 least:i64 -> i64
   i = el_new(EK_TEXT, key)
-  el(i, E_IW, wide)
-  el(i, E_LINE, line)
-  el(i, E_MW, least)
+  el(i, EC_IW, wide)
+  el(i, EC_LINE, line)
+  el(i, EC_MW, least)
   ret i
 endfn
 ; room at the sides, above and below, and between, in steps of the scale
 fn el_pad i:i64 px:i64 py:i64 gap:i64
-  el(i, E_PX, px)
-  el(i, E_PY, py)
-  el(i, E_GAP, gap)
+  el(i, EC_PX, px)
+  el(i, EC_PY, py)
+  el(i, EC_GAP, gap)
 endfn
 fn el_flag i:i64 f:i64
-  el(i, E_FLAGS, el_get(i, E_FLAGS) | f)
+  el(i, EC_FLAGS, el_get(i, EC_FLAGS) | f)
 endfn
 fn el_has i:i64 f:i64 -> i64
-  ret el_get(i, E_FLAGS) & f
+  ret el_get(i, EC_FLAGS) & f
 endfn
 
 ; a step of the scale in pixels: 4 8 12 16 20 24 32 48 (docs/DESIGN.md, section 4)
@@ -209,16 +210,16 @@ fn el_sp step:i64 tight:i64 -> i64
   ret 48
 endfn
 fn el_leaf i:i64 -> i64
-  ret el_ge(el_get(i, E_KIND), EK_BOX)
+  ret el_ge(el_get(i, EC_KIND), EK_BOX)
 endfn
 
 ; ---------------------------------------------------------------- widths, from the smallest up
 ; how wide the elements of row i are together in form f
 fn el_form_w i:i64 f:i64 -> i64
   tight = el_ge(f, 1)
-  need = E_NW
+  need = EC_NW
   if f >= 2
-    need = E_SM
+    need = EC_SM
   end
   go = 10 - el_min(f, 9)
   if f < 3
@@ -227,28 +228,28 @@ fn el_form_w i:i64 f:i64 -> i64
   n = 0
   total = 0
   most = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_RANK) < go
+    if el_get(c, EC_RANK) < go
       w = el_get(c, need)
       n += 1
       total += w
       most = el_max(most, w)
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
   if el_has(i, EF_EVEN) != 0
     total = most * n
   end
-  ret total + el_max(0, n - 1) * el_sp(el_get(i, E_GAP), tight) + 2 * el_sp(el_get(i, E_PX), tight)
+  ret total + el_max(0, n - 1) * el_sp(el_get(i, EC_GAP), tight) + 2 * el_sp(el_get(i, EC_PX), tight)
 endfn
 
 fn el_up_w i:i64
-  k = el_get(i, E_KIND)
+  k = el_get(i, EC_KIND)
   if k >= EK_BOX
-    m = el_get(i, E_MW)
-    likes = el_max(m, el_get(i, E_IW))
-    s = el_get(i, E_SW)
+    m = el_get(i, EC_MW)
+    likes = el_max(m, el_get(i, EC_IW))
+    s = el_get(i, EC_SW)
     if s == 0
       s = m
     end
@@ -259,34 +260,34 @@ fn el_up_w i:i64
       likes = el_max(likes, hit)
       s = el_max(s, hit)
     end
-    el(i, E_LW, likes)
-    el(i, E_NW, m)
-    el(i, E_SM, s)
+    el(i, EC_LW, likes)
+    el(i, EC_NW, m)
+    el(i, EC_SM, s)
     ret
   end
-  pad = 2 * el_sp(el_get(i, E_PX), 0)
-  tp = 2 * el_sp(el_get(i, E_PX), 1)
+  pad = 2 * el_sp(el_get(i, EC_PX), 0)
+  tp = 2 * el_sp(el_get(i, EC_PX), 1)
   ; its elements: how many, all they like, the most any likes, needs, can live with
   n = 0
   sum = 0
   ml = 0
   mn = 0
   ms = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
     n += 1
-    sum += el_get(c, E_LW)
-    ml = el_max(ml, el_get(c, E_LW))
-    mn = el_max(mn, el_get(c, E_NW))
-    ms = el_max(ms, el_get(c, E_SM))
-    c = el_get(c, E_NEXT)
+    sum += el_get(c, EC_LW)
+    ml = el_max(ml, el_get(c, EC_LW))
+    mn = el_max(mn, el_get(c, EC_NW))
+    ms = el_max(ms, el_get(c, EC_SM))
+    c = el_get(c, EC_NEXT)
   end
   likes = ml + pad
   m = mn + pad
   s = ms + tp
-  gap = el_sp(el_get(i, E_GAP), 0)
+  gap = el_sp(el_get(i, EC_GAP), 0)
   if k == EK_GRID
-    q = el_min(n, el_get(i, E_COLS))
+    q = el_min(n, el_get(i, EC_COLS))
     likes = ml * q + el_max(0, q - 1) * gap + pad
   end
   if k == EK_ROW
@@ -301,21 +302,21 @@ fn el_up_w i:i64
     end
     s = el_min(s, s2)
   end
-  m = el_max(m, el_get(i, E_MW))
-  likes = el_max(likes, el_max(el_get(i, E_IW), m))
-  el(i, E_LW, likes)
-  el(i, E_NW, m)
-  el(i, E_SM, el_min(s, m))
+  m = el_max(m, el_get(i, EC_MW))
+  likes = el_max(likes, el_max(el_get(i, EC_IW), m))
+  el(i, EC_LW, likes)
+  el(i, EC_NW, m)
+  el(i, EC_SM, el_min(s, m))
 endfn
 
 ; the first form that fits row i into w
 fn el_pick i:i64 w:i64 -> i64
-  last = el_get(i, E_LAST)
+  last = el_get(i, EC_LAST)
   have = 0                 ; which ranks there are
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    have |= 1 << el_get(c, E_RANK)
-    c = el_get(c, E_NEXT)
+    have |= 1 << el_get(c, EC_RANK)
+    c = el_get(c, EC_NEXT)
   end
   for f 0 10
     ok = 1
@@ -399,35 +400,35 @@ endfn
 fn el_down_row i:i64 f:i64
   q = static ELS
   tight = el_ge(f, 1)
-  g = el_sp(el_get(i, E_GAP), tight)
-  p = el_sp(el_get(i, E_PX), tight)
-  need = E_NW
+  g = el_sp(el_get(i, EC_GAP), tight)
+  p = el_sp(el_get(i, EC_PX), tight)
+  need = EC_NW
   if f >= 2
-    need = E_SM
+    need = EC_SM
   end
   n = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
-      q.u64[n] = el_get(c, E_LW)
+    if el_get(c, EC_OFF) == 0
+      q.u64[n] = el_get(c, EC_LW)
       q.u64[256 + n] = el_get(c, need)
-      q.u64[512 + n] = el_get(c, E_GROW)
-      q.u64[768 + n] = el_get(c, E_MAXW)
+      q.u64[512 + n] = el_get(c, EC_GROW)
+      q.u64[768 + n] = el_get(c, EC_MAXW)
       n += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
   if n == 0
     ret
   end
-  room = el_max(0, el_get(i, E_W) - 2 * p - (n - 1) * g)
+  room = el_max(0, el_get(i, EC_W) - 2 * p - (n - 1) * g)
   el_share(n, room, el_has(i, EF_EVEN))
   left = room
   for j 0 n
     left -= q.u64[1024 + j]
   end
   left = el_max(0, left)
-  x = el_get(i, E_X) + p
+  x = el_get(i, EC_X) + p
   if el_has(i, EF_END) != 0
     x += left
   end
@@ -436,16 +437,16 @@ fn el_down_row i:i64 f:i64
     between = left
   end
   j = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
+    if el_get(c, EC_OFF) == 0
       w = q.u64[1024 + j]
-      el(c, E_X, x + between * j / el_max(1, n - 1))
-      el(c, E_W, w)
+      el(c, EC_X, x + between * j / el_max(1, n - 1))
+      el(c, EC_W, w)
       x += w + g
       j += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
 endfn
 
@@ -453,73 +454,73 @@ fn el_down_grid i:i64
   n = 0
   mn = 0
   ms = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
     n += 1
-    mn = el_max(mn, el_get(c, E_NW))
-    ms = el_max(ms, el_get(c, E_SM))
-    c = el_get(c, E_NEXT)
+    mn = el_max(mn, el_get(c, EC_NW))
+    ms = el_max(ms, el_get(c, EC_SM))
+    c = el_get(c, EC_NEXT)
   end
-  last = el_get(i, E_LAST)
+  last = el_get(i, EC_LAST)
   old = last >> 1
-  w = el_get(i, E_W)
+  w = el_get(i, EC_W)
   tight = 0
-  if mn + 2 * el_sp(el_get(i, E_PX), 0) + EL_SLACK * (last & 1) > w
+  if mn + 2 * el_sp(el_get(i, EC_PX), 0) + EL_SLACK * (last & 1) > w
     tight = 1
     mn = ms
   end
   if n == 0
     mn = 1
   end
-  g = el_sp(el_get(i, E_GAP), tight)
-  p = el_sp(el_get(i, E_PX), tight)
+  g = el_sp(el_get(i, EC_GAP), tight)
+  p = el_sp(el_get(i, EC_PX), tight)
   in = w - 2 * p + g
   each = el_max(1, mn + g)
-  q = el_max(1, el_min(el_min(n, el_get(i, E_COLS)), el_max(1, el_max(0, in) / each)))
+  q = el_max(1, el_min(el_min(n, el_get(i, EC_COLS)), el_max(1, el_max(0, in) / each)))
   if old != 0
     if q > el_max(old, el_max(0, in - EL_SLACK) / each)
       q = old
     end
   end
-  el(i, E_FORM, q * 2 + tight)
+  el(i, EC_FORM, q * 2 + tight)
   room = el_max(0, w - 2 * p - (q - 1) * g)
-  x = el_get(i, E_X) + p
+  x = el_get(i, EC_X) + p
   j = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
     a = room * j / q
-    el(c, E_X, x + a + j * g)
-    el(c, E_W, room * (j + 1) / q - a)
+    el(c, EC_X, x + a + j * g)
+    el(c, EC_W, room * (j + 1) / q - a)
     j += 1
     if j == q
       j = 0
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
 endfn
 
 ; a column, or a row that stands up
 fn el_down_col i:i64
-  row = el_ge(EK_ROW, el_get(i, E_KIND))
+  row = el_ge(EK_ROW, el_get(i, EC_KIND))
   tight = 1
   if row == 0
     tight = 0
-    if el_get(i, E_NW) + EL_SLACK * el_get(i, E_LAST) > el_get(i, E_W)
+    if el_get(i, EC_NW) + EL_SLACK * el_get(i, EC_LAST) > el_get(i, EC_W)
       tight = 1
     end
-    el(i, E_FORM, tight)
+    el(i, EC_FORM, tight)
   end
-  p = el_sp(el_get(i, E_PX), tight)
-  room = el_max(0, el_get(i, E_W) - 2 * p)
-  fl = el_get(i, E_FLAGS)
-  c = el_get(i, E_KID)
+  p = el_sp(el_get(i, EC_PX), tight)
+  room = el_max(0, el_get(i, EC_W) - 2 * p)
+  fl = el_get(i, EC_FLAGS)
+  c = el_get(i, EC_KID)
   while c >= 0
-    w = el_get(c, E_LW)
-    if (row | el_get(c, E_GROW) | (el_get(c, E_KIND) ^ EK_BOX)) != 0
-      w = el_max(w, el_get(c, E_MAXW))
+    w = el_get(c, EC_LW)
+    if (row | el_get(c, EC_GROW) | (el_get(c, EC_KIND) ^ EK_BOX)) != 0
+      w = el_max(w, el_get(c, EC_MAXW))
     end
     w = el_min(room, w)
-    x = el_get(i, E_X) + p
+    x = el_get(i, EC_X) + p
     if (fl & EF_END) != 0
       x += room - w
     else
@@ -527,19 +528,19 @@ fn el_down_col i:i64
         x += (room - w) / 2
       end
     end
-    el(c, E_X, x)
-    el(c, E_W, w)
-    c = el_get(c, E_NEXT)
+    el(c, EC_X, x)
+    el(c, EC_W, w)
+    c = el_get(c, EC_NEXT)
   end
 endfn
 
 fn el_down_w i:i64
-  k = el_get(i, E_KIND)
-  c = el_get(i, E_KID)
-  if el_get(i, E_OFF) != 0
+  k = el_get(i, EC_KIND)
+  c = el_get(i, EC_KID)
+  if el_get(i, EC_OFF) != 0
     while c >= 0
-      el(c, E_OFF, 1)
-      c = el_get(c, E_NEXT)
+      el(c, EC_OFF, 1)
+      c = el_get(c, EC_NEXT)
     end
     ret
   end
@@ -551,15 +552,15 @@ fn el_down_w i:i64
     ret
   end
   if k == EK_ROW
-    f = el_pick(i, el_get(i, E_W))
-    el(i, E_FORM, f)
+    f = el_pick(i, el_get(i, EC_W))
+    el(i, EC_FORM, f)
     if f < 10
       if f >= 3
         while c >= 0
-          if el_get(c, E_RANK) >= 10 - f
-            el(c, E_OFF, 1)
+          if el_get(c, EC_RANK) >= 10 - f
+            el(c, EC_OFF, 1)
           end
-          c = el_get(c, E_NEXT)
+          c = el_get(c, EC_NEXT)
         end
       end
       el_down_row(i, f)
@@ -571,60 +572,60 @@ endfn
 
 ; ---------------------------------------------------------------- heights, when the widths are known
 fn el_tall i:i64 -> i64
-  k = el_get(i, E_KIND)
+  k = el_get(i, EC_KIND)
   if k == EK_COL
     ret 1
   end
   if k != EK_ROW
     ret 0
   end
-  ret el_ge(el_get(i, E_FORM), 10)
+  ret el_ge(el_get(i, EC_FORM), 10)
 endfn
 
 fn el_up_h i:i64
-  k = el_get(i, E_KIND)
-  if el_get(i, E_OFF) != 0
-    el(i, E_LH, 0)
-    el(i, E_NH, 0)
+  k = el_get(i, EC_KIND)
+  if el_get(i, EC_OFF) != 0
+    el(i, EC_LH, 0)
+    el(i, EC_NH, 0)
     ret
   end
   if k >= EK_BOX
-    m = el_get(i, E_MH)
+    m = el_get(i, EC_MH)
     if k == EK_TEXT
-      m = el_lines(i, el_get(i, E_W)) * el_get(i, E_LINE)
+      m = el_lines(i, el_get(i, EC_W)) * el_get(i, EC_LINE)
     end
-    likes = el_max(m, el_get(i, E_IH))
+    likes = el_max(m, el_get(i, EC_IH))
     if el_has(i, EF_HIT) != 0
       m = el_max(m, elg(3))
       likes = el_max(likes, elg(3))
     end
-    el(i, E_LH, likes)
-    el(i, E_NH, m)
+    el(i, EC_LH, likes)
+    el(i, EC_NH, m)
     ret
   end
-  g = el_sp(el_get(i, E_GAP), 0)
-  gt = el_sp(el_get(i, E_GAP), 1)
+  g = el_sp(el_get(i, EC_GAP), 0)
+  gt = el_sp(el_get(i, EC_GAP), 1)
   tall = el_tall(i)
   ; a row is one line of elements, a grid several, a column one element a line
   per = EL_BIG
   if k == EK_GRID
-    per = el_get(i, E_FORM) >> 1
+    per = el_get(i, EC_FORM) >> 1
   end
   may = 0
   if tall != 0
     per = 1
     may = el_ge(k, EK_COL)
   end
-  likes = 2 * el_sp(el_get(i, E_PY), 0)
-  m = 2 * el_sp(el_get(i, E_PY), 1)
+  likes = 2 * el_sp(el_get(i, EC_PY), 0)
+  m = 2 * el_sp(el_get(i, EC_PY), 1)
   j = 0
   a = 0
   b = 0
   nl = 0
   nm = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
+    if el_get(c, EC_OFF) == 0
       if j == per
         likes += a + g
         if b >= 0
@@ -634,18 +635,18 @@ fn el_up_h i:i64
         a = 0
         b = 0
       end
-      a = el_max(a, el_get(c, E_LH))
+      a = el_max(a, el_get(c, EC_LH))
       ; what may go in a column needs no height
-      if may * el_get(c, E_RANK) != 0
+      if may * el_get(c, EC_RANK) != 0
         b = 0 - 1
       else
-        b = el_max(b, el_get(c, E_NH))
+        b = el_max(b, el_get(c, EC_NH))
         nm += 1
       end
       j += 1
       nl += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
   likes += a
   if nl > 0
@@ -658,98 +659,98 @@ fn el_up_h i:i64
     end
   end
   if el_has(i, EF_SCROLL) != 0
-    m = el_min(m, el_max(el_get(i, E_MH), 2 * elg(3)))
+    m = el_min(m, el_max(el_get(i, EC_MH), 2 * elg(3)))
   end
-  m = el_max(m, el_get(i, E_MH))
-  el(i, E_NH, m)
-  el(i, E_LH, el_max(el_max(likes, el_get(i, E_IH)), m))
+  m = el_max(m, el_get(i, EC_MH))
+  el(i, EC_NH, m)
+  el(i, EC_LH, el_max(el_max(likes, el_get(i, EC_IH)), m))
 endfn
 
 ; the least height of the elements of i that are there, with gap g and room p
 fn el_least i:i64 g:i64 p:i64 -> i64
   sum = 2 * p - g
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
-      sum += el_get(c, E_NH) + g
+    if el_get(c, EC_OFF) == 0
+      sum += el_get(c, EC_NH) + g
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
   ret sum
 endfn
 
 fn el_down_tall i:i64
   q = static ELS
-  h = el_get(i, E_H)
-  g = el_sp(el_get(i, E_GAP), 0)
-  p = el_sp(el_get(i, E_PY), 0)
+  h = el_get(i, EC_H)
+  g = el_sp(el_get(i, EC_GAP), 0)
+  p = el_sp(el_get(i, EC_PY), 0)
   if el_least(i, g, p) > h
-    g = el_sp(el_get(i, E_GAP), 1)
-    p = el_sp(el_get(i, E_PY), 1)
-    if el_get(i, E_KIND) == EK_COL
+    g = el_sp(el_get(i, EC_GAP), 1)
+    p = el_sp(el_get(i, EC_PY), 1)
+    if el_get(i, EC_KIND) == EK_COL
       r = 7
       while r > 0
         if el_least(i, g, p) <= h
           break
         end
-        c = el_get(i, E_KID)
+        c = el_get(i, EC_KID)
         while c >= 0
-          if el_get(c, E_RANK) == r
-            el(c, E_OFF, 1)
+          if el_get(c, EC_RANK) == r
+            el(c, EC_OFF, 1)
           end
-          c = el_get(c, E_NEXT)
+          c = el_get(c, EC_NEXT)
         end
         r -= 1
       end
     end
   end
   n = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
-      q.u64[n] = el_get(c, E_LH)
-      q.u64[256 + n] = el_get(c, E_NH)
-      q.u64[512 + n] = el_get(c, E_GROWY)
+    if el_get(c, EC_OFF) == 0
+      q.u64[n] = el_get(c, EC_LH)
+      q.u64[256 + n] = el_get(c, EC_NH)
+      q.u64[512 + n] = el_get(c, EC_GROWY)
       q.u64[768 + n] = EL_BIG
       n += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
   if n == 0
     ret
   end
   need = el_least(i, g, p)
-  el(i, E_OVER, el_max(0, need - h))
+  el(i, EC_OVER, el_max(0, need - h))
   el_share(n, el_max(h, need) - 2 * p - (n - 1) * g, 0)
-  y = el_get(i, E_Y) + p
+  y = el_get(i, EC_Y) + p
   j = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
-      el(c, E_Y, y)
-      el(c, E_H, q.u64[1024 + j])
+    if el_get(c, EC_OFF) == 0
+      el(c, EC_Y, y)
+      el(c, EC_H, q.u64[1024 + j])
       y += q.u64[1024 + j] + g
       j += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
 endfn
 
 ; a row or a grid: lines of elements
 fn el_down_lines i:i64
   q = static ELS
-  k = el_get(i, E_KIND)
+  k = el_get(i, EC_KIND)
   per = EL_BIG
   if k == EK_GRID
-    per = el_get(i, E_FORM) >> 1
+    per = el_get(i, EC_FORM) >> 1
   end
   n = 0
   j = 0
   big = 0
   small = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
+    if el_get(c, EC_OFF) == 0
       if j == per
         j = 0
       end
@@ -760,11 +761,11 @@ fn el_down_lines i:i64
         q.u64[768 + n] = EL_BIG
         n += 1
       end
-      q.u64[n - 1] = el_max(q.u64[n - 1], el_get(c, E_LH))
-      q.u64[255 + n] = el_max(q.u64[255 + n], el_get(c, E_NH))
+      q.u64[n - 1] = el_max(q.u64[n - 1], el_get(c, EC_LH))
+      q.u64[255 + n] = el_max(q.u64[255 + n], el_get(c, EC_NH))
       j += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
   if n == 0
     ret
@@ -773,22 +774,22 @@ fn el_down_lines i:i64
     big += q.u64[r]
     small += q.u64[256 + r]
   end
-  h = el_get(i, E_H)
+  h = el_get(i, EC_H)
   tight = 0
-  if big + (n - 1) * el_sp(el_get(i, E_GAP), 0) + 2 * el_sp(el_get(i, E_PY), 0) > h
+  if big + (n - 1) * el_sp(el_get(i, EC_GAP), 0) + 2 * el_sp(el_get(i, EC_PY), 0) > h
     tight = 1
   end
-  g = el_sp(el_get(i, E_GAP), tight)
-  p = el_sp(el_get(i, E_PY), tight)
+  g = el_sp(el_get(i, EC_GAP), tight)
+  p = el_sp(el_get(i, EC_PY), tight)
   need = small + (n - 1) * g + 2 * p
-  el(i, E_OVER, el_max(0, need - h))
+  el(i, EC_OVER, el_max(0, need - h))
   el_share(n, el_max(h, need) - 2 * p - (n - 1) * g, 0)
-  y = el_get(i, E_Y) + p
+  y = el_get(i, EC_Y) + p
   j = 0
   r = 0
-  c = el_get(i, E_KID)
+  c = el_get(i, EC_KID)
   while c >= 0
-    if el_get(c, E_OFF) == 0
+    if el_get(c, EC_OFF) == 0
       if j == per
         y += q.u64[1024 + r] + g
         r += 1
@@ -797,15 +798,15 @@ fn el_down_lines i:i64
       a = q.u64[1024 + r]
       ch = a
       if k == EK_ROW
-        if el_leaf(c) > el_get(c, E_GROWY)
-          ch = el_min(a, el_get(c, E_LH))
+        if el_leaf(c) > el_get(c, EC_GROWY)
+          ch = el_min(a, el_get(c, EC_LH))
         end
       end
-      el(c, E_H, ch)
-      el(c, E_Y, y + (a - ch) / 2)
+      el(c, EC_H, ch)
+      el(c, EC_Y, y + (a - ch) / 2)
       j += 1
     end
-    c = el_get(c, E_NEXT)
+    c = el_get(c, EC_NEXT)
   end
 endfn
 
@@ -817,14 +818,14 @@ fn el_solve x:i64 y:i64 w:i64 h:i64
   i = n
   while i > 0
     i -= 1
-    el(i, E_OFF, el_has(i, EF_GONE) >> 8)
-    el(i, E_OVER, 0)
+    el(i, EC_OFF, el_has(i, EF_GONE) >> 8)
+    el(i, EC_OVER, 0)
     el_up_w(i)
   end
-  el(0, E_X, x)
-  el(0, E_Y, y)
-  el(0, E_W, w)
-  el(0, E_H, h)
+  el(0, EC_X, x)
+  el(0, EC_Y, y)
+  el(0, EC_W, w)
+  el(0, EC_H, h)
   i = 0
   while i < n
     el_down_w(i)
@@ -837,24 +838,137 @@ fn el_solve x:i64 y:i64 w:i64 h:i64
   end
   i = 0
   while i < n
-    up = el_get(i, E_UP)
+    up = el_get(i, EC_UP)
     if up >= 0
-      if el_get(up, E_OFF) != 0
-        el(i, E_OFF, 1)
+      if el_get(up, EC_OFF) != 0
+        el(i, EC_OFF, 1)
       end
     end
-    if (el_get(i, E_OFF) | el_leaf(i)) == 0
+    if (el_get(i, EC_OFF) | el_leaf(i)) == 0
       if el_tall(i) != 0
         el_down_tall(i)
       else
         el_down_lines(i)
       end
     end
-    el(i, E_LAST, el_get(i, E_FORM))
+    el(i, EC_LAST, el_get(i, EC_FORM))
     i += 1
+  end
+endfn
+; ---------------------------------------------------------------- what hangs on something else: a menu, a tip, a flyout
+; It stands beside its anchor, on the side it likes; where that has no room on the opposite side, then on the others, and on the side with
+; the most room when none has enough. Along that side it is moved as far as it must to stay inside, and it stays on the side it was on.
+static ELA 128           ; 0 to 3 the anchor x y w h, 4 to 7 inside what it has to stay, 8 the gap in pixels; 9 to 12 its place, 13 the side: 0 below, 1 above, 2 right, 3 left
+fn el_anchor x:i64 y:i64 w:i64 h:i64
+  a = static ELA
+  a.u64[0] = x
+  a.u64[1] = y
+  a.u64[2] = w
+  a.u64[3] = h
+  a.u64[8] = 8
+endfn
+fn el_bounds x:i64 y:i64 w:i64 h:i64
+  a = static ELA
+  a.u64[4] = x
+  a.u64[5] = y
+  a.u64[6] = w
+  a.u64[7] = h
+endfn
+; cell k of what el_float found: 0 x, 1 y, 2 w, 3 h, 4 the side
+fn el_at k:i64 -> i64
+  a = static ELA
+  ret a.u64[9 + k]
+endfn
+; the room at a side of the anchor
+fn el_room side:i64 -> i64
+  a = static ELA
+  if side == 0
+    ret a.u64[5] + a.u64[7] - a.u64[1] - a.u64[3] - a.u64[8]
+  end
+  if side == 1
+    ret a.u64[1] - a.u64[5] - a.u64[8]
+  end
+  if side == 2
+    ret a.u64[4] + a.u64[6] - a.u64[0] - a.u64[2] - a.u64[8]
+  end
+  ret a.u64[0] - a.u64[4] - a.u64[8]
+endfn
+; something w wide and h tall that likes side; now: the side it is on already + 1, or 0. along: 0 its middle on the anchor's, 1 the same left
+; (or upper) edge, 2 the same right (or lower) edge
+fn el_float w:i64 h:i64 side:i64 now:i64 along:i64
+  a = static ELA
+  w = el_min(w, a.u64[6])
+  h = el_min(h, a.u64[7])
+  found = 0 - 1
+  best = 0 - 0x7fffffff
+  for k 0 5
+    ; first where it is, then the side it likes, the opposite one, the two others
+    s = side ^ (k - 1)
+    ok = 1
+    if k == 0
+      s = now - 1
+      ok = el_ge(s, 0)
+    end
+    if ok * (1 - el_ge(found, 0)) != 0
+      need = h
+      if s >= 2
+        need = w
+      end
+      if el_room(s) >= need
+        found = s
+      end
+    end
+  end
+  if found < 0
+    for k 0 4
+      s = side ^ k
+      need = h
+      if s >= 2
+        need = w
+      end
+      if el_room(s) - need > best
+        best = el_room(s) - need
+        found = s
+      end
+    end
+  end
+  c = el_ge(found, 2)           ; the direction it is moved along: 0 sideways, 1 down
+  size = w
+  deep = h
+  if c == 1
+    size = h
+    deep = w
+  end
+  p = a.u64[c]
+  if along == 0
+    p += (a.u64[2 + c] - size) / 2
+  end
+  if along == 2
+    p += a.u64[2 + c] - size
+  end
+  p = el_max(a.u64[4 + c], el_min(p, a.u64[4 + c] + a.u64[6 + c] - size))
+  o = 1 - c
+  q = a.u64[o] - a.u64[8] - deep
+  if found & 1 == 0
+    q = a.u64[o] + a.u64[2 + o] + a.u64[8]
+  end
+  q = el_max(a.u64[4 + o], el_min(q, a.u64[4 + o] + a.u64[6 + o] - deep))
+  a.u64[9 + c] = p
+  a.u64[9 + o] = q
+  a.u64[11] = w
+  a.u64[12] = h
+  a.u64[13] = found
+endfn
+
+; only the widths each element likes and needs: how wide to make a panel
+fn el_up_all
+  i = el_count()
+  while i > 0
+    i -= 1
+    el_up_w(i)
   end
 endfn
 ; the height the tree likes, and the least it can live with, at the width it was last solved for
 fn el_likes_h -> i64
-  ret el_get(0, E_LH)
+  ret el_get(0, EC_LH)
 endfn

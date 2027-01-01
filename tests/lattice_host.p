@@ -1,5 +1,5 @@
 ; Lattice (shell/lattice.p) as a Linux program, for tests/test_lattice.py. Standard input, all numbers of 8 bytes: for each tree how many
-; elements, density, hit, how many sizes; for each element its container (-1) and the cells E_KIND to E_COLS as they stand in an element;
+; elements, density, hit, how many sizes; for each element its container (-1) and the cells EC_KIND to EC_COLS as they stand in an element;
 ; for each size x, y, width, height, 0 for a height: as tall as the tree likes. Standard output: for each size and element x, y, width, height, form, off.
 ; With motion (shell/latmove.p) y is the surface's number + 1000000 and x the time; the form is then how solid it is. A width below 0 is a change by
 ; hand (shell/latedit.p) of the element with that key: the height is LP_ * 256 + 128 + how much; LP_ 0 takes the last one back.
@@ -24,18 +24,18 @@ fn h_tree a:i64 n:i64
 endfn
 static HOUT 33554432
 fn el_lines i:i64 w:i64 -> i64
-  a = el_get(i, E_IW)
+  a = el_get(i, EC_IW)
   ret el_max(1, (a + el_max(1, w) - 1) / el_max(1, w))
 endfn
 fn h_out n:i64 form:i64 o:i64 -> i64
   d = static HOUT
   for i 0 n
     for k 0 4
-      d.u64[o] = el_get(i, E_X + k)
+      d.u64[o] = el_get(i, EC_X + k)
       o += 1
     end
     d.u64[o] = el_get(i, form)
-    d.u64[o + 1] = el_get(i, E_OFF)
+    d.u64[o + 1] = el_get(i, EC_OFF)
     o += 2
   end
   ret o
@@ -57,8 +57,21 @@ fn h_move tree:i64 at_:i64 sf:i64 w:i64 h:i64 o:i64 -> i64
   el_begin(s.u64[tree - 3], s.u64[tree - 2])
   h_tree(tree, n)
   le_apply(sf)
-  lm_solve(sf, 0, 0, w, h)
-  ret h_out(n, E_A, o)
+  lmo_solve(sf, 0, 0, w, h)
+  ret h_out(n, EC_A, o)
+endfn
+; something that hangs on something: twelve numbers follow, its width, height, side, side now + 1, the anchor, the bounds. Six come out
+fn h_float a:i64 o:i64 -> i64
+  s = static HIN
+  d = static HOUT
+  el_anchor(s.u64[a + 4], s.u64[a + 5], s.u64[a + 6], s.u64[a + 7])
+  el_bounds(s.u64[a + 8], s.u64[a + 9], s.u64[a + 10], s.u64[a + 11])
+  el_float(s.u64[a], s.u64[a + 1], s.u64[a + 2], s.u64[a + 3], 0)
+  for k 0 5
+    d.u64[o + k] = el_at(k)
+  end
+  d.u64[o + 5] = 0
+  ret o + 6
 endfn
 fn main -> i64 !os
   s = static HIN
@@ -88,15 +101,20 @@ fn main -> i64 !os
       w = s.u64[a + 2]
       h = s.u64[a + 3]
       a += 4
-      if y >= 1000000
-        o = h_move(tree, x, y - 1000000, w, h, o)
+      if y == 2000000
+        o = h_float(a, o)
+        a += 12
       else
+        if y >= 1000000
+          o = h_move(tree, x, y - 1000000, w, h, o)
+        else
       if h == 0
         el_solve(x, y, w, 4000)
         h = el_likes_h()
       end
       el_solve(x, y, w, h)
-        o = h_out(n, E_FORM, o)
+        o = h_out(n, EC_FORM, o)
+        end
       end
     end
   end

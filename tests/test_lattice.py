@@ -102,4 +102,19 @@ if __name__ == '__main__':
                 if t.n[j]['parent'] == e['parent'] and not b[5] and min(a[0] + a[2], b[0] + b[2]) > max(a[0], b[0]) and min(a[1] + a[3], b[1] + b[3]) > max(a[1], b[1]): bad.append((s, i, j, 'overlap'))
     check(f'by hand: {moved} screens changed at random, nothing overlaps or sticks out{": " + str(bad[:3]) if bad else ""}', not bad and moved > 200 and p.returncode == 0)
     check(f'by hand: taking every change back gives the screen as it was ({back} did not)', back == 0)
+    # what hangs on something else: inside its bounds, not over its anchor where there is room anywhere, on the side it likes where that has room
+    r = random.Random(3); t = Tree(); t.add(BOX, mw=9); data, runs = [], []
+    for _ in range(3000):
+        b = (r.randrange(0, 50), r.randrange(0, 50), r.randrange(300, 1900), r.randrange(300, 1000)); w, h = r.randrange(40, 600), r.randrange(40, 500); aw, ah = r.randrange(10, 200), r.randrange(10, 60)
+        q = (w, h, r.randrange(4), r.randrange(5), r.randrange(b[0], b[0] + b[2] - aw), r.randrange(b[1], b[1] + b[3] - ah), aw, ah) + b; runs.append(q)
+    data = [1, 0, 32, len(runs)] + cells(t.n[0])
+    for q in runs: data += [0, 2000000, 0, 0, *q]
+    p = subprocess.run([prog], input=struct.pack(f'<{len(data)}q', *data), capture_output=True); got = struct.unpack(f'<{len(p.stdout) // 8}q', p.stdout); bad = []
+    for i, (w, h, side, now, ax, ay, aw, ah, bx, by, bw, bh) in enumerate(runs):
+        x, y, W, H, s, _ = got[i * 6:i * 6 + 6]; rooms = [by + bh - ay - ah - 8 >= h, ay - by - 8 >= h, bx + bw - ax - aw - 8 >= w, ax - bx - 8 >= w]
+        if x < bx or y < by or x + W > bx + bw or y + H > by + bh: bad.append((i, 'outside'))
+        if any(rooms) and min(x + W, ax + aw) > max(x, ax) and min(y + H, ay + ah) > max(y, ay): bad.append((i, 'over its anchor'))
+        if now and rooms[now - 1]: bad += [(i, 'jumped')] if s != now - 1 else []
+        elif rooms[side] and s != side: bad.append((i, 'another side than it likes'))
+    check(f'anchors: {len(runs)} menus, tips and flyouts, each inside the screen and beside what it hangs on{": " + str(bad[:3]) if bad else ""}', not bad and len(got) == 6 * len(runs))
     print('lattice: all passed' if not fails else f'lattice: {fails} failed'); sys.exit(1 if fails else 0)

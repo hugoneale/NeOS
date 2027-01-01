@@ -806,24 +806,82 @@ endfn
 
 ; ---------------------------------------------------------------- the two windows with nothing behind them but words
 ; Getting Started, and the browser until there is one
-fn start_line i:i64 x:i64 y:i64 g:i64 pu:i64
-  tile(g, x, y, 32, pu)
-  ws_t(F_BODY, x + 46, y + 7, T_GS1 + i, th_ink())
+; one line of Getting Started: a picture and a sentence that breaks when it is narrow
+fn start_line i:i64 g:i64 pu:i64 k:i64
+  r = el_open(EK_ROW, 10 + i)
+  el_pad(r, 0, 0, 3)
+  el(r, EC_GROW, 1)
+  el_flag(r, EF_UNIT)
+  b = el_box(20 + i, 32, 32, 32)
+  el(b, EC_TAG, pu << 16 | g)
+  t = lt_text(30 + i, F_BODY, k | CT_T, th_ink())
+  el(t, EC_GROW, 1)
+  ; it breaks only when there is no room for one column
+  el(t, EC_MW, 360)
+  el(t, EC_SW, 176)
+  el_close()
 endfn
-fn plain_app x:i64 y:i64 w:i64 a:i64
+; Getting Started, placed by Lattice: one column, or two where the window is wide enough
+fn start_app x:i64 y:i64 w:i64 h:i64 win:i64
+  el_begin(0, 32)
+  r = el_open(EK_COL, 1)
+  el_pad(r, 6, 4, 5)
+  h1 = el_open(EK_ROW, 2)
+  el_pad(h1, 0, 0, 4)
+  el(h1, EC_GROW, 1)
+  t = lt_text(3, F_H2, T_GS0 | CT_T, th_ink())
+  el(t, EC_GROW, 1)
+  m = el_box(4, I_MARK30_W + 14, I_MARK30_W + 14, I_MARK30_H + 12)
+  el(m, EC_RANK, 1)
+  el_close()
+  g = el_open(EK_GRID, 5)
+  el_pad(g, 0, 0, 3)
+  el(g, EC_COLS, 2)
+  start_line(0, 22, PU_BLUE, T_GS1)
+  start_line(1, 27, PU_VIOLET, T_GS1 + 1)
+  start_line(2, 48, PU_SLATE, T_GS1 + 2)
+  start_line(3, 7, PU_TEAL, T_GS1 + 3)
+  start_line(4, 6, PU_VIOLET, T_GS1 + 4)
+  start_line(5, 66, PU_AMBER, T_GS6)
+  el_close()
+  el_close()
+  s = LS_WIN + A_START
+  lt_solve(s, x, y + TITLEH, w, h - TITLEH)
+  lt_fit(win, el_get(0, EC_OVER))
+  n = el_count()
+  i = 0
+  while i < n
+    k = el_get(i, EC_KIND)
+    if el_get(i, EC_Y) + el_get(i, EC_H) > y + h
+      ; no room left and the window cannot grow
+      k = EK_COL
+    end
+    if k == EK_TEXT
+      lt_say(i)
+    end
+    if k == EK_BOX
+      if lt_a(i) != 0
+        bx = el_get(i, EC_X)
+        by = el_get(i, EC_Y)
+        bw = el_get(i, EC_W)
+        ani_fade(bx, by, bw, el_get(i, EC_H), lt_a(i))
+        if i == m
+          brand(bx, by, 1)
+        else
+          tile(el_get(i, EC_TAG) & 0xffff, bx, by, 32, el_get(i, EC_TAG) >> 16)
+        end
+        ani_fade_end()
+      end
+    end
+    i += 1
+  end
+  lt_over(s, win)
+endfn
+fn plain_app x:i64 y:i64 wh:i64 a:i64 win:i64
+  w = wh & 0xffff
   bx = x + 28
-  by = y + 60
   if a == 0
-    ws_t(F_H2, bx, by, T_GS0, th_ink())
-    brand(x + w - 28 - I_MARK30_W - 14, by - 4, 1)
-    by += 54
-    start_line(0, bx, by, 22, PU_BLUE)
-    start_line(1, bx, by + 44, 27, PU_VIOLET)
-    start_line(2, bx, by + 88, 48, PU_SLATE)
-    start_line(3, bx, by + 132, 7, PU_TEAL)
-    start_line(4, bx, by + 176, 6, PU_VIOLET)
-    ws_t(F_BODY, bx + 46, by + 227, T_GS6, th_ink())
-    tile(66, bx, by + 220, 32, PU_AMBER)
+    start_app(x, y, w, wh >> 16, win)
   end
   if a == 2
     ; no web engine yet: say so in the middle of the page, not only on a dimmed field

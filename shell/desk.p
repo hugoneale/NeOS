@@ -327,8 +327,14 @@ fn bar_speaker -> i64
 endfn
 
 ; what the speaker opens: the volume, silence, and the way to the Audio Mixer
+; under the speaker, wherever that stands
 fn vol_x -> i64
-  ret gget(G_W) - BARX - bar_clkw() - 300
+  m = static TBM
+  W = gget(G_W)
+  el_bounds(BARX, 0, W - 2 * BARX, gget(G_H))
+  el_anchor(m.u64[15] - 20, bary() + 4, 40, 40)
+  el_float(300, 206, 0, 1, 0)
+  ret el_at(0)
 endfn
 fn desk_vol
   x = vol_x()
@@ -409,10 +415,10 @@ fn bar_dated -> i64
   ret 1
 endfn
 static CLD 32
-fn desk_clock
+fn desk_clock right:i64
   ink = bar_ink()
   y = bary() + 12
-  rx = gget(G_W) - BARX - 18
+  rx = right - 18
   n = clock_str()
   t = static TBC
   s = slice t 0 n
@@ -452,6 +458,108 @@ fn desk_clock
 endfn
 
 ; the right half: the Hive, the account, VEGA, power supply, network, volume, messages, power
+; what stands at the right of the top bar, and its place among the elements Lattice lays out
+const TB_HIVE 10
+const TB_BATT 11
+const TB_CTL 12
+const TB_NET 13
+const TB_VOL 14
+const TB_BELL 15
+const TB_RULE 16
+const TB_ACCT 17
+const TB_POWER 18
+const TB_CLOCK 19
+static TBM 128           ; the element of each, + 1
+fn bar_el k:i64 -> i64
+  m = static TBM
+  ret m.u64[k - TB_HIVE] - 1
+endfn
+; the middle of it, or -1 when it is not there
+fn bar_mid k:i64 -> i64
+  i = bar_el(k)
+  if i < 0
+    ret 0 - 1
+  end
+  if el_get(i, EC_OFF) != 0
+    ret 0 - 1
+  end
+  if lt_a(i) < 128
+    ret 0 - 1
+  end
+  ret el_get(i, EC_X) + el_get(i, EC_W) / 2
+endfn
+; the word beside the Hive's name, 0 for none
+fn bar_hive -> i64
+  hw = hive_word()
+  if hw == 1
+    ret T_HIVE_ON
+  end
+  if hw == 2
+    ret T_HIVE_ASK1
+  end
+  if hw == 3
+    ret T_HIVE_OFF
+  end
+  ret 0
+endfn
+; what matters least goes first on a narrow screen: the account, then the network, then the sound
+fn bar_lay W:i64
+  m = static TBM
+  for k 0 16
+    m.u64[k] = 0
+  end
+  el_begin(0, 32)
+  r = el_open(EK_ROW, 1)
+  el_flag(r, EF_END)
+  el_pad(r, 0, 0, 0)
+  pw = utw(F_BODY, T_HIVE) + 50
+  st = bar_hive()
+  if st != 0
+    pw += utw(F_BODY, st) + 8
+  end
+  pw = ani(AK_ONE | 17, pw, 260)
+  for k TB_HIVE 20
+    w = 40
+    rank = 0
+    if k == TB_HIVE
+      w = pw
+    end
+    if k == TB_RULE
+      w = 12
+      rank = 7
+    end
+    if k == TB_CLOCK
+      w = bar_clkw()
+    end
+    if k == TB_ACCT
+      rank = 6
+    end
+    if k == TB_NET
+      rank = 5
+    end
+    if k == TB_VOL
+      rank = 4
+    end
+    use_ = 1
+    if k == TB_BATT
+      use_ = (sys_get(SYS_BATST) >> 4) & 1
+    end
+    if use_ != 0
+      i = el_box(k, w, w, 40)
+      el(i, EC_RANK, rank)
+      m.u64[k - TB_HIVE] = i + 1
+    end
+  end
+  el_close()
+  ; from the end of the menus to the end of the bar
+  x = W / 2
+  lt_solve(LS_BAR, x, bary() + 4, W - BARX - x, 40)
+  i = bar_mid(TB_VOL)
+  if i < 0
+    i = W - BARX - 300
+  end
+  m.u64[15] = i
+endfn
 fn desk_topright
   bar_is(PT_TOP)
   ink = bar_ink()
@@ -459,100 +567,116 @@ fn desk_topright
   W = gget(G_W)
   cy = bary() + BARH / 2
   om = gget(G_MENU)
-  desk_clock()
-  r0 = W - BARX - bar_clkw()
+  bar_lay(W)
+  clk = bar_mid(TB_CLOCK)
+  if clk >= 0
+    desk_clock(el_get(bar_el(TB_CLOCK), EC_X) + el_get(bar_el(TB_CLOCK), EC_W))
+  end
   mx = static MX
-  mx.u64[6] = r0 - 260
-  ; One row of line icons in the bar's ink, all 20 px, the size at which their strokes fill whole pixels, and 38 px apart,
-  ; from the right: power, the account, a hairline, then
-  ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
+  mx.u64[6] = bar_mid(TB_POWER) - 228
+  ; One row of line icons in the bar's ink, all 20 px, the size at which their strokes fill whole pixels.
+  ; The Hive's pill stands at the left end, where it can grow. Lattice places all of it (bar_lay), and a place
+  ; below 0 means that the user hid it or that there is no room.
   ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
   dim = mix(ink, bar_paper(), 130)
-  on = 0
-  if ov(25) == 7
-    on = 1
-  end
-  cx = r0 - 32
-  bar_spot(UX_MENUT + 6, cx, on)
-  ic(18, cx - 10, cy - 10, 20, ink)
-  ; the account: its first letter on a violet disc
-  cx = r0 - 72
-  bar_spot(UX_ACCT, cx, 0)
-  rrect(cx - 14, cy - 14, 28, 28, pk(14, pu_tint(PU_VIOLET), 256))
-  un = static NB
-  if gget(G_NAMELEN) == 0
-    ; nobody gave a name: N, as on the sign-in screen
-    un[0] = 78
-  end
-  if un[0] != 0
-    un = static DRN
-    nm = static NB
-    un[0] = nm[0]
-    if un[0] >= 97
-      if un[0] <= 122
-        un[0] = un[0] - 32
-      end
+  cx = bar_mid(TB_POWER)
+  if cx >= 0
+    on = 0
+    if ov(25) == 7
+      on = 1
     end
-    s = slice un 0 1
-    lw = dtw(F_SMALL, s)
-    dt(F_SMALL, cx - lw / 2, cy - 10, s, pu_ink(PU_VIOLET))
+    bar_spot(UX_MENUT + 6, cx, on)
+    ic(18, cx - 10, cy - 10, 20, ink)
   end
-  rrect(r0 - 98, cy - 11, 1, 22, pk(0, ink, 50))
+  ; the account: its first letter on a violet disc
+  cx = bar_mid(TB_ACCT)
+  if cx >= 0
+    bar_spot(UX_ACCT, cx, 0)
+    rrect(cx - 14, cy - 14, 28, 28, pk(14, pu_tint(PU_VIOLET), 256))
+    un = static NB
+    if gget(G_NAMELEN) == 0
+      ; nobody gave a name: N, as on the sign-in screen
+      un[0] = 78
+    end
+    if un[0] != 0
+      un = static DRN
+      nm = static NB
+      un[0] = nm[0]
+      if un[0] >= 97
+        if un[0] <= 122
+          un[0] = un[0] - 32
+        end
+      end
+      s = slice un 0 1
+      lw = dtw(F_SMALL, s)
+      dt(F_SMALL, cx - lw / 2, cy - 10, s, pu_ink(PU_VIOLET))
+    end
+  end
+  cx = bar_mid(TB_RULE)
+  if cx >= 0
+    rrect(cx, cy - 11, 1, 22, pk(0, ink, 50))
+  end
   ; messages
-  on = 0
-  if om == 9
-    on = 1
-  end
-  cx = r0 - 124
-  bar_spot(UX_BELL, cx, on)
-  nn = note_count()
-  if bell_swing(cx - 10, cy - 10, nn + msg_new(), ink) == 0
-    ic(15, cx - 10, cy - 10, 20, ink)
-  end
-  ; the count grows for a moment when it changes
-  up = ani_arc(ani_since(AK_ONE | 16, nn * 100 + msg_new()), 320) * 3 / 256
-  ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
-  if nn != 0
-    rrect(cx + 1 - up, cy - 15 - up, 17 + 2 * up, 17 + 2 * up, pk(8 + up, th_acc(), 256))
-    dn = static DRN
-    dn[0] = 48 + imin(nn, 9)
-    s = slice dn 0 1
-    dt(F_TINY, cx + 10 - dtw(F_TINY, s) / 2, cy - 15, s, 0xffffff)
-  else
-    if msg_new() != 0
-      rrect(cx + 4 - up, cy - 12 - up, 8 + 2 * up, 8 + 2 * up, pk(4 + up, ink, 256))
+  cx = bar_mid(TB_BELL)
+  if cx >= 0
+    on = 0
+    if om == 9
+      on = 1
+    end
+    bar_spot(UX_BELL, cx, on)
+    nn = note_count()
+    if bell_swing(cx - 10, cy - 10, nn + msg_new(), ink) == 0
+      ic(15, cx - 10, cy - 10, 20, ink)
+    end
+    ; the count grows for a moment when it changes
+    up = ani_arc(ani_since(AK_ONE | 16, nn * 100 + msg_new()), 320) * 3 / 256
+    ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
+    if nn != 0
+      rrect(cx + 1 - up, cy - 15 - up, 17 + 2 * up, 17 + 2 * up, pk(8 + up, th_acc(), 256))
+      dn = static DRN
+      dn[0] = 48 + imin(nn, 9)
+      s = slice dn 0 1
+      dt(F_TINY, cx + 10 - dtw(F_TINY, s) / 2, cy - 15, s, 0xffffff)
+    else
+      if msg_new() != 0
+        rrect(cx + 4 - up, cy - 12 - up, 8 + 2 * up, 8 + 2 * up, pk(4 + up, ink, 256))
+      end
     end
   end
   ; the volume
-  on = 0
-  if om == 10
-    on = 1
+  cx = bar_mid(TB_VOL)
+  if cx >= 0
+    on = 0
+    if om == 10
+      on = 1
+    end
+    bar_spot(UX_VOL, cx, on)
+    col = ink
+    if sys_get(SYS_SND) == 0
+      col = dim
+    end
+    ic(bar_speaker(), cx - 10, cy - 10, 20, col)
   end
-  cx = r0 - 162
-  bar_spot(UX_VOL, cx, on)
-  col = ink
-  if sys_get(SYS_SND) == 0
-    col = dim
-  end
-  ic(bar_speaker(), cx - 10, cy - 10, 20, col)
   ; the network: paler while nothing is connected
-  cx = r0 - 200
-  bar_spot(UX_NET, cx, 0)
-  col = ink
-  if clamp(gget(G_NET), 0, 3) == 0
-    col = dim
+  cx = bar_mid(TB_NET)
+  if cx >= 0
+    bar_spot(UX_NET, cx, 0)
+    col = ink
+    if clamp(gget(G_NET), 0, 3) == 0
+      col = dim
+    end
+    ic(10, cx - 10, cy - 10, 20, col)
   end
-  ic(10, cx - 10, cy - 10, 20, col)
   ; quick settings: two sliders. It stood in the taskbar as four signal bars
-  cx = r0 - 238
-  bar_spot(UX_CTL, cx, pn_shown(A_CTL))
-  ic(48, cx - 10, cy - 10, 20, ink)
+  cx = bar_mid(TB_CTL)
+  if cx >= 0
+    bar_spot(UX_CTL, cx, pn_shown(A_CTL))
+    ic(48, cx - 10, cy - 10, 20, ink)
+  end
   ; the battery, only where one is read: filled as far as it is charged, red when nearly empty, a bolt before it while on mains
-  bx = 0
   bst = sys_get(SYS_BATST)
-  if bst & 16 != 0
-    bx = 38
-    cx = r0 - 276
+  cx = bar_mid(TB_BATT)
+  if cx >= 0
     bar_spot(UX_BATT, cx, 0)
     if bst & 10 != 0
       ; on mains: the bolt before the battery, so that the charge can still be read
@@ -575,24 +699,16 @@ fn desk_topright
   ; the Hive: one button for the agents and VEGA. Beside its name a word only when there is something to say,
   ; and filled with the accent only when an agent waits for an answer
   hw = hive_word()
-  st = 0
-  if hw == 1
-    st = T_HIVE_ON
-  end
-  if hw == 2
-    st = T_HIVE_ASK1
-  end
-  if hw == 3
-    st = T_HIVE_OFF
-  end
-  pw = utw(F_BODY, T_HIVE) + 50
-  if st != 0
-    pw += utw(F_BODY, st) + 8
-  end
+  st = bar_hive()
   ; it widens for the word and then the word comes in
-  pw = ani(AK_ONE | 17, pw, 260)
+  e = bar_el(TB_HIVE)
+  pw = el_get(e, EC_W)
   wa = clamp((ani_since(AK_ONE | 18, st) - 110) * 256 / 170, 0, 256)
-  px = r0 - 268 - bx - pw
+  px = el_get(e, EC_X)
+  if bar_mid(TB_HIVE) < 0
+    lt_over(LS_BAR, 0)
+    ret
+  end
   al = 128
   if pn_shown(A_HIVE) != 0
     al = 220
@@ -643,6 +759,7 @@ fn desk_topright
     ani_fade_end()
   end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
+  lt_over(LS_BAR, 0)
 endfn
 
 ; ---------------------------------------------------------------- the dock: every app, search, the pinned apps, the running ones
@@ -1034,6 +1151,7 @@ endfn
 
 ; a look on trial: keep it, or it goes back by itself (apps/look.p)
 fn desk_trial
+  lt_bar()
   ; the panel that asked for it says the same itself (shell/change.p)
   if chg_shown() != 0
     chg_draw()
@@ -1058,6 +1176,9 @@ endfn
 ; ---------------------------------------------------------------- what the controls do
 ; a click on a shell control; 1 if it was one of ours. Called before anything else on the desktop.
 fn desk_click id:i64 x:i64 y:i64 -> i64
+  if lt_click(id) != 0
+    ret 1
+  end
   if chg_click(id, x, y) != 0
     ret 1
   end
