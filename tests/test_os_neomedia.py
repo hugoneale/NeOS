@@ -87,8 +87,12 @@ try:
     # ---- the shell finds them by itself
     q.key('meta_l', 'spc'); time.sleep(3); q.press('3', settle=10)
     check(wait_for(q, 'neomedia-home', lambda a: dark(a) and gold(a, (60, 130, 1860, 1000)) > 3000, 240), 'the library was read by itself: posters are on the first page')
-    still(q, 'neomedia-home', 90)
-    q.press('tab', settle=3); still(q, 'neomedia-films', 60)
+    if OUT: time.sleep(90)                     # every film looked into, every poster there
+    still(q, 'neomedia-home', 60)
+    q.press('tab', settle=3)
+    if OUT: time.sleep(30)
+    still(q, 'neomedia-films', 60)
+    if OUT: q.press('right', settle=2)         # the first film of the whole library has no poster
     q.press('ret', settle=4)
     check(wait_for(q, 'neomedia-film', lambda a: gold(a, (1100, 130, 1860, 1000)) > 1500, 60), 'the page of the film has its poster at the right')
     q.press('ret', settle=6)
@@ -97,15 +101,16 @@ try:
     time.sleep(8); a = shot(q, 'neomedia-words', True); check(pale(a) > 800, 'with the words beside it')
     q.press('m', settle=3); still(q, 'neomedia-menu', 12)
     for _ in range(5): q.press('down', settle=1)
-    b = shot(q, 'neomedia-menu-2'); q.press('ret', settle=6); a = shot(q, 'neomedia-chapter', True)
+    b = shot(q, 'neomedia-menu-2', True); q.press('ret', settle=6); a = shot(q, 'neomedia-chapter', True)
     check(np.abs(a - b)[100:800, 200:1300].mean() > 1, 'a chapter from the menu: another picture')
     q.press('esc', settle=3); q.press('esc', settle=4) if gold(shot(q, 'neomedia-back'), (1100, 130, 1860, 1000)) < 1500 else None
     a = still(q, 'neomedia-back'); check(gold(a, (1100, 130, 1860, 1000)) > 1500, 'Esc leads back to its page, which now says from where it goes on')
-    q.press('esc', settle=3); q.press('esc', settle=3); a = still(q, 'neomedia-carry', 40)
+    q.press('esc', settle=3); q.press('esc', settle=3); time.sleep(30 if OUT else 0); a = still(q, 'neomedia-carry', 40)
     # ---- shows and music
     for _ in range(2): q.press('tab', settle=3)
-    still(q, 'neomedia-shows'); q.press('ret', settle=4); still(q, 'neomedia-show'); q.press('esc', settle=3)
-    q.press('tab', settle=3); still(q, 'neomedia-music', 60)
+    if OUT: time.sleep(15)
+    still(q, 'neomedia-shows'); q.press('ret', settle=4); time.sleep(20 if OUT else 0); still(q, 'neomedia-show'); q.press('esc', settle=3)
+    q.press('tab', settle=3); time.sleep(20 if OUT else 0); still(q, 'neomedia-music', 60)
     q.press('ret', settle=4); a = still(q, 'neomedia-album'); q.press('ret', settle=6)
     b = shot(q, 'neomedia-plays', True)
     check((np.abs(a - b).max(2) > 24)[1030:1070, 1650:1860].sum() > 300, 'a song plays: it stands at the foot')
