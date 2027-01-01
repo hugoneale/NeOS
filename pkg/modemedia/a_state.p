@@ -1,4 +1,4 @@
-; pkg/modemedia: NeoMedia, the shell of the mode "Films and music" (docs/MODES.md). It covers the whole screen and leaves the top left
+; pkg/modemedia: NeoMedia, the shell of the mode Media (docs/MODES.md). It covers the whole screen and leaves the top left
 ; corner to the switcher. a_state.p: the window's cells, measures, words; b_song.p the songs that play; c_film.p the film that plays;
 ; d_cover.p pictures; e_view.p what is on the screen; f_hand.p keys, presses and time.
 ; Every name here starts with mdm_ or MDM_ (tools/genapps.py checks it).

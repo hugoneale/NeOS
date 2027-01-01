@@ -347,5 +347,5 @@ mds_leave       mds_leave          op                        -> v
 # NeoGames plays a game in the mode's place, and asks how many controllers there are and which games are open (shell/modegame.p)
 mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
-# Films and music leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
+# Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
 mds_bare        mds_bare           op     i<2                   -> v

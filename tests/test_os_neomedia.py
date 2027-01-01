@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoMedia, the shell of the mode Films and music (pkg/modemedia), in the booted NeOS image, where it is a program outside the kernel:
+"""NeoMedia, the shell of the mode Media (pkg/modemedia), in the booted NeOS image, where it is a program outside the kernel:
 films, a show and songs come from a USB stick into Videos with the USB drive app, the shell finds them by itself, plays a film with its
 words, goes to a chapter, goes on later where it was left, and plays an album that goes on behind the desktop.
 Run: tests/test_os_neomedia.py [--built] [--pictures FOLDER]   (QEMU, mkfs.exfat, ffmpeg; with --pictures the whole made-up library, and a

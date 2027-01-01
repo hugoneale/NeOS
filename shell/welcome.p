@@ -837,12 +837,22 @@ fn start_app x:i64 y:i64 w:i64 h:i64 win:i64
   g = el_open(EK_GRID, 5)
   el_pad(g, 0, 0, 3)
   el(g, EC_COLS, 2)
-  start_line(0, 22, PU_BLUE, T_GS1)
-  start_line(1, 27, PU_VIOLET, T_GS1 + 1)
-  start_line(2, 48, PU_SLATE, T_GS1 + 2)
-  start_line(3, 7, PU_TEAL, T_GS1 + 3)
-  start_line(4, 6, PU_VIOLET, T_GS1 + 4)
-  start_line(5, 66, PU_AMBER, T_GS6)
+  if tab_on() != 0
+    ; what is another way on the Tablet (shell/tablet.p)
+    start_line(0, 22, PU_BLUE, T_TB_G1)
+    start_line(1, 27, PU_VIOLET, T_TB_G1 + 1)
+    start_line(2, 48, PU_SLATE, T_TB_G1 + 2)
+    start_line(3, 5, PU_TEAL, T_TB_G1 + 3)
+    start_line(4, 6, PU_VIOLET, T_GS1 + 4)
+    start_line(5, 27, PU_AMBER, T_TB_G1 + 4)
+  else
+    start_line(0, 22, PU_BLUE, T_GS1)
+    start_line(1, 27, PU_VIOLET, T_GS1 + 1)
+    start_line(2, 48, PU_SLATE, T_GS1 + 2)
+    start_line(3, 7, PU_TEAL, T_GS1 + 3)
+    start_line(4, 6, PU_VIOLET, T_GS1 + 4)
+    start_line(5, 66, PU_AMBER, T_GS6)
+  end
   el_close()
   el_close()
   s = LS_WIN + A_START

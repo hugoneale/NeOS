@@ -72,9 +72,20 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ### NeOS 0.17.0, in the making
 
-* **NeoMedia**, the shell of the mode Films and music: every film, show and song of this PC on the whole screen, for the keys, a mouse or
+* **The Tablet**, the fifth mode: the same apps as on the desktop, still open, laid out for a finger. One fills the screen or two stand side by
+  side with a handle between them, a home page has every app, the dock has large tiles with names, and a keyboard on the screen types
+  where the real one would. Going back, every window is where it was ([MODES.md](MODES.md), "The Tablet"). Tried with a mouse; a driver for
+  touch screens is planned for 0.23.0.
+* **NeoMedia**, the shell of the mode Media: every film, show and song of this PC on the whole screen, for the keys, a mouse or
   a controller. It finds them in Videos and Music by itself, goes on where you stopped, shows subtitles and chapters, goes on to the next
   episode, plays albums with their covers, and searches as you write ([MEDIA.md](MEDIA.md), "NeoMedia"). Nothing it does leaves the PC.
+* **The five modes** are Desktop, Tablet, Media, Project and Games, in this order in the list and on the keys 1 to 5.
+* **The desktop rests.** With nobody at the keys or the pointer, NeOS draws only what changed and lets the processor halt: in QEMU 12 to 28% of
+  one processor instead of 100% ([DEPTH.md](DEPTH.md), "When nothing needs drawing").
+* **The dock and the top bar on Lattice**, the new way to lay things out: they keep their spacing at every size, and a layout someone made is
+  kept over a restart ([LATTICE.md](LATTICE.md)). Every screen is tested for contrast.
+* **Put right:** the three buttons of a window with tabs that fills the screen answer to the mouse. Files finds room for everything in a
+  narrow window.
 
 ### The shells and the switcher: NeOS 0.16.0
 

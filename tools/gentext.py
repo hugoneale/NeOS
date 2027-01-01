@@ -336,6 +336,11 @@ TB_HIDE|Hide
 TB_NUM|123
 TB_ABC|abc
 TB_SHIFT|Shift
+TB_G1|Home shows every app, and the search
+TB_G2|The button beside Close puts two apps side by side
+TB_G3|Drag the handle between two apps to share the screen
+TB_G4|The keyboard is at the end of the dock
+TB_G5|The logo in the corner goes back to the desktop
 TB_L0|qwertyuiop
 TB_L1|asdfghjkl
 TB_L2|zxcvbnm,.

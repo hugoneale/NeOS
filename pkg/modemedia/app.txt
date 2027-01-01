@@ -1,4 +1,4 @@
-# NeoMedia, the shell of the mode "Films and music" (shell/mode.p, docs/MODES.md, docs/MEDIA.md): the films, shows and songs of this PC,
+# NeoMedia, the shell of the mode Media (shell/mode.p, docs/MODES.md, docs/MEDIA.md): the films, shows and songs of this PC,
 # with where you stopped, and a player for each. What there is comes from media/medlib.p, films play through media/filmplay.p, and its
 # pages are laid out by Lattice (shell/lattice.p).
 id 241

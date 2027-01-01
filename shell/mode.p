@@ -1,6 +1,6 @@
 ; mode.p: the modes of NeOS and the switcher between them (docs/MODES.md). Compact P-Type (lowered by `p op` with the apps).
 ;
-; A mode is a shell that covers the whole screen, bars included: Games, Films and music, AI and projects. The desktop is mode 0,
+; A mode is a shell that covers the whole screen, bars included: Games, Media, Project. The desktop is mode 0,
 ; and it is the one that never unloads. Each shell is an app in a folder of its own (pkg/modegames, pkg/modemedia, pkg/modeai), so
 ; in the system it is a program outside the kernel and its memory comes back whole when it ends. Which apps may be a mode is
 ; written here and nowhere else: a program cannot make itself one.
@@ -195,7 +195,7 @@ fn mds_still w:i64 -> i64
   ret 1
 endfn
 
-; 1 for a window that hears of no time: those above, and a game whose menu is open over it. Films and music hears of it behind another
+; 1 for a window that hears of no time: those above, and a game whose menu is open over it. Media hears of it behind another
 ; mode too: a song goes on while one works, and a film rests (pkg/modemedia/g_hand.p)
 fn mds_hush w:i64 -> i64
   if mds_of(wget(w, W_APP)) == 2
@@ -509,7 +509,7 @@ fn mds_corner x:i64 y:i64 -> i64
   ret 1
 endfn
 
-; Films and music: on 1 a film plays and nobody touches anything, so the corner is empty too. The keys still open the list, and the
+; Media: on 1 a film plays and nobody touches anything, so the corner is empty too. The keys still open the list, and the
 ; shell takes it back with the next move of the pointer (pkg/modemedia/g_hand.p)
 fn mds_bare on:i64
   s = static MDSW

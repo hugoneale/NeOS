@@ -1,21 +1,22 @@
 # Modes
 
-NeOS has four modes. Each but the desktop is one shell that covers the whole screen.
+NeOS has five modes. Media, Project and Games are one shell each that covers the whole screen. The Tablet is the desktop itself with
+another face: the same apps, still open, laid out for a finger.
 
 | Mode | Shell | What it is for |
 |---|---|---|
 | Desktop | the desktop itself | windows, the bars, everything else |
+| Tablet | `shell/tablet.p` | the same apps for a screen one touches: one on the whole screen, or two side by side |
+| Media | `pkg/modemedia` (NeoMedia) | films, shows and music from the sofa, with the keys or a controller |
+| Project | `pkg/modeai` | the agents and the work they do |
 | Games | `pkg/modegames` (NeoGames) | your games, and one of them on the whole screen, for a controller |
-| Films and music | `pkg/modemedia` (NeoMedia) | watching and listening from the sofa, with the keys or a controller |
-| AI and projects | `pkg/modeai` | the agents and the work they do |
 
-All three shells are built (below).
 The keeper of the modes is `shell/mode.p`. Its test is `tests/test_modes.py`, in the simulator.
 
 ## The switcher
 
 The switcher is the logo in the top left corner, at the same place in every mode. It shows the mode in front.
-Pressed, it hangs the four logos under it, with no words:
+Pressed, it hangs the five logos under it, with no words:
 
 - a ring marks the mode in front,
 - a green dot marks a mode that is kept ready, so going there is at once,
@@ -24,12 +25,41 @@ Pressed, it hangs the four logos under it, with no words:
 A logo says its name, and which of the three it is, once the pointer has rested on it for two seconds.
 
 From the keys: Super+Space opens the list, and in a mode the Super key alone does. Then the arrows or Tab and Enter choose,
-1 to 4 go straight to a mode, Esc closes. Super+1 to 4 and Super+Tab were taken already (the screens and Task View).
+1 to 5 go straight to a mode, Esc closes. Super+1 to 4 and Super+Tab were taken already (the screens and Task View).
 
 On the desktop the corner used to hold the NeOS mark, which opened the system menu. That menu now opens from the name of the
 app beside it, and from the right button on the corner as before.
 
-## AI and projects
+## The Tablet
+
+![The home page of the Tablet](img/tablet-home.png)
+
+- **One app fills the screen**, its title in the top bar. Another one from the dock takes its place, and the first waits behind it with all
+  it had.
+- **Two side by side.** The middle button of an app gives a third of the screen away and asks for which app; press it again and the app has
+  the whole screen. The handle between two moves the line to a third, the middle or two thirds, and near an edge the app there gives
+  way. A third app from the dock takes the place of the one used last.
+- **Home** is a page with every app, by name or by what it is for, with the time and the search. The wheel, the arrows and the dots turn its
+  pages. Closing the last app leads here.
+- **The dock** has large tiles with names: Home, the apps that are always there, what is open, and the keyboard.
+- **The keyboard** takes the place of the dock, and the apps make room above it. It comes by itself with the search of the home page and goes
+  with it. A key that is held types on.
+- **Keys.** The Super key opens Home and goes back. Super with an arrow puts the app at that side, up gives it the whole screen, down puts it
+  away.
+- **Going back to the desktop** puts every window where it was, its size, its side and its screen. What was put away there stays away.
+
+| What a press reaches | At 1920 by 1080 | At 1280 by 720 |
+|---|---|---|
+| A tile of the dock | 92 by 96 | 80 by 84 |
+| A key of the keyboard | 106 by 62 | 106 by 50 |
+| The handle | 32 wide | 32 wide |
+
+`tab_on()` says whether the Tablet is in front. The desktop asks it where the two differ: what the bars take of the screen (`taskband`),
+where a window stands (`tab_fit`), and that no window is dragged, sized or minimised by its edge here. Its tests are
+`tests/test_tablet.py` in the simulator and `tests/test_os_tablet.py` in the booted system. It has been tried with a mouse only: NeOS
+has no driver for a touch screen yet (planned for 0.23.0).
+
+## Project
 
 A project is a folder. Those in `/home/neo/Projects` are projects, and so is any other folder whose path is a line of
 `Projects/Folders.txt` ("Start from a folder" writes it there; the folder itself is not moved or changed).
@@ -127,6 +157,8 @@ What a shell holds beyond that (pictures, sound, a model) is what decides whethe
 - A saved picture of a shell that is not loaded, shown while it starts.
 - The list of modes over a film that has the whole screen.
 - Letting a kept shell go after half an hour unused, and when memory runs short.
+- On the Tablet: a touch screen and its gestures, the keyboard coming up by itself in any field, its letters for other languages, and the
+  keyboard at sign-in.
 - In NeoMedia: see the end of its part in [MEDIA.md](MEDIA.md).
 - In NeoGames: friends, clips of a game, and games made for other systems.
 - Helpers that work on a project by themselves, and a plan written by VEGA.

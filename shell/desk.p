@@ -1062,13 +1062,24 @@ fn dock_lay x:i64 y:i64 bw:i64 run:i64
   s.u64[0] = sum - all
 endfn
 static DKE 16            ; how much wider the dock is by what was changed by hand; its width now
+; where the bar at the bottom begins. On the Tablet it shows only while Start is open, over the keyboard when that is up
+fn dock_y -> i64
+  if tab_on() == 0
+    ret gget(G_H) - taskband() + 2
+  end
+  y = gget(G_H) - 10 - dock_h()
+  if tb(7) != 0
+    y -= tab_kbh() + 10
+  end
+  ret y
+endfn
 fn desk_bottom
   bar_is(PT_DOCK)
   ink = bar_ink()
   dp = dock_pitch()
   dh = dock_h()
   W = gget(G_W)
-  y = gget(G_H) - taskband() + 2 + fl_bar_dy()
+  y = dock_y() + fl_bar_dy()
   bw = clamp(W - 1030, 200, 250)
   ; without the search line only its margins go too
   if lk_or(LK_DOCK_SEARCH, 1) == 0

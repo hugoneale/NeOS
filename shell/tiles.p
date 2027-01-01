@@ -2465,7 +2465,7 @@ fn td_grid k:i64 -> i64
   if k == 0
     ret clamp((gget(G_W) - 120) / 88, 4, 40)
   end
-  ret clamp((gget(G_H) - TOPH - taskband() - 40) / 88, 2, 40)
+  ret clamp((dock_y() - TOPH - 42) / 88, 2, 40)
 endfn
 const TD_C 76
 ; where tile i is drawn: k 0 x, 1 y, 2 w
@@ -2478,7 +2478,7 @@ fn tl_at i:i64 k:i64 -> i64
       ret (gget(G_W) - st_wide()) / 2 + tl_left() + tl(i, 3) * (c + 12)
     end
     if k == 1
-      top = gget(G_H) - taskband() + 2 - st_body()
+      top = dock_y() - st_body()
       ret top + 60 + tl(i, 4) * (c + 12)
     end
   else
@@ -2627,10 +2627,19 @@ fn tl_start x:i64 y:i64 w:i64 h:i64
   held = 0
   for i 0 tln(0)
     if tl(i, 0) == 1
+      fits = 1
+      if e == 0
+        ; a low sheet shows the rows it has room for
+        if tl_at(i, 1) + tl_high(tl(i, 2), tl_at(i, 2)) > y + h - 54
+          fits = 0
+        end
+      end
       if tln(4) == i + 1
         held = i + 1
       else
-        tl_one(i)
+        if fits != 0
+          tl_one(i)
+        end
       end
     end
   end
@@ -3000,7 +3009,7 @@ fn tl_drop x:i64 y:i64 -> i64
   if tl(i, 0) == 1
     p = st_cell() + 12
     col = px - (gget(G_W) - st_wide()) / 2 - tl_left() + p / 2
-    row = py - (gget(G_H) - taskband() + 2 - st_body() + 60) + p / 2
+    row = py - (dock_y() - st_body() + 60) + p / 2
     col = imax(col, 0) / p
     row = imax(row, 0) / p
   else

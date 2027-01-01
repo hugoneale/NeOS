@@ -38,7 +38,7 @@ fn st_wide -> i64
 endfn
 ; the most it may hold above its bar
 fn st_most -> i64
-  ret imin(700, gget(G_H) - TOPH - taskband() - 24)
+  ret imin(700, dock_y() - TOPH - 26)
 endfn
 ; the side of one cell of the tiles' grid, ten across with 12 between them
 fn st_cell -> i64
@@ -966,7 +966,7 @@ fn ds_exact -> i64
   end
   ret 0
 endfn
-; the app whose whole name was typed ("AI and projects" is a name, not a question), or 0
+; the app whose whole name was typed ("Quick settings" is a name, not a question), or 0
 fn ds_isapp ql:i64 -> i64
   nb = static DRN
   for a 1 NAPPS
@@ -1839,9 +1839,17 @@ endfn
 fn ds_list x:i64 y:i64 w:i64 h:i64
   pw = 306
   lw = w - pw - 24 - 14 - 20
+  ; over the Tablet's keyboard on a small screen there is room for the list alone
+  low = 0
+  if h < 384
+    low = 1
+    lw = w - 28
+  end
   ds_walk(x + 14, y + h, lw, 0)
   ds_walk(x + 14, y + h, lw, 1)
-  ds_pane(x + w - 24 - pw, y + h - 14 - 40 - 12 - pw, pw)
+  if low == 0
+    ds_pane(x + w - 24 - pw, y + h - 14 - 40 - 12 - pw, pw)
+  end
 endfn
 
 ; what is in Start above its bar, x y w h

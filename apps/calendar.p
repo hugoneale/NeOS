@@ -519,6 +519,14 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   side = 320
   gx = x + 24
   gw = w - side - 48
+  ; in a narrow window the chosen day stands under the month, ph high, and not beside it
+  ph = 0
+  if w < 720
+    if h >= 640
+      ph = clamp(h * 5 / 12, 290, 384)
+      gw = w - 48
+    end
+  end
   top = y + TITLEH + 14
   a = dk(F_ROWT, gx, top + 6, AT_MON1 + mon - 1, ink)
   dnum(F_ROWT, gx + a + 8, top + 6, ymd / 10000, mut)
@@ -544,7 +552,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   f = cal_first(day)
   s0 = f - cal_weekday(f)
   cy0 = hy + 34
-  ch = (y + h - 20 - cy0) / 6
+  ch = (y + h - ph - 20 - cy0) / 6
   for i 0 42
     d = s0 + i
     cx = gx + i % 7 * cwid
@@ -596,10 +604,16 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hit(10 + i, cx, cy, cwid, ch)
   end
   ; the chosen day
-  sx = x + w - side
-  rrect(sx, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  px = sx + 20
+  px = x + w - side + 20
   pw = side - 40
+  if ph != 0
+    px = gx
+    pw = gw
+    top = y + h - ph + 14
+    sep(x, top - 14, w)
+  else
+    rrect(px - 20, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  end
   dk(F_SMALL, px, top, AT_DAY0 + cal_weekday(day), mut)
   a = dnum(F_ROWT, px, top + 22, ymd % 100, ink)
   dk(F_ROWT, px + a + 8, top + 22, AT_MON1 + mon - 1, ink)

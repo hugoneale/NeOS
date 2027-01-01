@@ -45,7 +45,7 @@ HOME, DFILES, DBROWSER, DTERM, DEDIT, DKEYS = 0, 1, 2, 3, 4, 6
 HALF = click(W - BARX - 69, 88)          # the middle button of an app with tabs that fills the screen
 def grid(i): return click(276 + 152 * (i % 10), 310 + 132 * (i // 10))
 def side(i): return click(1355 + 150 * (i % 4), 184 + 132 * (i // 4))
-CALCULATOR = 4                           # its place from A to Z
+CALCULATOR = 3                           # its place from A to Z
 SEARCH = click(1550, 130)
 GRIP = BARX + lw(168) + GAP // 2
 def kb(row, at, w=4): return int(352 + (at + w / 2) * 1702 / 64) - 4, 818 + 62 * row + 27
@@ -93,6 +93,8 @@ case('the keyboard takes the place of the dock, and the app makes room', go(1) +
 FIND = go(1) + dock(HOME) + T(10) + SEARCH + T(10) + T(10)
 case('its keys type', FIND + press(2, 13) + press(1, 2) + press(1, 34) + E(18, 10, 3) + press(0, 40, 6) + E(18, 10, 2))
 case('Enter starts what was found', FIND + press(2, 13) + press(1, 2) + press(1, 34) + press(2, 13) + T(20) + press(1, 38, 8) + T(6) + left(CALC))
+case('what was found stands over the keyboard, where it can be pressed', FIND + press(2, 13) + press(1, 2) + press(1, 34) + T(20) + click(780, 692) + T(6) + left(CALC) + keyboard(0))
+case('and on a small screen a button opens the search', ['P 18 3'] + T(4) + go(1) + click(383, 659) + T(10) + click(1133, 106) + T(10) + keyboard(2) + key(ord('c')) + key(ord('a')) + key(ord('l')) + T(20) + click(590, 381) + T(6) + left(CALC))
 case('a key that is held types on', FIND + ['M %d %d' % kb(2, 13), 'D %d %d' % kb(2, 13)] + T(25) + ['U %d %d' % kb(2, 13)] + T() + E(18, 10, 6))
 
 SMALL = ['P 18 3'] + T(4)

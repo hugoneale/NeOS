@@ -334,22 +334,27 @@ const T_TB_HIDE 330
 const T_TB_NUM 331
 const T_TB_ABC 332
 const T_TB_SHIFT 333
-const T_TB_L0 334
-const T_TB_L1 335
-const T_TB_L2 336
-const T_TB_N0 337
-const T_TB_N1 338
-const T_TB_N2 339
-const T_MG_LIB 340
-const T_MG_MENU 341
-const T_MG_NOW 342
-const T_MG_BACK 343
-const T_MG_LIBN 344
-const T_MG_LEAVE 345
-const T_MG_LEAVEN 346
-const T_MG_END 347
-const T_MG_VOL 348
-const T_MG_HOW 349
+const T_TB_G1 334
+const T_TB_G2 335
+const T_TB_G3 336
+const T_TB_G4 337
+const T_TB_G5 338
+const T_TB_L0 339
+const T_TB_L1 340
+const T_TB_L2 341
+const T_TB_N0 342
+const T_TB_N1 343
+const T_TB_N2 344
+const T_MG_LIB 345
+const T_MG_MENU 346
+const T_MG_NOW 347
+const T_MG_BACK 348
+const T_MG_LIBN 349
+const T_MG_LEAVE 350
+const T_MG_LEAVEN 351
+const T_MG_END 352
+const T_MG_VOL 353
+const T_MG_HOW 354
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2540,6 +2545,56 @@ fn text k:i64 -> i64
   if eq k T_TB_SHIFT
     st64 b 0 0x7466696853
     n = 5
+  end
+  ; 'Home shows every app, and the search'
+  if eq k T_TB_G1
+    st64 b 0 0x6f687320656d6f48
+    st64 b 1 0x7972657665207377
+    st64 b 2 0x6e61202c70706120
+    st64 b 3 0x6573206568742064
+    st64 b 4 0x68637261
+    n = 36
+  end
+  ; 'The button beside Close puts two apps side by side'
+  if eq k T_TB_G2
+    st64 b 0 0x7474756220656854
+    st64 b 1 0x6469736562206e6f
+    st64 b 2 0x2065736f6c432065
+    st64 b 3 0x6f77742073747570
+    st64 b 4 0x6973207370706120
+    st64 b 5 0x6973207962206564
+    st64 b 6 0x6564
+    n = 50
+  end
+  ; 'Drag the handle between two apps to share the screen'
+  if eq k T_TB_G3
+    st64 b 0 0x6568742067617244
+    st64 b 1 0x20656c646e616820
+    st64 b 2 0x206e656577746562
+    st64 b 3 0x73707061206f7774
+    st64 b 4 0x72616873206f7420
+    st64 b 5 0x6373206568742065
+    st64 b 6 0x6e656572
+    n = 52
+  end
+  ; 'The keyboard is at the end of the dock'
+  if eq k T_TB_G4
+    st64 b 0 0x6279656b20656854
+    st64 b 1 0x207369206472616f
+    st64 b 2 0x6520656874207461
+    st64 b 3 0x687420666f20646e
+    st64 b 4 0x6b636f642065
+    n = 38
+  end
+  ; 'The logo in the corner goes back to the desktop'
+  if eq k T_TB_G5
+    st64 b 0 0x6f676f6c20656854
+    st64 b 1 0x20656874206e6920
+    st64 b 2 0x672072656e726f63
+    st64 b 3 0x6b6361622073656f
+    st64 b 4 0x20656874206f7420
+    st64 b 5 0x706f746b736564
+    n = 47
   end
   ; 'qwertyuiop'
   if eq k T_TB_L0

@@ -61,7 +61,7 @@ case('Allow under Quick settings does the same, and an agent that finishes with 
 x, y = where(press([], HIVE, GREMLIN), 60, 2)
 off = press([], HIVE, SWITCH, GREMLIN)
 case('with the switch off an agent\'s job button does nothing', off + [f'M {x} {y}', f'D {x} {y}', 'R', f'U {x} {y}'] + ['T', 'R'] * 12 + [f'E 31 {TESTRUN} 0', f'E 30 {STOP} 1'])
-# and in the shell "AI and projects" (pkg/modeai), with a project open: 28 Allow, 29 Deny, 3 the one switch
+# and in the shell of the mode Project (pkg/modeai), with a project open: 28 Allow, 29 Deny, 3 the one switch
 def key(c, m=0): return [f'K {c} {m}'] + ['T'] * 3 + ['R']
 def project(steps): return steps + key(32, 1) + key(52) + ['T'] * 25 + ['R'] + sum((key(ord(c)) for c in 'Holiday'), []) + key(13) + ['T', 'R'] * 4
 case('the question is in the projects shell too, and waiting runs nothing', project(asked) + ['T', 'R'] * 40 + [f'E 31 {REMOVE} 0', f'E 32 0 {AG_WRENCH}'])

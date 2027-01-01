@@ -743,25 +743,42 @@ fn tab_homepage
       z = dt(F_ROWT, x + 44 + tw, y + 62, s, ink)
       z = dk(F_ROWT, x + 51 + tw + dtw(F_ROWT, s), y + 62, AT_MON1 + v / 100 % 100 - 1, ink)
     end
-    ; the one search line there is: a press opens Start with it
-    sw = imin(420, w / 3)
-    sx = x + w - sw
-    sy = y + 38
-    rrect(sx, sy, sw, 52, pk(26, mix(th_card(), th_ink(), 40), 256))
-    rrect(sx + 1, sy + 1, sw - 2, 50, pk(25, th_card(), 256))
-    ic(19, sx + 20, sy + 16, 20, th_muted())
-    dk(F_BODY, sx + 54, sy + 14, AT_DS_HINT, th_muted())
-    ux_hit(UX_TBFIND, sx, sy, sw, 52)
+    ; the one search line there is: a press opens Start with it, and while that is open it is down there
+    f = 256 - ani(AK_ONE | 34, imin(gget(G_START), 1) * 256, 200)
+    if f > 0
+      sw = imin(420, w / 3)
+      sx = x + w - sw
+      sy = y + 38
+      if a >= 256
+        ani_fade(sx, sy, sw, 52, f)
+      end
+      rrect(sx, sy, sw, 52, pk(26, mix(th_card(), th_ink(), 40), 256))
+      rrect(sx + 1, sy + 1, sw - 2, 50, pk(25, th_card(), 256))
+      ic(19, sx + 20, sy + 16, 20, th_muted())
+      dk(F_BODY, sx + 54, sy + 14, AT_DS_HINT, th_muted())
+      ux_hit(UX_TBFIND, sx, sy, sw, 52)
+      if a >= 256
+        ani_fade_end()
+      end
+    end
   end
   desk_panel(x, y + hh, w, H - y - hh, 224)
   ux_hit(UX_BLOCK, x, y + hh, w, H - y - hh)
   z = tab_groups(x + 20, y + hh + 16)
+  bx = x + w - 20
   if tb(0) != 0
     ; back to what was open
     bw = utw(F_BTN, T_TB_BACK) + 40
     lifted(x + w - bw - 20, y + hh + 16, bw, 44, 12)
     utc(F_BTN, F_BTN_ASC, x + w - bw / 2 - 20, y + hh + 28, T_TB_BACK, th_ink())
     ux_hit(UX_TBBACK, x + w - bw - 20, y + hh + 16, bw, 44)
+    bx = x + w - bw - 28
+  end
+  if hh == 0
+    ; no room for the time and the line: a button in its place
+    lifted(bx - 44, y + 16, 44, 44, 12)
+    ic(19, bx - 32, y + 28, 20, th_ink())
+    ux_hit(UX_TBFIND, bx - 44, y + 16, 44, 44)
   end
   tab_apps(x + 4, y + hh + 74, w - 8, H - y - hh - 74)
   ani_fade_end()

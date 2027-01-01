@@ -174,7 +174,7 @@ into a booted system from outside: the test writes its files with small apps mad
 
 ![The first page of NeoMedia](img/neomedia-home.png)
 
-The shell of the mode Films and music ([MODES.md](MODES.md)): every film, show and song of this PC on the whole screen, for the keys, a
+The shell of the mode Media ([MODES.md](MODES.md)): every film, show and song of this PC on the whole screen, for the keys, a
 mouse or a controller. It is the program `pkg/modemedia` (app 241). Nothing it does leaves the PC, and it never changes a file of yours.
 
 | Page | |

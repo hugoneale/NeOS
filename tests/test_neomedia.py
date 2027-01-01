@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoMedia, the shell of the mode Films and music (pkg/modemedia, media/medlib.p, docs/MEDIA.md), in the simulator, with a small library of
+"""NeoMedia, the shell of the mode Media (pkg/modemedia, media/medlib.p, docs/MEDIA.md), in the simulator, with a small library of
 films, a show and songs that is made for the test (tests/medialib.py).
   the pages      Tab goes through them, every control is on the screen in both sizes, Esc goes back to where one was
   a film         plays, rests, jumps, shows the words of the file beside it, its chapters, and goes on later where it was left
@@ -173,7 +173,7 @@ case('nothing has these letters', GO + typ('qqq') + cell('MDM_LN', 0) + key(ESC)
 FOLD = GO + key(TAB) * 4 + cell('MDM_FOC', 200) + key(RIGHT) * 5 + cell('MDM_FOC', 205) + key(ENTER, 40)
 case('Videos is left out of the library, and comes back', FOLD + text('/home/neo/Documents/Media/folders.txt', lambda s: s.split() == ['/home/neo/Music'] or s) + key(TAB) * 2 + page('FILMS') + cell('MDM_LN', 0) + boxes(has(62, 63)) + key(RIGHT) + cell('MDM_FOC', 63) + key(ENTER, 6) + page('SET')
      + key(RIGHT) * 5 + key(ENTER, 60) + key(TAB) * 2 + cell('MDM_LN', 3))
-case('what was chosen is kept after the shell was unloaded', GO + key(TAB) * 4 + key(DOWN) * 2 + key(RIGHT) * 0 + cell('MDM_FOC', lambda v: v in (64, 65)) + key(RIGHT) + key(ENTER, 40) + cell('MDM_LIGHT', 1) + mode(1) + mode(3) + ['E 39 2 0'] + GO + page('HOME') + cell('MDM_LIGHT', 1))
+case('what was chosen is kept after the shell was unloaded', GO + key(TAB) * 4 + key(DOWN) * 2 + key(RIGHT) * 0 + cell('MDM_FOC', lambda v: v in (64, 65)) + key(RIGHT) + key(ENTER, 40) + cell('MDM_LIGHT', 1) + mode(3) + mode(4) + ['E 39 2 0'] + GO + page('HOME') + cell('MDM_LIGHT', 1))
 case('with nothing there it says what to do', GO + cell('MDM_LN', 0) + boxes(has(*BAR, 62, 63)) + key(TAB, 20) + boxes(has(62, 63)) + key(TAB, 20) + boxes(has(62)) + key(TAB, 20) + boxes(has(62, 20, 21)), 'empty')
 
 only = [a for a in sys.argv[1:] if a != '--built']
