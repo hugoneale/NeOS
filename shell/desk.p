@@ -685,10 +685,41 @@ fn vol_click id:i64 x:i64 -> i64
   ret 0
 endfn
 
+; "Wed 30 Dec" in CLD; how long it is
+fn bar_day -> i64
+  day = gget(G_DAY) - 1
+  v = cal_to_ymd(day)
+  b = static CLD
+  t = static ATB
+  n = atext(AT_DY0 + cal_weekday(day))
+  for i 0 n
+    b[i] = t[i]
+  end
+  b[n] = 32
+  n += 1
+  d = v % 100
+  if d >= 10
+    b[n] = 48 + d / 10
+    n += 1
+  end
+  b[n] = 48 + d % 10
+  b[n + 1] = 32
+  n += 2
+  m = atext(AT_MON1 + v / 100 % 100 - 1)
+  for i 0 3
+    b[n + i] = t[i]
+  end
+  n += 3
+  ret n
+endfn
 ; the clock at the right end: the day and the time. Its room stays the same, so that the icons beside it stand still
 fn bar_clkw -> i64
   if bar_dated() != 0
-    ret 190
+    ; as wide as this day is written: what stands beside it moves once a day, never with the minutes
+    b = static CLD
+    n = bar_day()
+    s = slice b 0 n
+    ret 105 + dtw(F_BODY, s)
   end
   ret 90
 endfn
@@ -713,30 +744,8 @@ fn desk_clock right:i64
   x = rx - dtw(F_BTN, s)
   clock_roll(rx, y, s, ink)
   if bar_dated() != 0
-    ; "Wed 30 Dec": the day of the week, the day, the first three letters of the month
-    day = gget(G_DAY) - 1
-    v = cal_to_ymd(day)
     b = static CLD
-    t = static ATB
-    n = atext(AT_DY0 + cal_weekday(day))
-    for i 0 n
-      b[i] = t[i]
-    end
-    b[n] = 32
-    n += 1
-    d = v % 100
-    if d >= 10
-      b[n] = 48 + d / 10
-      n += 1
-    end
-    b[n] = 48 + d % 10
-    b[n + 1] = 32
-    n += 2
-    m = atext(AT_MON1 + v / 100 % 100 - 1)
-    for i 0 3
-      b[n + i] = t[i]
-    end
-    n += 3
+    n = bar_day()
     s = slice b 0 n
     x = x - 9 - dtw(F_BODY, s)
     dt(F_BODY, x, y, s, mix(ink, bar_paper(), 40))
