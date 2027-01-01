@@ -298,7 +298,7 @@ fn ux_wash x:i64 y:i64 w:i64 h:i64 vp:i64
   end
   flat(fb, x, y, w, h)
   ; the light falls from above and is gone at the lower edge
-  veil(x, y, w, h, r, (20 * v / 256) << 40 | 0xffffff)
+  veil(x, y, w, h, r, (16 * v / 256) << 40 | 0xffffff)
 endfn
 
 ; a small dark label centred on cx, its bottom at by
