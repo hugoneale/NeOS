@@ -12,13 +12,15 @@ const UX_SCR 260
 const UX_KEEP 270
 const UX_PANELB 274
 const UX_DTAB 280
-; which tab of the app drawer shows
+; which group of apps All apps shows
 const G_DTAB 50
-; which page of the drawer's grid of apps shows
+; which page of All apps shows
 const G_DPAGE 54
 const BARX 19
 const UX_BACK 271
-static DKS 32
+; 0 the next button is filled with the accent, 1 2 the colours of the two bars as they were last drawn, 3 which bar is being drawn (PT_TOP, PT_DOCK),
+; 4 to 7 the dock's place
+static DKS 64
 const UX_BELL 320
 const UX_NET 321
 const UX_BATT 322
@@ -50,7 +52,68 @@ fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
 endfn
 
 ; the bars: smoky glass that lets the lava through, with white writing on it. Marble keeps its stone and dark writing
+; the bottom bar as it was last drawn, Start included, which is the same sheet grown tall: 0 x 1 y 2 w 3 h, 4 how wide it is while
+; Start is closed, 5 1 while the bar is drawn on Start's light sheet, 6 1 while the apps beside the search line are covered by it
+static DKBAR 64
+fn dkg k:i64 -> i64
+  g = static DKBAR
+  ret g.u64[k]
+endfn
+fn dkg_set k:i64 v:i64
+  g = static DKBAR
+  g.u64[k] = v
+endfn
+; the colour bar p (PT_TOP, PT_DOCK) was given for itself, or -1 (apps/bywords.p)
+fn bar_own p:i64 -> i64
+  if p == PT_DOCK
+    ret lk(LK_BAR_DOCK)
+  end
+  ret lk(LK_BAR_TOP)
+endfn
+; the colour it was last drawn in
+fn bar_tint p:i64 -> i64
+  s = static DKS
+  ret s.u64[p - 1]
+endfn
+fn bar_is p:i64
+  s = static DKS
+  s.u64[3] = p
+endfn
+; dark glass with pale writing: at night, or where its own colour is dark
+fn bar_night -> i64
+  s = static DKS
+  c = bar_own(s.u64[3])
+  if c >= 0
+    if bar_ink() == 0xffffff
+      ret 1
+    end
+    ret 0
+  end
+  ret ss_get(S_DARK)
+endfn
+; what pale writing on a bar is mixed towards
+fn bar_paper -> i64
+  s = static DKS
+  c = bar_own(s.u64[3])
+  if c >= 0
+    ret c
+  end
+  ret th_card()
+endfn
 fn bar_ink -> i64
+  if dkg(5) != 0
+    ret th_ink()
+  end
+  s = static DKS
+  c = bar_own(s.u64[3])
+  if c >= 0
+    if ss_get(S_CONTRAST) == 0
+      if lk_contrast(0xffffff, c) >= 45
+        ret 0xffffff
+      end
+      ret 0x1c1216
+    end
+  end
   if th_soda() != 0
     if lk(LK_BAR) < 0
       if ss_get(S_CONTRAST) == 0
@@ -67,6 +130,7 @@ fn bar_ink -> i64
 endfn
 fn desk_bar x:i64 y:i64 w:i64 h:i64
   fb = static FB
+  lc_room(1)
   tint = lc_tint(0xa8868f)
   a = 150
   if ss_get(S_THEME) == TH_CLEAN
@@ -82,7 +146,10 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   if ss_get(S_DARK) != 0
     if ss_get(S_THEME) == TH_SODA
       tint = ui_glass()
-      a = 172
+      if lk(LK_ROOM) >= 0
+        tint = lc_tint(0x1d0c15)
+      end
+      a = 222
       night = 1
     end
   end
@@ -91,14 +158,32 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     tint = lk(LK_BAR)
     a = 215
   end
+  s = static DKS
+  which = s.u64[3]
+  own = bar_own(which)
+  if own >= 0
+    tint = own
+    a = 225
+  end
+  if which != 0
+    s.u64[which - 1] = tint
+  end
   if ss_get(S_CONTRAST) != 0
     tint = lc_tint(0x3a1a24)
+    if night != 0
+      tint = th_card()
+    end
   end
+  shade = lc_tint(0x2a0c16)
+  lc_room(0)
   raise(x, y, w, h, 14, 3)
   material(tint, a, 3, 2, 14)
   fx_rect(x, y, w, h, 14)
   glass(fb, x, y, w, h)
   ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
+  if own >= 0
+    ret
+  end
   if night != 0
     if lk(LK_BAR) < 0
       veil(x, y, w, h, 14, 20 << 40 | 0xffffff)
@@ -106,7 +191,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     end
   end
   if bar_ink() == 0xffffff
-    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | lc_tint(0x2a0c16))
+    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | shade)
   else
     veil(x, y, w, h, 14, 60 << 40 | 0xffffff)
   end
@@ -148,20 +233,17 @@ endfn
 const BARH 48
 fn desk_topleft
   fb = static FB
+  bar_is(PT_TOP)
   ink = bar_ink()
   f = gget(G_FOCUS)
   k = T_NEOS
-  full = 0
+  full = wm_barwin()
   if f != 0
     k = app_tk(wget(f, W_APP))
-    if wget(f, W_MODE) == M_MAX
-      if wget(f, W_MIN) == 0
-        full = 1
-      end
-    end
   end
   W = gget(G_W)
   desk_bar(BARX, bary(), W - 2 * BARX, BARH)
+  bar_light(0, BARX, bary(), W - 2 * BARX, BARH)
   mx = static MX
   brand(BARX + 18, bary() + 7, 0)
   ux_hit(UX_MENUT, BARX, bary(), 72, BARH)
@@ -206,7 +288,7 @@ fn desk_topleft
     x += count * 34 + 4
   end
   ; a full-screen window has no title bar of its own: its buttons are here
-  if full == 1
+  if full != 0
     rrect(x, bary() + 6, 150, 36, pk(10, th_card(), 200))
     draw_winbtns(fb, x, bary() + 5, 140, 1)
     ux_hit(UX_WMIN, x + 10, bary() + 7, 42, 34)
@@ -217,8 +299,13 @@ endfn
 
 ; one round place of the right-hand row, 40 px wide, lit while what it opens is open
 fn bar_spot id:i64 cx:i64 on:i64
+  a = 0
   if on != 0
-    rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), 56))
+    a = 56
+  end
+  a = ani(AK_ONE | (4096 + id), a, 160)
+  if a != 0
+    rrect(cx - 18, bary() + 6, 36, 36, pk(10, bar_ink(), a))
   end
   ux_hit(id, cx - 20, bary() + 4, 40, 40)
 endfn
@@ -329,7 +416,7 @@ fn desk_clock
   t = static TBC
   s = slice t 0 n
   x = rx - dtw(F_BTN, s)
-  dt(F_BTN, x, y, s, ink)
+  clock_roll(rx, y, s, ink)
   if bar_dated() != 0
     ; "Wed 30 Dec": the day of the week, the day, the first three letters of the month
     day = gget(G_DAY) - 1
@@ -357,7 +444,7 @@ fn desk_clock
     n += 3
     s = slice b 0 n
     x = x - 9 - dtw(F_BODY, s)
-    dt(F_BODY, x, y, s, mix(ink, th_card(), 40))
+    dt(F_BODY, x, y, s, mix(ink, bar_paper(), 40))
   end
   x0 = rx + 18 - bar_clkw()
   ux_hit(UX_CLOCK, x0, bary() + 4, bar_clkw() - 6, 40)
@@ -365,6 +452,7 @@ endfn
 
 ; the right half: the Hive, the account, VEGA, power supply, network, volume, messages, power
 fn desk_topright
+  bar_is(PT_TOP)
   ink = bar_ink()
   fb = static FB
   W = gget(G_W)
@@ -378,7 +466,7 @@ fn desk_topright
   ; from the right: power, the account, a hairline, then
   ; messages, sound, network and the quick settings. The Hive's pill stands at the left end, where it can grow.
   ; A battery stands left of the quick settings only where one is read (docs/DESIGN.md: numbers are measured or not shown)
-  dim = mix(ink, th_card(), 130)
+  dim = mix(ink, bar_paper(), 130)
   on = 0
   if ov(25) == 7
     on = 1
@@ -416,18 +504,22 @@ fn desk_topright
   end
   cx = r0 - 124
   bar_spot(UX_BELL, cx, on)
-  ic(15, cx - 10, cy - 10, 20, ink)
-  ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
   nn = note_count()
+  if bell_swing(cx - 10, cy - 10, nn + msg_new(), ink) == 0
+    ic(15, cx - 10, cy - 10, 20, ink)
+  end
+  ; the count grows for a moment when it changes
+  up = ani_arc(ani_since(AK_ONE | 16, nn * 100 + msg_new()), 320) * 3 / 256
+  ; how many things need an answer, in the accent; a dot in the bar's own ink for what has come since the list was last seen
   if nn != 0
-    rrect(cx + 1, cy - 15, 17, 17, pk(8, th_acc(), 256))
+    rrect(cx + 1 - up, cy - 15 - up, 17 + 2 * up, 17 + 2 * up, pk(8 + up, th_acc(), 256))
     dn = static DRN
     dn[0] = 48 + imin(nn, 9)
     s = slice dn 0 1
     dt(F_TINY, cx + 10 - dtw(F_TINY, s) / 2, cy - 15, s, 0xffffff)
   else
     if msg_new() != 0
-      rrect(cx + 4, cy - 12, 8, 8, pk(4, ink, 256))
+      rrect(cx + 4 - up, cy - 12 - up, 8 + 2 * up, 8 + 2 * up, pk(4 + up, ink, 256))
     end
   end
   ; the volume
@@ -496,6 +588,9 @@ fn desk_topright
   if st != 0
     pw += utw(F_BODY, st) + 8
   end
+  ; it widens for the word and then the word comes in
+  pw = ani(AK_ONE | 17, pw, 260)
+  wa = clamp((ani_since(AK_ONE | 18, st) - 110) * 256 / 170, 0, 256)
   px = r0 - 268 - bx - pw
   al = 128
   if pn_shown(A_HIVE) != 0
@@ -508,17 +603,27 @@ fn desk_topright
     hk = 0xffffff
     hc = 0xffffff
   else
-    if ss_get(S_DARK) != 0
+    if bar_night() != 0
       ; on dark glass the pill is a lighter pane of the same glass, with pale writing
       al = al / 5
       hk = th_ink()
       hc = th_muted()
+      if bar_own(PT_TOP) >= 0
+        hk = 0xffffff
+        hc = 0xffffff
+      end
     end
     rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, al))
     rrect(px, cy - 15, pw, 30, pk(15, 0xffffff, 20))
     if hw == 3
-      if ss_get(S_DARK) == 0
+      if bar_night() == 0
         hc = 0x8a5a66
+      end
+    end
+    if hw == 1
+      ; while an agent works the pill breathes, once in three seconds
+      if ss_get(S_REDUCE) == 0
+        rrect(px, cy - 15, pw, 30, pk(15, 0x7b5bd6, 22 + 20 * fx_sin(mo_clock() % 3000 * 1024 / 3000) / 4096))
       end
     end
   end
@@ -528,11 +633,13 @@ fn desk_topright
   if st != 0
     sk = hk
     if hw != 2
-      if ss_get(S_DARK) == 0
+      if bar_night() == 0
         sk = 0x664850
       end
     end
+    ani_fade(px, cy - 15, pw, 30, wa)
     r = t_body(px + 42 + utw(F_BODY, T_HIVE), cy - 12, st, sk)
+    ani_fade_end()
   end
   ux_hit(UX_HIVE, px, cy - 18, pw, 36)
 endfn
@@ -551,9 +658,16 @@ static DRUN 144
 ; the tiles as they were last drawn: how many, then the app of each << 32 | where it begins
 static DCKX 200
 const UX_DRUN 800
-const DCKP 54
-const DCKT 42
-const DCKH 60
+; a tile of the dock, the room one takes and the dock's height: 42, 54 and 60 unless the look says otherwise
+fn dock_tile -> i64
+  ret lk_or(LK_DOCK_SIZE, 42)
+endfn
+fn dock_pitch -> i64
+  ret dock_tile() + 12
+endfn
+fn dock_h -> i64
+  ret dock_tile() + 18
+endfn
 ; 1 when the dock shows app a because it is open: a panel at a side of the screen does not count
 fn dock_runs a:i64 -> i64
   for i 0 PINS
@@ -633,14 +747,18 @@ fn dock_of k:i64 -> i64
   ret 0
 endfn
 fn dock_rule x:i64 y:i64
-  rrect(x, y + 13, 1, 34, pk(0, bar_ink(), 56))
+  rrect(x, y + 13, 1, dock_h() - 26, pk(0, bar_ink(), 56))
 endfn
 ; the tile of app a at x, control k, with the mark under it while it is open
 fn dock_app a:i64 k:i64 x:i64 y:i64
   t = static DCKX
   t.u64[1 + t.u64[0]] = (a << 32) | x
   t.u64[0] = t.u64[0] + 1
+  if dkg(6) != 0
+    ret
+  end
   ink = bar_ink()
+  d = dock_tile()
   id = wm_find(a)
   front = 0
   if id != 0
@@ -648,19 +766,35 @@ fn dock_app a:i64 k:i64 x:i64 y:i64
       front = 1
     end
   end
-  if front != 0
-    rrect(x - 4, y + 3, DCKT + 8, 46, pk(11, ink, 26))
+  al = front * 26
+  if ux_over(x - 6, y + 3, d + 12, d + 12) != 0
+    al = imax(al, 16)
   end
-  app_tile(a, x, y + 5, DCKT)
-  if front != 0
-    ; the one in front: long and in the accent
-    rrect(x + 10, y + 51, 22, 4, pk(2, dock_mark(), 256))
-  else
-    if id != 0
-      rrect(x + 17, y + 51, 8, 4, pk(2, ink, 180))
+  al = ani(AK_DOCKF | a, al, 200)
+  if al != 0
+    rrect(x - 4, y + 3, d + 8, d + 4, pk(11, ink, al))
+  end
+  lf = static TLIFT
+  hop = dock_hop(a, imin(id, 1))
+  if k < UX_DRUN
+    lf.u64[1] = hop
+  end
+  lf.u64[0] = dock_wave(t.u64[0] - 1)
+  app_tile(a, x, y + 5, d)
+  ; the mark grows out of the dot when the app comes to the front. The one in front: long and in the accent
+  mw = 0
+  if id != 0
+    mw = 8 + front * 14
+  end
+  mw = ani(AK_DOCKM | a, mw, 220) / 2 * 2
+  if mw != 0
+    if front != 0
+      rrect(x + d / 2 - mw / 2, y + d + 9, mw, 4, pk(2, dock_mark(), 256))
+    else
+      rrect(x + d / 2 - mw / 2, y + d + 9, mw, 4, pk(2, ink, 180))
     end
   end
-  ux_hit(k, x - 6, y + 3, DCKP, 54)
+  ux_hit(k, x - 6, y + 3, d + 12, d + 12)
   mx = gget(G_MX)
   if gget(G_MY) < y
     ret
@@ -668,12 +802,14 @@ fn dock_app a:i64 k:i64 x:i64 y:i64
   if mx < x - 6
     ret
   end
-  if mx >= x - 6 + DCKP
+  if mx >= x + 6 + d
     ret
   end
   if ov(0) != OV_PEEK
     if ov(0) != OV_MENU
-      dock_tip(x + DCKT / 2, y, app_tk(a))
+      if tip_on() == 0
+        dock_tip(x + d / 2, y, app_tk(a))
+      end
     end
   end
 endfn
@@ -688,79 +824,221 @@ fn dock_mark -> i64
   ret th_acc()
 endfn
 fn desk_bottom
+  bar_is(PT_DOCK)
   ink = bar_ink()
+  dp = dock_pitch()
+  dh = dock_h()
   W = gget(G_W)
-  y = gget(G_H) - TASKBAND + 2 + fl_bar_dy()
+  y = gget(G_H) - taskband() + 2 + fl_bar_dy()
   bw = clamp(W - 1030, 200, 250)
-  ; all that is always there, then the running apps with a line before them
-  wid = bw + 162 + PINS * DCKP - 12
-  n = dock_sync((W - 2 * BARX - wid - 16) / DCKP)
-  if n != 0
-    wid += 16 + n * DCKP
+  ; without the search line only its margins go too
+  if lk_or(LK_DOCK_SEARCH, 1) == 0
+    bw = 0 - 10
   end
+  ; all that is always there, then the running apps with a line before them
+  wid = bw + 162 + PINS * dp - 12
+  n = dock_sync((W - 2 * BARX - wid - 16) / dp)
+  ; the dock makes room for an app that opens and closes up behind one that has gone
+  run = 0
+  if n != 0
+    run = 16 + n * dp
+  end
+  run = ani(AK_ONE | 19, run, 260)
+  wid += run
+  ; the apps that are open when the dock first shows are simply there
+  first = 0
+  if ani_since(AK_ONE | 20, 1) == ANI_LONG
+    first = 256
+  end
+  dkg_set(4, wid)
+  ; Start is this bar grown tall (find.p): both sides move out, the search line takes the room, and the sheet rises from here
+  g = mo_px(mo.st_g)
   x = (W - wid) / 2
-  desk_bar(x, y, wid, DCKH)
+  if g > 0
+    w = wid + (imax(st_wide(), wid) - wid) * g / 256
+    bw += w - wid
+    wid = w
+    x = (W - wid) / 2
+    dkg_set(5, 1)
+    ; Start's sheet is light or dark as the look is, whatever the background behind the bar is
+    ink = bar_ink()
+    st_sheet(x, y + dh, wid, g)
+  else
+    dkg_set(0, x)
+    dkg_set(1, y)
+    dkg_set(2, wid)
+    dkg_set(3, dh)
+    desk_bar(x, y, wid, dh)
+    bar_light(1, x, y, wid, dh)
+  end
+  ; while something is typed the search line reaches over the apps beside it
+  f = mo_px(mo.st_f)
+  sx = x + 60
+  sw = bw + (wid - 74 - bw) * f / 256
+  if f > 240
+    dkg_set(6, 1)
+  end
+  nh = 0 - 1
+  if gget(G_START) * gget(G_QLEN) != 0
+    nh = 0
+  end
+  s = static DKS
+  s.u64[4] = x
+  s.u64[5] = y
+  s.u64[6] = wid
+  s.u64[7] = dh
+  ; the middle of what has a size of its own
+  m = y + dh / 2 - 30
   t = static DCKX
   t.u64[0] = 0
   ; every app: nine squares
   if gget(G_START) != 0
-    rrect(x + 10, y + 8, 44, 44, pk(11, ink, 40))
+    rrect(x + 10, m + 8, 44, 44, pk(11, ink, 40))
   end
+  ; they spread a little under the pointer
+  sp = 0
+  if ux_over(x + 10, m + 9, 44, 42) != 0
+    sp = 2
+  end
+  sp = ani(AK_ONE | 21, sp * 16, 200) / 16
   for i 0 9
-    rrect(x + 20 + i % 3 * 9, y + 18 + i / 3 * 9, 6, 6, pk(3, ink, 250))
+    rrect(x + 29 + (i % 3 - 1) * (9 + sp), m + 27 + (i / 3 - 1) * (9 + sp), 6, 6, pk(3, ink, 250))
   end
-  ux_hit(UX_START, x + 10, y + 9, 44, 42)
-  dock_search(x + 60, y + 9, bw)
+  ux_hit(UX_START, x + 10, m + 9, 44, 42)
+  if f == 0
+    if bw > 0
+      dock_search(sx, m + 9, sw)
+    end
+  end
+  ; nothing that is covered, or about to be, takes a press
+  if nh == 0
+    nh = ux_mark()
+  end
   x += 60 + bw + 14
   dock_rule(x, y)
   x += 15
   for i 0 PINS
     dock_app(dock_pin(i), UX_DOCK + dock_pin(i), x, y)
-    x += DCKP
+    x += dp
   end
   if n != 0
-    x += 1
-    dock_rule(x, y)
-    x += 15
+    dock_rule(x + 1, y)
     d = static DRUN
     for i 0 n
-      dock_app(d.u64[1 + i], UX_DRUN + i, x, y)
-      x += DCKP
+      a = d.u64[1 + i]
+      ; its place among the others, and how far it has come up if it is new
+      tx = x + 16 + ani(AK_DOCKX | a, i * dp, 260)
+      v = ani_from(AK_DOCKN | a, first, 256, 300)
+      lf = static TLIFT
+      lf.u64[1] = 0 - (256 - v) * 14 / 256
+      ani_fade(tx - 6, y + 1, dp, dh - 2, v)
+      dock_app(a, UX_DRUN + i, tx, y)
+      ani_fade_end()
     end
   end
+  x += run
   ; Task View: two sheets, one behind the other
-  x += 1
-  dock_rule(x, y)
-  x += 9
-  if ov(0) == OV_TASK
-    rrect(x, y + 10, 40, 40, pk(10, ink, 56))
+  if dkg(6) == 0
+    x += 1
+    dock_rule(x, y)
+    x += 9
+    if ov(0) == OV_TASK
+      rrect(x, m + 10, 40, 40, pk(10, ink, 56))
+    end
+    ic(95, x + 10, m + 20, 20, ink)
+    ux_hit(UX_TVB, x, m + 9, 40, 42)
   end
-  ic(95, x + 10, y + 20, 20, ink)
-  ux_hit(UX_TVB, x, y + 9, 40, 42)
+  if nh >= 0
+    ux_forget(nh)
+  end
+  if f != 0
+    dock_search(sx, m + 9, sw)
+  end
+  dkg_set(5, 0)
+  dkg_set(6, 0)
 endfn
 
-; the search line in the dock: it opens the panel, where the words are typed. The key that does the same stands at its end
+; the one search line there is. Closed it opens Start; open it holds what is typed. The key that does the same, or that closes it,
+; stands at its end
 fn dock_search x:i64 y:i64 w:i64
-  rrect(x, y, w, 42, pk(21, mix(th_card(), th_ink(), 40), 256))
-  rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  open = gget(G_START)
+  if open != 0
+    c = th_acc()
+    if ss_get(S_DARK) != 0
+      c = th_soft()
+    end
+    rrect(x - 1, y - 1, w + 2, 44, pk(22, c, 256))
+    rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  else
+    rrect(x, y, w, 42, pk(21, mix(th_card(), th_ink(), 40), 256))
+    rrect(x + 1, y + 1, w - 2, 40, pk(20, th_card(), 256))
+  end
   ic(19, x + 15, y + 11, 20, th_muted())
-  dk(F_BODY, x + 47, y + 9, AT_DS_HINT, th_muted())
   kw = utw(F_TINY, T_SUPER) + 16
+  if open != 0
+    kw = dkw(F_TINY, AT_DS_KESC) + 16
+  end
   rrect(x + w - kw - 12, y + 11, kw, 20, pk(6, th_ink(), 24))
-  r = utx(F_TINY, F_TINY_ASC, x + w - kw - 4, y + 13, T_SUPER, th_ink())
+  if open != 0
+    dk(F_TINY, x + w - kw - 4, y + 13, AT_DS_KESC, th_ink())
+  else
+    r = utx(F_TINY, F_TINY_ASC, x + w - kw - 4, y + 13, T_SUPER, th_ink())
+  end
+  ql = gget(G_QLEN)
+  if open * ql != 0
+    q = static QB
+    s = slice q 0 ql
+    v = dtf(F_BODY, x + 47, y + 9, s, fit(w - kw - 80, th_ink()))
+    rrect(x + 49 + v, y + 10, 2, 22, pk(0, th_acc(), 256))
+  else
+    k = AT_DS_HINT
+    if open != 0
+      if tl_edit() != 0
+        k = AT_TL_FIND
+      end
+      ; the caret, at rest for whoever wants less motion
+      if ss_get(S_REDUCE) != 0
+        rrect(x + 45, y + 10, 2, 22, pk(0, th_acc(), 256))
+      else
+        if tick_real() / 15 % 2 == 0
+          rrect(x + 45, y + 10, 2, 22, pk(0, th_acc(), 256))
+        end
+      end
+    end
+    dk(F_BODY, x + 50 - 3 * (1 - open), y + 9, k, th_muted())
+  end
+  if open != 0
+    cur_area(x, y, w, 42, CU_TEXT)
+  end
   ux_hit(UX_SEARCH, x, y, w, 42)
 endfn
 
 ; the name of a pinned app, above it
 fn dock_tip cx:i64 y:i64 k:i64
-  lw = utw(F_SMALL, k) + 24
+  tw = utw(F_SMALL, k)
+  a = ani_from(AK_ONE | 22, 0, 256, 150)
+  ; from tile to tile it glides
+  lw = imax(ani(AK_ONE | 23, tw + 24, 170), tw + 10)
+  cx = ani(AK_ONE | 24, cx, 170)
   lx = imax(cx - lw / 2, 4)
-  rrect(lx, y - 36, lw, 28, pk(8, 0x240a10, 225))
+  ani_fade(lx - 2, y - 38, lw + 4, 38, a)
+  y += (256 - a) * 6 / 256
+  c = 0x240a10
+  if ss_get(S_DARK) != 0
+    c = th_field()
+  end
+  rrect(lx, y - 36, lw, 28, pk(8, c, 235))
   utc(F_SMALL, F_SMALL_ASC, lx + lw / 2, y - 30, k, 0xffffff)
+  ani_fade_end()
 endfn
 
 ; a look on trial: keep it, or it goes back by itself (apps/look.p)
 fn desk_trial
+  ; the panel that asked for it says the same itself (shell/change.p)
+  if chg_shown() != 0
+    chg_draw()
+    ret
+  end
   left = lk_trial()
   if left == 0
     ret
@@ -780,6 +1058,9 @@ endfn
 ; ---------------------------------------------------------------- what the controls do
 ; a click on a shell control; 1 if it was one of ours. Called before anything else on the desktop.
 fn desk_click id:i64 x:i64 y:i64 -> i64
+  if chg_click(id, x, y) != 0
+    ret 1
+  end
   if id == UX_KEEP
     r = lk_keep()
     ret 1

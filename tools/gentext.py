@@ -44,7 +44,7 @@ USER|Neo
 SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
-SHELLV|neosh 0.14
+SHELLV|neosh 0.15
 SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes about a minute.
@@ -72,7 +72,7 @@ FILES2|Pictures
 FILES3|Downloads
 FILES4|Desktop
 TERM1|neos$ uname -a
-TERM2|NeOS 0.14.0 x86_64 P-Type
+TERM2|NeOS 0.15.0 x86_64 P-Type
 SET1|Display
 SET2|Network
 SET3|NeSecure
@@ -91,7 +91,7 @@ VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
 X|X
 MINUS|-
-SHUT|NeOS 0.14.0 lava lamp liquid
+SHUT|NeOS 0.15.0 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
 NOWEB|No browser engine yet
@@ -273,11 +273,49 @@ W_FIXED|This belongs to NeOS and stays as it is.
 W_NOUNDO|There is nothing to undo.
 W_NOFILE|Choose a file or folder first.
 W_ONEFILE|One at a time: choose a single one.
+W_TWO|Choose two files or more.
+W_INSEARCH|End the search first.
+W_NOMONTH|None of these names has a date in it.
+W_NOMOVE|No file is in a folder yet.
+W_STAYS|It stays here already.
+W_NOWORDS|Write what you want first.
 W_NOFWD|There is nothing to go forward to.
 W_ASTILES|As tiles
 W_ASLIST|As a list
 W_FORWARD|Forward
 W_BACK|Back
+W_ONETAB|This is the only tab.
+W_FULLTAB|A window holds 32 tabs.
+W_LASTTAB|It is the last one.
+W_NOCLOSED|No tab was closed.
+TAB_NEW|New tab beside this
+TAB_DUP|Duplicate
+TAB_OUT|Move to a new window
+TAB_PIN|Pin
+TAB_UNPIN|Unpin
+TAB_GNEW|Add to a new group
+TAB_C0|Add to the violet group
+TAB_C1|Add to the blue group
+TAB_C2|Add to the green group
+TAB_C3|Add to the amber group
+TAB_C4|Add to the rose group
+TAB_C5|Add to the grey group
+TAB_C6|Add to the teal group
+TAB_C7|Add to the yellow group
+TAB_GOUT|Remove from the group
+TAB_CLOSE|Close
+TAB_OTHERS|Close the others
+TAB_RIGHT|Close those to the right
+TAB_BACK|Reopen the closed tab
+TAB_GNAME|Name this group
+TAB_B0|New tab in the group
+TAB_B1|Ungroup
+TAB_B2|Move group to a new window
+TAB_B3|Close group
+TAB_BELOW|Close those below
+TAB_SIDE|Tabs at the side
+TAB_TOP|Tabs on top
+TAB_FIND|Search tabs
 """
 import sys
 # files named on the command line add their lines: the installer has its own (install/pic.txt)

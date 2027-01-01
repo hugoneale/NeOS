@@ -50,9 +50,14 @@ const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
 const UL_RUN 36
+const UL_GLIDE 37
 const UL_PIX 28
 const UL_DRAG 29
 const UL_CARRY 24
+; what a thing does (shell/tip.p): the screen the program shows (ax), its own words for control ax, a thing to read
+const UL_TIPPG 48
+const UL_TIP 49
+const UL_TIPA 50
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -159,6 +164,9 @@ endfn
 fn ua_again win:i64
   ua_set(win, UA_EH, 0)
   ua_set(win, UA_ET, 0)
+  ; what was in its tabs went with it: it begins with one
+  ts_closed(win)
+  ts_open(win, wget(win, W_APP))
   ua_set(win, UA_ST, US_WANT)
 endfn
 
@@ -197,7 +205,7 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
     ret 1
   end
   ; the keys held with it travel above the row
-  ua_event(win, 3, hit, x - wget(win, W_X), (y - wget(win, W_Y)) | click_mods() << 32)
+  ua_event(win, 3, hit, x - wget(win, W_X) - ts_side(win), (y - wget(win, W_Y)) | click_mods() << 32)
   ret 1
 endfn
 
@@ -311,6 +319,44 @@ endfn
 ; an entry is five words and then its text, filled up to a whole word:
 ;   0  what | text bytes << 16 | extra << 32      1  x      2  y      3  w << 16 | h, or a width
 ;   4  colour | opacity << 32 | radius << 48, or colour | alignment << 32
+; a plain box that reaches the bottom of a window's content and one of its sides (co 1 the left, 2 the right) ends in the window's round corner. For
+; each of the last 14 lines, from the bottom up: how far its end stands back, in sixteenths of a point, for a radius of 15
+fn ua_corner x:i64 y:i64 wh:i64 col:i64 co:i64
+  w = wh >> 32
+  h = wh & 0xffffffff
+  rrect(x, y, w, h - 14, pk(0, col, 256))
+  for j 0 14
+    v = 0x202a3745566b87b3
+    if j >= 8
+      v = 0x0103070b1117
+    end
+    v = (v >> ((j & 7) * 8)) & 255
+    n = (v + 15) >> 4
+    a = (n * 16 - v) * 16
+    x0 = x
+    x1 = x + w
+    yy = y + h - 1 - j
+    if co & 1 != 0
+      x0 += n
+      if a > 0
+        rrect(x0 - 1, yy, 1, 1, pk(0, col, a))
+      end
+    end
+    if co & 2 != 0
+      x1 -= n
+      if x1 < x
+        a = 0
+      end
+      if a > 0
+        rrect(x1, yy, 1, 1, pk(0, col, a))
+      end
+    end
+    if x1 > x0
+      rrect(x0, yy, x1 - x0, 1, pk(0, col, 256))
+    end
+  end
+endfn
+
 fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -394,6 +440,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_DRAG
       box = 1
     end
+    if what == UL_TIPA
+      box = 1
+    end
     if what == UL_PIX
       box = 1
     end
@@ -464,17 +513,57 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if hits > 200
       ok = 0
     end
+    if ok == 0
+      ; a box of a travelling part that is not in sight
+      if what == UL_RECT
+        glide_next()
+      end
+    end
     if ok != 0
+      if what == UL_GLIDE
+        glide(x + ex, y + ey, imin(c & 65535, 4096), imin(ax & 255, 3) | (ax & 256))
+      end
       if what == UL_RECT
         al = imin((c >> 32) & 65535, 256)
         rd = imin((c >> 48) & 32767, imin(ew, eh) / 2)
-        rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
+        co = 0
+        if rd == 0
+          if al == 256
+            if ey + eh >= bot
+              if eh > 14
+                ; with tabs down the side the left corner is theirs
+                if ex <= lef
+                  if ts_side(win) == 0
+                    co = 1
+                  end
+                end
+                if ex + ew >= rig
+                  co = co | 2
+                end
+              end
+            end
+          end
+        end
+        if co != 0
+          ua_corner(x + ex, y + ey, (ew << 32) | eh, ua_col(c & 0x1ffffff), co)
+        else
+          rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
+        end
       end
       if what == UL_LINE
         sep(x + ex, y + ey, ew)
       end
       if what == UL_HIT
         hit(imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_TIPA
+        tip_area(imin(ax & 511, 400), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_TIPPG
+        tip_page(ax & 63)
+      end
+      if what == UL_TIP
+        tips(ax & 4095, s)
       end
       if what == UL_CUR
         cur_area(x + ex, y + ey, ew, eh, imin(ax & 255, CU_WAIT))
@@ -689,5 +778,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     end
   end
   ua_set(win, UA_ICAT, 0)
+  gl = static GLP
+  gl.u64[0] = 0
   ret 1
 endfn

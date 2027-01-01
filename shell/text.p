@@ -271,11 +271,49 @@ const T_W_FIXED 267
 const T_W_NOUNDO 268
 const T_W_NOFILE 269
 const T_W_ONEFILE 270
-const T_W_NOFWD 271
-const T_W_ASTILES 272
-const T_W_ASLIST 273
-const T_W_FORWARD 274
-const T_W_BACK 275
+const T_W_TWO 271
+const T_W_INSEARCH 272
+const T_W_NOMONTH 273
+const T_W_NOMOVE 274
+const T_W_STAYS 275
+const T_W_NOWORDS 276
+const T_W_NOFWD 277
+const T_W_ASTILES 278
+const T_W_ASLIST 279
+const T_W_FORWARD 280
+const T_W_BACK 281
+const T_W_ONETAB 282
+const T_W_FULLTAB 283
+const T_W_LASTTAB 284
+const T_W_NOCLOSED 285
+const T_TAB_NEW 286
+const T_TAB_DUP 287
+const T_TAB_OUT 288
+const T_TAB_PIN 289
+const T_TAB_UNPIN 290
+const T_TAB_GNEW 291
+const T_TAB_C0 292
+const T_TAB_C1 293
+const T_TAB_C2 294
+const T_TAB_C3 295
+const T_TAB_C4 296
+const T_TAB_C5 297
+const T_TAB_C6 298
+const T_TAB_C7 299
+const T_TAB_GOUT 300
+const T_TAB_CLOSE 301
+const T_TAB_OTHERS 302
+const T_TAB_RIGHT 303
+const T_TAB_BACK 304
+const T_TAB_GNAME 305
+const T_TAB_B0 306
+const T_TAB_B1 307
+const T_TAB_B2 308
+const T_TAB_B3 309
+const T_TAB_BELOW 310
+const T_TAB_SIDE 311
+const T_TAB_TOP 312
+const T_TAB_FIND 313
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -519,10 +557,10 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.14'
+  ; 'neosh 0.15'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x3431
+    st64 b 1 0x3531
     n = 10
   end
   ; 'Offline'
@@ -717,10 +755,10 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.14.0 x86_64 P-Type'
+  ; 'NeOS 0.15.0 x86_64 P-Type'
   if eq k T_TERM2
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x5f36387820302e34
+    st64 b 1 0x5f36387820302e35
     st64 b 2 0x7079542d50203436
     st64 b 3 0x65
     n = 25
@@ -841,10 +879,10 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.14.0 lava lamp liquid'
+  ; 'NeOS 0.15.0 lava lamp liquid'
   if eq k T_SHUT
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x6176616c20302e34
+    st64 b 1 0x6176616c20302e35
     st64 b 2 0x696c20706d616c20
     st64 b 3 0x64697571
     n = 28
@@ -2074,6 +2112,53 @@ fn text k:i64 -> i64
     st64 b 4 0x2e656e
     n = 35
   end
+  ; 'Choose two files or more.'
+  if eq k T_W_TWO
+    st64 b 0 0x742065736f6f6843
+    st64 b 1 0x73656c6966206f77
+    st64 b 2 0x65726f6d20726f20
+    st64 b 3 0x2e
+    n = 25
+  end
+  ; 'End the search first.'
+  if eq k T_W_INSEARCH
+    st64 b 0 0x2065687420646e45
+    st64 b 1 0x6620686372616573
+    st64 b 2 0x2e74737269
+    n = 21
+  end
+  ; 'None of these names has a date in it.'
+  if eq k T_W_NOMONTH
+    st64 b 0 0x20666f20656e6f4e
+    st64 b 1 0x616e206573656874
+    st64 b 2 0x207361682073656d
+    st64 b 3 0x6920657461642061
+    st64 b 4 0x2e7469206e
+    n = 37
+  end
+  ; 'No file is in a folder yet.'
+  if eq k T_W_NOMOVE
+    st64 b 0 0x20656c6966206f4e
+    st64 b 1 0x2061206e69207369
+    st64 b 2 0x79207265646c6f66
+    st64 b 3 0x2e7465
+    n = 27
+  end
+  ; 'It stays here already.'
+  if eq k T_W_STAYS
+    st64 b 0 0x7379617473207449
+    st64 b 1 0x6c61206572656820
+    st64 b 2 0x2e7964616572
+    n = 22
+  end
+  ; 'Write what you want first.'
+  if eq k T_W_NOWORDS
+    st64 b 0 0x6877206574697257
+    st64 b 1 0x7720756f79207461
+    st64 b 2 0x7372696620746e61
+    st64 b 3 0x2e74
+    n = 26
+  end
   ; 'There is nothing to go forward to.'
   if eq k T_W_NOFWD
     st64 b 0 0x7369206572656854
@@ -2103,6 +2188,216 @@ fn text k:i64 -> i64
   if eq k T_W_BACK
     st64 b 0 0x6b636142
     n = 4
+  end
+  ; 'This is the only tab.'
+  if eq k T_W_ONETAB
+    st64 b 0 0x2073692073696854
+    st64 b 1 0x796c6e6f20656874
+    st64 b 2 0x2e62617420
+    n = 21
+  end
+  ; 'A window holds 32 tabs.'
+  if eq k T_W_FULLTAB
+    st64 b 0 0x776f646e69772041
+    st64 b 1 0x332073646c6f6820
+    st64 b 2 0x2e736261742032
+    n = 23
+  end
+  ; 'It is the last one.'
+  if eq k T_W_LASTTAB
+    st64 b 0 0x6874207369207449
+    st64 b 1 0x6f207473616c2065
+    st64 b 2 0x2e656e
+    n = 19
+  end
+  ; 'No tab was closed.'
+  if eq k T_W_NOCLOSED
+    st64 b 0 0x7720626174206f4e
+    st64 b 1 0x65736f6c63207361
+    st64 b 2 0x2e64
+    n = 18
+  end
+  ; 'New tab beside this'
+  if eq k T_TAB_NEW
+    st64 b 0 0x206261742077654e
+    st64 b 1 0x7420656469736562
+    st64 b 2 0x736968
+    n = 19
+  end
+  ; 'Duplicate'
+  if eq k T_TAB_DUP
+    st64 b 0 0x746163696c707544
+    st64 b 1 0x65
+    n = 9
+  end
+  ; 'Move to a new window'
+  if eq k T_TAB_OUT
+    st64 b 0 0x206f742065766f4d
+    st64 b 1 0x69772077656e2061
+    st64 b 2 0x776f646e
+    n = 20
+  end
+  ; 'Pin'
+  if eq k T_TAB_PIN
+    st64 b 0 0x6e6950
+    n = 3
+  end
+  ; 'Unpin'
+  if eq k T_TAB_UNPIN
+    st64 b 0 0x6e69706e55
+    n = 5
+  end
+  ; 'Add to a new group'
+  if eq k T_TAB_GNEW
+    st64 b 0 0x61206f7420646441
+    st64 b 1 0x6f72672077656e20
+    st64 b 2 0x7075
+    n = 18
+  end
+  ; 'Add to the violet group'
+  if eq k T_TAB_C0
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x656c6f6976206568
+    st64 b 2 0x70756f72672074
+    n = 23
+  end
+  ; 'Add to the blue group'
+  if eq k T_TAB_C1
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x2065756c62206568
+    st64 b 2 0x70756f7267
+    n = 21
+  end
+  ; 'Add to the green group'
+  if eq k T_TAB_C2
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x6e65657267206568
+    st64 b 2 0x70756f726720
+    n = 22
+  end
+  ; 'Add to the amber group'
+  if eq k T_TAB_C3
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x7265626d61206568
+    st64 b 2 0x70756f726720
+    n = 22
+  end
+  ; 'Add to the rose group'
+  if eq k T_TAB_C4
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x2065736f72206568
+    st64 b 2 0x70756f7267
+    n = 21
+  end
+  ; 'Add to the grey group'
+  if eq k T_TAB_C5
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x2079657267206568
+    st64 b 2 0x70756f7267
+    n = 21
+  end
+  ; 'Add to the teal group'
+  if eq k T_TAB_C6
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x206c616574206568
+    st64 b 2 0x70756f7267
+    n = 21
+  end
+  ; 'Add to the yellow group'
+  if eq k T_TAB_C7
+    st64 b 0 0x74206f7420646441
+    st64 b 1 0x6f6c6c6579206568
+    st64 b 2 0x70756f72672077
+    n = 23
+  end
+  ; 'Remove from the group'
+  if eq k T_TAB_GOUT
+    st64 b 0 0x662065766f6d6552
+    st64 b 1 0x20656874206d6f72
+    st64 b 2 0x70756f7267
+    n = 21
+  end
+  ; 'Close'
+  if eq k T_TAB_CLOSE
+    st64 b 0 0x65736f6c43
+    n = 5
+  end
+  ; 'Close the others'
+  if eq k T_TAB_OTHERS
+    st64 b 0 0x68742065736f6c43
+    st64 b 1 0x73726568746f2065
+    n = 16
+  end
+  ; 'Close those to the right'
+  if eq k T_TAB_RIGHT
+    st64 b 0 0x68742065736f6c43
+    st64 b 1 0x74206f742065736f
+    st64 b 2 0x7468676972206568
+    n = 24
+  end
+  ; 'Reopen the closed tab'
+  if eq k T_TAB_BACK
+    st64 b 0 0x74206e65706f6552
+    st64 b 1 0x65736f6c63206568
+    st64 b 2 0x6261742064
+    n = 21
+  end
+  ; 'Name this group'
+  if eq k T_TAB_GNAME
+    st64 b 0 0x69687420656d614e
+    st64 b 1 0x70756f72672073
+    n = 15
+  end
+  ; 'New tab in the group'
+  if eq k T_TAB_B0
+    st64 b 0 0x206261742077654e
+    st64 b 1 0x6720656874206e69
+    st64 b 2 0x70756f72
+    n = 20
+  end
+  ; 'Ungroup'
+  if eq k T_TAB_B1
+    st64 b 0 0x70756f72676e55
+    n = 7
+  end
+  ; 'Move group to a new window'
+  if eq k T_TAB_B2
+    st64 b 0 0x6f72672065766f4d
+    st64 b 1 0x2061206f74207075
+    st64 b 2 0x646e69772077656e
+    st64 b 3 0x776f
+    n = 26
+  end
+  ; 'Close group'
+  if eq k T_TAB_B3
+    st64 b 0 0x72672065736f6c43
+    st64 b 1 0x70756f
+    n = 11
+  end
+  ; 'Close those below'
+  if eq k T_TAB_BELOW
+    st64 b 0 0x68742065736f6c43
+    st64 b 1 0x6f6c65622065736f
+    st64 b 2 0x77
+    n = 17
+  end
+  ; 'Tabs at the side'
+  if eq k T_TAB_SIDE
+    st64 b 0 0x2074612073626154
+    st64 b 1 0x6564697320656874
+    n = 16
+  end
+  ; 'Tabs on top'
+  if eq k T_TAB_TOP
+    st64 b 0 0x206e6f2073626154
+    st64 b 1 0x706f74
+    n = 11
+  end
+  ; 'Search tabs'
+  if eq k T_TAB_FIND
+    st64 b 0 0x7420686372616553
+    st64 b 1 0x736261
+    n = 11
   end
   ret n
 endfn

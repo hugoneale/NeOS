@@ -9,11 +9,12 @@
 ;           15 clock in ms given by the host (0: none)  16 clock at the last Reflex step
 ;           14 where an agent's answer starts in the transcript (ai/agent_lm.p)  17 bytes of context for the next question (VG_CTX)
 ;           18 prompt tokens and 19 answer tokens of an agent's request
+;           23 a pass of the model is asked for and not back yet (ai/model.p)
 ;           20 clock when the model began on the last question, 21 ms it took, 22 set when a VEGA answer is whole (for the log line)
 static VG_IN 256
 static VG_OUT 6144
 static VG_ST 256
-static VG_LN 192
+static VG_LN 1024
 static VG_SYS 1280
 static VG_CTX 512
 static VG_USR 1536
@@ -53,7 +54,7 @@ fn vg_put c:i64
 endfn
 
 fn vega_init
-  ok = call lm_init
+  ok = call mdl_init
   call vg_set 7 ok
   call vg_set 0 0
   call vg_set 1 0
@@ -72,8 +73,42 @@ fn vega_init
 endfn
 
 fn vega_present -> i64
-  v = call vg_get 7
+  v = call mdl_usable
   ret v
+endfn
+
+; why the model cannot answer, in words (ai/model.p): none in this build, set aside, does not fit, stopped, damaged, no room just now
+fn vega_why
+  st = call mdl_state
+  k = 0
+  if eq st MS_ASIDE
+    k = 26
+  end
+  if eq st MS_NOFIT
+    k = 27
+  end
+  if eq st MS_STOP
+    k = 28
+  end
+  if eq st MS_BAD
+    k = 29
+  end
+  if eq st MS_REST
+    k = 30
+  end
+  c = call mdl_was_cut
+  if ne c 0
+    k = 31
+  end
+  call vg_out_msg k
+  call vg_put 10
+endfn
+
+; the model went away in the middle of a conversation: say why and end it
+fn vega_gone
+  call vg_put 10
+  call vega_why
+  call vega_stop
 endfn
 
 fn vega_busy -> i64
@@ -167,10 +202,9 @@ fn vega_submit
     call vg_put 10
     ret
   end
-  ok = call vg_get 7
+  ok = call mdl_usable
   if eq ok 0
-    call vg_out_msg 0
-    call vg_put 10
+    call vega_why
     ret
   end
   for i 0 n
@@ -193,7 +227,7 @@ fn vega_submit
   u = slice usr 0 n
   s = slice sys 0 sn
   cnt = call lm_chat s sn u n
-  call lm_reset
+  call mdl_reset
   call vg_set 3 0
   call vg_set 4 cnt
   call vg_set 6 0
@@ -210,28 +244,59 @@ fn vega_stop
   d = sub now was
   call vg_set 21 d
   call vg_set 0 0
+  call vg_set 23 0
+  call mdl_cancel
 endfn
 
 ; one forward pass of the running conversation (called every shell tick, and by Bedrock)
 fn vega_tick
   st0 = call vg_get 0
+  ; the model's own housekeeping: faults, memory running short (ai/model.p)
+  call mdl_tick st0
   if eq st0 0
     ret
   end
+  ok = call mdl_usable
+  if eq ok 0
+    call vega_gone
+    ret
+  end
+  ; 23: a pass has been asked for and is not back yet. It runs in a thread of its own, so this returns at once and asks again
+  wt = call vg_get 23
   if eq st0 1
     i = call vg_get 3
     if eq i 0
-      now = call vg_get 15
-      call vg_set 20 now
+      if eq wt 0
+        now = call vg_get 15
+        call vg_set 20 now
+      end
     end
     cnt = call vg_get 4
+    ; a prompt of more tokens than the model reads at once: the pass past its last place would be a fault. Said, not tried
+    cx = call lm_hdr 9
+    cx = sub cx 2
+    if ge cnt cx
+      call vg_out_msg 32
+      call vg_put 10
+      call vega_stop
+      ret
+    end
     last = sub cnt 1
     w = 0
     if eq i last
       w = 1
     end
     t = call lm_id i
-    nx = call lm_feed t w
+    nx = call mdl_feed t w
+    if eq nx -1
+      call vg_set 23 1
+      ret
+    end
+    call vg_set 23 0
+    if eq nx -2
+      call vega_gone
+      ret
+    end
     i = add i 1
     call vg_set 3 i
     if ge i cnt
@@ -242,47 +307,59 @@ fn vega_tick
   end
   ; answering
   t = call vg_get 5
-  g = call vg_get 6
-  lim = call vg_get 9
-  eos = call lm_hdr 11
-  p = call lm_pos
-  cx = call lm_hdr 9
-  cx = sub cx 2
-  done = 0
-  if eq t eos
-    done = 1
-  end
-  if ge g lim
-    done = 1
-  end
-  if ge p cx
-    done = 1
-  end
-  if ne done 0
-    call vg_put 10
-    call vega_stop
-    who = call vg_get 8
-    if eq who 0
-      call vg_set 22 1
+  if eq wt 0
+    g = call vg_get 6
+    lim = call vg_get 9
+    eos = call lm_hdr 11
+    p = call lm_pos
+    cx = call lm_hdr 9
+    cx = sub cx 2
+    done = 0
+    if eq t eos
+      done = 1
     end
+    if ge g lim
+      done = 1
+    end
+    if ge p cx
+      done = 1
+    end
+    if ne done 0
+      call vg_put 10
+      call vega_stop
+      who = call vg_get 8
+      if eq who 0
+        call vg_set 22 1
+      end
+      ret
+    end
+    ln = static VG_LN
+    n = call lm_tok_bytes t ln
+    for i 0 n
+      c = ld8 ln i
+      if ge c 128
+        c = 63
+      end
+      if lt c 32
+        if ne c 10
+          c = 32
+        end
+      end
+      call vg_put c
+    end
+  end
+  nx = call mdl_feed t 1
+  if eq nx -1
+    call vg_set 23 1
     ret
   end
-  ln = static VG_LN
-  n = call lm_tok_bytes t ln
-  for i 0 n
-    c = ld8 ln i
-    if ge c 128
-      c = 63
-    end
-    if lt c 32
-      if ne c 10
-        c = 32
-      end
-    end
-    call vg_put c
+  call vg_set 23 0
+  if eq nx -2
+    call vega_gone
+    ret
   end
-  nx = call lm_feed t 1
   call vg_set 5 nx
+  g = call vg_get 6
   g = add g 1
   call vg_set 6 g
 endfn
@@ -370,7 +447,7 @@ endfn
 ; ---------------------------------------------------------------- Bedrock: the repair agent (Quack) asks the local model
 ; checks: c1 header, c3 volume, c4 Bedrock partition (1 = good). Builds the prompt and starts the conversation.
 fn vega_bed_start c1:i64 c3:i64 c4:i64
-  ok = call vg_get 7
+  ok = call mdl_usable
   if eq ok 0
     ret
   end
@@ -403,7 +480,7 @@ fn vega_bed_start c1:i64 c3:i64 c4:i64
   u = slice usr 0 at
   s = slice sys 0 sn
   cnt = call lm_chat s sn u at
-  call lm_reset
+  call mdl_reset
   call vg_set 2 0
   call vg_out_msg 11
   call vg_put 10

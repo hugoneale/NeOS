@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_install as ti, test_signed as ts
 from test_install import check, B
 from test_slots import Disk, start
-P1, P2, VOL = 2048, 34816, 32912
+P1, P2, VOL = 2048, 67584, 32912
 ACC = 'hugopass123'
 
 def installer(img):
@@ -57,7 +57,7 @@ def main():
     finally: q.close()
     before = kept(img)
     with open(img, 'r+b') as f:      # GRUB at the start of the disk and in its partition, and the whole boot partition: gone
-        f.seek(0); f.write(os.urandom(440)); f.seek(34 * 512); f.write(os.urandom(2014 * 512)); f.seek(P1 * 512); f.write(os.urandom(32768 * 512))
+        f.seek(0); f.write(os.urandom(440)); f.seek(34 * 512); f.write(os.urandom(2014 * 512)); f.seek(P1 * 512); f.write(os.urandom(65536 * 512))
     check(kept(img) == before, 'the damage is to the system only (the check of what must be kept sees no change)')
     v = ts.VM(img, 'bios')
     try: check(not v.wait(v.started, 25), 'the damaged drive does not start')

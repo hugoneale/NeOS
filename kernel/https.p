@@ -488,6 +488,7 @@ fn https_talk qa:i64 p:i64 ba:i64 bn:i64 dst:i64 -> i64 !hw
     sent = call tls_send ba bn
   end
   got = 0
+  st64 h 3 0
   mx = ld64 h 7
   lim = ld64 h 6
   if eq lim 0
@@ -524,6 +525,8 @@ fn https_talk qa:i64 p:i64 ba:i64 bn:i64 dst:i64 -> i64 !hw
       idle = 0
       lim = 5
       got = add got n
+      ; seen by whoever waits: how far it is
+      st64 h 3 got
     end
   end
   call tls_close
@@ -782,6 +785,8 @@ fn https_fetch host:i64 hn:i64 port:i64 path:i64 pn:i64 dst:i64 -> i64 !hw
     else
       idle = 0
       got = add got n
+      ; seen by whoever waits: how far it is
+      st64 h 3 got
       whole = call ht_whole dst got
       if ne whole 0
         break

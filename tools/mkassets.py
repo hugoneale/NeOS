@@ -17,12 +17,12 @@ OUT_W = {'300': 'Light', '400': 'Regular', '500': 'Medium', '600': 'SemiBold'}
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-%s.ttf'
 # code points above ASCII, packed into single bytes 128.. (gentexts.py uses the same table)
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
-# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark, the sign-in clock and the start-up
+# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark and the start-up
 FONTS = [  # name, file, px
     ('F_BODY', INTER % 'Regular', 16), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'Medium', 20),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
-    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', OUTFIT % '300', 150), ('F_CLOCKX', OUTFIT % '300', 250), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
+    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]
 # px added above the baseline, so Inter's letters sit in the middle of the lines the screens were laid out for
@@ -49,6 +49,7 @@ def font_blob(path, px):
         w, h = mask.size
         data = bytes(mask) if w and h else b''
         adv = int(round(g.getlength(ch) * 4))
+        if px >= 120: adv -= px * 4 // 20   # the time at that size: set tighter, by a twentieth
         recs.append((len(bmps), w, h, ox, oy - g.getmetrics()[0], adv))   # oy - asc: top of bitmap relative to the baseline
         bmps += data
     return recs, bmps, asc, desc
@@ -147,7 +148,7 @@ def sweep_path(px, py):
 # that has one, at each of I3D_SIZES. apps/sdk.p `tile` and `icon` pick the size from their own; under 30 px the picture stands without a tile.
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
 I3D_SIZES = [20, 24, 28, 34, 40, 64]
-I3D_GLYPHS = 80
+I3D_GLYPHS = 128
 I3D_LARGE = {1, 2, 8, 71}     # folders, pictures and texts as tiles in Files
 def icons3d():
     out = {}
@@ -165,6 +166,7 @@ def icons3d():
 # for an app, four more of the loop while it is the window in front. At each of I3D_ASIZES, which are I3D_SIZES 1 to 4.
 I3D_AFRAMES = 6
 I3D_ASIZES = [24, 28, 34, 40]
+I3D_DOCK = 34
 def icons3d_anim():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d/anim')
@@ -174,6 +176,7 @@ def icons3d_anim():
         for k in range(strip.height // n):
             fr = strip.crop((0, k * n, n, k * n + n))
             for z, px in enumerate(I3D_ASIZES):
+                if k >= 2 and px != I3D_DOCK: continue          # the loop plays in the dock only (tile_frame)
                 out[(z, g, k)] = fr.resize((px, px), Image.LANCZOS).convert('RGBA')
     return out
 
@@ -275,6 +278,11 @@ def main(out_bin, out_p):
     for x, y in sw:
         pack += struct.pack('<hh', int(round(x * 4)), int(round(y * 4)))
     consts += [('P_SWEEP', base), ('P_SWEEP_N', len(sw))]
+    # the words Start searches by meaning with, and those an action is made of (shell/smart.p)
+    align()
+    import gensmart
+    base = len(pack); sb = gensmart.blob(); pack += sb
+    consts += [('P_SMART', base), ('P_SMART_N', len(sb))] + gensmart.consts()
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

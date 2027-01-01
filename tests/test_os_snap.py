@@ -51,9 +51,9 @@ def back(d):
     m = re.search(r'R=(\d+)\n', d)
     return files, (int(m.group(1)) if m else None)
 def blue(img):
-    """pixels of the bell's panel in the blue of a card that only tells"""
+    """pixels of the bell's panel in the blue of a card that only tells; the tile behind the panel is violet: less green than red"""
     r = img[122:204, 1554:1888]
-    return int((r[:, :, 2] - r[:, :, 0] > 18).sum())
+    return int(((r[:, :, 2] - r[:, :, 0] > 18) & (r[:, :, 1] - r[:, :, 0] > 6)).sum())
 
 q = Q(DISK, kernel='build/neos-os.bin', extra=USB)
 try:

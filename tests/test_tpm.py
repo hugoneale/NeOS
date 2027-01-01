@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nesecure_ref as ns, test_install as ti, test_signed as ts, test_slots as sl
 from test_install import check, ROOT
 from qemu_driver import Q
-PW, ACC, HDR = ti.PW, 'hugopass123', 34816 * 512
+PW, ACC, HDR = ti.PW, 'hugopass123', 67584 * 512
 KEY = '0123456789ABCDEFGHJKMNPQR'; KEY += ns.rk_check(KEY)
 
 class PC(Q):

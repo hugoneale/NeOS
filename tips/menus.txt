@@ -1,0 +1,78 @@
+; What the entries of menus do (shell/ctx.p, and what apps put into them with ctx_put). An entry is named by its words, so one line
+; serves every menu that has it. An entry that names an app says what the app is for by itself.
+app menus
+AT_CX_OPEN|Opens it.
+AT_CX_GOTO|Brings the window that is open already to the front.
+AT_CX_TASKV|All open windows and your desktops side by side. (Super+Tab)
+AT_CX_SHOWD|Puts every window away so you see the desktop. (Super+D)
+AT_CX_NEWDESK|A new, empty desktop. The windows you have stay where they are.
+AT_CX_LOOK|Colours, light or dark, and the whole look of the desktop.
+AT_CX_SCREEN|Brightness, night light and the size of the picture.
+AT_CX_ALLSET|Opens Settings.
+AT_CX_NETSET|Your connection to the network and the internet.
+AT_CX_SNDSET|How loud things are, and which sounds NeOS makes.
+AT_CX_ACCSET|Your name, your picture and how you sign in.
+AT_CX_TIMESET|The clock, the date and how they are shown.
+AT_CX_MUTE|Silences every sound without changing the volume.
+AT_CX_UNMUTE|Brings the sound back as loud as it was.
+AT_CX_CLEARM|Removes all finished messages. What waits for you stays.
+AT_CX_UNDO|Takes back the last thing you did.
+AT_CX_CUT|Takes what is chosen out, to put it somewhere else with Paste.
+AT_CX_COPY|Copies what is chosen, to put it somewhere else with Paste.
+AT_CX_PASTE|Puts in what you copied or cut last.
+AT_CX_ALL|Chooses everything at once.
+AT_CX_FIND|Finds a word in this text.
+AT_CX_SAVE|Writes it to your drive.
+AT_CX_REN|Gives it another name.
+AT_CX_DEL|Moves it to the Recycle bin. In the bin it deletes for good.
+AT_CX_NEWF|Makes a new, empty folder here.
+AT_CX_NEWFI|Makes a new, empty text file here.
+AT_CX_NEWTAB|Opens another tab in this window, for a second folder.
+AT_CX_BACK|Puts it back where it was before you deleted it.
+AT_CX_EMPTY|Deletes everything in the bin for good. It asks first.
+AT_CX_TILES|Shows large pictures of the files.
+AT_CX_LIST|Shows one file on each line, with its size and kind.
+AT_CX_BYNAME|Puts the files in the order of their names. Again turns it round.
+AT_CX_BYSIZE|Puts the files in the order of their sizes. Again turns it round.
+AT_CX_NEWNOTE|Starts a new, empty note.
+AT_CX_DELNOTE|Deletes the note that is open.
+AT_CX_CLEAR|Empties the calculator and starts again.
+AT_CX_CLEARS|Takes the old lines off the screen. Your files are not touched.
+AT_CX_TODAY|Shows this month, with today chosen.
+AT_CX_PREVM|Shows the month before this one.
+AT_CX_NEXTM|Shows the month after this one.
+AT_CX_DELEV|Removes this entry from the calendar.
+AT_CX_END|Ends this app at once. What is not saved in it is lost.
+AT_CX_PREV|Shows the picture before this one in the folder.
+AT_CX_NEXT|Shows the next picture in the folder.
+AT_CX_IN|Makes the picture larger.
+AT_CX_OUT|Makes the picture smaller.
+AT_CX_FIT|Shows the whole picture, as large as the window allows.
+AT_FILES_ZIP|Packs what is chosen into one small .zip file.
+T_APP0|The short guide for new users.
+T_M_ABOUT|The version of NeOS, and what this PC is made of.
+T_M_LOCK|Shows the sign-in screen. Everything stays open behind it.
+T_M_SLEEP|Turns the screen off and waits. Everything stays open.
+T_M_RESTART|Closes everything and starts the PC again. Unsaved work is asked about first.
+T_M_SHUTDOWN|Closes everything and turns the PC off. Unsaved work is asked about first.
+T_M_OPENFILES|Your files and folders.
+T_M_NEWDOC|A place to write and change text files.
+T_M_NEWTERM|A window where you type commands.
+T_M_CLOSE|Closes the window. You are asked first if something in it is not saved.
+T_M_THEME|Dark windows with pale writing, or back to light.
+T_M_STILL|Stops the background from moving. This also saves power.
+T_M_MOTION|Windows appear at once instead of sliding and fading.
+T_M_MIN|Puts the window away. Its app keeps running and stays in the dock.
+T_M_MAX|Makes the window fill the screen, or brings it back to its old size.
+T_M_TILE|Puts all open Terminal windows side by side.
+T_M_NEXTSCR|Goes to the next of your desktops.
+T_M_SENDSCR|Takes this window along to the next desktop.
+T_M_SEARCH|Finds apps, settings and files. The Super key does the same.
+T_M_SHAKE|Shake a window by its title to put all the others away.
+T_M_ONTOP|Keeps this window in front of every other one.
+T_M_DOCK|Fixes this panel to the side of the screen, or lets it float as a window.
+T_WM_RESTORE|Brings the window back to the size it had before.
+T_WM_MOVE|Move the window with the arrow keys. Enter ends it.
+T_WM_SIZE|Change the size with the arrow keys. Enter ends it.
+T_WM_MAXI|Makes the window fill the screen.
+T_WM_ALL|Shows this window on every desktop, not only on this one.

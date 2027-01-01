@@ -37,6 +37,7 @@ const FO_BACK 27    ; after a stop or a failure: 1 it is back where it was, 2 it
 const FO_VIEW 28    ; the state the window shows: the job's, and when the job is over the way it ended, while the window fades
 const FO_ROOTS 29   ; how many of the entries were asked for; the rest is what is in them
 const FO_BATCH 30   ; the change these moves are in the undo list
+const FO_SORT 31    ; the files went to folders of their own (fop_sort)
 const FO_AX 40
 const FO_BX 41
 const FO_CY 42
@@ -68,6 +69,7 @@ static FUN 131136
 static FUNM 32
 const FU_MOVED 1
 const FU_MADE 2
+const FU_NEST 3       ; a folder made for the files of the same change: gone again when it is empty
 const FU_MAX 2048
 ; the last word for Files: FN_ in apps/files.p, and a count << 16
 static FNT 8
@@ -237,6 +239,20 @@ fn fu_one c:i64 -> i64
   u = static FUN
   at = 2 + c * 8
   ino = u.u64[at + 1]
+  if u.u64[at] & 255 == FU_NEST
+    ; its files are back already. What somebody else put into it stays, and it with that
+    if vget(ino, V_KIND) != VKIND_DIR
+      ret 1
+    end
+    for c 2 VMAXINO
+      if vget(c, V_PARENT) == ino
+        if vget(c, V_KIND) != 0
+          ret 1
+        end
+      end
+    end
+    ret vfs_remove(ino)
+  end
   if vget(ino, V_KIND) == 0
     ret 2
   end
@@ -1055,6 +1071,127 @@ fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
   ret 1
 endfn
 
+; organise: the n picked files, all of them in folder dir, go to ng folders in it. FOQ has more than the files here: from FSO_WHERE on the
+; folder of each file, from FSO_NAMES on 32 bytes for each folder, a length and a name. A folder that is there already is used, one that
+; no file goes to is not made. All or nothing, and one change for Undo, which takes the new folders away again
+const FSO_WHERE 4096
+const FSO_NAMES 6144
+const FSO_MAX 24
+static FSO 192
+fn fop_sort win:i64 n:i64 ng:i64 dir:i64 -> i64
+  if fop_busy() != 0
+    ret 0
+  end
+  w = static FOW
+  if w.u64[0] != win
+    ret 0
+  end
+  if n < 1
+    ret 0
+  end
+  if ng < 1
+    ret 0
+  end
+  if ng > FSO_MAX
+    ret 0
+  end
+  if n + ng > FU_MAX
+    ret 0
+  end
+  if vget(dir, V_KIND) != VKIND_DIR
+    ret 0
+  end
+  q = static FOQ
+  m = static FOM
+  to = static FSO
+  for z 0 8192
+    m[z] = 0
+  end
+  for g 0 ng
+    to.u64[g] = 0
+  end
+  ; every file is one, lies here, is named once, and has a folder
+  for i 0 n
+    a = q.u16[i]
+    if a >= VMAXINO
+      ret 0
+    end
+    if vget(a, V_KIND) != VKIND_FILE
+      ret 0
+    end
+    if vget(a, V_PARENT) != dir
+      ret 0
+    end
+    if m[a] != 0
+      ret 0
+    end
+    m[a] = 1
+    g = q.u16[FSO_WHERE + i]
+    if g >= ng
+      ret 0
+    end
+    to.u64[g] = 1
+  end
+  for g 0 ng
+    l = q[FSO_NAMES * 2 + g * 32]
+    if l < 1
+      ret 0
+    end
+    if l > 31
+      ret 0
+    end
+  end
+  fo_begin(win, FOK_MOVE)
+  fo_set(FO_SORT, 1)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(q.u16[0], ob))
+  fo_set(FO_FROM, dir)
+  fo_set(FO_TO, dir)
+  bt = fu_new()
+  fo_set(FO_BATCH, bt)
+  ok = 1
+  for g 0 ng
+    if to.u64[g] != 0
+      at = FSO_NAMES * 2 + g * 32 + 1
+      l = q[at - 1]
+      s = slice q at l
+      d = vfs_find(dir, s)
+      if d == 0
+        d = vfs_make(dir, s, VKIND_DIR)
+        if d != 0
+          fu_add(FU_NEST, d, dir, bt)
+          fo_add(d, 0)
+        end
+      end
+      if vget(d, V_KIND) != VKIND_DIR
+        ok = 0
+        break
+      end
+      to.u64[g] = d
+    end
+  end
+  if ok != 0
+    for i 0 n
+      if fo_move_one(q.u16[i], FOK_MOVE, to.u64[q.u16[FSO_WHERE + i]], bt) == 0
+        ok = 0
+        break
+      end
+    end
+  end
+  if ok == 0
+    fu_back(bt)
+    fo_set(FO_STATE, 0)
+    ret 0
+  end
+  fo_set(FO_ROOTS, n)
+  c = fo_get(FO_N)
+  fo_set(FO_CUR, c)
+  fo_set(FO_DONEN, c)
+  fo_set(FO_DONEB, fo_get(FO_TOTB))
+  fo_worked()
+  ret 1
+endfn
+
 ; ---------------------------------------------------------------- the window
 ; how far the job is, 0 to 100, from what has been measured: bytes (or items when there are no bytes) done here, and with a
 ; drive the same again written there. A move is done here at once, so only the drive counts for it
@@ -1210,6 +1347,7 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + w - 78
   cy = top + 104
   mid = x + w / 2
+  tip_area(1, x, top, w, h - TITLEH - 60)
   fo_set(FO_AX, ax)
   fo_set(FO_BX, bx)
   fo_set(FO_CY, cy)
@@ -1327,7 +1465,11 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   fo_name_under(fo_get(FO_FROM), ax, cy + 50)
   if kind < FOK_DEL
-    fo_name_under(fo_get(FO_TO), bx, cy + 50)
+    if fo_get(FO_SORT) != 0
+      dkc(F_SMALL, bx - 75, 150, cy + 50, AT_FO_INTO, mut)
+    else
+      fo_name_under(fo_get(FO_TO), bx, cy + 50)
+    end
   else
     dkc(F_SMALL, bx - 75, 150, cy + 50, AT_FO_NOWHERE, mut)
   end

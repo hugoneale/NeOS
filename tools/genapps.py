@@ -207,6 +207,10 @@ def reg(apps, inline):
         r = ['fn %s a:i64 -> i64' % fn]
         for a in apps: r += ['  if eq a %d' % a['id'], '    ret %d' % f(a), '  end']
         return r + ['  ret %d' % dflt, 'endfn']
+    # the app in a folder whose picture is glyph a, or 0 (the first one, where two share a picture)
+    seen = {}
+    for a in apps: seen.setdefault(a['glyph'], a['id'])
+    o += ['fn pkg_of_glyph a:i64 -> i64'] + [l for g, i in sorted(seen.items()) for l in ('  if eq a %d' % g, '    ret %d' % i, '  end')] + ['  ret 0', 'endfn']
     o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0) + num('pkg_group', lambda a: 1 + GROUPS.index(a['group']), 1)
     # which app opens a file whose name ends in these letters (the first one highest); 0 when none of these does
     o += ['fn pkg_opens k:i64 -> i64']
@@ -297,6 +301,7 @@ def new(name, i, p=None):
     open(os.path.join(d, 'app.txt'), 'w').write('id %d\nname %s\nsize 640 420\nicon 70 slate\nprefix %s\nrights -\nfolder -\ntick 0\n' % (int(i), v['N'], p))
     open(os.path.join(d, name + '.p'), 'w').write(SAMPLE % v)
     open(os.path.join(d, 'strings.txt'), 'w').write('%(P)s_HELLO|%(N)s\n%(P)s_HINT|Press the button, or Enter.\n%(P)s_MORE|One more\n' % v)
+    open(os.path.join(d, 'tips.txt'), 'w').write('about|Says what %(N)s is for, on its tile and its title bar.\n1|Says what this button does.\n' % v)
     check(load())
     print('pkg/%s made. Build and look: tools/build_sim.sh, python3 tests/test_pkg.py' % name)
 

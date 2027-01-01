@@ -1,0 +1,2 @@
+about|A small game: carry the light through the dark.
+1|Press here to play. The arrow keys or a controller move the light, Space makes it dart.

@@ -8,7 +8,7 @@ into other windows, because a page is written by strangers.
 
 | Part | File | What it does |
 |---|---|---|
-| Names | `tools/genweb.py`, `apps/webgen.p` | tag, attribute, property and colour names as numbers; the 250 named characters; the default style sheet (`apps/web.css`); the start page (`apps/webstart.html`) |
+| Names | `tools/genweb.py`, `apps/webgen.p` | tag, attribute, property and colour names as numbers; the 250 named characters; the default style sheet (`apps/web.css`) |
 | Tree | `apps/webdom.p` | reads HTML into a tree of up to 24,000 nodes: tags that close themselves or each other, entities, UTF-8 mapped to the glyphs NeOS has, `<script>` and `<style>` bodies kept apart |
 | Styles | `apps/webcss.p`, `apps/webmore.p` | reads CSS: selectors by type, class, id and attribute, `:is()`, `:where()`, `:not()`, `:has()` with one part, `:nth-child()`; `@media`; `var()`, `calc()`, `min()`, `max()`, `clamp()`; colours in every notation; the cascade by weight and order; the old attributes (`bgcolor`, `align`, `width`, `<font>`, `<center>`) |
 | What styles add | `apps/webfx.p` | `::before` and `::after` with their texts, `attr()` and counters; `:hover`, `:focus` and `:focus-within`; shadows, a colour for each edge and the small arrows made of edges, dots where a line is cut off, `object-fit`, bars that stay in sight (`position: sticky`) |
@@ -22,9 +22,39 @@ into other windows, because a page is written by strangers.
 | Between scripts and window | `apps/webwin.p` | when scripts get their turn, what they ask of the network, where they go, what a site keeps, the questions of `alert()` and its like, and the clicks and keys that go to them |
 | What stays | `apps/webkeep.p` | cookies with an end and what sites store, put away on the drive |
 | Tools | `apps/webdev.p` | the console, the page as a tree, the network |
-| Window | `apps/web.p`, `prog/browser.p` | the address bar, asking and following (a site may send the reader on up to five times), chunked answers, the pages before and after, scrolling, the words shown when a page cannot be fetched |
+| Around the page | `apps/webbar.p` | the bar with the address and what it offers, the bookmarks, the menu, the downloads, the panel at the side |
+| Its own pages | `apps/webhome.p` | what a new tab shows, the private tab, the settings; the pictures of the sites |
+| Window | `apps/web.p`, `prog/browser.p` | asking and following (a site may send the reader on up to five times), chunked answers, the pages before and after, scrolling, the words shown when a page cannot be fetched |
+
+## The window
+
+![A page, with the tabs down the side](img/browser-side.png)
+
+| Part | What it does |
+|---|---|
+| Back, forward, load again (stop while a page is on its way), home | Home shows the first page; back from there returns |
+| The address | Shows the site darker than the rest and leaves `https://` out until it is pressed. The star at its end keeps the page |
+| Side panel | Bookmarks or history beside the page; in a window narrower than 700 pixels over it |
+| Downloads (Ctrl+J) | What was saved since the Browser was opened, and how much has come of what is on its way |
+| The three dots | New tab, window and private tab; history, downloads, bookmarks; zoom; find, save, tabs down the side, tools, settings |
+| The row of bookmarks | Those in no folder, then the folders; what has no room is behind the arrow at the end. Shown when there are any, unless turned off |
+
+**While one types** the address goes on by itself to the name of a site that begins that way, from bookmarks and history; Backspace takes that
+away. The list below has open tabs with those letters, then bookmarks and history (what begins with it before what has it in the
+middle), then a search for the words. Up and Down choose, Enter opens, the arrow to the right takes what was added. Nothing typed leaves the
+machine before Enter.
+
+**A new tab** shows a search field, ten bookmarks as tiles (or some places to begin with) and the last six sites that were read. It is drawn by the
+Browser itself and asks nothing of the web.
+
+**A site's picture** is asked for once each time the Browser runs, when a page of the site is there and nothing else is wanted: the one its
+page names (`<link rel=icon>`), else `/favicon.ico`. PNG, JPEG, GIF, WebP, SVG and `.ico` are read, in the Browser's program like every picture of a
+page. Until there is one, a letter on a colour stands for the site. Those of the bookmarks are kept with the cookies in `/etc/browser.jar`,
+so that opening the Browser asks no site for anything.
 
 ## Keys
+
+Ctrl+T, W and Tab are the tabs' (docs/TABS.md). Ctrl+H the history, Ctrl+Shift+O the bookmarks, Ctrl+J the downloads, Ctrl+D the star, Ctrl+N another window.
 
 Ctrl+L goes to the address bar; what is typed takes the place of the address there. Enter asks for the page. Space moves a screen down, Shift+Space a screen up, the arrows a little,
 Home to the top. Backspace goes to the page before. Ctrl+R asks again. A click on a link follows it; a click on a field gives it the keys.
@@ -45,13 +75,14 @@ needs no scripts; it is one line in `tools/genweb.py`.
 
 ## Tabs
 
-Up to eight (`apps/webtab.p`). Ctrl+T opens one, Ctrl+W closes the one shown, a click or Ctrl+1 to Ctrl+8 shows one
-Ctrl+Page Down and
-Ctrl+Page Up go along the row (Ctrl+Tab is the desktop's, for reaching every control by keyboard), and a link that asks for a window of its own (`target="_blank"`) gets a tab. What the app drawer hands over opens in a new
-tab when a page is open. The page engine holds one page, the one that is shown. A tab that is not shown is put aside with its page as it came, its style sheets,
-its history, what was typed and how far it was read, and is laid out again from that. Its pictures are asked for again, because the
-desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
-tab is shown; a form that was sent is not, and the tab says that the site did not answer.
+The row, its keys, groups and dragging are the desktop's, the same in every app: `docs/TABS.md`. A window holds up to 32. A link that asks
+for a window of its own (`target="_blank"`) gets a tab, and what the app drawer hands over opens in a new one when a page is open.
+
+The page engine holds one page, the one that is shown. A tab that is not shown is put aside (`apps/webtab.p`) with its page as it came, its
+style sheets, its history, what was typed and how far it was read, and is laid out again from that. Its pictures are asked for again,
+because the desktop's room for pictures is shared by all windows. A page still on its way when its tab was left is asked for again when the
+tab is shown; a form that was sent is not, and the tab says that the site did not answer. A tab that goes to another window takes the same
+with it, and the cookies of its jar.
 
 ## Looking for words
 
@@ -66,13 +97,14 @@ Browser is closed. Boxes and pictures follow in steps, words take the nearest of
 
 ## Bookmarks, history and private tabs
 
-Ctrl+D or the ribbon beside the address keeps the page as a bookmark, or takes the bookmark away. Ctrl+H or the button with three dots
-shows bookmarks and history on a page of the Browser's own, where each line can be removed and the history cleared. The first page
-lists the bookmarks too. Both are plain text in the folder Browser of the home folder (`Bookmarks.txt`, `History.txt`), 32 KiB each; the
+Ctrl+D or the star at the end of the address keeps the page as a bookmark and opens a small box for its name and its folder; a folder is
+made by writing its name. The same box takes the bookmark out. Ctrl+H and Ctrl+Shift+O open the panel with the history and the bookmarks,
+where each line can be taken out; the settings clear the history. Both are plain text in the folder Browser of the home folder
+(`Bookmarks.txt`, `History.txt`: address, tab, title, and for a bookmark in a folder another tab and its name), 32 KiB each; the
 oldest lines give way. The Browser cannot name a file: the desktop writes those two for it (`apps/webshelf.p`, `ud_web_shelve`). Two
 Browser windows each have the list as it was when they opened, and the one that writes last wins.
 
-Ctrl+Shift+N opens a private tab, which is dark. What is opened there does not go into the history, and its cookies are apart from the
+Ctrl+Shift+N opens a private tab, which says what it does. What is opened there does not go into the history, and its cookies are apart from the
 others' and are forgotten when the last private tab is closed. A bookmark made there is kept, as is a file saved there. The sites
 themselves, and the network, see the same as from any other tab.
 
@@ -94,7 +126,7 @@ Cookies are how a site knows who signed in (`apps/webjar.p`). Those that a site 
 sites store (`localStorage`), are still there when the Browser is opened again, so one stays signed in where one asked for that; the others
 are forgotten when it is closed. What stays is put away by the desktop in one file on the sealed drive (`/etc/browser.jar`,
 `apps/webkeep.p`, `ud_web_sites`) that no folder shows and no other program can ask for, a second after it changed; private tabs leave
-nothing in it. Ctrl+H lists the sites, lets go of one or of all of them, and turns the keeping off. A cookie goes back only to the host that set it, or to the hosts of one site
+nothing in it. The settings list the sites, let go of one or of all of them, and turn the keeping off. A cookie goes back only to the host that set it, or to the hosts of one site
 when the host named its site. A page's pictures and style sheets carry them only when they come from the page's own site, and only
 pages can leave them, so a third party's picture cannot follow anyone from site to site. A form or a link on another site carries
 what the site allowed with `SameSite`; a site that said nothing gets `Lax`. Which endings are shared by many sites (co.uk) is
@@ -169,7 +201,8 @@ both feed 400 damaged files each. `tests/test_browser.py` boots NeOS, opens the 
 HTTPS from a server whose certificate a test authority signed, follows a redirect, reads a chunked page, goes back, signs in, opens and closes tabs, is a stranger again after the Browser was closed, and is refused by
 a server nobody vouches for. `tests/test_js.py` runs scripts and pages with scripts and compares what they write and leave behind
 with what Node and Chromium made of the same ones. `tests/test_page.py` runs the Browser's program itself, with the test in the place of the
-desktop and the network (`tests/neos_run.py`): clicks, keys, questions, other sites, and pages and scripts far too deep, in a few seconds. `tests/test_forms.py` fills in one form
+desktop and the network (`tests/neos_run.py`): clicks, keys, questions, other sites, and pages and scripts far too deep, in a few seconds. `tests/test_browserbar.py` does the same
+for what stands around the page: the address and what it offers, bookmarks, menu, panel, first page, settings, sites' pictures. `tests/test_forms.py` fills in one form
 on a page without scripts and on one with, and then presses 3000 keys at random. `tests/test_keep.py` holds the connections that stay open against answers of every shape
 and damaged ones, `tests/test_gz.py` the unpacking against 147 texts and 20,000 damaged ones. Rule 7's checks for the Browser are in `tests/test_rules.py`.
 

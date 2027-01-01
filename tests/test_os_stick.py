@@ -63,8 +63,8 @@ def until(what, limit):
     return False
 def view(a):
     """what the window shows: a stick's list (the bar with the five folders is there), the picture that asks for a stick, or a copy"""
-    if abs(a[684, 729:732].mean() - 221) < 4: return 'list'
-    return 'none' if a[395:425, 565:590].mean() < 190 else 'copy'
+    if a[684, 740:744].mean() - a[684, 729:732].mean() > 10: return 'list'       # the bar's right end, darker than the window beside it
+    return 'none' if a[395:425, 565:590].min() < 150 else 'copy'
 def shows(q, what, name, limit=60):
     """a picture of the window once it shows that (the emulator's desktop makes about one round a second)"""
     t = time.time()

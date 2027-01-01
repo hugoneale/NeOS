@@ -3,20 +3,102 @@
 ; partition (/boot/neos.env) still names the old slot as the system, so a new system that never gets as far as this file is gone at the
 ; next start. upd_confirm is called once the owner has signed in and the desktop is up: it writes the slot NeOS runs from into the state
 ; file, and from then on that slot is the system.
-; The state file lies where the installer put it (install/inst.p): the boot partition is the 32768 sectors in front of the NeOS drive
-; (sector 2048 when NeOS has the whole disk, anywhere when it was installed beside another system), the file is its cluster 8.
-; These are sector numbers inside the boot partition; upd_at turns one into a sector of the disk.
+; The state file lies where the installer put it (install/inst.p): the boot partition is right in front of the NeOS drive (from sector
+; 2048 when NeOS has the whole disk, anywhere when it was installed beside another system), and the file is its cluster 8.
+; The partition has one of two sizes. From 0.15.0 it is 65536 sectors with clusters of 8 sectors, so that a slot holds 12,288,000
+; bytes; before, it was 32768 sectors with clusters of 4, and a slot held 6,144,000. The numbers of the clusters are the same in both.
+; Sectors are counted from the start of the boot partition; upd_at turns one into a sector of the disk, upd_cl a cluster into one.
 const UPD_P1 0
-const UPD_ENV 121
+const UPD_CENV 8
+
+; UGEO: 0 the drive's first sector this was found out for, and 1 how many sectors a cluster has, as a shift: 2 or 3
+static UGEO 16
+static UGSEC 512
+
+; 1 when sector p of the disk is the boot sector the installer writes at p, for clusters of 1 << sh sectors
+fn upd_boot_at p:i64 sh:i64 -> i64 !hw
+  s = static UGSEC
+  r = call dsk_raw_read p s
+  if eq r 0
+    ret 0
+  end
+  x = ld64 s 0
+  x = shr x 24
+  y = ld32 s 2
+  y = and y 0xffffff
+  y = shl y 40
+  x = or x y
+  if ne x 0x54534e49534f454e
+    ret 0
+  end
+  c = ld8 s 13
+  w = shl 1 sh
+  if ne c w
+    ret 0
+  end
+  h = ld32 s 7
+  if ne h p
+    ret 0
+  end
+  ret 1
+endfn
+
+; the size of this drive's clusters. Looked for in the smaller partition first: its place lies inside the larger one, where a system
+; file is and no boot sector, while the larger one's place can lie in another system's partition, with anything in it
+fn upd_sh -> i64 !hw
+  g = static UGEO
+  d = static DSK
+  b = ld64 d 2
+  k = ld64 g 0
+  if eq k b
+    r = ld64 g 1
+    if ne r 0
+      ret r
+    end
+  end
+  sh = 2
+  if uge b 65536
+    p = sub b 32768
+    old = call upd_boot_at p 2
+    if eq old 0
+      p = sub b 65536
+      new = call upd_boot_at p 3
+      if ne new 0
+        sh = 3
+      end
+    end
+  end
+  st64 g 0 b
+  st64 g 1 sh
+  ret sh
+endfn
 
 fn upd_at rel:i64 -> i64 !hw
   d = static DSK
   b = ld64 d 2
-  if ult b 32768
-    b = 34816
+  sh = call upd_sh
+  n = shl 8192 sh
+  if ult b n
+    b = add n 2048
   end
-  b = sub b 32768
+  b = sub b n
   r = add b rel
+  ret r
+endfn
+
+; the first sector of cluster c, counted from the start of the partition: the clusters begin at sector 97 with number 2
+fn upd_rel c:i64 -> i64 !hw
+  sh = call upd_sh
+  r = sub c 2
+  r = shl r sh
+  r = add r 97
+  ret r
+endfn
+
+; and as a sector of the disk
+fn upd_cl c:i64 -> i64 !hw
+  r = call upd_rel c
+  r = call upd_at r
   ret r
 endfn
 static UENV 1024
@@ -91,7 +173,8 @@ fn upd_env sys:i64 try:i64 -> i64 !hw
   e = static UENV
   e0 = slice e 0 512
   e1 = slice e 512 512
-  r = call upd_raw 0 UPD_ENV e0
+  el = call upd_rel UPD_CENV
+  r = call upd_raw 0 el e0
   if eq r 0
     ret 0
   end
@@ -140,11 +223,12 @@ fn upd_env sys:i64 try:i64 -> i64 !hw
     st8 e i 35
     i = add i 1
   end
-  r = call upd_raw 1 UPD_ENV e0
+  el = call upd_rel UPD_CENV
+  r = call upd_raw 1 el e0
   if eq r 0
     ret 0
   end
-  l = add UPD_ENV 1
+  l = add el 1
   r = call upd_raw 1 l e1
   if eq r 0
     ret 0
@@ -187,11 +271,12 @@ endfn
 ; Heading: 0 "NEOSUPD1", 8 build number, 16 bytes of the system file, 24 bytes of its OpenPGP signature, 32 its SHA-512,
 ; 96 the Ed25519 signature of bytes 0 to 95, 160 the OpenPGP signature. The system file starts at sector 2.
 const UPD_DIR 97
-const UPD_SLOTA 129
-const UPD_SLOTB 12129
-const UPD_SIGA 113
-const UPD_SIGB 117
-const UPD_MAX 6144000
+; clusters of the two systems and of their signatures, and how many clusters a slot has
+const UPD_CA 10
+const UPD_CB 3010
+const UPD_CSA 6
+const UPD_CSB 7
+const UPD_CLS 3000
 const UPD_MAXSIG 864
 static UHD 1024
 static UBUF 8192
@@ -200,6 +285,14 @@ static UDG 64
 static UKEY 32
 static USIG 2048
 static UDIR 512
+
+; the most bytes a slot of this drive holds
+fn upd_most -> i64 !hw
+  sh = call upd_sh
+  sh = add sh 9
+  r = shl UPD_CLS sh
+  ret r
+endfn
 
 ; the drive with a package on it, or -1; the heading is then in UHD
 fn upd_find -> i64 !hw
@@ -290,9 +383,10 @@ endfn
 
 ; 1: the new system is in the other slot and will be tried at the next start
 ; 2: no drive with an update on it          3: the update is not signed with this system's update key
-; 4: it is not newer than this system       5: it does not fit the slot, or this drive is not laid out as the installer does it
+; 4: it is not newer than this system       5: its heading makes no sense, or this drive is not laid out as the installer does it
 ; 6: it could not be read or written to the end (the other slot may hold part of it; this system is untouched and stays the system)
 ; 7: it is not the file its heading names   8: NeOS does not run from an installed drive
+; 9: it is larger than a slot of this drive, which was set up by a NeOS before 0.15.0
 fn upd_apply -> i64 !hw
   rm = call ram_on
   if ne rm 0
@@ -330,8 +424,9 @@ fn upd_apply -> i64 !hw
   if eq len 0
     ret 5
   end
-  if ugt len UPD_MAX
-    ret 5
+  most = call upd_most
+  if ugt len most
+    ret 9
   end
   if eq sl 0
     ret 5
@@ -341,15 +436,15 @@ fn upd_apply -> i64 !hw
   end
   ; the other slot and its two lines in /boot: they must name the clusters the installer gave them
   cur = call upd_slot
-  slot = call upd_at UPD_SLOTB
-  sig = call upd_at UPD_SIGB
+  slot = call upd_cl UPD_CB
+  sig = call upd_cl UPD_CSB
   ek = 6
   es = 9
   ck = 3010
   cs = 7
   if ne cur 0
-    slot = call upd_at UPD_SLOTA
-    sig = call upd_at UPD_SIGA
+    slot = call upd_cl UPD_CA
+    sig = call upd_cl UPD_CSA
     ek = 3
     es = 5
     ck = 10
@@ -455,11 +550,12 @@ fn upd_alive -> i64 !hw
   e = static UENV
   e0 = slice e 0 512
   e1 = slice e 512 512
-  r = call upd_raw 0 UPD_ENV e0
+  el = call upd_rel UPD_CENV
+  r = call upd_raw 0 el e0
   if eq r 0
     ret 0
   end
-  l = add UPD_ENV 1
+  l = add el 1
   r = call upd_raw 0 l e1
   if eq r 0
     ret 0
@@ -515,7 +611,8 @@ fn upd_alive -> i64 !hw
     st8 e i c
     i = add i 1
   end
-  r = call upd_raw 1 UPD_ENV e0
+  el = call upd_rel UPD_CENV
+  r = call upd_raw 1 el e0
   if eq r 0
     ret 0
   end
@@ -575,27 +672,27 @@ fn upd_heal_do -> i64 !hw
   end
   ; this slot: a unless the command line says b
   cur = call upd_slot
-  from = call upd_at UPD_SLOTA
-  fsig = call upd_at UPD_SIGA
+  from = call upd_cl UPD_CA
+  fsig = call upd_cl UPD_CSA
   fk = 3
   fs = 5
   fck = 10
   fcs = 6
-  to = call upd_at UPD_SLOTB
-  tsig = call upd_at UPD_SIGB
+  to = call upd_cl UPD_CB
+  tsig = call upd_cl UPD_CSB
   tk = 6
   ts = 9
   tck = 3010
   tcs = 7
   if ne cur 0
-    from = call upd_at UPD_SLOTB
-    fsig = call upd_at UPD_SIGB
+    from = call upd_cl UPD_CB
+    fsig = call upd_cl UPD_CSB
     fk = 6
     fs = 9
     fck = 3010
     fcs = 7
-    to = call upd_at UPD_SLOTA
-    tsig = call upd_at UPD_SIGA
+    to = call upd_cl UPD_CA
+    tsig = call upd_cl UPD_CSA
     tk = 3
     ts = 5
     tck = 10
@@ -644,7 +741,8 @@ fn upd_heal_do -> i64 !hw
   if eq len 0
     ret 2
   end
-  if ugt len UPD_MAX
+  most = call upd_most
+  if ugt len most
     ret 2
   end
   if ugt sl 2048

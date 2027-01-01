@@ -1,0 +1,62 @@
+; how the numbers of tools/gensmart.py were chosen: a description, and what it should find among the first three. Written before the
+; descriptions in apps/smart.txt; tests/data/smart_test.txt is the set nothing was tuned on.
+add up numbers|Calculator
+do some maths|Calculator
+watch a movie|Video
+play songs|Music
+write a letter|Writer
+make a spreadsheet|Sheets
+make a presentation|Slides
+draw a picture|Paint
+look at my holiday photos|Photos
+unpack an archive|Zip
+make the screen warmer in the evening|s:display
+who is calling my friends number|Contacts
+wake me up in the morning|Clock
+to do list|Reminders
+surf the internet|Browser
+find out what a word means|Dictionary
+kill a frozen program|Task Manager
+how much memory is used|System Monitor,Task Manager
+command line|Terminal
+card game|Solitaire,FreeCell,Hearts,Spider
+make the text bigger|s:textsize
+connect my headphones|s:bluetooth
+change my password|s:signin
+new version of the system|s:update
+less animation|s:motion,s:calm
+save my files on a stick|Backup,USB drive
+record my voice|Recorder
+appointments|Calendar
+write something down quickly|Notes,Sticky Notes
+fix a broken drive|Disk Utility,s:repair
+arithmetic with fractions|Calculator
+multiplication|Calculator
+hollywood|Video,s:library
+rock and roll|Music
+novelist|Writer
+accounting|Sheets
+watercolour|Paint
+photographs from the wedding|Photos,Images
+mum's telephone|Contacts,s:phone
+snooze|Clock
+errand|Reminders
+surfing|Browser
+vocabulary|Dictionary
+overheating|System Monitor,s:power
+unix|Terminal,s:linux
+bishop and rook|Chess
+interview tape|Recorder
+dentist on tuesday|Calendar
+hard drives|Disk Utility,s:storage
+bluetooth earbuds|s:bluetooth
+sunset colours at night|s:display,s:colours
+intruders and hackers|s:protection,s:firewall
+grandmother cannot see small letters|s:textsize,s:vision
+burglar took my notebook computer|s:finddevice
+euros and dollars|s:region
+typewriter font|Fonts,s:fonts
+french|s:language,Dictionary
+trackpad|s:touchpad
+electricity|s:power
+scanner|s:printers

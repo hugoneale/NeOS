@@ -369,6 +369,7 @@ fn ck_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ret
   end
   ck_head(win, bx, yy, bw)
+  tip_area(1, bx, yy, bw, 100)
   form = pe_get(PE_FORM)
   if form == PEF_WIN
     tab = as_get(win, C_TAB)

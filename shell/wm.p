@@ -87,7 +87,12 @@ const M_ZONE 10
 const M_TALL 11
 ; layout
 const TOPH 66
-const TASKBAND 72
+; what the dock keeps free at the foot of the screen: its icons and what stands around them (shell/desk.p)
+fn taskband -> i64
+  v = call lk_or LK_DOCK_SIZE 42
+  v = add v 30
+  ret v
+endfn
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -485,8 +490,48 @@ endfn
 fn wa_h -> i64
   h = call gget G_H
   h = sub h TOPH
-  h = sub h TASKBAND
+  tb = call taskband
+  h = sub h tb
   ret h
+endfn
+
+; how much of the title strip of a window at y is under the top bar: all of it when it fills the screen, part of it on the way
+fn win_under y:i64 -> i64
+  u = sub TOPH y
+  u = call clamp u 0 TITLEH
+  ret u
+endfn
+
+; how much of the title strip of a window that fills the screen has nothing to show and goes under the top bar. An app that keeps
+; something of its own up there answers 0 here and stands below the bar whole
+fn win_strip id:i64 -> i64
+  ; its tabs stand there, with its buttons at their end (shell/tabrow.p)
+  t = call ts_has id
+  if ne t 0
+    ret 0
+  end
+  ret TITLEH
+endfn
+
+; the window whose title and buttons the top bar shows: the one in front when it fills the screen, 0 for none
+fn wm_barwin -> i64
+  f = call gget G_FOCUS
+  if eq f 0
+    ret 0
+  end
+  m = call wget f W_MODE
+  if ne m M_MAX
+    ret 0
+  end
+  m = call wget f W_MIN
+  if ne m 0
+    ret 0
+  end
+  un = call win_strip f
+  if eq un 0
+    ret 0
+  end
+  ret f
 endfn
 
 ; ---------------------------------------------------------------- configure / ack / commit
@@ -570,11 +615,12 @@ fn wm_open app:i64 -> i64
     end
   end
   if eq id 0
+    ; every place is taken: the user is told, whatever it was that opened it (shell/notes.p)
+    call full_say app
     ret 0
   end
   ; what is opened is noticed, when the user has asked for that (apps/habits.p)
   call hb_seen app
-  call dr_used app
   call tr_step 0 app 0
   n = 0
   for i 1 WMAXW
@@ -765,6 +811,12 @@ fn wm_set_mode id:i64 mode:i64
   y = ay
   w = W
   h = ah
+  if eq mode M_MAX
+    ; its title and buttons are in the top bar: the strip of its own title lies under that bar, and what it shows begins right below
+    un = call win_strip id
+    y = sub ay un
+    h = add ah un
+  end
   if eq mode M_NORMAL
     x = call wget id W_RX
     y = call wget id W_RY
@@ -1000,6 +1052,11 @@ fn wm_hit x:i64 y:i64 -> i64
             bz = z
             best = i
             reg = H_BODY
+            sd = call ts_side i
+            if ult dx sd
+              ; its tabs stand there: that is title bar too
+              reg = H_TITLE
+            end
             if ult dy TITLEH
               reg = H_TITLE
               r = sub ww dx
@@ -1117,6 +1174,28 @@ fn wm_tile
       end
     end
   end
+endfn
+
+; let go where hardly anything of it shows, or its title is under the taskbar: it comes back as far as it can be taken by its title again
+fn wm_within id:i64
+  m = call wget id W_MODE
+  if ne m M_NORMAL
+    ret
+  end
+  W = call gget G_W
+  H = call gget G_H
+  w = call wget id W_W
+  lo = sub 100 w
+  hi = sub W 100
+  x = call wget id W_X
+  x = call clamp x lo hi
+  call wset id W_X x
+  tb = call taskband
+  hi = sub H tb
+  hi = sub hi TITLEH
+  y = call wget id W_Y
+  y = call clamp y TOPH hi
+  call wset id W_Y y
 endfn
 
 ; after a change of screen size every window is brought inside the work area, keeping its snapped or full state

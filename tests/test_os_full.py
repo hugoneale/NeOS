@@ -144,16 +144,16 @@ try:
     f = shot(q, 'full-6-again')
     check(light(f) < 0.2, 'dark mode is still on after the restart (%.2f)' % light(f))
     # The picture on the drive must be the last version that fitted, whole: the one with four lines added, not a part of the one
-    # with five. `ls -l` shows sizes for a folder, so the same file is made again here and both are copied into Pictures: of the
-    # six there, three have one size (69128), the photo another (69174), and these two a third, the same for both.
-    # The Terminal's lines are 20 pixels high, and the sizes stand in the first 110 pixels
+    # with five. `ls -l` shows sizes for a folder, to a tenth of a KB, and a line is 101 bytes: the same file is made again here
+    # and both are copied into Pictures. Of the six there, four show 67.5 KB, and these two 67.9 (with the fifth line it would be 68.0).
+    # Three commands stand above the list, 50 pixels each; a line of it is 22 pixels high, and the size stands in front
     cmd(q, 'cp Pictures/photo.bmp r')
     for i in range(4): cmd(q, 'echo ' + 'a' * 100 + ' >> r')
     cmd(q, 'clear'); cmd(q, 'cp n Pictures'); cmd(q, 'cp r Pictures'); cmd(q, 'ls -l Pictures'); time.sleep(3)
     g = shot(q, 'full-7-whole')
-    rows = [g[194 + 20 * k:214 + 20 * k, 24:134] for k in range(6)]
+    rows = [g[279 + 22 * k:301 + 22 * k, 50:122] for k in range(6)]
     same = sorted(sum(1 for r in rows if np.abs(r - x).max() < 40) for x in rows)
-    check(all((r.max(axis=2) > 120).sum() > 60 for r in rows) and same == [1, 2, 2, 3, 3, 3],
+    check(all((r.max(axis=2) > 120).sum() > 60 for r in rows) and same == [2, 2, 4, 4, 4, 4],
           'the picture on the drive is the last version that fitted, whole (%s)' % same)
 finally:
     open('build/full-boot2.log', 'w').write(q.dbg())

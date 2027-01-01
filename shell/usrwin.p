@@ -76,6 +76,7 @@ endfn
 ; time from where it lies). 1 when the pack is the one this image was built with and came out whole
 ; where the pack's bytes lie: 0 the address of the first, 1 how many there are
 static UPW 16
+const SLOT_BYTES 12288000       ; the size of a system slot (install/inst.p SLOT_CL clusters of 4 KiB; tools/addprogs.py keeps to it too)
 fn uw_pack_byte i:i64 -> i64 !hw
   w = static UPW
   a = ld64 w 0
@@ -91,8 +92,8 @@ fn uw_unpack -> i64 !hw
   ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
   top = call kimg_data
   top = sub top 0x100000
-  if ugt top 6291456
-    top = 6291456
+  if ugt top SLOT_BYTES
+    top = SLOT_BYTES
   end
   km = phys 0x100000 top
   ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
@@ -298,7 +299,11 @@ fn uw_start w:i64 -> i64 !hw
   d = static UWD
   st64 d pid 0
   call ua_set w UA_VER 0
-  call ua_set w UA_LEN 0
+  ; a window made of a tab shows what the tab showed until its program has it (shell/tabhand.p)
+  wt = call ts_waits w
+  if eq wt 0
+    call ua_set w UA_LEN 0
+  end
   call ua_set w UA_W 0
   ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
   ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
@@ -377,6 +382,8 @@ fn uw_window w:i64 !hw
   end
   ; the size it is to draw for
   ww = call wget w W_W
+  sd = call ts_side w
+  ww = sub ww sd
   wh = call wget w W_H
   ow = call ua_get w UA_W
   oh = call ua_get w UA_H
@@ -505,6 +512,10 @@ fn uw_list w:i64 !hw
     ret
   end
   pid = call ua_get w UA_PID
+  wt = call ts_waits w
+  if ne wt 0
+    ret
+  end
   v = call uv_get pid UV_LVER
   s = call ua_get w UA_VER
   if ne v s

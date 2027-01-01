@@ -3,6 +3,13 @@
 All of it is P-Type. The runtimes live in P-Language ([docs/AP-LM.md](https://github.com/hugoneale/P-Language/blob/claude/project-thread-h649sq/docs/AP-LM.md)):
 `lib/lm.p` (language model) and `lib/rx.p` (Reflex model). `ai/vega.p` is the NeOS glue.
 
+## Memory, processor time and faults
+
+Since the release after 0.14 the model is checked before it is used, a pass runs in a thread below everything else, its caches
+are taken when it loads and given back when memory is short, and a pass that faults ends the model and not NeOS:
+[MEMORY.md](MEMORY.md), `ai/model.p`, `tests/test_os_model.py`. Where this page says a pass runs once per shell tick in the
+desktop's thread, that page is the newer word.
+
 ## Which models (design document 2.3, 2.4, 2.11)
 
 | job | model | licence | size |

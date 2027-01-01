@@ -3,7 +3,7 @@
 id 73
 name Video
 size 820 620
-icon 61 violet
+icon 117 violet
 prefix vid
 rights fr,px,sn
 folder /

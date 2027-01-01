@@ -702,9 +702,9 @@ fn jl_pspot t:i64 a:i64 n:i64 -> i64
     ret jint(0 - 1)
   end
   x = ws_zoom(jarg_int(a, n, 1, 0)) + 1
-  y = ws_zoom(jarg_int(a, n, 2, 0)) + TITLEH + BR_TOOL
+  y = ws_zoom(jarg_int(a, n, 2, 0)) + br_top()
   if nd(k, N_TAG) == TG_SELECT
-    ret jint(br_row_at(k, y - TITLEH - BR_TOOL + bg(B_SY) - br_field_y(k)))
+    ret jint(br_row_at(k, y - br_top() + bg(B_SY) - br_field_y(k)))
   end
   if wv_typed(k) == 0
     ret jint(0 - 1)
@@ -1402,7 +1402,7 @@ fn ww_turn -> i64
   if p != ww(11)
     if ww(12) == 0
       wws(11, p)
-      y = ((p - 1) & 0xffffffff) - TITLEH - BR_TOOL
+      y = ((p - 1) & 0xffffffff) - br_top()
       x = (p - 1) >> 32
       if p != 0
         if y >= 0
@@ -1790,7 +1790,7 @@ fn ww_saydraw w:i64 h:i64
     bh += 52
   end
   x = (w - bw) / 2
-  y = TITLEH + BR_TOOL + 12
+  y = br_top() + 12
   hit(42, 0, TITLEH, w, h)
   rrect(0, TITLEH, w, h, pk(0, 0x101418, 90))
   rrect(x, y, bw, bh, pk(12, th_card(), 256))

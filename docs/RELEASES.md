@@ -42,6 +42,13 @@ Worked on beside the releases, joining one only after passing their own check: a
 native NeOS on open glasses hardware, the JEPA prototype (E.4) and one shared learned state for all agents (C.7), more sensors,
 tomography and calibration (E.8). Twin kernels, the install pipeline and the Compute Chain form a later 2.0 line and are not split yet.
 
+## The next two, as Hugo set them (31 December 2026)
+
+| Version | Goes in |
+|---|---|
+| NeOS 0.16.0 | The shell switcher. Polishing the shells (the desktop, AI and projects, NeoGames). Performance. The P-Type upgrade (Prism). Behind those four: ARM64, and the first start on Hugo's own PC |
+| NeOS 0.17.0 | PyTorch in NeOS. AI shared between NeOS computers. More SmartDrivers. A full review of the whole system |
+
 ## Working assumptions
 
 Hugo has not yet answered the five decisions at the end of the timeline. Until he does: the eight rules stand as written, the
@@ -49,6 +56,35 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### Everything side by side, joined: NeOS 0.15.0
+
+One update that joins what fourteen builds made since 0.14.0, and gives the system room to grow.
+
+* **A larger system slot.** The start partition is 32 MiB (65,536 sectors, clusters of 8) and each of its two slots holds
+  12,288,000 bytes, twice what it was. A drive set up before keeps its slots of 6,144,000 bytes: an update or a repair that does not
+  fit is refused before anything is written, and says that NeOS has to be installed anew on this drive
+  ([INSTALL.md](INSTALL.md)). *Before this release the build checked against 6,291,456 bytes, a little more
+  than a slot really held; it now checks the slot itself.*
+* **Start and search.** The dock's field grows into Start: pinned apps, what was used last, All apps in groups. The search finds apps,
+  settings, files, people and what stands in files, understands what a thing is for ("make the letters bigger"), and does what is
+  asked in plain words ("i want a timer for 5 minutes"), only after Enter, all on this computer ([SEARCH.md](SEARCH.md)).
+* **The desktop.** Tiles that show the day, what the agents do, music, notes and the clock; a new sign-in screen; the dark look
+  Charcoal; small movements when nobody is there; "Change this" on every part of the desktop, in words too; Organise in Files, which
+  shows what it would move before it moves it and can take it back ([DESIGN.md](DESIGN.md), [MOTION.md](MOTION.md)).
+* **Tabs.** Files, the Text Editor, Settings and the Browser keep several things open in one window, along the top or down the side,
+  with groups ([TABS.md](TABS.md)). The Terminal has its new look.
+* **Tooltips everywhere.** Two seconds at rest on any control says what it does ([TIPS.md](TIPS.md)). They wait until the pointer has
+  moved since the last press or key.
+* **The Browser** in its new frame, with today's page layouts, forms and developer tools ([BROWSER.md](BROWSER.md)).
+* **Windows programs** can ask for input, take arguments, single keys and the functions of `math.h` ([WINAPPS.md](WINAPPS.md)).
+* **The model on this computer** runs beside the desktop instead of in it, gives memory back when it is short, and a fault in it ends the
+  model and not NeOS ([MEMORY.md](MEMORY.md)). **SmartDrivers**: the network driver learns one setting inside fixed limits and undoes
+  what does not help ([SMART.md](SMART.md)).
+* **What the join settled.** The whole name of a file, typed into the search, opens that file; an app whose purpose the word touched
+  stood before it. The simulator's check 38 is "Change this", 36 the sign-in screen: two builds had taken 36. Program files may be
+  4 MiB everywhere. The tabs' row functions are named `tbr_`, the tiles' `tl_`.
+* **Not in it.** ARM64, and everything in the table above.
 
 ### The apps, sound and the new desktop: NeOS 0.14.0
 
@@ -91,10 +127,10 @@ and the compiler inside NeOS (5.14).
   card of All apps. A .zip opened from the search came up in the Editor. Recorder stopped playing a recording early by as
   much as it had started late.
 * **Size.** Built with P-Type's smaller code (P-Type pull request 17, on P-Type's main) the system is 5,942,856 bytes of the
-  6,291,456 a slot holds: 348,600 are left, and the next releases need a larger slot or a system that brings less along. The
+  6,144,000 a slot holds, and the next release needs a larger slot. The
   image ends at 196.2 MiB in memory, far below the 384 MiB the build allows.
-* **Not in it.** ARM64 (release 11) is ready on top of this release and comes in the one after, with the 3D icons for the
-  newer apps, shared tabs, the new Start, and typing into Windows programs.
+* **Not in it.** ARM64 (release 11) is ready on top of this release and comes later; the 3D icons for the newer apps, shared tabs, the new
+  Start, and typing into Windows programs come in the one after.
 
 ### Memory at start-up: NeOS 0.13.1
 

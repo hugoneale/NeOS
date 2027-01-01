@@ -1,0 +1,5 @@
+about|Find every field without a mine. The numbers help you.
+1|Starts again with new mines.
+2-4|How large the field is, and how many mines lie in it.
+5|While this is on, a press puts up a flag instead of opening a field.
+10|Press to open a field. A number says how many mines touch it. The right button marks a mine.

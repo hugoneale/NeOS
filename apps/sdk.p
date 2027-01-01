@@ -61,8 +61,10 @@ const S_AUTO 19     ; System mode: light by day, dark by night
 const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
 const S_MUTE 27     ; no sound at all
 const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
+const S_TABSIDE 39  ; where the tabs of an app stand (shell/tabside.p): 0 on top, 1 at the side, 2 there and folded; two bits each for Text Editor, Files, Settings, Browser
 const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for the theme's own (shell/wallpic.p)
-const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 42 and 43 are free for pictures
+const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
+const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
 const S_KEPT 45     ; cells 0..44 are kept on the drive
 const S_INIT 63
@@ -136,6 +138,9 @@ fn wall_back -> i64
   if th_soda() != 0
     ret lc_tint(0xfffaf9)
   end
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0x0b0a0a)
+  end
   ret lc_tint(0x14050a)
 endfn
 ; writing and glyphs that stand on the wallpaper's shade or on smoky glass: white over the lava, ink in the pale room
@@ -181,7 +186,7 @@ fn th_ink -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret lc_ink(0xf6eaec, 0x1b1218)
+    ret lc_ink(0xf5f1ee, 0x171615)
   end
   ret lc_ink(0x300f12, 0xf7f1f1)
 endfn
@@ -195,7 +200,7 @@ fn th_muted -> i64
     ret th_ink()
   end
   if ss_get(S_DARK) != 0
-    ret lc_ink(0xb9a2a8, 0x1b1218)
+    ret lc_ink(0xbdb5b0, 0x171615)
   end
   ret lc_ink(0x664850, 0xf7f1f1)
 endfn
@@ -206,7 +211,7 @@ fn th_line -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x4a3a40)
+    ret lc_tint(0x3d3936)
   end
   ret lc_tint(0xebd5da)
 endfn
@@ -218,7 +223,7 @@ fn th_card -> i64
     ret v
   end
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x1b1218)
+    ret lc_tint(0x171615)
   end
   ret lc_tint(0xf7f1f1)
 endfn
@@ -289,7 +294,7 @@ endfn
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x8a727a)
+    ret lc_tint(0x8c8580)
   end
   ret lc_tint(0x9a7f86)
 endfn
@@ -316,7 +321,7 @@ fn pu_col p:i64 k:i64 -> i64
     pu_row(3, 0xfae6cc, 0xe79e5b, 0x8a4b08)
     pu_dark(3, 0x4a3218, 0xffcb94)
     pu_row(4, 0xf9dad9, 0xd9707a, 0xa3283a)
-    pu_dark(4, 0x4d2229, 0xffb3b8)
+    pu_dark(4, 0x432a2c, 0xffb3b8)
     pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
     pu_dark(5, 0x323a44, 0xc3ceda)
     pu_row(6, 0xd3ede7, 0x5aa79a, 0x1f5f57)
@@ -449,10 +454,10 @@ fn app_glyph a:i64 -> i64
     ret 77
   end
   if a == A_CHECK
-    ret 75
+    ret 109
   end
   if a == A_BOX
-    ret 21
+    ret 125
   end
   if a >= A_HIVE
     ret a + 33
@@ -586,9 +591,9 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   if ss_get(S_DARK) != 0
     ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
     drop = 0x000000
-    edge = lc_tint(0x5a464e)
-    face = lc_tint(0x382a31)
-    lit = lc_tint(0x44343c)
+    edge = lc_tint(0x4d4844)
+    face = lc_tint(0x2f2c2a)
+    lit = lc_tint(0x3a3634)
   end
   sty(r, drop, 26)
   flat(fb, x - 1, y + 1, s + 2, s + 2)
@@ -621,11 +626,15 @@ fn tile g:i64 x:i64 y:i64 s:i64 p:i64
   low = tile_col(p, 1)
   r = s / 4
   if ss_get(S_REDUCE) == 0
-    h = tile_hover(x, y, s)
+    lf = static TLIFT
+    h = imax(tile_hover(x, y, s), lf.u64[0])
     up = 0
     if s >= 30
       up = h * 3 / 256
     end
+    up += lf.u64[1]
+    lf.u64[0] = 0
+    lf.u64[1] = 0
     if tile3d_o(g, x, y - up, s, tile_frame(g, glyph_app(g), h, i3d_k(s))) != 0
       ret
     end
@@ -670,17 +679,19 @@ endfn
 
 ; the app whose tile shows glyph g, or 0
 fn glyph_app g:i64 -> i64
-  for a 1 20
+  for a 1 APP_FIRST_PKG
     if app_glyph(a) == g
       ret a
     end
   end
-  ret 0
+  ret pkg_of_glyph(g)
 endfn
 
 ; how far the tile at (x, y) has come up under the pointer, 0 to 256: up in about 160 ms, down in about 240, by the motion clock.
 ; One small table for every tile on the screen, by where the tile is.
 static THOV 4096
+; for the next tile only: how far it is to look as if the pointer were on it (0 to 256), and how many pixels it is lifted
+static TLIFT 16
 fn tile_hover x:i64 y:i64 s:i64 -> i64
   t = static THOV
   key = ((x & 0x7fff) << 15) | (y & 0x7fff)
@@ -976,6 +987,14 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pc = cw() * 128 + 127
   a = static AST
   a.u64[pc] = a.u64[pc] + w * h
+  ; a part of a control that is on its way (glide in shell/live.p)
+  gl = static GLP
+  if gl.u64[0] != 0
+    x = glide_x(x)
+    w = glide_w(w)
+    p = (p & 0xffffff0000ffffff) | (glide_a((p >> 24) & 0xffff) << 24)
+    glide_next()
+  end
   sty(p >> 40, p & 0xffffff, (p >> 24) & 0xffff)
   flat(fb, x, y, w, h)
 endfn
@@ -990,12 +1009,15 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0xa39b96)
+  end
   ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x2c2027)
+    ret lc_tint(0x2f2c2a)
   end
   ret lc_tint(0xfefcfc)
 endfn
@@ -1004,7 +1026,7 @@ fn th_edge -> i64
     ret th_outline()
   end
   if ss_get(S_DARK) != 0
-    ret lc_tint(0x5a464e)
+    ret lc_tint(0x4d4844)
   end
   ret lc_tint(0xd6c9cc)
 endfn
@@ -1028,7 +1050,7 @@ endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
   if ss_get(S_DARK) != 0
-    rrect(x, y, w, h, pk(r, lc_tint(0x6a555e), 256))
+    rrect(x, y, w, h, pk(r, lc_tint(0x57514d), 256))
   else
     rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
   end
@@ -1047,18 +1069,28 @@ fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
 endfn
 
 ; one choice on a track that is already drawn: ks = string << 1 | chosen
+; the raised pill of the chosen one is drawn before the first of them, so that it slides along under the words (seg_pill)
 fn seg id:i64 x:i64 y:i64 w:i64 ks:i64
-  if ks & 1 != 0
-    pill(x + 3, y + 3, w - 6, 30, 7)
-  end
   dkc(F_BTN, x, w, y + 8, ks >> 1, th_ink())
   hit(id, x, y, w, 36)
+endfn
+; the pill of the choice at x, w wide, on the track that begins at tx
+fn seg_pill tx:i64 y:i64 x:i64 w:i64
+  n = 2
+  if ss_get(S_CONTRAST) != 0
+    n = 3
+  end
+  glide(tx, y, x - tx, n)
+  pill(x + 3, y + 3, w - 6, 30, 7)
 endfn
 ; n choices side by side with ids and strings that follow each other: nw = n << 32 | width of one, kc = string << 8 | chosen
 fn segs id:i64 x:i64 y:i64 nw:i64 kc:i64
   n = nw >> 32
   w = nw & 0xffffffff
   track(x, y, w * n, 36, 9)
+  if kc & 255 < n
+    seg_pill(x, y, x + (kc & 255) * w, w)
+  end
   for i 0 n
     on = 0
     if i == kc & 255
@@ -1131,13 +1163,17 @@ fn key_btn id:i64 x:i64 y:i64 wh:i64 s:buf
 endfn
 
 fn toggle id:i64 x:i64 y:i64 on:i64
+  ; the knob slides across while the colour comes in under it
+  v = 0
   if on != 0
-    rrect(x, y, 46, 26, pk(13, th_acc(), 256))
-    rrect(x + 22, y + 3, 20, 20, pk(10, 0xffffff, 256))
-  else
-    rrect(x, y, 46, 26, pk(13, th_muted(), 120))
-    rrect(x + 4, y + 3, 20, 20, pk(10, 0xffffff, 256))
+    v = 256
   end
+  glide(x + 1, y, 256 - v, 257)
+  rrect(x, y, 46, 26, pk(13, th_muted(), 120))
+  glide(x, y, v, 257)
+  rrect(x, y, 46, 26, pk(13, th_acc(), 256))
+  glide(x, y, v * 18 / 256, 1)
+  rrect(x + 4 + v * 18 / 256, y + 3, 20, 20, pk(10, 0xffffff, 256))
   hit(id, x, y - 3, 46, 32)
 endfn
 
@@ -1150,8 +1186,8 @@ endfn
 fn slider id:i64 x:i64 y:i64 w:i64 v:i64
   rrect(x, y + 9, w, 6, pk(3, th_muted(), 90))
   fw = w * v / 100
-  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_acc(), 256))
-  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_acc(), 256))
+  rrect(x, y + 9, imax(fw, 6), 6, pk(3, th_far(), 256))
+  rrect(x + fw - 9, y + 3, 18, 18, pk(9, th_far(), 256))
   rrect(x + fw - 7, y + 5, 14, 14, pk(7, 0xffffff, 256))
   hit(id, x - 6, y - 4, w + 12, 32)
   ux_slider((cw() << 12) | id, x - 6, y - 4, w + 12, 32)
@@ -1193,7 +1229,7 @@ endfn
 ; is there, lists its entries and calls ctx_show(win). An empty list shows the window's own menu.
 ; The File, Edit and View menus of the top bar ask in the same way: hit is then -2, -3 or -4 (ctx_bar), and the shell adds what it has for every app.
 ; An entry: words (AT_CX_...), a line icon or 0, its deed, and 0 or the string (T_W_...) that says why it cannot be used now
-const CTX_MAX 16
+const CTX_MAX 17
 const CT_T 524288     ; with the words: they are the shell's (T_...)
 const CT_KEY 1       ; the deeds an app may list: a key with its modifiers << 8, a control of its own, what was copied typed in
 const CT_HIT 2
@@ -1272,16 +1308,29 @@ fn ctx_bar hit:i64 -> i64
   ret 0 - 1 - hit
 endfn
 
-; how much of the accent a selected row in the dark lets through, of 256
-fn row_a -> i64
-  ret 72
+; what is chosen in the dark: a lighter layer. The accent is kept for what is to be pressed and what is on (docs/DESIGN.md, section 0)
+fn th_sel -> i64
+  ret lc_tint(0x383431)
 endfn
-; a selected row: a quiet grey, dark enough to see without relying on colour. On dark glass a grey is hard to tell from the glass: there it
-; is the accent, let through
+; how far along a slider or a drive is: the accent by day, pale in the dark
+fn th_far -> i64
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0xd9d2cd)
+  end
+  ret th_acc()
+endfn
+; the sheet under a picture or the Terminal's lines: dark by day and by night
+fn th_deep -> i64
+  if ss_get(S_DARK) != 0
+    ret lc_tint(0x100f0e)
+  end
+  ret 0x1b1218
+endfn
+; a selected row: a quiet grey, dark enough to see without relying on colour
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
     if ss_get(S_DARK) != 0
-      rrect(x, y, w, h, pk(8, th_acc(), row_a()))
+      rrect(x, y, w, h, pk(8, th_sel(), 256))
     else
       rrect(x, y, w, h, pk(8, th_ink(), 30))
     end

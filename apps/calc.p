@@ -507,6 +507,7 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ; display
   edged(px, y + 52, pw, 128, 10)
+  tip_area(1, px, y + 52, pw, 128)
   tmp = static CTMP
   op = as_get(win, C_OP)
   if op != 0
@@ -612,12 +613,14 @@ fn calc_side0 win:i64 hx:i64 y:i64 hw:i64
   dk(F_ROWT, hx, y + 52, AT_HISTORY, th_ink())
   sep(hx, y + 90, hw)
   calc_hlist(win, hx, y + 104, hw, 8)
+  tip_area(2, hx, y + 48, hw, 480)
 endfn
 
 ; scientific: the last three sums, then twenty keys
 fn calc_side1 win:i64 hx:i64 y:i64 hw:i64
   edged(hx, y + 52, hw, 128, 10)
   calc_hlist(win, hx + 16, y + 62, hw - 32, 3)
+  tip_area(2, hx, y + 52, hw, 128)
   bw = (hw - 36) / 4
   b = static ATB
   for i 0 20
@@ -654,6 +657,7 @@ endfn
 ; programmer: the number in all four bases, then the keys
 fn calc_side2 win:i64 hx:i64 y:i64 hw:i64
   edged(hx, y + 52, hw, 128, 10)
+  tip_area(3, hx, y + 52, hw, 128)
   tmp = static CTMP
   v = as_get(win, C_ENT)
   ty = y + 60

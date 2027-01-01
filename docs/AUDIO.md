@@ -88,7 +88,8 @@ stream arrives whole and is never more than 62 ms ahead of what is heard. The ri
 short one too meanwhile, so a sound service that is late would be heard there as well.
 
 The service never waits for a program: a stream that gets nothing plays silence, and the next frames are heard at once (the first
-twentieth of a second is gathered before it starts, so that a slow start does not stutter). `frames sent - taken + heard` is the
+twentieth of a second is gathered before it starts, so that a slow start does not stutter). Frames that come late are heard late and
+none is lost: before each write the service looks where the mixer is, and writes ahead of it. `frames sent - taken + heard` is the
 frame in the air now, which is what a player shows as its place and what a film player times its pictures by. The card's volume,
 mute and "quiet" stay the desktop's: a program that asks gets -13. `tests/test_pcm.py` plays three seconds from a program in ring 3
 on both cards and finds every sample in the recording, bit for bit.

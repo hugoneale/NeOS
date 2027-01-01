@@ -15,9 +15,25 @@
 const LATE_MAX 64
 static LATE 512
 
+; A buffer marked `when asked` in kernel/LATE is not taken at start-up: whoever owns it asks with late_try when it is needed, may be
+; told no, and gives it back with late_give (a language model's caches, ai/model.p). tools/latemem.py writes its number and size here:
+; LATE_CONSTS
+
 ; buffer k of that many bytes: the first frames in a row that are all free. Without them the system cannot run: stop 3, out of memory
 fn late_take k:i64 bytes:i64 !hw
+  ok = call late_try k bytes
+  if eq ok 0
+    call kpanic 3
+  end
+endfn
+
+; the same, for a buffer the system can run without: 1 when it has its memory now, 0 when there is no such piece
+fn late_try k:i64 bytes:i64 -> i64 !hw
   l = static LATE
+  have = ld64 l k
+  if ne have 0
+    ret 1
+  end
   fr = add bytes 4095
   fr = shr fr 12
   top = call pmm_top
@@ -39,7 +55,7 @@ fn late_take k:i64 bytes:i64 !hw
     f = add f 1
   end
   if ult run fr
-    call kpanic 3
+    ret 0
   end
   e = add start fr
   call pmm_reserve start e
@@ -51,6 +67,24 @@ fn late_take k:i64 bytes:i64 !hw
     st64 w i 0
   end
   st64 l k a
+  ret 1
+endfn
+
+; buffer k goes back to the frame allocator. Nothing may use it from here on
+fn late_give k:i64 bytes:i64 !hw
+  l = static LATE
+  a = ld64 l k
+  if eq a 0
+    ret
+  end
+  st64 l k 0
+  fr = add bytes 4095
+  fr = shr fr 12
+  for i 0 fr
+    pa = shl i 12
+    pa = add pa a
+    call pmm_free pa
+  end
 endfn
 
 fn late_init !hw

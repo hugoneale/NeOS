@@ -846,6 +846,17 @@ fn agc_ask text:buf -> i64
   ret r
 endfn
 
+; which circuit the rules would choose for a request (index + 1), 0 when they are not sure. Nothing starts and nothing is written
+; down: the search in Start only names the job (shell/smart.p). While the router's own question is open its answer is left alone
+fn agc_guess text:buf -> i64
+  v = call agc_asked
+  if ne v 0
+    ret 0
+  end
+  r = call ar_route text
+  ret r
+endfn
+
 ; 1 while the router's question "which circuit did you mean" is open; the two nearest circuits (-1: none)
 fn agc_asked -> i64
   u = static AGU

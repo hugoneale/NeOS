@@ -1,5 +1,6 @@
 ; prog/files.p: Files (apps/files.p) as a program of its own
 fn app_init win:i64
+  tabs_init(win)
   files_init(win)
 endfn
 
@@ -32,6 +33,7 @@ endfn
 
 fn app_draw win:i64 w:i64 h:i64
   files_draw(win, 0, 0, w, h)
+  tabs_tell(win)
 endfn
 
 fn app_right win:i64 hit:i64
@@ -44,4 +46,27 @@ endfn
 
 fn app_drop win:i64 id:i64 mods:i64
   files_drop(win, id, mods)
+endfn
+
+; its tabs (apps/tabs.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  tabs_ev(win, op, s, t)
+endfn
+fn ap_pack win:i64 o:buf -> i64
+  ret files_pack(win, o)
+endfn
+fn ap_unpack win:i64 s:buf
+  files_unpack(win, s)
+endfn
+fn ap_fresh win:i64
+  files_fresh(win)
+endfn
+fn ap_tell win:i64 o:buf -> i64
+  ret files_tabname(win, o)
+endfn
+fn ap_ask win:i64 -> i64
+  ret 1
+endfn
+fn ap_dirty win:i64 -> i64
+  ret 0
 endfn

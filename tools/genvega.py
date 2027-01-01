@@ -25,6 +25,14 @@ MSG = [
  "Kept. Say undo to go back.",                                                                                # 23
  "Back to how it was.",                                                                                       # 24
  "There is nothing to go back to.",                                                                           # 25
+ # why the model cannot answer (ai/model.p)
+ "The AI model was set aside to free memory for your apps. It returns when NeOS restarts.",                   # 26
+ "This PC has too little free memory for the AI model, so it was not loaded.",                                # 27
+ "The AI model stopped after a fault and was unloaded. NeOS carries on. It returns when NeOS restarts.",      # 28
+ "The AI model's file is damaged, so it was not loaded.",                                                     # 29
+ "There is too little free memory for the AI model right now. Close an app and ask again.",                   # 30
+ "(The answer ends here: its memory was needed elsewhere. Ask again when there is room.)",                    # 31
+ "That is more than the AI model can read at once. Ask a shorter question.",                                  # 32
 ]
 out = sys.argv[1]
 with open(out, 'w') as f:

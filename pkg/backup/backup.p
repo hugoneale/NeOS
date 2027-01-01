@@ -407,7 +407,7 @@ fn bku_draw_job win:i64 x:i64 y:i64 w:i64 h:i64
   if pct > 100
     pct = 100
   end
-  bar(cx, cy + 80, cw2, pct, th_acc())
+  bar(cx, cy + 80, cw2, pct, th_far())
   ft = bkd_get(9)
   if ft > 0
     q = cx + dnum(F_SMALL, cx, cy + 98, bkd_get(8), mut)
@@ -550,7 +550,7 @@ fn bku_draw_main win:i64 x:i64 y:i64 w:i64 h:i64
   if size > 0
     pct = (size - free) * 100 / size
   end
-  bar(mx + mw - 220, top + 16, 220, pct, th_acc())
+  bar(mx + mw - 220, top + 16, 220, pct, th_far())
   ry = top + 68
   hot_set(1)
   btn(4, mx, ry, 150, AT_BKU_NOW)

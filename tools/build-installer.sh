@@ -29,13 +29,13 @@ echo "const NEOS_TS 25" > build/tune.p
 echo "const NEOS_SLOW 0" >> build/tune.p
 echo "const NEOS_TICK 5" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid soda scene lava liquid ux icons desk due find notes ctx carry draw2 flow pour welcome cursor snap switch; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene lava liquid live ux icons desk due find smart tiles notes ctx change carry draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
 python3 "$PL/bin/p" op gpu/draw.p -o build/gpu_draw.p
 python3 "$PL/bin/p" op install/pic.p -o build/instpic.p
 python3 "$PL/bin/p" op install/gpt.p -o build/instgpt.p
 [ -f build/vegatexts.p ] || python3 tools/genvega.py build/vegatexts.p
 PTYPE=$PL tools/build_apps.sh
-UI="$PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p build/vegatexts.p build/texts_os.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/find.p build/notes.p build/ctx.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p boot/gfx.p boot/cursor.p boot/ui.p boot/main.p gpu/none.p"
+UI="$PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p build/vegatexts.p build/texts_os.p build/insttext.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/change.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p shell/input.p boot/gfx.p boot/cursor.p boot/ui.p boot/main.p gpu/none.p"
 # every kernel part except the boot self-tests and the main of the self-test kernel; tools/shake.py then drops what the installer
 # cannot reach (the network stack, TLS, Wi-Fi, audio, and most of the shell)
 KP=""

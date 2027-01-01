@@ -47,7 +47,7 @@ What comes next, in order, with a check for each step: [docs/ROADMAP.md](docs/RO
 The releases those steps are built in, up to 1.0 and beyond: [docs/RELEASES.md](docs/RELEASES.md). The eight rules NeOS holds itself to, and what
 enforces each one today: [docs/RULES.md](docs/RULES.md) (`python3 tests/test_rules.py`).
 
-How windows are snapped, switched and moved, with the keys: [docs/WINDOWS.md](docs/WINDOWS.md).
+How windows are snapped, switched and moved, with the keys: [docs/WINDOWS.md](docs/WINDOWS.md). Tabs, in every app that has them: [docs/TABS.md](docs/TABS.md).
 
 How every screen should look and behave (spacing, type, colour, icons, controls, words): the design bible, [docs/DESIGN.md](docs/DESIGN.md).
 

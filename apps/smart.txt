@@ -1,0 +1,153 @@
+; apps/smart.txt: what the apps and the pages of Settings are for, in plain words. tools/gensmart.py makes the search by meaning in
+; Start from it (shell/smart.p), together with each page's own name and line in apps/settings.map.
+; Name of the app, or @ID of the page of Settings | words. Word order does not matter; say what a person would ask for.
+Getting Started|welcome tour introduction help beginner learn tips guide
+Files|folders documents downloads desktop directory copy move rename delete browse storage trash recycle
+Browser|web internet website page online surf google link news address
+Terminal|command line shell console prompt type commands bash scripts
+Settings|preferences options configure system control change setup
+Editor|plain text file edit code source lines programming script
+VEGA|assistant ai artificial intelligence ask question chat talk answer help explain robot
+Calculator|calculate numbers sum add subtract multiply divide percent maths arithmetic
+Images|picture photo image viewer look open jpg png
+Task Manager|running programs processes end kill stop frozen hang slow cpu memory apps
+Hive|agents robots helpers ai assistant team jobs approve intelligence
+System Monitor|cpu processor memory temperature usage graph performance speed load network disk
+Jepa Kernel|predict forecast scheduler prediction model
+Devices|pair laptop another computer connect devices share together
+Personalise|theme colours wallpaper background look style appearance desktop accent
+Quick settings|volume brightness switches toggles quick controls
+Notes|write notes jot ideas text memo thoughts
+Calendar|dates events appointments schedule meetings month week day birthdays planner agenda
+Audio Mixer|volume loud quiet sound level each app speakers audio mute
+Disk Utility|disk drive partition format check health hard drive repair storage erase
+P-Type Studio|programming language compiler code functions developer write software
+Program Check|exe virus safe malware inspect scan windows program executable
+Backup|backup copy safe restore usb drive recover lost files security
+Chess|chess board king queen game strategy opponent checkmate
+Clock|alarm timer stopwatch countdown time world cities wake morning clock hours minutes
+Contacts|people phone number address email friends birthday telephone family names call
+Dictionary|word meaning definition language english vocabulary spelling translate
+Fonts|typeface font letters typography style
+FreeCell|cards solitaire patience card game
+Games|games play fun arcade scores entertainment
+Hearts|cards card game trick players queen spades
+Lantern|adventure game play action light controller
+Mahjong|tiles match pairs game chinese puzzle
+Minesweeper|mines bombs puzzle game flags
+Music|songs play audio album listen artist mp3 tunes band
+Paint|draw painting picture brush sketch art colour canvas
+PDF Reader|pdf document read sign signature pages book manual
+Photos|pictures photos gallery camera slideshow holiday album images snapshots
+Recorder|record voice microphone sound memo dictate audio recording
+Reminders|tasks remember todo list due things errands chores remind shopping
+Sheets|spreadsheet table cells formula columns rows chart budget excel numbers
+Slides|presentation slideshow talk speech slides lecture powerpoint
+Solitaire|cards patience card game klondike
+Spider|cards solitaire patience card game
+Sticky Notes|sticky paper note coloured desktop reminder memo
+USB drive|usb stick flash thumb drive memory import copy
+Video|film movie watch video play cinema clip episode
+Writer|letter report essay document write word processor formatting bold page
+Zip|zip archive compressed unpack extract compress folder
+@DISPLAY|screen monitor bright dark dim night warm eyes blue resolution
+@SOUND|volume loud quiet speakers headphones microphone audio
+@NOTICES|notifications alerts messages popups interrupt disturb bell
+@FOCUS|concentrate quiet disturb work silence distraction
+@POWER|battery charge sleep shutdown energy saving lid laptop
+@STORAGE|disk full space clean free room big files
+@WINDOWS|snap split screen side window desktops switch
+@CLIPBOARD|copy paste copied history
+@REMOTE|control another computer remotely desktop access
+@ADVANCED|developer debug test programming
+@ABOUT|version name computer specifications information
+@BLUETOOTH|headphones wireless earphones headset pair keyboard
+@PRINTERS|print printer scanner scan paper ink
+@MOUSE|mouse pointer cursor speed scroll click buttons
+@TOUCHPAD|touchpad trackpad gestures finger scrolling tap swipe
+@KEYBOARD|keys shortcuts hotkeys repeat keyboard
+@PEN|stylus pen touch handwriting finger
+@CAMERAS|webcam camera video picture
+@USB|stick drive plug flash external
+@PADS|controller gamepad joystick xbox playstation rumble
+@LIGHTS|rgb lights led keyboard lighting glow
+@WIFI|wireless internet wifi network join router connect password
+@CABLE|ethernet wired cable lan internet address
+@VPN|vpn private tunnel secure anonymous
+@HOTSPOT|share internet hotspot tether connection
+@AIRPLANE|flight airplane radios offline
+@FIREWALL|block programs internet network protect access
+@DATA|traffic internet megabytes used data
+@PROXY|proxy server dns address
+@COLOURS|dark light mode theme transparent glass accent colour rounded corners
+@BACKGROUND|wallpaper picture desktop background image
+@DOCK|taskbar dock bar icons bottom top
+@DRAWER|search start menu app list
+@PANELS|widgets tiles panels side weather
+@LOCKSCREEN|lock screen login picture away
+@MOTION|animation movement effects smooth speed
+@FONTS|fonts typeface letters add
+@SOUNDS|chime startup click sound effects beep
+@ASSISTANT|assistant ai vega permission see talk
+@CREW|agents robots switch job
+@RIGHTS|permission allow agents approve limits
+@CIRCUITS|steps workflow automation job
+@MODELS|language model local ai brain download
+@ONLINE|chatgpt claude cloud ai online key service
+@ENGRAM|memory remember knows about me forget learned
+@ANYWHERE|change customise edit any app
+@REFLEX|predict forecast speed
+@NEURO|brain signals headset thoughts
+@PAIRED|pair laptop devices another computer connected remove
+@SHARED|shared folder sync files between computers
+@SYNC|sync settings same every device
+@SEND|send file transfer another device airdrop
+@ROLES|heavy work divide devices together
+@PHONE|phone smartphone android iphone calls messages mobile
+@INSTALLED|installed apps uninstall remove programs list
+@STORE|download install new apps shop
+@DEFAULTS|default app opens file type standard program
+@STARTUP|start automatically login boot programs begin
+@BROWSER|homepage cookies private downloads web
+@WINDOWSAPPS|windows exe programs run software
+@LINUX|linux programs ubuntu software
+@LIBRARY|film collection posters movies folders
+@SERVICES|netflix streaming subscription ratings
+@WATCHING|subtitles quality next episode
+@LISTENING|gapless equaliser loudness music playback
+@HISTORY|watched films series
+@NEOGAMES|console full screen games big
+@SPEED|fps faster games performance
+@CAPTURES|screenshot clip record gameplay
+@OVERLAY|menu during game overlay
+@WINDOWSGAMES|steam directx windows games
+@SAVES|game progress saves cloud
+@YOU|my name picture profile account birthday
+@SIGNIN|password pin fingerprint face login change
+@DRIVEKEY|encryption drive password recovery key forgot
+@PEOPLE|family children kids guests users account
+@PASSWORDS|password manager saved logins passkeys
+@ONLINE2|email accounts gmail outlook mail sync
+@CLOCK|time date zone set wrong clock hour format
+@LANGUAGE|language english german french spanish translate speak
+@REGION|date format currency money country units
+@TYPING|autocorrect spelling keyboard layout suggestions
+@SPEECH|voice dictation speak speech microphone
+@TEXTSIZE|bigger larger text letters size zoom read small
+@VISION|contrast colour blind eyesight see
+@MAGNIFIER|zoom magnify enlarge screen part
+@READER|read aloud blind voice screen
+@HEARING|deaf captions subtitles mono hearing
+@MOVING|disability hands typing sticky keys
+@CALM|less movement dizzy motion sick distraction calm
+@PROTECTION|virus malware safe security hacker threat
+@WRONGPW|wrong password attempts erase wipe
+@RIGHTS2|camera microphone permission apps allow location
+@LEAVES|telemetry diagnostics send data company tracking
+@TRACES|clear delete history recent activity chats
+@FINDDEVICE|lost stolen find computer location
+@UPDATE|new version upgrade update latest
+@LOG|undo update previous version history
+@BACKUP|backup copy files safe restore
+@SNAPSHOTS|go back restore earlier point undo
+@REPAIR|broken fix problem error crash trouble reset

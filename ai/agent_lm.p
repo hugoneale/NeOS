@@ -35,7 +35,7 @@ fn aglm_begin agent:i64 task:buf -> i64
   s = slice sys 0 sn
   u = slice usr 0 n
   cnt = call lm_chat s sn u n
-  call lm_reset
+  call mdl_reset
   call vg_set 3 0
   call vg_set 4 cnt
   call vg_set 6 0
@@ -196,7 +196,7 @@ fn aglm_say_begin agent:i64 report:buf -> i64
   s = slice sys 0 p
   u = slice usr 0 n
   cnt = call lm_chat s p u n
-  call lm_reset
+  call mdl_reset
   call vg_set 3 0
   call vg_set 4 cnt
   call vg_set 6 0

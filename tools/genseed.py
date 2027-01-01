@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Files as compact P-Type.
   genseed.py sample            fn bx_sample f:buf -> i64: the small Windows program that Sealed Box can show itself with (tests/win/hello.exe)
-  genseed.py seed [file ...]   fn seed_more dir:i64: these files are in the home folder of a new NeOS (none for a release; a test names
+  genseed.py seed [file ...]   fn seed_more dir:i64: these files are in the home folder of a new NeOS (none for a release, %20 in a name is a space; a test names
                                programs of tests/win in NEOS_SEED, because nothing else puts a file of its own on the sealed drive)
   genseed.py seed ... +<folder>/<folder>:<bytes>:<n>    besides, a folder with one file of so many zeros, 0, and a folder s with n empty files:
                                a program's own folder that is nearly full (_ stands for a space)"""
@@ -15,7 +15,7 @@ if sys.argv[1] == 'sample':
     d = open(os.path.join(root, 'tests', 'win', 'hello.exe'), 'rb').read()
     o += ['fn bx_sample f:buf -> i64'] + [l[2:] for l in words(d, 'f')] + ['  ret %d' % len(d), 'endfn']
 else:
-    fs = [(os.path.basename(p).encode(), open(p, 'rb').read()) for p in sys.argv[2:] if p[0] != '+']
+    fs = [(os.path.basename(p).replace('%20', ' ').encode(), open(p, 'rb').read()) for p in sys.argv[2:] if p[0] != '+']
     more = [p[1:].replace('_', ' ').split(':') for p in sys.argv[2:] if p[0] == '+']
     if fs: o.append('static SEEDB %d' % ((max(len(d) for _, d in fs) + 71) & -8))
     o.append('fn seed_more dir:i64')

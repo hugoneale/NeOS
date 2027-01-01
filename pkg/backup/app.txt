@@ -4,7 +4,7 @@
 id 39
 name Backup
 size 780 580
-icon 66 teal
+icon 122 teal
 prefix bku
 rights bk
 folder -

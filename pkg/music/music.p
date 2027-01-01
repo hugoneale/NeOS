@@ -31,6 +31,8 @@ const MUS_CH 26
 const MUS_VIS 27     ; rows that fit
 const MUS_PLAYED 28  ; songs started since the window opened
 const MUS_T10 29     ; the place in tenths of a second
+const MUS_TOLD 34    ; what the tile was told last: the file * 8 + the state + 1, and the second
+const MUS_TOLDP 35
 ; the songs of the folder, by number; and the folder as the file system lists it
 static MUS_LIST 8192
 static MUS_ALL 16384
@@ -326,7 +328,51 @@ fn mus_feed win:i64
   as_set(win, MUS_OFF, off)
 endfn
 
+; what the Music tile shows (shell/tiles.p) hears of it once a second and at once after a change: the title, and after a line feed who
+; it is by
+static MUS_TS 144
+fn mus_tell win:i64
+  st = as_get(win, MUS_ST)
+  rate = imax(as_get(win, MUS_RATE), 1)
+  pos = as_get(win, MUS_POS) / rate
+  key = as_get(win, MUS_INO) * 8 + st + 1
+  if key == as_get(win, MUS_TOLD)
+    if pos == as_get(win, MUS_TOLDP)
+      ret
+    end
+  end
+  as_set(win, MUS_TOLD, key)
+  as_set(win, MUS_TOLDP, pos)
+  o = static MUS_TS
+  b = static MUS_B
+  n = 0
+  if st != 0
+    m = mus_tag(0)
+    if m == 0
+      m = mus_name(as_get(win, MUS_INO) - 1)
+    end
+    n = imin(m, 60)
+    for i 0 n
+      o[i] = b[i]
+    end
+    m = imin(mus_tag(1), 38)
+    if m > 0
+      o[n] = 10
+      for i 0 m
+        o[n + 1 + i] = b[i]
+      end
+      n += m + 1
+    end
+  end
+  s = slice o 0 n
+  tile_say(win, st, pos, as_get(win, MUS_TOTAL) / rate, s)
+endfn
+
 fn mus_tick win:i64
+  mus_tick1(win)
+  mus_tell(win)
+endfn
+fn mus_tick1 win:i64
   age = as_get(win, MUS_AGE) + 1
   if age >= 60
     age = 0
@@ -479,7 +525,7 @@ fn mus_level x:i64 y:i64 w:i64 k:i64
   end
   fw = w * r / 181
   if fw > 2
-    rrect(x, y, imin(fw, w), 5, pk(2, th_acc(), 256))
+    rrect(x, y, imin(fw, w), 5, pk(2, th_far(), 256))
   end
 endfn
 

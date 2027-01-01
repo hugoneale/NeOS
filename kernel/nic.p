@@ -4,7 +4,37 @@ static NICS 128
 static NRXB 2048
 static NTXB 2048
 ; NICS words: 0 kind (0 none, 1 virtio-net, 2 e1000, 3 rtl8139, 4 rtl8125; 8168/8169 are recognised but refused), 1 link up, 2 MAC (6 bytes, byte 0 lowest),
-;             3 frames sent, 4 frames received, 5 send failures, 6 receive drops, 7 base (port or mmio), 8 bdf
+;             3 frames sent, 4 frames received, 5 send failures, 6 receive drops, 7 base (port or mmio), 8 bdf,
+;             9 receive buffers go back to the adapter every so many frames (0 or 1: each one; kernel/smart.p may learn it),
+;             10 frames taken since they last went back, 11 processor cycles spent asking the adapter for frames
+
+; A driver that has taken a frame asks whether it is time to tell the adapter that its buffers are free again. Telling costs a
+; write to a register, which in a virtual machine and in a service is the dearest thing a driver does; telling once for several
+; frames is allowed by every adapter here as long as it is told before its buffers run out, and at the latest when nothing
+; more is waiting (nic_owed). Each driver has its own upper limit.
+fn nic_giveback -> i64
+  n = static NICS
+  ev = ld64 n 9
+  p = ld64 n 10
+  p = add p 1
+  if uge p ev
+    st64 n 10 0
+    ret 1
+  end
+  st64 n 10 p
+  ret 0
+endfn
+
+; nothing more is waiting: 1 when the adapter has not been told yet about frames that were taken
+fn nic_owed -> i64
+  n = static NICS
+  p = ld64 n 10
+  if eq p 0
+    ret 0
+  end
+  st64 n 10 0
+  ret 1
+endfn
 
 fn nic_get i:i64 -> i64
   n = static NICS
@@ -118,6 +148,7 @@ endfn
 fn nic_hw_recv -> i64 !hw
   k = call nic_get 0
   r = 0
+  c0 = rdtsc
   if eq k 1
     r = call vio_recv
   end
@@ -130,6 +161,12 @@ fn nic_hw_recv -> i64 !hw
   if eq k 4
     r = call r169_recv
   end
+  c1 = rdtsc
+  c1 = sub c1 c0
+  n = static NICS
+  c0 = ld64 n 11
+  c1 = add c1 c0
+  st64 n 11 c1
   if ne r 0
     call nic_count 4
   end

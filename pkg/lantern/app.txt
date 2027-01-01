@@ -3,7 +3,7 @@
 id 160
 name Lantern
 size 688 484
-icon 70 amber
+icon 108 amber
 prefix lan
 rights px,sn,gm
 folder -

@@ -1,0 +1,19 @@
+about|Keeps copies of your files on a USB drive, sealed with a password, and puts them back.
+1|Goes on to the next step.
+2|Stops here. Nothing on the drive is changed.
+3|Stops the work. What was finished stays good.
+4|Copies everything that changed since the last backup.
+5|Makes a backup by itself while the drive is plugged in.
+6|Erases the whole USB drive and makes it your backup drive. This cannot be undone.
+7|Opens the backup drive with its password.
+8|Goes back one folder.
+9|Brings the chosen file or folder back to where it was.
+10|Brings back every file as it was at this backup.
+11|Keeps your file and puts the old one beside it under another name.
+12|Puts the old file in place of the one you have now.
+13|Keeps your file as it is now.
+14|Closes this message.
+15|Looks for the drive again.
+20|A password only for this drive. Without it nobody can read the backup, not even you.
+21|The same password once more, so a slip of the finger is noticed.
+100-299|Press to choose it, twice to open it.

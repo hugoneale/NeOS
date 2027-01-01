@@ -194,6 +194,18 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   tab = as_get(win, K_TAB)
   bx = x + 24
   track(bx, top, 546, 36, 9)
+  if tab == 0
+    seg_pill(bx, top, bx, 138)
+  end
+  if tab == 1
+    seg_pill(bx, top, bx + 138, 150)
+  end
+  if tab == 2
+    seg_pill(bx, top, bx + 288, 128)
+  end
+  if tab == 3
+    seg_pill(bx, top, bx + 416, 130)
+  end
   seg(1, bx, top, 138, AT_TM_PROC << 1 | sel_flag(tab, 0))
   seg(2, bx + 138, top, 150, AT_TM_PERF << 1 | sel_flag(tab, 1))
   seg(4, bx + 288, top, 128, AT_TM_AGENTS << 1 | sel_flag(tab, 2))
@@ -225,6 +237,7 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_SMALL, bx + tw - 230, hy, AT_TM_MEM, mut)
   dk(F_SMALL, bx + tw - 110, hy, AT_TM_STATE, mut)
   sep(bx, hy + 26, tw)
+  tip_area(1, bx, hy - 4, tw, 28)
   btn(3, x + w - 24 - 130, top, 130, AT_TM_END)
   nm = static TMT
   sel = as_get(win, K_SEL)
@@ -303,6 +316,11 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   cy = top + 92
   ch = 150
   rrect(bx, cy, tw, ch, pk(8, th_ink(), 12))
+  tip_area(2, bx, cy - 40, tw, ch + 40)
+  tip_area(5, bx, cy + ch + 24, 220, 70)
+  tip_area(6, bx + 230, cy + ch + 24, 220, 70)
+  tip_area(7, bx + 460, cy + ch + 24, 170, 70)
+  tip_area(8, bx + 640, cy + ch + 24, 170, 70)
   hist = static TMH
   n = as_get(win, K_N)
   bw = (tw - 20) / 60
@@ -392,6 +410,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
     yy += 52
   end
   dk(F_SMALL, bx, yy, AT_AG_REPORT, mut)
+  tip_area(3, bx, yy - 4, tw, 180)
   yy += 22
   ; who chose the tools of the last task: the model (with the tool it named), or the fixed steps and why
   how = agx_how()
@@ -916,6 +935,7 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
     live = 1
   end
   dx = bx + 290
+  tip_area(4, dx, y2, tw - 290, y + h - y2 - 12)
   tl = agc_title(show, nb)
   st2 = slice nb 0 tl
   a1 = dt(F_ROWT, dx, y2 + 2, st2, ink)

@@ -35,7 +35,7 @@ echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_SLOW $((${NEOS_TS:-25} - 25))" >> build/tune.p
 echo "const NEOS_TICK $((${NEOS_TS:-25} - 20))" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid soda scene lava liquid ux icons desk find notes ctx carry due draw2 flow pour welcome cursor snap switch hive unlz; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene lava liquid live ux icons desk find smart tiles notes ctx change carry due draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside hive unlz; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 for f in draw exec virgl svga; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
 python3 gpu/gen.py build/gpu_shaders.p
 # AI (VEGA, Reflex) and the core apps, as in tools/build-boot.sh
@@ -74,6 +74,8 @@ KP=""
 for f in $(cat kernel/PARTS); do
   case $f in
     boot.p|ktest*.p|nettest.p|main.p|bdrv_stub.p) ;;
+    # what gives memory back when it runs short is the language model here (ai/model.p)
+    bud_none.p) ;;
     # the hypervisor (docs/TWIN.md) is in this image: a program with the right `tw` starts a guest through kernel/hvcall.p.
     # The adapter layer is not in this image, so its hooks into a guest's network card are the stand-in
     hvnic.p) KP="$KP kernel/hvn_none.p" ;;
@@ -99,7 +101,7 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p kernel/late.p"
-PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/ux.p shell/ui.p build/icons.p build/desk.p build/find.p build/notes.p build/ctx.p build/carry.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p shell/input.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/change.p build/carry.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p shell/input.p ai/model.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 # Backup: the engine is one source for the simulator and this image; here what it asks for reaches the hardware, and is marked so
 cat shell/backupc.p shell/backup.p shell/backupd.p shell/backup_os.p > build/backup_os_src.p

@@ -1,0 +1,39 @@
+about|Tables that calculate, with formulas, sorting and charts.
+1|Press a cell and type. Start with = for a sum, such as =A1+B1.
+2|Press a letter to choose the whole column.
+3|Press a number to choose the whole row.
+4|What is in the chosen cell. Type here to change it.
+5|The chosen cell. Type a name such as C12 to go there.
+10|Starts an empty table.
+11|Opens a table from your folders. (Ctrl+O)
+12|Saves this table. (Ctrl+S)
+13|Saves this table under another name.
+14|Takes back the last change. (Ctrl+Z)
+15|Brings back what you just took back. (Ctrl+Y)
+16|Sorts the chosen rows, smallest or A first.
+17|Sorts the chosen rows, largest or Z first.
+18|Draws a chart of the chosen numbers.
+20|Shows numbers just as you typed them.
+21|Shows numbers with two decimals.
+22|Shows numbers as money.
+23|Shows numbers as a percentage.
+24|Shows whole numbers, with a comma for thousands.
+26|Bold|Makes the writing in the chosen cells thick.
+27|Puts the writing at the left of the cell.
+28|Puts the writing in the middle of the cell.
+29|Puts the writing at the right of the cell.
+30|Makes the column narrower.
+31|Makes the column wider.
+32|Copies the top cell into the chosen cells below. Formulas move along.
+33|Copies the left cell into the chosen cells beside it. Formulas move along.
+40|Closes the chart.
+41|Shows each number as a bar. Good for comparing.
+42|Shows the numbers as a line. Good for change over time.
+43|Shows each number as a slice of the whole.
+60,63,66|Goes back. Nothing is changed.
+61|The name of the file.
+62|Saves the table under this name.
+64|Goes on without saving. Your changes are lost.
+65|Saves your changes, then goes on.
+99|Choose something here first, or press Esc to close it.
+200-299|Opens this table.

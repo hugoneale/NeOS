@@ -130,7 +130,7 @@ endfn
 
 fn main -> i64 !os
   got = call rd_model
-  ok = call lm_init
+  ok = call mdl_init
   call vg_set 7 ok
   call vg_set 0 0
   call vg_set 2 0

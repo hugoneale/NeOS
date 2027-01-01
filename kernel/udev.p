@@ -17,6 +17,10 @@
 ;                           device hands back (USB: svc/usb.p)
 ;  38 input(kind, value)    for the service that holds the USB controllers (class 12): a byte for the keyboard ring (kind 0), a
 ;                           pointer event (1) or a mouse packet (2), as kernel/input.p takes them
+;  39 smart(how, 64 words)  what the driver has learned about its device (kernel/smart.p), kept here so that it is still there when
+;                           the process has been started again: how 0 reads it (1 when there was one), 1 writes it. One record for
+;                           each class of device, and only for the process that holds a device of that class. The kernel does not
+;                           read it: a driver checks its own record
 ;
 ; Ports: `in` and `out` fault in ring 3. The fault handler (udev_port) looks at the instruction and does it for the process when the
 ; port is one it was given, so driver code reads the same inside the kernel and outside it.
@@ -35,6 +39,89 @@ const SYS_DEVPA 35
 const SYS_NAP 36
 const SYS_DMAAT 37
 const SYS_INPUT 38
+const SYS_SMART 39
+; what drivers learned: 8 records of 64 words; SMSC says which class each belongs to (class + 1, 0 free)
+static SMST 4096
+static SMSC 64
+static SMSX 512
+
+; the record of a class of device: its place, or -1; `make` takes a free place for it
+fn smst_slot cls:i64 make:i64 -> i64
+  c = static SMSC
+  x = add cls 1
+  for i 0 8
+    v = ld64 c i
+    if eq v x
+      ret i
+    end
+  end
+  if ne make 0
+    for i 0 8
+      v = ld64 c i
+      if eq v 0
+        st64 c i x
+        ret i
+      end
+    end
+  end
+  ret -1
+endfn
+
+; word w of what the driver of a class has learned, for the kernel's own questions (tests, and later the settings); 0 when none
+fn smst_get cls:i64 w:i64 -> i64
+  i = call smst_slot cls 0
+  if lt i 0
+    ret 0
+  end
+  if uge w 64
+    ret 0
+  end
+  b = static SMST
+  k = shl i 6
+  k = add k w
+  v = ld64 b k
+  ret v
+endfn
+
+fn smst_call pid:i64 cls:i64 how:i64 va:i64 -> i64 !hw
+  x = static SMSX
+  b = static SMST
+  if eq how 0
+    i = call smst_slot cls 0
+    if lt i 0
+      ret 0
+    end
+    k = shl i 6
+    for j 0 64
+      kk = add k j
+      v = ld64 b kk
+      st64 x j v
+    end
+    r = call ucopy_out pid va x 512
+    if lt r 0
+      ret r
+    end
+    ret 1
+  end
+  if eq how 1
+    r = call ucopy_in pid va x 512
+    if lt r 0
+      ret r
+    end
+    i = call smst_slot cls 1
+    if lt i 0
+      ret -28
+    end
+    k = shl i 6
+    for j 0 64
+      kk = add k j
+      v = ld64 x j
+      st64 b kk v
+    end
+    ret 0
+  end
+  ret E_INVAL
+endfn
 ; where a page of syscall 37 is mapped: this much above its own address
 const U_PHYS_BASE 0x9000000000
 const UD_PHYS_MAX 4096
@@ -491,6 +578,14 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
     end
     call ud_set pid UD_INPUT 1
     r = call input_from a1 a2
+    ret r
+  end
+  if eq nr SYS_SMART
+    b = call ud_get pid UD_BDF
+    if eq b 0
+      ret E_ACCES
+    end
+    r = call smst_call pid cls a1 a2
     ret r
   end
   if eq nr SYS_DEVPA

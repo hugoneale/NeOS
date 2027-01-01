@@ -1101,12 +1101,6 @@ fn wf_kernel f:i64 -> i64 !hw
     end
     k = wf_h(a0)
     if k < 0
-      ; nobody types into a box yet: its input is at its end
-      if in == 1
-        if a0 == 0x11
-          ret wf_ret(1)
-        end
-      end
       wf_err(6)
       ret wf_ret(0)
     end
@@ -1489,7 +1483,7 @@ fn wf_crt f:i64 -> i64 !hw
   if m != 2
     k = wf_stream(a3)
     if k < 0
-      ; standard output is not here (wb_crt), and input is at its end
+      ; standard output is not here (wb_crt), nor is what is typed (box/win_in.p)
       if m == 0
         ret 0
       end
@@ -1616,11 +1610,6 @@ fn wf_crt f:i64 -> i64 !hw
     r = 0
     if k >= 0
       r = t.u64[k * 8 + 2] & WFO_EOF
-    else
-      ; the program's input: at its end
-      if a0 == s.u64[WB_TEB] + 4096 + 0xb00
-        r = WFO_EOF
-      end
     end
     ret wf_ret(r)
   end

@@ -20,14 +20,18 @@ def frames(s, name):
     out, i = [], 0
     while os.path.exists(os.path.join(tmp, '%s%d.png' % (name, i))): out.append(Image.open(os.path.join(tmp, '%s%d.png' % (name, i))).convert('RGB')); i += 1
     return rc, out
+def Clear():
+    """the desktop without its tiles: a clock's hand would be another in every picture"""
+    s = Sc(); s.c.append('P 42 1'); return s
 # the bell in the top bar (UX_BELL 320) and its first line (UX_NOTE 310 and on), asked of the simulator: where they are is the desktop's to say
 BELL = mid(where([], 320))
-NOTE = where(Sc().app('calc').t(10).key(209, 0, 4).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
+NOTE = where(Clear().app('calc').t(10).key(209, 0, 4).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
 LINE = mid(NOTE)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen
-s = Sc().app('calc').t(10).move(1500, 900).shot().key(209, 0, 4)
-s.click(*BELL).t(4).move(1500, 900).shot().click(*LINE).t(40).check(8, 0, 3).check(11, cell(1, 3), 640).check(11, cell(2, 3), 360).move(1500, 900).shot()
+s = Clear().app('calc').t(10).move(1500, 900).shot().key(209, 0, 4)
+s.click(*BELL).t(4).move(1500, 900); s.c += ['T', 'R'] * 12      # the panel has come in
+s.shot().click(*LINE).t(40).check(8, 0, 3).check(11, cell(1, 3), 640).check(11, cell(2, 3), 360).move(1500, 900).shot()
 # the second one, with Super+Shift+S, gets a name of its own: the Viewer's Next finds it
 s.key(115, 9, 4).key(201, 0, 30).check(11, cell(1, 3), 640).check(11, cell(4, 3), 0).move(1500, 900).shot()
 rc, f = frames(s, 'a')
@@ -42,7 +46,7 @@ if len(f) == 4:
     check(d < 12, 'the picture is the screen as it was when the key was pressed (mean difference %.1f)' % d)
 
 # a picture as the background, from Photos, and the theme's own again
-s = Sc().app('photos').t(90).move(1500, 900).shot().key(201, 0, 3).key(13, 0, 6).check(13, 40, 0).click(1078, 177).t(20).move(1500, 900).shot()
+s = Clear().app('photos').t(90).move(1500, 900).shot().key(201, 0, 3).key(13, 0, 6).check(13, 40, 0).click(1078, 177).t(20).move(1500, 900).shot()
 s.click(1078, 177).t(20).check(13, 40, 0).move(1500, 900).shot()
 rc, f = frames(s, 'b')
 check(rc == 0 and len(f) == 3, 'Photos sets a picture as the background and takes it away (exit %d)' % rc)

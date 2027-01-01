@@ -83,8 +83,18 @@ ok(3, 'no manifest in the image gives a mandate above 3: installing, removing an
 begins = users(r'\bcall ac_begin\b', skip=('ai/circuit.p',))
 ok(5, 'a circuit is started from one place, the desktop bridge (%s)' % ', '.join(begins), begins == ['shell/agentui.p'])
 starts = users(r'\bagc_(start|ask|pick|pick1)\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
-ok(5, 'and the bridge is asked to start one only from the Terminal and the Task Manager, where a person types or clicks (%s)' % ', '.join(starts),
-   starts == ['apps/taskmgr.p', 'apps/terminal.p'])
+ok(5, 'and the bridge is asked to start one only from the Terminal, the Task Manager and the search in Start, where a person types or clicks (%s)' % ', '.join(starts),
+   starts == ['apps/taskmgr.p', 'apps/terminal.p', 'shell/smart.p'])
+# the search reads every line at every key: what it reads must stay a row until Enter or a click (ds_do) takes it
+def owners(path, call):
+    fn, out = '', []
+    for l in src(path).split('\n'):
+        fn = l.split()[1] if l.startswith('fn ') else fn
+        if re.search(call, l) and not l.lstrip().startswith((';', 'fn ')): out.append(fn)
+    return sorted(set(out))
+ok(5, 'the search in Start does nothing while a line is typed: what starts a job or writes is iq_do, and only Enter or a click on the row calls it',
+   owners('shell/smart.p', r'\bagc_ask\b') == ['iq_do'] and users(r'\biq_do\b', skip=('shell/smart.p',)) == ['shell/find.p']
+   and owners('shell/find.p', r'\biq_do\b') == ['ds_do'] and owners('shell/smart.p', r'\biq_(do|put|setto)\(') == ['iq_do'])
 gated = [c for c in sorted(os.listdir('ai/circuits')) if re.search(r'^(step|check|clean) \w+ (svc_restart|stage_driver|pkg_install|pkg_remove|modprobe)\b', open('ai/circuits/' + c).read(), re.M)]
 ungated = [c for c in gated if not re.search(r'^gate\n(step|check|clean) \w+ (svc_restart|stage_driver|pkg_install|pkg_remove|modprobe)\b', open('ai/circuits/' + c).read(), re.M)]
 ok(2, 'every circuit in the image that restarts a service, stages a draft, installs, removes or switches a driver has a gate right before that step (%s)' % ', '.join(gated), gated and not ungated)
@@ -201,10 +211,15 @@ ok(7, 'the browser\'s fourteen calls need the right nw, one program has it (%s),
 pagecell = users(r'\bWPQ\b|\bWPB\b')
 ask = dk[dk.index('fn ud_web_ask pid:i64 s:buf -> i64'):]
 ask = ask[:ask.index('endfn')]
+# two windows of the browser are two programs with one way out: ud_web_held says whose turn it is and only reads the request, and
+# ud_web_ask sends nothing when what was put with it is another window's
+turn = dk[dk.index('fn ud_web_held pid:i64 -> i64'):]; turn = turn[:turn.index('endfn')]
+held = (not any(re.match(r'[qx]\.?\w*\[.*\] = |st64 ', l) for l in turn) and any(ask[i:i + 3] == ['x = static WPX', 'if x.u64[0] != pid', 'ret 0'] for i in range(len(ask)))
+        and ask.index('x = static WPX') < ask.index('q.u64[0] = 1'))
 ok(7, 'its request is written in one place, which takes an https address of visible ASCII and nothing else, and fetched in one (%s)' % ', '.join(pagecell),
    pagecell == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bwebp_round\b') == ['boot/os.p', 'boot/web.p']
    and 'if s.u64[0] != 0x2f2f3a7370747468' in ask and 'if c < 33' in ask and 'if c > 126' in ask
-   and sum('q = static WPQ' in l for l in dk) == 7 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 3)
+   and sum('q = static WPQ' in l for l in dk) == 8 and sum(bool(re.search(r'\bWPB\b', l)) and not l.startswith(';') for l in dk) == 3)
 # what goes with the browser's request besides its address (cookies a site gave it, a form the person sends): written by one function, each
 # byte visible ASCII so that it cannot start a line of its own; used by the browser's fetch alone, once, and empty after it
 add = dk[dk.index('fn ud_web_add pid:i64 k:i64 s:buf -> i64'):]; add = add[:add.index('endfn')]
@@ -215,7 +230,7 @@ hf = [l.strip() for l in src('kernel/https.p').split('\n')]; hf = hf[hf.index('f
 ok(7, 'cookies and a form go with the browser\'s request only: one function writes them, no byte of them can end a line, they are used once, and the Terminal\'s fetch carries none',
    users(r'\bWPX\b') == ['boot/web.p', 'shell/deskcalls.p'] and users(r'\bhttps_with\b') == ['boot/web.p', 'kernel/https.p']
    and not any('https_with' in l or 'WPX' in l for l in wr) and sum('https_with' in l for l in wp) == 1 and all('st64 wx %d 0' % i in wp for i in range(7))
-   and hf.index('xa = ld64 h 8') + 1 == hf.index('st64 h 8 0') and sum(bool(re.search(r'\bWPX\b', l)) and not l.startswith(';') for l in dk) == 2
+   and hf.index('xa = ld64 h 8') + 1 == hf.index('st64 h 8 0') and sum(bool(re.search(r'\bWPX\b', l)) and not l.startswith(';') for l in dk) == 3 and held
    and 'if c < low' in add and 'if c > high' in add and [l for l in add if l.startswith('high = ')] == ['high = 126', 'high = 255'] and add[add.index('if k == 6'):].count('high = 255') == 1 and {l for l in add if l.startswith('low = ')} == {'low = 32', 'low = 33', 'low = 65', 'low = 0'} and add.index('if u == 2') < add.index('x = static WPX'))
 # a page's script may choose more of its request: a method, lines of its own and a body of any bytes, whose length the kernel writes in front of
 # it. What the lines may not be, the desktop itself refuses, whatever the browser's program lets through: a name is small letters, digits and

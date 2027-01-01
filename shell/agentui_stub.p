@@ -133,6 +133,9 @@ endfn
 fn agc_ask text:buf -> i64
   ret -1
 endfn
+fn agc_guess text:buf -> i64
+  ret 0
+endfn
 fn agc_asked -> i64
   ret 0
 endfn
@@ -274,4 +277,8 @@ fn xf_ask kind:i64 ino:i64 -> i64
 endfn
 fn xf_result -> i64
   ret -2
+endfn
+; the sealed box a Windows program runs in is in the NeOS image only too
+fn box_start i:i64 s:buf -> i64
+  ret 0
 endfn

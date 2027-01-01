@@ -107,6 +107,20 @@ fn nc_get i:i64 -> i64 !hw
   ret r
 endfn
 
+; what the network's driver has learned (svc/smartnet.p): what 0 word a of its record, 1 suggest level b for knob a, 2 the level
+; of knob a in use, 3 how many levels knob a has. -100 when the service does not answer
+fn nc_smart what:i64 a:i64 b:i64 -> i64 !hw
+  call nc_take
+  r = call nc_rpc 22 what a b 0 0
+  s = static NCS
+  x = ld64 s 3
+  if ne x 0
+    r = -100
+  end
+  call nc_give
+  ret r
+endfn
+
 fn nc_nic i:i64 -> i64 !hw
   r = call nc_ask 2 i 0 0
   ret r

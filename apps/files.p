@@ -15,14 +15,11 @@ const F_HD 5
 const F_MSG 6
 const F_MSGT 7
 const F_NLEN 8
-const F_NTAB 9      ; tabs open besides the first
-const F_TAB 10
 const F_QFOC 11     ; the search field takes the keys
 const F_QLEN 12
 const F_SORT 13     ; 0 name, 1 name backwards, 2 largest first, 3 smallest first
 const F_HIST 16
 static FQ 512       ; 32 bytes of search text per window
-static FTAB 6144    ; per window, four tabs of 12 cells: folder, history depth, selection, scroll, 8 history
 static FLIST 1048576     ; per window, VMAXINO numbers of files
 static FNB 64
 static FTMP 96
@@ -333,85 +330,77 @@ fn files_unsearch win:i64
   as_set(win, F_QFOC, 0)
 endfn
 
-; keep the tab on screen in FTAB, or bring one back
-fn files_tab_save win:i64
-  t = static FTAB
-  at = (win * 4 + as_get(win, F_TAB)) * 12
-  t.u64[at] = as_get(win, F_DIR)
-  t.u64[at + 1] = as_get(win, F_HD)
-  t.u64[at + 2] = as_get(win, F_SEL)
-  t.u64[at + 3] = as_get(win, F_TOP)
-  for k 0 8
-    t.u64[at + 4 + k] = as_get(win, F_HIST + k)
+; ---------------------------------------------------------------- its tabs (apps/tabs.p): the folder, the way there and back, what was searched
+fn files_pack win:i64 o:buf -> i64
+  if len(o) < 384
+    ret 0 - 1
   end
+  at = tk_put(win, 0, 40, o, 0)
+  q = static FQ
+  for i 0 32
+    o[at + i] = q[win * 32 + i]
+  end
+  ret at + 32
 endfn
-
-fn files_tab_load win:i64 i:i64
-  t = static FTAB
-  at = (win * 4 + i) * 12
-  files_unmark(win)
-  as_set(win, F_TAB, i)
-  as_set(win, F_FD, 0)
-  as_set(win, F_DIR, t.u64[at])
-  as_set(win, F_HD, t.u64[at + 1])
-  as_set(win, F_SEL, t.u64[at + 2])
-  as_set(win, F_TOP, t.u64[at + 3])
-  for k 0 8
-    as_set(win, F_HIST + k, t.u64[at + 4 + k])
-  end
+fn files_unpack win:i64 s:buf
   files_unsearch(win)
+  if len(s) < 352
+    files_init(win)
+    ret
+  end
+  at = tk_got(win, 0, 40, s, 0)
+  q = static FQ
+  for i 0 32
+    q[win * 32 + i] = s[at + i]
+  end
+  as_set(win, F_QFOC, 0)
   as_set(win, F_MODE, 0)
+  as_set(win, F_MSGT, 0)
+  as_set(win, F_MARKS, 0)
+  as_set(win, F_NOTE, fop_note())
+  ; the folder may have gone meanwhile
+  if as_get(win, F_DIR) > 1
+    if vfs_kind(as_get(win, F_DIR)) != VKIND_DIR
+      as_set(win, F_DIR, files_path(AT_P_HOME))
+      as_set(win, F_SEL, 0)
+      as_set(win, F_TOP, 0)
+    end
+  end
 endfn
-
-fn files_tab_go win:i64 i:i64
-  if i > as_get(win, F_NTAB)
-    ret
-  end
-  if i == as_get(win, F_TAB)
-    ret
-  end
-  files_tab_save(win)
-  files_tab_load(win, i)
-endfn
-
-; a new tab opens on the folder being looked at, with no history
-fn files_tab_new win:i64
-  n = as_get(win, F_NTAB)
-  if n >= 3
-    ret
-  end
-  files_tab_save(win)
-  as_set(win, F_NTAB, n + 1)
-  as_set(win, F_TAB, n + 1)
-  as_set(win, F_HD, 0)
-  as_set(win, F_SEL, 0)
-  as_set(win, F_TOP, 0)
+; a new tab begins at home, sorted and shown as the last one
+fn files_fresh win:i64
+  so = as_get(win, F_SORT)
+  v = as_get(win, F_VIEW)
   files_unsearch(win)
-  files_tab_save(win)
+  files_init(win)
+  as_set(win, F_SORT, so)
+  as_set(win, F_VIEW, v)
 endfn
-
-fn files_tab_close win:i64 i:i64
-  n = as_get(win, F_NTAB)
-  if n == 0
-    ret
+fn files_tabname win:i64 o:buf -> i64
+  d = as_get(win, F_DIR)
+  n = crumb_name(d)
+  if n < 0
+    n = tk_text(0 - 1 - n, o)
+  else
+    t = static FTMP
+    for i 0 n
+      o[i] = t[i]
+    end
   end
-  if i > n
-    ret
+  o[n] = 0
+  n += 1
+  b = static TKN
+  m = vfs_path(d, b)
+  for i 0 m
+    o[n + i] = b[i]
   end
-  cur = as_get(win, F_TAB)
-  files_tab_save(win)
-  t = static FTAB
-  base = win * 48
-  lo = i * 12
-  hi = n * 12
-  for k lo hi
-    t.u64[base + k] = t.u64[base + k + 12]
+  ret n + m
+endfn
+; folder ino in a tab of its own
+fn files_tab_at win:i64 ino:i64
+  if tabs_new(win) != 0
+    as_set(win, F_DIR, ino)
   end
-  as_set(win, F_NTAB, n - 1)
-  if cur > i
-    cur -= 1
-  end
-  files_tab_load(win, imin(cur, n - 1))
 endfn
 
 fn files_go win:i64 ino:i64
@@ -1094,6 +1083,10 @@ endfn
 ; without either it is the one selected row, and a second click opens it
 ; files are picked up from row id: the chosen ones when it is one of them, else that one alone
 fn files_drag win:i64 id:i64
+  if as_get(win, F_MODE) == 6
+    so_drag(win, id)
+    ret
+  end
   if as_get(win, F_MODE) != 0
     ret
   end
@@ -1118,19 +1111,10 @@ fn files_drag win:i64 id:i64
   end
 endfn
 
-; the folder of area id: a place, a tab, a step of the path, a folder in the list, or the list itself
+; the folder of area id: a place, a step of the path, a folder in the list, or the list itself
 fn files_drop_dir win:i64 id:i64 -> i64
   if id == 16
     ret files_bin(1)
-  end
-  if id >= 32
-    if id < 36
-      if id - 32 == as_get(win, F_TAB)
-        ret as_get(win, F_DIR)
-      end
-      t = static FTAB
-      ret t.u64[(win * 4 + id - 32) * 12]
-    end
   end
   if id >= 100
     idx = as_get(win, F_TOP) + id - 100
@@ -1150,6 +1134,10 @@ endfn
 
 ; files were let go over area id: they move there; with Ctrl they are copied; over the bin they are deleted
 fn files_drop win:i64 id:i64 mods:i64
+  if as_get(win, F_MODE) == 6
+    so_drop(win, id)
+    ret
+  end
   dir = files_drop_dir(win, id)
   p = static FPK
   n = 0
@@ -1270,6 +1258,15 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
     ret
   end
   mode = as_get(win, F_MODE)
+  if mode == 6
+    if hit >= 18
+      so_click(win, hit)
+      ret
+    end
+    ; another place: the preview is over
+    as_set(win, F_MODE, 0)
+    mode = 0
+  end
   if mode != 0
     if hit == 300
       files_confirm(win)
@@ -1284,16 +1281,22 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
     as_set(win, F_QFOC, 1)
   end
   if hit == 31
-    files_tab_new(win)
+    r = tabs_new(win)
   end
-  if hit >= 32
-    if hit <= 35
-      files_tab_go(win, hit - 32)
+  if hit >= 550
+    if hit <= 557
+      ; one of the places
+      if tabs_new(win) != 0
+        files_click(win, hit - 540, x, y)
+        as_set(win, F_HD, 0)
+      end
+      ret
     end
   end
-  if hit >= 36
-    if hit <= 39
-      files_tab_close(win, hit - 36)
+  if hit == 32
+    ino = files_ino(win, as_get(win, F_SEL))
+    if vfs_kind(ino) == VKIND_DIR
+      files_tab_at(win, ino)
     end
   end
   if hit == 40
@@ -1352,6 +1355,12 @@ fn files_click win:i64 hit:i64 x:i64 y:i64
   if hit == 18
     files_cut(win)
   end
+  if hit == 47
+    so_open(win, 0)
+  end
+  if hit == 48
+    so_open(win, 1)
+  end
   if hit == 42
     files_forward(win)
   end
@@ -1404,6 +1413,10 @@ endfn
 
 fn files_key win:i64 c:i64 mods:i64
   mode = as_get(win, F_MODE)
+  if mode == 6
+    so_key(win, c, mods)
+    ret
+  end
   if mods == 4
     if mode == 0
       if c == 122
@@ -1427,17 +1440,6 @@ fn files_key win:i64 c:i64 mods:i64
       end
       if c == 102
         as_set(win, F_QFOC, 1)
-      end
-      if c == 116
-        files_tab_new(win)
-      end
-      if c == 119
-        files_tab_close(win, as_get(win, F_TAB))
-      end
-      if c >= 49
-        if c <= 52
-          files_tab_go(win, c - 49)
-        end
       end
     end
     ret
@@ -1954,6 +1956,24 @@ fn files_pane win:i64 x:i64 y:i64 h:i64 sc:i64
   py += 44
   files_tool2(19, px, py, hw, 91 << 16 | AT_FILES_ZIP, 0)
   files_tool2(8, px + hw + 8, py, hw, 31 << 16 | AT_FILES_DELETE, own)
+  if marks > 1
+    if py + 90 < y + h
+      files_tool2(47, px, py + 44, w, 82 << 16 | AT_SO_MENU, files_why_sort(win, 2))
+    end
+  end
+endfn
+; why n files (or folders) cannot be organised now, or 0
+fn files_why_sort win:i64 n:i64 -> i64
+  if as_get(win, F_QLEN) > 0
+    ret T_W_INSEARCH
+  end
+  if files_writable(as_get(win, F_DIR)) == 0
+    ret T_W_FIXED
+  end
+  if n < 2
+    ret T_W_TWO
+  end
+  ret 0
 endfn
 fn files_tool2 id:i64 x:i64 y:i64 w:i64 ki:i64 no:i64
   btni(id, x, y, w, ki)
@@ -1963,6 +1983,7 @@ fn files_tool2 id:i64 x:i64 y:i64 w:i64 ki:i64 no:i64
 endfn
 
 fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  tip_page(as_get(win, F_MODE))
   files_note(win)
   appcard(x, y, w, h)
   ink = th_ink()
@@ -2052,9 +2073,14 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, sx + uw + 18 + nw, uy, AT_FILES_MBFREE, mut)
   end
   rrect(sx, uy + 27, 184, 6, pk(3, th_ink(), 34))
+  tip_area(1, sx, uy, 184, 36)
   rrect(sx, uy + 27, imax(184 * pct / 100, 6), 6, pk(3, th_soft(), 256))
   ; the line between the places and the folder
   rrect(x + 212, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  if as_get(win, F_MODE) == 6
+    so_draw(win, x, y, w, h)
+    ret
+  end
   ; toolbar
   mx = x + 228
   mw = w - 228 - 24
@@ -2062,34 +2088,6 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   lw = w - 213 - 1
   wide = files_wide(w)
   mode = as_get(win, F_MODE)
-  tabs = as_get(win, F_NTAB)
-  if tabs > 0
-    tw2 = imin(190, (mw - 8) / (tabs + 1))
-    t = static FTAB
-    ntab = tabs + 1
-  for i 0 ntab
-      d = t.u64[(win * 4 + i) * 12]
-      sel2 = 0
-      if i == as_get(win, F_TAB)
-        d = cur
-        sel2 = 1
-      end
-      tx = mx + i * tw2
-      row_bg(tx, top - 4, tw2 - 6, 34, sel2)
-      tn = static FTMP
-      nl2 = vfs_name(d, tn)
-      ts = slice tn 0 nl2
-      dtf(F_SMALL, tx + 10, top + 4, ts, fit(tw2 - 54, ink))
-      hit(32 + i, tx, top - 4, tw2 - 38, 34)
-      carry_area(32 + i, tx, top - 4, tw2 - 38, 34, 2)
-      cx = static FSZ
-      cx[0] = 120
-      cs = slice cx 0 1
-      dt(F_SMALL, tx + tw2 - 28, top + 3, cs, mut)
-      hit(36 + i, tx + tw2 - 38, top - 4, 32, 34)
-    end
-    top += 42
-  end
   tb2 = static FNB
   files_tool3(1, mx, top, 85, T_W_BACK)
   if as_get(win, F_HD) == 0
@@ -2130,7 +2128,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     vx = nx - 84
     track(vx, top, 76, 36, 9)
     view = as_get(win, F_VIEW)
-    pill(vx + 3 + (1 - view) * 38, top + 3, 32, 30, 7)
+    seg_pill(vx, top, vx + (1 - view) * 38, 38)
     ic(22, vx + 10, top + 9, 18, ink)
     ic(84, vx + 48, top + 9, 18, ink)
     hit(44, vx, top, 38, 36)
@@ -2291,7 +2289,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       else
         if selflag != 0
           if ss_get(S_DARK) != 0
-            rrect(lx, ry2, lw, 44, pk(0, th_acc(), row_a()))
+            rrect(lx, ry2, lw, 44, pk(0, th_sel(), 256))
           else
             rrect(lx, ry2, lw, 44, pk(0, th_ink(), 30))
           end
@@ -2422,6 +2420,7 @@ fn files_bar win:i64 m:i64
     ctx_hit(AT_CX_REN, 28, 5, own)
     ctx_hit(AT_CX_DEL, 31, 8, own)
     ctx_hit(AT_FILES_ZIP, 91, 19, one)
+    ctx_hit(AT_SO_MENUALL, 82, 48, files_why_sort(win, n))
   end
   if m == 2
     ctx_hit(AT_CX_UNDO, 56, 9, ctx_if(files_can_undo(), T_W_NOUNDO))
@@ -2448,6 +2447,10 @@ fn files_right win:i64 hit:i64
     ret
   end
   ctx_new()
+  if as_get(win, F_MODE) == 6
+    so_right(win, hit)
+    ret
+  end
   if as_get(win, F_MODE) != 0
     ctx_line(win)
     ret
@@ -2485,6 +2488,7 @@ fn files_right win:i64 hit:i64
   if hit >= 10
     if hit <= 17
       ctx_hit(AT_CX_OPEN, 1, hit, 0)
+      ctx_hit(AT_CX_OPENTAB, 22, 540 + hit, 0)
       if hit == 16
         ctx_sep()
         ctx_hit(AT_CX_EMPTY, 31, 21, 0)
@@ -2497,6 +2501,9 @@ fn files_right win:i64 hit:i64
     ino = files_ino(win, sel)
     own = ctx_if(files_writable(ino), T_W_FIXED)
     ctx_put(AT_CX_OPEN, 1, CT_KEY << 32 | 13, 0)
+    if vfs_kind(ino) == VKIND_DIR
+      ctx_hit(AT_CX_OPENTAB, 22, 32, 0)
+    end
     ctx_sep()
     if files_in_bin(ino) != 0
       ctx_hit(AT_CX_BACK, 56, 20, 0)
@@ -2511,6 +2518,7 @@ fn files_right win:i64 hit:i64
     ctx_hit(AT_CX_REN, 28, 5, own)
     ctx_hit(AT_CX_DEL, 31, 8, own)
     ctx_hit(AT_FILES_ZIP, 91, 19, 0)
+    ctx_hit(AT_SO_MENU, 82, 47, files_why_sort(win, as_get(win, F_MARKS)))
     ctx_show(win)
     ret
   end
@@ -2522,6 +2530,7 @@ fn files_right win:i64 hit:i64
   ctx_sep()
   ctx_hit(AT_CX_BYNAME, 82, 40, 0)
   ctx_hit(AT_CX_BYSIZE, 82, 41, 0)
+  ctx_hit(AT_SO_MENUALL, 82, 48, files_why_sort(win, n))
   ctx_sep()
   ctx_hit(AT_CX_NEWTAB, 22, 31, 0)
   ctx_show(win)

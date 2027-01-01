@@ -2,7 +2,7 @@
 id 96
 name Fonts
 size 900 620
-icon 5 slate
+icon 115 slate
 prefix fnt
 rights fr,fw
 folder /

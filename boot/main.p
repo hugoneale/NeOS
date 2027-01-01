@@ -2275,6 +2275,14 @@ fn mouse_dispatch !hw
           call shell_event 5 x y
         end
       end
+      ; the middle one, the wheel pressed: closes the tab it is on
+      mid = and bt 4
+      wasm = and lb 4
+      if ne mid wasm
+        if ne mid 0
+          call shell_event 8 x y
+        end
+      end
       ret
     end
   end
@@ -2685,6 +2693,8 @@ fn neboot_main -> i64 !hw
     r1 = rdtsc
     r1 = sub r1 r0
     call sys_round r1 bz
+    ; a pass of the language model that is waiting runs now, in a thread below this one (ai/model.p)
+    call mdl_idle bz
   end
   ret 0
 endfn
