@@ -1317,8 +1317,12 @@ fn mdm_key win:i64 c:i64 mods:i64
   end
   foc = as_get(win, MDM_FOC)
   if c == 13
-    mdm_do(win, foc, 1)
-    ret
+    if (mods & 8) != 0
+      c = MDM_KX
+    else
+      mdm_do(win, foc, 1)
+      ret
+    end
   end
   if c == 32
     if as_get(win, MDM_SST) != 0
@@ -1655,6 +1659,13 @@ fn mdm_tick win:i64
         flm_toggle(win)
         mdm_film_note(win, 1)
         as_set(win, MDM_SHOW, t)
+      end
+      as_set(win, MDM_AWAY, 1)
+    else
+      if as_get(win, MDM_AWAY) != 0
+        ; back from elsewhere, where files may have come or gone
+        as_set(win, MDM_AWAY, 0)
+        ml_again()
       end
     end
   end

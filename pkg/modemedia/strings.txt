@@ -108,7 +108,8 @@ MDM_SSYS|Sound and screen
 MDM_SSYS2|Loudness, speakers and the screen are in the system's Settings.
 MDM_OPENSET|Open Settings
 MDM_HK0|Enter
-MDM_HK1|X
+MDM_HK1|Space
+MDM_HS1|Shift + Enter
 MDM_HK2|Esc
 MDM_HK3|A to Z
 MDM_HP0|A

@@ -348,6 +348,10 @@ fn ux_draw fb:buf
   if drag != 0
     k = 0
   end
+  if mds_away() != 0
+    ; the pointer is put away
+    k = 0
+  end
   down = 0
   if gget(G_BTN) != 0
     if gget(G_PRESS) == k

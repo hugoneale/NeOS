@@ -16,7 +16,7 @@
 ; MDSW: 0 the mode in front, 1 the list is open, 2 the row the keys are on, 3 the window that had the keys on the desktop,
 ;      4 a counter of uses, 5 the row the pointer rests on (-1 none), 6 since when (ms), 7 a shell is being opened by us,
 ;      8 + m the window of mode m, 12 + m when mode m was last used, 16 to 21 the game inside Games (shell/modegame.p), 24 a film
-;      plays alone
+;      plays alone, 25 where the pointer was when a key was last used in a mode, + 1
 static MDSW 256
 const MDS_N 4
 const MDS_KEEP 2
@@ -429,6 +429,31 @@ endfn
 fn mds_bare on:i64
   s = static MDSW
   s.u64[24] = on
+  if on != 0
+    mds_typed()
+  end
+endfn
+
+; in a mode the pointer is put away when a key is used, and comes back when it moves or a button of the mouse goes down
+fn mds_spot -> i64
+  ret (gget(G_MX) << 16) + gget(G_MY) + 1
+endfn
+fn mds_typed
+  s = static MDSW
+  s.u64[25] = mds_spot()
+endfn
+fn mds_away -> i64
+  s = static MDSW
+  if s.u64[0] == 0
+    ret 0
+  end
+  if gget(G_STAGE) != ST_DESK
+    ret 0
+  end
+  if s.u64[25] == mds_spot()
+    ret 1
+  end
+  ret 0
 endfn
 
 ; the corner and, when it is open, the list. Drawn last, over whatever mode is in front
@@ -571,6 +596,7 @@ fn mds_key c:i64 mods:i64 -> i64
     ret 0
   end
   cur = mds_cur()
+  mds_typed()
   if mods == 1
     if c == 32
       mds_list(1 - mds_open())
@@ -653,6 +679,8 @@ fn mds_click x:i64 y:i64 -> i64
   if gget(G_STAGE) != ST_DESK
     ret 0
   end
+  s = static MDSW
+  s.u64[25] = 0
   cur = mds_cur()
   if mds_open() != 0
     r = mds_row_at(x, y)

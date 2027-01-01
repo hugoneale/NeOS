@@ -532,7 +532,7 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
       z = clamp(z, 5, 400)
       dw = iw * z / 100
       dh = ih * z / 100
-      pix_draw(as_get(win, PHO_SCR), gx + (gw - dw) / 2, sy + (sh - dh) / 2, (dw << 16) | dh, 0, z)
+      pix_draw(as_get(win, PHO_SCR), gx + (gw - dw) / 2, sy + (sh - dh) / 2, (dw << 16) | dh, 0, z | 131072)
     end
     nn = vfs_name(ino, b)
     ns = slice b 0 nn

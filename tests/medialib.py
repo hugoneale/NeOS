@@ -37,15 +37,20 @@ def picture(seed, w, h):
 
 def _run(args): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error'] + args, check=True)
 
+SIZE = (320, 180)         # of a film's picture
+
 def film(d, seed, minutes, chapters=0, secs=10):
-    p = os.path.join(d, 'f.mp4'); a = ['-f', 'lavfi', '-i', 'testsrc2=s=%s:r=1/%d' % ('192x108' if secs < 30 else '320x180', secs)]
+    """a slow walk along one of the invented landscapes, with a picture every so many seconds"""
+    p = os.path.join(d, 'f.mp4'); w, h = SIZE
+    st = os.path.join(d, 'still.jpg'); open(st, 'wb').write(picture(seed, w * 3 // 2, h))
+    a = ['-loop', '1', '-framerate', '1/%d' % secs, '-i', st]
     extra = []
     if chapters:
         m = os.path.join(d, 'c.txt'); n = [('The quay', 0), ('Night watch', .18), ('What the map said', .41), ('Storm', .66), ('Morning', .9)]
         ms = minutes * 60000
         open(m, 'w').write(';FFMETADATA1\n' + ''.join('[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=%s\n' % (ms * s, ms * (n[i + 1][1] if i + 1 < len(n) else 1), t) for i, (t, s) in enumerate(n)))
         extra = ['-i', m, '-map', '0:v', '-map_metadata', '1']
-    _run(a + extra + ['-t', str(minutes * 60), '-vf', 'hue=h=%d' % (seed * 50), '-c:v', 'libx264', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-crf', '40', '-g', '30' if secs < 30 else '60', '-movflags', '+faststart', p])
+    _run(a + extra + ['-t', str(minutes * 60), '-vf', "crop=%d:%d:'(iw-ow)*abs(sin(n/25))':0" % (w, h), '-c:v', 'libx264', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-crf', '34', '-g', '30', '-movflags', '+faststart', p])
     return open(p, 'rb').read()
 
 def song(d, secs, tags, cover):

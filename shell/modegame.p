@@ -529,6 +529,7 @@ endfn
 
 ; one key of a controller for what is in front: g is the game, or 0 for a shell or the list of modes
 fn mgh_pad_key g:i64 c:i64
+  mds_typed()
   if g != 0
     if mgh_open() == 0
       ; the games know a keyboard: H is a hint, U takes a move back (docs/GAMES.md)

@@ -290,7 +290,7 @@ fn mdm_pic win:i64 k:i64 x:i64 y:i64 wh:i64 r:i64
     if sl & MDM_HALF != 0
       z = 200
     end
-    pix_draw(sl & 1048575, x, y, wh, 0, z | (r << 10))
+    pix_draw(sl & 1048575, x, y, wh, 0, z | (r << 10) | 131072)
   end
   if sl == 0
     mdm_art(mdm_seed(k), x, y, wh, r)

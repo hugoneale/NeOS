@@ -163,6 +163,9 @@ case('the page rests after a minute, and a key wakes it', NOW + T(1830) + cell('
 case('the song goes on behind another mode', SONG + mode(0) + mode_is(0) + T(60) + cell('MDM_SPOS', lambda v: v > 60000) + SONGS)
 case('a film ends the song', SONG + key(ESC) * 2 + key(TAB) + key(ENTER, 8) + key(ENTER, 8) + page('WATCH') + cell('MDM_SST', 0) + PLAYS)
 
+NEW = '/home/neo/Videos/Low Water (2020).mp4'
+case('a film that came while the desktop was in front is there when one comes back', GO + key(TAB) + cell('MDM_LN', 3) + mode(0) + [f'd {b}' for b in NEW.encode()] + [See(['d 0'], 'the file', None)] + ['a 0 7'] + mode(2) + T(50) + cell('MDM_LN', 4))
+
 # ---------------------------------------------------------------- search, folders, kept, nothing
 case('letters search: the show, a film and a band have these', GO + typ('har') + page('FIND') + cell('MDM_LN', 6) + key(ENTER) + key(ENTER, 8) + page('SHOW') + key(ESC) + page('FIND') + key(ESC) + page('HOME'))
 case('a song by its name', GO + typ('silver') + cell('MDM_LN', 1) + key(ENTER) + key(ENTER, 8) + SONGS + cell('MDM_SQN', 6) + cell('MDM_SQ', 5))

@@ -63,6 +63,7 @@ const MDM_ERR 105     ; 1: the last one could not be played
 const MDM_SEC 106     ; the place in seconds: what is on the screen changes with it
 const MDM_TOLD 107     ; the tick something the user chose was changed, + 1: not written down yet
 const MDM_BARE 108     ; the corner of the switcher is empty
+const MDM_AWAY 109     ; 1: another mode has been in front
 
 const MDM_P_HOME 0
 const MDM_P_FILMS 1

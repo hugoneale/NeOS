@@ -47,7 +47,20 @@ tomography and calibration (E.8). Twin kernels, the install pipeline and the Com
 | Version | Goes in |
 |---|---|
 | NeOS 0.16.0 | The shell switcher. Polishing the shells (the desktop, AI and projects, NeoGames). Performance. The P-Type upgrade (Prism). Behind those four, and still open when it went out: ARM64, and the first start on Hugo's own PC |
-| NeOS 0.17.0 | In this order. (1) A shell for tablets, and the whole shell for films and music: five shells, Desktop, Tablet, Media, Projects and Games. (2) The design put in order in the whole system: even spacing and padding both ways, tests of contrast, colour and translucency on every screen. (3) One way to lay out and draw every element, in P-Type: anchors, spacing, padding and break points as web pages have them, so that everything can be edited anywhere and adapts live, with its own animation system; researched, shown and tested first, then taken up by all of NeOS. (4) PyTorch in NeOS. (5) AI shared between NeOS computers. (6) More SmartDrivers. (7) A full review of the whole system |
+| NeOS 0.17.0 | In this order. (1) A shell for tablets, and the whole shell for films and music: five shells, Desktop, Tablet, Media, Projects and Games. (2) The design put in order in the whole system: even spacing and padding both ways, tests of contrast, colour and translucency on every screen. (3) One way to lay out and draw every element, in P-Type: anchors, spacing, padding and break points as web pages have them, so that everything can be edited anywhere and adapts live, with its own animation system; researched, shown and tested first, then taken up by all of NeOS. (4) PyTorch in NeOS. (5) AI shared between NeOS computers. (6) More SmartDrivers. (7) A full review of the whole system; names of files longer than 31 letters are part of it |
+| NeOS 0.18.0 | Major performance upgrades. A performance monitor inside the system that records what the processor, memory, drawing and every program cost, and a new Task Manager on top of it. A new Notification Centre |
+| NeOS 0.19.0 | Updates that cannot leave the PC without a system. Bedrock as a basic desktop |
+| NeOS 0.20.0 | P-Type grows: memory for data that grows and the ready-made building blocks other languages have, good handling of text, a debugger, and a large set of libraries where there are ten small ones now |
+| NeOS 0.21.0 | The Linux twin: a Linux kernel stripped down as far as it goes beside NeOS, so that Linux programs run nearly as its own, and can add to the twin what they need. The connectors and containers for the Windows twin: Windows stays packed and apart until the user activates their own copy |
+| NeOS 0.22.0 | Everyday use: more websites, Discord |
+| NeOS 0.23.0 | Real hardware, touch, RTX cards |
+| NeOS 0.24.0 | Languages and accessibility |
+| NeOS 0.25.0 | A kit for developers and an app store |
+| NeOS 0.26.0 | VEGA and the agents, saved layouts |
+| NeOS 0.27.0 | A public test, and then 1.0 |
+
+What 0.20.0 and 0.21.0 hold was set by Hugo on 1 January 2027. How the rest is spread over 0.19.0 and 0.22.0 to 0.27.0 is a proposal and
+may change.
 
 ## Working assumptions
 
@@ -56,6 +69,12 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### NeOS 0.17.0, in the making
+
+* **NeoMedia**, the shell of the mode Films and music: every film, show and song of this PC on the whole screen, for the keys, a mouse or
+  a controller. It finds them in Videos and Music by itself, goes on where you stopped, shows subtitles and chapters, goes on to the next
+  episode, plays albums with their covers, and searches as you write ([MEDIA.md](MEDIA.md), "NeoMedia"). Nothing it does leaves the PC.
 
 ### The shells and the switcher: NeOS 0.16.0
 
