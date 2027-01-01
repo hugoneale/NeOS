@@ -957,6 +957,14 @@ fn main -> i64 !os
       if eq a 31
         v = call fl_kind
       end
+      ; E 40 0 value: how much is on the clipboard; E 41 i value: its byte i (apps/line.p, tests/test_line.py)
+      if eq a 40
+        v = call clip_len
+      end
+      if eq a 41
+        t = static CLIP
+        v = ld8 t bb
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb

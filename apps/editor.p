@@ -723,7 +723,12 @@ endfn
 
 fn edit_key win:i64 c:i64 mods:i64
   mode = as_get(win, E_MODE)
-  if mods == 4
+  ; a key for the line that is typed in (find, replace, a name, a line's number) is that line's
+  own = 0
+  if either(mode, 1, 2) + either(mode, 4, 5) != 0
+    own = ln_takes(c)
+  end
+  if mods & 4 * (1 - own) == 4
     if c == 115
       if mode != 3
         as_set(win, E_NEXT, 0 - 1)
@@ -874,7 +879,10 @@ fn edit_key win:i64 c:i64 mods:i64
   if c == 208
     c = 199
   end
-  if c >= 199
+  if c == 214
+    c = 198
+  end
+  if c >= 198
     if c <= 203
       if mods == 8
         if as_get(win, E_SEL) == 0
@@ -945,6 +953,12 @@ fn edit_key win:i64 c:i64 mods:i64
     end
     as_set(win, E_GRP, 0)
     ret
+  end
+  if c == 198
+    ; End: the end of the row
+    as_set(win, E_CUR, edit_rowend(win, edit_rowstart(win, cur)))
+    as_set(win, E_PCOL, 0 - 1)
+    as_set(win, E_GRP, 0)
   end
   if c == 199
     ; Home: the start of the row

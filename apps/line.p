@@ -8,7 +8,7 @@
 ; Text is UTF-8: a letter is one to four bytes, and the caret never stands inside one.
 ; LN: 0 the modifiers of the key being handled, 1 the caret, 2 the other end of what is selected (the caret: nothing is), 3 the length and
 ; 4 the sum of the text, 5 whether it is a secret. Where it was drawn last: 6 x, 7 y, 8 the font, 9 its first byte that is shown, 10 how wide,
-; 11 how many bytes, 12 while a text of several lines is being changed. LNT holds those bytes, for the pointer
+; 11 how many bytes, 14 the length and 15 the sum of all of it, 12 while a text of several lines is being changed, 13 where the caret is, + 1, when the app keeps it. LNT holds those bytes, for the pointer
 static LN 128
 static LNT 2048
 const LN_CHAR 16777216      ; a key that is a letter by its Unicode number: LN_CHAR | number
@@ -51,6 +51,23 @@ fn ln_use b:buf n:i64
   end
   ln_at(b, n, n, n)
 endfn
+; 1 when the first n bytes of b are the text the caret was last set for. Drawing asks this and sets nothing: a window behind is drawn too,
+; while another line has the keys
+fn ln_is b:buf n:i64 -> i64
+  if ln(3) == n
+    if ln(4) == ln_sum(b, n)
+      ret 1
+    end
+  end
+  ret 0
+endfn
+; the same for an app that keeps the caret itself, at cur
+fn ln_has b:buf n:i64 cur:i64 -> i64
+  if ln(1) != cur
+    ret 0
+  end
+  ret ln_is(b, n)
+endfn
 ; the text is b[0..n): the caret stands at cur, what is selected goes from there to an
 fn ln_at b:buf n:i64 cur:i64 an:i64
   lns(1, cur)
@@ -70,6 +87,22 @@ endfn
 fn u8_in c:i64 -> i64
   if c & 0xc0 == 0x80
     ret 1
+  end
+  ret 0
+endfn
+; how many bytes follow the first byte c of a letter
+fn u8_more c:i64 -> i64
+  if c < 0xc2
+    ret 0
+  end
+  if c < 0xe0
+    ret 1
+  end
+  if c < 0xf0
+    ret 2
+  end
+  if c < 0xf5
+    ret 3
   end
   ret 0
 endfn
@@ -120,6 +153,61 @@ fn u8_put o:buf u:i64 -> i64
   o[2] = 0x80 | ((u >> 6) & 63)
   o[3] = 0x80 | (u & 63)
   ret 4
+endfn
+; the signs NeOS's own texts pack into one byte from 128 on (apps/gentexts.py, EXTRA), as letters anybody can read; c as it is otherwise.
+; How many bytes
+fn sign_put o:buf c:i64 -> i64
+  if c - 128 u>= 16
+    o[0] = c
+    ret 1
+  end
+  t = 0x2022
+  if c == 129
+    t = 0xb7
+  end
+  if c == 130
+    t = 0x2191
+  end
+  if c == 131
+    t = 0x2193
+  end
+  if c == 132
+    t = 0x2014
+  end
+  if c == 133
+    t = 0x2026
+  end
+  if c == 134
+    t = 0x25b6
+  end
+  if c == 135
+    t = 0x2713
+  end
+  if c == 136
+    t = 0x25cb
+  end
+  if c == 137
+    t = 0x25cf
+  end
+  if c == 138
+    t = 0x2192
+  end
+  if c == 139
+    t = 0xbb
+  end
+  if c == 140
+    t = 0xd7
+  end
+  if c == 141
+    t = 0xf7
+  end
+  if c == 142
+    t = 0x2212
+  end
+  if c == 143
+    t = 0x2190
+  end
+  ret u8_put(o, t)
 endfn
 ; as many of the n bytes of s as fit in cap without cutting a letter
 fn u8_fit s:buf n:i64 cap:i64 -> i64
@@ -495,7 +583,14 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
     end
   end
   cur = n
-  an = n
+  if ln(13) != 0
+    cur = imin(ln(13) - 1, n)
+    if cur != ln(1)
+      same = 0
+    end
+    lns(13, 0)
+  end
+  an = cur
   if same != 0
     cur = ln(1)
     an = ln(2)
@@ -548,6 +643,8 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
   lns(10, w)
   m = u8_fit(t, m, 2048)
   lns(11, m)
+  lns(14, n)
+  lns(15, ln_sum(s, n))
   o = static LNT
   for i 0 m
     o[i] = t[i]
@@ -601,6 +698,13 @@ fn ln_press x:i64 y:i64
     end
     was = w
     i = j
+  end
+  if ln(5) == 0
+    if ln(4) != ln(15)
+      lns(2, ln(9) + i)
+    end
+    lns(3, ln(14))
+    lns(4, ln(15))
   end
   i = imin(ln(9) + i, ln(3))
   lns(1, i)

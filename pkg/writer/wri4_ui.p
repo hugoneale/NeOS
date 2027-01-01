@@ -1283,6 +1283,18 @@ fn wri_key2 c:i64 mods:i64
     end
     wri_go(cur + 1, mods)
   end
+  if c == 214
+    ; End: the end of the line, before the break or the space it ends with
+    wri_layout()
+    ln = wri_line_of(cur)
+    e = wri_l(ln, WRI_L_END)
+    if e > wri_l(ln, WRI_L_START)
+      if e < wri_g(WRI_LEN)
+        e -= 1
+      end
+    end
+    wri_go(e, mods)
+  end
   if c == 208
     wri_layout()
     wri_go(wri_l(wri_line_of(cur), WRI_L_START), mods)

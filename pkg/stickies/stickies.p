@@ -619,8 +619,9 @@ fn stk_note win:i64 i:i64 x:i64 y:i64
     top = uw_scroll_to(as_get(win, STK_LTOP), cl, vis, lines)
     as_set(win, STK_LTOP, top)
   end
+  has = 0
   if sel != 0
-    stk_join(win)
+    has = ln_has(s, m, cur)
   end
   for r 0 vis
     l = top + r
@@ -630,7 +631,7 @@ fn stk_note win:i64 i:i64 x:i64 y:i64
       a = at + p
       u = slice t a k
       ly = y + 30 + r * 20
-      if sel != 0
+      if has != 0
         ln_mark(F_SMALL, (x + 14) << 16 | (ly - 1), 20, u, p)
       end
       wd = dt(F_SMALL, x + 14, ly, u, ink)

@@ -213,6 +213,10 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
     view_click(win, hit, x, y)
     ret
   end
+  if wget(win, W_APP) == A_TERM
+    term_click(win, hit, x, y)
+    ret
+  end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))
 endfn
 

@@ -454,7 +454,8 @@ fn calc_key win:i64 c:i64 mods:i64
     if c | 32 == 118
       ; what was copied is typed in, as far as it is a sum
       cb = static CLIP
-      for i 0 imin(clip_len(), 100)
+      m = imin(clip_len(), 100)
+      for i 0 m
         if cb[i] > 32
           if cb[i] < 127
             calc_key(win, cb[i], 0)
@@ -467,8 +468,8 @@ fn calc_key win:i64 c:i64 mods:i64
       if as_get(win, C_ERR) == 0
         d = static LNP
         n = calc_show(win, as_get(win, C_ENT), d, 0)
-        s = slice d 0 n
-        clip_set(s)
+        e = slice d 0 n
+        clip_set(e)
       end
       ret
     end

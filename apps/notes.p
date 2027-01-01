@@ -978,8 +978,11 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   b = static NTB
   l = static NTL
   at = win * NT_SLOT
+  _so = at
+  own = slice b _so NT_SLOT
+  sel = 0
   if as_get(win, N_MODE) == 0
-    nt_join(win)
+    sel = ln_has(own, as_get(win, N_LEN), as_get(win, N_CUR))
   end
   for r 0 vl
     i = tp + r
@@ -998,7 +1001,7 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
         a += 4
         m = imax(m - 4, 0)
         t3 = slice b a m
-        if as_get(win, N_MODE) == 0
+        if sel != 0
           ln_mark(F_BODY, (tx + w4) << 16 | (ry + 3), 22, t3, p + 4)
         end
         if bx == 2
@@ -1013,7 +1016,7 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
         end
       else
         t3 = slice b a m
-        if as_get(win, N_MODE) == 0
+        if sel != 0
           ln_mark(F_BODY, tx << 16 | (ry + 3), 22, t3, p)
         end
         dt(F_BODY, tx, ry + 4, t3, ink)

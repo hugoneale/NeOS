@@ -378,6 +378,11 @@ fn sld_block i:i64 f:i64
   o = i * SLD_REC + sld_foff(f)
   lh = size * 5 / 4
   car = sld_g(SLD_BCAR)
+  has = 0
+  if car >= 0
+    s = slice d o n
+    has = ln_has(s, n, car)
+  end
   dry = sld_g(SLD_BDRY)
   p = 0
   loop
@@ -441,7 +446,7 @@ fn sld_block i:i64 f:i64
       end
       y = sld_g(SLD_BY)
       if dry == 0
-        if car >= 0
+        if has != 0
           ; what is selected of this line
           a0 = clamp(ln_lo() - p, 0, m)
           z = clamp(ln_hi() - p, 0, m)

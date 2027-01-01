@@ -1381,7 +1381,7 @@ fn sps_key2 c:i64 mods:i64
     end
     ; left and right go on to the next cell, as in every table, unless Shift or Ctrl says that they are meant for the text
     own = ln_takes(c)
-    if either(c, 200, 201) + either(c, 208, 208) != 0
+    if either(c, 200, 201) != 0
       if mods & 12 == 0
         own = 0
       end
