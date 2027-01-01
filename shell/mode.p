@@ -6,7 +6,7 @@
 ; written here and nowhere else: a program cannot make itself one.
 ;
 ; A shell is in one of three states: in front (it draws and hears the keys), kept ready (its window is on a screen that never
-; shows, so nothing draws it and it hears of nothing: neither keys nor time), or not loaded. At most MDS_KEEP shells are loaded;
+; shows, so nothing draws it and it hears of nothing: neither keys nor time, but for a song that plays on), or not loaded. At most MDS_KEEP shells are loaded;
 ; starting one more closes the one used longest ago.
 ;
 ; The switcher belongs to the desktop, so it is the same in every mode and a shell that hangs cannot take it away: a logo in
@@ -15,7 +15,8 @@
 ;
 ; MDSW: 0 the mode in front, 1 the list is open, 2 the row the keys are on, 3 the window that had the keys on the desktop,
 ;      4 a counter of uses, 5 the row the pointer rests on (-1 none), 6 since when (ms), 7 a shell is being opened by us,
-;      8 + m the window of mode m, 12 + m when mode m was last used, 16 on the game inside Games (shell/modegame.p)
+;      8 + m the window of mode m, 12 + m when mode m was last used, 16 to 21 the game inside Games (shell/modegame.p), 24 a film
+;      plays alone
 static MDSW 256
 const MDS_N 4
 const MDS_KEEP 2
@@ -154,8 +155,12 @@ fn mds_still w:i64 -> i64
   ret 1
 endfn
 
-; 1 for a window that hears of no time: those above, and a game whose menu is open over it
+; 1 for a window that hears of no time: those above, and a game whose menu is open over it. Films and music hears of it behind another
+; mode too: a song goes on while one works, and a film rests (pkg/modemedia/g_hand.p)
 fn mds_hush w:i64 -> i64
+  if mds_of(wget(w, W_APP)) == 2
+    ret 0
+  end
   if mds_still(w) != 0
     ret 1
   end
@@ -240,6 +245,7 @@ endfn
 ; go to mode m
 fn mds_go m:i64
   s = static MDSW
+  s.u64[24] = 0
   cur = mds_cur()
   s.u64[1] = 0
   if m == cur
@@ -418,9 +424,23 @@ fn mds_corner x:i64 y:i64 -> i64
   ret 1
 endfn
 
+; Films and music: on 1 a film plays and nobody touches anything, so the corner is empty too. The keys still open the list, and the
+; shell takes it back with the next move of the pointer (pkg/modemedia/g_hand.p)
+fn mds_bare on:i64
+  s = static MDSW
+  s.u64[24] = on
+endfn
+
 ; the corner and, when it is open, the list. Drawn last, over whatever mode is in front
 fn mds_over
   s = static MDSW
+  if s.u64[24] != 0
+    if s.u64[0] == 2
+      if mds_open() == 0
+        ret
+      end
+    end
+  end
   fb = static FB
   cur = mds_cur()
   if mds_open() != 0

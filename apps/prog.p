@@ -605,7 +605,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         eh = imin(eh, bot - ey)
         ux_slider((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
       end
-      ; a piece of one of its own pictures: ax is slot | zoom << 8, c the slot's pixel at the corner of the box before the cut
+      ; a piece of one of its own pictures: ax is slot | zoom << 8 | radius << 18, c the slot's pixel at the corner of the box before the cut
       if what == UL_PIX
         ps = ax & 255
         if ps != 0
@@ -615,7 +615,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
               eh = imin(eh, bot - ey)
               if ew > 0
                 if eh > 0
-                  pix_paint(ax & 0x3ffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
+                  pix_paint(ax & 0x1ffffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
                 end
               end
             end

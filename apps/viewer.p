@@ -112,7 +112,30 @@ fn pix_serial sl:i64 -> i64
   ret pix_g(sl, 5)
 endfn
 
-; paint from a slot. sz: slot | zoom percent << 8 (0 is 100). Pixel sx sy of the slot (sxy = sx << 32 | sy) lies at ox oy on the
+; how far row d from the top of a corner of radius r (d from 0) is from the side, whole pixels
+fn pix_inset r:i64 d:i64 -> i64
+  a = 2 * (r - d) - 1
+  ret r - isqrt(4 * r * r - a * a) / 2
+endfn
+
+; the pixels of a row of a picture that lie in a round corner: the colour there is mixed with what is on the screen, by how much of the
+; pixel lies inside. d: the row from the corner's edge, e: the pixel from the side
+fn pix_edge at:i64 c:i64 r:i64 d:i64 e:i64
+  fb = static FB
+  a = (r - d) * 2 - 1
+  b = (r - e) * 2 - 1
+  ; how far the middle of the pixel is from the middle of the corner, in 32nds
+  far = isqrt((a * a + b * b) * 256)
+  k = clamp(r * 32 - far + 16, 0, 32)
+  if k > 0
+    if k < 32
+      c = mix(fb.u32[at] & 0xffffff, c, k * 8)
+    end
+    fb.u32[at] = c
+  end
+endfn
+
+; paint from a slot. sz: slot | zoom percent << 8 (0 is 100) | radius of the corners << 18. Pixel sx sy of the slot (sxy = sx << 32 | sy) lies at ox oy on the
 ; screen; painted is what falls into clip (x << 48 | y << 32 | w << 16 | h). Everything is checked here: the desktop paints for
 ; programs with this (apps/prog.p), and what they send comes from strangers' files
 fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
@@ -121,6 +144,7 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
     ret
   end
   z = (sz >> 8) & 1023
+  r = (sz >> 18) & 127
   if z == 0
     z = 100
   end
@@ -177,7 +201,33 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
       pix_s(sl, 6, ser)
       gq_up(GT_PIC, (ay * PIX_W + ax) * 4, (ax << 16) | ay, (sw << 16) | sh, PIX_W * 4)
     end
-    gq_pix(ox, oy, z, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), ((ax + sx) << 16) | (ay + sy))
+    src = ((ax + sx) << 16) | (ay + sy)
+    r = imin(r, imin(x1 - x0, y1 - y0) / 2)
+    ; the corners in strips, as many rows together as are equally wide
+    d = 0
+    while d < r
+      in = pix_inset(r, d)
+      n = 1
+      while d + n < r
+        if pix_inset(r, d + n) != in
+          break
+        end
+        n += 1
+      end
+      if x1 - x0 > in * 2
+        box = ((x0 + in) << 48) | ((x1 - x0 - in * 2) << 16) | n
+        gq_pix(ox, oy, z, box | ((y0 + d) << 32), src)
+        gq_pix(ox, oy, z, box | ((y1 - d - n) << 32), src)
+      end
+      d += n
+    end
+    if y1 - y0 > r * 2
+      gq_pix(ox, oy, z, (x0 << 48) | ((y0 + r) << 32) | ((x1 - x0) << 16) | (y1 - y0 - r * 2), src)
+    end
+    ret
+  end
+  if r != 0
+    pix_round(sl, z, (ox << 32) | (oy & 0xffffffff), (x0 << 48) | (y0 << 32) | (x1 << 16) | y1, ((ax + sx) << 16) | (ay + sy), r)
     ret
   end
   fb = static FB
@@ -200,7 +250,39 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
   end
 endfn
 
-; paint the slot into the box w x h (wh = w << 16 | h) at x y, from its pixel sx sy on (sxy = sx << 32 | sy), at z percent
+; pix_paint with round corners: o where the picture's first pixel lies (x << 32 | y), box x0 y0 x1 y1 of 16 bits, src its place in the sheet
+fn pix_round sl:i64 z:i64 o:i64 box:i64 src:i64 r:i64
+  fb = static FB
+  im = static VIMG
+  gw = gget(G_W)
+  ox = sar(o, 32)
+  oy = sar(o << 32, 32)
+  x0 = box >> 48
+  y0 = (box >> 32) & 0xffff
+  x1 = (box >> 16) & 0xffff
+  y1 = box & 0xffff
+  r = imin(r, imin(x1 - x0, y1 - y0) / 2)
+  for py y0 y1
+    rowb = ((src & 0xffff) + (py - oy) * 100 / z) * PIX_W + (src >> 16)
+    prow = py * gw
+    d = imin(py - y0, y1 - 1 - py)
+    xa = x0
+    xb = x1
+    if d < r
+      xa += r
+      xb -= r
+      for e 0 r
+        pix_edge(prow + x0 + e, im.u32[rowb + (x0 + e - ox) * 100 / z], r, d, e)
+        pix_edge(prow + x1 - 1 - e, im.u32[rowb + (x1 - 1 - e - ox) * 100 / z], r, d, e)
+      end
+    end
+    for px xa xb
+      fb.u32[prow + px] = im.u32[rowb + (px - ox) * 100 / z]
+    end
+  end
+endfn
+
+; paint the slot into the box w x h (wh = w << 16 | h) at x y, from its pixel sx sy on (sxy = sx << 32 | sy), at z percent | radius << 10
 fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   x0 = imax(x, 0)
   y0 = imax(y, 0)
@@ -218,7 +300,7 @@ fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   if y0 > 65535
     ret
   end
-  pix_paint((sl & 255) | (clamp(z, 0, 800) << 8), x, y, (x0 << 48) | (y0 << 32) | (imin(w, 65535) << 16) | imin(h, 65535), sxy)
+  pix_paint((sl & 255) | (clamp(z & 1023, 0, 800) << 8) | (((z >> 10) & 127) << 18), x, y, (x0 << 48) | (y0 << 32) | (imin(w, 65535) << 16) | imin(h, 65535), sxy)
 endfn
 
 ; the picture pic_open has worked out becomes a slot of window win: the slot, or 0 when there is no room. Its size is the slot's

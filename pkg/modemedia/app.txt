@@ -1,11 +1,16 @@
-# The mode "Films and music" (shell/mode.p, docs/MODES.md). Its own shell is not built yet: one page that opens Music, Video and Photos on
-# the desktop.
+# NeoMedia, the shell of the mode "Films and music" (shell/mode.p, docs/MODES.md, docs/MEDIA.md): the films, shows and songs of this PC,
+# with where you stopped, and a player for each. What there is comes from media/medlib.p, films play through media/filmplay.p, and its
+# pages are laid out by Lattice (shell/lattice.p).
 id 241
-name Films and music
+name NeoMedia
 size 1280 720
-icon 61 blue
+icon 61 rose
 prefix mdm
-rights op
-folder -
-tick 0
+rights fr,fw,px,sn,op
+folder /home/neo
+tick 1
 group play
+room VD 8388608 AMEM 33554432
+raw media/mp3tab.p media/vorbistab.p media/mpgtab.p media/aactab.p media/h264tab.p
+uses apps/files.p apps/pic.p apps/viewer.p media/snd.p media/flac.p media/mp3.p media/vorbis.p media/mp4.p media/aac.p media/mpg.p media/h264.p media/h264mb.p media/h264px.p media/film.p media/play.p media/filmplay.p media/medname.p media/medtag.p media/medlib.p media/subs.p media/cover.p
+prog media/playprog.p shell/lattice.p shell/latmove.p media/medprog.p

@@ -13,10 +13,11 @@
 ;                          up to first + count
 ; How far:
 ;   ml_note(k, pos, ms)    it is at pos ms of ms now. Near the end it counts as seen, once more, and starts from the front next time
-;   ml_mark(k, bit, on)    1 loved, 2 wanted
+;   ml_mark(k, bit, on)    1 loved, 2 wanted                     ml_seen(k, on)    seen to the end, or not, because the user says so
 ;   ml_carry(what, out)    what to go on with, the last used first: 1 films and shows (the episode begun, or the one after the last seen),
 ;                          2 albums
 ;   ml_save()              writes the file when something changed
+;   ml_chosen(d), ml_choose(d, on)    the folders to look in: is this one of them; take it in or leave it out
 ; The file holds one line a thing: place in seconds | length in seconds | times to the end | when last | marks | path. It can be read and
 ; edited with Notepad. A file that was moved is found again by its name and size.
 ; Every name here starts with ml_ or ML, MI_, MG_. tests/test_media_library.py tries it on a tree of files.
@@ -120,6 +121,7 @@ bytes ML_DOCS "/home/neo/Documents"
 bytes ML_MEDIA "Media"
 bytes ML_FILE "watched.txt"
 bytes ML_FOLDERS "folders.txt"
+bytes ML_PREFS "settings.txt"
 bytes ML_HEAD "# How far you have watched and heard: place in seconds | length | times to the end | last time | marks (1 loved, 2 wanted) | file"
 bytes ML_FILMEXT " mp4 m4v mov mpg mpeg m1v mpv "
 bytes ML_SONGEXT " mp3 mp2 wav wave flac ogg oga m4a m4b "
@@ -394,6 +396,12 @@ fn ml_fixed w:i64 -> i64
       b[i] = ML_FILE(i)
     end
   end
+  if w == 6
+    n = ML_PREFS.len
+    for i 0 n
+      b[i] = ML_PREFS(i)
+    end
+  end
   if w == 5
     n = ML_FOLDERS.len
     for i 0 n
@@ -403,7 +411,7 @@ fn ml_fixed w:i64 -> i64
   ret n
 endfn
 
-; the file watched.txt (4) or folders.txt (5) in Documents/Media; make 1: it is made when it is not there
+; the file watched.txt (4), folders.txt (5) or settings.txt (6) in Documents/Media; make 1: it is made when it is not there
 fn ml_own w:i64 make:i64 -> i64
   b = static MLB2
   n = ml_fixed(2)
@@ -437,7 +445,9 @@ endfn
 
 ; ---------------------------------------------------------------- the day
 fn ml_now -> i64
-  ret gget(G_DAY) * 1440 + gget(G_HM)
+  ; the clock is hours * 100 + minutes
+  hm = gget(G_HM)
+  ret gget(G_DAY) * 1440 + hm / 100 * 60 + hm % 100
 endfn
 
 ; two digits at b[o]
@@ -817,6 +827,15 @@ fn ml_mark k:i64 bit:i64 on:i64
   ml_set(ML_DIRTY, 1)
 endfn
 
+; thing k was seen to the end (1), or has never been (0), because the user says so
+fn ml_seen k:i64 on:i64
+  l = ml_lineof(k, 1) - 1
+  ml_wput(l, MW_TIMES, on)
+  ml_wput(l, MW_POS, 0)
+  ml_wput(l, MW_WHEN, ml_now())
+  ml_set(ML_DIRTY, 1)
+endfn
+
 ; how far thing k is, in ms; how often it was seen to the end; its marks; when last
 fn ml_far k:i64 what:i64 -> i64
   l = ml_i(k, MI_LINE)
@@ -924,6 +943,64 @@ fn ml_again
     b = static MLB2
     ml_root(b, n)
   end
+endfn
+
+; is folder d one of those the user chose
+fn ml_chosen d:i64 -> i64
+  q = static MLQ
+  n = ml_get(ML_QN)
+  for i 0 n
+    if q.u64[i * 3] == d
+      if q.u64[i * 3 + 2] == 0
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+; folder d is looked into from now on, or not any more: the list is written down and everything read again. 0: it could not be written
+fn ml_choose d:i64 on:i64 -> i64
+  q = static MLQ
+  n = ml_get(ML_QN)
+  f = ml_own(5, 1)
+  if f == 0
+    ret 0
+  end
+  b = static MLB
+  o = 0
+  z = n + on
+  for i 0 z
+    g = d
+    take = on
+    if i < n
+      g = q.u64[i * 3]
+      take = 0
+      if q.u64[i * 3 + 2] == 0
+        if g != d
+          take = 1
+        end
+      end
+    end
+    if take != 0
+      if o < 800
+        s = slice b o 200
+        o += vfs_path(g, s)
+        b[o] = 10
+        o += 1
+      end
+    end
+  end
+  if o == 0
+    ; none at all: a line with nothing in it says so
+    b[0] = 10
+    o = 1
+  end
+  s = slice b 0 o
+  if afs_put(f, s, o) < 0
+    ret 0
+  end
+  ml_again()
+  ret 1
 endfn
 
 fn ml_step -> i64

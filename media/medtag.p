@@ -1170,6 +1170,12 @@ fn mt_chapters -> i64
           m -= 1
         end
       end
+      while m > 0
+        if o[m - 1] != 32
+          break
+        end
+        m -= 1
+      end
       for j 0 m
         c.u8[k * 64 + 8 + j] = o[j]
       end

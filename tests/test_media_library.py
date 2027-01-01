@@ -334,7 +334,7 @@ def main():
     l.file('Music/a/cover.jpg').file('Music/b/x.mp3', song(d, 'b1.mp3', title='Hail', artist='Anna', album='Mixed', track='2'))
     l.file('Music/b/y.mp3', song(d, 'b2.mp3', title='Rain', artist='Ben', album='Mixed', track='1'))
     l.file('Music/Ólafur/Winter/01 Snow.wav').file('Music/Ólafur/Winter/02 - Frost.wav').file('Music/Cara - Alone.ogg').file('Music/Recording 2.wav')
-    l.two('T', '', 20819, 16 * 60 + 40).op('S').lists()
+    l.two('T', '', 20819, 1640).op('S').lists()
     r = l.go(exe); t = things(r[0])
     check('films and own videos in order', [(x['title'], x['year'], x['kind']) for x in t if x['kind'] in '13'],
           [('aviator', '0', '1'), ('Émile', '0', '1'), ('The Long Tide', '2019', '1'), ('Zebra', '0', '1'), ('IMG 1234', '0', '3')])
@@ -353,8 +353,8 @@ def main():
     # how far: noted, kept in the file, read again, found after a move
     V = 'Videos/'; BH = V + 'Blue Harbour/Season 1/'
     l.two('N', V + 'Zebra.mp4', 31000, 100000).two('N', V + 'aviator.1080p.mp4', 3000, 100000)
-    l.two('T', '', 20819, 1010).two('N', BH + '01 - Pilot.mp4', 50000, 100000).two('N', BH + '01 - Pilot.mp4', 99000, 100000).two('N', BH + '01 - Pilot.mp4', 99500, 100000)
-    l.two('T', '', 20818, 900).two('N', 'Music/b/y.mp3', 172000, 180000).two('M', 'Music/b/y.mp3', 1, 1).two('M', V + 'The Long Tide (2019).mp4', 2, 1)
+    l.two('T', '', 20819, 1650).two('N', BH + '01 - Pilot.mp4', 50000, 100000).two('N', BH + '01 - Pilot.mp4', 99000, 100000).two('N', BH + '01 - Pilot.mp4', 99500, 100000)
+    l.two('T', '', 20818, 1500).two('N', 'Music/b/y.mp3', 172000, 180000).two('M', 'Music/b/y.mp3', 1, 1).two('M', V + 'The Long Tide (2019).mp4', 2, 1)
     l.ask('C', '', struct.pack('<q', 1)).ask('C', '', struct.pack('<q', 2)).op('K').ask('O', HOME + '/Documents/Media/watched.txt')
     l.op('V', HOME + '/Videos/Zebra.mp4', HOME + '/Videos/Animals/Zebra.mp4').op('R', HOME + '/Videos/aviator.1080p.mp4')
     l.op('A').lists().ask('C', '', struct.pack('<q', 1)).op('K').op('S').lists().ask('C', '', struct.pack('<q', 1))
