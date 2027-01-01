@@ -5,12 +5,12 @@ NeOS has four modes. Each but the desktop is one shell that covers the whole scr
 | Mode | Shell | What it is for |
 |---|---|---|
 | Desktop | the desktop itself | windows, the bars, everything else |
-| Games | `pkg/modegames` | a library and a running game, for a controller |
+| Games | `pkg/modegames` (NeoGames) | your games, and one of them on the whole screen, for a controller |
 | Films and music | `pkg/modemedia` | watching and listening from the sofa |
 | AI and projects | `pkg/modeai` | the agents and the work they do |
 
-AI and projects is built (below). The other two are empty for now: each shows its name and a count, which is enough to see what being
-kept ready keeps.
+AI and projects and NeoGames are built (below). Films and music is empty for now: it shows its name and a count, which is enough to see
+what being kept ready keeps.
 The keeper of the modes is `shell/mode.p`. Its test is `tests/test_modes.py`, in the simulator.
 
 ## The switcher
@@ -56,6 +56,40 @@ changes shows here within a second.
 
 Its tests are `tests/test_projects.py` and the last part of `tests/test_hive.py`.
 
+## NeoGames
+
+![The home page of NeoGames](img/neogames-home.png)
+
+- **Home** has the game played last as the large card, the next two beside it and the others below. **Library** has all of them by kind,
+  by what is open now, and by letters: typing anywhere searches. **Scores** shows the files the games keep
+  ([GAMES.md](GAMES.md), "Scores"); NeoGames only reads them. **Settings** has light or dark and the size of the pictures, kept as text in
+  `Documents/Games/neogames`.
+- Enter plays. Space, or a press with the mouse, opens the page of a game: what it is, your numbers, Play, and Play on the desktop.
+- The pictures of the games are drawn from shapes by the desktop (`art` in `shell/gameart.p`), at whatever size is asked for.
+
+### A game inside
+
+A game is the same program and the same window as on the desktop. NeoGames asks for it (`mds_play`), and the keeper holds its window
+(`shell/modegame.p`): it fills the screen under a bar that says which game it is.
+
+| | Keys | Controller |
+|---|---|---|
+| The menu of the game | Super, or Menu in the bar | the middle button, or Start |
+| Back to NeoGames, the game stays open | the bar, or the menu | the menu |
+| The list of modes | Super+Space | from NeoGames, the middle button |
+| Close the game | Alt+F4, or the menu | the menu |
+
+- **Several games may be open at once.** One that is not in front stands still: it is not drawn and hears of no time, so its clock waits
+  (`gm_beat` in `games/kit.p`). The same while its menu is open.
+- "Play on the desktop" gives the window back to the desktop as it is, and a game that is open there already comes into NeoGames when it is
+  played here. Nothing starts twice.
+- A controller moves about as the arrow keys do, in NeoGames, its menus and the games that know only keys: the cross or left stick, A is
+  Enter, B Esc, X a hint, Y takes a move back. A direction that is held goes on. A game that reads controllers itself (the right `gm`)
+  gets everything but the middle button. On the desktop a controller does nothing.
+
+Its tests are `tests/test_neogames.py` in the simulator and `tests/test_os_neogames.py` in the booted system. It has not been tried with a
+real controller yet.
+
 ## Loading and unloading
 
 A shell is in one of three states:
@@ -92,8 +126,8 @@ What a shell holds beyond that (pictures, sound, a model) is what decides whethe
 ## Not built yet
 
 - A saved picture of a shell that is not loaded, shown while it starts.
-- Holding a running game still while another mode is in front.
-- The list from a controller (holding the NeOS button), and over a game or film that has the whole screen.
+- The list of modes over a film that has the whole screen.
 - Letting a kept shell go after half an hour unused, and when memory runs short.
-- The shells of Games and of Films and music.
+- The shell of Films and music.
+- In NeoGames: friends, clips of a game, and games made for other systems.
 - Helpers that work on a project by themselves, and a plan written by VEGA.

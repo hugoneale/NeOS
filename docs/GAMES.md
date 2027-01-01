@@ -23,6 +23,8 @@ image ([APPS.md](APPS.md), "Adding an app"). They share `games/kit.p`: the playi
 | **Mahjong** | `pkg/mahjong`, 150 | 144 tiles in the turtle; every heap is laid so that it can be cleared; hint, undo, and Shuffle when no pair is free | Other layouts |
 | **Games** | `pkg/games`, 151 | Every game with what you played and won, your best time or score, and Play. What the machine is doing while you play, when it says | Friends; recording a clip of a game (NeOS cannot record its screen yet); games made for other systems (roadmap stage 9) |
 
+The mode Games has a shell of its own for them, NeoGames, where they fill the screen and a controller works ([MODES.md](MODES.md)).
+
 Every game is played with the mouse or with the keys alone: arrows move, Enter or Space takes, H gives a hint, U or Z takes a move
 back, N starts again. The pictures on cards, pieces and tiles are drawn from shapes, like the icons, and are NeOS's own.
 
@@ -38,6 +40,11 @@ only reads.
 - `uses games/kit.p` in `app.txt` gives `gm_card`, `gm_back`, `gm_slot` (a card is suit * 13 + rank, plus 64 face up), `gm_rand`
   and `gm_shuffle`, `gm_undo_push` / `gm_undo_pop` (a row of the window's cells, 120 steps), and `gm_begin`, `gm_win`, `gm_lose`
   for the score file. Give the game a number in `games/kit.p` (`GM_...`) and a card in `pkg/games`.
+- Cards, tiles and fields grow with the table: `gm_fit(width, height, needed width, needed height)` chooses a size between that of a small
+  window and two and a half times as much, and `gm_cw`, `gm_ch`, `gm_z` say what it is.
+- A clock counts from a tick in one of the window's cells; call `gm_beat(win, cell)` in the game's tick, and it waits while the game is
+  not in front in NeoGames.
+- For NeoGames, add the game to the lists at the top of `pkg/modegames/a_data.p` and its picture to `gar_sign` in `shell/gameart.p`.
 - Keep what the table looks like in the window's cells, so that a test can read it. The last two of the 128 cells, 126 and 127,
   are not an app's to use: the simulator counts painting there.
 - An icon for a game is one of 100 to 107 in `shell/icons.p` (`icf_games`), on the rose tile.
