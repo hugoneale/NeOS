@@ -240,6 +240,7 @@ T_P12_PAUSE|sound from a program: paused, then on at half the volume
 T_P12_TWO|sound from two programs at once
 T_P12_DENY|sound from a program that was not given the right is refused
 T_P12_LOW|sound from a program with little delay: never more than 62 ms ahead, never dry
+T_P12_LATE|sound from a program that is late again and again: what comes late is heard late
 T_P12_AFTER|sound from programs: the service is well and silent afterwards
 P12_HEARD|a program that records heard on two channels: 
 P12_HEARD1|a program that records heard on one channel: 

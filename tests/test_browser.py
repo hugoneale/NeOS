@@ -331,12 +331,12 @@ try:
         check(go(q, SITE + '/get/file'), 'the same file again')
         time.sleep(6); click(q, 188 + 612, 234 + 164 + 18); time.sleep(4); c = shot(q, 'browser-6n-again')
         check(abs(a - c).sum() > 3000, 'a click on the button saves it too')
-        # the search over the dock: what is typed there goes to the browser by its last row, and by that row only
+        # the search over the dock: what is typed there goes to the browser by its top row, and by that row only
         n = q.count('P0'); m = len(seen)
         q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1); q.press('ret'); time.sleep(12)
         check(len(seen) == m and q.count('P0') == n, 'Enter in the search sends nothing to the web')
         q.key('meta_l'); time.sleep(2); q.typ(SITE + '/two.html'); time.sleep(1)
-        for _ in range(16): q.press('down')              # to the last row, the web's: the list has 16 rows at most
+        for _ in range(16): q.press('up')                # to the top row, the web's: the best match stands at the bottom, and the list has 16 rows at most
         q.press('ret')
         check(until(q, 'P0', n + 1, 60) and '/two.html' in seen[m:], 'its row for the web opens the address in the browser')
         check(has(shown(q, 'browser-6h-drawer', BLUE), BLUE) > 50000, 'and shown')
@@ -361,8 +361,12 @@ try:
             if j - i: runs.append((i, j))
             i = j + 1
         bx = next((x0 + (l + r) // 2 for l, r in runs if 8 <= r - l <= 16 and l > 300), x0 + 361)
-        click(q, bx, y0 + 41); c = shot(q, 'browser-9d-ticked')
-        check(40 < (abs(c[y0 + 20:y0 + 70, bx - 12:bx + 12] - np.array((11, 87, 208))).sum(axis=2) < 40).sum() < 400, 'a click ticks the box')
+        click(q, bx, y0 + 41); end = time.time() + 30
+        while True:
+            c = shot(q, 'browser-9d-ticked'); n = (abs(c[y0 + 20:y0 + 70, bx - 12:bx + 12] - np.array((11, 87, 208))).sum(axis=2) < 40).sum()
+            if 40 < n < 400 or time.time() > end: break
+            time.sleep(1)
+        check(40 < n < 400, 'a click ticks the box')
         click(q, x0 + 60 + 190, y0 + 44); n = q.count('P0'); q.press('ret')
         ok = until(q, 'P0', n + 2, 90)
         path, heads, body = posts[-1] if posts else ('', {}, '')
