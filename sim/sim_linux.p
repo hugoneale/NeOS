@@ -1064,7 +1064,10 @@ fn main -> i64 !os
         ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
         ; of the game inside Games, 15: is its menu open, 21 to 23: the
         ; count of that mode's empty shell
-        v = call mds_state bb
+        v = 0
+        if lt bb 4
+          v = call mds_state bb
+        end
         if eq bb 10
           v = call mds_cur
         end

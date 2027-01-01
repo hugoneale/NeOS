@@ -782,4 +782,5 @@ fn frc_key win:i64 c:i64 mods:i64
 endfn
 
 fn frc_tick win:i64
+  gm_beat(win, FRC_T0)
 endfn

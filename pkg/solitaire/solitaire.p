@@ -876,4 +876,5 @@ fn sol_key win:i64 c:i64 mods:i64
 endfn
 
 fn sol_tick win:i64
+  gm_beat(win, SOL_T0)
 endfn

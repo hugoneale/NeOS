@@ -588,7 +588,7 @@ fn uw_tick !hw
     u = call wget w W_USED
     if ne u 0
       ; the shell of a mode that is kept ready hears of nothing until it is in front again (shell/mode.p)
-      u = call mds_still w
+      u = call mds_hush w
       if eq u 0
         call uw_window w
       end

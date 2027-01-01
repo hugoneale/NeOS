@@ -62,6 +62,7 @@ MDG_ONCE|Played once
 MDG_NOTYET|Not played yet
 MDG_WONC|won
 MDG_TOTAL|games played
+MDG_TOT1|game played
 MDG_TWON|won
 MDG_KEEPS|Every number is a line of text in Documents/Games.
 MDG_LOOK|Light and dark

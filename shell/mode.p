@@ -154,6 +154,19 @@ fn mds_still w:i64 -> i64
   ret 1
 endfn
 
+; 1 for a window that hears of no time: those above, and a game whose menu is open over it
+fn mds_hush w:i64 -> i64
+  if mds_still(w) != 0
+    ret 1
+  end
+  if mgh_open() != 0
+    if mgh_on() == w
+      ret 1
+    end
+  end
+  ret 0
+endfn
+
 ; 1 when the window manager may open app a as an ordinary window; a shell is opened by going to its mode
 fn mds_may_open a:i64 -> i64
   s = static MDSW

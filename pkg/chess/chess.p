@@ -1021,6 +1021,7 @@ fn chs_depth win:i64 -> i64
 endfn
 
 fn chs_tick win:i64
+  gm_beat(win, CHS_T0)
   t = as_get(win, CHS_THINK)
   if t == 0
     ret

@@ -526,4 +526,5 @@ fn msw_key win:i64 c:i64 mods:i64
 endfn
 
 fn msw_tick win:i64
+  gm_beat(win, MSW_T0)
 endfn

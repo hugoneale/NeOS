@@ -752,4 +752,7 @@ fn spd_key win:i64 c:i64 mods:i64
 endfn
 
 fn spd_tick win:i64
+  if as_get(win, SPD_ST) == 1
+    gm_beat(win, SPD_T0)
+  end
 endfn

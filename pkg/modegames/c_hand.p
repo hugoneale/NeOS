@@ -39,7 +39,9 @@ fn mdg_page win:i64 g:i64
 endfn
 
 fn mdg_play win:i64 g:i64
+  ; the search has found its game: the next letters begin a new one
   as_set(win, MDG_TYPE, 0)
+  as_set(win, MDG_QN, 0)
   mds_play(mdg_app(g))
   ; what is open has changed: look again soon
   as_set(win, MDG_AGE, 100)

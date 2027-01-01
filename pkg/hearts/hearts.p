@@ -575,6 +575,7 @@ endfn
 
 ; time passes: a full trick lies for a moment, then the others play one card at a time
 fn hrt_tick win:i64
+  gm_beat(win, HRT_T0)
   if as_get(win, HRT_ST) != 1
     ret
   end

@@ -475,7 +475,11 @@ fn mdg_scores win:i64
   end
   n = uw_itoa(b, 0, p)
   b[n] = 32
-  n = gm_app(b, n + 1, AT_MDG_TOTAL)
+  k = AT_MDG_TOTAL
+  if p == 1
+    k = AT_MDG_TOT1
+  end
+  n = gm_app(b, n + 1, k)
   b[n] = 44
   b[n + 1] = 32
   n = uw_itoa(b, n + 2, w)

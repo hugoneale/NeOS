@@ -131,6 +131,24 @@ fn gm_app b:buf n:i64 k:i64 -> i64
   ret n + m
 endfn
 
+; a game's clock counts from the tick in cell `cell` of its window (0: not begun). It stands while the game hears of no time, which is
+; while it is not in front in the mode Games or has its menu open there (docs/MODES.md): the gap is added to where the count began
+static GM_BEATS 256
+
+fn gm_beat win:i64 cell:i64
+  b = static GM_BEATS
+  now = gget(G_TICK)
+  last = b.u64[win & 31]
+  b.u64[win & 31] = now
+  t0 = as_get(win, cell)
+  if t0 == 0
+    ret
+  end
+  if now - last > 45
+    as_set(win, cell, t0 + imin(now - last, now - t0))
+  end
+endfn
+
 ; seconds as 2:05 added to b at n; the new length
 fn gm_clock b:buf n:i64 secs:i64 -> i64
   n = uw_itoa(b, n, secs / 60)

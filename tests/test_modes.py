@@ -37,12 +37,12 @@ case('a number chooses from the keys', key(SPACE, 1) + key(52) + T(20) + ['E 39 
 case('the arrows and Enter choose', key(SPACE, 1) + key(DOWN) + key(DOWN) + key(ENTER) + T(20) + ['E 39 10 2'])
 case('the corner is in the same place in a mode', go(GAMES) + click(*CORNER) + ['E 39 11 1'] + click(*row(DESK)) + T(20) + ['E 39 10 0'])
 case('in a mode the Super key alone opens the list', go(GAMES) + key(SUPER) + ['E 39 11 1'] + key(49) + T(20) + ['E 39 10 0'])
-counted = go(GAMES) + key(ENTER) + key(ENTER) + ['E 39 21 2']
-case('a shell left behind is kept ready with all it had', counted + go(AI) + ['E 39 1 1', 'E 39 21 2', 'E 39 12 2'] + go(GAMES) + ['E 39 21 2'])
-case('and it is there after a visit to the desktop', counted + go(DESK) + ['E 39 1 1', 'E 39 12 1'] + go(GAMES) + ['E 39 10 1', 'E 39 21 2'])
-third = counted + go(AI) + go(MEDIA)
-case('the third shell lets the one used longest ago go', third + ['E 39 12 2', 'E 39 1 0', 'E 39 3 1', 'E 39 2 2'])
-case('and that one starts afresh', third + go(GAMES) + ['E 39 21 0', 'E 39 12 2', 'E 39 3 0'])
+counted = go(MEDIA) + key(ENTER) + key(ENTER) + ['E 39 22 2']
+case('a shell left behind is kept ready with all it had', counted + go(AI) + ['E 39 2 1', 'E 39 22 2', 'E 39 12 2'] + go(MEDIA) + ['E 39 22 2'])
+case('and it is there after a visit to the desktop', counted + go(DESK) + ['E 39 2 1', 'E 39 12 1'] + go(MEDIA) + ['E 39 10 2', 'E 39 22 2'])
+third = counted + go(AI) + go(GAMES)
+case('the third shell lets the one used longest ago go', third + ['E 39 12 2', 'E 39 2 0', 'E 39 3 1', 'E 39 1 2'])
+case('and that one starts afresh', third + go(MEDIA) + ['E 39 22 0', 'E 39 12 2', 'E 39 3 0'])
 # E 6 1: is Getting Started open. Its close button is at 1257, 355, where the shell has nothing
 case('a press in a mode reaches nothing of the desktop', go(GAMES) + click(1257, 355) + T(20) + go(DESK) + ['E 6 1 1'])
 case('the desktop comes back with its window', go(GAMES) + go(DESK) + ['E 39 10 0', 'E 6 1 1'])

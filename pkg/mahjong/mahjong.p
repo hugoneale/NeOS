@@ -744,4 +744,5 @@ fn mjg_key win:i64 c:i64 mods:i64
 endfn
 
 fn mjg_tick win:i64
+  gm_beat(win, MJG_T0)
 endfn

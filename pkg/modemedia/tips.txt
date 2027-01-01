@@ -1,0 +1,1 @@
+1|Adds one to the number. It stays while this mode is kept ready.

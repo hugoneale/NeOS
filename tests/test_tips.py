@@ -40,8 +40,11 @@ def package(d):
     b = set()
     for l in lines(state + script):
         n += len(l) == 25
-        # outside the kernel a program's numbers end at 998 (apps/prog.p); here they would not
-        if len(l) == 25 and int(l.split()[0]) >> 12 >= 2: assert int(l.split()[0]) & 4095 < 999, (name, l)
+        # outside the kernel a program's numbers end at 998 (apps/prog.p); here they would not. In a window 999 is its ground, 1024 and
+        # 2048 say off and pinned, 3001 and up are the buttons of its frame (shell/ux.p); a shell has none of these
+        if len(l) == 25 and int(l.split()[0]) >> 12 >= 2:
+            k = int(l.split()[0]) & 4095
+            assert k < 999 if d.startswith('pkg/mode') else k not in range(1000, 1024), (name, l)
         if l.startswith('J '): b.add(int(l[2:]) & 4095)
         if l.startswith('B '):
             assert l.split()[2] == '0000', (name, l)
