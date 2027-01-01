@@ -635,7 +635,7 @@ endfn
 fn tv_draw
   W = gget(G_W)
   H = gget(G_H)
-  ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - taskband())
+  ux_hit(UX_BLOCK, 0, toph(), W, H - toph() - taskband())
   veil(0, 0, W, H - taskband(), 0, (190 << 40) | (190 << 24) | wall_back())
   n = tv_count()
   if n == 0
@@ -646,13 +646,13 @@ fn tv_draw
     rows = (n + cols - 1) / cols
     tw = 320
     th = 200
-    room = H - TOPH - taskband() - 190
+    room = H - toph() - taskband() - 190
     if rows * (th + 56) > room
       th = imax(room / rows - 56, 60)
       tw = th * 8 / 5
     end
     gx = (W - cols * (tw + 28)) / 2 + 14
-    gy = TOPH + 12 + (room - rows * (th + 56)) / 2
+    gy = toph() + 12 + (room - rows * (th + 56)) / 2
     for k 0 n
       id = tv_nth(k)
       x = gx + (k % cols) * (tw + 28)
@@ -735,7 +735,7 @@ fn pv_hover x:i64 y:i64
   o = ov(0)
   if o == OV_PEEK
     a = ov(1)
-    top = gget(G_H) - taskband() - PVH - 6
+    top = dock_head() - PVH - 6
     keep = 0
     if y >= top
       if x >= pv_x(a) - 10
@@ -823,7 +823,7 @@ fn pv_draw
     ret
   end
   x = pv_x(a)
-  y = gget(G_H) - taskband() - PVH - 2
+  y = dock_head() - PVH - 2
   desk_panel(x, y, pv_w(a), PVH, 240)
   ux_hit(UX_BLOCK, x, y, pv_w(a), PVH)
   k = 0
@@ -887,7 +887,7 @@ fn kb_key c:i64
   end
   if ov(0) == OV_MOVE
     wset(id, W_X, clamp(wget(id, W_X) + dx, 0 - wget(id, W_W) + 100, gget(G_W) - 100))
-    wset(id, W_Y, clamp(wget(id, W_Y) + dy, TOPH, gget(G_H) - taskband() - 44))
+    wset(id, W_Y, clamp(wget(id, W_Y) + dy, toph(), gget(G_H) - taskband() - 44))
     ret
   end
   w = clamp(wget(id, W_W) + dx, MINW, gget(G_W) - wget(id, W_X))
@@ -933,6 +933,10 @@ fn ov_click k:i64 -> i64
     id = 0
   end
   if o == OV_MENU
+    if (id - UX_LT) u< LT_ALL
+      ; the bar of Edit layout: it is about what was chosen in the menu
+      ret 0
+    end
     a = id - UX_MI
     if a >= 0
       if a < cm_n()
@@ -1025,11 +1029,11 @@ fn ov_click k:i64 -> i64
         ret 1
       end
     end
-    if gget(G_MY) >= gget(G_H) - taskband()
+    if gget(G_MY) >= dock_head()
       ov_close()
       ret 0
     end
-    if gget(G_MY) < TOPH
+    if gget(G_MY) < bar_foot()
       ov_close()
       ret 0
     end
@@ -1122,6 +1126,14 @@ fn ov_key c:i64 mods:i64 -> i64
     ret 0
   end
   if o == OV_MENU
+    if lt_on() != 0
+      ; its entries are moved and hidden, not chosen
+      if c == 27
+        ov_close()
+        ret 1
+      end
+      ret lt_key(c, mods)
+    end
     ; Ctrl+Tab walks over everything on the screen, as always, and Enter presses what it stands on
     if c == 9
       if mods & 4 != 0

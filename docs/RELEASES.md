@@ -53,7 +53,7 @@ tomography and calibration (E.8). Twin kernels, the install pipeline and the Com
 | NeOS 0.20.0 | P-Type grows: memory for data that grows and the ready-made building blocks other languages have, good handling of text, a debugger, and a large set of libraries where there are ten small ones now |
 | NeOS 0.21.0 | The Linux twin: a Linux kernel stripped down as far as it goes beside NeOS, so that Linux programs run nearly as its own, and can add to the twin what they need. The connectors and containers for the Windows twin: Windows stays packed and apart until the user activates their own copy |
 | NeOS 0.22.0 | Everyday use: more websites, Discord |
-| NeOS 0.23.0 | Real hardware, touch, RTX cards |
+| NeOS 0.23.0 | Real hardware, touch, RTX cards. The Tablet drawn anew, now that it can be touched: the one in 0.17.0 works and is meant to get much better |
 | NeOS 0.24.0 | Languages and accessibility |
 | NeOS 0.25.0 | A kit for developers and an app store |
 | NeOS 0.26.0 | VEGA and the agents, saved layouts |

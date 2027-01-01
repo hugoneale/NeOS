@@ -27,6 +27,16 @@ const MDS_SCR 99
 ; the logo in the corner, and the list under it
 const MDS_X 30
 const MDS_Y 14
+; on the desktop it is part of the top bar and comes and goes with it
+fn mds_y -> i64
+  if mds_cur() != 0
+    ret MDS_Y
+  end
+  if mds_open() != 0
+    ret MDS_Y
+  end
+  ret MDS_Y - BARY0 + bary()
+endfn
 const MDS_S 40
 const MDS_LX 16
 const MDS_LY 66
@@ -493,7 +503,7 @@ endfn
 ; 1 when x, y is on the logo in the corner
 fn mds_corner x:i64 y:i64 -> i64
   dx = x - MDS_X + 8
-  dy = y - MDS_Y + 8
+  dy = y - mds_y() + 8
   if dx < 0
     ret 0
   end
@@ -555,9 +565,11 @@ fn mds_over
   cur = mds_front()
   if mds_open() != 0
     sty(MDS_S / 4 + 3, 0xff8fa0, 256)
-    flat(fb, MDS_X - 3, MDS_Y - 3, MDS_S + 6, MDS_S + 6)
+    flat(fb, MDS_X - 3, mds_y() - 3, MDS_S + 6, MDS_S + 6)
   end
-  mds_logo(cur, MDS_X, MDS_Y, MDS_S)
+  if mds_y() > 0 - MDS_S
+    mds_logo(cur, MDS_X, mds_y(), MDS_S)
+  end
   if mds_open() == 0
     ret
   end

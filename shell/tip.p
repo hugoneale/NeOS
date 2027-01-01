@@ -431,7 +431,7 @@ fn tip_make k:i64
   else
     dim = 0
     if ux_live(k) == 0
-      dim = id - UX_OFF
+      dim = ux_why(id - UX_OFF)
       k = tip_under(k)
     end
     if k != 0
@@ -711,17 +711,16 @@ fn tip_show now:i64 big:i64
       y = tp(3) - h - 10
     end
   else
-    x = cx - w / 2
-    y = tp(8) + tp(10) + 8
+    ; it hangs on what it is about: under it in the upper half of the screen, else over it, or where there is room (shell/lattice.p)
+    side = 0
     if tp(8) + tp(10) / 2 > H / 2
-      y = tp(8) - h - 8
+      side = 1
     end
-    if y < 6
-      y = tp(8) + tp(10) + 8
-    end
-    if y + h > H - 6
-      y = tp(8) - h - 8
-    end
+    el_bounds(6, 6, W - 12, H - 12)
+    el_anchor(cx, tp(8), 0, tp(10))
+    el_float(w, h, side, 0, 0)
+    x = el_at(0)
+    y = el_at(1)
     if ov(0) == OV_PEEK
       ; over the small pictures of an app's windows
       r = ux_row(UX_BLOCK)
