@@ -8,16 +8,16 @@ fn hv_t_hello g:i64 !hw
   w = phys pa 4096
   n = call hv_img_hello w
   call hv_guest_prot g 0x1000 0x8000
-  call hv_reg_set g GR_RCX 0x1111
-  call hv_reg_set g GR_RDX 0x2222
-  call hv_reg_set g GR_RDI 0x3333
+  call hv_reg_set g HGR_RCX 0x1111
+  call hv_reg_set g HGR_RDX 0x2222
+  call hv_reg_set g HGR_RDI 0x3333
 endfn
 
 ; 1 when the guest's console text is exactly the hello text
 fn hv_t_text g:i64 -> i64 !hw
   x = static KTXT
   n = call hv_txt_hello x
-  got = call hvg_get g G_CON
+  got = call hvg_get g HG_CON
   if ne got n
     ret 0
   end
@@ -38,7 +38,7 @@ endfn
 fn hv_t_say g:i64 !hw
   call pr_HV_SAYS
   cb = static HVCON
-  n = call hvg_get g G_CON
+  n = call hvg_get g HG_CON
   for i 0 n
     k = shl g 8
     k = add k i
@@ -57,7 +57,7 @@ fn hv_t_worker arg:i64 !hw
     why = call hv_run g 200
     ok = call hv_t_text g
     c = call cpu_id
-    if eq why W_HALT
+    if eq why HWY_HALT
       if ne ok 0
         if ne c 0
           r = 1
@@ -139,7 +139,7 @@ fn hv_tests64 !hw
   ok = 0
   x = call hv_ld64 g 0x2000
   y = call hv_reg_get g 0
-  if eq why W_HALT
+  if eq why HWY_HALT
     if eq x 0x1122334455667788
       if eq y 0x0123456789abcdef
         ok = 1
@@ -158,12 +158,12 @@ fn hv_tests64 !hw
   why = call hv_run g 200
   h1 = rdmsr 0xc0000101
   e1 = rdmsr 0xc0000080
-  vm = call hvg_get g G_VMCB
+  vm = call hvg_get g HG_VMCB
   v = phys vm 4096
   gs = ld64 v 139
   x = call hv_ld32 g 0x2008
   ok = 0
-  if eq why W_HALT
+  if eq why HWY_HALT
     if eq gs 0x5678
       if eq x 0x500
         ok = 1
@@ -187,13 +187,13 @@ fn hv_tests64 !hw
   ; two guests take turns; each finds its own value in the vector register after the other's turn
   g = call hv_t_new 11
   g2 = call hv_t_new 11
-  call hv_reg_set g GR_RBX 0x1111111122222222
-  call hv_reg_set g2 GR_RBX 0x3333333344444444
+  call hv_reg_set g HGR_RBX 0x1111111122222222
+  call hv_reg_set g2 HGR_RBX 0x3333333344444444
   w1 = call hv_run g 200
   w2 = call hv_run g2 200
   ok = 0
-  if eq w1 W_PAUSE
-    if eq w2 W_PAUSE
+  if eq w1 HWY_PAUSE
+    if eq w2 HWY_PAUSE
       ok = 1
     end
   end
@@ -201,10 +201,10 @@ fn hv_tests64 !hw
   w2 = call hv_run g2 200
   x = call hv_ld64 g 0x2000
   y = call hv_ld64 g2 0x2000
-  if ne w1 W_HALT
+  if ne w1 HWY_HALT
     ok = 0
   end
-  if ne w2 W_HALT
+  if ne w2 HWY_HALT
     ok = 0
   end
   if ne x 0x1111111122222222
@@ -231,7 +231,7 @@ fn hv_testsdev !hw
   n = call hv_serial_count g
   ch = call hv_serial_byte g 0
   ok = 0
-  if eq why W_HALT
+  if eq why HWY_HALT
     if uge x 5
       if eq n 1
         if eq ch 84
@@ -259,7 +259,7 @@ fn hv_testsdev !hw
   why = call hv_run g 600
   x = call hv_ld32 g 0x2004
   ok = 0
-  if eq why W_HALT
+  if eq why HWY_HALT
     if eq x 1
       ok = 1
     end
@@ -276,7 +276,7 @@ fn hv_testsdev !hw
   c1 = call hv_serial_byte g 1
   c2 = call hv_serial_byte g 2
   ok = 0
-  if eq why W_HALT
+  if eq why HWY_HALT
     if eq n 3
       if eq c0 111
         if eq c1 107
@@ -333,7 +333,7 @@ fn hv_tests !hw
   call hv_t_hello g
   why = call hv_run g 200
   ok = 0
-  if eq why W_HALT
+  if eq why HWY_HALT
     ok = 1
   end
   call t_begin ok
@@ -341,7 +341,7 @@ fn hv_tests !hw
   call knl
   call hv_t_say g
   call pr_HV_EXITS
-  x = call hvg_get g G_EXITS
+  x = call hvg_get g HG_EXITS
   call kdec x
   call knl
   ok = call hv_t_text g
@@ -361,7 +361,7 @@ fn hv_tests !hw
   if ne x 0x3333
     ok = 0
   end
-  x = call hv_reg_get g GR_RBX
+  x = call hv_reg_get g HGR_RBX
   x = and x 0xffffffff
   if ne x 0x534f4e54
     ok = 0
@@ -398,9 +398,9 @@ fn hv_tests !hw
   ; 2. reaching outside its memory
   g = call hv_t_new 1
   why = call hv_run g 200
-  x = call hvg_get g G_INFO
+  x = call hvg_get g HG_INFO
   ok = 0
-  if eq why W_MEM
+  if eq why HWY_MEM
     if eq x 0x80000
       ok = 1
     end
@@ -414,20 +414,20 @@ fn hv_tests !hw
   ; where the processor would not keep it apart
   g = call hv_t_new 8
   why = call hv_run g 200
-  x = call hvg_get g G_INFO
+  x = call hvg_get g HG_INFO
   ok = 0
   rf = call hv_unpaged_refused
   if eq rf 0
     call pr_HV_NP1
-    if eq why W_MEM
+    if eq why HWY_MEM
       if eq x 0x80000
         ok = 1
       end
     end
   else
     call pr_HV_NP2
-    n0 = call hvg_get g G_EXITS
-    if eq why W_INVALID
+    n0 = call hvg_get g HG_EXITS
+    if eq why HWY_INVALID
       if eq n0 0
         ok = 1
       end
@@ -445,7 +445,7 @@ fn hv_tests !hw
   why = call hv_run g 10
   t1 = call kst_get 2
   ok = 0
-  if eq why W_TIME
+  if eq why HWY_TIME
     ok = 1
   end
   call t_begin ok
@@ -453,7 +453,7 @@ fn hv_tests !hw
   call knl
   ok = 0
   d = sub t1 t0
-  x = call hvg_get g G_INTR
+  x = call hvg_get g HG_INTR
   if uge d 10
     if uge x 5
       ok = 1
@@ -468,11 +468,11 @@ fn hv_tests !hw
   g = call hv_t_new 3
   why = call hv_run g 200
   ok = 0
-  n = call hvg_get g G_CON
+  n = call hvg_get g HG_CON
   cb = static HVCON
   k = shl g 8
   ch = ld8 cb k
-  if eq why W_HALT
+  if eq why HWY_HALT
     if eq n 1
       if eq ch 33
         ok = 1
@@ -488,7 +488,7 @@ fn hv_tests !hw
   g = call hv_t_new 4
   why = call hv_run g 200
   ok = 0
-  if eq why W_FORBID
+  if eq why HWY_FORBID
     ok = 1
   end
   call t_begin ok
@@ -499,9 +499,9 @@ fn hv_tests !hw
   ; 6. a result for NeOS
   g = call hv_t_new 5
   why = call hv_run g 200
-  x = call hvg_get g G_INFO
+  x = call hvg_get g HG_INFO
   ok = 0
-  if eq why W_DONE
+  if eq why HWY_DONE
     if eq x 0x1234
       ok = 1
     end
@@ -519,8 +519,8 @@ fn hv_tests !hw
   ok = 0
   x = call hv_ld32 g 0x3000
   y2 = call hv_ld32 g2 0x2000
-  if eq why W_HALT
-    if eq w2 W_HALT
+  if eq why HWY_HALT
+    if eq w2 HWY_HALT
       if eq x 0xbeef
         if eq y2 0
           ok = 1

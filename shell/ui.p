@@ -14,7 +14,7 @@ fn ui_glass -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = call lc_tint 0x1d0c15
+    c = call lc_tint 0x171615
   end
   ret c
 endfn
@@ -27,7 +27,7 @@ fn ui_field -> i64
   d = call th_dark
   c = 0xffffff
   if ne d 0
-    c = call lc_tint 0x3a2630
+    c = call lc_tint 0x2f2c2a
   end
   ret c
 endfn
@@ -147,13 +147,28 @@ endfn
 
 ; setup and sign-in: shell/welcome.p
 
-; minimise and maximise are plain glyphs, close is a red disc (hit regions: wm_hit; the hover wash comes from ux.p)
-fn draw_winbtns fb:buf x:i64 y:i64 w:i64
+; minimise and maximise are plain glyphs, close is a disc, red in the window in front (on) and grey in the ones behind it
+; (hit regions: wm_hit; the hover wash comes from ux.p)
+fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   ink = call th_ink
   cx = add x w
   cx = sub cx 23
   cy = add y 22
-  call sty 0 0xb0596a 256
+  dc = 0xb0596a
+  dark = call ss_get S_DARK
+  if ne dark 0
+    dc = call lc_tint 0x5a534f
+  end
+  if eq on 0
+    dc = call th_card
+    fade = 110
+    dark = call ss_get S_DARK
+    if ne dark 0
+      fade = 185
+    end
+    dc = call mix ink dc fade
+  end
+  call sty 0 dc 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
   for i 0 8
@@ -246,11 +261,13 @@ fn draw_window fb:buf id:i64
   ; a spring may overshoot: the renderer never draws past the frame
   w = call clamp w 64 W
   h = call clamp h 64 H
-  mx = sub W w
-  my = sub H h
+  ; but a window may hang over the sides and the bottom, as far as it was dragged: what is outside is not drawn
+  mx = sub W 64
+  my = sub H TITLEH
   dk = call wm_docked id
   if eq dk 0
-    x = call clamp x 0 mx
+    lo = sub 64 w
+    x = call clamp x lo mx
   end
   y = call clamp y 0 my
   al = call win_alpha id
@@ -279,8 +296,15 @@ fn draw_window fb:buf id:i64
     call snap_rect bx by bw bh
   end
   ; how high it floats: at rest, in use, in the hand (shell/scene.p)
-  lv = call sc_lift id
-  call raise_at x y w h 14 lv
+  mv = call sc_lift id
+  ; the sheet of a window that fills the screen begins under the top bar (win_under in shell/wm.p)
+  un = 0
+  if eq dk 0
+    un = call win_under y
+  end
+  sy = add y un
+  sh = sub h un
+  call raise_at x sy w sh 14 mv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 230
   lead = call win_lead
@@ -294,15 +318,15 @@ fn draw_window fb:buf id:i64
   end
   call fxset FX_STR 300
   call material surf ma 16 3 14
-  call glass fb x y w h
-  call sheet_depth x y w h ma
+  call glass fb x sy w sh
+  call sheet_depth x sy w sh ma
   base = shl id 12
   k = add base UX_BLOCK
-  call ux_hit k x y w h
+  call ux_hit k x sy w sh
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 11
-  k = add T_APP0 a
+  k = call app_tk a
   col = ink
   if ne lead id
     col = mut
@@ -322,43 +346,94 @@ fn draw_window fb:buf id:i64
     hy = sub hy y
     if ult hx w
       if ult hy 100
-        call draw_winbtns fb x y w
+        call draw_winbtns fb x y w 1
         call pn_btns id x y w
       end
     end
   end
-  if ne md M_MAX
-    tly = add y 10
-    gl = call app_glyph a
-    pu = call app_purpose a
-    call icon gl tx tly 24 pu
-    tx = add tx 30
-    r = call t_btn tx ty k col
-    call draw_winbtns fb x y w
-    call pn_btns id x y w
+  tabs = call ts_has id
+  if ne tabs 0
+    ; its tabs stand there instead (shell/tabrow.p)
+    call ts_draw id x y w h
   end
-  base = shl id 12
-  k = add base UX_WINBTN
-  bx0 = add x w
-  bx0 = sub bx0 44
-  by0 = add y 2
-  call ux_hit k bx0 by0 42 40
-  k = add k 1
-  bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 40
-  k = add k 1
-  bx0 = sub bx0 46
-  call ux_hit k bx0 by0 44 40
-  pp = call pn_is a
-  if ne pp 0
+  if ne md M_MAX
+    if eq tabs 0
+      tly = add y 10
+      gl = call app_glyph a
+      pu = call app_purpose a
+      call icon gl tx tly 24 pu
+      tx = add tx 30
+      r = call t_btn tx ty k col
+    end
+    lead = call win_lead
+    fr = 0
+    if eq lead id
+      fr = 1
+    end
+    call draw_winbtns fb x y w fr
+    call pn_btns id x y w
+  else
+    if ne tabs 0
+      ; a window that fills the screen has its buttons in the top bar (shell/desk.p), but at the end of its tabs when it has them
+      lead = call win_lead
+      fr = 0
+      if eq lead id
+        fr = 1
+      end
+      call draw_winbtns fb x y w fr
+    end
+  end
+  ; in the top bar while that is the window's title bar
+  wmd = call wget id W_MODE
+  un = call win_strip id
+  if eq un 0
+    wmd = M_NORMAL
+  end
+  if ne wmd M_MAX
+    base = shl id 12
+    k = add base UX_WINBTN
+    bx0 = add x w
+    bx0 = sub bx0 44
+    by0 = add y 2
+    call ux_hit k bx0 by0 42 40
     k = add k 1
     bx0 = sub bx0 46
     call ux_hit k bx0 by0 44 40
+    k = add k 1
+    bx0 = sub bx0 46
+    call ux_hit k bx0 by0 44 40
+    pp = call pn_is a
+    if ne pp 0
+      k = add k 1
+      bx0 = sub bx0 46
+      call ux_hit k bx0 by0 44 40
+    end
   end
+  ; the title says what the app is for (shell/tip.p)
+  call cw_set id
+  tw = sub w 150
+  call tip_area 415 x y tw TITLEH
   call gset G_SEL id
-  hd = call apps_draw id x y w h a
+  src = call ts_shown id
+  ; tabs at the side: the app has what is right of them (shell/tabside.p)
+  sd = call ts_side id
+  cx = add x sd
+  cw = sub w sd
+  if lt cw 64
+    cw = 64
+  end
+  hd = call apps_draw src cx y cw h a
+  call gset G_SEL id
   if eq hd 0
     call plain_app x y w a
+  end
+  if ne tabs 0
+    call ts_seam id x y
+  end
+  if eq a A_CTL
+    ny = add y h
+    ny = add ny 12
+    call notes_under id x ny w
   end
   md = call wget id W_MODE
   sz = call wm_docked id
@@ -409,7 +484,8 @@ fn draw_windows fb:buf
 endfn
 
 ; ---------------------------------------------------------------- top bar (macOS-style)
-; the menu bar: the NeOS mark and five menus. Every entry is 32 px high.
+; the menu bar: the NeOS mark and five menus. What is in them: bar_open in shell/ctx.p. Here only the two lists that open in their place:
+; the messages (G_MENU 9) and the volume (10).
 static MX 64
 
 fn menu_name m:i64 -> i64
@@ -429,255 +505,6 @@ fn menu_name m:i64 -> i64
   ret k
 endfn
 
-; menu m (0 = the NeOS mark) entry i: the string that names it, or 0 past the end
-fn menu_item m:i64 i:i64 -> i64
-  k = 0
-  if eq m 0
-    if eq i 0
-      k = T_M_ABOUT
-    end
-    if eq i 1
-      k = T_APP4
-    end
-  end
-  if eq m 6
-    if eq i 0
-      k = T_M_LOCK
-    end
-    if eq i 1
-      k = T_M_RESTART
-    end
-    if eq i 2
-      k = T_M_SHUTDOWN
-    end
-    if eq i 3
-      k = T_M_SLEEP
-    end
-  end
-  if eq m 1
-    if eq i 0
-      k = T_M_OPENFILES
-    end
-    if eq i 1
-      k = T_M_NEWDOC
-    end
-    if eq i 2
-      k = T_M_NEWTERM
-    end
-    if eq i 3
-      k = T_M_CLOSE
-    end
-  end
-  if eq m 2
-    if eq i 0
-      k = T_M_SAVE
-    end
-    if eq i 1
-      k = T_M_FIND
-    end
-    if eq i 2
-      k = T_M_UNDO
-    end
-    if eq i 3
-      k = T_M_COPY
-    end
-    if eq i 4
-      k = T_M_PASTE
-    end
-  end
-  if eq m 3
-    if eq i 0
-      k = T_M_THEME
-    end
-    if eq i 1
-      k = T_M_STILL
-    end
-    if eq i 2
-      k = T_M_MOTION
-    end
-    if eq i 3
-      k = T_APP9
-    end
-  end
-  if eq m 4
-    if eq i 0
-      k = T_M_MIN
-    end
-    if eq i 1
-      k = T_M_MAX
-    end
-    if eq i 2
-      k = T_M_TILE
-    end
-    if eq i 3
-      k = T_M_NEXTSCR
-    end
-    if eq i 4
-      k = T_M_SENDSCR
-    end
-    if eq i 5
-      k = T_M_ONTOP
-    end
-    if eq i 6
-      k = T_M_DOCK
-    end
-    if eq i 7
-      k = T_M_SHAKE
-    end
-  end
-  if eq m 5
-    if eq i 0
-      k = T_APP0
-    end
-    if eq i 1
-      k = T_M_SEARCH
-    end
-  end
-  ret k
-endfn
-
-; 0 when entry i of menu m can be used now, else the string that says why not
-fn menu_why m:i64 i:i64 -> i64
-  f = call gget G_FOCUS
-  a = 99
-  if ne f 0
-    a = call wget f W_APP
-  end
-  w = 0
-  if eq m 1
-    if eq i 3
-      if eq f 0
-        w = T_W_NOWIN
-      end
-    end
-  end
-  if eq m 2
-    if lt i 2
-      if ne a 5
-        w = T_W_EDITOR
-      end
-    else
-      w = T_W_CLIP
-    end
-  end
-  if eq m 3
-    if eq i 0
-      t = call ss_get S_THEME
-      if eq t 2
-        w = T_W_MARBLE
-      end
-    end
-  end
-  if eq m 4
-    if ge i 4
-      if eq f 0
-        w = T_W_NOWIN
-      end
-    end
-    if eq i 6
-      if ne f 0
-        p = call pn_is a
-        if eq p 0
-          w = T_W_NOPANEL
-        end
-      end
-    end
-    if lt i 2
-      if eq f 0
-        w = T_W_NOWIN
-      end
-    end
-  end
-  ret w
-endfn
-
-; the picture in front of a menu entry (shell/icons.p), by the string that names it
-fn menu_icon_of k:i64 -> i64
-  g = 25
-  if eq k T_APP4
-    g = 4
-  end
-  if eq k T_M_LOCK
-    g = 21
-  end
-  if eq k T_M_RESTART
-    g = 51
-  end
-  if eq k T_M_SHUTDOWN
-    g = 18
-  end
-  if eq k T_M_SLEEP
-    g = 14
-  end
-  if eq k T_M_OPENFILES
-    g = 1
-  end
-  if eq k T_M_NEWDOC
-    g = 5
-  end
-  if eq k T_M_NEWTERM
-    g = 3
-  end
-  if eq k T_M_CLOSE
-    g = 54
-  end
-  if eq k T_M_SAVE
-    g = 55
-  end
-  if eq k T_M_FIND
-    g = 19
-  end
-  if eq k T_M_UNDO
-    g = 56
-  end
-  if eq k T_M_COPY
-    g = 57
-  end
-  if eq k T_M_PASTE
-    g = 75
-  end
-  if eq k T_M_THEME
-    g = 14
-  end
-  if eq k T_M_STILL
-    g = 28
-  end
-  if eq k T_M_MOTION
-    g = 17
-  end
-  if eq k T_APP9
-    g = 9
-  end
-  if eq k T_M_MIN
-    g = 58
-  end
-  if eq k T_M_MAX
-    g = 59
-  end
-  if eq k T_M_TILE
-    g = 22
-  end
-  if eq k T_M_NEXTSCR
-    g = 53
-  end
-  if eq k T_M_SENDSCR
-    g = 27
-  end
-  if eq k T_M_ONTOP
-    g = 40
-  end
-  if eq k T_M_DOCK
-    g = 76
-  end
-  if eq k T_APP0
-    g = 24
-  end
-  if eq k T_M_SEARCH
-    g = 19
-  end
-  ret g
-endfn
-
 fn draw_menu fb:buf
   om = call gget G_MENU
   if eq om 0
@@ -691,65 +518,6 @@ fn draw_menu fb:buf
     call desk_vol
     ret
   end
-  m = sub om 1
-  surf = call ui_glass
-  ink = call th_ink
-  mut = call th_muted
-  mx = static MX
-  x = ld64 mx m
-  n = 0
-  for i 0 8
-    k = call menu_item m i
-    if ne k 0
-      n = add n 1
-    end
-  end
-  h = mul n 34
-  h = add h 16
-  y = add TOPH 4
-  call raise x y 260 h 12 4
-  call fx_rect x y 260 h 12
-  call fxset FX_STR 300
-  call material surf 244 18 3 12
-  call glass fb x y 260 h
-  call ux_hit UX_BLOCK x y 260 h
-  for i 0 n
-    k = call menu_item m i
-    iy = mul i 34
-    iy = add iy y
-    iy = add iy 8
-    why = call menu_why m i
-    col = ink
-    if ne why 0
-      col = mut
-    end
-    ; the entry under the pointer is lit
-    mh = call gget G_MX
-    mv = call gget G_MY
-    mh = sub mh x
-    mv = sub mv iy
-    rx = add x 6
-    if eq why 0
-      if ult mh 260
-        if ult mv 34
-          ca = call pk 8 ink 22
-          call rrect rx iy 248 34 ca
-        end
-      end
-    end
-    tx = add x 18
-    ty = add iy 8
-    g = call menu_icon_of k
-    call ic g tx ty 18 col
-    tx = add tx 30
-    r = call t_small tx ty k col
-    if eq why 0
-      id = add UX_ITEM i
-      call ux_hit id rx iy 248 34
-    else
-      call ux_off rx iy 248 34 why
-    end
-  end
 endfn
 
 ; ---------------------------------------------------------------- taskbar and Start fused with Spotlight
@@ -760,7 +528,7 @@ const TBW 480
 ; agent character i (0 Quack, 1 Gremlin, 2 Wrench, 3 Town Crier, 4 Sparkplug): 48 px, 4 animation frames per mood
 ; mood 0 asleep, 1 idle, 2 working
 fn agent_sprite i:i64 mood:i64 x:i64 y:i64
-  t = call gget G_TICK
+  t = call tick_real
   f = udiv t 5
   ; the characters do not move in step
   k = mul i 3
@@ -828,7 +596,7 @@ fn app_matches a:i64 ql:i64 -> i64
   if eq ql 0
     ret 1
   end
-  k = add T_APP0 a
+  k = call app_tk a
   r = call name_matches k ql
   if eq r 0
     k = call app_short a
@@ -978,6 +746,16 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call th_capture
   end
+  gw = call gf_win
+  if ne gw 0
+    ; a game fills the screen: nothing else is painted, and nothing can be pressed
+    call ux_clear
+    call cur_clear
+    call gf_draw
+    call apps_post fb
+    call xfade_apply
+    ret
+  end
   call wallpaper fb t
   call ux_clear
   call cur_clear
@@ -988,9 +766,10 @@ fn shell_draw fb:buf
     call draw_login
   end
   if eq st ST_DESK
+    call tl_desk
     call draw_windows fb
     call draw_preview fb
-    ; while the app drawer is open the windows behind it step back
+    ; while Start is open the windows behind it step back
     sa = call mo_px mo.st_a
     if gt sa 7
       sa = shr sa 3
@@ -1003,57 +782,16 @@ fn shell_draw fb:buf
       call veil 0 y0 W h0 0 ca
     end
     call desk_trial
+    ; Start is the bottom bar grown tall: it is drawn with the bars (shell/desk.p)
+    call full_draw
     call fl_bars
     call ov_draw
-    ; the start menu rises in and sinks away on its own clock
-    s = call gget G_START
-    now = call mo_clock
-    tg = call mo_target mo.st_a
-    if ne s 0
-      if lt tg 16711680
-        call anim_start_show now
-      end
-    else
-      if gt tg 0
-        call anim_start_hide now
-      end
-    end
-    sa = call mo_px mo.st_a
-    if gt sa 0
-      px0 = call sp_x
-      py0 = call sp_y
-      bx = sub px0 60
-      by = sub py0 60
-      bw = add SP_W 120
-      bh = add SP_H 140
-      bx = call clamp bx 0 W
-      by = call clamp by 0 H
-      x1 = add bx bw
-      y1 = add by bh
-      x1 = call clamp x1 0 W
-      y1 = call clamp y1 0 H
-      bw = sub x1 bx
-      bh = sub y1 by
-      if lt sa 255
-        call snap_rect bx by bw bh
-      end
-      ; a drawer on its way out is only a picture: it takes no presses and no focus
-      nh = call ux_mark
-      call draw_start fb
-      if eq s 0
-        call ux_forget nh
-      end
-      if lt sa 255
-        ab = shr sa 7
-        ab = add sa ab
-        call blend_rect bx by bw bh ab
-      end
-    end
   end
   if eq st ST_DESK
-    call draw_menu fb
+    call ani_menus fb
   end
   call ux_draw fb
+  call cy_draw
   call apps_post fb
   call fl_over
   call cur_pick

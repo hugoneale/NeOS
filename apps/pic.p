@@ -2,12 +2,247 @@
 ; a damaged or hostile file ends in an error, never in a fault or an endless loop.
 ;   PNG   every colour type and bit depth, palettes, transparency (shown over white), interlaced files; the checksum of the data is checked
 ;   JPEG  baseline and progressive, grey or colour, any sub-sampling, restart markers, and the camera's orientation mark
-; pic_load base size: the file's bytes are VD[base .. base + size). 0: the picture is in VIMG (rows of IMW pixels, 0xRRGGBB), its size in
+; pic_load base size: the file's bytes are VD[base .. base + size). 0: the picture is in VIMG (rows of PIX_W pixels, 0xRRGGBB, from the
+; pixel PIXG[0] on: the Image Viewer's place unless pix_keep says another), its size in
 ; PC_OW and PC_OH; 1: damaged or not supported; 2: too large. A picture larger than IMW x IMH is averaged down to fit.
 const IMW 640
 const IMH 480
 const PIC_MAX 16384
-static VIMG 1228800
+; VIMG is one sheet of PIX_W x PIX_H pixels that every picture on the desktop lies in: slot 0, IMW x IMH at its corner, is the Image
+; Viewer's, and up to 63 more of any size go to the windows that ask (pix_new in apps/viewer.p). The card reads the same sheet as one
+; texture. A row of a picture is PIX_W pixels after the row above it.
+const PIX_W 2048
+const PIX_H 1024
+const PIX_N 64
+const PIX_N1 65
+static VIMG 8388608
+; a slot is 8 words: 0 who holds it + 1 (0: free), 1 2 where it lies in the sheet, 3 4 its size, 5 how often it has changed,
+; 6 which of those changes the card has, 7 for a program outside the kernel: the desktop's number for it
+static PIXT 4096
+; 0: the pixel of the sheet pic_end writes its picture from; 1 to 6: a picture worked out in lots of rows (pic_window); 7: the colour
+; see-through pictures lie on, turned round (0 is white)
+static PIXG 64
+
+; 1 when the sheet has its memory. Asked before anything is written into it; in the simulator and in a program it always has. The
+; image takes the memory here, at the first picture (shell/picmem.p, put in place of this one by tools/picmem.py)
+fn pix_room -> i64
+  ret 1
+endfn
+
+fn pix_g sl:i64 k:i64 -> i64
+  t = static PIXT
+  ret t.u64[(sl & 63) * 8 + k]
+endfn
+
+fn pix_s sl:i64 k:i64 v:i64
+  t = static PIXT
+  t.u64[(sl & 63) * 8 + k] = v
+endfn
+
+; 1 when slot holds a picture
+fn pix_ok sl:i64 -> i64
+  if sl == 0
+    ret 1
+  end
+  if sl < 0
+    ret 0
+  end
+  if sl >= PIX_N
+    ret 0
+  end
+  if pix_g(sl, 0) == 0
+    ret 0
+  end
+  ret 1
+endfn
+
+fn pix_w sl:i64 -> i64
+  if sl == 0
+    ret IMW
+  end
+  ret pix_g(sl, 3)
+endfn
+
+fn pix_h sl:i64 -> i64
+  if sl == 0
+    ret IMH
+  end
+  ret pix_g(sl, 4)
+endfn
+
+; the first pixel of the slot in VIMG: pixel x y of it is im.u32[pix_at(slot) + y * PIX_W + x], 0xRRGGBB
+fn pix_at sl:i64 -> i64
+  if sl == 0
+    ret 0
+  end
+  ret pix_g(sl, 2) * PIX_W + pix_g(sl, 1)
+endfn
+
+; 1 when w x h at x y lies in the sheet and on no picture
+fn pxa_fits x:i64 y:i64 w:i64 h:i64 -> i64
+  if x + w > PIX_W
+    ret 0
+  end
+  if y + h > PIX_H
+    ret 0
+  end
+  ; a program may keep less than the whole sheet (prog/viewer.p, `room VIMG` in an app.txt): it then has room for less
+  sheet = static VIMG
+  if (y + h) * PIX_W * 4 > len(sheet)
+    ret 0
+  end
+  if x < IMW
+    if y < IMH
+      ret 0
+    end
+  end
+  t = static PIXT
+  for i 1 PIX_N
+    o = i * 8
+    if t.u64[o] != 0
+      if x < t.u64[o + 1] + t.u64[o + 3]
+        if t.u64[o + 1] < x + w
+          if y < t.u64[o + 2] + t.u64[o + 4]
+            if t.u64[o + 2] < y + h
+              ret 0
+            end
+          end
+        end
+      end
+    end
+  end
+  ret 1
+endfn
+
+; a place for w x h, for who (not 0): the slot, or 0 when there is none. As far up as it fits, then as far left; the corners tried are
+; those where pictures that lie there end
+fn pxa_alloc who:i64 w:i64 h:i64 -> i64
+  if w < 1
+    ret 0
+  end
+  if h < 1
+    ret 0
+  end
+  if w > PIX_W
+    ret 0
+  end
+  if h > PIX_H
+    ret 0
+  end
+  if pix_room() == 0
+    ret 0
+  end
+  t = static PIXT
+  fs = 0
+  for i 1 PIX_N
+    if fs == 0
+      if t.u64[i * 8] == 0
+        fs = i
+      end
+    end
+  end
+  if fs == 0
+    ret 0
+  end
+  bx = 0 - 1
+  by = 0
+  ; j, k: 0 the sheet's own edge, 1 the Viewer's picture, from 2 on the slots
+  for j 0 PIX_N1
+    cy = 0 - 1
+    if j == 0
+      cy = 0
+    end
+    if j == 1
+      cy = IMH
+    end
+    if j > 1
+      if t.u64[(j - 1) * 8] != 0
+        cy = t.u64[(j - 1) * 8 + 2] + t.u64[(j - 1) * 8 + 4]
+      end
+    end
+    go = 0
+    if cy >= 0
+      go = 1
+      if bx >= 0
+        if cy >= by
+          go = 0
+        end
+      end
+    end
+    if go != 0
+      fx = 0 - 1
+      for k 0 PIX_N1
+        cx = 0 - 1
+        if k == 0
+          cx = 0
+        end
+        if k == 1
+          cx = IMW
+        end
+        if k > 1
+          if t.u64[(k - 1) * 8] != 0
+            cx = t.u64[(k - 1) * 8 + 1] + t.u64[(k - 1) * 8 + 3]
+          end
+        end
+        if cx >= 0
+          better = 1
+          if fx >= 0
+            if cx >= fx
+              better = 0
+            end
+          end
+          if better != 0
+            if pxa_fits(cx, cy, w, h) != 0
+              fx = cx
+            end
+          end
+        end
+      end
+      if fx >= 0
+        bx = fx
+        by = cy
+      end
+    end
+  end
+  if bx < 0
+    ret 0
+  end
+  o = fs * 8
+  t.u64[o] = who
+  t.u64[o + 1] = bx
+  t.u64[o + 2] = by
+  t.u64[o + 3] = w
+  t.u64[o + 4] = h
+  t.u64[o + 5] = t.u64[o + 5] + 1
+  t.u64[o + 7] = 0
+  ret fs
+endfn
+
+; a slot starts white
+fn pix_white sl:i64
+  im = static VIMG
+  base = pix_at(sl)
+  w = pix_w(sl)
+  h = pix_h(sl)
+  for y 0 h
+    row = base + y * PIX_W
+    for x 0 w
+      im.u32[row + x] = 0xffffff
+    end
+  end
+endfn
+
+fn pxa_free sl:i64
+  if sl < 1
+    ret
+  end
+  if sl >= PIX_N
+    ret
+  end
+  pix_s(sl, 0, 0)
+  ; a game writes into its place from the kernel: no longer (kernel/game.p)
+  gm_drop(sl)
+endfn
 ; words of PICS
 const PC_BASE 0
 const PC_SIZE 1
@@ -80,6 +315,68 @@ fn pic_be n:i64 -> i64
   ret v
 endfn
 
+; A picture for a place of W x H (PIXG 1 and 2) at more than IMW x IMH: the part of it with that shape, from its middle, made no
+; larger than W x H, is worked out some rows at a time. PIXG 3 names the first row wanted; the rows that fit the sums' room follow
+; it, and every pixel outside them is passed over (65535 in PMX or PMY). Answers in PIXG: 4 5 the size of the whole, 6 the rows here.
+; The desktop's background is made this way (shell/wallpic.p), with one pass over the file for each lot of rows
+fn pic_window w:i64 h:i64 -> i64
+  pg = static PIXG
+  W = pg.u64[1]
+  H = pg.u64[2]
+  a = pg.u64[3]
+  cw = w
+  ch = h
+  if w * H > h * W
+    cw = imax(h * W / H, 1)
+  else
+    ch = imax(w * H / W, 1)
+  end
+  cx = (w - cw) / 2
+  cy = (h - ch) / 2
+  iw = imin(cw, W)
+  ih = imin(ch, H)
+  if a >= ih
+    ret 1
+  end
+  rows = imin(imax(IMW * IMH / iw, 1), ih - a)
+  mx = static PMX
+  for i 0 w
+    v = 65535
+    if i >= cx
+      if i < cx + cw
+        v = (i - cx) * iw / cw
+      end
+    end
+    mx.u16[i] = v
+  end
+  my = static PMY
+  for i 0 h
+    v = 65535
+    if i >= cy
+      if i < cy + ch
+        r = (i - cy) * ih / ch
+        if r >= a
+          if r < a + rows
+            v = r - a
+          end
+        end
+      end
+    end
+    my.u16[i] = v
+  end
+  pic_set(PC_OW, iw)
+  pic_set(PC_OH, rows)
+  pg.u64[4] = iw
+  pg.u64[5] = ih
+  pg.u64[6] = rows
+  q = static PACC
+  n = iw * rows * 2
+  for i 0 n
+    q.u64[i] = 0
+  end
+  ret 0
+endfn
+
 ; the size is known: work out the shown size and clear the sums. 0 when fine
 fn pic_begin w:i64 h:i64 -> i64
   if w * h == 0
@@ -100,6 +397,10 @@ fn pic_begin w:i64 h:i64 -> i64
   end
   pic_set(PC_SW, w)
   pic_set(PC_SH, h)
+  pg = static PIXG
+  if pg.u64[1] != 0
+    ret pic_window(w, h)
+  end
   ow = w
   oh = h
   big = 0
@@ -174,14 +475,23 @@ fn pic_put x:i64 y:i64 c:i64
   mx = static PMX
   my = static PMY
   q = static PACC
+  ; a pixel outside the part that is wanted (pic_window)
+  if my.u16[y] + mx.u16[x] >= 65535
+    ret
+  end
   i = (my.u16[y] * s.u64[PC_OW] + mx.u16[x]) * 2
   q.u64[i] = q.u64[i] + (((c >> 16) & 255) | (((c >> 8) & 255) << 32))
   q.u64[i + 1] = q.u64[i + 1] + ((c & 255) | 0x100000000)
 endfn
 
 fn pic_end
+  if pix_room() == 0
+    ret
+  end
   q = static PACC
   im = static VIMG
+  pg = static PIXG
+  ob = pg.u64[0]
   ow = pic_get(PC_OW)
   oh = pic_get(PC_OH)
   for y 0 oh
@@ -197,7 +507,7 @@ fn pic_end
         c = c | ((((a >> 32) + hf) / n) << 8)
         c = c | (((b & 0xffffffff) + hf) / n)
       end
-      im.u32[y * IMW + x] = c
+      im.u32[ob + y * PIX_W + x] = c
     end
   end
 endfn
@@ -661,15 +971,17 @@ fn png_paeth a:i64 b:i64 c:i64 -> i64
   ret c
 endfn
 
-; colour c with opacity a over white
+; colour c with opacity a over white, or over the colour PIXG[7] ^ 0xffffff
 fn png_over c:i64 a:i64 -> i64
   if a == 255
     ret c
   end
-  w = (255 - a) * 255
-  r = (((c >> 16) & 255) * a + w + 127) / 255
-  g = (((c >> 8) & 255) * a + w + 127) / 255
-  b = ((c & 255) * a + w + 127) / 255
+  g0 = static PIXG
+  bg = g0.u64[7] ^ 0xffffff
+  w = 255 - a
+  r = (((c >> 16) & 255) * a + ((bg >> 16) & 255) * w + 127) / 255
+  g = (((c >> 8) & 255) * a + ((bg >> 8) & 255) * w + 127) / 255
+  b = ((c & 255) * a + (bg & 255) * w + 127) / 255
   ret (r << 16) | (g << 8) | b
 endfn
 
@@ -1723,7 +2035,8 @@ fn jp_load -> i64
   ret 0
 endfn
 
-fn pic_load base:i64 size:i64 -> i64
+; pic_load without its last step: the picture is worked out and waits for pic_end
+fn pic_decode base:i64 size:i64 -> i64
   s = static PICS
   for i 0 64
     s.u64[i] = 0
@@ -1744,6 +2057,11 @@ fn pic_load base:i64 size:i64 -> i64
       rc = jp_load()
     end
   end
+  ret rc
+endfn
+
+fn pic_load base:i64 size:i64 -> i64
+  rc = pic_decode(base, size)
   if rc == 0
     pic_end()
   end

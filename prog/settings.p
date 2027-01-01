@@ -3,6 +3,7 @@
 static SNM 64
 
 fn app_init win:i64
+  tabs_init(win)
   set_init(win)
 endfn
 
@@ -21,16 +22,13 @@ endfn
 ; opened at one of its pages (the tray's network line, a panel's way out)
 fn app_show win:i64 a:i64
   if a >= 0
-    if a < 9
-      as_set(win, SS_SEC, a)
-      as_set(win, SS_FIELD, 0)
-      as_set(win, SS_MSG, 0)
-    end
+    set_show(win, a)
   end
 endfn
 
 fn app_draw win:i64 w:i64 h:i64
   set_draw(win, 0, 0, w, h)
+  tabs_tell(win)
 endfn
 
 ; the name on the account
@@ -48,4 +46,37 @@ endfn
 
 fn brand x:i64 y:i64 k:i64
   pl_put(16 | (k << 32), x, y, 0, 0)
+endfn
+
+; an agent's moving picture, 48 pixels (as in prog/panel.p)
+fn agent_sprite i:i64 mood:i64 x:i64 y:i64
+  pl_put(23 | ((clamp(i, 0, 4) | (clamp(mood, 0, 2) << 8)) << 32), x, y, 48, 0)
+endfn
+
+; a password line can be pasted into
+fn app_right win:i64 hit:i64
+  ctx_field(win, hit, as_get(win, SS_FIELD))
+endfn
+
+; its tabs (apps/tabs.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  tabs_ev(win, op, s, t)
+endfn
+fn ap_pack win:i64 o:buf -> i64
+  ret set_pack(win, o)
+endfn
+fn ap_unpack win:i64 s:buf
+  set_unpack(win, s)
+endfn
+fn ap_fresh win:i64
+  set_fresh(win)
+endfn
+fn ap_tell win:i64 o:buf -> i64
+  ret set_tabname(win, o)
+endfn
+fn ap_ask win:i64 -> i64
+  ret 1
+endfn
+fn ap_dirty win:i64 -> i64
+  ret 0
 endfn

@@ -532,7 +532,7 @@ fn fl_bars
   desk_topleft()
   desk_topright()
   fl_group_end()
-  fl_group(0, H - TASKBAND - 16, W, TASKBAND + 16, a)
+  fl_group(0, H - taskband() - 16, W, taskband() + 16, a)
   desk_bottom()
   fl_group_end()
 endfn

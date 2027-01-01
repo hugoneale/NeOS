@@ -15,8 +15,8 @@ def check(ok, what):
     if not ok: fails.append(what)
 
 def run(lines):
-    """the script after sign-in: the pictures it asked for and the numbers of every A"""
-    p = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + ['T', 'R'] + lines) + '\n').encode(), capture_output=True)
+    """the script after sign-in, with no tiles over the wallpaper: the pictures it asked for and the numbers of every A"""
+    p = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(['P 42 1'] + shot.login() + ['T', 'R'] + lines) + '\n').encode(), capture_output=True)
     out, i, frames = p.stdout, 0, []
     while i < len(out):
         parts = out[i:i + 20].split(b'\n', 3); w, h = map(int, parts[1].split()); hl = len(parts[0]) + len(parts[1]) + len(parts[2]) + 3
@@ -33,8 +33,8 @@ def ratio(a, b):
     return max(x, y) / min(x, y)
 def hue(c): return colorsys.rgb_to_hsv((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)[0] * 360
 def gap(a, b): return min((a - b) % 360, (b - a) % 360)
-# the wallpaper where no window, bar or panel stands
-def wall(f): return f[120:960, 1320:1900].reshape(-1, 3).astype(float)
+# the wallpaper where no window, bar, panel or tile stands
+def wall(f): return f[620:960, 1320:1900].reshape(-1, 3).astype(float)
 def soda_hue(f):
     """the hue of the most colourful tenth of the wallpaper: the soda"""
     w = wall(f); s = w.max(1) - w.min(1); top = w[s >= np.percentile(s, 90)].mean(0)
@@ -97,7 +97,7 @@ check(60 < a[2][4] < 256, 'Lively, as NeOS starts: the sound has part of the hol
 
 # ---- Settings: the strip and Dark, by the pointer
 from shotlib import Sc
-s = Sc(); s.app('settings'); s.t(10); s.key(27, 0, 6); s.click(270, 227, 6); s.click(1040, 482, 20); s.c += ['A']; s.click(1068, 356, 6); s.c += ['T', 'R'] * 24 + ['A', 'S']   # the change fades across over a few pictures
+s = Sc(); s.app('settings'); s.t(10); s.key(27, 0, 6); s.c += ['o 45'] + ['T', 'R'] * 3; s.click(1156, 340, 20); s.c += ['A']; s.click(1202, 282, 6); s.c += ['T', 'R'] * 24 + ['A', 'S']   # the change fades across over a few pictures
 fr, a = run(s.c)
 check(gap(hue(a[0][0]), 200) < 25 and a[0][0] != HOME, 'Settings: a press on the strip gives that colour (%06x)' % a[0][0])
 check(lum(a[1][3]) < 0.02 and np.median(fr[0][240:980, 1250:1900]) / 255 < 0.25, 'Settings: Dark on Soda Fluid gives dark cards in a dark room')

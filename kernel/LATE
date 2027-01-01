@@ -7,9 +7,9 @@
 #
 # the key from a password: Argon2id's memory (boot/crypto.p)
 AMEM
-# the language model's two caches (P-Type's lib/lm.p)
-LM_KC
-LM_VC
+# the language model's two caches (P-Type's lib/lm.p): taken when a model is loaded and fits, given back when memory is short (ai/model.p)
+LM_KC when asked
+LM_VC when asked
 # the files the desktop holds in memory (apps/vfs.p)
 VD
 # the lava look's fields (shell/lava.p); LVD stays, a card reads it
@@ -28,3 +28,9 @@ GLT
 GLB
 SCN
 BASE
+# a program on its way to its own memory (kernel/proc.p)
+UIMG
+# tabs on their way to another window and those closed last (shell/tabs.p), and what the apps keep of tabs that do not show (apps/tabbig.p)
+TXB
+TSQ
+TKS

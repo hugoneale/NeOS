@@ -1,0 +1,20 @@
+about|Things to do, in lists, with a day and a time. It tells you when something is due.
+1|Puts what you typed on this list. While you edit, it keeps the change.
+2|Closes this message. The reminder counts as seen.
+20|A day earlier|Makes it due one day earlier.
+21|A day later|Makes it due one day later.
+22|Makes it due today.
+23|Takes the day and time away. It stays on the list.
+24|Earlier|Makes it due earlier in the day.
+25|Later|Makes it due later in the day.
+26|The time of day it is due. Press to set or remove it.
+27|How often it comes back after you have done it.
+28|How important it is. Important things stand on top.
+29|Moves it to another list.
+30|Changes the words.
+31|Removes it from the list.
+40-59|Shows this list.
+60|Makes a new list. Type its name and press Enter.
+61|Removes this list and everything on it.
+100-199|Done|Ticks this off. Press again if it was not done after all.
+200-299|Chooses this, to change its day, time and more below.

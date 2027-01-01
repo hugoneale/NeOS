@@ -12,7 +12,7 @@ The file: a heading of 256 bytes, then the payload.
 import argparse, hashlib, os, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 KINDS = {'app': 1, 'driver': 2, 'model': 3, 'agent': 4}
-RIGHTS = {'-': 0, 'win': 1, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024}
+RIGHTS = {'-': 0, 'win': 1, 'fr': 2, 'fw': 4, 'st': 8, 'sy': 16, 'op': 32, 'ag': 64, 'ac': 128, 'nx': 256, 'px': 512, 'ab': 1024, 'sn': 32768, 'tw': 65536, 'rd': 131072, 'bk': 2097152}
 def heading(kind, name, payload, version=1, rights=0, folder='', a=0, b=0):
     n, f = name.encode(), folder.encode()
     assert len(n) <= 31 and len(f) <= 31, 'name and folder: at most 31 bytes each'

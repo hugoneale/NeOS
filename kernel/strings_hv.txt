@@ -56,3 +56,9 @@ HVL_NETSTAT|twin: the guest's network card, frames to NeOS / to the guest / thro
 T_HVNET1|a guest's network card: a frame it sends to everyone reaches NeOS, one for another address is thrown away
 T_HVNET2|a frame NeOS sends to the guest's address lands in the guest's memory and does not go to the adapter
 T_HVNET3|a guest that was given no network card finds none, and its rings' memory is back when it ends
+HVF_HEAD|twin: Linux from files on NeOS's drive, started by a program
+HVF_PUT|the Linux image, its RAM disk and its drive are files on NeOS's drive
+HVF_RUN|a program starts Linux from them, reads its console, types to it and sees it end
+HVF_KILL|when the program that started a guest is ended, its guest ends and its place is free
+HVF_KEPT|after a restart of NeOS, the guest's drive still holds the line Linux wrote
+HVF_CODE|twin: the program ended with 

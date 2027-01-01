@@ -1,0 +1,36 @@
+; The installer (install/pic.p): the screens of ip_draw, each 10 + its number
+app shell
+== 10 welcome
+UX_OK|Shows the disks of this computer. Nothing is changed yet.
+== 11 the disks
+IP_ROW-IP_ROW+3|Chooses this disk for NeOS. Nothing is changed until you confirm.
+UX_OK|Goes on with the chosen disk. You confirm on the next screen.
+WS_BACK|Goes back one step. Nothing has been changed.
+== 12 the last question
+UX_OK|From here on the disk is changed. It works only after you typed the word above.
+WS_BACK|Goes back to the disks. Nothing has been changed.
+== 13 the password
+UX_OK|Goes on. You type the password once more to be sure.
+WS_BACK|Goes back one step.
+== 14 once more
+UX_OK|Goes on when both passwords are the same.
+WS_BACK|Goes back to choose another password.
+== 15 wrong passwords
+UX_OPT|A wrong password only means a longer wait. Nothing is ever erased.
+UX_OPT+1|Too many wrong passwords in a row erase the drive, so a thief cannot keep trying.
+UX_OPT+2|You can turn erasing on later in Settings.
+UX_OK|Installs NeOS with this choice.
+WS_BACK|Goes back one step.
+== 16 how many
+UX_OK|Installs NeOS with this many tries.
+WS_BACK|Goes back one step.
+== 18 done
+UX_OK|Restarts this computer. Take out the disc or stick first.
+== 19 it went wrong
+UX_OK|Starts the installation from the beginning.
+== 20 no disk
+UX_OK|Looks for disks once more, for when you have just plugged one in.
+== 22 beside another system
+IP_ROW-IP_ROW+3|Chooses this place for NeOS. Nothing is changed until you confirm.
+UX_OK|Goes on with the chosen place. You confirm on the next screen.
+WS_BACK|Goes back to the disks.

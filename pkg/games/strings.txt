@@ -1,0 +1,33 @@
+GML_TITLE|Games
+GML_SUB|Seven games come with NeOS. Scores are kept in Documents, in the folder Games.
+GML_N0|Solitaire
+GML_N1|Spider
+GML_N2|FreeCell
+GML_N3|Hearts
+GML_N4|Chess
+GML_N5|Minesweeper
+GML_N6|Mahjong
+GML_D0|Seven columns, four suits to build up
+GML_D1|Two packs, runs from king to ace
+GML_D2|Every card open, four free places
+GML_D3|Four players, and hearts to avoid
+GML_D4|The computer, or two at one board
+GML_D5|Find every field without a mine
+GML_D6|Take pairs of tiles until none is left
+GML_PLAY|Play
+GML_NEVER|Not played yet
+GML_PLAYED|Played
+GML_WON|won
+GML_BEST|best
+GML_RUN|in a row
+GML_ALL|games played
+GML_ALLWON|won
+GML_PERF|While you play
+GML_CPU|Processor
+GML_MEM|Memory
+GML_MB|MB
+GML_OF|of
+GML_UP|Running for
+GML_MIN|min
+GML_NOPERF|This machine does not say how busy it is.
+GML_NOREC|Recording a game is not possible yet.

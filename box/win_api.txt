@@ -1,0 +1,423 @@
+# box/win_api.txt: the Windows functions the sealed box answers (box/win.p), one name a line. tools/genwin.py gives each its
+# number (the line it stands on here, counted without these notes) and writes the table the host finds them by.
+# Everything not listed here does not exist for a program in the box: calling it closes the program.
+ExitProcess
+GetStdHandle
+WriteFile
+lstrlenA
+GetProcessHeap
+HeapAlloc
+HeapFree
+HeapReAlloc
+HeapSize
+VirtualAlloc
+VirtualFree
+GetLastError
+SetLastError
+GetCommandLineA
+GetCommandLineW
+GetModuleHandleA
+GetModuleHandleW
+GetCurrentProcess
+GetCurrentProcessId
+GetCurrentThreadId
+GetTickCount
+GetTickCount64
+QueryPerformanceCounter
+QueryPerformanceFrequency
+Sleep
+InitializeCriticalSection
+EnterCriticalSection
+LeaveCriticalSection
+DeleteCriticalSection
+IsDBCSLeadByteEx
+SetUnhandledExceptionFilter
+TlsGetValue
+VirtualProtect
+VirtualQuery
+MultiByteToWideChar
+WideCharToMultiByte
+# the C library (msvcrt.dll). A name with @ is not a function but a place the program reads: so far into the process block's page
+__getmainargs
+__iob_func
+__set_app_type
+__setusermatherr
+___lc_codepage_func
+___mb_cur_max_func
+_amsg_exit
+_cexit
+_errno
+_initterm
+_lock
+_unlock
+_onexit
+atexit
+abort
+exit
+_exit
+malloc
+calloc
+realloc
+free
+memcpy
+memmove
+memset
+memcmp
+strlen
+strcmp
+strncmp
+wcslen
+strerror
+localeconv
+signal
+fputc
+fwrite
+fflush
+puts
+putchar
+__initenv @0xa18
+_fmode @0xa08
+_commode @0xa10
+# threads, locks and time (box/win_thr.p)
+CreateThread
+_beginthreadex
+_beginthread
+ExitThread
+_endthreadex
+_endthread
+GetCurrentThread
+GetExitCodeThread
+ResumeThread
+SuspendThread
+SetThreadPriority
+GetThreadPriority
+SwitchToThread
+SleepEx
+WaitForSingleObject
+WaitForSingleObjectEx
+WaitForMultipleObjects
+WaitForMultipleObjectsEx
+CreateEventA
+CreateEventW
+SetEvent
+ResetEvent
+CreateMutexA
+CreateMutexW
+ReleaseMutex
+CreateSemaphoreA
+CreateSemaphoreW
+ReleaseSemaphore
+DuplicateHandle
+InitializeCriticalSectionAndSpinCount
+InitializeCriticalSectionEx
+TryEnterCriticalSection
+InitializeSRWLock
+AcquireSRWLockExclusive
+AcquireSRWLockShared
+TryAcquireSRWLockExclusive
+TryAcquireSRWLockShared
+ReleaseSRWLockExclusive
+ReleaseSRWLockShared
+InitializeConditionVariable
+SleepConditionVariableCS
+SleepConditionVariableSRW
+WakeConditionVariable
+WakeAllConditionVariable
+TlsAlloc
+TlsFree
+TlsSetValue
+FlsAlloc
+FlsFree
+FlsGetValue
+FlsSetValue
+timeGetTime
+timeBeginPeriod
+timeEndPeriod
+GetSystemInfo
+GetSystemTimeAsFileTime
+GetSystemTimePreciseAsFileTime
+time
+_time64
+# what is typed, scanf, the console (box/win_in.p). % : the answer is a number with a point
+scanf
+fscanf
+sscanf
+getchar
+gets
+atof %
+strtod %
+ReadConsoleA
+ReadConsoleW
+WriteConsoleA
+WriteConsoleW
+GetConsoleMode
+SetConsoleMode
+GetConsoleCP
+GetConsoleOutputCP
+SetConsoleCP
+SetConsoleOutputCP
+_isatty
+_fileno
+# files (box/win_file.p)
+CreateFileA
+CreateFileW
+ReadFile
+CloseHandle
+GetFileType
+SetFilePointer
+SetFilePointerEx
+GetFileSize
+GetFileSizeEx
+SetEndOfFile
+FlushFileBuffers
+DeleteFileA
+DeleteFileW
+MoveFileA
+MoveFileW
+CreateDirectoryA
+CreateDirectoryW
+RemoveDirectoryA
+RemoveDirectoryW
+GetFileAttributesA
+GetFileAttributesW
+FindFirstFileA
+FindFirstFileW
+FindNextFileA
+FindNextFileW
+FindClose
+GetCurrentDirectoryA
+GetCurrentDirectoryW
+fopen
+_wfopen
+fclose
+fread
+fgets
+fgetc
+getc
+ungetc
+fputs
+fseek
+ftell
+rewind
+feof
+ferror
+clearerr
+remove
+rename
+_mkdir
+_rmdir
+# text and numbers (box/win_text.p). The first eight stand together: the host counts on it
+printf
+vprintf
+fprintf
+vfprintf
+sprintf
+vsprintf
+_snprintf
+_vsnprintf
+strcpy
+strcat
+strncpy
+strncat
+_strdup
+strchr
+strrchr
+memchr
+strstr
+_stricmp
+_strnicmp
+qsort
+getenv
+rand
+srand
+clock
+atoi
+atol
+_atoi64
+strtol
+strtoul
+_strtoi64
+_strtoui64
+tolower
+toupper
+isalpha
+isupper
+islower
+isdigit
+isalnum
+isspace
+ispunct
+iscntrl
+isxdigit
+isprint
+abs
+# the environment, the program itself, single keys (box/win_env.p)
+_wgetenv
+_putenv
+_wputenv
+_putenv_s
+GetEnvironmentVariableA
+GetEnvironmentVariableW
+SetEnvironmentVariableA
+SetEnvironmentVariableW
+GetEnvironmentStrings
+GetEnvironmentStringsW
+FreeEnvironmentStringsA
+FreeEnvironmentStringsW
+_environ @0xa20
+_acmdln @0xa28
+_wcmdln @0xa30
+GetModuleFileNameA
+GetModuleFileNameW
+GetStartupInfoA
+GetStartupInfoW
+LocalAlloc
+LocalFree
+GlobalAlloc
+GlobalFree
+GetVersion
+GetVersionExA
+GetVersionExW
+IsDebuggerPresent
+OutputDebugStringA
+OutputDebugStringW
+IsProcessorFeaturePresent
+_getch
+_getche
+_kbhit
+_putch
+_ungetch
+FlushConsoleInputBuffer
+system
+# mathematics (box/win_math.s): & : answered inside the box, by the code of that name there or by the one named behind the &
+sin &
+sinf &
+cos &
+cosf &
+tan &
+tanf &
+asin &
+asinf &
+acos &
+acosf &
+atan &
+atanf &
+exp &
+expf &
+log &
+logf &
+log10 &
+log10f &
+log2 &
+log2f &
+sinh &
+sinhf &
+cosh &
+coshf &
+tanh &
+tanhf &
+floor &
+floorf &
+ceil &
+ceilf &
+trunc &
+truncf &
+round &
+roundf &
+rint &
+rintf &
+cbrt &
+cbrtf &
+exp2 &
+exp2f &
+expm1 &
+expm1f &
+log1p &
+log1pf &
+sqrt &
+sqrtf &
+fabs &
+fabsf &
+ldexp &
+ldexpf &
+modf &
+modff &
+atan2 &
+atan2f &
+pow &
+powf &
+fmod &
+fmodf &
+asinh &
+acosh &
+atanh &
+frexp &
+hypot &
+_hypot &hypot
+hypotf &
+_hypotf &hypotf
+nearbyint &rint
+_scalb &ldexp
+fmin &
+fmax &
+copysign &
+_copysign &copysign
+_chgsign &chgsign
+lrint &
+llrint &
+lround &llround
+llround &
+_isnan &isnan
+_finite &finite
+_fpclass &fpclass
+_clearfp &clearfp
+_controlfp &controlfp
+_control87 &controlfp
+_fpreset &fpreset
+labs &
+llabs &
+_abs64 &llabs
+# the network (box/win_net.p), which stands last: the host counts on it. #<n> is the number ws2_32.dll and wsock32.dll also give a function by
+WSAStartup #115
+WSACleanup #116
+WSAGetLastError #111
+WSASetLastError #112
+socket #23
+connect #4
+bind #2
+listen #13
+send #19
+sendto #20
+recv #16
+recvfrom #17
+closesocket #3
+shutdown #22
+setsockopt #21
+ioctlsocket #10
+gethostname #57
+gethostbyname #52
+htons #9
+ntohs #15
+htonl #8
+ntohl #14
+inet_addr #11
+WSASocketA
+WSASocketW
+WSAConnect
+getaddrinfo
+freeaddrinfo
+GetAddrInfoW
+FreeAddrInfoW
+InternetOpenA
+InternetOpenW
+InternetConnectA
+InternetConnectW
+InternetOpenUrlA
+InternetOpenUrlW
+InternetCloseHandle
+InternetGetConnectedState
+WinHttpOpen
+WinHttpConnect
+WinHttpCloseHandle
+URLDownloadToFileA
+URLDownloadToFileW

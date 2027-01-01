@@ -47,7 +47,7 @@ def rgb(c): return ((c >> 16) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0
 FILL, SHADOW, GLYPH, IMAGE, STROKE, RING, SNAP, STONE, PICTURE, BUBBLE, HALO, GRAD, SPARK, THUMB = range(1, 15)
 
 def quad():
-    """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 picture viewer, 5 small pictures"""
+    """samplers: 0 glyphs, 1 images, 2 snapshot, 3 painted wallpaper (its alpha holds the grain of the gold edge), 4 the sheet of pictures, 5 small pictures"""
     s = fs(6)
     k, res = s.a.x, s.var((0.0, 0.0, 0.0, 0.0))
     op = s.a.y * (1 / 256.0)
@@ -84,8 +84,8 @@ def quad():
                 with s.Else():
                     with s.If(k < STONE + .5): stone(s, res)
                     with s.Else():
-                        with s.If(k < PICTURE + .5):                            # picture viewer: r = image origin, zoom %, a b = image size
-                            uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z)
+                        with s.If(k < PICTURE + .5):                            # a piece of the sheet of pictures: r = where its first pixel lies, zoom %; a z, a w = that pixel in the sheet
+                            uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z) + s.a.zw
                             s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
                         with s.Else():
                             with s.If(k < BUBBLE + .5): bubble(s, res)
@@ -105,7 +105,7 @@ def panel_kinds(s, k, res, put, op):
             put(s.mix(s.col.xyz, c2, (s.px.x - s.r.x) / s.r.z), cover(s, sdf(s, s.p, s.r, s.m.x)) * op)
         with s.If(k > SPARK + .5):                                              # a w, a z: where the small picture starts, m z: shrunk by this / 1024
             k2 = s.sel(s.m.z < 0.5, 1.0, s.m.z * (1 / 1024.0))
-            put(s.tex(5, ((s.px - s.r.xy + 0.5) * k2 + s.vec(s.a.w, s.a.z)) * (1 / 1080.0, 1 / 1024.0)).xyz, cover(s, sdf(s, s.p, s.r, s.m.x)))
+            put(s.tex(5, ((s.px - s.r.xy + 0.5) * k2 + s.vec(s.a.w, s.a.z)) * (1 / 1080.0, 1 / 1376.0)).xyz, cover(s, sdf(s, s.p, s.r, s.m.x)))
         with s.If((k > GRAD + .5) & (k < SPARK + .5)):                          # one piece of the line. a y, a z: its two heights in 1/16 px, a w: which piece, m x: how many
             f = s.clamp((s.px.x - s.r.x) * s.m.x / (s.r.z - 1.0) - s.a.w, 0.0, 1.0)
             f = f * f * (3.0 - f * 2.0)

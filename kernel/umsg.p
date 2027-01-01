@@ -10,7 +10,8 @@
 ; Both ends say -32 once the other has gone, by unlink or by dying; what it sent before that can still be read. Who may link to whom is
 ; the shell's decision, like files: usrv_grant with right 4 (may link to the name) or 8 (answers to it).
 ; `event` (10) tells of links too, when nothing else waits: kind 6, the end, what (1 a new link, 2 there is mail, 4 the other has gone),
-; and for a new link the pid of who made it. That pid comes from the kernel, so it cannot be made up.
+; and for a new link the pid of who made it, with bit 32 set when the shell also let it listen through that name (right 16: the
+; sound service asks for it before it gives out the microphone). Both come from the kernel, so they cannot be made up.
 const SYS_LNEW 17
 const SYS_SEND 18
 const SYS_RECV 19
@@ -20,6 +21,7 @@ const E_AGAIN -11
 const E_PIPE -32
 const MAY_LINK 4
 const MAY_ANSWER 8
+const MAY_HEAR 16
 const UM_LINKS 4
 const UM_MAX 256
 ; words of UMK, 8 for each end (pid * 4 + number)
@@ -28,6 +30,8 @@ const UM_PEER 1
 const UM_H 2
 const UM_T 3
 const UM_NOTE 4
+; 1 at the end that answers when the program at the other may listen (MAY_HEAR)
+const UM_HEAR 5
 const UM_FREE 0
 const UM_OPEN 1
 const UM_GONE 2
@@ -116,6 +120,7 @@ fn um_open e:i64 peer:i64
   call um_set e UM_H 0
   call um_set e UM_T 0
   call um_set e UM_NOTE 0
+  call um_set e UM_HEAR 0
   call um_set e UM_ST UM_OPEN
 endfn
 
@@ -152,6 +157,11 @@ fn umsg_event pid:i64 ev:buf -> i64
       call um_set e UM_NOTE n
       p = call um_get e UM_PEER
       p = call um_pid p
+      if eq m 1
+        h = call um_get e UM_HEAR
+        h = shl h 32
+        p = or p h
+      end
       st64 ev 0 EV_LINK
       st64 ev 1 i
       st64 ev 2 m
@@ -202,6 +212,10 @@ fn um_link pid:i64 n:i64 -> i64 !hw
       end
       call um_open a b
       call um_open b a
+      if ne pid 0
+        h = call usrv_may pid n MAY_HEAR
+        call um_set b UM_HEAR h
+      end
       call um_note b 1
       r = and a 3
       if eq pid 0

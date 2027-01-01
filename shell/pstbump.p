@@ -7,7 +7,7 @@
 ; could not write, 18 whole saves finished
 static PSQ 192
 ; the version of each inode that is on the drive (shell/persist.p writes it; nothing does in the simulator)
-static PSY 16384
+static PSY 65536
 fn pst_bump -> i64
   q = static PSQ
   s = ld64 q 0
@@ -61,6 +61,8 @@ endfn
 ; ---------------------------------------------------------------- facts about the machine
 ; What the kernel measured, for the bars, Task Manager, Files and Settings to show. shell/persist.p fills it about once a second;
 ; in the simulator and the stand-alone NeBoot nothing does, and SYS_OK stays 0: show no number then, not a made-up one.
+; Every fact has a number of its own, below 64 (SYSF): tools/gendesk.py stops the build when two have the same. Free: 50 to 63; 40 and 41
+; are the sound service's in the release being built (pull request 94)
 const SYS_OK 0
 ; share of the last second spent working rather than waiting for something to do, 0 to 100
 const SYS_LOAD 1

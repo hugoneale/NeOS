@@ -51,9 +51,9 @@ def back(d):
     m = re.search(r'R=(\d+)\n', d)
     return files, (int(m.group(1)) if m else None)
 def blue(img):
-    """pixels of the bell's panel in the blue of a card that only tells"""
+    """pixels of the bell's panel in the blue of a card that only tells; the tile behind the panel is violet: less green than red"""
     r = img[122:204, 1554:1888]
-    return int((r[:, :, 2] - r[:, :, 0] > 18).sum())
+    return int(((r[:, :, 2] - r[:, :, 0] > 18) & (r[:, :, 1] - r[:, :, 0] > 6)).sum())
 
 q = Q(DISK, kernel='build/neos-os.bin', extra=USB)
 try:
@@ -87,7 +87,7 @@ try:
     f, n = back(q.dbg())
     check(n == 2 and f.get('/home/neo/note') == 5 and f.get('/home/neo/keep', 0) > 60000, 'start 2: the note as first written and the deleted picture go back to their places before the files are read (%s, %s)' % (f, n))
     q.sign_in(ACC, 300)
-    click(q, 1777, 35)
+    click(q, 1597, 35)
     a = shot(q, 'snap-2-bell')
     check(blue(a) > 10000, "the bell's panel says that files were put back (%d pixels of the card's colour)" % blue(a))
     click(q, 1700, 150)

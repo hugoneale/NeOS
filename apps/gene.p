@@ -7,9 +7,10 @@
 ; Whole numbers only. Lightness and chroma: 1000 is 1. In between: 65536 is 1.
 static GNL 2048
 ; GNS cells: 0..2 lightness, chroma and hue of the colour gn_lch last read; 3..5 its L, a, b; 8 words of the last request that were understood
-static GNS 128
+; 15 unused; 16 the part of the desktop the words named, + 1 (PT_, apps/bywords.p), 17 the draft's colours are ready, not to be grown
+static GNS 256
 ; the numbers of the look being worked on
-static GNG 256
+static GNG 384
 
 fn gns k:i64 -> i64
   s = static GNS
@@ -315,6 +316,21 @@ fn gn_grow
     lkv_set(LKB_DRAFT, LK_GLOW, gn_fit(990, 8, H2))
   end
   lkv_set(LKB_DRAFT, LK_DARK, dark)
+  ; a whole look takes the place of what single parts had of their own
+  lkv_set(LKB_DRAFT, LK_BAR_TOP, 0 - 1)
+  lkv_set(LKB_DRAFT, LK_BAR_DOCK, 0 - 1)
+  lkv_set(LKB_DRAFT, LK_OWN, 0 - 1)
+  lkv_set(LKB_DRAFT, LK_ROOM, 0 - 1)
+endfn
+
+; what is a matter of size and place, not of colour: a look by name leaves it alone
+fn gn_shape k:i64 -> i64
+  if k >= LK_DOCK_SIZE
+    if k <= LK_TEXT_BIG
+      ret 1
+    end
+  end
+  ret 0
 endfn
 
 ; the numbers of the look in effect into GNG. A look that was not grown is read back from its colours, so "calmer" has somewhere to start
@@ -324,12 +340,25 @@ fn gn_load
   end
   gng_set(LK_CORNER, lk_or(LK_CORNER, 8))
   gng_set(LK_CARD_OPACITY, th_card_a())
+  gng_set(LK_DOCK_SIZE, lk_or(LK_DOCK_SIZE, 42))
+  gng_set(LK_DOCK_SEARCH, lk_or(LK_DOCK_SEARCH, 1))
+  gng_set(LK_TEXT_BIG, imin(ss_get(S_BIGTEXT), 1))
   if gng(LK_HUE) >= 0
     for k LK_VIVID LK_SCENE
       gng_set(k, gn_gene(k))
     end
     ret
   end
+  gn_load_seen()
+endfn
+
+; the numbers read back from the colours on the screen
+fn gn_load_seen
+  gng_set(LK_CORNER, lk_or(LK_CORNER, 8))
+  gng_set(LK_CARD_OPACITY, th_card_a())
+  gng_set(LK_DOCK_SIZE, lk_or(LK_DOCK_SIZE, 42))
+  gng_set(LK_DOCK_SEARCH, lk_or(LK_DOCK_SEARCH, 1))
+  gng_set(LK_TEXT_BIG, imin(ss_get(S_BIGTEXT), 1))
   gn_lch(th_card())
   gng_set(LK_TINT, clamp(gns(1) * 100 / 30, 0, 100))
   t = 50 + (gns(0) - 880) / 2
@@ -481,6 +510,12 @@ endfn
 ; move one number: how 1 sets it to v, 2 adds v. part is how much of that, in percent; under 100 or over, a set only goes part of the way
 fn gn_move k:i64 how:i64 v:i64 part:i64 rel:i64
   g = gng(k)
+  if k == LK_HUE
+    ; hardly any colour yet: "bluer" is blue
+    if g < 0
+      g = v
+    end
+  end
   if how == 2
     g += v * part / 100
   else
@@ -528,6 +563,7 @@ fn gn_pass s:buf n:i64 act:i64
   gns_set(11, 0)
   gns_set(12, 0)
   gns_set(13, 0)
+  gns_set(16, 0)
   part = 100
   rel = 0
   a = 0
@@ -587,6 +623,9 @@ fn gn_pass s:buf n:i64 act:i64
           part = 0 - part
           rel = 1
         end
+        if cls == 6
+          gns_set(16, gn_op(w, 0))
+        end
         if cls == 5
           gns_set(12, gns(12) + 1)
           if act != 0
@@ -601,6 +640,9 @@ fn gn_pass s:buf n:i64 act:i64
             gng_set(LK_ENERGY, 20 + (r >> 5) % 70)
             gng_set(LK_SEED, (r >> 3) % 10000)
             gng_set(LK_CORNER, (r >> 11) % 21 + 2)
+            for j LK_HUE LK_SCENE
+              gns_set(10, gns(10) | (1 << j))
+            end
           end
         end
         if cls == 0
@@ -650,6 +692,18 @@ fn gn_say s:buf n:i64 -> i64
       ret 0
     end
   end
+  ; a part named in the words changes alone (apps/bywords.p)
+  if gns(16) > 1
+    if bw_go(s, n, PT_ALL) == BW_ON
+      ret 1
+    end
+    ret 0
+  end
+  ret gn_do(s, n)
+endfn
+
+; the words are a wish for the whole look: 1 it is on trial, 0 it could not be
+fn gn_do s:buf n:i64 -> i64
   lk_begin()
   gn_load()
   gns_set(10, 0)
@@ -671,6 +725,11 @@ fn gn_say s:buf n:i64 -> i64
   end
   if (did >> LK_CARD_OPACITY) & 1 != 0
     lkv_set(LKB_DRAFT, LK_CARD_OPACITY, gng(LK_CARD_OPACITY))
+  end
+  for k LK_DOCK_SIZE LK_OWN
+    if (did >> k) & 1 != 0
+      lkv_set(LKB_DRAFT, k, gng(k))
+    end
   end
   ; marble is pale stone, and so is the soda room
   if lkv(LKB_DRAFT, LK_THEME) >= 2

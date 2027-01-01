@@ -1,1 +1,1 @@
-TITLE|Jepa and kernel
+TITLE|Jepa Kernel

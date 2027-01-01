@@ -13,7 +13,9 @@ core P (`p op shell/motion.p -o build/motion.p`) before the self-hosted compiler
 | window restores | fades back in and rises on the same spring |
 | snap, maximise, tile, restore size | the drawn rectangle chases the real one on a spring (260 / 32, no wobble) and keeps its velocity if you change your mind half way |
 | window dragged by the pointer | follows exactly, no lag |
-| Start / Spotlight | rises 24 px and fades in, sinks away on close |
+| Start | the bottom bar grows into it on a spring (420 / 38) and goes back in 170 ms; what is in it stands still and is uncovered |
+| the search line, when something is typed | reaches out over the apps beside it on a spring (420 / 40) |
+| sign-in, from rest to the password | on a spring (260 / 32): the clock and the tiles rise 40 px and are gone by half way, the picture and the field rise 30 px into place while the wallpaper goes out of focus |
 
 ## Arriving and leaving
 
@@ -38,6 +40,29 @@ so the amount of soda stays the same.
 at one strength with the same kept-rectangle blend a window fade uses, and the light as plain veils, so it runs with and without
 a graphics card. It knows nothing of how the background is drawn.
 
+## What answers the hand
+
+The small motions are in [`shell/live.p`](../shell/live.p). `ani(key, value, ms)` gives a value on its way to where it should be, so
+a control is drawn as before and only asks for its place. A thing not drawn for half a second is forgotten, so nothing travels when it
+comes back. At rest every picture is the one there would be without it.
+
+| what | motion |
+|---|---|
+| light under the pointer | comes in 100 ms, goes in 210 ms, so it trails a moving pointer; the shade of a press comes in 60 ms, goes in 260 |
+| focus ring | glides from control to control, 150 ms |
+| switch, choice of a few, tabs | the knob or pill slides 190 ms, a little longer on the way than at rest; a switch's colour comes in under it |
+| tips | fade and rise in 150 ms; along the dock the name glides from tile to tile |
+| menus, volume, messages | fade in 130 to 150 ms, a third there on the first frame; they close at once |
+| dock | widens for an app that opens and closes up behind one that goes, 260 ms; the new tile rises into it. A pinned app hops once. The mark under it grows from a dot to a bar |
+| bars | a faint light follows the pointer |
+| bell | swings for 1.3 s when a message comes; its count grows for a moment |
+| clock | the old minute leaves upwards, the new one rises in, 420 ms |
+| Hive | the pill widens for its word; it breathes, once in three seconds, only while an agent works |
+| nobody there | after 20 s a slow wave runs along the dock and plays each picture once, then every 50 s |
+
+**Programs** outside the kernel send a drawing list and do not draw every frame, so they cannot move a knob themselves. `glide`
+in `prog/sdk.p` marks the next boxes of the list as a part that has a value, and the desktop moves it.
+
 **Time.** The host pushes the clock in with `mo_clock_set`: NeBoot reads the TSC once per loop (2^(NEOS_TS-5) cycles per millisecond,
 so the recorder's slow-motion build slows the animations by the same factor); the Linux simulator counts 33 ms per tick, so a recording
 is the same on every run.
@@ -47,5 +72,5 @@ window fade only touches the window's own rectangle. NeBoot's partial-redraw sce
 display only. Under QEMU's software emulation a frame is slow, so NeBoot times its first blended frame and stretches the fade (up to
 1.2 s) until it shows several frames; on real hardware or KVM it is 340 ms.
 
-Tests: `tests/test_motion.py` and `tests/test_flow.py` (Linux simulator, on real frames; the simulator's `B` begins start-up) and
+Tests: `tests/test_motion.py`, `tests/test_idle.py` and `tests/test_flow.py` (Linux simulator, on real frames; the simulator's `B` begins start-up) and
 `tests/test_boot_motion.py` (QEMU).

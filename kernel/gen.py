@@ -3,7 +3,7 @@
 and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.13.1 (P-Type) kernel
+BANNER|NeOS 0.15.0 (P-Type) kernel
 BOOTMODE|boot: long mode, serial up
 MEMMAP|memory map
 PANIC|NEOS-PANIC 1
@@ -64,6 +64,7 @@ T_UWIN|a ring 3 program opens a window, draws, and gets its events in order
 T_UASK|its text, arguments and open files go through the shell's answers
 T_UMSG|two programs talk over a link: a full mailbox waits, wrong lengths and addresses are refused, nothing is lost
 T_UMSGNO|no link without permission or to a name nobody answers to, and a program that dies wakes the one waiting for it
+T_UGAME|a game hands its picture over and hears its controller only in front; wrong rows, addresses and rights are refused
 T_UDENY|files it was not given, a read-only page as a target and a second window right are refused
 T_UKILL|a program that never ends is ended from outside, one that waits as well
 T_UIMG|a program file with addresses in the kernel is not started
@@ -76,6 +77,8 @@ MEMFREE|pmm: usable frames
 MEMTOP|pmm: top of usable memory, MiB 
 PAGING|paging: new tables loaded, identity map to MiB 
 T_PMM|frame allocator accounting
+GFAULT|guarded thread stopped by a fault: vec 
+T_BUD|the budget keeps a reserve for the system, holds a class to its ceiling and counts what is given back
 T_PMMLOW|page-table frames come from below 4 GiB
 T_HIGH|frames above 4 GiB reachable through the new tables
 T_VM|virtual mapping aliases its physical frame
@@ -188,6 +191,20 @@ T_S8_NODEV|a program without a device grant is refused every device call
 T_S8_BUSY|a second driver cannot take a claimed device, and a port it was not given ends it
 T_S8_STILL|service still answering
 S8_BACK|  back after ticks: 
+T_S13_START|smart: the network driver starts with a new record and its written setting
+T_S13_LEARN|smart: it tried other settings by itself while frames came in
+T_S13_LIMIT|smart: the setting in use is inside its limits
+T_S13_NOLEVEL|smart: a level or a knob that does not exist is not taken
+T_S13_UNDONE|smart: a setting that stops the adapter is undone
+T_S13_AGAIN|smart: the undone setting is refused from then on
+T_S13_DIED|smart: the driver ended in a trial, and the next start undid and refused it
+T_S13_KEPT|smart: what was learned is still there after the restart
+T_S13_NET|smart: the network works
+S13_GO|smarttest: send frames
+S13_OFFER|smarttest: cut the link for level 
+S13_KILL|smarttest: ending the driver in the trial of level 
+S13_TRIALS|smarttest: trials 
+S13_LEVEL|  level in use 
 S8_COUNT|  counted meanwhile: 
 M9_ADD|module package 
 M9_SCAN|modules started for this machine: 
@@ -216,6 +233,19 @@ T_M10_CRASH|sound module: a fault in the middle of a chime is mended, and it pla
 T_M10_OUT|sound module: taken out while running, card given back, not restarted
 T_M10_IN|sound module: loaded again without a restart, the chime plays
 T_M10_LEAK|sound module: nothing is left behind after three times out
+P12_CODE|a program that plays sound ended with 
+T_P12_EXACT|sound from a program: three seconds at the card's rate, never dry
+T_P12_MONO|sound from a program: one channel at half the card's rate
+T_P12_PAUSE|sound from a program: paused, then on at half the volume
+T_P12_TWO|sound from two programs at once
+T_P12_DENY|sound from a program that was not given the right is refused
+T_P12_LOW|sound from a program with little delay: never more than 62 ms ahead, never dry
+T_P12_LATE|sound from a program that is late again and again: what comes late is heard late
+T_P12_AFTER|sound from programs: the service is well and silent afterwards
+P12_HEARD|a program that records heard on two channels: 
+P12_HEARD1|a program that records heard on one channel: 
+T_P12_RECTWO|recording: a second program is told that another records, the first goes on
+T_P12_RECDENY|a program that may play and was not given the microphone cannot record
 M11_FOUND|usb module: controllers and devices found: 
 M11_TYPE|usb module: type a now
 M11_HOLD|usb module: hold b now

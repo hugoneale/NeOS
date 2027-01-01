@@ -25,6 +25,8 @@ python3 tests/test_kernel.py   # boot tests: self tests (1, 2 and 4 CPUs), ring 
 | ST1: PCI, virtio-blk, AHCI and NVMe drivers; NeSecure volume in the kernel; NeFS with a journal; VFS; saved settings and accounts that survive reboot | done, see [docs/STORAGE.md](docs/STORAGE.md) |
 | A64: AArch64 kernel on QEMU virt: boot, exceptions, GICv2 + timer, MMU, frame allocator, heap, preemptive scheduler, capabilities, IPC; all in P-Type | done, see [docs/ARM64.md](docs/ARM64.md) (`tools/build_a64.sh`, `tests/test_kernel_a64.py`) |
 | AU: Intel HDA and AC'97 drivers, 8-voice mixer fed from the timer tick, the glass music and small sounds of NeOS (made from maths by tools/mkmusic.py), tested by recording QEMU's sound card | done, see [docs/AUDIO.md](docs/AUDIO.md) |
+| AU: Intel HDA and AC'97 drivers, 8-voice mixer, boot chime (P-Type), tested by recording QEMU's sound card | done, see [docs/AUDIO.md](docs/AUDIO.md) |
+| GM: the base for games: Xbox, PlayStation and ordinary USB controllers, a fast picture, full screen that always has a way out, sound with little delay, and Lantern, a small game | done in a virtual machine, never with a real controller; no 3D yet, see [docs/GAMES.md](docs/GAMES.md) |
 | K3b: SMP (ACPI, AP start-up, per-CPU scheduler, kernel lock), ring 3, `int 0x80` system calls, per-process address spaces, user programs in P-Type (`user/*.p`), faults that kill only the process | done, see [docs/KERNEL.md](docs/KERNEL.md) |
 | K4: framebuffer + glass renderer (`lib/fx.p`) | planned |
 | AI: VEGA chat window, Bedrock repair agent (Quack) and Reflex Engine on local models, integer-only in P-Type; NeOS-AI image carries Qwen2.5-Coder-1.5B | done; boots in the combined ISO (no language model unless `AI_MODEL` is set), see [docs/AI.md](docs/AI.md) |
@@ -45,7 +47,7 @@ What comes next, in order, with a check for each step: [docs/ROADMAP.md](docs/RO
 The releases those steps are built in, up to 1.0 and beyond: [docs/RELEASES.md](docs/RELEASES.md). The eight rules NeOS holds itself to, and what
 enforces each one today: [docs/RULES.md](docs/RULES.md) (`python3 tests/test_rules.py`).
 
-How windows are snapped, switched and moved, with the keys: [docs/WINDOWS.md](docs/WINDOWS.md).
+How windows are snapped, switched and moved, with the keys: [docs/WINDOWS.md](docs/WINDOWS.md). Tabs, in every app that has them: [docs/TABS.md](docs/TABS.md).
 
 How every screen should look and behave (spacing, type, colour, icons, controls, words): the design bible, [docs/DESIGN.md](docs/DESIGN.md).
 

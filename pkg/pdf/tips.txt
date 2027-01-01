@@ -1,0 +1,20 @@
+about|Reads PDF files, finds words in them and signs them.
+5|The page. Turn the wheel, or use the arrow keys, to read on.
+10|Opens a PDF from your folders. (Ctrl+O)
+11|Goes to the page before.
+12|Goes to the next page.
+13|Smaller|Shows the page smaller.
+14|Larger|Shows the page larger.
+15|Makes the page as wide as the window.
+16|Type the words you are looking for, then press Enter.
+17|Finds the next place with these words.
+18|Writes your name on the page as a signature.
+19|Saves a copy with your signature. The first file stays as it was.
+30|Goes one screen up.
+31|Goes one screen down.
+60|Closes this without opening anything.
+61|Type your name the way you sign.
+62|Then press on the page where the signature goes.
+63|Goes back without signing.
+99|Choose something here first, or press Esc to close it.
+200-299|Opens this PDF.

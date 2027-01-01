@@ -30,8 +30,8 @@ def run(script):
 def dist(a, b): return float(np.abs(a - b).mean())
 def at(ms): return ['R'] * (ms // 33 - 1) + ['S']                # a frame ms after the one before, every frame between drawn as a host draws it
 def click(x, y): return ['R', 'M %d %d' % (x, y), 'R', 'D %d %d' % (x, y), 'U %d %d' % (x, y)]
-POWER = click(1868, 34) + ['T'] * 12                             # the power menu of the top bar; its entries:
-LOCK, RESTART, OFF = click(1700, 96), click(1700, 130), click(1700, 164)
+POWER = click(1688, 34) + ['T'] * 12                             # the power menu of the top bar; its entries:
+LOCK, RESTART, OFF = click(1560, 96), click(1560, 167), click(1560, 199)
 
 # ---- start-up, on a machine that has an account
 shots = ['S'] + at(600) + at(1500) + at(900) + at(1500) + at(2500)      # 0, 0.6, 2.1, 3.0, 4.5 and 7 s
@@ -52,7 +52,7 @@ check('start-up: the sign-in panel is not there yet at 3 s', dist(film[3][side],
 check('start-up: ends on the sign-in screen as it is drawn without it', dist(film[5], plain[5]) < 1.5, 'distance %.4f' % dist(film[5], plain[5]))
 
 # ---- sign in: the fade from the sign-in screen, then bars and windows arrive
-STILL = HEAD[:7] + ['K 49 0'] + HEAD[7:]                          # key 1 on the guide's look page stops the live background
+STILL = ['P 42 1'] + HEAD[:7] + ['K 49 0'] + HEAD[7:]                          # key 1 on the guide's look page stops the live background
 fr, _, _ = run(['S'] + STILL + ['S'] + at(100) + at(200) + at(300) + at(1200) + at(600))
 d = [dist(x, fr[-1]) for x in fr[1:]]
 check('sign in: arrives through frames in between', d[0] > d[1] > d[2] > d[3] > 0, ' '.join('%.2f' % x for x in d))
@@ -74,7 +74,7 @@ for name, pick, ms, ask in (('shut down', OFF, 4500, 2), ('restart', RESTART, 35
     check(name + ': ends black, with no pointer', fr[1].max() == 0 and fr[2].max() == 0)
 
 # ---- power off from the sign-in screen
-fr, rc, err = run(LOGIN + ['T'] * 40 + ['S'] + click(1708, 996) + at(300) + ['T'] * 135 + ['E 30 0 2', 'S'])
+fr, rc, err = run(LOGIN + ['T'] * 40 + ['S'] + click(1870, 46) + ['T'] * 6 + click(1780, 154) + at(300) + ['T'] * 135 + ['E 30 0 2', 'S'])
 check('sign-in screen: Power off plays the same film', rc == 0 and fr[2].max() == 0 and 0 < dist(fr[1], fr[0]), err.strip()[-120:])
 
 print(f'flow: {ok} checks passed' if not fails else f'FAILED: {fails}')

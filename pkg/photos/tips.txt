@@ -1,0 +1,12 @@
+about|Your pictures in one place: look at them, show them one after the other, or make one your background.
+1|Goes back to all pictures.
+2|Shows the picture before this one.
+3|Shows the next picture.
+4|Shows the pictures one after the other, or stops that. (Space)
+5|Opens this picture in Paint, to draw on it.
+6|Deletes this picture. It asks once more first.
+7|Smaller|Shows more and smaller pictures.
+8|Larger|Shows fewer and larger pictures.
+15|Makes this picture your desktop background. Press again to take it off.
+20-39|Shows the pictures of this album.
+100-299|Press once to choose the picture, twice to see it large.

@@ -1,0 +1,13 @@
+# Writer: letters and reports with typefaces, bold and italic, colours, lists and pages. Reads and writes Rich Text (.rtf), which
+# Word, WordPad, Pages and TextEdit open too.
+id 97
+name Writer
+size 1060 780
+icon 111 blue
+prefix wri
+rights fr,fw
+folder /
+tick 0
+group work
+uses type/tt.p
+opens rtf

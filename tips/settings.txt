@@ -1,0 +1,55 @@
+; The rows of the pages speak for themselves: what a setting does comes from apps/settings.map (dr_set in apps/setpages.p).
+app A_SET
+about|Everything you can change about this PC: how it looks and sounds, your account, the network and more.
+1|Shows an overview of this PC and everything in Settings.
+2-15|Shows all pages about this part of the PC.
+16|Finds any setting by its name or what it does. Just start typing.
+17|Goes back one page.
+18|Scroll bar|Press above or below the bar to move through the page.
+20|How bright the screen is. Drag it, or use the arrow keys.
+21|Makes the colours of the screen warmer, which is easier on the eyes in the evening.
+22|How loud this PC is. Drag it, or use the arrow keys.
+23-26|Sets how large the picture on the screen is, in dots across and down.
+29|Light by day and dark by night, by the clock.
+30|Pale windows with dark writing.
+31|Dark windows with pale writing.
+32-37|Uses this colour for buttons and everything that is chosen.
+38|Any colour you like: drag along the strip.
+40-43|How strongly the colours of the desktop move with the sound that plays.
+45|How round the corners of buttons and windows are.
+46|Asks VEGA to change the look for you, in your own words.
+47|Opens Personalise, with every part of the look.
+50|Nothing is ever erased, however often a wrong password is typed.
+51|Erases your drive after too many wrong passwords in a row.
+52|Never erases by itself, only when you press Erase below.
+53|One try fewer before the drive is erased.
+54|One try more before the drive is erased.
+55|Would send reports about crashes. NeOS sends nothing today.
+56|Turns VEGA, the assistant, on or off.
+58|Erases everything on this drive, for good. Your password is needed.
+60|Stops things from sliding and fading. Easier for people who get dizzy.
+61|Makes writing and edges stand out more.
+65-69|Locks the PC by itself when nobody has touched it for this long.
+72|Shows the time as 21:30 instead of 9:30.
+80|Saves this. The fields above must be filled in first.
+81-83|Press here, then type.
+84|Changes the password you sign in with.
+85|Changes the password that unlocks the drive when the PC starts.
+86|A key of words that opens your drive when you have forgotten the password.
+87|Removes the recovery key. The old key then no longer opens the drive.
+88|Opens the page where you can erase this drive.
+89|Shows every app on this PC.
+91|Opens the short guide for new users.
+92|Shows the apps before these.
+93|Shows more apps.
+95-97|Uses this look for the whole desktop. Undo brings the old one back.
+98|Goes back to the look you had before.
+99|Shows or hides the settings that are still waiting for something.
+101-104|Chooses which online AI service VEGA may ask. Each message still waits for your yes.
+105|Your key for the online service. It stays on this PC, sealed, and is never shown again.
+106|Removes the key from this PC.
+107|The name of the model to use at the online service. Leave it empty for the usual one.
+130-299|Opens this page.
+300-599|Opens the app where this works.
+600-663|More|Shows or hides the finer settings that belong to this one.
+700-799|Goes to this setting.

@@ -9,6 +9,11 @@ const K_LAST 3
 const K_CSEL 4
 const K_QN 5
 const K_CMSG 6
+; a message for the online AI service that waits for Allow: where the page shown starts and where it ends
+const K_BOFF 7
+const K_BEND 8
+; 1 once the window has turned to the tab the waiting message is on
+const K_BSEEN 9
 static TMQ 128
 static TMH 512
 static TMT 64
@@ -17,7 +22,7 @@ static TMN 64
 static TMB 2048
 
 fn task_init win:i64
-  for k 0 8
+  for k 0 10
     as_set(win, k, 0)
   end
 endfn
@@ -57,6 +62,15 @@ endfn
 
 ; one sample every 6 ticks into the ring (60 samples = about 12 s at 30 fps)
 fn task_tick win:i64
+  if bridge_state() == 1
+    if as_get(win, K_BSEEN) == 0
+      as_set(win, K_BSEEN, 1)
+      as_set(win, K_BOFF, 0)
+      as_set(win, K_TAB, 3)
+    end
+  else
+    as_set(win, K_BSEEN, 0)
+  end
   n = as_get(win, K_N)
   if gget(G_TICK) % 6 != 0
     ret
@@ -84,6 +98,11 @@ fn task_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit == 6
     agx_approve(0)
+  end
+  if hit >= 14
+    if hit <= 16
+      tc_bclick(win, hit)
+    end
   end
   if hit >= 8
     if hit <= 13
@@ -123,7 +142,7 @@ fn task_key win:i64 c:i64 mods:i64
     ret
   end
   if as_get(win, K_TAB) == 3
-    task_ckey(win, c)
+    task_ckey(win, c, mods)
     ret
   end
   if as_get(win, K_TAB) == 2
@@ -175,6 +194,18 @@ fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   tab = as_get(win, K_TAB)
   bx = x + 24
   track(bx, top, 546, 36, 9)
+  if tab == 0
+    seg_pill(bx, top, bx, 138)
+  end
+  if tab == 1
+    seg_pill(bx, top, bx + 138, 150)
+  end
+  if tab == 2
+    seg_pill(bx, top, bx + 288, 128)
+  end
+  if tab == 3
+    seg_pill(bx, top, bx + 416, 130)
+  end
   seg(1, bx, top, 138, AT_TM_PROC << 1 | sel_flag(tab, 0))
   seg(2, bx + 138, top, 150, AT_TM_PERF << 1 | sel_flag(tab, 1))
   seg(4, bx + 288, top, 128, AT_TM_AGENTS << 1 | sel_flag(tab, 2))
@@ -206,6 +237,7 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_SMALL, bx + tw - 230, hy, AT_TM_MEM, mut)
   dk(F_SMALL, bx + tw - 110, hy, AT_TM_STATE, mut)
   sep(bx, hy + 26, tw)
+  tip_area(1, bx, hy - 4, tw, 28)
   btn(3, x + w - 24 - 130, top, 130, AT_TM_END)
   nm = static TMT
   sel = as_get(win, K_SEL)
@@ -284,6 +316,11 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   cy = top + 92
   ch = 150
   rrect(bx, cy, tw, ch, pk(8, th_ink(), 12))
+  tip_area(2, bx, cy - 40, tw, ch + 40)
+  tip_area(5, bx, cy + ch + 24, 220, 70)
+  tip_area(6, bx + 230, cy + ch + 24, 220, 70)
+  tip_area(7, bx + 460, cy + ch + 24, 170, 70)
+  tip_area(8, bx + 640, cy + ch + 24, 170, 70)
   hist = static TMH
   n = as_get(win, K_N)
   bw = (tw - 20) / 60
@@ -314,7 +351,7 @@ fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
   end
   dnum(F_ROWT, bx, ky + 26, nw, ink)
   dk(F_BODY, bx + 230, ky, AT_TM_UP, mut)
-  secs = gget(G_TICK) * 33 / 1000
+  secs = tick_real() * 33 / 1000
   a = dnum(F_ROWT, bx + 230, ky + 26, secs, ink)
   dk(F_ROWT, bx + 230 + a + 4, ky + 26, AT_TM_SEC, mut)
   dk(F_BODY, bx + 460, ky, AT_TM_FILES, mut)
@@ -373,6 +410,7 @@ fn task_agents win:i64 x:i64 y:i64 w:i64 h:i64
     yy += 52
   end
   dk(F_SMALL, bx, yy, AT_AG_REPORT, mut)
+  tip_area(3, bx, yy - 4, tw, 180)
   yy += 22
   ; who chose the tools of the last task: the model (with the tool it named), or the fixed steps and why
   how = agx_how()
@@ -499,6 +537,134 @@ fn tc_pick win:i64 which:i64
   end
 endfn
 
+; A message for the online AI service waits (ai/bridge.p): 14 Allow, which counts only when its last page is the one shown,
+; 15 Deny, 16 the next page
+fn tc_bclick win:i64 hit:i64
+  if bridge_state() != 1
+    ret
+  end
+  if hit == 14
+    if as_get(win, K_BEND) >= bridge_text_len()
+      bridge_decide(1)
+      as_set(win, K_BOFF, 0)
+    end
+  end
+  if hit == 15
+    bridge_decide(0)
+    as_set(win, K_BOFF, 0)
+  end
+  if hit == 16
+    e = as_get(win, K_BEND)
+    if e >= bridge_text_len()
+      e = 0
+    end
+    as_set(win, K_BOFF, e)
+  end
+endfn
+
+; the words an online service gave for this job, above the job's report, broken between words; the height they take. Two
+; lines are left for the report
+fn tc_words bx:i64 y0:i64 room:i64 -> i64
+  rb = static TMB
+  ws = slice rb 0 1000
+  n = bridge_words(ws)
+  if n == 0
+    ret 0
+  end
+  if room < 4
+    ret 0
+  end
+  dk(F_SMALL, bx, y0, AT_CI_BR_WORDS, th_muted())
+  lines = 1
+  ls = 0
+  while ls < n
+    if lines >= room - 2
+      break
+    end
+    e = imin(ls + 110, n)
+    if e < n
+      k = e
+      while k > ls + 40
+        if rb[k] == 32
+          break
+        end
+        k -= 1
+      end
+      if rb[k] == 32
+        e = k
+      end
+    end
+    ln = e - ls
+    sl = slice rb ls ln
+    dt(F_SMALL, bx, y0 + lines * 18, sl, th_ink())
+    lines += 1
+    ls = e
+    if ls < n
+      if rb[ls] == 32
+        ls += 1
+      end
+    end
+  end
+  ret lines * 18 + 6
+endfn
+
+; the message, every sign of it, in pages of as many lines as fit; Allow stands under its last page only
+fn tc_bridge win:i64 bx:i64 y2:i64 tw:i64 fy:i64
+  nb = static TMN
+  rb = static TMB
+  amb = pu_ink(PU_AMBER)
+  rrect(bx, y2, tw, 44, pk(8, pu_tint(PU_AMBER), 256))
+  a1 = dk(F_BODY, bx + 14, y2 + 12, AT_CI_BR_ASK, amb)
+  hs = slice nb 0 64
+  hl = bridge_host(bridge_service(), hs)
+  hs2 = slice nb 0 hl
+  dt(F_BODY, bx + 22 + a1, y2 + 12, hs2, amb)
+  off = as_get(win, K_BOFF)
+  total = bridge_text_len()
+  rs = slice rb 0 1400
+  rn = bridge_text(rs, 1400, off)
+  y0 = y2 + 56
+  room = (fy - y0 - 4) / 18
+  lines = 0
+  ls = 0
+  while ls < rn
+    if lines >= room
+      break
+    end
+    e = ls
+    while e < rn
+      if rb[e] == 10
+        break
+      end
+      if e - ls >= 110
+        break
+      end
+      e += 1
+    end
+    ln = e - ls
+    if ln > 0
+      sl = slice rb ls ln
+      dt(F_SMALL, bx, y0 + lines * 18, sl, th_ink())
+    end
+    lines += 1
+    ls = e
+    if ls < rn
+      if rb[ls] == 10
+        ls += 1
+      end
+    end
+  end
+  as_set(win, K_BEND, off + ls)
+  if off + ls >= total
+    btn(14, bx + tw - 230, y2 + 4, 100, AT_AG_ALLOW)
+    dk(F_SMALL, bx, fy, AT_CI_BR_KEYS, th_muted())
+  else
+    btn(16, bx + tw - 230, y2 + 4, 100, AT_CI_BR_MORE)
+    dk(F_SMALL, bx, fy, AT_CI_BR_PAGE, th_muted())
+  end
+  btn(15, bx + tw - 120, y2 + 4, 100, AT_AG_DENY)
+endfn
+
 fn task_cclick win:i64 hit:i64
   if hit == 8
     tc_send(win)
@@ -516,7 +682,22 @@ endfn
 
 ; keys: a question that waits takes A and D; the Coordinator's question 1, 2 and 0; otherwise the keys type the request,
 ; Enter sends it (or, with nothing typed, starts the job picked in the list), the arrows pick a job, Esc stops the job that runs
-fn task_ckey win:i64 c:i64
+fn task_ckey win:i64 c:i64 mods:i64
+  if bridge_state() == 1
+    ; Allow takes Ctrl and Enter: what it sends cannot be taken back, and a letter may still be meant for the field above
+    if c == 13
+      if mods == 4
+        tc_bclick(win, 14)
+      end
+    end
+    if c == 100
+      tc_bclick(win, 15)
+    end
+    if c == 32
+      tc_bclick(win, 16)
+    end
+    ret
+  end
   if agx_pending() != 0
     if c == 97
       agx_approve(1)
@@ -652,6 +833,9 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   if asked != 0
     foc = 0
   end
+  if bridge_state() == 1
+    foc = 0
+  end
   tfield(bx, y1, tw - 112, qs, foc)
   if n == 0
     dk(F_SMALL, bx + 20, y1 + 9, AT_CI_HINT, mut)
@@ -659,6 +843,10 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   btn(8, bx + tw - 100, y1, 100, AT_CI_ASK)
   y2 = y1 + 48
   act = agc_active() - 1
+  if bridge_state() == 1
+    tc_bridge(win, bx, y2, tw, y + h - 34)
+    ret
+  end
   if pend != 0
     ; a step that asks: who, which tool, Allow and Deny
     rrect(bx, y2, tw, 44, pk(8, pu_tint(PU_AMBER), 256))
@@ -747,6 +935,7 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
     live = 1
   end
   dx = bx + 290
+  tip_area(4, dx, y2, tw - 290, y + h - y2 - 12)
   tl = agc_title(show, nb)
   st2 = slice nb 0 tl
   a1 = dt(F_ROWT, dx, y2 + 2, st2, ink)
@@ -816,6 +1005,7 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   if left > ry0
     ry0 = left
   end
+  ry0 += tc_words(bx, ry0, (fy - ry0 - 4) / 18)
   room = (fy - ry0 - 4) / 18
   rb = static TMB
   rl = agc_report_len()
@@ -887,4 +1077,28 @@ fn task_circuits win:i64 x:i64 y:i64 w:i64 h:i64
   cx = cx + a1 + a2 + 26
   a1 = dk(F_SMALL, cx, fy, AT_CI_ASKED, mut)
   dnum(F_SMALL, cx + a1 + 6, fy, agc_routed(1), ink)
+endfn
+
+; its part of the File (1), Edit (2) and View (3) menus of the top bar
+fn task_bar win:i64 m:i64
+  ctx_new()
+  if m == 1
+    ctx_hit(AT_CX_END, 54, 3, ctx_if(as_get(win, K_SEL), T_W_NOTASK))
+  end
+  ctx_show(win)
+endfn
+; the right button (apps/sdk.p, ctx_show): on an app in the list, which it chooses
+fn task_right win:i64 hit:i64
+  if ctx_bar(hit) != 0
+    task_bar(win, ctx_bar(hit))
+    ret
+  end
+  ctx_new()
+  if hit >= 100
+    if hit < 200
+      as_set(win, K_SEL, hit - 100)
+      ctx_hit(AT_CX_END, 54, 3, 0)
+    end
+  end
+  ctx_show(win)
 endfn

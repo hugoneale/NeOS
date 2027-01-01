@@ -49,6 +49,15 @@ const UL_GRAD 20
 const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
+const UL_RUN 36
+const UL_GLIDE 37
+const UL_PIX 28
+const UL_DRAG 29
+const UL_CARRY 24
+; what a thing does (shell/tip.p): the screen the program shows (ax), its own words for control ax, a thing to read
+const UL_TIPPG 48
+const UL_TIP 49
+const UL_TIPA 50
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -155,6 +164,9 @@ endfn
 fn ua_again win:i64
   ua_set(win, UA_EH, 0)
   ua_set(win, UA_ET, 0)
+  ; what was in its tabs went with it: it begins with one
+  ts_closed(win)
+  ts_open(win, wget(win, W_APP))
   ua_set(win, UA_ST, US_WANT)
 endfn
 
@@ -173,6 +185,11 @@ fn ua_key win:i64 c:i64 mods:i64 -> i64
   ret 1
 endfn
 
+; the keys held down with the click an app is told about: 4 Ctrl, 8 Shift
+fn click_mods -> i64
+  ret gget(G_CMODS)
+endfn
+
 fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -187,7 +204,39 @@ fn ua_click win:i64 hit:i64 x:i64 y:i64 -> i64
     end
     ret 1
   end
-  ua_event(win, 3, hit, x - wget(win, W_X), y - wget(win, W_Y))
+  ; the keys held with it travel above the row
+  ua_event(win, 3, hit, x - wget(win, W_X) - ts_side(win), (y - wget(win, W_Y)) | click_mods() << 32)
+  ret 1
+endfn
+
+; the right button on control hit: the program answers with a list (d_ctx, shell/deskcalls.p). One that has stopped gets the window's menu
+fn ua_right win:i64 hit:i64 -> i64
+  st = ua_get(win, UA_ST)
+  if st == US_NONE
+    ret 0
+  end
+  if st == US_DEAD
+    ctx_new()
+    ctx_show(win)
+    ret 1
+  end
+  ua_event(win, 10, hit, 0, 0)
+  ret 1
+endfn
+
+; what is carried away from control id, and files let go over it (shell/carry.p)
+fn ua_drag win:i64 id:i64 -> i64
+  if ua_get(win, UA_ST) == US_NONE
+    ret 0
+  end
+  ua_event(win, 11, id, 0, 0)
+  ret 1
+endfn
+fn ua_drop win:i64 id:i64 mods:i64 -> i64
+  if ua_get(win, UA_ST) == US_NONE
+    ret 0
+  end
+  ua_event(win, 12, id, mods, 0)
   ret 1
 endfn
 
@@ -270,6 +319,44 @@ endfn
 ; an entry is five words and then its text, filled up to a whole word:
 ;   0  what | text bytes << 16 | extra << 32      1  x      2  y      3  w << 16 | h, or a width
 ;   4  colour | opacity << 32 | radius << 48, or colour | alignment << 32
+; a plain box that reaches the bottom of a window's content and one of its sides (co 1 the left, 2 the right) ends in the window's round corner. For
+; each of the last 14 lines, from the bottom up: how far its end stands back, in sixteenths of a point, for a radius of 15
+fn ua_corner x:i64 y:i64 wh:i64 col:i64 co:i64
+  w = wh >> 32
+  h = wh & 0xffffffff
+  rrect(x, y, w, h - 14, pk(0, col, 256))
+  for j 0 14
+    v = 0x202a3745566b87b3
+    if j >= 8
+      v = 0x0103070b1117
+    end
+    v = (v >> ((j & 7) * 8)) & 255
+    n = (v + 15) >> 4
+    a = (n * 16 - v) * 16
+    x0 = x
+    x1 = x + w
+    yy = y + h - 1 - j
+    if co & 1 != 0
+      x0 += n
+      if a > 0
+        rrect(x0 - 1, yy, 1, 1, pk(0, col, a))
+      end
+    end
+    if co & 2 != 0
+      x1 -= n
+      if x1 < x
+        a = 0
+      end
+      if a > 0
+        rrect(x1, yy, 1, 1, pk(0, col, a))
+      end
+    end
+    if x1 > x0
+      rrect(x0, yy, x1 - x0, 1, pk(0, col, 256))
+    end
+  end
+endfn
+
 fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -344,6 +431,24 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_PIC
       box = 1
     end
+    if what == UL_RUN
+      box = 1
+    end
+    ; where a run of letters starts: its pen and its line, which may lie outside the box it is cut to
+    rox = ex + ((c >> 24) & 65535) - 32768
+    roy = ey + ((c >> 40) & 65535) - 32768
+    if what == UL_DRAG
+      box = 1
+    end
+    if what == UL_TIPA
+      box = 1
+    end
+    if what == UL_PIX
+      box = 1
+    end
+    ; the corner of a box before it is cut
+    bx0 = ex
+    by0 = ey
     ; where the whole picture would lie, before the entry is cut to the window
     pox = ex - ((c >> 48) & 65535)
     poy = ey - ((c >> 32) & 65535)
@@ -408,17 +513,57 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if hits > 200
       ok = 0
     end
+    if ok == 0
+      ; a box of a travelling part that is not in sight
+      if what == UL_RECT
+        glide_next()
+      end
+    end
     if ok != 0
+      if what == UL_GLIDE
+        glide(x + ex, y + ey, imin(c & 65535, 4096), imin(ax & 255, 3) | (ax & 256))
+      end
       if what == UL_RECT
         al = imin((c >> 32) & 65535, 256)
         rd = imin((c >> 48) & 32767, imin(ew, eh) / 2)
-        rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
+        co = 0
+        if rd == 0
+          if al == 256
+            if ey + eh >= bot
+              if eh > 14
+                ; with tabs down the side the left corner is theirs
+                if ex <= lef
+                  if ts_side(win) == 0
+                    co = 1
+                  end
+                end
+                if ex + ew >= rig
+                  co = co | 2
+                end
+              end
+            end
+          end
+        end
+        if co != 0
+          ua_corner(x + ex, y + ey, (ew << 32) | eh, ua_col(c & 0x1ffffff), co)
+        else
+          rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
+        end
       end
       if what == UL_LINE
         sep(x + ex, y + ey, ew)
       end
       if what == UL_HIT
         hit(imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_TIPA
+        tip_area(imin(ax & 511, 400), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_TIPPG
+        tip_page(ax & 63)
+      end
+      if what == UL_TIP
+        tips(ax & 4095, s)
       end
       if what == UL_CUR
         cur_area(x + ex, y + ey, ew, eh, imin(ax & 255, CU_WAIT))
@@ -429,12 +574,53 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         end
       end
       if what == UL_OFF
-        ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+        if ax & 1024 == 0
+          ux_off(x + ex, y + ey, ew, eh, ax & 1023)
+        else
+          ux_hint(x + ex, y + ey, ew, eh, ax & 1023)
+        end
+      end
+      ; letters from the window's own sheet (apps/sheet.p checks every one), cut to the box
+      if what == UL_RUN
+        sh_clip(x + ex, y + ey, x + ex + ew, y + ey + eh)
+        sh_run(win, x + rox, y + roy, c & 0xffffff, s)
+        sh_clip(0, 0, 0, 0)
+      end
+      if what == UL_CARRY
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        cy_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh, (ax >> 12) & 7)
       end
       if what == UL_SLIDER
         ew = imin(ew, rig - ex)
         eh = imin(eh, bot - ey)
         ux_slider((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+      end
+      ; a piece of one of its own pictures: ax is slot | zoom << 8, c the slot's pixel at the corner of the box before the cut
+      if what == UL_PIX
+        ps = ax & 255
+        if ps != 0
+          if ps < PIX_N
+            if pix_g(ps, 0) == win + 1
+              ew = imin(ew, rig - ex)
+              eh = imin(eh, bot - ey)
+              if ew > 0
+                if eh > 0
+                  pix_paint(ax & 0x3ffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
+                end
+              end
+            end
+          end
+        end
+      end
+      if what == UL_DRAG
+        ew = imin(ew, rig - ex)
+        eh = imin(eh, bot - ey)
+        if ew > 0
+          if eh > 0
+            ux_drag_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+          end
+        end
       end
       if what == UL_KEY
         ew = imin(ew, rig - ex)
@@ -528,7 +714,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           end
         end
       end
-      ; the NeOS mark on its tile, in one of its three sizes
+      ; the NeOS mark on its tile, in one of its three sizes, or the picture of a theme (3, 7, 11)
       if what == UL_BRAND
         bw = 44
         bh = 34
@@ -540,9 +726,13 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           bw = 144
           bh = 110
         end
+        if ax & 3 == 3
+          bw = I_LOOK0_W
+          bh = I_LOOK0_H
+        end
         if ex + bw <= rig
           if ey + bh <= bot
-            brand(x + ex, y + ey, imin(ax & 3, 2))
+            brand(x + ex, y + ey, ax & 15)
           end
         end
       end
@@ -588,5 +778,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     end
   end
   ua_set(win, UA_ICAT, 0)
+  gl = static GLP
+  gl.u64[0] = 0
   ret 1
 endfn

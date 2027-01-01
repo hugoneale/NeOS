@@ -1,0 +1,2630 @@
+; apps/smart.tab: made by tools/gensmart.py from apps/smart.txt, apps/settings.map and the word vectors of wink-embeddings-sg-100d 1.1.0
+; (MIT licence, Copyright (c) 2024 GRAYPE Systems Private Limited; made from GloVe). Do not edit: edit apps/smart.txt and run it again.
+; =kind|name    a thing, in order from 0 (kind 1 an app, 2 a page of Settings); then a word, and for each thing it points at its number
+; and how strongly, 1 to f
+=1|Getting Started
+=1|Files
+=1|Browser
+=1|Terminal
+=1|Settings
+=1|Editor
+=1|VEGA
+=1|Calculator
+=1|Images
+=1|Task Manager
+=1|Hive
+=1|System Monitor
+=1|Jepa Kernel
+=1|Devices
+=1|Personalise
+=1|Quick settings
+=1|Notes
+=1|Calendar
+=1|Audio Mixer
+=1|Disk Utility
+=1|P-Type Studio
+=1|Program Check
+=1|Backup
+=1|Chess
+=1|Clock
+=1|Contacts
+=1|Dictionary
+=1|Fonts
+=1|FreeCell
+=1|Games
+=1|Hearts
+=1|Lantern
+=1|Mahjong
+=1|Minesweeper
+=1|Music
+=1|Paint
+=1|PDF Reader
+=1|Photos
+=1|Recorder
+=1|Reminders
+=1|Sheets
+=1|Slides
+=1|Solitaire
+=1|Spider
+=1|Sticky Notes
+=1|USB drive
+=1|Video
+=1|Writer
+=1|Zip
+=2|DISPLAY
+=2|SOUND
+=2|NOTICES
+=2|FOCUS
+=2|POWER
+=2|STORAGE
+=2|WINDOWS
+=2|CLIPBOARD
+=2|REMOTE
+=2|ADVANCED
+=2|ABOUT
+=2|BLUETOOTH
+=2|PRINTERS
+=2|MOUSE
+=2|TOUCHPAD
+=2|KEYBOARD
+=2|PEN
+=2|CAMERAS
+=2|USB
+=2|PADS
+=2|LIGHTS
+=2|WIFI
+=2|CABLE
+=2|VPN
+=2|HOTSPOT
+=2|AIRPLANE
+=2|FIREWALL
+=2|DATA
+=2|PROXY
+=2|COLOURS
+=2|BACKGROUND
+=2|DOCK
+=2|DRAWER
+=2|PANELS
+=2|LOCKSCREEN
+=2|MOTION
+=2|FONTS
+=2|SOUNDS
+=2|ASSISTANT
+=2|CREW
+=2|RIGHTS
+=2|CIRCUITS
+=2|MODELS
+=2|ONLINE
+=2|ENGRAM
+=2|ANYWHERE
+=2|REFLEX
+=2|NEURO
+=2|PAIRED
+=2|SHARED
+=2|SYNC
+=2|SEND
+=2|ROLES
+=2|PHONE
+=2|INSTALLED
+=2|STORE
+=2|DEFAULTS
+=2|STARTUP
+=2|BROWSER
+=2|WINDOWSAPPS
+=2|LINUX
+=2|LIBRARY
+=2|SERVICES
+=2|WATCHING
+=2|LISTENING
+=2|HISTORY
+=2|NEOGAMES
+=2|SPEED
+=2|CAPTURES
+=2|OVERLAY
+=2|WINDOWSGAMES
+=2|SAVES
+=2|YOU
+=2|SIGNIN
+=2|DRIVEKEY
+=2|PEOPLE
+=2|PASSWORDS
+=2|ONLINE2
+=2|CLOCK
+=2|LANGUAGE
+=2|REGION
+=2|TYPING
+=2|SPEECH
+=2|TEXTSIZE
+=2|VISION
+=2|MAGNIFIER
+=2|READER
+=2|HEARING
+=2|MOVING
+=2|CALM
+=2|PROTECTION
+=2|WRONGPW
+=2|RIGHTS2
+=2|LEAVES
+=2|TRACES
+=2|FINDDEVICE
+=2|UPDATE
+=2|LOG
+=2|BACKUP
+=2|SNAPSHOTS
+=2|REPAIR
+able 03 63 1443 1373 1332 1042
+aboard 744
+above 184
+abstract 354
+accent 14d 78d
+accept 895 65 1414 924 873
+access 578 758 763 23 703 733
+accessible 574
+accident 1497
+acclaimed 464 1104
+according 475 1244 174
+accordion 605 694 1374
+account 126f 121d 124d
+achieve 1204
+acknowledge 64
+acoustic 384 604 694 504 344 183
+acquisition 1424
+across 815
+action 31d 845
+activity 143d
+actor 465
+actress 464
+actual 264
+actually 1334 933 1463 1043 573 763
+adaptation 465 1104
+adapter 675 604 454
+add 7d 61d 85d 1456
+addition 1243 733 1343 763 923 523
+additional 1384
+address 2b 25b 77b 71b 1314 414
+addresse 255 25 715 774 1264 1024
+addressed 255 25 775 714
+addressing 254 774 24 1314 714
+adequate 1393
+administration 1394
+admit 934 64
+adopt 894
+ads 24
+adult 1245
+adventure 31d 294
+advertising 24 1423 713 703 923 753
+advice 64
+advise 64
+advised 64
+afraid 935 1334
+after 1036 834 173 1483 563 243
+afternoon 249 176 496 1274
+afterward 964
+again 1463 833 1483 1273 243 523
+against 314
+agency 24 474
+agenda 17d
+agent 89f 88f 10d
+ager 1244
+ago 174 1484 1033 243 1273 833
+agree 895 65
+agreed 894 174
+agreeing 894
+agreement 1064 1224 363
+ahead 174 953 1063 1393 813 1463
+ai 92f 6d 87d 10d 91d
+air 744
+aircraft 746
+airdrop 100d
+aired 465
+airline 744
+airliner 745
+airplane 74f
+alarm 24d
+album 37d 34d 385 404 1134
+alert 51d
+allow 896 1416 753 573 62 1162
+allowed 1417 897 1164 544
+allowing 1418 897 754 574 1164
+almost 1384 763 133 573 973 1003
+along 815 94
+aloud 135d
+alphabet 264
+already 1294 763 173 1043 03 743
+although 993 1242 762 1272 922 522
+alway 934 904 1463 1043 1333 633
+amend 894
+america 244 1293
+american 1245 254
+amid 1434
+among 1246 736 255
+amount 75 1294
+amplifier 604
+ams 1454
+analysi 1425 765
+analyst 956 125
+android 102d 1094
+animated 465 845 1144 1104
+animation 84d 465 204 1104
+anniversary 254 1214
+announce 894
+announced 175 1483
+announcement 175 1454
+annual 173
+anonymou 72d
+another 136 576 976 726 1006 1272
+answer 6a 1334 924 254 1493 1273
+answered 65
+anthology 363
+anticipate 955 125
+anticipated 954
+anybody 936 1334 64 1404 1493 673
+anymore 936 1334 1404 674
+anyone 934 1334 64 1493 1403 923
+anything 1333 933 1493 1403 1463 903
+anyway 934 1404 1464 1334
+anywhere 94f
+aol 26 705 714 1264 754
+apart 133d 834 1494
+appear 954 834
+appearance 14d
+appeared 963
+applause 504
+apple 1024 1084
+application 1084 204 1423 1093 763 1243
+apply 1415 895
+appointment 17d
+appreciate 04 934
+approach 44 234 524
+approval 89d 104
+approve 10d 89d
+approved 898 105
+approving 895
+approximate 74
+april 176
+arabic 266 1285 204
+arcade 29d 685 1154
+architectural 354
+architecture 354 273
+archival 485
+archive 48d 1106 14
+area 1295 574 1414 244 1444
+argentine 1285
+argue 64
+argument 65
+arithmetic 7d
+army 35
+around 834 1464 1004 243
+art 35d 1105 374 344
+article 476 365 25 1074 54
+artificial 6d
+artist 34d 355 1134
+artwork 355 1105 344
+asia 1294
+ask 69 929 1335 254 873 03
+asked 66 925 1334 254 873 933
+asking 67 926 254 1334 1424 1003
+asset 1294
+assigned 35
+assist 04
+assistant 6d 10d 87d
+associate 104 64 874
+attack 1393
+attempt 140d
+attempted 1405
+attempting 1404
+attend 174
+attention 524 1384
+audio 18e 50c 38c 34c 665 465
+august 175
+austrian 1286
+authentication 1235 1224 1254
+author 478 366 54
+authorization 894
+authorize 895
+autobiographical 473
+autobiography 475 364
+autocorrect 130d
+automatically 106d
+automation 90d
+available 763 753 733 573 1413 23
+average 74
+avian 1395 215
+avoid 1495 95
+aware 64
+away 838 1464 1484 1043 813 1153
+awful 934
+baby 1244
+back 1466 1486 833 1043 813 93
+background 79f 14d 784 354
+backup 22f 147f
+bacteria 1394
+bad 1494 544 1404 1464 904
+ballad 346
+band 34d 375 384 1133
+banner 335 1104
+bar 80f
+based 1424
+basement 544
+bash 3d
+basic 1054
+basketball 294 303
+bass 605 694
+bassist 344
+bathroom 544
+battalion 34
+battery 53f
+beating 324
+beatle 345
+beautiful 494
+because 762 522 1242 1272 1372 572
+bed 544
+bedroom 544
+beep 86d
+before 566 836 243 1033 1273 173
+began 05 1064 833 813 1183 173
+begin 1069 814 1393 1073 863 173
+beginner 0d
+beginning 1063 93 1273 813 523 173
+begun 1066 05
+behave 80d
+behind 835 1465 1485
+beijing 324
+being 523 743 1243 1273 763 243
+belgian 1287
+believe 1334 64 933 573 873 973
+bell 51d 864
+bellsouth 704
+beside 109d
+best 464 1163 293 343 523 313
+better 03 1042 1332 762 1462 522
+between 98d 100d
+bible 363
+big 54a 115a 1325 1043 1463 953
+bigger 132d 545 1155 925 1345
+biggest 545 1154
+billboard 404 1104
+billion 74
+bin 14
+binocular 664
+biography 476 365
+bird 1394
+birthday 25d 17d 121d
+black 497 785
+blackberry 1026
+blame 1493
+blender 114
+blind 133d 135d
+block 75d
+blockbuster 465
+blocking 754
+blog 27 1076 1265 474
+blue 49d 785 344 444
+bluetooth 60e 704 674 504 964 453
+board 23d
+bold 47d
+bollywood 465
+bomb 33d
+book 36a 475 1354 1104 1323 163
+boot 106d
+both 1244 734 993 523 922 762
+bottom 80d
+box 108d 494
+boxe 1085
+boy 1246
+brain 96f 91d
+brazilian 1284
+break 1274 93 1463 243 1063 1483
+breaking 1494
+brick 824
+bridge 724
+briefing 173
+bright 49c 786 695 145 354 793
+brighter 495
+brightly 494
+brightness 15d 49d
+bring 64 04 1374 1044 1163 1203
+bringing 544 1043
+british 1286
+broadband 707 605 714 1024 754 23
+broadcast 714 704 753 463 113 723
+broadcaster 714
+broadcasting 714 704
+broaden 1344
+broadway 464
+broken 149d
+brother 234 254
+brown 494
+browse 1d 945 145
+browser 2b 107b 14 144 573 1083
+browsing 15 24 1074
+brush 35d
+budget 40d
+build 58d 1454
+business 1425 1074 524 724 23 923
+button 53d 62d 68d
+buy 1424
+ca 1334 933 1463 873 63 1043
+cable 71d 706 756 115 725 774
+cake 1074
+calculate 7d
+calculated 75
+calculating 75
+calculation 75
+calculator 7f
+calendar 17f 127d 126d
+call 258 1028 64 924 873 1333
+called 254
+caller 254 1024
+calligraphy 354
+calling 1026 256 924 474 94
+calm 138f 525 505 185 1134
+came 173 1483 833 1463 1032 242
+camera 669 378 1418 494 553 833
+can 13
+canceled 174
+cannot 64 1334 1414 893 573 1043
+canva 35d
+caption 136d 1354
+capture 117f
+card 30d 28d 43d 42d
+care 197 934 1244
+career 1464 1144 1433
+cargo 744
+carry 1414 764 574 753
+case 64
+cash 1297
+cassette 386 346 505 674 184
+catalog 1104
+catalogue 1104
+catchy 344
+cd 345 384 373 183 503 913
+cds 344 674 1474 14
+celebrate 254
+celebration 254
+cell 40d
+cello 604
+cellphone 1025 255 604 704 133 663
+cellular 708 606 1025 255
+central 1294
+ceramic 825 324 794 784
+certain 994 734 1244 43 763 893
+certainly 934 903 63 1463 1043 1333
+champion 325
+championship 324 294
+chance 1163 1043 1463 03 1063 1392
+change 47 947 1227 843 1043 993
+changed 146d 44 994
+changing 46 945 1464 1224
+channel 716 706 755 724 114 54
+character 465
+charge 53d
+charged 535
+chart 40d 344
+charting 404
+chassi 954
+chat 6d 143d 24
+chatgpt 92d
+check 21f 19d 145d 1395
+checked 139d 215 194
+checking 216 1455 195 1394
+checkmate 23d
+cheer 503
+chess 23f
+child 1247
+children 124d 255
+chilly 495
+chime 86d
+china 325
+chinese 32d
+choice 99d 45 1454 614
+choose 61d 145d 994 64
+choosing 1455 615
+chore 39d
+chose 614 1454
+chosen 1454 614
+christma 377
+cia 105 64
+cinema 46d 1105 1144
+cingular 705 604
+circuit 90f
+circumstance 64
+cited 475
+citing 475
+citizen 1245 254
+city 24d
+civilian 1394
+classic 344
+classical 344
+claude 92d
+clean 54d
+clear 143d
+clearly 1434 64
+click 62d 86d 14
+clicked 624
+clicking 627 865
+clip 46d 117d 665 374
+clipboard 56f
+clock 24f 127d
+close 1064 1233 1483 133 1053 243
+closing 174
+cloth 354
+cloud 120d 92d
+cnn 24
+coach 105
+coache 304
+coaching 104
+cockpit 384 744
+code 5d 20d 114 1054
+cold 495
+collection 110d 354 364
+collision 1495
+color 787 796 356 146 696 1336
+colored 447 785 495 694 354 144
+colorful 785 144 494 694
+colour 789 1339 698 148 798 358
+coloured 44b 785 495 694 354 144
+column 40d 474 24
+columnist 55 475
+combine 75 615 854
+comcast 714
+come 1044 954 1463 1332 572 872
+comedy 468 1106 1145 1124
+comic 464
+coming 1463 1043 813 1063 953 1482
+command 3d
+commanded 35
+commander 35
+commanding 34
+comment 474 774
+commentary 24
+commercial 724 1174
+commission 234
+common 734 1244 994
+commonly 764
+communicate 704 1283
+communication 705 714 754 254 1114 1024
+company 142d 734
+compared 76 1384
+comparison 1334
+compatible 14 984 574 1094
+competition 244
+compilation 348 376 384
+compiler 20d
+complete 545 1155 1274
+component 585 1014 734 974 134
+composer 346
+composition 346
+compress 48d
+compressed 48d
+computation 74
+compute 76
+computer 987 133 973 733 1083 13
+computing 905 205 14 1094 1084
+concentrate 52d
+concentrating 524
+concept 164 914 954 263 923
+concern 1394 1434
+concerned 64
+concert 346 1134
+concluded 474
+condition 824
+conference 176
+confidential 15
+configuration 1304
+configure 4d 145 945
+configured 44
+confirm 64
+connect 13d 70d 974 1114
+connected 111f 97d 704 714 134
+connecting 705 135 1114
+connection 73b 71a 704 24 1004 753
+connectivity 704 604
+consent 893
+consider 65 894 924 1063 993 43
+console 3c 115c 687 294 1023 13
+consultation 175 254
+consumer 1244
+contact 25f 126d
+container 14
+contemporary 345 355
+content 24 204 54 13 1073 753
+context 264
+continent 1293
+continue 1064 523 1203 1043 63 03
+continued 1434 04
+continuing 524 1434 1384
+contrast 133f
+control 57d 4b 15b 534 113 1393
+controlled 575 44
+controller 68f 31d
+conversation 64 414 254
+convince 65
+cookie 1075
+cooky 107d
+cool 496
+cooler 494
+copied 56d
+copy 18 228 568 458 1478 1323
+core 58d
+corner 78d
+corp 34
+corporation 1424
+correct 1495 1454 1273
+correspondence 1324
+cost 1384
+countdown 24d
+counterterrorism 104
+country 129d 245 1244 254
+couple 255 1244 133
+course 1464
+cox 24
+cpu 11d 9d 475
+crash 149d 744
+crashe 1495
+crashed 1495 744
+crazy 294
+create 04 64 614 754 764
+creating 544
+credit 1294
+crew 744
+critic 474
+critical 923
+crowd 694
+crown 234
+crucial 1236 926 645
+ct 614
+cup 324
+currency 129d
+current 45 1464 1454 994
+cursor 62d
+customer 1244 703 23 1023 253 753
+customise 94d 149 15 45
+customize 149 949 15 45
+customized 144 944
+cyberspace 24
+cylinder 954
+dad 935 1244
+daily 25
+damaged 1494
+dance 346 1135
+danger 1396 1494
+dangerou 1393
+dark 49d 78d 144 694
+darker 785 495
+data 76f 142d 595 1114 114
+database 1423 23 13 763 1083 203
+date 127f 17d 129d
+dated 1294
+dating 1294 173
+daughter 1245 254
+dawn 244
+day 176 244 1273 833 1123 953
+dead 1244 254
+deaf 136d
+deafening 505 184
+deal 1224 1064
+debate 65 174
+debit 285 425 435 305
+debt 1294
+debug 58d
+debut 345 374
+debuted 344
+decade 1434
+december 176
+decide 65 615 1454 894 924 1064
+decided 1064 1463 63 893 523 1043
+deciding 64
+decision 844 894 994 64 314
+declaration 474 364
+decline 954 1434
+decorative 354
+default 105f
+defend 754
+defender 1254
+deficit 404
+define 264
+defined 265 204
+definitely 935 1464 634
+definition 26d
+delayed 174
+delete 1d 143d 55 944
+deleted 15 1434
+demo 345 384
+depicting 374 84
+deputy 104 64
+derive 264
+derived 265
+describe 65 364
+describing 473
+design 955 915 924
+designed 763
+desktop 558 17 447 147 577 797
+despite 1435 1484 174 1464 1033 393
+detail 77f 110d 794 144 13
+detailed 774 474 364 1104
+detected 214 1394
+detector 614
+determine 64
+detonated 333
+develop 584 04
+developer 58f 20d
+device 13b 100b 97b 73a 99a 98a
+diagnostic 142d
+dial 704 254
+dialect 265 1285
+diary 364
+dictate 38d
+dictation 131d
+dictionary 26f
+different 996 1245 735 254
+difficult 1334 1494 193 523 93 1273
+difficulty 1495
+digital 703 663 343 383 712 22
+dim 49d
+dimmed 494
+dining 544
+dinner 1245
+diplomatic 254
+direct 574 1414 754 733
+directed 467 1106 1144
+director 104 64
+directory 1d 1074 24
+directx 119d
+disability 137d
+disc 676 195 545 114 344 384
+discuss 174
+discussed 174
+discussion 176 64
+disease 1395 214
+disk 19e 11c 54c 67c 13 453
+disney 464 293
+display 49e 84 374 834 554 1153
+displayed 496
+displaying 494
+distinctive 784 144
+distracting 1385 524
+distraction 52d 138d
+disturb 51d 52d
+divide 7d 101d
+divided 554
+dividing 74
+dizzy 138d
+dns 77d
+dock 80f
+document 17 367 477 1473 163 1003
+documentary 467 1106 1145
+documentation 15
+doing 1464 03 543 523 1043 903
+dollar 1295
+door 556 545 1084
+doubt 66
+download 19 1049 1079 919 343 23
+downloadable 14 1074 684
+downloaded 16 1075 1044 914 564
+downloading 16 1076 1044 914
+dragon 314
+drama 467 1106 1145 1124
+draw 35d 325
+drawer 81f
+drawing 355
+drive 45c 67c 123c 22a 54a 19a
+drop 74 953
+drum 696 606
+drummer 345
+dry 495
+ds 686
+dsl 705 604
+due 39d 1484
+duet 344
+dump 15
+duo 344
+during 1188 174 243 1273 833 523
+dutch 1286
+dvd 464 664 344 383 503 183
+dying 1384
+dylan 344
+ear 655 494
+earlier 1489 175 1464 1433 1033 1453
+earliest 1294
+early 1483 1183 243 1273 832 522
+earning 955 124 1264
+earphone 60d 507 964
+easier 133d 1164 04 194 1414
+east 1294
+eastern 1295
+easy 1335 1184 194 154 1443 543
+ebay 25
+ebola 214 1394
+economic 1234
+economist 956 124
+economy 1235
+edit 94f 5d 16 1434
+edited 474 364
+editing 54
+edition 364 1454
+editor 5f 476
+editorial 24 474 54
+eds 1457
+effect 86d 84d 45 1224
+effort 1374 64 04 1204 1404 524
+eight 174 244 1274 1464 134
+either 994 573 763 1413 733 973
+elderly 1245
+electricity 535
+electronic 733 703 1013 22 762 982
+elizabeth 234
+else 934 1333 1403 1463 673 1493
+email 25d 126d 516 1025 24
+emotion 965 165
+emphasi 525 1384
+employee 105
+employment 104
+empty 544
+enable 1416 896 64 04
+encourage 05 65 1414 894
+encrypted 1234 1254
+encryption 123d
+encyclopedia 264
+end 96 1063 173 1463 1483 1272
+ended 176 94 1484
+ending 95 175 1064
+endorse 895
+energy 53d
+enforcement 1395
+engine 95f
+english 26d 128d 204 914
+engram 93f
+enlarge 134d
+enormou 1324
+enough 763 1163 1042 1202 192 02
+ensemble 343
+ensure 754 894 1414 224 1203 1393
+enter 1414 894
+entertaining 294
+entertainment 29d 464
+entire 1345
+entitled 364
+entrepreneur 204 584
+environmental 1394
+ep 347 375
+epidemic 1394
+episode 46d 112d 1145
+equalised 1134
+equaliser 113d
+equalized 1134
+equalizer 1137
+equipment 734 1014 193 543 973 133
+erase 19d 140d
+erased 1406
+erasing 140f
+errand 39d
+error 149d
+especially 1245 764 1384 734
+essay 47d 366 1354
+essayist 474
+estimate 956 126
+ethernet 71d 674 704
+euro 1294
+europe 245 1294
+european 1285 243
+eve 174
+even 763 1042 1462 522 1382 542
+evening 248 496 176 1274
+event 17d 245
+eventually 964
+ever 243 1463 523 1043 1273 923
+everybody 935 1333 1403 673 393 1463
+everyone 933 1333 02 1402 392 1042
+everything 1463 933 1333 903 1043 1402
+evidence 13
+exactly 64 1334 934 1274 1404 1493
+examine 64
+example 763 993 573 1333 733 1413
+excel 40d
+excellent 1124
+exception 119d
+excerpt 474
+exchange 1294
+exciting 294
+exe 21d 108d
+executable 21d
+exhibit 374 354
+exhibition 354 374
+existing 1454
+expand 1344
+expect 1334 954 873 1043 63 123
+expectation 956 125
+expected 176 955 1064 1124 1484 1043
+expecting 954
+experience 524 904 934 164 1434
+explain 6d 1335 934 04 924
+explained 65
+explaining 66
+explanation 65
+exploded 334
+explorer 24
+explosion 334
+explosive 335
+export 456
+extend 895 1415
+external 67d
+extra 74
+extract 48d
+extracted 485
+extremely 1384
+eye 49d 784 654
+eyed 495
+eyesight 133d
+fabric 354
+face 122d
+facebook 27 1075 1265 704
+faced 1224
+facility 544
+facing 1224
+fact 63 1333 993 573 763 1492
+failed 1405
+failure 1494
+faint 694
+fall 174 954 94 1464
+familiar 144
+family 25d 124d
+fan 69d 304
+fantastic 293
+fantasy 315
+far 1384 764 1043 1433 1463 833
+fast 96 1165 844 954
+faster 116d 115 845 954 94
+father 255 1245
+fault 77d
+faxe 515 1024 254 1264
+fbi 106 885 894 64
+fear 1394
+feature 833 463 493 1103 1143 663
+featured 344 464 1143 833 373 1183
+featuring 344 834 144 464
+february 175
+feel 639 934 1333 03 903 1463
+feeling 636 165 964
+felt 635
+festival 464 343
+few 1243 732 1042 952 1322 762
+fewer 138d
+fi 70f
+fiction 365 465 1105 1145 474
+figurative 354
+figured 935
+file 1a 98a 228 58 1088 1008
+fill 54d
+filled 545
+film 46a 114a 110a 833 373 1173
+filmed 465 1104 664
+filmmaker 465 1104 343
+filmmaking 464
+final 324 1273 293 243 313 1123
+finale 464
+finally 835 05 1464 564 1273
+financial 1294
+financing 1294
+find 1447 03 1333 63 1043 1372
+finding 1445 475
+finger 63d 65d 455 1374
+fingerprint 122d
+firewall 75f
+firm 1425
+first 1272 242 522 922 172 972
+fiscal 404
+fit 84
+five 173 1273 243 133 1463 1243
+fix 149d
+fixe 1494
+fixed 90d
+flag 33d
+flash 45d 67d
+flashe 136d 694
+flashing 696 1364
+flew 744
+flight 74d
+floor 546 554 823
+floppy 676 115 544 194
+flu 1396 216
+fluent 1284
+fly 744
+flying 745
+focu 52f 138f
+focused 527 1386
+focusing 527 1386
+folder 1d 48d 98d 110d
+folk 346 1245 934 394 1334 1134
+follow 999 1043 1333 63 873 1063
+followed 1484 1184 173 1463 1033 963
+following 1033 1483 1463 1183 173 393
+fondly 934
+font 27f 85f
+footage 1176 375 665 465 85
+football 305 104 294
+force 34 1394
+forearm 654 454
+forecast 12d 95d 1264
+forecaster 955 124
+forecasting 956 126
+foresee 954 124
+foreword 475
+forget 93c 396 1335 705 64 03
+forgot 123d 935 394
+format 19a 127a 129a 343 203 53
+formatting 47d 274
+formula 40d
+forum 174
+forward 844
+four 133 1273 973 1243 173 1463
+fourth 173 133
+fps 116d
+fraction 74
+frame 823
+france 1286
+free 54d 754 574
+freecell 28f
+freedom 895
+french 128d
+friday 178 246 1486 1033 833 493
+friend 25d 1245
+front 554
+frozen 9d
+fuel 534
+full 54b 115b 953 993 1043 523
+fun 29d 1244
+function 20d 394
+functional 204
+functionality 204 1094 1084
+fund 1297
+funny 294
+further 1434
+future 44 524 1224
+gain 734 134
+gallery 37d 355 1104
+game 298 688 1198 287 307 427
+gamepad 68d
+gameplay 117d
+gamer 684
+gap 113d
+gapless 113d
+garbage 18
+gas 534
+gathering 174
+gave 1165 1483
+gdp 955 124
+generally 1384
+genre 344 464 1104
+german 128d
+germany 1285
+gesture 63d
+getting 0b 104b 1464 1494 544 833
+girl 1246
+give 1166 63 03 1413 1043 1373
+given 994 523 1273 923 1163 243
+giving 1166 546 05 1044 1204
+glad 934
+glass 78f 79d 554
+glow 69d 495
+glowing 694
+gmail 126d
+goalkeeper 1257
+going 1464 1043 02 812 1332 1062
+gone 1467 1045 834 04 1484
+good 903 542 1462 1042 02 82
+google 29 1074 703 1263 753 713
+gospel 344
+gotten 05 1045
+government 1294 1394 224
+gps 1425
+graf 1454
+grammar 264
+grammy 344
+grandfather 254
+grandmother 254
+granted 895 1414
+graph 11d
+graphic 85 1304 374
+graphical 14 144 793
+gray 497 785
+great 544 1154
+green 497 784
+grenade 334
+grey 495 784
+grocery 394 1044
+group 1244
+growth 954 1234 124
+gsm 706 606 1024
+guess 935 1335 64 1404 1494 1273
+guest 124d
+guide 0d 363
+guitar 605 695 345 1373 643 383
+guitarist 346
+guy 934 1244 1463 03 1043 293
+h1n1 1394 214
+h5n1 1396 215
+hacker 139d
+hair 495
+half 244 1483 1273 1463 133 173
+halt 95
+hand 137d 655 1464 834 1483
+handheld 1024 133 683 973 13 573
+handle 613
+handset 1027 705 605
+handwriting 65d
+handwritten 1324 13 1473 563 273 853
+hang 9d
+happen 67a 140a 934 1334 1464 953
+happened 1404 934 1333 1493 673 1273
+happening 1405 674
+happy 934 293 1333 03 1463 393
+hard 199 1333 543 1463 1043 1203
+harder 1336 195
+hardly 934
+hardware 1084 204 1093 983 13 573
+harm 1394
+harmful 139d
+harmonica 604 694
+having 523 03 993 1043 1272 242
+header 1134
+headlight 693
+headphone 50d 60d 965 384 1314
+headset 60c 96c 507 385 1315 1414
+health 19d 1393
+healthcare 194
+hear 64 344 1334 923 933 1313
+heard 505 185 1314
+hearing 136f
+heart 30f
+heat 114
+heavy 101d
+held 175
+helicopter 744
+help 1378 07 67 1043 1203 1242
+helped 06 1375 65
+helper 10d
+helping 07 66 1376 1204
+hence 265
+hepatiti 1394
+high 183
+higher 74 184 1384 734
+him 1463 1483 833 573 973 1373
+hired 104
+historian 474
+historical 1434 1144 1464
+history 114f 146f 143d 56d
+hiv 1394 214
+hive 10f
+hold 894 1414 1203 1043 1163 953
+holiday 37d 174
+hollywood 467 1105 1144
+home 115b 834 1463 1483 173 1243
+homepage 107d
+homework 394
+hop 345
+hope 05 1045 64 1374 1334 1204
+hoped 64 04
+hoping 05 64 1044 1374 1063 1203
+horror 465 1104 1144
+hot 494
+hotkey 64d
+hotspot 73d
+hour 24a 127a 175 494 834 523
+house 544
+however 963 1273 993 523 1483 923
+html 365 474
+huge 546 1325 1155 954
+human 894
+humidity 115
+hundred 1244 254
+hungarian 1284
+husband 254
+hybrid 914
+hymn 343
+ibm 1084 1094
+icon 80d
+idea 16d 905 64
+identification 1224
+identify 64
+ignore 64
+illuminated 694
+illustrated 365 474
+image 89 378 798 1174 493 833
+imagery 86 375
+imagine 937 395 1335 704 1403 63
+imaging 616 214 1424
+immediately 835 964
+imminent 1394
+impact 844 864 43
+implementation 204
+import 45d
+important 925 524 1244 644 1233 773
+imported 454
+impose 894
+impossible 1334 1493 1403
+improve 04 524 64 223 1453 1373
+improving 1204
+include 735 1244
+included 1244 254
+including 1246 736 254
+increase 74
+indeed 65 1335 904 574
+indie 345
+industry 1424
+infant 1244
+infected 1395 215
+infection 1395 215
+influenza 1396 215
+inform 65
+informal 174
+informant 104
+information 597 763 1423 753 22 12
+initial 1454 1484 1434 1464
+initially 965
+ink 61d
+insert 15 1434
+inside 59d 545 834
+inspect 21d
+inspected 215
+inspecting 214
+inspired 144
+install 104d 145d 1035
+installed 103f 1454 1044
+installing 1456 1045
+instance 994 1334 763
+instead 542 762 1042 832 992 1462
+instrument 694
+instrumental 384 344
+instrumentation 694 604
+insulation 824
+insurance 194
+intelligence 6d 10d
+intend 64 894
+intended 1414 764 754 894 573 733
+interactive 25 1423 293 1263 923 703
+interface 204 1084 14
+internal 673
+internet 27 757 717 767 737 707
+interpretation 264
+interrupt 51d
+interview 25 1314 64 414 474
+introduced 1464 04 1454
+introducing 04
+introduction 0d
+investigator 104
+ios 1029 684 1094
+ipad 102a 684
+iphone 102d 684 14
+ipod 1026 343 133 533 13 683
+irish 1285 264
+issue 66 174 524
+issued 475
+italian 1287
+itune 1075 15 1044 914 344 683
+january 176
+jazz 346 1134
+jean 924
+jepa 12f
+jet 746
+jetliner 745
+job 10d 52d 90d 88d
+join 70d
+joining 705
+jot 16d
+journal 54
+journalist 475
+joystick 68d
+jpg 8d
+july 176
+june 176 1274
+keep 1436 1205 1372 02 62 1142
+keeper 125d
+keeping 1207 1145 1435
+kept 114d 1205 834 1434 1463
+kernel 12f 1095
+key 92d 123d 64d 137d
+keyboard 64f 137f 69d 60d 130d
+keynote 415 1314
+kid 124c 934 254 294 03 393
+kill 9d
+killing 94
+kind 906 762 542 82 142 1042
+king 23d 304
+kitchen 544
+klondike 42d
+knew 938 1335 64 394
+knive 674 684
+know 936 1334 873 1463 63 392
+knowing 936 1335 64 1494
+known 594 1214 764
+label 346 374
+lady 234
+lamp 695
+lan 71d
+landing 745
+language 128b 26a 91a 20a 473 53
+lantern 31f
+laptop 139 539 979 554 984 13
+large 1328 826 956 866 1345 925
+larger 92b 134b 132b 955 824 864
+last 174 1483 1033 243 1272 952
+late 1484 174 244 1034 1183 833
+later 968 834 1484 563 1033 243
+latest 145c 1435 175 474 1483 1463
+latter 994 1464
+law 895
+layout 130d
+lcd 494
+leader 175
+leading 924 644 1234 804
+league 294 1154 304 104 1163
+learn 0a 936 64 1334 393 1283
+learned 93d 07 64
+learning 04
+least 1004 1383 573 133 253 973
+leave 142e 1044 834 1464 64 923
+leaving 836 1034 1464 1484
+lecture 41d
+led 69d
+left 1486 1465 835
+leg 654
+legal 895
+legislation 894
+less 138b 766 544 993 923 1323
+letter 278 478 858 1328 443 163
+letting 1204
+level 18d
+lexicon 265
+liberty 893
+library 110f 485
+license 1413
+lid 53d
+life 1244 524 1464 253 1433 1143
+light 69f 31d 78d 49d
+lighted 694
+lighting 69d
+like 935
+liked 935
+likely 1044 954 844 1384 174 43
+limit 89d
+limited 574 543
+limiting 895
+line 3d 5d 94
+linguistic 264
+link 2c 100c 715 735 704 753
+linked 1004
+linking 25 1005
+linux 109f 14 1024
+lip 655 494
+list 39d 81d 103d 255
+listed 394
+listen 349 1315 64 1134 1333 873
+listened 1315 345
+listener 344 84
+listening 113f 131d 346
+lit 694
+literally 264
+literary 474
+literature 474 264 1284
+little 763 543 1153 903 1322 952
+live 82d 79d 1246 255 344
+lived 254 1244
+living 1245 254
+load 11d
+loading 115
+local 91d 1244 724
+location 144d 141d
+lock 83f
+locker 544
+login 106d 125d 122d 83d 1404
+long 94 1274 524 243 923 1373
+longer 1383 763 1043 1203 993 523
+look 146 86 816 666 1036 1333
+looked 814 664 84 144 1033 1143
+looking 84 664 143 1033 813 1043
+lose 225 1445 1464
+losing 226 1446
+lost 22d 144d
+lot 03 1043 1463 903 763 932
+loud 18d 50d 865
+louder 504
+loudness 113d
+love 936 344 253
+loved 936 255 394
+low 184
+luminou 694 494
+luna 63
+lyric 348
+machine 985 734 1014 134 974
+macintosh 14 143 1023 793 573 1093
+magazine 365 55 24 474 614
+magnifier 134f 634
+magnify 134d
+mahjong 32f
+maid 104
+mail 126b 515 1025 255 1323 23
+mailed 1265 513
+mailing 1266 254
+main 925 1234 644
+mainframe 554 14 984
+maintain 224 1204
+maintenance 195 1494
+major 925 544 1434 644 1244
+making 545 762 1042 522 02 812
+mall 394
+malware 21d 139d
+man 974 134 574
+manage 61d 03
+managed 614
+management 44
+manager 9f 125d 104
+manual 36d
+manuscript 1474 564 14
+many 1245 734 253 763 1382 522
+march 176
+market 1295
+marketing 1424
+match 329 294 314 303 233 463
+matche 326 295 303 313 1163 1153
+math 7d
+mathematic 74
+matter 66 1494
+maybe 934 1463 1333 393 1402 02
+mci 705
+mean 263 942 42 1332 542 902
+meaning 26d 475
+meant 64
+meanwhile 174
+measure 895 904
+mechanism 94
+media 25 704 714 754 734 763
+medical 195
+meet 954 174
+meeting 17d
+megabyte 76d 114
+melody 348
+member 1245 254
+memo 16d 38d 44d 475
+memoir 475 365
+memorandum 474 164 444
+memory 93f 11d 45d 9d 143d
+menu 118f 81d
+message 517 927 1027 1323 473 253
+messaging 1264 254 704 24 753 1023
+met 174
+metal 784
+method 765 734 94 574
+mexican 1284
+mice 60d
+microphone 50b 38b 141b 131b 605 664
+microprocessor 116 95 474 984
+microsoft 26 1085 204 1094 1074 13
+mid 174
+midday 246
+midnight 245 1274
+military 1395 34 224
+million 1294 74
+mind 934 163 903 1333 63 83
+mine 33d
+minesweeper 33f
+minimum 894
+minisery 464
+minister 174
+ministerial 175
+minute 24d 1276 1134
+missile 334
+mistake 1496 1405 1274
+mixer 18f
+mobile 1029 706 604 24 254 714
+mode 74f 78d
+model 91f 12d 92d 95d
+modem 705 604 714 614 674
+module 543
+mom 1244
+moment 934 903 523 63 1403 393
+monarch 234
+monday 179 247 1486 1034 834
+monetary 1294
+money 129d 04 544 1374 764
+monitor 11f 49d 1424
+monitored 114 494
+monitoring 116 495 1424
+mono 136d
+montage 1174
+month 177 1483 953 243 1033 523
+morning 24d 177 496 1275
+mostly 823
+mother 1246 255
+motion 84f 138d
+mountainou 574
+mouse 62f 137f 604
+move 15 845 1042 92 1462 1222
+moved 1464
+movement 84d 138d
+movie 469 1106 1145 834 663 1123
+moving 844 834 814 1464
+movy 110b 468 1147 834 1173 373
+mp3 34d 15 1074 504 384
+mri 616 214
+msn 26 1265 1075 1114
+much 766 1383 522 542 922 1042
+multimedia 344 204 703 503 183 383
+multiplayer 1174
+multiplied 74
+multiply 7d
+munition 334
+mural 355
+museum 355 1105 374
+music 34b 1139 384 203 463 373
+musical 347 1136 465 1104 383
+musician 347 1134
+mute 18d
+myself 935 1335
+myspace 25 1074 1264
+name 25a 59a 121a 265 474 1323
+named 594
+nation 1297 244
+natural 534
+nbc 713
+nearly 1384 174 134 1004
+necessarily 64
+necessary 1415 895 1164 64 1333
+neck 654
+needed 04 64 1374 1163 1203 1043
+negotiation 174
+neighbor 254
+neighboring 1294
+neither 64
+neo 145e 143e 93c 109c 69c 128c
+neogame 115f
+neon 695
+netflix 111d
+netscape 27 1076
+network 719 118 708 758 728 778
+networking 24 704 713 753 733 1073
+neuro 96f
+never 933 1463 1043 743 1333 1272
+new 28 1048 1458 953 473 1242
+newspaper 26 614 444
+next 1125 955 173 1063 1273 243
+nextel 704
+night 49a 246 175 1274 833 1123
+nine 174 244 1464
+nintendo 688 1155 34 294
+nobody 937 1334 1404 1494 673 1463
+noise 864 184 504
+noisy 504 184
+nokia 1024
+nonfiction 474
+noon 245
+nor 64
+northern 1295
+nose 655 494
+note 16f 44f 1325 474 364
+noted 474
+nothing 903 933 1333 1463 1493 1403
+notification 51f
+noting 1434 474
+notion 64
+novel 366 465 474 1144 1104
+novelist 476
+novell 1094
+november 175
+now 1462 1042 522 952 572 242
+number 7c 25c 40c 129c 1244 733
+numerou 1244
+obtain 1415 895
+obtained 14
+obviou 64
+obviously 935 1494 1404 634 904
+occasion 254
+october 175
+offer 1413 1163
+officer 104
+official 174 474 1394 24
+offline 74d
+often 765 1245 734
+ok 1334
+once 746 523 243 1273 1373 1463
+one 1244
+online 1268 928 27 1427 754 704
+opaque 784
+open 8d 106d 123d 105d
+opening 174 1064 1274 814 323 953
+opinion 163
+opponent 23d
+opportunity 04 1164 1044 64
+oppose 894
+opposed 964
+opt 1454
+optic 703
+option 4d 993
+orange 495
+orchestra 344
+order 1415 894 1274
+origin 264
+original 1465 595 1455 204
+os 1095 1025 24
+other 1249 738 254 763 573 542
+ought 64 1334
+outbreak 1394
+outlook 126d 956 124
+outside 595 834
+overlay 118d
+overnight 245
+own 648 993 543 1243 523 763
+p 20f 96f 58d
+pace 95 1164
+page 28 368 478 1078 1323 1353
+paint 35f 784 794
+painted 356
+painter 356 345
+painting 35d 1104 374
+pair 13d 32d 60d 97d
+pale 494 784
+palette 785 694 144 354 793
+pamphlet 475
+pandemic 1395 214
+panel 82f
+paper 61d 44d 16 364 1324
+parent 1248 256
+pari 1284
+parody 464
+part 1346 522 572 762 992 1242
+participant 174
+particular 994 64 523 43 1383 1493
+particularly 1384 1244 764 1434
+partition 19d
+passenger 744
+passkey 125f
+password 123e 125e 140e 122c 70c 1063
+past 1465 1484 1434 813 833 1273
+paste 56d
+path 90d
+patience 28d 42d 43d
+patron 1244
+pay 1294
+paying 1294
+payment 1294
+pc 13 683 573 793 143 1082
+pcs 984 14 554 703 573 133
+pdf 36f 14 1004
+peace 1204
+peaked 404
+pen 65f
+pencil 615
+pentium 115
+people 124f 25d 1294 734
+percent 7d 734 134 174
+percentage 75
+percussion 606 696
+performance 11d 116d 344 1124
+performed 344
+performer 344
+performing 344
+perhap 765 1384 63 523 1273 903
+period 1184 1274
+permission 87d 89d 141d
+permit 897 1417 874
+permitted 895 1414
+person 1243
+personalise 14f 949 15 45
+personnel 1394
+persuade 64
+phone 1028 257 703 133 603 983
+phonetic 264
+photo 37a 88 1028 1174 663 793
+photograph 376 85 1025 1175 663 793
+photography 356
+phrase 268 477
+pianist 344
+piano 344 604
+picasso 354
+picture 87 357 377 1177 1217 837
+pile 14
+pilot 745
+pin 122d 684 624
+pink 497 785 444 694
+place 1274 244 523 923 953 1373
+plain 5d
+plan 1454 1044 1064 893 43 233
+plane 748 1495
+planned 1064 174
+planner 17d
+plaster 354
+plastered 1104
+play 316 296 466 346 1126 303
+playback 113d
+played 296 315 345 465 1125 303
+player 307 313 293 233 343 323
+playing 295 345 315 464 1124 304
+playoff 304 294 314 323
+playstation 68d 1156 35 294 1024
+playwright 474
+plug 67d 604
+plugged 674
+png 8d
+poem 475 344 364 1354
+poet 475
+poetry 475 364 344
+point 148d 1274 924 244
+pointed 944
+pointer 62d 132d
+pointing 94d
+police 1394
+policy 234 174 44 1394
+polish 1286
+pop 347 1135
+popup 51d
+portable 134 973 983 13 533 733
+portal 24 1074
+portrait 356 84 374 794
+portuguese 1287
+posed 1394
+positioning 1424
+possibility 1394 64
+possible 1393 43 1433 63 1413 1223
+post 24
+postcard 1104
+poster 110d 84 374 1174
+postponed 174
+potential 1394
+power 53f 45 575
+powered 955
+powerpoint 41d 405
+precisely 64
+predict 12d 95d
+predicted 957 127
+predicting 958 128
+prediction 12d 957
+preface 475
+prefer 614
+preference 4d
+pregnant 1244
+premiere 464
+premiered 464
+prepare 1064
+preparing 1065
+present 995
+presentation 41d
+presented 415
+preserve 224
+press 25 474
+pressure 44
+pretend 935 1334
+pretty 84 814 664 904 144 1463
+prevent 756 95 1414 894
+previou 146a 1485 174 1434 993 1173
+price 734
+prince 235
+princess 235 304
+print 619 1473 13 373 363 83
+printed 615 1474 14 563 1323 443
+printer 61f
+printing 616
+prior 1465 1274 1294 1184 563
+priority 175
+privacy 107d
+private 107d 72d
+probability 73
+probably 1464 1044 764 1334
+problem 149d 65 394 44
+process 95 44
+processe 9d
+processing 94 544 194
+processor 11d 47d 95
+produced 1104 464 1144
+production 465 1145 1104 204
+profile 121d
+profit 954 734 134
+program 114 44
+programme 114 44
+programming 5a 20a 58a 704 714 753
+progress 120d
+project 524
+projected 956 125
+projection 957 126
+promote 524
+prompt 3d
+prompted 244
+pronunciation 266 1304
+proposal 895 174
+propose 895
+proposed 895
+proprietary 1093
+protect 75d 1395 894 224 63
+protected 1394 754
+protecting 756
+protection 139f 755 894
+prototype 954
+prove 64
+provide 754 1414 573 63 763 893
+provided 754 574 764 594 1243
+provider 704 754 714 23 1113 1023
+providing 755 575 723
+province 1294
+provision 894
+proxy 77f
+public 725 1075 924 913
+publication 365 474 24
+publish 474 164 364
+published 366 475
+publisher 55 474
+publishing 24
+pull 1464 1484
+pulled 1484 834 1464
+punk 346
+purchase 1424
+purple 497 785 694
+push 843 63 03 1232 1392 522
+pushed 1464 1484
+put 1462 1482 1202 1272 832 1042
+putting 1205 545 04 1044 1464 1494
+puzzle 33d 32d
+qualifying 324
+quality 112d 114 1164
+quantify 75
+quarter 954 73
+quarterfinal 324
+quarterly 954
+queen 30d 23d
+question 6d 1495 1334 1274 924
+quick 15f 118f
+quicker 1166
+quickly 1464 834
+quiet 18d 52d 50d 113d 1385
+quite 1385 904 764
+quote 1455
+quoted 24
+radio 74c 714 704 603 753 113
+rail 724 763
+raise 64 03
+ran 95
+rap 344
+rat 605
+rate 74
+rather 763 992 1382 542 42 902
+ratify 894
+rating 111d
+read 367 1357 1327 163 473 202
+reader 36f 135f 84
+reading 1355 1325 365
+ready 1065 1045 1464 1204 64
+reality 834
+realize 936 05 1334 394
+realized 935
+really 933 903 1463 1333 02 632
+reason 65 1493 1333 1273 903 573
+rebuild 225 1484 1474
+recall 935
+recalled 934
+recap 1454
+recast 1457
+receive 76d 894 1414
+recent 143c 1456 175 1485 1464 1183
+recently 175 1484 1434 964
+recommend 894
+recommendation 894
+record 38d 117d 143d 1464
+recorded 386 346 374 1434
+recorder 38f
+recording 38b 346 1135 204 374 463
+recover 22d
+recovered 224
+recovering 224
+recovery 123f
+recycle 1d
+recycled 14
+recycling 16
+red 498 785
+refer 265
+reference 54 1324 164 264 473 1003
+referred 594
+referring 474 1314
+reflected 1334
+reflex 95f
+reform 174
+refuse 894 1414
+refused 895 1415 874
+refusing 894 1414
+regain 225
+regarding 64
+region 129f 243
+regional 1294
+regular 174
+regulation 894
+reject 895
+relate 64
+related 734 1244
+relative 255 1244
+relatively 1386 1324
+release 344
+released 346 375 464
+remake 465
+remark 1315 415
+remember 39a 70a 93a 1335 03 873
+remembered 936 394
+remembering 935 395
+remind 39d 934 1334 64
+reminded 395
+reminder 39f 44d
+reminding 396
+remix 346 374
+remixe 345
+remixed 345
+remote 57f
+remotely 57d
+removable 544 674 194
+remove 97d 103d 85d
+removed 1035 974 854
+removing 1034 974 854
+rename 1d
+renaming 14
+renewable 534
+repair 149f 19d
+repaired 1495
+repairing 1494
+repeat 64d
+repertoire 344
+replied 63
+reply 1353
+report 47c 1455 1434 24 174 1483
+reported 475 24 174
+reporter 1315 474 54 24
+reporting 474
+reproduced 564
+request 142a 895 1414 473 63 873
+requested 895 1425 1414
+requesting 1424 894
+require 896 1416 754 574 733 763
+required 896 1416 574 754 764
+requirement 895
+requiring 895 1414
+reset 149d
+resident 1245 254
+resolution 49d
+resource 534
+respond 64
+response 1024 1394 1434
+responsibility 394
+rest 1463 1483 1043 952 242 832
+restaurant 1044
+restore 22d 148d 147d
+restoring 225 1484 1474
+restrict 894
+restriction 896
+result 394 44 1434 994 1223 1463
+resume 1065
+retransmitting 1454
+return 1463 1482 832 92 1062 1002
+returned 964
+reuse 15
+reveal 64
+review 474
+rgb 69d
+rid 1404
+riff 344
+right 89b 1464 1484 1393 833 1273
+rise 74 954
+risk 1494
+roadside 334
+robot 6d 10d 88d
+robotic 65 903
+rock 347
+rodent 603
+rom 675 114 194 544
+romanesque 273
+romanian 1284
+roof 554 824
+room 54d 555
+round 324
+rounded 78d
+router 70d
+row 40d
+royal 234
+rubbish 16
+rule 895 204 53
+rumble 68d
+run 108a 91a 94 1153 1463 1273
+running 9d 914 1084
+russian 1284
+safe 21c 22c 120c 139c 147c 723
+safeguard 754
+safer 1394 224 1204
+safety 1395 194 224
+sale 1424
+same 995 1272 922 522 762 242
+sang 343
+sar 1394
+satellite 715 704 1024 754
+saturday 177 246 494 1484 833 1273
+save 120f 1254 534
+saved 125d
+saving 53d
+saw 833 03 1463 1483 973 1143
+saxophone 605 694
+say 1333 573 1043 1243 873 63
+saying 475 64 174 1484
+scan 21d 61d
+scanned 614
+scanner 61f 214
+scanning 617 215
+scene 375 84 464 834
+schedule 17d
+scheduled 175 1065
+scheduler 12d
+scheduling 174
+sci 704
+score 29d 304 314
+scoring 305 324 294 314 1204 1183
+scottish 1284
+scream 504
+screen 839 1359 1158 498 1138 558
+screenplay 465 54 1104
+screenshot 117d
+screenwriter 474
+script 3d 5d
+scroll 62d
+scrolling 63d 62d
+sculpture 357 374
+sealed 123d 108d 109d
+search 81f 24
+searching 815
+season 1183 303 313 1153 293 1163
+second 243 1273 133 973 572 1002
+secret 104
+secure 72b 224 1394 1203 1473 573
+secured 724
+securing 724
+security 22c 139c 64 103 573 43
+see 575 975 875 855 1335 83
+seeing 1333 03 1123 933 1043 973
+seek 896 1415 65 04
+seeking 894 1414 64 04
+seem 813 83 953 903 143 1043
+seen 833 1433 573 1333 83 763
+sega 686
+select 614 1454
+sell 1424
+semifinal 325
+seminar 415
+send 100b 76a 142a 64 03 923
+sending 1426 1006
+senior 104 64
+sense 905
+sensor 1014 734 134 973 613 663
+sent 1005 1425 474
+september 175
+sequel 466 1104
+seriou 1495
+server 778 14 1084 1093 203 553
+service 111c 92a 754 704 713 723
+sery 114d 465 1124 1184
+session 175
+set 1278 243 523 923 953 1373
+setting 4f 15f 99f 1276
+setup 4d
+seven 175 1464 244 1274 134
+several 1246 735 254 1433 1323 823
+shade 787 696 145 495 354 793
+shadow 494 784
+shape 785 145 694 84
+share 73f 13d 74
+shared 99f 98f
+sheet 40f 614 444
+shell 3d
+shift 45 944 524 1224
+shiny 495 784
+shop 104d
+shopping 39d
+short 543
+shortcut 64f
+shortly 836 245 1035 564 964
+shout 504
+show 1189 839 464 663 1143 1123
+showed 834
+showing 835 84 663 1183 793 1213
+shown 836 1185
+shutdown 53d
+shutout 1204
+sibling 1244
+sick 138d
+side 55d 82d 804
+sign 36d 83d 106d 1225
+signal 96f
+signaling 964
+signature 36d
+signed 1225 364 1064
+significant 1324 924 1384 1434
+signing 122f 1065 364 834
+silence 52d
+similar 994 733 763 1433 1323 1243
+simply 1494 1274 1333 63 1403 903
+since 173 1183 1033 1273 243 1483
+sing 345
+singer 346 1134
+singing 346 1135
+single 344 994
+sister 254
+sitcom 464
+site 25 1414 1074 1444
+sitting 543
+situation 1495 63
+six 174 243 1273 1463 133 1483
+size 132f 49d 925 1344
+sized 1325 494
+sketch 35d
+sketche 356
+skin 494
+sky 494
+skype 1264
+slang 265
+sleep 53d
+sleeping 533
+slide 41f
+slideshow 41d 37d
+slow 9d 1165 844
+slowdown 954
+slower 1167 94 954
+small 95a 82a 86a 132a 1345 924
+smaller 1329 927 1347 955 825 864
+smallest 1325
+smartphone 102d
+smile 495
+smooth 84d
+sms 1264 253
+snap 55d
+snapped 556
+snapping 55d
+snapshot 148f 37d
+snippet 1175
+soccer 304
+software 206 1096 1086 23 1073 983
+solitaire 42f 28d 43d
+solo 345 384
+solve 1494
+sometime 764
+somewhere 945
+son 254
+song 34d 376 1136 385
+songwriter 346
+sony 684
+soon 833 1043 1462 962 562 02
+sorry 935
+sort 905 83 143 1333 663 63
+soul 345
+sound 50c 86c 38a 18a 136a 344
+sounded 864 183 503
+sounding 865
+soundtrack 347 375 464 384 1134 1104
+source 5d 594
+southeast 1294
+southern 1295
+space 54d
+spade 30d
+spain 1285
+spam 1264
+spanish 128d
+speak 131d 128d 64 264
+speaker 18d 50d
+speaking 131d 1286
+specific 734 994
+specification 59d
+spectator 694
+speech 131e 41c 254 24 923 773
+speeche 415 1315
+speed 116f 11d 95d 62d 84d
+spelling 26d 130d
+spending 405
+spider 43f
+spinal 964
+split 55d
+spoke 1318 1285
+spoken 1286 1316 266 204
+spoof 464
+sport 294
+spray 354
+spreadsheet 40d 414
+spring 1064
+squad 104
+squadron 34
+stacked 404
+staff 104 523
+stain 354
+stained 794 784
+standard 105d 114 204 263 43
+star 464
+starred 466 1104 1144
+starring 466 1105 1144
+start 1067 816 866 1076 1396 93
+started 0a 1064 814 1073 863 1393
+starting 1064 814 1393 1073 863 93
+startup 86d
+state 1294
+statement 476
+stating 474
+station 714 704 754
+stay 1205 1044 1464
+stayed 1145
+steam 119d
+step 908 843 1063 1223 43 93
+stereo 506 385 345 185 604 1364
+stick 45d 67d 68d
+sticker 1104
+sticking 674
+sticky 44f 137d
+still 1042 1462 762 522 1242 742
+stir 74 854
+stock 734 134
+stole 1444
+stolen 144d
+stop 9c 1064 1394 1464 813 1203
+stopped 95 05 834
+stopping 96
+stopwatch 24d
+storage 54f 1d 19d
+store 1046
+stored 546 16 195
+story 366 465 474 83
+storyline 464
+straight 1464
+strain 1394
+strategy 23d 524 43
+streamed 1115
+streaming 111d
+strengthen 224
+string 604 694
+strip 69d
+strong 1434
+student 1244
+studio 20d 385 345 374 464 1133
+study 523
+style 14d 27d
+stylu 65d
+subject 64
+submit 895
+submitted 474
+subscriber 705 714 24 754 1114
+subscription 111d 24
+subsequent 1464
+subsequently 965
+subsidiary 1425
+subtitle 112d 136d
+subtract 7d
+such 736 1246 765 574 754 1414
+suggest 66 124 954
+suggested 64 474
+suggestion 130d
+sum 7d
+summer 174 1184
+summit 174
+sunday 177 246 494 1484 833 1033
+sunny 495
+super 64d
+supply 193
+support 965
+supported 96d
+supposed 1334 1044
+sure 1333 933 1462 62 1042 1202
+surely 934
+surf 2d
+surfer 25
+surfing 26
+surveillance 1424
+swedish 1285
+swine 1395 214
+swipe 63d
+swiss 1286
+switch 55d 88d 155
+switche 15d 556 884
+switched 557
+switching 55d 885 154
+sync 126d 99d 98d
+syntax 265
+synthesizer 606 695 1374 1304 644
+system 118 47 203 733 573 1012
+table 40d 803
+taiwanese 324
+take 1042 1162 1462 62 02 1372
+taken 1483 1463 833 1042 522 992
+taking 543 832 02 1042 522 242
+talk 68 418 878 173 1333 253
+talked 935 64 874
+talking 65 874 1313 413 1123 933
+tap 63d
+tape 384 664 503 13 463 1413
+tapping 634
+tariff 454
+task 9f 39d
+taskbar 80d
+taught 934
+tax 1294
+teach 06 934
+team 10b 305 294 313 1153 1163
+teammate 304
+technology 204 734 1084 704 764
+teen 1245
+teenager 1245
+telecom 704
+telecommunication 706 604
+telemetry 142d
+telephone 25d 1029 704 714 1264
+telephony 706 606
+televised 414
+television 713 493 703 463 833 663
+tell 1336 64 934 923 393 873
+telling 65 1335 924 253 873 413
+temperature 11d
+ten 254
+term 994 44 264
+terminal 3f 58d
+terminology 264
+territory 1294
+terrorism 1395
+terrorist 1394
+test 58d
+testing 586
+tether 73d
+text 1328 57 1007 167 473 363
+texture 694 784 144
+thank 934
+thanksgiving 374
+theater 466 1104
+theatre 465
+theatrical 465 1104
+theme 14d 78d
+theory 164
+thesi 473
+thick 784 494
+thin 494 784
+think 934 1333 1463 873 902 1042
+thinking 1494 1463 933 03 163 903
+third 133 973 243 1273 722 572
+though 763 992 522 922 1272 242
+thought 167 967 933 1333 1463 1493
+thousand 1244 254
+threat 139d
+threatened 1394
+threatening 1394
+three 1243 1273 133 173 733 1463
+thriller 465 1104
+throne 234
+through 818 1463 833 1483 523 1273
+throughout 1184
+thu 264
+thumb 45d 656 634
+thursday 179 247 1486 1034 834
+ticking 245
+tie 1004 254 323
+tile 32d 82d 354 794
+time 1275 245 925 525 1375 832
+timer 24d
+tiny 1327 955 825 865
+tip 0d
+tissue 404 964
+titled 345 365 374 464 474
+today 173 243 952 522 1332 572
+todo 39d 94
+toe 655
+together 101f 13d
+toggle 15d
+told 1314
+tomorrow 954
+tone 1314
+tongue 653
+took 03 1483 1273 243 833 1463
+tool 1084 204 983
+top 80f
+topic 64
+total 74
+touch 65f
+touchpad 63f
+tough 194
+tour 0d
+touring 04
+tournament 326 295 304 313
+town 245
+toxin 1394
+track 344 1164 384 114
+tracked 1424
+tracking 111d 142d 764
+trackpad 63d
+traffic 76d
+transfer 100d
+translate 26d 128d
+translated 1324 164
+translating 264 1284
+translation 54 1324 264 164 1283 203
+transparent 78d
+transportation 1114
+trash 1d
+treatise 474
+trick 30d
+trio 345
+trip 174 04
+trouble 149d 05 1045 1464
+true 265
+truth 64
+try 64 04 1373 1043 1203 1462
+trying 04 64 1373 1203 93 1463
+tuesday 179 1486 246 1034 834
+tune 34d 1134
+tunnel 72d
+turbine 954
+turn 1042 1462 842 572 1332 972
+turned 834 1464 1483 743 573 1043
+turning 835 544 94
+tv 464 714 663 703 833 23
+tvs 495 664
+twice 244 1274
+twitter 1265 25 1074 254
+two 1243 733 133 1273 973 1002
+type 20e 3c 58c 105c 734 764
+typeface 27d 85d
+typing 130f 137d
+typography 27d 855
+ubuntu 109d
+ultrasound 615
+unable 224
+unanimously 894
+under 994
+undercover 885 105
+understand 65 05 1334 934 393 1283
+understood 65
+undo 146d 148d
+unfortunately 1404 934 673
+uninstall 103d
+unit 129d 1424
+united 1294
+unix 1096 14
+unless 894
+unpack 48d
+unreleased 344
+until 834 1273 243 563 523 1033
+update 145f 146f
+updated 1457 1466
+upgrade 145d
+upgraded 1454
+upgrading 1455
+upstair 544
+urge 64
+usage 11d
+usb 45f 67f 22d 605 714
+use 76a 141a 738 578 758 1243
+used 76b 737 1416 576 756 1243
+user 1246 23 753 703 733 763
+using 767 736 576 1416 756 993
+usually 764
+utility 19f
+value 734
+variou 1246 736 254
+vcr 604
+vega 6f 87f
+vehicle 954
+velocity 113
+venture 1424
+verizon 706 605
+vernacular 265
+version 59c 146c 145c 914 343 463
+victim 1244 254
+video 467 666 1173 383 343 372
+videotape 665 464 1174
+view 1334 84 1434
+viewer 8d 1354 363
+viewership 1114
+viewing 84 494
+viral 1394 214
+virtual 55d
+viru 21d 139d
+viruse 1397 216
+visit 174
+visitor 1245
+visual 844 863
+vital 1234 644 924
+vivid 374 493 83
+vocabulary 26d 1284 204
+vocal 346 695 605 384
+vocalist 345
+voice 38c 131c 135c 504 184 863
+volume 15d 18d 50d
+vote 894
+voted 895
+vpn 72f
+vulkan 119d
+wait 1333 63 1063 1463 873 1043
+waiting 244 1044 1144 834
+wake 24d
+wall 784 824 554
+wallpaper 14d 79d
+wanted 64 1334 923 1043 933 873
+wanting 64 04
+warm 49d
+warmer 494
+warned 1394
+warning 515 1394 244 1024
+waste 15
+watch 114e 46c 1125 664 83 1333
+watched 114d 1125 464
+watching 112e 1146 466 934 1133 393
+way 64 04 523 1333 163 1373
+weather 82d
+web 27 1077 704 754 714 1264
+webcam 66d
+website 29 1075 1263 703 753 923
+wedding 254 174
+wednesday 179 246 1486 1034 834
+week 176 243 1483 953 1033 833
+weekend 177 245 494 1124 1063 953
+weekly 24
+welcome 0d
+welcoming 04
+well 1242 522 762 732 542 1012
+welsh 1285 265
+went 1464 1484 04 833 1153 243
+western 1295
+whatever 934 64 1404 1334 1493 903
+wheel 954
+whenever 1405 674 64 1334
+whether 65 1333 573 923 973 893
+while 243 833 1373 1243 523 1273
+white 495 784
+whoever 934
+whole 1344
+wi 70f
+wider 1324
+widget 82f
+wife 254 1244
+wifi 709 607 1025 714 253 753
+wii 687 1154 34
+willing 65 924
+win 324
+window 55b 119b 108b 219 793 543
+winning 1174
+wipe 140d
+wiping 1405
+wired 71d
+wireless 609 709 1025 714 253 753
+wish 65 1334 934 924 04 393
+without 543 833 522 242 1042 1272
+wo 1464 1043 1333 63 873 933
+women 1245
+wonder 936 1334 394
+wondered 934
+wonderful 294
+wondering 935
+word 268 478 1283 203 1323 593
+wore 494
+work 1018 527 777 1247 353 1103
+worked 526 1245 1015 774
+worker 105 1244
+workflow 90d
+working 526 1245 1015 774 03 1373
+world 24d 1294 1274 524
+worried 1494
+worry 1494 64 934
+worse 1494
+wrist 454 654
+write 20b 16b 47b 364 1354 1324
+writer 47f 55
+writing 475 364 164 204 54 523
+written 364 1324 164 474 54 203
+wrong 140e 127c 149c 64 1334 1464
+wrote 366 475 1324 1354 164 53
+xbox 68d 1155 34 294 1024
+xml 364
+xp 553 1083 1093 1023 213 13
+yahoo 28 1264 1074
+year 174 523 243 953 1273 1462
+yellow 497 785 444 694
+yes 64 934 1334
+yesterday 174 244
+yet 1043 1432 62 1272 522 1032
+york 1045 1455
+young 1245
+youngster 1245
+yourself 1334 934
+youtube 25 464 1074 663 1173 1263
+zip 48f
+zone 127d
+zoom 132d 134d

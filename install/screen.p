@@ -204,6 +204,10 @@ fn pix_poll -> i64 !hw
       end
     end
   end
+  ; the pointer has rested on something for two seconds: say what it does (shell/tip.p)
+  t = call ms_now
+  due = call tip_due t
+  dirty = or dirty due
   if ne dirty 0
     call pix_show
   end

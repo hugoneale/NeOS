@@ -70,7 +70,7 @@ fn gt_w t:i64 -> i64
     ret 2048
   end
   if t == GT_PIC
-    ret IMW
+    ret PIX_W
   end
   if t == GT_GUESS
     ret 768
@@ -85,7 +85,7 @@ fn gt_w t:i64 -> i64
 endfn
 fn gt_h t:i64 -> i64
   if t == GT_THUMB
-    ret 1024
+    ret 1376
   end
   if t <= GT_OUT
     ret gget(G_H)
@@ -103,7 +103,7 @@ fn gt_h t:i64 -> i64
     ret 2048
   end
   if t == GT_PIC
-    ret IMH
+    ret PIX_H
   end
   if t == GT_GUESS
     ret 36
@@ -183,8 +183,7 @@ fn gt_mem t:i64 -> i64 !hw
     a = addr b
   end
   if t == GT_PIC
-    b = static VIMG
-    a = addr b
+    a = pic_phys()
   end
   if t == GT_THUMB
     b = static THB
@@ -364,8 +363,8 @@ endfn
 fn gx_draw first:i64 n:i64 !hw
   gpc_div(1, 0, 1, gget(G_W))
   gpc_div(1, 1, 1, gget(G_H))
-  gpc(1, 2, IMW, 0)
-  gpc(1, 3, IMH, 0)
+  gpc(1, 2, PIX_W, 0)
+  gpc(1, 3, PIX_H, 0)
   gb_use(SH_QUAD, GT_GLYPH, GT_IMAGE, 1)
   gb_const(2)
   gb_draw(first, n)
@@ -531,6 +530,10 @@ endfn
 fn gx_cursor !hw
   m = static MST
   if m.u64[M_ON] == 0
+    ret
+  end
+  ; a game that fills the screen draws its own pointer when it wants one
+  if gf_win() != 0
     ret
   end
   a = gq_get(1)

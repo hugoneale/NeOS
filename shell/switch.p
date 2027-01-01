@@ -1,5 +1,5 @@
 ; switch.p: moving between windows, as in Windows 11. Alt+Tab, Task View and virtual desktops, the previews over the taskbar,
-; the menu of a window (Alt+Space or the right button on its title), show desktop, and moving or sizing with the keys.
+; show desktop, and moving or sizing with the keys.
 ; Small pictures of the windows are taken when one of these opens. Compact P-Type (lowered by `p op`).
 
 const UX_ALT 470
@@ -57,6 +57,12 @@ fn th_take id:i64
   mo_set(mo.win_h + id, oh)
   mo_set(mo.win_oy + id, oo)
   mo_set(mo.win_a + id, oa)
+  ; without the strip that lies under the top bar
+  if wget(id, W_MODE) == M_MAX
+    un = win_under(y)
+    y += un
+    h -= un
+  end
   tw = WPW
   th = h * WPW / w
   if th > WPH
@@ -183,7 +189,11 @@ fn over x:i64 y:i64 w:i64 h:i64 -> i64
 endfn
 ; a small round close button in the top right corner of a card
 fn card_x key:i64 x:i64 y:i64
-  rrect(x, y, 24, 24, pk(12, 0xb0596a, 256))
+  c = 0xb0596a
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x5a534f)
+  end
+  rrect(x, y, 24, 24, pk(12, c, 256))
   for i 0 9
     rrect(x + 8 + i, y + 8 + i, 2, 2, pk(0, 0xffffff, 256))
     rrect(x + 8 + i, y + 16 - i, 2, 2, pk(0, 0xffffff, 256))
@@ -204,7 +214,7 @@ fn card_win key:i64 id:i64 x:i64 y:i64 wh:i64 hot:i64
   end
   rrect(x - 5, y - 3, w + 10, h + 38, pk(10, th_card(), 250))
   app_tile(a, x, y + 2, 20)
-  r = t_small(x + 28, y + 4, T_APP0 + a, th_ink())
+  r = t_small(x + 28, y + 4, app_tk(a), th_ink())
   th_draw(id, x, y + 30, w, h)
   ux_hit(key, x - 5, y - 3, w + 10, h + 38)
   if lit != 0
@@ -625,8 +635,8 @@ endfn
 fn tv_draw
   W = gget(G_W)
   H = gget(G_H)
-  ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - TASKBAND)
-  veil(0, 0, W, H - TASKBAND, 0, (190 << 40) | (190 << 24) | wall_back())
+  ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - taskband())
+  veil(0, 0, W, H - taskband(), 0, (190 << 40) | (190 << 24) | wall_back())
   n = tv_count()
   if n == 0
     utc(F_ROWT, F_ROWT_ASC, W / 2, H / 3, T_TV_EMPTY, on_wall(0xffffff))
@@ -636,7 +646,7 @@ fn tv_draw
     rows = (n + cols - 1) / cols
     tw = 320
     th = 200
-    room = H - TOPH - TASKBAND - 190
+    room = H - TOPH - taskband() - 190
     if rows * (th + 56) > room
       th = imax(room / rows - 56, 60)
       tw = th * 8 / 5
@@ -657,7 +667,7 @@ fn tv_draw
   end
   dw = (c + more) * 206
   x = (W - dw) / 2
-  y = H - TASKBAND - 160
+  y = H - taskband() - 160
   step = 206
   if dw > W - 20
     step = (W - 20) / (c + more)
@@ -718,15 +728,14 @@ fn pv_w a:i64 -> i64
   ret n * 228 + 20
 endfn
 fn pv_x a:i64 -> i64
-  ix = dock_mx() + 13 + (a - 1) * 55
-  ret clamp(ix + 19 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
+  ret clamp(dock_tx(a) + dock_tile() / 2 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
 endfn
 const PVH 208
 fn pv_hover x:i64 y:i64
   o = ov(0)
   if o == OV_PEEK
     a = ov(1)
-    top = gget(G_H) - TASKBAND - PVH - 6
+    top = gget(G_H) - taskband() - PVH - 6
     keep = 0
     if y >= top
       if x >= pv_x(a) - 10
@@ -736,9 +745,9 @@ fn pv_hover x:i64 y:i64
       end
     end
     k = ux_key(x, y)
-    b = k - UX_DOCK
+    b = dock_of(k)
     if b >= 1
-      if b <= PINS
+      if b > 0
         if b != a
           keep = 0
           if pv_count(b) != 0
@@ -758,7 +767,7 @@ fn pv_hover x:i64 y:i64
     ret
   end
   k = ux_key(x, y)
-  b = k - UX_DOCK
+  b = dock_of(k)
   t = 0
   ; after a click on an icon its previews wait until the pointer has been away
   if b != ov(17)
@@ -768,7 +777,7 @@ fn pv_hover x:i64 y:i64
     b = 0
   end
   if b >= 1
-    if b <= PINS
+    if b > 0
       if gget(G_START) + gget(G_MENU) + gget(G_DRAG) == 0
         if pv_count(b) != 0
           t = 0 - b
@@ -814,7 +823,7 @@ fn pv_draw
     ret
   end
   x = pv_x(a)
-  y = gget(G_H) - TASKBAND - PVH - 2
+  y = gget(G_H) - taskband() - PVH - 2
   desk_panel(x, y, pv_w(a), PVH, 240)
   ux_hit(UX_BLOCK, x, y, pv_w(a), PVH)
   k = 0
@@ -829,178 +838,6 @@ fn pv_draw
   g = pv_group(a)
   if g != 0
     card_group(UX_PV + 40, g, x + 24 + k * 228, y + 16, (200 << 16) | 140, 0)
-  end
-endfn
-
-; ---------------------------------------------------------------- the menu of a window
-const MI_N 8
-fn menu_open id:i64 x:i64 y:i64
-  ov_close()
-  ov_set(0, OV_MENU)
-  ov_set(1, id)
-  ov_set(4, clamp(x, 8, gget(G_W) - 260))
-  ov_set(5, clamp(y, TOPH, gget(G_H) - MI_N * 32 - TASKBAND - 20))
-  ov_set(2, 0 - 1)
-  gset(G_START, 0)
-  gset(G_MENU, 0)
-endfn
-fn menu_word i:i64 -> i64
-  if i == 0
-    ret T_WM_RESTORE
-  end
-  if i == 1
-    ret T_WM_MOVE
-  end
-  if i == 2
-    ret T_WM_SIZE
-  end
-  if i == 3
-    ret T_M_MIN
-  end
-  if i == 4
-    ret T_WM_MAXI
-  end
-  if i == 5
-    ret T_M_ONTOP
-  end
-  if i == 6
-    ret T_WM_ALL
-  end
-  ret T_M_CLOSE
-endfn
-fn menu_can id:i64 i:i64 -> i64
-  m = wget(id, W_MODE)
-  if i == 0
-    if m == M_NORMAL
-      ret 0
-    end
-  end
-  if i == 1
-    if m != M_NORMAL
-      ret 0
-    end
-  end
-  if i == 2
-    if m == M_MAX
-      ret 0
-    end
-    ret 1 - wm_docked(id)
-  end
-  if i == 4
-    if m == M_MAX
-      ret 0
-    end
-    ret 1 - wm_docked(id)
-  end
-  ret 1
-endfn
-fn menu_run i:i64
-  id = ov(1)
-  if menu_can(id, i) == 0
-    ret
-  end
-  ov_close()
-  if win_here(id) == 0
-    ret
-  end
-  if i == 0
-    wm_set_mode(id, M_NORMAL)
-    wm_raise(id)
-  end
-  if i == 1
-    kb_begin(id, OV_MOVE)
-  end
-  if i == 2
-    kb_begin(id, OV_SIZE)
-  end
-  if i == 3
-    wm_minimise(id)
-  end
-  if i == 4
-    wm_set_mode(id, M_MAX)
-  end
-  if i == 5
-    wm_set_ontop(id, wm_ontop(id) ^ 1)
-  end
-  if i == 6
-    wm_every_set(id, wm_every(id) ^ 1)
-  end
-  if i == 7
-    wm_close(id)
-  end
-endfn
-fn menu_draw
-  id = ov(1)
-  if win_here(id) == 0
-    ov_close()
-    ret
-  end
-  x = ov(4)
-  y = ov(5)
-  desk_panel(x, y, 252, MI_N * 32 + 16, 245)
-  ux_hit(UX_BLOCK, x, y, 252, MI_N * 32 + 16)
-  for i 0 MI_N
-    iy = y + 8 + i * 32
-    col = th_ink()
-    if menu_can(id, i) == 0
-      col = th_muted()
-    else
-      if i == ov(2)
-        rrect(x + 6, iy, 240, 32, pk(8, th_ink(), 30))
-      end
-      ux_hit(UX_MI + i, x + 6, iy, 240, 32)
-    end
-    r = t_body(x + 30, iy + 6, menu_word(i), col)
-    on = 0
-    if i == 5
-      on = wm_ontop(id)
-    end
-    if i == 6
-      on = wm_every(id)
-    end
-    if on != 0
-      rrect(x + 14, iy + 12, 8, 8, pk(4, th_acc(), 256))
-    end
-  end
-endfn
-fn menu_key c:i64
-  if c == 27
-    ov_close()
-    ret
-  end
-  s = ov(2)
-  id = ov(1)
-  d = 0
-  if c == 202
-    d = MI_N - 1
-  end
-  if c == 203
-    d = 1
-  end
-  if d != 0
-    if s < 0
-      s = MI_N - 1
-      if d == 1
-        s = MI_N - 1
-      end
-    end
-    loop
-      s = (s + d) % MI_N
-      if menu_can(id, s) != 0
-        break
-      end
-    end
-    ov_set(2, s)
-    ret
-  end
-  if s >= 0
-    if c == 13
-      menu_run(s)
-      ret
-    end
-    if c == 10
-      menu_run(s)
-    end
   end
 endfn
 
@@ -1050,7 +887,7 @@ fn kb_key c:i64
   end
   if ov(0) == OV_MOVE
     wset(id, W_X, clamp(wget(id, W_X) + dx, 0 - wget(id, W_W) + 100, gget(G_W) - 100))
-    wset(id, W_Y, clamp(wget(id, W_Y) + dy, TOPH, gget(G_H) - TASKBAND - 44))
+    wset(id, W_Y, clamp(wget(id, W_Y) + dy, TOPH, gget(G_H) - taskband() - 44))
     ret
   end
   w = clamp(wget(id, W_W) + dx, MINW, gget(G_W) - wget(id, W_X))
@@ -1079,9 +916,10 @@ fn ov_draw
   if o == OV_PEEK
     pv_draw()
   end
-  if o == OV_MENU
-    menu_draw()
+  if o == OV_GROUP
+    ts_bdraw()
   end
+  ts_card()
   bar_draw()
 endfn
 ; a click on something of the overlay; k = the control. 1 when it was used
@@ -1097,13 +935,26 @@ fn ov_click k:i64 -> i64
   if o == OV_MENU
     a = id - UX_MI
     if a >= 0
-      if a < MI_N
+      if a < cm_n()
         menu_run(a)
         ret 1
       end
     end
+    if id == UX_BLOCK
+      ret 1
+    end
+    ; beside it: the menu closes and nothing else happens, but another title of the menu bar opens its menu
+    m = ov(25)
     ov_close()
-    ret 0
+    t = id - UX_MENUT
+    if t >= 0
+      if t < 7
+        if t + 1 != m
+          ret 0
+        end
+      end
+    end
+    ret 1
   end
   c = id - UX_X
   if c >= 0
@@ -1122,6 +973,9 @@ fn ov_click k:i64 -> i64
     end
     sa_done()
     ret 1
+  end
+  if o == OV_GROUP
+    ret ts_bclick(id)
   end
   if o == OV_ALT
     a = id - UX_ALT
@@ -1165,7 +1019,7 @@ fn ov_click k:i64 -> i64
         ret 1
       end
     end
-    if gget(G_MY) >= gget(G_H) - TASKBAND
+    if gget(G_MY) >= gget(G_H) - taskband()
       ov_close()
       ret 0
     end
@@ -1262,8 +1116,29 @@ fn ov_key c:i64 mods:i64 -> i64
     ret 0
   end
   if o == OV_MENU
+    ; Ctrl+Tab walks over everything on the screen, as always, and Enter presses what it stands on
+    if c == 9
+      if mods & 4 != 0
+        ret 0
+      end
+      c = 203
+      if mods & 8 != 0
+        c = 202
+      end
+    end
+    if c == 13
+      if gget(G_KF) != 0
+        ret 0
+      end
+    end
     menu_key(c)
     ret 1
+  end
+  if o == OV_GROUP
+    if c > 253
+      ret 0
+    end
+    ret ts_bkey(c, mods)
   end
   if o == OV_MOVE
     kb_key(c)
@@ -1334,4 +1209,5 @@ endfn
 fn ov_tick
   fly_tick()
   pv_tick()
+  ctx_tick()
 endfn

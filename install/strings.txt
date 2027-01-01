@@ -58,6 +58,8 @@ T_ERRW|write error at sector
 T_ERRV|verify mismatch at sector 
 T_ERRX|error: 
 T_E_PAY|payload too big for the boot partition
+T_E_OLD|This drive was set up by an older NeOS, and its start partition is too small for this one. Nothing was changed.
+T_E_OLD2|Back up your files with Backup, then install NeOS on the drive again.
 T_E_UNL|the new volume does not unlock with the password
 T_E_DAT|the volume content does not decrypt
 T_E_MBR|partition table read back differs

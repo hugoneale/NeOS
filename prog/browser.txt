@@ -1,0 +1,98 @@
+TITLE|Browser
+BR_LOAD|Fetching the page
+BR_HINT|Search the web or type an address
+BR_HINTP|Private: what you open here is not remembered
+BR_E1|There is no site with this name
+BR_E2|The site did not take the connection
+BR_E3|The site's certificate was refused, so nothing was fetched
+BR_E4|This site and NeOS have no way of talking that both know
+BR_E5|The site did not answer
+BR_E6|Only https addresses are fetched
+BR_E7|Another page is being fetched, or this address cannot be asked for
+BR_E8|This kind of file cannot be shown yet
+BR_E9|The site sends the reader round in circles
+BR_NEW|New tab
+BR_PRIV|Private tab
+BR_AGAIN|Try again
+BR_NOPLAY|This cannot be played here
+BR_FILE|This is a file, not a page
+BR_SAVE|Save to Downloads
+BR_SAVED|Saved in Downloads as
+BR_NOSAVE|It could not be saved: the drive may be full
+BR_CUT|Only a part of it arrived, so it cannot be saved
+BR_OK|OK
+BR_NO|Cancel
+DV_CONS|Console
+DV_TREE|Page
+DV_NET|Network
+DV_CLEAR|Clear
+DV_AGAIN|Read again
+DV_HINT|Type JavaScript and press Enter
+DV_SLOW|The scripts of this page took too long and were stopped
+DV_FULL|The scripts of this page ran out of memory and were stopped
+DV_NONE|There is no page to show
+DV_QUIET|Nothing was asked of the network yet
+BR_NEWW|New window
+BR_NEWP|New private tab
+BR_HIST|History
+BR_DOWN|Downloads
+BR_MARKS|Bookmarks
+BR_MARKP|Bookmarks
+BR_HISTP|History
+BR_NOMARK|No bookmarks yet. The star keeps a page.
+BR_NOHIST|Nothing was opened yet
+BR_MBAR|Bookmarks bar
+BR_ZOOM|Zoom
+BR_FINDP|Find in page
+BR_SAVEP|Save page
+BR_VERT|Tabs down the side
+BR_DEV|Developer tools
+BR_SETT|Settings
+BR_COMING|Being fetched
+BR_NODOWN|Nothing was saved yet
+BR_INDOWN|in Downloads
+BR_TOTAB|Go to this tab
+BR_LOOKUP|Search the web
+BR_MARKED|Bookmark
+BR_NAME|Name
+BR_DIR|Folder
+BR_UNMARK|Remove
+BR_DONE|Done
+BR_K1|Ctrl+T
+BR_K2|Ctrl+N
+BR_K3|Ctrl+Shift+N
+BR_K4|Ctrl+H
+BR_K5|Ctrl+J
+BR_K6|Ctrl+Shift+O
+BR_K7|Ctrl+F
+BR_K8|Ctrl+S
+BR_K9|Ctrl+Shift+I
+BR_FAV|/favicon.ico
+BR_MORNING|Good morning
+BR_NOON|Good afternoon
+BR_EVENING|Good evening
+BR_CARRY|Carry on reading
+BR_ALL|Show all
+BR_S1A|https://www.wikipedia.org/
+BR_S1|Wikipedia
+BR_S2A|https://news.ycombinator.com/
+BR_S2|Hacker News
+BR_S3A|https://text.npr.org/
+BR_S3|NPR in text
+BR_S4A|https://lite.cnn.com/
+BR_S4|CNN in text
+BR_S5A|https://example.com/
+BR_S5|Example
+BR_PRIVT|Private tab
+BR_PRIV1|What you open here goes into no history.
+BR_PRIV2|What sites leave here is forgotten when the last private tab closes.
+BR_PRIV3|Sites and your network can still see that you visit them.
+BR_LOOK|How it looks
+BR_PRIVACY|What is kept
+BR_STAY|Stay signed in after the Browser is closed
+BR_CLEAR|Clear
+BR_SITES|What sites have stored
+BR_FORGET|Forget
+BR_SAFE1|Only HTTPS is used, and every site's certificate is checked. Search words go to DuckDuckGo.
+BR_SAFE2|Pages are read by a program that cannot reach your files.
+BR_KNOWN|Sites that know you

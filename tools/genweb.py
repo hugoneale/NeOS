@@ -15,17 +15,26 @@ def h(s, lower=True):
 TAGS = """html head body div p span a b i u s em strong small big sub sup code kbd samp tt pre br hr img h1 h2 h3 h4 h5 h6 ul ol li dl dt dd
 table thead tbody tfoot tr td th caption col colgroup script style title meta link base textarea input button select option optgroup form
 label svg iframe template noscript blockquote center font address article aside details summary fieldset figcaption figure footer header
-hgroup main menu nav section area embed source track wbr param noembed noframes xmp legend canvas video audio object picture""".split()
+hgroup main menu nav section area embed source track wbr param noembed noframes xmp legend canvas video audio object picture g switch symbol use path rect circle
+ellipse line polyline polygon clippath foreignobject stop lineargradient radialgradient progress meter""".split()
 ATTRS = """id class style href src alt title width height align valign bgcolor color border cellpadding cellspacing colspan rowspan hidden
 type value name placeholder checked selected disabled rel media content charset start size face action method target nowrap http-equiv
-srcset download""".split()
+srcset download data-src data-srcset d x y rx ry cx cy r x1 y1 x2 y2 points viewbox preserveaspectratio clippathunits offset gradientunits gradienttransform
+spreadmethod rows cols multiple label for min max step maxlength readonly low high optimum wrap controls autoplay muted loop poster preload""".split()
 PROPS = """color background background-color font-size font-weight font-style font-family font text-align text-decoration
 text-decoration-line white-space list-style list-style-type line-height text-transform visibility display float position width height
 max-width min-width margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left
 border border-top border-right border-bottom border-left border-width border-top-width border-right-width border-bottom-width
 border-left-width border-color border-top-color border-right-color border-bottom-color border-left-color border-style border-top-style
 border-right-style border-bottom-style border-left-style border-radius box-sizing flex-direction flex-wrap flex-flow border-collapse
-border-spacing vertical-align""".split()
+border-spacing vertical-align top right bottom left inset gap grid-gap row-gap grid-row-gap column-gap grid-column-gap flex flex-grow
+flex-shrink flex-basis order z-index opacity justify-content align-items align-self align-content justify-items justify-self place-items
+place-content place-self overflow overflow-x overflow-y clear min-height max-height grid-template-columns grid-template-rows
+grid-template-areas grid-template grid-area grid-column grid-row grid-column-start grid-column-end grid-row-start grid-row-end
+grid-auto-flow grid-auto-rows aspect-ratio transform color-scheme min-device-width max-device-width fill stroke
+stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-rule clip-rule fill-opacity
+stroke-opacity clip-path stop-color stop-opacity background-image background-size background-position background-repeat background-clip
+-webkit-background-clip content box-shadow -webkit-box-shadow text-overflow object-fit counter-reset counter-set counter-increment""".split()
 WORDS = """none block inline inline-block list-item table table-row table-cell table-row-group table-header-group table-footer-group
 table-caption inline-table flex inline-flex grid inline-grid contents flow-root left right center justify start end bold bolder lighter
 normal italic oblique underline line-through pre nowrap pre-wrap pre-line disc circle square decimal hidden visible collapse absolute
@@ -33,7 +42,19 @@ fixed relative static sticky uppercase lowercase capitalize auto transparent cur
 dashed dotted double groove ridge inset outset thin medium thick xx-small x-small small large x-large xx-large smaller larger border-box
 content-box row column row-reverse column-reverse wrap wrap-reverse rgb rgba hsl hsla media screen all print and not only first-child
 last-child link any-link root px em rem pt pc in cm mm ex ch vw vh vmin vmax separate stylesheet checkbox radio submit reset image
-password file text search""".split()
+password file text search post _blank flex-start flex-end self-start self-end space-between space-around space-evenly stretch baseline
+span repeat minmax auto-fill auto-fit dense fit-content calc -webkit-calc min max clamp translate translatex translatey translate3d scroll
+clip both middle top bottom text-top text-bottom min-content max-content supports layer nth-child nth-of-type first-of-type last-of-type
+only-child nth-last-child empty after enabled checked is where revert revert-layer hover pointer any-hover any-pointer fine prefers-color-scheme light prefers-reduced-motion no-preference orientation landscape portrait color-mix -webkit-any url linear-gradient
+-webkit-linear-gradient radial-gradient conic-gradient repeating-linear-gradient repeating-radial-gradient deg turn grad rad to at
+before ellipsis scale-down range number tel email date time datetime-local month week focus focus-visible focus-within has closest-side farthest-side closest-corner farthest-corner cover contain no-repeat repeat-x repeat-y""".split()
+
+# more properties, each with where its value goes (P_ in apps/webcss.p) and how it is read: 1 a length, 2 a number, 3 a word that places
+LENS = 'top TOP right RIGHT bottom BOTTOM left LEFT row-gap GAPR grid-row-gap GAPR column-gap GAPC grid-column-gap GAPC flex-basis BASIS min-height MINH max-height MAXH grid-auto-rows GAR'
+NUMS = 'flex-grow GROW flex-shrink SHRINK order ORDER z-index Z opacity OPAC'
+ALIGNS = 'justify-content JUST align-items AI align-self AS align-content AC justify-items JI justify-self JS'
+PLACES = """start 1 flex-start 1 left 1 self-start 1 end 2 flex-end 2 right 2 self-end 2 center 3 space-between 4 space-around 5 space-evenly 6
+stretch 7 baseline 1 normal 0 auto 0""".split()
 
 # what the fonts can draw above ASCII, as tools/mkassets.py packs it into single bytes from 128
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
@@ -91,7 +112,8 @@ wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32""".
 def cname(s): return re.sub(r'[^A-Z0-9]', '_', s.upper())
 
 out = ['; apps/webgen.p: made by tools/genweb.py, do not edit. The names the page engine knows, as numbers, and its tables.']
-for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS)):
+HEADERS = 'location content-type transfer-encoding content-disposition content-length content-range content-encoding set-cookie date domain path max-age expires samesite __host- httponly'.split()
+for pre, names in (('TG', TAGS), ('HA', ATTRS), ('CP', PROPS), ('KW', WORDS), ('HH', HEADERS)):
     for n in names: out.append('const %s_%s 0x%016x' % (pre, cname(n), h(n)))
 
 fills = []   # (static, kind, [values])
@@ -103,10 +125,41 @@ sparse = sorted(cp for cp in SPECIAL if cp >= 0x250)
 fills.append(('WCMS', 'u32', [v for cp in sparse for v in (cp, pack(SPECIAL[cp] or ''))]))
 cols = [(COLOURS[i], int(COLOURS[i + 1], 16)) for i in range(0, len(COLOURS), 2)]
 fills.append(('WCOL', 'u64', [v for n, c in cols for v in (h(n), c)]))
+pnum = {}
+def prop(n):
+    if n not in pnum: pnum[n] = 40 + len(pnum); out.append('const P_%s %d' % (n, pnum[n]))
+    return pnum[n]
+more = []
+for kind, l in ((1, LENS), (2, NUMS), (3, ALIGNS)):
+    l = l.split()
+    for i in range(0, len(l), 2): more.append((l[i], prop(l[i + 1]), kind))
+# the same by the direction of writing, which is left to right here: one side, or both
+P0 = dict(MT=14, MR=15, MB=16, ML=17, PT=18, PR=19, PB=20, PL=21, W=27, H=28, MAXW=29, MINW=30)
+SIDES = 'margin-inline-start ML margin-inline-end MR margin-block-start MT margin-block-end MB padding-inline-start PL padding-inline-end PR padding-block-start PT padding-block-end PB inline-size W block-size H max-inline-size MAXW min-inline-size MINW inset-inline-start LEFT inset-inline-end RIGHT'
+BOTH = 'margin-inline ML MR margin-block MT MB padding-inline PL PR padding-block PT PB inset-inline LEFT RIGHT inset-block TOP BOTTOM'
+l = SIDES.split()
+for i in range(0, len(l), 2): more.append((l[i], P0.get(l[i + 1]) or prop(l[i + 1]), 1))
+l = BOTH.split()
+for i in range(0, len(l), 3): more.append((l[i], (P0.get(l[i + 1]) or prop(l[i + 1])) | (P0.get(l[i + 2]) or prop(l[i + 2])) << 16, 4))
+for n in 'CLEAR OVER VALIGN ASPECT TRX TRY GTC GTR GTA GCOL GLINE GAREA GFLOW BGI BGS BGP BGR FILL STROKE STROKEW BCLIP CONT SHAD DOTS OFIT BC0 BC1 BC2 BC3 CRES CINC'.split(): prop(n)
+out.append('const P_COUNT %d' % (40 + len(pnum)))
+out.append('const WPL_N %d' % (len(PLACES) // 2))
+out.append('const WPT_N %d' % len(more))
+fills.append(('WPT', 'u64', [v for n, k, kind in more for v in (h(n), k | kind << 8)]))
+fills.append(('WPL', 'u64', [v for i in range(0, len(PLACES), 2) for v in (h(PLACES[i]), int(PLACES[i + 1]))]))
 css = re.sub(r'/\*.*?\*/', '', open(os.path.join(ROOT, 'apps/web.css')).read(), flags=re.S)
 css = re.sub(r'\s+', ' ', css).strip().encode()
 css += b' ' * (-len(css) % 8)
 fills.append(('WUA', 'u64', [int.from_bytes(css[i:i + 8], 'little') for i in range(0, len(css), 8)]))
+# what stands on a field the page gave no words
+words = b'SubmitResetChoose fileNo file chosen'
+words += b' ' * (-len(words) % 8)
+fills.append(('WFW', 'u64', [int.from_bytes(words[i:i + 8], 'little') for i in range(0, len(words), 8)]))
+# where words typed instead of an address are looked for: a search page that needs no scripts. One line to change
+find = b'https://html.duckduckgo.com/html/?q='
+out.append('const WFIND_N %d' % len(find))
+find += b' ' * (-len(find) % 8)
+fills.append(('WFIND', 'u64', [int.from_bytes(find[i:i + 8], 'little') for i in range(0, len(find), 8)]))
 out.append('const WENT_N %d' % len(ents))
 out.append('const WCMS_N %d' % len(sparse))
 out.append('const WCOL_N %d' % len(cols))

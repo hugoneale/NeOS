@@ -8,7 +8,7 @@ import os, subprocess, sys, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import NEW, Sc
 import shot
 
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
@@ -17,8 +17,8 @@ def string(key):
     return re.search(r'^%s\|(.*)$' % key, S, re.M).group(1).replace('\\n', '\n')
 HEAD = string('EG_HEAD')
 DAY = '2026-12-23'          # the simulator's day (sim/sim_linux.p)
-# inodes: the first conversation makes Chats (22) and its file (23); the first memory makes Engram (24) and memory.txt (25)
-CHAT, MEM = 23, 25
+# inodes: the first conversation makes Chats (NEW) and its file; the first memory makes Engram (NEW + 2) and memory.txt
+CHAT, MEM = NEW + 1, NEW + 3
 fails = 0
 
 def files(err):
@@ -122,7 +122,7 @@ def use(msgs_and_apps, clock='C 930'):
         if isinstance(m, tuple):
             for a in m: s.app(a).t(6).key(204, 2, 6)
         else: s.typ('chat vega ' + m, 1).key(13, 0, 3)
-    s.c += ['X %d' % i for i in (22, 23, 24, 25, 26)]
+    s.c += ['X %d' % i for i in range(NEW, NEW + 5)]
     data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + s.c) + '\n').encode()
     p = subprocess.run(['build/neos-sim'], input=data, capture_output=True)
     f = files(p.stderr.decode(errors='replace'))

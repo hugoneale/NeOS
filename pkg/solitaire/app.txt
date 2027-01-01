@@ -1,0 +1,11 @@
+# Solitaire: the patience most people know. Seven columns, four suits to build from the ace up.
+id 144
+name Solitaire
+size 760 720
+icon 100 rose
+prefix sol
+rights fr,fw
+folder /home/neo/Documents
+tick 15
+group play
+uses games/kit.p

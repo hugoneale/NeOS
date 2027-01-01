@@ -165,6 +165,12 @@ fn e1k_recv -> i64 !hw
   st = ld8 rw so
   t = and st 1
   if eq t 0
+    o = call nic_owed
+    if ne o 0
+      li = sub idx 1
+      li = and li 31
+      call e1k_wr 0x2818 li
+    end
     ret 0
   end
   lo = mul idx 8
@@ -186,7 +192,11 @@ fn e1k_recv -> i64 !hw
     end
   end
   st8 rw so 0
-  call e1k_wr 0x2818 idx
+  ; the tail moves now or with the next frames (nic_giveback): at most 8 of the 32 descriptors are held back
+  g = call nic_giveback
+  if ne g 0
+    call e1k_wr 0x2818 idx
+  end
   ni = add idx 1
   ni = and ni 31
   st64 s 3 ni

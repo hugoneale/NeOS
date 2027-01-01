@@ -71,49 +71,72 @@ fn uw_same i:i64 n:i64 -> i64 !hw
   ret same
 endfn
 
-; the program files this image brings lie packed in its code (prog/gen.py): unpacked here once, at start-up
-static UPZ 1048576
-static UPK 2097152
-fn uw_unpack !hw
-  z = static UPZ
-  o = static UPK
-  n = call prog_pack
-  i = 0
-  w = 0
-  while ult i n
-    t = ld8 z i
-    i = add i 1
-    if ult t 128
-      for k 0 t
-        c = ld8 z i
-        st8 o w c
-        i = add i 1
-        w = add w 1
-      end
-      c = ld8 z i
-      st8 o w c
-      i = add i 1
-      w = add w 1
-    else
-      j = add i 1
-      b = ld8 z j
-      b = shl b 8
-      c = ld8 z i
-      b = or b c
-      j = add i 2
-      c = ld8 z j
-      c = shl c 16
-      b = or b c
-      i = add i 3
-      m = sub t 124
-      for k 0 m
-        j = sub w b
-        c = ld8 o j
-        st8 o w c
-        w = add w 1
+; the program files this image brings lie packed behind its code, below the statics (prog/gen.py, tools/addprogs.py): the
+; boot loader loads them with the file. Unpacked here once, at start-up, into UPK (shell/unlz.p, which takes the pack a byte at a
+; time from where it lies). 1 when the pack is the one this image was built with and came out whole
+; where the pack's bytes lie: 0 the address of the first, 1 how many there are
+static UPW 16
+const SLOT_BYTES 12288000       ; the size of a system slot (install/inst.p SLOT_CL clusters of 4 KiB; tools/addprogs.py keeps to it too)
+fn uw_pack_byte i:i64 -> i64 !hw
+  w = static UPW
+  a = ld64 w 0
+  n = ld64 w 1
+  if uge i n
+    ret 0
+  end
+  z = phys a n
+  c = ld8 z i
+  ret c
+endfn
+fn uw_unpack -> i64 !hw
+  ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
+  top = call kimg_data
+  top = sub top 0x100000
+  if ugt top SLOT_BYTES
+    top = SLOT_BYTES
+  end
+  km = phys 0x100000 top
+  ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
+  ; the drive's image on the live disc (tools/mkiso_image.py). So the pages are looked through, from the last below the statics down
+  s = sub top 4096
+  found = 0
+  while ugt s 0
+    t = shr s 3
+    m = ld64 km t
+    if eq m 0x474f5250534f454e
+      t = add t 1
+      n = ld64 km t
+      t = add t 1
+      m = ld64 km t
+      if eq n PROG_PACKED
+        if eq m PROG_BYTES
+          found = s
+          break
+        end
       end
     end
+    s = sub s 4096
   end
+  if eq found 0
+    ret 0
+  end
+  n = PROG_PACKED
+  rest = sub top found
+  x = add n 24
+  if ugt x rest
+    ret 0
+  end
+  w = static UPW
+  a = add found 0x100018
+  st64 w 0 a
+  st64 w 1 n
+  r = call unlz n PROG_BYTES
+  st64 w 1 0
+  if ne r 0
+    o = static UPK
+    call lz_calls o PROG_BYTES
+  end
+  ret r
 endfn
 
 ; the bytes of program i into dst; returns how many
@@ -131,12 +154,20 @@ endfn
 
 ; at start-up: the programs of this image go to /apps, those that differ only. Then windows may use them
 fn uw_install !hw
-  call uw_unpack
+  ok = call uw_unpack
+  if eq ok 0
+    ; a system file without its programs (built without tools/addprogs.py): the apps inside the desktop are used
+    call ua_enable 0
+    outb 0xe9 112
+    outb 0xe9 48
+    ret
+  end
   p = static UWP
   st64 p 0 0x737070612f
   rc = call vfs_mkdir p 5
   im = static UIMG
-  ok = 1
+  bi = 0
+  bc = 0
   for i 0 PROG_N
     f = call irq_save
     n = call prog_load i im
@@ -149,6 +180,8 @@ fn uw_install !hw
       fd = call vfs_open p pn fl
       if lt fd 0
         ok = 0
+        bi = i
+        bc = fd
       else
         w = 0
         while ult w n
@@ -160,6 +193,8 @@ fn uw_install !hw
           g = call vfs_write fd t m
           if le g 0
             ok = 0
+            bi = i
+            bc = g
             break
           end
           w = add w g
@@ -174,6 +209,14 @@ fn uw_install !hw
   outb 0xe9 112
   c = add ok 48
   outb 0xe9 c
+  ; when not: the last program that could not be written, and what the drive answered
+  if eq ok 0
+    call sys_dec bi
+    if lt bc 0
+      bc = sub 0 bc
+    end
+    call sys_dec bc
+  end
 endfn
 
 ; the file of program i into UIMG; returns its size, or less than 1
@@ -186,7 +229,7 @@ fn uw_load i:i64 -> i64 !hw
   end
   im = static UIMG
   sz = call vfs_size fd
-  if ugt sz 262144
+  if ugt sz 4194304
     sz = 0
   end
   off = 0
@@ -231,6 +274,19 @@ fn uw_start w:i64 -> i64 !hw
       ri = call afs_resolve 1 rs
     end
     call ud_root_set pid ri
+    ; the right to play: it may link to the sound service
+    sn = and m 32768
+    if ne sn 0
+      st64 rp 0 0x756f732f6e75722f
+      st64 rp 1 0x646e
+      rs = slice rp 0 10
+      sg = call usrv_grant pid rs 10 MAY_LINK
+      ; the microphone is a right of its own (mi): without it the service refuses to record
+      mi = and m 1048576
+      if ne mi 0
+        sg = call usrv_grant pid rs 10 MAY_HEAR
+      end
+    end
     call pset pid P_TERM 1
     g = call pget pid P_GEN
     call ua_set w UA_PID pid
@@ -243,7 +299,11 @@ fn uw_start w:i64 -> i64 !hw
   d = static UWD
   st64 d pid 0
   call ua_set w UA_VER 0
-  call ua_set w UA_LEN 0
+  ; a window made of a tab shows what the tab showed until its program has it (shell/tabhand.p)
+  wt = call ts_waits w
+  if eq wt 0
+    call ua_set w UA_LEN 0
+  end
   call ua_set w UA_W 0
   ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
   ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
@@ -251,11 +311,26 @@ fn uw_start w:i64 -> i64 !hw
   call ua_set w UA_DIRTY 0
   call ua_set w UA_TICKED 0
   call ua_set w UA_ST US_RUN
-  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next
+  ; debug console: a program was started, and which one: a for the first of prog/PROGS, b for the next; from the 27th on
+  ; a brace and its place in the list as three digits (u1{031)
   outb 0xe9 117
   outb 0xe9 49
-  c = add i 97
-  outb 0xe9 c
+  if ult i 26
+    c = add i 97
+    outb 0xe9 c
+  else
+    outb 0xe9 123
+    c = udiv i 100
+    c = add c 48
+    outb 0xe9 c
+    c = udiv i 10
+    c = urem c 10
+    c = add c 48
+    outb 0xe9 c
+    c = urem i 10
+    c = add c 48
+    outb 0xe9 c
+  end
   ret 1
 endfn
 
@@ -293,6 +368,8 @@ fn uw_window w:i64 !hw
     code = call pget pid P_EXIT
     call ua_set w UA_CODE code
     call ua_set w UA_ST US_DEAD
+    ; its pictures go back to the sheet (apps/pic.p)
+    call pix_gone w
     if le code -1000
       call uw_report w pid
     else
@@ -305,6 +382,8 @@ fn uw_window w:i64 !hw
   end
   ; the size it is to draw for
   ww = call wget w W_W
+  sd = call ts_side w
+  ww = sub ww sd
   wh = call wget w W_H
   ow = call ua_get w UA_W
   oh = call ua_get w UA_H
@@ -346,18 +425,35 @@ fn uw_window w:i64 !hw
     end
     t = add t 1
     call ua_set w UA_ET t
-    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that)
-    sm = static UWS
-    st64 sm 3 1
+    ; a key or a click went out in this round: the program will ask for the state at once (uw_tick waits for that). Not a game
+    x = call gm_plays pid
+    if eq x 0
+      sm = static UWS
+      st64 sm 3 1
+    end
+    ; the wheel comes as a key and is no press: it gives a program no leave to do anything
+    if eq k 2
+      if ge a 212
+        if le a 213
+          k = 0
+        end
+      end
+    end
+    call ud_pressed pid k
   end
   ; time passes for a program that asked to be told, and every program hears when something it draws from has changed
   i = call ua_get w UA_PROG
   ev = call prog_tick i
+  gb = call gm_plays pid
+  if ne gb 0
+    ev = 0
+  end
   now = call gget G_TICK
+  rt = call tick_real
   last = call ua_get w UA_TICKED
   due = 0
   if ne ev 0
-    x = sub now last
+    x = sub rt last
     if uge x ev
       due = 1
     end
@@ -371,12 +467,28 @@ fn uw_window w:i64 !hw
   if ne x 0
     due = 1
   end
+  hd = call uv_get pid UV_EVH
+  tl = call uv_get pid UV_EVT
+  ; made to fault from the Terminal (ua_crash, apps/prog.p): that is done when it sleeps (uw_tick, below), so nothing more is sent
+  ; that wakes it. Since ticks go by the real clock, a slow machine owes a program one in nearly every round, and one that
+  ; takes long over each was never found asleep
+  fk = static UAK
+  fp = and pid 31
+  fx = ld64 fk fp
+  if eq fx 2
+    due = 0
+    gb = 0
+  end
+  ; a game is told of every round of the desktop, as soon as it has nothing else to do: that is when it makes its next picture
+  if ne gb 0
+    if eq hd tl
+      ok = call usrv_event pid EV_FRAME now 0 0
+    end
+  end
   if ne due 0
-    hd = call uv_get pid UV_EVH
-    tl = call uv_get pid UV_EVT
     if eq hd tl
       ok = call usrv_event pid EV_TICK 0 0 0
-      call ua_set w UA_TICKED now
+      call ua_set w UA_TICKED rt
     end
   end
   ; asked whether it may close and no answer for two seconds: it closes
@@ -400,6 +512,10 @@ fn uw_list w:i64 !hw
     ret
   end
   pid = call ua_get w UA_PID
+  wt = call ts_waits w
+  if ne wt 0
+    ret
+  end
   v = call uv_get pid UV_LVER
   s = call ua_get w UA_VER
   if ne v s
@@ -430,12 +546,15 @@ endfn
 ; every round of the desktop
 fn uw_tick !hw
   call agp_pump
+  call stick_tick
+  call bkd_tick
   call pcr_pump
   call xf_pump
   on = call ua_on
   if eq on 0
     ret
   end
+  call ud_games
   ; has anything changed that programs draw from: the settings, the look, who has the keys, the minute
   sm = static UWS
   h = call gget G_FOCUS

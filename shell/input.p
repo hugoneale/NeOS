@@ -1,8 +1,10 @@
 ; input.p: events -> window manager and session state.
 ; event kinds: 1 move(x,y)  2 button down(x,y)  3 button up(x,y)  4 key(code, mods)
 ; mods: 1 super, 2 alt, 4 ctrl, 8 shift. Key codes: ASCII, 8 backspace, 13 enter, 27 esc,
-;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 253 Super let go after Super+comma,
-;       254 Alt let go after Alt+Tab. Events 5 and 6 are the right button down and up.
+;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 209 Print Screen, 253 Super let go after Super+comma,
+;       254 Alt let go after Alt+Tab, 210 Page Up, 211 Page Down, 214 End, 216 the menu key or Shift+F10. Events 5 and 6 are the right button down and up,
+;       7 the wheel (how many turns, up counts up). A window hears of the wheel as key 212 (up) or 213 (down), the turns in
+;       bits 8 and up of mods.
 const K_SUPER 255
 
 ; a quick 64-bit mix of the typed password: how accounts were stored before Argon2id
@@ -68,6 +70,9 @@ endfn
 
 fn shell_init
   call mo_init
+  ; nobody has touched anything yet: the time without a touch (the lock, apps/apps.p) is counted from here
+  t = call tick_real
+  call gset G_LASTIN t
   call xfade_init
   call gset G_LSTAGE 99
   call gset G_W SW
@@ -93,10 +98,15 @@ fn start_toggle
     call gset G_START 0
   end
   call gset G_QLEN 0
+  call gset G_DVIEW 0
   call gset G_DTAB 0
+  call gset G_DPAGE 0
+  call gset G_DSEL 0
+  call gset G_DSTALE 1
 endfn
 
-fn launch app:i64
+; the window it is in, or 0: no more windows fit, and the user has been told
+fn launch app:i64 -> i64
   id = call wm_find app
   if eq id 0
     id = call wm_open app
@@ -104,8 +114,8 @@ fn launch app:i64
     call wm_restore id
   end
   call gset G_START 0
-  call gset G_QLEN 0
   call ov_close
+  ret id
 endfn
 
 ; taskbar item i: 0 = Start, 1..6 = apps
@@ -202,7 +212,9 @@ fn do_enter_login
   end
   ok = call pw_ok
   call wipe_pw
+  call lgw_set 3 0
   if eq ok 1
+    call login_rest
     call gset G_STAGE ST_DESK
     call gset G_BAD 0
     call pref_set P_FAILS 0
@@ -304,6 +316,10 @@ fn key_setup c:i64
 endfn
 
 fn key_login c:i64
+  u = call login_key c
+  if ne u 0
+    ret
+  end
   if eq c 10
     call do_enter_login
     ret
@@ -320,11 +336,21 @@ fn key_login c:i64
 endfn
 
 fn key_start c:i64
-  if eq c 27
-    call gset G_START 0
+  r = call tl_key c
+  if ne r 0
     ret
   end
   ql = call gget G_QLEN
+  if eq c 27
+    ; first what is typed goes, then Start
+    if ne ql 0
+      call gset G_QLEN 0
+      call gset G_DSTALE 1
+      ret
+    end
+    call gset G_START 0
+    ret
+  end
   if eq c 10
     call dr_go
     ret
@@ -333,8 +359,40 @@ fn key_start c:i64
     call dr_go
     ret
   end
+  ; the best match stands right above the line that is typed in, the others above it: up goes on to the next. While nothing is typed
+  ; they turn the pages of the apps, and so do left and right
+  if ne ql 0
+    if eq c 202
+      call ds_move 1
+      ret
+    end
+    if eq c 203
+      m = sub 0 1
+      call ds_move m
+      ret
+    end
+  end
+  if eq c 200
+    c = 202
+  end
+  if eq c 201
+    c = 203
+  end
+  if eq c 202
+    m = sub 0 1
+    call dr_turn m
+    ret
+  end
+  if eq c 203
+    call dr_turn 1
+    ret
+  end
   qb = static QB
-  n = call edit_buf qb ql c 40
+  n = call edit_buf qb ql c 100
+  if ne n ql
+    call gset G_DSEL 0
+    call gset G_DSTALE 1
+  end
   call gset G_QLEN n
 endfn
 
@@ -443,6 +501,16 @@ fn key_super c:i64 mods:i64 -> i64
     call tv_toggle
     ret 1
   end
+  if eq mods 9
+    if eq c 115
+      call shot_take
+      ret 1
+    end
+    if eq c 83
+      call shot_take
+      ret 1
+    end
+  end
   if eq mods 5
     ; Super+Ctrl: virtual desktops
     if eq c 100
@@ -507,6 +575,9 @@ fn key_super c:i64 mods:i64 -> i64
     end
   end
   if eq c 116
+    ; a panel that is open would lie over the new window and take what is typed for it
+    call gset G_START 0
+    call ov_close
     id = call wm_open 3
     call wm_tile
     ret 1
@@ -516,10 +587,12 @@ fn key_super c:i64 mods:i64 -> i64
     ret 1
   end
   if eq c 100
+    call gset G_START 0
     call show_desktop
     ret 1
   end
   if eq c 109
+    call gset G_START 0
     call min_all 0 0
     ret 1
   end
@@ -586,6 +659,17 @@ fn key_desk c:i64 mods:i64
     ret
   end
   if ne s 0
+    ; Ctrl+Z: what a line just did is taken back (shell/smart.p)
+    if eq c 122
+      z = and mods 4
+      if ne z 0
+        z = call iq_done
+        if ne z 0
+          call ds_also
+          ret
+        end
+      end
+    end
     call key_start c
   else
     if ne f 0
@@ -609,6 +693,11 @@ fn key_desk c:i64 mods:i64
             end
           end
         end
+      end
+      ; the tabs of the window (shell/tabhand.p), then its app
+      own = call ts_key f ac mods
+      if ne own 0
+        ret
       end
       call apps_key f ac mods
     else
@@ -647,6 +736,9 @@ fn key_nudge kf:i64 c:i64 -> i64
       if eq id 20
         set = S_BRIGHT
       end
+      if eq id 21
+        set = S_VOL
+      end
     end
     if eq a A_PERS
       r = call pers_nudge id d
@@ -676,9 +768,36 @@ fn key_nudge kf:i64 c:i64 -> i64
 endfn
 
 fn shell_key c:i64 mods:i64
+  call tip_keyed
+  call gset G_CMODS 0
+  st = call cy_key c
+  if ne st 0
+    ret
+  end
+  if eq c 27
+    st = call ts_escape
+    if ne st 0
+      ret
+    end
+  end
+  ; tabs are searched (shell/tabside.p)
+  st = call ts_fkey c mods
+  if ne st 0
+    ret
+  end
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
+    ret
+  end
+  ; Print Screen, or Super+Shift+S: a picture of the screen into Pictures/Screenshots (shell/shot.p)
+  if eq c 209
+    call shot_take
+    ret
+  end
+  ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
+  used = call gf_key c mods
+  if ne used 0
     ret
   end
   if eq st ST_DESK
@@ -701,7 +820,26 @@ fn shell_key c:i64 mods:i64
         end
       end
     end
+    ; the menu key, or Shift+F10: what the right button does, for the window in front
+    if eq c 216
+      call ctx_bykey
+      ret
+    end
+    ; F6 (Shift+F6 back) goes round the controls as Ctrl+Tab does, also in a window with tabs, where that is for the tabs
+    if eq c 217
+      back = and mods 8
+      if ne back 0
+        call ux_prev
+      else
+        call ux_next
+      end
+      ret
+    end
     used = call ov_key c mods
+    if ne used 0
+      ret
+    end
+    used = call chg_key c mods
     if ne used 0
       ret
     end
@@ -710,6 +848,20 @@ fn shell_key c:i64 mods:i64
     end
   end
   if eq c 9
+    if eq st ST_DESK
+      ; Ctrl+Tab goes to the next tab, in a window that has more than one
+      f = call gget G_FOCUS
+      s = call gget G_START
+      om = call gget G_MENU
+      s = or s om
+      if ne s 0
+        f = 0
+      end
+      used = call ts_key f c mods
+      if ne used 0
+        ret
+      end
+    end
     free = 0
     if ne st ST_DESK
       free = 1
@@ -721,6 +873,14 @@ fn shell_key c:i64 mods:i64
     s = call gget G_START
     if ne s 0
       free = 1
+      ; with something typed, Tab alone hands it to VEGA (shell/find.p)
+      ql = call gget G_QLEN
+      if ne ql 0
+        if eq mods 0
+          call ds_ask
+          ret
+        end
+      end
     end
     om = call gget G_MENU
     if ne om 0
@@ -806,7 +966,8 @@ fn snap_zone x:i64 y:i64 -> i64
   fifth = call wa_h
   fifth = udiv fifth 5
   ylo = add TOPH fifth
-  yhi = sub H TASKBAND
+  yhi = call taskband
+  yhi = sub H yhi
   yhi = sub yhi fifth
   if le x 3
     if le y ylo
@@ -875,27 +1036,33 @@ fn snap_preview d:i64 x:i64 y:i64 -> i64
 endfn
 
 fn shell_move x:i64 y:i64
+  call tip_moved x y
   call gset G_MX x
   call gset G_MY y
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  ; a tab, or a window of tabs, in the hand (shell/tabhand.p)
+  k = call ts_move x y
+  if ne k 0
+    ret
+  end
   b = call gget G_BTN
   if ne b 0
+    k = call tl_drag x y
+    if ne k 0
+      ret
+    end
     k = call ux_slide x
     if ne k 0
       ret
     end
-  end
-  om = call gget G_MENU
-  if ne om 0
-    k = call ux_key x y
-    t = sub k UX_MENUT
-    if ult t 7
-      t = add t 1
-      call gset G_MENU t
+    k = call cy_move x y
+    if ne k 0
+      ret
     end
   end
+  call bar_hover x y
   call fly_hover x y
   call pv_hover x y
   d = call gget G_DRAG
@@ -929,6 +1096,7 @@ fn shell_move x:i64 y:i64
       ox = shr w 1
       call gset G_DOX ox
       call gset G_DOY 18
+      call ts_loose d
       call pn_keep d M_NORMAL
     end
     ox = call gget G_DOX
@@ -953,6 +1121,7 @@ endfn
 fn shell_down x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
+  call tip_away
   wx = call wall_x x
   wy = call wall_y y
   call lq_drop wx wy 900
@@ -962,12 +1131,14 @@ fn shell_down x:i64 y:i64
   call gset G_PX x
   call gset G_PY y
   call gset G_KF 0
+  call ts_fend
   st = call gget G_STAGE
   if ne st ST_DESK
     ret
   end
   s = call gget G_START
   if ne s 0
+    r = call tl_down key x y
     ret
   end
   om = call gget G_MENU
@@ -999,16 +1170,33 @@ fn shell_down x:i64 y:i64
     ret
   end
   H = call gget G_H
-  ty0 = sub H TASKBAND
+  ty0 = call taskband
+  ty0 = sub H ty0
   if ge y ty0
     ret
   end
-  if lt y TOPH
-    ret
-  end
   h = call wm_hit x y
+  if lt y TOPH
+    ; the free part of the top bar is the title bar of a window that fills the screen
+    if ne key 0
+      ret
+    end
+    f = call wm_barwin
+    if eq f 0
+      ret
+    end
+    h = shl f 8
+    h = or h H_TITLE
+  end
   id = shr h 8
   reg = and h 255
+  ; the list of messages stands on the desktop, over whatever window is there (shell/notes.p)
+  nl = call notes_at key
+  cp = call chg_at x y
+  nl = or nl cp
+  if ne nl 0
+    ret
+  end
   if eq id 0
     ret
   end
@@ -1045,6 +1233,10 @@ fn shell_down x:i64 y:i64
     call gset G_DKIND dk
   end
   if eq reg H_TITLE
+    tab = call ts_down id x y
+    if ne tab 0
+      ret
+    end
     ; twice on a title bar within 400 ms: maximise or restore
     again = call double_click id
     if ne again 0
@@ -1083,7 +1275,7 @@ fn double_click id:i64 -> i64
   ret 0
 endfn
 
-; the right button: the menu of the window whose title bar is under the pointer, or of a card in Task View
+; the right button: a menu for whatever is under the pointer (shell/ctx.p)
 fn shell_right x:i64 y:i64
   call gset G_MX x
   call gset G_MY y
@@ -1091,36 +1283,24 @@ fn shell_right x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  call ctx_right x y
+endfn
+
+; the middle button closes a tab
+fn shell_middle x:i64 y:i64
+  call gset G_MX x
+  call gset G_MY y
+  st = call gget G_STAGE
   s = call gget G_START
   om = call gget G_MENU
-  s = or s om
-  if ne s 0
-    ret
-  end
   o = call ov 0
-  if eq o OV_TASK
-    k = call ux_key x y
-    t = sub k UX_TV
-    if ult t 16
-      call menu_open t x y
-    end
-    ret
+  s = or s om
+  s = or s o
+  if ne st ST_DESK
+    s = 1
   end
-  call ov_close
-  if lt y TOPH
-    ret
-  end
-  h = call wm_hit x y
-  id = shr h 8
-  reg = and h 255
-  if eq id 0
-    ret
-  end
-  call wm_raise id
-  wy = call wget id W_Y
-  dy = sub y wy
-  if lt dy TITLEH
-    call menu_open id x y
+  if eq s 0
+    call ts_middle x y
   end
 endfn
 
@@ -1128,7 +1308,7 @@ fn settings_open sec:i64
   call launch 4
   id = call wm_find 4
   if ne id 0
-    call as_set id SS_SEC sec
+    call set_show id sec
     ; Settings as a program of its own keeps its page itself: tell it (prog/rt.p, app_show)
     call ua_show id sec
   end
@@ -1174,113 +1354,6 @@ fn power_do i:i64
   call fl_power i
 endfn
 
-fn menu_do m:i64 i:i64
-  why = call menu_why m i
-  if ne why 0
-    ret
-  end
-  f = call gget G_FOCUS
-  if eq m 0
-    if eq i 0
-      call settings_open 8
-    end
-    if eq i 1
-      call launch 4
-    end
-  end
-  if eq m 6
-    call power_do i
-  end
-  if eq m 1
-    if eq i 0
-      call launch 1
-    end
-    if eq i 1
-      call launch 5
-    end
-    if eq i 2
-      call launch 3
-    end
-    if eq i 3
-      call wm_close f
-    end
-  end
-  if eq m 2
-    if eq i 0
-      call apps_key f 115 4
-    end
-    if eq i 1
-      call apps_key f 102 4
-    end
-  end
-  if eq m 3
-    if eq i 0
-      v = call ss_get S_DARK
-      v = sub 1 v
-      call ss_put S_DARK v
-    end
-    if eq i 1
-      call toggle_pref P_NOLAVA
-    end
-    if eq i 2
-      call set_flip S_REDUCE
-      v = call ss_get S_REDUCE
-      v = mul v 11
-      v = add v 1
-      call mo_speed_set v
-    end
-    if eq i 3
-      call launch 9
-    end
-  end
-  if eq m 4
-    if eq i 0
-      call wm_minimise f
-    end
-    if eq i 1
-      call wm_toggle_max f
-    end
-    if eq i 2
-      call wm_tile
-    end
-    if eq i 5
-      t = call wm_ontop f
-      t = xor t 1
-      call wm_set_ontop f t
-      ret
-    end
-    if eq i 6
-      call wm_toggle_dock f
-      ret
-    end
-    if eq i 7
-      t = call ov 11
-      t = xor t 1
-      call ov_set 11 t
-      ret
-    end
-    if ge i 3
-      n = call wm_screen_now
-      n = add n 1
-      c = call scr_count
-      n = urem n c
-      if eq i 3
-        call wm_screen n
-      else
-        call wm_send f n
-      end
-    end
-  end
-  if eq m 5
-    if eq i 0
-      call launch_welcome
-    end
-    if eq i 1
-      call start_toggle
-    end
-  end
-endfn
-
 fn launch_welcome
   id = call wm_find 0
   if eq id 0
@@ -1320,6 +1393,10 @@ fn shell_click x:i64 y:i64 key:i64
     if eq mine 1
       ret
     end
+    mine = call tl_click own x y
+    if eq mine 1
+      ret
+    end
   end
   if eq om 10
     own = id
@@ -1335,24 +1412,25 @@ fn shell_click x:i64 y:i64 key:i64
   if ne om 0
     call gset G_MENU 0
     if eq om 9
-      ni = sub id UX_NOTE
-      if ult ni NOTE_N
-        call note_open ni
-        ret
+      own = shr key 12
+      if eq own 0
+        used = call notes_click id
+        if ne used 0
+          ; it stays open for what is answered or cleared in it
+          own = sub id UX_MCLR
+          if ult own 3
+            call gset G_MENU 9
+          end
+          if eq id UX_BLOCK
+            call gset G_MENU 9
+          end
+          ret
+        end
       end
-    end
-    ni = sub id UX_ITEM
-    if ult ni 8
-      m = sub om 1
-      call menu_do m ni
-      ret
     end
     t = sub id UX_MENUT
     if ult t 7
-      t = add t 1
-      if ne t om
-        call gset G_MENU t
-      end
+      call bar_open t
     end
     ret
   end
@@ -1360,20 +1438,16 @@ fn shell_click x:i64 y:i64 key:i64
   if eq kw 0
     t = sub id UX_MENUT
     if ult t 7
-      t = add t 1
-      call gset G_MENU t
-      call gset G_START 0
+      call bar_open t
       ret
     end
     t = sub id UX_PIN
     if ult t NAPPS
-      if ne id 0
-        call launch t
-        ret
-      end
+      call launch t
+      ret
     end
     if eq id UX_CLOCK
-      call settings_open 6
+      call launch A_CAL
       ret
     end
     t = sub id UX_AGENT
@@ -1381,8 +1455,8 @@ fn shell_click x:i64 y:i64 key:i64
       call launch 9
       ret
     end
-    t = sub id UX_DOCK
-    if ult t NAPPS
+    t = call dock_of id
+    if ne t 0
       call taskbar_click t
       ret
     end
@@ -1391,7 +1465,11 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     if eq id UX_SEARCH
-      call start_toggle
+      ; the line stays where it is when Start opens: a press on it then is a press into it
+      s = call gget G_START
+      if eq s 0
+        call start_toggle
+      end
       ret
     end
   end
@@ -1401,17 +1479,25 @@ fn shell_click x:i64 y:i64 key:i64
     sy = call sp_y
     dx = sub x sx
     dy = sub y sy
-    if ult dx SP_W
-      if ult dy SP_H
+    sw = call sp_w
+    sh = call sp_h
+    if ult dx sw
+      if ult dy sh
         ret
       end
+    end
+    ; while the desktop's tiles are changed, a press beside them changes nothing
+    e = call tl_edit
+    if eq e 2
+      ret
     end
     call gset G_START 0
   end
   if lt y TOPH
     ret
   end
-  ty0 = sub H TASKBAND
+  ty0 = call taskband
+  ty0 = sub H ty0
   if ge y ty0
     ret
   end
@@ -1423,6 +1509,8 @@ fn shell_click x:i64 y:i64 key:i64
   end
   call wm_raise id
   if eq reg H_BODY
+    ; what is pressed may answer with a menu, as New in Files does
+    call ctx_await id x y
     call apps_click id x y
     ret
   end
@@ -1468,6 +1556,26 @@ fn drop_snap d:i64 p:i64
 endfn
 
 fn shell_up x:i64 y:i64
+  ; a tile that was held (shell/tiles.p)
+  c = call tl_drop x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
+  ; files that were carried (shell/carry.p)
+  c = call cy_up x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
+  c = call ts_up x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   sw = call ov 16
   if ne sw 0
     ; the press was taken by the flyout
@@ -1499,6 +1607,8 @@ fn shell_up x:i64 y:i64
       p = call gget G_PREVIEW
       if ne p 0
         call drop_snap d p
+      else
+        call wm_within d
       end
     end
     if ge k H_EDGE
@@ -1541,10 +1651,65 @@ fn shell_up x:i64 y:i64
   call shell_click x y key
 endfn
 
+; the wheel turned n steps: it belongs to the window under the pointer, in front or not. Menus and the full-screen views have no use for it
+fn shell_wheel n:i64
+  call tip_away
+  st = call gget G_STAGE
+  if ne st ST_DESK
+    ret
+  end
+  s = call gget G_START
+  if ne s 0
+    ret
+  end
+  om = call gget G_MENU
+  if ne om 0
+    ret
+  end
+  o = call ov 0
+  if ne o 0
+    ret
+  end
+  x = call gget G_MX
+  y = call gget G_MY
+  h = call wm_hit x y
+  w = shr h 8
+  if eq w 0
+    ret
+  end
+  c = 212
+  if lt n 0
+    c = 213
+    n = sub 0 n
+  end
+  if gt n 20
+    n = 20
+  end
+  n = shl n 8
+  k = shr n 8
+  if eq c 213
+    k = sub 0 k
+  end
+  k = call ts_wheel w x k
+  if ne k 0
+    ret
+  end
+  call apps_key w c n
+endfn
+
 fn shell_event kind:i64 a:i64 b:i64
-  t = call gget G_TICK
+  t = call tick_real
   call gset G_LASTIN t
   call vega_note_event
+  if ne kind 4
+    gw = call gf_win
+    if ne gw 0
+      ; nothing of the desktop can be pressed: the game asks where the pointer is (kernel/game.p)
+      call gset G_MX a
+      call gset G_MY b
+      ret
+    end
+  end
   if eq kind 1
     call shell_move a b
   end
@@ -1557,6 +1722,12 @@ fn shell_event kind:i64 a:i64 b:i64
   if eq kind 5
     call shell_right a b
   end
+  if eq kind 7
+    call shell_wheel a
+  end
+  if eq kind 8
+    call shell_middle a b
+  end
   if eq kind 4
     call shell_key a b
   end
@@ -1566,16 +1737,26 @@ fn shell_tick
   t = call gget G_TICK
   t = add t 1
   call gset G_TICK t
+  ; Reduce motion holds however it was set: here, by a helper, on another computer, or before the last restart
+  k = call ss_get S_REDUCE
+  k = mul k 11
+  k = add k 1
+  call mo_speed_set k
   call mo_step
+  call start_anim
+  call login_anim
   call fl_poll
   call apps_tick
   call desk_tick
   call ov_tick
   call wm_clients
   call wm_reap
+  call ts_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick
+  call brst_tick
   call agx_tick
   call dev_watch
+  call due_tick
 endfn

@@ -11,23 +11,31 @@ os.chdir(ROOT)
 exec(open('tests/test_controls.py').read().split('def walk(name):')[0])
 
 FLOOR = 4.5
-BARS = {'app name': (76, 18, 113, 40), 'Hive': (1583, 23, 1618, 45), 'search hint': (786, 1040, 1000, 1060), 'Load': (1601, 1021, 1675, 1038),
-        'clock': (1727, 1033, 1804, 1053)}
+BARS = {'app name': (76, 18, 113, 40), 'Hive': (1403, 23, 1438, 45), 'search hint': (731, 1031, 785, 1051), 'day': (1718, 24, 1810, 44),
+        'clock': (1822, 24, 1882, 44)}
+SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
-    'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (680, 220, 744, 240),
-                             'column head': (426, 267, 470, 285), 'file name': (426, 352, 512, 372), 'drive': (174, 667, 240, 687)}),
-    'settings': (app('sett'), {'section': (214, 210, 340, 228), 'label': (422, 238, 510, 258), 'description': (422, 261, 583, 279)}),
-    'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'tile': (1474, 192, 1557, 210), 'tile that is on': (1474, 274, 1564, 291),
-                                     'row': (1511, 488, 1575, 505), 'caption': (1752, 388, 1886, 403)}),
-    'personalise': (go([], SEARCH, 130 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
+    'settings': (app('sett'), {'section': (426, 450, 541, 470), 'label': (441, 494, 540, 513), 'description': (441, 626, 610, 645), 'say it': (481, 794, 750, 813), 'button': (1052, 795, 1130, 813)}),
+    'settings: look': (STATES['settings 4'], {'theme name': (435, 381, 519, 400), 'label': (491, 443, 628, 460), 'description': (491, 464, 700, 482), 'end': (1160, 454, 1235, 470)}),
+    'settings: waits': (STATES['settings: sound'], {'what it waits for': (460, 375, 729, 391)}),
+    'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1230, 529, 1274, 549),
+                             'column head': (426, 216, 470, 234), 'file name': (426, 302, 512, 322), 'kind': (1073, 407, 1120, 424), 'drive': (174, 747, 240, 767)}),
+    'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'card': (1525, 155, 1586, 175), 'state': (1525, 177, 1650, 193), 'value': (1846, 277, 1874, 294),
+                                     'switch': (1588, 367, 1656, 383), 'computer': (1511, 416, 1610, 436), 'numbers': (1511, 438, 1750, 454), 'button': (1642, 486, 1682, 506),
+                                     'messages': (1462, 562, 1560, 582), 'message': (1462, 590, 1820, 608)}),
+    'personalise': (go([], SEARCH, 383, SYSTEM, 2048 + 14), {'heading': (1462, 148, 1520, 168), 'theme name': (1500, 242, 1576, 256), 'button': (1517, 612, 1616, 629)}),
     'hive': (go([], HIVE), {'title': (1462, 101, 1506, 123), 'agent': (1527, 222, 1578, 241), 'job': (1527, 244, 1673, 264), 'word': (1794, 232, 1858, 249), 'state': (1488, 134, 1792, 152), 'record': (1462, 585, 1795, 606)}),
     'hive: agent': (go([], HIVE, (2, 42)), {'name': (1571, 147, 1648, 170), 'job': (1571, 174, 1674, 192), 'may': (1493, 250, 1570, 268), 'what': (1493, 271, 1806, 290)}),
-    'drawer': (go([], SEARCH), {'title': (587, 493, 700, 513), 'subtitle': (587, 514, 742, 531), 'app': (604, 777, 657, 792), 'file': (1224, 699, 1311, 716), 'action': (1229, 964, 1266, 981)}),
+    'drawer': (go([], SEARCH), {'hint': (618, 1031, 702, 1050), 'key': (1009, 1032, 1033, 1048), 'view chosen': (548, 579, 586, 598), 'view': (616, 579, 677, 598), 'change': (1287, 579, 1382, 598),
+                                'every app': (519, 1029, 561, 1051), 'on red': (552, 630, 638, 648), 'plan': (678, 686, 803, 705), 'song': (1008, 631, 1114, 649), 'song, small': (1008, 654, 1153, 671),
+                                'agent': (620, 811, 683, 833), 'state': (620, 836, 668, 853), 'note': (896, 850, 986, 867), 'carry on': (532, 971, 627, 988), 'file': (679, 971, 743, 988)}),
+    'search': (find('lava'), {'typed': (615, 1031, 647, 1050), 'label': (534, 913, 615, 931), 'best': (588, 946, 658, 970), 'best, folder': (588, 972, 670, 990), 'chosen': (588, 867, 652, 886), 'folder': (588, 888, 647, 904),
+                              'other': (588, 793, 706, 812), 'line': (588, 812, 805, 831), 'name': (1082, 890, 1163, 912), 'kind': (1082, 917, 1126, 935), 'button': (1134, 967, 1178, 987), 'second button': (1263, 967, 1365, 987), 'key': (1010, 876, 1044, 892)}),
 }
 # the swatches in Personalise, then Dark
 SWATCH = {'lava clean': 10, 'marble gold': 12, 'soda fluid': 13}
-LIGHT_ONLY = ('marble gold', 'soda fluid')
+LIGHT_ONLY = ('marble gold',)
 THEMES = [(t, d) for t in SWATCH for d in ((0,) if t in LIGHT_ONLY else (0, 1))]
 
 def lum(rgb):
@@ -78,15 +86,16 @@ def setup_boxes(step, **more):
     if step < 5: b['a step to come'] = (552, 625, 596, 643)
     return b
 ROW = {'row': (884, 421, 980, 439), 'row text': (884, 444, 1150, 460)}
-LOGIN = {'clock': (96, 280, 520, 470), 'greeting': (96, 200, 330, 236), 'date': (96, 522, 450, 552), 'network': (140, 586, 230, 604), 'name': (1530, 444, 1690, 478), 'button': (1580, 596, 1636, 614),
-         'crew': (96, 858, 416, 876), 'crew name': (114, 966, 178, 986), 'crew text': (114, 992, 260, 1008), 'restart': (1492, 991, 1550, 1008), 'power off': (1686, 991, 1766, 1008)}
+REST = {'clock': (750, 168, 1174, 362), 'date': (785, 93, 1135, 117), 'on red': (630, 653, 715, 671), 'plan': (759, 709, 885, 728), 'agents': (1050, 712, 1219, 730), 'any key': (876, 1018, 1046, 1036)}
+LOGIN = {'clock': (852, 218, 1070, 318), 'date': (835, 165, 1085, 183), 'name': (887, 553, 1034, 577), 'hint': (788, 625, 910, 645)}
 OPEN, WALK = [], ['T'] * 6
 for step, press in enumerate([[], keys(13), typed('Neo') + keys(13), typed('secret12') + keys(13), keys(13), keys(13)]):
     WALK = WALK + press
     OPEN.append((f'setup {step + 1}', WALK, setup_boxes(step, **(ROW if step in (3,) else {}))))
 del OPEN[2][2]['button']      # dimmed until something is typed
 SIGN = WALK + keys(13) + ['T', 'R'] * 30
-OPEN += [('sign-in', SIGN, LOGIN), ('sign-in, wrong password', SIGN + typed('nope') + keys(13), dict(LOGIN, warning=(1486, 655, 1730, 674)))]
+OPEN += [('sign-in', SIGN, REST), ('sign-in, open', SIGN + keys(32) + ['T', 'R'] * 12, dict(LOGIN, keys=(850, 686, 1070, 704))),
+         ('sign-in, wrong password', SIGN + typed('nope') + keys(13), dict(LOGIN, warning=(830, 692, 1090, 712)))]
 def opened(job):
     (name, steps, boxes), dark = job
     p = subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join([f'P 0 {dark}'] + steps + ['M 1800 500', 'T', 'R', 'S']) + '\n').encode(), capture_output=True)
@@ -129,5 +138,27 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
         if isinstance(theme, tuple): theme = theme[0] + (' dark' if theme[1] else ' light')
         print('%s %s, %s: lowest %.1f:1%s' % ('FAIL' if low else 'PASS', theme, screen, min(got.values()),
               ''.join(', %s %.1f' % x for x in low.items())))
+# what is not writing but has to be seen: 3:1 (docs/DESIGN.md, section 12). The marks of the open apps in the dock and the line
+# icons of the places in Files, in every theme and in Soda Fluid's dark mode too; a closed app has no mark
+PARTS = {'mark of an open app': (974, 1059, 996, 1068), 'mark of the app in front': (1078, 1059, 1108, 1068),
+         'home': (176, 190, 202, 213), 'documents': (176, 228, 202, 251), 'pictures': (176, 266, 202, 289), 'desktop': (176, 304, 202, 327),
+         'downloads': (176, 342, 202, 365), 'system': (176, 380, 202, 403), 'recycle bin': (176, 418, 202, 441), 'drive': (176, 504, 202, 527)}
+def parts(theme):
+    got = {}
+    for state, names in ((Sc().app('files').app('term').t(10).c, list(PARTS)[:2]), (app('files'), list(PARTS)[2:])):
+        p = sim([f'P 17 {SWATCH[theme[0]] - 10}', f'P 0 {theme[1]}'] + state + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 8 + ['S'])
+        frame = Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):]))
+        for n in names:
+            l = lum(np.asarray(frame.crop(PARTS[n]), dtype=np.float64)).ravel(); bg = np.median(l)
+            got[n] = max((max(v, bg) + 0.05) / (min(v, bg) + 0.05) for v in np.percentile(l, (3, 97)))
+        if names[0] == 'mark of an open app': closed = np.ptp(lum(np.asarray(frame.crop((1028, 1059, 1050, 1068)), dtype=np.float64)))
+    return theme, got, closed
+with ThreadPoolExecutor(os.cpu_count()) as pool:
+    for theme, got, closed in pool.map(parts, THEMES):
+        low = {n: r for n, r in got.items() if r < 3}
+        bad = bool(low) or closed > 0.2
+        fails += bad
+        print('%s %s, open apps and places: lowest %.1f:1%s' % ('FAIL' if bad else 'PASS', theme[0] + (' dark' if theme[1] else ' light'), min(got.values()),
+              ''.join(', %s %.1f' % x for x in low.items()) + (', a mark under a closed app' if closed > 0.2 else '')))
 print('contrast: all passed' if not fails else f'contrast: {fails} screens failed')
 sys.exit(1 if fails else 0)

@@ -1,0 +1,11 @@
+# Contacts: the people you know, with phone, email, company, address, birthday and a note.
+# Kept in Documents/Contacts.vcf as vCards, the format other address books read and write.
+id 35
+name Contacts
+size 900 620
+icon 119 blue
+prefix ctc
+rights fr,fw
+folder /home/neo/Documents
+tick 3
+uses everyday/evd.p

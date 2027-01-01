@@ -1,0 +1,6 @@
+about|A card game for four. Hearts cost points, and the fewest points win.
+1|Starts a new game with nobody holding points.
+2|Shows a card that is good to play now.
+3|Deals the next hand.
+4|Gives the three cards you chose to that player. You get three from somebody else.
+30-49|Plays this card. When cards are passed on, it chooses the card.

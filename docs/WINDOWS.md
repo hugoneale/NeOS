@@ -12,18 +12,41 @@ Windows are handled as Windows 11 handles them. `Win` is the Super or Windows ke
 | Drag a title bar to a side, a corner or the top | Half, quarter or maximise |
 | Drag a title bar towards the top middle | A bar of snap layouts; drop on a zone |
 | Rest on the maximise button | Snap layouts (six on screens 1600 wide or more, four below) |
+| Right-click anything | A menu of what can be done there, see below |
 | Right-click a title bar | Restore, move, size, minimise, maximise, always on top, on all desktops, close |
-| Rest on a taskbar icon | Previews of its windows and of its snap group |
-| Taskbar: the two sheets | Task View |
-| Taskbar: the sliver at the right end | Show desktop |
+| Rest on an open app in the dock | Previews of its windows and of its snap group |
+| Drag a window past the side or the bottom of the screen | It hangs over the edge; let go, its title stays within reach |
+| Dock: the two sheets at its right end | Task View |
+| Right-click an empty part of a bar | Task View, show desktop, Task Manager, System Monitor, Settings |
 | Window menu: Shake to minimise | Off to begin with, as in Windows 11. When on, shaking a title bar minimises the other windows |
 
 After a window is snapped, the other windows are offered for the empty places (Snap Assist).
+
+The tabs in a title bar are in `docs/TABS.md`.
+
+The desktop holds 15 windows (`WMAXW`, `shell/wm.p`), panels such as Quick settings among them. What is asked for past that does not open; a
+notice above the dock says so for six seconds and stays behind the bell (`full_say`, `shell/notes.p`), and `open` in the Terminal says it too.
+
+## The menu of the right button
+
+One menu serves everything (`shell/ctx.p`): the desktop, the dock and its apps, the top bar and each of its buttons, the app drawer, title bars,
+and what is inside a window. The menu key and Shift+F10 open it for the window in front; the arrow keys, Enter and Escape work it. An entry that cannot be
+used now is pale and says why.
+
+An app adds its own entries in `<app>_right(win, hit)`, called from `apps_right` (`apps/apps.p`): `ctx_new`, then `ctx_ctrl` for something a Ctrl
+key does, `ctx_hit` for something one of its controls does, `ctx_sep` between groups, and `ctx_show`. So an entry is always a second way to
+something the app already does, never a feature of its own. `ctx_line` is the menu of a line of text. An app that lists nothing gets the menu of
+its window.
+
+The menus of the top bar are the same menu, hung under a title. File, Edit and View ask the app in front (`<app>_bar(win, 1 to 3)`) and show its
+entries first, then what the desktop has for every app. With one open, resting on another title or pressing Left and Right goes to that one. An app
+without entries needs nothing. A program that does not answer in a third of a second is not waited for. Checked by `tests/test_menus.py`.
 
 ## Keys
 
 | Keys | Result |
 |---|---|
+| F6, Shift + F6 | Go round the controls; Ctrl + Tab does it too, but goes from tab to tab in a window with several |
 | Win + arrows, Ctrl + arrows | Snap, maximise, restore, minimise. While text is typed, Ctrl + Left and Right stay with the text |
 | Win + Shift + Up, Down | As tall as the screen, and back |
 | Win + Z, then two numbers | Choose a layout, then a zone |
@@ -47,4 +70,4 @@ After a window is snapped, the other windows are offered for the empty places (S
 - One screen only, so there are no keys or layouts for a second monitor.
 - Win + 1..4 go to desktops (in Windows they open taskbar apps).
 
-Code: `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by `tests/test_windows.py`.
+Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by `tests/test_windows.py`.

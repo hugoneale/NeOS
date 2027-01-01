@@ -1,0 +1,13 @@
+# Dictionary: look up a word. 1,500 of the most used English words with their main meaning (from WordNet 3.0, Princeton University;
+# LICENSE-WordNet.txt), and words of your own, kept in Documents/My words.txt.
+id 36
+name Dictionary
+size 880 600
+icon 110 teal
+prefix dct
+rights fr,fw
+folder /home/neo/Documents
+tick 0
+uses everyday/evd.p
+raw build/dictdata.p
+gen python3 pkg/dictionary/gendict.py

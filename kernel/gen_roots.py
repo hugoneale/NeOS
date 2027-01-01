@@ -38,6 +38,8 @@ def fields(der):
 
 def main():
     pem = open(os.path.join(root, 'kernel', 'roots.pem')).read()
+    # a test's own authority, for a build that only a test starts (tests/test_browser.py); never set for an image that is given out
+    if os.environ.get('NEOS_TEST_ROOT'): pem += open(os.environ['NEOS_TEST_ROOT']).read()
     blob = b''; n = 0
     for m in re.finditer(r'-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----', pem, re.S):
         subj, spki, until = fields(base64.b64decode(m.group(1)))

@@ -1,0 +1,36 @@
+about|The time around the world, alarms, a timer and a stopwatch.
+3|Stops the ringing.
+4|Rings again in five minutes.
+40|The time here and in other cities.
+41|Rings at the time you choose, also when this window is closed.
+42|Counts down and rings at the end.
+43|Counts up, with a time for each lap.
+== 1 the world clock
+50|The city whose time this PC shows. Press to choose another.
+51|Shows the time of one more city here.
+52|Goes back without choosing.
+60-69|Remove|Takes this city off the list.
+100-131|Chooses this city.
+== 2 the alarms
+70|Makes a new alarm.
+71|An hour earlier|Sets the alarm one hour earlier.
+72|An hour later|Sets the alarm one hour later.
+73|Sets the alarm five minutes earlier.
+74|Sets the alarm five minutes later.
+75|A minute earlier|Sets the alarm one minute earlier.
+76|A minute later|Sets the alarm one minute later.
+77|On which days it rings. Press for the next choice.
+78|Removes this alarm.
+80-89|Turns this alarm on or off.
+90-99|Chooses this alarm, to change it below.
+== 3 the timer
+110|Makes the time a minute shorter.
+111|Makes the time a minute longer.
+112|Makes the time ten seconds shorter.
+113|Makes the time ten seconds longer.
+114-117|Sets the timer to this time.
+118|Starts the timer, or pauses it. (Space)
+119|Sets the timer back to the start. (R)
+== 4 the stopwatch
+1|Starts or stops the stopwatch. (Space)
+2|Notes the time of a lap while it runs, or sets it back to zero.

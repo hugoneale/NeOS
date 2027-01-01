@@ -1,0 +1,11 @@
+# Slides: presentations. Slides with a title and points in four layouts and six themes, notes for the speaker, a show that fills the window.
+id 99
+name Slides
+size 1160 760
+icon 113 amber
+prefix sld
+rights fr,fw
+folder /
+tick 0
+group work
+uses type/tt.p

@@ -1,0 +1,87 @@
+BKU_E0|Plug in a USB drive for your backups
+BKU_E1|NeOS keeps your files on it as they were each day, sealed with a password.
+BKU_E2|Looking at the drive
+BKU_E3|This takes a moment.
+BKU_E4|This drive cannot be read
+BKU_E5|It gave no answer, or what it gave made no sense. Try plugging it in again.
+BKU_E6|Opening your backup drive
+BKU_E7|This takes a moment.
+BKU_R1|The drive NeOS runs from cannot be a backup drive.
+BKU_R2|A start-up disc is plugged in. Backup leaves it alone.
+BKU_R3|The drive that is plugged in cannot be written to.
+BKU_DRIVE|USB drive
+BKU_COMMA|,
+BKU_OFFER|Use this drive for backups?
+BKU_OFFER1|It becomes a drive only for backups. Everything on it now is erased first.
+BKU_OFFER2|Each backup keeps your home folder as it was then, so you can go back to an older day.
+BKU_OFFER3|It is sealed with a password: only NeOS can read it, and only with that password.
+BKU_SETUP|Set up
+BKU_PWT|Choose a password for this drive
+BKU_PW1|Password
+BKU_PW2|The same again
+BKU_PWH1|At least 8 characters. On this computer you will not be asked for it again.
+BKU_PWH2|On another computer, or after this one is lost, it is the only way in: nobody can recover it.
+BKU_NEXT|Next
+BKU_CANCEL|Cancel
+BKU_BAD1|That is shorter than 8 characters.
+BKU_BAD2|The two are not the same.
+BKU_ASK|Erase this drive?
+BKU_ASK1|Everything on it now will be lost for good.
+BKU_ASK2|From then on NeOS uses the whole drive for backups, and no other system can read it.
+BKU_ERASE|Erase it and set up
+BKU_LOCK|This is a backup drive
+BKU_LOCK1|Type its password to open it. This computer then keeps the key.
+BKU_OPEN|Open
+BKU_J2|Setting up the drive
+BKU_J3|Opening the drive
+BKU_J4|Backing up
+BKU_J5|Reading the backup
+BKU_J6|Putting your files back
+BKU_J7|Comparing with your files
+BKU_OF| of
+BKU_FILES| files
+BKU_STOP|Stop
+BKU_FREE| free of
+BKU_NOW|Back up now
+BKU_AUTO|Back up when this drive is plugged in
+BKU_LIST|Backups
+BKU_NONE|No backup yet. The first one takes everything in your home folder, later ones only what changed.
+BKU_HINT|Choose a backup to see your files as they were then.
+BKU_ADDED| new
+BKU_UP|Back
+BKU_SLASH|  /
+BKU_PUT|Put back
+BKU_PUTALL|Put back everything
+BKU_EMPTY|This folder was empty.
+BKU_BHINT|Choose what to put back. A file of yours that differs is never replaced without asking.
+BKU_Q|Some of your files are not the same as in this backup
+BKU_Q1|Files in your home folder that differ from the ones you are putting back:
+BKU_Q2|Keep both puts the old ones beside yours, with (2) in their names.
+BKU_QBOTH|Keep both
+BKU_QREPL|Replace mine
+BKU_QLEAVE|Leave mine
+BKU_RES|Putting back is done
+BKU_RES1|Files put back:
+BKU_RES2|There already, and the same:
+BKU_RES3|Left alone, because yours differ:
+BKU_RES4|Could not be put back:
+BKU_OK|OK
+BKU_AGAIN|Try again
+BKU_M1|The drive could not be read or written. Is it still plugged in?
+BKU_M2|This is not a backup drive.
+BKU_M3|That is not the password of this drive.
+BKU_M4|This backup drive is damaged: its lists cannot be read.
+BKU_M5|The drive is full. Even without its older backups there is no room for this one.
+BKU_M6|Stopped. Nothing of the unfinished backup is kept.
+BKU_M7|There are more files or folders than a backup can hold.
+BKU_M8|That backup is not on the drive any more.
+BKU_M9|This drive is too small for backups.
+BKU_M10|The drive was let go.
+BKU_M11|The backup is done.
+BKU_M12|The backup is done. The drive was full, so the oldest backups were given up to make room:
+BKU_M13|This drive is now your backup drive. The first backup can start.
+BKU_M14|The drive was pulled out.
+BKU_M15|Not now: the drive is busy.
+BKU_M16|The question was not answered in time, or the drive was away in between. Nothing was erased.
+BKU_M17|Stopped.
+BKU_M18|Nothing changed since the last backup.

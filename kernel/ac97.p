@@ -126,14 +126,25 @@ fn ac97_tick !hw
   outb p c
 endfn
 
+; byte position of the card inside the ring. Which descriptor it is at and how much of it is left are two registers, and the
+; card moves on between two reads: the descriptor is read again after the rest, until it is the same before and after
 fn ac97_pos -> i64 !hw
   s = static ACS
   nab = ld64 s 1
   p = add nab 0x14
+  q = add nab 0x18
   c = inb p
   c = and c 31
-  p = add nab 0x18
-  pb = inw p
+  pb = 0
+  for turn 0 8
+    pb = inw q
+    c2 = inb p
+    c2 = and c2 31
+    if eq c2 c
+      break
+    end
+    c = c2
+  end
   pb = and pb 0xffff
   if ugt pb 1024
     pb = 1024

@@ -1,0 +1,128 @@
+; The small tools: Calculator, Calendar, Notes, Text Editor, Picture Viewer, Audio Mixer, Disk Utility
+app A_CALC
+about|A calculator: everyday sums, science, numbers for programmers, and changing one unit into another.
+48-57|Types this digit.
+46|Types the point before the decimals.
+99|Clear|Clears everything and starts again.
+98|Back|Takes away the last digit.
+37|Percent|Makes a percentage of the number.
+47|Divide|Divides by the next number.
+42|Times|Multiplies by the next number.
+45|Minus|Takes away the next number.
+43|Plus|Adds the next number.
+110|Plus or minus|Turns the number from positive to negative and back.
+61|Equals|Works out the answer. (Enter)
+300|Shows the second meaning of some keys, such as asin for sin.
+301|Whether angles are in degrees or in radians. Press to change.
+302,330|Opens a bracket. What is inside is worked out first.
+303,331|Closes the bracket.
+304|Sine|The sine of an angle. After 2nd: the angle that has this sine.
+305|Cosine|The cosine of an angle. After 2nd: the angle that has this cosine.
+306|Tangent|The tangent of an angle. After 2nd: the angle that has this tangent.
+307|Pi|The number 3.14159..., a circle's way round divided by its width.
+308|Natural logarithm|The power that e must be raised to for this number.
+309|Logarithm|The power that 10 must be raised to for this number.
+310|Raises e to this number.
+311|The number e, 2.71828...
+312|Square|Multiplies the number by itself.
+313|Square root|The number that gives this one when multiplied by itself.
+314|Power|Raises the number to the power you type next.
+315|Divides 1 by this number.
+316|Factorial|Multiplies all whole numbers from 1 up to this one.
+317|Takes away the minus sign, if there is one.
+318|Raises 10 to this number.
+319,338|Remainder|What is left over after dividing by the next number.
+320|Shows and types numbers in base 16, with the digits 0 to 9 and A to F.
+321|Shows and types ordinary numbers, in base 10.
+322|Shows and types numbers in base 8.
+323|Shows and types numbers in base 2, with only 0 and 1.
+324-329|A digit of base 16. It works when Hex is chosen.
+332|Keeps the bits that are 1 in both numbers.
+333|Keeps the bits that are 1 in either number.
+334|Keeps the bits that are 1 in only one of the two numbers.
+335|Turns every 0 into 1 and every 1 into 0.
+336|Moves all bits to the left. Each step doubles the number.
+337|Moves all bits to the right. Each step halves the number.
+340|The keys for everyday sums.
+341|Adds keys for powers, roots, logarithms and angles.
+342|Works with whole numbers in base 2, 8, 10 and 16.
+343|Changes a number from one unit into another.
+350-359|Shows the units of this kind.
+370,371|Changes the unit you start from.
+372,373|Changes the unit of the answer.
+374|Turns the two units round.
+~1|The answer|What you typed, and the answer so far.
+~2|History|Your last sums and their answers.
+~3|The same number|This number in base 16, 10, 8 and 2 at once.
+
+app A_CAL
+about|A calendar of the month, with your own entries and reminders.
+1|Month before|Shows the month before this one.
+2|Goes back to today.
+3|Next month|Shows the month after this one.
+10-51|Press a day to see its entries and add one.
+60-69|Delete|Removes this entry from the calendar.
+70-74|How often the entry comes back.
+5|Reminds you when the day has come.
+4|Puts the entry on the chosen day.
+
+app A_NOTE
+about|Quick notes that save themselves as you write.
+1|Starts an empty note.
+2|Copies the whole note, so you can paste it anywhere.
+3|Moves this note to the Recycle bin.
+4|Folder before|Shows the notes of the folder before this one.
+5|Next folder|Shows the notes of the next folder.
+6|Turns the lines into boxes you can tick, and back.
+7|Moves this note to the next folder.
+8|New folder|Makes a folder for notes. Type its name and press Enter.
+10-99|Opens this note.
+100-299|Press the box to tick it. Press the words to write there.
+
+app A_EDIT
+about|Writes and changes plain text files.
+1|Starts an empty file.
+2|Saves this file. The first time it asks for a name. (Ctrl+S)
+3|Finds words in this file. (Ctrl+F)
+4|Saves the file under this name.
+5|Goes back to the text without saving.
+6|Saves your changes, then goes on.
+7|Throws away your changes and goes on.
+8|Finds words and puts others in their place.
+9|Lets long lines go on below instead of off the side.
+10|Replaces the one that is marked, and goes to the next.
+11|Replaces every one in the whole file.
+12|The words to look for.
+13|The words to put in their place.
+200-299|Press to write here. Drag to mark text.
+
+app A_IMG
+about|Shows a picture, turns it, cuts it and saves a copy.
+1|Shows the picture before this one in the folder.
+2|Shows the next picture in the folder.
+3|Smaller|Shows the picture smaller.
+4|Larger|Shows the picture larger.
+5|Makes the whole picture fit the window.
+6|Turns the picture a quarter to the left.
+7|Turns the picture a quarter to the right.
+8|Keeps only the part inside the box you drew.
+9|Shows the pictures of this folder one after the other.
+10|Saves the picture as you see it now, beside the first one. That one stays as it was.
+12|Drag to draw a box for Crop, or to move a large picture.
+
+app A_MIX
+about|How loud each kind of sound is, and a sound to try.
+1|How loud everything is. Drag it, or use the arrow keys.
+2|How loud the sounds of NeOS itself are, such as a new message.
+3|Silences everything. The volumes stay as you set them.
+4|Plays a short sound, so you can hear if your speakers work.
+~1|The sound device in use, and whether something is playing.
+
+app A_DISK
+about|How full your drive is, what takes the room, and a check that every file can be read.
+1|Reads every file once and tells you if one is damaged. Nothing is changed.
+2|Opens the Recycle bin in Files.
+10-13|Opens this folder in Files.
+~1|Your drive|How full the drive is, and how it is sealed.
+~2|What takes the room: each colour is a kind of file.
+~3|How fast the drive reads and writes at this moment.

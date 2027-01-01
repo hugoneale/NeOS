@@ -1,6 +1,6 @@
-; icons.p: one line-icon family for the whole desktop, drawn from strokes so it is sharp at any size.
+; icons.p: the icons of the whole desktop. The line icons come out of the asset pack, the filled ones are drawn from strokes.
 ; Compact P-Type (lowered by `p op`).
-; ---------------------------------------------------------------- one line-icon family, drawn from strokes
+; ---------------------------------------------------------------- strokes, and the line icons
 static ICI 64
 ; a stroke between two points (x << 16 | y, in 1/16 px) of width w and colour col: wc = w << 32 | col
 fn ic_seg p:i64 q:i64 wc:i64
@@ -102,419 +102,55 @@ fn ic_box u:i64 v:i64 p:i64 q:i64
   ic_l(p, q, u, q)
   ic_l(u, q, u, v)
 endfn
-; 1 files 2 browser 3 terminal 4 settings 5 editor 6 VEGA 7 calculator 8 images 9 task manager
-; 10 wifi 11 sound 12 brightness 13 bluetooth 14 moon 15 bell off 16 plane 17 focus 18 power 19 search 20 battery 21 lock
-fn ic_glyph a:i64
-  if a == 1
-    ic_l(3, 6, 9, 6)
-    ic_l(9, 6, 11, 8)
-    ic_l(11, 8, 21, 8)
-    ic_l(21, 8, 21, 19)
-    ic_l(21, 19, 3, 19)
-    ic_l(3, 19, 3, 6)
-    ic_l(3, 11, 21, 11)
+; The line icons are curves drawn in tools/lineicons.py and baked at the sizes the desktop uses, as fonts whose letters are the
+; glyph numbers: 1 files 2 browser 3 terminal 4 settings 5 editor 6 VEGA 7 calculator 8 images 9 task manager
+; 10 wifi 11 sound 12 brightness 13 bluetooth 14 moon 15 messages 16 plane 17 focus 18 power 19 search 20 battery 21 lock 22 apps
+; 23 account 24 clock 25 information 26 accessibility 27 display 28 personalisation 29 copy 30 paste 31 delete 32 getting started
+; 33 home 34 downloads 35 a cell of the Hive 36 muted 37 silent 38 soft 39 bolt 40 pin 41 pause 42 go on 43 robot 44 System Monitor
+; 45 Jepa Kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow 54 close 55 save 56 undo
+; 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop 77 the case of the battery
+; 78 cut 79 select all 80 a USB stick 81 clear 82 sort 83 plus 84 list 85 back 86 forward 91 zip
+; 100 to 125 the apps in folders, one each: tools/icons3d/icons3.py has the list
+; the largest size that fits into s: font << 8 | size
+fn ic_font s:i64 -> i64
+  if s >= 40
+    ret F_IC40 << 8 | 40
   end
-  if a == 2
-    ic_ring(12, 12, 9)
-    ic_l(16, 8, 13, 13)
-    ic_l(13, 13, 8, 16)
-    ic_l(8, 16, 11, 11)
-    ic_l(11, 11, 16, 8)
+  if s >= 32
+    ret F_IC32 << 8 | 32
   end
-  if a == 3
-    ic_l(4, 7, 10, 12)
-    ic_l(10, 12, 4, 17)
-    ic_l(12, 18, 20, 18)
+  if s >= 26
+    ret F_IC26 << 8 | 26
   end
-  if a == 4
-    ic_ring(12, 12, 6)
-    ic_ring(12, 12, 2)
-    ic_l(12, 3, 12, 6)
-    ic_l(12, 18, 12, 21)
-    ic_l(3, 12, 6, 12)
-    ic_l(18, 12, 21, 12)
-    ic_l(6, 6, 8, 8)
-    ic_l(16, 16, 18, 18)
-    ic_l(18, 6, 16, 8)
-    ic_l(8, 16, 6, 18)
+  if s >= 24
+    ret F_IC24 << 8 | 24
   end
-  if a == 5
-    ic_l(5, 3, 15, 3)
-    ic_l(15, 3, 19, 7)
-    ic_l(19, 7, 19, 21)
-    ic_l(19, 21, 5, 21)
-    ic_l(5, 21, 5, 3)
-    ic_l(8, 9, 14, 9)
-    ic_l(8, 13, 16, 13)
-    ic_l(8, 17, 13, 17)
+  if s >= 22
+    ret F_IC22 << 8 | 22
   end
-  if a == 6
-    ic_l(12, 3, 14, 10)
-    ic_l(14, 10, 21, 12)
-    ic_l(21, 12, 14, 14)
-    ic_l(14, 14, 12, 21)
-    ic_l(12, 21, 10, 14)
-    ic_l(10, 14, 3, 12)
-    ic_l(3, 12, 10, 10)
-    ic_l(10, 10, 12, 3)
+  if s >= 20
+    ret F_IC20 << 8 | 20
   end
-  if a == 7
-    ic_box(5, 3, 19, 21)
-    ic_l(8, 7, 16, 7)
-    for r 0 3
-      for c 0 3
-        ic_dot(8 + c * 4, 12 + r * 3, 2)
-      end
+  if s >= 18
+    ret F_IC18 << 8 | 18
+  end
+  if s >= 16
+    ret F_IC16 << 8 | 16
+  end
+  if s >= 14
+    ret F_IC14 << 8 | 14
+  end
+  ret F_IC12 << 8 | 12
+endfn
+; a line icon in the middle of a square of s pixels at x, y
+fn ic a:i64 x:i64 y:i64 s:i64 col:i64
+  if a > 0
+    if a < 144
+      f = ic_font(s)
+      d = (s - (f & 255)) / 2
+      r = glyph(f >> 8, a, x + d, y + d, col & 0xffffff)
     end
   end
-  if a == 8
-    ic_box(3, 5, 21, 19)
-    ic_ring(8, 9, 1)
-    ic_l(4, 18, 10, 12)
-    ic_l(10, 12, 14, 16)
-    ic_l(14, 16, 17, 13)
-    ic_l(17, 13, 21, 17)
-  end
-  if a == 9
-    ic_l(3, 13, 7, 13)
-    ic_l(7, 13, 10, 5)
-    ic_l(10, 5, 14, 19)
-    ic_l(14, 19, 17, 11)
-    ic_l(17, 11, 21, 11)
-  end
-  if a == 10
-    ic_dot(12, 18, 3)
-    ic_l(8, 14, 12, 12)
-    ic_l(12, 12, 16, 14)
-    ic_l(5, 11, 9, 8)
-    ic_l(9, 8, 12, 7)
-    ic_l(12, 7, 15, 8)
-    ic_l(15, 8, 19, 11)
-  end
-  if a == 11
-    ic_l(4, 9, 8, 9)
-    ic_l(8, 9, 13, 5)
-    ic_l(13, 5, 13, 19)
-    ic_l(13, 19, 8, 15)
-    ic_l(8, 15, 4, 15)
-    ic_l(4, 15, 4, 9)
-    ic_l(16, 9, 18, 12)
-    ic_l(18, 12, 16, 15)
-  end
-  if a == 12
-    ic_ring(12, 12, 4)
-    ic_l(12, 3, 12, 5)
-    ic_l(12, 19, 12, 21)
-    ic_l(3, 12, 5, 12)
-    ic_l(19, 12, 21, 12)
-    ic_l(6, 6, 7, 7)
-    ic_l(17, 17, 18, 18)
-    ic_l(18, 6, 17, 7)
-    ic_l(7, 17, 6, 18)
-  end
-  if a == 13
-    ic_l(7, 7, 17, 17)
-    ic_l(17, 17, 12, 21)
-    ic_l(12, 21, 12, 3)
-    ic_l(12, 3, 17, 7)
-    ic_l(17, 7, 7, 17)
-  end
-  if a == 14
-    ic_l(10, 4, 8, 11)
-    ic_l(8, 11, 13, 16)
-    ic_l(13, 16, 20, 14)
-    ic_l(20, 14, 17, 19)
-    ic_l(17, 19, 11, 21)
-    ic_l(11, 21, 5, 17)
-    ic_l(5, 17, 4, 11)
-    ic_l(4, 11, 6, 7)
-    ic_l(6, 7, 10, 4)
-  end
-  if a == 15
-    ic_l(7, 16, 7, 10)
-    ic_l(7, 10, 12, 5)
-    ic_l(12, 5, 17, 10)
-    ic_l(17, 10, 17, 16)
-    ic_l(5, 16, 19, 16)
-    ic_l(11, 20, 13, 20)
-  end
-  if a == 16
-    ic_l(12, 3, 12, 20)
-    ic_l(12, 10, 3, 14)
-    ic_l(12, 10, 21, 14)
-    ic_l(12, 17, 8, 21)
-    ic_l(12, 17, 16, 21)
-  end
-  if a == 17
-    ic_ring(12, 12, 8)
-    ic_ring(12, 12, 4)
-    ic_dot(12, 12, 3)
-  end
-  if a == 18
-    ic_l(12, 3, 12, 12)
-    ic_l(8, 5, 5, 9)
-    ic_l(5, 9, 5, 15)
-    ic_l(5, 15, 9, 20)
-    ic_l(9, 20, 15, 20)
-    ic_l(15, 20, 19, 15)
-    ic_l(19, 15, 19, 9)
-    ic_l(19, 9, 16, 5)
-  end
-  if a == 19
-    ic_ring(10, 10, 6)
-    ic_l(15, 15, 20, 20)
-  end
-  if a == 20
-    ic_box(3, 8, 19, 16)
-    ic_l(21, 11, 21, 13)
-    ic_l(6, 11, 6, 13)
-    ic_l(9, 11, 9, 13)
-    ic_l(12, 11, 12, 13)
-  end
-  ; 21 lock 22 apps 23 account 24 clock 25 information 26 accessibility 27 display 28 personalisation
-  if a == 21
-    ic_box(5, 11, 19, 20)
-    ic_l(8, 11, 8, 7)
-    ic_l(8, 7, 10, 4)
-    ic_l(10, 4, 14, 4)
-    ic_l(14, 4, 16, 7)
-    ic_l(16, 7, 16, 11)
-  end
-  if a == 22
-    ic_box(4, 4, 10, 10)
-    ic_box(14, 4, 20, 10)
-    ic_box(4, 14, 10, 20)
-    ic_box(14, 14, 20, 20)
-  end
-  if a == 23
-    ic_ring(12, 8, 4)
-    ic_l(4, 20, 6, 16)
-    ic_l(6, 16, 9, 15)
-    ic_l(9, 15, 15, 15)
-    ic_l(15, 15, 18, 16)
-    ic_l(18, 16, 20, 20)
-  end
-  if a == 24
-    ic_ring(12, 12, 9)
-    ic_l(12, 7, 12, 12)
-    ic_l(12, 12, 16, 14)
-  end
-  if a == 25
-    ic_ring(12, 12, 9)
-    ic_l(12, 11, 12, 16)
-    ic_dot(12, 8, 2)
-  end
-  if a == 26
-    ic_dot(12, 4, 3)
-    ic_l(4, 8, 12, 10)
-    ic_l(12, 10, 20, 8)
-    ic_l(12, 10, 12, 14)
-    ic_l(12, 14, 8, 20)
-    ic_l(12, 14, 16, 20)
-  end
-  if a == 27
-    ic_box(3, 4, 21, 16)
-    ic_l(12, 16, 12, 20)
-    ic_l(8, 20, 16, 20)
-  end
-  if a == 28
-    ic_l(4, 20, 9, 19)
-    ic_l(9, 19, 20, 8)
-    ic_l(20, 8, 16, 4)
-    ic_l(16, 4, 5, 15)
-    ic_l(5, 15, 4, 20)
-    ic_l(13, 7, 17, 11)
-  end
-  ; 29 copy 30 paste 31 delete 32 getting started
-  if a == 29
-    ic_box(4, 8, 15, 21)
-    ic_l(9, 8, 9, 3)
-    ic_l(9, 3, 20, 3)
-    ic_l(20, 3, 20, 16)
-    ic_l(20, 16, 15, 16)
-  end
-  if a == 30
-    ic_box(5, 5, 19, 21)
-    ic_box(9, 3, 15, 7)
-  end
-  if a == 31
-    ic_l(4, 6, 20, 6)
-    ic_l(9, 6, 9, 3)
-    ic_l(9, 3, 15, 3)
-    ic_l(15, 3, 15, 6)
-    ic_l(6, 6, 7, 21)
-    ic_l(7, 21, 17, 21)
-    ic_l(17, 21, 18, 6)
-    ic_l(10, 10, 10, 17)
-    ic_l(14, 10, 14, 17)
-  end
-  if a == 32
-    ic_l(6, 3, 6, 21)
-    ic_l(6, 4, 18, 4)
-    ic_l(18, 4, 15, 9)
-    ic_l(15, 9, 18, 14)
-    ic_l(18, 14, 6, 14)
-  end
-  ; 33 home 34 downloads
-  if a == 33
-    ic_l(3, 12, 12, 4)
-    ic_l(12, 4, 21, 12)
-    ic_l(6, 10, 6, 20)
-    ic_l(6, 20, 18, 20)
-    ic_l(18, 20, 18, 10)
-    ic_l(12, 20, 12, 15)
-  end
-  if a == 34
-    ic_l(12, 3, 12, 15)
-    ic_l(7, 10, 12, 15)
-    ic_l(12, 15, 17, 10)
-    ic_l(4, 20, 20, 20)
-  end
-  if a >= 40
-    ic_glyph2(a)
-  end
-endfn
-; 40 pin 41 pause 42 go on 43 Hive 44 system resources 45 Jepa and kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow
-; 54 close 55 save 56 undo 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop
-fn ic_glyph2 a:i64
-  if a == 54
-    ic_l(6, 6, 18, 18)
-    ic_l(18, 6, 6, 18)
-  end
-  if a == 55
-    ic_l(12, 4, 12, 14)
-    ic_l(8, 10, 12, 14)
-    ic_l(16, 10, 12, 14)
-    ic_l(4, 15, 4, 20)
-    ic_l(4, 20, 20, 20)
-    ic_l(20, 20, 20, 15)
-  end
-  if a == 56
-    ic_l(9, 5, 4, 10)
-    ic_l(4, 10, 9, 15)
-    ic_l(4, 10, 15, 10)
-    ic_l(15, 10, 19, 13)
-    ic_l(19, 13, 19, 16)
-    ic_l(19, 16, 16, 19)
-  end
-  if a == 57
-    ic_box(8, 8, 20, 20)
-    ic_l(4, 16, 4, 4)
-    ic_l(4, 4, 16, 4)
-  end
-  if a == 58
-    ic_l(5, 12, 19, 12)
-  end
-  if a == 59
-    ic_box(5, 5, 19, 19)
-  end
-  if a == 75
-    ic_box(5, 5, 19, 21)
-    ic_l(9, 3, 15, 3)
-    ic_l(9, 12, 15, 12)
-    ic_l(9, 16, 15, 16)
-  end
-  if a == 76
-    ic_box(3, 5, 21, 19)
-    ic_l(14, 5, 14, 19)
-  end
-  if a == 52
-    ic_l(5, 13, 10, 18)
-    ic_l(10, 18, 19, 7)
-  end
-  if a == 53
-    ic_l(4, 12, 20, 12)
-    ic_l(13, 5, 20, 12)
-    ic_l(13, 19, 20, 12)
-  end
-  if a == 40
-    ic_l(8, 4, 16, 4)
-    ic_l(9, 4, 9, 11)
-    ic_l(15, 4, 15, 11)
-    ic_l(9, 11, 6, 14)
-    ic_l(15, 11, 18, 14)
-    ic_l(6, 14, 18, 14)
-    ic_l(12, 14, 12, 20)
-  end
-  if a == 41
-    ic_l(9, 5, 9, 19)
-    ic_l(15, 5, 15, 19)
-  end
-  if a == 42
-    ic_l(8, 5, 18, 12)
-    ic_l(18, 12, 8, 19)
-    ic_l(8, 19, 8, 5)
-  end
-  if a == 43
-    ic_box(5, 8, 19, 19)
-    ic_l(12, 4, 12, 8)
-    ic_dot(12, 4, 2)
-    ic_dot(9, 13, 2)
-    ic_dot(15, 13, 2)
-    ic_l(2, 12, 2, 15)
-    ic_l(22, 12, 22, 15)
-  end
-  if a == 44
-    ic_l(3, 13, 7, 13)
-    ic_l(7, 13, 10, 5)
-    ic_l(10, 5, 14, 19)
-    ic_l(14, 19, 17, 13)
-    ic_l(17, 13, 21, 13)
-  end
-  if a == 45
-    ic_box(7, 7, 17, 17)
-    ic_dot(12, 12, 3)
-    ic_l(10, 3, 10, 7)
-    ic_l(14, 3, 14, 7)
-    ic_l(10, 17, 10, 21)
-    ic_l(14, 17, 14, 21)
-    ic_l(3, 10, 7, 10)
-    ic_l(3, 14, 7, 14)
-    ic_l(17, 10, 21, 10)
-    ic_l(17, 14, 21, 14)
-  end
-  if a == 46
-    ic_box(3, 5, 16, 14)
-    ic_l(6, 18, 12, 18)
-    ic_box(15, 9, 21, 20)
-  end
-  if a == 47
-    ic_ring(12, 12, 9)
-    ic_dot(8, 10, 2)
-    ic_dot(12, 7, 2)
-    ic_dot(16, 10, 2)
-    ic_l(12, 21, 14, 16)
-    ic_l(14, 16, 20, 15)
-  end
-  if a == 48
-    ic_l(4, 7, 20, 7)
-    ic_l(4, 17, 20, 17)
-    ic_ring(9, 7, 2)
-    ic_ring(15, 17, 2)
-  end
-  if a == 49
-    ic_box(3, 7, 21, 16)
-    ic_l(7, 10, 7, 13)
-    ic_l(12, 10, 12, 13)
-    ic_l(17, 10, 17, 13)
-    ic_l(6, 16, 6, 19)
-    ic_l(12, 16, 12, 19)
-    ic_l(18, 16, 18, 19)
-  end
-  if a == 50
-    ic_box(3, 6, 21, 18)
-    ic_l(3, 13, 21, 13)
-    ic_dot(17, 15, 2)
-  end
-  if a == 51
-    ic_ring(12, 12, 8)
-    ic_l(20, 4, 20, 9)
-    ic_l(20, 9, 15, 9)
-  end
-endfn
-fn ic a:i64 x:i64 y:i64 s:i64 col:i64
-  ic_at(x, y, s, col)
-  ic_glyph(a)
 endfn
 
 ; ---------------------------------------------------------------- filled icons in their own colours, for app tiles, titles and lists
@@ -638,9 +274,13 @@ fn fi_spark u:i64 v:i64 r:i64 col:i64
 endfn
 ; 1 to 9 as in ic; 18 21 27 31 32 33 34 44 45 46 47 48 50 51 as in ic;
 ; 60 store 61 media 62 notes 63 calendar 64 music 65 weather 66 disk 67 mixer 68 mail 70 document 71 text file 72 laptop 73 Hive 74 the lines of the Notes tile
+; 100 Solitaire 101 Spider 102 FreeCell 103 Hearts 104 Chess 105 Minesweeper 106 Mahjong 107 Games (icf_games)
 ; draws g in its own colours and returns 1, or returns 0 when it only exists as a line icon. pale = the colour behind it
 fn icf a:i64 x:i64 y:i64 s:i64 pale:i64 -> i64
   ic_at(x, y, s, 0)
+  if a >= 100
+    ret icf_games(a, pale)
+  end
   if a >= 60
     ret icf_more(a, pale)
   end
@@ -914,6 +554,17 @@ fn icf_more a:i64 pale:i64 -> i64
     fi_l(26, 72, 56, 72)
     ret 1
   end
+  if a == 75
+    ; Program Check: a window with a tick in it
+    fi_pen(1, 0x2f8f8a)
+    fi_box(10, 14, 86, 82, 10)
+    fi_pen(1, 0x1f6f6b)
+    fi_box(10, 14, 86, 30, 10)
+    fi_pen(9, pale)
+    fi_l(32, 56, 44, 68)
+    fi_l(44, 68, 66, 44)
+    ret 1
+  end
   if a == 74
     fi_pen(4, 0xe2ad69)
     fi_l(14, 42, 82, 42)
@@ -1045,6 +696,21 @@ fn icf_more a:i64 pale:i64 -> i64
     end
     ret 1
   end
+  if a == 80
+    ; a USB stick: the metal plug with its two holes, and the body
+    fi_pen(1, 0xa9b4bf)
+    fi_box(32, 8, 64, 36, 4)
+    fi_pen(1, 0x5d6975)
+    fi_box(39, 16, 45, 24, 1)
+    fi_box(51, 16, 57, 24, 1)
+    fi_pen(1, 0x6b7887)
+    fi_box(22, 32, 74, 90, 9)
+    fi_pen(1, 0x93a1b0)
+    fi_box(28, 38, 68, 84, 5)
+    fi_pen(4, 0x5dbf8a)
+    fi_l(42, 76, 54, 76)
+    ret 1
+  end
   ret 0
 endfn
 ; a sheet with its top right corner folded: edge, sheet and fold colours
@@ -1061,4 +727,110 @@ fn fi_page edge:i64 sheet:i64 fold:i64
   end
   fi_pen(3, fold)
   fi_tri((57 << 8) | 11, (74 << 8) | 28, (57 << 8) | 28)
+endfn
+
+; ---------------------------------------------------------------- the games (pkg/solitaire ... pkg/games), 100 to 107
+; a playing card with its edge: corners u0 v0 to u1 v1
+fn fi_card u0:i64 v0:i64 u1:i64 v1:i64
+  fi_pen(1, 0xb9848c)
+  fi_box(u0, v0, u1, v1, 7)
+  fi_pen(1, 0xfffdfd)
+  fi_box(u0 + 3, v0 + 3, u1 - 3, v1 - 3, 5)
+endfn
+; a heart r units wide around u v
+fn fi_heart u:i64 v:i64 r:i64 col:i64
+  fi_pen(r * 5 / 9, col)
+  fi_dot(u - r / 4, v - r / 5)
+  fi_dot(u + r / 4, v - r / 5)
+  fi_pen(r / 6, col)
+  fi_tri(((u - r * 4 / 9) << 8) | v, ((u + r * 4 / 9) << 8) | v, (u << 8) | (v + r / 2))
+endfn
+; a spade, the same size
+fn fi_spade u:i64 v:i64 r:i64 col:i64
+  fi_pen(r * 5 / 9, col)
+  fi_dot(u - r / 4, v + r / 8)
+  fi_dot(u + r / 4, v + r / 8)
+  fi_pen(r / 6, col)
+  fi_tri(((u - r * 4 / 9) << 8) | (v + r / 12), ((u + r * 4 / 9) << 8) | (v + r / 12), (u << 8) | (v - r / 2))
+  fi_pen(r / 5, col)
+  fi_l(u, v + r / 6, u, v + r / 2)
+endfn
+fn icf_games a:i64 pale:i64 -> i64
+  if a == 100
+    fi_card(14, 12, 58, 72)
+    fi_card(36, 26, 82, 88)
+    fi_heart(59, 56, 30, 0xc8283c)
+    ret 1
+  end
+  if a == 101
+    fi_card(20, 8, 76, 60)
+    fi_card(20, 20, 76, 72)
+    fi_card(20, 32, 76, 88)
+    fi_spade(48, 60, 30, 0x3a2a30)
+    ret 1
+  end
+  if a == 102
+    fi_pen(1, 0xc79aa0)
+    fi_box(10, 12, 42, 56, 6)
+    fi_pen(1, pale)
+    fi_box(14, 16, 38, 52, 4)
+    fi_card(34, 26, 84, 88)
+    fi_pen(4, 0xc8283c)
+    fi_tri((59 << 8) | 42, (72 << 8) | 57, (46 << 8) | 57)
+    fi_tri((59 << 8) | 72, (72 << 8) | 57, (46 << 8) | 57)
+    ret 1
+  end
+  if a == 103
+    fi_heart(48, 44, 76, 0xc8283c)
+    ret 1
+  end
+  if a == 104
+    fi_pen(1, 0x5d4a52)
+    fi_box(24, 12, 36, 28, 2)
+    fi_box(42, 12, 54, 28, 2)
+    fi_box(60, 12, 72, 28, 2)
+    fi_box(24, 22, 72, 38, 3)
+    fi_box(32, 34, 64, 72, 2)
+    fi_pen(1, 0x3f3138)
+    fi_box(20, 70, 76, 86, 6)
+    ret 1
+  end
+  if a == 105
+    fi_pen(7, 0x4a3a42)
+    fi_l(48, 10, 48, 88)
+    fi_l(9, 49, 87, 49)
+    fi_l(21, 22, 75, 76)
+    fi_l(75, 22, 21, 76)
+    fi_pen(52, 0x4a3a42)
+    fi_dot(48, 49)
+    fi_pen(12, 0xe9d8dc)
+    fi_dot(38, 39)
+    ret 1
+  end
+  if a == 106
+    fi_pen(1, 0xb9966a)
+    fi_box(26, 14, 80, 90, 8)
+    fi_pen(1, 0xa88a64)
+    fi_box(18, 8, 72, 82, 8)
+    fi_pen(1, 0xfff8ea)
+    fi_box(21, 11, 69, 79, 6)
+    fi_pen(18, 0xc8283c)
+    fi_dot(45, 32)
+    fi_pen(7, 0x2f8a58)
+    fi_l(34, 54, 56, 54)
+    fi_l(34, 66, 56, 66)
+    ret 1
+  end
+  if a == 107
+    fi_pen(1, 0xcd5760)
+    fi_box(8, 28, 88, 72, 22)
+    fi_pen(7, pale)
+    fi_l(22, 50, 42, 50)
+    fi_l(32, 40, 32, 60)
+    fi_pen(10, pale)
+    fi_dot(62, 56)
+    fi_dot(74, 44)
+    ret 1
+  end
+  ret 0
 endfn

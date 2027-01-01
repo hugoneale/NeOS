@@ -1,6 +1,6 @@
 ; The installer's and NeBoot's screens as a Linux program (tools/build-instsim.sh): no disk, no kernel, only install/pic.p.
 ; Input: the asset pack, then lines of numbers: "S screen step note permille disk disks" draws one, "L n hidden text" is what was typed before it,
-; "D i kind sectors" a disk, "O" and "M" the choices of where NeOS goes, "G w h" the size, "B n k" a screen of NeBoot. Every S and B writes a picture.
+; "D i kind sectors" a disk, "O" and "M" the choices of where NeOS goes, "G w h" the size, "P x y" where the pointer rests, "B n k" a screen of NeBoot. Every S and B writes a picture.
 fn main -> i64 !os
   call rd_assets
   n = call rd_all
@@ -49,6 +49,10 @@ fn main -> i64 !os
     if eq op 71
       call gset G_W a
       call gset G_H b
+    end
+    if eq op 80
+      call gset G_MX a
+      call gset G_MY b
     end
     if eq op 68
       b = shl b 48
@@ -109,6 +113,19 @@ fn main -> i64 !os
       call wall_still fb
       call ip_draw
       call ux_draw fb
+      ; the pointer has rested where "P x y" put it for more than two seconds (shell/tip.p)
+      px = call gget G_MX
+      if ne px 0
+        for i 1 4
+          t = call mo_real
+          t = add t 2100
+          r = call tip_due t
+          call wall_still fb
+          call ip_draw
+          call ux_draw fb
+        end
+        call emit_bare
+      end
       call emit_ppm fb
     end
   end

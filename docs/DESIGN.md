@@ -49,7 +49,11 @@ Everything in front is light pink frost with dark ink. Nothing is dark except th
 - Purpose colours (section 6) keep their tints and inks. On pink frost a card sits on a sheet, never straight on the frost.
 - Ink on the brightest frost over the brightest soda must still measure 4.5:1 from real frames. Text never stands on the room or the glass itself.
 - A window that is not in front goes a little softer and 10 % more see-through; it does not go darker.
-- Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Bars, windows, menus and panels are one dark glass in the accent's hue, with pale writing and a thin gleam for an edge.
+- Dark mode of Soda Fluid: the same glass in a dark room, lit from behind (docs/LOOK.md, Living colour). Its name is Charcoal: near-black with a little warmth. Bars, windows, menus and panels are one dark glass, cards on it are clearly lighter, writing is pale and a thin gleam is the edge. The wallpaper is smoked glass (`LC_SMOKE` and `LC_DIM` in `apps/alive.p`): a sixth of its colour stays, and more comes up while something plays.
+  App tiles are a lighter pane of the same dark glass, not white: the picture shines, not the tile. **The accent is kept for what matters**: the button that
+  finishes a task, a switch that is on, today, what is being typed or walked to. What is selected is a lighter layer (`th_sel`), sliders and used
+  space are pale (`th_far`), focus edges and the close button are grey. Note paper is the glass with a little amber in it.
+- Only the window in front has a red close button; the ones behind it have a grey one. In the dark all are grey, the one in front a little lighter.
 
 ### Objects with depth
 
@@ -76,7 +80,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 ```
  10 px from every edge
 +--------------------------------------------------------------------------------------+
-| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr |  top bar, 48
+| mark  App  File Edit View Window Help      (Hive)  sliders wifi vol bell | me pwr  day time |  top bar, 48
 +--------------------------------------------------------------------------------------+
       +-----------------------------+                          +---------------------+
       | [icon] Title       -  []  x |                          | Panel title     ... |
@@ -85,15 +89,22 @@ quiet and easy to read, with soft pastels that say what a thing is for.
       |         |                   |                          |                     |
       +-----------------------------+                          | [Action] [Action]   |
                                                                +---------------------+
-        +----------------------------------------------------------------------+
-        | [f][w][t][s][e][v] | :::      ( Search apps, files and the web )   sig gear load 9:52 |  dock, 58
-        +----------------------------------------------------------------------+
+                 +------------------------------------------------------------+
+                 | :::  ( Search   Super )  | [f][w][t][e][v] | [n][c] | tv |  dock, 60, in the middle
+                 +------------------------------------------------------------+
 ```
 
-- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account and power. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
+- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account, power, and at the end the day and the time. The clock's room does not change with the time; the day is left out below 1500 px. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
-- The app drawer opens above the search field: four favourites on cards, all apps in six columns, file previews at the right, and
-  Quick Actions under them. Filters at the top right: all, apps, files, settings, web.
+- The dock is as wide as what is in it: every app, the search line, five pinned apps, the open apps that are not pinned (in the order they were opened, after a hairline) and Task View. Panels at a side of the screen are not listed.
+- An open app has a short bar under its tile, in the bar's ink; the one in front stands on a light field and has a long bar in the accent (in the bar's ink where the bar is dark).
+- **Start is the bottom bar grown tall** (`shell/find.p`, `shell/desk.p`): one sheet, 904 wide, with the search line where it always is, at the bottom. There is no second one. It opens on the live tiles; "All apps" shows every
+  app under its group or from A to Z, on pages. As soon as something is typed the line reaches out over the apps beside it and the sheet shows what was found, the best match right above the line and the others above that: Up goes on to
+  the next. The chosen one stands large at the right with what can be done with it. A switch is changed in the list, without opening Settings.
+- **Live tiles** (`shell/tiles.p`) stand in Start, on the desktop, beside a search result and, three of them, on the sign-in screen. Each is a piece of an app that says what is true now and is used where it stands: tick a line, pause the
+  music. Four sizes on one grid: 1 x 1, 2 x 2, 4 x 2 and 4 x 4 cells with 12 between them. "Change tiles" makes them movable: drag, the corner or the keys 1 to 4 for the size, the arrow keys, Delete. Where they are is kept as text the user
+  can read, `Interface/tiles.txt`. What a tile says comes from the system or the user's own files, never from anywhere else; one with nothing to say does not move. An app tells its tile with `tile_say` (docs/APPS.md).
+  The menu of the desktop hides them all and brings them back.
 - An app is in the drawer only when it does something. An icon is drawn for every app in the pictures; Media Player, Music, Weather,
   Mail and the App Store join when they have something behind them.
 
@@ -101,15 +112,30 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 | control | places | what it does |
 |---|---|---|
-| Network | Wi-Fi in the top bar, beside the Quick settings sliders | the same state; the Wi-Fi mark opens Settings on its Network page, the sliders open Quick settings |
-| Settings | pinned tile and gear in the dock | both open Settings |
-| Lock, restart, power off | power button in the top bar; Quick Actions in the drawer | the same three actions |
+| Network | Wi-Fi in the top bar, the first card of Quick settings | the same state; both open Settings on its Network page |
+| Settings | the menu of the NeOS mark; the drawer; Quick settings | all open Settings |
+| The clock | the right end of the top bar | opens Calendar; its right-click menu leads to the time settings |
+| Lock, restart, power off | power button in the top bar; the menu of the NeOS mark; Lock and Power in Quick settings | the same actions; Power in Quick settings only opens the menu of the top bar |
 | Favourites | the favourites row; the dock | the same app: a second press goes to its window |
-| Load, memory, tasks | load graph in the dock; System Monitor in the drawer | both open System Resources & Tasks |
+| Load, memory, tasks | System Monitor in the drawer; the computer's line in Quick settings; the dock's right-click menu | all open System Monitor |
+| Messages | the bell in the top bar; under Quick settings while that stands at a side | one list (below) |
 | The full process list | Task Manager, also from that panel | |
-| Agents | Hive button in the top bar; Hive in the drawer | both open the Hive panel |
+| Agents | Hive button in the top bar; Hive in the drawer; the Agents card of Quick settings | all open the Hive panel |
 | Talking to VEGA | pinned tile; favourites; the line at the bottom of the Hive | all open VEGA's conversation inside the Hive panel |
-| Volume | the speaker in the top bar, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+| Volume | the speaker in the top bar, Quick settings, Settings, Audio Mixer | one value; the mixer adds the sounds of NeOS and mute |
+
+### Quick settings and messages
+
+Quick settings is only as tall as what is in it: network and agents in words, volume and brightness, four switches (Dark, Night light,
+Less motion, Contrast), how the computer is doing, and the ways out. The list of messages stands under it, or alone when the bell is
+pressed; beside a panel that is already there, never over it (`shell/notes.p`).
+
+- **Needs you** is what waits for an answer now. It is worked out, not stored: a line goes when its cause is gone. An agent's question
+  has its two answers in the list, so nobody has to look for them. The bell carries the number of these, in the accent.
+- **Earlier** is what finished while the user was busy elsewhere: a file job that took over two seconds or failed, an agent that is done
+  while the Hive is closed, a device that wrote or was paired. At most twelve, in memory only. A plain dot on the bell until they were seen.
+- A message names the thing and what became of it, then where it is; pressing it opens the app it came from. No message for what the
+  user just watched happen, and none that asks for attention without a reason.
 
 ## 3. Panels
 
@@ -145,7 +171,7 @@ A panel is a tool docked to a side of the screen. The same view can be a window;
 | JEPA and kernel | green | What is the predictor doing, what does the kernel schedule? |
 | Devices | blue | Which computers run NeOS with this one, and what do they share? |
 | Settings | slate | Change how the computer works |
-| Personalisation and design kit | rose | Change how it looks, with a live preview |
+| Personalise and design kit | rose | Change how it looks, with a live preview |
 
 ## 4. Spacing, shape and depth
 
@@ -176,8 +202,8 @@ Going up a level is how something says that it is in use. When the drawer opens,
 
 ## 5. Type
 
-Inter for the interface: a neutral face made for screens, matching the mock-ups. Outfit stays in the NeOS wordmark, the sign-in
-clock and the start-up. JetBrains Mono for the terminal and code.
+Inter for the interface: a neutral face made for screens, matching the mock-ups. Outfit stays in the NeOS wordmark
+and the start-up. The sign-in clock is Inter Light, set a twentieth tighter. JetBrains Mono for the terminal and code.
 
 | style | size | weight | used for |
 |---|---|---|---|
@@ -207,7 +233,7 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 | blue | network, web, other devices | #D9EAF8 | #5B9BDD | #1D5C9E | #1F3850 | #A9D2FA |
 | green | code, running, healthy | #DAF1E3 | #4FB286 | #1B6B47 | #1D3F30 | #9EE0BD |
 | amber | files, storage, documents | #FAE6CC | #E79E5B | #8A4B08 | #4A3218 | #FFCB94 |
-| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #4D2229 | #FFB3B8 |
+| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #432A2C | #FFB3B8 |
 | slate | the system itself | #D9DFE6 | #7A8796 | #43505F | #323A44 | #C3CEDA |
 | teal | sums and measures | #D3EDE7 | #5AA79A | #1F5F57 | #1D3D39 | #9FDCD1 |
 | yellow | writing | #FCEBC8 | #E0A94A | #7A5208 | #463613 | #F7D48B |
@@ -220,15 +246,15 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 
 | role | light | dark | use |
 |---|---|---|---|
-| surface | #F7F1F1 | #1B1218 | content |
-| ink | #300F12 | #F6EAEC | text and icons |
-| muted | #664850 | #B9A2A8 | secondary text |
-| field (`th_field`) | #FEFCFC | #2C2027 | the fill of buttons and text fields |
-| edge (`th_edge`) | #D6C9CC | #5A464E | the thin edge around them; the outline below in high contrast |
-| outline | #9A7F86 | #8A727A | edges in high contrast, 3:1 or better |
-| line | #EBD5DA | #4A3A40 | separators, decoration only |
+| surface | #F7F1F1 | #171615 | content |
+| ink | #300F12 | #F5F1EE | text and icons |
+| muted | #664850 | #BDB5B0 | secondary text |
+| field (`th_field`) | #FEFCFC | #2F2C2A | the fill of buttons and text fields |
+| edge (`th_edge`) | #D6C9CC | #4D4844 | the thin edge around them; the outline below in high contrast |
+| outline | #9A7F86 | #8C8580 | edges in high contrast, 3:1 or better |
+| line | #EBD5DA | #3D3936 | separators, decoration only |
 | accent | from the theme | from the theme | the one button that finishes a task, today in the calendar |
-| soft accent (`th_soft`) | accent mixed with grey | the same | focus edges, switches, sliders, used space: a muted rose in the red theme |
+| soft accent (`th_soft`) | accent mixed with grey | #A39B96 | focus edges, used space: a muted rose in the red theme by day |
 | on bar | #FFFFFF | #FFFFFF | text and icons on the top bar and dock |
 
 Every accent holds white text at 4.5:1 or better: red #C8102E, lava clean #B4471F, marble gold #8A6212, orange #A85A00,
@@ -236,23 +262,30 @@ blue #1F66C8, green #1F7A40, violet #7B3FC4, grey #5B6472.
 
 ## 7. Icons
 
-Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are sharp at any size and the graphics card can draw them.
+Two forms of one family. The graphics card can draw both.
 
 - **Filled**, in its own colours (`icf`): apps, places and files. Solid shapes in two tones of one colour, no outline, on a grid of 96.
-- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Stroke 1.8 on a grid of 24, round ends.
+- **Line**, in the colour of the words beside it (`ic`): toolbars, bars and controls. Curves on a grid of 20 in
+  `tools/lineicons.py`, stroke 1.5, round ends, corners of 2, no straight pieces where a curve belongs. They are baked at each size in its
+  `SIZES` and drawn like letters. The top bar uses 20 px, where the strokes fill whole pixels. A new one is a line in `ICONS`; a new size goes into
+  `SIZES` and `ic_font`.
 - One metaphor, front on, no letters. Sizes: 18 in buttons, 22 to 24 in lists and bars, 32 and up in empty states.
 - **App tile** (`tile`, `app_tile`): a square with a corner of a quarter of its size, a soft gradient from light at the top to deeper
   at the bottom, a thin light rim, a small shadow, and the filled icon at 80 % of the size. The same tile in the dock, drawer, search,
   Settings and Task Manager. A window's title shows the filled icon without a tile (`icon`).
 - **3D pictures.** Where a glyph has one, its picture is a Blender render in the same purpose pastels (`tools/icons3d`,
   `assets/src/icons3d`, `tile3d` and `icon3d` in `apps/sdk.p`). From 30 px up it sits at nine tenths of a pale frost tile (#FFF8F7,
-  edge #E6D3D6, a small rose shadow); under 30 px, and in lists, it stands alone. A glyph without a picture keeps the flat icon.
+  edge #E6D3D6, a small rose shadow); in a title bar and on a file's row (24 px and up) it stands alone. A list of places or pages, as at the left
+  of Files and Settings, has line icons in the purpose ink instead: at 22 px the pastel pictures measured 1.9 to 2.7:1 on the sheet. A glyph without a picture keeps the flat icon.
+  No two apps share a picture: an app in a folder takes a glyph number of its own (100 to 125 so far, below 128), with a drawing in
+  `tools/icons3d/icons3.py`, a strip in `assets/src/icons3d/anim` and a line icon in `tools/lineicons.py` for the menus.
 - **Icons that move.** Every 3D picture reacts to the pointer with two frames (the folder opens, the gear turns a notch, the
   others turn to face you), in lists and on tiles alike, and a tile also rises 3 px. In the dock an app's picture loops four
   frames, five a second, while it is the window in front. Time is the motion clock. With Reduce motion on, everything stays still.
 - **Agents** are characters in the same style, rendered by `tools/icons3d/agents.py`: asleep, idle and working, four frames each.
-- In a toolbar, an icon sits before its word. An icon-only button has a tooltip.
-- A new app needs a filled icon, a purpose and nothing else. A new filled icon uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
+- In a toolbar, an icon sits before its word. An icon-only button shows its name at once.
+- Everything says what it does after two seconds at rest ([TIPS.md](TIPS.md)).
+- A new app needs a picture of its own (above) and a purpose. A filled icon, for a glyph with no picture, uses only `fi_box`, `fi_l`, `fi_dot`, `fi_tri`, `fi_arc`
   and `fi_spark`; anything that writes pixels itself is invisible on the graphics card.
 - The agent characters and the NeOS mark are illustrations. They keep their own colours.
 - **The logo** is one drawing, the flat crimson mark (`assets/src/neos-mark-flat.svg`), always on a pale rounded tile, so that it reads on dark
@@ -265,7 +298,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | amber | Files (orange folder) |
 | yellow | Editor (lines and a pencil), Notes (a ruled sheet with an orange top) |
 | blue | Browser (globe), Devices |
-| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa and kernel (chip) |
+| green | Terminal, P-Type Studio (a block that leads to two), Task Manager (checklist), System Monitor (pulse), Jepa Kernel (chip) |
 | teal | Calculator |
 | violet | VEGA (spark), Audio Mixer (sliders) |
 | rose | Images, Calendar, Hive, Personalise, Getting Started (rocket) |
@@ -284,6 +317,7 @@ Two forms of one family, both drawn from shapes in `shell/icons.p`, so they are 
 | card | radius M, purpose tint or surface, 20 inside: icon or face, name, one line of state, progress |
 | progress | 6 px, purpose bar colour, with the number beside it. No number known: no percentage shown |
 | graph | thin line in the bar colour with a soft fill, last 60 samples, the current value in words beside it |
+| command line | the Terminal stands on the window's own sheet and follows light and dark, never a dark box in a pale window. A command is a grey bar, radius S: folder picture, folder (`~` for home), a sign, the command in green ink, what it is given in ink. The sign is an arrow, or a rose cross when it ended with an error. What it said stands below without a bar; an error has a rose bar 3 px wide before it. The line being typed is the same bar as a field with an accent edge |
 | list row | 34 to 44 high; selected = a quiet grey, plus a 3 px marker in high contrast |
 | column head | small, muted; a press sorts, an arrow shows how |
 | settings group | a caption, then one white card with a row per setting (`grp`, `grow`): name and one line of explanation at the left, its one control at the right, thin lines between rows. What belongs to a choice stands in the row of that choice |
@@ -331,17 +365,14 @@ same pieces (`shell/welcome.p`). Back to front: the lava; the shade; a card of d
 that is read or typed. **No text stands on the lava itself**, only on the shade, on dark glass or on a sheet. A screen asks one question, has one
 filled button at the lower right, and Back at the lower left. A mistake is told next to the field, on a tinted band, and never only by colour.
 
-**Sign-in uses the whole width.** Left: the greeting, a clock of 250 px, the date, and pills for the network and the encrypted drive, on a shade
-that is strong at the left edge and gone where the panel begins; below them the five of the crew, a tile each. The middle stays clear, so the glass
-is seen. Right: one panel of dark glass at level 4 from top to bottom, with the face, the name, the field, "Sign in" and, only when there is
-something to say, the warning under it; Restart and Power off at its foot. White text here stands on dark glass, not on a sheet: the field is the
-one light thing, so it is found at once.
+**Sign-in has two states** (tests/test_tiles.py). At rest: the day, a clock of 260 px and up to three live tiles, in the middle, and "Press any key to sign in" at
+the foot. Any key or a click opens it: the wallpaper goes out of focus, the clock gets smaller (132 px), and under it come the picture, the name and the
+field, 420 x 60, always the one that is typed in, with an eye that shows what is typed and the arrow that signs in. The key that opened it is the first of the
+password. What went wrong stands right under the field. Esc, 30 seconds with nothing typed, or a minute with something, bring the rest back and forget
+what was typed. There is no bar: the battery, the network and the power button, which opens Restart and Power off, are small in the upper right corner in both
+states. White text needs a wallpaper that steps back: where the writing is white the picture is darkened by nearly half.
 
-| screen width | panel | margin at the left | clock | crew tiles |
-|---|---|---|---|---|
-| 1800 and more | 560 | 96 | 250 px | picture, name, what they do |
-| 1500 to 1799 | 460 | 72 | 250 px | picture, name, what they do |
-| less | 420 | 56 | 150 px | picture, name |
+The tiles here say how much and when, never what or with whom; what plays can be paused.
 
 **Bedrock and the start-up Terminal** belong to the family. A dark bar at the top carries the logo, the name of the screen and two facts; a
 pill at the foot tells the keys that work now. Bedrock: one light sheet with a row per agent (character, name, what it found, a sign), a band
@@ -372,12 +403,19 @@ Whoever draws an area that needs another shape says so with `cur_area x y w h sh
 - Something visible answers a press within 100 ms (`tests/test_latency.py`). Transitions take 150 to 340 ms.
 - Panels, windows and the drawer move on springs, keep their speed when you change your mind, and follow the hand exactly while dragged.
 - The lava is slow, takes only the time left over, and drops its own frame rate before anything in front of it stutters.
-- "Reduce motion" removes travel and stops the lava. Nothing blinks or loops to get attention.
+- What a control shows goes to its new value; it does not jump. Light under the pointer, knobs, pills, marks, tips and menus take
+  100 to 260 ms, the first step in the same frame as the press ([MOTION.md](MOTION.md), "What answers the hand").
+- Something that arrives by itself moves once and then hangs still: the bell swings, a count grows. Only what is really going on may
+  go on moving: the Hive's pill breathes while an agent works.
+- After 20 seconds without a touch a slow wave runs along the dock, then every 50. Any touch puts it off again.
+- "Reduce motion" removes travel and stops the lava, and everything above with it. Nothing blinks or loops to get attention.
 
 ## 11. Words
 
 - Buttons are verbs that say what happens: "Delete 3 files", not "OK". "…" only when more input is needed first.
-- One name per thing: Files, Recycle bin, Hive, System resources, Task Manager, VEGA.
+- One name per thing: Files, Recycle bin, Hive, System Monitor, Task Manager, Personalise, VEGA.
+  The window, the drawer, Settings and the text around them use the same name.
+  Look is the page in Settings with what most people change; Personalise is the panel with the finer things (panels, solidity, named looks).
 - Errors say what happened and what to do next. Empty places say what goes there and offer the action.
 - Sentence case everywhere, from the start menu on. No capitals or wide letters for effect, no slogans.
 - British spelling. No full stop after a one-line label.
@@ -438,8 +476,8 @@ Agents and VEGA have one button, one panel and one name, **Hive**. Nothing about
 |---|---|
 | Filled icons, gradient tiles, purpose colours, Inter, white outlined buttons, raised pills, search fields | built |
 | Files as pictured; Settings, Task Manager, Editor, Calculator, Images in the same style; Notes, Calendar, Audio Mixer, Disk Utility | built |
-| Floating smoky bars, the drawer with Quick Actions, one sheet of frost per window, the lava lamp | built |
-| Hive (agents and VEGA in one panel, section 13a), System Resources & Tasks, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
+| Floating smoky bars, the drawer and the search in one panel, one sheet of frost per window, the lava lamp | built |
+| Hive (agents and VEGA in one panel, section 13a), System Monitor, Devices, JEPA and kernel, Personalise, Quick settings as panels | built |
 | Panel to window and back, drag from the side, always on top | built |
 | Look changes proposed by agents, tried for 20 seconds, checked, undone (section 13) | built for the values in `apps/look.txt`; purpose colours still to move there |
 | Real faces for people and agents, as in the Hive picture | to build: NeOS draws its own characters today |

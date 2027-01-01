@@ -4,8 +4,8 @@
 ;   WFR   what stands in the lines: runs of text, pictures and form fields, list marks; 8 words each (FR_ below)
 ; A box holds lines and other boxes in the order of the page; a box met in the middle of a line ends the line. Tables size
 ; their columns by what stands in them (the narrowest and the widest each could be), a flex row is laid out like one table row.
-; Left out, and said so in docs/BROWSER.md: floats (laid out as boxes one under another), positioned boxes (laid out where they
-; stand in the page), row and column spans over more than one row, vertical alignment in cells, columns, grids.
+; How boxes stand among each other, with floats, flex, grids and positions, is in apps/webbox.p.
+; Left out, and said so in docs/BROWSER.md: cells over more than one row, vertical alignment in cells, columns of text.
 const WMAXF 60000
 static WFR 3840000
 ; how wide each font draws each byte, in quarters of a pixel, + 1 (0: not asked yet)
@@ -163,6 +163,9 @@ fn wl_res v:i64 base:i64 -> i64
   if v == WL_AUTO
     ret 0
   end
+  if v >= WL_CALC
+    ret wl_calc(v, base)
+  end
   if v >= WL_PCT
     ret (v - WL_PCT) * base / 100000
   end
@@ -205,6 +208,12 @@ fn d_block d:i64 -> i64
   if d == D_FLEX
     r = 1
   end
+  if d == D_GRID
+    r = 1
+  end
+  if d == D_ROOT
+    r = 1
+  end
   if d == D_TR
     r = 1
   end
@@ -224,6 +233,9 @@ fn li_begin x:i64 y:i64 w:i64 al:i64
   wg_set(G_LS, wg(G_FRN))
   wg_set(G_LSP, 0)
   wg_set(G_PMB, 0)
+  lb_set(L_LBX, x)
+  lb_set(L_LBW, w)
+  lb_set(L_LPC, 0)
 endfn
 
 ; the heights of what comes next on the line: text of element sn
@@ -247,7 +259,7 @@ fn li_flush h:i64
   fs = wg(G_LS)
   fe = wg(G_FRN)
   wg_set(G_LSP, 0)
-  if fe == fs
+  if lb(L_LPC) == 0
     if h != 0
       wg_set(G_LY, wg(G_LY) + wg(G_PMB) + h)
       wg_set(G_PMB, 0)
@@ -255,15 +267,43 @@ fn li_flush h:i64
     wg_set(G_LX4, 0)
     ret
   end
+  lb_set(L_LPC, 0)
   up = 0
   dn = 0
-  for k fs fe
-    up = wmax(up, fr(k, FR_Y) & 0xffff)
-    dn = wmax(dn, fr(k, FR_H) & 0xffff)
+  k = fs
+  while k < fe
+    if fr(k, FR_NODE) != 0
+      up = wmax(up, fr(k, FR_Y) & 0xffff)
+      dn = wmax(dn, fr(k, FR_H) & 0xffff)
+    end
+    k = li_hop(k)
   end
   used = wg(G_LX4) >> 2
   shift = 0
   al = wg(G_LAL)
+  c = al >> 8
+  al = al & 255
+  if wg(G_STD) != 0
+    ; a line is never less high than one of its box's own text would be
+    ; (in the measures of a usual font: 0.9 of its size above the line and 0.2 below)
+    fs2 = st(c, S_FS)
+    if fs2 < 7
+      ; the smallest there is here: the page may have said 0, to leave no room for the line
+      fs2 = 0
+    end
+    lh = st(c, S_LH)
+    asc = (fs2 * 905 + 500) / 1000
+    nat = asc + (fs2 * 212 + 500) / 1000
+    if lh == 0
+      lh = nat
+    end
+    if lh < 0
+      lh = (0 - lh) * fs2 / 1000
+    end
+    k = asc + (lh - nat + 8192) / 2 - 4096
+    up = wmax(up, k)
+    dn = wmax(dn, lh - k)
+  end
   if al == 1
     shift = (wg(G_LW) - used) / 2
   end
@@ -274,16 +314,32 @@ fn li_flush h:i64
     shift = 0
   end
   ly = wg(G_LY)
-  for k fs fe
-    asc = fr(k, FR_Y) >> 16
-    fr_set(k, FR_Y, ly + up - asc)
-    fr_set(k, FR_H, fr(k, FR_H) >> 16)
-    fr_set(k, FR_X, fr(k, FR_X) + shift)
-  end
-  wg_set(G_DOCW, wmax(wg(G_DOCW), wg(G_LX0) + used))
+  x0 = wg(G_LX0)
+  bw = lb(L_LBW)
+  ; the next line starts at the box's edge again: li_fit moves it where floats are in the way
+  wg_set(G_DOCW, wmax(wg(G_DOCW), x0 + used))
   wg_set(G_LY, ly + up + dn)
   wg_set(G_LS, fe)
   wg_set(G_LX4, 0)
+  wg_set(G_LX0, lb(L_LBX))
+  wg_set(G_LW, bw)
+  k = fs
+  while k < fe
+    next = li_hop(k)
+    n = fr(k, FR_NODE)
+    if n != 0
+      asc = fr(k, FR_Y) >> 16
+      y = ly + up - asc
+      x = fr(k, FR_X) + shift
+      fr_set(k, FR_Y, y)
+      fr_set(k, FR_H, fr(k, FR_H) >> 16)
+      fr_set(k, FR_X, x)
+      if fr(k, FR_KIND) == FK_SET
+        lay_shift(n, (k + 1) | (next << 32), fr(k, FR_OFF), x + wl_res(st(n, S_ML), bw), y + wl_res(st(n, S_MT), bw))
+      end
+    end
+    k = next
+  end
 endfn
 
 ; a piece at the pen, w4 quarters of a pixel wide, with the heights li_metrics or the caller set
@@ -293,7 +349,7 @@ fn li_add kind:i64 node:i64 off:i64 n:i64 w4:i64
     wg_set(G_CUT, 1)
     ret
   end
-  if k == wg(G_LS)
+  if lb(L_LPC) == 0
     ; the first piece of a line: the space the box above asked for comes first
     wg_set(G_LY, wg(G_LY) + wg(G_PMB))
     wg_set(G_PMB, 0)
@@ -309,11 +365,14 @@ fn li_add kind:i64 node:i64 off:i64 n:i64 w4:i64
   fr_set(k, FR_LEN, n)
   wg_set(G_FRN, k + 1)
   wg_set(G_LX4, x4 + w4)
+  lb_set(L_LPC, lb(L_LPC) + 1)
+  lb_set(L_SKIPM, 0)
 endfn
 
 ; a word of text node `node` in font f: on this line if it fits, else on the next. Words that follow each other in the text
 ; become one piece
 fn li_word node:i64 off:i64 n:i64 w4:i64 f:i64
+  li_fit((w4 + 3) >> 2)
   x4 = wg(G_LX4)
   sp4 = 0
   if wg(G_LSP) != 0
@@ -325,6 +384,7 @@ fn li_word node:i64 off:i64 n:i64 w4:i64 f:i64
     if x4 + sp4 + w4 > wg(G_LW) * 4
       if wg(G_LNW) == 0
         li_flush(0)
+        li_fit((w4 + 3) >> 2)
         x4 = 0
         sp4 = 0
       end
@@ -422,6 +482,7 @@ fn li_text n:i64
       end
       if brk != 0
         if i > a
+          li_fit(1)
           li_add(FK_TEXT, n, off + a, i - a, wf_w4(f, off + a, i - a))
         end
         if i < m
@@ -483,80 +544,37 @@ fn li_box_size n:i64 lw:i64 -> i64
   if v != WL_AUTO
     w = wl_res(v, lw)
   end
-  v = st(n, S_H)
-  if v != WL_AUTO
-    h = v
-  end
+  h = bx_h(st(n, S_H), lb(L_CBH), 0)
   wg_set(G_BOFF, 0)
   wg_set(G_BLEN, 0)
-  f = st(n, S_FONT)
-  if tag == TG_INPUT
-    ty = na_word(n, HA_TYPE)
-    k = na_find(n, HA_VALUE)
-    if k < 0
-      k = na_find(n, HA_PLACEHOLDER)
-    end
-    if k >= 0
-      wg_set(G_BOFF, na_off(k))
-      wg_set(G_BLEN, na_len(k))
-    end
-    small = 0
-    if ty == KW_CHECKBOX
-      small = 1
-    end
-    if ty == KW_RADIO
-      small = 1
-    end
-    if small != 0
-      wg_set(G_BLEN, 0)
-      wg_set(G_BH, 14)
-      ret 14
-    end
-    press = 0
-    if ty == KW_SUBMIT
-      press = 1
-    end
-    if ty == KW_RESET
-      press = 1
-    end
-    if ty == TG_BUTTON
-      press = 1
-    end
-    if press != 0
-      if w < 0
-        w = (wf_w4(f, wg(G_BOFF), wg(G_BLEN)) >> 2) + 24
-        if wg(G_BLEN) == 0
-          w = 64
-        end
-      end
-    end
+  ; what a length says and what a field is as it comes: with or without the edge around it
+  ew = 0
+  eh = 0
+  if wv_field(n) != 0
+    ew = wv_edge(n, lw, 0)
+    eh = wv_edge(n, lw, 1)
+    v = wv_size(n)
     if w < 0
-      w = 180
-      sz = na_num(n, HA_SIZE)
-      if sz > 0
-        w = wmin(sz, 80) * 9 + 12
+      w = (v >> 32) + ew
+    else
+      if st(n, S_MISC) & SM_BBOX == 0
+        w += ew
+      else
+        w = wmax(w, ew)
       end
     end
     if h < 0
-      h = 28
+      h = (v & 0xffffffff) + eh
+    else
+      if st(n, S_MISC) & SM_BBOX == 0
+        h += eh
+      else
+        h = wmax(h, eh)
+      end
     end
-  end
-  if tag == TG_SELECT
-    if w < 0
-      w = 140
-    end
-    if h < 0
-      h = 28
-    end
-  end
-  if tag == TG_TEXTAREA
-    wg_set(G_BOFF, nd(n, N_X))
-    wg_set(G_BLEN, nd(n, N_Y))
-    if w < 0
-      w = 300
-    end
-    if h < 0
-      h = 80
+    if st(n, S_MISC) & SM_BBOX != 0
+      ew = 0
+      eh = 0
     end
   end
   if tag == TG_IMG
@@ -565,19 +583,148 @@ fn li_box_size n:i64 lw:i64 -> i64
       wg_set(G_BOFF, na_off(k))
       wg_set(G_BLEN, na_len(k))
     end
+    ; a picture that has arrived: its own size, or the size the page gives it, the other side following in proportion
+    r = wi_find(n)
+    if r >= 0
+      known = 0
+      if wi_get(r, 1) == 1
+        known = 1
+      end
+      if wi_get(r, 1) == 2
+        known = 1
+      end
+      pw = ws_zoom(wi_get(r, 3))
+      ph = ws_zoom(wi_get(r, 4))
+      if pw * ph == 0
+        known = 0
+      end
+      if known != 0
+        wg_set(G_BLEN, 0)
+        if w < 0
+          if h < 0
+            w = pw
+            h = ph
+          else
+            w = wmax(pw * h / ph, 1)
+          end
+        else
+          if h < 0
+            h = wmax(ph * w / pw, 1)
+          end
+        end
+      end
+    end
+  end
+  film = 0
+  if tag == TG_VIDEO
+    film = 1
+  end
+  if tag == TG_AUDIO
+    film = 1
+  end
+  if film != 0
+    vb = wd_media_size(n)
+    pw = ws_zoom(vb >> 32)
+    ph = ws_zoom(vb & 0xffffffff)
+    if w < 0
+      if h < 0
+        w = pw
+      else
+        w = wmax(pw * h / ph, 1)
+      end
+      if tag == TG_AUDIO
+        w = pw
+      end
+    end
+    if h < 0
+      h = ph
+      if tag == TG_VIDEO
+        h = wmax(ph * w / pw, 1)
+        if st(n, S_ASPECT) > 0
+          h = w * 1000 / st(n, S_ASPECT)
+        end
+      end
+    end
+  end
+  if tag == TG_SVG
+    vb = sw_box(n)
+    if vb != 0
+      bw = vb >> 32
+      bh = vb & 0xffffffff
+      if w < 0
+        if h < 0
+          w = lw
+          if w <= 0
+            w = 300
+          end
+          h = w * bh / bw
+        else
+          w = h * bw / bh
+        end
+      else
+        if h < 0
+          h = w * bh / bw
+        end
+      end
+    else
+      if w < 0
+        w = 300
+      end
+      if h < 0
+        h = 150
+      end
+    end
   end
   if w < 0
     if h < 0
       ret 0
     end
     w = h
+    if st(n, S_ASPECT) > 0
+      w = h * st(n, S_ASPECT) / 1000
+    end
   end
   if h < 0
     h = w
+    if st(n, S_ASPECT) > 0
+      h = w * 1000 / st(n, S_ASPECT)
+    end
+  end
+  v = st(n, S_MAXW)
+  if v != WL_AUTO
+    v = wl_res(v, lw) + ew
+    if w > v
+      if tag == TG_IMG
+        h = h * v / w
+      end
+      w = v
+    end
+  end
+  v = st(n, S_MINW)
+  if v != 0
+    if v != WL_AUTO
+      w = wmax(w, wl_res(v, lw) + ew)
+    end
+  end
+  v = bx_h(st(n, S_MAXH), lb(L_CBH), 0)
+  if v >= 0
+    v += eh
+    if h > v
+      if tag == TG_IMG
+        w = w * v / h
+      end
+      h = v
+    end
+  end
+  v = bx_h(st(n, S_MINH), lb(L_CBH), 0)
+  if v > 0
+    h = wmax(h, v + eh)
   end
   if w > lw
     if lw > 0
-      h = h * lw / w
+      if wv_field(n) == 0
+        h = h * lw / w
+      end
       w = lw
     end
   end
@@ -602,6 +749,12 @@ fn li_box n:i64
     ret
   end
   h = wg(G_BH)
+  bw = lb(L_LBW)
+  ml = wl_res(st(n, S_ML), bw)
+  mt = wl_res(st(n, S_MT), bw)
+  mb = wl_res(st(n, S_MB), bw)
+  w += ml + wl_res(st(n, S_MR), bw)
+  li_fit(w)
   x4 = wg(G_LX4)
   if x4 > 0
     if wg(G_LSP) != 0
@@ -609,20 +762,45 @@ fn li_box n:i64
       wg_set(G_LX4, x4)
     end
     if x4 + w * 4 > wg(G_LW) * 4
-      li_flush(0)
+      if wg(G_LNW) == 0
+        li_flush(0)
+        li_fit(w)
+      end
     end
   end
   wg_set(G_LSP, 0)
-  wg_set(G_MASC, h)
-  wg_set(G_MUP, h)
-  wg_set(G_MDN, 4)
+  k = wg(G_FRN)
+  dn = 0
+  if wv_field(n) != 0
+    ; the words of a field stand on the line of the words beside it; a tick box ends on it
+    if wv_tickable(n) == 0
+      f = st(n, S_FONT)
+      eh = st(n, S_BB) + wl_res(st(n, S_PB), bw)
+      dn = eh + wf_lh(f) - wf_asc(f)
+      if nd(n, N_TAG) == TG_INPUT
+        dn = eh + (h - wv_edge(n, bw, 1) - wf_lh(f)) / 2 + wf_lh(f) - wf_asc(f)
+      end
+    end
+  end
+  li_across(n, h + mt + mb, h + mt - dn, mb + dn)
+  wg_set(G_MASC, wg(G_MUP) - mt)
   wg_set(G_MFH, h)
   li_add(FK_BOX, n, wg(G_BOFF), wg(G_BLEN), w * 4)
+  if wg(G_FRN) > k
+    fr_set(k, FR_X, fr(k, FR_X) + ml)
+    fr_set(k, FR_W, w - ml - wl_res(st(n, S_MR), bw))
+  end
 endfn
 
 ; 1 for an element that is one piece on a line
 fn li_replaced tag:i64 -> i64
   r = 0
+  if tag == TG_PROGRESS
+    r = 1
+  end
+  if tag == TG_METER
+    r = 1
+  end
   if tag == TG_IMG
     r = 1
   end
@@ -659,23 +837,6 @@ fn li_replaced tag:i64 -> i64
   ret r
 endfn
 
-; a box in the middle of what is being laid out: the line ends, the box is laid out under it, a new line starts under the box
-fn li_block c:i64
-  li_flush(0)
-  lw = wg(G_LW)
-  mt = wl_res(st(c, S_MT), 0)
-  mb = wl_res(st(c, S_MB), 0)
-  gap = wmax(wg(G_PMB), mt)
-  if mt < 0
-    gap = wg(G_PMB) + mt
-  end
-  x0 = wg(G_LX0)
-  al = wg(G_LAL)
-  y = wg(G_LY) + gap
-  h = lay_block(c, x0, y, lw)
-  li_begin(x0, y + h, lw, al)
-  wg_set(G_PMB, wmax(mb, 0))
-endfn
 
 ; whatever n is, on the line or under it
 fn li_node n:i64
@@ -687,22 +848,45 @@ fn li_node n:i64
   if d == D_NONE
     ret
   end
+  if bx_out(n) != 0
+    ab_add(n, wg(G_LX0) + (wg(G_LX4) >> 2), wg(G_LY) + wg(G_PMB))
+    ret
+  end
+  if st(n, S_FLOAT) != 0
+    li_float(n)
+    ret
+  end
   tag = nd(n, N_TAG)
   if tag == TG_BR
     li_metrics(nd(n, N_PAR))
     li_flush(wg(G_MUP) + wg(G_MDN))
-    ret
-  end
-  if li_replaced(tag) != 0
-    li_box(n)
+    if st(n, S_CLEAR) != 0
+      wg_set(G_LY, fl_bottom(st(n, S_CLEAR), wg(G_LY)))
+    end
     ret
   end
   blk = d_block(d)
+  if li_replaced(tag) != 0
+    if blk == 0
+      li_box(n)
+      ret
+    end
+  end
   if d == D_TD
     blk = 1
   end
   if blk != 0
     li_block(n)
+    ret
+  end
+  if d == D_IBLOCK
+    d = D_IFLEX
+  end
+  if d == D_IGRID
+    d = D_IFLEX
+  end
+  if d == D_IFLEX
+    li_ib(n)
     ret
   end
   side = wl_res(st(n, S_ML), 0) + st(n, S_BL) + wl_res(st(n, S_PL), wg(G_LW))
@@ -722,14 +906,15 @@ endfn
 
 ; everything inside box n, in the width cw from (cx, cy). Returns its height
 fn lay_flow n:i64 cx:i64 cy:i64 cw:i64 -> i64
-  li_begin(cx, cy, cw, st(n, S_ALIGN))
+  li_begin(cx, cy, cw, st(n, S_ALIGN) | (n << 8))
   c = nd(n, N_FIRST)
   while c != 0
     li_node(c)
     c = nd(c, N_NEXT)
   end
   li_flush(0)
-  h = wg(G_LY) + wg(G_PMB) - cy
+  h = wg(G_LY) - cy
+  lb_set(L_TMB, wg(G_PMB))
   wg_set(G_PMB, 0)
   ret wmax(h, 0)
 endfn
@@ -805,6 +990,62 @@ fn lay_marker n:i64 cx:i64 cy:i64
 endfn
 
 ; ---------------------------------------------------------------- how wide a thing wants to be
+; text node c on one line: how wide its last line is; G_MMIN its longest word; L_NAT its first line, L_TMB 1 when it has line ends
+; of its own that count
+fn ms_text c:i64 -> i64
+  n = nd(c, N_PAR)
+  f = st(n, S_FONT)
+  ws = st(n, S_WS)
+  t = static WTX
+  off = nd(c, N_A)
+  m = nd(c, N_B)
+  w4 = 0
+  word = 0
+  mn = 0
+  first = 0
+  most = 0
+  ends = 0
+  for i 0 m
+    b = t[off + i]
+    brk = 0
+    if b == 10
+      if ws == 1
+        brk = 1
+      end
+      b = 32
+    end
+    if brk != 0
+      if ends == 0
+        first = (w4 + 3) >> 2
+      end
+      most = wmax(most, (w4 + 3) >> 2)
+      ends = 1
+      w4 = 0
+      word = 0
+    else
+      a = wf_adv(f, b)
+      w4 += a
+      word += a
+      if b == 32
+        word = 0
+      end
+      mn = wmax(mn, (word + 3) >> 2)
+    end
+  end
+  r = (w4 + 3) >> 2
+  if ends == 0
+    first = r
+  end
+  most = wmax(most, r)
+  if ws != 0
+    mn = most
+  end
+  wg_set(G_MMIN, mn)
+  lb_set(L_NAT, wmax(first, most * ends))
+  lb_set(L_TMB, ends)
+  ret r
+endfn
+
 ; the widest element n could be (everything on one line); G_MMIN the narrowest (its longest word)
 fn ms_el n:i64 -> i64
   d = st(n, S_DISP)
@@ -816,16 +1057,50 @@ fn ms_el n:i64 -> i64
   extra = st(n, S_BL) + st(n, S_BR) + wl_res(st(n, S_PL), 0) + wl_res(st(n, S_PR), 0)
   extra += wmax(wl_res(st(n, S_ML), 0), 0) + wmax(wl_res(st(n, S_MR), 0), 0)
   if li_replaced(tag) != 0
+    ; a share of a width that is not known yet: as wide as it is by itself, and it can be made narrow
+    sw = st(n, S_W)
+    pct = 0
+    if sw >= WL_PCT
+      if sw != WL_AUTO
+        pct = 1
+        st_set(n, S_W, WL_AUTO)
+      end
+    end
     w = li_box_size(n, 100000)
+    st_set(n, S_W, sw)
     if w == 0
       w = wf_w4(st(n, S_FONT), wg(G_BOFF), wg(G_BLEN)) >> 2
     end
+    w += wmax(wl_res(st(n, S_ML), 0), 0) + wmax(wl_res(st(n, S_MR), 0), 0)
     wg_set(G_MMIN, w)
+    if pct != 0
+      wg_set(G_MMIN, 0)
+    end
     ret w
+  end
+  row = 0
+  if d == D_FLEX
+    row = 1
+  end
+  if d == D_IFLEX
+    row = 1
+  end
+  if row != 0
+    if st(n, S_MISC) & SM_COLUMN != 0
+      row = 0
+    end
+  end
+  grid = 0
+  if d == D_GRID
+    grid = 1
+  end
+  if d == D_IGRID
+    grid = 1
   end
   sw = st(n, S_W)
   if sw < WL_PCT
     if d != D_INLINE
+      sw = wmax(sw, 0)
       if st(n, S_MISC) & SM_BBOX == 0
         sw += extra
       end
@@ -833,64 +1108,94 @@ fn ms_el n:i64 -> i64
       ret sw
     end
   end
-  f = st(n, S_FONT)
-  nw = 0
-  if st(n, S_WS) != 0
-    nw = 1
-  end
-  t = static WTX
   run = 0
   mx = 0
   mn = 0
+  cnt = 0
   c = nd(n, N_FIRST)
   while c != 0
-    if nd(c, N_KIND) == NK_TEXT
-      off = nd(c, N_A)
-      m = nd(c, N_B)
-      w4 = 0
-      word = 0
-      for i 0 m
-        b = t[off + i]
-        if b == 10
-          mx = wmax(mx, run + (w4 + 3) / 4)
-          run = 0
-          w4 = 0
-          word = 0
-        else
-          a = wf_adv(f, b)
-          w4 += a
-          word += a
-          if b == 32
-            word = 0
-          end
-          mn = wmax(mn, (word + 3) / 4)
+    q = c
+    c = nd(c, N_NEXT)
+    part = row | grid
+    cm = 0
+    cn = 0
+    if nd(q, N_KIND) == NK_TEXT
+      if part != 0
+        if tx_blank(q) != 0
+          cont
         end
       end
-      run += (w4 + 3) / 4
-      if nw != 0
-        mn = wmax(mn, run)
+      cm = ms_text(q)
+      cn = wg(G_MMIN)
+      if part == 0
+        ; its own line ends count; the last line goes on
+        mx = wmax(mx, run + lb(L_NAT))
+        if lb(L_TMB) != 0
+          run = 0
+        end
+        run += cm
+        mn = wmax(mn, cn)
+        cont
       end
     else
-      cd = st(c, S_DISP)
-      if nd(c, N_TAG) == TG_BR
+      cd = st(q, S_DISP)
+      if nd(q, N_TAG) == TG_BR
         mx = wmax(mx, run)
         run = 0
-      else
-        if cd != D_NONE
-          cm = ms_el(c)
-          cn = wg(G_MMIN)
-          mn = wmax(mn, cn)
-          if d_block(cd) != 0
-            mx = wmax(mx, run)
-            run = 0
-            mx = wmax(mx, cm)
-          else
-            run += cm
-          end
+        cont
+      end
+      if cd == D_NONE
+        cont
+      end
+      if bx_out(q) != 0
+        cont
+      end
+      cm = ms_el(q)
+      cn = wg(G_MMIN)
+      if part == 0
+        mn = wmax(mn, cn)
+        blk = d_block(cd)
+        if st(q, S_FLOAT) != 0
+          blk = 0
         end
+        if blk != 0
+          mx = wmax(mx, run)
+          run = 0
+          mx = wmax(mx, cm)
+        else
+          run += cm
+        end
+        cont
       end
     end
-    c = nd(c, N_NEXT)
+    ; parts of a row stand side by side; those of a grid are taken as equally wide
+    cnt += 1
+    if row != 0
+      run += cm
+      if st(n, S_MISC) & SM_WRAP != 0
+        mn = wmax(mn, cn)
+      else
+        mn += cn
+      end
+    else
+      mx = wmax(mx, cm)
+      mn = wmax(mn, cn)
+    end
+  end
+  if cnt > 0
+    gap = wl_res(st(n, S_GAPC), 0)
+    if row != 0
+      run += gap * (cnt - 1)
+      if st(n, S_MISC) & SM_WRAP == 0
+        mn += gap * (cnt - 1)
+      end
+    else
+      k = wmin(st(n, S_GTC) & 0xffff, cnt)
+      if k > 1
+        mx = mx * k + gap * (k - 1)
+        mn = mn * k + gap * (k - 1)
+      end
+    end
   end
   mx = wmax(mx, run)
   mm = st(n, S_MINW)
@@ -898,8 +1203,22 @@ fn ms_el n:i64 -> i64
     mn = wmax(mn, mm)
     mx = wmax(mx, mm)
   end
+  mm = st(n, S_MAXW)
+  if mm < WL_PCT
+    if st(n, S_MISC) & SM_BBOX != 0
+      mm -= extra
+    end
+    mm = wmax(mm, 0)
+    mn = wmin(mn, mm)
+    mx = wmin(mx, mm)
+  end
+  if st(n, S_OVER) != 0
+    if d != D_INLINE
+      mn = 0
+    end
+  end
   wg_set(G_MMIN, mn + extra)
-  ret mx + extra
+  ret wmax(mx, mn) + extra
 endfn
 
 ; ---------------------------------------------------------------- tables
@@ -915,6 +1234,18 @@ endfn
 
 ; the row after `cur` of table t (0: its first), through the groups of rows; 0 when there is none
 fn tb_next_row t:i64 cur:i64 -> i64
+  ; cells that stand in the table itself are one row: the table's own
+  if cur == t
+    ret 0
+  end
+  if cur == 0
+    q = tb_next_cell(t, 0)
+    if q != 0
+      if st(q, S_DISP) == D_TD
+        ret t
+      end
+    end
+  end
   c = 0
   p = t
   if cur == 0
@@ -1169,10 +1500,7 @@ fn lay_table n:i64 x:i64 y:i64 avail:i64 -> i64
       k += s
       c = tb_next_cell(r, c)
     end
-    sh = st(r, S_H)
-    if sh != WL_AUTO
-      rh = wmax(rh, sh)
-    end
+    rh = wmax(rh, bx_h(st(r, S_H), -1, 0))
     c = tb_next_cell(r, 0)
     while c != 0
       if nd(c, N_FL) & NF_BOX != 0
@@ -1180,191 +1508,25 @@ fn lay_table n:i64 x:i64 y:i64 avail:i64 -> i64
       end
       c = tb_next_cell(r, c)
     end
-    nd_set(r, N_X, nx + bl + sp)
-    nd_set(r, N_Y, ry)
-    nd_set(r, N_W, wmax(w - bl - br - sp * 2, 0))
-    nd_set(r, N_H, rh)
-    nd_set(r, N_FL, nd(r, N_FL) | NF_BOX)
+    if r != n
+      nd_set(r, N_X, nx + bl + sp)
+      nd_set(r, N_Y, ry)
+      nd_set(r, N_W, wmax(w - bl - br - sp * 2, 0))
+      nd_set(r, N_H, rh)
+      nd_set(r, N_FL, nd(r, N_FL) | NF_BOX)
+    end
     ry += rh + sp
     r = tb_next_row(n, r)
   end
   wg_set(G_COLSP, base)
-  h = ry - y + bb
-  sh = st(n, S_H)
-  if sh != WL_AUTO
-    h = wmax(h, sh)
-  end
+  h = wmax(ry - y + bb, bx_h(st(n, S_H), lb(L_CBH), 0))
   nd_set(n, N_H, h)
   wg_set(G_DOCW, wmax(wg(G_DOCW), nx + w))
   ret h
 endfn
 
-; the elements inside n side by side, each as wide as it wants, like the cells of one table row. Returns the height
-fn lay_row n:i64 cx:i64 cy:i64 cw:i64 -> i64
-  nc = 0
-  c = tb_next_cell(n, 0)
-  while c != 0
-    nc += 1
-    c = tb_next_cell(n, c)
-  end
-  base = wg(G_COLSP)
-  if nc == 0
-    ret 0
-  end
-  if nc > 64
-    ret lay_flow(n, cx, cy, cw)
-  end
-  if base + nc * 3 > WCOLS_MAX
-    ret lay_flow(n, cx, cy, cw)
-  end
-  wg_set(G_COLSP, base + nc * 3)
-  nc3 = nc * 3
-  for k 0 nc3
-    col_set(base + k, 0)
-  end
-  k = 0
-  c = tb_next_cell(n, 0)
-  while c != 0
-    tb_measure(c, base, k, cw)
-    k += 1
-    c = tb_next_cell(n, c)
-  end
-  total = tb_widths(base, nc, cw, 0)
-  x = cx
-  al = st(n, S_ALIGN)
-  if total < cw
-    if al == 1
-      x = cx + (cw - total) / 2
-    end
-    if al == 2
-      x = cx + cw - total
-    end
-  end
-  rh = 0
-  k = 0
-  c = tb_next_cell(n, 0)
-  while c != 0
-    w = col(base + k * 3 + 2)
-    if w > 0
-      wg_set(G_FORCE, 1)
-      rh = wmax(rh, lay_block(c, x, cy, w))
-      x += w
-    end
-    k += 1
-    c = tb_next_cell(n, c)
-  end
-  wg_set(G_COLSP, base)
-  ret rh
-endfn
 
 ; ---------------------------------------------------------------- boxes
-; box n in the width w from (x, y): its own place, then everything inside it. Returns its height without its margins
-fn lay_block n:i64 x:i64 y:i64 w:i64 -> i64
-  force = wg(G_FORCE)
-  wg_set(G_FORCE, 0)
-  d = st(n, S_DISP)
-  if d == D_TABLE
-    if force == 0
-      ml = wmax(wl_res(st(n, S_ML), w), 0)
-      mr = wmax(wl_res(st(n, S_MR), w), 0)
-      ret lay_table(n, x + ml, y, wmax(w - ml - mr, 1))
-    end
-  end
-  ml = wl_res(st(n, S_ML), w)
-  mr = wl_res(st(n, S_MR), w)
-  if force != 0
-    ml = 0
-    mr = 0
-  end
-  bl = st(n, S_BL)
-  br = st(n, S_BR)
-  pl = wl_res(st(n, S_PL), w)
-  pr = wl_res(st(n, S_PR), w)
-  edge = bl + br + pl + pr
-  avail = wmax(w - ml - mr, 0)
-  bw = avail
-  set = 0
-  bbox = st(n, S_MISC) & SM_BBOX
-  sw = st(n, S_W)
-  if force == 0
-    if sw != WL_AUTO
-      bw = wl_res(sw, w)
-      if bbox == 0
-        bw += edge
-      end
-      set = 1
-    end
-    mx = st(n, S_MAXW)
-    if mx != WL_AUTO
-      m = wl_res(mx, w)
-      if bbox == 0
-        m += edge
-      end
-      if bw > m
-        bw = m
-        set = 1
-      end
-    end
-    mn = wl_res(st(n, S_MINW), w)
-    if bw < mn
-      bw = mn
-    end
-    ; a page made for a wider window is not followed off the side of this one
-    if bw > avail
-      if avail > 0
-        bw = avail
-      end
-    end
-    if set != 0
-      if bw < avail
-        if st(n, S_ML) == WL_AUTO
-          if st(n, S_MR) == WL_AUTO
-            ml += (avail - bw) / 2
-          else
-            ml += avail - bw
-          end
-        end
-      end
-    end
-  end
-  nx = x + ml
-  nd_set(n, N_X, nx)
-  nd_set(n, N_Y, y)
-  nd_set(n, N_W, bw)
-  nd_set(n, N_FL, nd(n, N_FL) | NF_BOX)
-  bt = st(n, S_BT)
-  pt = wl_res(st(n, S_PT), w)
-  cx = nx + bl + pl
-  cy = y + bt + pt
-  cw = wmax(bw - edge, 1)
-  inner = 0
-  row = 0
-  if d == D_FLEX
-    if st(n, S_MISC) & (SM_COLUMN | SM_WRAP) == 0
-      row = 1
-    end
-  end
-  if row != 0
-    inner = lay_row(n, cx, cy, cw)
-  else
-    inner = lay_flow(n, cx, cy, cw)
-  end
-  if d == D_LI
-    lay_marker(n, cx, cy)
-  end
-  bot = st(n, S_BB) + wl_res(st(n, S_PB), w)
-  sh = st(n, S_H)
-  if sh != WL_AUTO
-    if bbox != 0
-      sh = sh - bt - pt - bot
-    end
-    inner = wmax(inner, sh)
-  end
-  h = bt + pt + inner + bot
-  nd_set(n, N_H, h)
-  wg_set(G_DOCW, wmax(wg(G_DOCW), nx + bw))
-  ret h
-endfn
 
 ; the whole page for a window vw wide and vh high: styles, then places. The page's height is in G_DOCH
 fn web_layout vw:i64 vh:i64
@@ -1385,6 +1547,21 @@ fn web_layout vw:i64 vh:i64
   for n 1 nn
     nd_set(n, N_FL, nd(n, N_FL) & NF_TT)
   end
+  lb_begin(vh)
+  wg_set(G_FORCE, 1)
   h = lay_block(1, 0, 0, vw)
+  ab_all(vw, vh)
+  ; what is taken out of the page can still make it longer
+  ln = lb(L_LYN)
+  for k 1 ln
+    if ly(k, 3) >> 32 == 0
+      n = ly(k, 0)
+      if st(n, S_FL) & SF_HIDDEN == 0
+        if nd(n, N_X) + nd(n, N_W) > 0
+          h = wmax(h, wmin(nd(n, N_Y) + nd(n, N_H), h + 20000))
+        end
+      end
+    end
+  end
   wg_set(G_DOCH, h)
 endfn

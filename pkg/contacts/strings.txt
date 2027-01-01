@@ -1,0 +1,43 @@
+CTC_PATH|/home/neo/Documents/Contacts.vcf
+CTC_DIR|/home/neo/Documents
+CTC_FILE|Contacts.vcf
+CTC_K1|FN
+CTC_K2|TEL
+CTC_K3|EMAIL
+CTC_K4|ORG
+CTC_K5|ADR
+CTC_K6|BDAY
+CTC_K7|NOTE
+CTC_KB|BEGIN
+CTC_KE|END
+CTC_KC|CATEGORIES
+CTC_FAVW|Favourite
+CTC_CARD0|BEGIN:VCARD
+CTC_CARD1|VERSION:3.0
+CTC_CARD2|END:VCARD
+CTC_F1|Name
+CTC_F2|Phone
+CTC_F3|Email
+CTC_F4|Company
+CTC_F5|Address
+CTC_F6|Birthday
+CTC_F7|Note
+CTC_ALL|All
+CTC_FAVS|Favourites
+CTC_NEW|New contact
+CTC_SEARCH|Search
+CTC_FAV|Favourite
+CTC_COPY|Copy
+CTC_DEL|Delete
+CTC_NONE|No contacts yet. Press New contact to add the first.
+CTC_NOMATCH|Nobody matches
+CTC_NONAME|No name
+CTC_ADDF|Click to add
+CTC_PICK|Choose somebody at the left, or add a new contact.
+CTC_FULL|The address book is full: 150 people
+CTC_NOROOM|There is no room on the drive to keep the contacts
+CTC_SURE|Press Delete once more to remove this contact
+CTC_GONE|Removed
+CTC_COPIED|Copied
+CTC_KEYS|Click a line to change it. Enter keeps it, Esc leaves it as it was.
+CTC_BDAYHINT|As 1990-04-23

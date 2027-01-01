@@ -1,0 +1,14 @@
+# Recorder: records from the microphone or the line input into a WAV file in Music, and plays its recordings back.
+# The sound comes from the sound service and goes to it (the right sn), the microphone with the right mi; it reads and writes files under /home/neo.
+id 74
+name Recorder
+size 640 580
+icon 121 rose
+prefix rec
+rights fr,fw,sn,mi
+folder /home/neo
+tick 1
+group make
+raw media/mp3tab.p media/vorbistab.p media/mpgtab.p media/aactab.p
+uses media/snd.p media/flac.p media/mp3.p media/vorbis.p media/mp4.p media/aac.p media/mpg.p media/play.p
+prog media/playprog.p

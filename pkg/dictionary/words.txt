@@ -1,0 +1,1500 @@
+abandon|v|forsake, leave behind
+ability|n|the quality of being able to perform
+able|a|having the necessary means or skill or know-how or authority to do something
+about|r|imprecise but fairly close to correct
+above|r|at an earlier place
+absence|n|the state of being absent
+accept|v|consider or hold as true
+accompany|v|be present or associated with an event or entity
+accomplish|v|put in effect
+account|n|a record or narrative description of past events
+achieve|v|to gain with effort
+achievement|n|the action of accomplishing something
+acquire|v|come into the possession of something concrete or abstract
+act|v|perform an action, or work out or perform (an action)
+action|n|something done (usually as opposed to something said)
+active|n|chemical agent capable of activity
+activity|n|any specific behavior
+actual|a|presently existing in fact and not merely potential or possible
+actually|r|in actual fact
+add|v|make an addition (to)
+address|n|the code that identifies where a piece of information is stored
+adjust|v|alter or regulate so as to achieve accuracy or conform to a standard
+admit|v|declare to be true or admit the existence or reality or truth of
+adopt|v|choose and follow; as of theories, ideas, policies, strategies or plans
+advance|v|move forward, also in the metaphorical sense
+affair|n|a vaguely specified concern
+affect|v|have an effect upon
+afford|v|be able to spare or give up
+afraid|a|filled with fear or apprehension
+afternoon|n|the part of the day between noon and evening
+again|r|anew
+age|n|how long something has existed
+agency|n|an administrative unit of government
+agent|n|an active and efficient cause; capable of producing a certain effect
+ago|r|in the past
+agree|v|be in accord; be in agreement
+ahead|r|at or in the front
+aid|v|give help or assistance; be of service
+aim|n|an anticipated outcome that is intended or that guides your planned actions
+air|n|a mixture of gases (especially oxygen) required for breathing
+all|a|quantifier
+allotment|n|a share set aside for a specific purpose
+allow|v|make it possible through a specific action or lack of action for something
+almost|r|slightly short of or not quite accomplished; all but
+alone|r|without any others being included or involved
+along|r|with a forward motion
+already|r|prior to a specified or implied time
+also|r|in addition
+alter|v|cause to change; make different; cause a transformation
+always|r|at all times; all the time and on every occasion
+America|n|North American republic containing 50 states - 48 conterminous states in North
+American|a|of or relating to the United States of America or its people or language
+amount|n|a quantity of money
+analysis|n|an investigation of the component parts of a whole and their relations
+animal|n|a living organism characterized by voluntary movement
+announce|v|make known; make an announcement
+anode|n|a positively charged electrode by which electrons leave an electrical device
+another|a|any of various alternatives; some other
+answer|v|react verbally
+anxiety|n|a relatively permanent state of worry and nervousness occurring in a variety
+any|a|one or some or every or all without specification
+apart|r|separated or at a distance in place or position or time
+apartment|n|a suite of rooms usually on one floor of an apartment house
+apparent|a|clearly revealed to the mind or the senses or judgment
+apparently|r|from appearances alone
+appeal|n|earnest or urgent request
+appear|v|give a certain impression or have a certain outward aspect
+appearance|n|outward or visible aspect of a person or thing
+application|n|the act of bringing something to bear; using it for a particular purpose
+apply|v|put into service
+appreciate|v|recognize with gratitude; be grateful for
+approach|v|move towards
+appropriate|a|suitable for a particular person or place or condition etc
+approve|v|give sanction to
+arc|n|electrical conduction through a gas in an applied electric field
+area|n|a particular geographical region of indefinite boundary
+argue|v|present reasons and arguments
+argument|n|a fact or assertion offered as evidence that something is true
+arise|v|come into existence; take on form or shape
+arm|n|a human limb
+army|n|a permanent organization of the military land forces of a nation or state
+around|r|in the area or vicinity
+arrange|v|put into a proper or systematic order
+arrest|v|take into custody
+arrive|v|reach a destination; arrive by movement or progress
+art|n|the products of human creativity; works of art collectively
+artist|n|a person whose creative work shows sensitivity and imagination
+as|r|to the same degree (often followed by `as')
+ask|v|inquire about
+aspect|n|a distinct feature or element in a problem
+assemble|v|create by putting components or members together
+assert|v|state categorically
+assign|v|give an assignment to (a person) to a post, or assign a task to (a person)
+assist|v|give help or assistance; be of service
+assistance|n|the activity of contributing to the fulfillment of a need or furtherance
+associate|v|make a logical or causal connection
+assume|v|take to be the case or to be true; accept without verification or proof
+assumption|n|a statement that is assumed to be true and from which a conclusion can be drawn
+assure|v|make certain of
+atmosphere|n|a particular environment or surrounding influence
+attach|v|cause to be attached
+attack|v|launch an attack or assault on; begin hostilities or start warfare with
+attempt|v|make an effort or attempt
+attend|v|be present at (meetings, church services, university), etc.
+attention|n|the process whereby a person concentrates on some features of the environment
+attitude|n|a complex mental state involving beliefs and feelings and values
+attract|v|direct toward itself or oneself by means of some psychological power
+audience|n|a gathering of spectators or listeners at a (usually public) performance
+author|n|writes (books or stories or articles or the like) professionally (for pay)
+authority|n|the power or right to give orders or make decisions
+authorize|v|grant authorization or clearance for
+available|a|obtainable or accessible and ready for use or service
+average|a|approximating the statistical norm or average or expected value
+avoid|v|stay clear from; keep away from; keep out of the way of someone or something
+award|n|a grant made by a law court
+aware|a|having or showing knowledge or understanding or realization or perception
+away|r|from a particular thing or place or position (`forth' is obsolete)
+back|r|in or to or toward a former location
+bad|a|having undesirable or negative qualities
+balance|n|a state of equilibrium
+ball|n|round object that is hit or thrown or kicked in games
+band|n|an unofficial association of people or groups
+bank|n|sloping land (especially the slope beside a body of water)
+bar|n|a room or establishment where alcoholic drinks are served over a counter
+base|v|use as a basis for; found on
+basic|a|pertaining to or constituting a base or basis
+basis|n|a relation that provides the foundation for something
+battery|n|group of guns or missile launchers operated together at one place
+battle|n|a hostile meeting of opposing military forces in the course of a war
+be|v|have the quality of being; (copula, used with an adjective or a predicate noun)
+beam|n|a signal transmitted along a narrow path
+bear|v|have
+beat|v|come out better in a competition, race, or conflict
+become|v|enter or assume a certain state or condition
+bed|n|a piece of furniture that provides a place to sleep
+before|r|earlier in time; previously
+begin|v|take the first step or steps in carrying out an action
+beginning|n|the event consisting of the start of something
+behavior|n|manner of acting or controlling yourself
+believe|v|accept as true; take to be true
+below|r|in or to a place that is lower
+bend|v|form a curve
+benefit|n|financial assistance in time of need
+best|a|having the most positive qualities
+better|a|superior to another (of the same class or set or kind) in excellence or quality
+big|a|above average in size or number or quantity or magnitude or extent
+bill|n|a statute in draft before it becomes law
+bird|n|warm-blooded egg-laying vertebrates characterized by feathers and forelimbs
+bitter|a|marked by strong resentment or cynicism
+black|a|being of the achromatic color of maximum darkness
+blame|v|put or pin the blame on
+blind|a|unable to see
+block|n|a solid piece of something (usually having flat rectangular sides)
+blood|n|the fluid (red in vertebrates) that is pumped through the body by the heart
+blow|n|a powerful stroke with the fist or a weapon
+blue|a|of the color intermediate between green and violet
+board|n|a committee having supervisory powers
+body|n|the entire structure of an organism (an animal, plant, or human being)
+bond|n|an electrical force linking atoms
+book|n|a written work or composition that has been published
+bother|v|take the trouble to do something; concern oneself
+bottle|n|a glass or plastic vessel used for storing drinks or other liquids
+bounce|v|spring back; spring away from an impact
+box|n|a (usually rectangular) container; may have a lid
+boy|n|a youthful male person
+brain|n|that part of the central nervous system that includes all the higher nervous
+branch|n|a division of some larger or more complex organization
+break|v|terminate
+breath|n|the process of taking in and expelling air during breathing
+bright|a|emitting or reflecting light readily or in large amounts
+bring|v|take something or somebody with oneself somewhere
+broad|a|having great (or a certain) extent from one side to the other
+brother|n|a male with the same parents as someone else
+brown|a|of a color similar to that of wood or earth
+brush|v|rub with a brush, or as if with a brush
+build|v|make by combining materials and parts
+building|n|a structure that has a roof and walls and stands more or less permanently
+bullet|n|a projectile that is fired from a gun
+burn|v|destroy by fire
+burst|v|come open suddenly and violently, as if from internal pressure
+business|n|a commercial or industrial enterprise and the people who constitute it
+busy|a|actively or fully engaged or occupied
+buy|v|obtain by purchase; acquire by means of a financial transaction
+call|v|assign a specified (usually proper) proper name to
+camp|n|temporary living quarters specially built by the army for soldiers
+campaign|n|a race between candidates for elective office
+capable|a|having capacity or ability
+capacity|n|capability to perform or produce
+captain|n|an officer holding a rank below a major but above a lieutenant
+car|n|a motor vehicle with four wheels
+care|v|feel concern or interest
+career|n|the particular occupation for which you are trained
+carefully|r|taking care or paying attention
+carry|v|move while supporting, either in a vehicle or in one's hands or on one's body
+case|n|an occurrence of something
+cast|v|put or send forth
+catch|v|discover or come upon accidentally, suddenly, or unexpectedly
+Catholic|n|a member of a Catholic church
+cause|v|give rise to; cause to happen or occur, not always intentionally
+cease|v|put an end to a state or an activity
+cell|n|any small compartment
+center|n|an area that is approximately central within some larger region
+century|n|a period of 100 years
+certain|a|definite but not specified or identified
+certainly|r|definitely or positively (`sure' is sometimes used informally for `surely')
+chair|n|a seat for one person, with a support for the back
+challenge|v|take exception to
+chance|n|a possibility due to a favorable combination of circumstances
+change|v|cause to change; make different; cause a transformation
+chapter|n|a subdivision of a written work; usually numbered and titled
+character|n|an imaginary person represented in a work of fiction (play or film or story)
+characteristic|a|typical or distinctive
+charge|v|to make a rush at or sudden attack upon, as in battle
+check|v|examine so as to determine accuracy, quality, or condition
+chest|n|the part of the human torso between the neck and the diaphragm
+child|n|a young person of either sex
+chlorine|n|a common nonmetallic element belonging to the halogens
+choose|v|pick out, select, or choose from a number of alternatives
+Christian|a|relating to or characteristic of Christianity
+church|n|one of the groups of Christians who have their own beliefs and forms of worship
+circle|n|ellipse in which the two axes are of equal length
+circumstance|n|a condition that accompanies or influences some event or activity
+citizen|n|a native or naturalized member of a state or other political community
+city|n|a large and densely populated urban area
+claim|v|assert or affirm strongly; state to be true or existing
+class|n|a collection of things sharing a common attribute
+clean|a|free from dirt or impurities; or having clean habits
+clear|a|readily apparent to the mind
+clearly|r|without doubt or question
+climb|v|go upward with gradual or continuous progress
+close|a|at or within a short distance in space or time or having elements near each
+clothes|n|clothing in general
+cloud|n|any collection of particles (e.g., smoke or dust) or gases that is visible
+club|n|a team of professional baseball players who play and travel together
+cm|n|a metric unit of length equal to one hundredth of a meter
+coat|n|an outer garment that has sleeves and covers the body from shoulder down
+coffee|n|a beverage consisting of an infusion of ground coffee beans
+cold|a|having a low or inadequate temperature or feeling a sensation of coldness
+collect|v|get or gather together
+college|n|the body of faculty and students of a college
+colonel|n|a commissioned military officer in the United States Army or Air Force
+color|n|a visual attribute of things that results from the light they emit or transmit
+column|n|a line of units following one after another
+combine|v|have or possess in combination
+come|v|move toward, travel toward something or somebody or approach something
+command|n|an authoritative direction or instruction to do something
+comment|n|a statement that expresses a personal opinion or belief or adds information
+commercial|a|connected with or engaged in or sponsored by or used in commerce or commercial
+commission|n|a special group delegated to consider some matter
+commit|v|perform an act, usually with a negative connotation
+common|a|belonging to or participated in by a community as a whole; public
+communication|n|the activity of communicating; the activity of conveying information
+communism|n|a form of socialism that abolishes private ownership
+communist|a|relating to or marked by communism
+community|n|a group of people living in a particular local area
+companion|n|a friend who is frequently in the company of another
+company|n|an institution created to conduct business
+compare|v|examine and note the similarities or differences of
+complain|v|express complaints, discontent, displeasure, or unhappiness
+complete|a|having every necessary or normal part or component or step
+completely|r|to a complete degree or to the full or entire extent
+complex|a|complicated in structure; consisting of interconnected parts
+component|n|an abstract part of something
+compose|v|form the substance of
+compute|v|make a mathematical calculation or computation
+comrade|n|a friend who is frequently in the company of another
+conceive|v|have the idea for
+concentration|n|the strength of a solution; number of molecules of a substance in a given volume
+concept|n|an abstract or general idea inferred or derived from specific instances
+concern|v|be relevant to
+concerned|a|feeling or showing worry or solicitude
+conclude|v|decide by reasoning; draw or come to a conclusion
+conclusion|n|a position or opinion or judgment reached after consideration
+condition|n|a state at a particular time
+conduct|v|direct the course of; manage or control
+confront|v|oppose, as in hostility or a competition
+congregation|n|a group of people who adhere to a common faith and habitually attend a given
+connection|n|a relation between things or events
+consider|v|deem to be
+considerable|a|large or relatively large in number or amount or extent or degree
+consideration|n|the process of giving careful thought to something
+constitute|v|form or compose
+construct|v|make by combining materials and parts
+construction|n|the act of constructing something
+contact|n|close interaction
+contain|v|include or contain; have as a component
+content|n|everything that is included in a collection and that is held or included
+continue|v|continue a certain state, condition, or activity
+contract|n|a binding agreement between two or more persons that is enforceable by law
+contrast|n|the opposition or dissimilarity of things that are compared
+contribute|v|bestow a quality on
+control|v|exercise authoritative control or power over
+convert|v|change from one system to another or to a new plan or policy
+cook|v|prepare a hot meal
+cool|a|neither warm nor very cold; giving relief from heat
+corner|n|a place off to the side of an area
+corporation|n|a business firm whose articles of incorporation have been approved in some state
+correct|v|make right or correct
+cost|n|the total spent for goods or services including money and time and labor
+count|v|determine the number or amount of
+country|n|a politically organized body of people under a single government
+county|n|a region created by territorial division for the purpose of local government
+couple|n|a pair who associate with one another
+course|n|education imparted in a series of lessons or meetings
+court|n|an assembly (including one or more judges) to conduct judicial business
+cover|v|provide with a covering or cause to be covered
+crack|v|become fractured; break or crack on the surface only
+crash|v|fall or come down violently
+crawl|v|move slowly; in the case of people or animals with the body near the ground
+create|v|make or cause to be or to become
+credit|n|approval
+cross|v|travel across or pass over
+crowd|n|a large number of things or people considered together
+cry|v|utter a sudden loud cry
+culture|n|a particular society at a particular time and place
+curious|a|beyond or deviating from the usual or expected
+current|a|occurring in or belonging to the present time
+curse|v|utter obscenities or profanities
+curve|n|the trace of a point whose direction of motion changes
+cut|v|separate with or as if with an instrument
+daily|r|every day; without missing a day
+damn|a|used as expletives
+dance|v|move in a graceful and rhythmical way
+danger|n|the condition of being susceptible to harm or injury
+dark|a|devoid of or deficient in light or brightness; shadowed or black
+darkness|n|absence of light or illumination
+data|n|a collection of facts from which conclusions may be drawn
+date|n|the specified day of the month
+day|n|time for Earth to make a complete rotation on its axis
+dead|a|no longer having or seeming to have or expecting to have life
+deal|v|act on verbally or in some form of artistic expression
+death|n|the event of dying or departure from life
+debate|n|a discussion in which reasons are advanced for and against some proposition
+decide|v|reach, make, or come to a decision about something
+decision|n|the act of making up your mind about something
+declare|v|state emphatically and authoritatively
+deep|a|relatively deep or strong; affecting one deeply
+defeat|v|win a victory over
+defend|v|argue or speak in defense of
+defense|n|military action or resources protecting a country against potential enemies
+define|v|determine the essential quality of
+degree|n|a position on a scale of intensity or amount or quality
+deliver|v|deliver (a speech, oration, or idea)
+demand|v|request urgently and forcefully
+demonstrate|v|give an exhibition of to an interested audience
+deny|v|declare untrue; contradict
+department|n|a specialized division of a large organization
+depth|n|the extent downward or backward or inward
+derive|v|reason by deduction; establish by deduction
+describe|v|give a description of
+description|n|a statement that represents something in words
+deserve|v|be worthy or deserving
+design|v|make or work out a plan for; devise
+desire|n|the feeling that accompanies an unsatisfied state
+destroy|v|do away with, cause the destruction or undoing of
+detail|n|an isolated fact that is considered separately from the whole
+detective|n|a police officer who investigates crimes
+determine|v|establish after a calculation, investigation, experiment, survey, or study
+develop|v|make something new, such as a product or a mental or artistic creation
+development|n|act of improving by expanding or enlarging or refining
+device|n|an instrumentality invented for a particular purpose
+devote|v|give entirely to a specific person, activity, or cause
+diameter|n|the length of a straight line passing through the center of a circle
+dictionary|n|a reference book containing an alphabetical list of words with information
+die|v|pass from physical life and lose all bodily attributes and functions necessary
+differ|v|be different
+difference|n|the quality of being unlike or dissimilar
+different|a|unlike in nature or quality or form or degree
+difficult|a|not easy
+difficulty|n|an effort that is inconvenient
+dinner|n|the main meal of the day served in the evening or at midday
+direct|a|direct in spatial dimensions
+direction|n|a line leading to a place or point
+directly|r|without deviation
+director|n|someone who controls resources and expenditures
+disappear|v|get lost, as without warning or explanation
+discharge|n|the sudden giving off of energy
+discover|v|discover or determine the existence, presence, or fact of
+discuss|v|to consider or examine in speech or writing
+discussion|n|an extended communication (often interactive) dealing with some particular topic
+display|v|to show, make visible or apparent
+distance|n|the property created by the space between two objects or points
+distant|a|separated in space or coming from or going to a distance
+distribution|n|an arrangement of values of a variable showing their observed or theoretical
+district|n|a region marked off for administrative or other purposes
+divide|v|separate into parts or portions
+do|v|engage in
+doctor|n|a licensed medical practitioner
+dog|n|a member of the genus Canis (probably descended from the common wolf)
+dollar|n|the basic monetary unit in many countries; equal to 100 cents
+domestic|a|of concern to or concerning the internal affairs of a nation
+dominant|a|exercising influence or control
+door|n|a swinging or sliding barrier that will close the entrance to a room
+double|v|increase twofold
+doubt|n|the state of being unsure of something
+down|r|spatially or metaphorically from a higher to a lower level or position
+drag|v|pull, as against a resistance
+draw|v|cause to move by pulling
+dream|n|a series of mental images and emotions occurring during sleep
+dress|v|put on clothes
+drill|v|make a hole, especially with a pointed power or hand tool
+drink|v|take in liquids
+drive|v|operate or control a vehicle
+drop|v|let fall to the ground
+drug|n|a substance that is used as a medicine or narcotic
+dry|a|free from liquid or moisture
+dust|n|fine powdery material such as dry earth or pollen that can be blown
+duty|n|the social force that binds you to the courses of action demanded by that force
+each|a|every one considered individually
+ear|n|the sense organ for hearing and equilibrium
+early|a|at or near the beginning of a period of time or course of events or before
+earn|v|earn on some commercial or business transaction; earn as salary or wages
+Earth|n|the 3rd planet from the sun; the planet we live on
+easily|r|with ease (`easy' is sometimes used informally for `easily')
+easy|a|posing no difficulty; requiring little effort
+eat|v|take in solid food
+economic|a|of or relating to an economy, the system of production and management
+edge|n|the boundary of a surface
+education|n|the activities of educating or instructing
+effect|n|a phenomenon that follows and is caused by some previous phenomenon
+effective|a|producing or capable of producing an intended result or having a striking effect
+effort|n|earnest and conscientious activity intended to do or accomplish something
+eight|a|being one more than seven
+election|n|a vote to select the winner of a position or political office
+element|n|an abstract part of something
+eliminate|v|terminate, end, or take out
+emerge|v|come out into view, as from concealment
+emotion|n|any strong feeling
+emotional|a|determined or actuated by emotion rather than reason
+emphasize|v|to stress, single out as important
+employ|v|put into service
+employee|n|a worker who is hired to perform a job
+empty|a|holding or containing nothing
+enable|v|render capable or able for some task
+encounter|v|come together
+encourage|v|contribute to the progress or growth of
+end|v|have an end, in a temporal, spatial, or quantitative sense
+enemy|n|an opposing military force
+energy|n|a thermodynamic quantity equivalent to the capacity of a physical system to do
+engage|v|carry out or participate in an activity; be involved in
+England|n|a division of the United Kingdom
+English|a|of or relating to or characteristic of England or its culture or people
+enjoy|v|derive or receive pleasure from; get enjoyment from; take pleasure in
+enough|r|as much as necessary
+enter|v|to come or go into
+entire|a|constituting the full quantity or extent; complete
+entirely|r|to a complete degree or to the full or entire extent
+equal|a|having the same quantity, value, or measure as another
+equipment|n|an instrumentality needed for an undertaking or to perform a service
+erect|v|construct, build, or erect
+error|n|a wrong action attributable to bad judgment or ignorance or inattention
+escape|v|run away from confinement
+especially|r|to a distinctly greater extent or degree than is common
+essential|a|absolutely necessary; vitally necessary
+essentially|r|in essence; at bottom or by one's (or its) very nature
+establish|v|set up or found
+estimate|v|judge tentatively or form an estimate of (quantities or time)
+Europe|n|the 2nd smallest continent (actually a vast peninsula of Eurasia)
+even|r|used as an intensive especially to indicate something unexpected
+evening|n|the latter part of the day
+event|n|something that happens at a given place and time
+ever|r|at any time
+every|a|each and all of the members of a group considered singly and without exception
+evidence|n|your basis for belief or disbelief; knowledge on which to base belief
+exactly|r|indicating exactness or preciseness
+examine|v|consider in detail and subject to an analysis in order to discover essential
+example|n|an item of information that is typical of a class or group
+exceed|v|be greater in scope or size than some standard
+exchange|n|chemical process in which one atom or ion or group changes places with another
+exclude|v|prevent from being included or considered or accepted
+exercise|n|the activity of exerting your muscles in various ways to keep fit
+exhibit|v|show an attribute, property, knowledge, or skill
+exist|v|have an existence, be extant
+existence|n|the state or fact of existing
+expect|v|regard something as probable or likely
+expense|n|amounts paid for goods and services that may be currently tax deductible
+experience|n|the accumulation of knowledge or skill that results from direct participation
+experiment|n|the act of conducting a controlled test or investigation
+explain|v|make plain and comprehensible
+explanation|n|a statement that makes something comprehensible by describing the relevant
+expose|v|expose or make accessible to some action or influence
+express|v|give expression to
+expression|n|the feelings expressed on a person's face
+extend|v|extend in scope or range or area
+extension|n|a mutually agreed delay in the date set for the completion of a job or payment
+extent|n|the point or degree to which something extends
+extreme|a|of the greatest possible degree or extent or intensity
+eye|n|the organ of sight
+face|n|the front of the human head from the forehead to the chin and ear to ear
+facility|n|a building or place that provides a particular service
+fact|n|a piece of information about circumstances that exist or events
+factor|n|anything that contributes causally to a result
+fail|v|fail to do something; leave something undone
+failure|n|an act that fails
+faith|n|a strong belief in a supernatural power or powers that control human destiny
+fall|v|descend in free fall under the influence of gravity
+family|n|a social unit living together
+far|r|to a considerable degree; very much
+farm|n|workplace consisting of farm buildings and cultivated land as a unit
+farmer|n|a person who operates a farm
+fashion|n|how something is done or how it happens
+fast|a|acting or moving or capable of acting or moving quickly
+fat|a|having an (over)abundance of flesh
+father|n|a male parent (also used as a term of address to your father)
+favor|v|promote over another
+fear|n|an emotion experienced in anticipation of some specific pain or danger
+feature|n|a prominent attribute or aspect of something
+federal|a|national
+feed|v|provide as food
+feel|v|undergo an emotional sensation or be in a particular state of mind
+feeling|n|the experiencing of affective and emotional states
+fellow|n|a boy or man
+female|n|an animal that produces gametes (ova) that can be fertilized by male gametes
+fence|n|a barrier that serves to enclose an area
+few|a|a quantifier that can be used with count nouns and is often preceded by `a'
+field|n|a piece of land cleared of trees and usually enclosed
+fig|n|a diagram or picture illustrating textual material
+fight|v|be engaged in a fight; carry on a fight
+fighting|n|the act of fighting; any contest or struggle
+figure|n|a diagram or picture illustrating textual material
+file|v|record in a public office or in a court of law
+fill|v|make full, also in a metaphorical sense
+film|n|a form of entertainment that enacts a story by sound and a sequence of images
+final|a|occurring at or forming an end or termination
+finally|r|after an unspecified period of time or an especially long delay
+finance|v|obtain or provide money for
+find|v|come upon, as if by accident; meet with
+finger|n|any of the terminal members of the hand (sometimes excepting the thumb)
+finish|v|come or bring to a finish or an end
+fire|n|the event of something burning (often destructive)
+firm|n|the members of a business organization that owns or operates one or more
+first|a|preceding all others in time or space or degree
+fit|v|be agreeable or acceptable to
+five|a|being one more than four
+fix|v|restore by replacing a part or putting together what is torn or broken
+flag|n|emblem usually consisting of a rectangular piece of cloth of distinctive design
+flash|v|gleam or glow intermittently
+flee|v|run away quickly
+floor|n|the inside lower horizontal surface
+flow|n|the motion characteristic of fluids (liquids or gases)
+flower|n|a plant cultivated for its blooms or blossoms
+fluid|n|a substance that is fluid at room temperature and pressure
+fly|v|travel through the air; be airborne
+folklore|n|the unwritten lore (stories and proverbs and riddles and songs) of a culture
+follow|v|to travel behind, go after, come after
+following|a|about to be mentioned or specified
+food|n|any substance that can be metabolized by an animal to give energy and build
+fool|n|a person who lacks good judgment
+foot|n|the part of the leg of a human being below the ankle joint
+force|v|to cause to do through pressure or necessity, by physical, moral
+foreign|a|of concern to or concerning the affairs of other nations (other than your own)
+forest|n|the trees and other plants in a large densely wooded area
+forget|v|dismiss from the mind; stop remembering
+form|n|the phonological or orthographic sound or appearance of a word that can
+former|a|referring to the first of two things or persons mentioned
+forward|r|at or to or toward the front
+four|a|being one more than three
+fourth|a|coming next after the third and just before the fifth in position or time
+fraction|n|a component of a mixture that has been separated by a fractional process
+frame|n|the framework for a pair of eyeglasses
+free|a|able to act at will; not hampered; not under compulsion or restraint
+freedom|n|the condition of being free
+frequently|r|many times at short intervals
+fresh|a|recently made, produced, or harvested
+friend|n|a person you know well and regard with affection and trust
+friendly|a|characteristic of or befitting a friend
+front|n|the side that is forward or prominent
+full|a|containing as much or as many as is possible or normal
+fully|r|to the greatest degree or extent
+function|n|a mathematical relation such that each element of a given set
+fund|n|a reserve of money set aside for some purpose
+funny|a|arousing or provoking laughter
+furnish|v|give something useful or necessary to
+further|r|to or at a greater extent or degree or a more advanced stage
+future|n|the time yet to come
+gain|v|obtain
+game|n|a contest with rules to determine a winner
+gas|n|the state of matter distinguished from the solid and liquid states
+gather|v|assemble or get together
+gaze|v|look at with fixed eyes
+general|a|applying to all or most members of a category or group
+generally|r|usually; as a rule
+gesture|n|motion of hands or body to emphasize or help to express a thought or feeling
+get|v|come into the possession of something concrete or abstract
+girl|n|a young woman
+give|v|cause to have, in the abstract sense or physical sense
+glance|v|throw a glance at; take a brief look at
+glass|n|a brittle transparent solid with irregular atomic structure
+go|v|change location; move, travel, or proceed, also metaphorically
+goal|n|the state of affairs that a plan is intended to achieve
+God|n|the supernatural being conceived as the perfect and omnipotent and omniscient
+good|a|having desirable or positive qualities especially those suitable for a thing
+government|n|the organization that is the governing authority of a political unit
+grab|v|take hold of so as to seize or restrain or stop the motion of
+gram|n|a metric unit of weight equal to one thousandth of a kilogram
+grant|v|let have
+grass|n|narrow-leaved green herbage: grown as lawns
+gray|a|of an achromatic color of any lightness intermediate between the extremes
+great|a|relatively large in size or number or extent; larger than others of its kind
+greater|a|greater in size or importance or degree
+Greek|a|of or relating to or characteristic of Greece or the Greeks or the Greek
+green|a|of the color between blue and yellow in the color spectrum
+ground|n|the solid part of the earth's surface
+group|n|any number of entities (members) considered as a unit
+grow|v|pass into a condition gradually, take on a specific property or attribute
+growth|n|the process of an individual organism growing organically
+guard|n|a person who keeps watch over something or someone
+guess|v|expect, believe, or suppose
+guide|v|direct the course; determine the direction of travelling
+gun|n|a weapon that discharges a missile at high velocity
+guy|n|an informal term for a youth or man
+hair|n|a covering for the body (or parts of it) consisting of a dense growth
+half|n|one of two equal parts of a divisible whole
+hall|n|an interior passage or corridor onto which rooms open
+hand|n|the (prehensile) extremity of the superior limb
+handle|v|be in charge of, act on, or dispose of
+hang|v|be suspended or hanging
+happen|v|come to pass
+happy|a|enjoying or showing or marked by joy or pleasure
+hard|a|not easy
+hardly|r|only a very short time before
+hat|n|headdress that protects the head from bad weather
+hate|v|dislike intensely; feel antipathy or aversion towards
+have|v|have or possess, either in a concrete or an abstract sense
+head|n|the upper part of the human body or the front part of the body in animals
+hear|v|perceive (sound) via the auditory sense
+heart|n|the locus of feelings and intuitions
+heat|n|a form of energy that is transferred by a difference in temperature
+heavily|r|to a considerable degree
+heavy|a|of comparatively great physical weight or density
+help|v|give help or assistance; be of service
+here|r|in or at this place; where the speaker or writer is
+hero|n|a man distinguished by exceptional courage and nobility and strength
+hide|v|prevent from being seen or discovered
+high|a|greater than normal in degree or intensity or amount
+hill|n|a local and well-defined elevation of the land
+hire|v|engage or hire for work
+history|n|the aggregate of past events
+hit|v|cause to move by striking
+hold|v|keep in a certain state, position, or activity; e.g.,
+hole|n|an opening into or through something
+home|r|at or to or in the direction of one's home or family
+honor|v|bestow honor or rewards upon
+hope|v|expect and wish
+horse|n|solid-hoofed herbivorous quadruped domesticated since prehistoric times
+hot|a|used of physical heat
+hotel|n|a building where travelers can pay for lodging and meals and other services
+hour|n|a period of time equal to 1/24th of a day
+house|n|a dwelling that serves as living quarters for one or more families
+however|r|despite anything to the contrary (usually following a concession)
+human|a|characteristic of humanity
+hundred|a|being ten more than ninety
+hurry|v|move very fast
+hurt|v|be the source of pain
+husband|n|a married man; a woman's partner in marriage
+hypothalamic|a|of or relating to the hypothalamus
+idea|n|the content of cognition; the main thing you are thinking about
+identify|v|recognize as being; establish the identity of someone or something
+ignore|v|refuse to acknowledge
+illusion|n|an erroneous mental representation
+illustrate|v|clarify by giving an example of
+image|n|an iconic mental representation
+imagination|n|the formation of a mental image of something that is not perceived as real
+imagine|v|form a mental image of something that is not present or that is not the case
+immediately|r|without delay or hesitation; with no time intervening
+imply|v|express or state indirectly
+importance|n|the quality of being important and worthy of note
+important|a|of great significance or value
+impossible|a|not capable of occurring or being accomplished or dealt with
+improve|v|to make better
+inch|n|a unit of length equal to one twelfth of a foot
+incident|n|a single distinct event
+include|v|have as a part, be made up out of
+income|n|the financial gain (earned or unearned) accruing over a given period of time
+increase|v|become bigger or greater in amount
+increased|a|made greater in size or amount or degree
+indeed|r|in truth (often tends to intensify)
+independent|a|free from external control and constraint
+indicate|v|be a signal for or a symptom of
+individual|n|a human being
+industry|n|the people or companies engaged in a particular kind of commercial enterprise
+influence|n|a power to affect persons or events especially power based on prestige etc
+inform|v|impart knowledge of some fact, state or affairs, or event to
+information|n|a message received and understood
+inside|r|within a building
+insist|v|be emphatic or resolute and refuse to budge
+install|v|set up for use
+instant|n|a very short time (as the time it takes the eye to blink or the heart to beat)
+instead|r|in place of, or as an alternative to
+institution|n|an organization founded and united for a specific purpose
+instrument|n|a device that requires skill for proper use
+intend|v|have in mind as a purpose
+intensity|n|the amount of energy transmitted (as by acoustic or electromagnetic radiation)
+interest|n|a sense of concern with and curiosity about someone or something
+interesting|a|arousing or holding the attention
+international|a|concerning or belonging to all or at least two or more nations
+interpret|v|make sense of; assign a meaning to
+introduce|v|cause to come to know personally
+investigate|v|investigate scientifically
+invite|v|increase the likelihood of
+involve|v|connect closely and often incriminatingly
+involved|a|connected by participation or association or use
+issue|n|an important question that is in dispute and must be settled
+item|n|a distinct part that can be specified separately in a group of things
+Jew|n|a person belonging to the worldwide group claiming descent from Jacob
+Jewish|a|of or relating to Jews or their culture or religion
+job|n|the principal activity in your life that you do to earn money
+join|v|become part of; become a member of a group or organization
+judge|v|determine the result of (a competition)
+judgment|n|an opinion formed by judging something
+jump|v|move forward by leaps and bounds
+just|r|and nothing more
+justify|v|show to be reasonable or provide adequate ground for
+keep|v|keep in a certain state, position, or activity; e.g.,
+key|n|metal device shaped in such a way that when it is inserted into the appropriate
+kick|v|drive or propel with the foot
+kid|n|a young person of either sex
+kill|v|cause to die; put to death, usually intentionally or knowingly
+kind|n|a category of things distinguished by some common characteristic or quality
+kitchen|n|a room equipped for preparing meals
+knee|n|hinge joint in the human leg connecting the tibia and fibula with the femur
+know|v|be cognizant or aware of a fact or a specific piece of information
+knowledge|n|the psychological result of perception and learning and reasoning
+known|a|apprehended with certainty
+labor|n|a social class comprising those who do manual labor or work for wages
+lack|n|the state of needing something that is absent or unavailable
+lady|n|a polite name for any woman
+land|n|the land on which real estate is located
+language|n|a systematic means of communicating by the use of sounds or conventional symbols
+large|a|above average in size or number or quantity or magnitude or extent
+larger|a|large or big relative to something else
+last|a|immediately past
+late|a|being or occurring at an advanced period of time or after a usual or expected
+later|r|happening at a time subsequent to a reference time
+latter|a|referring to the second of two things or persons mentioned
+laugh|v|produce laughter
+law|n|the collection of rules imposed by authority
+lay|v|put into a certain place or abstract location
+lead|v|take somebody somewhere
+lean|v|to incline or bend from a vertical position
+leap|v|move forward by leaps and bounds
+learn|v|gain knowledge or skills
+leave|v|go away from a place
+left|a|being or located on or directed toward the side of the body to the west
+leg|n|a human limb
+length|n|the linear extent in space from one end to the other
+less|r|used to form the comparative of some adjectives and adverbs
+let|v|make it possible through a specific action or lack of action for something
+letter|n|a written message addressed to a person or organization
+level|n|a position on a scale of intensity or amount or quality
+liberal|n|a person who favors a political philosophy of progress and reform
+lie|v|be located or situated somewhere; occupy a certain position
+lieutenant|n|a commissioned military officer
+life|n|a characteristic state or mode of living
+lift|v|raise from a lower to a higher position
+light|n|electromagnetic radiation that can produce a visual sensation
+like|v|prefer or wish to do something
+likely|a|has a good chance of being the case or of coming about
+limit|n|the greatest possible degree of something
+limited|a|small in range or scope
+line|n|a formation of people or things one beside another
+link|v|make a logical or causal connection
+lip|n|either of two fleshy folds of tissue that surround the mouth and play a role
+liquid|a|existing as or having characteristics of a liquid; especially tending to flow
+list|n|a database containing an ordered array of items (names or topics)
+listen|v|hear with intention
+literary|a|of or relating to or characteristic of literature
+literature|n|creative writing of recognized artistic value
+little|a|limited or below average in number or quantity or magnitude or extent
+live|v|inhabit or live in; be an inhabitant of
+load|n|weight to be borne or conveyed
+local|a|relating to or applicable to or concerned with the administration of a city
+locate|v|discover the location of; determine the place of; find by searching or examining
+location|n|a point or extent in space
+lock|v|fasten with a lock
+long|a|primarily temporal sense
+look|v|perceive with attention; direct one's gaze towards
+lose|v|fail to keep or to maintain
+loss|n|something that is lost
+lot|n|a large number or amount or extent
+loud|a|characterized by or producing sound of great volume or intensity
+love|v|have a great affection or liking for
+low|a|less than normal in degree or intensity or amount
+lung|n|either of two saclike respiratory organs in the chest of vertebrates
+machine|n|any mechanical or electrical device that transmits or modifies energy
+mad|a|roused to anger
+main|a|most important element
+maintain|v|keep in a certain state, position, or activity; e.g.,
+major|a|of greater importance or stature or rank
+make|v|engage in
+man|n|an adult person who is male (as opposed to a woman)
+manage|v|be successful; achieve a goal
+manager|n|someone who controls resources and expenditures
+manner|n|how something is done or how it happens
+many|a|a quantifier that can be used with count nouns and is often preceded by `as'
+march|v|march in a procession
+mark|v|attach a tag or label to
+market|n|the world of commercial activity where goods and services are bought and sold
+marketing|n|the exchange of goods for an agreed sum of money
+marriage|n|the state of being a married couple voluntarily joined for life
+marry|v|take in marriage
+mass|n|the property of a body that causes it to have weight in a gravitational field
+match|v|be compatible, similar or consistent; coincide in their characteristics
+material|n|the tangible substance that goes into the makeup of a physical object
+matter|n|a vaguely specified concern
+maturity|n|the period of time in your life after your physical growth has stopped and you
+maximum|a|the greatest or most complete or best possible
+May|n|the month following April and preceding June
+maybe|r|by chance
+mean|v|mean or intend to express or convey
+meaning|n|the message that is intended or expressed or signified
+means|n|how a result is obtained or an end is achieved
+measure|v|determine the measurements of something or somebody, take measurements of
+medical|a|relating to the study or practice of medicine
+meet|v|come together
+meeting|n|a formally arranged gathering
+member|n|one of the persons who compose a social group
+memory|n|something that is remembered
+men|n|the force of workers available
+mention|v|make reference to
+merely|r|and nothing more
+message|n|a communication (usually brief) that is written or spoken or signaled
+method|n|a way of doing something, especially a systematic way
+mg|n|one thousandth (1/1,000) gram
+mile|n|a unit of length equal to 1,760 yards or 5,280 feet; exactly 1609.344 meters
+military|a|of or relating to the study of the principles of warfare
+million|a|denoting a quantity consisting of 1,000,000 items or units
+mind|n|that which is responsible for one's thoughts and feelings
+minimum|a|the least possible
+minute|n|a unit of time equal to 60 seconds or 1/60th of an hour
+miss|v|fail to perceive or to catch with the senses or the mind
+mission|n|an organization of missionaries in a foreign land sent to carry on religious
+mistake|n|a wrong action attributable to bad judgment or ignorance or inattention
+model|n|a hypothetical description of a complex entity or process
+modern|a|belonging to the modern era; since the Middle Ages
+moment|n|a particular point in time
+Monday|n|the second day of the week; the first working day
+money|n|the most common medium of exchange; functions as legal tender
+month|n|one of the twelve divisions of the calendar year
+Moon|n|the natural satellite of the Earth
+more|r|used to form the comparative of some adjectives and adverbs
+moreover|r|in addition
+morning|n|the time period between dawn and noon
+most|r|used to form the superlative
+mother|n|a woman who has given birth to a child
+mount|v|attach to a support
+mouth|n|the opening through which food is taken in and vocalizations emerge
+move|v|change location; move, travel, or proceed, also metaphorically
+movement|n|a change of position that does not entail a change of location
+much|a|great in quantity or degree or extent
+murder|n|unlawful premeditated killing of a human being by a human being
+muscle|n|one of the contractile organs of the body
+music|n|an artistic form of auditory communication incorporating instrumental or vocal
+name|n|a language unit by which a person or thing is known
+nation|n|a politically organized body of people under a single government
+national|a|of or relating to or belonging to a nation or country
+natural|a|in accordance with nature; relating to or concerning nature
+naturally|r|as might be expected
+nature|n|the essential qualities or characteristics by which something is recognized
+near|a|not far distant in time or space or degree or circumstances
+nearly|r|slightly short of or not quite accomplished; all but
+necessary|a|absolutely essential
+neck|n|the part of an organism (human or animal) that connects the head to the rest
+need|v|require as useful, just, or proper
+Negro|n|a person with dark skin who comes from Africa
+neighborhood|n|a surrounding or nearby region
+network|n|an interconnected system of things or people
+never|r|not ever; at no time in the past or future
+nevertheless|r|despite anything to the contrary (usually following a concession)
+new|a|not of long duration
+news|n|information about recent and important events
+newspaper|n|a daily or weekly publication on folded sheets
+next|a|immediately following in time or order
+nice|a|pleasant or pleasing or agreeable in nature or appearance
+night|n|the time after sunset and before sunrise while it is dark outside
+no|a|quantifier
+nod|v|express or signify by nodding
+noise|n|sound of any kind (especially unintelligible or dissonant sound)
+normal|a|conforming with or constituting a norm or standard or level or type or social
+North|n|the region of the United States lying to the north of the Mason-Dixon line
+nose|n|the organ of smell and entrance to the respiratory tract
+not|r|negation of a word or group of words
+note|v|make mention of
+nothing|n|a quantity of no importance
+notice|v|discover or determine the existence, presence, or fact of
+notion|n|a vague idea in which some confidence is placed
+now|r|in the historical present
+number|n|the property possessed by a sum or total or indefinite quantity of units
+object|n|a tangible and visible entity; an entity that can cast a shadow
+objective|n|the goal intended to be attained (and which is believed to be attainable)
+observation|n|the act of making and recording a measurement
+observe|v|discover or determine the existence, presence, or fact of
+obtain|v|come into possession of
+obviously|r|unmistakably (`plain' is often used informally for `plainly')
+occasionally|r|now and then or here and there
+occur|v|come to pass
+occurrence|n|an event that happens
+off|r|from a particular thing or place or position (`forth' is obsolete)
+offer|v|make available or accessible, provide or furnish
+office|n|place of business where professional or clerical duties are performed
+officer|n|any person in the armed services who holds a position of authority or command
+official|n|a worker who holds or is invested with an office
+often|r|many times at short intervals
+old|a|having lived for a relatively long time or attained a specific age
+on|r|with a forward motion
+once|r|on one occasion
+one|a|used of a single unit or thing; not two or more
+only|r|and nothing more
+onset|n|the beginning or early stages
+open|v|cause to open or to become open
+operate|v|direct or control; projects, businesses, etc.
+operation|n|the state of being in effect or being operative
+operator|n|a symbol or function representing a mathematical operation
+opinion|n|a personal belief or judgment that is not founded on proof or certainty
+opportunity|n|a possibility due to a favorable combination of circumstances
+oppose|v|be against; express opposition to
+opposite|a|being directly across from each other; facing
+order|v|give instructions to or direct somebody to do something with authority
+ordinary|a|not exceptional in any way especially in quality or ability or size or degree
+organization|n|a group of people who work together
+organize|v|create (as an entity)
+original|a|preceding all others in time or being as first made or performed
+other|a|not the same one or ones already mentioned or implied
+otherwise|r|in other respects or ways
+outside|r|outside a building
+over|r|at or to a point across intervening space etc.
+overcome|v|win a victory over
+own|a|belonging to or on behalf of a specified person (especially yourself)
+oxygen|n|a nonmetallic bivalent element that is normally a colorless odorless tasteless
+pace|v|walk with slow or fast paces
+page|n|one side of one leaf (of a book or magazine or newspaper or letter etc.)
+pain|n|a symptom of some physical hurt or disorder
+paint|v|make a painting
+pair|n|a set of two similar things considered as a unit
+pale|a|very light colored; highly diluted with white
+paper|n|a material made of cellulose pulp derived mainly from wood or rags or certain
+parent|n|a father or mother
+park|n|a large area of land preserved in its natural state as public property
+part|n|something determined in relation to something that includes it
+participate|v|share in something
+particle|n|a tiny piece of anything
+particular|a|unique or specific to a person or thing or category
+particularly|r|to a distinctly greater extent or degree than is common
+party|n|an organization to gain political power
+pass|v|go across or through
+past|n|the time that has elapsed
+patient|n|a person who requires medical care
+pattern|n|a perceptual structure
+pause|v|interrupt temporarily an activity before continuing
+pay|v|give money, usually in exchange for goods or services
+payment|n|a sum of money paid or a claim discharged
+peer|v|look searchingly
+people|n|any group of human beings (men or women or children) collectively
+perceive|v|to become aware of through the senses
+percent|n|a proportion in relation to a whole (which is usually the amount per hundred)
+percentage|n|a proportion in relation to a whole (which is usually the amount per hundred)
+perform|v|carry out or perform an action
+performance|n|a dramatic or musical entertainment
+perhaps|r|by chance
+period|n|an amount of time
+permit|v|consent to, give permission
+person|n|a human being
+personal|a|concerning or affecting a particular person or his or her private life
+persuade|v|win approval or support for
+petitioner|n|one praying humbly for something
+phase|n|any distinct time period in a sequence of events
+phenomenon|n|any state or process known through the senses rather than by intuition
+physical|a|involving the body as distinguished from the mind or spirit
+picture|n|a visual representation (of an object or scene or person or abstraction)
+piece|n|a separate part of a whole
+place|v|put into a certain place or abstract location
+plan|n|a series of steps to be carried out or goals to be accomplished
+plane|n|an aircraft that has a fixed wing and is powered by propellers or jets
+planning|n|an act of formulating a program for a definite course of action
+plant|n|buildings for carrying on industrial labor
+play|v|participate in games or sport
+plot|n|a secret scheme to do something (especially something underhand or illegal)
+point|n|a geometric element that has position but no extension
+police|n|the force of policemen and officers
+policy|n|a plan of action adopted by an individual or social group
+political|a|involving or characteristic of politics or parties or politicians
+politics|n|social relations involving intrigue to gain authority or power
+polynomial|n|a mathematical function that is the sum of a number of terms
+poor|a|deserving or inciting pity
+popular|a|regarded with great favor, approval, or affection especially by the general
+population|n|the people who inhabit a territory or state
+portion|n|something determined in relation to something that includes it
+position|n|the particular portion of space occupied by something
+positive|a|characterized by or displaying affirmation or acceptance or certainty etc.
+possess|v|have as an attribute, knowledge, or skill
+possibility|n|a future prospect or potential
+possible|a|capable of happening or existing
+pound|n|16 ounces avoirdupois
+pour|v|cause to run
+power|n|possession of controlling influence
+practice|n|a customary way of operation or behavior
+predict|v|make a prediction about; tell in advance
+prefer|v|like better; value more highly
+prepare|v|make ready or suitable or equip in advance for a particular purpose
+presence|n|the state of being present; current existence
+present|a|temporal sense
+presently|r|in the near future
+preserve|v|keep or maintain in unaltered condition; cause to remain or last
+president|n|an executive officer of a firm or corporation
+press|v|exert pressure or force to or upon
+pressure|n|the force applied to a unit area of surface
+pretty|r|to a moderately sufficient extent or degree
+prevent|v|keep from happening or arising; make impossible
+previous|a|just preceding something else in time or order
+previously|r|at an earlier time or formerly
+price|n|the property of having material worth
+primarily|r|for the most part
+primary|a|of first rank or importance or value; direct and immediate rather than secondary
+principal|a|most important element
+principle|n|a basic generalization that is accepted as true and that can be used as a basis
+private|a|confined to particular persons or groups or providing privacy
+probability|n|a measure of how likely it is that some event will occur
+probably|r|with considerable certainty; without much doubt
+problem|n|a state of difficulty that needs to be resolved
+procedure|n|a particular course of action intended to achieve a result
+proceed|v|continue talking
+process|n|a particular course of action intended to achieve a result
+produce|v|bring forth or yield
+product|n|commodities offered for sale
+production|n|the act or process of producing something
+professional|a|engaged in a profession or engaging in as a profession or means of livelihood
+program|n|a series of steps to be carried out or goals to be accomplished
+progress|n|gradual improvement or growth or development
+project|n|any piece of work that is undertaken or attempted
+promise|v|make a promise or commitment
+promote|v|contribute to the progress or growth of
+proper|a|marked by suitability or rightness or appropriateness
+property|n|something owned; any tangible or intangible possession that is owned by someone
+propose|v|make a proposal, declare a plan for something
+protect|v|shield from danger, injury, destruction, or damage
+protest|v|utter words of protest
+Protestant|a|of or relating to Protestants or Protestantism
+prove|v|be shown or be found to be
+provide|v|give something useful or necessary to
+provision|n|a stipulated condition
+public|a|not private; open to or concerning the people as a whole
+publish|v|put into print
+pull|v|cause to move by pulling
+purchase|v|obtain by purchase; acquire by means of a financial transaction
+purpose|n|an anticipated outcome that is intended or that guides your planned actions
+pursue|v|carry out or participate in an activity; be involved in
+push|v|move with force,
+put|v|put into a certain place or abstract location
+quality|n|an essential and distinguishing attribute of something or someone
+question|n|an instance of questioning
+quick|a|accomplished rapidly and without delay
+quickly|r|with rapid movements
+quiet|a|characterized by an absence or near absence of agitation or activity
+quite|r|to a degree (not used with a negative)
+quote|v|repeat a passage from
+race|v|move fast
+radiation|n|energy that is radiated or transmitted in the form of rays or waves or particles
+rage|n|a feeling of intense anger
+rain|n|water falling in drops from vapor condensed in the atmosphere
+raise|v|raise the level or amount of something
+range|n|an area in which something acts or operates or has power or control:
+rank|n|a row or line of people (especially soldiers or police) standing abreast
+rapidly|r|with rapid movements
+rate|n|a magnitude or frequency relative to a time unit
+rather|r|on the contrary
+reach|v|reach a destination, either real or abstract
+reaction|n|a process in which one or more substances are changed into others
+read|v|interpret something that is written or printed
+reader|n|a person who enjoys reading
+reading|n|the cognitive process of understanding a written linguistic message
+ready|a|completely prepared or in condition for immediate action or use or progress
+real|a|being or occurring in fact or actuality; having verified existence; not illusory
+reality|n|all of your experiences that determine how things appear to you
+realize|v|be fully aware or cognizant of
+really|r|in accordance with truth or fact or reality
+rear|n|the back of a military formation or procession
+reason|n|a rational motive for a belief or action
+reasonable|a|showing reason or sound judgment
+recall|v|recall knowledge from memory; have a recollection
+receive|v|get something; come into possession of
+recent|a|new
+recently|r|in the recent past
+recognize|v|accept (someone) to be what is claimed or accept his power and authority
+recommend|v|push for something
+record|v|make a record of; set down in permanent form
+red|a|of a color at the end of the color spectrum (next to orange)
+reduce|v|cut down on; make a reduction in
+refer|v|make reference to
+reference|n|a remark that calls attention to something or someone
+reflect|v|manifest or bring back
+refuse|v|show unwillingness towards
+regard|v|deem to be
+regiment|n|army unit smaller than a division
+region|n|the extended spatial location of something
+regular|a|in accordance with fixed order or procedure or principle
+reject|v|refuse to accept or acknowledge
+relate|v|make a logical or causal connection
+relationship|n|a relation between people
+relative|a|estimated by comparison; not absolute or complete
+relatively|r|in a relative manner; by comparison to something else
+release|v|release, as from one's grip
+relief|n|the feeling that comes when something burdensome is removed or reduced
+religion|n|a strong belief in a supernatural power or powers that control human destiny
+remain|v|stay the same; remain in a certain state
+remark|v|make mention of
+remember|v|recall knowledge from memory; have a recollection
+remind|v|put in the mind of someone
+remove|v|remove something concrete, as by lifting, pushing, or taking off, or remove
+render|v|cause to become
+repeat|v|to say, state, or perform again
+replace|v|substitute a person or thing
+reply|v|react verbally
+report|v|to give an account or representation of in words
+represent|v|take the place of or be parallel or equivalent to
+request|v|express the need or desire for; ask for
+require|v|require as useful, just, or proper
+requirement|n|required activity
+research|n|systematic investigation to establish facts
+respect|n|a detail or point
+respond|v|show a response or a reaction to something
+response|n|a result
+rest|n|something left after other parts have been taken away
+result|n|a phenomenon that follows and is caused by some previous phenomenon
+resume|v|take up or begin anew
+retire|v|go into retirement; stop performing one's work or withdraw from one's position
+return|v|go or come back to place, condition, or activity where one has been before
+reveal|v|make visible
+review|v|look at again; examine again
+rich|a|possessing material wealth
+ride|v|sit and travel on the back of animal, usually while controlling its motions
+rifle|n|a shoulder firearm with a long barrel and a rifled bore
+right|n|an abstract idea of that which is due to a person or governmental body by law
+ring|v|sound loudly and sonorously
+rise|v|move upward
+river|n|a large natural stream of water (larger than a creek)
+road|n|an open way (generally public) for travel or transportation
+roar|v|make a loud noise, as of wind, water, or vehicles
+role|n|the actions and activities assigned to or required or expected of a person
+roll|v|move by turning over or rotating
+roof|n|a protective covering that covers or forms the top of a building
+room|n|an area within a building enclosed by walls and floor and ceiling
+round|a|having a circular shape
+row|n|an arrangement of objects or people side by side in a line
+rule|n|a principle or condition that customarily governs behavior
+run|v|move fast by using one's feet, with one foot off the ground at any given time
+rush|v|move fast
+Russian|a|of or pertaining to or characteristic of Russia or its people or culture
+safe|a|free from danger or the risk of harm
+sale|n|a particular instance of selling
+same|a|same in identity
+sample|n|a small part of something intended as representative of the whole
+satisfy|v|meet the requirements or expectations of
+save|v|save from ruin, destruction, or harm
+say|v|express in words
+scale|n|an ordered reference standard
+scene|n|the place where some action occurs
+schedule|v|plan for an activity or event
+school|n|an educational institution
+score|v|gain points in a game
+scream|v|utter a sudden loud cry
+sea|n|a division of an ocean or a large body of salt water partially enclosed by land
+search|n|the activity of looking thoroughly in order to find something or someone
+season|n|a period of the year marked by special events or activities in some field
+seat|v|show to a seat; assign a seat for
+second|a|coming next after the first in position in space or time or degree or magnitude
+secretary|n|a person who is head of an administrative department of government
+section|n|a self-contained part of a larger composition (written or musical)
+secure|v|get by special effort
+see|v|perceive by sight or have the power to perceive by sight
+seek|v|try to get or reach
+seem|v|give a certain impression or have a certain outward aspect
+select|v|pick out, select, or choose from a number of alternatives
+sell|v|exchange or deliver for money or its equivalent
+send|v|cause to go somewhere
+sense|n|a general conscious awareness
+sentence|n|a string of words satisfying the grammatical rules of a language
+separate|a|independent; not united or joint
+series|n|similar things placed in order or happening one after another
+serious|a|concerned with work or important matters rather than play or trivialities
+serum|n|an amber, watery fluid, rich in proteins, that separates out when blood
+serve|v|serve a purpose, role, or function
+service|n|work done by one person or group that benefits another
+services|n|performance of duties or provision of space and equipment helpful to others
+set|v|put into a certain place or abstract location
+settle|v|settle into a position, usually on a surface or ground
+seven|a|being one more than six
+several|a|of an indefinite number more than 2 or 3 but not many
+shadow|n|shade within clear boundaries
+shake|v|move or cause to move back and forth
+shape|n|any spatial attributes (especially as defined by outline)
+share|n|assets belonging to or due to or contributed by an individual person or group
+sharp|a|clearly defined
+shelter|n|a structure that provides privacy and protection from danger
+shift|v|make a shift in or exchange of
+ship|n|a vessel that carries passengers or freight
+shoot|v|hit with a missile from a weapon
+short|a|primarily temporal sense
+shot|n|the act of firing a projectile
+shoulder|n|the part of the body between the neck and the upper arm
+shout|v|utter in a loud voice
+show|v|give an exhibition of to an interested audience
+side|n|a place within a region identified relative to a center or reference location
+sigh|v|heave or utter a sigh; breathe deeply and heavily
+sight|n|an instance of visual perception
+sign|n|a perceptible indication of something not immediately apparent
+significance|n|the quality of being significant
+significant|a|important in effect or meaning
+silence|n|the state of being silent (as when no one is speaking)
+silent|a|marked by absence of sound
+similar|a|marked by correspondence or resemblance
+simple|a|having few parts; not complex or complicated or involved
+simply|r|and nothing more
+sin|n|estrangement from god
+sing|v|deliver by singing
+single|a|being or characteristic of a single thing or person
+sink|v|fall or descend to a lower place or level
+sit|v|be seated
+site|n|the piece of land on which something is located (or is to be located)
+situation|n|the general state of things; the combination of circumstances at a given time
+six|a|denoting a quantity consisting of six items or units
+size|n|the physical magnitude of something (how big it is)
+sketch|n|preliminary drawing for later elaboration
+skill|n|an ability that has been acquired by training
+sky|n|the atmosphere and outer space as viewed from the earth
+sleep|v|be asleep
+slide|v|move obliquely or sideways, usually in an uncontrolled manner
+slip|v|move stealthily
+slow|a|not moving quickly; taking a comparatively long time
+slowly|r|without speed (`slow' is sometimes used informally for `slowly')
+small|a|limited or below average in number or quantity or magnitude or extent
+smaller|a|small or little relative to something else
+smell|v|inhale the odor of; perceive by the olfactory sense
+smile|v|change one's facial expression by spreading the lips, often to signal pleasure
+smoke|n|a cloud of fine particles suspended in a gas
+snow|n|precipitation falling from clouds in the form of ice crystals
+so|r|to a very great extent or degree
+social|a|relating to human society and its members
+society|n|an extended social group having a distinctive cultural and economic organization
+soft|a|yielding readily to pressure or weight
+soil|n|the state of being covered with unclean things
+soldier|n|an enlisted man or woman who serves in an army
+solid|n|matter that is solid at room temperature and pressure
+solution|n|a homogeneous mixture of two or more substances
+solve|v|find the solution to (a problem or question) or understand the meaning of
+some|a|quantifier
+sometimes|r|on certain occasions or in certain cases but not always
+somewhat|r|to a small degree or extent
+somewhere|r|in or at or to some place
+son|n|a male human offspring
+song|n|a short musical composition with words
+soon|r|in the near future
+sort|n|a category of things distinguished by some common characteristic or quality
+soul|n|the immaterial part of a person; the actuating cause of an individual life
+sound|v|appear in a certain way
+source|n|the place where something begins, where it springs into being
+South|n|the region of the United States lying to the south of the Mason-Dixon line
+southern|a|in or characteristic of a region of the United States south of (approximately)
+space|n|the unlimited expanse in which everything is located
+speak|v|express in speech
+special|a|unique or specific to a person or thing or category
+species|n|taxonomic group whose members can interbreed
+specific|a|applying to or characterized by or distinguishing something particular
+speech|n|the act of delivering a formal spoken communication to an audience
+speed|n|distance travelled per unit time
+spend|v|pass time in a specific way
+spirit|n|the vital principle or animating force within living things
+sponsor|v|assume sponsorship of
+spot|n|a point located with respect to surface features of some region
+spread|v|distribute or disperse widely
+spring|n|the season of growth
+square|n|a plane rectangle with four equal sides and four right angles
+stage|n|any distinct time period in a sequence of events
+stain|v|color with a liquid dye or tint
+staining|n|the use of a dye to color specimens for microscopic study
+stand|v|be standing; be upright
+standard|a|conforming to or constituting a standard of measurement or value
+stare|v|look at with fixed eyes
+start|v|take the first step or steps in carrying out an action
+state|n|the territory occupied by one of the constituent administrative districts
+statement|n|a message that is stated or declared
+stay|v|stay the same; remain in a certain state
+steal|v|take without the owner's consent
+stem|n|the form of a word after all affixes are removed
+step|n|any maneuver made as part of progress toward a goal
+steps|n|a flight of stairs or a flight of steps
+still|r|with reference to action or condition
+stock|n|the capital raised by a corporation through the issue of shares entitling
+stomach|n|an enlarged and muscular saclike organ of the alimentary canal
+stone|n|a lump or mass of hard consolidated mineral matter
+stop|v|come to a halt, stop moving
+store|n|a mercantile establishment for the retail sale of goods or services
+story|n|a message that tells the particulars of an act or occurrence or course of events
+straight|r|without deviation
+strain|v|to exert much effort or energy
+strange|a|being definitely out of the ordinary and unexpected
+stream|n|a natural body of running water flowing on or under the earth
+street|n|a thoroughfare (usually including sidewalks) that is lined with buildings
+strength|n|the property of being physically or mentally strong
+stress|n|the relative prominence of a syllable or musical note
+stretch|v|occupy a large, elongated area
+strike|v|deliver a sharp blow, as with the hand, fist, or weapon
+strip|n|a relatively long narrow piece of something
+strong|a|having strength or power greater than average or expected
+structure|n|a thing constructed; a complex entity constructed of many parts
+struggle|n|an energetic attempt to achieve something
+student|n|a learner who is enrolled in an educational institution
+study|n|a detailed critical inspection
+style|n|how something is done or how it happens
+subject|n|the subject matter of a conversation or discussion
+submit|v|refer for judgment or consideration
+succeed|v|attain success or reach a desired goal
+success|n|an event that accomplishes its intended purpose
+successful|a|having succeeded or being marked by a favorable outcome
+such|r|to so extreme a degree
+sudden|a|happening without warning or in a short space of time
+suddenly|r|happening unexpectedly
+suffer|v|undergo or be subjected to
+suffering|n|a state of acute pain
+sufficient|a|of a quantity that can fulfill a need or requirement but without being abundant
+suggest|v|make a proposal, declare a plan for something
+summer|n|the warmest season of the year
+sun|n|the star that is the source of light and heat for the planets in the solar
+Sunday|n|first day of the week; observed as a day of rest and worship by most Christians
+supply|v|give something useful or necessary to
+support|v|give moral or psychological support, aid, or courage to
+suppose|v|express a supposition
+sure|a|having or feeling no doubt or uncertainty; confident and assured
+surface|n|the outer boundary of an artifact or a material layer constituting
+surprise|v|cause to be surprised
+survive|v|continue to live through hardship or adversity
+swear|v|utter obscenities or profanities
+sweep|v|sweep across or over
+swing|v|move in a curve or arc, usually with the intent of hitting
+system|n|instrumentality that combines interrelated interacting artifacts designed
+table|n|a set of data arranged in rows and columns
+take|v|carry out
+tale|n|a message that tells the particulars of an act or occurrence or course of events
+talk|v|exchange thoughts; talk with
+tall|a|great in vertical dimension; high in stature
+task|n|any piece of work that is undertaken or attempted
+taste|v|have flavor; taste of something
+tattered|a|worn to shreds; or wearing torn or ragged clothing
+tax|n|charge against a citizen's person or property or activity for the support
+teach|v|impart skills or knowledge to
+teacher|n|a person whose occupation is teaching
+team|n|a cooperative unit (especially in sports)
+tear|v|separate or cause to separate abruptly
+technical|a|of or relating to technique or proficiency in a practical skill
+technique|n|a practical method or art applied to some particular task
+telephone|n|electronic equipment that converts sound into electrical signals that can
+tell|v|express in words
+temperature|n|the degree of hotness or coldness of a body or environment
+ten|a|being one more than nine
+tend|v|have a tendency or disposition to do or be something; be inclined
+term|n|a word or expression used for some particular thing
+test|v|put to the test, as for its quality, or give experimental use to
+text|n|the words of something written
+then|r|subsequently or soon afterward (often used as sentence connectors)
+theory|n|a well-substantiated explanation of some aspect of the natural world
+there|r|in or at that place
+therefore|r|from that fact or reason or as a result
+thick|a|not thin
+thin|a|of relatively small extent from one surface to the opposite or in cross section
+thing|n|a special situation
+think|v|judge or regard; look upon; judge
+third|a|coming next after the second and just before the fourth in position
+thought|n|the content of cognition; the main thing you are thinking about
+thousand|n|the cardinal number that is the product of 10 and 100
+threaten|v|pose a threat to; present a danger to
+three|a|being one more than two
+throat|n|the passage to the stomach and lungs
+throw|v|propel through the air
+thrust|v|push forcefully
+thus|r|from that fact or reason or as a result
+thyroid|n|located near the base of the neck
+tie|v|fasten or secure with a rope, string, or cord
+time|n|an instance or single occasion for some event
+tissue|n|part of an organism consisting of an aggregate of cells having a similar
+title|n|a heading that names a statute or legislative bill
+today|n|the present time or age
+together|r|in contact with each other or in proximity
+tone|n|the quality of a person's voice
+too|r|to a degree exceeding normal or proper limits
+tooth|n|hard bonelike structures in the jaws of vertebrates
+top|n|the upper part of anything
+toss|v|throw or toss with a light motion
+total|a|constituting the full quantity or extent; complete
+touch|v|make physical contact with, come in contact with
+town|n|an urban area with a fixed boundary that is smaller than a city
+trace|v|follow, discover, or ascertain the course of development of something
+trade|n|the commercial exchange
+tradition|n|an inherited pattern of thought or action
+train|n|public transport provided by a line of railway cars coupled together and drawn
+training|n|activity leading to skilled behavior
+transfer|n|the act of moving something from one location to another
+travel|v|change location; move, travel, or proceed, also metaphorically
+treat|v|interact in a certain way
+treatment|n|care provided to improve a situation
+tree|n|a tall perennial woody plant having a main trunk and branches forming
+tremendous|a|extraordinarily large in size or extent or amount or power or degree
+trial|n|the act of testing something
+trip|n|a journey for some purpose (usually including the return)
+trouble|n|a source of difficulty
+true|a|consistent with fact or reality; not false
+trust|v|have confidence or faith in
+truth|n|a fact that has been verified
+try|v|make an effort or attempt
+tube|n|conduit consisting of a long hollow object (usually cylindrical) used to hold
+turn|v|change orientation or direction, also in the abstract sense
+twist|v|to move in a twisting or contorted motion, (especially when struggling)
+two|a|being one more than one
+type|n|a subdivision of a particular kind of thing
+typical|a|exhibiting the qualities or characteristics that identify a group or kind
+understand|v|know and comprehend the nature or meaning of
+understanding|n|the cognitive condition of someone who understands
+undertake|v|enter upon an activity or enterprise
+union|n|an organization of employees formed to bargain with the employer
+unit|n|any division of quantity accepted as a standard of measurement or exchange
+university|n|the body of faculty and students at a university
+up|r|spatially or metaphorically from a lower to a higher position
+upper|a|the topmost one of two
+urge|v|force or impel in an indicated direction
+use|v|put into service
+usual|a|occurring or encountered or experienced or observed frequently or in accordance
+usually|r|under normal conditions
+value|n|a numerical quantity measured or assigned or computed
+variation|n|an instance of change; the rate or magnitude of change
+variety|n|a collection containing a variety of sorts of things
+various|a|of many different kinds purposefully arranged but lacking any uniformity
+vary|v|become different in some particular way, without permanently losing one's
+vast|a|unusually great in size or amount or degree or especially extent or scope
+very|r|used as intensifiers
+veteran|a|rendered competent through trial and experience
+victory|n|a successful ending of a struggle or contest
+view|n|a way of regarding situations or topics etc.
+village|n|a community of people smaller than a town
+vision|n|a vivid mental image
+visit|v|go to see a place, as for entertainment
+vocational|a|of or relating to a vocation or occupation
+voice|n|the distinctive quality or pitch or condition of a person's speech
+volume|n|the amount of 3-dimensional space occupied by an object
+vote|v|express one's preference for a candidate or for a measure or resolution
+wage|n|something that remunerates
+wait|v|stay in one place and anticipate or expect something
+walk|v|use one's feet to advance; advance by steps
+wall|n|an architectural partition with a height and length greater than its thickness
+want|v|feel or have a desire for; want strongly
+war|n|the waging of armed conflict against an enemy
+warm|a|having or producing a comfortable and agreeable degree of heat or imparting
+wash|v|clean with some chemical process
+Washington|n|the capital of the United States in the District of Columbia and a tourist mecca
+waste|v|spend thoughtlessly; throw away
+watch|v|look attentively
+water|n|binary compound that occurs at room temperature as a clear colorless odorless
+wave|n|one of a series of ridges that moves across the surface of a liquid
+way|n|how something is done or how it happens
+weakness|n|a flaw or weak point
+weapon|n|any instrument or instrumentality used in fighting or hunting
+wear|v|be dressed in
+week|n|any period of seven consecutive days
+weight|n|the vertical force exerted by a mass as a result of gravity
+well|r|in a good or proper or satisfactory manner or to a high standard
+West|n|the countries of (originally) Europe and (now including) North America
+wet|a|covered or soaked with a liquid such as water
+wheel|n|a simple machine consisting of a circular frame with spokes (or a solid disc)
+whisper|v|speak softly; in a low voice
+white|a|being of the achromatic color of maximum lightness
+whole|a|including all components without exception
+wide|a|having great (or a certain) extent from one side to the other
+wife|n|a married woman; a man's partner in marriage
+wild|a|marked by extreme lack of restraint or control
+will|n|the capability of conscious choice and decision and intention
+win|v|be the winner in a contest or competition; be victorious
+wind|n|air moving (sometimes with considerable force) from an area of high pressure
+window|n|a framework of wood or metal that contains a glass windowpane and is built
+wire|n|ligament made of metal and used to fasten things or make cages or fences etc
+wish|v|hope for; have a wish
+witness|v|be a witness to
+woman|n|an adult female person (as opposed to a man)
+wonder|v|have a wish or desire to know something
+woods|n|the trees and other plants in a large densely wooded area
+word|n|a unit of language that native speakers can identify
+words|n|the words that are spoken
+work|n|activity directed toward making or doing something
+worker|n|a person who works at a specific occupation
+world|n|everything that exists anywhere
+worry|v|be worried, concerned, anxious, troubled, or uneasy
+worth|a|worthy of being treated in a particular way
+wound|n|an injury to living tissue
+write|v|produce a literary work
+writer|n|writes (books or stories or articles or the like) professionally (for pay)
+wrong|a|not correct; not in conformity with fact or truth
+yard|n|a unit of length equal to 3 feet
+year|n|a period of time containing 365 (or 366) days
+yell|v|utter a sudden loud cry
+yellow|a|of the color intermediate between green and orange in the color spectrum
+yet|r|up to the present time
+yield|v|be the cause or source of
+young|a|in an early period of life or development or growth
+youth|n|a young person (especially a young man or boy)

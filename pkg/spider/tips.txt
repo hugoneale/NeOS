@@ -1,0 +1,10 @@
+about|A card game with two packs: build runs from king down to ace.
+1|Deals new cards.
+2|Takes back the last move.
+3|Shows a move you can make.
+4|All cards are of one suit. This is the easiest.
+5|Two suits. This is harder.
+6|All four suits. This is the hardest.
+10-19|An empty column. Any card may go here.
+20|Deals one more card onto every column.
+30-429|Drag this card onto one that is one higher. Cards of one suit move together.

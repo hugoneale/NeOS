@@ -18,7 +18,7 @@ const OV_SIZE 9
 ; OV cells: 1 the window, 2 the choice, 3 the layout, 4 5 a place, 6 columns already filled, 7 when a hover began, 8 what is hovered,
 ; 9 opened by the keys, 10 thumbnails wanted, 11 shake to minimise is on, 12 windows Snap Assist has placed, 13 peek at the desktop,
 ; 14 the window minimised last, 15 the layout under a dragged window, 16 the flyout took this press, 17 the icon just clicked
-static OV 176
+static OV 256
 ; resize in progress: what each window's sides do, and where the drag began
 static RSZ 192
 static RSR 640
@@ -39,6 +39,9 @@ fn ov_close
   ov_set(0, OV_NONE)
   ov_set(7, 0)
   ov_set(8, 0)
+  ; no menu is open or awaited (shell/ctx.p)
+  ov_set(22, 0)
+  ov_set(25, 0)
 endfn
 
 ; ---------------------------------------------------------------- zones
@@ -645,7 +648,7 @@ fn fly_open id:i64 bx:i64 by:i64 keys:i64
   ov_set(0, OV_FLY)
   ov_set(1, id)
   ov_set(4, clamp(bx - fly_w() / 2, 8, gget(G_W) - fly_w() - 8))
-  ov_set(5, clamp(by, 8, gget(G_H) - fly_h() - TASKBAND))
+  ov_set(5, clamp(by, 8, gget(G_H) - fly_h() - taskband()))
   ov_set(9, keys)
   ov_set(3, 0)
   ov_set(2, 0)

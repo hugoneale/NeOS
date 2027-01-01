@@ -18,7 +18,6 @@ const FO_DONEN 7
 const FO_T0 8       ; real milliseconds when it began
 const FO_WIN 9      ; its window, or 0
 const FO_FWIN 10    ; the Files window that asked
-const FO_ROOT 11    ; copy: the new top inode; move: the moved one
 const FO_FROM 12
 const FO_TO 13
 const FO_BUDGET 14  ; bytes per slice, 0 = 2 MiB (the tests make it small)
@@ -26,7 +25,7 @@ const FO_SAVEDB 15
 const FO_WHY 16     ; 1 no room or name taken, 2 the original changed or went away, 3 the drive could not be written
 const FO_TEND 17    ; real milliseconds when it ended
 const FO_PASS0 18   ; saves that had finished when the work here was done
-const FO_OLDN 19
+const FO_OLDN 19    ; the name of the one asked for (FOO), for the message afterwards
 const FO_NEWN 20
 const FO_LAND 21    ; motion clock when a file last arrived
 const FO_SHOWN 22
@@ -36,6 +35,9 @@ const FO_DRIVE 25   ; a drive is mounted: the job ends when its files are on it
 const FO_LEFT 26    ; delete: entries still to remove, from the end of the list
 const FO_BACK 27    ; after a stop or a failure: 1 it is back where it was, 2 it could not go back
 const FO_VIEW 28    ; the state the window shows: the job's, and when the job is over the way it ended, while the window fades
+const FO_ROOTS 29   ; how many of the entries were asked for; the rest is what is in them
+const FO_BATCH 30   ; the change these moves are in the undo list
+const FO_SORT 31    ; the files went to folders of their own (fop_sort)
 const FO_AX 40
 const FO_BX 41
 const FO_CY 42
@@ -51,12 +53,26 @@ const FOK_BACK 4
 const FOK_DEL 5
 const FOK_EMPTY 6
 static FOJ 512
-static FOS 16384    ; the inodes of the job, a folder before what is in it
-static FOD 16384    ; copy: the new inode of each
-static FOP 16384    ; the entry of the folder each is in
-static FON 64       ; the name the top one gets
-static FOO 64       ; the name a moved one had
+static FOS 65536    ; the inodes of the job, a folder before what is in it
+static FOD 65536    ; copy: the new inode of each
+static FOP 65536    ; the entry of the folder each is in
+static FON 64       ; the name the one asked for gets, when the caller gave one
+static FOO 64
 static FOT 160
+; the files Files has picked for a job, two bytes each, and who picked them; FOM a byte for each file while a list is checked
+static FOQ 16384
+static FOW 16
+static FOM 8192
+; undo: word 0 how many entries, 1 the number of the last change; then 8 words an entry: kind (1 moved, 2 made) and the change it
+; belongs to << 8, inode, old folder, name length, name (4 words). One change can be about many files and is taken back as one
+static FUN 131136
+static FUNM 32
+const FU_MOVED 1
+const FU_MADE 2
+const FU_NEST 3       ; a folder made for the files of the same change: gone again when it is empty
+const FU_MAX 2048
+; the last word for Files: FN_ in apps/files.p, and a count << 16
+static FNT 8
 
 fn fo_get k:i64 -> i64
   j = static FOJ
@@ -137,19 +153,181 @@ fn fo_walk i:i64
   end
 endfn
 
-; tell the Files window that asked, when it is still there
+; tell Files, which asks for it when it draws: it can be a program of its own
 fn fo_say k:i64
-  w = fo_get(FO_FWIN)
-  if w == 0
+  t = static FNT
+  t.u64[0] = ((t.u64[0] >> 16) + 1) << 16 | k
+endfn
+fn fop_note -> i64
+  t = static FNT
+  ret t.u64[0]
+endfn
+
+; ---------------------------------------------------------------- undo
+fn fu_new -> i64
+  u = static FUN
+  u.u64[1] = u.u64[1] + 1
+  ret u.u64[1]
+endfn
+
+; entries a to b leave the list
+fn fu_drop a:i64 b:i64
+  u = static FUN
+  c = u.u64[0]
+  from = b * 8
+  to = c * 8
+  d = (b - a) * 8
+  for k from to
+    u.u64[2 + k - d] = u.u64[2 + k]
+  end
+  u.u64[0] = c - (b - a)
+endfn
+
+; ino is about to leave folder dir (or has been made in it): part of change bt
+fn fu_add kind:i64 ino:i64 dir:i64 bt:i64
+  u = static FUN
+  if u.u64[0] == FU_MAX
+    ; the oldest change makes room, all of it
+    b0 = u.u64[2] >> 8
+    e = 1
+    while e < FU_MAX
+      if u.u64[2 + e * 8] >> 8 != b0
+        break
+      end
+      e += 1
+    end
+    fu_drop(0, e)
+  end
+  c = u.u64[0]
+  at = 2 + c * 8
+  u.u64[at] = kind | (bt << 8)
+  u.u64[at + 1] = ino
+  u.u64[at + 2] = dir
+  nb = static FTMP
+  n = vfs_name(ino, nb)
+  u.u64[at + 3] = n
+  for k 0 n
+    u.u8[(at + 4) * 8 + k] = nb[k]
+  end
+  u.u64[0] = c + 1
+endfn
+
+fn files_push kind:i64 ino:i64 dir:i64
+  fu_add(kind, ino, dir, fu_new())
+endfn
+
+; the last entry goes again when it is about ino: its move did not happen, or was taken back
+fn files_pop ino:i64
+  u = static FUN
+  c = u.u64[0]
+  if c == 0
     ret
   end
-  if wget(w, W_USED) == 0
+  if u.u64[2 + (c - 1) * 8 + 1] == ino
+    u.u64[0] = c - 1
+  end
+endfn
+
+; nothing can be taken back any more
+fn files_forget
+  u = static FUN
+  u.u64[0] = 0
+endfn
+
+; take entry c back: 1 done, 0 it could not go back, 2 there is nothing left of it
+fn fu_one c:i64 -> i64
+  u = static FUN
+  at = 2 + c * 8
+  ino = u.u64[at + 1]
+  if u.u64[at] & 255 == FU_NEST
+    ; its files are back already. What somebody else put into it stays, and it with that
+    if vget(ino, V_KIND) != VKIND_DIR
+      ret 1
+    end
+    for c 2 VMAXINO
+      if vget(c, V_PARENT) == ino
+        if vget(c, V_KIND) != 0
+          ret 1
+        end
+      end
+    end
+    ret vfs_remove(ino)
+  end
+  if vget(ino, V_KIND) == 0
+    ret 2
+  end
+  if u.u64[at] & 255 == FU_MADE
+    ; something made by mistake goes to the bin, so even this can be taken back from there
+    bin = files_bin(1)
+    n = files_free_name(ino, bin)
+    if n == 0
+      ret 0
+    end
+    nb = static FTMP
+    s = slice nb 0 n
+    vset(ino, V_FROM, vget(ino, V_PARENT))
+    if vfs_move(ino, bin, s) == 0
+      ret 0
+    end
+    ret 1
+  end
+  nl = u.u64[at + 3]
+  m = static FUNM
+  for k 0 nl
+    m[k] = u.u8[(at + 4) * 8 + k]
+  end
+  s2 = slice m 0 nl
+  if vfs_move(ino, u.u64[at + 2], s2) == 0
+    ret 0
+  end
+  ret 1
+endfn
+
+; take back all of change bt, wherever it is in the list, the last thing first: 1 all is back, 0 something could not go back
+fn fu_back bt:i64 -> i64
+  u = static FUN
+  c = u.u64[0]
+  hi = 0
+  lo = 0
+  ok = 1
+  while c > 0
+    c -= 1
+    if u.u64[2 + c * 8] >> 8 == bt
+      if hi == 0
+        hi = c + 1
+      end
+      lo = c
+      if fu_one(c) != 1
+        ok = 0
+      end
+    end
+  end
+  if hi != 0
+    fu_drop(lo, hi)
+  end
+  ret ok
+endfn
+
+fn files_can_undo -> i64
+  u = static FUN
+  ret u.u64[0]
+endfn
+
+fn files_undo win:i64
+  u = static FUN
+  c = u.u64[0]
+  if c == 0
     ret
   end
-  if wget(w, W_APP) != A_FILES
+  if fop_busy() != 0
+    fo_say(FN_BUSY)
     ret
   end
-  files_say(w, k)
+  k = FN_UNDONE
+  if fu_back(u.u64[2 + (c - 1) * 8] >> 8) == 0
+    k = FN_NOROOM
+  end
+  fo_say(k)
 endfn
 
 ; what the window shows
@@ -173,50 +351,50 @@ endfn
 
 fn fo_finish
   kind = fo_get(FO_KIND)
-  k = AT_FILES_PASTED
+  k = FN_PASTED
   if kind == FOK_COPY
-    files_push(FU_MADE, fo_get(FO_ROOT), fo_get(FO_TO))
+    d = static FOD
+    bt = fu_new()
+    rn = fo_get(FO_ROOTS)
+    for i 0 rn
+      fu_add(FU_MADE, d.u64[i], fo_get(FO_TO), bt)
+    end
   end
   if kind == FOK_MOVE
-    k = AT_FILES_MOVED
+    k = FN_MOVED
   end
   if kind == FOK_BIN
-    k = AT_FILES_BINNED
+    k = FN_BINNED
   end
   if kind == FOK_BACK
-    k = AT_FILES_RESTORED
+    k = FN_RESTORED
   end
   if kind >= FOK_DEL
-    k = AT_FILES_GONE
+    k = FN_GONE
   end
   fo_say(k)
   fo_set(FO_LAND, mo_clock())
   fo_end(FOS_DONE)
+  msg_files(1)
 endfn
 
-; a moved thing returns to its folder under its old name
+; what was moved returns to its folder under its old name
 fn fo_put_back
-  ino = fo_get(FO_ROOT)
-  ob = static FOO
-  n = fo_get(FO_OLDN)
-  s = slice ob 0 n
-  fo_set(FO_BACK, 2)
-  if vget(ino, V_KIND) != 0
-    if vfs_move(ino, fo_get(FO_FROM), s) != 0
-      files_pop(ino)
-      fo_set(FO_BACK, 1)
-    end
-  end
+  ok = fu_back(fo_get(FO_BATCH))
+  fo_set(FO_BACK, 2 - ok)
 endfn
 
 ; take back what can be taken back: the copy made so far goes away, a moved thing goes home
 fn fo_revert
   kind = fo_get(FO_KIND)
   if kind == FOK_COPY
-    r = fo_get(FO_ROOT)
-    if r != 0
-      vfs_remove(r)
-      fo_set(FO_ROOT, 0)
+    d = static FOD
+    rn = fo_get(FO_ROOTS)
+    for i 0 rn
+      if d.u64[i] != 0
+        vfs_remove(d.u64[i])
+        d.u64[i] = 0
+      end
     end
     fo_set(FO_BACK, 1)
   end
@@ -230,15 +408,16 @@ endfn
 fn fo_fail why:i64
   fo_revert()
   fo_set(FO_WHY, why)
-  k = AT_FILES_NOROOM
+  k = FN_NOROOM
   if why == 2
-    k = AT_FILES_CHANGED
+    k = FN_CHANGED
   end
   if why == 3
-    k = AT_FILES_NODRIVE
+    k = FN_NODRIVE
   end
   fo_say(k)
   fo_end(FOS_FAIL)
+  msg_files(0)
 endfn
 
 ; 1 when the job can still be stopped: not while a delete for good waits for the drive, there is nothing to take back then
@@ -260,7 +439,7 @@ fn fop_cancel
     ret
   end
   fo_revert()
-  fo_say(AT_FILES_STOPPED)
+  fo_say(FN_STOPPED)
   fo_end(FOS_STOP)
 endfn
 
@@ -305,9 +484,14 @@ fn fo_copy_step
       to = fo_get(FO_TO)
       nb = static FON
       nl = fo_get(FO_NEWN)
-      if i > 0
+      if i >= fo_get(FO_ROOTS)
         to = d.u64[p.u64[i]]
         nl = vfs_name(src, nb)
+      else
+        if nl == 0
+          nl = files_new_name(src, to, 1)
+          nb = static FTMP
+        end
       end
       nm = slice nb 0 nl
       j = vfs_make(to, nm, kd)
@@ -315,12 +499,17 @@ fn fo_copy_step
         fo_fail(1)
         ret
       end
-      if i == 0
-        fo_set(FO_ROOT, j)
-      end
       d.u64[i] = j
       fo_set(FO_OFF, 0)
       made -= 1
+      if vfs_big(src) != 0
+        ; its bytes are on the drive: the copy is made there, a piece each round (shell/bigfile.p), and this job watches it grow
+        vset(j, V_OFF, VBIG)
+        vset(j, V_CAP, src + 1)
+        x = static VX
+        x.u64[2] = 1
+        ret
+      end
       if kd == VKIND_FILE
         if vgrow(j, vget(src, V_SIZE)) == 0
           fo_fail(1)
@@ -329,11 +518,34 @@ fn fo_copy_step
       end
     end
     if vget(j, V_KIND) != kd
-      ; somebody removed the copy while it was being made
-      fo_fail(2)
+      ; somebody removed the copy while it was being made; one of a large file goes away when the drive has no room for it
+      if vfs_big(src) != 0
+        fo_fail(3)
+      else
+        fo_fail(2)
+      end
       ret
     end
     fin = 1
+    big = vfs_big(j)
+    if vfs_big(src) != big
+      ; the original grew and went to the drive while it was copied in memory
+      fo_fail(2)
+      ret
+    end
+    if big != 0
+      off = vget(j, V_SIZE)
+      fo_set(FO_DONEB, fo_get(FO_DONEB) + off - fo_get(FO_OFF))
+      fo_set(FO_OFF, off)
+      if vget(j, V_CAP) != 0
+        ret
+      end
+      if off != vget(src, V_SIZE)
+        fo_fail(2)
+        ret
+      end
+      kd = 0
+    end
     if kd == VKIND_FILE
       sz = vget(src, V_SIZE)
       off = fo_get(FO_OFF)
@@ -537,6 +749,15 @@ fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
       ret 0
     end
   end
+  if vfs_bigin(src) != 0
+    ; files kept on the drive stay in /home (vfs_copy)
+    if vfs_top(dir) != vfs_top(src)
+      ret 0
+    end
+    if vfs_fits(src, dir, len(name)) == 0
+      ret 0
+    end
+  end
   fo_begin(win, FOK_COPY)
   nb = static FON
   n = imin(len(name), 31)
@@ -544,8 +765,11 @@ fn fop_copy win:i64 src:i64 dir:i64 name:buf -> i64
     nb[k] = name[k]
   end
   fo_set(FO_NEWN, n)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(src, ob))
   fo_set(FO_FROM, vget(src, V_PARENT))
   fo_set(FO_TO, dir)
+  fo_set(FO_ROOTS, 1)
   fo_add(src, 0)
   fo_walk(0)
   fop_step()
@@ -559,18 +783,20 @@ fn fop_move win:i64 kind:i64 ino:i64 dir:i64 name:buf -> i64
   end
   from = vget(ino, V_PARENT)
   fo_begin(win, kind)
-  ob = static FOO
-  fo_set(FO_OLDN, vfs_name(ino, ob))
   fo_set(FO_FROM, from)
   fo_set(FO_TO, dir)
-  fo_set(FO_ROOT, ino)
+  fo_set(FO_ROOTS, 1)
   nb = static FON
   n = imin(len(name), 31)
   for k 0 n
     nb[k] = name[k]
   end
   to = slice nb 0 n
-  files_push(FU_MOVED, ino, from)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(ino, ob))
+  bt = fu_new()
+  fo_set(FO_BATCH, bt)
+  fu_add(FU_MOVED, ino, from, bt)
   if vfs_move(ino, dir, to) == 0
     files_pop(ino)
     fo_set(FO_STATE, 0)
@@ -596,6 +822,9 @@ fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   end
   fo_begin(win, kind)
   fo_set(FO_FROM, vget(ino, V_PARENT))
+  ; its name for the message afterwards, when it is gone
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(ino, ob))
   if kind == FOK_EMPTY
     fo_set(FO_FROM, ino)
     for c 2 VMAXINO
@@ -611,6 +840,355 @@ fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   fo_walk(0)
   fo_set(FO_LEFT, fo_get(FO_N))
   fop_step()
+  ret 1
+endfn
+
+; ---------------------------------------------------------------- a job for several files
+; the files of the next job, two bytes each, from place k on; returns how many were taken
+fn fop_pick win:i64 k:i64 s:buf -> i64
+  q = static FOQ
+  n = len(s)
+  if k * 2 + n > 16384
+    ret 0
+  end
+  w = static FOW
+  w.u64[0] = win
+  w.u64[1] = 0
+  for i 0 n
+    q[k * 2 + i] = s[i]
+  end
+  ret n / 2
+endfn
+
+; Files wants the n picked files in one .zip: the Zip app is told, and asks for them. It is a program with rights of its own, so what
+; it may not read it cannot pack
+fn fop_zip win:i64 n:i64 -> i64
+  w = static FOW
+  if w.u64[0] != win
+    ret 0
+  end
+  q = static FOQ
+  n = fo_sift(n)
+  if n == 0
+    ret 0
+  end
+  w.u64[1] = n
+  app_open_file(A_ZIP, q.u16[0])
+  ret 1
+endfn
+
+; the n files window win picked were carried to another place (shell/carry.p): whoever is there may ask for them
+fn fop_offer win:i64 n:i64
+  w = static FOW
+  if w.u64[0] != win
+    ret
+  end
+  w.u64[1] = fo_sift(n)
+endfn
+
+; the files to pack or to drop from place k on into s, two bytes each: how many there are in all, 0 when nothing was asked for. Once only
+fn fop_picked k:i64 s:buf -> i64
+  w = static FOW
+  q = static FOQ
+  n = w.u64[1]
+  if k >= n
+    ret 0
+  end
+  m = imin(n - k, len(s) / 2)
+  for i 0 m
+    s.u16[i] = q.u16[k + i]
+  end
+  if k + m >= n
+    w.u64[1] = 0
+  end
+  ret n
+endfn
+
+; the picked files without what is gone, what is named twice, and what lies in another picked folder and goes with it
+fn fo_sift n:i64 -> i64
+  q = static FOQ
+  m = static FOM
+  for z 0 8192
+    m[z] = 0
+  end
+  for i 0 n
+    a = q.u16[i]
+    if a > 1
+      if a < VMAXINO
+        if vget(a, V_KIND) != 0
+          m[a] = 1
+        end
+      end
+    end
+  end
+  c = 0
+  for i2 0 n
+    a = q.u16[i2] & 8191
+    if m[a] == 1
+      in = 0
+      p = vget(a, V_PARENT)
+      deep = 0
+      while p > 1
+        if m[p] != 0
+          in = 1
+          break
+        end
+        deep += 1
+        if deep > VMAXINO
+          break
+        end
+        p = vget(p, V_PARENT)
+      end
+      m[a] = 2
+      if in == 0
+        q.u16[c] = a
+        c += 1
+      end
+    end
+  end
+  ret c
+endfn
+
+; one of the moves of a job: 1 done or nothing to do
+fn fo_move_one ino:i64 kind:i64 dir:i64 bt:i64 -> i64
+  from = vget(ino, V_PARENT)
+  if kind == FOK_BACK
+    dir = files_home_of(ino)
+  end
+  if from == dir
+    ret 1
+  end
+  fu_add(FU_MOVED, ino, from, bt)
+  n = files_free_name(ino, dir)
+  if n == 0
+    ret 0
+  end
+  nb = static FTMP
+  s = slice nb 0 n
+  if vfs_move(ino, dir, s) == 0
+    ret 0
+  end
+  if kind == FOK_BIN
+    vset(ino, V_FROM, from)
+  end
+  fo_add(ino, 0)
+  ret 1
+endfn
+
+; copy (FOK_COPY), move (FOK_MOVE), bin (FOK_BIN), put back (FOK_BACK) or delete for good (FOK_DEL) the n picked files, all of them
+; or none; 0 when it cannot be done, and then nothing has changed
+fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
+  if fop_busy() != 0
+    ret 0
+  end
+  w = static FOW
+  if w.u64[0] != win
+    ret 0
+  end
+  if n > FU_MAX
+    ret 0
+  end
+  if kind < FOK_COPY
+    ret 0
+  end
+  if kind > FOK_DEL
+    ret 0
+  end
+  n = fo_sift(n)
+  if n == 0
+    ret 0
+  end
+  q = static FOQ
+  if kind != FOK_DEL
+    if vget(dir, V_KIND) != VKIND_DIR
+      ret 0
+    end
+  end
+  if kind == FOK_COPY
+    for i 0 n
+      a = q.u16[i]
+      if vfs_is_under(dir, a) != 0
+        ret 0
+      end
+      if vfs_bigin(a) != 0
+        if vfs_top(dir) != vfs_top(a)
+          ret 0
+        end
+        if vfs_fits(a, dir, 31) == 0
+          ret 0
+        end
+      end
+    end
+  end
+  fo_begin(win, kind)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(q.u16[0], ob))
+  fo_set(FO_FROM, vget(q.u16[0], V_PARENT))
+  fo_set(FO_TO, dir)
+  if kind == FOK_BACK
+    fo_set(FO_TO, files_home_of(q.u16[0]))
+  end
+  if kind == FOK_COPY
+    fo_set(FO_ROOTS, n)
+    for i2 0 n
+      fo_add(q.u16[i2], 0)
+    end
+    fo_walk(0)
+    fop_step()
+    ret 1
+  end
+  if kind == FOK_DEL
+    fo_set(FO_ROOTS, n)
+    for i3 0 n
+      fo_add(q.u16[i3], 0)
+    end
+    fo_walk(0)
+    fo_set(FO_LEFT, fo_get(FO_N))
+    fop_step()
+    ret 1
+  end
+  bt = fu_new()
+  fo_set(FO_BATCH, bt)
+  for i4 0 n
+    if fo_move_one(q.u16[i4], kind, dir, bt) == 0
+      fu_back(bt)
+      fo_set(FO_STATE, 0)
+      ret 0
+    end
+  end
+  c = fo_get(FO_N)
+  if c == 0
+    fo_set(FO_STATE, 0)
+    ret 0
+  end
+  fo_set(FO_ROOTS, c)
+  fo_walk(0)
+  c = fo_get(FO_N)
+  fo_set(FO_CUR, c)
+  fo_set(FO_DONEN, c)
+  fo_set(FO_DONEB, fo_get(FO_TOTB))
+  fo_worked()
+  ret 1
+endfn
+
+; organise: the n picked files, all of them in folder dir, go to ng folders in it. FOQ has more than the files here: from FSO_WHERE on the
+; folder of each file, from FSO_NAMES on 32 bytes for each folder, a length and a name. A folder that is there already is used, one that
+; no file goes to is not made. All or nothing, and one change for Undo, which takes the new folders away again
+const FSO_WHERE 4096
+const FSO_NAMES 6144
+const FSO_MAX 24
+static FSO 192
+fn fop_sort win:i64 n:i64 ng:i64 dir:i64 -> i64
+  if fop_busy() != 0
+    ret 0
+  end
+  w = static FOW
+  if w.u64[0] != win
+    ret 0
+  end
+  if n < 1
+    ret 0
+  end
+  if ng < 1
+    ret 0
+  end
+  if ng > FSO_MAX
+    ret 0
+  end
+  if n + ng > FU_MAX
+    ret 0
+  end
+  if vget(dir, V_KIND) != VKIND_DIR
+    ret 0
+  end
+  q = static FOQ
+  m = static FOM
+  to = static FSO
+  for z 0 8192
+    m[z] = 0
+  end
+  for g 0 ng
+    to.u64[g] = 0
+  end
+  ; every file is one, lies here, is named once, and has a folder
+  for i 0 n
+    a = q.u16[i]
+    if a >= VMAXINO
+      ret 0
+    end
+    if vget(a, V_KIND) != VKIND_FILE
+      ret 0
+    end
+    if vget(a, V_PARENT) != dir
+      ret 0
+    end
+    if m[a] != 0
+      ret 0
+    end
+    m[a] = 1
+    g = q.u16[FSO_WHERE + i]
+    if g >= ng
+      ret 0
+    end
+    to.u64[g] = 1
+  end
+  for g 0 ng
+    l = q[FSO_NAMES * 2 + g * 32]
+    if l < 1
+      ret 0
+    end
+    if l > 31
+      ret 0
+    end
+  end
+  fo_begin(win, FOK_MOVE)
+  fo_set(FO_SORT, 1)
+  ob = static FOO
+  fo_set(FO_OLDN, vfs_name(q.u16[0], ob))
+  fo_set(FO_FROM, dir)
+  fo_set(FO_TO, dir)
+  bt = fu_new()
+  fo_set(FO_BATCH, bt)
+  ok = 1
+  for g 0 ng
+    if to.u64[g] != 0
+      at = FSO_NAMES * 2 + g * 32 + 1
+      l = q[at - 1]
+      s = slice q at l
+      d = vfs_find(dir, s)
+      if d == 0
+        d = vfs_make(dir, s, VKIND_DIR)
+        if d != 0
+          fu_add(FU_NEST, d, dir, bt)
+          fo_add(d, 0)
+        end
+      end
+      if vget(d, V_KIND) != VKIND_DIR
+        ok = 0
+        break
+      end
+      to.u64[g] = d
+    end
+  end
+  if ok != 0
+    for i 0 n
+      if fo_move_one(q.u16[i], FOK_MOVE, to.u64[q.u16[FSO_WHERE + i]], bt) == 0
+        ok = 0
+        break
+      end
+    end
+  end
+  if ok == 0
+    fu_back(bt)
+    fo_set(FO_STATE, 0)
+    ret 0
+  end
+  fo_set(FO_ROOTS, n)
+  c = fo_get(FO_N)
+  fo_set(FO_CUR, c)
+  fo_set(FO_DONEN, c)
+  fo_set(FO_DONEB, fo_get(FO_TOTB))
+  fo_worked()
   ret 1
 endfn
 
@@ -769,6 +1347,7 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + w - 78
   cy = top + 104
   mid = x + w / 2
+  tip_area(1, x, top, w, h - TITLEH - 60)
   fo_set(FO_AX, ax)
   fo_set(FO_BX, bx)
   fo_set(FO_CY, cy)
@@ -886,7 +1465,11 @@ fn fop_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   fo_name_under(fo_get(FO_FROM), ax, cy + 50)
   if kind < FOK_DEL
-    fo_name_under(fo_get(FO_TO), bx, cy + 50)
+    if fo_get(FO_SORT) != 0
+      dkc(F_SMALL, bx - 75, 150, cy + 50, AT_FO_INTO, mut)
+    else
+      fo_name_under(fo_get(FO_TO), bx, cy + 50)
+    end
   else
     dkc(F_SMALL, bx - 75, 150, cy + 50, AT_FO_NOWHERE, mut)
   end

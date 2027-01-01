@@ -1,0 +1,12 @@
+# USB drive: the files of a USB stick (FAT12, FAT16, FAT32, exFAT), and copying them into the home folder. It never writes to a stick.
+# Its process is the only one that is given a stick's sectors (the right rd, shell/stick.p) and the only code that makes sense of them.
+id 38
+name USB drive
+size 780 580
+icon 80 slate
+group system
+prefix usd
+rights fr,fw,op,rd
+folder /home/neo
+tick 3
+uses apps/files.p

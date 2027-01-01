@@ -1,0 +1,15 @@
+# Video: plays a film: H.264 pictures with AAC sound in an MP4 file, or MPEG-1 (media/film.p, docs/MEDIA.md).
+# The sound goes to the sound service (sn), the pictures into the desktop's sheet of pictures (px, pix_new in apps/viewer.p); it reads the user's files and changes none.
+id 73
+name Video
+size 820 620
+icon 117 violet
+prefix vid
+rights fr,px,sn
+folder /
+tick 1
+group play
+raw media/mp3tab.p media/mpgtab.p media/aactab.p media/h264tab.p
+uses apps/files.p apps/pic.p apps/viewer.p media/snd.p media/mp3.p media/mp4.p media/aac.p media/mpg.p media/h264.p media/h264mb.p media/h264px.p media/film.p media/play.p
+prog media/playprog.p
+opens mpg mpeg m1v mpv mp4 m4v mov

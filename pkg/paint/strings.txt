@@ -1,0 +1,24 @@
+PNT_NEW|New
+PNT_OPEN|Open
+PNT_SAVE|Save
+PNT_UNDO|Undo
+PNT_T0|Pencil
+PNT_T1|Brush
+PNT_T2|Eraser
+PNT_T3|Line
+PNT_T4|Box
+PNT_T5|Oval
+PNT_T6|Fill
+PNT_T7|Pick
+PNT_FILLED|Filled
+PNT_DIR|/home/neo/Pictures
+PNT_NAME|Painting
+PNT_UNTITLED|Not saved yet
+PNT_SAVED|Saved in Pictures
+PNT_NOROOM|The drive is full: not saved
+PNT_NOPIC|No room for another picture. Close a window that shows pictures.
+PNT_BAD|This file is not a picture Paint can read
+PNT_PICK|Pictures in your Pictures folder
+PNT_NONE|No pictures there yet
+PNT_BACK|Back to the canvas
+PNT_KEYS|Ctrl+Z undo  Ctrl+S save  + and - zoom  arrows move
