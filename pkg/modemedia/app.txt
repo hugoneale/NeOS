@@ -1,11 +1,11 @@
-# The shell of the mode "Films and music" (shell/mode.p, docs/MODES.md). For now it is empty: it says which mode it is and counts, so that
-# one can see what is kept while it is kept ready and what is gone after it was unloaded.
+# The mode "Films and music" (shell/mode.p, docs/MODES.md). Its own shell is not built yet: one page that opens Music, Video and Photos on
+# the desktop.
 id 241
 name Films and music
 size 1280 720
 icon 61 blue
 prefix mdm
-rights -
+rights op
 folder -
 tick 0
 group play

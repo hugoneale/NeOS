@@ -9,8 +9,8 @@ NeOS has four modes. Each but the desktop is one shell that covers the whole scr
 | Films and music | `pkg/modemedia` | watching and listening from the sofa |
 | AI and projects | `pkg/modeai` | the agents and the work they do |
 
-AI and projects and NeoGames are built (below). Films and music is empty for now: it shows its name and a count, which is enough to see
-what being kept ready keeps.
+AI and projects and NeoGames are built (below). Films and music is one page for now: it opens Music, Video
+and Photos on the desktop.
 The keeper of the modes is `shell/mode.p`. Its test is `tests/test_modes.py`, in the simulator.
 
 ## The switcher

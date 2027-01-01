@@ -1,1 +1,4 @@
-1|Adds one to the number. It stays while this mode is kept ready.
+about|Music, films and pictures in one place.
+1|Opens Music on the desktop. This mode stays ready.
+2|Opens Video on the desktop. This mode stays ready.
+3|Opens Photos on the desktop. This mode stays ready.
