@@ -1065,9 +1065,9 @@ fn pdf_tools x:i64 y:i64 w:i64
   tx += 70
   btn(12, tx, y, 66, AT_PDF_NEXT)
   tx += 78
-  btn(13, tx, y, 40, AT_PDF_MINUS)
+  btnv(13, tx, y, 40, 58)
   tx += 44
-  btn(14, tx, y, 40, AT_PDF_PLUS)
+  btnv(14, tx, y, 40, 83)
   tx += 44
   pdf_tb(15, tx, y, 96, AT_PDF_FIT, pdf_g(PDF_FITW))
   tx += 108

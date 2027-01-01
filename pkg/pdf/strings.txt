@@ -1,8 +1,6 @@
 PDF_OPEN|Open
 PDF_BACK|Back
 PDF_NEXT|Next
-PDF_MINUS|-
-PDF_PLUS|+
 PDF_FIT|Fit width
 PDF_FIND|Find
 PDF_SIGN|Sign

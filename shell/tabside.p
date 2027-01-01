@@ -690,7 +690,7 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
   c += 1
   s = slice b 128 c
   r = dtf(F_SMALL, x + 21 + v + 8, y + 7, s, fit(30, th_muted()))
-  i = 103
+  i = 147
   if tgr(w, g, 2) != 0
     i = 129
   end
@@ -782,10 +782,10 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
     ux_hit(base | UX_TABF + 2, x + 9, fy + 5, side - 18, 34)
   end
   if m == 1
-    ic(113, x + 21, fy + 14, 16, col)
+    ic(157, x + 21, fy + 14, 16, col)
     r = t_small(x + 48, fy + 11, T_TAB_BACK, col)
   else
-    ic(113, x + 21, fy + 14, 16, col)
+    ic(157, x + 21, fy + 14, 16, col)
   end
 endfn
 ; every tab and group can be reached with the keys

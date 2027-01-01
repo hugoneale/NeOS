@@ -2165,8 +2165,13 @@ fn tl_disk size:i64 x:i64 y:i64 w:i64 h:i64
   tl_k(F_BTN, x + 146, y + 48, AT_TL_K1 + TK_DISK - 1, fit(w - 156, ink))
   tl_gbfree(x + 146, y + 74, w - 156, free)
 endfn
-; "12.4 GB free"
+; "12.4 GB free", or "31 MB free" on a small drive; free in KiB
 fn tl_gbfree x:i64 y:i64 w:i64 free:i64
+  if free < 1048576
+    n = dnum(F_SMALL, x, y, free / 1024, th_ink())
+    tl_k(F_SMALL, x + n, y, AT_TL_MBFREE, fit(w - n, th_ink()))
+    ret
+  end
   n = tl_gb(F_SMALL, x, y, free / 1024, th_ink())
   tl_k(F_SMALL, x + n, y, AT_TL_GBFREE, fit(w - n, th_ink()))
 endfn

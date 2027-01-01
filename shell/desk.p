@@ -688,7 +688,7 @@ endfn
 ; the clock at the right end: the day and the time. Its room stays the same, so that the icons beside it stand still
 fn bar_clkw -> i64
   if bar_dated() != 0
-    ret 180
+    ret 190
   end
   ret 90
 endfn

@@ -854,7 +854,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   if hot == HT_LIST
     rrect(lx + 1, y0 + 4, 28, 28, pk(14, th_ink(), 30))
   end
-  ic(103, lx + 8, y0 + 11, 14, th_ink())
+  ic(147, lx + 8, y0 + 11, 14, th_ink())
   ; every tab can be reached with the keys, as any control can (shell/ux.p)
   for p 0 n
     s = to(w, p)

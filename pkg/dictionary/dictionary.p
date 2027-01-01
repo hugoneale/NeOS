@@ -514,13 +514,13 @@ fn dct_side win:i64 x:i64 y:i64 h:i64 n:i64
       if j == sel
         on = 1
       end
-      row_bg(x + 10, ry, 270, 32, on)
+      row_bg(x + 16, ry, 258, 32, on)
       v = dct_row(win, j)
-      dct_word(v, x + 22, ry + 5, fit(200, ink))
+      dct_word(v, x + 28, ry + 5, fit(200, ink))
       if v >> 32 != 0
-        rrect(x + 262, ry + 12, 8, 8, pk(4, pu_bar(PU_TEAL), 256))
+        rrect(x + 256, ry + 12, 8, 8, pk(4, pu_bar(PU_TEAL), 256))
       end
-      hit(100 + r, x + 10, ry, 270, 32)
+      hit(100 + r, x + 16, ry, 258, 32)
     end
   end
   if n == 0

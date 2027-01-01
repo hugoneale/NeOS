@@ -516,7 +516,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   today = cal_today()
   ymd = cal_to_ymd(day)
   mon = ymd / 100 % 100
-  side = 320
+  side = 340
   gx = x + 24
   gw = w - side - 48
   ; in a narrow window the chosen day stands under the month, ph high, and not beside it
@@ -532,21 +532,18 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dnum(F_ROWT, gx + a + 8, top + 6, ymd / 10000, mut)
   g1 = static CLT
   bx = gx + gw - 172
-  btn_box(bx, top, 40, 36, 0)
-  cal_chevron(bx + 11, top + 9, 0, ink)
-  hit(1, bx, top, 40, 36)
+  btnv(1, bx, top, 40, 85)
   btn(2, bx + 46, top, 80, AT_CAL_TODAY)
   if today == 0
     ux_off(bx + 46, top, 80, 36, T_W_NODATE)
   end
-  btn_box(bx + 132, top, 40, 36, 0)
-  cal_chevron(bx + 143, top + 9, 1, ink)
-  hit(3, bx + 132, top, 40, 36)
+  btnv(3, bx + 132, top, 40, 86)
   ; the month
   hy = top + 52
   cwid = gw / 7
   for i 0 7
-    dkc(F_SMALL, gx + i * cwid, cwid, hy, AT_DY0 + i, mut)
+    ; over the numbers, which stand at the left of their days
+    dkc(F_SMALL, gx + i * cwid + 7, 28, hy, AT_DY0 + i, mut)
   end
   sep(gx, hy + 26, cwid * 7)
   f = cal_first(day)
@@ -703,17 +700,6 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if as_get(win, L_MSG) != 0
     dk(F_SMALL, px, fy - 36, as_get(win, L_MSG), th_acc_text())
-  end
-endfn
-
-fn cal_chevron x:i64 y:i64 right:i64 col:i64
-  ic_at(x, y, 18, col)
-  if right != 0
-    ic_l(9, 5, 16, 12)
-    ic_l(16, 12, 9, 19)
-  else
-    ic_l(15, 5, 8, 12)
-    ic_l(8, 12, 15, 19)
   end
 endfn
 

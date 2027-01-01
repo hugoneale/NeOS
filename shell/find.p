@@ -46,12 +46,12 @@ fn st_cell -> i64
 endfn
 ; all apps: how many go side by side, and how many rows of them there are
 fn dr_cols -> i64
-  ret (st_wide() - 48) / 85
+  ret (st_wide() - 48) / 106
 endfn
 fn dr_rows -> i64
   n = dr_count(gget(G_DTAB))
   c = dr_cols()
-  ret clamp((n + c - 1) / c, 1, imax((st_most() - 92) / 88, 1))
+  ret clamp((n + c - 1) / c, 1, imax((st_most() - 92) / 84, 1))
 endfn
 ; how high what it shows now is, above its bar
 fn st_body -> i64
@@ -63,7 +63,7 @@ fn st_body -> i64
       ret imin(imax(ds_high(), 384), st_most())
     end
     if gget(G_DVIEW) != 0
-      ret 92 + dr_rows() * 88
+      ret 92 + dr_rows() * 84
     end
   end
   ret imin(60 + tl_rows() * (st_cell() + 12) + 52, st_most())
@@ -502,7 +502,7 @@ fn dr_tile a:i64 x:i64 y:i64 cw:i64
     s = slice t 0 n
   end
   dsc(F_TINY, x, y + 60, s, fit(cw + 2, th_ink()))
-  ux_hit(UX_PIN + a, x + 2, y - 4, cw - 4, 84)
+  ux_hit(UX_PIN + a, x + 2, y - 4, cw - 4, 82)
 endfn
 ; how many pages there are, and another page: d is -1 or 1 (the arrow keys while nothing is typed)
 fn dr_pages -> i64
@@ -556,7 +556,7 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
       p = at - from
       if p >= 0
         if p < per
-          dr_tile(a, x + 24 + p % cols * cw, y + 68 + p / cols * 88, cw)
+          dr_tile(a, x + 24 + p % cols * cw, y + 68 + p / cols * 84, cw)
         end
       end
       at += 1
@@ -911,7 +911,7 @@ endfn
 
 ; how many rows the list has room for beside the five headings
 fn ds_room -> i64
-  ret clamp((st_most() - 84 - 6 * 24) / 48, 4, DS_MOST)
+  ret clamp((st_most() - 240) / 48, 4, DS_MOST)
 endfn
 ; the kinds in the order they stand: apps, people, settings, by meaning, files, inside files. "anna's number": people first
 fn ds_order j:i64 -> i64
@@ -1783,12 +1783,12 @@ endfn
 ; how high the list is. From the bottom up: the best match, then each kind with its heading above it
 fn ds_high -> i64
   n = ds_rows()
-  h = 12 + 64 + 24 + 14
+  h = 12 + 64 + 34 + 8
   was = 0 - 1
   for i 1 n
     g = ds_group(ds_at(i))
     if g != was
-      h += 26
+      h += 34
       was = g
     end
     h += 48
@@ -1825,14 +1825,16 @@ fn ds_walk x:i64 yb:i64 w:i64 k:i64
     end
     if last != 0
       if i == 0
-        y -= 26
+        ; more above a heading than below it: it belongs to what stands under it
+        y -= 34
         if k != 0
-          dk(F_SMALL, x + 12, y + 3, AT_TL_BEST, mut)
+          dk(F_SMALL, x + 12, y + 11, AT_TL_BEST, mut)
         end
       else
-        y -= 26
+        ; more above a heading than below it: it belongs to what stands under it
+        y -= 34
         if k != 0
-          dk(F_SMALL, x + 12, y + 3, AT_DS_S0 + ds_group(v), mut)
+          dk(F_SMALL, x + 12, y + 11, AT_DS_S0 + ds_group(v), mut)
         end
       end
     end

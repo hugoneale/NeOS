@@ -2096,6 +2096,12 @@ fn work_step !hw
     if ge t 0
       ; the shell plays the start-up itself, over its live background (shell/flow.p), out of the dark
       call shell_init
+      ; the pointer is where the lock screen left it: what is under it there says its shape until it moves
+      m = static MST
+      v = ld64 m M_X
+      call gset G_MX v
+      v = ld64 m M_Y
+      call gset G_MY v
       call pst_boot
       call xfade_init
       call fl_begin FL_START
