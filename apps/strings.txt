@@ -18,7 +18,7 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.15 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.16 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
