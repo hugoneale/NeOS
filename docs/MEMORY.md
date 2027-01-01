@@ -58,10 +58,13 @@ Everything is frames (4 KiB) and plain numbers in one static. The calls that cha
 4. **Never free what another thread may be reading.** The model's weights are read by the desktop's thread too, so they are
    freed only from that thread's own tick.
 
+On a PC with 512 MB the system and its buffers leave about 109 MB free (0.15.0), and a model's two caches are 64 MB of that. What is
+left is less than twice the reserve, so the caches go back after every answer and are taken again for the next. From 1 GB on they stay.
+
 ### For the threads that share this
 
 - **Smart search in Start** (a small model that is always ready): it is `BUD_AI` like any model. Keep its weights small enough
-  that `bud_hold` passes on a 512 MB PC (AI's ceiling there is 384 MB, and the image's own 196 MiB counts against the machine,
+  that `bud_hold` passes on a 512 MB PC (AI's ceiling there is 384 MB, and the image's own 210 MiB counts against the machine,
   not against the ceiling), take its working memory with `bud_take`, and give that back at level 1. It should not use
   `MODEL`'s slot: that one is VEGA's and is set aside when memory is tight.
 - **The mode switcher**: a full-screen mode is `BUD_MODE`. Set its ceiling with `bud_limit BUD_MODE n` when a mode starts and

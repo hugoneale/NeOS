@@ -35,13 +35,17 @@ def drag(q, pts):
     for p in pts[1:]: at(q, *p)
     button(q, False); time.sleep(10)
 def white_box(a):
-    """the largest all-white rectangle's corner and size: the empty canvas"""
+    """the corner and size of the all-white rectangle in the middle of the white rows: the empty canvas. A window behind it is white too"""
     w = (a.min(2) >= 254)
-    rows = w.sum(1); ys = np.nonzero(rows >= 600)[0]
+    ys = np.nonzero(w.sum(1) >= 600)[0]
     if len(ys) < 400: return None
-    y0, y1 = ys[0], ys[-1]
-    xs = np.nonzero(w[(y0 + y1) // 2])[0]
-    return int(xs[0]), int(y0), int(xs[-1] - xs[0] + 1), int(y1 - y0 + 1)
+    y = (ys[0] + ys[-1]) // 2
+    ends = np.flatnonzero(np.diff(np.concatenate(([0], w[y].astype(int), [0]))))       # where a run of white begins, where it ends, ...
+    x0, x1 = max(zip(ends[::2], ends[1::2]), key=lambda r: r[1] - r[0])
+    full = w[:, x0:x1].all(1); y0 = y1 = y
+    while y0 > 0 and full[y0 - 1]: y0 -= 1
+    while y1 < len(full) and full[y1]: y1 += 1
+    return int(x0), int(y0), int(x1 - x0), int(y1 - y0)
 def reds(a): return int(((abs(a[..., 0] - 0xc8) < 6) & (abs(a[..., 1] - 0x10) < 6) & (abs(a[..., 2] - 0x2e) < 6)).sum())
 
 q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'])

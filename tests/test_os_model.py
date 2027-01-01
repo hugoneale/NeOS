@@ -45,8 +45,8 @@ def wait_line(q, tag, n=1, timeout=120):
         if not q.alive(): return None
         time.sleep(1)
     return None
-def start(switch):
-    q = Q(None, kernel=IMG, extra=['-append', switch] if switch else [])
+def start(switch, mem='512M'):
+    q = Q(None, kernel=IMG, mem=mem, extra=['-append', switch] if switch else [])
     q.wait_for('B', 1, 120); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
     q.wait_for('p1', 1, 300); time.sleep(12)
@@ -61,10 +61,10 @@ def ask(q, text='hello the'):
     q.typ(text); q.key('ret')
 def frames(q):
     return q.count('.')          # one for every picture the desktop's loop shows (boot/main.p)
-def run(n, switch, body):
+def run(n, switch, body, mem='512M'):
     if n not in want: return
     print('---- start %d%s' % (n, ' (%s)' % switch if switch else ''), flush=True)
-    q = start(switch)
+    q = start(switch, mem)
     try:
         body(q)
         check(q.alive() and 'PANIC' not in q.dbg(), 'start %d: NeOS is still running and never stopped' % n)
@@ -128,7 +128,7 @@ def full(q):
     f0 = frames(q); time.sleep(3); q.key('ctrl', 'spc'); time.sleep(4)
     check(q.alive() and frames(q) > f0, 'the desktop still draws and answers the keyboard')
 
-run(1, '', fits)
+run(1, '', fits, mem='1G')      # with 512 MB the caches go back after every answer (docs/MEMORY.md)
 run(2, 'mdltest1', fault)
 run(3, 'mdltest2', nofit)
 run(4, 'mdltest3', room)
