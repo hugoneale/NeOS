@@ -2,12 +2,12 @@
 """The line of text every app and the desktop type into (apps/line.p), in the simulator: Ctrl+A, C, X and V, the caret, Shift with the
 arrows, in every app that has one; what a password field never gives; what the Terminal said, selected and copied.
 Run: python3 tests/test_line.py            pictures of some of it: python3 tests/test_line.py PREFIX"""
-import os, subprocess, sys
+import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import Sc, where, mid
 import shot
 
 subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
@@ -58,9 +58,21 @@ case('Ctrl with Left and Backspace goes by words', Sc().key(255, 0, 14).typ('one
 case('Delete takes the letter after the caret', Sc().key(255, 0, 14).typ('abc').key(HOME).key(127).ctrl(A).ctrl(C).clip('bc'))
 case('Calculator: Ctrl+C copies the number, Ctrl+V types one', Sc().app('calc').typ('12').ctrl(C).clip('12').typ('+').ctrl(V).typ('=').ctrl(C).clip('24'))
 # a password is pasted and never copied: what was on the clipboard stays
-case('the password of Settings cannot be copied or cut', Sc().app('note').typ('kept').ctrl(A).ctrl(C).app('change password').typ('secret').ctrl(A).ctrl(C).ctrl(X).clip('kept'))
+SIGNIN = int(re.search(r'^const SP_SIGNIN (\d+)', open('build/setmap.p').read(), re.M).group(1))
+pw = Sc().app('note').typ('kept').ctrl(A).ctrl(C)
+pw.app('settings').c += [f'o {SIGNIN}'] + ['T'] * 30
+pw.click(*mid(where(pw.c, 3 << 12 | 84))).typ('secret').ctrl(A).ctrl(C).ctrl(X).clip('kept')
+# the cells of Settings: 3 is how long what is typed in the first field is
+case('the password of Settings cannot be copied or cut', pw.check(11, 3 * 128 + 3, 6))
 case('Terminal: Ctrl+A with nothing typed takes what it said', Sc().app('term').typ('clear').key(13).typ('echo one').key(13).typ('echo two').key(13).ctrl(A).ctrl(C)
      .clip('echo one\none\necho two\ntwo'))
+
+# with the mouse: across what the Terminal said, and into the line of a field
+t = Sc().app('term').typ('clear').key(13).typ('echo abcdef').key(13)
+t.c += ['R']      # drawn, so that the pointer finds the lines
+case('Terminal: dragged over with the mouse', t.drag(178, 217, 205, 217).ctrl(C).clip('abc'))
+n = Sc().app('files').ctrl(102).typ('abcdef')
+case('a press puts the caret between two letters', n.click(1005, 179).typ('-').ctrl(A).ctrl(C).clip('abc-def'))
 
 def run(c):
     lines = shot.login() + c[1].c

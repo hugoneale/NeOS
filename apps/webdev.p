@@ -284,7 +284,8 @@ fn wk_key c:i64 mods:i64 -> i64
   end
   if oc_ == 0
     if (mods & 6) != 0
-      oc_ = 1
+      ; select all, copy, cut and paste are the line's
+      oc_ = 1 - ln_takes(c) * ((mods >> 2) & 1)
     end
   end
   if oc_ != 0

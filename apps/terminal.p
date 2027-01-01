@@ -2931,7 +2931,10 @@ fn term_click win:i64 hit:i64 x:i64 y:i64
     ret
   end
   ph = hit >> 12
-  if ph <= 1
+  if ph == 0
+    ret
+  end
+  if ph == 1
     as_set(win, T_SA, 0)
     as_set(win, T_SZ, 0)
     if y >= as_get(win, T_PI)
@@ -3004,6 +3007,10 @@ fn term_mark win:i64 i:i64 x:i64 y:i64
   base = (win * TROWS + i % TROWS) * TERM_STRIDE
   f = v >> 8
   t = v & 255
+  if l[base] == 5
+    rrect(x + 52, y + 4, g.u64[1] - 62, 46, pk(3, th_soft(), 90))
+    ret
+  end
   if l[base] != 1
     rrect(x + f * cw1, y, (t - f) * cw1, 22, pk(3, th_soft(), 90))
     ret
@@ -3533,7 +3540,6 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   as_set(win, T_PL, last)
   as_set(win, T_PY, ty)
   as_set(win, T_PX, tx)
-  as_set(win, T_PI, bottom)
   for i first last
     base = (win * TROWS + i % TROWS) * TERM_STRIDE
     _so = base + 2
@@ -3582,6 +3588,7 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
     a0 = ln(2)
   end
   g.u64[3] = c0 << 32 | a0
+  as_set(win, T_PI, ty + 8)
   _sl = p + n
   so = slice o 0 _sl
   term_cmd(so, p, ty + 8, 3)
