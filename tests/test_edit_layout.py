@@ -81,7 +81,7 @@ w = hits(auto + edge(0) + click(*mid(h[BELL])) + AWAY); say('the bar stays while
 hid = pick(12, 17) + DONE + AWAY; say('hidden, the edges bring nothing', bars(hits(hid + edge(0))) == bars(hits(hid + edge(1079))) == (False, False))
 say('Super+B brings both and takes them away', bars(hits(hid + PEEK)) == (True, True) and bars(hits(hid + PEEK + PEEK)) == (False, False))
 say('Start brings the dock', 1 in hits(hid + ['K 255 0'] + F(20)))
-w = hits(hid + menu(300, 900) + [q for i in range(10) for q in key(202)] + key(13) + F(20)); say('a right click on the desktop opens Edit layout without any bar', LT in w and bars(w) == (True, True), bars(w))
+w = hits(hid + menu(300, 900) + key(202) + key(202) + key(13) + F(20)); say('a right click on the desktop opens Edit layout without any bar', LT in w and bars(w) == (True, True), bars(w))
 def room(s):
     """the window in front: where its highest control is"""
     q = hits(s); return sorted((v[1], v[0], k) for k, v in q.items() if k >= 4096)[:1]
