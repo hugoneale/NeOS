@@ -989,8 +989,7 @@ fn dock_search x:i64 y:i64 w:i64
   if open * ql != 0
     q = static QB
     s = slice q 0 ql
-    v = dtf(F_BODY, x + 47, y + 9, s, fit(w - kw - 80, th_ink()))
-    rrect(x + 49 + v, y + 10, 2, 22, pk(0, th_acc(), 256))
+    ln_draw(F_BODY, x + 47, y + 9, s, fit(w - kw - 80, th_ink()))   ; apps/line.p
   else
     k = AT_DS_HINT
     if open != 0

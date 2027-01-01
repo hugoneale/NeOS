@@ -133,12 +133,15 @@ fn main -> i64 !os
         call app_frame win
       end
       if eq k 2
+        call ln_mods c
         call app_key win a c
       end
       if eq k 3
         h = shr d 32
         call px_set 7 h
         d = and d 0xffffffff
+        call ln_mods h
+        call ln_press c d
         call app_click win a c d
       end
       if eq k 4

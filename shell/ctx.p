@@ -676,21 +676,12 @@ fn ctx_winrun id:i64 i:i64
     wm_close(id)
   end
 endfn
-; what was copied, typed into the line that has the keys: every line of text can be pasted into, also one that knows no clipboard
+; what was copied goes into the line that has the keys
 fn ctx_paste id:i64
-  c = static CLIP
-  n = imin(clip_len(), 100)
-  for i 0 n
-    ch = c[i]
-    if ch >= 32
-      if ch < 127
-        if id != 0
-          apps_key(id, ch, 0)
-        else
-          shell_key(ch, 0)
-        end
-      end
-    end
+  if id != 0
+    apps_key(id, 118, 4)
+  else
+    shell_key(118, 4)
   end
 endfn
 fn menu_run i:i64
@@ -711,6 +702,10 @@ fn menu_run i:i64
     end
   end
   if k == CT_KEY
+    if id == 0
+      shell_key(a & 255, a >> 8)
+      ret
+    end
     apps_key(id, a & 255, a >> 8)
   end
   if k == CT_HIT

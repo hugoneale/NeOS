@@ -1775,6 +1775,12 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
     end
   end
   d = set_rolls(c, mods)
+  if c == 214
+    if as_get(win, SS_QN) != 0
+      ; End is the line's while something is typed in it
+      d = 0
+    end
+  end
   if d != 0
     as_set(win, SS_TOP, clamp(as_get(win, SS_TOP) + d, 0, as_get(win, SS_LAST)))
     ret 1
@@ -1792,7 +1798,7 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
     end
     ret 1
   end
-  if mods & 14 != 0
+  if mods & 2 != 0
     ret 1
   end
   n = as_get(win, SS_QN)
@@ -1806,7 +1812,7 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
     end
   end
   q = static SQB
-  m = uw_edit(q, n, 32, c)
+  m = ln_edit(q, n, 32, c)
   if m != n
     as_set(win, SS_QN, m)
     as_set(win, SS_TOP, 0)

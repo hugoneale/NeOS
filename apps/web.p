@@ -3352,22 +3352,13 @@ fn br_look_key c:i64 mods:i64
     br_look_go(d)
     ret
   end
-  ok = 0
-  if c == 8
-    ok = 1
-  end
-  if c >= 32
-    if c <= 126
-      ok = 1
-    end
-  end
-  if ok != 0
+  if ln_takes(c) != 0
     s = static BRS
     if bg(B_FDF) != 0
-      bg_set(B_FDN, 0)
+      ln_all(s, bg(B_FDN))
     end
     bg_set(B_FDF, 0)
-    bg_set(B_FDN, uw_edit(s, bg(B_FDN), 100, c))
+    bg_set(B_FDN, ln_edit(s, bg(B_FDN), 100, c))
     br_look(1)
   end
 endfn
@@ -3700,17 +3691,6 @@ fn web_key win:i64 c:i64 mods:i64
       bb_star()
       ret
     end
-    if c == 97
-      ; all of the field that has the keys: the next key writes over it
-      if bg(B_FOCUS) != 0
-        bg_set(B_FRESH, 1)
-        ret
-      end
-      if bg(B_FIND) != 0
-        bg_set(B_FDF, 1)
-        ret
-      end
-    end
     if c == 104
       bb_flipside(2)
       ret
@@ -3818,22 +3798,25 @@ fn web_key win:i64 c:i64 mods:i64
       br_edit_is_url()
       ret
     end
-    ok = 0
-    if c == 8
-      ok = 1
-    end
-    if c >= 32
-      if c <= 126
-        ok = 1
-      end
-    end
-    if ok != 0
+    if ln_takes(c) != 0
       e = static BRE
+      n = bg(B_ELEN)
       if bg(B_FRESH) != 0
-        bg_set(B_ELEN, 0)
+        ln_all(e, n)
       end
       bg_set(B_FRESH, 0)
-      bg_set(B_ELEN, uw_edit(e, bg(B_ELEN), 2000, c))
+      m = ln_edit(e, n, 2000, c)
+      bg_set(B_ELEN, m)
+      if m == n
+        ; the caret moved, or something was copied: there is nothing new to offer
+        if c >= 200
+          bb_shut()
+          ret
+        end
+        if ln(0) & 4 != 0
+          ret
+        end
+      end
       low = 0
       if c == 8
         low = 1

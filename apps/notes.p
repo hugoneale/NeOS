@@ -619,6 +619,49 @@ fn nt_copy win:i64
   end
 endfn
 
+; the text and the caret of the note as apps/line.p wants them: before a key, and after the caret was moved here
+fn nt_join win:i64
+  b = static NTB
+  at = win * NT_SLOT
+  s = slice b at NT_SLOT
+  ln_join(s, as_get(win, N_LEN), as_get(win, N_CUR))
+endfn
+fn nt_went win:i64
+  b = static NTB
+  at = win * NT_SLOT
+  s = slice b at NT_SLOT
+  ln_go(s, as_get(win, N_LEN), as_get(win, N_CUR))
+endfn
+; a key that is the text's: a letter, Backspace, left and right, Ctrl+A, C, X, V
+fn nt_type win:i64 c:i64
+  if as_get(win, N_INO) == 0
+    nt_new(win)
+    if as_get(win, N_INO) == 0
+      ret
+    end
+  end
+  b = static NTB
+  at = win * NT_SLOT
+  s = slice b at NT_SLOT
+  n = as_get(win, N_LEN)
+  nt_join(win)
+  was = ln(4)
+  m = ln_area(s, n, NT_CAP, c)
+  as_set(win, N_LEN, m)
+  as_set(win, N_CUR, ln(1))
+  if ln(4) != was
+    as_set(win, N_DIRTY, 20)
+  else
+    if n >= NT_CAP
+      if c >= 32
+        if c < 127
+          nt_say(win, AT_NOTE_FULL)
+        end
+      end
+    end
+  end
+endfn
+
 fn nt_key win:i64 c:i64 mods:i64
   nt_use(win)
   if as_get(win, N_MODE) == 1
@@ -632,7 +675,7 @@ fn nt_key win:i64 c:i64 mods:i64
     end
     if c != 47
       nb = static NTN
-      as_set(win, N_FLEN, uw_edit(nb, as_get(win, N_FLEN), 24, c))
+      as_set(win, N_FLEN, ln_without(nb, ln_edit(nb, as_get(win, N_FLEN), 24, c), 47))
     end
     ret
   end
@@ -640,61 +683,37 @@ fn nt_key win:i64 c:i64 mods:i64
     if c == 108
       nt_listline(win)
     end
-    if c >= 200
-      if c <= 201
-        b = static NTB
-        at = win * NT_SLOT
-        n = as_get(win, N_LEN)
-        t = slice b at n
-        as_set(win, N_CUR, word_step(t, n, as_get(win, N_CUR), c))
-      end
-    end
     if c == 110
       nt_new(win)
     end
     if c == 99
-      nt_copy(win)
-    end
-    if c == 118
-      cb = static CLIP
-      m = clip_len()
-      for i 0 m
-        if cb[i] != 13
-          nt_put(win, cb[i])
-        end
+      ; what is selected, else the whole note
+      nt_join(win)
+      if ln_sel() == 0
+        nt_copy(win)
+        ret
       end
     end
-    ret
   end
-  cur = as_get(win, N_CUR)
-  n = as_get(win, N_LEN)
   if c == 13
+    nt_join(win)
+    if ln_sel() != 0
+      nt_type(win, 8)
+    end
     nt_enter(win)
   end
-  if c >= 32
-    if c <= 126
-      nt_put(win, c)
-    end
-  end
-  if c == 8
-    nt_cut(win, cur)
-  end
-  if c == 127
-    if cur < n
-      nt_cut(win, cur + 1)
-    end
-  end
-  if c == 200
-    as_set(win, N_CUR, imax(cur - 1, 0))
-  end
-  if c == 201
-    as_set(win, N_CUR, imin(cur + 1, n))
+  if ln_takes(c) != 0
+    nt_type(win, c)
   end
   if c == 202
+    nt_join(win)
     nt_vert(win, 0 - 1)
+    nt_went(win)
   end
   if c == 203
+    nt_join(win)
     nt_vert(win, 1)
+    nt_went(win)
   end
 endfn
 
@@ -757,10 +776,13 @@ fn nt_click win:i64 hit:i64 x:i64
           end
         end
       end
+      nt_join(win)
       as_set(win, N_CUR, nt_near(win, i, x - as_get(win, N_TX)))
     else
+      nt_join(win)
       as_set(win, N_CUR, as_get(win, N_LEN))
     end
+    nt_went(win)
   end
 endfn
 
@@ -956,6 +978,12 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   b = static NTB
   l = static NTL
   at = win * NT_SLOT
+  _so = at
+  own = slice b _so NT_SLOT
+  sel = 0
+  if as_get(win, N_MODE) == 0
+    sel = ln_has(own, as_get(win, N_LEN), as_get(win, N_CUR))
+  end
   for r 0 vl
     i = tp + r
     ry = py + 10 + r * 28
@@ -973,6 +1001,9 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
         a += 4
         m = imax(m - 4, 0)
         t3 = slice b a m
+        if sel != 0
+          ln_mark(F_BODY, (tx + w4) << 16 | (ry + 3), 22, t3, p + 4)
+        end
         if bx == 2
           rrect(tx, ry + 7, 15, 15, pk(4, th_acc(), 256))
           ic(52, tx + 1, ry + 8, 13, 0xffffff)
@@ -985,6 +1016,9 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
         end
       else
         t3 = slice b a m
+        if sel != 0
+          ln_mark(F_BODY, tx << 16 | (ry + 3), 22, t3, p)
+        end
         dt(F_BODY, tx, ry + 4, t3, ink)
       end
       if i == cl
@@ -1009,8 +1043,8 @@ fn nt_bar win:i64 m:i64
     ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))
   end
   if m == 2
-    ctx_ctrl(AT_CX_COPY, 57, 99, ctx_if(as_get(win, N_LEN), T_W_NONOTE))
-    ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+    nt_join(win)
+    ctx_edit(ctx_if(as_get(win, N_LEN), T_W_NONOTE))
   end
   ctx_show(win)
 endfn
@@ -1027,8 +1061,8 @@ fn nt_right win:i64 hit:i64
   end
   no = ctx_if(as_get(win, N_LEN), T_W_NONOTE)
   ctx_new()
-  ctx_ctrl(AT_CX_COPY, 57, 99, no)
-  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  nt_join(win)
+  ctx_edit(no)
   ctx_sep()
   ctx_hit(AT_CX_NEWNOTE, 28, 1, 0)
   ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))

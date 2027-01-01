@@ -1085,23 +1085,7 @@ endfn
 ; ---------------------------------------------------------------- the keys
 ; a key for a one-line field of at most max letters: text in b, its length in cell k
 fn wri_field b:buf k:i64 c:i64 max:i64
-  n = wri_g(k)
-  if c == 8
-    if n > 0
-      wri_s(k, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c <= 126
-      if c != 47
-        if n < max
-          b[n] = c
-          wri_s(k, n + 1)
-        end
-      end
-    end
-  end
+  wri_s(k, ln_without(b, ln_edit(b, wri_g(k), max, c), 47))
 endfn
 
 fn wri_key_ctrl c:i64
@@ -1261,8 +1245,8 @@ fn wri_key2 c:i64 mods:i64
     end
     if c == 115
       wri_key_ctrl(c)
+      ret
     end
-    ret
   end
   if mode != 0
     wri_key_over(mode, c)
@@ -1298,6 +1282,18 @@ fn wri_key2 c:i64 mods:i64
       end
     end
     wri_go(cur + 1, mods)
+  end
+  if c == 214
+    ; End: the end of the line, before the break or the space it ends with
+    wri_layout()
+    ln = wri_line_of(cur)
+    e = wri_l(ln, WRI_L_END)
+    if e > wri_l(ln, WRI_L_START)
+      if e < wri_g(WRI_LEN)
+        e -= 1
+      end
+    end
+    wri_go(e, mods)
   end
   if c == 208
     wri_layout()

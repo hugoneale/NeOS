@@ -739,12 +739,6 @@ fn task_ckey win:i64 c:i64 mods:i64
     end
     ret
   end
-  if c == 8
-    if n > 0
-      as_set(win, K_QN, n - 1)
-    end
-    ret
-  end
   sel = as_get(win, K_CSEL)
   if c == 202
     if sel > 0
@@ -758,15 +752,8 @@ fn task_ckey win:i64 c:i64 mods:i64
     end
     ret
   end
-  if c >= 32
-    if c < 127
-      if n < 100
-        q = static TMQ
-        q[n] = c
-        as_set(win, K_QN, n + 1)
-      end
-    end
-  end
+  q = static TMQ
+  as_set(win, K_QN, ln_edit(q, n, 100, c))
 endfn
 
 ; one step's dot: how it stands (0 not reached, 1 now, 2 done, 3 waiting for the user, 4 failed, 5 passed over, 6 the user

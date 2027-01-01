@@ -720,50 +720,15 @@ fn edit_repl_all win:i64
   end
 endfn
 
-; where a caret at cur goes by one word: c 200 to the start of the word before, 201 to the start of the next one
-fn word_step b:buf n:i64 cur:i64 c:i64 -> i64
-  if c == 201
-    while cur < n
-      if word_gap(b[cur]) != 0
-        break
-      end
-      cur += 1
-    end
-    while cur < n
-      if word_gap(b[cur]) == 0
-        break
-      end
-      cur += 1
-    end
-    ret cur
-  end
-  while cur > 0
-    if word_gap(b[cur - 1]) == 0
-      break
-    end
-    cur -= 1
-  end
-  while cur > 0
-    if word_gap(b[cur - 1]) != 0
-      break
-    end
-    cur -= 1
-  end
-  ret cur
-endfn
-fn word_gap ch:i64 -> i64
-  if ch == 32
-    ret 1
-  end
-  if ch == 10
-    ret 1
-  end
-  ret 0
-endfn
 
 fn edit_key win:i64 c:i64 mods:i64
   mode = as_get(win, E_MODE)
-  if mods == 4
+  ; a key for the line that is typed in (find, replace, a name, a line's number) is that line's
+  own = 0
+  if either(mode, 1, 2) + either(mode, 4, 5) != 0
+    own = ln_takes(c)
+  end
+  if mods & 4 * (1 - own) == 4
     if c == 115
       if mode != 3
         as_set(win, E_NEXT, 0 - 1)
@@ -839,7 +804,7 @@ fn edit_key win:i64 c:i64 mods:i64
       ret
     end
     q = static EQ
-    as_set(win, E_QLEN, uw_edit(q, as_get(win, E_QLEN), 38, c))
+    as_set(win, E_QLEN, ln_edit(q, as_get(win, E_QLEN), 38, c))
     ret
   end
   if mode == 4
@@ -857,10 +822,10 @@ fn edit_key win:i64 c:i64 mods:i64
     end
     if as_get(win, E_FOC) == 0
       q = static EQ
-      as_set(win, E_QLEN, uw_edit(q, as_get(win, E_QLEN), 38, c))
+      as_set(win, E_QLEN, ln_edit(q, as_get(win, E_QLEN), 38, c))
     else
       q = static ER
-      as_set(win, E_RLEN, uw_edit(q, as_get(win, E_RLEN), 38, c))
+      as_set(win, E_RLEN, ln_edit(q, as_get(win, E_RLEN), 38, c))
     end
     ret
   end
@@ -885,15 +850,14 @@ fn edit_key win:i64 c:i64 mods:i64
       as_set(win, E_MODE, 0)
       ret
     end
-    if c >= 58
-      ret
-    end
-    if c >= 32
-      if c < 48
-        ret
+    gl = ln_edit(g, gl, 7, c)
+    ; only digits stay
+    for ch 32 256
+      if ch - 48 u>= 10
+        gl = ln_without(g, gl, ch)
       end
     end
-    as_set(win, E_GLEN, uw_edit(g, gl, 7, c))
+    as_set(win, E_GLEN, gl)
     ret
   end
   if mode == 2
@@ -906,7 +870,7 @@ fn edit_key win:i64 c:i64 mods:i64
       ret
     end
     nb = static EN
-    as_set(win, E_NLEN, uw_edit(nb, as_get(win, E_NLEN), 31, c))
+    as_set(win, E_NLEN, ln_edit(nb, as_get(win, E_NLEN), 31, c))
     ret
   end
   cur = as_get(win, E_CUR)
@@ -915,7 +879,10 @@ fn edit_key win:i64 c:i64 mods:i64
   if c == 208
     c = 199
   end
-  if c >= 199
+  if c == 214
+    c = 198
+  end
+  if c >= 198
     if c <= 203
       if mods == 8
         if as_get(win, E_SEL) == 0
@@ -986,6 +953,12 @@ fn edit_key win:i64 c:i64 mods:i64
     end
     as_set(win, E_GRP, 0)
     ret
+  end
+  if c == 198
+    ; End: the end of the row
+    as_set(win, E_CUR, edit_rowend(win, edit_rowstart(win, cur)))
+    as_set(win, E_PCOL, 0 - 1)
+    as_set(win, E_GRP, 0)
   end
   if c == 199
     ; Home: the start of the row

@@ -435,31 +435,15 @@ fn bb_field x:i64 y:i64 w:i64
     end
     ret
   end
-  ; the end is what is being typed: when it is too long the start goes out of view
-  a = 0
   s = slice e 0 n
-  loop
-    a4_ = n - a
-    s = slice e a a4_
-    q = dtw(F_BODY, s)
-    oc_ = 0
-    if q <= fw - 10
-      oc_ = 1
-    end
-    if oc_ == 0
-      if a >= n
-        oc_ = 1
-      end
-    end
-    if oc_ != 0
-      break
-    end
-    a += wmax((q - fw + 10) / 12, 1)
-  end
+  q = dtw(F_BODY, s)
   if bg(B_FRESH) != 0
-    rrect(tx - 1, y + 7, q + 2, 22, pk(3, th_acc(), 60))
+    ; all of it is selected: the next letter takes its place
+    rrect(tx - 1, y + 7, wmin(q, fw) + 2, 22, pk(3, th_acc(), 60))
+    bb_dtf(F_BODY, tx, y + 8, s, fit(fw, th_ink()))
+  else
+    ln_draw(F_BODY, tx, y + 8, s, fit(fw, th_ink()))
   end
-  dt(F_BODY, tx, y + 8, s, th_ink())
   if bb(7) > 0
     if bb(1) == 0
       r = bb_auto()
@@ -475,9 +459,6 @@ fn bb_field x:i64 y:i64 w:i64
         end
       end
     end
-  end
-  if bg(B_FRESH) == 0
-    rrect(tx + q, y + 8, 2, 20, pk(1, th_acc(), 256))
   end
 endfn
 
@@ -1277,7 +1258,7 @@ fn bb_star_key c:i64
   k = bb(10)
   o = (k - 1) * 256
   s = slice f o 256
-  bbs(10 + k, uw_edit(s, bb(10 + k), 120, c))
+  bbs(10 + k, ln_edit(s, bb(10 + k), 120, c))
 endfn
 
 ; ---------------------------------------------------------------- a folder of the bar, opened; or what had no room in it

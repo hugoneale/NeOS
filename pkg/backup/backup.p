@@ -1118,9 +1118,9 @@ fn bku_key win:i64 c:i64 mods:i64
       end
       as_set(win, BKU_BAD, 0)
       if f == 1
-        as_set(win, BKU_L1, uw_edit(a, as_get(win, BKU_L1), 63, c))
+        as_set(win, BKU_L1, ln_secret(a, as_get(win, BKU_L1), 63, c))
       else
-        as_set(win, BKU_L2, uw_edit(b, as_get(win, BKU_L2), 63, c))
+        as_set(win, BKU_L2, ln_secret(b, as_get(win, BKU_L2), 63, c))
       end
       ret
     end
@@ -1159,7 +1159,7 @@ fn bku_key win:i64 c:i64 mods:i64
       bku_unlock(win)
       ret
     end
-    as_set(win, BKU_L1, uw_edit(a, as_get(win, BKU_L1), 63, c))
+    as_set(win, BKU_L1, ln_secret(a, as_get(win, BKU_L1), 63, c))
     ret
   end
   if kind != 3
