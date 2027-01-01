@@ -22,6 +22,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Tooltips after two seconds: every control has words in `tips/` | `tip.p` (`docs/TIPS.md`) | `tests/test_tips.py` |
 | Materials, themes, icons, pointer | `theme.p glass.p icons.p draw2.p cursor.p` (`docs/LOOK.md`) | `tests/test_contrast.py`, `tests/test_frame.py` |
 | Live backgrounds | `lava.p fluid.p liquid.p scene.p` (`docs/DEPTH.md`) | `tests/test_fluid.py`, `tests/test_scene.py` |
+| When a picture is drawn and when the processor rests | `scene.p` (`rs_want`), `host_nap` in `boot/os.p` (`docs/DEPTH.md`) | `tests/test_os_rest.py` |
 | Motion | `motion.p` (`docs/MOTION.md`) | `tests/test_motion.py` |
 | The small motions of controls, dock, bell and clock | `live.p` (`docs/MOTION.md`, "What answers the hand") | `tests/test_idle.py` |
 | Saving to the drive (full image only) | `persist.p pstbump.p` | `tests/test_os.py` |

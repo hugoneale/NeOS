@@ -686,3 +686,20 @@ fn os_sleep !hw
   call sset S_FORCE 1
   call putc 90
 endfn
+
+; ---------------------------------------------------------------- rest
+; The desktop's thread had nothing to draw: it sleeps up to n ticks (10 ms each), and the processor halts when no other thread has
+; work. A key, the pointer or a program that asks for something ends it at the next tick
+fn host_nap n:i64 !hw
+  for i 0 n
+    w = call in_waiting
+    if ne w 0
+      ret
+    end
+    w = call usrv_next 0
+    if ne w 0
+      ret
+    end
+    call sched_sleep 1
+  end
+endfn

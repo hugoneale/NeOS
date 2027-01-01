@@ -532,6 +532,7 @@ fn uw_list w:i64 !hw
     n = call usrv_list pid d
     call ua_set w UA_LEN n
     call ua_set w UA_VER v
+    call rs_news
   end
 endfn
 
