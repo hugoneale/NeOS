@@ -377,7 +377,6 @@ fn ud_vn_part pid:i64 from:i64 o:buf -> i64
 endfn
 
 ; ---------------------------------------------------------------- the clipboard every text field shares (apps/sdk.p)
-static UDCC 8
 fn ud_clip_set off:i64 s:buf -> i64
   n = len(s)
   if off < 0

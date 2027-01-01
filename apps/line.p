@@ -131,6 +131,20 @@ fn u8_on b:buf n:i64 i:i64 -> i64
   end
   ret i
 endfn
+; a cut at e in the n bytes of b moved to between two letters: back, or on when nothing would be left of the piece that starts at p
+fn u8_whole b:buf n:i64 p:i64 e:i64 -> i64
+  if e >= n
+    ret n
+  end
+  k = e
+  while u8_in(b[k]) != 0
+    k -= 1
+    if k <= p
+      ret u8_on(b, n, p)
+    end
+  end
+  ret k
+endfn
 ; letter number u into o; how many bytes
 fn u8_put o:buf u:i64 -> i64
   if u < 128
@@ -153,6 +167,46 @@ fn u8_put o:buf u:i64 -> i64
   o[2] = 0x80 | ((u >> 6) & 63)
   o[3] = 0x80 | (u & 63)
   ret 4
+endfn
+; In a window whose letters are all of one width (F_MONO: the Editor, the Terminal) an emoji takes two places and everything else one.
+; How many places bytes i to e of b take, and where the byte is that `w` places after i reach
+fn mono_one b:buf i:i64 k:i64 -> i64
+  if k == 1
+    ret 1
+  end
+  t = static MONOB
+  for j 0 k
+    t[j] = b[i + j]
+  end
+  s = slice t 0 k
+  ret (dtw(F_MONO, s) + 4) / 9
+endfn
+static MONOB 8
+fn mono_w b:buf i:i64 e:i64 -> i64
+  w = 0
+  while i < e
+    k = 1
+    if b[i] >= 0xc2
+      k = u8_on(b, e, i) - i
+    end
+    w += mono_one(b, i, imin(k, 8))
+    i += k
+  end
+  ret w
+endfn
+fn mono_at b:buf i:i64 e:i64 w:i64 -> i64
+  while i < e
+    k = 1
+    if b[i] >= 0xc2
+      k = u8_on(b, e, i) - i
+    end
+    w -= mono_one(b, i, imin(k, 8))
+    if w < 0
+      break
+    end
+    i += k
+  end
+  ret i
 endfn
 ; the signs NeOS's own texts pack into one byte from 128 on (apps/gentexts.py, EXTRA), as letters anybody can read; c as it is otherwise.
 ; How many bytes

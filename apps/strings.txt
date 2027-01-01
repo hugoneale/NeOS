@@ -1702,6 +1702,14 @@ CX_IN|Larger
 CX_OUT|Smaller
 CX_FIT|Fit the window
 CX_CTRL|Ctrl+
+CL_TITLE|Clipboard history
+CL_CLEAR|Clear all
+CL_NONE|Nothing copied yet
+CL_HOW|What you copy with Ctrl+C is listed here.
+CL_BLANK|Only spaces
+EM_FIND|Search emoji and letters
+EM_NONE|Nothing found
+EM_FRESH|The ones you use appear here
 DS_HINT|Find or ask
 DS_AZ|A to Z
 DS_GROUPS|Groups

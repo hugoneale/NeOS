@@ -157,7 +157,9 @@ fn evd_wrap s:buf n:i64 f:i64 wide:i64 -> i64
     l.u64[ln] = p
     ln += 1
     e = evd_eol(s, n, p)
-    e = imin(e, p + 240)
+    if e > p + 240
+      e = u8_whole(s, n, p, p + 240)
+    end
     m = e - p
     t = slice s p m
     if dtw(f, t) > wide
@@ -172,7 +174,7 @@ fn evd_wrap s:buf n:i64 f:i64 wide:i64 -> i64
           hi = mid - 1
         end
       end
-      e = p + lo
+      e = u8_whole(s, n, p, p + lo)
       k = e
       while k > p
         if s[k - 1] == 32
@@ -240,12 +242,13 @@ fn evd_near s:buf n:i64 i:i64 f:i64 px:i64 -> i64
     m = k - p
     t = slice s p m
     a = dtw(f, t)
-    m += 1
+    q = u8_on(s, e, k)
+    m = q - p
     t = slice s p m
     if (a + dtw(f, t)) / 2 >= px
       break
     end
-    k += 1
+    k = q
   end
   ret k
 endfn

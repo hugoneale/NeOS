@@ -1935,7 +1935,7 @@ fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
       if c == 32
         sp = n
       end
-      m = n + 1
+      m = u8_on(b, e, a + n) - a
       s = slice b a m
       if dtw(F_BODY, s) > w
         if sp > 0
@@ -1943,11 +1943,11 @@ fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
         end
         break
       end
-      n += 1
+      n = m
     end
     if n == 0
       if b[a] != 10
-        n = 1
+        n = u8_on(b, e, a) - a
       end
     end
     if y >= 0

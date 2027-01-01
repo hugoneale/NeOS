@@ -1858,6 +1858,10 @@ fn file_view ino:i64 x:i64 y:i64 w:i64 h:i64
           ln -= 1
         end
       end
+      if at + ln < n
+        ln = imax(u8_back(b, at + ln + 1) - at, 1)
+        s = slice b at ln
+      end
       dt(F_SMALL, x + 12, ly, s, th_muted())
       ly += 21
       at += ln

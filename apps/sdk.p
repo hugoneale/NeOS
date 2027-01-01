@@ -901,7 +901,7 @@ fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
     if tbuf_w(f, t) <= maxw
       break
     end
-    n -= 1
+    n = u8_back(s, n)
   end
   t = slice s 0 n
   ret dt(f, x, y, t, wc & 0xffffff)
@@ -1208,6 +1208,8 @@ endfn
 ; the clipboard every text field shares
 static CLIP 16384
 static CLIPN 8
+; how often something was copied: a program reads the clipboard again when it has moved (prog/sdk.p), and so does shell/clips.p
+static UDCC 8
 
 fn clip_len -> i64
   c = static CLIPN
@@ -1222,6 +1224,8 @@ fn clip_set s:buf
   end
   c = static CLIPN
   c.u64[0] = n
+  cc = static UDCC
+  cc.u64[0] = cc.u64[0] + 1
 endfn
 
 ; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)

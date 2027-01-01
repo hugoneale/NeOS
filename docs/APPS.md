@@ -50,7 +50,7 @@ Its handlers are found by their names, `<prefix>_` and:
 init  win               the window has opened
 draw  win x y w h       draw; register click regions while drawing
 click win hit x y       a click landed on region `hit` (0 = background, at most 998: in the NeOS image larger numbers all arrive as 998); click_mods() says which keys were held: 4 ctrl, 8 shift
-key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
+key   win c mods        the focused window got a key (ASCII, `LN_CHAR` + the Unicode number for any other letter, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
 frame win               a game: time for the next picture (docs/GAMES.md; optional)
 open  win ino           show this file or folder (optional)
@@ -141,7 +141,7 @@ here. An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p 
 ```
 <app>_draw  win x y w h     draw into the frame; register click regions while drawing
 <app>_click win hit x y     a click landed on region `hit` (0 = background); x y are screen coordinates
-<app>_key   win c mods      the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
+<app>_key   win c mods      the focused window got a key (ASCII, `LN_CHAR` + the Unicode number for any other letter, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 <app>_tick  win             once per shell tick
 ```
 
@@ -152,6 +152,21 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 **Widgets** (all in `apps/sdk.p`, all themed light or dark with the accent colour): `appcard`, `btn` / `btns`, `key_btn`, `toggle`, `slider`, `tfield`, `bar`, `sep`, `row_bg`, `file_icon`, text helpers `dk` (app string), `dt` (buffer), `dtf` (cut to width), `dsc`/`dkc` (centred), `dsr`/`dkr` (right aligned), `dnum`. Each widget registers its click region with `hit id x y w h`; the shell gives your `_click` the region id, so a click and a key press are the same event for most apps.
 
 **P-Type notes.** Calls take 6 argument slots, so widgets read the frame buffer from `static FB`, take the current window from `cw()`, and pack extras (`pk radius colour opacity`, `fit width colour`); `hot_set` and `kind_set` are one-shot flags for the next button.
+
+
+## Text and letters
+
+Text is UTF-8 everywhere: in files, on the clipboard, in every field. NeOS's own words also hold 16 signs in one byte each (128 to 143, `apps/gentexts.py`);
+no letter of UTF-8 begins with one of these, so `dt` and `dtw` (`tbuf` in `boot/gfx.p`) tell them apart. The fonts hold Latin letters with marks up to
+U+017F and the signs in `LETTERS` of `tools/mkassets.py`; 1,377 emoji stand between them as pictures of 20 or 28 pixels. Anything else is drawn as `?`.
+
+- A field keeps its bytes in a buffer and its length in a cell, and hands every key to `n = ln_edit(b, n, cap, c)` (`apps/line.p`), a password to `ln_secret`.
+  It is drawn with `tfield`, `sfield` or `field_text`. The caret, the selection, Ctrl+A, C, X and V, Shift and Ctrl with the arrows come with that.
+- Code that cuts text goes from letter to letter: `u8_on` and `u8_back` step over one, `u8_whole` moves a cut between two, `u8_fit` shortens to a size.
+- With letters of one width (`F_MONO`) an emoji takes two places: `mono_w` counts places, `mono_at` finds the byte at one.
+- The faces of documents (`type/tt.p`) are asked for UTF-8 with `TT_U8` in the use of the face. Writer keeps a byte a letter (Windows-1252), so it has
+  the pound, the euro and the marks of western Europe, and no emoji.
+- A password stays in the letters every keyboard has, because NeBoot asks for it too.
 
 ## File system
 

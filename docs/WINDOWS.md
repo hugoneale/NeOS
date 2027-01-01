@@ -71,3 +71,15 @@ without entries needs nothing. A program that does not answer in a third of a se
 - Win + 1..4 go to desktops (in Windows they open taskbar apps).
 
 Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by `tests/test_windows.py`.
+
+## Clipboard history and the emoji keyboard
+
+**Super+V** lists the last 25 texts that were copied, the newest first (`shell/clips.p`). Enter or a press puts one where the keys are; P or the pin keeps it,
+Delete or the bin takes it out, and Clear all leaves only what is pinned. The list is in memory and gone after a restart; pinned texts are written to `/clips`
+on the sealed volume (`shell/clipkeep.p`), beside the home folder, where no app can open them. An app can ask for the clipboard, which is the last text, and
+has no call for the list. A password field never copies, so a password cannot get there from one.
+
+**Super and full stop** opens the emoji keyboard (`shell/emoji.p`): typing searches by name and by other words, Tab goes round the groups, the first group is
+what was used lately (kept in `/emoji`), the last one the pound, the euro, letters with marks and other signs. It stays open until Esc. The pictures are made
+from Google's Noto Color Emoji by `tools/mkemoji.py` (`assets/EMOJI-LICENSE.txt`). Flags, families and skin colours are several letters of Unicode each and
+are not there.
