@@ -845,12 +845,12 @@ fn wt_right id:i64 -> i64
 endfn
 ; what a press dx from the left side of a title bar is on. A window not drawn yet has its buttons where they ship
 fn wt_reg id:i64 dx:i64 w:i64 -> i64
-  if wt_at(id, 0) == 0
-    if wget(id, W_MODE) == M_MAX
-      if win_strip(id) != 0
-        ret H_TITLE
-      end
+  if wget(id, W_MODE) == M_MAX
+    if win_strip(id) != 0
+      ret H_TITLE
     end
+  end
+  if wt_at(id, 0) == 0
     k = (w - dx) / 46
     if k == 0
       ret H_CLOSE
@@ -863,9 +863,15 @@ fn wt_reg id:i64 dx:i64 w:i64 -> i64
     end
     ret H_TITLE
   end
+  ; made wider or narrower since it was drawn: what stands right of the room between has moved by as much
+  mid = wt_at(id, WT_ROW) >> 16
+  by = w - (wt_at(id, 0) & 0xffff) + 1
   for k WT_PIN WT_ROW
     a = wt_at(id, k)
     if a != 0
+      if a >> 16 > mid
+        a += by << 16
+      end
       if (dx - (a >> 16)) u< (a & 0xffff) - 1
         if k == WT_PIN
           ret H_PIN
@@ -924,7 +930,7 @@ fn wt_lay id:i64 x:i64 y:i64 w:i64
       if el_get(i, EC_OFF) | (el_get(i, EC_FLAGS) & EF_GONE) == 0
         wt_set(id, k, el_get(i, EC_X) - x, el_get(i, EC_W))
         if k == WT_ROW
-          wt_set(id, 0, e - el_get(i, EC_X) - el_get(i, EC_W), 0)
+          wt_set(id, 0, e - el_get(i, EC_X) - el_get(i, EC_W), w)
         end
       end
     end
@@ -982,5 +988,5 @@ fn wt_dock id:i64 x:i64 y:i64 w:i64
     wt_set(id, k, w - 46 * (j + 1), 46)
     ux_hit(id << 12 | UX_WINBTN + j, x + w - 44 - 46 * j, y + 2, 42 + 2 * el_ge(j, 1), 40)
   end
-  wt_set(id, 0, 138, 0)
+  wt_set(id, 0, 138, w)
 endfn

@@ -431,7 +431,7 @@ fn tip_make k:i64
   else
     dim = 0
     if ux_live(k) == 0
-      dim = id - UX_OFF
+      dim = ux_why(id - UX_OFF)
       k = tip_under(k)
     end
     if k != 0

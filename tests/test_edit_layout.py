@@ -109,4 +109,7 @@ cut = start + EDIT + OPEN + click(*mid(q[M + 2])) + ['K 208 0'] + F(20) + key(27
 w = hits(cut + OPEN); say('an entry hidden is not in the menu any more', len(rows(w)) == 10 and rows(w)[2] - rows(w)[1] == 41, rows(w))
 w = hits(start + EDIT + OPEN + click(*mid(q[M + 9])) + ['K 208 0'] + F(20)); say('the way to change it stays', len(rows(w)) == 11, rows(w))
 w = hits(start + EDIT + OPEN + click(*mid(q[M + 2])) + click(*mid(e[LT + 6])) + click(*mid(e[LT + 1])) + DONE + OPEN); say('Hide and Put back on the bar are for it too', rows(w) == rows(c), rows(w))
+# ---- the buttons that cannot be used yet say why, each under a number of its own (shell/ux.p, ux_why)
+g = hits(start + EDIT); off = sorted(v[0] for k, v in g.items() if 2032 <= k < 2048)
+say('the six dimmed buttons are told apart', off == sorted(e[LT + i][0] for i in (0, 2, 3, 4, 5, 6)), off)
 print('all passed' if not fails else f'{fails} failed'); sys.exit(fails > 0)
