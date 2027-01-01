@@ -943,7 +943,9 @@ fn wt_draw id:i64 x:i64 y:i64 col:i64
   if win_lead() == id
     fr = 1
   end
-  for k WT_PIN WT_ROW
+  ; from Close on: the order Ctrl+Tab goes round in
+  for j 0 4
+    k = WT_CLOSE - j
     if wt_at(id, k) != 0
       cx = x + wt_mid(id, k)
       if k == WT_PIN
