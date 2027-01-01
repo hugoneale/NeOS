@@ -1795,6 +1795,7 @@ endfn
 fn shell_event kind:i64 a:i64 b:i64
   t = call tick_real
   call gset G_LASTIN t
+  call rs_touch kind
   call vega_note_event
   if ne kind 4
     gw = call gf_win

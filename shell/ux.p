@@ -354,6 +354,7 @@ fn ux_draw fb:buf
     ; the pointer is put away
     k = 0
   end
+  rs_over(k)
   down = 0
   if gget(G_BTN) != 0
     if gget(G_PRESS) == k
