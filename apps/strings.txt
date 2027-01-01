@@ -22,7 +22,7 @@ C_README|NeOS 0.15 core apps: Files, Settings, Text Editor, Terminal, Calculator
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.15.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.16.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -274,10 +274,10 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.15.0 neosh 0.15 built with P-Type 1.1
+TERM_VER|NeOS 0.16.0 neosh 0.16 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.15.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.16.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
@@ -425,7 +425,7 @@ ST_QUICK|Quick changes
 ST_TIPFIX|This one is fixed.
 ST_TIPSOON|It is built and comes with a coming release.
 ST_TIPWAIT|Not here yet: it waits for 
-ST_VERNAME|NeOS 0.15.0
+ST_VERNAME|NeOS 0.16.0
 ST_WAITSFOR|Waits for 
 ST_PAGEWAITS|This page waits for 
 ST_WORKSIN|Works in 
@@ -1256,7 +1256,7 @@ SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by its
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 
 RP_HEAD_A|NeOS report, format 1\nagent: 
-RP_K_NAME|NeOS 0.15.0
+RP_K_NAME|NeOS 0.16.0
 RP_S_SELF|it ended by itself
 RP_S_KILLED|it was ended from outside
 RP_S_HUNG|it stopped answering and was ended

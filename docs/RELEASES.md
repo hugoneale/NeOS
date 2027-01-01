@@ -57,6 +57,26 @@ Engram memories or brain signals, and nothing outside the four running builds st
 
 ## Notes by release
 
+### The shells and the switcher: NeOS 0.16.0
+
+Three places beside the desktop, one press apart, and everything a little faster.
+
+* **The shell switcher.** The logo in the top left corner, or Super+Space, goes between the desktop, Games, Films and music, and AI and
+  projects. Two of the three stay ready with everything as it was left and cost only their memory ([MODES.md](MODES.md)).
+* **AI and projects.** A project is a folder, drawn as a plant: branches are folders, leaves are notes, tasks and files. What is to do
+  next, the helpers with their one switch, and VEGA to ask.
+* **NeoGames.** The eight games on the whole screen with their own pictures, a library with search, the scores, a page for each game. A
+  game plays inside it with a menu, several can be open at once, and the ones that are not in front stand still. A controller works
+  everywhere in it. Cards, tiles and fields grow with the screen, on the desktop too.
+* **Films and music** is one page that opens Music, Video and Photos on the desktop. Its own shell is drawn and not built.
+* **Copy and paste everywhere.** One line of text for every app and the desktop: select all, copy, cut, paste. The clipboard history on
+  Super+V keeps what was copied, with pinned texts; emoji, letters with marks, the euro and the pound on Super and full stop.
+* **Speed and memory.** A desktop picture takes half the time it did; 24 MB less memory in use after the start; faster corners and
+  straight runs in P-Type's drawing library.
+* **Put right.** In the seven games up, down, left and right were exchanged: up went left. The clock of a game ran on while it was out
+  of sight.
+* **Not in it.** ARM64, and anything tried with a real controller or on a real PC.
+
 ### Everything side by side, joined: NeOS 0.15.0
 
 One update that joins what fourteen builds made since 0.14.0, and gives the system room to grow.
