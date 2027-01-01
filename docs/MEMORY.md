@@ -66,7 +66,8 @@ Everything is frames (4 KiB) and plain numbers in one static. The calls that cha
 4. **Never free what another thread may be reading.** The model's weights are read by the desktop's thread too, so they are
    freed only from that thread's own tick.
 
-On a PC with 512 MB the system and its buffers leave about 109 MB free (0.15.0), and a model's two caches are 64 MB of that. What is
+On a PC with 512 MB the system and its buffers leave about 133 MB free (0.15.0: 109; since then the unpacked programs go back after the
+start and Backup's map is taken with the first backup drive), and a model's two caches are 64 MB of that. What is
 left is less than twice the reserve, so the caches go back after every answer and are taken again for the next. From 1 GB on they stay.
 
 ### For the threads that share this

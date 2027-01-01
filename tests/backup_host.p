@@ -131,6 +131,10 @@ fn sp !os
 endfn
 
 ; ---------------------------------------------------------------- what the engine asks for
+; the map's memory is there from the start (shell/backup_os.p asks for it)
+fn bkp_map -> i64
+  ret 1
+endfn
 fn bkh_size -> i64 !os
   r = syscall 8 3 0 2
   ret r / 512

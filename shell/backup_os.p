@@ -34,6 +34,12 @@ fn bos_thread arg:i64 !hw
   end
 endfn
 
+; the map's memory (kernel/LATE): 1 when it is there
+fn bkp_map -> i64 !hw
+  r = call late_try LATE_BKMAP LATE_BKMAP_BYTES
+  ret r
+endfn
+
 ; a job waits: the thread sees it within a few hundredths of a second
 fn bkp_go !hw
   s = static BOS

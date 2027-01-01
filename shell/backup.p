@@ -47,6 +47,7 @@ const BKE_MANY 7
 const BKE_WHICH 8
 const BKE_SMALL 9
 const BKE_SHUT 10
+const BKE_MEM 19        ; the words for it are BKU_M19 (pkg/backup): 11 to 18 are other messages of the app
 ; BKS words
 const BK_ERR 1
 const BK_BLOCKS 3
@@ -768,6 +769,10 @@ endfn
 
 ; which blocks are in use, from the lists of all backups: 0, or what went wrong. Uses BKM2
 fn bk_map_build -> i64
+  ; the map has its memory from here until NeOS ends; before that nothing looks at it
+  if bkp_map() == 0
+    ret BKE_MEM
+  end
   mp = static BKMAP
   m = static BKM2
   s = static BKS
