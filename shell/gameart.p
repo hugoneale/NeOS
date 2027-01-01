@@ -4,7 +4,8 @@
 ; soft shadow. Nothing is kept: a row of a card is a few runs of pixels, which costs about what copying a picture would.
 ;   g    0 Solitaire 1 Spider 2 FreeCell 3 Hearts 4 Chess 5 Minesweeper 6 Mahjong 7 Lantern; 16 no game: the page behind them
 ;   how  bits 0 to 7 the radius of the corners, 8 to 11: 0 a card that carries its name below the sign, 1 a wide card, dark below
-;        so that white words can stand on it, sign at the right, 2 the page of a game, dark at the left, 3 no sign, 4 the page by day
+;        so that white words can stand on it, sign at the right, 2 the page of a game, dark at the left, 3 no sign, 4 the page by day, 5 a small
+;        card without a name
 ; GAR: 0 1 where the card starts, 2 3 its size, 4 5 the middle of the shape, 6 7 its turn (cos, sin of 4096), 8 colour, 9 strength,
 ; 10 pixels for 200 units of the sign, 11 12 how far the shape is moved (its shadow), 16.. colours of the row
 static GAR 256
@@ -90,11 +91,28 @@ fn gar_run y:i64 xa:i64 xb:i64
   o = y * W
   a = a + o
   b = b + o
-  for i a b
-    fb.u32[i] = (r & 0xff0000) | ((g >> 8) & 0xff00) | (u >> 16)
-    r += dr
-    g += dg
-    u += du
+  ; eight pixels at a time have one colour: along a row it changes by less than that
+  if (a & 1) != 0
+    fb.u32[a] = (r & 0xff0000) | ((g >> 8) & 0xff00) | ((u >> 16) & 255)
+    a += 1
+  end
+  n = (b - a) / 8
+  i = a / 2
+  for k 0 n
+    c = (r & 0xff0000) | ((g >> 8) & 0xff00) | ((u >> 16) & 255)
+    c = c | (c << 32)
+    fb.u64[i] = c
+    fb.u64[i + 1] = c
+    fb.u64[i + 2] = c
+    fb.u64[i + 3] = c
+    i += 4
+    r += dr * 8
+    g += dg * 8
+    u += du * 8
+  end
+  a += n * 8
+  for k a b
+    fb.u32[k] = (r & 0xff0000) | ((g >> 8) & 0xff00) | ((u >> 16) & 255)
   end
 endfn
 
@@ -108,12 +126,12 @@ fn gar_pale y:i64 xa:i64 xb:i64 k:i64
   p = t.u64[3]
   q = t.u64[4]
   v = t.u64[5]
-  t.u64[0] = r + ((0xff0000 - r) * k >> 8)
-  t.u64[1] = g + ((0xff0000 - g) * k >> 8)
-  t.u64[2] = u + ((0xff0000 - u) * k >> 8)
-  t.u64[3] = p - (p * k >> 8)
-  t.u64[4] = q - (q * k >> 8)
-  t.u64[5] = v - (v * k >> 8)
+  t.u64[0] = r + ((0xff0000 - r) * k / 256)
+  t.u64[1] = g + ((0xff0000 - g) * k / 256)
+  t.u64[2] = u + ((0xff0000 - u) * k / 256)
+  t.u64[3] = p - (p * k / 256)
+  t.u64[4] = q - (q * k / 256)
+  t.u64[5] = v - (v * k / 256)
   gar_run(y, xa, xb)
   t.u64[0] = r
   t.u64[1] = g
@@ -163,6 +181,10 @@ fn gar_card g:i64 how:i64 rad:i64
   if how >= 2
     veil = 14
     most = 90
+  end
+  if how == 5
+    veil = 34
+    most = 0
   end
   if g == 16
     r1 = m * 3 / 5
@@ -375,14 +397,33 @@ fn gar_shape what:i64 u:i64 v:i64 ab:i64
     p = dx * co + dy * si
     q = dy * co - dx * si
     o = py * W
-    for px x0 x1
+    px = x0
+    while px < x1
       e = gar_sd(what, p / 4096, q / 4096, a, b, r)
-      if e < 8
-        cv = imin(8 - e, 16) * k >> 4
-        fb.u32[o + px] = gar_mx(fb.u32[o + px], col, cv)
+      ; far from the edge, inside or out, the next pixels are like this one: as many as three quarters of the way to the edge
+      n = 1
+      if e > 24
+        n = e * 3 / 64
       end
-      p += co * 16
-      q -= si * 16
+      if e < 0 - 24
+        n = (0 - e) * 3 / 64
+      end
+      n = clamp(n, 1, x1 - px)
+      if e < 8
+        cv = imin(8 - e, 16) * k / 16
+        if cv == 256
+          for i 0 n
+            fb.u32[o + px + i] = col
+          end
+        else
+          for i 0 n
+            fb.u32[o + px + i] = gar_mx(fb.u32[o + px + i], col, cv)
+          end
+        end
+      end
+      px += n
+      p += co * 16 * n
+      q -= si * 16 * n
     end
   end
 endfn
@@ -550,6 +591,10 @@ fn art g:i64 x:i64 y:i64 wh:i64 how:i64
     cx = x + w * 72 / 100
     cy = y + h * 44 / 100
     z = h * 62 / 100
+  end
+  if k == 5
+    cy = y + h / 2
+    z = h * 84 / 100
   end
   if k == 2
     cx = x + w * 74 / 100

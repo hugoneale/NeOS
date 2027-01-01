@@ -1380,7 +1380,8 @@ fn chs_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = ty + 52
   pw = 234
   s = clamp(imin((y + h - top - 34) / 8, (w - pw - 84) / 8), 36, 96)
-  bx = x + 36
+  ; on a wide window the board and what is beside it stand in the middle
+  bx = x + 36 + imax(w - s * 8 - pw - 112, 0) / 2
   chs_board(win, bx, top, s)
   chs_panel(win, bx + s * 8 + 28, top, pw, s * 8)
 endfn

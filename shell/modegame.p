@@ -249,8 +249,12 @@ fn mgh_vol d:i64
 endfn
 
 ; ---------------------------------------------------------------- drawing
+; the button of the menu stands beside the way back, and the menu hangs under it at the left
 fn mgh_lx -> i64
-  ret gget(G_W) - 24 - 118
+  ret MDS_X + MDS_S + 24 + utw(F_BTN, T_MG_LIB) + 62 + 10
+endfn
+fn mgh_px -> i64
+  ret MG_MX
 endfn
 fn mgh_my -> i64
   ret MG_BAR + 16
@@ -269,7 +273,7 @@ fn mgh_bar w:i64
   bw = utw(F_BTN, T_MG_LIB) + 62
   sty(19, 0xffffff, 30)
   flat(fb, x, 15, bw, 38)
-  ic(14, x + 16, 25, 18, 0xffffff)
+  ic(85, x + 16, 25, 18, 0xffffff)
   r = t_btn(x + 42, 23, T_MG_LIB, 0xffffff)
   ux_hit(UX_MGB, x, 15, bw, 38)
   ; the menu
@@ -317,7 +321,7 @@ fn mgh_panel w:i64
   H = gget(G_H)
   sty(0, 0x08040a, 120)
   flat(fb, 0, MG_BAR, W, H - MG_BAR)
-  x = W - MG_MX - MG_MW
+  x = mgh_px()
   y = mgh_my()
   h = 112 + MG_ROWS * MG_RH + 44
   sty(28, 0x000000, 70)
@@ -384,7 +388,7 @@ fn mgh_row_at x:i64 y:i64 -> i64
   if mgh_open() == 0
     ret 0 - 1
   end
-  dx = x - (gget(G_W) - MG_MX - MG_MW + 16)
+  dx = x - mgh_px() - 16
   dy = y - mgh_my() - 104
   if dx < 0
     ret 0 - 1
@@ -501,14 +505,14 @@ fn mgh_click w:i64 x:i64 y:i64
   r = mgh_row_at(x, y)
   if r < 0
     ; beside the panel: it goes
-    if x < gget(G_W) - MG_MX - MG_MW
+    if x > mgh_px() + MG_MW
       mgh_menu(0)
     end
     ret
   end
   s.u64[18] = r
   if r == 4
-    v = (x - (gget(G_W) - MG_MX - MG_MW + 130)) * 100 / 220
+    v = (x - mgh_px() - 130) * 100 / 220
     if v >= 0 - 6
       if v <= 106
         ss_put(S_VOL, clamp(v, 0, 100))

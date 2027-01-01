@@ -487,7 +487,7 @@ fn spd_column win:i64 p:i64
   n = spd_n(win, p)
   if n == 0
     gm_slot(x, y, spd_marks(win, p, 0))
-    hit(10 + p, x, y, GM_CW, GM_CH)
+    hit(10 + p, x, y, gm_cw(), gm_ch())
     ret
   end
   at = spd_at(win, p)
@@ -497,24 +497,24 @@ fn spd_column win:i64 p:i64
       dn += 1
     end
   end
-  dy = 24
+  dy = gm_z(24)
   if n - dn > 1
-    dy = clamp((l.u64[3] - y - GM_CH - dn * 8) / (n - dn - 1), 10, 24)
+    dy = clamp((l.u64[3] - y - gm_ch() - dn * gm_z(8)) / (n - dn - 1), gm_z(10), gm_z(24))
   end
   for i 0 n
     c = as_get(win, at + i)
     m = spd_marks(win, p, i)
-    hh = GM_CH
+    hh = gm_ch()
     if i < n - 1
       m = m | 10
       hh = dy
     end
     if c & 64 == 0
       gm_back(x, y, m)
-      y += 8
+      y += gm_z(8)
     else
       gm_card(c, x, y, m)
-      hit(30 + p * 40 + imin(i, 39), x, y, GM_CW, hh)
+      hit(30 + p * 40 + imin(i, 39), x, y, gm_cw(), hh)
       y += dy
     end
   end
@@ -529,10 +529,10 @@ fn spd_foot win:i64 fx:i64 fw:i64 y:i64
     if i == dn - 1
       m = 0
     end
-    gm_card(((ds >> (i * 2)) & 3) * 13 + 12, fx + 16 + i * 20, y, m)
+    gm_card(((ds >> (i * 2)) & 3) * 13 + 12, fx + 16 + i * gm_z(20), y, m)
   end
   k = spd_n(win, 10) / 10
-  x = fx + fw - 16 - GM_CW
+  x = fx + fw - 16 - gm_cw()
   if k == 0
     gm_slot(x, y, spd_marks(win, 10, 0))
   end
@@ -541,9 +541,9 @@ fn spd_foot win:i64 fx:i64 fw:i64 y:i64
     if i == k - 1
       m = spd_marks(win, 10, 0)
     end
-    gm_back(x - (k - 1 - i) * 14, y, m)
+    gm_back(x - (k - 1 - i) * gm_z(14), y, m)
   end
-  hit(20, x - imax(k - 1, 0) * 14, y, GM_CW + imax(k - 1, 0) * 14, GM_CH)
+  hit(20, x - imax(k - 1, 0) * gm_z(14), y, gm_cw() + imax(k - 1, 0) * gm_z(14), gm_ch())
 endfn
 
 fn spd_status win:i64 rx:i64 y:i64
@@ -588,15 +588,16 @@ fn spd_draw win:i64 x:i64 y:i64 w:i64 h:i64
   fh = y + h - 12 - fy
   gm_felt(fx, fy, fw, fh)
   l = static SPD_L
-  g = imax((fw - 10 * GM_CW) / 11, 2)
-  l.u64[0] = fx + g
-  l.u64[1] = GM_CW + g
+  gm_fit(fw, fh, 820, 620)
+  g = gm_gap(fw, 10, 2)
+  l.u64[0] = fx + gm_left(fw, 10, g)
+  l.u64[1] = gm_cw() + g
   l.u64[2] = fy + 16
-  l.u64[3] = fy + fh - GM_CH - 40
+  l.u64[3] = fy + fh - gm_ch() - 40
   for p 0 10
     spd_column(win, p)
   end
-  spd_foot(win, fx, fw, fy + fh - GM_CH - 16)
+  spd_foot(win, fx, fw, fy + fh - gm_ch() - 16)
   msg = as_get(win, SPD_MSG)
   my = fy + fh - 60
   if msg == 1

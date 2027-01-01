@@ -650,15 +650,20 @@ fn lan_frame win:i64
 endfn
 
 fn lan_draw win:i64 x:i64 y:i64 w:i64 h:i64
-  px = x + (w - LAN_W) / 2
+  ; as large as the window has room for, in half steps
+  z = clamp(imin((w - 48) * 2 / LAN_W, (h - 124) * 2 / LAN_H), 2, 8) * 50
+  pw = LAN_W * z / 100
+  ph = LAN_H * z / 100
+  px = x + (w - pw) / 2
+  py = y + 52 + imax(h - 124 - ph, 0) / 2
   if lan_s(LAN_SLOT) == 0
     dk(F_BODY, x + 24, y + 80, AT_LAN_NOROOM, th_ink())
     ret
   end
-  pix_draw(lan_s(LAN_SLOT), px, y + 52, (LAN_W << 16) | LAN_H, 0, 100)
-  hit(1, px, y + 52, LAN_W, LAN_H)
-  dk(F_SMALL, px, y + 426, AT_LAN_KEYS, th_ink())
-  dk(F_SMALL, px, y + 448, AT_LAN_FULL, th_muted())
+  pix_draw(lan_s(LAN_SLOT), px, py, (pw << 16) | ph, 0, z)
+  hit(1, px, py, pw, ph)
+  dk(F_SMALL, px, py + ph + 14, AT_LAN_KEYS, th_ink())
+  dk(F_SMALL, px, py + ph + 36, AT_LAN_FULL, th_muted())
 endfn
 
 fn lan_click win:i64 hit:i64 x:i64 y:i64

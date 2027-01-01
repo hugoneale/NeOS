@@ -1,0 +1,24 @@
+about|Your games: play one, see what you won, and find another.
+10|Home|The games you played last, and all the others.
+11|Library|Every game on this PC, by kind and by name.
+12|Scores|What you played and won in each game.
+13|Settings|Light or dark, the size of the pictures, and controllers.
+14|Type a name. The games that have those letters stay.
+20-27|Shows this game's page, with your scores. Enter plays it at once.
+40-47|Plays this game here. One that is open goes on where it was.
+== 1 the library
+50|Shows every game.
+51|Shows only the card games.
+52|Shows only the board games and puzzles.
+53|Shows only the games where you have to be quick.
+54|Shows only the games that are open now.
+== 2 the scores
+20-26|Shows this game's page. Enter plays it at once.
+== 3 the settings
+70|NeoGames stays dark, also when the desktop is light.
+71|NeoGames is light when the desktop is light, and dark when it is dark.
+72-74|How large the pictures in the library are.
+75|Goes to the desktop and opens Settings, with sound and screen.
+== 4 the page of a game
+60|Plays this game here. One that is open goes on where it was.
+61|Goes to the desktop and plays it there, in a window.

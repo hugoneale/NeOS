@@ -212,6 +212,11 @@ fn mdg_mark win:i64 g:i64 x:i64 y:i64
   rrect(x - 8, y - 8, 16, 16, pk(8, 0x4fd69a, 256))
 endfn
 
+; where the name of a page stands: under the bar, which keeps its height on a small screen
+fn mdg_title -> i64
+  ret imax(mdg_y(88), mdg_g(4) + 60)
+endfn
+
 ; a game as a card with its name; f the letters of the name
 fn mdg_card win:i64 g:i64 x:i64 y:i64 wh:i64 f:i64
   w = wh >> 16
@@ -348,7 +353,7 @@ fn mdg_library win:i64
   b = static GM_T
   ink = mdg_ink(win)
   f = mdg_f(5)
-  dk(f, mdg_x(72), mdg_y(88), AT_MDG_T1, ink)
+  dk(f, mdg_x(72), mdg_title(), AT_MDG_T1, ink)
   dkr(mdg_f(0), mdg_x(1848), mdg_y(130), AT_MDG_SORT, mdg_dim(win))
   ; what to show, with how many there are
   v = as_get(win, MDG_FILT)
@@ -461,7 +466,7 @@ fn mdg_scores win:i64
   dim = mdg_dim(win)
   f = mdg_f(1)
   f0 = mdg_f(0)
-  dk(mdg_f(5), mdg_x(72), mdg_y(88), AT_MDG_T2, ink)
+  dk(mdg_f(5), mdg_x(72), mdg_title(), AT_MDG_T2, ink)
   p = 0
   w = 0
   for g 0 7
@@ -478,7 +483,7 @@ fn mdg_scores win:i64
   n = gm_app(b, n + 1, AT_MDG_TWON)
   gm_say_r(f, mdg_x(1848), mdg_y(122), n, ink)
   for k 0 6
-    dk(f0, mdg_x(560 + k * 212), mdg_y(196), AT_MDG_S0 + k, dim)
+    dk(f0, mdg_x(560 + k * 212), mdg_y(234) - 14 - mdg_lh(f0), AT_MDG_S0 + k, dim)
   end
   rh = mdg_v(94)
   for g 0 7
@@ -537,7 +542,7 @@ fn mdg_choice win:i64 i:i64 id:i64 k:i64 n:i64 v:i64
   end
 endfn
 fn mdg_setpage win:i64
-  dk(mdg_f(5), mdg_x(72), mdg_y(88), AT_MDG_T3, mdg_ink(win))
+  dk(mdg_f(5), mdg_x(72), mdg_title(), AT_MDG_T3, mdg_ink(win))
   mdg_line(win, 0, AT_MDG_LOOK, AT_MDG_LOOKN)
   mdg_choice(win, 0, 70, AT_MDG_L0, 2, as_get(win, MDG_LIGHT))
   mdg_line(win, 1, AT_MDG_SIZET, AT_MDG_SIZEN)

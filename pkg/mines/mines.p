@@ -354,7 +354,11 @@ fn msw_cell win:i64 i:i64 x:i64 y:i64
         if cs >= 32
           f = F_ROWT
         end
-        dsc(f, x, y + (cs - 20) / 2 - 1, s, fit(cs, msw_numcol(c)))
+        if cs >= 48
+          dsc(F_H2, x, y + (cs - F_H2_LH) / 2, s, fit(cs, msw_numcol(c)))
+        else
+          dsc(f, x, y + (cs - 20) / 2 - 1, s, fit(cs, msw_numcol(c)))
+        end
       end
     end
   end
@@ -395,7 +399,7 @@ fn msw_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rows = as_get(win, MSW_H)
   top = ty + 48
   room = y + h - 44 - top
-  cs = clamp(imin((w - 32) / cols, room / rows), 16, 40)
+  cs = clamp(imin((w - 32) / cols, room / rows), 16, imax(40, room / 14))
   bx = x + (w - cs * cols) / 2
   by = top + (room - cs * rows) / 2
   as_set(win, MSW_BX, bx)

@@ -51,7 +51,7 @@ MDG_S0|Played
 MDG_S1|Won
 MDG_S2|Best time
 MDG_S3|Highest score
-MDG_S4|Longest row of wins
+MDG_S4|Most in a row
 MDG_S5|Last played
 MDG_TODAY|Today
 MDG_YDAY|Yesterday
