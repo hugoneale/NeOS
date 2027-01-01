@@ -40,6 +40,11 @@ fn main -> i64 !os
   r = syscall 1 1 o
   o = static MTT
   r = syscall 1 1 o
+  t.u64[0] = mt_chapters()
+  o = slice t 0 8
+  r = syscall 1 1 o
+  o = static MTC
+  r = syscall 1 1 o
   ret 0
 endfn
 '''
@@ -57,9 +62,10 @@ def build():
 
 def read(exe, data):
     r = subprocess.run([exe], input=data, stdout=subprocess.PIPE, timeout=20)
-    if r.returncode or len(r.stdout) != 768: return None
+    if r.returncode or len(r.stdout) != 768 + 8 + 2048: return None
     o = dict(zip(KEYS, struct.unpack('<32q', r.stdout[:256]))); o['pulls'] = struct.unpack('<32q', r.stdout[:256])[24]
     o['text'] = [r.stdout[256 + i * 128:384 + i * 128].split(b'\0')[0].decode('utf-8') for i in range(4)]
+    c = r.stdout[776:]; o['chapters'] = [(struct.unpack_from('<Q', c, i * 64)[0], c[i * 64 + 8:i * 64 + 64].split(b'\0')[0].decode('utf-8')) for i in range(r.stdout[768])]
     return o
 
 def main():
@@ -109,6 +115,9 @@ def main():
     film = ['-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25:duration=7.5'] + tone
     make('film.mp4', ['-i', d + '/s.srt', '-map', '0:v', '-map', '1:a', '-map', '2:s', '-c:v', 'libx264', '-c:a', 'aac', '-c:s', 'mov_text', '-metadata', 'title=The Tide', '-metadata', 'date=2019'], film)
     check('film.mp4', 5, text=['The Tide', '', '', ''], track=0, disc=0, art=False, w=640, h=360, snd=1, subs=1)
+    open(d + '/ch.txt', 'w').write(';FFMETADATA1\n' + ''.join('[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=%s\n' % (i * 2500, i * 2500 + 2500, t) for i, t in enumerate(('The café', 'Out at sea ' * 9, 'Home'))))
+    make('chap.mp4', ['-i', d + '/ch.txt', '-map_metadata', '2', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-c:a', 'aac'], film)
+    g = read(exe, files['chap.mp4'])['chapters']; ok = g == [(0, 'The café'), (2500, ('Out at sea ' * 9)[:55].rstrip()), (5000, 'Home')]; bad += not ok; print('chapters     %s' % ('right' if ok else g))
     make('front.mp4', ['-c:v', 'libx264', '-an', '-movflags', '+faststart'], film[:4]); check('front.mp4', 5, text=[''] * 4, track=0, disc=0, year=0, art=False, w=640, h=360, snd=0)
     make('film.mov', ['-c:v', 'libx264', '-c:a', 'aac'], film); check('film.mov', 5, text=[''] * 4, track=0, disc=0, year=0, art=False, w=640, h=360, snd=1)
     make('film.mpg', ['-c:v', 'mpeg1video', '-c:a', 'mp2'], film)

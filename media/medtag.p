@@ -36,9 +36,13 @@ const MT_OEND 21
 const MT_OBAD 22
 const MT_RATE 23
 const MT_PULLS 24     ; how often the file was read from
+const MT_CHAP 25      ; where the list of chapters is in an MP4, and its bytes
+const MT_CHAPN 26
 static MTS 256
 static MTT 512
 static MTIN 4096
+; the chapters: when each begins, in ms, and its name, 56 bytes ended by a zero
+static MTC 2048
 
 fn mt_get i:i64 -> i64
   s = static MTS
@@ -1098,6 +1102,10 @@ fn mt_mp4 -> i64
         mt_long(mt_be(b + 16, 4), mt_be(b + 12, 4))
       end
     end
+    if id == 0x6368706c
+      mt_set(MT_CHAP, b)
+      mt_set(MT_CHAPN, e - b)
+    end
     if id == 0x746b6864
       tw = mt_be(e - 8, 4) >> 16
       th = mt_be(e - 4, 4) >> 16
@@ -1129,6 +1137,48 @@ fn mt_mp4 -> i64
     end
   end
   ret MT_MP4
+endfn
+
+; the chapters of the film mt_read has just read into MTC; how many, 32 at most
+fn mt_chapters -> i64
+  p = mt_get(MT_CHAP)
+  if p == 0
+    ret 0
+  end
+  e = p + mt_get(MT_CHAPN)
+  q = p + 4
+  if mt_u8(p) != 0
+    q += 4
+  end
+  n = imin(mt_u8(q), 32)
+  q += 1
+  c = static MTC
+  o = static MTT
+  k = 0
+  for i 0 n
+    if q + 9 <= e
+      l = mt_u8(q + 8)
+      mt_text(0, q + 9, l, 3)
+      c.u64[k * 8] = mt_be(q, 8) / 10000
+      m = mt_get(MT_LEN)
+      if m > 55
+        m = 55
+        while m > 0
+          if o[m] & 0xc0 != 0x80
+            break
+          end
+          m -= 1
+        end
+      end
+      for j 0 m
+        c.u8[k * 64 + 8 + j] = o[j]
+      end
+      c.u8[k * 64 + 8 + m] = 0
+      k += 1
+      q += 9 + l
+    end
+  end
+  ret k
 endfn
 
 fn mt_long all:i64 each:i64
