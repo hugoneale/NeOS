@@ -100,6 +100,10 @@ STATES = {
     'studio': app('studio'), 'studio: changes': then(app('studio'), 340, 182), 'studio: functions': then(app('studio'), 447, 182),
     'studio: scoreboard': then(app('studio'), 556, 182), 'studio: history': then(app('studio'), 663, 182),
 }
+# the Tablet (shell/tablet.p): an app, the page of every app, a side to fill, two side by side, the keyboard
+TABLET = ['K 32 1', 'T', 'R', 'K 50 0'] + ['T', 'R'] * 16
+STATES.update({'tablet': go(TABLET, 101), 'tablet: home': go(TABLET, 900), 'tablet: a side': go(TABLET, 251), 'tablet: two': go(TABLET, 251, 101),
+               'tablet: keyboard': go(TABLET, 901), 'tablet: search': go(TABLET, 900, 902)})
 # Program Check with a Windows program written here (tests/pemake.py), put into a file byte by byte and opened from the drawer
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build

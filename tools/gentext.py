@@ -318,11 +318,30 @@ TAB_TOP|Tabs on top
 TAB_FIND|Search tabs
 MD_DESK|Desktop
 MD_GAMES|Games
-MD_MEDIA|Films and music
-MD_AI|AI and projects
+MD_MEDIA|Media
+MD_AI|Project
+MD_TAB|Tablet
 MD_HERE|You are here
 MD_READY|Kept ready
 MD_COLD|Not loaded
+TB_HOME|Home
+TB_KEYS|Keyboard
+TB_BACK|Back
+TB_CHOOSE|Choose an app for this side
+TB_DEL|Delete
+TB_ENTER|Enter
+TB_TAB|Tab
+TB_ESC|Esc
+TB_HIDE|Hide
+TB_NUM|123
+TB_ABC|abc
+TB_SHIFT|Shift
+TB_L0|qwertyuiop
+TB_L1|asdfghjkl
+TB_L2|zxcvbnm,.
+TB_N0|1234567890
+TB_N1|@#$%&*()'
+TB_N2|-/:;+=!?"
 MG_LIB|NeoGames
 MG_MENU|Menu
 MG_NOW|Now playing

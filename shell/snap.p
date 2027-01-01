@@ -803,6 +803,10 @@ fn fly_tick
   if ov(0) != OV_NONE
     ret
   end
+  ; the Tablet places its apps itself
+  if tab_on() != 0
+    ret
+  end
   t = ov(8)
   if t <= 0
     ret

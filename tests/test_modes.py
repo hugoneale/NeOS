@@ -25,7 +25,8 @@ def case(name, steps):
 # 12 shells loaded, 13 the row whose name shows and one more, 21 to 23 the first cell of a shell, and of NeoMedia the page it shows
 DESK, GAMES, MEDIA, AI = 0, 1, 2, 3
 CORNER = (50, 34)
-def row(m): return (51, 66 + 6 + m * 58 + 29)
+ROW = {DESK: 0, MEDIA: 2, AI: 3, GAMES: 4}          # the order of the list: the desktop, the Tablet (tests/test_tablet.py), then these
+def row(m): return (51, 66 + 6 + ROW[m] * 58 + 29)
 REST = 70      # a tick of the simulator is 33 ms
 SPACE, ENTER, ESC, SUPER, DOWN = 32, 13, 27, 255, 201
 def go(m): return click(*CORNER) + click(*row(m)) + T(20)

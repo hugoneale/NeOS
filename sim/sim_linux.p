@@ -1166,12 +1166,12 @@ fn main -> i64 !os
         end
       end
       if eq a 39
-        ; E 39 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
+        ; E 39 what value: the modes (shell/mode.p). 0 to 4: the state of that mode, 4 the Tablet, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
         ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
         ; of the game inside Games, 15: is its menu open, 21 to 23: the
         ; first cell of that mode's shell, and of NeoMedia the page it shows
         v = 0
-        if lt bb 4
+        if lt bb 5
           v = call mds_state bb
         end
         if eq bb 10
@@ -1194,6 +1194,13 @@ fn main -> i64 !os
         end
         if eq bb 15
           v = call mgh_open
+        end
+        if gt bb 23
+          ; 24 and on: the Tablet (tab_say in shell/tablet.p): is it on, the app at the left, at the right, is the home page in front,
+          ; is a side being chosen, is the keyboard up, the left one's part of the width, the page of the apps
+          mm = sub bb 24
+          v = call tab_say mm
+          bb = 0
         end
         if gt bb 20
           v = 0

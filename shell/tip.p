@@ -342,6 +342,11 @@ fn tip_text k:i64 -> i64
     end
     if id >= UX_WINBTN
       if id < TIP_AREA
+        if id == UX_WINBTN + 1
+          if tab_on() != 0
+            id = UX_TBHALF
+          end
+        end
         ret tip_find(0, 0, id)
       end
     end
@@ -353,6 +358,11 @@ fn tip_text k:i64 -> i64
     ret tip_find(a, g.u64[win & 15], id)
   end
   if gget(G_STAGE) == ST_DESK
+    if id == UX_WMAX
+      if tab_on() != 0
+        id = UX_TBHALF
+      end
+    end
     a = dock_of(id)
     if a > 0
       ret tip_app(a)

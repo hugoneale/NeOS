@@ -124,7 +124,7 @@ try:
     if OUT:
         q.press('esc', settle=3); q.press('esc', settle=3)
         q.typ('har'); time.sleep(4); still(q, 'neomedia-search'); q.press('esc', settle=3); q.press('esc', settle=3)
-        for _ in range(4): q.press('tab', settle=3)
+        q.press('tab', settle=3)
         still(q, 'neomedia-settings')
     check(q.alive(), 'NeOS still runs')
 finally:

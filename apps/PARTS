@@ -20,6 +20,7 @@ game.p
 ../shell/gameart.p
 ../shell/mode.p
 ../shell/modegame.p
+../shell/tablet.p
 picw.p
 ../shell/shot.p
 ../shell/wallpic.p

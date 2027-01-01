@@ -138,6 +138,11 @@ fn taskbar_click i:i64
     call wm_restore id
     ret
   end
+  m = call tab_on
+  if ne m 0
+    call wm_raise id
+    ret
+  end
   if eq f id
     call wm_minimise id
   else
@@ -607,6 +612,10 @@ fn key_super c:i64 mods:i64 -> i64
 endfn
 
 fn key_desk c:i64 mods:i64
+  s = call tab_hear c mods
+  if ne s 0
+    ret
+  end
   s = call gget G_START
   f = call gget G_FOCUS
   if eq c K_SUPER
@@ -1043,6 +1052,10 @@ fn shell_move x:i64 y:i64
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  k = call tab_move x
+  if ne k 0
+    ret
+  end
   k = call lt_move x y
   if ne k 0
     ret
@@ -1143,6 +1156,11 @@ fn shell_down x:i64 y:i64
   end
   ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
   s = call mds_busy
+  if ne s 0
+    ret
+  end
+  ; the handle between two apps, and the keyboard on the screen (shell/tablet.p)
+  s = call tab_down key
   if ne s 0
     ret
   end
@@ -1256,6 +1274,11 @@ fn shell_down x:i64 y:i64
     again = call double_click id
     if ne again 0
       call wm_toggle_max id
+      ret
+    end
+    ; on the Tablet an app stays where it stands
+    m = call tab_on
+    if ne m 0
       ret
     end
     m = call wget id W_MODE
@@ -1392,6 +1415,10 @@ fn shell_click x:i64 y:i64 key:i64
   end
   ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)
   used = call mds_click x y
+  if ne used 0
+    ret
+  end
+  used = call tab_click key
   if ne used 0
     ret
   end
@@ -1580,6 +1607,12 @@ fn drop_snap d:i64 p:i64
 endfn
 
 fn shell_up x:i64 y:i64
+  c = call tab_up
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   c = call lt_up x y
   if ne c 0
     call gset G_PRESS 0
@@ -1714,6 +1747,12 @@ fn shell_wheel n:i64
   w = shr h 8
   ; in a mode the wheel is its shell's (shell/mode.p)
   s = call mds_cur
+  if eq s 0
+    g = call tab_wheel n
+    if ne g 0
+      ret
+    end
+  end
   if ne s 0
     w = call mds_win s
     g = call mgh_on
@@ -1799,6 +1838,7 @@ fn shell_tick
   call wm_clients
   call wm_reap
   call ts_tick
+  call tab_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick

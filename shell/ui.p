@@ -190,6 +190,16 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   call flat fb ox oy 2 12
   ox2 = add ox 10
   call flat fb ox2 oy 2 12
+  tb_ = call tab_on
+  if ne tb_ 0
+    ; on the Tablet the middle one gives half of the screen away: a line down the square. There is no button to put it away
+    tb_ = call tb 1
+    if eq tb_ 0
+      ox = sub mx 1
+      call flat fb ox oy 2 12
+    end
+    ret
+  end
   nx = sub cx 92
   lx = sub nx 6
   call flat fb lx cy 12 2
@@ -401,7 +411,10 @@ fn draw_window fb:buf id:i64
     call ux_hit k bx0 by0 44 40
     k = add k 1
     bx0 = sub bx0 46
-    call ux_hit k bx0 by0 44 40
+    pp = call tab_on
+    if eq pp 0
+      call ux_hit k bx0 by0 44 40
+    end
     pp = call pn_is a
     if ne pp 0
       k = add k 1
@@ -439,6 +452,8 @@ fn draw_window fb:buf id:i64
   end
   md = call wget id W_MODE
   sz = call wm_docked id
+  tb_ = call tab_on
+  sz = or sz tb_
   if ne md M_MAX
     if eq sz 0
       ; the edges that change its size
@@ -776,10 +791,16 @@ fn shell_draw fb:buf
   if eq st ST_LOGIN
     call draw_login
   end
+  tb_ = call tab_on
   if eq st ST_DESK
-    call tl_desk
-    call draw_windows fb
-    call draw_preview fb
+    call tab_fit
+    if ne tb_ 0
+      call tab_draw fb
+    else
+      call tl_desk
+      call draw_windows fb
+      call draw_preview fb
+    end
     ; while Start is open the windows behind it step back
     sa = call mo_px mo.st_a
     if gt sa 7
@@ -795,7 +816,11 @@ fn shell_draw fb:buf
     call desk_trial
     ; Start is the bottom bar grown tall: it is drawn with the bars (shell/desk.p)
     call full_draw
-    call fl_bars
+    if ne tb_ 0
+      call tab_bars
+    else
+      call fl_bars
+    end
     call ov_draw
   end
   if eq st ST_DESK
