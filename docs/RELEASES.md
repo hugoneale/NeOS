@@ -46,8 +46,8 @@ tomography and calibration (E.8). Twin kernels, the install pipeline and the Com
 
 | Version | Goes in |
 |---|---|
-| NeOS 0.16.0 | The shell switcher. Polishing the shells (the desktop, AI and projects, NeoGames). Performance. The P-Type upgrade (Prism). Behind those four: ARM64, and the first start on Hugo's own PC |
-| NeOS 0.17.0 | PyTorch in NeOS. AI shared between NeOS computers. More SmartDrivers. A full review of the whole system |
+| NeOS 0.16.0 | The shell switcher. Polishing the shells (the desktop, AI and projects, NeoGames). Performance. The P-Type upgrade (Prism). Behind those four, and still open when it went out: ARM64, and the first start on Hugo's own PC |
+| NeOS 0.17.0 | First a shell for tablets and the whole shell for films and music (Hugo, 1 January 2027: five shells, Desktop, Tablet, Media, Projects and Games). Then PyTorch in NeOS. AI shared between NeOS computers. More SmartDrivers. A full review of the whole system |
 
 ## Working assumptions
 
