@@ -3148,5 +3148,5 @@ endfn
 
 ; where the desktop's tiles begin: under the top bar, and they travel there when it changes
 fn tl_top -> i64
-  ret ani(AK_ONE | 30, toph(), 260)
+  ret ani(AK_ONE | 34, toph(), 260)
 endfn
