@@ -582,7 +582,7 @@ fn vol_x -> i64
 endfn
 fn desk_vol
   x = vol_x()
-  y = toph() + 6
+  y = bar_foot() + 6
   desk_panel(x, y, 300, 206, 240)
   ux_hit(UX_BLOCK, x, y, 300, 206)
   was = cw()
@@ -1484,7 +1484,7 @@ fn desk_trial
     ret
   end
   x = (gget(G_W) - 520) / 2
-  y = toph() + 12
+  y = bar_foot() + 12
   desk_panel(x, y, 520, 56, 240)
   ux_hit(UX_BLOCK, x, y, 520, 56)
   a = dk(F_SMALL, x + 20, y + 19, AT_PN_TRIAL, th_ink())

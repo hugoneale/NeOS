@@ -38,7 +38,7 @@ fn st_wide -> i64
 endfn
 ; the most it may hold above its bar
 fn st_most -> i64
-  ret imin(700, gget(G_H) - toph() - taskband() - 24)
+  ret imin(700, gget(G_H) - toph() - dock_full() - 24)
 endfn
 ; the side of one cell of the tiles' grid, ten across with 12 between them
 fn st_cell -> i64

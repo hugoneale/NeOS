@@ -103,7 +103,7 @@ backdrops. `colour` checks the purpose colours: writing on each fill, one lightn
 
 ## What is not there yet
 
-On Lattice now: the top bar, the dock, window title bars, menus, the Getting Started window and the bar of Edit layout. In the shell everything else still places itself by hand.
-The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: flyouts and tips (anchors); Settings; then the
+On Lattice now: the top bar, the dock, window title bars, menus, the Getting Started window, the places of tips and of the volume list and the bar of Edit layout. In the shell everything else still places itself by hand.
+The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: Settings; then the
 apps. Apps that run as programs of their own (`prog/PROGS`) need the list to travel over `prog/sdk.p` first. A screen that moves
 takes its off-scale distances with it: the audit before this work found 315 of 889 gaps beside the scale.
