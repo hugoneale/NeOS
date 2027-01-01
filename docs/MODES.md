@@ -9,7 +9,8 @@ NeOS has four modes. Each but the desktop is one shell that covers the whole scr
 | Films and music | `pkg/modemedia` | watching and listening from the sofa |
 | AI and projects | `pkg/modeai` | the agents and the work they do |
 
-The three shells are empty for now: each shows its name and a count, which is enough to see what being kept ready keeps.
+AI and projects is built (below). The other two are empty for now: each shows its name and a count, which is enough to see what being
+kept ready keeps.
 The keeper of the modes is `shell/mode.p`. Its test is `tests/test_modes.py`, in the simulator.
 
 ## The switcher
@@ -28,6 +29,32 @@ From the keys: Super+Space opens the list, and in a mode the Super key alone doe
 
 On the desktop the corner used to hold the NeOS mark, which opened the system menu. That menu now opens from the name of the
 app beside it, and from the right button on the corner as before.
+
+## AI and projects
+
+A project is a folder. Those in `/home/neo/Projects` are projects, and so is any other folder whose path is a line of
+`Projects/Folders.txt` ("Start from a folder" writes it there; the folder itself is not moved or changed).
+
+| On the screen | In the folder |
+|---|---|
+| a branch | a folder in the project, in the order they were made; at most eight show |
+| a green leaf | a note: `.txt` or `.md` |
+| an orange ring, or a white leaf with a tick | a line `- [ ] something` of any note, or `- [x]` when it is done |
+| a blue leaf | any other file |
+| what lies on the ground | files and tasks in the project's own folder |
+
+Nothing else is kept. Ticking a task changes one letter of that note, a new task is a line at the end of `Tasks.txt`, and what another app
+changes shows here within a second.
+
+- **Home.** Say what you want to make. A word such as app, picture, letter or repair chooses a plan, or press one: folders with first
+  tasks, all plain files you can change. Without one there is only the folder and your words as `About.txt`.
+- **Plant and Board** show the same things. The line under the plant hides the leaves changed last, so one can watch it grow.
+- **A branch** has its notes as paper, its tasks and its files. A note or file opens on the desktop, and the mode goes there with it
+  (`mds_leave`); coming back, everything is as it was.
+- **Ask VEGA** is the conversation VEGA has in the Hive. VEGA is not told about the project. An answer can be kept as a note.
+- **The helpers** are the five agents, with the question that waits for a yes, and their one switch.
+
+Its tests are `tests/test_projects.py` and the last part of `tests/test_hive.py`.
 
 ## Loading and unloading
 
@@ -68,4 +95,5 @@ What a shell holds beyond that (pictures, sound, a model) is what decides whethe
 - Holding a running game still while another mode is in front.
 - The list from a controller (holding the NeOS button), and over a game or film that has the whole screen.
 - Letting a kept shell go after half an hour unused, and when memory runs short.
-- The shells themselves.
+- The shells of Games and of Films and music.
+- Helpers that work on a project by themselves, and a plan written by VEGA.

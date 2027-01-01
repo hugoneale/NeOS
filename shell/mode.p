@@ -290,6 +290,16 @@ fn mds_go m:i64
   xfade_start()
 endfn
 
+; a shell has opened an app's window and goes to the desktop with it (prog/desk.txt): the window on top gets the keys
+fn mds_leave
+  s = static MDSW
+  if mds_cur() == 0
+    ret
+  end
+  s.u64[3] = wm_top_visible()
+  mds_go(0)
+endfn
+
 ; the lock, or signing out: the desktop is what one comes back to. The shells stay as they are
 fn mds_home
   s = static MDSW

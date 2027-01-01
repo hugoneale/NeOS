@@ -24,6 +24,10 @@ about|Your agents: what each is doing, what it did, and what waits for your yes.
 ~2|What this agent does by itself, what it asks you first, and what it never does.
 == 1 all agents
 40-49|Opens a talk with this agent, and shows what it may do.
+== 2 a conversation
+3|Older chat|Shows the conversation before this one.
+4|Newer chat|Shows the next conversation.
+12|Starts an empty conversation. The old one is kept.
 
 app A_RES
 about|How busy this PC is right now: processor, memory, network, drive and warmth.

@@ -2160,6 +2160,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   if mine > 0
+    tip_page(2)
     pb_new()
     if at > 0
       pb_n(at)

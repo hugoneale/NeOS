@@ -1,11 +1,14 @@
-# The shell of the mode "AI and projects" (shell/mode.p, docs/MODES.md). For now it is empty: it says which mode it is and counts, so that
-# one can see what is kept while it is kept ready and what is gone after it was unloaded.
+# The shell of the mode "AI and projects" (shell/mode.p, docs/MODES.md): folders of the user's as projects, each drawn as a plant whose
+# branches are its folders and whose leaves are its notes, tasks and files; what is to do next; the helpers; and VEGA to ask.
 id 242
 name AI and projects
 size 1280 720
 icon 6 violet
 prefix mda
-rights -
-folder -
-tick 0
+rights fr,fw,op,ag,nx,px
+folder /home/neo
+tick 15
 group work
+uses apps/files.p apps/pic.p apps/viewer.p everyday/evd.p
+prog prog/faces.p
+room VIMG 8388608

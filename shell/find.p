@@ -966,6 +966,22 @@ fn ds_exact -> i64
   end
   ret 0
 endfn
+; the app whose whole name was typed ("AI and projects" is a name, not a question), or 0
+fn ds_isapp ql:i64 -> i64
+  nb = static DRN
+  for a 1 NAPPS
+    if app_has(a) != 0
+      m = app_name(a, nb)
+      if m == ql
+        t = slice nb 0 m
+        if dr_has(t) != 0
+          ret a
+        end
+      end
+    end
+  end
+  ret 0
+endfn
 ; what is typed has changed: look everything up again
 fn ds_build
   gset(G_DSTALE, 0)
@@ -986,11 +1002,18 @@ fn ds_build
     n.u64[5] = 1
     ret
   end
+  named = ds_isapp(ql)
+  if named != 0
+    ds_more(0, DS_APP | (named << 8))
+  end
   for a 1 NAPPS
     if app_has(a) != 0
       r = app_matches(a, ql)
       if r == 0
         r = iq_app(a)
+      end
+      if a == named
+        r = 0
       end
       if r != 0
         ds_more(0, DS_APP | (a << 8))
@@ -1065,7 +1088,7 @@ fn ds_build
     end
   end
   ; "who is anna": the card is here
-  if n.u64[4] != 0
+  if n.u64[4] + named != 0
     ask = 0
   end
   late = 0
