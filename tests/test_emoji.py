@@ -35,6 +35,7 @@ emo = mkemoji.read()
 assert len(emo) > 1000 and len({e[0] for e in emo}) == len(emo), 'assets/emoji.bin: more than a thousand, none twice'
 note = lambda: Sc().app('note')
 case('Enter types the first one, and the keyboard stays open', note().board().key(ENTER).key(ENTER).key(ESC).all().clip('😀😀'))
+case('and so does the other Enter', note().board().key(10).key(ESC).all().clip('😀'))
 case('the arrows choose another', note().board().key(RIGHT).key(DOWN).key(ENTER).key(ESC).all().clip(chr(emo[10][0])))
 case('a press types one', note().board().press(CELL + 2).key(ESC).all().clip(chr(emo[2][0])))
 case('it is found by its name', note().board().typ('birthday').key(ENTER).key(ESC).all().clip('🎂'))

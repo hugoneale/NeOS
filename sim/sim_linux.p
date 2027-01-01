@@ -1097,8 +1097,12 @@ fn main -> i64 !os
       end
       if eq a 33
         ; E 33 byte 1: this byte, past the letters of a font, is as wide as "?"
-        v = call glyph_adv F_TINY bb
-        q33 = call glyph_adv F_TINY 63
+        t = static CLPB
+        st8 t 0 bb
+        s1 = slice t 0 1
+        v = call tbuf_w F_TINY s1
+        st8 t 0 63
+        q33 = call tbuf_w F_TINY s1
         if eq v q33
           v = 1
         end

@@ -415,6 +415,10 @@ fn cl_wheel by:i64
   cls_set(1, clamp(cls(1), f, f + CL_SEE - 1))
 endfn
 fn cl_key c:i64 mods:i64 -> i64
+  if c == 10
+    ; the other code of Enter
+    c = 13
+  end
   if c == 9
     ; round the controls, as everywhere
     if mods & 8 != 0

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The clipboard history in the booted NeOS: a pinned text is there again after a restart, and one that was not pinned is gone
-(shell/clipkeep.p). Run: tests/test_os_clips.py [--built]   (QEMU)"""
+(shell/clipkeep.p); the emoji keyboard types into a program. Run: tests/test_os_clips.py [--built]   (QEMU)"""
 import os, subprocess, sys, time
+import numpy as np
+from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -49,6 +51,14 @@ try:
     try: q.wait_for('csA', 1, 60); ok = True
     except TimeoutError: ok = False
     check(ok, 'deleted there, it is gone from the drive too')
+    # Notes is a program of its own here: what is chosen reaches it, and it draws it
+    q.press('esc', settle=1); q.press('meta_l', settle=2); q.typ('notes'); time.sleep(2); q.press('ret', settle=8)
+    q.typ('a'); q.key('meta_l', 'dot'); time.sleep(3); q.press('ret', settle=2); q.press('ret', settle=2)
+    q.typ('pound'); time.sleep(2); q.press('ret', settle=2); q.press('esc', settle=3)
+    q.shot('build/clips-3.ppm')
+    im = np.asarray(Image.open('build/clips-3.ppm').convert('RGB')).astype(int)
+    yellow = (im[:, :, 0] > 240) & (im[:, :, 1] > 170) & (im[:, :, 1] < 225) & (im[:, :, 2] < 90)
+    check(yellow.sum() > 200, 'two emoji stand in Notes (%d yellow pixels)' % yellow.sum())
 finally:
     q.close()
 print('%d failed' % len(fails))
