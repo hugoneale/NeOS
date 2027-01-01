@@ -700,7 +700,7 @@ endfn
 
 ; ---------------------------------------------------------------- controls that wait: what will stand there, in grey, and nothing to press
 fn off_ink -> i64
-  ret mix(th_muted(), th_field(), 110)
+  ret mix(th_muted(), th_field(), 72)
 endfn
 fn off_box x:i64 y:i64 w:i64
   rrect(x, y, w, 36, pk(8, th_edge(), 150))

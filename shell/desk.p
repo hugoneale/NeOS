@@ -176,6 +176,15 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   end
   shade = lc_tint(0x2a0c16)
   lc_room(0)
+  ; what lies under the bar is looked at first, so that the writing on it can be promised (shell/ground.p). A card draws without this
+  see = 0
+  if gq_on() == 0
+    if own < 0
+      see = 1
+      gnd_under(fb, gget(G_W), x, y, w << 32 | h)
+      gnd_layer(tint, a)
+    end
+  end
   raise(x, y, w, h, 14, 3)
   material(tint, a, 3, 2, 14)
   fx_rect(x, y, w, h, 14)
@@ -190,10 +199,18 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
       ret
     end
   end
+  ; the veil is as strong as the writing needs here and no stronger
+  need = 0
   if bar_ink() == 0xffffff
-    veil(x, y, w, h, 14, 24 << 40 | 84 << 24 | shade)
+    if see != 0
+      need = imin(gnd_need(shade, 0xffffff, 450), 220)
+    end
+    veil(x, y, w, h, 14, imax(24, need) << 40 | imax(84, need) << 24 | shade)
   else
-    veil(x, y, w, h, 14, 60 << 40 | 0xffffff)
+    if see != 0
+      need = imin(gnd_need(0xffffff, bar_ink(), 450), 220)
+    end
+    veil(x, y, w, h, 14, imax(60, need) << 40 | need << 24 | 0xffffff)
   end
 endfn
 ; a text button; hot = filled with the accent

@@ -230,13 +230,13 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 | purpose | means | tint | bar | ink | dark tint | dark ink |
 |---|---|---|---|---|---|---|
 | violet | agents, AI, chat | #E8E2F8 | #8E87EC | #5B3FB0 | #352C52 | #C9BBFF |
-| blue | network, web, other devices | #D9EAF8 | #5B9BDD | #1D5C9E | #1F3850 | #A9D2FA |
-| green | code, running, healthy | #DAF1E3 | #4FB286 | #1B6B47 | #1D3F30 | #9EE0BD |
-| amber | files, storage, documents | #FAE6CC | #E79E5B | #8A4B08 | #4A3218 | #FFCB94 |
-| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #432A2C | #FFB3B8 |
+| blue | network, web, other devices | #D9EAF8 | #5EA5E0 | #1D5C9E | #1F3850 | #A9D2FA |
+| green | code, running, healthy | #DAF1E3 | #6DB788 | #1B6B47 | #1D3F30 | #9EE0BD |
+| amber | files, storage, documents | #FAE6CC | #E5995D | #8A4B08 | #4A3218 | #FFCB94 |
+| rose | media, looks; also power, delete, failure | #F9DAD9 | #DA6E77 | #A3283A | #432A2C | #FFB3B8 |
 | slate | the system itself | #D9DFE6 | #7A8796 | #43505F | #323A44 | #C3CEDA |
-| teal | sums and measures | #D3EDE7 | #5AA79A | #1F5F57 | #1D3D39 | #9FDCD1 |
-| yellow | writing | #FCEBC8 | #E0A94A | #7A5208 | #463613 | #F7D48B |
+| teal | sums and measures | #D3EDE7 | #60A496 | #1F5F57 | #1D3D39 | #9FDCD1 |
+| yellow | writing | #FCEBC8 | #E4AE47 | #7A5208 | #463613 | #F7D48B |
 
 - One purpose colour per card. A screen may hold several cards of different purposes, but a colour never decorates.
 - Colour is never the only sign: a word, a number or an icon says the same thing.

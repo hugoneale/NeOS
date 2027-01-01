@@ -122,3 +122,44 @@ fn gnd_ink ink:i64 want:i64 -> i64
   end
   ret to
 endfn
+
+; the ground is what stands in the picture now at x, y, w wide and h high (side by side << 32 | the first): each place of 32 pixels as the
+; blur will see it, which is its middle colour and not its brightest dot
+fn gnd_under fb:buf row:i64 x:i64 y:i64 wh:i64
+  w = wh >> 32
+  h = wh & 0xffffffff
+  gnd_set(0xffffff, 0)
+  cy = 0
+  while cy < h
+    cx = 0
+    while cx < w
+      r = 0
+      g = 0
+      b = 0
+      n = 0
+      dy = 4
+      while dy < 32
+        if cy + dy < h
+          p = (y + cy + dy) * row + x + cx
+          dx = 4
+          while dx < 32
+            if cx + dx < w
+              c = fb.u32[p + dx]
+              r += (c >> 16) & 255
+              g += (c >> 8) & 255
+              b += c & 255
+              n += 1
+            end
+            dx += 8
+          end
+        end
+        dy += 8
+      end
+      if n > 0
+        gnd_add((r / n) << 16 | (g / n) << 8 | (b / n))
+      end
+      cx += 32
+    end
+    cy += 32
+  end
+endfn
