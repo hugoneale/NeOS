@@ -42,12 +42,12 @@ Worked on beside the releases, joining one only after passing their own check: a
 native NeOS on open glasses hardware, the JEPA prototype (E.4) and one shared learned state for all agents (C.7), more sensors,
 tomography and calibration (E.8). Twin kernels, the install pipeline and the Compute Chain form a later 2.0 line and are not split yet.
 
-## The next two, as Hugo set them (31 December 2026)
+## The next two, as Hugo set them (31 December 2026 and 1 January 2027)
 
 | Version | Goes in |
 |---|---|
 | NeOS 0.16.0 | The shell switcher. Polishing the shells (the desktop, AI and projects, NeoGames). Performance. The P-Type upgrade (Prism). Behind those four, and still open when it went out: ARM64, and the first start on Hugo's own PC |
-| NeOS 0.17.0 | First a shell for tablets and the whole shell for films and music (Hugo, 1 January 2027: five shells, Desktop, Tablet, Media, Projects and Games). Then PyTorch in NeOS. AI shared between NeOS computers. More SmartDrivers. A full review of the whole system |
+| NeOS 0.17.0 | In this order. (1) A shell for tablets, and the whole shell for films and music: five shells, Desktop, Tablet, Media, Projects and Games. (2) The design put in order in the whole system: even spacing and padding both ways, tests of contrast, colour and translucency on every screen. (3) One way to lay out and draw every element, in P-Type: anchors, spacing, padding and break points as web pages have them, so that everything can be edited anywhere and adapts live, with its own animation system; researched, shown and tested first, then taken up by all of NeOS. (4) PyTorch in NeOS. (5) AI shared between NeOS computers. (6) More SmartDrivers. (7) A full review of the whole system |
 
 ## Working assumptions
 
