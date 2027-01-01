@@ -45,6 +45,7 @@ const EC_COLS 19          ; at most so many beside each other in a grid
 const EC_LAST 20          ; its form the time before, so that it does not flicker
 const EC_TAG 21           ; for who draws it
 const EC_ROW 22           ; its row in shell/latmove.p
+const EC_COL 23           ; the colour of its words
 ; what Lattice finds
 const EC_X 24
 const EC_Y 25

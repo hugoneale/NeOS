@@ -4,7 +4,6 @@
 ;   lt_text(key, font, text, colour)     words that break into lines when it is narrow. The text is AT_, or T_ | CT_T
 ;   lt_solve(surface, x, y, w, h)        places everything; then draw with lt_say(i), or EC_X to EC_H and lt_a(i)
 ;   lt_over(surface, window)             after the drawing: the outlines while editing
-const EC_COL 23
 const LS_BAR 200         ; the surfaces: 1000 + the app for a window, or one of these
 const LS_TOOL 201
 const LS_WIN 1000

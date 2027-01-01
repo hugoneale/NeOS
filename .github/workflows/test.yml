@@ -112,7 +112,7 @@ jobs:
           # what has no place in an image yet and runs on the build machine alone: the browser's page engine (HTML, CSS, layout, drawing, JavaScript),
           # its pictures (GIF, WebP, SVG) and the decoders for sound files, which are held against ffmpeg
           - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_winmath.py && python3 tests/test_web.py && python3 tests/test_js.py && python3 tests/test_keep.py && python3 tests/test_gz.py && python3 tests/test_picx.py && python3 tests/test_svg.py && python3 tests/test_sound_files.py && python3 tests/test_media_names.py && python3 tests/test_media_tags.py && python3 tests/test_media_subs.py && python3 tests/test_media_library.py && python3 tests/test_film_files.py && python3 tests/test_h264.py"}
-          - {name: media, run: "sudo apt-get install -y -q ffmpeg > /dev/null && tools/build.sh && python3 tests/test_pcm.py && tools/build_sim.sh && python3 tests/test_media_apps.py && python3 tests/test_media_image.py"}
+          - {name: media, run: "sudo apt-get install -y -q ffmpeg > /dev/null && tools/build.sh && python3 tests/test_pcm.py && tools/build_sim.sh && python3 tests/test_media_apps.py && python3 tests/test_neomedia.py --built && python3 tests/test_media_image.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

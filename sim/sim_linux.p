@@ -1169,7 +1169,7 @@ fn main -> i64 !os
         ; E 39 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
         ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
         ; of the game inside Games, 15: is its menu open, 21 to 23: the
-        ; count of that mode's empty shell
+        ; first cell of that mode's shell, and of NeoMedia the page it shows
         v = 0
         if lt bb 4
           v = call mds_state bb
@@ -1200,7 +1200,12 @@ fn main -> i64 !os
           mm = sub bb 20
           mw = call mds_win mm
           if ne mw 0
-            v = call as_get mw 0
+            mm = 0
+            if eq bb 22
+              ; MDM_PAGE, by its number: the installer's simulator has no programs
+              mm = 50
+            end
+            v = call as_get mw mm
           end
         end
       end
