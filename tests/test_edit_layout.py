@@ -38,6 +38,10 @@ u = hits(moved + click(*mid(m[LT]))); say('Undo puts it back where it was', orde
 hid = moved + click(*mid(m[LT + 6])); g = hits(hid); say('Hide takes it off the bar', CTL not in g, order(g))
 r = hits(hid + click(*mid(m[LT + 1]))); say('Put back brings everything back', order(r) == first and r[CTL] == h[CTL], order(r))
 done = moved + click(*mid(m[LT + 7])); d = hits(done); say('Done closes the bar and keeps the change', LT not in d and order(d) == order(m), order(d))
+def one_step(still):
+    """how far the icon is from its new place three ticks after Undo"""
+    q = hits(([f'P 10 1'] if still else []) + moved + [f'M {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(1) + [f'D {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(1) + [f'U {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(2)); return abs(q[CTL][0] - h[CTL][0])
+say('it travels there, and under Reduce motion it is simply there', one_step(0) > 4 and one_step(1) == 0, (one_step(0), one_step(1)))
 # ---- kept as text, read again
 out = sim(done + F(8) + [f'X {i}' for i in range(2, 200)]).stderr; f = re.search(rb'\nX (\d+) (\d+)\n((?:\d+ \d+ \d+ \d+\n)+)', b'\n' + out)
 say('the change is kept as text (layout.txt)', bool(f), out[-200:])

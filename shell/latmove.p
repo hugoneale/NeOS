@@ -316,6 +316,11 @@ fn lmo_put i:i64 now:i64 new:i64 wait:i64
   el(i, EC_X, x0)
   el(i, EC_Y, y0)
 endfn
+static LMC 8
+fn lmo_calm on:i64
+  c = static LMC
+  c.u64[0] = on
+endfn
 fn lmo_solve s:i64 x:i64 y:i64 w:i64 h:i64
   n = el_count()
   if n == 0
@@ -336,6 +341,9 @@ fn lmo_solve s:i64 x:i64 y:i64 w:i64 h:i64
     el(i, EC_LAST, t.u64[o + 1] * (1 - new))
   end
   el_solve(0, 0, w, h)
+  ; under Reduce motion every layout is simply there
+  c = static LMC
+  new |= c.u64[0]
   made = n
   for i 0 n
     made = (made ^ (el_get(i, EC_KEY) + (el_get(i, EC_FORM) << 32) + (el_get(i, EC_OFF) << 40) + (el_get(i, EC_NEXT) << 44))) * 0x100000001b3

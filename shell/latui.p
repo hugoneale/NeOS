@@ -125,6 +125,7 @@ fn lt_say i:i64
 endfn
 fn lt_solve s:i64 x:i64 y:i64 w:i64 h:i64
   lt_kept()
+  lmo_calm(imin(ss_get(S_REDUCE), 1))
   le_apply(s)
   lmo_solve(s, x, y, w, h)
 endfn
