@@ -901,7 +901,7 @@ fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
     if tbuf_w(f, t) <= maxw
       break
     end
-    n -= 1
+    n = u8_back(s, n)
   end
   t = slice s 0 n
   ret dt(f, x, y, t, wc & 0xffffff)

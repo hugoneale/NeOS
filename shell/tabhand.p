@@ -1360,19 +1360,7 @@ fn ts_bkey c:i64 mods:i64 -> i64
   n = tgr(w, g, 3)
   b = static TSG
   a = ((w * TSG_N + g - 1) * 16 + 4) * 8
-  if c == 8
-    if n > 0
-      tg_set(w, g, 3, n - 1)
-    end
-    ret 1
-  end
-  if c >= 32
-    if c < 127
-      if n < 24
-        b[a + n] = c
-        tg_set(w, g, 3, n + 1)
-      end
-    end
-  end
+  s = slice b a 24
+  tg_set(w, g, 3, ln_edit(s, n, 24, c))
   ret 1
 endfn

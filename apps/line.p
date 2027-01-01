@@ -131,6 +131,20 @@ fn u8_on b:buf n:i64 i:i64 -> i64
   end
   ret i
 endfn
+; a cut at e in the n bytes of b moved to between two letters: back, or on when nothing would be left of the piece that starts at p
+fn u8_whole b:buf n:i64 p:i64 e:i64 -> i64
+  if e >= n
+    ret n
+  end
+  k = e
+  while u8_in(b[k]) != 0
+    k -= 1
+    if k <= p
+      ret u8_on(b, n, p)
+    end
+  end
+  ret k
+endfn
 ; letter number u into o; how many bytes
 fn u8_put o:buf u:i64 -> i64
   if u < 128

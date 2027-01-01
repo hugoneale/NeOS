@@ -443,6 +443,7 @@ fn nt_wrap win:i64 -> i64
   at = win * NT_SLOT
   n = as_get(win, N_LEN)
   wide = imax(as_get(win, N_W), 60)
+  s = slice b at n
   p = 0
   ln = 0
   while ln < 2000
@@ -455,7 +456,9 @@ fn nt_wrap win:i64 -> i64
       end
       e += 1
     end
-    e = imin(e, p + 240)
+    if e > p + 240
+      e = u8_whole(s, n, p, p + 240)
+    end
     if nt_width(win, p, e) > wide
       lo = p + 1
       hi = e
@@ -467,7 +470,7 @@ fn nt_wrap win:i64 -> i64
           hi = mid - 1
         end
       end
-      e = lo
+      e = u8_whole(s, n, p, lo)
       k = e
       while k > p
         if b[at + k - 1] == 32
@@ -536,12 +539,17 @@ fn nt_near win:i64 i:i64 px:i64 -> i64
   l = static NTL
   p = l.u64[i]
   e = nt_end(win, i)
+  b = static NTB
+  at = win * NT_SLOT
+  n = as_get(win, N_LEN)
+  s = slice b at n
   k = p
   while k < e
-    if (nt_width(win, p, k) + nt_width(win, p, k + 1)) / 2 >= px
+    q = u8_on(s, e, k)
+    if (nt_width(win, p, k) + nt_width(win, p, q)) / 2 >= px
       break
     end
-    k += 1
+    k = q
   end
   ret k
 endfn

@@ -435,7 +435,7 @@ fn sld_block i:i64 f:i64
           end
         end
         if m == 0
-          m = 1
+          m = imin(tt_next(fu, s, 0) >> 32, rem)
         end
       end
       s = slice d a m
@@ -568,21 +568,21 @@ fn sld_render i:i64 x:i64 y:i64 w:i64 main:i64
   wide = w - sld_px(220)
   if lay == 0
     rrect(x, y + h - sld_px(28), w, sld_px(28), pk(0, SLD_TH(th + 3), 256))
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(210), 84, 1, ct)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 0, 84, sld_px(220))), 4))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_pen((left << 32) | wide, sld_g(SLD_BY) + sld_px(26), 36, 1, cb)
     sld_part(i, 1, AT_SLD_H_SUB)
   end
   if lay == 1
     rrect(x + sld_px(70), y + sld_px(66), sld_px(12), sld_px(60), pk(0, SLD_TH(th + 3), 256))
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(62), 54, 0, ct)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 0, 54, sld_px(80))), 4))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_s(SLD_BBUL, 1)
     sld_pen(((left + sld_px(40)) << 32) | (wide - sld_px(40)), y + sld_px(180), 36, 0, cb)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 1, 36, h - sld_px(220))), 4))
@@ -591,19 +591,19 @@ fn sld_render i:i64 x:i64 y:i64 w:i64 main:i64
   end
   if lay == 2
     rrect(left, y + sld_px(250), sld_px(140), sld_px(12), pk(0, SLD_TH(th + 3), 256))
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(290), 72, 0, ct)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 0, 72, sld_px(200))), 4))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_pen((left << 32) | wide, sld_g(SLD_BY) + sld_px(20), 32, 0, cb)
     sld_part(i, 1, AT_SLD_H_SUB)
   end
   if lay == 3
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(56), 30, 0, SLD_TH(th + 3))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(150), 56, 1, ct)
     size = sld_fit(i, 1, 56, h - sld_px(240))
     bh = sld_measure(i, 1, size)
@@ -770,7 +770,7 @@ fn sld_draw win:i64 x:i64 y:i64 w:i64 h:i64
     edged(sx, ny, sw, nh, 8)
   end
   sheet_clip(sx, ny, sw, nh)
-  sld_s(SLD_BFU, tt_pick(sld_g(SLD_FAM), 0))
+  sld_s(SLD_BFU, tt_pick(sld_g(SLD_FAM), 0) | TT_U8)
   sld_s(SLD_BSC, 1280)
   sld_s(SLD_BBUL, 0)
   sld_s(SLD_BACC, th_ink())
