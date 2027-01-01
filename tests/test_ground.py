@@ -84,10 +84,17 @@ def maps(part='0/1'):
     g = {'__file__': os.path.join(ROOT, 'tests/test_contrast.py'), '__name__': 'm'}; exec(open('tests/test_contrast.py').read().split('def measure(job):')[0], g); sys.argv = argv
     A = g['ASSETS']; STATES = g['STATES']; k, m = map(int, part.split('/'))
     pale = {tuple(int(v) for v in rgb(a) + ((rgb(b) - rgb(a)) * 72 // 256)) for a, b in ((0x664850, 0xffffff), (0xbdb5b0, 0x2f2c2a))}       # off_ink in apps/setpages.p
+    def seen(lines):
+        """the lines of words no sheet of glass drawn after them lies over (font 0 is a sheet, its last number its height)"""
+        keep, over = [], []
+        for l in reversed(lines):
+            if l[3] == 0: over.append(l); continue
+            if not any(x <= l[0] and l[0] + l[2] <= x + w and y <= l[1] - 6 and l[1] <= y + h for x, y, w, _, h in over): keep.append(l)
+        return list(dict.fromkeys(keep[::-1]))
     def shot(n, theme, dark):
         st = [l for l in g['cmds'](STATES[n]) if not l.startswith('K 49')]
         p = subprocess.run(['build/neos-sim-words'], input=A + ('\n'.join(g['HEAD'] + [f'P 17 {theme}', f'P 0 {dark}'] + st + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 4 + ['u', 'L', 'S']) + '\n').encode(), capture_output=True)
-        err = p.stderr.decode().split('\n'); w = list(dict.fromkeys(tuple(map(int, l.split()[1:])) for l in err if l.startswith('w ')))
+        err = p.stderr.decode().split('\n'); w = seen([tuple(map(int, l.split()[1:])) for l in err if l.startswith('w ')])
         waits = [h for h in (tuple(map(int, l.split())) for l in err if len(l) == 25 and l[0] != 'w') if 1024 <= h[0] & 4095 < 2048]
         return w, waits, np.asarray(Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):])))
     def cap(f): return max(6, struct.unpack_from('<H', A, f + 72 * 16 + 6)[0])
