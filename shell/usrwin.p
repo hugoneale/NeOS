@@ -76,6 +76,7 @@ endfn
 ; time from where it lies). 1 when the pack is the one this image was built with and came out whole
 ; where the pack's bytes lie: 0 the address of the first, 1 how many there are
 static UPW 16
+const SLOT_BYTES 12288000       ; the size of a system slot (install/inst.p SLOT_CL clusters of 4 KiB; tools/addprogs.py keeps to it too)
 fn uw_pack_byte i:i64 -> i64 !hw
   w = static UPW
   a = ld64 w 0
@@ -91,8 +92,8 @@ fn uw_unpack -> i64 !hw
   ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
   top = call kimg_data
   top = sub top 0x100000
-  if ugt top 6291456
-    top = 6291456
+  if ugt top SLOT_BYTES
+    top = SLOT_BYTES
   end
   km = phys 0x100000 top
   ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,

@@ -26,6 +26,36 @@ fn s13_word w:i64 least:i64 ticks:i64 -> i64 !hw
   ret 0
 endfn
 
+; the driver has tried what it can by itself: 1 when it has begun a second trial, or has ended its first and measured it no better. It
+; only ever tries a level next to the one in use (kernel/smart.p sm_pick), and next to the first level there is one: when that one
+; measures no better, which depends on how busy the machine is, a second trial does not come until it is forgotten
+fn s13_learned ticks:i64 -> i64 !hw
+  t0 = call ticks_now
+  loop
+    v = call nc_smart 0 12 0
+    if uge v 2
+      ret 1
+    end
+    if eq v 1
+      st = call nc_smart 0 3 0
+      kept = call nc_smart 0 13 0
+      off = call nc_smart 0 14 0
+      s = or st kept
+      s = or s off
+      if eq s 0
+        ret 1
+      end
+    end
+    now = call ticks_now
+    dt = sub now t0
+    if ugt dt ticks
+      break
+    end
+    call sched_sleep 10
+  end
+  ret 0
+endfn
+
 ; suggest a level the driver will take as its next trial: the level, or -1 when it took none within `ticks`
 fn s13_suggest ticks:i64 -> i64 !hw
   t0 = call ticks_now
@@ -90,7 +120,7 @@ fn smart_tests !hw
   u = call nc_udp_open 7002
   call pr_S13_GO
   call knl
-  ok = call s13_word 12 2 9000
+  ok = call s13_learned 9000
   call t_begin ok
   call pr_T_S13_LEARN
   call knl

@@ -19,6 +19,7 @@ want = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5]
 if '--built' not in sys.argv:
     # the tiny model reads 64 tokens at once and has a token for every byte: VEGA's own line is longer than that. 512, as the real one
     sys.path.insert(0, PL + '/tools/aplm'); import mkmodel
+    os.makedirs('build', exist_ok=True)      # a fresh copy of the sources has none yet
     w0 = mkmodel.write; mkmodel.write = lambda *a: w0(*a[:-1], 512); mkmodel.tiny(NEM)
     # the image with a model in it is another image: the one without is kept for the tests that come after this one
     keep = os.path.exists('build/neos-os.bin')
