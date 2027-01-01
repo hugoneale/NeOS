@@ -99,4 +99,14 @@ say('in a window with tabs they begin behind it', at(q, CLOSE, n)[0] + 40 < tab,
 g = hits(left + click(*mid(w[LT + 6]))); say('Close cannot be hidden', at(g, CLOSE) is not None)
 g = hits(start + EDIT + click(*mid(at(h, MINI))) + click(*mid(e[LT + 6]))); say('another button can', at(g, MINI) is None and at(g, CLOSE) == at(h, CLOSE), at(g, MINI))
 q = hits(hid + FULL); say('with no top bar a full window keeps its buttons, and they work', at(q, CLOSE) is not None and at(hits(hid + FULL + click(*mid(at(q, CLOSE)))), CLOSE) is None, at(q, CLOSE))
+# ---- a menu: its entries are moved and hidden while the layout is edited. Told apart by their places: a line is higher before some
+M, OPEN = 560, menu(300, 700) + F(12)
+def rows(h): return [h[k][1] for k in range(M, M + 17) if k in h]
+c = hits(start + OPEN); q = hits(start + EDIT + OPEN); say('a menu opens while editing, as it always is', rows(q) == rows(c) and len(rows(c)) == 11, rows(q))
+x, y = mid(q[M + 3]); up = start + EDIT + OPEN + drag(x, y, x, q[M][1] + 2); w = rows(hits(up))
+say('the first after a line dragged to the top: four stand together', [b - a for a, b in zip(w, w[1:])][:5] == [32, 32, 32, 41, 41], w)
+cut = start + EDIT + OPEN + click(*mid(q[M + 2])) + ['K 208 0'] + F(20) + key(27) + DONE
+w = hits(cut + OPEN); say('an entry hidden is not in the menu any more', len(rows(w)) == 10 and rows(w)[2] - rows(w)[1] == 41, rows(w))
+w = hits(start + EDIT + OPEN + click(*mid(q[M + 9])) + ['K 208 0'] + F(20)); say('the way to change it stays', len(rows(w)) == 11, rows(w))
+w = hits(start + EDIT + OPEN + click(*mid(q[M + 2])) + click(*mid(e[LT + 6])) + click(*mid(e[LT + 1])) + DONE + OPEN); say('Hide and Put back on the bar are for it too', rows(w) == rows(c), rows(w))
 print('all passed' if not fails else f'{fails} failed'); sys.exit(fails > 0)

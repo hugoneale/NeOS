@@ -933,6 +933,10 @@ fn ov_click k:i64 -> i64
     id = 0
   end
   if o == OV_MENU
+    if (id - UX_LT) u< LT_ALL
+      ; the bar of Edit layout: it is about what was chosen in the menu
+      ret 0
+    end
     a = id - UX_MI
     if a >= 0
       if a < cm_n()
@@ -1122,6 +1126,14 @@ fn ov_key c:i64 mods:i64 -> i64
     ret 0
   end
   if o == OV_MENU
+    if lt_on() != 0
+      ; its entries are moved and hidden, not chosen
+      if c == 27
+        ov_close()
+        ret 1
+      end
+      ret lt_key(c, mods)
+    end
     ; Ctrl+Tab walks over everything on the screen, as always, and Enter presses what it stands on
     if c == 9
       if mods & 4 != 0

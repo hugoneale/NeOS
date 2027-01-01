@@ -81,6 +81,12 @@ changes (`LS_TITLE` 205) and each moves by itself (`LS_WT` + its number). What a
 place in the row is the same place in all of them. `wt_reg` answers what is pressed, from where things were drawn. Close can be moved, never hidden. A docked
 panel keeps its own header.
 
+### Menus
+
+`cm_make` (`shell/ctx.p`) lays out every menu: as wide as its words need, never under 252 px. A right click while the layout is edited opens a menu
+as always, and its entries are then dragged, and hidden with Delete, in place of being chosen. Changes are kept for one menu, by the words of an entry: the
+desktop's, the dock's, each app's (`LS_MENU`, `LS_MENUA`). "Edit layout" and "Change this" stay, and a menu with nothing left is as it ships.
+
 ## Writing on glass
 
 What is behind glass is never one colour. `ground.p` keeps the darkest and the lightest it can be, a channel at a time, and lays every sheet
@@ -97,7 +103,7 @@ backdrops. `colour` checks the purpose colours: writing on each fill, one lightn
 
 ## What is not there yet
 
-On Lattice now: the top bar, the dock, window title bars, the Getting Started window and the bar of Edit layout. In the shell everything else still places itself by hand.
-The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: menus, flyouts and tips (anchors); Settings; then the
+On Lattice now: the top bar, the dock, window title bars, menus, the Getting Started window and the bar of Edit layout. In the shell everything else still places itself by hand.
+The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: flyouts and tips (anchors); Settings; then the
 apps. Apps that run as programs of their own (`prog/PROGS`) need the list to travel over `prog/sdk.p` first. A screen that moves
 takes its off-scale distances with it: the audit before this work found 315 of 889 gaps beside the scale.

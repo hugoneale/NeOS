@@ -355,7 +355,7 @@ fn ani_menus fb:buf
   end
   if ov(0) == OV_MENU
     a = ani_from(AK_ONE | 2, 90, 256, 130)
-    ani_fade(ov(4) - 40, ov(5) - 40, CM_W + 80, cm_h() + 90, a)
+    ani_fade(ov(4) - 40, ov(5) - 40, cm_w() + 80, cm_h() + 90, a)
     menu_draw()
     ani_fade_end()
   end

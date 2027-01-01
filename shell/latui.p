@@ -394,6 +394,14 @@ fn lt_at x:i64 y:i64 -> i64
   n = lte(9)
   best = 0 - 1
   w = wm_hit(x, y) >> 8
+  if ov(0) == OV_MENU
+    ; a menu lies over everything
+    if (x - ov(4)) u< cm_w()
+      if (y - ov(5)) u< cm_h()
+        w = 255
+      end
+    end
+  end
   for i 0 n
     if ltr(i, 7) & 255 == w
       if (ltr(i, 7) >> 8) & (EF_LOCK | EF_GONE) == 0
@@ -578,6 +586,12 @@ fn lt_do k:i64
   if k == 1
     le_reset(LS_BARS)
     le_reset(LS_TITLE)
+    for i 0 LE_N
+      s = le_rec(i) >> 48
+      if (s - LS_MENU) u< 700
+        le_reset(s)
+      end
+    end
   end
   if k == 7
     lt_edit(0)
