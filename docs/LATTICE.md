@@ -58,6 +58,22 @@ like everything else, and Put back is always exact. `EF_LOCK` marks what no edit
 The records are kept as text, `layout.txt` beside `tiles.txt`, four numbers a line. NeOS looks at it once a second, so a change written by
 another hand shows at once. Anything in it that no hand could have done is passed over.
 
+### The two bars
+
+The bar of Edit layout has a row for the top bar and one for the dock, with two choices each: **Floating** or **Attached** to the edge, and
+**Always shown**, **Auto-hide** or **Hidden**. They are changes like any other, on a surface of their own (`LS_BARS` 204, key 1 the top bar, 2 the
+dock: `LP_PLACE` 1 is attached, `LP_HIDE` 1 hides by itself, 2 is hidden), so Undo, Put back and `layout.txt` hold for them.
+
+| | The room it keeps | How it comes back |
+|---|---|---|
+| Always shown | 66 px at the top, 72 at the foot; attached 48 and 60 | it is there |
+| Auto-hide | none | the pointer rests against its edge for an eighth of a second; it stays while the pointer is on it or what it opened is open |
+| Hidden | none | Super+B, which also takes it away again; Start brings the dock |
+
+`toph` and `taskband` (`shell/desk.p`) are the room kept, which windows get or give back at once (`wm_fit`); `bar_foot` and `dock_head` are where the
+bars end as they are drawn now, which is what a menu opens from and a press is measured against. Without a top bar that is always there
+a full window keeps its own title. While the layout is edited both bars are there, and a right click on the desktop opens Edit layout without any.
+
 ## Writing on glass
 
 What is behind glass is never one colour. `ground.p` keeps the darkest and the lightest it can be, a channel at a time, and lays every sheet

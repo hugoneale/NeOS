@@ -38,7 +38,7 @@ fn st_wide -> i64
 endfn
 ; the most it may hold above its bar
 fn st_most -> i64
-  ret imin(700, gget(G_H) - TOPH - taskband() - 24)
+  ret imin(700, gget(G_H) - toph() - taskband() - 24)
 endfn
 ; the side of one cell of the tiles' grid, ten across with 12 between them
 fn st_cell -> i64
@@ -124,8 +124,10 @@ fn st_sheet x:i64 yb:i64 w:i64 g:i64
   if iabs(w - fw) > 1
     still = 0
   end
+  ; a dock that hides brings it from below the screen: only what is on the screen is kept and mixed
+  ye = imin(yb, gget(G_H))
   if still == 0
-    snap_rect(fx, fy, fw, yb - fy)
+    snap_rect(fx, fy, fw, ye - fy)
   end
   nh = ux_mark()
   draw_start(fx, fy, fw, yb - dock_h() - fy)
@@ -140,13 +142,13 @@ fn st_sheet x:i64 yb:i64 w:i64 g:i64
       blend_rect(fx, fy, fw, top - fy, 0)
     end
     if x > fx
-      blend_rect(fx, top, x + 2 - fx, yb - top, 0)
-      blend_rect(x + w - 2, top, fx + fw - x - w + 2, yb - top, 0)
+      blend_rect(fx, top, x + 2 - fx, ye - top, 0)
+      blend_rect(x + w - 2, top, fx + fw - x - w + 2, ye - top, 0)
     end
     x0 = imax(x + 2, fx)
     x1 = imin(x + w - 2, fx + fw)
     if a < 256
-      blend_rect(x0, top, x1 - x0, yb - top, a)
+      blend_rect(x0, top, x1 - x0, ye - top, a)
     end
   end
 endfn

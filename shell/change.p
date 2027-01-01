@@ -81,6 +81,9 @@ fn chg_entry
   if p == PT_TOP
     ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
   end
+  if p == PT_WALL
+    ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
+  end
   if p == PT_DOCK
     ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
   end

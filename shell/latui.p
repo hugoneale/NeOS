@@ -18,6 +18,7 @@ const LT_N 384
 static LTR 24576         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
 const UX_LT 880          ; the buttons of the bar below
 const LT_B 8
+const LT_ALL 18          ; with the choices for the two bars: 888 to 892 the top bar's, 893 to 897 the dock's
 
 fn lte k:i64 -> i64
   s = static LTE
@@ -126,7 +127,7 @@ fn lt_say i:i64
 endfn
 ; the next one solved goes to its new places at once, unless somebody is editing: for words that change by themselves, which would
 ; otherwise stand on their neighbours until those have made room
-static LTQ 8
+static LTQ 16           ; 1: how tall the bar of Edit layout is
 fn lt_quick
   q = static LTQ
   q.u64[0] = 1
@@ -429,7 +430,7 @@ fn lt_down x:i64 y:i64 -> i64
     ret 0
   end
   k = ux_key(x, y) - UX_LT
-  if k u< LT_B
+  if k u< LT_ALL
     ret 0
   end
   ; the right edge of what is chosen
@@ -555,8 +556,21 @@ fn lt_do k:i64
       end
     end
   end
+  if k == 1
+    le_reset(LS_BARS)
+  end
   if k == 7
     lt_edit(0)
+    ret
+  end
+  if k >= LT_B
+    b = (k - LT_B) / 5
+    k = (k - LT_B) % 5
+    if k < 2
+      le_put(LS_BARS, b + 1, LP_PLACE, k)
+    else
+      le_put(LS_BARS, b + 1, LP_HIDE, k - 2)
+    end
     ret
   end
   if s == 0
@@ -633,7 +647,7 @@ fn lt_key c:i64 mods:i64 -> i64
 endfn
 fn lt_click id:i64 -> i64
   k = id - UX_LT
-  if k u< LT_B
+  if k u< LT_ALL
     lt_do(k)
     ret 1
   end
@@ -655,10 +669,17 @@ fn lt_bar
   cw_set(0)
   W = gget(G_W)
   el_begin(0, 32)
-  r = el_open(EK_ROW, 1)
-  el_pad(r, 4, 3, 2)
+  r = el_open(EK_COL, 1)
+  el_pad(r, 4, 3, 3)
   el_flag(r, EF_LOCK)
-  t = lt_text(2, F_SMALL, AT_LT_HOW, th_ink())
+  r1 = el_open(EK_ROW, 3)
+  el_pad(r1, 0, 0, 2)
+  k = AT_LT_HOW
+  if brs(3) + brs(4) != 0
+    k = AT_LT_BACK
+  end
+  t = lt_text(2, F_SMALL, k, th_ink())
+  el(t, EC_GROW, 1)
   el(t, EC_RANK, 7)
   el(t, EC_MW, el_get(t, EC_IW))
   for i 0 LT_B
@@ -667,14 +688,46 @@ fn lt_bar
     el_flag(b, EF_HIT)
   end
   el_close()
+  ; the two bars: beside each other, or below on a narrow screen
+  g = el_open(EK_GRID, 4)
+  el_pad(g, 0, 0, 3)
+  el(g, EC_COLS, 2)
+  sw = imax(lt_wide(F_BTN, AT_LT_S0), lt_wide(F_BTN, AT_LT_S1)) + 24
+  pw = lt_wide(F_BTN, AT_LT_P0) + 24
+  for i 0 2
+    q = el_open(EK_ROW, 30 + i)
+    el_pad(q, 0, 0, 2)
+    n = lt_text(40 + i, F_BTN, AT_LT_N0 + i, th_ink())
+    el(n, EC_MW, lt_wide(F_BTN, AT_LT_N0))
+    b = el_box(50 + i, 2 * sw, 2 * sw, 36)
+    b = el_box(60 + i, 3 * pw, 3 * pw, 36)
+    el_close()
+  end
+  el_close()
+  el_close()
   el_up_all()
   w = imin(W - 48, el_get(r, EC_LW))
-  h = 60
+  e = static LTQ
+  h = imax(e.u64[1], 100)
   x = (W - w) / 2
-  y = gget(G_H) - taskband() - 12 - h
+  y = gget(G_H) - dock_full() - 12 - h
   lt_solve(LS_TOOL, x, y, w, h)
+  e.u64[1] = el_likes_h()
   desk_panel(x, y, w, h, 248)
   ux_hit(UX_BLOCK, x, y, w, h)
+  n = el_count()
+  for i 0 n
+    k = el_get(i, EC_KEY)
+    if (k - 40) u< 2
+      lt_say(i)
+    end
+    if (k - 50) u< 2
+      segs(UX_LT + LT_B + (k - 50) * 5, el_get(i, EC_X), el_get(i, EC_Y), 2 << 32 | sw, AT_LT_S0 << 8 | brs(k - 49))
+    end
+    if (k - 60) u< 2
+      segs(UX_LT + LT_B + 2 + (k - 60) * 5, el_get(i, EC_X), el_get(i, EC_Y), 3 << 32 | pw, AT_LT_P0 << 8 | brs(k - 57))
+    end
+  end
   lt_say(t)
   for i 0 LT_B
     b = t + 1 + i

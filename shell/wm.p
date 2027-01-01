@@ -86,13 +86,8 @@ const DOCKM 10
 const M_ZONE 10
 const M_TALL 11
 ; layout
-const TOPH 66
+; toph and taskband: the room the two bars keep for themselves, 0 for one that hides (bars_now in shell/desk.p)
 ; what the dock keeps free at the foot of the screen: its icons and what stands around them (shell/desk.p)
-fn taskband -> i64
-  v = call lk_or LK_DOCK_SIZE 42
-  v = add v 30
-  ret v
-endfn
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -484,12 +479,14 @@ endfn
 
 ; ---------------------------------------------------------------- work area
 fn wa_y -> i64
-  ret TOPH
+  v = call toph
+  ret v
 endfn
 
 fn wa_h -> i64
   h = call gget G_H
-  h = sub h TOPH
+  v = call toph
+  h = sub h v
   tb = call taskband
   h = sub h tb
   ret h
@@ -497,7 +494,8 @@ endfn
 
 ; how much of the title strip of a window at y is under the top bar: all of it when it fills the screen, part of it on the way
 fn win_under y:i64 -> i64
-  u = sub TOPH y
+  v = call toph
+  u = sub v y
   u = call clamp u 0 TITLEH
   ret u
 endfn
@@ -505,6 +503,11 @@ endfn
 ; how much of the title strip of a window that fills the screen has nothing to show and goes under the top bar. An app that keeps
 ; something of its own up there answers 0 here and stands below the bar whole
 fn win_strip id:i64 -> i64
+  ; without a bar that is always there, a window keeps its own title
+  v = call toph
+  if eq v 0
+    ret 0
+  end
   ; its tabs stand there, with its buttons at their end (shell/tabrow.p)
   t = call ts_has id
   if ne t 0
@@ -1203,7 +1206,8 @@ fn wm_within id:i64
   hi = sub H tb
   hi = sub hi TITLEH
   y = call wget id W_Y
-  y = call clamp y TOPH hi
+  lo = call toph
+  y = call clamp y lo hi
   call wset id W_Y y
 endfn
 

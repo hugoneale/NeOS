@@ -923,7 +923,7 @@ fn vt_list w:i64
   m = clamp(n, 1, VT_LN)
   h = 58 + m * 36 + 8
   x = clamp(wget(w, W_X) + wget(w, W_W) - TS_ENDS - VT_LW + 10, 8, gget(G_W) - VT_LW - 8)
-  y = clamp(wget(w, W_Y) + TITLEH + 6, TOPH, gget(G_H) - h - 8)
+  y = clamp(wget(w, W_Y) + TITLEH + 6, toph(), gget(G_H) - h - 8)
   raise(x, y, VT_LW, h, 14, 4)
   edged(x, y, VT_LW, h, 14)
   ux_hit(UX_BLOCK, x, y, VT_LW, h)

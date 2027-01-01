@@ -345,9 +345,9 @@ fn ani_menus fb:buf
     if a < 256
       if om == 9
         w = 440 + 4 * DOCKM
-        ani_fade(gget(G_W) - w - 480, TOPH, w + 480, gget(G_H) - TOPH - taskband(), a)
+        ani_fade(gget(G_W) - w - 480, bar_foot(), w + 480, gget(G_H) - bar_foot(), a)
       else
-        ani_fade(vol_x() - 40, TOPH - 20, 380, 300, a)
+        ani_fade(vol_x() - 40, bar_foot() - 20, 380, 300, a)
       end
     end
     draw_menu(fb)

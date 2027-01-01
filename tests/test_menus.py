@@ -53,9 +53,9 @@ COPIED = F + right(*ROW) + key(27) + key(99, 4)
 DESK = right(1500, 700)
 CASES = [
     # the desktop, the bars and what is in them
-    ('desktop: Files', DESK, 10, 0, E(6, 2, 1)),
-    ('desktop: a new desktop', DESK, 10, 4, E(22, 1, 5)),
-    ('desktop: Settings', DESK, 10, 7, E(6, 2, 1)),
+    ('desktop: Files', DESK, 11, 0, E(6, 2, 1)),
+    ('desktop: a new desktop', DESK, 11, 4, E(22, 1, 5)),
+    ('desktop: Settings', DESK, 11, 7, E(6, 2, 1)),
     ('a bar where it is empty: show the desktop', F + right(620, 34), 7, 1, E(7, 2, 1)),
     ('dock: open an app that is closed', right(985, 1040), 3, 0, E(6, 2, 1)),
     ('dock: minimise an open app', F + right(985, 1040), 5, 1, E(6, 2, 1) + E(7, 2, 1)),

@@ -352,6 +352,13 @@ fn draw_window fb:buf id:i64
     end
   end
   tabs = call ts_has id
+  if eq dk 0
+    un = call win_strip id
+    un = or un tabs
+    if eq un 0
+      md = M_NORMAL
+    end
+  end
   if ne tabs 0
     ; its tabs stand there instead (shell/tabrow.p)
     call ts_draw id x y w h

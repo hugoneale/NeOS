@@ -998,7 +998,7 @@ fn ts_card
     vt_box(w, s)
     b = static TVM
     x = clamp(wget(w, W_X) + side + 8, 8, gget(G_W) - 308)
-    y = clamp(wget(w, W_Y) + b.u64[1], TOPH, gget(G_H) - 110)
+    y = clamp(wget(w, W_Y) + b.u64[1], toph(), gget(G_H) - 110)
   end
   p = x
   if side != 0

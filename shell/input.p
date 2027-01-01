@@ -557,6 +557,12 @@ fn key_super c:i64 mods:i64 -> i64
       ret 1
     end
   end
+  ; Super+B: bars that hide come and go
+  kb = or c 32
+  if eq kb 98
+    call bars_peek
+    ret 1
+  end
   if eq c 118
     call cl_toggle
     ret 1
@@ -966,7 +972,8 @@ fn snap_zone x:i64 y:i64 -> i64
   ; the outer fifths of the two sides are the corners
   fifth = call wa_h
   fifth = udiv fifth 5
-  ylo = add TOPH fifth
+  top = call toph
+  ylo = add top fifth
   yhi = call taskband
   yhi = sub H yhi
   yhi = sub yhi fifth
@@ -988,7 +995,8 @@ fn snap_zone x:i64 y:i64 -> i64
     end
     ret 0x20c6
   end
-  if le y TOPH
+  top = call imax top 3
+  if le y top
     ret M_MAX
   end
   ret 0
@@ -1018,7 +1026,8 @@ fn snap_preview d:i64 x:i64 y:i64 -> i64
   if ne b 0
     bx = call bar_x
     dx = sub x bx
-    dy = sub y TOPH
+    top = call toph
+    dy = sub y top
     dy = sub dy 4
     h = call fly_at dx dy 1
     if ne h 0
@@ -1108,8 +1117,9 @@ fn shell_move x:i64 y:i64
     oy = call gget G_DOY
     nx = sub x ox
     ny = sub y oy
-    if lt ny TOPH
-      ny = TOPH
+    top = call toph
+    if lt ny top
+      ny = top
     end
     call wset d W_X nx
     call wset d W_Y ny
@@ -1184,14 +1194,13 @@ fn shell_down x:i64 y:i64
     end
     ret
   end
-  H = call gget G_H
-  ty0 = call taskband
-  ty0 = sub H ty0
+  ty0 = call dock_head
   if ge y ty0
     ret
   end
   h = call wm_hit x y
-  if lt y TOPH
+  top = call bar_foot
+  if lt y top
     ; the free part of the top bar is the title bar of a window that fills the screen
     if ne key 0
       ret
@@ -1517,11 +1526,11 @@ fn shell_click x:i64 y:i64 key:i64
     end
     call gset G_START 0
   end
-  if lt y TOPH
+  top = call bar_foot
+  if lt y top
     ret
   end
-  ty0 = call taskband
-  ty0 = sub H ty0
+  ty0 = call dock_head
   if ge y ty0
     ret
   end

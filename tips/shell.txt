@@ -153,3 +153,13 @@ UX_LT+4|Less room|One step less space inside the chosen element.
 UX_LT+5|More room|One step more space inside the chosen element.
 UX_LT+6|Hide|Takes the chosen element off the screen. Undo or Put back brings it back.
 UX_LT+7|Done|Leaves Edit layout. Your changes are kept.
+UX_LT+8|Floating top bar|The top bar floats a little inside the screen.
+UX_LT+9|Attached top bar|The top bar fills the upper edge of the screen from side to side.
+UX_LT+10|Top bar always shown|The top bar stays, and windows keep clear of it.
+UX_LT+11|Top bar hides itself|The top bar goes away. Hold the pointer against the upper edge to bring it back.
+UX_LT+12|No top bar|The top bar stays away until you press Super+B.
+UX_LT+13|Floating dock|The dock floats a little above the lower edge.
+UX_LT+14|Attached dock|The dock fills the lower edge of the screen from side to side.
+UX_LT+15|Dock always shown|The dock stays, and windows keep clear of it.
+UX_LT+16|Dock hides itself|The dock goes away. Hold the pointer against the lower edge to bring it back.
+UX_LT+17|No dock|The dock stays away until you open Start or press Super+B.

@@ -1951,3 +1951,11 @@ LT_B6|Hide
 LT_B7|Done
 LT_NONE|Nothing was changed yet
 LT_PICK|Press an element first
+LT_BACK|Super+B shows hidden bars.
+LT_N0|Top bar
+LT_N1|Dock
+LT_S0|Floating
+LT_S1|Attached
+LT_P0|Always shown
+LT_P1|Auto-hide
+LT_P2|Hidden

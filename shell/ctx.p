@@ -85,8 +85,8 @@ fn ctx_open id:i64 x:i64 y:i64
   if id == 0
     ; a bar's menu stands clear of the bar
     if gget(G_START) == 0
-      lo = TOPH + 4
-      hi = H - taskband() - h - 2
+      lo = bar_foot() + 4
+      hi = dock_head() - h - 2
     end
   end
   ov_set(4, clamp(x, 8, W - CM_W - 8))
@@ -329,11 +329,11 @@ fn ctx_right x:i64 y:i64
     ret
   end
   bar = 0
-  if y < TOPH
+  if y < bar_foot()
     bar = 1
     chg_aim(PT_TOP, 0)
   end
-  if y >= gget(G_H) - taskband()
+  if y >= dock_head()
     bar = 1
     chg_aim(PT_DOCK, 0)
   end
@@ -545,8 +545,8 @@ fn bar_show m:i64 w:i64
     ctx_power()
   end
   chg_aim(0 - 1, 0)
-  ctx_open(w, mx.u64[m], TOPH + 4)
-  ov_set(5, TOPH + 4)
+  ctx_open(w, mx.u64[m], bar_foot() + 4)
+  ov_set(5, bar_foot() + 4)
   ov_set(25, m + 1)
 endfn
 ; a tick in front of what is on

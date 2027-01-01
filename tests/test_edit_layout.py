@@ -63,4 +63,28 @@ off = start + EDIT + click(*mid(h[WEB])) + click(*mid(e[LT + 6])); w = hits(off)
 say('an app taken off the dock: the dock is that much narrower', WEB not in w and h[TASK][0] - w[TASK][0] == h[1][0] * -1 + w[1][0] == 27, (h[1], w.get(1), h[TASK], w.get(TASK)))
 w = hits(off + click(*mid(m[LT + 7])) + ['K 255 0'] + F(14) + [q for c in b'browser' for q in (f'K {c} 0', 'T', 'R')] + ['K 13 0'] + F(40))
 say('it shows in the dock again while it runs', 800 in w, sorted(k for k in w if 99 < k < 110 or 799 < k < 805))
+# ---- the two bars: attached or floating, always shown, hiding or hidden
+def pick(*ks): return start + EDIT + [q for k in ks for q in click(*mid(e[LT + k]))]
+DONE = click(*mid(e[LT + 7])); AWAY = ['M 900 620'] + F(20); PEEK = ['K 98 1'] + F(14); FULL = ['K 202 1'] + F(20)
+def edge(y): return [f'M 900 {y}'] + F(20)
+def bars(h): return BELL in h, 1 in h
+w = hits(pick(9, 14) + DONE); say('attached, both stand nearer their edges', bars(w) == (True, True) and w[BELL][1] < h[BELL][1] and w[1][1] > h[1][1], (w.get(BELL), w.get(1)))
+w = hits(pick(9, 14, 0, 0) + DONE); say('Undo twice: both float again', w[BELL] == h[BELL] and w[1] == h[1], w[BELL])
+w = hits(pick(9, 16, 1) + DONE + AWAY); say('Put back: as they ship', w[BELL] == h[BELL] and w[1] == h[1], w.get(BELL))
+auto = pick(11, 16)
+say('both are there while the layout is edited', bars(hits(auto + AWAY)) == (True, True))
+auto += DONE + AWAY; say('left alone they go', bars(hits(auto)) == (False, False))
+say('the pointer against the upper edge brings the top bar, and only it', bars(hits(auto + edge(0))) == (True, False))
+say('against the lower edge the dock', bars(hits(auto + edge(1079))) == (False, True))
+say('passing by brings nothing', bars(hits(auto + ['M 900 0', 'T', 'R'] + AWAY[:1] + F(3))) == (False, False))
+w = hits(auto + edge(0) + click(*mid(h[BELL])) + AWAY); say('the bar stays while what it opened is open', bars(w)[0])
+hid = pick(12, 17) + DONE + AWAY; say('hidden, the edges bring nothing', bars(hits(hid + edge(0))) == bars(hits(hid + edge(1079))) == (False, False))
+say('Super+B brings both and takes them away', bars(hits(hid + PEEK)) == (True, True) and bars(hits(hid + PEEK + PEEK)) == (False, False))
+say('Start brings the dock', 1 in hits(hid + ['K 255 0'] + F(20)))
+w = hits(hid + menu(300, 900) + [q for i in range(10) for q in key(202)] + key(13) + F(20)); say('a right click on the desktop opens Edit layout without any bar', LT in w and bars(w) == (True, True), bars(w))
+def room(s):
+    """the window in front: where its highest control is"""
+    q = hits(s); return sorted((v[1], v[0], k) for k, v in q.items() if k >= 4096)[:1]
+a, b, c = room(start + FULL), room(pick(9, 14) + DONE + FULL), room(hid + FULL)
+say('a full window gets the room: most with no bar, more with one attached', c[0][0] < b[0][0] < a[0][0], (a, b, c))
 print('all passed' if not fails else f'{fails} failed'); sys.exit(fails > 0)
