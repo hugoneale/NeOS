@@ -64,7 +64,8 @@ if __name__ == '__main__':
     for s, t, steps, cut in runs:
         for z, (_, _, w, h) in enumerate(steps):
             rows = [got[at + 6 * i:at + 6 * i + 6] for i in range(len(t.n))]; at += 6 * len(t.n); pics[cut] += 1
-            live = [i for i, e in enumerate(t.n) if e['kind'] in (BOX, TEXT) and rows[i][4] > 128 and not rows[i][5]]      # what is leaving fades in 60 ms where it stood; worst = 0
+            live = [i for i, e in enumerate(t.n) if e['kind'] in (BOX, TEXT) and rows[i][4] > 128 and not rows[i][5]]      # what is leaving fades in 60 ms where it stood
+            worst = 0
             for k, i in enumerate(live):
                 x, y, ww, hh = rows[i][:4]
                 for j in live[k + 1:]:
