@@ -1,4 +1,5 @@
-; shell/clipkeep.p: the pinned texts of the clipboard history (shell/clips.p) on the drive, in /clips. Compact P-Type, in the whole system
+; shell/clipkeep.p: the pinned texts of the clipboard history (shell/clips.p) on the drive, in /clips, and the emoji used lately
+; (shell/emoji.p), in /emoji, by their Unicode numbers. Compact P-Type, in the whole system
 ; only. The file is beside /home, where no app and no agent can open it, and on the sealed volume like everything else.
 ; The file: a mark, how many there are, then for each its length in 8 bytes and the text, the oldest first
 const CLIPS_MARK 0x3150494c43
@@ -18,7 +19,68 @@ fn clips_say what:i64 n:i64 !hw
   outb 0xe9 what
   outb 0xe9 n
 endfn
+; the emoji used lately: EM_RECENT numbers of 4 bytes, 0 for none
+fn em_load !hw
+  p = static CLIPSP
+  p.u64[0] = 0x696a6f6d652f
+  fd = vfs_open(p, 6, O_READ)
+  if fd < 0
+    ret
+  end
+  b = static EMFB
+  n = EM_RECENT * 4
+  s = slice b 0 n
+  if vfs_read(fd, s, n) == n
+    u = static EMU
+    m = 0
+    for i 0 EM_RECENT
+      c = b.u32[i]
+      if c != 0
+        for k 0 KEY_N
+          if em_letter(k) == c
+            u.u64[m] = k
+            m += 1
+            break
+          end
+        end
+      end
+    end
+    ems_set(5, m)
+  end
+  vfs_close(fd)
+endfn
+static EMFB 144
+fn em_save !hw
+  ; not while the keyboard is open: one is chosen after the other
+  if ems(6) == 0
+    ret
+  end
+  if ov(0) == OV_EMOJI
+    ret
+  end
+  ems_set(6, 0)
+  b = static EMFB
+  u = static EMU
+  n = ems(5)
+  for i 0 EM_RECENT
+    c = 0
+    if i < n
+      c = em_letter(u.u64[i])
+    end
+    b.u32[i] = c
+  end
+  p = static CLIPSP
+  p.u64[0] = 0x696a6f6d652f
+  fd = vfs_open(p, 6, 14)
+  if fd >= 0
+    n = EM_RECENT * 4
+    vfs_write(fd, b, n)
+    vfs_close(fd)
+    vfs_sync()
+  end
+endfn
 fn clips_load !hw
+  em_load()
   p = static CLIPSP
   n = clips_path(p, 0)
   fd = vfs_open(p, n, O_READ)
@@ -96,6 +158,7 @@ fn clips_write fd:i64 -> i64 !hw
 endfn
 ; every shell tick: a text was pinned, or one that was pinned is gone
 fn clips_save !hw
+  em_save()
   if cls(6) == 0
     ret
   end

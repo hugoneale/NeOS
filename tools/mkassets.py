@@ -41,6 +41,15 @@ def plain(ch):
     p = unicodedata.normalize('NFKD', ch)[0]
     return {'ß': 's', 'æ': 'a', 'Æ': 'A', 'ø': 'o', 'Ø': 'O', 'œ': 'o', 'Œ': 'O', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', '€': 'E', '£': 'L'}.get(ch, p if p < '\x7f' else '?')
 
+def sign_words(c):
+    """what a letter or sign is found by on the emoji keyboard: its name, a stroke, other words"""
+    n = unicodedata.name(c).lower()
+    for a, b in (('latin small letter ', 'small '), ('latin capital letter ', 'capital '), ('latin small ligature ', 'small '), ('latin capital ligature ', 'capital '), ('vulgar fraction ', ''), ('-', ' ')):
+        n = n.replace(a, b)
+    more = {'£': 'money uk british', '€': 'money', '$': 'money', '¥': 'money yuan', '¢': 'money', '™': 'tm', '½': '1/2', '¼': '1/4', '¾': '3/4', '×': 'times', '…': 'dots', '–': 'hyphen', '—': 'hyphen long', '°': 'temperature'}.get(c, '')
+    if c.isalpha() and 'letter' in unicodedata.name(c).lower(): more = ('accent ' + plain(c).lower() + ' ' + more).strip()
+    return n + '|' + more
+
 def font_blob(path, px):
     f = ImageFont.truetype(path, px)
     asc, desc = f.getmetrics()
@@ -309,11 +318,16 @@ def main(out_bin, out_p):
     for k, z in enumerate(mkemoji.SIZES):
         align(); consts.append(('A_EMO%d' % z, len(pack)))
         for e in emo: pack += e[3][k]
-    align(); consts.append(('A_EMOW', len(pack))); at = len(pack) + 8 * len(emo)
-    for e in emo: pack += struct.pack('<2I', at, e[0]); at += len(e[2]) + 1
-    for e in emo: pack += e[2].encode() + b'\n'
-    align(); consts += [('A_EMOG', len(pack)), ('EMO_GROUPS', len(mkemoji.GROUPS))]
-    pack += struct.pack('<%dI' % len(mkemoji.GROUPS), *(sum(e[1] == g for e in emo) for g in range(len(mkemoji.GROUPS))))
+    # the keyboard also has the letters and signs that most keyboards lack, behind the emoji, as a group of their own
+    signs = [(ord(c), None, sign_words(c)) for c in '£€$¥¢ƒ©®™°§¶†‡•…–—‘’“”„‚«»‹›¡¿¹²³¼½¾±×÷−≈≠≤≥∞√‰µªº№←↑→↓↔']
+    signs += [(u, None, sign_words(chr(u))) for u in sorted((u for u in list(range(0xc0, 0x17f)) + [0x218, 0x219, 0x21a, 0x21b, 0x1e9e] if u not in (0xd7, 0xf7, 0x149)),
+        key=lambda u: (plain(chr(u)).lower(), unicodedata.normalize('NFKD', chr(u))[1:], chr(u).isupper(), u))]
+    keys = emo + signs; consts.append(('KEY_N', len(keys)))
+    align(); consts.append(('A_EMOW', len(pack))); at = len(pack) + 8 * len(keys)
+    for e in keys: pack += struct.pack('<2I', at, e[0]); at += len(e[2]) + 1
+    for e in keys: pack += e[2].encode() + b'\n'
+    align(); consts += [('A_EMOG', len(pack)), ('KEY_GROUPS', len(mkemoji.GROUPS) + 1)]
+    pack += struct.pack('<%dI' % (len(mkemoji.GROUPS) + 1), *[sum(e[1] == g for e in emo) for g in range(len(mkemoji.GROUPS))], len(signs))
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

@@ -980,6 +980,9 @@ fn ov_click k:i64 -> i64
   if o == OV_CLIPS
     ret cl_click(id)
   end
+  if o == OV_EMOJI
+    ret em_click(id)
+  end
   if o == OV_ALT
     a = id - UX_ALT
     if a >= 0
@@ -1148,6 +1151,12 @@ fn ov_key c:i64 mods:i64 -> i64
       ret 0
     end
     ret cl_key(c, mods)
+  end
+  if o == OV_EMOJI
+    if either(c, 254, 255) != 0
+      ret 0
+    end
+    ret em_key(c, mods)
   end
   if o == OV_MOVE
     kb_key(c)

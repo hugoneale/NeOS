@@ -16,6 +16,7 @@ const UX_CL 3200            ; + row on the screen: paste it
 const UX_CLP 3210           ; + row: pin it, or not any more
 const UX_CLD 3220           ; + row: delete it
 const UX_CLALL 3230
+const UX_CLE 3231            ; over to the emoji keyboard
 ; the texts, a place of CL_CAP bytes each, and for each place its length and whether it is pinned
 static CLPT 409600
 static CLPX 400
@@ -291,6 +292,9 @@ fn cl_draw
   cw_set(0)
   ink = th_ink()
   dk(F_ROWT, x + 20, y + 17, AT_CL_TITLE, ink)
+  tw = dkw(F_ROWT, AT_CL_TITLE)
+  em_draw_key(0, x + 28 + tw, y + 14, 34)
+  ux_hit(UX_CLE, x + 28 + tw, y + 14, 34, 34)
   n = cls(0)
   if n == 0
     dkc(F_BODY, x, CL_W, y + 64 + CL_ROW * 2, AT_CL_NONE, ink)
@@ -370,6 +374,10 @@ endfn
 fn cl_click id:i64 -> i64
   f = cls(2)
   if id == UX_BLOCK
+    ret 1
+  end
+  if id == UX_CLE
+    em_toggle()
     ret 1
   end
   if id == UX_CLALL

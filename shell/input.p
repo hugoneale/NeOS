@@ -561,6 +561,10 @@ fn key_super c:i64 mods:i64 -> i64
     call cl_toggle
     ret 1
   end
+  if eq c 46
+    call em_toggle
+    ret 1
+  end
   if eq c 116
     ; a panel that is open would lie over the new window and take what is typed for it
     call gset G_START 0
@@ -1657,6 +1661,10 @@ fn shell_wheel n:i64
   o = call ov 0
   if eq o OV_CLIPS
     call cl_wheel n
+    ret
+  end
+  if eq o OV_EMOJI
+    call em_wheel n
     ret
   end
   if ne o 0
