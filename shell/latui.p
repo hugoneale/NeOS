@@ -9,7 +9,9 @@ const LS_BAR 200         ; the surfaces: 1000 + the app for a window, or one of 
 const LS_TOOL 201
 const LS_WIN 1000
 ; cells: 0 editing, 1 the surface and 2 the key chosen, 3 what the pointer is over (its row in LTR, + 1), 4 the hand holds 1 an element, 2 its
-; right edge, 5 6 where it was taken, 7 what it was then, 8 the picture LTR is of, 9 rows in LTR, 10 the press was taken, 11 it has moved
+; right edge, 5 6 where it was taken, 7 what it was then, 8 the picture LTR is of, 9 rows in LTR, 10 the press was taken, 11 it has moved,
+; 12 the changes were read from the drive (cell 15 + 1), 13 le_ver when they were last read or written, 14 when the file was looked at, 15 which
+; file that was and how often written
 static LTE 128
 const LT_N 384
 static LTR 24576         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
@@ -122,8 +124,133 @@ fn lt_say i:i64
   r = lt_break(el_get(i, EC_TAG), w, el_get(i, EC_X), el_get(i, EC_Y) + (el_get(i, EC_H) - h) / 2, col)
 endfn
 fn lt_solve s:i64 x:i64 y:i64 w:i64 h:i64
+  lt_kept()
   le_apply(s)
   lmo_solve(s, x, y, w, h)
+endfn
+
+; ---------------------------------------------------------------- kept over a restart
+; layout.txt, beside tiles.txt: a line for each change: surface, key, what (LP_), how much + 4096. An empty or broken file is the layout NeOS
+; ships, and whatever it holds is solved like a change made by hand
+static LTB 6144
+bytes LT_NAME "layout.txt"
+fn lt_file make:i64 -> i64
+  f = lk_file(make)
+  if f == 0
+    ret 0
+  end
+  d = vfs_parent(f)
+  b = static LTB
+  for i 0 10
+    b[i] = LT_NAME(i)
+  end
+  s = slice b 0 10
+  r = vfs_find(d, s)
+  if r == 0
+    if make != 0
+      r = vfs_make(d, s, VKIND_FILE)
+    end
+  end
+  ret r
+endfn
+fn lt_save
+  f = lt_file(1)
+  if f == 0
+    ret
+  end
+  b = static LTB
+  p = 0
+  for j 0 LE_N
+    r = le_rec(j)
+    if r != 0
+      if p < 6100
+        p = uw_utoa(b, p, r >> 48)
+        b[p] = 32
+        p = uw_utoa(b, p + 1, (r >> 16) & 0xffffff)
+        b[p] = 32
+        p = uw_utoa(b, p + 1, (r >> 40) & 255)
+        b[p] = 32
+        p = uw_utoa(b, p + 1, r & 65535)
+        b[p] = 10
+        p += 1
+      end
+    end
+  end
+  vfs_trunc(f, 0)
+  if p > 0
+    s = slice b 0 p
+    z = afs_write(f, 0, s, p)
+  end
+endfn
+fn lt_load
+  le_none()
+  f = lt_file(0)
+  if f == 0
+    ret
+  end
+  b = static LTB
+  s = slice b 0 6144
+  n = afs_read(f, 0, s, 6144)
+  a0 = 0
+  a1 = 0
+  a2 = 0
+  v = 0
+  k = 0
+  for p 0 n
+    c = b[p]
+    if (c - 48) u< 10
+      v = imin(v * 10 + c - 48, 99999999)
+    else
+      if c == 10
+        if k == 3
+          le_back(a0, a1, a2, v)
+        end
+        k = 0
+      else
+        a0 = a1
+        a1 = a2
+        a2 = v
+        k += 1
+      end
+      v = 0
+    end
+  end
+endfn
+fn lt_kept
+  if lte(10) != 0
+    ret
+  end
+  if le_ver() != lte(13)
+    if lte(12) != 0
+      lte_set(13, le_ver())
+      lt_save()
+      lte_set(15, tl_stamp(lt_file(0)))
+    end
+  end
+  ; once a second: is it there, has another hand written it
+  t = mo_clock()
+  if (t - lte(14)) u< 1000
+    if lte(12) != 0
+      ret
+    end
+  end
+  lte_set(14, t)
+  z = tl_stamp(lt_file(0)) + 1
+  if z != lte(12)
+    if lte(12) == 0
+      lt_load()
+    else
+      if z - 1 != lte(15)
+        lt_load()
+        for k 0 2
+          lmo_kick(LS_BAR + k)
+        end
+      end
+    end
+    lte_set(12, z)
+    lte_set(15, z - 1)
+    lte_set(13, le_ver())
+  end
 endfn
 
 ; what is in window id is so much taller than the window, because it was made narrower: a window that stands free grows by that, as
@@ -310,6 +437,7 @@ fn lt_down x:i64 y:i64 -> i64
   lte_set(6, y)
   lte_set(7, le_get(s, ltr(i, 1), LP_WIDE))
   lte_set(10, 1)
+  le_hold(1)
   lte_set(11, 0)
   ret 1
 endfn
@@ -389,6 +517,7 @@ fn lt_up x:i64 y:i64 -> i64
   end
   lte_set(4, 0)
   lte_set(10, 0)
+  le_hold(0)
   ret 1
 endfn
 ; what the buttons of the bar and the keys do to what is chosen

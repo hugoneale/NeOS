@@ -8,7 +8,8 @@
 const LE_N 192
 static LET 6144          ; cells: 0 surface << 32 | key, + 1. 1 what (LP_). 2 how much. 3 free
 const LU_N 64
-static LEU 2064          ; what there was before the last changes, the same four cells, a ring; cell 256 how many changes there were, 257 how many can go back
+static LEU 2080          ; what there was before the last changes, the same four cells, a ring; cell 256 how many changes there were, 257 how many can go back, 258 goes up with every change,
+; 259 1 while the hand holds something (le_hold), 2 when that has its line here: a whole drag is one change to take back
 const LP_PLACE 1         ; its place among its neighbours + 1
 const LP_WIDE 2          ; wider by so many steps of 16 pixels (or narrower)
 const LP_TALL 3
@@ -52,6 +53,8 @@ fn le_write who:i64 what:i64 v:i64 -> i64
     t.u64[o + 1] = what
   end
   t.u64[o + 2] = v
+  u = static LEU
+  u.u64[258] += 1
   if v == 0
     t.u64[o] = 0
   end
@@ -67,13 +70,27 @@ fn le_put s:i64 key:i64 what:i64 v:i64
   if le_write(who, what, v) == 0
     ret
   end
+  lmo_kick(s)
+  if u.u64[259] == 2
+    ret
+  end
+  if u.u64[259] == 1
+    u.u64[259] = 2
+  end
   o = (u.u64[256] & (LU_N - 1)) * 4
   u.u64[o] = who
   u.u64[o + 1] = what
   u.u64[o + 2] = was
   u.u64[256] += 1
   u.u64[257] = el_min(LU_N, u.u64[257] + 1)
-  lmo_kick(s)
+endfn
+fn le_hold on:i64
+  u = static LEU
+  u.u64[259] = on
+endfn
+fn le_ver -> i64
+  u = static LEU
+  ret u.u64[258]
 endfn
 fn le_undos -> i64
   u = static LEU
@@ -257,4 +274,39 @@ fn le_take i:i64
     c = el_get(c, EC_NEXT)
   end
   el(i, EC_FLAGS, el_get(i, EC_FLAGS) | EF_GONE)
+endfn
+
+; for keeping them: the record in place j as surface << 48 | what << 40 | key << 16 | how much + 4096, 0 when the place is free
+fn le_rec j:i64 -> i64
+  t = static LET
+  who = t.u64[j * 4] - 1
+  if who < 0
+    ret 0
+  end
+  ret (who >> 32) << 48 | t.u64[j * 4 + 1] << 40 | (who & 0xffffff) << 16 | (t.u64[j * 4 + 2] + 4096)
+endfn
+; a record as it was kept. A file can hold anything: what no hand could have done is not taken
+fn le_back s:i64 key:i64 what:i64 v:i64
+  if s u> 65535
+    ret
+  end
+  if key u> 0xffffff
+    ret
+  end
+  if (what - 1) u>= LP_GROW
+    ret
+  end
+  if v u< 4096 - 40
+    ret
+  end
+  if v u> 4096 + 256
+    ret
+  end
+  r = le_write(s << 32 | key, what, v - 4096)
+endfn
+fn le_none
+  t = static LET
+  for j 0 LE_N
+    t.u64[j * 4] = 0
+  end
 endfn

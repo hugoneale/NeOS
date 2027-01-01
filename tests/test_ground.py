@@ -86,7 +86,7 @@ def maps(part='0/1'):
     pale = {tuple(int(v) for v in rgb(a) + ((rgb(b) - rgb(a)) * 72 // 256)) for a, b in ((0x664850, 0xffffff), (0xbdb5b0, 0x2f2c2a))}       # off_ink in apps/setpages.p
     def shot(n, theme, dark):
         st = [l for l in g['cmds'](STATES[n]) if not l.startswith('K 49')]
-        p = subprocess.run(['build/neos-sim-words'], input=A + ('\n'.join(g['HEAD'] + [f'P 17 {theme}', f'P 0 {dark}'] + st + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 4 + ['w', 'L', 'S']) + '\n').encode(), capture_output=True)
+        p = subprocess.run(['build/neos-sim-words'], input=A + ('\n'.join(g['HEAD'] + [f'P 17 {theme}', f'P 0 {dark}'] + st + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 4 + ['u', 'L', 'S']) + '\n').encode(), capture_output=True)
         err = p.stderr.decode().split('\n'); w = list(dict.fromkeys(tuple(map(int, l.split()[1:])) for l in err if l.startswith('w ')))
         waits = [h for h in (tuple(map(int, l.split())) for l in err if len(l) == 25 and l[0] != 'w') if 1024 <= h[0] & 4095 < 2048]
         return w, waits, np.asarray(Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):])))
