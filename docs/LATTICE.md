@@ -50,7 +50,7 @@ motion the new layout is simply there.
 
 ## Edit layout
 
-Right-click the top bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
+Right-click the top bar, the dock or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
 drag the right edge to resize; the bar below has Undo, Put back, Narrower, Wider, Less room, More room, Hide and Done. The arrow keys and
 Escape work too. An edit is a record beside the screen (surface, key, what, how much), laid over the list before it is solved. So it is solved
 like everything else, and Put back is always exact. `EF_LOCK` marks what no edit may touch: whatever asks for consent, and the bar itself.
@@ -74,7 +74,7 @@ backdrops. `colour` checks the purpose colours: writing on each fill, one lightn
 
 ## What is not there yet
 
-On Lattice now: the Getting Started window, the right side of the top bar, the bar of Edit layout. Everything else still places itself by hand.
-The order from here: the rest of the top bar and the dock; window title bars; menus, flyouts and tips (anchors); Settings; then the
+On Lattice now: the top bar, the dock, the Getting Started window and the bar of Edit layout. In the shell everything else still places itself by hand.
+The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: window title bars; menus, flyouts and tips (anchors); Settings; then the
 apps. Apps that run as programs of their own (`prog/PROGS`) need the list to travel over `prog/sdk.p` first. A screen that moves
 takes its off-scale distances with it: the audit before this work found 315 of 889 gaps beside the scale.

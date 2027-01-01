@@ -297,9 +297,8 @@ fn ux_wash x:i64 y:i64 w:i64 h:i64 vp:i64
     sty(r, 0x300f12, 18 * v / 256)
   end
   flat(fb, x, y, w, h)
-  ; the light catches the top half
-  sty(r, 0xffffff, 16 * v / 256)
-  flat(fb, x, y, w, h / 2)
+  ; the light falls from above and is gone at the lower edge
+  veil(x, y, w, h, r, (16 * v / 256) << 40 | 0xffffff)
 endfn
 
 ; a small dark label centred on cx, its bottom at by
