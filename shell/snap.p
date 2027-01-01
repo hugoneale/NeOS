@@ -817,7 +817,7 @@ fn fly_tick
   if wget(t, W_MODE) == M_MAX
     fly_open(t, gget(G_MX), toph() + 2, 0)
   else
-    fly_open(t, wget(t, W_X) + wget(t, W_W) - 69, wget(t, W_Y) + 40, 0)
+    fly_open(t, wget(t, W_X) + wt_mid(t, WT_MAX), wget(t, W_Y) + 40, 0)
   end
   ov_set(8, 0)
 endfn

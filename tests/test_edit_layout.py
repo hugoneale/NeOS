@@ -87,4 +87,16 @@ def room(s):
     q = hits(s); return sorted((v[1], v[0], k) for k, v in q.items() if k >= 4096)[:1]
 a, b, c = room(start + FULL), room(pick(9, 14) + DONE + FULL), room(hid + FULL)
 say('a full window gets the room: most with no bar, more with one attached', c[0][0] < b[0][0] < a[0][0], (a, b, c))
+# ---- the title bar of a window: one layout for all of them, with tabs or without
+CLOSE, MAXI, MINI = 3001, 3002, 3003
+def app(t): return ['K 255 0'] + F(14) + [q for c in t for q in (f'K {c} 0', 'T', 'R')] + ['K 13 0'] + F(40)
+me = next(k >> 12 for k in h if k & 4095 == CLOSE); at = lambda q, k, w=me: q.get(w << 12 | k)
+a = mid(at(h, CLOSE)); left = start + EDIT + drag(*a, a[0] - 545, a[1]); w = hits(left)
+say('Close dragged to the left of a title bar, the others take its place', at(w, CLOSE)[0] < 700 and at(w, MAXI)[0] == at(h, MAXI)[0] + 46, [at(w, k) for k in (CLOSE, MAXI, MINI)])
+g = hits(left + DONE + click(*mid(at(w, CLOSE)))); say('pressed there, it closes the window', at(g, CLOSE) is None)
+q = hits(left + DONE + app(b'editor')); n = next(k >> 12 for k in q if k & 4095 == CLOSE and k >> 12 != me); tab = q[n << 12 | 3100][0]
+say('in a window with tabs they begin behind it', at(q, CLOSE, n)[0] + 40 < tab, (at(q, CLOSE, n), tab))
+g = hits(left + click(*mid(w[LT + 6]))); say('Close cannot be hidden', at(g, CLOSE) is not None)
+g = hits(start + EDIT + click(*mid(at(h, MINI))) + click(*mid(e[LT + 6]))); say('another button can', at(g, MINI) is None and at(g, CLOSE) == at(h, CLOSE), at(g, MINI))
+q = hits(hid + FULL); say('with no top bar a full window keeps its buttons, and they work', at(q, CLOSE) is not None and at(hits(hid + FULL + click(*mid(at(q, CLOSE)))), CLOSE) is None, at(q, CLOSE))
 print('all passed' if not fails else f'{fails} failed'); sys.exit(fails > 0)

@@ -1071,32 +1071,7 @@ fn wm_hit x:i64 y:i64 -> i64
             end
             if ult dy TITLEH
               reg = H_TITLE
-              r = sub ww dx
-              if eq wmd M_MAX
-                r = 100000
-              end
-              if le r BTNW
-                reg = H_CLOSE
-              end
-              if gt r BTNW
-                if le r 92
-                  reg = H_MAX
-                end
-              end
-              if gt r 92
-                if le r 138
-                  reg = H_MIN
-                end
-              end
-              if gt r 138
-                if le r 184
-                  pa = call wget i W_APP
-                  pa = call pn_is pa
-                  if ne pa 0
-                    reg = H_PIN
-                  end
-                end
-              end
+              reg = call wt_reg i dx ww
             end
             if ne e 0
               reg = add H_EDGE e

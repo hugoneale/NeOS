@@ -107,7 +107,11 @@ fn pn_btns id:i64 x:i64 y:i64 w:i64
   if pn_is(wget(id, W_APP)) == 0
     ret
   end
-  bx = x + w - 23 - 138 - 14
+  pn_pin(id, x + w - 161, y)
+endfn
+; round cx
+fn pn_pin id:i64 cx:i64 y:i64
+  bx = cx - 14
   col = th_ink()
   if wm_ontop(id) != 0
     rrect(bx, y + 8, 28, 28, pk(8, th_acc(), 256))

@@ -66,9 +66,9 @@ CASES = [
     ('clock: the calendar', right(1800, 34), 4, 0, E(6, 2, 1)),
     ('NeOS button: a new Terminal', right(60, 34), 10, 2, E(6, 2, 1)),
     # windows
-    ('title bar: maximise', app('note') + right(300, 126), 9, 4, E(1, 2, 1)),
-    ('title bar: Restore is dimmed', app('note') + right(300, 126), 9, 0, E(1, 2, 0)),
-    ('title bar: close', app('note') + right(300, 126), 9, 7, E(6, 2, 0)),
+    ('title bar: maximise', app('note') + right(300, 126), 10, 4, E(1, 2, 1)),
+    ('title bar: Restore is dimmed', app('note') + right(300, 126), 10, 0, E(1, 2, 0)),
+    ('title bar: close', app('note') + right(300, 126), 10, 7, E(6, 2, 0)),
     # Files
     ('Files, a row: the one pointed at is chosen', F + right(*ROW), 10, None, cell(2, 1, 2)),
     ('Files, a row: Rename asks for the name', F + right(*ROW), 10, 5, cell(2, 4, 3)),
@@ -105,12 +105,12 @@ CASES = [
     ('a press on the title closes its menu', F + left(171), 12, None, left(171) + shows(0)),
     ('Window: tick for Always on top', F + left(348), 9, 3, ()),
     # keys
-    ('Escape closes it', DESK, 10, None, key(27) + shows(0)),
-    ('a press beside it closes it', DESK, 10, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
-    ('Down and Enter choose', DESK, 10, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
-    ('Up starts at the end', DESK, 10, None, key(202) + E(21, 2, 9)),
-    ('the menu key', F + key(216), 10, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
-    ('the menu key with no window', right(700, 336) + key(202) + key(202) + key(13) + key(216), 10, None, ()),
+    ('Escape closes it', DESK, 11, None, key(27) + shows(0)),
+    ('a press beside it closes it', DESK, 11, None, ['M 900 300', 'D 900 300', 'T', 'R', 'U 900 300', 'T', 'R'] + shows(0)),
+    ('Down and Enter choose', DESK, 11, None, key(203) + E(21, 2, 0) + key(13) + shows(0) + E(6, 2, 1)),
+    ('Up starts at the end', DESK, 11, None, key(202) + E(21, 2, 10)),
+    ('the menu key', F + key(216), 11, None, key(203) + key(27) + shows(0) + E(6, 2, 1)),
+    ('the menu key with no window', right(700, 336) + key(202) + key(202) + key(13) + key(216), 11, None, ()),
 ]
 if __name__ == '__main__':
     with ThreadPoolExecutor(4) as ex:

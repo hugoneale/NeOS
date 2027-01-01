@@ -78,21 +78,23 @@ fn chg_entry
   ctx_sep()
   ; what Lattice lays out can also be changed by hand (shell/latui.p)
   p = chg(8) - 1
-  if p == PT_TOP
-    ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
-  end
-  if p == PT_WALL
-    ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
-  end
-  if p == PT_DOCK
-    ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
-  end
+  lay = 1
   if p == PT_WIN
+    ; a window: on its title bar, or what its app has laid out
+    lay = 0
     if chg(9) != 0
       if wget(chg(9), W_APP) == A_START
-        ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
+        lay = 1
+      end
+      if wm_docked(chg(9)) == 0
+        if wm_hit(gget(G_MX), gget(G_MY)) == chg(9) << 8 | H_TITLE
+          lay = 1
+        end
       end
     end
+  end
+  if lay != 0
+    ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
   end
   ctx_deed(AT_BW_ENTRY, 28, CK_DO, 16)
 endfn

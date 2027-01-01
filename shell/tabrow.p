@@ -29,14 +29,14 @@ fn tbr_chipw w:i64 g:i64 -> i64
   s = slice t a n
   ret tbuf_w(F_SMALL, s) + 18
 endfn
-; the room for tabs, from TS_LEFT on
+; the room for tabs, from wt_left on (shell/latui.p)
 fn tbr_room w:i64 -> i64
   m = vt(w)
   if m != 0
     ret imax(wget(w, W_H) - vt_top(m) - TV_FOOT, 60)
   end
   ww = wget(w, W_W)
-  ret imax(ww - TS_ENDS - TS_LIST - 40 - TS_LEFT - 24, 60)
+  ret imax(ww - wt_right(w) - TS_LIST - 40 - wt_left(w) - 24, 60)
 endfn
 ; where each tab, group's name and the plus belong, into TT_TX and TT_TW
 fn tbr_place w:i64
@@ -489,7 +489,7 @@ fn ts_at w:i64 dx:i64 dy:i64 -> i64
   if dx - tw(w, TW_PLUS) / 256 - 4 u< 30
     ret HT_PLUS
   end
-  if dx - wget(w, W_W) + TS_ENDS + TS_LIST u< 30
+  if dx - wget(w, W_W) + wt_right(w) + TS_LIST u< 30
     ret HT_LIST
   end
   ret 0
@@ -538,7 +538,7 @@ fn ts_over d:i64 x:i64 y:i64 n:i64 -> i64
     if y - wget(best, W_Y) + 8 u>= TITLEH + 8
       ret 0
     end
-    if x - wget(best, W_X) > TS_LEFT + tbr_room(best) + 40
+    if x - wget(best, W_X) > wt_left(best) + tbr_room(best) + 40
       ret 0
     end
   end
@@ -850,7 +850,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     ic(83, px + 6, y0 + 10, 16, th_ink())
   end
   ; the list of all of them, for a row that is full
-  lx = x + ww - TS_ENDS - TS_LIST
+  lx = x + ww - wt_right(w) - TS_LIST
   if hot == HT_LIST
     rrect(lx + 1, y0 + 4, 28, 28, pk(14, th_ink(), 30))
   end

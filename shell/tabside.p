@@ -138,7 +138,7 @@ endfn
 fn tbr_start w:i64 -> i64
   m = vt(w)
   if m == 0
-    ret TS_LEFT * 256
+    ret wt_left(w) * 256
   end
   ret vt_top(m) * 256 - tw(w, TW_SCRX)
 endfn
@@ -766,8 +766,8 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   base = w << 12
   if act >= 0
     if tt(w, act, TT_USED) != 0
-      vt_pic(w, act, x + 18, y + 13, th_ink())
-      tbr_name(w, act, x + 46, y + 11, ww - 46 - TS_ENDS - 20, th_ink() | c << 24)
+      vt_pic(w, act, x + 8 + wt_left(w), y + 13, th_ink())
+      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - 20, th_ink() | c << 24)
     end
   end
   vt_head(w, x, y)
@@ -922,7 +922,7 @@ fn vt_list w:i64
   n = vt_nth(w, 0 - 1)
   m = clamp(n, 1, VT_LN)
   h = 58 + m * 36 + 8
-  x = clamp(wget(w, W_X) + wget(w, W_W) - TS_ENDS - VT_LW + 10, 8, gget(G_W) - VT_LW - 8)
+  x = clamp(wget(w, W_X) + wget(w, W_W) - wt_right(w) - VT_LW + 10, 8, gget(G_W) - VT_LW - 8)
   y = clamp(wget(w, W_Y) + TITLEH + 6, toph(), gget(G_H) - h - 8)
   raise(x, y, VT_LW, h, 14, 4)
   edged(x, y, VT_LW, h, 14)

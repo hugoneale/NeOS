@@ -50,7 +50,7 @@ motion the new layout is simply there.
 
 ## Edit layout
 
-Right-click the top bar, the dock or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
+Right-click the desktop, the top bar, the dock, a title bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
 drag the right edge to resize; the bar below has Undo, Put back, Narrower, Wider, Less room, More room, Hide and Done. The arrow keys and
 Escape work too. An edit is a record beside the screen (surface, key, what, how much), laid over the list before it is solved. So it is solved
 like everything else, and Put back is always exact. `EF_LOCK` marks what no edit may touch: whatever asks for consent, and the bar itself.
@@ -73,6 +73,13 @@ dock: `LP_PLACE` 1 is attached, `LP_HIDE` 1 hides by itself, 2 is hidden), so Un
 `toph` and `taskband` (`shell/desk.p`) are the room kept, which windows get or give back at once (`wm_fit`); `bar_foot` and `dock_head` are where the
 bars end as they are drawn now, which is what a menu opens from and a press is measured against. Without a top bar that is always there
 a full window keeps its own title. While the layout is edited both bars are there, and a right click on the desktop opens Edit layout without any.
+
+### Title bars
+
+`wt_lay` lays out the icon, the name and the buttons of a window, or its tabs in place of icon and name. All windows share one surface for
+changes (`LS_TITLE` 205) and each moves by itself (`LS_WT` + its number). What a window has not stands in the row without any width, so a
+place in the row is the same place in all of them. `wt_reg` answers what is pressed, from where things were drawn. Close can be moved, never hidden. A docked
+panel keeps its own header.
 
 ## Writing on glass
 

@@ -412,7 +412,7 @@ fn ts_hang d:i64
     gset(G_DOY, tbr_start(d) / 256 + b * td(TD_FRAC) / 256)
     ret
   end
-  gset(G_DOX, TS_LEFT + b * td(TD_FRAC) / 256)
+  gset(G_DOX, wt_left(d) + b * td(TD_FRAC) / 256)
   gset(G_DOY, 24)
 endfn
 ; a maximised or snapped window of tabs came off with its old size: the tabs stay under the pointer
