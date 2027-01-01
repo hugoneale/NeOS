@@ -170,9 +170,7 @@ fn veil x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
         y1 = clamp(y + i + n, 0, H)
         for py y0 y1
           o = py * W
-          for px x0 x1
-            fb.u32[o + px] = mix(fb.u32[o + px], col, al)
-          end
+          gl_tint(fb, o + x0, x1 - x0, col, al)
         end
       end
     end
