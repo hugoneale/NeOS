@@ -371,6 +371,10 @@ fn em_wheel by:i64
   ems_set(1, clamp(ems(1), f * EM_COLS, imin((f + EM_ROWS) * EM_COLS, ems(0)) - 1))
 endfn
 fn em_key c:i64 mods:i64 -> i64
+  if c == 10
+    ; the other code of Enter
+    c = 13
+  end
   if c == 27
     ov_close()
     ret 1

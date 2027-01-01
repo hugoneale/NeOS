@@ -42,6 +42,7 @@ def three(app='note'):
 
 case('three texts are listed, the newest first', three().hist().has(3, 2, 1))
 case('Enter pastes the newest', three().hist().key(ENTER).all().clip('ccc'))
+case('and so does the other Enter', three().hist().key(10).all().clip('ccc'))
 case('Down and Enter paste an older one, which moves to the top', three().hist().key(DOWN).key(DOWN).key(ENTER).all().clip('a').t(6).has(1, 3, 2))
 case('the mouse pastes one', three().hist().press(ROW + 1).typ('!').all().clip('bb!'))
 case('the same text twice is one entry', three().typ('a').ctrl(97).ctrl(120).t(6).has(1, 3, 2))
