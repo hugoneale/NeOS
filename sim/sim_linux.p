@@ -9,7 +9,9 @@
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   C hhmm day                the time of day (the simulator has no clock without it), and the day in days since 1970 when it is given
 ;   f 0                       makes an empty Documents/Contacts.vcf and says its inode as "A value"
-;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   d c                       a letter of a path; d 0: that file is made, with the folders on the way, and its inode said as "A value"
+;   a v n                     n bytes (1 to 7) of v, the lowest first, behind what that file holds
+;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"; 0: the file of the last d 0
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
@@ -197,6 +199,69 @@ fn emit_tnum o:buf at:i64 v:i64 -> i64
   ret at
 endfn
 static SIMP 1024
+; files for a test, by their whole path: 0 letters so far, 1 the file made last, and the letters from byte 16 on
+static SIMPA 264
+fn sim_path c:i64 !os
+  p = static SIMPA
+  n = ld64 p 0
+  if ne c 0
+    if lt n 240
+      o = add n 16
+      st8 p o c
+      n = add n 1
+      st64 p 0 n
+    end
+    ret
+  end
+  d = 1
+  a = 16
+  e = add n 16
+  z = add e 1
+  for i 16 z
+    cut = 0
+    kind = VKIND_DIR
+    if eq i e
+      cut = 1
+      kind = VKIND_FILE
+    else
+      x = ld8 p i
+      if eq x 47
+        cut = 1
+      end
+    end
+    if eq cut 1
+      m = sub i a
+      if gt m 0
+        s = slice p a m
+        f = call vfs_find d s
+        if eq f 0
+          f = call vfs_make d s kind
+        end
+        d = f
+      end
+      a = add i 1
+    end
+  end
+  st64 p 0 0
+  st64 p 1 d
+  call emit_num d
+endfn
+fn sim_bytes v:i64 n:i64
+  p = static SIMPA
+  f = ld64 p 1
+  o = static OUTB
+  n = call clamp n 0 7
+  for k 0 n
+    w = mul k 8
+    x = shr v w
+    x = and x 255
+    st8 o k x
+  end
+  s = slice o 0 n
+  q = call afs_size f
+  w = call afs_write f q s n
+endfn
+
 fn sim_site w:i64 s:i64
   o = static SIMP
   for i 0 256
@@ -805,8 +870,13 @@ fn main -> i64 !os
     end
     if eq op 88
       if eq bb 0
-        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat); X 0: the file of the last d 0
         xo = static XOUT
+        if eq a 0
+          xo = static SIMPA
+          a = ld64 xo 1
+          xo = static XOUT
+        end
         xn = call afs_size a
         st8 xo 0 88
         st8 xo 1 32
@@ -912,6 +982,12 @@ fn main -> i64 !os
       s0 = slice b0 20 m0
       v0 = call vfs_make d0 s0 VKIND_FILE
       call emit_num v0
+    end
+    if eq op 100
+      call sim_path a
+    end
+    if eq op 97
+      call sim_bytes a bb
     end
     if eq op 66
       ; B: start-up, as the host begins it when it hands the screen to the shell
@@ -1093,7 +1169,7 @@ fn main -> i64 !os
         ; E 39 what value: the modes (shell/mode.p). 0 to 3: the state of that mode, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
         ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
         ; of the game inside Games, 15: is its menu open, 21 to 23: the
-        ; count of that mode's empty shell
+        ; first cell of that mode's shell, and of NeoMedia the page it shows
         v = 0
         if lt bb 4
           v = call mds_state bb
@@ -1124,7 +1200,12 @@ fn main -> i64 !os
           mm = sub bb 20
           mw = call mds_win mm
           if ne mw 0
-            v = call as_get mw 0
+            mm = 0
+            if eq bb 22
+              ; MDM_PAGE, by its number: the installer's simulator has no programs
+              mm = 50
+            end
+            v = call as_get mw mm
           end
         end
       end

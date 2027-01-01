@@ -206,9 +206,13 @@ fn mgh_end
   end
 endfn
 
-; what NeoGames may know: 0 how many controllers there are, 1 + a whether app a has a window (1 on the desktop, 2 held here)
+; what the shells may know: 0 how many controllers there are, 1 + a whether app a has a window (1 on the desktop, 2 held here),
+; 399 the mode in front
 fn mds_info k:i64 -> i64
   s = static MDSW
+  if k == 399
+    ret mds_cur()
+  end
   if k <= 0
     ret s.u64[21]
   end
