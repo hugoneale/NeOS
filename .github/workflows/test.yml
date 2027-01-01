@@ -121,10 +121,12 @@ jobs:
         env:
           REF: ${{ github.ref }}
         run: |
-          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" NeOS
-          git -C NeOS fetch -q --depth 1 origin "$REF"
+          # a machine that gets no answer from github.com for a moment asks again, three times in all
+          again() { for i in 1 2 3; do "$@" && return 0; echo "no answer ($i)"; sleep $((i * 15)); done; return 1; }
+          again git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" NeOS
+          again git -C NeOS fetch -q --depth 1 origin "$REF"
           git -C NeOS checkout -q --detach FETCH_HEAD
-          git clone -q --depth 1 https://github.com/hugoneale/P-Type P-Language
+          again git clone -q --depth 1 https://github.com/hugoneale/P-Type P-Language
       - run: tools/setup.sh
       - name: let the tests use KVM
         run: |
