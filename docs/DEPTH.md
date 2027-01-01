@@ -69,8 +69,9 @@ halts until the next tick, a key, the pointer or a program that asks for somethi
 
 | Last key or movement | A picture every | At most this share of the time |
 |---|---|---|
-| under 3 seconds ago | 16 ms | all of it, on a slow machine |
-| up to 20 seconds | 66 ms | a half |
+| a key, a button or the wheel under 1.5 seconds ago, the pointer with a button held, or the pointer just come onto another control | 16 ms | all of it, on a slow machine |
+| the pointer moved under 3 seconds ago | 50 ms; the pointer itself is laid over the picture and is quicker | a half |
+| up to 20 seconds | 100 ms | a third |
 | up to 2 minutes | 200 ms | a quarter |
 | longer | 500 ms, and the soda stands still | a tenth |
 

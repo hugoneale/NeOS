@@ -4,7 +4,7 @@ NeOS 0.16.0 drew the screen again in every round of its loop and kept one proces
 outside, by the time QEMU itself uses: the share of one processor in the first 20 seconds and after that, and that a key brings the
 screen back at once. The limits are shares of time, which the desktop keeps to on a slow machine too.
 Run: tests/test_os_rest.py [--built]   (about 2 minutes; --built: build/neos-os.bin is there already)"""
-import glob, os, subprocess, sys, time
+import glob, os, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_driver import Q
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -35,7 +35,15 @@ try:
     q.sign_in(ACC); time.sleep(5)
     s, n = share(10)
     check(s < 75, 'nobody touches it: %.0f%% of one processor, %.1f pictures a second' % (s, n))
-    time.sleep(12)
+    # the pointer moves to and fro over a place where nothing answers it: its picture is laid over the desktop's, which has little to draw
+    go = [1]
+    def move():
+        k = 0
+        while go[0]:
+            q.cmd('human-monitor-command', **{'command-line': 'mouse_move %d 0' % (6 if k // 40 % 2 == 0 else -6)}); k += 1; time.sleep(.03)
+    t = threading.Thread(target=move); t.start(); time.sleep(1); s, n = share(10); go[0] = 0; t.join()
+    check(s < 80, 'the pointer moves: %.0f%% of one processor, %.1f pictures a second' % (s, n))
+    time.sleep(23)
     s, n = share(15)
     check(s < 50, 'after 20 seconds: %.0f%% of one processor, %.1f pictures a second' % (s, n))
     check(n > 0.5, 'and the clock and the tiles are still drawn')
