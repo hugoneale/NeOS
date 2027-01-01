@@ -228,12 +228,14 @@ fn present fb:buf !hw
 endfn
 
 ; only what changed reaches the screen: shadow holds what the display shows
-fn present_diff fb:buf shadow:buf !hw
+; 1 when something did
+fn present_diff fb:buf shadow:buf -> i64 !hw
   fw = call fw_on
   if ne fw 0
-    call fw_diff fb shadow
-    ret
+    r = call fw_diff fb shadow
+    ret r
   end
+  r = 0
   lfb = mmio LFB
   m = mul SW SH
   m = shr m 1
@@ -243,8 +245,10 @@ fn present_diff fb:buf shadow:buf !hw
     if ne v o
       st64 shadow i v
       st64 lfb i v
+      r = 1
     end
   end
+  ret r
 endfn
 
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right

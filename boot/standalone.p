@@ -46,6 +46,10 @@ fn sys_round cyc:i64 busy:i64
   ret
 endfn
 
+; no interrupts here that could end a rest: the loop goes on at once
+fn host_nap n:i64 !hw
+endfn
+
 ; NeBoot alone has no second system slot to put back (boot/upd.p is in the NeOS image)
 fn upd_heal_due -> i64 !hw
   ret 0

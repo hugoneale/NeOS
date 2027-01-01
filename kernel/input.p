@@ -46,6 +46,28 @@ fn ptr_read -> i64 !hw
   ret r
 endfn
 
+; 1 when a key, a mouse packet or a pointer event waits to be read
+fn in_waiting -> i64
+  p = static PS2S
+  a = aload p 0
+  b = aload p 1
+  if ne a b
+    ret 1
+  end
+  a = aload p 2
+  b = aload p 3
+  if ne a b
+    ret 1
+  end
+  p = static PTS
+  a = aload p 0
+  b = aload p 1
+  if ne a b
+    ret 1
+  end
+  ret 0
+endfn
+
 fn kbd_put b:i64 !hw
   f = call irq_save
   p = static PS2S

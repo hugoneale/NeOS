@@ -203,7 +203,8 @@ fn fw_rect fb:buf x:i64 y:i64 w:i64 h:i64 !hw
 endfn
 
 ; only the lines that differ from the shadow, from the first to the last pixel that does
-fn fw_diff fb:buf sd:buf !hw
+fn fw_diff fb:buf sd:buf -> i64 !hw
+  ch = 0
   w = call fws 8
   h = call fws 9
   hw = shr w 1
@@ -228,7 +229,9 @@ fn fw_diff fb:buf sd:buf !hw
       lo = mul lo 2
       hi = mul hi 2
       call fw_row fb b r lo hi
+      ch = 1
     end
   end
+  ret ch
 endfn
 
