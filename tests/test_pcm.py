@@ -28,10 +28,13 @@ def check(name, cond, detail=''):
         if detail: print(detail)
 
 def boot(card):
+    """The emulated PC's clock counts its own instructions (-icount), and the card's clock with it. A stream with little delay has
+    less than 62 ms in hand: on the host's clock it ran dry whenever the host did not run QEMU for that long, whatever NeOS did.
+    Now only what NeOS does decides, each start is the same as the one before, and it takes a third of the time"""
     wav = tempfile.mktemp(suffix='.wav')
     cmd = ['qemu-system-x86_64', '-kernel', BIN, '-m', '256M', '-display', 'none', '-serial', 'stdio', '-nic', 'none',
            '-device', 'isa-debug-exit,iobase=0xf4,iosize=4', '-no-reboot', '-append', 'sndtest pcm', '-initrd', MOD,
-           '-audiodev', 'wav,id=snd0,path=%s,out.frequency=44100,out.channels=2,out.format=s16' % wav] + CARDS[card]
+           '-icount', 'shift=1,sleep=off', '-audiodev', 'wav,id=snd0,path=%s,out.frequency=44100,out.channels=2,out.format=s16' % wav] + CARDS[card]
     try: o = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300).stdout
     except subprocess.TimeoutExpired as e: o = (e.stdout or b'').decode(errors='replace') + '\n(timed out)'
     return o, wav
@@ -96,6 +99,18 @@ def stretches(a, gap=0.1):
         else: out.append([i, i])
     return out
 
+def late(s, g):
+    """is s the tone g with nothing but silence put in, and how often? Where it is not, the place in g"""
+    i = j = n = 0
+    while j < len(g):
+        m = min(len(s) - i, len(g) - j); bad = np.flatnonzero(s[i:i + m] != g[j:j + m])
+        if not len(bad): return m == len(g) - j, n, j + m
+        i += int(bad[0]); j += int(bad[0]); k = i
+        while k < len(s) and s[k] == 0: k += 1
+        if k == i: return False, n, j
+        i = k; n += 1
+    return True, n, j
+
 def main():
     if not os.path.exists(BIN) or not os.path.exists(MOD): sys.exit('build first: tools/build.sh')
     for card in sys.argv[1:] or list(CARDS):
@@ -105,9 +120,10 @@ def main():
                            ('one channel at half the card\'s rate', 'one channel at half the rate'), ('paused, then on at half the volume', 'pause, go on, volume'),
                            ('two programs at once', 'two programs at once'), ('not given the right is refused', 'a program without the right is refused'),
                            ('little delay', 'with little delay, never more than 62 ms ahead of what is heard, and never dry'),
+                           ('late again and again', 'a program that is late again and again'),
                            ('the service is well and silent afterwards', 'the service is well and silent afterwards')):
             check(card + ': ' + what, ('ok  sound from a program' in o or 'ok  sound from' in o) and re.search(r'ok  sound from[^\n]*' + re.escape(line), o) is not None, tail)
-        check(card + ': a program may not set the card\'s volume (it ends with 0 only when that was refused)', o.count('a program that plays sound ended with 0') == 5, tail)
+        check(card + ': a program may not set the card\'s volume (it ends with 0 only when that was refused)', o.count('a program that plays sound ended with 0') == 6, tail)
         check(card + ': no FAIL lines, no kernel panic', 'FAIL' not in o and 'NEOS-PANIC' not in o and 'all tests passed' in o, tail)
         if not os.path.exists(wav):
             check(card + ': recording written', False); continue
@@ -115,8 +131,8 @@ def main():
         a = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(int).reshape(-1, 2); os.remove(wav)
         st = stretches(a)
         print('   heard: ' + ', '.join('%.2f to %.2f s' % (x / 44100, y / 44100) for x, y in st))
-        check(card + ': six stretches of sound are heard', len(st) == 6, str(st))
-        if len(st) != 6: continue
+        check(card + ': seven stretches of sound are heard', len(st) == 7, str(st))
+        if len(st) != 7: continue
         # the program sends whole messages of 62 frames: a few more than three seconds
         n = -(-132300 // 62) * 62; g = tone(n)
         s = a[st[0][0]:st[0][1] + 1]
@@ -141,6 +157,8 @@ def main():
         n = -(-132300 // 62) * 62; g = tone(n); s = a[st[5][0]:st[5][1] + 1]
         ok, lost = same(s, g, card)
         check(card + ': the stream with little delay arrives bit for bit too' + (', but for %d of the emulated card\'s own buffers' % lost if lost else ''), ok, str(len(s) - n))
+        ok, gaps, at = late(a[st[6][0]:st[6][1] + 1, 0], g[:n])
+        check(card + ': what a late program sends is heard late and whole (%d silences)' % gaps, ok and gaps >= 5, 'frames are missing from %d on' % at)
     for card in sys.argv[1:] or list(CARDS):
         print('== recording,', card)
         recording(card)
