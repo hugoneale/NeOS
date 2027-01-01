@@ -2078,7 +2078,11 @@ fn work_step !hw
     if eq sh 1
       call shell_tick
       call pst_tick
-      call sset S_FORCE 1
+      ; a picture is drawn when one is wanted (shell/scene.p, "when the desktop rests"); before, every round drew one
+      hand = call sget S_FORCE
+      now = call mo_real
+      w = call rs_want now hand
+      call sset S_FORCE w
       ret
     end
     if eq pl 1
@@ -2568,6 +2572,7 @@ fn neboot_main -> i64 !hw
     if ne xon 0
       f = 1
     end
+    dif = 1
     if eq f 1
       ph = and tk 1
       call draw_dyn scr ph
@@ -2632,7 +2637,7 @@ fn neboot_main -> i64 !hw
         end
         if eq desk 1
           scn = static SCN
-          call present_diff fb scn
+          dif = call present_diff fb scn
         else
         if gt rw 0
           rx = call sget R_X
@@ -2690,11 +2695,27 @@ fn neboot_main -> i64 !hw
     if ne f 0
       bz = 1
     end
+    if ne f 0
+      now = call ms_now
+      call rs_drew now dif
+    end
     r1 = rdtsc
     r1 = sub r1 r0
-    call sys_round r1 bz
+    call sys_round r1 1
+    r0 = rdtsc
     ; a pass of the language model that is waiting runs now, in a thread below this one (ai/model.p)
     call mdl_idle bz
+    ; nothing was drawn: the processor rests until the next tick, a key or the pointer
+    if eq f 0
+      n = 1
+      if eq dk 1
+        n = call rs_nap
+      end
+      call host_nap n
+    end
+    r1 = rdtsc
+    r1 = sub r1 r0
+    call sys_round r1 0
   end
   ret 0
 endfn

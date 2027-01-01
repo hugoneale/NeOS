@@ -318,19 +318,38 @@ const T_MD_DESK 314
 const T_MD_GAMES 315
 const T_MD_MEDIA 316
 const T_MD_AI 317
-const T_MD_HERE 318
-const T_MD_READY 319
-const T_MD_COLD 320
-const T_MG_LIB 321
-const T_MG_MENU 322
-const T_MG_NOW 323
-const T_MG_BACK 324
-const T_MG_LIBN 325
-const T_MG_LEAVE 326
-const T_MG_LEAVEN 327
-const T_MG_END 328
-const T_MG_VOL 329
-const T_MG_HOW 330
+const T_MD_TAB 318
+const T_MD_HERE 319
+const T_MD_READY 320
+const T_MD_COLD 321
+const T_TB_HOME 322
+const T_TB_KEYS 323
+const T_TB_BACK 324
+const T_TB_CHOOSE 325
+const T_TB_DEL 326
+const T_TB_ENTER 327
+const T_TB_TAB 328
+const T_TB_ESC 329
+const T_TB_HIDE 330
+const T_TB_NUM 331
+const T_TB_ABC 332
+const T_TB_SHIFT 333
+const T_TB_L0 334
+const T_TB_L1 335
+const T_TB_L2 336
+const T_TB_N0 337
+const T_TB_N1 338
+const T_TB_N2 339
+const T_MG_LIB 340
+const T_MG_MENU 341
+const T_MG_NOW 342
+const T_MG_BACK 343
+const T_MG_LIBN 344
+const T_MG_LEAVE 345
+const T_MG_LEAVEN 346
+const T_MG_END 347
+const T_MG_VOL 348
+const T_MG_HOW 349
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2426,17 +2445,20 @@ fn text k:i64 -> i64
     st64 b 0 0x73656d6147
     n = 5
   end
-  ; 'Films and music'
+  ; 'Media'
   if eq k T_MD_MEDIA
-    st64 b 0 0x6e6120736d6c6946
-    st64 b 1 0x636973756d2064
-    n = 15
+    st64 b 0 0x616964654d
+    n = 5
   end
-  ; 'AI and projects'
+  ; 'Project'
   if eq k T_MD_AI
-    st64 b 0 0x7020646e61204941
-    st64 b 1 0x737463656a6f72
-    n = 15
+    st64 b 0 0x7463656a6f7250
+    n = 7
+  end
+  ; 'Tablet'
+  if eq k T_MD_TAB
+    st64 b 0 0x74656c626154
+    n = 6
   end
   ; 'You are here'
   if eq k T_MD_HERE
@@ -2455,6 +2477,105 @@ fn text k:i64 -> i64
     st64 b 0 0x64616f6c20746f4e
     st64 b 1 0x6465
     n = 10
+  end
+  ; 'Home'
+  if eq k T_TB_HOME
+    st64 b 0 0x656d6f48
+    n = 4
+  end
+  ; 'Keyboard'
+  if eq k T_TB_KEYS
+    st64 b 0 0x6472616f6279654b
+    n = 8
+  end
+  ; 'Back'
+  if eq k T_TB_BACK
+    st64 b 0 0x6b636142
+    n = 4
+  end
+  ; 'Choose an app for this side'
+  if eq k T_TB_CHOOSE
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x6f6620707061206e
+    st64 b 2 0x7320736968742072
+    st64 b 3 0x656469
+    n = 27
+  end
+  ; 'Delete'
+  if eq k T_TB_DEL
+    st64 b 0 0x6574656c6544
+    n = 6
+  end
+  ; 'Enter'
+  if eq k T_TB_ENTER
+    st64 b 0 0x7265746e45
+    n = 5
+  end
+  ; 'Tab'
+  if eq k T_TB_TAB
+    st64 b 0 0x626154
+    n = 3
+  end
+  ; 'Esc'
+  if eq k T_TB_ESC
+    st64 b 0 0x637345
+    n = 3
+  end
+  ; 'Hide'
+  if eq k T_TB_HIDE
+    st64 b 0 0x65646948
+    n = 4
+  end
+  ; '123'
+  if eq k T_TB_NUM
+    st64 b 0 0x333231
+    n = 3
+  end
+  ; 'abc'
+  if eq k T_TB_ABC
+    st64 b 0 0x636261
+    n = 3
+  end
+  ; 'Shift'
+  if eq k T_TB_SHIFT
+    st64 b 0 0x7466696853
+    n = 5
+  end
+  ; 'qwertyuiop'
+  if eq k T_TB_L0
+    st64 b 0 0x6975797472657771
+    st64 b 1 0x706f
+    n = 10
+  end
+  ; 'asdfghjkl'
+  if eq k T_TB_L1
+    st64 b 0 0x6b6a686766647361
+    st64 b 1 0x6c
+    n = 9
+  end
+  ; 'zxcvbnm,.'
+  if eq k T_TB_L2
+    st64 b 0 0x2c6d6e627663787a
+    st64 b 1 0x2e
+    n = 9
+  end
+  ; '1234567890'
+  if eq k T_TB_N0
+    st64 b 0 0x3837363534333231
+    st64 b 1 0x3039
+    n = 10
+  end
+  ; '@#$%&*()''
+  if eq k T_TB_N1
+    st64 b 0 0x29282a2625242340
+    st64 b 1 0x27
+    n = 9
+  end
+  ; '-/:;+=!?"'
+  if eq k T_TB_N2
+    st64 b 0 0x3f213d2b3b3a2f2d
+    st64 b 1 0x22
+    n = 9
   end
   ; 'NeoGames'
   if eq k T_MG_LIB

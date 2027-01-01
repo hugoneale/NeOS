@@ -905,7 +905,13 @@ fn wt_lay id:i64 x:i64 y:i64 w:i64
   m = imin(pn_is(a), 1) * 46
   i = el_box(WT_PIN, m, m, 40)
   for k WT_MIN WT_ROW
-    i = el_box(k, 46, 46, 40)
+    m = 46
+    if k == WT_MIN
+      if tab_on() != 0
+        m = 0
+      end
+    end
+    i = el_box(k, m, m, 40)
   end
   el_close()
   lt_quick()

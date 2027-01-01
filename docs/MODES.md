@@ -6,11 +6,10 @@ NeOS has four modes. Each but the desktop is one shell that covers the whole scr
 |---|---|---|
 | Desktop | the desktop itself | windows, the bars, everything else |
 | Games | `pkg/modegames` (NeoGames) | your games, and one of them on the whole screen, for a controller |
-| Films and music | `pkg/modemedia` | watching and listening from the sofa |
+| Films and music | `pkg/modemedia` (NeoMedia) | watching and listening from the sofa, with the keys or a controller |
 | AI and projects | `pkg/modeai` | the agents and the work they do |
 
-AI and projects and NeoGames are built (below). Films and music is one page for now: it opens Music, Video
-and Photos on the desktop.
+All three shells are built (below).
 The keeper of the modes is `shell/mode.p`. Its test is `tests/test_modes.py`, in the simulator.
 
 ## The switcher
@@ -128,6 +127,6 @@ What a shell holds beyond that (pictures, sound, a model) is what decides whethe
 - A saved picture of a shell that is not loaded, shown while it starts.
 - The list of modes over a film that has the whole screen.
 - Letting a kept shell go after half an hour unused, and when memory runs short.
-- The shell of Films and music.
+- In NeoMedia: see the end of its part in [MEDIA.md](MEDIA.md).
 - In NeoGames: friends, clips of a game, and games made for other systems.
 - Helpers that work on a project by themselves, and a plan written by VEGA.

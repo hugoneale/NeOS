@@ -135,7 +135,8 @@ fn pix_edge at:i64 c:i64 r:i64 d:i64 e:i64
   end
 endfn
 
-; paint from a slot. sz: slot | zoom percent << 8 (0 is 100) | radius of the corners << 18. Pixel sx sy of the slot (sxy = sx << 32 | sy) lies at ox oy on the
+; paint from a slot. sz: slot | zoom percent << 8 (0 is 100) | radius of the corners << 18 | smooth << 25 (made larger or smaller without
+; squares: films, covers, photos; without it every pixel is a square, as Paint needs it). Pixel sx sy of the slot (sxy = sx << 32 | sy) lies at ox oy on the
 ; screen; painted is what falls into clip (x << 48 | y << 32 | w << 16 | h). Everything is checked here: the desktop paints for
 ; programs with this (apps/prog.p), and what they send comes from strangers' files
 fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
@@ -149,6 +150,10 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
     z = 100
   end
   z = imin(z, 800)
+  soft = (sz >> 25) & 1
+  if z == 100
+    soft = 0
+  end
   sw = pix_w(sl)
   sh = pix_h(sl)
   sx = (sxy >> 32) & 0xffff
@@ -203,6 +208,7 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
     end
     src = ((ax + sx) << 16) | (ay + sy)
     r = imin(r, imin(x1 - x0, y1 - y0) / 2)
+    lim = soft * (((sw - sx) << 16) | (sh - sy))
     ; the corners in strips, as many rows together as are equally wide
     d = 0
     while d < r
@@ -216,14 +222,18 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
       end
       if x1 - x0 > in * 2
         box = ((x0 + in) << 48) | ((x1 - x0 - in * 2) << 16) | n
-        gq_pix(ox, oy, z, box | ((y0 + d) << 32), src)
-        gq_pix(ox, oy, z, box | ((y1 - d - n) << 32), src)
+        gq_pix(ox, oy, z, box | ((y0 + d) << 32), src, lim)
+        gq_pix(ox, oy, z, box | ((y1 - d - n) << 32), src, lim)
       end
       d += n
     end
     if y1 - y0 > r * 2
-      gq_pix(ox, oy, z, (x0 << 48) | ((y0 + r) << 32) | ((x1 - x0) << 16) | (y1 - y0 - r * 2), src)
+      gq_pix(ox, oy, z, (x0 << 48) | ((y0 + r) << 32) | ((x1 - x0) << 16) | (y1 - y0 - r * 2), src, lim)
     end
+    ret
+  end
+  if soft != 0
+    pix_soft(sl, z, (ox << 32) | (oy & 0xffffffff), (x0 << 48) | (y0 << 32) | (x1 << 16) | y1, ((ax + sx) << 16) | (ay + sy), r)
     ret
   end
   if r != 0
@@ -282,7 +292,92 @@ fn pix_round sl:i64 z:i64 o:i64 box:i64 src:i64 r:i64
   end
 endfn
 
-; paint the slot into the box w x h (wh = w << 16 | h) at x y, from its pixel sx sy on (sxy = sx << 32 | sy), at z percent | radius << 10
+; pix_paint without squares: each pixel of the screen is mixed from the four of the picture around it. A pixel is taken apart into three
+; numbers of 16 bits in one of 64, so that one multiplication does all three. First the two rows of the picture become one (PXL, one more
+; at each end so that the sides need no thought), then the row is walked in steps of 1/65536
+static PXL 16416
+fn pix_lanes a:i64 b:i64 w:i64 k0:i64 k1:i64 f:i64
+  im = static VIMG
+  t = static PXL
+  g = 256 - f
+  for k k0 k1
+    i = clamp(k - 1, 0, w - 1)
+    c = im.u32[a + i]
+    d = im.u32[b + i]
+    c = (c & 0xff) | ((c & 0xff00) << 8) | ((c & 0xff0000) << 16)
+    d = (d & 0xff) | ((d & 0xff00) << 8) | ((d & 0xff0000) << 16)
+    t.u64[k] = ((c * g + d * f) >> 8) & 0xff00ff00ff
+  end
+endfn
+; between two pixels of the picture the numbers grow by the same step, all three at once: no multiplication for each pixel of the screen
+fn pix_span at:i64 n:i64 u:i64 du:i64
+  fb = static FB
+  t = static PXL
+  e = at + n
+  df = du >> 8
+  while at < e
+    k = u >> 16
+    a = t.u64[k]
+    d = t.u64[k + 1] - a
+    c = (a << 8) + d * ((u >> 8) & 255)
+    d = d * df
+    stop = (k + 1) << 16
+    while u < stop
+      if at >= e
+        break
+      end
+      fb.u32[at] = ((c >> 8) & 0xff) | ((c >> 16) & 0xff00) | ((c >> 24) & 0xff0000)
+      c += d
+      u += du
+      at += 1
+    end
+  end
+endfn
+fn pix_lane u:i64 -> i64
+  t = static PXL
+  k = u >> 16
+  f = (u >> 8) & 255
+  c = (t.u64[k] * (256 - f) + t.u64[k + 1] * f) >> 8
+  ret (c & 0xff) | ((c >> 8) & 0xff00) | ((c >> 16) & 0xff0000)
+endfn
+fn pix_soft sl:i64 z:i64 o:i64 box:i64 src:i64 r:i64
+  gw = gget(G_W)
+  ox = sar(o, 32)
+  oy = sar(o << 32, 32)
+  x0 = box >> 48
+  y0 = (box >> 32) & 0xffff
+  x1 = (box >> 16) & 0xffff
+  y1 = box & 0xffff
+  r = imin(r, imin(x1 - x0, y1 - y0) / 2)
+  w = pix_at(sl) % PIX_W + pix_w(sl) - (src >> 16)
+  h = pix_at(sl) / PIX_W + pix_h(sl) - (src & 0xffff)
+  base = (src & 0xffff) * PIX_W + (src >> 16)
+  du = 6553600 / z
+  ; the middle of a pixel of the screen, counted from the middle of the picture's first one; 1 more for the one added in front
+  u0 = (x0 - ox) * 6553600 / z + du / 2 + 32768
+  k0 = u0 >> 16
+  k1 = imin(((u0 + (x1 - x0) * du) >> 16) + 2, 2052)
+  for py y0 y1
+    v = imax((py - oy) * 6553600 / z + du / 2 - 32768, 0)
+    a = imin(v >> 16, h - 1)
+    b = imin(a + 1, h - 1)
+    pix_lanes(base + a * PIX_W, base + b * PIX_W, w, k0, k1, (v >> 8) & 255)
+    prow = py * gw
+    d = imin(py - y0, y1 - 1 - py)
+    in = 0
+    if d < r
+      in = r
+      for e 0 r
+        pix_edge(prow + x0 + e, pix_lane(u0 + e * du), r, d, e)
+        pix_edge(prow + x1 - 1 - e, pix_lane(u0 + (x1 - 1 - e - x0) * du), r, d, e)
+      end
+    end
+    pix_span(prow + x0 + in, x1 - x0 - in * 2, u0 + in * du, du)
+  end
+endfn
+
+; paint the slot into the box w x h (wh = w << 16 | h) at x y, from its pixel sx sy on (sxy = sx << 32 | sy), at z percent | radius << 10 |
+; smooth << 17
 fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   x0 = imax(x, 0)
   y0 = imax(y, 0)
@@ -300,7 +395,7 @@ fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   if y0 > 65535
     ret
   end
-  pix_paint((sl & 255) | (clamp(z & 1023, 0, 800) << 8) | (((z >> 10) & 127) << 18), x, y, (x0 << 48) | (y0 << 32) | (imin(w, 65535) << 16) | imin(h, 65535), sxy)
+  pix_paint((sl & 255) | (clamp(z & 1023, 0, 800) << 8) | (((z >> 10) & 255) << 18), x, y, (x0 << 48) | (y0 << 32) | (imin(w, 65535) << 16) | imin(h, 65535), sxy)
 endfn
 
 ; the picture pic_open has worked out becomes a slot of window win: the slot, or 0 when there is no room. Its size is the slot's
@@ -354,7 +449,11 @@ fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
   if y1 <= y0
     ret
   end
-  pix_paint(z << 8, ox, oy, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), 0)
+  soft = 0
+  if z < 300
+    soft = 1 << 25
+  end
+  pix_paint((z << 8) | soft, ox, oy, (x0 << 48) | (y0 << 32) | ((x1 - x0) << 16) | (y1 - y0), 0)
 endfn
 
 ; start a picture that is put pixel by pixel (pic_put): 0 when fine, as pic_begin

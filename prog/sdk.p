@@ -604,7 +604,7 @@ fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   if pix_ok(sl) == 0
     ret
   end
-  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z & 1023, 0, 800) << 40) | (((z >> 10) & 127) << 50), x, y, wh, sxy)
+  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z & 1023, 0, 800) << 40) | (((z >> 10) & 255) << 50), x, y, wh, sxy)
 endfn
 
 ; the Image Viewer's own picture

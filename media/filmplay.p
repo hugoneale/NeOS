@@ -543,7 +543,7 @@ fn flm_draw win:i64 ax:i64 ay:i64 aw:i64 ah:i64
     z = clamp(imin(aw * 100 / pw, ah * 100 / ph), 1, 800)
     w = pw * z / 100
     h = ph * z / 100
-    pix_draw(as_get(win, FLM_SLOT), ax + (aw - w) / 2, ay + (ah - h) / 2, (w << 16) | h, 0, z)
+    pix_draw(as_get(win, FLM_SLOT), ax + (aw - w) / 2, ay + (ah - h) / 2, (w << 16) | h, 0, z | 131072)
   end
 endfn
 

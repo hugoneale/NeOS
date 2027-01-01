@@ -89,7 +89,7 @@ jobs:
           # USB drives: pulled out and put back while written, installed on from a stick and started from, and an update taken from one
           - {name: usb-drives, run: "tools/build.sh && python3 tests/test_usbdrive.py && tools/build-iso.sh > /dev/null && python3 tests/test_install.py usb --stick && python3 tests/test_update.py --usb"}
           # files into folders: who belongs together, the preview and its Undo, then the drive of the booted system
-          - {name: organise, run: "python3 tests/test_menus.py && python3 tests/test_change.py && python3 tests/test_organise.py && python3 tests/test_sorting.py && python3 tests/test_sorting.py --many && python3 tests/test_os_sorting.py && python3 tests/test_os_change.py --built && python3 tests/test_os_clips.py --built"}
+          - {name: organise, run: "python3 tests/test_menus.py && python3 tests/test_change.py && python3 tests/test_organise.py && python3 tests/test_sorting.py && python3 tests/test_sorting.py --many && python3 tests/test_os_sorting.py && python3 tests/test_os_change.py --built && python3 tests/test_os_rest.py --built && python3 tests/test_os_clips.py --built"}
           # several files at once and .zip files: against zlib and zipfile, in the simulator and in the booted system
           - {name: files, run: "python3 tests/test_zip.py && python3 tests/test_carry.py && python3 tests/test_os_files.py"}
           # the search inside files: against Python and against documents other programs made, then in the booted system

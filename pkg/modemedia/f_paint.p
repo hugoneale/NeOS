@@ -1013,6 +1013,16 @@ fn mdm_hint win:i64 x:i64 k:i64 i:i64 -> i64
   y = mdm_foot_y()
   h = mdm_v(40)
   kk = AT_MDM_HK0 + k
+  if k > 1
+    ; the line of Shift + Enter stands between
+    kk += 1
+  end
+  if k == 1
+    if as_get(win, MDM_SST) != 0
+      ; the space bar is for the song that plays
+      kk = AT_MDM_HS1
+    end
+  end
   if as_get(win, MDM_PADS) > 0
     kk = AT_MDM_HP0 + k
   end

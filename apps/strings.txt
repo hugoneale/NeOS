@@ -605,7 +605,7 @@ PN_GHZ| GHz
 PN_CORE| core
 PN_CORES| cores
 PN_ACTIVE1| core active • 
-PN_ACTIVE| cores active • 
+PN_ACTIVE| cores used • 
 PN_RDC|Read: 
 PN_WRC|Write: 
 PN_TEMPC|Temp: 

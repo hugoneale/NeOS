@@ -372,14 +372,17 @@ fn gq_blend x:i64 y:i64 w:i64 h:i64 al:i64
 endfn
 
 ; a piece of the sheet of pictures (apps/pic.p): pixel src (x << 16 | y) of the sheet lies at ox oy, z zoom in percent; box as in
-; gq_stroke. What changed in the sheet is sent by who draws (pix_paint in apps/viewer.p)
-fn gq_pix ox:i64 oy:i64 z:i64 box:i64 src:i64
+; gq_stroke. lim: 0 every pixel a square, else smooth, and the picture has so many pixels from src on (w << 16 | h). What changed in the
+; sheet is sent by who draws (pix_paint in apps/viewer.p)
+fn gq_pix ox:i64 oy:i64 z:i64 box:i64 src:i64 lim:i64
   k = gq_quad(box >> 48, (box >> 32) & 0xffff, (box >> 16) & 0xffff, box & 0xffff, GK_PICTURE)
   gq_put(k + 6, src >> 16)
   gq_put(k + 7, src & 0xffff)
   gq_put(k + 8, ox)
   gq_put(k + 9, oy)
   gq_put(k + 10, z)
+  gq_put(k + 11, lim >> 16)
+  gq_put(k + 12, lim & 0xffff)
 endfn
 
 ; small picture i of the app drawer (shell/desk.p THB, 116 x 104 each) in the current fx_rect

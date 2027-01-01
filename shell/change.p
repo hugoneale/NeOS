@@ -93,6 +93,9 @@ fn chg_entry
       end
     end
   end
+  if tab_on() != 0
+    lay = 0
+  end
   if lay != 0
     ctx_deed(AT_LT_ENTRY, 48, CK_DO, 22)
   end

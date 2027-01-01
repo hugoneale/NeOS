@@ -25,7 +25,8 @@ def case(name, steps):
 # 12 shells loaded, 13 the row whose name shows and one more, 21 to 23 the first cell of a shell, and of NeoMedia the page it shows
 DESK, GAMES, MEDIA, AI = 0, 1, 2, 3
 CORNER = (50, 34)
-def row(m): return (51, 66 + 6 + m * 58 + 29)
+ROW = {DESK: 0, MEDIA: 2, AI: 3, GAMES: 4}          # the order of the list: the desktop, the Tablet (tests/test_tablet.py), then these
+def row(m): return (51, 66 + 6 + ROW[m] * 58 + 29)
 REST = 70      # a tick of the simulator is 33 ms
 SPACE, ENTER, ESC, SUPER, DOWN = 32, 13, 27, 255, 201
 def go(m): return click(*CORNER) + click(*row(m)) + T(20)
@@ -51,4 +52,9 @@ rest = click(*CORNER) + [f'M {row(MEDIA)[0]} {row(MEDIA)[1]}'] + T(4)
 case('a name does not show at once', rest + ['E 39 13 0'])
 case('it shows after two seconds of rest', rest + T(REST) + ['E 39 13 3'])
 case('and goes when the pointer moves on', rest + T(REST) + [f'M {row(AI)[0]} {row(AI)[1]}'] + T(4) + ['E 39 13 0'])
+# E 16: the shape of the pointer, 15 none
+PARK = ['M 900 1060'] + T(2)
+case('in a mode a key puts the pointer away', go(MEDIA) + PARK + key(9) + ['E 16 0 15'])
+case('and it is back when it moves', go(MEDIA) + PARK + key(9) + ['M 903 1060', 'R', 'E 16 0 0'])
+case('on the desktop it stays', PARK + key(9) + ['R', 'E 16 0 0'])
 sys.exit(1 if fails else 0)

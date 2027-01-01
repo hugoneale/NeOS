@@ -930,6 +930,15 @@ fn one_cpu -> i64
   ret 0
 endfn
 
+; "1 of 8": the desktop's kernel runs on the first processor only, the others wait to be started (kernel/smp.p)
+fn pb_used
+  pb_n(1)
+  if sys_get(SYS_CPUS) > 1
+    pb_k(AT_PN_OF)
+    pb_n(sys_get(SYS_CPUS))
+  end
+endfn
+
 ; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive. Returns its height
 fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
   ink = th_ink()
@@ -950,7 +959,7 @@ fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
       pb_k(AT_PN_GHZ)
       pb_k(AT_PN_DOT)
     end
-    pb_n(sys_get(SYS_CPUS))
+    pb_used()
     pb_k(AT_PN_CORES - one_cpu())
     pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
     pn_curve(gx, y, (108 << 16) | 40, 0, 100, PU_GREEN)
@@ -1166,8 +1175,10 @@ fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
   pb_new()
   if sys_get(SYS_OK) != 0
     if kind != TKK_AGENT
-      pb_d(tk_get(i, TK_CPU))
-      pb_k(AT_PN_PCTCPU)
+      if tk_get(i, TK_CPU) >= 0
+        pb_d(tk_get(i, TK_CPU))
+        pb_k(AT_PN_PCTCPU)
+      end
     end
   end
   if tk_get(i, TK_KIB) > 0
@@ -1214,7 +1225,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   pb_k(k)
   if ok != 0
     pb_k(AT_PN_DOT)
-    pb_n(sys_get(SYS_CPUS))
+    pb_used()
     pb_k(AT_PN_ACTIVE - one_cpu())
     pb_mib(sys_get(SYS_RAMUSED))
     pb_k(AT_PN_SLASH)

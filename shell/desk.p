@@ -281,6 +281,16 @@ fn brs k:i64 -> i64
 endfn
 fn bars_read
   s = static BRS
+  if tab_on() != 0
+    ; the Tablet's bars float and stay
+    s.u64[0] = 0
+    for b 1 9
+      s.u64[b] = 0
+    end
+    s.u64[5] = 1
+    s.u64[6] = 1
+    ret
+  end
   if s.u64[0] != le_ver() + 1
     s.u64[0] = le_ver() + 1
     for b 0 2
@@ -291,6 +301,10 @@ fn bars_read
 endfn
 ; the dock with what stands around it
 fn dock_full -> i64
+  if tab_on() != 0
+    ; the Tablet has a dock of its own, and the keyboard on the screen in its place (shell/tablet.p)
+    ret tab_band()
+  end
   ret lk_or(LK_DOCK_SIZE, 42) + 30 - 12 * brs(2)
 endfn
 fn toph -> i64
@@ -391,6 +405,12 @@ fn bars_now
   s = static BRS
   lt_kept()
   bars_read()
+  if tab_on() != 0
+    if lt_on() != 0
+      lt_edit(0)
+    end
+    ret
+  end
   for b 0 2
     on = bar_want(b)
     s.u64[5 + b] = on
