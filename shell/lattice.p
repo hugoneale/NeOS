@@ -44,6 +44,7 @@ const E_LINE 18          ; how tall a line of its words is
 const E_COLS 19          ; at most so many beside each other in a grid
 const E_LAST 20          ; its form the time before, so that it does not flicker
 const E_TAG 21           ; for who draws it
+const E_ROW 22           ; its row in shell/latmove.p
 ; what Lattice finds
 const E_X 24
 const E_Y 25
@@ -58,6 +59,9 @@ const E_SM 33
 const E_LH 34
 const E_NH 35
 const E_END 36           ; the last of its elements so far
+const E_A 37             ; from shell/latmove.p: how solid, and the size it is going to
+const E_TW 38
+const E_TH 39
 ; flags
 const EF_EVEN 1          ; all equally wide
 const EF_STACK 2         ; stands up when there is no room
@@ -67,9 +71,9 @@ const EF_SCROLL 16       ; may scroll
 const EF_LOCK 32         ; cannot be edited (shell/latedit.p)
 const EF_END 64          ; at the far side
 const EF_BETWEEN 128     ; the room left over goes between
+const EF_GONE 256        ; the user took it away (shell/latedit.p)
 const EL_BIG 1048576
 const EL_SLACK 8         ; how much more than needed there has to be before a form comes back
-const EL_NONE 0xffffffffffffffff
 
 fn el_get i:i64 k:i64 -> i64
   t = static ELT
@@ -813,7 +817,7 @@ fn el_solve x:i64 y:i64 w:i64 h:i64
   i = n
   while i > 0
     i -= 1
-    el(i, E_OFF, 0)
+    el(i, E_OFF, el_has(i, EF_GONE) >> 8)
     el(i, E_OVER, 0)
     el_up_w(i)
   end
