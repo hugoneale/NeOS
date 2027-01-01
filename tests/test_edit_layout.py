@@ -42,6 +42,16 @@ def one_step(still):
     """how far the icon is from its new place three ticks after Undo"""
     q = hits(([f'P 10 1'] if still else []) + moved + [f'M {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(1) + [f'D {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(1) + [f'U {mid(m[LT])[0]} {mid(m[LT])[1]}'] + F(2)); return abs(q[CTL][0] - h[CTL][0])
 say('it travels there, and under Reduce motion it is simply there', one_step(0) > 4 and one_step(1) == 0, (one_step(0), one_step(1)))
+# ---- the pencil beside the mark in the corner
+PEN = const('UX_LTON'); pen = click(*mid(h[PEN])); on = start + pen; w = hits(on)
+say('the pencil beside the mark opens Edit layout', all(LT + i in w for i in range(8)) and w[PEN] == h[PEN], sorted(w)[-20:])
+w = hits(on + pen); say('pressed again it closes it', LT not in w and order(w) == first, sorted(w)[-20:])
+say('it stands clear of the mark and of the menus', 70 <= h[PEN][0] and h[PEN][0] + h[PEN][2] <= h[31][0], (h[PEN], h[31]))
+away = on + click(*mid(e[LT + 12])) + click(*mid(e[LT + 7])) + ['M 900 600'] + F(20); w = hits(away)
+say('with the top bar hidden it is gone too', PEN not in w or w[PEN][1] < 0, w.get(PEN))
+w = hits(away + ['K 98 1'] + F(20) + pen); say('Super+B brings the bar, and the pencil works', LT in w, sorted(w)[-20:])
+w = hits(away + EDIT); say('a right click on the desktop works without the bar', LT in w, sorted(w)[-20:])
+w = hits(['K 32 1', 'T', 'R', 'K 50 0'] + F(20)); say('the Tablet has no pencil', PEN not in w and 30 in w, sorted(w)[:20])
 # ---- kept as text, read again
 out = sim(done + F(8) + [f'X {i}' for i in range(2, 200)]).stderr; f = re.search(rb'\nX (\d+) (\d+)\n((?:\d+ \d+ \d+ \d+\n)+)', b'\n' + out)
 say('the change is kept as text (layout.txt)', bool(f), out[-200:])

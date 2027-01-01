@@ -25,7 +25,7 @@ def T(n=3): return ['T', 'R'] * n
 def key(c, n=2, m=0): return [f'K {c} {m}'] + T(n)
 def typ(s): return sum((key(ord(c), 1) for c in s), [])
 def click(x, y, n=3): return [f'M {x} {y}', 'R', f'D {x} {y}', 'R', f'U {x} {y}'] + T(n)
-def mode(n): return [f'K 32 1'] + T(2) + key(49 + n, 16)
+def mode(n): return [f'K 32 1'] + T(2) + key(49 + {0: 0, 1: 4, 2: 2, 3: 3}[n], 16)      # the order of the list (mds_at in shell/mode.p)
 SMALL = ['P 18 3'] + T(6)
 GO = mode(2) + T(50)                     # the library is read a little in every turn
 consts = {k: int(v) for f in ('pkg/modemedia/a_state.p', 'media/filmplay.p') for k, v in re.findall(r'^const (\w+) (\d+)', open(f).read(), re.M)}

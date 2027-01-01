@@ -19,6 +19,7 @@ const LS_WT 3000
 static LTE 136
 const LT_N 384
 static LTR 24576         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
+const UX_LTON 879         ; Edit layout on and off, beside the switcher of the modes
 const UX_LT 880          ; the buttons of the bar below
 const LT_B 8
 const LT_ALL 18          ; with the choices for the two bars: 888 to 892 the top bar's, 893 to 897 the dock's
@@ -686,6 +687,10 @@ fn lt_key c:i64 mods:i64 -> i64
   ret 0
 endfn
 fn lt_click id:i64 -> i64
+  if id == UX_LTON
+    lt_edit(1 - lt_on())
+    ret 1
+  end
   k = id - UX_LT
   if k u< LT_ALL
     lt_do(k)
