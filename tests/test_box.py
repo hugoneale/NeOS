@@ -97,8 +97,15 @@ try:
     app('threads.exe', 8); t = time.time(); click(*RUN)
     check(ended(0, 9, 150), 'threads: locks, events, sums with a point, sorting in three threads at once, a fine clock'); print('it took %d s' % (time.time() - t)); time.sleep(2); shot('box-14')
     click(*SHUT, 3)
-    app('asks.exe', 8); click(*RUN, 6); shot('box-18')
-    for k in ('q', 'up', 'ret'): q.press(k, settle=2)
+    app('asks.exe', 8); n = boxes(); click(*RUN, 1); t = time.time(); had = 0
+    while time.time() - t < 60 and (boxes() == n or wrote(shot('box-18')) > 40): time.sleep(1)      # its window is open, and its page empty
+    for k in ('q', 'up', 'ret'):                                   # each key once the program has asked for it: it calculates for a while first
+        t = time.time()
+        while time.time() - t < 90:
+            now = wrote(shot('box-18'))
+            if now > had + 40: break
+            time.sleep(1)
+        had = now; time.sleep(1); q.press(k, settle=1)
     check(ended(0, 8), 'mathematics, the environment, one key at a time and "press any key" are as on Windows'); time.sleep(2); shot('box-19')
     click(*SHUT, 3)
     app('terminal', 6); q.typ('run typed.exe one "two words" a\\"b c:\\d\\'); q.press('ret', settle=12); a = shot('box-15')

@@ -31,6 +31,7 @@ case('a click outside closes a menu and does nothing else', click(230, 16) + cli
 case('Window menu minimises', click(408, 16) + click(450, 83) + ['E 7 1 1'])
 case('a dimmed entry does nothing', click(282, 16) + click(320, 151) + ['E 6 1 1', 'E 7 1 0'])
 case('Ctrl+Tab moves the focus ring and Enter presses it', key(9, 4) + key(13) + ['T'] * 20 + ['E 6 1 0'])
+case('Super+T opens a Terminal and closes the Start panel, which would take what is typed', click(650, 1039) + ['E 18 9 1'] + key(116, 1) + ['T'] * 6 + ['E 18 9 0', 'E 6 2 1'])
 # shell controls by number, wherever the layout puts them (tests/test_controls.py)
 def where(steps, ident, win=0):
     lines = shot.login() + ['R'] + steps + ['R', 'L']

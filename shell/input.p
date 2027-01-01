@@ -575,6 +575,9 @@ fn key_super c:i64 mods:i64 -> i64
     end
   end
   if eq c 116
+    ; a panel that is open would lie over the new window and take what is typed for it
+    call gset G_START 0
+    call ov_close
     id = call wm_open 3
     call wm_tile
     ret 1
@@ -584,10 +587,12 @@ fn key_super c:i64 mods:i64 -> i64
     ret 1
   end
   if eq c 100
+    call gset G_START 0
     call show_desktop
     ret 1
   end
   if eq c 109
+    call gset G_START 0
     call min_all 0 0
     ret 1
   end

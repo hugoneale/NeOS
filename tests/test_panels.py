@@ -122,7 +122,7 @@ try:
     click(q, 1829, 283, 1)
     ok, e = seen(q, 'panel-5', lambda e: lum(e, BAR) > 0.97 * lum(c, BAR))
     check(ok, 'and a click at its end makes it bright again (%.0f)' % lum(e, BAR))
-    time.sleep(3); e = shot(q, 'panel-5')
+    point(q, 1400, 1000); time.sleep(3); e = shot(q, 'panel-5')    # the pointer on the bare wallpaper: everything in the panel has a word of help
 
     # ---- made to fault: its place says so, the desktop goes on, and it opens again
     q.terminal()
@@ -136,7 +136,7 @@ try:
     ok, g = seen(q, 'panel-7', lambda a: abs(a[120:980, 980:1430] - f[120:980, 980:1430]).sum() > 20000)
     check(ok, 'the Terminal still answers')
     click(q, 1600, 333, 6)                                       # Open again
-    point(q, 1829, 283)                                          # where it was before, so that no switch lies under it
+    point(q, 1400, 1000)                                         # where it was before, so that no switch lies under it
     h = opened(q, 'panel-8', low=520)
     check(started(q, 'ctl') == 2, 'Quick settings can be opened again in the same place')
     check(abs(h[140:400, 1460:1890] - e[140:400, 1460:1890]).mean() < 1, 'and its switches stand as before')
