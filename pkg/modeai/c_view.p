@@ -1,8 +1,8 @@
 ; the pages: home, a project as a plant or a board, one branch. What is drawn is laid out for the size of the screen it gets.
-; numbers of the controls
-const MDA_H_TASK 1200  ; the tick box of leaf i
-const MDA_H_OPEN 1400  ; the row of leaf i
-const MDA_H_LEAF 1000
+; numbers of the controls of leaf i. A program's numbers end at 998 (apps/prog.p)
+const MDA_H_LEAF 400
+const MDA_H_TASK 600   ; its tick box
+const MDA_H_OPEN 800   ; its row
 
 ; ---------------------------------------------------------------- pieces
 fn mda_card x:i64 y:i64 w:i64 h:i64

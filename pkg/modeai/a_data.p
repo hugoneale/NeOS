@@ -33,7 +33,7 @@ const MDA_LEN 24      ; the letters in field k at MDA_LEN + k
 
 const MDA_NP 24       ; projects
 const MDA_NB 8        ; branches; the trunk is the ninth
-const MDA_NI 200      ; leaves
+const MDA_NI 190      ; leaves
 const MDA_CAP 120     ; letters in a field
 static MDA_P 2304     ; a project: 0 folder, 1 added from elsewhere, 2 branches, 3 notes, 4 to do, 5 done, 6 files, 7 letters of its line, 8 picture, 9 that picture's key
 static MDA_PL 3072    ; its line, 128 bytes each

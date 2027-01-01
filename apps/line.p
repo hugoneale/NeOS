@@ -26,13 +26,13 @@ fn ln k:i64 -> i64
   t = static LN
   ret t.u64[k]
 endfn
-fn lns k:i64 v:i64
+fn ln_note k:i64 v:i64
   t = static LN
   t.u64[k] = v
 endfn
 ; the modifiers of the key that is handed on next: 1 Super, 2 Alt, 4 Ctrl, 8 Shift
 fn ln_mods m:i64
-  lns(0, m)
+  ln_note(0, m)
 endfn
 
 fn ln_sum s:buf n:i64 -> i64
@@ -70,10 +70,10 @@ fn ln_has b:buf n:i64 cur:i64 -> i64
 endfn
 ; the text is b[0..n): the caret stands at cur, what is selected goes from there to an
 fn ln_at b:buf n:i64 cur:i64 an:i64
-  lns(1, cur)
-  lns(2, an)
-  lns(3, n)
-  lns(4, ln_sum(b, n))
+  ln_note(1, cur)
+  ln_note(2, an)
+  ln_note(3, n)
+  ln_note(4, ln_sum(b, n))
 endfn
 fn ln_lo -> i64
   ret imin(ln(1), ln(2))
@@ -328,10 +328,10 @@ fn ln_clip -> i64
 endfn
 ; the same for a text of several lines: what is pasted keeps its lines
 fn ln_area b:buf n:i64 cap:i64 c:i64 -> i64
-  lns(5, 0)
-  lns(12, 1)
+  ln_note(5, 0)
+  ln_note(12, 1)
   n = ln_key(b, n, cap, c)
-  lns(12, 0)
+  ln_note(12, 0)
   if ln(0) & 4 != 0
     n = ln_without(b, n, 13)
   end
@@ -359,12 +359,12 @@ fn ln_all b:buf n:i64
   ln_at(b, n, n, 0)
 endfn
 fn ln_edit b:buf n:i64 cap:i64 c:i64 -> i64
-  lns(5, 0)
+  ln_note(5, 0)
   ret ln_key(b, n, cap, c)
 endfn
 ; the same for a password or a key: it can be pasted, never copied or cut, so it does not get into the clipboard or its history
 fn ln_secret b:buf n:i64 cap:i64 c:i64 -> i64
-  lns(5, 1)
+  ln_note(5, 1)
   ret ln_key(b, n, cap, c)
 endfn
 fn ln_key b:buf n:i64 cap:i64 c:i64 -> i64
@@ -588,7 +588,7 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
     if cur != ln(1)
       same = 0
     end
-    lns(13, 0)
+    ln_note(13, 0)
   end
   an = cur
   if same != 0
@@ -636,15 +636,15 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
   t = slice s from m
   r = dtf(f, x, y, t, wc)
   rrect(cx + 2, y, 2, 20, pk(1, th_ink(), 256))
-  lns(6, x)
-  lns(7, y)
-  lns(8, f)
-  lns(9, from)
-  lns(10, w)
+  ln_note(6, x)
+  ln_note(7, y)
+  ln_note(8, f)
+  ln_note(9, from)
+  ln_note(10, w)
   m = u8_fit(t, m, 2048)
-  lns(11, m)
-  lns(14, n)
-  lns(15, ln_sum(s, n))
+  ln_note(11, m)
+  ln_note(14, n)
+  ln_note(15, ln_sum(s, n))
   o = static LNT
   for i 0 m
     o[i] = t[i]
@@ -701,14 +701,14 @@ fn ln_press x:i64 y:i64
   end
   if ln(5) == 0
     if ln(4) != ln(15)
-      lns(2, ln(9) + i)
+      ln_note(2, ln(9) + i)
     end
-    lns(3, ln(14))
-    lns(4, ln(15))
+    ln_note(3, ln(14))
+    ln_note(4, ln(15))
   end
   i = imin(ln(9) + i, ln(3))
-  lns(1, i)
+  ln_note(1, i)
   if ln(0) & 8 == 0
-    lns(2, i)
+    ln_note(2, i)
   end
 endfn

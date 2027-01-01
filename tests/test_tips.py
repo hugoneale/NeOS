@@ -40,6 +40,8 @@ def package(d):
     b = set()
     for l in lines(state + script):
         n += len(l) == 25
+        # outside the kernel a program's numbers end at 998 (apps/prog.p); here they would not
+        if len(l) == 25 and int(l.split()[0]) >> 12 >= 2: assert int(l.split()[0]) & 4095 < 999, (name, l)
         if l.startswith('J '): b.add(int(l[2:]) & 4095)
         if l.startswith('B '):
             assert l.split()[2] == '0000', (name, l)

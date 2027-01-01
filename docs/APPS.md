@@ -49,7 +49,7 @@ Its handlers are found by their names, `<prefix>_` and:
 ```
 init  win               the window has opened
 draw  win x y w h       draw; register click regions while drawing
-click win hit x y       a click landed on region `hit` (0 = background); click_mods() says which keys were held: 4 ctrl, 8 shift
+click win hit x y       a click landed on region `hit` (0 = background, at most 998: in the NeOS image larger numbers all arrive as 998); click_mods() says which keys were held: 4 ctrl, 8 shift
 key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
 frame win               a game: time for the next picture (docs/GAMES.md; optional)

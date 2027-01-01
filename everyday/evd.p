@@ -140,7 +140,7 @@ endfn
 ; a text field that shows the caret where it is: s is the text, cf = caret << 1 | has the keys
 fn evd_field x:i64 y:i64 w:i64 s:buf cf:i64
   if cf & 1 != 0
-    lns(13, (cf >> 1) + 1)
+    ln_note(13, (cf >> 1) + 1)
   end
   tfield(x, y, w, s, cf & 1)
 endfn

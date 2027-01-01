@@ -46,6 +46,6 @@ about|Your projects as plants, what there is to do next, the helpers, and VEGA t
 100-123|This project|Opens this project.
 140-170|This folder|Shows the folders in this one.
 200-239|This note|Shows this note above.
-1000-1199|A leaf|A note, a task or a file. Press it to see which.
-1200-1399|Done|Ticks this task off, or takes the tick away again.
-1400-1599|This file|Opens this on the desktop.
+400-589|A leaf|A note, a task or a file. Press it to see which.
+600-789|Done|Ticks this task off, or takes the tick away again.
+800-989|This file|Opens this on the desktop.

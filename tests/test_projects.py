@@ -33,6 +33,8 @@ def run(steps):
         if l.startswith('F /'):
             path, size, h = l[2:].rsplit(' ', 2); tree[path] = (int(size), h)
         if l.startswith('J '): mute.append(int(l[2:]) & 4095)
+        # outside the kernel a program's numbers end at 998 (apps/prog.p)
+        if len(l) == 25 and int(l.split()[0]) >> 12 >= 2 and int(l.split()[0]) & 4095 > 998: mute.append(int(l.split()[0]) & 4095)
     return p.returncode == 0, tree, mute
 def holds(tree, path, text):
     b = text.encode(); return tree.get(ROOT + '/' + path) == (len(b), fnv(b))
@@ -76,7 +78,7 @@ cases = {
  'its fields select, copy and paste': (GO + typ('Holi') + key(97, 4) + key(99, 4) + key(201) + key(118, 4) + key(ENTER) + T(4), lambda t: holds(t, 'HoliHoli/About.txt', 'HoliHoli\n')),
  'it is kept ready with what was typed': (garden + key(ESC) + typ('Holi') + click(1818, 34) + T(20) + MODE(0) + GO + typ('day') + key(ENTER) + T(4), lambda t: holds(t, 'Holiday/About.txt', 'Holiday\n')),
 }
-words = ['j']
+words = ['L', 'j']
 pages = {
  'home': garden + key(ESC), 'the list of folders': GO + click(*FOLDER_CARD) + click(900, 379), 'the plant': garden, 'a leaf': garden + click(669, 501),
  'the board': garden + click(*BOARD), 'a branch': garden + click(*BRANCH(0)), 'an answer': garden + click(*ASKFIELD) + typ('hello') + key(ENTER) + T(40),

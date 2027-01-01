@@ -1280,8 +1280,8 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
       if first != 0
         lnn = uw_utoa(lb, 0, ln + 1)
-        lns = slice lb 0 lnn
-        dsr(F_MONO, x + 16 + gutter - 14, ry, lns, mut)
+        ln_note = slice lb 0 lnn
+        dsr(F_MONO, x + 16 + gutter - 14, ry, ln_note, mut)
       end
       a0 = imin(p + hoff, re)
       shown = imin(re - a0, maxc)
