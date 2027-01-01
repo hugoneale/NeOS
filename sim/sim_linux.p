@@ -11,7 +11,7 @@
 ;   f 0                       makes an empty Documents/Contacts.vcf and says its inode as "A value"
 ;   d c                       a letter of a path; d 0: that file is made, with the folders on the way, and its inode said as "A value"
 ;   a v n                     n bytes (1 to 7) of v, the lowest first, behind what that file holds
-;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"; 0: the file of the last d 0
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
@@ -870,8 +870,13 @@ fn main -> i64 !os
     end
     if eq op 88
       if eq bb 0
-        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat); X 0: the file of the last d 0
         xo = static XOUT
+        if eq a 0
+          xo = static SIMPA
+          a = ld64 xo 1
+          xo = static XOUT
+        end
         xn = call afs_size a
         st8 xo 0 88
         st8 xo 1 32

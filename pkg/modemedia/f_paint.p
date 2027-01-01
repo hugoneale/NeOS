@@ -217,10 +217,13 @@ fn mdm_label k:i64 show:i64 x:i64 y:i64 w:i64 r:i64
     mdm_say(f0, tx, ty + mdm_lh(f), n, fit(tw, 0xd8c8ce))
   end
   n = mdm_name(k)
-  if mdm_wide(f, n) > tw
-    ; a long name in smaller letters, before it is cut
-    ty += (mdm_lh(f) - mdm_lh(mdm_f(1))) / 2
-    f = mdm_f(1)
+  for j 0 2
+    if mdm_wide(f, n) > tw
+      ; a long name in smaller letters, before it is cut
+      g = mdm_f(1 - j)
+      ty += (mdm_lh(f) - mdm_lh(g)) / 2
+      f = g
+    end
   end
   mdm_say(f, tx, ty, n, fit(tw, 0xffffff))
   if bar != 0
@@ -1069,6 +1072,18 @@ fn mdm_foot win:i64
   if p == MDM_P_NOW
     a = 2
     b = 3
+  end
+  if p != MDM_P_NOW
+    ; on a button, not on something of the list
+    foc = as_get(win, MDM_FOC)
+    if foc < 100
+      a = 2
+      b = 0 - 1
+    end
+    if foc >= 200
+      a = 2
+      b = 0 - 1
+    end
   end
   x = mdm_hint(win, x, 0, a)
   if b >= 0

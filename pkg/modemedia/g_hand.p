@@ -261,6 +261,9 @@ fn mdm_found_in at:i64 m:i64 -> i64
   q = static MDM_SE
   t = static MLT
   n = ml_len(at)
+  if m > n
+    ret 0
+  end
   e = n - m + 1
   for i 0 e
     same = 1
@@ -1139,6 +1142,60 @@ fn mdm_scroll win:i64 d:i64 -> i64
   mdm_beat(win)
   ret 1
 endfn
+; 1 when a control is a line of the list on this page
+fn mdm_listed win:i64 id:i64 -> i64
+  if id < 100
+    ret 0
+  end
+  if mdm_has_list(win) == 0
+    ret 0
+  end
+  if as_get(win, MDM_TOP) * imax(as_get(win, MDM_COLS), 1) + id - 100 < as_get(win, MDM_LN)
+    ret 1
+  end
+  ret 0
+endfn
+; the arrow keys inside a list, by its numbers: a line that is still on its way in is no less there. 0 when the way leads out of it
+fn mdm_walk win:i64 c:i64 v:i64 -> i64
+  cols = imax(as_get(win, MDM_COLS), 1)
+  top = as_get(win, MDM_TOP)
+  at = top * cols + v
+  n = as_get(win, MDM_LN)
+  to = at
+  if c == 200
+    if v % cols != 0
+      to = at - 1
+    end
+  end
+  if c == 201
+    if v % cols < cols - 1
+      to = imin(at + 1, n - 1)
+    end
+  end
+  if c == 202
+    if at >= cols
+      to = at - cols
+    end
+  end
+  if c == 203
+    ; from above a last row that is not full: to its end
+    if at / cols < (n - 1) / cols
+      to = imin(at + cols, n - 1)
+    end
+  end
+  if to == at
+    ret 0
+  end
+  if to < top * cols
+    ok = mdm_scroll(win, 0 - 1)
+  end
+  if to / cols >= top + as_get(win, MDM_ROWS)
+    ok = mdm_scroll(win, 1)
+  end
+  as_set(win, MDM_FOC, 100 + to - as_get(win, MDM_TOP) * cols)
+  mdm_beat(win)
+  ret 1
+endfn
 fn mdm_move win:i64 c:i64
   cur = as_get(win, MDM_FOC)
   if cur == 300
@@ -1162,36 +1219,17 @@ fn mdm_move win:i64 c:i64
       ret
     end
   end
-  if cur >= 100
-    if cur < 200
-      if mdm_has_list(win) != 0
-        cols = imax(as_get(win, MDM_COLS), 1)
-        v = cur - 100
-        row = v / cols
-        top = as_get(win, MDM_TOP)
-        n = as_get(win, MDM_LN)
-        if c == 203
-          if row >= as_get(win, MDM_ROWS) - 1
-            if mdm_scroll(win, 1) != 0
-              at = imin((top + 1) * cols + v, n - 1)
-              as_set(win, MDM_FOC, 100 + at - (top + 1) * cols)
-              ret
-            end
-          end
-        end
-        if c == 202
-          if row == 0
-            if mdm_scroll(win, 0 - 1) != 0
-              ret
-            end
-          end
-        end
-      end
+  if mdm_listed(win, cur) != 0
+    if mdm_walk(win, c, cur - 100) != 0
+      ret
     end
   end
   b = mdm_near(win, c)
   if b < 0
-    as_set(win, MDM_FOC, 0)
+    ; not on the screen: gone, or a line of the list that is still on its way in
+    if mdm_listed(win, cur) == 0
+      as_set(win, MDM_FOC, 0)
+    end
   end
   if b > 0
     as_set(win, MDM_FOC, b)
