@@ -84,8 +84,8 @@ fn app_key win:i64 c:i64 mods:i64
         bx_set(11, 1)
         bx_set(12, 0)
       end
+      ret
     end
-    ret
   end
   if c == 13
     k = bx(10)
@@ -104,7 +104,7 @@ fn app_key win:i64 c:i64 mods:i64
     bx_set(12, 0)
     ret
   end
-  bx_set(9, uw_edit(l, n, 250, c))
+  bx_set(9, ln_edit(l, n, 250, c))
 endfn
 
 ; what the program reads of it (box/win_in.p)

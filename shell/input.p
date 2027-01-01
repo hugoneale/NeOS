@@ -145,25 +145,6 @@ fn taskbar_click i:i64
   end
 endfn
 
-; ---------------------------------------------------------------- text entry into a static buffer
-; appends printable c, handles backspace; returns the new length
-fn edit_buf b:buf n:i64 c:i64 mx:i64 -> i64
-  if eq c 8
-    if gt n 0
-      n = sub n 1
-    end
-    ret n
-  end
-  if ge c 32
-    if le c 126
-      if lt n mx
-        st8 b n c
-        n = add n 1
-      end
-    end
-  end
-  ret n
-endfn
 
 fn do_enter_setup
   st = call gget G_STEP
@@ -304,13 +285,13 @@ fn key_setup c:i64
   if eq st 1
     nb = static NB
     n = call gget G_NAMELEN
-    n = call edit_buf nb n c 32
+    n = call ln_edit nb n 32 c
     call gset G_NAMELEN n
   end
   if eq st 2
     pb = static PB
     n = call gget G_PWLEN
-    n = call edit_buf pb n c 64
+    n = call ln_secret pb n 64 c
     call gset G_PWLEN n
   end
 endfn
@@ -330,7 +311,7 @@ fn key_login c:i64
   end
   pb = static PB
   n = call gget G_PWLEN
-  n = call edit_buf pb n c 64
+  n = call ln_secret pb n 64 c
   call gset G_PWLEN n
   call gset G_BAD 0
 endfn
@@ -372,11 +353,13 @@ fn key_start c:i64
       ret
     end
   end
-  if eq c 200
-    c = 202
-  end
-  if eq c 201
-    c = 203
+  if eq ql 0
+    if eq c 200
+      c = 202
+    end
+    if eq c 201
+      c = 203
+    end
   end
   if eq c 202
     m = sub 0 1
@@ -388,7 +371,7 @@ fn key_start c:i64
     ret
   end
   qb = static QB
-  n = call edit_buf qb ql c 100
+  n = call ln_edit qb ql 100 c
   if ne n ql
     call gset G_DSEL 0
     call gset G_DSTALE 1
@@ -768,6 +751,7 @@ fn key_nudge kf:i64 c:i64 -> i64
 endfn
 
 fn shell_key c:i64 mods:i64
+  call ln_mods mods
   call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c

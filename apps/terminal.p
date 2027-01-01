@@ -44,16 +44,6 @@ static TGEO 32
 const TA_N 0
 const TA_REDIR 130
 
-; 1 when v is a or b
-fn either v:i64 a:i64 b:i64 -> i64
-  if v == a
-    ret 1
-  end
-  if v == b
-    ret 1
-  end
-  ret 0
-endfn
 
 fn term_init win:i64
   for k 0 8
@@ -2859,7 +2849,7 @@ fn nsh_key win:i64 c:i64 mods:i64
       for i 0 clip_len()
         ch = cb[i]
         if ch >= 32
-          as_set(win, T_ILEN, uw_edit(b2, as_get(win, T_ILEN), 120, ch))
+          as_set(win, T_ILEN, ln_edit(b2, as_get(win, T_ILEN), 120, ch))
         end
       end
     end
@@ -2868,7 +2858,7 @@ fn nsh_key win:i64 c:i64 mods:i64
   _so = win * 128
   _sl = 128
   b = slice in _so _sl
-  as_set(win, T_ILEN, uw_edit(b, as_get(win, T_ILEN), 120, c))
+  as_set(win, T_ILEN, ln_edit(b, as_get(win, T_ILEN), 120, c))
 endfn
 
 fn term_click win:i64 hit:i64 x:i64 y:i64

@@ -1278,10 +1278,21 @@ fn ctx_if yes:i64 why:i64 -> i64
   end
   ret why
 endfn
+; cut, copy, paste and select all, for the line or text that has the keys; no: why nothing can be copied though nothing is selected, or 0
+fn ctx_edit no:i64
+  cut = ctx_if(ln_sel(), T_W_NOSEL)
+  if ln_sel() != 0
+    no = 0
+  end
+  ctx_ctrl(AT_CX_CUT, 78, 120, cut)
+  ctx_ctrl(AT_CX_COPY, 57, 99, no)
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_ctrl(AT_CX_ALL, 79, 97, 0)
+endfn
 ; a line of text to type in, as in a search field
 fn ctx_line win:i64
   ctx_new()
-  ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_edit(T_W_NOSEL)
   ctx_show(win)
 endfn
 ; the same for an app whose only entry is Paste: on says whether a line takes the keys now. Otherwise the list is empty
@@ -1378,9 +1389,10 @@ fn field_box x:i64 y:i64 w:i64 focus:i64
   end
 endfn
 fn field_text x:i64 y:i64 w:i64 s:buf focus:i64
-  tw = dtf(F_BODY, x, y + 8, s, fit(w, th_ink()))
   if focus != 0
-    rrect(x + 2 + tw, y + 8, 2, 20, pk(1, th_ink(), 256))
+    ln_draw(F_BODY, x, y + 8, s, fit(w, th_ink()))   ; apps/line.p
+  else
+    dtf(F_BODY, x, y + 8, s, fit(w, th_ink()))
   end
 endfn
 ; text field: s typed so far, a caret when focused

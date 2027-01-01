@@ -141,6 +141,8 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  ln_mods(gget(G_CMODS))
+  ln_press(x, y)
   apps_hit(win, hit_at(win, x, y), x, y)
 endfn
 ; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
@@ -303,6 +305,7 @@ endfn
 fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
+  ln_mods(mods)
   if ua_key(win, c, mods) != 0
     ret
   end

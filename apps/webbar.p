@@ -1277,7 +1277,7 @@ fn bb_star_key c:i64
   k = bb(10)
   o = (k - 1) * 256
   s = slice f o 256
-  bbs(10 + k, uw_edit(s, bb(10 + k), 120, c))
+  bbs(10 + k, ln_edit(s, bb(10 + k), 120, c))
 endfn
 
 ; ---------------------------------------------------------------- a folder of the bar, opened; or what had no room in it

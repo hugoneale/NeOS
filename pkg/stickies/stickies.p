@@ -287,51 +287,58 @@ fn stk_undo win:i64
   stk_say(win, AT_STK_BACK)
 endfn
 
-; put character c into the chosen note at the caret; starts a note when none is chosen
-fn stk_put win:i64 c:i64
+; the words and the caret of the chosen note as apps/line.p wants them: before a key, and after the caret was moved here
+fn stk_join win:i64
+  i = as_get(win, STK_SEL) - 1
+  if i < 0
+    ret
+  end
+  t = static STK_T
+  at = i * STK_SLOT
+  s = slice t at STK_SLOT
+  ln_join(s, stk_len(i), imin(as_get(win, STK_CUR), stk_len(i)))
+endfn
+fn stk_went win:i64
+  i = as_get(win, STK_SEL) - 1
+  if i < 0
+    ret
+  end
+  t = static STK_T
+  at = i * STK_SLOT
+  s = slice t at STK_SLOT
+  ln_go(s, stk_len(i), as_get(win, STK_CUR))
+endfn
+; a key that is the text's, or a new line (10); a letter starts a note when none is chosen
+fn stk_type win:i64 c:i64
   if as_get(win, STK_SEL) == 0
-    stk_new(win)
+    if c < 200
+      if c != 8
+        stk_new(win)
+      end
+    end
     if as_get(win, STK_SEL) == 0
       ret
     end
   end
   i = as_get(win, STK_SEL) - 1
-  m = stk_len(i)
-  if m >= STK_CAP
-    stk_say(win, AT_STK_FULL)
-    ret
-  end
   t = static STK_T
   at = i * STK_SLOT
   s = slice t at STK_SLOT
-  cur = imin(as_get(win, STK_CUR), m)
-  m = evd_shift(s, m, cur, 1)
-  s[cur] = c
-  stk_set(i, m, stk_col(i))
-  as_set(win, STK_CUR, cur + 1)
-  stk_touch()
-endfn
-
-; take out the character before place p of the chosen note
-fn stk_cut win:i64 p:i64
-  i = as_get(win, STK_SEL) - 1
-  if i < 0
-    ret
-  end
   m = stk_len(i)
-  if p < 1
-    ret
+  stk_join(win)
+  was = ln(4)
+  k = ln_area(s, m, STK_CAP, c)
+  as_set(win, STK_CUR, ln(1))
+  if ln(4) != was
+    stk_set(i, k, stk_col(i))
+    stk_touch()
+  else
+    if m >= STK_CAP
+      if c < 127
+        stk_say(win, AT_STK_FULL)
+      end
+    end
   end
-  if p > m
-    ret
-  end
-  t = static STK_T
-  at = i * STK_SLOT
-  s = slice t at STK_SLOT
-  m = evd_shift(s, m, p, 0 - 1)
-  stk_set(i, m, stk_col(i))
-  as_set(win, STK_CUR, p - 1)
-  stk_touch()
 endfn
 
 ; the caret a line up (d -1) or down (1)
@@ -433,24 +440,13 @@ fn stk_key win:i64 c:i64 mods:i64
       stk_undo(win)
     end
     if c == 99
-      stk_copy(win)
-    end
-    if c == 118
-      cb = static CLIP
-      m = clip_len()
-      for k 0 m
-        ch = cb[k]
-        if ch == 10
-          stk_put(win, 10)
-        end
-        if ch >= 32
-          if ch <= 126
-            stk_put(win, ch)
-          end
-        end
+      ; what is selected, else the whole note
+      stk_join(win)
+      if ln_sel() == 0
+        stk_copy(win)
+        ret
       end
     end
-    ret
   end
   if c == 27
     as_set(win, STK_SEL, 0)
@@ -467,36 +463,24 @@ fn stk_key win:i64 c:i64 mods:i64
     ret
   end
   if c == 13
-    stk_put(win, 10)
+    stk_type(win, 10)
   end
-  if c >= 32
-    if c <= 126
-      stk_put(win, c)
-    end
+  if ln_takes(c) != 0
+    stk_type(win, c)
+    ret
   end
   if i < 0
     ret
   end
-  if c == 8
-    stk_cut(win, cur)
-  end
-  if c == 127
-    stk_cut(win, cur + 1)
-    if as_get(win, STK_CUR) < cur
-      as_set(win, STK_CUR, cur)
-    end
-  end
-  if c == 200
-    as_set(win, STK_CUR, imax(cur - 1, 0))
-  end
-  if c == 201
-    as_set(win, STK_CUR, imin(cur + 1, stk_len(i)))
-  end
   if c == 202
+    stk_join(win)
     stk_vert(win, 0 - 1)
+    stk_went(win)
   end
   if c == 203
+    stk_join(win)
     stk_vert(win, 1)
+    stk_went(win)
   end
 endfn
 
@@ -518,9 +502,10 @@ fn stk_place win:i64 i:i64 xy:i64 nxy:i64
   end
   if l >= lines
     as_set(win, STK_CUR, m)
-    ret
+  else
+    as_set(win, STK_CUR, evd_near(s, m, l, F_SMALL, (xy >> 16) - (nxy >> 16)))
   end
-  as_set(win, STK_CUR, evd_near(s, m, l, F_SMALL, (xy >> 16) - (nxy >> 16)))
+  stk_went(win)
 endfn
 
 fn stk_click win:i64 hit:i64 x:i64 y:i64
@@ -634,6 +619,9 @@ fn stk_note win:i64 i:i64 x:i64 y:i64
     top = uw_scroll_to(as_get(win, STK_LTOP), cl, vis, lines)
     as_set(win, STK_LTOP, top)
   end
+  if sel != 0
+    stk_join(win)
+  end
   for r 0 vis
     l = top + r
     if l < lines
@@ -642,6 +630,9 @@ fn stk_note win:i64 i:i64 x:i64 y:i64
       a = at + p
       u = slice t a k
       ly = y + 30 + r * 20
+      if sel != 0
+        ln_mark(F_SMALL, (x + 14) << 16 | (ly - 1), 20, u, p)
+      end
       wd = dt(F_SMALL, x + 14, ly, u, ink)
       if sel != 0
         if l == cl

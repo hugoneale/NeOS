@@ -1699,6 +1699,7 @@ fn ww_hear win:i64
   while r == 1
     k = ev.u64[0]
     if k == 2
+      ln_mods(ev.u64[2])
       ww_saykey(ev.u64[1])
     end
     if k == 3
@@ -1750,28 +1751,15 @@ fn ww_saykey c:i64
   if ww(13) != 2
     ret
   end
-  oc_ = 0
-  if c != 8
-    if c < 32
-      oc_ = 1
-    end
-  end
-  if oc_ == 0
-    if c != 8
-      if c > 126
-        oc_ = 1
-      end
-    end
-  end
-  if oc_ != 0
+  if ln_takes(c) == 0
     ret
   end
   i = static WWI
   if ww(17) != 0
-    wws(16, 0)
+    ln_all(i, ww(16))
   end
   wws(17, 0)
-  wws(16, uw_edit(i, ww(16), 200, c))
+  wws(16, ln_edit(i, ww(16), 200, c))
 endfn
 
 ; the question over the page: who asks, what, and the buttons

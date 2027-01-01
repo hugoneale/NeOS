@@ -450,6 +450,29 @@ endfn
 
 ; ---------------------------------------------------------------- handlers
 fn calc_key win:i64 c:i64 mods:i64
+  if mods & 4 != 0
+    if c | 32 == 118
+      ; what was copied is typed in, as far as it is a sum
+      cb = static CLIP
+      for i 0 imin(clip_len(), 100)
+        if cb[i] > 32
+          if cb[i] < 127
+            calc_key(win, cb[i], 0)
+          end
+        end
+      end
+      ret
+    end
+    if c == 99
+      if as_get(win, C_ERR) == 0
+        d = static LNP
+        n = calc_show(win, as_get(win, C_ENT), d, 0)
+        s = slice d 0 n
+        clip_set(s)
+      end
+      ret
+    end
+  end
   if c == 13
     c = 61
   end
@@ -1759,6 +1782,7 @@ fn calc_right win:i64 hit:i64
   end
   ctx_new()
   ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_ctrl(AT_CX_COPY, 57, 99, 0)
   ctx_put(AT_CX_CLEAR, 81, CT_KEY << 32 | 27, 0)
   ctx_show(win)
 endfn

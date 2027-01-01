@@ -724,10 +724,9 @@ fn so_key win:i64 c:i64 mods:i64
   end
   so_set(SO_TOP, clamp(top, 0, so(SO_LAST)))
   if c >= 200
-    ret
-  end
-  if mods & 4 != 0
-    ret
+    if ln_takes(c) == 0
+      ret
+    end
   end
   if c == 27
     if so(SO_QN) > 0
@@ -745,7 +744,7 @@ fn so_key win:i64 c:i64 mods:i64
   end
   ; letters are the sentence, wherever the keys were
   q = static SOQ
-  so_set(SO_QN, uw_edit(q, so(SO_QN), 60, c))
+  so_set(SO_QN, ln_edit(q, so(SO_QN), 60, c))
   so_set(SO_FOC, 1)
 endfn
 fn so_right win:i64 hit:i64
