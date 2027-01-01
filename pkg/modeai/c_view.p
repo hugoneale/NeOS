@@ -39,37 +39,20 @@ endfn
 fn mda_ft k:i64 -> i64
   ret k * 128
 endfn
-; what is typed in field k, or the words kh while it is empty; the end shows when it is longer than w. fo = font << 24 | colour
+; what is typed in field k, or the words kh while it is empty
 fn mda_ftext win:i64 x:i64 y:i64 w:i64 k:i64 kh:i64
   ink = 0x2b1218
   f = static MDA_F
   n = as_get(win, MDA_LEN + k)
-  on = 0
-  if as_get(win, MDA_FOC) == k
-    on = 1
-  end
-  if n == 0
-    dk(F_BODY, x, y, kh, 0x7a5a62)
-    if on != 0
-      rrect(x - 3, y, 2, 21, pk(1, ink, 256))
-    end
-    ret
-  end
   a = k * 128
   s = slice f a n
-  tw = 0
-  loop
-    m = k * 128 + n - a
-    s = slice f a m
-    tw = dtw(F_BODY, s)
-    if tw <= w
-      break
-    end
-    a += 1
+  if n == 0
+    dk(F_BODY, x, y, kh, 0x7a5a62)
   end
-  dt(F_BODY, x, y, s, ink)
-  if on != 0
-    rrect(x + tw + 2, y, 2, 21, pk(1, ink, 256))
+  if as_get(win, MDA_FOC) == k
+    ln_draw(F_BODY, x, y, s, fit(w, ink))
+  else
+    dtf(F_BODY, x, y, s, fit(w, ink))
   end
 endfn
 ; a white field with round ends, h high

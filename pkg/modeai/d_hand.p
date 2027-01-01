@@ -463,7 +463,7 @@ fn mda_key win:i64 c:i64 mods:i64
   if k == 4
     cap = 26
   end
-  n = uw_edit(b, n, cap, c)
+  n = ln_edit(b, n, cap, c)
   as_set(win, MDA_LEN + k, n)
   if k == 1
     if as_get(win, MDA_CHOSE) == 0

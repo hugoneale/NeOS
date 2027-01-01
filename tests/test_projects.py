@@ -73,6 +73,7 @@ cases = {
     lambda t: holds(t, 'Folders.txt', '') and docs(t) == docs(fresh)),
  "VEGA's answer is kept as a note": (garden + click(*ASKFIELD) + typ('hello') + key(ENTER) + T(40) + click(460, 955), lambda t: ROOT + '/' + W + 'Note.txt' in t),
  'Esc goes back a step at a time': (garden + click(*BRANCH(0)) + view(3) + key(ESC) + view(1) + key(ESC) + view(0) + key(ESC) + view(0) + MODE(3), lambda t: True),
+ 'its fields select, copy and paste': (GO + typ('Holi') + key(97, 4) + key(99, 4) + key(201) + key(118, 4) + key(ENTER) + T(4), lambda t: holds(t, 'HoliHoli/About.txt', 'HoliHoli\n')),
  'it is kept ready with what was typed': (garden + key(ESC) + typ('Holi') + click(1818, 34) + T(20) + MODE(0) + GO + typ('day') + key(ENTER) + T(4), lambda t: holds(t, 'Holiday/About.txt', 'Holiday\n')),
 }
 words = ['j']
