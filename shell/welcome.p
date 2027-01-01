@@ -847,7 +847,7 @@ fn start_app x:i64 y:i64 w:i64 h:i64 win:i64
   el_close()
   s = LS_WIN + A_START
   lt_solve(s, x, y + TITLEH, w, h - TITLEH)
-  lt_fit(win, el_get(0, EC_OVER))
+  lt_fit(win, el_likes_h() + TITLEH)
   n = el_count()
   i = 0
   while i < n

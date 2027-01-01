@@ -1,0 +1,80 @@
+# Lattice: how NeOS lays out what it draws
+
+A screen says what it holds and what matters most. Lattice works out where everything stands, at any size, and moves it there. Whatever
+is laid out this way can be edited by the person who uses it, and cannot end up overlapping, cut off or too small to press.
+
+| Part | File | Test |
+|---|---|---|
+| The solver | `shell/lattice.p` (model: `tests/model/lattice.py`) | `tests/test_lattice.py` |
+| The motion between two layouts | `shell/latmove.p` (`tests/model/motion.py`) | `tests/test_lattice.py` |
+| Changes made by hand | `shell/latedit.p`, `shell/latui.p` | `tests/test_lattice.py`, `tests/test_edit_layout.py` |
+| Writing that reads on glass | `shell/ground.p` | `tests/test_ground.py` |
+| In the desktop | `shell/latui.p`; `start_app` in `shell/welcome.p` is the shortest example | `tests/test_edit_layout.py` |
+
+## Saying what a screen holds
+
+```
+el_begin(0, 32)                       ; density, least size of what can be pressed
+r = el_open(EK_COL, 1)                ; a column; 1 is its key, which never changes
+el_pad(r, 6, 4, 5)                    ; steps of the scale: left and right, top and bottom, between
+  t = lt_text(3, F_H2, T_GS0 | CT_T, th_ink())
+  m = el_box(4, least, likes, height)
+  el(m, EC_RANK, 1)                   ; the first to go when there is no room
+el_close()
+lt_solve(LS_WIN + A_START, x, y, w, h)
+```
+
+Kinds: `EK_ROW`, `EK_COL`, `EK_GRID`, `EK_BOX`, `EK_TEXT`. A width is never a number of the screen: an element says its least and what
+it likes. Distances are never pixels: they are steps of 4 8 12 16 20 24 32 48, so nothing off the scale can be written.
+
+## The solver
+
+Four passes over one flat list, each element once in each: least and liked widths upwards, widths downwards, heights upwards (words
+break by then), places downwards. No pass runs twice, so the time grows with the number of elements and with nothing else: 241 elements
+take 22 to 44 microseconds on the machine that builds NeOS.
+
+**Break points come from the content.** A row is drawn in the first form that fits: as meant; one step tighter; with short words;
+without what has rank 7, then 6, down to 1; standing up as a column. A grid picks how many stand side by side. A form comes back only
+when there are 8 pixels more than it needs, so a window dragged to and fro over a break point does not flicker.
+
+**Anchors** (`el_anchor`, `el_float`): a menu, tip or flyout hangs on an element, on the side asked for, else the opposite one, else
+where there is most room; it slides to stay on the screen and keeps its side while it is open.
+
+## The motion
+
+Every element is drawn at `new + (old - new) * d(t)` with one `d` for the whole surface and direction. What is true of both layouts (inside its
+container, left of its neighbour, wide enough) is then true of every picture between them, so a change is safe while it happens, also when
+it is interrupted by another. What stood side by side and now stands one above the other goes one direction first, then the other; where
+two pairs disagree the old picture fades into the new one. What leaves is gone in 60 ms, what comes waits for its room. Under Reduce
+motion the new layout is simply there.
+
+## Edit layout
+
+Right-click the top bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
+drag the right edge to resize; the bar below has Undo, Put back, Narrower, Wider, Less room, More room, Hide and Done. The arrow keys and
+Escape work too. An edit is a record beside the screen (surface, key, what, how much), laid over the list before it is solved. So it is solved
+like everything else, and Put back is always exact. `EF_LOCK` marks what no edit may touch: whatever asks for consent, and the bar itself.
+
+The records are kept as text, `layout.txt` beside `tiles.txt`, four numbers a line. NeOS looks at it once a second, so a change written by
+another hand shows at once. Anything in it that no hand could have done is passed over.
+
+## Writing on glass
+
+What is behind glass is never one colour. `ground.p` keeps the darkest and the lightest it can be, a channel at a time, and lays every sheet
+over both. Brightness grows with each channel, so writing that reads on both ends reads on everything between: the ratio is known before
+anything is drawn. `gnd_need` gives how solid a sheet has to be and `gnd_ink` how far ink has to move. The bars use it: `gnd_under` looks at what lies under
+a bar, and its veil is as strong as the white or dark writing needs there and no stronger. With a graphics card the picture is not at hand; there
+the veil stays as it was.
+
+## The tests of colour
+
+`tests/test_ground.py map` reads every line of words on every screen of the control walk, in light, dark and the other themes, against what is
+behind it in its worst 32 pixels. 4.5 to 1 is the floor, 2.9 for a control that waits. `glass` checks `ground.p` with random stacks over random
+backdrops. `colour` checks the purpose colours: writing on each fill, one lightness for all, and told apart by eyes that see red, green or blue poorly.
+
+## What is not there yet
+
+On Lattice now: the Getting Started window, the right side of the top bar, the bar of Edit layout. Everything else still places itself by hand.
+The order from here: the rest of the top bar and the dock; window title bars; menus, flyouts and tips (anchors); Settings; then the
+apps. Apps that run as programs of their own (`prog/PROGS`) need the list to travel over `prog/sdk.p` first. A screen that moves
+takes its off-scale distances with it: the audit before this work found 315 of 889 gaps beside the scale.

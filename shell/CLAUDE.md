@@ -10,6 +10,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Tabs in the title bar | `tabs.p tabrow.p tabhand.p`, at the side `tabside.p`, the app's end `apps/tabs.p` (`docs/TABS.md`) | `tests/test_tabs.py`, whole system `tests/test_tabs_os.py` |
 | The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
 | "Change this": a wish in words for the part pointed at | `change.p`, `apps/bywords.p` (`docs/LOOK.md`) | `tests/test_change.py` |
+| Lattice: layout, its motion, Edit layout, contrast on glass. **A new screen is laid out with it** | `lattice.p`, `latmove.p`, `latedit.p`, `latui.p`, `ground.p` (`docs/LATTICE.md`) | `tests/test_lattice.py`, `tests/test_edit_layout.py`, `tests/test_ground.py` |
 | The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
 | Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |
 | Start: all apps and search | `find.p`, its sheet in `desk.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |

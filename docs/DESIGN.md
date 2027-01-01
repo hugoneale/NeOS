@@ -175,6 +175,8 @@ A panel is a tool docked to a side of the screen. The same view can be a window;
 
 ## 4. Spacing, shape and depth
 
+New screens do not place things by hand: they say what they hold and [Lattice](LATTICE.md) spaces them on the scale below.
+
 A 4 px base. Only these steps: **4, 8, 12, 16, 20, 24, 32, 48**. Icon to label 8; between buttons 8; inside a button 12 to 16;
 inside a card or panel 20; between groups 24.
 

@@ -253,12 +253,19 @@ fn lt_kept
   end
 endfn
 
-; what is in window id is so much taller than the window, because it was made narrower: a window that stands free grows by that, as
-; far as the dock
-fn lt_fit id:i64 over:i64
-  if over <= 0
-    ret
+; what is in window id wants to be this tall at the width the window has: a window that stands free is never lower than that, as far as
+; the dock. While its side is dragged it grows and comes back by itself (rsz_move in shell/snap.p), so no line is ever cut off
+static LTH 256           ; for each window: how tall it has to be, and when that was worked out
+fn lt_tall id:i64 -> i64
+  t = static LTH
+  if (mo_clock() - t.u64[id * 2 + 1]) u> 500
+    ret 0
   end
+  ret t.u64[id * 2]
+endfn
+fn lt_fit id:i64 tall:i64
+  t = static LTH
+  t.u64[id * 2] = 0
   if wget(id, W_MODE) != M_NORMAL
     ret
   end
@@ -269,7 +276,9 @@ fn lt_fit id:i64 over:i64
   if rsz(2) & (E_T | E_B) != 0
     ret
   end
-  h = imin(wget(id, W_H) + over, gget(G_H) - taskband() - wget(id, W_Y) - 8)
+  h = imin(tall, gget(G_H) - taskband() - wget(id, W_Y) - 8)
+  t.u64[id * 2] = h
+  t.u64[id * 2 + 1] = mo_clock()
   if h > wget(id, W_H)
     wset(id, W_H, h)
   end
