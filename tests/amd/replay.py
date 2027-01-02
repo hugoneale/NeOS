@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""One picture of the NeOS desktop, drawn by the real graphics chip of a laptop with a Ryzen 4000 or 5000 processor (Renoir, Lucienne), under Linux.
+"""One picture of the NeOS desktop, drawn in small steps by the real graphics chip of a laptop with a Ryzen 4000 or 5000 processor (Renoir, Lucienne),
+under Linux. Second version: the first (1 January 2027) gave the chip the whole picture at once, and the chip stopped.
 
 NeOS's own driver has only ever run on a stand-in. This takes the commands, tables, shaders and pictures the driver left in the stand-in's memory
-(the file record.py makes), hands them to the chip through Linux's amdgpu driver, the way every game does, and compares what comes out.
-It needs no administrator rights, installs nothing, changes no setting and writes two files next to itself.
+(the file record.py makes), hands them to the chip through Linux's amdgpu driver, the way every game does, and compares what comes out. It starts
+with an empty command and adds a little with every step. At the first step the chip does not finish it ends, and says which one that was.
+It needs no administrator rights, installs nothing, changes no setting and writes two files next to itself. The report is on the disk before each
+step begins, so it is there whatever happens.
 
     python3 replay.py --info              only asks Linux what the chip is
-    python3 replay.py neos-frame.bin      asks first, then draws one picture
+    python3 replay.py neos-frame.bin      asks first, then draws
 
-What can go wrong: if the chip does not like a command it stops, and Linux restarts the graphics after about ten seconds. The screen may go black
-for a moment and open programs may close, so save your work first. Nothing on the disk is touched."""
-import ctypes, fcntl, glob, json, mmap, os, struct, sys, time, zlib
+What can go wrong: if the chip does not like a command it stops, and Linux restarts the graphics after about ten seconds. The screen may freeze or go
+black for a moment and open programs may close, so save your work first. Nothing else on the disk is touched."""
+import ctypes, errno, fcntl, glob, json, mmap, os, struct, sys, time, zlib
 
 GEM_CREATE, GEM_MMAP, CTX, CS, INFO, GEM_VA, WAIT_CS = 0xc0206440, 0xc0086441, 0xc0106442, 0xc0186444, 0x40206445, 0x40406448, 0xc0206449      # amdgpu_drm.h
 CHIPS = {0x164c: 'Lucienne (Ryzen 5000)', 0x1636: 'Renoir (Ryzen 4000)'}
@@ -32,24 +35,48 @@ def describe(fd):
         except OSError: pass
     return r, u(0) in CHIPS
 
-def draw(fd, head, body):
-    """the whole of it: memory, commands, wait. Gives the memory back to look at"""
-    size = (head['size'] + 0xffff) & ~0xffff
-    h = struct.unpack_from('<I', fcntl.ioctl(fd, GEM_CREATE, struct.pack('<4Q', size, 4096, 2, 4)))[0]                        # the PC's memory, as the driver has it too
-    at = struct.unpack('<Q', fcntl.ioctl(fd, GEM_MMAP, struct.pack('<II', h, 0)))[0]
-    mem = mmap.mmap(fd, size, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=at)
-    for o, d in body: mem[o:o + len(d)] = d
-    fcntl.ioctl(fd, GEM_VA, struct.pack('<4I3Q24x', h, 0, 1, 2 | 4 | 8, head['base'], 0, size))                          # at the very addresses the commands name
-    ctx = struct.unpack_from('<I', fcntl.ioctl(fd, CTX, struct.pack('<IIIi', 1, 0, 0, 0)))[0]
-    ib = ctypes.create_string_buffer(struct.pack('<IIQIIII', 0, 0, head['commands'], head['words'] * 4, 0, 0, 0))
-    use = ctypes.create_string_buffer(struct.pack('<II', h, 0)); bo = ctypes.create_string_buffer(struct.pack('<4IQ', 0, 0, 1, 8, ctypes.addressof(use)))
-    chunks = [ctypes.create_string_buffer(struct.pack('<IIQ', k, n, ctypes.addressof(b))) for k, n, b in ((6, 6, bo), (1, 8, ib))]
-    table = (ctypes.c_uint64 * 2)(*[ctypes.addressof(c) for c in chunks]); t = time.time()
-    seq = struct.unpack_from('<Q', fcntl.ioctl(fd, CS, struct.pack('<4IQ', ctx, 0, 2, 0, ctypes.addressof(table))))[0]
-    till = time.clock_gettime_ns(time.CLOCK_MONOTONIC) + 15 * 10 ** 9
-    busy = struct.unpack_from('<Q', fcntl.ioctl(fd, WAIT_CS, struct.pack('<QQ4I', seq, till, 0, 0, 0, ctx)))[0]; ms = (time.time() - t) * 1000
-    state = struct.unpack_from('<Q', fcntl.ioctl(fd, CTX, struct.pack('<IIIi', 4, 0, ctx, 0)))[0]
-    return mem, busy, state, ms
+# what of the chip is still at work; Linux lets every program read these
+WATCH = (('GRBM_STATUS', 0x2004), ('GRBM_STATUS2', 0x2002), ('GRBM_STATUS_SE0', 0x2005), ('CP_STAT', 0x21a0), ('CP_STALLED_STAT1', 0x219d), ('CP_STALLED_STAT2', 0x219e), ('CP_STALLED_STAT3', 0x219c),
+         ('CP_CPF_STATUS', 0x2087), ('CP_CPF_BUSY_STAT', 0x2088), ('CP_CPF_STALLED_STAT1', 0x2089))
+def watch(fd):
+    r = []
+    for n, at in WATCH:
+        try: r.append('%s %08x' % (n, struct.unpack('<I', info(fd, 0x15, 4, at, 1, 0xffffffff))[0]))
+        except OSError: pass
+    return ', '.join(r)
+
+class Chip:
+    """memory the chip and this program both see, and a place in Linux's queue"""
+    def __init__(self, fd, head, body):
+        self.fd, self.head, self.body, self.size = fd, head, body, head['size']
+        self.h = struct.unpack_from('<I', fcntl.ioctl(fd, GEM_CREATE, struct.pack('<4Q', self.size, 4096, 2, 4)))[0]                # the PC's memory, as the driver has it too
+        at = struct.unpack('<Q', fcntl.ioctl(fd, GEM_MMAP, struct.pack('<II', self.h, 0)))[0]
+        self.mem = mmap.mmap(fd, self.size, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=at)
+        fcntl.ioctl(fd, GEM_VA, struct.pack('<4I3Q24x', self.h, 0, 1, 2 | 4 | 8, head['base'], 0, self.size))                      # at the very addresses the commands name
+        self.ctx = struct.unpack_from('<I', fcntl.ioctl(fd, CTX, struct.pack('<IIIi', 1, 0, 0, 0)))[0]
+    def step(self, s, limit=30):
+        """one step from a clean start: did it finish, what went wrong, milliseconds, the chip's state while it hung"""
+        for o in range(0, self.size, 1 << 20): self.mem[o:o + (1 << 20)] = bytes(1 << 20) if o + (1 << 20) <= self.size else bytes(self.size - o)
+        for o, d in self.body: self.mem[o:o + len(d)] = d
+        if s.get('fill', -1) >= 0: self.mem[s['picture']:s['picture'] + s['pitch'] * s['height']] = bytes([s['fill']]) * (s['pitch'] * s['height'])
+        ib = ctypes.create_string_buffer(struct.pack('<IIQIIII', 0, 0, s['commands'], s['words'] * 4, 0, 0, 0))
+        use = ctypes.create_string_buffer(struct.pack('<II', self.h, 0)); bo = ctypes.create_string_buffer(struct.pack('<4IQ', 0, 0, 1, 8, ctypes.addressof(use)))
+        chunks = [ctypes.create_string_buffer(struct.pack('<IIQ', k, n, ctypes.addressof(b))) for k, n, b in ((6, 6, bo), (1, 8, ib))]
+        table = (ctypes.c_uint64 * 2)(*[ctypes.addressof(c) for c in chunks]); t, seen = time.time(), ''
+        try:
+            seq = struct.unpack_from('<Q', fcntl.ioctl(self.fd, CS, struct.pack('<4IQ', self.ctx, 0, 2, 0, ctypes.addressof(table))))[0]
+            while True:
+                till = time.clock_gettime_ns(time.CLOCK_MONOTONIC) + 2 * 10 ** 9
+                if not struct.unpack_from('<Q', fcntl.ioctl(self.fd, WAIT_CS, struct.pack('<QQ4I', seq, till, 0, 0, 0, self.ctx)))[0]: why = ''; break
+                seen = seen or watch(self.fd)                        # two seconds and not done: look at it before Linux restarts it
+                if time.time() - t > limit: why = 'no answer'; break
+        except OSError as e: why = errno.errorcode.get(e.errno, str(e.errno))
+        ms = (time.time() - t) * 1000
+        try: state = struct.unpack_from('<Q', fcntl.ioctl(self.fd, CTX, struct.pack('<IIIi', 4, 0, self.ctx, 0)))[0]
+        except OSError: state = 0
+        if state & 1 and not why: why = 'the graphics were restarted'
+        return why, ms, state, seen
+    def word(self, k): return struct.unpack_from('<I', self.mem, self.head[k])[0]
 
 def png(path, w, h, rgb):
     c = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
@@ -60,7 +87,7 @@ def colours(d, w, h, pitch):
     d = b''.join(d[y * pitch:y * pitch + w * 4] for y in range(h)); o = bytearray(w * h * 3); o[0::3], o[1::3], o[2::3] = d[2::4], d[1::4], d[0::4]; return bytes(o)
 
 def load(path):
-    d = open(path, 'rb').read(); n = struct.unpack_from('<I', d, 8)[0]; assert d[:8] == b'NEOSFRM1', 'this is not a recorded picture'
+    d = open(path, 'rb').read(); n = struct.unpack_from('<I', d, 8)[0]; assert d[:8] == b'NEOSFRM2', 'this is not a recorded picture for this version'
     head = json.loads(d[12:12 + n]); raw = zlib.decompress(d[12 + n:]); body, at = [], 0
     for o, k in head['parts']: body.append((o, raw[at:at + k])); at += k
     return head, body, raw[at:]
@@ -71,8 +98,12 @@ def compare(a, b):
     return sum(i * k for i, k in enumerate(n)) / len(a), max(i for i, k in enumerate(n) if k), sum(n[9:]) / len(a) * 100
 
 def main(args, ask=input, cards=None):
-    here = os.path.dirname(os.path.abspath(__file__)); lines = []
-    def say(s): print(s, flush=True); lines.append(s)
+    here = os.path.dirname(os.path.abspath(__file__)); lines, path = [], os.path.join(here, 'neos-report.txt')
+    def say(s, show=True):
+        """on the screen, and on the disk before anything else happens"""
+        if show: print(s, flush=True)
+        lines.append(s)
+        with open(path, 'w') as f: f.write('\n'.join(lines) + '\n'); f.flush(); os.fsync(f.fileno())
     for card in cards or sorted(glob.glob('/dev/dri/renderD*')):
         fd = os.open(card, os.O_RDWR | os.O_CLOEXEC)
         try: r, ours = describe(fd)
@@ -81,12 +112,24 @@ def main(args, ask=input, cards=None):
         if ours: break
         os.close(fd)
     else: say('No Renoir or Lucienne graphics chip with the amdgpu driver here.'); return 1
-    if args and args[0] != '--info':
-        head, body, want = load(args[0]); w, h = head['width'], head['height']
-        if ask('Draw one NeOS picture on this chip now? Save your work first. [y/N] ').strip().lower() not in ('y', 'yes'): print('Nothing was drawn.'); return 0
-        mem, busy, state, ms = draw(fd, head, body); got = colours(mem[head['picture']:head['picture'] + head['pitch'] * h], w, h, head['pitch'])
-        say('finished         %s, %.1f ms' % ('no: the chip did not answer in time' if busy else 'yes', ms)); say('restarts         %x' % state)
-        mean, most, far = compare(got, want); say('difference       mean %.3f of 255, at most %d, %.3f%% further than 8 off' % (mean, most, far))
-        say('result           ' + ('THE SAME PICTURE' if not busy and not state & 1 and mean < 1 and far < 1 else 'NOT THE SAME')); png(os.path.join(here, 'neos-picture.png'), w, h, got)
-    open(os.path.join(here, 'neos-report.txt'), 'w').write('\n'.join(lines) + '\n'); print('Written: neos-report.txt' + (' and neos-picture.png' if len(args) and args[0] != '--info' else '')); return 0
+    if not args or args[0] == '--info': print('Written: neos-report.txt'); return 0
+    head, body, want = load(args[0]); n = len(head['steps']); at = same = drawn = 0; stopped = False
+    if ask('Draw NeOS pictures on this chip now, in %d steps? Save your work first. [y/N] ' % n).strip().lower() not in ('y', 'yes'): print('Nothing was drawn.'); return 0
+    try:
+        chip = Chip(fd, head, body); say('ready            ' + watch(fd), False)
+        for i, s in enumerate(head['steps'], 1):
+            say('step %d of %d: %s' % (i, n, s['name'])); why, ms, state, seen = chip.step(s); marks = [chip.word('progress'), chip.word('done')]
+            if why or marks != s['after']: say('   commands read up to thing %d of %d, "finished" is %x and should be %x' % (marks[0], s['things'], marks[1], s['after'][1]))
+            if why:
+                stopped = True; say('   DID NOT FINISH: %s after %.0f ms, state %x' % (why, ms, state)); say('   while it hung: ' + (seen or 'not seen')); break
+            say('   finished in %.1f ms' % ms)
+            if 'picture' in s:
+                w, h = s['width'], s['height']; drawn += 1; exp = want[at:at + w * h * 3]; at += w * h * 3; got = colours(chip.mem[s['picture']:s['picture'] + s['pitch'] * h], w, h, s['pitch']); mean, most, far = compare(got, exp); ok = mean < 1 and far < 1 and mean * 2 < s['moved']; same += ok
+                say('   %s: mean difference %.3f of 255, at most %d, %.3f%% further than 8 off; untouched it would be %.3f' % ('the same picture' if ok else 'NOT THE SAME', mean, most, far, s['moved']))
+                if not ok or i == n: png(os.path.join(here, 'neos-picture.png' if i == n else 'neos-picture-%d.png' % i), w, h, got)
+    except Exception as e: stopped = True; say('   the test itself failed: %s: %s' % (type(e).__name__, e))
+    say('result           ' + ('THE CHIP STOPPED, see the last step' if stopped else 'THE SAME PICTURE' if same == drawn else 'finished, %d of %d pictures not the same' % (drawn - same, drawn)))
+    if stopped:
+        for d in glob.glob('/sys/class/drm/card*/device/devcoredump/data'): print('Linux kept its own note for a few minutes. It helps a lot:\n    sudo cp %s %s/neos-gpu-dump.txt' % (d, here)); break
+    print('Written in %s: neos-report.txt%s' % (here, '' if stopped else ' and neos-picture.png')); return 0
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

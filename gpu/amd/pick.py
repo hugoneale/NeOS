@@ -75,8 +75,8 @@ def sets(regs):
     out, run = [], []
     def flush():
         if run:
-            a = run[0][0]; op, base = (0x69, 0x28000) if 0x28000 <= a < 0x29000 else (0x79, 0x30000) if a >= 0x30000 else (0x76, 0xb000)
-            # the counterpart for primitive states goes by an index of its own on this generation
+            a = run[0][0]; op, base = (0x69, 0x28000) if 0x28000 <= a < 0x29000 else (0x7a if a in (0x30960, 0x30908) else 0x79, 0x30000) if a >= 0x30000 else (0x76, 0xb000)
+            # these two go by an index of their own, which only packet 0x7a takes: 0x79 would read it as part of the register's number
             idx = {0x30960: 4 << 28, 0x30908: 1 << 28}.get(a, 0)
             out.extend([3 << 30 | len(run) << 16 | op << 8, (a - base) // 4 | idx] + [v for _, v in run]); run.clear()
     for a, v in sorted(regs.items()):
@@ -89,10 +89,12 @@ for p in use[:1]:
     c = [int(x, 16) for x in [l for l in open(sys.argv[2]) if l.startswith('cs')][-len(small)].split()[1:]]
     got = {BASE[op] + (b[0] & 0xffff) * 4: (op, b[0] >> 28) for op, h, b in packets(c) if op in (0x7a, 0x79) }
     for a, (op, i) in got.items():
-        mine = {0x30960: (0x79, 4), 0x30908: (0x79, 1)}.get(a, (0x79, 0)); must((op, i) == mine, hex(a), op, i)
+        mine = {0x30960: (0x7a, 4), 0x30908: (0x7a, 1)}.get(a, (0x79, 0)); must((op, i) == mine, hex(a), op, i)
 out = lambda n, w: print(n, *['%x' % x for x in w])
 print('# made by gpu/amd/pick.py from what Mesa 25.2.8 does for %s; do not edit' % sys.argv[4])
-pre = mem[bos['init'][0]]; packets(pre); out('PRE', pre)
+pre = mem[bos['init'][0]]; on = {BASE[op] + (b[0] & 0xffff) * 4 + 4 * k: v for op, h, b in packets(pre) if op in BASE for k, v in enumerate(b[1:])}; out('PRE', pre)
+# the units shaders may run on: with none of them the chip waits for ever (this happened)
+for k in ('SPI_SHADER_PGM_RSRC3_PS', 'SPI_SHADER_PGM_RSRC3_VS'): v = {**on, **share}[names[k]]; must(v & 0x7e == 0x7e and v >> 16 & 63, k, hex(v))
 out('STATE', sets(share))
 T = [names[k] for k in ('CB_COLOR0_BASE', 'PA_CL_VPORT_XSCALE', 'PA_CL_GB_VERT_CLIP_ADJ')]
 for f, p in ((0, use[0]), (2, ('wave', 2, 0))):

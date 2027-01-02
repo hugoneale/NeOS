@@ -311,6 +311,8 @@ static void box(int *r, uint32_t tl, uint32_t br)
 static void must(GPU *g, uint32_t is, uint32_t want, const char *n) { if (is != want) gerr(g, "%s is %08x, not %08x", n, is, want); }
 static void draw(GPU *g, uint32_t count)
 {
+    /* the compute units shaders may run on: with none of the chip's seven a real one waits for ever */
+    if (!(SHR(0xb01c) & 0x7f) || !(SHR(0xb118) & 0x7f) || !(SHR(0xb01c) >> 16 & 63) || !(SHR(0xb118) >> 16 & 63)) gerr(g, "no compute unit for the shaders: %x %x", SHR(0xb01c), SHR(0xb118));
     must(g, count, 4, "corners"); must(g, UC(0x30908) & 63, 6, "VGT_PRIMITIVE_TYPE"); must(g, CTX(0x28aa0), 1, "VGT_INSTANCE_STEP_RATE_0");
     uint32_t info = CTX(0x28c70), att = CTX(0x28c74), a2 = CTX(0x28c68); int fmt = info >> 2 & 31, W = (a2 >> 14 & 0x3fff) + 1, H = (a2 & 0x3fff) + 1;
     int bpp = fmt == 10 ? 4 : 8, pitch = (CTX(0x287a0) & 0xffff) + 1; uint64_t at = (uint64_t)CTX(0x28c60) << 8 | (uint64_t)(CTX(0x28c64) & 255) << 40;
@@ -389,7 +391,10 @@ static void packet(GPU *g, int op, const uint32_t *b, uint32_t n, int ring)
     case 0x12: memcpy(g->ctx, g->clear, sizeof g->ctx); break;
     case 0x69: setregs(g, g->ctx, b[0] & 0xffff, b + 1, n - 1, 0x1000, "context"); break;
     case 0x76: setregs(g, g->sh, b[0] & 0xffff, b + 1, n - 1, 0x1000, "shader"); break;
-    case 0x79: setregs(g, g->uc, b[0] & 0xffff, b + 1, n - 1, 0x4000, "user"); break;
+    case 0x79: if (b[0] >> 16) gerr(g, "SET_UCONFIG_REG with an index: %x", b[0]);        /* firmware from ME 26 on takes one only in 0x7a; a real chip stopped here */
+        setregs(g, g->uc, b[0], b + 1, n - 1, 0x4000, "user"); break;
+    case 0x7a: if (b[0] != 0x10000242 && b[0] != 0x40000258) gerr(g, "SET_UCONFIG_REG_INDEX %x", b[0]);
+        setregs(g, g->uc, b[0] & 0xffff, b + 1, n - 1, 0x4000, "user"); break;
     case 0x2f: g->instances = b[0]; break;
     case 0x2d: must(g, b[1], 2, "DRAW_INDEX_AUTO"); reads(g); draw(g, b[0]); break;
     case 0x46: if ((b[0] & 63) == 0x2e) g->flushed |= 1; break;
@@ -400,6 +405,7 @@ static void packet(GPU *g, int op, const uint32_t *b, uint32_t n, int ring)
         a = b[1] | (uint64_t)b[2] << 32; m = gmem(g, a, 4, "wait"); if ((b[0] & 0x17) != 0x13 || (*m & b[4]) != (b[3] & b[4])) gerr(g, "a wait that never ends: %x is %x, not %x", b[0], *m, b[3]);
         if (g->flushed & 2) { g->nwr = g->nrd = 0; g->settles++; } g->flushed = 0; break;
     case 0x58: break;
+    case 0x37: a = b[1] | (uint64_t)b[2] << 32; m = gmem(g, a, 4, "a word written"); if (n != 4 || b[0] != 0x100500) gerr(g, "WRITE_DATA %08x", b[0]); *m = b[3]; break;
     case 0x3f:
         a = b[0] | (uint64_t)b[1] << 32; if (!ring) { gerr(g, "a buffer inside a buffer"); break; }
         m = gmem(g, a, (uint64_t)(b[2] & 0xfffff) * 4, "commands"); if (b[2] & 7) gerr(g, "a buffer of %u words", b[2]);
