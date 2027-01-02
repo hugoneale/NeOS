@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *
 from icons import P, W, gear_pts, spark_pts
+from hero import vega, browser
 def M(c, **k): return mat(c, **k)
 S = lambda a: math.sin(2 * math.pi * a)
 
@@ -21,15 +22,6 @@ def settings(h, a, on):
     shape([gear_pts(), circle(.34)], .34, .05, M(m, rough=.3), rot=(90, ang, 0))
     shape([circle(.56), circle(.34)], .1, .04, M(d), y=-.2)
     if on or h > 0: ball(.42 * math.cos(math.radians(-ang * 8 + 90)), -.27, .42 * math.sin(math.radians(-ang * 8 + 90)), .05, M(W))
-def vega(h, a, on):
-    l, m, d = P['violet']
-    s1 = 1 + .09 * h + (.05 * S(a) if on else 0)
-    s2 = 1 + .35 * h + (.25 * S(a + .25) if on else 0)
-    r2 = 90 * a if on else 45 * h
-    shape([spark_pts(.95)], .26, .09, M(m, rough=.28, coat=.6), x=-.16, z=-.14, scale=s1)
-    shape([spark_pts(.42)], .16, .05, M(l, rough=.28, coat=.6), x=.7, y=-.1, z=.7, scale=s2, rot=(90, r2, 0))
-    t = 2 * math.pi * a if on else 0
-    ball(.72 + (.12 * math.cos(t) - .12 if on else 0), -.05, -.7 + (.12 * math.sin(t) if on else .1 * h), .09 * (1 + .4 * h), M(d))
 def rocket(h, a, on):
     if on: h = 1
     fl = 1 + .7 * h + (.25 * S(2 * a) if on else 0)
@@ -66,7 +58,7 @@ def terminal(h, a, on):
     if (not on) or a < .75 or a > .88:
         rbox((.12 if not on else -.02 + min(n, 3) * .2 + .12), -.23, -.3 if not on else -.2, .4 if not on else .16, .08, .1, .04, g)
 
-ICONS = dict(files=files, settings=settings, vega=vega, getting_started=rocket, recycle_bin=bin, terminal=terminal)
+ICONS = dict(browser=browser, files=files, settings=settings, vega=vega, getting_started=rocket, recycle_bin=bin, terminal=terminal)
 NH, NA = 8, 12
 if __name__ == '__main__':
     out, res, smp = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
