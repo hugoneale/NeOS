@@ -61,7 +61,7 @@ static TCYC 512
 static TCB 24576
 static SCH 128
 static SPOL 128
-static CPUD 1024
+static CPUD 2048
 ; the last fault of a guarded thread: 0 how many there were, 1 vector, 2 rip, 3 cr2, 4 the thread
 static GFAULT 64
 ; SCH words: 1 ticks, 2 switches, 3-6 last pick per class, 8 live threads, 9 started
@@ -347,6 +347,15 @@ fn t_ok t:i64 c:i64 cur:i64 -> i64 !hw
       ret 0
     end
   end
+  ; the boot processor draws the desktop and answers the devices: a thread that may run elsewhere goes elsewhere while there is room
+  if eq c 0
+    if eq a -1
+      o = call cpu_for t
+      if ge o 0
+        ret 0
+      end
+    end
+  end
   ret 1
 endfn
 
@@ -542,6 +551,7 @@ fn sched_switch fa:i64 !hw
     call cpu_set c CF_CR3 want
   end
   call tset nxt T_STATE S_RUN
+  call sched_timer c nxt
   call tset nxt T_SAVED 0
   mk = call tget nxt T_CPUMASK
   bit = shl 1 c
@@ -582,6 +592,7 @@ fn sched_tick fa:i64 !hw
         end
       end
     end
+    call sched_spread
   end
   cur = call cpu_get c CF_CUR
   sl = call tget cur T_SLICE
@@ -634,8 +645,107 @@ fn sched_block !hw
   call klock_take d
 endfn
 
-fn sched_wake t:i64
+fn sched_wake t:i64 !hw
+  f = call irq_save
   call tset t T_STATE S_READY
+  call sched_kick t
+  call irq_restore f
+endfn
+
+; ---------------------------------------------------------------- the other processors
+; They rest without a timer: one that has nothing to do halts and stays halted, so eleven idle cores cost a laptop's battery, or the PC
+; a virtual machine runs on, nothing. Whoever makes a thread ready that one of them may run wakes it with an interrupt (vector 0x87);
+; the boot processor's tick looks for threads that were missed.
+
+; is processor c there, and has it nothing to do
+fn cpu_rests c:i64 -> i64
+  i = call cpu_get c CF_IDLE
+  if eq i 0
+    ret 0
+  end
+  a = call cpu_get c CF_CUR
+  if ne a i
+    ret 0
+  end
+  ret 1
+endfn
+
+; a resting processor for thread t, the one it ran on last if it can be: -1 when there is none. A thread that may run anywhere is never
+; sent to the boot processor
+fn cpu_for t:i64 -> i64
+  a = call tget t T_AFF
+  if ge a 0
+    r = call cpu_rests a
+    if eq r 0
+      ret -1
+    end
+    ret a
+  end
+  l = call tget t T_LASTCPU
+  if ne l 0
+    r = call cpu_rests l
+    if ne r 0
+      ret l
+    end
+  end
+  for c 1 MAXCPU
+    r = call cpu_rests c
+    if ne r 0
+      ret c
+    end
+  end
+  ret -1
+endfn
+
+; thread t is ready: a resting processor that may run it is woken. The kernel lock is held. The boot processor too: what a service on
+; another processor answers to a thread of the kernel would otherwise wait for the next tick, every time
+fn sched_kick t:i64 !hw
+  c = call cpu_for t
+  if lt c 0
+    ret
+  end
+  me = call cpu_id
+  if eq c me
+    ret
+  end
+  k = add c SM_APIC
+  apic = call smp_get k
+  call lapic_icr apic 0x4087
+endfn
+
+; every tick of the boot processor: threads that are ready while a processor rests
+fn sched_spread !hw
+  n = call smp_get SM_ONLINE
+  if ule n 1
+    ret
+  end
+  for t 1 MAXT
+    st = call tget t T_STATE
+    if eq st S_READY
+      a = call tget t T_AFF
+      if ne a 0
+        call sched_kick t
+      end
+    end
+  end
+endfn
+
+; processor c goes on with thread nxt: its timer runs only while it has work
+fn sched_timer c:i64 nxt:i64 !hw
+  if eq c 0
+    ret
+  end
+  i = call cpu_get c CF_IDLE
+  a = static LAC
+  want = ld64 a 4
+  if eq i nxt
+    want = 0
+  end
+  l = mmio LAPIC
+  have = ld32 l LA_INIT
+  if ne have want
+    st32 l LA_INIT want
+  end
 endfn
 
 ; an application processor joins the scheduler: its boot stack becomes its idle thread
@@ -672,5 +782,7 @@ fn sched_cpu_attach c:i64 !hw
   call sch_set 8 n
   call cpu_set c CF_CUR t
   call cpu_set c CF_IDLE t
+  now = rdtsc
+  call cpu_set c CF_SINCE now
   call klock_release
 endfn

@@ -287,6 +287,12 @@ fn vec_dispatch2 vec:i64 fa:i64 !hw
     end
     ret
   end
+  ; there is a thread for this processor (kernel/sched.p, sched_kick)
+  if eq vec 0x87
+    call lapic_eoi
+    call sched_switch fa
+    ret
+  end
   if eq vec 0x81
     call kst_inc 5
     call sched_yield_irq fa

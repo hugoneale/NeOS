@@ -459,7 +459,8 @@ fn mdl_worker_start !hw
   end
   f = call irq_save
   e = fnaddr mdl_thread
-  t = call thread_create e 0 3
+  ; on any processor: where there is a second one, a pass does not take turns with the desktop
+  t = call thread_create_on e 0 3 -1
   if ge t 0
     call tset t T_GUARD 1
   end
@@ -801,6 +802,10 @@ fn mdl_idle busy:i64 !hw
     ret
   end
   if eq j 3
+    ret
+  end
+  n = call smp_get SM_ONLINE
+  if ugt n 1
     ret
   end
   if ne busy 0

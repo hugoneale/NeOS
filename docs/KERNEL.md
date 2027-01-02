@@ -116,10 +116,10 @@ Until 0.17 a PC without the timer chip ran everything about as many times too fa
 Needs P-Type 1.2 (`pc` atomics `aload astore aadd axchg acas`, and `target user`).
 
 **CPUs.** `kernel/smp.p` reads the ACPI MADT (RSDP in the BIOS area, RSDT, "APIC" table) and starts every enabled CPU
-(at most 8) with INIT + two start-up IPIs. The 166-byte real-mode-to-long-mode trampoline is the one hand-assembled blob
+(at most 16, `MAXCPU`; all at once, about 40 ms) with INIT + two start-up IPIs. The 166-byte real-mode-to-long-mode trampoline is the one hand-assembled blob
 in the kernel (`kernel/gen_smp.py` carries the bytes and the listing's steps; it is copied to `0x8000`): it loads a
 GDT, enters protected mode, copies CR4 and CR3 from the boot CPU, sets EFER.LME|NXE, enables paging, looks up its
-stack by APIC id and calls `ap_main`. A CPU's number lives in IA32_GS_BASE, so `cpu_id` is one `rdmsr` (0 on the boot
+stack by APIC id and calls `ap_main`. A CPU's number lives in IA32_KERNEL_GS_BASE, so `cpu_id` is one `rdmsr` (0 on the boot
 CPU, and before anything else exists). `tss.p` gives every CPU its own TSS, GDT slot and two interrupt stacks.
 
 **Locking.** One recursive spin lock, the kernel lock: `irq_save` turns interrupts off and takes it, `irq_restore` gives
@@ -134,6 +134,15 @@ affinity (`T_AFF`: a CPU, or -1 for any): `thread_create` keeps the old behaviou
 class cpu` places it. Hardware interrupts and the yield vector run on the per-CPU IST2 stack, so a context switch never
 touches the stack of the thread it leaves, and `T_SAVED` keeps a blocked thread from being resumed on another CPU before
 the first one has saved it. A dead thread is reaped when the CPU it died on has switched away.
+
+**Who runs where, and rest.** In the full image the other CPUs run since 0.18.0. Programs, services and the language model's passes have
+affinity -1 and go to another CPU while one rests, so the boot CPU is the desktop's and the devices' (`t_ok`); with one CPU nothing
+changes. A CPU without work switches its timer off and halts for as long as there is none (`sched_timer`): a PC with twelve of them has no
+more interrupts a second when idle than one with one. Whoever makes a thread ready wakes a resting CPU that may run it with interrupt
+0x87 (`sched_kick`, called by `sched_wake`), the boot CPU too, for a service's answer to a kernel thread would otherwise wait for the next
+tick every time. The boot CPU's tick looks for ready threads nobody was woken for (`sched_spread`). Before such a CPU halts it gives back
+the memory of a thread that ended on it (`ap_main`). A program that uses the hypervisor stays on the boot CPU, where AMD-V is on.
+`NEOS_SMP=4 tests/<any>.py` runs a whole-system test with four CPUs.
 
 **User space.** `kernel/proc.p`. A process has its own PML4 whose entry 0 is the shared (supervisor-only) kernel mapping;
 the user image, data, stack and `mmap` pages sit under entry 1 (from `0x80_0000_0000`), code pages read-only. The

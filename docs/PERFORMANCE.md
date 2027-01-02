@@ -57,3 +57,23 @@ model), 1 a window the desktop draws itself, 2 a program, 3 an agent.
 
 `tests/test_os_perf.py` starts the whole system in QEMU and holds the monitor's numbers against each other and against QEMU's own use of
 the processor. `tests/perffake.p` is for the pages that show them.
+
+## Keeping it so
+
+`tests/test_speed.py` builds the desktop of the release named in `tests/speed.txt` beside this one, and both draw the same scenes on the
+same machine in turn. It fails when a picture takes more than 15% longer than it did, and when a picture in which little happens paints
+more than its share of the screen's tiles. It counts processor time, not time on the clock. Whoever makes a release writes its name and
+commit into `tests/speed.txt`.
+
+Measured on 2 January 2027, milliseconds of processor time for a picture of 1920 x 1080 (another busy machine gives other numbers; what
+counts is the pair):
+
+| Scene | 0.17.0 | 0.18.0 |
+|---|---|---|
+| the desktop, nobody touches it | 34.2 | 28.0 |
+| Files open | 25.4 | 18.9 |
+| the Calculator open | 21.3 | 17.7 |
+| the pointer moves over a window | 23.5 | 21.2 |
+| Start is open | 24.7 | 17.5 |
+
+Most of what is left is the lamp of the soda look, which moves in every picture.

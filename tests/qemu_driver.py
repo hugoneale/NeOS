@@ -25,6 +25,8 @@ class Q:
         # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/test_gpu.py starts one)
         self.gpu = gpu
         video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', vga, '-display', 'none']
+        # NEOS_SMP=4: the same test with so many processors, where the programs run beside the desktop (kernel/sched.p)
+        if os.environ.get('NEOS_SMP') and '-smp' not in extra: extra = [*extra, '-smp', os.environ['NEOS_SMP'], '-accel', 'tcg,thread=multi']
         self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
             '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):

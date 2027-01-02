@@ -610,7 +610,7 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
 endfn
 
 ; a message or a notice for process p: one that naps is woken
-fn udev_poke p:i64
+fn udev_poke p:i64 !hw
   n = call ud_get p UD_NAP
   if ne n 0
     call ud_set p UD_NAP 0

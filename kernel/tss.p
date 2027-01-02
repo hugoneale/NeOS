@@ -6,15 +6,16 @@
 ; and the yield vector, so a context switch never runs on (or races with) the stack of the thread it switches away
 ; from. TSS.rsp0 is set per thread to the top of its kernel stack: ring 3 -> ring 0 entries (system calls and
 ; faults) land there.
-const MAXCPU 8
+; as many processors as NeOS starts (a core with two threads is two of them). More than that are left alone
+const MAXCPU 16
 const SEL_KCODE 8
 const SEL_KDATA 16
 const SEL_UDATA 0x2b
 const SEL_UCODE 0x33
 const ISTSZ 16384
-static GDT 192
-static TSS 1024
-static ISTK 262144
+static GDT 296
+static TSS 2048
+static ISTK 524288
 
 fn tss_sel cpu:i64 -> i64
   r = 0x18
@@ -90,7 +91,7 @@ fn gdt_init !hw
     end
     call gdt_tss_desc g idx tb
   end
-  s = slice g 0 168
+  s = slice g 0 296
   lgdt s
   ltr 0x18
 endfn
@@ -98,7 +99,7 @@ endfn
 ; load the shared GDT and this CPU's TSS (called on every application processor)
 fn gdt_load_ap cpu:i64 !hw
   g = static GDT
-  s = slice g 0 168
+  s = slice g 0 296
   lgdt s
   sel = call tss_sel cpu
   ltr sel

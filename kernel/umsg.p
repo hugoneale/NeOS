@@ -348,7 +348,7 @@ endfn
 ; ---------------------------------------------------------------- the kernel's side of a link
 ; The desktop still runs in the kernel's address space. It talks to a service the way a program would, over a link whose other end
 ; belongs to process 0. Same rules: 256 bytes a message, eight waiting on each side, -32 once the service has gone.
-fn kl_wake e:i64
+fn kl_wake e:i64 !hw
   w = static KLWT
   i = call kl_k e
   t = ld64 w i

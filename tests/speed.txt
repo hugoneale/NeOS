@@ -1,0 +1,2 @@
+# What the next release is measured against (tests/test_speed.py): the release, and its commit. Changed when a release is made.
+0.17.0 36743a7dde46d746b5dd91ee3c71fdc7a8022c634cc8ea85a0f237c88a17c709

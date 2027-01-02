@@ -17,7 +17,7 @@ const APSTKSZ 16384
 static SMPD 512
 static CPUMAP 256
 static KLK 64
-static APSTK 131072
+static APSTK 262144
 static CPUEP 128
 ; SMPD: 0 cpus usable, 1 cpus online, 2 go flag for the APs, 3 cpus found in the MADT, 4 TLB epoch of the kernel
 ; mappings, 8+i APIC id of cpu i.  KLK: 0 owner (cpu + 1), 1 depth.  CPUEP: the TLB epoch each CPU has seen.
@@ -314,6 +314,16 @@ fn ap_main !hw
   call sched_cpu_attach me
   call lapic_start 100
   loop
+    ; a thread that ended here has left its stack by now: its memory goes back before this processor rests, for nothing may wake it
+    ; again for a long time. An interrupt that comes in between waits for the `hlt`, so none is slept through
+    cli
+    call klock_acquire
+    z = call cpu_get me CF_ZOMB
+    if ne z 0
+      call cpu_set me CF_ZOMB 0
+      call sched_reap
+    end
+    call klock_release
     sti
     hlt
   end
@@ -353,14 +363,20 @@ fn smp_init -> i64 !hw
     st64 tb apic top
   end
   st64 s SM_NCPU n
+  ; all of them at once: reset, ten milliseconds, then the start-up interrupt twice
   for i 1 n
     ai = add i SM_APIC
     apic = ld64 s ai
     call lapic_icr apic 0xc500
-    call sched_sleep 2
-    call lapic_icr apic 0x4608
+  end
+  call sched_sleep 2
+  for turn 0 2
+    for i 1 n
+      ai = add i SM_APIC
+      apic = ld64 s ai
+      call lapic_icr apic 0x4608
+    end
     call sched_sleep 1
-    call lapic_icr apic 0x4608
   end
   ; wait up to a second for them to report in
   t0 = call ticks_now

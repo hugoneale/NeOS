@@ -489,7 +489,7 @@ fn usrv_may pid:i64 n:i64 rights:i64 -> i64
 endfn
 
 ; leave a request for the shell
-fn usrv_ask pid:i64 nr:i64 a1:i64 a2:i64 a3:i64 -> i64
+fn usrv_ask pid:i64 nr:i64 a1:i64 a2:i64 a3:i64 -> i64 !hw
   call uv_set pid UV_RQNR nr
   call uv_set pid UV_A1 a1
   call uv_set pid UV_A2 a2

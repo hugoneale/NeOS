@@ -14,11 +14,11 @@
 ;          CD 86         int 0x86
 const FPU_VEC 0x86
 ; FPS: 0 the stub, 1 the page of clean registers, 2.. the pages of the areas (8 threads each), 16 + c the owner on processor c
-; (thread + 1), 32 + c the thread whose frame is kept (thread + 1), 64 + 21 * c that frame, 300 how often registers changed hands
+; (thread + 1), 32 + c the thread whose frame is kept (thread + 1), 64 + 21 * c that frame, 420 how often registers changed hands
 const FP_OWN 16
 const FP_PEND 32
 const FP_FRAME 64
-const FP_COUNT 300
+const FP_COUNT 420
 static FPS 4096
 ; for each thread: 1 when its area holds its registers
 static FPT 64

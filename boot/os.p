@@ -336,6 +336,9 @@ fn os_kernel_init !hw
       x = call uc_ready 1000
     end
   end
+  ; the other processors: the programs run there (kernel/sched.p)
+  n = call smp_init
+  call smp_set SM_GO 1
   e = fnaddr uc_thread
   t = call thread_create e 0 1
   ot = static OSTH

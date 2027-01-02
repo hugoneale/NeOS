@@ -150,6 +150,14 @@ fn lapic_tick fa:i64 !hw
   want = ld64 c 4
   l = mmio LAPIC
   have = ld32 l LA_INIT
+  ; a processor that rests keeps its timer off (kernel/sched.p)
+  c0 = call cpu_id
+  if ne c0 0
+    r = call cpu_rests c0
+    if ne r 0
+      want = 0
+    end
+  end
   if ne have want
     st32 l LA_INIT want
   end

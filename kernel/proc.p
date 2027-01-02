@@ -698,6 +698,20 @@ fn syscall_dispatch fa:i64 !hw
     st64 f 14 r
     ret
   end
+  if uge nr 48
+    if ule nr 53
+      ; the hypervisor is switched on for the boot processor: a program that starts a guest stays there, and asks again from there
+      c = call cpu_id
+      call tset t T_AFF 0
+      if ne c 0
+        ip = ld64 f F_RIP
+        ip = sub ip 2
+        st64 f F_RIP ip
+        call sched_switch fa
+        ret
+      end
+    end
+  end
   if uge nr 8
     r = call usrv_call pid nr f
     ; the call has to wait: go back to the `int 0x80` itself, so that it is asked again when the process is woken
