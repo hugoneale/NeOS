@@ -807,6 +807,15 @@ fn fasc f:i64 -> i64
   if f == F_MONO2
     ret F_MONO2_ASC
   end
+  if f == F_TERM13
+    ret F_TERM13_ASC
+  end
+  if f == F_TERM22
+    ret F_TERM22_ASC
+  end
+  if f == F_TERM18
+    ret F_TERM18_ASC
+  end
   if f == F_H2
     ret F_H2_ASC
   end

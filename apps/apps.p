@@ -20,7 +20,7 @@ fn app_size a:i64 -> i64
     ret (840 << 16) | 600
   end
   if a == A_TERM
-    ret (760 << 16) | 460
+    ret (980 << 16) | 620
   end
   if a == A_CALC
     ret (760 << 16) | 640
@@ -87,6 +87,7 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   end
   if a == A_TERM
     term_draw(win, x, y, w, h)
+    tabs_tell(win)
     ret 1
   end
   if a == A_CALC
@@ -324,7 +325,7 @@ fn apps_key win:i64 c:i64 mods:i64
     edit_key(win, c, mods)
   end
   if a == A_TERM
-    nsh_key(win, c, mods)
+    term_keys(win, c, mods)
   end
   if a == A_CALC
     calc_key(win, c, mods)
@@ -383,7 +384,7 @@ fn apps_tick
         edit_tick(win)
       end
       if a == A_TERM
-        term_tick(win)
+        term_ticks(win)
       end
       if a == A_TASK
         task_tick(win)
@@ -713,6 +714,9 @@ endfn
 fn tk_took win:i64 t:i64
   ts_took(win, t)
 endfn
+fn tk_paper win:i64 v:i64
+  ts_paper(win, v)
+endfn
 fn tk_vert win:i64 m:i64 -> i64
   ret ts_vert(win, m)
 endfn
@@ -762,6 +766,10 @@ fn apps_tab win:i64 op:i64 s:i64 t:i64
     tabs_ev(win, op, s, t)
     ret
   end
+  if a == A_TERM
+    term_tab(win, op, s, t)
+    ret
+  end
   ; an app that is not here: there is nothing in its tabs
   if op == 5
     ts_took(win, t)
@@ -790,6 +798,9 @@ fn ap_pack win:i64 o:buf -> i64
   if a == A_SET
     ret set_pack(win, o)
   end
+  if a == A_TERM
+    ret term_pack(win, o)
+  end
   ret 0
 endfn
 fn ap_unpack win:i64 s:buf
@@ -803,6 +814,9 @@ fn ap_unpack win:i64 s:buf
   if a == A_SET
     set_unpack(win, s)
   end
+  if a == A_TERM
+    term_unpack(win, s)
+  end
 endfn
 fn ap_fresh win:i64
   a = wget(win, W_APP)
@@ -815,6 +829,9 @@ fn ap_fresh win:i64
   if a == A_SET
     set_fresh(win)
   end
+  if a == A_TERM
+    term_fresh(win)
+  end
 endfn
 fn ap_tell win:i64 o:buf -> i64
   a = wget(win, W_APP)
@@ -826,6 +843,9 @@ fn ap_tell win:i64 o:buf -> i64
   end
   if a == A_SET
     ret set_tabname(win, o)
+  end
+  if a == A_TERM
+    ret term_tabname(win, o)
   end
   ret 0
 endfn

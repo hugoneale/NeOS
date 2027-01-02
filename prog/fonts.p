@@ -12,3 +12,6 @@ const F_MONO2 10
 const F_H1 11
 const F_SUB 12
 const F_SUB2 13
+const F_TERM13 14
+const F_TERM22 15
+const F_TERM18 16

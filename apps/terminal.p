@@ -19,13 +19,35 @@ const T_PL 12
 const T_PY 13
 const T_PX 14
 const T_PI 15
+; where its part of the window lies, from the window's left edge, and how wide it is
+const T_GX 16
+const T_GW 17
+; A window has one or two parts side by side, each a Terminal of its own. Everything below that is called win is one part: the number of the
+; window, + 16 for the part on the right. Its cells are 0 to 63 of the window's own, or 64 to 127. What belongs to the whole window:
+const TN_ON 40       ; 1: there are two
+const TN_ACT 41      ; the part that has the keys: 0 left, 1 right
+const TN_POS 42      ; how much of the width the left one has, in thousandths
+const TN_POP 43      ; the page of styles is open: 1, or 2 while a colour is changed
+const TN_PX 44       ; where the page lies, and how wide its sliders are
+const TN_PW 45
+const TN_PAPER 46    ; what the desktop was told of the ground
+const TN_GRIP 47     ; 1 while the line between the two is held
+const TN_WW 49        ; the width of the window and its left edge, as drawn last
+const TN_WX 50
+const TN_JOIN 48     ; a tab that is to come in beside this one, + 1, and the side: slot << 1 | side
+fn tq_get v:i64 k:i64 -> i64
+  ret as_get(v & 15, k + (v >> 4) * 64)
+endfn
+fn tq_set v:i64 k:i64 x:i64
+  as_set(v & 15, k + (v >> 4) * 64, x)
+endfn
 const TCOLS 140
 const TROWS 120
 ; a line: its kind, its length, its letters, then for a command how long its folder is and how it ended (1 well, 2 with an error)
 const TERM_STRIDE 144
 const TL_PATH 142
 const TL_END 143
-static TLINES 276480
+static TLINES 552960
 ; the kinds of line: 0 plain, 1 a command with its folder, 2 an error, 3 quiet, 4 one with pictures and colours in it, 5 the welcome
 ; What a line of kind 4 may hold beside letters. Each takes the room of one letter, so columns stay columns
 const TLK_DIR 1      ; a folder's picture, over two letters; the name after it stands in the colour of folders
@@ -37,8 +59,8 @@ const TLK_END 18
 const TLK_MUTED 20   ; the colour of what follows
 const TLK_INK 21
 const TLK_NAME 22
-static THIST 24576
-static ATIN 2048
+static THIST 49152
+static ATIN 4096
 ; word 0 how many, then start and length of each: a line of 128 characters has at most 64 words
 static TARGS 1056
 static TOUT 256
@@ -49,18 +71,42 @@ static ATP 32
 static TPCO 512
 static TPATH 512
 ; where the command line being drawn stands: left edge, width, width of a letter
-static TGEO 32
+static TGEO 128
 const TA_N 0
 const TA_REDIR 130
 
 
+; the width of a letter
+fn tm_cw -> i64
+  ch = static TONE
+  ch[0] = 77
+  one = slice ch 0 1
+  ret imax(dtw(tms_font(), one), 1)
+endfn
+
+; a Terminal with nothing said in it yet
+fn term_new win:i64
+  for k 0 18
+    tq_set(win, k, 0)
+  end
+  tq_set(win, T_CWD, files_path(AT_P_HOME))
+  tq_set(win, T_HSEL, 0 - 1)
+  term_say(win, AT_TERM_WELCOME, 5)
+endfn
 fn term_init win:i64
-  for k 0 8
+  tms_sync()
+  for k TN_ON 64
     as_set(win, k, 0)
   end
-  as_set(win, T_CWD, files_path(AT_P_HOME))
-  as_set(win, T_HSEL, 0 - 1)
-  term_say(win, AT_TERM_WELCOME, 5)
+  term_clean(win)
+endfn
+; one part, and nothing said in it
+fn term_clean win:i64
+  as_set(win, TN_ON, 0)
+  as_set(win, TN_ACT, 0)
+  as_set(win, TN_POS, 500)
+  term_new(win + 16)
+  term_new(win)
 endfn
 
 fn term_say win:i64 k:i64 attr:i64
@@ -77,10 +123,11 @@ fn term_cols win:i64 -> i64
   if win == 0
     ret TCOLS
   end
-  ch = static TONE
-  ch[0] = 77
-  one = slice ch 0 1
-  n = (wget(win, W_W) - 64) / imax(dtw(F_MONO, one), 1)
+  w = tq_get(win, T_GW)
+  if w == 0
+    w = wget(win & 15, W_W)
+  end
+  n = (w - 64) / tm_cw()
   ret imax(imin(n, TCOLS), 20)
 endfn
 
@@ -123,7 +170,7 @@ fn term_print win:i64 s:buf attr:i64
         end
       end
     end
-    cnt = as_get(win, T_CNT)
+    cnt = tq_get(win, T_CNT)
     base = (win * TROWS + cnt % TROWS) * TERM_STRIDE
     l[base] = attr
     l[base + 1] = j - i
@@ -134,7 +181,7 @@ fn term_print win:i64 s:buf attr:i64
         l[base + 2 + k] = s[i + k]
       end
     end
-    as_set(win, T_CNT, cnt + 1)
+    tq_set(win, T_CNT, cnt + 1)
     i = j
     if i < n
       if s[i] == 10
@@ -178,7 +225,7 @@ endfn
 fn term_parse win:i64
   t = static TARGS
   in = static ATIN
-  n = as_get(win, T_ILEN)
+  n = tq_get(win, T_ILEN)
   base = win * 128
   argc = 0
   i = 0
@@ -242,7 +289,7 @@ fn targ_ino win:i64 k:i64 -> i64
   _so = targ_s(k)
   _sl = targ_l(k)
   s = slice in _so _sl
-  ret afs_resolve(as_get(win, T_CWD), s)
+  ret afs_resolve(tq_get(win, T_CWD), s)
 endfn
 
 ; ---------------------------------------------------------------- commands
@@ -438,7 +485,7 @@ fn term_echo win:i64
   if targ_l(red) == 2
     append = 1
   end
-  dir = as_get(win, T_CWD)
+  dir = tq_get(win, T_CWD)
   fs = targ_s(red + 1)
   fl = targ_l(red + 1)
   fname = slice in fs fl
@@ -534,7 +581,7 @@ fn term_chat win:i64
     ret
   end
   a = targ_s(2)
-  m = as_get(win, T_ILEN) - (a - win * 128)
+  m = tq_get(win, T_ILEN) - (a - win * 128)
   s = slice in a m
   r = ch_send(f, s)
   if r == 1
@@ -766,7 +813,7 @@ fn term_devices win:i64
   if op == 5
     if argc > 3
       a = targ_s(3)
-      m = as_get(win, T_ILEN) - (a - win * 128)
+      m = tq_get(win, T_ILEN) - (a - win * 128)
       s = slice in a m
       ok = dv_send(r, s)
     end
@@ -790,7 +837,7 @@ fn term_devices win:i64
   if op == 10
     if argc > 2
       a = targ_s(2)
-      m = as_get(win, T_ILEN) - (a - win * 128)
+      m = tq_get(win, T_ILEN) - (a - win * 128)
       s = slice in a m
       ok = dv_rename(s)
     end
@@ -868,7 +915,7 @@ fn term_look win:i64
     else
       ; the whole line: "look windows xp", "look undo"
       from = targ_s(0)
-      m = as_get(win, T_ILEN) - (from - win * 128)
+      m = tq_get(win, T_ILEN) - (from - win * 128)
       r = 0
       n = atext(AT_T_KEEP)
       if uw_eq(b, n, s, _sl) != 0
@@ -1924,7 +1971,7 @@ fn nsh_exec win:i64
     ret
   end
   in = static ATIN
-  cwd = as_get(win, T_CWD)
+  cwd = tq_get(win, T_CWD)
   if is_cmd(AT_T_C_HELP) != 0
     term_help(win)
     ret
@@ -1963,8 +2010,8 @@ fn nsh_exec win:i64
     ret
   end
   if is_cmd(AT_T_C_CLEAR) != 0
-    as_set(win, T_CNT, 0)
-    as_set(win, T_SCR, 0)
+    tq_set(win, T_CNT, 0)
+    tq_set(win, T_SCR, 0)
     ret
   end
   if is_cmd(AT_T_C_LOCK) != 0
@@ -1979,7 +2026,7 @@ fn nsh_exec win:i64
     ret
   end
   if is_cmd(AT_T_C_HISTORY) != 0
-    hn = as_get(win, T_HN)
+    hn = tq_get(win, T_HN)
     h = static THIST
     o = static TOUT
     first = imax(hn - 16, 0)
@@ -2032,7 +2079,7 @@ fn nsh_exec win:i64
   end
   if is_cmd(AT_T_C_CD) != 0
     if argc == 1
-      as_set(win, T_CWD, files_path(AT_P_HOME))
+      tq_set(win, T_CWD, files_path(AT_P_HOME))
       ret
     end
     d = targ_ino(win, 1)
@@ -2047,7 +2094,7 @@ fn nsh_exec win:i64
       term_msg(win, AT_TERM_NOTDIR, s, 2)
       ret
     end
-    as_set(win, T_CWD, d)
+    tq_set(win, T_CWD, d)
     ret
   end
   if is_cmd(AT_T_C_TREE) != 0
@@ -2289,7 +2336,7 @@ fn nsh_exec win:i64
     id = uw_atoi(s, len(s))
     ; crash this: the Terminal's own window, which is a program too. Any other word is the name of an app: its window
     if s.u8[0] == 116
-      id = win
+      id = win & 15
     else
       if s.u8[0] > 57
         id = 0
@@ -2508,7 +2555,7 @@ fn term_open_file win:i64 app:i64
   f = targ_ino(win, 1)
   if f == 0
     if app == A_EDIT
-      f = vfs_make(as_get(win, T_CWD), s, VKIND_FILE)
+      f = vfs_make(tq_get(win, T_CWD), s, VKIND_FILE)
     end
   end
   if f == 0
@@ -2531,7 +2578,7 @@ fn term_make win:i64 kind:i64
   _so = targ_s(1)
   _sl = targ_l(1)
   s = slice in _so _sl
-  dir = as_get(win, T_CWD)
+  dir = tq_get(win, T_CWD)
   if files_writable(dir) == 0
     term_msg(win, AT_TERM_RO, s, 2)
     ret
@@ -2599,7 +2646,7 @@ fn term_cp win:i64 move:i64
     ret
   end
   dst = targ_ino(win, 2)
-  dir = as_get(win, T_CWD)
+  dir = tq_get(win, T_CWD)
   nm = static TNAME
   n = imin(targ_l(2), 40)
   for i 0 n
@@ -2642,7 +2689,7 @@ endfn
 
 fn term_submit win:i64
   in = static ATIN
-  n = as_get(win, T_ILEN)
+  n = tq_get(win, T_ILEN)
   ; the command stays above what it says, with the folder it was given in
   o = static TOUT
   p = term_path(win, o)
@@ -2652,7 +2699,7 @@ fn term_submit win:i64
     end
   end
   l = static TLINES
-  at = as_get(win, T_CNT)
+  at = tq_get(win, T_CNT)
   base = (win * TROWS + at % TROWS) * TERM_STRIDE
   m = imin(p + n, TCOLS)
   l[base] = 1
@@ -2662,20 +2709,20 @@ fn term_submit win:i64
   for i 0 m
     l[base + 2 + i] = o[i]
   end
-  as_set(win, T_CNT, at + 1)
+  tq_set(win, T_CNT, at + 1)
   if n > 0
     h = static THIST
-    hn = as_get(win, T_HN)
+    hn = tq_get(win, T_HN)
     hb = (win * 16 + hn % 16) * 96
     m = imin(n, 94)
     for i 0 m
       h[hb + i] = in[win * 128 + i]
     end
     h[hb + 95] = m
-    as_set(win, T_HN, hn + 1)
+    tq_set(win, T_HN, hn + 1)
     nsh_exec(win)
     ; an error among what it said marks the command. One that said more than is kept, or cleared the screen, has no line left to mark
-    cnt = as_get(win, T_CNT)
+    cnt = tq_get(win, T_CNT)
     if cnt > at
       if cnt - at <= TROWS
         e = 1
@@ -2689,16 +2736,16 @@ fn term_submit win:i64
       end
     end
   end
-  as_set(win, T_ILEN, 0)
-  as_set(win, T_HSEL, 0 - 1)
-  as_set(win, T_SCR, 0)
+  tq_set(win, T_ILEN, 0)
+  tq_set(win, T_HSEL, 0 - 1)
+  tq_set(win, T_SCR, 0)
 endfn
 
 ; the folder as the command line shows it, into dst: ~ for home, and of a long path its end. Returns the length, 24 at the most
 fn term_path win:i64 dst:buf -> i64
   w = static TPATH
   hb = slice w 256 256
-  c = as_get(win, T_CWD)
+  c = tq_get(win, T_CWD)
   home = files_path(AT_P_HOME)
   n = vfs_path(c, w)
   at = 0
@@ -2726,11 +2773,11 @@ fn term_path win:i64 dst:buf -> i64
 endfn
 
 fn term_recall win:i64 d:i64
-  hn = as_get(win, T_HN)
+  hn = tq_get(win, T_HN)
   if hn == 0
     ret
   end
-  sel = as_get(win, T_HSEL)
+  sel = tq_get(win, T_HSEL)
   if sel < 0
     sel = hn
   end
@@ -2739,11 +2786,11 @@ fn term_recall win:i64 d:i64
     sel = imax(hn - 16, 0)
   end
   if sel >= hn
-    as_set(win, T_HSEL, 0 - 1)
-    as_set(win, T_ILEN, 0)
+    tq_set(win, T_HSEL, 0 - 1)
+    tq_set(win, T_ILEN, 0)
     ret
   end
-  as_set(win, T_HSEL, sel)
+  tq_set(win, T_HSEL, sel)
   h = static THIST
   in = static ATIN
   base = (win * 16 + sel % 16) * 96
@@ -2751,13 +2798,13 @@ fn term_recall win:i64 d:i64
   for i 0 m
     in[win * 128 + i] = h[base + i]
   end
-  as_set(win, T_ILEN, m)
+  tq_set(win, T_ILEN, m)
 endfn
 
 ; Tab: complete the last word from the names in the current folder
 fn term_complete win:i64
   in = static ATIN
-  n = as_get(win, T_ILEN)
+  n = tq_get(win, T_ILEN)
   base = win * 128
   st = n
   while st > 0
@@ -2772,7 +2819,7 @@ fn term_complete win:i64
   end
   l = static TTREE
   s = slice l 0 65536
-  cnt = vfs_list(as_get(win, T_CWD), s)
+  cnt = vfs_list(tq_get(win, T_CWD), s)
   nm = static TNAME
   hit = 0
   hl = 0
@@ -2813,7 +2860,7 @@ fn term_complete win:i64
       for q 0 k
         in[base + st + q] = nm[q]
       end
-      as_set(win, T_ILEN, st + k)
+      tq_set(win, T_ILEN, st + k)
     end
   end
 endfn
@@ -2823,9 +2870,9 @@ fn nsh_key win:i64 c:i64 mods:i64
   in = static ATIN
   _so = win * 128
   b = slice in _so 128
-  n = as_get(win, T_ILEN)
+  n = tq_get(win, T_ILEN)
   if mods & 4 != 0
-    if as_get(win, T_SA) != as_get(win, T_SZ)
+    if tq_get(win, T_SA) != tq_get(win, T_SZ)
       if c == 99
         term_copy(win)
         ret
@@ -2834,10 +2881,10 @@ fn nsh_key win:i64 c:i64 mods:i64
     if c == 97
       if n == 0
         ; nothing is typed: all it has said
-        cnt = as_get(win, T_CNT)
+        cnt = tq_get(win, T_CNT)
         if cnt > 0
-          as_set(win, T_SA, (imax(cnt - TROWS, 0) << 8) + 1)
-          as_set(win, T_SZ, (cnt - 1) << 8 | 255)
+          tq_set(win, T_SA, (imax(cnt - TROWS, 0) << 8) + 1)
+          tq_set(win, T_SZ, (cnt - 1) << 8 | 255)
         end
         ret
       end
@@ -2845,8 +2892,8 @@ fn nsh_key win:i64 c:i64 mods:i64
   end
   if c != 212
     if c != 213
-      as_set(win, T_SA, 0)
-      as_set(win, T_SZ, 0)
+      tq_set(win, T_SA, 0)
+      tq_set(win, T_SZ, 0)
     end
   end
   if c == 13
@@ -2869,7 +2916,7 @@ fn nsh_key win:i64 c:i64 mods:i64
   d = 0
   ; while something is typed, left and right go through that
   if n * either(c, 200, 201) != 0
-    as_set(win, T_ILEN, ln_edit(b, n, 120, c))
+    tq_set(win, T_ILEN, ln_edit(b, n, 120, c))
     ret
   end
   if either(c, 200, 210) != 0
@@ -2885,30 +2932,30 @@ fn nsh_key win:i64 c:i64 mods:i64
     d = 0 - (mods >> 8) * 3
   end
   if d != 0
-    as_set(win, T_SCR, imax(imin(as_get(win, T_SCR) + d, imin(as_get(win, T_CNT), TROWS)), 0))
+    tq_set(win, T_SCR, imax(imin(tq_get(win, T_SCR) + d, imin(tq_get(win, T_CNT), TROWS)), 0))
     ret
   end
   if mods == 4
     if c == 108
-      as_set(win, T_CNT, 0)
+      tq_set(win, T_CNT, 0)
       ret
     end
   end
-  as_set(win, T_ILEN, ln_edit(b, n, 120, c))
+  tq_set(win, T_ILEN, ln_edit(b, n, 120, c))
 endfn
 
 ; the line and the letter under the pointer, as line << 8 | letter, + 1; 0 when the page holds none
 fn term_at win:i64 x:i64 y:i64 -> i64
   l = static TLINES
-  g = static TGEO
-  cw1 = g.u64[2]
-  first = as_get(win, T_PF)
-  last = as_get(win, T_PL)
+  first = tq_get(win, T_PF)
+  last = tq_get(win, T_PL)
   if last <= first
     ret 0
   end
+  tm_geo(win, tq_get(win, T_PX) - 24)
+  cw1 = tm_g(2)
   i = first
-  ty = as_get(win, T_PY)
+  ty = tq_get(win, T_PY)
   while i < last - 1
     if y < ty + term_h(win, i)
       break
@@ -2918,7 +2965,7 @@ fn term_at win:i64 x:i64 y:i64 -> i64
   end
   base = (win * TROWS + i % TROWS) * TERM_STRIDE
   n = l[base + 1]
-  px = x - as_get(win, T_PX)
+  px = x - tq_get(win, T_PX)
   if y < ty
     px = 0
   end
@@ -2927,8 +2974,8 @@ fn term_at win:i64 x:i64 y:i64 -> i64
   end
   if l[base] == 1
     p = l[base + TL_PATH]
-    r = clamp((y - ty - 15) / 22, 0, 9)
-    k = imax(px - 52 - p * cw1 + cw1 / 2, 0) / cw1
+    r = clamp((y - ty - tm_cy()) / tm_g(4), 0, 20)
+    k = imax(px - tm_cx(p) + cw1 / 2, 0) / cw1
     b = base + 2
     s = slice l b n
     a = term_row(s, p, r)
@@ -2936,35 +2983,33 @@ fn term_at win:i64 x:i64 y:i64 -> i64
   end
   b = base + 2
   s = slice l b n
+  px -= tm_dx(s, l[base])
   ret (i << 8 | mono_at(s, 0, n, imax(px + cw1 / 2, 0) / cw1)) + 1
 endfn
 
 ; the button went down on the page (hit >> 12 is 1), moved while it was held (2), came up (3)
-fn term_click win:i64 hit:i64 x:i64 y:i64
-  if hit & 4095 != 1
-    ret
-  end
+fn term_press win:i64 hit:i64 x:i64 y:i64
   ph = hit >> 12
   if ph == 0
     ret
   end
   if ph == 1
-    as_set(win, T_SA, 0)
-    as_set(win, T_SZ, 0)
-    if y >= as_get(win, T_PI)
+    tq_set(win, T_SA, 0)
+    tq_set(win, T_SZ, 0)
+    if y >= tq_get(win, T_PI)
       ; on the line that is typed: the caret goes there
       in = static ATIN
       _so = win * 128
       b = slice in _so 128
-      g = static TGEO
+      tm_geo(win, tq_get(win, T_PX) - 24)
       w = static TOUT
       p = term_path(win, w)
-      n = as_get(win, T_ILEN)
-      cw1 = g.u64[2]
-      k = imax(x - as_get(win, T_PX) - 52 - p * cw1 + cw1 / 2, 0) / cw1
+      n = tq_get(win, T_ILEN)
+      cw1 = tm_g(2)
+      k = imax(x - tq_get(win, T_PX) - tm_cx(p) + cw1 / 2, 0) / cw1
       a = 0
       cc = term_ccols(p)
-      r = clamp((y - as_get(win, T_PI) - 7) / 22, 0, 9)
+      r = clamp((y - tq_get(win, T_PI) - tm_cy() + 8) / tm_g(4), 0, 20)
       for i 0 r
         a = mono_at(b, a, n, cc)
       end
@@ -2972,19 +3017,19 @@ fn term_click win:i64 hit:i64 x:i64 y:i64
       ln_go(b, n, k)
       ret
     end
-    as_set(win, T_SA, term_at(win, x, y))
-    as_set(win, T_SZ, as_get(win, T_SA))
+    tq_set(win, T_SA, term_at(win, x, y))
+    tq_set(win, T_SZ, tq_get(win, T_SA))
     ret
   end
-  if as_get(win, T_SA) != 0
-    as_set(win, T_SZ, term_at(win, x, y))
+  if tq_get(win, T_SA) != 0
+    tq_set(win, T_SZ, term_at(win, x, y))
   end
 endfn
 
 ; the letters of line i that are selected: from << 8 | to, 0 when none is
 fn term_part win:i64 i:i64 -> i64
-  a = as_get(win, T_SA)
-  z = as_get(win, T_SZ)
+  a = tq_get(win, T_SA)
+  z = tq_get(win, T_SZ)
   if a == z
     ret 0
   end
@@ -3016,6 +3061,12 @@ fn term_part win:i64 i:i64 -> i64
   ret f << 8 | t
 endfn
 ; the ground under what is selected of line i, whose letters begin at x; y is the top of its first row
+fn tm_soft -> i64
+  if tms(TMS_STYLE) == 0
+    ret th_soft()
+  end
+  ret tmc(TC_ACC)
+endfn
 fn term_mark win:i64 i:i64 x:i64 y:i64
   v = term_part(win, i)
   if v == 0
@@ -3028,13 +3079,13 @@ fn term_mark win:i64 i:i64 x:i64 y:i64
   f = v >> 8
   t = v & 255
   if l[base] == 5
-    rrect(x + 52, y + 4, g.u64[1] - 62, 46, pk(3, th_soft(), 90))
+    rrect(x, y + 4, g.u64[1] - 10, term_h(win, i) - 8, pk(3, tm_soft(), 90))
     ret
   end
   if l[base] != 1
     b = base + 2
     s = slice l b t
-    rrect(x + mono_w(s, 0, f) * cw1, y, mono_w(s, f, t) * cw1, 22, pk(3, th_soft(), 90))
+    rrect(x + tm_dx(s, l[base]) + mono_w(s, 0, f) * cw1, y, mono_w(s, f, t) * cw1, g.u64[4], pk(3, tm_soft(), 90))
     ret
   end
   p = l[base + TL_PATH]
@@ -3049,7 +3100,7 @@ fn term_mark win:i64 i:i64 x:i64 y:i64
     u = imax(f, a)
     v = imin(e, t)
     if u < v
-      rrect(x + 52 + (p + mono_w(s, a, u)) * cw1, y + 14 + r * 22, mono_w(s, u, v) * cw1, 22, pk(3, th_soft(), 90))
+      rrect(x + tm_cx(p) + mono_w(s, a, u) * cw1, y + tm_cy() - 1 + r * g.u64[4], mono_w(s, u, v) * cw1, g.u64[4], pk(3, tm_soft(), 90))
     end
     if e == a
       break
@@ -3064,13 +3115,13 @@ static TCP 16384
 fn term_copy win:i64
   o = static TCP
   l = static TLINES
-  a = as_get(win, T_SA) - 1
-  z = as_get(win, T_SZ) - 1
-  from = imax(imin(a, z) >> 8, as_get(win, T_CNT) - TROWS)
+  a = tq_get(win, T_SA) - 1
+  z = tq_get(win, T_SZ) - 1
+  from = imax(imin(a, z) >> 8, tq_get(win, T_CNT) - TROWS)
   to = (imax(a, z) >> 8) + 1
   n = 0
   for i from to
-    if i >= as_get(win, T_CNT)
+    if i >= tq_get(win, T_CNT)
       break
     end
     if n > 0
@@ -3153,7 +3204,7 @@ fn term_run win:i64
   end_i = at
   if targ_l(2) != 0
     at = targ_s(2)
-    end_i = win * 128 + as_get(win, T_ILEN)
+    end_i = win * 128 + tq_get(win, T_ILEN)
   end
   n = end_i - at
   a = slice in at n
@@ -3207,7 +3258,7 @@ fn term_pc win:i64
         cut = i
       end
     end
-    dir = as_get(win, T_CWD)
+    dir = tq_get(win, T_CWD)
     if cut == 0
       dir = 1
     end
@@ -3251,13 +3302,13 @@ fn term_pc win:i64
     term_say(win, AT_TERM_PC_BUSY, 2)
     ret
   end
-  as_set(win, T_PC, 1)
+  tq_set(win, T_PC, 1)
   term_msg(win, AT_TERM_PC_GO, s1, 3)
 endfn
 
 ; import, export file: the transfer drive (shell/xfer.p)
 fn term_xfer win:i64 what:i64
-  ino = as_get(win, T_CWD)
+  ino = tq_get(win, T_CWD)
   in = static ATIN
   if what == 2
     if targ_l(1) == 0
@@ -3286,18 +3337,18 @@ fn term_xfer win:i64 what:i64
     term_say(win, AT_TERM_XF_BUSY, 2)
     ret
   end
-  as_set(win, T_XF, what)
+  tq_set(win, T_XF, what)
   term_say(win, AT_TERM_XF_GO, 3)
 endfn
 
 ; what the compiler and the transfer drive have to say once they are done
 fn term_tick win:i64
-  if as_get(win, T_PC) != 0
+  if tq_get(win, T_PC) != 0
     o = static TPCO
     ob = slice o 0 500
     r = pcx_result(ob)
     if r != 0 - 1
-      as_set(win, T_PC, 0)
+      tq_set(win, T_PC, 0)
       if r >= 0
         n = r >> 8
         code = r & 255
@@ -3325,11 +3376,11 @@ fn term_tick win:i64
       end
     end
   end
-  what = as_get(win, T_XF)
+  what = tq_get(win, T_XF)
   if what != 0
     r = xf_result()
     if r != 0 - 1
-      as_set(win, T_XF, 0)
+      tq_set(win, T_XF, 0)
       if r >= 0
         code = r & 255
         done = (r >> 8) & 65535
@@ -3353,8 +3404,69 @@ endfn
 
 ; ---------------------------------------------------------------- how it looks (docs/DESIGN.md, section 8, command)
 ; letters of a command that fit on one row, beside a folder of p letters
+; where the part win stands and with which letters, for everything that draws it or asks where something is:
+; 0 left edge, 1 width, 2 width of a letter, 3 the caret, 4 from line to line, 5 font, 6 classic, 7 this part has the keys, 8 letters before
+; the folder in classic
+fn tm_geo win:i64 x:i64
+  g = static TGEO
+  c = tms(TMS_CLASSIC)
+  g.u64[0] = x + 14 - c * 2
+  g.u64[1] = tq_get(win, T_GW) - 32 - c * 12
+  g.u64[2] = tm_cw()
+  g.u64[4] = tms_rh()
+  g.u64[5] = tms_font()
+  g.u64[6] = c
+  g.u64[7] = 0
+  if as_get(win & 15, TN_ACT) == win >> 4
+    g.u64[7] = 1
+  end
+  g.u64[8] = c * atext(AT_TST_HOST)
+endfn
+fn tm_g k:i64 -> i64
+  g = static TGEO
+  ret g.u64[k]
+endfn
+; from the left edge of what is said to what is typed, behind a folder of p letters; and from the top of a command to its letters
+fn tm_cx p:i64 -> i64
+  if tm_g(6) != 0
+    ret (tm_g(8) + p + 2) * tm_g(2)
+  end
+  ret 52 + p * tm_g(2)
+endfn
+fn tm_cy -> i64
+  if tm_g(6) != 0
+    ret 1
+  end
+  ret 15
+endfn
+; the height of a command of n rows, without the air around it
+fn tm_ch n:i64 -> i64
+  if tm_g(6) != 0
+    ret n * tm_g(4)
+  end
+  ret n * tm_g(4) + 12
+endfn
+; a line that begins with a picture has no room for it in the classic view
+fn tm_dx s:buf kind:i64 -> i64
+  if tm_g(6) == 0
+    ret 0
+  end
+  if kind != 4
+    ret 0
+  end
+  if len(s) == 0
+    ret 0
+  end
+  if s[0] > TLK_PIC
+    ret 0
+  end
+  ret 0 - 3 * tm_g(2)
+endfn
 fn term_ccols p:i64 -> i64
   g = static TGEO
+  if g.u64[6] != 0
+    ret imax(g.u64[1] / g.u64[2] - g.u64[8] - p - 2, 8)
+  end
   ret imax((g.u64[1] - 90) / g.u64[2] - p, 8)
 endfn
 
@@ -3398,31 +3510,73 @@ fn term_cmd s:buf p:i64 y:i64 st:i64 -> i64
     typed = 1
   end
   rows = term_crows(s, p, typed)
-  h = rows * 22 + 12
-  if typed != 0
-    rrect(x, y, w, h, pk(8, th_acc(), 200))
-    rrect(x + 1, y + 1, w - 2, h - 2, pk(7, th_card(), 256))
-    rrect(x + 1, y + 1, w - 2, h - 2, pk(7, th_field(), 256))
-  else
-    rrect(x, y, w, h, pk(8, th_ink(), 16))
-  end
-  icon(1, x + 10, y + 8, 18, PU_AMBER)
+  h = tm_ch(rows)
+  fnt = g.u64[5]
+  rh = g.u64[4]
+  cl = g.u64[6]
   ps = slice s 0 p
-  dt(F_MONO, x + 34, y + 7, ps, th_muted())
-  cx = x + 34 + p * cw1 + 6
-  sc = th_acc_text()
-  if st == 1
-    sc = pu_ink(PU_GREEN)
-  end
-  if st == 2
-    sc = pu_ink(PU_ROSE)
-  end
-  if st == 2
-    ic(54, cx, y + 10, 14, sc)
+  ty = y + tm_cy() - 8
+  cx = x
+  if cl != 0
+    ty = y + 1
+    hb = static ATB
+    hn = atext(AT_TST_HOST)
+    hs = slice hb 0 hn
+    dt(fnt, x + 12, ty, hs, tmc(TC_CMD))
+    px = x + 12 + hn * cw1
+    dt(fnt, px, ty, ps, tmc(TC_DIR))
+    one = static TONE
+    one[0] = 36
+    os = slice one 0 1
+    dt(fnt, px + p * cw1, ty, os, tmc(TC_INK))
+    cx = px + (p + 2) * cw1
   else
-    ic(86, cx, y + 10, 14, sc)
+    my = (h - 18) / 2
+    if rows > 1
+      my = (rh - 6) / 2
+    end
+    if typed != 0
+      if tms(TMS_STYLE) != 0
+        ring = tmc(TC_ACC)
+        if g.u64[7] == 0
+          ring = mix(tmc(TC_BG), tmc(TC_MUT), 90)
+        end
+        rrect(x, y, w, h, pk(8, ring, 200))
+        rrect(x + 1, y + 1, w - 2, h - 2, pk(7, tmc(TC_FLD), 256))
+      else
+        ring = th_acc()
+        if g.u64[7] == 0
+          ring = th_outline()
+        end
+        rrect(x, y, w, h, pk(8, ring, 200))
+        rrect(x + 1, y + 1, w - 2, h - 2, pk(7, th_card(), 256))
+        rrect(x + 1, y + 1, w - 2, h - 2, pk(7, th_field(), 256))
+      end
+    else
+      if tms(TMS_STYLE) != 0
+        rrect(x, y, w, h, pk(8, tmc(TC_BAR), 256))
+      else
+        rrect(x, y, w, h, pk(8, th_ink(), 16))
+      end
+    end
+    icon(1, x + 10, y + my, 18, PU_AMBER)
+    dt(fnt, x + 34, ty, ps, tmc(TC_MUT))
+    cx = x + 34 + p * cw1 + 6
+    sc = tmc(TC_ACC)
+    if st == 1
+      sc = tmc(TC_CMD)
+    end
+    if st == 2
+      ic(54, cx, y + my + 2, 14, tmc(TC_ERR))
+    else
+      ic(86, cx, y + my + 2, 14, sc)
+    end
+    cx += 22
   end
-  cx += 22
+  cc1 = tmc(TC_CMD)
+  if cl != 0
+    cc1 = tmc(TC_INK)
+  end
   ; the command itself stands out from what it is given
   e = 0
   while e < n
@@ -3441,25 +3595,26 @@ fn term_cmd s:buf p:i64 y:i64 st:i64 -> i64
       sa = imax(imin(c0, a0), a)
       sz = imin(imax(c0, a0), b)
       if sz > sa
-        rrect(cx + mono_w(s, p + a, p + sa) * cw1, y + 6 + r * 22, mono_w(s, p + sa, p + sz) * cw1, 22, pk(3, th_soft(), 90))
+        rrect(cx + mono_w(s, p + a, p + sa) * cw1, ty - 1 + r * rh, mono_w(s, p + sa, p + sz) * cw1, rh, pk(3, tm_soft(), 90))
       end
     end
     m = imin(imax(e, a), b)
-    ry = y + 7 + r * 22
+    ry = ty + r * rh
     if m > a
       _so = p + a
       _sl = m - a
       t = slice s _so _sl
-      dt(F_MONO, cx, ry, t, pu_ink(PU_GREEN))
+      dt(fnt, cx, ry, t, cc1)
     end
     if b > m
       _so = p + m
       _sl = b - m
       t = slice s _so _sl
-      dt(F_MONO, cx + mono_w(s, p + a, p + m) * cw1, ry, t, th_ink())
+      dt(fnt, cx + mono_w(s, p + a, p + m) * cw1, ry, t, tmc(TC_INK))
     end
   end
-  if typed != 0
+  ; the caret stands only in the part that has the keys
+  if typed * g.u64[7] != 0
     if (tick_real() / 18) % 2 == 0
       at = p + (g.u64[3] >> 32)
       a = p
@@ -3468,7 +3623,35 @@ fn term_cmd s:buf p:i64 y:i64 st:i64 -> i64
         a = mono_at(s, a, p + n, cc)
         r += 1
       end
-      rrect(cx + mono_w(s, a, at) * cw1, y + 7 + r * 22, 2, 19, pk(1, th_acc(), 256))
+      px = cx + mono_w(s, a, at) * cw1
+      cy = ty + r * rh
+      k = tms_cursor()
+      col = tmc(TC_ACC)
+      if tms(TMS_STYLE) == 0
+        col = th_acc()
+      end
+      if k == 0
+        rrect(px, cy, 2, rh - 3, pk(1, col, 256))
+      end
+      if k == 1
+        if cl != 0
+          col = tmc(TC_INK)
+        end
+        rrect(px, cy, cw1, rh - 3, pk(0, col, 256))
+        ; the letter under it is seen in the colour of the ground
+        if at < p + n
+          e = mono_at(s, at, p + n, 1)
+          if e == at
+            e = p + n
+          end
+          _sl = e - at
+          t = slice s at _sl
+          dt(fnt, px, cy, t, tmc(TC_BG))
+        end
+      end
+      if k == 2
+        rrect(px, cy + rh - 5, cw1, 2, pk(0, col, 256))
+      end
     end
   end
   ret h
@@ -3479,7 +3662,11 @@ fn term_rich s:buf x:i64 y:i64
   g = static TGEO
   cw1 = g.u64[2]
   n = len(s)
-  col = th_ink()
+  col = tmc(TC_INK)
+  line = mix(tmc(TC_BG), tmc(TC_MUT), 128)
+  rh = g.u64[4]
+  py = y + (rh - 20) / 2
+  pics = 1 - g.u64[6]
   a = 0
   past = n + 1
   for i 0 past
@@ -3492,39 +3679,45 @@ fn term_rich s:buf x:i64 y:i64
       if i > a
         _sl = i - a
         t = slice s a _sl
-        dt(F_MONO, x + mono_w(s, 0, a) * cw1, y, t, col)
+        dt(g.u64[5], x + mono_w(s, 0, a) * cw1, y, t, col)
       end
       a = i + 1
       px = x + mono_w(s, 0, i) * cw1
       if c == TLK_DIR
-        icon(1, px, y + 1, 18, PU_AMBER)
-        col = pu_ink(PU_AMBER)
+        if pics != 0
+          icon(1, px, py, 18, PU_AMBER)
+        end
+        col = tmc(TC_DIR)
       end
       if c == TLK_FILE
-        icon(71, px, y + 1, 18, PU_SLATE)
-        col = th_ink()
+        if pics != 0
+          icon(71, px, py, 18, PU_SLATE)
+        end
+        col = tmc(TC_INK)
       end
       if c == TLK_PIC
-        icon(8, px, y + 1, 18, PU_ROSE)
-        col = th_ink()
+        if pics != 0
+          icon(8, px, py, 18, PU_ROSE)
+        end
+        col = tmc(TC_INK)
       end
       if either(c, TLK_BAR, TLK_TEE) != 0
-        rrect(px + 8, y - 1, 1, 22, pk(0, th_outline(), 256))
+        rrect(px + 8, y - 1, 1, rh, pk(0, line, 256))
       end
       if c == TLK_END
-        rrect(px + 8, y - 1, 1, 12, pk(0, th_outline(), 256))
+        rrect(px + 8, y - 1, 1, rh / 2 + 1, pk(0, line, 256))
       end
       if either(c, TLK_TEE, TLK_END) != 0
-        rrect(px + 9, y + 10, 11, 1, pk(0, th_outline(), 256))
+        rrect(px + 9, y + rh / 2 - 1, 11, 1, pk(0, line, 256))
       end
       if c == TLK_MUTED
-        col = th_muted()
+        col = tmc(TC_MUT)
       end
       if c == TLK_INK
-        col = th_ink()
+        col = tmc(TC_INK)
       end
       if c == TLK_NAME
-        col = pu_ink(PU_GREEN)
+        col = tmc(TC_CMD)
       end
     end
   end
@@ -3539,41 +3732,151 @@ fn term_h win:i64 i:i64 -> i64
     n = l[base + 1]
     base += 2
     s = slice l base n
-    ret term_crows(s, p, 0) * 22 + 28
+    h = tm_ch(term_crows(s, p, 0))
+    if tm_g(6) != 0
+      ret h
+    end
+    ret h + 16
   end
   if l[base] == 5
+    if tm_g(6) != 0
+      ret tm_g(4) * 2
+    end
     ret 68
   end
-  ret 22
+  ret tm_g(4)
+endfn
+; lines longer than the window is wide are broken again, as after it became narrower or was split: a listing before one of its files, other
+; lines between words. The lines of a tree stay whole
+static TLNEW 17280
+fn term_fold win:i64
+  cols = (tq_get(win, T_GW) - 56) / tm_g(2)
+  if cols < 20
+    ret
+  end
+  l = static TLINES
+  cnt = tq_get(win, T_CNT)
+  lo = imax(cnt - TROWS, 0)
+  long = 0
+  for i lo cnt
+    base = (win * TROWS + i % TROWS) * TERM_STRIDE
+    if l[base + 1] > cols
+      if term_break(win, i, 0, cols) < l[base + 1]
+        long = 1
+      end
+    end
+  end
+  if long == 0
+    ret
+  end
+  t = static TLNEW
+  m = 0
+  for i lo cnt
+    base = (win * TROWS + i % TROWS) * TERM_STRIDE
+    n = l[base + 1]
+    a = 0
+    loop
+      b = term_break(win, i, a, cols)
+      o = m % TROWS * TERM_STRIDE
+      t[o] = l[base]
+      t[o + 1] = b - a
+      t[o + TL_PATH] = l[base + TL_PATH]
+      t[o + TL_END] = l[base + TL_END]
+      for k 0 TCOLS
+        if k < b - a
+          t[o + 2 + k] = l[base + 2 + a + k]
+        end
+      end
+      m += 1
+      a = b
+      while a < n
+        if l[base + 2 + a] != 32
+          break
+        end
+        if b == n
+          break
+        end
+        a += 1
+      end
+      if a >= n
+        break
+      end
+    end
+  end
+  top = imin(m, TROWS) * TERM_STRIDE
+  base = win * TROWS * TERM_STRIDE
+  for k 0 top
+    l[base + k] = t[k]
+  end
+  tq_set(win, T_CNT, m)
+  tq_set(win, T_SCR, 0)
+  tq_set(win, T_SA, 0)
+  tq_set(win, T_SZ, 0)
+endfn
+; where the part of line i that begins at letter a ends
+fn term_break win:i64 i:i64 a:i64 cols:i64 -> i64
+  l = static TLINES
+  base = (win * TROWS + i % TROWS) * TERM_STRIDE + 2
+  k = l[base - 2]
+  n = l[base - 1]
+  if n - a <= cols
+    ret n
+  end
+  if either(k, 1, 5) != 0
+    ret n
+  end
+  q = a + cols
+  if k == 4
+    while q > a
+      if l[base + q] - TLK_DIR u<= TLK_PIC - TLK_DIR
+        ret q
+      end
+      q -= 1
+    end
+    ret n
+  end
+  while q > a + cols / 2
+    if l[base + q] == 32
+      ret q
+    end
+    q -= 1
+  end
+  q = a + cols
+  while q > a + 1
+    if u8_in(l[base + q]) == 0
+      break
+    end
+    q -= 1
+  end
+  ret q
 endfn
 
-fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
-  appcard(x, y, w, h)
-  one = static TONE
-  one[0] = 77
-  os = slice one 0 1
+fn term_part_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  tq_set(win, T_GW, w)
+  tm_geo(win, x)
+  term_fold(win)
   g = static TGEO
-  g.u64[0] = x + 14
-  g.u64[1] = w - 32
-  g.u64[2] = imax(dtw(F_MONO, os), 1)
+  fnt = g.u64[5]
+  rh = g.u64[4]
+  cl = g.u64[6]
   l = static TLINES
   ; the line being typed, with its folder before it
   o = static TOUT
   in = static ATIN
   p = term_path(win, o)
-  n = as_get(win, T_ILEN)
+  n = tq_get(win, T_ILEN)
   for i 0 n
     o[p + i] = in[win * 128 + i]
   end
   k = p + n
   so = slice o 0 k
-  ih = term_crows(so, p, 1) * 22 + 12
-  top = y + TITLEH + 8
+  ih = tm_ch(term_crows(so, p, 1))
+  top = y + 8
   bottom = y + h - 14 - ih
   room = bottom - 8 - top
-  cnt = as_get(win, T_CNT)
+  cnt = tq_get(win, T_CNT)
   lo = imax(cnt - TROWS, 0)
-  last = imax(cnt - as_get(win, T_SCR), lo)
+  last = imax(cnt - tq_get(win, T_SCR), lo)
   first = last
   used = 0
   while first > lo
@@ -3594,7 +3897,7 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
       used += lh
       last += 1
     end
-    as_set(win, T_SCR, cnt - last)
+    tq_set(win, T_SCR, cnt - last)
   end
   ty = top
   if first - lo + cnt - last > 0
@@ -3602,10 +3905,10 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   cols = (w - 56) / g.u64[2]
   tx = x + 24
-  as_set(win, T_PF, first)
-  as_set(win, T_PL, last)
-  as_set(win, T_PY, ty)
-  as_set(win, T_PX, tx)
+  tq_set(win, T_PF, first)
+  tq_set(win, T_PL, last)
+  tq_set(win, T_PY, ty)
+  tq_set(win, T_PX, tx)
   for i first last
     base = (win * TROWS + i % TROWS) * TERM_STRIDE
     _so = base + 2
@@ -3616,31 +3919,45 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     s = slice l _so _sl
     if a == 1
-      term_cmd(s, l[base + TL_PATH], ty + 8, l[base + TL_END])
+      term_cmd(s, l[base + TL_PATH], ty + 8 - cl * 8, l[base + TL_END])
       term_mark(win, i, tx, ty)
     else
       term_mark(win, i, tx, ty)
     end
     if a == 5
-      app_tile(A_TERM, tx - 2, ty + 6, 44)
-      dt(F_ROWT, tx + 56, ty + 5, s, th_ink())
       ab = static ATB
+      if cl != 0
+        dt(fnt, tx, ty + 1, s, tmc(TC_INK))
+      else
+        app_tile(A_TERM, tx - 2, ty + 6, 44)
+        dtf(F_ROWT, tx + 56, ty + 5, s, fit(imax(w - 100, 1), tmc(TC_INK)))
+      end
       k = atext(AT_TERM_HINT)
       hs = slice ab 0 k
-      dtf(F_SMALL, tx + 56, ty + 30, hs, fit(imax(w - 100, 1), th_muted()))
+      if cl != 0
+        dtf(fnt, tx, ty + rh + 1, hs, fit(imax(w - 48, 1), tmc(TC_MUT)))
+      else
+        dtf(F_SMALL, tx + 56, ty + 30, hs, fit(imax(w - 100, 1), tmc(TC_MUT)))
+      end
     end
     if a == 4
-      term_rich(s, tx, ty + 1)
+      term_rich(s, tx + tm_dx(s, 4), ty + 1)
     end
     if a == 0
-      dt(F_MONO, tx, ty + 1, s, th_ink())
+      dt(fnt, tx, ty + 1, s, tmc(TC_INK))
     end
     if a == 2
-      rrect(x + 15, ty + 2, 3, 18, pk(1, pu_bar(PU_ROSE), 256))
-      dt(F_MONO, tx, ty + 1, s, pu_ink(PU_ROSE))
+      if cl == 0
+        col = tmc(TC_ERR)
+        if tms(TMS_STYLE) == 0
+          col = pu_bar(PU_ROSE)
+        end
+        rrect(x + 15, ty + 2, 3, rh - 4, pk(1, col, 256))
+      end
+      dt(fnt, tx, ty + 1, s, tmc(TC_ERR))
     end
     if a == 3
-      dt(F_MONO, tx, ty + 1, s, th_muted())
+      dt(fnt, tx, ty + 1, s, tmc(TC_MUT))
     end
     ty += term_h(win, i)
   end
@@ -3654,20 +3971,20 @@ fn term_draw win:i64 x:i64 y:i64 w:i64 h:i64
     a0 = ln(2)
   end
   g.u64[3] = c0 << 32 | a0
-  as_set(win, T_PI, ty + 8)
+  tq_set(win, T_PI, ty + 8 - cl * 8)
   _sl = p + n
   so = slice o 0 _sl
-  term_cmd(so, p, ty + 8, 3)
+  term_cmd(so, p, ty + 8 - cl * 8, 3)
   ; where in all of it this page stands
   if first - lo + cnt - last > 0
     sh = bottom - top - 8
     all = cnt - lo
     th = imax(sh * (last - first) / all, 24)
     sy = top + 4 + (sh - th) * (first - lo) / imax(all - (last - first), 1)
-    rrect(x + w - 11, sy, 5, th, pk(2, th_ink(), 90))
+    rrect(x + w - 11, sy, 5, th, pk(2, tmc(TC_INK), 90))
   end
-  drag_area(1, x + 8, y + TITLEH, w - 16, h - TITLEH - 8)
-  cur_area(x + 8, y + TITLEH, w - 16, h - TITLEH - 8, CU_TEXT)
+  drag_area(1 + (win >> 4), x + 8, y, w - 16, h - 8)
+  cur_area(x + 8, y, w - 16, h - 8, CU_TEXT)
 endfn
 
 ; its part of the File (1), Edit (2) and View (3) menus of the top bar
@@ -3676,28 +3993,6 @@ fn term_edit win:i64
   in = static ATIN
   _so = win * 128
   b = slice in _so 128
-  ln_use(b, as_get(win, T_ILEN))
-  ctx_edit(ctx_if(as_get(win, T_SA) - as_get(win, T_SZ), T_W_NOSEL))
-endfn
-fn term_bar win:i64 m:i64
-  ctx_new()
-  if m == 2
-    term_edit(win)
-  end
-  if m == 3
-    ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
-  end
-  ctx_show(win)
-endfn
-; the right button (apps/sdk.p, ctx_show)
-fn term_right win:i64 hit:i64
-  if ctx_bar(hit) != 0
-    term_bar(win, ctx_bar(hit))
-    ret
-  end
-  ctx_new()
-  term_edit(win)
-  ctx_sep()
-  ctx_ctrl(AT_CX_CLEARS, 81, 108, 0)
-  ctx_show(win)
+  ln_use(b, tq_get(win, T_ILEN))
+  ctx_edit(ctx_if(tq_get(win, T_SA) - tq_get(win, T_SZ), T_W_NOSEL))
 endfn
