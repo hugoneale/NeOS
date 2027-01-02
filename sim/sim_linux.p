@@ -1087,6 +1087,21 @@ fn main -> i64 !os
       if eq a 44
         v = call cl_pinned bb
       end
+      ; E 45 cell value, E 46, E 47: the screenshot (shell/snip.p), its pictures on top, what is drawn on it; E 48 i: pixel i of its memory
+      if eq a 45
+        v = call scgs bb
+      end
+      if eq a 46
+        v = call pins bb
+      end
+      if eq a 47
+        v = call mku bb
+      end
+      if eq a 48
+        t = static SNA
+        v = ld32 t bb
+        v = and v 0xffffff
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb

@@ -174,3 +174,45 @@ UX_LT+14|Attached dock|The dock fills the lower edge of the screen from side to 
 UX_LT+15|Dock always shown|The dock stays, and windows keep clear of it.
 UX_LT+16|Dock hides itself|The dock goes away. Hold the pointer against the lower edge to bring it back.
 UX_LT+17|No dock|The dock stays away until you open Start or press Super+B.
+; ---- the screenshot: the bar (shell/snip.p)
+UX_SNB|Takes the window you press, or the area you drag. (Print Screen)
+UX_SNB+1|Takes the shape you draw. What is outside it turns white.
+UX_SNB+2|Takes everything on the screen. (Enter, or Shift+Print Screen at any time)
+UX_SNB+3|Takes the same place as the last time.
+UX_SNB+4|Waits before the picture is taken, so you can open a menu first. Press again for 3, 5 or 10 seconds.
+UX_SNB+5|Chooses if the mouse pointer is in the picture.
+UX_SNB+6|Copies the number of the colour you press, such as #C43D4E.
+UX_SNB+7|Close|Goes back without a screenshot. (Esc)
+; ---- its card (shell/snipcard.p)
+UX_SNC|Your screenshot|Opens it to draw on it.
+UX_SNC+1|Lets you draw, write, cover details and crop before you share it.
+UX_SNC+2|Keeps the picture in front of your windows while you work.
+UX_SNC+3|Puts a copy in Pictures, in the folder Screenshots.
+UX_SNC+4|Delete|Takes this screenshot out of the Paste History.
+UX_SNF+1|Mark up|Opens it to draw on it.
+UX_SNF+5|Mark up|Opens it to draw on it.
+UX_SNF+9|Mark up|Opens it to draw on it.
+UX_SNF+2|Copy|Copies this picture again.
+UX_SNF+6|Copy|Copies this picture again.
+UX_SNF+10|Copy|Copies this picture again.
+UX_SNF+3|Close|Takes this picture off your screen. It stays in the Paste History.
+UX_SNF+7|Close|Takes this picture off your screen. It stays in the Paste History.
+UX_SNF+11|Close|Takes this picture off your screen. It stays in the Paste History.
+; ---- drawing on it (shell/snipmark.p)
+UX_MKT|Draws a line as you move.
+UX_MKT+1|Colours the paper and leaves the words readable.
+UX_MKT+2|Draws an arrow. Drag from where it starts to what it points at.
+UX_MKT+3|Draws a frame around something.
+UX_MKT+4|Press where the words should begin, then type. Enter ends them.
+UX_MKT+5|Puts down 1, then 2, then 3, for steps in order.
+UX_MKT+6|Hides private details under solid colour. Nobody can get them back from the copy.
+UX_MKT+7|Keeps only the part you drag.
+UX_MKC|Red|The colour of what you draw next.
+UX_MKC+1|Yellow|The colour of what you draw next.
+UX_MKC+2|Green|The colour of what you draw next.
+UX_MKC+3|Blue|The colour of what you draw next.
+UX_MKC+4|Dark|The colour of what you draw next.
+UX_MKU|Undo|Takes away what you drew last. (Ctrl+Z)
+UX_MKU+1|Redo|Brings back what you took away. (Ctrl+Y)
+UX_MKU+2|Copies the picture with your drawing. The first one stays in the Paste History.
+UX_MKU+3|Close|Goes back without a copy. Your drawing is kept until the next screenshot.

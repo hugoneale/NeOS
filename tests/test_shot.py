@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Screenshots and a picture as the desktop's background, in the simulator: Print Screen keeps the screen as a PNG in
-Pictures/Screenshots and the bell says so and opens it; Super+Shift+S does the same; Photos makes a picture the background and
+"""Screenshots as files and a picture as the desktop's background, in the simulator: after Print Screen and Enter the card's Save keeps
+the screen as a PNG in Pictures/Screenshots and the bell says so and opens it; so does Super+Shift+S (the rest: tests/test_snip.py); Photos makes a picture the background and
 takes it away again.
 Run: python3 tests/test_shot.py   (after tools/build_sim.sh)"""
 import os, sys, tempfile
@@ -23,17 +23,23 @@ def frames(s, name):
 def Clear():
     """the desktop without its tiles: a clock's hand would be another in every picture"""
     s = Sc(); s.c.append('P 42 1'); return s
+SAVE = 3633          # UX_SNC + 3, the card's Save (shell/snipcard.p)
+def keep(s, *key):
+    """the whole screen, saved; the pointer stays where it was for the picture"""
+    s.key(*key, 2).key(13, 0, 10)
+    return s.click(*mid(where(s.c, SAVE))).t(4)
 # the bell in the top bar (UX_BELL 320) and its first line (UX_NOTE 310 and on), asked of the simulator: where they are is the desktop's to say
 BELL = mid(where([], 320))
-NOTE = where(Clear().app('calc').t(10).key(209, 0, 4).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
+NOTE = where(keep(Clear().app('calc').t(10), 209, 0).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
 LINE = mid(NOTE)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen
-s = Clear().app('calc').t(10).move(1500, 900).shot().key(209, 0, 4)
+s = Clear().app('calc').t(10).move(1500, 900).shot()
+keep(s, 209, 0)
 s.click(*BELL).t(4).move(1500, 900); s.c += ['T', 'R'] * 12      # the panel has come in
 s.shot().click(*LINE).t(40).check(8, 0, 3).check(11, cell(1, 3), 640).check(11, cell(2, 3), 360).move(1500, 900).shot()
 # the second one, with Super+Shift+S, gets a name of its own: the Viewer's Next finds it
-s.key(115, 9, 4).key(201, 0, 30).check(11, cell(1, 3), 640).check(11, cell(4, 3), 0).move(1500, 900).shot()
+keep(s, 115, 9).click(900, 300).key(201, 0, 30).check(11, cell(1, 3), 640).check(11, cell(4, 3), 0).move(1500, 900).shot()
 rc, f = frames(s, 'a')
 check(rc == 0 and len(f) == 4, 'Print Screen saves a picture, the bell opens it, and a second one is kept beside it (exit %d)' % rc)
 if len(f) == 4:
