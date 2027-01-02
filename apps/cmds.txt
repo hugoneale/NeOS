@@ -148,7 +148,7 @@ fetch||network|raw:fetch|fetch <https address>|Get a page. Alone it says what ca
 
 dark||settings||dark [on, off or auto]|Dark mode|color|
 volume||settings||volume [0 to 100, +10, -10, off or on]|How loud sounds are|sndvol|amixer alsamixer pactl
-bright||settings||bright [10 to 100]|How bright the screen is||brightnessctl xbacklight
+bright||settings||bright [20 to 100]|How bright the screen is||brightnessctl xbacklight
 night||settings||night [on or off]|Night light: warmer colours||redshift
 setting||settings||setting [name] [value]|All the settings that can be changed here, or change one|reg setx gpupdate regedit|gsettings sysctl dconf
 look||settings|raw:look|look [words]|How NeOS looks, or change it in your own words|themes|
