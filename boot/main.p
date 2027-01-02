@@ -2160,25 +2160,29 @@ fn menu_enter !hw
   call sset S_RS rs
 endfn
 
-; the asset pack as tools/mkassets.py squeeze wrote it, from byte s of a to its front. 0 when it does not fit
+; the asset pack as tools/mkassets.py squeeze wrote it, from byte s of a to its front. Two words and then what follows: m << 16 | n and
+; d, m words that stand there, and n words that stood d words back. 0 when it does not fit
 fn unpack_assets a:buf s:i64 -> i64
   i = shr s 2
   o = 0
   end_i = shr ASSET_ROOM 2
   top = shr ASSET_BYTES 2
   while lt o top
-    t = add i 3
+    t = add i 2
     if gt t end_i
       ret 0
     end
     n = ld32 a i
-    v = add i 1
-    v = ld32 a v
-    m = add i 2
-    m = ld32 a m
+    d = add i 1
+    d = ld32 a d
+    m = shr n 16
+    n = and n 0xffff
     i = t
-    t = add o n
-    t = add t m
+    t = add m n
+    if eq t 0
+      ret 0
+    end
+    t = add o t
     if gt t top
       ret 0
     end
@@ -2186,19 +2190,25 @@ fn unpack_assets a:buf s:i64 -> i64
     if gt t end_i
       ret 0
     end
-    for k 0 n
-      st32 a o v
-      o = add o 1
-    end
     for k 0 m
       v = ld32 a i
       st32 a o v
       i = add i 1
       o = add o 1
     end
-    t = add n m
-    if eq t 0
-      ret 0
+    if ne n 0
+      if eq d 0
+        ret 0
+      end
+      if gt d o
+        ret 0
+      end
+      for k 0 n
+        t = sub o d
+        v = ld32 a t
+        st32 a o v
+        o = add o 1
+      end
     end
   end
   ret 1

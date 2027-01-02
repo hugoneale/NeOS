@@ -17,14 +17,16 @@ out = sys.argv[1] if len(sys.argv) > 1 else 'build/disk.img'
 d = out.rsplit('/', 1)[0] if '/' in out else '.'
 assets = open(d + '/assets.pak', 'rb').read()
 br = open(d + '/bedrock.img', 'rb').read()
-assert ASSET_LBA * 512 + len(assets) <= BR_LBA * 512 and BR_LBA * 512 + len(br) <= VOL_LBA * 512
+KSYM_LBA = 32256
+assert ASSET_LBA * 512 + len(assets) <= KSYM_LBA * 512, 'the asset pack is too large for its place'
+assert BR_LBA * 512 + len(br) <= VOL_LBA * 512
 img = bytearray(VOL_LBA * 512)
 img[ASSET_LBA * 512:ASSET_LBA * 512 + len(assets)] = assets
 img[BR_LBA * 512:BR_LBA * 512 + len(br)] = br
 if os.path.exists(d + '/ksyms.bin'):
     ks = open(d + '/ksyms.bin', 'rb').read()
     assert len(ks) <= 256 * 512
-    img[32256 * 512:32256 * 512 + len(ks)] = ks
+    img[KSYM_LBA * 512:KSYM_LBA * 512 + len(ks)] = ks
 size = sys.argv[2] if len(sys.argv) > 2 else '16'
 if size.startswith('room='):
     # Each program file takes whole blocks of 4 KiB, and one more for what the file system keeps about it. For the files to
