@@ -755,7 +755,7 @@ fn tab_homepage
       rrect(sx, sy, sw, 52, pk(26, mix(th_card(), th_ink(), 40), 256))
       rrect(sx + 1, sy + 1, sw - 2, 50, pk(25, th_card(), 256))
       ic(19, sx + 20, sy + 16, 20, th_muted())
-      dk(F_BODY, sx + 54, sy + 14, AT_DS_HINT, th_muted())
+      dk(F_BODY, sx + 54, sy + 16, AT_DS_HINT, th_muted())
       ux_hit(UX_TBFIND, sx, sy, sw, 52)
       if a >= 256
         ani_fade_end()

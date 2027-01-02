@@ -1203,7 +1203,7 @@ fn tl_month x:i64 y:i64 w:i64 mo:i64
       end
       n = uw_utoa(nb, 0, v % 100)
       s = slice nb 0 n
-      dsc(F_SMALL, cx, cy, s, fit(cw, c))
+      dsc(F_SMALL, cx, cy + 1, s, fit(cw, c))
       col += 1
       if col == 7
         col = 0

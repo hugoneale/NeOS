@@ -647,7 +647,7 @@ fn dr_carry x:i64 y:i64 w:i64
     files_pic(ino, cx + 12, y + 12, 22)
     m = vfs_name(ino, t)
     s = slice t 0 e
-    dtf(F_SMALL, cx + 40, y + 13, s, fit(cw - 50, th_ink()))
+    dtf(F_SMALL, cx + 40, y + 14, s, fit(cw - 50, th_ink()))
     ux_hit(UX_DRECENT + i, cx, y + 5, cw, 36)
     cx += cw + 8
   end
@@ -1362,7 +1362,7 @@ fn ds_chip x:i64 y:i64 k:i64 what:i64 -> i64
   if what == 0
     ret x + w + 5
   end
-  ret x + w + 7 + dk(F_SMALL, x + w + 7, y, what, th_muted()) + 18
+  ret x + w + 7 + dk(F_SMALL, x + w + 7, y + 1, what, th_muted()) + 18
 endfn
 ; the words of a file around the place where the search text stands, that marked
 fn ds_line ino:i64 at:i64 x:i64 y:i64 w:i64
@@ -1407,13 +1407,13 @@ fn ds_line ino:i64 at:i64 x:i64 y:i64 w:i64
   s = slice b p ql
   mw = dtw(F_SMALL, s)
   rrect(cx - 1, y, mw + 2, 20, pk(4, hue_pale(PU_AMBER), 256))
-  dt(F_SMALL, cx, y, s, th_ink())
+  dt(F_SMALL, cx, y + 1, s, th_ink())
   cx += mw
   p += ql
   l2 = e - p
   if l2 > 0
     s = slice b p l2
-    dtf(F_SMALL, cx, y, s, fit(imax(x + w - cx, 8), mut))
+    dtf(F_SMALL, cx, y + 1, s, fit(imax(x + w - cx, 8), mut))
   end
 endfn
 ; the folder a file is in, at x
