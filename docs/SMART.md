@@ -99,7 +99,7 @@ r = call sm_round works cost ; at the end of each round: bit 0 store SMR first, 
 | Wi-Fi | a virtual radio for the tests | QEMU | RTL8852BE: no driver |
 | Drives | virtio-blk, AHCI, NVMe, legacy IDE | QEMU | two NVMe, one SATA on AHCI |
 | USB | xHCI, hubs, keyboards, mice, tablets, touchpads, pads, USB drives | QEMU's two controller models | four AMD xHCI controllers |
-| Trackpads, touch screens | HID over I2C on AMD's and Intel's controllers ([TOUCH.md](TOUCH.md)) | stand-ins written for the test | none |
+| Trackpads, touch screens | HID over I2C on AMD's and Intel's controllers ([TOUCH.md](TOUCH.md)) | stand-ins written for the test; an HP Pavilion 15-eh1 | none |
 | Sound | HD Audio, AC'97 | QEMU | AMD HD Audio |
 | Graphics | virtio-gpu (virgl), VMware SVGA; otherwise the firmware's picture, drawn by the processor | QEMU | RTX 5060 Ti: no driver; the firmware's picture |
 | The rest | ACPI and power, battery, TPM, PS/2 | QEMU | |
