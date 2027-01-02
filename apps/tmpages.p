@@ -650,7 +650,7 @@ fn pr_head win:i64 x:i64 y:i64 w:i64
   so = as_get(win, K_SORT)
   mut = th_muted()
   dk(F_SMALL, x + 10, y + 22, AT_TM_NAME, mut)
-  hit(68, x, y + 19, w - cw0, 26)
+  hit(68, x, y + 17, w - cw0, 32)
   if so == 8
     pr_arrow(win, x + 14 + dkw(F_SMALL, AT_TM_NAME), y + 24)
   end
@@ -670,7 +670,7 @@ fn pr_head win:i64 x:i64 y:i64 w:i64
       else
         dkr(F_SMALL, rx, y + 22, AT_TM_C0 + c, mut)
       end
-      hit(60 + c, xx - 4, y + 19, co_w(c), 26)
+      hit(60 + c, xx - 4, y + 17, co_w(c), 32)
       xx += co_w(c)
     end
   end

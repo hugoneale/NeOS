@@ -3,15 +3,15 @@
 ;   off until they are switched on in the Task Manager, Options (pfb_show), so a desktop at rest draws nothing for them;
 ; - while a recording runs (the recorder of the monitor, prf_get 6): a red time in the top bar with what belongs to it under it, a card
 ;   after 30 minutes that says it is still recording, and one when it stopped by itself after an hour.
-const UX_PFB 3600        ; the processor in the top bar
-const UX_PFR 3601        ; the recording's time
-const UX_PFMARK 3602
-const UX_PFSTOP 3603
-const UX_PFKEEP 3604
-const UX_PFSEE 3605
-const UX_PFX 3606        ; takes the strip away
-const UX_PFS 3607        ; the strip: pressed it opens the Task Manager, held it moves
-const UX_PFSET 3608      ; the curve in the top bar on or off (the strip's other end: 3609)
+const UX_PFB 3652        ; the processor in the top bar
+const UX_PFR 3653        ; the recording's time
+const UX_PFMARK 3654
+const UX_PFSTOP 3655
+const UX_PFKEEP 3656
+const UX_PFSEE 3657
+const UX_PFX 3658        ; takes the strip away
+const UX_PFS 3659        ; the strip: pressed it opens the Task Manager, held it moves
+const UX_PFSET 3660      ; the curve in the top bar on or off (the strip's other end: 3661)
 const PFS_H 56
 ; 0 the state the recorder was last in, 1 1 once the 30 minutes were said, 2 the card that stands: 1 still recording, 2 stopped by itself,
 ; 3 where the strip was taken hold of, + 1 (x << 16 | y), 4 1 once it moved, 5 whether the strip was pressed in the last picture, 6 where the red time ends

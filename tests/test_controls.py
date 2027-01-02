@@ -175,7 +175,7 @@ def top(rows, px, py):
 
 def dim(ident):
     """a cover that says why, or a number the walk leaves alone; the screenshot tool's own are pressed (UX_SNB to UX_SNF, shell/snip.p)"""
-    return ident >= 1024 and not 3600 <= ident < 3660
+    return ident >= 1024 and not 3600 <= ident < 3662
 
 def walk(name):
     state, bad, small, n, todo = cmds(STATES[name]), [], [], 0, []
