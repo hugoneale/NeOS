@@ -573,6 +573,14 @@ fn kbd_poll !hw -> i64
       st64 k 4 0
     end
     if eq rel 0x38
+      if ne e0 0
+        ky = static KLS
+        lay = ld64 ky 2
+        if ne lay 0
+          st64 ky 2 0
+          ret 0
+        end
+      end
       st64 k 5 0
       ; after Alt+Tab the desktop waits for Alt to be let go
       tabbed = ld64 k 7
@@ -612,6 +620,14 @@ fn kbd_poll !hw -> i64
     ret 0
   end
   if eq sc 0x38
+    ; the right one is AltGr where the layout has a third letter on its keys (shell/fkeys.p), and Alt otherwise
+    ky = static KLS
+    lay = ld64 ky 4
+    lay = mul lay e0
+    if ne lay 0
+      st64 ky 2 1
+      ret 0
+    end
     st64 k 5 1
     ret 0
   end
@@ -724,6 +740,14 @@ fn kbd_poll !hw -> i64
     a = static KMAPS
   end
   c = ld8 a sc
+  ; which key it was, for the layouts (kl_key in shell/fkeys.p)
+  ky = static KLS
+  m = call kbd_mods
+  m = and m 7
+  st64 ky 1 shf
+  st64 ky 3 m
+  i = add sc 1
+  st64 ky 0 i
   ret c
 endfn
 

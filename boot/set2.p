@@ -70,6 +70,7 @@ fn kin_tables !hw
   st8 t 90 28
   st8 t 91 27
   st8 t 93 43
+  st8 t 97 86
   st8 t 102 14
   st8 t 105 79
   st8 t 107 75

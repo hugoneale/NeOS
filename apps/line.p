@@ -421,6 +421,15 @@ fn ln_secret b:buf n:i64 cap:i64 c:i64 -> i64
   ln_note(5, 1)
   ret ln_key(b, n, cap, c)
 endfn
+; the same for a password of NeOS itself, which is kept as the keys it is typed with (kl_canon in shell/fkeys.p): with a layout that has
+; letters beyond ASCII on its keys those are taken too
+fn ln_ownpw b:buf n:i64 cap:i64 c:i64 -> i64
+  ln_note(5, 1)
+  if ss_get(S_KBD) != 0
+    ln_note(5, 2)
+  end
+  ret ln_key(b, n, cap, c)
+endfn
 fn ln_key b:buf n:i64 cap:i64 c:i64 -> i64
   ln_use(b, n)
   m = ln(0)
@@ -431,7 +440,7 @@ fn ln_key b:buf n:i64 cap:i64 c:i64 -> i64
   if c >= LN_CHAR
     p = static LNP
     ; a password stays in the letters every keyboard has: NeBoot asks for it before there is anything else
-    if ln(5) != 0
+    if ln(5) == 1
       ret n
     end
     ret ln_put(b, p, n << 32 | cap, u8_put(p, c & 0x1fffff))

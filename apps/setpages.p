@@ -774,6 +774,14 @@ fn ctl_w n:i64 -> i64
   end
   ret imax(sm_w(F_BTN, t) + 32, 88)
 endfn
+; which of the five keyboard layouts from the one numbered `from` on is in use, 255 when it is none of them
+fn keys_on from:i64 -> i64
+  k = ss_get(S_KBD) - from
+  if k u< 5
+    ret k
+  end
+  ret 255
+endfn
 ; choices from the map side by side, w wide together; id 0: they wait. tv = text << 8 | the chosen one (255 none)
 fn segs_t id:i64 x:i64 y:i64 w:i64 tv:i64
   t = tv >> 8
@@ -855,6 +863,12 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
   end
   if b == SB_RES
     segs_t(23, sx, y, sw, t | ss_get(S_RES))
+  end
+  if b == SB_KBD0
+    segs_t(120, sx, y, sw, t | keys_on(0))
+  end
+  if b == SB_KBD1
+    segs_t(125, sx, y, sw, t | keys_on(5))
   end
   if b == SB_LOCK
     segs_t(65, sx, y, sw, t | ss_get(S_LOCK))

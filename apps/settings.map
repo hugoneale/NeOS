@@ -816,8 +816,8 @@ Measures||seg:Metric*,Imperial
 Money||dd:British pound
 ## typing|kbd|Typing|Layouts, spelling and suggestions
 ### Keyboard layout
-=Layout||val:US
-Add a layout||btn:Add|@langs
+=Layout|What is printed on your keys. UK has the pound sign on 3.|seg:US*,UK,German,French,Spanish|kbd0
+=More layouts||seg:Italian*,Portuguese,Swedish,Norwegian,Danish|kbd1
 Switch layouts with||dd:Super and Space|@langs
 ### Help while typing|@langs
 Check spelling||sw:1

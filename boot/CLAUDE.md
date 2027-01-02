@@ -13,6 +13,7 @@ Two things live here: NeBoot, and the entry of the whole system.
 | `fetch` in the Terminal | `web.p webtext.p tlsio.p` | `tests/test_os_fetch.py` |
 | Time: how long a millisecond is (`docs/KERNEL.md`, "Time") | `clock.p`, `kernel/pmt.p` | `tests/test_clock.py` |
 | Hardware layer, keys | `hw.p set2.p blkglue.p` | |
+| Keyboard layouts | `keys.py` (`docs/KEYS.md`) | `tests/test_keys.py` |
 
 `standalone*.p`, `blkstub.p` and `gpu/none.p` are for NeBoot built by itself (`tools/build-boot.sh`), with no kernel under it.
 `hw.p` holds the first statics of the image, and their order matters: `tools/build-os.sh` says why.

@@ -72,6 +72,17 @@ endfn
 fn ws_caret x:i64 y:i64
   rrect(x, y + 14, 2, 24, pk(0, th_ink(), 256))
 endfn
+; how many letters the n bytes of the typed password are
+fn pw_letters n:i64 -> i64
+  b = static PB
+  m = 0
+  for i 0 n
+    if b[i] & 0xc0 != 0x80
+      m += 1
+    end
+  end
+  ret m
+endfn
 ; the typed password as dots, or the hint
 fn ws_dots x:i64 y:i64 w:i64
   n = gget(G_PWLEN)
@@ -80,7 +91,7 @@ fn ws_dots x:i64 y:i64 w:i64
     ws_t(F_BODY, x + 58, y + 16, T_WS_PWHOLD, th_muted())
     ret
   end
-  n = imin(n, (w - 80) / 18)
+  n = imin(pw_letters(n), (w - 80) / 18)
   for i 0 n
     rrect(x + 50 + i * 18, y + 21, 10, 10, pk(5, th_ink(), 256))
   end
@@ -421,6 +432,9 @@ fn login_key c:i64 -> i64
   end
   if lgw(0) == 0
     lgw_set(0, 1)
+    if c >= LN_CHAR
+      ret 0
+    end
     if c > 32
       if c < 127
         ret 0
@@ -609,7 +623,7 @@ fn login_typed x:i64 y:i64 w:i64 -> i64
     z = dt(F_ROWT, x, y + 17, s, th_ink())
     ret tw + 3
   end
-  n = imin(n, w / 20)
+  n = imin(pw_letters(n), w / 20)
   for i 0 n
     rrect(x + i * 20, y + 24, 12, 12, pk(6, th_ink(), 256))
   end

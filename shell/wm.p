@@ -166,7 +166,21 @@ endfn
 ; G_NESR and clears both
 static NPW 144
 
+; the passwords in NPW as the keys they were typed with, which is how the unlock screen reads them (shell/fkeys.p)
+fn drive_pw_keys
+  q = static NPW
+  n = ld64 q 0
+  s = slice q 16 64
+  n = call kl_canon s n
+  st64 q 0 n
+  n = ld64 q 1
+  s = slice q 80 64
+  n = call kl_canon s n
+  st64 q 1 n
+endfn
+
 fn drive_pw_ask
+  call drive_pw_keys
   call gset G_NESR 0
   call gset G_NESEC 0x40000
 endfn
@@ -174,6 +188,9 @@ endfn
 ; destroy the drive's key now, then start again: nothing on the drive can be read any more, by anyone
 ; a recovery key for the drive (1), or none any more (0): the drive's password is in NPW, and the new key comes back there
 fn drive_rk_ask make:i64
+  q = static NPW
+  st64 q 1 0
+  call drive_pw_keys
   call gset G_NESR 0
   v = 0x100000
   if ne make 0

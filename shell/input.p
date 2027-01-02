@@ -23,6 +23,11 @@ endfn
 ; what is stored for the typed password. In the OS pw_slow runs Argon2id over the typing buffer (boot/os.p); the builds that keep
 ; nothing, the simulator and the stand-alone NeBoot, hand the quick value back
 fn pw_hash -> i64
+  ; as the keys it was typed with (shell/fkeys.p)
+  p = static PB
+  n = call gget G_PWLEN
+  n = call kl_canon p n
+  call gset G_PWLEN n
   h = call pw_mix
   h = call pw_slow h
   ret h
@@ -296,7 +301,7 @@ fn key_setup c:i64
   if eq st 2
     pb = static PB
     n = call gget G_PWLEN
-    n = call ln_secret pb n 64 c
+    n = call ln_ownpw pb n 64 c
     call gset G_PWLEN n
   end
 endfn
@@ -316,7 +321,7 @@ fn key_login c:i64
   end
   pb = static PB
   n = call gget G_PWLEN
-  n = call ln_secret pb n 64 c
+  n = call ln_ownpw pb n 64 c
   call gset G_PWLEN n
   call gset G_BAD 0
 endfn

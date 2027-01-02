@@ -827,6 +827,42 @@ fn main -> i64 !os
     if eq op 79
       call gset G_CMODS a
     end
+    if eq op 86
+      ; V scan code, how: a key of the keyboard as boot/hw.p hands it over (how: 1 Shift, 2 AltGr, 4 Ctrl), through the layout (shell/fkeys.p)
+      call keymap_init
+      ky = static KLS
+      i = add a 1
+      st64 ky 0 i
+      i = and bb 1
+      st64 ky 1 i
+      i = and bb 2
+      st64 ky 2 i
+      i = and bb 4
+      st64 ky 3 i
+      m = shl i 0
+      t = static KMAP
+      i = and bb 1
+      if ne i 0
+        t = static KMAPS
+      end
+      v = 0
+      if lt a 128
+        v = ld8 t a
+      end
+      if ge a 1000
+        ; 1000 and more: a key without a letter, as 1027 for Escape
+        st64 ky 0 0
+        v = sub a 1000
+      end
+      v = call kl_key v
+      loop
+        if eq v 0
+          break
+        end
+        call shell_event 4 v m
+        v = call kl_next
+      end
+    end
     if eq op 75
       call shell_event 4 a bb
     end
@@ -1072,6 +1108,21 @@ fn main -> i64 !os
       ; E 90 k value: a Settings value, E 91 0 value: the menu or panel that is open
       if eq a 90
         v = call ss_get bb
+      end
+      ; E 92 0 value: the typed password's length, E 93 i value: its byte i, after E 92 as the keys it was typed with (kl_canon)
+      if eq a 92
+        p = static PB
+        n = call gget G_PWLEN
+        v = call kl_canon p n
+        call gset G_PWLEN v
+      end
+      if eq a 93
+        p = static PB
+        v = ld8 p bb
+      end
+      ; E 94 0 value: that length as it stands
+      if eq a 94
+        v = call gget G_PWLEN
       end
       if eq a 91
         v = call gget G_MENU

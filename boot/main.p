@@ -2466,7 +2466,12 @@ fn neboot_main -> i64 !hw
     r0 = rdtsc
     p0 = call sget S_LP
     for i 0 64
-      k = call kbd_poll
+      ; as the keyboard's layout has it (shell/fkeys.p)
+      k = call kl_next
+      if eq k 0
+        k = call kbd_poll
+        k = call kl_key k
+      end
       if ne k 0
         call handle_key k
         call putc 107

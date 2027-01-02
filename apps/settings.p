@@ -244,6 +244,10 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 72
     set_flip(S_CLOCK24)
   end
+  if hit - 120 u< 10
+    ; the keyboard layout (boot/keys.py)
+    ss_put(S_KBD, hit - 120)
+  end
   if hit >= 81
     if hit <= 83
       as_set(win, SS_FIELD, hit - 80)
@@ -360,7 +364,7 @@ fn set_key win:i64 c:i64 mods:i64
   _so = (f - 1) * 40
   s = slice b _so 40
   nl = as_get(win, SS_L1 + f - 1)
-  as_set(win, SS_L1 + f - 1, ln_secret(s, nl, 32, c))
+  as_set(win, SS_L1 + f - 1, ln_ownpw(s, nl, 32, c))
 endfn
 
 ; ---------------------------------------------------------------- the online AI service (VEGA and agents, Online AI)
