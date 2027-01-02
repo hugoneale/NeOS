@@ -98,7 +98,9 @@ try:
     q.press('ret', settle=6)
     check(wait_for(q, 'neomedia-watch', lambda a: gold(a, (300, 100, 1620, 800)) > 8000, 60), 'the film plays on the whole screen')
     shot(q, 'neomedia-watch', True)
-    time.sleep(8); a = shot(q, 'neomedia-words', True); check(pale(a) > 800, 'with the words beside it')
+    time.sleep(8)                              # the bar has gone; words stand 8 of every 10 seconds, so one picture alone can fall between two of them
+    check(wait_for(q, 'neomedia-words', lambda a: pale(a) > 800, 30), 'with the words beside it')
+    if OUT: shot(q, 'neomedia-words', True)
     q.press('m', settle=3); still(q, 'neomedia-menu', 12)
     for _ in range(5): q.press('down', settle=1)
     b = shot(q, 'neomedia-menu-2', True); q.press('ret', settle=6); a = shot(q, 'neomedia-chapter', True)
