@@ -42,14 +42,14 @@ APPS = {   # what is opened (None: the script does it), what is done there
     'dictionary': lambda s: s.typ('hou').key(203).key(203),
     'reminders': lambda s: s.typ('call the plumb'),
     'photos': lambda s: s.key(201).key(13, 0, 20),
-    'viewer': lambda s: s.click(480, 267).key(13, 0, 24).key(43).key(43),
+    'viewer': lambda s: s.typ('view lava.nim').key(13, 0, 24).key(43).key(43),
     'font book': lambda s: s.key(203).key(203),
 }
 def one(name, do):
     # Getting Started, which does not come back, is closed first
     new = lambda: Sc().click(1257, 359).t(20).app(name)
-    if name == 'viewer':   # a picture chosen in Files opens it, and both come back
-        new = lambda: Sc().click(1257, 359).t(20).app('files').t(16).click(255, 277).t(4)
+    if name == 'viewer':   # the Terminal opens it, and both come back
+        new = lambda: Sc().click(1257, 359).t(20).app('term').t(8).typ('cd Pictures').key(13, 0, 3)
     a = do(new()); b = rest(new()).t(40)
     a = rest(a).t(60); a.c += ['M 1900 700', 'T', 'T', 'T', 'S', 't', 'z 0', 'T', 'T']; rest(a).t(40); rest(a).c += ['M 1900 700', 'T', 'T', 'T', 'S']
     b.c += ['M 1900 700', 'T', 'T', 'T', 'S']

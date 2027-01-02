@@ -4,7 +4,7 @@ One script per check; the first lines of each say what it proves. Run them with 
 only when one fails, with `grep`, not whole.
 
 - No virtual machine, seconds: anything on the simulator or built as a Linux program. `test_apps test_settings test_windows test_ux test_controls
-  test_keyboard test_line test_clips test_emoji test_layout test_contrast test_frame test_motion test_scene test_fluid test_engram test_contracts test_look_words test_lineicons test_menus test_tabs test_change
+  test_keyboard test_line test_clips test_emoji test_layout test_contrast test_frame test_motion test_scene test_fluid test_engram test_contracts test_look_words test_lineicons test_menus test_tabs test_session test_session_apps test_change
   test_vfs test_pic test_web test_js test_page test_browserbar test_forms test_av test_keep test_gz test_aml test_argon2 test_agents test_agent_model test_sound_files test_backup test_backup_app test_organise test_sorting`, and `test_shell.sh`.
 - Everything else boots QEMU. The kernel alone, a minute or so each: `test_kernel test_storage test_net test_usb test_tls
   test_https test_audio test_services test_modules`.

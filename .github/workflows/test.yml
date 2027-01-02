@@ -25,7 +25,7 @@ jobs:
           - {name: space, run: "TEXTLOG=1 tools/build_sim.sh > /dev/null && python3 tests/test_space.py"}
           - {name: lattice, run: "python3 tests/test_lattice.py && TEXTLOG=1 tools/build_sim.sh > /dev/null && python3 tests/test_edit_layout.py && python3 tests/test_ground.py"}
           - {name: controls, run: "tools/build_sim.sh > /dev/null && python3 tests/test_controls.py && python3 tests/test_tips.py && python3 tests/test_contrast.py"}
-          - {name: windows, run: "python3 tests/test_windows.py && python3 tests/test_tabs.py --built && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
+          - {name: windows, run: "python3 tests/test_windows.py && python3 tests/test_tabs.py --built && python3 tests/test_session.py --built && python3 tests/test_session_apps.py --built && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
           - {name: modes, run: "python3 tests/test_modes.py && python3 tests/test_projects.py && python3 tests/test_neogames.py --built && python3 tests/test_tablet.py --built"}
           - {name: modes-os, run: "python3 tests/test_os_projects.py && python3 tests/test_os_neogames.py --built"}
           - {name: tablet-os, run: "python3 tests/test_os_tablet.py"}
@@ -45,7 +45,7 @@ jobs:
           - {name: power, run: "python3 tests/test_power.py && python3 tests/test_start.py --built"}
           - {name: wipe, run: "python3 tests/test_wipe.py"}
           - {name: recovery, run: "python3 tests/test_recovery.py"}
-          - {name: tabs, run: "python3 tests/test_tabs_os.py && python3 tests/test_term_os.py --built"}
+          - {name: tabs, run: "python3 tests/test_tabs_os.py && python3 tests/test_term_os.py --built && python3 tests/test_os_session.py --built"}
           - {name: programs, run: "python3 tests/test_programs.py && python3 tests/test_progpack.py && python3 tests/test_pkg.py --image"}
           - {name: pictures, run: "python3 tests/test_os_pictures.py && python3 tests/test_os_wallpaper.py --built"}
           - {name: games, run: "python3 tests/test_games.py && python3 tests/test_games.py --image"}

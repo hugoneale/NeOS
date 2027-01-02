@@ -210,6 +210,7 @@ fn sek_wipe !hw
     end
   end
   rc = vfs_sync()
+  sek_say(119, 0)
 endfn
 ; everything that is new goes onto the drive. 1 when it is there
 fn sek_all -> i64 !hw

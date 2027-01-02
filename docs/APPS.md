@@ -57,7 +57,15 @@ open  win ino           show this file or folder (optional)
 unsaved win -> i64      1 while it holds work that is not saved (optional)
 may_close win -> i64    0 keeps the window open: say why in the window (optional)
 leave win               the window is closing: the last moment to save (optional)
+kept  win               names what is there again when the app is opened the next time and after a restart (optional)
 ```
+
+**What comes back.** `kept` is one list for both ways: each `kp_` function (`apps/keep.p`) writes when the window is to be kept and reads in
+the new one. Begin with `if kp_ver(1) == 0` and `ret`, and raise the number when the list changes. `kp_cells(win, a, n)` are cells of the window, `kp_cell(win, k, lo, hi)`
+one that must lie between two numbers, `n = kp_bytes(b, n)` text, `kp_sparse(b, n)` a large table that is mostly empty, `f = kp_file(f)` a file (its number changes
+at a restart, its path does not). What is done only when it is back stands after `if kp_back() == 0` and `ret`. The list must be the
+same length both ways, so a condition may hang only on what was listed before it. `kp_none()` says there is nothing to keep. Never list a
+password or a key.
 
 **One name space.** In the simulator all apps are one program, so an app keeps to its prefix: functions `clk_…`, constants and statics
 `CLK_…`, strings `CLK_…` (used as `AT_CLK_…`). The generator refuses a name outside the prefix, a prefix or a number that is taken, and
